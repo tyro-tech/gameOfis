@@ -1,59 +1,59 @@
 [
- {
-  "id": "mudur",
-  "sc": "metro",
-  "meta": "18:45 · METROBÜS",
-  "t": "Müdürünle aynı kapıdan bindin. Anlatıcı: \"İnsan cehennemi ateş sanar. Oysa cehennem, müdürünle Avcılar'a kadar yapılan sohbettir.\"",
-  "next": "mudur",
-  "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
- },
- {
-  "id": "maas",
-  "sc": "inbox",
-  "meta": "18:05 · BİLDİRİM",
-  "t": "18:05: \"Maaşınız yatırıldı.\" 18:06: \"Kredi kartı borcunuz otomatik ödendi.\" Bakiye: 12 TL.",
-  "eff": "Bugünkü prim iki katı."
- },
- {
-  "id": "zam",
-  "sc": "inbox",
-  "meta": "18:00 · İK",
-  "t": "İK'dan tüm şirkete: \"Enflasyon farkı olarak %3 iyileştirme yapılmıştır.\" Anlatıcı bir süre sessiz kaldı.",
-  "next": "zam",
-  "eff": "Yarın herkesin morali düşük: düşmanlar %10 yavaş."
- },
- {
-  "id": "murat",
-  "sc": "cay",
-  "meta": "18:01 · ÇAY OCAĞI",
-  "t": "Murat Bey'in yerinde bir kahve otomatı duruyor. Üstünde not: \"Murat Bey'in yerine Bedo'yu aldık.\"",
-  "next": "murat",
-  "eff": "Yarın Murat Bey dönüyor (\"İzindeydim evladım\"): çaylar iki kat iyileştiriyor."
- },
- {
-  "id": "uyku",
-  "sc": "metro",
-  "meta": "20:15 · METROBÜS",
-  "t": "Uyuyakaldın. Son duraktan geri dönen sefere kadar uyudun. Eve 22:10'da vardın.",
-  "next": "uyku",
-  "eff": "Yarın uykusuzsun: maksimum can -%10."
- },
- {
-  "id": "kpss",
-  "who": "pinar",
-  "sc": "home",
-  "meta": "21:30 · TELEFON",
-  "t": "Annen aradı: \"Kızım, KPSS'ye girsene. Devlet kapısı garantidir.\" Kırk dakika sürdü.",
-  "next": "kpss",
-  "eff": "Yarın \"Kamu Hayali\": maksimum can +%20, hız -%10."
- },
- {
-  "id": "kahve",
-  "who": "mahmut",
-  "sc": "street",
-  "meta": "19:50 · MAHALLE KAHVESİ",
-  "t": "Kahvede eski iş arkadaşına rastladın. O da geri dönmüş, başka bir plazada. \"Biz bu işi 30 yıldır böyle yapıyoruz\" diye güldünüz.",
-  "next": "kahve",
-  "eff": "Yarın moralin yüksek: saniyede +0,3 can yenileme."
- }
+  {
+    "id": "mudur",
+    "sc": "metro",
+    "meta": "18:45 · METROBÜS",
+    "t": "Müdürünle aynı kapıdan bindin. Anlatıcı: \"İnsan cehennemi ateş sanar. Oysa cehennem, müdürünle Avcılar'a kadar yapılan sohbettir.\"",
+    "next": "mudur",
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
+  },
+  {
+    "id": "maas",
+    "sc": "inbox",
+    "meta": "18:05 · BİLDİRİM",
+    "t": "18:05: \"Maaşınız yatırıldı.\" 18:06: \"Kredi kartı borcunuz otomatik ödendi.\" Bakiye: 12 TL.",
+    "eff": "Bugünkü prim iki katı."
+  },
+  {
+    "id": "zam",
+    "sc": "inbox",
+    "meta": "18:00 · İK",
+    "t": "İK'dan tüm şirkete: \"Enflasyon farkı olarak %3 iyileştirme yapılmıştır.\" Anlatıcı bir süre sessiz kaldı.",
+    "next": "zam",
+    "eff": "Yarın herkesin morali düşük: düşmanlar %10 yavaş."
+  },
+  {
+    "id": "murat",
+    "sc": "cay",
+    "meta": "18:01 · ÇAY OCAĞI",
+    "t": "Murat Bey'in yerinde bir kahve otomatı duruyor. Üstünde not: \"Murat Bey'in yerine Bedo'yu aldık.\"",
+    "next": "murat",
+    "eff": "Yarın Murat Bey dönüyor (\"İzindeydim evladım\"): çaylar iki kat iyileştiriyor."
+  },
+  {
+    "id": "uyku",
+    "sc": "metro",
+    "meta": "20:15 · METROBÜS",
+    "t": "Uyuyakaldın. Son duraktan geri dönen sefere kadar uyudun. Eve 22:10'da vardın.",
+    "next": "uyku",
+    "eff": "Yarın uykusuzsun: maksimum can -%10."
+  },
+  {
+    "id": "kpss",
+    "who": "pinar",
+    "sc": "home",
+    "meta": "21:30 · TELEFON",
+    "t": "Annen aradı: \"Kızım, KPSS'ye girsene. Devlet kapısı garantidir.\" Kırk dakika sürdü.",
+    "next": "kpss",
+    "eff": "Yarın \"Kamu Hayali\": maksimum can +%20, hız -%10."
+  },
+  {
+    "id": "kahve",
+    "who": "mahmut",
+    "sc": "street",
+    "meta": "19:50 · MAHALLE KAHVESİ",
+    "t": "Kahvede eski iş arkadaşına rastladın. O da geri dönmüş, başka bir plazada. \"Biz bu işi 30 yıldır böyle yapıyoruz\" diye güldünüz.",
+    "next": "kahve",
+    "eff": "Yarın moralin yüksek: saniyede +0,3 can yenileme."
+  }
 ]

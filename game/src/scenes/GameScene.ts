@@ -59,6 +59,17 @@ export interface Enemy {
   /** fırtına maili: düz çizgide uçar, ömrü bitince sessizce kaybolur */
   line?: { vx: number; vy: number };
   life?: number;
+  /** onay zinciri: öndeki halkayı takip eder; zincirin ortak sayacı */
+  follow?: Enemy | null;
+  chain?: { left: number };
+  /** hediye parası: 'in' sana gelir, 'out' parayla kaçar; took = aldığı puan (öldürünce iade) */
+  hst?: 'in' | 'out';
+  took?: number;
+  /** bot / fikir hırsızı: çaldığı puan (öldürünce ×1,5 geri) */
+  stolen?: number;
+  /** dakika: bir sonraki dondurmaya izin verilen an; kıdemli: bir sonraki lafın anı */
+  fz?: number;
+  auT?: number;
 }
 export interface Player {
   x: number;
@@ -83,6 +94,8 @@ export interface Player {
   moving: boolean;
   hurt: number;
   revive: number;
+  /** "Bir dakikan var mı?": kalan donma süresi (sn) */
+  freeze: number;
 }
 export interface Fx {
   k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring';
@@ -172,6 +185,10 @@ export class GameScene extends Phaser.Scene {
   joy: { ox: number; oy: number; x: number; y: number } | null = null;
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   fxLayer!: Phaser.GameObjects.Graphics;
+  /** zemin işaretleri (alan silahları, kıdemli halkası): karakterlerin altında */
+  groundLayer!: Phaser.GameObjects.Graphics;
+  /** oyuncu bir kıdemlinin alanında mı (hareket ×0,7) */
+  kAura = false;
   bubbles: { e: Speaker; t: number; txt: Phaser.GameObjects.Text }[] = [];
   bubbleT = 3;
   private texts = 0;
@@ -246,6 +263,7 @@ export class GameScene extends Phaser.Scene {
       moving: false,
       hurt: 0,
       revive: (P.revive || 0) + Save.up('rapor'),
+      freeze: 0,
     };
     this.recompute();
     this.p.hp = this.p.maxHp;
@@ -253,6 +271,7 @@ export class GameScene extends Phaser.Scene {
     this.office = new Office(this);
     this.speech = new Speech(this);
     this.fxLayer = this.add.graphics().setDepth(1e6);
+    this.groundLayer = this.add.graphics().setDepth(-8e5);
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
     this.cameras.main.startFollow(this.ps, true, 1, 1);
     this.fitZoom();
@@ -357,6 +376,7 @@ export class GameScene extends Phaser.Scene {
       face: 1,
       spr,
     };
+    if (d.thief) e.stolen = 0;
     if (e.boss) this.bosses.push(e);
     this.en.push(e);
     return e;
@@ -389,12 +409,36 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Onay zinciri: ekran kenarından sırayla gelen n imza; her biri öndekini takip eder. Hepsi bitince zarf. */
+  onayZinciri(n: number) {
+    const R = this.viewR(),
+      a = this.rng.next() * TAU,
+      ch = { left: n };
+    let prev: Enemy | null = null;
+    for (let i = 0; i < n; i++) {
+      const e = this.spawn(
+        'onay',
+        this.p.x + Math.cos(a) * (R + i * 12),
+        this.p.y + Math.sin(a) * (R + i * 12),
+      );
+      e.follow = prev;
+      e.chain = ch;
+      prev = e;
+    }
+  }
+
   // ---------- olaylar ----------
   runEvent(ev: DayEvent) {
     // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
     switch (ev.do) {
       case 'ring':
         this.ring(ev.type!, ev.n!, ev.R!);
+        break;
+      case 'hediye':
+        for (let i = 0; i < (ev.n ?? 1); i++) this.spawnRing('hediye').hst = 'in';
+        break;
+      case 'onay':
+        this.onayZinciri(ev.n ?? 7);
         break;
       case 'storm':
         this.storm(ev.n!);
@@ -405,7 +449,7 @@ export class GameScene extends Phaser.Scene {
       case 'murat':
         spawnMurat(this);
         break;
-      // TODO(dilim 3): hediye, onay · TODO(dilim 4): boss
+      // TODO(dilim 4): boss
       default:
         break;
     }
@@ -516,12 +560,26 @@ export class GameScene extends Phaser.Scene {
     }
     this.p.kills++;
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
-    const v = Math.max(1, Math.round(e.xp * (1 + this.t / 900)));
+    const v =
+      Math.max(1, Math.round(e.xp * (1 + this.t / 900))) + (e.stolen ? Math.round(e.stolen * 1.5) : 0);
     const o = this.add
       .rectangle(e.x, e.y - 4, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
       .setDepth(-1000);
     this.gems.push({ x: e.x, y: e.y - 4, v, o });
-    // TODO(dilim 3/4): onay zinciri ve boss zarfı, hediye para iadesi
+    if (e.chain && --e.chain.left === 0) {
+      this.dropPick('zarf', e.x, e.y);
+      this.banner('ONAYLANDI', 'Yedi imza tamam. İkramiye zarfı düştü.');
+    }
+    if (e.took) {
+      for (let i = 0; i < 5; i++)
+        this.addGem(
+          e.x + (this.rng.next() - 0.5) * 20,
+          e.y + (this.rng.next() - 0.5) * 14,
+          Math.max(1, Math.round(e.took / 5)),
+        );
+      this.floatText(e.x, e.y - 30, 'Para iade!', '#5be0a3');
+    }
+    // TODO(dilim 4): boss zarfı
     if (!e.boss) rollDrop(this, e.x, e.y);
     if (this.gems.length > 300) {
       const g = this.gems.shift()!;
@@ -535,6 +593,19 @@ export class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: e.spr, alpha: 0, duration: 400, onComplete: () => e.spr.destroy() }),
       );
     } else e.spr.destroy();
+  }
+  addGem(x: number, y: number, v: number) {
+    const o = this.add
+      .rectangle(x, y, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
+      .setDepth(-1000);
+    this.gems.push({ x, y, v, o });
+  }
+  /** Düşman lafı (SAY) + kahramanın olası cevabı. */
+  enemySay(e: Enemy, text?: string) {
+    const L = SAY[e.type];
+    if (!text && !L) return;
+    this.say(e, text ?? this.rng.pick(L));
+    this.speech.reply(e.type);
   }
   damagePlayer(d: number) {
     this.p.hp -= d * this.p.dtk;
@@ -604,10 +675,15 @@ export class GameScene extends Phaser.Scene {
       iy = ky / L;
     }
     const il = Math.hypot(ix, iy);
-    p.moving = il > 0.05;
+    if (p.freeze > 0) {
+      p.freeze -= dt;
+      ix = iy = 0;
+    }
+    p.moving = il > 0.05 && p.freeze <= 0;
     if (p.moving) {
-      p.x += ix * p.spd * dt;
-      p.y += iy * p.spd * dt;
+      const sm = this.kAura ? 0.7 : 1;
+      p.x += ix * p.spd * sm * dt;
+      p.y += iy * p.spd * sm * dt;
       p.dx = ix / il;
       p.dy = iy / il;
       if (Math.abs(ix) > 0.1) p.face = ix < 0 ? -1 : 1;
@@ -656,7 +732,8 @@ export class GameScene extends Phaser.Scene {
   private updEnemies(dt: number) {
     const p = this.p,
       R = this.viewR();
-    let touch = 0;
+    let touch = 0,
+      kAura = false;
     for (const e of this.en) {
       if (e.dead) continue;
       e.anim += dt;
@@ -673,9 +750,63 @@ export class GameScene extends Phaser.Scene {
         e.face = e.line.vx < 0 ? -1 : 1;
         if (e.life! <= 0) this.kill(e, true);
       } else {
-        // TODO(dilim 3): follow (onay), collect (hediye), stolen/flee (bot, fikir)
-        let dx = p.x - e.x,
-          dy = p.y - e.y;
+        const D = ED[e.type];
+        let tx = p.x,
+          ty = p.y;
+        // onay zinciri: öndekini takip et
+        if (e.follow) {
+          if (!e.follow.dead) {
+            tx = e.follow.x;
+            ty = e.follow.y;
+          } else e.follow = null;
+        }
+        // hediye parası: sana gel, puanın dörtte birini al, kaç
+        if (D.collect) {
+          if (e.hst === 'out') {
+            tx = e.x * 2 - p.x;
+            ty = e.y * 2 - p.y;
+            if (Math.hypot(e.x - p.x, e.y - p.y) > R * 1.3) {
+              this.kill(e, true);
+              continue;
+            }
+          } else if (Math.hypot(e.x - p.x, e.y - p.y) < 12) {
+            e.hst = 'out';
+            const tk = Math.floor(p.xp * 0.25);
+            p.xp -= tk;
+            e.took = tk + 4;
+            this.enemySay(e, 'Kişi başı 200 TL, teşekkürler!');
+            this.floatText(p.x, p.y - 30, '-%25 puan', '#e07aa8');
+            e.spd *= 1.15;
+          }
+        }
+        // bot / fikir hırsızı: yerdeki puana koş, çal; fikir hırsızı 4 puandan sonra senden kaçar
+        if (e.stolen !== undefined && D.flee && e.stolen >= 4 && Math.hypot(e.x - p.x, e.y - p.y) < 90) {
+          tx = e.x * 2 - p.x;
+          ty = e.y * 2 - p.y;
+        } else if (e.stolen !== undefined) {
+          let bg: (typeof this.gems)[number] | null = null,
+            bd = 1e9;
+          for (const g of this.gems) {
+            if (g.got) continue;
+            const dd = (g.x - e.x) ** 2 + (g.y - e.y) ** 2;
+            if (dd < bd && dd < 130 * 130) {
+              bd = dd;
+              bg = g;
+            }
+          }
+          if (bg) {
+            tx = bg.x;
+            ty = bg.y;
+            if (bd < 16) {
+              bg.got = true;
+              bg.o.destroy();
+              e.stolen += bg.v;
+              if (this.rng.next() < 0.3) this.enemySay(e);
+            }
+          }
+        }
+        let dx = tx - e.x,
+          dy = ty - e.y;
         const d = Math.hypot(dx, dy) || 1;
         dx /= d;
         dy /= d;
@@ -694,16 +825,34 @@ export class GameScene extends Phaser.Scene {
         e.kbx -= e.kbx * dec;
         e.kby -= e.kby * dec;
         if (Math.abs(dx) > 0.15) e.face = dx < 0 ? -1 : 1;
-        if (!e.boss && Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5) {
+        if (!e.boss && !e.chain && !D.collect && Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5) {
           const a = Math.atan2(p.dy, p.dx) + (this.rng.next() - 0.5) * 2;
           e.x = p.x + Math.cos(a) * R;
           e.y = p.y + Math.sin(a) * R;
         }
       }
       if (e.dead) continue;
-      // TODO(dilim 3): kıdemli aurası, dakika dondurması
-      if (Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < e.r + 6 && e.dmg > 0) touch += e.dmg;
+      const D = ED[e.type],
+        cd = Math.hypot(p.x - e.x, (p.y - e.y) * 1.4);
+      // kıdemli: "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır
+      if (D.aura && cd < D.aura) {
+        kAura = true;
+        if ((e.auT ?? 0) <= this.rt && this.rng.next() < 0.02) {
+          e.auT = this.rt + 6;
+          this.enemySay(e, 'Biz bu işi böyle yapıyoruz.');
+        }
+      }
+      if (cd < e.r + 6 && e.dmg > 0) {
+        touch += e.dmg;
+        // "Bir dakikan var mı?": değince yarım saniye dondurur (aynı düşman 2,5 sn'de bir)
+        if (D.freeze && (e.fz ?? 0) <= this.rt) {
+          e.fz = this.rt + 2.5;
+          p.freeze = 0.5;
+          this.enemySay(e, 'Bir dakikan var mı?');
+        }
+      }
     }
+    this.kAura = kAura;
     if (touch > 0) {
       p.hp -= touch * dt * p.dtk * ease(this.t);
       p.hurt = 0.12;
@@ -739,6 +888,7 @@ export class GameScene extends Phaser.Scene {
   private updGems(dt: number) {
     const p = this.p;
     for (const g of this.gems) {
+      if (g.got) continue; // hırsızın çaldığı
       const dx = p.x - g.x,
         dy = p.y - 8 - g.y,
         d = Math.hypot(dx, dy) || 1;
@@ -795,10 +945,7 @@ export class GameScene extends Phaser.Scene {
       if (vis.length && this.bubbles.length < 3) {
         const e = this.rng.pick(vis),
           L = SAY[e.type];
-        if (L) {
-          this.say(e, this.rng.pick(L));
-          this.speech.reply(e.type);
-        }
+        if (L) this.enemySay(e);
       }
     }
     for (const b of this.bubbles) {
@@ -855,9 +1002,24 @@ export class GameScene extends Phaser.Scene {
 
   /** Silah efektleri tek bir Graphics katmanına çizilir. */
   private drawFx() {
-    const g = this.fxLayer,
-      p = this.p;
-    g.clear();
+    const p = this.p,
+      gl = this.groundLayer;
+    gl.clear();
+    let g = gl;
+    // kıdemli alanı (kesikli halka, prototipteki gibi)
+    for (const e of this.en)
+      if (e.type === 'kidemli' && !e.dead) {
+        const R = ED.kidemli.aura ?? 34;
+        for (let k = 0; k < 28; k += 2) {
+          const a = (k / 28) * TAU;
+          gl.fillStyle(0xc8a06e, 0.45).fillRect(
+            Math.round(e.x + Math.cos(a) * R),
+            Math.round(e.y + (Math.sin(a) * R) / 1.4),
+            2,
+            1,
+          );
+        }
+      }
     // çay / semaver alanı
     const aura = this.w.semaver ? 'semaver' : this.w.cay ? 'cay' : null;
     if (aura) {
@@ -885,6 +1047,24 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
       for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, 1, 1);
     }
+    g = this.fxLayer;
+    g.clear();
+    // düşman işaretleri: sersemleme yıldızı, torpil parıltısı, donmuş oyuncu
+    for (const e of this.en) {
+      if (e.dead) continue;
+      if (e.stun > 0)
+        g.fillStyle(0xffd84d, 1).fillRect(
+          Math.round(e.x - 3 + Math.sin(this.rt * 10) * 3),
+          Math.round(e.y - 26),
+          2,
+          2,
+        );
+      else if (e.type === 'torpilli' && Math.floor(this.rt * 6 + e.ph) % 5 === 0) {
+        g.fillStyle(0xffe08a, 1).fillRect(Math.round(e.x + 5), Math.round(e.y - 22), 1, 1);
+        g.fillRect(Math.round(e.x - 6), Math.round(e.y - 12), 1, 1);
+      }
+    }
+    if (p.freeze > 0) g.lineStyle(1, 0x9fd8ff, 0.9).strokeEllipse(p.x, p.y - 12, 18, 26);
     // ışınlar
     for (const b of this.beams) {
       const ox = p.x,

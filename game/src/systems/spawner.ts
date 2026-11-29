@@ -8,7 +8,10 @@ export function pickType(t: number, rule: string, rng: Rng): string {
   if (t > 120) pool.push(['mail', 4]);
   if (t > (rule === 'per' ? 90 : 210)) pool.push(['cal', rule === 'per' ? 6 : 3]);
   if (t > 270) pool.push(['dakika', 2]);
-  // TODO(port): fikir 240+, torpilli 330+, kidemli 400+, bot 550+ — özel AI'ları GameScene'e eklenince aç.
+  if (t > 550) pool.push(['bot', 2.5]);
+  if (t > 240) pool.push(['fikir', 1.3]);
+  if (t > 330) pool.push(['torpilli', 2]);
+  if (t > 400) pool.push(['kidemli', 1.2]);
   let s = pool.reduce((a, b) => a + b[1], 0) * rng.next();
   for (const [k, w] of pool) {
     s -= w;

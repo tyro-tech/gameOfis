@@ -1,38 +1,38 @@
 [
- {
-  "w": "cay",
-  "p": "tepsi",
-  "to": "semaver",
-  "txt": "Murat Bey'in tepsisi ve ince belli çay birleşti."
- },
- {
-  "w": "kart",
-  "p": "terfi",
-  "to": "vipkart",
-  "txt": "Terfi hırsı yaka kartına işledi. Artık tüm kapılar açılıyor."
- },
- {
-  "w": "kartvizit",
-  "p": "ayakkabi",
-  "to": "altinkv",
-  "txt": "Kartvizitler geri dönüyor. Senin aramaların asla dönmedi ama olsun."
- },
- {
-  "w": "excel",
-  "p": "espresso",
-  "to": "pivot",
-  "txt": "Çift espresso ile makro uyumayı bıraktı."
- },
- {
-  "w": "lazer",
-  "p": "monitor",
-  "to": "projeksiyon",
-  "txt": "Geniş monitör projeksiyona bağlandı. Herkes ekranını görüyor."
- },
- {
-  "w": "post",
-  "p": "linkedin",
-  "to": "viral",
-  "txt": "Ağın büyüdü, postun viral oldu. \"Agree?\""
- }
+  {
+    "w": "cay",
+    "p": "tepsi",
+    "to": "semaver",
+    "txt": "Murat Bey'in tepsisi ve ince belli çay birleşti."
+  },
+  {
+    "w": "kart",
+    "p": "terfi",
+    "to": "vipkart",
+    "txt": "Terfi hırsı yaka kartına işledi. Artık tüm kapılar açılıyor."
+  },
+  {
+    "w": "kartvizit",
+    "p": "ayakkabi",
+    "to": "altinkv",
+    "txt": "Kartvizitler geri dönüyor. Senin aramaların asla dönmedi ama olsun."
+  },
+  {
+    "w": "excel",
+    "p": "espresso",
+    "to": "pivot",
+    "txt": "Çift espresso ile makro uyumayı bıraktı."
+  },
+  {
+    "w": "lazer",
+    "p": "monitor",
+    "to": "projeksiyon",
+    "txt": "Geniş monitör projeksiyona bağlandı. Herkes ekranını görüyor."
+  },
+  {
+    "w": "post",
+    "p": "linkedin",
+    "to": "viral",
+    "txt": "Ağın büyüdü, postun viral oldu. \"Agree?\""
+  }
 ]

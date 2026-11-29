@@ -1,114 +1,95 @@
 {
- "zombie": [
-  "Bir toplantı daha…",
-  "Mail attım, görmedin mi?",
-  "Pazartesi…",
-  "Sistemde görünmüyor.",
-  "Kahve… kahve…",
-  "Bu iş acil mi?",
-  "Excel dondu.",
-  "Bilginize."
- ],
- "yalaka": [
-  "Müdürüm, çok haklısınız!",
-  "Harika fikir müdürüm!",
-  "Kravatınız çok şık!",
-  "Ben de tam onu diyecektim!",
-  "Siz bilirsiniz efendim.",
-  "Vizyonunuz muhteşem."
- ],
- "wa": [
-  "Günaydın 🌹",
-  "Hayırlı cumalar 🌷",
-  "Tatlı getiren var mı?",
-  "Doğum günün kutlu olsun!!!",
-  "Bu linke tıklayın."
- ],
- "mail": [
-  "RE: RE: FW: RE:",
-  "Herkese yanıtla!",
-  "Listeden çıkarın beni!",
-  "+1",
-  "Bilginize."
- ],
- "cal": [
-  "5 dk sürecek.",
-  "Bu bir mail olabilirdi.",
-  "Ekranımı görüyor musunuz?",
-  "Sesim geliyor mu?",
-  "Bir senkron yapalım."
- ],
- "dakika": [
-  "Bir dakikan var mı?",
-  "Çok kısa, söz.",
-  "Hızlıca bir şey soracağım.",
-  "Müsait misin?"
- ],
- "torpilli": [
-  "Dayım genel müdür yardımcısı.",
-  "Ben mülakata girmedim, sohbet ettik.",
-  "Bu proje bana verildi, sorgulamayın.",
-  "Babam arayacak birazdan."
- ],
- "kidemli": [
-  "Biz bu işi böyle yapıyoruz.",
-  "Ben bu şirketin demirbaşıyım.",
-  "2003'te de denedik, olmadı.",
-  "O prosedür bende, kimseye vermem.",
-  "Emekliliğime 11 ay var."
- ],
- "fikir": [
-  "Aslında bu benim fikrimdi.",
-  "Toplantıda ben söyledim bunu.",
-  "Sunuma adımı da ekledim.",
-  "\"Biz\" diyelim, olur mu?"
- ],
- "onay": [
-  "İmza lazım.",
-  "Bir üst onaya gidiyor.",
-  "Islak imza olsun.",
-  "Müdür izinde, onay yok.",
-  "Paraf atar mısın?"
- ],
- "hediye": [
-  "Ayşe Hanım'ın doğum günü!",
-  "Kişi başı 200 TL, IBAN attım.",
-  "Hediye seçildi bile: kupa.",
-  "Herkes verdi, bir sen kaldın."
- ],
- "can": [
-  "Herkes ortalama olacak.",
-  "%20 kotası dolmadı.",
-  "Bu sene kimse üstün değil.",
-  "Dağılım zorunludur.",
-  "Hedefler revize edildi."
- ],
- "m55": [
-  "Çıkmadan önce kısa bir şey…",
-  "Yarına değil, bugüne lazım.",
-  "5 dakikalık iş.",
-  "Sen zaten çıkıyordun, değil mi?"
- ],
- "bot": [
-  "Bu görevi otomatikleştirdim.",
-  "İşinizi devraldım.",
-  "Verimlilik %40 arttı."
- ],
- "kuyruk": [
-  "Bugün kuru fasulye var!",
-  "Sıra bende!",
-  "Pilav bitmesin!"
- ],
- "bedo": [
-  "Ben Bedo, yeni dijital çalışanınız.",
-  "Bu işi 3 saniyede yaptım.",
-  "Prompt'unuzu netleştirir misiniz?",
-  "Maaş istemiyorum, sadece GPU."
- ],
- "gm": [
-  "Cuma 17:30'da kısa bir toplantı.",
-  "Hafta sonu bir bakarsınız.",
-  "Bu gece lazım!",
-  "Hedeflerin %140'ı nerede?"
- ]
+  "zombie": [
+    "Bir toplantı daha…",
+    "Mail attım, görmedin mi?",
+    "Pazartesi…",
+    "Sistemde görünmüyor.",
+    "Kahve… kahve…",
+    "Bu iş acil mi?",
+    "Excel dondu.",
+    "Bilginize."
+  ],
+  "yalaka": [
+    "Müdürüm, çok haklısınız!",
+    "Harika fikir müdürüm!",
+    "Kravatınız çok şık!",
+    "Ben de tam onu diyecektim!",
+    "Siz bilirsiniz efendim.",
+    "Vizyonunuz muhteşem."
+  ],
+  "wa": [
+    "Günaydın 🌹",
+    "Hayırlı cumalar 🌷",
+    "Tatlı getiren var mı?",
+    "Doğum günün kutlu olsun!!!",
+    "Bu linke tıklayın."
+  ],
+  "mail": ["RE: RE: FW: RE:", "Herkese yanıtla!", "Listeden çıkarın beni!", "+1", "Bilginize."],
+  "cal": [
+    "5 dk sürecek.",
+    "Bu bir mail olabilirdi.",
+    "Ekranımı görüyor musunuz?",
+    "Sesim geliyor mu?",
+    "Bir senkron yapalım."
+  ],
+  "dakika": ["Bir dakikan var mı?", "Çok kısa, söz.", "Hızlıca bir şey soracağım.", "Müsait misin?"],
+  "torpilli": [
+    "Dayım genel müdür yardımcısı.",
+    "Ben mülakata girmedim, sohbet ettik.",
+    "Bu proje bana verildi, sorgulamayın.",
+    "Babam arayacak birazdan."
+  ],
+  "kidemli": [
+    "Biz bu işi böyle yapıyoruz.",
+    "Ben bu şirketin demirbaşıyım.",
+    "2003'te de denedik, olmadı.",
+    "O prosedür bende, kimseye vermem.",
+    "Emekliliğime 11 ay var."
+  ],
+  "fikir": [
+    "Aslında bu benim fikrimdi.",
+    "Toplantıda ben söyledim bunu.",
+    "Sunuma adımı da ekledim.",
+    "\"Biz\" diyelim, olur mu?"
+  ],
+  "onay": [
+    "İmza lazım.",
+    "Bir üst onaya gidiyor.",
+    "Islak imza olsun.",
+    "Müdür izinde, onay yok.",
+    "Paraf atar mısın?"
+  ],
+  "hediye": [
+    "Ayşe Hanım'ın doğum günü!",
+    "Kişi başı 200 TL, IBAN attım.",
+    "Hediye seçildi bile: kupa.",
+    "Herkes verdi, bir sen kaldın."
+  ],
+  "can": [
+    "Herkes ortalama olacak.",
+    "%20 kotası dolmadı.",
+    "Bu sene kimse üstün değil.",
+    "Dağılım zorunludur.",
+    "Hedefler revize edildi."
+  ],
+  "m55": [
+    "Çıkmadan önce kısa bir şey…",
+    "Yarına değil, bugüne lazım.",
+    "5 dakikalık iş.",
+    "Sen zaten çıkıyordun, değil mi?"
+  ],
+  "bot": ["Bu görevi otomatikleştirdim.", "İşinizi devraldım.", "Verimlilik %40 arttı."],
+  "kuyruk": ["Bugün kuru fasulye var!", "Sıra bende!", "Pilav bitmesin!"],
+  "bedo": [
+    "Ben Bedo, yeni dijital çalışanınız.",
+    "Bu işi 3 saniyede yaptım.",
+    "Prompt'unuzu netleştirir misiniz?",
+    "Maaş istemiyorum, sadece GPU."
+  ],
+  "gm": [
+    "Cuma 17:30'da kısa bir toplantı.",
+    "Hafta sonu bir bakarsınız.",
+    "Bu gece lazım!",
+    "Hedeflerin %140'ı nerede?"
+  ]
 }

@@ -1,32 +1,32 @@
 {
- "espresso": {
-  "name": "Çift Espresso",
-  "icon": "☕",
-  "desc": "Tüm silahlar %8 daha sık çalışır. (Excel ile evrimleşir)"
- },
- "ayakkabi": {
-  "name": "Rahat Ayakkabı",
-  "icon": "👟",
-  "desc": "Hareket hızı %10 artar. (Kartvizit ile evrimleşir)"
- },
- "tepsi": {
-  "name": "Murat Bey'in Tepsisi",
-  "icon": "🍵",
-  "desc": "Saniyede 0,3 can yenilersin. (Çay ile evrimleşir)"
- },
- "linkedin": {
-  "name": "LinkedIn Ağı",
-  "icon": "🤝",
-  "desc": "Puanları %35 daha uzaktan toplarsın. (LinkedIn Postu ile evrimleşir)"
- },
- "monitor": {
-  "name": "Geniş Monitör",
-  "icon": "🖥️",
-  "desc": "Silah alanları %12 büyür. (Sunum Lazeri ile evrimleşir)"
- },
- "terfi": {
-  "name": "Terfi Hırsı",
-  "icon": "📈",
-  "desc": "Tüm hasar %12 artar. (Yaka Kartı ile evrimleşir)"
- }
+  "espresso": {
+    "name": "Çift Espresso",
+    "icon": "☕",
+    "desc": "Tüm silahlar %8 daha sık çalışır. (Excel ile evrimleşir)"
+  },
+  "ayakkabi": {
+    "name": "Rahat Ayakkabı",
+    "icon": "👟",
+    "desc": "Hareket hızı %10 artar. (Kartvizit ile evrimleşir)"
+  },
+  "tepsi": {
+    "name": "Murat Bey'in Tepsisi",
+    "icon": "🍵",
+    "desc": "Saniyede 0,3 can yenilersin. (Çay ile evrimleşir)"
+  },
+  "linkedin": {
+    "name": "LinkedIn Ağı",
+    "icon": "🤝",
+    "desc": "Puanları %35 daha uzaktan toplarsın. (LinkedIn Postu ile evrimleşir)"
+  },
+  "monitor": {
+    "name": "Geniş Monitör",
+    "icon": "🖥️",
+    "desc": "Silah alanları %12 büyür. (Sunum Lazeri ile evrimleşir)"
+  },
+  "terfi": {
+    "name": "Terfi Hırsı",
+    "icon": "📈",
+    "desc": "Tüm hasar %12 artar. (Yaka Kartı ile evrimleşir)"
+  }
 }

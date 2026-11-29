@@ -1,182 +1,182 @@
 [
- {
-  "t": 0.6,
-  "do": "banner",
-  "title": "MESAİ BAŞLADI",
-  "sub": "Ataşehir, 24. kat: Kartal Yuvası. Açık ofis zombilerle dolu. 18:00'e kadar dayan.",
-  "q": "start"
- },
- {
-  "t": 45,
-  "do": "banner",
-  "title": "YALAKALAR GELDİ",
-  "sub": "\"Müdürüm, çok haklısınız!\" Hızlılar ama kırılganlar.",
-  "q": "ev_yalaka"
- },
- {
-  "t": 60,
-  "do": "banner",
-  "title": "DEPARTMAN WHATSAPP GRUBU",
-  "sub": "412 okunmamış \"Günaydın 🌹\" mesajı yaklaşıyor.",
-  "q": "ev_wa"
- },
- {
-  "t": 120,
-  "do": "banner",
-  "title": "REPLY-ALL MAİLLERİ",
-  "sub": "Biri tüm şirkete yanıt verdi. Zikzak çizerek uçuyorlar.",
-  "q": "ev_mail"
- },
- {
-  "t": 150,
-  "do": "murat",
-  "mid": "murat",
-  "title": "MURAT BEY ÇAY GETİRDİ",
-  "sub": "\"Evladım, sıcakken iç. Bugün zor geçecek.\"",
-  "q": "ev_murat"
- },
- {
-  "t": 180,
-  "do": "ring",
-  "type": "yalaka",
-  "n": 20,
-  "R": 90,
-  "title": "YALAKA HALKASI",
-  "sub": "Etrafın sarıldı. Bir çıkış yolu aç!",
-  "q": "ev_halka"
- },
- {
-  "t": 210,
-  "do": "banner",
-  "title": "TOPLANTI DAVETLERİ",
-  "sub": "Dayanıklılar. Takvimini yerler.",
-  "q": "ev_toplanti"
- },
- {
-  "t": 240,
-  "do": "banner",
-  "title": "FİKİR HIRSIZLARI",
-  "sub": "Yerdeki puanlarını kapıp kaçarlar. Yakalarsan fazlasıyla geri alırsın.",
-  "q": "ev_fikir"
- },
- {
-  "t": 270,
-  "do": "banner",
-  "title": "\"BİR DAKİKAN VAR MI?\"",
-  "sub": "Değerse seni yarım saniye dondurur. Çok kısa sürecekmiş.",
-  "q": "ev_dakika"
- },
- {
-  "t": 300,
-  "do": "boss",
-  "mid": "kuyruk",
-  "type": "kuyruk",
-  "time": "12:00",
-  "quote": "\"Bugün kuru fasulye var!\" Kuyruğu kes, başını vur."
- },
- {
-  "t": 330,
-  "do": "banner",
-  "title": "TORPİLLİLER",
-  "sub": "Dayıları var: hasarın %60'ını yemezler. Kaşe damgasıyla sersemlet, torpil düşer.",
-  "q": "ev_torpil"
- },
- {
-  "t": 380,
-  "do": "hediye",
-  "n": 1,
-  "title": "HEDİYE PARASI",
-  "sub": "Muhasebeden Ayşe Hanım'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.",
-  "q": "ev_hediye"
- },
- {
-  "t": 400,
-  "do": "banner",
-  "title": "KIDEMLİLER",
-  "sub": "Yavaş ve kalın. Yakınlarında \"biz bu işi böyle yapıyoruz\" alanı seni yavaşlatır.",
-  "q": "ev_kidemli"
- },
- {
-  "t": 420,
-  "do": "storm",
-  "n": 26,
-  "title": "REPLY-ALL FIRTINASI",
-  "sub": "Liste kendini çoğaltıyor.",
-  "q": "ev_firtina"
- },
- {
-  "t": 470,
-  "do": "onay",
-  "n": 7,
-  "title": "ONAY ZİNCİRİ",
-  "sub": "7 imza gerekiyor. Sırayla gelirler; hepsini bitirirsen onay çıkar.",
-  "q": "ev_onay"
- },
- {
-  "t": 500,
-  "do": "murat",
-  "title": "MURAT BEY ÇAY GETİRDİ",
-  "sub": "\"Evladım, sıcakken iç. Bugün zor geçecek.\"",
-  "q": "ev_murat"
- },
- {
-  "t": 550,
-  "do": "banner",
-  "title": "OTOMASYON BOTLARI",
-  "sub": "Yerdeki puanlarını topluyorlar. \"Bu görevi otomatikleştirdim.\"",
-  "q": "ev_bot"
- },
- {
-  "t": 600,
-  "do": "boss",
-  "mid": "can",
-  "type": "can",
-  "time": "15:00",
-  "quote": "\"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu.\" Kırmızı banttan uzak dur."
- },
- {
-  "t": 640,
-  "do": "hediye",
-  "n": 2,
-  "title": "HEDİYE PARASI",
-  "sub": "Muhasebeden Ayşe Hanım'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.",
-  "q": "ev_hediye"
- },
- {
-  "t": 690,
-  "do": "ring",
-  "type": "yalaka",
-  "n": 30,
-  "R": 85,
-  "title": "YALAKA HALKASI",
-  "sub": "Bu sefer daha kalabalık.",
-  "q": "ev_halka"
- },
- {
-  "t": 750,
-  "do": "boss",
-  "mid": "bedo",
-  "type": "bedo",
-  "time": "16:30",
-  "quote": "\"Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım.\" Aynı silahla vurursan öğrenir."
- },
- {
-  "t": 850,
-  "do": "boss",
-  "mid": "gm",
-  "type": "gm",
-  "time": "17:30",
-  "quote": "\"Cuma 17:30'da kısa bir toplantı yapalım.\" Hafta sonu mailleri seni takip eder."
- },
- {
-  "t": 891,
-  "do": "boss",
-  "type": "m55",
-  "time": "17:55",
-  "quote": "\"Çıkmadan önce kısa bir şey…\" O ayakta kaldıkça saat ilerlemez."
- },
- {
-  "t": 900,
-  "do": "end"
- }
+  {
+    "t": 0.6,
+    "do": "banner",
+    "title": "MESAİ BAŞLADI",
+    "sub": "Ataşehir, 24. kat: Kartal Yuvası. Açık ofis zombilerle dolu. 18:00'e kadar dayan.",
+    "q": "start"
+  },
+  {
+    "t": 45,
+    "do": "banner",
+    "title": "YALAKALAR GELDİ",
+    "sub": "\"Müdürüm, çok haklısınız!\" Hızlılar ama kırılganlar.",
+    "q": "ev_yalaka"
+  },
+  {
+    "t": 60,
+    "do": "banner",
+    "title": "DEPARTMAN WHATSAPP GRUBU",
+    "sub": "412 okunmamış \"Günaydın 🌹\" mesajı yaklaşıyor.",
+    "q": "ev_wa"
+  },
+  {
+    "t": 120,
+    "do": "banner",
+    "title": "REPLY-ALL MAİLLERİ",
+    "sub": "Biri tüm şirkete yanıt verdi. Zikzak çizerek uçuyorlar.",
+    "q": "ev_mail"
+  },
+  {
+    "t": 150,
+    "do": "murat",
+    "mid": "murat",
+    "title": "MURAT BEY ÇAY GETİRDİ",
+    "sub": "\"Evladım, sıcakken iç. Bugün zor geçecek.\"",
+    "q": "ev_murat"
+  },
+  {
+    "t": 180,
+    "do": "ring",
+    "type": "yalaka",
+    "n": 20,
+    "R": 90,
+    "title": "YALAKA HALKASI",
+    "sub": "Etrafın sarıldı. Bir çıkış yolu aç!",
+    "q": "ev_halka"
+  },
+  {
+    "t": 210,
+    "do": "banner",
+    "title": "TOPLANTI DAVETLERİ",
+    "sub": "Dayanıklılar. Takvimini yerler.",
+    "q": "ev_toplanti"
+  },
+  {
+    "t": 240,
+    "do": "banner",
+    "title": "FİKİR HIRSIZLARI",
+    "sub": "Yerdeki puanlarını kapıp kaçarlar. Yakalarsan fazlasıyla geri alırsın.",
+    "q": "ev_fikir"
+  },
+  {
+    "t": 270,
+    "do": "banner",
+    "title": "\"BİR DAKİKAN VAR MI?\"",
+    "sub": "Değerse seni yarım saniye dondurur. Çok kısa sürecekmiş.",
+    "q": "ev_dakika"
+  },
+  {
+    "t": 300,
+    "do": "boss",
+    "mid": "kuyruk",
+    "type": "kuyruk",
+    "time": "12:00",
+    "quote": "\"Bugün kuru fasulye var!\" Kuyruğu kes, başını vur."
+  },
+  {
+    "t": 330,
+    "do": "banner",
+    "title": "TORPİLLİLER",
+    "sub": "Dayıları var: hasarın %60'ını yemezler. Kaşe damgasıyla sersemlet, torpil düşer.",
+    "q": "ev_torpil"
+  },
+  {
+    "t": 380,
+    "do": "hediye",
+    "n": 1,
+    "title": "HEDİYE PARASI",
+    "sub": "Muhasebeden Ayşe Hanım'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.",
+    "q": "ev_hediye"
+  },
+  {
+    "t": 400,
+    "do": "banner",
+    "title": "KIDEMLİLER",
+    "sub": "Yavaş ve kalın. Yakınlarında \"biz bu işi böyle yapıyoruz\" alanı seni yavaşlatır.",
+    "q": "ev_kidemli"
+  },
+  {
+    "t": 420,
+    "do": "storm",
+    "n": 26,
+    "title": "REPLY-ALL FIRTINASI",
+    "sub": "Liste kendini çoğaltıyor.",
+    "q": "ev_firtina"
+  },
+  {
+    "t": 470,
+    "do": "onay",
+    "n": 7,
+    "title": "ONAY ZİNCİRİ",
+    "sub": "7 imza gerekiyor. Sırayla gelirler; hepsini bitirirsen onay çıkar.",
+    "q": "ev_onay"
+  },
+  {
+    "t": 500,
+    "do": "murat",
+    "title": "MURAT BEY ÇAY GETİRDİ",
+    "sub": "\"Evladım, sıcakken iç. Bugün zor geçecek.\"",
+    "q": "ev_murat"
+  },
+  {
+    "t": 550,
+    "do": "banner",
+    "title": "OTOMASYON BOTLARI",
+    "sub": "Yerdeki puanlarını topluyorlar. \"Bu görevi otomatikleştirdim.\"",
+    "q": "ev_bot"
+  },
+  {
+    "t": 600,
+    "do": "boss",
+    "mid": "can",
+    "type": "can",
+    "time": "15:00",
+    "quote": "\"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu.\" Kırmızı banttan uzak dur."
+  },
+  {
+    "t": 640,
+    "do": "hediye",
+    "n": 2,
+    "title": "HEDİYE PARASI",
+    "sub": "Muhasebeden Ayşe Hanım'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.",
+    "q": "ev_hediye"
+  },
+  {
+    "t": 690,
+    "do": "ring",
+    "type": "yalaka",
+    "n": 30,
+    "R": 85,
+    "title": "YALAKA HALKASI",
+    "sub": "Bu sefer daha kalabalık.",
+    "q": "ev_halka"
+  },
+  {
+    "t": 750,
+    "do": "boss",
+    "mid": "bedo",
+    "type": "bedo",
+    "time": "16:30",
+    "quote": "\"Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım.\" Aynı silahla vurursan öğrenir."
+  },
+  {
+    "t": 850,
+    "do": "boss",
+    "mid": "gm",
+    "type": "gm",
+    "time": "17:30",
+    "quote": "\"Cuma 17:30'da kısa bir toplantı yapalım.\" Hafta sonu mailleri seni takip eder."
+  },
+  {
+    "t": 891,
+    "do": "boss",
+    "type": "m55",
+    "time": "17:55",
+    "quote": "\"Çıkmadan önce kısa bir şey…\" O ayakta kaldıkça saat ilerlemez."
+  },
+  {
+    "t": 900,
+    "do": "end"
+  }
 ]
