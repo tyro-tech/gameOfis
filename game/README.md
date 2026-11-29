@@ -6,10 +6,10 @@ Prototipin (`../prototype-v2`, tek HTML) üretime gidecek sürümünün başlang
 ## Çalıştırma
 
 ```bash
-cd game
-npm install
-npm run dev        # http://localhost:5173 — aynı Wi‑Fi'deki iPhone'dan bilgisayarın IP'si:5173 ile aç
-npm run build      # dist/ → statik hostinge (GitHub Pages, Netlify, Vercel) atılabilir
+# repo kökünden (npm workspace)
+npm run setup
+npm run game:dev       # http://localhost:5173 — aynı Wi‑Fi'deki iPhone'dan bilgisayarın IP'si:5173 ile aç
+npm run game:build # game/dist/ → statik hostinge (GitHub Pages, Netlify, Vercel) atılabilir
 ```
 
 ## Klasörler
@@ -33,8 +33,7 @@ game/
 Prototipte bir sprite veya metin değiştiyse:
 
 ```bash
-npm i -D playwright      # bir kez
-npm run export:assets    # ../prototype-v2/index.html → public/assets + src/data
+npm run game:export      # kökten; ../prototype-v2/index.html → public/assets + src/data
 ```
 
 Atlas kare adları: `<karakter>_<anim>_<i>` (ör. `pinar_walk_3`) ve `<sprite>_<i>` (ör. `bedo_2`).

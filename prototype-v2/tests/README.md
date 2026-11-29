@@ -1,9 +1,9 @@
 # Prototip headless testleri
 
 ```bash
-cd prototype-v2/tests
-npm init -y && npm i -D playwright && npx playwright install chromium
-node v2t.js && node v3t.js && node v4t.js && node v5t.js
+# repo kökünden
+npm run setup        # bir kez
+npm run proto:test   # veya: npm run proto:test -- v3t --verbose
 ```
 
 Her biri `ERR []` ile bitmeli. `update(dt)`'yi doğrudan çağırarak oyunu hızlandırılmış simüle eder; ekran görüntülerini bu klasöre yazar.

@@ -1,0 +1,24 @@
+{
+  "name": "ofis-root",
+  "private": true,
+  "description": "OF!İŞ: Plaza Survivors — monorepo kökü (prototip testleri + game/ workspace)",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "game"
+  ],
+  "scripts": {
+    "setup": "npm install && npx playwright install chromium",
+    "proto:build": "python3 prototype-v2/src/build.py",
+    "proto:test": "node scripts/run-proto-tests.mjs",
+    "game:dev": "npm run dev -w game",
+    "game:typecheck": "npm run typecheck -w game",
+    "game:build": "npm run build -w game",
+    "game:export": "npm run export:assets -w game",
+    "check": "npm run proto:build && npm run proto:test && npm run game:build"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

@@ -5,10 +5,17 @@
 | Klasör | Ne |
 | --- | --- |
 | `prototype-v2/` | Aktif prototip (tek HTML, v2.4). `index.html`'i tarayıcıda aç ve oyna. Kaynak: `src/`, derleme: `python3 prototype-v2/src/build.py` |
-| `game/` | Üretim sürümü iskeleti: Phaser 3 + Vite + TypeScript. `cd game && npm install && npm run dev` |
+| `game/` | Üretim sürümü iskeleti: Phaser 3 + Vite + TypeScript. Kökten `npm run game:dev` |
 | `docs/` | GDD, Pixel Artist Brief, Claude Code başlangıç görevi |
 | `style-test/` | Pixel sprite motoru (`index.html`, build bunu kullanır) ve stil karşılaştırması |
 | `prototype-v1/` | İlk prototip (arşiv) |
+
+## Başlangıç
+
+```bash
+npm run setup   # bir kez (Node 24)
+npm run check   # prototip build + testler + Phaser build
+```
 
 Geliştirici/AI asistanı için bütün bağlam: **`CLAUDE.md`**.
 

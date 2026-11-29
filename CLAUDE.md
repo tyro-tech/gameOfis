@@ -13,6 +13,9 @@ Türk plaza hayatında geçen, Vampire Survivors tarzı, mobil öncelikli (iPhon
 The Game/
 ├─ CLAUDE.md                 ← bu dosya
 ├─ README.md                 ← insanlar için kısa giriş
+├─ package.json              ← kök script'ler + npm workspace (game/)
+├─ scripts/run-proto-tests.mjs ← prototip test koşucusu
+├─ .claude/settings.json     ← Claude Code izinleri (paylaşılan)
 ├─ docs/
 │  ├─ GDD.md                 ← Game Design Document (canlı sürüm: Claude Docs, link aşağıda)
 │  ├─ PIXEL-ARTIST-BRIEF.md  ← dış pixel artist'e verilecek brief
@@ -37,24 +40,31 @@ Canlı linkler (Cenk'in claude.ai hesabında):
 
 ## 3. Komutlar
 
+Hepsi repo kökünden. Kök `package.json` npm workspace'tir (`game/`), tek `node_modules` kökte durur. Node sürümü `.nvmrc` (24).
+
 ```bash
+npm run setup          # bir kez: npm install + Playwright Chromium
+npm run check          # TESLİM ÖNCESİ ŞART: proto build + 4 test + game typecheck/build
+
 # Prototip
-python3 prototype-v2/src/build.py          # src + style-test motoru → prototype-v2/index.html
-open prototype-v2/index.html               # tarayıcıda oyna (mobil görünüm için DevTools device mode)
-cd prototype-v2/tests && npm i -D playwright && npx playwright install chromium
-node v2t.js   # tam gün, iki persona, normal + kısa mesai
-node v3t.js   # meta döngü: 5 gün + hafta sonu dükkânı + kart yenileme + kaybetme
-node v4t.js   # yeni içerik: tüm yeni silahlar/evrimler, Çan Eğrisi, 17:55 Müdürü
-node v5t.js   # metrobüs eğitimi akışı
-# Her test sonunda "ERR []" görmelisin. Ekran görüntüleri test klasörüne yazılır.
+npm run proto:build    # = python3 prototype-v2/src/build.py → prototype-v2/index.html
+npm run proto:test     # 4 testi çalıştırır, "ERR []" + çıkış 0 arar; başarısızı 1 kez tekrar dener (FLAKY yazar)
+npm run proto:test -- v3t --no-retry --verbose   # tek test, tekrar yok, tam çıktı
+open prototype-v2/index.html                     # tarayıcıda oyna (mobil görünüm: DevTools device mode)
+#   v2t tam gün, iki persona, normal + kısa mesai
+#   v3t meta döngü: 5 gün + hafta sonu dükkânı + kart yenileme + kaybetme
+#   v4t yeni içerik: tüm yeni silahlar/evrimler, Çan Eğrisi, 17:55 Müdürü
+#   v5t metrobüs eğitimi akışı
+# Ekran görüntüleri prototype-v2/tests/*.png (gitignore'da)
 
 # Üretim oyunu
-cd game && npm install
-npm run dev          # http://localhost:5173 (iPhone: aynı Wi‑Fi'de http://<mac-ip>:5173)
-npm run typecheck
-npm run build        # dist/
-npm run export:assets   # prototipten atlas + JSON veri (önce: npm i -D playwright)
+npm run game:dev       # http://localhost:5173 (iPhone: aynı Wi‑Fi'de http://<mac-ip>:5173)
+npm run game:typecheck
+npm run game:build     # game/dist/
+npm run game:export    # prototipten atlas + JSON veri
 ```
+
+Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).
 
 ## 4. İki kod tabanı ve strateji
 
@@ -130,7 +140,7 @@ Eksik (öncelik sırasıyla):
 - Animasyon indeksi negatif olabilir → `Math.max(0, …)` koruması var; kaldırma.
 - Render listesinde NPC tespiti `!o.type` ile (bossların `st` alanı var; `o.st` kullanma).
 - Ara sahne yazı efekti interval'ı `cut` nesnesine bağlı; `playCut` öncekini temizler.
-- Her değişiklikten sonra ilgili headless testi çalıştır; `ERR []` olmadan teslim etme.
+- Her değişiklikten sonra `npm run check`; yeşil olmadan teslim etme.
 - game/: `strict` TS, `noUnused*` açık. Yeni silah = `WEAPONS`'a fonksiyon + JSON verisi; sihirli sayı yerine `WD[id]` dizileri.
 
 ## 9. Verilmiş kararlar
@@ -151,5 +161,5 @@ Dil (TR + EN?), gelir modeli, yayıncı hesabı (kişisel / yeni şirket), pixel
 
 - Cenk Türkçe konuşur; teknik terimler İngilizce kalır (component, build, sprite…). Doğrudan cevap sever, uzun özet sevmez.
 - Büyük değişiklikten önce kısa plan, sonra küçük commit'ler (Conventional Commits: `feat(game): …`, `fix(proto): …`).
-- Repo henüz git değil → ilk iş `git init`, `.gitignore` hazır.
+- Git yalnızca yerel; remote, push, GitHub kurma (Cenk'in kararı). `.claude/settings.json` push'u engeller.
 - Yeni mekanik → önce prototipte, Cenk oynar, onay → Phaser'a port.
