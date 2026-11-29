@@ -48,9 +48,9 @@ Kurallar:
 |---|---|---|---|---|
 | İster | Görünür olmak, sınırlarının korunması | Huzur, çay, kimsenin dokunmaması | Prod ayakta kalsın, kimse kodu ellemesin | Fatura, bağlantı, kısa yol |
 | Korkar | Sıradan olmak, "story"siz bir gün | Yeniden emekli olamamak | Dokümantasyon istenmesi | Gerçekten iş yapmak |
-| Dünya görüşü | Her şey içerik; kariyer bir performans | Her şeyi gördü, hiçbirini sevmedi | Şirket benim kodumun üstünde | Her sorun bir sonraki toplantının konusu |
-| Ağız | "story", "sınır", "mental", "kariyer hedefi" | "evladım", "bizim zamanımızda", "deftere yazdım", faks | "prod", "deploy", "ticket", "root cause", kısa teknik | "abi", "hallederiz", "fatura", "network", "kahve içelim" |
-| Asla | Ağlamak, uzun şikâyet | Yaşlılık, sağlık sızlanması | Jargon yığını (tek terim yeter) | Bir işi gerçekten halletmek |
+| Dünya görüşü | Her şey içerik; kariyer bir performans | Bilmiş ve kaprisli EYT'li: her şeyi gördü, hiçbirini sevmedi; ama perdeleri bir indi mi kedi gibi yumuşar (çaya, güneşe, sıcak bir köşeye) | Şirket benim kodumun üstünde | Her sorun bir sonraki toplantının konusu |
+| Ağız | "story", "sınır", "mental", "kariyer hedefi" | "bizim zamanımızda", "ben söylemiştim", "bilirim", "deftere yazdım", faks | "prod", "deploy", "ticket", "root cause", kısa teknik | "abi", "hallederiz", "fatura", "network", "kahve içelim" |
+| Asla | Ağlamak, uzun şikâyet | "Evladım" demek; yaşlılık esprisi | Jargon yığını (tek terim yeter) | Bir işi gerçekten halletmek |
 
 ## 4. Düşman sesleri (tek cümle)
 

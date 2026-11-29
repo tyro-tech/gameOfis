@@ -128,7 +128,7 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
       T.shut = true;
       s.say(
         p,
-        s.persona === 'pinar' ? 'Kapı açılmıyor, önce şu zombiler.' : 'Durakta değiliz daha evladım.',
+        s.persona === 'pinar' ? 'Kapı açılmıyor, önce şu zombiler.' : 'Durakta değiliz daha. Ben bilirim.',
         2.8,
         'hero',
       );

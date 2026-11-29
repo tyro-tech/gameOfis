@@ -122,7 +122,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Başlangıç silahı:** Faks Makinesi. Cızırtılı faks sesi halka halka yayılıyor: etrafındakileri yakıyor, geri itiyor, kısa sersemletiyor. (Gazete artık silah değil, yalnızca görünümünün parçası; yakın dövüş Mahmut'u ilk dakikalarda fazla yıpratıyordu.)
 - **Pasif:** "Tecrübe" +20 can ve -1 alınan hasar. "Emekli Kalkanı": "Ben emekliyim, beni kim kovacak?" diyerek run başına bir kez ölmüyor. Karşılığında -%10 hız.
 - **Oyun tarzı:** Yavaş ve dayanıklı; etrafına alan açan, kalabalığı iten oyuncu için.
-- **Replikleri:** "Bizim zamanımızda faks vardı evladım.", "Bu Teams ne ya?", "Murat, bir çay daha."
+- **Replikleri:** "Bizim zamanımızda faks vardı. Daha iyiydi.", "Bu Teams ne ya?", "Murat, bir çay daha."
 - **Prolog açılışı:** Murat Bey onu tanıyor: "Mahmut Abi, sen de mi döndün?"
 
 **Demirbaş İbrahim · Kıdemli yazılımcı, şirketin demirbaşı (41)**

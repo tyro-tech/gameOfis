@@ -32,7 +32,7 @@
     "do": "murat",
     "mid": "murat",
     "title": "MURAT BEY ÇAY GETİRDİ",
-    "sub": "\"Evladım, sıcakken iç. Bugün zor geçecek.\"",
+    "sub": "\"Abim, sıcakken iç. Bugün zor geçecek.\"",
     "q": "ev_murat"
   },
   {
@@ -116,7 +116,7 @@
     "t": 500,
     "do": "murat",
     "title": "MURAT BEY ÇAY GETİRDİ",
-    "sub": "\"Evladım, sıcakken iç. Bugün zor geçecek.\"",
+    "sub": "\"Abim, sıcakken iç. Bugün zor geçecek.\"",
     "q": "ev_murat"
   },
   {
@@ -175,8 +175,5 @@
     "time": "17:55",
     "quote": "\"Çıkmadan önce kısa bir şey…\" O ayakta kaldıkça saat ilerlemez."
   },
-  {
-    "t": 900,
-    "do": "end"
-  }
+  { "t": 900, "do": "end" }
 ]

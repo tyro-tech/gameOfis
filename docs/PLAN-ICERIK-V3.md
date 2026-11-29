@@ -46,7 +46,7 @@ Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak sat
 1. *(seri)* "Bizim zamanımızda buna mesai denirdi."
 2. *(can az)* "Tansiyon 18'e 11. Mesai de 18'de bitiyor."
 3. *(Hamamböceği'ne)* "Seni tanıyorum. 1994, muhasebe katı."
-4. *(Bedo'ya)* "Faksla gönder evladım, belki inanırım."
+4. *(Bedo'ya)* "Faksla gönder, belki inanırım."
 5. *(öldürünce)* "Deftere yazdım. Kurşun kalemle."
 6. *(Performans Müdürü'ne)* "Otuz yıldır 3 alıyorum, alıştım."
 

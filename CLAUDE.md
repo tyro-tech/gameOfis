@@ -106,7 +106,7 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 ## 6. Verilmiş kararlar
 
 - Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey (45; "abim" der, "evladım" demez; Serkan'la sevgi-nefret, kulağa dedikodu fısıldar).
-- Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon), EYT Mahmut (siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Demirbaş İbrahim (şirketin demirbaşı yazılımcı, Legacy Kod) ve Hallederiz Serkan (kopil danışman, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
+- Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon, kahverengi kürklü bot, elinde belirgin ice latte), EYT Mahmut (bilmiş, kaprisli; perdeleri inince kedi gibi; "evladım" demez; siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Demirbaş İbrahim (şirketin demirbaşı yazılımcı, Legacy Kod) ve Hallederiz Serkan (kopil danışman, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
 - Şirket bir IT şirketi: Ataşehir, 24. kat, lakabı "Kartal Yuvası" (ADR 0008). Ofis dekoru, replikler ve yeni içerik bu konsepte göre.
 - Kahraman duruma göre persona sesiyle kara ofis/IT mizahı yapar (`QUIP` durumları + `REPLY`); aynı satırı kısa sürede tekrar etmez.
 - Açılacak personalar (lakap + isim): Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale.

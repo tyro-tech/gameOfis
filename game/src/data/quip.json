@@ -85,7 +85,7 @@
   "mahmut": {
     "boss": [
       "Geldi bizim zamanın patronu.",
-      "Bunlardan çok gördüm evladım.",
+      "Bunlardan çok gördüm. Hepsi gitti, ben kaldım.",
       "Bunun babasını da tanırım.",
       "Gelsin bakalım. Otuz yıl gördüm."
     ],
@@ -106,7 +106,8 @@
       "Murat sağ olsun.",
       "İşte bu, tavşan kanı.",
       "Murat, ince belliden bir daha.",
-      "Çay olmadan iş olmaz."
+      "Çay olmadan iş olmaz.",
+      "Tamam, güzelmiş. Kimseye söyleme."
     ],
     "evo": [
       "İşte bu, gerçek teknoloji.",
@@ -126,20 +127,25 @@
     ],
     "hurt": [
       "Belim! İş kazası sayılır mı bu?",
-      "SGK bunu karşılamaz evladım.",
+      "SGK bunu karşılamaz. Sordum, biliyorum.",
       "Tansiyon 18'e 11. Mesai 9'a 6.",
       "Bunu sendikaya yazacağım.",
       "Biz bunlara bant çekerdik."
     ],
-    "crowd": ["Bu kalabalığı en son SSK kuyruğunda gördüm.", "Hepsi bana mı soracak? Sırayla evladım."],
+    "crowd": ["Bu kalabalığı en son SSK kuyruğunda gördüm.", "Hepsi bana mı soracak? Sıra numarası alın."],
     "idle": [
       "Hareket etmiyorum, kıdemimi koruyorum.",
       "Ben burada otururken bile tecrübe kazanıyorum.",
       "Acele işe şeytan karışır.",
-      "Bekliyorum. Emekliliği de bekledim."
+      "Bekliyorum. Emekliliği de bekledim.",
+      "Şurası güneş alıyor. Bir dakika oturayım."
     ],
     "late": ["En tehlikeli saat: müdür hatırlar.", "Ceketimi giydim. Sandalyemi bırakmadım."],
-    "bossdown": ["Gördün mü evladım, kıdem bu.", "Ben neler gördüm, bu ne ki.", "Bizim kuşak böyle bitirir."],
+    "bossdown": [
+      "Gördün mü? Kıdem bu. Bir yere yazın.",
+      "Ben neler gördüm, bu ne ki.",
+      "Bizim kuşak böyle bitirir."
+    ],
     "simit": ["Simit, çay: Türk emeklisinin yakıtı.", "Susamı halıya dökmeyin."],
     "mail": ["Hepsi gelsin, hiçbirine bakmayacağım.", "Eskiden mektup yazardık, cevap gelirdi."],
     "zarf": ["Eskiden zarfın içinde para olurdu.", "Açmadım. Açınca hayal kırıklığı başlıyor."],
@@ -147,9 +153,9 @@
     "ev_wa": ["Günaydın gülü atmazsam fark ediyorlar, iş yapmazsam etmiyorlar."],
     "ev_mail": ["Faksın tek iyi yanı: kimse tüm şirkete faks çekemezdi."],
     "ev_murat": ["Murat'la bir tek biz kaldık. Bir de demlik."],
-    "ev_halka": ["Koltuğu seviyorlar evladım, müdürü değil."],
+    "ev_halka": ["Koltuğu seviyorlar, müdürü değil. Bilirim."],
     "ev_toplanti": ["Toplantı: saatlerce konuşup kimsenin karar vermediği tören."],
-    "ev_fikir": ["Fikrini söyleme evladım. Sunumunu yap, adını yaz."],
+    "ev_fikir": ["Fikrini söyleme. Sunumunu yap, adını yaz."],
     "ev_dakika": ["Bir dakika dediler, 1998'de başladı."],
     "ev_torpil": ["Torpil eskiden gizli olurdu. Edep vardı."],
     "ev_hediye": ["Her ay biri doğuyor, maaş bir kere yatıyor."],

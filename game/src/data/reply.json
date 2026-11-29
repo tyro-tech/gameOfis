@@ -37,7 +37,7 @@
   "mahmut": {
     "zombie": [
       "Bizim zamanımızda toplantı yoktu, çay vardı.",
-      "Kalk evladım, bir çay iç.",
+      "Kalk, bir çay iç. Benden duymadın.",
       "Bu sendromu 30 yıl önce atlattım."
     ],
     "yalaka": [
@@ -48,16 +48,16 @@
     "wa": ["Gözlüğüm yok, okumadım.", "Bu grubu kim kurdu? Ben kurmadım.", "Günaydın. Tamam mı? Günaydın."],
     "mail": ["Faks olsa bu kadar kopya çıkmazdı.", "Kapatıp açtım, geçmedi."],
     "cal": ["Ben duvar takvimine bakarım.", "1994'ten beri toplantıya geç kalıyorum."],
-    "dakika": ["Dakikam yok evladım, emekliliğim var.", "Senin bir dakikan 45 dakika."],
+    "dakika": ["Dakikam yok. Emekliliğim var.", "Senin bir dakikan 45 dakika."],
     "bot": ["Beni de otomatikleştirecekti, EYT çıktı."],
     "kuyruk": ["Ben SSK kuyruğundan geliyorum.", "Pilavın yanına cacık var mı?"],
     "bedo": [
-      "Evladım sen fiş kesebiliyor musun?",
+      "Sen fiş kesebiliyor musun? Hah.",
       "Seni prize takan da benim yaşımda biri.",
       "Çay demlemeyi biliyor musun?"
     ],
     "gm": ["Ben senin babanla çalıştım.", "Hafta sonu torunla parktayım."],
-    "torpilli": ["Senin dayını ben işe aldım evladım."],
+    "torpilli": ["Senin dayını ben işe aldım. Pişmanım."],
     "kidemli": ["Ben senden kıdemliyim, otur.", "2003'te ben de oradaydım. Olmadı çünkü sen vardın."],
     "fikir": ["Fikir benim, hırsızlık senin."],
     "onay": ["Biz kaşeyle hallederdik."],
@@ -65,7 +65,7 @@
     "can": ["Ben 30 yıldır \"beklentiyi karşılıyor\"um."],
     "m55": ["Ben 17:30'da paltomu giydim zaten."],
     "hamam": ["Seni tanıyorum. 1994, muhasebe katı."],
-    "fitne": ["Laf getiren laf götürür evladım."],
+    "fitne": ["Laf getiren laf götürür. Bunu ben buldum."],
     "kene": ["Bunu dilekçeyle yaz."]
   },
   "ibo": {
