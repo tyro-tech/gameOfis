@@ -5,7 +5,10 @@
 //
 //  - Gedikli İbo: kapüşon yerine mavi gömlek (yaka, düğme), sinek kaydı traş (sakal yok), kısa saç.
 //    Gözlük, kulaklık ve koltuk altındaki laptop kalıyor.
-//  - Hallederiz Serkan: kafadaki güneş gözlüğü yerine gözünde kalın çerçeveli gözlük.
+//  - Hallederiz Serkan: kafadaki güneş gözlüğü yerine gözünde kalın çerçeveli gözlük; telefon büyük, parlak ekranlı,
+//    ceketten ayrı; cepte kartvizit.
+//  - İbo: kulaklık bandı başın üstünden iner, gri kulaklık + kırmızı vurgu (gözlükten ayrı); beyaz tabanlı sneaker.
+//  - EYT Mahmut: katlı gazete öndeki elde, göbekten ayrı, manşet + satırlar; kahve deri loafer.
 //  - Ice Latte Pınar: kahverengi, kalın, kürklü kışlık bot (marka adı yok); ice latte belirgin: 4×6 şeffaf
 //    plastik bardak, kapak, yeşil pipet, espresso/buz/süt katmanı; kol gövdeye yakın, bardak kıyafete değmez.
 //    Omuz çantası ön omuzda: kayış göğüsten çapraz, çanta ön kalçada.
@@ -15,6 +18,32 @@
 /* global C, DEF, build, line, blob, leg */
 
 export function patchLooks() {
+  C.snk = '#3b3f4a';
+  C.snkS = '#2c2f38';
+  C.snkSole = '#e6e8ec';
+  C.hpD = '#8b909b';
+  C.screenH = '#d8f0ff';
+  C.loafer = '#6a4026';
+  C.loaferH = '#9a6a44';
+  C.loaferS = '#4e2e1a';
+
+  /** Sneaker: koyu gri gövde, beyaz taban, burunda beyaz nokta. */
+  function sneaker(b, x, y, lift, jeans, body) {
+    const h = 5 - lift;
+    b.r(x, y, 3, h, jeans);
+    b.r(x, y + h, 4, 1, body);
+    b.s(x + 3, y + h, C.snkSole);
+    b.r(x, y + h + 1, 5, 1, C.snkSole);
+  }
+  /** Deri loafer: kahve, ışık alan üst, burun öne, koyu taban. */
+  function loafer(b, x, y, lift, trou, body) {
+    const h = 4 - lift;
+    b.r(x, y, 3, h, trou);
+    b.r(x, y + h, 5, 1, body);
+    b.s(x + 1, y + h, C.loaferH);
+    b.r(x, y + h + 1, 5, 1, C.dark);
+  }
+
   C.ishirt = '#7fa6d4';
   C.ishirtS = '#5b82b0';
   C.ishirtH = '#a9c6e8';
@@ -23,8 +52,8 @@ export function patchLooks() {
   DEF.ibo.draw = function ibo(b, p) {
     const y = p.bob || 0,
       lean = p.lean || 0;
-    leg(b, 13 + p.lb[0], 25, p.lb[1], C.jeansS, C.dark, C.dark, 5);
-    leg(b, 17 + p.la[0], 25, p.la[1], C.jeans, C.dark, C.dark, 5);
+    sneaker(b, 13 + p.lb[0], 25, p.lb[1], C.jeansS, C.snkS);
+    sneaker(b, 17 + p.la[0], 25, p.la[1], C.jeans, C.snk);
     // mavi gömlek: gövde, sol kenar gölge, yaka, düğme hattı, cep
     b.r(11 + lean, 15 + y, 11, 10, C.ishirt);
     b.r(11 + lean, 15 + y, 1, 10, C.ishirtS);
@@ -65,10 +94,12 @@ export function patchLooks() {
     blob(b, hx, hy - 1, 11, 3, C.ihair);
     b.r(hx, hy, 2, 3, C.ihair);
     b.r(hx + 3, hy - 1, 3, 1, C.ihairH);
-    // kulaklık: bant + kulak üstünde kırmızı kap
+    // kulaklık: bant başın üstünden kulağa iner, gri kulaklık (kulağın üstünde, gözlükten uzak) + kırmızı vurgu
     b.r(hx + 1, hy - 2, 7, 1, C.hp);
-    b.r(hx + 2, hy + 4, 3, 4, C.hp);
-    b.r(hx + 3, hy + 5, 1, 2, C.hpR);
+    b.r(hx + 1, hy - 1, 1, 5, C.hp);
+    b.r(hx + 1, hy + 4, 3, 4, C.hpD);
+    b.s(hx + 1, hy + 4, C.hp);
+    b.s(hx + 2, hy + 6, C.hpR);
     // çene hattı + ağız (sakal yok)
     b.s(hx + 10, hy + 9, C.skinS);
     if (p.mouthO) b.r(hx + 8, hy + 9, 2, 1, C.mouth);
@@ -98,14 +129,16 @@ export function patchLooks() {
     b.s(14 + lean, 15 + y, C.white);
     b.s(17 + lean, 15 + y, C.white);
     b.r(12 + lean, 23 + y, 8, 1, C.navyS);
-    b.s(18 + lean, 17 + y, C.card); // cepte kartvizit
+    b.r(17 + lean, 17 + y, 2, 1, C.card); // cepte kartvizit
     const a = p.arms || 'phone';
     if (a === 'phone') {
-      line(b, 18 + lean, 16 + y, 20 + lean, 19 + y, C.navy, 2);
-      b.r(20 + lean, 18 + y, 2, 2, C.skin);
-      b.s(19 + lean, 19 + y, C.watch);
-      b.r(21 + lean, 14 + y, 2, 5, C.phone);
-      b.s(21 + lean, 15 + y, C.screen);
+      // telefon: ceketten 1 px ayrı, parlak ekran (sol üstte yansıma), el altta tutar
+      line(b, 18 + lean, 16 + y, 21 + lean, 18 + y, C.navy, 2);
+      b.s(20 + lean, 19 + y, C.watch);
+      b.r(22 + lean, 11 + y, 3, 7, C.phone);
+      b.r(22 + lean, 12 + y, 2, 4, C.screen);
+      b.s(22 + lean, 12 + y, C.screenH);
+      b.r(21 + lean, 17 + y, 2, 2, C.skin);
     } else if (a === 'wind') {
       line(b, 18 + lean, 16 + y, 14 + lean, 11 + y, C.navy, 2);
       b.r(13 + lean, 9 + y, 2, 2, C.skin);
@@ -275,8 +308,118 @@ export function patchLooks() {
     if (p.mouthO) b.r(hx + 8, hy + 8, 2, 2, C.mouth);
   };
 
+  // --- EYT Mahmut: gazete öndeki elde gövdeden ayrı ve okunur, deri loafer ---
+  DEF.mahmut.draw = function mahmut(b, p) {
+    const y = p.bob || 0,
+      sway = p.sway || 0;
+    // yürürken arkada: rulo gazete + tespih
+    if (p.arms === 'behind') {
+      b.r(8 + sway, 19 + y, 3, 5, C.paper);
+      b.s(9 + sway, 21 + y, C.print);
+      const bx = 9 + sway + (p.bead || 0);
+      for (let i = 0; i < 5; i++) b.s(bx + (i % 2 ? 1 : 0), 24 + y + i, i % 2 ? C.beadH : C.bead);
+    }
+    loafer(b, 13 + p.lb[0], 26, p.lb[1], C.trouS, C.loaferS);
+    loafer(b, 17 + p.la[0], 26, p.la[1], C.trou, C.loafer);
+    // gövde: gömlek + yelek + göbek
+    b.r(11 + sway, 15 + y, 11, 11, C.vest);
+    b.r(22 + sway, 17 + y, 2, 7, C.vest);
+    b.r(24 + sway, 19 + y, 1, 4, C.vest);
+    b.r(11 + sway, 15 + y, 1, 11, C.vestS);
+    b.r(19 + sway, 15 + y, 2, 3, C.shirt);
+    b.s(20 + sway, 18 + y, C.shirt);
+    b.r(21 + sway, 24 + y, 3, 1, C.shirt);
+    b.s(23 + sway, 20 + y, C.vestH);
+    for (const [dx, dy] of [
+      [2, 3],
+      [5, 3],
+      [3, 6],
+      [6, 6],
+      [2, 9],
+      [5, 9],
+    ])
+      b.s(11 + sway + dx, 15 + y + dy, C.vestH);
+    b.r(11 + sway, 25 + y, 13, 1, C.dark);
+    b.s(19 + sway, 15 + y, C.white);
+    b.s(21 + sway, 15 + y, C.white);
+    b.s(15 + sway, 15 + y, C.dark);
+    b.s(16 + sway, 16 + y, C.dark);
+    b.s(17 + sway, 17 + y, C.dark);
+    b.r(17 + sway, 18 + y, 3, 1, C.dark);
+    b.s(18 + sway, 18 + y, C.glass);
+    const a = p.arms || 'paper';
+    if (a === 'paper') {
+      // katlı gazete öndeki elde, göbekten 1 px açıkta: kenar gölgesi, manşet, satırlar
+      line(b, 19 + sway, 16 + y, 23 + sway, 21 + y, C.shirt, 2);
+      b.r(26 + sway, 17 + y, 4, 8, C.paper);
+      b.r(26 + sway, 17 + y, 1, 8, C.paperS);
+      b.r(27 + sway, 18 + y, 3, 1, C.dark);
+      b.r(27 + sway, 20 + y, 3, 1, C.print);
+      b.r(27 + sway, 22 + y, 2, 1, C.print);
+      b.s(29 + sway, 23 + y, C.print);
+      b.r(24 + sway, 21 + y, 2, 2, C.skin);
+    } else if (a === 'behind') b.r(17 + sway, 16 + y, 2, 3, C.vestS);
+    else if (a === 'up') {
+      line(b, 19, 16 + y, 20, 10 + y, C.shirt, 2);
+      b.r(20, 8 + y, 2, 2, C.skin);
+      line(b, 21, 9 + y, 18, 1 + y, C.paper, 2);
+      b.s(19, 4 + y, C.print);
+    } else if (a === 'wind') {
+      line(b, 18, 16 + y, 15, 9 + y, C.shirt, 2);
+      b.r(14, 7 + y, 2, 2, C.skin);
+      line(b, 14, 8 + y, 7, 3 + y, C.paper, 2);
+      b.s(10, 5 + y, C.print);
+    } else if (a === 'swing') {
+      for (let t = -1.5; t <= 0.9; t += 0.05)
+        for (const r of [12, 13, 14]) {
+          if (r === 14 && (t < -1.1 || t > 0.6)) continue;
+          b.s(Math.round(18 + Math.cos(t) * r), Math.round(15 + Math.sin(t) * r), t > 0 ? C.white : C.smear);
+        }
+      line(b, 19, 16 + y, 24, 15 + y, C.shirt, 2);
+      b.r(25, 14 + y, 2, 2, C.skin);
+      line(b, 26, 15 + y, 34, 15 + y, C.paper, 2);
+      b.s(30, 15 + y, C.print);
+    } else if (a === 'hit') {
+      line(b, 19, 16 + y, 24, 20 + y, C.shirt, 2);
+      b.r(25, 20 + y, 2, 2, C.skin);
+      line(b, 26, 21 + y, 33, 26 + y, C.paper, 2);
+      b.s(29, 23 + y, C.print);
+      b.s(35, 24 + y, C.spark);
+      b.s(36, 22 + y, C.spark);
+      b.s(34, 28 + y, C.spark);
+      b.s(37, 26 + y, C.spark);
+    } else if (a === 'follow') {
+      line(b, 19, 16 + y, 22, 22 + y, C.shirt, 2);
+      b.r(22, 23 + y, 2, 2, C.skin);
+      line(b, 22, 25 + y, 28, 28 + y, C.paper, 2);
+    }
+    // baş
+    const hx = 11 + sway,
+      hy = 3 + y;
+    blob(b, hx, hy, 11, 12, C.skin);
+    b.r(hx + 2, hy + 11, 7, 1, C.skinS);
+    blob(b, hx, hy - 1, 11, 4, C.mh);
+    b.r(hx, hy, 3, 8, C.mh);
+    b.r(hx + 3, hy - 1, 4, 1, C.mhH);
+    b.r(hx + 9, hy + 2, 1, 3, C.mh);
+    b.s(hx + 10, hy + 2, C.mh);
+    b.r(hx + 3, hy + 6, 2, 2, C.skinS);
+    b.r(hx + 7, hy + 4, 3, 1, C.mh);
+    b.r(hx + 4, hy + 4, 2, 1, C.mh);
+    b.s(hx + 8, hy + 6, C.dark);
+    b.s(hx + 5, hy + 6, C.dark);
+    b.s(hx + 8, hy + 7, C.skinS);
+    b.r(hx + 10, hy + 6, 2, 3, C.skin);
+    b.s(hx + 11, hy + 8, C.skinS);
+    b.r(hx + 7, hy + 8, 5, 2, C.must);
+    b.s(hx + 7, hy + 10, C.must);
+    b.s(hx + 11, hy + 10, C.must);
+    if (p.yell) b.r(hx + 8, hy + 10, 2, 1, C.mouth);
+  };
+
+  build('mahmut');
   build('ibo');
   build('serkan');
   build('pinar');
-  return ['ibo', 'serkan', 'pinar'];
+  return ['mahmut', 'ibo', 'serkan', 'pinar'];
 }
