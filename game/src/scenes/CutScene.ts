@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
@@ -52,7 +53,8 @@ export class CutScene extends Phaser.Scene {
   }
 
   create() {
-    const { width: W, height: H } = this.scale;
+    uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
+    const { width: W, height: H } = view(this);
     this.SC = makeScenes(atlasEnv(this, this.d.persona));
     this.tex = (
       this.textures.exists('cutCanvas')
@@ -115,14 +117,14 @@ export class CutScene extends Phaser.Scene {
       this.nextBtn.list.find((o) => o instanceof Phaser.GameObjects.Text) as
         Phaser.GameObjects.Text | undefined
     )?.setText(this.i === this.d.list.length - 1 ? lastLabel : 'Devam');
-    const { width: W } = this.scale,
+    const { width: W } = view(this),
       n = this.d.list.length,
       gap = 12;
     this.dots.clear();
     for (let j = 0; j < n; j++)
       this.dots
         .fillStyle(j <= this.i ? 0xffd84d : 0x4a4560, 1)
-        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, this.scale.height - 112 - insets().bottom, 3);
+        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, view(this).height - 112 - insets().bottom, 3);
   }
 
   /** Daktilo sürüyorsa metni tamamla; değilse sonraki panel; sonuncuysa bitir. */

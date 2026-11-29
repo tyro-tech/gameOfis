@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { UPG, type PersonaId } from '../data';
 import { goMorning, toTitle } from '../systems/flow';
@@ -27,7 +28,8 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create() {
-    const { width: W, height: H } = this.scale,
+    uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
+    const { width: W, height: H } = view(this),
       cw = Math.min(400, W - 24),
       left = W / 2 - cw / 2,
       sa = insets();
@@ -91,7 +93,7 @@ export class ShopScene extends Phaser.Scene {
 
   /** Hak listesi: ikon, ad, açıklama, ■□ seviye, satın al (₺fiyat / TAMAM). */
   render() {
-    const { width: W } = this.scale,
+    const { width: W } = view(this),
       cw = Math.min(400, W - 24),
       left = W / 2 - cw / 2;
     this.gold.setText(`₺${Save.data.gold.toLocaleString('tr')}`);

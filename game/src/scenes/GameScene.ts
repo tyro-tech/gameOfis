@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DPR } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import {
@@ -165,6 +166,17 @@ export interface Speaker {
   dead?: boolean;
   gone?: boolean;
 }
+export type BubbleStyle = 'enemy' | 'hero' | 'npc' | 'boss';
+export interface Bubble {
+  e: Speaker;
+  t: number;
+  text: string;
+  style: BubbleStyle;
+  /** konuşanın ayağından balon tabanına yükseklik (dünya birimi) */
+  top: number;
+  /** boss balonunun rengi */
+  color?: string;
+}
 export interface BannerMsg {
   title: string;
   sub: string;
@@ -219,7 +231,7 @@ export class GameScene extends Phaser.Scene {
     mag?: boolean;
     sp?: number;
     got?: boolean;
-    o: Phaser.GameObjects.Rectangle;
+    o: Phaser.GameObjects.Image;
   }[] = [];
   /** 300 gem üstü taşan puan; bir sonraki toplanan gemle birlikte gelir */
   bank = 0;
@@ -258,9 +270,11 @@ export class GameScene extends Phaser.Scene {
   groundLayer!: Phaser.GameObjects.Graphics;
   /** oyuncu bir kıdemlinin alanında mı (hareket ×0,7) */
   kAura = false;
-  bubbles: { e: Speaker; t: number; txt: Phaser.GameObjects.Text }[] = [];
+  /** konuşma balonları — yalnızca veri; UIScene ekran katmanında (keskin, titremeden) çizer */
+  bubbles: Bubble[] = [];
+  /** uçan hasar/bilgi yazıları — yalnızca veri; UIScene çizer */
+  floats: { x: number; y: number; v: string; t: number; c: string }[] = [];
   bubbleT = 3;
-  private texts = 0;
   private orbitSpr: Phaser.GameObjects.Image[] = [];
 
   constructor() {
@@ -314,7 +328,7 @@ export class GameScene extends Phaser.Scene {
       killer: 'zombie',
       dayBanner: false,
       bubbleT: 3,
-      texts: 0,
+      floats: [],
       orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
     });
@@ -357,12 +371,13 @@ export class GameScene extends Phaser.Scene {
     this.fitZoom();
     this.scale.on('resize', () => this.fitZoom());
     this.input.on('pointerdown', (e: Phaser.Input.Pointer) => {
-      if (!this.choosing) this.joy = { ox: e.x, oy: e.y, x: e.x, y: e.y };
+      // joystick CSS pikseliyle (eşikler 6 / 44 px)
+      if (!this.choosing) this.joy = { ox: e.x / DPR, oy: e.y / DPR, x: e.x / DPR, y: e.y / DPR };
     });
     this.input.on('pointermove', (e: Phaser.Input.Pointer) => {
       if (this.joy) {
-        this.joy.x = e.x;
-        this.joy.y = e.y;
+        this.joy.x = e.x / DPR;
+        this.joy.y = e.y / DPR;
       }
     });
     this.input.on('pointerup', () => {
@@ -400,11 +415,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Prototipteki gibi tam sayı ölçek: ekran yüksekliği ≈ 370 piksel-dünya birimi. */
   fitZoom() {
-    const k = Math.max(
-      2,
-      Math.round((this.scale.height * (window.devicePixelRatio || 1)) / 370) / (window.devicePixelRatio || 1),
-    );
-    this.cameras.main.setZoom(k);
+    // tam sayı cihaz pikseli ölçek (prototipteki K): ekran yüksekliği ≈ 370 dünya birimi
+    this.cameras.main.setZoom(Math.max(2, Math.round(this.scale.height / 370)));
   }
 
   recompute() {
@@ -685,30 +697,9 @@ export class GameScene extends Phaser.Scene {
     Audio.sfx('hit');
     if (e.hp <= 0) this.kill(e);
   }
+  /** Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60. */
   floatText(x: number, y: number, v: string, color = '#fff') {
-    if (this.texts >= 60) return;
-    this.texts++;
-    const tx = this.add
-      .text(x, y, v, {
-        fontFamily: '"Pixelify Sans"',
-        fontSize: '8px',
-        color,
-        stroke: '#121019',
-        strokeThickness: 2,
-        resolution: 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(1e6);
-    this.tweens.add({
-      targets: tx,
-      y: y - 12,
-      alpha: 0,
-      duration: 700,
-      onComplete: () => {
-        tx.destroy();
-        this.texts--;
-      },
-    });
+    if (this.floats.length < 60) this.floats.push({ x, y, v, t: 0.7, c: color });
   }
   /** silent: ödülsüz kaybolma (fırtına maili ekrandan çıktı vb.). */
   kill(e: Enemy, silent = false) {
@@ -722,10 +713,7 @@ export class GameScene extends Phaser.Scene {
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
       Math.max(1, Math.round(e.xp * (1 + this.t / 900))) + (e.stolen ? Math.round(e.stolen * 1.5) : 0);
-    const o = this.add
-      .rectangle(e.x, e.y - 4, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
-      .setDepth(-1000);
-    this.gems.push({ x: e.x, y: e.y - 4, v, o });
+    this.addGem(e.x, e.y - 4, v);
     if (e.chain && --e.chain.left === 0) {
       this.dropPick('zarf', e.x, e.y);
       this.banner('ONAYLANDI', 'Yedi imza tamam. İkramiye zarfı düştü.');
@@ -755,6 +743,7 @@ export class GameScene extends Phaser.Scene {
       this.bank += g.v;
       g.o.destroy();
     }
+    e.spr.clearTint(); // vuruş parlaması ölüm animasyonunda kalmasın (beyaz siluet hatası)
     const death = `${ED[e.type].spr}_death`;
     if (this.anims.exists(death)) {
       e.spr.play(death);
@@ -764,8 +753,9 @@ export class GameScene extends Phaser.Scene {
     } else e.spr.destroy();
   }
   addGem(x: number, y: number, v: number) {
+    // prototipteki gem: 5×5 artı biçimi + parlak nokta; değere göre mavi / yeşil / turuncu
     const o = this.add
-      .rectangle(x, y, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
+      .image(x, y, gemTexture(this, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff))
       .setDepth(-1000);
     this.gems.push({ x, y, v, o });
   }
@@ -1125,38 +1115,22 @@ export class GameScene extends Phaser.Scene {
     this.gems = this.gems.filter((g) => !g.got);
   }
 
-  /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, düşman kâğıt. */
-  say(e: Speaker, text: string, t = 2.6, style: 'enemy' | 'hero' | 'npc' | 'boss' = 'enemy') {
-    for (const b of this.bubbles)
-      if (b.e === e) {
-        b.txt.destroy();
-        b.t = -1;
-      }
-    this.bubbles = this.bubbles.filter((b) => b.t > 0);
-    const bg =
-        style === 'hero'
-          ? '#5be0a3'
-          : style === 'npc'
-            ? '#ffd84d'
-            : style === 'boss'
-              ? (BOSSC[(e as Enemy).type] ?? '#ff5d73')
-              : '#f7f4ea',
-      ink = style === 'hero' ? '#0e2a1d' : '#1b1724';
-    const txt = this.add
-      .text(e.x, e.y - 36, text, {
-        fontFamily: 'Rubik',
-        fontSize: '6px',
-        fontStyle: style === 'hero' ? '600' : '400',
-        color: ink,
-        backgroundColor: bg,
-        padding: { x: 3, y: 2 },
-        resolution: 4,
-        wordWrap: { width: 120 },
-        align: 'center',
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(style === 'hero' ? 2e6 + 1 : 2e6);
-    this.bubbles.push({ e, t, txt });
+  /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, boss rengi, düşman kâğıt. */
+  say(e: Speaker, text: string, t = 2.6, style: BubbleStyle = 'enemy') {
+    this.bubbles = this.bubbles.filter((b) => b.e !== e);
+    // balonun ayaktan yüksekliği (prototip): kahraman/NPC 36, boss 52, küçük sprite 18, insan 34; ölçekle
+    const en = e as Enemy,
+      sc = en.type ? (ED[en.type]?.sc ?? 1) : 1,
+      small = en.spr && en.type ? en.spr.frame.height < 24 : false,
+      top = (style === 'hero' || style === 'npc' ? 36 : style === 'boss' ? 52 : small ? 18 : 34) * sc;
+    this.bubbles.push({
+      e,
+      t,
+      text,
+      style,
+      top,
+      color: style === 'boss' ? (BOSSC[en.type] ?? '#ff5d73') : undefined,
+    });
   }
 
   /** Rastgele düşman lafları (SAY tablosu) ve balon ömürleri. */
@@ -1171,14 +1145,13 @@ export class GameScene extends Phaser.Scene {
         if (L) this.enemySay(e);
       }
     }
-    for (const b of this.bubbles) {
-      b.t -= dt;
-      if (b.t <= 0 || b.e.dead || b.e.gone) {
-        b.txt.destroy();
-        b.t = -1;
-      }
+    for (const b of this.bubbles) b.t -= dt;
+    this.bubbles = this.bubbles.filter((b) => b.t > 0 && !b.e.dead && !b.e.gone);
+    for (const f of this.floats) {
+      f.t -= dt;
+      f.y -= 16 * dt;
     }
-    this.bubbles = this.bubbles.filter((b) => b.t > 0);
+    this.floats = this.floats.filter((f) => f.t > 0);
   }
 
   // ---------- çizim ----------
@@ -1196,7 +1169,6 @@ export class GameScene extends Phaser.Scene {
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
-    for (const b of this.bubbles) b.txt.setPosition(b.e.x, b.e.y - 36);
     syncProjectiles(this);
     syncBossProjectiles(this);
     syncPicks(this);
@@ -1233,6 +1205,14 @@ export class GameScene extends Phaser.Scene {
       gl = this.groundLayer;
     gl.clear();
     let g = gl;
+    // gölgeler (prototip): her karakterin ayağında yarı saydam elips; oyuncunun altında sarı halka
+    for (const e of this.en) {
+      if (e.dead || !this.onScreen(e, 40)) continue;
+      const sc = ED[e.type].sc ?? 1;
+      gl.fillStyle(0x000000, 0.28).fillEllipse(e.x, e.y, (e.r || 6) * sc * 1.8, 5 * sc);
+    }
+    gl.fillStyle(0x000000, 0.28).fillEllipse(p.x, p.y, 12, 5);
+    gl.lineStyle(1, 0xffd84d, 0.75).strokeEllipse(p.x, p.y, 16, 7);
     // boss zemin halkası (rengi BOSSC), GM hazırlanırken kırmızı halka
     for (const e of this.bosses) {
       if (e.dead) continue;
@@ -1311,6 +1291,17 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (p.freeze > 0) g.lineStyle(1, 0x9fd8ff, 0.9).strokeEllipse(p.x, p.y - 12, 18, 26);
+    // oyuncunun ayağının altında mini can çubuğu (prototip)
+    {
+      const r = Math.max(0, p.hp / p.maxHp);
+      g.fillStyle(0x000000, 0.6).fillRect(Math.round(p.x - 9), Math.round(p.y + 3), 18, 3);
+      g.fillStyle(r > 0.5 ? 0x5be0a3 : r > 0.25 ? 0xffd84d : 0xff5d73, 1).fillRect(
+        Math.round(p.x - 8),
+        Math.round(p.y + 4),
+        Math.round(16 * r),
+        1,
+      );
+    }
     // ışınlar
     for (const b of this.beams) {
       const ox = p.x,
@@ -1469,3 +1460,16 @@ export class GameScene extends Phaser.Scene {
 }
 
 export type { Option };
+
+/** Gem dokusu (renk başına bir kez üretilir): prototipteki gibi artı biçimi ve sol üstte parlak nokta. */
+function gemTexture(scene: Phaser.Scene, color: number) {
+  const key = `gem_${color.toString(16)}`;
+  if (!scene.textures.exists(key)) {
+    const g = scene.make.graphics({}, false);
+    g.fillStyle(color).fillRect(1, 0, 3, 5).fillRect(0, 1, 5, 3);
+    g.fillStyle(0xffffff, 0.7).fillRect(1, 1, 1, 1);
+    g.generateTexture(key, 5, 5);
+    g.destroy();
+  }
+  return key;
+}

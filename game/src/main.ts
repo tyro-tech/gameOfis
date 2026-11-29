@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DPR } from './platform/screen';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 // Fontlar pakette: Google Fonts'a bağlı değil (iPhone uygulaması ve PWA çevrimdışı çalışır)
@@ -19,6 +20,18 @@ import { Audio } from './systems/audio';
 
 // OF!İŞ: Plaza Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
+// Yazılar cihaz çözünürlüğünde (DPR) üretilsin; aksi halde DPR yakınlaştırmalı kamerada bulanık/kırık görünür.
+const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
+Phaser.GameObjects.GameObjectFactory.prototype.text = function (
+  this: Phaser.GameObjects.GameObjectFactory,
+  x: number,
+  y: number,
+  t: string | string[],
+  style?: Phaser.Types.GameObjects.Text.TextStyle,
+) {
+  return addText.call(this, x, y, t, { resolution: DPR, ...style });
+};
+
 function boot() {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -26,11 +39,20 @@ function boot() {
     backgroundColor: '#29233a',
     pixelArt: true,
     roundPixels: true,
-    scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
+    // tuval cihaz çözünürlüğünde, CSS'te pencere boyutunda gösterilir (platform/screen.ts)
+    scale: {
+      mode: Phaser.Scale.NONE,
+      width: window.innerWidth * DPR,
+      height: window.innerHeight * DPR,
+      zoom: 1 / DPR,
+    },
     input: { activePointers: 2 },
     fps: { target: 60 },
     scene: [BootScene, TitleScene, GameScene, UIScene, ShopScene, CutScene],
   });
+  window.addEventListener('resize', () =>
+    game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR),
+  );
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
   if (new URLSearchParams(location.search).has('test')) {
     const w = window as unknown as { __ofis: Phaser.Game; __ofisData: object };

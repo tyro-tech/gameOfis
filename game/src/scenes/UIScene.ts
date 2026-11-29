@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
@@ -36,6 +37,12 @@ export class UIScene extends Phaser.Scene {
   >();
   private intro?: Phaser.GameObjects.Container;
   private pauseBox?: Phaser.GameObjects.Container;
+  /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
+  private ovG!: Phaser.GameObjects.Graphics;
+  private bubbleTexts: Phaser.GameObjects.Text[] = [];
+  private floatTexts: Phaser.GameObjects.Text[] = [];
+  /** HUD'un alt sınırı (CSS px): balonlar bunun üstüne çıkmaz */
+  private hudBottom = 90;
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
@@ -49,7 +56,8 @@ export class UIScene extends Phaser.Scene {
     this.g = d.game;
   }
   create() {
-    const W = this.scale.width,
+    uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
+    const W = view(this).width,
       sa = insets(),
       hud0 = this.children.list.length;
     this.add.rectangle(12, 14, W - 24, 9, 0x000000, 0.55).setOrigin(0);
@@ -119,7 +127,7 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
     // ipucu (alt orta) ve eğitimi geç düğmesi
-    const { width: W0, height: H0 } = this.scale;
+    const { width: W0, height: H0 } = view(this);
     const hint = this.add
       .text(W0 / 2, H0 - 140 - sa.bottom, '', {
         fontFamily: FONT_BODY,
@@ -163,6 +171,8 @@ export class UIScene extends Phaser.Scene {
     });
     this.events.once('shutdown', () => this.g.events.off('bossintro', onIntro));
     this.bossG = this.add.graphics().setDepth(5);
+    this.ovG = this.add.graphics().setDepth(-1);
+    this.hudBottom = 84 + insets().top;
     this.g.events.on('chosen', onChosen);
     // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
     this.events.once('shutdown', () => {
@@ -187,16 +197,17 @@ export class UIScene extends Phaser.Scene {
           ? '#ff5d73'
           : COL.ink,
     );
+    this.drawOverlay();
     this.drawBossUi();
     this.lvl.setText('SV ' + p.level);
     this.kills.setText('☠ ' + p.kills);
-    this.xp.width = (this.scale.width - 26) * Math.min(1, p.xp / p.xpNext);
+    this.xp.width = (view(this).width - 26) * Math.min(1, p.xp / p.xpNext);
     this.hp.width = 118 * Math.max(0, p.hp / p.maxHp);
     this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
   }
   /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
   private showBossIntro(m: { type: string; name: string; time: string; quote: string }) {
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = view(this);
     this.intro?.destroy();
     const bc = BOSSC[m.type] ?? '#ff5d73',
       bcN = parseInt(bc.slice(1), 16),
@@ -244,13 +255,88 @@ export class UIScene extends Phaser.Scene {
     this.intro = c;
   }
 
+  /**
+   * Konuşma balonları ve uçan yazılar — prototipteki overlay(): dünya konumu ekrana çevrilir, tam sayıya yuvarlanır
+   * (titreme yok), yazı cihaz çözünürlüğünde (keskin). Balon: yuvarlak köşe + kuyruk, ekran içinde ve HUD'un altında.
+   */
+  private drawOverlay() {
+    const g = this.g,
+      cam = g.cameras.main,
+      wv = cam.worldView,
+      z = cam.zoom / DPR,
+      { width: W } = view(this),
+      o = this.ovG;
+    o.clear();
+    let bi = 0;
+    for (const b of g.bubbles) {
+      const t =
+        this.bubbleTexts[bi] ??
+        (this.bubbleTexts[bi] = this.add
+          .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: '11px', fontStyle: '600' })
+          .setOrigin(0.5)
+          .setDepth(-1));
+      bi++;
+      const ink = b.style === 'hero' ? '#0e2a1d' : b.style === 'boss' ? '#120e1c' : '#1b1724',
+        bg =
+          b.style === 'hero'
+            ? 0x5be0a3
+            : b.style === 'npc'
+              ? 0xffd84d
+              : b.style === 'boss'
+                ? parseInt((b.color ?? '#ff5d73').slice(1), 16)
+                : 0xf7f4ea;
+      const x = Math.round((b.e.x - wv.x) * z),
+        yHead = Math.round((b.e.y - b.top - wv.y) * z) - 8;
+      // HUD'un altında kalan düşman lafını gösterme (üst üste binip saati/HUD'u kapatıyordu);
+      // kahraman, boss ve Murat Bey her zaman görünür, HUD'un hemen altına iner
+      if (b.style === 'enemy' && yHead - 20 < this.hudBottom) {
+        t.setVisible(false);
+        continue;
+      }
+      if (t.text !== b.text) t.setText(b.text);
+      t.setColor(ink).setVisible(true);
+      const w = Math.round(t.width + 14),
+        h = 20,
+        bx = Math.max(4, Math.min(W - w - 4, x - w / 2)),
+        by = Math.max(this.hudBottom, yHead - h),
+        a = Math.min(1, b.t * 3);
+      o.fillStyle(bg, a).fillRoundedRect(bx, by, w, h, 8);
+      const tx = Math.max(bx + 8, Math.min(bx + w - 8, x));
+      if (by === yHead - h) o.fillTriangle(tx - 5, by + h - 1, tx, by + h + 6, tx + 5, by + h - 1);
+      t.setPosition(Math.round(bx + w / 2), by + h / 2 + 1).setAlpha(a);
+    }
+    for (; bi < this.bubbleTexts.length; bi++) this.bubbleTexts[bi].setVisible(false);
+    let fi = 0;
+    for (const f of g.floats) {
+      const t =
+        this.floatTexts[fi] ??
+        (this.floatTexts[fi] = this.add
+          .text(0, 0, '', {
+            fontFamily: FONT_PIX,
+            fontSize: '12px',
+            fontStyle: '700',
+            stroke: '#121019',
+            strokeThickness: 3,
+          })
+          .setOrigin(0.5)
+          .setDepth(-1));
+      fi++;
+      if (t.text !== f.v) t.setText(f.v);
+      t.setColor(f.c)
+        .setVisible(true)
+        .setAlpha(Math.min(1, f.t * 3))
+        .setPosition(Math.round((f.x - wv.x) * z), Math.round((f.y - wv.y) * z));
+    }
+    for (; fi < this.floatTexts.length; fi++) this.floatTexts[fi].setVisible(false);
+  }
+
   /** Boss ekrandaysa adı + can çubuğu; ekran dışındaysa kenarda boss renginde ok, ikon ve mesafe. */
   private drawBossUi() {
     const g = this.bossG,
       cam = this.g.cameras.main,
       wv = cam.worldView,
-      z = cam.zoom,
-      { width: W, height: H } = this.scale,
+      z = cam.zoom / DPR, // dünya → CSS piksel
+      { width: W, height: H } = view(this),
       sa = insets(),
       mT = 150 + sa.top,
       mB = 110 + sa.bottom,
@@ -335,7 +421,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Prototipteki #banner: altta kâğıt kutu, "OF!İŞ · BİLDİRİM" + saat, başlık, alt metin; 3,4 sn. */
   private showBanner(m: BannerMsg) {
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = view(this);
     this.bannerBox?.destroy();
     this.bannerTimer?.remove();
     const bw = Math.min(380, W - 32),
@@ -429,7 +515,7 @@ export class UIScene extends Phaser.Scene {
       : { icon: '🥯', name: 'Simit Molası', tag: '', desc: '40 can yenilenir.', color: 0x5be0a3 };
   }
   private showCards(opts: Option[]) {
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = view(this);
     this.cards?.destroy();
     const c = this.add.container(0, 0).setDepth(20);
     this.cards = c;
@@ -502,7 +588,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Mola ekranı — prototipteki #pause: "MOLA · saat", "Kahve molası", silahlar, Devam et / Ana menü (+ ses, titreşim). */
   private showPause() {
-    const { width: W, height: H } = this.scale,
+    const { width: W, height: H } = view(this),
       cw = Math.min(390, W - 24),
       left = -cw / 2 + 18,
       inner = cw - 36,
@@ -558,7 +644,7 @@ export class UIScene extends Phaser.Scene {
       );
     setT();
     toggles.setInteractive({ useHandCursor: true }).on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (p.x - (W / 2 + left) < toggles.width / 2) Audio.muted = !Audio.muted;
+      if (p.x / DPR - (W / 2 + left) < toggles.width / 2) Audio.muted = !Audio.muted;
       else Haptic.on = !Haptic.on;
       setT();
     });
@@ -576,7 +662,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private showOver(r: OverMsg) {
-    const { width: W, height: H } = this.scale,
+    const { width: W, height: H } = view(this),
       cw = Math.min(390, W - 24),
       left = -cw / 2 + 18,
       inner = cw - 36,

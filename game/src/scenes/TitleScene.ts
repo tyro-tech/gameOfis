@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
 import { PERSONA, type PersonaId } from '../data';
@@ -19,7 +20,8 @@ export class TitleScene extends Phaser.Scene {
     goMorning(this, this.persona);
   }
   create() {
-    const { width: W, height: H } = this.scale;
+    uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
+    const { width: W, height: H } = view(this);
     this.cameras.main.setBackgroundColor(COL.bg);
     const cx = W / 2;
     this.add

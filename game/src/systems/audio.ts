@@ -79,6 +79,12 @@ class AudioEngine {
   attach(game: Phaser.Game) {
     const sm = game.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
     this.ac = sm.context ?? null;
+    // uygulama arka plana geçince (ana ekran, kilit, başka uygulama) ses tamamen kesilsin; dönünce devam
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ac) return;
+      if (document.hidden) void this.ac.suspend().catch(() => {});
+      else if (!this.muted) void this.ac.resume().catch(() => {});
+    });
   }
   private ready() {
     if (!this.ac || this.muted) return false;
