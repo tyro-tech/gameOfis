@@ -63,41 +63,149 @@
     "m55": ["Ben 17:30'da paltomu giydim zaten."]
   },
   "ibo": {
-    "zombie": ["Ben de böyleydim. Sonra kahve makinesini tamir ettim."],
-    "yalaka": ["Övgüyle bug kapanmıyor."],
-    "wa": ["Bildirimleri kapattım. 2014'te."],
-    "mail": ["Spam klasörüne kural yazdım. Sen de girdin."],
-    "cal": ["Takvimim \"derin çalışma\" ile dolu. Yalan ama dolu."],
-    "dakika": ["Senin bir dakikan bir sprint sürüyor."],
-    "bot": ["Kaynak kodunu bilen biri var: ben."],
-    "kuyruk": ["Queue overflow. Kimse dinlemedi."],
-    "bedo": ["Seni eğiten veride benim kodum var.", "Sen hallüsinasyon görüyorsun, ben 20 yıldır."],
-    "gm": ["Sistem çökünce beni arayacaksınız."],
-    "torpilli": ["Senin yetkini ben verdim. Geri de alırım."],
-    "kidemli": ["Senin yazdığın kodu hâlâ ben ayakta tutuyorum."],
-    "fikir": ["Git log yalan söylemez."],
-    "onay": ["Onaya ihtiyacım yok, prod şifresi bende."],
-    "hediye": ["Doğum günü botunu ben yazdım."],
-    "can": ["Dağılım normal değil, veri kirli."],
-    "m55": ["\"Kısa bir şey\" = hotfix. Biliyorum."]
+    "zombie": [
+      "Ben de böyleydim. Sonra kahve makinesini tamir ettim.",
+      "Uyandırma servisi yazmıştım. Kapattılar.",
+      "Sende de mi kahve makinesi bozuk?"
+    ],
+    "yalaka": [
+      "Övgüyle bug kapanmıyor.",
+      "Övgü API'si rate limit'e takıldı.",
+      "Müdür seni duymuyor. Kulaklıkta."
+    ],
+    "wa": [
+      "Bildirimleri kapattım. 2014'te.",
+      "Grup sessizde: 2031'e kadar.",
+      "Gruba bot yazdım, o cevaplıyor."
+    ],
+    "mail": [
+      "Spam klasörüne kural yazdım. Sen de girdin.",
+      "Okumadan arşivleme kuralı: aktif.",
+      "Reply-all'ı sunucudan kapattım."
+    ],
+    "cal": [
+      "Takvimim \"derin çalışma\" ile dolu. Yalan ama dolu.",
+      "Davet otomatik reddedildi.",
+      "Toplantı odası: çakışma."
+    ],
+    "dakika": ["Senin bir dakikan bir sprint sürüyor.", "Bir dakika = bir sprint.", "Ticket aç. Sıraya gir."],
+    "bot": [
+      "Kaynak kodunu bilen biri var: ben.",
+      "Senin bug'ını ben yazdım.",
+      "Seni ben yeniden başlatırım."
+    ],
+    "kuyruk": ["Queue overflow. Kimse dinlemedi.", "Sırayı indeksledim. Hâlâ yavaş.", "Bu kuyruk O(n²)."],
+    "bedo": [
+      "Seni eğiten veride benim kodum var.",
+      "Sen hallüsinasyon görüyorsun, ben 20 yıldır.",
+      "Prompt'unu ben yazayım: \"Sus.\""
+    ],
+    "gm": [
+      "Sistem çökünce beni arayacaksınız.",
+      "Şifreler bende. Unutmayın.",
+      "Hafta sonu prod düşerse arama."
+    ],
+    "torpilli": [
+      "Senin yetkini ben verdim. Geri de alırım.",
+      "Yetki matrisinde adın yok.",
+      "Dayının şifresi de 123456."
+    ],
+    "kidemli": [
+      "Senin yazdığın kodu hâlâ ben ayakta tutuyorum.",
+      "2003'teki kodun hâlâ çalışıyor. Ne yazık.",
+      "O prosedürün README'si yok."
+    ],
+    "fikir": ["Git log yalan söylemez.", "Blame komutu her şeyi anlatır.", "Fikrin değil, forumdan kopya."],
+    "onay": [
+      "Onaya ihtiyacım yok, prod şifresi bende.",
+      "Onay akışını ben yazdım. Sonsuz döngü.",
+      "İmzaya gerek yok, log var."
+    ],
+    "hediye": [
+      "Doğum günü botunu ben yazdım.",
+      "Ödeme sistemi bakımda. Hep.",
+      "Kupa aldım zaten. Kahve yok."
+    ],
+    "can": [
+      "Dağılım normal değil, veri kirli.",
+      "Ortalama değilim, aykırı değerim.",
+      "Değerlendirme formu: 404."
+    ],
+    "m55": [
+      "\"Kısa bir şey\" = hotfix. Biliyorum.",
+      "Kısa bir şey diye prod'a dokunma.",
+      "Laptopu kapattım. Fiziksel olarak."
+    ]
   },
   "serkan": {
-    "zombie": ["Abi kendine gel, hallederiz."],
-    "yalaka": ["Amatör. Ben müdürün annesini tanıyorum."],
-    "wa": ["Grubu ben kurdum abi."],
-    "mail": ["Beni CC'den çıkarma da ne yaparsan yap."],
-    "cal": ["O toplantıya yerime birini yollarım."],
-    "dakika": ["Dakikam yok abi, bağlantım var."],
-    "bot": ["Seni de müşteriye satarız."],
-    "kuyruk": ["Ben kuyruğa girmem, tanıdık var."],
-    "bedo": ["Seninle de bir projemiz olur.", "Abi seni de faturaya yazarız."],
-    "gm": ["Abi geçen hafta beraber kahve içtik ya."],
-    "torpilli": ["Dayın kim? Ortak tanıdığımız çıkar."],
-    "kidemli": ["Abi tecrübe güzel ama hız lazım."],
-    "fikir": ["O fikir zaten benimdi, sunumda gördün."],
-    "onay": ["İmzayı ben alırım, sen bekleme."],
-    "hediye": ["Ben 50 koyarım, adımı başa yaz."],
-    "can": ["Ben zaten üst %10'dayım, slaytta öyle."],
-    "m55": ["Kısa bir şey mi? Yarın sabah hallederiz."]
+    "zombie": [
+      "Abi kendine gel, hallederiz.",
+      "Abi seni ileride danışman yaparız.",
+      "Kahve içelim, hallederiz."
+    ],
+    "yalaka": [
+      "Amatör. Ben müdürün annesini tanıyorum.",
+      "Yağcılık değil abi, network.",
+      "Müdürle ben zaten kankayım."
+    ],
+    "wa": ["Grubu ben kurdum abi.", "Gruba \"hallederiz\" yazdım.", "Sesli mesaj at abi, dinlemem."],
+    "mail": [
+      "Beni CC'den çıkarma da ne yaparsan yap.",
+      "Mail değil abi, telefon aç.",
+      "Hepsine \"hallederiz\" dönüldü."
+    ],
+    "cal": [
+      "O toplantıya yerime birini yollarım.",
+      "Toplantı mı? Fatura keserim.",
+      "Ekran paylaşma, ben anlatırım."
+    ],
+    "dakika": [
+      "Dakikam yok abi, bağlantım var.",
+      "Bir dakika mı? Saatlik ücretim var.",
+      "Sonra konuşalım. Hiç."
+    ],
+    "bot": [
+      "Seni de müşteriye satarız.",
+      "Seni ben kurdum, faturası bende.",
+      "Botla yarışmam, ortak olurum."
+    ],
+    "kuyruk": ["Ben kuyruğa girmem, tanıdık var.", "Ön sırada tanıdık var.", "Kuyruğu da dışarıdan alırız."],
+    "bedo": ["Seninle de bir projemiz olur.", "Abi seni de faturaya yazarız.", "Seni sunuma koydum bile."],
+    "gm": [
+      "Abi geçen hafta beraber kahve içtik ya.",
+      "Sunumu ben hazırladım sayılır.",
+      "Pazartesi sizin için hallederiz."
+    ],
+    "torpilli": [
+      "Dayın kim? Ortak tanıdığımız çıkar.",
+      "Abi dayın benim de dayım.",
+      "Biz bu işi referansla yaparız."
+    ],
+    "kidemli": [
+      "Abi tecrübe güzel ama hız lazım.",
+      "Tecrübeni slayta koyalım abi.",
+      "Emekliliğini de biz hallederiz."
+    ],
+    "fikir": [
+      "O fikir zaten benimdi, sunumda gördün.",
+      "Fikri paketledik, satıyoruz.",
+      "Telifini konuşalım abi."
+    ],
+    "onay": ["İmzayı ben alırım, sen bekleme.", "Onay gelmeden fatura gitti.", "İmzayı mesajla at abi."],
+    "hediye": [
+      "Ben 50 koyarım, adımı başa yaz.",
+      "Hediyeyi ben seçerim, fatura sende.",
+      "Adımı yazdım, parası sonra."
+    ],
+    "can": [
+      "Ben zaten üst %10'dayım, slaytta öyle.",
+      "Abi notu da biz hallederiz.",
+      "Kendime 5 verdim, slaytta öyle."
+    ],
+    "m55": [
+      "Kısa bir şey mi? Yarın sabah hallederiz.",
+      "Abi ben çıktım, sen hallet.",
+      "Beş dakika mı? Faturalıdır."
+    ]
   }
 }

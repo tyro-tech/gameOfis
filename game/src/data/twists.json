@@ -3,9 +3,10 @@
     "id": "mudur",
     "sc": "metro",
     "meta": "18:45 · METROBÜS",
-    "t": "Müdürünle aynı kapıdan bindin. Anlatıcı: \"İnsan cehennemi ateş sanar. Oysa cehennem, müdürünle Avcılar'a kadar yapılan sohbettir.\"",
+    "t": "Müdürünle aynı kapıdan bindin.",
     "next": "mudur",
-    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat.",
+    "q": "Cehennem ateş değildir. Müdürünle Avcılar'a kadar sohbettir."
   },
   {
     "id": "maas",
@@ -18,9 +19,10 @@
     "id": "zam",
     "sc": "inbox",
     "meta": "18:00 · İK",
-    "t": "İK'dan tüm şirkete: \"Enflasyon farkı olarak %3 iyileştirme yapılmıştır.\" Anlatıcı bir süre sessiz kaldı.",
+    "t": "İK'dan tüm şirkete: \"Enflasyon farkı olarak %3 iyileştirme yapılmıştır.\"",
     "next": "zam",
-    "eff": "Yarın herkesin morali düşük: düşmanlar %10 yavaş."
+    "eff": "Yarın herkesin morali düşük: düşmanlar %10 yavaş.",
+    "q": "…"
   },
   {
     "id": "murat",

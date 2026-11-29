@@ -3,60 +3,40 @@
     "sc": "home",
     "meta": "05:40 · EV, BEYLİKDÜZÜ",
     "t": {
-      "pinar": "Alarm 05:40'ta çaldı. Pınar duymadı; gece \"5 AM sabah rutini\" videosu izlerken uyuyakalmıştı. 06:15'te panikle fırladı.",
-      "mahmut": "Mahmut 05:00'te alarmsız uyandı. Otuz yıl çalışmış, üç ay emekli kalmış, maaş yetmemişti. Vücut hâlâ mesaiye ayarlıydı.",
-      "ibo": "İbo gece 03:00'te prod alarmıyla uyandı, 05:40 alarmına kadar uyumadı. Alarmı da kendi yazdığı scriptle erteledi.",
-      "serkan": "Serkan 05:40'ta uyandı. Önce LinkedIn'e \"Erken kalkan yol alır\" yazdı, sonra 07:30'a kadar uyudu."
+      "pinar": "Alarm 05:40. \"5 AM rutini\" videosunda uyuyakalmış. Rutin işledi: 06:15.",
+      "mahmut": "05:00. Alarmsız. Vücut hâlâ mesaide; emekliliği sadece SGK biliyor.",
+      "ibo": "03:00 prod alarmı, 05:40 telefon alarmı. Arada uyku yok, log var.",
+      "serkan": "05:40. Paylaştı: \"Erken kalkan yol alır.\" Sonra 07:30'a kadar uyudu."
     }
-  },
-  {
-    "sc": "street",
-    "meta": "06:05 · KAPI ÖNÜ",
-    "t": "Dışarısı zifiri karanlık. Kasımda İstanbul'da güneş beyaz yakalılara yalnızca hafta sonları görünür. O da yağmur yağmıyorsa."
   },
   {
     "sc": "metro",
     "meta": "06:20 · METROBÜS",
     "t": {
-      "pinar": "Metrobüs, fiziğin \"iki cisim aynı yerde bulunamaz\" ilkesini her sabah yeniden yargılar. Pınar \"ilk iş günüm\" story'si çekti. Story'de sadece birinin dirseği görünüyor.",
-      "mahmut": "Metrobüs, fiziğin \"iki cisim aynı yerde bulunamaz\" ilkesini her sabah yeniden yargılar. Mahmut'a kimse yer vermedi. Vermeyenlerin çoğu da EYT'liydi.",
-      "ibo": "Metrobüste İbo laptopu açıp prod loglarını okudu. Yanındaki amca \"Hacker mısın evladım?\" dedi. Keşke.",
-      "serkan": "Metrobüste Serkan üç kişiye kartvizit verdi. Biri şofördü. Şoför de \"hallederiz\" dedi."
+      "pinar": "\"İlk iş günüm\" story'si: bir dirsek. 3 beğeni, biri annen.",
+      "mahmut": "Kimse yer vermedi. Vermeyenlerin yarısı da EYT'li.",
+      "ibo": "Laptopta prod logları. Yandaki amca: \"Hacker mısın?\" Keşke.",
+      "serkan": "Üç kartvizit dağıttı. Biri şofördü. Şoför: \"Hallederiz.\""
     }
-  },
-  {
-    "sc": "escal",
-    "meta": "07:55 · ÜNALAN AKTARMASI",
-    "t": "İkinci aktarma. Yürüyen merdiven yine bozuk; tamir ekibi 2019'dan beri \"yolda\"."
-  },
-  {
-    "sc": "levent",
-    "meta": "08:40 · ATAŞEHİR",
-    "t": "Metrodan çıktığında güneş doğmuştu. Göremedin; plazanın gölgesindeydin. 24. kat: herkesin \"Kartal Yuvası\" dediği, kartalın uğramadığı yer. 2 saat 35 dakikada 38 kilometre. Bir at bunu daha hızlı yapardı, ama atın SGK'sı yok."
   },
   {
     "sc": "turnike",
     "meta": "08:52 · TURNİKE",
-    "t": "Kartın ilk gün okumuyor. Güvenlik \"İK'dan arasınlar\" diyor. İK 10:00'da açılıyor."
+    "t": "Kart okumuyor. Güvenlik: \"İK'dan arasınlar.\" İK 10:00'da açılıyor."
   },
   {
     "sc": "cay",
     "meta": "08:58 · ÇAY OCAĞI",
     "t": {
-      "pinar": "Murat Bey ince belli bardakta çay uzatıyor: \"Hoş geldin evladım, ilk günün mü? Al çayını… Ama dikkat et, bu katta işler değişti.\"",
-      "mahmut": "Murat Bey bardağı bırakıp bakıyor: \"Mahmut Abi, sen de mi döndün?\" Çay ikram ediyor. \"Dikkat et abi, bu katta işler değişti.\"",
-      "ibo": "Murat Bey çayı uzatıyor: \"İbo, dün gece yine sunucu mu düştü? Yüzün düşmüş evladım.\"",
-      "serkan": "Murat Bey çayı uzatıyor: \"Serkan, geçen ay bana da bir iş halledecektin.\" Serkan: \"Bu hafta hallederiz abi.\""
+      "pinar": "Murat Bey: \"İlk gün mü evladım? Al çayını. Bu katta işler değişti.\"",
+      "mahmut": "Murat Bey: \"Mahmut Abi, sen de mi döndün? Al çayını, işler değişti.\"",
+      "ibo": "Murat Bey: \"Yine sunucu mu düştü İbo? Yüzün düşmüş evladım.\"",
+      "serkan": "Murat Bey: \"Geçen ay bir iş halledecektin.\" Serkan: \"Bu hafta abi.\""
     }
-  },
-  {
-    "sc": "inbox",
-    "meta": "08:59 · GELEN KUTUSU",
-    "t": "Genel Müdürlük'ten \"RE: RE: FW: ACİL!!!\" maili: 5 dakikalık kısa bir toplantı. Gün boyu sürecek."
   },
   {
     "sc": "office",
     "meta": "09:00 · AÇIK OFİS",
-    "t": "Herkes dönüşmüş. Anlatıcı: \"Ve böylece, saatlerdir ayakta olan kahramanımızın iş günü resmen başladı.\" Murat Bey: \"Ben çay ocağındayım. 18:00'e kadar dayan.\""
+    "t": "Herkes dönüşmüş. Murat Bey: \"Çay ocağındayım. 18:00'e kadar dayan.\""
   }
 ]

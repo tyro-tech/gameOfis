@@ -1,5 +1,11 @@
-import { QUIP, REPLY } from '../data';
-import type { GameScene } from '../scenes/GameScene';
+import { DIALOG, QUIP, REPLY } from '../data';
+import type { Enemy, GameScene } from '../scenes/GameScene';
+
+/** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
+export function readTime(text: string, boss = false) {
+  const words = text.trim().split(/\s+/).length;
+  return Math.min(4, Math.max(1.8, 1.2 + 0.3 * words)) + (boss ? 0.4 : 0);
+}
 
 /**
  * Kahraman replikleri — prototipteki quip()/quipC()/freshLine()/say() içindeki REPLY ve update() tetikleyicileri.
@@ -7,6 +13,11 @@ import type { GameScene } from '../scenes/GameScene';
  * - Aynı anda tek replik beklemede; söylendikten sonra 8 sn (cevapta 12 sn) susar.
  * - Son 24 replikten biri tekrar edilmez; liste tükendiyse susar.
  * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown.
+ * Etkileşimler (DIALOG, dialog.json):
+ * - Kapanış: konuşan düşman 3 sn içinde ölürse kahraman o tipe özel satır söyleyebilir (%60).
+ * - Düşmanlar arası laf: 7–11 sn'de bir, yakındaki a→b çifti; b 1,4 sn sonra cevap verir.
+ * - Boss tepkisi: kahraman zorlanınca ya da terfi alınca sahadaki boss iğneler (12 sn bekleme).
+ * - Düşman lafları tip başına tekrar hafızalı (havuzun yarısı); ekranda en çok bir ortam düşman balonu.
  */
 export class Speech {
   private pend: { t: number; txt: string } | null = null;
@@ -22,6 +33,13 @@ export class Speech {
   private lateQ = false;
   /** söylenen replik sayısı (test/istatistik) */
   said = 0;
+  /** etkileşim sayaçları (test/istatistik) */
+  stats = { callback: 0, banter: 0, boss: 0 };
+  private spoke = new WeakMap<Enemy, number>();
+  private sayMem = new Map<string, string[]>();
+  private banterT = 8;
+  private bossCd = 0;
+  private enemyQ: { e: Enemy; txt: string; t: number } | null = null;
 
   constructor(private s: GameScene) {}
 
@@ -58,18 +76,99 @@ export class Speech {
     this.cd = this.s.rt + 12;
   }
 
+  /** Düşman lafı seç: tip başına tekrar hafızası (havuzun yarısı kadar geriye bakar). */
+  enemyLine(type: string, L: string[]): string {
+    const mem = this.sayMem.get(type) ?? [],
+      c = L.filter((x) => !mem.includes(x)),
+      t = this.s.rng.pick(c.length ? c : L);
+    mem.push(t);
+    if (mem.length > Math.max(1, Math.floor(L.length / 2))) mem.shift();
+    this.sayMem.set(type, mem);
+    return t;
+  }
+  /** Bu düşman şimdi konuştu (kapanış satırı için). */
+  heard(e: Enemy) {
+    this.spoke.set(e, this.s.rt);
+  }
+  /** Ölen düşman az önce konuştuysa kahramanın kapanış satırı. */
+  onKill(e: Enemy) {
+    const at = this.spoke.get(e);
+    if (at === undefined || this.s.rt - at > 3) return;
+    const L = DIALOG.callback[this.s.persona]?.[e.type];
+    if (!L || this.pend || this.s.rt < this.cd - 4 || this.s.rng.next() > 0.6) return;
+    const t = this.fresh(L);
+    if (!t) return;
+    this.pend = { t: this.s.rt + 0.35, txt: t };
+    this.cd = this.s.rt + 8;
+    this.stats.callback++;
+  }
+  /** Sahadaki boss kahramanın durumuna laf atar. */
+  bossReact(kind: 'low' | 'lvl') {
+    const s = this.s;
+    if (s.rt < this.bossCd) return;
+    const b = s.bosses.find((x) => !x.dead && !x.seg && s.onScreen(x, 0) && DIALOG.boss[x.type]?.[kind]);
+    if (!b) return;
+    this.bossCd = s.rt + 12;
+    const t = s.rng.pick(DIALOG.boss[b.type][kind]!);
+    s.say(b, t, readTime(t, true), 'boss');
+    this.stats.boss++;
+  }
+  private enemyBubbles() {
+    return this.s.bubbles.filter((b) => b.style === 'enemy').length;
+  }
+  /** Ortam düşman lafı serbest mi (ekranda başka düşman balonu yokken). */
+  ambientFree() {
+    return this.enemyBubbles() === 0 && !this.enemyQ;
+  }
+  private banter(dt: number) {
+    const s = this.s;
+    if (this.enemyQ && s.rt >= this.enemyQ.t) {
+      const { e, txt } = this.enemyQ;
+      this.enemyQ = null;
+      if (!e.dead) {
+        s.say(e, txt, readTime(txt, e.boss), e.boss ? 'boss' : 'enemy');
+        this.heard(e);
+      }
+    }
+    if ((this.banterT -= dt) > 0) return;
+    this.banterT = 7 + s.rng.next() * 4;
+    if (!this.ambientFree()) return;
+    const pairs = [...DIALOG.banter].sort(() => s.rng.next() - 0.5);
+    for (const pr of pairs) {
+      const as = s.en.filter((e) => e.type === pr.a && !e.dead && !e.seg && s.onScreen(e, -20));
+      for (const a of as) {
+        const b = s.en.find(
+          (o) =>
+            o !== a &&
+            o.type === pr.b &&
+            !o.dead &&
+            !o.seg &&
+            (o.boss ? s.onScreen(o, 0) : Math.hypot(o.x - a.x, o.y - a.y) < 70),
+        );
+        if (!b) continue;
+        s.say(a, pr.say, readTime(pr.say), 'enemy');
+        this.heard(a);
+        this.enemyQ = { e: b, txt: pr.answer, t: s.rt + 1.4 };
+        this.stats.banter++;
+        return;
+      }
+    }
+  }
+
   /** Her simülasyon adımının sonunda. hp0: adım başındaki can. */
   step(dt: number, hp0: number) {
     const s = this.s,
       p = s.p;
+    this.banter(dt);
     if (this.pend && s.rt >= this.pend.t) {
-      s.say(p, this.pend.txt, 2.8, 'hero');
+      s.say(p, this.pend.txt, readTime(this.pend.txt), 'hero');
       this.pend = null;
       this.said++;
     }
     if (p.hp / p.maxHp < 0.3 && s.rt > this.lowCd) {
       this.lowCd = s.rt + 25;
       this.quip('low');
+      this.bossReact('low');
     }
     if (p.hp < hp0) this.hurtAcc += hp0 - p.hp;
     this.hurtAcc *= Math.max(0, 1 - dt * 0.6);

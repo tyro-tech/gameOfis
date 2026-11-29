@@ -7,6 +7,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import net from 'node:net';
 import { chromium, webkit, devices } from 'playwright';
 
 // OFIS_BROWSER=webkit → Safari motoru (iOS'taki WKWebView ile aynı) + iPhone 15 Pro öykünmesi (DPR 3, dokunmatik)
@@ -14,7 +15,15 @@ const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
-const PORT = 4318;
+// boş port (paralel çalışan oturumlar/testler çakışmasın); OFIS_PORT ile sabitlenebilir
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
 const stop = () => server.kill('SIGTERM');
@@ -73,7 +82,10 @@ try {
         const G = window.__ofis.scene.getScene('Game');
         const banners = [],
           evoSeen = [];
-        G.events.on('banner', (m) => banners.push({ t: Math.round(G.t), title: m.title }));
+        // GM fazla mesai banner'ları (HÂLÂ OFİSTE / ÇIKTI) olay çizelgesinin parçası değil; ayrı test ediliyor
+        G.events.on('banner', (m) => {
+          if (!m.title.startsWith('GENEL MÜDÜR')) banners.push({ t: Math.round(G.t), title: m.title });
+        });
         const startW = Object.keys(G.w);
         const seenTypes = new Set(),
           heldAt = new Set(),
@@ -102,7 +114,7 @@ try {
           G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
           G.step(dt);
           if (f % 20 === 0) for (const e of G.en) seenTypes.add(e.type);
-          if (G.hold) heldAt.add(Math.round(G.t));
+          if (G.hold && G.overtime === 0 && !G.over) heldAt.add(Math.round(G.t)); // GM fazla mesaisi ayrı test ediliyor
           for (const n of G.npcs) if (n.st !== 'in') dropped.add(n);
           // Pickup etkileri: oyuncunun dibine her eşyadan bırak, bir adım ilerlet, etkiyi ölç (09:30'da)
           if (!probe && G.t >= 50) {
@@ -139,6 +151,7 @@ try {
           }
         }
         return {
+          talk: { ...G.speech.stats },
           over: G.over,
           win: G.over && G.t >= 900,
           t: Math.round(G.t),
@@ -550,6 +563,14 @@ try {
     `serkan t=${ser.t} sv=${ser.level} ☠${ser.kills} silahlar=${ser.weapons.join(',')} replik=${ser.said}`,
   );
   ok(ser.over && ser.win, 'Serkan günü kazanarak bitirdi');
+  {
+    const sum = (k) => m.talk[k] + ibo.talk[k] + ser.talk[k];
+    console.log('etkileşim', JSON.stringify({ mahmut: m.talk, ibo: ibo.talk, serkan: ser.talk }));
+    ok(
+      sum('callback') > 0 && sum('banter') > 0,
+      `diyalog etkileşimleri: kapanış ${sum('callback')}, düşmanlar arası ${sum('banter')}, boss tepkisi ${sum('boss')}`,
+    );
+  }
   ok(
     ser.start.join(',') === 'kartvizit,hallederiz',
     `Serkan Kartvizit + Hallederiz ile başladı (${ser.start})`,
@@ -626,7 +647,7 @@ try {
     txt.ibo.includes('İbo') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
     'Yemekhane sahnesi personaya göre',
   );
-  // eğitim görülmüş, prolog görülmemiş kayıt → 9 panellik tam prolog (eğitim akışı ayrıca test ediliyor)
+  // eğitim görülmüş, prolog görülmemiş kayıt → 5 panellik kısa tam prolog (eğitim akışı ayrıca test ediliyor)
   const setSave = async (sv) => {
     await pg.evaluate((sv) => {
       localStorage.clear();
@@ -717,16 +738,16 @@ try {
   });
   console.log('akış', JSON.stringify(flow));
   ok(
-    flow.prologActive && flow.prologPanels === 9 && flow.gameAfterProlog && flow.seenProlog,
-    'ilk gün: 9 panellik prolog → mesai',
+    flow.prologActive && flow.prologPanels === 5 && flow.gameAfterProlog && flow.seenProlog,
+    'ilk gün: 5 kısa panellik prolog → mesai',
   );
   ok(
     flow.midCut && flow.frozenDuringCut && flow.afterMid,
     'gün içi ara sahne dünyayı durdurur, bitince olay çalışır (Murat Bey)',
   );
   ok(
-    flow.evening === 9 && !flow.overBeforeEvening && flow.overAfterEvening,
-    'kazanınca 9 panellik akşam kapanışı (twist dahil), sonra mesai sonu',
+    flow.evening === 4 && !flow.overBeforeEvening && flow.overAfterEvening,
+    'kazanınca 4 panellik kısa akşam kapanışı (twist dahil), sonra mesai sonu',
   );
 
   ok(
@@ -749,7 +770,7 @@ try {
   );
 
   // --- Dilim 7: metrobüs eğitimi + ses ---
-  // ilk gün, eğitim görülmemiş: prologun 3 paneli → "Metrobüse bin" → eğitim
+  // ilk gün, eğitim görülmemiş: prologun 2 paneli → "Metrobüse bin" → eğitim
   await setSave({});
   const tf = await pg.evaluate(async () => {
     const g = window.__ofis,
@@ -766,8 +787,8 @@ try {
     return r;
   });
   ok(
-    tf.panels === 3 && tf.last === 'Metrobüse bin' && tf.tutorial && tf.clockFrozen,
-    'ilk gün: 3 panel prolog → metrobüs eğitimi (saat donuk)',
+    tf.panels === 2 && tf.last === 'Metrobüse bin' && tf.tutorial && tf.clockFrozen,
+    'ilk gün: 2 kısa panel → metrobüs eğitimi (saat donuk)',
   );
   // eğitimi oyna (manual): yürü → 7 yolcu uyanır → hepsi bitince terfi → kapı açılır → kapıya var
   await freshTitle();
@@ -903,7 +924,9 @@ try {
     r.uyku = +(p.maxHp / base).toFixed(2);
     G.mod = 'zam';
     const zs = Array.from({ length: 30 }, () => G.spawn('zombie', p.x + 300, p.y));
-    r.zamMaxSpd = Math.max(...zs.map((e) => e.spd));
+    // rol hız çarpanı ayrı (stajyer ×1,15, direktör ×0,8; art/roster.ts): yalnızca moral etkisini ölç
+    const roleSpd = { stajyer: 1.15, direktor: 0.8 };
+    r.zamMaxSpd = Math.max(...zs.map((e) => e.spd / (roleSpd[e.role] ?? 1)));
     G.mod = null;
     G.rerolls = 1;
     G.pendingLv = 1;
