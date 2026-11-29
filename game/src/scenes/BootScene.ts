@@ -36,7 +36,7 @@ export class BootScene extends Phaser.Scene {
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     const go = () => {
       document.getElementById('boot')?.remove();
-      this.scene.start('Title');
+      this.scene.start('Title', { intro: true }); // açılış: logo çakılır
     };
     if (!fonts) return go();
     const want = [
