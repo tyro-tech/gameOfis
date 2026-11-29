@@ -91,6 +91,6 @@ Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `
 - Git yalnızca yerel (ADR 0005). `main` her zaman yeşil (`npm run check`).
 - Küçük, tek konulu commit'ler; Conventional Commits: `feat(game):`, `fix(proto):`, `docs:`, `chore:`, `test:`, `refactor:`.
 - Büyük iş: önce kısa plan → Cenk onayı → uygulama → `check` → commit.
-- Yeni mekanik: prototip → Cenk oynar → onay → port (`/port`).
+- Yeni mekanik: prototip → Cenk oynar → onay → port (`/gameOffice-port`).
 - Önemli karar → yeni ADR.
-- Mizah ve içerik kuralları için kök `CLAUDE.md`; yeni satırlar `/satir` ile önerilir, Cenk seçer.
+- Mizah ve içerik kuralları için kök `CLAUDE.md`; yeni satırlar `/gameOffice-satir` ile önerilir, Cenk seçer.

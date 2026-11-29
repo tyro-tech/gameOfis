@@ -1,5 +1,5 @@
 ---
-name: ofis-replik-yazari
+name: gameOffice-replik
 description: OF!İŞ (ofis oyunu) için mizah/diyalog satırı yaz ya da düzelt (QUIP, REPLY, SAY, dialog.json, ara sahne panelleri). İngiliz kuruluğu + Türk ofis gerçekliği + Türk sosyal medya mizahı kalıpları; persona ses kitabı, düşman sesleri, havuz hedefleri ve punch-up süreci. Yeni replik, ara sahne metni, boss sözü ya da prolog yazılırken kullan.
 ---
 

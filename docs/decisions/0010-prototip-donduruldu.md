@@ -10,7 +10,7 @@ Port 8 dilimde bitti (ADR 0003'ün öngördüğü an). Cenk artık prototipi de�
 - **Oyun verisinin kaynağı `game/src/data/*.json`.** Metin ve denge değişiklikleri doğrudan bu dosyalarda yapılır (elle düzenlenir); tipler `game/src/data/index.ts`.
 - `npm run game:export` artık yalnızca **atlası** (`game/public/assets/sprites.png/json`) yazar; veri tablolarını ezmez. Veriyi de yazmak (bilerek, prototipten geri dönmek için) `--data` bayrağıyla mümkün.
 - Yeni görseller: oyunda kodla çizilir (`game/src/ui/pixelkit.ts`, ör. `bossArt.ts`) ya da pixel artist atlası ile gelir; aynı kare adı varsa artist çizimi öncelikli.
-- Mizah kuralları değişmez: yeni satır önce Cenk'e önerilir (`/satir`), onaydan sonra JSON'a yazılır.
+- Mizah kuralları değişmez: yeni satır önce Cenk'e önerilir (`/gameOffice-satir`), onaydan sonra JSON'a yazılır.
 
 ## Sonuçlar
 - Tek kaynak, tek yer: içerik değişikliği bir dosya düzenlemesi ve `npm run check`.
