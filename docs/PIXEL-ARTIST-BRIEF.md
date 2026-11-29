@@ -73,7 +73,7 @@ Her düşman tipi, 30 düşmanın aynı anda ekranda olduğu sahnede silueti ve 
 | **Boss — Performans Müdürü** (15:00) | İK'dan değerlendirici: topuz, ince çerçeveli zincirli gözlük, mor blazer, elinde 1–5 puan formu ve kırmızı kalem (eski adı Çan Eğrisi) | Mor halka |
 | **Boss — AI Ajan Bedo** (16:30) | Konuşma balonu gövde, ekran yüz, yükleniyor halesi, imleç eller; öfkede kırmızı | Camgöbeği halka |
 | **Boss — Genel Müdür** (17:30) | Siyah takım, güneş gözlüğü, kır saç, altın kravat | Kırmızı halka |
-| **Boss — 17:55 Müdürü** | Kısa kollu gömlek, kel, bıyık, elinde laptop | Turuncu halka; saati durdurur |
+| **Boss — Son Dakika Müdürü** | Kısa kollu gömlek, kel, bıyık, elinde laptop | Turuncu halka; saati durdurur |
 
 Bossların yüzü ve silueti küçültülünce de tanınmalı.
 

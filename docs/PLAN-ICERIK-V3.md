@@ -27,7 +27,7 @@ Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak sat
 |---|---|---|---|
 | **Ice Latte Pınar** (yeni mezun) | Her şeyi içerik olarak yaşayan kuşak: felaketi "story" gibi anlatır. | İroni, öz-farkındalık, "mental health", kariyer klişelerini ters çevirme | Ağlamak, şikâyet listesi |
 | **EYT Mahmut** (emekli, geri döndü) | Her şeyi gördü, hiçbirini sevmedi; ama kimseyi de kırmaz. | "Bizim zamanımızda", çarpık atasözü, faks/kâğıt nostaljisi, sıcak huysuzluk | Yaşlılık esprisi (yaşlı görünmez) |
-| **Gedikli İbo** (şirketin demirbaşı yazılımcı) | Şirket onun kodunun üstünde duruyor ve o bunu biliyor: sessiz rehine alıcı. | Teknik deadpan, her şey bug/incident, dokümantasyon yok | Jargon yığını; espri tek terimle kalır |
+| **Demirbaş İbrahim** (şirketin demirbaşı yazılımcı) | Şirket onun kodunun üstünde duruyor ve o bunu biliyor: sessiz rehine alıcı. | Teknik deadpan, her şey bug/incident, dokümantasyon yok | Jargon yığını; espri tek terimle kalır |
 | **Hallederiz Serkan** (kopil danışman) | Boş özgüven, dolu takvim: her sorunu sonraki toplantıya devreder. | Söz verme, network, kısa yol, "abi", fatura | Gerçekten bir şey halletmek |
 
 **Hedef replik sayısı (persona başına):** şu an ~50 durum + düşmana cevap (İbo ve Serkan'da tip başına 1). Hedef **~120**: durumlar 3–4'er satır, her düşmana 2–3 cevap, yeni etkileşim türleri (§4).
@@ -146,7 +146,7 @@ Aynı kural akşam kapanışlarına, gün içi ara sahnelere (MID) ve twist'lere
 
 ### 7.1 Genel Müdür 18:00'i geçiyor
 
-Şu an 18:00'de gün, sahada canlı boss olsa da kazanılmış sayılıyor (yalnız 17:55 Müdürü saati durduruyor). GM 17:30'da gelip yenilmezse, oyuncu onu hiç yenmeden kazanıyor.
+Şu an 18:00'de gün, sahada canlı boss olsa da kazanılmış sayılıyor (yalnız Son Dakika Müdürü saati durduruyor). GM 17:30'da gelip yenilmezse, oyuncu onu hiç yenmeden kazanıyor.
 
 **Öneri:** *"GM çıkmadan kimse çıkamaz."*
 - 18:00'de GM hâlâ ayaktaysa saat 17:59'da donar. Banner: **"GENEL MÜDÜR HÂLÂ OFİSTE · Kimse çıkamaz."**

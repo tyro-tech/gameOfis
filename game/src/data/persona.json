@@ -25,7 +25,7 @@
     "q": "\"Bizim zamanımızda faks vardı evladım.\""
   },
   "ibo": {
-    "lakap": "Gedikli İbo",
+    "lakap": "Demirbaş İbrahim",
     "name": "İbrahim · kıdemli yazılımcı (41)",
     "spr": "ibo",
     "hp": 110,
@@ -35,7 +35,7 @@
     "dmgTaken": 0.95,
     "cdMul": 0.9,
     "txt": "Orta hızlı, dayanıklı. Başlangıç: Legacy Kod. Silahları %10 daha sık çalışır: sistemi o yazdı.",
-    "q": "\"Ona dokunmayın. Neden çalıştığını ben de bilmiyorum.\""
+    "q": "\"Ben demirbaşım. Zimmetimde bütün şirket var.\""
   },
   "serkan": {
     "lakap": "Hallederiz Serkan",

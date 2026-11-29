@@ -5,7 +5,7 @@
     "t": {
       "pinar": "Alarm 05:40. \"5 AM rutini\" videosunda uyuyakalmış. Rutin işledi: 06:15.",
       "mahmut": "05:00. Alarmsız. Vücut hâlâ mesaide; emekliliği sadece SGK biliyor.",
-      "ibo": "03:00 prod alarmı, 05:40 telefon alarmı. Arada uyku yok, log var.",
+      "ibo": "03:00 prod alarmı, 05:40 telefon alarmı. İbrahim'in arada uykusu yok, logu var.",
       "serkan": "05:40. Paylaştı: \"Erken kalkan yol alır.\" Sonra 07:30'a kadar uyudu."
     }
   },
@@ -35,15 +35,15 @@
     "sc": "cay",
     "meta": "08:58 · ÇAY OCAĞI",
     "t": {
-      "pinar": "Murat Bey: \"İlk gün mü evladım? Al çayını. Bu katta işler değişti.\"",
-      "mahmut": "Murat Bey: \"Mahmut Abi, sen de mi döndün? Al çayını, işler değişti.\"",
-      "ibo": "Murat Bey: \"Yine sunucu mu düştü İbo? Yüzün düşmüş evladım.\"",
-      "serkan": "Murat Bey: \"Geçen ay bir iş halledecektin.\" Serkan: \"Bu hafta abi.\""
+      "pinar": "Murat Bey: \"Hoş geldin ablacım. Al çayını. Bu katta işler değişti.\"",
+      "mahmut": "Murat Bey: \"Mahmut abi, sen de mi döndün? Al çayını, işler değişti.\"",
+      "ibo": "Murat Bey: \"Yine sunucu mu düştü İbrahim abim? Yüzün düşmüş.\"",
+      "serkan": "Murat: \"Geçen ay bir iş halledecektin abim.\" Serkan: \"Bu hafta.\" Murat: \"Hep bu hafta.\""
     }
   },
   {
     "sc": "office",
     "meta": "09:00 · AÇIK OFİS",
-    "t": "Herkes dönüşmüş. Murat Bey: \"Çay ocağındayım. 18:00'e kadar dayan.\""
+    "t": "Herkes dönüşmüş. Murat Bey: \"Çay ocağındayım abim. 18:00'e kadar dayan.\""
   }
 ]

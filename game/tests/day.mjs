@@ -350,7 +350,7 @@ try {
   );
   ok(
     a.held.length === 1 && a.held[0] === 891,
-    `17:55 Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
+    `Son Dakika Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
   );
 
   // --- Dilim 4 probları: boss mekanikleri ---
@@ -393,7 +393,7 @@ try {
     const m55 = boss('m55', true);
     G.step(dt);
     r.slowmo = +((G.rt - rt0) / dt).toFixed(2);
-    // 17:55 Müdürü: ayaktayken saat durur, ölünce devam eder
+    // Son Dakika Müdürü: ayaktayken saat durur, ölünce devam eder
     G.slowmo = 0;
     const t0 = G.t;
     run(3);
@@ -463,7 +463,7 @@ try {
   });
   console.log('dilim4', JSON.stringify(pr4));
   ok(pr4.slowmo === 0.3, `boss girişinde ağır çekim ×0,3 (${pr4.slowmo})`);
-  ok(pr4.heldT === 0 && pr4.resumed, `17:55 Müdürü saati durdurdu, ölünce saat devam etti`);
+  ok(pr4.heldT === 0 && pr4.resumed, `Son Dakika Müdürü saati durdurdu, ölünce saat devam etti`);
   ok(
     pr4.segs === 12 && pr4.segsSpread >= 10 && pr4.segsDead,
     `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
@@ -498,7 +498,7 @@ try {
         dt = 1 / 20,
         p = G.p;
       G.spawnT = 1e9;
-      [...G.timeline.due(895)]; // 895'e kadarki olaylar (17:55 Müdürü dahil) atlanır
+      [...G.timeline.due(895)]; // 895'e kadarki olaylar (Son Dakika Müdürü dahil) atlanır
       G.t = 895;
       G.runEvent({ t: 850, do: 'boss', type: 'gm', time: '17:30', quote: '' });
       G.slowmo = 0;
@@ -551,7 +551,7 @@ try {
   ok(m.stats.faks > 0, `Mahmut'un Faks Makinesi hasar verdi (${m.stats.faks})`);
   ok(m.said >= 20, `kahraman konuştu (${m.said} replik)`);
 
-  // --- Gedikli İbo ve Hallederiz Serkan ---
+  // --- Demirbaş İbrahim ve Hallederiz Serkan ---
   const ibo = await runDay('ibo', 11, false);
   console.log(
     `ibo    t=${ibo.t} sv=${ibo.level} ☠${ibo.kills} silahlar=${ibo.weapons.join(',')} replik=${ibo.said}`,
@@ -644,7 +644,7 @@ try {
     'GM sahnesi güne göre (Pazartesi / Cuma)',
   );
   ok(
-    txt.ibo.includes('İbo') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
+    txt.ibo.includes('İbrahim') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
     'Yemekhane sahnesi personaya göre',
   );
   // eğitim görülmüş, prolog görülmemiş kayıt → 6 panellik kısa tam prolog (eğitim akışı ayrıca test ediliyor)
@@ -722,6 +722,8 @@ try {
     G.events.on('over', (m) => (over = m));
     G.end(true);
     await wait(150);
+    r.shiftEndCard = g.scene.getScene('UI').shiftEnds === 1 && !g.scene.isActive('Cut'); // önce mesai sonu kartı
+    await wait(600);
     const E = g.scene.getScene('Cut');
     r.evening = g.scene.isActive('Cut') && E.d.ev && E.d.list.length;
     r.overBeforeEvening = over !== null;
@@ -746,8 +748,8 @@ try {
     'gün içi ara sahne dünyayı durdurur, bitince olay çalışır (Murat Bey)',
   );
   ok(
-    flow.evening === 4 && !flow.overBeforeEvening && flow.overAfterEvening,
-    'kazanınca 4 panellik kısa akşam kapanışı (twist dahil), sonra mesai sonu',
+    flow.shiftEndCard && flow.evening === 4 && !flow.overBeforeEvening && flow.overAfterEvening,
+    'kazanınca önce MESAİ BİTTİ kartı, sonra 4 panellik akşam kapanışı (twist dahil), sonra mesai sonu',
   );
 
   ok(

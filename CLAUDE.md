@@ -57,7 +57,7 @@ npm run proto:test -- v3t --no-retry --verbose   # tek test, tekrar yok, tam ç�
 open prototype-v2/index.html                     # tarayıcıda oyna (mobil görünüm: DevTools device mode)
 #   v2t tam gün, iki persona, normal + kısa mesai
 #   v3t meta döngü: 5 gün + hafta sonu dükkânı + kart yenileme + kaybetme
-#   v4t yeni içerik: tüm yeni silahlar/evrimler, Performans Müdürü (eski Çan Eğrisi), 17:55 Müdürü
+#   v4t yeni içerik: tüm yeni silahlar/evrimler, Performans Müdürü (eski Çan Eğrisi), Son Dakika Müdürü
 #   v5t metrobüs eğitimi akışı
 # Ekran görüntüleri prototype-v2/tests/*.png (gitignore'da)
 
@@ -74,7 +74,7 @@ npm run game:ios       # web build + Capacitor iOS'a kopyala (sonra: npm run gam
 npm run proto:serve    # prototipi http://localhost:8124'te sun (uygulama içi önizleme)
 ```
 
-Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).
+Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).
 
 ## 4. İki kod tabanı ve strateji
 
@@ -105,8 +105,8 @@ Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, g�
 
 ## 6. Verilmiş kararlar
 
-- Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey.
-- Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon), EYT Mahmut (siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Gedikli İbo (şirketin demirbaşı yazılımcı, Legacy Kod) ve Hallederiz Serkan (kopil danışman, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
+- Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey (45; "abim" der, "evladım" demez; Serkan'la sevgi-nefret, kulağa dedikodu fısıldar).
+- Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon), EYT Mahmut (siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Demirbaş İbrahim (şirketin demirbaşı yazılımcı, Legacy Kod) ve Hallederiz Serkan (kopil danışman, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
 - Şirket bir IT şirketi: Ataşehir, 24. kat, lakabı "Kartal Yuvası" (ADR 0008). Ofis dekoru, replikler ve yeni içerik bu konsepte göre.
 - Kahraman duruma göre persona sesiyle kara ofis/IT mizahı yapar (`QUIP` durumları + `REPLY`); aynı satırı kısa sürede tekrar etmez.
 - Açılacak personalar (lakap + isim): Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale.

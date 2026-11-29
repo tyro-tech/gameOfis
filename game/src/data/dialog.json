@@ -112,5 +112,33 @@
       "low": ["Pilav bitti. Sen de bitiyorsun.", "Arkaya geç!"],
       "lvl": ["Terfi aldın diye sıra değişmez.", "Sıra yine bende!"]
     }
+  },
+  "murat": {
+    "hand": {
+      "pinar": ["Ablacım, çayın!", "Ablacım, şekersiz değil mi?"],
+      "mahmut": ["Mahmut abi, çayın!", "Abi, ince belli senin."],
+      "ibo": ["İbrahim abim, çayın!", "Abim, çay da prod'da test edildi."],
+      "serkan": ["Serkan, çayın. Borcun duruyor.", "Al Serkan. Bunu da sen hallet."]
+    },
+    "whisper": [
+      "Psst abim: muhasebeden duydum, zam yok.",
+      "Aramızda: yeni müdür eskisinin yeğeni.",
+      "Bedo'ya çay götürdüm, içmedi. Belli.",
+      "Psst: İK yine anket hazırlıyor. Kaç.",
+      "Kimseye söyleme: 17:30'da toplantı var.",
+      "Aramızda: otomat benden çok kazanıyor.",
+      "Psst abim: GM bugün kravatlı. Kötü işaret.",
+      "Duymadın ama: Cuma da mesai varmış."
+    ],
+    "serkan": [
+      "Serkan, geçen ayki iş? Kaçıncı ay?",
+      "Serkan, kartvizitin çay altlığı oldu.",
+      "Serkan, bana da bir network kur."
+    ],
+    "serkanReply": [
+      "Murat abi, yine başlama.",
+      "Abi hallederim dedim, hallederim.",
+      "Abi bugün değil, gerçekten."
+    ]
   }
 }

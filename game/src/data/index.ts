@@ -169,6 +169,13 @@ export interface Dialog {
   callback: Record<string, Record<string, string[]>>;
   banter: { a: string; b: string; say: string; answer: string }[];
   boss: Record<string, Partial<Record<'low' | 'lvl', string[]>>>;
+  /** Murat Bey: personaya göre hitap, fısıltılar, Serkan'la atışma */
+  murat: {
+    hand: Record<string, string[]>;
+    whisper: string[];
+    serkan: string[];
+    serkanReply: string[];
+  };
 }
 export const DIALOG = DIALOG_ as unknown as Dialog;
 export const QUIP = QUIP_ as Record<PersonaId, Record<string, string[]>>;

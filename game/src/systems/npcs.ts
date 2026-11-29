@@ -1,11 +1,15 @@
 import type Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
+import { DIALOG } from '../data';
+import { readTime } from './speech';
 
 /**
  * Murat Bey (çaycı, mentor) — prototipteki murat() (v2-game.js 345) ve NPC döngüsü (updGems 496–500).
- * Ekran kenarından gelir (40 px/sn), oyuncuya 34 px kalınca iki çay bırakır ve "Evladım, çayın!" der,
- * 1,4 sn bekler, sonra uzaklaşır (44 px/sn) ve görüş alanından çıkınca kaybolur.
+ * Ekran kenarından gelir (40 px/sn), oyuncuya 34 px kalınca iki çay bırakır ve personaya göre seslenir
+ * (45 yaşında: erkeklere "abim", Pınar'a "ablacım", Mahmut'a "Mahmut abi"; dialog.json → murat.hand),
+ * yarı yarıya kulağa eğilip dedikodu fısıldar (murat.whisper). Serkan'la sevgi-nefret: ona fısıltı yerine laf
+ * sokar (murat.serkan), Serkan bozulup cevap verir (murat.serkanReply). Sonra uzaklaşır (44 px/sn).
  */
 export interface Npc {
   x: number;
@@ -15,6 +19,10 @@ export interface Npc {
   face: number;
   gone?: boolean;
   dead?: boolean;
+  /** bekleme süresi (fısıltı varsa uzun) ve sıradaki konuşmalar */
+  wait?: number;
+  whisper?: string;
+  reply?: string;
   spr: Phaser.GameObjects.Sprite;
 }
 
@@ -52,10 +60,30 @@ export function updateNpcs(s: GameScene, dt: number) {
         n.t = 0;
         addPick(s, 'cay', n.x + n.face * 8, n.y);
         addPick(s, 'cay', n.x - n.face * 4, n.y + 6);
-        s.say(n, 'Evladım, çayın!', 2.4, 'npc');
+        const M = DIALOG.murat,
+          hand = s.rng.pick(M.hand[s.persona] ?? M.hand.pinar);
+        s.say(n, hand, readTime(hand), 'npc');
+        n.wait = WAIT;
+        if (s.persona === 'serkan' && s.rng.next() < 0.7) {
+          n.whisper = s.rng.pick(M.serkan);
+          n.reply = s.rng.pick(M.serkanReply);
+          n.wait = 3.6;
+        } else if (s.rng.next() < 0.5) {
+          n.whisper = s.rng.pick(M.whisper);
+          n.wait = 3.2;
+        }
       }
     } else if (n.st === 'drop') {
-      if (n.t > WAIT) n.st = 'out';
+      // kulağa eğilip dedikodu (ya da Serkan'a laf), sonra Serkan'ın cevabı
+      if (n.whisper && n.t > 1.1) {
+        s.say(n, n.whisper, readTime(n.whisper), 'npc');
+        n.whisper = undefined;
+      }
+      if (n.reply && n.t > 2.4) {
+        s.say(s.p, n.reply, readTime(n.reply), 'hero');
+        n.reply = undefined;
+      }
+      if (n.t > (n.wait ?? WAIT)) n.st = 'out';
     } else {
       n.face = dx < 0 ? 1 : -1;
       n.x -= (dx / d) * WALK_OUT * dt;

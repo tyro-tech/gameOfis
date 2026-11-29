@@ -251,7 +251,7 @@ export class GameScene extends Phaser.Scene {
   bands: Band[] = [];
   /** boss girişinde ağır çekim süresi (sn, dünya ×0,3) */
   slowmo = 0;
-  /** 17:55 Müdürü ayaktayken saat durur */
+  /** Son Dakika Müdürü ayaktayken saat durur */
   hold = false;
   gems: {
     x: number;
@@ -1592,16 +1592,21 @@ export class GameScene extends Phaser.Scene {
       text: overText(sv, win, weekEnd, twist, this.killer),
     };
     const over = () => this.events.emit('over', msg);
-    // kazanınca akşam kapanışı (twist paneli, Cuma ayrı), sonra mesai sonu ekranı
-    if (win && this.cutsOn()) {
-      this.scene.launch('Cut', {
-        list: eveningList(friday, twist),
-        persona: this.persona,
-        ev: true,
-        onDone: over,
-      });
-      this.scene.bringToTop('Cut');
-    } else over();
+    // kazanınca: önce "18:00 · MESAİ BİTTİ" kartı (dünya donuk), sonra akşam kapanışı (twist, Cuma ayrı),
+    // en son mesai sonu tutanağı. Oldu bittiye gelmesin diye net bir kapanış anı (Cenk 2026-11-29).
+    const evening = () => {
+      if (win && this.cutsOn()) {
+        this.scene.launch('Cut', {
+          list: eveningList(friday, twist),
+          persona: this.persona,
+          ev: true,
+          onDone: over,
+        });
+        this.scene.bringToTop('Cut');
+      } else over();
+    };
+    if (win) this.events.emit('shiftend', { kills: p.kills, level: p.level, onDone: evening });
+    else over();
   }
 }
 

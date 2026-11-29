@@ -194,6 +194,9 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('resumed', onResumed);
     });
     this.events.once('shutdown', () => this.g.events.off('bossintro', onIntro));
+    const onShiftEnd = (m: { kills: number; level: number; onDone: () => void }) => this.showShiftEnd(m);
+    this.g.events.on('shiftend', onShiftEnd);
+    this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
     this.ovG = this.add.graphics().setDepth(-1);
     this.hudBottom = 84 + insets().top;
@@ -210,7 +213,7 @@ export class UIScene extends Phaser.Scene {
     const p = this.g.p;
     if (!p) return;
     this.clock.setText(this.g.tutorial ? '06:20' : clockStr(this.g.t)); // eğitim sabah metrobüste
-    // boss varken saat kırmızı; 17:55 Müdürü saati durdurunca turuncu yanıp söner
+    // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
     color(
       this.clock,
@@ -231,6 +234,94 @@ export class UIScene extends Phaser.Scene {
     this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
   }
   /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
+  /** gösterilen mesai sonu kartı sayısı (test) */
+  shiftEnds = 0;
+  /**
+   * Mesai sonu kartı: dünya donuk, büyük "18:00" saati, kırmızı "MESAİ BİTTİ" damgası, günün ticket'ları ve
+   * seviyesi. 0,6 sn sonra dokununca ya da 2,8 sn'de kapanır, ardından akşam kapanışı (onDone).
+   * Test modunda (?test) 0,3 sn'de kendiliğinden kapanır.
+   */
+  private showShiftEnd(m: { kills: number; level: number; onDone: () => void }) {
+    const { width: W, height: H } = view(this),
+      fast = Audio.silent;
+    this.shiftEnds++;
+    this.cards?.destroy();
+    const dim = this.add.rectangle(0, 0, W, H, 0x0c0914, 0).setOrigin(0).setInteractive();
+    const clock = this.add
+      .text(W / 2, H * 0.3, '18:00', {
+        fontFamily: FONT_PIX,
+        fontSize: '76px',
+        fontStyle: '700',
+        color: '#ffd84d',
+        stroke: '#000000',
+        strokeThickness: 10,
+      })
+      .setOrigin(0.5)
+      .setScale(0.6)
+      .setAlpha(0);
+    const stampT = this.add
+      .text(0, 0, 'MESAİ BİTTİ', {
+        fontFamily: FONT_PIX,
+        fontSize: '34px',
+        fontStyle: '700',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5);
+    const sw = stampT.width + 28,
+      sh = stampT.height + 14,
+      stampBg = this.add.rectangle(0, 0, sw, sh, 0xd63a52, 1).setStrokeStyle(4, 0xffffff),
+      stamp = this.add
+        .container(W / 2, H * 0.3 + 74, [stampBg, stampT])
+        .setRotation(-0.1)
+        .setScale(2.2)
+        .setAlpha(0);
+    const sub = this.add
+      .text(W / 2, H * 0.3 + 128, 'Zombiler monitörlerine döndü. Sen kapıya.', {
+        fontFamily: FONT_BODY,
+        fontSize: '16px',
+        color: '#e9e3f5',
+        align: 'center',
+        wordWrap: { width: W - 48 },
+      })
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
+    const stats = this.add
+      .text(W / 2, H * 0.3 + 128 + sub.height + 14, `🎫 ${m.kills} ticket kapatıldı · SV ${m.level}`, {
+        fontFamily: FONT_PIX,
+        fontSize: '19px',
+        color: '#ffd98a',
+      })
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
+    const c = this.add.container(0, 0, [dim, clock, stamp, sub, stats]).setDepth(100);
+    this.tweens.add({ targets: dim, fillAlpha: 0.82, duration: 260 });
+    this.tweens.add({ targets: clock, alpha: 1, scale: 1, duration: 300, ease: 'Back.Out' });
+    this.tweens.add({
+      targets: stamp,
+      alpha: 1,
+      scale: 1,
+      duration: 180,
+      delay: 420,
+      ease: 'Quad.In',
+      onComplete: () => {
+        this.cameras.main.shake(180, 0.006);
+        Haptic.medium();
+      },
+    });
+    this.tweens.add({ targets: [sub, stats], alpha: 1, duration: 260, delay: 720 });
+    let done = false;
+    const close = () => {
+      if (done) return;
+      done = true;
+      this.tweens.add({ targets: c, alpha: 0, duration: 220, onComplete: () => c.destroy() });
+      m.onDone();
+    };
+    if (fast) this.time.delayedCall(300, close);
+    else {
+      this.time.delayedCall(600, () => dim.once('pointerup', close));
+      this.time.delayedCall(2800, close);
+    }
+  }
   /**
    * Boss geliş cut-in'i (anime/JRPG usulü): ekran kararır, boss renginde çapraz şerit çakılır, üstünde hız
    * çizgileri akar; önden bakan büyük pixel büst (ui/bossArt.ts; artist çizimi `portrait_<boss>` varsa o)

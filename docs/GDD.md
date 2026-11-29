@@ -16,7 +16,7 @@ OF!İŞ ("Ofis" kelimesinin "Of, iş!" diye bir iç çekişine bölünmüş hali
 
 ## Hikaye ve prolog
 
-Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, şirketin demirbaşı yazılımcı Gedikli İbo ya da danışman Hallederiz Serkan. Hepsi aynı sabah Ataşehir'deki bir IT şirketinin 24. katında, çalışanların "Kartal Yuvası" dediği açık ofiste işe başlıyor. Ofis görevlisi **Murat Bey** onun yol göstericisi: bu katta zombiye dönüşmeyen tek kişi o.
+Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, şirketin demirbaşı yazılımcı Demirbaş İbrahim ya da danışman Hallederiz Serkan. Hepsi aynı sabah Ataşehir'deki bir IT şirketinin 24. katında, çalışanların "Kartal Yuvası" dediği açık ofiste işe başlıyor. Ofis görevlisi **Murat Bey** onun yol göstericisi: bu katta zombiye dönüşmeyen tek kişi o.
 
 **Ton: İngiliz kara mizahı.** Prolog ve oyundaki tüm metinler, bir doğa belgeselinin ağırbaşlı anlatıcısı gibi konuşan bir dış sesle anlatılıyor. Anlatıcı İstanbul beyaz yakalısını nesli tükenmekte olan bir tür gibi inceliyor. Mizah yüksek sesli değil; kuru, soğukkanlı ve karanlık. Hedef her zaman sistem: trafik, bürokrasi, kurumsal saçmalık, yöneticiler.
 
@@ -29,7 +29,7 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 5. **07:55 · ZİNCİRLİKUYU AKTARMASI:** İkinci aktarma. Metroya inen yürüyen merdiven yine bozuk; tamir ekibi 2019'dan beri "yolda". Üçüncü aktarmada hayatını sorgulamaya başlarsın. Dördüncüsü yok, çünkü artık geç kaldın.
 6. **08:40 · ATAŞEHİR:** Metrodan çıktığında güneş doğmuştu. Göremedin; plazanın gölgesindeydin. 24. kat: herkesin "Kartal Yuvası" dediği, kartalın uğramadığı yer. 2 saat 35 dakikada 38 kilometre. Bir at bunu daha hızlı yapardı, ama atın SGK'sı yok.
 7. **08:52 · TURNİKE:** Kartın ilk gün okumuyor. Güvenlik "İK'dan arasınlar" diyor. İK 10:00'da açılıyor.
-8. **08:58 · ÇAY OCAĞI:** Murat Bey ince belli bardakta çay uzatıyor: "Hoş geldin evladım, ilk günün mü? Al çayını… Ama dikkat et, bu katta işler değişti."
+8. **08:58 · ÇAY OCAĞI:** Murat Bey ince belli bardakta çay uzatıyor: "Hoş geldin ablacım, ilk günün mü? Al çayını… Ama dikkat et, bu katta işler değişti."
 9. **08:59 · GELEN KUTUSU (1.248):** Genel Müdürlük'ten "RE: RE: FW: ACİL!!!" maili: 5 dakikalık kısa bir toplantı. Gün boyu sürecek.
 10. **09:00 · AÇIK OFİS:** Herkes dönüşmüş. Anlatıcı: "Ve böylece, 3 saat 20 dakikadır ayakta olan kahramanımızın iş günü resmen başladı." Murat Bey: "Ben çay ocağındayım. Sıkışırsan çay getiririm. 18:00'e kadar dayan."
 
@@ -46,7 +46,7 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 | --- | --- |
 | 09:00 · Açık ofis: herkes dönüşmüş | 17:59 · Açık ofis: zombiler monitörlerinin başında kıpırdamadan duruyor, mesaiye kalıyorlar. "Bazıları hiç gitmez. Biz onlara kıdemli deriz." |
 | 08:59 · Gelen kutusu (1.248) | 18:00 · Gelen kutusu (1.311): 17:58'de GM'den "Yarın sabah ilk iş" maili. Okumadan kapatıyorsun. Okundu bilgisi gitti bile. |
-| 08:58 · Çay ocağı: Murat Bey çay uzatıyor | 18:01 · Çay ocağı: Murat Bey bardakları yıkıyor. "Yarın yine gel evladım. Gelirsin, biliyorum." |
+| 08:58 · Çay ocağı: Murat Bey çay uzatıyor | 18:01 · Çay ocağı: Murat Bey bardakları yıkıyor. "Yarın yine gel abim. Gelirsin, biliyorum." |
 | 08:52 · Turnike: kart okumuyor | 18:03 · Turnike: kart ilk seferde okuyor. "Sistemin tek güvenilir anı, seni dışarı bıraktığı andır." |
 | 08:40 · Ataşehir: güneş doğmuş, plazanın gölgesinde göremedin | 18:20 · Ataşehir: güneş batmış. Gün ışığını bugün sadece Teams arka planında gördün. |
 | 07:55 · Zincirlikuyu: yürüyen merdiven bozuk | 18:45 · Zincirlikuyu: yürüyen merdiven çalışıyor. Yukarı doğru. Sen aşağı ineceksin. |
@@ -68,7 +68,7 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 | Twist | Sahne | Ne oluyor | Ertesi güne etkisi |
 | --- | --- | --- | --- |
 | Son Dakika Toplantısı | 17:59 Açık ofis | Teams daveti geliyor: "5 dk." Kapanış durup 60 saniyelik fazla mesai dalgası başlıyor | Dayanırsan çifte prim |
-| Murat Bey Yok | 18:01 Çay ocağı | Murat Bey'in yerinde bir kahve otomatı: "Murat Bey'in yerine Bedo'yu aldık." | Ertesi gün Murat Bey dönüyor: "İzindeydim evladım." O gün çay iki kat iyileştiriyor |
+| Murat Bey Yok | 18:01 Çay ocağı | Murat Bey'in yerinde bir kahve otomatı: "Murat Bey'in yerine Bedo'yu aldık." | Ertesi gün Murat Bey dönüyor: "İzindeydim abim." O gün çay iki kat iyileştiriyor |
 | Turnike Bırakmıyor (nadir) | 18:03 Turnike | Kart akşam okumuyor. "Sistem seni içeride tutmak istiyor." | Gizli "Gece Mesaisi" haritası: ışıklar kapalı, korku modu |
 | Müdürle Metrobüs | 18:45 Zincirlikuyu | Müdürünle aynı kapıdan biniyorsun. "İnsan cehennemi ateş sanar. Oysa cehennem, müdürünle Avcılar'a kadar yapılan sohbettir." | Ertesi gün Müdür seni tanıyor: Mikro Yöneticiler sana daha çabuk yöneliyor |
 | Maaş Yattı | 19:40 Avcılar | 18:05'te "Maaşınız yatırıldı", 18:06'da "Kredi kartı borcunuz ödendi" bildirimi. Bakiye: 12 TL | O run'ın altını 2 katı, ama Hediye Parası Toplayan da 2 kat |
@@ -125,7 +125,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Replikleri:** "Bizim zamanımızda faks vardı evladım.", "Bu Teams ne ya?", "Murat, bir çay daha."
 - **Prolog açılışı:** Murat Bey onu tanıyor: "Mahmut Abi, sen de mi döndün?"
 
-**Gedikli İbo · Kıdemli yazılımcı, şirketin demirbaşı (41)**
+**Demirbaş İbrahim · Kıdemli yazılımcı, şirketin demirbaşı (41)**
 
 - **Görünüm:** Mavi gömlek, kısa saç, sinek kaydı traş, gözlük, boynunda kulaklık, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
 - **Başlangıç silahı:** Legacy Kod. Ayak izine spagetti kod birikintisi bırakıyor: basan takılıyor (yavaşlıyor) ve 0,4 sn'de bir hasar alıyor. Sv5'te iki yama birden.
@@ -151,7 +151,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 | Ajan Mehmet · Müdür | 3 numara saç, siyah takım, siyah kravat, içeride bile güneş gözlüğü, kulaklık kablosu, sıfır duygu | Ctrl+C / Ctrl+V: kendi kopyalarını çağırır, kopyalar da ateş eder | "Prosedür": %15 ihtimalle mermiyi ağır çekimde eğilerek atlatır | "Bay Mahmut… toplantıya geç kaldınız." · "Kaçınılmaz olan, hafta sonu mesaisidir." | Tek mesaide 1.500 etkisiz |
 | Don Juan Nuri · Playboy danışman | Kel kafa, ince kıvrık bıyık, düğmeleri açık gömlek, altın zincir, kolonya kokusu | 40 Slaytlık Deste: slaytları yelpaze gibi fırlatır | "Karizma": yakınındaki Yalakalar ona hayran olup onun için savaşır. "Saatlik Fatura": her saniye altın kazanır, can yenileyemez | "Bu bir framework meselesi, cariño." · "Saatim 4.000 TL, bu cümle 2 dakika sürdü." | Tek mesaide ₺250 prim al |
 | Neyse Hale · Hayattan bıkmış | Sarışın, renkli gözlü, oversize ceket, termos kahve, sürekli göz devirme | Göz Devirme: önündeki koni alanda düşmanları sersemletir | "Sessiz Mod": WhatsApp, Reply-All gibi bildirim düşmanları ona dokunamaz. "Neyse": %25 ihtimalle hasarı umursamaz. Canı azaldıkça güçlenir | "Toplantıdayım. Ruhen değil." · "Pazartesi diye bir gün olmamalı." | 3 Fesih Bildirimi al (bıkmışlık ödülü) |
-| Çay Ustası Murat Bey (gizli) | Ofis görevlisi önlüğü, tepsi | Çay Tepsisi (yörünge) | Saniyede +0,5 can yenileme | "Evladım, çayın soğudu." | 18:00'e ilk kez ulaş |
+| Çay Ustası Murat Bey (gizli, 45; "abim" der) | Ofis görevlisi önlüğü, tepsi | Çay Tepsisi (yörünge) | Saniyede +0,5 can yenileme | "Abim, çayın soğudu." | 18:00'e ilk kez ulaş |
 
 Yedek persona fikirleri (sonraki güncellemeler için): Mert (satışçı), Nurten Abla (25 yıllık muhasebeci), Can (IT'ci), Selin (Erasmus'tan dönen).
 
@@ -184,7 +184,7 @@ Düşmanlar yeni bir çalışanın kariyerini engelleyen 5 kategoriye ayrılıyo
 | Mikro Yönetici | Yönetim | 15:30 | Yavaş, çok sağlam, büyüteçli | "Ekranını paylaşır mısın?" |
 | Onay Zinciri | Bürokrasi | 16:00 | Yılan gibi; halkalar Şef → Müdür → Direktör → GM. Sondan başa kesilir | "İmzaya çıktı." |
 | Acil Talep | Yönetim | 16:30 | Çok hızlı kırmızı post-it | "DÜN LAZIMDI!" |
-| 17:55 Müdürü | Yönetim | 17:30 | Sadece son yarım saatte, çok hızlı | "Giderken şuna bir bak." |
+| Son Dakika Müdürü | Yönetim | 17:30 | Sadece son yarım saatte, çok hızlı | "Giderken şuna bir bak." |
 
 Kadın ve erkek varyantlar zombi, dedikoducu, kıdemli ve yönetici tiplerinde karışık çıkar.
 
@@ -389,7 +389,7 @@ Prototip v2.4 meta döngüyü, yeni içerik dalgasını ve oynanabilir eğitimi 
 | --- | --- | --- |
 | Meta döngü | Pazartesi–Cuma kuralları, prim (₺), kayıt (of\_save\_v1), Özlük Hakları dükkânı (8 hak), Hafta Sonu ekranı + Pazar akşamı sendromu sayacı, 7 kapanış twisti (ertesi güne etki), sabah özeti, kart yenileme | Ekonomi: tam mesai kazanılan gün ≈ ₺200; tüm haklar ≈ 6 hafta |
 | Yeni düşmanlar | Torpilli (zırhlı, kaşeyle düşer), Kıdemli (yavaşlatma alanı), Fikir Hırsızı, Hediye Parası Toplayan (puanın %25'i), Onay Zinciri (7'li konga, bitince zarf) | — |
-| Yeni bosslar | Çan Eğrisi (2026-11-29'da insansı **Performans Müdürü** oldu) 15:00 (not mermileri + "zorunlu dağılım" bandı), 17:55 Müdürü (ayakta kaldıkça saat durur) | Çan Eğrisi'ne ara sahne eklendi |
+| Yeni bosslar | Çan Eğrisi (2026-11-29'da insansı **Performans Müdürü** oldu) 15:00 (not mermileri + "zorunlu dağılım" bandı), Son Dakika Müdürü (ayakta kaldıkça saat durur) | Çan Eğrisi'ne ara sahne eklendi |
 | Yeni silahlar | Yaka Kartı Kırbacı, Kartvizit, Excel Makrosu, Sunum Lazeri, LinkedIn Postu | 6 evrim: Semaver, Yönetici Kartı, Altın Kartvizit, Pivot Tablo, Projeksiyon, Viral Post |
 | Eğitim + ses | İlk oyunda oynanabilir metrobüs eğitimi (kalabalığı yar, zombileri temizle, ilk terfi, kapıdan in); prosedürel chiptune müzik, boss temasında hızlanır | Ana menüden tekrar oynanabilir |
 | Phaser iskeleti | Vite + TypeScript, prototipten atlas (214 kare) ve JSON veri çıkarma aracı, hareket, 5 silah, terfi kartları, saat, prim | Kalan port listesi iskeletin README dosyasında |
@@ -407,9 +407,9 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - Görsel stil: 16-bit pixel art (stil testi ve 9 stilli karşılaştırmadan sonra seçildi). Dead Cells tarzı 3D → pixel pipeline ileride animasyon sayısı artarsa tekrar değerlendirilecek; ara sahneler için karikatür fikri açık.
 - Sıra: prototip → GDD → Phaser projesi.
 - (2026-11-29) Şirket bir **IT şirketi**; ofis Ataşehir'de, 24. kat, lakabı **Kartal Yuvası**. Ulaşım Ünalan aktarmalı.
-- (2026-11-29) Yeni personalar **Gedikli İbo** ve **Hallederiz Serkan**, şimdilik baştan seçilebilir. Katlanmış Gazete silah değil; Mahmut Faks Makinesi ile başlıyor.
-- (2026-11-29) **Başlangıç personaları Ice Latte Pınar ve Hallederiz Serkan.** EYT Mahmut ilk Fesih Bildirimi'nde, Gedikli İbo ilk kez 18:00'e ulaşınca açılır (erken ve tematik; tür pratiği: ilk açılma 1–3 run içinde). İlk ekranda yalnızca açık personalar (Pınar, Serkan) büyük kartla; kilitliler "İK onayı bekleyenler" başlığının altında, aşağı kaydırınca (siluet + "İK ONAYI BEKLENİYOR" + koşul). Açılan persona üst bölüme geçer, başlıkta bir kez "İK ONAYLADI". Persona kartı şablonlu: lakap, rol · yaş, silah + etkiler (veriden), Can/Hız çubukları, alıntı. Başlıktaki ayarlar ⚙️ paneline taşındı; mesai süresi başlat düğmesinin altında.
-- (2026-11-29, 7. faz) **8 açılacak persona, sırayla:** EYT Mahmut (ilk Fesih), Gedikli İbo (ilk 18:00), Neyse Hale (3 Fesih), Kurumsal Hüseyin (8 mesai), Lodos Erhan (bir Cuma), Ajan Mehmet (tek mesaide 1.500 etkisiz), Sensei Timur (tam mesai kazancı), Don Juan Nuri (tek mesaide ₺250). Tür pratiği: ilkler 1–3 mesaide ve öğretici, sonrakiler oyun stiline bağlı, hiçbiri grind değil. Açılan ama henüz oynanamayan persona (silah/sprite yok) kartta "YAKINDA" der, seçilmez. Nuri'nin unvanından "Latin" çıkarıldı (kimlik esprisi yok).
+- (2026-11-29) Yeni personalar **Demirbaş İbrahim** ve **Hallederiz Serkan**, şimdilik baştan seçilebilir. Katlanmış Gazete silah değil; Mahmut Faks Makinesi ile başlıyor.
+- (2026-11-29) **Başlangıç personaları Ice Latte Pınar ve Hallederiz Serkan.** EYT Mahmut ilk Fesih Bildirimi'nde, Demirbaş İbrahim ilk kez 18:00'e ulaşınca açılır (erken ve tematik; tür pratiği: ilk açılma 1–3 run içinde). İlk ekranda yalnızca açık personalar (Pınar, Serkan) büyük kartla; kilitliler "İK onayı bekleyenler" başlığının altında, aşağı kaydırınca (siluet + "İK ONAYI BEKLENİYOR" + koşul). Açılan persona üst bölüme geçer, başlıkta bir kez "İK ONAYLADI". Persona kartı şablonlu: lakap, rol · yaş, silah + etkiler (veriden), Can/Hız çubukları, alıntı. Başlıktaki ayarlar ⚙️ paneline taşındı; mesai süresi başlat düğmesinin altında.
+- (2026-11-29, 7. faz) **8 açılacak persona, sırayla:** EYT Mahmut (ilk Fesih), Demirbaş İbrahim (ilk 18:00), Neyse Hale (3 Fesih), Kurumsal Hüseyin (8 mesai), Lodos Erhan (bir Cuma), Ajan Mehmet (tek mesaide 1.500 etkisiz), Sensei Timur (tam mesai kazancı), Don Juan Nuri (tek mesaide ₺250). Tür pratiği: ilkler 1–3 mesaide ve öğretici, sonrakiler oyun stiline bağlı, hiçbiri grind değil. Açılan ama henüz oynanamayan persona (silah/sprite yok) kartta "YAKINDA" der, seçilmez. Nuri'nin unvanından "Latin" çıkarıldı (kimlik esprisi yok).
 - (2026-11-29) **İşe alışma dönemi:** 09:00–11:24 (ilk 240 oyun saniyesi) temas hasarı %40'tan %100'e, düşman doğma sıklığı da aynı oranda doğrusal artar (`EASE`). Ölçüm (karışık oyun, 11:00'de ortalama can): Pınar %70→81, İbo %50→76, Serkan %32→78; yürüyen İbo ölümleri 4/6→0/6. 11:24'ten sonrası değişmedi. Tamamen hareketsiz kalan kırılgan personalar (Pınar, Serkan) hâlâ 6'da 2 ölebiliyor: tür gereği hareket şart.
 - (2026-11-29) Kahraman duruma göre anlık, persona sesine uygun kara ofis/IT mizahı yapıyor (bkz. "Ana karakter cevap veriyor").
 

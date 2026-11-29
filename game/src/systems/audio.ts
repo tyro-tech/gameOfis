@@ -27,7 +27,7 @@ export interface MusicState {
   boss: boolean;
   /** terfi kartları açık: müzik kısık */
   choosing: boolean;
-  /** 17:55 Müdürü saati durduruyor: tik sesi */
+  /** Son Dakika Müdürü saati durduruyor: tik sesi */
   hold: boolean;
   /** oyun saati (sn): 150'den sonra hi-hat girer */
   t: number;
@@ -272,7 +272,7 @@ class AudioEngine {
     const want: Track = st.boss ? 'boss' : 'shift';
     if (this.has(`mus_${want}`) || this.has('mus_shift')) {
       this.loop(this.has(`mus_${want}`) ? want : 'shift', st.choosing ? 0.4 : 1);
-      // 17:55 Müdürü: saat dururken tik, dosyalı müzikte de
+      // Son Dakika Müdürü: saat dururken tik, dosyalı müzikte de
       if (st.hold) this.tick();
       return;
     }
