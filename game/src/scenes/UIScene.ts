@@ -13,6 +13,8 @@ export class UIScene extends Phaser.Scene {
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
+  /** açık terfi kartları; seçim nereden gelirse gelsin ('chosen') kapanır */
+  private cards?: Phaser.GameObjects.Container;
   private bannerTimer?: Phaser.Time.TimerEvent;
   constructor() {
     super('UI');
@@ -59,15 +61,18 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(1, 0);
     const onLevel = (opts: Option[]) => this.showCards(opts),
       onOver = (r: { win: boolean; total: number }) => this.showOver(r),
-      onBanner = (m: BannerMsg) => this.showBanner(m);
+      onBanner = (m: BannerMsg) => this.showBanner(m),
+      onChosen = () => this.cards?.destroy();
     this.g.events.on('levelup', onLevel);
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
+    this.g.events.on('chosen', onChosen);
     // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
     this.events.once('shutdown', () => {
       this.g.events.off('levelup', onLevel);
       this.g.events.off('over', onOver);
       this.g.events.off('banner', onBanner);
+      this.g.events.off('chosen', onChosen);
     });
   }
   update() {
@@ -176,7 +181,9 @@ export class UIScene extends Phaser.Scene {
   }
   private showCards(opts: Option[]) {
     const { width: W, height: H } = this.scale;
+    this.cards?.destroy();
     const c = this.add.container(0, 0).setDepth(20);
+    this.cards = c;
     c.add(this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.88).setOrigin(0).setInteractive());
     c.add(
       this.add
@@ -213,7 +220,6 @@ export class UIScene extends Phaser.Scene {
       card.setAlpha(0).setY(y + 16);
       this.tweens.add({ targets: card, alpha: 1, y, duration: 260, delay: i * 60, ease: 'Back.Out' });
       bg.setInteractive({ useHandCursor: true }).on('pointerup', () => {
-        c.destroy();
         this.g.choose(o);
       });
       c.add(card);

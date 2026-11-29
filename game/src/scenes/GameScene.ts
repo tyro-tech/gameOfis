@@ -16,6 +16,8 @@ import {
   type Beam,
   type Post,
 } from '../systems/projectiles';
+import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
+import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -91,6 +93,13 @@ export interface Fx {
   spr?: string;
   img?: Phaser.GameObjects.Image;
 }
+/** Konuşma balonu taşıyabilen her şey (düşman, Murat Bey). */
+export interface Speaker {
+  x: number;
+  y: number;
+  dead?: boolean;
+  gone?: boolean;
+}
 export interface BannerMsg {
   title: string;
   sub: string;
@@ -136,6 +145,13 @@ export class GameScene extends Phaser.Scene {
   wt: Record<string, number> = {};
   /** silah id → toplam hasar */
   stats: Record<string, number> = {};
+  /** yerdeki eşyalar ve toplananların sayısı (test/istatistik) */
+  picks: Pick[] = [];
+  picked: Record<string, number> = {};
+  npcs: Npc[] = [];
+  muratVisits = 0;
+  /** Bugünün twist etkisi (prototipte S.mod = SV.next): 'murat' çayı ikiye katlar vb. Twist üretimi dilim 6. */
+  mod: string | null = null;
   shots: Shot[] = [];
   beams: Beam[] = [];
   posts: Post[] = [];
@@ -148,7 +164,7 @@ export class GameScene extends Phaser.Scene {
   joy: { ox: number; oy: number; x: number; y: number } | null = null;
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   fxLayer!: Phaser.GameObjects.Graphics;
-  bubbles: { e: Enemy | 'p'; t: number; txt: Phaser.GameObjects.Text }[] = [];
+  bubbles: { e: Speaker; t: number; txt: Phaser.GameObjects.Text }[] = [];
   bubbleT = 3;
   private texts = 0;
   private orbitSpr: Phaser.GameObjects.Image[] = [];
@@ -187,6 +203,11 @@ export class GameScene extends Phaser.Scene {
       fx: [],
       spawnT: 0.6,
       bubbles: [],
+      picks: [],
+      picked: {},
+      npcs: [],
+      muratVisits: 0,
+      mod: Save.data.next,
       bubbleT: 3,
       texts: 0,
       orbitSpr: [],
@@ -390,7 +411,10 @@ export class GameScene extends Phaser.Scene {
       case 'end':
         this.end(true);
         return;
-      // TODO(dilim 2): murat · TODO(dilim 3): hediye, onay · TODO(dilim 4): boss
+      case 'murat':
+        spawnMurat(this);
+        break;
+      // TODO(dilim 3): hediye, onay · TODO(dilim 4): boss
       default:
         break;
     }
@@ -504,6 +528,8 @@ export class GameScene extends Phaser.Scene {
       .rectangle(e.x, e.y - 4, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
       .setDepth(-1000);
     this.gems.push({ x: e.x, y: e.y - 4, v, o });
+    // TODO(dilim 3/4): onay zinciri ve boss zarfı, hediye para iadesi
+    if (!e.boss) rollDrop(this, e.x, e.y);
     if (this.gems.length > 300) {
       const g = this.gems.shift()!;
       this.bank += g.v;
@@ -525,6 +551,10 @@ export class GameScene extends Phaser.Scene {
     const fx: Fx = { ...f, t: 0 };
     if (f.k === 'lash') fx.img = this.add.image(f.x, f.y, 'sp', `${f.spr}_0`).setDepth(1e6 + 1);
     this.fx.push(fx);
+  }
+  /** Yere eşya bırak (boss/zincir zarfı, Murat Bey çayı; testler de kullanır). */
+  dropPick(k: PickKind, x: number, y: number) {
+    return addPick(this, k, x, y);
   }
   attackAnim() {
     const spr = PERSONA[this.persona].spr;
@@ -603,6 +633,8 @@ export class GameScene extends Phaser.Scene {
     updatePosts(this, dt);
     this.updEnemies(dt);
     this.updGems(dt);
+    updatePicks(this, dt);
+    updateNpcs(this, dt);
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
     for (const f of this.fx) f.t += dt;
     for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
@@ -731,7 +763,29 @@ export class GameScene extends Phaser.Scene {
     this.gems = this.gems.filter((g) => !g.got);
   }
 
-  /** Konuşma balonları (SAY tablosu). */
+  /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. */
+  say(e: Speaker, text: string, t = 2.6) {
+    for (const b of this.bubbles)
+      if (b.e === e) {
+        b.txt.destroy();
+        b.t = -1;
+      }
+    this.bubbles = this.bubbles.filter((b) => b.t > 0);
+    const txt = this.add
+      .text(e.x, e.y - 36, text, {
+        fontFamily: 'Rubik',
+        fontSize: '6px',
+        color: '#1b1724',
+        backgroundColor: '#f7f4ea',
+        padding: { x: 3, y: 2 },
+        resolution: 4,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(2e6);
+    this.bubbles.push({ e, t, txt });
+  }
+
+  /** Rastgele düşman lafları (SAY tablosu) ve balon ömürleri. */
   private chatter(dt: number) {
     this.bubbleT -= dt;
     if (this.bubbleT <= 0) {
@@ -740,25 +794,12 @@ export class GameScene extends Phaser.Scene {
       if (vis.length && this.bubbles.length < 3) {
         const e = this.rng.pick(vis),
           L = SAY[e.type];
-        if (L) {
-          const txt = this.add
-            .text(e.x, e.y - 36, this.rng.pick(L), {
-              fontFamily: 'Rubik',
-              fontSize: '6px',
-              color: '#1b1724',
-              backgroundColor: '#f7f4ea',
-              padding: { x: 3, y: 2 },
-              resolution: 4,
-            })
-            .setOrigin(0.5, 1)
-            .setDepth(2e6);
-          this.bubbles.push({ e, t: 2.6, txt });
-        }
+        if (L) this.say(e, this.rng.pick(L));
       }
     }
     for (const b of this.bubbles) {
       b.t -= dt;
-      if (b.t <= 0 || (b.e !== 'p' && b.e.dead)) {
+      if (b.t <= 0 || b.e.dead || b.e.gone) {
         b.txt.destroy();
         b.t = -1;
       }
@@ -779,8 +820,10 @@ export class GameScene extends Phaser.Scene {
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
-    for (const b of this.bubbles) if (b.e !== 'p') b.txt.setPosition(b.e.x, b.e.y - 36);
+    for (const b of this.bubbles) b.txt.setPosition(b.e.x, b.e.y - 36);
     syncProjectiles(this);
+    syncPicks(this);
+    syncNpcs(this);
     // post-it yörüngesi: sprite havuzu
     while (this.orbitSpr.length < this.orbit.length)
       this.orbitSpr.push(this.add.image(0, 0, 'sp', 'postit_0').setDepth(1e5));
@@ -884,6 +927,7 @@ export class GameScene extends Phaser.Scene {
     this.pendingLv--;
     this.choosing = false;
     this.options = [];
+    this.events.emit('chosen');
   }
 
   end(win: boolean) {

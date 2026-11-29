@@ -1,0 +1,85 @@
+import type Phaser from 'phaser';
+import type { GameScene } from '../scenes/GameScene';
+
+/**
+ * Yerden toplanan eşyalar — prototipteki applyPick() (v2-game.js 406–410), toplama updGems() içinde,
+ * düşüş kill() içinde (403). Çay: Murat Bey ve nadir düşüş; simit, toplu mail: nadir düşüş; zarf: boss ve onay zinciri.
+ */
+export type PickKind = 'cay' | 'simit' | 'mailpick' | 'zarf';
+export interface Pick {
+  k: PickKind;
+  x: number;
+  y: number;
+  /** yaşı (sn): parlama ve zıplama animasyonu */
+  a: number;
+  got?: boolean;
+  spr: Phaser.GameObjects.Image;
+  glow: Phaser.GameObjects.Ellipse;
+}
+
+export const PICK_RADIUS = 12;
+/** Ekranda aynı anda en çok bu kadar düşüş (prototip: S.picks.length < 12). */
+export const MAX_DROPS = 12;
+/** Normal düşmandan düşüş eşikleri (birikimli): çay %0,7 · simit %0,3 · toplu mail %0,3 */
+const DROP = { cay: 0.007, simit: 0.01, mailpick: 0.013 } as const;
+
+export function addPick(s: GameScene, k: PickKind, x: number, y: number): Pick {
+  const glow = s.add.ellipse(x, y, 16, 8, 0xffd84d, 0.2).setDepth(-500);
+  const spr = s.add.image(x, y, 'sp', `${k}_0`).setOrigin(0.5, 1).setDepth(y);
+  const pk: Pick = { k, x, y, a: 0, spr, glow };
+  s.picks.push(pk);
+  return pk;
+}
+
+/** Normal düşman ölünce şans eseri düşüş (boss/zincir düşüşleri ayrı). */
+export function rollDrop(s: GameScene, x: number, y: number) {
+  if (s.picks.length >= MAX_DROPS) return;
+  const r = s.rng.next();
+  if (r < DROP.cay) addPick(s, 'cay', x, y);
+  else if (r < DROP.simit) addPick(s, 'simit', x, y);
+  else if (r < DROP.mailpick) addPick(s, 'mailpick', x, y);
+}
+
+export function applyPick(s: GameScene, k: PickKind) {
+  const p = s.p;
+  s.picked[k] = (s.picked[k] ?? 0) + 1;
+  if (k === 'cay') {
+    const h = s.mod === 'murat' ? 60 : 30;
+    p.hp = Math.min(p.maxHp, p.hp + h);
+    s.floatText(p.x, p.y - 30, `+${h} çay`, '#ff9a7a');
+    // TODO(dilim 7): quip('cay', .2, .5)
+  } else if (k === 'simit') {
+    p.hp = Math.min(p.maxHp, p.hp + 60);
+    s.floatText(p.x, p.y - 30, '+60 simit', '#e9c46a');
+  } else if (k === 'mailpick') {
+    for (const g of s.gems) g.mag = true;
+    s.floatText(p.x, p.y - 30, 'Toplu mail!', '#a9d8ff');
+  } else if (k === 'zarf') {
+    s.pendingLv += 1;
+    s.floatText(p.x, p.y - 30, 'İkramiye!', '#ffc94d');
+  }
+}
+
+export function updatePicks(s: GameScene, dt: number) {
+  const p = s.p;
+  for (const k of s.picks) {
+    k.a += dt;
+    if (Math.hypot(p.x - k.x, p.y - k.y) < PICK_RADIUS) {
+      k.got = true;
+      applyPick(s, k.k);
+    }
+  }
+  for (const k of s.picks)
+    if (k.got) {
+      k.spr.destroy();
+      k.glow.destroy();
+    }
+  s.picks = s.picks.filter((k) => !k.got);
+}
+
+export function syncPicks(s: GameScene) {
+  for (const k of s.picks) {
+    k.glow.setFillStyle(0xffd84d, 0.15 + 0.1 * Math.sin(k.a * 5));
+    k.spr.setPosition(Math.round(k.x), Math.round(k.y - Math.abs(Math.sin(k.a * 3)) * 3));
+  }
+}
