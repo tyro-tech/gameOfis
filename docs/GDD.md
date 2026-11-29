@@ -4,7 +4,7 @@ Nov 29, 2026 · @Cenk Şayli
 
 ## Özet ve core loop
 
-OF!İŞ ("Ofis" kelimesinin "Of, iş!" diye bir iç çekişine bölünmüş hali), Türk iş dünyasında geçen, mobil öncelikli bir roguelite survival oyunu. Bir oturum 15 dakika sürüyor; oyun içinde bu süre 09:00–18:00 arası bir mesai olarak akıyor.
+OF!İŞ ("Ofis" kelimesinin "Of, iş!" diye bir iç çekişine bölünmüş hali), Türk iş dünyasında geçen, mobil öncelikli bir roguelite survival oyunu. Bir oturum varsayılan 5 dakika (kısa mesai), istenirse 10 dakika (tam mesai) sürüyor; oyun içinde bu süre 09:00–18:00 arası bir mesai olarak akıyor.
 
 - **Fantezi:** Yeni işe başlamış parlak bir çalışan, kariyerini engelleyen tiplere ve sistemlere karşı mesaiyi tamamlıyor.
 - **Kontrol:** Tek parmak. Ekranın herhangi bir yerine dokunup sürükleyerek yürüyorsun, ateş otomatik.

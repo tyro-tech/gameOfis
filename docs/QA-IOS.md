@@ -35,7 +35,7 @@ Donma şüphesinde: iki ekran görüntüsü 3 sn arayla birebir aynıysa Phaser 
 
 ## 3. Gerçek iPhone (mağaza öncesi)
 
-Simülatörün göstermediği şeyler: titreşim hissi, gerçek ses (sessiz mod anahtarı, kulaklık takıp çıkarma, arama/Siri sonrası ses dönüyor mu), 120 Hz ProMotion akıcılığı, ısınma/pil (15 dk tam mesai), düşük güç modu.
+Simülatörün göstermediği şeyler: titreşim hissi, gerçek ses (sessiz mod anahtarı, kulaklık takıp çıkarma, arama/Siri sonrası ses dönüyor mu), 120 Hz ProMotion akıcılığı, ısınma/pil (10 dk tam mesai), düşük güç modu.
 
 ## Son çalıştırma — 2026-11-29 (iPhone 18 Pro simülatörü, iOS 27.2)
 

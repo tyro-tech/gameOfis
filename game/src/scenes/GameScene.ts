@@ -41,7 +41,7 @@ import { Speech } from '../systems/speech';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, eveningList } from '../systems/cuts';
-import { MetaSettings, applyDayEnd, overText, payout, pickTwist, type Pay } from '../systems/meta';
+import { MetaSettings, applyDayEnd, overText, pace, payout, pickTwist, type Pay } from '../systems/meta';
 import {
   bossAI,
   spawnBoss,
@@ -323,7 +323,7 @@ export class GameScene extends Phaser.Scene {
       npcs: [],
       muratVisits: 0,
       mod: Save.data.next,
-      scale_: this.quick ? 3 : 1,
+      scale_: pace(this.quick).scale,
       rerolls: Save.up('reroll'),
       killer: 'zombie',
       dayBanner: false,
@@ -459,7 +459,7 @@ export class GameScene extends Phaser.Scene {
   // ---------- spawn ----------
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
-      hm = d.boss ? (this.quick ? 0.6 : 1) : 1 + this.t / 220;
+      hm = d.boss ? pace(this.quick).bossHp : 1 + this.t / 220;
     const spr = this.add.sprite(
       x,
       y,
@@ -825,7 +825,7 @@ export class GameScene extends Phaser.Scene {
     // spawn
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
-      const n = 1 + Math.floor(this.t / (this.quick ? 170 : 130));
+      const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && this.en.length < 220; i++)
         this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod));
       this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / ease(this.t);
@@ -1108,7 +1108,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (d < 7) {
         g.got = true;
-        p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul * (this.quick ? 3.2 : 1);
+        p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul * (this.tut ? 1 : pace(this.quick).xp); // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
         Audio.sfx('pick');

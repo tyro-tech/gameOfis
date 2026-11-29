@@ -4,7 +4,7 @@ Canlı doküman: https://claude.ai/artifact/RmQ8V4RpNmPSvjKiQq6SQi (bu dosya 29 
 
 ## Proje ve ton
 
-OF!İŞ, Türk plaza hayatında geçen Vampire Survivors tarzı bir mobil roguelite: tek parmakla yürürsün, saldırı otomatik, 09:00–18:00 mesaisini (15 dk) sağ bitirmeye çalışırsın. Hedef cihaz iPhone (dikey ekran); tüm sprite'lar küçük ekranda, kalabalık sahnede, bir bakışta okunmalı.
+OF!İŞ, Türk plaza hayatında geçen Vampire Survivors tarzı bir mobil roguelite: tek parmakla yürürsün, saldırı otomatik, 09:00–18:00 mesaisini (5–10 dk) sağ bitirmeye çalışırsın. Hedef cihaz iPhone (dikey ekran); tüm sprite'lar küçük ekranda, kalabalık sahnede, bir bakışta okunmalı.
 
 - **Mizah çizgisi:** kara, kuru, İngiliz usulü; hedef sistem ve kurum (toplantı, onay zinciri, performans eğrisi), kimlik değil. Ucuz/cıvık değil, zeki.
 - **Kırmızı çizgiler:** gerçek kişi, politikacı, parti veya marka yok; etnik/dini/cinsiyet esprisi yok. Personalar gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay gerekiyor.

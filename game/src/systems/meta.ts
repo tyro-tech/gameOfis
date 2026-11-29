@@ -26,7 +26,7 @@ export interface Pay {
 /** Prim: etkisiz/24 + seviye×1,5 + saat payı×45 + kazanınca 45 (kısa mesaide yarısı). Cuma kazancı ve "Maaş yattı" ×2. */
 export function payout(r: RunResult, twistId?: string | null): Pay {
   const base = Math.round(
-    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * (r.quick ? 0.5 : 1),
+    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * pace(r.quick).pay,
   );
   let mult = 1;
   const why: string[] = [];
@@ -103,10 +103,21 @@ const ls = {
     }
   },
 };
+/**
+ * Mesai hızı. Oyun saati hep 900 sn (09:00–18:00, olaylar ve boss'lar aynı saatte); gerçek süre hızla kısalır:
+ * tam mesai ×1,5 = 10 dk, kısa mesai ×3 = 5 dk. Daha kısa sürede aynı ilerleme için XP artar, boss canı ve
+ * düşman dalgasının büyümesi azalır. (Eskiden tam mesai ×1 = 15 dk idi; Cenk 2026-11-29: "kimse 15 dk oynamaz".)
+ */
+export const PACE = {
+  full: { scale: 1.5, xp: 1.55, bossHp: 0.9, waveDiv: 140, pay: 1, label: '⏱ Tam mesai · 10 dk' },
+  quick: { scale: 3, xp: 3.2, bossHp: 0.6, waveDiv: 170, pay: 0.5, label: '⏱ Kısa mesai · 5 dk' },
+} as const;
+export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
+
 export const MetaSettings = {
-  /** Kısa mesai: saat ×3 hızlı (~5 dk), XP ×3,2, boss canı ×0,6, prim yarı. */
+  /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. */
   get quick() {
-    return ls.get('of_quick') === '1';
+    return ls.get('of_quick') !== '0';
   },
   set quick(v: boolean) {
     ls.set('of_quick', v ? '1' : '0');

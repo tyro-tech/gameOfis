@@ -14,6 +14,12 @@
       "port": 5173
     },
     {
+      "name": "game-telefon",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "game:phone"],
+      "port": 4173
+    },
+    {
       "name": "sesler",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", ".audition", "--port", "8130", "--strictPort"],

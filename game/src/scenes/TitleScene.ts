@@ -5,7 +5,7 @@ import { insets } from '../platform/safearea';
 import { PERSONA, type PersonaId } from '../data';
 import { CutSettings } from '../systems/cuts';
 import { goMorning } from '../systems/flow';
-import { MetaSettings } from '../systems/meta';
+import { MetaSettings, pace } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -132,7 +132,7 @@ export class TitleScene extends Phaser.Scene {
     opt(
       1,
       0,
-      () => (MetaSettings.quick ? '⏱ Kısa mesai · ~5 dk' : '⏱ Tam mesai · 15 dk'),
+      () => pace(MetaSettings.quick).label,
       () => (MetaSettings.quick = !MetaSettings.quick),
     );
     opt(

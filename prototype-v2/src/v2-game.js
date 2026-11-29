@@ -389,11 +389,11 @@ function payout(win){const p=S.p;const base=Math.round((p.kills/24+p.level*1.5+(
   if(win&&S.rule==='cum'){mult*=2;why.push('Cuma çifte prim');}if(S.twist&&S.twist.id==='maas'){mult*=2;why.push('Maaş yattı');}return {base,mult,total:base*mult,why};}
 
 /* ---------------- state ---------------- */
-let S=null, persona='pinar', quick=false, skipCuts=false;
-try{quick=localStorage.getItem('of_quick')==='1';skipCuts=localStorage.getItem('of_skip')==='1';}catch(e){}
+let S=null, persona='pinar', quick=true, skipCuts=false;
+try{quick=localStorage.getItem('of_quick')!=='0';skipCuts=localStorage.getItem('of_skip')==='1';}catch(e){}
 function newGame(){
   const P=PERSONA[persona];
-  S={t:0,rt:0,scale:quick?3:1,demo:false,paused:false,choosing:false,over:false,win:false,
+  S={t:0,rt:0,scale:quick?3:1.5,demo:false,paused:false,choosing:false,over:false,win:false,
     p:{x:0,y:0,hp:P.hp,maxHp:P.hp,r:6,spd:P.spd,magnet:26,level:1,xp:0,xpNext:xpNeed(1),kills:0,regen:0,dmgMul:1,cdMul:1,areaMul:1,face:1,dx:1,dy:0,moving:false,hurt:0,freeze:0,revive:P.revive||0,anim:'idle',animT:0,f:0,ft:0,atkT:0},
     w:Object.assign({[P.start]:1},P.start2?{[P.start2]:1}:{}),pas:{},wt:{},en:[],bosses:[],shots:[],ebul:[],gems:[],picks:[],fx:[],ps:[],texts:[],bubbles:[],npcs:[],orbit:[],code:[],
     spawnT:.6,events:makeEvents(),pendingLv:0,evoReady:false,beams:[],posts:[],bands:[],orbitA:0,bubbleT:3,hint:true,moved:0,shake:0,flash:0,bank:0,killer:'zombie',stats:{},
@@ -416,7 +416,7 @@ const viewR=()=>Math.hypot(LW,LH)/2+24;
 const onScreen=(e,m=0)=>Math.abs(e.x-S.p.x)<LW/2+m&&Math.abs(e.y-S.p.y)<LH/2+m;
 
 /* ---------------- spawn / events ---------------- */
-function spawn(type,x,y){const d=ED[type],hm=d.boss?(quick?.6:1):(1+S.t/220);
+function spawn(type,x,y){const d=ED[type],hm=d.boss?(quick?.6:.9):(1+S.t/220);
   const e={type,x,y,hp:d.hp*hm,maxhp:d.hp*hm,spd:d.spd*(1.02+Math.random()*.22)*(S.mod==='zam'?.9:1),dmg:d.dmg,r:d.r,xp:d.xp,spr:d.spr,sc:d.sc||1,wob:d.wob||0,boss:!!d.boss,kbx:0,kby:0,flash:0,anim:Math.random()*10,ph:Math.random()*TAU,face:1,stun:0,slow:0};
   if(e.boss){Object.assign(e,{name:d.name,ct:3,wind:0,dash:0,st:4,learn:{},imm:{},sayT:2,path:[],segs:[],shotT:3});S.bosses.push(e);}
   if(d.thief)e.stolen=0;
@@ -426,7 +426,7 @@ function pickType(t){const pool=[['zombie',10]];if(t>45)pool.push(['yalaka',S.mo
   let s=pool.reduce((a,b)=>a+b[1],0)*Math.random();for(const [k,w] of pool){s-=w;if(s<=0)return k;}return 'zombie';}
 function ring(type,n,R){for(let i=0;i<n;i++){const a=i/n*TAU;spawn(type,S.p.x+Math.cos(a)*R,S.p.y+Math.sin(a)*R);}}
 function storm(n){const p=S.p,R=viewR(),a=Math.random()*TAU,ux=Math.cos(a),uy=Math.sin(a);for(let i=0;i<n;i++){const off=(i-(n-1)/2)*12;const e=spawn('mail',p.x-ux*R-uy*off,p.y-uy*R+ux*off);e.line={vx:ux*60,vy:uy*60};e.life=R*2/60+1;e.wob=0;}}
-function boss(type,time,quote){const e=spawnRing(type);bossIntro(e,time,quote);quip('boss',2.6);if(type==='gm'&&S.rule==='cum'){e.hp*=1.5;e.maxhp*=1.5;}if(type==='kuyruk'){for(let i=0;i<(S.rule==='car'?24:12);i++){const s=spawn('kseg',e.x,e.y);s.hp*=quick?.6:1;s.head=e;s.idx=i;e.segs.push(s);}}}
+function boss(type,time,quote){const e=spawnRing(type);bossIntro(e,time,quote);quip('boss',2.6);if(type==='gm'&&S.rule==='cum'){e.hp*=1.5;e.maxhp*=1.5;}if(type==='kuyruk'){for(let i=0;i<(S.rule==='car'?24:12);i++){const s=spawn('kseg',e.x,e.y);s.hp*=quick?.6:.9;s.head=e;s.idx=i;e.segs.push(s);}}}
 function murat(){const a=Math.random()*TAU,R=viewR();S.npcs.push({x:S.p.x+Math.cos(a)*R,y:S.p.y+Math.sin(a)*R,st:'in',t:0,anim:0});}
 // Gün içi olay zaman çizelgesi (veri). do: banner|ring|storm|hediye|onay|boss|murat|end; mid: önce oynanacak MID ara sahnesi; title/sub: eylemden sonra banner.
 // game/'e export edilir (EVENTS) — metin ve zamanlama burada değişir.
@@ -593,7 +593,7 @@ function updEnemies(dt){const p=S.p,R=viewR();let touch=0,worst=0,src='zombie',k
   for(const a of grid.values())for(let i=0;i<a.length;i++){const e=a[i];if(e.dead||e.seg)continue;for(let j=i+1;j<a.length;j++){const o=a[j];if(o.dead||o.seg)continue;let dx=o.x-e.x,dy=o.y-e.y;const q=(e.r+o.r)*.8,d2=dx*dx+dy*dy;if(d2<q*q&&d2>.01){const d=Math.sqrt(d2),pu=(q-d)*.5;dx/=d;dy/=d;e.x-=dx*pu;e.y-=dy*pu;o.x+=dx*pu;o.y+=dy*pu;}}}
   S.en=S.en.filter(e=>!e.dead);S.bosses=S.bosses.filter(e=>!e.dead);}
 function updGems(dt){const p=S.p;for(const g of S.gems){if(g.got)continue;const dx=p.x-g.x,dy=p.y-8-g.y,d=Math.hypot(dx,dy)||1;if(g.mag||d<p.magnet){g.mag=true;g.sp=(g.sp||60)+400*dt;const st=Math.min(g.sp*dt,d);g.x+=dx/d*st;g.y+=dy/d*st;}
-    if(d<7){g.got=1;p.xp+=(g.v+S.bank)*PERSONA[persona].xpMul*(quick?3.2:1);S.bank=0;sfx('pick');}}
+    if(d<7){g.got=1;p.xp+=(g.v+S.bank)*PERSONA[persona].xpMul*(S.tut?1:quick?3.2:1.55);S.bank=0;sfx('pick');}}
   S.gems=S.gems.filter(g=>!g.got);
   for(const k of S.picks){k.a=(k.a||0)+dt;if(Math.hypot(p.x-k.x,p.y-k.y)<12){k.got=1;applyPick(k.k);}}S.picks=S.picks.filter(k=>!k.got);
   for(const n of S.npcs){n.t+=dt;n.anim+=dt;const dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy)||1;
@@ -610,7 +610,7 @@ let joy=null;const keys={};
 function update(dt){const p=S.p,hp0=p.hp;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.rt+=dt;if(S.plPend&&S.rt>=S.plPend.t){playerSay(S.plPend.txt);S.plPend=null;}
   if(p.hp/p.maxHp<.3&&S.rt>(S.lowCd||0)){S.lowCd=S.rt+25;quip('low');}S.hold=S.bosses.some(b=>b.type==='m55'&&!b.dead);const gdt=S.hold?0:dt*S.scale;S.t+=gdt;
   while(S.events.length&&S.t>=S.events[0].t){S.events.shift().f();if(S.over)return;}
-  S.spawnT-=dt;if(S.spawnT<=0){const n=1+Math.floor(S.t/(quick?170:130));for(let i=0;i<n&&S.en.length<220;i++)spawnRing(pickType(S.t));S.spawnT=Math.max(.16,1-S.t*.001)/ease(S.t);}
+  S.spawnT-=dt;if(S.spawnT<=0){const n=1+Math.floor(S.t/(quick?170:140));for(let i=0;i<n&&S.en.length<220;i++)spawnRing(pickType(S.t));S.spawnT=Math.max(.16,1-S.t*.001)/ease(S.t);}
   let ix=0,iy=0;if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,L=Math.hypot(dx,dy);if(L>6){const m=Math.min(1,L/44);ix=dx/L*m;iy=dy/L*m;}}
   const kx=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),ky=((keys.ArrowDown||keys.KeyS)?1:0)-((keys.ArrowUp||keys.KeyW)?1:0);if(kx||ky){const L=Math.hypot(kx,ky);ix=kx/L;iy=ky/L;}
   const il=Math.hypot(ix,iy);if(p.freeze>0){p.freeze-=dt;ix=iy=0;}p.moving=il>.05&&p.freeze<=0;

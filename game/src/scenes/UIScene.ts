@@ -24,6 +24,17 @@ export interface OverMsg {
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
+/**
+ * Phaser'da `setColor` renk aynı olsa bile yazıyı baştan çizer ve GPU'ya yeniden yükler (cihaz çözünürlüğünde,
+ * ×3). Her karede çağırmak geç oyunda saniyede ~2.500 yeniden çizim demekti (iPhone'da kasma): yalnızca
+ * değişince çağır.
+ */
+function color(t: Phaser.GameObjects.Text, c: string) {
+  if (t.style.color !== c) t.setColor(c);
+  return t;
+}
+type FloatData = GameScene['floats'][number];
+
 export class UIScene extends Phaser.Scene {
   private g!: GameScene;
   private clock!: Phaser.GameObjects.Text;
@@ -40,7 +51,9 @@ export class UIScene extends Phaser.Scene {
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
   private ovG!: Phaser.GameObjects.Graphics;
   private bubbleTexts: Phaser.GameObjects.Text[] = [];
-  private floatTexts: Phaser.GameObjects.Text[] = [];
+  /** hasar sayıları: her sayı kendi yazısını korur (havuz sıra numarasıyla eşleşince her silinmede hepsi yeniden çiziliyordu) */
+  private floatOf = new Map<FloatData, Phaser.GameObjects.Text>();
+  private floatFree: Phaser.GameObjects.Text[] = [];
   /** HUD'un alt sınırı (CSS px): balonlar bunun üstüne çıkmaz */
   private hudBottom = 90;
   private xp!: Phaser.GameObjects.Rectangle;
@@ -59,7 +72,8 @@ export class UIScene extends Phaser.Scene {
     // (Eğitim → prolog → mesai geçişinde eski balon yazısına setText → hata → Phaser döngüsü durup oyun donuyordu.)
     this.bossUi = new Map();
     this.bubbleTexts = [];
-    this.floatTexts = [];
+    this.floatOf = new Map();
+    this.floatFree = [];
     this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
     this.bannerTimer = undefined;
   }
@@ -196,7 +210,8 @@ export class UIScene extends Phaser.Scene {
     this.clock.setText(this.g.tutorial ? '06:20' : clockStr(this.g.t)); // eğitim sabah metrobüste
     // boss varken saat kırmızı; 17:55 Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
-    this.clock.setColor(
+    color(
+      this.clock,
       this.g.hold
         ? Math.floor(this.time.now / 300) % 2
           ? '#ff9a3c'
@@ -302,7 +317,7 @@ export class UIScene extends Phaser.Scene {
         continue;
       }
       if (t.text !== b.text) t.setText(b.text);
-      t.setColor(ink).setVisible(true);
+      color(t, ink).setVisible(true);
       const w = Math.round(t.width + 14),
         h = 20,
         bx = Math.max(4, Math.min(W - w - 4, x - w / 2)),
@@ -314,28 +329,43 @@ export class UIScene extends Phaser.Scene {
       t.setPosition(Math.round(bx + w / 2), by + h / 2 + 1).setAlpha(a);
     }
     for (; bi < this.bubbleTexts.length; bi++) this.bubbleTexts[bi].setVisible(false);
-    let fi = 0;
+    // biten sayıların yazısı havuza döner
+    if (this.floatOf.size) {
+      const live = new Set(g.floats);
+      for (const [f, t] of this.floatOf)
+        if (!live.has(f)) {
+          t.setVisible(false);
+          this.floatFree.push(t);
+          this.floatOf.delete(f);
+        }
+    }
     for (const f of g.floats) {
-      const t =
-        this.floatTexts[fi] ??
-        (this.floatTexts[fi] = this.add
-          .text(0, 0, '', {
-            fontFamily: FONT_PIX,
-            fontSize: '12px',
-            fontStyle: '700',
-            stroke: '#121019',
-            strokeThickness: 3,
-          })
-          .setOrigin(0.5)
-          .setDepth(-1));
-      fi++;
-      if (t.text !== f.v) t.setText(f.v);
-      t.setColor(f.c)
-        .setVisible(true)
+      let t = this.floatOf.get(f);
+      if (!t) {
+        t =
+          this.floatFree.pop() ??
+          this.add
+            .text(0, 0, '', {
+              fontFamily: FONT_PIX,
+              fontSize: '12px',
+              fontStyle: '700',
+              stroke: '#121019',
+              strokeThickness: 3,
+            })
+            .setOrigin(0.5)
+            .setDepth(-1);
+        this.floatOf.set(f, t);
+        // renk + metin tek çizimde: önce stili ayarla, sonra bir kez yeniden çiz
+        if (t.style.color !== f.c || t.text !== f.v) {
+          t.style.color = f.c;
+          if (t.text !== f.v) t.setText(f.v);
+          else t.updateText();
+        }
+      }
+      t.setVisible(true)
         .setAlpha(Math.min(1, f.t * 3))
         .setPosition(Math.round((f.x - wv.x) * z), Math.round((f.y - wv.y) * z));
     }
-    for (; fi < this.floatTexts.length; fi++) this.floatTexts[fi].setVisible(false);
   }
 
   /** Boss ekrandaysa adı + can çubuğu; ekran dışındaysa kenarda boss renginde ok, ikon ve mesafe. */

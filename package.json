@@ -14,6 +14,7 @@
     "proto:test": "node scripts/run-proto-tests.mjs",
     "proto:serve": "vite prototype-v2 --port 8124 --strictPort --host",
     "game:dev": "npm run dev -w game",
+    "game:phone": "npm run build -w game && npm run preview -w game -- --port 4173",
     "game:typecheck": "npm run typecheck -w game",
     "game:build": "npm run build -w game",
     "game:export": "npm run export:assets -w game",

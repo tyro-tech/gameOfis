@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
 import { ED } from '../data';
+import { pace } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 
 /**
@@ -55,7 +56,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
     const n = s.rule === 'car' ? 24 : 12;
     for (let i = 0; i < n; i++) {
       const sg = s.spawn('kseg', e.x, e.y);
-      if (s.quick) sg.hp = sg.maxhp *= 0.6;
+      sg.hp = sg.maxhp *= pace(s.quick).bossHp;
       sg.seg = true;
       sg.head = e;
       e.segs!.push(sg);

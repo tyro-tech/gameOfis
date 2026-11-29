@@ -46,7 +46,7 @@ Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `
 | Aynı anda düşman | 300 düşman + 200 mermi akıcı |
 | İlk açılış | 3 sn altında oynanabilir ekran (Wi‑Fi) |
 | JS paketi | Phaser hariç 300 KB altı (gzip) |
-| Bellek | Uzun run'da (15 dk) sızıntı yok; nesne havuzu (pool) kullan |
+| Bellek | Uzun run'da (10 dk tam mesai) sızıntı yok; nesne havuzu (pool) kullan |
 
 - Sıcak döngüde (`update`) her karede yeni nesne/dizi yaratma; havuz ve yeniden kullanım.
 - Çizim: tek atlas, tam sayı ölçek, `pixelArt: true`. Metin çok değişiyorsa bitmap font.
