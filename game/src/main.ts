@@ -55,9 +55,15 @@ function boot() {
   );
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
   if (new URLSearchParams(location.search).has('test')) {
-    const w = window as unknown as { __ofis: Phaser.Game; __ofisData: object };
+    const w = window as unknown as {
+      __ofis: Phaser.Game;
+      __ofisData: object;
+      __codex: () => Promise<string>;
+    };
     w.__ofis = game;
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, cutText, Audio };
+    // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir
+    w.__codex = () => import('./codex/build').then((m) => m.buildCodex(game));
   }
 }
 

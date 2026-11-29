@@ -29,6 +29,7 @@
     "game:test": "node game/tests/day.mjs",
     "game:test:ios": "OFIS_BROWSER=webkit node game/tests/day.mjs",
     "game:balance": "node game/tools/balance.mjs",
+    "game:katalog": "node game/tools/codex.mjs",
     "game:unit": "vitest run --root game"
   },
   "devDependencies": {

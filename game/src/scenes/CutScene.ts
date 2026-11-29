@@ -233,7 +233,7 @@ export class CutScene extends Phaser.Scene {
 }
 
 /** Prototipteki SP/FR biçimi ({n, k} tuvalleri) sprite atlasından, tembel ve önbellekli. */
-function atlasEnv(scene: Phaser.Scene, persona: PersonaId) {
+export function atlasEnv(scene: Phaser.Scene, persona: PersonaId) {
   const tex = scene.textures.get('sp'),
     src = tex.getSourceImage() as HTMLImageElement;
   const canvases = new Map<string, Frame>();

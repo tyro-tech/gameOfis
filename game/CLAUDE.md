@@ -22,6 +22,8 @@ Stack: Phaser 3.90 + Vite 5 + TypeScript 5 (strict). Komutlar kökten: `npm run 
 - `systems/audio.ts` — `Audio.sfx`, `Audio.music` (Phaser'ın WebAudio bağlamı; ses kozmetik, Math.random serbest). `src/assets/audio/<ad>.mp3` varsa (ElevenLabs; istemler `tools/audio-prompts.json`) dosya çalar, yoksa osilatör sesi: efekt adı = `Sfx`, müzik = `mus_shift` / `mus_boss` / `mus_title`. Kaynaklar (CC0, Juhani Junkala): `src/assets/audio/SOURCES.md`. `systems/tutorial.ts` — metrobüs eğitimi (`startTutorial`, `tutStep`, `drawBus`, `tutorialRest`); `GameScene` `tutorial: true` ile açılır.
 - `platform/safearea.ts`, `platform/haptics.ts` — çentik/home bar payları ve titreşim (Capacitor Haptics, web'de vibrate). `capacitor.config.ts` + `ios/` — iOS paketi (`npm run game:ios`, sonra `game:ios:open` ile Xcode).
 - `systems/events.ts` — `EventTimeline` (`EVENTS` verisi); eylemler `GameScene.runEvent`'te, banner `events.emit('banner')` → `UIScene`.
+- `codex/build.ts` — oyun kataloğu (game bible): veriden ve çizim kodundan tek parça HTML (sprite şeritleri, boss büstleri, prolog/akşam panelleri persona metniyle, replikler, silah tabloları). Yalnız `?test`'te `window.__codex()` ile yüklenir; `tools/codex.mjs` (kendi Vite sunucusu + sessiz Chromium) `docs/KATALOG.html`'e yazar. Yeni içerik eklenince katalog kendiliğinden güncellenir; yeni düşman adı `ENAME`'e.
+- `tools/balance.mjs` — karakter güç dengesi botu (kaçan, puan toplayan, kartı rastgele seçen; `K` hasar çarpanı). Sonuç ve hedef: `docs/GDD.md` → "Güç dengesi".
 - `systems/save.ts` — şema prototiple aynı, anahtar `of_save_phaser_v1`. `data/index.ts` — JSON'lara tipler.
 
 ## Testler
