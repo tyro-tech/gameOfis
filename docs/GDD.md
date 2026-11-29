@@ -408,6 +408,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - Sıra: prototip → GDD → Phaser projesi.
 - (2026-11-29) Şirket bir **IT şirketi**; ofis Ataşehir'de, 24. kat, lakabı **Kartal Yuvası**. Ulaşım Ünalan aktarmalı.
 - (2026-11-29) Yeni personalar **Gedikli İbo** ve **Hallederiz Serkan**, şimdilik baştan seçilebilir. Katlanmış Gazete silah değil; Mahmut Faks Makinesi ile başlıyor.
+- (2026-11-29) **Başlangıç personaları Ice Latte Pınar ve Hallederiz Serkan.** EYT Mahmut ilk Fesih Bildirimi'nde, Gedikli İbo ilk kez 18:00'e ulaşınca açılır (erken ve tematik; tür pratiği: ilk açılma 1–3 run içinde). İlk ekranda yalnızca açık personalar (Pınar, Serkan) büyük kartla; kilitliler "İK onayı bekleyenler" başlığının altında, aşağı kaydırınca (siluet + "İK ONAYI BEKLENİYOR" + koşul). Açılan persona üst bölüme geçer, başlıkta bir kez "İK ONAYLADI". Persona kartı şablonlu: lakap, rol · yaş, silah + etkiler (veriden), Can/Hız çubukları, alıntı. Başlıktaki ayarlar ⚙️ paneline taşındı; mesai süresi başlat düğmesinin altında.
 - (2026-11-29) **İşe alışma dönemi:** 09:00–11:24 (ilk 240 oyun saniyesi) temas hasarı %40'tan %100'e, düşman doğma sıklığı da aynı oranda doğrusal artar (`EASE`). Ölçüm (karışık oyun, 11:00'de ortalama can): Pınar %70→81, İbo %50→76, Serkan %32→78; yürüyen İbo ölümleri 4/6→0/6. 11:24'ten sonrası değişmedi. Tamamen hareketsiz kalan kırılgan personalar (Pınar, Serkan) hâlâ 6'da 2 ölebiliyor: tür gereği hareket şart.
 - (2026-11-29) Kahraman duruma göre anlık, persona sesine uygun kara ofis/IT mizahı yapıyor (bkz. "Ana karakter cevap veriyor").
 
@@ -422,6 +423,6 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - [ ] Hafta 2+ zorluk: düşman HP/yoğunluğu haftayla artsın mı?
 - [ ] Kilitli personaların açılma koşulları sayaçlara bağlandı (run, toplam prim, Fesih); diğer üçü için ölçüm eklenmeli
 - [ ] Phaser'a geçiş zamanı: prototip içeriği donunca mı, paralel mi?
-- [ ] İbo ve Serkan baştan mı açık kalsın, yoksa bir koşulla mı açılsın? İbo ile "Lodos Erhan (yazılımcı)" ve yedek "Can (IT'ci)" örtüşüyor; birleştirilsin mi?
+- [x] İbo ve Serkan baştan mı açık kalsın? → Pınar + Serkan açık, Mahmut ve İbo koşulla (2026-11-29). Açık kalan: İbo ile "Lodos Erhan (yazılımcı)" ve yedek "Can (IT'ci)" örtüşüyor; birleştirilsin mi?
 - [ ] İbo ve Serkan gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay.
 

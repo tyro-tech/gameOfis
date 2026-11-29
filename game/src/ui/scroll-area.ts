@@ -1,0 +1,95 @@
+import Phaser from 'phaser';
+
+/**
+ * Dikey kaydırılan alan (CSS px): içerik bir container'da, görünür kısım geometri maskesiyle kırpılır.
+ * Parmakla sürükle (6 px eşikten sonra; sürükleme dokunuş sayılmaz, bkz. `tapOk`), bırakınca hafif savrulma,
+ * masaüstünde fare tekerleği. Maske Phaser girdisini kırpmaz: alan dışındaki dokunuşları `tapOk` reddeder.
+ */
+export class ScrollArea {
+  readonly content: Phaser.GameObjects.Container;
+  private y = 0;
+  private max = 0;
+  private down: { py: number; y: number; t: number; last: number; lt: number } | null = null;
+  private dragged = false;
+  private vel = 0;
+
+  constructor(
+    private scene: Phaser.Scene,
+    readonly x: number,
+    readonly top: number,
+    readonly w: number,
+    readonly h: number,
+  ) {
+    this.content = scene.add.container(0, top);
+    const g = scene.make.graphics({}, false).fillStyle(0xffffff).fillRect(x, top, w, h);
+    this.content.setMask(g.createGeometryMask());
+    const inside = (p: Phaser.Input.Pointer) => this.contains(p);
+    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!inside(p)) return;
+      this.dragged = false;
+      this.vel = 0;
+      this.down = { py: p.y, y: this.y, t: p.time, last: p.y, lt: p.time };
+    });
+    scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!this.down || !p.isDown) return;
+      const dy = (p.y - this.down.py) / this.zoom;
+      if (!this.dragged && Math.abs(dy) < 6) return;
+      this.dragged = true;
+      const dt = Math.max(1, p.time - this.down.lt);
+      this.vel = (-(p.y - this.down.last) / this.zoom / dt) * 16; // px / kare
+      this.down.last = p.y;
+      this.down.lt = p.time;
+      this.set(this.down.y - dy);
+    });
+    scene.input.on('pointerup', () => {
+      this.down = null;
+    });
+    scene.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+      if (inside(p)) this.set(this.y + dy * 0.5);
+    });
+    scene.events.on('update', () => {
+      if (this.down || Math.abs(this.vel) < 0.2) return;
+      this.set(this.y + this.vel);
+      this.vel *= 0.92;
+    });
+  }
+  private get zoom() {
+    return this.scene.cameras.main.zoom;
+  }
+  /** pointer CSS koordinatında alanın içinde mi */
+  contains(p: Phaser.Input.Pointer) {
+    const x = p.x / this.zoom,
+      y = p.y / this.zoom;
+    return x >= this.x && x <= this.x + this.w && y >= this.top && y <= this.top + this.h;
+  }
+  /** Kart dokunuşu geçerli mi: sürükleme değildi ve alanın içindeydi. */
+  tapOk(p: Phaser.Input.Pointer) {
+    return !this.dragged && this.contains(p);
+  }
+  setContentHeight(ch: number) {
+    this.max = Math.max(0, ch - this.h);
+    this.set(this.y);
+  }
+  get scrollable() {
+    return this.max > 0;
+  }
+  private set(v: number) {
+    const n = Phaser.Math.Clamp(v, 0, this.max);
+    if (n === this.y && this.content.y === this.top - n) return;
+    if (n === 0 || n === this.max) this.vel = 0;
+    this.y = n;
+    this.content.y = this.top - n;
+  }
+  /** İçerikte [y0, y1] aralığı görünsün diye yumuşak kaydır. */
+  reveal(y0: number, y1: number, duration = 450) {
+    const target = y1 > this.y + this.h ? y1 - this.h + 8 : y0 < this.y ? y0 - 8 : this.y;
+    const o = { v: this.y };
+    this.scene.tweens.add({
+      targets: o,
+      v: target,
+      duration,
+      ease: 'Cubic.Out',
+      onUpdate: () => this.set(o.v),
+    });
+  }
+}

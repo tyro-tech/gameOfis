@@ -10,6 +10,10 @@ import { MetaSettings, pace } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { PersonaCard } from '../ui/persona-card';
+import { ScrollArea } from '../ui/scroll-area';
+import { openSettings } from '../ui/settings-panel';
+import { UNLOCK, freshUnlocks, isUnlocked, progress } from '../systems/unlocks';
 import { KA_HEROES, KeyArtView } from '../ui/keyart-view';
 
 type Obj = Phaser.GameObjects.GameObject & { x: number; y: number; alpha: number; scaleX: number };
@@ -28,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
   }
   /**
    * Yerleşim mevcut yüksekliğe göre hesaplanır (iPhone SE 667 px'ten Pro Max 956 px'e). Üstte kapak resmi
-   * (gök + plaza + kahramanlar), logo gökyüzünün üstünde; altta persona kartları, düğme ve 2×3 seçenek ızgarası.
+   * (gök + plaza + kahramanlar), logo gökyüzünün üstünde; altta persona kartları (kaydırılır), düğme, mesai seçici, Özlük Hakları ve Ayarlar.
    * `intro: true` (yalnızca uygulama açılışı, BootScene verir): ~2,5 sn giriş, dokununca biter.
    */
   create(data?: { intro?: boolean }) {
@@ -89,13 +93,23 @@ export class TitleScene extends Phaser.Scene {
       strokeThickness: 4,
     });
     y += place.height;
-    // --- alt blok (aşağıdan yukarı): seçenek ızgarası, düğme ---
-    const ROW = 26,
-      optsTop = H - sa.bottom - (compact ? 8 : 30) - ROW * 3,
-      btnY = optsTop - 12 - 25,
+    // --- alt blok (aşağıdan yukarı): Özlük Hakları | Ayarlar, mesai seçici, MESAİYE BAŞLA ---
+    const ROWH = 40,
+      SEGH = 30,
+      rowY = H - sa.bottom - (compact ? 8 : 20) - ROWH / 2,
+      segY = rowY - ROWH / 2 - 8 - SEGH / 2,
+      btnY = segY - SEGH / 2 - 8 - 25,
       cardsEnd = btnY - 25 - 8,
       WEEK = compact ? 24 : 30, // hafta satırı + boşluk
-      MIN_GAP = 70;
+      MIN_GAP = 70,
+      MAX_GAP = 150,
+      PEEK = 30;
+    // açık personalar üstte (ilk ekranı Pınar ve Serkan doldurur), kilitliler kaydırınca
+    const ORDER: PersonaId[] = ['pinar', 'serkan', 'mahmut', 'ibo'],
+      open = ORDER.filter((id) => isUnlocked(id, Save.data)),
+      shut = ORDER.filter((id) => !isUnlocked(id, Save.data)),
+      FEAT = Math.min(2, open.length),
+      peek = shut.length || open.length > FEAT ? PEEK : 0;
     // Kapak: kahraman kafaları yazının altında; 24. kat tabelası güvenli alanın altında görünmeli,
     // yer varsa kulenin tepesi de; kartlara en az MIN_GAP kalmalı. Sığmazsa bir alt tam sayı ölçek.
     const fit = (s: number) => {
@@ -103,7 +117,7 @@ export class TitleScene extends Phaser.Scene {
           y + 32 * s + (compact ? 0 : 6) + (KA_H - KA_FEET) * s,
           sa.top + 4 + (KA_H - KA_SIGN_Y) * s,
         ),
-        max = cardsEnd - 4 * MIN_GAP - WEEK,
+        max = cardsEnd - FEAT * MIN_GAP - peek - WEEK,
         want = Math.max(min, (KA_H - KA_TOP_Y) * s);
       return min <= max ? Math.min(want, max) : -1;
     };
@@ -128,111 +142,127 @@ export class TitleScene extends Phaser.Scene {
     });
     y = art.bottom - 2 + WEEK;
 
-    // --- persona kartları: üst blok ile düğme arasını paylaşır ---
-    const ids = Object.keys(PERSONA) as PersonaId[];
-    const GAP = Math.min(88, (cardsEnd - y) / ids.length),
-      CH = GAP - 6,
-      tight = CH < 74; // kısa ekran: başlık ve açıklama yukarı
-    const cards = ids.map((id, i) => {
-      const cy = y + CH / 2 + i * GAP,
-        P = PERSONA[id];
-      const c = this.add.container(cx, cy);
-      const bg = this.add.rectangle(0, 0, cw, CH, COL.paper).setStrokeStyle(3, COL.postitN);
-      const spr = this.add
-        .sprite(-cw / 2 + 40, CH / 2 - 10, 'sp', `${P.spr}_idle_0`)
-        .setScale(2)
-        .play(`${P.spr}_idle`);
-      const t1 = this.add.text(-cw / 2 + 84, -CH / 2 + (tight ? 5 : 8), P.lakap, {
-        fontFamily: FONT_PIX,
-        fontSize: '19px',
-        color: COL.paperInk,
+    // --- persona kartları: açıklar ilk ekranı doldurur; kilitliler "İK onayı bekleyenler" başlığının
+    //     altında, yalnızca kaydırınca görünür (başlık ilk ekranın altından uç verir) ---
+    const area = new ScrollArea(this, cx - cw / 2 - 4, y, cw + 8, cardsEnd - y);
+    const GAP = Phaser.Math.Clamp((area.h - peek) / FEAT, MIN_GAP, MAX_GAP),
+      LGAP = 72,
+      gate = (p: Phaser.Input.Pointer) => area.tapOk(p);
+    const cards: PersonaCard[] = [];
+    let cy = 0;
+    const add = (id: PersonaId, h: number, gap: number) => {
+      const card = new PersonaCard(this, {
+        id,
+        cx,
+        cy: cy + h / 2,
+        w: cw,
+        h,
+        locked: !isUnlocked(id, Save.data),
+        hint: UNLOCK[id]?.hint ?? '',
+        progress: progress(id, Save.data),
+        gate,
+        onTap: () => {
+          this.persona = id;
+          Haptic.select();
+          refresh();
+        },
       });
-      const t2 = this.add.text(-cw / 2 + 84, -CH / 2 + (tight ? 27 : 31), P.txt, {
-        fontFamily: FONT_BODY,
-        fontSize: '11px',
-        color: '#3c3650',
-        wordWrap: { width: cw - 96 },
-        lineSpacing: tight ? -1 : 0,
-      });
-      c.add([bg, spr, t1, t2]);
-      bg.setInteractive({ useHandCursor: true }).on('pointerup', () => {
-        this.persona = id;
-        refresh();
-      });
-      return { c, bg, spr, id };
-    });
+      area.content.add(card.c);
+      cards.push(card);
+      cy += gap;
+    };
+    open.forEach((id) => add(id, GAP - 6, GAP));
+    if (shut.length) {
+      cy = Math.max(cy, area.h - PEEK) + 4;
+      const head = this.add
+        .text(cx, cy, '🔒 İK onayı bekleyenler ▾', {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: '800',
+          color: COL.muted,
+        })
+        .setOrigin(0.5, 0);
+      area.content.add(head);
+      cy += head.height + 8;
+      shut.forEach((id) => add(id, LGAP - 6, LGAP));
+    }
+    area.setContentHeight(cy + 4);
     const refresh = () => {
-      cards.forEach((k) => {
-        k.bg.setStrokeStyle(3, k.id === this.persona ? COL.postitN : 0x000000, k.id === this.persona ? 1 : 0);
-        k.spr.play(`${PERSONA[k.id].spr}_${k.id === this.persona ? 'walk' : 'idle'}`, true);
-      });
+      cards.forEach((k) => k.setSelected(k.o.id === this.persona));
       // kapaktaki seçili kahraman da yürür
       art.heroes.forEach((h, i) =>
         h.play(`${PERSONA[KA_HEROES[i]].spr}_${KA_HEROES[i] === this.persona ? 'walk' : 'idle'}`, true),
       );
     };
     refresh();
-    const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
-    // --- seçenekler: 2 sütun × 3 satır ---
-    const opts: Phaser.GameObjects.Text[] = [];
-    const opt = (col: number, row: number, label: () => string, onTap: () => void, color = '#b9b3d0') => {
-      const t = this.add
-        .text(cx + (col ? cw / 4 : -cw / 4), optsTop + row * ROW + ROW / 2, label(), {
-          fontFamily: FONT_BODY,
-          fontSize: '13px',
-          fontStyle: '700',
-          color,
-        })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
-      t.on('pointerup', () => {
-        onTap();
-        t.setText(label());
+    // yeni açılan persona: "İK ONAYLADI" damgası (intro varsa ondan sonra), bir kez
+    const fresh = freshUnlocks(Save.data);
+    if (fresh.length) {
+      Save.data.seenUnlock.push(...fresh);
+      Save.write();
+      fresh.forEach((id, i) => {
+        const card = cards.find((k) => k.o.id === id)!,
+          at = (data?.intro ? 2900 : 400) + i * 500; // intro (2,5 sn) kaydırmayı sıfırlamasın
+        // ilk ekranın altında kaldıysa önce ona kaydır
+        this.time.delayedCall(at - 350, () =>
+          area.reveal(card.o.cy - card.o.h / 2, card.o.cy + card.o.h / 2),
+        );
+        card.celebrate(at, () => {
+          Haptic.medium();
+          Audio.sfx('lvl');
+        });
       });
-      opts.push(t);
-    };
-    opt(
-      0,
-      0,
-      () => `🎬 Ara sahneler: ${CutSettings.skip ? 'kapalı' : 'açık'}`,
-      () => (CutSettings.skip = !CutSettings.skip),
-    );
-    opt(
-      1,
-      0,
-      () => pace(MetaSettings.quick).label,
-      () => (MetaSettings.quick = !MetaSettings.quick),
-    );
-    opt(
-      0,
-      1,
-      () => '🎖️ Özlük Hakları',
+    }
+    const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
+    const seg = this.paceSwitch(cx, segY, cw, SEGH);
+    // --- Özlük Hakları | Ayarlar ---
+    const half = (cw - 10) / 2;
+    const shop = button(
+      this,
+      cx - (half + 10) / 2,
+      rowY,
+      half,
+      ROWH,
+      '🎖️ Özlük Hakları',
       () => this.scene.start('Shop', { weekend: false, persona: this.persona }),
-      COL.postit,
+      false,
     );
-    opt(
-      1,
-      1,
-      () => '🚌 Metrobüs eğitimi',
-      () => this.scene.start('Game', { persona: this.persona, tutorial: true }),
-    );
-    opt(
-      0,
-      2,
-      () => `🔊 Ses: ${Audio.muted ? 'kapalı' : 'açık'}`,
-      () => {
-        Audio.muted = !Audio.muted;
-        if (Audio.muted) Audio.stopMusic();
-      },
-    );
-    opt(
-      1,
-      2,
-      () => `📳 Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`,
-      () => {
-        Haptic.on = !Haptic.on;
-        Haptic.select();
-      },
+    const gear = button(
+      this,
+      cx + (half + 10) / 2,
+      rowY,
+      half,
+      ROWH,
+      '⚙️ Ayarlar',
+      () =>
+        openSettings(this, W, H, [
+          {
+            label: '🔊 Ses',
+            value: () => (Audio.muted ? 'kapalı' : 'açık'),
+            onTap: () => {
+              Audio.muted = !Audio.muted;
+              if (Audio.muted) Audio.stopMusic();
+            },
+          },
+          {
+            label: '📳 Titreşim',
+            value: () => (Haptic.on ? 'açık' : 'kapalı'),
+            onTap: () => {
+              Haptic.on = !Haptic.on;
+              Haptic.select();
+            },
+          },
+          {
+            label: '🎬 Ara sahneler',
+            value: () => (CutSettings.skip ? 'kapalı' : 'açık'),
+            onTap: () => (CutSettings.skip = !CutSettings.skip),
+          },
+          {
+            label: '🚌 Metrobüs eğitimi',
+            onTap: () => this.scene.start('Game', { persona: this.persona, tutorial: true }),
+          },
+        ]),
+      false,
     );
 
     if (data?.intro)
@@ -241,11 +271,45 @@ export class TitleScene extends Phaser.Scene {
         of,
         is,
         words: [slogan, place],
-        ui: [week, ...cards.map((k) => k.c), btn, ...opts],
+        ui: [week, area.content, btn, seg, shop, gear],
         W,
         H,
       });
     else art.startFlicker();
+  }
+
+  /** Mesai süresi seçici (run ayarı, başlat düğmesinin altında): Kısa · 5 dk | Tam · 10 dk. */
+  private paceSwitch(cx: number, cy: number, w: number, h: number) {
+    const c = this.add.container(cx, cy);
+    const sides = [true, false].map((quick, i) => {
+      const x = (i ? 1 : -1) * (w / 4);
+      const bg = this.add.rectangle(x, 0, w / 2 - 3, h, 0x000000, 0).setInteractive({ useHandCursor: true });
+      const t = this.add
+        .text(x, 0, pace(quick).label.replace(/^⏱ /, '').replace(' mesai', ''), {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '800',
+          color: COL.muted,
+        })
+        .setOrigin(0.5);
+      bg.on('pointerup', () => {
+        MetaSettings.quick = quick;
+        Haptic.select();
+        paint();
+      });
+      c.add([bg, t]);
+      return { quick, bg, t };
+    });
+    const frame = this.add.rectangle(0, 0, w, h + 4).setStrokeStyle(2, 0x4a4262);
+    c.addAt(frame, 0);
+    const paint = () =>
+      sides.forEach((sd) => {
+        const on = sd.quick === MetaSettings.quick;
+        sd.bg.setFillStyle(on ? 0x3a3352 : 0x000000, on ? 1 : 0).setStrokeStyle(2, COL.postitN, on ? 1 : 0);
+        sd.t.setColor(on ? COL.postit : COL.muted); // yalnızca dokununca
+      });
+    paint();
+    return c;
   }
 
   /**
