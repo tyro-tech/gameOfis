@@ -6,8 +6,12 @@
 //  - Gedikli İbo: kapüşon yerine mavi gömlek (yaka, düğme), sinek kaydı traş (sakal yok), kısa saç.
 //    Gözlük, kulaklık ve koltuk altındaki laptop kalıyor.
 //  - Hallederiz Serkan: kafadaki güneş gözlüğü yerine gözünde kalın çerçeveli gözlük.
+//  - Ice Latte Pınar: kahverengi, kalın, kürklü kışlık bot (marka adı yok); ice latte belirgin: 4×6 şeffaf
+//    plastik bardak, kapak, yeşil pipet, espresso/buz/süt katmanı; kol gövdeye yakın, bardak kıyafete değmez.
+//    Omuz çantası ön omuzda: kayış göğüsten çapraz, çanta ön kalçada.
 //
 // Bu fonksiyon tarayıcıda, prototipin global kapsamında çalışır (C, DEF, build, line, blob, leg oradan).
+// Saldırıda bardak fırlatılır (silahın kendisi): bırakma karesinden sonra elde bardak yok, prototipteki gibi.
 /* global C, DEF, build, line, blob, leg */
 
 export function patchLooks() {
@@ -148,7 +152,131 @@ export function patchLooks() {
     } // yan gülüş
   };
 
+  // --- Ice Latte Pınar: kürklü kışlık bot + belirgin ice latte (2026-11-29, Cenk; marka adı yok) ---
+  C.boot = '#7a4a2a';
+  C.bootS = '#5c3520';
+  C.fur = '#ecdcbc';
+  C.furS = '#cdb892';
+  C.bsole = '#3a2516';
+  C.plastic = '#cfe6f7';
+  C.plasticH = '#ffffff';
+  C.lid = '#f4f8ff';
+  C.espresso = '#7e4a2a';
+  C.latte = '#b8835a';
+  C.milkL = '#f1e6d0';
+  C.ice = '#e6f6ff';
+  C.strap = '#8a6a44';
+
+  /** Kalın, kürklü kışlık bot: kot paça, krem kürk kenar, koyu kahve gövde (burun öne), düz kalın taban. */
+  function bootLeg(b, x, y, lift, jeans, boot, fur) {
+    const h = 6 - lift;
+    b.r(x, y, 3, Math.max(0, h - 3), jeans);
+    b.r(x, y + h - 3, 4, 1, fur);
+    b.r(x, y + h - 2, 4, 1, boot);
+    b.r(x, y + h - 1, 5, 1, boot);
+    b.r(x, y + h, 5, 1, boot);
+    b.r(x, y + h + 1, 5, 1, C.bsole);
+  }
+  /**
+   * Ice latte, sol üst köşesi (x, y): 4×6 şeffaf plastik bardak, kapak + kıvrık yeşil pipet.
+   * Kenarlar şeffaf plastik (sol üst parlak), içte üstte espresso, ortada karışım + buz, altta süt.
+   */
+  function latte(b, x, y) {
+    b.s(x + 3, y - 4, C.straw);
+    b.s(x + 2, y - 3, C.straw);
+    b.s(x + 2, y - 2, C.straw);
+    b.r(x, y - 1, 4, 1, C.lid);
+    b.r(x, y, 4, 6, C.plastic);
+    b.r(x + 1, y, 2, 1, C.espresso);
+    b.r(x + 1, y + 1, 2, 1, C.espresso);
+    b.r(x + 1, y + 2, 2, 1, C.latte);
+    b.s(x + 1, y + 2, C.ice);
+    b.r(x + 1, y + 3, 2, 2, C.milkL);
+    b.s(x, y, C.plasticH);
+    b.s(x, y + 1, C.plasticH);
+  }
+
+  DEF.pinar.draw = function pinar(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    bootLeg(b, 13 + p.lb[0], 24, p.lb[1], C.jeansS, C.bootS, C.furS);
+    bootLeg(b, 16 + p.la[0], 24, p.la[1], C.jeans, C.boot, C.fur);
+    // arka kol gövdeye yakın, latte elde doğal duruşta; bardak kıyafete değmez (arada dış çizgi)
+    const ba = p.back || 'hold';
+    const sx = 12 + lean,
+      sy = 16 + y;
+    if (ba === 'hold' || ba === 'swing') {
+      const hx = 9 + lean + (p.sw || 0),
+        hy = 22 + y;
+      line(b, sx, sy, hx + 1, hy - 1, C.blazerS, 2);
+      b.r(hx, hy, 2, 2, C.skin);
+      if (p.cup !== false) latte(b, hx - 4, hy - 2);
+    } else if (ba === 'wind') {
+      line(b, sx, sy, 9 + lean, 11 + y, C.blazerS, 2);
+      b.r(8 + lean, 9 + y, 2, 2, C.skin);
+      latte(b, 4 + lean, 5 + y);
+    } else if (ba === 'wind2') {
+      line(b, sx, sy, 8 + lean, 10 + y, C.blazerS, 2);
+      b.r(7 + lean, 8 + y, 2, 2, C.skin);
+      latte(b, 3 + lean, 4 + y);
+    } else if (ba === 'release') {
+      line(b, sx, sy, 21, 8 + y, C.blazerS, 2);
+      b.r(22, 7 + y, 2, 2, C.skin);
+    } else if (ba === 'follow') {
+      line(b, sx, sy, 22, 17 + y, C.blazerS, 2);
+      b.r(23, 17 + y, 2, 2, C.skin);
+    }
+    // gövde
+    b.r(12 + lean, 15 + y, 8, 9, C.blazer);
+    b.r(12 + lean, 15 + y, 1, 9, C.blazerS);
+    b.r(15 + lean, 15 + y, 2, 4, C.top);
+    b.s(15 + lean, 19 + y, C.top);
+    b.r(12 + lean, 23 + y, 8, 1, C.blazerS);
+    // omuz çantası: kayış arka omuzdan göğse çapraz, çanta ön kalçada (gövdenin dışına taşar)
+    line(b, 13 + lean, 15 + y, 18 + lean, 19 + y, C.strap, 1);
+    b.r(18 + lean, 19 + y, 5, 5, C.tote);
+    b.r(18 + lean, 19 + y, 5, 1, C.toteS);
+    b.r(18 + lean, 19 + y, 1, 5, C.toteS);
+    b.s(20 + lean, 21 + y, C.blue);
+    b.s(21 + lean, 22 + y, C.blue);
+    b.s(22 + lean, 21 + y, C.blue);
+    // ön kol: telefon yüzde
+    if (p.front !== 'down') {
+      line(b, 18 + lean, 16 + y, 19 + lean, 18 + y, C.blazer, 2);
+      b.r(20 + lean, 16 + y, 2, 2, C.skin);
+      b.r(21 + lean, 11 + y, 2, 6, C.heartH);
+      b.s(22 + lean, 12 + y, C.dark);
+    } else {
+      line(b, 18 + lean, 16 + y, 19 + lean, 21 + y, C.blazer, 2);
+      b.r(19 + lean, 22 + y, 2, 2, C.skin);
+    }
+    // baş
+    const hx = 11 + lean,
+      hy = 4 + y + (p.headDy || 0);
+    b.r(hx - 1, hy - 4, 4, 4, C.hair);
+    b.r(hx, hy - 5, 2, 1, C.hair);
+    b.s(hx + 2, hy - 1, C.tie);
+    b.s(hx + 2, hy, C.tie);
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    blob(b, hx, hy - 1, 11, 4, C.hair);
+    b.r(hx, hy, 3, 9, C.hair);
+    b.r(hx + 6, hy + 2, 5, 2, C.hair);
+    b.r(hx + 3, hy - 1, 4, 1, C.hairH);
+    b.r(hx + 3, hy + 5, 2, 2, C.skinS);
+    b.s(hx + 3, hy + 7, C.pod);
+    const look = p.look ? 1 : 0;
+    b.r(hx + 8, hy + 5 + look, 1, 2 - look, C.dark);
+    b.s(hx + 9, hy + 4 + look, C.dark);
+    b.r(hx + 5, hy + 5 + look, 1, 2 - look, C.dark);
+    b.s(hx + 9, hy + 7, C.blush);
+    b.s(hx + 8, hy + 8, C.lip);
+    b.s(hx + 10, hy + 6, C.skinS);
+    if (p.mouthO) b.r(hx + 8, hy + 8, 2, 2, C.mouth);
+  };
+
   build('ibo');
   build('serkan');
-  return ['ibo', 'serkan'];
+  build('pinar');
+  return ['ibo', 'serkan', 'pinar'];
 }
