@@ -83,8 +83,12 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.earned += pay.total;
   sv.runs++;
   sv.kills += r.kills;
+  sv.bestKills = Math.max(sv.bestKills ?? 0, r.kills);
+  sv.bestPay = Math.max(sv.bestPay ?? 0, pay.total);
   if (r.win) {
     sv.wins++;
+    if (!r.quick) sv.fullWins = (sv.fullWins ?? 0) + 1;
+    if (friday) sv.friWins = (sv.friWins ?? 0) + 1;
     sv.next = r.gmLeft ? 'mudur' : (twist?.next ?? null);
     sv.lastTwist = twist?.id ?? null;
     sv.day++;

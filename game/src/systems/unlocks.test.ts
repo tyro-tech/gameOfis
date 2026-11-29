@@ -1,36 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import { PERSONA } from '../data';
-import { bars, effects, roleLine } from '../ui/persona-card';
-import { freshUnlocks, isUnlocked, progress } from './unlocks';
+import { PERSONA, ROSTER } from '../data';
+import { bars, effects, roleLine } from '../ui/persona-info';
+import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress } from './unlocks';
 import type { SaveData } from './save';
 
 const sv = (o: Partial<SaveData> = {}) =>
-  ({ runs: 0, wins: 0, fesih: 0, kills: 0, earned: 0, seenUnlock: [], ...o }) as SaveData;
+  ({
+    runs: 0,
+    wins: 0,
+    fesih: 0,
+    kills: 0,
+    earned: 0,
+    bestKills: 0,
+    bestPay: 0,
+    fullWins: 0,
+    friWins: 0,
+    seenUnlock: [],
+    ...o,
+  }) as SaveData;
+const unlocked = (s: SaveData) => ORDER.filter((id) => isUnlocked(id, s));
 
 describe('persona kilitleri', () => {
-  it('Pınar ve Serkan baştan açık, Mahmut ve İbo kilitli', () => {
-    const s = sv();
-    expect(['pinar', 'serkan'].every((id) => isUnlocked(id as 'pinar', s))).toBe(true);
-    expect(isUnlocked('mahmut', s)).toBe(false);
-    expect(isUnlocked('ibo', s)).toBe(false);
+  it('baştan yalnızca Pınar ve Serkan; 8 persona açılacak', () => {
+    expect(unlocked(sv())).toEqual(['pinar', 'serkan']);
+    expect(Object.keys(UNLOCK)).toHaveLength(8);
+    expect(ORDER).toHaveLength(10);
   });
-  it('Mahmut ilk Fesih Bildirimi ile, İbo ilk 18:00 ile açılır', () => {
-    expect(isUnlocked('mahmut', sv({ fesih: 1 }))).toBe(true);
-    expect(isUnlocked('ibo', sv({ wins: 1 }))).toBe(true);
-    expect(isUnlocked('ibo', sv({ fesih: 3 }))).toBe(false);
+  it('her açılacak personanın kartı var (oynanabilir ya da ROSTER)', () => {
+    for (const id of ORDER) expect(id in PERSONA || id in ROSTER).toBe(true);
+    expect(isPlayable('mahmut')).toBe(true);
+    expect(isPlayable('hale')).toBe(false);
   });
-  it('açılış töreni bir kez', () => {
-    expect(freshUnlocks(sv({ fesih: 1 }))).toEqual(['mahmut']);
-    expect(freshUnlocks(sv({ fesih: 1, seenUnlock: ['mahmut'] }))).toEqual([]);
+  it('erken ve öğretici: ilk Fesih → Mahmut, ilk 18:00 → İbo', () => {
+    expect(unlocked(sv({ fesih: 1 }))).toContain('mahmut');
+    expect(unlocked(sv({ wins: 1 }))).toContain('ibo');
+    expect(unlocked(sv({ fesih: 3 }))).not.toContain('ibo');
   });
-  it('tek adımlık koşulda ilerleme yazılmaz', () => {
+  it('sonrakiler sayaçlardan: Hale 3 Fesih, Hüseyin 8 mesai, Erhan Cuma, Mehmet 1.500, Timur tam mesai, Nuri ₺250', () => {
+    expect(isUnlocked('hale', sv({ fesih: 2 }))).toBe(false);
+    expect(isUnlocked('hale', sv({ fesih: 3 }))).toBe(true);
+    expect(isUnlocked('huseyin', sv({ runs: 8 }))).toBe(true);
+    expect(isUnlocked('erhan', sv({ friWins: 1 }))).toBe(true);
+    expect(isUnlocked('mehmet', sv({ bestKills: 1499 }))).toBe(false);
+    expect(isUnlocked('mehmet', sv({ bestKills: 1500 }))).toBe(true);
+    expect(isUnlocked('timur', sv({ fullWins: 1 }))).toBe(true);
+    expect(isUnlocked('nuri', sv({ bestPay: 250 }))).toBe(true);
+  });
+  it('eski kayıt (yeni sayaçlar yok) hata vermez, kilitli kalır', () => {
+    const old = { runs: 2, wins: 1, fesih: 1, seenUnlock: [] } as unknown as SaveData;
+    expect(isUnlocked('mehmet', old)).toBe(false);
+    expect(progress('nuri', old)).toBe('₺0/₺250');
+  });
+  it('ilerleme: "1/3", binlik ayraç, ₺; tek adımlıkta boş', () => {
     expect(progress('mahmut', sv())).toBe('');
+    expect(progress('hale', sv({ fesih: 1 }))).toBe('1/3');
+    expect(progress('mehmet', sv({ bestKills: 812 }))).toBe('812/1.500');
+    expect(progress('nuri', sv({ bestPay: 9999 }))).toBe('₺250/₺250');
+  });
+  it('açılış töreni bir kez, sırayla', () => {
+    expect(freshUnlocks(sv({ fesih: 3 }))).toEqual(['mahmut', 'hale']);
+    expect(freshUnlocks(sv({ fesih: 3, seenUnlock: ['mahmut'] }))).toEqual(['hale']);
   });
 });
 
 describe('persona kartı', () => {
-  it('rol satırı: "yeni mezun · 23"', () => {
+  it('rol satırı: "yeni mezun · 23"; açılacaklarda unvan', () => {
     expect(roleLine(PERSONA.pinar)).toBe('yeni mezun · 23');
+    expect(roleLine(ROSTER.nuri)).toBe('playboy danışman');
+  });
+  it('kimlik esprisi yok: tanımlarda "Latin" geçmez', () => {
+    expect(JSON.stringify(ROSTER)).not.toMatch(/latin/i);
   });
   it('etkiler veriden üretilir', () => {
     expect(effects(PERSONA.pinar)).toEqual(['+%20 XP', '−%10 hasar']);

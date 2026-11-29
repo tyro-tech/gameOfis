@@ -1,0 +1,38 @@
+{
+  "hale": {
+    "lakap": "Neyse Hale",
+    "name": "Hale · hayattan bıkmış",
+    "txt": "Bildirim düşmanları ona dokunamaz. Hasarı %25 umursamaz.",
+    "q": "\"Canum, bu mail olabilirdi.\""
+  },
+  "huseyin": {
+    "lakap": "Kurumsal Hüseyin",
+    "name": "Hüseyin · plaza emektarı, 22 yıl",
+    "txt": "Her şeyi gördü: dondurma ve yavaşlatma işlemez.",
+    "q": "\"Bu prosedürü 2004'te ben yazdım.\""
+  },
+  "erhan": {
+    "lakap": "Lodos Erhan",
+    "name": "Erhan · havaya fısıldayan yazılımcı",
+    "txt": "Boss ve olayları 10 sn önce haber alır.",
+    "q": "\"Cuma günü prod'a deploy edilmez.\""
+  },
+  "mehmet": {
+    "lakap": "Ajan Mehmet",
+    "name": "Mehmet · müdür",
+    "txt": "Kendi kopyalarını çağırır. Mermiyi %15 eğilerek atlatır.",
+    "q": "\"Kaçınılmaz olan, hafta sonu mesaisidir.\""
+  },
+  "timur": {
+    "lakap": "Sensei Timur",
+    "name": "Timur · direktör",
+    "txt": "Dururken hasar +%40, yürürken hız −%15.",
+    "q": "\"Evlat, maile cevap vermemeyi öğren.\""
+  },
+  "nuri": {
+    "lakap": "Don Juan Nuri",
+    "name": "Nuri · playboy danışman",
+    "txt": "Yalakalar onun için savaşır. Saatlik fatura keser.",
+    "q": "\"Saatim 4.000 TL, bu cümle 2 dakika sürdü.\""
+  }
+}

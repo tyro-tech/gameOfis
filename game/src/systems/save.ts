@@ -16,6 +16,12 @@ export interface SaveData {
   lastTwist: string | null;
   /** açılış töreni gösterilmiş personalar (systems/unlocks.ts) */
   seenUnlock: string[];
+  /** persona açılma sayaçları (applyDayEnd): tek mesaide en çok etkisiz, en yüksek prim */
+  bestKills: number;
+  bestPay: number;
+  /** kazanılan tam mesai (10 dk) ve Cuma sayısı */
+  fullWins: number;
+  friWins: number;
 }
 const KEY = 'of_save_phaser_v1';
 const def = (): SaveData => ({
@@ -32,6 +38,10 @@ const def = (): SaveData => ({
   next: null,
   lastTwist: null,
   seenUnlock: [],
+  bestKills: 0,
+  bestPay: 0,
+  fullWins: 0,
+  friWins: 0,
 });
 
 export const Save = {

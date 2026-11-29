@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
-import { PERSONA, type PersonaId } from '../data';
+import { PERSONA, type AnyPersonaId, type PersonaId } from '../data';
 import { KA_FEET, KA_H, KA_SIGN_Y, KA_TOP_Y } from '../art/keyart';
 import { CutSettings } from '../systems/cuts';
 import { goMorning } from '../systems/flow';
@@ -13,7 +13,7 @@ import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { PersonaCard } from '../ui/persona-card';
 import { ScrollArea } from '../ui/scroll-area';
 import { openSettings } from '../ui/settings-panel';
-import { UNLOCK, freshUnlocks, isUnlocked, progress } from '../systems/unlocks';
+import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress } from '../systems/unlocks';
 import { KA_HEROES, KeyArtView } from '../ui/keyart-view';
 
 type Obj = Phaser.GameObjects.GameObject & { x: number; y: number; alpha: number; scaleX: number };
@@ -105,9 +105,10 @@ export class TitleScene extends Phaser.Scene {
       MAX_GAP = 150,
       PEEK = 30;
     // açık personalar üstte (ilk ekranı Pınar ve Serkan doldurur), kilitliler kaydırınca
-    const ORDER: PersonaId[] = ['pinar', 'serkan', 'mahmut', 'ibo'],
-      open = ORDER.filter((id) => isUnlocked(id, Save.data)),
-      shut = ORDER.filter((id) => !isUnlocked(id, Save.data)),
+    // alt bölüm: önce açılmış ama henüz oynanamayanlar ("Yakında"), sonra kilitliler (kolaydan zora)
+    const open = ORDER.filter((id): id is PersonaId => isPlayable(id) && isUnlocked(id, Save.data)),
+      soon = ORDER.filter((id) => !isPlayable(id) && isUnlocked(id, Save.data)),
+      shut = [...soon, ...ORDER.filter((id) => !isUnlocked(id, Save.data))],
       FEAT = Math.min(2, open.length),
       peek = shut.length || open.length > FEAT ? PEEK : 0;
     // Kapak: kahraman kafaları yazının altında; 24. kat tabelası güvenli alanın altında görünmeli,
@@ -148,22 +149,24 @@ export class TitleScene extends Phaser.Scene {
     //     altında, yalnızca kaydırınca görünür (başlık ilk ekranın altından uç verir) ---
     const area = new ScrollArea(this, cx - cw / 2 - 4, y, cw + 8, cardsEnd - y);
     const GAP = Phaser.Math.Clamp((area.h - peek) / FEAT, MIN_GAP, MAX_GAP),
-      LGAP = 72,
+      LGAP = 86,
       gate = (p: Phaser.Input.Pointer) => area.tapOk(p);
     const cards: PersonaCard[] = [];
     let cy = 0;
-    const add = (id: PersonaId, h: number, gap: number) => {
+    const add = (id: AnyPersonaId, h: number, gap: number) => {
+      const state = !isUnlocked(id, Save.data) ? 'locked' : isPlayable(id) ? 'open' : 'soon';
       const card = new PersonaCard(this, {
         id,
         cx,
         cy: cy + h / 2,
         w: cw,
         h,
-        locked: !isUnlocked(id, Save.data),
+        state,
         hint: UNLOCK[id]?.hint ?? '',
         progress: progress(id, Save.data),
         gate,
         onTap: () => {
+          if (!isPlayable(id)) return;
           this.persona = id;
           Haptic.select();
           refresh();
