@@ -3,7 +3,7 @@ import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
-import { BOSSC, ED, EVOS, PD, WD, clockStr } from '../data';
+import { BOSSC, ED, EVOS, PD, PERKS, PERSONA, WD, clockStr } from '../data';
 import { Save } from '../systems/save';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
@@ -37,11 +37,33 @@ function color(t: Phaser.GameObjects.Text, c: string) {
 }
 type FloatData = GameScene['floats'][number];
 
+/** üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç) */
+const HUD_H = 90;
+/** karakter renkleri: Pınar pembe telefon, Mahmut eski altın, İbrahim terminal mavisi, Serkan kartvizit yeşili */
+const PCOL: Record<string, string> = {
+  pinar: '#ff8fc8',
+  mahmut: '#e6b422',
+  ibo: '#4fd3ff',
+  serkan: '#5be0a3',
+};
+const HEART = ['.##.##.', '#+####-', '######-', '.####-.', '..##-..', '...-...'];
+const TICKET = ['#########', '#-------#', '.#+#+#+#.', '.#######.', '#-------#', '#########'];
+
 export class UIScene extends Phaser.Scene {
   private g!: GameScene;
   private clock!: Phaser.GameObjects.Text;
   private lvl!: Phaser.GameObjects.Text;
   private kills!: Phaser.GameObjects.Text;
+  private hpTxt!: Phaser.GameObjects.Text;
+  private xpLbl!: Phaser.GameObjects.Text;
+  private xpGlow!: Phaser.GameObjects.Rectangle;
+  private titleTxt!: Phaser.GameObjects.Text;
+  private hpW = 100;
+  private xpW = 100;
+  /** karakter rengi (HUD çerçevesi, ad) */
+  private pcol = 0xffd84d;
+  /** kart ekranında en son duyurulan kariyer unvanı */
+  private shownTitle = '';
   /** boss isim plakaları ve ekran dışı okları */
   private bossG!: Phaser.GameObjects.Graphics;
   private bossUi = new Map<
@@ -82,64 +104,14 @@ export class UIScene extends Phaser.Scene {
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
     const W = view(this).width,
-      sa = insets(),
-      hud0 = this.children.list.length;
-    this.add.rectangle(12, 14, W - 24, 9, 0x000000, 0.55).setOrigin(0);
-    this.xp = this.add.rectangle(13, 15, 0, 7, 0x5be0a3).setOrigin(0);
-    this.add.rectangle(12, 26, 120, 5, 0x000000, 0.55).setOrigin(0);
-    this.hp = this.add.rectangle(13, 27, 118, 3, 0x5be0a3).setOrigin(0);
-    this.clock = this.add
-      .text(W / 2, 44, '09:00', {
-        fontFamily: FONT_PIX,
-        fontSize: '34px',
-        fontStyle: '700',
-        color: COL.ink,
-        stroke: '#000',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5);
-    this.lvl = this.add.text(14, 36, 'SV 1', {
-      fontFamily: FONT_PIX,
-      fontSize: '15px',
-      color: COL.ink,
-      backgroundColor: '#00000088',
-      padding: { x: 8, y: 3 },
-    });
-    const chip = this.add.text(
-      14,
-      64,
-      this.g.tutorial ? 'EĞİTİM' : `${['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]}`,
-      {
-        fontFamily: FONT_PIX,
-        fontSize: '13px',
-        color: COL.postit,
-      },
-    );
-    // yer etiketi gün çipinin hemen sağında (EĞİTİM daha uzun)
-    this.add.text(chip.x + chip.width + 10, 64, '🦅 24 · KARTAL YUVASI', {
-      fontFamily: FONT_BODY,
-      fontSize: '11px',
-      fontStyle: '800',
-      color: '#e6b422',
-    });
-    this.kills = this.add
-      .text(W - 60, 36, '🎫 0', {
-        fontFamily: FONT_PIX,
-        fontSize: '15px',
-        color: COL.ink,
-        backgroundColor: '#00000088',
-        padding: { x: 8, y: 3 },
-      })
-      .setOrigin(1, 0);
-    // mola düğmesi (sağ üst)
-    const pb = this.add
-      .rectangle(W - 14, 36, 38, 30, 0x000000, 0.6)
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-    pb.on('pointerup', () => this.g.pause());
-    this.add
-      .text(W - 33, 51, 'II', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.ink })
-      .setOrigin(0.5);
+      sa = insets();
+    this.shownTitle = this.g.title;
+    this.pcol = parseInt((PCOL[this.g.persona] ?? '#ffd84d').slice(1), 16);
+    // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
+    this.add.rectangle(0, 0, W, HUD_H + sa.top, 0x0e0c16, 0.82).setOrigin(0);
+    this.add.rectangle(0, HUD_H + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
+    const hud0 = this.children.list.length;
+    this.buildHud(W, sa.top);
     // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
     for (const o of this.children.list.slice(hud0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
@@ -169,7 +141,7 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
     if (this.g.tutorial)
       this.add
-        .text(W0 - 14, 92 + sa.top, 'Eğitimi geç ›', {
+        .text(W0 - 14, HUD_H + 10 + sa.top, 'Eğitimi geç ›', {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '700',
@@ -199,7 +171,7 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
     this.ovG = this.add.graphics().setDepth(-1);
-    this.hudBottom = 84 + insets().top;
+    this.hudBottom = HUD_H + 6 + insets().top;
     this.g.events.on('chosen', onChosen);
     // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
     this.events.once('shutdown', () => {
@@ -208,6 +180,150 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('banner', onBanner);
       this.g.events.off('chosen', onChosen);
     });
+  }
+  /**
+   * Üst HUD (Cenk: "hangi karakterle oynadığım, terfiyi nereden anlıyorum"): hiyerarşi yukarıdan aşağı
+   * 1) kim: portre + lakaplı ad + kariyer unvanı | saat (asıl hedef 18:00) + gün · kat, mola
+   * 2) can: kalp + kırmızı çubuk + sayı | kapatılan ticket (pixel bilet)
+   * 3) terfi: sarı SV rozeti + sarı TERFİ çubuğu (dolunca parlar, "TERFİ HAZIR")
+   */
+  private buildHud(W: number, _top: number) {
+    const P = PERSONA[this.g.persona],
+      pc = PCOL[this.g.persona] ?? '#ffd84d',
+      pcN = parseInt(pc.slice(1), 16),
+      M = 10;
+    // 1) portre: idle karesinin baş-omuz kısmı, karakter renginde çerçeve
+    this.add.rectangle(M, 7, 40, 40, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
+    const fr = this.textures.getFrame('sp', `${P.spr}_idle_0`),
+      cw = Math.min(18, fr.realWidth),
+      cx = Math.max(0, Math.round(fr.realWidth / 2 - cw / 2) - 1);
+    this.add
+      .image(M + 2 - cx * 2, 9, 'sp', `${P.spr}_idle_0`)
+      .setOrigin(0)
+      .setCrop(cx, 0, cw, 18)
+      .setScale(2);
+    const nx = M + 48,
+      clockL = W - 58 - 74;
+    const name = this.add.text(nx, 7, P.lakap.toLocaleUpperCase('tr'), {
+      fontFamily: FONT_PIX,
+      fontSize: '15px',
+      fontStyle: '700',
+      color: pc,
+    });
+    for (let f = 14; name.width > clockL - nx - 6 && f >= 11; f--) name.setFontSize(f);
+    this.titleTxt = this.add.text(nx, 27, this.g.title, {
+      fontFamily: FONT_BODY,
+      fontSize: '12px',
+      fontStyle: '700',
+      color: COL.muted,
+    });
+    // saat + gün · kat (sağ), mola düğmesi
+    this.clock = this.add
+      .text(W - 58, 4, '09:00', {
+        fontFamily: FONT_PIX,
+        fontSize: '30px',
+        fontStyle: '700',
+        color: COL.ink,
+        stroke: '#000',
+        strokeThickness: 3,
+      })
+      .setOrigin(1, 0);
+    this.add
+      .text(
+        W - 58,
+        38,
+        (this.g.tutorial ? 'EĞİTİM' : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]) + ' · 24. KAT',
+        { fontFamily: FONT_PIX, fontSize: '10px', color: COL.muted },
+      )
+      .setOrigin(1, 0);
+    const pb = this.add
+      .rectangle(W - M, 9, 38, 34, 0x2a2438, 1)
+      .setOrigin(1, 0)
+      .setStrokeStyle(1, 0x4a4260)
+      .setInteractive({ useHandCursor: true });
+    pb.on('pointerup', () => this.g.pause());
+    this.add
+      .text(W - M - 19, 26, 'II', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.ink })
+      .setOrigin(0.5);
+    // 2) can: kalp + kırmızı çubuk + sayı; sağda ticket
+    const y2 = 54;
+    this.pixIcon(M + 1, y2, HEART, { r: 0xff4d5e, h: 0xffb3bb, d: 0x8a1f2c });
+    this.hpW = Math.round(W * 0.56) - (M + 20);
+    this.add
+      .rectangle(M + 20, y2, this.hpW + 2, 12, 0x000000, 0.7)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x5a2430);
+    this.hp = this.add.rectangle(M + 21, y2 + 1, this.hpW, 10, 0xff4d5e).setOrigin(0);
+    this.hpTxt = this.add
+      .text(M + 21 + this.hpW - 4, y2 + 6, '', {
+        fontFamily: FONT_PIX,
+        fontSize: '10px',
+        color: '#fff',
+        stroke: '#000',
+        strokeThickness: 3,
+      })
+      .setOrigin(1, 0.5);
+    this.pixIcon(W - 86, y2 + 1, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
+    this.kills = this.add
+      .text(W - 66, y2 + 6, '0', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.ink })
+      .setOrigin(0, 0.5);
+    // 3) terfi: SV rozeti + sarı çubuk
+    const y3 = 72;
+    this.add.rectangle(M, y3, 46, 14, COL.postitN).setOrigin(0);
+    this.lvl = this.add
+      .text(M + 23, y3 + 7, 'SV 1', {
+        fontFamily: FONT_PIX,
+        fontSize: '11px',
+        fontStyle: '700',
+        color: '#1b1724',
+      })
+      .setOrigin(0.5);
+    const xb = M + 50;
+    this.xpW = W - M - xb - 2;
+    this.xpGlow = this.add.rectangle(xb - 2, y3 - 2, this.xpW + 6, 18, COL.postitN, 0).setOrigin(0);
+    this.add
+      .rectangle(xb, y3, this.xpW + 2, 14, 0x000000, 0.7)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x6b5a1a);
+    this.xp = this.add.rectangle(xb + 1, y3 + 1, 0, 12, COL.postitN).setOrigin(0);
+    this.xpLbl = this.add
+      .text(xb + 6, y3 + 7, 'TERFİ', {
+        fontFamily: FONT_PIX,
+        fontSize: '10px',
+        color: '#fff',
+        stroke: '#000',
+        strokeThickness: 3,
+      })
+      .setOrigin(0, 0.5);
+  }
+  /** Küçük pixel simge (2 CSS px kare): '#' ana renk, '+' parlak, '-' koyu. */
+  private pixIcon(x: number, y: number, rows: string[], c: { r: number; h: number; d: number }) {
+    const g = this.add.graphics();
+    rows.forEach((row, j) =>
+      [...row].forEach((ch, i) => {
+        const col = ch === '#' ? c.r : ch === '+' ? c.h : ch === '-' ? c.d : -1;
+        if (col >= 0) g.fillStyle(col, 1).fillRect(x + i * 2, y + j * 2, 2, 2);
+      }),
+    );
+    return g;
+  }
+  private updateHud() {
+    const p = this.g.p,
+      hr = Math.max(0, p.hp / p.maxHp);
+    this.hp.width = this.hpW * hr;
+    this.hp.fillColor = hr > 0.25 || Math.floor(this.time.now / 250) % 2 ? 0xff4d5e : 0xffb3bb; // az canda yanıp söner
+    this.hpTxt.setText(String(Math.ceil(Math.max(0, p.hp))));
+    this.kills.setText(String(p.kills)); // kapatılan ticket (her düşman bir ticket)
+    this.lvl.setText('SV ' + p.level);
+    if (this.titleTxt.text !== this.g.title) this.titleTxt.setText(this.g.title);
+    const ready = this.g.pendingLv > 0,
+      r = ready ? 1 : Math.min(1, p.xp / p.xpNext),
+      pulse = 0.5 + 0.5 * Math.sin(this.time.now / 120);
+    this.xp.width = this.xpW * r;
+    this.xpLbl.setText(ready ? 'TERFİ HAZIR' : 'TERFİ');
+    // dolmak üzereyken (≥%85) ya da hazırken parlar
+    this.xpGlow.setAlpha(ready ? 0.35 + 0.35 * pulse : r >= 0.85 ? 0.15 + 0.2 * pulse : 0);
+    this.xp.fillColor = ready && pulse > 0.5 ? 0xfff3b0 : COL.postitN;
   }
   update() {
     const p = this.g.p;
@@ -227,11 +343,7 @@ export class UIScene extends Phaser.Scene {
     );
     this.drawOverlay();
     this.drawBossUi();
-    this.lvl.setText('SV ' + p.level);
-    this.kills.setText('🎫 ' + p.kills); // kapatılan ticket (her düşman bir ticket)
-    this.xp.width = (view(this).width - 26) * Math.min(1, p.xp / p.xpNext);
-    this.hp.width = 118 * Math.max(0, p.hp / p.maxHp);
-    this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
+    this.updateHud();
   }
   /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
   /** gösterilen mesai sonu kartı sayısı (test) */
@@ -838,6 +950,16 @@ export class UIScene extends Phaser.Scene {
         color: 0x8fb8ff,
       };
     }
+    if (o.kind === 'perk') {
+      const d = PERKS[this.g.persona][o.id];
+      return {
+        icon: d.icon,
+        name: d.name,
+        tag: d.max > 1 ? `ÖZEL · SV ${o.lv + 1}/${d.max}` : 'ÖZEL',
+        desc: d.desc[o.lv],
+        color: 0xf2a7ff,
+      };
+    }
     return o.amt > 100
       ? { icon: '🏖️', name: 'Yıllık İzin', tag: '', desc: 'Canın tamamen dolar.', color: 0x5be0a3 }
       : { icon: '🥯', name: 'Simit Molası', tag: '', desc: '40 can yenilenir.', color: 0x5be0a3 };
@@ -848,18 +970,34 @@ export class UIScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setDepth(20);
     this.cards = c;
     c.add(this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.88).setOrigin(0).setInteractive());
+    // başlık HUD şeridinin altında; unvan değiştiyse altında "Yeni unvan" satırı (kart açıkken bildirim görünmez)
+    const ty = Math.max(H * 0.2, this.hudBottom + 44),
+      newTitle = this.g.title !== this.shownTitle;
+    this.shownTitle = this.g.title;
     c.add(
       this.add
-        .text(W / 2, H * 0.2, opts[0]?.kind === 'evo' ? 'EVRİM!' : 'TERFİ!', {
+        .text(W / 2, ty, opts[0]?.kind === 'evo' ? 'EVRİM!' : 'TERFİ!', {
           fontFamily: FONT_PIX,
           fontSize: '46px',
           color: COL.postit,
         })
         .setOrigin(0.5),
     );
-    const cw = Math.min(380, W - 32);
+    if (newTitle)
+      c.add(
+        this.add
+          .text(W / 2, ty + 36, `Yeni unvan: ${this.g.title} · maaş aynı`, {
+            fontFamily: FONT_BODY,
+            fontSize: '14px',
+            fontStyle: '700',
+            color: PCOL[this.g.persona] ?? COL.ink,
+          })
+          .setOrigin(0.5),
+      );
+    const cw = Math.min(380, W - 32),
+      y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80));
     opts.forEach((o, i) => {
-      const y = H * 0.33 + i * 96;
+      const y = y0 + i * 96;
       const info = this.cardInfo(o);
       const card = this.add.container(W / 2, y);
       const bg = this.add.rectangle(0, 0, cw, 84, info.color).setAngle((i % 2 ? 1 : -1) * 0.8);

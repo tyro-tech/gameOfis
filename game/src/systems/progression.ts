@@ -1,4 +1,4 @@
-import { EVOS, PD, WD } from '../data';
+import { EVOS, PD, PERKS, WD } from '../data';
 import type { Rng } from './rng';
 
 /**
@@ -10,11 +10,14 @@ export interface Loadout {
   w: Record<string, number>;
   /** pasif id → seviye */
   pas: Record<string, number>;
+  /** karaktere özel ayrıcalık id → seviye */
+  perks?: Record<string, number>;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
   | { kind: 'w'; id: string; lv: number }
   | { kind: 'p'; id: string; lv: number }
+  | { kind: 'perk'; id: string; lv: number }
   | { kind: 'heal'; amt: number };
 
 export const MAX_WEAPONS = 6;
@@ -26,6 +29,8 @@ export const MAX_LV = 5;
  * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
  * - Ağırlık: sahip olunan silah 2,2 · pasif 1,6 · evrim pasifini tamamlayan yeni pasif 2 · personaya özel yeni silah 2,5 · diğer 1.
  * - `only` alanlı silahlar yalnızca o personaya gelir.
+ * - Karaktere özel ayrıcalık (PERKS[persona]): evrim kartı yoksa her terfide biri garanti (Cenk: "terfi karaktere
+ *   özel ve gerçekten işe yarar hissettirsin"); evrim varken ikinci sırada.
  * - Havuz biterse: Simit Molası (40) ve 3. sırada Yıllık İzin (tam can).
  */
 export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, persona?: string): Option[] {
@@ -33,7 +38,17 @@ export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, pers
   for (const v of EVOS)
     if ((l.w[v.w] ?? 0) >= MAX_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
-  const pool: (Exclude<Option, { kind: 'evo' | 'heal' }> & { wg: number })[] = [];
+  const own = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
+    ([id, d]) => (l.perks?.[id] ?? 0) < d.max,
+  );
+  let perk: Option | null = null;
+  if (own.length) {
+    const [id] = own[Math.floor(rng.next() * own.length)];
+    perk = { kind: 'perk', id, lv: l.perks?.[id] ?? 0 };
+  }
+  const fixed = out.length, // evrim kartı varsa hep ilk sırada
+    cap = perk ? 2 : 3;
+  const pool: (Exclude<Option, { kind: 'evo' | 'heal' | 'perk' }> & { wg: number })[] = [];
   const wc = Object.keys(l.w).length;
   for (const id in WD) {
     if (WD[id].evo || !implemented.has(id)) continue;
@@ -48,7 +63,7 @@ export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, pers
     if (lv < MAX_LV)
       pool.push({ kind: 'p', id, lv, wg: lv ? 1.6 : EVOS.some((v) => v.p === id && l.w[v.w]) ? 2 : 1 });
   }
-  while (out.length < 3 && pool.length) {
+  while (out.length < cap && pool.length) {
     let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),
       k = 0;
     for (; k < pool.length - 1; k++) {
@@ -58,6 +73,8 @@ export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, pers
     const { wg: _wg, ...o } = pool.splice(k, 1)[0];
     out.push(o);
   }
+  // karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)
+  if (perk) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, perk);
   while (out.length < 3) out.push({ kind: 'heal', amt: out.length === 2 ? 999 : 40 });
   return out;
 }
@@ -72,5 +89,6 @@ export function applyChoice(l: Loadout, o: Option): { evo?: (typeof EVOS)[number
   }
   if (o.kind === 'w') l.w[o.id] = (l.w[o.id] ?? 0) + 1;
   else if (o.kind === 'p') l.pas[o.id] = (l.pas[o.id] ?? 0) + 1;
+  else if (o.kind === 'perk') (l.perks ??= {})[o.id] = (l.perks[o.id] ?? 0) + 1;
   return {};
 }

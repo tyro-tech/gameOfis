@@ -44,6 +44,11 @@ describe('payout', () => {
     expect(fri.mult).toBe(4);
     expect(fri.why).toEqual(['Cuma çifte prim', 'Maaş yattı']);
   });
+  it('Fatura Kes ek primi tabana eklenir ve nedeni yazılır', () => {
+    const r = payout(run({ bonus: 12 }));
+    expect(r.base).toBe(Math.round(10 + 30 + 45 + 45 + 12));
+    expect(r.why[0]).toContain('+₺12');
+  });
   it('Cuma kaybı ×2 almaz', () => {
     expect(payout(run({ rule: 'cum', win: false })).mult).toBe(1);
   });

@@ -19,6 +19,8 @@ export interface RunResult {
   week?: number;
   /** GM fazla mesaide yenilmeden çıktı: ertesi gün "Müdür seni tanıyor" */
   gmLeft?: boolean;
+  /** Fatura Kes ayrıcalığıyla biriken ek prim (₺, çarpanlardan önce) */
+  bonus?: number;
 }
 export interface Pay {
   base: number;
@@ -47,10 +49,12 @@ export function weekScale(w: number) {
 /** Prim: etkisiz/24 + seviye×1,5 + saat payı×45 + kazanınca 45 (kısa mesaide yarısı). Cuma kazancı ve "Maaş yattı" ×2. */
 export function payout(r: RunResult, twistId?: string | null): Pay {
   const base = Math.round(
-    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * pace(r.quick).pay,
+    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * pace(r.quick).pay +
+      (r.bonus ?? 0),
   );
   let mult = 1;
   const why: string[] = [];
+  if (r.bonus) why.push(`Kesilen faturalar +₺${r.bonus}`);
   const wp = weekScale(r.week ?? 1).pay;
   if (wp > 1) {
     mult *= wp;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVOS, WD } from '../data';
+import { CAREER, EVOS, PERKS, WD, careerTitle } from '../data';
 import { applyChoice, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
 
@@ -80,5 +80,26 @@ describe('applyChoice', () => {
       expect(
         rollOptions({ w: { vipkart: 1 }, pas: {} }, r, ALL).some((o) => o.kind === 'w' && o.id === 'kart'),
       ).toBe(false);
+  });
+});
+
+describe('karaktere özel terfi (ayrıcalık)', () => {
+  it('her terfide bir kart personaya özel ayrıcalık; max olunca gelmez', () => {
+    const r = new Rng(5);
+    for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+      const l: Loadout = { w: { latte: 1 }, pas: {}, perks: {} };
+      for (let i = 0; i < 30; i++) {
+        const o = rollOptions(l, r, ALL, persona);
+        const perks = o.filter((x) => x.kind === 'perk');
+        expect(perks.length).toBeLessThanOrEqual(1);
+        if (perks[0]) applyChoice(l, perks[0]);
+      }
+      const P = PERKS[persona];
+      for (const [id, n] of Object.entries(l.perks!)) expect(n).toBeLessThanOrEqual(P[id].max);
+    }
+  });
+  it('unvan seviyeyle yükselir', () => {
+    expect(careerTitle('pinar', 1)).toBe(CAREER.pinar[0]);
+    expect(careerTitle('pinar', 99)).toBe(CAREER.pinar[CAREER.pinar.length - 1]);
   });
 });

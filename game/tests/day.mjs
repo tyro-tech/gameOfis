@@ -1038,7 +1038,7 @@ try {
     return { clockY: Math.round(U.clock.y), bannerBottom: Math.round(b.bottom), H: window.innerHeight };
   });
   ok(
-    sa.clockY === 44 + 47 && sa.bannerBottom <= sa.H - 34 && sa.bannerBottom >= sa.H - 34 - 30,
+    sa.clockY === 4 + 47 && sa.bannerBottom <= sa.H - 34 && sa.bannerBottom >= sa.H - 34 - 30,
     `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın üstünde (${sa.bannerBottom} ≤ ${sa.H - 34})`,
   );
 
