@@ -25,7 +25,8 @@ const SPRS = ['dakika', 'guard', 'kidemli', 'hediye', 'torpilli', 'fikir', 'm55'
 const REACHED: CutPanel = {
   sc: 'metro',
   meta: '07:55 · ÜNALAN',
-  t: 'Kapıdan fırlatıldın. Bir düğmen metrobüste kaldı. Buna kariyer denir.',
+  t: 'Kapıdan fırlatıldın. Ceketinin bir düğmesi metrobüste kaldı.',
+  q: 'Her sabah biraz eksik inersin. Buna kariyer denir.',
 };
 /** Prologda metrobüs paneline kadarki kısım eğitimden önce, kalanı sonra (Cenk: az oku, çok oyna). */
 export const TUT_AT = MORNING.findIndex((p) => p.sc === 'metro') + 1;
