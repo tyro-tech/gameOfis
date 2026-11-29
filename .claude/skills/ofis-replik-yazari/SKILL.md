@@ -1,9 +1,9 @@
 ---
-name: replik-yazari
-description: OF!İŞ için mizah/diyalog satırı yaz ya da düzelt (QUIP, REPLY, SAY, dialog.json, ara sahne panelleri). Persona ses kitabı, düşman sesleri, havuz hedefleri ve punch-up süreci. Yeni replik, ara sahne metni, boss sözü ya da prolog yazılırken kullan.
+name: ofis-replik-yazari
+description: OF!İŞ (ofis oyunu) için mizah/diyalog satırı yaz ya da düzelt (QUIP, REPLY, SAY, dialog.json, ara sahne panelleri). İngiliz kuruluğu + Türk ofis gerçekliği + Türk sosyal medya mizahı kalıpları; persona ses kitabı, düşman sesleri, havuz hedefleri ve punch-up süreci. Yeni replik, ara sahne metni, boss sözü ya da prolog yazılırken kullan.
 ---
 
-# Replik yazarı (OF!İŞ)
+# OF!İŞ replik yazarı
 
 Kaynaklar: `docs/PLAN-ICERIK-V3.md` §1–4. Araştırma notları: Valve "AI-driven Dynamic Dialog" (Ruskin, GDC 2012), Hades bark sistemi, West of Loathing (GDC 2018), James Cary'nin gag-pass kuralları, BBC/Game Accessibility altyazı normları.
 
@@ -15,6 +15,27 @@ Kaynaklar: `docs/PLAN-ICERIK-V3.md` §1–4. Araştırma notları: Valve "AI-dri
 - **Hedef kurum ve sistem** (onay zinciri, performans kotası, reply-all), **kimlik asla** (köken, din, cinsiyet, beden, engellilik, yaş). Mahmut yaşlı görünmez: yaş esprisi yok, kıdem esprisi var.
 - **Gerçek kişi ya da marka yok.** Yeni satırlarda platform adı da yok: "profilime yazarım" ve "story" serbest, marka adı değil.
 - **Güncel/topikal gönderme yok** (çabuk eskir); genel ofis gerçekliği kalıcıdır.
+
+## 1b. Türk sosyal medya mizahı (kalıplar, meme'ler değil)
+
+Kuruluğun üstüne yerel internet dilinin **yapısını** ekle; tek tek meme ve güncel olaylar çabuk eskir, kalıplar kalır.
+
+| Kalıp | Nasıl kullanılır | Oyundan örnek |
+|---|---|---|
+| **"kimse: / ben:"** (istenmeyen tepki) | Kimsenin sormadığı bir şeye aşırı tepki; balonda tek satıra sıkıştır | "Kimse sormadı. Ben: 'Yetkinliğim var.'" |
+| **"POV:" / durum anlatımı** | Oyuncuyu sahnenin içine koy; ara sahne ve banner'da | "POV: 17:59, laptop kapalı, müdür kapıda." |
+| **Abartı ile kuruluk çarpışması** | Felaketi küçümse, önemsizi büyüt (Türk sosyal medyası abartır; biz ters çeviririz) | "Ölüyorum şu an. Mecaz değil." |
+| **Kendini ifşa / itiraf** ("itiraf ediyorum…", "benim de bir…") | Personanın küçük, utanç verici gerçeği | "İtiraf: toplantıda sessize alınmayı bekledim." |
+| **Yeni korkum / yeni hedefim** | Absürt güncel kaygı | "Yeni korkum: 'kısa bir şey.'" |
+| **Ünlem yerine nokta.** | Coşkulu cümleyi noktayla bitir: duygusuzluk espri olur | "Terfi aldım. Harika. Çok mutluyum." |
+| **"aşırı", "efsane", "acayip"** (ölçülü) | Pınar ve Serkan'ın ağzında, en çok satır başına bir | "Aşırı verimli bir gün. Hiçbir şey yapmadım." |
+| **Resmî dil ile gündelik dilin çarpışması** | Kurum dilini (Sayın, iletilmiştir, bilginize) sıradan duruma uygula | "Sayın çay, varlığınız tarafımıza iletilmiştir." |
+| **Tekrarın kırılması** (üçlü kural) | İki normal, üçüncü ters | "Kahve. Kahve. Emeklilik." |
+
+Kurallar:
+- Kalıp yalnızca personaya uyuyorsa kullanılır: Pınar ve Serkan sosyal medyacı, Mahmut kalıbı yanlış kullanır (komik), İbo kalıba girmez (teknik kuruluk).
+- Argo ve küfür yok, Türkçe karakter doğru (ı, ğ, ş), BÜYÜK HARF bağırma yok (en çok tek kelime).
+- Marka ve platform adı yok ("story", "paylaşım", "takip" serbest).
 
 ## 2. Uzunluk ve okunabilirlik
 
