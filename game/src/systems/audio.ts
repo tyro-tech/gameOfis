@@ -79,6 +79,13 @@ class AudioEngine {
   attach(game: Phaser.Game) {
     const sm = game.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
     this.ac = sm.context ?? null;
+    // iOS sesi ancak bir kullanıcı dokunuşundan sonra açar: her dokunuşta (gerekirse) sesi uyandır
+    const wake = () => {
+      if (this.ac && this.ac.state !== 'running' && !this.muted && !document.hidden)
+        void this.ac.resume().catch(() => {});
+    };
+    document.addEventListener('pointerdown', wake, { passive: true });
+    document.addEventListener('touchend', wake, { passive: true });
     // uygulama arka plana geçince (ana ekran, kilit, başka uygulama) ses tamamen kesilsin; dönünce devam
     document.addEventListener('visibilitychange', () => {
       if (!this.ac) return;
@@ -88,7 +95,8 @@ class AudioEngine {
   }
   private ready() {
     if (!this.ac || this.muted) return false;
-    if (this.ac.state === 'suspended') void this.ac.resume();
+    // iOS: 'suspended' (dokunuştan önce) ya da 'interrupted' (arama, Siri, alarm sonrası) → yeniden başlat
+    if (this.ac.state !== 'running' && !document.hidden) void this.ac.resume().catch(() => {});
     return this.ac.state === 'running';
   }
 

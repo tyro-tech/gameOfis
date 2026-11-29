@@ -7,7 +7,10 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
+
+// OFIS_BROWSER=webkit → Safari motoru (iOS'taki WKWebView ile aynı) + iPhone 15 Pro öykünmesi (DPR 3, dokunmatik)
+const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -32,9 +35,17 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg);
 };
 const errs = [];
-const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const b =
+  ENGINE === 'webkit'
+    ? await webkit.launch()
+    : await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+console.log('motor:', ENGINE);
 try {
-  const pg = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const pg = await b.newPage(
+    ENGINE === 'webkit'
+      ? { ...devices['iPhone 15 Pro'] }
+      : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
+  );
   pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
   pg.on('console', (m) => {
     if (m.type() === 'error') errs.push(m.text());
@@ -741,6 +752,13 @@ try {
     window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 43, manual: true }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  // iOS sesi ancak dokunuştan sonra açar: bir dokunuş (WebKit'te dokunmatik öykünme)
+  if (ENGINE === 'webkit') await pg.touchscreen.tap(20, 300);
+  else await pg.mouse.click(20, 300);
+  // WebKit'te ses bağlamının uyanması birkaç yüz ms sürer (cihazda da öyle): uyanana kadar bekle
+  await pg
+    .waitForFunction(() => window.__ofis.sound.context?.state === 'running', null, { timeout: 5000 })
+    .catch(() => {});
   const snd = await pg.evaluate(async () => {
     const G = window.__ofis.scene.getScene('Game'),
       p = G.p;
@@ -907,10 +925,11 @@ try {
     G.banner('TEST', 'güvenli alan');
     await wait(400);
     const b = U.bannerBox.getBounds();
-    return { clockY: Math.round(U.clock.y), bannerBottom: Math.round(b.bottom), H: g.scale.height };
+    // CSS piksel karşılaştırması (tuval cihaz çözünürlüğünde, UI kamerası DPR yakınlaştırmalı)
+    return { clockY: Math.round(U.clock.y), bannerBottom: Math.round(b.bottom), H: window.innerHeight };
   });
   ok(
-    sa.clockY === 44 + 47 && sa.bannerBottom <= sa.H - 34,
+    sa.clockY === 44 + 47 && sa.bannerBottom <= sa.H - 34 && sa.bannerBottom >= sa.H - 34 - 30,
     `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın üstünde (${sa.bannerBottom} ≤ ${sa.H - 34})`,
   );
 

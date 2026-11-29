@@ -70,10 +70,10 @@ export class ShopScene extends Phaser.Scene {
       .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '20px', color: COL.postit })
       .setOrigin(1, 0);
     this.rows = this.add.container(0, y);
-    this.render();
     // başlık bloğu çentik payı kadar aşağı (satırlar container içinde, o da kayar)
     for (const o of this.children.list.slice(n0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
+    this.render(); // kaydırmadan sonra: satır yüksekliği gerçek konuma göre hesaplansın
     button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', () =>
       this.weekend ? goMorning(this, this.persona) : toTitle(this),
     );
@@ -98,6 +98,15 @@ export class ShopScene extends Phaser.Scene {
       left = W / 2 - cw / 2;
     this.gold.setText(`₺${Save.data.gold.toLocaleString('tr')}`);
     this.rows.removeAll(true);
+    // satır yüksekliği alana göre (iPhone SE'de 8 satır düğmenin altında kalıyordu)
+    const { height: H } = view(this),
+      n = Object.keys(UPG).length,
+      btnTop = H - 46 - insets().bottom - 25,
+      RH = Math.min(60, Math.floor((btnTop - 8 - this.rows.y) / n)),
+      tight = RH < 54,
+      ny = tight ? 4 : 7,
+      dy = tight ? 21 : 25,
+      ly = tight ? 34 : 39;
     let y = 0;
     for (const id in UPG) {
       const u = UPG[id],
@@ -105,20 +114,23 @@ export class ShopScene extends Phaser.Scene {
         max = lv >= u.max,
         cost = Save.cost(id),
         can = !max && Save.data.gold >= cost;
-      const bg = this.add.rectangle(left, y, cw, 54, 0x1e1a2b).setOrigin(0).setStrokeStyle(1, 0x3a3450);
-      const ic = this.add.text(left + 10, y + 27, u.icon, { fontSize: '22px' }).setOrigin(0, 0.5);
-      const nm = this.add.text(left + 44, y + 7, u.name, {
+      const bg = this.add
+        .rectangle(left, y, cw, RH - 6, 0x1e1a2b)
+        .setOrigin(0)
+        .setStrokeStyle(1, 0x3a3450);
+      const ic = this.add.text(left + 10, y + (RH - 6) / 2, u.icon, { fontSize: '22px' }).setOrigin(0, 0.5);
+      const nm = this.add.text(left + 44, y + ny, u.name, {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '800',
         color: COL.ink,
       });
-      const ds = this.add.text(left + 44, y + 25, u.desc, {
+      const ds = this.add.text(left + 44, y + dy, u.desc, {
         fontFamily: FONT_BODY,
         fontSize: '11.5px',
         color: COL.muted,
       });
-      const lvl = this.add.text(left + 44, y + 39, '■'.repeat(lv) + '□'.repeat(u.max - lv), {
+      const lvl = this.add.text(left + 44, y + ly, '■'.repeat(lv) + '□'.repeat(u.max - lv), {
         fontFamily: FONT_BODY,
         fontSize: '9px',
         color: COL.postit,
@@ -126,10 +138,10 @@ export class ShopScene extends Phaser.Scene {
       const bw = 78,
         bx = left + cw - bw / 2 - 8;
       const bb = this.add
-        .rectangle(bx, y + 27, bw, 34, can ? COL.postitN : 0x2a2540)
+        .rectangle(bx, y + (RH - 6) / 2, bw, Math.min(34, RH - 14), can ? COL.postitN : 0x2a2540)
         .setStrokeStyle(1, can ? 0xc9a227 : 0x3a3450);
       const bt = this.add
-        .text(bx, y + 27, max ? 'TAMAM' : `₺${cost}`, {
+        .text(bx, y + (RH - 6) / 2, max ? 'TAMAM' : `₺${cost}`, {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
@@ -141,7 +153,7 @@ export class ShopScene extends Phaser.Scene {
           if (Save.buy(id)) this.render();
         });
       this.rows.add([bg, ic, nm, ds, lvl, bb, bt]);
-      y += 60;
+      y += RH;
     }
   }
 }
