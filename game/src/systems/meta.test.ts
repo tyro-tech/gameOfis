@@ -117,3 +117,29 @@ describe('hafta zorluğu', () => {
     expect(sv.day).toBe(1);
   });
 });
+
+describe('personaya özel twist', () => {
+  it("her oynanabilir personanın en az 3 özel twist'i var ve %60 civarı öne çıkar", () => {
+    for (const p of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+      expect(TWISTS.filter((t) => t.who === p).length).toBeGreaterThanOrEqual(3);
+      const r = new Rng(9);
+      let own = 0;
+      for (let i = 0; i < 2000; i++) if (pickTwist(p, null, r).who === p) own++;
+      expect(own / 2000).toBeGreaterThan(0.6);
+      expect(own / 2000).toBeLessThan(0.85);
+    }
+  });
+  it('fatura o günün primini %50 artırır', () => {
+    const base = payout(run()),
+      f = payout(run(), 'fatura');
+    expect(f.total).toBe(Math.round(base.base * 1.5));
+    expect(f.why).toContain('Fatura ödendi');
+  });
+  it("başka personanın özel twist'i gelmez", () => {
+    const r = new Rng(4);
+    for (let i = 0; i < 500; i++) {
+      const t = pickTwist('serkan', null, r);
+      expect(!t.who || t.who === 'serkan').toBe(true);
+    }
+  });
+});

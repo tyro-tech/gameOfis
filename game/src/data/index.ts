@@ -200,4 +200,9 @@ export const clockStr = (t: number): string => {
   const m = 540 + Math.floor((540 * Math.min(Math.max(t, 0), T_END)) / T_END);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
-export const xpNeed = (l: number) => Math.round(5 + (l - 1) * 10 + Math.pow(l - 1, 1.85));
+/**
+ * Seviye için gereken puan. İlk seviyeler ucuz (Cenk: "insanları ilk dakikada yakala"): 1→3, 2→11, 3→24,
+ * 4'ten sonra eski eğri. early=false (metrobüs eğitimi) eski eğri: TERFİ adımı yolcular bitince gelsin.
+ */
+export const xpNeed = (l: number, early = true) =>
+  Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2.25)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));

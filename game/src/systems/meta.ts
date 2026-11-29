@@ -60,6 +60,10 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
     mult *= 2;
     why.push('Cuma çifte prim');
   }
+  if (twistId === 'fatura') {
+    mult *= 1.5;
+    why.push('Fatura ödendi');
+  }
   if (twistId === 'maas') {
     mult *= 2;
     why.push('Maaş yattı');
@@ -67,10 +71,12 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   return { base, mult, total: Math.round(base * mult), why };
 }
 
-/** Akşam twist'i: personaya uygun olanlardan, dünküyle aynı olmayan rastgele biri. */
+/** Akşam twist'i: dünküyle aynı olmayan; %60 ihtimalle personaya özel olanlardan (her karaktere özel hikâye). */
 export function pickTwist(persona: string, lastTwist: string | null, rng: Rng): Twist {
-  const pool = TWISTS.filter((x) => (!x.who || x.who === persona) && x.id !== lastTwist);
-  return rng.pick(pool);
+  const ok = (x: Twist) => x.id !== lastTwist,
+    own = TWISTS.filter((x) => x.who === persona && ok(x)),
+    pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x));
+  return own.length && rng.next() < 0.6 ? rng.pick(own) : rng.pick(pool);
 }
 
 /**

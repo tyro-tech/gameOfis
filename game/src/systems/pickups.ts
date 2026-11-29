@@ -46,7 +46,7 @@ export function applyPick(s: GameScene, k: PickKind) {
   s.picked[k] = (s.picked[k] ?? 0) + 1;
   Audio.sfx('pickup');
   if (k === 'cay') {
-    const h = s.mod === 'murat' ? 60 : 30;
+    const h = s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30; // twist: Murat Bey döndü / küs
     p.hp = Math.min(p.maxHp, p.hp + h);
     s.floatText(p.x, p.y - 30, `+${h} çay`, '#ff9a7a');
     s.speech.quip('cay', 0.2, 0.5);

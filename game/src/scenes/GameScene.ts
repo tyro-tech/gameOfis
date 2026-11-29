@@ -13,6 +13,7 @@ import {
   DAYS,
   NEXTFX,
   ease,
+  EASE,
   xpNeed,
   type DayEvent,
   type PersonaId,
@@ -240,6 +241,8 @@ export class GameScene extends Phaser.Scene {
   over = false;
   choosing = false;
   pendingLv = 0;
+  /** bir sonraki terfi ekranının açılabileceği an (rt) */
+  lvlReady = 0;
   /** level-up'ta sunulan kartlar (UI ve headless test okur) */
   options: Option[] = [];
   p!: Player;
@@ -330,6 +333,7 @@ export class GameScene extends Phaser.Scene {
       over: false,
       choosing: false,
       pendingLv: 0,
+      lvlReady: 0,
       options: [],
       en: [],
       bosses: [],
@@ -387,7 +391,7 @@ export class GameScene extends Phaser.Scene {
       magnet: 26,
       level: 1,
       xp: 0,
-      xpNext: xpNeed(1),
+      xpNext: xpNeed(1, !this.tutorial),
       kills: 0,
       regen: 0,
       dmgMul: 1,
@@ -397,7 +401,7 @@ export class GameScene extends Phaser.Scene {
       face: 1,
       moving: false,
       hurt: 0,
-      revive: (P.revive || 0) + Save.up('rapor'),
+      revive: (P.revive || 0) + Save.up('rapor') + (this.mod === 'vazgecilmez' ? 1 : 0),
       freeze: 0,
     };
     this.recompute();
@@ -467,18 +471,28 @@ export class GameScene extends Phaser.Scene {
     const p = this.p,
       L = (id: string) => this.pas[id] || 0,
       P = PERSONA[this.persona];
-    p.cdMul = Math.pow(0.92, L('espresso')) * (P.cdMul ?? 1);
     const m = this.mod;
+    p.cdMul = Math.pow(0.92, L('espresso')) * (P.cdMul ?? 1) * (m === 'uykusuzgece' ? 0.85 : 1);
     p.spd = P.spd * (1 + 0.1 * L('ayakkabi')) * (1 + 0.05 * Save.up('yol')) * (m === 'kpss' ? 0.9 : 1);
     p.regen = 0.3 * L('tepsi') + 0.1 * Save.up('yemek') + (m === 'kahve' ? 0.3 : 0);
-    p.magnet = 26 * (1 + 0.35 * L('linkedin')) * (1 + 0.12 * Save.up('premium')) * (P.magnet ?? 1);
+    p.magnet =
+      26 *
+      (1 + 0.35 * L('linkedin')) *
+      (1 + 0.12 * Save.up('premium')) *
+      (P.magnet ?? 1) *
+      (m === 'network' ? 1.4 : 1);
     p.areaMul = 1 + 0.12 * L('monitor');
-    p.dmgMul = (1 + 0.12 * L('terfi')) * (1 + 0.06 * Save.up('prim'));
-    p.dtk = P.dmgTaken * (1 - 0.04 * Save.up('kidem'));
+    p.dmgMul =
+      (1 + 0.12 * L('terfi')) *
+      (1 + 0.06 * Save.up('prim')) *
+      (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1);
+    p.dtk = P.dmgTaken * (1 - 0.04 * Save.up('kidem')) * (m === 'mecbur' ? 0.85 : 1);
     const old = p.maxHp;
     // twist etkileri: uykusuz -%10, KPSS hayali +%20
     p.maxHp = Math.round(
-      (P.hp + 10 * Save.up('sigorta')) * (m === 'uyku' ? 0.9 : 1) * (m === 'kpss' ? 1.2 : 1),
+      (P.hp + 10 * Save.up('sigorta')) *
+        (m === 'uyku' || m === 'kiskanc' || m === 'uykusuzgece' ? 0.9 : 1) *
+        (m === 'kpss' ? 1.2 : 1),
     );
     if (p.maxHp > old) p.hp += p.maxHp - old;
   }
@@ -502,7 +516,11 @@ export class GameScene extends Phaser.Scene {
   /** Zombi rolü: ağırlıklı rastgele; öğleden sonra %3 direktör; bazen rolsüz (beyaz yakalı ya da klasik gri). */
   pickRole(): string | undefined {
     if (this.t >= 360 && this.rng.next() < 0.03) return 'direktor';
-    const pool = ROSTER.filter((r) => r.w > 0),
+    // twist: "stajyerler her yerde" → stajyer ağırlığı üç kat
+    const pool = ROSTER.filter((r) => r.w > 0).map((r) => ({
+        ...r,
+        w: r.w * (this.mod === 'stajyer' && r.id === 'stajyer' ? 3 : 1),
+      })),
       total = pool.reduce((a, r) => a + r.w, 0) + 4; // +4: rolsüz
     let k = this.rng.next() * total;
     for (const r of pool) if ((k -= r.w) < 0) return r.id;
@@ -927,7 +945,11 @@ export class GameScene extends Phaser.Scene {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && this.en.length < 220; i++)
         this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo()));
-      this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / (this.ws.ease ? ease(this.t) : 1) / this.ws.spawn;
+      // ilk dakika kalabalık ve hızlı (zayıf zombiler, bol puan); işe alışma yalnızca temas hasarını kısar,
+      // doğmayı az kısar (Cenk: "yavaş ve ağırkanlı olursak insanları yakalayamayız")
+      const rush = this.t < 150 ? 0.55 : 1,
+        spawnEase = this.ws.ease ? 0.8 + 0.2 * Math.min(1, this.t / EASE.t) : 1;
+      this.spawnT = (Math.max(0.16, 1 - this.t * 0.001) * rush) / spawnEase / this.ws.spawn;
     }
     // input
     let ix = 0,
@@ -1002,12 +1024,15 @@ export class GameScene extends Phaser.Scene {
         p.hp = p.maxHp * 0.6;
       } else return this.end(false);
     }
-    while (p.xp >= p.xpNext) {
+    // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste, değeri ucuzluyor"): adım başına en çok 1 seviye,
+    // kuyrukta en çok 1 bekleyen terfi; taşan puan bir sonraki seviyenin yarısını geçmez
+    if (p.xp >= p.xpNext && this.pendingLv < 1) {
       p.xp -= p.xpNext;
       p.level++;
-      p.xpNext = xpNeed(p.level);
+      p.xpNext = xpNeed(p.level, !this.tutorial);
       this.pendingLv++;
     }
+    if (p.xp > p.xpNext * 0.5 && this.pendingLv > 0) p.xp = p.xpNext * 0.5;
     // gün başlığı (prototipte 1,6 sn sonra): "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi)
     if (!this.dayBanner && !this.tut && this.rt >= 1.6) {
       this.dayBanner = true;
@@ -1017,7 +1042,8 @@ export class GameScene extends Phaser.Scene {
           DAYRULE[Save.dayIdx()].rule + (this.mod ? ' ' + NEXTFX[this.mod] : ''),
         );
     }
-    if (this.pendingLv > 0 && !this.choosing) this.openLevelUp();
+    // iki terfi ekranı arasında en az 3 sn oyun
+    if (this.pendingLv > 0 && !this.choosing && this.rt >= this.lvlReady) this.openLevelUp();
   }
 
   private updEnemies(dt: number) {
@@ -1215,7 +1241,11 @@ export class GameScene extends Phaser.Scene {
       }
       if (d < 7) {
         g.got = true;
-        p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul * (this.tut ? 1 : pace(this.quick).xp); // eğitimde terfi 7 yolcudan sonra gelsin
+        p.xp +=
+          (g.v + this.bank) *
+          PERSONA[this.persona].xpMul *
+          (this.tut ? 1 : pace(this.quick).xp) *
+          (this.mod === 'viral' ? 1.25 : 1); // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
         Audio.sfx('pick');
@@ -1551,6 +1581,7 @@ export class GameScene extends Phaser.Scene {
     if (o.kind !== 'evo' && this.rng.next() < 0.3) this.speech.quip('lvl', 0.4);
     this.speech.bossReact('lvl');
     this.pendingLv--;
+    this.lvlReady = this.rt + 3;
     this.choosing = false;
     this.options = [];
     this.events.emit('chosen');
