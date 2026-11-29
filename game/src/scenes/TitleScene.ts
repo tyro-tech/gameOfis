@@ -31,6 +31,12 @@ export class TitleScene extends Phaser.Scene {
       cx = W / 2,
       cw = Math.min(380, W - 32);
     this.cameras.main.setBackgroundColor(COL.bg);
+    // menü müziği (dosya varsa; iOS'ta ilk dokunuştan sonra başlar)
+    const menuMusic = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
+    this.events.once('shutdown', () => {
+      menuMusic.remove();
+      Audio.stopMusic();
+    });
     // --- üst blok ---
     let y = sa.top + (compact ? 10 : 22);
     const head = (text: string, style: Phaser.Types.GameObjects.Text.TextStyle, gap: number) => {
@@ -145,7 +151,10 @@ export class TitleScene extends Phaser.Scene {
       0,
       2,
       () => `🔊 Ses: ${Audio.muted ? 'kapalı' : 'açık'}`,
-      () => (Audio.muted = !Audio.muted),
+      () => {
+        Audio.muted = !Audio.muted;
+        if (Audio.muted) Audio.stopMusic();
+      },
     );
     opt(
       1,

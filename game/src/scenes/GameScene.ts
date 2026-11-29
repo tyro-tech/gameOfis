@@ -407,6 +407,7 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onVis);
     this.events.once('shutdown', () => {
+      Audio.stopMusic();
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
     });

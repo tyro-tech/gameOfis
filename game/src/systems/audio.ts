@@ -44,6 +44,23 @@ const LIMIT: Partial<Record<Sfx, number>> = {
   pickup: 0.1,
   swing: 0.12,
 };
+/**
+ * ElevenLabs ile üretilen ses dosyaları (istemler: tools/audio-prompts.json). `src/assets/audio/<ad>.mp3` (m4a/ogg/wav da olur)
+ * varsa o çalınır, yoksa aşağıdaki osilatör sesi. Dosya adı = Sfx adı ya da müzik adı (shift, boss, title).
+ */
+const FILES = import.meta.glob('../assets/audio/*.{mp3,m4a,ogg,wav}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+export const AUDIO_FILES: Record<string, string> = Object.fromEntries(
+  Object.entries(FILES).map(([k, url]) => [k.replace(/^.*\/|\.\w+$/g, ''), url]),
+);
+/** Dosyalı efektlerin ses düzeyi (osilatör sesleriyle aynı yükseklikte dursun diye kısık). */
+const VOL: Partial<Record<Sfx, number>> = { hit: 0.25, pick: 0.3, zap: 0.3, laser: 0.3, swing: 0.35 };
+const MUSIC_VOL = 0.35;
+type Track = 'shift' | 'boss' | 'title';
+
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 const BASS = [45, 45, 52, 45, 41, 41, 48, 41, 43, 43, 50, 43, 40, 40, 47, 40];
 const LEAD = [69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 0, 67, 69, 0, 0, 0];
@@ -52,6 +69,8 @@ const LEADB = [69, 72, 76, 72, 69, 72, 76, 79, 68, 71, 76, 71, 68, 71, 76, 80];
 
 class AudioEngine {
   private ac: AudioContext | null = null;
+  private game: Phaser.Game | null = null;
+  private track: { name: Track; snd: Phaser.Sound.BaseSound } | null = null;
   private last: Partial<Record<Sfx, number>> = {};
   private pc = 0;
   private noise: AudioBuffer | null = null;
@@ -75,8 +94,17 @@ class AudioEngine {
     }
   }
 
+  /** Var olan ses dosyalarını yükle (BootScene.preload). */
+  preload(scene: Phaser.Scene) {
+    for (const [name, url] of Object.entries(AUDIO_FILES)) scene.load.audio(`au_${name}`, url);
+  }
+  private has(name: string) {
+    return !!this.game?.cache.audio.exists(`au_${name}`);
+  }
+
   /** Phaser'ın ses bağlamını bağla (Boot'ta bir kez). */
   attach(game: Phaser.Game) {
+    this.game = game;
     const sm = game.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
     this.ac = sm.context ?? null;
     // iOS sesi ancak bir kullanıcı dokunuşundan sonra açar: her dokunuşta (gerekirse) sesi uyandır
@@ -124,13 +152,18 @@ class AudioEngine {
       this.last[n] = now;
     }
     this.played[n] = (this.played[n] ?? 0) + 1;
+    if (n === 'pick') this.pc = (this.pc + 1) % 14;
+    if (this.has(n)) {
+      // puan toplarken perde art arda yükselir (osilatör sesindeki gibi)
+      this.game!.sound.play(`au_${n}`, { volume: VOL[n] ?? 0.5, detune: n === 'pick' ? this.pc * 70 : 0 });
+      return;
+    }
     const T = this.tone.bind(this);
     switch (n) {
       case 'hit':
         T(220 + Math.random() * 80, now, 0.05, 'square', 0.02, 110);
         break;
       case 'pick':
-        this.pc = (this.pc + 1) % 14;
         T(660 + this.pc * 45, now, 0.06, 'sine', 0.04);
         break;
       case 'hurt':
@@ -202,6 +235,14 @@ class AudioEngine {
   music(st: MusicState) {
     if (!st.playing || !this.ready()) {
       this.next = 0;
+      this.track?.snd.pause();
+      return;
+    }
+    const want: Track = st.boss ? 'boss' : 'shift';
+    if (this.has(want) || (st.boss && this.has('shift'))) {
+      this.loop(this.has(want) ? want : 'shift', st.choosing ? 0.4 : 1);
+      // 17:55 Müdürü: saat dururken tik, dosyalı müzikte de
+      if (st.hold) this.tick();
       return;
     }
     const ac = this.ac!,
@@ -230,6 +271,31 @@ class AudioEngine {
       this.next += spb;
       this.step++;
     }
+  }
+
+  /** Dosyalı müzik: aynı parça sürer (duraklatılmışsa kaldığı yerden), farklıysa değişir. */
+  loop(name: Track, q = 1) {
+    if (!this.ready() || !this.has(name)) return;
+    const sm = this.game!.sound;
+    if (this.track?.name !== name) {
+      this.stopMusic();
+      this.track = { name, snd: sm.add(`au_${name}`, { loop: true, volume: MUSIC_VOL }) };
+      this.track.snd.play();
+    } else if (this.track.snd.isPaused) this.track.snd.resume();
+    else if (!this.track.snd.isPlaying) this.track.snd.play();
+    (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * q);
+    this.played.note = (this.played.note ?? 0) + 1;
+  }
+  stopMusic() {
+    this.track?.snd.destroy();
+    this.track = null;
+  }
+  private tickAt = 0;
+  private tick() {
+    const now = this.ac!.currentTime;
+    if (now - this.tickAt < 0.536) return;
+    this.tickAt = now;
+    this.tone(NOTE(81), now, 0.05, 'square', 0.02);
   }
 }
 

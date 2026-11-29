@@ -9,6 +9,7 @@ export class BootScene extends Phaser.Scene {
   }
   preload() {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
+    Audio.preload(this); // ElevenLabs dosyaları (varsa)
   }
   create() {
     Audio.attach(this.game);

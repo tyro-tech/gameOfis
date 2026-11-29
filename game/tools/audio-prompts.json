@@ -1,0 +1,56 @@
+{
+  "_": "ElevenLabs ile üretilen ses dosyalarının istemleri (tek kaynak). Anahtar = Audio.sfx adı / müzik adı; dosya: game/src/assets/audio/<anahtar>.mp3 (yoksa oyun osilatör sesini çalar). Stil: 8-bit/chiptune temel + ofis dokusu (zımba, faks, çay bardağı).",
+  "sfx": {
+    "hit": {
+      "sec": 0.5,
+      "prompt": "Short punchy 8-bit retro game hit sound, like a stapler snapping shut, dry, no reverb"
+    },
+    "pick": {
+      "sec": 0.5,
+      "prompt": "Tiny bright 8-bit coin blip, single high note, very short, retro arcade"
+    },
+    "hurt": { "sec": 0.5, "prompt": "Retro 8-bit player damage sound, low buzzy descending tone, short" },
+    "boom": {
+      "sec": 0.8,
+      "prompt": "Small 8-bit retro explosion mixed with an office printer paper jam crunch, short"
+    },
+    "swing": {
+      "sec": 0.5,
+      "prompt": "Quick whoosh of a lanyard ID card swung like a whip, short, retro game"
+    },
+    "lvl": { "sec": 1, "prompt": "Cheerful 8-bit level up jingle, fast ascending arpeggio, retro game" },
+    "evo": {
+      "sec": 1.5,
+      "prompt": "Triumphant 8-bit power-up evolution jingle with sparkle, ascending, retro game"
+    },
+    "boss": {
+      "sec": 1.5,
+      "prompt": "Ominous retro 8-bit boss warning sting, low square wave brass, office alarm tone"
+    },
+    "pickup": {
+      "sec": 0.6,
+      "prompt": "8-bit item pickup chime with a small ceramic tea glass clink, bright, short"
+    },
+    "zap": { "sec": 0.4, "prompt": "Short electric zap, 8-bit, static spark, retro game" },
+    "laser": { "sec": 0.8, "prompt": "Retro 8-bit laser pointer beam, thin high hum, short" },
+    "win": {
+      "sec": 2,
+      "prompt": "8-bit victory jingle, end of the workday, short cheerful fanfare, retro game"
+    },
+    "lose": { "sec": 2, "prompt": "8-bit game over jingle, sad descending notes, retro game" }
+  },
+  "music": {
+    "shift": {
+      "sec": 90,
+      "prompt": "Loopable instrumental 8-bit chiptune, elevator music gone slightly wrong, upbeat but anxious office workday, 120 bpm, minor key, square and triangle waves, no vocals"
+    },
+    "boss": {
+      "sec": 60,
+      "prompt": "Loopable instrumental 8-bit chiptune boss battle, fast 150 bpm, driving bass, corporate meeting dread, no vocals"
+    },
+    "title": {
+      "sec": 60,
+      "prompt": "Calm loopable instrumental 8-bit chiptune menu theme, lo-fi early morning office, sleepy commute mood, no vocals"
+    }
+  }
+}
