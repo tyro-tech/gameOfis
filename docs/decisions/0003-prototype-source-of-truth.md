@@ -1,5 +1,5 @@
 # 0003. Prototip içerik kaynağı, JSON export ile Phaser'a akış
-- Durum: Kabul (port bitince gözden geçirilecek)
+- Durum: Yerini aldı: 0010
 - Tarih: 2026-11 · Karar veren: Cenk
 
 ## Bağlam

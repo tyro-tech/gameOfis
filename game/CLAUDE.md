@@ -35,6 +35,6 @@ Port planındaki 8 dilim tamam. Sıradaki işler: `docs/PORT-PLAN.md` → "Port 
 ## Kod kuralları
 
 - game/: `strict` TS, `noUnused*` açık. Yeni silah = `WEAPONS`'a fonksiyon + JSON verisi; sihirli sayı yerine `WD[id]` dizileri.
-- `src/data/*.json` ELLE DÜZENLENMEZ; prototipten `npm run game:export` ile üretilir. Metin/denge değişikliği prototipte yapılır.
-- Port ederken davranış ve sayılar prototiple birebir aynı olmalı; fark gerekiyorsa önce Cenk'e sor.
+- `src/data/*.json` oyunun veri kaynağıdır (ADR 0010): metin ve denge doğrudan burada düzenlenir; yeni alan → `data/index.ts` tipleri. Mizah satırı eklemeden önce Cenk'e öner (`/satir`).
+- Yeni görseller kodla (`ui/pixelkit.ts`) ya da artist atlası (aynı kare adı varsa artist öncelikli). `npm run game:export` yalnızca donmuş prototipten atlası yeniler.
 - Bir sistem port edildiğinde yukarıdaki "Port durumu" listesini güncelle.

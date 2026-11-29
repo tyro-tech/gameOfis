@@ -20,10 +20,11 @@
 | --- | --- | --- |
 | 0001 | Phaser 3 + Vite + TypeScript, mobil paket Capacitor | Kabul |
 | 0002 | Fizik motoru yok: grid + itme | Kabul |
-| 0003 | Prototip içerik kaynağı, JSON export ile Phaser'a akış | Kabul |
+| 0003 | Prototip içerik kaynağı, JSON export ile Phaser'a akış | Yerini aldı: 0010 |
 | 0004 | Görsel stil: pixel art | Kabul |
 | 0005 | Git yalnızca yerel | Kabul |
 | 0006 | Kökte npm workspace + tek komutla kontrol | Kabul |
 | 0007 | ESLint + Prettier, prototip hariç; yerel pre-commit hook | Kabul |
 | 0008 | IT şirketi konsepti, Kartal Yuvası; İbo ve Serkan; gazete silah değil | Kabul |
 | 0009 | Ara sahne çizimleri ortak modülde (shared/cutscenes.js) | Kabul |
+| 0010 | Prototip donduruldu; JSON + Phaser tek kaynak | Kabul |

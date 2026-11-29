@@ -4,8 +4,8 @@ argument-hint: <bağlam, ör. "Bedo boss intro" veya "Murat Bey çay verirken">
 ---
 Bağlam: **$ARGUMENTS**
 
-Kök `CLAUDE.md` → "Mizah ve içerik" kurallarına uy: hedef sistem ve kurum, kimlik değil; gerçek kişi/marka yok; kısa, deadpan, Türkçe, kara ve kuru İngiliz usulü ofis mizahı.
+Kök `CLAUDE.md` → "Mizah ve içerik" kurallarına ve `docs/PLAN-ICERIK-V3.md` §1 (mizah anayasası) ile §2'ye (persona mizaçları) uy: hedef sistem ve kurum, kimlik değil; gerçek kişi/marka yok; kısa (balon ≤ 42, panel ≤ 90 karakter), deadpan, Türkçe; İngiliz kuruluğu × Türk ofis gerçekliği, son kelimede vur.
 
-1. Prototipte ilgili tabloyu (`SAY`, `REPLY`, `QUIP`, `LOSE`, `TWISTS`, `MORNING`/`EVENING` vb.) oku; mevcut tonu ve uzunluğu ölç.
-2. 5–8 aday satır öner; her birinin yanında hangi tabloya/anahtara gideceğini yaz.
-3. Dosyaya YAZMA. Cenk seçince prototipe ekle, `npm run check`, sonra `/export`.
+1. `game/src/data/` altındaki ilgili JSON'u (`say`, `reply`, `quip`, `lose`, `twists`, `morning`/`evening`, `mid` vb.) oku; mevcut tonu ve uzunluğu ölç.
+2. 5–8 aday satır öner; her birinin yanında hangi dosyaya/anahtara gideceğini yaz.
+3. Dosyaya YAZMA. Cenk seçince JSON'a ekle, `npm run check`.

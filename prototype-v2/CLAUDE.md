@@ -2,7 +2,9 @@
 
 Kök `CLAUDE.md` geçerli; bu dosya prototipte çalışırken ek bağlamdır.
 
-Prototip hızlı iterasyon içindir: yeni mekanik, mizah satırı ve denge önce burada denenir, Cenk telefonda oynar, onaylar, sonra `game/`'e port edilir. Port tamamlanınca prototip donacak (karar Cenk'te).
+> **DONDURULDU (ADR 0010, 2026-11-29).** Prototip artık değiştirilmez; içerik ve denge `game/src/data/*.json`'da, yeni mekanik doğrudan `game/`'de yapılır. Bu dosya geçmiş için duruyor.
+
+Prototip hızlı iterasyon içindi: yeni mekanik, mizah satırı ve denge önce burada denendi, Cenk telefonda oynadı, onayladı, sonra `game/`'e port edildi.
 
 ## Mimari (src/v2-game.js)
 

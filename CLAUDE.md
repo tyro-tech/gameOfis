@@ -22,7 +22,7 @@ The Game/
 │  ├─ decisions/             ← ADR'ler: neden böyle karar verdik (NNNN-baslik.md)
 │  ├─ PIXEL-ARTIST-BRIEF.md  ← dış pixel artist'e verilecek brief
 │  └─ CLAUDE-CODE-KICKOFF.md ← ilk oturumun görev listesi (tarihsel)
-├─ prototype-v2/             ← AKTİF PROTOTİP: tasarım ve içeriğin "source of truth"u (kendi CLAUDE.md'si var)
+├─ prototype-v2/             ← DONDURULMUŞ PROTOTİP (ADR 0010); referans, değiştirilmez
 │  ├─ index.html             ← BUILD ÇIKTISI, elle düzenleme
 │  ├─ src/v2-game.js         ← tüm oyun kodu (~120 KB, tek dosya)
 │  ├─ src/v2-src.html        ← HTML iskelet + CSS (ekranlar, HUD, modal'lar)
@@ -35,7 +35,7 @@ The Game/
 ```
 
 Canlı linkler (Cenk'in claude.ai hesabında):
-- Oynanabilir prototip v2.4: https://claude.ai/artifact/6AejrMRWTWUbsHcdmRxyMN
+- Oynanabilir prototip v2.4 (donduruldu, eski): https://claude.ai/artifact/6AejrMRWTWUbsHcdmRxyMN
 - GDD (canlı doc): https://claude.ai/artifact/LYHjYAwkKheF9xYPrUX6GF
 - Pixel Artist Brief (canlı doc): https://claude.ai/artifact/RmQ8V4RpNmPSvjKiQq6SQi
 
@@ -68,7 +68,7 @@ npm run game:typecheck
 npm run game:build     # game/dist/
 npm run game:unit      # Vitest birim testleri
 npm run game:test      # Phaser headless tam gün (önce game:build)
-npm run game:export    # prototipten atlas + JSON veri
+npm run game:export    # donmuş prototipten yalnızca sprite atlası (ADR 0010)
 npm run game:icons     # PWA/ana ekran ikonları (atlas'tan)
 npm run game:ios       # web build + Capacitor iOS'a kopyala (sonra: npm run game:ios:open → Xcode)
 npm run proto:serve    # prototipi http://localhost:8124'te sun (uygulama içi önizleme)
@@ -78,10 +78,9 @@ Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, g�
 
 ## 4. İki kod tabanı ve strateji
 
-- **prototype-v2** hızlı iterasyon içindir: yeni mekanik, mizah satırı, denge önce burada denenir, Cenk telefonda oynar, onaylanır.
-- **game/** üretim sürümüdür. Hedef: prototipteki tüm sistemleri tip güvenli, modüler biçimde Phaser'a taşımak; sonra Capacitor ile iOS/Android.
-- Veri tek kaynaktan akar: `game/tools/export-from-prototype.mjs` prototipi headless açıp `FR`/`SP` sprite canvas'larını atlasa (`public/assets/sprites.png/json`, 214 kare), `PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC` tablolarını `game/src/data/*.json`'a yazar. Metin/denge değişikliği prototipte yapılır, export ile Phaser'a akar.
-- Port tamamlanınca prototip donar; o noktadan sonra JSON ve Phaser tek kaynak olur (karar Cenk'te, GDD açık sorular).
+- **prototype-v2** DONDURULDU (ADR 0010, 2026-11-29): referans olarak durur, değiştirilmez.
+- **game/** tek kaynaktır: oyun kodu, veri (`game/src/data/*.json`, elle düzenlenir) ve yeni görseller (`game/src/ui/pixelkit.ts` ile kodla ya da artist atlası). Capacitor ile iOS/Android.
+- Atlas: `npm run game:export` donmuş prototipten yalnızca sprite atlasını üretir (`--data` verileri de prototipten ezer; kullanma). Yeni içerik ve denge değişikliği doğrudan JSON'da, mizah satırları `/satir` ile önce Cenk'e.
 
 ## 5. Kurallar (değiştirme, önce Cenk'e sor)
 
@@ -124,4 +123,4 @@ Dil (TR + EN?), gelir modeli, yayıncı hesabı (kişisel / yeni şirket), pixel
 - Cenk Türkçe konuşur; teknik terimler İngilizce kalır (component, build, sprite…). Doğrudan cevap sever, uzun özet sevmez.
 - Büyük değişiklikten önce kısa plan, sonra küçük commit'ler (Conventional Commits: `feat(game): …`, `fix(proto): …`).
 - Git yalnızca yerel; remote, push, GitHub kurma (Cenk'in kararı). `.claude/settings.json` push'u engeller.
-- Yeni mekanik → önce prototipte, Cenk oynar, onay → Phaser'a port.
+- Yeni mekanik → doğrudan `game/`'de, Cenk telefonda oynar (`npm run game:phone`), onaylar. Büyük içerik planı: `docs/PLAN-ICERIK-V3.md`.

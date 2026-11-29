@@ -5,7 +5,10 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 import { resolve } from 'node:path';
 
-const src = resolve(process.argv[2] || '../prototype-v2/index.html');
+// ADR 0010: prototip dondu; veri kaynağı game/src/data/*.json. Varsayılan: yalnızca atlas.
+// --data → veri tablolarını da prototipten yaz (elle yapılan JSON değişikliklerini EZER).
+const WRITE_DATA = process.argv.includes('--data');
+const src = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || '../prototype-v2/index.html');
 const out = resolve('public/assets');
 const dataOut = resolve('src/data');
 mkdirSync(out, { recursive: true });
@@ -92,14 +95,19 @@ const res = await page.evaluate(() => {
 });
 writeFileSync(resolve(out, 'sprites.png'), Buffer.from(res.png.split(',')[1], 'base64'));
 writeFileSync(resolve(out, 'sprites.json'), JSON.stringify(res.atlas));
-for (const [k, v] of Object.entries(res.data))
-// commit'li biçimle aynı olsun (yalnızca içerik farkı görünsün)
-{
-  const file = resolve(dataOut, k.toLowerCase() + '.json');
-  writeFileSync(
-    file,
-    await format(JSON.stringify(v, null, 1), { ...(await resolveConfig(file)), filepath: file }),
-  );
-}
-console.log('frames:', res.count);
+if (WRITE_DATA)
+  for (const [k, v] of Object.entries(res.data))
+  // commit'li biçimle aynı olsun (yalnızca içerik farkı görünsün)
+  {
+    const file = resolve(dataOut, k.toLowerCase() + '.json');
+    writeFileSync(
+      file,
+      await format(JSON.stringify(v, null, 1), { ...(await resolveConfig(file)), filepath: file }),
+    );
+  }
+console.log(
+  'frames:',
+  res.count,
+  WRITE_DATA ? '· veri tabloları da yazıldı' : '· yalnızca atlas (veri için --data)',
+);
 await browser.close();
