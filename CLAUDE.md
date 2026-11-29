@@ -11,7 +11,7 @@ Türk plaza hayatında geçen, Vampire Survivors tarzı, mobil öncelikli (iPhon
 
 ```
 The Game/
-├─ CLAUDE.md                 ← bu dosya
+├─ CLAUDE.md                 ← bu dosya (genel); alt klasörlerde ek CLAUDE.md'ler var
 ├─ README.md                 ← insanlar için kısa giriş
 ├─ package.json              ← kök script'ler + npm workspace (game/)
 ├─ scripts/run-proto-tests.mjs ← prototip test koşucusu
@@ -73,50 +73,7 @@ Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, g�
 - Veri tek kaynaktan akar: `game/tools/export-from-prototype.mjs` prototipi headless açıp `FR`/`SP` sprite canvas'larını atlasa (`public/assets/sprites.png/json`, 214 kare), `PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC` tablolarını `game/src/data/*.json`'a yazar. Metin/denge değişikliği prototipte yapılır, export ile Phaser'a akar.
 - Port tamamlanınca prototip donar; o noktadan sonra JSON ve Phaser tek kaynak olur (karar Cenk'te, GDD açık sorular).
 
-## 5. Prototip mimarisi (src/v2-game.js)
-
-Tek dosya, bölüm başlıkları `/* ---------------- <bölüm> ---------------- */` ile ayrılmış:
-
-| Bölüm | İçerik / anahtar fonksiyonlar |
-| --- | --- |
-| extra sprites | `mk(w,h,fn)` küçük sprite üretici, `SP` sözlüğü; `pers()`/`buildPers()` insan sprite'ları (hold: tray/note/phone/mug/bulb/env/laptop); `canSpr` (Çan Eğrisi), `bedo()` |
-| audio | `tone()`, `sfx(name)`; müzik: `musTick()` (prosedürel chiptune, boss'ta hızlanır) |
-| canvas / camera | düşük çözünürlüklü `low` canvas → tam sayı `K` ile büyütme; metin/balon/oklar yüksek çözünürlükte `overlay()` |
-| data | `PERSONA, WD (silahlar), PD (pasifler), ED (düşmanlar), EVOS, SAY, REPLY, QUIP, LOSE` |
-| meta | `DAYRULE, UPG (Özlük Hakları), TWISTS, NEXTFX`, kayıt `SV` (`localStorage of_save_v1`), `payout()` |
-| state | `newGame()`, `recompute()` (pasif + kalıcı hak + günlük mod etkileri) |
-| spawn / events | `spawn`, `pickType` (saate + gün kuralına göre ağırlık), `makeEvents()` zaman çizelgesi (t: 0–900), `boss()`, `ring()`, `storm()`, `hediye()`, `onayZinciri()` |
-| combat | `hitEnemy` (Bedo öğrenme, Torpilli zırhı), `kill`, `updWeapons` (silah `kind` = `WD[id].base||id`), `updShots` (mermi, beam, post, Çan bandı), `bossAI`, `updEnemies` (takip, kaçma, konga, kıdemli aurası) |
-| render | `render()` dünya; `overlay()` HUD üstü metin, boss okları/isim plakaları |
-| cutscenes | `SC` sahneleri (160×90), `MORNING`, `EVENING`, `MID`, `playCut`, `midCut` |
-| tutorial | `startTutorial`, `tutStep`, `tutDone`, `drawBus` (oynanabilir metrobüs) |
-| meta flow | `goMorning`, `morningShort`, `buildEvening` (twist paneli), `openShop`/`renderShop`, `endGame` (prim, gün ilerletme) |
-
-Saat: `t` 0→900 oyun saniyesi = 09:00→18:00; `clockStr(t)`. Kısa mesai `quick` = `S.scale=3`, XP ×3,2, boss HP ×0,6.
-
-## 6. game/ mimarisi
-
-- `src/main.ts` — Phaser config (pixelArt, `Scale.RESIZE`), sahneler: `Boot` (atlas + animasyonlar) → `Title` (persona) → `Game` (çekirdek döngü) + paralel `UI` (HUD, terfi kartları, mesai sonu).
-- `GameScene` fizik motoru KULLANMAZ: prototipteki grid + itme mantığı birebir TS'e taşındı (yüzlerce düşman için daha hızlı, deterministik). Kamera tam sayı zoom (`fitZoom`).
-- `systems/weapons.ts` — `WEAPONS[id](scene, id, levelIdx, dt)`; `IMPLEMENTED` seti terfi havuzunu filtreler.
-- `systems/save.ts` — şema prototiple aynı, anahtar `of_save_phaser_v1`.
-- `data/index.ts` — JSON'lara tipler.
-
-## 7. Port durumu (game/)
-
-Yapıldı: hareket (sürükle + WASD), kamera/zoom, düşman takibi + itişme + temas hasarı, Ice Latte/Gazete/Ataş/Çay/Kaşe, XP + terfi kartları + pasifler + Özlük Hakları etkileri, saat, kazan/kaybet, prim, konuşma balonları.
-
-Eksik (öncelik sırasıyla):
-1. Post-it Yörüngesi + Yaka Kartı, Kartvizit, Excel, Lazer, LinkedIn Postu + 6 evrim (`EVOS`)
-2. Olay zaman çizelgesi (`makeEvents`) + banner bildirimleri + Murat Bey NPC'si
-3. Özel düşman AI'ları: dakika (dondurma), bot/fikir (puan çalma), torpilli, kıdemli, hediye, onay zinciri
-4. Bosslar: Kuyruk (segment takibi), Çan Eğrisi, Bedo (öğrenme/bağışıklık, öfke), GM (dash + homing), 17:55 (saat durdurma) + boss intro kartı, ekran dışı oklar, isim plakaları
-5. `CutScene` sahnesi (SC panelleri 160×90; prototipteki çizim kodu canvas 2D → Phaser `CanvasTexture` ile aynen kullanılabilir)
-6. Meta: gün kuralları, twistler, sabah özeti, Hafta Sonu/dükkân sahnesi, kart yenileme
-7. Metrobüs eğitimi, müzik/sfx (Web Audio kodu taşınabilir)
-8. Capacitor iOS paketi, safe-area, haptics, PWA
-
-## 8. Kurallar (değiştirme, önce Cenk'e sor)
+## 5. Kurallar (değiştirme, önce Cenk'e sor)
 
 **Mizah ve içerik**
 - Hedef sistem ve kurum (toplantı, onay zinciri, performans eğrisi, torpil), kimlik DEĞİL. Etnik, dini, cinsiyet, engellilik esprisi yok.
@@ -133,17 +90,10 @@ Eksik (öncelik sırasıyla):
 - Level-up açılırken takılma olmamalı: overlay açıkken dünya render'ı dondurulur, `backdrop-filter` yok.
 
 **Kod**
-- Prototipte `index.html`'i elle düzenleme; `src/` düzenle → `build.py`.
-- `v2-game.js`'te sahne çizim yardımcısı `px(g,x,y,w,h,c)` yazılır; build onu `bx`'e çevirir (motorun `px` imzası farklı). Elle `bx` yazma.
-- Motorun `W` (yürüyüş pozu) build'de `Wpose` olur; oyundaki `W` ekran genişliğidir.
-- `[hidden]{display:none!important}` kuralı şart (ekranlar `display:flex`).
-- Animasyon indeksi negatif olabilir → `Math.max(0, …)` koruması var; kaldırma.
-- Render listesinde NPC tespiti `!o.type` ile (bossların `st` alanı var; `o.st` kullanma).
-- Ara sahne yazı efekti interval'ı `cut` nesnesine bağlı; `playCut` öncekini temizler.
 - Her değişiklikten sonra `npm run check`; yeşil olmadan teslim etme.
-- game/: `strict` TS, `noUnused*` açık. Yeni silah = `WEAPONS`'a fonksiyon + JSON verisi; sihirli sayı yerine `WD[id]` dizileri.
+- Klasöre özel kurallar: `prototype-v2/CLAUDE.md`, `game/CLAUDE.md` (o klasörde çalışırken otomatik yüklenir).
 
-## 9. Verilmiş kararlar
+## 6. Verilmiş kararlar
 
 - Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey.
 - Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon) ve EYT Mahmut (siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli).
@@ -153,11 +103,11 @@ Eksik (öncelik sırasıyla):
 - Hafta yapısı Pazartesi–Cuma + hafta sonu dükkânı; kaybedince aynı gün tekrar (açık soru olarak duruyor).
 - Teknoloji: Phaser 3 + Vite + TS, mobil paket için Capacitor.
 
-## 10. Açık sorular (Cenk karar verecek)
+## 7. Açık sorular (Cenk karar verecek)
 
 Dil (TR + EN?), gelir modeli, yayıncı hesabı (kişisel / yeni şirket), pixel art üretimi (AI aracı mı freelance mı), hiciv dozunun sınırı, kaybedince gün ilerlesin mi, hafta 2+ zorluk eğrisi, kalan 3 personanın açılma ölçümü, Phaser'a geçişte prototipin dondurulma zamanı. Ayrıntı: `docs/GDD.md` → "Kararlar ve açık sorular".
 
-## 11. Çalışma şekli
+## 8. Çalışma şekli
 
 - Cenk Türkçe konuşur; teknik terimler İngilizce kalır (component, build, sprite…). Doğrudan cevap sever, uzun özet sevmez.
 - Büyük değişiklikten önce kısa plan, sonra küçük commit'ler (Conventional Commits: `feat(game): …`, `fix(proto): …`).
