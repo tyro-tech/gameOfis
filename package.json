@@ -9,16 +9,29 @@
     "game"
   ],
   "scripts": {
-    "setup": "npm install && npx playwright install chromium",
+    "setup": "npm install && npx playwright install chromium && git config core.hooksPath .githooks",
     "proto:build": "python3 prototype-v2/src/build.py",
     "proto:test": "node scripts/run-proto-tests.mjs",
     "game:dev": "npm run dev -w game",
     "game:typecheck": "npm run typecheck -w game",
     "game:build": "npm run build -w game",
     "game:export": "npm run export:assets -w game",
-    "check": "npm run proto:build && npm run proto:test && npm run game:build"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm run proto:build && npm run proto:test && npm run game:build"
   },
   "devDependencies": {
-    "playwright": "1.65.1"
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "globals": "17.14.0",
+    "playwright": "1.65.1",
+    "prettier": "3.10.1",
+    "typescript-eslint": "8.74.0"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
   }
 }

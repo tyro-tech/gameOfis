@@ -43,8 +43,11 @@ Canlı linkler (Cenk'in claude.ai hesabında):
 Hepsi repo kökünden. Kök `package.json` npm workspace'tir (`game/`), tek `node_modules` kökte durur. Node sürümü `.nvmrc` (24).
 
 ```bash
-npm run setup          # bir kez: npm install + Playwright Chromium
-npm run check          # TESLİM ÖNCESİ ŞART: proto build + 4 test + game typecheck/build
+npm run setup          # bir kez: npm install + Playwright Chromium + pre-commit hook (.githooks)
+npm run check          # TESLİM ÖNCESİ ŞART: lint + format + proto build + 4 test + game typecheck/build
+npm run lint           # ESLint (game/, scripts/); prototip hariç
+npm run format         # Prettier --write (prototip, md, üretilmiş JSON hariç)
+# pre-commit hook: değişen dosyalarda prettier + lint + typecheck (birkaç sn)
 
 # Prototip
 npm run proto:build    # = python3 prototype-v2/src/build.py → prototype-v2/index.html

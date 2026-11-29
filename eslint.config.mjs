@@ -1,0 +1,38 @@
+// ESLint flat config — game/ (TypeScript) + kök araç script'leri.
+// Prototip (prototype-v2), sprite-engine ve archive bilinçli olarak dışarıda: yoğun tek-dosya stili korunur.
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import globals from 'globals';
+import prettier from 'eslint-config-prettier';
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'prototype-v1/**',
+      'prototype-v2/**',
+      'sprite-engine/**',
+      'archive/**',
+      'Claude outputs/**',
+    ],
+  },
+  js.configs.recommended,
+  {
+    files: ['game/src/**/*.ts'],
+    extends: [...tseslint.configs.recommended],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      'no-constant-condition': ['error', { checkLoops: false }],
+      eqeqeq: ['error', 'smart'],
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'game/tools/**/*.mjs', '*.mjs', 'game/vite.config.ts'],
+    extends: [...tseslint.configs.recommended],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  prettier,
+);

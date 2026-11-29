@@ -49,11 +49,16 @@ for (const name of list) {
     r = r2.ok ? r2 : r;
   }
   summary.push({ name, status, secs: r.secs });
-  console.log(`${status.padEnd(5)} ${name} (${r.secs} sn)${status === 'FAIL' ? `  ${r.errLine ?? `çıkış kodu ${r.code}`}` : ''}`);
+  console.log(
+    `${status.padEnd(5)} ${name} (${r.secs} sn)${status === 'FAIL' ? `  ${r.errLine ?? `çıkış kodu ${r.code}`}` : ''}`,
+  );
   if (status === 'FAIL' || verbose) console.log(r.out.trim().split('\n').slice(-25).join('\n'));
 }
 
 const failed = summary.filter((s) => s.status === 'FAIL');
 const flaky = summary.filter((s) => s.status === 'FLAKY');
-console.log(`\n${summary.length - failed.length}/${summary.length} geçti` + (flaky.length ? `, kararsız: ${flaky.map((s) => s.name).join(', ')}` : ''));
+console.log(
+  `\n${summary.length - failed.length}/${summary.length} geçti` +
+    (flaky.length ? `, kararsız: ${flaky.map((s) => s.name).join(', ')}` : ''),
+);
 process.exit(failed.length ? 1 : 0);

@@ -24,3 +24,4 @@
 | 0004 | Görsel stil: pixel art | Kabul |
 | 0005 | Git yalnızca yerel | Kabul |
 | 0006 | Kökte npm workspace + tek komutla kontrol | Kabul |
+| 0007 | ESLint + Prettier, prototip hariç; yerel pre-commit hook | Kabul |
