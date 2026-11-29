@@ -240,6 +240,10 @@ export class GameScene extends Phaser.Scene {
   /** son hasarı veren düşman tipi (fesih metni için) */
   killer = 'zombie';
   private dayBanner = false;
+  /** açılış anları (Cenk: "mesai başı heyecanlı olsun, düşman sayısıyla değil senaryo ve replikle") */
+  private openSaid = false;
+  private firstKill = false;
+  private firstQ = false;
   over = false;
   choosing = false;
   pendingLv = 0;
@@ -382,6 +386,9 @@ export class GameScene extends Phaser.Scene {
       rerolls: Save.up('reroll'),
       killer: 'zombie',
       dayBanner: false,
+      openSaid: false,
+      firstKill: false,
+      firstQ: false,
       bubbleT: 3,
       floats: [],
       orbitSpr: [],
@@ -734,8 +741,41 @@ export class GameScene extends Phaser.Scene {
       default:
         break;
     }
-    if (ev.title) this.banner(ev.title, ev.sub ?? '');
+    if (ev.title) this.banner(ev.title, ev.subBy?.[this.persona] ?? ev.sub ?? '');
     if (ev.q) this.speech.quip(ev.q, 1.6, 0.85);
+  }
+  /**
+   * Açılışın ilk 10 saniyesi (mesai başı kancası): 0,2 sn karaktere özel "MESAİ BAŞLADI", ~1,8 sn kahramanın
+   * ilk lafı, ~4,2 sn en yakın zombi "Günaydın. Toplantı 09:01'de." der, kahraman cevap verir; ilk ticket
+   * kapanınca (söz sırası boşalınca) kahramanın "ilk iş" lafı. Sabah toplantısı halkası 30. oyun sn'sinde.
+   */
+  private openingBeats() {
+    const p = this.p;
+    if (!this.openSaid && this.rt >= 4.2) {
+      let best: Enemy | null = null,
+        bd = 150 * 150;
+      for (const e of this.en) {
+        if (e.dead || e.type !== 'zombie') continue;
+        const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = e;
+        }
+      }
+      if (best || this.rt > 9) {
+        this.openSaid = true;
+        if (best && SAY.open && !this.speech.busy()) {
+          const t = this.rng.pick(SAY.open);
+          this.say(best, t, readTime(t), 'enemy');
+          this.speech.heard(best);
+          this.speech.replyNow('zombie');
+        }
+      }
+    }
+    if (this.firstQ && this.openSaid && this.rt >= 7.5 && !this.speech.busy()) {
+      this.firstQ = false;
+      this.speech.quip('first', 0.2);
+    }
   }
   banner(title: string, sub: string, danger = false) {
     this.events.emit('banner', { title, sub, danger } satisfies BannerMsg);
@@ -840,6 +880,11 @@ export class GameScene extends Phaser.Scene {
     }
     this.p.kills++;
     perkKill(this);
+    if (!this.firstKill && !this.tut) {
+      // küçük ilk zafer: ilk ticket kapanınca büyük sarı yazı, uygun anda kahramanın lafı
+      this.firstKill = this.firstQ = true;
+      this.floatText(this.p.x, this.p.y + 14, 'İLK TICKET KAPANDI!', '#ffd84d'); // balonun altında, ayakta
+    }
     this.speech.onKill(e);
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
@@ -1074,10 +1119,12 @@ export class GameScene extends Phaser.Scene {
       if (!this.tut) this.title = careerTitle(this.persona, p.level);
     }
     if (p.xp > p.xpNext * 0.5 && this.pendingLv > 0) p.xp = p.xpNext * 0.5;
-    // gün başlığı (prototipte 1,6 sn sonra): "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi)
-    if (!this.dayBanner && !this.tut && this.rt >= 1.6) {
+    if (!this.tut) this.openingBeats();
+    // gün başlığı "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi): karaktere özel "MESAİ BAŞLADI"
+    // okunduktan sonra (prototipte 1,6 sn'ydi, ikisi üst üste biniyordu)
+    if (!this.dayBanner && !this.tut && this.rt >= 4.5) {
       this.dayBanner = true;
-      if (this.t < 20)
+      if (this.t < 40)
         this.banner(
           `${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
           DAYRULE[Save.dayIdx()].rule + (this.mod ? ' ' + NEXTFX[this.mod] : ''),

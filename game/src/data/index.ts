@@ -142,6 +142,8 @@ export interface DayEvent {
   quote?: string;
   /** olaydan sonra kahramanın tepkisi (QUIP anahtarı, ör. ev_halka) */
   q?: string;
+  /** karaktere özel alt metin (yoksa sub) */
+  subBy?: Record<string, string>;
 }
 
 /** Ara sahne paneli (160×90 çizim + üst bilgi + daktilo metni). t: düz metin ya da persona sürümleri. */

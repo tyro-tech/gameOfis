@@ -171,5 +171,11 @@
     "Bana söylemedin ama biliyorum.",
     "Aramızda kalsın ama…"
   ],
-  "kene": ["Ticket'ınız alınmıştır.", "SLA'nız dolmak üzere.", "Öncelik: düşük.", "Durum: beklemede."]
+  "kene": ["Ticket'ınız alınmıştır.", "SLA'nız dolmak üzere.", "Öncelik: düşük.", "Durum: beklemede."],
+  "open": [
+    "Günaydın. Toplantı 09:01'de.",
+    "Mail attım, 08:59'da. Görmedin mi?",
+    "Hoş geldin. Masan henüz yok.",
+    "Kahve bitti. Bilginize."
+  ]
 }

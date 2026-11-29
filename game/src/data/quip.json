@@ -91,7 +91,12 @@
     "ev_kidemli": ["Kırk yıldır aynı yöntem, kırk yıldır aynı sonuç."],
     "ev_firtina": ["Liste kendini çoğaltıyor. Maaşım çoğalmıyor."],
     "ev_onay": ["Yedi imza. Bir Excel dosyası için."],
-    "ev_bot": ["Beni yapay zekâ değil, ondan ucuz stajyer kovacak."]
+    "ev_bot": ["Beni yapay zekâ değil, ondan ucuz stajyer kovacak."],
+    "first": [
+      "İlk ticket kapandı. Yayına koyuyorum.",
+      "Bir ticket kapattım. Bugünlük yeter mi?",
+      "İlk iş bitti. Yapay zekâ da şaşırdı."
+    ]
   },
   "mahmut": {
     "boss": [
@@ -173,7 +178,12 @@
     "ev_kidemli": ["Bunlar benim devrem. Hâlâ aynı yerdeler. Ben de."],
     "ev_firtina": ["Bir yanıtla bütün şirket karıştı. Eskiden bunun için savaş gerekirdi."],
     "ev_onay": ["Islak imza istemezler mi bir de?"],
-    "ev_bot": ["Otomasyon dediler, beni otomatik emekli ettiler."]
+    "ev_bot": ["Otomasyon dediler, beni otomatik emekli ettiler."],
+    "first": [
+      "İlki tamam. Eskiden bu bir haftaydı.",
+      "Deftere yazdım: bir.",
+      "Bir tane. Kıdem tazminatına sayılır mı?"
+    ]
   },
   "ibo": {
     "boss": [
@@ -248,7 +258,12 @@
     "ev_kidemli": ["Bunlar \"hep böyle yaptık\" diye commit atıyor."],
     "ev_firtina": ["Mail loop. Ben demiştim, kimse dinlemedi."],
     "ev_onay": ["Yedi onay. Bir satır kod için."],
-    "ev_bot": ["O botları ben yazdım. Şimdi beni optimize ediyorlar."]
+    "ev_bot": ["O botları ben yazdım. Şimdi beni optimize ediyorlar."],
+    "first": [
+      "Ticket kapandı. Root cause: pazartesi.",
+      "Kapandı. Tekrar açılır, bilirim.",
+      "Bir bug gitti. Kırk tanesi geliyor."
+    ]
   },
   "serkan": {
     "boss": [
@@ -324,6 +339,11 @@
     "ev_kidemli": ["Kıdemliler yavaş abi. Ben sağdan geçerim."],
     "ev_firtina": ["Fırtına mı? Ben buna görünürlük derim."],
     "ev_onay": ["Yedi imza mı? Bir telefonla hallederiz."],
-    "ev_bot": ["Botlar rakip değil abi, slayt malzemesi."]
+    "ev_bot": ["Botlar rakip değil abi, slayt malzemesi."],
+    "first": [
+      "Abi ilk ticket. Fatura keselim.",
+      "Hallettim. Kimse görmedi ama hallettim.",
+      "Bir tane. Sunumda on yazarız."
+    ]
   }
 }

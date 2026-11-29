@@ -240,7 +240,8 @@ export class TitleScene extends Phaser.Scene {
       half,
       ROWH,
       '⚙️ Ayarlar',
-      () =>
+      () => {
+        let resetArmed = false;
         openSettings(this, W, H, [
           {
             label: '🔊 Ses',
@@ -274,10 +275,21 @@ export class TitleScene extends Phaser.Scene {
               }),
           },
           {
+            // iki dokunuş: önce "emin misin?", sonra kayıt sıfırlanır ve başlık yeniden açılır
+            label: '🔄 Yeni oyun',
+            value: () => (resetArmed ? 'emin misin? tekrar dokun' : 'kayıt sıfırlanır'),
+            onTap: () => {
+              if (!resetArmed) return void (resetArmed = true);
+              Save.reset();
+              this.scene.start('Title');
+            },
+          },
+          {
             label: '🚌 Metrobüs eğitimi',
             onTap: () => this.scene.start('Game', { persona: this.persona, tutorial: true }),
           },
-        ]),
+        ]);
+      },
       false,
     );
 

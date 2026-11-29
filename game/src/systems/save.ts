@@ -54,6 +54,16 @@ export const Save = {
     }
     return def();
   })(),
+  /** Yeni oyun: kayıt baştan (ilk gün → prolog + metrobüs eğitimi), kahraman tanıtımları da tam hâliyle. */
+  reset() {
+    this.data = def();
+    try {
+      localStorage.removeItem('of_hero_seen');
+    } catch {
+      /* özel mod */
+    }
+    this.write();
+  },
   write() {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.data));

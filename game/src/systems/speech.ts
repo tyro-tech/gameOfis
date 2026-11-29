@@ -66,6 +66,18 @@ export class Speech {
     if (this.pend || this.s.rt < this.cd) return;
     this.quip(kind, delay, chance);
   }
+  /** Şu an söylenmeyi bekleyen replik var mı (senaryolu anlar araya girmesin diye). */
+  busy() {
+    return !!this.pend;
+  }
+  /** Senaryolu cevap (soğuk açılış): şans ve soğuma yok, yalnız bekleyen replik varsa susar. */
+  replyNow(type: string, delay = 1.1) {
+    const R = REPLY[this.s.persona]?.[type];
+    const t = R && !this.pend ? this.fresh(R) : null;
+    if (!t) return;
+    this.pend = { t: this.s.rt + delay, txt: t };
+    this.cd = this.s.rt + 6;
+  }
   /** Düşman lafına cevap (%25). */
   reply(type: string) {
     const R = REPLY[this.s.persona]?.[type];
