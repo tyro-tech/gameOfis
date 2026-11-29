@@ -26,3 +26,4 @@
 | 0006 | Kökte npm workspace + tek komutla kontrol | Kabul |
 | 0007 | ESLint + Prettier, prototip hariç; yerel pre-commit hook | Kabul |
 | 0008 | IT şirketi konsepti, Kartal Yuvası; İbo ve Serkan; gazete silah değil | Kabul |
+| 0009 | Ara sahne çizimleri ortak modülde (shared/cutscenes.js) | Kabul |
