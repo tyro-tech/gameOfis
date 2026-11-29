@@ -1,0 +1,187 @@
+import type Phaser from 'phaser';
+import type { GameScene } from '../scenes/GameScene';
+
+/**
+ * Oyuncu mermileri, ışınlar ve postlar. Prototipteki updShots() (v2-game.js 437–450) birebir.
+ * Hepsi simülasyon adımında güncellenir (tween yok); sprite'lar yalnızca çizim içindir ve sync()'te konumlanır.
+ */
+export interface Shot {
+  k: 'latte' | 'atas' | 'kv' | 'altinkv';
+  /** silah kimliği (istatistik, Bedo öğrenmesi) */
+  w: string;
+  x: number;
+  y: number;
+  dmg: number;
+  dead?: boolean;
+  spr: Phaser.GameObjects.Sprite;
+  // latte (kavisli atış)
+  sy?: number;
+  tx?: number;
+  ty?: number;
+  t?: number;
+  T?: number;
+  r?: number;
+  // düz mermi
+  vx?: number;
+  vy?: number;
+  life?: number;
+  L?: number;
+  pierce?: number;
+  hit?: Set<object>;
+  rot?: number;
+  spin?: boolean;
+  boom?: boolean;
+  back?: boolean;
+}
+export interface Beam {
+  a: number;
+  len: number;
+  w: number;
+  t: number;
+  T: number;
+  tick: number;
+  dmg: number;
+  id: string;
+  big: boolean;
+}
+export interface Post {
+  x: number;
+  y: number;
+  t: number;
+  T: number;
+  R: number;
+  dmg: number;
+  viral?: boolean;
+  id: string;
+  done?: boolean;
+  spr?: Phaser.GameObjects.Sprite;
+}
+
+export function addShot(s: GameScene, shot: Omit<Shot, 'spr'>): Shot {
+  const spr = s.add.sprite(shot.x, shot.y, 'sp', `${shot.k}_0`).setDepth(1e5).setOrigin(0.5);
+  const full = { ...shot, spr } as Shot;
+  s.shots.push(full);
+  return full;
+}
+
+export function addPost(s: GameScene, q: Post) {
+  q.spr = s.add.sprite(q.x, q.y, 'sp', 'lipost_0').setDepth(1e5).setOrigin(0.5, 1);
+  s.posts.push(q);
+}
+
+export function updateShots(s: GameScene, dt: number) {
+  const p = s.p;
+  for (const sh of s.shots) {
+    if (sh.k === 'latte') {
+      sh.t! += dt;
+      if (sh.t! >= sh.T!) {
+        sh.dead = true;
+        const tx = sh.tx!,
+          ty = sh.ty!;
+        s.query(tx, ty, sh.r!, (e) => s.hit(e, sh.dmg, e.x - tx, e.y - ty, 'latte'));
+        s.addFx({ k: 'ring', x: tx, y: ty, R: sh.r!, T: 0.25, c: 0xdff4ff });
+      }
+      continue;
+    }
+    if (sh.boom && !sh.back && sh.life! < sh.L! / 2) {
+      sh.back = true;
+      sh.hit = new Set();
+    }
+    if (sh.back) {
+      const dx = p.x - sh.x,
+        dy = p.y - 12 - sh.y,
+        d = Math.hypot(dx, dy) || 1;
+      sh.vx = (dx / d) * 190;
+      sh.vy = (dy / d) * 190;
+      if (d < 8) {
+        sh.dead = true;
+        continue;
+      }
+    }
+    if (sh.spin) sh.rot! += dt * 14;
+    sh.x += sh.vx! * dt;
+    sh.y += sh.vy! * dt;
+    sh.life! -= dt;
+    if ((sh.life! <= 0 && !sh.back) || sh.life! < -3) {
+      sh.dead = true;
+      continue;
+    }
+    s.query(sh.x, sh.y, 3, (e) => {
+      if (sh.dead || sh.hit!.has(e)) return;
+      sh.hit!.add(e);
+      s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
+      if (--sh.pierce! <= 0) sh.dead = true;
+    });
+  }
+  for (const sh of s.shots) if (sh.dead) sh.spr.destroy();
+  s.shots = s.shots.filter((sh) => !sh.dead);
+}
+
+export function updateBeams(s: GameScene, dt: number) {
+  const p = s.p;
+  for (const b of s.beams) {
+    b.t += dt;
+    b.tick -= dt;
+    if (b.tick > 0) continue;
+    b.tick = 0.09;
+    const ca = Math.cos(b.a),
+      sa = Math.sin(b.a),
+      ox = p.x,
+      oy = p.y - 12;
+    for (const e of s.en) {
+      if (e.dead) continue;
+      const rx = e.x - ox,
+        ry = e.y - 8 - oy,
+        along = rx * ca + ry * sa;
+      if (along < 0 || along > b.len) continue;
+      if (Math.abs(-rx * sa + ry * ca) < b.w / 2 + (e.r || 6) * 0.7) s.hit(e, b.dmg, 0, 0, b.id, true);
+    }
+  }
+  s.beams = s.beams.filter((b) => b.t < b.T);
+}
+
+export function updatePosts(s: GameScene, dt: number) {
+  // İndeksle dönülür: viral çocuklar aynı adımda listeye eklenir ve prototipteki gibi bu adımda da ilerler.
+  for (let i = 0; i < s.posts.length; i++) {
+    const q = s.posts[i];
+    q.t += dt;
+    if (q.t < q.T || q.done) continue;
+    q.done = true;
+    s.query(q.x, q.y - 6, q.R, (e) => s.hit(e, q.dmg, e.x - q.x, e.y - q.y, q.id));
+    s.addFx({ k: 'ring', x: q.x, y: q.y - 6, R: q.R, T: 0.25, c: 0x4ea3ff });
+    if (q.viral)
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2 + s.rng.next();
+        addPost(s, {
+          x: q.x + Math.cos(a) * q.R * 0.9,
+          y: q.y + Math.sin(a) * q.R * 0.6,
+          t: 0,
+          T: 0.35,
+          R: q.R * 0.6,
+          dmg: q.dmg * 0.6,
+          id: q.id,
+        });
+      }
+  }
+  for (const q of s.posts) if (q.done) q.spr?.destroy();
+  s.posts = s.posts.filter((q) => !q.done);
+}
+
+/** Çizim: sprite konumları (simülasyondan sonra, her karede bir kez). */
+export function syncProjectiles(s: GameScene) {
+  const p = s.p;
+  for (const sh of s.shots) {
+    if (sh.k === 'latte') {
+      // Prototip gibi: x başlangıçtan değil oyuncunun o anki konumundan hedefe doğru ilerler.
+      const u = sh.t! / sh.T!,
+        x = p.x + (sh.tx! - p.x) * u,
+        y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * 18;
+      sh.spr.setPosition(Math.round(x), Math.round(y)).setFlipX(Math.floor(u * 8) % 2 === 0);
+    } else {
+      sh.spr
+        .setPosition(Math.round(sh.x), Math.round(sh.y))
+        .setRotation(Math.round(sh.rot! / (Math.PI / 4)) * (Math.PI / 4));
+    }
+  }
+  for (const q of s.posts) q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T)));
+}

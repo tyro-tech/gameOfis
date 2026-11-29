@@ -15,6 +15,7 @@ import UPG_ from './upg.json';
 import TWISTS_ from './twists.json';
 import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
+import EVENTS_ from './events.json';
 
 export type PersonaId = 'pinar' | 'mahmut';
 export interface Persona {
@@ -95,6 +96,20 @@ export interface Twist {
   eff?: string;
 }
 
+/** Gün içi olay (prototipteki EVENTS). Eylem yapılır, varsa ardından banner gösterilir; `mid` önce oynanacak ara sahne. */
+export interface DayEvent {
+  t: number;
+  do: 'banner' | 'ring' | 'storm' | 'hediye' | 'onay' | 'boss' | 'murat' | 'end';
+  title?: string;
+  sub?: string;
+  mid?: string;
+  type?: string;
+  n?: number;
+  R?: number;
+  time?: string;
+  quote?: string;
+}
+
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
 export const WD = WD_ as unknown as Record<string, Weapon>;
 export const PD = PD_ as Record<string, Passive>;
@@ -110,6 +125,7 @@ export const UPG = UPG_ as Record<string, Upgrade>;
 export const TWISTS = TWISTS_ as Twist[];
 export const NEXTFX = NEXTFX_ as Record<string, string>;
 export const BOSSC = BOSSC_ as Record<string, string>;
+export const EVENTS = EVENTS_ as DayEvent[];
 
 export const T_END = 900; // 09:00 → 18:00 = 900 oyun saniyesi (tam mesai 15 dk)
 export const clockStr = (t: number): string => {
@@ -117,4 +133,3 @@ export const clockStr = (t: number): string => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 export const xpNeed = (l: number) => Math.round(5 + (l - 1) * 10 + Math.pow(l - 1, 1.85));
-export const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];

@@ -1,13 +1,30 @@
 import Phaser from 'phaser';
-import { ED, PD, PERSONA, SAY, T_END, WD, DAYRULE, pick, xpNeed, type PersonaId } from '../data';
+import { ED, PERSONA, SAY, T_END, WD, DAYRULE, xpNeed, type DayEvent, type PersonaId } from '../data';
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
-import { WEAPONS, IMPLEMENTED } from '../systems/weapons';
+import { weaponFn, IMPLEMENTED } from '../systems/weapons';
+import { Rng, seedFromUrl } from '../systems/rng';
+import { FixedStep } from '../systems/loop';
+import { EventTimeline } from '../systems/events';
+import { rollOptions, applyChoice, type Option } from '../systems/progression';
+import {
+  updateShots,
+  updateBeams,
+  updatePosts,
+  syncProjectiles,
+  type Shot,
+  type Beam,
+  type Post,
+} from '../systems/projectiles';
 
 /**
- * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati.
- * Mantık prototipteki v2-game.js'in birebir TS karşılığıdır; render Phaser sprite'larıyla yapılır.
- * Fizik motoru kullanılmaz: yüzlerce düşman için basit grid + itme daha hızlı ve öngörülebilir.
+ * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
+ * Mantık prototipteki v2-game.js'in birebir TS karşılığıdır.
+ *
+ * Yapı (docs/ENGINEERING.md §1–2):
+ * - `step(dt)` saf simülasyon: sabit adımla (FixedStep) çağrılır, rastgelelik yalnızca `this.rng`.
+ * - `render()` her karede bir kez: sprite konumları, efekt çizimi. Level-up açıkken step çağrılmaz, dünya donar.
+ * - Fizik motoru yok: grid + itme (ADR 0002).
  */
 export interface Enemy {
   type: string;
@@ -25,13 +42,24 @@ export interface Enemy {
   stun: number;
   slow: number;
   flash: number;
+  anim: number;
+  ph: number;
+  wob: number;
+  face: number;
   dead?: boolean;
   spr: Phaser.GameObjects.Sprite;
-  ph: number;
+  /** post-it: bu düşmana bir sonraki vuruşa izin verilen an (rt) */
+  pt?: number;
+  /** fırtına maili: düz çizgide uçar, ömrü bitince sessizce kaybolur */
+  line?: { vx: number; vy: number };
+  life?: number;
 }
 export interface Player {
   x: number;
   y: number;
+  /** son hareket yönü (ekran dışına düşen düşmanlar bu yönün önüne taşınır) */
+  dx: number;
+  dy: number;
   hp: number;
   maxHp: number;
   spd: number;
@@ -50,23 +78,70 @@ export interface Player {
   hurt: number;
   revive: number;
 }
+export interface Fx {
+  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain';
+  x: number;
+  y: number;
+  R?: number;
+  t: number;
+  T: number;
+  dir?: number;
+  c?: number;
+  pts?: [number, number][];
+  spr?: string;
+  img?: Phaser.GameObjects.Image;
+}
+export interface BannerMsg {
+  title: string;
+  sub: string;
+  danger?: boolean;
+}
+
+const TAU = Math.PI * 2;
+const CELL = 32;
+const gk = (a: number, b: number) => (a + 50000) * 100000 + (b + 50000);
 
 export class GameScene extends Phaser.Scene {
   persona: PersonaId = 'pinar';
+  rng!: Rng;
+  private loop = new FixedStep();
+  /** true: simülasyonu yalnızca dışarıdan step() ilerletir (headless test). Çizim yine her karede. */
+  manual = false;
+  private timeline!: EventTimeline;
   t = 0;
   rt = 0;
   scale_ = 1;
   over = false;
   choosing = false;
   pendingLv = 0;
+  /** level-up'ta sunulan kartlar (UI ve headless test okur) */
+  options: Option[] = [];
   p!: Player;
   ps!: Phaser.GameObjects.Sprite;
   en: Enemy[] = [];
-  gems: { x: number; y: number; v: number; mag?: boolean; sp?: number; o: Phaser.GameObjects.Rectangle }[] =
-    [];
+  bosses: Enemy[] = [];
+  gems: {
+    x: number;
+    y: number;
+    v: number;
+    mag?: boolean;
+    sp?: number;
+    got?: boolean;
+    o: Phaser.GameObjects.Rectangle;
+  }[] = [];
+  /** 300 gem üstü taşan puan; bir sonraki toplanan gemle birlikte gelir */
+  bank = 0;
   w: Record<string, number> = {};
   pas: Record<string, number> = {};
   wt: Record<string, number> = {};
+  /** silah id → toplam hasar */
+  stats: Record<string, number> = {};
+  shots: Shot[] = [];
+  beams: Beam[] = [];
+  posts: Post[] = [];
+  orbit: { x: number; y: number }[] = [];
+  orbitA = 0;
+  fx: Fx[] = [];
   grid = new Map<number, Enemy[]>();
   spawnT = 0.6;
   rule = 'pzt';
@@ -75,12 +150,16 @@ export class GameScene extends Phaser.Scene {
   fxLayer!: Phaser.GameObjects.Graphics;
   bubbles: { e: Enemy | 'p'; t: number; txt: Phaser.GameObjects.Text }[] = [];
   bubbleT = 3;
+  private texts = 0;
+  private orbitSpr: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super('Game');
   }
-  init(d: { persona?: PersonaId }) {
+  init(d: { persona?: PersonaId; seed?: number; manual?: boolean }) {
     this.persona = d.persona ?? 'pinar';
+    this.manual = !!d.manual;
+    this.rng = new Rng(d.seed ?? seedFromUrl());
   }
 
   create() {
@@ -91,18 +170,35 @@ export class GameScene extends Phaser.Scene {
       over: false,
       choosing: false,
       pendingLv: 0,
+      options: [],
       en: [],
+      bosses: [],
       gems: [],
+      bank: 0,
       w: { [P.start]: 1 },
       pas: {},
       wt: {},
+      stats: {},
+      shots: [],
+      beams: [],
+      posts: [],
+      orbit: [],
+      orbitA: 0,
+      fx: [],
       spawnT: 0.6,
       bubbles: [],
+      bubbleT: 3,
+      texts: 0,
+      orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
     });
+    this.timeline = new EventTimeline();
+    this.loop.reset();
     this.p = {
       x: 0,
       y: 0,
+      dx: 1,
+      dy: 0,
       hp: P.hp,
       maxHp: P.hp,
       spd: P.spd,
@@ -193,11 +289,22 @@ export class GameScene extends Phaser.Scene {
     if (p.maxHp > old) p.hp += p.maxHp - old;
   }
 
-  // ---------- spawn ----------
-  viewR() {
+  // ---------- görüş ----------
+  /** Kameranın dünya birimindeki genişlik/yüksekliği (prototipteki LW/LH). */
+  private view() {
     const c = this.cameras.main;
-    return Math.hypot(c.width / c.zoom, c.height / c.zoom) / 2 + 24;
+    return { w: c.width / c.zoom, h: c.height / c.zoom };
   }
+  viewR() {
+    const v = this.view();
+    return Math.hypot(v.w, v.h) / 2 + 24;
+  }
+  onScreen(e: { x: number; y: number }, m = 0) {
+    const v = this.view();
+    return Math.abs(e.x - this.p.x) < v.w / 2 + m && Math.abs(e.y - this.p.y) < v.h / 2 + m;
+  }
+
+  // ---------- spawn ----------
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
       hm = d.boss ? 1 : 1 + this.t / 220;
@@ -212,7 +319,9 @@ export class GameScene extends Phaser.Scene {
       : this.anims.exists(d.spr)
         ? d.spr
         : null;
-    if (anim) spr.play({ key: anim, startFrame: Math.floor(Math.random() * 4) });
+    // Başlangıç karesi animasyonun kendi kare sayısıyla sınırlı (wa/mail gibi 2 karelik animasyonlar var).
+    if (anim)
+      spr.play({ key: anim, startFrame: this.rng.int(Math.min(4, this.anims.get(anim).frames.length)) });
     spr.setScale(d.sc || 1);
     const e: Enemy = {
       type,
@@ -220,7 +329,7 @@ export class GameScene extends Phaser.Scene {
       y,
       hp: d.hp * hm,
       maxhp: d.hp * hm,
-      spd: d.spd * (1.02 + Math.random() * 0.22),
+      spd: d.spd * (1.02 + this.rng.next() * 0.22),
       dmg: d.dmg,
       r: d.r,
       xp: d.xp,
@@ -230,24 +339,73 @@ export class GameScene extends Phaser.Scene {
       stun: 0,
       slow: 0,
       flash: 0,
+      anim: this.rng.next() * 10,
+      ph: this.rng.next() * TAU,
+      wob: d.wob || 0,
+      face: 1,
       spr,
-      ph: Math.random() * 6.28,
     };
+    if (e.boss) this.bosses.push(e);
     this.en.push(e);
     return e;
   }
   spawnRing(type: string) {
     const R = this.viewR(),
-      a = Math.random() * Math.PI * 2;
+      a = this.rng.next() * TAU;
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+  }
+  /** Oyuncunun etrafına eşit aralıklı halka (Yalaka Halkası). */
+  ring(type: string, n: number, R: number) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+    }
+  }
+  /** Reply-all fırtınası: ekran dışından düz çizgide geçen mail hattı. */
+  storm(n: number) {
+    const p = this.p,
+      R = this.viewR(),
+      a = this.rng.next() * TAU,
+      ux = Math.cos(a),
+      uy = Math.sin(a);
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * 12;
+      const e = this.spawn('mail', p.x - ux * R - uy * off, p.y - uy * R + ux * off);
+      e.line = { vx: ux * 60, vy: uy * 60 };
+      e.life = (R * 2) / 60 + 1;
+      e.wob = 0;
+    }
+  }
+
+  // ---------- olaylar ----------
+  runEvent(ev: DayEvent) {
+    // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
+    switch (ev.do) {
+      case 'ring':
+        this.ring(ev.type!, ev.n!, ev.R!);
+        break;
+      case 'storm':
+        this.storm(ev.n!);
+        break;
+      case 'end':
+        this.end(true);
+        return;
+      // TODO(dilim 2): murat · TODO(dilim 3): hediye, onay · TODO(dilim 4): boss
+      default:
+        break;
+    }
+    if (ev.title) this.banner(ev.title, ev.sub ?? '');
+  }
+  banner(title: string, sub: string, danger = false) {
+    this.events.emit('banner', { title, sub, danger } satisfies BannerMsg);
   }
 
   // ---------- combat helpers (silahlar bunları kullanır) ----------
   buildGrid() {
     this.grid.clear();
     for (const e of this.en) {
-      if (e.dead) continue;
-      const k = (Math.floor(e.x / 32) + 1000) * 4096 + Math.floor(e.y / 32) + 1000;
+      if (e.dead || e.boss) continue;
+      const k = gk(Math.floor(e.x / CELL), Math.floor(e.y / CELL));
       let a = this.grid.get(k);
       if (!a) {
         a = [];
@@ -256,63 +414,101 @@ export class GameScene extends Phaser.Scene {
       a.push(e);
     }
   }
-  query(x: number, y: number, r: number, fn: (e: Enemy) => void) {
-    const x0 = Math.floor((x - r) / 32),
-      x1 = Math.floor((x + r) / 32),
-      y0 = Math.floor((y - r) / 32),
-      y1 = Math.floor((y + r) / 32);
-    for (let i = x0; i <= x1; i++)
-      for (let j = y0; j <= y1; j++) {
-        const a = this.grid.get((i + 1000) * 4096 + j + 1000);
-        if (!a) continue;
-        for (const e of a) {
+  /** (x,y) etrafında R yarıçapındaki düşmanlar. Prototip gibi gövde merkezi ayaktan 6 px (boss 10 px) yukarıda. */
+  query(x: number, y: number, R: number, fn: (e: Enemy) => void) {
+    const m = R + 14,
+      x0 = Math.floor((x - m) / CELL),
+      x1 = Math.floor((x + m) / CELL),
+      y0 = Math.floor((y - m) / CELL),
+      y1 = Math.floor((y + m) / CELL);
+    for (let a = x0; a <= x1; a++)
+      for (let b = y0; b <= y1; b++) {
+        const arr = this.grid.get(gk(a, b));
+        if (!arr) continue;
+        for (const e of arr) {
           if (e.dead) continue;
-          const dx = e.x - x,
-            dy = e.y - y,
-            rr = r + e.r;
-          if (dx * dx + dy * dy < rr * rr) fn(e);
+          const q = R + e.r;
+          if ((e.x - x) ** 2 + (e.y - 6 - y) ** 2 < q * q) fn(e);
         }
       }
+    for (const e of this.bosses) {
+      if (e.dead) continue;
+      const q = R + e.r;
+      if ((e.x - x) ** 2 + (e.y - 10 - y) ** 2 < q * q) fn(e);
+    }
   }
   nearest(x: number, y: number, n: number, maxD: number) {
     return this.en
-      .filter((e) => !e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 < maxD * maxD)
+      .filter((e) => !e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD)
       .sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2))
       .slice(0, n);
   }
-  hit(e: Enemy, dmg: number, kx: number, ky: number) {
+  /** Prototipteki hitEnemy: rastgele ±%10, Torpilli zırhı (sersemken yok), geri itme, hasar yazısı, istatistik. */
+  hit(e: Enemy, dmg: number, kx: number, ky: number, wid: string, quiet = false) {
     if (e.dead) return;
-    const d = dmg * this.p.dmgMul * (0.9 + Math.random() * 0.2);
+    // TODO(dilim 4): Bedo öğrenme/bağışıklık (wid ile).
+    let d = dmg * this.p.dmgMul * (0.9 + this.rng.next() * 0.2);
+    const armor = ED[e.type].armor;
+    if (armor && !(e.stun > 0)) {
+      d *= armor;
+      if (this.rng.next() < 0.05) this.floatText(e.x, e.y - 30, 'TORPİL', '#e6b422');
+    }
     e.hp -= d;
     e.flash = 0.08;
-    if (!e.boss && (kx || ky)) {
+    if (!e.boss && !e.line && (kx || ky)) {
       const L = Math.hypot(kx, ky) || 1;
       e.kbx += (kx / L) * 60;
       e.kby += (ky / L) * 60;
     }
+    if (!quiet || this.rng.next() < 0.3)
+      this.floatText(e.x + (this.rng.next() - 0.5) * 6, e.y - (e.boss ? 36 : 20), String(Math.round(d)));
+    this.stats[wid] = (this.stats[wid] || 0) + d;
+    if (e.hp <= 0) this.kill(e);
+  }
+  floatText(x: number, y: number, v: string, color = '#fff') {
+    if (this.texts >= 60) return;
+    this.texts++;
     const tx = this.add
-      .text(e.x, e.y - 20, String(Math.round(d)), {
+      .text(x, y, v, {
         fontFamily: '"Pixelify Sans"',
         fontSize: '8px',
-        color: '#fff',
+        color,
         stroke: '#121019',
         strokeThickness: 2,
         resolution: 4,
       })
       .setOrigin(0.5)
       .setDepth(1e6);
-    this.tweens.add({ targets: tx, y: e.y - 32, alpha: 0, duration: 600, onComplete: () => tx.destroy() });
-    if (e.hp <= 0) this.kill(e);
+    this.tweens.add({
+      targets: tx,
+      y: y - 12,
+      alpha: 0,
+      duration: 700,
+      onComplete: () => {
+        tx.destroy();
+        this.texts--;
+      },
+    });
   }
-  kill(e: Enemy) {
+  /** silent: ödülsüz kaybolma (fırtına maili ekrandan çıktı vb.). */
+  kill(e: Enemy, silent = false) {
     if (e.dead) return;
     e.dead = true;
+    if (silent) {
+      e.spr.destroy();
+      return;
+    }
     this.p.kills++;
     const v = Math.max(1, Math.round(e.xp * (1 + this.t / 900)));
     const o = this.add
       .rectangle(e.x, e.y - 4, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
       .setDepth(-1000);
     this.gems.push({ x: e.x, y: e.y - 4, v, o });
+    if (this.gems.length > 300) {
+      const g = this.gems.shift()!;
+      this.bank += g.v;
+      g.o.destroy();
+    }
     const death = `${ED[e.type].spr}_death`;
     if (this.anims.exists(death)) {
       e.spr.play(death);
@@ -325,20 +521,41 @@ export class GameScene extends Phaser.Scene {
     this.p.hp -= d * this.p.dtk;
     this.p.hurt = 0.15;
   }
+  addFx(f: Omit<Fx, 't' | 'img'>) {
+    const fx: Fx = { ...f, t: 0 };
+    if (f.k === 'lash') fx.img = this.add.image(f.x, f.y, 'sp', `${f.spr}_0`).setDepth(1e6 + 1);
+    this.fx.push(fx);
+  }
+  attackAnim() {
+    const spr = PERSONA[this.persona].spr;
+    this.ps.play(`${spr}_attack`, true);
+  }
 
-  // ---------- frame ----------
+  // ---------- kare ----------
   update(_: number, ms: number) {
-    if (this.over || this.choosing) return;
-    const dt = Math.min(0.05, ms / 1000),
-      p = this.p;
+    if (!this.over && !this.choosing && !this.manual)
+      this.loop.advance(ms, (dt) => {
+        if (!this.over && !this.choosing) this.step(dt);
+      });
+    else this.loop.reset();
+    this.render();
+  }
+
+  /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
+  step(dt: number) {
+    const p = this.p;
     this.rt += dt;
     this.t += dt * this.scale_;
-    if (this.t >= T_END) return this.end(true);
+    for (const ev of this.timeline.due(this.t)) {
+      this.runEvent(ev);
+      if (this.over) return;
+    }
     // spawn
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
       const n = 1 + Math.floor(this.t / 130);
-      for (let i = 0; i < n && this.en.length < 220; i++) this.spawnRing(pickType(this.t, this.rule));
+      for (let i = 0; i < n && this.en.length < 220; i++)
+        this.spawnRing(pickType(this.t, this.rule, this.rng));
       this.spawnT = Math.max(0.16, 1 - this.t * 0.001);
     }
     // input
@@ -362,120 +579,37 @@ export class GameScene extends Phaser.Scene {
       ix = kx / L;
       iy = ky / L;
     }
-    p.moving = Math.hypot(ix, iy) > 0.05;
+    const il = Math.hypot(ix, iy);
+    p.moving = il > 0.05;
     if (p.moving) {
       p.x += ix * p.spd * dt;
       p.y += iy * p.spd * dt;
+      p.dx = ix / il;
+      p.dy = iy / il;
       if (Math.abs(ix) > 0.1) p.face = ix < 0 ? -1 : 1;
     }
     p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
     this.buildGrid();
-    // weapons
+    // silahlar
+    this.orbit.length = 0;
     for (const id in this.w) {
-      const W = WEAPONS[(WD[id].base as string) || id];
-      if (W) {
-        this.wt[id] = (this.wt[id] || 0) - dt;
-        W(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
-      }
+      const fn = weaponFn(id);
+      if (!fn) continue;
+      this.wt[id] = (this.wt[id] || 0) - dt;
+      fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
     }
-    // enemies
-    let touch = 0;
-    for (const e of this.en) {
-      if (e.dead) continue;
-      if (e.flash > 0) e.flash -= dt;
-      if (e.stun > 0) {
-        e.stun -= dt;
-        continue;
-      }
-      let dx = p.x - e.x,
-        dy = p.y - e.y;
-      const d = Math.hypot(dx, dy) || 1;
-      dx /= d;
-      dy /= d;
-      const sp = e.spd * (e.slow > 0 ? 0.55 : 1);
-      if (e.slow > 0) e.slow -= dt;
-      e.x += (dx * sp + e.kbx) * dt;
-      e.y += (dy * sp + e.kby) * dt;
-      const dec = Math.min(1, dt * 9);
-      e.kbx -= e.kbx * dec;
-      e.kby -= e.kby * dec;
-      if (!e.boss && d > this.viewR() * 1.5) {
-        const a = Math.random() * 6.28,
-          R = this.viewR();
-        e.x = p.x + Math.cos(a) * R;
-        e.y = p.y + Math.sin(a) * R;
-      }
-      if (Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < e.r + 6) touch += e.dmg;
-      e.spr
-        .setPosition(Math.round(e.x), Math.round(e.y))
-        .setFlipX(dx < 0)
-        .setDepth(e.y);
-      if (e.flash > 0) e.spr.setTintFill(0xffffff);
-      else e.spr.clearTint();
-    }
-    // separation
-    for (const a of this.grid.values())
-      for (let i = 0; i < a.length; i++)
-        for (let j = i + 1; j < a.length; j++) {
-          const e = a[i],
-            o = a[j];
-          let dx = o.x - e.x,
-            dy = o.y - e.y;
-          const q = (e.r + o.r) * 0.8,
-            d2 = dx * dx + dy * dy;
-          if (d2 < q * q && d2 > 0.01) {
-            const d = Math.sqrt(d2),
-              pu = (q - d) * 0.5;
-            dx /= d;
-            dy /= d;
-            e.x -= dx * pu;
-            e.y -= dy * pu;
-            o.x += dx * pu;
-            o.y += dy * pu;
-          }
-        }
-    this.en = this.en.filter((e) => !e.dead);
-    if (touch > 0) {
-      p.hp -= touch * dt * p.dtk;
-      p.hurt = 0.12;
-    }
-    // gems
-    for (const g of this.gems) {
-      const dx = p.x - g.x,
-        dy = p.y - 8 - g.y,
-        d = Math.hypot(dx, dy) || 1;
-      if (g.mag || d < p.magnet) {
-        g.mag = true;
-        g.sp = (g.sp || 60) + 400 * dt;
-        const st = Math.min(g.sp * dt, d);
-        g.x += (dx / d) * st;
-        g.y += (dy / d) * st;
-        g.o.setPosition(g.x, g.y);
-      }
-      if (d < 7) {
-        p.xp += g.v * PERSONA[this.persona].xpMul;
-        g.o.destroy();
-        g.v = -1;
-      }
-    }
-    this.gems = this.gems.filter((g) => g.v !== -1);
-    // player sprite
+    updateShots(this, dt);
+    updateBeams(this, dt);
+    updatePosts(this, dt);
+    this.updEnemies(dt);
+    this.updGems(dt);
+    // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
+    for (const f of this.fx) f.t += dt;
+    for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
+    this.fx = this.fx.filter((f) => f.t < f.T);
     if (p.hurt > 0) p.hurt -= dt;
-    const P = PERSONA[this.persona];
-    const want = `${P.spr}_${p.moving ? 'walk' : 'idle'}`;
-    if (
-      this.ps.anims.currentAnim?.key !== want &&
-      !(this.ps.anims.currentAnim?.key.endsWith('attack') && this.ps.anims.isPlaying)
-    )
-      this.ps.play(want, true);
-    this.ps
-      .setPosition(Math.round(p.x), Math.round(p.y))
-      .setFlipX(p.face < 0)
-      .setDepth(p.y)
-      .setAlpha(p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1);
-    this.drawFx();
     this.chatter(dt);
-    // death / level
+    // ölüm / seviye
     if (p.hp <= 0) {
       if (p.revive > 0) {
         p.revive--;
@@ -491,19 +625,124 @@ export class GameScene extends Phaser.Scene {
     if (this.pendingLv > 0 && !this.choosing) this.openLevelUp();
   }
 
+  private updEnemies(dt: number) {
+    const p = this.p,
+      R = this.viewR();
+    let touch = 0;
+    for (const e of this.en) {
+      if (e.dead) continue;
+      e.anim += dt;
+      if (e.flash > 0) e.flash -= dt;
+      if (e.stun > 0) {
+        e.stun -= dt;
+        continue;
+      }
+      if (e.slow > 0) e.slow -= dt;
+      if (e.line) {
+        e.x += e.line.vx * dt;
+        e.y += e.line.vy * dt;
+        e.life! -= dt;
+        e.face = e.line.vx < 0 ? -1 : 1;
+        if (e.life! <= 0) this.kill(e, true);
+      } else {
+        // TODO(dilim 3): follow (onay), collect (hediye), stolen/flee (bot, fikir)
+        let dx = p.x - e.x,
+          dy = p.y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        dx /= d;
+        dy /= d;
+        const sp = e.spd * (e.slow > 0 ? 0.55 : 1);
+        let vx = dx * sp,
+          vy = dy * sp;
+        // TODO(dilim 4): boss AI (dash/wind)
+        if (!e.boss && e.wob) {
+          const w = Math.sin(e.anim * 5 + e.ph) * 20;
+          vx += -dy * w;
+          vy += dx * w;
+        }
+        e.x += (vx + e.kbx) * dt;
+        e.y += (vy + e.kby) * dt;
+        const dec = Math.min(1, dt * 9);
+        e.kbx -= e.kbx * dec;
+        e.kby -= e.kby * dec;
+        if (Math.abs(dx) > 0.15) e.face = dx < 0 ? -1 : 1;
+        if (!e.boss && Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5) {
+          const a = Math.atan2(p.dy, p.dx) + (this.rng.next() - 0.5) * 2;
+          e.x = p.x + Math.cos(a) * R;
+          e.y = p.y + Math.sin(a) * R;
+        }
+      }
+      if (e.dead) continue;
+      // TODO(dilim 3): kıdemli aurası, dakika dondurması
+      if (Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < e.r + 6 && e.dmg > 0) touch += e.dmg;
+    }
+    if (touch > 0) {
+      p.hp -= touch * dt * p.dtk;
+      p.hurt = 0.12;
+    }
+    // itişme (bosslar gridde değil)
+    for (const a of this.grid.values())
+      for (let i = 0; i < a.length; i++) {
+        const e = a[i];
+        if (e.dead) continue;
+        for (let j = i + 1; j < a.length; j++) {
+          const o = a[j];
+          if (o.dead) continue;
+          let dx = o.x - e.x,
+            dy = o.y - e.y;
+          const q = (e.r + o.r) * 0.8,
+            d2 = dx * dx + dy * dy;
+          if (d2 < q * q && d2 > 0.01) {
+            const d = Math.sqrt(d2),
+              pu = (q - d) * 0.5;
+            dx /= d;
+            dy /= d;
+            e.x -= dx * pu;
+            e.y -= dy * pu;
+            o.x += dx * pu;
+            o.y += dy * pu;
+          }
+        }
+      }
+    this.en = this.en.filter((e) => !e.dead);
+    this.bosses = this.bosses.filter((e) => !e.dead);
+  }
+
+  private updGems(dt: number) {
+    const p = this.p;
+    for (const g of this.gems) {
+      const dx = p.x - g.x,
+        dy = p.y - 8 - g.y,
+        d = Math.hypot(dx, dy) || 1;
+      if (g.mag || d < p.magnet) {
+        g.mag = true;
+        g.sp = (g.sp || 60) + 400 * dt;
+        const st = Math.min(g.sp * dt, d);
+        g.x += (dx / d) * st;
+        g.y += (dy / d) * st;
+      }
+      if (d < 7) {
+        g.got = true;
+        p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul;
+        this.bank = 0;
+        g.o.destroy();
+      }
+    }
+    this.gems = this.gems.filter((g) => !g.got);
+  }
+
   /** Konuşma balonları (SAY tablosu). */
-  chatter(dt: number) {
+  private chatter(dt: number) {
     this.bubbleT -= dt;
-    const cam = this.cameras.main.worldView;
     if (this.bubbleT <= 0) {
-      this.bubbleT = 1.8 + Math.random() * 1.4;
-      const vis = this.en.filter((e) => !e.boss && cam.contains(e.x, e.y));
+      this.bubbleT = 1.8 + this.rng.next() * 1.4;
+      const vis = this.en.filter((e) => !e.line && !e.boss && this.onScreen(e, -20));
       if (vis.length && this.bubbles.length < 3) {
-        const e = pick(vis),
+        const e = this.rng.pick(vis),
           L = SAY[e.type];
         if (L) {
           const txt = this.add
-            .text(e.x, e.y - 36, pick(L), {
+            .text(e.x, e.y - 36, this.rng.pick(L), {
               fontFamily: 'Rubik',
               fontSize: '6px',
               color: '#1b1724',
@@ -519,7 +758,6 @@ export class GameScene extends Phaser.Scene {
     }
     for (const b of this.bubbles) {
       b.t -= dt;
-      if (b.e !== 'p') b.txt.setPosition(b.e.x, b.e.y - 36);
       if (b.t <= 0 || (b.e !== 'p' && b.e.dead)) {
         b.txt.destroy();
         b.t = -1;
@@ -528,72 +766,124 @@ export class GameScene extends Phaser.Scene {
     this.bubbles = this.bubbles.filter((b) => b.t > 0);
   }
 
-  /** Silah efektleri tek bir Graphics katmanına çizilir (yay, halka, damga). */
-  fx: { k: string; x: number; y: number; R: number; t: number; T: number; dir?: number }[] = [];
-  drawFx() {
-    const g = this.fxLayer;
+  // ---------- çizim ----------
+  private render() {
+    const p = this.p;
+    if (!p) return;
+    for (const e of this.en) {
+      e.spr
+        .setPosition(Math.round(e.x), Math.round(e.y))
+        .setFlipX(e.face < 0)
+        .setDepth(e.y);
+      if (e.flash > 0) e.spr.setTintFill(0xffffff);
+      else e.spr.clearTint();
+    }
+    for (const g of this.gems) g.o.setPosition(g.x, g.y);
+    for (const b of this.bubbles) if (b.e !== 'p') b.txt.setPosition(b.e.x, b.e.y - 36);
+    syncProjectiles(this);
+    // post-it yörüngesi: sprite havuzu
+    while (this.orbitSpr.length < this.orbit.length)
+      this.orbitSpr.push(this.add.image(0, 0, 'sp', 'postit_0').setDepth(1e5));
+    this.orbitSpr.forEach((s, i) => {
+      const o = this.orbit[i];
+      s.setVisible(!!o);
+      if (o) s.setPosition(Math.round(o.x), Math.round(o.y + 4));
+    });
+    // oyuncu
+    const P = PERSONA[this.persona];
+    const want = `${P.spr}_${p.moving ? 'walk' : 'idle'}`;
+    if (
+      this.ps.anims.currentAnim?.key !== want &&
+      !(this.ps.anims.currentAnim?.key.endsWith('attack') && this.ps.anims.isPlaying)
+    )
+      this.ps.play(want, true);
+    this.ps
+      .setPosition(Math.round(p.x), Math.round(p.y))
+      .setFlipX(p.face < 0)
+      .setDepth(p.y)
+      .setAlpha(p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1);
+    this.drawFx();
+  }
+
+  /** Silah efektleri tek bir Graphics katmanına çizilir. */
+  private drawFx() {
+    const g = this.fxLayer,
+      p = this.p;
     g.clear();
-    for (const f of this.fx) f.t += this.game.loop.delta / 1000;
-    this.fx = this.fx.filter((f) => f.t < f.T);
+    // çay / semaver alanı
+    const aura = this.w.semaver ? 'semaver' : this.w.cay ? 'cay' : null;
+    if (aura) {
+      const r = WD[aura].r as number[],
+        R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul;
+      g.fillStyle(0xc0392b, aura === 'semaver' ? 0.16 : 0.1);
+      g.fillEllipse(p.x, p.y - 8, R * 2, R * 1.6);
+    }
+    // ışınlar
+    for (const b of this.beams) {
+      const ox = p.x,
+        oy = p.y - 12,
+        ex = ox + Math.cos(b.a) * b.len,
+        ey = oy + Math.sin(b.a) * b.len,
+        al = 1 - b.t / b.T;
+      g.lineStyle(Math.max(1, b.w), b.big ? 0xffb3c0 : 0xff5d73, 0.35 * al + 0.2);
+      g.lineBetween(ox, oy, ex, ey);
+      g.lineStyle(1, 0xffffff, 1);
+      g.lineBetween(ox, oy, ex, ey);
+      g.fillStyle(0xff2d55, 1).fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);
+    }
+    // postlar: hedef halkası
+    for (const q of this.posts) {
+      const u = q.t / q.T;
+      g.lineStyle(1, 0x4ea3ff, 0.4 + 0.5 * u);
+      g.strokeEllipse(q.x, q.y, q.R * 2 * u, q.R * 1.4 * u);
+      g.strokeEllipse(q.x, q.y, q.R * 2, q.R * 1.4);
+    }
     for (const f of this.fx) {
-      const a = 1 - f.t / f.T;
+      const a = 1 - f.t / f.T,
+        R = f.R ?? 0;
       if (f.k === 'arc') {
         g.lineStyle(2, 0xffffff, a);
         g.beginPath();
-        g.arc(f.x, f.y, f.R * 0.8, f.dir! > 0 ? -1.2 : Math.PI - 1, f.dir! > 0 ? 1 : Math.PI + 1.2);
+        g.arc(f.x, f.y, R * 0.8, f.dir! > 0 ? -1.2 : Math.PI - 1, f.dir! > 0 ? 1 : Math.PI + 1.2);
         g.strokePath();
       } else if (f.k === 'ring') {
-        g.lineStyle(1, 0xdff4ff, a);
-        g.strokeEllipse(f.x, f.y, f.R * 2 * (0.3 + f.t / f.T), f.R * 1.4 * (0.3 + f.t / f.T));
+        g.lineStyle(1, f.c ?? 0xdff4ff, a);
+        g.strokeEllipse(f.x, f.y, R * 2 * (0.3 + f.t / f.T), R * 1.4 * (0.3 + f.t / f.T));
       } else if (f.k === 'stamp') {
         g.lineStyle(2, 0xd63a52, a);
-        g.strokeRect(f.x - f.R, f.y - f.R * 0.7, f.R * 2, f.R * 1.4);
-      } else if (f.k === 'aura') {
-        g.fillStyle(0xc0392b, 0.12);
-        g.fillEllipse(f.x, f.y, f.R * 2, f.R * 1.6);
+        g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
+      } else if (f.k === 'chain') {
+        g.lineStyle(1, 0x5be0a3, a);
+        g.beginPath();
+        f.pts!.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokePath();
+        for (const [x, y] of f.pts!) g.fillStyle(0xbff7dc, a).fillRect(x - 1, y - 1, 3, 3);
+      } else if (f.k === 'lash') {
+        const u = f.t / f.T,
+          ex = f.x + f.dir! * R * Math.min(1, u * 2.2);
+        g.lineStyle(f.spr === 'vip' ? 2 : 1, f.spr === 'vip' ? 0xe6b422 : 0x2f6bff, a);
+        g.lineBetween(f.x, f.y, ex, f.y);
+        f.img?.setPosition(Math.round(ex), Math.round(f.y)).setAlpha(a);
       }
     }
   }
 
   // ---------- level up ----------
-  rollOptions() {
-    const out: { kind: string; id?: string; lv?: number; amt?: number }[] = [];
-    const pool: { kind: string; id: string; lv: number; wg: number }[] = [];
-    const wc = Object.keys(this.w).length;
-    for (const id in WD) {
-      if (WD[id].evo || !IMPLEMENTED.has(id)) continue;
-      const lv = this.w[id] || 0;
-      if (lv < 5 && (lv || wc < 6)) pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 : 1 });
-    }
-    for (const id in PD) {
-      const lv = this.pas[id] || 0;
-      if (lv < 5) pool.push({ kind: 'p', id, lv, wg: lv ? 1.6 : 1 });
-    }
-    while (out.length < 3 && pool.length) {
-      let r = Math.random() * pool.reduce((a, b) => a + b.wg, 0),
-        k = 0;
-      for (; k < pool.length - 1; k++) {
-        r -= pool[k].wg;
-        if (r <= 0) break;
-      }
-      out.push(pool.splice(k, 1)[0]);
-    }
-    while (out.length < 3) out.push({ kind: 'heal', amt: 40 });
-    return out;
-  }
   openLevelUp() {
     this.choosing = true;
     this.joy = null;
-    this.events.emit('levelup', this.rollOptions());
+    this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED);
+    this.events.emit('levelup', this.options);
   }
-  choose(o: { kind: string; id?: string; amt?: number }) {
-    if (o.kind === 'w') this.w[o.id!] = (this.w[o.id!] || 0) + 1;
-    else if (o.kind === 'p') {
-      this.pas[o.id!] = (this.pas[o.id!] || 0) + 1;
-      this.recompute();
-    } else this.p.hp = Math.min(this.p.maxHp, this.p.hp + (o.amt || 40));
+  choose(o: Option) {
+    if (!this.choosing) return;
+    const r = applyChoice({ w: this.w, pas: this.pas }, o);
+    if (r.evo) this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
+    else if (o.kind === 'p') this.recompute();
+    else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
     this.pendingLv--;
     this.choosing = false;
+    this.options = [];
   }
 
   end(win: boolean) {
@@ -614,3 +904,5 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('over', { win, total });
   }
 }
+
+export type { Option };

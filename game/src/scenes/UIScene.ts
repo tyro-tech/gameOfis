@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { PD, WD, clockStr } from '../data';
+import { EVOS, PD, WD, clockStr } from '../data';
 import { Save } from '../systems/save';
-import type { GameScene } from './GameScene';
+import type { BannerMsg, GameScene, Option } from './GameScene';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
@@ -12,6 +12,8 @@ export class UIScene extends Phaser.Scene {
   private kills!: Phaser.GameObjects.Text;
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
+  private bannerBox?: Phaser.GameObjects.Container;
+  private bannerTimer?: Phaser.Time.TimerEvent;
   constructor() {
     super('UI');
   }
@@ -55,10 +57,18 @@ export class UIScene extends Phaser.Scene {
         padding: { x: 8, y: 3 },
       })
       .setOrigin(1, 0);
-    this.g.events.on('levelup', (opts: { kind: string; id?: string; lv?: number; amt?: number }[]) =>
-      this.showCards(opts),
-    );
-    this.g.events.on('over', (r: { win: boolean; total: number }) => this.showOver(r));
+    const onLevel = (opts: Option[]) => this.showCards(opts),
+      onOver = (r: { win: boolean; total: number }) => this.showOver(r),
+      onBanner = (m: BannerMsg) => this.showBanner(m);
+    this.g.events.on('levelup', onLevel);
+    this.g.events.on('over', onOver);
+    this.g.events.on('banner', onBanner);
+    // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
+    this.events.once('shutdown', () => {
+      this.g.events.off('levelup', onLevel);
+      this.g.events.off('over', onOver);
+      this.g.events.off('banner', onBanner);
+    });
   }
   update() {
     const p = this.g.p;
@@ -70,37 +80,130 @@ export class UIScene extends Phaser.Scene {
     this.hp.width = 118 * Math.max(0, p.hp / p.maxHp);
     this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
   }
-  private showCards(opts: { kind: string; id?: string; lv?: number; amt?: number }[]) {
+  /** Prototipteki #banner: altta kâğıt kutu, "OF!İŞ · BİLDİRİM" + saat, başlık, alt metin; 3,4 sn. */
+  private showBanner(m: BannerMsg) {
     const { width: W, height: H } = this.scale;
-    const c = this.add.container(0, 0);
+    this.bannerBox?.destroy();
+    this.bannerTimer?.remove();
+    const bw = Math.min(380, W - 32),
+      pad = 13;
+    const sub = this.add.text(-bw / 2 + pad, 0, m.sub, {
+      fontFamily: FONT_BODY,
+      fontSize: '13.5px',
+      color: '#3c3650',
+      lineSpacing: 2,
+      wordWrap: { width: bw - pad * 2 },
+    });
+    const title = this.add.text(-bw / 2 + pad, 0, m.title, {
+      fontFamily: FONT_BODY,
+      fontSize: '16px',
+      fontStyle: '800',
+      color: COL.paperInk,
+      wordWrap: { width: bw - pad * 2 },
+    });
+    const appColor = m.danger ? '#d63a52' : '#3a66d6';
+    const app = this.add.text(-bw / 2 + pad, 0, 'OF!İŞ · BİLDİRİM', {
+      fontFamily: FONT_BODY,
+      fontSize: '10px',
+      fontStyle: '800',
+      color: appColor,
+    });
+    const clk = this.add
+      .text(bw / 2 - pad, 0, clockStr(this.g.t), {
+        fontFamily: FONT_BODY,
+        fontSize: '10px',
+        fontStyle: '800',
+        color: appColor,
+      })
+      .setOrigin(1, 0);
+    const h = 9 + app.height + 2 + title.height + 1 + sub.height + 11;
+    let y = -h / 2 + 9;
+    app.setY(y);
+    clk.setY(y);
+    y += app.height + 2;
+    title.setY(y);
+    y += title.height + 1;
+    sub.setY(y);
+    const bg = this.add.rectangle(0, 0, bw, h, COL.paper).setStrokeStyle(0);
+    const box = this.add.container(W / 2, H - 18 - h / 2, [bg, app, clk, title, sub]).setDepth(10);
+    box.setAlpha(0).setY(box.y + 14);
+    this.tweens.add({ targets: box, alpha: 1, y: H - 18 - h / 2, duration: 250 });
+    this.bannerBox = box;
+    this.bannerTimer = this.time.delayedCall(3400, () =>
+      this.tweens.add({
+        targets: box,
+        alpha: 0,
+        y: box.y + 14,
+        duration: 250,
+        onComplete: () => box.destroy(),
+      }),
+    );
+  }
+  private cardInfo(o: Option): { icon: string; name: string; tag: string; desc: string; color: number } {
+    if (o.kind === 'evo') {
+      const v = EVOS.find((x) => x.to === o.id)!;
+      return {
+        icon: WD[o.id].icon,
+        name: 'EVRİM: ' + WD[o.id].name,
+        tag: 'ALTIN',
+        desc: `${WD[v.w].name} + ${PD[v.p].name}: ${WD[o.id].desc[0]}`,
+        color: 0xffc94d,
+      };
+    }
+    if (o.kind === 'w') {
+      const d = WD[o.id];
+      return {
+        icon: d.icon,
+        name: d.name,
+        tag: o.lv ? `SV ${o.lv + 1}` : 'YENİ',
+        desc: d.desc[o.lv],
+        color: 0xffd84d,
+      };
+    }
+    if (o.kind === 'p') {
+      const d = PD[o.id];
+      return {
+        icon: d.icon,
+        name: d.name,
+        tag: o.lv ? `SV ${o.lv + 1}` : 'YENİ',
+        desc: d.desc,
+        color: 0x8fb8ff,
+      };
+    }
+    return o.amt > 100
+      ? { icon: '🏖️', name: 'Yıllık İzin', tag: '', desc: 'Canın tamamen dolar.', color: 0x5be0a3 }
+      : { icon: '🥯', name: 'Simit Molası', tag: '', desc: '40 can yenilenir.', color: 0x5be0a3 };
+  }
+  private showCards(opts: Option[]) {
+    const { width: W, height: H } = this.scale;
+    const c = this.add.container(0, 0).setDepth(20);
     c.add(this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.88).setOrigin(0).setInteractive());
     c.add(
       this.add
-        .text(W / 2, H * 0.2, 'TERFİ!', { fontFamily: FONT_PIX, fontSize: '46px', color: COL.postit })
+        .text(W / 2, H * 0.2, opts[0]?.kind === 'evo' ? 'EVRİM!' : 'TERFİ!', {
+          fontFamily: FONT_PIX,
+          fontSize: '46px',
+          color: COL.postit,
+        })
         .setOrigin(0.5),
     );
     const cw = Math.min(380, W - 32);
     opts.forEach((o, i) => {
       const y = H * 0.33 + i * 96;
-      const isW = o.kind === 'w',
-        d = isW ? WD[o.id!] : o.kind === 'p' ? PD[o.id!] : null;
-      const name = d ? d.name : 'Simit Molası',
-        icon = d ? d.icon : '🥯',
-        desc = isW ? WD[o.id!].desc[o.lv || 0] : d ? (d as { desc: string }).desc : '40 can yenilenir.';
+      const info = this.cardInfo(o);
       const card = this.add.container(W / 2, y);
-      const bg = this.add
-        .rectangle(0, 0, cw, 84, isW ? 0xffd84d : o.kind === 'p' ? 0x8fb8ff : 0x5be0a3)
-        .setAngle((i % 2 ? 1 : -1) * 0.8);
+      const bg = this.add.rectangle(0, 0, cw, 84, info.color).setAngle((i % 2 ? 1 : -1) * 0.8);
+      if (o.kind === 'evo') bg.setStrokeStyle(3, 0xffffff);
       card.add([
         bg,
-        this.add.text(-cw / 2 + 14, 0, icon, { fontSize: '30px' }).setOrigin(0, 0.5),
-        this.add.text(-cw / 2 + 62, -24, name + (o.lv ? `  SV ${o.lv + 1}` : '  YENİ'), {
+        this.add.text(-cw / 2 + 14, 0, info.icon, { fontSize: '30px' }).setOrigin(0, 0.5),
+        this.add.text(-cw / 2 + 62, -24, info.name + (info.tag ? `  ${info.tag}` : ''), {
           fontFamily: FONT_BODY,
           fontSize: '17px',
           fontStyle: '800',
           color: COL.paperInk,
         }),
-        this.add.text(-cw / 2 + 62, 0, desc, {
+        this.add.text(-cw / 2 + 62, 0, info.desc, {
           fontFamily: FONT_BODY,
           fontSize: '13.5px',
           color: COL.paperInk,

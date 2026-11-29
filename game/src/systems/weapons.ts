@@ -1,19 +1,22 @@
 import { WD } from '../data';
-import type { GameScene } from '../scenes/GameScene';
+import type { GameScene, Enemy } from '../scenes/GameScene';
+import { addPost, addShot } from './projectiles';
 
 /**
- * Silah davranışları. Her fonksiyon her karede çağrılır: (sahne, silah id, seviye indeksi, dt).
- * Sayısal değerler src/data/wd.json'dan gelir (dmg/cd/n/r... seviye başına diziler).
- *
- * PORT DURUMU — prototipte olup burada henüz olmayanlar:
- *   kart (Yaka Kartı Kırbacı), kartvizit, excel, lazer, post + evrimleri (vipkart, altinkv, pivot, projeksiyon, viral, semaver)
- *   → davranışları prototype-v2/src/v2-game.js içindeki updWeapons() 'kind' dallarında. Aynı imzayla buraya eklenip IMPLEMENTED'a yazılmalı.
+ * Silah davranışları — prototipteki updWeapons() (v2-game.js 413–436) birebir.
+ * Dispatch `kind = WD[id].base ?? id`: evrimler temel silahın fonksiyonunu kendi verisiyle kullanır
+ * (vipkart→kart, altinkv→kartvizit, pivot→excel, projeksiyon→lazer, viral→post). Semaver, çayın kendi dalıdır.
+ * Sayılar src/data/wd.json'dan; `s.wt[id]` bekleme süresi sahnede dt kadar azaltılır.
  */
 type WeaponFn = (s: GameScene, id: string, i: number, dt: number) => void;
-const num = (v: unknown, i: number) => (v as number[])[Math.min(i, (v as number[]).length - 1)];
+
+/** Seviye dizisinden değer; dizi kısaysa son eleman. Tekil sayıyı da kabul eder (ör. vipkart.stun). */
+const num = (v: unknown, i: number): number =>
+  Array.isArray(v) ? (v as number[])[Math.min(i, v.length - 1)] : ((v as number | undefined) ?? 0);
+const TAU = Math.PI * 2;
 
 export const WEAPONS: Record<string, WeaponFn> = {
-  // Ice Latte: en yakın düşmana kavisli bardak, inişte sıçrama hasarı
+  // Ice Latte: en yakın n düşmana kavisli bardak; inişte sıçrama hasarı
   latte(s, id, i) {
     const W = WD[id],
       p = s.p;
@@ -23,34 +26,25 @@ export const WEAPONS: Record<string, WeaponFn> = {
       s.wt[id] = 0.15;
       return;
     }
-    for (const t of ts) {
-      const cup = s.add.sprite(p.x, p.y - 14, 'sp', 'latte_0').setDepth(1e5);
-      const tx = t.x,
-        ty = t.y - 8,
-        R = num(W.r, i) * p.areaMul,
-        dmg = num(W.dmg, i);
-      const T = Math.max(250, (Math.hypot(tx - p.x, ty - p.y) / 130) * 1000);
-      s.tweens.addCounter({
-        from: 0,
-        to: 1,
-        duration: T,
-        onUpdate: (tw) => {
-          const u = tw.getValue() ?? 0;
-          cup
-            .setPosition(p.x + (tx - p.x) * u, p.y - 14 + (ty - p.y + 14) * u - Math.sin(u * Math.PI) * 18)
-            .setAngle(u * 720);
-        },
-        onComplete: () => {
-          cup.destroy();
-          s.query(tx, ty, R, (e) => s.hit(e, dmg, e.x - tx, e.y - ty));
-          s.fx.push({ k: 'ring', x: tx, y: ty, R, t: 0, T: 0.25 });
-        },
+    for (const t of ts)
+      addShot(s, {
+        k: 'latte',
+        w: id,
+        x: p.x,
+        y: p.y - 14,
+        sy: p.y - 14,
+        tx: t.x,
+        ty: t.y - 8,
+        t: 0,
+        T: Math.max(0.25, Math.hypot(t.x - p.x, t.y - p.y) / 130),
+        dmg: num(W.dmg, i),
+        r: num(W.r, i) * p.areaMul,
       });
-    }
-    s.ps.play(`${s.ps.anims.currentAnim?.key.split('_')[0]}_attack`, true);
+    s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
-  // Katlanmış Gazete: önüne (lv4+ arkaya da) geniş yay
+
+  // Katlanmış Gazete: önüne (sv4+ arkaya da) geniş yay
   gazete(s, id, i) {
     const W = WD[id],
       p = s.p;
@@ -60,14 +54,16 @@ export const WEAPONS: Record<string, WeaponFn> = {
     if (num(W.back, i)) dirs.push(-p.face);
     for (const dir of dirs) {
       s.query(p.x + dir * R * 0.45, p.y - 8, R * 0.75, (e) => {
-        if (Math.sign(e.x - p.x) === dir || Math.abs(e.x - p.x) < 6) s.hit(e, num(W.dmg, i), dir, 0);
+        if (Math.sign(e.x - p.x) === dir || Math.abs(e.x - p.x) < 6)
+          s.hit(e, num(W.dmg, i), dir, 0, 'gazete');
       });
-      s.fx.push({ k: 'arc', x: p.x, y: p.y - 12, R, t: 0, T: 0.25, dir });
+      s.addFx({ k: 'arc', x: p.x, y: p.y - 12, R, T: 0.25, dir });
     }
-    s.ps.play(`${s.ps.anims.currentAnim?.key.split('_')[0]}_attack`, true);
+    s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
-  // Ataş Tabancası: yelpaze ataş, delme
+
+  // Ataş Tabancası: en yakına yelpaze ataş, delme
   atas(s, id, i) {
     const W = WD[id],
       p = s.p;
@@ -81,63 +77,231 @@ export const WEAPONS: Record<string, WeaponFn> = {
       n = num(W.n, i);
     for (let k = 0; k < n; k++) {
       const a = base + (k - (n - 1) / 2) * 0.18;
-      let pierce = num(W.pierce, i);
-      const hitSet = new Set<object>();
-      const b = s.add
-        .sprite(p.x, p.y - 12, 'sp', 'atas_0')
-        .setRotation(a)
-        .setDepth(1e5);
-      s.tweens.add({
-        targets: b,
-        x: p.x + Math.cos(a) * 187,
-        y: p.y - 12 + Math.sin(a) * 187,
-        duration: 1100,
-        onUpdate: () => {
-          s.query(b.x, b.y, 3, (e) => {
-            if (pierce <= 0 || hitSet.has(e)) return;
-            hitSet.add(e);
-            s.hit(e, num(W.dmg, i), Math.cos(a), Math.sin(a));
-            if (--pierce <= 0) {
-              b.destroy();
-            }
-          });
-        },
-        onComplete: () => b.destroy(),
+      addShot(s, {
+        k: 'atas',
+        w: 'atas',
+        x: p.x,
+        y: p.y - 12,
+        vx: Math.cos(a) * 170,
+        vy: Math.sin(a) * 170,
+        life: 1.1,
+        dmg: num(W.dmg, i),
+        pierce: num(W.pierce, i),
+        hit: new Set(),
+        rot: a,
       });
     }
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
-  // İnce Belli Çay: etrafında sürekli haşlama alanı
+
+  // İnce Belli Çay ve evrimi SEMAVER: etrafında sürekli haşlama alanı (semaver içindekileri yavaşlatır)
   cay(s, id, i) {
-    const W = WD[id],
-      p = s.p,
-      R = num(W.r, i) * p.areaMul;
-    s.fx.push({ k: 'aura', x: p.x, y: p.y - 8, R, t: 0, T: 0.02 });
-    if (s.wt[id] > 0) return;
-    s.query(p.x, p.y - 8, R, (e) => s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y));
-    s.wt[id] = 0.5;
-  },
-  // Kaşe Damgası: ekrandaki rastgele düşmana RED damgası + sersemletme
-  kase(s, id, i) {
     const W = WD[id],
       p = s.p;
     if (s.wt[id] > 0) return;
-    const view = s.cameras.main.worldView,
-      c = s.en.filter((e) => !e.dead && view.contains(e.x, e.y));
+    const R = num(W.r, i) * p.areaMul;
+    s.query(p.x, p.y - 8, R, (e) => {
+      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, id, true);
+      if (id === 'semaver') e.slow = 0.6;
+    });
+    s.wt[id] = 0.5;
+  },
+  semaver: (s, id, i, dt) => WEAPONS.cay(s, id, i, dt),
+
+  // Post-it Yörüngesi: etrafında dönen post-it'ler; aynı düşmana en sık 0,4 sn'de bir vurur
+  postit(s, id, i, dt) {
+    const W = WD[id],
+      p = s.p;
+    s.orbitA += num(W.sp, i) * dt;
+    const n = num(W.n, i),
+      R = num(W.r, i) * p.areaMul;
+    for (let k = 0; k < n; k++) {
+      const a = s.orbitA + (k * TAU) / n,
+        x = p.x + Math.cos(a) * R,
+        y = p.y - 10 + Math.sin(a) * R * 0.8;
+      s.orbit.push({ x, y });
+      s.query(x, y, 5 * p.areaMul, (e) => {
+        if ((e.pt ?? 0) <= s.rt) {
+          e.pt = s.rt + 0.4;
+          s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, 'postit');
+        }
+      });
+    }
+  },
+
+  // Yaka Kartı Kırbacı (→ YÖNETİCİ KARTI): önündeki (sv3+ arkasındaki) hattı vurur; evrim sersemletir
+  kart(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const R = num(W.r, i) * p.areaMul,
+      dirs = [p.face],
+      stun = typeof W.stun === 'number' ? W.stun : 0;
+    if (num(W.back, i)) dirs.push(-p.face);
+    for (const dir of dirs) {
+      for (const e of s.en) {
+        if (e.dead) continue;
+        const dx = (e.x - p.x) * dir;
+        if (dx > -4 && dx < R && Math.abs(e.y - p.y) < 14 + (e.r || 6)) {
+          s.hit(e, num(W.dmg, i), dir, 0, id);
+          if (stun) e.stun = Math.max(e.stun || 0, stun);
+        }
+      }
+      s.addFx({ k: 'lash', x: p.x, y: p.y - 12, R, T: 0.25, dir, spr: (W.spr as string) || 'yaka' });
+    }
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Kartvizit (→ ALTIN KARTVİZİT): rastgele yönlere delen kartlar; evrim bumerang gibi döner
+  kartvizit(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const boom = !!W.boom;
+    for (let k = 0; k < num(W.n, i); k++) {
+      const a = s.rng.next() * TAU;
+      addShot(s, {
+        k: boom ? 'altinkv' : 'kv',
+        w: id,
+        x: p.x,
+        y: p.y - 12,
+        vx: Math.cos(a) * 150,
+        vy: Math.sin(a) * 150,
+        life: boom ? 1.6 : 1,
+        L: 1.6,
+        dmg: num(W.dmg, i),
+        pierce: num(W.pierce, i),
+        hit: new Set(),
+        rot: a,
+        spin: true,
+        boom,
+      });
+    }
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Excel Makrosu (→ PİVOT TABLO): düşmandan düşmana sıçrayan zincir
+  excel(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    let cur: Enemy | null = s.nearest(p.x, p.y, 1, 130)[0] ?? null;
+    if (!cur) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    const pts: [number, number][] = [[p.x, p.y - 12]],
+      seen = new Set<Enemy>();
+    for (let j = 0; j < num(W.j, i) && cur; j++) {
+      seen.add(cur);
+      pts.push([cur.x, cur.y - 8]);
+      s.hit(cur, num(W.dmg, i), 0, 0, id);
+      let nb: Enemy | null = null,
+        bd = 75 * 75;
+      for (const o of s.en) {
+        if (o.dead || seen.has(o)) continue;
+        const d = (o.x - cur.x) ** 2 + (o.y - cur.y) ** 2;
+        if (d < bd) {
+          bd = d;
+          nb = o;
+        }
+      }
+      cur = nb;
+    }
+    s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.25, pts });
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Sunum Lazeri (→ PROJEKSİYON): en yakına doğru ışın(lar), 0,09 sn'de bir hasar
+  lazer(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const t = s.nearest(p.x, p.y, 1, 150)[0];
+    if (!t) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    const a0 = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x),
+      n = num(W.n, i);
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (k - (n - 1) / 2) * (n > 2 ? 0.38 : 0.22);
+      s.beams.push({
+        a,
+        len: num(W.len, i) * p.areaMul,
+        w: num(W.w, i) * p.areaMul,
+        t: 0,
+        T: 0.45,
+        tick: 0,
+        dmg: num(W.dmg, i),
+        id,
+        big: n > 2,
+      });
+    }
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // LinkedIn Postu (→ VİRAL POST): ekrandaki en kalabalık noktaya gecikmeli patlama
+  post(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const c = s.en.filter((e) => !e.dead && s.onScreen(e, -8));
     if (!c.length) {
       s.wt[id] = 0.3;
       return;
     }
     for (let k = 0; k < num(W.n, i); k++) {
-      const e = c[Math.floor(Math.random() * c.length)],
+      let best = c[0],
+        bn = -1;
+      for (let q = 0; q < 10; q++) {
+        const e = s.rng.pick(c);
+        let nb = 0;
+        s.query(e.x, e.y, 30, () => nb++);
+        if (nb > bn) {
+          bn = nb;
+          best = e;
+        }
+      }
+      addPost(s, {
+        x: best.x + (s.rng.next() - 0.5) * 8,
+        y: best.y,
+        t: 0,
+        T: 0.8,
+        R: num(W.r, i) * p.areaMul,
+        dmg: num(W.dmg, i),
+        viral: !!W.viral,
+        id,
+      });
+    }
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Kaşe Damgası: ekrandaki rastgele düşmanlara RED damgası + sersemletme
+  kase(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const c = s.en.filter((e) => !e.dead && s.onScreen(e, -10));
+    if (!c.length) {
+      s.wt[id] = 0.3;
+      return;
+    }
+    for (let k = 0; k < num(W.n, i); k++) {
+      const e = s.rng.pick(c),
         R = num(W.r, i) * p.areaMul;
-      s.fx.push({ k: 'stamp', x: e.x, y: e.y - 8, R, t: 0, T: 0.5 });
+      s.addFx({ k: 'stamp', x: e.x, y: e.y - 8, R, T: 0.5 });
       s.query(e.x, e.y - 8, R, (o) => {
-        s.hit(o, num(W.dmg, i), 0, 0);
+        s.hit(o, num(W.dmg, i), 0, 0, 'kase');
         o.stun = num(W.stun, i);
       });
     }
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 };
-export const IMPLEMENTED = new Set(Object.keys(WEAPONS));
+
+/** Silah kimliği → davranış fonksiyonu (evrimler temelinkini kullanır). */
+export const weaponFn = (id: string): WeaponFn | undefined => WEAPONS[WD[id].base ?? id];
+/** Terfi havuzuna girebilecek (davranışı yazılmış) silahlar. */
+export const IMPLEMENTED = new Set(Object.keys(WD).filter((id) => weaponFn(id)));

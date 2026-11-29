@@ -1,0 +1,73 @@
+import { EVOS, PD, WD } from '../data';
+import type { Rng } from './rng';
+
+/**
+ * Terfi kartları ve evrim — prototipteki rollOptions() / choose() (v2-game.js 621–639).
+ * Saf fonksiyonlar: sahneye bağımlı değil, birim test edilebilir.
+ */
+export interface Loadout {
+  /** silah id → seviye */
+  w: Record<string, number>;
+  /** pasif id → seviye */
+  pas: Record<string, number>;
+}
+export type Option =
+  | { kind: 'evo'; id: string; from: string }
+  | { kind: 'w'; id: string; lv: number }
+  | { kind: 'p'; id: string; lv: number }
+  | { kind: 'heal'; amt: number };
+
+export const MAX_WEAPONS = 6;
+export const MAX_LV = 5;
+
+/**
+ * 3 kart. Kurallar:
+ * - Silah sv5 + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
+ * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
+ * - Ağırlık: sahip olunan silah 2,2 · pasif 1,6 · evrim pasifini tamamlayan yeni pasif 2 · diğer 1.
+ * - Havuz biterse: Simit Molası (40) ve 3. sırada Yıllık İzin (tam can).
+ */
+export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>): Option[] {
+  const out: Option[] = [];
+  for (const v of EVOS)
+    if ((l.w[v.w] ?? 0) >= MAX_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
+      out.push({ kind: 'evo', id: v.to, from: v.w });
+  const pool: (Exclude<Option, { kind: 'evo' | 'heal' }> & { wg: number })[] = [];
+  const wc = Object.keys(l.w).length;
+  for (const id in WD) {
+    if (WD[id].evo || !implemented.has(id)) continue;
+    if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
+    const lv = l.w[id] ?? 0;
+    if (lv < MAX_LV && (lv || wc < MAX_WEAPONS)) pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 : 1 });
+  }
+  for (const id in PD) {
+    const lv = l.pas[id] ?? 0;
+    if (lv < MAX_LV)
+      pool.push({ kind: 'p', id, lv, wg: lv ? 1.6 : EVOS.some((v) => v.p === id && l.w[v.w]) ? 2 : 1 });
+  }
+  while (out.length < 3 && pool.length) {
+    let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),
+      k = 0;
+    for (; k < pool.length - 1; k++) {
+      r -= pool[k].wg;
+      if (r <= 0) break;
+    }
+    const { wg: _wg, ...o } = pool.splice(k, 1)[0];
+    out.push(o);
+  }
+  while (out.length < 3) out.push({ kind: 'heal', amt: out.length === 2 ? 999 : 40 });
+  return out;
+}
+
+/** Seçimi loadout'a uygular. Evrimde temel silah kaldırılır. Dönen değer: evrim bilgisi (banner için). */
+export function applyChoice(l: Loadout, o: Option): { evo?: (typeof EVOS)[number] } {
+  if (o.kind === 'evo') {
+    const v = EVOS.find((x) => x.to === o.id)!;
+    delete l.w[v.w];
+    l.w[v.to] = 1;
+    return { evo: v };
+  }
+  if (o.kind === 'w') l.w[o.id] = (l.w[o.id] ?? 0) + 1;
+  else if (o.kind === 'p') l.pas[o.id] = (l.pas[o.id] ?? 0) + 1;
+  return {};
+}
