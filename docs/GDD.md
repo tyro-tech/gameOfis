@@ -206,7 +206,7 @@ Mesai 4 boss kapısına bölünüyor, bir de gizli final var. Her boss bir kariy
 | 12:00 | 5:00 | Yemekhane Kuyruğu | Boss | Kuyruk halinde ilerleyen dev kalabalık, başında tepsili "Kuyruk Başı"; kuyruğu kesersen parçalara ayrılır |
 | 13:12 | 7:00 | Reply-All Fırtınası | Olay | Ekranı bir uçtan öbür uca geçen mail duvarı |
 | 14:00 | 8:20 | "Murat Bey çay getirdi" | Yardım | Garantili can paketi |
-| 15:00 | 10:00 | Çan Eğrisi (Performans) | Boss | Ekrana bir eğri çizer; eğrinin altında kalırsan hasar alırsın. Aşama geçtikçe eğri yükselir |
+| 15:00 | 10:00 | Performans Müdürü (eski Çan Eğrisi) | Boss | Ekrana bir eğri çizer; eğrinin altında kalırsan hasar alırsın. Aşama geçtikçe eğri yükselir |
 | 16:12 | 12:00 | Bütçe Kesintisi | Olay | 20 sn boyunca silah alanı -%20 |
 | 16:30 | 12:30 | AI Ajan Bedo (Dijital Dönüşüm) | Boss | Silahlarını öğreniyor: aynı silahla çok vurursan ona 15 sn bağışıklık kazanır. Otomasyon Botları çağırır; %50 canda en çok kullandığın silahı kopyalayıp sana geri ateşler |
 | 17:30 | 14:10 | Genel Müdür | Boss | "Hafta sonu bakarsınız." Dash atıp yalaka çağırır; takip eden "hafta sonu" mermileri atar |
@@ -389,7 +389,7 @@ Prototip v2.4 meta döngüyü, yeni içerik dalgasını ve oynanabilir eğitimi 
 | --- | --- | --- |
 | Meta döngü | Pazartesi–Cuma kuralları, prim (₺), kayıt (of\_save\_v1), Özlük Hakları dükkânı (8 hak), Hafta Sonu ekranı + Pazar akşamı sendromu sayacı, 7 kapanış twisti (ertesi güne etki), sabah özeti, kart yenileme | Ekonomi: tam mesai kazanılan gün ≈ ₺200; tüm haklar ≈ 6 hafta |
 | Yeni düşmanlar | Torpilli (zırhlı, kaşeyle düşer), Kıdemli (yavaşlatma alanı), Fikir Hırsızı, Hediye Parası Toplayan (puanın %25'i), Onay Zinciri (7'li konga, bitince zarf) | — |
-| Yeni bosslar | Çan Eğrisi 15:00 (not mermileri + "zorunlu dağılım" bandı), 17:55 Müdürü (ayakta kaldıkça saat durur) | Çan Eğrisi'ne ara sahne eklendi |
+| Yeni bosslar | Çan Eğrisi (2026-11-29'da insansı **Performans Müdürü** oldu) 15:00 (not mermileri + "zorunlu dağılım" bandı), 17:55 Müdürü (ayakta kaldıkça saat durur) | Çan Eğrisi'ne ara sahne eklendi |
 | Yeni silahlar | Yaka Kartı Kırbacı, Kartvizit, Excel Makrosu, Sunum Lazeri, LinkedIn Postu | 6 evrim: Semaver, Yönetici Kartı, Altın Kartvizit, Pivot Tablo, Projeksiyon, Viral Post |
 | Eğitim + ses | İlk oyunda oynanabilir metrobüs eğitimi (kalabalığı yar, zombileri temizle, ilk terfi, kapıdan in); prosedürel chiptune müzik, boss temasında hızlanır | Ana menüden tekrar oynanabilir |
 | Phaser iskeleti | Vite + TypeScript, prototipten atlas (214 kare) ve JSON veri çıkarma aracı, hareket, 5 silah, terfi kartları, saat, prim | Kalan port listesi iskeletin README dosyasında |

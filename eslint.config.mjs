@@ -18,6 +18,7 @@ export default tseslint.config(
       'game/ios/**',
       'game/public/sw.js',
       'Claude outputs/**',
+      '.claude/worktrees/**', // diğer oturumların worktree'leri
     ],
   },
   js.configs.recommended,

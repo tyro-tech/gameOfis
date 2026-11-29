@@ -11,7 +11,7 @@ import type { Enemy, GameScene } from '../scenes/GameScene';
  * | Boss | Davranış |
  * | --- | --- |
  * | Yemekhane Kuyruğu (12:00) | 12 segment (Çarşamba 24) başın yolunu takip eder; baş ölünce segmentler de gider |
- * | Çan Eğrisi (15:00) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 22 hasar |
+ * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 22 hasar |
  * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
  * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
  * | 17:55 Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 5 sn'de bir 3 toplantı daveti |
@@ -214,7 +214,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   return 'walk';
 }
 
-/** Düşman mermileri (GM'nin "hafta sonu" maili güdümlü) ve Çan Eğrisi bantları. */
+/** Düşman mermileri (GM'nin "hafta sonu" maili güdümlü) ve Performans Müdürü'nün not bantları. */
 export function updateBossProjectiles(s: GameScene, dt: number) {
   const p = s.p;
   for (const b of s.ebul) {

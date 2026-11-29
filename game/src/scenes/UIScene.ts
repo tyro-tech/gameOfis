@@ -22,6 +22,7 @@ export interface OverMsg {
   text: string;
 }
 import { portraitFrame } from '../ui/portrait';
+import { bossBust } from '../ui/bossArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
@@ -231,9 +232,11 @@ export class UIScene extends Phaser.Scene {
   }
   /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
   /**
-   * Boss geliş anı (tam ekran): koyu zemin, boss renginde ışık, büyük pixel portre (tam sayı ölçek), ad damgası,
-   * boss'un sözü. Dünya bu sırada durur (GameScene.holdForReveal); dokununca (0,7 sn sonra) ya da 2,8 sn'de
-   * kapanır, ardından spawnBoss'un ağır çekimi sürer. Portre: ui/portrait.ts (artist çizimi gelince o kullanılır).
+   * Boss geliş cut-in'i (anime/JRPG usulü): ekran kararır, boss renginde çapraz şerit çakılır, üstünde hız
+   * çizgileri akar; önden bakan büyük pixel büst (ui/bossArt.ts; artist çizimi `portrait_<boss>` varsa o)
+   * sağdan kayıp şeridin üstüne taşar, gözleri parlar, adı çakılır ve vurucu repliğini (olaydaki tırnaklı söz)
+   * konuşma balonunda söyler; ipucu altta. Dünya durur (GameScene.holdForReveal); 0,9 sn sonra dokununca ya da
+   * 3,8 sn'de kapanır, ardından spawnBoss'un ağır çekimi sürer.
    */
   private showBossIntro(m: { type: string; name: string; time: string; quote: string }) {
     const { width: W, height: H } = view(this),
@@ -241,62 +244,162 @@ export class UIScene extends Phaser.Scene {
       g = this.g;
     this.intro?.destroy();
     const bc = BOSSC[m.type] ?? '#ff5d73',
-      bcN = parseInt(bc.slice(1), 16);
+      bcN = parseInt(bc.slice(1), 16),
+      dark = Phaser.Display.Color.IntegerToColor(bcN).darken(55).color;
     g.holdForReveal(true);
-    const parts: Phaser.GameObjects.GameObject[] = [];
-    // zemin + boss renginde ışık halkaları + üst/alt karartma
-    const bg = this.add.rectangle(0, 0, W, H, 0x07050b, 0.97).setOrigin(0).setInteractive();
-    const py = Math.round(sa.top + (H - sa.top - sa.bottom) * 0.38),
-      glow = this.add.graphics();
-    const R = Math.min(W, H) * 0.62;
-    for (let i = 0; i < 14; i++) glow.fillStyle(bcN, 0.05).fillCircle(W / 2, py, R * (1 - i / 14));
-    glow
-      .fillStyle(0x000000, 0.5)
-      .fillRect(0, 0, W, sa.top + 40)
-      .fillRect(0, H - sa.bottom - 60, W, sa.bottom + 60);
-    // portre: ekrana sığan en büyük tam sayı ölçek
-    const P = portraitFrame(this, m.type, ED[m.type].spr ?? m.type, bc),
-      img = this.add.image(W / 2, py, P.key, P.frame).setOrigin(0.5);
-    const sc = Math.max(2, Math.floor(Math.min((W * 0.8) / img.width, (H * 0.42) / img.height)));
-    img.setScale(sc);
-    // tarama çizgileri (CRT/kamera hissi)
-    const scan = this.add.graphics();
-    scan.fillStyle(0x000000, 0.22);
-    for (let y = Math.round(py - (img.height * sc) / 2); y < py + (img.height * sc) / 2; y += 3)
-      scan.fillRect(W / 2 - (img.width * sc) / 2, y, img.width * sc, 1);
-    const ty = py + (img.height * sc) / 2 + 14;
+    // söz: tırnak içi = boss'un repliği, kalanı = oyuncuya ipucu
+    const qm = /^\s*"([^"]+)"\s*(.*)$/s.exec(m.quote),
+      line = qm ? qm[1] : m.quote,
+      tip = qm ? qm[2] : '';
+    // --- yerleşim: şerit ekranın ~%40'ında, eğik ---
+    const ANG = -0.16,
+      bandY = Math.round(sa.top + (H - sa.top - sa.bottom) * 0.44),
+      bandH = Math.round(Math.min(H * 0.3, 260)),
+      tan = Math.tan(ANG),
+      bandBottom = (x: number) => bandY + bandH / 2 + (x - W / 2) * tan;
+    const c = this.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
+    this.intro = c;
+    const dim = this.add.rectangle(0, 0, W, H, 0x050308, 0.9).setOrigin(0).setInteractive().setAlpha(0);
+    const band = this.add.container(W / 2, bandY).setRotation(ANG);
+    const bandBg = this.add.rectangle(0, 0, W * 1.6, bandH, dark, 1);
+    const edgeA = this.add.rectangle(0, -bandH / 2, W * 1.6, 4, bcN, 1),
+      edgeB = this.add.rectangle(0, bandH / 2, W * 1.6, 4, bcN, 1);
+    const speed = this.add.graphics();
+    band.add([bandBg, speed, edgeA, edgeB]);
+    band.setScale(0, 1);
+    // hız çizgileri: şerit boyunca sola akan ince çizgiler (her karede yeniden çizilir, ~30 çizgi)
+    const lines = Array.from({ length: 30 }, (_, k) => ({
+      y: ((k * 37) % bandH) - bandH / 2,
+      x: ((k * 113) % (W * 1.6)) - W * 0.8,
+      len: 30 + ((k * 53) % 90),
+      v: 900 + ((k * 71) % 700),
+      a: 0.18 + ((k * 29) % 40) / 100,
+    }));
+    const drawSpeed = (dt: number) => {
+      speed.clear();
+      for (const l of lines) {
+        l.x -= l.v * dt;
+        if (l.x + l.len < -W * 0.8) l.x += W * 1.6 + l.len;
+        speed.fillStyle(0xffffff, l.a).fillRect(l.x, l.y, l.len, 2);
+      }
+    };
+    // --- büst: artist portresi > ev yapımı büst > eski portre ---
+    let img: Phaser.GameObjects.Image,
+      eyes: [number, number][] = [],
+      bw = 64,
+      bh = 72;
+    if (this.textures.get('sp').has(`portrait_${m.type}`)) {
+      img = this.add.image(0, 0, 'sp', `portrait_${m.type}`);
+      bw = img.width;
+      bh = img.height;
+    } else {
+      const key = `bust_${m.type}`;
+      if (!this.textures.exists(key)) {
+        const b = bossBust(m.type);
+        if (b) {
+          this.textures.addCanvas(key, b.canvas);
+          this.registry.set(key + '_eyes', b.eyes);
+        }
+      }
+      if (this.textures.exists(key)) {
+        img = this.add.image(0, 0, key);
+        eyes = (this.registry.get(key + '_eyes') as [number, number][]) ?? [];
+      } else {
+        const P = portraitFrame(this, m.type, ED[m.type].spr ?? m.type, bc);
+        img = this.add.image(0, 0, P.key, P.frame);
+      }
+      bw = img.width;
+      bh = img.height;
+    }
+    const sc = Math.max(3, Math.floor(Math.min((W * 0.92) / bw, (H * 0.5) / bh)));
+    const bx = Math.round(W / 2),
+      by = Math.round(bandBottom(W / 2) - (bh * sc) / 2); // büstün altı şeridin alt kenarında
+    img
+      .setScale(sc)
+      .setOrigin(0.5)
+      .setPosition(W + (bw * sc) / 2 + 20, by);
+    // büstün altını şeridin eğik alt kenarıyla kes (üstü serbest: kafa şeritten taşar)
+    const maskG = this.make.graphics({}, false);
+    maskG
+      .fillStyle(0xffffff)
+      .fillPoints(
+        [
+          new Phaser.Geom.Point(-W, -H),
+          new Phaser.Geom.Point(W * 2, -H),
+          new Phaser.Geom.Point(W * 2, bandBottom(W * 2)),
+          new Phaser.Geom.Point(-W, bandBottom(-W)),
+        ],
+        true,
+      );
+    img.setMask(maskG.createGeometryMask());
+    // gözlerde parıltı: dört köşeli yıldız
+    const glints = eyes.map(([ex, ey]) => {
+      const gx = bx + (ex - bw / 2 + 0.5) * sc,
+        gy = by + (ey - bh / 2 + 0.5) * sc,
+        s = this.add.graphics().setPosition(gx, gy).setAlpha(0);
+      s.fillStyle(0xffffff, 1)
+        .fillRect(-1, -sc * 2.2, 2, sc * 4.4)
+        .fillRect(-sc * 2.2, -1, sc * 4.4, 2);
+      s.fillStyle(0xffffff, 0.7).fillRect(-3, -3, 6, 6);
+      return s;
+    });
+    // --- yazılar ---
     const tag = this.add
-      .text(W / 2, sa.top + 22, `⚠ BOSS · ${m.time}`, {
+      .text(W / 2, sa.top + 18, `⚠ BOSS · ${m.time}`, {
         fontFamily: FONT_BODY,
         fontSize: '13px',
         fontStyle: '800',
         color: bc,
       })
-      .setOrigin(0.5, 0);
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
     const name = this.add
-      .text(W / 2, ty, m.name, {
+      .text(W / 2, sa.top + 38, m.name, {
         fontFamily: FONT_PIX,
-        fontSize: '46px',
+        fontSize: '44px',
         fontStyle: '700',
         color: '#ffffff',
-        stroke: bc,
-        strokeThickness: 6,
+        stroke: '#000000',
+        strokeThickness: 8,
         align: 'center',
       })
-      .setOrigin(0.5, 0);
-    if (name.width > W - 28) name.setFontSize(Math.floor((46 * (W - 28)) / name.width));
-    const quote = this.add
-      .text(W / 2, ty + name.height + 8, m.quote, {
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
+    if (name.width > W - 24) name.setFontSize(Math.floor((44 * (W - 24)) / name.width));
+    // konuşma balonu (büstün altında, kuyruğu yukarı: ağza doğru)
+    const bubW = Math.min(360, W - 32),
+      bubY = Math.round(bandBottom(W / 2) + 26);
+    const say = this.add
+      .text(W / 2, bubY + 12, '', {
         fontFamily: FONT_BODY,
-        fontSize: '15px',
-        color: '#e9e3f5',
+        fontSize: '17px',
+        fontStyle: '800',
+        color: '#120e1c',
         align: 'center',
-        wordWrap: { width: Math.min(360, W - 40) },
+        wordWrap: { width: bubW - 28 },
         lineSpacing: 2,
       })
       .setOrigin(0.5, 0);
+    // balon boyu son metne göre: bir kez ölç
+    say.setText(line);
+    const bubH = Math.round(say.height + 24);
+    say.setText('');
+    const bub = this.add.graphics().setAlpha(0);
+    bub.fillStyle(0xffffff, 1).fillRoundedRect(W / 2 - bubW / 2, bubY, bubW, bubH, 10);
+    bub.fillTriangle(W / 2 - 12, bubY + 1, W / 2 + 12, bubY + 1, W / 2 + 4, bubY - 14);
+    bub.lineStyle(3, bcN, 1).strokeRoundedRect(W / 2 - bubW / 2, bubY, bubW, bubH, 10);
+    const tipT = this.add
+      .text(W / 2, bubY + bubH + 12, tip, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: '#cfc8e3',
+        align: 'center',
+        wordWrap: { width: bubW },
+      })
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
     const hint = this.add
-      .text(W / 2, H - sa.bottom - 34, 'Dokun · mesaiye dön', {
+      .text(W / 2, H - sa.bottom - 28, 'Dokun · mesaiye dön', {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '700',
@@ -304,37 +407,74 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setAlpha(0);
-    const flash = this.add.rectangle(0, 0, W, H, 0xffffff, 1).setOrigin(0);
-    parts.push(bg, glow, img, scan, tag, name, quote, hint, flash);
-    const c = this.add.container(0, 0, parts).setDepth(40);
-    this.intro = c;
-    // giriş: beyaz flaş, portre aşağıdan, ad damgası, sarsıntı
-    this.tweens.add({ targets: flash, alpha: 0, duration: 260, ease: 'Quad.Out' });
-    img.setY(py + 40).setAlpha(0);
-    this.tweens.add({ targets: img, y: py, alpha: 1, duration: 320, ease: 'Cubic.Out' });
-    name.setScale(1.7).setAlpha(0);
-    this.tweens.add({ targets: name, scale: 1, alpha: 1, delay: 220, duration: 240, ease: 'Back.Out' });
-    quote.setAlpha(0);
-    this.tweens.add({ targets: quote, alpha: 1, delay: 420, duration: 260 });
-    this.tweens.add({ targets: hint, alpha: 1, delay: 700, duration: 200 });
-    this.time.delayedCall(220, () => this.cameras.main.shake(260, 0.006));
+    const flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
+    c.add([dim, band, img, ...glints, tag, name, bub, say, tipT, hint, flash]);
+
+    // --- zamanlama ---
+    let last = this.time.now;
+    const ticker = this.time.addEvent({
+      delay: 16,
+      loop: true,
+      callback: () => {
+        const now = this.time.now;
+        drawSpeed(Math.min(0.05, (now - last) / 1000));
+        last = now;
+      },
+    });
+    this.tweens.add({ targets: dim, alpha: 1, duration: 140 });
+    this.tweens.add({ targets: band, scaleX: 1, duration: 200, ease: 'Cubic.Out', delay: 60 });
+    this.tweens.add({ targets: img, x: bx - 10, duration: 260, delay: 180, ease: 'Cubic.Out' });
+    this.tweens.add({ targets: img, x: bx, duration: 140, delay: 440, ease: 'Sine.InOut' });
+    this.time.delayedCall(520, () => {
+      flash.setAlpha(0.85);
+      this.tweens.add({ targets: flash, alpha: 0, duration: 200 });
+      this.cameras.main.shake(240, 0.007);
+      for (const s of glints) {
+        s.setAlpha(1).setScale(0.3);
+        this.tweens.add({ targets: s, scale: 1.4, alpha: 0, duration: 520, ease: 'Quad.Out' });
+      }
+    });
+    this.tweens.add({ targets: tag, alpha: 1, duration: 200, delay: 520 });
+    name.setScale(2.2);
+    this.tweens.add({ targets: name, scale: 1, alpha: 1, duration: 220, delay: 560, ease: 'Back.Out' });
+    this.tweens.add({ targets: bub, alpha: 1, duration: 120, delay: 760 });
+    // daktilo: replik harf harf (kısa; ~0,6 sn)
+    let n = 0;
+    const chars = [...line];
+    const typer = this.time.addEvent({
+      delay: Math.max(14, Math.min(32, 600 / Math.max(1, chars.length))),
+      startAt: 0,
+      repeat: chars.length - 1,
+      paused: true,
+      callback: () => say.setText(chars.slice(0, ++n).join('')),
+    });
+    this.time.delayedCall(820, () => (typer.paused = false));
+    this.tweens.add({ targets: tipT, alpha: 1, duration: 260, delay: 1500 });
+    this.tweens.add({ targets: hint, alpha: 1, duration: 200, delay: 1600 });
+
     let done = false;
     const close = () => {
       if (done || !c.active) return;
       done = true;
+      typer.remove();
+      this.tweens.add({ targets: img, x: -bw * sc, duration: 220, ease: 'Cubic.In' });
+      this.tweens.add({ targets: band, scaleY: 0, duration: 200, delay: 80, ease: 'Cubic.In' });
       this.tweens.add({
-        targets: c,
+        targets: [dim, tag, name, bub, say, tipT, hint],
         alpha: 0,
         duration: 220,
+        delay: 60,
         onComplete: () => {
+          ticker.remove();
+          maskG.destroy();
           c.destroy();
           if (this.intro === c) this.intro = undefined;
         },
       });
       g.holdForReveal(false);
     };
-    this.time.delayedCall(700, () => bg.once('pointerup', close));
-    this.time.delayedCall(2800, close);
+    this.time.delayedCall(900, () => dim.once('pointerup', close));
+    this.time.delayedCall(3800, close);
   }
 
   /**

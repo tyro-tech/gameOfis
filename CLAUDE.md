@@ -57,7 +57,7 @@ npm run proto:test -- v3t --no-retry --verbose   # tek test, tekrar yok, tam ç�
 open prototype-v2/index.html                     # tarayıcıda oyna (mobil görünüm: DevTools device mode)
 #   v2t tam gün, iki persona, normal + kısa mesai
 #   v3t meta döngü: 5 gün + hafta sonu dükkânı + kart yenileme + kaybetme
-#   v4t yeni içerik: tüm yeni silahlar/evrimler, Çan Eğrisi, 17:55 Müdürü
+#   v4t yeni içerik: tüm yeni silahlar/evrimler, Performans Müdürü (eski Çan Eğrisi), 17:55 Müdürü
 #   v5t metrobüs eğitimi akışı
 # Ekran görüntüleri prototype-v2/tests/*.png (gitignore'da)
 

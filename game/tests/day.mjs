@@ -399,7 +399,7 @@ try {
     G.step(dt);
     r.segsDead = ku.segs.every((s) => s.dead);
     clear();
-    // Çan Eğrisi: 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 22 vurur
+    // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 22 vurur
     const can = boss('can');
     can.x = p.x + 100;
     can.spd = 0;
@@ -455,7 +455,10 @@ try {
     pr4.segs === 12 && pr4.segsSpread >= 10 && pr4.segsDead,
     `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
   );
-  ok(pr4.fan === 5 && pr4.band >= 1, `Çan Eğrisi: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`);
+  ok(
+    pr4.fan === 5 && pr4.band >= 1,
+    `Performans Müdürü: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`,
+  );
   ok(pr4.bandHit === pr4.bandHitExpected, `bant 22 hasar vurdu (${pr4.bandHit} = ${pr4.bandHitExpected})`);
   ok(pr4.bedoImmune && pr4.bedoOther, 'Bedo 28 vuruştan sonra o silaha bağışık, başka silaha değil');
   ok(

@@ -622,7 +622,7 @@ return {
     for(let x=0;x<104;x++){const u=(x-52)/16,h=Math.round(36*Math.exp(-u*u));const c=Math.abs(x-52)<10?'#ffd84d':x<52?(x<34?'#ff5d73':'#ff9f6b'):(x>70?'#5be0a3':'#9fe0b8');if(!o.walk||t<.6)px(g,28+x,52-h,1,h,c);}
     px(g,28,52,104,1,'#3a3f52');g.fillStyle='#3a3f52';g.font='700 6px monospace';g.fillText('%20',34,49);g.fillText('%70',74,49);g.fillText('%10',118,49);
     px(g,40,62,80,6,'#5a4030');for(let i=0;i<4;i++)g.drawImage(FR.zombie.idle[Math.floor(t*4+i)%4].n,30+i*26,40);
-    if(o.walk&&t>.6){const k=Math.min(1,(t-.6)/1.6),img=SP.can[Math.floor(t*6)%4].n;g.drawImage(img,Math.round(56),Math.round(8+k*30),46,36);}},
+    if(o.walk&&t>.6){const k=Math.min(1,(t-.6)/1.6),fr=SP.can[Math.floor(t*6)%SP.can.length],img=fr.n||fr;g.drawImage(img,Math.round(80-img.width/2),Math.round(8+k*30),img.width,img.height);}},
   black(g,t,o){px(g,0,0,160,90,'#000');if(o.alarm&&t>1.2){const ring=Math.floor(t*4)%2;px(g,60,30,40,24,'#111');px(g,62,32,36,20,ring?'#6fc2ff':'#2a3550');digits(g,'05:40',66,36,'#0b0c1c',2);}},
 };}
 
@@ -730,7 +730,7 @@ buildPers('dakika',{skin:C.skin,skinS:C.skinS,jacket:'#2f8f83',jacketS:'#226b62'
 buildPers('kuyruk',{skin:C.zskin,skinS:C.zskinS,jacket:'#f4f1ea',jacketS:'#c9c9c9',pants:'#5c6270',shoe:C.dark,hold:'tray',hair:'net',eyes:'zombie'});
 buildPers('guard',{skin:'#e2b08c',skinS:'#c4916d',jacket:'#1f2a44',jacketS:'#151d30',shirt:'#a9c6e8',pants:'#1f2a44',shoe:'#000',hairC:'#1d1a22',must:'#1d1a22'});
 SP.kseg=walkLegs.map(w=>{const b=new Buf();zombie(b,{la:w[0],lb:w[1],bob:w[2]});b.r(20,13,12,1,'#b9bec8');b.r(22,12,2,1,'#c0392b');b.r(27,12,2,1,'#e9c46a');b.outline(C.ol);return {n:toCanvas(b),w:toCanvas(b,'white'),k:toCanvas(b,'black'),big:1};});
-/* --- v2.4 new cast: Torpilli, Kıdemli, Fikir Hırsızı, Hediye Parası, 17:55 Müdürü, Onay Zinciri, Çan Eğrisi --- */
+/* --- v2.4 new cast: Torpilli, Kıdemli, Fikir Hırsızı, Hediye Parası, 17:55 Müdürü, Onay Zinciri, Performans Müdürü (eski Çan Eğrisi) --- */
 buildPers('torpilli',{skin:'#f0c39e',skinS:'#d9a27a',jacket:'#6b4fb8',jacketS:'#523b94',shirt:'#fff',tie:'#e6b422',pants:'#3a2d66',shoe:'#000',hold:'phone',hairC:'#2a1a12',hair:'slick',eyes:'shades',smile:1});
 buildPers('kidemli',{skin:C.zskin,skinS:C.zskinS,jacket:'#7a5a3a',jacketS:'#5e4329',shirt:'#e9e4d6',pants:'#4a4a52',shoe:C.dark,hold:'mug',hairC:'#c9c9cf',eyes:'glasses',must:'#9a9aa2'});
 buildPers('fikir',{skin:C.skin,skinS:C.skinS,jacket:'#2f8f5a',jacketS:'#226b43',shirt:'#fff',pants:'#2a2f3a',shoe:C.dark,hold:'bulb',hairC:'#d48a2a',eyes:'zombie',smile:1});
@@ -738,17 +738,8 @@ buildPers('hediye',{skin:C.skin,skinS:C.skinS,jacket:'#e07aa8',jacketS:'#b85e88'
 buildPers('m55',{skin:'#e2b08c',skinS:'#c4916d',jacket:'#e9eef7',jacketS:'#c3ccd9',tie:'#c0392b',pants:'#2a2f3a',shoe:'#000',hold:'laptop',hairC:'#3a3a42',hair:'bald',must:'#3a3a42'});
 SP.onay=[0,1].map(f=>mk(15,16,b=>{b.r(3+f,13,2,3,C.dark);b.r(10-f,13,2,3,C.dark);b.r(1,1,6,2,'#d9b064');b.r(1,2,13,11,'#e6c27a');b.r(1,2,13,1,'#f2d79a');b.r(3,5,9,1,'#fff');b.r(3,7,6,1,'#fff');
   blob(b,8,7,5,5,'#d63a52');b.s(10,9,'#ffd6dc');b.s(4,10,C.dark);b.s(6,10,C.dark);b.r(4,12,3,1,'#8a5a2a');b.s(0,6+f,'#e6c27a');b.s(14,7-f,'#e6c27a');}));
-function canSpr(b,f){const y=[0,1,1,0][f],bell=x=>Math.round(25*Math.exp(-(((x-23)/7.2)**2)))+2;
-  b.r(10+(f%2)*2,31,3,3,C.dark);b.r(31-(f%2)*2,31,3,3,C.dark);
-  for(let x=4;x<43;x++){const h=bell(x);const c=Math.abs(x-23)<5?'#ffd84d':x<23?(x<15?'#ff5d73':'#ff9f6b'):(x>31?'#5be0a3':'#9fe0b8');b.r(x,30+y-h,1,h,c);if(h>4)b.s(x,30+y-h,'#ffffff');}
-  for(const gx of [15,19,27,31])for(let yy=31+y-bell(gx);yy<30+y;yy+=2)b.s(gx,yy,'#00000030');
-  b.r(2,30+y,42,1,'#e9e4d6');b.s(2,29+y,'#e9e4d6');b.s(43,29+y,'#e9e4d6');
-  b.r(19,10+y,3,3,'#fff');b.r(25,10+y,3,3,'#fff');b.s(20+(f>1?1:0),11+y,C.dark);b.s(26+(f>1?1:0),11+y,C.dark);line(b,18,8+y,21,9+y,C.dark);line(b,28,8+y,25,9+y,C.dark);
-  b.r(21,15+y,5,1,C.dark);b.s(20,14+y,C.dark);b.s(26,14+y,C.dark);
-  b.r(22,17+y,3,1,'#16224a');b.r(22,18+y,3,5,'#2f6bff');b.s(23,23+y,'#2f6bff');
-  const ay=[0,-1,0,1][f];line(b,12,22+y,7,16+y+ay,'#ff5d73');b.r(1,10+y+ay,7,8,'#c9a06a');b.r(2,9+y+ay,5,1,'#9aa6b8');b.r(2,12+y+ay,5,1,'#fff');b.r(2,14+y+ay,4,1,'#fff');b.r(2,16+y+ay,3,1,'#ff5d73');
-  line(b,34,22+y,39,16+y-ay,'#5be0a3');b.r(39,10+y-ay,1,7,'#2f6bff');b.s(39,9+y-ay,'#ffd84d');}
-SP.can=[0,1,2,3].map(f=>mk(46,36,b=>canSpr(b,f)));
+/* Performans Müdürü (eski Çan Eğrisi; Cenk 2026-11-29: insansı olsun): topuz, gözlük, mor blazer, elinde form */
+buildPers('can',{skin:'#f0c39e',skinS:'#d9a27a',jacket:'#5b3f9a',jacketS:'#432d75',shirt:'#fff',pants:'#2a2346',shoe:'#000',hold:'note',hairC:'#3a2416',hair:'bun',eyes:'glasses',smile:1});
 const letter=(b,pat,c)=>{for(let i=0;i<15;i++)if(pat[i]==='1')b.s(2+(i%3),2+Math.floor(i/3),c);};
 SP.gradeD=[mk(7,9,b=>{b.r(0,0,7,9,'#ff5d73');letter(b,'110101101101110','#fff');})];
 SP.gradeC=[mk(7,9,b=>{b.r(0,0,7,9,'#ff9f6b');letter(b,'111100100100111','#fff');})];
@@ -850,7 +841,7 @@ const ED={
   fikir:{hp:16,spd:34,dmg:4,r:6,xp:3,spr:'fikir',thief:1,flee:1},
   onay:{hp:28,spd:22,dmg:7,r:6,xp:2,spr:'onay'},
   hediye:{hp:26,spd:40,dmg:0,r:7,xp:5,spr:'hediye',collect:1},
-  can:{hp:1800,spd:14,dmg:16,r:14,xp:90,spr:'can',boss:1,sc:1.2,name:'ÇAN EĞRİSİ'},
+  can:{hp:1800,spd:14,dmg:16,r:14,xp:90,spr:'can',boss:1,sc:1.2,name:'PERFORMANS MÜDÜRÜ'},
   m55:{hp:900,spd:26,dmg:12,r:8,xp:60,spr:'m55',boss:1,sc:1.3,name:'17:55 MÜDÜRÜ'},
   kuyruk:{hp:500,spd:17,dmg:16,r:11,xp:40,spr:'kuyruk',boss:1,sc:1.5,name:'YEMEKHANE KUYRUĞU'},
   bedo:{hp:3500,spd:16,dmg:14,r:13,xp:80,spr:'bedo',boss:1,sc:1.25,name:'AI AJAN BEDO'},
@@ -881,7 +872,7 @@ const LOSE={
   cal:'Toplantı odasına sürüklendin. Kimse seni bir daha görmedi.',dakika:'"Bir dakikan var mı?" diye başladı. Üç saat sürdü. Hâlâ sürüyor.',
   bot:'Otomasyon botu işini devraldı. Pozisyonun "verimlilik" kapsamında kaldırıldı.',kseg:'Yemekhane kuyruğunda ezildin. Kuru fasulye bitti.',kuyruk:'Yemekhane kuyruğunda ezildin. Kuru fasulye bitti.',torpilli:'Torpilli seni ezip geçti. Yerine dayısının oğlu alındı.',kidemli:'Kıdemli seni prosedüre boğdu. "Biz bu işi böyle yapıyoruz."',
   fikir:'Fikir hırsızı son fikrini de aldı. Sunumda teşekkür bile etmedi.',onay:'Onay zinciri sana yedi imza attırdı. Sekizincisi istifa dilekçesiydi.',hediye:'Hediye parası toplayan son kuruşunu da aldı. Kupa çok güzelmiş.',
-  m55:'17:55 Müdürü "kısa bir şey" dedi. Saat 03:00, hâlâ ofistesin.',can:'Çan Eğrisi seni %20\'lik dilime yerleştirdi. Performans: "Geliştirilmeli". Ertesi gün: "Fesih".',gradeD:'Çan Eğrisi seni %20\'lik dilime yerleştirdi. Performans: "Geliştirilmeli". Ertesi gün: "Fesih".',gradeC:'Çan Eğrisi seni %20\'lik dilime yerleştirdi. Performans: "Geliştirilmeli". Ertesi gün: "Fesih".',
+  m55:'17:55 Müdürü "kısa bir şey" dedi. Saat 03:00, hâlâ ofistesin.',can:'Performans Müdürü seni %20\'lik dilime yerleştirdi. Not: "Geliştirilmeli". Ertesi gün: "Fesih".',gradeD:'Performans Müdürü seni %20\'lik dilime yerleştirdi. Not: "Geliştirilmeli". Ertesi gün: "Fesih".',gradeC:'Performans Müdürü seni %20\'lik dilime yerleştirdi. Not: "Geliştirilmeli". Ertesi gün: "Fesih".',
   bedo:'Bedo senin yerine çalışmaya başladı. Daha hızlı, daha ucuz ve hiç izin almıyor.',gm:'Genel Müdür "hafta sonu bakarsın" dedi. Baktın.',weekend:'"Hafta sonu bir bakarsın" maili seni buldu.',prompt:'Bedo\'nun prompt yağmuruna yakalandın.'
 };
 const REPLY={
@@ -897,7 +888,7 @@ const REPLY={
     gm:['Hafta sonu Kapadokya\'dayım, çekmiyor.','%140 mı? Ben %20 zammı bekliyorum.'],
     torpilli:['Benim dayım yok, dayanağım da.','LinkedIn bağlantın dayın mı?'],kidemli:['Sizin prosedürünüz benden yaşlı.','Bu Excel\'in sürümü 97.'],
     fikir:['O fikir Notion\'umda tarihli.','Sunuma "kaynak" yazdım, bak.'],onay:['DocuSign diye bir şey var.','Dijital imza 2004\'te çıktı.'],
-    hediye:['Kupa mı? Yine mi kupa?','Stajyer maaşından mı?'],can:['Ben ortalamanın altında doğmadım ki!','Çan eğrisi mi, çan sesi mi?'],m55:['Benim mesaim 17:54\'te bitti.','Takvimimde "çıkış" bloğu var.']},
+    hediye:['Kupa mı? Yine mi kupa?','Stajyer maaşından mı?'],can:['Ben ortalamanın altında doğmadım ki!','Kendime 5 verdim, siz yine 3 yazın.'],m55:['Benim mesaim 17:54\'te bitti.','Takvimimde "çıkış" bloğu var.']},
   mahmut:{zombie:['Bizim zamanımızda toplantı yoktu, çay vardı.','Kalk evladım, bir çay iç.','Bu sendromu 30 yıl önce atlattım.'],
     yalaka:['Müdür emekli olunca kime yağ çekeceksin?','Dalkavukluk da emek ister, helal.','Ben de müdürü severdim. Sonra müdür oldum.'],
     wa:['Gözlüğüm yok, okumadım.','Bu grubu kim kurdu? Ben kurmadım.','Günaydın. Tamam mı? Günaydın.'],
@@ -1432,7 +1423,7 @@ const EVENING_FRI=[{sc:'home',meta:'23:50 · CUMA GECESİ',t:'Alarmı kapatıyor
   {sc:'black',meta:'',t:'Anlatıcı: "Hafta sonu, beyaz yakanın şartlı tahliyesidir. Pazartesi 05:40\'ta imza vermeye dönmek kaydıyla."'}];
 const MID={
   can:[{sc:'perf',meta:'14:58 · TOPLANTI ODASI 3',t:'İK yıllık değerlendirme sonuçlarını projeksiyona yansıttı. %70 "beklentiyi karşılıyor", %20 "geliştirilmeli", %10 "üstün". Üstün kotası, Genel Müdür\'ün yeğenine ayrılmış.'},
-    {sc:'perf',meta:'15:00 · PERFORMANS DÖNEMİ',t:'Grafik projeksiyondan indi ve masaların arasında yürümeye başladı. Anlatıcı: "İstatistik yalan söylemez. Ama İK\'nın elinde, susmayı öğrenir."',walk:1}],
+    {sc:'perf',meta:'15:00 · PERFORMANS DÖNEMİ',t:'Sunumu yapan Performans Müdürü projeksiyonu kapattı, kırmızı kalemini çıkardı ve masaların arasında yürümeye başladı. Anlatıcı: "İstatistik yalan söylemez. Ama İK\'nın elinde, susmayı öğrenir."',walk:1}],
   murat:[{sc:'cay',meta:'10:30 · ÇAY SAATİ',t:'Murat Bey tepsisiyle açık ofisin ortasına yürüdü. Zombiler bile yol verdi. Anlatıcı: "Bazı otoriteler unvandan gelmez. Demlikten gelir."'}],
   kuyruk:[{sc:'yemek',clk:'11:58',meta:'11:58 · YEMEKHANE KAPISI',t:'Kapı açılmadan iki dakika önce kuyrukta kırk kişi var. Anlatıcı: "Ofiste tek gerçek demokrasi yemekhane kuyruğudur. Müdür de sıraya girer. Girer, ama öne geçer."'},
     {sc:'yemek2',meta:'12:00 · KURU FASULYE GÜNÜ',t:{pinar:'Kepçe havaya kalktı, kuyruk canlandı. Pınar diyette olduğunu hatırladı. Kuyruk umursamadı; ona doğru geliyordu.',mahmut:'Kepçe havaya kalktı, kuyruk canlandı. Mahmut SSK kuyruklarından yetişme bir ustaydı. Ama bu kuyruk ona doğru geliyordu.',ibo:'Kepçe havaya kalktı, kuyruk canlandı. İbo yemekhaneye en son 2019\'da inmişti; masasında yerdi. Kuyruk bunu affetmedi.',serkan:'Kepçe havaya kalktı, kuyruk canlandı. Serkan aşçıbaşını tanıyordu, öne geçecekti. Kuyruk da Serkan\'ı tanıyordu.'}}],

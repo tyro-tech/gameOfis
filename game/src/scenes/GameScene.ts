@@ -217,7 +217,7 @@ export class GameScene extends Phaser.Scene {
   ps!: Phaser.GameObjects.Sprite;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
-  /** düşman mermileri ve Çan Eğrisi bantları */
+  /** düşman mermileri ve Performans Müdürü'nün not bantları */
   ebul: EnemyBullet[] = [];
   bands: Band[] = [];
   /** boss girişinde ağır çekim süresi (sn, dünya ×0,3) */
@@ -1225,7 +1225,7 @@ export class GameScene extends Phaser.Scene {
       gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
       if ((e.wind ?? 0) > 0) gl.lineStyle(1, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32, 14);
     }
-    // Çan Eğrisi bantları: ekran boyu kırmızı sütun, dolunca vurur
+    // Performans Müdürü'nün not bantları: ekran boyu kırmızı sütun, dolunca vurur
     const wv = this.cameras.main.worldView;
     for (const b of this.bands) {
       const u = Math.min(1, b.t / b.T);

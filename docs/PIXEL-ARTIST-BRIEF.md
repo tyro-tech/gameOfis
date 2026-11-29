@@ -19,7 +19,7 @@ Oyun düşük çözünürlüklü bir dünyayı tam sayı ölçekle büyütür (e
 | --- | --- |
 | Ana karakter / insan düşman kanvası | 40×34 px, ayak tabanı alttan 3 px yukarıda, yüz sağa bakar (oyun aynalar) |
 | Küçük düşman (mail, WhatsApp, takvim) | 16×15 ile 18×19 arası |
-| Boss | 41×38 (Bedo) – 46×36 (Çan Eğrisi); oyunda ×1,2–×1,6 büyütülür |
+| Boss | 40×34 (insan bosslar) – 41×38 (Bedo); oyunda ×1,2–×1,6 büyütülür |
 | Mermi / pickup | 5×5 ile 13×9 arası |
 | Outline | 1 px koyu kontur, renk #15171c; iç detayda outline yok |
 | Işık | Sol üstten; gölge tonu aynı rengin koyusu (1 kademe) |
@@ -70,7 +70,7 @@ Her düşman tipi, 30 düşmanın aynı anda ekranda olduğu sahnede silueti ve 
 | Onay Zinciri | Ayaklı dosyalar, kırmızı mühür yüz | Konga sırası gibi ardışık |
 | Otomasyon botu | Küçük robot | Mavi LED |
 | **Boss — Yemekhane Kuyruğu** (12:00) | Boneli, tepsili kuyruk başı + yılan gibi sıra | Sarı halka |
-| **Boss — Çan Eğrisi** (15:00) | Yaşayan performans grafiği: kırmızı-sarı-yeşil çan gövde, kravat, klipbord | Mor halka |
+| **Boss — Performans Müdürü** (15:00) | İK'dan değerlendirici: topuz, ince çerçeveli zincirli gözlük, mor blazer, elinde 1–5 puan formu ve kırmızı kalem (eski adı Çan Eğrisi) | Mor halka |
 | **Boss — AI Ajan Bedo** (16:30) | Konuşma balonu gövde, ekran yüz, yükleniyor halesi, imleç eller; öfkede kırmızı | Camgöbeği halka |
 | **Boss — Genel Müdür** (17:30) | Siyah takım, güneş gözlüğü, kır saç, altın kravat | Kırmızı halka |
 | **Boss — 17:55 Müdürü** | Kısa kollu gömlek, kel, bıyık, elinde laptop | Turuncu halka; saati durdurur |

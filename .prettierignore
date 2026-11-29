@@ -11,3 +11,6 @@ Claude outputs/
 game/src/data/*.json
 game/public/
 game/ios/
+
+# diğer oturumların git worktree'leri (kendi dallarında; burada taranmaz)
+.claude/worktrees/

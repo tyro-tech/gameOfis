@@ -2,6 +2,7 @@
 // Kullanım: node tools/export-from-prototype.mjs ../prototype-v2/index.html
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { format, resolveConfig } from 'prettier';
 import { resolve } from 'node:path';
 
 const src = resolve(process.argv[2] || '../prototype-v2/index.html');
@@ -92,6 +93,13 @@ const res = await page.evaluate(() => {
 writeFileSync(resolve(out, 'sprites.png'), Buffer.from(res.png.split(',')[1], 'base64'));
 writeFileSync(resolve(out, 'sprites.json'), JSON.stringify(res.atlas));
 for (const [k, v] of Object.entries(res.data))
-  writeFileSync(resolve(dataOut, k.toLowerCase() + '.json'), JSON.stringify(v, null, 1));
+// commit'li biçimle aynı olsun (yalnızca içerik farkı görünsün)
+{
+  const file = resolve(dataOut, k.toLowerCase() + '.json');
+  writeFileSync(
+    file,
+    await format(JSON.stringify(v, null, 1), { ...(await resolveConfig(file)), filepath: file }),
+  );
+}
 console.log('frames:', res.count);
 await browser.close();
