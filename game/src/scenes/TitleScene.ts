@@ -77,25 +77,32 @@ export class TitleScene extends Phaser.Scene {
       is = this.add.text(0, 0, 'İŞ', logoStyle).setOrigin(0.5);
     of.setPosition(cx - lw / 2 + of.width / 2, y + lh / 2);
     is.setPosition(cx + lw / 2 - is.width / 2, y + lh / 2);
-    y += lh - (compact ? 10 : 8);
+    // hiyerarşi (Cenk: "logonun altı çok bitişik"): 1) logo, 2) slogan (beyaz, büyük), 3) yer (küçük, aralıklı,
+    // soluk altın). Aralarında nefes payı; ikisinin arkasında binaları karartan yumuşak bir şerit (okunurluk).
+    y += lh + (compact ? 0 : 4);
     const slogan = text(y, 'Beyaz yaka paça hayatta kal.', {
       fontFamily: FONT_BODY,
-      fontSize: compact ? '15px' : '17px',
-      fontStyle: '600',
-      color: '#f4efe6',
+      fontSize: compact ? '16px' : '18px',
+      fontStyle: '700',
+      color: '#fbf7ee',
       stroke: OUTLINE,
-      strokeThickness: 4,
+      strokeThickness: 5,
     });
-    y += slogan.height + 1;
-    const place = text(y, 'ATAŞEHİR · 24. KAT · KARTAL YUVASI', {
+    y += slogan.height + (compact ? 4 : 7);
+    const place = text(y, 'ATAŞEHİR  ·  24. KAT  ·  KARTAL YUVASI', {
       fontFamily: FONT_BODY,
-      fontSize: '12px',
+      fontSize: compact ? '10px' : '11px',
       fontStyle: '800',
-      color: '#ffd84d',
+      color: '#e9c75a',
       stroke: OUTLINE,
       strokeThickness: 4,
-    });
+    }).setLetterSpacing(1.5);
     y += place.height;
+    const pillW = Math.max(slogan.width, place.width) + 36,
+      pillTop = slogan.y - 5,
+      pill = this.add
+        .rectangle(cx, pillTop + (y + 5 - pillTop) / 2, pillW, y + 5 - pillTop, 0x0e0c16, 0.42)
+        .setDepth(4);
     // --- alt blok (aşağıdan yukarı): Özlük Hakları | Ayarlar, mesai seçici, MESAİYE BAŞLA ---
     const ROWH = 40,
       SEGH = 30,
@@ -136,6 +143,7 @@ export class TitleScene extends Phaser.Scene {
     if (bottom < 0) bottom = y + 32 * s + (KA_H - KA_FEET) * s;
     const art = new KeyArtView(this, W, bottom, s);
     for (const o of [of, is, slogan, place]) o.setDepth(5);
+    pill.setDepth(4.5);
     y = art.bottom - 2;
     // hafta 2'den itibaren zorluk göstergesi (meta.weekScale)
     const peppers = ' 🌶️'.repeat(weekScale(Save.weekNo()).peppers);
@@ -298,7 +306,7 @@ export class TitleScene extends Phaser.Scene {
         art,
         of,
         is,
-        words: [slogan, place],
+        words: [pill, slogan, place],
         ui: [week, area.content, btn, seg, shop, gear],
         W,
         H,
@@ -350,7 +358,7 @@ export class TitleScene extends Phaser.Scene {
     art: KeyArtView;
     of: Phaser.GameObjects.Text;
     is: Phaser.GameObjects.Text;
-    words: Phaser.GameObjects.Text[];
+    words: (Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle)[];
     ui: Obj[];
     W: number;
     H: number;
