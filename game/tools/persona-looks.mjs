@@ -726,6 +726,203 @@ export function patchLooks() {
     must: '#3a3a42',
   });
 
+  // --- Yalaka: alkışlayan eller gövdeden ayrı ve büyük, alkış kıvılcımı; kalp gözde parıltı, sırıtış;
+  //     mor takımda yaka, altın düğme, pembe cep mendili, kravat düğümü; jöle parlaması, parlak ayakkabı ---
+  DEF.yalaka.draw = function yalaka(b, p) {
+    const y = p.bob || 0,
+      bow = p.bow || 0,
+      by = Math.floor(bow / 2);
+    for (const [x, lift, col] of [
+      [13 + p.lb[0], p.lb[1], C.ysuitS],
+      [17 + p.la[0], p.la[1], C.ysuit],
+    ]) {
+      leg(b, x, 25, lift, col, C.blk, C.blkH, 5);
+      b.s(x + 1, 25 + 5 - lift, '#8a87a0'); // ayakkabı parlaması
+    }
+    const ty = 16 + y + by;
+    b.r(12 + bow, ty, 8, 9, C.ysuit);
+    b.r(12 + bow, ty, 1, 9, C.ysuitS);
+    b.r(15 + bow, ty, 2, 3, C.white);
+    b.r(15 + bow, ty + 1, 2, 5, C.ytie);
+    b.r(15 + bow, ty + 1, 2, 1, '#c99a12'); // kravat düğümü
+    b.r(14 + bow, ty, 1, 3, C.ysuitS); // yaka
+    b.r(17 + bow, ty, 1, 3, C.ysuitS);
+    b.s(18 + bow, ty + 2, '#ff4f8b'); // cep mendili
+    b.s(14 + bow, ty + 5, C.ytie); // altın düğmeler
+    b.s(14 + bow, ty + 7, C.ytie);
+    // eller: göğsün önünde, gövdeden 1 px açıkta
+    const c = p.clap || 0,
+      cy = 19 + y + by;
+    line(b, 18 + bow, 17 + y, 21 + bow, cy, C.ysuit, 2);
+    if (c === 0) {
+      b.r(23 + bow, cy - 2, 2, 4, C.skin);
+      b.r(27 + bow, cy - 2, 2, 4, C.skinS);
+    } else {
+      b.r(23 + bow, cy - 2, 2, 4, C.skin);
+      b.r(25 + bow, cy - 2, 2, 4, C.skinS);
+      // alkış kıvılcımı: artı yıldız + noktalar
+      const sx = 26 + bow,
+        sy = cy - 6;
+      b.s(sx, sy - 1, C.spark);
+      b.s(sx - 1, sy, C.spark);
+      b.s(sx + 1, sy, C.spark);
+      b.s(sx, sy + 1, C.spark);
+      b.s(sx, sy, '#ffffff');
+      b.s(sx + 3, sy + 2, C.spark);
+      b.s(sx - 3, sy + 1, C.spark);
+    }
+    const hx = 11 + bow * 2,
+      hy = 4 + y + bow;
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    blob(b, hx, hy - 1, 11, 4, C.yhair);
+    b.r(hx, hy, 2, 7, C.yhair);
+    b.r(hx + 3, hy, 5, 1, C.yhairH);
+    b.s(hx + 4, hy - 1, '#8a88b8'); // jöle parlaması
+    b.r(hx + 9, hy + 1, 2, 1, C.yhair);
+    b.r(hx + 3, hy + 5, 2, 2, C.skinS);
+    for (const ex of [hx + 4, hx + 8]) {
+      b.s(ex, hy + 4, C.heart);
+      b.s(ex + 2, hy + 4, C.heart);
+      b.r(ex, hy + 5, 3, 1, C.heart);
+      b.s(ex + 1, hy + 6, C.heart);
+      b.s(ex, hy + 4, C.heartH);
+    }
+    b.r(hx + 6, hy + 8, 4, 1, C.teeth);
+    b.r(hx + 6, hy + 9, 4, 1, C.lip);
+    b.s(hx + 10, hy + 7, C.blush);
+    b.s(hx + 5, hy + 7, C.blush);
+  };
+
+  // --- AI Ajan Bedo: insansı asistan robot (Cenk 2026-11-30). Kask gibi baş, göz şeritli vizör, kulak ışıkları,
+  //     beyaz-gümüş gövde, göğüste konuşma balonu amblemi (kimliği), kurumsal mavi kravat, ince kollar, imleç eller,
+  //     süzülen alt gövde + itici ışık, yükleme halkası. Öfkede kırmızı vizör, pembe gövde, bozulma çizgileri. ---
+  /* global mk */
+  const bedoH = (b, f, angry) => {
+    const y = [0, 1, 1, 0][f],
+      body = angry ? '#ffd6de' : '#eeeaff',
+      sh = angry ? '#f09aab' : '#c9c1f5',
+      dk = angry ? '#c4677a' : '#9a92d6',
+      hi = '#ffffff',
+      eye = angry ? '#ff2d55' : '#2fd0ff',
+      soft = angry ? '#ff8fa3' : '#9be8ff',
+      visor = angry ? '#2a0f18' : '#1b1d3a',
+      dim = angry ? '#7a2a3a' : '#7c76b0';
+    // yükleme halkası (bir segment yanar, döner)
+    const ring = [
+      [0, -2],
+      [2, -1],
+      [2, 1],
+      [0, 2],
+      [-2, 1],
+      [-2, -1],
+    ];
+    ring.forEach(([dx, dy], i) => b.s(20 + dx, 3 + dy + y, i === f % 6 || i === (f + 3) % 6 ? eye : dim));
+    // baş: kask (gövdeye göre küçük, insansı oran)
+    blob(b, 15, 7 + y, 11, 10, body);
+    b.r(16, 8 + y, 4, 1, hi);
+    b.s(16, 9 + y, hi);
+    b.r(16, 16 + y, 9, 1, sh);
+    b.s(25, 10 + y, sh);
+    b.s(25, 11 + y, sh);
+    // vizör + gözler
+    b.r(16, 10 + y, 9, 4, visor);
+    b.s(16, 10 + y, angry ? '#5a2232' : '#363a72'); // cam yansıması
+    if (angry) {
+      b.r(17, 11 + y, 3, 1, eye);
+      b.r(21, 11 + y, 3, 1, eye);
+      b.s(17, 12 + y, eye);
+      b.s(23, 12 + y, eye);
+    } else if (f === 3) {
+      b.r(17, 12 + y, 3, 1, eye);
+      b.r(21, 12 + y, 3, 1, eye);
+    } else {
+      b.r(17, 11 + y, 3, 2, eye);
+      b.r(21, 11 + y, 3, 2, eye);
+      b.s(17, 11 + y, hi);
+      b.s(21, 11 + y, hi);
+    }
+    // konuşma ızgarası + kulak ışıkları
+    b.s(18, 15 + y, dk);
+    b.s(20, 15 + y, dk);
+    b.s(22, 15 + y, dk);
+    b.r(14, 11 + y, 1, 2, eye);
+    b.r(26, 11 + y, 1, 2, eye);
+    // boyun
+    b.r(19, 17 + y, 3, 1, dk);
+    // kollar: omuz başlığından uzun ve ince; uçlarda imleç eller
+    const hy = [0, -1, 0, 1][f];
+    line(b, 11, 21 + y, 9, 28 + y + hy, sh, 2);
+    line(b, 29, 21 + y, 31, 28 + y - hy, sh, 2);
+    const cur = (x, yy, m) => {
+      const P = [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [0, 2],
+        [1, 2],
+        [2, 2],
+        [0, 3],
+        [1, 3],
+        [2, 3],
+        [3, 3],
+        [0, 4],
+        [1, 4],
+        [0, 5],
+        [2, 5],
+      ];
+      P.forEach(([px, py]) => b.s(x + m * px, yy + py, hi));
+    };
+    cur(7, 30 + y + hy, 1);
+    cur(33, 30 + y - hy, -1);
+    // gövde: V şekli (geniş omuz, ince bel), yuvarlak omuz başlıkları
+    blob(b, 12, 18 + y, 17, 5, body);
+    b.r(14, 23 + y, 13, 3, body);
+    b.r(16, 26 + y, 9, 2, body);
+    b.r(13, 19 + y, 5, 1, hi);
+    b.s(13, 20 + y, hi);
+    b.r(26, 23 + y, 1, 3, sh);
+    b.r(24, 26 + y, 1, 2, sh);
+    b.r(16, 27 + y, 9, 1, sh);
+    blob(b, 9, 18 + y, 4, 4, sh);
+    blob(b, 28, 18 + y, 4, 4, sh);
+    b.s(10, 18 + y, hi);
+    // yaka + kurumsal mavi kravat
+    b.r(18, 18 + y, 5, 1, hi);
+    b.r(19, 19 + y, 3, 1, '#16224a');
+    b.r(19, 20 + y, 3, 4, '#2f6bff');
+    b.s(20, 24 + y, '#2f6bff');
+    b.s(21, 24 + y, '#1f4fc7');
+    // göğüste konuşma balonu amblemi (Bedo'nun kimliği)
+    b.r(14, 20 + y, 4, 3, soft);
+    b.s(14, 20 + y, hi);
+    b.s(15, 23 + y, soft);
+    b.s(15, 21 + y, visor);
+    b.s(16, 21 + y, visor);
+    // devre çizgileri (sağ göğüs)
+    b.r(23, 20 + y, 3, 1, soft);
+    b.s(25, 21 + y, soft);
+    b.r(23, 23 + y, 2, 1, soft);
+    // süzülen alt gövde + itici ışık
+    b.r(17, 28 + y, 7, 2, body);
+    b.r(17, 29 + y, 7, 1, sh);
+    b.r(18, 30 + y, 5, 1, dk);
+    b.r(19, 31 + y, 3, 1, eye);
+    b.s(20, 32 + y, soft);
+    // veri izi
+    const bits = angry ? ['#ff2d55', '#ff8fa3'] : ['#5be0a3', '#2fd0ff'];
+    for (let i = 0; i < 4; i++) b.s(14 + i * 4 + ((f + i) % 2), 33 + ((f + i * 3) % 4), bits[i % 2]);
+    if (angry)
+      for (let i = 0; i < 3; i++) {
+        const ry = 10 + i * 6 + y;
+        b.r(5 + ((f + i) % 3), ry, 4, 1, '#2fd0ff');
+        b.r(31 - ((f + i) % 3), ry + 2, 4, 1, '#ff2d55');
+      }
+  };
+  SP.bedo = [0, 1, 2, 3].map((f) => mk(41, 38, (b) => bedoH(b, f, false)));
+  SP.bedoA = [0, 1, 2, 3].map((f) => mk(41, 38, (b) => bedoH(b, f, true)));
+
+  build('yalaka');
   build('mahmut');
   build('ibo');
   build('serkan');
@@ -745,5 +942,7 @@ export function patchLooks() {
     'fikir',
     'hediye',
     'm55',
+    'yalaka',
+    'bedo',
   ];
 }

@@ -40,9 +40,9 @@ Cenk (2026-11-30): "Ana karakterlere yaptığın ince işçilikleri çok sevdim;
 ## Sıradakiler
 
 - [ ] **Zombiler** (`art/zombies.ts`, `art/roster.ts`): elde eşya (kahve, dosya, rozet) 1 px ayrık; ayakkabı; IT rolleri ayırt edilir.
-- [ ] **Yalaka:** alkış elleri ve kalp gözler daha belirgin; mor takımın düğmesi ve kravat düğümü.
+- [x] **Yalaka:** alkışlayan eller gövdeden ayrı, alkışta kıvılcım; kalp gözde parıltı; yaka, altın düğme, pembe cep mendili, kravat düğümü; jöle ve ayakkabı parlaması.
 - [ ] **Boss büstleri** (`ui/bossArt.ts`) ve boss saha sprite'ları: imza eşyası (Genel Müdür'ün mail'i, Performans Müdürü'nün formu, 17:55'in saati) kıyafetten ayrı.
-- [ ] **Bedo:** konuşma balonu gövdesinde ekran yansıması, prompt pikselleri.
+- [x] **Bedo** (saha sprite'ı): insansı asistan robot (Cenk): kask baş, göz şeritli vizör + cam yansıması, kulak ışıkları, V gövde ve omuz başlıkları, uzun ince kollar ve imleç eller, göğüste konuşma balonu amblemi, mavi kravat, süzülen alt gövde + itici ışık; öfkede kırmızı. **Boss büstü (`ui/bossArt.ts`) hâlâ eski balon gövdeli tasarım, uyumlanmalı.**
 - [ ] **Ofis böcekleri** (`art/bugs.ts`): bacak ve anten okunuşu, kabuk parıltısı.
 - [ ] **Silah mermileri ve evrimler:** latte bardağı, kartvizit, faks kâğıdı, ataş, post-it, kaşe izi; fırlatılan eşya elde görünenle aynı.
 - [ ] **Yerdeki eşyalar:** çay (ince belli bardak), simit (susam), zarf, toplu mail; parlama halkası.

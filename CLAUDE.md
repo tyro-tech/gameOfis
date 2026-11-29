@@ -110,7 +110,7 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 - Şirket bir IT şirketi: Ataşehir, 24. kat, lakabı "Kartal Yuvası" (ADR 0008). Ofis dekoru, replikler ve yeni içerik bu konsepte göre.
 - Kahraman duruma göre persona sesiyle kara ofis/IT mizahı yapar (`QUIP` durumları + `REPLY`); aynı satırı kısa sürede tekrar etmez.
 - Açılacak personalar (lakap + isim): Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale.
-- AI Ajan Bedo: korkulan AI, konuşma balonu gövdeli özgün tasarım.
+- AI Ajan Bedo: korkulan AI; insansı asistan robot (2026-11-30, Cenk): kask baş, göz şeritli vizör, V gövde, havada süzülür; göğüste konuşma balonu amblemi, mavi kurumsal kravat, imleç eller. Özgün tasarım, film/marka göndermesi yok.
 - Prolog = sabah 05:40 → metrobüs → plaza; kapanış = aynı yolun akşam versiyonu + farklı twistler, döngü başa bağlanır.
 - Hafta yapısı Pazartesi–Cuma + hafta sonu dükkânı; kaybedince aynı gün tekrar (açık soru olarak duruyor).
 - Teknoloji: Phaser 3 + Vite + TS, mobil paket için Capacitor.

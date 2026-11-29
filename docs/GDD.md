@@ -188,7 +188,7 @@ Düşmanlar yeni bir çalışanın kariyerini engelleyen 5 kategoriye ayrılıyo
 
 Kadın ve erkek varyantlar zombi, dedikoducu, kıdemli ve yönetici tiplerinde karışık çıkar.
 
-**AI Ajan Bedo ve Otomasyon Botları.** Çalışanların yeni korkulu rüyası "AI işimi alacak" korkusu. Bedo, 16:30'da gelen bir boss. Gövdesi bir sohbet balonu, yüzü bir ekran, ağzı "yazıyor…" noktaları; başında dönen bir yükleniyor halkası, altında kravat, yanında yaka kartı, elleri fare imleci. Sinirlenince kırmızıya dönüp glitch'leniyor: "Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım." 14:30'dan sonra onun küçük Otomasyon Botları da normal düşman olarak geliyor: yerdeki XP'leri toplayıp "Bu görevi otomatikleştirdim" diyor, yani işini elinden alıyor.
+**AI Ajan Bedo ve Otomasyon Botları.** Çalışanların yeni korkulu rüyası "AI işimi alacak" korkusu. Bedo, 16:30'da gelen bir boss. İnsansı bir asistan robot (2026-11-30): kask gibi baş, göz şeritli ekran-vizör, kulaklarında ışık, V gövde, havada süzülür; göğsünde sohbet balonu amblemi, mavi kurumsal kravat, elleri fare imleci, başında dönen yükleniyor halkası. Sinirlenince kırmızıya dönüp glitch'leniyor: "Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım." 14:30'dan sonra onun küçük Otomasyon Botları da normal düşman olarak geliyor: yerdeki XP'leri toplayıp "Bu görevi otomatikleştirdim" diyor, yani işini elinden alıyor.
 
 - **Öğrenme mekaniği:** Bedo'ya aynı silahla çok vurursan "Bunu öğrendim" der ve 15 saniye o silaha bağışık olur. Oyuncuyu farklı silahlar kullanmaya zorlar.
 - **2. aşama:** %50 canda en çok kullandığın silahı kopyalayıp sana geri ateşler.
