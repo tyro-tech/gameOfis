@@ -1,7 +1,14 @@
 {
   "_": "Kariyer basamakları (Cenk: terfi karaktere özel ve anlamlı hissettirmeli). at: unvanın geldiği seviye. Son basamak bir vuruş.",
   "at": [1, 3, 6, 10, 15, 20],
-  "pinar": ["Stajyer", "Uzman Yardımcısı", "Uzman", "Kıdemli Uzman", "Takım Lideri", "Kurum Kültürü Elçisi"],
+  "pinar": [
+    "Stajyer",
+    "Uzman Yardımcısı",
+    "Uzman (YZ Destekli)",
+    "Kıdemli Uzman",
+    "Takım Lideri",
+    "İçerik Üreticisi (Mesai İçi)"
+  ],
   "mahmut": [
     "Danışman (Emekli)",
     "Kıdemli Danışman",

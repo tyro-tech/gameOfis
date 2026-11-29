@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
-import { PERSONA, type AnyPersonaId, type PersonaId } from '../data';
+import { MORNING, PERSONA, type AnyPersonaId, type PersonaId } from '../data';
 import { KA_FEET, KA_H, KA_SIGN_Y, KA_TOP_Y } from '../art/keyart';
 import { CutSettings } from '../systems/cuts';
 import { goMorning } from '../systems/flow';
@@ -262,6 +262,16 @@ export class TitleScene extends Phaser.Scene {
             label: '🎬 Ara sahneler',
             value: () => (CutSettings.skip ? 'kapalı' : 'açık'),
             onTap: () => (CutSettings.skip = !CutSettings.skip),
+          },
+          {
+            // prolog yalnız ilk gün kendiliğinden oynar; buradan istenince baştan izlenir
+            label: '📖 Prologu izle',
+            onTap: () =>
+              this.scene.start('Cut', {
+                list: MORNING,
+                persona: this.persona,
+                next: { scene: 'Title', data: {} },
+              }),
           },
           {
             label: '🚌 Metrobüs eğitimi',

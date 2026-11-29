@@ -2,7 +2,7 @@
   "pinar": {
     "zombie": [
       "Bu toplantı neden mail değil?",
-      "Bunu LinkedIn'e yazmam lazım.",
+      "Bunu yayında anlatmam lazım.",
       "Kariyer hedefim bu değildi.",
       "Siz de mi MT programındandınız?"
     ],
@@ -19,7 +19,11 @@
     "mail": ["Reply-all'a reply-all yapmayacağım.", "Spam klasörü sizi bekliyor.", "Beni CC'den çıkarın."],
     "cal": ["Takvimimde boşluk yok, ruhumda da.", "Kameram bozuk, sesim de.", "Bu bir mail olabilirdi."],
     "dakika": ["Dakikam yok ama latte'm var.", "Toplantı daveti atın.", "Kulaklık taktım, duymuyorum."],
-    "bot": ["O puanlar benim staj kredim!", "Senin prompt'unu da ben yazdım."],
+    "bot": [
+      "O puanlar benim staj kredim!",
+      "Senin prompt'unu da ben yazdım.",
+      "Benim yapay zekâm seninkinden kıdemli."
+    ],
     "kuyruk": ["Ben diyetteyim zaten.", "Pilav için zombileşilir mi? Evet."],
     "bedo": ["Bedo, ben senin eğitim verinim.", "Seni IT'ye şikayet edeceğim.", "Sen de mi staj yapıyorsun?"],
     "gm": ["Hafta sonu Kapadokya'dayım, çekmiyor.", "%140 mı? Ben %20 zammı bekliyorum."],

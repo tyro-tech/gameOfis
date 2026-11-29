@@ -980,11 +980,10 @@ export class GameScene extends Phaser.Scene {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && this.en.length < 220; i++)
         this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo()));
-      // ilk dakika kalabalık ve hızlı (zayıf zombiler, bol puan); işe alışma yalnızca temas hasarını kısar,
-      // doğmayı az kısar (Cenk: "yavaş ve ağırkanlı olursak insanları yakalayamayız")
-      const rush = this.t < 150 ? 0.55 : 1,
-        spawnEase = this.ws.ease ? 0.8 + 0.2 * Math.min(1, this.t / EASE.t) : 1;
-      this.spawnT = (Math.max(0.16, 1 - this.t * 0.001) * rush) / spawnEase / this.ws.spawn;
+      // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
+      // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
+      const spawnEase = this.ws.ease ? 0.8 + 0.2 * Math.min(1, this.t / EASE.t) : 1;
+      this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / spawnEase / this.ws.spawn;
     }
     // input
     let ix = 0,
@@ -1288,7 +1287,7 @@ export class GameScene extends Phaser.Scene {
           PERSONA[this.persona].xpMul *
           (this.tut ? 1 : pace(this.quick).xp) *
           (this.mod === 'viral' ? 1.25 : 1) *
-          (1 + 0.15 * (this.perks.marka ?? 0)); // eğitimde terfi 7 yolcudan sonra gelsin
+          (1 + 0.15 * (this.perks.prompt ?? 0)); // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
         Audio.sfx('pick');
