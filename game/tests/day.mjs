@@ -53,6 +53,8 @@ try {
   // Her run temiz kayıtla (Pazartesi, 0 hak) ve taze sayfayla başlar → aynı seed aynı run.
   const freshTitle = async () => {
     await pg.goto(`http://localhost:${PORT}/?test`);
+    // önce yükleme bitsin: yarıda kalan indirmeleri WebKit hata olarak bildirir
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.evaluate(() => localStorage.clear());
     await pg.reload();
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
@@ -923,6 +925,7 @@ try {
 
   // --- Dilim 8: güvenli alan (çentik 47 px, home bar 34 px taklidi) ---
   await pg.goto(`http://localhost:${PORT}/?test&sa=47,34`);
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
   await pg.evaluate(() => localStorage.clear());
   await pg.reload();
   await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });

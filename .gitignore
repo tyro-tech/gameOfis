@@ -5,3 +5,6 @@ dist/
 prototype-v2/tests/*.png
 Claude outputs/
 .claude/settings.local.json
+
+# ses seçim sayfası (geçici, CC0 aday sesler)
+.audition/

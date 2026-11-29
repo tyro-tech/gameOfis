@@ -45,8 +45,9 @@ const LIMIT: Partial<Record<Sfx, number>> = {
   swing: 0.12,
 };
 /**
- * ElevenLabs ile üretilen ses dosyaları (istemler: tools/audio-prompts.json). `src/assets/audio/<ad>.mp3` (m4a/ogg/wav da olur)
- * varsa o çalınır, yoksa aşağıdaki osilatör sesi. Dosya adı = Sfx adı ya da müzik adı (shift, boss, title).
+ * Ses dosyaları: `src/assets/audio/<ad>.{wav,mp3,m4a,ogg}` varsa o çalınır, yoksa aşağıdaki osilatör sesi.
+ * Dosya adı = Sfx adı; müzik `mus_shift`, `mus_boss`, `mus_title` (boss efektiyle çakışmasın). Kaynak ve lisanslar: assets/audio/SOURCES.md;
+ * ElevenLabs ile üretilecekler için istemler: tools/audio-prompts.json.
  */
 const FILES = import.meta.glob('../assets/audio/*.{mp3,m4a,ogg,wav}', {
   eager: true,
@@ -56,8 +57,18 @@ const FILES = import.meta.glob('../assets/audio/*.{mp3,m4a,ogg,wav}', {
 export const AUDIO_FILES: Record<string, string> = Object.fromEntries(
   Object.entries(FILES).map(([k, url]) => [k.replace(/^.*\/|\.\w+$/g, ''), url]),
 );
-/** Dosyalı efektlerin ses düzeyi (osilatör sesleriyle aynı yükseklikte dursun diye kısık). */
-const VOL: Partial<Record<Sfx, number>> = { hit: 0.25, pick: 0.3, zap: 0.3, laser: 0.3, swing: 0.35 };
+/** Dosyalı efektlerin ses düzeyi: sık çalanlar (vuruş, puan, zap) kısık, nadir olanlar (terfi, kazan/kaybet) açık. */
+const VOL: Partial<Record<Sfx, number>> = {
+  hit: 0.25,
+  pick: 0.3,
+  zap: 0.18,
+  laser: 0.3,
+  swing: 0.3,
+  boom: 0.4,
+  hurt: 0.6,
+  win: 0.7,
+  lose: 0.7,
+};
 const MUSIC_VOL = 0.35;
 type Track = 'shift' | 'boss' | 'title';
 
@@ -94,9 +105,20 @@ class AudioEngine {
     }
   }
 
-  /** Var olan ses dosyalarını yükle (BootScene.preload). */
+  /** Efekt dosyalarını yükle (BootScene.preload; toplam ~0,5 MB). Müzik açılışı bekletmesin diye ayrı. */
   preload(scene: Phaser.Scene) {
-    for (const [name, url] of Object.entries(AUDIO_FILES)) scene.load.audio(`au_${name}`, url);
+    for (const [name, url] of Object.entries(AUDIO_FILES))
+      if (!name.startsWith('mus_')) scene.load.audio(`au_${name}`, url);
+  }
+  /** Müziği arka planda yükle (Title ve Game açılınca; zaten yüklü olanı atlar). */
+  loadMusic(scene: Phaser.Scene) {
+    let n = 0;
+    for (const [name, url] of Object.entries(AUDIO_FILES))
+      if (name.startsWith('mus_') && !this.has(name)) {
+        scene.load.audio(`au_${name}`, url);
+        n++;
+      }
+    if (n) scene.load.start();
   }
   private has(name: string) {
     return !!this.game?.cache.audio.exists(`au_${name}`);
@@ -239,8 +261,8 @@ class AudioEngine {
       return;
     }
     const want: Track = st.boss ? 'boss' : 'shift';
-    if (this.has(want) || (st.boss && this.has('shift'))) {
-      this.loop(this.has(want) ? want : 'shift', st.choosing ? 0.4 : 1);
+    if (this.has(`mus_${want}`) || this.has('mus_shift')) {
+      this.loop(this.has(`mus_${want}`) ? want : 'shift', st.choosing ? 0.4 : 1);
       // 17:55 Müdürü: saat dururken tik, dosyalı müzikte de
       if (st.hold) this.tick();
       return;
@@ -275,16 +297,42 @@ class AudioEngine {
 
   /** Dosyalı müzik: aynı parça sürer (duraklatılmışsa kaldığı yerden), farklıysa değişir. */
   loop(name: Track, q = 1) {
-    if (!this.ready() || !this.has(name)) return;
+    const key = `au_mus_${name}`;
+    if (!this.ready() || !this.has(`mus_${name}`)) return;
     const sm = this.game!.sound;
     if (this.track?.name !== name) {
       this.stopMusic();
-      this.track = { name, snd: sm.add(`au_${name}`, { loop: true, volume: MUSIC_VOL }) };
+      this.trimSilence(key);
+      this.track = { name, snd: sm.add(key, { loop: true, volume: MUSIC_VOL }) };
       this.track.snd.play();
     } else if (this.track.snd.isPaused) this.track.snd.resume();
     else if (!this.track.snd.isPlaying) this.track.snd.play();
     (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * q);
     this.played.note = (this.played.note ?? 0) + 1;
+  }
+  /**
+   * MP3 kodlayıcısı parçanın başına/sonuna birkaç on ms sessizlik ekler; döngüde "tık" ya da boşluk olur.
+   * Çözülmüş tamponun baş ve sonundaki sessizliği (en çok 0,15 sn) bir kez kırp.
+   */
+  private trimmed = new Set<string>();
+  private trimSilence(key: string) {
+    if (this.trimmed.has(key)) return;
+    this.trimmed.add(key);
+    const cache = this.game!.cache.audio,
+      buf = cache.get(key) as AudioBuffer | undefined;
+    if (!this.ac || !buf || typeof buf.getChannelData !== 'function') return;
+    const d = buf.getChannelData(0),
+      max = Math.floor(buf.sampleRate * 0.15),
+      quiet = (i: number) => Math.abs(d[i]) < 1e-3;
+    let a = 0,
+      b = d.length;
+    while (a < max && quiet(a)) a++;
+    while (d.length - b < max && b > a + 1 && quiet(b - 1)) b--;
+    if (a === 0 && b === d.length) return;
+    const out = this.ac.createBuffer(buf.numberOfChannels, b - a, buf.sampleRate);
+    for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(a, b), c);
+    cache.remove(key);
+    cache.add(key, out);
   }
   stopMusic() {
     this.track?.snd.destroy();

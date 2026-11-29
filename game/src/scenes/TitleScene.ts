@@ -31,7 +31,8 @@ export class TitleScene extends Phaser.Scene {
       cx = W / 2,
       cw = Math.min(380, W - 32);
     this.cameras.main.setBackgroundColor(COL.bg);
-    // menü müziği (dosya varsa; iOS'ta ilk dokunuştan sonra başlar)
+    // menü müziği (dosya varsa; arka planda yüklenir, iOS'ta ilk dokunuştan sonra başlar)
+    Audio.loadMusic(this);
     const menuMusic = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
     this.events.once('shutdown', () => {
       menuMusic.remove();

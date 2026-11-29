@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "game:dev"],
       "port": 5173
+    },
+    {
+      "name": "sesler",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", ".audition", "--port", "8130", "--strictPort"],
+      "port": 8130
     }
   ]
 }

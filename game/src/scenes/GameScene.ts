@@ -412,6 +412,7 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', onVis);
     });
     this.scene.launch('UI', { game: this });
+    Audio.loadMusic(this); // menüde yüklenmeye fırsat bulamadıysa
   }
 
   /** Prototipteki gibi tam sayı ölçek: ekran yüksekliği ≈ 370 piksel-dünya birimi. */
