@@ -1,0 +1,65 @@
+{
+  "can": [
+    {
+      "sc": "perf",
+      "meta": "14:58 · TOPLANTI ODASI 3",
+      "t": "İK yıllık değerlendirme sonuçlarını projeksiyona yansıttı. %70 \"beklentiyi karşılıyor\", %20 \"geliştirilmeli\", %10 \"üstün\". Üstün kotası, Genel Müdür'ün yeğenine ayrılmış."
+    },
+    {
+      "sc": "perf",
+      "meta": "15:00 · PERFORMANS DÖNEMİ",
+      "t": "Grafik projeksiyondan indi ve masaların arasında yürümeye başladı. Anlatıcı: \"İstatistik yalan söylemez. Ama İK'nın elinde, susmayı öğrenir.\"",
+      "walk": 1
+    }
+  ],
+  "murat": [
+    {
+      "sc": "cay",
+      "meta": "10:30 · ÇAY SAATİ",
+      "t": "Murat Bey tepsisiyle açık ofisin ortasına yürüdü. Zombiler bile yol verdi. Anlatıcı: \"Bazı otoriteler unvandan gelmez. Demlikten gelir.\""
+    }
+  ],
+  "kuyruk": [
+    {
+      "sc": "yemek",
+      "clk": "11:58",
+      "meta": "11:58 · YEMEKHANE KAPISI",
+      "t": "Kapı açılmadan iki dakika önce kuyrukta kırk kişi var. Anlatıcı: \"Ofiste tek gerçek demokrasi yemekhane kuyruğudur. Müdür de sıraya girer. Girer, ama öne geçer.\""
+    },
+    {
+      "sc": "yemek2",
+      "meta": "12:00 · KURU FASULYE GÜNÜ",
+      "t": {
+        "pinar": "Kepçe havaya kalktı, kuyruk canlandı. Pınar diyette olduğunu hatırladı. Kuyruk umursamadı; ona doğru geliyordu.",
+        "mahmut": "Kepçe havaya kalktı, kuyruk canlandı. Mahmut SSK kuyruklarından yetişme bir ustaydı. Ama bu kuyruk ona doğru geliyordu.",
+        "ibo": "Kepçe havaya kalktı, kuyruk canlandı. İbo yemekhaneye en son 2019'da inmişti; masasında yerdi. Kuyruk bunu affetmedi.",
+        "serkan": "Kepçe havaya kalktı, kuyruk canlandı. Serkan aşçıbaşını tanıyordu, öne geçecekti. Kuyruk da Serkan'ı tanıyordu."
+      }
+    }
+  ],
+  "bedo": [
+    {
+      "sc": "bedoMail",
+      "meta": "16:25 · GELEN KUTUSU",
+      "t": "İK'dan tüm şirkete: \"Yeni dijital çalışanımız Bedo'ya hoş geldin diyelim! Bedo bugünden itibaren raporlarınızı, maillerinizi ve bazılarınızı devralacak.\""
+    },
+    {
+      "sc": "bedoArr",
+      "meta": "16:30 · AÇIK OFİS",
+      "t": "Bedo süzülerek geldi ve kimseye sormadan herkesin takvimine \"Bedo ile tanışın\" toplantısı koydu. Anlatıcı: \"Evrim milyonlarca yıl sürer. Dijital dönüşüm ise bir pazartesi öğleden sonrası.\""
+    }
+  ],
+  "gm": [
+    {
+      "sc": "gmElev",
+      "meta": "17:29 · ASANSÖR",
+      "t": "Asansör 24. katta durdu. Işıklar bir an titredi. Açık ofiste herkes aynı anda ekranına eğildi; meşgul görünmek de bir hayatta kalma becerisidir."
+    },
+    {
+      "sc": "gmRev",
+      "meta": "17:30 · GENEL MÜDÜR",
+      "tFri": "Kapılar açıldı. \"Arkadaşlar, kısa bir toplantı yapalım. Hafta sonu da bir bakarsınız artık.\" Bugün cumaydı. Kimse şaşırmadı; şaşırmak mesai saatleri içinde yapılmaz.",
+      "t": "Kapılar açıldı. \"Arkadaşlar, Cuma 17:30'da kısa bir toplantı yapalım. Hafta sonu da bir bakarsınız artık.\" Bugün {GUN}. Hafta sonu ise çoktan onundu."
+    }
+  ]
+}

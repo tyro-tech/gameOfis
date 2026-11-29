@@ -17,6 +17,10 @@ import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
 import EVENTS_ from './events.json';
 import EASE_ from './ease.json';
+import MORNING_ from './morning.json';
+import EVENING_ from './evening.json';
+import EVENING_FRI_ from './evening_fri.json';
+import MID_ from './mid.json';
 
 export type PersonaId = 'pinar' | 'mahmut' | 'ibo' | 'serkan';
 export interface Persona {
@@ -121,6 +125,18 @@ export interface DayEvent {
   q?: string;
 }
 
+/** Ara sahne paneli (160×90 çizim + üst bilgi + daktilo metni). t: düz metin ya da persona sürümleri. */
+export interface CutPanel {
+  sc: string;
+  meta: string;
+  t: string | Record<string, string>;
+  /** Cuma sürümü (varsa) */
+  tFri?: string;
+  alarm?: number;
+  clk?: string;
+  walk?: number;
+}
+
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
 export const WD = WD_ as unknown as Record<string, Weapon>;
 export const PD = PD_ as Record<string, Passive>;
@@ -139,6 +155,10 @@ export const BOSSC = BOSSC_ as Record<string, string>;
 export const EVENTS = EVENTS_ as DayEvent[];
 /** İşe alışma dönemi: ilk EASE.t oyun saniyesinde temas hasarı ve doğma sıklığı EASE.from'dan 1'e çıkar. */
 export const EASE = EASE_ as { t: number; from: number };
+export const MORNING = MORNING_ as CutPanel[];
+export const EVENING = EVENING_ as CutPanel[];
+export const EVENING_FRI = EVENING_FRI_ as CutPanel[];
+export const MID = MID_ as Record<string, CutPanel[]>;
 export const ease = (t: number) => Math.min(1, EASE.from + ((1 - EASE.from) * t) / EASE.t);
 
 export const T_END = 900; // 09:00 → 18:00 = 900 oyun saniyesi (tam mesai 15 dk)

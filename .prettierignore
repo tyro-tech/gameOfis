@@ -6,6 +6,7 @@ prototype-v1/
 prototype-v2/
 sprite-engine/
 archive/
+shared/*.js
 Claude outputs/
 game/src/data/*.json
 game/public/

@@ -3,6 +3,9 @@ import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
+import { CutScene } from './scenes/CutScene';
+import { EVENING, EVENING_FRI, MID, MORNING } from './data';
+import { cutText } from './systems/cuts';
 
 // OF!İŞ: Plaza Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
@@ -16,11 +19,14 @@ function boot() {
     scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
     input: { activePointers: 2 },
     fps: { target: 60 },
-    scene: [BootScene, TitleScene, GameScene, UIScene],
+    scene: [BootScene, TitleScene, GameScene, UIScene, CutScene],
   });
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
-  if (new URLSearchParams(location.search).has('test'))
-    (window as unknown as { __ofis: Phaser.Game }).__ofis = game;
+  if (new URLSearchParams(location.search).has('test')) {
+    const w = window as unknown as { __ofis: Phaser.Game; __ofisData: object };
+    w.__ofis = game;
+    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, cutText };
+  }
 }
 
 // Pencere boyutu 0 iken (arka plan sekmesi, açılmakta olan panel, WebView) WebGL framebuffer'ı

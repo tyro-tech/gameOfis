@@ -14,6 +14,7 @@ export default tseslint.config(
       'prototype-v2/**',
       'sprite-engine/**',
       'archive/**',
+      'shared/**/*.js',
       'Claude outputs/**',
     ],
   },

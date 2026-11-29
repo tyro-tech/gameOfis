@@ -486,6 +486,119 @@ try {
     `aynı seed aynı run (☠${m.kills}=${m2.kills}, sv${m.level}=${m2.level})`,
   );
 
+  // --- Dilim 5: ara sahneler ---
+  await freshTitle();
+  // 1) her sahne × her persona çizilebiliyor ve boş değil
+  const draw = await pg.evaluate(async () => {
+    const g = window.__ofis;
+    const { MORNING, EVENING, EVENING_FRI, MID } = window.__ofisData;
+    const all = [...MORNING, ...EVENING, ...EVENING_FRI, ...Object.values(MID).flat()];
+    const out = { panels: all.length, scenes: new Set(all.map((c) => c.sc)).size, empty: [], errors: [] };
+    for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+      g.scene.getScene('Title').scene.start('Cut', { list: all, persona, last: 'x', onDone: () => {} });
+      await new Promise((r) => setTimeout(r, 120));
+      const C = g.scene.getScene('Cut');
+      for (const c of all)
+        for (const t of [0, 1.3, 3.1])
+          try {
+            C.drawPanel(c, t);
+            const d = g.textures.get('cutCanvas').getContext().getImageData(0, 0, 160, 90).data;
+            const cols = new Set();
+            for (let i = 0; i < d.length; i += 4 * 37) cols.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+            // 'black' sahnesi bilerek simsiyah (yalnızca alarm bayrağında telefon görünür)
+            if (cols.size < 4 && c.sc !== 'black') out.empty.push(`${persona}:${c.sc}@${t}`);
+          } catch (e) {
+            out.errors.push(`${persona}:${c.sc}: ${e.message}`);
+          }
+      C.scene.stop();
+      g.scene.start('Title');
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    return out;
+  });
+  console.log(
+    'ara sahne',
+    JSON.stringify({ ...draw, empty: draw.empty.slice(0, 5), errors: draw.errors.slice(0, 5) }),
+  );
+  ok(
+    !draw.errors.length && !draw.empty.length,
+    `${draw.scenes} sahne × 4 persona hatasız ve boş değil (${draw.panels} panel)`,
+  );
+  // 2) metin kuralları
+  const txt = await pg.evaluate(() => {
+    const { MID, cutText } = window.__ofisData;
+    const gm = MID.gm[1],
+      ku = MID.kuyruk[1];
+    return {
+      mon: cutText(gm, 'pinar', 0),
+      fri: cutText(gm, 'pinar', 4),
+      ibo: cutText(ku, 'ibo', 0),
+      serkan: cutText(ku, 'serkan', 0),
+      pinar: cutText(ku, 'pinar', 0),
+    };
+  });
+  ok(
+    txt.mon.includes('pazartesiydi') && !txt.mon.includes('{GUN}') && txt.fri.includes('cumaydı'),
+    'GM sahnesi güne göre (Pazartesi / Cuma)',
+  );
+  ok(
+    txt.ibo.includes('İbo') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
+    'Yemekhane sahnesi personaya göre',
+  );
+  // 3) gerçek akış: başlık → prolog → mesai → gün içi sahne → akşam → mesai sonu
+  const flow = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      r = {};
+    localStorage.setItem('of_skip', '0');
+    g.scene.getScene('Title').start();
+    await wait(150);
+    const C = g.scene.getScene('Cut');
+    r.prologActive = g.scene.isActive('Cut');
+    r.prologPanels = C.d.list.length;
+    for (let i = 0; i < 40 && g.scene.isActive('Cut'); i++) {
+      C.next();
+      await wait(10);
+    }
+    await wait(200);
+    r.gameAfterProlog = g.scene.isActive('Game');
+    r.seenProlog = JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenProlog;
+    const G = g.scene.getScene('Game');
+    G.runEvent({ t: G.t, do: 'murat', mid: 'murat', title: 'MURAT BEY ÇAY GETİRDİ', sub: '' });
+    await wait(150);
+    r.midCut = g.scene.isActive('Cut') && G.cutting;
+    const t0 = G.t;
+    await wait(300);
+    r.frozenDuringCut = G.t === t0;
+    g.scene.getScene('Cut').end();
+    await wait(50);
+    r.afterMid = !G.cutting && G.npcs.length === 1;
+    let over = null;
+    G.events.on('over', (m) => (over = m));
+    G.end(true);
+    await wait(150);
+    const E = g.scene.getScene('Cut');
+    r.evening = g.scene.isActive('Cut') && E.d.ev && E.d.list.length;
+    r.overBeforeEvening = over !== null;
+    E.end();
+    await wait(50);
+    r.overAfterEvening = over?.win === true;
+    return r;
+  });
+  console.log('akış', JSON.stringify(flow));
+  ok(
+    flow.prologActive && flow.prologPanels === 9 && flow.gameAfterProlog && flow.seenProlog,
+    'ilk gün: 9 panellik prolog → mesai',
+  );
+  ok(
+    flow.midCut && flow.frozenDuringCut && flow.afterMid,
+    'gün içi ara sahne dünyayı durdurur, bitince olay çalışır (Murat Bey)',
+  );
+  ok(
+    flow.evening === 8 && !flow.overBeforeEvening && flow.overAfterEvening,
+    'kazanınca 8 panellik akşam kapanışı, sonra mesai sonu',
+  );
+
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 } catch (e) {

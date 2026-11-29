@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
   BOSSC,
   ED,
+  MID,
   PERSONA,
   SAY,
   T_END,
@@ -34,6 +35,7 @@ import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } f
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech } from '../systems/speech';
 import { Office } from '../systems/office';
+import { CutSettings, eveningList } from '../systems/cuts';
 import {
   bossAI,
   spawnBoss,
@@ -174,6 +176,8 @@ export class GameScene extends Phaser.Scene {
   private loop = new FixedStep();
   /** true: simülasyonu yalnızca dışarıdan step() ilerletir (headless test). Çizim yine her karede. */
   manual = false;
+  /** ara sahne oynarken dünya durur */
+  cutting = false;
   private timeline!: EventTimeline;
   t = 0;
   rt = 0;
@@ -494,7 +498,31 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------- olaylar ----------
+  /** Ara sahneler açık mı (headless testte ve "Ara sahneler: kapalı" ayarında hayır). */
+  cutsOn() {
+    return !this.manual && !CutSettings.skip;
+  }
+  /** Olay: önce varsa ara sahne (MID), sonra eylem. */
   runEvent(ev: DayEvent) {
+    const list = ev.mid ? MID[ev.mid] : undefined;
+    if (list && this.cutsOn()) {
+      this.cutting = true;
+      this.joy = null;
+      this.scene.launch('Cut', {
+        list,
+        persona: this.persona,
+        last: 'Mesaiye dön',
+        onDone: () => {
+          this.cutting = false;
+          this.doEvent(ev);
+        },
+      });
+      this.scene.bringToTop('Cut');
+      return;
+    }
+    this.doEvent(ev);
+  }
+  private doEvent(ev: DayEvent) {
     // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
     switch (ev.do) {
       case 'ring':
@@ -714,9 +742,9 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- kare ----------
   update(_: number, ms: number) {
-    if (!this.over && !this.choosing && !this.manual)
+    if (!this.over && !this.choosing && !this.cutting && !this.manual)
       this.loop.advance(ms, (dt) => {
-        if (!this.over && !this.choosing) this.step(dt);
+        if (!this.over && !this.choosing && !this.cutting) this.step(dt);
       });
     else this.loop.reset();
     this.render();
@@ -1277,7 +1305,8 @@ export class GameScene extends Phaser.Scene {
     this.over = true;
     const p = this.p;
     const total = Math.round(p.kills / 24 + p.level * 1.5 + (this.t / T_END) * 45 + (win ? 45 : 0));
-    const S = Save.data;
+    const S = Save.data,
+      friday = Save.dayIdx() === 4;
     S.gold += total;
     S.earned += total;
     S.runs++;
@@ -1287,7 +1316,12 @@ export class GameScene extends Phaser.Scene {
       S.day++;
     } else S.fesih++;
     Save.write();
-    this.events.emit('over', { win, total });
+    const over = () => this.events.emit('over', { win, total });
+    // kazanınca akşam kapanışı (Cuma ayrı), sonra mesai sonu ekranı
+    if (win && this.cutsOn()) {
+      this.scene.launch('Cut', { list: eveningList(friday), persona: this.persona, ev: true, onDone: over });
+      this.scene.bringToTop('Cut');
+    } else over();
   }
 }
 

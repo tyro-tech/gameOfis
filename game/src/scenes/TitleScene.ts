@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { PERSONA, type PersonaId } from '../data';
+import { MORNING, PERSONA, type PersonaId } from '../data';
+import { CutSettings, morningShort } from '../systems/cuts';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -7,6 +8,17 @@ export class TitleScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
   constructor() {
     super('Title');
+  }
+  /** İlk gün uzun prolog (05:40 → metrobüs → plaza), sonraki günler kısa sabah; sonra mesai. */
+  private start() {
+    const game = { scene: 'Game', data: { persona: this.persona } };
+    if (CutSettings.skip) return this.scene.start(game.scene, game.data);
+    const first = !Save.data.seenProlog;
+    if (first) {
+      Save.data.seenProlog = true;
+      Save.write();
+    }
+    this.scene.start('Cut', { list: first ? MORNING : morningShort(), persona: this.persona, next: game });
   }
   create() {
     const { width: W, height: H } = this.scale;
@@ -83,8 +95,24 @@ export class TitleScene extends Phaser.Scene {
       });
     refresh();
     button(this, cx, top + ids.length * GAP + 6, Math.min(380, W - 32), 50, 'MESAİYE BAŞLA', () =>
-      this.scene.start('Game', { persona: this.persona }),
+      this.start(),
     );
+    // Ara sahneler aç/kapa (prototiple aynı ayar)
+    const opt = this.add
+      .text(cx, top + ids.length * GAP + 46, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '700',
+        color: '#b9b3d0',
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    const setOpt = () => opt.setText(`Ara sahneler: ${CutSettings.skip ? 'kapalı' : 'açık'}`);
+    opt.on('pointerup', () => {
+      CutSettings.skip = !CutSettings.skip;
+      setOpt();
+    });
+    setOpt();
     this.add
       .text(cx, H - 24, 'Phaser iskeleti · v0.1 · prototip: tek HTML', {
         fontFamily: FONT_BODY,

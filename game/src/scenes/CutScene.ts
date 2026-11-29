@@ -1,0 +1,248 @@
+import Phaser from 'phaser';
+import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
+import { PERSONA, type CutPanel, type PersonaId } from '../data';
+import { cutText } from '../systems/cuts';
+import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+
+/**
+ * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
+ * Çizim kodu shared/cutscenes.js (prototiple ortak); burada aynı SP/FR biçimi sprite atlasından üretilir
+ * ve 160×90 CanvasTexture'a her karede çizilir. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
+ */
+export interface CutData {
+  list: CutPanel[];
+  persona: PersonaId;
+  /** akşam sahnesi mi (prototipte bazı sahneler akşam sürümü çizer) */
+  ev?: boolean;
+  /** son panelin düğme yazısı */
+  last?: string;
+  /** bitince: başka sahneyi başlat ya da geri çağır */
+  next?: { scene: string; data?: object };
+  onDone?: () => void;
+}
+
+const CW = 160,
+  CH = 90;
+
+export class CutScene extends Phaser.Scene {
+  private d!: CutData;
+  private i = 0;
+  private t = 0;
+  private SC!: Record<string, SceneFn>;
+  private tex!: Phaser.Textures.CanvasTexture;
+  private meta!: Phaser.GameObjects.Text;
+  private body!: Phaser.GameObjects.Text;
+  private dots!: Phaser.GameObjects.Graphics;
+  private nextBtn!: Phaser.GameObjects.Container;
+  private full = '';
+  private typed = 0;
+  private typing = false;
+  private typeAcc = 0;
+  private finished = false;
+
+  constructor() {
+    super('Cut');
+  }
+  init(d: CutData) {
+    this.d = d;
+    this.i = 0;
+    this.t = 0;
+    this.finished = false;
+  }
+
+  create() {
+    const { width: W, height: H } = this.scale;
+    this.SC = makeScenes(atlasEnv(this, this.d.persona));
+    this.tex = (
+      this.textures.exists('cutCanvas')
+        ? this.textures.get('cutCanvas')
+        : this.textures.createCanvas('cutCanvas', CW, CH)
+    ) as Phaser.Textures.CanvasTexture;
+    this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
+    const sc = Math.max(1, Math.floor(Math.min((W - 24) / CW, (H * 0.42) / CH))),
+      top = Math.max(40, H * 0.08);
+    const img = this.add
+      .image(W / 2, top, 'cutCanvas')
+      .setOrigin(0.5, 0)
+      .setScale(sc)
+      .setInteractive({ useHandCursor: true });
+    img.on('pointerup', () => this.next());
+    const left = W / 2 - (CW * sc) / 2,
+      y0 = top + CH * sc + 14,
+      bw = CW * sc;
+    this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '14px', color: COL.postit });
+    this.body = this.add.text(left, y0 + 24, '', {
+      fontFamily: FONT_BODY,
+      fontSize: '15px',
+      color: COL.ink,
+      lineSpacing: 4,
+      wordWrap: { width: bw },
+    });
+    this.dots = this.add.graphics();
+    this.nextBtn = button(this, W / 2, H - 70, Math.min(380, W - 32), 50, 'Devam', () => this.next());
+    this.add
+      .text(W - 16, 14, 'Geç ›', {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        fontStyle: '700',
+        color: '#b9b3d0',
+      })
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => this.end());
+    this.showPanel();
+  }
+
+  private panel() {
+    return this.d.list[this.i];
+  }
+
+  private showPanel() {
+    const c = this.panel();
+    this.t = 0;
+    this.meta.setText(c.meta);
+    this.full = cutText(c, this.d.persona);
+    this.typed = 0;
+    this.typing = true;
+    this.typeAcc = 0;
+    this.body.setText('');
+    const lastLabel = this.d.last ?? (this.d.ev ? 'Yarına' : 'Kartını bas');
+    (
+      this.nextBtn.list.find((o) => o instanceof Phaser.GameObjects.Text) as
+        Phaser.GameObjects.Text | undefined
+    )?.setText(this.i === this.d.list.length - 1 ? lastLabel : 'Devam');
+    const { width: W } = this.scale,
+      n = this.d.list.length,
+      gap = 12;
+    this.dots.clear();
+    for (let j = 0; j < n; j++)
+      this.dots
+        .fillStyle(j <= this.i ? 0xffd84d : 0x4a4560, 1)
+        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, this.scale.height - 112, 3);
+  }
+
+  /** Daktilo sürüyorsa metni tamamla; değilse sonraki panel; sonuncuysa bitir. */
+  next() {
+    if (this.typing) {
+      this.typing = false;
+      this.typed = this.full.length;
+      this.body.setText(this.full);
+      return;
+    }
+    this.i++;
+    if (this.i >= this.d.list.length) this.end();
+    else this.showPanel();
+  }
+
+  end() {
+    if (this.finished) return;
+    this.finished = true;
+    const { next, onDone } = this.d;
+    if (next) this.scene.start(next.scene, next.data);
+    else {
+      this.scene.stop();
+      onDone?.();
+    }
+  }
+
+  update(_: number, ms: number) {
+    const dt = Math.min(0.05, ms / 1000);
+    this.t += dt;
+    if (this.typing) {
+      this.typeAcc += ms;
+      while (this.typeAcc >= 24 && this.typed < this.full.length) {
+        this.typeAcc -= 24;
+        this.typed += 2;
+      }
+      this.body.setText(this.full.slice(0, this.typed));
+      if (this.typed >= this.full.length) this.typing = false;
+    }
+    const c = this.panel();
+    if (!c) return;
+    this.drawPanel(c, this.t);
+  }
+
+  /** 160×90 tuvale sahneyi çiz (testler de çağırır). */
+  drawPanel(c: CutPanel, t: number) {
+    const g = this.tex.getContext();
+    g.imageSmoothingEnabled = false;
+    g.save();
+    g.clearRect(0, 0, CW, CH);
+    this.SC[c.sc](g, t, { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk });
+    g.restore();
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(0, 0, CW, 3);
+    g.fillRect(0, 87, CW, 3);
+    this.tex.refresh();
+  }
+}
+
+/** Prototipteki SP/FR biçimi ({n, k} tuvalleri) sprite atlasından, tembel ve önbellekli. */
+function atlasEnv(scene: Phaser.Scene, persona: PersonaId) {
+  const tex = scene.textures.get('sp'),
+    src = tex.getSourceImage() as HTMLImageElement;
+  const canvases = new Map<string, Frame>();
+  const frame = (name: string): Frame => {
+    let f = canvases.get(name);
+    if (f) return f;
+    const fr = tex.get(name),
+      n = document.createElement('canvas');
+    n.width = fr.cutWidth;
+    n.height = fr.cutHeight;
+    n.getContext('2d')!.drawImage(
+      src,
+      fr.cutX,
+      fr.cutY,
+      fr.cutWidth,
+      fr.cutHeight,
+      0,
+      0,
+      fr.cutWidth,
+      fr.cutHeight,
+    );
+    let k: HTMLCanvasElement | null = null;
+    f = {
+      n,
+      get k() {
+        if (!k) {
+          k = document.createElement('canvas');
+          k.width = n.width;
+          k.height = n.height;
+          const x = k.getContext('2d')!;
+          x.drawImage(n, 0, 0);
+          x.globalCompositeOperation = 'source-in';
+          x.fillStyle = '#08060c';
+          x.fillRect(0, 0, k.width, k.height);
+        }
+        return k;
+      },
+    };
+    canvases.set(name, f);
+    return f;
+  };
+  const list = (prefix: string) => {
+    const out: Frame[] = [];
+    for (let i = 0; tex.has(`${prefix}_${i}`); i++) out.push(frame(`${prefix}_${i}`));
+    return out;
+  };
+  const cache = new Map<string, Frame[]>();
+  const get = (prefix: string) => {
+    let l = cache.get(prefix);
+    if (!l) cache.set(prefix, (l = list(prefix)));
+    return l;
+  };
+  const SP = new Proxy({} as Record<string, Frame[]>, { get: (_, k: string) => get(k) });
+  const FR = new Proxy({} as Record<string, Record<string, Frame[]>>, {
+    get: (_, ch: string) =>
+      new Proxy({} as Record<string, Frame[]>, { get: (__, an: string) => get(`${ch}_${an}`) }),
+  });
+  const spr = PERSONA[persona].spr;
+  return {
+    SP,
+    FR,
+    personaFr: (an: string, t: number, dt = 0.1) => {
+      const fr = get(`${spr}_${an}`);
+      return fr[Math.floor(t / dt) % fr.length].n;
+    },
+  };
+}
