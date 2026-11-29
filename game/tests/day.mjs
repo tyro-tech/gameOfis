@@ -626,7 +626,7 @@ try {
     txt.ibo.includes('İbo') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
     'Yemekhane sahnesi personaya göre',
   );
-  // eğitim görülmüş, prolog görülmemiş kayıt → 9 panellik tam prolog (eğitim akışı ayrıca test ediliyor)
+  // eğitim görülmüş, prolog görülmemiş kayıt → 5 panellik kısa tam prolog (eğitim akışı ayrıca test ediliyor)
   const setSave = async (sv) => {
     await pg.evaluate((sv) => {
       localStorage.clear();
@@ -717,16 +717,16 @@ try {
   });
   console.log('akış', JSON.stringify(flow));
   ok(
-    flow.prologActive && flow.prologPanels === 9 && flow.gameAfterProlog && flow.seenProlog,
-    'ilk gün: 9 panellik prolog → mesai',
+    flow.prologActive && flow.prologPanels === 5 && flow.gameAfterProlog && flow.seenProlog,
+    'ilk gün: 5 kısa panellik prolog → mesai',
   );
   ok(
     flow.midCut && flow.frozenDuringCut && flow.afterMid,
     'gün içi ara sahne dünyayı durdurur, bitince olay çalışır (Murat Bey)',
   );
   ok(
-    flow.evening === 9 && !flow.overBeforeEvening && flow.overAfterEvening,
-    'kazanınca 9 panellik akşam kapanışı (twist dahil), sonra mesai sonu',
+    flow.evening === 4 && !flow.overBeforeEvening && flow.overAfterEvening,
+    'kazanınca 4 panellik kısa akşam kapanışı (twist dahil), sonra mesai sonu',
   );
 
   ok(
@@ -749,7 +749,7 @@ try {
   );
 
   // --- Dilim 7: metrobüs eğitimi + ses ---
-  // ilk gün, eğitim görülmemiş: prologun 3 paneli → "Metrobüse bin" → eğitim
+  // ilk gün, eğitim görülmemiş: prologun 2 paneli → "Metrobüse bin" → eğitim
   await setSave({});
   const tf = await pg.evaluate(async () => {
     const g = window.__ofis,
@@ -766,8 +766,8 @@ try {
     return r;
   });
   ok(
-    tf.panels === 3 && tf.last === 'Metrobüse bin' && tf.tutorial && tf.clockFrozen,
-    'ilk gün: 3 panel prolog → metrobüs eğitimi (saat donuk)',
+    tf.panels === 2 && tf.last === 'Metrobüse bin' && tf.tutorial && tf.clockFrozen,
+    'ilk gün: 2 kısa panel → metrobüs eğitimi (saat donuk)',
   );
   // eğitimi oyna (manual): yürü → 7 yolcu uyanır → hepsi bitince terfi → kapı açılır → kapıya var
   await freshTitle();

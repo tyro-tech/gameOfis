@@ -25,8 +25,10 @@ const SPRS = ['dakika', 'guard', 'kidemli', 'hediye', 'torpilli', 'fikir', 'm55'
 const REACHED: CutPanel = {
   sc: 'metro',
   meta: '07:55 · ÜNALAN',
-  t: 'Kapıdan fırlatıldın. Ceketinin bir düğmesi metrobüste kaldı. Anlatıcı: "Her sabah biraz eksik inersin. Buna kariyer denir."',
+  t: 'Kapıdan fırlatıldın. Bir düğmen metrobüste kaldı. Buna kariyer denir.',
 };
+/** Prologda metrobüs paneline kadarki kısım eğitimden önce, kalanı sonra (Cenk: az oku, çok oyna). */
+export const TUT_AT = MORNING.findIndex((p) => p.sc === 'metro') + 1;
 
 export interface Rider {
   x: number;
@@ -137,7 +139,7 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
 
 /** Eğitimden sonra oynanacak prolog parçası (kapıya vardıysan "kapıdan fırlatıldın" paneliyle). */
 export function tutorialRest(reached: boolean): CutPanel[] {
-  return [...(reached ? [REACHED] : []), ...MORNING.slice(3)];
+  return [...(reached ? [REACHED] : []), ...MORNING.slice(TUT_AT)];
 }
 
 /** Otobüs içi: hızla akan dış ışıklar, koltuklar, tutunma direkleri, sarı çizgi, Ünalan kapısı (yeşil IN lambası). */

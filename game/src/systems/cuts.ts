@@ -31,10 +31,14 @@ export function morningShort(): CutPanel[] {
   ];
 }
 
-/** Akşam kapanışı: 6 panel, günün twist'i, sonra kapanış (Cuma: hafta sonu kapanışı). */
+/**
+ * Akşam kapanışı, kısa (Cenk: az oku, çok oyna): GM'nin akşam maili, turnike, günün twist'i, yatak
+ * (Cuma: hafta sonu kapanışı).
+ */
+const EVE = (sc: string) => EVENING.filter((p) => p.sc === sc);
 export function eveningList(friday: boolean, twist?: Twist | null): CutPanel[] {
   const tw: CutPanel[] = twist ? [{ sc: twist.sc, meta: twist.meta, t: twist.t }] : [];
-  return [...EVENING.slice(0, 6), ...tw, ...(friday ? EVENING_FRI : EVENING.slice(6, 8))];
+  return [...EVE('inbox'), ...EVE('turnike'), ...tw, ...(friday ? EVENING_FRI : EVE('home'))];
 }
 
 /** "Ara sahneler: kapalı" ayarı (prototiple aynı anahtar: of_skip). */
