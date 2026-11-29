@@ -346,6 +346,8 @@ const QUIP_MORE={
     ev_dakika:['Dakikam yok abi ama sana var.'],ev_torpil:['Torpil değil abi, referans.'],ev_hediye:['Hediyeyi ben alırım, parayı sizden toplarım.'],
     ev_kidemli:['Kıdemliler yavaş abi. Ben sağdan geçerim.'],ev_firtina:['Fırtına mı? Ben buna görünürlük derim.'],ev_onay:['Yedi imza mı? Bir telefonla hallederiz.'],ev_bot:['Botlar rakip değil abi, slayt malzemesi.']}};
 for(const k in QUIP_MORE)QUIP[k]=Object.assign(QUIP[k]||{},QUIP_MORE[k]);
+// İşe alışma dönemi: ilk 240 oyun saniyesi (09:00→11:24) temas hasarı %40tan %100e, düşman doğma sıklığı da aynı oranda artar.
+const EASE={t:240,from:.4};const ease=t=>Math.min(1,EASE.from+(1-EASE.from)*t/EASE.t);
 const xpNeed=l=>Math.round(5+(l-1)*10+Math.pow(l-1,1.85));
 
 /* ---------------- meta: save, days, upgrades, twists ---------------- */
@@ -588,7 +590,7 @@ function updEnemies(dt){const p=S.p,R=viewR();let touch=0,worst=0,src='zombie',k
       if(!e.boss&&!e.chain&&!ED[e.type].collect&&Math.hypot(e.x-p.x,e.y-p.y)>R*1.5){const a=Math.atan2(p.dy,p.dx)+(Math.random()-.5)*2;e.x=p.x+Math.cos(a)*R;e.y=p.y+Math.sin(a)*R;}}
     const cd=Math.hypot(p.x-e.x,(p.y-e.y)*1.4);if(ED[e.type].aura&&cd<ED[e.type].aura){kAura=1;if((e.auT||0)<=S.rt&&Math.random()<.02){e.auT=S.rt+6;say(e,'Biz bu işi böyle yapıyoruz.');}}if(cd<e.r+p.r&&e.dmg>0){touch+=e.dmg;if(e.dmg>worst){worst=e.dmg;src=e.type;}
       if(ED[e.type].freeze&&(e.fz||0)<=S.rt){e.fz=S.rt+2.5;p.freeze=.5;say(e,'Bir dakikan var mı?');}}}
-  S.kAura=kAura;if(touch>0){p.hp-=touch*dt*p.dtk;p.hurt=.12;S.killer=src;sfx('hurt');}
+  S.kAura=kAura;if(touch>0){p.hp-=touch*dt*p.dtk*ease(S.t);p.hurt=.12;S.killer=src;sfx('hurt');}
   for(const a of grid.values())for(let i=0;i<a.length;i++){const e=a[i];if(e.dead||e.seg)continue;for(let j=i+1;j<a.length;j++){const o=a[j];if(o.dead||o.seg)continue;let dx=o.x-e.x,dy=o.y-e.y;const q=(e.r+o.r)*.8,d2=dx*dx+dy*dy;if(d2<q*q&&d2>.01){const d=Math.sqrt(d2),pu=(q-d)*.5;dx/=d;dy/=d;e.x-=dx*pu;e.y-=dy*pu;o.x+=dx*pu;o.y+=dy*pu;}}}
   S.en=S.en.filter(e=>!e.dead);S.bosses=S.bosses.filter(e=>!e.dead);}
 function updGems(dt){const p=S.p;for(const g of S.gems){if(g.got)continue;const dx=p.x-g.x,dy=p.y-8-g.y,d=Math.hypot(dx,dy)||1;if(g.mag||d<p.magnet){g.mag=true;g.sp=(g.sp||60)+400*dt;const st=Math.min(g.sp*dt,d);g.x+=dx/d*st;g.y+=dy/d*st;}
@@ -609,7 +611,7 @@ let joy=null;const keys={};
 function update(dt){const p=S.p,hp0=p.hp;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.rt+=dt;if(S.plPend&&S.rt>=S.plPend.t){playerSay(S.plPend.txt);S.plPend=null;}
   if(p.hp/p.maxHp<.3&&S.rt>(S.lowCd||0)){S.lowCd=S.rt+25;quip('low');}S.hold=S.bosses.some(b=>b.type==='m55'&&!b.dead);const gdt=S.hold?0:dt*S.scale;S.t+=gdt;
   while(S.events.length&&S.t>=S.events[0].t){S.events.shift().f();if(S.over)return;}
-  S.spawnT-=dt;if(S.spawnT<=0){const n=1+Math.floor(S.t/(quick?170:130));for(let i=0;i<n&&S.en.length<220;i++)spawnRing(pickType(S.t));S.spawnT=Math.max(.16,1-S.t*.001);}
+  S.spawnT-=dt;if(S.spawnT<=0){const n=1+Math.floor(S.t/(quick?170:130));for(let i=0;i<n&&S.en.length<220;i++)spawnRing(pickType(S.t));S.spawnT=Math.max(.16,1-S.t*.001)/ease(S.t);}
   let ix=0,iy=0;if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,L=Math.hypot(dx,dy);if(L>6){const m=Math.min(1,L/44);ix=dx/L*m;iy=dy/L*m;}}
   const kx=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),ky=((keys.ArrowDown||keys.KeyS)?1:0)-((keys.ArrowUp||keys.KeyW)?1:0);if(kx||ky){const L=Math.hypot(kx,ky);ix=kx/L;iy=ky/L;}
   const il=Math.hypot(ix,iy);if(p.freeze>0){p.freeze-=dt;ix=iy=0;}p.moving=il>.05&&p.freeze<=0;

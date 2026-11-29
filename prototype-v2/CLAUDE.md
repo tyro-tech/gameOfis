@@ -34,7 +34,7 @@ Saat: `t` 0→900 oyun saniyesi = 09:00→18:00; `clockStr(t)`. Kısa mesai `qui
 - Animasyon indeksi negatif olabilir → `Math.max(0, …)` koruması var; kaldırma.
 - Render listesinde NPC tespiti `!o.type` ile (bossların `st` alanı var; `o.st` kullanma).
 - Ara sahne yazı efekti interval'ı `cut` nesnesine bağlı; `playCut` öncekini temizler.
-- Yeni metin/denge değerleri `PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC, EVENTS` tablolarına girer; export bu adları okur, yeniden adlandırma.
+- Yeni metin/denge değerleri `PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC, EVENTS, EASE` tablolarına girer; export bu adları okur, yeniden adlandırma.
 
 ## Testler
 

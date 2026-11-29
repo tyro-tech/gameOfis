@@ -16,6 +16,7 @@ import TWISTS_ from './twists.json';
 import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
 import EVENTS_ from './events.json';
+import EASE_ from './ease.json';
 
 export type PersonaId = 'pinar' | 'mahmut' | 'ibo' | 'serkan';
 export interface Persona {
@@ -136,6 +137,9 @@ export const TWISTS = TWISTS_ as Twist[];
 export const NEXTFX = NEXTFX_ as Record<string, string>;
 export const BOSSC = BOSSC_ as Record<string, string>;
 export const EVENTS = EVENTS_ as DayEvent[];
+/** İşe alışma dönemi: ilk EASE.t oyun saniyesinde temas hasarı ve doğma sıklığı EASE.from'dan 1'e çıkar. */
+export const EASE = EASE_ as { t: number; from: number };
+export const ease = (t: number) => Math.min(1, EASE.from + ((1 - EASE.from) * t) / EASE.t);
 
 export const T_END = 900; // 09:00 → 18:00 = 900 oyun saniyesi (tam mesai 15 dk)
 export const clockStr = (t: number): string => {

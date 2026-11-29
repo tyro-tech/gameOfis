@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ED, PERSONA, SAY, T_END, WD, DAYRULE, xpNeed, type DayEvent, type PersonaId } from '../data';
+import { ED, PERSONA, SAY, T_END, WD, DAYRULE, ease, xpNeed, type DayEvent, type PersonaId } from '../data';
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
 import { weaponFn, IMPLEMENTED } from '../systems/weapons';
@@ -580,7 +580,7 @@ export class GameScene extends Phaser.Scene {
       const n = 1 + Math.floor(this.t / 130);
       for (let i = 0; i < n && this.en.length < 220; i++)
         this.spawnRing(pickType(this.t, this.rule, this.rng));
-      this.spawnT = Math.max(0.16, 1 - this.t * 0.001);
+      this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / ease(this.t);
     }
     // input
     let ix = 0,
@@ -705,7 +705,7 @@ export class GameScene extends Phaser.Scene {
       if (Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < e.r + 6 && e.dmg > 0) touch += e.dmg;
     }
     if (touch > 0) {
-      p.hp -= touch * dt * p.dtk;
+      p.hp -= touch * dt * p.dtk * ease(this.t);
       p.hurt = 0.12;
     }
     // itişme (bosslar gridde değil)

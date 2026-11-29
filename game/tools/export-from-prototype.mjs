@@ -81,6 +81,7 @@ const res = await page.evaluate(() => {
     NEXTFX,
     BOSSC,
     EVENTS,
+    EASE,
   };
   return { png: cv.toDataURL('image/png'), atlas, data, count: items.length };
 });

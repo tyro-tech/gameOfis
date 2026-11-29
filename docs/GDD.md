@@ -408,6 +408,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - Sıra: prototip → GDD → Phaser projesi.
 - (2026-11-29) Şirket bir **IT şirketi**; ofis Ataşehir'de, 24. kat, lakabı **Kartal Yuvası**. Ulaşım Ünalan aktarmalı.
 - (2026-11-29) Yeni personalar **Gedikli İbo** ve **Hallederiz Serkan**, şimdilik baştan seçilebilir. Katlanmış Gazete silah değil; Mahmut Faks Makinesi ile başlıyor.
+- (2026-11-29) **İşe alışma dönemi:** 09:00–11:24 (ilk 240 oyun saniyesi) temas hasarı %40'tan %100'e, düşman doğma sıklığı da aynı oranda doğrusal artar (`EASE`). Ölçüm (karışık oyun, 11:00'de ortalama can): Pınar %70→81, İbo %50→76, Serkan %32→78; yürüyen İbo ölümleri 4/6→0/6. 11:24'ten sonrası değişmedi. Tamamen hareketsiz kalan kırılgan personalar (Pınar, Serkan) hâlâ 6'da 2 ölebiliyor: tür gereği hareket şart.
 - (2026-11-29) Kahraman duruma göre anlık, persona sesine uygun kara ofis/IT mizahı yapıyor (bkz. "Ana karakter cevap veriyor").
 
 **Açık sorular**
@@ -423,4 +424,4 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - [ ] Phaser'a geçiş zamanı: prototip içeriği donunca mı, paralel mi?
 - [ ] İbo ve Serkan baştan mı açık kalsın, yoksa bir koşulla mı açılsın? İbo ile "Lodos Erhan (yazılımcı)" ve yedek "Can (IT'ci)" örtüşüyor; birleştirilsin mi?
 - [ ] İbo ve Serkan gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay.
-- [ ] Erken oyun dengesi: kırılgan personalar (Pınar, Serkan) dururken 10:45 civarı ölebiliyor; ilk 3 dakikanın yoğunluğu gözden geçirilsin mi?
+
