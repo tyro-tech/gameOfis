@@ -78,7 +78,9 @@ const C={
   trou:'#6c6f7a', trouS:'#545762', brown:'#4a3020', paper:'#ece7da', paperS:'#b9b3a3', print:'#7c7a80', bead:'#e08a1e', beadH:'#ffbf5a', glass:'#bfe3ff', dark:'#26232c',
   zskin:'#9fbc87', zskinS:'#7b986a', zbag:'#6c8a5d', zhair:'#2b2a2e', suit:'#5c6270', suitS:'#454a56', zshirt:'#d7dac4', ztie:'#a3302f', eyeW:'#f2f5e8', pupil:'#3b1f1f', mouth:'#3a1a1a',
   ysuit:'#7b4bd6', ysuitS:'#5c35aa', yhair:'#17151c', yhairH:'#4c4a6e', ytie:'#ffd23f', heart:'#ff4f8b', heartH:'#ff9cc0', teeth:'#ffffff', blk:'#111015', blkH:'#4a4752',
-  white:'#ffffff', smear:'#e9eef7', spark:'#ffe066'
+  white:'#ffffff', smear:'#e9eef7', spark:'#ffe066',
+  hood:'#4a5263', hoodS:'#363c4a', code:'#5be0a3', lap:'#aeb6c2', lapS:'#7d8594', scrD:'#1f2a24', ihair:'#2a241f', ihairH:'#4a4038', hp:'#d6d8de', hpR:'#ff5d73',
+  navy:'#2c3e66', navyS:'#1f2d4d', shair:'#1a1612', shairH:'#3a3128', shairS:'#5e4f44', shade:'#3a2a55', stub:'#a07a62', watch:'#5be0a3', card:'#f7f4ea'
 };
 /* ============ PIXEL BUFFER ============ */
 const BW=40, BH=34;
@@ -168,6 +170,58 @@ function mahmut(b,p){
   b.r(hx+7,hy+8,5,2,C.must);b.s(hx+7,hy+10,C.must);b.s(hx+11,hy+10,C.must);
   if(p.yell){b.r(hx+8,hy+10,2,1,C.mouth);}
 }
+/* ---- Gedikli İbo: şirketin demirbaşı yazılımcı. Kapüşonlu, boyunda kulaklık, gözlük, sakal, koltuk altında laptop. ---- */
+function ibo(b,p){
+  const y=p.bob||0, lean=p.lean||0;
+  leg(b,13+p.lb[0],25,p.lb[1],C.jeansS,C.dark,C.dark,5);
+  leg(b,17+p.la[0],25,p.la[1],C.jeans,C.dark,C.dark,5);
+  // kapüşonlu: geniş gövde, kanguru cep, ipler, göğüste </> baskı
+  b.r(11+lean,15+y,11,10,C.hood);b.r(11+lean,15+y,1,10,C.hoodS);b.r(21+lean,16+y,1,8,C.hoodS);b.r(12+lean,14+y,8,1,C.hoodS);
+  b.r(14+lean,21+y,6,2,C.hoodS);b.s(16+lean,16+y,C.white);b.s(16+lean,17+y,C.white);b.s(18+lean,16+y,C.white);b.s(18+lean,17+y,C.white);
+  b.s(14+lean,19+y,C.code);b.s(16+lean,19+y,C.code);b.s(17+lean,18+y,C.code);b.s(19+lean,19+y,C.code);b.r(11+lean,24+y,11,1,C.hoodS);
+  const a=p.arms||'hold';
+  if(a==='hold'){line(b,19+lean,16+y,21+lean,21+y,C.hood,2);b.r(19+lean,19+y,8,2,C.lap);b.r(19+lean,21+y,8,1,C.lapS);b.s(25+lean,19+y,C.code);b.r(21+lean,22+y,2,2,C.skin);}
+  else if(a==='type'){line(b,19+lean,16+y,22+lean,19+y,C.hood,2);b.r(21+lean,20+y,10,1,C.lapS);b.r(29+lean,12+y,2,9,C.lap);b.r(29+lean,13+y,1,7,p.glow?C.code:C.scrD);
+    b.r(22+lean,19+y,2,1,C.skin);if(p.glow){b.s(32+lean,13+y,C.code);b.s(33+lean,15+y,C.code);b.s(32+lean,17+y,C.code);}}
+  // baş
+  const hx=11+lean, hy=3+y;
+  blob(b,hx,hy,11,12,C.skin);b.r(hx+2,hy+11,7,1,C.skinS);
+  blob(b,hx,hy-1,11,4,C.ihair);b.r(hx,hy,3,6,C.ihair);b.s(hx+4,hy-2,C.ihair);b.s(hx+7,hy-2,C.ihair);b.r(hx+3,hy-1,3,1,C.ihairH);
+  // kulaklık: bant + kulak üstünde kırmızı kap
+  b.r(hx+1,hy-2,7,1,C.hp);b.r(hx+2,hy+4,3,4,C.hp);b.r(hx+3,hy+5,1,2,C.hpR);
+  // sakal + bıyık
+  b.r(hx+6,hy+8,5,2,C.ihair);b.r(hx+5,hy+10,6,2,C.ihair);b.s(hx+8,hy+9,p.mouthO?C.mouth:C.ihair);
+  // gözlük
+  b.r(hx+5,hy+5,2,2,C.glass);b.r(hx+8,hy+5,3,2,C.glass);b.s(hx+7,hy+5,C.dark);b.s(hx+6,hy+6,C.dark);b.s(hx+9,hy+6,C.dark);
+  b.r(hx+10,hy+7,1,1,C.skinS);
+}
+/* ---- Hallederiz Serkan: birkaç senelik danışman. Dar lacivert takım, beyaz sneaker, jöleli kabarık saç, kafada güneş gözlüğü, elde telefon. ---- */
+function serkan(b,p){
+  const y=p.bob||0, lean=p.lean||0;
+  leg(b,13+p.lb[0],24,p.lb[1],C.navyS,C.shoe,C.sole);
+  leg(b,16+p.la[0],24,p.la[1],C.navy,C.shoe,C.sole);
+  // arka kol
+  const sw=p.sw||0;line(b,12+lean,16+y,11+lean+sw,22+y,C.navyS,2);b.r(10+lean+sw,23+y,2,2,C.skin);
+  // ceket açık, beyaz tişört
+  b.r(12+lean,15+y,8,9,C.navy);b.r(12+lean,15+y,1,9,C.navyS);b.r(15+lean,15+y,2,8,C.white);b.s(14+lean,15+y,C.white);b.s(17+lean,15+y,C.white);b.r(12+lean,23+y,8,1,C.navyS);
+  b.s(18+lean,17+y,C.card);// cepte kartvizit
+  const a=p.arms||'phone';
+  if(a==='phone'){line(b,18+lean,16+y,20+lean,19+y,C.navy,2);b.r(20+lean,18+y,2,2,C.skin);b.s(19+lean,19+y,C.watch);b.r(21+lean,14+y,2,5,C.phone);b.s(21+lean,15+y,C.screen);}
+  else if(a==='wind'){line(b,18+lean,16+y,14+lean,11+y,C.navy,2);b.r(13+lean,9+y,2,2,C.skin);b.r(10+lean,7+y,4,3,C.card);}
+  else if(a==='flick'){line(b,18+lean,16+y,24+lean,14+y,C.navy,2);b.r(25+lean,13+y,2,2,C.skin);b.s(24+lean,15+y,C.watch);b.s(28+lean,12+y,C.spark);b.s(29+lean,14+y,C.spark);}
+  else if(a==='follow'){line(b,18+lean,16+y,23+lean,19+y,C.navy,2);b.r(24+lean,19+y,2,2,C.skin);}
+  // baş
+  const hx=11+lean, hy=4+y;
+  blob(b,hx,hy,11,11,C.skin);b.r(hx+2,hy+10,7,1,C.skinS);
+  blob(b,hx,hy-1,11,3,C.shair);b.r(hx,hy,2,4,C.shair);b.r(hx+1,hy+2,2,3,C.shairS);
+  b.r(hx+5,hy-3,6,3,C.shair);b.r(hx+6,hy-4,4,1,C.shair);b.r(hx+6,hy-3,3,1,C.shairH);
+  b.r(hx+3,hy-1,6,1,C.dark);b.r(hx+7,hy-1,2,1,C.shade);// güneş gözlüğü kafada
+  b.r(hx+3,hy+5,2,2,C.skinS);
+  b.r(hx+7,hy+3,3,1,C.shair);b.s(hx+5,hy+3,C.shair);
+  b.s(hx+8,hy+5,C.dark);b.s(hx+5,hy+5,C.dark);b.s(hx+10,hy+6,C.skinS);
+  b.r(hx+5,hy+9,6,1,C.stub);b.s(hx+10,hy+8,C.stub);
+  if(p.mouthO)b.r(hx+7,hy+8,2,1,C.mouth);else{b.r(hx+7,hy+8,2,1,C.lip);b.s(hx+9,hy+7,C.lip);}// yan gülüş
+}
 /* ---- Plaza Zombisi ---- */
 function zombie(b,p){
   const y=p.bob||0, l=p.lunge||0;
@@ -231,6 +285,18 @@ const DEF={
       walk:{dt:.16,loop:1,f:walkLegs.map((w,i)=>({la:[Math.sign(w[0][0]),w[0][1]],lb:[Math.sign(w[1][0]),w[1][1]],bob:w[2],arms:'behind',bead:[0,1,1,0,-1,0][i]}))},
       attack:{dt:.08,loop:0,ev:{3:'swat'},f:[{la:N[0],lb:N[1],arms:'up'},{la:[-1,0],lb:[1,0],arms:'wind',yell:1},{la:[-1,0],lb:[1,0],arms:'wind',yell:1},{la:[2,0],lb:[-1,0],arms:'swing',yell:1},{la:[2,0],lb:[-1,0],arms:'hit',yell:1},{la:[1,0],lb:[0,0],arms:'follow'},{la:N[0],lb:N[1],arms:'follow'},{la:N[0],lb:N[1]}]},
     }},
+  ibo:{draw:ibo,name:'Gedikli İbo',role:'Kıdemli yazılımcı, şirketin demirbaşı',quotes:['Ona dokunmayın.','Bende çalışıyor.','Cuma deploy yapılmaz.','O kodu ben yazmadım. Ben yazdım ama ben yazmadım.'],
+    anims:{
+      idle:{dt:.26,loop:1,f:[{la:N[0],lb:N[1],bob:0},{la:N[0],lb:N[1],bob:0},{la:N[0],lb:N[1],bob:1},{la:N[0],lb:N[1],bob:1}]},
+      walk:{dt:.12,loop:1,f:walkLegs.map(w=>({la:w[0],lb:w[1],bob:w[2],arms:'hold'}))},
+      attack:{dt:.08,loop:0,ev:{3:'type'},f:[{la:N[0],lb:N[1],arms:'hold'},{la:N[0],lb:N[1],arms:'type'},{la:N[0],lb:N[1],arms:'type',glow:1},{la:N[0],lb:N[1],arms:'type',glow:1,mouthO:1},{la:N[0],lb:N[1],arms:'type',glow:1},{la:N[0],lb:N[1],arms:'type'},{la:N[0],lb:N[1],arms:'hold'}]},
+    }},
+  serkan:{draw:serkan,name:'Hallederiz Serkan',role:'Danışman, 3. yıl',quotes:['Abi sen hiç dert etme, hallederiz.','Bir telefonla çözerim.','LinkedIn\'den ekledim seni.','Ben zaten müşteriyle konuştum.'],
+    anims:{
+      idle:{dt:.2,loop:1,f:[{la:N[0],lb:N[1],bob:0},{la:N[0],lb:N[1],bob:0},{la:N[0],lb:N[1],bob:1},{la:N[0],lb:N[1],bob:1}]},
+      walk:{dt:.075,loop:1,f:walkLegs.map((w,i)=>({la:w[0],lb:w[1],bob:w[2],sw:[1,1,0,-1,-1,0][i]}))},
+      attack:{dt:.07,loop:0,ev:{3:'flick'},f:[{la:N[0],lb:N[1],arms:'wind',lean:-1},{la:[1,0],lb:[-1,0],arms:'wind',lean:-1,mouthO:1},{la:[2,0],lb:[-2,0],arms:'flick',lean:1},{la:[2,0],lb:[-2,0],arms:'flick',lean:1},{la:[1,0],lb:[-1,0],arms:'follow'},{la:N[0],lb:N[1],arms:'phone'}]},
+    }},
   zombie:{draw:zombie,name:'Plaza Zombisi',role:'Düşman · temel',quotes:['Bir toplantı daha…','Mail attım, görmedin mi?','Pazartesi…','Sistemde görünmüyor.'],
     anims:{
       idle:{dt:.25,loop:1,f:[{la:N[0],lb:[-1,0],bob:0,eye:0},{la:N[0],lb:[-1,0],bob:1,eye:0},{la:N[0],lb:[-1,0],bob:1,eye:1},{la:N[0],lb:[-1,0],bob:0,eye:1}]},
@@ -260,7 +326,7 @@ function build(key){
       b.p[Math.max(0,Math.min(H-1,ny))*b.w+Math.max(0,Math.min(b.w-1,nx))]=c;}
     return {n:toCanvas(b),w:toCanvas(b,'white'),k:toCanvas(b,'black')};});
 }
-['pinar','mahmut','zombie','yalaka'].forEach(build);
+['pinar','mahmut','ibo','serkan','zombie','yalaka'].forEach(build);
 const ANIM_DT={hit:.07,death:.09};
 
 /* ============ ACTOR ============ */

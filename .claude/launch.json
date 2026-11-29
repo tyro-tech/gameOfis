@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prototip",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "proto:serve"],
+      "port": 8124
+    },
+    {
+      "name": "game",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "game:dev"],
+      "port": 5173
+    }
+  ]
+}

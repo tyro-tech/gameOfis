@@ -11,6 +11,27 @@ const SP={};
 SP.wa=[0,1].map(f=>mk(16,15,b=>{const y=f;blob(b,1,1+y,13,9,'#25d366');b.r(2,10+y,2,1,'#25d366');b.s(2,11+y,'#25d366');b.r(5,3+y,4,2,'#e23a5a');b.s(6,2+y,'#e23a5a');b.s(7,5+y,'#1f8a4c');b.s(7,6+y,'#1f8a4c');b.s(10,4+y,'#fff');b.s(12,4+y,'#fff');b.s(10,6+y,'#fff');}));
 SP.mail=[0,1].map(f=>mk(18,13,b=>{const wy=f?2:5;b.r(0,wy,3,2,'#cfe6ff');b.r(15,wy,3,2,'#cfe6ff');b.r(3,3,12,8,'#f7f7f2');line(b,3,3,9,7,'#b9bec8');line(b,14,3,9,7,'#b9bec8');b.s(5,9,'#ff4d5e');b.s(6,9,'#ff4d5e');b.s(7,9,'#ff4d5e');b.s(7,5,'#15171c');b.s(11,5,'#15171c');}));
 SP.cal=[0,1].map(f=>mk(16,19,b=>{b.r(4+f,15,2,3,'#15171c');b.r(10-f,15,2,3,'#15171c');b.r(2,4,12,11,'#f7f7f2');b.r(2,4,12,3,'#ff4d5e');b.r(4,2,1,3,'#2a2d36');b.r(11,2,1,3,'#2a2d36');b.s(4,8,'#15171c');b.s(5,9,'#15171c');b.s(11,8,'#15171c');b.s(10,9,'#15171c');b.r(5,11,6,2,'#3a1a1a');b.s(6,11,'#fff');b.s(8,11,'#fff');b.s(10,11,'#fff');}));
+/* ofis dekoru (IT şirketi, Ataşehir 24. kat "Kartal Yuvası"). Hepsi SP → Phaser atlasına da gider. */
+SP.pdesk=[mk(36,24,b=>{b.r(0,10,36,8,'#c9b79a');b.r(0,10,36,1,'#e0d2b8');b.r(0,18,36,3,'#9c876a');b.r(1,21,2,3,'#5b5560');b.r(33,21,2,3,'#5b5560');
+  b.r(4,1,13,9,'#14161b');b.r(5,2,11,6,'#0f2a1f');b.r(6,3,5,1,'#5be0a3');b.r(7,4,7,1,'#ffd84d');b.r(7,5,4,1,'#5be0a3');b.r(6,6,6,1,'#9fd8ff');b.r(9,9,3,2,'#2a2d36');
+  b.r(19,1,13,9,'#14161b');b.r(20,2,11,6,'#2a3550');b.r(21,3,3,4,'#ff5d73');b.r(25,3,3,4,'#ffd84d');b.r(29,3,2,4,'#5be0a3');b.r(24,9,3,2,'#2a2d36');
+  b.s(17,2,'#ffd84d');b.s(3,3,'#ffd84d');b.r(10,12,12,2,'#2a2d36');b.r(11,12,10,1,'#4a4f5c');b.r(24,12,2,2,'#e7eaf0');b.r(29,11,3,3,'#ff5d8f');b.s(32,12,'#ff5d8f');})];
+SP.pchair=[mk(12,14,b=>{b.r(2,0,8,7,'#2a2d36');b.r(3,1,6,5,'#3a3f4b');b.r(1,7,10,3,'#2a2d36');b.r(5,10,2,2,'#5b5560');b.r(1,12,10,1,'#5b5560');b.s(1,13,'#15171c');b.s(10,13,'#15171c');b.s(5,13,'#15171c');})];
+SP.prack=[0,1].map(f=>mk(14,28,b=>{b.r(0,0,14,28,'#1c1f27');b.r(1,1,12,25,'#2a2e3a');for(let y=2,k=0;y<22;y+=4,k++){b.r(2,y,10,3,'#3a3f4b');b.r(3,y+1,5,1,'#22252e');b.s(10,y+1,(k+f)%3?'#5be0a3':'#1f3a2c');b.s(11,y+1,(k+f)%2?'#ffd84d':'#ff5d73');}
+  for(let x=1;x<13;x+=2){b.s(x,24,'#ffd84d');b.s(x+1,24,'#15171c');}b.r(1,26,12,1,'#14161b');}));
+SP.pboard=[mk(30,22,b=>{b.r(0,0,30,18,'#e7eaf0');b.r(0,17,30,1,'#8e96a3');b.r(10,2,1,15,'#c3c9d2');b.r(20,2,1,15,'#c3c9d2');b.r(2,2,6,1,'#2f6bff');b.r(12,2,6,1,'#ffb020');b.r(22,2,6,1,'#5be0a3');
+  for(const [x,y,c] of [[2,4,'#ffd84d'],[5,4,'#ff8095'],[2,7,'#ffd84d'],[5,7,'#9fd8ff'],[2,10,'#ff8095'],[5,10,'#ffd84d'],[2,13,'#ffd84d'],[5,13,'#ffd84d'],[12,4,'#ffd84d'],[15,4,'#ff8095'],[12,7,'#9fd8ff'],[22,4,'#5be0a3']])b.r(x,y,2,2,c);
+  b.r(3,18,1,4,'#5b5560');b.r(26,18,1,4,'#5b5560');})];
+SP.pplant=[mk(12,20,b=>{b.r(3,14,6,6,'#d9d4c7');b.r(3,14,6,1,'#b9b3a3');b.r(1,6,4,5,'#2e8555');b.r(7,5,4,6,'#2e8555');b.r(4,1,4,8,'#3fa66b');b.r(2,9,8,5,'#3fa66b');b.s(5,2,'#7ad19a');b.s(8,6,'#7ad19a');b.s(2,7,'#7ad19a');})];
+SP.pcooler=[mk(10,24,b=>{b.r(2,0,6,8,'#9fd8ff');b.r(2,3,6,5,'#6fc2ff');b.r(3,1,1,6,'#e0f4ff');b.r(1,8,8,16,'#e7eaf0');b.r(7,8,2,16,'#c3c9d2');b.s(3,11,'#2f6bff');b.s(6,11,'#ff5d73');b.r(2,13,6,1,'#8e96a3');b.r(3,12,2,1,'#ffffff');})];
+SP.pcoffee=[mk(12,16,b=>{b.r(1,2,10,14,'#2a2d36');b.r(0,0,12,3,'#4a4f5c');b.r(2,3,8,3,'#14161b');b.s(3,4,'#ff5d73');b.s(5,4,'#5be0a3');b.r(5,7,2,2,'#8e96a3');b.r(4,11,4,3,'#ffffff');b.r(2,14,8,1,'#5b5560');b.r(7,8,4,2,'#ffd84d');})];
+SP.pbean=[mk(16,11,b=>{blob(b,0,2,16,9,'#ff5d73');b.r(1,8,14,2,'#c43a52');b.r(5,3,6,2,'#ff8095');b.s(3,3,'#ffb3c0');})];
+SP.pprinter=[mk(18,16,b=>{b.r(0,4,18,10,'#d6d8de');b.r(1,2,16,3,'#e7eaf0');b.r(12,5,5,2,'#14161b');b.s(13,5,'#ff5d73');b.r(3,0,12,3,'#ffffff');b.r(5,9,6,2,'#ffffff');b.s(7,8,'#ffffff');b.s(9,8,'#ffffff');b.r(0,14,18,2,'#8e96a3');})];
+SP.psign=[mk(40,22,b=>{b.r(0,0,40,16,'#1e2540');b.r(0,0,40,1,'#e6b422');b.r(0,15,40,1,'#e6b422');b.r(0,0,1,16,'#e6b422');b.r(39,0,1,16,'#e6b422');
+  const G='#e6b422';b.r(8,6,3,5,G);b.r(9,4,2,2,G);b.s(11,5,'#ff9a3c');line(b,8,7,2,4,G,2);line(b,10,7,16,4,G,2);b.s(1,2,G);b.s(3,2,G);b.s(17,2,G);b.s(15,2,G);b.r(2,6,2,1,G);b.r(15,6,2,1,G);b.r(8,11,3,2,G);b.s(7,13,G);b.s(11,13,G);
+  let x=22;for(const m of ['111001111100111','101101111001001']){for(let i=0;i<15;i++)if(m[i]==='1')b.r(x+(i%3)*2,3+Math.floor(i/3)*2,2,2,'#ffffff');x+=8;}
+  b.r(4,16,2,6,'#5b5560');b.r(34,16,2,6,'#5b5560');})];
+SP.hbub=[mk(13,10,b=>{b.r(1,0,11,6,'#ffffff');b.r(0,1,13,4,'#ffffff');b.s(3,6,'#ffffff');b.s(2,7,'#ffffff');b.s(3,3,'#2c3e66');b.s(6,3,'#2c3e66');b.s(9,3,'#2c3e66');})];
 SP.bot=[0,1].map(f=>mk(16,12,b=>{b.r(2,9,3,2,'#26232c');b.r(11,9,3,2,'#26232c');blob(b,1,3,14,7,'#5b6577');b.r(3,3,10,2,'#7a8497');b.r(6,5,4,2,f?'#4fd3ff':'#bff1ff');b.s(0,3+f,'#5b6577');b.s(15,4-f,'#5b6577');b.s(8,1,'#4fd3ff');b.s(8,2,'#7a8497');}));
 /* AI Ajan Bedo: a corporate chatbot that became a colleague. Body = speech bubble, eyes = screen pixels, mouth = typing dots, loading-spinner halo, tie + badge, mouse-cursor hands. */
 function bedo(b,f,angry){
@@ -135,14 +156,22 @@ window.addEventListener('resize',resize);resize();
 const PERSONA={
   pinar:{lakap:'Ice Latte Pınar',name:'Pınar · yeni mezun (23)',spr:'pinar',hp:90,spd:62,start:'latte',xpMul:1.2,dmgTaken:.9,
     txt:'Hızlı, kırılgan. Başlangıç: Ice Latte. +%20 XP, hasarın %10\'unu fark etmez.',q:'"Bu toplantı neden mail değil?"'},
-  mahmut:{lakap:'EYT Mahmut',name:'Mahmut · emekli, geri dönen (52)',spr:'mahmut',hp:125,spd:52,start:'gazete',xpMul:1,dmgTaken:.85,revive:1,
-    txt:'Yavaş, sağlam. Başlangıç: Katlanmış Gazete. Bir kez ölmez: "Ben emekliyim, beni kim kovacak?"',q:'"Bizim zamanımızda faks vardı evladım."'},
+  mahmut:{lakap:'EYT Mahmut',name:'Mahmut · emekli, geri dönen (52)',spr:'mahmut',hp:125,spd:52,start:'faks',xpMul:1,dmgTaken:.85,revive:1,
+    txt:'Yavaş, sağlam. Başlangıç: Faks Makinesi. Bir kez ölmez: "Ben emekliyim, beni kim kovacak?"',q:'"Bizim zamanımızda faks vardı evladım."'},
+  ibo:{lakap:'Gedikli İbo',name:'İbrahim · kıdemli yazılımcı (41)',spr:'ibo',hp:110,spd:54,start:'legacy',xpMul:1,dmgTaken:.95,cdMul:.9,
+    txt:'Orta hızlı, dayanıklı. Başlangıç: Legacy Kod. Silahları %10 daha sık çalışır: sistemi o yazdı.',q:'"Ona dokunmayın. Neden çalıştığını ben de bilmiyorum."'},
+  serkan:{lakap:'Hallederiz Serkan',name:'Serkan · danışman, 3. yıl (27)',spr:'serkan',hp:90,spd:66,start:'kartvizit',start2:'hallederiz',xpMul:1.1,dmgTaken:1,magnet:1.4,
+    txt:'Hızlı, kırılgan. Başlangıç: Kartvizit + "Hallederiz" (yalnızca onda). Puanları %40 uzaktan kapar, +%10 XP.',q:'"Abi sen hiç dert etme, hallederiz."'},
 };
 const WD={
   latte:{name:'Ice Latte',icon:'🧋',desc:['En yakın düşmana latte fırlatır, buzlar etrafa saçılır.','Hasar artar, daha sık.','+1 bardak.','Sıçrama alanı büyür.','+1 bardak, en yüksek hasar.'],
     dmg:[12,15,19,24,30],cd:[1.1,1,.9,.8,.7],n:[1,1,2,2,3],r:[14,15,17,19,22]},
-  gazete:{name:'Katlanmış Gazete',icon:'📰',desc:['Önündeki yaya geniş vuruş, geri iter.','Hasar artar.','Daha sık savurur.','Arkasına da vurur.','En geniş yay, en sert vuruş.'],
-    dmg:[16,20,25,30,38],cd:[1,.95,.82,.75,.65],r:[28,30,32,35,40],back:[0,0,0,1,1]},
+  faks:{name:'Faks Makinesi',icon:'📠',desc:['Cızırtılı faks sesi halka halka yayılır: yakar, geri iter, kısa sersemletir.','Hasar artar.','Halka genişler.','Daha sık çeker.','"Kâğıt sıkıştı." Herkes sıkıştı.'],
+    dmg:[9,12,15,19,24],cd:[1.5,1.4,1.3,1.15,1],r:[34,37,41,45,50],push:[110,115,120,130,140],stun:[.1,.1,.15,.15,.25]},
+  legacy:{name:'Legacy Kod',icon:'🍝',desc:['Ayak izine spagetti kod bırakır: basan takılır, yavaşlar, hasar alır.','Hasar artar.','Kod alanı büyür.','Kod daha uzun yaşar. Hep yaşar.','İki yama birden. Kimse dokunamaz, sen de.'],
+    dmg:[4,5,6,8,10],cd:[1.1,1,.95,.9,.8],r:[18,20,23,25,28],life:[3,3.5,4,4.5,5],n:[1,1,1,1,2]},
+  hallederiz:{name:'"Hallederiz"',icon:'🤝',only:'serkan',desc:['En yakına söz balonu fırlatır, isabette patlar. %20 ihtimalle "sonra bakarız" olur.','Hasar artar.','+1 balon.','Patlama büyür, daha sık.','+1 balon. Söz verdi, bir kısmını tuttu.'],
+    dmg:[14,17,21,26,32],cd:[1.4,1.3,1.2,1.1,.95],n:[1,1,2,2,3],r:[16,18,20,22,26]},
   atas:{name:'Ataş Tabancası',icon:'📎',desc:['En yakın düşmana ataş atar.','+1 ataş.','Ataşlar 2 düşmanı deler.','+1 ataş, daha hızlı.','3 düşmanı deler.'],
     dmg:[8,10,12,15,18],cd:[.7,.62,.55,.48,.4],n:[1,2,2,3,3],pierce:[1,1,2,2,3]},
   cay:{name:'İnce Belli Çay',icon:'🫖',desc:['Etrafına sıcak çay saçar, yakındakileri haşlar.','Alan ve hasar büyür.','Alan ve hasar büyür.','Alan ve hasar büyür.','Tavşan kanı: en geniş alan.'],
@@ -254,14 +283,69 @@ const REPLY={
     gm:['Ben senin babanla çalıştım.','Hafta sonu torunla parktayım.'],
     torpilli:['Senin dayını ben işe aldım evladım.'],kidemli:['Ben senden kıdemliyim, otur.','2003\'te ben de oradaydım. Olmadı çünkü sen vardın.'],
     fikir:['Fikir benim, hırsızlık senin.'],onay:['Biz kaşeyle hallederdik.'],hediye:['30 yıldır hediye parası veriyorum, bir kere almadım.'],
-    can:['Ben 30 yıldır "beklentiyi karşılıyor"um.'],m55:['Ben 17:30\'da paltomu giydim zaten.']}};
+    can:['Ben 30 yıldır "beklentiyi karşılıyor"um.'],m55:['Ben 17:30\'da paltomu giydim zaten.']},
+  ibo:{zombie:['Ben de böyleydim. Sonra kahve makinesini tamir ettim.'],yalaka:['Övgüyle bug kapanmıyor.'],wa:['Bildirimleri kapattım. 2014\'te.'],mail:['Spam klasörüne kural yazdım. Sen de girdin.'],
+    cal:['Takvimim "derin çalışma" ile dolu. Yalan ama dolu.'],dakika:['Senin bir dakikan bir sprint sürüyor.'],bot:['Kaynak kodunu bilen biri var: ben.'],kuyruk:['Queue overflow. Kimse dinlemedi.'],
+    bedo:['Seni eğiten veride benim kodum var.','Sen hallüsinasyon görüyorsun, ben 20 yıldır.'],gm:['Sistem çökünce beni arayacaksınız.'],torpilli:['Senin yetkini ben verdim. Geri de alırım.'],
+    kidemli:['Senin yazdığın kodu hâlâ ben ayakta tutuyorum.'],fikir:['Git log yalan söylemez.'],onay:['Onaya ihtiyacım yok, prod şifresi bende.'],hediye:['Doğum günü botunu ben yazdım.'],
+    can:['Dağılım normal değil, veri kirli.'],m55:['"Kısa bir şey" = hotfix. Biliyorum.']},
+  serkan:{zombie:['Abi kendine gel, hallederiz.'],yalaka:['Amatör. Ben müdürün annesini tanıyorum.'],wa:['Grubu ben kurdum abi.'],mail:['Beni CC\'den çıkarma da ne yaparsan yap.'],
+    cal:['O toplantıya yerime birini yollarım.'],dakika:['Dakikam yok abi, bağlantım var.'],bot:['Seni de müşteriye satarız.'],kuyruk:['Ben kuyruğa girmem, tanıdık var.'],
+    bedo:['Seninle de bir projemiz olur.','Abi seni de faturaya yazarız.'],gm:['Abi geçen hafta beraber kahve içtik ya.'],torpilli:['Dayın kim? Ortak tanıdığımız çıkar.'],
+    kidemli:['Abi tecrübe güzel ama hız lazım.'],fikir:['O fikir zaten benimdi, sunumda gördün.'],onay:['İmzayı ben alırım, sen bekleme.'],hediye:['Ben 50 koyarım, adımı başa yaz.'],
+    can:['Ben zaten üst %10\'dayım, slaytta öyle.'],m55:['Kısa bir şey mi? Yarın sabah hallederiz.']}};
 const QUIP={
   pinar:{boss:['Bu toplantıya kamera kapalı katılıyorum.','Bu seviye LinkedIn\'de yazmıyordu.'],low:['Şarjım %3, ruhum %1.','Bir mental health day hakkım var mı?'],
     lvl:['Terfi! LinkedIn\'e yazıyorum.','Unvan değişti, maaş aynı.','Junior\'dan junior plus\'a.'],cay:['Latte değil ama olur.','Teşekkürler Murat Bey!'],
     evo:['Evrim geçirdim, maaşım geçirmedi.','Upgrade! LinkedIn\'e "lifelong learner" yazıyorum.'],streak:['Bu performans değerlendirmede yazsın.','Bunun sertifikası var mı?']},
   mahmut:{boss:['Geldi bizim zamanın patronu.','Bunlardan çok gördüm evladım.'],low:['Tansiyon… çay… getirin.','Emekli maaşı buna değmez.'],
     lvl:['Terfi mi? Maaş da artıyor mu?','Bunu 1998\'de istemiştim.','Kıdem tazminatına sayılır mı?'],cay:['Murat sağ olsun.','İşte bu, tavşan kanı.'],
-    evo:['İşte bu, gerçek teknoloji.','Biz bunu 1996\'da faksla yapıyorduk.'],streak:['Daha ısınıyorum.','Bizim zamanımızda buna mesai denirdi.']}};
+    evo:['İşte bu, gerçek teknoloji.','Biz bunu 1996\'da faksla yapıyorduk.'],streak:['Daha ısınıyorum.','Bizim zamanımızda buna mesai denirdi.']},
+  ibo:{boss:['Bunu hangi stajyer deploy etti?','Bu boss değil, teknik borç.'],low:['Bellek sızıntısı. Bende.','Kernel panic. Ruhsal.'],
+    lvl:['Terfi değil, unvan değişikliği. Maaş aynı.','Senior oldum. Junior maaşıyla.','Yeni yetki: daha çok toplantı.'],cay:['Murat Bey, tek çalışan servis sensin.','Çay: production-ready.'],
+    evo:['Refactor ettim. Kimse fark etmeyecek.','Versiyon 2.0: aynı bug\'lar, daha hızlı.'],streak:['Bunu da otomatikleştirdim.','Bu hızda kimse kapatamaz. Kimse nasıl olduğunu da bilmiyor.']},
+  serkan:{boss:['Abi bu da müşteri gibi, hallederiz.','Bunu tanıyorum, LinkedIn\'de bağlantımız var.'],low:['Sıkıntı yok… sıkıntı var abi.','Bir telefon açayım, birileri halletsin.'],
+    lvl:['Unvanı LinkedIn\'e hemen yazıyorum.','Terfi! Müdürle bir kahve içtim, bitti.','Ben demiştim abi, hallederiz.'],cay:['Murat abi sağ olsun, bağlantımız sağlam.','Çay geldi, toplantı başlar.'],
+    evo:['Upgrade! Faturaya ekleriz.','Danışman dokunuşu abi.'],streak:['Bu tempoda yıl sonu primini kopartırım.','Sayıyorum abi, hepsi KPI.']}};
+// Duruma göre kahraman replikleri (kara ofis/IT mizahı, persona sesine göre). Anahtar = tetikleyici: start, hurt, crowd, idle, late, bossdown, simit, mail, zarf, ev_* (olay).
+const QUIP_MORE={
+  pinar:{start:['Günaydın. Ruhumu turnikede okuttum, geçmedi.','09:00. Asgari ücret, maksimum beklenti.','Kartal Yuvası. Kartal yok, yuva yok, mesai var.'],
+    hurt:['Bu da performans primime yansımaz.','Mobbing değil, "yoğun dönem".','İK "aile gibiyiz" dedi. Haklı, kimse kimseyi seçmedi.'],
+    crowd:['Açık ofis: herkes yakın, kimse faydalı değil.','Bu kalabalık toplantı değildir umarım.'],idle:['Çalışıyormuş gibi durmak da bir yetkinlik.','Durdum. Hayallerim de durdu.'],
+    late:['17:30. Herkes meşgul görünme moduna geçti.','Son yarım saat. Müdürün aklına bir şey gelmesin.'],bossdown:['Bunu LinkedIn\'e "liderlik deneyimi" diye yazıyorum.','Kazandım. Maaşım yine aynı.'],
+    simit:['Öğle yemeği bütçem: bu.','Simit. Kariyerimin en istikrarlı öğesi.'],mail:['Hepsini okundu yaptım. Hiçbirini okumadım.','Inbox sıfır. Ruh da sıfır.'],zarf:['İkramiye! Enflasyon şimdiden yedi.','Zarfta "teşekkürler" yazıyor. O kadar.'],
+    ev_yalaka:['Yalakalık: zammın en kısa yolu.'],ev_wa:['Sessize aldım. Sessize alınamayan tek şey kira.'],ev_mail:['Reply-all\'a basan kovulsun, ben terfi alayım.'],ev_murat:['Bu şirketin tek insan kaynağı Murat Bey.'],
+    ev_halka:['Bu kadar övgüyü performans görüşmemde görmedim.'],ev_toplanti:['Bu toplantı bir mail olabilirdi. Mail de olmayabilirdi.'],ev_fikir:['Fikrimi çaldılar. Maaşımı da çalsalar fark etmezdim.'],
+    ev_dakika:['"Bir dakikan var mı" = akşamın gitti.'],ev_torpil:['Ben üç dil biliyorum, onun dayısı var. Dayı kazandı.'],ev_hediye:['Tanımadığım birinin doğum günü: maaşımın yüzde biri.'],
+    ev_kidemli:['Kırk yıldır aynı yöntem, kırk yıldır aynı sonuç.'],ev_firtina:['Liste kendini çoğaltıyor. Maaşım çoğalmıyor.'],ev_onay:['Yedi imza. Bir Excel dosyası için.'],ev_bot:['Beni yapay zekâ değil, ondan ucuz stajyer kovacak.']},
+  mahmut:{start:['Emekli oldum, maaş kiraya yetmedi, geri geldim. Plan buydu zaten.','Otuz yıl çalıştım. Ödülü: bir otuz yıl daha.','24. kat. Asansör bozuksa emekliliğim erken gelir.'],
+    hurt:['Belim! İş kazası sayılır mı bu?','SGK bunu karşılamaz evladım.','Tansiyon 18\'e 11. Mesai 9\'a 6.'],
+    crowd:['Bu kalabalığı en son SSK kuyruğunda gördüm.','Hepsi bana mı soracak? Sırayla evladım.'],idle:['Hareket etmiyorum, kıdemimi koruyorum.','Ben burada otururken bile tecrübe kazanıyorum.'],
+    late:['En tehlikeli saat: müdür hatırlar.','Ceketimi giydim. Sandalyemi bırakmadım.'],bossdown:['Gördün mü evladım, kıdem bu.','Ben neler gördüm, bu ne ki.'],
+    simit:['Simit, çay: Türk emeklisinin yakıtı.','Susamı halıya dökmeyin.'],mail:['Hepsi gelsin, hiçbirine bakmayacağım.','Eskiden mektup yazardık, cevap gelirdi.'],zarf:['Eskiden zarfın içinde para olurdu.','Açmadım. Açınca hayal kırıklığı başlıyor.'],
+    ev_yalaka:['Bunlar "evet efendim" diye doğmuş.'],ev_wa:['Günaydın gülü atmazsam fark ediyorlar, iş yapmazsam etmiyorlar.'],ev_mail:['Faksın tek iyi yanı: kimse tüm şirkete faks çekemezdi.'],ev_murat:['Murat\'la bir tek biz kaldık. Bir de demlik.'],
+    ev_halka:['Koltuğu seviyorlar evladım, müdürü değil.'],ev_toplanti:['Toplantı: saatlerce konuşup kimsenin karar vermediği tören.'],ev_fikir:['Fikrini söyleme evladım. Sunumunu yap, adını yaz.'],
+    ev_dakika:['Bir dakika dediler, 1998\'de başladı.'],ev_torpil:['Torpil eskiden gizli olurdu. Edep vardı.'],ev_hediye:['Her ay biri doğuyor, maaş bir kere yatıyor.'],
+    ev_kidemli:['Bunlar benim devrem. Hâlâ aynı yerdeler. Ben de.'],ev_firtina:['Bir yanıtla bütün şirket karıştı. Eskiden bunun için savaş gerekirdi.'],ev_onay:['Islak imza istemezler mi bir de?'],ev_bot:['Otomasyon dediler, beni otomatik emekli ettiler.']},
+  ibo:{start:['Sunucuyu ben kurdum, şirketi üstüne kurdular.','Günaydın. Prod ayakta mı? Peki ya ben?','Bu şirketin dokümantasyonu benim kafam.'],
+    hurt:['Hata bende değil, ortamda.','Bu bir bug değil, feature. Acıtan feature.','Kimse test yazmadı, sonuç ortada.'],
+    crowd:['Hepsi aynı anda "bir şey soracaktım" diyor.','Load balancer yok, hepsi bana geliyor.'],idle:['Derleniyor. Ben de.','Kahvemi bekliyorum, kod da beni bekliyor.'],
+    late:['Bu saat Cuma deploy\'u gibi kokuyor.','18:00\'de çıkarım. Hangi günün 18:00\'i, belli değil.'],bossdown:['Kapattım. Ticket\'ı da ben kapatırım.','Root cause: ben değilim.'],
+    simit:['Simit: tek dependency\'si susam.','Öğle arası yok, simit var.'],mail:['Hepsine kural yazdım. Kural benim.','Toplu mail mi? Unsubscribe.'],zarf:['Prim mi? Bug bounty bile daha çok verir.','Zarf geldi. Teknik borçtan düşerler herhalde.'],
+    ev_yalaka:['Bunlar kod yazmaz, kodu yazanı da övmez.'],ev_wa:['Grubun admini benim. Kapatma yetkim yok.'],ev_mail:['Mail sunucusunu ben kurdum. Pişmanım.'],ev_murat:['Murat Bey\'in uptime\'ı benden yüksek.'],
+    ev_halka:['Çember: kimse çıkamıyor. Tıpkı legacy sistem.'],ev_toplanti:['Daily standup: 45 dakika ayakta oturma.'],ev_fikir:['Benim kodumu kendi PR\'ı diye açtılar.'],
+    ev_dakika:['Bir dakika = bir sprint.'],ev_torpil:['Onların yetkisi admin, benimki read-only.'],ev_hediye:['Doğum günü listesi Excel\'de. Excel\'i ben yazdım.'],
+    ev_kidemli:['Bunlar "hep böyle yaptık" diye commit atıyor.'],ev_firtina:['Mail loop. Ben demiştim, kimse dinlemedi.'],ev_onay:['Yedi onay. Bir satır kod için.'],ev_bot:['O botları ben yazdım. Şimdi beni optimize ediyorlar.']},
+  serkan:{start:['Abi günaydın. Bugün hallederiz.','Sabah toplantısı mı? Hallederiz, sen gelme.','Kartal Yuvası\'na hoş geldin. Kartal benim.'],
+    hurt:['Sıkıntı yok abi, sıkıntı yok.','Bunu raporda "öğrenim fırsatı" yazarız.','Acıdı ama müşteriye çaktırmayacağız.'],
+    crowd:['Network bu abi, network.','Hepsini LinkedIn\'e eklerim, sonra hallederiz.'],idle:['Strateji geliştiriyorum. Gözüm kapalı.','Durmak değil bu, pozisyon almak.'],
+    late:['17:45\'te "sabaha hallederiz" maili atıyorum.','Mesai bitiyor. Ben çoktan bitirmiştim.'],bossdown:['Hallettik abi. Ben dedim.','Bu başarıyı ekip olarak… yani ben.'],
+    simit:['Simitle networking, en iyisi.','Yarısını yerim, yarısını müşteriye ikram ederim.'],mail:['Hepsine "konuyu sahiplendim" yazdım.','Toplu mail = toplu fırsat abi.'],zarf:['Zarf geldi abi. Biri bana borçlandı.','Bu ikramiye değil, komisyon.'],
+    ev_yalaka:['Bunlar rakibim değil abi, amatörler.'],ev_wa:['Grupta herkese kalp attım. Bağlantı bu.'],ev_mail:['CC\'de olmak yeter abi, gerisi gelir.'],ev_murat:['Murat abi, sana da bir kartvizit.'],
+    ev_halka:['Bu halkayı ben kursam komisyon alırdım.'],ev_toplanti:['Toplantıları severim, çalışmak zorunda kalmıyorsun.'],ev_fikir:['Çalmak değil abi, ilham almak.'],
+    ev_dakika:['Dakikam yok abi ama sana var.'],ev_torpil:['Torpil değil abi, referans.'],ev_hediye:['Hediyeyi ben alırım, parayı sizden toplarım.'],
+    ev_kidemli:['Kıdemliler yavaş abi. Ben sağdan geçerim.'],ev_firtina:['Fırtına mı? Ben buna görünürlük derim.'],ev_onay:['Yedi imza mı? Bir telefonla hallederiz.'],ev_bot:['Botlar rakip değil abi, slayt malzemesi.']}};
+for(const k in QUIP_MORE)QUIP[k]=Object.assign(QUIP[k]||{},QUIP_MORE[k]);
 const xpNeed=l=>Math.round(5+(l-1)*10+Math.pow(l-1,1.85));
 
 /* ---------------- meta: save, days, upgrades, twists ---------------- */
@@ -310,14 +394,14 @@ function newGame(){
   const P=PERSONA[persona];
   S={t:0,rt:0,scale:quick?3:1,demo:false,paused:false,choosing:false,over:false,win:false,
     p:{x:0,y:0,hp:P.hp,maxHp:P.hp,r:6,spd:P.spd,magnet:26,level:1,xp:0,xpNext:xpNeed(1),kills:0,regen:0,dmgMul:1,cdMul:1,areaMul:1,face:1,dx:1,dy:0,moving:false,hurt:0,freeze:0,revive:P.revive||0,anim:'idle',animT:0,f:0,ft:0,atkT:0},
-    w:{[P.start]:1},pas:{},wt:{},en:[],bosses:[],shots:[],ebul:[],gems:[],picks:[],fx:[],ps:[],texts:[],bubbles:[],npcs:[],orbit:[],
+    w:Object.assign({[P.start]:1},P.start2?{[P.start2]:1}:{}),pas:{},wt:{},en:[],bosses:[],shots:[],ebul:[],gems:[],picks:[],fx:[],ps:[],texts:[],bubbles:[],npcs:[],orbit:[],code:[],
     spawnT:.6,events:makeEvents(),pendingLv:0,evoReady:false,beams:[],posts:[],bands:[],orbitA:0,bubbleT:3,hint:true,moved:0,shake:0,flash:0,bank:0,killer:'zombie',stats:{},
     rule:DAYRULE[dayIdx()].id,mod:SV.next,rerolls:upL('reroll')};
   S.p.revive+=upL('rapor');recompute();S.p.hp=S.p.maxHp;
 }
 function recompute(){const p=S.p,L=id=>S.pas[id]||0,P=PERSONA[persona],m=S.mod;
-  p.cdMul=Math.pow(.92,L('espresso'));p.spd=P.spd*(1+.1*L('ayakkabi'))*(1+.05*upL('yol'))*(m==='kpss'?.9:1);p.regen=.3*L('tepsi')+.1*upL('yemek')+(m==='kahve'?.3:0);
-  p.magnet=26*(1+.35*L('linkedin'))*(1+.12*upL('premium'));p.areaMul=1+.12*L('monitor');p.dmgMul=(1+.12*L('terfi'))*(1+.06*upL('prim'));
+  p.cdMul=Math.pow(.92,L('espresso'))*(P.cdMul||1);p.spd=P.spd*(1+.1*L('ayakkabi'))*(1+.05*upL('yol'))*(m==='kpss'?.9:1);p.regen=.3*L('tepsi')+.1*upL('yemek')+(m==='kahve'?.3:0);
+  p.magnet=26*(1+.35*L('linkedin'))*(1+.12*upL('premium'))*(P.magnet||1);p.areaMul=1+.12*L('monitor');p.dmgMul=(1+.12*L('terfi'))*(1+.06*upL('prim'));
   p.dtk=P.dmgTaken*(1-.04*upL('kidem'));const oldMax=p.maxHp;p.maxHp=Math.round((P.hp+10*upL('sigorta'))*(m==='uyku'?.9:1)*(m==='kpss'?1.2:1));if(p.maxHp>oldMax)p.hp+=p.maxHp-oldMax;}
 
 /* ---------------- grid ---------------- */
@@ -346,26 +430,26 @@ function murat(){const a=Math.random()*TAU,R=viewR();S.npcs.push({x:S.p.x+Math.c
 // Gün içi olay zaman çizelgesi (veri). do: banner|ring|storm|hediye|onay|boss|murat|end; mid: önce oynanacak MID ara sahnesi; title/sub: eylemden sonra banner.
 // game/'e export edilir (EVENTS) — metin ve zamanlama burada değişir.
 const EVENTS=[
-  {t:.6,do:'banner',title:'MESAİ BAŞLADI',sub:'Açık ofis zombilerle dolu. 18:00\'e kadar dayan.'},
-  {t:45,do:'banner',title:'YALAKALAR GELDİ',sub:'"Müdürüm, çok haklısınız!" Hızlılar ama kırılganlar.'},
-  {t:60,do:'banner',title:'DEPARTMAN WHATSAPP GRUBU',sub:'412 okunmamış "Günaydın 🌹" mesajı yaklaşıyor.'},
-  {t:120,do:'banner',title:'REPLY-ALL MAİLLERİ',sub:'Biri tüm şirkete yanıt verdi. Zikzak çizerek uçuyorlar.'},
-  {t:150,do:'murat',mid:'murat',title:'MURAT BEY ÇAY GETİRDİ',sub:'"Evladım, sıcakken iç. Bugün zor geçecek."'},
-  {t:180,do:'ring',type:'yalaka',n:20,R:90,title:'YALAKA HALKASI',sub:'Etrafın sarıldı. Bir çıkış yolu aç!'},
-  {t:210,do:'banner',title:'TOPLANTI DAVETLERİ',sub:'Dayanıklılar. Takvimini yerler.'},
-  {t:240,do:'banner',title:'FİKİR HIRSIZLARI',sub:'Yerdeki puanlarını kapıp kaçarlar. Yakalarsan fazlasıyla geri alırsın.'},
-  {t:270,do:'banner',title:'"BİR DAKİKAN VAR MI?"',sub:'Değerse seni yarım saniye dondurur. Çok kısa sürecekmiş.'},
+  {t:.6,do:'banner',title:'MESAİ BAŞLADI',sub:'Ataşehir, 24. kat: Kartal Yuvası. Açık ofis zombilerle dolu. 18:00\'e kadar dayan.',q:'start'},
+  {t:45,do:'banner',title:'YALAKALAR GELDİ',sub:'"Müdürüm, çok haklısınız!" Hızlılar ama kırılganlar.',q:'ev_yalaka'},
+  {t:60,do:'banner',title:'DEPARTMAN WHATSAPP GRUBU',sub:'412 okunmamış "Günaydın 🌹" mesajı yaklaşıyor.',q:'ev_wa'},
+  {t:120,do:'banner',title:'REPLY-ALL MAİLLERİ',sub:'Biri tüm şirkete yanıt verdi. Zikzak çizerek uçuyorlar.',q:'ev_mail'},
+  {t:150,do:'murat',mid:'murat',title:'MURAT BEY ÇAY GETİRDİ',sub:'"Evladım, sıcakken iç. Bugün zor geçecek."',q:'ev_murat'},
+  {t:180,do:'ring',type:'yalaka',n:20,R:90,title:'YALAKA HALKASI',sub:'Etrafın sarıldı. Bir çıkış yolu aç!',q:'ev_halka'},
+  {t:210,do:'banner',title:'TOPLANTI DAVETLERİ',sub:'Dayanıklılar. Takvimini yerler.',q:'ev_toplanti'},
+  {t:240,do:'banner',title:'FİKİR HIRSIZLARI',sub:'Yerdeki puanlarını kapıp kaçarlar. Yakalarsan fazlasıyla geri alırsın.',q:'ev_fikir'},
+  {t:270,do:'banner',title:'"BİR DAKİKAN VAR MI?"',sub:'Değerse seni yarım saniye dondurur. Çok kısa sürecekmiş.',q:'ev_dakika'},
   {t:300,do:'boss',mid:'kuyruk',type:'kuyruk',time:'12:00',quote:'"Bugün kuru fasulye var!" Kuyruğu kes, başını vur.'},
-  {t:330,do:'banner',title:'TORPİLLİLER',sub:'Dayıları var: hasarın %60\'ını yemezler. Kaşe damgasıyla sersemlet, torpil düşer.'},
-  {t:380,do:'hediye',n:1,title:'HEDİYE PARASI',sub:'Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.'},
-  {t:400,do:'banner',title:'KIDEMLİLER',sub:'Yavaş ve kalın. Yakınlarında "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır.'},
-  {t:420,do:'storm',n:26,title:'REPLY-ALL FIRTINASI',sub:'Liste kendini çoğaltıyor.'},
-  {t:470,do:'onay',n:7,title:'ONAY ZİNCİRİ',sub:'7 imza gerekiyor. Sırayla gelirler; hepsini bitirirsen onay çıkar.'},
-  {t:500,do:'murat',title:'MURAT BEY ÇAY GETİRDİ',sub:'"Evladım, sıcakken iç. Bugün zor geçecek."'},
-  {t:550,do:'banner',title:'OTOMASYON BOTLARI',sub:'Yerdeki puanlarını topluyorlar. "Bu görevi otomatikleştirdim."'},
+  {t:330,do:'banner',title:'TORPİLLİLER',sub:'Dayıları var: hasarın %60\'ını yemezler. Kaşe damgasıyla sersemlet, torpil düşer.',q:'ev_torpil'},
+  {t:380,do:'hediye',n:1,title:'HEDİYE PARASI',sub:'Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.',q:'ev_hediye'},
+  {t:400,do:'banner',title:'KIDEMLİLER',sub:'Yavaş ve kalın. Yakınlarında "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır.',q:'ev_kidemli'},
+  {t:420,do:'storm',n:26,title:'REPLY-ALL FIRTINASI',sub:'Liste kendini çoğaltıyor.',q:'ev_firtina'},
+  {t:470,do:'onay',n:7,title:'ONAY ZİNCİRİ',sub:'7 imza gerekiyor. Sırayla gelirler; hepsini bitirirsen onay çıkar.',q:'ev_onay'},
+  {t:500,do:'murat',title:'MURAT BEY ÇAY GETİRDİ',sub:'"Evladım, sıcakken iç. Bugün zor geçecek."',q:'ev_murat'},
+  {t:550,do:'banner',title:'OTOMASYON BOTLARI',sub:'Yerdeki puanlarını topluyorlar. "Bu görevi otomatikleştirdim."',q:'ev_bot'},
   {t:600,do:'boss',mid:'can',type:'can',time:'15:00',quote:'"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu." Kırmızı banttan uzak dur.'},
-  {t:640,do:'hediye',n:2,title:'HEDİYE PARASI',sub:'Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.'},
-  {t:690,do:'ring',type:'yalaka',n:30,R:85,title:'YALAKA HALKASI',sub:'Bu sefer daha kalabalık.'},
+  {t:640,do:'hediye',n:2,title:'HEDİYE PARASI',sub:'Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.',q:'ev_hediye'},
+  {t:690,do:'ring',type:'yalaka',n:30,R:85,title:'YALAKA HALKASI',sub:'Bu sefer daha kalabalık.',q:'ev_halka'},
   {t:750,do:'boss',mid:'bedo',type:'bedo',time:'16:30',quote:'"Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım." Aynı silahla vurursan öğrenir.'},
   {t:850,do:'boss',mid:'gm',type:'gm',time:'17:30',quote:'"Cuma 17:30\'da kısa bir toplantı yapalım." Hafta sonu mailleri seni takip eder.'},
   {t:891,do:'boss',type:'m55',time:'17:55',quote:'"Çıkmadan önce kısa bir şey…" O ayakta kaldıkça saat ilerlemez.'},
@@ -374,15 +458,19 @@ const EVENTS=[
 function runEvent(ev){const go=()=>{
     if(ev.do==='ring')ring(ev.type,ev.n,ev.R);else if(ev.do==='storm')storm(ev.n);else if(ev.do==='hediye'){for(let i=0;i<ev.n;i++)hediye();}
     else if(ev.do==='onay')onayZinciri(ev.n);else if(ev.do==='boss')boss(ev.type,ev.time,ev.quote);else if(ev.do==='murat')murat();else if(ev.do==='end'){endGame(true);return;}
-    if(ev.title)banner(ev.title,ev.sub);};
+    if(ev.title)banner(ev.title,ev.sub);if(ev.q)quip(ev.q,1.6,.85);};
   if(ev.mid)midCut(MID[ev.mid],go);else go();}
 function makeEvents(){return EVENTS.map(ev=>({t:ev.t,f:()=>runEvent(ev)})).sort((a,b)=>a.t-b.t);}
 function hediye(){const e=spawnRing('hediye');e.hst='in';}
 function onayZinciri(n){const R=viewR(),a=Math.random()*TAU;let prev=null;const ch={left:n};for(let i=0;i<n;i++){const e=spawn('onay',S.p.x+Math.cos(a)*(R+i*12),S.p.y+Math.sin(a)*(R+i*12));e.follow=prev;e.chain=ch;prev=e;}}
 function say(e,txt){const L=SAY[e.type];if(!L&&!txt)return;S.bubbles=S.bubbles.filter(b=>b.e!==e);S.bubbles.push({e,txt:txt||pick(L),t:2.6});
-  const R=REPLY[persona][e.type];if(!S.demo&&R&&Math.random()<.4&&S.rt>(S.plCd||0)&&!S.plPend){S.plPend={t:S.rt+1.1,txt:pick(R)};S.plCd=S.rt+7;}}
+  const R=REPLY[persona][e.type];if(!S.demo&&R&&Math.random()<.25&&S.rt>(S.plCd||0)&&!S.plPend){const t=freshLine(R);if(t){S.plPend={t:S.rt+1.1,txt:t};S.plCd=S.rt+12;}}}
+// Kahramanın son repliklerini hatırla; aynı satırı kısa sürede tekrar etme. Hepsi yakın zamanda söylendiyse sus.
+function freshLine(L){const recent=S.saidRecent||(S.saidRecent=[]);const c=L.filter(x=>!recent.includes(x));if(!c.length)return null;const t=pick(c);recent.push(t);if(recent.length>24)recent.shift();return t;}
 function playerSay(txt){S.bubbles=S.bubbles.filter(b=>!b.hero);S.bubbles.push({e:S.p,txt,t:2.8,hero:1});}
-function quip(kind,delay=.3,chance=1){const L=QUIP[persona][kind];if(!L||S.demo||Math.random()>chance)return;S.plPend={t:S.rt+delay,txt:pick(L)};S.plCd=S.rt+5;}
+// quipC: başka bir replik beklerken/soğumadayken susar (sık tetiklenen durumlar için)
+function quipC(kind,delay=.3,chance=1){if(S.plPend||S.rt<(S.plCd||0))return;quip(kind,delay,chance);}
+function quip(kind,delay=.3,chance=1){const L=QUIP[persona][kind];if(!L||S.demo||Math.random()>chance)return;const t=freshLine(L);if(!t)return;S.plPend={t:S.rt+delay,txt:t};S.plCd=S.rt+8;}
 
 /* ---------------- combat ---------------- */
 const BOSSC={kuyruk:'#ffd84d',bedo:'#2fd0ff',gm:'#ff5d73',can:'#b98cff',m55:'#ff9a3c'};
@@ -407,24 +495,28 @@ function kill(e,silent){if(e.dead)return;e.dead=true;if(silent)return;const p=S.
   if(e.took){for(let i=0;i<5;i++)S.gems.push({x:e.x+(Math.random()-.5)*20,y:e.y+(Math.random()-.5)*14,v:Math.max(1,Math.round(e.took/5))});floatText(e.x,e.y-30,'Para iade!','#5be0a3');}
   if(S.ps.length>420)S.ps.splice(0,S.ps.length-420);
   if(e.boss){S.picks.push({k:'zarf',x:e.x,y:e.y});for(let i=0;i<10;i++)S.gems.push({x:e.x+(Math.random()-.5)*40,y:e.y+(Math.random()-.5)*30,v:10});S.shake=6;sfx('boss');
-    banner('KAZANDIN: '+e.name,'İkramiye zarfını topla.');if(e.type==='kuyruk')for(const s of e.segs)if(!s.dead)kill(s);}
+    banner('KAZANDIN: '+e.name,'İkramiye zarfını topla.');quip('bossdown',.8);if(e.type==='kuyruk')for(const s of e.segs)if(!s.dead)kill(s);}
   else if(S.picks.length<12){const r=Math.random();if(r<.007)S.picks.push({k:'cay',x:e.x,y:e.y});else if(r<.01)S.picks.push({k:'simit',x:e.x,y:e.y});else if(r<.013)S.picks.push({k:'mailpick',x:e.x,y:e.y});}}
 function killBurst(e){const n=e.boss?24:4,c=e.type==='yalaka'?[C.heart,C.heartH]:e.type==='bot'?['#4fd3ff','#bff1ff']:e.type==='wa'?['#25d366','#ffffff']:[C.paper,'#ffd84d'];
   for(let i=0;i<n;i++)S.ps.push({k:e.type==='yalaka'?'heart':'paper',x:e.x+(Math.random()-.5)*6,y:e.y-12,vx:(Math.random()-.5)*60,vy:-30-Math.random()*50,t:0,life:.8,c:c[i%2],g:120,floor:e.y+2});}
 function applyPick(k){const p=S.p;sfx('pickup');
   if(k==='cay'){const h=S.mod==='murat'?60:30;p.hp=Math.min(p.maxHp,p.hp+h);floatText(p.x,p.y-30,'+'+h+' çay','#ff9a7a');quip('cay',.2,.5);}
-  else if(k==='simit'){p.hp=Math.min(p.maxHp,p.hp+60);floatText(p.x,p.y-30,'+60 simit','#e9c46a');}
-  else if(k==='mailpick'){for(const g of S.gems)g.mag=true;floatText(p.x,p.y-30,'Toplu mail!','#a9d8ff');}
-  else if(k==='zarf'){S.pendingLv+=1;floatText(p.x,p.y-30,'İkramiye!','#ffc94d');}}
+  else if(k==='simit'){p.hp=Math.min(p.maxHp,p.hp+60);floatText(p.x,p.y-30,'+60 simit','#e9c46a');quip('simit',.2,.6);}
+  else if(k==='mailpick'){for(const g of S.gems)g.mag=true;floatText(p.x,p.y-30,'Toplu mail!','#a9d8ff');quip('mail',.2,.6);}
+  else if(k==='zarf'){S.pendingLv+=1;floatText(p.x,p.y-30,'İkramiye!','#ffc94d');quip('zarf',.3,.8);}}
 function damagePlayer(d,src){const p=S.p;p.hp-=d*p.dtk;p.hurt=.15;S.killer=src;sfx('hurt');}
 
 function updWeapons(dt){const p=S.p;S.orbit.length=0;
   for(const id in S.w){const i=Math.min(S.w[id],WD[id].dmg.length)-1,W=WD[id],kind=W.base||id;S.wt[id]=(S.wt[id]||0)-dt;const ready=S.wt[id]<=0;
     if(id==='latte'){if(ready){const ts=nearest(p.x,p.y,W.n[i],140);if(ts.length){for(const t of ts){S.shots.push({k:'latte',x:p.x,y:p.y-14,tx:t.x,ty:t.y-8,t:0,T:Math.max(.25,Math.hypot(t.x-p.x,t.y-p.y)/130),dmg:W.dmg[i],r:W.r[i]*p.areaMul});}
         p.anim='attack';p.f=0;p.ft=0;S.wt[id]=W.cd[i]*p.cdMul;}else S.wt[id]=.15;}}
-    else if(id==='gazete'){if(ready){const R=W.r[i]*p.areaMul;const dirs=[p.face];if(W.back[i])dirs.push(-p.face);let any=false;
-        for(const dir of dirs){query(p.x+dir*R*.45,p.y-8,R*.75,e=>{if(Math.sign(e.x-p.x)===dir||Math.abs(e.x-p.x)<6){hitEnemy(e,W.dmg[i],dir,0,'gazete');any=true;}});S.fx.push({k:'arc',x:p.x,y:p.y-12,dir,R,t:0});}
-        p.anim='attack';p.f=0;p.ft=0;sfx('swing');S.wt[id]=W.cd[i]*p.cdMul;}}
+    else if(id==='faks'){if(ready){const R=W.r[i]*p.areaMul;query(p.x,p.y-8,R,e=>{hitEnemy(e,W.dmg[i],e.x-p.x,e.y-p.y,'faks');if(!e.boss&&!e.line&&!e.seg){const dx=e.x-p.x,dy=e.y-p.y,L=Math.hypot(dx,dy)||1;e.kbx+=dx/L*W.push[i];e.kby+=dy/L*W.push[i];e.stun=Math.max(e.stun||0,W.stun[i]);}});
+        S.fx.push({k:'fring',x:p.x,y:p.y-8,R,t:0});for(let k=0;k<10;k++){const a=k/10*TAU+Math.random()*.4;S.ps.push({k:'paper',x:p.x+Math.cos(a)*6,y:p.y-12,vx:Math.cos(a)*R*1.5,vy:Math.sin(a)*R*1.0-15,t:0,life:.5,c:k%2?'#f7f4ea':'#9fd8b0',g:50,floor:p.y+4});}
+        p.anim='attack';p.f=0;p.ft=0;sfx('zap');S.wt[id]=W.cd[i]*p.cdMul;}}
+    else if(id==='legacy'){if(ready){for(let k=0;k<W.n[i];k++){const a=Math.random()*TAU,off=k?10:0;S.code.push({x:p.x+Math.cos(a)*off,y:p.y+Math.sin(a)*off*.6,R:W.r[i]*p.areaMul,t:0,life:W.life[i],tick:0,dmg:W.dmg[i],seed:Math.floor(Math.random()*1e6)});}
+        if(S.code.length>40)S.code.splice(0,S.code.length-40);p.anim='attack';p.f=0;p.ft=0;S.wt[id]=W.cd[i]*p.cdMul;}}
+    else if(id==='hallederiz'){if(ready){const ts=nearest(p.x,p.y,W.n[i],150);if(!ts.length)S.wt[id]=.2;else{for(const t of ts){const a=Math.atan2(t.y-8-(p.y-14),t.x-p.x);S.shots.push({k:'hbub',w:'hallederiz',x:p.x,y:p.y-14,vx:Math.cos(a)*130,vy:Math.sin(a)*130,life:1.3,dmg:W.dmg[i],R:W.r[i]*p.areaMul,pierce:1,hit:new Set(),rot:0,bub:1});}
+        p.anim='attack';p.f=0;p.ft=0;S.wt[id]=W.cd[i]*p.cdMul;}}}
     else if(id==='atas'){if(ready){const t=nearest(p.x,p.y,1,150)[0];if(t){const base=Math.atan2(t.y-8-(p.y-12),t.x-p.x);for(let k=0;k<W.n[i];k++){const a=base+(k-(W.n[i]-1)/2)*.18;S.shots.push({k:'atas',x:p.x,y:p.y-12,vx:Math.cos(a)*170,vy:Math.sin(a)*170,life:1.1,dmg:W.dmg[i],pierce:W.pierce[i],hit:new Set(),rot:a});}S.wt[id]=W.cd[i]*p.cdMul;}else S.wt[id]=.12;}}
     else if(id==='cay'||id==='semaver'){if(ready){const R=W.r[Math.min(i,W.r.length-1)]*p.areaMul;query(p.x,p.y-8,R,e=>{hitEnemy(e,W.dmg[Math.min(i,W.dmg.length-1)],e.x-p.x,e.y-p.y,id,true);if(id==='semaver')e.slow=.6;});S.wt[id]=.5;}}
     else if(id==='postit'){S.orbitA+=W.sp[i]*dt;const n=W.n[i],R=W.r[i]*p.areaMul;for(let k=0;k<n;k++){const a=S.orbitA+k*TAU/n,x=p.x+Math.cos(a)*R,y=p.y-10+Math.sin(a)*R*.8;S.orbit.push({x,y});
@@ -447,6 +539,7 @@ function updShots(dt){
     if(s.k==='latte'){s.t+=dt;if(s.t>=s.T){s.dead=1;burst(S.ps,s.tx,s.ty,'splash',s.ty+8);query(s.tx,s.ty,s.r,e=>hitEnemy(e,s.dmg,e.x-s.tx,e.y-s.ty,'latte'));S.fx.push({k:'ring',x:s.tx,y:s.ty,R:s.r,t:0,c:'#dff4ff'});}}
     else{if(s.boom&&!s.back&&s.life<s.L/2){s.back=1;s.hit=new Set();}if(s.back){const dx=S.p.x-s.x,dy=S.p.y-12-s.y,d=Math.hypot(dx,dy)||1;s.vx=dx/d*190;s.vy=dy/d*190;if(d<8){s.dead=1;continue;}}
       if(s.spin)s.rot+=dt*14;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(s.life<=0&&!s.back){s.dead=1;continue;}if(s.life<-3){s.dead=1;continue;}
+      if(s.bub){let hitOne=null;query(s.x,s.y,4,e=>{if(!hitOne)hitOne=e;});if(hitOne){s.dead=1;if(Math.random()<.2){floatText(s.x,s.y-10,'Sonra bakarız','#b9bec8');}else{query(s.x,s.y,s.R,e=>hitEnemy(e,s.dmg,e.x-s.x,e.y-s.y,'hallederiz'));S.fx.push({k:'ring',x:s.x,y:s.y,R:s.R,t:0,c:'#ffffff'});if(Math.random()<.25)floatText(s.x,s.y-12,'Hallettik','#5be0a3');}}continue;}
       query(s.x,s.y,3,e=>{if(s.dead||s.hit.has(e))return;s.hit.add(e);hitEnemy(e,s.dmg,s.vx,s.vy,s.w||'atas');if(--s.pierce<=0)s.dead=1;});}}
   S.shots=S.shots.filter(s=>!s.dead);
   {const p=S.p;for(const b of S.beams){b.t+=dt;b.tick-=dt;if(b.tick<=0){b.tick=.09;const ca=Math.cos(b.a),sa=Math.sin(b.a),ox=p.x,oy=p.y-12;
@@ -456,6 +549,7 @@ function updShots(dt){
       for(let k=0;k<10;k++)S.ps.push({k:'heart',x:q.x,y:q.y-8,vx:(Math.random()-.5)*90,vy:-40-Math.random()*60,t:0,life:.9,c:k%2?'#4ea3ff':'#ffffff',g:120,floor:q.y+2});
       if(q.viral)for(let k=0;k<3;k++){const a=k/3*TAU+Math.random();S.posts.push({x:q.x+Math.cos(a)*q.R*.9,y:q.y+Math.sin(a)*q.R*.6,t:0,T:.35,R:q.R*.6,dmg:q.dmg*.6,id:q.id});}}}
     S.posts=S.posts.filter(q=>!q.done);
+    for(const c of S.code){c.t+=dt;c.tick-=dt;if(c.tick<=0){c.tick=.4;query(c.x,c.y-4,c.R,e=>{hitEnemy(e,c.dmg,0,0,'legacy',true);e.slow=Math.max(e.slow||0,.5);});}}S.code=S.code.filter(c=>c.t<c.life);
     for(const b of S.bands){b.t+=dt;if(b.t>=b.T&&!b.hit){b.hit=1;S.shake=4;sfx('boom');if(Math.abs(p.x-b.x)<b.w/2)damagePlayer(22,'can');}}S.bands=S.bands.filter(b=>b.t<b.T+.3);}
   const p=S.p;
   for(const b of S.ebul){b.t+=dt;if(b.home){const a=Math.atan2(p.y-10-b.y,p.x-b.x),c=Math.atan2(b.vy,b.vx);let d=a-c;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;const na=c+clamp(d,-1.6*dt,1.6*dt),sp=Math.hypot(b.vx,b.vy);b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp;}
@@ -506,13 +600,13 @@ function updGems(dt){const p=S.p;for(const g of S.gems){if(g.got)continue;const 
     else if(n.st==='drop'){if(n.t>1.4)n.st='out';}
     else{n.face=dx<0?1:-1;n.x-=dx/d*44*dt;n.y-=dy/d*44*dt;if(d>viewR()+20)n.gone=1;}}
   S.npcs=S.npcs.filter(n=>!n.gone);}
-function updFx(dt){for(const f of S.fx)f.t+=dt;S.fx=S.fx.filter(f=>f.t<(f.k==='corpse'?1.4:f.k==='stamp'?.5:.25));S.ps=stepParticles(S.ps,dt);
+function updFx(dt){for(const f of S.fx)f.t+=dt;S.fx=S.fx.filter(f=>f.t<(f.k==='corpse'?1.4:f.k==='stamp'?.5:f.k==='fring'?.3:.25));S.ps=stepParticles(S.ps,dt);
   for(const t of S.texts){t.t-=dt;t.y-=16*dt;}S.texts=S.texts.filter(t=>t.t>0);
   for(const b of S.bubbles)b.t-=dt;S.bubbles=S.bubbles.filter(b=>b.t>0&&!b.e.dead&&!b.e.gone);if(S.flash>0)S.flash-=dt;S.shake=Math.max(0,S.shake-dt*14);}
 
 /* ---------------- update ---------------- */
 let joy=null;const keys={};
-function update(dt){const p=S.p;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.rt+=dt;if(S.plPend&&S.rt>=S.plPend.t){playerSay(S.plPend.txt);S.plPend=null;}
+function update(dt){const p=S.p,hp0=p.hp;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.rt+=dt;if(S.plPend&&S.rt>=S.plPend.t){playerSay(S.plPend.txt);S.plPend=null;}
   if(p.hp/p.maxHp<.3&&S.rt>(S.lowCd||0)){S.lowCd=S.rt+25;quip('low');}S.hold=S.bosses.some(b=>b.type==='m55'&&!b.dead);const gdt=S.hold?0:dt*S.scale;S.t+=gdt;
   while(S.events.length&&S.t>=S.events[0].t){S.events.shift().f();if(S.over)return;}
   S.spawnT-=dt;if(S.spawnT<=0){const n=1+Math.floor(S.t/(quick?170:130));for(let i=0;i<n&&S.en.length<220;i++)spawnRing(pickType(S.t));S.spawnT=Math.max(.16,1-S.t*.001);}
@@ -524,6 +618,12 @@ function update(dt){const p=S.p;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.rt+=dt;if(
   buildGrid();updWeapons(dt);updShots(dt);updEnemies(dt);updGems(dt);updFx(dt);if(S.tut){tutStep(dt);if(S.over)return;}
   S.bubbleT-=dt;if(S.bubbleT<=0){S.bubbleT=1.8+Math.random()*1.4;const vis=S.en.filter(e=>!e.line&&!e.boss&&!e.seg&&onScreen(e,-20));if(vis.length&&S.bubbles.length<3)say(pick(vis));}
   if(p.hurt>0)p.hurt-=dt;
+  // durum replikleri: ağır hasar, kalabalık, uzun duruş, son yarım saat
+  if(!S.tut){if(p.hp<hp0)S.hurtAcc=(S.hurtAcc||0)+hp0-p.hp;S.hurtAcc=(S.hurtAcc||0)*Math.max(0,1-dt*.6);
+    if(S.hurtAcc>p.maxHp*.15&&S.rt>(S.hurtCd||0)){S.hurtCd=S.rt+14;S.hurtAcc=0;quipC('hurt',.2);}
+    S.crowdT=(S.crowdT||0)-dt;if(S.crowdT<=0){S.crowdT=1;let n=0;for(const e of S.en)if(!e.dead&&Math.abs(e.x-p.x)<48&&Math.abs(e.y-p.y)<40)n++;if(n>=16&&S.rt>(S.crowdCd||0)){S.crowdCd=S.rt+30;quipC('crowd',.2);}}
+    S.idleT=p.moving?0:(S.idleT||0)+dt;if(S.idleT>7&&S.rt>(S.idleCd||0)){S.idleCd=S.rt+35;quipC('idle',.2);}
+    if(S.t>=840&&!S.lateQ){S.lateQ=1;quip('late',.4);}}
   // player anim
   p.ft+=dt;const pa=p.anim==='attack'?'attack':(p.moving?'walk':'idle');if(p.anim!=='attack')p.anim=pa;const frs=FR[PERSONA[persona].spr][p.anim],fdt=DEF[PERSONA[persona].spr].anims[p.anim].dt;
   while(p.ft>=fdt){p.ft-=fdt;p.f++;if(p.f>=frs.length){if(p.anim==='attack'){p.anim=p.moving?'walk':'idle';}p.f=0;}}
@@ -534,11 +634,30 @@ function update(dt){const p=S.p;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.rt+=dt;if(
 
 /* ---------------- render ---------------- */
 function hash(a,b){let h=Math.imul(a,374761393)+Math.imul(b,668265263);h=Math.imul(h^(h>>>13),1274126177);return(h^(h>>>16))>>>0;}
+// Ofis zemini: 32 px halı karolar + IT dekoru. Yerleşim, Phaser'daki systems/office.ts ile aynı (hash'e bağlı, deterministik).
+const OFFICE_D=96;
+// Her 3. hücre satırı koridor (mobilyasız, açık halı). Spawn çevresi (tabela) boş.
+const isCorridor=j=>((j%3)+3)%3===1;
+function officeProps(i,j){if((i===0||i===-1)&&(j===0||j===-1))return [];if(isCorridor(j))return [];const h=hash(i,j),k=h%12,ox=i*OFFICE_D+8+((h>>>4)%18),oy=j*OFFICE_D+30+((h>>>12)%30);
+  const extra=(h>>>20)%3===0?[['pplant',ox+82,oy-4]]:[];
+  if(k<=4)return [['pdesk',ox+18,oy],['pchair',ox+20,oy+16],['pdesk',ox+56,oy],['pchair',ox+54,oy+16],...extra];
+  if(k===5)return [['floorRaised',ox,oy],['prack',ox+8,oy],['prack',ox+24,oy],['prack',ox+40,oy]];
+  if(k===6)return [['pboard',ox+20,oy],['pchair',ox+8,oy+12],['pchair',ox+34,oy+14],...extra];
+  if(k===7)return [['pcooler',ox+10,oy],['pplant',ox+26,oy],['pdesk',ox+62,oy+6],['pchair',ox+64,oy+22]];
+  if(k===8)return [['pcoffee',ox+10,oy],['pplant',ox+26,oy+2],['pdesk',ox+62,oy],['pchair',ox+64,oy+16]];
+  if(k===9)return [['pbean',ox+12,oy],['pbean',ox+32,oy+4],['pplant',ox+50,oy-2],['pboard',ox+76,oy]];
+  if(k===10)return [['pprinter',ox+12,oy],['pdesk',ox+50,oy],['pchair',ox+52,oy+16],...extra];
+  return [['pdesk',ox+18,oy],['pchair',ox+20,oy+16],['pplant',ox+44,oy],...extra];}
 function drawFloor(g,cx,cy){const T=16,x0=Math.floor(cx/T),x1=Math.floor((cx+LW)/T),y0=Math.floor(cy/T),y1=Math.floor((cy+LH)/T);
-  for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){g.fillStyle=((i+j)&1)?'#2d2738':'#29233a';g.fillRect(i*T-cx,j*T-cy,T,T);}
-  g.fillStyle='rgba(0,0,0,.18)';for(let j=y0;j<=y1;j++)g.fillRect(0,j*T-cy,LW,1);
-  const D=112,a0=Math.floor(cx/D)-1,a1=Math.floor((cx+LW)/D),b0=Math.floor(cy/D)-1,b1=Math.floor((cy+LH)/D);
-  for(let i=a0;i<=a1;i++)for(let j=b0;j<=b1;j++){const h=hash(i,j),k=h%6,x=i*D+10+((h>>>4)%60)-cx,y=j*D+10+((h>>>12)%60)-cy;if(k<=1)desk(g,x,y);else if(k===2)plant(g,x,y);}}
+  for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){const X=i*T-cx,Y=j*T-cy;const cor=isCorridor(Math.floor(j*T/OFFICE_D));g.fillStyle=cor?((((i>>1)+(j>>1))&1)?'#35304a':'#38334d'):(((i>>1)+(j>>1))&1)?'#2b2739':'#2f2a3e';g.fillRect(X,Y,T,T);const h=hash(i+7,j-3);
+    g.fillStyle='#38324a';g.fillRect(X+(h%16),Y+((h>>>4)%16),1,1);if(h&32){g.fillStyle='#26222f';g.fillRect(X+((h>>>8)%16),Y+((h>>>12)%16),1,1);}}
+  g.fillStyle='rgba(0,0,0,.22)';for(let i=x0;i<=x1;i++)if(!(i&1))g.fillRect(i*T-cx,0,1,LH);for(let j=y0;j<=y1;j++)if(!(j&1))g.fillRect(0,j*T-cy,LW,1);
+  const D=OFFICE_D,a0=Math.floor(cx/D)-1,a1=Math.floor((cx+LW)/D),b0=Math.floor(cy/D)-1,b1=Math.floor((cy+LH)/D);
+  for(let i=a0;i<=a1;i++)for(let j=b0;j<=b1;j++)for(const [k,x,y] of officeProps(i,j)){
+    if(k==='floorRaised'){g.fillStyle='#3a3f4b';g.fillRect(x-cx,y-cy-30,56,36);g.fillStyle='#2e323c';for(let q=0;q<56;q+=8)g.fillRect(x-cx+q,y-cy-30,1,36);for(let q=0;q<36;q+=8)g.fillRect(x-cx,y-cy-30+q,56,1);continue;}
+    const fr=SP[k],img=fr[k==='prack'?((Math.floor(performance.now()/400)+i+x)%fr.length+fr.length)%fr.length:0].n;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x-cx,y-cy,img.width*.45,2.5,0,0,TAU);g.fill();blit(g,img,x-cx,y-cy,1,1);}
+  // Spawn tabelası: Kartal Yuvası
+  const sx=-24-cx,sy=-46-cy;if(sx>-60&&sx<LW+20&&sy>-30&&sy<LH+30){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(sx,sy,18,3,0,0,TAU);g.fill();blit(g,SP.psign[0].n,sx,sy,1,1);}}
 function sprImg(e){const fl=e.flash>0;if(FR[e.spr]){const fr=FR[e.spr].walk;const f=fr[Math.floor(Math.max(0,e.anim*8+e.ph))%fr.length];return fl?f.w:f.n;}
   const arr=e.spr==='bedo'&&e.angry?SP.bedoA:SP[e.spr];const f=arr[Math.floor(Math.max(0,e.anim)*(arr[0].big?8:5))%arr.length];return fl?f.w:f.n;}
 function blit(g,img,x,y,face,sc=1,big){const w=img.width*sc,h=img.height*sc;g.save();g.translate(Math.round(x),Math.round(y));if(face<0)g.scale(-1,1);g.drawImage(img,Math.round(-w/2),Math.round(-h+(big?3*sc:0)),Math.round(w),Math.round(h));g.restore();}
@@ -550,6 +669,9 @@ function render(){const g=lg;g.imageSmoothingEnabled=false;
   if(aura&&!S.demo){const W=WD[aura],i=Math.min(S.w[aura]-1,W.r.length-1),R=W.r[i]*p.areaMul;g.fillStyle=aura==='semaver'?'rgba(192,57,43,.16)':'rgba(192,57,43,.1)';g.beginPath();g.ellipse(p.x-cx,p.y-8-cy,R,R*.8,0,0,TAU);g.fill();
     const n=aura==='semaver'?26:16;for(let k=0;k<n;k++){const a=S.rt*(aura==='semaver'?1.6:1.1)+k*TAU/n;g.fillStyle=k%3?'#c0392b':'#ff9a7a';g.fillRect(Math.round(p.x-cx+Math.cos(a)*R),Math.round(p.y-8-cy+Math.sin(a)*R*.8),1,1);}
     for(let k=0;k<(aura==='semaver'?6:3);k++){const a=S.rt*.7+k*2.1;g.fillStyle='rgba(255,255,255,.35)';g.fillRect(Math.round(p.x-cx+Math.cos(a)*R*.5),Math.round(p.y-20-cy-((S.rt*12+k*7)%14)),1,2);}}
+  for(const c of S.code){const a=Math.min(1,(c.life-c.t)/.6),x=c.x-cx,y=c.y-cy;g.globalAlpha=.16*a;g.fillStyle='#5be0a3';g.beginPath();g.ellipse(x,y,c.R,c.R*.7,0,0,TAU);g.fill();g.globalAlpha=.85*a;
+    const r=seeded(c.seed);for(let k=0;k<7;k++){let px0=x+(r()-.5)*c.R*1.5,py0=y+(r()-.5)*c.R;g.fillStyle=k%3?'#e9c46a':'#c98f2a';for(let j=0;j<8;j++){px0+=Math.cos(k+j*1.3)*2;py0+=Math.sin(k*2+j)*1.2;g.fillRect(Math.round(px0),Math.round(py0),1,1);}}
+    g.fillStyle='#5be0a3';g.fillRect(Math.round(x-1),Math.round(y-1),1,3);g.fillRect(Math.round(x+2),Math.round(y-1),1,3);g.globalAlpha=1;}
   for(const gm of S.gems){const x=Math.round(gm.x-cx),y=Math.round(gm.y-cy);if(x<-4||y<-4||x>LW+4||y>LH+4)continue;const c=gm.v>=10?'#ffb020':gm.v>=3?'#5be0a3':'#5aa9ff';g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x-1,y-1,1,1);}
   for(const k of S.picks){const img=SP[k.k][0].n;g.fillStyle='rgba(255,216,77,'+(.15+.1*Math.sin((k.a||0)*5))+')';g.beginPath();g.ellipse(k.x-cx,k.y-cy,8,4,0,0,TAU);g.fill();blit(g,img,k.x-cx,k.y-cy-Math.abs(Math.sin((k.a||0)*3))*3,1,1);}
   for(const b of S.bands){const u=Math.min(1,b.t/b.T),x0=Math.round(b.x-b.w/2-cx);g.fillStyle=b.hit?'rgba(255,93,115,.55)':'rgba(255,93,115,'+(.1+.22*u)+')';g.fillRect(x0,0,Math.round(b.w),LH);
@@ -580,7 +702,8 @@ function render(){const g=lg;g.imageSmoothingEnabled=false;
     else if(f.k==='lash'){const u=f.t/.25,ex=f.x-cx+f.dir*f.R*Math.min(1,u*2.2),ey=f.y-cy;g.globalAlpha=1-u;g.fillStyle=f.spr==='vip'?'#e6b422':'#2f6bff';const n=14;for(let k=0;k<=n;k++){const x=f.x-cx+(ex-(f.x-cx))*k/n,y=ey+Math.sin(k/n*Math.PI)*-6*(1-u)+Math.sin(k*1.3+f.t*30)*1;g.fillRect(Math.round(x),Math.round(y),1,f.spr==='vip'?2:1);}
       g.drawImage(SP[f.spr][0].n,Math.round(ex-3),Math.round(ey-4));if(f.spr==='vip'){g.fillStyle='rgba(230,180,34,.18)';g.fillRect(Math.round(Math.min(f.x-cx,ex)),Math.round(ey-12),Math.round(Math.abs(ex-(f.x-cx))),24);}g.globalAlpha=1;}
     else if(f.k==='chain'){g.globalAlpha=1-f.t/.25;for(let k=1;k<f.pts.length;k++){const [x1,y1]=f.pts[k-1],[x2,y2]=f.pts[k];const steps=Math.max(2,Math.round(Math.hypot(x2-x1,y2-y1)/4));for(let j=0;j<=steps;j++){const u=j/steps,jx=(j%2?1:-1)*(j&&j<steps?1:0);g.fillStyle=j%3?'#21a366':'#9cf0c0';g.fillRect(Math.round(x1+(x2-x1)*u-cx+jx),Math.round(y1+(y2-y1)*u-cy-jx),2,2);}g.fillStyle='#fff';g.fillRect(Math.round(x2-cx)-2,Math.round(y2-cy)-2,4,4);g.fillStyle='#21a366';g.fillRect(Math.round(x2-cx)-1,Math.round(y2-cy)-1,2,2);}g.globalAlpha=1;}
-    else if(f.k==='ring'){g.strokeStyle=f.c;g.globalAlpha=1-f.t/.25;g.lineWidth=1;g.beginPath();g.ellipse(f.x-cx,f.y-cy,f.R*(f.t/.25+.3),f.R*.7*(f.t/.25+.3),0,0,TAU);g.stroke();g.globalAlpha=1;}}
+    else if(f.k==='ring'){g.strokeStyle=f.c;g.globalAlpha=1-f.t/.25;g.lineWidth=1;g.beginPath();g.ellipse(f.x-cx,f.y-cy,f.R*(f.t/.25+.3),f.R*.7*(f.t/.25+.3),0,0,TAU);g.stroke();g.globalAlpha=1;}
+    else if(f.k==='fring'){const u=Math.min(1,f.t/.3);g.globalAlpha=(1-u)*.25;g.fillStyle='#9fd8b0';g.beginPath();g.ellipse(f.x-cx,f.y-cy,f.R*u,f.R*.8*u,0,0,TAU);g.fill();g.globalAlpha=1-u;g.strokeStyle='#9fd8b0';g.lineWidth=2;g.beginPath();g.ellipse(f.x-cx,f.y-cy,f.R*u,f.R*.8*u,0,0,TAU);g.stroke();g.strokeStyle='#e9f5ec';g.lineWidth=1;g.beginPath();g.ellipse(f.x-cx,f.y-cy,f.R*u*.82,f.R*.8*u*.82,0,0,TAU);g.stroke();g.globalAlpha=1;}}
   const pcopy=S.ps.map(q=>Object.assign({},q,{x:q.x-cx,y:q.y-cy}));drawParticles(g,pcopy,false);
   const low2=p.hp/p.maxHp<.3;if(p.hurt>0||low2){g.fillStyle='rgba(255,60,80,'+(p.hurt>0?.18:.07+.05*Math.sin(S.rt*6))+')';g.fillRect(0,0,LW,LH);}
   if(S.flash>0){g.fillStyle='rgba(255,255,255,'+S.flash+')';g.fillRect(0,0,LW,LH);}
@@ -596,6 +719,8 @@ function overlay(){if(!S||!S.cam)return;const [cx,cy]=S.cam;const fs=Math.round(
     const tw=ctx.measureText(b.txt).width,w=tw+14*DPR,h=20*DPR;const bx=clamp(x-w/2,4,cv.width-w-4),by=y-h;ctx.globalAlpha=Math.min(1,b.t*3);
     ctx.fillStyle=b.hero?'#5be0a3':e.boss?BOSSC[e.type]:b.npc?'#ffd84d':'#f7f4ea';rr(ctx,bx,by,w,h,8*DPR);ctx.fill();ctx.beginPath();ctx.moveTo(x-5*DPR,by+h-1);ctx.lineTo(x,by+h+6*DPR);ctx.lineTo(x+5*DPR,by+h-1);ctx.fill();
     ctx.fillStyle=b.hero?'#0e2a1d':e.boss?'#120e1c':'#1b1724';ctx.fillText(b.txt,bx+w/2,by+h/2+DPR);ctx.globalAlpha=1;}
+  {const lx=(-24-cx)*K,ly=(-40-cy)*K;if(lx>-200&&lx<cv.width+200&&ly>-40&&ly<cv.height+40){ctx.font=`800 ${Math.round(9*DPR)}px Rubik, system-ui, sans-serif`;ctx.lineWidth=3*DPR;ctx.strokeStyle='rgba(18,16,25,.9)';ctx.strokeText('ATAŞEHİR · 24. KAT · KARTAL YUVASI',lx,ly);ctx.fillStyle='#e6b422';ctx.fillText('ATAŞEHİR · 24. KAT · KARTAL YUVASI',lx,ly);}}
+  ctx.font=`600 ${fs}px Rubik, system-ui, sans-serif`;
   // boss nameplates + off-screen arrows
   for(const e of S.bosses){if(e.seg||e.dead)continue;const bc=BOSSC[e.type],sx=(e.x-cx)*K,sy=(e.y-cy-14*(e.sc||1))*K;const mT=150*DPR,mB=110*DPR,mS=34*DPR;
     const on=sx>mS&&sx<cv.width-mS&&sy>mT*.6&&sy<cv.height-mB*.6;
@@ -628,7 +753,7 @@ function updateKit(){$('kit').innerHTML=kitItems().map(([i,n,l])=>`<span title="
 let bTO=null;function banner(t,s,danger){const el=$('banner');el.querySelector('.bt').textContent=S&&S.tut?$('clock').textContent:clockStr(S?S.t:0);el.querySelector('b').textContent=t;el.querySelector('.sub').textContent=s;el.classList.toggle('danger',!!danger);el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(bTO);bTO=setTimeout(()=>el.classList.remove('show'),3400);if(danger)sfx('boss');}
 function rollOptions(){const out=[];
   for(const v of EVOS)if(S.w[v.w]>=5&&S.pas[v.p]&&!S.w[v.to]&&!out.length)out.push({kind:'evo',id:v.to,from:v.w});
-  const pool=[];const wc=Object.keys(S.w).length;for(const id in WD){if(WD[id].evo)continue;if(EVOS.some(v=>v.w===id&&S.w[v.to]))continue;const lv=S.w[id]||0;if(lv<5&&(lv||wc<6))pool.push({kind:'w',id,lv,wg:lv?2.2:1});}
+  const pool=[];const wc=Object.keys(S.w).length;for(const id in WD){if(WD[id].evo)continue;if(WD[id].only&&WD[id].only!==persona)continue;if(EVOS.some(v=>v.w===id&&S.w[v.to]))continue;const lv=S.w[id]||0;if(lv<5&&(lv||wc<6))pool.push({kind:'w',id,lv,wg:lv?2.2:WD[id].only?2.5:1});}
   for(const id in PD){const lv=S.pas[id]||0;if(lv<5)pool.push({kind:'p',id,lv,wg:lv?1.6:(EVOS.some(v=>v.p===id&&S.w[v.w])?2:1)});}
   while(out.length<3&&pool.length){let r=Math.random()*pool.reduce((a,b)=>a+b.wg,0),k=0;for(;k<pool.length-1;k++){r-=pool[k].wg;if(r<=0)break;}out.push(pool.splice(k,1)[0]);}
   while(out.length<3)out.push({kind:'heal',amt:out.length===2?999:40});
@@ -650,7 +775,9 @@ function choose(o){if(!S||!S.choosing)return;const p=S.p;
 const cutCv=$('cutCv'),cg=cutCv.getContext('2d');cg.imageSmoothingEnabled=false;
 function px(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);}
 function personaFr(an,t,dt=.1){const fr=FR[PERSONA[persona].spr][an];return fr[Math.floor(t/dt)%fr.length].n;}
-function crowd(g,t,y,n,seed,dark){const r=seeded(seed);for(let i=0;i<n;i++){const k=r()<.6?'zombie':'yalaka';const fr=FR[k].idle;const img=dark?fr[0].k:fr[Math.floor(t*4+i)%fr.length].n;g.drawImage(img,Math.round(r()*150-10+Math.sin(t*2+i)*1),Math.round(y+r()*14));}}
+// Karanlık sahnelerde kalabalık simsiyah siluet değil, loş/mavimsi çizilir (siyah siluet hata gibi görünüyordu).
+const dimCache=new Map();function dim(img){let c=dimCache.get(img);if(c)return c;c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(22,26,52,.55)';x.fillRect(0,0,c.width,c.height);dimCache.set(img,c);return c;}
+function crowd(g,t,y,n,seed,dark){const r=seeded(seed);for(let i=0;i<n;i++){const k=r()<.6?'zombie':'yalaka';const fr=FR[k].idle;const f=fr[Math.floor(t*4+i)%fr.length].n;const img=dark?dim(f):f;g.drawImage(img,Math.round(r()*150-10+Math.sin(t*2+i)*1),Math.round(y+r()*14));}}
 const SC={
   home(g,t,o){px(g,0,0,160,90,o.ev?'#0b0c1c':'#0f1022');px(g,96,10,44,30,'#1b2347');const r=seeded(3);for(let i=0;i<16;i++){const x=98+Math.floor(r()*40),y=12+Math.floor(r()*26);px(g,x,y,1,1,Math.sin(t*2+i)>-.3?'#ffd84d':'#6a5a2a');}
     px(g,96,10,44,1,'#3a3f66');px(g,117,10,1,30,'#3a3f66');px(g,96,25,44,1,'#3a3f66');
@@ -721,13 +848,13 @@ const SC={
   black(g,t,o){px(g,0,0,160,90,'#000');if(o.alarm&&t>1.2){const ring=Math.floor(t*4)%2;px(g,60,30,40,24,'#111');px(g,62,32,36,20,ring?'#6fc2ff':'#2a3550');digits(g,'05:40',66,36,'#0b0c1c',2);}},
 };
 const MORNING=[
-  {sc:'home',meta:'05:40 · EV, BEYLİKDÜZÜ',t:{pinar:'Alarm 05:40\'ta çaldı. Pınar duymadı; gece "5 AM sabah rutini" videosu izlerken uyuyakalmıştı. 06:15\'te panikle fırladı.',mahmut:'Mahmut 05:00\'te alarmsız uyandı. Otuz yıl çalışmış, üç ay emekli kalmış, maaş yetmemişti. Vücut hâlâ mesaiye ayarlıydı.'}},
+  {sc:'home',meta:'05:40 · EV, BEYLİKDÜZÜ',t:{pinar:'Alarm 05:40\'ta çaldı. Pınar duymadı; gece "5 AM sabah rutini" videosu izlerken uyuyakalmıştı. 06:15\'te panikle fırladı.',mahmut:'Mahmut 05:00\'te alarmsız uyandı. Otuz yıl çalışmış, üç ay emekli kalmış, maaş yetmemişti. Vücut hâlâ mesaiye ayarlıydı.',ibo:'İbo gece 03:00\'te prod alarmıyla uyandı, 05:40 alarmına kadar uyumadı. Alarmı da kendi yazdığı scriptle erteledi.',serkan:'Serkan 05:40\'ta uyandı. Önce LinkedIn\'e \"Erken kalkan yol alır\" yazdı, sonra 07:30\'a kadar uyudu.'}},
   {sc:'street',meta:'06:05 · KAPI ÖNÜ',t:'Dışarısı zifiri karanlık. Kasımda İstanbul\'da güneş beyaz yakalılara yalnızca hafta sonları görünür. O da yağmur yağmıyorsa.'},
-  {sc:'metro',meta:'06:20 · METROBÜS',t:{pinar:'Metrobüs, fiziğin "iki cisim aynı yerde bulunamaz" ilkesini her sabah yeniden yargılar. Pınar "ilk iş günüm" story\'si çekti. Story\'de sadece birinin dirseği görünüyor.',mahmut:'Metrobüs, fiziğin "iki cisim aynı yerde bulunamaz" ilkesini her sabah yeniden yargılar. Mahmut\'a kimse yer vermedi. Vermeyenlerin çoğu da EYT\'liydi.'}},
-  {sc:'escal',meta:'07:55 · ZİNCİRLİKUYU AKTARMASI',t:'İkinci aktarma. Yürüyen merdiven yine bozuk; tamir ekibi 2019\'dan beri "yolda".'},
-  {sc:'levent',meta:'08:40 · LEVENT',t:'Metrodan çıktığında güneş doğmuştu. Göremedin; plazanın gölgesindeydin. 2 saat 35 dakikada 38 kilometre. Bir at bunu daha hızlı yapardı, ama atın SGK\'sı yok.'},
+  {sc:'metro',meta:'06:20 · METROBÜS',t:{pinar:'Metrobüs, fiziğin "iki cisim aynı yerde bulunamaz" ilkesini her sabah yeniden yargılar. Pınar "ilk iş günüm" story\'si çekti. Story\'de sadece birinin dirseği görünüyor.',mahmut:'Metrobüs, fiziğin "iki cisim aynı yerde bulunamaz" ilkesini her sabah yeniden yargılar. Mahmut\'a kimse yer vermedi. Vermeyenlerin çoğu da EYT\'liydi.',ibo:'Metrobüste İbo laptopu açıp prod loglarını okudu. Yanındaki amca \"Hacker mısın evladım?\" dedi. Keşke.',serkan:'Metrobüste Serkan üç kişiye kartvizit verdi. Biri şofördü. Şoför de \"hallederiz\" dedi.'}},
+  {sc:'escal',meta:'07:55 · ÜNALAN AKTARMASI',t:'İkinci aktarma. Yürüyen merdiven yine bozuk; tamir ekibi 2019\'dan beri "yolda".'},
+  {sc:'levent',meta:'08:40 · ATAŞEHİR',t:'Metrodan çıktığında güneş doğmuştu. Göremedin; plazanın gölgesindeydin. 24. kat: herkesin "Kartal Yuvası" dediği, kartalın uğramadığı yer. 2 saat 35 dakikada 38 kilometre. Bir at bunu daha hızlı yapardı, ama atın SGK\'sı yok.'},
   {sc:'turnike',meta:'08:52 · TURNİKE',t:'Kartın ilk gün okumuyor. Güvenlik "İK\'dan arasınlar" diyor. İK 10:00\'da açılıyor.'},
-  {sc:'cay',meta:'08:58 · ÇAY OCAĞI',t:{pinar:'Murat Bey ince belli bardakta çay uzatıyor: "Hoş geldin evladım, ilk günün mü? Al çayını… Ama dikkat et, bu katta işler değişti."',mahmut:'Murat Bey bardağı bırakıp bakıyor: "Mahmut Abi, sen de mi döndün?" Çay ikram ediyor. "Dikkat et abi, bu katta işler değişti."'}},
+  {sc:'cay',meta:'08:58 · ÇAY OCAĞI',t:{pinar:'Murat Bey ince belli bardakta çay uzatıyor: "Hoş geldin evladım, ilk günün mü? Al çayını… Ama dikkat et, bu katta işler değişti."',mahmut:'Murat Bey bardağı bırakıp bakıyor: "Mahmut Abi, sen de mi döndün?" Çay ikram ediyor. "Dikkat et abi, bu katta işler değişti."',ibo:'Murat Bey çayı uzatıyor: \"İbo, dün gece yine sunucu mu düştü? Yüzün düşmüş evladım.\"',serkan:'Murat Bey çayı uzatıyor: \"Serkan, geçen ay bana da bir iş halledecektin.\" Serkan: \"Bu hafta hallederiz abi.\"'}},
   {sc:'inbox',meta:'08:59 · GELEN KUTUSU',t:'Genel Müdürlük\'ten "RE: RE: FW: ACİL!!!" maili: 5 dakikalık kısa bir toplantı. Gün boyu sürecek.'},
   {sc:'office',meta:'09:00 · AÇIK OFİS',t:'Herkes dönüşmüş. Anlatıcı: "Ve böylece, saatlerdir ayakta olan kahramanımızın iş günü resmen başladı." Murat Bey: "Ben çay ocağındayım. 18:00\'e kadar dayan."'},
 ];
@@ -755,7 +882,7 @@ const MID={
 function midCut(list,fn){if(skipCuts||!S||S.demo){fn();return;}joy=null;playCut(list,false,fn,'Mesaiye dön');}
 let cut=null;
 function playCut(list,ev,done,last){if(cut)clearInterval(cut.typing);cut={list,ev,i:0,t:0,done,typing:null,last};show('cut');renderCutText();}
-function renderCutText(){const c=cut.list[cut.i];$('cutMeta').textContent=c.meta;const txt=typeof c.t==='function'?c.t():typeof c.t==='string'?c.t:c.t[persona];const el=$('cutText');clearInterval(cut.typing);let k=0;el.textContent='';el.classList.add('typing');
+function renderCutText(){const c=cut.list[cut.i];$('cutMeta').textContent=c.meta;const txt=typeof c.t==='function'?c.t():typeof c.t==='string'?c.t:(c.t[persona]??c.t.pinar);const el=$('cutText');clearInterval(cut.typing);let k=0;el.textContent='';el.classList.add('typing');
   const C=cut;C.full=txt;C.typing=setInterval(()=>{k+=2;el.textContent=txt.slice(0,k);if(k>=txt.length||cut!==C){clearInterval(C.typing);C.typing=null;el.classList.remove('typing');}},24);
   $('cutDots').innerHTML=cut.list.map((_,j)=>`<i class="${j<=cut.i?'on':''}"></i>`).join('');$('cutNext').textContent=cut.i===cut.list.length-1?(cut.last||(cut.ev?'Yarına':'Kartını bas')):'Devam';cut.t=0;}
 function cutNext(){if(!cut)return;if(cut.typing){clearInterval(cut.typing);cut.typing=null;$('cutText').textContent=cut.full;$('cutText').classList.remove('typing');return;}
@@ -848,7 +975,7 @@ function updBest(){let b=0;try{b=+localStorage.getItem('of_best')||0;}catch(e){}
 function toTitle(){['pick','cut','over','pause','levelup','shop'].forEach(hide);$('tutSkip').hidden=true;clearInterval(shopTimer);updTitle();$('hud').hidden=true;$('hint').classList.add('off');$('banner').classList.remove('show');demo();updBest();show('title');}
 function buildPick(){const r=DAYRULE[dayIdx()];$('pickRule').innerHTML=`<b>${dayName()} · Hafta ${weekNo()}</b>${r.rule}${SV.next?'<br><em>'+NEXTFX[SV.next]+'</em>':''}`;
   const U=$('lockGrid').children;const prog=[[SV.runs,25,'run'],null,null,null,[SV.earned,5000,'₺'],[SV.fesih,10,'Fesih']];prog.forEach((q,i)=>{if(q&&U[i])U[i].querySelector('small').textContent=Math.min(q[0],q[1]).toLocaleString('tr')+' / '+q[1].toLocaleString('tr');});
-  const box=$('pcards');box.innerHTML='';for(const k of ['pinar','mahmut']){const P=PERSONA[k];const b=document.createElement('button');b.className='pcard'+(k===persona?' on':'');b.dataset.k=k;
+  const box=$('pcards');box.innerHTML='';for(const k of Object.keys(PERSONA)){const P=PERSONA[k];const b=document.createElement('button');b.className='pcard'+(k===persona?' on':'');b.dataset.k=k;
   b.innerHTML=`<canvas width="40" height="34"></canvas><span><span class="lk">${P.lakap}</span><span class="nm">${P.name}</span><span class="tx">${P.txt}</span><span class="q">${P.q}</span></span>`;
   b.addEventListener('click',()=>{persona=k;box.querySelectorAll('.pcard').forEach(x=>x.classList.toggle('on',x.dataset.k===k));});box.appendChild(b);}}
 function drawPick(t){$('pcards').querySelectorAll('.pcard').forEach(b=>{const c=b.querySelector('canvas'),g=c.getContext('2d');g.clearRect(0,0,40,34);const fr=FR[PERSONA[b.dataset.k].spr][b.dataset.k===persona?'walk':'idle'];g.drawImage(fr[Math.floor(t*10)%fr.length].n,0,0);});}

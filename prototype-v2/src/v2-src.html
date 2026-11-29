@@ -1,3 +1,5 @@
+<!doctype html>
+<meta charset="utf-8">
 <title>OF!İŞ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -143,6 +145,7 @@ button:focus-visible{outline:3px solid var(--postit);outline-offset:3px}
 .upg .buy:disabled{background:#d6d1c4;color:#8a8496;box-shadow:none}
 #levelup,#pause{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(14,12,22,.88)}
 @media (prefers-reduced-motion:reduce){.card{animation:none}#banner{transition:none}}
+.place{margin:2px 0 0;font-size:12px;letter-spacing:.08em;color:#b9b3d0;text-transform:uppercase}.place b{color:#e6b422}.chip.place{color:#e6b422}
 </style>
 
 <div id="app">
@@ -150,7 +153,7 @@ button:focus-visible{outline:3px solid var(--postit);outline-offset:3px}
   <div id="hud" hidden>
     <div class="xp"><i id="xpFill"></i></div>
     <div class="hudrow">
-      <div class="hl"><span class="chip day" id="dayChip">PZT</span><span class="chip" id="lvl">SV 1</span></div>
+      <div class="hl"><span class="chip day" id="dayChip">PZT</span><span class="chip place" title="Ataşehir · 24. Kat">🦅 24</span><span class="chip" id="lvl">SV 1</span></div>
       <div class="clock" id="clock">09:00</div>
       <div class="hr"><span class="chip" id="kills">☠ 0</span><button id="pauseBtn" aria-label="Duraklat">II</button></div>
     </div>
@@ -165,6 +168,7 @@ button:focus-visible{outline:3px solid var(--postit);outline-offset:3px}
   <section id="title" class="screen"><div class="col">
     <div class="logo">OF<b>!</b>İŞ</div>
     <p class="slogan">Beyaz yaka paça hayatta kal.</p>
+    <p class="place">Ataşehir · 24. Kat · <b>Kartal Yuvası</b></p>
     <div class="dayline" id="dayLine"></div>
     <button id="startBtn" class="btn primary">Mesaiye başla</button>
     <button id="shopBtn" class="btn line">Özlük Hakları</button>
