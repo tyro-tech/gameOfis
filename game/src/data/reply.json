@@ -154,12 +154,14 @@
     "zombie": [
       "Abi kendine gel, hallederiz.",
       "Abi seni ileride danışman yaparız.",
-      "Kahve içelim, hallederiz."
+      "Kahve içelim, hallederiz.",
+      "Canım abim, sana da kartvizit bırakayım."
     ],
     "yalaka": [
       "Amatör. Ben müdürün annesini tanıyorum.",
       "Yağcılık değil abi, network.",
-      "Müdürle ben zaten kankayım."
+      "Müdürle ben zaten kankayım.",
+      "Aynen abim. Tam benim düşüncem."
     ],
     "wa": ["Grubu ben kurdum abi.", "Gruba \"hallederiz\" yazdım.", "Sesli mesaj at abi, dinlemem."],
     "mail": [
@@ -187,12 +189,14 @@
     "gm": [
       "Abi geçen hafta beraber kahve içtik ya.",
       "Sunumu ben hazırladım sayılır.",
-      "Pazartesi sizin için hallederiz."
+      "Pazartesi sizin için hallederiz.",
+      "Müdürüm, sizin çocuğa da bakarız."
     ],
     "torpilli": [
       "Dayın kim? Ortak tanıdığımız çıkar.",
       "Abi dayın benim de dayım.",
-      "Biz bu işi referansla yaparız."
+      "Biz bu işi referansla yaparız.",
+      "Senin dayıyı tanırım. Selam söyle."
     ],
     "kidemli": [
       "Abi tecrübe güzel ama hız lazım.",

@@ -268,60 +268,69 @@
   "serkan": {
     "boss": [
       "Abi bu da müşteri gibi, hallederiz.",
-      "Bunu tanıyorum, LinkedIn'de bağlantımız var.",
+      "Müdürüm, yeğeninize staj ayarlarız.",
       "Bu adamla bir kahve içsek…",
-      "Toplantıyı ben yönetirim, izleyin."
+      "Toplantıyı ben yönetirim, izleyin.",
+      "Abi bu adamı tanırım. Tanımıyorum."
     ],
     "low": [
       "Sıkıntı yok… sıkıntı var abi.",
       "Bir telefon açayım, birileri halletsin.",
       "Bugünlük bu kadar, yarın hallederiz.",
-      "Abi beni bir arayan olsun."
+      "Abi beni bir arayan olsun.",
+      "Canım abim, ambulansı ben ayarlarım."
     ],
     "lvl": [
-      "Unvanı LinkedIn'e hemen yazıyorum.",
+      "Terfi mi? Benim adamlar ayarladı abi.",
       "Terfi! Müdürle bir kahve içtim, bitti.",
       "Ben demiştim abi, hallederiz.",
       "Terfi! Fatura da terfi etti.",
-      "Unvan güzel, kartvizit basarız."
+      "Unvan güzel, kartvizit basarız.",
+      "Aynen abim. Unvan bizden, maaş sonra."
     ],
     "cay": [
       "Murat abi sağ olsun, bağlantımız sağlam.",
       "Çay geldi, toplantı başlar.",
       "Murat abi, sana da bir iş ayarlarız.",
-      "Çayın hası bende."
+      "Çayın hası bende.",
+      "Murat abi, canım abim, hesaba yaz."
     ],
     "evo": ["Upgrade! Faturaya ekleriz.", "Danışman dokunuşu abi.", "Yeni sürüm: Serkan 2.0."],
     "streak": [
       "Bu tempoda yıl sonu primini kopartırım.",
       "Sayıyorum abi, hepsi KPI.",
       "Bu rakamları sunuma koy abi.",
-      "KPI'lar uçuyor abi."
+      "KPI'lar uçuyor abi.",
+      "Kardeşlerim kartvizite kafa atıyor abi."
     ],
     "start": [
       "Abi günaydın. Bugün hallederiz.",
       "Sabah toplantısı mı? Hallederiz, sen gelme.",
-      "Kartal Yuvası'na hoş geldin. Kartal benim."
+      "Kartal Yuvası'na hoş geldin. Kartal benim.",
+      "Aynen abim. Bugünü ben ayarladım."
     ],
     "hurt": [
       "Sıkıntı yok abi, sıkıntı yok.",
       "Bunu raporda \"öğrenim fırsatı\" yazarız.",
       "Acıdı ama müşteriye çaktırmayacağız.",
       "Abi bu da müşterinin hatası.",
-      "Acımadı. Faturaya yazıyorum."
+      "Acımadı. Faturaya yazıyorum.",
+      "Kardeşim yapma, kartvizitim var bende."
     ],
-    "crowd": ["Network bu abi, network.", "Hepsini LinkedIn'e eklerim, sonra hallederiz."],
+    "crowd": ["Network bu abi, network.", "Abi bunlar hep tanıdık. Selam verin."],
     "idle": [
       "Strateji geliştiriyorum. Gözüm kapalı.",
       "Durmak değil bu, pozisyon almak.",
       "Bekliyorum abi, değer yaratıyorum.",
-      "Network çalışıyor, ben dinleniyorum."
+      "Network çalışıyor, ben dinleniyorum.",
+      "Abi çay söyledim. Hesap sende."
     ],
     "late": ["17:45'te \"sabaha hallederiz\" maili atıyorum.", "Mesai bitiyor. Ben çoktan bitirmiştim."],
     "bossdown": [
       "Hallettik abi. Ben dedim.",
       "Bu başarıyı ekip olarak… yani ben.",
-      "Bunu biz hallettik, yazın."
+      "Bunu biz hallettik, yazın.",
+      "Gördün mü abim? Ayarladık."
     ],
     "simit": ["Simitle networking, en iyisi.", "Yarısını yerim, yarısını müşteriye ikram ederim."],
     "mail": ["Hepsine \"konuyu sahiplendim\" yazdım.", "Toplu mail = toplu fırsat abi."],
