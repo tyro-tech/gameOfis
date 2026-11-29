@@ -1,14 +1,14 @@
 """Prototipi tek HTML olarak derler.
-Girdi : src/v2-src.html (iskelet + CSS), src/v2-game.js (oyun), ../../style-test/index.html (pixel sprite motoru)
+Girdi : src/v2-src.html (iskelet + CSS), src/v2-game.js (oyun), ../../sprite-engine/index.html (pixel sprite motoru)
 Çıktı : ../index.html
 Kullanım: python3 prototype-v2/src/build.py  (herhangi bir klasörden)
 """
 import re, os
 here = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(here, *a)
-st = open(P('..', '..', 'style-test', 'index.html'), encoding='utf-8').read()
+st = open(P('..', '..', 'sprite-engine', 'index.html'), encoding='utf-8').read()
 a = st.index('/* ============ PALETTE'); b = st.index('/* ============ GLOBAL TOGGLES')
-# style-test'teki 'W' (yürüyüş pozu) oyunun W (genişlik) değişkeniyle çakışır → Wpose
+# sprite-engine'deki 'W' (yürüyüş pozu) oyunun W (genişlik) değişkeniyle çakışır → Wpose
 seg = st[a:b].replace('const W=(la,lb,bob)=>({la,lb,bob});', 'const Wpose=(la,lb,bob)=>({la,lb,bob});')
 game = open(P('v2-game.js'), encoding='utf-8').read()
 # oyunun px(g,x,y,w,h,c) yardımcısı motorun px(g,x,y,c,w,h)'siyle çakışır → bx

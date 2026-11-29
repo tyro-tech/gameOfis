@@ -14,23 +14,23 @@ The Game/
 ├─ CLAUDE.md                 ← bu dosya (genel); alt klasörlerde ek CLAUDE.md'ler var
 ├─ README.md                 ← insanlar için kısa giriş
 ├─ package.json              ← kök script'ler + npm workspace (game/)
-├─ scripts/run-proto-tests.mjs ← prototip test koşucusu
-├─ .claude/settings.json     ← Claude Code izinleri (paylaşılan)
+├─ .claude/                  ← settings.json (izinler), commands/ (/check /port /export /satir)
+├─ scripts/                  ← run-proto-tests.mjs
 ├─ docs/
 │  ├─ GDD.md                 ← Game Design Document (canlı sürüm: Claude Docs, link aşağıda)
+│  ├─ ENGINEERING.md         ← mühendislik ve oyun geliştirme prensipleri
+│  ├─ decisions/             ← ADR'ler: neden böyle karar verdik (NNNN-baslik.md)
 │  ├─ PIXEL-ARTIST-BRIEF.md  ← dış pixel artist'e verilecek brief
-│  └─ CLAUDE-CODE-KICKOFF.md ← ilk oturumda verilecek görev listesi
-├─ prototype-v1/index.html   ← ilk prototip (arşiv, dokunma)
-├─ prototype-v2/             ← AKTİF PROTOTİP: tasarım ve içeriğin "source of truth"u
+│  └─ CLAUDE-CODE-KICKOFF.md ← ilk oturumun görev listesi (tarihsel)
+├─ prototype-v2/             ← AKTİF PROTOTİP: tasarım ve içeriğin "source of truth"u (kendi CLAUDE.md'si var)
 │  ├─ index.html             ← BUILD ÇIKTISI, elle düzenleme
 │  ├─ src/v2-game.js         ← tüm oyun kodu (~120 KB, tek dosya)
 │  ├─ src/v2-src.html        ← HTML iskelet + CSS (ekranlar, HUD, modal'lar)
-│  ├─ src/build.py           ← derleyici (aşağıya bak)
+│  ├─ src/build.py           ← derleyici: src + sprite-engine → index.html
 │  └─ tests/v2t..v5t.js      ← headless Playwright testleri
-├─ style-test/
-│  ├─ index.html             ← pixel sprite MOTORU (Buf, karakter çizimleri, FR animasyonları) — build bunu kullanır
-│  └─ stiller.html           ← 9 stil karşılaştırması (arşiv; karar: 1. Pixel art)
-└─ game/                     ← ÜRETİM HEDEFİ: Phaser 3.90 + Vite 5 + TypeScript 5 (iskelet)
+├─ sprite-engine/index.html  ← pixel sprite MOTORU (Buf, karakter çizimleri, FR animasyonları) — build bunu gömer
+├─ game/                     ← ÜRETİM: Phaser 3.90 + Vite 5 + TypeScript 5 (kendi CLAUDE.md'si var)
+└─ archive/                  ← dokunma: prototype-v1/, stiller.html (9 stil; karar: 1. Pixel art)
 ```
 
 Canlı linkler (Cenk'in claude.ai hesabında):

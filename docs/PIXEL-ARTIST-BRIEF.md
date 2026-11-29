@@ -8,7 +8,7 @@ OF!İŞ, Türk plaza hayatında geçen Vampire Survivors tarzı bir mobil roguel
 
 - **Mizah çizgisi:** kara, kuru, İngiliz usulü; hedef sistem ve kurum (toplantı, onay zinciri, performans eğrisi), kimlik değil. Ucuz/cıvık değil, zeki.
 - **Kırmızı çizgiler:** gerçek kişi, politikacı, parti veya marka yok; etnik/dini/cinsiyet esprisi yok. Personalar gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay gerekiyor.
-- **Mevcut durum:** tüm görseller şu an kodla üretilmiş yer tutucu pixel art. Prototip: `prototype-v2/index.html` · stil seçimi: `style-test/` (seçilen: 1. Pixel art).
+- **Mevcut durum:** tüm görseller şu an kodla üretilmiş yer tutucu pixel art. Prototip: `prototype-v2/index.html` · stil karşılaştırması: `archive/stiller.html` (seçilen: 1. Pixel art) · sprite motoru: `sprite-engine/index.html`.
 - **Referanslar:** Vampire Survivors (okunabilirlik, efekt yoğunluğu), Stardew Valley (sıcak karakter yüzleri), Papers, Please (kurumsal kasvet + kuru mizah), Enter the Gungeon (silah efektleri).
 
 ## Teknik kurallar

@@ -1,0 +1,26 @@
+# Karar kayıtları (ADR)
+
+Önemli teknik/ürün kararları burada, kısa ve değişmez biçimde tutulur. "Neden böyle?" sorusunun cevabı buradadır.
+
+- Dosya adı: `NNNN-kisa-baslik.md` (sıradaki numara).
+- Karar değişirse eski dosya silinmez; durumu `Yerini aldı: NNNN` olur, yeni ADR yazılır.
+- Şablon:
+
+```markdown
+# NNNN. Başlık
+- Durum: Önerildi | Kabul | Yerini aldı: NNNN
+- Tarih: YYYY-AA-GG · Karar veren: Cenk
+
+## Bağlam
+## Karar
+## Sonuçlar
+```
+
+| # | Karar | Durum |
+| --- | --- | --- |
+| 0001 | Phaser 3 + Vite + TypeScript, mobil paket Capacitor | Kabul |
+| 0002 | Fizik motoru yok: grid + itme | Kabul |
+| 0003 | Prototip içerik kaynağı, JSON export ile Phaser'a akış | Kabul |
+| 0004 | Görsel stil: pixel art | Kabul |
+| 0005 | Git yalnızca yerel | Kabul |
+| 0006 | Kökte npm workspace + tek komutla kontrol | Kabul |

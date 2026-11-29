@@ -6,9 +6,10 @@
 | --- | --- |
 | `prototype-v2/` | Aktif prototip (tek HTML, v2.4). `index.html`'i tarayıcıda aç ve oyna. Kaynak: `src/`, derleme: `python3 prototype-v2/src/build.py` |
 | `game/` | Üretim sürümü iskeleti: Phaser 3 + Vite + TypeScript. Kökten `npm run game:dev` |
-| `docs/` | GDD, Pixel Artist Brief, Claude Code başlangıç görevi |
-| `style-test/` | Pixel sprite motoru (`index.html`, build bunu kullanır) ve stil karşılaştırması |
-| `prototype-v1/` | İlk prototip (arşiv) |
+| `docs/` | GDD, Pixel Artist Brief, mühendislik prensipleri, karar kayıtları (`decisions/`) |
+| `sprite-engine/` | Pixel sprite motoru (`index.html`; prototip build'i bunu gömer, tarayıcıda açınca sprite vitrini) |
+| `archive/` | Dokunulmayan eski işler: ilk prototip, 9 stil karşılaştırması |
+| `scripts/` | Kök araçları (prototip test koşucusu) |
 
 ## Başlangıç
 
