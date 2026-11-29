@@ -7,6 +7,7 @@ import ED_ from './ed.json';
 import EVOS_ from './evos.json';
 import SAY_ from './say.json';
 import REPLY_ from './reply.json';
+import DIALOG_ from './dialog.json';
 import QUIP_ from './quip.json';
 import LOSE_ from './lose.json';
 import DAYRULE_ from './dayrule.json';
@@ -144,6 +145,13 @@ export const ED = ED_ as Record<string, EnemyDef>;
 export const EVOS = EVOS_ as Evo[];
 export const SAY = SAY_ as Record<string, string[]>;
 export const REPLY = REPLY_ as Record<PersonaId, Record<string, string[]>>;
+/** Diyalog etkileşimleri (elle düzenlenir; docs/PLAN-ICERIK-V3.md §4). */
+export interface Dialog {
+  callback: Record<string, Record<string, string[]>>;
+  banter: { a: string; b: string; say: string; answer: string }[];
+  boss: Record<string, Partial<Record<'low' | 'lvl', string[]>>>;
+}
+export const DIALOG = DIALOG_ as unknown as Dialog;
 export const QUIP = QUIP_ as Record<PersonaId, Record<string, string[]>>;
 export const LOSE = LOSE_ as Record<string, string>;
 export const DAYRULE = DAYRULE_ as DayRule[];

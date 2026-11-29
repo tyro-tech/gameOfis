@@ -37,7 +37,7 @@ import {
 } from '../systems/projectiles';
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
-import { Speech } from '../systems/speech';
+import { Speech, readTime } from '../systems/speech';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, eveningList } from '../systems/cuts';
@@ -741,6 +741,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.p.kills++;
+    this.speech.onKill(e);
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
       Math.max(1, Math.round(e.xp * (1 + this.t / 900))) + (e.stolen ? Math.round(e.stolen * 1.5) : 0);
@@ -794,7 +795,9 @@ export class GameScene extends Phaser.Scene {
   enemySay(e: Enemy, text?: string) {
     const L = SAY[e.type];
     if (!text && !L) return;
-    this.say(e, text ?? this.rng.pick(L), e.boss ? 3 : 2.6, e.boss ? 'boss' : 'enemy');
+    const t = text ?? this.speech.enemyLine(e.type, L);
+    this.say(e, t, readTime(t, e.boss), e.boss ? 'boss' : 'enemy');
+    this.speech.heard(e);
     this.speech.reply(e.type);
   }
   damagePlayer(d: number, src?: string) {
@@ -1186,7 +1189,7 @@ export class GameScene extends Phaser.Scene {
     if (this.bubbleT <= 0) {
       this.bubbleT = 1.8 + this.rng.next() * 1.4;
       const vis = this.en.filter((e) => !e.line && !e.boss && !e.seg && this.onScreen(e, -20));
-      if (vis.length && this.bubbles.length < 3) {
+      if (vis.length && this.speech.ambientFree()) {
         const e = this.rng.pick(vis),
           L = SAY[e.type];
         if (L) this.enemySay(e);
@@ -1475,6 +1478,7 @@ export class GameScene extends Phaser.Scene {
     } else if (o.kind === 'p') this.recompute();
     else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
     if (o.kind !== 'evo' && this.rng.next() < 0.3) this.speech.quip('lvl', 0.4);
+    this.speech.bossReact('lvl');
     this.pendingLv--;
     this.choosing = false;
     this.options = [];

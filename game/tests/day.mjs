@@ -73,7 +73,10 @@ try {
         const G = window.__ofis.scene.getScene('Game');
         const banners = [],
           evoSeen = [];
-        G.events.on('banner', (m) => banners.push({ t: Math.round(G.t), title: m.title }));
+        // GM fazla mesai banner'ları (HÂLÂ OFİSTE / ÇIKTI) olay çizelgesinin parçası değil; ayrı test ediliyor
+        G.events.on('banner', (m) => {
+          if (!m.title.startsWith('GENEL MÜDÜR')) banners.push({ t: Math.round(G.t), title: m.title });
+        });
         const startW = Object.keys(G.w);
         const seenTypes = new Set(),
           heldAt = new Set(),
@@ -102,7 +105,7 @@ try {
           G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
           G.step(dt);
           if (f % 20 === 0) for (const e of G.en) seenTypes.add(e.type);
-          if (G.hold) heldAt.add(Math.round(G.t));
+          if (G.hold && G.overtime === 0 && !G.over) heldAt.add(Math.round(G.t)); // GM fazla mesaisi ayrı test ediliyor
           for (const n of G.npcs) if (n.st !== 'in') dropped.add(n);
           // Pickup etkileri: oyuncunun dibine her eşyadan bırak, bir adım ilerlet, etkiyi ölç (09:30'da)
           if (!probe && G.t >= 50) {
@@ -139,6 +142,7 @@ try {
           }
         }
         return {
+          talk: { ...G.speech.stats },
           over: G.over,
           win: G.over && G.t >= 900,
           t: Math.round(G.t),
@@ -550,6 +554,14 @@ try {
     `serkan t=${ser.t} sv=${ser.level} ☠${ser.kills} silahlar=${ser.weapons.join(',')} replik=${ser.said}`,
   );
   ok(ser.over && ser.win, 'Serkan günü kazanarak bitirdi');
+  {
+    const sum = (k) => m.talk[k] + ibo.talk[k] + ser.talk[k];
+    console.log('etkileşim', JSON.stringify({ mahmut: m.talk, ibo: ibo.talk, serkan: ser.talk }));
+    ok(
+      sum('callback') > 0 && sum('banter') > 0,
+      `diyalog etkileşimleri: kapanış ${sum('callback')}, düşmanlar arası ${sum('banter')}, boss tepkisi ${sum('boss')}`,
+    );
+  }
   ok(
     ser.start.join(',') === 'kartvizit,hallederiz',
     `Serkan Kartvizit + Hallederiz ile başladı (${ser.start})`,

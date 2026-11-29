@@ -1,0 +1,101 @@
+{
+  "_": "Diyalog etkileşimleri (docs/PLAN-ICERIK-V3.md §4). callback: konuşan düşman 3 sn içinde ölünce kahramanın kapanış satırı (persona → düşman tipi). banter: yakındaki a tipi düşman b'ye laf atar, b cevap verir. boss: kahraman zorlanınca (low) ya da terfi alınca (lvl) sahadaki boss'un iğnelemesi. Satırlar ≤ 42 karakter, deadpan; kurum hedef, kimlik değil.",
+  "callback": {
+    "pinar": {
+      "zombie": ["Toplantı iptal. Kalıcı olarak.", "Bunu toplantı notuna yazmıyorum."],
+      "yalaka": ["Takipten çıkardım.", "Beğeni kasma bitti."],
+      "wa": ["Gruptan çıktım. Sessizce.", "Sessize aldım: 1 yıl."],
+      "mail": ["Okundu bilgisi gönderildi.", "Arşivlendi. Duygusal olarak da."],
+      "cal": ["Takvimimde boşluk açıldı. Şükür."],
+      "dakika": ["O bir dakika bitti."],
+      "torpilli": ["Dayına selam söyle."],
+      "kidemli": ["Yeni nesil teşekkür eder."],
+      "fikir": ["Fikrimi geri aldım. Yüzde yüz."],
+      "onay": ["Onay zinciri kırıldı. Özgürüm."],
+      "hediye": ["Doğum günü kutlaması iptal."],
+      "bot": ["İnsan kaynağı kazandı. Bu sefer."]
+    },
+    "mahmut": {
+      "zombie": ["Bizim zamanımızda toplantı çaydı.", "Deftere yazdım. Kurşun kalemle."],
+      "yalaka": ["Yağcının sonu budur evladım.", "Ben otuz yıl 'efendim' demedim."],
+      "wa": ["Telefonu ters koydum. Bitti."],
+      "mail": ["Faks olsaydı okurdum.", "Çöp kutusu. Kâğıt olanı."],
+      "cal": ["Takvim mi? Duvardaki yeter."],
+      "dakika": ["Benim dakikam emekli."],
+      "torpilli": ["Dayın da benden kıdemsiz."],
+      "kidemli": ["Sen bana kıdem mi anlatıyorsun?"],
+      "fikir": ["Fikir dediğin çay ocağında olur."],
+      "onay": ["İmzamı kendim atarım."],
+      "hediye": ["Kupaları emekli olunca topladım."],
+      "bot": ["Makine de yoruluyormuş, gördün mü?"]
+    },
+    "ibo": {
+      "zombie": ["kill -9.", "Süreç sonlandırıldı."],
+      "yalaka": ["Spam filtresine eklendi."],
+      "wa": ["Bildirimler: kapalı. Kalıcı."],
+      "mail": ["Hepsi okundu olarak işaretlendi.", "Gelen kutusu: sıfır. Efsane."],
+      "cal": ["Toplantı exception fırlattı."],
+      "dakika": ["Timeout."],
+      "torpilli": ["Yetki seviyesi geri alındı."],
+      "kidemli": ["Legacy'yi ben bile sildim."],
+      "fikir": ["Commit geçmişi benim adıma."],
+      "onay": ["Pipeline yeşil. Onaysız."],
+      "hediye": ["Ödeme servisi yanıt vermiyor."],
+      "bot": ["Yeniden başlat. Açma."]
+    },
+    "serkan": {
+      "zombie": ["Network'ümden çıkardım.", "Seninle ileride çalışmayız abi."],
+      "yalaka": ["Biz de yağcıyız ama kaliteli."],
+      "wa": ["Grubu zaten ben kurmuştum."],
+      "mail": ["Cevap: 'Hallederiz.' Gönder."],
+      "cal": ["Toplantıyı ben yönettim sayılır."],
+      "dakika": ["Bir dakikalık iş. Hallettik."],
+      "torpilli": ["Dayınla aram iyi, merak etme."],
+      "kidemli": ["Abi tecrübeni faturalarız."],
+      "fikir": ["Fikir benimdi, slaytta öyle."],
+      "onay": ["Onayı arkadan aldık abi."],
+      "hediye": ["Hediyeyi de biz hallettik."],
+      "bot": ["Bunu kendi ürünümüz diye satarız."]
+    }
+  },
+  "banter": [
+    { "a": "yalaka", "b": "gm", "say": "Müdürüm, hafta sonu mailinize bayıldım!", "answer": "Biliyorum." },
+    { "a": "yalaka", "b": "can", "say": "Bu yıl beni 5 yazar mısınız?", "answer": "Herkes 3." },
+    { "a": "torpilli", "b": "yalaka", "say": "Dayım beni çok seviyor.", "answer": "Dayınız da çok haklı!" },
+    { "a": "fikir", "b": "zombie", "say": "Bu fikri ben buldum, değil mi?", "answer": "Bilginize." },
+    { "a": "kidemli", "b": "zombie", "say": "2003'te de böyleydi.", "answer": "Kahve…" },
+    { "a": "hediye", "b": "zombie", "say": "Kişi başı 200 TL!", "answer": "Mail attım, görmedin mi?" },
+    { "a": "dakika", "b": "zombie", "say": "Bir dakikan var mı?", "answer": "Yok." },
+    { "a": "wa", "b": "mail", "say": "Gruba da atıyorum.", "answer": "Bilginize." },
+    {
+      "a": "bot",
+      "b": "kidemli",
+      "say": "Görevinizi otomatikleştirdim.",
+      "answer": "Emekliliğime 11 ay var."
+    },
+    { "a": "onay", "b": "zombie", "say": "İmza lazım.", "answer": "Sistemde görünmüyor." },
+    { "a": "zombie", "b": "zombie", "say": "Bugün Cuma mı?", "answer": "Salı." }
+  ],
+  "boss": {
+    "gm": {
+      "low": ["Yoruldun mu? Pazartesi dinlenirsin.", "Bu tempo hedefin %40'ı."],
+      "lvl": ["Terfi mi? Bütçe yok.", "Unvan veririz, zam değil."]
+    },
+    "can": {
+      "low": ["Not düşüyor.", "Geliştirilmeli. Hızla."],
+      "lvl": ["Gelişimini not ettim. Not: 3.", "Güzel. Yine de 3."]
+    },
+    "m55": {
+      "low": ["Çıkmadan önce kısa bir şey…", "Yorgun musun? Beş dakika."],
+      "lvl": ["Terfi mi? Önce şu son iş.", "Tebrikler. Şimdi şu dosya."]
+    },
+    "bedo": {
+      "low": ["Verimliliğiniz %12'ye düştü.", "Sizi yedekliyorum. Gerekirse."],
+      "lvl": ["Güncelleme algılandı. Yetersiz.", "Ben de öğrendim. Daha hızlı."]
+    },
+    "kuyruk": {
+      "low": ["Pilav bitti. Sen de bitiyorsun.", "Arkaya geç!"],
+      "lvl": ["Terfi aldın diye sıra değişmez.", "Sıra yine bende!"]
+    }
+  }
+}
