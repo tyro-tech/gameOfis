@@ -33,7 +33,10 @@ export class BootScene extends Phaser.Scene {
     // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    const go = () => this.scene.start('Title');
+    const go = () => {
+      document.getElementById('boot')?.remove();
+      this.scene.start('Title');
+    };
     if (!fonts) return go();
     const want = [
       '400 16px "Pixelify Sans"',

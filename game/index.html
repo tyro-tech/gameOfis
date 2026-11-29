@@ -38,10 +38,34 @@
       canvas {
         image-rendering: pixelated;
       }
+      /* açılış: JS/atlas/font yüklenene kadar boş ekran olmasın (BootScene kaldırır) */
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: #f4efe6;
+        font:
+          800 44px/1 -apple-system,
+          system-ui,
+          sans-serif;
+        pointer-events: none;
+      }
+      #boot small {
+        font:
+          600 13px/1 -apple-system,
+          system-ui,
+          sans-serif;
+        color: #8f88a8;
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="boot">OF!İŞ<small>Kartal Yuvası açılıyor…</small></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

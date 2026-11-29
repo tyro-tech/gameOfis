@@ -54,6 +54,14 @@ export class UIScene extends Phaser.Scene {
   }
   init(d: { game: GameScene }) {
     this.g = d.game;
+    // Phaser sahne nesnesini yeniden kullanır (stop → start'ta yalnızca init/create tekrar çalışır):
+    // önceki oturumun yok edilmiş nesnelerine dokunmamak için tüm referansları sıfırla.
+    // (Eğitim → prolog → mesai geçişinde eski balon yazısına setText → hata → Phaser döngüsü durup oyun donuyordu.)
+    this.bossUi = new Map();
+    this.bubbleTexts = [];
+    this.floatTexts = [];
+    this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
+    this.bannerTimer = undefined;
   }
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim

@@ -718,6 +718,9 @@ try {
       dt = 1 / 20,
       r = { phases: [], minHp: 1, zombies: 0, banners: [] };
     G.events.on('banner', (m) => r.banners.push(m.title));
+    // UI balon yazısı üretsin: sahne yeniden başlayınca eski (yok edilmiş) yazıya dokunmamalı (iOS donma hatası)
+    G.say(p, 'Kulaklığım nerede?!', 5, 'hero');
+    await new Promise((res) => setTimeout(res, 200));
     for (let f = 0; f < 20 * 120 && !G.over; f++) {
       G.joy = { ox: 0, oy: 0, x: 60, y: 0 };
       G.step(dt);
@@ -731,6 +734,10 @@ try {
     await new Promise((res) => setTimeout(res, 300));
     const G2 = g.scene.getScene('Game');
     r.realShift = g.scene.isActive('Game') && !G2.tutorial;
+    const f0 = g.loop.frame;
+    G2.say(G2.p, 'Mesai başladı.', 3, 'hero');
+    await new Promise((res) => setTimeout(res, 300));
+    r.uiAlive = g.scene.isActive('UI') && g.loop.frame > f0;
     r.seenTut = JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenTut;
     return r;
   });
@@ -745,6 +752,10 @@ try {
   );
   ok(tut.banners.includes('UYUYAN YOLCULAR UYANDI') && tut.banners.includes('ÜNALAN'), "eğitim banner'ları");
   ok(tut.realShift && tut.seenTut, 'eğitim bitince gerçek mesai başladı, kayda işlendi');
+  ok(
+    tut.uiAlive && !errs.some((e) => e.includes('drawImage')),
+    'yeniden başlayan UI eski balon yazısına dokunmuyor',
+  );
   // ses efektleri gerçekten çalındı mı: faks (zap), kaşe (boom), eşya (pickup), vuruş, puan, hasar, terfi.
   // Efektler gerçek zamana göre sınırlı (ör. vuruş 0,06 sn'de bir), bu yüzden adımlar gerçek zamana yayılır.
   await freshTitle();
