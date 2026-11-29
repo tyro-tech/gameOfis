@@ -100,5 +100,5 @@ Mermi güncellemesi (`updShots` 437–450) → `systems/projectiles.ts`: `update
 - **Gerçek cihaz:** imzalama için Apple Developer hesabı ve kesin `appId` (yayıncı hesabı açık sorusu). Şu an yalnızca simülatörde derleniyor.
 - **Pixel art:** freelance/AI kararı sonrası atlas aynı kare adlarıyla değişir; ikonlar `npm run game:icons` ile yeniden üretilir.
 - **Android:** `npx cap add android` (Android Studio gerekir).
-- **Duraklatma ekranı ve ayarlar paneli** (prototipte var: pause, kit listesi): Phaser'da henüz yok.
+- ~~Duraklatma ekranı~~ ✅ (kahve molası: kit listesi, ses/titreşim; arka plana alınınca otomatik). Ses: CC0 efekt + müzik ✅ (`game/src/assets/audio/SOURCES.md`).
 - **Performans ölçümü** gerçek iPhone'da (ENGINEERING §5 bütçesi).
