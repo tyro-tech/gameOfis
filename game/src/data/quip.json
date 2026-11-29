@@ -2,7 +2,7 @@
   "pinar": {
     "boss": [
       "Bu toplantıya kamera kapalı katılıyorum.",
-      "Bu seviye LinkedIn'de yazmıyordu.",
+      "Yapay zekâ bunun kolay olduğunu söyledi.",
       "Bunu oryantasyonda söylemediler.",
       "Kameramı kapatabilir miyim?"
     ],
@@ -10,57 +10,68 @@
       "Şarjım %3, ruhum %1.",
       "Bir mental health day hakkım var mı?",
       "Bugün kendime iyi davranamıyorum.",
-      "Pil tasarrufu modundayım."
+      "Pil tasarrufu modundayım.",
+      "Yayını kapatıyorum. Şaka, açık kalsın."
     ],
     "lvl": [
-      "Terfi! LinkedIn'e yazıyorum.",
+      "Terfi! Yayında söyleyeceğim.",
       "Unvan değişti, maaş aynı.",
       "Junior'dan junior plus'a.",
       "Yeni unvan, eski kahve.",
-      "Story atmalık terfi."
+      "Story atmalık terfi.",
+      "Terfi dilekçemi yapay zekâ yazdı."
     ],
     "cay": [
       "Latte değil ama olur.",
       "Teşekkürler Murat Bey!",
       "Murat Bey, sizi takip ediyorum.",
-      "Çay güzel. Hayat değil."
+      "Çay güzel. Hayat değil.",
+      "Murat Bey yayına çıksa rekor kırar."
     ],
     "evo": [
       "Evrim geçirdim, maaşım geçirmedi.",
-      "Upgrade! LinkedIn'e \"lifelong learner\" yazıyorum.",
+      "Yeni sürüm ben. Yayında duyurdum.",
       "Kişisel gelişim. Gerçekten."
     ],
     "streak": [
       "Bu performans değerlendirmede yazsın.",
       "Bunun sertifikası var mı?",
       "Bugün ana karakter benim.",
-      "Bunu çeken var mı? Biri çeksin."
+      "Bunu çeken var mı? Biri çeksin.",
+      "Klip alın. Bu kısım klip."
     ],
     "start": [
       "Günaydın. Ruhumu turnikede okuttum, geçmedi.",
       "09:00. Asgari ücret, maksimum beklenti.",
-      "Kartal Yuvası. Kartal yok, yuva yok, mesai var."
+      "Kartal Yuvası. Kartal yok, yuva yok, mesai var.",
+      "Yayını açtım. Mesaiyi sonra açarım."
     ],
     "hurt": [
       "Bu da performans primime yansımaz.",
       "Mobbing değil, \"yoğun dönem\".",
       "İK \"aile gibiyiz\" dedi. Haklı, kimse kimseyi seçmedi.",
       "Sınırlarım ihlal edildi.",
-      "Bunu terapistime anlatacağım."
+      "Bunu terapistime anlatacağım.",
+      "Bunu yapay zekâya sormamıştım."
     ],
-    "crowd": ["Açık ofis: herkes yakın, kimse faydalı değil.", "Bu kalabalık toplantı değildir umarım."],
+    "crowd": [
+      "Açık ofis: herkes yakın, kimse faydalı değil.",
+      "Bu kalabalık toplantı değildir umarım.",
+      "Bu kadar izleyici yayında olsa keşke."
+    ],
     "idle": [
       "Çalışıyormuş gibi durmak da bir yetkinlik.",
       "Durdum. Hayallerim de durdu.",
       "Kendime beş dakika. Kariyerden.",
-      "Molaya alındım. Sistem tarafından."
+      "Molaya alındım. Sistem tarafından.",
+      "Prompt yolladım. Buna iş deniyor."
     ],
     "late": [
       "17:30. Herkes meşgul görünme moduna geçti.",
       "Son yarım saat. Müdürün aklına bir şey gelmesin."
     ],
     "bossdown": [
-      "Bunu LinkedIn'e \"liderlik deneyimi\" diye yazıyorum.",
+      "Bunu özgeçmişe \"liderlik\" diye yazıyorum.",
       "Kazandım. Maaşım yine aynı.",
       "Rol model oldum. Kimse görmedi."
     ],

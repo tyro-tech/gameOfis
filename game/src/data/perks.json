@@ -2,20 +2,24 @@
   "_": "Karaktere özel terfi kartları (ayrıcalık). max: en çok seviye; desc: seviye başına (0'dan). Etkiler GameScene'de (perk()).",
   "pinar": {
     "story": {
-      "name": "Story Modu",
-      "icon": "📱",
+      "name": "Yayın Açık",
+      "icon": "🔴",
       "max": 3,
       "desc": [
-        "Devirdiğin her düşman 0,5 sn hız verir: +%20. Seri bozulmasın.",
-        "Seri hızı +%30.",
-        "Seri hızı +%40. Takipçiler izliyor."
+        "Devirdiğin her düşman 0,5 sn hız verir: +%20. Yayın kesilmesin.",
+        "Seri hızı +%30. İzleyici sayısı: 3.",
+        "Seri hızı +%40. Biri bağış attı."
       ]
     },
-    "marka": {
-      "name": "Kişisel Marka",
-      "icon": "✨",
+    "prompt": {
+      "name": "Prompt Mühendisi",
+      "icon": "🤖",
       "max": 3,
-      "desc": ["Puanlar +%15. Profil fotoğrafı değişti.", "Puanlar +%30.", "Puanlar +%45. Artık bir marka."]
+      "desc": [
+        "Puanlar +%15. İşi yapay zekâ yapar, terfiyi sen alırsın.",
+        "Puanlar +%30. Prompt'u da yapay zekâ yazıyor.",
+        "Puanlar +%45. Toplantılara artık ajanın giriyor."
+      ]
     },
     "sinir": {
       "name": "Sınır Koyuyorum",
