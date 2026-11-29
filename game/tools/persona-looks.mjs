@@ -226,22 +226,26 @@ export function patchLooks() {
     b.r(x, y + h + 1, 5, 1, C.bsole);
   }
   /**
-   * Ice latte, sol üst köşesi (x, y): 4×6 şeffaf plastik bardak, kapak + kıvrık yeşil pipet.
-   * Kenarlar şeffaf plastik (sol üst parlak), içte üstte espresso, ortada karışım + buz, altta süt.
+   * Ice latte, sol üst köşesi (x, y): 5×7 şeffaf plastik bardak (altı daralır), kubbe kapak + yeşil pipet.
+   * Kenarlar şeffaf plastik (sol üst parlak); içte üstte koyu espresso, ortada karamel karışım + buz, altta süt.
+   * Cenk 2026-11-30: "latte belli olmuyor" → 4×6'dan büyüdü, katmanlar daha kontrastlı, kol dışarı açıldı.
    */
   function latte(b, x, y) {
+    b.s(x + 3, y - 5, C.straw);
     b.s(x + 3, y - 4, C.straw);
     b.s(x + 2, y - 3, C.straw);
-    b.s(x + 2, y - 2, C.straw);
-    b.r(x, y - 1, 4, 1, C.lid);
-    b.r(x, y, 4, 6, C.plastic);
-    b.r(x + 1, y, 2, 1, C.espresso);
-    b.r(x + 1, y + 1, 2, 1, C.espresso);
-    b.r(x + 1, y + 2, 2, 1, C.latte);
-    b.s(x + 1, y + 2, C.ice);
-    b.r(x + 1, y + 3, 2, 2, C.milkL);
+    b.r(x + 1, y - 2, 3, 1, C.lid);
+    b.r(x, y - 1, 5, 1, C.lid);
+    b.r(x, y, 5, 6, C.plastic);
+    b.r(x + 1, y + 6, 3, 1, C.plastic);
+    b.r(x + 1, y, 3, 2, C.espresso);
+    b.r(x + 1, y + 2, 3, 2, C.latte);
+    b.s(x + 2, y + 2, C.ice);
+    b.s(x + 1, y + 3, C.ice);
+    b.r(x + 1, y + 4, 3, 2, C.milkL);
     b.s(x, y, C.plasticH);
     b.s(x, y + 1, C.plasticH);
+    b.s(x, y + 2, C.plasticH);
   }
 
   DEF.pinar.draw = function pinar(b, p) {
@@ -254,19 +258,20 @@ export function patchLooks() {
     const sx = 12 + lean,
       sy = 16 + y;
     if (ba === 'hold' || ba === 'swing') {
-      const hx = 9 + lean + (p.sw || 0),
-        hy = 22 + y;
+      // kol gövdeden açık (dirsek dışarı), el bel hizasında: bardak gövdenin önünde değil yanında, zeminle çevrili
+      const hx = 7 + lean + (p.sw || 0),
+        hy = 19 + y;
       line(b, sx, sy, hx + 1, hy - 1, C.blazerS, 2);
+      if (p.cup !== false) latte(b, hx - 4, hy - 3);
       b.r(hx, hy, 2, 2, C.skin);
-      if (p.cup !== false) latte(b, hx - 4, hy - 2);
     } else if (ba === 'wind') {
       line(b, sx, sy, 9 + lean, 11 + y, C.blazerS, 2);
+      latte(b, 4 + lean, 6 + y);
       b.r(8 + lean, 9 + y, 2, 2, C.skin);
-      latte(b, 4 + lean, 5 + y);
     } else if (ba === 'wind2') {
       line(b, sx, sy, 8 + lean, 10 + y, C.blazerS, 2);
+      latte(b, 3 + lean, 5 + y);
       b.r(7 + lean, 8 + y, 2, 2, C.skin);
-      latte(b, 3 + lean, 4 + y);
     } else if (ba === 'release') {
       line(b, sx, sy, 21, 8 + y, C.blazerS, 2);
       b.r(22, 7 + y, 2, 2, C.skin);
