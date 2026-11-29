@@ -592,6 +592,23 @@ try {
     r.gameAfterProlog = g.scene.isActive('Game');
     await wait(1200);
     r.music = window.__ofisData.Audio.played.note ?? 0;
+    // mola: saat durur, panel açılır; devam edince saat yürür; arka plana geçince otomatik mola
+    {
+      const G0 = g.scene.getScene('Game'),
+        U0 = g.scene.getScene('UI');
+      G0.pause();
+      const tp = G0.t;
+      await wait(400);
+      r.pause = { frozen: G0.t === tp, panel: !!U0.pauseBox, paused: G0.paused };
+      G0.resume();
+      await wait(400);
+      r.pause.resumed = G0.t > tp && !U0.pauseBox;
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      r.pause.auto = G0.paused;
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      G0.resume();
+    }
     r.seenProlog = JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenProlog;
     const G = g.scene.getScene('Game');
     G.runEvent({ t: G.t, do: 'murat', mid: 'murat', title: 'MURAT BEY ÇAY GETİRDİ', sub: '' });
@@ -649,6 +666,10 @@ try {
   );
 
   ok(flow.music > 0, `müzik çalıyor (${flow.music} nota planlandı)`);
+  ok(
+    flow.pause.frozen && flow.pause.panel && flow.pause.resumed && flow.pause.auto,
+    `mola: saat durdu, panel açıldı, devam edince yürüdü, arka planda otomatik mola (${JSON.stringify(flow.pause)})`,
+  );
 
   // --- Dilim 7: metrobüs eğitimi + ses ---
   // ilk gün, eğitim görülmemiş: prologun 3 paneli → "Metrobüse bin" → eğitim

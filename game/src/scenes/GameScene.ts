@@ -183,6 +183,8 @@ export class GameScene extends Phaser.Scene {
   manual = false;
   /** ara sahne oynarken dünya durur */
   cutting = false;
+  /** mola (duraklatma): dünya, saat ve müzik durur */
+  paused = false;
   private timeline!: EventTimeline;
   t = 0;
   rt = 0;
@@ -376,6 +378,23 @@ export class GameScene extends Phaser.Scene {
       this.spawnT = 1e9;
       this.tut = startTutorial(this);
     }
+    this.paused = false;
+    // ESC / P: mola aç-kapa · uygulama arka plana geçince (telefon kilidi, gelen arama) otomatik mola
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (this.paused) this.resume();
+        else this.pause();
+      }
+    };
+    const onVis = () => {
+      if (document.hidden) this.pause();
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('visibilitychange', onVis);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onVis);
+    });
     this.scene.launch('UI', { game: this });
   }
 
@@ -780,14 +799,14 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- kare ----------
   update(_: number, ms: number) {
-    if (!this.over && !this.choosing && !this.cutting && !this.manual)
+    if (!this.over && !this.choosing && !this.cutting && !this.paused && !this.manual)
       this.loop.advance(ms, (dt) => {
-        if (!this.over && !this.choosing && !this.cutting) this.step(dt);
+        if (!this.over && !this.choosing && !this.cutting && !this.paused) this.step(dt);
       });
     else this.loop.reset();
     this.render();
     Audio.music({
-      playing: !this.over && !this.cutting && !this.manual,
+      playing: !this.over && !this.cutting && !this.paused && !this.manual,
       boss: this.bosses.some((b) => !b.dead && !b.seg),
       choosing: this.choosing,
       hold: this.hold,
@@ -1374,6 +1393,18 @@ export class GameScene extends Phaser.Scene {
         next: { scene: 'Game', data: { persona } },
       });
     else this.scene.restart({ persona, manual: this.manual });
+  }
+  /** Mola: terfi kartı, ara sahne ya da mesai sonu açıkken açılmaz (prototip gibi). */
+  pause() {
+    if (this.over || this.choosing || this.cutting || this.paused) return;
+    this.paused = true;
+    this.joy = null;
+    this.events.emit('paused');
+  }
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.events.emit('resumed');
   }
   /** Kartları yeniden çek (run başına Özlük Hakları kadar). */
   reroll() {

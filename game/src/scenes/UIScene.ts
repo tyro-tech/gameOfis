@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { Haptic } from '../platform/haptics';
+import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
 import { BOSSC, ED, EVOS, PD, WD, clockStr } from '../data';
 import { Save } from '../systems/save';
@@ -33,6 +35,7 @@ export class UIScene extends Phaser.Scene {
     { name: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image; dist: Phaser.GameObjects.Text }
   >();
   private intro?: Phaser.GameObjects.Container;
+  private pauseBox?: Phaser.GameObjects.Container;
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
@@ -88,7 +91,7 @@ export class UIScene extends Phaser.Scene {
       color: '#e6b422',
     });
     this.kills = this.add
-      .text(W - 14, 36, '☠ 0', {
+      .text(W - 60, 36, '☠ 0', {
         fontFamily: FONT_PIX,
         fontSize: '15px',
         color: COL.ink,
@@ -96,6 +99,15 @@ export class UIScene extends Phaser.Scene {
         padding: { x: 8, y: 3 },
       })
       .setOrigin(1, 0);
+    // mola düğmesi (sağ üst)
+    const pb = this.add
+      .rectangle(W - 14, 36, 38, 30, 0x000000, 0.6)
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+    pb.on('pointerup', () => this.g.pause());
+    this.add
+      .text(W - 33, 51, 'II', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.ink })
+      .setOrigin(0.5);
     // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
     for (const o of this.children.list.slice(hud0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
@@ -138,6 +150,17 @@ export class UIScene extends Phaser.Scene {
         .on('pointerup', () => this.g.tutDone(false));
     const onIntro = (m: { type: string; name: string; time: string; quote: string }) => this.showBossIntro(m);
     this.g.events.on('bossintro', onIntro);
+    const onPaused = () => this.showPause(),
+      onResumed = () => {
+        this.pauseBox?.destroy();
+        this.pauseBox = undefined;
+      };
+    this.g.events.on('paused', onPaused);
+    this.g.events.on('resumed', onResumed);
+    this.events.once('shutdown', () => {
+      this.g.events.off('paused', onPaused);
+      this.g.events.off('resumed', onResumed);
+    });
     this.events.once('shutdown', () => this.g.events.off('bossintro', onIntro));
     this.bossG = this.add.graphics().setDepth(5);
     this.g.events.on('chosen', onChosen);
@@ -468,6 +491,90 @@ export class UIScene extends Phaser.Scene {
     }
   }
   /** Mesai sonu: "MESAİ TUTANAĞI" ya da "FESİH BİLDİRİMİ" (prototipteki #over memo). */
+  /** Silah ve pasif ikonları + seviye (evrim ★). */
+  private kitLine() {
+    const g = this.g;
+    return [
+      ...Object.entries(g.w).map(([id, lv]) => `${WD[id].icon}${WD[id].evo ? '★' : lv}`),
+      ...Object.entries(g.pas).map(([id, lv]) => `${PD[id].icon}${lv}`),
+    ].join('  ');
+  }
+
+  /** Mola ekranı — prototipteki #pause: "MOLA · saat", "Kahve molası", silahlar, Devam et / Ana menü (+ ses, titreşim). */
+  private showPause() {
+    const { width: W, height: H } = this.scale,
+      cw = Math.min(390, W - 24),
+      left = -cw / 2 + 18,
+      inner = cw - 36,
+      ink = COL.paperInk;
+    this.pauseBox?.destroy();
+    const c = this.add.container(W / 2, 0).setDepth(30);
+    this.pauseBox = c;
+    c.add(
+      this.add
+        .rectangle(-W / 2, 0, W, H, 0x0e0c16, 0.86)
+        .setOrigin(0)
+        .setInteractive(),
+    );
+    const parts: Phaser.GameObjects.Text[] = [];
+    let y = 18;
+    const put = (o: Phaser.GameObjects.Text, gap = 6) => {
+      o.setY(y);
+      parts.push(o);
+      y += o.height + gap;
+    };
+    put(
+      this.add.text(left, 0, `MOLA · ${this.g.tutorial ? '06:20' : clockStr(this.g.t)}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '11px',
+        fontStyle: '800',
+        color: '#6b6480',
+      }),
+    );
+    put(this.add.text(left, 0, 'Kahve molası', { fontFamily: FONT_PIX, fontSize: '26px', color: ink }), 8);
+    put(
+      this.add.text(left, 0, 'Oyun durdu. Zombiler de bekliyor; onlar da kahvelerini alıyor.', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: '#3c3650',
+        wordWrap: { width: inner },
+      }),
+      12,
+    );
+    put(
+      this.add.text(left, 0, this.kitLine(), { fontSize: '14px', color: ink, wordWrap: { width: inner } }),
+      14,
+    );
+    // ses ve titreşim (telefonda oyun içinden kapatılabilsin)
+    const toggles = this.add.text(left, y, '', {
+      fontFamily: FONT_BODY,
+      fontSize: '13px',
+      fontStyle: '700',
+      color: ink,
+    });
+    const setT = () =>
+      toggles.setText(
+        `🔊 Ses: ${Audio.muted ? 'kapalı' : 'açık'}      📳 Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`,
+      );
+    setT();
+    toggles.setInteractive({ useHandCursor: true }).on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (p.x - (W / 2 + left) < toggles.width / 2) Audio.muted = !Audio.muted;
+      else Haptic.on = !Haptic.on;
+      setT();
+    });
+    parts.push(toggles);
+    y += 30;
+    const bh = y + 120,
+      top = Math.max(12 + insets().top, (H - bh) / 2);
+    c.add(this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0));
+    for (const o of parts) o.setY(o.y + top);
+    c.add(parts);
+    c.add(button(this, 0, top + bh - 96, inner, 48, 'DEVAM ET', () => this.g.resume()));
+    const menu = button(this, 0, top + bh - 40, inner, 40, 'Ana menü', () => toTitle(this), false);
+    (menu.list.find((o) => o instanceof Phaser.GameObjects.Text) as Phaser.GameObjects.Text).setColor(ink);
+    c.add(menu);
+  }
+
   private showOver(r: OverMsg) {
     const { width: W, height: H } = this.scale,
       cw = Math.min(390, W - 24),
@@ -564,10 +671,7 @@ export class UIScene extends Phaser.Scene {
       10,
     );
     // kit
-    const kit = [
-      ...Object.entries(g.w).map(([id, lv]) => `${WD[id].icon}${WD[id].evo ? '★' : lv}`),
-      ...Object.entries(g.pas).map(([id, lv]) => `${PD[id].icon}${lv}`),
-    ].join('  ');
+    const kit = this.kitLine();
     put(this.add.text(left, 0, kit, { fontSize: '14px', color: ink, wordWrap: { width: inner } }), 14);
     const bh = y + 124;
     const top = Math.max(12 + insets().top, (H - bh) / 2);
