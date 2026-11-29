@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { EVOS, PD, WD, clockStr } from '../data';
+import { BOSSC, ED, EVOS, PD, WD, clockStr } from '../data';
 import { Save } from '../systems/save';
-import type { BannerMsg, GameScene, Option } from './GameScene';
+import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
@@ -10,6 +10,13 @@ export class UIScene extends Phaser.Scene {
   private clock!: Phaser.GameObjects.Text;
   private lvl!: Phaser.GameObjects.Text;
   private kills!: Phaser.GameObjects.Text;
+  /** boss isim plakaları ve ekran dışı okları */
+  private bossG!: Phaser.GameObjects.Graphics;
+  private bossUi = new Map<
+    Enemy,
+    { name: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image; dist: Phaser.GameObjects.Text }
+  >();
+  private intro?: Phaser.GameObjects.Container;
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
@@ -72,6 +79,10 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('levelup', onLevel);
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
+    const onIntro = (m: { type: string; name: string; time: string; quote: string }) => this.showBossIntro(m);
+    this.g.events.on('bossintro', onIntro);
+    this.events.once('shutdown', () => this.g.events.off('bossintro', onIntro));
+    this.bossG = this.add.graphics().setDepth(5);
     this.g.events.on('chosen', onChosen);
     // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
     this.events.once('shutdown', () => {
@@ -85,12 +96,162 @@ export class UIScene extends Phaser.Scene {
     const p = this.g.p;
     if (!p) return;
     this.clock.setText(clockStr(this.g.t));
+    // boss varken saat kırmızı; 17:55 Müdürü saati durdurunca turuncu yanıp söner
+    const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
+    this.clock.setColor(
+      this.g.hold
+        ? Math.floor(this.time.now / 300) % 2
+          ? '#ff9a3c'
+          : COL.ink
+        : anyBoss
+          ? '#ff5d73'
+          : COL.ink,
+    );
+    this.drawBossUi();
     this.lvl.setText('SV ' + p.level);
     this.kills.setText('☠ ' + p.kills);
     this.xp.width = (this.scale.width - 26) * Math.min(1, p.xp / p.xpNext);
     this.hp.width = 118 * Math.max(0, p.hp / p.maxHp);
     this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
   }
+  /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
+  private showBossIntro(m: { type: string; name: string; time: string; quote: string }) {
+    const { width: W, height: H } = this.scale;
+    this.intro?.destroy();
+    const bc = BOSSC[m.type] ?? '#ff5d73',
+      bcN = parseInt(bc.slice(1), 16),
+      cw = Math.min(400, W - 24);
+    const k = this.add.text(-cw / 2 + 108, 0, `BOSS · ${m.time}`, {
+      fontFamily: FONT_BODY,
+      fontSize: '11px',
+      fontStyle: '800',
+      color: bc,
+    });
+    const name = this.add.text(-cw / 2 + 108, 0, m.name, {
+      fontFamily: FONT_PIX,
+      fontSize: '22px',
+      color: '#ffffff',
+    });
+    const q = this.add.text(-cw / 2 + 108, 0, m.quote, {
+      fontFamily: FONT_BODY,
+      fontSize: '12.5px',
+      color: '#d9d3e6',
+      wordWrap: { width: cw - 124 },
+    });
+    const h = Math.max(108, 14 + k.height + 2 + name.height + 4 + q.height + 14);
+    let y = -h / 2 + 14;
+    k.setY(y);
+    y += k.height + 2;
+    name.setY(y);
+    y += name.height + 4;
+    q.setY(y);
+    const bg = this.add.rectangle(0, 0, cw, h, 0x0c0914, 0.94).setStrokeStyle(3, bcN);
+    const fr = this.textures.getFrame('sp', `${ED[m.type].spr}_0`);
+    const sc = fr ? Math.floor(Math.min(84 / fr.width, 84 / fr.height)) || 1 : 1;
+    const img = this.add
+      .image(-cw / 2 + 56, 0, 'sp', `${ED[m.type].spr}_0`)
+      .setScale(sc)
+      .setOrigin(0.5);
+    const c = this.add
+      .container(W / 2, H * 0.38, [bg, img, k, name, q])
+      .setDepth(15)
+      .setScale(0.85)
+      .setAlpha(0);
+    this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 220, ease: 'Back.Out' });
+    this.time.delayedCall(2600, () =>
+      this.tweens.add({ targets: c, alpha: 0, scale: 0.9, duration: 300, onComplete: () => c.destroy() }),
+    );
+    this.intro = c;
+  }
+
+  /** Boss ekrandaysa adı + can çubuğu; ekran dışındaysa kenarda boss renginde ok, ikon ve mesafe. */
+  private drawBossUi() {
+    const g = this.bossG,
+      cam = this.g.cameras.main,
+      wv = cam.worldView,
+      z = cam.zoom,
+      { width: W, height: H } = this.scale,
+      mT = 150,
+      mB = 110,
+      mS = 34;
+    g.clear();
+    const alive = new Set<Enemy>();
+    for (const e of this.g.bosses) {
+      if (e.dead || e.seg) continue;
+      alive.add(e);
+      const sc = ED[e.type].sc ?? 1,
+        bc = BOSSC[e.type] ?? '#ff5d73',
+        bcN = parseInt(bc.slice(1), 16);
+      let ui = this.bossUi.get(e);
+      if (!ui) {
+        ui = {
+          name: this.add
+            .text(0, 0, e.name ?? '', { fontFamily: FONT_PIX, fontSize: '10px', color: bc })
+            .setOrigin(0.5, 1)
+            .setDepth(6),
+          icon: this.add.image(0, 0, 'sp', `${ED[e.type].spr}_0`).setDepth(6),
+          dist: this.add
+            .text(0, 0, '', {
+              fontFamily: FONT_PIX,
+              fontSize: '10px',
+              color: bc,
+              stroke: '#0a0812',
+              strokeThickness: 3,
+            })
+            .setOrigin(0.5, 0)
+            .setDepth(6),
+        };
+        this.bossUi.set(e, ui);
+      }
+      const sx = (e.x - wv.x) * z,
+        sy = (e.y - 14 * sc - wv.y) * z;
+      const on = sx > mS && sx < W - mS && sy > mT * 0.6 && sy < H - mB * 0.6;
+      ui.name.setVisible(on);
+      ui.icon.setVisible(!on);
+      ui.dist.setVisible(!on);
+      if (on) {
+        const w = 70,
+          y = (e.y - 46 * sc - wv.y) * z;
+        g.fillStyle(0x0a0812, 0.75).fillRoundedRect(sx - w / 2 - 4, y - 16, w + 8, 24, 6);
+        ui.name.setPosition(sx, y - 2);
+        g.fillStyle(0xffffff, 0.15).fillRect(sx - w / 2, y - 1, w, 4);
+        g.fillStyle(bcN, 1).fillRect(sx - w / 2, y - 1, w * Math.max(0, e.hp / e.maxhp), 4);
+      } else {
+        const cx = W / 2,
+          cy = H / 2,
+          a = Math.atan2(sy - cy, sx - cx),
+          ca = Math.cos(a),
+          sa = Math.sin(a);
+        const tx = Math.abs(ca) > 1e-3 ? (W / 2 - mS) / Math.abs(ca) : 1e9,
+          ty = sa < 0 ? (cy - mT) / Math.abs(sa) : (H - cy - mB) / Math.max(1e-3, Math.abs(sa));
+        const t = Math.min(tx, ty),
+          ax = cx + ca * t,
+          ay = cy + sa * t,
+          r = 20 * (1 + 0.12 * Math.sin(this.time.now / 125));
+        const tip = (d: number, off: number) =>
+          [ax + Math.cos(a) * d - Math.sin(a) * off, ay + Math.sin(a) * d + Math.cos(a) * off] as const;
+        const [x1, y1] = tip(r + 12, 0),
+          [x2, y2] = tip(r - 2, -9),
+          [x3, y3] = tip(r - 2, 9);
+        g.fillStyle(bcN, 1).fillTriangle(x1, y1, x2, y2, x3, y3);
+        g.fillStyle(0x0a0812, 0.9).fillCircle(ax, ay, r);
+        g.lineStyle(3, bcN, 1).strokeCircle(ax, ay, r);
+        const f = ui.icon.frame;
+        ui.icon.setPosition(ax, ay).setScale((r * 1.5) / Math.max(f.width, f.height));
+        ui.dist
+          .setPosition(ax, ay + r + 4)
+          .setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m`);
+      }
+    }
+    for (const [e, ui] of this.bossUi)
+      if (!alive.has(e)) {
+        ui.name.destroy();
+        ui.icon.destroy();
+        ui.dist.destroy();
+        this.bossUi.delete(e);
+      }
+  }
+
   /** Prototipteki #banner: altta kâğıt kutu, "OF!İŞ · BİLDİRİM" + saat, başlık, alt metin; 3,4 sn. */
   private showBanner(m: BannerMsg) {
     const { width: W, height: H } = this.scale;

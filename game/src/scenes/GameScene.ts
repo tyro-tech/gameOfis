@@ -1,5 +1,17 @@
 import Phaser from 'phaser';
-import { ED, PERSONA, SAY, T_END, WD, DAYRULE, ease, xpNeed, type DayEvent, type PersonaId } from '../data';
+import {
+  BOSSC,
+  ED,
+  PERSONA,
+  SAY,
+  T_END,
+  WD,
+  DAYRULE,
+  ease,
+  xpNeed,
+  type DayEvent,
+  type PersonaId,
+} from '../data';
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
 import { weaponFn, IMPLEMENTED } from '../systems/weapons';
@@ -22,6 +34,14 @@ import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } f
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech } from '../systems/speech';
 import { Office } from '../systems/office';
+import {
+  bossAI,
+  spawnBoss,
+  syncBossProjectiles,
+  updateBossProjectiles,
+  type Band,
+  type EnemyBullet,
+} from '../systems/bosses';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -70,6 +90,27 @@ export interface Enemy {
   /** dakika: bir sonraki dondurmaya izin verilen an; kıdemli: bir sonraki lafın anı */
   fz?: number;
   auT?: number;
+  // ---- boss alanları (systems/bosses.ts) ----
+  name?: string;
+  /** GM: atılma sayacı, hazırlanma ve atılma süreleri, atılma yönü */
+  ct?: number;
+  wind?: number;
+  dash?: number;
+  ddx?: number;
+  ddy?: number;
+  /** genel zamanlayıcılar: çağırma (st), atış (shotT), laf (sayT) */
+  st?: number;
+  shotT?: number;
+  sayT?: number;
+  /** Bedo: silah başına vuruş sayısı ve bağışıklık süresi; yarı canda öfke */
+  learn?: Record<string, number>;
+  imm?: Record<string, number>;
+  angry?: boolean;
+  /** Kuyruk: başın izi ve segmentler; segment ise başı */
+  path?: [number, number][];
+  segs?: Enemy[];
+  seg?: boolean;
+  head?: Enemy;
 }
 export interface Player {
   x: number;
@@ -146,6 +187,13 @@ export class GameScene extends Phaser.Scene {
   ps!: Phaser.GameObjects.Sprite;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
+  /** düşman mermileri ve Çan Eğrisi bantları */
+  ebul: EnemyBullet[] = [];
+  bands: Band[] = [];
+  /** boss girişinde ağır çekim süresi (sn, dünya ×0,3) */
+  slowmo = 0;
+  /** 17:55 Müdürü ayaktayken saat durur */
+  hold = false;
   gems: {
     x: number;
     y: number;
@@ -214,6 +262,10 @@ export class GameScene extends Phaser.Scene {
       options: [],
       en: [],
       bosses: [],
+      ebul: [],
+      bands: [],
+      slowmo: 0,
+      hold: false,
       gems: [],
       bank: 0,
       w: P.start2 ? { [P.start]: 1, [P.start2]: 1 } : { [P.start]: 1 },
@@ -377,6 +429,20 @@ export class GameScene extends Phaser.Scene {
       spr,
     };
     if (d.thief) e.stolen = 0;
+    if (e.boss)
+      Object.assign(e, {
+        name: d.name,
+        ct: 3,
+        wind: 0,
+        dash: 0,
+        st: 4,
+        learn: {},
+        imm: {},
+        sayT: 2,
+        path: [],
+        segs: [],
+        shotT: 3,
+      });
     if (e.boss) this.bosses.push(e);
     this.en.push(e);
     return e;
@@ -449,7 +515,9 @@ export class GameScene extends Phaser.Scene {
       case 'murat':
         spawnMurat(this);
         break;
-      // TODO(dilim 4): boss
+      case 'boss':
+        spawnBoss(this, ev.type!, ev.time ?? '', ev.quote ?? '');
+        break;
       default:
         break;
     }
@@ -506,7 +574,19 @@ export class GameScene extends Phaser.Scene {
   /** Prototipteki hitEnemy: rastgele ±%10, Torpilli zırhı (sersemken yok), geri itme, hasar yazısı, istatistik. */
   hit(e: Enemy, dmg: number, kx: number, ky: number, wid: string, quiet = false) {
     if (e.dead) return;
-    // TODO(dilim 4): Bedo öğrenme/bağışıklık (wid ile).
+    // Bedo aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık olur
+    if (e.type === 'bedo' && wid) {
+      if ((e.imm![wid] ?? 0) > 0) {
+        if (this.rng.next() < 0.2) this.floatText(e.x, e.y - 34, 'ÖĞRENDİ', '#4fd3ff');
+        return;
+      }
+      e.learn![wid] = (e.learn![wid] ?? 0) + 1;
+      if (e.learn![wid] > 28) {
+        e.imm![wid] = 12;
+        e.learn![wid] = 0;
+        this.enemySay(e, `Bunu öğrendim. (${WD[wid]?.name ?? wid})`);
+      }
+    }
     let d = dmg * this.p.dmgMul * (0.9 + this.rng.next() * 0.2);
     const armor = ED[e.type].armor;
     if (armor && !(e.stun > 0)) {
@@ -515,7 +595,7 @@ export class GameScene extends Phaser.Scene {
     }
     e.hp -= d;
     e.flash = 0.08;
-    if (!e.boss && !e.line && (kx || ky)) {
+    if (!e.boss && !e.line && !e.seg && (kx || ky)) {
       const L = Math.hypot(kx, ky) || 1;
       e.kbx += (kx / L) * 60;
       e.kby += (ky / L) * 60;
@@ -579,8 +659,15 @@ export class GameScene extends Phaser.Scene {
         );
       this.floatText(e.x, e.y - 30, 'Para iade!', '#5be0a3');
     }
-    // TODO(dilim 4): boss zarfı
-    if (!e.boss) rollDrop(this, e.x, e.y);
+    if (e.boss) {
+      this.dropPick('zarf', e.x, e.y);
+      for (let i = 0; i < 10; i++)
+        this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, 10);
+      this.cameras.main.shake(400, 0.008);
+      this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
+      this.speech.quip('bossdown', 0.8);
+      if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
+    } else rollDrop(this, e.x, e.y);
     if (this.gems.length > 300) {
       const g = this.gems.shift()!;
       this.bank += g.v;
@@ -604,7 +691,7 @@ export class GameScene extends Phaser.Scene {
   enemySay(e: Enemy, text?: string) {
     const L = SAY[e.type];
     if (!text && !L) return;
-    this.say(e, text ?? this.rng.pick(L));
+    this.say(e, text ?? this.rng.pick(L), e.boss ? 3 : 2.6, e.boss ? 'boss' : 'enemy');
     this.speech.reply(e.type);
   }
   damagePlayer(d: number) {
@@ -639,8 +726,13 @@ export class GameScene extends Phaser.Scene {
   step(dt: number) {
     const p = this.p,
       hp0 = p.hp;
+    if (this.slowmo > 0) {
+      this.slowmo -= dt;
+      dt *= 0.3;
+    }
     this.rt += dt;
-    this.t += dt * this.scale_;
+    this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead);
+    this.t += this.hold ? 0 : dt * this.scale_;
     for (const ev of this.timeline.due(this.t)) {
       this.runEvent(ev);
       if (this.over) return;
@@ -702,6 +794,7 @@ export class GameScene extends Phaser.Scene {
     updateBeams(this, dt);
     updatePosts(this, dt);
     updatePuddles(this, dt);
+    updateBossProjectiles(this, dt);
     this.updEnemies(dt);
     this.updGems(dt);
     updatePicks(this, dt);
@@ -743,7 +836,10 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
       if (e.slow > 0) e.slow -= dt;
-      if (e.line) {
+      if (e.seg) {
+        // kuyruk segmenti: konumu başın izinden gelir (bossAI); baş ölünce sessizce gider
+        if (e.head!.dead) this.kill(e, true);
+      } else if (e.line) {
         e.x += e.line.vx * dt;
         e.y += e.line.vy * dt;
         e.life! -= dt;
@@ -813,8 +909,13 @@ export class GameScene extends Phaser.Scene {
         const sp = e.spd * (e.slow > 0 ? 0.55 : 1);
         let vx = dx * sp,
           vy = dy * sp;
-        // TODO(dilim 4): boss AI (dash/wind)
-        if (!e.boss && e.wob) {
+        if (e.boss) {
+          const m = bossAI(this, e, dt);
+          if (m === 'dash') {
+            vx = e.ddx! * e.spd * 4.5;
+            vy = e.ddy! * e.spd * 4.5;
+          } else if (m === 'wind') vx = vy = 0;
+        } else if (e.wob) {
           const w = Math.sin(e.anim * 5 + e.ph) * 20;
           vx += -dy * w;
           vy += dx * w;
@@ -861,10 +962,10 @@ export class GameScene extends Phaser.Scene {
     for (const a of this.grid.values())
       for (let i = 0; i < a.length; i++) {
         const e = a[i];
-        if (e.dead) continue;
+        if (e.dead || e.seg) continue;
         for (let j = i + 1; j < a.length; j++) {
           const o = a[j];
-          if (o.dead) continue;
+          if (o.dead || o.seg) continue;
           let dx = o.x - e.x,
             dy = o.y - e.y;
           const q = (e.r + o.r) * 0.8,
@@ -910,14 +1011,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, düşman kâğıt. */
-  say(e: Speaker, text: string, t = 2.6, style: 'enemy' | 'hero' | 'npc' = 'enemy') {
+  say(e: Speaker, text: string, t = 2.6, style: 'enemy' | 'hero' | 'npc' | 'boss' = 'enemy') {
     for (const b of this.bubbles)
       if (b.e === e) {
         b.txt.destroy();
         b.t = -1;
       }
     this.bubbles = this.bubbles.filter((b) => b.t > 0);
-    const bg = style === 'hero' ? '#5be0a3' : style === 'npc' ? '#ffd84d' : '#f7f4ea',
+    const bg =
+        style === 'hero'
+          ? '#5be0a3'
+          : style === 'npc'
+            ? '#ffd84d'
+            : style === 'boss'
+              ? (BOSSC[(e as Enemy).type] ?? '#ff5d73')
+              : '#f7f4ea',
       ink = style === 'hero' ? '#0e2a1d' : '#1b1724';
     const txt = this.add
       .text(e.x, e.y - 36, text, {
@@ -941,7 +1049,7 @@ export class GameScene extends Phaser.Scene {
     this.bubbleT -= dt;
     if (this.bubbleT <= 0) {
       this.bubbleT = 1.8 + this.rng.next() * 1.4;
-      const vis = this.en.filter((e) => !e.line && !e.boss && this.onScreen(e, -20));
+      const vis = this.en.filter((e) => !e.line && !e.boss && !e.seg && this.onScreen(e, -20));
       if (vis.length && this.bubbles.length < 3) {
         const e = this.rng.pick(vis),
           L = SAY[e.type];
@@ -963,16 +1071,19 @@ export class GameScene extends Phaser.Scene {
     const p = this.p;
     if (!p) return;
     for (const e of this.en) {
+      const bob = e.type === 'bedo' ? 6 + Math.sin(e.anim * 3) * 2 : 0;
       e.spr
-        .setPosition(Math.round(e.x), Math.round(e.y))
+        .setPosition(Math.round(e.x), Math.round(e.y - bob))
         .setFlipX(e.face < 0)
         .setDepth(e.y);
+      if (e.type === 'bedo' && e.angry && e.spr.anims.currentAnim?.key !== 'bedoA') e.spr.play('bedoA');
       if (e.flash > 0) e.spr.setTintFill(0xffffff);
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
     for (const b of this.bubbles) b.txt.setPosition(b.e.x, b.e.y - 36);
     syncProjectiles(this);
+    syncBossProjectiles(this);
     syncPicks(this);
     syncNpcs(this);
     // post-it yörüngesi: sprite havuzu
@@ -1006,6 +1117,25 @@ export class GameScene extends Phaser.Scene {
       gl = this.groundLayer;
     gl.clear();
     let g = gl;
+    // boss zemin halkası (rengi BOSSC), GM hazırlanırken kırmızı halka
+    for (const e of this.bosses) {
+      if (e.dead) continue;
+      const bc = parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+        pu = 0.5 + 0.5 * Math.sin(this.rt * 6);
+      gl.lineStyle(1, bc, 0.45 + 0.4 * pu);
+      gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2, (7 + pu) * 2);
+      gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
+      if ((e.wind ?? 0) > 0) gl.lineStyle(1, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32, 14);
+    }
+    // Çan Eğrisi bantları: ekran boyu kırmızı sütun, dolunca vurur
+    const wv = this.cameras.main.worldView;
+    for (const b of this.bands) {
+      const u = Math.min(1, b.t / b.T);
+      gl.fillStyle(0xff5d73, b.hit ? 0.55 : 0.1 + 0.22 * u).fillRect(b.x - b.w / 2, wv.y, b.w, wv.height);
+      gl.fillStyle(0xff5d73, 1)
+        .fillRect(b.x - b.w / 2, wv.y, 1, wv.height)
+        .fillRect(b.x + b.w / 2 - 1, wv.y, 1, wv.height);
+    }
     // kıdemli alanı (kesikli halka, prototipteki gibi)
     for (const e of this.en)
       if (e.type === 'kidemli' && !e.dead) {

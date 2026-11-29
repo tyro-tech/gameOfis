@@ -1,0 +1,248 @@
+import type Phaser from 'phaser';
+import { ED } from '../data';
+import type { Enemy, GameScene } from '../scenes/GameScene';
+
+/**
+ * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
+ *
+ * | Boss | Davranış |
+ * | --- | --- |
+ * | Yemekhane Kuyruğu (12:00) | 12 segment (Çarşamba 24) başın yolunu takip eder; baş ölünce segmentler de gider |
+ * | Çan Eğrisi (15:00) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 22 hasar |
+ * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
+ * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
+ * | 17:55 Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 5 sn'de bir 3 toplantı daveti |
+ */
+const TAU = Math.PI * 2;
+
+export interface EnemyBullet {
+  k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  t: number;
+  life: number;
+  dmg: number;
+  home?: boolean;
+  dead?: boolean;
+  spr: Phaser.GameObjects.Image;
+}
+export interface Band {
+  x: number;
+  w: number;
+  t: number;
+  T: number;
+  hit?: boolean;
+}
+
+/** Olay zaman çizelgesinden: boss'u ekran kenarında doğur, giriş kartı + slow-mo. */
+export function spawnBoss(s: GameScene, type: string, time: string, quote: string) {
+  const e = s.spawnRing(type);
+  s.slowmo = 1.6;
+  s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
+  s.cameras.main.shake(350, 0.006);
+  s.speech.quip('boss', 2.6);
+  if (type === 'gm' && s.rule === 'cum') {
+    e.hp *= 1.5;
+    e.maxhp *= 1.5;
+  }
+  if (type === 'kuyruk') {
+    const n = s.rule === 'car' ? 24 : 12;
+    for (let i = 0; i < n; i++) {
+      const sg = s.spawn('kseg', e.x, e.y);
+      sg.seg = true;
+      sg.head = e;
+      e.segs!.push(sg);
+    }
+  }
+  return e;
+}
+
+function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't'>) {
+  const spr = s.add.image(b.x, b.y, 'sp', `${b.k}_0`).setDepth(1e5);
+  s.ebul.push({ ...b, t: 0, spr });
+}
+
+/** Boss davranışı; hareket kipi döner: 'walk' (oyuncuya yürü), 'dash' (atıl), 'wind' (hazırlan, dur). */
+export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'wind' {
+  const p = s.p,
+    rng = s.rng;
+  e.sayT! -= dt;
+  if (e.sayT! <= 0) {
+    e.sayT = 4 + rng.next() * 3;
+    s.enemySay(e);
+  }
+  for (const k in e.imm!) e.imm![k] -= dt;
+
+  if (e.type === 'kuyruk') {
+    const path = e.path!,
+      last = path[path.length - 1];
+    if (!last || Math.hypot(last[0] - e.x, last[1] - e.y) > 3) {
+      path.push([e.x, e.y]);
+      if (path.length > 200) path.shift();
+    }
+    e.segs!.forEach((sg, i) => {
+      const q = path[path.length - 1 - (i + 1) * 4];
+      if (q && !sg.dead) {
+        sg.face = q[0] < sg.x ? -1 : 1;
+        sg.x = q[0];
+        sg.y = q[1];
+      }
+    });
+    return 'walk';
+  }
+  if (e.type === 'bedo') {
+    e.st! -= dt;
+    if (e.st! <= 0) {
+      e.st = 6;
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * TAU;
+        s.spawn('bot', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 20).stolen = 0;
+      }
+    }
+    if (e.hp < e.maxhp * 0.5) {
+      e.angry = true;
+      e.shotT! -= dt;
+      if (e.shotT! <= 0) {
+        e.shotT = 2.6;
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * TAU + e.anim;
+          shoot(s, {
+            k: 'prompt',
+            x: e.x,
+            y: e.y - 20,
+            vx: Math.cos(a) * 42,
+            vy: Math.sin(a) * 42,
+            life: 5,
+            dmg: 10,
+          });
+        }
+      }
+    }
+    return 'walk';
+  }
+  if (e.type === 'can') {
+    e.shotT! -= dt;
+    if (e.shotT! <= 0) {
+      e.shotT = 2.8;
+      const a0 = Math.atan2(p.y - e.y, p.x - e.x);
+      for (let k = -2; k <= 2; k++) {
+        const a = a0 + k * 0.22;
+        shoot(s, {
+          k: k % 2 ? 'gradeC' : 'gradeD',
+          x: e.x,
+          y: e.y - 20,
+          vx: Math.cos(a) * 55,
+          vy: Math.sin(a) * 55,
+          life: 4,
+          dmg: 9,
+        });
+      }
+    }
+    e.st! -= dt;
+    if (e.st! <= 0) {
+      e.st = 6.5;
+      const xs = [p.x];
+      if (e.hp < e.maxhp * 0.5) xs.push(p.x + (rng.next() < 0.5 ? -1 : 1) * 58);
+      for (const x of xs) s.bands.push({ x, w: 40, t: 0, T: 1.5 });
+      s.enemySay(e, 'Zorunlu dağılım!');
+    }
+    return 'walk';
+  }
+  if (e.type === 'm55') {
+    e.st! -= dt;
+    if (e.st! <= 0) {
+      e.st = 5;
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * TAU;
+        s.spawn('cal', e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 20);
+      }
+      s.enemySay(e, 'Bir toplantı daveti attım, 5 dk.');
+    }
+    return 'walk';
+  }
+  if (e.type === 'gm') {
+    e.st! -= dt;
+    if (e.st! <= 0) {
+      e.st = 5;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU;
+        s.spawn('yalaka', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 24);
+      }
+    }
+    e.shotT! -= dt;
+    if (e.shotT! <= 0) {
+      e.shotT = 4;
+      for (const sx of [-1, 1])
+        shoot(s, { k: 'weekend', x: e.x, y: e.y - 24, vx: sx * 30, vy: -30, life: 7, dmg: 12, home: true });
+      s.enemySay(e, 'Hafta sonu bir bakarsınız.');
+    }
+    if (e.dash! > 0) {
+      e.dash! -= dt;
+      return 'dash';
+    }
+    if (e.wind! > 0) {
+      e.wind! -= dt;
+      if (e.wind! <= 0) {
+        e.dash = 0.6;
+        const dx = p.x - e.x,
+          dy = p.y - e.y,
+          d = Math.hypot(dx, dy) || 1;
+        e.ddx = dx / d;
+        e.ddy = dy / d;
+        s.cameras.main.shake(250, 0.005);
+        return 'dash';
+      }
+      return 'wind';
+    }
+    e.ct! -= dt;
+    if (e.ct! <= 0) {
+      e.ct = 4 + rng.next() * 1.5;
+      e.wind = 0.6;
+    }
+    return 'walk';
+  }
+  return 'walk';
+}
+
+/** Düşman mermileri (GM'nin "hafta sonu" maili güdümlü) ve Çan Eğrisi bantları. */
+export function updateBossProjectiles(s: GameScene, dt: number) {
+  const p = s.p;
+  for (const b of s.ebul) {
+    b.t += dt;
+    if (b.home) {
+      const a = Math.atan2(p.y - 10 - b.y, p.x - b.x),
+        c = Math.atan2(b.vy, b.vx);
+      let d = a - c;
+      while (d > Math.PI) d -= TAU;
+      while (d < -Math.PI) d += TAU;
+      const na = c + Math.max(-1.6 * dt, Math.min(1.6 * dt, d)),
+        sp = Math.hypot(b.vx, b.vy);
+      b.vx = Math.cos(na) * sp;
+      b.vy = Math.sin(na) * sp;
+    }
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if (b.t > b.life) b.dead = true;
+    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < 7) {
+      b.dead = true;
+      s.damagePlayer(b.dmg);
+    }
+  }
+  for (const b of s.ebul) if (b.dead) b.spr.destroy();
+  s.ebul = s.ebul.filter((b) => !b.dead);
+  for (const b of s.bands) {
+    b.t += dt;
+    if (b.t >= b.T && !b.hit) {
+      b.hit = true;
+      s.cameras.main.shake(200, 0.004);
+      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(22);
+    }
+  }
+  s.bands = s.bands.filter((b) => b.t < b.T + 0.3);
+}
+
+export function syncBossProjectiles(s: GameScene) {
+  for (const b of s.ebul) b.spr.setPosition(Math.round(b.x), Math.round(b.y));
+}
