@@ -62,6 +62,7 @@ try {
           evoSeen = [];
         G.events.on('banner', (m) => banners.push({ t: Math.round(G.t), title: m.title }));
         const startW = Object.keys(G.w);
+        const seenTypes = new Set();
         const BASE = [
           'latte',
           'faks',
@@ -84,6 +85,7 @@ try {
         for (let f = 0; f < 40000 && !G.over; f++) {
           G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
           G.step(dt);
+          if (f % 20 === 0) for (const e of G.en) seenTypes.add(e.type);
           for (const n of G.npcs) if (n.st !== 'in') dropped.add(n);
           // Pickup etkileri: oyuncunun dibine her eşyadan bırak, bir adım ilerlet, etkiyi ölç (09:30'da)
           if (!probe && G.t >= 50) {
@@ -135,6 +137,7 @@ try {
           muratDropped: dropped.size,
           picked: G.picked,
           probe,
+          types: [...seenTypes],
         };
       },
       [forceAll],
@@ -159,7 +162,9 @@ try {
     !silent.length,
     `tüm silah/evrimler hasar verdi${silent.length ? ' — sessiz: ' + silent.join(',') : ''}`,
   );
-  const dayBanners = a.banners.filter((x) => !x.title.startsWith('EVRİM: ')).map((x) => x.title);
+  const dayBanners = a.banners
+    .filter((x) => !x.title.startsWith('EVRİM: ') && x.title !== 'ONAYLANDI')
+    .map((x) => x.title);
   ok(
     JSON.stringify(dayBanners) === JSON.stringify(expectedTitles),
     `olay banner'ları EVENTS sırasıyla (${dayBanners.length}/${expectedTitles.length})`,
@@ -175,6 +180,130 @@ try {
   ok(pr.mail === true, 'toplu mail tüm puanları çeker');
   ok(pr.zarf === true, 'zarf ikramiye seviyesi verir');
   console.log('toplanan:', JSON.stringify(a.picked));
+
+  const NEED = ['dakika', 'bot', 'fikir', 'torpilli', 'kidemli', 'hediye', 'onay'];
+  const missing = NEED.filter((t) => !a.types.includes(t));
+  ok(
+    !missing.length,
+    `gün içinde tüm özel düşmanlar geldi${missing.length ? ' — eksik: ' + missing.join(',') : ''}`,
+  );
+
+  // --- Dilim 3 probları: her özel davranışın sayıları ---
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 99, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const pr3 = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      p = G.p,
+      dt = 1 / 20,
+      r = {};
+    G.w = {};
+    G.spawnT = 1e9;
+    G.step(dt);
+    const clear = () => {
+      for (const e of G.en) G.kill(e, true);
+      G.step(dt);
+    };
+    // dakika: değince 0,5 sn donma
+    const dk = G.spawn('dakika', p.x + 2, p.y);
+    G.step(dt);
+    r.freeze = p.freeze;
+    G.kill(dk, true);
+    for (let i = 0; i < 20; i++) G.step(dt);
+    // kıdemli alanı: hareket ×0,7
+    const move = () => {
+      const x0 = p.x;
+      for (let i = 0; i < 4; i++) {
+        G.joy = { ox: 0, oy: 0, x: 60, y: 0 };
+        G.step(dt);
+      }
+      G.joy = null;
+      return p.x - x0;
+    };
+    const free = move();
+    const kd = G.spawn('kidemli', p.x + 20, p.y);
+    kd.spd = 0;
+    kd.dmg = 0;
+    G.step(dt); // alan bilgisi bir önceki adımın düşman güncellemesinden gelir (prototip de böyle)
+    const slowed = move();
+    r.auraRatio = slowed / free;
+    clear();
+    // hediye: puanın dörtte birini alır, öldürünce 5 gemle iade
+    p.xp = 100;
+    p.xpNext = 1e9; // seviye atlayıp puanı dönüştürmesin
+    const hd = G.spawn('hediye', p.x + 1, p.y);
+    hd.hst = 'in';
+    G.step(dt);
+    r.xpAfter = Math.round(p.xp);
+    r.hst = hd.hst;
+    r.took = hd.took;
+    const g0 = G.gems.length;
+    G.kill(hd);
+    r.refundGems = G.gems.length - g0 - 1;
+    clear();
+    // fikir hırsızı: yerdeki puanı çalar, öldürünce ×1,5 geri
+    for (const g of G.gems) g.o.destroy();
+    G.gems = [];
+    const fk = G.spawn('fikir', p.x + 80, p.y);
+    G.addGem(fk.x + 2, fk.y, 6);
+    for (let i = 0; i < 3; i++) G.step(dt);
+    r.stolen = fk.stolen;
+    r.gemsLeft = G.gems.filter((g) => !g.got).length;
+    clear();
+    // onay zinciri: hepsi bitince zarf + ONAYLANDI
+    let onaylandi = false;
+    G.events.on('banner', (m) => {
+      if (m.title === 'ONAYLANDI') onaylandi = true;
+    });
+    G.onayZinciri(3);
+    const chain = G.en.filter((e) => e.chain);
+    r.chainFollow = chain.slice(1).every((e, i) => e.follow === chain[i]);
+    const z0 = G.picks.filter((k) => k.k === 'zarf').length;
+    for (const e of chain) G.kill(e);
+    r.zarf = G.picks.filter((k) => k.k === 'zarf').length - z0;
+    r.onaylandi = onaylandi;
+    clear();
+    // torpilli: sersem değilken hasarın %40'ını alır
+    const tp = G.spawn('torpilli', p.x + 200, p.y);
+    tp.hp = tp.maxhp = 1e6;
+    let a = 0,
+      b = 0;
+    for (let i = 0; i < 40; i++) {
+      const h = tp.hp;
+      G.hit(tp, 10, 0, 0, 'test', true);
+      a += h - tp.hp;
+    }
+    tp.stun = 5;
+    for (let i = 0; i < 40; i++) {
+      const h = tp.hp;
+      G.hit(tp, 10, 0, 0, 'test', true);
+      b += h - tp.hp;
+    }
+    r.armor = a / b;
+    return r;
+  });
+  console.log('dilim3', JSON.stringify(pr3));
+  ok(
+    pr3.freeze > 0.4 && pr3.freeze <= 0.5,
+    `"Bir dakikan var mı?" yarım saniye donduruyor (${pr3.freeze?.toFixed(2)})`,
+  );
+  ok(Math.abs(pr3.auraRatio - 0.7) < 0.02, `kıdemli alanında hız ×0,7 (${pr3.auraRatio?.toFixed(2)})`);
+  ok(
+    pr3.xpAfter === 75 && pr3.hst === 'out' && pr3.took === 29,
+    `hediye puanın 1/4'ünü aldı ve kaçtı (xp ${pr3.xpAfter}, aldı ${pr3.took})`,
+  );
+  ok(pr3.refundGems === 5, `hediye yakalanınca 5 gemle iade (${pr3.refundGems})`);
+  ok(pr3.stolen === 6 && pr3.gemsLeft === 0, `fikir hırsızı yerdeki puanı çaldı (${pr3.stolen})`);
+  ok(
+    pr3.chainFollow && pr3.zarf === 1 && pr3.onaylandi,
+    'onay zinciri sırayla takip ediyor; bitince zarf + ONAYLANDI',
+  );
+  ok(
+    Math.abs(pr3.armor - 0.4) < 0.03,
+    `torpilli sersem değilken hasarın %40'ını alıyor (${pr3.armor?.toFixed(2)})`,
+  );
 
   // --- Mahmut: doğal oyun ---
   const m = await runDay('mahmut', 7, false);
