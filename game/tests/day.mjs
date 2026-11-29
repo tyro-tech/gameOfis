@@ -75,11 +75,34 @@ try {
           'post',
         ];
         const EVO_PAS = ['tepsi', 'terfi', 'ayakkabi', 'espresso', 'monitor', 'linkedin'];
-        let forced = false;
+        let forced = false,
+          probe = null;
+        const dropped = new Set();
         const dt = 1 / 20;
         for (let f = 0; f < 40000 && !G.over; f++) {
           G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
           G.step(dt);
+          for (const n of G.npcs) if (n.st !== 'in') dropped.add(n);
+          // Pickup etkileri: oyuncunun dibine her eşyadan bırak, bir adım ilerlet, etkiyi ölç (09:30'da)
+          if (!probe && G.t >= 50) {
+            const p = G.p;
+            probe = {};
+            p.hp = 20;
+            G.dropPick('cay', p.x, p.y);
+            G.step(dt);
+            probe.cay = Math.round(p.hp - 20);
+            p.hp = 20;
+            G.dropPick('simit', p.x, p.y);
+            G.step(dt);
+            probe.simit = Math.round(p.hp - 20);
+            G.dropPick('mailpick', p.x, p.y);
+            G.step(dt);
+            probe.mail = G.gems.length > 0 && G.gems.every((g) => g.mag);
+            const lv = G.pendingLv;
+            G.dropPick('zarf', p.x, p.y);
+            G.step(dt);
+            probe.zarf = G.choosing || G.pendingLv > lv;
+          }
           if (G.p.hp < 40) G.p.hp = G.p.maxHp;
           if (forceAll && !forced && G.t >= 150) {
             forced = true;
@@ -104,6 +127,10 @@ try {
           stats: Object.fromEntries(Object.entries(G.stats).map(([k, v]) => [k, Math.round(v)])),
           banners,
           evoSeen,
+          murat: G.muratVisits,
+          muratDropped: dropped.size,
+          picked: G.picked,
+          probe,
         };
       },
       [forceAll],
@@ -134,6 +161,16 @@ try {
     `olay banner'ları EVENTS sırasıyla (${dayBanners.length}/${expectedTitles.length})`,
   );
   ok(a.banners.filter((x) => x.title.startsWith('EVRİM: ')).length === 6, "6 EVRİM banner'ı");
+  ok(
+    a.murat === 2 && a.muratDropped === 2,
+    `Murat Bey 2 kez geldi ve çay bıraktı (${a.muratDropped}/${a.murat})`,
+  );
+  const pr = a.probe ?? {};
+  ok(pr.cay >= 30 && pr.cay < 32, `çay +30 can (${pr.cay})`);
+  ok(pr.simit >= 60 && pr.simit < 62, `simit +60 can (${pr.simit})`);
+  ok(pr.mail === true, 'toplu mail tüm puanları çeker');
+  ok(pr.zarf === true, 'zarf ikramiye seviyesi verir');
+  console.log('toplanan:', JSON.stringify(a.picked));
 
   // --- Mahmut: doğal oyun ---
   const m = await runDay('mahmut', 7, false);

@@ -1,6 +1,6 @@
 # Port planı: prototype-v2 → game/ (Phaser)
 
-Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım) ve **dilim 1 tamam** · sıradaki: dilim 2
+Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım), **dilim 1 ve 2 tamam** · sıradaki: dilim 3
 
 Kaynak: `prototype-v2/src/v2-game.js` (satır numaraları bu commit'e göre). Hedef: `game/src/`. Prensipler: `docs/ENGINEERING.md`. Kural: davranış ve sayılar birebir aynı; sayılar `src/data/*.json`'dan.
 
@@ -68,7 +68,7 @@ Mermi güncellemesi (`updShots` 437–450) → `systems/projectiles.ts`: `update
 
 | Dilim | Prototip | Hedef |
 | --- | --- | --- |
-| 2. Murat Bey + pickup'lar | `murat` 345, NPC döngüsü `updGems` 496–500, `applyPick` 406–410, `kill` içindeki drop'lar 403 | `systems/npcs.ts`, `systems/pickups.ts` (çay, simit, toplu mail, zarf) |
+| ✅ 2. Murat Bey + pickup'lar | `murat` 345, NPC döngüsü `updGems` 496–500, `applyPick` 406–410, `kill` içindeki drop'lar 403 | `systems/npcs.ts`, `systems/pickups.ts` (çay, simit, toplu mail, zarf) |
 | 3. Özel düşman AI | `updEnemies` 472–491: `line` (fırtına), `follow` (onay zinciri), `collect` (hediye), `stolen`/`flee` (bot, fikir), `aura` (kıdemli), `freeze` (dakika); `kill` 398–399 (zarf, para iadesi); `hediye`/`onayZinciri` 372–373 | `systems/enemyAI.ts` (tip başına küçük davranış fonksiyonları) |
 | 4. Bosslar | `boss` 344, `bossAI` 456–471, `bossIntro` 380–384, `S.hold` (m55 saati durdurur, 508), `kill` boss dalı 401–402, overlay okları ve isim plakaları (`overlay` 583) | `systems/bosses/{kuyruk,can,bedo,gm,m55}.ts` ortak `BossBehavior` arayüzüyle; `UIScene` intro kartı + ok + plaka; slow-mo GameScene'de |
 | 5. Ara sahneler | `SC` 646–714, `MORNING`/`EVENING`/`MID` 715–746, `playCut`/`drawCut` 748–761, `crowd`/`px` | `scenes/CutScene.ts` + `cutscenes/panels.ts` (canvas 2D çizim kodu `CanvasTexture` üstünde aynen) |
