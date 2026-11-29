@@ -14,6 +14,7 @@ import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
 import { ShopScene } from './scenes/ShopScene';
+import { HeroIntroScene } from './scenes/HeroIntroScene';
 import { EVENING, EVENING_FRI, MID, MORNING } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
@@ -48,7 +49,7 @@ function boot() {
     },
     input: { activePointers: 2 },
     fps: { target: 60 },
-    scene: [BootScene, TitleScene, GameScene, UIScene, ShopScene, CutScene],
+    scene: [BootScene, TitleScene, HeroIntroScene, GameScene, UIScene, ShopScene, CutScene],
   });
   window.addEventListener('resize', () =>
     game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR),

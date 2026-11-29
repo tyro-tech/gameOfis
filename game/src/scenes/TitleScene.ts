@@ -26,9 +26,12 @@ export class TitleScene extends Phaser.Scene {
   constructor() {
     super('Title');
   }
-  /** İlk gün uzun prolog (05:40 → metrobüs → plaza), sonraki günler kısa sabah; sonra mesai. */
+  /** Kahraman cut-in'i → ilk gün uzun prolog (05:40 → metrobüs → plaza), sonraki günler kısa sabah; sonra mesai. */
   start() {
-    goMorning(this, this.persona);
+    // mesai başı kahraman cut-in'i (HeroIntroScene), sonra goMorning. Testlerde (?test) atlanır; ?hero ile görünür.
+    const q = new URLSearchParams(location.search);
+    if (q.has('test') && !q.has('hero')) goMorning(this, this.persona);
+    else this.scene.start('HeroIntro', { persona: this.persona });
   }
   /**
    * Yerleşim mevcut yüksekliğe göre hesaplanır (iPhone SE 667 px'ten Pro Max 956 px'e). Üstte kapak resmi

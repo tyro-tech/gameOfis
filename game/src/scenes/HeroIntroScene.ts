@@ -1,0 +1,219 @@
+import Phaser from 'phaser';
+import { uiCamera, view } from '../platform/screen';
+import { insets } from '../platform/safearea';
+import { Haptic } from '../platform/haptics';
+import { PERSONA, WD, type PersonaId } from '../data';
+import { Audio } from '../systems/audio';
+import { goMorning } from '../systems/flow';
+import { Save } from '../systems/save';
+import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
+import { HERO_COL, heroBust } from '../ui/heroArt';
+import { effects, roleLine } from '../ui/persona-info';
+
+const SEEN_KEY = 'of_hero_seen';
+function seenList(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+function markSeen(id: string) {
+  try {
+    const l = seenList();
+    if (!l.includes(id)) localStorage.setItem(SEEN_KEY, JSON.stringify([...l, id]));
+  } catch {
+    /* özel mod */
+  }
+}
+
+/**
+ * Mesai başı kahraman cut-in'i (boss gelişiyle aynı dil: eğik şerit, hız çizgileri, önden büst, isim).
+ * Her persona için ilk kez tam tanıtım (~2,6 sn: rol, silah + etkiler, alıntı balonu), sonraki günler kısa
+ * (~1,3 sn: şerit + büst + lakap). Dokununca biter. Sonra `goMorning` (prolog / sabah sahnesi / mesai).
+ * Görülenler `of_hero_seen` (localStorage). Pixel artist portresi atlas'ta `hero_<id>` olarak gelirse o kullanılır.
+ */
+export class HeroIntroScene extends Phaser.Scene {
+  private persona: PersonaId = 'pinar';
+  private finished = false;
+  constructor() {
+    super('HeroIntro');
+  }
+  create(data: { persona: PersonaId }) {
+    uiCamera(this);
+    this.persona = data.persona;
+    this.finished = false;
+    const id = this.persona,
+      P = PERSONA[id],
+      { width: W, height: H } = view(this),
+      sa = insets(),
+      full = !seenList().includes(id);
+    markSeen(id);
+    const col = HERO_COL[id],
+      colN = parseInt(col.slice(1), 16),
+      dark = Phaser.Display.Color.IntegerToColor(colN).darken(62).color;
+    this.cameras.main.setBackgroundColor(0x050308);
+
+    // --- şerit: ekranın ~%42'sinde, eğik ---
+    const ANG = -0.16,
+      bandY = Math.round(sa.top + (H - sa.top - sa.bottom) * 0.42),
+      bandH = Math.round(Math.min(H * 0.3, 260)),
+      tan = Math.tan(ANG),
+      bandBottom = (x: number) => bandY + bandH / 2 + (x - W / 2) * tan;
+    const band = this.add.container(W / 2, bandY).setRotation(ANG);
+    const speed = this.add.graphics();
+    band.add([
+      this.add.rectangle(0, 0, W * 1.6, bandH, dark, 1),
+      speed,
+      this.add.rectangle(0, -bandH / 2, W * 1.6, 4, colN, 1),
+      this.add.rectangle(0, bandH / 2, W * 1.6, 4, colN, 1),
+    ]);
+    band.setScale(0, 1);
+    const lines = Array.from({ length: 30 }, (_, k) => ({
+      y: ((k * 37) % bandH) - bandH / 2,
+      x: ((k * 113) % (W * 1.6)) - W * 0.8,
+      len: 30 + ((k * 53) % 90),
+      v: 900 + ((k * 71) % 700),
+      a: 0.18 + ((k * 29) % 40) / 100,
+    }));
+    this.events.on('update', (_t: number, dms: number) => {
+      const dt = Math.min(0.05, dms / 1000);
+      speed.clear();
+      for (const l of lines) {
+        l.x -= l.v * dt;
+        if (l.x + l.len < -W * 0.8) l.x += W * 1.6 + l.len;
+        speed.fillStyle(0xffffff, l.a).fillRect(l.x, l.y, l.len, 2);
+      }
+    });
+
+    // --- yazılar ---
+    const tag = this.add
+      .text(W / 2, sa.top + 18, `${Save.dayName().toLocaleUpperCase('tr-TR')} · 09:00 · MESAİ`, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '800',
+        color: col,
+      })
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
+    const name = this.add
+      .text(W / 2, sa.top + 38, P.lakap, {
+        fontFamily: FONT_PIX,
+        fontSize: '44px',
+        fontStyle: '700',
+        color: '#ffffff',
+        stroke: '#000000',
+        strokeThickness: 8,
+        align: 'center',
+      })
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
+    if (name.width > W - 24) name.setFontSize(Math.floor((44 * (W - 24)) / name.width));
+    const role = this.add
+      .text(W / 2, name.y + name.height - 2, roleLine(P), {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        fontStyle: '600',
+        color: COL.ink,
+      })
+      .setOrigin(0.5, 0)
+      .setAlpha(0);
+    // --- büst: artist portresi > ev yapımı büst ---
+    let img: Phaser.GameObjects.Image;
+    if (this.textures.get('sp').has(`hero_${id}`)) img = this.add.image(0, 0, 'sp', `hero_${id}`);
+    else {
+      const key = `herobust_${id}`;
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, heroBust(id).canvas);
+      img = this.add.image(0, 0, key);
+    }
+    const bw = img.width,
+      bh = img.height,
+      // büst yazıların altında kalsın (baş rol satırına binmesin)
+      room = bandBottom(W / 2) - (role.y + role.height + 6),
+      sc = Math.max(3, Math.floor(Math.min((W * 0.92) / bw, (H * 0.5) / bh, room / bh))),
+      bx = Math.round(W / 2),
+      by = Math.round(bandBottom(W / 2) - (bh * sc) / 2);
+    img
+      .setScale(sc)
+      .setOrigin(0.5)
+      .setPosition(W + (bw * sc) / 2 + 20, by);
+    const maskG = this.make.graphics({}, false);
+    maskG
+      .fillStyle(0xffffff)
+      .fillPoints(
+        [
+          new Phaser.Geom.Point(-W, -H),
+          new Phaser.Geom.Point(W * 2, -H),
+          new Phaser.Geom.Point(W * 2, bandBottom(W * 2)),
+          new Phaser.Geom.Point(-W, bandBottom(-W)),
+        ],
+        true,
+      );
+    img.setMask(maskG.createGeometryMask());
+
+    const below: Phaser.GameObjects.GameObject[] = [];
+    let y = bandBottom(W / 2) + 26;
+    if (full) {
+      // silah + etkiler
+      const kit = [P.start, P.start2]
+        .filter((s): s is string => !!s)
+        .map((s) => `${WD[s].icon} ${WD[s].name}`)
+        .concat(effects(P))
+        .join('   ');
+      const k = this.add
+        .text(W / 2, y, kit, {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '800',
+          color: col,
+          align: 'center',
+          wordWrap: { width: W - 40 },
+        })
+        .setOrigin(0.5, 0)
+        .setAlpha(0);
+      y += k.height + 14;
+      // alıntı balonu
+      const q = this.add
+        .text(W / 2, y + 12, P.q, {
+          fontFamily: FONT_BODY,
+          fontSize: '16px',
+          fontStyle: '700',
+          color: COL.paperInk,
+          align: 'center',
+          wordWrap: { width: W - 72 },
+        })
+        .setOrigin(0.5, 0);
+      const bubble = this.add
+        .rectangle(W / 2, q.y + q.height / 2, q.width + 28, q.height + 20, COL.paper)
+        .setStrokeStyle(3, colN);
+      const tail = this.add.triangle(W / 2, bubble.y - bubble.height / 2 - 6, 0, 10, 14, 10, 7, 0, COL.paper);
+      const bc = this.add.container(0, 0, [bubble, tail, q]).setAlpha(0);
+      below.push(k, bc);
+    }
+
+    // --- zamanlama ---
+    const T = full ? 1 : 0.6;
+    this.tweens.add({ targets: band, scaleX: 1, duration: 140, ease: 'Cubic.Out' });
+    this.tweens.add({
+      targets: img,
+      x: bx,
+      duration: 260 * T + 60,
+      delay: 80,
+      ease: 'Back.Out',
+      onComplete: () => {
+        this.cameras.main.shake(120, 0.005);
+        Haptic.medium();
+      },
+    });
+    Audio.sfx('lvl');
+    this.tweens.add({ targets: [tag, name, role], alpha: 1, duration: 200, delay: 180 * T });
+    below.forEach((o, i) => this.tweens.add({ targets: o, alpha: 1, duration: 220, delay: 520 + i * 260 }));
+    this.time.delayedCall(full ? 2600 : 1300, () => this.done());
+    this.input.once('pointerup', () => this.done());
+  }
+  private done() {
+    if (this.finished) return;
+    this.finished = true;
+    goMorning(this, this.persona);
+  }
+}
