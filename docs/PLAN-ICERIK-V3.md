@@ -38,7 +38,7 @@ Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak sat
 1. *(seri öldürme)* "Bunu portfolyoma ekliyorum."
 2. *(can az)* "İyiyim. Bu 'iyiyim' bir yardım çağrısıdır."
 3. *(boş durma)* "Kamera kapalı, ruh da kapalı."
-4. *(Fitne Yılanı'na)* "Dedikoduysa story at, herkes görsün."
+4. *(Fitne Fücur'a)* "Dedikoduysa story at, herkes görsün."
 5. *(Hamamböceği'ne)* "Siz kaç yeniden yapılanma gördünüz?"
 6. *(mail düşmanını öldürünce)* "Okundu bilgisi gönderildi."
 
@@ -61,7 +61,7 @@ Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak sat
 **Serkan**
 1. *(seri)* "Gördün mü? Hallettik. Fatura yarın."
 2. *(can az)* "Ufak bir likidite sorunu. Can tarafında."
-3. *(Fitne Yılanı'na)* "Abi bu bilgiyi kime satıyoruz?"
+3. *(Fitne Fücur'a)* "Abi bu bilgiyi kime satıyoruz?"
 4. *(Performans Müdürü'ne)* "Kendime 5 verdim, slaytta öyle."
 5. *(öldürünce)* "Network'ümden çıkardım."
 6. *(direktöre)* "Abi sizinle bir kahve içelim, hallederiz."
@@ -90,7 +90,7 @@ Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak sat
 Mevcut sistem: durum replikleri (`QUIP`), düşman lafı (`SAY`), kahramanın %40 cevabı (`REPLY`, 7 sn bekleme). Eklenecekler:
 
 1. **Geri dönüş (callback):** konuşan düşman 3 sn içinde ölürse kahraman o düşmana özel bir "kapanış" satırı söyleyebilir. Örnek: *"Bilginize."* der, ölür → Pınar: *"Bilgimize sunuldu."*
-2. **Düşmanlar arası laf:** yakındaki iki düşman birbirine laf atar (Yalaka → GM: *"Müdürüm, hafta sonu mailinize bayıldım!"*; Fitne Yılanı → Yalaka: *"Sen de mi terfi bekliyorsun? Ay ne cesaret."*).
+2. **Düşmanlar arası laf:** yakındaki iki düşman birbirine laf atar (Yalaka → GM: *"Müdürüm, hafta sonu mailinize bayıldım!"*; Fitne Fücur → Yalaka: *"Sen de mi terfi bekliyorsun? Ay ne cesaret."*).
 3. **Boss'un duruma tepkisi:** boss, kahramanın hâline göre konuşur (can az → GM: *"Yoruldun mu? Pazartesi dinlenirsin."*; terfi → Performans Müdürü: *"Gelişimini not ettim. Not: 3."*).
 4. **Silah ve evrim yorumları:** her persona, kendi silahına ve evrimine özel 1–2 satır söyler.
 5. **Murat Bey sohbeti:** çay bırakırken personaya göre karşılıklı iki satır.
@@ -109,7 +109,7 @@ Yapay zekâyla üretilen insanlaştırılmış böcek videolarının tonu: gerç
 | Düşman | Konsept | Mekanik | Taslak replikler |
 |---|---|---|---|
 | **Kadrolu Hamamböceği** | Üç yeniden yapılanma, iki birleşme ve sunucu odası sızıntısını atlattı; şirketin gerçek demirbaşı. | Dayanıklı; öldüğünde bir kez %50 canla kalkar ("Ben ölmem, kadroluyum."); alan yavaşlatmasından etkilenmez. Masaların altından çıkar. | "2008 krizini atlattım, seni mi?" · "Kadro bende." · "Yeniden yapılanma mı? Yapıyım." |
-| **Fitne Yılanı** | Dedikoducu; koridorda S çizerek süzülür. | Yakındaki düşmanları kışkırtır (+%25 hız aurası); arkasında kısa süre kalan "dedikodu" izi seni yavaşlatır. Önce onu vur. | "Duydun mu? Seni çıkarıyorlarmış." · "Ben bir şey demiyorum, herkes diyor." · "Bana söylemedin ama biliyorum." |
+| **Fitne Fücur** *(yılan)* | Dedikoducu bir yılan; koridorda S çizerek süzülür. | Yakındaki düşmanları kışkırtır (+%25 hız aurası); arkasında kısa süre kalan "dedikodu" izi seni yavaşlatır. Önce onu vur. | "Duydun mu? Seni çıkarıyorlarmış." · "Ben bir şey demiyorum, herkes diyor." · "Bana söylemedin ama biliyorum." |
 | **Ticket Kenesi** | Support ticket'ı; sana yapışır ve SLA'yı emer. | Küçük ve hızlı; yapışınca hızını %20 düşürür, saniyede az hasar verir; bir silah vuruşuyla düşer. | "Ticket'ınız alınmıştır." · "SLA'nız dolmak üzere." · "Öncelik: düşük." |
 
 Görseller: önce oyunda kodla çizilir (ui/pixelkit.ts; boss büstleri gibi). Pixel artist gelince aynı kare adlarıyla değişir; brief'e eklenecek.
@@ -167,7 +167,7 @@ Aynı kural akşam kapanışlarına, gün içi ara sahnelere (MID) ve twist'lere
 
 **Yeni içerik haftalara yayılır:**
 - Hafta 1: bugünkü kadro.
-- Hafta 2: Fitne Yılanı ve Ticket Kenesi.
+- Hafta 2: Fitne Fücur ve Ticket Kenesi.
 - Hafta 3: Kadrolu Hamamböceği ve Direktör.
 - Hafta 4 ve sonrası: boss'ların öfke varyantları (yarı canda yeni saldırı).
 
@@ -194,7 +194,7 @@ Karar: **ADR 0010** (`docs/decisions/0010-prototip-donduruldu.md`). Özet:
 | 3 | Diyalog sistemi: callback, düşmanlar arası laf, boss tepkisi, öncelik ve bekleme kuralları (§4) | — (mevcut satırlarla) |
 | 4 | Replik havuzu: persona başına ~120 satır; İbo ve Serkan'ın düşman cevapları | Satırlar ✔ (/satir ile partiler hâlinde) |
 | 5 | Kadro varyantları + 🎫 ticket sayacı (§3) | Görünüm ve satırlar ✔ |
-| 6 | Ofis böcekleri: Hamamböceği, Fitne Yılanı, Ticket Kenesi (§5) + brief | Konsept ve satırlar ✔ |
+| 6 | Ofis böcekleri: Hamamböceği, Fitne Fücur, Ticket Kenesi (§5) + brief | Konsept ve satırlar ✔ |
 
 **Cenk'ten onay beklenenler:**
 1. §1 mizah anayasası.
