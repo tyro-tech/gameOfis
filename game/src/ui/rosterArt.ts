@@ -5,7 +5,7 @@ import { Pix, type Ramp } from './pixelkit';
 /**
  * Açılacak personaların küçük büstleri (32×32, önden; ui/pixelkit.ts). Atlas sprite'ları gelene kadar başlık
  * kartında durur; kilitliyken siluet olarak (tint) gösterilir, bu yüzden her birinin dış hattı ayırt edici:
- * Hüseyin kâküllü kahve saç + gömlek-kravat + yaka kartı + ısıtmalı tütün çubuğu, Erhan kapüşon + kumral saç,
+ * Hüseyin kâküllü koyu kumral saç (kulakları örter) + gömlek-kravat + yaka kartı + ısıtmalı tütün çubuğu, Erhan kapüşon + kumral saç,
  * Timur topuz + uzun sakal, Mehmet 3 numara saç + gözlük + kulaklık kablosu, Nuri kel + kıvrık bıyık + zincir,
  * Hale uzun sarı saç + renkli gözler. Doku adı `bust_<id>`.
  */
@@ -17,7 +17,7 @@ const GRAY: Ramp = ['#3d3d44', '#6f717a', '#a3a5ad', '#d4d6dc'];
 const WHITE: Ramp = ['#8f949f', '#c8ccd4', '#eceef2', '#ffffff'];
 const BLONDE: Ramp = ['#7a5a1a', '#c09434', '#e8c25a', '#fbe39a'];
 const KUMRAL: Ramp = ['#3b2616', '#6e4a2c', '#9a6c43', '#c29464'];
-const CHESTNUT: Ramp = ['#24150c', '#4a2c18', '#6b4226', '#8f5e38'];
+const DARKASH: Ramp = ['#22180f', '#3f2e1f', '#5c4430', '#7d6046']; // koyu kumral
 const PALEBLUE: Ramp = ['#5a6f8a', '#9fb6d2', '#cddcee', '#eef4fb'];
 const SUIT: Ramp = ['#0d0e14', '#1b1d28', '#2b2e3d', '#454a5e'];
 const SHIRT: Ramp = ['#7d8394', '#bfc5d1', '#e9ecf2', '#ffffff'];
@@ -110,21 +110,24 @@ function huseyin() {
     [21, 30],
   ]); // gömlek düğmesi hattı
   head(p, SKIN);
-  // kahverengi saç, alna düşen kâkül
-  const h = p.region(CHESTNUT);
+  // koyu kumral saç: alna düşen kâkül, yanlarda kulakları örter
+  const h = p.region(DARKASH);
   p.poly(h, [
-    [9.6, 12],
-    [10, 7],
-    [13, 4.5],
-    [19, 4.5],
-    [22, 7],
-    [22.4, 12],
-    [21, 9],
-    [18, 10],
-    [15, 9.5],
-    [12, 11],
+    [8.4, 16],
+    [8.5, 8],
+    [11, 5],
+    [16, 4],
+    [21, 5],
+    [23.5, 8],
+    [23.6, 16],
+    [21.6, 16],
+    [21.3, 10.5],
+    [18.5, 10],
+    [15.5, 9.5],
+    [12.5, 10.8],
+    [10.7, 16],
   ]);
-  eyes(p, '#4a2c18');
+  eyes(p, '#3f2e1f');
   mouth(p);
   // ısıtmalı tütün çubuğu: dudakta ince beyaz çubuk, ucunda gri, buhar
   p.line('#f4f1e8', 18, 17, 22, 16).dot(23, 16, '#9aa0aa');
