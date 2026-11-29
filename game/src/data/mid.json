@@ -8,15 +8,17 @@
     {
       "sc": "perf",
       "meta": "15:00 · PERFORMANS DÖNEMİ",
-      "t": "Sunumu yapan Performans Müdürü projeksiyonu kapattı, kırmızı kalemini çıkardı ve masaların arasında yürümeye başladı. Anlatıcı: \"İstatistik yalan söylemez. Ama İK'nın elinde, susmayı öğrenir.\"",
-      "walk": 1
+      "t": "Performans Müdürü projeksiyonu kapattı ve kırmızı kalemini çıkardı.",
+      "walk": 1,
+      "q": "İstatistik yalan söylemez. İK'nın elinde susmayı öğrenir."
     }
   ],
   "murat": [
     {
       "sc": "cay",
       "meta": "10:30 · ÇAY SAATİ",
-      "t": "Murat Bey tepsisiyle açık ofisin ortasına yürüdü. Zombiler bile yol verdi. Anlatıcı: \"Bazı otoriteler unvandan gelmez. Demlikten gelir.\""
+      "t": "Murat Bey tepsisiyle ofisin ortasına yürüdü. Zombiler bile yol verdi.",
+      "q": "Bazı otoriteler unvandan gelmez. Demlikten gelir."
     }
   ],
   "kuyruk": [
@@ -24,7 +26,8 @@
       "sc": "yemek",
       "clk": "11:58",
       "meta": "11:58 · YEMEKHANE KAPISI",
-      "t": "Kapı açılmadan iki dakika önce kuyrukta kırk kişi var. Anlatıcı: \"Ofiste tek gerçek demokrasi yemekhane kuyruğudur. Müdür de sıraya girer. Girer, ama öne geçer.\""
+      "t": "Kapı açılmadan iki dakika önce kuyrukta kırk kişi var.",
+      "q": "Ofisteki tek demokrasi yemekhane kuyruğudur. Müdür de girer. Öne."
     },
     {
       "sc": "yemek2",
@@ -46,7 +49,8 @@
     {
       "sc": "bedoArr",
       "meta": "16:30 · AÇIK OFİS",
-      "t": "Bedo süzülerek geldi ve kimseye sormadan herkesin takvimine \"Bedo ile tanışın\" toplantısı koydu. Anlatıcı: \"Evrim milyonlarca yıl sürer. Dijital dönüşüm ise bir pazartesi öğleden sonrası.\""
+      "t": "Bedo kimseye sormadan herkesin takvimine \"Bedo ile tanışın\" koydu.",
+      "q": "Evrim milyonlarca yıl sürer. Dijital dönüşüm, bir pazartesi öğleden sonrası."
     }
   ],
   "gm": [

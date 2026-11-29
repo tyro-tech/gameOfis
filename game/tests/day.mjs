@@ -924,7 +924,9 @@ try {
     r.uyku = +(p.maxHp / base).toFixed(2);
     G.mod = 'zam';
     const zs = Array.from({ length: 30 }, () => G.spawn('zombie', p.x + 300, p.y));
-    r.zamMaxSpd = Math.max(...zs.map((e) => e.spd));
+    // rol hız çarpanı ayrı (stajyer ×1,15, direktör ×0,8; art/roster.ts): yalnızca moral etkisini ölç
+    const roleSpd = { stajyer: 1.15, direktor: 0.8 };
+    r.zamMaxSpd = Math.max(...zs.map((e) => e.spd / (roleSpd[e.role] ?? 1)));
     G.mod = null;
     G.rerolls = 1;
     G.pendingLv = 1;

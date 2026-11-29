@@ -38,6 +38,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech, readTime } from '../systems/speech';
+import { ROLE, ROSTER } from '../art/roster';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, eveningList } from '../systems/cuts';
@@ -71,6 +72,10 @@ import {
  */
 export interface Enemy {
   type: string;
+  /** IT kadrosu rolü (zombi çeşitleri; art/roster.ts) */
+  role?: string;
+  /** çizim anahtarı (rol varsa rol, yoksa ED.spr) */
+  skin?: string;
   x: number;
   y: number;
   hp: number;
@@ -477,34 +482,46 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------- spawn ----------
+  /** Zombi rolü: ağırlıklı rastgele; öğleden sonra %3 direktör; bazen rolsüz (gri) kalır. */
+  pickRole(): string | undefined {
+    if (this.t >= 360 && this.rng.next() < 0.03) return 'direktor';
+    const pool = ROSTER.filter((r) => r.w > 0),
+      total = pool.reduce((a, r) => a + r.w, 0) + 3; // +3: rolsüz klasik zombi
+    let k = this.rng.next() * total;
+    for (const r of pool) if ((k -= r.w) < 0) return r.id;
+    return undefined;
+  }
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
       hm = d.boss ? pace(this.quick).bossHp * this.ws.boss : (1 + this.t / 220) * this.ws.hp;
+    // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
+    const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
+      R = role ? ROLE[role] : undefined,
+      sk = role ?? d.spr,
+      texKey = role && this.textures.exists(`ros_${role}`) ? `ros_${role}` : 'sp';
     const spr = this.add.sprite(
       x,
       y,
-      'sp',
-      this.textures.get('sp').has(`${d.spr}_walk_0`) ? `${d.spr}_walk_0` : `${d.spr}_0`,
+      texKey,
+      this.textures.get(texKey).has(`${sk}_walk_0`) ? `${sk}_walk_0` : `${sk}_0`,
     );
-    const anim = this.anims.exists(`${d.spr}_walk`)
-      ? `${d.spr}_walk`
-      : this.anims.exists(d.spr)
-        ? d.spr
-        : null;
+    const anim = this.anims.exists(`${sk}_walk`) ? `${sk}_walk` : this.anims.exists(sk) ? sk : null;
     // Başlangıç karesi animasyonun kendi kare sayısıyla sınırlı (wa/mail gibi 2 karelik animasyonlar var).
     if (anim)
       spr.play({ key: anim, startFrame: this.rng.int(Math.min(4, this.anims.get(anim).frames.length)) });
-    spr.setScale(d.sc || 1);
+    spr.setScale((d.sc || 1) * (R?.sc ?? 1));
     const e: Enemy = {
       type,
+      role,
+      skin: role ? sk : undefined,
       x,
       y,
-      hp: d.hp * hm,
-      maxhp: d.hp * hm,
-      spd: d.spd * (1.02 + this.rng.next() * 0.22) * (this.mod === 'zam' ? 0.9 : 1),
-      dmg: d.dmg,
-      r: d.r,
-      xp: d.xp,
+      hp: d.hp * hm * (R?.hp ?? 1),
+      maxhp: d.hp * hm * (R?.hp ?? 1),
+      spd: d.spd * (1.02 + this.rng.next() * 0.22) * (this.mod === 'zam' ? 0.9 : 1) * (R?.spd ?? 1),
+      dmg: d.dmg * (R?.dmg ?? 1),
+      r: d.r * (R?.sc ?? 1),
+      xp: d.xp * (R?.xp ?? 1),
       boss: !!d.boss,
       kbx: 0,
       kby: 0,
@@ -776,7 +793,7 @@ export class GameScene extends Phaser.Scene {
       g.o.destroy();
     }
     e.spr.clearTint(); // vuruş parlaması ölüm animasyonunda kalmasın (beyaz siluet hatası)
-    const death = `${ED[e.type].spr}_death`;
+    const death = `${e.skin ?? ED[e.type].spr}_death`;
     if (this.anims.exists(death)) {
       e.spr.play(death);
       e.spr.once('animationcomplete', () =>
@@ -793,9 +810,12 @@ export class GameScene extends Phaser.Scene {
   }
   /** Düşman lafı (SAY) + kahramanın olası cevabı. */
   enemySay(e: Enemy, text?: string) {
-    const L = SAY[e.type];
+    // rol lafı (%60), yoksa tipin genel lafları
+    const RL = e.role ? SAY[`z_${e.role}`] : undefined,
+      useRole = !!RL && this.rng.next() < 0.6,
+      L = useRole ? RL : SAY[e.type];
     if (!text && !L) return;
-    const t = text ?? this.speech.enemyLine(e.type, L);
+    const t = text ?? this.speech.enemyLine(useRole ? `z_${e.role}` : e.type, L);
     this.say(e, t, readTime(t, e.boss), e.boss ? 'boss' : 'enemy');
     this.speech.heard(e);
     this.speech.reply(e.type);

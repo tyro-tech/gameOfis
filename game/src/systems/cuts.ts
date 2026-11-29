@@ -13,6 +13,11 @@ export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): s
   const t = typeof raw === 'string' ? raw : (raw[persona] ?? raw.pinar);
   return t.replace('{GUN}', GUNLUK[dayIdx]);
 }
+/** Panelin alıntısı (varsa), personaya göre. */
+export function cutQuote(c: CutPanel, persona: string): string {
+  if (!c.q) return '';
+  return typeof c.q === 'string' ? c.q : (c.q[persona] ?? c.q.pinar ?? '');
+}
 
 /** İlk günden sonra uzun prolog yerine kısa sabah: gün başlığı + bugünün kuralı (+ dünkü twist etkisi). */
 export function morningShort(): CutPanel[] {
@@ -25,7 +30,8 @@ export function morningShort(): CutPanel[] {
     {
       sc: 'home',
       meta: `05:40 · ${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
-      t: r.line,
+      // tırnaklı satır özlü söz: alıntı bloğu olarak
+      ...(/^["“]/.test(r.line) ? { t: '', q: r.line.replace(/^["“]|["”]$/g, '') } : { t: r.line }),
     },
     { sc, clk: '08:59', meta: '09:00 · BUGÜNÜN KURALI', t: r.rule + (m ? ' Ayrıca: ' + NEXTFX[m] : '') },
   ];
@@ -37,7 +43,7 @@ export function morningShort(): CutPanel[] {
  */
 const EVE = (sc: string) => EVENING.filter((p) => p.sc === sc);
 export function eveningList(friday: boolean, twist?: Twist | null): CutPanel[] {
-  const tw: CutPanel[] = twist ? [{ sc: twist.sc, meta: twist.meta, t: twist.t }] : [];
+  const tw: CutPanel[] = twist ? [{ sc: twist.sc, meta: twist.meta, t: twist.t, q: twist.q }] : [];
   return [...EVE('inbox'), ...EVE('turnike'), ...tw, ...(friday ? EVENING_FRI : EVE('home'))];
 }
 

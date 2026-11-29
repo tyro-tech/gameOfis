@@ -104,7 +104,7 @@ export function overText(
   killer: string,
 ): string {
   if (!win)
-    return `${LOSE[killer] ?? LOSE.zombie} Anlatıcı: "Kovulmak, İstanbul'da oturarak eve dönmenin bilinen tek yoludur." Yarın aynı gün, başka bir plazada yeniden başvuruyorsun.`;
+    return `${LOSE[killer] ?? LOSE.zombie} "Kovulmak, İstanbul'da oturarak eve dönmenin bilinen tek yoludur." Yarın aynı gün, başka bir plazada yeniden başvuruyorsun.`;
   const d = sv.day % 5;
   const head = weekEnd
     ? 'Haftayı bitirdin. Hafta sonu seni bekliyor; Pazartesi de seni bekliyor, ama daha sabırlı.'

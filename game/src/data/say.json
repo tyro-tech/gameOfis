@@ -127,5 +127,36 @@
     "Hafta sonu bir bakarsınız.",
     "Bu gece lazım!",
     "Hedeflerin %140'ı nerede?"
+  ],
+  "z_stajyer": [
+    "Abi bu nereye commit'leniyor?",
+    "Staj belgemi kim imzalıyor?",
+    "Yemek kartım ne zaman gelir?",
+    "Bunu Excel'de mi yapayım?"
+  ],
+  "z_yazilimci": ["Bende çalışıyor.", "Kodumu kim elledi?", "Merge conflict.", "Cuma deploy yapmayın!"],
+  "z_analist": [
+    "Bunun datası var mı?",
+    "Pivot'u kim bozdu?",
+    "Dashboard yüklenmiyor.",
+    "Bu KPI neyi ölçüyor?"
+  ],
+  "z_support": [
+    "Kapatıp açmayı denediniz mi?",
+    "Ticket numaranız?",
+    "Sistemde kaydınız yok.",
+    "Ekranınızı paylaşır mısınız?"
+  ],
+  "z_mudur": [
+    "Bunu bir toplantıda konuşalım.",
+    "Aksiyon maddesi alalım.",
+    "Bu hafta önceliğimiz bu.",
+    "Beni de CC'ye ekle."
+  ],
+  "z_direktor": [
+    "Ben bu konuda vizyon sahibiyim.",
+    "Rakamları görmek istiyorum.",
+    "Bunu yukarıya nasıl anlatacağız?",
+    "Stratejik düşünelim."
   ]
 }

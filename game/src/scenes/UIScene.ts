@@ -123,7 +123,7 @@ export class UIScene extends Phaser.Scene {
       color: '#e6b422',
     });
     this.kills = this.add
-      .text(W - 60, 36, '☠ 0', {
+      .text(W - 60, 36, '🎫 0', {
         fontFamily: FONT_PIX,
         fontSize: '15px',
         color: COL.ink,
@@ -225,7 +225,7 @@ export class UIScene extends Phaser.Scene {
     this.drawOverlay();
     this.drawBossUi();
     this.lvl.setText('SV ' + p.level);
-    this.kills.setText('☠ ' + p.kills);
+    this.kills.setText('🎫 ' + p.kills); // kapatılan ticket (her düşman bir ticket)
     this.xp.width = (view(this).width - 26) * Math.min(1, p.xp / p.xpNext);
     this.hp.width = 118 * Math.max(0, p.hp / p.maxHp);
     this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
@@ -951,7 +951,7 @@ export class UIScene extends Phaser.Scene {
     const stats: [string, string][] = [
       ['Çıkış saati', clockStr(g.t)],
       ['Seviye', String(g.p.level)],
-      ['Etkisiz', String(g.p.kills)],
+      ['Ticket', String(g.p.kills)],
       ['En iyi', clockStr(r.best)],
     ];
     const sw = inner / 4;

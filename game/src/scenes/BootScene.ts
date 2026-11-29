@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Audio } from '../systems/audio';
+import { buildRoster } from '../art/roster';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -31,6 +32,7 @@ export class BootScene extends Phaser.Scene {
         repeat: anim === 'death' || anim === 'attack' || anim === 'hit' ? 0 : -1,
       });
     }
+    buildRoster(this); // IT kadrosu: zombinin rol renkleri (art/roster.ts)
     // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;

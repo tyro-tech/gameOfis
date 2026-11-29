@@ -3,7 +3,7 @@ import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
-import { cutText } from '../systems/cuts';
+import { cutQuote, cutText } from '../systems/cuts';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /**
@@ -36,6 +36,11 @@ export class CutScene extends Phaser.Scene {
   private body!: Phaser.GameObjects.Text;
   private dots!: Phaser.GameObjects.Graphics;
   private nextBtn!: Phaser.GameObjects.Container;
+  /** alıntı bloğu: gövdenin altında, sol kenarda renkli çizgi, eğik (anlatıcı etiketi yok) */
+  private quote!: Phaser.GameObjects.Text;
+  private qbar!: Phaser.GameObjects.Graphics;
+  private fullQ = '';
+  private typedQ = 0;
   private full = '';
   private typed = 0;
   private typing = false;
@@ -82,6 +87,15 @@ export class CutScene extends Phaser.Scene {
       lineSpacing: 4,
       wordWrap: { width: bw },
     });
+    this.qbar = this.add.graphics();
+    this.quote = this.add.text(left + 14, y0 + 24, '', {
+      fontFamily: FONT_BODY,
+      fontSize: '16px',
+      fontStyle: 'italic 600',
+      color: '#f2d79a',
+      lineSpacing: 4,
+      wordWrap: { width: bw - 14 },
+    });
     this.dots = this.add.graphics();
     this.nextBtn = button(this, W / 2, H - 70 - sa.bottom, Math.min(380, W - 32), 50, 'Devam', () =>
       this.next(),
@@ -108,10 +122,21 @@ export class CutScene extends Phaser.Scene {
     this.t = 0;
     this.meta.setText(c.meta);
     this.full = cutText(c, this.d.persona);
+    this.fullQ = cutQuote(c, this.d.persona);
     this.typed = 0;
+    this.typedQ = 0;
     this.typing = true;
     this.typeAcc = 0;
+    // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç)
+    this.body.setText(this.full);
+    const qy = this.body.y + (this.full ? this.body.height + 14 : 0);
     this.body.setText('');
+    this.quote.setText(this.fullQ).setY(qy);
+    const qh = this.quote.height;
+    this.quote.setText('');
+    this.qbar.clear();
+    if (this.fullQ) this.qbar.fillStyle(0xffd84d, 0.9).fillRect(this.body.x, qy + 2, 3, qh - 4);
+    this.qbar.setAlpha(0);
     const lastLabel = this.d.last ?? (this.d.ev ? 'Yarına' : 'Kartını bas');
     (
       this.nextBtn.list.find((o) => o instanceof Phaser.GameObjects.Text) as
@@ -132,7 +157,10 @@ export class CutScene extends Phaser.Scene {
     if (this.typing) {
       this.typing = false;
       this.typed = this.full.length;
+      this.typedQ = this.fullQ.length;
       this.body.setText(this.full);
+      this.quote.setText(this.fullQ);
+      this.qbar.setAlpha(1);
       return;
     }
     this.i++;
@@ -156,12 +184,23 @@ export class CutScene extends Phaser.Scene {
     this.t += dt;
     if (this.typing) {
       this.typeAcc += ms;
+      // önce gövde, sonra (kısa bir duraksamayla) alıntı
       while (this.typeAcc >= 24 && this.typed < this.full.length) {
         this.typeAcc -= 24;
         this.typed += 2;
       }
+      if (this.typed >= this.full.length && this.typeAcc >= (this.typedQ ? 24 : 260)) {
+        while (this.typeAcc >= 24 && this.typedQ < this.fullQ.length) {
+          this.typeAcc -= 24;
+          this.typedQ += 2;
+        }
+      }
       this.body.setText(this.full.slice(0, this.typed));
-      if (this.typed >= this.full.length) this.typing = false;
+      if (this.typedQ > 0) {
+        this.qbar.setAlpha(1);
+        this.quote.setText(this.fullQ.slice(0, this.typedQ));
+      }
+      if (this.typed >= this.full.length && this.typedQ >= this.fullQ.length) this.typing = false;
     }
     const c = this.panel();
     if (!c) return;

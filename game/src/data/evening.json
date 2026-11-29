@@ -17,7 +17,8 @@
   {
     "sc": "turnike",
     "meta": "18:03 · TURNİKE",
-    "t": "Kart ilk seferde okuyor. Anlatıcı: \"Sistemin tek güvenilir anı, seni dışarı bıraktığı andır.\""
+    "t": "Kart ilk seferde okuyor.",
+    "q": "Sistemin tek güvenilir anı, seni dışarı bıraktığı andır."
   },
   {
     "sc": "escal",
@@ -29,15 +30,12 @@
     "meta": "19:40 · AVCILAR",
     "t": "Yağmur başlıyor. Şemsiyen ofiste. Şemsiyeler plazaların doğal yaşam alanıdır."
   },
-  {
-    "sc": "home",
-    "meta": "23:50 · YATAK",
-    "t": "Alarmı 05:40'a kuruyorsun. Sonra 05:45'e. Sonra 05:50'ye."
-  },
+  { "sc": "home", "meta": "23:50 · YATAK", "t": "Alarmı 05:40'a kuruyorsun. Sonra 05:45'e. Sonra 05:50'ye." },
   {
     "sc": "black",
     "meta": "",
-    "t": "Anlatıcı: \"Ve döngü tamamlandı. Biyologlar bu davranışı göç olarak sınıflandırır. İnsan kaynakları ise kariyer olarak.\"",
-    "alarm": 1
+    "t": "",
+    "alarm": 1,
+    "q": "Döngü tamamlandı. Biyologlar buna göç der. İK ise kariyer."
   }
 ]

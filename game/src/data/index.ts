@@ -108,6 +108,7 @@ export interface Twist {
   t: string;
   next?: string;
   eff?: string;
+  q?: string;
 }
 
 /** Gün içi olay (prototipteki EVENTS). Eylem yapılır, varsa ardından banner gösterilir; `mid` önce oynanacak ara sahne. */
@@ -131,6 +132,8 @@ export interface CutPanel {
   sc: string;
   meta: string;
   t: string | Record<string, string>;
+  /** alıntı / özlü söz: gövdenin altında ayrı blok (anlatıcı etiketi yok; Cenk 2026-11-29) */
+  q?: string | Record<string, string>;
   /** Cuma sürümü (varsa) */
   tFri?: string;
   alarm?: number;
