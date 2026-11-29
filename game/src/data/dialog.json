@@ -71,25 +71,90 @@
     }
   },
   "banter": [
-    { "a": "yalaka", "b": "gm", "say": "Müdürüm, hafta sonu mailinize bayıldım!", "answer": "Biliyorum." },
-    { "a": "yalaka", "b": "can", "say": "Bu yıl beni 5 yazar mısınız?", "answer": "Herkes 3." },
-    { "a": "torpilli", "b": "yalaka", "say": "Dayım beni çok seviyor.", "answer": "Dayınız da çok haklı!" },
-    { "a": "fikir", "b": "zombie", "say": "Bu fikri ben buldum, değil mi?", "answer": "Bilginize." },
-    { "a": "kidemli", "b": "zombie", "say": "2003'te de böyleydi.", "answer": "Kahve…" },
-    { "a": "hediye", "b": "zombie", "say": "Kişi başı 200 TL!", "answer": "Mail attım, görmedin mi?" },
-    { "a": "dakika", "b": "zombie", "say": "Bir dakikan var mı?", "answer": "Yok." },
-    { "a": "wa", "b": "mail", "say": "Gruba da atıyorum.", "answer": "Bilginize." },
+    {
+      "a": "yalaka",
+      "b": "gm",
+      "say": "Müdürüm, hafta sonu mailinize bayıldım!",
+      "answer": "Biliyorum."
+    },
+    {
+      "a": "yalaka",
+      "b": "can",
+      "say": "Bu yıl beni 5 yazar mısınız?",
+      "answer": "Herkes 3."
+    },
+    {
+      "a": "torpilli",
+      "b": "yalaka",
+      "say": "Dayım beni çok seviyor.",
+      "answer": "Dayınız da çok haklı!"
+    },
+    {
+      "a": "fikir",
+      "b": "zombie",
+      "say": "Bu fikri ben buldum, değil mi?",
+      "answer": "Bilginize."
+    },
+    {
+      "a": "kidemli",
+      "b": "zombie",
+      "say": "2003'te de böyleydi.",
+      "answer": "Kahve…"
+    },
+    {
+      "a": "hediye",
+      "b": "zombie",
+      "say": "Kişi başı 200 TL!",
+      "answer": "Mail attım, görmedin mi?"
+    },
+    {
+      "a": "dakika",
+      "b": "zombie",
+      "say": "Bir dakikan var mı?",
+      "answer": "Yok."
+    },
+    {
+      "a": "wa",
+      "b": "mail",
+      "say": "Gruba da atıyorum.",
+      "answer": "Bilginize."
+    },
     {
       "a": "bot",
       "b": "kidemli",
       "say": "Görevinizi otomatikleştirdim.",
       "answer": "Emekliliğime 11 ay var."
     },
-    { "a": "onay", "b": "zombie", "say": "İmza lazım.", "answer": "Sistemde görünmüyor." },
-    { "a": "zombie", "b": "zombie", "say": "Bugün Cuma mı?", "answer": "Salı." },
-    { "a": "fitne", "b": "yalaka", "say": "Müdür seni hiç sevmiyormuş.", "answer": "Nasıl yani?!" },
-    { "a": "hamam", "b": "kidemli", "say": "Sen yenisin.", "answer": "Ben 22 yıldır…" },
-    { "a": "fitne", "b": "zombie", "say": "Aramızda kalsın, Cuma yine mesai.", "answer": "Bilginize." }
+    {
+      "a": "onay",
+      "b": "zombie",
+      "say": "İmza lazım.",
+      "answer": "Sistemde görünmüyor."
+    },
+    {
+      "a": "zombie",
+      "b": "zombie",
+      "say": "Bugün Cuma mı?",
+      "answer": "Salı."
+    },
+    {
+      "a": "fitne",
+      "b": "yalaka",
+      "say": "Müdür seni hiç sevmiyormuş.",
+      "answer": "Nasıl yani?!"
+    },
+    {
+      "a": "hamam",
+      "b": "kidemli",
+      "say": "Sen yenisin.",
+      "answer": "Ben 22 yıldır…"
+    },
+    {
+      "a": "fitne",
+      "b": "zombie",
+      "say": "Aramızda kalsın, Cuma yine mesai.",
+      "answer": "Bilginize."
+    }
   ],
   "boss": {
     "gm": {
@@ -133,12 +198,36 @@
     "serkan": [
       "Serkan, geçen ayki iş? Kaçıncı ay?",
       "Serkan, kartvizitin çay altlığı oldu.",
-      "Serkan, bana da bir network kur."
+      "Serkan, bana da bir network kur.",
+      "Serkan, geçen ay da 'ayarlarız' dedin.",
+      "Serkan, yeğene iş ne oldu?"
     ],
     "serkanReply": [
       "Murat abi, yine başlama.",
       "Abi hallederim dedim, hallederim.",
-      "Abi bugün değil, gerçekten."
-    ]
+      "Abi bugün değil, gerçekten.",
+      "Aynen abim, ayarlıyorum hâlâ.",
+      "Canım abim, CV'yi network'e attım."
+    ],
+    "talk": {
+      "pinar": [
+        ["Ablacım, yayındaysan bana el salla.", "Murat Bey, sizi izleyiciler sordu."],
+        ["Ablacım, o yapay zekâ çay demler mi?", "Demlemez ama tarifini yazar."],
+        ["Ablacım, dolaptaki latte senin mi?", "Değildi. Artık benim."],
+        ["Psst ablacım: İK story'lerini izliyor.", "Biliyorum. Onlar için çekiyorum."]
+      ],
+      "mahmut": [
+        ["Mahmut abi, çayın tam sevdiğin gibi.", "Rengi açık. Neyse, ver."],
+        ["Abi, yeni müdür seni sordu.", "Söyle, emekliyim. Bir daha."],
+        ["Mahmut abi, emeklilik nasıl gidiyor?", "Burada. Görmüyor musun?"],
+        ["Abi, cama güneş geldi, köşeyi ayırdım.", "…Sağ ol Murat. Sağ ol."]
+      ],
+      "ibo": [
+        ["Abim, internet gitti. Bakar mısın?", "Kablo. Hep kablo."],
+        ["Abim, eski sunucu hâlâ çalışıyor mu?", "Çalışıyor. Neden, kimse bilmiyor."],
+        ["Abim, çay makinesine güncelleme gelmiş.", "Sakın kurma. Prod o."],
+        ["Psst abim: yerine stajyer alacaklarmış.", "Kodumu okusun da görelim."]
+      ]
+    }
   }
 }

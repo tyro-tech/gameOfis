@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
+import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutQuote, cutText } from '../systems/cuts';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -60,7 +61,8 @@ export class CutScene extends Phaser.Scene {
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
     const { width: W, height: H } = view(this);
-    this.SC = makeScenes(atlasEnv(this, this.d.persona));
+    const env = atlasEnv(this, this.d.persona);
+    this.SC = { ...makeScenes(env), ...commuteScenes(env) };
     this.tex = (
       this.textures.exists('cutCanvas')
         ? this.textures.get('cutCanvas')
@@ -223,7 +225,8 @@ export class CutScene extends Phaser.Scene {
     g.imageSmoothingEnabled = false;
     g.save();
     g.clearRect(0, 0, CW, CH);
-    this.SC[c.sc](g, t, { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk });
+    this.SC[c.sc](g, t, { ev: this.d.ev, alarm: c.alarm, clk: c.clk, walk: c.walk, wx: c.wx });
+    weather(g, t, c.wx);
     g.restore();
     g.fillStyle = 'rgba(0,0,0,.35)';
     g.fillRect(0, 0, CW, 3);

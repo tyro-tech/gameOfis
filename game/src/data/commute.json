@@ -1,0 +1,175 @@
+{
+  "_": "Sabah yolu (Cenk 2026-11-30): her mesai başı kısa sabah; karakterin kendi ulaşımı (ride) ve günün rastgele sabah durumu (factors, o güne etkisi fx). {ARAC} ulaşımın adı, {ICINDE} içinde hâli. fx: spd/hp/dtk/xp/cd/dmg çarpan, regen saniyede can. rides: yalnız bu sahnelerde (yoksa hepsi). w: ağırlık.",
+  "ride": {
+    "pinar": {
+      "sc": "bus",
+      "arac": "19K otobüsü",
+      "icinde": "otobüste",
+      "meta": "07:05 · OTOBÜS 19K"
+    },
+    "serkan": {
+      "sc": "metro",
+      "arac": "metrobüs",
+      "icinde": "metrobüste",
+      "meta": "07:20 · METROBÜS"
+    },
+    "mahmut": {
+      "sc": "dolmus",
+      "arac": "dolmuş",
+      "icinde": "dolmuşta",
+      "meta": "06:50 · DOLMUŞ"
+    },
+    "ibo": {
+      "sc": "servis",
+      "arac": "servis",
+      "icinde": "serviste",
+      "meta": "07:00 · ŞİRKET SERVİSİ"
+    },
+    "huseyin": {
+      "sc": "traffic",
+      "arac": "şirket arabası",
+      "icinde": "şirket arabasında",
+      "meta": "07:40 · E-5, ŞİRKET ARABASI"
+    },
+    "mehmet": {
+      "sc": "traffic",
+      "arac": "araba",
+      "icinde": "arabada",
+      "meta": "07:30 · E-5, KENDİ ARABASI"
+    },
+    "timur": {
+      "sc": "traffic",
+      "arac": "makam aracı",
+      "icinde": "makam aracında",
+      "meta": "08:10 · E-5, MAKAM ARACI"
+    },
+    "erhan": {
+      "sc": "metro",
+      "arac": "metrobüs",
+      "icinde": "metrobüste",
+      "meta": "07:15 · METROBÜS"
+    },
+    "hale": {
+      "sc": "metro",
+      "arac": "metro",
+      "icinde": "metroda",
+      "meta": "07:25 · METRO"
+    },
+    "nuri": {
+      "sc": "traffic",
+      "arac": "scooter",
+      "icinde": "scooterda",
+      "meta": "08:20 · SCOOTER"
+    }
+  },
+  "factors": [
+    {
+      "id": "sakin",
+      "w": 3,
+      "t": "{ARAC} her zamanki gibi. Ne iyi ne kötü. Buna da şükür.",
+      "eff": "Sıradan sabah: etkisi yok.",
+      "fx": {}
+    },
+    {
+      "id": "yagmur",
+      "w": 1,
+      "wx": "rain",
+      "t": "Yağmur başladı. Şemsiye ofiste kaldı, sen {ICINDE}.",
+      "q": "Islak paçanın kariyere katkısı henüz ölçülmedi.",
+      "eff": "Islak paça: hız -%8.",
+      "fx": {
+        "spd": 0.92
+      }
+    },
+    {
+      "id": "gunes",
+      "w": 1,
+      "good": 1,
+      "wx": "sun",
+      "t": "Güneş açtı. Plazalar bir saniyeliğine güzel göründü.",
+      "eff": "Güneşli sabah: hız +%8.",
+      "fx": {
+        "spd": 1.08
+      }
+    },
+    {
+      "id": "trafik",
+      "w": 1,
+      "t": "{ARAC} kırk dakikada iki durak gitti. Müdür saate baktı, sonra sana.",
+      "eff": "Geç kaldın: puanlar -%10.",
+      "fx": {
+        "xp": 0.9
+      }
+    },
+    {
+      "id": "koltuk",
+      "w": 1,
+      "good": 1,
+      "rides": ["bus", "metro", "dolmus", "servis"],
+      "t": "{ICINDE} boş koltuk buldun. Kimse inanmadı. Sen de.",
+      "eff": "Dinlenmiş bacaklar: saniyede +0,5 can.",
+      "fx": {
+        "regen": 0.5
+      }
+    },
+    {
+      "id": "uyuyakaldin",
+      "w": 1,
+      "t": "Alarmı erteledin. Alarm da seni erteledi. Yüzünü yolda yıkadın.",
+      "eff": "Uykusuz: en fazla can -%10.",
+      "fx": {
+        "hp": 0.9
+      }
+    },
+    {
+      "id": "dinc",
+      "w": 1,
+      "good": 1,
+      "t": "Alarmdan önce uyandın. Tuhaf bir huzur var. Şüphelisin.",
+      "eff": "Dinç: en fazla can +%10.",
+      "fx": {
+        "hp": 1.1
+      }
+    },
+    {
+      "id": "kahve",
+      "w": 1,
+      "good": 1,
+      "t": "Yolda kahve aldın. Barista adını doğru yazdı.",
+      "q": "Bazı günler küçük zaferlerle başlar. Sonra mesai başlar.",
+      "eff": "Kafein: silahlar %7 daha sık.",
+      "fx": {
+        "cd": 0.93
+      }
+    },
+    {
+      "id": "kalabalik",
+      "w": 1,
+      "rides": ["bus", "metro", "dolmus", "servis"],
+      "t": "{ICINDE} nefes alacak yer yok. Biri çantasına, sen ona yaslandın.",
+      "eff": "Ezilmiş: alınan hasar +%8.",
+      "fx": {
+        "dtk": 1.08
+      }
+    },
+    {
+      "id": "erken",
+      "w": 1,
+      "good": 1,
+      "t": "Sekize çeyrek var, ofistesin. Güvenlik bile şaşırdı.",
+      "eff": "Erken kuş: puanlar +%10.",
+      "fx": {
+        "xp": 1.1
+      }
+    },
+    {
+      "id": "kart",
+      "w": 1,
+      "t": "Personel kartı evde kaldı. Turnikede İK'yı yarım saat bekledin.",
+      "eff": "Moral bozuk: hasar -%8.",
+      "fx": {
+        "dmg": 0.92
+      }
+    }
+  ]
+}

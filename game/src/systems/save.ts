@@ -22,6 +22,8 @@ export interface SaveData {
   /** kazanılan tam mesai (10 dk) ve Cuma sayısı */
   fullWins: number;
   friWins: number;
+  /** bugünün sabah durumu (data/commute.json factors; goMorning seçer, GameScene uygular) */
+  morn?: string | null;
 }
 const KEY = 'of_save_phaser_v1';
 const def = (): SaveData => ({

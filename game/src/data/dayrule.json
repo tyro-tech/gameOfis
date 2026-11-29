@@ -6,8 +6,8 @@
   },
   {
     "id": "sal",
-    "rule": "Metrobüs arızalı: ilk 2 saat %15 daha yavaşsın.",
-    "line": "Metrobüs Avcılar'da arızalandı. 40 dakika yürüdün. Bacakların hâlâ Avcılar'da."
+    "rule": "Yollar kilit: ilk 2 saat %15 daha yavaşsın.",
+    "line": "Bütün İstanbul aynı anda işe çıktı. Yarım saat yürüdün. Bacakların hâlâ yolda."
   },
   {
     "id": "car",

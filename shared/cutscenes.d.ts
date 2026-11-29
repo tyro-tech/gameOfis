@@ -16,12 +16,22 @@ export interface SceneOpts {
   alarm?: number | boolean;
   clk?: string;
   walk?: number | boolean;
+  /** hava bindirmesi (game/src/art/commuteScenes.ts weather) */
+  wx?: string;
 }
 export type SceneFn = (g: CanvasRenderingContext2D, t: number, o: SceneOpts) => void;
 export function makeScenes(env: SceneEnv): Record<string, SceneFn>;
 export function seeded(s: number): () => number;
 export const DIG: Record<string, string>;
 export function digits(
+  g: CanvasRenderingContext2D,
+  str: string,
+  x: number,
+  y: number,
+  c: string,
+  s?: number,
+): void;
+export function ptext(
   g: CanvasRenderingContext2D,
   str: string,
   x: number,

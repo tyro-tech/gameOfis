@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { MORNING, type PersonaId } from '../data';
+import { MORNING, pickMorning, type PersonaId } from '../data';
+import { Rng } from './rng';
 import { CutSettings, morningShort } from './cuts';
 import { Save } from './save';
 import { TUT_AT } from './tutorial';
@@ -15,18 +16,24 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   // ilk gün, eğitim görülmediyse: prologun metrobüse kadarki panelleri → oynanabilir metrobüs eğitimi
   if (!Save.data.seenTut && Save.data.day === 0) {
     Save.data.seenProlog = true;
+    Save.data.morn = null;
     Save.write();
     const tut = { scene: 'Game', data: { persona, tutorial: true } };
     if (CutSettings.skip) return sm.start(tut.scene, tut.data);
     return sm.start('Cut', { list: MORNING.slice(0, TUT_AT), persona, last: 'Metrobüse bin', next: tut });
   }
-  if (CutSettings.skip) return sm.start(game.scene, game.data);
   const first = !Save.data.seenProlog;
+  // günün sabah durumu (ilk gün yok: uzun prolog): gün + run + persona ile tohumlu, kayda yazılır
+  const sd =
+    (Save.data.day + 1) * 7919 + Save.data.runs * 131 + [...persona].reduce((a, c) => a + c.charCodeAt(0), 0);
+  Save.data.morn = first ? null : pickMorning(persona, new Rng(sd).next()).id;
+  Save.write();
+  if (CutSettings.skip) return sm.start(game.scene, game.data);
   if (first) {
     Save.data.seenProlog = true;
     Save.write();
   }
-  sm.start('Cut', { list: first ? MORNING : morningShort(), persona, next: game });
+  sm.start('Cut', { list: first ? MORNING : morningShort(persona), persona, next: game });
 }
 
 /** Ana menüye dön (oyun sahnelerini kapat). */

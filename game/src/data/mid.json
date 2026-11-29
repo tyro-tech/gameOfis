@@ -17,7 +17,12 @@
     {
       "sc": "cay",
       "meta": "10:30 · ÇAY SAATİ",
-      "t": "Murat Bey tepsisiyle ofisin ortasına yürüdü. Zombiler bile yol verdi.",
+      "t": {
+        "pinar": "Murat Bey tepsiyle geldi. Pınar çayı yayına çıkardı: 3 izleyici, biri Murat Bey.",
+        "mahmut": "Murat Bey en ince belliyi Mahmut'a uzattı. Mahmut \"rengi açık\" dedi, iki tane aldı.",
+        "ibo": "Murat Bey çayı İbrahim'in klavyesinin yanına bıraktı. On yıldır aynı yere, aynı saatte.",
+        "serkan": "Murat Bey tepsiyi Serkan'ın önünden geçirmedi: \"Önce borç, sonra çay abim.\""
+      },
       "q": "Bazı otoriteler unvandan gelmez. Demlikten gelir."
     }
   ],

@@ -11,6 +11,7 @@ import REPLY_ from './reply.json';
 import DIALOG_ from './dialog.json';
 import CAREER_ from './career.json';
 import PERKS_ from './perks.json';
+import COMMUTE_ from './commute.json';
 import QUIP_ from './quip.json';
 import LOSE_ from './lose.json';
 import DAYRULE_ from './dayrule.json';
@@ -158,6 +159,8 @@ export interface CutPanel {
   alarm?: number;
   clk?: string;
   walk?: number;
+  /** hava bindirmesi: rain / sun (sabah yolu) */
+  wx?: string;
 }
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
@@ -179,6 +182,8 @@ export interface Dialog {
     whisper: string[];
     serkan: string[];
     serkanReply: string[];
+    /** karaktere özel karşılıklı muhabbet: [Murat'ın lafı, kahramanın cevabı] */
+    talk?: Record<string, [string, string][]>;
   };
 }
 export const DIALOG = DIALOG_ as unknown as Dialog;
@@ -230,3 +235,48 @@ export interface Perk {
   desc: string[];
 }
 export const PERKS = PERKS_ as unknown as Record<string, Record<string, Perk>>;
+
+/** Sabah yolu (commute.json): karakterin ulaşımı ve günün sabah durumu. */
+export interface Ride {
+  sc: string;
+  arac: string;
+  icinde: string;
+  meta: string;
+}
+export interface MornFx {
+  spd?: number;
+  hp?: number;
+  dtk?: number;
+  xp?: number;
+  cd?: number;
+  dmg?: number;
+  regen?: number;
+}
+export interface MornFactor {
+  id: string;
+  w: number;
+  good?: number;
+  wx?: string;
+  rides?: string[];
+  t: string;
+  q?: string;
+  eff: string;
+  fx: MornFx;
+}
+export const COMMUTE = COMMUTE_ as unknown as { ride: Record<string, Ride>; factors: MornFactor[] };
+export const MORN: Record<string, MornFactor> = Object.fromEntries(COMMUTE.factors.map((f) => [f.id, f]));
+/** Karakterin ulaşımı (yoksa metrobüs). */
+export const rideOf = (persona: string): Ride => COMMUTE.ride[persona] ?? COMMUTE.ride.serkan;
+/** {ARAC}/{ICINDE} yer tutucularını doldur, cümle başını büyüt. */
+export function rideText(t: string, r: Ride): string {
+  const s = t.replace('{ARAC}', r.arac).replace('{ICINDE}', r.icinde);
+  return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+}
+/** Günün sabah durumu: ağırlıklı, karakterin ulaşımına uygun olanlardan (r: [0,1) rastgele). */
+export function pickMorning(persona: string, r: number): MornFactor {
+  const sc = rideOf(persona).sc,
+    pool = COMMUTE.factors.filter((f) => !f.rides || f.rides.includes(sc));
+  let x = r * pool.reduce((a, f) => a + f.w, 0);
+  for (const f of pool) if ((x -= f.w) < 0) return f;
+  return pool[0];
+}

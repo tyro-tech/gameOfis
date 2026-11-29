@@ -1,4 +1,15 @@
-import { DAYRULE, DAYS, EVENING, EVENING_FRI, NEXTFX, type CutPanel, type Twist } from '../data';
+import {
+  DAYRULE,
+  DAYS,
+  EVENING,
+  EVENING_FRI,
+  NEXTFX,
+  type CutPanel,
+  type Twist,
+  MORN,
+  rideOf,
+  rideText,
+} from '../data';
 import { Save } from './save';
 
 /**
@@ -19,10 +30,16 @@ export function cutQuote(c: CutPanel, persona: string): string {
   return typeof c.q === 'string' ? c.q : (c.q[persona] ?? c.q.pinar ?? '');
 }
 
-/** İlk günden sonra uzun prolog yerine kısa sabah: gün başlığı + bugünün kuralı (+ dünkü twist etkisi). */
-export function morningShort(): CutPanel[] {
+/**
+ * İlk günden sonra her mesai başı kısa sabah (Cenk: "prolog her yeni mesaide olsun, isteyen geçsin"):
+ * ev (günün sözü) → karakterin kendi ulaşımı + günün sabah durumu (hava, trafik, uyanma…) → bugünün kuralı,
+ * dünkü twist'in ve sabahın etkisi. Sabah durumu goMorning'de seçilip Save.data.morn'a yazılır.
+ */
+export function morningShort(persona = 'pinar'): CutPanel[] {
   const r = DAYRULE[Save.dayIdx()],
-    m = Save.data.next;
+    m = Save.data.next,
+    f = Save.data.morn ? MORN[Save.data.morn] : undefined,
+    ride = rideOf(persona);
   const sc = (
     { pzt: 'street', sal: 'escal', car: 'yemek', per: 'inbox', cum: 'gmElev' } as Record<string, string>
   )[r.id];
@@ -33,7 +50,26 @@ export function morningShort(): CutPanel[] {
       // tırnaklı satır özlü söz: alıntı bloğu olarak
       ...(/^["“]/.test(r.line) ? { t: '', q: r.line.replace(/^["“]|["”]$/g, '') } : { t: r.line }),
     },
-    { sc, clk: '08:59', meta: '09:00 · BUGÜNÜN KURALI', t: r.rule + (m ? ' Ayrıca: ' + NEXTFX[m] : '') },
+    ...(f
+      ? [
+          {
+            sc: ride.sc,
+            wx: f.wx,
+            meta: ride.meta,
+            t: rideText(f.t, ride),
+            ...(f.q ? { q: f.q } : {}),
+          } as CutPanel,
+        ]
+      : []),
+    {
+      sc,
+      clk: '08:59',
+      meta: '09:00 · BUGÜNÜN KURALI',
+      t:
+        r.rule +
+        (m ? ' Ayrıca: ' + NEXTFX[m] : '') +
+        (f && f.id !== 'sakin' ? ' Sabahtan kalan: ' + f.eff : ''),
+    },
   ];
 }
 

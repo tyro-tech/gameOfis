@@ -64,9 +64,14 @@ export function updateNpcs(s: GameScene, dt: number) {
           hand = s.rng.pick(M.hand[s.persona] ?? M.hand.pinar);
         s.say(n, hand, readTime(hand), 'npc');
         n.wait = WAIT;
+        const talk = M.talk?.[s.persona];
         if (s.persona === 'serkan' && s.rng.next() < 0.7) {
           n.whisper = s.rng.pick(M.serkan);
           n.reply = s.rng.pick(M.serkanReply);
+          n.wait = 3.6;
+        } else if (talk && s.rng.next() < 0.6) {
+          // karaktere özel muhabbet (Cenk: "Murat abi her karakterle farklı muhabbet etsin")
+          [n.whisper, n.reply] = s.rng.pick(talk);
           n.wait = 3.6;
         } else if (s.rng.next() < 0.5) {
           n.whisper = s.rng.pick(M.whisper);

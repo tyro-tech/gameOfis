@@ -1,9 +1,13 @@
 import type Phaser from 'phaser';
 import { makeScenes } from '../../../shared/cutscenes.js';
 import { atlasEnv } from '../scenes/CutScene';
+import { commuteScenes, weather } from '../art/commuteScenes';
 import {
   BOSSC,
   CAREER,
+  COMMUTE,
+  rideOf,
+  rideText,
   DIALOG,
   ED,
   EVENING,
@@ -127,14 +131,16 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
     src ? `<img class="px ${cls}" src="${src}" alt="${esc(alt)}">` : '';
   /** ara sahne paneli (160×90) ×k, oyundaki ile aynı çizim */
   const panel = (persona: PersonaId, c: CutPanel, k: number, ev = false) => {
-    const SC = makeScenes(atlasEnv(scene, persona)),
+    const env = atlasEnv(scene, persona),
+      SC = { ...makeScenes(env), ...commuteScenes(env) },
       cv = document.createElement('canvas');
     cv.width = 160;
     cv.height = 90;
     const g = cv.getContext('2d')!;
     g.imageSmoothingEnabled = false;
     try {
-      SC[c.sc](g, 1.2, { ev, alarm: c.alarm, clk: c.clk, walk: c.walk });
+      SC[c.sc](g, 1.2, { ev, alarm: c.alarm, clk: c.clk, walk: c.walk, wx: c.wx });
+      weather(g, 1.2, c.wx);
     } catch {
       return '';
     }
@@ -235,6 +241,16 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
         ? `<figure class="pan">${img(panel(id, c, 3, true), c.meta)}<figcaption><span class="meta">${esc(c.meta)}</span>${esc(t)}</figcaption></figure>`
         : '';
     }).join('');
+    const ride = rideOf(id),
+      commute = ['yagmur', 'koltuk', 'gunes', 'trafik']
+        .map((fid) => COMMUTE.factors.find((f) => f.id === fid)!)
+        .filter((f) => !f.rides || f.rides.includes(ride.sc))
+        .slice(0, 2)
+        .map((f) => {
+          const c: CutPanel = { sc: ride.sc, wx: f.wx, meta: ride.meta, t: rideText(f.t, ride) };
+          return `<figure class="pan">${img(panel(id, c, 3), c.meta)}<figcaption><span class="meta">${esc(c.meta)}</span>${esc(c.t)}<br><b>${esc(f.eff)}</b></figcaption></figure>`;
+        })
+        .join('');
     const twists = TWISTS.filter((x) => x.who === id)
       .map(
         (x) =>
@@ -252,7 +268,8 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
   <h4>Animasyonlar (×3)</h4><div class="row">${anims}</div>
   <h4>Karaktere özel terfi kartları</h4><div class="perks">${perks}</div>
   <h4>Kariyer basamakları</h4><ol class="career">${career}</ol>
-  <h4>Prolog (sabah 05:40 → plaza)</h4><div class="pans">${prolog}</div>
+  <h4>Sabah yolu: ${esc(ride.arac)} (her mesai başı, örnek iki sabah)</h4><div class="pans">${commute}</div>
+  <h4>Prolog (ilk gün, sabah 05:40 → plaza)</h4><div class="pans">${prolog}</div>
   ${evening ? `<h4>Akşam kapanışı</h4><div class="pans">${evening}</div>` : ''}
   ${twists ? `<h4>Akşam twist'leri (karaktere özel)</h4><ul class="lines">${twists}</ul>` : ''}
   ${hand ? `<h4>Murat Bey ona ne der</h4>${lines(hand)}` : ''}
@@ -352,6 +369,22 @@ ${mid ? `<h4>Gelişinden önceki ara sahne</h4><div class="pans">${mid}</div>` :
     .join('');
   sec.push(`<h2 id="bosslar">Boss'lar</h2>${bosses}`);
 
+  // ---------- sabah durumları ----------
+  const morn = COMMUTE.factors
+    .map(
+      (f) =>
+        `<tr><td>${f.good ? '🟢' : f.id === 'sakin' ? '⚪' : '🔴'}</td><td><b>${esc(f.id)}</b>${f.wx ? ` <span class="tag">${esc(f.wx)}</span>` : ''}</td><td>${esc(f.t)}${f.q ? `<br><i>${esc(f.q)}</i>` : ''}</td><td>${esc(f.eff)}<br><span class="mut">ağırlık ${f.w}${f.rides ? ' · yalnız ' + f.rides.join(', ') : ''}</span></td></tr>`,
+    )
+    .join('');
+  const rides = Object.entries(COMMUTE.ride)
+    .map(
+      ([p, r]) =>
+        `<tr><td></td><td><b>${esc(p)}</b></td><td>${esc(r.arac)} (${esc(r.sc)})</td><td>${esc(r.meta)}</td></tr>`,
+    )
+    .join('');
+  sec.push(`<h2 id="sabah">Sabah yolu ve sabah durumları</h2><p class="mut">Her mesai başı (2. günden itibaren) rastgele biri; o güne etkisi var. {ARAC}/{ICINDE} karakterin ulaşımıyla dolar.</p>
+<table class="tb">${morn}</table><h3 class="h3s">Ulaşım</h3><table class="tb">${rides}</table>`);
+
   // ---------- silahlar, evrimler, pasifler ----------
   const evoOf = (id: string) => EVOS.find((v) => v.w === id);
   const wrow = Object.entries(WD)
@@ -380,6 +413,7 @@ ${mid ? `<h4>Gelişinden önceki ara sahne</h4><div class="pans">${mid}</div>` :
     '<a href="#npc">NPC</a>',
     '<a href="#dusmanlar">Düşmanlar</a>',
     '<a href="#bosslar">Boss\'lar</a>',
+    '<a href="#sabah">Sabah yolu</a>',
     '<a href="#silahlar">Silahlar</a>',
   );
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

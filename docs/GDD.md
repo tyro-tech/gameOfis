@@ -55,11 +55,11 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 | 06:05 · Kapı önü: zifiri karanlık | 20:35 · Kapı önü: yine zifiri karanlık. Bugün hiç gündüz olmadı. |
 | 05:40 · Ev: alarm, erteleme, erteleme | 23:50 · Yatak: alarmı 05:40'a kuruyorsun. Sonra 05:45'e. Sonra 05:50'ye. |
 
-**Döngüye bağlanan son (5 saniye):** Siyah ekran. Anlatıcı: "Ve döngü tamamlandı. Biyologlar bu davranışı göç olarak sınıflandırır. İnsan kaynakları ise kariyer olarak." Ardından sabahın ilk karesi bir an görünüyor: telefon ekranında "05:40 · SALI", alarm çalmaya başlıyor ve kesiliyor. Ekranda: "GÜN 2 · SALI. Bugün metrobüs arızalı." Bir sonraki run bu sabahtan başlıyor.
+**Döngüye bağlanan son (5 saniye):** Siyah ekran. Anlatıcı: "Ve döngü tamamlandı. Biyologlar bu davranışı göç olarak sınıflandırır. İnsan kaynakları ise kariyer olarak." Ardından sabahın ilk karesi bir an görünüyor: telefon ekranında "05:40 · SALI", alarm çalmaya başlıyor ve kesiliyor. Ekranda: "GÜN 2 · SALI. Bugün yollar kilit." Bir sonraki run bu sabahtan başlıyor.
 
 **Günler ve hafta döngüsü**
 
-- Her run haftanın bir sonraki günü. Her günün küçük bir kuralı var: Pazartesi normal; Salı metrobüs arızalı (prologda +1 aktarma); Çarşamba yemekhanede kuru fasulye günü (Yemekhane Kuyruğu iki kat kalabalık); Perşembe İK eğitim günü (Toplantı Davetleri iki kat); Cuma "Cuma 17:30" günü (Genel Müdür daha güçlü, kazanınca çifte prim).
+- Her run haftanın bir sonraki günü. Her günün küçük bir kuralı var: Pazartesi normal; Salı yollar kilit (ilk 2 saat yavaş); Çarşamba yemekhanede kuru fasulye günü (Yemekhane Kuyruğu iki kat kalabalık); Perşembe İK eğitim günü (Toplantı Davetleri iki kat); Cuma "Cuma 17:30" günü (Genel Müdür daha güçlü, kazanınca çifte prim).
 - Cumayı bitirince "Hafta Sonu" ekranı açılıyor: meta-ilerleme dükkanı burada. Üstte "Pazar akşamı sendromu" geri sayımı var; Pazar 21:00'de ekran kararmaya başlıyor.
 - Tam prolog sadece ilk gün oynanıyor. Sonraki günlerde 10 saniyelik bir "sabah özeti" var: günün kuralı, bir anlatıcı cümlesi ve atla butonu.
 
@@ -106,6 +106,8 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 ## Oynanabilir karakterler
 
 Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi silahı, oyun tarzı, replikleri ve prolog açılışı var. Daha fazla persona kariyer basamaklarıyla açılıyor.
+
+**Sabah yolu (2026-11-30):** İlk gün uzun prolog + metrobüs eğitimi; sonraki her mesai başı "Geç" ile atlanabilir 3 panellik sabah: ev (günün sözü) → karakterin kendi ulaşımı (Pınar 19K otobüsü, Serkan metrobüs, Mahmut dolmuş, İbrahim şirket servisi; açılacaklar: yöneticiler kendi arabasıyla E-5 trafiğinde, Erhan metrobüs, Hale metro, Nuri scooter) + günün rastgele sabah durumu → bugünün kuralı ve sabahın etkisi. Sabah durumları (`data/commute.json`): sıradan (en sık), yağmur (hız -%8), güneş (hız +%8), trafik (puan -%10), boş koltuk (+0,5 can/sn), uyuyakaldın (can -%10), dinç (can +%10), yolda kahve (silahlar %7 sık), tıklım tıklım (hasar +%8), erken vardın (puan +%10), kart evde (hasar -%8). Koltuk/kalabalık yalnız toplu taşımada. Etki gün başlığında da yazar.
 
 **Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
 
