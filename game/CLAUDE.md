@@ -37,5 +37,5 @@ Port planındaki 8 dilim tamam. Sıradaki işler: `docs/PORT-PLAN.md` → "Port 
 
 - game/: `strict` TS, `noUnused*` açık. Yeni silah = `WEAPONS`'a fonksiyon + JSON verisi; sihirli sayı yerine `WD[id]` dizileri.
 - `src/data/*.json` oyunun veri kaynağıdır (ADR 0010): metin ve denge doğrudan burada düzenlenir; yeni alan → `data/index.ts` tipleri. Mizah satırı eklemeden önce Cenk'e öner (`/satir`).
-- Yeni görseller kodla (`ui/pixelkit.ts`) ya da artist atlası (aynı kare adı varsa artist öncelikli). `npm run game:export` yalnızca donmuş prototipten atlası yeniler.
+- Yeni görseller kodla (`ui/pixelkit.ts`) ya da artist atlası (aynı kare adı varsa artist öncelikli). `npm run game:export` yalnızca donmuş prototipten atlası yeniler; persona görünüm güncellemeleri `tools/persona-looks.mjs`'de (export sırasında İbo ve Serkan'ın çizimini değiştirip karelerini yeniden kurar: İbo mavi gömlek, traşlı, kısa saç; Serkan gözlüklü). Görünüm değişikliği = o dosya + `npm run game:export`.
 - Bir sistem port edildiğinde yukarıdaki "Port durumu" listesini güncelle.

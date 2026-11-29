@@ -127,7 +127,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Gedikli İbo · Kıdemli yazılımcı, şirketin demirbaşı (41)**
 
-- **Görünüm:** Kapüşonlu (göğsünde `</>`), boynunda kulaklık, gözlük, sakal, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
+- **Görünüm:** Mavi gömlek, kısa saç, sinek kaydı traş, gözlük, boynunda kulaklık, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
 - **Başlangıç silahı:** Legacy Kod. Ayak izine spagetti kod birikintisi bırakıyor: basan takılıyor (yavaşlıyor) ve 0,4 sn'de bir hasar alıyor. Sv5'te iki yama birden.
 - **Pasif:** "Sistemi O Yazdı": silahları %10 daha sık çalışır. 110 can, hasarın %5'ini almaz.
 - **Oyun tarzı:** Yol çizen, düşmanı kendi kodunun içine çeken oyuncu için.
@@ -135,7 +135,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Hallederiz Serkan · Danışman, 3. yıl (27)**
 
-- **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, jöleli kabarık saç, kafada güneş gözlüğü, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
+- **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, jöleli kabarık saç, kalın çerçeveli gözlük, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
 - **Başlangıç silahı:** Kartvizit (ana silah) + **"Hallederiz"** (yalnızca onda): en yakınlara söz balonu fırlatıyor, isabette patlıyor; %20 ihtimalle "Sonra bakarız" olup hiçbir şey yapmıyor.
 - **Pasif:** "Network": puanları %40 daha uzaktan kapar, +%10 XP. 90 can, hızlı.
 - **Oyun tarzı:** Hızlı, kırılgan, şansına güvenen oyuncu için.
@@ -145,12 +145,12 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 | Persona | Görünüm | Başlangıç silahı | Pasif ve oyun tarzı | Repliği | Nasıl açılır |
 | --- | --- | --- | --- | --- | --- |
-| Kurumsal Hüseyin · Plaza emektarı (22 yıl) | Kahverengi takım, kravat iğnesi, şirket birleşmelerinden kalma 4 logolu yaka kartı, plastik dosya | Arşiv Klasörü: ağır, yavaş, düşmanı geri iter | "Her Şeyi Gördüm": dondurma ve yavaşlatma etkilerine bağışık ("Bir dakikan var mı?", Kıdemli alanı). Sağlam ama sıkıcı | "Bu prosedürü 2004'te ben yazdım." · "Üç genel müdür eskittim." | 8 mesai bitir, sonuç fark etmez (sadakat ödülü) |
-| Lodos Erhan · Havaya fısıldayan yazılımcı | Kapüşon, mekanik klavye, ekranında hep hava radarı | Yağmur Bulutu: üstünden takip eder, rastgele düşmana yıldırım düşürür; seviyeyle fırtınaya dönüşür | "Tahmin": boss ve olayları 10 sn önce haber alır. Günün havasını (yağmur, lodos, kar) kendi lehine çevirir | "17:40'ta sağanak var, şemsiyeni al." · "Cuma günü prod'a deploy edilmez." | Bir Cuma mesaisini bitir |
+| Kurumsal Hüseyin · Plaza emektarı (22 yıl) | Kâküllü kahve saç, sinek kaydı traş, gömlek + kravat, şirket birleşmelerinden kalma 4 logolu yaka kartı, elinde ısıtmalı tütün çubuğu (marka adı yok) | Arşiv Klasörü: ağır, yavaş, düşmanı geri iter | "Her Şeyi Gördüm": dondurma ve yavaşlatma etkilerine bağışık ("Bir dakikan var mı?", Kıdemli alanı). Sağlam ama sıkıcı | "Bu prosedürü 2004'te ben yazdım." · "Üç genel müdür eskittim." | 8 mesai bitir, sonuç fark etmez (sadakat ödülü) |
+| Lodos Erhan · Havaya fısıldayan yazılımcı | Kumral, kapüşon, mekanik klavye, ekranında hep hava radarı | Yağmur Bulutu: üstünden takip eder, rastgele düşmana yıldırım düşürür; seviyeyle fırtınaya dönüşür | "Tahmin": boss ve olayları 10 sn önce haber alır. Günün havasını (yağmur, lodos, kar) kendi lehine çevirir | "17:40'ta sağanak var, şemsiyeni al." · "Cuma günü prod'a deploy edilmez." | Bir Cuma mesaisini bitir |
 | Sensei Timur · Direktör | Uzun beyaz sakal, keten gömlek, masasında bonsai, elinde yeşil çay | İç Huzur: etrafında zamanı yavaşlatan alan, içindeki düşmanlar ağır çekimde | "Sükunet": hareketsizken hasar +%40, hareket ederken -%15 hız. Sabır oyunu | "Acele eden toplantıya erken gelir. Toplantı yine uzar." · "Evlat, maile cevap vermemeyi öğren." | Tam mesaiyi (10 dk) bir kez kazan (sabır) |
-| Ajan Mehmet · Müdür | Siyah takım, siyah kravat, içeride bile güneş gözlüğü, kulaklık kablosu, sıfır duygu | Ctrl+C / Ctrl+V: kendi kopyalarını çağırır, kopyalar da ateş eder | "Prosedür": %15 ihtimalle mermiyi ağır çekimde eğilerek atlatır | "Bay Mahmut… toplantıya geç kaldınız." · "Kaçınılmaz olan, hafta sonu mesaisidir." | Tek mesaide 1.500 etkisiz |
+| Ajan Mehmet · Müdür | 3 numara saç, siyah takım, siyah kravat, içeride bile güneş gözlüğü, kulaklık kablosu, sıfır duygu | Ctrl+C / Ctrl+V: kendi kopyalarını çağırır, kopyalar da ateş eder | "Prosedür": %15 ihtimalle mermiyi ağır çekimde eğilerek atlatır | "Bay Mahmut… toplantıya geç kaldınız." · "Kaçınılmaz olan, hafta sonu mesaisidir." | Tek mesaide 1.500 etkisiz |
 | Don Juan Nuri · Playboy danışman | Kel kafa, ince kıvrık bıyık, düğmeleri açık gömlek, altın zincir, kolonya kokusu | 40 Slaytlık Deste: slaytları yelpaze gibi fırlatır | "Karizma": yakınındaki Yalakalar ona hayran olup onun için savaşır. "Saatlik Fatura": her saniye altın kazanır, can yenileyemez | "Bu bir framework meselesi, cariño." · "Saatim 4.000 TL, bu cümle 2 dakika sürdü." | Tek mesaide ₺250 prim al |
-| Neyse Hale · Hayattan bıkmış | Sarı saç, oversize ceket, içeride büyük güneş gözlüğü, termos kahve, sürekli göz devirme | Göz Devirme: önündeki koni alanda düşmanları sersemletir | "Sessiz Mod": WhatsApp, Reply-All gibi bildirim düşmanları ona dokunamaz. "Neyse": %25 ihtimalle hasarı umursamaz. Canı azaldıkça güçlenir | "Canum, bu mail olabilirdi." · "Pazartesi diye bir gün olmamalı." | 3 Fesih Bildirimi al (bıkmışlık ödülü) |
+| Neyse Hale · Hayattan bıkmış | Sarışın, renkli gözlü, oversize ceket, termos kahve, sürekli göz devirme | Göz Devirme: önündeki koni alanda düşmanları sersemletir | "Sessiz Mod": WhatsApp, Reply-All gibi bildirim düşmanları ona dokunamaz. "Neyse": %25 ihtimalle hasarı umursamaz. Canı azaldıkça güçlenir | "Toplantıdayım. Ruhen değil." · "Pazartesi diye bir gün olmamalı." | 3 Fesih Bildirimi al (bıkmışlık ödülü) |
 | Çay Ustası Murat Bey (gizli) | Ofis görevlisi önlüğü, tepsi | Çay Tepsisi (yörünge) | Saniyede +0,5 can yenileme | "Evladım, çayın soğudu." | 18:00'e ilk kez ulaş |
 
 Yedek persona fikirleri (sonraki güncellemeler için): Mert (satışçı), Nurten Abla (25 yıllık muhasebeci), Can (IT'ci), Selin (Erasmus'tan dönen).
@@ -311,7 +311,7 @@ Oyunun iki vaadi var: ekranda olan her şey bir bakışta anlaşılacak, ve oyun
 **Çizim**
 
 - Ana karakterler ve düşmanlar profesyonel bir pixel artçı tarafından çiziliyor ya da son elden geçiriliyor. AI araçları sadece taslak ve fikir için kullanılıyor.
-- **Siluet testi:** Her karakter siyaha boyandığında da tanınmalı. Mahmut Abi'nin yeleği ve gazetesi, Hüseyin'in dosyası, Nuri'nin kel kafası ve bıyığı, Timur'un sakalı siluette okunmalı.
+- **Siluet testi:** Her karakter siyaha boyandığında da tanınmalı. Mahmut Abi'nin yeleği ve gazetesi, Hüseyin'in kâkülü ve yaka kartı, Nuri'nin kel kafası ve bıyığı, Timur'un sakalı siluette okunmalı.
 - **Kalabalık testi:** 300 düşmanın içinde oyuncu 0,5 saniyede bulunmalı. Oyuncu ve mermiler en parlak değerde, düşmanlar orta, zemin en koyu tonda.
 - Her düşman tipi tek renk ailesiyle ve tek bir ayrıntıyla tanınıyor: zombinin kahve bardak, yalakanın kalp gözleri, Torpilli'nin telefonu.
 

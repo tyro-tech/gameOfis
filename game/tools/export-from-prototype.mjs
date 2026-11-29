@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 import { resolve } from 'node:path';
+import { patchLooks } from './persona-looks.mjs';
 
 // ADR 0010: prototip dondu; veri kaynağı game/src/data/*.json. Varsayılan: yalnızca atlas.
 // --data → veri tablolarını da prototipten yaz (elle yapılan JSON değişikliklerini EZER).
@@ -17,6 +18,8 @@ const browser = await chromium.launch({ args: ['--mute-audio'] });
 const page = await browser.newPage();
 await page.goto('file://' + src);
 await page.waitForTimeout(600);
+// persona görünüm güncellemeleri (tools/persona-looks.mjs): İbo ve Serkan yeniden çizilir
+console.log('görünüm güncellendi:', (await page.evaluate(patchLooks)).join(', '));
 const res = await page.evaluate(() => {
   const items = [];
   for (const k in FR)

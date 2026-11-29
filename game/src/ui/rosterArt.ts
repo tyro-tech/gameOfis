@@ -5,19 +5,21 @@ import { Pix, type Ramp } from './pixelkit';
 /**
  * Açılacak personaların küçük büstleri (32×32, önden; ui/pixelkit.ts). Atlas sprite'ları gelene kadar başlık
  * kartında durur; kilitliyken siluet olarak (tint) gösterilir, bu yüzden her birinin dış hattı ayırt edici:
- * Hüseyin yaka kartı + kravat, Erhan kapüşon, Timur topuz + uzun sakal, Mehmet gözlük + kulaklık kablosu,
- * Nuri kel + kıvrık bıyık + zincir, Hale uzun sarı saç + iri gözlük. Doku adı `bust_<id>`.
+ * Hüseyin kâküllü kahve saç + gömlek-kravat + yaka kartı + ısıtmalı tütün çubuğu, Erhan kapüşon + kumral saç,
+ * Timur topuz + uzun sakal, Mehmet 3 numara saç + gözlük + kulaklık kablosu, Nuri kel + kıvrık bıyık + zincir,
+ * Hale uzun sarı saç + renkli gözler. Doku adı `bust_<id>`.
  */
 export const RBUST = 32;
 
 const SKIN: Ramp = ['#5a2f2a', '#a8604a', '#d9906a', '#f2c09a'];
 const SKIN_PALE: Ramp = ['#5a3a34', '#9c6b58', '#cf9a7d', '#ecc6a6'];
-const DARKHAIR: Ramp = ['#100d12', '#241d26', '#3a2f3a', '#55465a'];
 const GRAY: Ramp = ['#3d3d44', '#6f717a', '#a3a5ad', '#d4d6dc'];
 const WHITE: Ramp = ['#8f949f', '#c8ccd4', '#eceef2', '#ffffff'];
 const BLONDE: Ramp = ['#7a5a1a', '#c09434', '#e8c25a', '#fbe39a'];
+const KUMRAL: Ramp = ['#3b2616', '#6e4a2c', '#9a6c43', '#c29464'];
+const CHESTNUT: Ramp = ['#24150c', '#4a2c18', '#6b4226', '#8f5e38'];
+const PALEBLUE: Ramp = ['#5a6f8a', '#9fb6d2', '#cddcee', '#eef4fb'];
 const SUIT: Ramp = ['#0d0e14', '#1b1d28', '#2b2e3d', '#454a5e'];
-const BROWN: Ramp = ['#2e1d12', '#5a3a22', '#7e5433', '#a87850'];
 const SHIRT: Ramp = ['#7d8394', '#bfc5d1', '#e9ecf2', '#ffffff'];
 const LINEN: Ramp = ['#7a7058', '#b5aa8c', '#ddd3b6', '#f5eedb'];
 const HOOD: Ramp = ['#1b2a24', '#2c4439', '#40604f', '#5d8270'];
@@ -82,30 +84,63 @@ function shirtTie(p: Pix, tie: Ramp | null) {
 
 function huseyin() {
   const p = new Pix(RBUST, RBUST);
-  torso(p, BROWN);
-  shirtTie(p, RED);
-  head(p, SKIN);
-  // yana taranmış seyrek gri saç (perçem)
-  const h = p.region(GRAY);
-  p.poly(h, [
-    [10, 11],
-    [11, 6],
-    [16, 5],
-    [22, 7],
-    [22.5, 10],
-    [17, 7.5],
-    [12, 9],
+  // ceketsiz: açık mavi gömlek + kravat, sinek kaydı traş
+  torso(p, PALEBLUE);
+  const collar = p.region(WHITE);
+  p.poly(collar, [
+    [12, 22],
+    [15, 22],
+    [16, 25],
+    [17, 22],
+    [20, 22],
+    [18, 25.5],
+    [16, 26.5],
+    [14, 25.5],
   ]);
-  eyes(p, '#4a4a52');
+  const tie = p.region(RED, { flat: true });
+  p.poly(tie, [
+    [15.2, 25],
+    [16.8, 25],
+    [17.4, 30],
+    [16, 31.5],
+    [14.6, 30],
+  ]);
+  p.dots('#8fa6c4', [
+    [21, 27],
+    [21, 30],
+  ]); // gömlek düğmesi hattı
+  head(p, SKIN);
+  // kahverengi saç, alna düşen kâkül
+  const h = p.region(CHESTNUT);
+  p.poly(h, [
+    [9.6, 12],
+    [10, 7],
+    [13, 4.5],
+    [19, 4.5],
+    [22, 7],
+    [22.4, 12],
+    [21, 9],
+    [18, 10],
+    [15, 9.5],
+    [12, 11],
+  ]);
+  eyes(p, '#4a2c18');
   mouth(p);
+  // ısıtmalı tütün çubuğu: dudakta ince beyaz çubuk, ucunda gri, buhar
+  p.line('#f4f1e8', 18, 17, 22, 16).dot(23, 16, '#9aa0aa');
+  p.dots('#d4d6dc', [
+    [24, 14],
+    [25, 12],
+    [24, 11],
+  ]);
   // şirket birleşmelerinden kalma yaka kartı: kordon + kart, dört logo
-  p.line('#c9a227', 12, 22, 21, 26).line('#c9a227', 20, 22, 21, 26);
+  p.line('#c9a227', 12, 22, 9, 27).line('#c9a227', 20, 22, 10, 27);
   const card = p.region(SHIRT, { flat: true });
-  p.rect(card, 19, 26, 5, 5);
-  p.dots('#d63a52', [[20, 27]])
-    .dots('#3a6fb0', [[22, 27]])
-    .dots('#1f7a45', [[20, 29]])
-    .dots('#e6b422', [[22, 29]]);
+  p.rect(card, 7, 27, 5, 5);
+  p.dots('#d63a52', [[8, 28]])
+    .dots('#3a6fb0', [[10, 28]])
+    .dots('#1f7a45', [[8, 30]])
+    .dots('#e6b422', [[10, 30]]);
   return p;
 }
 
@@ -116,8 +151,8 @@ function erhan() {
   p.ellipse(hood, 16, 12, 9.5, 10.5);
   torso(p, HOOD);
   head(p, SKIN_PALE);
-  // kâkül
-  const h = p.region(DARKHAIR);
+  // kumral saç, kâkül
+  const h = p.region(KUMRAL);
   p.poly(h, [
     [10, 10],
     [12, 6],
@@ -176,15 +211,17 @@ function mehmet() {
   torso(p, SUIT);
   shirtTie(p, SUIT);
   head(p, SKIN);
-  // kısa, düz saç
-  const h = p.region(DARKHAIR);
-  p.poly(h, [
-    [10, 10],
-    [10.5, 6.5],
-    [16, 5],
-    [21.5, 6.5],
-    [22, 10],
-    [16, 7.5],
+  // 3 numara: kafatasını saran ince koyu katman (ten altından seçilir)
+  const h = p.region(['#1a1618', '#2c2629', '#3e363a', '#57494f']);
+  p.shape(h, (x, y) => {
+    const d = ((x - 16) / 6.2) ** 2 + ((y - 12.5) / 7.2) ** 2;
+    return d <= 1 && d > 0.62 && y < 11;
+  });
+  p.dots('#6b5a60', [
+    [14, 6],
+    [17, 6],
+    [12, 7],
+    [20, 7],
   ]);
   // içeride bile güneş gözlüğü (parıltı sol üstte)
   p.line(INK, 11, 12, 21, 12);
@@ -270,13 +307,22 @@ function hale() {
     [16, 7.5],
     [12, 9],
   ]);
-  // iri güneş gözlüğü
-  const g = p.region(['#0b0910', '#15111c', '#1f1a29', '#3a3352'], { flat: true });
-  p.ellipse(g, 13, 13, 2.6, 2).ellipse(g, 19, 13, 2.6, 2);
-  p.dots('#ec9cb3', [
-    [12, 12],
-    [18, 12],
+  // renkli gözler: ak + yeşil-mavi iris, üstte kirpik; göz kapağı yarı inik (göz devirme)
+  p.dots('#f4f1e8', [
+    [12, 13],
+    [18, 13],
   ]);
+  p.dots('#2fa8a0', [
+    [13, 13],
+    [19, 13],
+  ]);
+  p.line(INK, 12, 12, 14, 12).line(INK, 18, 12, 20, 12);
+  p.dots('#c09434', [
+    [12, 10],
+    [13, 10],
+    [19, 10],
+    [20, 10],
+  ]); // açık renk kaşlar
   p.line('#9c6b58', 15, 17, 17, 17); // düz çizgi ağız: göz devirme
   // termos kahve
   const t = p.region(GRAY);
