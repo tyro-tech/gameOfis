@@ -38,7 +38,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech, readTime } from '../systems/speech';
-import { ROLE, ROSTER } from '../art/roster';
+import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
@@ -499,11 +499,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------- spawn ----------
-  /** Zombi rolü: ağırlıklı rastgele; öğleden sonra %3 direktör; bazen rolsüz (gri) kalır. */
+  /** Zombi rolü: ağırlıklı rastgele; öğleden sonra %3 direktör; bazen rolsüz (beyaz yakalı ya da klasik gri). */
   pickRole(): string | undefined {
     if (this.t >= 360 && this.rng.next() < 0.03) return 'direktor';
     const pool = ROSTER.filter((r) => r.w > 0),
-      total = pool.reduce((a, r) => a + r.w, 0) + 3; // +3: rolsüz klasik zombi
+      total = pool.reduce((a, r) => a + r.w, 0) + 4; // +4: rolsüz
     let k = this.rng.next() * total;
     for (const r of pool) if ((k -= r.w) < 0) return r.id;
     return undefined;
@@ -512,12 +512,21 @@ export class GameScene extends Phaser.Scene {
     const d = ED[type],
       hm = d.boss ? pace(this.quick).bossHp * this.ws.boss : (1 + this.t / 220) * this.ws.hp;
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
+    // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
       R = role ? ROLE[role] : undefined,
-      sk = role ?? d.spr,
+      look =
+        type !== 'zombie' || this.tutorial
+          ? undefined
+          : R
+            ? this.rng.pick(R.looks)
+            : this.rng.next() < 0.5
+              ? this.rng.pick(GENERIC)
+              : undefined,
+      sk = look ?? d.spr,
       texKey =
-        role && this.textures.exists(`ros_${role}`)
-          ? `ros_${role}`
+        look && this.textures.exists(`zw_${look}`)
+          ? `zw_${look}`
           : !this.textures.get('sp').has(`${sk}_walk_0`) && this.textures.exists(`bug_${sk}`)
             ? `bug_${sk}`
             : 'sp';
@@ -535,7 +544,7 @@ export class GameScene extends Phaser.Scene {
     const e: Enemy = {
       type,
       role,
-      skin: role ? sk : undefined,
+      skin: look,
       x,
       y,
       hp: d.hp * hm * (R?.hp ?? 1),
