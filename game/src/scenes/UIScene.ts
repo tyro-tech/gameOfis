@@ -67,16 +67,22 @@ export class UIScene extends Phaser.Scene {
       backgroundColor: '#00000088',
       padding: { x: 8, y: 3 },
     });
-    this.add.text(56, 64, '🦅 24 · KARTAL YUVASI', {
+    const chip = this.add.text(
+      14,
+      64,
+      this.g.tutorial ? 'EĞİTİM' : `${['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]}`,
+      {
+        fontFamily: FONT_PIX,
+        fontSize: '13px',
+        color: COL.postit,
+      },
+    );
+    // yer etiketi gün çipinin hemen sağında (EĞİTİM daha uzun)
+    this.add.text(chip.x + chip.width + 10, 64, '🦅 24 · KARTAL YUVASI', {
       fontFamily: FONT_BODY,
       fontSize: '11px',
       fontStyle: '800',
       color: '#e6b422',
-    });
-    this.add.text(14, 64, `${['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]}`, {
-      fontFamily: FONT_PIX,
-      fontSize: '13px',
-      color: COL.postit,
     });
     this.kills = this.add
       .text(W - 14, 36, '☠ 0', {
@@ -94,6 +100,36 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('levelup', onLevel);
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
+    // ipucu (alt orta) ve eğitimi geç düğmesi
+    const { width: W0, height: H0 } = this.scale;
+    const hint = this.add
+      .text(W0 / 2, H0 - 140, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        fontStyle: '700',
+        color: COL.ink,
+        backgroundColor: '#000000aa',
+        padding: { x: 12, y: 8 },
+      })
+      .setOrigin(0.5)
+      .setVisible(false)
+      .setDepth(8);
+    const onHint = (t: string | null) => hint.setText(t ?? '').setVisible(!!t);
+    this.g.events.on('hint', onHint);
+    this.events.once('shutdown', () => this.g.events.off('hint', onHint));
+    if (this.g.tutorial)
+      this.add
+        .text(W0 - 14, 92, 'Eğitimi geç ›', {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '700',
+          color: COL.postit,
+          backgroundColor: '#00000099',
+          padding: { x: 10, y: 6 },
+        })
+        .setOrigin(1, 0)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerup', () => this.g.tutDone(false));
     const onIntro = (m: { type: string; name: string; time: string; quote: string }) => this.showBossIntro(m);
     this.g.events.on('bossintro', onIntro);
     this.events.once('shutdown', () => this.g.events.off('bossintro', onIntro));
@@ -110,7 +146,7 @@ export class UIScene extends Phaser.Scene {
   update() {
     const p = this.g.p;
     if (!p) return;
-    this.clock.setText(clockStr(this.g.t));
+    this.clock.setText(this.g.tutorial ? '06:20' : clockStr(this.g.t)); // eğitim sabah metrobüste
     // boss varken saat kırmızı; 17:55 Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
     this.clock.setColor(

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Audio } from '../systems/audio';
 import {
   BOSSC,
   ED,
@@ -36,6 +37,7 @@ import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } f
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech } from '../systems/speech';
 import { Office } from '../systems/office';
+import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, eveningList } from '../systems/cuts';
 import { MetaSettings, applyDayEnd, overText, payout, pickTwist, type Pay } from '../systems/meta';
 import {
@@ -236,7 +238,10 @@ export class GameScene extends Phaser.Scene {
   /** Legacy Kod birikintileri */
   puddles: Puddle[] = [];
   speech!: Speech;
-  private office!: Office;
+  private office?: Office;
+  /** metrobüs eğitimi modu */
+  tutorial = false;
+  tut: TutState | null = null;
   orbit: { x: number; y: number }[] = [];
   orbitA = 0;
   fx: Fx[] = [];
@@ -258,7 +263,8 @@ export class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
   }
-  init(d: { persona?: PersonaId; seed?: number; manual?: boolean; quick?: boolean }) {
+  init(d: { persona?: PersonaId; seed?: number; manual?: boolean; quick?: boolean; tutorial?: boolean }) {
+    this.tutorial = !!d.tutorial;
     this.persona = d.persona ?? 'pinar';
     this.manual = !!d.manual;
     this.quick = d.quick ?? MetaSettings.quick;
@@ -309,7 +315,7 @@ export class GameScene extends Phaser.Scene {
       orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
     });
-    this.timeline = new EventTimeline();
+    this.timeline = new EventTimeline(this.tutorial ? [] : undefined);
     this.loop.reset();
     this.p = {
       x: 0,
@@ -338,7 +344,8 @@ export class GameScene extends Phaser.Scene {
     this.recompute();
     this.p.hp = this.p.maxHp;
     this.cameras.main.setBackgroundColor(0x29233a);
-    this.office = new Office(this);
+    this.office = this.tutorial ? undefined : new Office(this);
+    this.tut = null;
     this.speech = new Speech(this);
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
@@ -362,6 +369,12 @@ export class GameScene extends Phaser.Scene {
       string,
       Phaser.Input.Keyboard.Key
     >;
+    if (this.tutorial) {
+      // eğitim: saat donuk, normal doğma yok, otobüs ve yolcular
+      this.scale_ = 0;
+      this.spawnT = 1e9;
+      this.tut = startTutorial(this);
+    }
     this.scene.launch('UI', { game: this });
   }
 
@@ -649,6 +662,7 @@ export class GameScene extends Phaser.Scene {
     if (!quiet || this.rng.next() < 0.3)
       this.floatText(e.x + (this.rng.next() - 0.5) * 6, e.y - (e.boss ? 36 : 20), String(Math.round(d)));
     this.stats[wid] = (this.stats[wid] || 0) + d;
+    Audio.sfx('hit');
     if (e.hp <= 0) this.kill(e);
   }
   floatText(x: number, y: number, v: string, color = '#fff') {
@@ -710,6 +724,7 @@ export class GameScene extends Phaser.Scene {
       for (let i = 0; i < 10; i++)
         this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, 10);
       this.cameras.main.shake(400, 0.008);
+      Audio.sfx('boss');
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
       this.speech.quip('bossdown', 0.8);
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
@@ -742,6 +757,7 @@ export class GameScene extends Phaser.Scene {
   }
   damagePlayer(d: number, src?: string) {
     if (src) this.killer = src;
+    Audio.sfx('hurt');
     this.p.hp -= d * this.p.dtk;
     this.p.hurt = 0.15;
   }
@@ -767,6 +783,14 @@ export class GameScene extends Phaser.Scene {
       });
     else this.loop.reset();
     this.render();
+    Audio.music({
+      playing: !this.over && !this.cutting && !this.manual,
+      boss: this.bosses.some((b) => !b.dead && !b.seg),
+      choosing: this.choosing,
+      hold: this.hold,
+      t: this.t,
+      tutorial: !!this.tut,
+    });
   }
 
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
@@ -853,6 +877,10 @@ export class GameScene extends Phaser.Scene {
     this.fx = this.fx.filter((f) => f.t < f.T);
     if (p.hurt > 0) p.hurt -= dt;
     this.chatter(dt);
+    if (this.tut) {
+      tutStep(this, this.tut, dt);
+      if (this.over) return;
+    }
     this.speech.step(dt, hp0);
     // ölüm / seviye
     if (p.hp <= 0) {
@@ -868,7 +896,7 @@ export class GameScene extends Phaser.Scene {
       this.pendingLv++;
     }
     // gün başlığı (prototipte 1,6 sn sonra): "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi)
-    if (!this.dayBanner && this.rt >= 1.6) {
+    if (!this.dayBanner && !this.tut && this.rt >= 1.6) {
       this.dayBanner = true;
       if (this.t < 20)
         this.banner(
@@ -1018,6 +1046,7 @@ export class GameScene extends Phaser.Scene {
     this.kAura = kAura;
     if (touch > 0) {
       p.hp -= touch * dt * p.dtk * ease(this.t);
+      Audio.sfx('hurt');
       p.hurt = 0.12;
     }
     // itişme (bosslar gridde değil)
@@ -1067,6 +1096,7 @@ export class GameScene extends Phaser.Scene {
         p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul * (this.quick ? 3.2 : 1);
         this.bank = 0;
         g.o.destroy();
+        Audio.sfx('pick');
       }
     }
     this.gems = this.gems.filter((g) => !g.got);
@@ -1170,7 +1200,8 @@ export class GameScene extends Phaser.Scene {
       .setDepth(p.y)
       .setAlpha(p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1);
     this.drawFx();
-    this.office.update(this.time.now);
+    if (this.tut) drawBus(this, this.tut);
+    else this.office?.update(this.time.now);
   }
 
   /** Silah efektleri tek bir Graphics katmanına çizilir. */
@@ -1318,6 +1349,25 @@ export class GameScene extends Phaser.Scene {
     this.joy = null;
     this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
     this.events.emit('levelup', this.options);
+    Audio.sfx(this.options[0]?.kind === 'evo' ? 'evo' : 'lvl');
+  }
+  /** Eğitim bitti (kapıya vardın ya da geçtin): kalan prolog, sonra ilk mesai. */
+  tutDone(reached: boolean) {
+    if (!this.tut || this.tut.done) return;
+    this.tut.done = true;
+    this.over = true;
+    Save.data.seenTut = true;
+    Save.data.seenProlog = true;
+    Save.write();
+    const persona = this.persona;
+    this.scene.stop('UI');
+    if (this.cutsOn())
+      this.scene.start('Cut', {
+        list: tutorialRest(reached),
+        persona,
+        next: { scene: 'Game', data: { persona } },
+      });
+    else this.scene.restart({ persona, manual: this.manual });
   }
   /** Kartları yeniden çek (run başına Özlük Hakları kadar). */
   reroll() {
@@ -1345,6 +1395,7 @@ export class GameScene extends Phaser.Scene {
     if (this.over) return;
     this.over = true;
     this.joy = null;
+    Audio.sfx(win ? 'win' : 'lose');
     const p = this.p,
       sv = Save.data,
       friday = Save.dayIdx() === 4,

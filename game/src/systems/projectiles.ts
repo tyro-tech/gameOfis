@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -212,6 +213,7 @@ export function updatePosts(s: GameScene, dt: number) {
     q.done = true;
     s.query(q.x, q.y - 6, q.R, (e) => s.hit(e, q.dmg, e.x - q.x, e.y - q.y, q.id));
     s.addFx({ k: 'ring', x: q.x, y: q.y - 6, R: q.R, T: 0.25, c: 0x4ea3ff });
+    Audio.sfx('boom');
     if (q.viral)
       for (let k = 0; k < 3; k++) {
         const a = (k / 3) * Math.PI * 2 + s.rng.next();

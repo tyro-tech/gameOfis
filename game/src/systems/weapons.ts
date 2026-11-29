@@ -1,4 +1,5 @@
 import { WD } from '../data';
+import { Audio } from './audio';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 
@@ -64,6 +65,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
     });
     s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3 });
+    Audio.sfx('zap');
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -205,6 +207,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       s.addFx({ k: 'lash', x: p.x, y: p.y - 12, R, T: 0.25, dir, spr: (W.spr as string) || 'yaka' });
     }
+    Audio.sfx('swing');
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -266,6 +269,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       cur = nb;
     }
     s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.25, pts });
+    Audio.sfx('zap');
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
@@ -295,6 +299,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         big: n > 2,
       });
     }
+    Audio.sfx('laser');
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
@@ -353,6 +358,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         o.stun = num(W.stun, i);
       });
     }
+    Audio.sfx('boom');
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 };

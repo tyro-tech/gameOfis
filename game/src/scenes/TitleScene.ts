@@ -3,6 +3,7 @@ import { PERSONA, type PersonaId } from '../data';
 import { CutSettings } from '../systems/cuts';
 import { goMorning } from '../systems/flow';
 import { MetaSettings } from '../systems/meta';
+import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -130,6 +131,32 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.scene.start('Shop', { weekend: false, persona: this.persona }));
+    // Metrobüs eğitimi ve ses
+    this.add
+      .text(cx - 80, qy + 28, '🚌 Metrobüs eğitimi', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '700',
+        color: '#b9b3d0',
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => this.scene.start('Game', { persona: this.persona, tutorial: true }));
+    const snd = this.add
+      .text(cx + 90, qy + 28, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '700',
+        color: '#b9b3d0',
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    const setSnd = () => snd.setText(`🔊 Ses: ${Audio.muted ? 'kapalı' : 'açık'}`);
+    snd.on('pointerup', () => {
+      Audio.muted = !Audio.muted;
+      setSnd();
+    });
+    setSnd();
     this.add
       .text(cx, H - 24, 'Phaser iskeleti · v0.1 · prototip: tek HTML', {
         fontFamily: FONT_BODY,

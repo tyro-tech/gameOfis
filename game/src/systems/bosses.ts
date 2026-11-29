@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { Audio } from './audio';
 import { ED } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 
@@ -42,6 +43,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   s.slowmo = 1.6;
   s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
   s.cameras.main.shake(350, 0.006);
+  Audio.sfx('boss');
   s.speech.quip('boss', 2.6);
   if (type === 'gm' && s.rule === 'cum') {
     e.hp *= 1.5;
@@ -193,6 +195,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         e.ddx = dx / d;
         e.ddy = dy / d;
         s.cameras.main.shake(250, 0.005);
+        Audio.sfx('boss');
         return 'dash';
       }
       return 'wind';
@@ -238,6 +241,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t >= b.T && !b.hit) {
       b.hit = true;
       s.cameras.main.shake(200, 0.004);
+      Audio.sfx('boom');
       if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(22, 'can');
     }
   }

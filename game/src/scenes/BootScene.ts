@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Audio } from '../systems/audio';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -10,6 +11,7 @@ export class BootScene extends Phaser.Scene {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
   }
   create() {
+    Audio.attach(this.game);
     const names = this.textures.get('sp').getFrameNames();
     const groups = new Map<string, string[]>();
     for (const n of names) {

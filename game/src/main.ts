@@ -7,6 +7,7 @@ import { CutScene } from './scenes/CutScene';
 import { ShopScene } from './scenes/ShopScene';
 import { EVENING, EVENING_FRI, MID, MORNING } from './data';
 import { cutText } from './systems/cuts';
+import { Audio } from './systems/audio';
 
 // OF!İŞ: Plaza Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
@@ -26,7 +27,7 @@ function boot() {
   if (new URLSearchParams(location.search).has('test')) {
     const w = window as unknown as { __ofis: Phaser.Game; __ofisData: object };
     w.__ofis = game;
-    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, cutText };
+    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, cutText, Audio };
   }
 }
 

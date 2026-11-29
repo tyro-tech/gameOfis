@@ -11,6 +11,14 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   const sm = scene.scene;
   for (const k of ['Game', 'UI', 'Cut', 'Shop']) if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
   const game = { scene: 'Game', data: { persona } };
+  // ilk gün, eğitim görülmediyse: prologun ilk 3 paneli → oynanabilir metrobüs eğitimi
+  if (!Save.data.seenTut && Save.data.day === 0) {
+    Save.data.seenProlog = true;
+    Save.write();
+    const tut = { scene: 'Game', data: { persona, tutorial: true } };
+    if (CutSettings.skip) return sm.start(tut.scene, tut.data);
+    return sm.start('Cut', { list: MORNING.slice(0, 3), persona, last: 'Metrobüse bin', next: tut });
+  }
   if (CutSettings.skip) return sm.start(game.scene, game.data);
   const first = !Save.data.seenProlog;
   if (first) {

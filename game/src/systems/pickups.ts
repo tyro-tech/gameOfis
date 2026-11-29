@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -43,6 +44,7 @@ export function rollDrop(s: GameScene, x: number, y: number) {
 export function applyPick(s: GameScene, k: PickKind) {
   const p = s.p;
   s.picked[k] = (s.picked[k] ?? 0) + 1;
+  Audio.sfx('pickup');
   if (k === 'cay') {
     const h = s.mod === 'murat' ? 60 : 30;
     p.hp = Math.min(p.maxHp, p.hp + h);
