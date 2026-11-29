@@ -922,6 +922,22 @@ export function patchLooks() {
   SP.bedo = [0, 1, 2, 3].map((f) => mk(41, 38, (b) => bedoH(b, f, false)));
   SP.bedoA = [0, 1, 2, 3].map((f) => mk(41, 38, (b) => bedoH(b, f, true)));
 
+  // --- Ice Latte mermisi: Pınar'ın elindeki bardağın aynısı (fırlatılan = elde görünen): şeffaf plastik,
+  //     kapak, yeşil pipet, espresso / buz / süt katmanı, sol üstte parıltı. 5×8, kare adı aynı. ---
+  SP.latte = [
+    mk(5, 8, (b) => {
+      b.s(3, 0, C.straw);
+      b.r(0, 1, 5, 1, C.lid);
+      b.r(0, 2, 5, 6, C.plastic);
+      b.r(1, 2, 3, 2, C.espresso);
+      b.r(1, 4, 3, 1, C.latte);
+      b.s(1, 4, C.ice);
+      b.r(1, 5, 3, 2, C.milkL);
+      b.s(0, 2, C.plasticH);
+      b.s(0, 3, C.plasticH);
+    }),
+  ];
+
   build('yalaka');
   build('mahmut');
   build('ibo');
@@ -944,5 +960,6 @@ export function patchLooks() {
     'm55',
     'yalaka',
     'bedo',
+    'latte (mermi)',
   ];
 }

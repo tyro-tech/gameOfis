@@ -39,14 +39,16 @@ Cenk (2026-11-30): "Ana karakterlere yaptığın ince işçilikleri çok sevdim;
 
 ## Sıradakiler
 
-- [ ] **Zombiler** (`art/zombies.ts`, `art/roster.ts`): elde eşya (kahve, dosya, rozet) 1 px ayrık; ayakkabı; IT rolleri ayırt edilir.
+- [x] **Zombiler** (`art/zombies.ts` → bütün IT kadrosu görünümleri): elde eşya büyük ve elin önünde (kapaklı, bantlı karton kahve; ekranı yanan telefon; sekmeli, kâğıdı taşan dosya; açık laptop), ayakkabı parlaması, sakal seyrek.
 - [x] **Yalaka:** alkışlayan eller gövdeden ayrı, alkışta kıvılcım; kalp gözde parıltı; yaka, altın düğme, pembe cep mendili, kravat düğümü; jöle ve ayakkabı parlaması.
-- [ ] **Boss büstleri** (`ui/bossArt.ts`) ve boss saha sprite'ları: imza eşyası (Genel Müdür'ün mail'i, Performans Müdürü'nün formu, 17:55'in saati) kıyafetten ayrı.
+- [x] **Boss büstleri** (`ui/bossArt.ts`): Bedo insansı asistan robot olarak yeniden çizildi (saha sprite'ıyla aynı); Genel Müdür'ün elinde hafta sonu maili bildirimli telefon. Kuyruk, Performans Müdürü ve 17:55 Müdürü zaten imza eşyalı (kepçe, form, laptop).
 - [x] **Bedo** (saha sprite'ı): insansı asistan robot (Cenk): kask baş, göz şeritli vizör + cam yansıması, kulak ışıkları, V gövde ve omuz başlıkları, uzun ince kollar ve imleç eller, göğüste konuşma balonu amblemi, mavi kravat, süzülen alt gövde + itici ışık; öfkede kırmızı. **Boss büstü (`ui/bossArt.ts`) hâlâ eski balon gövdeli tasarım, uyumlanmalı.**
-- [ ] **Ofis böcekleri** (`art/bugs.ts`): bacak ve anten okunuşu, kabuk parıltısı.
-- [ ] **Silah mermileri ve evrimler:** latte bardağı, kartvizit, faks kâğıdı, ataş, post-it, kaşe izi; fırlatılan eşya elde görünenle aynı.
-- [ ] **Yerdeki eşyalar:** çay (ince belli bardak), simit (susam), zarf, toplu mail; parlama halkası.
-- [ ] **Ofis dekoru** (`systems/office.ts`): masa, monitör ışığı, bitki, su sebili, yazıcı; Kartal Yuvası tabelası.
-- [ ] **Ara sahneler** (`shared/cutscenes.js`): metrobüs, turnike, çay ocağı panellerinde aynı ölçü.
-- [ ] **Arayüz ikonları:** terfi kartı ikonları, Özlük Hakları ikonları, HUD saat ve XP çubuğu.
-- [ ] **Kapak ve ikonlar:** her tur sonunda `npm run game:icons`, kapakta yeni sprite'lar.
+- [x] **Ofis böcekleri** (`art/bugs.ts`): hamamböceğinde kordonlu altın kadro kartı ve kabuk parlaması, kenenin sırtında okunur "#" bilet, yılanın başında parlama.
+- [x] **Ice Latte mermisi:** Pınar'ın elindeki şeffaf bardağın aynısı.
+- [ ] **Diğer mermiler ve evrimler:** kartvizit, faks kâğıdı, ataş, post-it, kaşe izi zaten okunur; evrim sürümleri (Altın Kartvizit, Pivot Tablo vb.) için ayrı bir tur.
+- [ ] **Marka göndermeleri (Cenk'in kararı):** LinkedIn silahının mermisi (`lipost`) gerçek markanın "in" logosu, WhatsApp düşmanının ikonu (`wa`) markanın yeşil balonu. Mağaza öncesi hukuki gözden geçirme açık sorusuyla birlikte değerlendirilmeli; marka dışı bir "profil" / "grup" ikonuna çevrilebilir.
+- [x] **Yerdeki eşyalar** gözden geçirildi: çay (ince belli bardak, tabak), simit (susam), zarf, toplu mail zaten okunur; değişiklik gerekmedi.
+- [x] **Ofis dekoru sprite'ları** gözden geçirildi: monitörlü masa, sunucu dolabı, su sebili, pano, Kartal Yuvası tabelası, saksı, kahve makinesi, yazıcı, puf zaten ayrıntılı; değişiklik gerekmedi. Yerleşim (`systems/office.ts`) ana oturumda.
+- [ ] **Ara sahneler** (`shared/cutscenes.js`): donmuş prototip de bu dosyayı derliyor; değişiklik prototip derlemesini de değiştirir. Ana oturumla birlikte planlanmalı.
+- [ ] **Arayüz ikonları:** terfi kartı ve Özlük Hakları ikonları şu an emoji (`WD[...].icon`); pixel ikona çevirmek `UIScene` işi (ana oturumda). HUD saat ve XP çubuğu da orada.
+- [x] **Kapak ve ikonlar:** kapak atlas sprite'larını kullandığı için kendiliğinden güncel; `npm run game:icons` bu turda da çalıştırıldı. Her işçilik turundan sonra tekrarla.
