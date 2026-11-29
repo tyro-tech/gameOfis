@@ -81,6 +81,8 @@ export interface EnemyDef {
   aura?: number;
   flee?: number;
   collect?: number;
+  /** ofis böceği türü (systems/bugs.ts) */
+  bug?: string;
 }
 export interface Evo {
   w: string;

@@ -39,6 +39,7 @@ import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } f
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech, readTime } from '../systems/speech';
 import { ROLE, ROSTER } from '../art/roster';
+import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, eveningList } from '../systems/cuts';
@@ -76,6 +77,13 @@ export interface Enemy {
   role?: string;
   /** çizim anahtarı (rol varsa rol, yoksa ED.spr) */
   skin?: string;
+  /** ofis böcekleri (systems/bugs.ts): kene yapıştı mı + oyuncuya göre konumu; fitne kışkırtması; iz; dirilme */
+  latched?: boolean;
+  lx?: number;
+  ly?: number;
+  buffT?: number;
+  dropT?: number;
+  revived?: boolean;
   x: number;
   y: number;
   hp: number;
@@ -291,6 +299,11 @@ export class GameScene extends Phaser.Scene {
   groundLayer!: Phaser.GameObjects.Graphics;
   /** oyuncu bir kıdemlinin alanında mı (hareket ×0,7) */
   kAura = false;
+  /** ofis böcekleri: Fitne'nin dedikodu izi, oyuncu yavaşlaması, yapışan kene sayısı */
+  trail: Trail[] = [];
+  bugSlow = 1;
+  latched = 0;
+  private trailG!: Phaser.GameObjects.Graphics;
   /** konuşma balonları — yalnızca veri; UIScene ekran katmanında (keskin, titremeden) çizer */
   bubbles: Bubble[] = [];
   /** uçan hasar/bilgi yazıları — yalnızca veri; UIScene çizer */
@@ -356,7 +369,11 @@ export class GameScene extends Phaser.Scene {
       overtime: 0,
       leaveT: 0,
       gmLeft: false,
+      trail: [],
+      bugSlow: 1,
+      latched: 0,
     });
+    this.trailG = this.add.graphics().setDepth(-900);
     this.timeline = new EventTimeline(this.tutorial ? [] : undefined);
     this.loop.reset();
     this.p = {
@@ -498,7 +515,12 @@ export class GameScene extends Phaser.Scene {
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
       R = role ? ROLE[role] : undefined,
       sk = role ?? d.spr,
-      texKey = role && this.textures.exists(`ros_${role}`) ? `ros_${role}` : 'sp';
+      texKey =
+        role && this.textures.exists(`ros_${role}`)
+          ? `ros_${role}`
+          : !this.textures.get('sp').has(`${sk}_walk_0`) && this.textures.exists(`bug_${sk}`)
+            ? `bug_${sk}`
+            : 'sp';
     const spr = this.add.sprite(
       x,
       y,
@@ -743,7 +765,7 @@ export class GameScene extends Phaser.Scene {
       this.floatText(e.x + (this.rng.next() - 0.5) * 6, e.y - (e.boss ? 36 : 20), String(Math.round(d)));
     this.stats[wid] = (this.stats[wid] || 0) + d;
     Audio.sfx('hit');
-    if (e.hp <= 0) this.kill(e);
+    if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
   }
   /** Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60. */
   floatText(x: number, y: number, v: string, color = '#fff') {
@@ -895,7 +917,7 @@ export class GameScene extends Phaser.Scene {
     if (this.spawnT <= 0) {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && this.en.length < 220; i++)
-        this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod));
+        this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo()));
       this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / (this.ws.ease ? ease(this.t) : 1) / this.ws.spawn;
     }
     // input
@@ -927,7 +949,7 @@ export class GameScene extends Phaser.Scene {
     p.moving = il > 0.05 && p.freeze <= 0;
     if (p.moving) {
       // Salı: metrobüs arızalı, ilk 2 saat %15 yavaş · kıdemli alanı ×0,7
-      const sm = (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) * (this.kAura ? 0.7 : 1);
+      const sm = (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) * (this.kAura ? 0.7 : 1) * this.bugSlow;
       p.x += ix * p.spd * sm * dt;
       p.y += iy * p.spd * sm * dt;
       p.dx = ix / il;
@@ -995,6 +1017,7 @@ export class GameScene extends Phaser.Scene {
     let touch = 0,
       worst = 0,
       kAura = false;
+    bugsPre(this, dt);
     for (const e of this.en) {
       if (e.dead) continue;
       e.anim += dt;
@@ -1004,6 +1027,13 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
       if (e.slow > 0) e.slow -= dt;
+      if ((e.buffT ?? 0) > 0) e.buffT! -= dt;
+      if (e.latched) {
+        // yapışan kene oyuncuyla birlikte gider
+        e.x = p.x + e.lx!;
+        e.y = p.y + e.ly!;
+        continue;
+      }
       if (e.seg) {
         // kuyruk segmenti: konumu başın izinden gelir (bossAI); baş ölünce sessizce gider
         if (e.head!.dead) this.kill(e, true);
@@ -1074,9 +1104,8 @@ export class GameScene extends Phaser.Scene {
         const d = Math.hypot(dx, dy) || 1;
         dx /= d;
         dy /= d;
-        const sp = e.spd * (e.slow > 0 ? 0.55 : 1);
-        let vx = dx * sp,
-          vy = dy * sp;
+        const sp = e.spd * bugSpeed(e, e.slow > 0);
+        let [vx, vy] = bugSteer(e, dx, dy, [dx * sp, dy * sp]);
         if (e.boss) {
           const m = bossAI(this, e, dt);
           if (m === 'dash') {
@@ -1111,6 +1140,7 @@ export class GameScene extends Phaser.Scene {
           this.enemySay(e, 'Biz bu işi böyle yapıyoruz.');
         }
       }
+      if (cd < e.r + 6 && D.bug === 'kene') tryLatch(this, e);
       if (cd < e.r + 6 && e.dmg > 0) {
         touch += e.dmg;
         if (e.dmg > worst) {
@@ -1226,6 +1256,18 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- çizim ----------
   private render() {
+    // Fitne Fücur'un dedikodu izi: sönen mor "…" noktaları
+    this.trailG.clear();
+    for (const q of this.trail) {
+      const a = Math.min(1, q.t / TRAIL_LIFE) * 0.55,
+        x = Math.round(q.x),
+        y = Math.round(q.y) + 2;
+      this.trailG
+        .fillStyle(0x9b6bd6, a)
+        .fillRect(x - 3, y, 1, 1)
+        .fillRect(x, y, 1, 1)
+        .fillRect(x + 3, y, 1, 1);
+    }
     const p = this.p;
     if (!p) return;
     for (const e of this.en) {

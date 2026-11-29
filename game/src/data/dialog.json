@@ -13,7 +13,10 @@
       "fikir": ["Fikrimi geri aldım. Yüzde yüz."],
       "onay": ["Onay zinciri kırıldı. Özgürüm."],
       "hediye": ["Doğum günü kutlaması iptal."],
-      "bot": ["İnsan kaynağı kazandı. Bu sefer."]
+      "bot": ["İnsan kaynağı kazandı. Bu sefer."],
+      "hamam": ["Kadro da bir yere kadar."],
+      "fitne": ["Dedikodu kaynağı: kapandı."],
+      "kene": ["Ticket çözüldü. Ben çözdüm."]
     },
     "mahmut": {
       "zombie": ["Bizim zamanımızda toplantı çaydı.", "Deftere yazdım. Kurşun kalemle."],
@@ -27,7 +30,10 @@
       "fikir": ["Fikir dediğin çay ocağında olur."],
       "onay": ["İmzamı kendim atarım."],
       "hediye": ["Kupaları emekli olunca topladım."],
-      "bot": ["Makine de yoruluyormuş, gördün mü?"]
+      "bot": ["Makine de yoruluyormuş, gördün mü?"],
+      "hamam": ["Otuz yılda bunu da gördüm."],
+      "fitne": ["Laf taşıyan yorulur."],
+      "kene": ["Dilekçe reddedildi."]
     },
     "ibo": {
       "zombie": ["kill -9.", "Süreç sonlandırıldı."],
@@ -41,7 +47,10 @@
       "fikir": ["Commit geçmişi benim adıma."],
       "onay": ["Pipeline yeşil. Onaysız."],
       "hediye": ["Ödeme servisi yanıt vermiyor."],
-      "bot": ["Yeniden başlat. Açma."]
+      "bot": ["Yeniden başlat. Açma."],
+      "hamam": ["Legacy temizlendi. Sonunda."],
+      "fitne": ["Kaynak doğrulanamadı."],
+      "kene": ["Status: resolved."]
     },
     "serkan": {
       "zombie": ["Network'ümden çıkardım.", "Seninle ileride çalışmayız abi."],
@@ -55,7 +64,10 @@
       "fikir": ["Fikir benimdi, slaytta öyle."],
       "onay": ["Onayı arkadan aldık abi."],
       "hediye": ["Hediyeyi de biz hallettik."],
-      "bot": ["Bunu kendi ürünümüz diye satarız."]
+      "bot": ["Bunu kendi ürünümüz diye satarız."],
+      "hamam": ["Kadroyu biz de kurarız abi."],
+      "fitne": ["Bilgiyi aldık, satarız."],
+      "kene": ["Ticket kapandı, fatura açıldı."]
     }
   },
   "banter": [
@@ -74,7 +86,10 @@
       "answer": "Emekliliğime 11 ay var."
     },
     { "a": "onay", "b": "zombie", "say": "İmza lazım.", "answer": "Sistemde görünmüyor." },
-    { "a": "zombie", "b": "zombie", "say": "Bugün Cuma mı?", "answer": "Salı." }
+    { "a": "zombie", "b": "zombie", "say": "Bugün Cuma mı?", "answer": "Salı." },
+    { "a": "fitne", "b": "yalaka", "say": "Müdür seni hiç sevmiyormuş.", "answer": "Nasıl yani?!" },
+    { "a": "hamam", "b": "kidemli", "say": "Sen yenisin.", "answer": "Ben 22 yıldır…" },
+    { "a": "fitne", "b": "zombie", "say": "Aramızda kalsın, Cuma yine mesai.", "answer": "Bilginize." }
   ],
   "boss": {
     "gm": {

@@ -158,5 +158,18 @@
     "Rakamları görmek istiyorum.",
     "Bunu yukarıya nasıl anlatacağız?",
     "Stratejik düşünelim."
-  ]
+  ],
+  "hamam": [
+    "2008 krizini atlattım, seni mi?",
+    "Kadro bende.",
+    "Yeniden yapılanma mı? Yapıyım.",
+    "Üç genel müdür gördüm."
+  ],
+  "fitne": [
+    "Duydun mu? Seni çıkarıyorlarmış.",
+    "Ben bir şey demiyorum, herkes diyor.",
+    "Bana söylemedin ama biliyorum.",
+    "Aramızda kalsın ama…"
+  ],
+  "kene": ["Ticket'ınız alınmıştır.", "SLA'nız dolmak üzere.", "Öncelik: düşük.", "Durum: beklemede."]
 }

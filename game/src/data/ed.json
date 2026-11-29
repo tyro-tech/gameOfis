@@ -1,118 +1,17 @@
 {
-  "zombie": {
-    "hp": 12,
-    "spd": 16,
-    "dmg": 8,
-    "r": 7,
-    "xp": 1,
-    "spr": "zombie"
-  },
-  "yalaka": {
-    "hp": 7,
-    "spd": 24,
-    "dmg": 5,
-    "r": 6,
-    "xp": 1,
-    "spr": "yalaka"
-  },
-  "wa": {
-    "hp": 8,
-    "spd": 21,
-    "dmg": 5,
-    "r": 6,
-    "xp": 1,
-    "spr": "wa",
-    "wob": 1
-  },
-  "mail": {
-    "hp": 9,
-    "spd": 31,
-    "dmg": 6,
-    "r": 6,
-    "xp": 2,
-    "spr": "mail",
-    "wob": 1
-  },
-  "cal": {
-    "hp": 40,
-    "spd": 13,
-    "dmg": 12,
-    "r": 8,
-    "xp": 4,
-    "spr": "cal"
-  },
-  "dakika": {
-    "hp": 22,
-    "spd": 22,
-    "dmg": 3,
-    "r": 7,
-    "xp": 3,
-    "spr": "dakika",
-    "freeze": 1
-  },
-  "bot": {
-    "hp": 14,
-    "spd": 30,
-    "dmg": 4,
-    "r": 6,
-    "xp": 2,
-    "spr": "bot",
-    "thief": 1
-  },
-  "kseg": {
-    "hp": 55,
-    "spd": 0,
-    "dmg": 8,
-    "r": 7,
-    "xp": 2,
-    "spr": "kseg",
-    "seg": 1
-  },
-  "torpilli": {
-    "hp": 30,
-    "spd": 20,
-    "dmg": 9,
-    "r": 7,
-    "xp": 4,
-    "spr": "torpilli",
-    "armor": 0.4
-  },
-  "kidemli": {
-    "hp": 90,
-    "spd": 8,
-    "dmg": 10,
-    "r": 8,
-    "xp": 6,
-    "spr": "kidemli",
-    "aura": 34
-  },
-  "fikir": {
-    "hp": 16,
-    "spd": 34,
-    "dmg": 4,
-    "r": 6,
-    "xp": 3,
-    "spr": "fikir",
-    "thief": 1,
-    "flee": 1
-  },
-  "onay": {
-    "hp": 28,
-    "spd": 22,
-    "dmg": 7,
-    "r": 6,
-    "xp": 2,
-    "spr": "onay"
-  },
-  "hediye": {
-    "hp": 26,
-    "spd": 40,
-    "dmg": 0,
-    "r": 7,
-    "xp": 5,
-    "spr": "hediye",
-    "collect": 1
-  },
+  "zombie": { "hp": 12, "spd": 16, "dmg": 8, "r": 7, "xp": 1, "spr": "zombie" },
+  "yalaka": { "hp": 7, "spd": 24, "dmg": 5, "r": 6, "xp": 1, "spr": "yalaka" },
+  "wa": { "hp": 8, "spd": 21, "dmg": 5, "r": 6, "xp": 1, "spr": "wa", "wob": 1 },
+  "mail": { "hp": 9, "spd": 31, "dmg": 6, "r": 6, "xp": 2, "spr": "mail", "wob": 1 },
+  "cal": { "hp": 40, "spd": 13, "dmg": 12, "r": 8, "xp": 4, "spr": "cal" },
+  "dakika": { "hp": 22, "spd": 22, "dmg": 3, "r": 7, "xp": 3, "spr": "dakika", "freeze": 1 },
+  "bot": { "hp": 14, "spd": 30, "dmg": 4, "r": 6, "xp": 2, "spr": "bot", "thief": 1 },
+  "kseg": { "hp": 55, "spd": 0, "dmg": 8, "r": 7, "xp": 2, "spr": "kseg", "seg": 1 },
+  "torpilli": { "hp": 30, "spd": 20, "dmg": 9, "r": 7, "xp": 4, "spr": "torpilli", "armor": 0.4 },
+  "kidemli": { "hp": 90, "spd": 8, "dmg": 10, "r": 8, "xp": 6, "spr": "kidemli", "aura": 34 },
+  "fikir": { "hp": 16, "spd": 34, "dmg": 4, "r": 6, "xp": 3, "spr": "fikir", "thief": 1, "flee": 1 },
+  "onay": { "hp": 28, "spd": 22, "dmg": 7, "r": 6, "xp": 2, "spr": "onay" },
+  "hediye": { "hp": 26, "spd": 40, "dmg": 0, "r": 7, "xp": 5, "spr": "hediye", "collect": 1 },
   "can": {
     "hp": 1800,
     "spd": 14,
@@ -167,5 +66,8 @@
     "boss": 1,
     "sc": 1.6,
     "name": "GENEL MÜDÜR"
-  }
+  },
+  "hamam": { "hp": 60, "spd": 15, "dmg": 9, "r": 7, "xp": 5, "spr": "hamam", "bug": "hamam" },
+  "fitne": { "hp": 24, "spd": 17, "dmg": 5, "r": 6, "xp": 4, "spr": "fitne", "bug": "fitne" },
+  "kene": { "hp": 5, "spd": 30, "dmg": 0, "r": 4, "xp": 2, "spr": "kene", "bug": "kene" }
 }

@@ -29,7 +29,10 @@
     "onay": ["DocuSign diye bir şey var.", "Dijital imza 2004'te çıktı."],
     "hediye": ["Kupa mı? Yine mi kupa?", "Stajyer maaşından mı?"],
     "can": ["Ben ortalamanın altında doğmadım ki!", "Kendime 5 verdim, siz yine 3 yazın."],
-    "m55": ["Benim mesaim 17:54'te bitti.", "Takvimimde \"çıkış\" bloğu var."]
+    "m55": ["Benim mesaim 17:54'te bitti.", "Takvimimde \"çıkış\" bloğu var."],
+    "hamam": ["Siz kaç yeniden yapılanma gördünüz?"],
+    "fitne": ["Dedikoduysa story at, herkes görsün."],
+    "kene": ["Ticket'ımı kapatır mısınız? Lütfen."]
   },
   "mahmut": {
     "zombie": [
@@ -60,7 +63,10 @@
     "onay": ["Biz kaşeyle hallederdik."],
     "hediye": ["30 yıldır hediye parası veriyorum, bir kere almadım."],
     "can": ["Ben 30 yıldır \"beklentiyi karşılıyor\"um."],
-    "m55": ["Ben 17:30'da paltomu giydim zaten."]
+    "m55": ["Ben 17:30'da paltomu giydim zaten."],
+    "hamam": ["Seni tanıyorum. 1994, muhasebe katı."],
+    "fitne": ["Laf getiren laf götürür evladım."],
+    "kene": ["Bunu dilekçeyle yaz."]
   },
   "ibo": {
     "zombie": [
@@ -135,7 +141,10 @@
       "\"Kısa bir şey\" = hotfix. Biliyorum.",
       "Kısa bir şey diye prod'a dokunma.",
       "Laptopu kapattım. Fiziksel olarak."
-    ]
+    ],
+    "hamam": ["Senin kodunu da ben mi yazdım?"],
+    "fitne": ["Kaynak belirtmeden commit atma."],
+    "kene": ["Kapatıyorum: \"Bende çalışıyor.\""]
   },
   "serkan": {
     "zombie": [
@@ -206,6 +215,9 @@
       "Kısa bir şey mi? Yarın sabah hallederiz.",
       "Abi ben çıktım, sen hallet.",
       "Beş dakika mı? Faturalıdır."
-    ]
+    ],
+    "hamam": ["Abi seni de danışman yaparız."],
+    "fitne": ["Abi bu bilgiyi kime satıyoruz?"],
+    "kene": ["Ticket mı? Hallederiz, kapat."]
   }
 }
