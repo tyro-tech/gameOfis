@@ -35,8 +35,17 @@ const hamam: Draw = (p, f) => {
     const s = (k + f) % 2 ? 1 : -1;
     p.line(L, x, 12, x + s, 14).line(L, x + 1, 12, x + 1 - s, 15);
   }
-  p.dot(18, 12, '#e6b422').dot(18, 13, '#ffe27a'); // kadrolu yaka kartı
+  // kadrolu yaka kartı: boyundan inen kordon + altın kart (gövdeden ayrı okunur)
+  p.line('#c9a227', 19, 10, 19, 12);
+  p.rect(p.region(['#6b4a10', '#b8860b', '#e6b422', '#ffe27a'], { flat: true }), 18, 13, 3, 3);
+  p.dot(18, 13, '#ffe27a');
   p.dot(22, 8, '#f4f1e8'); // göz parıltısı
+  p.dots('#d08a50', [
+    [7, 6],
+    [8, 6],
+    [9, 6],
+    [8, 7],
+  ]); // kabuk parlaması (sol üst)
 };
 
 /** Fitne Fücur: S çizerek süzülen yılan, mor benekler, çatal pembe dil, sinsi yarım göz */
@@ -52,6 +61,7 @@ const fitne: Draw = (p, f) => {
   const hy = 8 + 2.4 * Math.sin(21 / 3.2 + ph);
   p.ellipse(head, 24, hy, 3.4, 2.8);
   for (const x of [6, 11, 16]) p.dot(x, Math.round(8 + 2.4 * Math.sin(x / 3.2 + ph)), '#7a52c8');
+  p.dot(23, Math.round(hy) - 2, '#b8f5c8'); // baş parlaması
   p.line('#15171c', 24, Math.round(hy) - 1, 26, Math.round(hy) - 1).dot(25, Math.round(hy), '#ffd84d'); // yarım kapalı göz
   const ty = Math.round(hy) + 1;
   p.line('#ff7d8e', 27, ty, 29, ty)
@@ -71,9 +81,11 @@ const kene: Draw = (p, f) => {
   p.ellipse(body, 8, 6.5, 5, 4);
   const head = p.region(DARK);
   p.ellipse(head, 13.5, 7, 1.8, 1.6);
+  // sırtında bilet etiketi: "#" okunur, köşe delikli
   const tag = p.region(TAG, { flat: true });
-  p.rect(tag, 5, 4, 5, 3);
-  p.dot(6, 5, '#15171c').dot(8, 5, '#15171c'); // "#"
+  p.rect(tag, 4, 3, 7, 5);
+  p.line('#15171c', 6, 4, 6, 6).line('#15171c', 8, 4, 8, 6).line('#15171c', 5, 5, 9, 5); // "#"
+  p.dot(10, 3, '#c8ccd4');
 };
 
 const BUGS: { id: string; w: number; h: number; draw: Draw }[] = [

@@ -109,6 +109,7 @@ interface Pose {
 }
 
 const DARK = '#26232c',
+  SHOE_H = '#4a4752',
   EYEW = '#f2f5e8',
   PUPIL = '#3b1f1f',
   MOUTH = '#3a1a1a';
@@ -131,11 +132,15 @@ function draw(b: Buf, p: Pose, L: Look) {
   if (L.bottom === 'skirt') {
     leg(b, 13 + p.lb[0], 26, p.lb[1], '#3a3240', DARK, DARK, 4);
     leg(b, 17 + p.la[0], 26, p.la[1], '#4a4052', DARK, DARK, 4);
+    b.s(14 + p.lb[0], 30 - p.lb[1], SHOE_H); // ayakkabı parlaması
+    b.s(18 + p.la[0], 30 - p.la[1], SHOE_H);
     b.r(11, 24 + y, tw + 1, 3, l1);
     b.r(11, 24 + y, 1, 3, l2);
   } else {
     leg(b, 13 + p.lb[0], 25, p.lb[1], l2, DARK, DARK, 5);
     leg(b, 17 + p.la[0], 25, p.la[1], l1, DARK, DARK, 5);
+    b.s(14 + p.lb[0], 30 - p.lb[1], SHOE_H);
+    b.s(18 + p.la[0], 30 - p.la[1], SHOE_H);
   }
   // kapüşon (başın arkasında)
   if (L.top === 'hoodie') blob(b, hx - 2, hy + 1, 8, 10, c2);
@@ -185,25 +190,34 @@ function draw(b: Buf, p: Pose, L: Look) {
   // ön kol uzanıyor + eldeki eşya
   line(b, 19, 17 + y, 24, 18 + y, c1, 2);
   b.r(25, 17 + y, 2, 3, S.z);
+  // eldeki eşya: büyük ve okunur, elin önünde; kolla aynı tonda değil (docs/ART-POLISH.md)
   switch (L.hold ?? 'cup') {
-    case 'cup':
-      b.r(26, 14 + y, 3, 4, '#ffffff');
-      b.r(26, 15 + y, 3, 2, '#8a5a3a');
-      if (p.drip) b.s(29, 18 + y + (p.drip % 3), '#9c6038');
+    case 'cup': // karton kahve: kapak, sıcaklık bandı, damla
+      b.r(27, 13 + y, 4, 1, '#e8e2d6');
+      b.r(27, 14 + y, 4, 5, '#ffffff');
+      b.r(27, 16 + y, 4, 2, '#a8744e');
+      b.s(27, 14 + y, '#f4f1ea');
+      b.s(28, 12 + y, '#9aa0aa'); // kapak deliği
+      if (p.drip) b.s(30, 19 + y + (p.drip % 3), '#9c6038');
       break;
-    case 'phone':
-      b.r(26, 13 + y, 2, 5, '#23262e');
-      b.s(26, 14 + y, '#6fc2ff');
+    case 'phone': // telefon: ekran ışığı, sol üstte yansıma
+      b.r(27, 12 + y, 3, 6, '#23262e');
+      b.r(27, 13 + y, 2, 4, '#6fc2ff');
+      b.s(27, 13 + y, '#d8f0ff');
       break;
-    case 'folder':
-      b.r(26, 14 + y, 5, 6, '#e6c27a');
-      b.r(26, 14 + y, 5, 1, '#c9a15a');
-      b.s(27, 16 + y, '#ffffff');
+    case 'folder': // dosya: sekme, içinden taşan kâğıt
+      b.r(27, 13 + y, 6, 7, '#e6c27a');
+      b.r(27, 13 + y, 2, 1, '#c9a15a');
+      b.r(28, 12 + y, 4, 1, '#ffffff');
+      b.r(28, 15 + y, 4, 1, '#c9a15a');
+      b.r(28, 17 + y, 3, 1, '#c9a15a');
       break;
-    case 'laptop':
-      b.r(24, 19 + y, 7, 1, '#aeb6c2');
-      b.r(30, 14 + y, 1, 5, '#7d8594');
-      b.s(29, 15 + y, '#5be0a3');
+    case 'laptop': // açık laptop: klavye tabanı, ekran ışığı
+      b.r(25, 20 + y, 8, 1, '#aeb6c2');
+      b.r(32, 13 + y, 1, 7, '#7d8594');
+      b.r(29, 14 + y, 3, 5, '#2a3446');
+      b.s(30, 15 + y, '#5be0a3');
+      b.s(30, 17 + y, '#5be0a3');
       break;
   }
   // baş (öne ve aşağı eğik)
@@ -270,8 +284,10 @@ function draw(b: Buf, p: Pose, L: Look) {
   }
   if (L.must) b.r(hx + 6, hy + 7, 4, 1, H);
   if (L.beard) {
-    b.r(hx + 3, hy + 8, 3, 3, H);
-    b.r(hx + 6, hy + 9, 5, 2, H);
+    // seyrek sakal (blok değil): çene hattı boyunca dama
+    for (let i = 0; i < 8; i++) b.s(hx + 3 + i, hy + 9 + (i % 2), H);
+    b.s(hx + 3, hy + 8, H);
+    b.s(hx + 4, hy + 10, H);
   }
   if (L.headset) {
     line(b, hx + 1, hy - 1, hx + 4, hy - 2, DARK);
