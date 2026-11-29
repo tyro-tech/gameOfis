@@ -647,7 +647,7 @@ try {
     txt.ibo.includes('İbo') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
     'Yemekhane sahnesi personaya göre',
   );
-  // eğitim görülmüş, prolog görülmemiş kayıt → 5 panellik kısa tam prolog (eğitim akışı ayrıca test ediliyor)
+  // eğitim görülmüş, prolog görülmemiş kayıt → 6 panellik kısa tam prolog (eğitim akışı ayrıca test ediliyor)
   const setSave = async (sv) => {
     await pg.evaluate((sv) => {
       localStorage.clear();
@@ -738,8 +738,8 @@ try {
   });
   console.log('akış', JSON.stringify(flow));
   ok(
-    flow.prologActive && flow.prologPanels === 5 && flow.gameAfterProlog && flow.seenProlog,
-    'ilk gün: 5 kısa panellik prolog → mesai',
+    flow.prologActive && flow.prologPanels === 6 && flow.gameAfterProlog && flow.seenProlog,
+    'ilk gün: 6 kısa panellik prolog → mesai',
   );
   ok(
     flow.midCut && flow.frozenDuringCut && flow.afterMid,
