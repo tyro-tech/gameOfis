@@ -109,7 +109,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Ice Latte Pınar · Yeni mezun (23)**
 
-- **Görünüm:** Siyah saç (yüksek topuz), bez çanta, kablosuz kulaklık, elinde ice latte, telefon hep elinde. Aklı havada ama hevesli.
+- **Görünüm:** Siyah saç (yüksek topuz), önde çapraz omuz çantası, kablosuz kulaklık, elinde şeffaf bardakta ice latte, telefon hep elinde, ayağında kahverengi kürklü kışlık bot. Aklı havada ama hevesli.
 - **Başlangıç silahı:** Ice Latte. Fırlatılan bardak çarpınca buz parçalarına ayrılıp etrafa da hasar veriyor.
 - **Pasif:** "Hevesli" +%20 XP. "Aklı Havada" %10 ihtimalle hasarı fark etmeden atlatıyor. Karşılığında -10 maksimum can.
 - **Oyun tarzı:** Kırılgan ama hızlı büyüyen, risk alan oyuncu için.
@@ -118,7 +118,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **EYT Mahmut · Emekli, geri dönen (52)**
 
-- **Görünüm:** Yaşını göstermiyor: siyah saç, kalın siyah bıyık, belirgin göbek. Yelek, boynunda okuma gözlüğü, koltuk altında katlanmış gazete, elinde tespih. EYT ile emekli olmuş, maaş yetmeyince plazaya geri dönmüş.
+- **Görünüm:** Yaşını göstermiyor: siyah saç (saç çizgisi önde), bıyık yok, kirli sakal; biraz kilolu, belirgin göbek. Ceket/yelek giymez, uzun kollu gömlek; cepte kalem, koltuk altında katlanmış gazete, elinde tespih. EYT ile emekli olmuş, maaş yetmeyince plazaya geri dönmüş.
 - **Başlangıç silahı:** Faks Makinesi. Cızırtılı faks sesi halka halka yayılıyor: etrafındakileri yakıyor, geri itiyor, kısa sersemletiyor. (Gazete artık silah değil, yalnızca görünümünün parçası; yakın dövüş Mahmut'u ilk dakikalarda fazla yıpratıyordu.)
 - **Pasif:** "Tecrübe" +20 can ve -1 alınan hasar. "Emekli Kalkanı": "Ben emekliyim, beni kim kovacak?" diyerek run başına bir kez ölmüyor. Karşılığında -%10 hız.
 - **Oyun tarzı:** Yavaş ve dayanıklı; etrafına alan açan, kalabalığı iten oyuncu için.
@@ -127,7 +127,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Demirbaş İbrahim · Kıdemli yazılımcı, şirketin demirbaşı (41)**
 
-- **Görünüm:** Mavi gömlek, kısa saç, sinek kaydı traş, gözlük, boynunda kulaklık, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
+- **Görünüm:** 40 yaşlarında; kısa saç (şakaklarda hafif kır), gözlük yok, sinek kaydı traş; açık mavi gömlek + açık kahve ceket, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
 - **Başlangıç silahı:** Legacy Kod. Ayak izine spagetti kod birikintisi bırakıyor: basan takılıyor (yavaşlıyor) ve 0,4 sn'de bir hasar alıyor. Sv5'te iki yama birden.
 - **Pasif:** "Sistemi O Yazdı": silahları %10 daha sık çalışır. 110 can, hasarın %5'ini almaz.
 - **Oyun tarzı:** Yol çizen, düşmanı kendi kodunun içine çeken oyuncu için.
@@ -135,7 +135,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Hallederiz Serkan · Danışman, 3. yıl (27)**
 
-- **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, jöleli kabarık saç, kalın çerçeveli gözlük, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
+- **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, siyah jöleli kabarık saç, hafif sakal, kalın çerçeveli gözlük, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
 - **Başlangıç silahı:** Kartvizit (ana silah) + **"Hallederiz"** (yalnızca onda): en yakınlara söz balonu fırlatıyor, isabette patlıyor; %20 ihtimalle "Sonra bakarız" olup hiçbir şey yapmıyor.
 - **Pasif:** "Network": puanları %40 daha uzaktan kapar, +%10 XP. 90 can, hızlı.
 - **Oyun tarzı:** Hızlı, kırılgan, şansına güvenen oyuncu için.

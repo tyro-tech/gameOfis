@@ -5,10 +5,11 @@
 //
 //  - Gedikli İbo: kapüşon yerine mavi gömlek (yaka, düğme), sinek kaydı traş (sakal yok), kısa saç.
 //    Gözlük, kulaklık ve koltuk altındaki laptop kalıyor.
-//  - Hallederiz Serkan: kafadaki güneş gözlüğü yerine gözünde kalın çerçeveli gözlük; telefon büyük, parlak ekranlı,
+//  - Hallederiz Serkan: siyah saç, hafif sakal; kafadaki güneş gözlüğü yerine gözünde kalın çerçeveli gözlük; telefon büyük, parlak ekranlı,
 //    ceketten ayrı; cepte kartvizit.
-//  - İbo: kulaklık bandı başın üstünden iner, gri kulaklık + kırmızı vurgu (gözlükten ayrı); beyaz tabanlı sneaker.
-//  - EYT Mahmut: katlı gazete öndeki elde, göbekten ayrı, manşet + satırlar; kahve deri loafer.
+//  - İbrahim (~40): kısa saç, şakaklarda kır, gözlük yok; açık mavi gömlek + açık kahve ceket; laptop; sneaker.
+//  - EYT Mahmut: uzun kollu kum rengi gömlek (ceket/yelek yok), kilolu + göbek, kirli sakal (bıyık yok), saç önde;
+//    katlı gazete öndeki elde, göbekten ayrı; kahve deri loafer.
 //  - Ice Latte Pınar: kahverengi, kalın, kürklü kışlık bot (marka adı yok); ice latte belirgin: 4×6 şeffaf
 //    plastik bardak, kapak, yeşil pipet, espresso/buz/süt katmanı; kol gövdeye yakın, bardak kıyafete değmez.
 //    Omuz çantası ön omuzda: kayış göğüsten çapraz, çanta ön kalçada.
@@ -23,6 +24,20 @@ export function patchLooks() {
   C.snkSole = '#e6e8ec';
   C.hpD = '#8b909b';
   C.screenH = '#d8f0ff';
+  C.stub2 = '#8a6656'; // kirli sakal (tenin koyu tonu)
+  C.stubL = '#b48c76';
+  C.ijk = '#b08a62'; // İbrahim: açık kahve ceket
+  C.ijkS = '#8a6a48';
+  C.ijkH = '#c9a47a';
+  C.ishirtL = '#bcd6f0'; // açık mavi gömlek
+  C.gray = '#8a8480';
+  C.msh = '#d6c8a6'; // Mahmut: uzun kollu kum rengi gömlek
+  C.mshS = '#b2a383';
+  C.mshH = '#e8ddc2';
+  C.mbtn = '#8a7c60';
+  C.sk = '#17151c'; // Serkan: siyah saç
+  C.skH = '#3b3646';
+  C.skS = '#2a2630';
   C.loafer = '#6a4026';
   C.loaferH = '#9a6a44';
   C.loaferS = '#4e2e1a';
@@ -54,28 +69,30 @@ export function patchLooks() {
       lean = p.lean || 0;
     sneaker(b, 13 + p.lb[0], 25, p.lb[1], C.jeansS, C.snkS);
     sneaker(b, 17 + p.la[0], 25, p.la[1], C.jeans, C.snk);
-    // mavi gömlek: gövde, sol kenar gölge, yaka, düğme hattı, cep
-    b.r(11 + lean, 15 + y, 11, 10, C.ishirt);
-    b.r(11 + lean, 15 + y, 1, 10, C.ishirtS);
-    b.r(21 + lean, 16 + y, 1, 8, C.ishirtS);
-    b.r(12 + lean, 15 + y, 3, 1, C.ishirtH);
+    // açık kahve ceket (önü açık) + içte açık mavi gömlek, yaka, revers, cep
+    b.r(11 + lean, 15 + y, 11, 10, C.ijk);
+    b.r(11 + lean, 15 + y, 1, 10, C.ijkS);
+    b.r(21 + lean, 16 + y, 1, 8, C.ijkS);
+    b.r(12 + lean, 15 + y, 2, 1, C.ijkH);
+    b.r(15 + lean, 15 + y, 3, 9, C.ishirtL);
     b.s(15 + lean, 15 + y, C.white);
     b.s(17 + lean, 15 + y, C.white);
-    b.s(16 + lean, 16 + y, C.ishirtS);
-    b.s(16 + lean, 18 + y, C.ishirtS);
-    b.s(16 + lean, 20 + y, C.ishirtS);
-    b.s(16 + lean, 22 + y, C.ishirtS);
-    b.r(13 + lean, 18 + y, 2, 2, C.ishirtS);
-    b.r(11 + lean, 24 + y, 11, 1, C.ishirtS);
+    b.s(16 + lean, 17 + y, C.ishirtS);
+    b.s(16 + lean, 19 + y, C.ishirtS);
+    b.s(16 + lean, 21 + y, C.ishirtS);
+    b.r(14 + lean, 16 + y, 1, 3, C.ijkS);
+    b.r(18 + lean, 16 + y, 1, 3, C.ijkS);
+    b.r(12 + lean, 20 + y, 2, 1, C.ijkS);
+    b.r(11 + lean, 24 + y, 11, 1, C.ijkS);
     const a = p.arms || 'hold';
     if (a === 'hold') {
-      line(b, 19 + lean, 16 + y, 21 + lean, 21 + y, C.ishirt, 2);
+      line(b, 19 + lean, 16 + y, 21 + lean, 21 + y, C.ijk, 2);
       b.r(19 + lean, 19 + y, 8, 2, C.lap);
       b.r(19 + lean, 21 + y, 8, 1, C.lapS);
       b.s(25 + lean, 19 + y, C.code);
       b.r(21 + lean, 22 + y, 2, 2, C.skin);
     } else if (a === 'type') {
-      line(b, 19 + lean, 16 + y, 22 + lean, 19 + y, C.ishirt, 2);
+      line(b, 19 + lean, 16 + y, 22 + lean, 19 + y, C.ijk, 2);
       b.r(21 + lean, 20 + y, 10, 1, C.lapS);
       b.r(29 + lean, 12 + y, 2, 9, C.lap);
       b.r(29 + lean, 13 + y, 1, 7, p.glow ? C.code : C.scrD);
@@ -86,7 +103,7 @@ export function patchLooks() {
         b.s(32 + lean, 17 + y, C.code);
       }
     }
-    // baş: kısa saç (kulak üstünde biter), traşlı yüz
+    // baş: ~40 yaş, kısa saç, şakaklarda hafif kır; gözlük yok, traşlı
     const hx = 11 + lean,
       hy = 3 + y;
     blob(b, hx, hy, 11, 12, C.skin);
@@ -94,23 +111,17 @@ export function patchLooks() {
     blob(b, hx, hy - 1, 11, 3, C.ihair);
     b.r(hx, hy, 2, 3, C.ihair);
     b.r(hx + 3, hy - 1, 3, 1, C.ihairH);
-    // kulaklık: bant başın üstünden kulağa iner, gri kulaklık (kulağın üstünde, gözlükten uzak) + kırmızı vurgu
-    b.r(hx + 1, hy - 2, 7, 1, C.hp);
-    b.r(hx + 1, hy - 1, 1, 5, C.hp);
-    b.r(hx + 1, hy + 4, 3, 4, C.hpD);
-    b.s(hx + 1, hy + 4, C.hp);
-    b.s(hx + 2, hy + 6, C.hpR);
-    // çene hattı + ağız (sakal yok)
+    b.s(hx + 1, hy + 2, C.gray);
+    b.s(hx, hy + 2, C.gray);
+    b.r(hx + 3, hy + 5, 2, 2, C.skinS); // kulak
+    b.r(hx + 4, hy + 4, 2, 1, C.ihair); // kaşlar
+    b.r(hx + 7, hy + 4, 3, 1, C.ihair);
+    b.s(hx + 5, hy + 6, C.dark); // gözler
+    b.s(hx + 8, hy + 6, C.dark);
+    b.r(hx + 10, hy + 6, 1, 2, C.skinS); // burun
     b.s(hx + 10, hy + 9, C.skinS);
     if (p.mouthO) b.r(hx + 8, hy + 9, 2, 1, C.mouth);
     else b.r(hx + 8, hy + 9, 2, 1, C.lip);
-    // gözlük
-    b.r(hx + 5, hy + 5, 2, 2, C.glass);
-    b.r(hx + 8, hy + 5, 3, 2, C.glass);
-    b.s(hx + 7, hy + 5, C.dark);
-    b.s(hx + 6, hy + 6, C.dark);
-    b.s(hx + 9, hy + 6, C.dark);
-    b.r(hx + 10, hy + 7, 1, 1, C.skinS);
   };
 
   DEF.serkan.draw = function serkan(b, p) {
@@ -153,20 +164,20 @@ export function patchLooks() {
       line(b, 18 + lean, 16 + y, 23 + lean, 19 + y, C.navy, 2);
       b.r(24 + lean, 19 + y, 2, 2, C.skin);
     }
-    // baş: jöleli kabarık saç
+    // baş: jöleli kabarık siyah saç
     const hx = 11 + lean,
       hy = 4 + y;
     blob(b, hx, hy, 11, 11, C.skin);
     b.r(hx + 2, hy + 10, 7, 1, C.skinS);
-    blob(b, hx, hy - 1, 11, 3, C.shair);
-    b.r(hx, hy, 2, 4, C.shair);
-    b.r(hx + 1, hy + 2, 2, 3, C.shairS);
-    b.r(hx + 5, hy - 3, 6, 3, C.shair);
-    b.r(hx + 6, hy - 4, 4, 1, C.shair);
-    b.r(hx + 6, hy - 3, 3, 1, C.shairH);
+    blob(b, hx, hy - 1, 11, 3, C.sk);
+    b.r(hx, hy, 2, 4, C.sk);
+    b.r(hx + 1, hy + 2, 2, 3, C.skS);
+    b.r(hx + 5, hy - 3, 6, 3, C.sk);
+    b.r(hx + 6, hy - 4, 4, 1, C.sk);
+    b.r(hx + 6, hy - 3, 3, 1, C.skH);
     b.r(hx + 3, hy + 5, 2, 2, C.skinS);
-    b.r(hx + 7, hy + 3, 3, 1, C.shair);
-    b.s(hx + 5, hy + 3, C.shair);
+    b.r(hx + 7, hy + 3, 3, 1, C.sk);
+    b.s(hx + 5, hy + 3, C.sk);
     // kalın çerçeveli gözlük: üst çerçeve, camlar, köprü, sap kulağa
     b.r(hx + 4, hy + 4, 7, 1, C.frame);
     b.r(hx + 4, hy + 5, 3, 2, C.glass);
@@ -176,8 +187,12 @@ export function patchLooks() {
     b.s(hx + 5, hy + 6, C.dark);
     b.s(hx + 9, hy + 6, C.dark);
     b.s(hx + 10, hy + 7, C.skinS);
-    b.r(hx + 5, hy + 9, 6, 1, C.stub);
-    b.s(hx + 10, hy + 8, C.stub);
+    // hafif sakal: çene hattında seyrek kirli sakal (tenin koyu tonu, dama), favori
+    for (let i = 0; i < 6; i++) b.s(hx + 5 + i, hy + 9, i % 2 ? C.stubL : C.stub2);
+    b.s(hx + 4, hy + 8, C.stub2);
+    b.s(hx + 10, hy + 8, C.stubL);
+    b.s(hx + 2, hy + 5, C.stub2);
+    b.s(hx + 2, hy + 6, C.stubL);
     if (p.mouthO) b.r(hx + 7, hy + 8, 2, 1, C.mouth);
     else {
       b.r(hx + 7, hy + 8, 2, 1, C.lip);
@@ -308,7 +323,8 @@ export function patchLooks() {
     if (p.mouthO) b.r(hx + 8, hy + 8, 2, 2, C.mouth);
   };
 
-  // --- EYT Mahmut: gazete öndeki elde gövdeden ayrı ve okunur, deri loafer ---
+  // --- EYT Mahmut: uzun kollu kum rengi gömlek (ceket/yelek yok), kilolu + göbek, kirli sakal (bıyık yok),
+  //     saç önde (kâkül alna iner); gazete öndeki elde gövdeden ayrı, deri loafer ---
   DEF.mahmut.draw = function mahmut(b, p) {
     const y = p.bob || 0,
       sway = p.sway || 0;
@@ -321,51 +337,43 @@ export function patchLooks() {
     }
     loafer(b, 13 + p.lb[0], 26, p.lb[1], C.trouS, C.loaferS);
     loafer(b, 17 + p.la[0], 26, p.la[1], C.trou, C.loafer);
-    // gövde: gömlek + yelek + göbek
-    b.r(11 + sway, 15 + y, 11, 11, C.vest);
-    b.r(22 + sway, 17 + y, 2, 7, C.vest);
-    b.r(24 + sway, 19 + y, 1, 4, C.vest);
-    b.r(11 + sway, 15 + y, 1, 11, C.vestS);
-    b.r(19 + sway, 15 + y, 2, 3, C.shirt);
-    b.s(20 + sway, 18 + y, C.shirt);
-    b.r(21 + sway, 24 + y, 3, 1, C.shirt);
-    b.s(23 + sway, 20 + y, C.vestH);
-    for (const [dx, dy] of [
-      [2, 3],
-      [5, 3],
-      [3, 6],
-      [6, 6],
-      [2, 9],
-      [5, 9],
-    ])
-      b.s(11 + sway + dx, 15 + y + dy, C.vestH);
-    b.r(11 + sway, 25 + y, 13, 1, C.dark);
+    // gövde: geniş, öne çıkan yuvarlak göbek; düğmeler gerili, yaka, cepte kalem, kemer
+    b.r(11 + sway, 15 + y, 11, 11, C.msh);
+    b.r(22 + sway, 17 + y, 2, 8, C.msh);
+    b.r(24 + sway, 18 + y, 1, 6, C.msh);
+    b.r(25 + sway, 19 + y, 1, 4, C.msh);
+    b.r(11 + sway, 15 + y, 1, 11, C.mshS);
+    b.r(23 + sway, 23 + y, 2, 1, C.mshS);
+    b.r(24 + sway, 22 + y, 1, 1, C.mshS);
+    b.r(12 + sway, 15 + y, 3, 1, C.mshH);
+    b.s(23 + sway, 19 + y, C.mshH);
     b.s(19 + sway, 15 + y, C.white);
     b.s(21 + sway, 15 + y, C.white);
-    b.s(15 + sway, 15 + y, C.dark);
-    b.s(16 + sway, 16 + y, C.dark);
-    b.s(17 + sway, 17 + y, C.dark);
-    b.r(17 + sway, 18 + y, 3, 1, C.dark);
-    b.s(18 + sway, 18 + y, C.glass);
+    b.s(20 + sway, 17 + y, C.mbtn);
+    b.s(21 + sway, 19 + y, C.mbtn);
+    b.s(22 + sway, 21 + y, C.mbtn);
+    b.s(22 + sway, 23 + y, C.mbtn);
+    b.r(14 + sway, 17 + y, 3, 2, C.mshS); // cep
+    b.s(15 + sway, 16 + y, '#3a6fb0'); // kalem
+    b.r(11 + sway, 25 + y, 14, 1, C.dark); // kemer
     const a = p.arms || 'paper';
     if (a === 'paper') {
-      // katlı gazete öndeki elde, göbekten 1 px açıkta: kenar gölgesi, manşet, satırlar
-      line(b, 19 + sway, 16 + y, 23 + sway, 21 + y, C.shirt, 2);
-      b.r(26 + sway, 17 + y, 4, 8, C.paper);
-      b.r(26 + sway, 17 + y, 1, 8, C.paperS);
-      b.r(27 + sway, 18 + y, 3, 1, C.dark);
-      b.r(27 + sway, 20 + y, 3, 1, C.print);
-      b.r(27 + sway, 22 + y, 2, 1, C.print);
-      b.s(29 + sway, 23 + y, C.print);
-      b.r(24 + sway, 21 + y, 2, 2, C.skin);
-    } else if (a === 'behind') b.r(17 + sway, 16 + y, 2, 3, C.vestS);
+      line(b, 19 + sway, 16 + y, 23 + sway, 21 + y, C.msh, 2);
+      b.r(27 + sway, 17 + y, 4, 8, C.paper);
+      b.r(27 + sway, 17 + y, 1, 8, C.paperS);
+      b.r(28 + sway, 18 + y, 3, 1, C.dark);
+      b.r(28 + sway, 20 + y, 3, 1, C.print);
+      b.r(28 + sway, 22 + y, 2, 1, C.print);
+      b.s(30 + sway, 23 + y, C.print);
+      b.r(25 + sway, 20 + y, 2, 2, C.skin);
+    } else if (a === 'behind') b.r(17 + sway, 16 + y, 2, 3, C.mshS);
     else if (a === 'up') {
-      line(b, 19, 16 + y, 20, 10 + y, C.shirt, 2);
+      line(b, 19, 16 + y, 20, 10 + y, C.msh, 2);
       b.r(20, 8 + y, 2, 2, C.skin);
       line(b, 21, 9 + y, 18, 1 + y, C.paper, 2);
       b.s(19, 4 + y, C.print);
     } else if (a === 'wind') {
-      line(b, 18, 16 + y, 15, 9 + y, C.shirt, 2);
+      line(b, 18, 16 + y, 15, 9 + y, C.msh, 2);
       b.r(14, 7 + y, 2, 2, C.skin);
       line(b, 14, 8 + y, 7, 3 + y, C.paper, 2);
       b.s(10, 5 + y, C.print);
@@ -375,12 +383,12 @@ export function patchLooks() {
           if (r === 14 && (t < -1.1 || t > 0.6)) continue;
           b.s(Math.round(18 + Math.cos(t) * r), Math.round(15 + Math.sin(t) * r), t > 0 ? C.white : C.smear);
         }
-      line(b, 19, 16 + y, 24, 15 + y, C.shirt, 2);
+      line(b, 19, 16 + y, 24, 15 + y, C.msh, 2);
       b.r(25, 14 + y, 2, 2, C.skin);
       line(b, 26, 15 + y, 34, 15 + y, C.paper, 2);
       b.s(30, 15 + y, C.print);
     } else if (a === 'hit') {
-      line(b, 19, 16 + y, 24, 20 + y, C.shirt, 2);
+      line(b, 19, 16 + y, 24, 20 + y, C.msh, 2);
       b.r(25, 20 + y, 2, 2, C.skin);
       line(b, 26, 21 + y, 33, 26 + y, C.paper, 2);
       b.s(29, 23 + y, C.print);
@@ -389,32 +397,33 @@ export function patchLooks() {
       b.s(34, 28 + y, C.spark);
       b.s(37, 26 + y, C.spark);
     } else if (a === 'follow') {
-      line(b, 19, 16 + y, 22, 22 + y, C.shirt, 2);
+      line(b, 19, 16 + y, 22, 22 + y, C.msh, 2);
       b.r(22, 23 + y, 2, 2, C.skin);
       line(b, 22, 25 + y, 28, 28 + y, C.paper, 2);
     }
-    // baş
+    // baş: dolgun yüz, saç çizgisi önde (alçak, alnı kısa), kirli sakal, bıyık yok
     const hx = 11 + sway,
       hy = 3 + y;
     blob(b, hx, hy, 11, 12, C.skin);
+    b.r(hx + 1, hy + 10, 9, 2, C.skin); // dolgun çene
     b.r(hx + 2, hy + 11, 7, 1, C.skinS);
     blob(b, hx, hy - 1, 11, 4, C.mh);
     b.r(hx, hy, 3, 8, C.mh);
     b.r(hx + 3, hy - 1, 4, 1, C.mhH);
-    b.r(hx + 9, hy + 2, 1, 3, C.mh);
-    b.s(hx + 10, hy + 2, C.mh);
-    b.r(hx + 3, hy + 6, 2, 2, C.skinS);
-    b.r(hx + 7, hy + 4, 3, 1, C.mh);
+    b.r(hx + 3, hy + 6, 2, 2, C.skinS); // kulak
+    b.r(hx + 7, hy + 4, 3, 1, C.mh); // kaşlar
     b.r(hx + 4, hy + 4, 2, 1, C.mh);
     b.s(hx + 8, hy + 6, C.dark);
     b.s(hx + 5, hy + 6, C.dark);
-    b.s(hx + 8, hy + 7, C.skinS);
-    b.r(hx + 10, hy + 6, 2, 3, C.skin);
+    b.r(hx + 10, hy + 6, 2, 3, C.skin); // burun
     b.s(hx + 11, hy + 8, C.skinS);
-    b.r(hx + 7, hy + 8, 5, 2, C.must);
-    b.s(hx + 7, hy + 10, C.must);
-    b.s(hx + 11, hy + 10, C.must);
-    if (p.yell) b.r(hx + 8, hy + 10, 2, 1, C.mouth);
+    // kirli sakal: yanak altı ve çene, seyrek
+    for (let i = 0; i < 7; i++) b.s(hx + 4 + i, hy + 10, i % 2 ? C.stubL : C.stub2);
+    for (let i = 0; i < 5; i++) b.s(hx + 3 + i * 2, hy + 11, C.stub2);
+    b.s(hx + 3, hy + 9, C.stub2);
+    b.s(hx + 4, hy + 8, C.stubL);
+    if (p.yell) b.r(hx + 8, hy + 9, 2, 1, C.mouth);
+    else b.r(hx + 8, hy + 9, 2, 1, C.lip);
   };
 
   build('mahmut');
