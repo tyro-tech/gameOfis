@@ -189,12 +189,13 @@ Karar: **ADR 0010** (`docs/decisions/0010-prototip-donduruldu.md`). Özet:
 | Faz | İş | Onay gerekir mi |
 |---|---|---|
 | 0 | ✅ Boss cut-in + Performans Müdürü; ADR 0010 (dondurma) | — |
-| 1 | GM 18:00 kuralı (§7.1) + hafta zorluk eğrisi (§7.2) | Sayılar ✔ |
+| 1 | ✅ GM 18:00 kuralı (§7.1) + hafta zorluk eğrisi (§7.2) + başlıkta 🌶️ | — |
 | 2 | Prolog kısaltma (§6) + MID/akşam metinleri aynı kuralla | Metinler ✔ |
 | 3 | Diyalog sistemi: callback, düşmanlar arası laf, boss tepkisi, öncelik ve bekleme kuralları (§4) | — (mevcut satırlarla) |
 | 4 | Replik havuzu: persona başına ~120 satır; İbo ve Serkan'ın düşman cevapları | Satırlar ✔ (/satir ile partiler hâlinde) |
 | 5 | Kadro varyantları + 🎫 ticket sayacı (§3) | Görünüm ve satırlar ✔ |
 | 6 | Ofis böcekleri: Hamamböceği, Fitne Fücur, Ticket Kenesi (§5) + brief | Konsept ve satırlar ✔ |
+| 7 | Açılacak personalar (GDD: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale): başlıkta "İK ONAYI BEKLENİYOR" kilitli kartlar + açılma koşulları, sonra birer birer oynanabilir | Sıra ve koşullar ✔ |
 
 **Cenk'ten onay beklenenler:**
 1. §1 mizah anayasası.

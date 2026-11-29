@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TWISTS } from '../data';
-import { applyDayEnd, overText, payout, pickTwist, type RunResult } from './meta';
+import { applyDayEnd, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
 
@@ -75,5 +75,28 @@ describe('overText', () => {
   it('kayıpta ölüm sebebi, kazançta yarının kuralı', () => {
     expect(overText(save(), false, false, null, 'yalaka')).toContain('Yalakalar');
     expect(overText(save({ day: 1 }), true, false, null, 'zombie')).toContain('SALI');
+  });
+});
+
+describe('hafta zorluğu', () => {
+  it('ilk hafta nötr, sonra doğrusal artar, tavanda durur', () => {
+    expect(weekScale(1)).toMatchObject({ hp: 1, spawn: 1, boss: 1, pay: 1, ease: true, peppers: 0 });
+    const w2 = weekScale(2);
+    expect(w2.hp).toBeCloseTo(1.15);
+    expect(w2.boss).toBeCloseTo(1.2);
+    expect(w2.ease).toBe(false);
+    expect(weekScale(40)).toMatchObject({ hp: 2, spawn: 1.5, boss: 2.2, pay: 1.8, peppers: 4 });
+  });
+  it('prim hafta katsayısıyla artar ve nedeni yazılır', () => {
+    const w1 = payout(run({ week: 1 })),
+      w3 = payout(run({ week: 3 }));
+    expect(w3.total).toBe(Math.round(w1.base * 1.2));
+    expect(w3.why).toContain('Hafta 3 zorluk primi');
+  });
+  it('GM fazla mesaide çıkıp gittiyse ertesi gün "Müdür seni tanıyor"', () => {
+    const sv = save();
+    applyDayEnd(sv, run({ gmLeft: true }), payout(run()), TWISTS[0]);
+    expect(sv.next).toBe('mudur');
+    expect(sv.day).toBe(1);
   });
 });

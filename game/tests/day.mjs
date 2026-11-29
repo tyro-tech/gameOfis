@@ -470,6 +470,67 @@ try {
     `her boss için giriş kartı (${pr4.intros.join(',')})`,
   );
 
+  // "GM çıkmadan kimse çıkamaz": 18:00'de GM ayaktaysa saat 17:59'da donar; 60 sn dayanırsan GM çıkar (ödülsüz),
+  // ertesi gün "Müdür seni tanıyor". GM fazla mesaide yenilirse gün normal biter.
+  const overtime = async (killIt) => {
+    await freshTitle();
+    await pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'mahmut', seed: 78, manual: true }),
+    );
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    return pg.evaluate((killIt) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        dt = 1 / 20,
+        p = G.p;
+      G.spawnT = 1e9;
+      [...G.timeline.due(895)]; // 895'e kadarki olaylar (17:55 Müdürü dahil) atlanır
+      G.t = 895;
+      G.runEvent({ t: 850, do: 'boss', type: 'gm', time: '17:30', quote: '' });
+      G.slowmo = 0;
+      const gm = G.bosses.find((b) => b.type === 'gm');
+      gm.hp = gm.maxhp = 1e9;
+      const r = {};
+      const tick = () => {
+        p.hp = p.maxHp;
+        G.step(dt);
+        if (G.choosing) G.choose(G.options[0]);
+      };
+      for (let f = 0; f < 20 * 12 && G.overtime === 0 && !G.over; f++) tick();
+      r.started = G.overtime > 0 && !G.over;
+      r.clock = G.t;
+      for (let f = 0; f < 20 * 5; f++) tick();
+      r.held = Math.abs(G.t - r.clock) < 1e-6;
+      if (killIt) G.kill(gm);
+      for (let f = 0; f < 20 * 70 && !G.over; f++) tick();
+      r.t = G.t;
+      r.over = G.over;
+      r.gmLeft = G.gmLeft;
+      r.next = JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? '{}').next ?? null;
+      r.state = {
+        t: +G.t.toFixed(2),
+        overtime: +G.overtime.toFixed(2),
+        gmAlive: !!G.bosses.find((b) => b.type === 'gm' && !b.dead),
+        hold: G.hold,
+        choosing: G.choosing,
+      };
+      return r;
+    }, killIt);
+  };
+  const ot = await overtime(false),
+    ot2 = await overtime(true);
+  console.log('fazla mesai', JSON.stringify(ot), JSON.stringify(ot2));
+  ok(
+    ot.started && ot.clock < 900 && ot.held,
+    `18:00'de GM ayakta: saat ${ot.clock.toFixed(1)} sn'de dondu (fazla mesai)`,
+  );
+  ok(
+    ot.over && ot.gmLeft && ot.next === 'mudur',
+    '60 sn dayanınca GM çıktı, gün bitti, ertesi gün "Müdür seni tanıyor"',
+  );
+  ok(ot2.over && !ot2.gmLeft, 'fazla mesaide GM yenilince gün normal bitti');
+
   // --- Mahmut: doğal oyun ---
   const m = await runDay('mahmut', 7, false);
   console.log(`mahmut t=${m.t} sv=${m.level} ☠${m.kills} silahlar=${m.weapons.join(',')}`);

@@ -41,7 +41,16 @@ import { Speech } from '../systems/speech';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, eveningList } from '../systems/cuts';
-import { MetaSettings, applyDayEnd, overText, pace, payout, pickTwist, type Pay } from '../systems/meta';
+import {
+  MetaSettings,
+  applyDayEnd,
+  overText,
+  pace,
+  payout,
+  pickTwist,
+  weekScale,
+  type Pay,
+} from '../systems/meta';
 import {
   bossAI,
   spawnBoss,
@@ -195,6 +204,13 @@ export class GameScene extends Phaser.Scene {
   manual = false;
   /** ara sahne oynarken dünya durur */
   cutting = false;
+  /** hafta zorluğu (meta.weekScale) */
+  ws = weekScale(1);
+  /** GM fazla mesaisi: 18:00'de GM ayaktaysa kalan süre (sn); 0 = yok */
+  overtime = 0;
+  /** GM çıktıktan sonra gün sonuna kalan süre (sn) */
+  leaveT = 0;
+  gmLeft = false;
   /** mola (duraklatma): dünya, saat ve müzik durur */
   paused = false;
   private timeline!: EventTimeline;
@@ -331,6 +347,10 @@ export class GameScene extends Phaser.Scene {
       floats: [],
       orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
+      ws: weekScale(this.tutorial ? 1 : Save.weekNo()),
+      overtime: 0,
+      leaveT: 0,
+      gmLeft: false,
     });
     this.timeline = new EventTimeline(this.tutorial ? [] : undefined);
     this.loop.reset();
@@ -459,7 +479,7 @@ export class GameScene extends Phaser.Scene {
   // ---------- spawn ----------
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
-      hm = d.boss ? pace(this.quick).bossHp : 1 + this.t / 220;
+      hm = d.boss ? pace(this.quick).bossHp * this.ws.boss : (1 + this.t / 220) * this.ws.hp;
     const spr = this.add.sprite(
       x,
       y,
@@ -602,9 +622,18 @@ export class GameScene extends Phaser.Scene {
       case 'storm':
         this.storm(ev.n!);
         break;
-      case 'end':
+      case 'end': {
+        // "GM çıkmadan kimse çıkamaz": GM ayaktaysa saat 17:59'da donar, yen ya da 60 sn dayan
+        const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
+        if (gm) {
+          this.overtime = 60;
+          this.t = Math.min(this.t, 899.4);
+          this.banner('GENEL MÜDÜR HÂLÂ OFİSTE', 'Kimse çıkamaz.');
+          return;
+        }
         this.end(true);
         return;
+      }
       case 'murat':
         spawnMurat(this);
         break;
@@ -816,7 +845,23 @@ export class GameScene extends Phaser.Scene {
       dt *= 0.3;
     }
     this.rt += dt;
-    this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead);
+    this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead) || this.overtime > 0;
+    if (this.leaveT > 0 && (this.leaveT -= dt) <= 0) return this.endOvertime();
+    if (this.overtime > 0) {
+      const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
+      if (!gm) {
+        this.overtime = 0; // GM yenildi: mesai biter
+        return this.endOvertime();
+      }
+      if ((this.overtime -= dt) <= 0) {
+        // dayandın; GM çıkıyor (ödülsüz), ertesi gün seni tanıyor
+        this.overtime = 0;
+        this.gmLeft = true;
+        this.banner('GENEL MÜDÜR ÇIKTI', '"Neyse, yarın konuşuruz."');
+        this.kill(gm, true);
+        this.leaveT = 1.5;
+      }
+    }
     this.t += this.hold ? 0 : dt * this.scale_;
     for (const ev of this.timeline.due(this.t)) {
       this.runEvent(ev);
@@ -828,7 +873,7 @@ export class GameScene extends Phaser.Scene {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && this.en.length < 220; i++)
         this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod));
-      this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / ease(this.t);
+      this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / (this.ws.ease ? ease(this.t) : 1) / this.ws.spawn;
     }
     // input
     let ix = 0,
@@ -1059,7 +1104,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.kAura = kAura;
     if (touch > 0) {
-      p.hp -= touch * dt * p.dtk * ease(this.t);
+      p.hp -= touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1);
       Audio.sfx('hurt');
       Haptic.hurt();
       p.hurt = 0.12;
@@ -1397,6 +1442,11 @@ export class GameScene extends Phaser.Scene {
     this.cutting = on;
     this.joy = null;
   }
+  /** Fazla mesai bitti (GM yenildi ya da çıktı): saat 18:00, gün kazanılır. */
+  private endOvertime() {
+    this.t = Math.max(this.t, 900);
+    this.end(true);
+  }
   /** Mola: terfi kartı, ara sahne ya da mesai sonu açıkken açılmaz (prototip gibi). */
   pause() {
     if (this.over || this.choosing || this.cutting || this.paused) return;
@@ -1441,7 +1491,16 @@ export class GameScene extends Phaser.Scene {
     const p = this.p,
       sv = Save.data,
       friday = Save.dayIdx() === 4,
-      run = { win, kills: p.kills, level: p.level, t: this.t, rule: this.rule, quick: this.quick };
+      run = {
+        win,
+        kills: p.kills,
+        level: p.level,
+        t: this.t,
+        rule: this.rule,
+        quick: this.quick,
+        week: Save.weekNo(),
+        gmLeft: this.gmLeft,
+      };
     const twist = win ? pickTwist(this.persona, sv.lastTwist, this.rng) : null;
     const pay: Pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);

@@ -15,12 +15,33 @@ export interface RunResult {
   /** günün kuralı id'si: pzt/sal/car/per/cum */
   rule: string;
   quick: boolean;
+  /** hafta no (1..); prim katsayısı için */
+  week?: number;
+  /** GM fazla mesaide yenilmeden çıktı: ertesi gün "Müdür seni tanıyor" */
+  gmLeft?: boolean;
 }
 export interface Pay {
   base: number;
   mult: number;
   total: number;
   why: string[];
+}
+
+/**
+ * Hafta zorluğu (docs/PLAN-ICERIK-V3.md §7.2): w = hafta no (1, 2, …). Her hafta düşman canı %15, doğma hızı %8,
+ * boss canı %20, prim %10 artar (tavanlı); işe alışma dönemi (EASE) yalnız ilk hafta.
+ */
+export function weekScale(w: number) {
+  const k = Math.max(0, Math.floor(w) - 1);
+  return {
+    hp: Math.min(2, 1 + 0.15 * k),
+    spawn: Math.min(1.5, 1 + 0.08 * k),
+    boss: Math.min(2.2, 1 + 0.2 * k),
+    pay: Math.min(1.8, 1 + 0.1 * k),
+    ease: k === 0,
+    /** başlıktaki zorluk göstergesi (🌶️ sayısı) */
+    peppers: Math.min(4, k),
+  };
 }
 
 /** Prim: etkisiz/24 + seviye×1,5 + saat payı×45 + kazanınca 45 (kısa mesaide yarısı). Cuma kazancı ve "Maaş yattı" ×2. */
@@ -30,6 +51,11 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   );
   let mult = 1;
   const why: string[] = [];
+  const wp = weekScale(r.week ?? 1).pay;
+  if (wp > 1) {
+    mult *= wp;
+    why.push(`Hafta ${r.week} zorluk primi`);
+  }
   if (r.win && r.rule === 'cum') {
     mult *= 2;
     why.push('Cuma çifte prim');
@@ -38,7 +64,7 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
     mult *= 2;
     why.push('Maaş yattı');
   }
-  return { base, mult, total: base * mult, why };
+  return { base, mult, total: Math.round(base * mult), why };
 }
 
 /** Akşam twist'i: personaya uygun olanlardan, dünküyle aynı olmayan rastgele biri. */
@@ -59,7 +85,7 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.kills += r.kills;
   if (r.win) {
     sv.wins++;
-    sv.next = twist?.next ?? null;
+    sv.next = r.gmLeft ? 'mudur' : (twist?.next ?? null);
     sv.lastTwist = twist?.id ?? null;
     sv.day++;
   } else {

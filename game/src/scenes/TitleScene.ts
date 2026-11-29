@@ -5,7 +5,7 @@ import { insets } from '../platform/safearea';
 import { PERSONA, type PersonaId } from '../data';
 import { CutSettings } from '../systems/cuts';
 import { goMorning } from '../systems/flow';
-import { MetaSettings, pace } from '../systems/meta';
+import { MetaSettings, pace, weekScale } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -61,7 +61,8 @@ export class TitleScene extends Phaser.Scene {
       6,
     );
     head(
-      `Hafta ${Save.weekNo()} · ${Save.dayName()} · ₺${Save.data.gold}`,
+      // hafta 2'den itibaren zorluk göstergesi (meta.weekScale)
+      `Hafta ${Save.weekNo()}${' 🌶️'.repeat(weekScale(Save.weekNo()).peppers)} · ${Save.dayName()} · ₺${Save.data.gold}`,
       { fontFamily: FONT_PIX, fontSize: compact ? '16px' : '18px', color: COL.postit },
       compact ? 10 : 16,
     );
