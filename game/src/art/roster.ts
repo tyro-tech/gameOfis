@@ -29,7 +29,7 @@ export const ROSTER: Role[] = [
 ];
 export const ROLE = Object.fromEntries(ROSTER.map((r) => [r.id, r])) as Record<string, Role>;
 /** rolsüz beyaz yakalılar (klasik gri zombi atlas'ta, bunlar ona eklenir) */
-export const GENERIC = ['muhasebe', 'satis', 'ik', 'idari'];
+export const GENERIC = ['muhasebe', 'satis', 'ik', 'idari', 'pazarlama'];
 
 export const LOOKS: Look[] = [
   // stajyer: genç, yaka kartı ters takılı (sarı), telefon/kahve
@@ -196,6 +196,21 @@ export const LOOKS: Look[] = [
     hair: 'bun',
     hairC: '#3a2416',
     hold: 'folder',
+  },
+  // pazarlama: dipleri koyu boyalı sarı uzun saç, başta güneş gözlüğü, telefon
+  {
+    id: 'pazarlama',
+    skin: 'teal',
+    body: 'slim',
+    top: 'blouse',
+    col: ['#e9e4d6', '#c9c3b2'],
+    bottom: 'skirt',
+    leg: ['#d63a52', '#a82a3f'],
+    hair: 'long',
+    hairC: '#e8c25a',
+    hairRoot: '#4a3020',
+    shades: true,
+    hold: 'phone',
   },
   {
     id: 'idari',

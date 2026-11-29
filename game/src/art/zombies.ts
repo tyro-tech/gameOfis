@@ -89,6 +89,10 @@ export interface Look {
   leg?: [string, string];
   hair: 'short' | 'side' | 'bald' | 'long' | 'bun' | 'pony' | 'bob' | 'curly';
   hairC: string;
+  /** boyalı saçın koyu dipleri (üst sıra) */
+  hairRoot?: string;
+  /** başa takılmış güneş gözlüğü */
+  shades?: boolean;
   hold?: 'cup' | 'phone' | 'folder' | 'laptop';
   glasses?: boolean;
   headset?: boolean;
@@ -237,6 +241,15 @@ function draw(b: Buf, p: Pose, L: Look) {
       b.r(hx, hy, 3, 6, H);
       b.s(hx + 5, hy - 2, H);
       b.s(hx + 8, hy - 2, H);
+  }
+  if (L.hairRoot) {
+    b.r(hx + 1, hy - 1, 9, 1, L.hairRoot);
+    b.r(hx, hy, 1, 2, L.hairRoot);
+  }
+  if (L.shades) {
+    b.r(hx + 2, hy, 8, 1, DARK);
+    b.r(hx + 3, hy - 1, 2, 1, '#3a2a55');
+    b.r(hx + 7, hy - 1, 2, 1, '#3a2a55');
   }
   if (L.top === 'hoodie') {
     // kapüşon kenarı başın üstünde
