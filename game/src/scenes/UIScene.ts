@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { insets } from '../platform/safearea';
 import { BOSSC, ED, EVOS, PD, WD, clockStr } from '../data';
 import { Save } from '../systems/save';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
@@ -45,7 +46,9 @@ export class UIScene extends Phaser.Scene {
     this.g = d.game;
   }
   create() {
-    const W = this.scale.width;
+    const W = this.scale.width,
+      sa = insets(),
+      hud0 = this.children.list.length;
     this.add.rectangle(12, 14, W - 24, 9, 0x000000, 0.55).setOrigin(0);
     this.xp = this.add.rectangle(13, 15, 0, 7, 0x5be0a3).setOrigin(0);
     this.add.rectangle(12, 26, 120, 5, 0x000000, 0.55).setOrigin(0);
@@ -93,6 +96,9 @@ export class UIScene extends Phaser.Scene {
         padding: { x: 8, y: 3 },
       })
       .setOrigin(1, 0);
+    // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
+    for (const o of this.children.list.slice(hud0))
+      (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
     const onLevel = (opts: Option[]) => this.showCards(opts),
       onOver = (r: OverMsg) => this.showOver(r),
       onBanner = (m: BannerMsg) => this.showBanner(m),
@@ -103,7 +109,7 @@ export class UIScene extends Phaser.Scene {
     // ipucu (alt orta) ve eğitimi geç düğmesi
     const { width: W0, height: H0 } = this.scale;
     const hint = this.add
-      .text(W0 / 2, H0 - 140, '', {
+      .text(W0 / 2, H0 - 140 - sa.bottom, '', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '700',
@@ -119,7 +125,7 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
     if (this.g.tutorial)
       this.add
-        .text(W0 - 14, 92, 'Eğitimi geç ›', {
+        .text(W0 - 14, 92 + sa.top, 'Eğitimi geç ›', {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '700',
@@ -222,8 +228,9 @@ export class UIScene extends Phaser.Scene {
       wv = cam.worldView,
       z = cam.zoom,
       { width: W, height: H } = this.scale,
-      mT = 150,
-      mB = 110,
+      sa = insets(),
+      mT = 150 + sa.top,
+      mB = 110 + sa.bottom,
       mS = 34;
     g.clear();
     const alive = new Set<Enemy>();
@@ -348,9 +355,10 @@ export class UIScene extends Phaser.Scene {
     y += title.height + 1;
     sub.setY(y);
     const bg = this.add.rectangle(0, 0, bw, h, COL.paper).setStrokeStyle(0);
-    const box = this.add.container(W / 2, H - 18 - h / 2, [bg, app, clk, title, sub]).setDepth(10);
+    const by = H - 18 - insets().bottom - h / 2;
+    const box = this.add.container(W / 2, by, [bg, app, clk, title, sub]).setDepth(10);
     box.setAlpha(0).setY(box.y + 14);
-    this.tweens.add({ targets: box, alpha: 1, y: H - 18 - h / 2, duration: 250 });
+    this.tweens.add({ targets: box, alpha: 1, y: by, duration: 250 });
     this.bannerBox = box;
     this.bannerTimer = this.time.delayedCall(3400, () =>
       this.tweens.add({
@@ -562,7 +570,7 @@ export class UIScene extends Phaser.Scene {
     ].join('  ');
     put(this.add.text(left, 0, kit, { fontSize: '14px', color: ink, wordWrap: { width: inner } }), 14);
     const bh = y + 124;
-    const top = Math.max(12, (H - bh) / 2);
+    const top = Math.max(12 + insets().top, (H - bh) / 2);
     const paper = this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0);
     // damga
     const stamp = this.add

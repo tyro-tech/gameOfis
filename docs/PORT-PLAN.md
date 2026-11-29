@@ -1,6 +1,6 @@
 # Port planı: prototype-v2 → game/ (Phaser)
 
-Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım), **dilim 1–7 tamam** · sıradaki: dilim 8 (Capacitor / mobil paket)
+Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım), **8 dilimin hepsi tamam** (2026-11-29)
 
 Kaynak: `prototype-v2/src/v2-game.js` (satır numaraları bu commit'e göre). Hedef: `game/src/`. Prensipler: `docs/ENGINEERING.md`. Kural: davranış ve sayılar birebir aynı; sayılar `src/data/*.json`'dan.
 
@@ -74,7 +74,7 @@ Mermi güncellemesi (`updShots` 437–450) → `systems/projectiles.ts`: `update
 | ✅ 5. Ara sahneler | `SC` 646–714, `MORNING`/`EVENING`/`MID` 715–746, `playCut`/`drawCut` 748–761, `crowd`/`px` | `scenes/CutScene.ts` + `cutscenes/panels.ts` (canvas 2D çizim kodu `CanvasTexture` üstünde aynen) |
 | ✅ 6. Meta döngü | `DAYRULE` etkileri (`recompute` 318), `pickTwist`/`buildEvening` 815–819, `morningShort`/`goMorning` 820–824, `openShop`/`renderShop` 826–837, `endGame` 848–858, kart yenileme | `systems/meta.ts`, `scenes/ShopScene.ts`, `scenes/EndScene.ts` |
 | ✅ 7. Eğitim + ses | `startTutorial`…`drawBus` 762–795, `tone`/`sfx` 115–126, `musTick` 796–812 | `scenes/TutorialScene.ts`, `systems/audio.ts` |
-| 8. Mobil paket | — | Capacitor iOS, safe-area, haptics, PWA |
+| ✅ 8. Mobil paket | — | Capacitor iOS, safe-area, haptics, PWA |
 
 ---
 
@@ -93,3 +93,12 @@ Mermi güncellemesi (`updShots` 437–450) → `systems/projectiles.ts`: `update
 - ~~Gem birikimi (300 üstü `bank`)~~ — dilim 1'de eklendi.
 - Düşman `query()` prototip gibi gövde merkezini (ayak −6 px, boss −10 px) kullanıyor; bosslar gridde değil — dilim 1'de düzeltildi.
 - Başlangıç animasyon karesi 2 karelik animasyonlarda çöküyordu (wa/mail) — dilim 1'de düzeltildi.
+
+## Port sonrası (öneriler, karar Cenk'te)
+
+- **Prototipin dondurulması:** port bitti; ADR 0003'ün yerini alacak yeni bir ADR ile JSON + Phaser tek kaynak olabilir (açık soru).
+- **Gerçek cihaz:** imzalama için Apple Developer hesabı ve kesin `appId` (yayıncı hesabı açık sorusu). Şu an yalnızca simülatörde derleniyor.
+- **Pixel art:** freelance/AI kararı sonrası atlas aynı kare adlarıyla değişir; ikonlar `npm run game:icons` ile yeniden üretilir.
+- **Android:** `npx cap add android` (Android Studio gerekir).
+- **Duraklatma ekranı ve ayarlar paneli** (prototipte var: pause, kit listesi): Phaser'da henüz yok.
+- **Performans ölçümü** gerçek iPhone'da (ENGINEERING §5 bütçesi).

@@ -871,6 +871,28 @@ try {
   );
   ok(bought.countdown.startsWith('Pazar akşamı sendromuna'), `hafta sonu geri sayımı (${bought.countdown})`);
 
+  // --- Dilim 8: güvenli alan (çentik 47 px, home bar 34 px taklidi) ---
+  await pg.goto(`http://localhost:${PORT}/?test&sa=47,34`);
+  await pg.evaluate(() => localStorage.clear());
+  await pg.reload();
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+  const sa = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    g.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 5, manual: true });
+    await wait(300);
+    const U = g.scene.getScene('UI'),
+      G = g.scene.getScene('Game');
+    G.banner('TEST', 'güvenli alan');
+    await wait(400);
+    const b = U.bannerBox.getBounds();
+    return { clockY: Math.round(U.clock.y), bannerBottom: Math.round(b.bottom), H: g.scale.height };
+  });
+  ok(
+    sa.clockY === 44 + 47 && sa.bannerBottom <= sa.H - 34,
+    `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın üstünde (${sa.bannerBottom} ≤ ${sa.H - 34})`,
+  );
+
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 } catch (e) {

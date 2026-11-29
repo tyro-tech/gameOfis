@@ -68,6 +68,9 @@ npm run game:build     # game/dist/
 npm run game:unit      # Vitest birim testleri
 npm run game:test      # Phaser headless tam gün (önce game:build)
 npm run game:export    # prototipten atlas + JSON veri
+npm run game:icons     # PWA/ana ekran ikonları (atlas'tan)
+npm run game:ios       # web build + Capacitor iOS'a kopyala (sonra: npm run game:ios:open → Xcode)
+npm run proto:serve    # prototipi http://localhost:8124'te sun (uygulama içi önizleme)
 ```
 
 Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).

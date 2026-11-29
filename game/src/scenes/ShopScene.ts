@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { insets } from '../platform/safearea';
 import { UPG, type PersonaId } from '../data';
 import { goMorning, toTitle } from '../systems/flow';
 import { Save } from '../systems/save';
@@ -28,8 +29,10 @@ export class ShopScene extends Phaser.Scene {
   create() {
     const { width: W, height: H } = this.scale,
       cw = Math.min(400, W - 24),
-      left = W / 2 - cw / 2;
+      left = W / 2 - cw / 2,
+      sa = insets();
     this.cameras.main.setBackgroundColor(COL.bg);
+    const n0 = this.children.list.length;
     this.add.text(left, 26, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
       fontFamily: FONT_BODY,
       fontSize: '11px',
@@ -66,7 +69,10 @@ export class ShopScene extends Phaser.Scene {
       .setOrigin(1, 0);
     this.rows = this.add.container(0, y);
     this.render();
-    button(this, W / 2, H - 46, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', () =>
+    // başlık bloğu çentik payı kadar aşağı (satırlar container içinde, o da kayar)
+    for (const o of this.children.list.slice(n0))
+      (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
+    button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', () =>
       this.weekend ? goMorning(this, this.persona) : toTitle(this),
     );
   }

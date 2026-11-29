@@ -30,9 +30,23 @@ export class BootScene extends Phaser.Scene {
         repeat: anim === 'death' || anim === 'attack' || anim === 'hit' ? 0 : -1,
       });
     }
-    // Font yüklenince metinler doğru ölçülsün
+    // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
+    // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    if (fonts) void fonts.ready.then(() => this.scene.start('Title'));
-    else this.scene.start('Title');
+    const go = () => this.scene.start('Title');
+    if (!fonts) return go();
+    const want = [
+      '400 16px "Pixelify Sans"',
+      '700 16px "Pixelify Sans"',
+      '400 16px Rubik',
+      '600 16px Rubik',
+      '800 16px Rubik',
+    ];
+    void Promise.race([
+      Promise.all(want.map((f) => fonts.load(f, 'ÇĞİÖŞÜçğıöşü'))),
+      new Promise((r) => setTimeout(r, 3000)),
+    ])
+      .catch(() => {})
+      .then(go);
   }
 }

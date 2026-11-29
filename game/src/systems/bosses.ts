@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
 import { ED } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
@@ -44,6 +45,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
   s.cameras.main.shake(350, 0.006);
   Audio.sfx('boss');
+  Haptic.heavy();
   s.speech.quip('boss', 2.6);
   if (type === 'gm' && s.rule === 'cum') {
     e.hp *= 1.5;
@@ -196,6 +198,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         e.ddy = dy / d;
         s.cameras.main.shake(250, 0.005);
         Audio.sfx('boss');
+        Haptic.heavy();
         return 'dash';
       }
       return 'wind';

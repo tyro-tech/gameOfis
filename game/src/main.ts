@@ -1,4 +1,12 @@
 import Phaser from 'phaser';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
+// Fontlar pakette: Google Fonts'a bağlı değil (iPhone uygulaması ve PWA çevrimdışı çalışır)
+import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/rubik/400.css';
+import '@fontsource/rubik/600.css';
+import '@fontsource/rubik/800.css';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
@@ -30,6 +38,15 @@ function boot() {
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, cutText, Audio };
   }
 }
+
+// Mobil platform: iPhone/Android uygulamasında durum çubuğunu gizle; web'de (üretim) çevrimdışı için service worker.
+if (Capacitor.isNativePlatform()) void StatusBar.hide().catch(() => {});
+else if (
+  'serviceWorker' in navigator &&
+  import.meta.env.PROD &&
+  !new URLSearchParams(location.search).has('test')
+)
+  void navigator.serviceWorker.register('./sw.js').catch(() => {});
 
 // Pencere boyutu 0 iken (arka plan sekmesi, açılmakta olan panel, WebView) WebGL framebuffer'ı
 // "Incomplete Attachment" hatasıyla çöküyor ve ekran boş kalıyor → oyunu ancak gerçek bir boyut olunca başlat.

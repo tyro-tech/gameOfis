@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { Haptic } from '../platform/haptics';
+import { insets } from '../platform/safearea';
 import { PERSONA, type PersonaId } from '../data';
 import { CutSettings } from '../systems/cuts';
 import { goMorning } from '../systems/flow';
@@ -157,8 +159,19 @@ export class TitleScene extends Phaser.Scene {
       setSnd();
     });
     setSnd();
+    const hap = this.add
+      .text(cx, qy + 56, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '700', color: '#b9b3d0' })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    const setHap = () => hap.setText(`📳 Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`);
+    hap.on('pointerup', () => {
+      Haptic.on = !Haptic.on;
+      setHap();
+      Haptic.select();
+    });
+    setHap();
     this.add
-      .text(cx, H - 24, 'Phaser iskeleti · v0.1 · prototip: tek HTML', {
+      .text(cx, H - 24 - insets().bottom, 'Phaser iskeleti · v0.1 · prototip: tek HTML', {
         fontFamily: FONT_BODY,
         fontSize: '11px',
         color: COL.muted,

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutText } from '../systems/cuts';
@@ -60,7 +61,8 @@ export class CutScene extends Phaser.Scene {
     ) as Phaser.Textures.CanvasTexture;
     this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
     const sc = Math.max(1, Math.floor(Math.min((W - 24) / CW, (H * 0.42) / CH))),
-      top = Math.max(40, H * 0.08);
+      sa = insets(),
+      top = Math.max(40, H * 0.08) + sa.top;
     const img = this.add
       .image(W / 2, top, 'cutCanvas')
       .setOrigin(0.5, 0)
@@ -79,9 +81,11 @@ export class CutScene extends Phaser.Scene {
       wordWrap: { width: bw },
     });
     this.dots = this.add.graphics();
-    this.nextBtn = button(this, W / 2, H - 70, Math.min(380, W - 32), 50, 'Devam', () => this.next());
+    this.nextBtn = button(this, W / 2, H - 70 - sa.bottom, Math.min(380, W - 32), 50, 'Devam', () =>
+      this.next(),
+    );
     this.add
-      .text(W - 16, 14, 'Geç ›', {
+      .text(W - 16, 14 + sa.top, 'Geç ›', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '700',
@@ -118,7 +122,7 @@ export class CutScene extends Phaser.Scene {
     for (let j = 0; j < n; j++)
       this.dots
         .fillStyle(j <= this.i ? 0xffd84d : 0x4a4560, 1)
-        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, this.scale.height - 112, 3);
+        .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, this.scale.height - 112 - insets().bottom, 3);
   }
 
   /** Daktilo sürüyorsa metni tamamla; değilse sonraki panel; sonuncuysa bitir. */

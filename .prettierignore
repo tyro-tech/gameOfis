@@ -10,3 +10,4 @@ shared/*.js
 Claude outputs/
 game/src/data/*.json
 game/public/
+game/ios/

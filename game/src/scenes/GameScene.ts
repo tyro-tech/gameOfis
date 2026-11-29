@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import {
   BOSSC,
@@ -725,6 +726,7 @@ export class GameScene extends Phaser.Scene {
         this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, 10);
       this.cameras.main.shake(400, 0.008);
       Audio.sfx('boss');
+      Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
       this.speech.quip('bossdown', 0.8);
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
@@ -758,6 +760,7 @@ export class GameScene extends Phaser.Scene {
   damagePlayer(d: number, src?: string) {
     if (src) this.killer = src;
     Audio.sfx('hurt');
+    Haptic.hurt();
     this.p.hp -= d * this.p.dtk;
     this.p.hurt = 0.15;
   }
@@ -1047,6 +1050,7 @@ export class GameScene extends Phaser.Scene {
     if (touch > 0) {
       p.hp -= touch * dt * p.dtk * ease(this.t);
       Audio.sfx('hurt');
+      Haptic.hurt();
       p.hurt = 0.12;
     }
     // itişme (bosslar gridde değil)
@@ -1350,6 +1354,8 @@ export class GameScene extends Phaser.Scene {
     this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
     this.events.emit('levelup', this.options);
     Audio.sfx(this.options[0]?.kind === 'evo' ? 'evo' : 'lvl');
+    if (this.options[0]?.kind === 'evo') Haptic.medium();
+    else Haptic.select();
   }
   /** Eğitim bitti (kapıya vardın ya da geçtin): kalan prolog, sonra ilk mesai. */
   tutDone(reached: boolean) {
@@ -1396,6 +1402,8 @@ export class GameScene extends Phaser.Scene {
     this.over = true;
     this.joy = null;
     Audio.sfx(win ? 'win' : 'lose');
+    if (win) Haptic.win();
+    else Haptic.lose();
     const p = this.p,
       sv = Save.data,
       friday = Save.dayIdx() === 4,
