@@ -7,6 +7,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import net from 'node:net';
 import { chromium, webkit, devices } from 'playwright';
 
 // OFIS_BROWSER=webkit → Safari motoru (iOS'taki WKWebView ile aynı) + iPhone 15 Pro öykünmesi (DPR 3, dokunmatik)
@@ -14,7 +15,15 @@ const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
-const PORT = 4318;
+// boş port (paralel çalışan oturumlar/testler çakışmasın); OFIS_PORT ile sabitlenebilir
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
 const stop = () => server.kill('SIGTERM');
