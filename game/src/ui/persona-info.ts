@@ -18,7 +18,12 @@ export function effects(P: Persona) {
   if (P.revive) out.push(P.revive > 1 ? `${P.revive} kez ölmez` : '1 kez ölmez');
   return out;
 }
-/** Can ve hız: personalar arasında göreli 2–5 çubuk. */
+/**
+ * Etkin dayanıklılık: can ÷ alınan hasar, her "ölmez" hakkı +%60 can (dirilince %60 canla kalkar).
+ * Kart "Can" çubuğu bunu gösterir: Mahmut'un ham canı az ama emekli kalkanıyla en sağlamı.
+ */
+export const toughness = (P: Persona) => (P.hp / P.dmgTaken) * (1 + 0.6 * (P.revive ?? 0));
+/** Can (etkin dayanıklılık) ve hız: personalar arasında göreli 2–5 çubuk. */
 export function bars(P: Persona) {
   const all = Object.values(PERSONA);
   const rel = (v: number, xs: number[]) => {
@@ -27,10 +32,7 @@ export function bars(P: Persona) {
     return hi === lo ? 3 : 2 + Math.round((3 * (v - lo)) / (hi - lo));
   };
   return {
-    hp: rel(
-      P.hp,
-      all.map((p) => p.hp),
-    ),
+    hp: rel(toughness(P), all.map(toughness)),
     spd: rel(
       P.spd,
       all.map((p) => p.spd),

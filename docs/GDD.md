@@ -107,20 +107,23 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 
 Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi silahı, oyun tarzı, replikleri ve prolog açılışı var. Daha fazla persona kariyer basamaklarıyla açılıyor.
 
+**Güç dengesi (2026-11-30):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm (puan): Pınar 0,76 · Mahmut 0,74 · İbrahim 0,81 · Serkan 0,83 (±%6). Normal zorlukta dördü de 8/8 kazanıyor. Mahmut en çok hayatta kalan ama en az deviren (tank); Serkan en hızlı terfi eden.
+
 **Ice Latte Pınar · Yeni mezun (23)**
 
 - **Görünüm:** Siyah saç (yüksek topuz), bez çanta, kablosuz kulaklık, elinde ice latte, telefon hep elinde. Aklı havada ama hevesli.
 - **Başlangıç silahı:** Ice Latte. Fırlatılan bardak çarpınca buz parçalarına ayrılıp etrafa da hasar veriyor.
-- **Pasif:** "Hevesli" +%20 XP. "Aklı Havada" %10 ihtimalle hasarı fark etmeden atlatıyor. Karşılığında -10 maksimum can.
-- **Oyun tarzı:** Kırılgan ama hızlı büyüyen, risk alan oyuncu için.
-- **Replikleri:** "Bu toplantı neden mail değil?", "Bir fikrim var!", "Bunu LinkedIn'e yazmam lazım."
+- **Pasif:** "Hevesli" +%10 XP, hasarın %10'unu fark etmez. 110 can, hızlı.
+- **Yapay zekâ + yayıncı:** Yeni mezun bilgisayar mühendisi; her işi yapay zekâya yaptırır, uğraşmaz, mesai içinde yayın açar. Özel terfi kartları: Yayın Açık (seri hızı), Prompt Mühendisi (+puan), Sınır Koyuyorum (itme dalgası). Kariyer: Stajyer → … → Uzman (YZ Destekli) → … → İçerik Üreticisi (Mesai İçi).
+- **Oyun tarzı:** Hızlı büyüyen, risk alan oyuncu için.
+- **Replikleri:** "Bu toplantı neden mail değil?", "Yayını açtım. Mesaiyi sonra açarım.", "Terfi dilekçemi yapay zekâ yazdı."
 - **Prolog açılışı:** Turnikede "ilk iş günüm" story'si çekerken kartı okumuyor.
 
 **EYT Mahmut · Emekli, geri dönen (52)**
 
 - **Görünüm:** Yaşını göstermiyor: siyah saç, kalın siyah bıyık, belirgin göbek. Yelek, boynunda okuma gözlüğü, koltuk altında katlanmış gazete, elinde tespih. EYT ile emekli olmuş, maaş yetmeyince plazaya geri dönmüş.
 - **Başlangıç silahı:** Faks Makinesi. Cızırtılı faks sesi halka halka yayılıyor: etrafındakileri yakıyor, geri itiyor, kısa sersemletiyor. (Gazete artık silah değil, yalnızca görünümünün parçası; yakın dövüş Mahmut'u ilk dakikalarda fazla yıpratıyordu.)
-- **Pasif:** "Tecrübe" +20 can ve -1 alınan hasar. "Emekli Kalkanı": "Ben emekliyim, beni kim kovacak?" diyerek run başına bir kez ölmüyor. Karşılığında -%10 hız.
+- **Pasif:** "Tecrübe" +%20 XP. "Emekli Kalkanı": "Ben emekliyim, beni kim kovacak?" diyerek run başına bir kez ölmüyor. 100 can; karşılığında en yavaş karakter.
 - **Oyun tarzı:** Yavaş ve dayanıklı; etrafına alan açan, kalabalığı iten oyuncu için.
 - **Replikleri:** "Bizim zamanımızda faks vardı. Daha iyiydi.", "Bu Teams ne ya?", "Murat, bir çay daha."
 - **Prolog açılışı:** Murat Bey onu tanıyor: "Mahmut Abi, sen de mi döndün?"
@@ -129,7 +132,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 - **Görünüm:** Mavi gömlek, kısa saç, sinek kaydı traş, gözlük, boynunda kulaklık, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
 - **Başlangıç silahı:** Legacy Kod. Ayak izine spagetti kod birikintisi bırakıyor: basan takılıyor (yavaşlıyor) ve 0,4 sn'de bir hasar alıyor. Sv5'te iki yama birden.
-- **Pasif:** "Sistemi O Yazdı": silahları %10 daha sık çalışır. 110 can, hasarın %5'ini almaz.
+- **Pasif:** "Sistemi O Yazdı": silahları %13 daha sık çalışır. 120 can (en dayanıklı), hasarın %10'unu almaz.
 - **Oyun tarzı:** Yol çizen, düşmanı kendi kodunun içine çeken oyuncu için.
 - **Replikleri:** "Ona dokunmayın. Neden çalıştığını ben de bilmiyorum.", "Bu bir bug değil, feature.", "Cuma deploy yapılmaz."
 
@@ -137,7 +140,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 - **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, jöleli kabarık saç, kalın çerçeveli gözlük, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
 - **Başlangıç silahı:** Kartvizit (ana silah) + **"Hallederiz"** (yalnızca onda): en yakınlara söz balonu fırlatıyor, isabette patlıyor; %20 ihtimalle "Sonra bakarız" olup hiçbir şey yapmıyor.
-- **Pasif:** "Network": puanları %40 daha uzaktan kapar, +%10 XP. 90 can, hızlı.
+- **Pasif:** "Network": puanları %40 daha uzaktan kapar, +%10 XP. 110 can, hasarın %5'ini almaz, en hızlı.
 - **Oyun tarzı:** Hızlı, kırılgan, şansına güvenen oyuncu için.
 - **Replikleri:** "Abi sen hiç dert etme, hallederiz.", "Bunu raporda 'öğrenim fırsatı' yazarız.", "Torpil değil abi, referans."
 

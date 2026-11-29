@@ -28,6 +28,7 @@
     "check": "npm run lint && npm run format:check && npm run proto:build && npm run proto:test && npm run game:unit && npm run game:build && npm run game:test",
     "game:test": "node game/tests/day.mjs",
     "game:test:ios": "OFIS_BROWSER=webkit node game/tests/day.mjs",
+    "game:balance": "node game/tools/balance.mjs",
     "game:unit": "vitest run --root game"
   },
   "devDependencies": {

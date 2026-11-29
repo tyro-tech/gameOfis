@@ -14,7 +14,7 @@ import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
 import { ShopScene } from './scenes/ShopScene';
-import { EVENING, EVENING_FRI, MID, MORNING } from './data';
+import { EVENING, EVENING_FRI, MID, MORNING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
 
@@ -57,7 +57,7 @@ function boot() {
   if (new URLSearchParams(location.search).has('test')) {
     const w = window as unknown as { __ofis: Phaser.Game; __ofisData: object };
     w.__ofis = game;
-    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, cutText, Audio };
+    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, cutText, Audio };
   }
 }
 

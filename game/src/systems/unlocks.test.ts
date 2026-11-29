@@ -72,7 +72,7 @@ describe('persona kartı', () => {
     expect(JSON.stringify(ROSTER)).not.toMatch(/latin/i);
   });
   it('etkiler veriden üretilir', () => {
-    expect(effects(PERSONA.pinar)).toEqual(['+%20 XP', '−%10 hasar']);
+    expect(effects(PERSONA.pinar)).toEqual(['+%10 XP', '−%10 hasar']);
     expect(effects(PERSONA.mahmut)).toContain('1 kez ölmez');
     expect(effects(PERSONA.serkan)).toContain('+%40 toplama menzili');
   });
