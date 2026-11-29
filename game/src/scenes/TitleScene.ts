@@ -46,7 +46,7 @@ export class TitleScene extends Phaser.Scene {
     const ids = Object.keys(PERSONA) as PersonaId[];
     const CH = 80,
       GAP = 88,
-      top = Math.max(H * 0.11 + 150, H * 0.5 - (ids.length * GAP) / 2 + 10);
+      top = Math.max(H * 0.11 + 170, H * 0.5 - (ids.length * GAP) / 2 + 10);
     const cards = ids.map((id, i) => {
       const y = top + i * GAP,
         P = PERSONA[id];
