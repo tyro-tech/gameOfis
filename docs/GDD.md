@@ -16,7 +16,7 @@ OF!İŞ ("Ofis" kelimesinin "Of, iş!" diye bir iç çekişine bölünmüş hali
 
 ## Hikaye ve prolog
 
-Oyuncu iki personadan birini seçiyor: yeni mezun Pınar ya da EYT'li Mahmut Abi. İkisi de aynı sabah Levent'teki bir plazada işe başlıyor. Ofis görevlisi **Murat Bey** onun yol göstericisi: bu katta zombiye dönüşmeyen tek kişi o.
+Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, şirketin demirbaşı yazılımcı Gedikli İbo ya da danışman Hallederiz Serkan. Hepsi aynı sabah Ataşehir'deki bir IT şirketinin 24. katında, çalışanların "Kartal Yuvası" dediği açık ofiste işe başlıyor. Ofis görevlisi **Murat Bey** onun yol göstericisi: bu katta zombiye dönüşmeyen tek kişi o.
 
 **Ton: İngiliz kara mizahı.** Prolog ve oyundaki tüm metinler, bir doğa belgeselinin ağırbaşlı anlatıcısı gibi konuşan bir dış sesle anlatılıyor. Anlatıcı İstanbul beyaz yakalısını nesli tükenmekte olan bir tür gibi inceliyor. Mizah yüksek sesli değil; kuru, soğukkanlı ve karanlık. Hedef her zaman sistem: trafik, bürokrasi, kurumsal saçmalık, yöneticiler.
 
@@ -27,7 +27,7 @@ Oyuncu iki personadan birini seçiyor: yeni mezun Pınar ya da EYT'li Mahmut Abi
 3. **06:20 · METROBÜS, SON DURAK (oynanabilir):** Metrobüs, fiziğin "iki cisim aynı anda aynı yerde bulunamaz" ilkesini her sabah yeniden yargılayan bir araçtır. 60 saniyelik tutorial: kalabalığın arasından sıyrılıp kapanan kapıdan son anda gir. Yürümeyi burada öğreniyorsun.
 4. **07:10 · AVCILAR:** Biri ensene nefes veriyor. Bir başkasının çantası böbreğine yerleşmiş. Kimse kimseyle göz teması kurmuyor. Bu, İstanbul'daki en yakın ama en yabancı 40 dakikadır.
 5. **07:55 · ZİNCİRLİKUYU AKTARMASI:** İkinci aktarma. Metroya inen yürüyen merdiven yine bozuk; tamir ekibi 2019'dan beri "yolda". Üçüncü aktarmada hayatını sorgulamaya başlarsın. Dördüncüsü yok, çünkü artık geç kaldın.
-6. **08:40 · LEVENT:** Metrodan çıktığında güneş doğmuştu. Göremedin; plazanın gölgesindeydin. 2 saat 35 dakikada 38 kilometre. Bir at bunu daha hızlı yapardı, ama atın SGK'sı yok.
+6. **08:40 · ATAŞEHİR:** Metrodan çıktığında güneş doğmuştu. Göremedin; plazanın gölgesindeydin. 24. kat: herkesin "Kartal Yuvası" dediği, kartalın uğramadığı yer. 2 saat 35 dakikada 38 kilometre. Bir at bunu daha hızlı yapardı, ama atın SGK'sı yok.
 7. **08:52 · TURNİKE:** Kartın ilk gün okumuyor. Güvenlik "İK'dan arasınlar" diyor. İK 10:00'da açılıyor.
 8. **08:58 · ÇAY OCAĞI:** Murat Bey ince belli bardakta çay uzatıyor: "Hoş geldin evladım, ilk günün mü? Al çayını… Ama dikkat et, bu katta işler değişti."
 9. **08:59 · GELEN KUTUSU (1.248):** Genel Müdürlük'ten "RE: RE: FW: ACİL!!!" maili: 5 dakikalık kısa bir toplantı. Gün boyu sürecek.
@@ -38,7 +38,7 @@ Oyuncu iki personadan birini seçiyor: yeni mezun Pınar ya da EYT'li Mahmut Abi
 - **Pınar:** 05:40 alarmını duymuyor; gece "5 AM sabah rutini" videosu izlerken uyuyakalmış. 06:15'te panikle kalkıyor. Metrobüste "ilk iş günüm" story'si çekmeye çalışıyor; story'de sadece birinin dirseği görünüyor.
 - **Mahmut Abi:** 05:00'te alarmsız uyanıyor. "30 yıl çalıştım, 3 ay emekli kaldım, maaş yetmedi. Metrobüs aynı metrobüs, ben daha yaşlıyım." Metrobüste kimse ona yer vermiyor. Vermeyenlerin çoğu da EYT'li.
 
-**Mizahın sınırları:** Hedef sistem ve kurumsal saçmalık: trafik, bürokrasi, yönetim, toplantı kültürü. Etnik köken, din, cinsiyet ve engellilik üzerinden şaka yok. Gerçek kişi, siyasetçi, parti ve şirket adı yok. Semt ve ulaşım adları (Beylikdüzü, Avcılar, Zincirlikuyu, Levent, Metrobüs) kamusal mekan olarak kullanılıyor.
+**Mizahın sınırları:** Hedef sistem ve kurumsal saçmalık: trafik, bürokrasi, yönetim, toplantı kültürü. Etnik köken, din, cinsiyet ve engellilik üzerinden şaka yok. Gerçek kişi, siyasetçi, parti ve şirket adı yok. Semt ve ulaşım adları (Beylikdüzü, Avcılar, Ünalan, Ataşehir, Metrobüs) kamusal mekan olarak kullanılıyor.
 
 **Kapanış: aynı sekansın akşam versiyonu.** Kazanınca prologun 10 sahnesi bu kez tersten, akşam haliyle oynanıyor: aynı mekanlar, aynı kamera açıları, değişen ışık ve tek bir ayrıntı. Kapanış alarmın kurulduğu yerde bitip ertesi sabahın ilk saniyesine bağlanıyor; hikayenin döngüsü ile roguelite döngüsü aynı şey.
 
@@ -48,7 +48,7 @@ Oyuncu iki personadan birini seçiyor: yeni mezun Pınar ya da EYT'li Mahmut Abi
 | 08:59 · Gelen kutusu (1.248) | 18:00 · Gelen kutusu (1.311): 17:58'de GM'den "Yarın sabah ilk iş" maili. Okumadan kapatıyorsun. Okundu bilgisi gitti bile. |
 | 08:58 · Çay ocağı: Murat Bey çay uzatıyor | 18:01 · Çay ocağı: Murat Bey bardakları yıkıyor. "Yarın yine gel evladım. Gelirsin, biliyorum." |
 | 08:52 · Turnike: kart okumuyor | 18:03 · Turnike: kart ilk seferde okuyor. "Sistemin tek güvenilir anı, seni dışarı bıraktığı andır." |
-| 08:40 · Levent: güneş doğmuş, plazanın gölgesinde göremedin | 18:20 · Levent: güneş batmış. Gün ışığını bugün sadece Teams arka planında gördün. |
+| 08:40 · Ataşehir: güneş doğmuş, plazanın gölgesinde göremedin | 18:20 · Ataşehir: güneş batmış. Gün ışığını bugün sadece Teams arka planında gördün. |
 | 07:55 · Zincirlikuyu: yürüyen merdiven bozuk | 18:45 · Zincirlikuyu: yürüyen merdiven çalışıyor. Yukarı doğru. Sen aşağı ineceksin. |
 | 07:10 · Avcılar: en yakın ama en yabancı 40 dakika | 19:40 · Avcılar: yağmur başlıyor. Şemsiyen ofiste; şemsiyeler plazaların doğal yaşam alanıdır. |
 | 06:20 · Metrobüs: kapanan kapıdan gir (oynanabilir) | 20:15 · Metrobüs: son durakta inmeye çalış (oynanabilir, 30 sn). İnemezsen bir tur daha. |
@@ -119,11 +119,27 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 **EYT Mahmut · Emekli, geri dönen (52)**
 
 - **Görünüm:** Yaşını göstermiyor: siyah saç, kalın siyah bıyık, belirgin göbek. Yelek, boynunda okuma gözlüğü, koltuk altında katlanmış gazete, elinde tespih. EYT ile emekli olmuş, maaş yetmeyince plazaya geri dönmüş.
-- **Başlangıç silahı:** Katlanmış Gazete. Önündeki geniş yaya yakın vuruş, düşmanları geri itiyor.
+- **Başlangıç silahı:** Faks Makinesi. Cızırtılı faks sesi halka halka yayılıyor: etrafındakileri yakıyor, geri itiyor, kısa sersemletiyor. (Gazete artık silah değil, yalnızca görünümünün parçası; yakın dövüş Mahmut'u ilk dakikalarda fazla yıpratıyordu.)
 - **Pasif:** "Tecrübe" +20 can ve -1 alınan hasar. "Emekli Kalkanı": "Ben emekliyim, beni kim kovacak?" diyerek run başına bir kez ölmüyor. Karşılığında -%10 hız.
-- **Oyun tarzı:** Yavaş ve dayanıklı, yakın dövüş oyuncusu için.
+- **Oyun tarzı:** Yavaş ve dayanıklı; etrafına alan açan, kalabalığı iten oyuncu için.
 - **Replikleri:** "Bizim zamanımızda faks vardı evladım.", "Bu Teams ne ya?", "Murat, bir çay daha."
 - **Prolog açılışı:** Murat Bey onu tanıyor: "Mahmut Abi, sen de mi döndün?"
+
+**Gedikli İbo · Kıdemli yazılımcı, şirketin demirbaşı (41)**
+
+- **Görünüm:** Kapüşonlu (göğsünde `</>`), boynunda kulaklık, gözlük, sakal, koltuk altında laptop. Şirket onun yazdığı kodun üstüne kurulu; kimse dokunamıyor, o da.
+- **Başlangıç silahı:** Legacy Kod. Ayak izine spagetti kod birikintisi bırakıyor: basan takılıyor (yavaşlıyor) ve 0,4 sn'de bir hasar alıyor. Sv5'te iki yama birden.
+- **Pasif:** "Sistemi O Yazdı": silahları %10 daha sık çalışır. 110 can, hasarın %5'ini almaz.
+- **Oyun tarzı:** Yol çizen, düşmanı kendi kodunun içine çeken oyuncu için.
+- **Replikleri:** "Ona dokunmayın. Neden çalıştığını ben de bilmiyorum.", "Bu bir bug değil, feature.", "Cuma deploy yapılmaz."
+
+**Hallederiz Serkan · Danışman, 3. yıl (27)**
+
+- **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, jöleli kabarık saç, kafada güneş gözlüğü, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
+- **Başlangıç silahı:** Kartvizit (ana silah) + **"Hallederiz"** (yalnızca onda): en yakınlara söz balonu fırlatıyor, isabette patlıyor; %20 ihtimalle "Sonra bakarız" olup hiçbir şey yapmıyor.
+- **Pasif:** "Network": puanları %40 daha uzaktan kapar, +%10 XP. 90 can, hızlı.
+- **Oyun tarzı:** Hızlı, kırılgan, şansına güvenen oyuncu için.
+- **Replikleri:** "Abi sen hiç dert etme, hallederiz.", "Bunu raporda 'öğrenim fırsatı' yazarız.", "Torpil değil abi, referans."
 
 **Açılan personalar**
 
@@ -143,7 +159,7 @@ Mehmet Müdür'deki "Ajan" göndermesi parodi düzeyinde kalıyor: film karakter
 
 **Lakap kuralı:** Her personanın önce lakabı geliyor, sonra adı (Neyse Hale, Ajan Mehmet). Persona seçim kartında lakap büyük harflerle, ad ve unvan altında küçük yazıyor. Lakap, karakterin tek cümlelik özeti ve en bilinen repliğinin kaynağı.
 
-**Ana karakter cevap veriyor:** Bir düşman laf attığında karakter yaklaşık %40 ihtimalle personasına uygun bir lüfüyle karşılık veriyor ("Bir toplantı daha…" → Pınar: "Bu toplantı neden mail değil?", Mahmut: "Bizim zamanımızda toplantı yoktu, çay vardı."). Boss girişinde, can azalınca, terfide, çay alınca, evrimde ve her 150 etkisizde de kendi cümlesi var. Karakter balonu yeşil, düşmanlarınki krem, boss'larınki boss rengi.
+**Ana karakter cevap veriyor:** Bir düşman laf attığında karakter yaklaşık %25 ihtimalle (12 sn arayla) personasına uygun bir lafla karşılık veriyor ("Bir toplantı daha…" → Pınar: "Bu toplantı neden mail değil?", Mahmut: "Bizim zamanımızda toplantı yoktu, çay vardı."). Boss girişinde, can azalınca, terfide, çay alınca, evrimde ve her 150 etkisizde de kendi cümlesi var. Ayrıca duruma göre anlık kara ofis/IT mizahı: mesai başı, ağır hasar, etrafı sarılınca, uzun süre durunca, son yarım saat, boss düşünce, simit/toplu mail/zarf alınca ve her gün içi olayda (yalaka halkası, reply-all fırtınası, onay zinciri, botlar…) persona sesiyle tek satırlık tepki. Aynı satır kısa sürede tekrar edilmiyor; günde ortalama 40–70 replik. Karakter balonu yeşil, düşmanlarınki krem, boss'larınki boss rengi.
 
 Karakter seçim ekranı bir "İşe Giriş Formu" gibi tasarlanıyor: persona kartı, fotoğraf, departman ve kilitli olanlar için "İK onayı bekleniyor" damgası.
 
@@ -251,7 +267,7 @@ Her run'dan altın (maaş ve prim) kazanılıyor. Kazanılan altın kariyer basa
 
 | Harita | Tema | Özel kural | Açılma |
 | --- | --- | --- | --- |
-| Levent Açık Ofis | 24. kat, masa adaları, çay ocağı | Temel harita | Başlangıçta açık |
+| Kartal Yuvası (Ataşehir, 24. kat) | IT şirketi açık ofisi: halı karolar, koridorlar, çift monitörlü masa adaları, sunucu kabinleri, kanban panosu, sebil, bozuk kahve makinesi, puflar, yazıcı | Temel harita | Başlangıçta açık |
 | Toplantı Katı | Camla ayrılmış toplantı odaları | Odaların kapıları belli aralıklarla kapanır | Uzman |
 | Yemekhane | Uzun masalar, self servis bankosu | Kuru fasulye-pilav günü: düşmanlar 2 katı | Kıdemli Uzman |
 | Sabah Servisi / Metrobüs | Yatay akan harita | Ekran sürekli sağa kayar, geride kalan hasar alır | Takım Lideri |
@@ -390,6 +406,9 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - Oyunun adı OF!İŞ. Slogan: "Beyaz yaka paça hayatta kal." Yurt dışı mağaza adı: OF!İŞ: Plaza Survivors. Mağaza aramasında müsaitlik yayından önce kontrol edilecek.
 - Görsel stil: 16-bit pixel art (stil testi ve 9 stilli karşılaştırmadan sonra seçildi). Dead Cells tarzı 3D → pixel pipeline ileride animasyon sayısı artarsa tekrar değerlendirilecek; ara sahneler için karikatür fikri açık.
 - Sıra: prototip → GDD → Phaser projesi.
+- (2026-11-29) Şirket bir **IT şirketi**; ofis Ataşehir'de, 24. kat, lakabı **Kartal Yuvası**. Ulaşım Ünalan aktarmalı.
+- (2026-11-29) Yeni personalar **Gedikli İbo** ve **Hallederiz Serkan**, şimdilik baştan seçilebilir. Katlanmış Gazete silah değil; Mahmut Faks Makinesi ile başlıyor.
+- (2026-11-29) Kahraman duruma göre anlık, persona sesine uygun kara ofis/IT mizahı yapıyor (bkz. "Ana karakter cevap veriyor").
 
 **Açık sorular**
 
@@ -402,3 +421,6 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - [ ] Hafta 2+ zorluk: düşman HP/yoğunluğu haftayla artsın mı?
 - [ ] Kilitli personaların açılma koşulları sayaçlara bağlandı (run, toplam prim, Fesih); diğer üçü için ölçüm eklenmeli
 - [ ] Phaser'a geçiş zamanı: prototip içeriği donunca mı, paralel mi?
+- [ ] İbo ve Serkan baştan mı açık kalsın, yoksa bir koşulla mı açılsın? İbo ile "Lodos Erhan (yazılımcı)" ve yedek "Can (IT'ci)" örtüşüyor; birleştirilsin mi?
+- [ ] İbo ve Serkan gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay.
+- [ ] Erken oyun dengesi: kırılgan personalar (Pınar, Serkan) dururken 10:45 civarı ölebiliyor; ilk 3 dakikanın yoğunluğu gözden geçirilsin mi?

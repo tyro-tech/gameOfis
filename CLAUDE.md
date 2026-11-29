@@ -5,7 +5,7 @@ Bu dosya Claude Code oturumları için proje hafızasıdır. Her oturumun başı
 ## 1. Proje tek paragrafta
 
 **OF!İŞ** ("Of, iş!") — slogan: *Beyaz yaka paça hayatta kal.* Uluslararası ad: *OF!İŞ: Plaza Survivors*.
-Türk plaza hayatında geçen, Vampire Survivors tarzı, mobil öncelikli (iPhone dikey) bir roguelite. Tek parmakla sürükleyip yürürsün, saldırı otomatik, seviye atlayınca 3 karttan birini seçersin. Bir run = 15 dk = oyun içinde 09:00–18:00 mesai. Ton: kara, kuru, İngiliz usulü, zeki ofis mizahı — ucuz/cıvık değil. Sahibi: Cenk (ürün sahibi, oyun tasarımı kararlarını o verir).
+Türk plaza hayatında (Ataşehir'de bir IT şirketi, 24. kat "Kartal Yuvası") geçen, Vampire Survivors tarzı, mobil öncelikli (iPhone dikey) bir roguelite. Tek parmakla sürükleyip yürürsün, saldırı otomatik, seviye atlayınca 3 karttan birini seçersin. Bir run = 15 dk = oyun içinde 09:00–18:00 mesai. Ton: kara, kuru, İngiliz usulü, zeki ofis mizahı — ucuz/cıvık değil. Sahibi: Cenk (ürün sahibi, oyun tasarımı kararlarını o verir).
 
 ## 2. Repo yapısı
 
@@ -101,7 +101,9 @@ Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, g�
 ## 6. Verilmiş kararlar
 
 - Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey.
-- Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon) ve EYT Mahmut (siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli).
+- Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon), EYT Mahmut (siyah saç, bıyık, göbek, yelek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Gedikli İbo (şirketin demirbaşı yazılımcı, Legacy Kod) ve Hallederiz Serkan (kopil danışman, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
+- Şirket bir IT şirketi: Ataşehir, 24. kat, lakabı "Kartal Yuvası" (ADR 0008). Ofis dekoru, replikler ve yeni içerik bu konsepte göre.
+- Kahraman duruma göre persona sesiyle kara ofis/IT mizahı yapar (`QUIP` durumları + `REPLY`); aynı satırı kısa sürede tekrar etmez.
 - Açılacak personalar (lakap + isim): Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale.
 - AI Ajan Bedo: korkulan AI, konuşma balonu gövdeli özgün tasarım.
 - Prolog = sabah 05:40 → metrobüs → plaza; kapanış = aynı yolun akşam versiyonu + farklı twistler, döngü başa bağlanır.
