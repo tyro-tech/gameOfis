@@ -67,7 +67,7 @@ export class CutScene extends Phaser.Scene {
         : this.textures.createCanvas('cutCanvas', CW, CH)
     ) as Phaser.Textures.CanvasTexture;
     this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
-    const sc = Math.max(1, Math.floor(Math.min((W - 24) / CW, (H * 0.42) / CH))),
+    const sc = Math.max(1, Math.floor(Math.min((W - 24) / CW, (H * 0.36) / CH))), // yazıya yer kalsın
       sa = insets(),
       top = Math.max(40, H * 0.08) + sa.top;
     const img = this.add
@@ -76,24 +76,26 @@ export class CutScene extends Phaser.Scene {
       .setScale(sc)
       .setInteractive({ useHandCursor: true });
     img.on('pointerup', () => this.next());
-    const left = W / 2 - (CW * sc) / 2,
-      y0 = top + CH * sc + 14,
-      bw = CW * sc;
-    this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '14px', color: COL.postit });
-    this.body = this.add.text(left, y0 + 24, '', {
+    // yazı sütunu resimden bağımsız: küçük ekranda resim küçülse de satırlar dar kalmasın
+    const bw = Math.min(420, W - 32),
+      left = W / 2 - bw / 2,
+      y0 = top + CH * sc + 14;
+    this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.postit });
+    // okunabilirlik (Cenk): gövde 17 px, geniş satır aralığı; alıntı düz (eğik değil) ve kalın
+    this.body = this.add.text(left, y0 + 26, '', {
       fontFamily: FONT_BODY,
-      fontSize: '15px',
+      fontSize: '17px',
       color: COL.ink,
-      lineSpacing: 4,
+      lineSpacing: 6,
       wordWrap: { width: bw },
     });
     this.qbar = this.add.graphics();
-    this.quote = this.add.text(left + 14, y0 + 24, '', {
+    this.quote = this.add.text(left + 14, y0 + 26, '', {
       fontFamily: FONT_BODY,
-      fontSize: '16px',
-      fontStyle: 'italic 600',
-      color: '#f2d79a',
-      lineSpacing: 4,
+      fontSize: '17px',
+      fontStyle: '700',
+      color: '#ffd98a',
+      lineSpacing: 6,
       wordWrap: { width: bw - 14 },
     });
     this.dots = this.add.graphics();
@@ -127,15 +129,23 @@ export class CutScene extends Phaser.Scene {
     this.typedQ = 0;
     this.typing = true;
     this.typeAcc = 0;
-    // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç)
-    this.body.setText(this.full);
-    const qy = this.body.y + (this.full ? this.body.height + 14 : 0);
+    // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç); düğmenin üstüne sığmazsa yazı bir kademe küçülür
+    const limit = view(this).height - 112 - insets().bottom - 14;
+    let qy = 0,
+      qh = 0;
+    for (const size of ['17px', '15px']) {
+      this.body.setFontSize(size);
+      this.quote.setFontSize(size);
+      this.body.setText(this.full);
+      qy = this.body.y + (this.full ? this.body.height + 14 : 0);
+      this.quote.setText(this.fullQ).setY(qy);
+      qh = this.fullQ ? this.quote.height : 0;
+      if (qy + qh <= limit) break;
+    }
     this.body.setText('');
-    this.quote.setText(this.fullQ).setY(qy);
-    const qh = this.quote.height;
     this.quote.setText('');
     this.qbar.clear();
-    if (this.fullQ) this.qbar.fillStyle(0xffd84d, 0.9).fillRect(this.body.x, qy + 2, 3, qh - 4);
+    if (this.fullQ) this.qbar.fillStyle(0xffd84d, 1).fillRect(this.body.x, qy + 2, 4, qh - 4);
     this.qbar.setAlpha(0);
     const lastLabel = this.d.last ?? (this.d.ev ? 'Yarına' : 'Kartını bas');
     (
