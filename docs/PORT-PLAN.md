@@ -1,6 +1,6 @@
 # Port planı: prototype-v2 → game/ (Phaser)
 
-Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım), **dilim 1–5 tamam** · sıradaki: dilim 6 (meta döngü)
+Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım), **dilim 1–6 tamam** · sıradaki: dilim 7 (metrobüs eğitimi + ses)
 
 Kaynak: `prototype-v2/src/v2-game.js` (satır numaraları bu commit'e göre). Hedef: `game/src/`. Prensipler: `docs/ENGINEERING.md`. Kural: davranış ve sayılar birebir aynı; sayılar `src/data/*.json`'dan.
 
@@ -72,7 +72,7 @@ Mermi güncellemesi (`updShots` 437–450) → `systems/projectiles.ts`: `update
 | ✅ 3. Özel düşman AI | `updEnemies` 472–491: `line` (fırtına), `follow` (onay zinciri), `collect` (hediye), `stolen`/`flee` (bot, fikir), `aura` (kıdemli), `freeze` (dakika); `kill` 398–399 (zarf, para iadesi); `hediye`/`onayZinciri` 372–373 | `systems/enemyAI.ts` (tip başına küçük davranış fonksiyonları) |
 | ✅ 4. Bosslar | `boss` 344, `bossAI` 456–471, `bossIntro` 380–384, `S.hold` (m55 saati durdurur, 508), `kill` boss dalı 401–402, overlay okları ve isim plakaları (`overlay` 583) | `systems/bosses/{kuyruk,can,bedo,gm,m55}.ts` ortak `BossBehavior` arayüzüyle; `UIScene` intro kartı + ok + plaka; slow-mo GameScene'de |
 | ✅ 5. Ara sahneler | `SC` 646–714, `MORNING`/`EVENING`/`MID` 715–746, `playCut`/`drawCut` 748–761, `crowd`/`px` | `scenes/CutScene.ts` + `cutscenes/panels.ts` (canvas 2D çizim kodu `CanvasTexture` üstünde aynen) |
-| 6. Meta döngü | `DAYRULE` etkileri (`recompute` 318), `pickTwist`/`buildEvening` 815–819, `morningShort`/`goMorning` 820–824, `openShop`/`renderShop` 826–837, `endGame` 848–858, kart yenileme | `systems/meta.ts`, `scenes/ShopScene.ts`, `scenes/EndScene.ts` |
+| ✅ 6. Meta döngü | `DAYRULE` etkileri (`recompute` 318), `pickTwist`/`buildEvening` 815–819, `morningShort`/`goMorning` 820–824, `openShop`/`renderShop` 826–837, `endGame` 848–858, kart yenileme | `systems/meta.ts`, `scenes/ShopScene.ts`, `scenes/EndScene.ts` |
 | 7. Eğitim + ses | `startTutorial`…`drawBus` 762–795, `tone`/`sfx` 115–126, `musTick` 796–812 | `scenes/TutorialScene.ts`, `systems/audio.ts` |
 | 8. Mobil paket | — | Capacitor iOS, safe-area, haptics, PWA |
 

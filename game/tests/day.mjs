@@ -170,7 +170,11 @@ try {
   );
   const dayBanners = a.banners
     .filter(
-      (x) => !x.title.startsWith('EVRİM: ') && !x.title.startsWith('KAZANDIN: ') && x.title !== 'ONAYLANDI',
+      (x) =>
+        !x.title.startsWith('EVRİM: ') &&
+        !x.title.startsWith('KAZANDIN: ') &&
+        x.title !== 'ONAYLANDI' &&
+        !x.title.includes(' · HAFTA '),
     )
     .map((x) => x.title);
   ok(
@@ -583,6 +587,12 @@ try {
     E.end();
     await wait(50);
     r.overAfterEvening = over?.win === true;
+    const sv = JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+    r.save = { day: sv.day, wins: sv.wins, gold: sv.gold, lastTwist: sv.lastTwist, next: sv.next };
+    r.twist = over?.twist?.id;
+    r.twistNext = over?.twist?.next ?? null;
+    r.overText = over?.text;
+    r.pay = over?.pay;
     return r;
   });
   console.log('akış', JSON.stringify(flow));
@@ -595,9 +605,149 @@ try {
     'gün içi ara sahne dünyayı durdurur, bitince olay çalışır (Murat Bey)',
   );
   ok(
-    flow.evening === 8 && !flow.overBeforeEvening && flow.overAfterEvening,
-    'kazanınca 8 panellik akşam kapanışı, sonra mesai sonu',
+    flow.evening === 9 && !flow.overBeforeEvening && flow.overAfterEvening,
+    'kazanınca 9 panellik akşam kapanışı (twist dahil), sonra mesai sonu',
   );
+
+  ok(
+    flow.save.day === 1 &&
+      flow.save.wins === 1 &&
+      flow.save.lastTwist === flow.twist &&
+      flow.save.next === flow.twistNext &&
+      flow.save.gold === flow.pay.total,
+    `gün sonu kayda işlendi: gün 1, twist ${flow.twist}, prim ₺${flow.pay?.total}`,
+  );
+  ok(
+    flow.overText?.startsWith('Yarın: SALI.'),
+    `mesai sonu metni yarının kuralını söylüyor ("${flow.overText?.slice(0, 40)}…")`,
+  );
+
+  // --- Dilim 6: meta döngü ---
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 31, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const m6 = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      p = G.p,
+      dt = 1 / 20,
+      r = {};
+    G.w = {};
+    G.spawnT = 1e9;
+    G.step(dt);
+    const move = () => {
+      const x0 = p.x;
+      for (let i = 0; i < 4; i++) {
+        G.joy = { ox: 0, oy: 0, x: 60, y: 0 };
+        G.step(dt);
+      }
+      G.joy = null;
+      return p.x - x0;
+    };
+    const normal = move();
+    G.rule = 'sal';
+    r.salRatio = +(move() / normal).toFixed(3);
+    G.rule = 'pzt';
+    const base = p.maxHp;
+    G.mod = 'kpss';
+    G.recompute();
+    r.kpss = p.maxHp / base;
+    G.mod = 'uyku';
+    p.maxHp = base;
+    G.recompute();
+    r.uyku = +(p.maxHp / base).toFixed(2);
+    G.mod = 'zam';
+    const zs = Array.from({ length: 30 }, () => G.spawn('zombie', p.x + 300, p.y));
+    r.zamMaxSpd = Math.max(...zs.map((e) => e.spd));
+    G.mod = null;
+    G.rerolls = 1;
+    G.pendingLv = 1;
+    G.step(dt);
+    const before = JSON.stringify(G.options);
+    G.reroll();
+    r.reroll = { changed: JSON.stringify(G.options) !== before, left: G.rerolls };
+    G.reroll();
+    r.rerollBlocked = G.rerolls === 0;
+    return r;
+  });
+  console.log('dilim6', JSON.stringify(m6));
+  ok(m6.salRatio === 0.85, `Salı: ilk 2 saat hız ×0,85 (${m6.salRatio})`);
+  ok(Math.abs(m6.kpss - 1.2) < 0.02 && m6.uyku === 0.9, 'twist etkileri: KPSS can ×1,2, uykusuz ×0,9');
+  ok(
+    m6.zamMaxSpd <= 16 * 1.24 * 0.9 + 1e-6,
+    `moral düşük: düşmanlar ×0,9 hız (en hızlı ${m6.zamMaxSpd.toFixed(1)})`,
+  );
+  ok(
+    m6.reroll.changed && m6.reroll.left === 0 && m6.rerollBlocked,
+    'kart yenileme: kartlar değişti, hak bitti',
+  );
+
+  // kısa mesai: saat ×3, boss canı ×0,6
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene
+      .getScene('Title')
+      .scene.start('Game', { persona: 'mahmut', seed: 32, manual: true, quick: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const q = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    G.step(1);
+    const t1 = G.t;
+    G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '', quote: '' });
+    const k = G.bosses.find((b) => b.type === 'kuyruk');
+    // segment normal düşman gibi saatle güçlenir (×(1 + t/220)); kısa mesai ×0,6
+    return {
+      scale: +t1.toFixed(2),
+      bossHp: k.maxhp,
+      segRatio: +(k.segs[0].maxhp / (55 * (1 + G.t / 220))).toFixed(3),
+    };
+  });
+  ok(
+    q.scale === 3 && q.bossHp === 300 && q.segRatio === 0.6,
+    `kısa mesai: saat ×3, Kuyruk 300 can, segment ×0,6 (${JSON.stringify(q)})`,
+  );
+
+  // Özlük Hakları dükkânı: satın al (fiyat base × 1,6^seviye), hafta sonu geri sayımı
+  await freshTitle();
+  await pg.evaluate(() => {
+    const sv = {
+      seenTut: true,
+      day: 0,
+      gold: 500,
+      earned: 500,
+      up: {},
+      runs: 0,
+      wins: 0,
+      fesih: 0,
+      kills: 0,
+    };
+    localStorage.setItem(
+      'of_save_phaser_v1',
+      JSON.stringify({ ...sv, seenProlog: true, next: null, lastTwist: null }),
+    );
+  });
+  await pg.reload();
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+  const bought = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    g.scene.getScene('Title').scene.start('Shop', { weekend: true, persona: 'pinar' });
+    await wait(200);
+    const S = g.scene.getScene('Shop');
+    const buyable = () => S.rows.list.filter((o) => o.type === 'Rectangle' && o.input?.enabled);
+    const n0 = buyable().length;
+    buyable()[0].emit('pointerup');
+    await wait(50);
+    const sv = JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+    return { n0, gold: sv.gold, up: sv.up, countdown: S.cdText?.text ?? '' };
+  });
+  ok(
+    bought.n0 > 0 && bought.gold === 440 && bought.up.sigorta === 1,
+    `dükkân: Sağlık Sigortası ₺60'a alındı (kasa ₺${bought.gold})`,
+  );
+  ok(bought.countdown.startsWith('Pazar akşamı sendromuna'), `hafta sonu geri sayımı (${bought.countdown})`);
 
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
