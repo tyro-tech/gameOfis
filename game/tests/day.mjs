@@ -32,7 +32,7 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg);
 };
 const errs = [];
-const b = await chromium.launch();
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 try {
   const pg = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
@@ -549,12 +549,36 @@ try {
     txt.ibo.includes('İbo') && txt.serkan.includes('Serkan') && txt.pinar.includes('Pınar'),
     'Yemekhane sahnesi personaya göre',
   );
+  // eğitim görülmüş, prolog görülmemiş kayıt → 9 panellik tam prolog (eğitim akışı ayrıca test ediliyor)
+  const setSave = async (sv) => {
+    await pg.evaluate((sv) => {
+      localStorage.clear();
+      localStorage.setItem('of_skip', '0');
+      const base = {
+        seenTut: false,
+        day: 0,
+        gold: 0,
+        earned: 0,
+        up: {},
+        runs: 0,
+        wins: 0,
+        fesih: 0,
+        kills: 0,
+      };
+      localStorage.setItem(
+        'of_save_phaser_v1',
+        JSON.stringify({ ...base, seenProlog: false, next: null, lastTwist: null, ...sv }),
+      );
+    }, sv);
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+  };
+  await setSave({ seenTut: true });
   // 3) gerçek akış: başlık → prolog → mesai → gün içi sahne → akşam → mesai sonu
   const flow = await pg.evaluate(async () => {
     const g = window.__ofis,
       wait = (ms) => new Promise((r) => setTimeout(r, ms)),
       r = {};
-    localStorage.setItem('of_skip', '0');
     g.scene.getScene('Title').start();
     await wait(150);
     const C = g.scene.getScene('Cut');
@@ -566,6 +590,8 @@ try {
     }
     await wait(200);
     r.gameAfterProlog = g.scene.isActive('Game');
+    await wait(1200);
+    r.music = window.__ofisData.Audio.played.note ?? 0;
     r.seenProlog = JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenProlog;
     const G = g.scene.getScene('Game');
     G.runEvent({ t: G.t, do: 'murat', mid: 'murat', title: 'MURAT BEY ÇAY GETİRDİ', sub: '' });
@@ -620,6 +646,102 @@ try {
   ok(
     flow.overText?.startsWith('Yarın: SALI.'),
     `mesai sonu metni yarının kuralını söylüyor ("${flow.overText?.slice(0, 40)}…")`,
+  );
+
+  ok(flow.music > 0, `müzik çalıyor (${flow.music} nota planlandı)`);
+
+  // --- Dilim 7: metrobüs eğitimi + ses ---
+  // ilk gün, eğitim görülmemiş: prologun 3 paneli → "Metrobüse bin" → eğitim
+  await setSave({});
+  const tf = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    g.scene.getScene('Title').start();
+    await wait(150);
+    const C = g.scene.getScene('Cut');
+    const r = { panels: C.d.list.length, last: C.d.last };
+    C.end();
+    await wait(250);
+    const G = g.scene.getScene('Game');
+    r.tutorial = g.scene.isActive('Game') && G.tutorial && !!G.tut;
+    r.clockFrozen = G.scale_ === 0;
+    return r;
+  });
+  ok(
+    tf.panels === 3 && tf.last === 'Metrobüse bin' && tf.tutorial && tf.clockFrozen,
+    'ilk gün: 3 panel prolog → metrobüs eğitimi (saat donuk)',
+  );
+  // eğitimi oyna (manual): yürü → 7 yolcu uyanır → hepsi bitince terfi → kapı açılır → kapıya var
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene
+      .getScene('Title')
+      .scene.start('Game', { persona: 'pinar', seed: 41, manual: true, tutorial: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const tut = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      G = g.scene.getScene('Game'),
+      p = G.p,
+      dt = 1 / 20,
+      r = { phases: [], minHp: 1, zombies: 0, banners: [] };
+    G.events.on('banner', (m) => r.banners.push(m.title));
+    for (let f = 0; f < 20 * 120 && !G.over; f++) {
+      G.joy = { ox: 0, oy: 0, x: 60, y: 0 };
+      G.step(dt);
+      if (G.choosing) G.choose(G.options[0]);
+      if (!r.phases.includes(G.tut.ph)) r.phases.push(G.tut.ph);
+      if (G.tut.ph === 1) r.zombies = Math.max(r.zombies, G.en.length);
+      r.minHp = Math.min(r.minHp, p.hp / p.maxHp);
+    }
+    r.done = G.tut.done;
+    r.x = Math.round(p.x);
+    await new Promise((res) => setTimeout(res, 300));
+    const G2 = g.scene.getScene('Game');
+    r.realShift = g.scene.isActive('Game') && !G2.tutorial;
+    r.seenTut = JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenTut;
+    return r;
+  });
+  console.log('eğitim', JSON.stringify(tut));
+  ok(
+    tut.phases.join(',') === '0,1,2,3' && tut.zombies === 7,
+    `eğitim aşamaları 0→3, 7 yolcu uyandı (${tut.phases})`,
+  );
+  ok(
+    tut.done && tut.x >= 424 && tut.minHp >= 0.29,
+    `kapıya varıldı (x=${tut.x}), can %30'un altına düşmedi (${tut.minHp.toFixed(2)})`,
+  );
+  ok(tut.banners.includes('UYUYAN YOLCULAR UYANDI') && tut.banners.includes('ÜNALAN'), "eğitim banner'ları");
+  ok(tut.realShift && tut.seenTut, 'eğitim bitince gerçek mesai başladı, kayda işlendi');
+  // ses efektleri gerçekten çalındı mı: faks (zap), kaşe (boom), eşya (pickup), vuruş, puan, hasar, terfi.
+  // Efektler gerçek zamana göre sınırlı (ör. vuruş 0,06 sn'de bir), bu yüzden adımlar gerçek zamana yayılır.
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 43, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const snd = await pg.evaluate(async () => {
+    const G = window.__ofis.scene.getScene('Game'),
+      p = G.p;
+    G.w = { faks: 3, kase: 3 };
+    for (let k = 0; k < 40; k++) {
+      for (let i = 0; i < 12; i++) {
+        G.step(1 / 20);
+        if (G.choosing) G.choose(G.options[0]);
+        if (p.hp < 40) p.hp = p.maxHp;
+      }
+      if (k === 20) G.dropPick('simit', p.x, p.y);
+      if (k === 10) G.addGem(p.x, p.y - 8, 1);
+      if (k === 30) G.damagePlayer(1, 'zombie');
+      if (k === 25) G.pendingLv++;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    return window.__ofisData.Audio.played;
+  });
+  const NEED_SFX = ['hit', 'pick', 'lvl', 'boom', 'zap', 'pickup', 'hurt'];
+  ok(
+    NEED_SFX.every((k) => snd[k] > 0),
+    `ses efektleri çalındı (${NEED_SFX.map((k) => k + ':' + (snd[k] ?? 0)).join(' ')})`,
   );
 
   // --- Dilim 6: meta döngü ---
