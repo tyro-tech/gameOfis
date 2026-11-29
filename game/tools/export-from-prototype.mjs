@@ -80,6 +80,7 @@ const res = await page.evaluate(() => {
     TWISTS,
     NEXTFX,
     BOSSC,
+    EVENTS,
   };
   return { png: cv.toDataURL('image/png'), atlas, data, count: items.length };
 });

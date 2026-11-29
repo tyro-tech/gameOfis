@@ -811,35 +811,43 @@ function pickType(t){const pool=[['zombie',10]];if(t>45)pool.push(['yalaka',S.mo
 function ring(type,n,R){for(let i=0;i<n;i++){const a=i/n*TAU;spawn(type,S.p.x+Math.cos(a)*R,S.p.y+Math.sin(a)*R);}}
 function storm(n){const p=S.p,R=viewR(),a=Math.random()*TAU,ux=Math.cos(a),uy=Math.sin(a);for(let i=0;i<n;i++){const off=(i-(n-1)/2)*12;const e=spawn('mail',p.x-ux*R-uy*off,p.y-uy*R+ux*off);e.line={vx:ux*60,vy:uy*60};e.life=R*2/60+1;e.wob=0;}}
 function boss(type,time,quote){const e=spawnRing(type);bossIntro(e,time,quote);quip('boss',2.6);if(type==='gm'&&S.rule==='cum'){e.hp*=1.5;e.maxhp*=1.5;}if(type==='kuyruk'){for(let i=0;i<(S.rule==='car'?24:12);i++){const s=spawn('kseg',e.x,e.y);s.hp*=quick?.6:1;s.head=e;s.idx=i;e.segs.push(s);}}}
-function murat(){const a=Math.random()*TAU,R=viewR();S.npcs.push({x:S.p.x+Math.cos(a)*R,y:S.p.y+Math.sin(a)*R,st:'in',t:0,anim:0});banner('MURAT BEY ÇAY GETİRDİ','"Evladım, sıcakken iç. Bugün zor geçecek."');}
-function makeEvents(){return[
-  {t:240,f:()=>banner('FİKİR HIRSIZLARI','Yerdeki puanlarını kapıp kaçarlar. Yakalarsan fazlasıyla geri alırsın.')},
-  {t:330,f:()=>banner('TORPİLLİLER','Dayıları var: hasarın %60\'ını yemezler. Kaşe damgasıyla sersemlet, torpil düşer.')},
-  {t:380,f:hediye},
-  {t:400,f:()=>banner('KIDEMLİLER','Yavaş ve kalın. Yakınlarında "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır.')},
-  {t:470,f:()=>onayZinciri(7)},
-  {t:600,f:()=>midCut(MID.can,()=>boss('can','15:00','"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu." Kırmızı banttan uzak dur.'))},
-  {t:640,f:()=>{hediye();hediye();}},
-  {t:891,f:()=>boss('m55','17:55','"Çıkmadan önce kısa bir şey…" O ayakta kaldıkça saat ilerlemez.')},
-  {t:.6,f:()=>banner('MESAİ BAŞLADI','Açık ofis zombilerle dolu. 18:00\'e kadar dayan.')},
-  {t:45,f:()=>banner('YALAKALAR GELDİ','"Müdürüm, çok haklısınız!" Hızlılar ama kırılganlar.')},
-  {t:60,f:()=>banner('DEPARTMAN WHATSAPP GRUBU','412 okunmamış "Günaydın 🌹" mesajı yaklaşıyor.')},
-  {t:120,f:()=>banner('REPLY-ALL MAİLLERİ','Biri tüm şirkete yanıt verdi. Zikzak çizerek uçuyorlar.')},
-  {t:150,f:()=>midCut(MID.murat,murat)},
-  {t:180,f:()=>{ring('yalaka',20,90);banner('YALAKA HALKASI','Etrafın sarıldı. Bir çıkış yolu aç!');}},
-  {t:210,f:()=>banner('TOPLANTI DAVETLERİ','Dayanıklılar. Takvimini yerler.')},
-  {t:270,f:()=>banner('"BİR DAKİKAN VAR MI?"','Değerse seni yarım saniye dondurur. Çok kısa sürecekmiş.')},
-  {t:300,f:()=>midCut(MID.kuyruk,()=>boss('kuyruk','12:00','"Bugün kuru fasulye var!" Kuyruğu kes, başını vur.'))},
-  {t:420,f:()=>{storm(26);banner('REPLY-ALL FIRTINASI','Liste kendini çoğaltıyor.');}},
-  {t:500,f:murat},
-  {t:550,f:()=>banner('OTOMASYON BOTLARI','Yerdeki puanlarını topluyorlar. "Bu görevi otomatikleştirdim."')},
-  {t:690,f:()=>{ring('yalaka',30,85);banner('YALAKA HALKASI','Bu sefer daha kalabalık.');}},
-  {t:750,f:()=>midCut(MID.bedo,()=>boss('bedo','16:30','"Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım." Aynı silahla vurursan öğrenir.'))},
-  {t:850,f:()=>midCut(MID.gm,()=>boss('gm','17:30','"Cuma 17:30\'da kısa bir toplantı yapalım." Hafta sonu mailleri seni takip eder.'))},
-  {t:T_END,f:()=>endGame(true)},
-].sort((a,b)=>a.t-b.t);}
-function hediye(){const e=spawnRing('hediye');e.hst='in';banner('HEDİYE PARASI','Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.');}
-function onayZinciri(n){const R=viewR(),a=Math.random()*TAU;let prev=null;const ch={left:n};for(let i=0;i<n;i++){const e=spawn('onay',S.p.x+Math.cos(a)*(R+i*12),S.p.y+Math.sin(a)*(R+i*12));e.follow=prev;e.chain=ch;prev=e;}banner('ONAY ZİNCİRİ',n+' imza gerekiyor. Sırayla gelirler; hepsini bitirirsen onay çıkar.');}
+function murat(){const a=Math.random()*TAU,R=viewR();S.npcs.push({x:S.p.x+Math.cos(a)*R,y:S.p.y+Math.sin(a)*R,st:'in',t:0,anim:0});}
+// Gün içi olay zaman çizelgesi (veri). do: banner|ring|storm|hediye|onay|boss|murat|end; mid: önce oynanacak MID ara sahnesi; title/sub: eylemden sonra banner.
+// game/'e export edilir (EVENTS) — metin ve zamanlama burada değişir.
+const EVENTS=[
+  {t:.6,do:'banner',title:'MESAİ BAŞLADI',sub:'Açık ofis zombilerle dolu. 18:00\'e kadar dayan.'},
+  {t:45,do:'banner',title:'YALAKALAR GELDİ',sub:'"Müdürüm, çok haklısınız!" Hızlılar ama kırılganlar.'},
+  {t:60,do:'banner',title:'DEPARTMAN WHATSAPP GRUBU',sub:'412 okunmamış "Günaydın 🌹" mesajı yaklaşıyor.'},
+  {t:120,do:'banner',title:'REPLY-ALL MAİLLERİ',sub:'Biri tüm şirkete yanıt verdi. Zikzak çizerek uçuyorlar.'},
+  {t:150,do:'murat',mid:'murat',title:'MURAT BEY ÇAY GETİRDİ',sub:'"Evladım, sıcakken iç. Bugün zor geçecek."'},
+  {t:180,do:'ring',type:'yalaka',n:20,R:90,title:'YALAKA HALKASI',sub:'Etrafın sarıldı. Bir çıkış yolu aç!'},
+  {t:210,do:'banner',title:'TOPLANTI DAVETLERİ',sub:'Dayanıklılar. Takvimini yerler.'},
+  {t:240,do:'banner',title:'FİKİR HIRSIZLARI',sub:'Yerdeki puanlarını kapıp kaçarlar. Yakalarsan fazlasıyla geri alırsın.'},
+  {t:270,do:'banner',title:'"BİR DAKİKAN VAR MI?"',sub:'Değerse seni yarım saniye dondurur. Çok kısa sürecekmiş.'},
+  {t:300,do:'boss',mid:'kuyruk',type:'kuyruk',time:'12:00',quote:'"Bugün kuru fasulye var!" Kuyruğu kes, başını vur.'},
+  {t:330,do:'banner',title:'TORPİLLİLER',sub:'Dayıları var: hasarın %60\'ını yemezler. Kaşe damgasıyla sersemlet, torpil düşer.'},
+  {t:380,do:'hediye',n:1,title:'HEDİYE PARASI',sub:'Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.'},
+  {t:400,do:'banner',title:'KIDEMLİLER',sub:'Yavaş ve kalın. Yakınlarında "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır.'},
+  {t:420,do:'storm',n:26,title:'REPLY-ALL FIRTINASI',sub:'Liste kendini çoğaltıyor.'},
+  {t:470,do:'onay',n:7,title:'ONAY ZİNCİRİ',sub:'7 imza gerekiyor. Sırayla gelirler; hepsini bitirirsen onay çıkar.'},
+  {t:500,do:'murat',title:'MURAT BEY ÇAY GETİRDİ',sub:'"Evladım, sıcakken iç. Bugün zor geçecek."'},
+  {t:550,do:'banner',title:'OTOMASYON BOTLARI',sub:'Yerdeki puanlarını topluyorlar. "Bu görevi otomatikleştirdim."'},
+  {t:600,do:'boss',mid:'can',type:'can',time:'15:00',quote:'"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu." Kırmızı banttan uzak dur.'},
+  {t:640,do:'hediye',n:2,title:'HEDİYE PARASI',sub:'Muhasebeden Ayşe Hanım\'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.'},
+  {t:690,do:'ring',type:'yalaka',n:30,R:85,title:'YALAKA HALKASI',sub:'Bu sefer daha kalabalık.'},
+  {t:750,do:'boss',mid:'bedo',type:'bedo',time:'16:30',quote:'"Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım." Aynı silahla vurursan öğrenir.'},
+  {t:850,do:'boss',mid:'gm',type:'gm',time:'17:30',quote:'"Cuma 17:30\'da kısa bir toplantı yapalım." Hafta sonu mailleri seni takip eder.'},
+  {t:891,do:'boss',type:'m55',time:'17:55',quote:'"Çıkmadan önce kısa bir şey…" O ayakta kaldıkça saat ilerlemez.'},
+  {t:T_END,do:'end'},
+];
+function runEvent(ev){const go=()=>{
+    if(ev.do==='ring')ring(ev.type,ev.n,ev.R);else if(ev.do==='storm')storm(ev.n);else if(ev.do==='hediye'){for(let i=0;i<ev.n;i++)hediye();}
+    else if(ev.do==='onay')onayZinciri(ev.n);else if(ev.do==='boss')boss(ev.type,ev.time,ev.quote);else if(ev.do==='murat')murat();else if(ev.do==='end'){endGame(true);return;}
+    if(ev.title)banner(ev.title,ev.sub);};
+  if(ev.mid)midCut(MID[ev.mid],go);else go();}
+function makeEvents(){return EVENTS.map(ev=>({t:ev.t,f:()=>runEvent(ev)})).sort((a,b)=>a.t-b.t);}
+function hediye(){const e=spawnRing('hediye');e.hst='in';}
+function onayZinciri(n){const R=viewR(),a=Math.random()*TAU;let prev=null;const ch={left:n};for(let i=0;i<n;i++){const e=spawn('onay',S.p.x+Math.cos(a)*(R+i*12),S.p.y+Math.sin(a)*(R+i*12));e.follow=prev;e.chain=ch;prev=e;}}
 function say(e,txt){const L=SAY[e.type];if(!L&&!txt)return;S.bubbles=S.bubbles.filter(b=>b.e!==e);S.bubbles.push({e,txt:txt||pick(L),t:2.6});
   const R=REPLY[persona][e.type];if(!S.demo&&R&&Math.random()<.4&&S.rt>(S.plCd||0)&&!S.plPend){S.plPend={t:S.rt+1.1,txt:pick(R)};S.plCd=S.rt+7;}}
 function playerSay(txt){S.bubbles=S.bubbles.filter(b=>!b.hero);S.bubbles.push({e:S.p,txt,t:2.8,hero:1});}
