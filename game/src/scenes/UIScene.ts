@@ -3,7 +3,7 @@ import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
-import { BOSSC, ED, EVOS, PD, PERKS, PERSONA, WD, clockStr } from '../data';
+import { BOSSC, ED, EVOS, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
 import { Save } from '../systems/save';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
@@ -137,7 +137,7 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
     if (this.g.tutorial)
       this.add
-        .text(W0 - 14, HUD_H + 10 + sa.top, 'Eğitimi geç ›', {
+        .text(W0 - 14, HUD_H + 10 + sa.top, this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›', {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '700',
@@ -228,7 +228,11 @@ export class UIScene extends Phaser.Scene {
       .text(
         W - 58,
         38,
-        (this.g.tutorial ? 'EĞİTİM' : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]) + ' · 24. KAT',
+        (this.g.ride
+          ? 'YOLDA'
+          : this.g.tutorial
+            ? 'EĞİTİM'
+            : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]) + (this.g.tutorial ? '' : ' · 24. KAT'),
         { fontFamily: FONT_PIX, fontSize: '10px', color: COL.muted },
       )
       .setOrigin(1, 0);
@@ -292,6 +296,10 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5);
   }
+  /** yolculukta saat: karakterin aracının saati (07:05 otobüs…), eğitimde 06:20 */
+  private morningClock() {
+    return this.g.ride ? (rideOf(this.g.persona).meta.split(' · ')[0] ?? '07:30') : '06:20';
+  }
   /** Küçük pixel simge (2 CSS px kare): '#' ana renk, '+' parlak, '-' koyu. */
   private pixIcon(x: number, y: number, rows: string[], c: { r: number; h: number; d: number }) {
     const g = this.add.graphics();
@@ -324,7 +332,7 @@ export class UIScene extends Phaser.Scene {
   update() {
     const p = this.g.p;
     if (!p) return;
-    this.clock.setText(this.g.tutorial ? '06:20' : clockStr(this.g.t)); // eğitim sabah metrobüste
+    this.clock.setText(this.g.tutorial ? this.morningClock() : clockStr(this.g.t)); // eğitim sabah metrobüste
     // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
     color(
@@ -884,7 +892,7 @@ export class UIScene extends Phaser.Scene {
       color: appColor,
     });
     const clk = this.add
-      .text(bw / 2 - pad, 0, this.g.tutorial ? '06:20' : clockStr(this.g.t), {
+      .text(bw / 2 - pad, 0, this.g.tutorial ? this.morningClock() : clockStr(this.g.t), {
         fontFamily: FONT_BODY,
         fontSize: '10px',
         fontStyle: '800',
@@ -1072,7 +1080,7 @@ export class UIScene extends Phaser.Scene {
       y += o.height + gap;
     };
     put(
-      this.add.text(left, 0, `MOLA · ${this.g.tutorial ? '06:20' : clockStr(this.g.t)}`, {
+      this.add.text(left, 0, `MOLA · ${this.g.tutorial ? this.morningClock() : clockStr(this.g.t)}`, {
         fontFamily: FONT_BODY,
         fontSize: '11px',
         fontStyle: '800',

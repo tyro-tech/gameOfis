@@ -17,6 +17,7 @@ import {
   xpNeed,
   careerTitle,
   MORN,
+  type CutPanel,
   type DayEvent,
   type PersonaId,
 } from '../data';
@@ -306,6 +307,9 @@ export class GameScene extends Phaser.Scene {
   private office?: Office;
   /** metrobüs eğitimi modu */
   tutorial = false;
+  /** her günkü yolculuk (tutorial'ın kısa hâli): araç türü ve sonrasındaki paneller */
+  ride: string | null = null;
+  private rideAfter: CutPanel[] = [];
   tut: TutState | null = null;
   orbit: { x: number; y: number }[] = [];
   orbitA = 0;
@@ -335,8 +339,19 @@ export class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
   }
-  init(d: { persona?: PersonaId; seed?: number; manual?: boolean; quick?: boolean; tutorial?: boolean }) {
-    this.tutorial = !!d.tutorial;
+  init(d: {
+    persona?: PersonaId;
+    seed?: number;
+    manual?: boolean;
+    quick?: boolean;
+    tutorial?: boolean;
+    /** her günkü kısa yolculuk: araç türü (sabah yolu sahnesi) ve bitince oynanacak paneller */
+    ride?: string;
+    after?: CutPanel[];
+  }) {
+    this.ride = d.ride ?? null;
+    this.rideAfter = d.after ?? [];
+    this.tutorial = !!d.tutorial || !!d.ride;
     this.persona = d.persona ?? 'pinar';
     this.manual = !!d.manual;
     this.quick = d.quick ?? MetaSettings.quick;
@@ -465,7 +480,7 @@ export class GameScene extends Phaser.Scene {
       // eğitim: saat donuk, normal doğma yok, otobüs ve yolcular
       this.scale_ = 0;
       this.spawnT = 1e9;
-      this.tut = startTutorial(this);
+      this.tut = startTutorial(this, this.ride ?? 'metro', !!this.ride, Save.data.morn);
     }
     this.paused = false;
     // ESC / P: mola aç-kapa · uygulama arka plana geçince (telefon kilidi, gelen arama) otomatik mola
@@ -1656,6 +1671,16 @@ export class GameScene extends Phaser.Scene {
     if (!this.tut || this.tut.done) return;
     this.tut.done = true;
     this.over = true;
+    if (this.tut.daily) {
+      // her günkü yolculuk bitti: kalan sabah panelleri (bugünün kuralı), sonra mesai
+      const persona = this.persona,
+        game = { scene: 'Game', data: { persona } };
+      this.scene.stop('UI');
+      if (this.cutsOn() && this.rideAfter.length)
+        this.scene.start('Cut', { list: this.rideAfter, persona, next: game });
+      else this.scene.restart({ persona, manual: this.manual });
+      return;
+    }
     Save.data.seenTut = true;
     Save.data.seenProlog = true;
     Save.write();
@@ -1770,7 +1795,7 @@ export class GameScene extends Phaser.Scene {
     const evening = () => {
       if (win && this.cutsOn()) {
         this.scene.launch('Cut', {
-          list: eveningList(friday, twist),
+          list: eveningList(friday, twist, this.persona),
           persona: this.persona,
           ev: true,
           onDone: over,

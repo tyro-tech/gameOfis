@@ -1,25 +1,114 @@
 import type Phaser from 'phaser';
-import { MORNING, type CutPanel } from '../data';
+import { MORNING, rideOf, type CutPanel } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
- * Oynanabilir metrobüs eğitimi — prototipteki startTutorial()/tutStep()/tutDone()/drawBus().
- * Saat donuk; kalabalık otobüste sağa, Ünalan kapısına ilerlersin:
- *  0) yürü (x > 140) → 1) 7 "uyuyan yolcu" uyanır, saldırı otomatik → 2) hepsi bitince terfi kartı →
+ * Oynanabilir yolculuk — prototipteki startTutorial()/tutStep()/tutDone()/drawBus(), araç türüne göre.
+ * Saat donuk; kalabalık araçta sağa, kapıya ilerlersin:
+ *  0) yürü (x > 140) → 1) "uyuyan yolcular" uyanır, saldırı otomatik → 2) hepsi bitince terfi kartı →
  *  3) kart seçilince kapı açılır, kapıya varınca biter. Can %30'un altına düşmez.
+ * İlk gün: metrobüs eğitimi (yukarıdaki tam akış). Sonraki günler (daily): karakterin kendi aracında kısa
+ * yolculuk (Cenk 2026-11-30: "diğer araçlarda da oynayayım"): terfi yok, uyanan yolcular bitince kapı açılır.
  */
 export const TUT_DOOR = 430;
-const TUT_Y = 36;
-const SAYY = [
-  'Arkaya ilerleyelim!',
-  'Ayağıma bastın.',
-  'İnecek var mı?',
-  'Kapı kapı!',
-  'Çantanı önüne al.',
-  "Ünalan'da iniyorum, dur.",
-  'Bu sefer de doldu.',
-  'Kimin teri bu?',
-];
+/** araç türleri: iç görünüm, koridor yarı genişliği, kapı uzaklığı, yolcu lafları, kapı tabelası */
+interface Vehicle {
+  door: number;
+  half: number;
+  seat: [number, number];
+  floor: number;
+  rail: number;
+  sleepers: number;
+  stop: string;
+  say: string[];
+}
+const VEH: Record<string, Vehicle> = {
+  metro: {
+    door: TUT_DOOR,
+    half: 36,
+    seat: [0x2f6bff, 0x1f4fc7],
+    floor: 0x4a4f63,
+    rail: 0xc3c9d2,
+    sleepers: 7,
+    stop: 'ÜNALAN',
+    say: [
+      'Arkaya ilerleyelim!',
+      'Ayağıma bastın.',
+      'İnecek var mı?',
+      'Kapı kapı!',
+      'Çantanı önüne al.',
+      "Ünalan'da iniyorum, dur.",
+      'Bu sefer de doldu.',
+      'Kimin teri bu?',
+    ],
+  },
+  bus: {
+    door: 360,
+    half: 32,
+    seat: [0xc0392b, 0x8e2a20],
+    floor: 0x3e4256,
+    rail: 0xe6c84d,
+    sleepers: 5,
+    stop: 'PLAZA DURAĞI',
+    say: [
+      'Arkaya ilerleyelim!',
+      'Şoför bey, inecek var!',
+      'Kartım yetmedi, biri basar mı?',
+      'Pencereyi kapatın, cereyan.',
+      'Bu otobüs Ataşehir’e gidiyor mu?',
+      'Teyzeye yer verin!',
+      'Durakta durmadı, gördün mü?',
+    ],
+  },
+  dolmus: {
+    door: 260,
+    half: 24,
+    seat: [0xb8a07a, 0x8a7550],
+    floor: 0x5a4a3a,
+    rail: 0x9aa6b8,
+    sleepers: 4,
+    stop: 'MÜSAİT BİR YER',
+    say: [
+      'Şoför bey, müsait bir yerde!',
+      'Parayı uzatır mısınız?',
+      'Bir kişi daha alır.',
+      'Üstü kalsın. Kalmasın.',
+      'Arkadakiler, sıkışalım!',
+    ],
+  },
+  servis: {
+    door: 300,
+    half: 28,
+    seat: [0x6b7a99, 0x4f5a75],
+    floor: 0x50566b,
+    rail: 0xc3c9d2,
+    sleepers: 5,
+    stop: 'PLAZA GİRİŞİ',
+    say: [
+      'Bu koltuk benim, 2014’ten beri.',
+      'Klima açık mı kapalı mı?',
+      'Servis yine geç kaldı.',
+      'Muhasebe arkaya, IT öne.',
+      'Kim bu yeni? Kartı var mı?',
+    ],
+  },
+};
+const vehOf = (kind: string) => VEH[kind] ?? VEH.metro;
+/** sabahın etkisi kalabalığı değiştirir: tıklım tıklım ×1,6, boş koltuk ×0,6 */
+const crowdMul = (morn?: string | null) => (morn === 'kalabalik' ? 1.6 : morn === 'koltuk' ? 0.6 : 1);
+/** karaktere göre uyananlara ve kapalı kapıya tepki (Mahmut "evladım" demez) */
+const WAKE: Record<string, string> = {
+  pinar: 'Kulaklığım nerede?!',
+  mahmut: 'Bir yer verin. Belim de emekli.',
+  ibo: 'Bu koltuk 2014’ten beri benim.',
+  serkan: 'Abi bir kaydır, hallederiz.',
+};
+const SHUT: Record<string, string> = {
+  pinar: 'Kapı açılmıyor, önce şu zombiler.',
+  mahmut: 'Durakta değiliz daha. Ben bilirim.',
+  ibo: 'Kapı kilitli. Root cause: yolcular.',
+  serkan: 'Şoför abi, bir dakika, hallederiz.',
+};
 const SPRS = ['dakika', 'guard', 'kidemli', 'hediye', 'torpilli', 'fikir', 'm55'];
 /** Kapıya varınca, prologun kalanından önce gelen panel. */
 const REACHED: CutPanel = {
@@ -41,6 +130,12 @@ export interface Rider {
 }
 export interface TutState {
   ph: 0 | 1 | 2 | 3;
+  /** araç türü (sabah yolu sahnesi: metro, bus, dolmus, servis) */
+  kind: string;
+  /** her günkü kısa yolculuk mu (terfi yok) */
+  daily: boolean;
+  door: number;
+  half: number;
   sayT: number;
   shut: boolean;
   done: boolean;
@@ -50,12 +145,15 @@ export interface TutState {
   bus: Phaser.GameObjects.Graphics;
 }
 
-export function startTutorial(s: GameScene): TutState {
-  const crowd: Rider[] = [];
-  for (let x = 34; x < TUT_DOOR - 20; x += 11) {
-    const n = 1 + s.rng.int(3);
+export function startTutorial(s: GameScene, kind = 'metro', daily = false, morn?: string | null): TutState {
+  const V = vehOf(kind),
+    cm = crowdMul(morn),
+    crowd: Rider[] = [];
+  const door = daily ? Math.round(V.door * 1.25) : V.door;
+  for (let x = 34; x < door - 20; x += 11) {
+    const n = Math.max(0, Math.round((1 + s.rng.int(3)) * cm));
     for (let k = 0; k < n; k++) {
-      const y = -30 + s.rng.next() * 60;
+      const y = -(V.half - 6) + s.rng.next() * (V.half - 6) * 2;
       if (Math.abs(x) < 20 && Math.abs(y) < 14) continue;
       const key = SPRS[s.rng.int(SPRS.length)];
       const spr = s.add.sprite(x, y, 'sp', `${key}_0`);
@@ -65,6 +163,11 @@ export function startTutorial(s: GameScene): TutState {
   }
   return {
     ph: 0,
+    kind,
+    daily,
+    // her günkü yolculuk biraz daha uzun (~15 sn; ilk ölçümde 5–8 sn'de bitiyordu)
+    door,
+    half: V.half,
     sayT: 2,
     shut: false,
     done: false,
@@ -76,12 +179,18 @@ export function startTutorial(s: GameScene): TutState {
 
 export function tutStep(s: GameScene, T: TutState, dt: number) {
   const p = s.p,
-    clamp = (v: number) => Math.max(-TUT_Y, Math.min(TUT_Y, v));
+    V = vehOf(T.kind),
+    clamp = (v: number) => Math.max(-T.half, Math.min(T.half, v));
   p.y = clamp(p.y);
   if (!T.said) {
     T.said = true;
-    s.banner('06:20 · METROBÜS', "Ünalan'da inmen lazım. Kapı sağda. Aradaki 140 kişi bunu bilmiyor.");
-    s.events.emit('hint', '☝️ Parmağını sürükle · Kapıya kadar ilerle →');
+    if (T.daily) {
+      const r = rideOf(s.persona);
+      s.banner(r.meta, `${V.stop}: inmen lazım. Kapı sağda. Aradakiler bunu bilmiyor.`);
+    } else {
+      s.banner('06:20 · METROBÜS', "Ünalan'da inmen lazım. Kapı sağda. Aradaki 140 kişi bunu bilmiyor.");
+      s.events.emit('hint', '☝️ Parmağını sürükle · Kapıya kadar ilerle →');
+    }
   }
   // yolcularla itişme: sen de itilirsin, onlar da; sonra yerlerine dönerler
   for (const c of T.crowd) {
@@ -104,14 +213,29 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
   if (T.sayT <= 0) {
     T.sayT = 1.6 + s.rng.next() * 1.5;
     const near = T.crowd.filter((c) => Math.abs(c.x - p.x) < 70);
-    if (near.length && s.bubbles.length < 3) s.say(s.rng.pick(near), s.rng.pick(SAYY), 2.4);
+    if (near.length && s.bubbles.length < 3) s.say(s.rng.pick(near), s.rng.pick(V.say), 2.4);
   }
   if (T.ph === 0 && p.x > 140) {
     T.ph = 1;
-    for (let i = 0; i < 7; i++) s.spawn('zombie', p.x + 60 + i * 14, -28 + s.rng.next() * 56).spd *= 0.8;
+    const n = T.daily ? V.sleepers : 7;
+    for (let i = 0; i < n; i++)
+      s.spawn('zombie', p.x + 60 + i * 14, -(T.half - 8) + s.rng.next() * (T.half - 8) * 2).spd *= 0.8;
     s.events.emit('hint', null);
-    s.banner('UYUYAN YOLCULAR UYANDI', 'Saldırı otomatik. Sen sadece yürü ve onlara yaklaşma.');
-    s.say(p, s.persona === 'pinar' ? 'Kulaklığım nerede?!' : 'Evladım bir yer verin, belim.', 2.8, 'hero');
+    s.banner(
+      'UYUYAN YOLCULAR UYANDI',
+      T.daily
+        ? 'Kapıya giden yol onlardan geçiyor.'
+        : 'Saldırı otomatik. Sen sadece yürü ve onlara yaklaşma.',
+    );
+    s.say(p, WAKE[s.persona] ?? WAKE.pinar, 2.8, 'hero');
+  }
+  if (T.daily) {
+    // her günkü yolculukta terfi yok: puan birikmez, yolcular bitince kapı açılır
+    p.xp = 0;
+    if (T.ph === 1 && s.en.length === 0) {
+      T.ph = 3;
+      s.banner(V.stop, 'Kapı açılıyor. 3 saniye. Koş.');
+    }
   }
   if (T.ph === 1 && s.en.length === 0) {
     T.ph = 2;
@@ -122,20 +246,15 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
     T.ph = 3;
     s.banner('ÜNALAN', 'Kapı açılıyor. 3 saniye. Koş.');
   }
-  if (T.ph < 3 && p.x > TUT_DOOR - 16) {
-    p.x = TUT_DOOR - 16;
+  if (T.ph < 3 && p.x > T.door - 16) {
+    p.x = T.door - 16;
     if (!T.shut) {
       T.shut = true;
-      s.say(
-        p,
-        s.persona === 'pinar' ? 'Kapı açılmıyor, önce şu zombiler.' : 'Durakta değiliz daha. Ben bilirim.',
-        2.8,
-        'hero',
-      );
+      s.say(p, SHUT[s.persona] ?? SHUT.pinar, 2.8, 'hero');
     }
   }
   if (p.hp < p.maxHp * 0.3) p.hp = p.maxHp * 0.3;
-  if (T.ph >= 3 && p.x >= TUT_DOOR - 6) s.tutDone(true);
+  if (T.ph >= 3 && p.x >= T.door - 6) s.tutDone(true);
 }
 
 /** Eğitimden sonra oynanacak prolog parçası (kapıya vardıysan "kapıdan fırlatıldın" paneliyle). */
@@ -145,12 +264,13 @@ export function tutorialRest(reached: boolean): CutPanel[] {
 
 /** Otobüs içi: hızla akan dış ışıklar, koltuklar, tutunma direkleri, sarı çizgi, Ünalan kapısı (yeşil IN lambası). */
 export function drawBus(s: GameScene, T: TutState) {
-  const g = T.bus,
+  const V = vehOf(T.kind),
+    g = T.bus,
     v = s.cameras.main.worldView,
     x0 = v.x - 8,
     W = v.width + 16,
-    top = -50,
-    bot = 50;
+    top = -(T.half + 14),
+    bot = T.half + 14;
   g.clear();
   g.fillStyle(0x14172a).fillRect(x0, v.y - 8, W, v.height + 16);
   g.fillStyle(0x0d1022).fillRect(x0, top - 34, W, 30);
@@ -163,24 +283,26 @@ export function drawBus(s: GameScene, T: TutState) {
     .fillRect(x0, top - 4, W, 4)
     .fillRect(x0, bot + 2, W, 6);
   g.fillStyle(0xd63a52).fillRect(x0, bot + 4, W, 1);
-  g.fillStyle(0x4a4f63).fillRect(x0, top, W, bot - top + 2);
-  g.fillStyle(0x454a5d);
+  g.fillStyle(V.floor).fillRect(x0, top, W, bot - top + 2);
+  g.fillStyle(0x000000, 0.06);
   for (let x = Math.floor(x0 / 6) * 6; x < x0 + W; x += 6) g.fillRect(x, top, 1, bot - top);
-  g.fillStyle(0xe6c84d).fillRect(x0, -40, W, 1).fillRect(x0, 40, W, 1);
+  g.fillStyle(0xe6c84d, 1)
+    .fillRect(x0, -(T.half + 4), W, 1)
+    .fillRect(x0, T.half + 4, W, 1);
   for (let x = Math.floor(x0 / 26) * 26; x < x0 + W + 26; x += 26) {
-    g.fillStyle(0x2f6bff)
+    g.fillStyle(V.seat[0])
       .fillRect(x, top + 1, 16, 7)
       .fillRect(x, bot - 7, 16, 7);
-    g.fillStyle(0x1f4fc7)
+    g.fillStyle(V.seat[1])
       .fillRect(x, top + 7, 16, 1)
       .fillRect(x, bot - 1, 16, 1);
   }
   for (let x = Math.floor(x0 / 48) * 48; x < x0 + W + 48; x += 48) {
-    g.fillStyle(0xc3c9d2)
+    g.fillStyle(V.rail)
       .fillRect(x + 20, top - 4, 1, bot - top + 4)
       .fillRect(x + 19, -1, 3, 3);
   }
-  const dx = TUT_DOOR,
+  const dx = T.door,
     bl = Math.floor(s.rt * 4) % 2;
   g.fillStyle(0x9aa6b8).fillRect(dx, top - 38, 22, bot - top + 40);
   g.fillStyle(0xc3c9d2)

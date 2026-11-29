@@ -5,7 +5,7 @@ import { insets } from '../platform/safearea';
 import { MORNING, PERSONA, type AnyPersonaId, type PersonaId } from '../data';
 import { KA_FEET, KA_H, KA_SIGN_Y, KA_TOP_Y } from '../art/keyart';
 import { CutSettings } from '../systems/cuts';
-import { goMorning } from '../systems/flow';
+import { RideSettings, goMorning } from '../systems/flow';
 import { MetaSettings, pace, weekScale } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
@@ -293,7 +293,13 @@ export class TitleScene extends Phaser.Scene {
             },
           },
           {
-            label: '🚌 Metrobüs eğitimi',
+            // her sabah kendi aracında kısa oynanabilir yolculuk (kapalıysa yalnız paneller)
+            label: '🚌 Yolda oyna',
+            value: () => (RideSettings.on ? 'açık' : 'kapalı'),
+            onTap: () => (RideSettings.on = !RideSettings.on),
+          },
+          {
+            label: '🎓 Metrobüs eğitimi',
             onTap: () => this.scene.start('Game', { persona: this.persona, tutorial: true }),
           },
         ]);

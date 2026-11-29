@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { MORNING, pickMorning, type PersonaId } from '../data';
+import { MORNING, pickMorning, rideOf, type PersonaId } from '../data';
 import { Rng } from './rng';
 import { CutSettings, morningShort } from './cuts';
 import { Save } from './save';
@@ -33,7 +33,20 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.data.seenProlog = true;
     Save.write();
   }
-  sm.start('Cut', { list: first ? MORNING : morningShort(persona), persona, next: game });
+  if (first) return sm.start('Cut', { list: MORNING, persona, next: game });
+  const list = morningShort(persona),
+    sc = rideOf(persona).sc,
+    rideAt = list.findIndex((p) => p.sc === sc && p.meta === rideOf(persona).meta);
+  // kendi aracında kısa oynanabilir yolculuk (Cenk: "metrobüsteki gibi diğer araçlarda da"): ev + araç
+  // panelinden sonra oyna, kalan panel (bugünün kuralı) sonra; araba (trafik) şimdilik yalnız panel
+  if (RideSettings.on && rideAt >= 0 && PLAYABLE_RIDES.includes(sc))
+    return sm.start('Cut', {
+      list: list.slice(0, rideAt + 1),
+      persona,
+      last: 'Yola çık',
+      next: { scene: 'Game', data: { persona, ride: sc, after: list.slice(rideAt + 1) } },
+    });
+  sm.start('Cut', { list, persona, next: game });
 }
 
 /** Ana menüye dön (oyun sahnelerini kapat). */
@@ -42,3 +55,23 @@ export function toTitle(scene: Phaser.Scene) {
   for (const k of ['Game', 'UI', 'Cut', 'Shop']) if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
   sm.start('Title');
 }
+
+/** Oynanabilir yolculuğu olan araçlar (systems/tutorial.ts VEH). */
+export const PLAYABLE_RIDES = ['metro', 'bus', 'dolmus', 'servis'];
+/** Ayarlar → "🚌 Yolda oyna" (varsayılan açık, of_ride). */
+export const RideSettings = {
+  get on(): boolean {
+    try {
+      return localStorage.getItem('of_ride') !== '0';
+    } catch {
+      return true;
+    }
+  },
+  set on(v: boolean) {
+    try {
+      localStorage.setItem('of_ride', v ? '1' : '0');
+    } catch {
+      /* özel mod */
+    }
+  },
+};

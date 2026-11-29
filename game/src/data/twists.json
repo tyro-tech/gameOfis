@@ -3,10 +3,11 @@
     "id": "mudur",
     "sc": "metro",
     "meta": "18:45 · METROBÜS",
-    "t": "Müdürünle aynı kapıdan bindin.",
+    "t": "{ICINDE} müdürünle aynı kapıdan bindin.",
     "next": "mudur",
     "eff": "Yarın müdür seni tanıyor: yalakalar iki kat.",
-    "q": "Cehennem ateş değildir. Müdürünle Avcılar'a kadar sohbettir."
+    "q": "Cehennem ateş değildir. Müdürünle Avcılar'a kadar sohbettir.",
+    "rides": ["bus", "metro", "dolmus", "servis"]
   },
   {
     "id": "maas",
@@ -36,9 +37,10 @@
     "id": "uyku",
     "sc": "metro",
     "meta": "20:15 · METROBÜS",
-    "t": "Uyuyakaldın. Son duraktan geri dönen sefere kadar uyudun. Eve 22:10'da vardın.",
+    "t": "{ICINDE} uyuyakaldın. Son duraktan dönen sefere kadar uyudun. Eve 22:10'da vardın.",
     "next": "uyku",
-    "eff": "Yarın uykusuzsun: maksimum can -%10."
+    "eff": "Yarın uykusuzsun: maksimum can -%10.",
+    "rides": ["bus", "metro", "dolmus", "servis"]
   },
   {
     "id": "kpss",

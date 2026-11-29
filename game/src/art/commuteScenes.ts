@@ -12,10 +12,10 @@ const px = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
 };
 
 /** sabah gökyüzü + uzakta plazalar + yol */
-function city(g: CanvasRenderingContext2D, t: number, road = '#2a2d3e') {
+function city(g: CanvasRenderingContext2D, t: number, ev = false, road = '#2a2d3e') {
   const sky = g.createLinearGradient(0, 0, 0, 60);
-  sky.addColorStop(0, '#2b2a55');
-  sky.addColorStop(1, '#ff9a5a');
+  sky.addColorStop(0, ev ? '#0f0c24' : '#2b2a55');
+  sky.addColorStop(1, ev ? '#5a2a4a' : '#ff9a5a');
   g.fillStyle = sky;
   g.fillRect(0, 0, 160, 60);
   const r = seeded(11);
@@ -91,8 +91,8 @@ export function commuteScenes(env: SceneEnv): Record<string, SceneFn> {
   };
   return {
     // Pınar: belediye otobüsü, kalabalık; o arka pencerede telefonla
-    bus(g, t) {
-      city(g, t);
+    bus(g, t, o) {
+      city(g, t, o.ev);
       vehicle(g, t, {
         x: 14,
         w: 132,
@@ -105,8 +105,8 @@ export function commuteScenes(env: SceneEnv): Record<string, SceneFn> {
       });
     },
     // Mahmut: sarı dolmuş, şoför "arkaya ilerleyelim"
-    dolmus(g, t) {
-      city(g, t);
+    dolmus(g, t, o) {
+      city(g, t, o.ev);
       vehicle(g, t, {
         x: 40,
         w: 84,
@@ -119,8 +119,8 @@ export function commuteScenes(env: SceneEnv): Record<string, SceneFn> {
       });
     },
     // İbrahim: beyaz şirket servisi, on yıldır aynı koltuk
-    servis(g, t) {
-      city(g, t);
+    servis(g, t, o) {
+      city(g, t, o.ev);
       vehicle(g, t, {
         x: 34,
         w: 96,
@@ -133,8 +133,8 @@ export function commuteScenes(env: SceneEnv): Record<string, SceneFn> {
       });
     },
     // yöneticiler: kendi arabası, trafik; fren lambaları yanıp söner
-    traffic(g, t) {
-      city(g, t * 0.1);
+    traffic(g, t, o) {
+      city(g, t * 0.1, o.ev);
       const blink = Math.floor(t * 3) % 2;
       const car = (x: number, y: number, c: string, hero = false) => {
         px(g, x + 1, y + 10, 30, 2, 'rgba(0,0,0,.35)');

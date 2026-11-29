@@ -120,6 +120,8 @@ export interface Upgrade {
 }
 export interface Twist {
   id: string;
+  /** ulaşım twist'i: yalnız bu sabah yolu sahnelerinde gelir, paneli karakterin kendi aracında geçer */
+  rides?: string[];
   who?: PersonaId;
   sc: string;
   meta: string;
@@ -263,7 +265,11 @@ export interface MornFactor {
   eff: string;
   fx: MornFx;
 }
-export const COMMUTE = COMMUTE_ as unknown as { ride: Record<string, Ride>; factors: MornFactor[] };
+export const COMMUTE = COMMUTE_ as unknown as {
+  ride: Record<string, Ride>;
+  factors: MornFactor[];
+  eve: { public: string[]; car: string[] };
+};
 export const MORN: Record<string, MornFactor> = Object.fromEntries(COMMUTE.factors.map((f) => [f.id, f]));
 /** Karakterin ulaşımı (yoksa metrobüs). */
 export const rideOf = (persona: string): Ride => COMMUTE.ride[persona] ?? COMMUTE.ride.serkan;

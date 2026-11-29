@@ -9,6 +9,7 @@ import {
   MORN,
   rideOf,
   rideText,
+  COMMUTE,
 } from '../data';
 import { Save } from './save';
 
@@ -78,9 +79,33 @@ export function morningShort(persona = 'pinar'): CutPanel[] {
  * (Cuma: hafta sonu kapanışı).
  */
 const EVE = (sc: string) => EVENING.filter((p) => p.sc === sc);
-export function eveningList(friday: boolean, twist?: Twist | null): CutPanel[] {
-  const tw: CutPanel[] = twist ? [{ sc: twist.sc, meta: twist.meta, t: twist.t, q: twist.q }] : [];
-  return [...EVE('inbox'), ...EVE('turnike'), ...tw, ...(friday ? EVENING_FRI : EVE('home'))];
+export function eveningList(friday: boolean, twist?: Twist | null, persona = 'pinar'): CutPanel[] {
+  // eve dönüş karakterin kendi aracında (Cenk: "akşam da herkes metrobüsle dönmesin"); ulaşım twist'i
+  // (müdürle aynı kapı, uyuyakalma) varsa dönüş panelini o doldurur
+  const ride = rideOf(persona),
+    rideName = ride.meta.split(' · ')[1] ?? ride.arac.toLocaleUpperCase('tr'),
+    pool = COMMUTE.eve[ride.sc === 'traffic' ? 'car' : 'public'],
+    eve: CutPanel = {
+      sc: ride.sc,
+      meta: '18:40 · ' + rideName,
+      t: rideText(pool[Save.data.day % pool.length], ride),
+    };
+  // 4 panel (az oku, çok oyna): mail → dönüş (araç) → twist → yatak; ulaşım twist'i dönüşün yerini alırsa
+  // turnike geri gelir
+  const mid: CutPanel[] = !twist
+    ? [...EVE('turnike'), eve]
+    : twist.rides
+      ? [
+          ...EVE('turnike'),
+          {
+            sc: ride.sc,
+            meta: twist.meta.replace('METROBÜS', rideName),
+            t: rideText(twist.t, ride),
+            q: twist.q,
+          },
+        ]
+      : [eve, { sc: twist.sc, meta: twist.meta, t: twist.t, q: twist.q }];
+  return [...EVE('inbox'), ...mid, ...(friday ? EVENING_FRI : EVE('home'))];
 }
 
 /** "Ara sahneler: kapalı" ayarı (prototiple aynı anahtar: of_skip). */

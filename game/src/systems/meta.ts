@@ -1,4 +1,4 @@
-import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist } from '../data';
+import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import type { Rng } from './rng';
 import type { SaveData } from './save';
 
@@ -77,7 +77,8 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
 
 /** Akşam twist'i: dünküyle aynı olmayan; %60 ihtimalle personaya özel olanlardan (her karaktere özel hikâye). */
 export function pickTwist(persona: string, lastTwist: string | null, rng: Rng): Twist {
-  const ok = (x: Twist) => x.id !== lastTwist,
+  const sc = rideOf(persona).sc,
+    ok = (x: Twist) => x.id !== lastTwist && (!x.rides || x.rides.includes(sc)),
     own = TWISTS.filter((x) => x.who === persona && ok(x)),
     pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x));
   return own.length && rng.next() < 0.6 ? rng.pick(own) : rng.pick(pool);

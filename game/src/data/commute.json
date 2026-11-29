@@ -171,5 +171,17 @@
         "dmg": 0.92
       }
     }
-  ]
+  ],
+  "eve": {
+    "public": [
+      "{ICINDE} sabahki yüzler. Aynı insanlar, iki kat yorgun.",
+      "{ARAC} yine dolu. Herkes aynı maili düşünüyor, kimse açmıyor.",
+      "Eve dönüş: sabahki yol, ters yönde, iki kat uzun."
+    ],
+    "car": [
+      "E-5 kilit. Navigasyon \"en hızlı yol bu\" dedi. İnanmadın.",
+      "Trafikte durdun. Yandaki arabada da bir müdür iç çekiyordu.",
+      "Eve dönüş: sabahki yol, ters yönde, iki kat uzun."
+    ]
+  }
 }
