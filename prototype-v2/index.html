@@ -1078,7 +1078,7 @@ function updShots(dt){
     if(s.k==='latte'){s.t+=dt;if(s.t>=s.T){s.dead=1;burst(S.ps,s.tx,s.ty,'splash',s.ty+8);query(s.tx,s.ty,s.r,e=>hitEnemy(e,s.dmg,e.x-s.tx,e.y-s.ty,'latte'));S.fx.push({k:'ring',x:s.tx,y:s.ty,R:s.r,t:0,c:'#dff4ff'});}}
     else{if(s.boom&&!s.back&&s.life<s.L/2){s.back=1;s.hit=new Set();}if(s.back){const dx=S.p.x-s.x,dy=S.p.y-12-s.y,d=Math.hypot(dx,dy)||1;s.vx=dx/d*190;s.vy=dy/d*190;if(d<8){s.dead=1;continue;}}
       if(s.spin)s.rot+=dt*14;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(s.life<=0&&!s.back){s.dead=1;continue;}if(s.life<-3){s.dead=1;continue;}
-      if(s.bub){let hitOne=null;query(s.x,s.y,4,e=>{if(!hitOne)hitOne=e;});if(hitOne){s.dead=1;if(Math.random()<.2){floatText(s.x,s.y-10,'Sonra bakarız','#b9bec8');}else{query(s.x,s.y,s.R,e=>hitEnemy(e,s.dmg,e.x-s.x,e.y-s.y,'hallederiz'));S.fx.push({k:'ring',x:s.x,y:s.y,R:s.R,t:0,c:'#ffffff'});if(Math.random()<.25)floatText(s.x,s.y-12,'Hallettik','#5be0a3');}}continue;}
+      if(s.bub){let hitOne=null;query(s.x,s.y,4,e=>{if(!hitOne)hitOne=e;});if(hitOne){s.dead=1;if(Math.random()<.2){floatText(s.x,s.y-10,'Sonra bakarız','#b9bec8');}else{query(s.x,s.y,s.R,e=>hitEnemy(e,s.dmg,e.x-s.x,e.y-s.y,'hallederiz'));S.fx.push({k:'ring',x:s.x,y:s.y,R:s.R,t:0,c:'#ffffff'});if(Math.random()<.1)floatText(s.x,s.y-12,'Hallettik','#5be0a3');}}continue;}
       query(s.x,s.y,3,e=>{if(s.dead||s.hit.has(e))return;s.hit.add(e);hitEnemy(e,s.dmg,s.vx,s.vy,s.w||'atas');if(--s.pierce<=0)s.dead=1;});}}
   S.shots=S.shots.filter(s=>!s.dead);
   {const p=S.p;for(const b of S.beams){b.t+=dt;b.tick-=dt;if(b.tick<=0){b.tick=.09;const ca=Math.cos(b.a),sa=Math.sin(b.a),ox=p.x,oy=p.y-12;
@@ -1175,9 +1175,9 @@ function update(dt){const p=S.p,hp0=p.hp;if(S.slowmo>0){S.slowmo-=dt;dt*=.3;}S.r
 function hash(a,b){let h=Math.imul(a,374761393)+Math.imul(b,668265263);h=Math.imul(h^(h>>>13),1274126177);return(h^(h>>>16))>>>0;}
 // Ofis zemini: 32 px halı karolar + IT dekoru. Yerleşim, Phaser'daki systems/office.ts ile aynı (hash'e bağlı, deterministik).
 const OFFICE_D=96;
-// Her 3. hücre satırı koridor (mobilyasız, açık halı). Spawn çevresi (tabela) boş.
+// Her 3. hücre satırı koridor (mobilyasız, açık halı). Tabelanın hücresi (-1,-1) boş.
 const isCorridor=j=>((j%3)+3)%3===1;
-function officeProps(i,j){if((i===0||i===-1)&&(j===0||j===-1))return [];if(isCorridor(j))return [];const h=hash(i,j),k=h%12,ox=i*OFFICE_D+8+((h>>>4)%18),oy=j*OFFICE_D+30+((h>>>12)%30);
+function officeProps(i,j){if(i===-1&&j===-1)return [];if(isCorridor(j))return [];const h=hash(i,j),k=h%12,ox=i*OFFICE_D+8+((h>>>4)%18),oy=j*OFFICE_D+30+((h>>>12)%30);
   const extra=(h>>>20)%3===0?[['pplant',ox+82,oy-4]]:[];
   if(k<=4)return [['pdesk',ox+18,oy],['pchair',ox+20,oy+16],['pdesk',ox+56,oy],['pchair',ox+54,oy+16],...extra];
   if(k===5)return [['floorRaised',ox,oy],['prack',ox+8,oy],['prack',ox+24,oy],['prack',ox+40,oy]];
@@ -1402,7 +1402,7 @@ const EVENING=[
   {sc:'inbox',meta:'18:00 · GELEN KUTUSU (1.311)',t:'17:58\'de Genel Müdür\'den "Yarın sabah ilk iş" maili. Okumadan kapatıyorsun. Okundu bilgisi gitti bile.'},
   {sc:'cay',meta:'18:01 · ÇAY OCAĞI',t:'Murat Bey bardakları yıkıyor. "Yarın yine gel evladım. Gelirsin, biliyorum."'},
   {sc:'turnike',meta:'18:03 · TURNİKE',t:'Kart ilk seferde okuyor. Anlatıcı: "Sistemin tek güvenilir anı, seni dışarı bıraktığı andır."'},
-  {sc:'escal',meta:'18:45 · ZİNCİRLİKUYU',t:'Yürüyen merdiven çalışıyor. Yukarı doğru. Sen aşağı ineceksin.'},
+  {sc:'escal',meta:'18:45 · ÜNALAN',t:'Yürüyen merdiven çalışıyor. Yukarı doğru. Sen aşağı ineceksin.'},
   {sc:'metro',meta:'19:40 · AVCILAR',t:'Yağmur başlıyor. Şemsiyen ofiste. Şemsiyeler plazaların doğal yaşam alanıdır.'},
   {sc:'home',meta:'23:50 · YATAK',t:'Alarmı 05:40\'a kuruyorsun. Sonra 05:45\'e. Sonra 05:50\'ye.'},
   {sc:'black',meta:'',t:'Anlatıcı: "Ve döngü tamamlandı. Biyologlar bu davranışı göç olarak sınıflandırır. İnsan kaynakları ise kariyer olarak."',alarm:1},
@@ -1434,14 +1434,14 @@ function drawCut(dt){if(!cut)return;cut.t+=dt;const c=cut.list[cut.i];cg.imageSm
 
 
 /* ---------------- metrobüs tutorial (playable) ---------------- */
-const SAYY=['Arkaya ilerleyelim!','Ayağıma bastın.','İnecek var mı?','Kapı kapı!','Çantanı önüne al.','Zincirlikuyu\'da iniyorum, dur.','Bu sefer de doldu.','Kimin teri bu?'];
+const SAYY=['Arkaya ilerleyelim!','Ayağıma bastın.','İnecek var mı?','Kapı kapı!','Çantanı önüne al.','Ünalan\'da iniyorum, dur.','Bu sefer de doldu.','Kimin teri bu?'];
 const TUT_DOOR=430,TUT_Y=36;
 function startTutorial(){initAudio();['title','pick','cut','over','pause','levelup','shop'].forEach(hide);newGame();S.tut={ph:0,sayT:2};S.scale=0;S.spawnT=1e9;S.events=[];S.crowd=[];
   const sprs=['dakika','guard','kidemli','hediye','torpilli','fikir','m55'];const r=seeded(7);
   for(let x=34;x<TUT_DOOR-20;x+=11){const n=1+Math.floor(r()*3);for(let k=0;k<n;k++){const y=-30+r()*60;if(Math.abs(x)<20&&Math.abs(y)<14)continue;S.crowd.push({type:'yolcu',spr:sprs[Math.floor(r()*sprs.length)],x,y,hx:x,hy:y,r:6,anim:0,ph:r()*TAU,face:r()<.5?-1:1,flash:0,sc:1});}}
   $('hud').hidden=false;$('dayChip').textContent='EĞİTİM';$('tutSkip').hidden=false;updateKit();
   $('hint').textContent='☝️ Parmağını sürükle · Kapıya kadar ilerle →';$('hint').classList.remove('off');
-  banner('06:20 · METROBÜS','Zincirlikuyu\'da inmen lazım. Kapı sağda. Aradaki 140 kişi bunu bilmiyor.');}
+  banner('06:20 · METROBÜS','Ünalan\'da inmen lazım. Kapı sağda. Aradaki 140 kişi bunu bilmiyor.');}
 function tutStep(dt){const p=S.p,T=S.tut;p.y=clamp(p.y,-TUT_Y,TUT_Y);
   for(const c of S.crowd){const dx=p.x-c.x,dy=(p.y-c.y)*1.3,d=Math.hypot(dx,dy);if(d<9&&d>.01){const pu=(9-d);p.x+=dx/d*pu*.55;p.y+=dy/d*pu*.4;c.x-=dx/d*pu*.45;c.y-=dy/d*pu*.3;c.face=dx<0?-1:1;}
     c.x+=(c.hx-c.x)*Math.min(1,dt*.8);c.y+=(c.hy-c.y)*Math.min(1,dt*.8);c.y=clamp(c.y,-TUT_Y,TUT_Y);}
@@ -1450,12 +1450,12 @@ function tutStep(dt){const p=S.p,T=S.tut;p.y=clamp(p.y,-TUT_Y,TUT_Y);
   if(T.ph===0&&p.x>140){T.ph=1;for(let i=0;i<7;i++){const e=spawn('zombie',p.x+60+i*14,-28+Math.random()*56);e.spd*=.8;}$('hint').classList.add('off');
     banner('UYUYAN YOLCULAR UYANDI','Saldırı otomatik. Sen sadece yürü ve onlara yaklaşma.');playerSay(persona==='pinar'?'Kulaklığım nerede?!':'Evladım bir yer verin, belim.');}
   if(T.ph===1&&S.en.length===0){T.ph=2;p.xp=p.xpNext;banner('TERFİ!','Her seviyede bir kart seç. Silahlar ve yetenekler birikir.');}
-  if(T.ph===2&&!S.choosing&&p.level>1){T.ph=3;banner('ZİNCİRLİKUYU','Kapı açılıyor. 3 saniye. Koş.');}
+  if(T.ph===2&&!S.choosing&&p.level>1){T.ph=3;banner('ÜNALAN','Kapı açılıyor. 3 saniye. Koş.');}
   if(T.ph<3&&p.x>TUT_DOOR-16){p.x=TUT_DOOR-16;if(!T.shut){T.shut=1;playerSay(persona==='pinar'?'Kapı açılmıyor, önce şu zombiler.':'Durakta değiliz daha evladım.');}}
   if(T.ph>=3&&p.x>=TUT_DOOR-6){tutDone(true);}}
 function tutDone(reached){if(!S||!S.tut)return;S.over=true;hide('levelup');hide('pause');$('tutSkip').hidden=true;$('hint').textContent='☝️ Parmağını sürükle ve yürü · Saldırı otomatik';$('hint').classList.add('off');
   SV.seenTut=true;save();$('hud').hidden=true;
-  const rest=MORNING.slice(3);if(reached)rest.unshift({sc:'metro',meta:'07:55 · ZİNCİRLİKUYU',t:'Kapıdan fırlatıldın. Ceketinin bir düğmesi metrobüste kaldı. Anlatıcı: "Her sabah biraz eksik inersin. Buna kariyer denir."'});
+  const rest=MORNING.slice(3);if(reached)rest.unshift({sc:'metro',meta:'07:55 · ÜNALAN',t:'Kapıdan fırlatıldın. Ceketinin bir düğmesi metrobüste kaldı. Anlatıcı: "Her sabah biraz eksik inersin. Buna kariyer denir."'});
   if(skipCuts)startRun();else playCut(rest,false,startRun);}
 function drawBus(g,cx,cy){g.fillStyle='#14172a';g.fillRect(0,0,LW,LH);const top=Math.round(-50-cy),bot=Math.round(50-cy);
   g.fillStyle='#0d1022';g.fillRect(0,top-34,LW,30);for(let i=0;i<14;i++){const x=((i*53-S.rt*90-cx*.2)%(LW+60)+LW+60)%(LW+60)-30;g.fillStyle=i%3?'#ffd84d':'#ff9a5a';g.fillRect(Math.round(x),top-24+(i%3)*6,8,2);}
