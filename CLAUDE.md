@@ -100,6 +100,7 @@ Testlerde sabit süre bütçesi kullanma: 17:55 Müdürü saati durdurabilir, g�
 
 **Kod**
 - Her değişiklikten sonra `npm run check`; yeşil olmadan teslim etme.
+- **Test ederken ses yok** (Cenk'i çok rahatsız ediyor): `?test`/`?silent` modunda oyun sessizdir (`Audio.silent`), Chromium'a `--mute-audio`. Tarayıcı/simülatörde oyunu açınca önce `of_mute=1`, iş bitince sekmeyi kapat.
 - Klasöre özel kurallar: `prototype-v2/CLAUDE.md`, `game/CLAUDE.md` (o klasörde çalışırken otomatik yüklenir).
 
 ## 6. Verilmiş kararlar

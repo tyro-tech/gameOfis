@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright');
-(async()=>{const b=await chromium.launch();const pg=await b.newPage({...devices['iPhone 14 Pro'],deviceScaleFactor:2});
+(async()=>{const b=await chromium.launch({args:['--mute-audio']});const pg=await b.newPage({...devices['iPhone 14 Pro'],deviceScaleFactor:2});
 const errs=[];pg.on('pageerror',e=>errs.push('PAGE '+e.message+' '+(e.stack||'').split('\n')[1]));pg.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_TUNNEL'))errs.push(m.text())});
 await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForTimeout(800);await pg.screenshot({path:'t_title.png'});
 await pg.click('#startBtn');await pg.waitForTimeout(200);await pg.click('#pickGo');await pg.waitForTimeout(300);

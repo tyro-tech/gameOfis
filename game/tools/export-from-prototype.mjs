@@ -13,7 +13,7 @@ const out = resolve('public/assets');
 const dataOut = resolve('src/data');
 mkdirSync(out, { recursive: true });
 mkdirSync(dataOut, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--mute-audio'] });
 const page = await browser.newPage();
 await page.goto('file://' + src);
 await page.waitForTimeout(600);

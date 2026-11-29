@@ -9,7 +9,7 @@ const atlas = JSON.parse(readFileSync(resolve('public/assets/sprites.json'), 'ut
 const png = 'data:image/png;base64,' + readFileSync(resolve('public/assets/sprites.png')).toString('base64');
 const out = resolve('public/icons');
 mkdirSync(out, { recursive: true });
-const b = await chromium.launch();
+const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage();
 const res = await pg.evaluate(
   async ({ png, frames }) => {

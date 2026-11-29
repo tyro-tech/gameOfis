@@ -80,6 +80,9 @@ const LEADB = [69, 72, 76, 72, 69, 72, 76, 79, 68, 71, 76, 71, 68, 71, 76, 80];
 
 class AudioEngine {
   private ac: AudioContext | null = null;
+  /** tüm osilatör sesleri buradan geçer; test modunda (?test / ?silent) kazanç 0: testler Mac'ten ses çalmaz */
+  private master: GainNode | null = null;
+  readonly silent = typeof location !== 'undefined' && /[?&](test|silent)\b/.test(location.search);
   private game: Phaser.Game | null = null;
   private track: { name: Track; snd: Phaser.Sound.BaseSound } | null = null;
   private last: Partial<Record<Sfx, number>> = {};
@@ -127,8 +130,14 @@ class AudioEngine {
   /** Phaser'ın ses bağlamını bağla (Boot'ta bir kez). */
   attach(game: Phaser.Game) {
     this.game = game;
+    if (this.silent) game.sound.setMute(true); // dosyalı efekt ve müzik de sessiz (Cenk: test ederken ses yok)
     const sm = game.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
     this.ac = sm.context ?? null;
+    if (this.ac) {
+      this.master = this.ac.createGain();
+      this.master.gain.value = this.silent ? 0 : 1;
+      this.master.connect(this.ac.destination);
+    }
     // iOS sesi ancak bir kullanıcı dokunuşundan sonra açar: her dokunuşta (gerekirse) sesi uyandır
     const wake = () => {
       if (this.ac && this.ac.state !== 'running' && !this.muted && !document.hidden)
@@ -160,7 +169,7 @@ class AudioEngine {
     g.gain.setValueAtTime(v, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
     o.connect(g);
-    g.connect(ac.destination);
+    g.connect(this.master ?? ac.destination);
     o.start(t0);
     o.stop(t0 + d + 0.02);
   }
@@ -244,7 +253,7 @@ class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
     s.connect(f);
     f.connect(g);
-    g.connect(ac.destination);
+    g.connect(this.master ?? ac.destination);
     s.start(t);
     s.stop(t + 0.05);
   }

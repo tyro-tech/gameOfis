@@ -38,7 +38,7 @@ const errs = [];
 const b =
   ENGINE === 'webkit'
     ? await webkit.launch()
-    : await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+    : await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 console.log('motor:', ENGINE);
 try {
   const pg = await b.newPage(
@@ -854,6 +854,12 @@ try {
     }
     return window.__ofisData.Audio.played;
   });
+  // test modunda hiçbir ses Mac'ten duyulmamalı (Cenk): osilatörler sıfır kazançtan, Phaser sesleri sessizde
+  const quiet = await pg.evaluate(() => ({
+    silent: window.__ofisData.Audio.silent,
+    phaserMute: window.__ofis.sound.mute,
+  }));
+  ok(quiet.silent && quiet.phaserMute, `test modunda ses kapalı (${JSON.stringify(quiet)})`);
   const NEED_SFX = ['hit', 'pick', 'lvl', 'boom', 'zap', 'pickup', 'hurt'];
   ok(
     NEED_SFX.every((k) => snd[k] > 0),
