@@ -1,7 +1,10 @@
 // OF!İŞ service worker: çevrimdışı oynanabilsin.
-// Sayfa (index.html) önce ağdan (güncelleme gelsin), yoksa önbellekten; diğer her şey (adı hash'li JS, atlas, font)
-// önce önbellekten. Önbellek adı değişince eski önbellek silinir.
-const CACHE = 'ofis-v1';
+// Adı hash'li dosyalar (Vite çıktısı: index-AbC123xy.js, hit-4fZDZDwS.wav, font) değişmez → önce önbellekten.
+// Adı sabit olanlar (sayfa, sprite atlası, ikonlar, ses) önce ağdan, ağ yoksa önbellekten: yeni çizim/ikon
+// telefona hemen gelsin (2026-11-30: atlas önce önbellekten geliyordu, eski Pınar görünüyordu).
+// Önbellek adı değişince eski önbellek silinir.
+const CACHE = 'ofis-v2';
+const HASHED = /-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -21,13 +24,15 @@ const put = (req, res) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => put(req, res))
-        .catch(() => caches.match(req).then((m) => m || caches.match('./'))),
-    );
+  if (HASHED.test(new URL(req.url).pathname)) {
+    e.respondWith(caches.match(req).then((m) => m || fetch(req).then((res) => put(req, res))));
     return;
   }
-  e.respondWith(caches.match(req).then((m) => m || fetch(req).then((res) => put(req, res))));
+  e.respondWith(
+    fetch(req)
+      .then((res) => put(req, res))
+      .catch(() =>
+        caches.match(req).then((m) => m || (req.mode === 'navigate' ? caches.match('./') : Response.error())),
+      ),
+  );
 });
