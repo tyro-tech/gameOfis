@@ -61,9 +61,11 @@ try {
         const banners = [],
           evoSeen = [];
         G.events.on('banner', (m) => banners.push({ t: Math.round(G.t), title: m.title }));
+        const startW = Object.keys(G.w);
         const BASE = [
           'latte',
-          'gazete',
+          'faks',
+          'legacy',
           'atas',
           'cay',
           'postit',
@@ -128,6 +130,8 @@ try {
           banners,
           evoSeen,
           murat: G.muratVisits,
+          said: G.speech.said,
+          start: startW,
           muratDropped: dropped.size,
           picked: G.picked,
           probe,
@@ -149,7 +153,7 @@ try {
     EVOS.every((id) => a.evoSeen.includes(id)),
     `6 evrim kartı geldi ve seçildi (${a.evoSeen.join(',')})`,
   );
-  const ALL = ['latte', 'gazete', 'atas', 'postit', 'kase', ...EVOS];
+  const ALL = ['latte', 'faks', 'legacy', 'atas', 'postit', 'kase', ...EVOS];
   const silent = ALL.filter((id) => !(a.stats[id] > 0));
   ok(
     !silent.length,
@@ -176,6 +180,30 @@ try {
   const m = await runDay('mahmut', 7, false);
   console.log(`mahmut t=${m.t} sv=${m.level} ☠${m.kills} silahlar=${m.weapons.join(',')}`);
   ok(m.over && m.win, 'Mahmut günü kazanarak bitirdi');
+  ok(m.stats.faks > 0, `Mahmut'un Faks Makinesi hasar verdi (${m.stats.faks})`);
+  ok(m.said >= 20, `kahraman konuştu (${m.said} replik)`);
+
+  // --- Gedikli İbo ve Hallederiz Serkan ---
+  const ibo = await runDay('ibo', 11, false);
+  console.log(
+    `ibo    t=${ibo.t} sv=${ibo.level} ☠${ibo.kills} silahlar=${ibo.weapons.join(',')} replik=${ibo.said}`,
+  );
+  ok(ibo.over && ibo.win, 'İbo günü kazanarak bitirdi');
+  ok(ibo.stats.legacy > 0, `Legacy Kod hasar verdi (${ibo.stats.legacy})`);
+  const ser = await runDay('serkan', 13, false);
+  console.log(
+    `serkan t=${ser.t} sv=${ser.level} ☠${ser.kills} silahlar=${ser.weapons.join(',')} replik=${ser.said}`,
+  );
+  ok(ser.over && ser.win, 'Serkan günü kazanarak bitirdi');
+  ok(
+    ser.start.join(',') === 'kartvizit,hallederiz',
+    `Serkan Kartvizit + Hallederiz ile başladı (${ser.start})`,
+  );
+  ok(ser.stats.hallederiz > 0 && ser.stats.kartvizit > 0, `Hallederiz ve Kartvizit hasar verdi`);
+  ok(
+    !a.weapons.includes('hallederiz') && !m.weapons.includes('hallederiz'),
+    'Hallederiz başka personaya gelmedi',
+  );
 
   // Determinizm: aynı seed aynı sonucu vermeli
   const m2 = await runDay('mahmut', 7, false);

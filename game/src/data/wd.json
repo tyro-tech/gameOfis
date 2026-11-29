@@ -38,43 +38,136 @@
    22
   ]
  },
- "gazete": {
-  "name": "Katlanmış Gazete",
-  "icon": "📰",
+ "faks": {
+  "name": "Faks Makinesi",
+  "icon": "📠",
   "desc": [
-   "Önündeki yaya geniş vuruş, geri iter.",
+   "Cızırtılı faks sesi halka halka yayılır: yakar, geri iter, kısa sersemletir.",
    "Hasar artar.",
-   "Daha sık savurur.",
-   "Arkasına da vurur.",
-   "En geniş yay, en sert vuruş."
+   "Halka genişler.",
+   "Daha sık çeker.",
+   "\"Kâğıt sıkıştı.\" Herkes sıkıştı."
   ],
   "dmg": [
-   16,
-   20,
-   25,
-   30,
-   38
+   9,
+   12,
+   15,
+   19,
+   24
   ],
   "cd": [
-   1,
-   0.95,
-   0.82,
-   0.75,
-   0.65
+   1.5,
+   1.4,
+   1.3,
+   1.15,
+   1
   ],
   "r": [
-   28,
-   30,
-   32,
-   35,
-   40
+   34,
+   37,
+   41,
+   45,
+   50
   ],
-  "back": [
-   0,
-   0,
-   0,
+  "push": [
+   110,
+   115,
+   120,
+   130,
+   140
+  ],
+  "stun": [
+   0.1,
+   0.1,
+   0.15,
+   0.15,
+   0.25
+  ]
+ },
+ "legacy": {
+  "name": "Legacy Kod",
+  "icon": "🍝",
+  "desc": [
+   "Ayak izine spagetti kod bırakır: basan takılır, yavaşlar, hasar alır.",
+   "Hasar artar.",
+   "Kod alanı büyür.",
+   "Kod daha uzun yaşar. Hep yaşar.",
+   "İki yama birden. Kimse dokunamaz, sen de."
+  ],
+  "dmg": [
+   4,
+   5,
+   6,
+   8,
+   10
+  ],
+  "cd": [
+   1.1,
    1,
-   1
+   0.95,
+   0.9,
+   0.8
+  ],
+  "r": [
+   18,
+   20,
+   23,
+   25,
+   28
+  ],
+  "life": [
+   3,
+   3.5,
+   4,
+   4.5,
+   5
+  ],
+  "n": [
+   1,
+   1,
+   1,
+   1,
+   2
+  ]
+ },
+ "hallederiz": {
+  "name": "\"Hallederiz\"",
+  "icon": "🤝",
+  "only": "serkan",
+  "desc": [
+   "En yakına söz balonu fırlatır, isabette patlar. %20 ihtimalle \"sonra bakarız\" olur.",
+   "Hasar artar.",
+   "+1 balon.",
+   "Patlama büyür, daha sık.",
+   "+1 balon. Söz verdi, bir kısmını tuttu."
+  ],
+  "dmg": [
+   14,
+   17,
+   21,
+   26,
+   32
+  ],
+  "cd": [
+   1.4,
+   1.3,
+   1.2,
+   1.1,
+   0.95
+  ],
+  "n": [
+   1,
+   1,
+   2,
+   2,
+   3
+  ],
+  "r": [
+   16,
+   18,
+   20,
+   22,
+   26
   ]
  },
  "atas": {

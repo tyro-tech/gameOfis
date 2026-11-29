@@ -45,6 +45,12 @@ export class UIScene extends Phaser.Scene {
       backgroundColor: '#00000088',
       padding: { x: 8, y: 3 },
     });
+    this.add.text(56, 64, '🦅 24 · KARTAL YUVASI', {
+      fontFamily: FONT_BODY,
+      fontSize: '11px',
+      fontStyle: '800',
+      color: '#e6b422',
+    });
     this.add.text(14, 64, `${['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]}`, {
       fontFamily: FONT_PIX,
       fontSize: '13px',

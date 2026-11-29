@@ -11,6 +11,7 @@ Stack: Phaser 3.90 + Vite 5 + TypeScript 5 (strict). Komutlar kökten: `npm run 
 - `systems/weapons.ts` — `WEAPONS[kind](scene, id, levelIdx, dt)`, `kind = WD[id].base ?? id` (evrimler temelinkini kullanır). `IMPLEMENTED` terfi havuzunu filtreler.
 - `systems/projectiles.ts` — mermi (`shots`), ışın (`beams`), post (`posts`): simülasyonda güncellenir, sprite yalnızca çizim. Mermiyi tween ile uçurma (level-up'ta donmaz, test edilemez).
 - `systems/progression.ts` — `rollOptions` / `applyChoice` (terfi kartı + evrim), saf fonksiyon, birim testli.
+- `systems/speech.ts` — kahraman replikleri (QUIP/REPLY, durum tetikleyicileri, tekrar önleme). `systems/office.ts` — halı zemin, koridorlar, IT dekoru, Kartal Yuvası tabelası (prototipteki `officeProps` ile aynı yerleşim).
 - `systems/pickups.ts` — yerdeki eşyalar (çay, simit, toplu mail, zarf), düşüş şansı, etki. `systems/npcs.ts` — Murat Bey (gel, iki çay bırak, git).
 - `systems/events.ts` — `EventTimeline` (`EVENTS` verisi); eylemler `GameScene.runEvent`'te, banner `events.emit('banner')` → `UIScene`.
 - `systems/save.ts` — şema prototiple aynı, anahtar `of_save_phaser_v1`. `data/index.ts` — JSON'lara tipler.
@@ -22,14 +23,14 @@ Stack: Phaser 3.90 + Vite 5 + TypeScript 5 (strict). Komutlar kökten: `npm run 
 
 ## Port durumu
 
-Yapıldı: hareket (sürükle + WASD), kamera/zoom, düşman takibi + itişme + temas hasarı + wob, XP + terfi kartları + pasifler + Özlük Hakları etkileri, saat, kazan/kaybet, prim, konuşma balonları. **11 silah + 6 evrim** (Ice Latte, Gazete, Ataş, Çay/Semaver, Post-it, Kaşe, Yaka Kartı/Yönetici Kartı, Kartvizit/Altın Kartvizit, Excel/Pivot Tablo, Lazer/Projeksiyon, LinkedIn/Viral Post), evrim kartı, **olay zaman çizelgesi** (banner, yalaka halkası, reply-all fırtınası, gün sonu), banner. **Murat Bey** (2 ziyaret, iki çay, balon) ve **pickup'lar** (çay +30 / `mod==='murat'` +60, simit +60, toplu mail, zarf; nadir düşüş). Seed'li RNG, sabit adım, headless test.
+Yapıldı: hareket (sürükle + WASD), kamera/zoom, düşman takibi + itişme + temas hasarı + wob, XP + terfi kartları + pasifler + Özlük Hakları etkileri, saat, kazan/kaybet, prim, konuşma balonları. **11 silah + 6 evrim** (Ice Latte, Gazete, Ataş, Çay/Semaver, Post-it, Kaşe, Yaka Kartı/Yönetici Kartı, Kartvizit/Altın Kartvizit, Excel/Pivot Tablo, Lazer/Projeksiyon, LinkedIn/Viral Post), evrim kartı, **olay zaman çizelgesi** (banner, yalaka halkası, reply-all fırtınası, gün sonu), banner. **Murat Bey** (2 ziyaret, iki çay, balon) ve **pickup'lar** (çay +30 / `mod==='murat'` +60, simit +60, toplu mail, zarf; nadir düşüş). Seed'li RNG, sabit adım, headless test. **4 persona** (Pınar, Mahmut/Faks, İbo/Legacy Kod, Serkan/Kartvizit + Hallederiz), personaya özel silah (`only`), **kahraman replikleri**, **IT ofisi** (Kartal Yuvası).
 
 Eksik (öncelik sırasıyla; ayrıntı `docs/PORT-PLAN.md`):
 3. Özel düşman AI'ları: dakika (dondurma), bot/fikir (puan çalma), torpilli (zırh var, AI yok), kıdemli, hediye, onay zinciri; `pickType`'ta 240+ tipler kapalı
 4. Bosslar: Kuyruk, Çan Eğrisi, Bedo (öğrenme — `hit()`'te `wid` hazır), GM, 17:55 + intro kartı, ekran dışı oklar, isim plakaları
 5. `CutScene` sahnesi (`EVENTS[].mid` şu an atlanıyor)
 6. Meta: gün kuralları (`mod`), twistler, sabah özeti, Hafta Sonu/dükkân, kart yenileme; kısa mesai (`quick`)
-7. Metrobüs eğitimi, müzik/sfx, oyuncu repliği (`QUIP`)
+7. Metrobüs eğitimi, müzik/sfx
 8. Capacitor iOS paketi, safe-area, haptics, PWA
 
 ## Kod kuralları

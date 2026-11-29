@@ -52,7 +52,7 @@ export function updateNpcs(s: GameScene, dt: number) {
         n.t = 0;
         addPick(s, 'cay', n.x + n.face * 8, n.y);
         addPick(s, 'cay', n.x - n.face * 4, n.y + 6);
-        s.say(n, 'Evladım, çayın!', 2.4);
+        s.say(n, 'Evladım, çayın!', 2.4, 'npc');
       }
     } else if (n.st === 'drop') {
       if (n.t > WAIT) n.st = 'out';

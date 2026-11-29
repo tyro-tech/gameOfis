@@ -17,7 +17,7 @@ import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
 import EVENTS_ from './events.json';
 
-export type PersonaId = 'pinar' | 'mahmut';
+export type PersonaId = 'pinar' | 'mahmut' | 'ibo' | 'serkan';
 export interface Persona {
   lakap: string;
   name: string;
@@ -25,7 +25,13 @@ export interface Persona {
   hp: number;
   spd: number;
   start: string;
+  /** ikinci başlangıç silahı (Serkan: hallederiz) */
+  start2?: string;
   xpMul: number;
+  /** silah bekleme çarpanı (İbo .9) */
+  cdMul?: number;
+  /** puan toplama menzili çarpanı (Serkan 1.4) */
+  magnet?: number;
   dmgTaken: number;
   revive?: number;
   txt: string;
@@ -37,6 +43,8 @@ export interface Weapon {
   desc: string[];
   evo?: number;
   base?: string;
+  /** yalnızca bu personanın kart havuzuna girer (hallederiz → serkan) */
+  only?: string;
   dmg: number[];
   cd?: number[];
   n?: number[];
@@ -108,6 +116,8 @@ export interface DayEvent {
   R?: number;
   time?: string;
   quote?: string;
+  /** olaydan sonra kahramanın tepkisi (QUIP anahtarı, ör. ev_halka) */
+  q?: string;
 }
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;

@@ -143,5 +143,113 @@
   "m55": [
    "Ben 17:30'da paltomu giydim zaten."
   ]
+ },
+ "ibo": {
+  "zombie": [
+   "Ben de böyleydim. Sonra kahve makinesini tamir ettim."
+  ],
+  "yalaka": [
+   "Övgüyle bug kapanmıyor."
+  ],
+  "wa": [
+   "Bildirimleri kapattım. 2014'te."
+  ],
+  "mail": [
+   "Spam klasörüne kural yazdım. Sen de girdin."
+  ],
+  "cal": [
+   "Takvimim \"derin çalışma\" ile dolu. Yalan ama dolu."
+  ],
+  "dakika": [
+   "Senin bir dakikan bir sprint sürüyor."
+  ],
+  "bot": [
+   "Kaynak kodunu bilen biri var: ben."
+  ],
+  "kuyruk": [
+   "Queue overflow. Kimse dinlemedi."
+  ],
+  "bedo": [
+   "Seni eğiten veride benim kodum var.",
+   "Sen hallüsinasyon görüyorsun, ben 20 yıldır."
+  ],
+  "gm": [
+   "Sistem çökünce beni arayacaksınız."
+  ],
+  "torpilli": [
+   "Senin yetkini ben verdim. Geri de alırım."
+  ],
+  "kidemli": [
+   "Senin yazdığın kodu hâlâ ben ayakta tutuyorum."
+  ],
+  "fikir": [
+   "Git log yalan söylemez."
+  ],
+  "onay": [
+   "Onaya ihtiyacım yok, prod şifresi bende."
+  ],
+  "hediye": [
+   "Doğum günü botunu ben yazdım."
+  ],
+  "can": [
+   "Dağılım normal değil, veri kirli."
+  ],
+  "m55": [
+   "\"Kısa bir şey\" = hotfix. Biliyorum."
+  ]
+ },
+ "serkan": {
+  "zombie": [
+   "Abi kendine gel, hallederiz."
+  ],
+  "yalaka": [
+   "Amatör. Ben müdürün annesini tanıyorum."
+  ],
+  "wa": [
+   "Grubu ben kurdum abi."
+  ],
+  "mail": [
+   "Beni CC'den çıkarma da ne yaparsan yap."
+  ],
+  "cal": [
+   "O toplantıya yerime birini yollarım."
+  ],
+  "dakika": [
+   "Dakikam yok abi, bağlantım var."
+  ],
+  "bot": [
+   "Seni de müşteriye satarız."
+  ],
+  "kuyruk": [
+   "Ben kuyruğa girmem, tanıdık var."
+  ],
+  "bedo": [
+   "Seninle de bir projemiz olur.",
+   "Abi seni de faturaya yazarız."
+  ],
+  "gm": [
+   "Abi geçen hafta beraber kahve içtik ya."
+  ],
+  "torpilli": [
+   "Dayın kim? Ortak tanıdığımız çıkar."
+  ],
+  "kidemli": [
+   "Abi tecrübe güzel ama hız lazım."
+  ],
+  "fikir": [
+   "O fikir zaten benimdi, sunumda gördün."
+  ],
+  "onay": [
+   "İmzayı ben alırım, sen bekleme."
+  ],
+  "hediye": [
+   "Ben 50 koyarım, adımı başa yaz."
+  ],
+  "can": [
+   "Ben zaten üst %10'dayım, slaytta öyle."
+  ],
+  "m55": [
+   "Kısa bir şey mi? Yarın sabah hallederiz."
+  ]
  }
 }

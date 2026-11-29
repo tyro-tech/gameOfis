@@ -22,7 +22,7 @@ describe('rollOptions', () => {
     expect(o.some((x) => x.kind === 'evo')).toBe(false);
   });
   it('6 silah varken yeni silah gelmez; evrim silahları havuza girmez', () => {
-    const w = { latte: 1, gazete: 1, atas: 1, cay: 1, postit: 1, kase: 1 };
+    const w = { latte: 1, faks: 1, atas: 1, cay: 1, postit: 1, kase: 1 };
     const r = new Rng(5);
     for (let i = 0; i < 200; i++)
       for (const o of rollOptions({ w: { ...w }, pas: {} }, r, ALL))
@@ -43,6 +43,27 @@ describe('rollOptions', () => {
       { kind: 'heal', amt: 40 },
       { kind: 'heal', amt: 999 },
     ]);
+  });
+});
+
+describe('personaya özel silah', () => {
+  it("hallederiz yalnızca Serkan'a gelir", () => {
+    const r = new Rng(4);
+    let serkan = 0;
+    for (let i = 0; i < 300; i++) {
+      expect(
+        rollOptions({ w: { latte: 1 }, pas: {} }, r, ALL, 'pinar').some(
+          (o) => o.kind === 'w' && o.id === 'hallederiz',
+        ),
+      ).toBe(false);
+      if (
+        rollOptions({ w: { latte: 1 }, pas: {} }, r, ALL, 'serkan').some(
+          (o) => o.kind === 'w' && o.id === 'hallederiz',
+        )
+      )
+        serkan++;
+    }
+    expect(serkan).toBeGreaterThan(0);
   });
 });
 

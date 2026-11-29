@@ -24,10 +24,11 @@ export const MAX_LV = 5;
  * 3 kart. Kurallar:
  * - Silah sv5 + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
  * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
- * - Ağırlık: sahip olunan silah 2,2 · pasif 1,6 · evrim pasifini tamamlayan yeni pasif 2 · diğer 1.
+ * - Ağırlık: sahip olunan silah 2,2 · pasif 1,6 · evrim pasifini tamamlayan yeni pasif 2 · personaya özel yeni silah 2,5 · diğer 1.
+ * - `only` alanlı silahlar yalnızca o personaya gelir.
  * - Havuz biterse: Simit Molası (40) ve 3. sırada Yıllık İzin (tam can).
  */
-export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>): Option[] {
+export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, persona?: string): Option[] {
   const out: Option[] = [];
   for (const v of EVOS)
     if ((l.w[v.w] ?? 0) >= MAX_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
@@ -36,9 +37,11 @@ export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>): Opt
   const wc = Object.keys(l.w).length;
   for (const id in WD) {
     if (WD[id].evo || !implemented.has(id)) continue;
+    if (WD[id].only && WD[id].only !== persona) continue;
     if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
     const lv = l.w[id] ?? 0;
-    if (lv < MAX_LV && (lv || wc < MAX_WEAPONS)) pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 : 1 });
+    if (lv < MAX_LV && (lv || wc < MAX_WEAPONS))
+      pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 : WD[id].only ? 2.5 : 1 });
   }
   for (const id in PD) {
     const lv = l.pas[id] ?? 0;

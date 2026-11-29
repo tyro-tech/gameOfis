@@ -11,13 +11,17 @@ import {
   updateShots,
   updateBeams,
   updatePosts,
+  updatePuddles,
   syncProjectiles,
   type Shot,
   type Beam,
   type Post,
+  type Puddle,
 } from '../systems/projectiles';
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
+import { Speech } from '../systems/speech';
+import { Office } from '../systems/office';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -81,7 +85,7 @@ export interface Player {
   revive: number;
 }
 export interface Fx {
-  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain';
+  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring';
   x: number;
   y: number;
   R?: number;
@@ -155,6 +159,10 @@ export class GameScene extends Phaser.Scene {
   shots: Shot[] = [];
   beams: Beam[] = [];
   posts: Post[] = [];
+  /** Legacy Kod birikintileri */
+  puddles: Puddle[] = [];
+  speech!: Speech;
+  private office!: Office;
   orbit: { x: number; y: number }[] = [];
   orbitA = 0;
   fx: Fx[] = [];
@@ -191,7 +199,8 @@ export class GameScene extends Phaser.Scene {
       bosses: [],
       gems: [],
       bank: 0,
-      w: { [P.start]: 1 },
+      w: P.start2 ? { [P.start]: 1, [P.start2]: 1 } : { [P.start]: 1 },
+      puddles: [],
       pas: {},
       wt: {},
       stats: {},
@@ -241,7 +250,8 @@ export class GameScene extends Phaser.Scene {
     this.recompute();
     this.p.hp = this.p.maxHp;
     this.cameras.main.setBackgroundColor(0x29233a);
-    this.drawFloor();
+    this.office = new Office(this);
+    this.speech = new Speech(this);
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
     this.cameras.main.startFollow(this.ps, true, 1, 1);
@@ -275,33 +285,14 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setZoom(k);
   }
 
-  drawFloor() {
-    // Sonsuz karo zemin: kamerayla birlikte kaydırılan TileSprite
-    const g = this.make.graphics({}, false);
-    g.fillStyle(0x29233a)
-      .fillRect(0, 0, 32, 32)
-      .fillStyle(0x2d2738)
-      .fillRect(16, 0, 16, 16)
-      .fillRect(0, 16, 16, 16);
-    g.generateTexture('floor', 32, 32);
-    g.destroy();
-    const ts = this.add.tileSprite(0, 0, 2048, 2048, 'floor').setDepth(-1e6);
-    this.events.on('postupdate', () => {
-      const c = this.cameras.main;
-      ts.setPosition(c.midPoint.x, c.midPoint.y);
-      ts.tilePositionX = c.midPoint.x;
-      ts.tilePositionY = c.midPoint.y;
-    });
-  }
-
   recompute() {
     const p = this.p,
       L = (id: string) => this.pas[id] || 0,
       P = PERSONA[this.persona];
-    p.cdMul = Math.pow(0.92, L('espresso'));
+    p.cdMul = Math.pow(0.92, L('espresso')) * (P.cdMul ?? 1);
     p.spd = P.spd * (1 + 0.1 * L('ayakkabi')) * (1 + 0.05 * Save.up('yol'));
     p.regen = 0.3 * L('tepsi') + 0.1 * Save.up('yemek');
-    p.magnet = 26 * (1 + 0.35 * L('linkedin')) * (1 + 0.12 * Save.up('premium'));
+    p.magnet = 26 * (1 + 0.35 * L('linkedin')) * (1 + 0.12 * Save.up('premium')) * (P.magnet ?? 1);
     p.areaMul = 1 + 0.12 * L('monitor');
     p.dmgMul = (1 + 0.12 * L('terfi')) * (1 + 0.06 * Save.up('prim'));
     p.dtk = P.dmgTaken * (1 - 0.04 * Save.up('kidem'));
@@ -419,6 +410,7 @@ export class GameScene extends Phaser.Scene {
         break;
     }
     if (ev.title) this.banner(ev.title, ev.sub ?? '');
+    if (ev.q) this.speech.quip(ev.q, 1.6, 0.85);
   }
   banner(title: string, sub: string, danger = false) {
     this.events.emit('banner', { title, sub, danger } satisfies BannerMsg);
@@ -523,6 +515,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.p.kills++;
+    if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v = Math.max(1, Math.round(e.xp * (1 + this.t / 900)));
     const o = this.add
       .rectangle(e.x, e.y - 4, 3, 5, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff)
@@ -573,7 +566,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
-    const p = this.p;
+    const p = this.p,
+      hp0 = p.hp;
     this.rt += dt;
     this.t += dt * this.scale_;
     for (const ev of this.timeline.due(this.t)) {
@@ -631,6 +625,7 @@ export class GameScene extends Phaser.Scene {
     updateShots(this, dt);
     updateBeams(this, dt);
     updatePosts(this, dt);
+    updatePuddles(this, dt);
     this.updEnemies(dt);
     this.updGems(dt);
     updatePicks(this, dt);
@@ -641,6 +636,7 @@ export class GameScene extends Phaser.Scene {
     this.fx = this.fx.filter((f) => f.t < f.T);
     if (p.hurt > 0) p.hurt -= dt;
     this.chatter(dt);
+    this.speech.step(dt, hp0);
     // ölüm / seviye
     if (p.hp <= 0) {
       if (p.revive > 0) {
@@ -763,25 +759,30 @@ export class GameScene extends Phaser.Scene {
     this.gems = this.gems.filter((g) => !g.got);
   }
 
-  /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. */
-  say(e: Speaker, text: string, t = 2.6) {
+  /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, düşman kâğıt. */
+  say(e: Speaker, text: string, t = 2.6, style: 'enemy' | 'hero' | 'npc' = 'enemy') {
     for (const b of this.bubbles)
       if (b.e === e) {
         b.txt.destroy();
         b.t = -1;
       }
     this.bubbles = this.bubbles.filter((b) => b.t > 0);
+    const bg = style === 'hero' ? '#5be0a3' : style === 'npc' ? '#ffd84d' : '#f7f4ea',
+      ink = style === 'hero' ? '#0e2a1d' : '#1b1724';
     const txt = this.add
       .text(e.x, e.y - 36, text, {
         fontFamily: 'Rubik',
         fontSize: '6px',
-        color: '#1b1724',
-        backgroundColor: '#f7f4ea',
+        fontStyle: style === 'hero' ? '600' : '400',
+        color: ink,
+        backgroundColor: bg,
         padding: { x: 3, y: 2 },
         resolution: 4,
+        wordWrap: { width: 120 },
+        align: 'center',
       })
       .setOrigin(0.5, 1)
-      .setDepth(2e6);
+      .setDepth(style === 'hero' ? 2e6 + 1 : 2e6);
     this.bubbles.push({ e, t, txt });
   }
 
@@ -794,7 +795,10 @@ export class GameScene extends Phaser.Scene {
       if (vis.length && this.bubbles.length < 3) {
         const e = this.rng.pick(vis),
           L = SAY[e.type];
-        if (L) this.say(e, this.rng.pick(L));
+        if (L) {
+          this.say(e, this.rng.pick(L));
+          this.speech.reply(e.type);
+        }
       }
     }
     for (const b of this.bubbles) {
@@ -846,6 +850,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(p.y)
       .setAlpha(p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1);
     this.drawFx();
+    this.office.update(this.time.now);
   }
 
   /** Silah efektleri tek bir Graphics katmanına çizilir. */
@@ -860,6 +865,25 @@ export class GameScene extends Phaser.Scene {
         R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul;
       g.fillStyle(0xc0392b, aura === 'semaver' ? 0.16 : 0.1);
       g.fillEllipse(p.x, p.y - 8, R * 2, R * 1.6);
+      // halka kenarında dönen çay buharı (prototipteki gibi): alan silahı açıkça görünsün
+      const n = aura === 'semaver' ? 26 : 16,
+        sp = aura === 'semaver' ? 1.6 : 1.1;
+      for (let k = 0; k < n; k++) {
+        const a = this.rt * sp + (k * Math.PI * 2) / n;
+        g.fillStyle(k % 3 ? 0xc0392b : 0xff9a7a, 1).fillRect(
+          Math.round(p.x + Math.cos(a) * R),
+          Math.round(p.y - 8 + Math.sin(a) * R * 0.8),
+          1,
+          1,
+        );
+      }
+      g.lineStyle(1, 0xc0392b, 0.35).strokeEllipse(p.x, p.y - 8, R * 2, R * 1.6);
+    }
+    // Legacy Kod birikintileri
+    for (const c of this.puddles) {
+      const a = Math.min(1, (c.life - c.t) / 0.6);
+      g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
+      for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, 1, 1);
     }
     // ışınlar
     for (const b of this.beams) {
@@ -892,6 +916,11 @@ export class GameScene extends Phaser.Scene {
       } else if (f.k === 'ring') {
         g.lineStyle(1, f.c ?? 0xdff4ff, a);
         g.strokeEllipse(f.x, f.y, R * 2 * (0.3 + f.t / f.T), R * 1.4 * (0.3 + f.t / f.T));
+      } else if (f.k === 'fring') {
+        const u = Math.min(1, f.t / f.T);
+        g.fillStyle(0x9fd8b0, (1 - u) * 0.25).fillEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
+        g.lineStyle(2, 0x9fd8b0, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
+        g.lineStyle(1, 0xe9f5ec, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u * 0.82, R * 1.6 * u * 0.82);
       } else if (f.k === 'stamp') {
         g.lineStyle(2, 0xd63a52, a);
         g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
@@ -915,15 +944,18 @@ export class GameScene extends Phaser.Scene {
   openLevelUp() {
     this.choosing = true;
     this.joy = null;
-    this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED);
+    this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
     this.events.emit('levelup', this.options);
   }
   choose(o: Option) {
     if (!this.choosing) return;
     const r = applyChoice({ w: this.w, pas: this.pas }, o);
-    if (r.evo) this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
-    else if (o.kind === 'p') this.recompute();
+    if (r.evo) {
+      this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
+      this.speech.quip('evo', 0.5);
+    } else if (o.kind === 'p') this.recompute();
     else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
+    if (o.kind !== 'evo' && this.rng.next() < 0.3) this.speech.quip('lvl', 0.4);
     this.pendingLv--;
     this.choosing = false;
     this.options = [];

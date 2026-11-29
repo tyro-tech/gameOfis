@@ -47,16 +47,19 @@ export function applyPick(s: GameScene, k: PickKind) {
     const h = s.mod === 'murat' ? 60 : 30;
     p.hp = Math.min(p.maxHp, p.hp + h);
     s.floatText(p.x, p.y - 30, `+${h} çay`, '#ff9a7a');
-    // TODO(dilim 7): quip('cay', .2, .5)
+    s.speech.quip('cay', 0.2, 0.5);
   } else if (k === 'simit') {
     p.hp = Math.min(p.maxHp, p.hp + 60);
     s.floatText(p.x, p.y - 30, '+60 simit', '#e9c46a');
+    s.speech.quip('simit', 0.2, 0.6);
   } else if (k === 'mailpick') {
     for (const g of s.gems) g.mag = true;
     s.floatText(p.x, p.y - 30, 'Toplu mail!', '#a9d8ff');
+    s.speech.quip('mail', 0.2, 0.6);
   } else if (k === 'zarf') {
     s.pendingLv += 1;
     s.floatText(p.x, p.y - 30, 'İkramiye!', '#ffc94d');
+    s.speech.quip('zarf', 0.3, 0.8);
   }
 }
 

@@ -1,6 +1,6 @@
 import { WD } from '../data';
 import type { GameScene, Enemy } from '../scenes/GameScene';
-import { addPost, addShot } from './projectiles';
+import { addPost, addPuddle, addShot } from './projectiles';
 
 /**
  * Silah davranışları — prototipteki updWeapons() (v2-game.js 413–436) birebir.
@@ -44,20 +44,76 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
-  // Katlanmış Gazete: önüne (sv4+ arkaya da) geniş yay
-  gazete(s, id, i) {
+  // Faks Makinesi (Mahmut): cızırtılı ses halkası — yakar, geri iter, kısa sersemletir
+  faks(s, id, i) {
     const W = WD[id],
       p = s.p;
     if (s.wt[id] > 0) return;
     const R = num(W.r, i) * p.areaMul,
-      dirs = [p.face];
-    if (num(W.back, i)) dirs.push(-p.face);
-    for (const dir of dirs) {
-      s.query(p.x + dir * R * 0.45, p.y - 8, R * 0.75, (e) => {
-        if (Math.sign(e.x - p.x) === dir || Math.abs(e.x - p.x) < 6)
-          s.hit(e, num(W.dmg, i), dir, 0, 'gazete');
+      push = num(W.push, i),
+      stun = num(W.stun, i);
+    s.query(p.x, p.y - 8, R, (e) => {
+      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, 'faks');
+      if (!e.boss && !e.line) {
+        const dx = e.x - p.x,
+          dy = e.y - p.y,
+          L = Math.hypot(dx, dy) || 1;
+        e.kbx += (dx / L) * push;
+        e.kby += (dy / L) * push;
+        e.stun = Math.max(e.stun || 0, stun);
+      }
+    });
+    s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3 });
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Legacy Kod (İbo): ayak izine spagetti kod birikintisi — basan takılır (yavaşlar), 0,4 sn'de bir hasar alır
+  legacy(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    for (let k = 0; k < num(W.n, i); k++) {
+      const a = s.rng.next() * TAU,
+        off = k ? 10 : 0;
+      addPuddle(s, {
+        x: p.x + Math.cos(a) * off,
+        y: p.y + Math.sin(a) * off * 0.6,
+        R: num(W.r, i) * p.areaMul,
+        life: num(W.life, i),
+        dmg: num(W.dmg, i),
       });
-      s.addFx({ k: 'arc', x: p.x, y: p.y - 12, R, T: 0.25, dir });
+    }
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // "Hallederiz" (yalnızca Serkan): en yakınlara söz balonu; isabette patlar, %20 "Sonra bakarız"
+  hallederiz(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const ts = s.nearest(p.x, p.y, num(W.n, i), 150);
+    if (!ts.length) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    for (const t of ts) {
+      const a = Math.atan2(t.y - 8 - (p.y - 14), t.x - p.x);
+      addShot(s, {
+        k: 'hbub',
+        w: 'hallederiz',
+        x: p.x,
+        y: p.y - 14,
+        vx: Math.cos(a) * 130,
+        vy: Math.sin(a) * 130,
+        life: 1.3,
+        dmg: num(W.dmg, i),
+        r: num(W.r, i) * p.areaMul,
+        pierce: 1,
+        hit: new Set(),
+        rot: 0,
+      });
     }
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;

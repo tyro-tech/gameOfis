@@ -6,7 +6,7 @@ import type { GameScene } from '../scenes/GameScene';
  * Hepsi simülasyon adımında güncellenir (tween yok); sprite'lar yalnızca çizim içindir ve sync()'te konumlanır.
  */
 export interface Shot {
-  k: 'latte' | 'atas' | 'kv' | 'altinkv';
+  k: 'latte' | 'atas' | 'kv' | 'altinkv' | 'hbub';
   /** silah kimliği (istatistik, Bedo öğrenmesi) */
   w: string;
   x: number;
@@ -57,6 +57,46 @@ export interface Post {
   spr?: Phaser.GameObjects.Sprite;
 }
 
+/** Legacy Kod birikintisi: süre boyunca içindekileri yavaşlatır ve 0,4 sn'de bir vurur. */
+export interface Puddle {
+  x: number;
+  y: number;
+  R: number;
+  t: number;
+  life: number;
+  tick: number;
+  dmg: number;
+  /** spagetti çizimi: göreli piksel noktaları (bir kez üretilir) */
+  dots: [number, number, number][];
+}
+export function addPuddle(s: GameScene, q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg'>) {
+  const dots: [number, number, number][] = [];
+  for (let k = 0; k < 7; k++) {
+    let x = (s.rng.next() - 0.5) * q.R * 1.5,
+      y = (s.rng.next() - 0.5) * q.R;
+    for (let j = 0; j < 8; j++) {
+      x += Math.cos(k + j * 1.3) * 2;
+      y += Math.sin(k * 2 + j) * 1.2;
+      dots.push([Math.round(x), Math.round(y), k % 3 ? 0xe9c46a : 0xc98f2a]);
+    }
+  }
+  s.puddles.push({ ...q, t: 0, tick: 0, dots });
+  if (s.puddles.length > 40) s.puddles.splice(0, s.puddles.length - 40);
+}
+export function updatePuddles(s: GameScene, dt: number) {
+  for (const c of s.puddles) {
+    c.t += dt;
+    c.tick -= dt;
+    if (c.tick > 0) continue;
+    c.tick = 0.4;
+    s.query(c.x, c.y - 4, c.R, (e) => {
+      s.hit(e, c.dmg, 0, 0, 'legacy', true);
+      e.slow = Math.max(e.slow || 0, 0.5);
+    });
+  }
+  s.puddles = s.puddles.filter((c) => c.t < c.life);
+}
+
 export function addShot(s: GameScene, shot: Omit<Shot, 'spr'>): Shot {
   const spr = s.add.sprite(shot.x, shot.y, 'sp', `${shot.k}_0`).setDepth(1e5).setOrigin(0.5);
   const full = { ...shot, spr } as Shot;
@@ -80,6 +120,29 @@ export function updateShots(s: GameScene, dt: number) {
           ty = sh.ty!;
         s.query(tx, ty, sh.r!, (e) => s.hit(e, sh.dmg, e.x - tx, e.y - ty, 'latte'));
         s.addFx({ k: 'ring', x: tx, y: ty, R: sh.r!, T: 0.25, c: 0xdff4ff });
+      }
+      continue;
+    }
+    if (sh.k === 'hbub') {
+      // söz balonu: düz uçar, ilk değdiği yerde patlar; %20 "Sonra bakarız" (hiçbir şey olmaz)
+      sh.x += sh.vx! * dt;
+      sh.y += sh.vy! * dt;
+      sh.life! -= dt;
+      if (sh.life! <= 0) {
+        sh.dead = true;
+        continue;
+      }
+      let touched = false;
+      s.query(sh.x, sh.y, 4, () => (touched = true));
+      if (!touched) continue;
+      sh.dead = true;
+      if (s.rng.next() < 0.2) s.floatText(sh.x, sh.y - 10, 'Sonra bakarız', '#b9bec8');
+      else {
+        const x = sh.x,
+          y = sh.y;
+        s.query(x, y, sh.r!, (e) => s.hit(e, sh.dmg, e.x - x, e.y - y, 'hallederiz'));
+        s.addFx({ k: 'ring', x, y, R: sh.r!, T: 0.25, c: 0xffffff });
+        if (s.rng.next() < 0.1) s.floatText(x, y - 12, 'Hallettik', '#5be0a3');
       }
       continue;
     }
@@ -177,7 +240,8 @@ export function syncProjectiles(s: GameScene) {
         x = p.x + (sh.tx! - p.x) * u,
         y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * 18;
       sh.spr.setPosition(Math.round(x), Math.round(y)).setFlipX(Math.floor(u * 8) % 2 === 0);
-    } else {
+    } else if (sh.k === 'hbub') sh.spr.setPosition(Math.round(sh.x), Math.round(sh.y));
+    else {
       sh.spr
         .setPosition(Math.round(sh.x), Math.round(sh.y))
         .setRotation(Math.round(sh.rot! / (Math.PI / 4)) * (Math.PI / 4));
