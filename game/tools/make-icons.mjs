@@ -1,90 +1,108 @@
-// PWA / ana ekran ve iOS ikonlarını kapak resminden üretir (public/icons/*.png + iOS AppIcon).
-// Kullanım: node tools/make-icons.mjs   (önce: npm run game:export ile atlas güncel olsun)
-// İkon: kapak resminin (src/art/keyart.ts, başlık ekranıyla aynı kod) kule kırpması — yanan 24. kat ve
-// "24" tabelası, önde Ice Latte Pınar ve EYT Mahmut. Tam sayı ölçek, yumuşatma yok.
+// Uygulama / PWA / sekme ikonları: public/icons/*.png + iOS AppIcon. Kullanım: node tools/make-icons.mjs
+// Tasarım (2026-11-30, Cenk "favicon, app resmi güzel olsun"): ikon küçükte okunmalı → tek odak, yüksek kontrast.
+// Post-it sarısı zemin + Ice Latte Pınar'ın büstü (ui/heroArt.ts, mesai başı cut-in'iyle aynı çizim) + sağ üstte
+// "OF!" konuşma balonu. Sekme ikonu (favicon) yalnızca balon: 16–32 px'te büst seçilmez. Tam sayı ölçek, yumuşatma yok.
 import { chromium } from 'playwright';
-import { transformWithEsbuild } from 'vite';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { build } from 'esbuild';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const atlas = JSON.parse(readFileSync(resolve('public/assets/sprites.json'), 'utf8'));
-const png = 'data:image/png;base64,' + readFileSync(resolve('public/assets/sprites.png')).toString('base64');
-const src = resolve('src/art/keyart.ts');
-const { code: keyart } = await transformWithEsbuild(readFileSync(src, 'utf8'), src, {
-  loader: 'ts',
+const { outputFiles } = await build({
+  stdin: {
+    contents: `export { heroBust, HERO_W, HERO_H } from './src/ui/heroArt.ts';
+               export { ptext } from '../shared/cutscenes.js';`,
+    resolveDir: resolve('.'),
+    loader: 'ts',
+  },
+  bundle: true,
   format: 'iife',
-  globalName: 'KA',
+  globalName: 'ART',
+  write: false,
 });
 const out = resolve('public/icons');
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage();
-await pg.addScriptTag({ content: keyart });
-const res = await pg.evaluate(
-  async ({ png, frames }) => {
-    const { KA_H, KA_SKY_TOP, keyArtLayout, drawKeyArt } = window.KA;
-    const img = new Image();
-    img.src = png;
-    await img.decode();
-    // sahne 1× (ikon kırpması ana kuleyi ortalar)
-    const L = keyArtLayout(320),
-      art = document.createElement('canvas');
-    art.width = L.w;
-    art.height = KA_H;
-    drawKeyArt(art.getContext('2d'), L);
-    const { x0, x1 } = L.tower,
-      mid = Math.round((x0 + x1 + 12) / 2), // tabela sağda: biraz sağa kaydır
-      floor = 121; // kırpmanın alt kenarı (kaldırım)
-    const sprite = (g, name, cx, feet, flip) => {
-      const f = frames[name].frame;
-      g.save();
-      g.translate(cx, feet - f.h);
-      if (flip) {
-        g.scale(-1, 1);
-        g.drawImage(img, f.x, f.y, f.w, f.h, -f.w / 2, 0, f.w, f.h);
-      } else g.drawImage(img, f.x, f.y, f.w, f.h, -f.w / 2, 0, f.w, f.h);
-      g.restore();
-    };
-    // size: kenar (px), view: kırpılan sanat pikseli (yaklaşık; tam sayı ölçeğe yuvarlanır)
-    const make = (size, view) => {
-      const k = Math.max(1, Math.round(size / view)),
-        n = Math.ceil(size / k);
-      const crop = document.createElement('canvas');
-      crop.width = crop.height = n;
-      const g = crop.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      g.fillStyle = KA_SKY_TOP;
-      g.fillRect(0, 0, n, n);
-      const left = mid - Math.floor(n / 2),
-        top = floor - n;
-      g.drawImage(art, -left, -top);
-      // önde iki kahraman, kulenin önünde sırt sırta
-      sprite(g, 'pinar_idle_0', n / 2 - 13, n - 2, true);
-      sprite(g, 'mahmut_idle_0', n / 2 + 13, n - 2, false);
-      const c = document.createElement('canvas');
-      c.width = c.height = size;
-      const o = c.getContext('2d');
-      o.imageSmoothingEnabled = false;
-      o.drawImage(crop, Math.floor((size - n * k) / 2), Math.floor((size - n * k) / 2), n * k, n * k);
-      return c.toDataURL('image/png');
-    };
-    return {
-      // büyükler: kule tepesi (kartal) + 24. kat + kahramanlar; küçükler: kahramanlar daha iri
-      i192: make(192, 96),
-      i512: make(512, 128),
-      m512: make(512, 160), // maskable: içerik ortadaki %80'de kalsın
-      apple: make(180, 90),
-      ios: make(1024, 128),
-    };
-  },
-  { png, frames: atlas.frames },
-);
+await pg.addScriptTag({ content: outputFiles[0].text });
+const res = await pg.evaluate(() => {
+  const { heroBust, HERO_W, HERO_H, ptext } = window.ART;
+  const N = 80; // sanat pikseli kenarı
+  /** "OF!" balonu (sol alt kuyruklu), sol üst köşesi (x, y) */
+  const bubble = (g, x, y) => {
+    const w = 31,
+      h = 17;
+    g.fillStyle = '#15171c';
+    g.fillRect(x + 1, y, w - 2, h);
+    g.fillRect(x, y + 1, w, h - 2);
+    g.fillRect(x + 3, y + h, 6, 2);
+    g.fillRect(x + 2, y + h + 2, 3, 2);
+    g.fillStyle = '#ffffff';
+    g.fillRect(x + 2, y + 1, w - 4, h - 2);
+    g.fillRect(x + 1, y + 2, w - 2, h - 4);
+    g.fillRect(x + 4, y + h - 1, 4, 2);
+    g.fillRect(x + 3, y + h + 1, 1, 1);
+    ptext(g, 'OF!', x + 4, y + 4, '#d63a52', 2);
+  };
+  const art = (withBust) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = N;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    // zemin: post-it sarısı, altta koyu sarı çapraz bant (derinlik), ince ışık çizgileri
+    g.fillStyle = '#ffd84d';
+    g.fillRect(0, 0, N, N);
+    g.fillStyle = '#f2b93a';
+    for (let y = 0; y < N; y++) g.fillRect(0, y, Math.max(0, y - 34), 1);
+    g.fillStyle = '#ffe98a';
+    for (let i = 0; i < 6; i++) g.fillRect(4 + i * 3, 6 + i * 3, 2, 1);
+    if (withBust) {
+      const { canvas } = heroBust('pinar');
+      g.drawImage(canvas, Math.round((N - HERO_W) / 2) - 6, N - HERO_H + 6);
+    }
+    return c;
+  };
+  const scaled = (src, size, pad = 0) => {
+    const k = Math.floor((size * (1 - 2 * pad)) / src.width),
+      c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = '#ffd84d';
+    g.fillRect(0, 0, size, size);
+    const s = src.width * k,
+      o = Math.floor((size - s) / 2);
+    g.drawImage(src, o, o, s, s);
+    return c.toDataURL('image/png');
+  };
+  const full = art(true);
+  bubble(full.getContext('2d'), 46, 3);
+  // sekme ikonu: yalnızca balon, 32×32 sanat pikseli
+  const fav = document.createElement('canvas');
+  fav.width = fav.height = 32;
+  const fg = fav.getContext('2d');
+  fg.fillStyle = '#ffd84d';
+  fg.fillRect(0, 0, 32, 32);
+  bubble(fg, 0, 5);
+  // maskable: içerik ortadaki güvenli %80'de kalsın → %10 kenar payı
+  return {
+    i192: scaled(full, 192),
+    i512: scaled(full, 512),
+    m512: scaled(full, 512, 0.1),
+    apple: scaled(full, 180),
+    ios: scaled(full, 1024),
+    fav32: scaled(fav, 32),
+    fav16: scaled(fav, 16),
+    preview: scaled(full, 640),
+  };
+});
 await b.close();
 const save = (name, url) => writeFileSync(resolve(out, name), Buffer.from(url.split(',')[1], 'base64'));
 save('icon-192.png', res.i192);
 save('icon-512.png', res.i512);
 save('maskable-512.png', res.m512);
 save('apple-touch-icon.png', res.apple);
+save('favicon-32.png', res.fav32);
+save('favicon-16.png', res.fav16);
 // iOS uygulama ikonu (Xcode 14+: tek 1024 px, saydamlıksız)
 const iosSet = resolve('ios/App/App/Assets.xcassets/AppIcon.appiconset');
 mkdirSync(iosSet, { recursive: true });
@@ -100,4 +118,7 @@ writeFileSync(
     2,
   ) + '\n',
 );
-console.log('icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon}.png + iOS AppIcon');
+if (process.env.PREVIEW) writeFileSync(process.env.PREVIEW, Buffer.from(res.preview.split(',')[1], 'base64'));
+console.log(
+  'icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon,favicon-32,favicon-16}.png + iOS AppIcon',
+);
