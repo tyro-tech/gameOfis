@@ -1,0 +1,171 @@
+{
+ "zombie": {
+  "hp": 12,
+  "spd": 16,
+  "dmg": 8,
+  "r": 7,
+  "xp": 1,
+  "spr": "zombie"
+ },
+ "yalaka": {
+  "hp": 7,
+  "spd": 24,
+  "dmg": 5,
+  "r": 6,
+  "xp": 1,
+  "spr": "yalaka"
+ },
+ "wa": {
+  "hp": 8,
+  "spd": 21,
+  "dmg": 5,
+  "r": 6,
+  "xp": 1,
+  "spr": "wa",
+  "wob": 1
+ },
+ "mail": {
+  "hp": 9,
+  "spd": 31,
+  "dmg": 6,
+  "r": 6,
+  "xp": 2,
+  "spr": "mail",
+  "wob": 1
+ },
+ "cal": {
+  "hp": 40,
+  "spd": 13,
+  "dmg": 12,
+  "r": 8,
+  "xp": 4,
+  "spr": "cal"
+ },
+ "dakika": {
+  "hp": 22,
+  "spd": 22,
+  "dmg": 3,
+  "r": 7,
+  "xp": 3,
+  "spr": "dakika",
+  "freeze": 1
+ },
+ "bot": {
+  "hp": 14,
+  "spd": 30,
+  "dmg": 4,
+  "r": 6,
+  "xp": 2,
+  "spr": "bot",
+  "thief": 1
+ },
+ "kseg": {
+  "hp": 55,
+  "spd": 0,
+  "dmg": 8,
+  "r": 7,
+  "xp": 2,
+  "spr": "kseg",
+  "seg": 1
+ },
+ "torpilli": {
+  "hp": 30,
+  "spd": 20,
+  "dmg": 9,
+  "r": 7,
+  "xp": 4,
+  "spr": "torpilli",
+  "armor": 0.4
+ },
+ "kidemli": {
+  "hp": 90,
+  "spd": 8,
+  "dmg": 10,
+  "r": 8,
+  "xp": 6,
+  "spr": "kidemli",
+  "aura": 34
+ },
+ "fikir": {
+  "hp": 16,
+  "spd": 34,
+  "dmg": 4,
+  "r": 6,
+  "xp": 3,
+  "spr": "fikir",
+  "thief": 1,
+  "flee": 1
+ },
+ "onay": {
+  "hp": 28,
+  "spd": 22,
+  "dmg": 7,
+  "r": 6,
+  "xp": 2,
+  "spr": "onay"
+ },
+ "hediye": {
+  "hp": 26,
+  "spd": 40,
+  "dmg": 0,
+  "r": 7,
+  "xp": 5,
+  "spr": "hediye",
+  "collect": 1
+ },
+ "can": {
+  "hp": 1800,
+  "spd": 14,
+  "dmg": 16,
+  "r": 14,
+  "xp": 90,
+  "spr": "can",
+  "boss": 1,
+  "sc": 1.2,
+  "name": "ÇAN EĞRİSİ"
+ },
+ "m55": {
+  "hp": 900,
+  "spd": 26,
+  "dmg": 12,
+  "r": 8,
+  "xp": 60,
+  "spr": "m55",
+  "boss": 1,
+  "sc": 1.3,
+  "name": "17:55 MÜDÜRÜ"
+ },
+ "kuyruk": {
+  "hp": 500,
+  "spd": 17,
+  "dmg": 16,
+  "r": 11,
+  "xp": 40,
+  "spr": "kuyruk",
+  "boss": 1,
+  "sc": 1.5,
+  "name": "YEMEKHANE KUYRUĞU"
+ },
+ "bedo": {
+  "hp": 3500,
+  "spd": 16,
+  "dmg": 14,
+  "r": 13,
+  "xp": 80,
+  "spr": "bedo",
+  "boss": 1,
+  "sc": 1.25,
+  "name": "AI AJAN BEDO"
+ },
+ "gm": {
+  "hp": 5000,
+  "spd": 20,
+  "dmg": 20,
+  "r": 11,
+  "xp": 120,
+  "spr": "gm",
+  "boss": 1,
+  "sc": 1.6,
+  "name": "GENEL MÜDÜR"
+ }
+}

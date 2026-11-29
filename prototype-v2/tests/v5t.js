@@ -1,0 +1,16 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({...devices['iPhone 14 Pro'],deviceScaleFactor:2});
+const errs=[];pg.on('pageerror',e=>errs.push('PAGE '+e.message+' '+(e.stack||'').split('\n')[1]));pg.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_TUNNEL'))errs.push(m.text())});
+await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForTimeout(800);await pg.screenshot({path:'t_title.png'});
+await pg.click('#startBtn');await pg.waitForTimeout(200);await pg.click('#pickGo');await pg.waitForTimeout(300);
+console.log('cut',await pg.evaluate(()=>cut&&cut.list.length+' '+cut.last));
+await pg.evaluate(()=>cutEnd());await pg.waitForTimeout(300);
+console.log('tut',await pg.evaluate(()=>!!(S&&S.tut)+' crowd '+S.crowd.length));
+await pg.evaluate(()=>{for(let f=0;f<20;f++){joy={id:1,ox:200,oy:400,x:260,y:400};update(.05);}joy=null;render();updHUD();});await pg.waitForTimeout(100);await pg.screenshot({path:'t_bus1.png'});
+const r=await pg.evaluate(()=>{const log=[];for(let f=0;f<1600;f++){if(S.over)break;joy={id:1,ox:200,oy:400,x:260,y:400+Math.sin(f/20)*30};update(.05);if(S.choosing){log.push('choose@'+f);choose(rollOptions()[0]);}if(f%100===0)log.push(f+':x'+Math.round(S.p.x)+' ph'+S.tut.ph+' en'+S.en.length);if(f===300){render();}}joy=null;return log;});
+console.log(r.join(' | '));
+await pg.waitForTimeout(400);await pg.screenshot({path:'t_after.png'});
+console.log('state',await pg.evaluate(()=>JSON.stringify({cut:cut&&cut.list.map(c=>c.sc).join(','),seenTut:SV.seenTut})));
+await pg.evaluate(()=>cutEnd());await pg.waitForTimeout(300);console.log('run',await pg.evaluate(()=>!!S&&!S.tut&&!S.over));
+await pg.evaluate(()=>{AC&&AC.resume();});
+console.log('ERR',JSON.stringify(errs.slice(0,8)));await b.close();})();

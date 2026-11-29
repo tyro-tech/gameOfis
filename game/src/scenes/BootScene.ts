@@ -1,0 +1,23 @@
+import Phaser from 'phaser';
+
+// Atlası yükler ve karakter animasyonlarını üretir.
+// Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
+export class BootScene extends Phaser.Scene {
+  constructor() { super('Boot'); }
+  preload() {
+    this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
+  }
+  create() {
+    const names = this.textures.get('sp').getFrameNames();
+    const groups = new Map<string, string[]>();
+    for (const n of names) { const k = n.replace(/_\d+$/, ''); if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(n); }
+    const fps: Record<string, number> = { idle: 6, walk: 10, attack: 16, hit: 12, death: 12 };
+    for (const [k, frames] of groups) {
+      frames.sort((a, b) => +a.split('_').pop()! - +b.split('_').pop()!);
+      const anim = k.split('_')[1];
+      this.anims.create({ key: k, frames: frames.map(f => ({ key: 'sp', frame: f })), frameRate: fps[anim] ?? 8, repeat: anim === 'death' || anim === 'attack' || anim === 'hit' ? 0 : -1 });
+    }
+    // Font yüklenince metinler doğru ölçülsün
+    (document as Document & { fonts?: FontFaceSet }).fonts?.ready.then(() => this.scene.start('Title')) ?? this.scene.start('Title');
+  }
+}

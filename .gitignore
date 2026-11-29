@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+prototype-v2/tests/*.png
+prototype-v2/tests/package*.json
+Claude outputs/

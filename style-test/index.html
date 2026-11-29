@@ -1,0 +1,391 @@
+<title>OF!İŞ Stil Testi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;600;800&display=swap">
+<style>
+/* Layout: single dark "night shift" page; pixel canvases on stacked cards, scene on top. Single dark look by choice. */
+:root{
+  --bg:#121019; --panel:#1c1926; --panel-2:#252133; --line:#332d45;
+  --ink:#f3efe6; --muted:#a39db3; --postit:#ffd84d; --alarm:#ff5d73; --mint:#5be0a3;
+  --f-pixel:'Pixelify Sans','Courier New',monospace; --f-body:'Rubik',system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:6px}
+.logo{font-family:var(--f-pixel);font-weight:700;font-size:48px;line-height:1;letter-spacing:.02em}
+.logo b{color:var(--postit);font-weight:700}
+.sub{margin:0;color:var(--muted);max-width:60ch}
+h2{font-family:var(--f-pixel);font-weight:700;font-size:22px;margin:0;letter-spacing:.02em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-width:100%;border-radius:6px;background:#2a2433}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-family:var(--f-body);font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:9px;padding:8px 12px;min-height:40px;cursor:pointer;touch-action:manipulation}
+.btn.on{background:var(--postit);color:#1b1724;border-color:var(--postit)}
+.btn:focus-visible{outline:2px solid var(--postit);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.who b{font-family:var(--f-pixel);font-size:20px;font-weight:700}
+.who span{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.quote{margin:0;color:#d9d3e6;font-style:italic;min-height:1.5em}
+.state{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.notes{margin:0;padding-left:18px;color:var(--muted);display:grid;gap:4px}
+.notes b{color:var(--ink)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="logo">OF<b>!</b>İŞ</div>
+    <p class="sub">Stil testi: kodla piksel piksel çizilmiş karakterler ve animasyonları. Kartlardaki butonlarla animasyonları tek tek oynat, üstteki sahnede oyun içinde nasıl okunduklarına bak.</p>
+  </header>
+
+  <section class="panel" aria-label="Sahne">
+    <div class="who"><h2>Sahne</h2><span id="sceneLabel">Oyun içi</span></div>
+    <canvas id="scene" aria-label="Oyun sahnesi"></canvas>
+    <div class="row">
+      <button class="btn on" data-mode="play">Oyun içi</button>
+      <button class="btn" data-mode="crowd">Kalabalık testi</button>
+      <button class="btn" id="silBtn" aria-pressed="false">Siluet testi</button>
+    </div>
+  </section>
+
+  <h2>Karakterler</h2>
+  <div class="cards" id="cards"></div>
+
+  <section class="panel">
+    <h2>Neye bakmalı</h2>
+    <ul class="notes">
+      <li><b>Yürüyüş kişiliği:</b> Pınar telefona bakarak seri adımlarla, Mahmut elleri arkada tespihle ağır ağır, zombi bir ayağını sürüyerek, yalaka el ovuşturarak sekerek yürüyor.</li>
+      <li><b>Saldırı:</b> hazırlanma, atış/vuruş ve devam eden hareket ayrı karelerde.</li>
+      <li><b>Siluet testi:</b> karakterler simsiyahken de tanınıyor mu?</li>
+      <li><b>Kalabalık testi:</b> 90 zombinin içinde Pınar yarım saniyede bulunuyor mu?</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+'use strict';
+/* ============ PALETTE ============ */
+const C={
+  ol:'#1a1420', skin:'#f2c29b', skinS:'#d99b74', skinH:'#ffe3c9', blush:'#f2908a', lip:'#c0645a',
+  hair:'#1d1a22', hairH:'#3b3646', mh:'#1f1c24', mhH:'#423d4c', tie:'#ff5d8f',
+  blazer:'#d8c6a4', blazerS:'#b49e7c', top:'#f6f2ea', jeans:'#86a9cf', jeansS:'#6688ad', shoe:'#f4f4f4', sole:'#c2c2c8',
+  tote:'#eadfc4', toteS:'#c9bc9c', blue:'#2f6bff', cupL:'#ffffff', coffee:'#9c6038', milk:'#ecd6b6', straw:'#3fa66b', phone:'#23262e', screen:'#6fc2ff', pod:'#ffffff',
+  grey:'#b3b3b8', greyS:'#8b8b93', must:'#3d342d', shirt:'#a9c6e8', shirtS:'#86a6cc', vest:'#8a5a3a', vestS:'#6b4328', vestH:'#a8744e',
+  trou:'#6c6f7a', trouS:'#545762', brown:'#4a3020', paper:'#ece7da', paperS:'#b9b3a3', print:'#7c7a80', bead:'#e08a1e', beadH:'#ffbf5a', glass:'#bfe3ff', dark:'#26232c',
+  zskin:'#9fbc87', zskinS:'#7b986a', zbag:'#6c8a5d', zhair:'#2b2a2e', suit:'#5c6270', suitS:'#454a56', zshirt:'#d7dac4', ztie:'#a3302f', eyeW:'#f2f5e8', pupil:'#3b1f1f', mouth:'#3a1a1a',
+  ysuit:'#7b4bd6', ysuitS:'#5c35aa', yhair:'#17151c', yhairH:'#4c4a6e', ytie:'#ffd23f', heart:'#ff4f8b', heartH:'#ff9cc0', teeth:'#ffffff', blk:'#111015', blkH:'#4a4752',
+  white:'#ffffff', smear:'#e9eef7', spark:'#ffe066'
+};
+/* ============ PIXEL BUFFER ============ */
+const BW=40, BH=34;
+class Buf{
+  constructor(w=BW,h=BH){this.w=w;this.h=h;this.p=new Array(w*h).fill(null);this.ox=4;this.oy=1;}
+  s(x,y,c){x=Math.round(x+this.ox);y=Math.round(y+this.oy);if(x<0||y<0||x>=this.w||y>=this.h)return;this.p[y*this.w+x]=c;}
+  r(x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.s(x+i,y+j,c);}
+  outline(c){const q=this.p.slice(),w=this.w,h=this.h;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(q[y*w+x])continue;
+    if((x>0&&q[y*w+x-1])||(x<w-1&&q[y*w+x+1])||(y>0&&q[(y-1)*w+x])||(y<h-1&&q[(y+1)*w+x]))this.p[y*w+x]=c;}return this;}
+}
+function line(b,x0,y0,x1,y1,c,t=1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)b.r(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),t,t,c);}
+function blob(b,x,y,w,h,c){b.r(x+1,y,w-2,h,c);b.r(x,y+1,w,h-2,c);}
+const hexCache={};
+function rgb(h){if(hexCache[h])return hexCache[h];const v=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];hexCache[h]=v;return v;}
+function toCanvas(buf,mode){const c=document.createElement('canvas');c.width=buf.w;c.height=buf.h;const g=c.getContext('2d');const id=g.createImageData(buf.w,buf.h);
+  for(let i=0;i<buf.p.length;i++){const col=buf.p[i];if(!col)continue;let v=rgb(col);if(mode==='white')v=col===C.ol?[90,80,110]:[255,255,255];else if(mode==='black')v=[8,6,12];id.data[i*4]=v[0];id.data[i*4+1]=v[1];id.data[i*4+2]=v[2];id.data[i*4+3]=255;}
+  g.putImageData(id,0,0);return c;}
+function leg(b,x,y,lift,col,shoe,sole,len=6){const h=len-lift;b.r(x,y,3,h,col);b.r(x,y+h,4,1,shoe);b.r(x,y+h+1,4,1,sole);}
+
+/* ============ CHARACTERS ============ */
+/* ---- Buzlu Latte Pınar ---- */
+function pinar(b,p){
+  const y=p.bob||0, lean=p.lean||0;
+  // tote bag behind
+  b.r(7+lean,18+y,5,6,C.tote);b.r(7+lean,18+y,5,1,C.toteS);b.s(8+lean,20+y,C.blue);b.s(9+lean,21+y,C.blue);b.s(10+lean,20+y,C.blue);
+  leg(b,13+p.lb[0],24,p.lb[1],C.jeansS,C.sole,C.sole);
+  leg(b,16+p.la[0],24,p.la[1],C.jeans,C.shoe,C.sole);
+  // back arm with cup (several poses)
+  const ba=p.back||'hold';
+  const sx=12+lean, sy=16+y;
+  if(ba==='hold'||ba==='swing'){const hx=10+lean+(p.sw||0), hy=22+y;line(b,sx,sy,hx+1,hy-1,C.blazerS,2);b.r(hx,hy,2,2,C.skin);
+    if(p.cup!==false){b.r(hx-2,hy-3,3,5,C.coffee);b.r(hx-2,hy-3,3,1,C.milk);b.r(hx-2,hy-4,3,1,C.cupL);b.s(hx-1,hy-6,C.straw);b.s(hx-1,hy-5,C.straw);}}
+  else if(ba==='wind'){line(b,sx,sy,9+lean,11+y,C.blazerS,2);b.r(8+lean,9+y,2,2,C.skin);b.r(5+lean,6+y,3,5,C.coffee);b.r(5+lean,6+y,3,1,C.milk);b.r(5+lean,5+y,3,1,C.cupL);b.s(6+lean,3+y,C.straw);b.s(6+lean,4+y,C.straw);}
+  else if(ba==='wind2'){line(b,sx,sy,8+lean,10+y,C.blazerS,2);b.r(7+lean,8+y,2,2,C.skin);b.r(4+lean,5+y,3,5,C.coffee);b.r(4+lean,5+y,3,1,C.milk);b.r(4+lean,4+y,3,1,C.cupL);b.s(5+lean,2+y,C.straw);b.s(5+lean,3+y,C.straw);}
+  else if(ba==='release'){line(b,sx,sy,21,8+y,C.blazerS,2);b.r(22,7+y,2,2,C.skin);}
+  else if(ba==='follow'){line(b,sx,sy,22,17+y,C.blazerS,2);b.r(23,17+y,2,2,C.skin);}
+  // torso
+  b.r(12+lean,15+y,8,9,C.blazer);b.r(12+lean,15+y,1,9,C.blazerS);b.r(15+lean,15+y,2,4,C.top);b.s(15+lean,19+y,C.top);b.r(12+lean,23+y,8,1,C.blazerS);
+  b.s(13+lean,15+y,C.toteS);b.s(13+lean,16+y,C.toteS);b.s(12+lean,17+y,C.toteS);
+  // front arm: phone up to face
+  if(p.front!=='down'){line(b,18+lean,16+y,19+lean,18+y,C.blazer,2);b.r(20+lean,16+y,2,2,C.skin);b.r(21+lean,11+y,2,6,C.heartH);b.s(22+lean,12+y,C.dark);}
+  else{line(b,18+lean,16+y,19+lean,21+y,C.blazer,2);b.r(19+lean,22+y,2,2,C.skin);}
+  // head
+  const hx=11+lean, hy=4+y+(p.headDy||0);
+  b.r(hx-1,hy-4,4,4,C.hair);b.r(hx,hy-5,2,1,C.hair);b.s(hx+2,hy-1,C.tie);b.s(hx+2,hy,C.tie);
+  blob(b,hx,hy,11,11,C.skin);b.r(hx+2,hy+10,7,1,C.skinS);
+  blob(b,hx,hy-1,11,4,C.hair);b.r(hx,hy,3,9,C.hair);b.r(hx+6,hy+2,5,2,C.hair);b.r(hx+3,hy-1,4,1,C.hairH);
+  b.r(hx+3,hy+5,2,2,C.skinS);b.s(hx+3,hy+7,C.pod);
+  const look=p.look?1:0;
+  b.r(hx+8,hy+5+look,1,2-look,C.dark);b.s(hx+9,hy+4+look,C.dark);b.r(hx+5,hy+5+look,1,2-look,C.dark);
+  b.s(hx+9,hy+7,C.blush);b.s(hx+8,hy+8,C.lip);b.s(hx+10,hy+6,C.skinS);
+  if(p.mouthO){b.r(hx+8,hy+8,2,2,C.mouth);}
+}
+/* ---- EYT Mahmut ---- */
+function mahmut(b,p){
+  const y=p.bob||0, sway=p.sway||0;
+  // behind-back items (walk): rolled newspaper + tespih
+  if(p.arms==='behind'){b.r(8+sway,19+y,3,5,C.paper);b.s(9+sway,21+y,C.print);const bx=9+sway+(p.bead||0);for(let i=0;i<5;i++)b.s(bx+(i%2?1:0),24+y+i,i%2?C.beadH:C.bead);}
+  leg(b,13+p.lb[0],26,p.lb[1],C.trouS,C.brown,C.dark,4);
+  leg(b,17+p.la[0],26,p.la[1],C.trou,C.brown,C.dark,4);
+  // torso: shirt + vest + belly
+  b.r(11+sway,15+y,11,11,C.vest);b.r(22+sway,17+y,2,7,C.vest);b.r(24+sway,19+y,1,4,C.vest);b.r(11+sway,15+y,1,11,C.vestS);b.r(19+sway,15+y,2,3,C.shirt);b.s(20+sway,18+y,C.shirt);b.r(21+sway,24+y,3,1,C.shirt);b.s(23+sway,20+y,C.vestH);
+  for(const [dx,dy] of [[2,3],[5,3],[3,6],[6,6],[2,9],[5,9]])b.s(11+sway+dx,15+y+dy,C.vestH);
+  b.r(11+sway,25+y,13,1,C.dark);
+  b.s(19+sway,15+y,C.white);b.s(21+sway,15+y,C.white);
+  b.s(15+sway,15+y,C.dark);b.s(16+sway,16+y,C.dark);b.s(17+sway,17+y,C.dark);b.r(17+sway,18+y,3,1,C.dark);b.s(18+sway,18+y,C.glass);
+  // arms
+  const a=p.arms||'paper';
+  if(a==='paper'){b.r(15+sway,19+y,9,3,C.paper);b.r(15+sway,20+y,9,1,C.print);b.r(16+sway,19+y,1,3,C.paperS);line(b,19+sway,16+y,20+sway,21+y,C.shirt,2);b.r(20+sway,22+y,2,2,C.skin);}
+  else if(a==='behind'){b.r(17+sway,16+y,2,3,C.vestS);}
+  else if(a==='up'){line(b,19,16+y,20,10+y,C.shirt,2);b.r(20,8+y,2,2,C.skin);line(b,21,9+y,18,1+y,C.paper,2);b.s(19,4+y,C.print);}
+  else if(a==='wind'){line(b,18,16+y,15,9+y,C.shirt,2);b.r(14,7+y,2,2,C.skin);line(b,14,8+y,7,3+y,C.paper,2);b.s(10,5+y,C.print);}
+  else if(a==='swing'){ // smear arc
+    for(let t=-1.5;t<=0.9;t+=0.05){for(const r of [12,13,14]){if(r===14&&(t<-1.1||t>0.6))continue;b.s(Math.round(18+Math.cos(t)*r),Math.round(15+Math.sin(t)*r),t>0?C.white:C.smear);}}
+    line(b,19,16+y,24,15+y,C.shirt,2);b.r(25,14+y,2,2,C.skin);line(b,26,15+y,34,15+y,C.paper,2);b.s(30,15+y,C.print);}
+  else if(a==='hit'){line(b,19,16+y,24,20+y,C.shirt,2);b.r(25,20+y,2,2,C.skin);line(b,26,21+y,33,26+y,C.paper,2);b.s(29,23+y,C.print);
+    b.s(35,24+y,C.spark);b.s(36,22+y,C.spark);b.s(34,28+y,C.spark);b.s(37,26+y,C.spark);}
+  else if(a==='follow'){line(b,19,16+y,22,22+y,C.shirt,2);b.r(22,23+y,2,2,C.skin);line(b,22,25+y,28,28+y,C.paper,2);}
+  // head
+  const hx=11+sway, hy=3+y;
+  blob(b,hx,hy,11,12,C.skin);b.r(hx+2,hy+11,7,1,C.skinS);
+  blob(b,hx,hy-1,11,4,C.mh);b.r(hx,hy,3,8,C.mh);b.r(hx+3,hy-1,4,1,C.mhH);b.r(hx+9,hy+2,1,3,C.mh);b.s(hx+10,hy+2,C.mh);
+  b.r(hx+3,hy+6,2,2,C.skinS);
+  b.r(hx+7,hy+4,3,1,C.mh);b.r(hx+4,hy+4,2,1,C.mh);
+  b.s(hx+8,hy+6,C.dark);b.s(hx+5,hy+6,C.dark);b.s(hx+8,hy+7,C.skinS);
+  b.r(hx+10,hy+6,2,3,C.skin);b.s(hx+11,hy+8,C.skinS);
+  b.r(hx+7,hy+8,5,2,C.must);b.s(hx+7,hy+10,C.must);b.s(hx+11,hy+10,C.must);
+  if(p.yell){b.r(hx+8,hy+10,2,1,C.mouth);}
+}
+/* ---- Plaza Zombisi ---- */
+function zombie(b,p){
+  const y=p.bob||0, l=p.lunge||0;
+  // back arm limp
+  line(b,12+l,17+y,11+l,23+y,C.suitS,2);b.r(10+l,24+y,2,2,C.zskinS);
+  leg(b,13+p.lb[0],25,p.lb[1],C.suitS,C.dark,C.dark,5);
+  leg(b,17+p.la[0],25,p.la[1],C.suit,C.dark,C.dark,5);
+  // torso hunched
+  b.r(11+l,16+y,9,9,C.suit);b.r(11+l,16+y,1,9,C.suitS);b.r(15+l,16+y,2,3,C.zshirt);
+  b.s(16+l,17+y,C.ztie);b.s(17+l,18+y,C.ztie);b.s(17+l,19+y,C.ztie);b.s(18+l,20+y,C.ztie);
+  b.s(14+l,17+y,C.blue);b.s(14+l,18+y,C.blue);b.s(15+l,19+y,C.blue);b.r(15+l,20+y,2,2,C.white);
+  // front arm reaching with coffee cup
+  const ax=p.reach||0;
+  line(b,19+l,17+y,24+l+ax,18+y,C.suit,2);b.r(25+l+ax,17+y,2,3,C.zskin);
+  b.r(26+l+ax,14+y,3,4,C.cupL);b.r(26+l+ax,15+y,3,2,C.vest);if(p.drip)b.s(29+l+ax,18+y+(p.drip%3),C.coffee);
+  // head forward and low
+  const hx=13+l, hy=6+y;
+  blob(b,hx,hy,11,11,C.zskin);b.r(hx+2,hy+10,7,1,C.zskinS);
+  blob(b,hx,hy-1,11,4,C.zhair);b.r(hx,hy,3,6,C.zhair);b.s(hx+5,hy-2,C.zhair);b.s(hx+8,hy-2,C.zhair);b.s(hx+10,hy+3,C.zhair);
+  b.r(hx+3,hy+5,2,2,C.zskinS);
+  b.r(hx+7,hy+4,3,3,C.eyeW);b.s(hx+8+(p.eye||0),hy+5,C.pupil);b.r(hx+7,hy+7,3,1,C.zbag);
+  b.r(hx+5,hy+4,2,2,C.eyeW);b.s(hx+5,hy+5,C.pupil);
+  const mo=p.mouth||1;b.r(hx+7,hy+8,3,mo,C.mouth);b.s(hx+8,hy+8,C.teeth);
+}
+/* ---- Yalaka ---- */
+function yalaka(b,p){
+  const y=p.bob||0, bow=p.bow||0;
+  leg(b,13+p.lb[0],25,p.lb[1],C.ysuitS,C.blk,C.blkH,5);
+  leg(b,17+p.la[0],25,p.la[1],C.ysuit,C.blk,C.blkH,5);
+  b.r(12+bow,16+y+Math.floor(bow/2),8,9,C.ysuit);b.r(12+bow,16+y+Math.floor(bow/2),1,9,C.ysuitS);b.r(15+bow,16+y+Math.floor(bow/2),2,3,C.white);
+  b.r(15+bow,17+y+Math.floor(bow/2),2,5,C.ytie);
+  // hands: clapping in front of chest
+  const c=p.clap||0, cy=19+y+Math.floor(bow/2);
+  line(b,18+bow,17+y,20+bow,cy,C.ysuit,2);
+  if(c===0){b.r(21+bow,cy-1,2,3,C.skin);b.r(23+bow,cy-1,1,3,C.skinS);}
+  else{b.r(21+bow,cy-1,1,3,C.skin);b.r(24+bow,cy-1,1,3,C.skinS);b.s(23+bow,cy-3,C.spark);b.s(25+bow,cy-2,C.spark);b.s(22+bow,cy-4,C.spark);}
+  const hx=11+bow*2, hy=4+y+bow;
+  blob(b,hx,hy,11,11,C.skin);b.r(hx+2,hy+10,7,1,C.skinS);
+  blob(b,hx,hy-1,11,4,C.yhair);b.r(hx,hy,2,7,C.yhair);b.r(hx+3,hy,5,1,C.yhairH);b.r(hx+9,hy+1,2,1,C.yhair);
+  b.r(hx+3,hy+5,2,2,C.skinS);
+  // heart eyes
+  for(const ex of [hx+4,hx+8]){b.s(ex,hy+4,C.heart);b.s(ex+2,hy+4,C.heart);b.r(ex,hy+5,3,1,C.heart);b.s(ex+1,hy+6,C.heart);}
+  b.s(hx+8,hy+4,C.heartH);
+  b.r(hx+6,hy+8,4,1,C.teeth);b.r(hx+6,hy+9,4,1,C.lip);b.s(hx+10,hy+7,C.blush);
+}
+
+/* ============ ANIMATION TABLES ============ */
+const W=(la,lb,bob)=>({la,lb,bob});
+const walkLegs=[[[2,0],[-2,0],0],[[1,1],[-1,0],-1],[[0,1],[0,0],-1],[[-2,0],[2,0],0],[[-1,0],[1,1],-1],[[0,0],[0,1],-1]];
+const N=[[0,0],[0,0]];
+const DEF={
+  pinar:{draw:pinar,name:'Buzlu Latte Pınar',role:'Yeni mezun',quotes:['Bu toplantı neden mail değil?','Bir fikrim var!','Bunu LinkedIn\'e yazmam lazım.','Şarjım %3, hayallerim %100.'],
+    anims:{
+      idle:{dt:.22,loop:1,f:[{la:N[0],lb:N[1],bob:0,look:1},{la:N[0],lb:N[1],bob:0,look:1},{la:N[0],lb:N[1],bob:1,look:1},{la:N[0],lb:N[1],bob:1,look:0}]},
+      walk:{dt:.085,loop:1,f:walkLegs.map((w,i)=>({la:w[0],lb:w[1],bob:w[2],look:1,back:'swing',sw:[1,1,0,-1,-1,0][i]}))},
+      attack:{dt:.075,loop:0,ev:{3:'throw'},f:[{la:N[0],lb:N[1],back:'wind',front:'down',lean:-1},{la:[1,0],lb:[-1,0],back:'wind2',front:'down',lean:-1},{la:[1,0],lb:[-1,0],back:'wind2',front:'down',lean:-1,mouthO:1},{la:[2,0],lb:[-2,0],back:'release',front:'down',lean:1,cup:false},{la:[2,0],lb:[-2,0],back:'follow',front:'down',lean:1,cup:false},{la:[1,0],lb:[-1,0],back:'follow',front:'down',cup:false},{la:N[0],lb:N[1],back:'hold',cup:false}]},
+    }},
+  mahmut:{draw:mahmut,name:'EYT Mahmut',role:'Emekli, geri dönen',quotes:['Bizim zamanımızda faks vardı evladım.','Ben emekliyim, beni kim kovacak?','Bu Teams ne ya?','Murat, bir çay daha.'],
+    anims:{
+      idle:{dt:.3,loop:1,f:[{la:N[0],lb:N[1],bob:0},{la:N[0],lb:N[1],bob:0},{la:N[0],lb:N[1],bob:1},{la:N[0],lb:N[1],bob:1}]},
+      walk:{dt:.16,loop:1,f:walkLegs.map((w,i)=>({la:[Math.sign(w[0][0]),w[0][1]],lb:[Math.sign(w[1][0]),w[1][1]],bob:w[2],arms:'behind',bead:[0,1,1,0,-1,0][i]}))},
+      attack:{dt:.08,loop:0,ev:{3:'swat'},f:[{la:N[0],lb:N[1],arms:'up'},{la:[-1,0],lb:[1,0],arms:'wind',yell:1},{la:[-1,0],lb:[1,0],arms:'wind',yell:1},{la:[2,0],lb:[-1,0],arms:'swing',yell:1},{la:[2,0],lb:[-1,0],arms:'hit',yell:1},{la:[1,0],lb:[0,0],arms:'follow'},{la:N[0],lb:N[1],arms:'follow'},{la:N[0],lb:N[1]}]},
+    }},
+  zombie:{draw:zombie,name:'Plaza Zombisi',role:'Düşman · temel',quotes:['Bir toplantı daha…','Mail attım, görmedin mi?','Pazartesi…','Sistemde görünmüyor.'],
+    anims:{
+      idle:{dt:.25,loop:1,f:[{la:N[0],lb:[-1,0],bob:0,eye:0},{la:N[0],lb:[-1,0],bob:1,eye:0},{la:N[0],lb:[-1,0],bob:1,eye:1},{la:N[0],lb:[-1,0],bob:0,eye:1}]},
+      walk:{dt:.15,loop:1,f:[{la:[2,0],lb:[-2,0],bob:0,drip:1},{la:[1,1],lb:[-2,0],bob:-1,drip:2},{la:[0,0],lb:[-2,0],bob:0,drip:3},{la:[-1,0],lb:[-1,0],bob:1,drip:1},{la:[-1,0],lb:[0,0],bob:1,drip:2},{la:[0,0],lb:[-1,0],bob:0,drip:3}]},
+      attack:{dt:.09,loop:0,f:[{la:N[0],lb:[-1,0],mouth:2},{la:[1,0],lb:[-1,0],lunge:1,reach:1,mouth:3},{la:[2,0],lb:[-2,0],lunge:2,reach:2,mouth:3},{la:[2,0],lb:[-2,0],lunge:2,reach:2,mouth:1},{la:[1,0],lb:[-1,0],lunge:1,reach:1,mouth:2},{la:N[0],lb:[-1,0]}]},
+    }},
+  yalaka:{draw:yalaka,name:'Yalaka',role:'Düşman · kültür',quotes:['Müdürüm, çok haklısınız!','Harika fikir müdürüm!','Kravatınız çok şık!','Ben de tam onu diyecektim!'],
+    anims:{
+      idle:{dt:.14,loop:1,f:[{la:N[0],lb:N[1],clap:0},{la:N[0],lb:N[1],clap:1,bob:1},{la:N[0],lb:N[1],clap:0},{la:N[0],lb:N[1],clap:1,bob:1}]},
+      walk:{dt:.075,loop:1,f:[{la:[1,0],lb:[-1,0],bob:0},{la:[1,1],lb:[-1,0],bob:-2},{la:[0,1],lb:[0,0],bob:-1},{la:[-1,0],lb:[1,0],bob:0},{la:[-1,0],lb:[1,1],bob:-2,clap:1},{la:[0,0],lb:[0,1],bob:-1,clap:1}]},
+      attack:{dt:.08,loop:0,f:[{la:N[0],lb:N[1],bow:1},{la:N[0],lb:N[1],bow:2},{la:N[0],lb:N[1],bow:3,clap:1},{la:N[0],lb:N[1],bow:3},{la:N[0],lb:N[1],bow:3,clap:1},{la:N[0],lb:N[1],bow:2},{la:N[0],lb:N[1],bow:1},{la:N[0],lb:N[1]}]},
+    }},
+};
+/* build frames: normal / white / black, plus hit + death derived */
+const FR={};
+function build(key){
+  const d=DEF[key];FR[key]={};
+  for(const [an,a] of Object.entries(d.anims)){
+    FR[key][an]=a.f.map(pose=>{const b=new Buf();d.draw(b,Object.assign({la:[0,0],lb:[0,0]},pose));b.outline(C.ol);return {n:toCanvas(b),w:toCanvas(b,'white'),k:toCanvas(b,'black'),buf:b};});
+  }
+  const base=FR[key].idle[0];
+  FR[key].hit=[{n:base.w,w:base.w,k:base.k,dx:-2},{n:base.n,w:base.w,k:base.k,dx:-1},{n:base.n,w:base.w,k:base.k,dx:0}];
+  // death: shear + squash toward the floor
+  const src=base.buf, steps=[[1,0],[0.92,-1],[0.78,-3],[0.6,-5],[0.42,-7],[0.3,-8],[0.26,-8]];
+  FR[key].death=steps.map(([s,sh],i)=>{const b=new Buf();b.ox=0;b.oy=0;const H=src.h, floor=H-2;
+    for(let yy=0;yy<H;yy++)for(let xx=0;xx<src.w;xx++){const c=src.p[yy*src.w+xx];if(!c)continue;const ny=Math.round(floor-(floor-yy)*s);const nx=Math.round(xx+sh*(floor-yy)/H*2);
+      b.p[Math.max(0,Math.min(H-1,ny))*b.w+Math.max(0,Math.min(b.w-1,nx))]=c;}
+    return {n:toCanvas(b),w:toCanvas(b,'white'),k:toCanvas(b,'black')};});
+}
+['pinar','mahmut','zombie','yalaka'].forEach(build);
+const ANIM_DT={hit:.07,death:.09};
+
+/* ============ ACTOR ============ */
+class Actor{
+  constructor(key,x,y,face=1){this.key=key;this.x=x;this.y=y;this.face=face;this.anim='idle';this.f=0;this.t=0;this.done=false;this.alpha=1;}
+  play(an){this.anim=an;this.f=0;this.t=0;this.done=false;this.alpha=1;}
+  frames(){return FR[this.key][this.anim];}
+  dt(){return ANIM_DT[this.anim]||DEF[this.key].anims[this.anim].dt;}
+  loops(){return DEF[this.key].anims[this.anim]?.loop;}
+  update(dt,onEv){this.t+=dt;const d=this.dt();while(this.t>=d){this.t-=d;this.f++;const ev=DEF[this.key].anims[this.anim]?.ev?.[this.f];if(ev&&onEv)onEv(ev,this);
+    if(this.f>=this.frames().length){if(this.loops())this.f=0;else{this.f=this.frames().length-1;this.done=true;}}}}
+  draw(g,sil){const fr=this.frames()[Math.min(this.f,this.frames().length-1)];const img=sil?fr.k:fr.n;const dx=(fr.dx||0)*this.face;
+    g.save();g.globalAlpha=this.alpha;g.translate(Math.round(this.x+dx),Math.round(this.y));if(this.face<0){g.scale(-1,1);g.drawImage(img,-BW,0);}else g.drawImage(img,0,0);g.restore();}
+}
+/* ============ PIXEL HELPERS FOR EFFECTS + FLOOR ============ */
+function px(g,x,y,c,w=1,h=1){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);}
+function floor(g,w,h,off){for(let y=0;y<h;y+=8)for(let x=-8;x<w+8;x+=8){const xx=x-((off%8)+8)%8;const k=((Math.floor((x+off)/8)+y/8)&1);px(g,xx,y,k?'#2d2738':'#29233a',8,8);}
+  g.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<h;y+=8)g.fillRect(0,y,w,1);}
+function desk(g,x,y){px(g,x+2,y+12,'rgba(0,0,0,.25)',30,6);px(g,x,y,'#c3c9d2',30,12);px(g,x,y+11,'#8e96a3',30,3);px(g,x+4,y+1,'#14161b',9,6);px(g,x+5,y+2,'#3e6fe0',7,4);px(g,x+17,y+1,'#14161b',9,6);px(g,x+18,y+2,'#2a3550',7,4);px(g,x+12,y+8,'#e7eaf0',6,2);px(g,x+26,y+2,'#ffd84d',2,2);}
+function plant(g,x,y){px(g,x-3,y+6,'#b5653b',7,5);px(g,x-4,y,'#2e8555',4,6);px(g,x+1,y-1,'#2e8555',4,6);px(g,x-2,y-4,'#3fa66b',5,6);}
+function drawParticles(g,ps,sil){for(const p of ps){const c=sil?'#000':p.c;
+  if(p.k==='cup'){const fr=Math.floor(p.t*16)%4;if(fr%2===0){px(g,p.x,p.y,c==='#000'?c:C.coffee,3,4);px(g,p.x,p.y-1,sil?c:C.cupL,3,1);px(g,p.x+1,p.y-3,sil?c:C.straw,1,2);}else{px(g,p.x-1,p.y+1,sil?c:C.coffee,4,3);px(g,p.x+3,p.y+1,sil?c:C.cupL,1,3);px(g,p.x-3,p.y+2,sil?c:C.straw,2,1);}}
+  else if(p.k==='paper'){const r=Math.floor(p.t*10)%2;px(g,p.x,p.y,c,r?2:3,r?3:2);if(!sil)px(g,p.x,p.y,C.paperS,1,1);}
+  else if(p.k==='heart'){px(g,p.x,p.y,c,1,1);px(g,p.x+2,p.y,c,1,1);px(g,p.x,p.y+1,c,3,1);px(g,p.x+1,p.y+2,c,1,1);}
+  else px(g,p.x,p.y,c,p.s||1,p.s||1);}}
+function stepParticles(ps,dt){for(const p of ps){p.t+=dt;p.vy+=(p.g??160)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.floor!=null&&p.y>p.floor){p.y=p.floor;p.vy*=-.35;p.vx*=.6;}}return ps.filter(p=>p.t<p.life);}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function burst(ps,x,y,kind,floorY){
+  if(kind==='splash'){for(let i=0;i<5;i++)ps.push({k:'ice',x,y,vx:rnd(-30,50),vy:rnd(-70,-20),t:0,life:1.1,c:'#dff4ff',s:2,floor:floorY});for(let i=0;i<8;i++)ps.push({k:'drop',x,y,vx:rnd(-40,60),vy:rnd(-80,-10),t:0,life:.7,c:C.coffee,floor:floorY});}
+  if(kind==='paper'){for(let i=0;i<12;i++)ps.push({k:'paper',x:x+rnd(-4,4),y:y+rnd(-6,2),vx:rnd(-40,40),vy:rnd(-90,-30),t:0,life:1.6,c:C.paper,g:120,floor:floorY+rnd(-2,2)});}
+  if(kind==='hearts'){for(let i=0;i<8;i++)ps.push({k:'heart',x:x+rnd(-4,4),y:y+rnd(-8,0),vx:rnd(-25,25),vy:rnd(-60,-20),t:0,life:1.3,c:i%2?C.heart:C.heartH,g:-10});}
+  if(kind==='beads'){for(let i=0;i<10;i++)ps.push({k:'bead',x,y,vx:rnd(-50,50),vy:rnd(-70,-20),t:0,life:1.6,c:i%2?C.bead:C.beadH,floor:floorY});}
+  if(kind==='phone'){ps.push({k:'phone',x,y,vx:20,vy:-40,t:0,life:1.8,c:C.screen,s:2,floor:floorY});}
+  if(kind==='swat'){for(let i=0;i<6;i++)ps.push({k:'spark',x,y,vx:rnd(-20,60),vy:rnd(-60,20),t:0,life:.35,c:C.spark,g:0});}
+}
+/* ============ GLOBAL TOGGLES ============ */
+let SIL=false;
+/* ============ CARDS ============ */
+const CW=80, CH=38;
+function fitCanvas(cv,w,h){const dpr=Math.min(window.devicePixelRatio||1,3);const avail=Math.max(160,cv.parentElement.clientWidth-0);const k=Math.max(1,Math.floor(avail*dpr/w));cv.width=w*k;cv.height=h*k;cv.style.width=(w*k/dpr)+'px';cv.style.height=(h*k/dpr)+'px';cv._k=k;}
+const DEATH_FX={pinar:'phone',mahmut:'beads',zombie:'paper',yalaka:'hearts'};
+const cards=[];
+function makeCard(key){
+  const d=DEF[key];const el=document.createElement('section');el.className='panel';
+  el.innerHTML=`<div class="who"><b>${d.name}</b><span>${d.role}</span></div><canvas aria-label="${d.name} animasyonu"></canvas><p class="quote"></p>
+    <div class="row">${[['idle','Idle'],['walk','Yürü'],['attack','Saldır'],['hit','Hasar'],['death','Fesih']].map(([a,l])=>`<button class="btn" data-a="${a}">${l}</button>`).join('')}</div><div class="state"></div>`;
+  $cards.appendChild(el);
+  const cv=el.querySelector('canvas'), low=document.createElement('canvas');low.width=CW;low.height=CH;
+  const card={key,el,cv,low,g:low.getContext('2d'),a:new Actor(key,key==='zombie'||key==='yalaka'?18:2,CH-BH-2),ps:[],floor:0,auto:true,autoT:0,autoI:0,manualT:0,target:null,q:0,qT:0};
+  if(key==='pinar')card.target=new Actor('zombie',42,CH-BH-2,-1);
+  if(key==='mahmut')card.target=new Actor('yalaka',31,CH-BH-2,-1);
+  el.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{card.auto=false;card.manualT=6;trigger(card,b.dataset.a);}));
+  cards.push(card);fitCanvas(cv,CW,CH);setQuote(card);
+}
+function setQuote(card){const q=DEF[card.key].quotes;card.el.querySelector('.quote').textContent='“'+q[card.q%q.length]+'”';card.q++;}
+const AUTO=[['idle',1.4],['walk',2.2],['attack',1.2],['walk',1.2],['hit',.8],['death',2.2]];
+function trigger(card,an){card.a.play(an);card.el.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a===an));
+  card.el.querySelector('.state').textContent=({idle:'Idle · 4 kare',walk:'Yürüyüş · 6 kare',attack:'Saldırı · '+FR[card.key].attack.length+' kare',hit:'Hasar · beyaz flash + geri itilme',death:'Fesih · 7 kare'})[an];
+  if(an==='death')burst(card.ps,card.a.x+20,card.a.y+22,DEATH_FX[card.key],CH-3);}
+function cardEvent(card){return (ev,a)=>{
+  if(ev==='throw')card.ps.push({k:'cup',x:a.x+28,y:a.y+8,vx:95,vy:-30,g:70,t:0,life:2,c:C.coffee,proj:1});
+  if(ev==='swat'&&card.target){card.target.play('hit');burst(card.ps,a.x+34,a.y+22,'swat');}};}
+function updCard(card,dt){
+  if(card.auto){card.autoT-=dt;if(card.autoT<=0){const [an,dur]=AUTO[card.autoI%AUTO.length];card.autoI++;card.autoT=dur;trigger(card,an);if(an==='idle')setQuote(card);}}
+  else{card.manualT-=dt;if(card.manualT<=0&&(card.a.done||card.a.loops())){card.auto=true;card.autoT=0;}}
+  card.a.update(dt,cardEvent(card));
+  if(card.a.done&&card.a.anim==='hit')card.a.play('idle');
+  if(card.a.done&&card.a.anim==='attack')card.a.play('idle');
+  if(card.a.anim==='death'&&card.a.done){card.a.alpha=Math.max(0,card.a.alpha-dt*.8);}
+  if(card.a.anim==='walk')card.floor+=dt*(card.key==='mahmut'?14:card.key==='zombie'?12:card.key==='yalaka'?30:26);
+  if(card.target){card.target.update(dt);if(card.target.done&&card.target.anim!=='idle')card.target.play('idle');}
+  for(const p of card.ps){if(p.proj&&card.target&&p.x>card.target.x+14){p.t=99;burst(card.ps,p.x,p.y,'splash',CH-3);card.target.play('hit');}}
+  card.ps=stepParticles(card.ps,dt);
+  const g=card.g;g.clearRect(0,0,CW,CH);floor(g,CW,CH,card.floor);
+  if(card.target)card.target.draw(g,SIL);
+  card.a.draw(g,SIL);drawParticles(g,card.ps,SIL);
+  const c=card.cv.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,card.cv.width,card.cv.height);c.drawImage(card.low,0,0,card.cv.width,card.cv.height);
+}
+/* ============ SCENE ============ */
+const SW=160, SH=96;
+const scv=document.getElementById('scene'), slow=document.createElement('canvas');slow.width=SW;slow.height=SH;const sg=slow.getContext('2d');
+let mode='play';
+const S={actors:[],ps:[],t:0,spawn:0,pin:null,mah:null,shotT:0,swatT:0};
+function sceneReset(){S.actors=[];S.ps=[];S.t=0;S.spawn=0;
+  S.pin=new Actor('pinar',22,14,1);S.pin.play('walk');S.pin.vy=8;
+  S.mah=new Actor('mahmut',30,58,1);S.mah.play('walk');S.mah.vy=-5;
+  if(mode==='crowd'){for(let i=0;i<90;i++){const z=new Actor(Math.random()<.8?'zombie':'yalaka',rnd(-10,SW-20),rnd(-8,SH-30),Math.random()<.5?1:-1);z.play('walk');z.f=Math.floor(rnd(0,6));z.vx=rnd(-6,6);z.vy=rnd(-4,4);S.actors.push(z);}S.pin.x=62;S.pin.y=34;S.mah=null;}
+}
+function spawnEnemy(){const k=Math.random()<.65?'zombie':'yalaka';const e=new Actor(k,SW+rnd(0,10),rnd(4,SH-36),-1);e.play('walk');e.hp=2;e.spd=k==='yalaka'?22:9;S.actors.push(e);}
+function sceneUpdate(dt){
+  S.t+=dt;const lim=[2,SH-36];
+  for(const a of [S.pin,S.mah]){if(!a)continue;a.y+=a.vy*dt;if(a.y<lim[0]||a.y>lim[1])a.vy*=-1;a.y=Math.max(lim[0],Math.min(lim[1],a.y));if(mode==='crowd'){a.x+=Math.sin(S.t*.7)*10*dt;}}
+  if(mode==='play'){
+    S.spawn-=dt;if(S.spawn<=0&&S.actors.length<9){spawnEnemy();S.spawn=rnd(.6,1.3);}
+    S.shotT-=dt;if(S.shotT<=0){const tg=S.actors.filter(e=>e.anim!=='death'&&e.key==='zombie'&&e.x<SW-10).sort((a,b)=>a.x-b.x)[0];
+      if(tg){S.pin.play('attack');S.pin.tg=tg;S.shotT=.95;}else S.shotT=.2;}
+    S.swatT-=dt;
+    for(const e of S.actors){if(e.anim==='death'){if(e.done)e.alpha-=dt*.9;continue;}
+      const near=e.key==='yalaka'?S.mah:S.pin;const dx=near.x+20-e.x,dy=near.y-e.y,d=Math.hypot(dx,dy)||1;
+      if(d>16){e.x+=dx/d*e.spd*dt;e.y+=dy/d*e.spd*dt*.6;if(e.anim!=='walk'&&e.anim!=='hit')e.play('walk');}
+      else if(e.key==='yalaka'&&S.swatT<=0){S.mah.play('attack');S.mah.tg=e;S.swatT=1.0;}
+      if(e.done&&e.anim==='hit')e.play('walk');}
+    S.actors=S.actors.filter(e=>e.alpha>0&&e.x>-30);
+  } else {for(const e of S.actors){e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<-30)e.x=SW;if(e.x>SW)e.x=-30;if(e.y<-10)e.y=SH-30;if(e.y>SH-28)e.y=-8;e.face=e.vx<0?-1:1;}}
+  const onEv=(ev,a)=>{
+    if(ev==='throw'&&a.tg){const tx=a.tg.x+14,ty=a.tg.y+14,sx=a.x+28,sy=a.y+8,T=Math.max(.25,(tx-sx)/120);S.ps.push({k:'cup',x:sx,y:sy,vx:(tx-sx)/T,vy:(ty-sy)/T-35*T,g:70,t:0,life:T,c:C.coffee,proj:1,tg:a.tg});}
+    if(ev==='swat'&&a.tg){hurt(a.tg);burst(S.ps,a.x+34,a.y+22,'swat');}};
+  for(const a of [S.pin,S.mah]){if(!a)continue;a.update(dt,onEv);if(a.done&&a.anim==='attack')a.play('walk');}
+  for(const e of S.actors)e.update(dt);
+  for(const p of S.ps){if(p.proj&&p.t>=p.life-0.001){burst(S.ps,p.x,p.y,'splash',p.y+6);if(p.tg)hurt(p.tg);p.proj=0;}}
+  S.ps=stepParticles(S.ps,dt);
+}
+function hurt(e){if(e.anim==='death')return;e.hp=(e.hp||2)-1;if(e.hp<=0){e.play('death');burst(S.ps,e.x+20,e.y+22,DEATH_FX[e.key],e.y+30);}else e.play('hit');}
+function sceneDraw(){const g=sg;g.clearRect(0,0,SW,SH);floor(g,SW,SH,0);desk(g,110,4);desk(g,6,70);plant(g,150,60);plant(g,84,6);
+  const list=[...S.actors];if(S.pin)list.push(S.pin);if(S.mah)list.push(S.mah);list.sort((a,b)=>a.y-b.y);for(const a of list)a.draw(g,SIL);drawParticles(g,S.ps,SIL);
+  const c=scv.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,scv.width,scv.height);c.drawImage(slow,0,0,scv.width,scv.height);}
+
+/* ============ BOOT ============ */
+const $cards=document.getElementById('cards');
+['pinar','mahmut','zombie','yalaka'].forEach(makeCard);
+fitCanvas(scv,SW,SH);sceneReset();
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('sceneLabel').textContent=mode==='crowd'?'90 düşman, Pınar nerede?':'Oyun içi';sceneReset();}));
+document.getElementById('silBtn').addEventListener('click',e=>{SIL=!SIL;e.currentTarget.classList.toggle('on',SIL);e.currentTarget.setAttribute('aria-pressed',String(SIL));});
+let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{fitCanvas(scv,SW,SH);cards.forEach(c=>fitCanvas(c.cv,CW,CH));},120);});
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;sceneUpdate(dt);sceneDraw();cards.forEach(c=>updCard(c,dt));requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script>

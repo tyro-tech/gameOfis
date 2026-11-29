@@ -1,0 +1,27 @@
+{
+ "pinar": {
+  "lakap": "Ice Latte Pınar",
+  "name": "Pınar · yeni mezun (23)",
+  "spr": "pinar",
+  "hp": 90,
+  "spd": 62,
+  "start": "latte",
+  "xpMul": 1.2,
+  "dmgTaken": 0.9,
+  "txt": "Hızlı, kırılgan. Başlangıç: Ice Latte. +%20 XP, hasarın %10'unu fark etmez.",
+  "q": "\"Bu toplantı neden mail değil?\""
+ },
+ "mahmut": {
+  "lakap": "EYT Mahmut",
+  "name": "Mahmut · emekli, geri dönen (52)",
+  "spr": "mahmut",
+  "hp": 125,
+  "spd": 52,
+  "start": "gazete",
+  "xpMul": 1,
+  "dmgTaken": 0.85,
+  "revive": 1,
+  "txt": "Yavaş, sağlam. Başlangıç: Katlanmış Gazete. Bir kez ölmez: \"Ben emekliyim, beni kim kovacak?\"",
+  "q": "\"Bizim zamanımızda faks vardı evladım.\""
+ }
+}

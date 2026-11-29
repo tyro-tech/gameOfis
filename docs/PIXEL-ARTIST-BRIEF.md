@@ -1,0 +1,122 @@
+# OF!İŞ — Pixel Artist Brief
+
+Canlı doküman: https://claude.ai/artifact/RmQ8V4RpNmPSvjKiQq6SQi (bu dosya 29 Kasım 2026 kopyasıdır)
+
+## Proje ve ton
+
+OF!İŞ, Türk plaza hayatında geçen Vampire Survivors tarzı bir mobil roguelite: tek parmakla yürürsün, saldırı otomatik, 09:00–18:00 mesaisini (15 dk) sağ bitirmeye çalışırsın. Hedef cihaz iPhone (dikey ekran); tüm sprite'lar küçük ekranda, kalabalık sahnede, bir bakışta okunmalı.
+
+- **Mizah çizgisi:** kara, kuru, İngiliz usulü; hedef sistem ve kurum (toplantı, onay zinciri, performans eğrisi), kimlik değil. Ucuz/cıvık değil, zeki.
+- **Kırmızı çizgiler:** gerçek kişi, politikacı, parti veya marka yok; etnik/dini/cinsiyet esprisi yok. Personalar gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay gerekiyor.
+- **Mevcut durum:** tüm görseller şu an kodla üretilmiş yer tutucu pixel art. Prototip: `prototype-v2/index.html` · stil seçimi: `style-test/` (seçilen: 1. Pixel art).
+- **Referanslar:** Vampire Survivors (okunabilirlik, efekt yoğunluğu), Stardew Valley (sıcak karakter yüzleri), Papers, Please (kurumsal kasvet + kuru mizah), Enter the Gungeon (silah efektleri).
+
+## Teknik kurallar
+
+Oyun düşük çözünürlüklü bir dünyayı tam sayı ölçekle büyütür (ekran yüksekliği ≈ 370 dünya pikseli); bu yüzden ölçüler kesindir.
+
+| Kalem | Kural |
+| --- | --- |
+| Ana karakter / insan düşman kanvası | 40×34 px, ayak tabanı alttan 3 px yukarıda, yüz sağa bakar (oyun aynalar) |
+| Küçük düşman (mail, WhatsApp, takvim) | 16×15 ile 18×19 arası |
+| Boss | 41×38 (Bedo) – 46×36 (Çan Eğrisi); oyunda ×1,2–×1,6 büyütülür |
+| Mermi / pickup | 5×5 ile 13×9 arası |
+| Outline | 1 px koyu kontur, renk #15171c; iç detayda outline yok |
+| Işık | Sol üstten; gölge tonu aynı rengin koyusu (1 kademe) |
+| Palet | Karakter başına ≤ 16 renk; arka plan karo #29233a / #2d2738 üzerinde kontrast test edilmeli |
+| Hit flaşı | Ayrı çizim gerekmez: oyun beyaz siluet ve siyah siluet üretir |
+| Dosya | Her animasyon karesi ayrı PNG veya Aseprite (.ase) katman/etiket ile; şeffaf arka plan |
+| Adlandırma | `<karakter>_<anim>_<kare>` (ör. `pinar_walk_3`), tek kareli spritelar `<ad>_<kare>` (ör. `bedo_2`) |
+
+Teslim edilen kareler aynı adlarla atlasa paketlenir; oyun kodu değişmeden yeni çizimler yerine oturur.
+
+## Ana karakterler
+
+İki oynanabilir persona ve mentor Murat Bey ilk teslimin önceliğidir; oyuncu en çok bunları görür.
+
+| Karakter | Görünüm | Kişilik ipucu |
+| --- | --- | --- |
+| Ice Latte Pınar (23, yeni mezun) | Siyah saç, pembe telefon, elinde buzlu latte, spor ayakkabı, oversize ceket | Hevesli, LinkedIn diliyle düşünen, kırılgan ama hızlı |
+| EYT Mahmut (52, emeklilikten dönen) | Siyah saç (yaşlı görünmemeli), bıyık, göbek, yelek, koltuk altında katlanmış gazete | Sakin, "bizim zamanımızda" tavrı, yavaş ama sağlam |
+| Murat Bey (ofis görevlisi, mentor) | Lacivert ceket, beyaz önlük, kır saç, bıyık, elinde ince belli çay tepsisi | Sessiz otorite; gizli karakter olarak da açılacak |
+
+**Animasyon listesi (her persona için):**
+
+| Animasyon | Kare | Süre/kare | Not |
+| --- | --- | --- | --- |
+| idle | 4 | 160 ms | Nefes alma, Pınar telefona bakar, Mahmut gazeteyi düzeltir |
+| walk | 6 | 100 ms | Okunur adım döngüsü, 1 px zıplama |
+| attack | 4 | 60 ms | Silah fırlatma/savurma; 2. karede vuruş anı |
+| hit | 2 | 80 ms | Geri sekme, yüz ifadesi |
+| death | 6 | 90 ms | Yere yığılma (komik, kansız) |
+| win poz | 1 | — | 18:00 kutlaması, ara sahnede de kullanılır |
+
+Murat Bey için walk (6) + çay bırakma (4) yeterli.
+
+## Düşmanlar ve bosslar
+
+Her düşman tipi, 30 düşmanın aynı anda ekranda olduğu sahnede silueti ve tek bir renk vurgusuyla ayırt edilmeli. Varsayılan anim: walk 4–6 kare + death 4–6 kare; boss: walk/hover 4 + özel saldırı 4 + öfke varyantı.
+
+| Düşman | Konsept | Okunabilirlik anahtarı |
+| --- | --- | --- |
+| Ofis zombisi | Gri takım, yeşil ten, kahve bardaklı | Temel düşman, en sade |
+| Yalaka | Ellerini ovuşturan, kalpler saçan | Pembe kalp efekti |
+| WhatsApp grubu / Reply-all maili / Toplantı daveti | Canlı ikon-yaratıklar | Küçük, tek renkli, ikon gibi |
+| "Bir dakikan var mı?" | Not kağıdıyla yaklaşan meslektaş | Elinde sarı post-it |
+| Torpilli | Mor takım, güneş gözlüğü, kulağında telefon ("dayım") | Altın pırıltı |
+| Kıdemli | Kahverengi hırka, gri saç, gözlük, kupası | Etrafında kesikli halka |
+| Fikir Hırsızı | Elinde ampul tutan, kızıl saçlı | Ampul tepede parlar |
+| Hediye Parası Toplayan | Pembe hırka, topuz, elinde zarf | Zarf ve kalp |
+| Onay Zinciri | Ayaklı dosyalar, kırmızı mühür yüz | Konga sırası gibi ardışık |
+| Otomasyon botu | Küçük robot | Mavi LED |
+| **Boss — Yemekhane Kuyruğu** (12:00) | Boneli, tepsili kuyruk başı + yılan gibi sıra | Sarı halka |
+| **Boss — Çan Eğrisi** (15:00) | Yaşayan performans grafiği: kırmızı-sarı-yeşil çan gövde, kravat, klipbord | Mor halka |
+| **Boss — AI Ajan Bedo** (16:30) | Konuşma balonu gövde, ekran yüz, yükleniyor halesi, imleç eller; öfkede kırmızı | Camgöbeği halka |
+| **Boss — Genel Müdür** (17:30) | Siyah takım, güneş gözlüğü, kır saç, altın kravat | Kırmızı halka |
+| **Boss — 17:55 Müdürü** | Kısa kollu gömlek, kel, bıyık, elinde laptop | Turuncu halka; saati durdurur |
+
+Bossların yüzü ve silueti tanıtım kartında 84×84 gösterilir; küçültülünce de tanınmalı.
+
+## Silahlar, efektler, pickup'lar
+
+Silah efektleri en çok tekrarlanan görsellerdir; az kareyle net olmalı ve düşman renkleriyle karışmamalı.
+
+| Silah | Mermi / efekt | Evrim |
+| --- | --- | --- |
+| Ice Latte | Bardak (5×8) + buz/süt sıçraması 4 kare | — |
+| Katlanmış Gazete | Beyaz yay izi 3 kare | — |
+| Ataş Tabancası | Ataş (7×4), 8 yön | — |
+| İnce Belli Çay | Buhar + kırmızı halka | Semaver (dev buhar alanı) |
+| Post-it Yörüngesi | Sarı post-it (8×8) | — |
+| Kaşe Damgası | Kırmızı "RED" damga 3 kare | — |
+| Yaka Kartı Kırbacı | Mavi ip + kart (6×8) | Yönetici Kartı (siyah-altın) |
+| Kartvizit | Dönen kart (7×5) | Altın Kartvizit (bumerang) |
+| Excel Makrosu | Yeşil hücre zinciri | Pivot Tablo |
+| Sunum Lazeri | Kırmızı ışın + nokta | Projeksiyon (3 geniş ışın) |
+| LinkedIn Postu | Mavi "in" kartı düşer, beğeni patlaması | Viral Post |
+
+**Pickup'lar:** XP pulu (3 renk: mavi/yeşil/turuncu), çay bardağı, simit, ikramiye zarfı, toplu mail.
+
+**UI ikonları (32×32):** 11 silah + 6 pasif (Çift Espresso, Rahat Ayakkabı, Murat Bey'in Tepsisi, LinkedIn Ağı, Geniş Monitör, Terfi Hırsı) + 8 Özlük Hakkı. Şu an emoji kullanılıyor; pixel ikonlar emojinin yerini alacak.
+
+## Ara sahneler, kilitli personalar, teslim
+
+**Ara sahneler** 160×90 px panellerdir (16:9), her biri 1–2 hareketli öğe içerir: ev 05:40 (alarm), karanlık sokak, metrobüs (sıkışık, sallanan kalabalık), bozuk yürüyen merdiven, Levent gündoğumu, turnike, çay ocağı, gelen kutusu, açık ofis, yemekhane, performans toplantı odası, asansör (GM). Akşam sürümleri aynı panellerin karanlık/turuncu tonlu varyantıdır.
+
+**Kilitli personalar** (ikinci faz; önce konsept eskiz): Kurumsal Hüseyin (plaza veteranı), Lodos Erhan (hava durumu büyücüsü developer), Sensei Timur (uzun beyaz sakallı direktör), Ajan Mehmet (Agent Smith tarzı müdür), Don Juan Nuri (kel Latin playboy danışman, ince kıvrık bıyık), Neyse Hale (hayattan bıkmış, flörtöz sarışın).
+
+**Teslim sırası:**
+
+1. Stil kareleri: Pınar + zombi + 1 ofis karosu (onay için)
+2. Pınar, Mahmut, Murat Bey tüm animasyonlar
+3. 10 normal düşman (walk + death)
+4. 5 boss + tanıtım kartı portreleri
+5. Silah efektleri, pickup'lar, UI ikonları
+6. Ara sahne panelleri
+7. Kilitli personalar
+
+**Açık sorular:**
+
+- [ ] Bütçe ve takvim (freelance mi, stüdyo mu?)
+- [ ] Aseprite kaynak dosyaları teslimin parçası mı?
+- [ ] Personaların esinlendiği kişilerden onay alındı mı?

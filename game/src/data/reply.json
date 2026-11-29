@@ -1,0 +1,147 @@
+{
+ "pinar": {
+  "zombie": [
+   "Bu toplantı neden mail değil?",
+   "Bunu LinkedIn'e yazmam lazım.",
+   "Kariyer hedefim bu değildi.",
+   "Siz de mi MT programındandınız?"
+  ],
+  "yalaka": [
+   "Müdür burada değil, rahat ol.",
+   "Bu kadar onay Excel'de bile yok.",
+   "Terfi istiyorum ama böyle değil."
+  ],
+  "wa": [
+   "Grubu 2027'ye kadar sessize aldım.",
+   "Gül emojisi enflasyona dahil mi?",
+   "Günaydın'a günaydın yazan da siz."
+  ],
+  "mail": [
+   "Reply-all'a reply-all yapmayacağım.",
+   "Spam klasörü sizi bekliyor.",
+   "Beni CC'den çıkarın."
+  ],
+  "cal": [
+   "Takvimimde boşluk yok, ruhumda da.",
+   "Kameram bozuk, sesim de.",
+   "Bu bir mail olabilirdi."
+  ],
+  "dakika": [
+   "Dakikam yok ama latte'm var.",
+   "Toplantı daveti atın.",
+   "Kulaklık taktım, duymuyorum."
+  ],
+  "bot": [
+   "O puanlar benim staj kredim!",
+   "Senin prompt'unu da ben yazdım."
+  ],
+  "kuyruk": [
+   "Ben diyetteyim zaten.",
+   "Pilav için zombileşilir mi? Evet."
+  ],
+  "bedo": [
+   "Bedo, ben senin eğitim verinim.",
+   "Seni IT'ye şikayet edeceğim.",
+   "Sen de mi staj yapıyorsun?"
+  ],
+  "gm": [
+   "Hafta sonu Kapadokya'dayım, çekmiyor.",
+   "%140 mı? Ben %20 zammı bekliyorum."
+  ],
+  "torpilli": [
+   "Benim dayım yok, dayanağım da.",
+   "LinkedIn bağlantın dayın mı?"
+  ],
+  "kidemli": [
+   "Sizin prosedürünüz benden yaşlı.",
+   "Bu Excel'in sürümü 97."
+  ],
+  "fikir": [
+   "O fikir Notion'umda tarihli.",
+   "Sunuma \"kaynak\" yazdım, bak."
+  ],
+  "onay": [
+   "DocuSign diye bir şey var.",
+   "Dijital imza 2004'te çıktı."
+  ],
+  "hediye": [
+   "Kupa mı? Yine mi kupa?",
+   "Stajyer maaşından mı?"
+  ],
+  "can": [
+   "Ben ortalamanın altında doğmadım ki!",
+   "Çan eğrisi mi, çan sesi mi?"
+  ],
+  "m55": [
+   "Benim mesaim 17:54'te bitti.",
+   "Takvimimde \"çıkış\" bloğu var."
+  ]
+ },
+ "mahmut": {
+  "zombie": [
+   "Bizim zamanımızda toplantı yoktu, çay vardı.",
+   "Kalk evladım, bir çay iç.",
+   "Bu sendromu 30 yıl önce atlattım."
+  ],
+  "yalaka": [
+   "Müdür emekli olunca kime yağ çekeceksin?",
+   "Dalkavukluk da emek ister, helal.",
+   "Ben de müdürü severdim. Sonra müdür oldum."
+  ],
+  "wa": [
+   "Gözlüğüm yok, okumadım.",
+   "Bu grubu kim kurdu? Ben kurmadım.",
+   "Günaydın. Tamam mı? Günaydın."
+  ],
+  "mail": [
+   "Faks olsa bu kadar kopya çıkmazdı.",
+   "Kapatıp açtım, geçmedi."
+  ],
+  "cal": [
+   "Ben duvar takvimine bakarım.",
+   "1994'ten beri toplantıya geç kalıyorum."
+  ],
+  "dakika": [
+   "Dakikam yok evladım, emekliliğim var.",
+   "Senin bir dakikan 45 dakika."
+  ],
+  "bot": [
+   "Beni de otomatikleştirecekti, EYT çıktı."
+  ],
+  "kuyruk": [
+   "Ben SSK kuyruğundan geliyorum.",
+   "Pilavın yanına cacık var mı?"
+  ],
+  "bedo": [
+   "Evladım sen fiş kesebiliyor musun?",
+   "Seni prize takan da benim yaşımda biri.",
+   "Çay demlemeyi biliyor musun?"
+  ],
+  "gm": [
+   "Ben senin babanla çalıştım.",
+   "Hafta sonu torunla parktayım."
+  ],
+  "torpilli": [
+   "Senin dayını ben işe aldım evladım."
+  ],
+  "kidemli": [
+   "Ben senden kıdemliyim, otur.",
+   "2003'te ben de oradaydım. Olmadı çünkü sen vardın."
+  ],
+  "fikir": [
+   "Fikir benim, hırsızlık senin."
+  ],
+  "onay": [
+   "Biz kaşeyle hallederdik."
+  ],
+  "hediye": [
+   "30 yıldır hediye parası veriyorum, bir kere almadım."
+  ],
+  "can": [
+   "Ben 30 yıldır \"beklentiyi karşılıyor\"um."
+  ],
+  "m55": [
+   "Ben 17:30'da paltomu giydim zaten."
+  ]
+ }
+}

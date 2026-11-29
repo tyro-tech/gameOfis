@@ -1,0 +1,21 @@
+{
+  "name": "ofis-plaza-survivors",
+  "private": true,
+  "version": "0.1.0",
+  "description": "OF!İŞ: Plaza Survivors — Phaser 3 + Vite + TypeScript iskeleti",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "export:assets": "node tools/export-from-prototype.mjs ../prototype-v2/index.html"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  }
+}

@@ -1,0 +1,27 @@
+[
+ {
+  "id": "pzt",
+  "rule": "Normal gün.",
+  "line": "Anlatıcı: \"Pazartesi, haftanın en dürüst günüdür. Kimse iyi olduğunu iddia etmez.\""
+ },
+ {
+  "id": "sal",
+  "rule": "Metrobüs arızalı: ilk 2 saat %15 daha yavaşsın.",
+  "line": "Metrobüs Avcılar'da arızalandı. 40 dakika yürüdün. Bacakların hâlâ Avcılar'da."
+ },
+ {
+  "id": "car",
+  "rule": "Kuru fasulye günü: Yemekhane Kuyruğu iki kat uzun.",
+  "line": "Yemekhane menüsü sızdı: kuru fasulye, pilav, cacık. Ofiste gerilim yüksek."
+ },
+ {
+  "id": "per",
+  "rule": "İK eğitim günü: toplantı davetleri iki kat ve erken geliyor.",
+  "line": "İK bugün \"Etkili İletişim\" eğitimi düzenliyor. Katılım zorunlu, iletişim yok."
+ },
+ {
+  "id": "cum",
+  "rule": "Cuma 17:30: Genel Müdür %50 daha güçlü. Kazanırsan çifte prim.",
+  "line": "Cuma. Herkes 17:30'dan korkuyor. Kimse söylemiyor ama herkes biliyor."
+ }
+]

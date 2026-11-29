@@ -1,0 +1,51 @@
+// Oyun verisi prototipten (tools/export-from-prototype.mjs) JSON olarak çıkarılır.
+// Tasarımcı/yazar metinleri JSON'da düzenleyebilir; kod sadece tipleri bilir.
+import PERSONA_ from './persona.json';
+import WD_ from './wd.json';
+import PD_ from './pd.json';
+import ED_ from './ed.json';
+import EVOS_ from './evos.json';
+import SAY_ from './say.json';
+import REPLY_ from './reply.json';
+import QUIP_ from './quip.json';
+import LOSE_ from './lose.json';
+import DAYRULE_ from './dayrule.json';
+import DAYS_ from './days.json';
+import UPG_ from './upg.json';
+import TWISTS_ from './twists.json';
+import NEXTFX_ from './nextfx.json';
+import BOSSC_ from './bossc.json';
+
+export type PersonaId = 'pinar' | 'mahmut';
+export interface Persona { lakap: string; name: string; spr: string; hp: number; spd: number; start: string; xpMul: number; dmgTaken: number; revive?: number; txt: string; q: string }
+export interface Weapon { name: string; icon: string; desc: string[]; evo?: number; base?: string; dmg: number[]; cd?: number[]; n?: number[]; r?: number[]; pierce?: number[]; [k: string]: unknown }
+export interface Passive { name: string; icon: string; desc: string }
+export interface EnemyDef { hp: number; spd: number; dmg: number; r: number; xp: number; spr: string; boss?: number; sc?: number; name?: string; wob?: number; thief?: number; freeze?: number; seg?: number; armor?: number; aura?: number; flee?: number; collect?: number }
+export interface Evo { w: string; p: string; to: string; txt: string }
+export interface DayRule { id: string; rule: string; line: string }
+export interface Upgrade { name: string; icon: string; desc: string; max: number; base: number }
+export interface Twist { id: string; who?: PersonaId; sc: string; meta: string; t: string; next?: string; eff?: string }
+
+export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
+export const WD = WD_ as unknown as Record<string, Weapon>;
+export const PD = PD_ as Record<string, Passive>;
+export const ED = ED_ as Record<string, EnemyDef>;
+export const EVOS = EVOS_ as Evo[];
+export const SAY = SAY_ as Record<string, string[]>;
+export const REPLY = REPLY_ as Record<PersonaId, Record<string, string[]>>;
+export const QUIP = QUIP_ as Record<PersonaId, Record<string, string[]>>;
+export const LOSE = LOSE_ as Record<string, string>;
+export const DAYRULE = DAYRULE_ as DayRule[];
+export const DAYS = DAYS_ as string[];
+export const UPG = UPG_ as Record<string, Upgrade>;
+export const TWISTS = TWISTS_ as Twist[];
+export const NEXTFX = NEXTFX_ as Record<string, string>;
+export const BOSSC = BOSSC_ as Record<string, string>;
+
+export const T_END = 900; // 09:00 → 18:00 = 900 oyun saniyesi (tam mesai 15 dk)
+export const clockStr = (t: number): string => {
+  const m = 540 + Math.floor((540 * Math.min(Math.max(t, 0), T_END)) / T_END);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+export const xpNeed = (l: number) => Math.round(5 + (l - 1) * 10 + Math.pow(l - 1, 1.85));
+export const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];

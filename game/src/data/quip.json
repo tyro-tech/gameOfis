@@ -1,0 +1,56 @@
+{
+ "pinar": {
+  "boss": [
+   "Bu toplantıya kamera kapalı katılıyorum.",
+   "Bu seviye LinkedIn'de yazmıyordu."
+  ],
+  "low": [
+   "Şarjım %3, ruhum %1.",
+   "Bir mental health day hakkım var mı?"
+  ],
+  "lvl": [
+   "Terfi! LinkedIn'e yazıyorum.",
+   "Unvan değişti, maaş aynı.",
+   "Junior'dan junior plus'a."
+  ],
+  "cay": [
+   "Latte değil ama olur.",
+   "Teşekkürler Murat Bey!"
+  ],
+  "evo": [
+   "Evrim geçirdim, maaşım geçirmedi.",
+   "Upgrade! LinkedIn'e \"lifelong learner\" yazıyorum."
+  ],
+  "streak": [
+   "Bu performans değerlendirmede yazsın.",
+   "Bunun sertifikası var mı?"
+  ]
+ },
+ "mahmut": {
+  "boss": [
+   "Geldi bizim zamanın patronu.",
+   "Bunlardan çok gördüm evladım."
+  ],
+  "low": [
+   "Tansiyon… çay… getirin.",
+   "Emekli maaşı buna değmez."
+  ],
+  "lvl": [
+   "Terfi mi? Maaş da artıyor mu?",
+   "Bunu 1998'de istemiştim.",
+   "Kıdem tazminatına sayılır mı?"
+  ],
+  "cay": [
+   "Murat sağ olsun.",
+   "İşte bu, tavşan kanı."
+  ],
+  "evo": [
+   "İşte bu, gerçek teknoloji.",
+   "Biz bunu 1996'da faksla yapıyorduk."
+  ],
+  "streak": [
+   "Daha ısınıyorum.",
+   "Bizim zamanımızda buna mesai denirdi."
+  ]
+ }
+}
