@@ -44,7 +44,7 @@ Hepsi repo kökünden. Kök `package.json` npm workspace'tir (`game/`), tek `nod
 
 ```bash
 npm run setup          # bir kez: npm install + Playwright Chromium + pre-commit hook (.githooks)
-npm run check          # TESLİM ÖNCESİ ŞART: lint + format + proto build + 4 test + game typecheck/build
+npm run check          # TESLİM ÖNCESİ ŞART: lint + format + proto build/test + game unit + build + tam gün testi
 npm run lint           # ESLint (game/, scripts/); prototip hariç
 npm run format         # Prettier --write (prototip, md, üretilmiş JSON hariç)
 # pre-commit hook: değişen dosyalarda prettier + lint + typecheck (birkaç sn)
@@ -64,6 +64,8 @@ open prototype-v2/index.html                     # tarayıcıda oyna (mobil gör
 npm run game:dev       # http://localhost:5173 (iPhone: aynı Wi‑Fi'de http://<mac-ip>:5173)
 npm run game:typecheck
 npm run game:build     # game/dist/
+npm run game:unit      # Vitest birim testleri
+npm run game:test      # Phaser headless tam gün (önce game:build)
 npm run game:export    # prototipten atlas + JSON veri
 ```
 

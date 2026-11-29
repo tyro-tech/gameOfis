@@ -2,28 +2,34 @@
 
 Kök `CLAUDE.md` geçerli; bu dosya Phaser üretim sürümünde çalışırken ek bağlamdır. Mühendislik prensipleri: `docs/ENGINEERING.md`.
 
-Stack: Phaser 3.90 + Vite 5 + TypeScript 5 (strict). Komutlar kökten: `npm run game:dev | game:typecheck | game:build | game:export`.
+Stack: Phaser 3.90 + Vite 5 + TypeScript 5 (strict). Komutlar kökten: `npm run game:dev | game:typecheck | game:build | game:unit | game:test | game:export`.
 
 ## Mimari
 
-- `src/main.ts` — Phaser config (pixelArt, `Scale.RESIZE`), sahneler: `Boot` (atlas + animasyonlar) → `Title` (persona) → `Game` (çekirdek döngü) + paralel `UI` (HUD, terfi kartları, mesai sonu).
-- `GameScene` fizik motoru KULLANMAZ: prototipteki grid + itme mantığı birebir TS'e taşındı (yüzlerce düşman için daha hızlı, deterministik). Kamera tam sayı zoom (`fitZoom`).
-- `systems/weapons.ts` — `WEAPONS[id](scene, id, levelIdx, dt)`; `IMPLEMENTED` seti terfi havuzunu filtreler.
-- `systems/save.ts` — şema prototiple aynı, anahtar `of_save_phaser_v1`.
-- `data/index.ts` — JSON'lara tipler.
+- `src/main.ts` — Phaser config (pixelArt, `Scale.RESIZE`), sahneler: `Boot` (atlas + animasyonlar) → `Title` (persona) → `Game` (çekirdek döngü) + paralel `UI` (HUD, banner, terfi kartları, mesai sonu). `?test` → `window.__ofis` (Phaser.Game), `?seed=N` → sabit RNG.
+- `GameScene`: `step(dt)` saf simülasyon (sabit adım, `systems/loop.ts`), `render()` her karede çizim. Level-up açıkken step yok → dünya donar. `manual: true` ile yalnızca dışarıdan `step()` (headless test). Fizik motoru yok: grid + itme (ADR 0002). Rastgelelik yalnızca `this.rng` (`systems/rng.ts`).
+- `systems/weapons.ts` — `WEAPONS[kind](scene, id, levelIdx, dt)`, `kind = WD[id].base ?? id` (evrimler temelinkini kullanır). `IMPLEMENTED` terfi havuzunu filtreler.
+- `systems/projectiles.ts` — mermi (`shots`), ışın (`beams`), post (`posts`): simülasyonda güncellenir, sprite yalnızca çizim. Mermiyi tween ile uçurma (level-up'ta donmaz, test edilemez).
+- `systems/progression.ts` — `rollOptions` / `applyChoice` (terfi kartı + evrim), saf fonksiyon, birim testli.
+- `systems/events.ts` — `EventTimeline` (`EVENTS` verisi); eylemler `GameScene.runEvent`'te, banner `events.emit('banner')` → `UIScene`.
+- `systems/save.ts` — şema prototiple aynı, anahtar `of_save_phaser_v1`. `data/index.ts` — JSON'lara tipler.
+
+## Testler
+
+- `npm run game:unit` — Vitest (`src/**/*.test.ts`): saf sistemler.
+- `npm run game:test` — Playwright "tam gün" (`tests/day.mjs`, önce `game:build`): iki persona, tüm silah + 6 evrim, banner sırası, aynı seed = aynı run. Her run temiz kayıtla başlar.
 
 ## Port durumu
 
-Yapıldı: hareket (sürükle + WASD), kamera/zoom, düşman takibi + itişme + temas hasarı, Ice Latte/Gazete/Ataş/Çay/Kaşe, XP + terfi kartları + pasifler + Özlük Hakları etkileri, saat, kazan/kaybet, prim, konuşma balonları.
+Yapıldı: hareket (sürükle + WASD), kamera/zoom, düşman takibi + itişme + temas hasarı + wob, XP + terfi kartları + pasifler + Özlük Hakları etkileri, saat, kazan/kaybet, prim, konuşma balonları. **11 silah + 6 evrim** (Ice Latte, Gazete, Ataş, Çay/Semaver, Post-it, Kaşe, Yaka Kartı/Yönetici Kartı, Kartvizit/Altın Kartvizit, Excel/Pivot Tablo, Lazer/Projeksiyon, LinkedIn/Viral Post), evrim kartı, **olay zaman çizelgesi** (banner, yalaka halkası, reply-all fırtınası, gün sonu), banner. Seed'li RNG, sabit adım, headless test.
 
-Eksik (öncelik sırasıyla):
-1. Post-it Yörüngesi + Yaka Kartı, Kartvizit, Excel, Lazer, LinkedIn Postu + 6 evrim (`EVOS`)
-2. Olay zaman çizelgesi (`makeEvents`) + banner bildirimleri + Murat Bey NPC'si
-3. Özel düşman AI'ları: dakika (dondurma), bot/fikir (puan çalma), torpilli, kıdemli, hediye, onay zinciri
-4. Bosslar: Kuyruk (segment takibi), Çan Eğrisi, Bedo (öğrenme/bağışıklık, öfke), GM (dash + homing), 17:55 (saat durdurma) + boss intro kartı, ekran dışı oklar, isim plakaları
-5. `CutScene` sahnesi (SC panelleri 160×90; prototipteki çizim kodu canvas 2D → Phaser `CanvasTexture` ile aynen kullanılabilir)
-6. Meta: gün kuralları, twistler, sabah özeti, Hafta Sonu/dükkân sahnesi, kart yenileme
-7. Metrobüs eğitimi, müzik/sfx (Web Audio kodu taşınabilir)
+Eksik (öncelik sırasıyla; ayrıntı `docs/PORT-PLAN.md`):
+2. Murat Bey NPC'si + pickup'lar (çay, simit, toplu mail, zarf)
+3. Özel düşman AI'ları: dakika (dondurma), bot/fikir (puan çalma), torpilli (zırh var, AI yok), kıdemli, hediye, onay zinciri; `pickType`'ta 240+ tipler kapalı
+4. Bosslar: Kuyruk, Çan Eğrisi, Bedo (öğrenme — `hit()`'te `wid` hazır), GM, 17:55 + intro kartı, ekran dışı oklar, isim plakaları
+5. `CutScene` sahnesi (`EVENTS[].mid` şu an atlanıyor)
+6. Meta: gün kuralları (`mod`), twistler, sabah özeti, Hafta Sonu/dükkân, kart yenileme; kısa mesai (`quick`)
+7. Metrobüs eğitimi, müzik/sfx, oyuncu repliği (`QUIP`)
 8. Capacitor iOS paketi, safe-area, haptics, PWA
 
 ## Kod kuralları

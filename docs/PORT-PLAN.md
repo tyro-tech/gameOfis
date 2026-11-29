@@ -1,6 +1,6 @@
 # Port planı: prototype-v2 → game/ (Phaser)
 
-Durum: **taslak, Cenk onayı bekliyor** · 2026-11-29
+Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım) ve **dilim 1 tamam** · sıradaki: dilim 2
 
 Kaynak: `prototype-v2/src/v2-game.js` (satır numaraları bu commit'e göre). Hedef: `game/src/`. Prensipler: `docs/ENGINEERING.md`. Kural: davranış ve sayılar birebir aynı; sayılar `src/data/*.json`'dan.
 
@@ -78,16 +78,18 @@ Mermi güncellemesi (`updShots` 437–450) → `systems/projectiles.ts`: `update
 
 ---
 
-## Karar gereken noktalar
+## Kararlar (2026-11-29, Cenk: "önerilerle başla")
 
-1. **Olay ve ara sahne metinleri export'ta yok.** `makeEvents` içindeki banner metinleri ile `MID`, `MORNING`, `EVENING` kodun içinde yazılı. JSON'a akmıyorlar.
+1. ✅ **Olay metinleri `EVENTS` tablosuna taşındı ve export ediliyor.** Ara sahne metinleri (`MID`, `MORNING`, `EVENING`) dilim 5'te; içlerinde fonksiyon olduğu için ayrıca ele alınacak. Önceki durum: `makeEvents` içindeki banner metinleri ile `MID`, `MORNING`, `EVENING` kodun içinde yazılı. JSON'a akmıyorlar.
    - **Öneri:** prototipte `makeEvents`'i bir `EVENTS` veri tablosuna çevirmek (`{t, do:'banner'|'boss'|…, args, title, sub}`) ve export'a eklemek. Davranış değişmez, 4 prototip testi doğrular. Metin tek kaynakta kalır (ADR 0003).
    - Alternatif: metinleri TS'e kopyalamak. Hızlı ama iki kaynak oluşur; önermem.
-2. **Temel işler (T1–T4) dilim 1'den önce yapılsın mı?** Öneri: evet. Yapılmazsa 6 silahın 3'ü tween'le yazılır, sonra yeniden yazılması gerekir.
-3. **Sabit adımlı döngü (`systems/loop.ts`)** şimdi mi, dilim 1'den sonra mı? Öneri: T1 ile birlikte, çünkü küçük bir iş ve testleri baştan deterministik yapar. Oyun hissi değişmez; prototip de en çok 0,05 sn'lik adımla çalışıyor.
+2. ✅ **Temel işler (T1–T4) dilim 1'den önce yapıldı.** Öneri: evet. Yapılmazsa 6 silahın 3'ü tween'le yazılır, sonra yeniden yazılması gerekir.
+3. ✅ **Sabit adımlı döngü (`systems/loop.ts`) T1 ile birlikte geldi.** Öneri: T1 ile birlikte, çünkü küçük bir iş ve testleri baştan deterministik yapar. Oyun hissi değişmez; prototip de en çok 0,05 sn'lik adımla çalışıyor.
 
 ## Bilinen farklar (port sırasında düzeltilecek)
 
 - `spawn`: prototipte boss HP'si kısa mesaide ×0,6 ve `S.mod==='zam'` hız etkisi var; Phaser'da yok.
 - Spawn sıklığı: prototipte kısa mesaide `S.t/170` (normalde `/130`); Phaser'daki formül port sırasında karşılaştırılacak. (220 düşman sınırı ikisinde de aynı.)
-- Gem birikimi: prototipte 300 gem üstü `bank`'a gidiyor; Phaser'da yok.
+- ~~Gem birikimi (300 üstü `bank`)~~ — dilim 1'de eklendi.
+- Düşman `query()` prototip gibi gövde merkezini (ayak −6 px, boss −10 px) kullanıyor; bosslar gridde değil — dilim 1'de düzeltildi.
+- Başlangıç animasyon karesi 2 karelik animasyonlarda çöküyordu (wa/mail) — dilim 1'de düzeltildi.

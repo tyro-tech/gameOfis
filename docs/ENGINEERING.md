@@ -13,8 +13,7 @@ Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `
 - Çok yavaş karede "ölüm sarmalı"na girmemek için kare başına en fazla N adım (ör. 5) atılır.
 - Duraklatma, level-up kartları ve boss intro'su simülasyonu durdurur; render donmuş kareyi gösterir (`backdrop-filter` yok).
 
-**Şu an:** prototip ve `GameScene` değişken `dt` kullanıyor (`Math.min(0.05, ms/1000)`). Testler 0,05 sn adımla `update()`'i doğrudan çağırıyor; bu iyi.
-**Hedef:** `game/`'de `systems/loop.ts` ile sabit adım + accumulator.
+**Şu an:** `game/` sabit adımlı (`systems/loop.ts`, 1/60 sn, en çok 5 adım/kare); `GameScene.step(dt)` / `render()` ayrı. Prototip değişken `dt` (≤ 0,05) ile kalıyor.
 
 ## 2. Determinizm: seed'li rastgelelik
 
@@ -22,8 +21,7 @@ Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `
 - Görsel süs (parçacık, sarsıntı) ayrı bir RNG kullanabilir; mantığı etkilemez.
 - Faydası: hata tekrar üretilir ("seed 4821'de 14:30'da çöküyor"), testler kararsız olmaz, ileride günlük meydan okuma (herkese aynı seed) mümkün olur.
 
-**Şu an:** prototipte 38, `game/`'de 9 `Math.random()` çağrısı var. v3t'deki kararsızlık rastgelelikten çıktı.
-**Hedef:** `game/src/systems/rng.ts`; port edilen her sistem RNG'yi parametre/sahne üzerinden alır.
+**Şu an:** `game/`'de `Math.random()` yok; her şey `systems/rng.ts` (mulberry32) üzerinden, `?seed=N` ile sabitlenir. `game:test` aynı seed'in aynı run'ı verdiğini doğrular. Prototipte 38 `Math.random()` duruyor (donacağı için dokunulmuyor).
 
 ## 3. Veri odaklı içerik
 
@@ -72,8 +70,8 @@ Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `
 | Katman | Araç | Ne zaman |
 | --- | --- | --- |
 | Tip | `tsc --noEmit` | her `check` |
-| Saf mantık (hasar formülü, XP eğrisi, prim, RNG) | birim test (Vitest, port sırasında eklenecek) | yeni sistemde |
-| Tam gün simülasyonu | Playwright headless, `update()` doğrudan çağrılır | her `check` |
+| Saf mantık (kart/evrim, RNG; ileride hasar, XP, prim) | Vitest, `npm run game:unit` | her `check` |
+| Tam gün simülasyonu | Playwright headless: prototipte `update()`, Phaser'da `step()` (`manual` mod) | her `check` |
 | Görsel | Testlerin ekran görüntüleri, gözle | büyük UI değişikliğinde |
 | His/denge | Cenk telefonda oynar | her yeni mekanik |
 
