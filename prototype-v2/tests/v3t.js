@@ -12,7 +12,8 @@ await pg.click('#pickGo');await pg.waitForTimeout(300);
 console.log('prolog cut len',await pg.evaluate(()=>cut&&cut.list.length));
 await pg.click('#cutSkip');await pg.waitForTimeout(300);
 for(let d=0;d<5;d++){
-  const r=await sim(330);console.log('day',d,JSON.stringify(r),await pg.evaluate(()=>JSON.stringify({day:SV.day,gold:SV.gold,next:SV.next,tw:S.twist&&S.twist.id})));
+  // 17:55 Müdürü saati durdurabilir; sabit 330 sn yetmeyebilir → gün bitene kadar (en çok 4×) simüle et
+  let r=await sim(330);for(let k=0;k<3&&!r.over;k++)r=await sim(330);console.log('day',d,JSON.stringify(r),await pg.evaluate(()=>JSON.stringify({day:SV.day,gold:SV.gold,next:SV.next,tw:S.twist&&S.twist.id})));
   await pg.waitForTimeout(1200);
   const ev=await pg.evaluate(()=>cut&&cut.list.map(c=>c.sc).join(','));console.log(' evening',ev);
   if(d===0||d===4){await pg.evaluate(()=>{cut.i=5;cutNext();});await pg.waitForTimeout(2500);await pg.screenshot({path:'m_twist'+d+'.png'});}
