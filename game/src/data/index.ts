@@ -9,6 +9,8 @@ import EVOS_ from './evos.json';
 import SAY_ from './say.json';
 import REPLY_ from './reply.json';
 import DIALOG_ from './dialog.json';
+import CAREER_ from './career.json';
+import PERKS_ from './perks.json';
 import QUIP_ from './quip.json';
 import LOSE_ from './lose.json';
 import DAYRULE_ from './dayrule.json';
@@ -206,3 +208,23 @@ export const clockStr = (t: number): string => {
  */
 export const xpNeed = (l: number, early = true) =>
   Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2.25)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
+
+/** Kariyer basamakları: `at[i]` seviyesinde `CAREER[persona][i]` unvanı. */
+export const CAREER = CAREER_ as unknown as { at: number[] } & Record<string, string[]>;
+export function careerTitle(persona: string, level: number): string {
+  const L = CAREER[persona] as string[] | undefined;
+  if (!L) return '';
+  let i = 0;
+  CAREER.at.forEach((a, k) => {
+    if (level >= a) i = k;
+  });
+  return L[Math.min(i, L.length - 1)];
+}
+/** Karaktere özel terfi kartları (ayrıcalıklar). */
+export interface Perk {
+  name: string;
+  icon: string;
+  max: number;
+  desc: string[];
+}
+export const PERKS = PERKS_ as unknown as Record<string, Record<string, Perk>>;

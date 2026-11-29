@@ -1,0 +1,115 @@
+{
+  "_": "Karaktere özel terfi kartları (ayrıcalık). max: en çok seviye; desc: seviye başına (0'dan). Etkiler GameScene'de (perk()).",
+  "pinar": {
+    "story": {
+      "name": "Story Modu",
+      "icon": "📱",
+      "max": 3,
+      "desc": [
+        "Devirdiğin her düşman 0,5 sn hız verir: +%20. Seri bozulmasın.",
+        "Seri hızı +%30.",
+        "Seri hızı +%40. Takipçiler izliyor."
+      ]
+    },
+    "marka": {
+      "name": "Kişisel Marka",
+      "icon": "✨",
+      "max": 3,
+      "desc": ["Puanlar +%15. Profil fotoğrafı değişti.", "Puanlar +%30.", "Puanlar +%45. Artık bir marka."]
+    },
+    "sinir": {
+      "name": "Sınır Koyuyorum",
+      "icon": "🛑",
+      "max": 3,
+      "desc": [
+        "Her 8 sn'de etrafı iten bir dalga (12 hasar).",
+        "Dalga 6,5 sn'de bir, 18 hasar.",
+        "Dalga 5 sn'de bir, 24 hasar. Sınırlar net."
+      ]
+    }
+  },
+  "mahmut": {
+    "tazminat": {
+      "name": "Kıdem Tazminatı",
+      "icon": "💼",
+      "max": 3,
+      "desc": [
+        "Canın %25'in altına inince %50 iyileşirsin. Mesai başına 1 kez.",
+        "Mesai başına 2 kez.",
+        "Mesai başına 3 kez. Hakkını bilir."
+      ]
+    },
+    "zaman": {
+      "name": "Bizim Zamanımızda",
+      "icon": "📠",
+      "max": 3,
+      "desc": [
+        "Silah alanları +%15. Eskiden her şey büyüktü.",
+        "Alanlar +%30.",
+        "Alanlar +%45. Ben söylemiştim."
+      ]
+    },
+    "kovacak": {
+      "name": "Beni Kim Kovacak",
+      "icon": "🪑",
+      "max": 3,
+      "desc": [
+        "Etrafında 8+ düşman varken aldığın hasar -%20.",
+        "Kalabalıkta hasar -%30.",
+        "Kalabalıkta hasar -%40. Koltuk onun."
+      ]
+    }
+  },
+  "ibo": {
+    "hotfix": {
+      "name": "Hotfix",
+      "icon": "🩹",
+      "max": 3,
+      "desc": [
+        "%10 ihtimalle iki kat hasar. Test edilmedi.",
+        "Kritik ihtimali %18.",
+        "Kritik ihtimali %25. Prod'da çalışıyor."
+      ]
+    },
+    "bilen": {
+      "name": "Sadece Ben Biliyorum",
+      "icon": "🗝️",
+      "max": 1,
+      "desc": ["Ölünce sistem bir kez yeniden başlar (%60 can). Şifre onda."]
+    },
+    "borc": {
+      "name": "Teknik Borç",
+      "icon": "🧾",
+      "max": 3,
+      "desc": [
+        "Silahlar %8 daha sık. Kimse nedenini bilmiyor.",
+        "Silahlar %16 daha sık.",
+        "Silahlar %24 daha sık. Faizi sonra ödenir."
+      ]
+    }
+  },
+  "serkan": {
+    "network": {
+      "name": "Network Etkisi",
+      "icon": "🤝",
+      "max": 3,
+      "desc": ["Puan toplama menzili +%30. Herkesi tanır.", "Menzil +%60.", "Menzil +%90. Herkes onu tanır."]
+    },
+    "fatura": {
+      "name": "Fatura Kes",
+      "icon": "💳",
+      "max": 3,
+      "desc": ["Her 20 ticket'ta +₺1 prim.", "Her 20 ticket'ta +₺2.", "Her 20 ticket'ta +₺3. KDV dahil."]
+    },
+    "paket": {
+      "name": "Hallederiz Paketi",
+      "icon": "📦",
+      "max": 3,
+      "desc": [
+        "Silahlar %6 sık, hasar +%5. Paket fiyatına.",
+        "%12 sık, hasar +%10.",
+        "%18 sık, hasar +%15. Premium paket."
+      ]
+    }
+  }
+}

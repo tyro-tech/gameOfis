@@ -15,6 +15,7 @@ import {
   ease,
   EASE,
   xpNeed,
+  careerTitle,
   type DayEvent,
   type PersonaId,
 } from '../data';
@@ -39,6 +40,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech, readTime } from '../systems/speech';
+import { perkCrit, perkCrowd, perkKill, perkStep } from '../systems/perks';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
@@ -243,6 +245,15 @@ export class GameScene extends Phaser.Scene {
   pendingLv = 0;
   /** bir sonraki terfi ekranının açılabileceği an (rt) */
   lvlReady = 0;
+  /** karaktere özel terfi ayrıcalıkları (data/perks.json, systems/perks.ts) */
+  perks: Record<string, number> = {};
+  storyT = 0;
+  sinirT = 0;
+  tazUsed = 0;
+  /** Fatura Kes: gün içinde biriken ek prim (₺) */
+  bonusPay = 0;
+  /** şu anki kariyer unvanı (data/career.json) */
+  title = '';
   /** level-up'ta sunulan kartlar (UI ve headless test okur) */
   options: Option[] = [];
   p!: Player;
@@ -334,6 +345,12 @@ export class GameScene extends Phaser.Scene {
       choosing: false,
       pendingLv: 0,
       lvlReady: 0,
+      perks: {},
+      storyT: 0,
+      sinirT: 0,
+      tazUsed: 0,
+      bonusPay: 0,
+      title: careerTitle(this.persona, 1),
       options: [],
       en: [],
       bosses: [],
@@ -471,8 +488,14 @@ export class GameScene extends Phaser.Scene {
     const p = this.p,
       L = (id: string) => this.pas[id] || 0,
       P = PERSONA[this.persona];
-    const m = this.mod;
-    p.cdMul = Math.pow(0.92, L('espresso')) * (P.cdMul ?? 1) * (m === 'uykusuzgece' ? 0.85 : 1);
+    const m = this.mod,
+      K = (id: string) => this.perks[id] ?? 0;
+    p.cdMul =
+      Math.pow(0.92, L('espresso')) *
+      (P.cdMul ?? 1) *
+      (m === 'uykusuzgece' ? 0.85 : 1) *
+      (1 - 0.08 * K('borc')) *
+      (1 - 0.06 * K('paket'));
     p.spd = P.spd * (1 + 0.1 * L('ayakkabi')) * (1 + 0.05 * Save.up('yol')) * (m === 'kpss' ? 0.9 : 1);
     p.regen = 0.3 * L('tepsi') + 0.1 * Save.up('yemek') + (m === 'kahve' ? 0.3 : 0);
     p.magnet =
@@ -480,12 +503,14 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.35 * L('linkedin')) *
       (1 + 0.12 * Save.up('premium')) *
       (P.magnet ?? 1) *
-      (m === 'network' ? 1.4 : 1);
-    p.areaMul = 1 + 0.12 * L('monitor');
+      (m === 'network' ? 1.4 : 1) *
+      (1 + 0.3 * K('network'));
+    p.areaMul = (1 + 0.12 * L('monitor')) * (1 + 0.15 * K('zaman'));
     p.dmgMul =
       (1 + 0.12 * L('terfi')) *
       (1 + 0.06 * Save.up('prim')) *
-      (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1);
+      (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
+      (1 + 0.05 * K('paket'));
     p.dtk = P.dmgTaken * (1 - 0.04 * Save.up('kidem')) * (m === 'mecbur' ? 0.85 : 1);
     const old = p.maxHp;
     // twist etkileri: uykusuz -%10, KPSS hayali +%20
@@ -776,6 +801,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     let d = dmg * this.p.dmgMul * (0.9 + this.rng.next() * 0.2);
+    const crit = perkCrit(this);
+    if (crit) d *= 2;
     const armor = ED[e.type].armor;
     if (armor && !(e.stun > 0)) {
       d *= armor;
@@ -789,7 +816,12 @@ export class GameScene extends Phaser.Scene {
       e.kby += (ky / L) * 60;
     }
     if (!quiet || this.rng.next() < 0.3)
-      this.floatText(e.x + (this.rng.next() - 0.5) * 6, e.y - (e.boss ? 36 : 20), String(Math.round(d)));
+      this.floatText(
+        e.x + (this.rng.next() - 0.5) * 6,
+        e.y - (e.boss ? 36 : 20),
+        crit ? Math.round(d) + '!' : String(Math.round(d)),
+        crit ? '#ffd84d' : '#fff',
+      );
     this.stats[wid] = (this.stats[wid] || 0) + d;
     Audio.sfx('hit');
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
@@ -807,6 +839,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.p.kills++;
+    perkKill(this);
     this.speech.onKill(e);
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
@@ -923,11 +956,13 @@ export class GameScene extends Phaser.Scene {
       const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
       if (!gm) {
         this.overtime = 0; // GM yenildi: mesai biter
+        this.hold = false;
         return this.endOvertime();
       }
       if ((this.overtime -= dt) <= 0) {
         // dayandın; GM çıkıyor (ödülsüz), ertesi gün seni tanıyor
         this.overtime = 0;
+        this.hold = false;
         this.gmLeft = true;
         this.banner('GENEL MÜDÜR ÇIKTI', '"Neyse, yarın konuşuruz."');
         this.kill(gm, true);
@@ -980,7 +1015,11 @@ export class GameScene extends Phaser.Scene {
     p.moving = il > 0.05 && p.freeze <= 0;
     if (p.moving) {
       // Salı: metrobüs arızalı, ilk 2 saat %15 yavaş · kıdemli alanı ×0,7
-      const sm = (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) * (this.kAura ? 0.7 : 1) * this.bugSlow;
+      const sm =
+        (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) *
+        (this.kAura ? 0.7 : 1) *
+        this.bugSlow *
+        (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1);
       p.x += ix * p.spd * sm * dt;
       p.y += iy * p.spd * sm * dt;
       p.dx = ix / il;
@@ -1024,6 +1063,7 @@ export class GameScene extends Phaser.Scene {
         p.hp = p.maxHp * 0.6;
       } else return this.end(false);
     }
+    perkStep(this, dt);
     // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste, değeri ucuzluyor"): adım başına en çok 1 seviye,
     // kuyrukta en çok 1 bekleyen terfi; taşan puan bir sonraki seviyenin yarısını geçmez
     if (p.xp >= p.xpNext && this.pendingLv < 1) {
@@ -1031,6 +1071,8 @@ export class GameScene extends Phaser.Scene {
       p.level++;
       p.xpNext = xpNeed(p.level, !this.tutorial);
       this.pendingLv++;
+      // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
+      if (!this.tut) this.title = careerTitle(this.persona, p.level);
     }
     if (p.xp > p.xpNext * 0.5 && this.pendingLv > 0) p.xp = p.xpNext * 0.5;
     // gün başlığı (prototipte 1,6 sn sonra): "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi)
@@ -1192,7 +1234,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.kAura = kAura;
     if (touch > 0) {
-      p.hp -= touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1);
+      p.hp -= touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this);
       Audio.sfx('hurt');
       Haptic.hurt();
       p.hurt = 0.12;
@@ -1245,7 +1287,8 @@ export class GameScene extends Phaser.Scene {
           (g.v + this.bank) *
           PERSONA[this.persona].xpMul *
           (this.tut ? 1 : pace(this.quick).xp) *
-          (this.mod === 'viral' ? 1.25 : 1); // eğitimde terfi 7 yolcudan sonra gelsin
+          (this.mod === 'viral' ? 1.25 : 1) *
+          (1 + 0.15 * (this.perks.marka ?? 0)); // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
         Audio.sfx('pick');
@@ -1512,7 +1555,12 @@ export class GameScene extends Phaser.Scene {
   openLevelUp() {
     this.choosing = true;
     this.joy = null;
-    this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
+    this.options = rollOptions(
+      { w: this.w, pas: this.pas, perks: this.perks },
+      this.rng,
+      IMPLEMENTED,
+      this.persona,
+    );
     this.events.emit('levelup', this.options);
     Audio.sfx(this.options[0]?.kind === 'evo' ? 'evo' : 'lvl');
     if (this.options[0]?.kind === 'evo') Haptic.medium();
@@ -1567,17 +1615,25 @@ export class GameScene extends Phaser.Scene {
   reroll() {
     if (!this.choosing || this.rerolls <= 0) return;
     this.rerolls--;
-    this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
+    this.options = rollOptions(
+      { w: this.w, pas: this.pas, perks: this.perks },
+      this.rng,
+      IMPLEMENTED,
+      this.persona,
+    );
     this.events.emit('levelup', this.options);
   }
   choose(o: Option) {
     if (!this.choosing) return;
-    const r = applyChoice({ w: this.w, pas: this.pas }, o);
+    const r = applyChoice({ w: this.w, pas: this.pas, perks: this.perks }, o);
     if (r.evo) {
       this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
       this.speech.quip('evo', 0.5);
     } else if (o.kind === 'p') this.recompute();
-    else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
+    else if (o.kind === 'perk') {
+      this.recompute();
+      if (o.id === 'bilen') this.p.revive++; // Sadece Ben Biliyorum: bir kez yeniden başlar
+    } else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
     if (o.kind !== 'evo' && this.rng.next() < 0.3) this.speech.quip('lvl', 0.4);
     this.speech.bossReact('lvl');
     this.pendingLv--;
@@ -1606,6 +1662,7 @@ export class GameScene extends Phaser.Scene {
         quick: this.quick,
         week: Save.weekNo(),
         gmLeft: this.gmLeft,
+        bonus: this.bonusPay,
       };
     const twist = win ? pickTwist(this.persona, sv.lastTwist, this.rng) : null;
     const pay: Pay = payout(run, twist?.id);
