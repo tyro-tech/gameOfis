@@ -22,6 +22,7 @@ export interface OverMsg {
   text: string;
 }
 import { portraitFrame } from '../ui/portrait';
+import { HERO_COL } from '../ui/heroArt';
 import { bossBust } from '../ui/bossArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -39,13 +40,8 @@ type FloatData = GameScene['floats'][number];
 
 /** üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç) */
 const HUD_H = 90;
-/** karakter renkleri: Pınar pembe telefon, Mahmut eski altın, İbrahim terminal mavisi, Serkan kartvizit yeşili */
-const PCOL: Record<string, string> = {
-  pinar: '#ff8fc8',
-  mahmut: '#e6b422',
-  ibo: '#4fd3ff',
-  serkan: '#5be0a3',
-};
+/** karakter renkleri: tek kaynak ui/heroArt.ts (mesai başı cut-in'i, HUD, katalog aynı rengi kullanır) */
+const PCOL: Record<string, string> = HERO_COL;
 const HEART = ['.##.##.', '#+####-', '######-', '.####-.', '..##-..', '...-...'];
 const TICKET = ['#########', '#-------#', '.#+#+#+#.', '.#######.', '#-------#', '#########'];
 

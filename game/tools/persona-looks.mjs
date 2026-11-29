@@ -124,6 +124,9 @@ export function patchLooks() {
     else b.r(hx + 8, hy + 9, 2, 1, C.lip);
   };
 
+  C.wire = '#6a6878';
+  C.wireS = '#4a4756';
+  C.glint = '#d6ecff';
   DEF.serkan.draw = function serkan(b, p) {
     const y = p.bob || 0,
       lean = p.lean || 0;
@@ -178,12 +181,14 @@ export function patchLooks() {
     b.r(hx + 3, hy + 5, 2, 2, C.skinS);
     b.r(hx + 7, hy + 3, 3, 1, C.sk);
     b.s(hx + 5, hy + 3, C.sk);
-    // kalın çerçeveli gözlük: üst çerçeve, camlar, köprü, sap kulağa
-    b.r(hx + 4, hy + 4, 7, 1, C.frame);
-    b.r(hx + 4, hy + 5, 3, 2, C.glass);
-    b.r(hx + 8, hy + 5, 3, 2, C.glass);
-    b.s(hx + 7, hy + 5, C.frame);
-    b.r(hx + 2, hy + 5, 2, 1, C.frame);
+    // ince metal çerçeveli gözlük (Cenk 2026-11-30): 1 px gri çerçeve, dolgusuz cam, camda parlama, sap kulağa
+    b.r(hx + 4, hy + 5, 3, 1, C.wire);
+    b.r(hx + 8, hy + 5, 3, 1, C.wire);
+    b.s(hx + 7, hy + 5, C.wireS);
+    b.s(hx + 4, hy + 6, C.wire);
+    b.s(hx + 10, hy + 6, C.wire);
+    b.r(hx + 2, hy + 5, 2, 1, C.wireS);
+    b.s(hx + 6, hy + 6, C.glint);
     b.s(hx + 5, hy + 6, C.dark);
     b.s(hx + 9, hy + 6, C.dark);
     b.s(hx + 10, hy + 7, C.skinS);

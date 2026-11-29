@@ -25,6 +25,7 @@ import {
 } from '../data';
 import { GENERIC, LOOKS, ROSTER as ROLES } from '../art/roster';
 import { bossBust } from '../ui/bossArt';
+import { HERO_COL } from '../ui/heroArt';
 import { rosterBust } from '../ui/rosterArt';
 import { drawKeyArt, keyArtLayout, KA_H } from '../art/keyart';
 import { UNLOCK, ORDER } from '../systems/unlocks';
@@ -35,12 +36,7 @@ import { toughness } from '../ui/persona-info';
  * görselleriyle tek parça HTML. Oyunun kendi verisi (data/*.json) ve çizim kodu kullanılır, elle yazılan
  * bir şey yok: oyun değişince `npm run game:katalog` yeniden üretir (tools/codex.mjs). Yalnızca ?test'te yüklenir.
  */
-const PCOL: Record<string, string> = {
-  pinar: '#ff8fc8',
-  mahmut: '#e6b422',
-  ibo: '#4fd3ff',
-  serkan: '#5be0a3',
-};
+const PCOL: Record<string, string> = HERO_COL;
 const PLAYABLE: PersonaId[] = ['pinar', 'mahmut', 'ibo', 'serkan'];
 /** düşman görünen adları (boss'lar ED.name'den) */
 const ENAME: Record<string, string> = {

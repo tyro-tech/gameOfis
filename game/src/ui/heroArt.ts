@@ -5,7 +5,7 @@ import type { PersonaId } from '../data';
  * Oynanabilir kahramanların önden büstleri (64×72, ui/pixelkit.ts) — mesai başı cut-in'i (HeroIntroScene) için,
  * boss büstleriyle (ui/bossArt.ts) aynı dil: ışık sol üstten, bölge içi hacim, 1 px dış çizgi, isteğe bağlı kenar
  * ışığı. Her kahramanın imza eşyası büyük ve kıyafetten ayrı okunur:
- * Pınar ice latte + pembe telefon + topuz, Serkan siyah saç + hafif sakal + kalın çerçeveli gözlük + kartvizit,
+ * Pınar ice latte + pembe telefon + topuz, Serkan siyah saç + hafif sakal + ince metal gözlük + kartvizit,
  * Mahmut uzun kollu gömlek + göbek + kirli sakal + gazete + tespih, İbrahim açık kahve ceket + açık mavi gömlek +
  * kısa saç (şakakta kır) + laptop. Pixel artist portresi gelirse atlas'taki
  * `hero_<id>` öncelikli (HeroIntroScene).
@@ -250,21 +250,27 @@ function serkan() {
     [27, 15],
     [21, 21],
   ]);
-  // kalın çerçeveli gözlük
-  const frame = p.region(['#0b0910', '#15111c', '#1f1c24', '#3a3646'], { flat: true });
-  p.rect(frame, 21, 25, 10, 7).rect(frame, 34, 25, 10, 7).rect(frame, 30, 27, 5, 2);
-  p.line('#1f1c24', 21, 27, 18, 28).line('#1f1c24', 43, 27, 46, 28);
-  const lens = p.region(['#8fb0c8', '#bfe3ff', '#d9efff', '#ffffff'], { flat: true });
-  p.rect(lens, 23, 27, 6, 3).rect(lens, 36, 27, 6, 3);
+  // ince metal çerçeveli gözlük (Cenk 2026-11-30: "ince gözlük"): 1 px çerçeve, dolgusuz cam, köşede parlama
+  const W = '#5d5b6b';
+  for (const x0 of [21, 34]) {
+    p.line(W, x0 + 1, 25, x0 + 8, 25)
+      .line(W, x0 + 1, 31, x0 + 8, 31)
+      .line(W, x0, 26, x0, 30)
+      .line(W, x0 + 9, 26, x0 + 9, 30);
+  }
+  p.line(W, 31, 27, 33, 27);
+  p.line(W, 21, 27, 18, 28).line(W, 43, 27, 46, 28);
   p.dots(INK, [
     [26, 28],
     [26, 29],
     [39, 28],
     [39, 29],
   ]);
-  p.dots('#ffffff', [
-    [23, 27],
-    [36, 27],
+  p.dots('#d6ecff', [
+    [23, 26],
+    [24, 27],
+    [36, 26],
+    [37, 27],
   ]);
   p.line('#1a1612', 22, 23, 29, 23).line('#1a1612', 35, 23, 42, 22); // kaş (biri kalkık)
   nose(p, '#a8604a');
