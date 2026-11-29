@@ -339,7 +339,7 @@ export class UIScene extends Phaser.Scene {
       color: appColor,
     });
     const clk = this.add
-      .text(bw / 2 - pad, 0, clockStr(this.g.t), {
+      .text(bw / 2 - pad, 0, this.g.tutorial ? '06:20' : clockStr(this.g.t), {
         fontFamily: FONT_BODY,
         fontSize: '10px',
         fontStyle: '800',

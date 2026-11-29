@@ -40,7 +40,13 @@ const res = await pg.evaluate(
       draw(g, 'mahmut_idle_0', size / 2 + 2 * k, y, k);
       return c.toDataURL('image/png');
     };
-    return { i192: make(192, 0.04), i512: make(512, 0.04), m512: make(512, 0.12), apple: make(180, 0.06) };
+    return {
+      i192: make(192, 0.04),
+      i512: make(512, 0.04),
+      m512: make(512, 0.12),
+      apple: make(180, 0.06),
+      ios: make(1024, 0.1),
+    };
   },
   { png, frames: atlas.frames },
 );
@@ -50,4 +56,19 @@ save('icon-192.png', res.i192);
 save('icon-512.png', res.i512);
 save('maskable-512.png', res.m512);
 save('apple-touch-icon.png', res.apple);
-console.log('icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon}.png');
+// iOS uygulama ikonu (Xcode 14+: tek 1024 px, saydamlıksız)
+const iosSet = resolve('ios/App/App/Assets.xcassets/AppIcon.appiconset');
+mkdirSync(iosSet, { recursive: true });
+save('../../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png', res.ios);
+writeFileSync(
+  resolve(iosSet, 'Contents.json'),
+  JSON.stringify(
+    {
+      images: [{ filename: 'AppIcon-1024.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
+      info: { author: 'xcode', version: 1 },
+    },
+    null,
+    2,
+  ) + '\n',
+);
+console.log('icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon}.png + iOS AppIcon');
