@@ -16,7 +16,7 @@
 //
 // Bu fonksiyon tarayıcıda, prototipin global kapsamında çalışır (C, DEF, build, line, blob, leg oradan).
 // Saldırıda bardak fırlatılır (silahın kendisi): bırakma karesinden sonra elde bardak yok, prototipteki gibi.
-/* global C, DEF, build, line, blob, leg */
+/* global C, DEF, build, line, blob, leg, SP, walkLegs, Buf, toCanvas */
 
 export function patchLooks() {
   C.snk = '#3b3f4a';
@@ -426,9 +426,324 @@ export function patchLooks() {
     else b.r(hx + 8, hy + 9, 2, 1, C.lip);
   };
 
+  // --- Özel düşmanlar + Murat Bey: prototipteki ortak pers() çizimi, ince işçilikle ---
+  // El eşyası büyük ve gövdeden 1 px ayrı (arada dış çizgi), ayakkabı ışık alır, kravatta düğüm.
+  function shoeLeg(b, x, y, lift, col, shoe) {
+    const h = 5 - lift;
+    b.r(x, y, 3, h, col);
+    b.r(x, y + h, 4, 1, shoe);
+    b.s(x + 1, y + h, shoe === '#000' || shoe === C.dark ? '#4a4752' : '#ffffff');
+    b.r(x, y + h + 1, 4, 1, C.dark);
+  }
+  /** ince belli çay bardağı tabağıyla: sol üst köşe (x, y), 3×4 + tabak */
+  function tulip(b, x, y) {
+    b.r(x, y, 3, 1, '#f4d7c4');
+    b.r(x, y + 1, 3, 1, '#c0392b');
+    b.s(x, y + 1, '#ff9a7a');
+    b.s(x + 1, y + 2, '#a93226');
+    b.r(x, y + 3, 3, 1, '#c0392b');
+    b.r(x - 1, y + 4, 5, 1, '#f7f7f2');
+  }
+  function pers(b, p, o) {
+    const y = p.bob || 0;
+    shoeLeg(b, 13 + p.lb[0], 25, p.lb[1], o.pantsS || o.pants, o.shoe);
+    shoeLeg(b, 17 + p.la[0], 25, p.la[1], o.pants, o.shoe);
+    line(b, 13, 17 + y, 12, 23 + y, o.jacketS, 2);
+    b.r(11, 24 + y, 2, 2, o.skin);
+    b.r(12, 16 + y, 8, 9, o.jacket);
+    b.r(12, 16 + y, 1, 9, o.jacketS);
+    b.r(19, 17 + y, 1, 7, o.jacketS);
+    if (o.shirt) b.r(15, 16 + y, 2, 3, o.shirt);
+    if (o.tie) {
+      b.r(15, 17 + y, 2, 5, o.tie);
+      b.s(15, 17 + y, o.tieK || o.jacketS);
+    }
+    if (o.apron) {
+      b.r(13, 19 + y, 7, 6, '#f4f1ea');
+      b.s(13, 18 + y, '#f4f1ea');
+      b.s(19, 18 + y, '#f4f1ea');
+      b.r(14, 22 + y, 3, 1, '#d8d2c4'); // cep
+    }
+    const h = o.hold;
+    if (h === 'tray') {
+      // tepsi gövdeden ayrı, üstünde iki ince belli çay bardağı
+      line(b, 18, 17 + y, 21, 21 + y, o.jacket, 2);
+      b.r(21, 21 + y, 11, 1, '#c9ced8');
+      b.r(21, 22 + y, 11, 1, '#8a909c');
+      tulip(b, 23, 16 + y);
+      tulip(b, 28, 16 + y);
+      b.r(22, 23 + y, 2, 2, o.skin);
+    } else if (h === 'note') {
+      line(b, 18, 17 + y, 21, 20 + y, o.jacket, 2);
+      b.r(22, 14 + y, 5, 5, '#ffd84d');
+      b.r(23, 15 + y, 3, 1, '#8a6d00');
+      b.r(23, 17 + y, 2, 1, '#8a6d00');
+      b.s(26, 18 + y, '#d9b12a'); // kıvrık köşe
+      b.r(21, 20 + y, 2, 2, o.skin);
+    } else if (h === 'phone') {
+      line(b, 18, 17 + y, 20, 12 + y, o.jacket, 2);
+      b.r(19, 7 + y, 3, 6, '#111');
+      b.r(19, 8 + y, 2, 3, '#4fd3ff');
+      b.s(19, 8 + y, '#d8f0ff');
+      b.r(20, 12 + y, 2, 2, o.skin);
+    } else if (h === 'mug') {
+      line(b, 18, 17 + y, 21, 21 + y, o.jacket, 2);
+      b.r(22, 17 + y, 4, 5, '#f4f1ea');
+      b.r(22, 19 + y, 4, 1, '#c0392b');
+      b.s(26, 18 + y, '#f4f1ea');
+      b.s(26, 20 + y, '#f4f1ea');
+      b.s(27, 19 + y, '#f4f1ea');
+      b.s(23, 15 + y, '#d8dde5'); // buhar
+      b.s(24, 14 + y, '#d8dde5');
+      b.s(23, 13 + y, '#eef1f5');
+      b.r(21, 21 + y, 2, 2, o.skin);
+    } else if (h === 'bulb') {
+      line(b, 18, 17 + y, 22, 10 + y, o.jacket, 2);
+      blob(b, 22, 1 + y, 6, 6, '#ffe14d');
+      b.s(23, 2 + y, '#fffbe0');
+      b.s(24, 2 + y, '#fffbe0');
+      b.r(23, 7 + y, 4, 1, '#9aa6b8');
+      b.r(23, 8 + y, 4, 1, '#6c7688');
+      for (const [gx, gy] of [
+        [21, 2],
+        [28, 3],
+        [25, -1],
+        [20, 5],
+        [29, 6],
+      ])
+        b.s(gx, gy + y, '#fff3a0'); // ışık
+      b.r(22, 9 + y, 2, 2, o.skin);
+    } else if (h === 'env') {
+      line(b, 18, 17 + y, 21, 20 + y, o.jacket, 2);
+      b.r(22, 15 + y, 7, 5, '#f7f7f2');
+      line(b, 22, 15 + y, 25, 17 + y, '#c9c9c9');
+      line(b, 28, 15 + y, 25, 17 + y, '#c9c9c9');
+      b.s(24, 18 + y, '#e23a5a'); // kalp mühür
+      b.s(26, 18 + y, '#e23a5a');
+      b.s(25, 19 + y, '#e23a5a');
+      b.s(25, 18 + y, '#ff7d8e');
+      b.r(21, 20 + y, 2, 2, o.skin);
+    } else if (h === 'laptop') {
+      line(b, 18, 17 + y, 21, 21 + y, o.jacket, 2);
+      b.r(20, 21 + y, 10, 1, '#9aa6b8');
+      b.r(22, 14 + y, 7, 7, '#3a3f52');
+      b.r(23, 15 + y, 5, 5, '#6fc2ff');
+      b.s(23, 15 + y, '#fff');
+      b.r(24, 17 + y, 3, 1, '#ff5d73'); // kırmızı alarm
+      b.r(20, 22 + y, 2, 1, o.skin);
+    } else {
+      line(b, 18, 17 + y, 19, 23 + y, o.jacket, 2);
+      b.r(19, 24 + y, 2, 2, o.skin);
+    }
+    const hx = 11,
+      hy = 4 + y;
+    blob(b, hx, hy, 11, 11, o.skin);
+    b.r(hx + 2, hy + 10, 7, 1, o.skinS);
+    if (o.hair === 'net') {
+      blob(b, hx, hy - 1, 11, 4, '#f4f1ea');
+      b.s(hx + 3, hy, '#c9c9c9');
+      b.s(hx + 6, hy, '#c9c9c9');
+      b.s(hx + 8, hy + 1, '#c9c9c9');
+    } else if (o.hair === 'bald') {
+      b.r(hx, hy + 2, 2, 4, o.hairC);
+      b.s(hx + 3, hy + 1, '#fff3e0');
+      b.s(hx + 4, hy, '#fff3e0');
+    } else {
+      blob(b, hx, hy - 1, 11, 4, o.hairC);
+      b.r(hx, hy, 3, 5, o.hairC);
+      if (o.hairH) b.r(hx + 3, hy - 1, 4, 1, o.hairH);
+      if (o.temple) {
+        b.s(hx + 1, hy + 2, o.temple);
+        b.s(hx, hy + 3, o.temple);
+        b.s(hx + 1, hy + 4, o.temple);
+      }
+      if (o.hair === 'bun') blob(b, hx - 1, hy - 4, 5, 5, o.hairC);
+      if (o.hair === 'slick') b.r(hx + 2, hy - 1, 8, 1, '#5a3a2a');
+    }
+    b.r(hx + 3, hy + 5, 2, 2, o.skinS);
+    if (o.eyes === 'shades') {
+      b.r(hx + 5, hy + 4, 6, 2, '#0b0b0d');
+      b.s(hx + 5, hy + 4, '#4a4f62'); // parıltı
+    } else if (o.eyes === 'glasses') {
+      b.r(hx + 4, hy + 4, 7, 1, '#1b1724');
+      b.s(hx + 5, hy + 5, C.dark);
+      b.s(hx + 8, hy + 5, C.dark);
+      b.s(hx + 4, hy + 5, '#1b1724');
+      b.s(hx + 7, hy + 5, '#1b1724');
+    } else if (o.eyes === 'zombie') {
+      b.r(hx + 7, hy + 4, 3, 3, C.eyeW);
+      b.s(hx + 8, hy + 5, C.pupil);
+      b.r(hx + 5, hy + 4, 2, 2, C.eyeW);
+    } else {
+      b.r(hx + 7, hy + 3, 3, 1, o.brow || o.hairC || C.dark); // kaşlar
+      b.s(hx + 8, hy + 5, C.dark);
+      b.s(hx + 5, hy + 5, C.dark);
+    }
+    if (o.must) b.r(hx + 7, hy + 7, 4, 1, o.must);
+    if (o.smile) b.r(hx + 7, hy + 8, 3, 1, C.lip);
+    else b.r(hx + 7, hy + 8, 2, 1, C.mouth);
+  }
+  function rebuild(key, o) {
+    SP[key] = walkLegs.map((w) => {
+      const b = new Buf();
+      pers(b, { la: w[0], lb: w[1], bob: w[2] }, o);
+      b.outline(C.ol);
+      return { n: toCanvas(b), w: toCanvas(b, 'white'), k: toCanvas(b, 'black'), big: 1 };
+    });
+  }
+  // Murat Bey (45, "abim"): koyu saç, şakaklarda kır, gür koyu bıyık, önlük, tepside ince belli bardaklar
+  rebuild('murat', {
+    skin: C.skin,
+    skinS: C.skinS,
+    jacket: '#2c3e6b',
+    jacketS: '#223055',
+    pants: '#2a2f3a',
+    shoe: C.dark,
+    apron: 1,
+    hold: 'tray',
+    hairC: '#2e2c33',
+    hairH: '#4a4752',
+    temple: '#a8a8b0',
+    must: '#2a2a30',
+    smile: 1,
+  });
+  rebuild('gm', {
+    skin: '#e2b08c',
+    skinS: '#c4916d',
+    jacket: '#141418',
+    jacketS: '#0a0a0c',
+    shirt: '#fff',
+    tie: '#e6b422',
+    tieK: '#b8891a',
+    pants: '#141418',
+    shoe: '#000',
+    hairC: '#d4d4d4',
+    hairH: '#ffffff',
+    eyes: 'shades',
+  });
+  rebuild('dakika', {
+    skin: C.skin,
+    skinS: C.skinS,
+    jacket: '#2f8f83',
+    jacketS: '#226b62',
+    shirt: '#fff',
+    pants: '#3a3f4a',
+    shoe: C.dark,
+    hold: 'note',
+    hairC: '#6b3f2a',
+    hairH: '#8a5a3e',
+    smile: 1,
+  });
+  rebuild('kuyruk', {
+    skin: C.zskin,
+    skinS: C.zskinS,
+    jacket: '#f4f1ea',
+    jacketS: '#c9c9c9',
+    pants: '#5c6270',
+    shoe: C.dark,
+    hold: 'tray',
+    hair: 'net',
+    eyes: 'zombie',
+  });
+  rebuild('guard', {
+    skin: '#e2b08c',
+    skinS: '#c4916d',
+    jacket: '#1f2a44',
+    jacketS: '#151d30',
+    shirt: '#a9c6e8',
+    pants: '#1f2a44',
+    shoe: '#000',
+    hairC: '#1d1a22',
+    must: '#1d1a22',
+  });
+  rebuild('torpilli', {
+    skin: '#f0c39e',
+    skinS: '#d9a27a',
+    jacket: '#6b4fb8',
+    jacketS: '#523b94',
+    shirt: '#fff',
+    tie: '#e6b422',
+    tieK: '#b8891a',
+    pants: '#3a2d66',
+    shoe: '#000',
+    hold: 'phone',
+    hairC: '#2a1a12',
+    hair: 'slick',
+    eyes: 'shades',
+    smile: 1,
+  });
+  rebuild('kidemli', {
+    skin: C.zskin,
+    skinS: C.zskinS,
+    jacket: '#7a5a3a',
+    jacketS: '#5e4329',
+    shirt: '#e9e4d6',
+    pants: '#4a4a52',
+    shoe: C.dark,
+    hold: 'mug',
+    hairC: '#c9c9cf',
+    eyes: 'glasses',
+    must: '#9a9aa2',
+  });
+  rebuild('fikir', {
+    skin: C.skin,
+    skinS: C.skinS,
+    jacket: '#2f8f5a',
+    jacketS: '#226b43',
+    shirt: '#fff',
+    pants: '#2a2f3a',
+    shoe: C.dark,
+    hold: 'bulb',
+    hairC: '#d48a2a',
+    eyes: 'zombie',
+    smile: 1,
+  });
+  rebuild('hediye', {
+    skin: C.skin,
+    skinS: C.skinS,
+    jacket: '#e07aa8',
+    jacketS: '#b85e88',
+    shirt: '#fff',
+    pants: '#3a3346',
+    shoe: '#7a2a4a',
+    hold: 'env',
+    hairC: '#6b3f2a',
+    hair: 'bun',
+    smile: 1,
+  });
+  rebuild('m55', {
+    skin: '#e2b08c',
+    skinS: '#c4916d',
+    jacket: '#e9eef7',
+    jacketS: '#c3ccd9',
+    tie: '#c0392b',
+    tieK: '#8e2a20',
+    pants: '#2a2f3a',
+    shoe: '#000',
+    hold: 'laptop',
+    hairC: '#3a3a42',
+    hair: 'bald',
+    must: '#3a3a42',
+  });
+
   build('mahmut');
   build('ibo');
   build('serkan');
   build('pinar');
-  return ['mahmut', 'ibo', 'serkan', 'pinar'];
+  return [
+    'mahmut',
+    'ibo',
+    'serkan',
+    'pinar',
+    'murat',
+    'gm',
+    'dakika',
+    'kuyruk',
+    'guard',
+    'torpilli',
+    'kidemli',
+    'fikir',
+    'hediye',
+    'm55',
+  ];
 }
