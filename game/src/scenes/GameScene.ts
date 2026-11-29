@@ -1387,6 +1387,16 @@ export class GameScene extends Phaser.Scene {
       });
     else this.scene.restart({ persona, manual: this.manual });
   }
+  /**
+   * Boss geliş ekranı açıkken dünya durur (ara sahne gibi; müzik de susar). Headless testte (manual) adımlar
+   * dışarıdan atıldığı için durdurulmaz. Kapanınca parmak yeniden basılmalı: o sırada ekrana dokunuş
+   * joystick'i başlatmasın.
+   */
+  holdForReveal(on: boolean) {
+    if (this.manual) return;
+    this.cutting = on;
+    this.joy = null;
+  }
   /** Mola: terfi kartı, ara sahne ya da mesai sonu açıkken açılmaz (prototip gibi). */
   pause() {
     if (this.over || this.choosing || this.cutting || this.paused) return;

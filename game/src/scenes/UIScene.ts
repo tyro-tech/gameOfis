@@ -21,6 +21,7 @@ export interface OverMsg {
   best: number;
   text: string;
 }
+import { portraitFrame } from '../ui/portrait';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
@@ -229,53 +230,111 @@ export class UIScene extends Phaser.Scene {
     this.hp.fillColor = p.hp / p.maxHp > 0.5 ? 0x5be0a3 : p.hp / p.maxHp > 0.25 ? 0xffd84d : 0xff5d73;
   }
   /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
+  /**
+   * Boss geliş anı (tam ekran): koyu zemin, boss renginde ışık, büyük pixel portre (tam sayı ölçek), ad damgası,
+   * boss'un sözü. Dünya bu sırada durur (GameScene.holdForReveal); dokununca (0,7 sn sonra) ya da 2,8 sn'de
+   * kapanır, ardından spawnBoss'un ağır çekimi sürer. Portre: ui/portrait.ts (artist çizimi gelince o kullanılır).
+   */
   private showBossIntro(m: { type: string; name: string; time: string; quote: string }) {
-    const { width: W, height: H } = view(this);
+    const { width: W, height: H } = view(this),
+      sa = insets(),
+      g = this.g;
     this.intro?.destroy();
     const bc = BOSSC[m.type] ?? '#ff5d73',
-      bcN = parseInt(bc.slice(1), 16),
-      cw = Math.min(400, W - 24);
-    const k = this.add.text(-cw / 2 + 108, 0, `BOSS · ${m.time}`, {
-      fontFamily: FONT_BODY,
-      fontSize: '11px',
-      fontStyle: '800',
-      color: bc,
-    });
-    const name = this.add.text(-cw / 2 + 108, 0, m.name, {
-      fontFamily: FONT_PIX,
-      fontSize: '22px',
-      color: '#ffffff',
-    });
-    const q = this.add.text(-cw / 2 + 108, 0, m.quote, {
-      fontFamily: FONT_BODY,
-      fontSize: '12.5px',
-      color: '#d9d3e6',
-      wordWrap: { width: cw - 124 },
-    });
-    const h = Math.max(108, 14 + k.height + 2 + name.height + 4 + q.height + 14);
-    let y = -h / 2 + 14;
-    k.setY(y);
-    y += k.height + 2;
-    name.setY(y);
-    y += name.height + 4;
-    q.setY(y);
-    const bg = this.add.rectangle(0, 0, cw, h, 0x0c0914, 0.94).setStrokeStyle(3, bcN);
-    const fr = this.textures.getFrame('sp', `${ED[m.type].spr}_0`);
-    const sc = fr ? Math.floor(Math.min(84 / fr.width, 84 / fr.height)) || 1 : 1;
-    const img = this.add
-      .image(-cw / 2 + 56, 0, 'sp', `${ED[m.type].spr}_0`)
-      .setScale(sc)
-      .setOrigin(0.5);
-    const c = this.add
-      .container(W / 2, H * 0.38, [bg, img, k, name, q])
-      .setDepth(15)
-      .setScale(0.85)
+      bcN = parseInt(bc.slice(1), 16);
+    g.holdForReveal(true);
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    // zemin + boss renginde ışık halkaları + üst/alt karartma
+    const bg = this.add.rectangle(0, 0, W, H, 0x07050b, 0.97).setOrigin(0).setInteractive();
+    const py = Math.round(sa.top + (H - sa.top - sa.bottom) * 0.38),
+      glow = this.add.graphics();
+    const R = Math.min(W, H) * 0.62;
+    for (let i = 0; i < 14; i++) glow.fillStyle(bcN, 0.05).fillCircle(W / 2, py, R * (1 - i / 14));
+    glow
+      .fillStyle(0x000000, 0.5)
+      .fillRect(0, 0, W, sa.top + 40)
+      .fillRect(0, H - sa.bottom - 60, W, sa.bottom + 60);
+    // portre: ekrana sığan en büyük tam sayı ölçek
+    const P = portraitFrame(this, m.type, ED[m.type].spr ?? m.type, bc),
+      img = this.add.image(W / 2, py, P.key, P.frame).setOrigin(0.5);
+    const sc = Math.max(2, Math.floor(Math.min((W * 0.8) / img.width, (H * 0.42) / img.height)));
+    img.setScale(sc);
+    // tarama çizgileri (CRT/kamera hissi)
+    const scan = this.add.graphics();
+    scan.fillStyle(0x000000, 0.22);
+    for (let y = Math.round(py - (img.height * sc) / 2); y < py + (img.height * sc) / 2; y += 3)
+      scan.fillRect(W / 2 - (img.width * sc) / 2, y, img.width * sc, 1);
+    const ty = py + (img.height * sc) / 2 + 14;
+    const tag = this.add
+      .text(W / 2, sa.top + 22, `⚠ BOSS · ${m.time}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '800',
+        color: bc,
+      })
+      .setOrigin(0.5, 0);
+    const name = this.add
+      .text(W / 2, ty, m.name, {
+        fontFamily: FONT_PIX,
+        fontSize: '46px',
+        fontStyle: '700',
+        color: '#ffffff',
+        stroke: bc,
+        strokeThickness: 6,
+        align: 'center',
+      })
+      .setOrigin(0.5, 0);
+    if (name.width > W - 28) name.setFontSize(Math.floor((46 * (W - 28)) / name.width));
+    const quote = this.add
+      .text(W / 2, ty + name.height + 8, m.quote, {
+        fontFamily: FONT_BODY,
+        fontSize: '15px',
+        color: '#e9e3f5',
+        align: 'center',
+        wordWrap: { width: Math.min(360, W - 40) },
+        lineSpacing: 2,
+      })
+      .setOrigin(0.5, 0);
+    const hint = this.add
+      .text(W / 2, H - sa.bottom - 34, 'Dokun · mesaiye dön', {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '700',
+        color: COL.muted,
+      })
+      .setOrigin(0.5)
       .setAlpha(0);
-    this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 220, ease: 'Back.Out' });
-    this.time.delayedCall(2600, () =>
-      this.tweens.add({ targets: c, alpha: 0, scale: 0.9, duration: 300, onComplete: () => c.destroy() }),
-    );
+    const flash = this.add.rectangle(0, 0, W, H, 0xffffff, 1).setOrigin(0);
+    parts.push(bg, glow, img, scan, tag, name, quote, hint, flash);
+    const c = this.add.container(0, 0, parts).setDepth(40);
     this.intro = c;
+    // giriş: beyaz flaş, portre aşağıdan, ad damgası, sarsıntı
+    this.tweens.add({ targets: flash, alpha: 0, duration: 260, ease: 'Quad.Out' });
+    img.setY(py + 40).setAlpha(0);
+    this.tweens.add({ targets: img, y: py, alpha: 1, duration: 320, ease: 'Cubic.Out' });
+    name.setScale(1.7).setAlpha(0);
+    this.tweens.add({ targets: name, scale: 1, alpha: 1, delay: 220, duration: 240, ease: 'Back.Out' });
+    quote.setAlpha(0);
+    this.tweens.add({ targets: quote, alpha: 1, delay: 420, duration: 260 });
+    this.tweens.add({ targets: hint, alpha: 1, delay: 700, duration: 200 });
+    this.time.delayedCall(220, () => this.cameras.main.shake(260, 0.006));
+    let done = false;
+    const close = () => {
+      if (done || !c.active) return;
+      done = true;
+      this.tweens.add({
+        targets: c,
+        alpha: 0,
+        duration: 220,
+        onComplete: () => {
+          c.destroy();
+          if (this.intro === c) this.intro = undefined;
+        },
+      });
+      g.holdForReveal(false);
+    };
+    this.time.delayedCall(700, () => bg.once('pointerup', close));
+    this.time.delayedCall(2800, close);
   }
 
   /**

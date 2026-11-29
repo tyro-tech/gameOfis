@@ -75,7 +75,16 @@ Her düşman tipi, 30 düşmanın aynı anda ekranda olduğu sahnede silueti ve 
 | **Boss — Genel Müdür** (17:30) | Siyah takım, güneş gözlüğü, kır saç, altın kravat | Kırmızı halka |
 | **Boss — 17:55 Müdürü** | Kısa kollu gömlek, kel, bıyık, elinde laptop | Turuncu halka; saati durdurur |
 
-Bossların yüzü ve silueti tanıtım kartında 84×84 gösterilir; küçültülünce de tanınmalı.
+Bossların yüzü ve silueti küçültülünce de tanınmalı.
+
+### Boss portreleri (geliş ekranı)
+
+Boss gelince tam ekran bir "geliş" anı açılır: koyu zemin, boss renginde ışık, ortada büyük portre, altında ad ve sözü (~2,5 sn). Her boss için **bir portre** isteniyor; korkutucu, sinematik, ama oyunun kara mizahına uygun (kan/vahşet yok, tehdit ofis gerilimi).
+
+- Boyut: **64×64 px** (göğüsten yukarı ya da tam siluet; yüz ve gözler okunur olmalı). Oyunda tam sayı ölçekle büyütülür (iPhone'da ×5–6).
+- Işık: alttan/arkadan boss renginde sert ışık, yüzde gölge; gözler ya da gözlük camı parlayabilir. 1 px dış çizgi kuralı geçerli.
+- Kare adı: `portrait_<boss>` → `portrait_kuyruk`, `portrait_can`, `portrait_bedo`, `portrait_gm`, `portrait_m55`. Atlas'a bu adla eklenince oyun kendi ürettiği geçici portre yerine otomatik onu kullanır.
+- Şu anki geçici portreler figürün koyulaştırılmış, kırmızı ışıklı büyütülmüş hâli (`game/src/ui/portrait.ts`); referans olarak bakılabilir.
 
 ## Silahlar, efektler, pickup'lar
 
