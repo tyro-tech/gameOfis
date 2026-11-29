@@ -27,6 +27,10 @@ const save = (o: Partial<SaveData> = {}): SaveData => ({
   next: null,
   lastTwist: null,
   seenUnlock: [],
+  bestKills: 0,
+  bestPay: 0,
+  fullWins: 0,
+  friWins: 0,
   ...o,
 });
 
@@ -69,6 +73,18 @@ describe('applyDayEnd', () => {
     const sv = save({ day: 2, next: 'zam' });
     applyDayEnd(sv, run({ win: false }), { base: 5, mult: 1, total: 5, why: [] }, null);
     expect(sv).toMatchObject({ day: 2, fesih: 1, next: null, gold: 5 });
+  });
+  it('persona sayaçları: en çok etkisiz / prim, tam mesai ve Cuma kazancı', () => {
+    const sv = save({ day: 4, bestKills: 900 });
+    applyDayEnd(sv, run({ kills: 700, quick: false }), { base: 80, mult: 2, total: 160, why: [] }, null);
+    expect(sv).toMatchObject({ bestKills: 900, bestPay: 160, fullWins: 1, friWins: 1 });
+    applyDayEnd(
+      sv,
+      run({ kills: 1600, quick: true, win: false }),
+      { base: 9, mult: 1, total: 9, why: [] },
+      null,
+    );
+    expect(sv).toMatchObject({ bestKills: 1600, bestPay: 160, fullWins: 1, friWins: 1 });
   });
 });
 

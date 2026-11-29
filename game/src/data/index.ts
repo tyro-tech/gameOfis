@@ -1,6 +1,7 @@
 // Oyun verisi prototipten (tools/export-from-prototype.mjs) JSON olarak çıkarılır.
 // Tasarımcı/yazar metinleri JSON'da düzenleyebilir; kod sadece tipleri bilir.
 import PERSONA_ from './persona.json';
+import ROSTER_ from './roster.json';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
 import ED_ from './ed.json';
@@ -23,6 +24,18 @@ import EVENING_FRI_ from './evening_fri.json';
 import MID_ from './mid.json';
 
 export type PersonaId = 'pinar' | 'mahmut' | 'ibo' | 'serkan';
+/** Henüz oynanamayan, açılacak personalar (GDD "Açılan personalar"): yalnızca başlıktaki kart için. */
+export type RosterId = 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
+/** başlıktaki tüm personalar (oynanabilir + açılacak) */
+export type AnyPersonaId = PersonaId | RosterId;
+export interface RosterEntry {
+  lakap: string;
+  /** "Ad · unvan" */
+  name: string;
+  /** tek satır tanım (pasif) */
+  txt: string;
+  q: string;
+}
 export interface Persona {
   lakap: string;
   name: string;
@@ -138,6 +151,7 @@ export interface CutPanel {
 }
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
+export const ROSTER = ROSTER_ as Record<RosterId, RosterEntry>;
 export const WD = WD_ as unknown as Record<string, Weapon>;
 export const PD = PD_ as Record<string, Passive>;
 export const ED = ED_ as Record<string, EnemyDef>;
