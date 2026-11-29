@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERSONA, ROSTER } from '../data';
-import { bars, effects, roleLine } from '../ui/persona-info';
+import { bars, effects, nameLine, roleLine } from '../ui/persona-info';
 import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress } from './unlocks';
 import type { SaveData } from './save';
 
@@ -67,6 +67,17 @@ describe('persona kartı', () => {
   it('rol satırı: "yeni mezun · 23"; açılacaklarda unvan', () => {
     expect(roleLine(PERSONA.pinar)).toBe('yeni mezun · 23');
     expect(roleLine(ROSTER.nuri)).toBe('playboy danışman');
+  });
+  it('kart ikinci satırı: "Ad · unvan · yaş"', () => {
+    expect(nameLine(PERSONA.pinar)).toBe('Pınar · yeni mezun · 23');
+    expect(nameLine(ROSTER.huseyin)).toBe('Hüseyin · birim müdürü · 40');
+  });
+  it('10 karakterin hepsinin mottosu var (kartta kilitliyken de görünür), kısa ve tırnaklı', () => {
+    for (const id of ORDER) {
+      const q = (id in PERSONA ? PERSONA[id as keyof typeof PERSONA] : ROSTER[id as keyof typeof ROSTER]).q;
+      expect(q).toMatch(/^".+"$/);
+      expect(q.length - 2).toBeLessThanOrEqual(44);
+    }
   });
   it('kimlik esprisi yok: tanımlarda "Latin" geçmez', () => {
     expect(JSON.stringify(ROSTER)).not.toMatch(/latin/i);

@@ -5,7 +5,7 @@ import { Pix, type Ramp } from './pixelkit';
 /**
  * Açılacak personaların küçük büstleri (32×32, önden; ui/pixelkit.ts). Atlas sprite'ları gelene kadar başlık
  * kartında durur; kilitliyken siluet olarak (tint) gösterilir, bu yüzden her birinin dış hattı ayırt edici:
- * Hüseyin kâküllü koyu kumral saç (kulakları örter) + gömlek-kravat + yaka kartı + ısıtmalı tütün çubuğu, Erhan kapüşon + kumral saç,
+ * Hüseyin kâküllü koyu kumral saç (kulakları örter) + gömlek-kravat + yaka kartı + ısıtmalı tütün çubuğu + elde grup mesajlı telefon, Erhan kapüşon + kumral saç,
  * Timur topuz + uzun sakal, Mehmet 3 numara saç + gözlük + kulaklık kablosu, Nuri kel + kıvrık bıyık + zincir,
  * Hale uzun sarı saç + renkli gözler. Doku adı `bust_<id>`.
  */
@@ -136,6 +136,22 @@ function huseyin() {
     [25, 12],
     [24, 11],
   ]);
+  // telefonda grup: her şeyi gruba yazar (yeşil/gri mesaj balonları, marka yok)
+  const ph = p.region(['#0b0d12', '#15181f', '#23262e', '#3a3f4a'], { flat: true });
+  p.rect(ph, 22, 23, 5, 8);
+  p.rect(p.region(['#c9d3dc', '#dfe7ee', '#eef3f7', '#ffffff'], { flat: true }), 23, 24, 3, 6);
+  p.dots('#4fc46e', [
+    [24, 25],
+    [25, 25],
+    [24, 28],
+    [25, 28],
+  ]).dots('#a3a5ad', [
+    [23, 26],
+    [24, 26],
+    [23, 29],
+  ]);
+  const ph2 = p.region(SKIN);
+  p.ellipse(ph2, 24.5, 31, 2.5, 1.6);
   // şirket birleşmelerinden kalma yaka kartı: kordon + kart, dört logo
   p.line('#c9a227', 12, 22, 9, 27).line('#c9a227', 20, 22, 10, 27);
   const card = p.region(SHIRT, { flat: true });

@@ -152,18 +152,18 @@ export class TitleScene extends Phaser.Scene {
     //     altında, yalnızca kaydırınca görünür (başlık ilk ekranın altından uç verir) ---
     const area = new ScrollArea(this, cx - cw / 2 - 4, y, cw + 8, cardsEnd - y);
     const GAP = Phaser.Math.Clamp((area.h - peek) / FEAT, MIN_GAP, MAX_GAP),
-      LGAP = 86,
+      LMIN = 72,
       gate = (p: Phaser.Input.Pointer) => area.tapOk(p);
     const cards: PersonaCard[] = [];
     let cy = 0;
-    const add = (id: AnyPersonaId, h: number, gap: number) => {
+    const add = (id: AnyPersonaId, minH: number) => {
       const state = !isUnlocked(id, Save.data) ? 'locked' : isPlayable(id) ? 'open' : 'soon';
       const card = new PersonaCard(this, {
         id,
         cx,
-        cy: cy + h / 2,
+        top: cy,
         w: cw,
-        h,
+        minH,
         state,
         hint: UNLOCK[id]?.hint ?? '',
         progress: progress(id, Save.data),
@@ -177,9 +177,9 @@ export class TitleScene extends Phaser.Scene {
       });
       area.content.add(card.c);
       cards.push(card);
-      cy += gap;
+      cy += card.h + 6;
     };
-    open.forEach((id) => add(id, GAP - 6, GAP));
+    open.forEach((id) => add(id, GAP - 6));
     if (shut.length) {
       cy = Math.max(cy, area.h - PEEK) + 4;
       const head = this.add
@@ -192,7 +192,7 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5, 0);
       area.content.add(head);
       cy += head.height + 8;
-      shut.forEach((id) => add(id, LGAP - 6, LGAP));
+      shut.forEach((id) => add(id, LMIN));
     }
     area.setContentHeight(cy + 4);
     const refresh = () => {
@@ -212,9 +212,7 @@ export class TitleScene extends Phaser.Scene {
         const card = cards.find((k) => k.o.id === id)!,
           at = (data?.intro ? 2900 : 400) + i * 500; // intro (2,5 sn) kaydırmayı sıfırlamasın
         // ilk ekranın altında kaldıysa önce ona kaydır
-        this.time.delayedCall(at - 350, () =>
-          area.reveal(card.o.cy - card.o.h / 2, card.o.cy + card.o.h / 2),
-        );
+        this.time.delayedCall(at - 350, () => area.reveal(card.cy - card.h / 2, card.cy + card.h / 2));
         card.celebrate(at, () => {
           Haptic.medium();
           Audio.sfx('lvl');

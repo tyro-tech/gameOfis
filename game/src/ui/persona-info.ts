@@ -7,6 +7,10 @@ export function roleLine(P: { name: string }) {
   const role = P.name.split(' · ').slice(1).join(' · ');
   return role.replace(/\s*\((\d+)\)\s*$/, ' · $1');
 }
+/** "Pınar · yeni mezun (23)" → "Pınar · yeni mezun · 23" (kartta lakabın altındaki satır) */
+export function nameLine(P: { name: string }) {
+  return P.name.replace(/\s*\((\d+)\)\s*$/, ' · $1');
+}
 /** Persona verisinden kısa etki etiketleri (hepsi artı yönlü). */
 export function effects(P: Persona) {
   const out: string[] = [];
