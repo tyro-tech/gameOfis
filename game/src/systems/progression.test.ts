@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { EVOS, WD } from '../data';
+import { applyChoice, rollOptions, type Loadout } from './progression';
+import { Rng } from './rng';
+
+const ALL = new Set(Object.keys(WD));
+
+describe('rollOptions', () => {
+  it('her zaman 3 kart', () => {
+    const r = new Rng(3);
+    for (let i = 0; i < 200; i++) expect(rollOptions({ w: { latte: 1 }, pas: {} }, r, ALL)).toHaveLength(3);
+  });
+  it('silah sv5 + eşleşen pasif → ilk kart evrim', () => {
+    for (const v of EVOS) {
+      const o = rollOptions({ w: { [v.w]: 5 }, pas: { [v.p]: 1 } }, new Rng(9), ALL);
+      expect(o[0]).toEqual({ kind: 'evo', id: v.to, from: v.w });
+      expect(o.filter((x) => x.kind === 'evo')).toHaveLength(1);
+    }
+  });
+  it('pasif yoksa evrim yok', () => {
+    const o = rollOptions({ w: { kart: 5 }, pas: {} }, new Rng(9), ALL);
+    expect(o.some((x) => x.kind === 'evo')).toBe(false);
+  });
+  it('6 silah varken yeni silah gelmez; evrim silahları havuza girmez', () => {
+    const w = { latte: 1, gazete: 1, atas: 1, cay: 1, postit: 1, kase: 1 };
+    const r = new Rng(5);
+    for (let i = 0; i < 200; i++)
+      for (const o of rollOptions({ w: { ...w }, pas: {} }, r, ALL))
+        if (o.kind === 'w') {
+          expect(o.id in w).toBe(true);
+          expect(WD[o.id].evo).toBeFalsy();
+        }
+  });
+  it('havuz boşsa Simit Molası ve 3. sırada Yıllık İzin', () => {
+    const maxed: Loadout = {
+      w: {},
+      pas: Object.fromEntries(
+        ['espresso', 'ayakkabi', 'tepsi', 'linkedin', 'monitor', 'terfi'].map((k) => [k, 5]),
+      ),
+    };
+    expect(rollOptions(maxed, new Rng(1), new Set())).toEqual([
+      { kind: 'heal', amt: 40 },
+      { kind: 'heal', amt: 40 },
+      { kind: 'heal', amt: 999 },
+    ]);
+  });
+});
+
+describe('applyChoice', () => {
+  it('evrim temel silahı kaldırır, evrimi sv1 ekler', () => {
+    const l: Loadout = { w: { kart: 5, latte: 2 }, pas: { terfi: 1 } };
+    const r = applyChoice(l, { kind: 'evo', id: 'vipkart', from: 'kart' });
+    expect(l.w).toEqual({ latte: 2, vipkart: 1 });
+    expect(r.evo?.to).toBe('vipkart');
+  });
+  it('evrimleşmiş silahın temeli bir daha gelmez', () => {
+    const r = new Rng(2);
+    for (let i = 0; i < 200; i++)
+      expect(
+        rollOptions({ w: { vipkart: 1 }, pas: {} }, r, ALL).some((o) => o.kind === 'w' && o.id === 'kart'),
+      ).toBe(false);
+  });
+});

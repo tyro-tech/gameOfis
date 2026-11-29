@@ -30,6 +30,11 @@ export default tseslint.config(
     },
   },
   {
+    // Playwright testleri: Node'da çalışır, page.evaluate içindeki kod tarayıcıda
+    files: ['game/tests/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['scripts/**/*.mjs', 'game/tools/**/*.mjs', '*.mjs', 'game/vite.config.ts'],
     extends: [...tseslint.configs.recommended],
     languageOptions: { globals: { ...globals.node } },
