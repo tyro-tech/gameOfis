@@ -26,6 +26,7 @@ const save = (o: Partial<SaveData> = {}): SaveData => ({
   seenProlog: true,
   next: null,
   lastTwist: null,
+  seenUnlock: [],
   ...o,
 });
 

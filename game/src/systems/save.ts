@@ -14,6 +14,8 @@ export interface SaveData {
   seenProlog: boolean;
   next: string | null;
   lastTwist: string | null;
+  /** açılış töreni gösterilmiş personalar (systems/unlocks.ts) */
+  seenUnlock: string[];
 }
 const KEY = 'of_save_phaser_v1';
 const def = (): SaveData => ({
@@ -29,6 +31,7 @@ const def = (): SaveData => ({
   seenProlog: false,
   next: null,
   lastTwist: null,
+  seenUnlock: [],
 });
 
 export const Save = {

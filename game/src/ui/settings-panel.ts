@@ -1,0 +1,62 @@
+import Phaser from 'phaser';
+import { COL, FONT_BODY, FONT_PIX, button } from './theme';
+
+export interface SettingRow {
+  label: string;
+  /** açık/kapalı satırı: o anki değeri ve değiştirme */
+  value?: () => string;
+  onTap: () => void;
+}
+
+/**
+ * Ayarlar paneli (başlıktaki ⚙️): karartılmış zemin + kâğıt panel, her satır tek dokunuşla değişir.
+ * Zemine ya da "Kapat"a dokununca kapanır. Yazılar yalnızca dokununca güncellenir (her karede değil).
+ */
+export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: SettingRow[]) {
+  const PW = Math.min(320, W - 40),
+    ROW = 46,
+    PH = 58 + rows.length * ROW + 64,
+    cx = W / 2,
+    cy = H / 2;
+  const root = scene.add.container(0, 0).setDepth(60);
+  const shade = scene.add.rectangle(0, 0, W, H, 0x0d0b14, 0.72).setOrigin(0).setInteractive();
+  const panel = scene.add
+    .rectangle(cx, cy, PW, PH, COL.paper)
+    .setStrokeStyle(3, COL.postitN)
+    .setInteractive();
+  const title = scene.add
+    .text(cx, cy - PH / 2 + 14, 'Ayarlar', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.paperInk })
+    .setOrigin(0.5, 0);
+  root.add([shade, panel, title]);
+  rows.forEach((r, i) => {
+    const y = cy - PH / 2 + 58 + i * ROW + ROW / 2;
+    const hit = scene.add
+      .rectangle(cx, y, PW - 24, ROW - 6, 0xe9e3d6)
+      .setInteractive({ useHandCursor: true });
+    const lt = scene.add
+      .text(cx - PW / 2 + 22, y, r.label, {
+        fontFamily: FONT_BODY,
+        fontSize: '15px',
+        fontStyle: '700',
+        color: COL.paperInk,
+      })
+      .setOrigin(0, 0.5);
+    const vt = scene.add
+      .text(cx + PW / 2 - 22, y, r.value ? r.value() : '›', {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        fontStyle: '800',
+        color: '#3c3650',
+      })
+      .setOrigin(1, 0.5);
+    hit.on('pointerup', () => {
+      r.onTap();
+      if (r.value) vt.setText(r.value());
+    });
+    root.add([hit, lt, vt]);
+  });
+  const close = () => root.destroy();
+  root.add(button(scene, cx, cy + PH / 2 - 34, PW - 24, 42, 'Kapat', close));
+  shade.on('pointerup', close);
+  return root;
+}

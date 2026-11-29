@@ -1,51 +1,80 @@
-// PWA / ana ekran ikonlarını sprite atlasından üretir (public/icons/*.png).
+// PWA / ana ekran ve iOS ikonlarını kapak resminden üretir (public/icons/*.png + iOS AppIcon).
 // Kullanım: node tools/make-icons.mjs   (önce: npm run game:export ile atlas güncel olsun)
-// İkon: koyu zemin, üstte Kartal Yuvası "24" tabelası, altta Ice Latte Pınar ve EYT Mahmut. Tam sayı ölçek, yumuşatma yok.
+// İkon: kapak resminin (src/art/keyart.ts, başlık ekranıyla aynı kod) kule kırpması — yanan 24. kat ve
+// "24" tabelası, önde Ice Latte Pınar ve EYT Mahmut. Tam sayı ölçek, yumuşatma yok.
 import { chromium } from 'playwright';
+import { transformWithEsbuild } from 'vite';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const atlas = JSON.parse(readFileSync(resolve('public/assets/sprites.json'), 'utf8'));
 const png = 'data:image/png;base64,' + readFileSync(resolve('public/assets/sprites.png')).toString('base64');
+const src = resolve('src/art/keyart.ts');
+const { code: keyart } = await transformWithEsbuild(readFileSync(src, 'utf8'), src, {
+  loader: 'ts',
+  format: 'iife',
+  globalName: 'KA',
+});
 const out = resolve('public/icons');
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage();
+await pg.addScriptTag({ content: keyart });
 const res = await pg.evaluate(
   async ({ png, frames }) => {
+    const { KA_H, KA_SKY_TOP, keyArtLayout, drawKeyArt } = window.KA;
     const img = new Image();
     img.src = png;
     await img.decode();
-    const draw = (g, name, x, y, k) => {
+    // sahne 1× (ikon kırpması ana kuleyi ortalar)
+    const L = keyArtLayout(320),
+      art = document.createElement('canvas');
+    art.width = L.w;
+    art.height = KA_H;
+    drawKeyArt(art.getContext('2d'), L);
+    const { x0, x1 } = L.tower,
+      mid = Math.round((x0 + x1 + 12) / 2), // tabela sağda: biraz sağa kaydır
+      floor = 121; // kırpmanın alt kenarı (kaldırım)
+    const sprite = (g, name, cx, feet, flip) => {
       const f = frames[name].frame;
-      g.drawImage(img, f.x, f.y, f.w, f.h, x, y, f.w * k, f.h * k);
+      g.save();
+      g.translate(cx, feet - f.h);
+      if (flip) {
+        g.scale(-1, 1);
+        g.drawImage(img, f.x, f.y, f.w, f.h, -f.w / 2, 0, f.w, f.h);
+      } else g.drawImage(img, f.x, f.y, f.w, f.h, -f.w / 2, 0, f.w, f.h);
+      g.restore();
     };
-    // size: kenar, pad: maskable için güvenli alan oranı
-    const make = (size, pad) => {
+    // size: kenar (px), view: kırpılan sanat pikseli (yaklaşık; tam sayı ölçeğe yuvarlanır)
+    const make = (size, view) => {
+      const k = Math.max(1, Math.round(size / view)),
+        n = Math.ceil(size / k);
+      const crop = document.createElement('canvas');
+      crop.width = crop.height = n;
+      const g = crop.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = KA_SKY_TOP;
+      g.fillRect(0, 0, n, n);
+      const left = mid - Math.floor(n / 2),
+        top = floor - n;
+      g.drawImage(art, -left, -top);
+      // önde iki kahraman, kulenin önünde sırt sırta
+      sprite(g, 'pinar_idle_0', n / 2 - 13, n - 2, true);
+      sprite(g, 'mahmut_idle_0', n / 2 + 13, n - 2, false);
       const c = document.createElement('canvas');
       c.width = c.height = size;
-      const g = c.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      g.fillStyle = '#29233a';
-      g.fillRect(0, 0, size, size);
-      const inner = size * (1 - pad * 2),
-        k = Math.max(1, Math.floor(inner / 90)); // 40 px tabela + 2×40 px karakter ≈ 90 birim genişlik
-      const sw = 40 * k,
-        cw = 40 * k,
-        total = 22 * k + 6 * k + 34 * k,
-        top = (size - total) / 2;
-      draw(g, 'psign_0', (size - sw) / 2, top, k);
-      const y = top + 28 * k;
-      draw(g, 'pinar_idle_0', size / 2 - cw - 2 * k, y, k);
-      draw(g, 'mahmut_idle_0', size / 2 + 2 * k, y, k);
+      const o = c.getContext('2d');
+      o.imageSmoothingEnabled = false;
+      o.drawImage(crop, Math.floor((size - n * k) / 2), Math.floor((size - n * k) / 2), n * k, n * k);
       return c.toDataURL('image/png');
     };
     return {
-      i192: make(192, 0.04),
-      i512: make(512, 0.04),
-      m512: make(512, 0.12),
-      apple: make(180, 0.06),
-      ios: make(1024, 0.1),
+      // büyükler: kule tepesi (kartal) + 24. kat + kahramanlar; küçükler: kahramanlar daha iri
+      i192: make(192, 96),
+      i512: make(512, 128),
+      m512: make(512, 160), // maskable: içerik ortadaki %80'de kalsın
+      apple: make(180, 90),
+      ios: make(1024, 128),
     };
   },
   { png, frames: atlas.frames },
