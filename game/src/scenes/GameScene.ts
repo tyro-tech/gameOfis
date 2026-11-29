@@ -241,6 +241,8 @@ export class GameScene extends Phaser.Scene {
   over = false;
   choosing = false;
   pendingLv = 0;
+  /** bir sonraki terfi ekranının açılabileceği an (rt) */
+  lvlReady = 0;
   /** level-up'ta sunulan kartlar (UI ve headless test okur) */
   options: Option[] = [];
   p!: Player;
@@ -331,6 +333,7 @@ export class GameScene extends Phaser.Scene {
       over: false,
       choosing: false,
       pendingLv: 0,
+      lvlReady: 0,
       options: [],
       en: [],
       bosses: [],
@@ -1021,12 +1024,15 @@ export class GameScene extends Phaser.Scene {
         p.hp = p.maxHp * 0.6;
       } else return this.end(false);
     }
-    while (p.xp >= p.xpNext) {
+    // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste, değeri ucuzluyor"): adım başına en çok 1 seviye,
+    // kuyrukta en çok 1 bekleyen terfi; taşan puan bir sonraki seviyenin yarısını geçmez
+    if (p.xp >= p.xpNext && this.pendingLv < 1) {
       p.xp -= p.xpNext;
       p.level++;
       p.xpNext = xpNeed(p.level, !this.tutorial);
       this.pendingLv++;
     }
+    if (p.xp > p.xpNext * 0.5 && this.pendingLv > 0) p.xp = p.xpNext * 0.5;
     // gün başlığı (prototipte 1,6 sn sonra): "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi)
     if (!this.dayBanner && !this.tut && this.rt >= 1.6) {
       this.dayBanner = true;
@@ -1036,7 +1042,8 @@ export class GameScene extends Phaser.Scene {
           DAYRULE[Save.dayIdx()].rule + (this.mod ? ' ' + NEXTFX[this.mod] : ''),
         );
     }
-    if (this.pendingLv > 0 && !this.choosing) this.openLevelUp();
+    // iki terfi ekranı arasında en az 3 sn oyun
+    if (this.pendingLv > 0 && !this.choosing && this.rt >= this.lvlReady) this.openLevelUp();
   }
 
   private updEnemies(dt: number) {
@@ -1574,6 +1581,7 @@ export class GameScene extends Phaser.Scene {
     if (o.kind !== 'evo' && this.rng.next() < 0.3) this.speech.quip('lvl', 0.4);
     this.speech.bossReact('lvl');
     this.pendingLv--;
+    this.lvlReady = this.rt + 3;
     this.choosing = false;
     this.options = [];
     this.events.emit('chosen');

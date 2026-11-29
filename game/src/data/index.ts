@@ -205,4 +205,4 @@ export const clockStr = (t: number): string => {
  * 4'ten sonra eski eğri. early=false (metrobüs eğitimi) eski eğri: TERFİ adımı yolcular bitince gelsin.
  */
 export const xpNeed = (l: number, early = true) =>
-  Math.round((5 + (l - 1) * 10 + Math.pow(l - 1, 1.85)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
+  Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2.25)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
