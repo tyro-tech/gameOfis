@@ -818,11 +818,32 @@ export class GameScene extends Phaser.Scene {
       if ((e.x - x) ** 2 + (e.y - 10 - y) ** 2 < q * q) fn(e);
     }
   }
+  /** Menzildeki en yakın canlı boss (kuyruk halkaları hariç). Hedefli silahlar boss'u öne alsın diye. */
+  bossNear(x: number, y: number, maxD: number): Enemy | undefined {
+    let best: Enemy | undefined,
+      bd = maxD * maxD;
+    for (const e of this.bosses) {
+      if (e.dead || e.seg) continue;
+      const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+      if (d <= bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    return best;
+  }
+  /**
+   * Hedefli silahların hedefi: en yakın n düşman, ama menzilde boss varsa önce o (boss önceliği).
+   * Tek parmakla nişan alınamıyor; kalabalıkta boss hiç "en yakın" olmadığı için boss'a hasar gitmiyordu
+   * (Cenk 2026-11-30: "hiçbir boss'u kesemedim").
+   */
   nearest(x: number, y: number, n: number, maxD: number) {
-    return this.en
-      .filter((e) => !e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD)
-      .sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2))
-      .slice(0, n);
+    const boss = this.bossNear(x, y, maxD),
+      out = this.en
+        .filter((e) => e !== boss && !e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD)
+        .sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2));
+    if (boss) out.unshift(boss);
+    return out.slice(0, n);
   }
   /** Prototipteki hitEnemy: rastgele ±%10, Torpilli zırhı (sersemken yok), geri itme, hasar yazısı, istatistik. */
   hit(e: Enemy, dmg: number, kx: number, ky: number, wid: string, quiet = false) {

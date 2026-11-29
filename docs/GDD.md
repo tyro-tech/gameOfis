@@ -107,6 +107,8 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 
 Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi silahı, oyun tarzı, replikleri ve prolog açılışı var. Daha fazla persona kariyer basamaklarıyla açılıyor.
 
+**Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
+
 **Güç dengesi (2026-11-30):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm (puan): Pınar 0,76 · Mahmut 0,74 · İbrahim 0,81 · Serkan 0,83 (±%6). Normal zorlukta dördü de 8/8 kazanıyor. Mahmut en çok hayatta kalan ama en az deviren (tank); Serkan en hızlı terfi eden.
 
 **Ice Latte Pınar · Yeni mezun (23)**
@@ -137,6 +139,8 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Replikleri:** "Ona dokunmayın. Neden çalıştığını ben de bilmiyorum.", "Bu bir bug değil, feature.", "Cuma deploy yapılmaz."
 
 **Hallederiz Serkan · Danışman, 3. yıl (27)**
+
+- **Ton (2026-11-30):** Kolpacı ama iyi niyetli: "aynen abim", "canım abim", "ayarlarız", "benim adamlar"; her şeyi tanıdıkla çözeceğine inanır, kimseyi tanımaz. Örnek: "Müdürüm, yeğeninize staj ayarlarız.", "Kardeşlerim kartvizite kafa atıyor abi."
 
 - **Görünüm:** Dar lacivert takım, beyaz tişört, beyaz sneaker, siyah jöleli kabarık saç, hafif sakal, kalın çerçeveli gözlük, elde telefon, cepte kartvizit. Network ve LinkedIn adamı; kısa yoldan köşeyi dönmeye çalışıyor, hep de kopartıyor.
 - **Başlangıç silahı:** Kartvizit (ana silah) + **"Hallederiz"** (yalnızca onda): en yakınlara söz balonu fırlatıyor, isabette patlıyor; %20 ihtimalle "Sonra bakarız" olup hiçbir şey yapmıyor.

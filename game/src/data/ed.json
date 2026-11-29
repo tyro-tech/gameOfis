@@ -13,7 +13,7 @@
   "onay": { "hp": 28, "spd": 22, "dmg": 7, "r": 6, "xp": 2, "spr": "onay" },
   "hediye": { "hp": 26, "spd": 40, "dmg": 0, "r": 7, "xp": 5, "spr": "hediye", "collect": 1 },
   "can": {
-    "hp": 1800,
+    "hp": 700,
     "spd": 14,
     "dmg": 16,
     "r": 14,
@@ -24,7 +24,7 @@
     "name": "PERFORMANS MÜDÜRÜ"
   },
   "m55": {
-    "hp": 900,
+    "hp": 700,
     "spd": 26,
     "dmg": 12,
     "r": 8,
@@ -46,7 +46,7 @@
     "name": "YEMEKHANE KUYRUĞU"
   },
   "bedo": {
-    "hp": 3500,
+    "hp": 900,
     "spd": 16,
     "dmg": 14,
     "r": 13,
@@ -57,7 +57,7 @@
     "name": "AI AJAN BEDO"
   },
   "gm": {
-    "hp": 5000,
+    "hp": 1400,
     "spd": 20,
     "dmg": 20,
     "r": 11,

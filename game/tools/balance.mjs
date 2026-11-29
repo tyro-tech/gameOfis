@@ -7,6 +7,7 @@ const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
 const SEEDS = +(process.env.N || 8);
 const STRESS = (process.env.K || '1,2.5').split(',').map(Number);
+const FIGHT = !!process.env.FIGHT;
 const OVR = process.env.OVR ? JSON.parse(process.env.OVR) : null; // persona istatistik denemesi
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
@@ -30,7 +31,7 @@ for (const K of STRESS)
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       const r = await pg.evaluate(
-        ([K, seed]) => {
+        ([K, seed, FIGHT]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
@@ -40,6 +41,14 @@ for (const K of STRESS)
             G.p.dtk *= K;
           };
           G.recompute();
+          // boss'a verilen hasar ve yenilen boss sayısı (Cenk: "Serkan'la hiçbir boss'u kesemedim")
+          let bossDmg = 0;
+          const oh = G.hit.bind(G);
+          G.hit = (e, ...a) => {
+            const h = e.hp;
+            oh(e, ...a);
+            if (e.boss && !e.seg) bossDmg += Math.max(0, h - e.hp);
+          };
           let s = seed * 9301 + 49297;
           const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
           let hurt = 0,
@@ -59,10 +68,25 @@ for (const K of STRESS)
               const dx = p.x - e.x,
                 dy = p.y - e.y,
                 d2 = dx * dx + dy * dy;
-              if (d2 < 110 * 110) {
-                const w = (e.boss ? 3 : 1) / Math.max(40, d2);
+              // FIGHT=1: boss'tan kaçmaz, 70 px'e kadar yaklaşıp etrafında dolanır (oyuncu gibi dövüşür)
+              const near = FIGHT && e.boss ? 45 : 110;
+              if (d2 < near * near) {
+                const w = (e.boss && !FIGHT ? 3 : 1) / Math.max(40, d2);
                 vx += dx * w;
                 vy += dy * w;
+              }
+            }
+            const bo = FIGHT && G.bosses.find((b) => !b.dead && !b.seg);
+            if (bo) {
+              const dx = bo.x - p.x,
+                dy = bo.y - p.y,
+                d = Math.hypot(dx, dy);
+              if (d > 70) {
+                vx += (dx / d) * 0.01;
+                vy += (dy / d) * 0.01;
+              } else {
+                vx += (-dy / d) * 0.006;
+                vy += (dx / d) * 0.006;
               }
             }
             if (Math.hypot(vx, vy) < 0.004) {
@@ -90,7 +114,12 @@ for (const K of STRESS)
             lastHp = p.hp;
             minHp = Math.min(minHp, p.hp / p.maxHp);
           }
+          const bossSeen = G.bosses.filter((b) => !b.seg).length,
+            bossDead = G.bosses.filter((b) => !b.seg && b.dead).length;
           return {
+            bossDmg: Math.round(bossDmg),
+            bossSeen,
+            bossDead,
             win: G.t >= 890 && !G.over,
             t: Math.round(G.t),
             kills: p.kills,
@@ -100,7 +129,7 @@ for (const K of STRESS)
             revUsed: p.revive,
           };
         },
-        [K, seed],
+        [K, seed, FIGHT],
       );
       res.push({ K, persona, seed, ...r });
     }
@@ -108,7 +137,10 @@ await b.close();
 const agg = {};
 for (const r of res) {
   const k = r.K + ' ' + r.persona;
-  const a = (agg[k] ??= { n: 0, win: 0, t: 0, kills: 0, lv: 0, hurt: 0, minHp: 0 });
+  const a = (agg[k] ??= { n: 0, win: 0, t: 0, kills: 0, lv: 0, hurt: 0, minHp: 0, bd: 0, bs: 0, bk: 0 });
+  a.bd += r.bossDmg;
+  a.bs += r.bossSeen;
+  a.bk += r.bossDead;
   a.n++;
   a.win += r.win ? 1 : 0;
   a.t += r.t;
@@ -132,5 +164,9 @@ for (const [k, a] of Object.entries(agg))
     Math.round(a.hurt / a.n),
     'minCan',
     (a.minHp / a.n).toFixed(2),
+    'boss',
+    `${a.bk}/${a.bs}`,
+    'bossHasar',
+    Math.round(a.bd / a.n),
   );
 console.log('ERR', errs);

@@ -95,13 +95,14 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p;
     if (s.wt[id] > 0) return;
-    const ts = s.nearest(p.x, p.y, num(W.n, i), 150);
+    // "Müdürüm, hallederiz": menzilde boss varsa ilk balon ona (nearest boss önceliği)
+    const ts = s.nearest(p.x, p.y, num(W.n, i), 160);
     if (!ts.length) {
       s.wt[id] = 0.2;
       return;
     }
     for (const t of ts) {
-      const a = Math.atan2(t.y - 8 - (p.y - 14), t.x - p.x);
+      const a = Math.atan2(t.y - (t.boss ? 12 : 8) - (p.y - 14), t.x - p.x);
       addShot(s, {
         k: 'hbub',
         w: 'hallederiz',
@@ -218,8 +219,13 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p;
     if (s.wt[id] > 0) return;
     const boom = !!W.boom;
+    // networking: ilk kart en önemli kişiye (menzilde boss, yoksa en yakın), gerisi rastgele yönlere
+    const vip = s.bossNear(p.x, p.y, 200) ?? s.nearest(p.x, p.y, 1, 160)[0];
     for (let k = 0; k < num(W.n, i); k++) {
-      const a = s.rng.next() * TAU;
+      const a =
+        k === 0 && vip
+          ? Math.atan2(vip.y - (vip.boss ? 12 : 8) - (p.y - 12), vip.x - p.x)
+          : s.rng.next() * TAU;
       addShot(s, {
         k: boom ? 'altinkv' : 'kv',
         w: id,
