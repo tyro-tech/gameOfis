@@ -34,7 +34,8 @@ Saat: `t` 0→900 oyun saniyesi = 09:00→18:00; `clockStr(t)`. Kısa mesai `qui
 - Animasyon indeksi negatif olabilir → `Math.max(0, …)` koruması var; kaldırma.
 - Render listesinde NPC tespiti `!o.type` ile (bossların `st` alanı var; `o.st` kullanma).
 - Ara sahne yazı efekti interval'ı `cut` nesnesine bağlı; `playCut` öncekini temizler.
-- Yeni metin/denge değerleri `PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC, EVENTS, EASE` tablolarına girer; export bu adları okur, yeniden adlandırma.
+- Ara sahne ÇİZİMLERİ `shared/cutscenes.js`'te (`makeScenes`, `seeded`, `digits`, `DIG`); `build.py` 'export'ları silip gömer, Phaser aynı dosyayı import eder. Sahne değişikliği orada yapılır. Panel METİNLERİ burada (`MORNING`, `EVENING`, `EVENING_FRI`, `MID`); metin fonksiyon olamaz, veri olmalı (`tFri`, `{GUN}`).
+- Yeni metin/denge değerleri `PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC, EVENTS, EASE, MORNING, EVENING, EVENING_FRI, MID` tablolarına girer; export bu adları okur, yeniden adlandırma.
 
 ## Testler
 

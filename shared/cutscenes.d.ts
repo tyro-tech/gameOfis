@@ -1,0 +1,31 @@
+// shared/cutscenes.js için tipler (Phaser tarafı).
+export type Drawable = CanvasImageSource & { width: number; height: number };
+export interface Frame {
+  /** normal kare */
+  n: Drawable;
+  /** simsiyah siluet (GM asansör girişi gibi açılışlar için) */
+  k: Drawable;
+}
+export interface SceneEnv {
+  SP: Record<string, Frame[]>;
+  FR: Record<string, Record<string, Frame[]>>;
+  personaFr(anim: string, t: number, dt?: number): Drawable;
+}
+export interface SceneOpts {
+  ev?: boolean;
+  alarm?: number | boolean;
+  clk?: string;
+  walk?: number | boolean;
+}
+export type SceneFn = (g: CanvasRenderingContext2D, t: number, o: SceneOpts) => void;
+export function makeScenes(env: SceneEnv): Record<string, SceneFn>;
+export function seeded(s: number): () => number;
+export const DIG: Record<string, string>;
+export function digits(
+  g: CanvasRenderingContext2D,
+  str: string,
+  x: number,
+  y: number,
+  c: string,
+  s?: number,
+): void;
