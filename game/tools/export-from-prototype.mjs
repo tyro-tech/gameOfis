@@ -5,29 +5,87 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const src = resolve(process.argv[2] || '../prototype-v2/index.html');
-const out = resolve('public/assets'); const dataOut = resolve('src/data');
-mkdirSync(out, { recursive: true }); mkdirSync(dataOut, { recursive: true });
+const out = resolve('public/assets');
+const dataOut = resolve('src/data');
+mkdirSync(out, { recursive: true });
+mkdirSync(dataOut, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage();
-await page.goto('file://' + src); await page.waitForTimeout(600);
+await page.goto('file://' + src);
+await page.waitForTimeout(600);
 const res = await page.evaluate(() => {
   const items = [];
-  for (const k in FR) for (const a in FR[k]) FR[k][a].forEach((f, i) => items.push({ name: `${k}_${a}_${i}`, c: f.n, big: 1 }));
+  for (const k in FR)
+    for (const a in FR[k]) FR[k][a].forEach((f, i) => items.push({ name: `${k}_${a}_${i}`, c: f.n, big: 1 }));
   for (const k in SP) SP[k].forEach((f, i) => items.push({ name: `${k}_${i}`, c: f.n, big: !!f.big }));
   // shelf packing
   items.sort((a, b) => b.c.height - a.c.height);
-  const W = 1024; let x = 1, y = 1, rowH = 0; const frames = {};
-  for (const it of items) { if (x + it.c.width + 1 > W) { x = 1; y += rowH + 1; rowH = 0; }
-    it.x = x; it.y = y; x += it.c.width + 1; rowH = Math.max(rowH, it.c.height); }
-  const H = y + rowH + 1; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  for (const it of items) { g.drawImage(it.c, it.x, it.y); const w = it.c.width, h = it.c.height;
-    frames[it.name] = { frame: { x: it.x, y: it.y, w, h }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w, h }, sourceSize: { w, h }, anchor: { x: .5, y: it.big ? (h - 3) / h : 1 } }; }
-  const atlas = { frames, meta: { app: 'OF!İŞ prototype exporter', image: 'sprites.png', format: 'RGBA8888', size: { w: W, h: H }, scale: '1' } };
-  const data = { PERSONA, WD, PD, ED, EVOS, SAY, REPLY, QUIP, LOSE, DAYRULE, DAYS, UPG, TWISTS, NEXTFX, BOSSC };
+  const W = 1024;
+  let x = 1,
+    y = 1,
+    rowH = 0;
+  const frames = {};
+  for (const it of items) {
+    if (x + it.c.width + 1 > W) {
+      x = 1;
+      y += rowH + 1;
+      rowH = 0;
+    }
+    it.x = x;
+    it.y = y;
+    x += it.c.width + 1;
+    rowH = Math.max(rowH, it.c.height);
+  }
+  const H = y + rowH + 1;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const g = cv.getContext('2d');
+  for (const it of items) {
+    g.drawImage(it.c, it.x, it.y);
+    const w = it.c.width,
+      h = it.c.height;
+    frames[it.name] = {
+      frame: { x: it.x, y: it.y, w, h },
+      rotated: false,
+      trimmed: false,
+      spriteSourceSize: { x: 0, y: 0, w, h },
+      sourceSize: { w, h },
+      anchor: { x: 0.5, y: it.big ? (h - 3) / h : 1 },
+    };
+  }
+  const atlas = {
+    frames,
+    meta: {
+      app: 'OF!İŞ prototype exporter',
+      image: 'sprites.png',
+      format: 'RGBA8888',
+      size: { w: W, h: H },
+      scale: '1',
+    },
+  };
+  const data = {
+    PERSONA,
+    WD,
+    PD,
+    ED,
+    EVOS,
+    SAY,
+    REPLY,
+    QUIP,
+    LOSE,
+    DAYRULE,
+    DAYS,
+    UPG,
+    TWISTS,
+    NEXTFX,
+    BOSSC,
+  };
   return { png: cv.toDataURL('image/png'), atlas, data, count: items.length };
 });
 writeFileSync(resolve(out, 'sprites.png'), Buffer.from(res.png.split(',')[1], 'base64'));
 writeFileSync(resolve(out, 'sprites.json'), JSON.stringify(res.atlas));
-for (const [k, v] of Object.entries(res.data)) writeFileSync(resolve(dataOut, k.toLowerCase() + '.json'), JSON.stringify(v, null, 1));
+for (const [k, v] of Object.entries(res.data))
+  writeFileSync(resolve(dataOut, k.toLowerCase() + '.json'), JSON.stringify(v, null, 1));
 console.log('frames:', res.count);
 await browser.close();

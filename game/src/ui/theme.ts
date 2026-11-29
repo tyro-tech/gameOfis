@@ -1,15 +1,42 @@
 export const COL = {
-  bg: 0x29233a, panel: 0x1e1a2b, ink: '#f5f1ff', muted: '#a79fbd', postit: '#ffd84d', postitN: 0xffd84d,
-  paper: 0xf4f0e6, paperInk: '#1b1724', mint: '#5be0a3', blue: 0x8fb8ff, alarm: '#ff5d73',
+  bg: 0x29233a,
+  panel: 0x1e1a2b,
+  ink: '#f5f1ff',
+  muted: '#a79fbd',
+  postit: '#ffd84d',
+  postitN: 0xffd84d,
+  paper: 0xf4f0e6,
+  paperInk: '#1b1724',
+  mint: '#5be0a3',
+  blue: 0x8fb8ff,
+  alarm: '#ff5d73',
 };
 export const FONT_PIX = '"Pixelify Sans", monospace';
 export const FONT_BODY = 'Rubik, system-ui, sans-serif';
 
 /** Basit dokunmatik buton: dikdörtgen + metin, pointerup ile tetiklenir. */
-export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onTap: () => void, primary = true) {
+export function button(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  label: string,
+  onTap: () => void,
+  primary = true,
+) {
   const c = scene.add.container(x, y);
-  const bg = scene.add.rectangle(0, 0, w, h, primary ? COL.postitN : 0x000000, primary ? 1 : 0).setStrokeStyle(2, primary ? 0xc9a227 : 0x4a4262);
-  const t = scene.add.text(0, 0, label, { fontFamily: FONT_BODY, fontSize: '16px', fontStyle: '800', color: primary ? COL.paperInk : COL.ink }).setOrigin(0.5);
+  const bg = scene.add
+    .rectangle(0, 0, w, h, primary ? COL.postitN : 0x000000, primary ? 1 : 0)
+    .setStrokeStyle(2, primary ? 0xc9a227 : 0x4a4262);
+  const t = scene.add
+    .text(0, 0, label, {
+      fontFamily: FONT_BODY,
+      fontSize: '16px',
+      fontStyle: '800',
+      color: primary ? COL.paperInk : COL.ink,
+    })
+    .setOrigin(0.5);
   c.add([bg, t]);
   bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
   return c;

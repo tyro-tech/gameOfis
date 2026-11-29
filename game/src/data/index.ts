@@ -17,14 +17,83 @@ import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
 
 export type PersonaId = 'pinar' | 'mahmut';
-export interface Persona { lakap: string; name: string; spr: string; hp: number; spd: number; start: string; xpMul: number; dmgTaken: number; revive?: number; txt: string; q: string }
-export interface Weapon { name: string; icon: string; desc: string[]; evo?: number; base?: string; dmg: number[]; cd?: number[]; n?: number[]; r?: number[]; pierce?: number[]; [k: string]: unknown }
-export interface Passive { name: string; icon: string; desc: string }
-export interface EnemyDef { hp: number; spd: number; dmg: number; r: number; xp: number; spr: string; boss?: number; sc?: number; name?: string; wob?: number; thief?: number; freeze?: number; seg?: number; armor?: number; aura?: number; flee?: number; collect?: number }
-export interface Evo { w: string; p: string; to: string; txt: string }
-export interface DayRule { id: string; rule: string; line: string }
-export interface Upgrade { name: string; icon: string; desc: string; max: number; base: number }
-export interface Twist { id: string; who?: PersonaId; sc: string; meta: string; t: string; next?: string; eff?: string }
+export interface Persona {
+  lakap: string;
+  name: string;
+  spr: string;
+  hp: number;
+  spd: number;
+  start: string;
+  xpMul: number;
+  dmgTaken: number;
+  revive?: number;
+  txt: string;
+  q: string;
+}
+export interface Weapon {
+  name: string;
+  icon: string;
+  desc: string[];
+  evo?: number;
+  base?: string;
+  dmg: number[];
+  cd?: number[];
+  n?: number[];
+  r?: number[];
+  pierce?: number[];
+  [k: string]: unknown;
+}
+export interface Passive {
+  name: string;
+  icon: string;
+  desc: string;
+}
+export interface EnemyDef {
+  hp: number;
+  spd: number;
+  dmg: number;
+  r: number;
+  xp: number;
+  spr: string;
+  boss?: number;
+  sc?: number;
+  name?: string;
+  wob?: number;
+  thief?: number;
+  freeze?: number;
+  seg?: number;
+  armor?: number;
+  aura?: number;
+  flee?: number;
+  collect?: number;
+}
+export interface Evo {
+  w: string;
+  p: string;
+  to: string;
+  txt: string;
+}
+export interface DayRule {
+  id: string;
+  rule: string;
+  line: string;
+}
+export interface Upgrade {
+  name: string;
+  icon: string;
+  desc: string;
+  max: number;
+  base: number;
+}
+export interface Twist {
+  id: string;
+  who?: PersonaId;
+  sc: string;
+  meta: string;
+  t: string;
+  next?: string;
+  eff?: string;
+}
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
 export const WD = WD_ as unknown as Record<string, Weapon>;

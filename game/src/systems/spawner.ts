@@ -8,6 +8,9 @@ export function pickType(t: number, rule: string): string {
   if (t > 270) pool.push(['dakika', 2]);
   // TODO(port): fikir 240+, torpilli 330+, kidemli 400+, bot 550+ — özel AI'ları GameScene'e eklenince aç.
   let s = pool.reduce((a, b) => a + b[1], 0) * Math.random();
-  for (const [k, w] of pool) { s -= w; if (s <= 0) return k; }
+  for (const [k, w] of pool) {
+    s -= w;
+    if (s <= 0) return k;
+  }
   return 'zombie';
 }
