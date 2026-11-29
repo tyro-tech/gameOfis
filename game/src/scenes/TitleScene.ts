@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { MORNING, PERSONA, type PersonaId } from '../data';
-import { CutSettings, morningShort } from '../systems/cuts';
+import { PERSONA, type PersonaId } from '../data';
+import { CutSettings } from '../systems/cuts';
+import { goMorning } from '../systems/flow';
+import { MetaSettings } from '../systems/meta';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -11,14 +13,7 @@ export class TitleScene extends Phaser.Scene {
   }
   /** İlk gün uzun prolog (05:40 → metrobüs → plaza), sonraki günler kısa sabah; sonra mesai. */
   private start() {
-    const game = { scene: 'Game', data: { persona: this.persona } };
-    if (CutSettings.skip) return this.scene.start(game.scene, game.data);
-    const first = !Save.data.seenProlog;
-    if (first) {
-      Save.data.seenProlog = true;
-      Save.write();
-    }
-    this.scene.start('Cut', { list: first ? MORNING : morningShort(), persona: this.persona, next: game });
+    goMorning(this, this.persona);
   }
   create() {
     const { width: W, height: H } = this.scale;
@@ -113,6 +108,28 @@ export class TitleScene extends Phaser.Scene {
       setOpt();
     });
     setOpt();
+    // Tam mesai (15 dk) / Kısa mesai (~5 dk) ve Özlük Hakları
+    const qy = top + ids.length * GAP + 72;
+    const quick = this.add
+      .text(cx - 80, qy, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '700', color: '#b9b3d0' })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    const setQuick = () => quick.setText(MetaSettings.quick ? '⏱ Kısa mesai · ~5 dk' : '⏱ Tam mesai · 15 dk');
+    quick.on('pointerup', () => {
+      MetaSettings.quick = !MetaSettings.quick;
+      setQuick();
+    });
+    setQuick();
+    this.add
+      .text(cx + 90, qy, '🎖️ Özlük Hakları', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '700',
+        color: COL.postit,
+      })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => this.scene.start('Shop', { weekend: false, persona: this.persona }));
     this.add
       .text(cx, H - 24, 'Phaser iskeleti · v0.1 · prototip: tek HTML', {
         fontFamily: FONT_BODY,

@@ -2,6 +2,21 @@ import Phaser from 'phaser';
 import { BOSSC, ED, EVOS, PD, WD, clockStr } from '../data';
 import { Save } from '../systems/save';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
+import type { Pay } from '../systems/meta';
+import type { Twist } from '../data';
+import { goMorning, toTitle } from '../systems/flow';
+
+/** GameScene.end() → 'over' olayı. */
+export interface OverMsg {
+  win: boolean;
+  total: number;
+  pay: Pay;
+  twist: Twist | null;
+  weekEnd: boolean;
+  killer: string;
+  best: number;
+  text: string;
+}
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
@@ -73,7 +88,7 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(1, 0);
     const onLevel = (opts: Option[]) => this.showCards(opts),
-      onOver = (r: { win: boolean; total: number }) => this.showOver(r),
+      onOver = (r: OverMsg) => this.showOver(r),
       onBanner = (m: BannerMsg) => this.showBanner(m),
       onChosen = () => this.cards?.destroy();
     this.g.events.on('levelup', onLevel);
@@ -391,61 +406,160 @@ export class UIScene extends Phaser.Scene {
       });
       c.add(card);
     });
-  }
-  private showOver(r: { win: boolean; total: number }) {
-    const { width: W, height: H } = this.scale;
-    const c = this.add.container(0, 0);
-    c.add(this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.85).setOrigin(0).setInteractive());
-    c.add(this.add.rectangle(W / 2, H / 2, Math.min(380, W - 32), 300, COL.paper));
-    c.add(
-      this.add
-        .text(W / 2, H / 2 - 110, r.win ? 'Mesai bitti!' : 'Yaka paça uğurlandınız', {
-          fontFamily: FONT_PIX,
-          fontSize: '28px',
-          color: COL.paperInk,
-          align: 'center',
-          wordWrap: { width: Math.min(340, W - 60) },
+    // Özlük Hakları: Yeniden Değerlendir (run başına)
+    if (this.g.rerolls > 0) {
+      const rb = this.add
+        .text(W / 2, H * 0.33 + opts.length * 96 + 6, `🔄 Yeniden değerlendir (${this.g.rerolls})`, {
+          fontFamily: FONT_BODY,
+          fontSize: '15px',
+          fontStyle: '700',
+          color: COL.ink,
+          backgroundColor: '#00000088',
+          padding: { x: 12, y: 8 },
         })
-        .setOrigin(0.5),
-    );
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerup', () => this.g.reroll());
+      c.add(rb);
+    }
+  }
+  /** Mesai sonu: "MESAİ TUTANAĞI" ya da "FESİH BİLDİRİMİ" (prototipteki #over memo). */
+  private showOver(r: OverMsg) {
+    const { width: W, height: H } = this.scale,
+      cw = Math.min(390, W - 24),
+      left = -cw / 2 + 18,
+      inner = cw - 36,
+      g = this.g;
+    const c = this.add.container(W / 2, 0).setDepth(30);
     c.add(
       this.add
-        .text(
-          W / 2,
-          H / 2 - 40,
-          `Çıkış: ${clockStr(this.g.t)} · Seviye ${this.g.p.level} · ☠ ${this.g.p.kills}\nPrim: +₺${r.total} · Kasa: ₺${Save.data.gold}`,
-          { fontFamily: FONT_BODY, fontSize: '15px', color: '#3c3650', align: 'center' },
-        )
-        .setOrigin(0.5),
+        .rectangle(-W / 2, 0, W, H, 0x0e0c16, 0.86)
+        .setOrigin(0)
+        .setInteractive(),
     );
+    const ink = COL.paperInk,
+      parts: Phaser.GameObjects.GameObject[] = [];
+    let y = 18;
+    const put = (o: Phaser.GameObjects.Text, gap = 6) => {
+      o.setY(y);
+      parts.push(o);
+      y += o.height + gap;
+      return o;
+    };
+    put(
+      this.add.text(left, 0, r.win ? 'MESAİ TUTANAĞI · 18:00' : 'FESİH BİLDİRİMİ', {
+        fontFamily: FONT_BODY,
+        fontSize: '11px',
+        fontStyle: '800',
+        color: '#6b6480',
+      }),
+    );
+    put(
+      this.add.text(left, 0, r.win ? 'Mesai bitti!' : 'Yaka paça uğurlandınız', {
+        fontFamily: FONT_PIX,
+        fontSize: '26px',
+        color: ink,
+        wordWrap: { width: inner - 90 },
+      }),
+      8,
+    );
+    put(
+      this.add.text(left, 0, r.text, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: '#3c3650',
+        lineSpacing: 2,
+        wordWrap: { width: inner },
+      }),
+      12,
+    );
+    // istatistikler: çıkış saati · seviye · etkisiz · en iyi
+    const stats: [string, string][] = [
+      ['Çıkış saati', clockStr(g.t)],
+      ['Seviye', String(g.p.level)],
+      ['Etkisiz', String(g.p.kills)],
+      ['En iyi', clockStr(r.best)],
+    ];
+    const sw = inner / 4;
+    stats.forEach(([k, v], i) => {
+      parts.push(
+        this.add.text(left + i * sw, y, k, { fontFamily: FONT_BODY, fontSize: '10px', color: '#6b6480' }),
+        this.add.text(left + i * sw, y + 13, v, { fontFamily: FONT_PIX, fontSize: '17px', color: ink }),
+      );
+    });
+    y += 44;
+    // prim
+    parts.push(this.add.text(left, y, 'Prim', { fontFamily: FONT_BODY, fontSize: '12px', color: '#6b6480' }));
+    parts.push(
+      this.add
+        .text(left + inner, y - 4, `+₺${r.pay.total}`, {
+          fontFamily: FONT_PIX,
+          fontSize: '22px',
+          color: '#1f8a4c',
+        })
+        .setOrigin(1, 0),
+    );
+    y += 22;
+    if (r.pay.why.length)
+      put(
+        this.add.text(left, 0, `${r.pay.why.join(' · ')} (×${r.pay.mult})`, {
+          fontFamily: FONT_BODY,
+          fontSize: '11px',
+          fontStyle: 'italic',
+          color: '#a0642a',
+        }),
+        4,
+      );
+    put(
+      this.add.text(left, 0, `Kasa: ₺${Save.data.gold.toLocaleString('tr')}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '700',
+        color: ink,
+      }),
+      10,
+    );
+    // kit
+    const kit = [
+      ...Object.entries(g.w).map(([id, lv]) => `${WD[id].icon}${WD[id].evo ? '★' : lv}`),
+      ...Object.entries(g.pas).map(([id, lv]) => `${PD[id].icon}${lv}`),
+    ].join('  ');
+    put(this.add.text(left, 0, kit, { fontSize: '14px', color: ink, wordWrap: { width: inner } }), 14);
+    const bh = y + 124;
+    const top = Math.max(12, (H - bh) / 2);
+    const paper = this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0);
+    // damga
+    const stamp = this.add
+      .text(cw / 2 - 18, top + 40, r.win ? 'ONAYLANDI' : 'REDDEDİLDİ', {
+        fontFamily: FONT_PIX,
+        fontSize: '15px',
+        color: r.win ? '#1f8a4c' : '#d63a52',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(1, 0.5)
+      .setAngle(-12);
+    const sb = stamp.getBounds();
+    const stampBox = this.add
+      .rectangle(stamp.x - sb.width / 2, stamp.y, sb.width + 4, sb.height + 2)
+      .setStrokeStyle(2, r.win ? 0x1f8a4c : 0xd63a52)
+      .setAngle(-12);
+    c.add([paper, stampBox, stamp]);
+    for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
+    c.add(parts);
+    const again = r.weekEnd ? 'HAFTA SONU' : r.win ? 'ERTESİ SABAH' : 'YENİDEN BAŞVUR';
     c.add(
-      button(
-        this,
-        W / 2,
-        H / 2 + 50,
-        Math.min(340, W - 60),
-        50,
-        r.win ? 'ERTESİ SABAH' : 'YENİDEN BAŞVUR',
-        () => {
-          this.scene.stop();
-          this.g.scene.restart({ persona: this.g.persona });
-        },
-      ),
+      button(this, 0, top + bh - 98, inner, 48, again, () => {
+        if (r.weekEnd) {
+          this.scene.stop('Game');
+          this.scene.start('Shop', { weekend: true, persona: g.persona });
+        } else goMorning(this, g.persona);
+      }),
     );
-    c.add(
-      button(
-        this,
-        W / 2,
-        H / 2 + 110,
-        Math.min(340, W - 60),
-        44,
-        'Ana menü',
-        () => {
-          this.scene.stop();
-          this.g.scene.start('Title');
-        },
-        false,
-      ),
+    // kâğıt üstünde ikincil düğme: koyu yazı (temanın ikincil düğmesi koyu zemin içindir)
+    const menu = button(this, 0, top + bh - 42, inner, 42, 'Ana menü', () => toTitle(this), false);
+    (menu.list.find((o) => o instanceof Phaser.GameObjects.Text) as Phaser.GameObjects.Text).setColor(
+      COL.paperInk,
     );
+    c.add(menu);
   }
 }

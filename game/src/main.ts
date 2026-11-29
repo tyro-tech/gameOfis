@@ -4,6 +4,7 @@ import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
+import { ShopScene } from './scenes/ShopScene';
 import { EVENING, EVENING_FRI, MID, MORNING } from './data';
 import { cutText } from './systems/cuts';
 
@@ -19,7 +20,7 @@ function boot() {
     scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
     input: { activePointers: 2 },
     fps: { target: 60 },
-    scene: [BootScene, TitleScene, GameScene, UIScene, CutScene],
+    scene: [BootScene, TitleScene, GameScene, UIScene, ShopScene, CutScene],
   });
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
   if (new URLSearchParams(location.search).has('test')) {

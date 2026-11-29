@@ -51,6 +51,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
     const n = s.rule === 'car' ? 24 : 12;
     for (let i = 0; i < n; i++) {
       const sg = s.spawn('kseg', e.x, e.y);
+      if (s.quick) sg.hp = sg.maxhp *= 0.6;
       sg.seg = true;
       sg.head = e;
       e.segs!.push(sg);
@@ -227,7 +228,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t > b.life) b.dead = true;
     if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < 7) {
       b.dead = true;
-      s.damagePlayer(b.dmg);
+      s.damagePlayer(b.dmg, b.k === 'weekend' ? 'gm' : b.k === 'prompt' ? 'bedo' : 'can');
     }
   }
   for (const b of s.ebul) if (b.dead) b.spr.destroy();
@@ -237,7 +238,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t >= b.T && !b.hit) {
       b.hit = true;
       s.cameras.main.shake(200, 0.004);
-      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(22);
+      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(22, 'can');
     }
   }
   s.bands = s.bands.filter((b) => b.t < b.T + 0.3);

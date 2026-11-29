@@ -1,4 +1,4 @@
-import { DAYRULE, DAYS, EVENING, EVENING_FRI, NEXTFX, type CutPanel } from '../data';
+import { DAYRULE, DAYS, EVENING, EVENING_FRI, NEXTFX, type CutPanel, type Twist } from '../data';
 import { Save } from './save';
 
 /**
@@ -31,9 +31,10 @@ export function morningShort(): CutPanel[] {
   ];
 }
 
-/** Akşam kapanışı. TODO(dilim 6): twist paneli (EVENING[0..5] ile kapanış arasına). */
-export function eveningList(friday: boolean): CutPanel[] {
-  return [...EVENING.slice(0, 6), ...(friday ? EVENING_FRI : EVENING.slice(6, 8))];
+/** Akşam kapanışı: 6 panel, günün twist'i, sonra kapanış (Cuma: hafta sonu kapanışı). */
+export function eveningList(friday: boolean, twist?: Twist | null): CutPanel[] {
+  const tw: CutPanel[] = twist ? [{ sc: twist.sc, meta: twist.meta, t: twist.t }] : [];
+  return [...EVENING.slice(0, 6), ...tw, ...(friday ? EVENING_FRI : EVENING.slice(6, 8))];
 }
 
 /** "Ara sahneler: kapalı" ayarı (prototiple aynı anahtar: of_skip). */

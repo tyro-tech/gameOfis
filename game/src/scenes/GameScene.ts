@@ -5,9 +5,10 @@ import {
   MID,
   PERSONA,
   SAY,
-  T_END,
   WD,
   DAYRULE,
+  DAYS,
+  NEXTFX,
   ease,
   xpNeed,
   type DayEvent,
@@ -36,6 +37,7 @@ import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech } from '../systems/speech';
 import { Office } from '../systems/office';
 import { CutSettings, eveningList } from '../systems/cuts';
+import { MetaSettings, applyDayEnd, overText, payout, pickTwist, type Pay } from '../systems/meta';
 import {
   bossAI,
   spawnBoss,
@@ -182,6 +184,13 @@ export class GameScene extends Phaser.Scene {
   t = 0;
   rt = 0;
   scale_ = 1;
+  /** kısa mesai: saat ×3, XP ×3,2, boss canı ×0,6, prim yarı */
+  quick = false;
+  /** bu run'da kalan kart yenileme hakkı (Özlük Hakları: Yeniden Değerlendir) */
+  rerolls = 0;
+  /** son hasarı veren düşman tipi (fesih metni için) */
+  killer = 'zombie';
+  private dayBanner = false;
   over = false;
   choosing = false;
   pendingLv = 0;
@@ -249,9 +258,10 @@ export class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
   }
-  init(d: { persona?: PersonaId; seed?: number; manual?: boolean }) {
+  init(d: { persona?: PersonaId; seed?: number; manual?: boolean; quick?: boolean }) {
     this.persona = d.persona ?? 'pinar';
     this.manual = !!d.manual;
+    this.quick = d.quick ?? MetaSettings.quick;
     this.rng = new Rng(d.seed ?? seedFromUrl());
   }
 
@@ -290,6 +300,10 @@ export class GameScene extends Phaser.Scene {
       npcs: [],
       muratVisits: 0,
       mod: Save.data.next,
+      scale_: this.quick ? 3 : 1,
+      rerolls: Save.up('reroll'),
+      killer: 'zombie',
+      dayBanner: false,
       bubbleT: 3,
       texts: 0,
       orbitSpr: [],
@@ -365,14 +379,18 @@ export class GameScene extends Phaser.Scene {
       L = (id: string) => this.pas[id] || 0,
       P = PERSONA[this.persona];
     p.cdMul = Math.pow(0.92, L('espresso')) * (P.cdMul ?? 1);
-    p.spd = P.spd * (1 + 0.1 * L('ayakkabi')) * (1 + 0.05 * Save.up('yol'));
-    p.regen = 0.3 * L('tepsi') + 0.1 * Save.up('yemek');
+    const m = this.mod;
+    p.spd = P.spd * (1 + 0.1 * L('ayakkabi')) * (1 + 0.05 * Save.up('yol')) * (m === 'kpss' ? 0.9 : 1);
+    p.regen = 0.3 * L('tepsi') + 0.1 * Save.up('yemek') + (m === 'kahve' ? 0.3 : 0);
     p.magnet = 26 * (1 + 0.35 * L('linkedin')) * (1 + 0.12 * Save.up('premium')) * (P.magnet ?? 1);
     p.areaMul = 1 + 0.12 * L('monitor');
     p.dmgMul = (1 + 0.12 * L('terfi')) * (1 + 0.06 * Save.up('prim'));
     p.dtk = P.dmgTaken * (1 - 0.04 * Save.up('kidem'));
     const old = p.maxHp;
-    p.maxHp = P.hp + 10 * Save.up('sigorta');
+    // twist etkileri: uykusuz -%10, KPSS hayali +%20
+    p.maxHp = Math.round(
+      (P.hp + 10 * Save.up('sigorta')) * (m === 'uyku' ? 0.9 : 1) * (m === 'kpss' ? 1.2 : 1),
+    );
     if (p.maxHp > old) p.hp += p.maxHp - old;
   }
 
@@ -394,7 +412,7 @@ export class GameScene extends Phaser.Scene {
   // ---------- spawn ----------
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
-      hm = d.boss ? 1 : 1 + this.t / 220;
+      hm = d.boss ? (this.quick ? 0.6 : 1) : 1 + this.t / 220;
     const spr = this.add.sprite(
       x,
       y,
@@ -416,7 +434,7 @@ export class GameScene extends Phaser.Scene {
       y,
       hp: d.hp * hm,
       maxhp: d.hp * hm,
-      spd: d.spd * (1.02 + this.rng.next() * 0.22),
+      spd: d.spd * (1.02 + this.rng.next() * 0.22) * (this.mod === 'zam' ? 0.9 : 1),
       dmg: d.dmg,
       r: d.r,
       xp: d.xp,
@@ -722,7 +740,8 @@ export class GameScene extends Phaser.Scene {
     this.say(e, text ?? this.rng.pick(L), e.boss ? 3 : 2.6, e.boss ? 'boss' : 'enemy');
     this.speech.reply(e.type);
   }
-  damagePlayer(d: number) {
+  damagePlayer(d: number, src?: string) {
+    if (src) this.killer = src;
     this.p.hp -= d * this.p.dtk;
     this.p.hurt = 0.15;
   }
@@ -768,9 +787,9 @@ export class GameScene extends Phaser.Scene {
     // spawn
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
-      const n = 1 + Math.floor(this.t / 130);
+      const n = 1 + Math.floor(this.t / (this.quick ? 170 : 130));
       for (let i = 0; i < n && this.en.length < 220; i++)
-        this.spawnRing(pickType(this.t, this.rule, this.rng));
+        this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod));
       this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / ease(this.t);
     }
     // input
@@ -801,7 +820,8 @@ export class GameScene extends Phaser.Scene {
     }
     p.moving = il > 0.05 && p.freeze <= 0;
     if (p.moving) {
-      const sm = this.kAura ? 0.7 : 1;
+      // Salı: metrobüs arızalı, ilk 2 saat %15 yavaş · kıdemli alanı ×0,7
+      const sm = (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) * (this.kAura ? 0.7 : 1);
       p.x += ix * p.spd * sm * dt;
       p.y += iy * p.spd * sm * dt;
       p.dx = ix / il;
@@ -847,6 +867,15 @@ export class GameScene extends Phaser.Scene {
       p.xpNext = xpNeed(p.level);
       this.pendingLv++;
     }
+    // gün başlığı (prototipte 1,6 sn sonra): "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi)
+    if (!this.dayBanner && this.rt >= 1.6) {
+      this.dayBanner = true;
+      if (this.t < 20)
+        this.banner(
+          `${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
+          DAYRULE[Save.dayIdx()].rule + (this.mod ? ' ' + NEXTFX[this.mod] : ''),
+        );
+    }
     if (this.pendingLv > 0 && !this.choosing) this.openLevelUp();
   }
 
@@ -854,6 +883,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.p,
       R = this.viewR();
     let touch = 0,
+      worst = 0,
       kAura = false;
     for (const e of this.en) {
       if (e.dead) continue;
@@ -973,6 +1003,10 @@ export class GameScene extends Phaser.Scene {
       }
       if (cd < e.r + 6 && e.dmg > 0) {
         touch += e.dmg;
+        if (e.dmg > worst) {
+          worst = e.dmg;
+          this.killer = e.type;
+        }
         // "Bir dakikan var mı?": değince yarım saniye dondurur (aynı düşman 2,5 sn'de bir)
         if (D.freeze && (e.fz ?? 0) <= this.rt) {
           e.fz = this.rt + 2.5;
@@ -1030,7 +1064,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (d < 7) {
         g.got = true;
-        p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul;
+        p.xp += (g.v + this.bank) * PERSONA[this.persona].xpMul * (this.quick ? 3.2 : 1);
         this.bank = 0;
         g.o.destroy();
       }
@@ -1285,6 +1319,13 @@ export class GameScene extends Phaser.Scene {
     this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
     this.events.emit('levelup', this.options);
   }
+  /** Kartları yeniden çek (run başına Özlük Hakları kadar). */
+  reroll() {
+    if (!this.choosing || this.rerolls <= 0) return;
+    this.rerolls--;
+    this.options = rollOptions({ w: this.w, pas: this.pas }, this.rng, IMPLEMENTED, this.persona);
+    this.events.emit('levelup', this.options);
+  }
   choose(o: Option) {
     if (!this.choosing) return;
     const r = applyChoice({ w: this.w, pas: this.pas }, o);
@@ -1303,23 +1344,35 @@ export class GameScene extends Phaser.Scene {
   end(win: boolean) {
     if (this.over) return;
     this.over = true;
-    const p = this.p;
-    const total = Math.round(p.kills / 24 + p.level * 1.5 + (this.t / T_END) * 45 + (win ? 45 : 0));
-    const S = Save.data,
-      friday = Save.dayIdx() === 4;
-    S.gold += total;
-    S.earned += total;
-    S.runs++;
-    S.kills += p.kills;
-    if (win) {
-      S.wins++;
-      S.day++;
-    } else S.fesih++;
+    this.joy = null;
+    const p = this.p,
+      sv = Save.data,
+      friday = Save.dayIdx() === 4,
+      run = { win, kills: p.kills, level: p.level, t: this.t, rule: this.rule, quick: this.quick };
+    const twist = win ? pickTwist(this.persona, sv.lastTwist, this.rng) : null;
+    const pay: Pay = payout(run, twist?.id);
+    const { weekEnd } = applyDayEnd(sv, run, pay, twist);
     Save.write();
-    const over = () => this.events.emit('over', { win, total });
-    // kazanınca akşam kapanışı (Cuma ayrı), sonra mesai sonu ekranı
+    const best = MetaSettings.best(this.t);
+    const msg = {
+      win,
+      total: pay.total,
+      pay,
+      twist,
+      weekEnd,
+      killer: this.killer,
+      best,
+      text: overText(sv, win, weekEnd, twist, this.killer),
+    };
+    const over = () => this.events.emit('over', msg);
+    // kazanınca akşam kapanışı (twist paneli, Cuma ayrı), sonra mesai sonu ekranı
     if (win && this.cutsOn()) {
-      this.scene.launch('Cut', { list: eveningList(friday), persona: this.persona, ev: true, onDone: over });
+      this.scene.launch('Cut', {
+        list: eveningList(friday, twist),
+        persona: this.persona,
+        ev: true,
+        onDone: over,
+      });
       this.scene.bringToTop('Cut');
     } else over();
   }

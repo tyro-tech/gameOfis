@@ -1,9 +1,9 @@
 import type { Rng } from './rng';
 
 // Saate ve günün kuralına göre ağırlıklı düşman seçimi (prototipteki pickType).
-export function pickType(t: number, rule: string, rng: Rng): string {
+export function pickType(t: number, rule: string, rng: Rng, mod: string | null = null): string {
   const pool: [string, number][] = [['zombie', 10]];
-  if (t > 45) pool.push(['yalaka', 6]);
+  if (t > 45) pool.push(['yalaka', mod === 'mudur' ? 12 : 6]); // twist: müdür seni tanıyor
   if (t > 60) pool.push(['wa', 4]);
   if (t > 120) pool.push(['mail', 4]);
   if (t > (rule === 'per' ? 90 : 210)) pool.push(['cal', rule === 'per' ? 6 : 3]);

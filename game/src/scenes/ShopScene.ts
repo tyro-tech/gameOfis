@@ -1,0 +1,139 @@
+import Phaser from 'phaser';
+import { UPG, type PersonaId } from '../data';
+import { goMorning, toTitle } from '../systems/flow';
+import { Save } from '../systems/save';
+import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+
+/**
+ * Özlük Hakları (İK portalı) ve Hafta Sonu — prototipteki openShop()/renderShop().
+ * Primler kalıcı haklara çevrilir (fiyat base × 1,6^seviye). Hafta sonunda "Pazar akşamı sendromu" geri sayımı,
+ * çıkış Pazartesi sabahına; menüden açılınca çıkış ana menüye.
+ */
+export class ShopScene extends Phaser.Scene {
+  private weekend = false;
+  private persona: PersonaId = 'pinar';
+  private rows!: Phaser.GameObjects.Container;
+  private gold!: Phaser.GameObjects.Text;
+  private cdText?: Phaser.GameObjects.Text;
+  private cdMin = 0;
+
+  constructor() {
+    super('Shop');
+  }
+  init(d: { weekend?: boolean; persona?: PersonaId }) {
+    this.weekend = !!d.weekend;
+    this.persona = d.persona ?? 'pinar';
+  }
+
+  create() {
+    const { width: W, height: H } = this.scale,
+      cw = Math.min(400, W - 24),
+      left = W / 2 - cw / 2;
+    this.cameras.main.setBackgroundColor(COL.bg);
+    this.add.text(left, 26, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
+      fontFamily: FONT_BODY,
+      fontSize: '11px',
+      fontStyle: '800',
+      color: COL.muted,
+    });
+    this.add.text(left, 44, this.weekend ? 'Hafta sonu' : 'Özlük Hakları', {
+      fontFamily: FONT_PIX,
+      fontSize: '30px',
+      color: COL.ink,
+    });
+    const intro = this.add.text(
+      left,
+      86,
+      this.weekend
+        ? 'Uyandın ve hemen telefona baktın. Kimse yazmamış. Bu daha da endişe verici. Biriktirdiğin primi özlük haklarına yatır; İK bunlara "yan haklar" diyor, çünkü asıl haklar yan odada.'
+        : 'İK portalı. Primlerini kalıcı haklara çevir. Her şey hak edilir; bazı şeyler sadece daha pahalıya hak edilir.',
+      { fontFamily: FONT_BODY, fontSize: '13px', color: '#d9d3e6', wordWrap: { width: cw }, lineSpacing: 2 },
+    );
+    let y = 86 + intro.height + 10;
+    if (this.weekend) {
+      this.cdMin = 30 * 60 + 40;
+      this.cdText = this.add.text(left, y, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: COL.postit,
+      });
+      this.tickCountdown();
+      this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickCountdown() });
+      y += 24;
+    }
+    this.gold = this.add
+      .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '20px', color: COL.postit })
+      .setOrigin(1, 0);
+    this.rows = this.add.container(0, y);
+    this.render();
+    button(this, W / 2, H - 46, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', () =>
+      this.weekend ? goMorning(this, this.persona) : toTitle(this),
+    );
+  }
+
+  /** 23 "dakika"/sn: Cumartesi 11:20'den Pazar 18:00'e. */
+  private tickCountdown() {
+    this.cdMin = Math.max(0, this.cdMin - 23);
+    const h = Math.floor(this.cdMin / 60),
+      m = this.cdMin % 60;
+    this.cdText?.setText(
+      this.cdMin > 0
+        ? `Pazar akşamı sendromuna ${h}:${String(m).padStart(2, '0')}`
+        : 'Pazar 18:00. Sendrom başladı. Midende bir Pazartesi var.',
+    );
+  }
+
+  /** Hak listesi: ikon, ad, açıklama, ■□ seviye, satın al (₺fiyat / TAMAM). */
+  render() {
+    const { width: W } = this.scale,
+      cw = Math.min(400, W - 24),
+      left = W / 2 - cw / 2;
+    this.gold.setText(`₺${Save.data.gold.toLocaleString('tr')}`);
+    this.rows.removeAll(true);
+    let y = 0;
+    for (const id in UPG) {
+      const u = UPG[id],
+        lv = Save.up(id),
+        max = lv >= u.max,
+        cost = Save.cost(id),
+        can = !max && Save.data.gold >= cost;
+      const bg = this.add.rectangle(left, y, cw, 54, 0x1e1a2b).setOrigin(0).setStrokeStyle(1, 0x3a3450);
+      const ic = this.add.text(left + 10, y + 27, u.icon, { fontSize: '22px' }).setOrigin(0, 0.5);
+      const nm = this.add.text(left + 44, y + 7, u.name, {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        fontStyle: '800',
+        color: COL.ink,
+      });
+      const ds = this.add.text(left + 44, y + 25, u.desc, {
+        fontFamily: FONT_BODY,
+        fontSize: '11.5px',
+        color: COL.muted,
+      });
+      const lvl = this.add.text(left + 44, y + 39, '■'.repeat(lv) + '□'.repeat(u.max - lv), {
+        fontFamily: FONT_BODY,
+        fontSize: '9px',
+        color: COL.postit,
+      });
+      const bw = 78,
+        bx = left + cw - bw / 2 - 8;
+      const bb = this.add
+        .rectangle(bx, y + 27, bw, 34, can ? COL.postitN : 0x2a2540)
+        .setStrokeStyle(1, can ? 0xc9a227 : 0x3a3450);
+      const bt = this.add
+        .text(bx, y + 27, max ? 'TAMAM' : `₺${cost}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '800',
+          color: can ? COL.paperInk : COL.muted,
+        })
+        .setOrigin(0.5);
+      if (can)
+        bb.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+          if (Save.buy(id)) this.render();
+        });
+      this.rows.add([bg, ic, nm, ds, lvl, bb, bt]);
+      y += 60;
+    }
+  }
+}
