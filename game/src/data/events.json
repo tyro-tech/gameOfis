@@ -7,6 +7,16 @@
     "q": "start"
   },
   {
+    "t": 6,
+    "do": "ring",
+    "type": "zombie",
+    "n": 12,
+    "R": 85,
+    "title": "SABAH TOPLANTISI",
+    "sub": "\"Beş dakika sürecek.\" Seni ortaya aldılar.",
+    "q": "ev_halka"
+  },
+  {
     "t": 45,
     "do": "banner",
     "title": "YALAKALAR GELDİ",

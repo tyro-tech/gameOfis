@@ -57,5 +57,104 @@
     "t": "Kahvede eski iş arkadaşına rastladın. O da geri dönmüş, başka bir plazada. \"Biz bu işi 30 yıldır böyle yapıyoruz\" diye güldünüz.",
     "next": "kahve",
     "eff": "Yarın moralin yüksek: saniyede +0,3 can yenileme."
+  },
+  {
+    "id": "viral",
+    "who": "pinar",
+    "sc": "home",
+    "meta": "22:40 · TELEFON",
+    "t": "Asansörde çektiğin \"plaza hayatı\" videosu 2 milyon izlendi. İK seni \"kurum kültürü elçisi\" yaptı.",
+    "q": "Unvan geldi. Maaş yolda.",
+    "next": "viral",
+    "eff": "Yarın ünlüsün: puanlar %25 fazla."
+  },
+  {
+    "id": "kadro",
+    "who": "pinar",
+    "sc": "inbox",
+    "meta": "18:10 · GELEN KUTUSU",
+    "t": "Seninle aynı gün başlayan stajyer kadroya alındı. Senin sözleşmen \"değerlendirme aşamasında\".",
+    "q": "Değerlendiriliyorsun. Hep.",
+    "next": "kiskanc",
+    "eff": "Yarın hırslısın: hasar %15 fazla, can %10 az."
+  },
+  {
+    "id": "kira",
+    "who": "mahmut",
+    "sc": "inbox",
+    "meta": "18:20 · SGK",
+    "t": "\"Emekli aylığınız yatırılmıştır.\" Kira ödendi. Geriye çay parası kaldı.",
+    "q": "Emekli maaşı bir gelir değil, bir hatırlatmadır.",
+    "next": "mecbur",
+    "eff": "Yarın mecbursun: aldığın hasar %15 az."
+  },
+  {
+    "id": "faks",
+    "who": "mahmut",
+    "sc": "office",
+    "meta": "18:30 · ARŞİV",
+    "t": "Arşivde çalışan bir faks makinesi buldun. İçinden 1998 tarihli bir zam yazısı çıktı.",
+    "q": "Uygulanmadı. Hâlâ onayda.",
+    "next": "nostalji",
+    "eff": "Yarın nostaljiksin: hasar %10 fazla."
+  },
+  {
+    "id": "prod",
+    "who": "ibo",
+    "sc": "home",
+    "meta": "03:12 · PROD ALARMI",
+    "t": "Sistem çöktü. Nasıl çalıştığını bilen tek kişi uyuyordu. Kalktın, düzelttin.",
+    "q": "Teşekkür maili gelmedi. Sistem bildirimi geldi.",
+    "next": "uykusuzgece",
+    "eff": "Yarın uykusuz ama keskinsin: silahlar %15 sık, can %10 az."
+  },
+  {
+    "id": "yenisistem",
+    "who": "ibo",
+    "sc": "inbox",
+    "meta": "18:05 · GENEL MÜDÜRLÜK",
+    "t": "\"Eski sistemi bırakıp yeni sisteme geçiyoruz.\" Yeni sistem, senin eski sisteminin üstüne kuruldu.",
+    "q": "Demirbaş taşınmaz. Yeniden etiketlenir.",
+    "next": "vazgecilmez",
+    "eff": "Yarın vazgeçilmezsin: bir kez ölmezsin."
+  },
+  {
+    "id": "stajyerkod",
+    "who": "ibo",
+    "sc": "office",
+    "meta": "18:15 · KOD İNCELEME",
+    "t": "Stajyer kodunu \"temizledi\". Yorum satırlarını da. Hepsini.",
+    "q": "Artık kodun ne yaptığını iki kişi bilmiyor.",
+    "next": "stajyer",
+    "eff": "Yarın stajyerler her yerde: stajyer zombiler üç kat."
+  },
+  {
+    "id": "viralpost",
+    "who": "serkan",
+    "sc": "home",
+    "meta": "22:10 · PROFİL",
+    "t": "\"Başarısızlıktan öğrendiklerim\" paylaşımın 40 bin beğeni aldı. Başarısızlık müşterinin projesiydi.",
+    "q": "Ders çıkardın. Fatura da.",
+    "next": "network",
+    "eff": "Yarın network'ün geniş: puan toplama menzili %40 fazla."
+  },
+  {
+    "id": "muratborc",
+    "who": "serkan",
+    "sc": "cay",
+    "meta": "18:01 · ÇAY OCAĞI",
+    "t": "Murat Bey geçen ayki işi tüm katın önünde hatırlattı. \"Bu hafta\" dedin. Takvime yazdı.",
+    "q": "Çay ocağının hafızası vardır.",
+    "next": "muratkus",
+    "eff": "Yarın Murat Bey küs: çaylar yarı yarıya iyileştirir."
+  },
+  {
+    "id": "fatura",
+    "who": "serkan",
+    "sc": "inbox",
+    "meta": "18:07 · MUHASEBE",
+    "t": "Müşteri faturayı ödedi. Proje hâlâ başlamadı.",
+    "q": "Hallettik.",
+    "eff": "Bugünkü prim %50 fazla."
   }
 ]
