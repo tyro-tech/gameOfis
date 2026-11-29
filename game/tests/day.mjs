@@ -62,7 +62,10 @@ try {
           evoSeen = [];
         G.events.on('banner', (m) => banners.push({ t: Math.round(G.t), title: m.title }));
         const startW = Object.keys(G.w);
-        const seenTypes = new Set();
+        const seenTypes = new Set(),
+          heldAt = new Set(),
+          intros = [];
+        G.events.on('bossintro', (m) => intros.push(m.type));
         const BASE = [
           'latte',
           'faks',
@@ -86,6 +89,7 @@ try {
           G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
           G.step(dt);
           if (f % 20 === 0) for (const e of G.en) seenTypes.add(e.type);
+          if (G.hold) heldAt.add(Math.round(G.t));
           for (const n of G.npcs) if (n.st !== 'in') dropped.add(n);
           // Pickup etkileri: oyuncunun dibine her eşyadan bırak, bir adım ilerlet, etkiyi ölç (09:30'da)
           if (!probe && G.t >= 50) {
@@ -138,6 +142,8 @@ try {
           picked: G.picked,
           probe,
           types: [...seenTypes],
+          held: [...heldAt],
+          intros,
         };
       },
       [forceAll],
@@ -163,7 +169,9 @@ try {
     `tüm silah/evrimler hasar verdi${silent.length ? ' — sessiz: ' + silent.join(',') : ''}`,
   );
   const dayBanners = a.banners
-    .filter((x) => !x.title.startsWith('EVRİM: ') && x.title !== 'ONAYLANDI')
+    .filter(
+      (x) => !x.title.startsWith('EVRİM: ') && !x.title.startsWith('KAZANDIN: ') && x.title !== 'ONAYLANDI',
+    )
     .map((x) => x.title);
   ok(
     JSON.stringify(dayBanners) === JSON.stringify(expectedTitles),
@@ -303,6 +311,143 @@ try {
   ok(
     Math.abs(pr3.armor - 0.4) < 0.03,
     `torpilli sersem değilken hasarın %40'ını alıyor (${pr3.armor?.toFixed(2)})`,
+  );
+
+  const won = a.banners.filter((x) => x.title.startsWith('KAZANDIN: ')).map((x) => x.title.slice(10));
+  ok(
+    a.intros.length === 5 && won.length >= 4,
+    `5 boss geldi (${a.intros.join(',')}); yenilen: ${won.join(', ')}`,
+  );
+  ok(
+    a.held.length === 1 && a.held[0] === 891,
+    `17:55 Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
+  );
+
+  // --- Dilim 4 probları: boss mekanikleri ---
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 77, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const pr4 = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      p = G.p,
+      dt = 1 / 20,
+      r = {},
+      intros = [];
+    G.w = {};
+    G.spawnT = 1e9;
+    G.events.on('bossintro', (m) => intros.push(m.type));
+    G.step(dt);
+    const boss = (type, keepSlow = false) => {
+      G.runEvent({ t: G.t, do: 'boss', type, time: '00:00', quote: '' });
+      if (!keepSlow) G.slowmo = 0; // ölçümler gerçek hızda
+      return G.bosses.find((b) => b.type === type && !b.dead);
+    };
+    const clear = () => {
+      for (const e of G.en) G.kill(e, true);
+      G.ebul.forEach((b) => b.spr.destroy());
+      G.ebul = [];
+      G.bands = [];
+      G.slowmo = 0;
+      G.step(dt);
+    };
+    const run = (sec) => {
+      for (let i = 0; i < sec / dt; i++) {
+        G.step(dt);
+        p.hp = p.maxHp;
+      }
+    };
+    // ağır çekim: girişte 1,6 sn boyunca dünya ×0,3
+    const rt0 = G.rt;
+    const m55 = boss('m55', true);
+    G.step(dt);
+    r.slowmo = +((G.rt - rt0) / dt).toFixed(2);
+    // 17:55 Müdürü: ayaktayken saat durur, ölünce devam eder
+    G.slowmo = 0;
+    const t0 = G.t;
+    run(3);
+    r.heldT = +(G.t - t0).toFixed(2);
+    G.kill(m55);
+    run(1);
+    r.resumed = G.t > t0;
+    clear();
+    // Kuyruk: 12 segment izi takip eder, baş ölünce gider
+    const ku = boss('kuyruk');
+    ku.x = p.x + 120;
+    run(10);
+    r.segs = ku.segs.length;
+    r.segsSpread = new Set(ku.segs.map((s) => Math.round(s.x) + ',' + Math.round(s.y))).size;
+    G.kill(ku);
+    G.step(dt);
+    r.segsDead = ku.segs.every((s) => s.dead);
+    clear();
+    // Çan Eğrisi: 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 22 vurur
+    const can = boss('can');
+    can.x = p.x + 100;
+    can.spd = 0;
+    let fan = 0;
+    for (let i = 0; i < 3.2 / dt; i++) {
+      G.step(dt);
+      p.hp = p.maxHp;
+      fan = Math.max(fan, G.ebul.filter((b) => b.k.startsWith('grade')).length);
+    }
+    r.fan = fan;
+    for (const b of G.ebul) b.dead = true;
+    for (let i = 0; i < 1.2 / dt && !G.bands.length; i++) G.step(dt);
+    r.band = G.bands.length;
+    const hp = (p.hp = p.maxHp);
+    for (let i = 0; i < 1.6 / dt; i++) {
+      for (const b of G.ebul) b.dead = true;
+      G.step(dt);
+    }
+    r.bandHit = +(hp - p.hp).toFixed(1);
+    r.bandHitExpected = +(22 * p.dtk).toFixed(1);
+    clear();
+    // Bedo: aynı silahla 28 vuruştan sonra 12 sn bağışık
+    const bd = boss('bedo');
+    bd.hp = bd.maxhp = 1e7;
+    for (let i = 0; i < 29; i++) G.hit(bd, 5, 0, 0, 'faks', true);
+    const h = bd.hp;
+    G.hit(bd, 5, 0, 0, 'faks', true);
+    r.bedoImmune = bd.imm.faks > 11 && bd.hp === h;
+    G.hit(bd, 5, 0, 0, 'atas', true);
+    r.bedoOther = bd.hp < h;
+    clear();
+    // GM: hazırlan (wind) → atıl (dash); güdümlü hafta sonu maili
+    const gm = boss('gm');
+    gm.x = p.x + 90;
+    let wind = false,
+      dash = false,
+      weekend = false;
+    for (let i = 0; i < 6 / dt; i++) {
+      G.step(dt);
+      p.hp = p.maxHp;
+      if (gm.wind > 0) wind = true;
+      if (gm.dash > 0) dash = true;
+      if (G.ebul.some((b) => b.k === 'weekend' && b.home)) weekend = true;
+    }
+    r.gm = { wind, dash, weekend };
+    r.intros = intros;
+    return r;
+  });
+  console.log('dilim4', JSON.stringify(pr4));
+  ok(pr4.slowmo === 0.3, `boss girişinde ağır çekim ×0,3 (${pr4.slowmo})`);
+  ok(pr4.heldT === 0 && pr4.resumed, `17:55 Müdürü saati durdurdu, ölünce saat devam etti`);
+  ok(
+    pr4.segs === 12 && pr4.segsSpread >= 10 && pr4.segsDead,
+    `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
+  );
+  ok(pr4.fan === 5 && pr4.band >= 1, `Çan Eğrisi: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`);
+  ok(pr4.bandHit === pr4.bandHitExpected, `bant 22 hasar vurdu (${pr4.bandHit} = ${pr4.bandHitExpected})`);
+  ok(pr4.bedoImmune && pr4.bedoOther, 'Bedo 28 vuruştan sonra o silaha bağışık, başka silaha değil');
+  ok(
+    pr4.gm.wind && pr4.gm.dash && pr4.gm.weekend,
+    'Genel Müdür hazırlanıp atılıyor, güdümlü hafta sonu maili atıyor',
+  );
+  ok(
+    pr4.intros.join(',') === 'm55,kuyruk,can,bedo,gm',
+    `her boss için giriş kartı (${pr4.intros.join(',')})`,
   );
 
   // --- Mahmut: doğal oyun ---
