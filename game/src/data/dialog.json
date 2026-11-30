@@ -280,6 +280,18 @@
       "b": "zombie",
       "say": "Kaç ticket var? 100-150 tanedir.",
       "answer": "İki."
+    },
+    {
+      "a": "kidemli",
+      "b": "zombie",
+      "say": "15 yılda değişmeyen bir şey var mı?",
+      "answer": "Var. Bu toplantı."
+    },
+    {
+      "a": "torpilli",
+      "b": "zombie",
+      "say": "Ben seni nereden tanıyorum?",
+      "answer": "Muhasebe. 3. kat."
     }
   ],
   "boss": {
@@ -350,7 +362,8 @@
       "Kapıcı her şeyi bilir. Çaycı fazlasını.",
       "Çay ocağının da bir raconu var abim.",
       "Aramızda: zam için \"bakarız\" dendi.",
-      "Zam kestiler. Bari çayı kesmesinler."
+      "Zam kestiler. Bari çayı kesmesinler.",
+      "15 yılda değişmeyen tek şey: demlik."
     ],
     "serkan": [
       "Serkan, geçen ayki iş? Kaçıncı ay?",
@@ -362,7 +375,8 @@
       "Serkan, \"yarın kesin\" dedin. Yarın bugün.",
       "Serkan, \"organize iş\" dedin. Çay borcu?",
       "Serkan, necisin sen? Motivasyon grubu?",
-      "Serkan, ender yetenek. Ender ödeme."
+      "Serkan, ender yetenek. Ender ödeme.",
+      "Serkan, sende bir enerji patlaması var."
     ],
     "serkanReply": [
       "Murat abi, yine başlama.",
@@ -374,7 +388,8 @@
       "Abi yoldayım, beş dakikaya oradayım.",
       "Abi şimdi şöyle bir durum var…",
       "Abim cansın, ayarlarız. Söz.",
-      "Bu sefer söz abi. Geçen sefer şakaydı."
+      "Bu sefer söz abi. Geçen sefer şakaydı.",
+      "Eyvallah abi, eyvallah."
     ],
     "talk": {
       "pinar": [
@@ -384,7 +399,8 @@
         ["Psst ablacım: İK story'lerini izliyor.", "Biliyorum. Onlar için çekiyorum."],
         ["Ablacım, abone olayım mı sana?", "Olun Murat Bey. Bildirimi de açın."],
         ["Ablacım, sonuna kadar izle demişsin.", "Sonunda zam yok Murat Bey. Spoiler."],
-        ["Ablacım, o şirket senin dengin değil.", "Biliyorum. Ama sigortası var."]
+        ["Ablacım, o şirket senin dengin değil.", "Biliyorum. Ama sigortası var."],
+        ["Ablacım, sana bir özgüven gelmiş bugün.", "Terfi değil Murat Bey. Ring light."]
       ],
       "mahmut": [
         ["Mahmut abi, çayın tam sevdiğin gibi.", "Rengi açık. Neyse, ver."],
