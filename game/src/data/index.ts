@@ -217,10 +217,10 @@ export const clockStr = (t: number): string => {
 };
 /**
  * Seviye için gereken puan. İlk seviyeler ucuz (Cenk: "insanları ilk dakikada yakala"): 1→3, 2→11, 3→24,
- * 4'ten sonra eski eğri. early=false (metrobüs eğitimi) eski eğri: TERFİ adımı yolcular bitince gelsin.
+ * 4'ten sonra eğri (üs 2; denetim 2026-11-30: 2,25'te 3. dakikadan sonra terfi ~60 sn'ye düşüyordu). early=false (metrobüs eğitimi) eski eğri: TERFİ adımı yolcular bitince gelsin.
  */
 export const xpNeed = (l: number, early = true) =>
-  Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2.25)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
+  Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
 
 /** Kariyer basamakları: `at[i]` seviyesinde `CAREER[persona][i]` unvanı. */
 export const CAREER = CAREER_ as unknown as { at: number[] } & Record<string, string[]>;

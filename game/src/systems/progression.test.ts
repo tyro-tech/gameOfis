@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAREER, EVOS, PERKS, WD, careerTitle } from '../data';
-import { applyChoice, rollOptions, type Loadout } from './progression';
+import { EVO_LV, applyChoice, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
 
 const ALL = new Set(Object.keys(WD));
@@ -10,14 +10,17 @@ describe('rollOptions', () => {
     const r = new Rng(3);
     for (let i = 0; i < 200; i++) expect(rollOptions({ w: { latte: 1 }, pas: {} }, r, ALL)).toHaveLength(3);
   });
-  it('silah sv5 + eşleşen pasif → ilk kart evrim', () => {
+  it('silah sv4 + eşleşen pasif → ilk kart evrim', () => {
     for (const v of EVOS) {
-      const o = rollOptions({ w: { [v.w]: 5 }, pas: { [v.p]: 1 } }, new Rng(9), ALL);
+      const o = rollOptions({ w: { [v.w]: EVO_LV }, pas: { [v.p]: 1 } }, new Rng(9), ALL);
       expect(o[0]).toEqual({ kind: 'evo', id: v.to, from: v.w });
       expect(o.filter((x) => x.kind === 'evo')).toHaveLength(1);
     }
   });
-  it('pasif yoksa evrim yok', () => {
+  it('sv3 iken ya da pasif yoksa evrim yok', () => {
+    expect(
+      rollOptions({ w: { kart: 3 }, pas: { terfi: 1 } }, new Rng(9), ALL).some((x) => x.kind === 'evo'),
+    ).toBe(false);
     const o = rollOptions({ w: { kart: 5 }, pas: {} }, new Rng(9), ALL);
     expect(o.some((x) => x.kind === 'evo')).toBe(false);
   });
@@ -84,7 +87,7 @@ describe('applyChoice', () => {
 });
 
 describe('karaktere özel terfi (ayrıcalık)', () => {
-  it('her terfide bir kart personaya özel ayrıcalık; max olunca gelmez', () => {
+  it('terfilerin yaklaşık yarısında personaya özel ayrıcalık; en çok bir; max olunca gelmez', () => {
     const r = new Rng(5);
     for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan']) {
       const l: Loadout = { w: { latte: 1 }, pas: {}, perks: {} };
@@ -97,6 +100,17 @@ describe('karaktere özel terfi (ayrıcalık)', () => {
       const P = PERKS[persona];
       for (const [id, n] of Object.entries(l.perks!)) expect(n).toBeLessThanOrEqual(P[id].max);
     }
+  });
+  it('özel kart ~%50 terfide gelir (garanti değil)', () => {
+    const r = new Rng(11);
+    let n = 0;
+    for (let i = 0; i < 400; i++)
+      if (
+        rollOptions({ w: { latte: 1 }, pas: {}, perks: {} }, r, ALL, 'pinar').some((x) => x.kind === 'perk')
+      )
+        n++;
+    expect(n).toBeGreaterThan(150);
+    expect(n).toBeLessThan(250);
   });
   it('unvan seviyeyle yükselir', () => {
     expect(careerTitle('pinar', 1)).toBe(CAREER.pinar[0]);

@@ -29,6 +29,7 @@ import {
 } from '../data';
 import { GENERIC, LOOKS, ROSTER as ROLES } from '../art/roster';
 import { bossBust } from '../ui/bossArt';
+import { EVO_LV } from '../systems/progression';
 import { HERO_COL } from '../ui/heroArt';
 import { rosterBust } from '../ui/rosterArt';
 import { drawKeyArt, keyArtLayout, KA_H } from '../art/keyart';
@@ -399,7 +400,7 @@ ${mid ? `<h4>Gelişinden önceki ara sahne</h4><div class="pans">${mid}</div>` :
     .join('');
   const evo = EVOS.map(
     (v) =>
-      `<tr><td class="ic">${WD[v.to].icon}</td><td><b>${esc(WD[v.to].name)}</b><br>${esc(WD[v.to].desc[0])}</td><td>${esc(WD[v.w].name)} SV5 + ${esc(PD[v.p].name)}</td></tr>`,
+      `<tr><td class="ic">${WD[v.to].icon}</td><td><b>${esc(WD[v.to].name)}</b><br>${esc(WD[v.to].desc[0])}</td><td>${esc(WD[v.w].name)} SV${EVO_LV} + ${esc(PD[v.p].name)}</td></tr>`,
   ).join('');
   const pas = Object.values(PD)
     .map((p) => `<tr><td class="ic">${p.icon}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.desc)}</td></tr>`)

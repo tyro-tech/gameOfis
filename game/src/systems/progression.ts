@@ -22,27 +22,36 @@ export type Option =
 
 export const MAX_WEAPONS = 6;
 export const MAX_LV = 5;
+/**
+ * Evrim için gereken silah seviyesi. Denetim 2026-11-30: sv5'te rastgele seçen oyuncu kısa mesaide evrimi %1,5
+ * görüyordu; sv4 + pasif ve evrim pasifinin ağırlığı artınca hedef ≥%25.
+ */
+export const EVO_LV = 4;
+/** Karaktere özel kartın bir terfide gelme ihtimali (eskiden her terfide garanti: seçimlerin %31'i). */
+export const PERK_CHANCE = 0.5;
 
 /**
  * 3 kart. Kurallar:
- * - Silah sv5 + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
+ * - Silah sv4 (EVO_LV) + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
  * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
- * - Ağırlık: sahip olunan silah 2,2 · pasif 1,6 · evrim pasifini tamamlayan yeni pasif 2 · personaya özel yeni silah 2,5 · diğer 1.
+ * - Ağırlık: sahip olunan silah 2,2 + 0,9×sv (odaklanınca evrime gider) · pasif 1,6 · evrim pasifini tamamlayan yeni
+ *   pasif 2 (silahı sv2+ ise 5) ·
+ *   personaya özel yeni silah 2,5 · diğer 1.
  * - `only` alanlı silahlar yalnızca o personaya gelir.
- * - Karaktere özel ayrıcalık (PERKS[persona]): evrim kartı yoksa her terfide biri garanti (Cenk: "terfi karaktere
- *   özel ve gerçekten işe yarar hissettirsin"); evrim varken ikinci sırada.
+ * - Karaktere özel ayrıcalık (PERKS[persona]): terfilerin yarısında biri gelir (PERK_CHANCE; Cenk: "terfi karaktere
+ *   özel ve gerçekten işe yarar hissettirsin"); evrim varken evrimin altında.
  * - Havuz biterse: Simit Molası (40) ve 3. sırada Yıllık İzin (tam can).
  */
 export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, persona?: string): Option[] {
   const out: Option[] = [];
   for (const v of EVOS)
-    if ((l.w[v.w] ?? 0) >= MAX_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
+    if ((l.w[v.w] ?? 0) >= EVO_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
   const own = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
     ([id, d]) => (l.perks?.[id] ?? 0) < d.max,
   );
   let perk: Option | null = null;
-  if (own.length) {
+  if (own.length && rng.next() < PERK_CHANCE) {
     const [id] = own[Math.floor(rng.next() * own.length)];
     perk = { kind: 'perk', id, lv: l.perks?.[id] ?? 0 };
   }
@@ -56,12 +65,23 @@ export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, pers
     if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
     const lv = l.w[id] ?? 0;
     if (lv < MAX_LV && (lv || wc < MAX_WEAPONS))
-      pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 : WD[id].only ? 2.5 : 1 });
+      pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 + 0.9 * lv : WD[id].only ? 2.5 : 1 });
   }
   for (const id in PD) {
     const lv = l.pas[id] ?? 0;
     if (lv < MAX_LV)
-      pool.push({ kind: 'p', id, lv, wg: lv ? 1.6 : EVOS.some((v) => v.p === id && l.w[v.w]) ? 2 : 1 });
+      pool.push({
+        kind: 'p',
+        id,
+        lv,
+        wg: lv
+          ? 1.6
+          : EVOS.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
+            ? 5
+            : EVOS.some((v) => v.p === id && l.w[v.w])
+              ? 2
+              : 1,
+      });
   }
   while (out.length < cap && pool.length) {
     let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),
