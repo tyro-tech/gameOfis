@@ -973,6 +973,39 @@ export class UIScene extends Phaser.Scene {
     const id = o.kind === 'heal' ? (o.amt > 100 ? 'izin' : 'simit') : o.id;
     return iconImage(this, id, x, y, 36, emoji);
   }
+  /**
+   * Kart başlığı: ad solda, durum rozetleri sağ üstte (YENİ / SV n / ÖZEL · SV n/m / EVRİM / ⤴ EVRİM).
+   * Cenk 2026-11-30: "YENİ kelimesi karışıyor, rozet gibi ver". Ad rozetlere çarpmasın diye küçülür.
+   */
+  private cardHead(o: Option, info: { name: string; tag: string }, cw: number) {
+    const tags: [string, string][] = [];
+    if (o.kind === 'evo') tags.push(['EVRİM', '#ffa24d']);
+    else if (o.kind === 'perk') tags.push([info.tag, '#f2a7ff']);
+    else if (info.tag === 'YENİ') tags.push(['YENİ', '#5be0a3']);
+    else if (info.tag) tags.push([info.tag, '#ffd84d']);
+    if (this.evoHint(o)) tags.unshift(['⤴ EVRİM', '#ffa24d']);
+    const out: Phaser.GameObjects.GameObject[] = [];
+    let right = cw / 2 - 10;
+    for (const [t, col] of [...tags].reverse()) {
+      const tx = this.add
+        .text(right - 7, -27, t, { fontFamily: FONT_BODY, fontSize: '10px', fontStyle: '800', color: col })
+        .setOrigin(1, 0.5)
+        .setLetterSpacing(0.6);
+      const bg = this.add.rectangle(right, -27, tx.width + 14, 18, 0x1b1724).setOrigin(1, 0.5);
+      out.push(bg, tx);
+      right -= tx.width + 14 + 5;
+    }
+    const title = this.add.text(-cw / 2 + 62, -24, info.name.replace(/^EVRİM: /, ''), {
+      fontFamily: FONT_BODY,
+      fontSize: '17px',
+      fontStyle: '800',
+      color: COL.paperInk,
+    });
+    const room = right - (-cw / 2 + 62) - 6;
+    for (let f = 16; title.width > room && f >= 12; f--) title.setFontSize(f);
+    out.unshift(title);
+    return out;
+  }
   private cardInfo(o: Option): { icon: string; name: string; tag: string; desc: string; color: number } {
     if (o.kind === 'evo') {
       const v = EVOS.find((x) => x.to === o.id)!;
@@ -1059,17 +1092,7 @@ export class UIScene extends Phaser.Scene {
       card.add([
         bg,
         this.cardIcon(o, -cw / 2 + 34, 0, info.icon),
-        this.add.text(
-          -cw / 2 + 62,
-          -24,
-          info.name + (info.tag ? `  ${info.tag}` : '') + (this.evoHint(o) ? '  ⤴ EVRİM' : ''),
-          {
-            fontFamily: FONT_BODY,
-            fontSize: '17px',
-            fontStyle: '800',
-            color: COL.paperInk,
-          },
-        ),
+        ...this.cardHead(o, info, cw),
         this.add.text(-cw / 2 + 62, 0, info.desc, {
           fontFamily: FONT_BODY,
           fontSize: '13.5px',
