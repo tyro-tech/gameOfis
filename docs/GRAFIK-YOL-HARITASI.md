@@ -97,7 +97,7 @@ Tahmini maliyet:
 ## 5. Araçlar ve iş akışı
 
 - **Çizim:** Aseprite ($19,99; kaynaktan derleyip kişisel kullanmak serbest) ya da ücretsiz Pixelorama (MIT).
-- **Palet uyumu:** `npm run game:palette -- giriş.png çıkış.png` (`game/tools/palette.mjs`). Paket PNG'sini OF!İŞ paletine indirir, outline'ı `#15171c`'ye zorlar, 1× doğrular.
+- **Palet uyumu:** `npm run game:palette -- giriş.png çıkış.png` (`game/tools/palette.mjs`). Paket PNG'sini OF!İŞ paletine indirir (outline `#15171c` korunur); ölçek elle 1× tutulur.
 - **AI:** [Retro Diffusion](https://retrodiffusion.ai/) (görsel başına $0,05–0,18, palet kilidi, çıktı sizin).
   - Yalnız prop ve varyasyon taslağı için; elle temizlenir.
   - Steam, oyuncunun gördüğü AI içeriğinin beyan edilmesini istiyor. Apple'da ayrı bir beyan maddesi bulunamadı.
