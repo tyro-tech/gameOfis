@@ -269,6 +269,8 @@ export const COMMUTE = COMMUTE_ as unknown as {
   ride: Record<string, Ride>;
   factors: MornFactor[];
   eve: { public: string[]; car: string[] };
+  /** her günkü uzun sabahın varış ve turnike satırları (güne göre döner) */
+  daily: { arrive: string[]; arriveQ: string[]; turnike: string[]; turnikeKart: string };
 };
 export const MORN: Record<string, MornFactor> = Object.fromEntries(COMMUTE.factors.map((f) => [f.id, f]));
 /** Karakterin ulaşımı (yoksa metrobüs). */

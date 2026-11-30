@@ -183,5 +183,26 @@
       "Trafikte durdun. Yandaki arabada da bir müdür iç çekiyordu.",
       "Eve dönüş: sabahki yol, ters yönde, iki kat uzun."
     ]
+  },
+  "daily": {
+    "arrive": [
+      "Plazanın gölgesine girdin. Güneşi en son hafta sonu gördün.",
+      "Ataşehir'de herkes aynı yöne yürüyor. Kimse nereye gittiğini bilmiyor.",
+      "Plazalar sıra sıra. Seninki en uzunu. En geç kapananı da.",
+      "Kaldırımda yaka kartları sallanıyor. Bir sürü isim, tek bir yüz ifadesi.",
+      "Rüzgâr plazaların arasından geçiyor. Senin kadar isteksiz."
+    ],
+    "arriveQ": [
+      "Bir at bunu daha hızlı yapardı. Ama atın SGK'sı yok.",
+      "Yol uzun değil. Sadece her gün aynı.",
+      "Ataşehir: güneşin bile randevuyla geldiği yer."
+    ],
+    "turnike": [
+      "Kart ilk seferde okudu. Şüphelendin.",
+      "Turnike bip dedi. Güvenlik başını kaldırmadı. Normal gün.",
+      "Kart okumadı. İkincide okudu. Arkadaki üç kişi iç çekti.",
+      "Turnike yeşil yandı. 24. kat seni bekliyor. Asansör beklemiyor."
+    ],
+    "turnikeKart": "Kart evde. Güvenlik: \"İK'dan arasınlar.\" İK 10:00'da açılıyor."
   }
 }
