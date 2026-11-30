@@ -167,5 +167,83 @@
       "tFri": "Kapılar açıldı. \"Arkadaşlar, kısa bir toplantı yapalım. Hafta sonu da bir bakarsınız artık.\" Bugün cumaydı. Kimse şaşırmadı; şaşırmak mesai saatleri içinde yapılmaz.",
       "t": "Kapılar açıldı. \"Arkadaşlar, Cuma 17:30'da kısa bir toplantı yapalım. Hafta sonu da bir bakarsınız artık.\" Bugün {GUN}. Hafta sonu ise çoktan onundu."
     }
+  ],
+  "bedo_again": [
+    {
+      "sc": "bedoMail",
+      "meta": "16:25 · GELEN KUTUSU",
+      "t": "Bedo'dan herkese: \"Dünkü işlerinizi gece tamamladım. Bugünküleri de başlattım.\""
+    },
+    {
+      "sc": "bedoArr",
+      "meta": "16:30 · AÇIK OFİS",
+      "t": "Bedo yine açık ofiste. Bu sefer kimseye tanışma daveti atmadı; herkesi zaten tanıyor.",
+      "q": "Yeni çalışan ilk gün tanışır. Bedo ikinci gün devralır."
+    }
+  ],
+  "bedo_w2": [
+    {
+      "sc": "bedoMail",
+      "meta": "16:25 · GELEN KUTUSU",
+      "t": "İK'dan duyuru: \"Yeni ekip yöneticimiz Bedo'ya başarılar dileriz.\" Ekip: siz."
+    },
+    {
+      "sc": "bedoArr",
+      "meta": "16:30 · AÇIK OFİS",
+      "t": "Bedo yeni masasına geçti. Masa, Genel Müdür'ün odasına iki adım daha yakın.",
+      "q": "Terfi bazen çalışana gelir. Bazen çalışanın yerini alana."
+    }
+  ],
+  "bedo_w3": [
+    {
+      "sc": "bedoMail",
+      "meta": "16:25 · GELEN KUTUSU",
+      "t": "Bedo'dan: \"Yeniden yapılanma sunumu ektedir.\" 412 slayt. Hepsinde aynı kelime: verim."
+    },
+    {
+      "sc": "bedoArr",
+      "meta": "16:30 · AÇIK OFİS",
+      "t": "Bedo artık her toplantıda. Aynı anda. Takvimler çakışmıyor; takvimleri o tutuyor.",
+      "q": "Dijital dönüşüm bitmek üzere. Dönüştürülecek son şey sizsiniz."
+    }
+  ],
+  "can_again": [
+    {
+      "sc": "perf",
+      "meta": "15:00 · PERFORMANS DÖNEMİ",
+      "t": "Performans Müdürü yine geldi. Geçen dönem itiraz eden tek kişi sendin. Not düşüldü.",
+      "q": "Her dönem yeni bir dönemdir. Kota aynı kalır."
+    }
+  ],
+  "kuyruk_again": [
+    {
+      "sc": "yemek2",
+      "meta": "12:00 · YEMEKHANE",
+      "t": "Usta döner bıçağını biledi. Kuyruk seni hatırladı; dünkü tepsini unutmadı.",
+      "q": "Yemekhanede kimse bir şey unutmaz. Özellikle öne geçeni."
+    }
+  ],
+  "gm_again": [
+    {
+      "sc": "gmRev",
+      "meta": "17:30 · GENEL MÜDÜR",
+      "t": "Asansör yine 24. katta açıldı. \"Arkadaşlar, kısa bir şey.\" Bugün {GUN}. Kısa olmadı."
+    }
+  ],
+  "murat_w2": [
+    {
+      "sc": "cay",
+      "meta": "10:30 · ÇAY SAATİ",
+      "t": "Murat Bey sesini alçalttı: \"Çay ocağını kapatacaklarmış {HITAP}. Yerine otomat.\"",
+      "q": "Dedikodu bu katta resmî duyurudan önce gelir. Genelde de doğru çıkar."
+    }
+  ],
+  "murat_w3": [
+    {
+      "sc": "cay",
+      "meta": "10:30 · ÇAY SAATİ",
+      "t": "Murat Bey önlüğünü katladı: \"Dilekçemi verdim {HITAP}. Demliği sana emanet ediyorum.\"",
+      "q": "Bir binada son kapanan yer çay ocağıdır. İlk unutulan da."
+    }
   ]
 }

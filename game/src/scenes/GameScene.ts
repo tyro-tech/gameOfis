@@ -5,7 +5,7 @@ import { Audio } from '../systems/audio';
 import {
   BOSSC,
   ED,
-  MID,
+  FINAL,
   PERSONA,
   SAY,
   WD,
@@ -48,7 +48,7 @@ import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
-import { CutSettings, bossQuote, eveningList } from '../systems/cuts';
+import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
 import {
   MetaSettings,
   applyDayEnd,
@@ -767,7 +767,8 @@ export class GameScene extends Phaser.Scene {
   }
   /** Olay: önce varsa ara sahne (MID), sonra eylem. */
   runEvent(ev: DayEvent) {
-    const list = ev.mid ? MID[ev.mid] : undefined;
+    // haftaya / görülmüşlüğe göre sürüm (systems/cuts.ts midFor); headless testte görülme kaydedilmez
+    const list = ev.mid ? midFor(ev.mid, !this.manual) : undefined;
     if (list && this.cutsOn()) {
       this.cutting = true;
       this.joy = null;
@@ -1877,6 +1878,8 @@ export class GameScene extends Phaser.Scene {
         bosses: this.bossLog,
         perks: { ...this.perks },
       };
+    // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
+    const finale = win && friday && run.week >= 3 && !sv.finale;
     const twist = win ? pickTwist(this.persona, sv.lastTwist, this.rng) : null;
     const pay: Pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);
@@ -1890,7 +1893,8 @@ export class GameScene extends Phaser.Scene {
       weekEnd,
       killer: this.killer,
       best,
-      text: overText(sv, win, weekEnd, twist, this.killer),
+      text: finale ? FINAL.memo : overText(sv, win, weekEnd, twist, this.killer),
+      finale,
     };
     const over = () => this.events.emit('over', msg);
     // kazanınca: önce "18:00 · MESAİ BİTTİ" kartı (dünya donuk), sonra akşam kapanışı (twist, Cuma ayrı),
@@ -1898,7 +1902,7 @@ export class GameScene extends Phaser.Scene {
     const evening = () => {
       if (win && this.cutsOn()) {
         this.scene.launch('Cut', {
-          list: eveningList(friday, twist, this.persona),
+          list: [...eveningList(friday, twist, this.persona), ...(finale ? FINAL.intro : [])],
           persona: this.persona,
           ev: true,
           onDone: over,

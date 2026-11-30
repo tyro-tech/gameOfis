@@ -28,6 +28,10 @@ export interface SaveData {
   stats?: Stats;
   /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */
   seenBoss?: string[];
+  /** görülmüş gün içi ara sahneler (ikinci kez kısa sürüm; systems/cuts.ts midFor) */
+  seenMid?: string[];
+  /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
+  finale?: string;
 }
 export interface PersonaStats {
   runs: number;

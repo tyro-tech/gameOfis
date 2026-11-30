@@ -8,6 +8,7 @@ import ED_ from './ed.json';
 import EVOS_ from './evos.json';
 import SAY_ from './say.json';
 import BOSSQ_ from './bossq.json';
+import FINAL_ from './final.json';
 import REPLY_ from './reply.json';
 import DIALOG_ from './dialog.json';
 import CAREER_ from './career.json';
@@ -180,6 +181,18 @@ export const PD = PD_ as Record<string, Passive>;
 export const ED = ED_ as Record<string, EnemyDef>;
 export const EVOS = EVOS_ as Evo[];
 export const SAY = SAY_ as Record<string, string[]>;
+/**
+ * Final (3. haftanın Cuma'sı kazanılınca): yeniden yapılanma sahnesi (`intro`), İstifa / Kal seçimi; istifa
+ * edene karakterine özel kapanış (`istifa`) ve `credits`, kalana `kal` paneli (Cenk 2026-12-01: hikâye ve hafta yayı).
+ */
+export const FINAL = FINAL_ as unknown as {
+  intro: CutPanel[];
+  istifa: Record<string, CutPanel>;
+  credits: CutPanel;
+  kal: CutPanel;
+  /** final tutanağının metni (seçimden önce) */
+  memo: string;
+};
 /** Boss giriş repliği havuzları (data/bossq.json): `lines` gün ve personaya göre döner, `tip` sabit ipucu. */
 export const BOSSQ = BOSSQ_ as Record<string, { lines: string[]; tip: string; first?: string; fri?: string }>;
 export const REPLY = REPLY_ as Record<PersonaId, Record<string, string[]>>;

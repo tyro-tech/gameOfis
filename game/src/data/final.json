@@ -1,0 +1,95 @@
+{
+  "intro": [
+    {
+      "sc": "gmElev",
+      "meta": "17:45 · 24. KAT",
+      "t": "Asansör açıldı. Genel Müdür değil, Bedo indi. Arkasında İK, elinde bir dosya."
+    },
+    {
+      "sc": "inbox",
+      "meta": "17:50 · TÜM ŞİRKETE",
+      "t": "\"Kartal Yuvası yeniden yapılandırılmıştır. Yeni yapıda insan kaynağı: opsiyonel.\""
+    },
+    {
+      "sc": "cay",
+      "meta": "17:55 · ÇAY OCAĞI",
+      "t": "Çay ocağının ışığı söndü. Murat Bey son çayı sana koydu: \"Karar senin {HITAP}.\"",
+      "q": "İstifa bir kapı değildir. Ama çoğu kapıdan daha kolay açılır."
+    }
+  ],
+  "istifa": {
+    "pinar": {
+      "sc": "street",
+      "meta": "3 AY SONRA",
+      "t": "Pınar bir kahve dükkânı açtı. Menüde tek ürün var: buzlu latte. Kuyruk kapıya kadar.",
+      "q": "Plaza seni bıraktı. Sen plazayı içeriğe çevirdin."
+    },
+    "mahmut": {
+      "sc": "home",
+      "meta": "3 AY SONRA",
+      "t": "Mahmut ikinci kez emekli oldu. Bu sefer kimse geri çağırmadı. Faksı da yanında götürdü.",
+      "q": "Bazı vedalar faksla gider. Okunmaz ama gider."
+    },
+    "ibo": {
+      "sc": "home",
+      "meta": "3 AY SONRA",
+      "t": "İbrahim gittikten iki gün sonra sistem çöktü. Telefonunu açmadı. İlk kez.",
+      "q": "Demirbaş taşınınca bina sallanır."
+    },
+    "serkan": {
+      "sc": "street",
+      "meta": "3 AY SONRA",
+      "t": "Serkan kendi danışmanlık şirketini kurdu. İlk müşterisi Kartal Yuvası.",
+      "q": "Hallederiz dedi. Faturayı kesti. Hallettiler."
+    },
+    "hale": {
+      "sc": "home",
+      "meta": "3 AY SONRA",
+      "t": "Hale sahilde küçük bir kasabaya taşındı. Telefonu sessizde. Kimse arayamıyor.",
+      "q": "Bildirim yok. Neyse."
+    },
+    "huseyin": {
+      "sc": "office",
+      "meta": "3 AY SONRA",
+      "t": "Hüseyin yirmi yılın ardından departman grubundan çıktı. Grup on dakika sustu.",
+      "q": "Sonra devam etti. Kurum kimseyi unutmaz; sadece hatırlamaz."
+    },
+    "erhan": {
+      "sc": "street",
+      "meta": "3 AY SONRA",
+      "t": "Erhan bir hava durumu sitesi kurdu. Tahminleri hep tutuyor. Cuma deploy yasak.",
+      "q": "Rüzgâr döndü. Bu sefer Erhan da döndü."
+    },
+    "mehmet": {
+      "sc": "office",
+      "meta": "3 AY SONRA",
+      "t": "Mehmet'in istifası hiç görülmedi. Masası boş. Kopyası hâlâ mesaide.",
+      "q": "Ajan gitmez. Görünmez olur."
+    },
+    "timur": {
+      "sc": "street",
+      "meta": "3 AY SONRA",
+      "t": "Timur bir dojo açtı. İlk ders: toplantıda susmak. Bekleme listesi altı ay.",
+      "q": "Usta gider. Ders kalır."
+    },
+    "nuri": {
+      "sc": "street",
+      "meta": "3 AY SONRA",
+      "t": "Nuri bir ajansa geçti. İlk hafta üç müşteri, iki hayran ve bir gül bahçesi.",
+      "q": "Çekicilik taşınabilir bir yetkinliktir."
+    }
+  },
+  "credits": {
+    "sc": "black",
+    "meta": "SON",
+    "t": "OF!İŞ · Kartal Yuvası, 24. kat. Mesai bitti. Döngü kırıldı. Şimdilik.",
+    "q": "Pazartesi yine gelir. Sen gelmek zorunda değilsin."
+  },
+  "kal": {
+    "sc": "home",
+    "meta": "23:50 · YATAK",
+    "t": "Dilekçeyi yazdın, göndermedin. Alarmı 05:40'a kurdun. Hafta 4 başlıyor.",
+    "q": "Kalmak da bir karardır. Pazartesi bunu hatırlatır."
+  },
+  "memo": "Kartal Yuvası yeniden yapılandırıldı. Bedo yönetimde, çay ocağı kapalı. Dilekçe masanda. Karar senin."
+}

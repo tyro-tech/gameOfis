@@ -158,5 +158,185 @@
     "t": "Müşteri faturayı ödedi. Proje hâlâ başlamadı.",
     "q": "Hallettik.",
     "eff": "Bugünkü prim %50 fazla."
+  },
+  {
+    "id": "anket",
+    "who": "hale",
+    "sc": "inbox",
+    "meta": "18:30 · GELEN KUTUSU",
+    "t": "İK'dan bağlılık anketi geldi: 40 soru. Hepsine 3 verdin.",
+    "q": "Ortalama, saklanmanın en güvenli yeridir.",
+    "next": "mecbur",
+    "eff": "Yarın mecbursun: aldığın hasar -%15."
+  },
+  {
+    "id": "sessizmod",
+    "who": "hale",
+    "sc": "home",
+    "meta": "21:00 · TELEFON",
+    "t": "Telefonu sessize aldın. 112 bildirim birikti. Hiçbirini açmadın.",
+    "q": "Huzur, okunmamış bildirim sayısıyla ölçülür.",
+    "next": "kahve",
+    "eff": "Yarın moralin yüksek: +0,3 can yenileme."
+  },
+  {
+    "id": "grupcikis",
+    "who": "hale",
+    "sc": "inbox",
+    "meta": "19:10 · GRUP",
+    "t": "Departman grubundan çıktın. Seni geri eklediler: \"Yanlışlıkla çıkmışsın.\"",
+    "q": "Bazı gruplardan çıkılmaz. Sadece sessize alınır.",
+    "next": "mudur",
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
+  },
+  {
+    "id": "raporyesil",
+    "who": "huseyin",
+    "sc": "office",
+    "meta": "18:20 · AÇIK OFİS",
+    "t": "Raporun yeşil çıktı. Ekran görüntüsünü gruba attın. Kimse açmadı.",
+    "q": "Başarı paylaşınca katlanmaz. Sessize alınır.",
+    "next": "nostalji",
+    "eff": "Yarın nostaljiksin: hasar +%10."
+  },
+  {
+    "id": "teras",
+    "who": "huseyin",
+    "sc": "street",
+    "meta": "18:40 · TERAS",
+    "t": "Terasta yirmi yıllık iş arkadaşınla bütçeyi konuştunuz. İkiniz de bütçeyi görmediniz.",
+    "q": "Kurum kültürü bir alışkanlıktır. Sebebi unutulur.",
+    "next": "kahve",
+    "eff": "Yarın moralin yüksek: +0,3 can yenileme."
+  },
+  {
+    "id": "veda",
+    "who": "huseyin",
+    "sc": "inbox",
+    "meta": "18:10 · TÜM ŞİRKETE",
+    "t": "Emekli olan müdürün veda maili geldi. 2004'ten beri ilk kez \"Herkese\" yazmış.",
+    "q": "Bazı mailler bir kez atılır. Hepsi \"Tümünü yanıtla\" alır.",
+    "next": "mecbur",
+    "eff": "Yarın mecbursun: aldığın hasar -%15."
+  },
+  {
+    "id": "cumadeploy",
+    "who": "erhan",
+    "sc": "office",
+    "meta": "18:30 · AÇIK OFİS",
+    "t": "Cuma deploy'u yapıldı. Sen yoktun. Geri alan da olmadı.",
+    "q": "Rüzgâr hep döner. Prod dönmez.",
+    "next": "uykusuzgece",
+    "eff": "Yarın uykusuz ama keskin: silahlar %15 sık, can -%10."
+  },
+  {
+    "id": "tahmin",
+    "who": "erhan",
+    "sc": "street",
+    "meta": "19:00 · ÇIKIŞ",
+    "t": "Sabah \"yağmur\" demiştin. Yağmadı. Herkes şemsiyesini senin masana bıraktı.",
+    "q": "Haklı çıkmamak da bir tahmindir.",
+    "next": "mudur",
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
+  },
+  {
+    "id": "alarm",
+    "who": "erhan",
+    "sc": "home",
+    "meta": "03:12 · TELEFON",
+    "t": "Gece 03:12'de alarm çaldı. Sunucu değil; rüzgâr ölçerin.",
+    "q": "Bazı alarmlar seni değil, gökyüzünü uyarır.",
+    "next": "uyku",
+    "eff": "Yarın uykusuzsun: maksimum can -%10."
+  },
+  {
+    "id": "fotokopi",
+    "who": "mehmet",
+    "sc": "office",
+    "meta": "18:20 · FOTOKOPİ",
+    "t": "Fotokopi makinesinde bir denetim raporu unutulmuş. Senin hakkında. İmza: senin.",
+    "q": "Bazı dosyalar kendini yazar.",
+    "next": "kiskanc",
+    "eff": "Yarın hırslısın: hasar +%15, can -%10."
+  },
+  {
+    "id": "gizli",
+    "who": "mehmet",
+    "sc": "inbox",
+    "meta": "18:05 · TAKVİM",
+    "t": "Takviminde başlıksız bir toplantı var. Katılımcılar: sen ve kopyan.",
+    "q": "Gizli toplantının gündemi, katılımcılarıdır.",
+    "next": "network",
+    "eff": "Yarın network'ün geniş: toplama menzili +%40."
+  },
+  {
+    "id": "gorunmez",
+    "who": "mehmet",
+    "sc": "street",
+    "meta": "18:45 · ÇIKIŞ",
+    "t": "Turnike seni okumadı. Kimse fark etmedi. Kamera da.",
+    "q": "Görünmezlik bir yetenek değil, bir alışkanlıktır.",
+    "next": "vazgecilmez",
+    "eff": "Yarın vazgeçilmezsin: bir kez ölmezsin."
+  },
+  {
+    "id": "ogrenci",
+    "who": "timur",
+    "sc": "office",
+    "meta": "18:15 · AÇIK OFİS",
+    "t": "Stajyer kapında bekliyor: \"Hocam, sabrı nasıl öğrenirim?\" Cevap vermedin. Bekledi.",
+    "q": "İlk ders verildi.",
+    "next": "stajyer",
+    "eff": "Yarın stajyerler her yerde: üç kat."
+  },
+  {
+    "id": "sessizcay",
+    "who": "timur",
+    "sc": "cay",
+    "meta": "18:00 · ÇAY OCAĞI",
+    "t": "Murat Bey'le on dakika hiç konuşmadan çay içtiniz. İkiniz de memnundunuz.",
+    "q": "Sessizlik de bir muhabbettir.",
+    "next": "murat",
+    "eff": "Yarın murat Bey döndü: çaylar iki kat."
+  },
+  {
+    "id": "tutanak",
+    "who": "timur",
+    "sc": "inbox",
+    "meta": "18:10 · TUTANAK",
+    "t": "Toplantıda tek kelime etmedin. Tutanakta adın üç kez geçti: \"Timur Bey'in görüşü alındı.\"",
+    "q": "Bazen en çok konuşulan, hiç konuşmayandır.",
+    "next": "nostalji",
+    "eff": "Yarın nostaljiksin: hasar +%10."
+  },
+  {
+    "id": "buket",
+    "who": "nuri",
+    "sc": "office",
+    "meta": "18:10 · RESEPSİYON",
+    "t": "Resepsiyona isimsiz bir buket bırakılmış. Kartta: \"Nuri'ye, bir hayranından.\"",
+    "q": "Hayran kitlesi büyüdü. Vazo sayısı aynı.",
+    "next": "viral",
+    "eff": "Yarın ünlüsün: puanlar %25 fazla."
+  },
+  {
+    "id": "ayna",
+    "who": "nuri",
+    "sc": "home",
+    "meta": "21:30 · AYNA",
+    "t": "Aynada kendine iltifat ettin. Ayna cevap vermedi. Kıskandı.",
+    "q": "En sadık hayran aynadır.",
+    "next": "kahve",
+    "eff": "Yarın moralin yüksek: +0,3 can yenileme."
+  },
+  {
+    "id": "ikram",
+    "who": "nuri",
+    "sc": "cay",
+    "meta": "18:00 · ÇAY OCAĞI",
+    "t": "Murat Bey sana fazladan şeker koydu. Kimseye koymuyor: \"Senin hatırın başka abim.\"",
+    "q": "Çaycının hatırı, terfiden zor kazanılır.",
+    "next": "murat",
+    "eff": "Yarın murat Bey döndü: çaylar iki kat."
   }
 ]

@@ -13,6 +13,7 @@ import {
   DIALOG,
   PERSONA,
   BOSSQ,
+  MID,
 } from '../data';
 import { Save } from './save';
 
@@ -21,20 +22,36 @@ import { Save } from './save';
  * Çizimler shared/cutscenes.js'te; panel metinleri prototipten export edilen MORNING/EVENING/EVENING_FRI/MID'de.
  */
 const GUNLUK = ['pazartesiydi', 'salıydı', 'çarşambaydı', 'perşembeydi', 'cumaydı'];
+/** Murat Bey'in hitabı (genel metinlerde {HITAP}): Pınar ve Hale'ye "ablacım", Timur'a "hocam", diğerlerine "abim". */
+export const hitap = (persona: string) =>
+  persona === 'pinar' || persona === 'hale' ? 'ablacım' : persona === 'timur' ? 'hocam' : 'abim';
 
 /** Panelin metni: persona sürümü (yoksa Pınar'ınki), Cuma sürümü (tFri), {GUN} → "pazartesiydi"… */
 export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): string {
   const raw = dayIdx === 4 && c.tFri ? c.tFri : c.t;
   const t = typeof raw === 'string' ? raw : (raw[persona] ?? raw.pinar);
-  return t.replace('{GUN}', GUNLUK[dayIdx]);
+  return t.replace('{GUN}', GUNLUK[dayIdx]).replace('{HITAP}', hitap(persona));
 }
 /** Panelin alıntısı (varsa), personaya göre. */
 export function cutQuote(c: CutPanel, persona: string, day = Save.data.day ?? 0): string {
   if (!c.q) return '';
-  if (typeof c.q === 'string') return c.q;
+  if (typeof c.q === 'string') return c.q.replace('{HITAP}', hitap(persona));
   const q = c.q[persona] ?? c.q.pinar ?? '';
   // dizi: her gün bir sonraki (hafta içinde tekrar yok)
-  return Array.isArray(q) ? (q[day % q.length] ?? '') : q;
+  return (Array.isArray(q) ? (q[day % q.length] ?? '') : q).replace('{HITAP}', hitap(persona));
+}
+
+/**
+ * Gün içi ara sahnenin hangi sürümü (Cenk 2026-12-01, hikâye): 2. ve 3. haftada haftaya özel sürüm varsa o
+ * (`bedo_w2`: Bedo terfi aldı, `murat_w3`: Murat Bey dilekçesini verdi…), yoksa sahne daha önce görüldüyse kısa
+ * "tekrar" sürümü (`bedo_again`), yoksa ilk karşılaşma. Görülenler `Save.data.seenMid`'e yazılır (`mark`).
+ */
+export function midFor(id: string, mark = true): CutPanel[] | undefined {
+  const w = Math.min(3, Save.weekNo()),
+    seen = (Save.data.seenMid ??= []),
+    list = (w >= 2 && MID[`${id}_w${w}`]) || (seen.includes(id) && MID[`${id}_again`]) || MID[id];
+  if (mark && list && !seen.includes(id)) seen.push(id);
+  return list;
 }
 
 /** Persona adından küçük, sabit bir kaydırma (aynı gün farklı karakterler farklı satır alsın). */
@@ -127,8 +144,10 @@ export function eveningList(friday: boolean, twist?: Twist | null, persona = 'pi
     };
   // 4 panel (az oku, çok oyna): mail → dönüş (araç) → twist → yatak; ulaşım twist'i dönüşün yerini alırsa
   // turnike geri gelir
+  // Pazartesi ve Çarşamba akşamı turnike yerine çay ocağında Murat Bey ("Yarın yine gel abim")
+  const exit = Save.dayIdx() % 2 === 0 ? EVE('cay') : EVE('turnike');
   const mid: CutPanel[] = !twist
-    ? [...EVE('turnike'), eve]
+    ? [...exit, eve]
     : twist.rides
       ? [
           ...EVE('turnike'),

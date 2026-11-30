@@ -125,7 +125,19 @@ describe('hafta zorluğu', () => {
 
 describe('personaya özel twist', () => {
   it("her oynanabilir personanın en az 3 özel twist'i var ve %60 civarı öne çıkar", () => {
-    for (const p of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+    // 10 personanın hepsi (denetim 2026-11-30: yeni 6'da 0'dı, arabalılar pratikte 2–3 genel twist görüyordu)
+    for (const p of [
+      'pinar',
+      'mahmut',
+      'ibo',
+      'serkan',
+      'hale',
+      'huseyin',
+      'erhan',
+      'mehmet',
+      'timur',
+      'nuri',
+    ]) {
       expect(TWISTS.filter((t) => t.who === p).length).toBeGreaterThanOrEqual(3);
       const r = new Rng(9);
       let own = 0;

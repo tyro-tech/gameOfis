@@ -3,7 +3,7 @@ import { DPR, uiCamera, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
-import { BOSSC, ED, EVOS, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
+import { BOSSC, ED, EVOS, FINAL, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
 import { Save } from '../systems/save';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
@@ -24,6 +24,8 @@ export interface OverMsg {
   killer: string;
   best: number;
   text: string;
+  /** 3. hafta Cuma finali: tutanakta İstifa / Kal seçimi */
+  finale?: boolean;
 }
 import { portraitFrame } from '../ui/portrait';
 import { HERO_COL } from '../ui/heroArt';
@@ -1523,16 +1525,35 @@ export class UIScene extends Phaser.Scene {
     c.add([paper, stampBox, stamp]);
     for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
     c.add(parts);
-    const again = r.weekEnd ? 'HAFTA SONU' : r.win ? 'ERTESİ SABAH' : 'YENİDEN BAŞVUR';
-    c.add(
-      button(this, 0, top + bh - 98, inner, 48, again, () => {
-        if (r.weekEnd) {
-          this.scene.stop('Game');
-          this.scene.start('Shop', { weekend: true, persona: g.persona });
-        } else goMorning(this, g.persona);
-      }),
-    );
-    // kâğıt üstünde ikincil düğme: koyu pixel çerçeve, açık yazı
-    c.add(button(this, 0, top + bh - 42, inner, 42, 'Ana menü', () => toTitle(this), false));
+    if (r.finale) {
+      // final (3. hafta Cuma): kal → kısa panel → hafta sonu → Hafta 4; istifa → karaktere özel kapanış → son
+      const choose = (k: 'kal' | 'istifa') => {
+        Save.data.finale = k;
+        Save.write();
+        this.scene.stop('Game');
+        this.scene.start('Cut', {
+          list: k === 'kal' ? [FINAL.kal] : [FINAL.istifa[g.persona] ?? FINAL.istifa.pinar, FINAL.credits],
+          persona: g.persona,
+          next:
+            k === 'kal'
+              ? { scene: 'Shop', data: { weekend: true, persona: g.persona } }
+              : { scene: 'Title', data: {} },
+        });
+      };
+      c.add(button(this, 0, top + bh - 98, inner, 48, 'KAL · HAFTA 4', () => choose('kal')));
+      c.add(button(this, 0, top + bh - 42, inner, 42, 'İSTİFA ET', () => choose('istifa'), false));
+    } else {
+      const again = r.weekEnd ? 'HAFTA SONU' : r.win ? 'ERTESİ SABAH' : 'YENİDEN BAŞVUR';
+      c.add(
+        button(this, 0, top + bh - 98, inner, 48, again, () => {
+          if (r.weekEnd) {
+            this.scene.stop('Game');
+            this.scene.start('Shop', { weekend: true, persona: g.persona });
+          } else goMorning(this, g.persona);
+        }),
+      );
+      // kâğıt üstünde ikincil düğme: koyu pixel çerçeve, açık yazı
+      c.add(button(this, 0, top + bh - 42, inner, 42, 'Ana menü', () => toTitle(this), false));
+    }
   }
 }
