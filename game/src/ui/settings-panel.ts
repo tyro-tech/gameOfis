@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
+import { markModal } from './keys';
 
 export interface SettingRow {
   label: string;
@@ -64,6 +65,10 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
     root.add([hit, lt, vt]);
   });
   const close = () => root.destroy();
+  markModal(scene, root); // açıkken arkadaki ana düğme Enter ile tetiklenmesin
+  const esc = () => close();
+  scene.input.keyboard?.once('keydown-ESC', esc);
+  root.once('destroy', () => scene.input.keyboard?.off('keydown-ESC', esc));
   root.add(button(scene, cx, cy + PH / 2 - 34, PW - 24, 42, 'Kapat', close));
   shade.on('pointerup', close);
   return root;

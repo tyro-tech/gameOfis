@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { PERSONA, ROSTER, WD, type AnyPersonaId } from '../data';
 import { bars, effects, nameLine } from './persona-info';
 import { rosterBust } from './rosterArt';
+import { hasIcon } from './icons';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
 
 /**
@@ -98,22 +99,30 @@ export class PersonaCard {
     y += mq.height + 7;
     // 4) silah / pasif / istatistik
     if (P) {
-      const chips: [string, string, string][] = [P.start, P.start2]
+      // silah: pixel ikon (ui/icons.ts) + ad; etkiler yeşil
+      const chips: [string, string, string, string?][] = [P.start, P.start2]
         .filter((s): s is string => !!s)
-        .map((s) => [`${WD[s].icon} ${WD[s].name}`, INK, '700']);
+        .map((s): [string, string, string, string] => [WD[s].name, INK, '700', s]);
       for (const e of effects(P)) chips.push([e, GOOD, '800']);
       let x = L;
-      const LINE = 14;
-      for (const [s, col, fw] of chips) {
-        const ch = t(x, y, s, { color: col, fontStyle: fw });
-        if (x > L && x + ch.width > R) {
+      const LINE = 16;
+      for (const [s, col, fw, icon] of chips) {
+        const ic =
+            icon && hasIcon(scene, icon) ? scene.add.image(0, 0, `ic_${icon}`).setOrigin(0, 0.5) : null,
+          iw = ic ? ic.width + 3 : 0,
+          ch = t(x + iw, y, s, { color: col, fontStyle: fw });
+        if (x > L && x + iw + ch.width > R) {
           x = L;
           y += LINE;
-          ch.setPosition(x, y);
+          ch.setPosition(x + iw, y);
         }
-        x += ch.width + 9;
+        if (ic) {
+          ic.setPosition(x - 2, y + ch.height / 2);
+          inner.add(ic);
+        }
+        x += iw + ch.width + 9;
       }
-      y += LINE + 3;
+      y += LINE + 1;
       const b = bars(P),
         g = scene.add.graphics();
       inner.add(g);

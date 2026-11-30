@@ -9,6 +9,8 @@ import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
 import { HERO_COL, heroBust } from '../ui/heroArt';
 import { effects, roleLine } from '../ui/persona-info';
+import { hasIcon } from '../ui/icons';
+import { onConfirm } from '../ui/keys';
 
 const SEEN_KEY = 'of_hero_seen';
 function seenList(): string[] {
@@ -155,23 +157,36 @@ export class HeroIntroScene extends Phaser.Scene {
     let y = bandBottom(W / 2) + 26;
     if (full) {
       // silah + etkiler
-      const kit = [P.start, P.start2]
-        .filter((s): s is string => !!s)
-        .map((s) => `${WD[s].icon} ${WD[s].name}`)
-        .concat(effects(P))
-        .join('   ');
-      const k = this.add
-        .text(W / 2, y, kit, {
+      // silah satırı: pixel ikon (×2) + ad, ortalı; altında etkiler
+      const k = this.add.container(W / 2, y + 18).setAlpha(0); // ikon satırı ortası (ikon 36 px)
+      const ws = [P.start, P.start2].filter((s): s is string => !!s);
+      const row: Phaser.GameObjects.GameObject[] = [];
+      let rx = 0;
+      for (const s of ws) {
+        if (rx) rx += 16;
+        if (hasIcon(this, s)) {
+          row.push(this.add.image(rx, 0, `ic_${s}`).setOrigin(0, 0.5).setScale(2));
+          rx += 36 + 6;
+        }
+        const tx = this.add
+          .text(rx, 0, WD[s].name, { fontFamily: FONT_BODY, fontSize: '15px', fontStyle: '800', color: col })
+          .setOrigin(0, 0.5);
+        row.push(tx);
+        rx += tx.width;
+      }
+      for (const o of row) (o as Phaser.GameObjects.Image).x -= rx / 2;
+      const fx = this.add
+        .text(0, 26, effects(P).join('   '), {
           fontFamily: FONT_BODY,
-          fontSize: '14px',
+          fontSize: '13px',
           fontStyle: '800',
           color: col,
           align: 'center',
           wordWrap: { width: W - 40 },
         })
-        .setOrigin(0.5, 0)
-        .setAlpha(0);
-      y += k.height + 14;
+        .setOrigin(0.5, 0);
+      k.add([...row, fx]);
+      y += 18 + 26 + fx.height + 14;
       // alıntı balonu
       const q = this.add
         .text(W / 2, y + 12, P.q, {
@@ -210,6 +225,7 @@ export class HeroIntroScene extends Phaser.Scene {
     below.forEach((o, i) => this.tweens.add({ targets: o, alpha: 1, duration: 220, delay: 520 + i * 260 }));
     this.time.delayedCall(full ? 2600 : 1300, () => this.done());
     this.input.once('pointerup', () => this.done());
+    onConfirm(this, () => this.done()); // PC: Enter / Space
   }
   private done() {
     if (this.finished) return;

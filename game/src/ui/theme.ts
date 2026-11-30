@@ -1,4 +1,5 @@
 import { frame, pressable } from './frames';
+import { confirmable } from './keys';
 
 export const COL = {
   bg: 0x29233a,
@@ -65,5 +66,6 @@ export function button(
   } else c.setData('relabel', (s: string) => t.setText(s));
   bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
   pressable(c, bg);
+  if (primary) confirmable(scene, c, onTap); // PC: Enter / Space (ui/keys.ts)
   return c;
 }

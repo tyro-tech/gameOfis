@@ -12,6 +12,7 @@ import { goMorning, toTitle } from '../systems/flow';
 import { EVO_LV } from '../systems/progression';
 import { iconImage } from '../ui/icons';
 import { frame, vignetteTexture } from '../ui/frames';
+import { onConfirm } from '../ui/keys';
 
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -682,10 +683,12 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: tipT, alpha: 1, duration: 260, delay: 1500 });
     this.tweens.add({ targets: hint, alpha: 1, duration: 200, delay: 1600 });
 
-    let done = false;
+    let done = false,
+      offKey = () => {};
     const close = () => {
       if (done || !c.active) return;
       done = true;
+      offKey();
       typer.remove();
       this.tweens.add({ targets: img, x: -bw * sc, duration: 220, ease: 'Cubic.In' });
       this.tweens.add({ targets: band, scaleY: 0, duration: 200, delay: 80, ease: 'Cubic.In' });
@@ -703,7 +706,10 @@ export class UIScene extends Phaser.Scene {
       });
       g.holdForReveal(false);
     };
-    this.time.delayedCall(900, () => dim.once('pointerup', close));
+    this.time.delayedCall(900, () => {
+      dim.once('pointerup', close);
+      if (!done) offKey = onConfirm(this, close); // PC: Enter / Space
+    });
     this.time.delayedCall(3800, close);
   }
 
@@ -1125,6 +1131,20 @@ export class UIScene extends Phaser.Scene {
       card.add([
         bg,
         this.cardIcon(o, -cw / 2 + 34, 0, info.icon),
+        // PC: tuş numarası (dokunmatikte gizli)
+        ...(this.sys.game.device.input.touch
+          ? []
+          : [
+              this.add
+                .text(-cw / 2 + 8, -38, `${i + 1}`, {
+                  fontFamily: FONT_PIX,
+                  fontSize: '12px',
+                  color: '#f5f1ff',
+                  backgroundColor: '#1b1724',
+                  padding: { x: 4, y: 1 },
+                })
+                .setOrigin(0, 0),
+            ]),
         ...this.cardHead(o, info, cw),
         this.add.text(-cw / 2 + 62, 0, info.desc, {
           fontFamily: FONT_BODY,
@@ -1140,6 +1160,16 @@ export class UIScene extends Phaser.Scene {
       });
       c.add(card);
     });
+    // PC: 1 / 2 / 3 ile kart seç
+    const kb = this.input.keyboard;
+    if (kb) {
+      const pick = (e: KeyboardEvent) => {
+        const i = '123'.indexOf(e.key);
+        if (i >= 0 && opts[i] && c.active && !e.repeat) this.g.choose(opts[i]);
+      };
+      kb.on('keydown', pick);
+      c.once('destroy', () => kb.off('keydown', pick));
+    }
     // Özlük Hakları: Yeniden Değerlendir (run başına)
     if (this.g.rerolls > 0) {
       const rb = this.add
@@ -1240,6 +1270,45 @@ export class UIScene extends Phaser.Scene {
   }
 
   /** Mola ekranı — prototipteki #pause: "MOLA · saat", "Kahve molası", silahlar, Devam et / Ana menü (+ ses, titreşim). */
+  /**
+   * VHS "toplantı kaydı" (Katana Zero'nun VHS molasından; G4): tarama çizgileri, yanıp sönen ● KAYIT +
+   * zaman damgası, sağ üstte II DURDU. Kap (container) yok edilince yanıp sönme de durur.
+   */
+  private vhs(c: Phaser.GameObjects.Container, W: number, H: number) {
+    const key = 'fx_scan';
+    if (!this.textures.exists(key)) {
+      const cv = document.createElement('canvas');
+      cv.width = 4;
+      cv.height = 3;
+      const g = cv.getContext('2d')!;
+      g.fillStyle = 'rgba(0,0,0,0.32)';
+      g.fillRect(0, 2, 4, 1);
+      this.textures.addCanvas(key, cv);
+    }
+    const top = insets().top + 14;
+    const st = { fontFamily: FONT_PIX, fontSize: '16px', color: '#f5f1ff' };
+    const dot = this.add.circle(-W / 2 + 22, top + 9, 5, 0xff3b4e);
+    const rec = this.add.text(-W / 2 + 34, top, 'KAYIT', { ...st, color: '#ff5d73' });
+    const stamp = this.add
+      .text(
+        -W / 2 + 34,
+        top + 22,
+        `TOPLANTI KAYDI · ${this.g.tutorial ? this.morningClock() : clockStr(this.g.t)}`,
+        {
+          ...st,
+          fontSize: '11px',
+          color: '#a79fbd',
+        },
+      )
+      .setLetterSpacing(1);
+    const ps = this.add.text(W / 2 - 18, top, 'II DURDU', st).setOrigin(1, 0);
+    const scan = this.add.tileSprite(-W / 2, 0, W, H, key).setOrigin(0);
+    // üstte koyu şerit: arkadaki HUD yazıları VHS etiketleriyle karışmasın
+    const bar = this.add.rectangle(-W / 2, 0, W, top + 44, 0x0b0910, 0.96).setOrigin(0);
+    c.add([bar, scan, dot, rec, stamp, ps]);
+    const ev = this.time.addEvent({ delay: 500, loop: true, callback: () => dot.setVisible(!dot.visible) });
+    c.once('destroy', () => ev.remove());
+  }
   private showPause() {
     const { width: W, height: H } = view(this),
       cw = Math.min(390, W - 24),
@@ -1255,6 +1324,7 @@ export class UIScene extends Phaser.Scene {
         .setOrigin(0)
         .setInteractive(),
     );
+    this.vhs(c, W, H);
     const parts: (Phaser.GameObjects.Text | Phaser.GameObjects.Container)[] = [];
     let y = 18;
     const put = (o: Phaser.GameObjects.Text | Phaser.GameObjects.Container, gap = 6) => {

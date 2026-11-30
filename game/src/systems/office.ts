@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 
 /**
  * Ofis zemini ve dekoru — prototipteki drawFloor()/officeProps() ile aynı yerleşim (hash'e bağlı, deterministik).
@@ -165,6 +165,19 @@ export class Office {
         const imgs = officeProps(i, j)
           .filter(([k]) => k !== 'floorRaised')
           .map(([k, x, y]) => this.scene.add.image(x, y, 'sp', `${k}_0`).setDepth(-9e5 + y * 0.01));
+        // ışık (G4, Katana Zero yaklaşımı): masadaki monitörlerin yumuşak mavi parıltısı, additive; masayla
+        // birlikte kurulur/silinir. Tek doku, shader yok.
+        for (const [k, x, y] of officeProps(i, j))
+          if (k === 'pdesk')
+            imgs.push(
+              this.scene.add
+                .image(x, y - 17, glowTexture(this.scene))
+                .setDisplaySize(64, 34)
+                .setTint(0x4fd3ff)
+                .setAlpha(0.32)
+                .setBlendMode(Phaser.BlendModes.ADD)
+                .setDepth(-9e5 + y * 0.01 + 0.001),
+            );
         this.cells.set(id, imgs);
       }
     for (const [id, imgs] of this.cells)
@@ -174,4 +187,23 @@ export class Office {
       }
     this.racks = [...this.cells.values()].flat().filter((m) => m.frame.name.startsWith('prack'));
   }
+}
+
+/** Yumuşak ışık lekesi (radyal, beyaz → saydam); renk tint ile verilir. */
+function glowTexture(scene: Phaser.Scene) {
+  const key = 'fx_glow';
+  if (!scene.textures.exists(key)) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const g = cv.getContext('2d')!,
+      gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.45, 'rgba(255,255,255,0.35)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    scene.textures.addCanvas(key, cv);
+    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+  return key;
 }
