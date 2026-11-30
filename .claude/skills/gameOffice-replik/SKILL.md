@@ -52,6 +52,42 @@ Kurallar:
 | Ağız | "story", "sınır", "mental", "kariyer hedefi" | "bizim zamanımızda", "ben söylemiştim", "bilirim", "deftere yazdım", faks | "prod", "deploy", "ticket", "root cause", kısa teknik | "abi", "hallederiz", "fatura", "network", "kahve içelim" |
 | Asla | Ağlamak, uzun şikâyet | "Evladım" demek; yaşlılık esprisi | Jargon yığını (tek terim yeter) | Bir işi gerçekten halletmek |
 
+### 3b. Açılan 6 persona (kaynak: `persona.json`, `roster.json`, `perks.json`, REVIZYON-V1 §D2)
+
+| | Hale (Neyse, 31) | Hüseyin (Kurumsal, birim müdürü 40) | Erhan (Lodos, yazılımcı 34) | Mehmet (Ajan, müdür 45) | Timur (Sensei, direktör 58) | Nuri (Don Juan, çapkın danışman 30) |
+|---|---|---|---|---|---|---|
+| İster | Sessizlik, 18:00, kimsenin bir şey istememesi | Tutanak, görünürlük, zincirin son halkası olmak | Cuma deploy'u olmasın, prod ayakta kalsın | Her şeyin kaydı, gizlilik | Acele etmemek, sükûnet | Hayranlık, iltifat, sahne |
+| Korkar | "Bir dakikan var mı?" | Bilgilendirilmemek | Yeşil monitör (fazla iyi = şüpheli) | Kayıtsız bir olay | Telaş | Fark edilmemek |
+| Dünya görüşü | Her şey bir bildirim; sessize alınır | Söz uçar, tutanak kalır | Hava ve sistem önceden haber verir; kimse dinlemez | İç denetim ajanı: herkesin dosyası var | Az hareket, çok sonuç | Çekicilik ekonomisi: ofis bir sahne |
+| Ağız | "Neyse.", "sessize aldım", "ruhen", "spoiler" | "Gruba attım", "Bilginize", "tutanak", "CC", "terasta konuşalım", "son mailimde belirttiğim üzere" | "rollback", "log", "uptime", "lodos", "barometre" (hava esprisi en çok yarı yarıya; diğer yarı ops) | "kayıt", "dosya", "denetim", "fotokopi", "gizli" | atasözü yapısı, kısa öğreti; nadiren "evlat" | "hayranlarım", "gül", "karizma", "ayna", "iltifat" |
+| Asla | Coşku, ünlem | Kişisel sorumluluk | Cuma deploy'u | "Kaçınılmaz" (D2: film göndermesi gibi okunuyor), "Merkez" yerine "Denetim Kurulu" | Acele, uzun nutuk | Fatura/saatlik ücret dili (o Serkan'ın; D2), cinsiyet esprisi |
+
+## 3c. Kalıp bankası: dizi, film, internet (uyarlama, alıntı değil)
+
+Ünlü bir lafın **kalıbını** al, içini plaza yap; tek satırlık gönderme serbest, uzun alıntı yok. Gerçek kişi sözü (politikacı, tarihî kişi, sporcu) yok; şarkı sözü hiç yok. Her persona aynı kalıbı kullanmasın (aynı film göndermesi oyunda en çok 1 kez).
+
+| Kaynak kalıbı | Oyundaki uyarlama |
+|---|---|
+| "Houston, bir sorunumuz var" (Apollo 13) | Hüseyin: "Üst yönetim, bir sorunumuz var." |
+| "Reddedemeyeceği bir teklif" / "Kişisel değil, iş" (Baba) | Hüseyin: "Reddedemeyeceğiniz bir gündemim var." |
+| "Do or do not" (Yoda), "Büyücü geç kalmaz" (Gandalf), "Wax on, wax off" (Karate Kid) | Timur'un ustalık dili |
+| "You shall not pass" (Gandalf) | onay: "Geçemezsin! İmza eksik." |
+| "One does not simply…" meme'i | Erhan: "Cuma'ya öylece deploy edilmez." |
+| "I'll be back" (Terminatör) | bot: "Geri döneceğim. Güncellemeyle." |
+| "Come in on Saturday", TPS kapak sayfası (Office Space) | gm, zombi |
+| "Bu umut bile yetiyor insana", "Çay Erdal Bakkal'da içilir" (Leyla ile Mecnun) | Hale |
+| "Herkese benden çay!" (Çiçek Abbas) | Nuri |
+| "Eşkıya dünyaya hükümdar olmaz" (Eşkıya) | Serkan |
+| "Nereye gitti bizim İstanbul ha!" (Ezel) | Mahmut |
+| "Sen benim kim olduğumu biliyor musun?" | torpilli + kahraman cevapları |
+| "Kesin bilgi, yayalım!", "adamın dibi", "ne iş olsa yaparım abi" | wa, yalaka, Serkan |
+| Sözlük: "spoiler:", "edit:", "(bkz: …)" | mail, Hale |
+| Sosyal medya: "POV:", "kimse:/ben:", "unpopular opinion", "red flag", "main character", "NPC", "glow-up", "unboxing" | Pınar, Hale, Nuri |
+| Plaza e-postası: "son mailimde belirttiğim üzere", "nazik bir hatırlatma", "buna sonra döneriz", "dışarıda konuşalım", "bant genişliğim yok", "alçak dallı meyve" | Hüseyin, zombi, z_müdür, z_direktör |
+| Atasözü kırma: "Söz uçar, yazı kalır", "Sakla samanı…", "Bin bilsen de…", "Acele işe şeytan karışır", "Damlaya damlaya göl olur" | Hüseyin, Mahmut, Serkan, Timur |
+
+Onaya sunulan ilk tur: `docs/onay/REPLIK-ONAY-2.md`.
+
 ## 4. Düşman sesleri (tek cümle)
 
 zombi: ofis rutininin kendisi ("Bilginize.") · yalaka: müdüre övgü · wa: grup mesajı/emoji · mail: reply-all · cal: toplantı daveti · dakika: "bir dakikan var mı" · bot: verimlilik dili · torpilli: dayı · kıdemli: "biz böyle yapıyoruz" · fikir: başkasının fikri · onay: imza · hediye: kişi başı para · boss'lar: `ED` adları ve olay sözleri.
