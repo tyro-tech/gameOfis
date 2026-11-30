@@ -24,7 +24,7 @@
       "Senin prompt'unu da ben yazdım.",
       "Benim yapay zekâm seninkinden kıdemli."
     ],
-    "kuyruk": ["Ben diyetteyim zaten.", "Pilav için zombileşilir mi? Evet."],
+    "kuyruk": ["Ben latteyle beslenirim zaten.", "Pilav için zombileşilir mi? Evet."],
     "bedo": ["Bedo, ben senin eğitim verinim.", "Seni IT'ye şikayet edeceğim.", "Sen de mi staj yapıyorsun?"],
     "gm": ["Hafta sonu Kapadokya'dayım, çekmiyor.", "%140 mı? Ben %20 zammı bekliyorum."],
     "torpilli": ["Benim dayım yok, dayanağım da.", "Ağındaki bağlantın dayın mı?"],
@@ -339,7 +339,7 @@
     "kene": ["Ticket'ını kabul ediyorum. Sonra."]
   },
   "nuri": {
-    "zombie": ["Bu ten rengi sana olmamış.", "Bu ofiste stil öldü mü?"],
+    "zombie": ["Uykusuzluk sana olmamış.", "Bu ofiste stil öldü mü?"],
     "yalaka": ["Takımıma hoş geldin.", "Beni öv. Sonra devam et."],
     "wa": ["Benim adımı geçirdiler mi?", "Gül emojisi mi? Benim imzam."],
     "mail": ["CC'ye beni de ekleyin. Ücretli.", "Mailin saatlik ücreti var."],

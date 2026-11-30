@@ -132,7 +132,7 @@ const crowdMul = (morn?: string | null) => (morn === 'kalabalik' ? 1.6 : morn ==
 /** karaktere göre uyananlara ve kapalı kapıya tepki (Mahmut "evladım" demez) */
 const WAKE: Record<string, string> = {
   pinar: 'Kulaklığım nerede?!',
-  mahmut: 'Bir yer verin. Belim de emekli.',
+  mahmut: 'Bir yer verin. Prim günüm doldu.',
   ibo: 'Bu koltuk 2014’ten beri benim.',
   serkan: 'Abi bir kaydır, hallederiz.',
   hale: 'Kimse beni uyandırmasın. Geç.',
