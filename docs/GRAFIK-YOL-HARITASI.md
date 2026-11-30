@@ -137,7 +137,7 @@ Tahmini maliyet:
 | G1 ✅ | OF!İŞ paleti + palete indirme aracı (`game:palette`); ölümde piksel dağılması (`systems/shatter.ts`) | kod | $0 |
 | G2 ✅ | 16×16 ikon seti kodla (`ui/icons.ts`, 39 çizim + 16 evrim), emoji kaldırıldı; özel kartta karakter portresi | kod | $0 |
 | G3 ✅ | Kodla 9-slice pixel çerçeveler (`ui/frames.ts`): düğmeler, mola/tutanak kâğıdı, dükkân; basma hissi. (VHS mola sonraya) | kod | $0 |
-| G4 ◐ | ✅ saat tonu + vignette, sayan rakamlar, piksel dağılan ölüm. Kalan: ışık sprite'ları, kamera geri tepmesi | kod | $0 |
+| G4 ✅ | Saat tonu + vignette, monitör ışıkları (additive), sayan rakamlar, piksel dağılan ölüm, VHS "toplantı kaydı" mola. Kamera geri tepmesi bilinçli olarak yok (otomatik ateşte baş döndürür) | kod | $0 |
 | G5 | Dekor: LimeZu ofis mobilyası (16 px, quantize), credit ekranı | kod + $7 | $7 |
 | G6 | BitmapText HUD | kod | $0 |
 | G7 | Kapsül/key art + App Store ikonu | sanatçı | $150–500 |
