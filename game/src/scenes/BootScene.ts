@@ -43,7 +43,10 @@ export class BootScene extends Phaser.Scene {
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     const go = () => {
-      document.getElementById('boot')?.remove();
+      // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
+      const boot = document.getElementById('boot');
+      boot?.classList.add('out');
+      setTimeout(() => boot?.remove(), 300);
       this.scene.start('Title', { intro: true }); // açılış: logo çakılır
     };
     if (!fonts) return go();

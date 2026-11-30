@@ -202,12 +202,13 @@ try {
         !x.title.startsWith('EVRİM: ') &&
         !x.title.startsWith('KAZANDIN: ') &&
         x.title !== 'ONAYLANDI' &&
+        x.title !== 'SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ' && // süre sınırı (35 sn), olay değil
         !x.title.includes(' · HAFTA '),
     )
     .map((x) => x.title);
   ok(
     JSON.stringify(dayBanners) === JSON.stringify(expectedTitles),
-    `olay banner'ları EVENTS sırasıyla (${dayBanners.length}/${expectedTitles.length})`,
+    `olay banner'ları EVENTS sırasıyla (${dayBanners.length}/${expectedTitles.length}; fazla: ${dayBanners.filter((t) => !expectedTitles.includes(t)).join(', ') || '-'})`,
   );
   const evoBanners = a.banners.filter((x) => x.title.startsWith('EVRİM: ')).length;
   ok(

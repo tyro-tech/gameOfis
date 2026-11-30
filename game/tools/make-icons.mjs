@@ -93,6 +93,23 @@ const res = await pg.evaluate(() => {
     fav32: scaled(fav, 32),
     fav16: scaled(fav, 16),
     preview: scaled(full, 640),
+    // iOS açılış görseli (Capacitor Splash, 2732²): oyunun koyu zemini, ortada ikon ×6 + koyu gölge
+    splash: (() => {
+      const S = 2732,
+        K = 6,
+        c = document.createElement('canvas');
+      c.width = c.height = S;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#29233a';
+      g.fillRect(0, 0, S, S);
+      const s = N * K,
+        o = Math.floor((S - s) / 2);
+      g.fillStyle = '#15171c';
+      g.fillRect(o + K * 2, o + K * 2, s, s); // pixel gölge
+      g.drawImage(full, o, o, s, s);
+      return c.toDataURL('image/png');
+    })(),
   };
 });
 await b.close();
@@ -118,6 +135,10 @@ writeFileSync(
     2,
   ) + '\n',
 );
+// iOS açılış görseli (Capacitor varsayılanı beyazdı)
+const splashSet = resolve('ios/App/App/Assets.xcassets/Splash.imageset');
+for (const f of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'])
+  writeFileSync(resolve(splashSet, f), Buffer.from(res.splash.split(',')[1], 'base64'));
 if (process.env.PREVIEW) writeFileSync(process.env.PREVIEW, Buffer.from(res.preview.split(',')[1], 'base64'));
 console.log(
   'icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon,favicon-32,favicon-16}.png + iOS AppIcon',
