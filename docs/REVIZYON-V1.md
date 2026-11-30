@@ -188,18 +188,18 @@ En büyük beş sorun:
 
 ## F. Hikâye ve anlatı yapısı
 
-### F1. Final yok: **P1**
+### F1. Final yok: **P1** · ✅ 2026-12-01 (3 haftalık yay + İstifa/Kal)
 - GDD'de planlı, `game/`'de yok: İstifa (gerçek son), Patronun Oğlu gizli finali, Bedo Terfi Aldı, Turnike Bırakmıyor, Son Dakika Toplantısı ve Arife twist'leri, persona kapanışları.
 - **Öneri (3 hafta yayı):**
   - **Hafta 1, "Yeni dijital çalışan":** Bedo tanışma. Murat ipuçlarına başlar.
   - **Hafta 2, "Yeniden yapılanma":** Bedo ekip yöneticisi olur, boss'lar varyantlanır. Murat: "Çay ocağını kapatacaklarmış abim."
   - **Hafta 3, "Kapanış":** Cuma akşamı final seçimi: **İstifa** (persona kapanışı ara sahnesi) / **Devam** (sonsuz mod, hafta 4+). İlk finali gören oyuncuya Murat Bey açılır.
 
-### F2. Her gün "ilk kez" sahneleri: **P1**
+### F2. Her gün "ilk kez" sahneleri: **P1** · ✅ 2026-12-01
 - **Kanıt:** "Yeni dijital çalışanımız Bedo" ve Performans Dönemi sahneleri her gün yeniden oynuyor.
 - **Öneri:** `seen` bayrağı tut. İkinci ve sonraki karşılaşmalarda kısa sürüm göster ("Bedo dün gece 412 rapor yazdı. Kimse okumadı. O da.").
 
-### F3. Murat Bey'in hikâyesi ilerlemiyor: **P1**
+### F3. Murat Bey'in hikâyesi ilerlemiyor: **P1** · ✅ 2026-12-01
 - **Kanıt:** Murat'ın konuşmaları `day % 4` ile 4 günde bir tekrar ediyor. evening.json'daki "Yarın yine gel abim" paneli ve office, cay, escal, metro panelleri hiç kullanılmıyor.
 - **Öneri:** Kullanılmayan akşam panellerini akşam dönüşüne geri bağla. Murat'ın sohbetleri hafta/gün indeksine bağlansın ve F1'deki yayı taşısın.
 
@@ -220,7 +220,7 @@ En büyük beş sorun:
 
 ## G. Yaratıcı içerik ve replikler
 
-### G1. Yeni 6 personanın içerik açığı: **P1**
+### G1. Yeni 6 personanın içerik açığı: **P1** · ✅ 2026-12-01 (731 replik + 18 twist)
 
 | | İlk 4 | Yeni 6 (her biri) | Hedef |
 |---|---|---|---|
