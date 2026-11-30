@@ -15,7 +15,8 @@ export interface SettingRow {
  */
 export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: SettingRow[]) {
   const PW = Math.min(320, W - 40),
-    ROW = 46,
+    // satır yüksekliği ekrana göre (11 satır küçük telefona sığsın), en az 40
+    ROW = Math.max(40, Math.min(46, Math.floor((H - 150) / rows.length))),
     PH = 58 + rows.length * ROW + 64,
     cx = W / 2,
     cy = H / 2;

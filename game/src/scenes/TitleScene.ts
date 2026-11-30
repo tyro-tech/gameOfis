@@ -15,6 +15,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { openSettings } from '../ui/settings-panel';
 import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress } from '../systems/unlocks';
 import { KA_HEROES, KeyArtView } from '../ui/keyart-view';
+import { Access, exportSave, importSave } from '../ui/access';
 
 type Obj = Phaser.GameObjects.GameObject & { x: number; y: number; alpha: number; scaleX: number };
 type Props = Partial<Record<'x' | 'y' | 'alpha' | 'scale', number>>;
@@ -264,7 +265,8 @@ export class TitleScene extends Phaser.Scene {
       ROWH,
       'Ayarlar',
       () => {
-        let resetArmed = false;
+        let resetArmed = false,
+          copied = false;
         openSettings(this, W, H, [
           {
             label: '🔊 Ses',
@@ -313,6 +315,42 @@ export class TitleScene extends Phaser.Scene {
             label: '🚌 Yolda oyna',
             value: () => (RideSettings.on ? 'açık' : 'kapalı'),
             onTap: () => (RideSettings.on = !RideSettings.on),
+          },
+          {
+            // erişilebilirlik (REVIZYON-V1 L1)
+            label: '🫨 Ekran sarsıntısı',
+            value: () => (Access.shake ? 'açık' : 'kapalı'),
+            onTap: () => (Access.shake = !Access.shake),
+          },
+          {
+            label: '🔠 Yazı boyutu',
+            value: () => (Access.big ? 'büyük' : 'normal'),
+            onTap: () => (Access.big = !Access.big),
+          },
+          {
+            // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (REVIZYON-V1 K2)
+            label: '💾 Kaydı yedekle',
+            value: () => (copied ? 'kopyalandı ✓' : 'kodu kopyala ›'),
+            onTap: () => {
+              const code = exportSave(Save.data);
+              navigator.clipboard
+                ?.writeText(code)
+                .then(() => (copied = true))
+                .catch(() => window.prompt('Bu kodu bir yere kaydet:', code));
+              if (!navigator.clipboard) window.prompt('Bu kodu bir yere kaydet:', code);
+            },
+          },
+          {
+            label: '📥 Yedeği geri yükle',
+            value: () => 'kodu yapıştır ›',
+            onTap: () => {
+              const code = window.prompt('Yedek kodunu yapıştır (OFIS1:…):');
+              if (!code) return;
+              const o = importSave(code);
+              if (!o) return void window.alert('Kod okunamadı. Tamamını kopyaladığından emin ol.');
+              Save.load(o);
+              this.scene.start('Title');
+            },
           },
           {
             label: '🎓 Metrobüs eğitimi',

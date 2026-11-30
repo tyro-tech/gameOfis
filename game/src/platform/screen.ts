@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { Access } from '../ui/access';
 
 /**
  * Ekran çözünürlüğü. Tuval cihazın gerçek pikseliyle (CSS × DPR) çizilir; iPhone'da DPR 3.
@@ -24,6 +25,7 @@ export function view(scene: Phaser.Scene) {
  * cihazda aynı görünen en büyük kayma.
  */
 export function shakeCss(cam: Phaser.Cameras.Scene2D.Camera, ms: number, px: number) {
+  if (!Access.shake) return; // Ayarlar: ekran sarsıntısı kapalı
   const d = px * DPR;
   cam.shake(ms, {
     x: d / Math.max(1, cam.width * cam.zoom),

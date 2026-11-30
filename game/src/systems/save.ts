@@ -87,6 +87,11 @@ export const Save = {
     return def();
   })(),
   /** Yeni oyun: kayıt baştan (ilk gün → prolog + metrobüs eğitimi), kahraman tanıtımları da tam hâliyle. */
+  /** Kayıt yedeğinden geri yükle (Ayarlar: Kaydı içe aktar; ui/access.ts importSave). */
+  load(o: Record<string, unknown>) {
+    this.data = { ...def(), ...(o as Partial<SaveData>) };
+    this.write();
+  },
   reset() {
     this.data = def();
     try {

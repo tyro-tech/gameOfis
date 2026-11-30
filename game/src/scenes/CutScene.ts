@@ -7,6 +7,7 @@ import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutQuote, cutText } from '../systems/cuts';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { Access } from '../ui/access';
 
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
@@ -90,7 +91,7 @@ export class CutScene extends Phaser.Scene {
     // okunabilirlik (Cenk): gövde 17 px, geniş satır aralığı; alıntı düz (eğik değil) ve kalın
     this.body = this.add.text(left, y0 + 26, '', {
       fontFamily: FONT_BODY,
-      fontSize: '17px',
+      fontSize: Access.fs(17),
       color: COL.ink,
       lineSpacing: 6,
       wordWrap: { width: bw },
@@ -98,7 +99,7 @@ export class CutScene extends Phaser.Scene {
     this.qbar = this.add.graphics();
     this.quote = this.add.text(left + 14, y0 + 26, '', {
       fontFamily: FONT_BODY,
-      fontSize: '17px',
+      fontSize: Access.fs(17),
       fontStyle: '700',
       color: '#ffd98a',
       lineSpacing: 6,
