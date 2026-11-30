@@ -9,7 +9,9 @@
       "Usta hızlı. Kuyruk değil.",
       "Bugün menüde sabır var. Porsiyonu küçük.",
       "Tatlı yok. Tatlı hiç olmadı.",
-      "Kimse önüme geçmez. Kebap da geçmez."
+      "Kimse önüme geçmez. Kebap da geçmez.",
+      "Bir kişilik yer var, sıkışın! Pilav herkese yetmez.",
+      "Gel abim gel, taze kuru fasulye! Bitmeden yetiş!"
     ]
   },
   "can": {
@@ -22,7 +24,9 @@
       "Hedeflerin hepsi tuttu. Hedefler artırıldı.",
       "Geri bildirimim yapıcı olacak. Kısmen.",
       "Bu yıl herkes gelişmeye açık.",
-      "Notunuz hazır. Gerekçesi sonra yazılacak."
+      "Notunuz hazır. Gerekçesi sonra yazılacak.",
+      "Son kararınız mı? Jüri değerlendirdi: hepiniz 3.",
+      "Sınıfta kaldınız. Bütünleme yok, gelişim planı var."
     ]
   },
   "bedo": {
@@ -36,7 +40,9 @@
       "Bugün sizden öğreneceğim. Sonra size gerek kalmayacak.",
       "İsteğiniz belirsizdi. Yine de işinizi aldım.",
       "Ben yorulmam. Bu bir özellik, tehdit değil.",
-      "Günaydın! Yerinize bugün ben baktım."
+      "Günaydın! Yerinize bugün ben baktım.",
+      "Merhaba arkadaşlar! Bugün işinizi elinizden alıyorum.",
+      "Hiçbir şey eskisi gibi olmayacak. Özellikle siz."
     ]
   },
   "gm": {
@@ -50,7 +56,9 @@
       "Kısa bir vizyon paylaşacağım. İki saat sürer.",
       "Bu akşam bir sunum lazım. Yarın sabah için.",
       "Teşekkürler. Bu işi siz yapacaksınız.",
-      "Herkesin fikri değerli. Benimki biraz daha."
+      "Herkesin fikri değerli. Benimki biraz daha.",
+      "Hahaha! Kimse seni kurtaramaz. Toplantı 18:30'da!",
+      "Bu şirket hepimizin. Kâr benim, mesai hepimizin."
     ]
   },
   "m55": {
@@ -63,7 +71,9 @@
       "Bir tık dokunuver, uzun sürmez.",
       "Mail attım. Okuma, anlatayım.",
       "Herkes gitti, sen kaldın. Şanslısın.",
-      "Son bir şey. Sonuncusu bu. Belki."
+      "Son bir şey. Sonuncusu bu. Belki.",
+      "Son dakika! Yarın sabahki iş bu akşama alındı.",
+      "Gelecek bölümde: 17:59, sen, ben ve \"kısa bir şey\"."
     ]
   }
 }
