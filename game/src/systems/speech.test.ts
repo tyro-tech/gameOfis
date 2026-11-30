@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { QUIP } from '../data';
+import { Rng } from './rng';
+import { Speech } from './speech';
+import type { GameScene } from '../scenes/GameScene';
+
+/** Speech'in kullandığı kadar sahne: kişi, rng, gün kuralı, saat, son vuran, boss'lar, can. */
+function scene(persona: string, o: Partial<{ rule: string; t: number; killer: string; hp: number }> = {}) {
+  return {
+    persona,
+    rng: new Rng(7),
+    rt: 0,
+    rule: o.rule ?? 'sal',
+    t: o.t ?? 250,
+    killer: o.killer ?? 'zombie',
+    bosses: [],
+    p: { hp: o.hp ?? 100, maxHp: 100 },
+  } as unknown as GameScene;
+}
+/** n kez söyletip söylenen satırları topla (tekrar hafızası boşalsın diye her seferinde yeni Speech). */
+function lines(persona: string, kind: string, extra: string[], o: Parameters<typeof scene>[1], n = 40) {
+  const out = new Set<string>();
+  for (let i = 0; i < n; i++) {
+    const s = scene(persona, o);
+    (s as unknown as { rng: Rng }).rng = new Rng(i + 1);
+    const sp = new Speech(s);
+    sp.quip(kind, 0, 1, extra);
+    const pend = (sp as unknown as { pend: { txt: string } | null }).pend;
+    if (pend) out.add(pend.txt);
+  }
+  return [...out];
+}
+
+describe('bağlamlı kahraman replikleri', () => {
+  it('"Müdürüm…" boss girişi kuyruğa ve Bedo\'ya söylenmez, GM\'e söylenebilir', () => {
+    for (const b of ['kuyruk', 'bedo'])
+      expect(lines('nuri', 'boss', [b], {}).some((x) => x.startsWith('Müdürüm'))).toBe(false);
+    expect(lines('nuri', 'boss', ['gm'], {}).some((x) => x.startsWith('Müdürüm'))).toBe(true);
+  });
+  it('kuyruk gelince personanın kuyruğa özel satırı çıkar', () => {
+    const L = lines('pinar', 'boss', ['kuyruk'], {});
+    expect(L.some((x) => QUIP.pinar['boss@kuyruk'].includes(x))).toBe(true);
+  });
+  it('"Cuma değil, değil mi?" Cuma günü çıkmaz, Cuma\'ya özel satır çıkar', () => {
+    const fri = lines('erhan', 'late', [], { rule: 'cum', t: 850 });
+    expect(fri).not.toContain('Mesai bitiyor. Cuma değil, değil mi?');
+    expect(fri.some((x) => QUIP.erhan['late@cum'].includes(x))).toBe(true);
+    const tue = lines('erhan', 'late', [], { rule: 'sal', t: 850 });
+    expect(tue).toContain('Mesai bitiyor. Cuma değil, değil mi?');
+    expect(tue.some((x) => QUIP.erhan['late@cum'].includes(x))).toBe(false);
+  });
+  it("kritik can satırı yalnız can %10'un altında", () => {
+    const k = 'Bitirdin bizi abi, bitirdin!';
+    expect(lines('serkan', 'low', [], { hp: 5 })).toContain(k);
+    expect(lines('serkan', 'low', [], { hp: 25 })).not.toContain(k);
+  });
+  it('ilk terfi satırı yalnız ilk terfide; dirilme durumu her personada var', () => {
+    expect(lines('ibo', 'lvl', ['ilk'], {}).some((x) => QUIP.ibo['lvl@ilk'].includes(x))).toBe(true);
+    expect(lines('ibo', 'lvl', [], {}).some((x) => QUIP.ibo['lvl@ilk'].includes(x))).toBe(false);
+    for (const p of Object.keys(QUIP))
+      if (p !== '_') expect(QUIP[p as keyof typeof QUIP].revive?.length).toBeGreaterThan(0);
+  });
+});

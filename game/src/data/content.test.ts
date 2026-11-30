@@ -11,6 +11,8 @@ import twists from './twists.json';
 import commute from './commute.json';
 import events from './events.json';
 import lose from './lose.json';
+import ed from './ed.json';
+import { knownTag } from '../systems/speech-ctx';
 
 /**
  * İçerik kuralları (docs/REVIZYON-V1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
@@ -79,6 +81,19 @@ describe('içerik kuralları', () => {
     const BRAND =
       /LinkedIn|WhatsApp|Instagram|Notion|DocuSign|ChatGPT|Teams\b|Zoom\b|Slack|Outlook|Jira|Google|Twitter|TikTok|Facebook|YouTube|Starbucks|iPhone|Playboy/i;
     expect([...bubbles, ...panels].filter(([, s]) => BRAND.test(s))).toEqual([]);
+  });
+  it('bağlamlı havuz anahtarları (durum@etiket) geçerli etiket kullanır', () => {
+    const bad: string[] = [];
+    for (const [name, T] of [
+      ['quip', quip],
+      ['reply', reply],
+    ] as const)
+      for (const [p, P] of Object.entries(T as Record<string, Record<string, string[]>>))
+        for (const k of Object.keys(P)) {
+          const at = k.indexOf('@');
+          if (at > 0 && !knownTag(k.slice(at + 1), Object.keys(ed))) bad.push(`${name}/${p}/${k}`);
+        }
+    expect(bad).toEqual([]);
   });
   it('aynı persona QUIP ile REPLY satırını paylaşmaz (bilinen tekrarlar hariç)', () => {
     const dups: string[] = [];

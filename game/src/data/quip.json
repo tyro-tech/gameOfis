@@ -61,8 +61,7 @@
       "Mobbing değil, \"yoğun dönem\".",
       "İK \"aile gibiyiz\" dedi. Haklı, kimse kimseyi seçmedi.",
       "Sınırlarım ihlal edildi.",
-      "Bunu terapistime anlatacağım.",
-      "Bunu yapay zekâya sormamıştım."
+      "Bunu terapistime anlatacağım."
     ],
     "crowd": [
       "Açık ofis: herkes yakın, kimse faydalı değil.",
@@ -119,15 +118,19 @@
       "İlk ticket kapandı. Yayına koyuyorum.",
       "Bir ticket kapattım. Bugünlük yeter mi?",
       "İlk iş bitti. Yapay zekâ da şaşırdı."
-    ]
+    ],
+    "hurt@bot": ["Bunu yapay zekâya sormamıştım."],
+    "boss@kuyruk": ["Öğle arası: 45 dk. Kuyruk: 50 dk."],
+    "boss@bedo": ["Yapay zekâ beni bile takip ediyor."],
+    "late@cum": ["Cuma 17:30. Hafta sonu story'si hazır."],
+    "start@pzt": ["Pazartesi. Story'ye \"yeni hafta\" yazdım."],
+    "lvl@ilk": ["İlk terfi! Ekran görüntüsü aldım."],
+    "revive": ["Yeniden başladım. Story'ye yazmayın."],
+    "low@kritik": ["Şarj %1. Ruh %0. Yayın kapanıyor."],
+    "hurt@mail": ["Reply-all bana çarptı. Sınır ihlali."]
   },
   "mahmut": {
-    "boss": [
-      "Geldi bizim zamanın patronu.",
-      "Bunlardan çok gördüm. Hepsi gitti, ben kaldım.",
-      "Bunun babasını da tanırım.",
-      "Gelsin bakalım. Otuz yıl gördüm."
-    ],
+    "boss": ["Bunlardan çok gördüm. Hepsi gitti, ben kaldım.", "Gelsin bakalım. Otuz yıl gördüm."],
     "low": [
       "Tansiyon… çay… getirin.",
       "Emekli maaşı buna değmez.",
@@ -226,7 +229,16 @@
       "İlki tamam. Eskiden bu bir haftaydı.",
       "Deftere yazdım: bir.",
       "Bir tane. Kıdem tazminatına sayılır mı?"
-    ]
+    ],
+    "boss@mudur": ["Geldi bizim zamanın patronu.", "Bunun babasını da tanırım."],
+    "boss@kuyruk": ["Kuru fasulye günü. Önden geçerim, kıdem."],
+    "boss@bedo": ["Makine bana iş öğretecek. Gel bakalım."],
+    "late@cum": ["Cuma akşamı. Faks bile erken kapanırdı."],
+    "start@pzt": ["Pazartesi. Bizim zamanımızda da vardı."],
+    "lvl@ilk": ["İlk terfi. Deftere tarih attım."],
+    "revive": ["Ben emekliyim. Beni kim kovacak?", "Bir daha emekli olurum. Gene gelirim."],
+    "low@kritik": ["Bir çay… Murat… Neredesin?"],
+    "hurt@bot": ["Makine çarptı. Eskiden kâğıttı."]
   },
   "ibo": {
     "boss": [
@@ -296,7 +308,6 @@
       "Kod çalışıyorsa dokunma. Beni de."
     ],
     "late": [
-      "Bu saat Cuma deploy'u gibi kokuyor.",
       "18:00'de çıkarım. Hangi günün 18:00'i, belli değil.",
       "Kendime not: \"kısa\" diyene evet deme."
     ],
@@ -327,15 +338,21 @@
       "Kapandı. Tekrar açılır, bilirim.",
       "Bir bug gitti. Kırk tanesi geliyor.",
       "100-150 bug var dedim. Bir tane çıktı."
-    ]
+    ],
+    "late@!cum": ["Bu saat Cuma deploy'u gibi kokuyor."],
+    "boss@kuyruk": ["Queue overflow. Pilav timeout."],
+    "boss@bedo": ["Seni ben yazmadım. Yazsam düzgün olurdu."],
+    "late@cum": ["Cuma 17:30. Kimse deploy etmesin. Kimse."],
+    "start@pzt": ["Pazartesi. Hafta sonu prod düşmüş mü?"],
+    "lvl@ilk": ["İlk terfi. Changelog'a yazdım."],
+    "revive": ["Restart. Kimse fark etmedi."],
+    "low@kritik": ["Kernel panic. Gerçek olanı."],
+    "hurt@kidemli": ["Legacy bana çarptı. Kim yazdı? Ben."]
   },
   "serkan": {
     "boss": [
       "Abi bu da müşteri gibi, hallederiz.",
-      "Müdürüm, yeğeninize staj ayarlarız.",
-      "Bu adamla bir kahve içsek…",
       "Toplantıyı ben yönetirim, izleyin.",
-      "Abi bu adamı tanırım. Tanımıyorum.",
       "Abi biz motivasyon grubuyuz. Çaktırma."
     ],
     "low": [
@@ -344,8 +361,7 @@
       "Bugünlük bu kadar, yarın hallederiz.",
       "Abi beni bir arayan olsun.",
       "Canım abim, ambulansı ben ayarlarım.",
-      "Abi kolpa değil bu, gerçekten acıdı.",
-      "Bitirdin bizi abi, bitirdin!"
+      "Abi kolpa değil bu, gerçekten acıdı."
     ],
     "lvl": [
       "Terfi mi? Benim adamlar ayarladı abi.",
@@ -395,8 +411,7 @@
       "Abi bu da müşterinin hatası.",
       "Acımadı. Faturaya yazıyorum.",
       "Kardeşim yapma, kartvizitim var bende.",
-      "Altın kapılarımız kan oldu abi!",
-      "Beeeynim gitti abi! Toplantıdan."
+      "Altın kapılarımız kan oldu abi!"
     ],
     "crowd": [
       "Network bu abi, network.",
@@ -452,7 +467,21 @@
       "Abi ilk ticket. Fatura keselim.",
       "Hallettim. Kimse görmedi ama hallettim.",
       "Bir tane. Sunumda on yazarız."
-    ]
+    ],
+    "boss@mudur": [
+      "Müdürüm, yeğeninize staj ayarlarız.",
+      "Bu adamla bir kahve içsek…",
+      "Abi bu adamı tanırım. Tanımıyorum."
+    ],
+    "hurt@cal": ["Beeeynim gitti abi! Toplantıdan."],
+    "low@kritik": ["Bitirdin bizi abi, bitirdin!"],
+    "boss@kuyruk": ["Abi bu kuyruğu da organize ederiz."],
+    "boss@bedo": ["Abi bot da olsan kahve içeriz."],
+    "late@cum": ["Cuma abi! Pazartesi hallederiz."],
+    "start@pzt": ["Pazartesi abi. Geçen haftayı hallederiz."],
+    "lvl@ilk": ["İlk terfi abi. Kartvizit matbaada."],
+    "revive": ["Abi ölmedim, hallettim."],
+    "hurt@gm": ["Müdürüm, aramız iyiydi hani?"]
   },
   "hale": {
     "start": ["09:00. Neyse.", "Geldim. Fiziksel olarak.", "Kulaklık takılı. Gün başlayabilir."],
@@ -480,7 +509,6 @@
     ],
     "low": [
       "Ruhen zaten yoktum.",
-      "Bir mola. Kalıcı bir mola.",
       "Bugünlük bu kadar. Saat kaç?",
       "18:00 umudu bile yetiyor insana.",
       "Sessiz istifa ediyordum. Sesli oldu.",
@@ -543,7 +571,14 @@
     "ev_hediye": ["Kişi başı 200. Ruhen katıldım."],
     "ev_kidemli": ["Hep böyle yapılmış. Ben de üşendim."],
     "ev_firtina": ["Spoiler: bu zinciri kimse okumadı."],
-    "ev_onay": ["Yedi imza. Biri benim. Okumadım."]
+    "ev_onay": ["Yedi imza. Biri benim. Okumadım."],
+    "low@kritik": ["Bir mola. Kalıcı bir mola."],
+    "boss@kuyruk": ["Kuyruk. Aç değilim. Neyse, beklerim."],
+    "boss@bedo": ["Benim yerime çalışacaksa, buyursun."],
+    "late@cum": ["Cuma. İki gün sessiz mod."],
+    "start@pzt": ["Pazartesi. Neyse."],
+    "lvl@ilk": ["İlk terfi. Bunu da atlatırım."],
+    "revive": ["Geri geldim. İsteyerek değil."]
   },
   "huseyin": {
     "start": [
@@ -569,7 +604,6 @@
       "Bunu tutanağa geçiriyorum.",
       "Ekran görüntüsü aldım.",
       "Bu, üst yönetime gidecek.",
-      "Son mailimde belirttiğim üzere: acıdı.",
       "Kişisel değil. Ama tutanakta."
     ],
     "low": [
@@ -599,12 +633,7 @@
       "Hedef aşıldı. Hedefi yükseltiyorum.",
       "Rakamlar konuşuyor. Ben de konuşacağım."
     ],
-    "boss": [
-      "Müdürüm, hoş geldiniz. Slayt hazır.",
-      "Bunu terasta konuşalım.",
-      "Gündem maddesi: bu.",
-      "Reddedemeyeceğiniz bir gündemim var."
-    ],
+    "boss": ["Bunu terasta konuşalım.", "Gündem maddesi: bu.", "Reddedemeyeceğiniz bir gündemim var."],
     "bossdown": [
       "Konu kapandı. Tutanağı atıyorum.",
       "Halledildi. Gruba bilgi verildi.",
@@ -635,7 +664,15 @@
     "ev_hediye": ["Para toplamayı ben organize ettim."],
     "ev_kidemli": ["Prosedürü ben yazdım. Onlar uyguluyor."],
     "ev_firtina": ["Zincirin ilk halkası tespit edildi."],
-    "ev_onay": ["Onay zincirinin son halkası benim."]
+    "ev_onay": ["Onay zincirinin son halkası benim."],
+    "boss@mudur": ["Müdürüm, hoş geldiniz. Slayt hazır."],
+    "hurt@mail": ["Son mailimde belirttiğim üzere: acıdı."],
+    "boss@kuyruk": ["Yemekhaneye toplantı daveti attım."],
+    "boss@bedo": ["Bedo'yu gruba ekledim. Admin değil."],
+    "late@cum": ["Cuma 17:30. Pazartesi toplantısı attım."],
+    "start@pzt": ["Pazartesi. Haftalık toplantı 09:15."],
+    "lvl@ilk": ["Günün ilk terfisi. Gruba duyurdum."],
+    "revive": ["Geri döndüm. Gruba yazmayın."]
   },
   "erhan": {
     "start": [
@@ -653,7 +690,6 @@
     ],
     "evo": [
       "Sistem evrildi. Hava da.",
-      "Yeni sürüm. Cuma değil, şükür.",
       "Hotfix değil, mimari. Hissediyorum.",
       "Refactor tamam. Hava da toparladı."
     ],
@@ -703,7 +739,7 @@
       "Incident kapandı. Post-mortem yazmam.",
       "Fırtına geçti. Log'lar ıslak."
     ],
-    "late": ["17:30. Rüzgâr eve doğru esiyor.", "Mesai bitiyor. Cuma değil, değil mi?"],
+    "late": ["17:30. Rüzgâr eve doğru esiyor."],
     "cay": [
       "Çay sıcak. Hava soğuk. Denge.",
       "Murat abi, bugün nem yüksek.",
@@ -727,7 +763,15 @@
     "ev_hediye": ["Doğum günü mü? Cuma değilse katılırım."],
     "ev_kidemli": ["2003'ten kalma script. Dokunan yanar."],
     "ev_firtina": ["Mail fırtınası. Barometre bunu gösterdi."],
-    "ev_onay": ["Yedi onay. Cuma'ya kaldıysa deploy yok."]
+    "ev_onay": ["Yedi onay. Cuma'ya kaldıysa deploy yok."],
+    "evo@!cum": ["Yeni sürüm. Cuma değil, şükür."],
+    "late@!cum": ["Mesai bitiyor. Cuma değil, değil mi?"],
+    "boss@kuyruk": ["Öğle kuyruğu. Basınç yüksek."],
+    "boss@bedo": ["Yapay zekâ Cuma deploy edilmiş."],
+    "late@cum": ["Cuma 17:30. Rüzgâr hafta sonundan."],
+    "start@pzt": ["Pazartesi. Deploy olmamış. Umarım."],
+    "lvl@ilk": ["İlk terfi. Barometre yükseliyor."],
+    "revive": ["Rollback başarılı. Ben."]
   },
   "mehmet": {
     "start": ["09:00. Kaçınılmaz.", "Merkez, içerideyim.", "Gözlük takılı. Mesai başladı."],
@@ -754,7 +798,6 @@
     "low": [
       "Merkez, destek lazım.",
       "Kopyalarım nerede?",
-      "Hafta sonu yakın. Dayan.",
       "Denetim Kurulu, takviye lazım.",
       "Fotokopilerim nerede? Toner bitti."
     ],
@@ -778,19 +821,14 @@
       "Denetim bulgusu: sıfır. Şüpheli.",
       "Mesai kulübü kuralı: 18:00 konuşulmaz."
     ],
-    "boss": [
-      "Sizi bekliyordum.",
-      "Bu görüşme kayıt altında.",
-      "Hafta sonu mesaisi başladı.",
-      "Bu görüşme denetim kaydındadır."
-    ],
+    "boss": ["Sizi bekliyordum.", "Bu görüşme kayıt altında.", "Bu görüşme denetim kaydındadır."],
     "bossdown": [
       "Görüşme sona erdi.",
       "Dosya kapandı.",
       "Bulgu kapatıldı. Rapor gizli.",
       "Denetim bitti. Kimse hatırlamayacak."
     ],
-    "late": ["17:30. Hafta sonu yaklaşıyor.", "Mesai bitmez. Ertelenir."],
+    "late": ["Mesai bitmez. Ertelenir."],
     "cay": [
       "Çay. Merkez onaylıyor.",
       "Murat, bu konuşma olmadı.",
@@ -814,7 +852,15 @@
     "ev_hediye": ["Kişi başı 200. Kim vermedi, biliyorum."],
     "ev_kidemli": ["Kayıtlar \"hep böyle\" demiyor."],
     "ev_firtina": ["Zincirin kaynağı bulundu. Masası 4B."],
-    "ev_onay": ["Yedi imza. Biri sahte. Hangisi?"]
+    "ev_onay": ["Yedi imza. Biri sahte. Hangisi?"],
+    "boss@gm": ["Hafta sonu mesaisi başladı."],
+    "low@cum": ["Hafta sonu yakın. Dayan."],
+    "late@cum": ["17:30. Hafta sonu yaklaşıyor.", "Cuma. Hafta sonu görevim: yok. Şimdilik."],
+    "boss@kuyruk": ["Kuyruk sırası kayıt altında."],
+    "boss@bedo": ["Bu android denetimde. Dosyası kalın."],
+    "start@pzt": ["Pazartesi. Hafta sonu raporu masamda."],
+    "lvl@ilk": ["İlk terfi. Dosyama işlendi."],
+    "revive": ["Kopya devreye girdi. Asıl benim."]
   },
   "timur": {
     "start": [
@@ -900,7 +946,13 @@
     "ev_hediye": ["Hediye kalpten olur. Kalp de 200 TL."],
     "ev_kidemli": ["Hep böyle yaptık? Ben de dedim. Geçti."],
     "ev_firtina": ["Reply-all bir dalgadır. Sörf yapma."],
-    "ev_onay": ["Yedi imza. Sekizincisi sabır."]
+    "ev_onay": ["Yedi imza. Sekizincisi sabır."],
+    "boss@kuyruk": ["Kuyruk da bir yoldur. Yavaş yürür."],
+    "boss@bedo": ["Hızlı öğrenci. Sabırsız öğrenci."],
+    "late@cum": ["Cuma da bir gündür. Güzel bir gün."],
+    "start@pzt": ["Pazartesi de geçer. Her şey gibi."],
+    "lvl@ilk": ["İlk terfi. Acele etmedim, geldi."],
+    "revive": ["Düşen kalkar. Usta iki kez kalkar."]
   },
   "nuri": {
     "start": [
@@ -956,12 +1008,7 @@
       "Bugün şanslı günüm. Her gün öyle.",
       "Tek başıma bir makineyim. Karizmadan."
     ],
-    "boss": [
-      "Müdürüm, saatim 4.000.",
-      "Görüşmemiz faturalı.",
-      "Böyle bir girişe ben de alkış tutarım.",
-      "Müdürüm, bu ceketi siz mi seçtiniz?"
-    ],
+    "boss": ["Görüşmemiz faturalı.", "Böyle bir girişe ben de alkış tutarım."],
     "bossdown": [
       "Görüşme bitti. Fatura yolda.",
       "Kazandım. Gül bırakayım mı?",
@@ -992,6 +1039,13 @@
     "ev_hediye": ["Hediyeyi ben seçtim. Kart beni övüyor."],
     "ev_kidemli": ["Hep böyle yapılmış. Şık değil ama."],
     "ev_firtina": ["Herkese yanıtla. Bana iltifat var mı?"],
-    "ev_onay": ["Yedi imza. Biri bana gülümsedi."]
+    "ev_onay": ["Yedi imza. Biri bana gülümsedi."],
+    "boss@mudur": ["Müdürüm, saatim 4.000.", "Müdürüm, bu ceketi siz mi seçtiniz?"],
+    "boss@kuyruk": ["Tepsi, ben, kuyruk. Herkes bakıyor."],
+    "boss@bedo": ["Robot bile karizmamı ölçmeye geldi."],
+    "late@cum": ["Cuma akşamı. Hayranlarım bekliyor."],
+    "start@pzt": ["Pazartesi. Herkes yorgun. Ben parlak."],
+    "lvl@ilk": ["İlk terfi. Hayranlarım biliyordu."],
+    "revive": ["Geri geldim. Saçım hâlâ yerinde."]
   }
 }

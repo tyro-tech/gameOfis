@@ -88,6 +88,16 @@ Kurallar:
 
 Onaya sunulan ilk tur: `docs/onay/REPLIK-ONAY-2.md`.
 
+## 3d. Bağlam etiketleri (doğru an, doğru satır)
+
+Bir satır belirli bir ana aitse (Cuma, bir boss, bir düşman, can kritik, ilk terfi) genel havuza değil **etiketli havuza** yaz: `quip.json` / `reply.json` anahtarı `durum@etiket`.
+
+- Etiketler: gün `pzt sal car per cum`, saat `sabah ogle aksam`, düşman/boss tipi (`ed.json` anahtarı, ör. `mail`, `gm`, `kuyruk`, `bedo`), `mudur` (gm, can, m55), `kritik` (can <%10), `ilk` (mesainin ilk terfisi).
+- `durum@!etiket`: o bağlam yokken çalar ("Cuma değil, değil mi?" → `late@!cum`).
+- Durumlar: start, late, lvl, evo, hurt, low, idle, streak, crowd, boss, bossdown, revive, cay, simit, mail, zarf, first, ev_*.
+- Genel havuzda "Müdürüm…", "Cuma…", belirli bir düşmanın adı geçen satır bırakma; içerik testi geçersiz etiketi yakalar.
+- Kod: `game/src/systems/speech-ctx.ts`.
+
 ## 4. Düşman sesleri (tek cümle)
 
 zombi: ofis rutininin kendisi ("Bilginize.") · yalaka: müdüre övgü · wa: grup mesajı/emoji · mail: reply-all · cal: toplantı daveti · dakika: "bir dakikan var mı" · bot: verimlilik dili · torpilli: dayı · kıdemli: "biz böyle yapıyoruz" · fikir: başkasının fikri · onay: imza · hediye: kişi başı para · boss'lar: `ED` adları ve olay sözleri.
