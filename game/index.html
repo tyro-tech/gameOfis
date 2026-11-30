@@ -57,57 +57,46 @@
         opacity: 0;
       }
       #boot .tile {
-        /* ikon 192 px: sanat pikseli = 2 CSS px (tam sayı, bulanıklık yok) */
+        /* Pınar lattesini içer: 6 kare (tools/make-icons.mjs → icons/splash-sip.png), sanat pikseli = 2 CSS px */
         width: 192px;
         height: 192px;
+        background: url('./icons/splash-sip.png') 0 0 / 1152px 192px no-repeat;
         image-rendering: pixelated;
         box-shadow:
           0 0 0 4px #15171c,
           10px 10px 0 4px #15171c;
-        animation: boot-bob 1.2s steps(2) infinite;
+        animation: boot-sip 2.4s steps(6) infinite;
       }
-      #boot .bar {
-        width: 192px;
-        height: 14px;
-        box-sizing: border-box;
-        border: 3px solid #15171c;
-        background: #1e1a2b;
-        overflow: hidden;
-        position: relative;
-        box-shadow: 0 0 0 2px #4a4262;
-      }
-      #boot .bar i {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 40%;
-        background: repeating-linear-gradient(90deg, #ffd84d 0 8px, #e3bf55 8px 12px);
-        animation: boot-run 1s steps(12) infinite;
+      #boot b {
+        /* "OF!" büyüyerek uzar: OF! → OFF! → OFFF! → OFFFF! (aşağıdaki küçük betik) */
+        font:
+          900 30px/1 -apple-system,
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.04em;
+        color: #ffd84d;
+        text-shadow:
+          3px 3px 0 #15171c,
+          0 0 0 #15171c;
+        min-width: 192px;
+        text-align: center;
       }
       #boot small {
         font:
           700 13px/1 -apple-system,
           system-ui,
           sans-serif;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.12em;
         color: #a79fbd;
+        margin-top: -12px;
       }
-      @keyframes boot-bob {
-        50% {
-          transform: translateY(-4px);
-        }
-      }
-      @keyframes boot-run {
-        from {
-          left: -40%;
-        }
+      @keyframes boot-sip {
         to {
-          left: 100%;
+          background-position: -1152px 0;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot .tile,
-        #boot .bar i {
+        #boot .tile {
           animation: none;
         }
       }
@@ -117,10 +106,22 @@
     <div id="game"></div>
     <!-- logo burada yok: ilk kez TitleScene intro'sunda çakılır -->
     <div id="boot">
-      <img class="tile" src="./icons/icon-192.png" alt="" width="192" height="192" />
-      <div class="bar"><i></i></div>
-      <small>KARTAL YUVASI AÇILIYOR…</small>
+      <div class="tile" role="img" aria-label="Ice Latte Pınar lattesini içiyor"></div>
+      <b id="boot-of">OF!</b>
+      <small>İŞ AÇILIYOR…</small>
     </div>
+    <script>
+      // "OF!" uzar: oyun açılana kadar OF! → OFF! → OFFF! → OFFFF! (BootScene #boot'u kaldırınca durur)
+      (function () {
+        var el = document.getElementById('boot-of'),
+          n = 1;
+        var t = setInterval(function () {
+          if (!document.getElementById('boot')) return clearInterval(t);
+          n = (n % 4) + 1;
+          el.textContent = 'O' + 'F'.repeat(n) + '!';
+        }, 260);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -43,7 +43,7 @@ const res = await pg.evaluate(() => {
     g.fillRect(x + 3, y + h + 1, 1, 1);
     ptext(g, 'OF!', x + 4, y + 4, '#d63a52', 2);
   };
-  const art = (withBust) => {
+  const art = (withBust, opt) => {
     const c = document.createElement('canvas');
     c.width = c.height = N;
     const g = c.getContext('2d');
@@ -56,7 +56,7 @@ const res = await pg.evaluate(() => {
     g.fillStyle = '#ffe98a';
     for (let i = 0; i < 6; i++) g.fillRect(4 + i * 3, 6 + i * 3, 2, 1);
     if (withBust) {
-      const { canvas } = heroBust('pinar');
+      const { canvas } = heroBust('pinar', opt);
       g.drawImage(canvas, Math.round((N - HERO_W) / 2) - 6, N - HERO_H + 6);
     }
     return c;
@@ -93,6 +93,33 @@ const res = await pg.evaluate(() => {
     fav32: scaled(fav, 32),
     fav16: scaled(fav, 16),
     preview: scaled(full, 640),
+    // açılış ekranı: Pınar lattesini içer (6 kare, 192 px; kahve azalır). index.html #boot .tile CSS steps(6).
+    sip: (() => {
+      const F = [
+        {},
+        { sip: true, level: 0.9 },
+        { sip: true, level: 0.65 },
+        { sip: true, level: 0.4 },
+        { sip: true, level: 0.15 },
+        { level: 0.15 },
+      ];
+      const sheet = document.createElement('canvas');
+      sheet.width = 192 * F.length;
+      sheet.height = 192;
+      const sg = sheet.getContext('2d');
+      sg.imageSmoothingEnabled = false;
+      F.forEach((o, i) => {
+        const a = art(true, o);
+        bubble(a.getContext('2d'), 46, 3);
+        const k = Math.floor(192 / N),
+          sz = N * k,
+          off = Math.floor((192 - sz) / 2);
+        sg.fillStyle = '#ffd84d';
+        sg.fillRect(i * 192, 0, 192, 192);
+        sg.drawImage(a, i * 192 + off, off, sz, sz);
+      });
+      return sheet.toDataURL('image/png');
+    })(),
     // iOS açılış görseli (Capacitor Splash, 2732²): oyunun koyu zemini, ortada ikon ×6 + koyu gölge
     splash: (() => {
       const S = 2732,
@@ -120,6 +147,7 @@ save('maskable-512.png', res.m512);
 save('apple-touch-icon.png', res.apple);
 save('favicon-32.png', res.fav32);
 save('favicon-16.png', res.fav16);
+save('splash-sip.png', res.sip); // açılış ekranı: Pınar lattesini içer (6 kare)
 // iOS uygulama ikonu (Xcode 14+: tek 1024 px, saydamlıksız)
 const iosSet = resolve('ios/App/App/Assets.xcassets/AppIcon.appiconset');
 mkdirSync(iosSet, { recursive: true });

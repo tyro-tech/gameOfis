@@ -120,7 +120,10 @@ function nose(p: Pix, dark: string) {
   ]);
 }
 
-function pinar() {
+/**
+ * Pınar. `sip`: latte ağzında (açılış ekranı animasyonu, tools/make-icons.mjs), `level`: bardaktaki kahve (0–1).
+ */
+function pinar(o: { sip?: boolean; level?: number } = {}) {
   const p = new Pix(HERO_W, HERO_H);
   // uzun siyah saç arkada (omuzlara)
   const back = p.region(HAIR);
@@ -169,7 +172,12 @@ function pinar() {
     [40, 34],
     [41, 34],
   ]);
-  p.line('#c0645a', 30, 39, 34, 39).dot(35, 38, '#c0645a'); // hafif gülümseme
+  if (o.sip)
+    p.dots('#9a4a44', [
+      [30, 39],
+      [31, 39],
+    ]); // pipeti çeken dudak
+  else p.line('#c0645a', 30, 39, 34, 39).dot(35, 38, '#c0645a'); // hafif gülümseme
   p.dots('#ffffff', [
     [17, 31],
     [17, 32],
@@ -183,30 +191,45 @@ function pinar() {
     [50, 27],
     [52, 27],
   ]);
-  // ice latte (sol el, önde): şeffaf plastik bardak, kapak, yeşil pipet, espresso / buz / süt
+  // ice latte (sol el, önde): şeffaf plastik bardak, kapak, yeşil pipet, espresso / buz / süt.
+  // İçerken bardak ağız hizasına kalkar (dx, dy), pipet dudağa uzanır; kahve seviyesi üstten azalır.
+  const dx = o.sip ? 6 : 0,
+    dy = o.sip ? -10 : 0,
+    lv = Math.max(0, Math.min(1, o.level ?? 1));
   const straw = p.region(['#2e8a55', '#3fbf74', '#5be08f', '#9af0bd'], { flat: true });
-  p.poly(straw, [
-    [12, 50],
-    [14, 50],
-    [10, 39],
-    [8, 39],
-  ]);
-  p.rect(straw, 5, 38, 4, 2);
+  if (o.sip) {
+    p.poly(straw, [
+      [18, 41],
+      [19, 39],
+      [29, 38],
+      [29, 40],
+    ]);
+  } else {
+    p.poly(straw, [
+      [12, 50],
+      [14, 50],
+      [10, 39],
+      [8, 39],
+    ]);
+    p.rect(straw, 5, 38, 4, 2);
+  }
   const cup = p.region(PLASTIC);
   p.poly(cup, [
-    [7, 52],
-    [21, 52],
-    [20, 71],
-    [8, 71],
+    [7 + dx, 52 + dy],
+    [21 + dx, 52 + dy],
+    [20 + dx, 71 + dy],
+    [8 + dx, 71 + dy],
   ]);
   const lid = p.region(['#9aa7b4', '#d6dde5', '#f4f8ff', '#ffffff']);
-  p.ellipse(lid, 14, 51, 8, 2.5);
+  p.ellipse(lid, 14 + dx, 51 + dy, 8, 2.5);
+  const empty = 54 + Math.round((1 - lv) * 16); // bu satırın üstü boş (içildi)
   for (let y = 54; y < 70; y++)
     for (let x = 9; x < 19; x++) {
+      if (y < empty) continue;
       const c = y < 58 ? '#7e4a2a' : y < 62 ? '#b8835a' : '#f1e6d0';
-      p.dot(x + (y > 66 ? 0 : 0), y, c);
+      p.dot(x + dx, y + dy, c);
     }
-  p.dots('#e6f6ff', [
+  const ice: [number, number][] = [
     [11, 59],
     [12, 59],
     [11, 60],
@@ -217,15 +240,22 @@ function pinar() {
     [17, 62],
     [13, 64],
     [14, 64],
-  ]); // buz
-  p.dots('#ffffff', [
-    [8, 54],
-    [8, 55],
-    [8, 56],
-    [8, 57],
-  ]); // plastik parıltısı (sol üst)
+  ];
+  p.dots(
+    '#e6f6ff',
+    ice.filter(([, y]) => y >= empty).map(([x, y]) => [x + dx, y + dy]),
+  ); // buz
+  p.dots(
+    '#ffffff',
+    [
+      [8, 54],
+      [8, 55],
+      [8, 56],
+      [8, 57],
+    ].map(([x, y]) => [x + dx, y + dy] as [number, number]),
+  ); // plastik parıltısı (sol üst)
   const lhand = p.region(SKIN_W);
-  p.ellipse(lhand, 21, 62, 3.5, 4);
+  p.ellipse(lhand, 21 + dx, 62 + dy, 3.5, 4);
   return { pix: p, glint };
 }
 
@@ -485,11 +515,11 @@ const MAKERS: Partial<Record<PersonaId, () => { pix: Pix; glint: [number, number
   ibo,
 };
 
-/** Kahraman büstü: tuval + göz parıltı pikselleri. */
-export function heroBust(id: PersonaId) {
+/** Kahraman büstü: tuval + göz parıltı pikselleri. `opt` yalnız Pınar'da (latte içme kareleri). */
+export function heroBust(id: PersonaId, opt?: { sip?: boolean; level?: number }) {
   const m = MAKERS[id];
   if (m) {
-    const b = m();
+    const b = id === 'pinar' ? pinar(opt) : m();
     return { canvas: b.pix.render(HERO_COL[id]), eyes: b.glint };
   }
   // açılan karakterler (Hale, Hüseyin…): kendi 64 px büstü çizilene kadar 32 px kart büstü ×2, tabana oturtulmuş
