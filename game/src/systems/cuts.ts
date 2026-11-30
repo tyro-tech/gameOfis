@@ -32,11 +32,17 @@ export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): s
   const t = typeof raw === 'string' ? raw : (raw[persona] ?? raw.pinar);
   return t.replace('{GUN}', GUNLUK[dayIdx]).replace('{HITAP}', hitap(persona));
 }
-/** Panelin alıntısı (varsa), personaya göre. */
-export function cutQuote(c: CutPanel, persona: string, day = Save.data.day ?? 0): string {
-  if (!c.q) return '';
-  if (typeof c.q === 'string') return c.q.replace('{HITAP}', hitap(persona));
-  const q = c.q[persona] ?? c.q.pinar ?? '';
+/** Panelin alıntısı (varsa), personaya göre; Cuma'da qFri (varsa). */
+export function cutQuote(
+  c: CutPanel,
+  persona: string,
+  day = Save.data.day ?? 0,
+  dayIdx = Save.dayIdx(),
+): string {
+  const cq = dayIdx === 4 && c.qFri ? c.qFri : c.q;
+  if (!cq) return '';
+  if (typeof cq === 'string') return cq.replace('{HITAP}', hitap(persona));
+  const q = cq[persona] ?? cq.pinar ?? '';
   // dizi: her gün bir sonraki (hafta içinde tekrar yok)
   return (Array.isArray(q) ? (q[day % q.length] ?? '') : q).replace('{HITAP}', hitap(persona));
 }

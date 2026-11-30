@@ -242,9 +242,10 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
       return `<figure class="pan">${img(s, c.meta)}<figcaption><span class="meta">${esc(c.meta)}</span>${esc(t)}${q ? `<blockquote>${esc(q)}</blockquote>` : ''}</figcaption></figure>`;
     }).join('');
     const evening = EVENING.map((c) => {
-      const t = ptxt(c.t, id);
+      const t = ptxt(c.t, id),
+        q = ptxt(c.q, id);
       return t
-        ? `<figure class="pan">${img(panel(id, c, 3, true), c.meta)}<figcaption><span class="meta">${esc(c.meta)}</span>${esc(t)}</figcaption></figure>`
+        ? `<figure class="pan">${img(panel(id, c, 3, true), c.meta)}<figcaption><span class="meta">${esc(c.meta)}</span>${esc(t)}${q ? `<blockquote>${esc(q)}</blockquote>` : ''}</figcaption></figure>`
         : '';
     }).join('');
     const ride = rideOf(id),

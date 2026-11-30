@@ -29,7 +29,8 @@
     "id": "murat",
     "sc": "cay",
     "meta": "18:01 · ÇAY OCAĞI",
-    "t": "Murat Bey'in yerinde bir kahve otomatı duruyor. Üstünde not: \"Murat Bey'in yerine Bedo'yu aldık.\"",
+    "t": "Murat Bey'in yerinde bir kahve otomatı duruyor. Üstünde not:",
+    "q": "\"Murat Bey'in yerine Bedo'yu aldık.\"",
     "next": "murat",
     "eff": "Yarın Murat Bey dönüyor (\"İzindeydim abim\"): çaylar iki kat iyileştiriyor."
   },
@@ -56,7 +57,8 @@
     "who": "mahmut",
     "sc": "street",
     "meta": "19:50 · MAHALLE KAHVESİ",
-    "t": "Kahvede eski iş arkadaşına rastladın. O da geri dönmüş, başka bir plazada. \"Biz bu işi 30 yıldır böyle yapıyoruz\" diye güldünüz.",
+    "t": "Kahvede eski iş arkadaşına rastladın. O da geri dönmüş, başka bir plazada.",
+    "q": "\"Biz bu işi 30 yıldır böyle yapıyoruz\" diye güldünüz.",
     "next": "kahve",
     "eff": "Yarın moralin yüksek: saniyede +0,3 can yenileme."
   },
@@ -65,7 +67,7 @@
     "who": "pinar",
     "sc": "home",
     "meta": "22:40 · TELEFON",
-    "t": "Asansörde çektiğin \"plaza hayatı\" videosu 2 milyon izlendi. İK seni \"kurum kültürü elçisi\" yaptı.",
+    "t": "Asansörde çektiğin \"plaza hayatı\" 2 milyon izlendi. İK seni \"kurum kültürü elçisi\" yaptı.",
     "q": "Unvan geldi. Maaş yolda.",
     "next": "viral",
     "eff": "Yarın ünlüsün: puanlar %25 fazla."
@@ -75,7 +77,7 @@
     "who": "pinar",
     "sc": "inbox",
     "meta": "18:10 · GELEN KUTUSU",
-    "t": "Seninle aynı gün başlayan stajyer kadroya alındı. Senin sözleşmen \"değerlendirme aşamasında\".",
+    "t": "Seninle aynı gün başlayan stajyer kadroya alındı. Sözleşmen \"değerlendirme aşamasında\".",
     "q": "Değerlendiriliyorsun. Hep.",
     "next": "kiskanc",
     "eff": "Yarın hırslısın: hasar %15 fazla, can %10 az."
@@ -115,7 +117,7 @@
     "who": "ibo",
     "sc": "inbox",
     "meta": "18:05 · GENEL MÜDÜRLÜK",
-    "t": "\"Eski sistemi bırakıp yeni sisteme geçiyoruz.\" Yeni sistem, senin eski sisteminin üstüne kuruldu.",
+    "t": "\"Eski sistemden yeni sisteme geçiyoruz.\" Yeni sistem, eski sisteminin üstüne kuruldu.",
     "q": "Demirbaş taşınmaz. Yeniden etiketlenir.",
     "next": "vazgecilmez",
     "eff": "Yarın vazgeçilmezsin: bir kez ölmezsin."
@@ -135,7 +137,7 @@
     "who": "serkan",
     "sc": "home",
     "meta": "22:10 · PROFİL",
-    "t": "\"Başarısızlıktan öğrendiklerim\" paylaşımın 40 bin beğeni aldı. Başarısızlık müşterinin projesiydi.",
+    "t": "\"Başarısızlıktan öğrendiklerim\" 40 bin beğeni aldı. Başarısızlık müşterinin projesiydi.",
     "q": "Ders çıkardın. Fatura da.",
     "next": "network",
     "eff": "Yarın network'ün geniş: puan toplama menzili %40 fazla."

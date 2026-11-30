@@ -49,9 +49,9 @@
       "POV: verimli görünen yeni mezun."
     ],
     "start": [
-      "Günaydın. Ruhumu turnikede okuttum, geçmedi.",
+      "Ruhumu turnikede okuttum. Geçmedi.",
       "09:00. Asgari ücret, maksimum beklenti.",
-      "Kartal Yuvası. Kartal yok, yuva yok, mesai var.",
+      "Kartal Yuvası. Kartal yok, mesai var.",
       "Yayını açtım. Mesaiyi sonra açarım.",
       "Selam arkadaşlar, bugün yine mesaideyiz.",
       "Mesai challenge: 18:00'e kadar dayan."
@@ -59,13 +59,13 @@
     "hurt": [
       "Bu da performans primime yansımaz.",
       "Mobbing değil, \"yoğun dönem\".",
-      "İK \"aile gibiyiz\" dedi. Haklı, kimse kimseyi seçmedi.",
+      "İK: \"Aileyiz.\" Kimse kimseyi seçmedi.",
       "Sınırlarım ihlal edildi.",
       "Bunu terapistime anlatacağım.",
       "Bunu yapay zekâya sormamıştım."
     ],
     "crowd": [
-      "Açık ofis: herkes yakın, kimse faydalı değil.",
+      "Açık ofis: herkes yakın, fayda uzak.",
       "Bu kalabalık toplantı değildir umarım.",
       "Bu kadar izleyici yayında olsa keşke.",
       "POV: açık ofiste kişisel alan aramak.",
@@ -73,7 +73,7 @@
       "Her ofiste bir tane var. Burada hepsi."
     ],
     "idle": [
-      "Çalışıyormuş gibi durmak da bir yetkinlik.",
+      "Çalışıyor gibi durmak da bir yetkinlik.",
       "Durdum. Hayallerim de durdu.",
       "Kendime beş dakika. Kariyerden.",
       "Molaya alındım. Sistem tarafından.",
@@ -82,13 +82,13 @@
       "Beklenti: kariyer. Gerçek: kuyruk."
     ],
     "late": [
-      "17:30. Herkes meşgul görünme moduna geçti.",
-      "Son yarım saat. Müdürün aklına bir şey gelmesin.",
+      "17:30. Herkes meşgul görünme modunda.",
+      "Son yarım saat. Müdür fikir üretmesin.",
       "Son yarım saat. Klip hazır, ben değilim.",
       "Bırakın beni! Evime gideceğim."
     ],
     "bossdown": [
-      "Bunu özgeçmişe \"liderlik\" diye yazıyorum.",
+      "Bunu özgeçmişe \"liderlik\" diye yazarım.",
       "Kazandım. Maaşım yine aynı.",
       "Rol model oldum. Kimse görmedi.",
       "Bekle, sonu efsane. Sonu buydu.",
@@ -96,25 +96,25 @@
     ],
     "simit": ["Öğle yemeği bütçem: bu.", "Simit. Kariyerimin en istikrarlı öğesi."],
     "mail": [
-      "Hepsini okundu yaptım. Hiçbirini okumadım.",
+      "Hepsi okundu. Hiçbirini okumadım.",
       "Inbox sıfır. Ruh da sıfır.",
       "Bu mail bir gün lazım olacak. Kaydettim."
     ],
     "zarf": ["İkramiye! Enflasyon şimdiden yedi.", "Zarfta \"teşekkürler\" yazıyor. O kadar."],
     "ev_yalaka": ["Yalakalık: zammın en kısa yolu."],
-    "ev_wa": ["Sessize aldım. Sessize alınamayan tek şey kira."],
-    "ev_mail": ["Reply-all'a basan kovulsun, ben terfi alayım."],
+    "ev_wa": ["Her şeyi sessize aldım. Kira hariç."],
+    "ev_mail": ["Reply-all'cı kovulsun, ben terfi alayım."],
     "ev_murat": ["Bu şirketin tek insan kaynağı Murat Bey."],
-    "ev_halka": ["Bu kadar övgüyü performans görüşmemde görmedim."],
-    "ev_toplanti": ["Bu toplantı bir mail olabilirdi. Mail de olmayabilirdi."],
-    "ev_fikir": ["Fikrimi çaldılar. Maaşımı da çalsalar fark etmezdim."],
+    "ev_halka": ["Bu övgüler performans görüşmemde yoktu."],
+    "ev_toplanti": ["Bu toplantı mail olabilirdi. Ya da hiç."],
+    "ev_fikir": ["Fikrim çalındı. Maaşım çalınsa anlamam."],
     "ev_dakika": ["\"Bir dakikan var mı\" = akşamın gitti."],
-    "ev_torpil": ["Ben üç dil biliyorum, onun dayısı var. Dayı kazandı."],
-    "ev_hediye": ["Tanımadığım birinin doğum günü: maaşımın yüzde biri."],
-    "ev_kidemli": ["Kırk yıldır aynı yöntem, kırk yıldır aynı sonuç."],
-    "ev_firtina": ["Liste kendini çoğaltıyor. Maaşım çoğalmıyor."],
+    "ev_torpil": ["Üç dilim var, onun dayısı. Dayı kazandı."],
+    "ev_hediye": ["Tanımadığım biri doğdu: maaşımın %1'i."],
+    "ev_kidemli": ["40 yıl aynı yöntem. 40 yıl aynı sonuç."],
+    "ev_firtina": ["Liste kendini çoğaltıyor. Maaşım değil."],
     "ev_onay": ["Yedi imza. Bir Excel dosyası için."],
-    "ev_bot": ["Beni yapay zekâ değil, ondan ucuz stajyer kovacak."],
+    "ev_bot": ["Beni AI değil, ondan ucuz stajyer kovar."],
     "first": [
       "İlk ticket kapandı. Yayına koyuyorum.",
       "Bir ticket kapattım. Bugünlük yeter mi?",
@@ -124,7 +124,7 @@
   "mahmut": {
     "boss": [
       "Geldi bizim zamanın patronu.",
-      "Bunlardan çok gördüm. Hepsi gitti, ben kaldım.",
+      "Çok gördüm. Hepsi gitti, ben kaldım.",
       "Bunun babasını da tanırım.",
       "Gelsin bakalım. Otuz yıl gördüm."
     ],
@@ -163,9 +163,9 @@
       "Gördün mü? Eski usul. Kurşun kalem."
     ],
     "start": [
-      "Emekli oldum, maaş kiraya yetmedi, geri geldim. Plan buydu zaten.",
-      "Otuz yıl çalıştım. Ödülü: bir otuz yıl daha.",
-      "24. kat. Asansör bozuksa emekliliğim erken gelir.",
+      "Emeklilik yetmedi, döndüm. Plan buydu.",
+      "30 yıl çalıştım. Ödülü: bir 30 yıl daha.",
+      "Kat 24. Asansör bozuksa emeklilik erken.",
       "Sabah toner kokusunu severim."
     ],
     "hurt": [
@@ -176,17 +176,17 @@
       "Biz bunlara bant çekerdik."
     ],
     "crowd": [
-      "Bu kalabalığı en son SSK kuyruğunda gördüm.",
-      "Hepsi bana mı soracak? Sıra numarası alın.",
+      "Bu kalabalığı en son SSK'da gördüm.",
+      "Hepsi bana mı? Sıra numarası alın.",
       "Bunu bizim zamanımızda tören sayardık.",
       "Sıkışın, herkese yer var. Bana koltuk."
     ],
     "idle": [
       "Hareket etmiyorum, kıdemimi koruyorum.",
-      "Ben burada otururken bile tecrübe kazanıyorum.",
+      "Otururken bile tecrübe kazanıyorum.",
       "Acele işe şeytan karışır.",
       "Bekliyorum. Emekliliği de bekledim.",
-      "Şurası güneş alıyor. Bir dakika oturayım.",
+      "Şurası güneşli. Bir dakika oturayım.",
       "Sakla faksı, gelir zamanı.",
       "Emekliyken sanırdım burada helva var."
     ],
@@ -207,21 +207,21 @@
       "Eskiden mektup yazardık, cevap gelirdi.",
       "Faksı kaldırdınız, bari kâğıdı bırakın."
     ],
-    "zarf": ["Eskiden zarfın içinde para olurdu.", "Açmadım. Açınca hayal kırıklığı başlıyor."],
+    "zarf": ["Eskiden zarfın içinde para olurdu.", "Açmadım. Açınca hayal kırıklığı başlar."],
     "ev_yalaka": ["Bunlar \"evet efendim\" diye doğmuş."],
-    "ev_wa": ["Günaydın gülü atmazsam fark ediyorlar, iş yapmazsam etmiyorlar."],
-    "ev_mail": ["Faksın tek iyi yanı: kimse tüm şirkete faks çekemezdi."],
-    "ev_murat": ["Murat'la bir tek biz kaldık. Bir de demlik."],
-    "ev_halka": ["Koltuğu seviyorlar, müdürü değil. Bilirim."],
-    "ev_toplanti": ["Toplantı: saatlerce konuşup kimsenin karar vermediği tören."],
-    "ev_fikir": ["Fikrini söyleme. Sunumunu yap, adını yaz."],
+    "ev_wa": ["Günaydın gülüne bakarlar. İşe bakmazlar."],
+    "ev_mail": ["Faks iyiydi: tüm şirkete çekilemezdi."],
+    "ev_murat": ["Murat'la biz kaldık. Bir de demlik."],
+    "ev_halka": ["Koltuğu severler, müdürü değil. Bilirim."],
+    "ev_toplanti": ["Toplantı: karar çıkmayan uzun bir tören."],
+    "ev_fikir": ["Fikrini söyleme. Sunum yap, adını yaz."],
     "ev_dakika": ["Bir dakika dediler, 1998'de başladı."],
     "ev_torpil": ["Torpil eskiden gizli olurdu. Edep vardı."],
-    "ev_hediye": ["Her ay biri doğuyor, maaş bir kere yatıyor."],
-    "ev_kidemli": ["Bunlar benim devrem. Hâlâ aynı yerdeler. Ben de."],
-    "ev_firtina": ["Bir yanıtla bütün şirket karıştı. Eskiden bunun için savaş gerekirdi."],
+    "ev_hediye": ["Her ay biri doğuyor. Maaş bir kez yatar."],
+    "ev_kidemli": ["Devremler. Hâlâ aynı yerdeler. Ben de."],
+    "ev_firtina": ["Tek yanıtla kaos. Eskiden savaş lazımdı."],
     "ev_onay": ["Islak imza istemezler mi bir de?"],
-    "ev_bot": ["Otomasyon dediler, beni otomatik emekli ettiler."],
+    "ev_bot": ["Otomasyon dediler. Otomatik emekliyim."],
     "first": [
       "İlki tamam. Eskiden bu bir haftaydı.",
       "Deftere yazdım: bir.",
@@ -244,7 +244,7 @@
       "Yüzde 99'da takıldım. Bir saat kaldı."
     ],
     "lvl": [
-      "Terfi değil, unvan değişikliği. Maaş aynı.",
+      "Terfi değil, unvan değişti. Maaş aynı.",
       "Senior oldum. Junior maaşıyla.",
       "Yeni yetki: daha çok toplantı.",
       "Yetki arttı. Sorumluluk da. Maaş değil.",
@@ -264,40 +264,40 @@
     ],
     "streak": [
       "Bunu da otomatikleştirdim.",
-      "Bu hızda kimse kapatamaz. Kimse nasıl olduğunu da bilmiyor.",
+      "Bu hızda kapatan yok. Nasılını bilen de.",
       "Batch job çalışıyor.",
       "Hepsini tek sorguyla sildim.",
       "Ve deploy! Hiçbir şey kırılmadı. Henüz."
     ],
     "start": [
-      "Sunucuyu ben kurdum, şirketi üstüne kurdular.",
+      "Sunucu benim. Şirketi üstüne kurdular.",
       "Günaydın. Prod ayakta mı? Peki ya ben?",
       "Bu şirketin dokümantasyonu benim kafam.",
       "Günaydın. Wifi şifresi değişmiş. Yine."
     ],
     "hurt": [
       "Hata bende değil, ortamda.",
-      "Bu bir bug değil, feature. Acıtan feature.",
+      "Bug değil, feature. Acıtan feature.",
       "Kimse test yazmadı, sonuç ortada.",
       "Stack trace: ben.",
       "Production'da test ediliyorum."
     ],
     "crowd": [
-      "Hepsi aynı anda \"bir şey soracaktım\" diyor.",
+      "Hepsi aynı anda: \"Bir şey soracaktım.\"",
       "Load balancer yok, hepsi bana geliyor.",
       "Hepsi \"acil\". Hiçbiri acil değil.",
       "Bunlar kapatıp açmayı denememiş."
     ],
     "idle": [
       "Derleniyor. Ben de.",
-      "Kahvemi bekliyorum, kod da beni bekliyor.",
+      "Kahveyi bekliyorum. Kod da beni.",
       "Build bekliyor. Ben de.",
       "Yük dengeleyici: ben.",
       "Kod çalışıyorsa dokunma. Beni de."
     ],
     "late": [
       "Bu saat Cuma deploy'u gibi kokuyor.",
-      "18:00'de çıkarım. Hangi günün 18:00'i, belli değil.",
+      "18:00'de çıkarım. Hangi gün, belirsiz.",
       "Kendime not: \"kısa\" diyene evet deme."
     ],
     "bossdown": [
@@ -307,21 +307,21 @@
     ],
     "simit": ["Simit: tek dependency'si susam.", "Öğle arası yok, simit var."],
     "mail": ["Hepsine kural yazdım. Kural benim.", "Toplu mail mi? Unsubscribe."],
-    "zarf": ["Prim mi? Bug bounty bile daha çok verir.", "Zarf geldi. Teknik borçtan düşerler herhalde."],
+    "zarf": ["Prim mi? Bug bounty bile daha çok verir.", "Zarf geldi. Teknik borçtan düşerler."],
     "ev_yalaka": ["Bunlar kod yazmaz, kodu yazanı da övmez."],
     "ev_wa": ["Grubun admini benim. Kapatma yetkim yok."],
     "ev_mail": ["Mail sunucusunu ben kurdum. Pişmanım."],
     "ev_murat": ["Murat Bey'in uptime'ı benden yüksek."],
-    "ev_halka": ["Çember: kimse çıkamıyor. Tıpkı legacy sistem."],
+    "ev_halka": ["Çember: kimse çıkamıyor. Legacy gibi."],
     "ev_toplanti": ["Daily standup: 45 dakika ayakta oturma."],
     "ev_fikir": ["Benim kodumu kendi PR'ı diye açtılar."],
     "ev_dakika": ["Bir dakika = bir sprint."],
-    "ev_torpil": ["Onların yetkisi admin, benimki read-only."],
-    "ev_hediye": ["Doğum günü listesi Excel'de. Excel'i ben yazdım."],
-    "ev_kidemli": ["Bunlar \"hep böyle yaptık\" diye commit atıyor."],
-    "ev_firtina": ["Mail loop. Ben demiştim, kimse dinlemedi."],
+    "ev_torpil": ["Onların yetkisi admin, benim read-only."],
+    "ev_hediye": ["Doğum günü Excel'i mi? Onu ben yazdım."],
+    "ev_kidemli": ["Commit mesajları: \"Hep böyle yaptık.\""],
+    "ev_firtina": ["Mail loop. Demiştim, kimse dinlemedi."],
     "ev_onay": ["Yedi onay. Bir satır kod için."],
-    "ev_bot": ["O botları ben yazdım. Şimdi beni optimize ediyorlar."],
+    "ev_bot": ["Botu ben yazdım. Beni optimize ediyor."],
     "first": [
       "Ticket kapandı. Root cause: pazartesi.",
       "Kapandı. Tekrar açılır, bilirim.",
@@ -382,8 +382,8 @@
     ],
     "start": [
       "Abi günaydın. Bugün hallederiz.",
-      "Sabah toplantısı mı? Hallederiz, sen gelme.",
-      "Kartal Yuvası'na hoş geldin. Kartal benim.",
+      "Sabah toplantısı? Hallederiz, sen gelme.",
+      "Yuvaya hoş geldin. Kartal benim.",
       "Aynen abim. Bugünü ben ayarladım.",
       "Abi şimdi şöyle bir durum var: geldim.",
       "Ataşehir çocuğuyuz abi. Yuva burası."
@@ -415,7 +415,7 @@
       "Bin bilsen de bir danışmana danış."
     ],
     "late": [
-      "17:45'te \"sabaha hallederiz\" maili atıyorum.",
+      "17:45: \"Sabaha hallederiz\" maili.",
       "Mesai bitiyor. Ben çoktan bitirmiştim.",
       "Yoldayım abi, köprüdeyim. Ofisteyim.",
       "Yarın kesin abi. Yarın, kesin."
@@ -427,7 +427,7 @@
       "Gördün mü abim? Ayarladık.",
       "Kolpacı değiliz abi, çözüm ortağıyız."
     ],
-    "simit": ["Simitle networking, en iyisi.", "Yarısını yerim, yarısını müşteriye ikram ederim."],
+    "simit": ["Simitle networking, en iyisi.", "Yarısını yerim, yarısı müşteriye ikram."],
     "mail": [
       "Hepsine \"konuyu sahiplendim\" yazdım.",
       "Toplu mail = toplu fırsat abi.",
@@ -439,12 +439,12 @@
     "ev_mail": ["CC'de olmak yeter abi, gerisi gelir."],
     "ev_murat": ["Murat abi, sana da bir kartvizit."],
     "ev_halka": ["Bu halkayı ben kursam komisyon alırdım."],
-    "ev_toplanti": ["Toplantıları severim, çalışmak zorunda kalmıyorsun."],
+    "ev_toplanti": ["Toplantı severim. Çalışmak gerekmiyor."],
     "ev_fikir": ["Çalmak değil abi, ilham almak."],
     "ev_dakika": ["Dakikam yok abi ama sana var."],
     "ev_torpil": ["Torpil değil abi, referans."],
-    "ev_hediye": ["Hediyeyi ben alırım, parayı sizden toplarım."],
-    "ev_kidemli": ["Kıdemliler yavaş abi. Ben sağdan geçerim."],
+    "ev_hediye": ["Hediye benden, para sizden."],
+    "ev_kidemli": ["Kıdemliler yavaş abi. Sağdan geçerim."],
     "ev_firtina": ["Fırtına mı? Ben buna görünürlük derim."],
     "ev_onay": ["Yedi imza mı? Bir telefonla hallederiz."],
     "ev_bot": ["Botlar rakip değil abi, slayt malzemesi."],
