@@ -1,5 +1,6 @@
 import { DIALOG, QUIP, REPLY } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
+import { ctxTags, pickCtx } from './speech-ctx';
 
 /** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
 export function readTime(text: string, boss = false) {
@@ -12,7 +13,9 @@ export function readTime(text: string, boss = false) {
  * Ton ve satırlar prototipteki QUIP/REPLY tablolarından (persona sesine göre). Kurallar:
  * - Aynı anda tek replik beklemede; söylendikten sonra 8 sn (cevapta 12 sn) susar.
  * - Son 24 replikten biri tekrar edilmez; liste tükendiyse susar.
- * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown.
+ * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown, revive.
+ * - Bağlam (systems/speech-ctx.ts): havuz anahtarı `durum@etiket` (gün, saat, vuran düşman, boss, kritik, ilk);
+ *   bağlam etkinse etiketli havuz önce denenir, etiketli satır bağlamı dışında çıkmaz.
  * Etkileşimler (DIALOG, dialog.json):
  * - Kapanış: konuşan düşman 3 sn içinde ölürse kahraman o tipe özel satır söyleyebilir (%60).
  * - Düşmanlar arası laf: 7–11 sn'de bir, yakındaki a→b çifti; b 1,4 sn sonra cevap verir.
@@ -43,28 +46,51 @@ export class Speech {
 
   constructor(private s: GameScene) {}
 
-  private fresh(L: string[]): string | null {
-    const c = L.filter((x) => !this.recent.includes(x));
-    if (!c.length) return null;
-    const t = this.s.rng.pick(c);
+  private freshOf = (L: string[]) => L.filter((x) => !this.recent.includes(x));
+  private remember(t: string) {
     this.recent.push(t);
     if (this.recent.length > 24) this.recent.shift();
+  }
+  private fresh(L: string[]): string | null {
+    const c = this.freshOf(L);
+    if (!c.length) return null;
+    const t = this.s.rng.pick(c);
+    this.remember(t);
+    return t;
+  }
+  /** O anki bağlam etiketleri (extra: olaya konu boss tipi, `ilk` gibi çağıranın bildiği etiketler). */
+  private ctx(extra: string[] = []) {
+    const s = this.s;
+    return ctxTags({
+      rule: s.rule,
+      t: s.t,
+      killer: s.killer,
+      bosses: [...extra, ...s.bosses.filter((b) => !b.dead && !b.seg).map((b) => b.type)],
+      hpRatio: s.p.hp / s.p.maxHp,
+      first: extra.includes('ilk'),
+    });
+  }
+  /** Bağlama göre taze satır seç (QUIP/REPLY havuzu). */
+  private pickFor(P: Record<string, string[]> | undefined, kind: string, extra: string[] = []) {
+    const t = pickCtx(P, kind, this.ctx(extra), () => this.s.rng.next(), this.freshOf);
+    if (!t) return null;
+    this.remember(t);
     return t;
   }
 
   /** Durum repliği (gecikmeli). chance < 1 ise bazen susar. */
-  quip(kind: string, delay = 0.3, chance = 1) {
-    const L = QUIP[this.s.persona]?.[kind];
-    if (!L || this.s.rng.next() > chance) return;
-    const t = this.fresh(L);
+  quip(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
+    const P = QUIP[this.s.persona];
+    if (!P || this.s.rng.next() > chance) return;
+    const t = this.pickFor(P, kind, extra);
     if (!t) return;
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 8;
   }
   /** Sık tetiklenen durumlar için: başka replik beklerken veya soğurken susar. */
-  quipC(kind: string, delay = 0.3, chance = 1) {
+  quipC(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
     if (this.pend || this.s.rt < this.cd) return;
-    this.quip(kind, delay, chance);
+    this.quip(kind, delay, chance, extra);
   }
   /** Şu an söylenmeyi bekleyen replik var mı (senaryolu anlar araya girmesin diye). */
   busy() {
@@ -72,17 +98,16 @@ export class Speech {
   }
   /** Senaryolu cevap (soğuk açılış): şans ve soğuma yok, yalnız bekleyen replik varsa susar. */
   replyNow(type: string, delay = 1.1) {
-    const R = REPLY[this.s.persona]?.[type];
-    const t = R && !this.pend ? this.fresh(R) : null;
+    const t = this.pend ? null : this.pickFor(REPLY[this.s.persona], type);
     if (!t) return;
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 6;
   }
   /** Düşman lafına cevap (%25). */
   reply(type: string) {
-    const R = REPLY[this.s.persona]?.[type];
+    const R = REPLY[this.s.persona];
     if (!R || this.s.rng.next() >= 0.25 || this.s.rt <= this.cd || this.pend) return;
-    const t = this.fresh(R);
+    const t = this.pickFor(R, type);
     if (!t) return;
     this.pend = { t: this.s.rt + 1.1, txt: t };
     this.cd = this.s.rt + 12;

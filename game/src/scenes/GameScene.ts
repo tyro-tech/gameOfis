@@ -1033,7 +1033,7 @@ export class GameScene extends Phaser.Scene {
       Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
-      this.speech.quip('bossdown', 0.8);
+      this.speech.quip('bossdown', 0.8, 1, [e.type]);
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
     } else rollDrop(this, e.x, e.y);
     if (this.gems.length > 300) {
@@ -1235,6 +1235,7 @@ export class GameScene extends Phaser.Scene {
       if (p.revive > 0) {
         p.revive--;
         p.hp = p.maxHp * 0.6;
+        this.speech.quip('revive', 0.3);
       } else return this.end(false);
     }
     perkStep(this, dt);
@@ -1847,7 +1848,10 @@ export class GameScene extends Phaser.Scene {
       this.recompute();
       if (o.id === 'bilen') this.p.revive++; // Sadece Ben Biliyorum: bir kez yeniden başlar
     } else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
-    if (o.kind !== 'evo' && this.rng.next() < 0.3) this.speech.quip('lvl', 0.4);
+    // ilk terfide her zaman konuşur (lvl@ilk), sonra %30
+    const firstLvl = this.p.level <= 2;
+    if (o.kind !== 'evo' && (firstLvl || this.rng.next() < 0.3))
+      this.speech.quip('lvl', 0.4, 1, firstLvl ? ['ilk'] : []);
     this.speech.bossReact('lvl');
     this.pendingLv--;
     this.lvlReady = this.rt + 3;

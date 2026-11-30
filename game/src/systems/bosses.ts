@@ -167,7 +167,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');
   Haptic.heavy();
-  s.speech.quip('boss', 2.6);
+  s.speech.quip('boss', 2.6, 1, [type]);
   if (type === 'gm' && s.rule === 'cum') {
     e.hp *= 1.5;
     e.maxhp *= 1.5;
