@@ -5,7 +5,7 @@
 // Kendi atlasımız (public/assets/sprites.png) palete indirilmez: zaten tek stil, indirmek detay kaybettirir.
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const make = process.argv[2] === '--make';
@@ -113,9 +113,22 @@ if (make) {
   writeFileSync(path, JSON.stringify(pal, null, 2) + '\n');
   console.log(`palet: ${derived.length} türetilmiş + ${pal.accents.length} vurgu → src/art/palette.json`);
 } else {
-  if (!process.argv[2]) throw new Error('kullanım: node tools/palette.mjs giriş.png [çıkış.png] | --make');
-  const src = resolve(process.argv[2]),
-    dst = resolve(process.argv[3] || src);
+  // yollar komutun çalıştırıldığı klasöre göre (npm workspace script'i game/'de koşar; INIT_CWD asıl klasör)
+  const here = (f) => resolve(process.env.INIT_CWD || process.cwd(), f);
+  if (!process.argv[2]) {
+    console.error(
+      'Kullanım: npm run game:palette -- <görsel.png> [çıkış.png]   (çıkış yoksa görselin üstüne yazar)',
+    );
+    process.exit(1);
+  }
+  const src = here(process.argv[2]),
+    dst = here(process.argv[3] || process.argv[2]);
+  if (!existsSync(src)) {
+    console.error(
+      `Dosya yok: ${src}\nÖrnek: npm run game:palette -- ~/OFIS-assets/panel.png ~/OFIS-assets/panel_ofis.png`,
+    );
+    process.exit(1);
+  }
   const { outputFiles } = await build({
     entryPoints: [resolve('src/art/palette.ts')],
     bundle: true,
