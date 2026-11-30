@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { makeScenes } from '../../../shared/cutscenes.js';
 import { atlasEnv } from '../scenes/CutScene';
 import { commuteScenes, weather } from '../art/commuteScenes';
+import { storyScenes } from '../art/storyScenes';
 import {
   BOSSC,
   CAREER,
@@ -133,7 +134,7 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
   /** ara sahne paneli (160×90) ×k, oyundaki ile aynı çizim */
   const panel = (persona: PersonaId, c: CutPanel, k: number, ev = false) => {
     const env = atlasEnv(scene, persona),
-      SC = { ...makeScenes(env), ...commuteScenes(env) },
+      SC = { ...makeScenes(env), ...commuteScenes(env), ...storyScenes(env) },
       cv = document.createElement('canvas');
     cv.width = 160;
     cv.height = 90;

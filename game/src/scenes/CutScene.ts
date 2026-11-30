@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { uiCamera, view } from '../platform/screen';
+import { DPR, uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
+import { storyScenes } from '../art/storyScenes';
 import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutQuote, cutText } from '../systems/cuts';
@@ -62,16 +63,19 @@ export class CutScene extends Phaser.Scene {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
     const { width: W, height: H } = view(this);
     const env = atlasEnv(this, this.d.persona);
-    this.SC = { ...makeScenes(env), ...commuteScenes(env) };
+    this.SC = { ...makeScenes(env), ...commuteScenes(env), ...storyScenes(env) };
     this.tex = (
       this.textures.exists('cutCanvas')
         ? this.textures.get('cutCanvas')
         : this.textures.createCanvas('cutCanvas', CW, CH)
     ) as Phaser.Textures.CanvasTexture;
     this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
-    const sc = Math.max(1, Math.floor(Math.min((W - 24) / CW, (H * 0.36) / CH))), // yazıya yer kalsın
+    // ölçek cihaz pikselinde tam sayı (keskin), CSS'te kesirli olabilir: iPhone'da ×7/3 (eskiden ×2, panel ekranın
+    // yarısındaydı; denetim 2026-11-30). Yazıya yer kalsın diye yükseklik %40 ile sınırlı.
+    const sc = Math.max(1, Math.floor(Math.min(((W - 12) * DPR) / CW, (H * 0.4 * DPR) / CH))) / DPR,
       sa = insets(),
-      top = Math.max(40, H * 0.08) + sa.top;
+      // resim + yazı bloğu (~150 px yazı payı) düğmenin üstündeki alanda dikeyde ortalanır (denetim: altta ~400 px boşluk)
+      top = sa.top + Math.max(40, (H - sa.top - sa.bottom - 130 - (CH * sc + 150)) / 2);
     const img = this.add
       .image(W / 2, top, 'cutCanvas')
       .setOrigin(0.5, 0)
