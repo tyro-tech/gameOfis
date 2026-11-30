@@ -14,7 +14,7 @@ export interface Unlock {
   need: number;
   have: (sv: SaveData) => number;
   /** ilerleme biçimi (ör. "₺180/₺250"); yoksa "1/3" */
-  fmt?: (n: number) => string;
+  fmt?: (n: number, sv: SaveData) => string;
 }
 const num = (n: number) => n.toLocaleString('tr-TR');
 
@@ -33,18 +33,29 @@ export const ORDER: AnyPersonaId[] = [
 ];
 
 export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
-  // erken ve öğretici: ilk kayıp, ilk kazanç
-  mahmut: { hint: "İlk Fesih Bildirimi'nde açılır", need: 1, have: (sv) => sv.fesih },
+  // erken ve öğretici: ilk kayıp, ilk kazanç. "ya da" seçenekleri (denetim 2026-11-30): kayıp koşulu iyi oynayanı
+  // cezalandırıyordu (Mahmut ~50, Hale ~150 mesai); mesai sayısı da yeter
+  mahmut: {
+    hint: 'İlk Fesih ya da 3 mesai',
+    need: 3,
+    have: (sv) => (sv.fesih >= 1 ? 3 : Math.min(sv.runs, 3)),
+    fmt: (n) => `${n}/3 mesai`,
+  },
   ibo: { hint: "İlk kez 18:00'e ulaşınca açılır", need: 1, have: (sv) => sv.wins },
   // bıkmışlık ödülü (GDD'de 10'du; grind olmasın diye 3)
-  hale: { hint: '3 Fesih Bildirimi al', need: 3, have: (sv) => sv.fesih },
+  hale: {
+    hint: '3 Fesih ya da 6 mesai',
+    need: 6,
+    have: (sv) => Math.max(sv.fesih * 2, sv.runs),
+    fmt: (_n, sv) => `${Math.min(sv.fesih, 3)}/3 · ${Math.min(sv.runs, 6)}/6`,
+  },
   // sadakat ödülü (GDD'de 25 run; 8 mesai ≈ 40 dk kısa mesai)
   huseyin: { hint: '8 mesai bitir, sonuç fark etmez', need: 8, have: (sv) => sv.runs },
   // "Cuma günü prod'a deploy edilmez": haftayı bitir
   erhan: { hint: 'Bir Cuma mesaisini bitir', need: 1, have: (sv) => sv.friWins ?? 0 },
   // saldırgan stil: kopyalarıyla kalabalık temizler
   mehmet: {
-    hint: 'Tek mesaide 1.500 etkisiz',
+    hint: 'Tek mesaide 1.500 etkisiz (tam mesaide kolay)',
     need: 1500,
     have: (sv) => sv.bestKills ?? 0,
     fmt: (n) => `${num(n)}/${num(1500)}`,
@@ -53,10 +64,10 @@ export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
   timur: { hint: 'Tam mesaiyi (10 dk) bir kez kazan', need: 1, have: (sv) => sv.fullWins ?? 0 },
   // saatlik fatura: tek mesaide yüksek prim (Cuma çiftesi, tam mesai)
   nuri: {
-    hint: 'Tek mesaide ₺250 prim al',
-    need: 250,
+    hint: 'Tek mesaide ₺200 prim (Cuma ya da tam mesai)',
+    need: 200,
     have: (sv) => sv.bestPay ?? 0,
-    fmt: (n) => `₺${num(n)}/₺${num(250)}`,
+    fmt: (n) => `₺${num(n)}/₺${num(200)}`,
   },
 };
 
@@ -73,7 +84,7 @@ export function progress(id: AnyPersonaId, sv: SaveData) {
   const u = UNLOCK[id];
   if (!u || u.need <= 1) return '';
   const n = Math.min(u.have(sv), u.need);
-  return u.fmt ? u.fmt(n) : `${n}/${u.need}`;
+  return u.fmt ? u.fmt(n, sv) : `${n}/${u.need}`;
 }
 /** Açılmış ama töreni henüz gösterilmemiş personalar. */
 export function freshUnlocks(sv: SaveData): AnyPersonaId[] {

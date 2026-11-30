@@ -182,7 +182,7 @@ export class SicilScene extends Phaser.Scene {
         txt(x, y + 25, u?.hint ?? '', { fontSize: '11px', color: MUTED });
         add(this.add.rectangle(x, y + 44, bw, 8, 0xd2cab8).setOrigin(0));
         add(this.add.rectangle(x, y + 44, Math.max(2, (bw * have) / need), 8, 0x5be0a3).setOrigin(0));
-        txt(x + bw, y + 40, u?.fmt ? u.fmt(have) : `${have}/${need}`, {
+        txt(x + bw, y + 40, u?.fmt ? u.fmt(have, sv) : `${have}/${need}`, {
           fontSize: '10px',
           fontStyle: '800',
           color: MUTED,

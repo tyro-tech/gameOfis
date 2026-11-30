@@ -35,12 +35,16 @@ describe('persona kilitleri', () => {
     expect(isPlayable('timur')).toBe(true);
     expect(isPlayable('nuri')).toBe(true);
   });
-  it('erken ve öğretici: ilk Fesih → Mahmut, ilk 18:00 → İbo', () => {
+  it('erken ve öğretici: ilk Fesih ya da 3 mesai → Mahmut, ilk 18:00 → İbo', () => {
     expect(unlocked(sv({ fesih: 1 }))).toContain('mahmut');
+    expect(unlocked(sv({ runs: 2 }))).not.toContain('mahmut');
+    expect(unlocked(sv({ runs: 3 }))).toContain('mahmut');
     expect(unlocked(sv({ wins: 1 }))).toContain('ibo');
     expect(unlocked(sv({ fesih: 3 }))).not.toContain('ibo');
   });
-  it('sonrakiler sayaçlardan: Hale 3 Fesih, Hüseyin 8 mesai, Erhan Cuma, Mehmet 1.500, Timur tam mesai, Nuri ₺250', () => {
+  it('sonrakiler sayaçlardan: Hale 3 Fesih ya da 6 mesai, Hüseyin 8 mesai, Erhan Cuma, Mehmet 1.500, Timur tam mesai, Nuri ₺200', () => {
+    expect(isUnlocked('hale', sv({ runs: 5 }))).toBe(false);
+    expect(isUnlocked('hale', sv({ runs: 6 }))).toBe(true);
     expect(isUnlocked('hale', sv({ fesih: 2 }))).toBe(false);
     expect(isUnlocked('hale', sv({ fesih: 3 }))).toBe(true);
     expect(isUnlocked('huseyin', sv({ runs: 8 }))).toBe(true);
@@ -48,18 +52,20 @@ describe('persona kilitleri', () => {
     expect(isUnlocked('mehmet', sv({ bestKills: 1499 }))).toBe(false);
     expect(isUnlocked('mehmet', sv({ bestKills: 1500 }))).toBe(true);
     expect(isUnlocked('timur', sv({ fullWins: 1 }))).toBe(true);
-    expect(isUnlocked('nuri', sv({ bestPay: 250 }))).toBe(true);
+    expect(isUnlocked('nuri', sv({ bestPay: 199 }))).toBe(false);
+    expect(isUnlocked('nuri', sv({ bestPay: 200 }))).toBe(true);
   });
   it('eski kayıt (yeni sayaçlar yok) hata vermez, kilitli kalır', () => {
     const old = { runs: 2, wins: 1, fesih: 1, seenUnlock: [] } as unknown as SaveData;
     expect(isUnlocked('mehmet', old)).toBe(false);
-    expect(progress('nuri', old)).toBe('₺0/₺250');
+    expect(progress('nuri', old)).toBe('₺0/₺200');
   });
   it('ilerleme: "1/3", binlik ayraç, ₺; tek adımlıkta boş', () => {
-    expect(progress('mahmut', sv())).toBe('');
-    expect(progress('hale', sv({ fesih: 1 }))).toBe('1/3');
+    expect(progress('ibo', sv())).toBe('');
+    expect(progress('mahmut', sv({ runs: 1 }))).toBe('1/3 mesai');
+    expect(progress('hale', sv({ fesih: 1, runs: 4 }))).toBe('1/3 · 4/6');
     expect(progress('mehmet', sv({ bestKills: 812 }))).toBe('812/1.500');
-    expect(progress('nuri', sv({ bestPay: 9999 }))).toBe('₺250/₺250');
+    expect(progress('nuri', sv({ bestPay: 9999 }))).toBe('₺200/₺200');
   });
   it('açılış töreni bir kez, sırayla', () => {
     expect(freshUnlocks(sv({ fesih: 3 }))).toEqual(['mahmut', 'hale']);
