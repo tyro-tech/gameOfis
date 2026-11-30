@@ -22,7 +22,6 @@ const WHITE: Ramp = ['#8f949f', '#c8ccd4', '#eceef2', '#ffffff'];
 const STEEL: Ramp = ['#2a2e36', '#555b66', '#8a919d', '#c6ccd6'];
 const SHADOWPPL: Ramp = ['#0b0910', '#15111c', '#1f1a29', '#2b2438'];
 const PAPER: Ramp = ['#8a8270', '#c9c0a8', '#efe8d6', '#fffbef'];
-const SCREEN: Ramp = ['#05070c', '#0b1018', '#121a26', '#1c2838'];
 
 export interface Bust {
   canvas: HTMLCanvasElement;
@@ -503,158 +502,125 @@ function can(): Bust {
   };
 }
 
-/** Bedo: insansı asistan robot (2026-11-30, Cenk) — saha sprite'ıyla aynı tasarım (tools/persona-looks.mjs). */
+/**
+ * Bedo: insansı android (Cenk 2026-12-01: "insana benzeyen robot", "kafası robota benzesin"). İnsan bedeni ve yüz
+ * oranları, ama kafa açıkça makine: saçsız porselen-gümüş kafatası, alında/yanakta panel ek yerleri, tepede dikiş,
+ * insan gözü yerine parlayan camgöbeği ışık yarıkları, ağız yerine ince hoparlör ızgarası, kulak diskleri, halkalı
+ * metal boyun. Kurumsal takım + mavi kravat, yakada konuşma balonu rozeti (kimliği). Özgün tasarım: belirli bir
+ * film/çizgi roman karakterine benzetilmez. Saha sprite'ıyla aynı tasarım (tools/persona-looks.mjs).
+ */
 function bedo(): Bust {
   const p = new Pix(BUST_W, BUST_H);
-  const LAV: Ramp = ['#5d568f', '#9a92d6', '#c9c1f5', '#e4dffc'];
-  // yükleniyor halesi (tepe): halka, bir parçası boş
-  const ring = p.region(['#0b4a5e', '#1b86a8', '#2fd0ff', '#a8f0ff'], { flat: true });
-  p.shape(ring, (x, y) => {
-    const d = Math.hypot(x - 32, y - 6);
-    return d >= 3 && d <= 5 && !(x > 32 && y < 6);
-  });
-  // gövde: V (geniş omuz), yuvarlak omuz başlıkları
-  const body = p.region(WHITE);
-  p.poly(body, [
-    [8, 72],
-    [10, 56],
-    [16, 46],
-    [25, 41],
-    [39, 41],
-    [48, 46],
-    [54, 56],
-    [56, 72],
+  const PLATE: Ramp = ['#4e5466', '#8f97ab', '#cdd3e0', '#f3f5fa'];
+  const NAVY: Ramp = ['#0b1020', '#16203a', '#243256', '#3a4a78'];
+  // gövde: takım elbise
+  const suit = p.region(NAVY);
+  p.poly(suit, [
+    [4, 72],
+    [6, 58],
+    [14, 49],
+    [26, 46],
+    [38, 46],
+    [50, 49],
+    [58, 58],
+    [60, 72],
   ]);
-  const caps = p.region(LAV);
-  p.ellipse(caps, 12, 48, 6, 5).ellipse(caps, 52, 48, 6, 5);
-  // imleç eller (omuzların dışında, ok imleci)
-  const cur = p.region(WHITE);
-  p.poly(cur, [
-    [1, 54],
-    [1, 68],
-    [4, 65],
-    [7, 70],
-    [9, 69],
-    [6, 64],
-    [10, 64],
-  ]);
-  p.poly(cur, [
-    [63, 54],
-    [63, 68],
-    [60, 65],
-    [57, 70],
-    [55, 69],
-    [58, 64],
-    [54, 64],
-  ]);
-  // boyun
-  const neck = p.region(LAV);
-  p.rect(neck, 28, 34, 8, 8);
-  // yaka + kurumsal mavi kravat
-  const collar = p.region(WHITE);
-  p.poly(collar, [
-    [26, 41],
-    [31, 41],
-    [30, 46],
-  ]);
-  p.poly(collar, [
-    [33, 41],
-    [38, 41],
-    [34, 46],
+  const shirt = p.region(SHIRT);
+  p.poly(shirt, [
+    [26, 46],
+    [38, 46],
+    [32, 62],
   ]);
   const tie = p.region(['#0f1a3a', '#1f4fc7', '#2f6bff', '#6f9bff'], { flat: true });
   p.poly(tie, [
-    [30.5, 42],
-    [33.5, 42],
-    [34.5, 57],
-    [32, 61],
-    [29.5, 57],
+    [30.5, 47],
+    [33.5, 47],
+    [34.5, 60],
+    [32, 64],
+    [29.5, 60],
   ]);
-  // göğüste konuşma balonu amblemi (Bedo'nun kimliği) + devre çizgileri
-  const emb = p.region(['#1b86a8', '#6fd8f5', '#9be8ff', '#d8f7ff'], { flat: true });
-  p.rect(emb, 16, 55, 9, 6);
-  p.poly(emb, [
-    [17, 61],
-    [20, 61],
-    [17, 64],
+  p.line('#3a4a78', 26, 46, 30, 60).line('#3a4a78', 38, 46, 34, 60);
+  // yakada konuşma balonu rozeti (Bedo'nun kimliği)
+  const badge = p.region(['#1b86a8', '#2fd0ff', '#9be8ff', '#d8f7ff'], { flat: true });
+  p.rect(badge, 42, 53, 7, 5);
+  p.poly(badge, [
+    [43, 58],
+    [45, 58],
+    [43, 60],
   ]);
-  p.dots('#1b1d3a', [
-    [18, 58],
-    [20, 58],
-    [22, 58],
-  ]);
-  p.line('#9be8ff', 40, 55, 46, 55).line('#9be8ff', 46, 55, 46, 59).line('#9be8ff', 40, 59, 44, 59);
-  p.dots('#ffffff', [
+  p.dots('#16203a', [
+    [44, 55],
     [46, 55],
-    [40, 59],
   ]);
-  // kulak modülleri + ışık
-  const ears = p.region(LAV);
-  p.ellipse(ears, 19, 24, 3, 5).ellipse(ears, 45, 24, 3, 5);
-  // kask baş
-  const head = p.region(WHITE);
-  p.shape(head, (x, y) => {
-    const dx = Math.max(0, Math.abs(x - 32) - 7),
-      dy = Math.max(0, Math.abs(y - 23) - 6);
-    return dx * dx + dy * dy <= 30;
-  });
+  // halkalı metal boyun (iç mekanizma görünür)
+  const neck = p.region(STEEL);
+  p.rect(neck, 27, 36, 10, 11);
+  for (const y of [38, 41, 44]) p.line('#2a2e36', 27, y, 36, y);
+  p.dots('#2fd0ff', [[32, 40]]);
+  // kulak diskleri (dış halka + ışık)
+  const ears = p.region(SILVER);
+  p.ellipse(ears, 18, 25, 3, 5).ellipse(ears, 46, 25, 3, 5);
   p.dots('#2fd0ff', [
-    [18, 23],
     [18, 24],
     [18, 25],
-    [46, 23],
+    [18, 26],
     [46, 24],
     [46, 25],
+    [46, 26],
   ]);
-  // vizör (ekran yüz) + cam yansıması + tarama çizgileri
-  const scr = p.region(SCREEN, { flat: true });
-  p.shape(scr, (x, y) => {
-    const dx = Math.max(0, Math.abs(x - 32) - 7),
-      dy = Math.max(0, Math.abs(y - 23) - 2);
-    return dx * dx + dy * dy <= 9;
-  });
-  for (let y = 19; y < 28; y += 2) p.line('#0e1520', 23, y, 41, y);
-  p.dots('#2a3150', [
-    [24, 19],
-    [25, 19],
-    [24, 20],
+  // kafa: saçsız metal kafatası, insansı yüz oranı, düzgün çene
+  const skull = p.region(PLATE);
+  p.ellipse(skull, 32, 22, 13, 15);
+  p.poly(skull, [
+    [19, 24],
+    [45, 24],
+    [43, 34],
+    [37, 39],
+    [27, 39],
+    [21, 34],
   ]);
-  // öfkeli göz şeritleri (kırmızı parıltı) + çatık kaş
-  const E = '#ff4d5e';
-  p.dots(E, [
-    [26, 23],
-    [27, 23],
-    [28, 23],
-    [29, 24],
-    [27, 24],
-    [28, 24],
-    [38, 23],
-    [37, 23],
-    [36, 23],
-    [35, 24],
-    [37, 24],
-    [36, 24],
+  // panel ek yerleri: tepede orta dikiş, alın plakası, yanak plakaları
+  p.line('#6a7186', 32, 7, 32, 15);
+  p.line('#6a7186', 22, 16, 42, 16);
+  p.line('#6a7186', 22, 16, 21, 22).line('#6a7186', 42, 16, 43, 22);
+  p.line('#6a7186', 22, 29, 26, 37).line('#6a7186', 42, 29, 38, 37);
+  // perçinler
+  p.dots('#4e5466', [
+    [24, 18],
+    [40, 18],
+    [23, 31],
+    [41, 31],
   ]);
-  p.line('#2fd0ff', 25, 20, 29, 22).line('#2fd0ff', 39, 20, 35, 22);
-  // konuşma ızgarası (ses dalgası)
+  // alın ışığı (durum LED'i, küçük)
   p.dots('#2fd0ff', [
-    [28, 32],
-    [29, 31],
-    [30, 32],
-    [31, 33],
-    [32, 32],
-    [33, 31],
-    [34, 32],
-    [35, 33],
-    [36, 32],
+    [31, 12],
+    [32, 12],
+    [33, 12],
   ]);
-  return {
-    canvas: p.render(),
-    eyes: [
-      [27, 23],
-      [37, 23],
-    ],
-  };
+  // gözler: koyu yuva içinde parlayan ışık yarıkları
+  const sock = p.region(['#0b0d14', '#141824', '#1c2232', '#262d40'], { flat: true });
+  p.rect(sock, 23, 21, 8, 4).rect(sock, 34, 21, 8, 4);
+  const eyes: [number, number][] = [];
+  for (let x = 24; x <= 29; x++) eyes.push([x, 22], [x, 23]);
+  for (let x = 35; x <= 40; x++) eyes.push([x, 22], [x, 23]);
+  p.dots('#2fd0ff', eyes);
+  p.dots('#d8f7ff', [
+    [25, 22],
+    [26, 22],
+    [36, 22],
+    [37, 22],
+  ]);
+  // burun köprüsü (tek plaka)
+  p.line('#8f97ab', 32, 25, 32, 29);
+  p.dots('#6a7186', [
+    [31, 30],
+    [33, 30],
+  ]);
+  // ağız: hoparlör ızgarası
+  const grill = p.region(['#0b0d14', '#141824', '#1c2232', '#262d40'], { flat: true });
+  p.rect(grill, 27, 33, 11, 3);
+  for (let x = 28; x <= 36; x += 2) p.dots('#4e5466', [[x, 34]]);
+  return { canvas: p.render(), eyes };
 }
 
 const ART: Record<string, () => Bust> = { gm, m55, kuyruk, can, bedo };
