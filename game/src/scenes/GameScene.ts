@@ -28,6 +28,7 @@ import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
 import { rollOptions, applyChoice, type Option } from '../systems/progression';
+import { Shatter } from '../systems/shatter';
 import {
   updateShots,
   updateBeams,
@@ -334,6 +335,10 @@ export class GameScene extends Phaser.Scene {
   orbit: { x: number; y: number }[] = [];
   orbitA = 0;
   fx: Fx[] = [];
+  /** ölüm piksel dağılması (kozmetik, systems/shatter.ts) */
+  shatter = new Shatter();
+  /** son karenin gerçek süresi (sn); dünya donukken 0 (kozmetik efektler için) */
+  private frameDt = 0;
   grid = new Map<number, Enemy[]>();
   spawnT = 0.6;
   rule = 'pzt';
@@ -1021,14 +1026,10 @@ export class GameScene extends Phaser.Scene {
       this.bank += g.v;
       g.o.destroy();
     }
-    e.spr.clearTint(); // vuruş parlaması ölüm animasyonunda kalmasın (beyaz siluet hatası)
-    const death = `${e.skin ?? ED[e.type].spr}_death`;
-    if (this.anims.exists(death)) {
-      e.spr.play(death);
-      e.spr.once('animationcomplete', () =>
-        this.tweens.add({ targets: e.spr, alpha: 0, duration: 400, onComplete: () => e.spr.destroy() }),
-      );
-    } else e.spr.destroy();
+    // ölüm: karton gibi yana devrilmek yerine pikseller dağılıp yere düşer (Cenk 2026-11-30)
+    e.spr.clearTint(); // vuruş parlaması parçalara geçmesin (beyaz siluet hatası)
+    this.shatter.burst(e.spr, !!e.boss);
+    e.spr.destroy();
   }
   addGem(x: number, y: number, v: number) {
     // prototipteki gem: 5×5 artı biçimi + parlak nokta; değere göre mavi / yeşil / turuncu
@@ -1085,6 +1086,10 @@ export class GameScene extends Phaser.Scene {
         if (!this.over && !this.choosing && !this.cutting && !this.paused) this.step(dt);
       });
     else this.loop.reset();
+    this.frameDt =
+      this.hitStop > 0 || this.choosing || this.cutting || this.paused || this.over
+        ? 0
+        : Math.min(0.05, ms / 1000);
     this.render();
     Audio.music({
       playing: !this.over && !this.cutting && !this.paused && !this.manual,
@@ -1633,6 +1638,8 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
       for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, 1, 1);
     }
+    // ölen düşmanların pikselleri: saçılır, yere düşer, söner (zemin katmanında)
+    this.shatter.draw(g, this.manual ? 1 / 60 : this.frameDt);
     g = this.fxLayer;
     g.clear();
     // düşman işaretleri: sersemleme yıldızı, torpil parıltısı, donmuş oyuncu
