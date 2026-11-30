@@ -22,7 +22,13 @@ type Px = { dx: number; dy: number; c: number }[];
 
 const B = 2, // blok boyu (sanat pikseli)
   G = 380, // yerçekimi (px/sn²)
-  MAX = 2400; // aynı anda en çok blok (yoğun kalabalıkta en eskiler düşer)
+  MAX = 1200, // aynı anda en çok blok (yoğun kalabalıkta en eskiler düşer)
+  /** patlama başına en çok blok (fazlası seyreltilir); boss'ta biraz daha */
+  PER = 70,
+  PER_BOSS = 140,
+  /** kısa sürede çok patlama (Kuyruk'un 12 segmenti aynı anda) ekranı bulut gibi kaplamasın: ortak bütçe */
+  BUDGET = 360,
+  REFILL = 900; // blok/sn
 
 export class Shatter {
   private bits: Bit[] = [];
@@ -30,6 +36,7 @@ export class Shatter {
   /** doku anahtarı → okunabilir tuval (atlas ve kodla üretilen roster/böcek dokuları ayrı) */
   private imgs = new Map<string, CanvasRenderingContext2D>();
   private seed = 1234567;
+  private budget = BUDGET;
   private rnd() {
     this.seed = (this.seed * 16807) % 2147483647;
     return this.seed / 2147483647;
@@ -73,15 +80,20 @@ export class Shatter {
   burst(spr: Phaser.GameObjects.Sprite, big = false) {
     const fr = spr.frame;
     if (!fr || fr.name === '__BASE') return;
-    const px = this.pixels(fr),
-      sx = spr.scaleX,
+    // seyreltme: patlama sınırı ve ortak bütçe (Cenk 2026-12-01: "boss ölünce ekran dağılıyor, yerimi kaybediyorum")
+    const all = this.pixels(fr),
+      cap = Math.max(8, Math.min(big ? PER_BOSS : PER, Math.floor(this.budget))),
+      stride = Math.max(1, Math.ceil(all.length / cap)),
+      px = stride === 1 ? all : all.filter((_, i) => i % stride === 0);
+    this.budget = Math.max(0, this.budget - px.length);
+    const sx = spr.scaleX,
       sy = spr.scaleY,
       left = spr.x - spr.displayOriginX * sx,
       top = spr.y - spr.displayOriginY * sy,
       feet = top + fr.cutHeight * sy,
       cx = spr.x,
       cy = top + (fr.cutHeight * sy) / 2,
-      pow = big ? 1.8 : 1;
+      pow = big ? 1.15 : 1; // boss: biraz güçlü ama dar (eskiden 1,8: ekranın yarısına saçılıyordu)
     for (const p of px) {
       const lx = spr.flipX ? fr.cutWidth - p.dx - B : p.dx,
         wx = left + lx * sx,
@@ -92,13 +104,13 @@ export class Shatter {
         x: wx,
         y: feet - 1 + (this.rnd() - 0.5) * 4, // yerde dağınık bir şerit
         z: feet - wy,
-        vx: (ox * 2.2 + (this.rnd() - 0.5) * 40) * pow,
+        vx: (ox * 1.6 + (this.rnd() - 0.5) * 30) * pow,
         vy: (oy * 0.6 + (this.rnd() - 0.5) * 18) * pow,
         vz: (40 + this.rnd() * 70 + Math.max(0, -oy) * 1.5) * pow,
         c: p.c,
         t: 0,
-        T: 0.9 + this.rnd() * 0.6 + (big ? 0.8 : 0),
-        s: B * sx,
+        T: 0.7 + this.rnd() * 0.5 + (big ? 0.3 : 0),
+        s: B * sx * (stride > 1 ? 1.5 : 1), // seyreltilince bloklar biraz büyür, şekil kaybolmasın
       });
     }
     if (this.bits.length > MAX) this.bits.splice(0, this.bits.length - MAX);
@@ -106,6 +118,7 @@ export class Shatter {
 
   /** İlerlet ve çiz (gerçek zaman). */
   draw(g: Phaser.GameObjects.Graphics, dt: number) {
+    this.budget = Math.min(BUDGET, this.budget + REFILL * dt);
     let n = 0;
     for (const b of this.bits) {
       b.t += dt;

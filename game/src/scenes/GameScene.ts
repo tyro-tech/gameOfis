@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DPR } from '../platform/screen';
+import { DPR, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import {
@@ -1024,7 +1024,7 @@ export class GameScene extends Phaser.Scene {
       this.dropPick('zarf', e.x, e.y);
       for (let i = 0; i < 10; i++)
         this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, 10);
-      this.cameras.main.shake(400, 0.008);
+      shakeCss(this.cameras.main, 300, 6);
       Audio.sfx('boss');
       Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
@@ -1067,7 +1067,7 @@ export class GameScene extends Phaser.Scene {
     if (src) this.killer = src;
     Audio.sfx('hurt');
     Haptic.hurt();
-    this.cameras.main.shake(90, 0.003);
+    shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= d * this.p.dtk;
     this.p.hurt = 0.15;

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DPR, uiCamera, view } from '../platform/screen';
+import { DPR, uiCamera, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
@@ -438,7 +438,7 @@ export class UIScene extends Phaser.Scene {
       delay: 420,
       ease: 'Quad.In',
       onComplete: () => {
-        this.cameras.main.shake(180, 0.006);
+        shakeCss(this.cameras.main, 180, 4);
         Haptic.medium();
       },
     });
@@ -653,7 +653,7 @@ export class UIScene extends Phaser.Scene {
     this.time.delayedCall(520, () => {
       flash.setAlpha(0.85);
       this.tweens.add({ targets: flash, alpha: 0, duration: 200 });
-      this.cameras.main.shake(240, 0.007);
+      shakeCss(this.cameras.main, 240, 5);
       for (const s of glints) {
         s.setAlpha(1).setScale(0.3);
         this.tweens.add({ targets: s, scale: 1.4, alpha: 0, duration: 520, ease: 'Quad.Out' });

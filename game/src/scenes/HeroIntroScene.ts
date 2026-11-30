@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { uiCamera, view } from '../platform/screen';
+import { uiCamera, view, shakeCss } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { Haptic } from '../platform/haptics';
 import { PERSONA, WD, type PersonaId } from '../data';
@@ -216,7 +216,7 @@ export class HeroIntroScene extends Phaser.Scene {
       delay: 80,
       ease: 'Back.Out',
       onComplete: () => {
-        this.cameras.main.shake(120, 0.005);
+        shakeCss(this.cameras.main, 120, 3);
         Haptic.medium();
       },
     });

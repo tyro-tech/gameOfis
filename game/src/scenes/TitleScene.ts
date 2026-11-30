@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { uiCamera, view } from '../platform/screen';
+import { uiCamera, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
 import { MORNING, PERSONA, type AnyPersonaId, type PersonaId } from '../data';
@@ -416,7 +416,7 @@ export class TitleScene extends Phaser.Scene {
     const slam = (t: Phaser.GameObjects.Text, delay: number, k: number) => {
       from(t, { scale: 2.6, alpha: 0 }, delay, 170, 'Cubic.In');
       at(delay + 170, () => {
-        this.cameras.main.shake(140, 0.006 * k);
+        shakeCss(this.cameras.main, 140, 4 * k);
         Audio.sfx('boom');
         if (k > 1) Haptic.heavy();
         else Haptic.medium();

@@ -4,6 +4,7 @@ import { Audio } from './audio';
 import { ED } from '../data';
 import { pace } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
+import { shakeCss } from '../platform/screen';
 
 /**
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
@@ -136,7 +137,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   const e = s.spawnRing(type);
   s.slowmo = 1.6;
   s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
-  s.cameras.main.shake(350, 0.006);
+  shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');
   Haptic.heavy();
   s.speech.quip('boss', 2.6);
@@ -295,7 +296,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
       if (e.wind! <= 0) {
         // yön hazırlık başında kilitlendi (yerdeki kırmızı şerit): oyuncu kaçabilir
         e.dash = 0.6;
-        s.cameras.main.shake(250, 0.005);
+        shakeCss(s.cameras.main, 250, 3);
         Audio.sfx('boss');
         Haptic.heavy();
         return 'dash';
@@ -347,7 +348,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     b.t += dt;
     if (b.t >= b.T && !b.hit) {
       b.hit = true;
-      s.cameras.main.shake(200, 0.004);
+      shakeCss(s.cameras.main, 200, 3);
       Audio.sfx('boom');
       if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(BAND_DMG, 'can');
     }

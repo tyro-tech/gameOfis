@@ -16,3 +16,17 @@ export function uiCamera(scene: Phaser.Scene) {
 export function view(scene: Phaser.Scene) {
   return { width: scene.scale.width / DPR, height: scene.scale.height / DPR };
 }
+
+/**
+ * Kamera sarsıntısı, CSS pikseli cinsinden (Cenk 2026-12-01: "boss ölünce ekran dağılıyor, yerimi kaybediyorum").
+ * Phaser'ın shake yoğunluğu kamera genişliği/yüksekliği × zoom ile çarpılır; cihaz pikselli tuvalde (DPR 3) ve oyun
+ * kamerasının büyük zoom'unda (telefonda 7) 0,008 yatayda ~22, dikeyde ~48 CSS px savuruyordu. Burada `px` her
+ * cihazda aynı görünen en büyük kayma.
+ */
+export function shakeCss(cam: Phaser.Cameras.Scene2D.Camera, ms: number, px: number) {
+  const d = px * DPR;
+  cam.shake(ms, {
+    x: d / Math.max(1, cam.width * cam.zoom),
+    y: d / Math.max(1, cam.height * cam.zoom),
+  } as Phaser.Math.Vector2);
+}
