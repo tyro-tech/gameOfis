@@ -18,6 +18,7 @@
     "game:typecheck": "npm run typecheck -w game",
     "game:build": "npm run build -w game",
     "game:export": "npm run export:assets -w game",
+    "game:palette": "npm run palette -w game --",
     "game:icons": "npm run icons -w game",
     "game:ios": "npm run ios:sync -w game",
     "game:ios:open": "npm run ios:open -w game",

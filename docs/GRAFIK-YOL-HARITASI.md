@@ -6,7 +6,7 @@
 
 ## 0. Özet: ne yapacağız
 
-1. **Tek palet:** Resurrect 64 (Lospec, 64 renk). Bütün çizimler ve satın alınan paketler bu palete indirilir. Dağınık görünümü en ucuza toparlayan adım bu.
+1. **Tek palet: OF!İŞ paleti** (`game/src/art/palette.json`): kendi atlasımızdan çıkarılan 48 renk + 22 sabit vurgu (arayüz, karakter, boss renkleri). Satın alınan/indirilen her paket ve AI taslağı `npm run game:palette -- giriş.png çıkış.png` ile bu palete indirilir. _(Resurrect 64 denendi: açık bej/haki tonu olmadığı için Mahmut'un gömleği ve Pınar'ın kabanı ten rengine döndü; vazgeçildi.)_
 2. **Tek ışık ve renk katmanı (Katana Zero yöntemi):** sahne tint'i (sabah serinliği, floresan öğle, 17:00 sonrası turuncu), additive ışık sprite'ları ve vignette overlay. Farklı kaynaklardan gelen sanatı birbirine bağlar.
 3. **Emoji yerine 16×16 pixel ikon:** Raven "Modern Office" ikon paketi ($2–3, Resurrect 64 ile çizilmiş) ve eksikleri `pixelkit.ts` ile tamamlanır.
 4. **9-slice pixel paneller:** Kenney Pixel UI (CC0) paletimize boyanır. Kartlar, menüler, mola ve Sicil aynı çerçeve dilini kullanır.
@@ -38,7 +38,7 @@ Tahmini maliyet:
 
 ## 2. Görsel kurallar (sanat yönergesi)
 
-- **Palet:** [Resurrect 64](https://lospec.com/palette-list/resurrect-64).
+- **Palet:** OF!İŞ paleti (`src/art/palette.json`, araç `tools/palette.mjs`; `--make` atlastan yeniden çıkarır). Referans olarak bakılan: [Resurrect 64](https://lospec.com/palette-list/resurrect-64).
   - En koyu rengi `#2e222f`, şimdiki zemine (`#29233a`) yakın.
   - Outline `#15171c` palet dışı tek istisna olarak kalır.
   - Daha sıkı bir alternatif: Endesga 32.
@@ -97,7 +97,7 @@ Tahmini maliyet:
 ## 5. Araçlar ve iş akışı
 
 - **Çizim:** Aseprite ($19,99; kaynaktan derleyip kişisel kullanmak serbest) ya da ücretsiz Pixelorama (MIT).
-- **Palet uyumu:** `game/tools/quantize.mjs` (yazılacak). Paket PNG'sini Resurrect 64'e indirir, outline'ı `#15171c`'ye zorlar, 1× doğrular.
+- **Palet uyumu:** `npm run game:palette -- giriş.png çıkış.png` (`game/tools/palette.mjs`). Paket PNG'sini OF!İŞ paletine indirir, outline'ı `#15171c`'ye zorlar, 1× doğrular.
 - **AI:** [Retro Diffusion](https://retrodiffusion.ai/) (görsel başına $0,05–0,18, palet kilidi, çıktı sizin).
   - Yalnız prop ve varyasyon taslağı için; elle temizlenir.
   - Steam, oyuncunun gördüğü AI içeriğinin beyan edilmesini istiyor. Apple'da ayrı bir beyan maddesi bulunamadı.
@@ -134,7 +134,7 @@ Tahmini maliyet:
 
 | Faz | İş | Kim | Maliyet |
 |---|---|---|---|
-| G1 | Resurrect 64'e geçiş: `persona-looks.mjs` renkleri + quantize aracı; HUD/kart renkleri palete | kod | $0 |
+| G1 ✅ | OF!İŞ paleti + palete indirme aracı (`game:palette`); ölümde piksel dağılması (`systems/shatter.ts`) | kod | $0 |
 | G2 | 16×16 ikon seti (Raven paketi + pixelkit), emoji kaldırılır | kod + $3 | $3 |
 | G3 | 9-slice paneller (Kenney), kart ve menü çerçeveleri; mola = VHS "toplantı kaydı" | kod | $0 |
 | G4 | Sahne tint'i, ışık sprite'ları, vignette; vuruş partikülleri, kamera geri tepmesi, sayan rakamlar | kod | $0 |
