@@ -6,7 +6,9 @@
       "pinar": "Alarm 05:40. \"5 AM rutini\" videosunda uyuyakalmış. Rutin işledi: 06:15.",
       "mahmut": "05:00. Alarmsız. Vücut hâlâ mesaide; emekliliği sadece SGK biliyor.",
       "ibo": "03:00 prod alarmı, 05:40 telefon alarmı. İbrahim'in arada uykusu yok, logu var.",
-      "serkan": "05:40. Paylaştı: \"Erken kalkan yol alır.\" Sonra 07:30'a kadar uyudu."
+      "serkan": "05:40. Paylaştı: \"Erken kalkan yol alır.\" Sonra 07:30'a kadar uyudu.",
+      "hale": "05:40. Alarm çaldı. Kapattı. Yine çaldı. Hale de kapandı, sonra kalktı.",
+      "huseyin": "05:30. Uyanır uyanmaz gruba yazdı: \"Günaydın, bugün 09:15'te toplantı.\""
     }
   },
   {
@@ -16,7 +18,9 @@
       "pinar": "\"İlk iş günüm\" story'si: bir dirsek. 3 beğeni, biri annen.",
       "mahmut": "Kimse yer vermedi. Vermeyenlerin yarısı da EYT'li.",
       "ibo": "Laptopta prod logları. Yandaki amca: \"Hacker mısın?\" Keşke.",
-      "serkan": "Üç kartvizit dağıttı. Biri şofördü. Şoför: \"Hallederiz.\""
+      "serkan": "Üç kartvizit dağıttı. Biri şofördü. Şoför: \"Hallederiz.\"",
+      "hale": "Kulaklık takılı, gözler kapalı. Metrobüs onu taşıyor; o hiçbir şeyi taşımıyor.",
+      "huseyin": "Araba serviste. Hüseyin ilk kez metrobüste. Gruba yazdı: \"Bunu da gördüm.\""
     },
     "q": "Metrobüs, fiziğin \"iki cisim aynı yerde bulunamaz\" ilkesini her sabah yeniden yargılar."
   },
@@ -38,7 +42,9 @@
       "pinar": "Murat Bey: \"Hoş geldin ablacım. Al çayını. Bu katta işler değişti.\"",
       "mahmut": "Murat Bey: \"Mahmut abi, sen de mi döndün? Al çayını, işler değişti.\"",
       "ibo": "Murat Bey: \"Yine sunucu mu düştü İbrahim abim? Yüzün düşmüş.\"",
-      "serkan": "Murat: \"Geçen ay bir iş halledecektin abim.\" Serkan: \"Bu hafta.\" Murat: \"Hep bu hafta.\""
+      "serkan": "Murat: \"Geçen ay bir iş halledecektin abim.\" Serkan: \"Bu hafta.\" Murat: \"Hep bu hafta.\"",
+      "hale": "Murat Bey: \"Hoş geldin ablacım.\" Hale başını salladı. İkisi de bunu yeterli buldu.",
+      "huseyin": "Murat: \"Abim, teras müsait.\" Hüseyin: \"Önce gruba yazayım.\""
     }
   },
   {

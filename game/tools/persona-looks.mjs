@@ -948,6 +948,211 @@ export function patchLooks() {
     }),
   ];
 
+  // --- Neyse Hale (2026-11-30): hayattan bıkmış; bol gri hırka, siyah balıkçı yaka, uzun düz kahve saç,
+  //     büyük siyah kulaklık (dünyayı sessize almış), yorgun göz altları, elde kocaman soğumuş kahve kupası.
+  //     Renkler kart büstüyle (ui/rosterArt.ts) aynı: uzun sarı saç, oversize mor hırka ---
+  C.hcard = '#8f78a6';
+  C.hcardS = '#6b5684';
+  C.hcardH = '#ab96c0';
+  C.hneck = '#3a2f48';
+  C.hhair = '#e3bf55';
+  C.hhairH = '#fbe08a';
+  C.hphone = '#1d1a22';
+  C.hcup = '#3a3646';
+  C.mug = '#e9e4d6';
+  C.mugS = '#b9b3a3';
+  C.cold = '#5a3a26';
+  C.htrou = '#2a2833';
+  C.htrouS = '#1f1d26';
+  C.mute = '#b48cff';
+  const N0 = [
+    [0, 0],
+    [0, 0],
+  ];
+  function hale(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    sneaker(b, 13 + p.lb[0], 25, p.lb[1], C.htrouS, C.snkS);
+    sneaker(b, 16 + p.la[0], 25, p.la[1], C.htrou, C.snk);
+    // arka kol: kocaman kupa, bel hizasında
+    const sw = p.sw || 0;
+    line(b, 12 + lean, 16 + y, 9 + lean + sw, 21 + y, C.hcardS, 2);
+    b.r(4 + lean + sw, 19 + y, 5, 5, C.mug);
+    b.r(4 + lean + sw, 19 + y, 5, 1, C.cold);
+    b.r(4 + lean + sw, 23 + y, 5, 1, C.mugS);
+    b.s(3 + lean + sw, 20 + y, C.mugS);
+    b.s(3 + lean + sw, 21 + y, C.mugS);
+    b.r(8 + lean + sw, 21 + y, 2, 2, C.skin);
+    // bol hırka (dizlere kadar), içte siyah balıkçı yaka
+    b.r(11 + lean, 15 + y, 10, 11, C.hcard);
+    b.r(11 + lean, 15 + y, 1, 11, C.hcardS);
+    b.r(15 + lean, 15 + y, 2, 9, C.hneck);
+    b.r(12 + lean, 16 + y, 1, 6, C.hcardH);
+    b.r(11 + lean, 25 + y, 10, 1, C.hcardS);
+    // ön kol: düz sarkar; saldırıda avuç açık "sus" (mor kıvılcım)
+    const a = p.arms || 'down';
+    if (a === 'mute') {
+      line(b, 19 + lean, 16 + y, 24 + lean, 13 + y, C.hcard, 2);
+      b.r(25 + lean, 11 + y, 2, 3, C.skin);
+      b.s(28 + lean, 10 + y, C.mute);
+      b.s(29 + lean, 13 + y, C.mute);
+      b.s(28 + lean, 15 + y, C.mute);
+    } else if (a === 'wind') {
+      line(b, 19 + lean, 16 + y, 21 + lean, 12 + y, C.hcard, 2);
+      b.r(21 + lean, 10 + y, 2, 2, C.skin);
+    } else {
+      line(b, 19 + lean, 16 + y, 20 + lean, 22 + y, C.hcard, 2);
+      b.r(20 + lean, 23 + y, 2, 2, C.skin);
+    }
+    // baş: uzun düz saç omuzlara, büyük kulaklık, yorgun bakış
+    const hx = 11 + lean,
+      hy = 4 + y;
+    b.r(hx - 1, hy + 1, 3, 13, C.hhair);
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    blob(b, hx, hy - 1, 11, 4, C.hhair);
+    b.r(hx, hy, 2, 9, C.hhair);
+    b.r(hx + 3, hy - 1, 5, 1, C.hhairH);
+    b.r(hx + 7, hy + 2, 4, 1, C.hhair);
+    // kulaklık: başın üstünden bant, kulakta yastık
+    b.r(hx + 1, hy - 2, 7, 1, C.hphone);
+    b.r(hx + 1, hy + 3, 3, 5, C.hphone);
+    b.r(hx + 2, hy + 4, 1, 3, C.hcup);
+    // gözler: yarı kapalı kapak + göz altı
+    b.r(hx + 5, hy + 5, 2, 1, C.dark);
+    b.r(hx + 8, hy + 5, 2, 1, C.dark);
+    b.s(hx + 5, hy + 6, C.skinS);
+    b.s(hx + 8, hy + 6, C.skinS);
+    b.r(hx + 7, hy + 8, 2, 1, p.mouthO ? C.mouth : C.lip);
+  }
+  DEF.hale = {
+    draw: hale,
+    anims: {
+      idle: { dt: 0.34, loop: 1, f: [0, 0, 1, 1].map((bob) => ({ la: N0[0], lb: N0[1], bob })) },
+      walk: {
+        dt: 0.13,
+        loop: 1,
+        f: walkLegs.map((w, i) => ({ la: w[0], lb: w[1], bob: w[2], sw: [1, 1, 0, -1, -1, 0][i] })),
+      },
+      attack: {
+        dt: 0.08,
+        loop: 0,
+        ev: { 3: 'mute' },
+        f: [
+          { la: N0[0], lb: N0[1], arms: 'wind' },
+          { la: N0[0], lb: N0[1], arms: 'wind', lean: -1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'mute', lean: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'mute', lean: 1, mouthO: 1 },
+          { la: N0[0], lb: N0[1], arms: 'mute' },
+          { la: N0[0], lb: N0[1] },
+        ],
+      },
+    },
+  };
+
+  // --- Kurumsal Hüseyin (2026-11-30): Serkan'ın müdür olmuş kurumsal hâli; dar gri takım, beyaz gömlek,
+  //     bordo kravat, kahve dalgalı saç, kirli sakal, önde telefon (her şeyi gruba yazar), ağızda ısıtılmış
+  //     tütün (marka yok), siyah oxford. Renkler kart büstüyle (ui/rosterArt.ts) aynı: açık renk ceket ---
+  C.hsuit = '#dfe6ee';
+  C.hsuitS = '#b4c0ce';
+  C.hsuitH = '#f6f8fb';
+  C.htie = '#5a1622';
+  C.hhair2 = '#6a4a32';
+  C.hgray = '#8a6a4a';
+  C.hshirt = '#a9c6e8';
+  C.hbeard = '#5a3a2a';
+  C.stick = '#e9eef7';
+  C.stickS = '#9aa6b8';
+  C.oxf = '#15131a';
+  C.oxfH = '#3a3646';
+  C.wapp = '#5be0a3';
+  function huseyin(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    loafer(b, 13 + p.lb[0], 24, p.lb[1], C.hsuitS, C.oxf);
+    loafer(b, 16 + p.la[0], 24, p.la[1], C.hsuit, C.oxf);
+    // arka kol: ısıtılmış tütün cihazı
+    const sw = p.sw || 0;
+    line(b, 12 + lean, 16 + y, 11 + lean + sw, 22 + y, C.hsuitS, 2);
+    b.r(10 + lean + sw, 23 + y, 2, 2, C.skin);
+    // takım: ceket kapalı, beyaz gömlek V, bordo kravat
+    b.r(12 + lean, 15 + y, 8, 9, C.hsuit);
+    b.r(12 + lean, 15 + y, 1, 9, C.hsuitS);
+    b.r(13 + lean, 16 + y, 1, 5, C.hsuitH);
+    b.r(15 + lean, 15 + y, 2, 4, C.hshirt);
+    b.r(15 + lean, 15 + y, 1, 6, C.htie);
+    b.s(16 + lean, 16 + y, C.htie);
+    b.r(12 + lean, 23 + y, 8, 1, C.hsuitS);
+    const a = p.arms || 'phone';
+    if (a === 'phone' || a === 'type') {
+      line(b, 18 + lean, 16 + y, 21 + lean, 18 + y, C.hsuit, 2);
+      b.r(22 + lean, 12 + y, 3, 6, C.phone);
+      b.r(22 + lean, 13 + y, 2, 3, a === 'type' ? C.wapp : C.screen);
+      b.r(21 + lean, 17 + y, 2, 2, C.skin);
+      if (a === 'type') {
+        b.s(26 + lean, 11 + y, C.wapp);
+        b.s(27 + lean, 13 + y, C.wapp);
+      }
+    } else if (a === 'send') {
+      line(b, 18 + lean, 16 + y, 24 + lean, 13 + y, C.hsuit, 2);
+      b.r(25 + lean, 10 + y, 3, 5, C.phone);
+      b.r(25 + lean, 11 + y, 2, 3, C.wapp);
+      b.s(29 + lean, 9 + y, C.wapp);
+      b.s(30 + lean, 12 + y, C.wapp);
+      b.s(29 + lean, 15 + y, C.wapp);
+    }
+    // baş: geriye taranmış siyah saç, şakaklar kır, temiz traş, kendinden emin hafif gülüş
+    const hx = 11 + lean,
+      hy = 4 + y;
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    blob(b, hx - 1, hy - 2, 12, 4, C.hhair2);
+    b.r(hx - 1, hy, 3, 6, C.hhair2);
+    b.r(hx + 2, hy - 2, 2, 1, C.hgray);
+    b.r(hx + 6, hy - 2, 3, 1, C.hgray);
+    b.r(hx + 1, hy + 2, 1, 3, C.hgray);
+    b.r(hx + 3, hy + 5, 2, 2, C.skinS);
+    b.r(hx + 5, hy + 5, 1, 2, C.dark);
+    b.r(hx + 8, hy + 5, 1, 2, C.dark);
+    b.r(hx + 5, hy + 4, 2, 1, C.hbeard);
+    b.r(hx + 8, hy + 4, 2, 1, C.hbeard);
+    // kirli sakal çene hattında; ağızda ısıtılmış tütün çubuğu (kart büstündeki gibi)
+    for (let i = 0; i < 6; i++) b.s(hx + 4 + i, hy + 9, i % 2 ? C.hbeard : C.stub2);
+    b.s(hx + 3, hy + 8, C.hbeard);
+    if (p.mouthO) b.r(hx + 7, hy + 8, 2, 1, C.mouth);
+    else {
+      b.r(hx + 6, hy + 8, 2, 1, C.lip);
+      b.r(hx + 8, hy + 8, 3, 1, C.stick);
+      b.s(hx + 10, hy + 8, C.stickS);
+    }
+  }
+  DEF.huseyin = {
+    draw: huseyin,
+    anims: {
+      idle: { dt: 0.26, loop: 1, f: [0, 0, 1, 1].map((bob) => ({ la: N0[0], lb: N0[1], bob })) },
+      walk: {
+        dt: 0.1,
+        loop: 1,
+        f: walkLegs.map((w, i) => ({ la: w[0], lb: w[1], bob: w[2], sw: [1, 1, 0, -1, -1, 0][i] })),
+      },
+      attack: {
+        dt: 0.075,
+        loop: 0,
+        ev: { 3: 'send' },
+        f: [
+          { la: N0[0], lb: N0[1], arms: 'type' },
+          { la: N0[0], lb: N0[1], arms: 'type', mouthO: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'send', lean: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'send', lean: 1 },
+          { la: N0[0], lb: N0[1], arms: 'type' },
+          { la: N0[0], lb: N0[1] },
+        ],
+      },
+    },
+  };
+  build('hale');
+  build('huseyin');
+
   build('yalaka');
   build('mahmut');
   build('ibo');
@@ -971,5 +1176,7 @@ export function patchLooks() {
     'yalaka',
     'bedo',
     'latte (mermi)',
+    'hale (yeni)',
+    'huseyin (yeni)',
   ];
 }

@@ -115,5 +115,61 @@
         "%18 sık, hasar +%15. Premium paket."
       ]
     }
+  },
+  "hale": {
+    "okundu": {
+      "name": "Okundu, Cevap Yok",
+      "icon": "📭",
+      "max": 3,
+      "desc": [
+        "Bildirim düşmanlarına (grup, mail, toplantı, dakika) hasar +%30.",
+        "Bildirimlere hasar +%60.",
+        "Bildirimlere hasar +%90. Mavi tik bile yok."
+      ]
+    },
+    "neyse": {
+      "name": "Neyse",
+      "icon": "🫠",
+      "max": 3,
+      "desc": [
+        "Canın %40'ın altındayken aldığın hasar -%20.",
+        "Az canda hasar -%30.",
+        "Az canda hasar -%40. Umrunda değil."
+      ]
+    },
+    "kulaklik": {
+      "name": "Gürültü Önleyici Kulaklık",
+      "icon": "🎧",
+      "max": 3,
+      "desc": ["Silah alanları +%15. Dünya biraz uzaklaştı.", "Alanlar +%30.", "Alanlar +%45. Dünya yok."]
+    }
+  },
+  "huseyin": {
+    "etiketle": {
+      "name": "Herkesi Etiketle",
+      "icon": "🏷️",
+      "max": 3,
+      "desc": ["Gruba Yaz +1 kişiye iletilir.", "+2 kişi.", "+3 kişi. Herkes etiketlendi."]
+    },
+    "teras": {
+      "name": "Teras Molası",
+      "icon": "☁️",
+      "max": 3,
+      "desc": [
+        "Her 20 sn'de terasa çıkmış gibi 12 can yenilenir.",
+        "Her 20 sn'de 18 can.",
+        "Her 20 sn'de 25 can. Toplantıdan önce bir tane."
+      ]
+    },
+    "rapor": {
+      "name": "Rapor Ettim",
+      "icon": "📋",
+      "max": 3,
+      "desc": [
+        "Vuruşların %8 ihtimalle 0,6 sn sersemletir.",
+        "Sersemletme ihtimali %14.",
+        "Sersemletme ihtimali %20. Üst yönetim bilgilendirildi."
+      ]
+    }
   }
 }

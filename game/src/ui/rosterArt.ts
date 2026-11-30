@@ -336,6 +336,15 @@ function hale() {
     [19, 13],
   ]);
   p.line(INK, 12, 12, 14, 12).line(INK, 18, 12, 20, 12);
+  // büyük kulaklık (saha çizimiyle aynı): başın üstünden bant, kulaklarda yastık
+  p.line('#1d1a22', 9, 6, 23, 6);
+  p.rect(p.region(['#0b0910', '#1d1a22', '#3a3646', '#5d5b6b'], { flat: true }), 7, 11, 3, 5).rect(
+    p.region(['#0b0910', '#1d1a22', '#3a3646', '#5d5b6b'], { flat: true }),
+    23,
+    11,
+    3,
+    5,
+  );
   p.dots('#c09434', [
     [12, 10],
     [13, 10],
@@ -350,6 +359,8 @@ function hale() {
 }
 
 const MAKERS: Record<RosterId, () => Pix> = { hale, huseyin, erhan, mehmet, timur, nuri };
+/** Büstün tuvali (32×32); oynanabilir olan açılacak karakterlerin mesai başı portresi bunu büyütür (heroArt). */
+export const rosterCanvas = (id: RosterId) => MAKERS[id]().render();
 
 /** `bust_<id>` dokusunu (yoksa) üret ve adını döndür. */
 export function rosterBust(scene: Phaser.Scene, id: RosterId) {

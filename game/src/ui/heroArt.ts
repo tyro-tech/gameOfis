@@ -1,5 +1,6 @@
 import { Pix, type Ramp } from './pixelkit';
-import type { PersonaId } from '../data';
+import type { PersonaId, RosterId } from '../data';
+import { rosterCanvas } from './rosterArt';
 
 /**
  * Oynanabilir kahramanların önden büstleri (64×72, ui/pixelkit.ts) — mesai başı cut-in'i (HeroIntroScene) için,
@@ -19,6 +20,8 @@ export const HERO_COL: Record<PersonaId, string> = {
   serkan: '#5b8cff',
   mahmut: '#e6a23c',
   ibo: '#5be0a3',
+  hale: '#b48cff',
+  huseyin: '#ff9a3c',
 };
 
 const INK = '#15171c';
@@ -471,7 +474,7 @@ function ibo() {
   return { pix: p, glint };
 }
 
-const MAKERS: Record<PersonaId, () => { pix: Pix; glint: [number, number][] }> = {
+const MAKERS: Partial<Record<PersonaId, () => { pix: Pix; glint: [number, number][] }>> = {
   pinar,
   serkan,
   mahmut,
@@ -480,6 +483,18 @@ const MAKERS: Record<PersonaId, () => { pix: Pix; glint: [number, number][] }> =
 
 /** Kahraman büstü: tuval + göz parıltı pikselleri. */
 export function heroBust(id: PersonaId) {
-  const m = MAKERS[id]();
-  return { canvas: m.pix.render(HERO_COL[id]), eyes: m.glint };
+  const m = MAKERS[id];
+  if (m) {
+    const b = m();
+    return { canvas: b.pix.render(HERO_COL[id]), eyes: b.glint };
+  }
+  // açılan karakterler (Hale, Hüseyin…): kendi 64 px büstü çizilene kadar 32 px kart büstü ×2, tabana oturtulmuş
+  const src = rosterCanvas(id as RosterId),
+    c = document.createElement('canvas');
+  c.width = HERO_W;
+  c.height = HERO_H;
+  const g = c.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(src, 0, HERO_H - src.height * 2, src.width * 2, src.height * 2);
+  return { canvas: c, eyes: [] as [number, number][] };
 }

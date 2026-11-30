@@ -25,5 +25,21 @@
     "Partner Adayı",
     "Partner (Kendine Göre)",
     "Kurucu (İddiası)"
+  ],
+  "hale": [
+    "Uzman",
+    "Kıdemli Uzman (Yorgun)",
+    "Takım Lideri (İsteksiz)",
+    "Müdür Yardımcısı (Mecburen)",
+    "Müdür (Neyse)",
+    "Direktör (Kimse İstemedi)"
+  ],
+  "huseyin": [
+    "Birim Müdürü",
+    "Kıdemli Birim Müdürü",
+    "Grup Müdürü",
+    "Grup Müdürü (Grup Admini)",
+    "Direktör Yardımcısı",
+    "Direktör (Herkes Biliyor)"
   ]
 }

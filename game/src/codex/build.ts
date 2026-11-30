@@ -41,7 +41,7 @@ import { toughness } from '../ui/persona-info';
  * bir şey yok: oyun değişince `npm run game:katalog` yeniden üretir (tools/codex.mjs). Yalnızca ?test'te yüklenir.
  */
 const PCOL: Record<string, string> = HERO_COL;
-const PLAYABLE: PersonaId[] = ['pinar', 'mahmut', 'ibo', 'serkan'];
+const PLAYABLE = Object.keys(PERSONA) as PersonaId[];
 /** düşman görünen adları (boss'lar ED.name'den) */
 const ENAME: Record<string, string> = {
   zombie: 'Plaza Zombisi',

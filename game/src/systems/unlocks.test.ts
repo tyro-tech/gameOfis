@@ -29,7 +29,9 @@ describe('persona kilitleri', () => {
   it('her açılacak personanın kartı var (oynanabilir ya da ROSTER)', () => {
     for (const id of ORDER) expect(id in PERSONA || id in ROSTER).toBe(true);
     expect(isPlayable('mahmut')).toBe(true);
-    expect(isPlayable('hale')).toBe(false);
+    expect(isPlayable('hale')).toBe(true);
+    expect(isPlayable('huseyin')).toBe(true);
+    expect(isPlayable('erhan')).toBe(false);
   });
   it('erken ve öğretici: ilk Fesih → Mahmut, ilk 18:00 → İbo', () => {
     expect(unlocked(sv({ fesih: 1 }))).toContain('mahmut');

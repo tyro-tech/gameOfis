@@ -1,4 +1,4 @@
-import type { GameScene } from '../scenes/GameScene';
+import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
 
 /**
  * Karaktere özel terfi ayrıcalıkları (data/perks.json). Her terfide 3 karttan biri o personanın ayrıcalığıdır;
@@ -10,6 +10,9 @@ import type { GameScene } from '../scenes/GameScene';
  * - kovacak (Mahmut): 50 px içinde 8+ düşman varken temas hasarı −%20/−%30/−%40.
  * - hotfix (İbrahim): %10/%18/%25 kritik (×2).
  * - fatura (Serkan): her 20 öldürmede +₺1/2/3 ek prim (mesai sonu `RunResult.bonus`).
+ * - okundu (Hale): bildirim düşmanlarına hasar +%30/60/90 · neyse (Hale): can %40 altındayken alınan hasar −%20/30/40.
+ * - teras (Hüseyin): 20 sn'de bir 12/18/25 can · rapor (Hüseyin): vuruş %8/14/20 ihtimalle 0,6 sn sersemletir.
+ * - kulaklik (Hale) alanı, etiketle (Hüseyin) Gruba Yaz'ın kişi sayısını büyütür (recompute / weapons).
  */
 const lv = (s: GameScene, id: string) => s.perks[id] ?? 0;
 
@@ -32,6 +35,15 @@ export function perkStep(s: GameScene, dt: number) {
       s.addFx({ k: 'fring', x: p.x, y: p.y, R, T: 0.45 });
     }
   }
+  const tr = lv(s, 'teras');
+  if (tr) {
+    s.terasT -= dt;
+    if (s.terasT <= 0) {
+      s.terasT = 20;
+      p.hp = Math.min(p.maxHp, p.hp + [12, 18, 25][tr - 1]);
+      s.floatText(p.x, p.y - 26, 'TERAS MOLASI', '#9fd8b0');
+    }
+  }
   const tz = lv(s, 'tazminat');
   if (tz && s.tazUsed < tz && p.hp > 0 && p.hp < p.maxHp * 0.25) {
     s.tazUsed++;
@@ -40,15 +52,30 @@ export function perkStep(s: GameScene, dt: number) {
   }
 }
 
-/** Temas hasarı çarpanı (Beni Kim Kovacak). */
+/** Temas hasarı çarpanı (Beni Kim Kovacak, Neyse). */
 export function perkCrowd(s: GameScene) {
+  const ny = lv(s, 'neyse'),
+    low = ny && s.p.hp < s.p.maxHp * 0.4 ? 1 - [0.2, 0.3, 0.4][ny - 1] : 1;
   const k = lv(s, 'kovacak');
-  if (!k) return 1;
+  if (!k) return low;
   const p = s.p;
   let n = 0;
   for (const e of s.en)
     if (!e.dead && Math.abs(e.x - p.x) < 50 && Math.abs(e.y - p.y) < 50 && ++n >= 8) break;
-  return n >= 8 ? 1 - [0.2, 0.3, 0.4][k - 1] : 1;
+  return (n >= 8 ? 1 - [0.2, 0.3, 0.4][k - 1] : 1) * low;
+}
+
+/** Vuruş anı: Sessize Al bildirimlere ×2, Okundu Cevap Yok, Rapor Ettim (sersemletme). Hasar çarpanı döner. */
+export function perkHit(s: GameScene, e: Enemy, wid: string) {
+  let m = 1;
+  if (NOTIFY.has(e.type)) {
+    if (wid === 'sessiz') m *= 2;
+    const o = lv(s, 'okundu');
+    if (o) m *= 1 + 0.3 * o;
+  }
+  const r = lv(s, 'rapor');
+  if (r && s.rng.next() < [0.08, 0.14, 0.2][r - 1]) e.stun = Math.max(e.stun, 0.6);
+  return m;
 }
 
 /** Hotfix: bu vuruş kritik mi? */

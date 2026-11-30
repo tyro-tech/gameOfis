@@ -3,7 +3,7 @@
     "lakap": "Ice Latte Pınar",
     "name": "Pınar · yeni mezun (23)",
     "spr": "pinar",
-    "hp": 110,
+    "hp": 124,
     "spd": 62,
     "start": "latte",
     "xpMul": 1.1,
@@ -28,20 +28,20 @@
     "lakap": "Demirbaş İbrahim",
     "name": "İbrahim · kıdemli yazılımcı (41)",
     "spr": "ibo",
-    "hp": 120,
+    "hp": 112,
     "spd": 54,
     "start": "legacy",
     "xpMul": 1,
     "dmgTaken": 0.9,
-    "cdMul": 0.87,
-    "txt": "Orta hızlı, en dayanıklı. Başlangıç: Legacy Kod. Silahları %13 daha sık çalışır: sistemi o yazdı.",
+    "cdMul": 0.92,
+    "txt": "Orta hızlı, dayanıklı. Başlangıç: Legacy Kod. Silahları %8 daha sık çalışır: sistemi o yazdı.",
     "q": "\"Ben demirbaşım. Zimmetimde bütün şirket var.\""
   },
   "serkan": {
     "lakap": "Hallederiz Serkan",
     "name": "Serkan · danışman, 3. yıl (27)",
     "spr": "serkan",
-    "hp": 110,
+    "hp": 118,
     "spd": 66,
     "start": "kartvizit",
     "start2": "hallederiz",
@@ -50,5 +50,29 @@
     "magnet": 1.4,
     "txt": "Hızlı. Başlangıç: Kartvizit + \"Hallederiz\" (yalnızca onda). Puanları %40 uzaktan kapar, +%10 XP.",
     "q": "\"Abi sen hiç dert etme, hallederiz.\""
+  },
+  "hale": {
+    "lakap": "Neyse Hale",
+    "name": "Hale · hayattan bıkmış (31)",
+    "spr": "hale",
+    "hp": 118,
+    "spd": 56,
+    "start": "sessiz",
+    "xpMul": 1.05,
+    "dmgTaken": 0.85,
+    "txt": "Yavaş. Başlangıç: Sessize Al. Bildirim düşmanları (grup, reply-all, toplantı, \"bir dakika\") ona hasar veremez.",
+    "q": "\"Toplantıdayım. Ruhen değil.\""
+  },
+  "huseyin": {
+    "lakap": "Kurumsal Hüseyin",
+    "name": "Hüseyin · birim müdürü (40)",
+    "spr": "huseyin",
+    "hp": 125,
+    "spd": 58,
+    "start": "grup",
+    "xpMul": 1,
+    "dmgTaken": 0.95,
+    "txt": "Orta hızlı. Başlangıç: Gruba Yaz. Her şeyi gördü: dondurma ve yavaşlatma ona işlemez.",
+    "q": "\"Gruba attım. Bilginize.\""
   }
 }

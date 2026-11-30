@@ -111,7 +111,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
 
-**Güç dengesi (2026-11-30):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm (puan): Pınar 0,76 · Mahmut 0,74 · İbrahim 0,81 · Serkan 0,83 (±%6). Normal zorlukta dördü de 8/8 kazanıyor. Mahmut en çok hayatta kalan ama en az deviren (tank); Serkan en hızlı terfi eden.
+**Güç dengesi (2026-11-30, 6 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,82 · Mahmut 0,71 · İbrahim 0,79 · Serkan 0,77 · Hale 0,73 · Hüseyin 0,79 (±%7). Mahmut en çok hayatta kalan ama en az deviren (tank); Serkan en hızlı terfi alan; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz.
 
 **Ice Latte Pınar · Yeni mezun (23)**
 
@@ -139,6 +139,20 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Pasif:** "Sistemi O Yazdı": silahları %13 daha sık çalışır. 120 can (en dayanıklı), hasarın %10'unu almaz.
 - **Oyun tarzı:** Yol çizen, düşmanı kendi kodunun içine çeken oyuncu için.
 - **Replikleri:** "Ona dokunmayın. Neden çalıştığını ben de bilmiyorum.", "Bu bir bug değil, feature.", "Cuma deploy yapılmaz."
+
+**Neyse Hale · Hayattan bıkmış (31)** (2026-11-30'da oynanabilir; 3 Fesih'te açılır)
+
+- **Görünüm:** Bol gri hırka, siyah balıkçı yaka, uzun düz kahve saç, büyük siyah kulaklık, yorgun göz altları, elde kocaman soğumuş kahve kupası.
+- **Silah:** Sessize Al (yalnız onda): etrafına mor sessize alma dalgası; hasar + yavaşlatma, bildirim düşmanlarına ×2.
+- **Pasif:** Bildirim düşmanları (grup, reply-all, toplantı daveti, "bir dakika") ona hasar veremez. 118 can, hasarın %15'ini almaz, yavaş.
+- **Özel kartlar:** Okundu Cevap Yok (bildirimlere hasar), Neyse (az canda daha az hasar), Gürültü Önleyici Kulaklık (alan). Ulaşım: metro.
+
+**Kurumsal Hüseyin · Birim müdürü (40)** (2026-11-30'da oynanabilir; 8 mesaide açılır)
+
+- **Görünüm:** Serkan'ın müdür olmuş kurumsal hâli: dar gri takım, beyaz gömlek, bordo kravat, geriye taranmış saç (şakaklar kır), önde telefon (her şeyi gruba yazar), arka elde ısıtılmış tütün cihazı (marka yok), terasta mola.
+- **Silah:** Gruba Yaz (yalnız onda): mesaj düşmandan düşmana iletilir, her iletilişte hasar %15 büyür.
+- **Pasif:** Dondurma ve yavaşlatma işlemez ("bir dakikan var mı", kıdemli alanı, böcekler). 125 can.
+- **Özel kartlar:** Herkesi Etiketle (+kişi), Teras Molası (20 sn'de can), Rapor Ettim (sersemletme). Ulaşım: şirket arabası, trafik (oynanabilir yolculuk yok, panel).
 
 **Hallederiz Serkan · Danışman, 3. yıl (27)**
 

@@ -345,6 +345,61 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
+  // Sessize Al (yalnızca Neyse Hale): etrafına mor sessize alma dalgası — hasar, yavaşlatma; bildirimlere ×2
+  sessiz(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const R = num(W.r, i) * p.areaMul;
+    let any = false;
+    s.query(p.x, p.y - 8, R, (e) => {
+      any = true;
+      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, id, true);
+      if (!e.boss) e.slow = Math.max(e.slow, 1.4);
+    });
+    s.addFx({ k: 'ring', x: p.x, y: p.y - 6, R, T: 0.45, c: 0xb48cff });
+    if (any) Audio.sfx('zap');
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Gruba Yaz (yalnızca Kurumsal Hüseyin): mesaj düşmandan düşmana iletilir, her iletilişte hasar %15 büyür
+  grup(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    let cur: Enemy | null = s.nearest(p.x, p.y, 1, 140)[0] ?? null;
+    if (!cur) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    const pts: [number, number][] = [[p.x, p.y - 12]],
+      seen = new Set<Enemy>(),
+      hops = num(W.j, i) + (s.perks.etiketle ?? 0);
+    let dmg = num(W.dmg, i);
+    for (let j = 0; j < hops && cur; j++) {
+      seen.add(cur);
+      pts.push([cur.x, cur.y - 8]);
+      s.hit(cur, dmg, 0, 0, id);
+      dmg *= 1.15;
+      let nb: Enemy | null = null,
+        bd = 80 * 80;
+      for (const o of s.en) {
+        if (o.dead || seen.has(o)) continue;
+        const d = (o.x - cur.x) ** 2 + (o.y - cur.y) ** 2;
+        if (d < bd) {
+          bd = d;
+          nb = o;
+        }
+      }
+      cur = nb;
+    }
+    s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.3, pts });
+    Audio.sfx('zap');
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
   // Kaşe Damgası: ekrandaki rastgele düşmanlara RED damgası + sersemletme
   kase(s, id, i) {
     const W = WD[id],

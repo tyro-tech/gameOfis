@@ -354,5 +354,65 @@
       "Hallettim. Kimse görmedi ama hallettim.",
       "Bir tane. Sunumda on yazarız."
     ]
+  },
+  "hale": {
+    "start": ["09:00. Neyse.", "Geldim. Fiziksel olarak.", "Kulaklık takılı. Gün başlayabilir."],
+    "lvl": ["Terfi. Neyse.", "Unvan değişti. Ben değişmedim.", "Bir basamak daha. Asansör yok mu?"],
+    "evo": ["Evrildim. Yorgunluk da evrildi.", "Daha güçlü. Aynı derecede isteksiz."],
+    "hurt": ["Acıdı. Neyse.", "Bunu da sessize alıyorum.", "Okudum. Cevap vermeyeceğim."],
+    "low": ["Ruhen zaten yoktum.", "Bir mola. Kalıcı bir mola.", "Bugünlük bu kadar. Saat kaç?"],
+    "crowd": ["Bu kadar insan. Hepsi bir şey istiyor.", "Kalabalık. Sessize alındı."],
+    "idle": ["Durdum. Kimse fark etmedi. İyi.", "Burada değilim. Teknik olarak buradayım."],
+    "streak": ["Verimli görünüyorum. Yanlış anlamayın.", "Bu kadar iş. Kimse teşekkür etmesin."],
+    "boss": ["Toplantıdayım. Ruhen değil.", "Kameramı kapatıyorum.", "Buna da \"acil\" denmiştir."],
+    "bossdown": ["Bitti. Neyse.", "Kazandım. Maili yarın okurum."],
+    "late": ["17:30. Çantam 09:01'den beri hazır.", "Son yarım saat. Durumum: meşgul."],
+    "cay": ["Çay. Tek dürüst ilişki.", "Murat Bey, sağ olun. Sessizce."],
+    "simit": ["Simit. Konuşmuyor. Mükemmel."],
+    "mail": ["Hepsini okundu yaptım. Gerisi kader."],
+    "zarf": ["Zarf. Açmayacağım. Sürpriz kalsın."],
+    "first": ["Bir ticket kapandı. Bin tane kaldı.", "İlk iş bitti. Kimseye söylemeyin."],
+    "ev_wa": ["Grup sessizde. 2019'dan beri."],
+    "ev_mail": ["Reply-all. Ben yokum, bilginize."],
+    "ev_toplanti": ["Davet geldi. Reddet tuşu bir yerde."],
+    "ev_halka": ["Etrafım sarıldı. Gene de sessizdeyim."],
+    "ev_murat": ["Murat Bey geldi. Tek iyi haber."],
+    "ev_dakika": ["Bir dakikam yok. Hiç olmadı."],
+    "ev_yalaka": ["Yalakalar. Sesleri bile yorucu."],
+    "ev_bot": ["Bot benim yerime çalışsın. Lütfen."]
+  },
+  "huseyin": {
+    "start": [
+      "Günaydın. Gruba attım: geldim.",
+      "Toplantı 09:15. Bilginize.",
+      "Terasta bir tane, sonra mesai."
+    ],
+    "lvl": ["Terfi. Gruba attım bile.", "Unvan yükseldi. Grup adminliği de.", "Üst yönetim bilgilendirildi."],
+    "evo": ["Süreç iyileştirildi. Raporu geliyor.", "Yeni yapılanma. Ben üstteyim."],
+    "hurt": ["Bunu tutanağa geçiriyorum.", "Ekran görüntüsü aldım.", "Bu, üst yönetime gidecek."],
+    "low": [
+      "Terasa çıkmam lazım. Acil.",
+      "Durum kritik. Gruba yazıyorum.",
+      "Toplantıyı erteleyelim. Beni de."
+    ],
+    "crowd": ["Herkes burada. Toplantı odası değil ama.", "Kalabalık. Herkesi etiketliyorum."],
+    "idle": ["Bekliyorum. Aksiyon alan olacak mı?", "Takipteyim. Sadece takipteyim."],
+    "streak": ["Rakamlar iyi. Sunuma koyun.", "KPI'lar yeşil. Gruba attım."],
+    "boss": ["Müdürüm, hoş geldiniz. Slayt hazır.", "Bunu terasta konuşalım.", "Gündem maddesi: bu."],
+    "bossdown": ["Konu kapandı. Tutanağı atıyorum.", "Halledildi. Gruba bilgi verildi."],
+    "late": ["17:45. Sabah toplantısı daveti gitti.", "Mesai bitiyor. Takip maili hazır."],
+    "cay": ["Murat, çayı terasa getir.", "Çay geldi. Toplantıya başlayalım."],
+    "simit": ["Simit. Bütçe kalemi: temsil."],
+    "mail": ["Hepsine \"takipteyim\" yazdım."],
+    "zarf": ["Zarf. Gruba fotoğrafını attım."],
+    "first": ["İlk ticket kapandı. Gruba yazdım.", "Bir iş bitti. Raporu öğlene."],
+    "ev_wa": ["Bu grubun admini benim. Sessiz olun."],
+    "ev_mail": ["Reply-all. Kim başlattı? Öğreneceğim."],
+    "ev_toplanti": ["Toplantıyı ben düzenledim. Gelin."],
+    "ev_halka": ["Herkes etrafımda. Liderlik bu."],
+    "ev_murat": ["Murat geldi. Terasa gidiyoruz."],
+    "ev_dakika": ["Bir dakikam var. Toplantı odası 3."],
+    "ev_yalaka": ["Yalakalar. Eskiden ben de… neyse."],
+    "ev_bot": ["Bot mu? Raporunu kim yazacak?"]
   }
 }

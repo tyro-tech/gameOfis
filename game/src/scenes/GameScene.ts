@@ -42,7 +42,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech, readTime } from '../systems/speech';
-import { perkCrit, perkCrowd, perkKill, perkStep } from '../systems/perks';
+import { perkCrit, perkCrowd, perkHit, perkKill, perkStep } from '../systems/perks';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
@@ -76,6 +76,8 @@ import {
  * - `render()` her karede bir kez: sprite konumları, efekt çizimi. Level-up açıkken step çağrılmaz, dünya donar.
  * - Fizik motoru yok: grid + itme (ADR 0002).
  */
+/** bildirim düşmanları (Neyse Hale'ye dokunamaz, Sessize Al iki kat vurur, Okundu Cevap Yok) */
+export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
 export interface Enemy {
   type: string;
   /** IT kadrosu rolü (zombi çeşitleri; art/roster.ts) */
@@ -255,6 +257,7 @@ export class GameScene extends Phaser.Scene {
   perks: Record<string, number> = {};
   storyT = 0;
   sinirT = 0;
+  terasT = 20;
   tazUsed = 0;
   /** Fatura Kes: gün içinde biriken ek prim (₺) */
   bonusPay = 0;
@@ -370,6 +373,7 @@ export class GameScene extends Phaser.Scene {
       perks: {},
       storyT: 0,
       sinirT: 0,
+      terasT: 20,
       tazUsed: 0,
       bonusPay: 0,
       title: careerTitle(this.persona, 1),
@@ -538,7 +542,7 @@ export class GameScene extends Phaser.Scene {
       (P.magnet ?? 1) *
       (m === 'network' ? 1.4 : 1) *
       (1 + 0.3 * K('network'));
-    p.areaMul = (1 + 0.12 * L('monitor')) * (1 + 0.15 * K('zaman'));
+    p.areaMul = (1 + 0.12 * L('monitor')) * (1 + 0.15 * K('zaman')) * (1 + 0.15 * K('kulaklik'));
     // 1.12: tüm karakterlere temel hasar artışı (Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
     p.dmgMul =
       1.12 *
@@ -894,6 +898,7 @@ export class GameScene extends Phaser.Scene {
     let d = dmg * this.p.dmgMul * (0.9 + this.rng.next() * 0.2);
     const crit = perkCrit(this);
     if (crit) d *= 2;
+    d *= perkHit(this, e, wid);
     const armor = ED[e.type].armor;
     if (armor && !(e.stun > 0)) {
       d *= armor;
@@ -1113,7 +1118,7 @@ export class GameScene extends Phaser.Scene {
       const sm =
         (this.rule === 'sal' && this.t < 200 ? 0.85 : 1) *
         (this.kAura ? 0.7 : 1) *
-        this.bugSlow *
+        (this.persona === 'huseyin' ? 1 : this.bugSlow) *
         (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1);
       p.x += ix * p.spd * sm * dt;
       p.y += iy * p.spd * sm * dt;
@@ -1310,21 +1315,23 @@ export class GameScene extends Phaser.Scene {
         cd = Math.hypot(p.x - e.x, (p.y - e.y) * 1.4);
       // kıdemli: "biz bu işi böyle yapıyoruz" alanı seni yavaşlatır
       if (D.aura && cd < D.aura) {
-        kAura = true;
+        kAura = this.persona !== 'huseyin'; // Kurumsal Hüseyin: kıdemli alanı işlemez
         if ((e.auT ?? 0) <= this.rt && this.rng.next() < 0.02) {
           e.auT = this.rt + 6;
           this.enemySay(e, 'Biz bu işi böyle yapıyoruz.');
         }
       }
       if (cd < e.r + 6 && D.bug === 'kene') tryLatch(this, e);
-      if (cd < e.r + 6 && e.dmg > 0) {
+      // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
+      const muted = this.persona === 'hale' && NOTIFY.has(e.type);
+      if (cd < e.r + 6 && e.dmg > 0 && !muted) {
         touch += e.dmg;
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;
         }
         // "Bir dakikan var mı?": değince yarım saniye dondurur (aynı düşman 2,5 sn'de bir)
-        if (D.freeze && (e.fz ?? 0) <= this.rt) {
+        if (D.freeze && (e.fz ?? 0) <= this.rt && this.persona !== 'huseyin') {
           e.fz = this.rt + 2.5;
           p.freeze = 0.5;
           this.enemySay(e, 'Bir dakikan var mı?');
