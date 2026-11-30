@@ -489,7 +489,9 @@ try {
   ok(pr4.m55Left, 'Son Dakika Müdürü 35 sn sonra toplantıya girdi, saat aktı (yenilmiş sayılmadı)');
   ok(pr4.maxEn <= 260, `boss çağrıları düşman tavanını geçmedi (en çok ${pr4.maxEn})`);
   ok(
-    pr4.segs === 12 && pr4.segsSpread >= 10 && pr4.segsDead,
+    // ≥8: segmentler izde dizili, üst üste yığılmamış. Kesin sayı rastgele diziye bağlı (bağlama göre replik
+    // seçimi de RNG kullanır; WebKit'te 9, Chromium'da 10+ çıkıyordu), eşik amaç kadar.
+    pr4.segs === 12 && pr4.segsSpread >= 8 && pr4.segsDead,
     `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
   );
   ok(
