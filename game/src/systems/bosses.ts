@@ -11,7 +11,7 @@ import type { Enemy, GameScene } from '../scenes/GameScene';
  * | Boss | Davranış |
  * | --- | --- |
  * | Yemekhane Kuyruğu (12:00) | 12 segment (Çarşamba 24) başın yolunu takip eder; baş ölünce segmentler de gider |
- * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 22 hasar |
+ * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 17 hasar |
  * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
  * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
  * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 5 sn'de bir 3 toplantı daveti |
@@ -124,6 +124,9 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
     }
   }
 }
+
+/** Performans Müdürü bandının hasarı (denetim 2026-11-30: 22'de alınan tüm hasarın %34–40'ı bu banttandı). */
+export const BAND_DMG = 17;
 
 /** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
 export const M55_MAX = 35;
@@ -346,7 +349,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
       b.hit = true;
       s.cameras.main.shake(200, 0.004);
       Audio.sfx('boom');
-      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(22, 'can');
+      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(BAND_DMG, 'can');
     }
   }
   s.bands = s.bands.filter((b) => b.t < b.T + 0.3);

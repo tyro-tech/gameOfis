@@ -433,7 +433,7 @@ try {
     G.step(dt);
     r.segsDead = ku.segs.every((s) => s.dead);
     clear();
-    // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 22 vurur
+    // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
     const can = boss('can');
     can.x = p.x + 100;
     can.spd = 0;
@@ -453,7 +453,7 @@ try {
       G.step(dt);
     }
     r.bandHit = +(hp - p.hp).toFixed(1);
-    r.bandHitExpected = +(22 * p.dtk).toFixed(1);
+    r.bandHitExpected = +(17 * p.dtk).toFixed(1);
     clear();
     // Bedo: aynı silahla 28 vuruştan sonra 12 sn bağışık
     const bd = boss('bedo');
@@ -495,7 +495,7 @@ try {
     pr4.fan === 5 && pr4.band >= 1,
     `Performans Müdürü: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`,
   );
-  ok(pr4.bandHit === pr4.bandHitExpected, `bant 22 hasar vurdu (${pr4.bandHit} = ${pr4.bandHitExpected})`);
+  ok(pr4.bandHit === pr4.bandHitExpected, `bant 17 hasar vurdu (${pr4.bandHit} = ${pr4.bandHitExpected})`);
   ok(pr4.bedoImmune && pr4.bedoOther, 'Bedo 28 vuruştan sonra o silaha bağışık, başka silaha değil');
   ok(
     pr4.gm.wind && pr4.gm.dash && pr4.gm.weekend,
