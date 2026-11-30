@@ -52,13 +52,22 @@ for (const K of STRESS)
           };
           let s = seed * 9301 + 49297;
           const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+          let evoOffer = 0,
+            evoTaken = 0,
+            perkPick = 0,
+            picks = 0;
           let hurt = 0,
             minHp = 1,
             f = 0,
             lastHp = p.hp;
           for (; f < 600 / dt && !G.over; f++) {
             if (G.choosing) {
-              G.choose(G.options[Math.floor(rnd() * G.options.length)]);
+              const o = G.options[Math.floor(rnd() * G.options.length)];
+              if (G.options.some((x) => x.kind === 'evo')) evoOffer++;
+              if (o.kind === 'evo') evoTaken++;
+              if (o.kind === 'perk') perkPick++;
+              picks++;
+              G.choose(o);
               continue;
             }
             // kaçış: 110 px içindeki düşmanlardan itme, yoksa en yakın puana git, hafif merkeze dönüş
@@ -130,6 +139,9 @@ for (const K of STRESS)
             hurt: Math.round(hurt),
             minHp: +minHp.toFixed(2),
             revUsed: p.revive,
+            evo: evoTaken,
+            evoOffer: evoOffer > 0,
+            perkShare: picks ? perkPick / picks : 0,
           };
         },
         [K, seed, FIGHT],
@@ -145,6 +157,10 @@ for (const r of res) {
     win: 0,
     stuck: 0,
     secs: [],
+    evo: 0,
+    evoRun: 0,
+    evoOff: 0,
+    perk: 0,
     t: 0,
     kills: 0,
     lv: 0,
@@ -160,6 +176,10 @@ for (const r of res) {
   a.n++;
   a.win += r.win ? 1 : 0;
   a.stuck += r.stuck ? 1 : 0;
+  a.evo += r.evo;
+  a.evoRun += r.evo > 0 ? 1 : 0;
+  a.evoOff += r.evoOffer ? 1 : 0;
+  a.perk += r.perkShare;
   a.secs.push(r.secs);
   a.t += r.t;
   a.kills += r.kills;
@@ -191,5 +211,9 @@ for (const [k, a] of Object.entries(agg))
     `${a.bk}/${a.bs}`,
     'bossHasar',
     Math.round(a.bd / a.n),
+    'evrim(run/teklif)',
+    `${a.evoRun}/${a.evoOff}`,
+    'özelKart',
+    `%${Math.round((100 * a.perk) / a.n)}`,
   );
 console.log('ERR', errs);

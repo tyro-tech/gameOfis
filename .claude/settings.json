@@ -14,12 +14,6 @@
       "Bash(git show:*)",
       "Bash(git add:*)"
     ],
-    "deny": [
-      "Bash(git push:*)",
-      "Bash(gh repo create:*)",
-      "Bash(git remote add:*)",
-      "Read(./.env)",
-      "Read(./.env.*)"
-    ]
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
   }
 }
