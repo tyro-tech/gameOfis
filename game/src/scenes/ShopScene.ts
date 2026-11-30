@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { iconImage } from '../ui/icons';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { UPG, type PersonaId } from '../data';
@@ -118,7 +119,7 @@ export class ShopScene extends Phaser.Scene {
         .rectangle(left, y, cw, RH - 6, 0x1e1a2b)
         .setOrigin(0)
         .setStrokeStyle(1, 0x3a3450);
-      const ic = this.add.text(left + 10, y + (RH - 6) / 2, u.icon, { fontSize: '22px' }).setOrigin(0, 0.5);
+      const ic = iconImage(this, id, left + 24, y + (RH - 6) / 2, 36, u.icon); // pixel ikon (ui/icons.ts)
       const nm = this.add.text(left + 44, y + ny, u.name, {
         fontFamily: FONT_BODY,
         fontSize: '14px',

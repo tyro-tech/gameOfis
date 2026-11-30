@@ -10,6 +10,7 @@ import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
 import { goMorning, toTitle } from '../systems/flow';
 import { EVO_LV } from '../systems/progression';
+import { iconImage } from '../ui/icons';
 
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -948,6 +949,30 @@ export class UIScene extends Phaser.Scene {
     if (o.kind === 'p' && !o.lv) return EVOS.some((v) => v.p === o.id && (w[v.w] ?? 0) >= EVO_LV && !w[v.to]);
     return false;
   }
+  /**
+   * Kart ikonu: silah/pasif/evrim/iyileştirme pixel ikon (ui/icons.ts, ×2); karaktere özel kart o karakterin
+   * mini portresi (kart "sana özel" olduğunu da söyler). Yoksa emoji.
+   */
+  private cardIcon(o: Option, x: number, y: number, emoji: string): Phaser.GameObjects.GameObject {
+    if (o.kind === 'perk') {
+      const P = PERSONA[this.g.persona],
+        fr = this.textures.getFrame('sp', `${P.spr}_idle_0`),
+        cw = Math.min(18, fr.realWidth),
+        cx = Math.max(0, Math.round(fr.realWidth / 2 - cw / 2) - 1),
+        c = this.add.container(x, y);
+      c.add(this.add.rectangle(0, 0, 40, 40, 0x1e1a2b).setStrokeStyle(2, 0x15171c));
+      c.add(
+        this.add
+          .image(-cx * 2 - cw, -18, 'sp', `${P.spr}_idle_0`)
+          .setOrigin(0)
+          .setCrop(cx, 0, cw, 18)
+          .setScale(2),
+      );
+      return c;
+    }
+    const id = o.kind === 'heal' ? (o.amt > 100 ? 'izin' : 'simit') : o.id;
+    return iconImage(this, id, x, y, 36, emoji);
+  }
   private cardInfo(o: Option): { icon: string; name: string; tag: string; desc: string; color: number } {
     if (o.kind === 'evo') {
       const v = EVOS.find((x) => x.to === o.id)!;
@@ -1033,7 +1058,7 @@ export class UIScene extends Phaser.Scene {
       if (o.kind === 'evo') bg.setStrokeStyle(3, 0xffffff);
       card.add([
         bg,
-        this.add.text(-cw / 2 + 14, 0, info.icon, { fontSize: '30px' }).setOrigin(0, 0.5),
+        this.cardIcon(o, -cw / 2 + 34, 0, info.icon),
         this.add.text(
           -cw / 2 + 62,
           -24,
@@ -1100,13 +1125,42 @@ export class UIScene extends Phaser.Scene {
     }
   }
   /** Mesai sonu: "MESAİ TUTANAĞI" ya da "FESİH BİLDİRİMİ" (prototipteki #over memo). */
-  /** Silah ve pasif ikonları + seviye (evrim ★). */
-  private kitLine() {
-    const g = this.g;
-    return [
-      ...Object.entries(g.w).map(([id, lv]) => `${WD[id].icon}${WD[id].evo ? '★' : lv}`),
-      ...Object.entries(g.pas).map(([id, lv]) => `${PD[id].icon}${lv}`),
-    ].join('  ');
+  /**
+   * Silah ve pasif envanteri: pixel ikon (×2) + seviye rozeti (evrim ★), satıra sığmazsa alt satıra.
+   * Denetim 2026-11-30: emoji dizisi etiketsizdi ("📠★ ne demek?").
+   */
+  private kitGrid(x: number, inner: number) {
+    const g = this.g,
+      items: [string, string, string][] = [
+        ...Object.entries(g.w).map(([id, lv]): [string, string, string] => [
+          id,
+          WD[id].icon,
+          WD[id].evo ? '★' : `${lv}`,
+        ]),
+        ...Object.entries(g.pas).map(([id, lv]): [string, string, string] => [id, PD[id].icon, `${lv}`]),
+      ],
+      T = 42,
+      per = Math.max(1, Math.floor(inner / T)),
+      c = this.add.container(x, 0);
+    items.forEach(([id, emoji, lv], i) => {
+      const cx = (i % per) * T + 18,
+        cy = Math.floor(i / per) * T + 18;
+      c.add(this.add.rectangle(cx, cy, 38, 38, 0x29233a).setStrokeStyle(1, 0x4a4262));
+      c.add(iconImage(this, id, cx, cy, 36, emoji));
+      c.add(
+        this.add
+          .text(cx + 17, cy + 17, lv, {
+            fontFamily: FONT_PIX,
+            fontSize: '12px',
+            color: lv === '★' ? '#ffa24d' : '#ffd84d',
+            stroke: '#15171c',
+            strokeThickness: 3,
+          })
+          .setOrigin(1, 1),
+      );
+    });
+    c.setSize(inner, Math.ceil(items.length / per) * T);
+    return c;
   }
 
   /** Mola ekranı — prototipteki #pause: "MOLA · saat", "Kahve molası", silahlar, Devam et / Ana menü (+ ses, titreşim). */
@@ -1125,9 +1179,9 @@ export class UIScene extends Phaser.Scene {
         .setOrigin(0)
         .setInteractive(),
     );
-    const parts: Phaser.GameObjects.Text[] = [];
+    const parts: (Phaser.GameObjects.Text | Phaser.GameObjects.Container)[] = [];
     let y = 18;
-    const put = (o: Phaser.GameObjects.Text, gap = 6) => {
+    const put = (o: Phaser.GameObjects.Text | Phaser.GameObjects.Container, gap = 6) => {
       o.setY(y);
       parts.push(o);
       y += o.height + gap;
@@ -1150,10 +1204,7 @@ export class UIScene extends Phaser.Scene {
       }),
       12,
     );
-    put(
-      this.add.text(left, 0, this.kitLine(), { fontSize: '14px', color: ink, wordWrap: { width: inner } }),
-      14,
-    );
+    put(this.kitGrid(left, inner), 14);
     // ses ve titreşim (telefonda oyun içinden kapatılabilsin)
     const toggles = this.add.text(left, y, '', {
       fontFamily: FONT_BODY,
@@ -1206,7 +1257,7 @@ export class UIScene extends Phaser.Scene {
     const ink = COL.paperInk,
       parts: Phaser.GameObjects.GameObject[] = [];
     let y = 18;
-    const put = (o: Phaser.GameObjects.Text, gap = 6) => {
+    const put = <T extends Phaser.GameObjects.Text | Phaser.GameObjects.Container>(o: T, gap = 6) => {
       o.setY(y);
       parts.push(o);
       y += o.height + gap;
@@ -1286,8 +1337,7 @@ export class UIScene extends Phaser.Scene {
       10,
     );
     // kit
-    const kit = this.kitLine();
-    put(this.add.text(left, 0, kit, { fontSize: '14px', color: ink, wordWrap: { width: inner } }), 14);
+    put(this.kitGrid(left, inner), 14);
     const bh = y + 124;
     const top = Math.max(12 + insets().top, (H - bh) / 2);
     const paper = this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0);
