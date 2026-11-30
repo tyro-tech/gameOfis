@@ -468,6 +468,15 @@ export function patchLooks() {
       b.r(15, 17 + y, 2, 5, o.tie);
       b.s(15, 17 + y, o.tieK || o.jacketS);
     }
+    if (o.belly) {
+      // göbek: ceket önde ve yanda taşar (kebapçı usta)
+      b.r(19, 18 + y, 3, 7, o.jacket);
+      b.r(22, 19 + y, 1, 5, o.jacketS);
+      b.r(10, 18 + y, 2, 7, o.jacket);
+      b.r(10, 19 + y, 1, 5, o.jacketS);
+      b.r(13, 25 + y, 8, 1, o.jacketS);
+    }
+    if (o.scarf) b.r(14, 16 + y, 5, 1, o.scarf); // boyun mendili
     if (o.apron) {
       b.r(13, 19 + y, 7, 6, '#f4f1ea');
       b.s(13, 18 + y, '#f4f1ea');
@@ -533,6 +542,16 @@ export function patchLooks() {
       b.s(25, 19 + y, '#e23a5a');
       b.s(25, 18 + y, '#ff7d8e');
       b.r(21, 20 + y, 2, 2, o.skin);
+    } else if (h === 'knife') {
+      // havaya kalkmış uzun döner bıçağı: geniş çelik, parlak ağız, ahşap sap
+      // baştan ayrı dursun diye sağda ve yukarıda
+      line(b, 19, 17 + y, 24, 13 + y, o.jacket, 2);
+      b.r(26, 1 + y, 3, 10, '#b2b6c1');
+      b.r(26, 1 + y, 1, 10, '#e4e7ee');
+      b.s(28, 1 + y, '#7a7e8a');
+      b.r(26, 11 + y, 3, 3, '#4a2a12');
+      b.s(27, 12 + y, '#d4b060');
+      b.r(24, 12 + y, 2, 2, o.skin);
     } else if (h === 'laptop') {
       line(b, 18, 17 + y, 21, 21 + y, o.jacket, 2);
       b.r(20, 21 + y, 10, 1, '#9aa6b8');
@@ -549,7 +568,12 @@ export function patchLooks() {
       hy = 4 + y;
     blob(b, hx, hy, 11, 11, o.skin);
     b.r(hx + 2, hy + 10, 7, 1, o.skinS);
-    if (o.hair === 'net') {
+    if (o.hair === 'kep') {
+      // beyaz aşçı kepi (kısa, düz üstlü)
+      b.r(hx, hy - 3, 11, 4, '#f4f1ea');
+      b.r(hx + 1, hy - 4, 9, 1, '#f4f1ea');
+      b.r(hx, hy, 11, 1, '#c9c9c9');
+    } else if (o.hair === 'net') {
       blob(b, hx, hy - 1, 11, 4, '#f4f1ea');
       b.s(hx + 3, hy, '#c9c9c9');
       b.s(hx + 6, hy, '#c9c9c9');
@@ -589,9 +613,18 @@ export function patchLooks() {
       b.s(hx + 8, hy + 5, C.dark);
       b.s(hx + 5, hy + 5, C.dark);
     }
-    if (o.must) b.r(hx + 7, hy + 7, 4, 1, o.must);
-    if (o.smile) b.r(hx + 7, hy + 8, 3, 1, C.lip);
-    else b.r(hx + 7, hy + 8, 2, 1, C.mouth);
+    if (o.cheek) b.s(hx + 9, hy + 6, o.cheek);
+    if (o.mustBig) {
+      // gür pos bıyık: 6 px, iki sıra, uçları sarkık; ağız altta küçük
+      b.r(hx + 5, hy + 7, 6, 2, o.mustBig);
+      b.s(hx + 5, hy + 9, o.mustBig);
+      b.s(hx + 10, hy + 9, o.mustBig);
+      b.r(hx + 7, hy + 9, 2, 1, C.mouth);
+    } else {
+      if (o.must) b.r(hx + 7, hy + 7, 4, 1, o.must);
+      if (o.smile) b.r(hx + 7, hy + 8, 3, 1, C.lip);
+      else b.r(hx + 7, hy + 8, 2, 1, C.mouth);
+    }
   }
   function rebuild(key, o) {
     SP[key] = walkLegs.map((w) => {
@@ -644,16 +677,21 @@ export function patchLooks() {
     hairH: '#8a5a3e',
     smile: 1,
   });
+  // Yemekhane Kuyruğu'nun başı: kebapçı usta (Cenk 2026-11-30): şişko, pos bıyıklı amca, elinde döner bıçağı
   rebuild('kuyruk', {
-    skin: C.zskin,
-    skinS: C.zskinS,
+    skin: '#e2a27a',
+    skinS: '#c07e5a',
     jacket: '#f4f1ea',
     jacketS: '#c9c9c9',
-    pants: '#5c6270',
+    pants: '#3a3f4a',
     shoe: C.dark,
-    hold: 'tray',
-    hair: 'net',
-    eyes: 'zombie',
+    hold: 'knife',
+    hair: 'kep',
+    belly: 1,
+    scarf: '#d63a52',
+    mustBig: '#241d26',
+    cheek: '#e8846a',
+    brow: '#241d26',
   });
   rebuild('guard', {
     skin: '#e2b08c',

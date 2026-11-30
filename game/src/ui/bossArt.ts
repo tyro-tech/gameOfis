@@ -21,7 +21,6 @@ const ORANGE: Ramp = ['#5e2a08', '#a8500f', '#e07a22', '#ffb060'];
 const WHITE: Ramp = ['#8f949f', '#c8ccd4', '#eceef2', '#ffffff'];
 const STEEL: Ramp = ['#2a2e36', '#555b66', '#8a919d', '#c6ccd6'];
 const SHADOWPPL: Ramp = ['#0b0910', '#15111c', '#1f1a29', '#2b2438'];
-const YELLOW: Ramp = ['#6b5208', '#b8900f', '#e6c02a', '#ffe680'];
 const PAPER: Ramp = ['#8a8270', '#c9c0a8', '#efe8d6', '#fffbef'];
 const SCREEN: Ramp = ['#05070c', '#0b1018', '#121a26', '#1c2838'];
 
@@ -286,66 +285,110 @@ function m55(): Bust {
   return { canvas: p.render(), eyes };
 }
 
+/**
+ * Yemekhane Kuyruğu'nun başı: kebapçı usta (Cenk 2026-11-30: "şişko, pos bıyıklı, tam bir amca; elinde döner
+ * bıçağı"). Beyaz aşçı ceketi ve kep, kırmızı boyun mendili, göbek, gür pos bıyık, al yanaklar, havada uzun
+ * döner bıçağı; arkada sıra bekleyen kuyruk.
+ */
 function kuyruk(): Bust {
   const p = new Pix(BUST_W, BUST_H);
-  // arkada kuyruk: koyu baş siluetleri, sırayla küçülen
+  // arkada kuyruk: koyu baş siluetleri
   const ppl = p.region(SHADOWPPL);
   for (const [x, y, r] of [
-    [6, 34, 6],
-    [58, 34, 6],
-    [11, 26, 5],
-    [53, 26, 5],
+    [5, 34, 6],
+    [59, 36, 6],
+    [10, 25, 5],
+    [56, 27, 5],
   ] as [number, number, number][]) {
     p.ellipse(ppl, x, y, r, r + 1);
     p.rect(ppl, x - r - 1, y + r, r * 2 + 2, 30);
   }
-  const apron = p.region(WHITE);
-  p.poly(apron, [
-    [4, 72],
-    [6, 60],
-    [14, 52],
-    [26, 49],
-    [38, 49],
-    [50, 52],
-    [58, 60],
-    [60, 72],
+  // gövde: geniş omuzlar + göbek (beyaz aşçı ceketi)
+  const coat = p.region(WHITE);
+  p.poly(coat, [
+    [0, 72],
+    [2, 58],
+    [10, 50],
+    [24, 47],
+    [40, 47],
+    [54, 50],
+    [62, 58],
+    [64, 72],
   ]);
-  const strap = p.region(YELLOW, { flat: true });
-  p.rect(strap, 22, 50, 3, 22).rect(strap, 39, 50, 3, 22);
-  head(p, SKIN);
-  // bone (file): beyaz şişkin başlık + nokta deseni
+  p.ellipse(coat, 32, 68, 25, 11); // göbek
+  // ceket düğmeleri (çift sıra)
+  p.dots('#9aa0ab', [
+    [27, 55],
+    [37, 55],
+    [27, 61],
+    [37, 61],
+    [27, 67],
+    [37, 67],
+  ]);
+  // boyun: kalın, iki katlı çene
+  const neck = p.region(SKIN);
+  p.rect(neck, 25, 40, 14, 9);
+  // kırmızı boyun mendili (düğüm önde)
+  const scarf = p.region(RED);
+  p.poly(scarf, [
+    [22, 47],
+    [42, 47],
+    [38, 52],
+    [26, 52],
+  ]);
+  p.ellipse(scarf, 32, 53, 3, 3);
+  // geniş, yuvarlak yüz + gıdı
+  const ears = p.region(SKIN);
+  p.ellipse(ears, 17, 29, 3, 4).ellipse(ears, 47, 29, 3, 4);
+  const face = p.region(SKIN);
+  p.ellipse(face, 32, 28, 15, 15);
+  p.ellipse(face, 32, 41, 11, 5); // gıdı
+  // beyaz kep (kısa, düz üstlü)
   const cap = p.region(WHITE);
-  p.ellipse(cap, 32, 15, 16, 8).rect(cap, 17, 15, 30, 5);
-  for (let x = 20; x < 46; x += 4) p.dot(x, 13, '#c8ccd4').dot(x + 2, 16, '#c8ccd4');
-  p.line('#e6c02a', 17, 20, 46, 20);
-  const eyes = angryEyes(p, '#3a2f3a');
+  p.rect(cap, 18, 8, 28, 8).ellipse(cap, 32, 9, 14, 4);
+  p.line('#c8ccd4', 18, 15, 45, 15);
+  const eyes = angryEyes(p, '#2a1d18');
+  // iri burun
+  const nz = p.region(SKIN);
+  p.ellipse(nz, 32, 31, 3, 3);
   nose(p, '#a8604a');
-  // bağıran ağız (açık)
+  // al yanaklar
+  p.dots('#e8846a', [
+    [22, 33],
+    [23, 33],
+    [41, 33],
+    [42, 33],
+    [22, 34],
+    [42, 34],
+  ]);
+  // gür pos bıyık: kalın, uçları aşağı sarkık
+  const must = p.region(DARKHAIR);
+  p.ellipse(must, 32, 36, 10, 3);
+  p.rect(must, 21, 36, 3, 5).rect(must, 40, 36, 3, 5);
+  // bıyığın altında bağıran ağız
   const mouth = p.region(['#2a0a10', '#4a0f1a', '#6e1a26', '#8e2433'], { flat: true });
-  p.ellipse(mouth, 32, 39, 5, 3);
+  p.ellipse(mouth, 32, 41, 4, 2);
   p.dots('#f4f1e8', [
-    [29, 37],
-    [30, 37],
-    [34, 37],
-    [35, 37],
+    [30, 40],
+    [34, 40],
   ]);
-  p.dots('#ff7d8e', [
-    [31, 41],
-    [32, 41],
-    [33, 41],
+  // havaya kalkmış uzun döner bıçağı (sağ elde): geniş çelik, parlak ağız, ahşap sap
+  const blade = p.region(SILVER);
+  p.poly(blade, [
+    [49, 4],
+    [55, 7],
+    [55, 40],
+    [49, 40],
   ]);
-  // havaya kalkmış kepçe (sağ elde)
-  const ladle = p.region(STEEL);
-  p.rect(ladle, 50, 18, 2, 30);
-  p.ellipse(ladle, 51, 14, 6, 4);
+  p.line('#ffffff', 49, 6, 49, 39); // keskin ağız parıltısı
+  const handle = p.region(['#2a1608', '#4a2a12', '#6e4220', '#8e5a30']);
+  p.rect(handle, 50, 40, 4, 8);
+  p.dots('#d4b060', [
+    [51, 42],
+    [51, 45],
+  ]); // perçin
   const hand = p.region(SKIN);
-  p.ellipse(hand, 51, 50, 4, 4);
-  // kepçeden damlayan fasulye
-  p.dots('#c0582a', [
-    [48, 19],
-    [54, 20],
-    [55, 23],
-  ]);
+  p.ellipse(hand, 52, 49, 5, 4);
   return { canvas: p.render(), eyes };
 }
 
