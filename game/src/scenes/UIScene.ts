@@ -9,6 +9,7 @@ import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
 import { goMorning, toTitle } from '../systems/flow';
+import { EVO_LV } from '../systems/progression';
 
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -104,7 +105,7 @@ export class UIScene extends Phaser.Scene {
     this.shownTitle = this.g.title;
     this.pcol = parseInt((PCOL[this.g.persona] ?? '#ffd84d').slice(1), 16);
     // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
-    this.add.rectangle(0, 0, W, HUD_H + sa.top, 0x0e0c16, 0.82).setOrigin(0);
+    this.add.rectangle(0, 0, W, HUD_H + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
     this.add.rectangle(0, HUD_H + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
     const hud0 = this.children.list.length;
     this.buildHud(W, sa.top);
@@ -143,7 +144,7 @@ export class UIScene extends Phaser.Scene {
           fontStyle: '700',
           color: COL.postit,
           backgroundColor: '#00000099',
-          padding: { x: 10, y: 6 },
+          padding: { x: 14, y: 14 }, // ≥44 px dokunma alanı
         })
         .setOrigin(1, 0)
         .setInteractive({ useHandCursor: true })
@@ -240,7 +241,12 @@ export class UIScene extends Phaser.Scene {
       .rectangle(W - M, 9, 38, 34, 0x2a2438, 1)
       .setOrigin(1, 0)
       .setStrokeStyle(1, 0x4a4260)
-      .setInteractive({ useHandCursor: true });
+      // dokunma alanı 44×44 (görsel 38×34; denetim 2026-11-30: 44 px altı dokunma alanları)
+      .setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(-3, -5, 44, 44),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
     pb.on('pointerup', () => this.g.pause());
     this.add
       .text(W - M - 19, 26, 'II', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.ink })
@@ -932,6 +938,16 @@ export class UIScene extends Phaser.Scene {
       }),
     );
   }
+  /**
+   * Bu kart evrimi hazır eder mi (silah EVO_LV'ye çıkar ve pasifi var / pasif, EVO_LV'deki silahın eksiği)?
+   * Denetim 2026-11-30: evrim yolu yalnız kart metnindeydi, oyuncu evrime nasıl gideceğini görmüyordu.
+   */
+  private evoHint(o: Option) {
+    const { w, pas } = this.g;
+    if (o.kind === 'w') return EVOS.some((v) => v.w === o.id && !w[v.to] && o.lv + 1 >= EVO_LV && pas[v.p]);
+    if (o.kind === 'p' && !o.lv) return EVOS.some((v) => v.p === o.id && (w[v.w] ?? 0) >= EVO_LV && !w[v.to]);
+    return false;
+  }
   private cardInfo(o: Option): { icon: string; name: string; tag: string; desc: string; color: number } {
     if (o.kind === 'evo') {
       const v = EVOS.find((x) => x.to === o.id)!;
@@ -940,7 +956,7 @@ export class UIScene extends Phaser.Scene {
         name: 'EVRİM: ' + WD[o.id].name,
         tag: 'ALTIN',
         desc: `${WD[v.w].name} + ${PD[v.p].name}: ${WD[o.id].desc[0]}`,
-        color: 0xffc94d,
+        color: 0xffa24d,
       };
     }
     if (o.kind === 'w') {
@@ -1018,12 +1034,17 @@ export class UIScene extends Phaser.Scene {
       card.add([
         bg,
         this.add.text(-cw / 2 + 14, 0, info.icon, { fontSize: '30px' }).setOrigin(0, 0.5),
-        this.add.text(-cw / 2 + 62, -24, info.name + (info.tag ? `  ${info.tag}` : ''), {
-          fontFamily: FONT_BODY,
-          fontSize: '17px',
-          fontStyle: '800',
-          color: COL.paperInk,
-        }),
+        this.add.text(
+          -cw / 2 + 62,
+          -24,
+          info.name + (info.tag ? `  ${info.tag}` : '') + (this.evoHint(o) ? '  ⤴ EVRİM' : ''),
+          {
+            fontFamily: FONT_BODY,
+            fontSize: '17px',
+            fontStyle: '800',
+            color: COL.paperInk,
+          },
+        ),
         this.add.text(-cw / 2 + 62, 0, info.desc, {
           fontFamily: FONT_BODY,
           fontSize: '13.5px',
@@ -1041,7 +1062,7 @@ export class UIScene extends Phaser.Scene {
     // Özlük Hakları: Yeniden Değerlendir (run başına)
     if (this.g.rerolls > 0) {
       const rb = this.add
-        .text(W / 2, H * 0.33 + opts.length * 96 + 6, `🔄 Yeniden değerlendir (${this.g.rerolls})`, {
+        .text(W / 2, y0 + opts.length * 96 - 30, `🔄 Yeniden değerlendir (${this.g.rerolls})`, {
           fontFamily: FONT_BODY,
           fontSize: '15px',
           fontStyle: '700',
@@ -1053,6 +1074,29 @@ export class UIScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.g.reroll());
       c.add(rb);
+    }
+    // renk anahtarı (denetim: kart renkleri hiçbir yerde anlatılmıyordu)
+    {
+      const ly = y0 + opts.length * 96 - 30 + (this.g.rerolls > 0 ? 44 : 0),
+        keys: [string, string][] = [
+          ['silah', '#ffd84d'],
+          ['pasif', '#8fb8ff'],
+          ['özel', '#f2a7ff'],
+          ['evrim', '#ffa24d'],
+        ];
+      const items = keys.map(([t, col]) =>
+        this.add
+          .text(0, ly, `■ ${t}`, { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '700', color: col })
+          .setOrigin(0, 0.5),
+      );
+      const gap = 14,
+        tw = items.reduce((a, t) => a + t.width, 0) + gap * (items.length - 1);
+      let x = W / 2 - tw / 2;
+      for (const t of items) {
+        t.setX(x);
+        x += t.width + gap;
+      }
+      c.add(items);
     }
   }
   /** Mesai sonu: "MESAİ TUTANAĞI" ya da "FESİH BİLDİRİMİ" (prototipteki #over memo). */
@@ -1122,13 +1166,19 @@ export class UIScene extends Phaser.Scene {
         `🔊 Ses: ${Audio.muted ? 'kapalı' : 'açık'}      📳 Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`,
       );
     setT();
-    toggles.setInteractive({ useHandCursor: true }).on('pointerup', (p: Phaser.Input.Pointer) => {
+    // satır yüksekliği 44 px dokunma alanı (yazı 13 px)
+    toggles.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(0, -14, toggles.width, toggles.height + 28),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
+    toggles.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (p.x / DPR - (W / 2 + left) < toggles.width / 2) Audio.muted = !Audio.muted;
       else Haptic.on = !Haptic.on;
       setT();
     });
     parts.push(toggles);
-    y += 30;
+    y += 40;
     const bh = y + 120,
       top = Math.max(12 + insets().top, (H - bh) / 2);
     c.add(this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0));

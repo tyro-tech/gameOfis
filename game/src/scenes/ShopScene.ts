@@ -149,7 +149,12 @@ export class ShopScene extends Phaser.Scene {
         })
         .setOrigin(0.5);
       if (can)
-        bb.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        // dokunma alanı düğmenin 8 px dışına taşar (≥44 px)
+        bb.setInteractive({
+          hitArea: new Phaser.Geom.Rectangle(-8, -8, bw + 16, bb.height + 16),
+          hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+          useHandCursor: true,
+        }).on('pointerup', () => {
           if (Save.buy(id)) this.render();
         });
       this.rows.add([bg, ic, nm, ds, lvl, bb, bt]);

@@ -104,7 +104,7 @@ export class TitleScene extends Phaser.Scene {
         .rectangle(cx, pillTop + (y + 5 - pillTop) / 2, pillW, y + 5 - pillTop, 0x0e0c16, 0.42)
         .setDepth(4);
     // --- alt blok (aşağıdan yukarı): Özlük Hakları | Ayarlar, mesai seçici, MESAİYE BAŞLA ---
-    const ROWH = 40,
+    const ROWH = 44, // ≥44 px dokunma alanı (denetim 2026-11-30)
       SEGH = 30,
       rowY = H - sa.bottom - (compact ? 8 : 20) - ROWH / 2,
       segY = rowY - ROWH / 2 - 8 - SEGH / 2,
@@ -328,7 +328,12 @@ export class TitleScene extends Phaser.Scene {
     const c = this.add.container(cx, cy);
     const sides = [true, false].map((quick, i) => {
       const x = (i ? 1 : -1) * (w / 4);
-      const bg = this.add.rectangle(x, 0, w / 2 - 3, h, 0x000000, 0).setInteractive({ useHandCursor: true });
+      // görsel yükseklik h, dokunma alanı 44 px (üst/alt taşar)
+      const bg = this.add.rectangle(x, 0, w / 2 - 3, h, 0x000000, 0).setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(0, (h - 44) / 2, w / 2 - 3, 44),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
       const t = this.add
         .text(x, 0, pace(quick).label.replace(/^⏱ /, '').replace(' mesai', ''), {
           fontFamily: FONT_BODY,
