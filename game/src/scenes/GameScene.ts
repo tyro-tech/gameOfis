@@ -42,7 +42,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { Speech, readTime } from '../systems/speech';
-import { perkCrit, perkCrowd, perkHit, perkKill, perkStep } from '../systems/perks';
+import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
@@ -233,7 +233,7 @@ export class GameScene extends Phaser.Scene {
   gmLeft = false;
   /** mola (duraklatma): dünya, saat ve müzik durur */
   paused = false;
-  private timeline!: EventTimeline;
+  timeline!: EventTimeline;
   t = 0;
   rt = 0;
   scale_ = 1;
@@ -258,6 +258,10 @@ export class GameScene extends Phaser.Scene {
   storyT = 0;
   sinirT = 0;
   terasT = 20;
+  /** Rollback (Erhan): hazır mı, kalan bağışıklık; Lodos'un uyardığı olaylar */
+  rollT = 0;
+  invulnT = 0;
+  warned = new Set<unknown>();
   tazUsed = 0;
   /** Fatura Kes: gün içinde biriken ek prim (₺) */
   bonusPay = 0;
@@ -374,6 +378,9 @@ export class GameScene extends Phaser.Scene {
       storyT: 0,
       sinirT: 0,
       terasT: 20,
+      rollT: 0,
+      invulnT: 0,
+      warned: new Set(),
       tazUsed: 0,
       bonusPay: 0,
       title: careerTitle(this.persona, 1),
@@ -542,7 +549,11 @@ export class GameScene extends Phaser.Scene {
       (P.magnet ?? 1) *
       (m === 'network' ? 1.4 : 1) *
       (1 + 0.3 * K('network'));
-    p.areaMul = (1 + 0.12 * L('monitor')) * (1 + 0.15 * K('zaman')) * (1 + 0.15 * K('kulaklik'));
+    p.areaMul =
+      (1 + 0.12 * L('monitor')) *
+      (1 + 0.15 * K('zaman')) *
+      (1 + 0.15 * K('kulaklik')) *
+      (1 + 0.15 * K('ruzgar'));
     // 1.12: tüm karakterlere temel hasar artışı (Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
     p.dmgMul =
       1.12 *
@@ -550,6 +561,7 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.06 * Save.up('prim')) *
       (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
       (1 + 0.05 * K('paket')) *
+      (1 + 0.08 * K('mesai')) *
       (F.dmg ?? 1);
     p.dtk = (F.dtk ?? 1) * P.dmgTaken * (1 - 0.04 * Save.up('kidem')) * (m === 'mecbur' ? 0.85 : 1);
     const old = p.maxHp;
@@ -1004,6 +1016,8 @@ export class GameScene extends Phaser.Scene {
     this.speech.reply(e.type);
   }
   damagePlayer(d: number, src?: string) {
+    // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
+    if (perkDodge(this)) return;
     if (src) this.killer = src;
     Audio.sfx('hurt');
     Haptic.hurt();

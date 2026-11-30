@@ -31,7 +31,8 @@ describe('persona kilitleri', () => {
     expect(isPlayable('mahmut')).toBe(true);
     expect(isPlayable('hale')).toBe(true);
     expect(isPlayable('huseyin')).toBe(true);
-    expect(isPlayable('erhan')).toBe(false);
+    expect(isPlayable('erhan')).toBe(true);
+    expect(isPlayable('timur')).toBe(false);
   });
   it('erken ve öğretici: ilk Fesih → Mahmut, ilk 18:00 → İbo', () => {
     expect(unlocked(sv({ fesih: 1 }))).toContain('mahmut');

@@ -1,5 +1,6 @@
 import { WD } from '../data';
 import { Audio } from './audio';
+import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 
@@ -16,6 +17,11 @@ const num = (v: unknown, i: number): number =>
   Array.isArray(v) ? (v as number[])[Math.min(i, v.length - 1)] : ((v as number | undefined) ?? 0);
 const TAU = Math.PI * 2;
 
+/** Ajan Mehmet'in kopyaları (sahne başına; sahne yeniden başlayınca WeakMap anahtarı değişir). */
+const CLONES = new WeakMap<
+  GameScene,
+  { x: number; y: number; t: number; hit: number; img: Phaser.GameObjects.Image }[]
+>();
 export const WEAPONS: Record<string, WeaponFn> = {
   // Ice Latte: en yakın n düşmana kavisli bardak; inişte sıçrama hasarı
   latte(s, id, i) {
@@ -396,6 +402,82 @@ export const WEAPONS: Record<string, WeaponFn> = {
     }
     s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.3, pts });
     Audio.sfx('zap');
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Lodos (yalnızca Lodos Erhan): en yakın düşmana (boss varsa ona) doğru sert rüzgâr — hattı vurur, savurur.
+  // (İlk sürüm baktığı yöne esiyordu; kaçarken rüzgâr hep boşa gidiyordu.)
+  lodos(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const L = num(W.len, i) * p.areaMul,
+      Wd = num(W.w, i) * p.areaMul,
+      t = s.nearest(p.x, p.y, 1, L + 20)[0];
+    if (!t) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    const D = Math.hypot(t.x - p.x, t.y - p.y) || 1,
+      ux = (t.x - p.x) / D,
+      uy = (t.y - p.y) / D;
+    let any = false;
+    for (const e of s.en) {
+      if (e.dead) continue;
+      const dx = e.x - p.x,
+        dy = e.y - p.y,
+        along = dx * ux + dy * uy,
+        side = Math.abs(-dx * uy + dy * ux);
+      if (along > -4 && along < L && side < Wd / 2 + e.r) {
+        any = true;
+        s.hit(e, num(W.dmg, i), ux * 3, uy * 3, id);
+      }
+    }
+    s.addFx({
+      k: 'arc',
+      x: p.x + ux * L * 0.45,
+      y: p.y - 8 + uy * L * 0.45,
+      R: L * 0.55,
+      T: 0.25,
+      dir: ux >= 0 ? 1 : -1,
+    });
+    if (any) Audio.sfx('swing');
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Kopyalar (yalnızca Ajan Mehmet): yanında yarı saydam kopyaları belirir (4 sn), etraflarındakilere vurur
+  kopya(s, id, i, dt) {
+    const W = WD[id],
+      p = s.p,
+      st = (CLONES.get(s) ?? CLONES.set(s, []).get(s))!;
+    for (const c of st) {
+      c.t -= dt;
+      c.hit -= dt;
+      if (c.hit <= 0) {
+        c.hit = 0.45;
+        s.query(c.x, c.y - 8, num(W.r, i) * p.areaMul, (e) =>
+          s.hit(e, num(W.dmg, i), e.x - c.x, e.y - c.y, id, true),
+        );
+      }
+      c.img.setPosition(Math.round(c.x), Math.round(c.y)).setAlpha(Math.min(0.65, c.t * 2));
+    }
+    for (const c of st.filter((c) => c.t <= 0)) c.img.destroy();
+    CLONES.set(
+      s,
+      st.filter((c) => c.t > 0),
+    );
+    if (s.wt[id] > 0) return;
+    const n = num(W.n, i) + (s.perks.ekip ?? 0);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + s.rng.next(),
+        x = p.x + Math.cos(a) * 34,
+        y = p.y + Math.sin(a) * 26,
+        img = s.add.image(x, y, 'sp', 'mehmet_idle_0').setAlpha(0.6).setTint(0x9fb8ff).setDepth(y);
+      CLONES.get(s)!.push({ x, y, t: 4, hit: 0, img });
+    }
+    Audio.sfx('swing');
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },

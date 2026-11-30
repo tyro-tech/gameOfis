@@ -13,11 +13,16 @@ import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
  * - okundu (Hale): bildirim düşmanlarına hasar +%30/60/90 · neyse (Hale): can %40 altındayken alınan hasar −%20/30/40.
  * - teras (Hüseyin): 20 sn'de bir 12/18/25 can · rapor (Hüseyin): vuruş %8/14/20 ihtimalle 0,6 sn sersemletir.
  * - kulaklik (Hale) alanı, etiketle (Hüseyin) Gruba Yaz'ın kişi sayısını büyütür (recompute / weapons).
+ * - rollback (Erhan): 30/24/18 sn'de bir darbeyi geri alır · barometre (Erhan): boss'a +%15/30/45.
+ * - ekip (Mehmet): +kopya · mesai (Mehmet): hasar +%8/16/24 · gizli (Mehmet): atlatma +%10/20/30, temas −%5/10/15.
  */
 const lv = (s: GameScene, id: string) => s.perks[id] ?? 0;
 
 export function perkStep(s: GameScene, dt: number) {
   const p = s.p;
+  if (s.rollT > 0) s.rollT -= dt;
+  if (s.invulnT > 0) s.invulnT -= dt;
+  if (s.persona === 'erhan') lodosWarn(s);
   if (s.storyT > 0) s.storyT = Math.max(0, s.storyT - dt);
   const sn = lv(s, 'sinir');
   if (sn) {
@@ -52,17 +57,40 @@ export function perkStep(s: GameScene, dt: number) {
   }
 }
 
-/** Temas hasarı çarpanı (Beni Kim Kovacak, Neyse). */
+/** Ajan Mehmet'in atlatması ve Erhan'ın Rollback'i: bu darbe yok sayılsın mı (boss mermisi, bant). */
+export function perkDodge(s: GameScene) {
+  if (rollback(s)) return true;
+  if (s.persona !== 'mehmet') return false;
+  const ch = 0.15 + 0.1 * lv(s, 'gizli');
+  if (s.rng.next() < ch) {
+    s.floatText(s.p.x, s.p.y - 26, 'ATLATTI', '#c9d1de');
+    return true;
+  }
+  return false;
+}
+/** Rollback hazırsa darbeyi geri al (0,8 sn bağışıklık). */
+function rollback(s: GameScene) {
+  if (s.invulnT > 0) return true;
+  if (!lv(s, 'rollback') || s.rollT > 0) return false;
+  s.rollT = [30, 24, 18][lv(s, 'rollback') - 1];
+  s.invulnT = 0.8;
+  s.floatText(s.p.x, s.p.y - 26, 'ROLLBACK', '#4fd3ff');
+  return true;
+}
+
+/** Temas hasarı çarpanı (Beni Kim Kovacak, Neyse, Gizli Toplantı, Rollback). */
 export function perkCrowd(s: GameScene) {
+  if (rollback(s)) return 0;
+  const gz = lv(s, 'gizli') ? 1 - 0.05 * lv(s, 'gizli') : 1;
   const ny = lv(s, 'neyse'),
     low = ny && s.p.hp < s.p.maxHp * 0.4 ? 1 - [0.2, 0.3, 0.4][ny - 1] : 1;
   const k = lv(s, 'kovacak');
-  if (!k) return low;
+  if (!k) return low * gz;
   const p = s.p;
   let n = 0;
   for (const e of s.en)
     if (!e.dead && Math.abs(e.x - p.x) < 50 && Math.abs(e.y - p.y) < 50 && ++n >= 8) break;
-  return (n >= 8 ? 1 - [0.2, 0.3, 0.4][k - 1] : 1) * low;
+  return (n >= 8 ? 1 - [0.2, 0.3, 0.4][k - 1] : 1) * low * gz;
 }
 
 /** Vuruş anı: Sessize Al bildirimlere ×2, Okundu Cevap Yok, Rapor Ettim (sersemletme). Hasar çarpanı döner. */
@@ -73,6 +101,8 @@ export function perkHit(s: GameScene, e: Enemy, wid: string) {
     const o = lv(s, 'okundu');
     if (o) m *= 1 + 0.3 * o;
   }
+  // Lodos Erhan boss'lara hazırlıklı (+%20) · Barometre +%15/30/45
+  if (e.boss) m *= (s.persona === 'erhan' ? 1.2 : 1) * (1 + 0.15 * lv(s, 'barometre'));
   const r = lv(s, 'rapor');
   if (r && s.rng.next() < [0.08, 0.14, 0.2][r - 1]) e.stun = Math.max(e.stun, 0.6);
   return m;
@@ -91,5 +121,16 @@ export function perkKill(s: GameScene) {
   if (f && s.p.kills % 20 === 0) {
     s.bonusPay += f;
     if (s.p.kills % 60 === 0) s.floatText(s.p.x, s.p.y - 26, `FATURA +₺${s.bonusPay}`, '#5be0a3');
+  }
+}
+
+/** Lodos Erhan: boss ve olayları 10 gerçek saniye önce sezer (banner). */
+function lodosWarn(s: GameScene) {
+  const ahead = 10 * s.scale_;
+  for (const ev of s.timeline.peek(s.t, s.t + ahead)) {
+    // yalnız tehlikeli olanlar: boss, kuşatma halkası, reply-all fırtınası, onay zinciri
+    if (!ev.title || s.warned.has(ev) || !['boss', 'ring', 'storm', 'onay'].includes(ev.do)) continue;
+    s.warned.add(ev);
+    s.banner('LODOS FISILDADI', `10 sn sonra: ${ev.title.toLocaleLowerCase('tr')}. Hazırlan.`);
   }
 }

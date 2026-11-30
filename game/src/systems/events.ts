@@ -13,6 +13,10 @@ export class EventTimeline {
   *due(t: number): Generator<DayEvent> {
     while (this.q.length && t >= this.q[0].t) yield this.q.shift()!;
   }
+  /** (t0, t1] aralığındaki olaylar (kuyruktan çıkarmadan): Lodos Erhan'ın 10 sn önceden sezmesi. */
+  peek(t0: number, t1: number): DayEvent[] {
+    return this.q.filter((e) => e.t > t0 && e.t <= t1);
+  }
   get remaining(): number {
     return this.q.length;
   }

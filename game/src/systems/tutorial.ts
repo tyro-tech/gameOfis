@@ -104,6 +104,8 @@ const WAKE: Record<string, string> = {
   serkan: 'Abi bir kaydır, hallederiz.',
   hale: 'Kimse beni uyandırmasın. Geç.',
   huseyin: 'Uyanın, toplantıya geç kalıyoruz.',
+  erhan: 'Uyanın, lodos var!',
+  mehmet: 'Merkez, yolcular uyandı.',
 };
 const SHUT: Record<string, string> = {
   pinar: 'Kapı açılmıyor, önce şu zombiler.',
@@ -112,6 +114,8 @@ const SHUT: Record<string, string> = {
   serkan: 'Şoför abi, bir dakika, hallederiz.',
   hale: 'Kapı açılmıyor. Neyse.',
   huseyin: 'Şoför bey, gruba yazıyorum.',
+  erhan: 'Kapı kilitli. Rüzgâr ters.',
+  mehmet: 'Kapı açılmıyor. Kaçınılmaz.',
 };
 const SPRS = ['dakika', 'guard', 'kidemli', 'hediye', 'torpilli', 'fikir', 'm55'];
 /** Kapıya varınca, prologun kalanından önce gelen panel. */

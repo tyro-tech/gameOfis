@@ -185,7 +185,9 @@
       "ibo": ["İbrahim abim, çayın!", "Abim, çay da prod'da test edildi."],
       "serkan": ["Serkan, çayın. Borcun duruyor.", "Al Serkan. Bunu da sen hallet."],
       "hale": ["Hale abla, çayın.", "Ablacım, çayın. Konuşma, biliyorum."],
-      "huseyin": ["Hüseyin abim, çayın.", "Abim, çay terasta mı?"]
+      "huseyin": ["Hüseyin abim, çayın.", "Abim, çay terasta mı?"],
+      "erhan": ["Erhan abim, çayın.", "Abim, hava nasıl bugün?"],
+      "mehmet": ["Mehmet abim, çayın.", "Abim, gözlükle çay olur mu?"]
     },
     "whisper": [
       "Psst abim: muhasebeden duydum, zam yok.",
@@ -241,6 +243,18 @@
         ["Abim, bunu kimseye söyleme ama…", "Gruba attım bile."],
         ["Abim, GM bugün sinirli.", "Biliyorum. Ekran görüntüsü var."],
         ["Abim, Serkan seni sordu.", "Eski günler. Onu da etiketledim."]
+      ],
+      "erhan": [
+        ["Abim, bugün yağmur yağar mı?", "Öğleden sonra. Toplantıda."],
+        ["Abim, sunucu odası sıcakmış.", "Lodos. Söylemiştim."],
+        ["Psst abim: Cuma deploy varmış.", "Ben yokum. Hasta olacağım."],
+        ["Abim, rüzgâr çok bugün.", "Rüzgâr değil, ön uyarı."]
+      ],
+      "mehmet": [
+        ["Abim, gözlüğü hiç çıkarmıyor musun?", "Hayır. Asla."],
+        ["Abim, hafta sonu geldin mi?", "Hiç gitmedim ki."],
+        ["Psst abim: GM seni sordu.", "Biliyorum. Ben de onu."],
+        ["Abim, bugün bir tane mi oldun?", "Şimdilik."]
       ]
     }
   }

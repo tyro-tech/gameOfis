@@ -8,7 +8,9 @@
       "ibo": "03:00 prod alarmı, 05:40 telefon alarmı. İbrahim'in arada uykusu yok, logu var.",
       "serkan": "05:40. Paylaştı: \"Erken kalkan yol alır.\" Sonra 07:30'a kadar uyudu.",
       "hale": "05:40. Alarm çaldı. Kapattı. Yine çaldı. Hale de kapandı, sonra kalktı.",
-      "huseyin": "05:30. Uyanır uyanmaz gruba yazdı: \"Günaydın, bugün 09:15'te toplantı.\""
+      "huseyin": "05:30. Uyanır uyanmaz gruba yazdı: \"Günaydın, bugün 09:15'te toplantı.\"",
+      "erhan": "05:40. Erhan pencereden baktı: lodos. Telefona yazdı: \"Bugün deploy yok.\"",
+      "mehmet": "05:40. Mehmet zaten uyanıktı. Güneş gözlüğünü taktı. Dışarısı henüz karanlıktı."
     }
   },
   {
@@ -20,7 +22,9 @@
       "ibo": "Laptopta prod logları. Yandaki amca: \"Hacker mısın?\" Keşke.",
       "serkan": "Üç kartvizit dağıttı. Biri şofördü. Şoför: \"Hallederiz.\"",
       "hale": "Kulaklık takılı, gözler kapalı. Metrobüs onu taşıyor; o hiçbir şeyi taşımıyor.",
-      "huseyin": "Araba serviste. Hüseyin ilk kez metrobüste. Gruba yazdı: \"Bunu da gördüm.\""
+      "huseyin": "Araba serviste. Hüseyin ilk kez metrobüste. Gruba yazdı: \"Bunu da gördüm.\"",
+      "erhan": "Metrobüs camında buğu. Erhan parmağıyla basınç grafiği çizdi. Yanındaki uzaklaştı.",
+      "mehmet": "Araba serviste. Mehmet metrobüste. Kimse yanına oturmadı. İki kişi kalktı."
     },
     "q": "Metrobüs, fiziğin \"iki cisim aynı yerde bulunamaz\" ilkesini her sabah yeniden yargılar."
   },
@@ -44,7 +48,9 @@
       "ibo": "Murat Bey: \"Yine sunucu mu düştü İbrahim abim? Yüzün düşmüş.\"",
       "serkan": "Murat: \"Geçen ay bir iş halledecektin abim.\" Serkan: \"Bu hafta.\" Murat: \"Hep bu hafta.\"",
       "hale": "Murat Bey: \"Hoş geldin ablacım.\" Hale başını salladı. İkisi de bunu yeterli buldu.",
-      "huseyin": "Murat: \"Abim, teras müsait.\" Hüseyin: \"Önce gruba yazayım.\""
+      "huseyin": "Murat: \"Abim, teras müsait.\" Hüseyin: \"Önce gruba yazayım.\"",
+      "erhan": "Murat Bey: \"Abim, hava?\" Erhan: \"Öğleden sonra bozar.\" Murat şemsiyeyi hazırladı.",
+      "mehmet": "Murat Bey: \"Mehmet abim, çayın.\" Mehmet: \"Bu konuşma olmadı.\" Çayı aldı."
     }
   },
   {

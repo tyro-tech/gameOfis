@@ -1152,6 +1152,173 @@ export function patchLooks() {
   };
   build('hale');
   build('huseyin');
+  // --- Lodos Erhan (2026-11-30): havaya fısıldayan yazılımcı; koyu yeşil kapüşonlu (kapüşon arkada), kumral
+  //     dağınık saç (rüzgârda), kot, sneaker; elde yeşil ekranlı "radar" tablet. Renkler kart büstüyle aynı ---
+  C.ehood = '#40604f';
+  C.ehoodS = '#2c4439';
+  C.ehoodH = '#5d8270';
+  C.ehair = '#9a6c43';
+  C.ehairH = '#c29464';
+  C.radar = '#5be0a3';
+  C.radarD = '#1f3a2c';
+  C.wind = '#bfe9ff';
+  function erhan(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    sneaker(b, 13 + p.lb[0], 25, p.lb[1], C.jeansS, C.snkS);
+    sneaker(b, 16 + p.la[0], 25, p.la[1], C.jeans, C.snk);
+    const sw = p.sw || 0;
+    line(b, 12 + lean, 16 + y, 11 + lean + sw, 22 + y, C.ehoodS, 2);
+    b.r(10 + lean + sw, 23 + y, 2, 2, C.skin);
+    // kapüşonlu: gövde, kapüşon arkada (ense), ipler
+    b.r(12 + lean, 15 + y, 8, 10, C.ehood);
+    b.r(12 + lean, 15 + y, 1, 10, C.ehoodS);
+    b.r(13 + lean, 16 + y, 1, 6, C.ehoodH);
+    b.r(14 + lean, 20 + y, 5, 2, C.ehoodS); // kanguru cebi
+    b.s(15 + lean, 16 + y, C.white);
+    b.s(17 + lean, 16 + y, C.white);
+    b.r(12 + lean, 24 + y, 8, 1, C.ehoodS);
+    const a = p.arms || 'radar';
+    if (a === 'radar') {
+      line(b, 18 + lean, 16 + y, 21 + lean, 19 + y, C.ehood, 2);
+      b.r(21 + lean, 15 + y, 4, 4, C.radarD);
+      b.r(22 + lean, 16 + y, 2, 2, C.radar);
+      b.r(21 + lean, 19 + y, 2, 2, C.skin);
+    } else if (a === 'gust') {
+      line(b, 18 + lean, 16 + y, 24 + lean, 13 + y, C.ehood, 2);
+      b.r(25 + lean, 11 + y, 4, 4, C.radarD);
+      b.r(26 + lean, 12 + y, 2, 2, C.radar);
+      line(b, 30 + lean, 10 + y, 34 + lean, 9 + y, C.wind, 1);
+      line(b, 30 + lean, 13 + y, 35 + lean, 13 + y, C.wind, 1);
+      line(b, 30 + lean, 16 + y, 34 + lean, 17 + y, C.wind, 1);
+    } else {
+      line(b, 18 + lean, 16 + y, 20 + lean, 12 + y, C.ehood, 2);
+      b.r(20 + lean, 10 + y, 2, 2, C.skin);
+    }
+    // baş: kapüşon ensede, kumral dağınık saç rüzgârda (arkaya savruk)
+    const hx = 11 + lean,
+      hy = 4 + y;
+    b.r(hx - 1, hy + 5, 3, 6, C.ehoodS);
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    blob(b, hx - 1, hy - 1, 11, 4, C.ehair);
+    b.r(hx - 2, hy, 3, 3, C.ehair);
+    b.s(hx - 3, hy + 1, C.ehair);
+    b.r(hx + 3, hy - 1, 5, 1, C.ehairH);
+    b.r(hx + 8, hy + 1, 3, 1, C.ehair);
+    b.r(hx + 3, hy + 5, 2, 2, C.skinS);
+    b.r(hx + 5, hy + 5, 1, 2, C.dark);
+    b.r(hx + 8, hy + 5, 1, 2, C.dark);
+    b.r(hx + 7, hy + 8, 2, 1, p.mouthO ? C.mouth : C.lip);
+  }
+  DEF.erhan = {
+    draw: erhan,
+    anims: {
+      idle: { dt: 0.24, loop: 1, f: [0, 0, 1, 1].map((bob) => ({ la: N0[0], lb: N0[1], bob })) },
+      walk: {
+        dt: 0.085,
+        loop: 1,
+        f: walkLegs.map((w, i) => ({ la: w[0], lb: w[1], bob: w[2], sw: [1, 1, 0, -1, -1, 0][i] })),
+      },
+      attack: {
+        dt: 0.07,
+        loop: 0,
+        ev: { 3: 'gust' },
+        f: [
+          { la: N0[0], lb: N0[1], arms: 'wind', lean: -1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'wind', lean: -1, mouthO: 1 },
+          { la: [2, 0], lb: [-2, 0], arms: 'gust', lean: 1 },
+          { la: [2, 0], lb: [-2, 0], arms: 'gust', lean: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'radar' },
+          { la: N0[0], lb: N0[1] },
+        ],
+      },
+    },
+  };
+
+  // --- Ajan Mehmet (2026-11-30): siyah takım, beyaz gömlek, ince siyah kravat, içeride bile güneş gözlüğü,
+  //     kulakta kıvrık kablolu kulaklık, 3 numara kazınmış saç, siyah ayakkabı. Renkler kart büstüyle aynı ---
+  C.msuit = '#1b1b22';
+  C.msuitS = '#101016';
+  C.msuitH = '#2e2e3a';
+  C.mshave = '#2c2629';
+  C.shades = '#0b0910';
+  C.shadesH = '#5d6a82';
+  C.coil = '#8a8f9a';
+  C.clone = '#9fb8ff';
+  function mehmet(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    loafer(b, 13 + p.lb[0], 24, p.lb[1], C.msuitS, C.oxf);
+    loafer(b, 16 + p.la[0], 24, p.la[1], C.msuit, C.oxf);
+    const sw = p.sw || 0;
+    line(b, 12 + lean, 16 + y, 11 + lean + sw, 22 + y, C.msuitS, 2);
+    b.r(10 + lean + sw, 23 + y, 2, 2, C.skin);
+    // takım: ceket kapalı, beyaz gömlek V, ince siyah kravat
+    b.r(12 + lean, 15 + y, 8, 9, C.msuit);
+    b.r(12 + lean, 15 + y, 1, 9, C.msuitS);
+    b.r(13 + lean, 16 + y, 1, 5, C.msuitH);
+    b.r(15 + lean, 15 + y, 2, 4, C.white);
+    b.r(15 + lean, 15 + y, 1, 6, C.shades);
+    b.r(12 + lean, 23 + y, 8, 1, C.msuitS);
+    const a = p.arms || 'stand';
+    if (a === 'ear') {
+      // parmak kulakta: "merkez, beni duyuyor musunuz"
+      line(b, 18 + lean, 16 + y, 20 + lean, 11 + y, C.msuit, 2);
+      b.r(20 + lean, 9 + y, 2, 2, C.skin);
+    } else if (a === 'call') {
+      line(b, 18 + lean, 16 + y, 24 + lean, 14 + y, C.msuit, 2);
+      b.r(25 + lean, 13 + y, 2, 2, C.skin);
+      b.s(28 + lean, 11 + y, C.clone);
+      b.s(29 + lean, 14 + y, C.clone);
+      b.s(28 + lean, 17 + y, C.clone);
+    } else {
+      line(b, 18 + lean, 16 + y, 19 + lean, 22 + y, C.msuit, 2);
+      b.r(19 + lean, 23 + y, 2, 2, C.skin);
+    }
+    // baş: kazınmış saç (ince koyu katman), güneş gözlüğü, kulaklık kablosu
+    const hx = 11 + lean,
+      hy = 4 + y;
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    blob(b, hx, hy - 1, 11, 3, C.mshave);
+    b.r(hx, hy, 2, 3, C.mshave);
+    b.r(hx + 4, hy + 4, 7, 2, C.shades);
+    b.s(hx + 5, hy + 4, C.shadesH);
+    b.s(hx + 9, hy + 4, C.shadesH);
+    b.r(hx + 2, hy + 4, 2, 1, C.shades);
+    b.r(hx + 1, hy + 6, 1, 2, C.coil);
+    b.s(hx + 2, hy + 8, C.coil);
+    b.s(hx + 2, hy + 10, C.coil);
+    b.r(hx + 3, hy + 6, 2, 2, C.skinS);
+    b.r(hx + 6, hy + 8, 3, 1, p.mouthO ? C.mouth : C.lip);
+  }
+  DEF.mehmet = {
+    draw: mehmet,
+    anims: {
+      idle: { dt: 0.3, loop: 1, f: [0, 0, 1, 1].map((bob) => ({ la: N0[0], lb: N0[1], bob })) },
+      walk: {
+        dt: 0.1,
+        loop: 1,
+        f: walkLegs.map((w, i) => ({ la: w[0], lb: w[1], bob: w[2], sw: [1, 1, 0, -1, -1, 0][i] })),
+      },
+      attack: {
+        dt: 0.08,
+        loop: 0,
+        ev: { 3: 'call' },
+        f: [
+          { la: N0[0], lb: N0[1], arms: 'ear' },
+          { la: N0[0], lb: N0[1], arms: 'ear', mouthO: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'call', lean: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'call', lean: 1 },
+          { la: N0[0], lb: N0[1], arms: 'ear' },
+          { la: N0[0], lb: N0[1] },
+        ],
+      },
+    },
+  };
+  build('erhan');
+  build('mehmet');
 
   build('yalaka');
   build('mahmut');
@@ -1178,5 +1345,7 @@ export function patchLooks() {
     'latte (mermi)',
     'hale (yeni)',
     'huseyin (yeni)',
+    'erhan (yeni)',
+    'mehmet (yeni)',
   ];
 }

@@ -171,5 +171,57 @@
         "Sersemletme ihtimali %20. Üst yönetim bilgilendirildi."
       ]
     }
+  },
+  "erhan": {
+    "ruzgar": {
+      "name": "Rüzgârı Dinle",
+      "icon": "🌬️",
+      "max": 3,
+      "desc": [
+        "Silah alanları +%15. Rüzgâr yönünü biliyorsun.",
+        "Alanlar +%30.",
+        "Alanlar +%45. Hava seninle."
+      ]
+    },
+    "rollback": {
+      "name": "Rollback",
+      "icon": "⏪",
+      "max": 3,
+      "desc": [
+        "Her 30 sn'de bir darbeyi geri alırsın.",
+        "Her 24 sn'de bir.",
+        "Her 18 sn'de bir. Geri al, Cuma değil."
+      ]
+    },
+    "barometre": {
+      "name": "Barometre",
+      "icon": "📉",
+      "max": 3,
+      "desc": ["Boss'lara hasar +%15. Basınç düşüyor.", "Boss'lara +%30.", "Boss'lara +%45. Ben söylemiştim."]
+    }
+  },
+  "mehmet": {
+    "ekip": {
+      "name": "Ekip Kurdum",
+      "icon": "👥",
+      "max": 2,
+      "desc": ["+1 kopya. Biri sensin, biri değilsin.", "+2 kopya. Toplantı kendi kendine yapılıyor."]
+    },
+    "mesai": {
+      "name": "Hafta Sonu Mesaisi",
+      "icon": "📆",
+      "max": 3,
+      "desc": ["Tüm hasar +%8. Kaçınılmaz.", "Hasar +%16.", "Hasar +%24. Pazar da sayılır."]
+    },
+    "gizli": {
+      "name": "Gizli Toplantı",
+      "icon": "🕶️",
+      "max": 3,
+      "desc": [
+        "Boss mermilerini atlatma +%10, temas hasarı -%5.",
+        "Atlatma +%20, temas -%10.",
+        "Atlatma +%30, temas -%15. Seni kimse görmedi."
+      ]
+    }
   }
 }

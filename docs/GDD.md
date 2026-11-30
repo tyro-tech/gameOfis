@@ -111,7 +111,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
 
-**Güç dengesi (2026-11-30, 6 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,82 · Mahmut 0,71 · İbrahim 0,79 · Serkan 0,77 · Hale 0,73 · Hüseyin 0,79 (±%7). Mahmut en çok hayatta kalan ama en az deviren (tank); Serkan en hızlı terfi alan; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz.
+**Güç dengesi (2026-11-30, 8 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 24–32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,75 · Mahmut 0,78 · İbrahim 0,79 · Serkan 0,76 · Hale 0,76 · Hüseyin 0,75 · Erhan 0,75 · Mehmet 0,76. Mahmut tank; Serkan en hızlı terfi; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz; Erhan boss'ları sezer; Mehmet mermi atlatır.
 
 **Ice Latte Pınar · Yeni mezun (23)**
 
@@ -153,6 +153,20 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Silah:** Gruba Yaz (yalnız onda): mesaj düşmandan düşmana iletilir, her iletilişte hasar %15 büyür.
 - **Pasif:** Dondurma ve yavaşlatma işlemez ("bir dakikan var mı", kıdemli alanı, böcekler). 125 can.
 - **Özel kartlar:** Herkesi Etiketle (+kişi), Teras Molası (20 sn'de can), Rapor Ettim (sersemletme). Ulaşım: şirket arabası, trafik (oynanabilir yolculuk yok, panel).
+
+**Lodos Erhan · Havaya fısıldayan yazılımcı (34)** (2026-11-30'da oynanabilir; bir Cuma mesaisini bitirince açılır)
+
+- **Görünüm:** Koyu yeşil kapüşonlu (kapüşon ensede), rüzgârda kumral dağınık saç, kot, sneaker; elde yeşil ekranlı "radar" tablet.
+- **Silah:** Lodos (yalnız onda): en yakın düşmana (boss varsa ona) doğru sert rüzgâr; hattı vurur, savurur.
+- **Pasif:** Boss'ları, kuşatma halkalarını ve fırtınaları 10 sn önce sezer ("LODOS FISILDADI"); boss'lara %20 fazla vurur. 108 can, hızlı.
+- **Özel kartlar:** Rüzgârı Dinle (alan), Rollback (30/24/18 sn'de bir darbeyi geri alır), Barometre (boss'a hasar). Ulaşım: metrobüs.
+
+**Ajan Mehmet · Müdür (45)** (2026-11-30'da oynanabilir; tek mesaide 1.500 etkisiz)
+
+- **Görünüm:** Siyah takım, beyaz gömlek, ince siyah kravat, içeride bile güneş gözlüğü, kıvrık kablolu kulaklık, kazınmış saç.
+- **Silah:** Kopyalar (yalnız onda): yanında yarı saydam kopyaları belirir (4 sn), etraflarındakilere vurur.
+- **Pasif:** Boss mermilerinin %15'ini eğilerek atlatır, hasarın %10'unu almaz. 118 can.
+- **Özel kartlar:** Ekip Kurdum (+kopya), Hafta Sonu Mesaisi (hasar), Gizli Toplantı (atlatma + temas). Ulaşım: kendi arabası (panel).
 
 **Hallederiz Serkan · Danışman, 3. yıl (27)**
 

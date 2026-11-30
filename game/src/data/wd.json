@@ -293,5 +293,37 @@
     "dmg": [8, 9, 12, 14, 17],
     "cd": [1.5, 1.45, 1.4, 1.25, 1.15],
     "j": [3, 4, 4, 5, 7]
+  },
+  "lodos": {
+    "name": "Lodos",
+    "icon": "🌬️",
+    "only": "erhan",
+    "desc": [
+      "En yakın düşmana doğru sert rüzgâr: hattı vurur, savurur.",
+      "Hasar artar.",
+      "Rüzgâr uzar.",
+      "Daha sık.",
+      "Fırtına. Prod da gitti."
+    ],
+    "dmg": [17, 21, 26, 32, 39],
+    "cd": [1.0, 0.95, 0.88, 0.8, 0.72],
+    "len": [80, 84, 96, 102, 114],
+    "w": [32, 34, 36, 38, 42]
+  },
+  "kopya": {
+    "name": "Kopyalar",
+    "icon": "🕴️",
+    "only": "mehmet",
+    "desc": [
+      "Yanında 1 kopyan belirir (4 sn), etrafındakilere vurur.",
+      "Kopyalar daha sert.",
+      "+1 kopya.",
+      "Daha sık.",
+      "+1 kopya. Hangisi gerçek, kimse bilmiyor."
+    ],
+    "dmg": [7, 9, 11, 13, 16],
+    "cd": [3.2, 3, 2.8, 2.4, 2.2],
+    "n": [1, 1, 2, 2, 3],
+    "r": [24, 26, 28, 30, 32]
   }
 }

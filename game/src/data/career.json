@@ -41,5 +41,21 @@
     "Grup Müdürü (Grup Admini)",
     "Direktör Yardımcısı",
     "Direktör (Herkes Biliyor)"
+  ],
+  "erhan": [
+    "Yazılımcı",
+    "Kıdemli Yazılımcı",
+    "Takım Lideri (Uzaktan)",
+    "Mimar (Kendi İlan Etti)",
+    "Baş Mimar",
+    "CTO (Hava Durumuna Göre)"
+  ],
+  "mehmet": [
+    "Müdür",
+    "Kıdemli Müdür",
+    "Bölge Müdürü",
+    "Grup Müdürü (Gizli)",
+    "Direktör",
+    "Genel Müdür Yardımcısı (Gölge)"
   ]
 }
