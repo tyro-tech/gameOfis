@@ -132,7 +132,9 @@ export class TitleScene extends Phaser.Scene {
         want = Math.max(min, (KA_H - KA_TOP_Y) * s);
       return min <= max ? Math.min(want, max) : -1;
     };
-    const cands = KeyArtView.scales(W);
+    // küçük ekranda (SE) kapak bir alt ölçekle: kartlara yer kalsın (denetim: kapak %35, 1,7 kart görünüyordu)
+    const all = KeyArtView.scales(W),
+      cands = compact && all.length > 1 ? all.slice(1) : all;
     let s = cands[cands.length - 1],
       bottom = -1;
     for (const c of cands)
@@ -158,7 +160,7 @@ export class TitleScene extends Phaser.Scene {
 
     // --- persona kartları: açıklar ilk ekranı doldurur; kilitliler "İK onayı bekleyenler" başlığının
     //     altında, yalnızca kaydırınca görünür (başlık ilk ekranın altından uç verir) ---
-    const area = new ScrollArea(this, cx - cw / 2 - 4, y, cw + 8, cardsEnd - y);
+    const area = new ScrollArea(this, cx - cw / 2 - 4, y, cw + 8, cardsEnd - y).fades(COL.bg);
     const GAP = Phaser.Math.Clamp((area.h - peek) / FEAT, MIN_GAP, MAX_GAP),
       LMIN = 72,
       gate = (p: Phaser.Input.Pointer) => area.tapOk(p);

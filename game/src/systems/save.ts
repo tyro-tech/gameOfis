@@ -32,6 +32,8 @@ export interface SaveData {
   seenMid?: string[];
   /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
   finale?: string;
+  /** görülmüş tek seferlik ipuçları ('terfi', …) */
+  tips?: string[];
 }
 export interface PersonaStats {
   runs: number;

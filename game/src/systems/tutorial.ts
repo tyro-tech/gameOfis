@@ -251,6 +251,13 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
         r.meta,
         V.intro ? rideText(V.intro, r) : `${V.stop}: inmen lazım. Kapı sağda. Aradakiler bunu bilmiyor.`,
       );
+      // günlük yolculukta da talimat (denetim 2026-11-30: trafik yolculuğunda hiç talimat yoktu)
+      s.events.emit(
+        'hint',
+        T.kind === 'traffic'
+          ? 'Parmağını sürükle · Otopark bariyeri sağda →'
+          : 'Parmağını sürükle · Kapıya kadar ilerle →',
+      );
     } else {
       s.banner('06:20 · METROBÜS', "Ünalan'da inmen lazım. Kapı sağda. Aradaki 140 kişi bunu bilmiyor.");
       s.events.emit('hint', '☝️ Parmağını sürükle · Kapıya kadar ilerle →');

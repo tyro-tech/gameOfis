@@ -69,6 +69,7 @@ export class ScrollArea {
   setContentHeight(ch: number) {
     this.max = Math.max(0, ch - this.h);
     this.set(this.y);
+    this.paintFades();
   }
   get scrollable() {
     return this.max > 0;
@@ -79,6 +80,48 @@ export class ScrollArea {
     if (n === 0 || n === this.max) this.vel = 0;
     this.y = n;
     this.content.y = this.top - n;
+    this.paintFades();
+  }
+  private fadeTop?: Phaser.GameObjects.Image;
+  private fadeBot?: Phaser.GameObjects.Image;
+  /**
+   * Kenar solmaları (denetim 2026-11-30: üst kenarda yazı yarım harften kesiliyordu): zemin renginden saydama
+   * 14 px'lik geçiş; üstteki yalnız kaydırılınca, alttaki daha fazla içerik varken görünür.
+   */
+  fades(bg: number, depth = 10) {
+    const key = `fx_fade_${bg.toString(16)}`;
+    if (!this.scene.textures.exists(key)) {
+      const cv = document.createElement('canvas');
+      cv.width = 1;
+      cv.height = 32;
+      const g = cv.getContext('2d')!,
+        gr = g.createLinearGradient(0, 0, 0, 32),
+        c = `${(bg >> 16) & 255},${(bg >> 8) & 255},${bg & 255}`;
+      gr.addColorStop(0, `rgba(${c},1)`);
+      gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 1, 32);
+      this.scene.textures.addCanvas(key, cv);
+      this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    this.fadeTop = this.scene.add
+      .image(this.x, this.top, key)
+      .setOrigin(0)
+      .setDisplaySize(this.w, 14)
+      .setDepth(depth);
+    this.fadeBot = this.scene.add
+      .image(this.x, this.top + this.h, key)
+      .setOrigin(0, 0)
+      .setDisplaySize(this.w, 14)
+      .setFlipY(true)
+      .setY(this.top + this.h - 14)
+      .setDepth(depth);
+    this.paintFades();
+    return this;
+  }
+  private paintFades() {
+    this.fadeTop?.setVisible(this.y > 1);
+    this.fadeBot?.setVisible(this.y < this.max - 1);
   }
   /** İçerikte [y0, y1] aralığı görünsün diye yumuşak kaydır. */
   reveal(y0: number, y1: number, duration = 450) {

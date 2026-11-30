@@ -3,7 +3,7 @@ import { DPR, uiCamera, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { insets } from '../platform/safearea';
-import { BOSSC, ED, EVOS, FINAL, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
+import { BOSSC, ED, EVOS, FINAL, MORN, NEXTFX, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
 import { Save } from '../systems/save';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
@@ -46,6 +46,19 @@ type FloatData = GameScene['floats'][number];
 
 /** üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç) */
 const HUD_H = 90;
+/** ertesi gün etkilerinden iyi olanlar (rozet rengi) */
+const GOOD_FX = new Set([
+  'murat',
+  'kpss',
+  'kahve',
+  'viral',
+  'mecbur',
+  'nostalji',
+  'vazgecilmez',
+  'network',
+  'zam',
+]);
+
 /** karakter renkleri: tek kaynak ui/heroArt.ts (mesai başı cut-in'i, HUD, katalog aynı rengi kullanır) */
 const PCOL: Record<string, string> = HERO_COL;
 const HEART = ['.##.##.', '#+####-', '######-', '.####-.', '..##-..', '...-...'];
@@ -125,6 +138,7 @@ export class UIScene extends Phaser.Scene {
     // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
     for (const o of this.children.list.slice(hud0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
+    this.effectBadges();
     const onLevel = (opts: Option[]) => this.showCards(opts),
       onOver = (r: OverMsg) => this.showOver(r),
       onBanner = (m: BannerMsg) => this.showBanner(m),
@@ -352,6 +366,7 @@ export class UIScene extends Phaser.Scene {
     const p = this.g.p;
     if (!p) return;
     this.updateMood();
+    this.updateRide();
     this.clock.setText(this.g.tutorial ? this.morningClock() : clockStr(this.g.t)); // eğitim sabah metrobüste
     // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
@@ -991,7 +1006,72 @@ export class UIScene extends Phaser.Scene {
     const id = o.kind === 'heal' ? (o.amt > 100 ? 'izin' : 'simit') : o.id;
     return iconImage(this, id, x, y, 36, emoji);
   }
+  /**
+   * Sabah durumu ve dünkü twist'in etkisi HUD'un altında rozet (denetim 2026-11-30: etki yalnız 4 sn'lik bildirimde
+   * görünüyordu). İyi etki yeşil, kötü kırmızı; dokununca tam açıklama bildirim olarak gelir.
+   */
+  private effectBadges() {
+    const g = this.g;
+    if (g.tut) return;
+    const items: { label: string; eff: string; good: boolean }[] = [];
+    const M = g.morn && g.morn !== 'sakin' ? MORN[g.morn] : undefined;
+    if (M) items.push({ label: M.eff.split(':')[0], eff: M.eff, good: !!M.good });
+    const N = g.mod ? NEXTFX[g.mod] : undefined;
+    if (N) items.push({ label: N.split(':')[0], eff: N, good: GOOD_FX.has(g.mod!) });
+    let x = 10;
+    const y = this.hudBottom + 6;
+    for (const it of items) {
+      const t = this.add
+        .text(x + 8, y + 4, it.label, {
+          fontFamily: FONT_BODY,
+          fontSize: '11px',
+          fontStyle: '800',
+          color: it.good ? COL.mint : '#ff8f9c',
+        })
+        .setDepth(2);
+      const bg = this.add
+        .rectangle(x, y, t.width + 16, t.height + 8, 0x0e0c16, 0.85)
+        .setOrigin(0)
+        .setStrokeStyle(1, it.good ? 0x2e8a5c : 0x8a2f3e)
+        .setInteractive({
+          hitArea: new Phaser.Geom.Rectangle(0, -10, t.width + 16, t.height + 28),
+          hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+          useHandCursor: true,
+        })
+        .on('pointerup', () => g.banner(it.label.toLocaleUpperCase('tr'), it.eff));
+      t.setDepth(bg.depth + 1);
+      x += t.width + 22;
+    }
+  }
   private mood?: Phaser.GameObjects.Rectangle;
+  private rideBar?: { fill: Phaser.GameObjects.Rectangle; w: number };
+  /**
+   * Yolculuk / eğitim: HUD'un altında hedefe (kapı, otopark bariyeri) ilerleme çubuğu (denetim 2026-11-30: kapıya
+   * ne kadar kaldığı görünmüyordu).
+   */
+  private updateRide() {
+    const T = this.g.tut;
+    if (!T) return;
+    if (!this.rideBar) {
+      // sağda "Yolu geç" düğmesi var: çubuk ve etiketi onun soluna sığar
+      const W = view(this).width,
+        w = W - 190,
+        y = this.hudBottom + 8;
+      this.add.rectangle(20, y, w, 8, 0x0e0c16, 0.9).setOrigin(0).setStrokeStyle(1, 0x4a4262);
+      const fill = this.add.rectangle(21, y + 1, 0, 6, COL.postitN).setOrigin(0);
+      this.add
+        .text(20 + w + 6, y - 3, T.kind === 'traffic' ? 'BARİYER' : 'KAPI', {
+          fontFamily: FONT_BODY,
+          fontSize: '10px',
+          fontStyle: '800',
+          color: COL.postit,
+        })
+        .setOrigin(0, 0);
+      this.rideBar = { fill, w: w - 2 };
+    }
+    const k = Phaser.Math.Clamp(this.g.p.x / T.door, 0, 1);
+    this.rideBar.fill.width = Math.round(this.rideBar.w * k);
+  }
   /**
    * Saat tonu: 09:00–10:30 serin sabah (mavi, sönerek), öğle nötr (floresan), 16:30'dan 18:00'e turuncu akşam;
    * boss varken hafif kırmızı. Yolculuk ve eğitimde sabah tonu sabit.
@@ -1122,8 +1202,33 @@ export class UIScene extends Phaser.Scene {
           })
           .setOrigin(0.5),
       );
+    // ilk terfi: tek seferlik ipucu (denetim 2026-11-30: TERFİ'nin ne işe yaradığı hiçbir yerde anlatılmıyordu)
+    const tips = (Save.data.tips ??= []),
+      firstTip = !tips.includes('terfi');
+    if (firstTip) {
+      tips.push('terfi');
+      Save.write();
+      c.add(
+        this.add
+          .text(
+            W / 2,
+            ty + (newTitle ? 62 : 36),
+            'Ticket kapattıkça terfi alırsın. Birini seç:\nyeni silah, güçlendirme ya da sana özel bir hak.',
+            {
+              fontFamily: FONT_BODY,
+              fontSize: '13px',
+              fontStyle: '700',
+              color: '#c9c1f5',
+              align: 'center',
+              lineSpacing: 3,
+              wordWrap: { width: Math.min(360, W - 40) },
+            },
+          )
+          .setOrigin(0.5, 0),
+      );
+    }
     const cw = Math.min(380, W - 32),
-      y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80));
+      y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80) + (firstTip ? 36 : 0));
     opts.forEach((o, i) => {
       const y = y0 + i * 96;
       const info = this.cardInfo(o);
@@ -1175,7 +1280,7 @@ export class UIScene extends Phaser.Scene {
     // Özlük Hakları: Yeniden Değerlendir (run başına)
     if (this.g.rerolls > 0) {
       const rb = this.add
-        .text(W / 2, y0 + opts.length * 96 - 30, `🔄 Yeniden değerlendir (${this.g.rerolls})`, {
+        .text(W / 2, y0 + opts.length * 96 - 30, `Yeniden değerlendir (${this.g.rerolls})`, {
           fontFamily: FONT_BODY,
           fontSize: '15px',
           fontStyle: '700',
@@ -1187,6 +1292,8 @@ export class UIScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.g.reroll());
       c.add(rb);
+      // emoji yerine pixel ikon (ui/icons.ts reroll)
+      c.add(iconImage(this, 'reroll', rb.x - rb.width / 2 - 14, rb.y, 18, ''));
     }
     // renk anahtarı (denetim: kart renkleri hiçbir yerde anlatılmıyordu)
     {
