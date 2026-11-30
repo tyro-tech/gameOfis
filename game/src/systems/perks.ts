@@ -10,7 +10,7 @@ import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
  * - tazminat (Mahmut): can %25'in altına inince %50 can; seviye kadar kez.
  * - kovacak (Mahmut): 50 px içinde 8+ düşman varken temas hasarı −%20/−%30/−%40.
  * - hotfix (İbrahim): %10/%18/%25 kritik (×2).
- * - fatura (Serkan): her 20 öldürmede +₺1/2/3 ek prim (mesai sonu `RunResult.bonus`).
+ * - fatura (Serkan): her 40 öldürmede +₺1/2/3 ek prim (mesai sonu `RunResult.bonus`; 20'de Serkan'ın primi diğerlerinin 2 katıydı).
  * - okundu (Hale): bildirim düşmanlarına hasar +%30/60/90 · neyse (Hale): can %40 altındayken alınan hasar −%20/30/40.
  * - teras (Hüseyin): 20 sn'de bir 12/18/25 can · rapor (Hüseyin): vuruş %8/14/20 ihtimalle 0,6 sn sersemletir.
  * - kulaklik (Hale) alanı, etiketle (Hüseyin) Gruba Yaz'ın kişi sayısını büyütür (recompute / weapons).
@@ -128,9 +128,9 @@ export function perkKill(s: GameScene) {
   if (dv && !s.p.moving) s.p.hp = Math.min(s.p.maxHp, s.p.hp + dv);
   if (lv(s, 'story')) s.storyT = Math.min(3, s.storyT + 0.5);
   const f = lv(s, 'fatura');
-  if (f && s.p.kills % 20 === 0) {
+  if (f && s.p.kills % 40 === 0) {
     s.bonusPay += f;
-    if (s.p.kills % 60 === 0) s.floatText(s.p.x, s.p.y - 26, `FATURA +₺${s.bonusPay}`, '#5be0a3');
+    if (s.p.kills % 120 === 0) s.floatText(s.p.x, s.p.y - 26, `FATURA +₺${s.bonusPay}`, '#5be0a3');
   }
 }
 

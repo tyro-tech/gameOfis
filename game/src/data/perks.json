@@ -103,7 +103,7 @@
       "name": "Fatura Kes",
       "icon": "💳",
       "max": 3,
-      "desc": ["Her 20 ticket'ta +₺1 prim.", "Her 20 ticket'ta +₺2.", "Her 20 ticket'ta +₺3. KDV dahil."]
+      "desc": ["Her 40 ticket'ta +₺1 prim.", "Her 40 ticket'ta +₺2.", "Her 40 ticket'ta +₺3. KDV dahil."]
     },
     "paket": {
       "name": "Hallederiz Paketi",
