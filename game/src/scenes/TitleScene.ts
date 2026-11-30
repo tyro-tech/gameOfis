@@ -288,7 +288,7 @@ export class TitleScene extends Phaser.Scene {
           {
             // iki dokunuş: önce "emin misin?", sonra kayıt sıfırlanır ve başlık yeniden açılır
             label: '🔄 Yeni oyun',
-            value: () => (resetArmed ? 'emin misin? tekrar dokun' : 'kayıt sıfırlanır'),
+            value: () => (resetArmed ? '⚠️ Emin misin?' : 'sıfırla ›'),
             onTap: () => {
               if (!resetArmed) return void (resetArmed = true);
               Save.reset();

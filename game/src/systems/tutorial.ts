@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { MORNING, rideOf, type CutPanel } from '../data';
+import { MORNING, rideOf, rideText, type CutPanel } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -21,6 +21,9 @@ interface Vehicle {
   sleepers: number;
   stop: string;
   say: string[];
+  /** açılış alt yazısı, uyananların başlığı/alt yazısı (varsayılan: yolcu metinleri) */
+  intro?: string;
+  wake?: [string, string];
 }
 const VEH: Record<string, Vehicle> = {
   metro: {
@@ -93,7 +96,37 @@ const VEH: Record<string, Vehicle> = {
     ],
   },
 };
+// Trafik (araba/scooter ile gelenler): E-5 kilit, araba bırakılıp duran arabaların arasından plazaya yürünür
+VEH.traffic = {
+  door: 380,
+  half: 40,
+  seat: [0, 0],
+  floor: 0x2a2d3e,
+  rail: 0xe9e4d6,
+  sleepers: 5,
+  stop: 'PLAZA OTOPARKI',
+  say: [
+    'Korna çalma, ileri gidemiyoruz!',
+    'Bu şerit benim!',
+    'Navigasyon 3 dk diyor. 40 dk oldu.',
+    'Sağdan geçme!',
+    'Abi araban kaldı, nereye?',
+    'Emniyet şeridi boş, gir!',
+  ],
+  intro: '{ARAC} kenarda kaldı, trafik kilit. Plazaya yürü; otopark bariyeri sağda.',
+  wake: ['ÖFKELİ SÜRÜCÜLER İNDİ', 'Korna çalmakla yetinmediler.'],
+};
 const vehOf = (kind: string) => VEH[kind] ?? VEH.metro;
+/** trafikte duran araba (çarpışma kutusu, renk, korna sayacı) */
+export interface Car {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  col: number;
+  honk: number;
+}
+const CAR_COLS = [0x5a5f73, 0x8a3a3a, 0x2f4f6e, 0x6e6a4e, 0x3e3e48, 0xc9c3b2, 0x2f6b4a];
 /** sabahın etkisi kalabalığı değiştirir: tıklım tıklım ×1,6, boş koltuk ×0,6 */
 const crowdMul = (morn?: string | null) => (morn === 'kalabalik' ? 1.6 : morn === 'koltuk' ? 0.6 : 1);
 /** karaktere göre uyananlara ve kapalı kapıya tepki (Mahmut "evladım" demez) */
@@ -155,14 +188,29 @@ export interface TutState {
   said: boolean;
   crowd: Rider[];
   bus: Phaser.GameObjects.Graphics;
+  /** trafik: duran arabalar */
+  cars: Car[];
 }
 
 export function startTutorial(s: GameScene, kind = 'metro', daily = false, morn?: string | null): TutState {
   const V = vehOf(kind),
     cm = crowdMul(morn),
     crowd: Rider[] = [];
-  const door = daily ? Math.round(V.door * 1.25) : V.door;
-  for (let x = 34; x < door - 20; x += 11) {
+  const door = daily ? Math.round(V.door * 1.25) : V.door,
+    cars: Car[] = [];
+  if (kind === 'traffic') {
+    // üç şerit (y −26, 0, 26), şerit başına aralıklı arabalar; başlangıç ve kapı önü boş, aralardan geçilir
+    for (const ly of [-26, 0, 26]) {
+      let x = 30 + s.rng.int(30);
+      while (x < door - 40) {
+        const w = 28 + s.rng.int(10);
+        if (!(ly === 0 && x < 60))
+          cars.push({ x, y: ly, w, h: 15, col: s.rng.pick(CAR_COLS), honk: s.rng.next() * 4 });
+        x += w + Math.round((14 + s.rng.int(18)) / cm);
+      }
+    }
+  }
+  for (let x = 34; kind !== 'traffic' && x < door - 20; x += 11) {
     const n = Math.max(0, Math.round((1 + s.rng.int(3)) * cm));
     for (let k = 0; k < n; k++) {
       const y = -(V.half - 6) + s.rng.next() * (V.half - 6) * 2;
@@ -186,6 +234,7 @@ export function startTutorial(s: GameScene, kind = 'metro', daily = false, morn?
     said: false,
     crowd,
     bus: s.add.graphics().setDepth(-1e6),
+    cars,
   };
 }
 
@@ -198,7 +247,10 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
     T.said = true;
     if (T.daily) {
       const r = rideOf(s.persona);
-      s.banner(r.meta, `${V.stop}: inmen lazım. Kapı sağda. Aradakiler bunu bilmiyor.`);
+      s.banner(
+        r.meta,
+        V.intro ? rideText(V.intro, r) : `${V.stop}: inmen lazım. Kapı sağda. Aradakiler bunu bilmiyor.`,
+      );
     } else {
       s.banner('06:20 · METROBÜS', "Ünalan'da inmen lazım. Kapı sağda. Aradaki 140 kişi bunu bilmiyor.");
       s.events.emit('hint', '☝️ Parmağını sürükle · Kapıya kadar ilerle →');
@@ -221,10 +273,26 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
     c.y = clamp(c.y + (c.hy - c.y) * Math.min(1, dt * 0.8));
   }
   for (const e of s.en) e.y = clamp(e.y);
+  // trafik: arabaların içinden geçilmez (en kısa eksenden dışarı itilir); kornalar, sürücü lafları
+  for (const c of T.cars) {
+    const dx = p.x - c.x,
+      dy = p.y - c.y,
+      ox = c.w / 2 + 4 - Math.abs(dx),
+      oy = c.h / 2 + 3 - Math.abs(dy);
+    if (ox > 0 && oy > 0) {
+      if (ox < oy) p.x += Math.sign(dx || 1) * ox;
+      else p.y += Math.sign(dy || 1) * oy;
+    }
+    c.honk -= dt;
+    if (c.honk <= 0) {
+      c.honk = 3 + s.rng.next() * 5;
+      if (Math.abs(c.x - p.x) < 90) s.floatText(c.x, c.y - 12, 'DÜT!', '#ffd84d');
+    }
+  }
   T.sayT -= dt;
   if (T.sayT <= 0) {
     T.sayT = 1.6 + s.rng.next() * 1.5;
-    const near = T.crowd.filter((c) => Math.abs(c.x - p.x) < 70);
+    const near: { x: number; y: number }[] = [...T.crowd, ...T.cars].filter((c) => Math.abs(c.x - p.x) < 70);
     if (near.length && s.bubbles.length < 3) s.say(s.rng.pick(near), s.rng.pick(V.say), 2.4);
   }
   if (T.ph === 0 && p.x > 140) {
@@ -234,10 +302,11 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
       s.spawn('zombie', p.x + 60 + i * 14, -(T.half - 8) + s.rng.next() * (T.half - 8) * 2).spd *= 0.8;
     s.events.emit('hint', null);
     s.banner(
-      'UYUYAN YOLCULAR UYANDI',
-      T.daily
-        ? 'Kapıya giden yol onlardan geçiyor.'
-        : 'Saldırı otomatik. Sen sadece yürü ve onlara yaklaşma.',
+      V.wake?.[0] ?? 'UYUYAN YOLCULAR UYANDI',
+      V.wake?.[1] ??
+        (T.daily
+          ? 'Kapıya giden yol onlardan geçiyor.'
+          : 'Saldırı otomatik. Sen sadece yürü ve onlara yaklaşma.'),
     );
     s.say(p, WAKE[s.persona] ?? WAKE.pinar, 2.8, 'hero');
   }
@@ -246,7 +315,10 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
     p.xp = 0;
     if (T.ph === 1 && s.en.length === 0) {
       T.ph = 3;
-      s.banner(V.stop, 'Kapı açılıyor. 3 saniye. Koş.');
+      s.banner(
+        V.stop,
+        T.kind === 'traffic' ? 'Bariyer kalktı. Kartını okut, koş.' : 'Kapı açılıyor. 3 saniye. Koş.',
+      );
     }
   }
   if (T.ph === 1 && s.en.length === 0) {
@@ -284,6 +356,7 @@ export function drawBus(s: GameScene, T: TutState) {
     top = -(T.half + 14),
     bot = T.half + 14;
   g.clear();
+  if (T.kind === 'traffic') return drawTraffic(s, T, g, x0, W, v);
   g.fillStyle(0x14172a).fillRect(x0, v.y - 8, W, v.height + 16);
   g.fillStyle(0x0d1022).fillRect(x0, top - 34, W, 30);
   for (let i = 0; i < 14; i++) {
@@ -326,4 +399,55 @@ export function drawBus(s: GameScene, T: TutState) {
       .setPosition(Math.round(c.x), Math.round(c.y))
       .setFlipX(c.face < 0)
       .setDepth(c.y);
+}
+
+/** Trafik: asfalt, kaldırımlar, şerit çizgileri, duran arabalar (fren lambaları yanıp söner), otopark bariyeri. */
+function drawTraffic(
+  s: GameScene,
+  T: TutState,
+  g: Phaser.GameObjects.Graphics,
+  x0: number,
+  W: number,
+  v: Phaser.Geom.Rectangle,
+) {
+  const top = -(T.half + 8),
+    bot = T.half + 8,
+    blink = Math.floor(s.rt * 3) % 2;
+  g.fillStyle(0x14172a).fillRect(x0, v.y - 8, W, v.height + 16);
+  // kaldırımlar (üstte plaza tarafı) + asfalt
+  g.fillStyle(0x6b6f7e).fillRect(x0, top - 22, W, 22);
+  g.fillStyle(0x4a4e5c).fillRect(x0, top - 2, W, 2);
+  g.fillStyle(0x2a2d3e).fillRect(x0, top, W, bot - top);
+  g.fillStyle(0x6b6f7e).fillRect(x0, bot, W, 14);
+  // şerit çizgileri (kesikli)
+  g.fillStyle(0xe9e4d6, 0.7);
+  for (const ly of [-13, 13])
+    for (let x = Math.floor(x0 / 24) * 24; x < x0 + W + 24; x += 24) g.fillRect(x, ly, 12, 1);
+  // arabalar: gövde, cam, fren ve ön lambalar
+  for (const c of T.cars) {
+    if (c.x + c.w < x0 - 10 || c.x - c.w > x0 + W + 10) continue;
+    const L = c.x - c.w / 2,
+      Tp = c.y - c.h / 2;
+    g.fillStyle(0x000000, 0.3).fillRect(L + 1, Tp + c.h - 1, c.w, 3);
+    g.fillStyle(c.col, 1).fillRect(L, Tp, c.w, c.h);
+    g.fillStyle(0x0f1428, 1).fillRect(L + 6, Tp + 2, c.w - 14, c.h - 6);
+    g.fillStyle(0xffffff, 0.25).fillRect(L + 6, Tp + 2, c.w - 14, 1);
+    g.fillStyle(blink ? 0xff3b3b : 0x7a1d1d, 1)
+      .fillRect(L, Tp + 2, 2, 3)
+      .fillRect(L, Tp + c.h - 5, 2, 3);
+    g.fillStyle(0xffe9a8, 1)
+      .fillRect(L + c.w - 2, Tp + 2, 2, 3)
+      .fillRect(L + c.w - 2, Tp + c.h - 5, 2, 3);
+  }
+  // otopark bariyeri: direk + kırmızı-beyaz kol (açılınca kalkar), yeşil lamba
+  const dx = T.door,
+    open = T.ph >= 3,
+    seg = (bot - top) / 8;
+  g.fillStyle(0x9aa6b8, 1).fillRect(dx, top - 30, 6, bot - top + 30);
+  g.fillStyle(open && blink ? 0x5be0a3 : 0x1f8a4c, 1).fillRect(dx, top - 36, 6, 5);
+  for (let k = 0; k < 8; k++) {
+    g.fillStyle(k % 2 ? 0xffffff : 0xd63a52, 1);
+    if (open) g.fillRect(dx + 1, top - 30 - (k + 1) * 6, 4, 6);
+    else g.fillRect(dx + 1, top + k * seg, 4, seg);
+  }
 }

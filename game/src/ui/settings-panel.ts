@@ -49,9 +49,17 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         color: '#3c3650',
       })
       .setOrigin(1, 0.5);
+    // değer yazısı etiketin üstüne binmesin (Cenk: "kayıt sıfırla'ya basınca yazılar üst üste biniyor")
+    const fit = () => {
+      for (let f = 14; f >= 10 && vt.x - vt.width < lt.x + lt.width + 10; f--) vt.setFontSize(f);
+    };
+    fit();
     hit.on('pointerup', () => {
       r.onTap();
-      if (r.value) vt.setText(r.value());
+      if (r.value) {
+        vt.setFontSize(14).setText(r.value());
+        fit();
+      }
     });
     root.add([hit, lt, vt]);
   });

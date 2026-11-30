@@ -56,7 +56,7 @@ export function toTitle(scene: Phaser.Scene) {
 }
 
 /** Oynanabilir yolculuğu olan araçlar (systems/tutorial.ts VEH). */
-export const PLAYABLE_RIDES = ['metro', 'bus', 'dolmus', 'servis'];
+export const PLAYABLE_RIDES = ['metro', 'bus', 'dolmus', 'servis', 'traffic'];
 /** Ayarlar → "🚌 Yolda oyna" (varsayılan açık, of_ride). */
 export const RideSettings = {
   get on(): boolean {
