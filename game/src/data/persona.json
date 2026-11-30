@@ -98,5 +98,29 @@
     "dmgTaken": 0.9,
     "txt": "Orta hızlı. Başlangıç: Kopyalar. Boss mermilerinin %15'ini eğilerek atlatır, hasarın %10'unu almaz.",
     "q": "\"Kaçınılmaz olan, hafta sonu mesaisidir.\""
+  },
+  "timur": {
+    "lakap": "Sensei Timur",
+    "name": "Timur · direktör (58)",
+    "spr": "timur",
+    "hp": 122,
+    "spd": 50,
+    "start": "avuc",
+    "xpMul": 1,
+    "dmgTaken": 0.9,
+    "txt": "Yavaş. Başlangıç: Avuç İçi. Dururken hasarı +%40: acele etmez.",
+    "q": "\"Evlat, maile cevap vermemeyi öğren.\""
+  },
+  "nuri": {
+    "lakap": "Don Juan Nuri",
+    "name": "Nuri · playboy danışman (30)",
+    "spr": "nuri",
+    "hp": 108,
+    "spd": 64,
+    "start": "gul",
+    "xpMul": 1.1,
+    "dmgTaken": 1,
+    "txt": "Hızlı. Başlangıç: Gül. Yalakalar ona dokunmaz, onun için savaşır. Saatlik fatura keser: mesai boyunca ek prim.",
+    "q": "\"Saatim 4.000 TL, bu cümle 2 dakika sürdü.\""
   }
 }

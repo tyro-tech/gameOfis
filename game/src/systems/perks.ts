@@ -14,6 +14,7 @@ import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
  * - teras (Hüseyin): 20 sn'de bir 12/18/25 can · rapor (Hüseyin): vuruş %8/14/20 ihtimalle 0,6 sn sersemletir.
  * - kulaklik (Hale) alanı, etiketle (Hüseyin) Gruba Yaz'ın kişi sayısını büyütür (recompute / weapons).
  * - rollback (Erhan): 30/24/18 sn'de bir darbeyi geri alır · barometre (Erhan): boss'a +%15/30/45.
+ * - sabir/ders/ustalik (Timur): dururken hasar, dururken devirince can, +hedef · capkin/saatlik/hayran (Nuri).
  * - ekip (Mehmet): +kopya · mesai (Mehmet): hasar +%8/16/24 · gizli (Mehmet): atlatma +%10/20/30, temas −%5/10/15.
  */
 const lv = (s: GameScene, id: string) => s.perks[id] ?? 0;
@@ -23,6 +24,7 @@ export function perkStep(s: GameScene, dt: number) {
   if (s.rollT > 0) s.rollT -= dt;
   if (s.invulnT > 0) s.invulnT -= dt;
   if (s.persona === 'erhan') lodosWarn(s);
+  if (s.persona === 'nuri') nuriStep(s, dt);
   if (s.storyT > 0) s.storyT = Math.max(0, s.storyT - dt);
   const sn = lv(s, 'sinir');
   if (sn) {
@@ -101,6 +103,9 @@ export function perkHit(s: GameScene, e: Enemy, wid: string) {
     const o = lv(s, 'okundu');
     if (o) m *= 1 + 0.3 * o;
   }
+  // Sensei Timur: dururken +%40 (Sabır +%15/30/45) · Gül büyüler (0,8 sn sersem)
+  if (s.persona === 'timur' && !s.p.moving) m *= 1.4 + 0.15 * lv(s, 'sabir');
+  if (wid === 'gul' && !e.boss) e.stun = Math.max(e.stun, 0.8);
   // Lodos Erhan boss'lara hazırlıklı (+%20) · Barometre +%15/30/45
   if (e.boss) m *= (s.persona === 'erhan' ? 1.2 : 1) * (1 + 0.15 * lv(s, 'barometre'));
   const r = lv(s, 'rapor');
@@ -116,6 +121,8 @@ export function perkCrit(s: GameScene) {
 
 /** Öldürme anı: Story Modu süresi, Fatura Kes primi. */
 export function perkKill(s: GameScene) {
+  const dv = lv(s, 'ders');
+  if (dv && !s.p.moving) s.p.hp = Math.min(s.p.maxHp, s.p.hp + dv);
   if (lv(s, 'story')) s.storyT = Math.min(3, s.storyT + 0.5);
   const f = lv(s, 'fatura');
   if (f && s.p.kills % 20 === 0) {
@@ -132,5 +139,34 @@ function lodosWarn(s: GameScene) {
     if (!ev.title || s.warned.has(ev) || !['boss', 'ring', 'storm', 'onay'].includes(ev.do)) continue;
     s.warned.add(ev);
     s.banner('LODOS FISILDADI', `10 sn sonra: ${ev.title.toLocaleLowerCase('tr')}. Hazırlan.`);
+  }
+}
+
+/**
+ * Don Juan Nuri: yalakalar onun için savaşır (0,5 sn'de bir dibindeki düşmana vurur; Hayran Kitlesi +%50/100/150)
+ * ve saatlik fatura keser (her 60 oyun sn'sinde +₺2, Saatlik Ücret +₺1/2/3; mesai sonu prime eklenir).
+ * Yalakaların ona dokunmaması GameScene temas hasarında.
+ */
+function nuriStep(s: GameScene, dt: number) {
+  s.nuriT -= dt;
+  if (s.nuriT <= 0) {
+    s.nuriT = 0.5;
+    const dmg = 1.5 * (1 + 0.5 * lv(s, 'hayran'));
+    for (const y of s.en) {
+      if (y.dead || y.type !== 'yalaka') continue;
+      for (const e of s.en) {
+        if (e === y || e.dead || e.type === 'yalaka') continue;
+        if (Math.abs(e.x - y.x) < 14 && Math.abs(e.y - y.y) < 12) {
+          s.hit(e, dmg, e.x - y.x, e.y - y.y, 'yalaka', true);
+          break;
+        }
+      }
+    }
+  }
+  s.billT += dt * s.scale_;
+  if (s.billT >= 60) {
+    s.billT -= 60;
+    s.bonusPay += 2 + lv(s, 'saatlik');
+    s.floatText(s.p.x, s.p.y - 26, `SAATLİK +₺${2 + lv(s, 'saatlik')}`, '#ff5d8f');
   }
 }

@@ -325,5 +325,37 @@
     "cd": [3.2, 3, 2.8, 2.4, 2.2],
     "n": [1, 1, 2, 2, 3],
     "r": [24, 26, 28, 30, 32]
+  },
+  "avuc": {
+    "name": "Avuç İçi",
+    "icon": "✋",
+    "only": "timur",
+    "desc": [
+      "En yakın hedefe (boss varsa ona) tek, sert darbe; çevresine sıçrar, kısa sersemletir.",
+      "Hasar artar.",
+      "+1 hedef.",
+      "Daha sık.",
+      "+1 hedef. Ders bitti."
+    ],
+    "dmg": [22, 27, 32, 39, 47],
+    "cd": [1.3, 1.25, 1.2, 1.05, 0.95],
+    "n": [1, 1, 2, 2, 3],
+    "r": [18, 20, 22, 24, 26]
+  },
+  "gul": {
+    "name": "Gül",
+    "icon": "🌹",
+    "only": "nuri",
+    "desc": [
+      "En yakınlara gül fırlatır; isabet edeni 0,8 sn büyüler.",
+      "Hasar artar.",
+      "+1 gül.",
+      "Güller 2 düşmanı deler.",
+      "+1 gül. Kimse karşı koyamaz."
+    ],
+    "dmg": [7, 9, 12, 14, 17],
+    "cd": [1.25, 1.15, 1.1, 1.0, 0.9],
+    "n": [1, 1, 2, 2, 3],
+    "pierce": [1, 1, 1, 2, 2]
   }
 }

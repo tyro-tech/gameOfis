@@ -111,7 +111,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
 
-**Güç dengesi (2026-11-30, 8 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 24–32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,75 · Mahmut 0,78 · İbrahim 0,79 · Serkan 0,76 · Hale 0,76 · Hüseyin 0,75 · Erhan 0,75 · Mehmet 0,76. Mahmut tank; Serkan en hızlı terfi; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz; Erhan boss'ları sezer; Mehmet mermi atlatır.
+**Güç dengesi (2026-11-30, 10 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 24–32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,75 · Mahmut 0,78 · İbrahim 0,79 · Serkan 0,76 · Hale 0,76 · Hüseyin 0,75 · Erhan 0,77 · Mehmet 0,76 · Timur 0,74 · Nuri 0,79. Mahmut tank; Serkan en hızlı terfi; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz; Erhan boss'ları sezer; Mehmet mermi atlatır; Timur dururken güçlü; Nuri az dayanır ama çok devirir.
 
 **Ice Latte Pınar · Yeni mezun (23)**
 
@@ -167,6 +167,20 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Silah:** Kopyalar (yalnız onda): yanında yarı saydam kopyaları belirir (4 sn), etraflarındakilere vurur.
 - **Pasif:** Boss mermilerinin %15'ini eğilerek atlatır, hasarın %10'unu almaz. 118 can.
 - **Özel kartlar:** Ekip Kurdum (+kopya), Hafta Sonu Mesaisi (hasar), Gizli Toplantı (atlatma + temas). Ulaşım: kendi arabası (panel).
+
+**Sensei Timur · Direktör (58)** (2026-11-30'da oynanabilir; tam mesaiyi (10 dk) bir kez kazanınca açılır)
+
+- **Görünüm:** Krem keten kruvaze ceket ve kuşak, koyu bol pantolon, beyaz saç + tepede topuz, göğse inen uzun beyaz sakal, sakin yarı kapalı gözler.
+- **Silah:** Avuç İçi (yalnız onda): en yakın hedefe (boss önce) tek, sert, altın darbe; çevresine sıçrar, kısa sersemletir.
+- **Pasif:** Dururken hasar +%40; yavaş yürür. 122 can.
+- **Özel kartlar:** Sabır (dururken daha güçlü), Ders Verdim (dururken devirince can), Ustalık (+hedef). Ulaşım: makam aracı (panel). Murat Bey ona "hocam" der.
+
+**Don Juan Nuri · Playboy danışman (30)** (2026-11-30'da oynanabilir; tek mesaide ₺250 prim)
+
+- **Görünüm:** Tamamen kel (tepede parıltı), uçları kıvrık ince bıyık, pembe gömlek (yaka açık), altın zincir, beyaz pantolon, kahve loafer, elde kırmızı gül; göz kırpar.
+- **Silah:** Gül (yalnız onda): en yakınlara dönerek uçan gül; isabet edeni 0,8 sn büyüler.
+- **Pasif:** Yalakalar ona dokunmaz, onun için savaşır (dibindeki düşmana vurur); saatlik fatura keser (60 oyun sn'de +₺2, mesai sonu prime eklenir). 108 can, hızlı.
+- **Özel kartlar:** Çapkın (+gül), Saatlik Ücret (daha çok prim), Hayran Kitlesi (yalakalar daha sert). Mizah kendi egosu ve faturası üstüne; kimseyi hedef almaz. Ulaşım: scooter (panel).
 
 **Hallederiz Serkan · Danışman, 3. yıl (27)**
 

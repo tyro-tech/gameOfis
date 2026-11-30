@@ -223,5 +223,57 @@
         "Atlatma +%30, temas -%15. Seni kimse görmedi."
       ]
     }
+  },
+  "timur": {
+    "sabir": {
+      "name": "Sabır",
+      "icon": "🧘",
+      "max": 3,
+      "desc": [
+        "Dururken hasar bonusu +%15 daha.",
+        "Dururken +%30 daha.",
+        "Dururken +%45 daha. Kımıldamak gereksiz."
+      ]
+    },
+    "ders": {
+      "name": "Ders Verdim",
+      "icon": "🎓",
+      "max": 3,
+      "desc": [
+        "Dururken devirdiğin her düşman 1 can verir.",
+        "Dururken devirme başına 2 can.",
+        "Devirme başına 3 can. Ders alındı."
+      ]
+    },
+    "ustalik": {
+      "name": "Ustalık",
+      "icon": "🥋",
+      "max": 2,
+      "desc": ["Avuç İçi +1 hedef.", "Avuç İçi +2 hedef. Usta aynı anda her yerde."]
+    }
+  },
+  "nuri": {
+    "capkin": {
+      "name": "Çapkın",
+      "icon": "😉",
+      "max": 2,
+      "desc": ["Gül +1 tane.", "Gül +2 tane. Herkese bir gül."]
+    },
+    "saatlik": {
+      "name": "Saatlik Ücret",
+      "icon": "⌚",
+      "max": 3,
+      "desc": ["Saatlik fatura +₺1.", "Saatlik fatura +₺2.", "Saatlik fatura +₺3. Bu cümle de faturalandı."]
+    },
+    "hayran": {
+      "name": "Hayran Kitlesi",
+      "icon": "💘",
+      "max": 3,
+      "desc": [
+        "Yalakaların vuruşu +%50.",
+        "Yalakaların vuruşu +%100.",
+        "Yalakaların vuruşu +%150. Fan kulübü kuruldu."
+      ]
+    }
   }
 }

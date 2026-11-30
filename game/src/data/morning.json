@@ -10,7 +10,9 @@
       "hale": "05:40. Alarm çaldı. Kapattı. Yine çaldı. Hale de kapandı, sonra kalktı.",
       "huseyin": "05:30. Uyanır uyanmaz gruba yazdı: \"Günaydın, bugün 09:15'te toplantı.\"",
       "erhan": "05:40. Erhan pencereden baktı: lodos. Telefona yazdı: \"Bugün deploy yok.\"",
-      "mehmet": "05:40. Mehmet zaten uyanıktı. Güneş gözlüğünü taktı. Dışarısı henüz karanlıktı."
+      "mehmet": "05:40. Mehmet zaten uyanıktı. Güneş gözlüğünü taktı. Dışarısı henüz karanlıktı.",
+      "timur": "05:00. Timur zaten uyanıktı. Bir çay, bir nefes. Mail kutusunu açmadı.",
+      "nuri": "07:40. Nuri aynaya baktı. Ayna da ona baktı. İkisi de memnundu."
     }
   },
   {
@@ -24,7 +26,9 @@
       "hale": "Kulaklık takılı, gözler kapalı. Metrobüs onu taşıyor; o hiçbir şeyi taşımıyor.",
       "huseyin": "Araba serviste. Hüseyin ilk kez metrobüste. Gruba yazdı: \"Bunu da gördüm.\"",
       "erhan": "Metrobüs camında buğu. Erhan parmağıyla basınç grafiği çizdi. Yanındaki uzaklaştı.",
-      "mehmet": "Araba serviste. Mehmet metrobüste. Kimse yanına oturmadı. İki kişi kalktı."
+      "mehmet": "Araba serviste. Mehmet metrobüste. Kimse yanına oturmadı. İki kişi kalktı.",
+      "timur": "Makam aracı serviste. Timur metrobüste. Ayakta durdu, sallanmadı. Herkes izledi.",
+      "nuri": "Scooter şarjda. Nuri metrobüste. Gülü kimseye vermedi. Henüz."
     },
     "q": "Metrobüs, fiziğin \"iki cisim aynı yerde bulunamaz\" ilkesini her sabah yeniden yargılar."
   },
@@ -50,7 +54,9 @@
       "hale": "Murat Bey: \"Hoş geldin ablacım.\" Hale başını salladı. İkisi de bunu yeterli buldu.",
       "huseyin": "Murat: \"Abim, teras müsait.\" Hüseyin: \"Önce gruba yazayım.\"",
       "erhan": "Murat Bey: \"Abim, hava?\" Erhan: \"Öğleden sonra bozar.\" Murat şemsiyeyi hazırladı.",
-      "mehmet": "Murat Bey: \"Mehmet abim, çayın.\" Mehmet: \"Bu konuşma olmadı.\" Çayı aldı."
+      "mehmet": "Murat Bey: \"Mehmet abim, çayın.\" Mehmet: \"Bu konuşma olmadı.\" Çayı aldı.",
+      "timur": "Murat Bey: \"Hocam, çayınız.\" Timur: \"Demi tam.\" Murat bunu madalya gibi taşıdı.",
+      "nuri": "Murat Bey: \"Abim, gömlek yeni mi?\" Nuri: \"Her gün yeni, abim.\""
     }
   },
   {

@@ -27,7 +27,8 @@ import EVENING_ from './evening.json';
 import EVENING_FRI_ from './evening_fri.json';
 import MID_ from './mid.json';
 
-export type PersonaId = 'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet';
+export type PersonaId =
+  'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
 /** Henüz oynanamayan, açılacak personalar (GDD "Açılan personalar"): yalnızca başlıktaki kart için. */
 export type RosterId = 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
 /** başlıktaki tüm personalar (oynanabilir + açılacak) */

@@ -24,6 +24,8 @@ export const HERO_COL: Record<PersonaId, string> = {
   huseyin: '#ff9a3c',
   erhan: '#4fd3ff',
   mehmet: '#c9d1de',
+  timur: '#e8d8a8',
+  nuri: '#ff5d8f',
 };
 
 const INK = '#15171c';

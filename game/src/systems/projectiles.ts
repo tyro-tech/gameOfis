@@ -7,7 +7,7 @@ import type { GameScene } from '../scenes/GameScene';
  * Hepsi simülasyon adımında güncellenir (tween yok); sprite'lar yalnızca çizim içindir ve sync()'te konumlanır.
  */
 export interface Shot {
-  k: 'latte' | 'atas' | 'kv' | 'altinkv' | 'hbub';
+  k: 'latte' | 'atas' | 'kv' | 'altinkv' | 'hbub' | 'gul';
   /** silah kimliği (istatistik, Bedo öğrenmesi) */
   w: string;
   x: number;

@@ -482,6 +482,63 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
+  // Avuç İçi (yalnızca Sensei Timur): en yakın hedefe (boss önce) tek, sert darbe; çevresine sıçrar, sersemletir
+  avuc(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.ustalik ?? 0), 130);
+    if (!ts.length) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    for (const t of ts) {
+      const R = num(W.r, i) * p.areaMul,
+        x = t.x,
+        y = t.y - 8;
+      s.hit(t, num(W.dmg, i), t.x - p.x, t.y - p.y, id);
+      s.query(x, y, R, (e) => {
+        if (e !== t) s.hit(e, num(W.dmg, i) * 0.4, e.x - x, e.y - y, id, true);
+        if (!e.boss) e.stun = Math.max(e.stun, 0.3);
+      });
+      s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe8d8a8 });
+    }
+    Audio.sfx('hit');
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
+  // Gül (yalnızca Don Juan Nuri): en yakınlara dönerek uçan gül; isabet edeni büyüler (perkHit: 0,8 sn sersem)
+  gul(s, id, i) {
+    const W = WD[id],
+      p = s.p;
+    if (s.wt[id] > 0) return;
+    const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.capkin ?? 0), 150);
+    if (!ts.length) {
+      s.wt[id] = 0.2;
+      return;
+    }
+    for (const t of ts) {
+      const a = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x);
+      addShot(s, {
+        k: 'gul',
+        w: id,
+        x: p.x,
+        y: p.y - 12,
+        vx: Math.cos(a) * 160,
+        vy: Math.sin(a) * 160,
+        life: 1,
+        dmg: num(W.dmg, i),
+        pierce: num(W.pierce, i),
+        hit: new Set(),
+        rot: a,
+        spin: true,
+      });
+    }
+    s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul;
+  },
+
   // Kaşe Damgası: ekrandaki rastgele düşmanlara RED damgası + sersemletme
   kase(s, id, i) {
     const W = WD[id],

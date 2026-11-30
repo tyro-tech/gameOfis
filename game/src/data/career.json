@@ -57,5 +57,21 @@
     "Grup Müdürü (Gizli)",
     "Direktör",
     "Genel Müdür Yardımcısı (Gölge)"
+  ],
+  "timur": [
+    "Direktör",
+    "Kıdemli Direktör",
+    "Bölge Direktörü",
+    "Genel Direktör",
+    "Yönetim Kurulu Danışmanı",
+    "Usta (Unvan Gereksiz)"
+  ],
+  "nuri": [
+    "Danışman",
+    "Kıdemli Danışman",
+    "Yönetici Danışman",
+    "Ortak (Saatlik)",
+    "Kıdemli Ortak",
+    "Marka (Kendisi)"
   ]
 }

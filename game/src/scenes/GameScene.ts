@@ -261,6 +261,9 @@ export class GameScene extends Phaser.Scene {
   /** Rollback (Erhan): hazır mı, kalan bağışıklık; Lodos'un uyardığı olaylar */
   rollT = 0;
   invulnT = 0;
+  /** Don Juan Nuri: yalaka vuruş sayacı, saatlik fatura (oyun sn) */
+  nuriT = 0;
+  billT = 0;
   warned = new Set<unknown>();
   tazUsed = 0;
   /** Fatura Kes: gün içinde biriken ek prim (₺) */
@@ -380,6 +383,8 @@ export class GameScene extends Phaser.Scene {
       terasT: 20,
       rollT: 0,
       invulnT: 0,
+      nuriT: 0,
+      billT: 0,
       warned: new Set(),
       tazUsed: 0,
       bonusPay: 0,
@@ -1337,7 +1342,8 @@ export class GameScene extends Phaser.Scene {
       }
       if (cd < e.r + 6 && D.bug === 'kene') tryLatch(this, e);
       // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
-      const muted = this.persona === 'hale' && NOTIFY.has(e.type);
+      const muted =
+        (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
       if (cd < e.r + 6 && e.dmg > 0 && !muted) {
         touch += e.dmg;
         if (e.dmg > worst) {

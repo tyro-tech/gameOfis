@@ -1319,6 +1319,200 @@ export function patchLooks() {
   };
   build('erhan');
   build('mehmet');
+  // --- Sensei Timur (2026-11-30): direktör ama usta; keten (krem) kruvaze ceket kuşaklı, koyu bol pantolon,
+  //     beyaz saç + tepede topuz, göğse inen uzun beyaz sakal, sakin bakış. Renkler kart büstüyle aynı ---
+  C.linen = '#ddd3b6';
+  C.linenS = '#b5aa8c';
+  C.linenH = '#f5eedb';
+  C.belt = '#7a7058';
+  C.tpant = '#3a3646';
+  C.tpantS = '#2a2733';
+  C.wht = '#eceef2';
+  C.whtS = '#c8ccd4';
+  C.gold = '#e6b422';
+  function timur(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    leg(b, 13 + p.lb[0], 24, p.lb[1], C.tpantS, C.oxf, C.oxf);
+    leg(b, 16 + p.la[0], 24, p.la[1], C.tpant, C.oxf, C.oxf);
+    const sw = p.sw || 0;
+    // arka el: arkada kavuşturulmuş (usta duruşu)
+    line(b, 12 + lean, 16 + y, 12 + lean + sw, 21 + y, C.linenS, 2);
+    // kruvaze keten ceket, kuşak
+    b.r(12 + lean, 15 + y, 8, 10, C.linen);
+    b.r(12 + lean, 15 + y, 1, 10, C.linenS);
+    b.r(13 + lean, 16 + y, 1, 6, C.linenH);
+    line(b, 14 + lean, 15 + y, 18 + lean, 20 + y, C.linenS, 1);
+    b.r(12 + lean, 20 + y, 8, 1, C.belt);
+    b.r(12 + lean, 24 + y, 8, 1, C.linenS);
+    const a = p.arms || 'calm';
+    if (a === 'palm') {
+      line(b, 18 + lean, 16 + y, 24 + lean, 15 + y, C.linen, 2);
+      b.r(25 + lean, 13 + y, 2, 4, C.skin);
+      b.s(28 + lean, 12 + y, C.gold);
+      b.s(29 + lean, 15 + y, C.gold);
+      b.s(28 + lean, 18 + y, C.gold);
+    } else if (a === 'draw') {
+      line(b, 18 + lean, 16 + y, 16 + lean, 19 + y, C.linen, 2);
+      b.r(15 + lean, 19 + y, 2, 2, C.skin);
+    } else {
+      line(b, 18 + lean, 16 + y, 19 + lean, 21 + y, C.linen, 2);
+      b.r(19 + lean, 22 + y, 2, 2, C.skin);
+    }
+    // baş: beyaz saç + topuz, uzun beyaz sakal, yarı kapalı sakin gözler
+    const hx = 11 + lean,
+      hy = 4 + y;
+    blob(b, hx, hy, 11, 11, C.skin);
+    blob(b, hx, hy - 1, 11, 3, C.wht);
+    b.r(hx, hy, 2, 5, C.wht);
+    b.r(hx + 4, hy - 4, 3, 3, C.wht);
+    b.s(hx + 5, hy - 4, C.whtS);
+    b.r(hx + 5, hy + 5, 2, 1, C.dark);
+    b.r(hx + 8, hy + 5, 2, 1, C.dark);
+    b.r(hx + 5, hy + 4, 2, 1, C.wht);
+    b.r(hx + 8, hy + 4, 2, 1, C.wht);
+    // sakal: çeneden göğse
+    b.r(hx + 4, hy + 8, 6, 3, C.wht);
+    b.r(hx + 5, hy + 11, 4, 3, C.wht);
+    b.r(hx + 6, hy + 14, 2, 2, C.whtS);
+    b.r(hx + 6, hy + 8, 3, 1, p.mouthO ? C.mouth : C.whtS);
+  }
+  DEF.timur = {
+    draw: timur,
+    anims: {
+      idle: { dt: 0.4, loop: 1, f: [0, 0, 1, 1].map((bob) => ({ la: N0[0], lb: N0[1], bob })) },
+      walk: {
+        dt: 0.15,
+        loop: 1,
+        f: walkLegs.map((w, i) => ({
+          la: [Math.sign(w[0][0]), w[0][1]],
+          lb: [Math.sign(w[1][0]), w[1][1]],
+          bob: w[2],
+          sw: [1, 1, 0, -1, -1, 0][i],
+        })),
+      },
+      attack: {
+        dt: 0.08,
+        loop: 0,
+        ev: { 3: 'palm' },
+        f: [
+          { la: N0[0], lb: N0[1], arms: 'draw' },
+          { la: N0[0], lb: N0[1], arms: 'draw', mouthO: 1 },
+          { la: [2, 0], lb: [-1, 0], arms: 'palm', lean: 1 },
+          { la: [2, 0], lb: [-1, 0], arms: 'palm', lean: 1 },
+          { la: [1, 0], lb: [0, 0], arms: 'draw' },
+          { la: N0[0], lb: N0[1] },
+        ],
+      },
+    },
+  };
+
+  // --- Don Juan Nuri (2026-11-30): playboy danışman; pembe gömlek (düğmeler açık), boyunda altın zincir,
+  //     kel kafa parıltısı, uçları kıvrık ince bıyık, beyaz pantolon, kahve loafer, elde kırmızı gül ---
+  C.rose = '#c86a86';
+  C.roseS = '#94405c';
+  C.roseH = '#ec9cb3';
+  C.npant = '#e9e4d6';
+  C.npantS = '#c9c3b2';
+  C.musta = '#3b2616';
+  C.gul = '#d63a52';
+  C.gulS = '#8e1f33';
+  C.stem = '#3aa865';
+  function nuri(b, p) {
+    const y = p.bob || 0,
+      lean = p.lean || 0;
+    loafer(b, 13 + p.lb[0], 24, p.lb[1], C.npantS, C.loafer);
+    loafer(b, 16 + p.la[0], 24, p.la[1], C.npant, C.loafer);
+    const sw = p.sw || 0;
+    line(b, 12 + lean, 16 + y, 11 + lean + sw, 22 + y, C.roseS, 2);
+    b.r(10 + lean + sw, 23 + y, 2, 2, C.skin);
+    // pembe gömlek, yaka açık (ten V'si), altın zincir
+    b.r(12 + lean, 15 + y, 8, 9, C.rose);
+    b.r(12 + lean, 15 + y, 1, 9, C.roseS);
+    b.r(13 + lean, 16 + y, 1, 5, C.roseH);
+    b.r(15 + lean, 15 + y, 2, 3, C.skin);
+    b.s(15 + lean, 18 + y, C.gold);
+    b.s(16 + lean, 18 + y, C.gold);
+    b.s(14 + lean, 17 + y, C.gold);
+    b.s(17 + lean, 17 + y, C.gold);
+    b.r(12 + lean, 23 + y, 8, 1, C.roseS);
+    const a = p.arms || 'rose';
+    const roseAt = (x, yy) => {
+      b.r(x, yy, 2, 2, C.gul);
+      b.s(x, yy, C.gulS);
+      b.r(x + 1, yy + 2, 1, 3, C.stem);
+    };
+    if (a === 'rose') {
+      line(b, 18 + lean, 16 + y, 20 + lean, 19 + y, C.rose, 2);
+      b.r(20 + lean, 19 + y, 2, 2, C.skin);
+      roseAt(21 + lean, 16 + y);
+    } else if (a === 'toss') {
+      line(b, 18 + lean, 16 + y, 24 + lean, 13 + y, C.rose, 2);
+      b.r(25 + lean, 12 + y, 2, 2, C.skin);
+      b.s(28 + lean, 10 + y, C.roseH);
+      b.s(29 + lean, 13 + y, C.roseH);
+    } else {
+      line(b, 18 + lean, 16 + y, 21 + lean, 12 + y, C.rose, 2);
+      b.r(21 + lean, 10 + y, 2, 2, C.skin);
+      roseAt(22 + lean, 7 + y);
+    }
+    // baş: tamamen kel (Cenk: "Nuri full kel, 30 yaşında"), tepede parıltı, kıvrık bıyık, göz kırpma
+    const hx = 11 + lean,
+      hy = 4 + y;
+    blob(b, hx, hy, 11, 11, C.skin);
+    b.r(hx + 2, hy + 10, 7, 1, C.skinS);
+    b.r(hx + 3, hy, 3, 1, C.skinH);
+    b.s(hx + 4, hy + 1, C.skinH);
+    b.r(hx + 3, hy + 5, 2, 2, C.skinS);
+    b.r(hx + 5, hy + 5, 1, 2, C.dark);
+    if (p.wink) b.r(hx + 8, hy + 6, 2, 1, C.dark);
+    else b.r(hx + 8, hy + 5, 1, 2, C.dark);
+    b.r(hx + 6, hy + 7, 4, 1, C.musta);
+    b.s(hx + 5, hy + 6, C.musta);
+    b.s(hx + 10, hy + 6, C.musta);
+    b.r(hx + 7, hy + 8, 2, 1, p.mouthO ? C.mouth : C.lip);
+  }
+  DEF.nuri = {
+    draw: nuri,
+    anims: {
+      idle: {
+        dt: 0.22,
+        loop: 1,
+        f: [0, 0, 1, 1].map((bob, i) => ({ la: N0[0], lb: N0[1], bob, wink: i === 3 })),
+      },
+      walk: {
+        dt: 0.08,
+        loop: 1,
+        f: walkLegs.map((w, i) => ({ la: w[0], lb: w[1], bob: w[2], sw: [1, 1, 0, -1, -1, 0][i] })),
+      },
+      attack: {
+        dt: 0.07,
+        loop: 0,
+        ev: { 3: 'toss' },
+        f: [
+          { la: N0[0], lb: N0[1], arms: 'wind', wink: true },
+          { la: [1, 0], lb: [-1, 0], arms: 'wind', wink: true },
+          { la: [2, 0], lb: [-2, 0], arms: 'toss', lean: 1, mouthO: 1 },
+          { la: [2, 0], lb: [-2, 0], arms: 'toss', lean: 1 },
+          { la: [1, 0], lb: [-1, 0], arms: 'rose' },
+          { la: N0[0], lb: N0[1], arms: 'rose' },
+        ],
+      },
+    },
+  };
+  build('timur');
+  build('nuri');
+  // Gül mermisi (Nuri'nin silahı): kırmızı gonca, yeşil sap. 4×7
+  SP.gul = [
+    mk(4, 7, (b) => {
+      b.r(0, 0, 4, 3, C.gul);
+      b.s(0, 0, C.gulS);
+      b.s(3, 2, C.gulS);
+      b.s(1, 1, C.roseH);
+      b.r(1, 3, 1, 4, C.stem);
+      b.s(2, 4, C.stem);
+    }),
+  ];
 
   build('yalaka');
   build('mahmut');
@@ -1347,5 +1541,8 @@ export function patchLooks() {
     'huseyin (yeni)',
     'erhan (yeni)',
     'mehmet (yeni)',
+    'timur (yeni)',
+    'nuri (yeni)',
+    'gül (mermi)',
   ];
 }
