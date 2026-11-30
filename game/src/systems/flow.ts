@@ -1,13 +1,14 @@
 import type Phaser from 'phaser';
 import { MORNING, pickMorning, rideOf, type PersonaId } from '../data';
 import { Rng } from './rng';
-import { CutSettings, morningShort } from './cuts';
+import { morningShort } from './cuts';
 import { Save } from './save';
 import { TUT_AT } from './tutorial';
 
 /**
  * Sahneler arası akış — prototipteki goMorning(): ilk gün uzun prolog, sonra kısa sabah, sonra mesai.
- * Ara sahneler kapalıysa doğrudan mesai. Çağıran sahne kapanır (Game/UI de durdurulur).
+ * Sabah her mesaide gelir ve "Geç" ile atlanır; "Ara sahneler: kapalı" yalnız gün içi sahneleri kapatır
+ * (Cenk 2026-11-30: "prolog her yeni mesaide olsun, isteyen geçsin"). Çağıran sahne kapanır.
  */
 export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   const sm = scene.scene;
@@ -19,7 +20,6 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.data.morn = null;
     Save.write();
     const tut = { scene: 'Game', data: { persona, tutorial: true } };
-    if (CutSettings.skip) return sm.start(tut.scene, tut.data);
     return sm.start('Cut', { list: MORNING.slice(0, TUT_AT), persona, last: 'Metrobüse bin', next: tut });
   }
   const first = !Save.data.seenProlog;
@@ -28,7 +28,6 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     (Save.data.day + 1) * 7919 + Save.data.runs * 131 + [...persona].reduce((a, c) => a + c.charCodeAt(0), 0);
   Save.data.morn = first ? null : pickMorning(persona, new Rng(sd).next()).id;
   Save.write();
-  if (CutSettings.skip) return sm.start(game.scene, game.data);
   if (first) {
     Save.data.seenProlog = true;
     Save.write();

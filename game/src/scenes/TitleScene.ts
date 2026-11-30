@@ -268,7 +268,8 @@ export class TitleScene extends Phaser.Scene {
             },
           },
           {
-            label: '🎬 Ara sahneler',
+            // sabah (prolog, sabah yolu) her zaman gelir; bu yalnız gün içi sahneler (boss öncesi, çay, akşam)
+            label: '🎬 Gün içi ara sahneler',
             value: () => (CutSettings.skip ? 'kapalı' : 'açık'),
             onTap: () => (CutSettings.skip = !CutSettings.skip),
           },

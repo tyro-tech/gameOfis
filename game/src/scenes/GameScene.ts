@@ -1676,7 +1676,7 @@ export class GameScene extends Phaser.Scene {
       const persona = this.persona,
         game = { scene: 'Game', data: { persona } };
       this.scene.stop('UI');
-      if (this.cutsOn() && this.rideAfter.length)
+      if (!this.manual && this.rideAfter.length)
         this.scene.start('Cut', { list: this.rideAfter, persona, next: game });
       else this.scene.restart({ persona, manual: this.manual });
       return;
@@ -1686,7 +1686,8 @@ export class GameScene extends Phaser.Scene {
     Save.write();
     const persona = this.persona;
     this.scene.stop('UI');
-    if (this.cutsOn())
+    // prologun kalanı sabahın parçası: "Ara sahneler: kapalı" olsa da gelir ("Geç" ile atlanır)
+    if (!this.manual)
       this.scene.start('Cut', {
         list: tutorialRest(reached),
         persona,
