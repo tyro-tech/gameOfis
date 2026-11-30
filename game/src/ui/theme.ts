@@ -11,7 +11,11 @@ export const COL = {
   blue: 0x8fb8ff,
   alarm: '#ff5d73',
 };
-export const FONT_PIX = '"Pixelify Sans", monospace';
+/**
+ * Pixel yazı: harfler Pixelify Sans, rakamlar ve ":" Tiny5 ("OF Rakam", main.ts'te unicode-range ile yalnız 0–9 ve ":").
+ * Denetim 2026-11-30: Pixelify'da 5 ile S, 2 ile Z birebir aynı ("07:0S", "₺S20"); saat/prim/sayaç okunmuyordu.
+ */
+export const FONT_PIX = '"OF Rakam", "Pixelify Sans", monospace';
 export const FONT_BODY = 'Rubik, system-ui, sans-serif';
 
 /** Basit dokunmatik buton: dikdörtgen + metin, pointerup ile tetiklenir. */

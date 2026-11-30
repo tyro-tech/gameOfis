@@ -8,6 +8,8 @@ import '@fontsource/pixelify-sans/700.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import '@fontsource/rubik/800.css';
+import rakamUrl from '@fontsource/tiny5/files/tiny5-latin-400-normal.woff2?url';
+import pixUrl from '@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
@@ -19,6 +21,17 @@ import { HeroIntroScene } from './scenes/HeroIntroScene';
 import { EVENING, EVENING_FRI, MID, MORNING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
+
+// "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" Tiny5'ten (Pixelify'da 5=S, 2=Z). Kalın (700)
+// istekte C/Ç de normal Pixelify'dan gelir: kalın Pixelify'da C kapanıp O okunuyordu ("IOE LATTE").
+// Kapsamadığı karakterler sıradaki aileye, Pixelify Sans'a düşer.
+const RAKAM = 'U+0030-003A';
+for (const f of [
+  new FontFace('OF Rakam', `url(${rakamUrl})`, { unicodeRange: RAKAM, weight: '400' }),
+  new FontFace('OF Rakam', `url(${rakamUrl})`, { unicodeRange: RAKAM, weight: '700' }),
+  new FontFace('OF Rakam', `url(${pixUrl})`, { unicodeRange: 'U+0043, U+00C7', weight: '700' }),
+])
+  document.fonts?.add(f);
 
 // OF!İŞ: Plaza Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.

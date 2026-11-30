@@ -51,7 +51,11 @@ export class BootScene extends Phaser.Scene {
       '800 16px Rubik',
     ];
     void Promise.race([
-      Promise.all(want.map((f) => fonts.load(f, 'ÇĞİÖŞÜçğıöşü'))),
+      Promise.all([
+        ...want.map((f) => fonts.load(f, 'ÇĞİÖŞÜçğıöşü')),
+        fonts.load('400 16px "OF Rakam"', '0123456789:'),
+        fonts.load('700 16px "OF Rakam"', '0123456789:CÇ'),
+      ]),
       new Promise((r) => setTimeout(r, 3000)),
     ])
       .catch(() => {})
