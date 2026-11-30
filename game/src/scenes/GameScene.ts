@@ -48,7 +48,7 @@ import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
-import { CutSettings, eveningList } from '../systems/cuts';
+import { CutSettings, bossQuote, eveningList } from '../systems/cuts';
 import {
   MetaSettings,
   applyDayEnd,
@@ -816,7 +816,18 @@ export class GameScene extends Phaser.Scene {
         spawnMurat(this);
         break;
       case 'boss':
-        spawnBoss(this, ev.type!, ev.time ?? '', ev.quote ?? '');
+        {
+          // giriş repliği havuzdan (gün + persona); ilk karşılaşmada tanışma cümlesi (systems/cuts.ts bossQuote)
+          const seen = (Save.data.seenBoss ??= []),
+            first = !seen.includes(ev.type!);
+          if (first && !this.manual) seen.push(ev.type!);
+          spawnBoss(
+            this,
+            ev.type!,
+            ev.time ?? '',
+            bossQuote(ev.type!, ev.quote ?? '', this.persona, { first }),
+          );
+        }
         break;
       default:
         break;

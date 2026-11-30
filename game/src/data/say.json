@@ -92,13 +92,23 @@
     "%20 kotası dolmadı.",
     "Bu sene kimse üstün değil.",
     "Dağılım zorunludur.",
-    "Hedefler revize edildi."
+    "Hedefler revize edildi.",
+    "Zorunlu dağılım!",
+    "Gelişmeye açıksın.",
+    "Formu doldurdun mu?",
+    "Notun hazır. Gerekçe sonra.",
+    "Ortalama da bir başarıdır."
   ],
   "m55": [
     "Çıkmadan önce kısa bir şey…",
     "Yarına değil, bugüne lazım.",
     "5 dakikalık iş.",
-    "Sen zaten çıkıyordun, değil mi?"
+    "Sen zaten çıkıyordun, değil mi?",
+    "Bir toplantı daveti attım, 5 dk.",
+    "İki dakikan var mı?",
+    "Son bir şey. Sonuncusu.",
+    "Ekranını paylaşır mısın?",
+    "Yarın sabah lazım. Bu akşam yani."
   ],
   "bot": [
     "Bu görevi otomatikleştirdim.",
@@ -114,19 +124,33 @@
     "Pilav bitmesin!",
     "Tepsi sırası bende!",
     "Ekmek bir tane!",
-    "Önüme geçme!"
+    "Önüme geçme!",
+    "Döner bitti!",
+    "Bir porsiyon, bir kişi.",
+    "Tepsini düz tut!",
+    "Usta bugün tek.",
+    "Ayran ayrı sıra."
   ],
   "bedo": [
     "Ben Bedo, yeni dijital çalışanınız.",
     "Bu işi 3 saniyede yaptım.",
     "Prompt'unuzu netleştirir misiniz?",
-    "Maaş istemiyorum, sadece GPU."
+    "Maaş istemiyorum, sadece GPU.",
+    "Bunu da otomatikleştirdim.",
+    "Yorulmadım. Hiç.",
+    "Sizi de özetledim.",
+    "Molanızı optimize ettim.",
+    "Teşekkürler, verinizi aldım."
   ],
   "gm": [
     "Cuma 17:30'da kısa bir toplantı.",
     "Hafta sonu bir bakarsınız.",
     "Bu gece lazım!",
-    "Hedeflerin %140'ı nerede?"
+    "Hedeflerin %140'ı nerede?",
+    "Vizyon paylaşıyorum!",
+    "Hepimiz bir aileyiz.",
+    "Kapım açık. Ben yokum.",
+    "Bu çeyrek kritik."
   ],
   "z_stajyer": [
     "Abi bu nereye commit'leniyor?",

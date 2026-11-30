@@ -245,7 +245,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
       const xs = [p.x];
       if (e.hp < e.maxhp * 0.5) xs.push(p.x + (rng.next() < 0.5 ? -1 : 1) * 58);
       for (const x of xs) s.bands.push({ x, w: 40, t: 0, T: 1.5 });
-      s.enemySay(e, 'Zorunlu dağılım!');
+      s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
     }
     return 'walk';
   }
@@ -265,7 +265,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         const a = (i / 3) * TAU;
         s.spawn('cal', e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 20);
       }
-      s.enemySay(e, 'Bir toplantı daveti attım, 5 dk.');
+      s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
     }
     return 'walk';
   }
@@ -284,7 +284,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
       e.shotT = 4;
       for (const sx of [-1, 1])
         shoot(s, { k: 'weekend', x: e.x, y: e.y - 24, vx: sx * 30, vy: -30, life: 7, dmg: 12, home: true });
-      s.enemySay(e, 'Hafta sonu bir bakarsınız.');
+      s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
     }
     if (e.dash! > 0) {
       e.dash! -= dt;

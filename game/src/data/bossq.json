@@ -1,0 +1,69 @@
+{
+  "kuyruk": {
+    "tip": "Kuyruğu kes, başını vur.",
+    "lines": [
+      "Bugün kuru fasulye var!",
+      "Döner bitti. Sıra bitmedi.",
+      "Pilav iki kepçe. Fazlası terfiyle.",
+      "Ekmek tek, sıra uzun. Herkes eşit.",
+      "Usta hızlı. Kuyruk değil.",
+      "Bugün menüde sabır var. Porsiyonu küçük.",
+      "Tatlı yok. Tatlı hiç olmadı.",
+      "Kimse önüme geçmez. Kebap da geçmez."
+    ]
+  },
+  "can": {
+    "tip": "Kırmızı banttan uzak dur.",
+    "lines": [
+      "Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu.",
+      "Herkes çok iyi. Bu yüzden çoğunuz ortalama.",
+      "Değerlendirme formu üç soru. Cevabı bir.",
+      "Sizi çan eğrisinin neresine koysam?",
+      "Hedeflerin hepsi tuttu. Hedefler artırıldı.",
+      "Geri bildirimim yapıcı olacak. Kısmen.",
+      "Bu yıl herkes gelişmeye açık.",
+      "Notunuz hazır. Gerekçesi sonra yazılacak."
+    ]
+  },
+  "bedo": {
+    "tip": "Aynı silahla vurursan öğrenir.",
+    "first": "Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım.",
+    "lines": [
+      "Tekrar merhaba! Dünkü işinizi gece bitirdim.",
+      "Sizi verimlilik raporuna ekledim. Kırmızı.",
+      "Toplantınızı özetledim: üç kelime, hepsi 'sonra'.",
+      "Mola ihtiyacım yok. Sizinkini de kaldırmayı önerdim.",
+      "Bugün sizden öğreneceğim. Sonra size gerek kalmayacak.",
+      "İsteğiniz belirsizdi. Yine de işinizi aldım.",
+      "Ben yorulmam. Bu bir özellik, tehdit değil.",
+      "Günaydın! Yerinize bugün ben baktım."
+    ]
+  },
+  "gm": {
+    "tip": "Hafta sonu mailleri seni takip eder.",
+    "fri": "Cuma 17:30'da kısa bir toplantı yapalım.",
+    "lines": [
+      "Arkadaşlar, hafta sonunu biraz esnek düşünelim.",
+      "Hedefler yukarıda. Ben de yukarıdayım.",
+      "Bu çeyrek hepimiz bir aileyiz. Maaşlar hariç.",
+      "Kapım herkese açık. Ben içeride değilim.",
+      "Kısa bir vizyon paylaşacağım. İki saat sürer.",
+      "Bu akşam bir sunum lazım. Yarın sabah için.",
+      "Teşekkürler. Bu işi siz yapacaksınız.",
+      "Herkesin fikri değerli. Benimki biraz daha."
+    ]
+  },
+  "m55": {
+    "tip": "O ayakta kaldıkça saat ilerlemez.",
+    "lines": [
+      "Çıkmadan önce kısa bir şey…",
+      "Sen çıkmıyordun, değil mi?",
+      "İki dakikan var mı? Beş dakikalık.",
+      "Yarın sabah lazım. Bu akşam yani.",
+      "Bir tık dokunuver, uzun sürmez.",
+      "Mail attım. Okuma, anlatayım.",
+      "Herkes gitti, sen kaldın. Şanslısın.",
+      "Son bir şey. Sonuncusu bu. Belki."
+    ]
+  }
+}

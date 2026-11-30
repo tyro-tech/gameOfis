@@ -26,6 +26,8 @@ export interface SaveData {
   morn?: string | null;
   /** Sicil Dosyası istatistikleri (systems/meta.ts applyDayEnd doldurur; eski kayıtta yoksa sıfırdan) */
   stats?: Stats;
+  /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */
+  seenBoss?: string[];
 }
 export interface PersonaStats {
   runs: number;

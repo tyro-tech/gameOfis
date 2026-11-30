@@ -7,6 +7,7 @@ import PD_ from './pd.json';
 import ED_ from './ed.json';
 import EVOS_ from './evos.json';
 import SAY_ from './say.json';
+import BOSSQ_ from './bossq.json';
 import REPLY_ from './reply.json';
 import DIALOG_ from './dialog.json';
 import CAREER_ from './career.json';
@@ -158,8 +159,11 @@ export interface CutPanel {
   sc: string;
   meta: string;
   t: string | Record<string, string>;
-  /** alıntı / özlü söz: gövdenin altında ayrı blok (anlatıcı etiketi yok; Cenk 2026-11-29) */
-  q?: string | Record<string, string>;
+  /**
+   * alıntı / özlü söz: gövdenin altında ayrı blok (anlatıcı etiketi yok; Cenk 2026-11-29). Persona sürümü dizi
+   * olabilir: gün gün döner (Cenk 2026-11-30: "Murat hep aynı özlü sözü söylüyor").
+   */
+  q?: string | Record<string, string | string[]>;
   /** Cuma sürümü (varsa) */
   tFri?: string;
   alarm?: number;
@@ -176,6 +180,8 @@ export const PD = PD_ as Record<string, Passive>;
 export const ED = ED_ as Record<string, EnemyDef>;
 export const EVOS = EVOS_ as Evo[];
 export const SAY = SAY_ as Record<string, string[]>;
+/** Boss giriş repliği havuzları (data/bossq.json): `lines` gün ve personaya göre döner, `tip` sabit ipucu. */
+export const BOSSQ = BOSSQ_ as Record<string, { lines: string[]; tip: string; first?: string; fri?: string }>;
 export const REPLY = REPLY_ as Record<PersonaId, Record<string, string[]>>;
 /** Diyalog etkileşimleri (elle düzenlenir; docs/PLAN-ICERIK-V3.md §4). */
 export interface Dialog {

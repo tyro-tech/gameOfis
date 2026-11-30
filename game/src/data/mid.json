@@ -29,7 +29,78 @@
         "timur": "Murat Bey çayı bıraktı. Timur bardağı iki eliyle aldı. Ofis bir saniyeliğine sustu.",
         "nuri": "Murat Bey çayı getirdi. Nuri bardakla selfie çekti. Çay faturaya girdi."
       },
-      "q": "Bazı otoriteler unvandan gelmez. Demlikten gelir."
+      "q": {
+        "pinar": [
+          "Ablacım, buz eriyince latte su olur. Kariyer de öyle; sıcakken iç.",
+          "Takipçi gelir gider ablacım. Çaycıyı herkes tanır.",
+          "Ablacım, telefonu bırak. Çay soğursa story'si olmaz.",
+          "Bu binada iki şey hızlı yayılır ablacım: dedikodu ve çay. İkisi de benden.",
+          "Ablacım, buzlu olan çabuk biter. Demli olan akşamı görür."
+        ],
+        "mahmut": [
+          "Abim, sen emekli oldun ama demlik olmadı. Otuz yıldır mesaide.",
+          "Abim, faksın sesi gitti, çayın sesi kaldı. Teknoloji bu kadar.",
+          "Sen çok müdür gördün abim. Ben çok bardak yıkadım. Aynı iş.",
+          "Abim, açık isteyen de içer, demli isteyen de. Şikâyet eden bir sensin.",
+          "Abim, burada kimse emekli olmaz. Sadece masası değişir."
+        ],
+        "ibo": [
+          "Abim, sen sunucuları ayakta tutuyorsun, ben seni. Kimse ikimizi görmüyor.",
+          "Senin kod gibi abim: kimse dokunmasın, sıcak kalsın.",
+          "Abim, on yıldır aynı bardak, aynı yer. Dokümantasyon budur.",
+          "Sistem çökerse ararlar abim. Çay biterse de. Birini yedekte tut.",
+          "Abim, Cuma deploy edilmez, çay soğuk içilmez. Bildiğim iki kural."
+        ],
+        "serkan": [
+          "Abim, çayın parası yok. Ama senin hesabın kabarık, unutma.",
+          "Herkese 'hallederiz' dedin abim. Çayı ben hallettim, faturasız.",
+          "Abim, network dediğin benim tepsim. Herkese uğrar, kimseyi atlamaz.",
+          "Sen müdürle kahve içersin abim. Müdür benimle çay içer. Hesapla.",
+          "Abim, kartvizitin güzel. Benimkini kimse basmadı, herkes ezbere bilir."
+        ],
+        "hale": [
+          "Ablacım, sen sustuğunda kimse yorulmaz. Sen hariç. Çayını iç.",
+          "Ablacım, bildirim gelir geçer. Demlik sabah altıdan beri burada.",
+          "'Neyse' demek kolay ablacım. Ben otuz yıldır 'şekerli mi' diyorum.",
+          "Ablacım, herkesi sessize alırsın. Çaycıyı kimse sessize alamadı.",
+          "Yorgunluk geçer ablacım. Toplantı geçmez. Sen çayın sıcağına bak."
+        ],
+        "huseyin": [
+          "Abim, çayın fotoğrafını çekme, iç. Gruptakiler içmiyor.",
+          "Abim, rapor yeşil, çay kırmızı. İkisi de demlenince güzel.",
+          "Yirmi yıldır bu kattayız abim. Sadece sen terfi aldın.",
+          "Abim, herkesi gruba ekledin. Beni ekleme, ben zaten her gruptayım.",
+          "Kurumsal kültür dediğin abim, saat onda çay. Gerisi sunum."
+        ],
+        "erhan": [
+          "Abim, lodos çıkınca çay çabuk soğur. Sen bilirsin, ben söyleyeyim.",
+          "Havayı sen okursun abim, ben bardağı. İkimiz de yanılmayız.",
+          "Abim, rüzgâr döner, müdür döner. Demlik dönmez.",
+          "Sunucuyu geri aldın abim. Çayı geri alamazsın. Sıcakken iç.",
+          "Abim, yarın yağmur var dedin. Ben yine de bardağı getireceğim."
+        ],
+        "mehmet": [
+          "Abim, iki çay getirdim. Kaç kişi olduğunuzu sormuyorum.",
+          "Abim, bu binada her şeyi bilen biri var. Ben değilim. Belki.",
+          "Sen görünmezsin abim. Ama bardağın izi masada kalır.",
+          "Abim, gizli toplantı diye bir şey yok. Çaycı her odaya girer.",
+          "Abim, kopyana da çay verdim. Şekeri az. Fark edecek mi, bakalım."
+        ],
+        "timur": [
+          "Hocam, çay da sabır ister. Beş dakika bekle, ömür boyu iç.",
+          "Hocam, siz durunca herkes durur. Ben durunca çay soğur.",
+          "Hocam, bardağı iki elle tutan ikinci kişi yok bu katta.",
+          "Hocam, demlik de öğretmendir. Acele edeni yakar.",
+          "Hocam, ders bitince gelin, çay hazır. Ders hiç bitmiyor ama."
+        ],
+        "nuri": [
+          "Abim, bu çaya fatura kesme. Ben de sana iltifat etmiyorum.",
+          "Abim, fotoğrafını çek ama bardağı kırma. O bardak senden kıdemli.",
+          "Herkes seni seviyor abim. Ben çayını seviyorum, o yeter.",
+          "Abim, saatin pahalı, çay bedava. Hangisi daha çok içiliyor, düşün.",
+          "Abim, yakışıklılık geçer. Çaycının hatırı kalır."
+        ]
+      }
     }
   ],
   "kuyruk": [

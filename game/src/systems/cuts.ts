@@ -12,6 +12,7 @@ import {
   COMMUTE,
   DIALOG,
   PERSONA,
+  BOSSQ,
 } from '../data';
 import { Save } from './save';
 
@@ -28,9 +29,31 @@ export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): s
   return t.replace('{GUN}', GUNLUK[dayIdx]);
 }
 /** Panelin alıntısı (varsa), personaya göre. */
-export function cutQuote(c: CutPanel, persona: string): string {
+export function cutQuote(c: CutPanel, persona: string, day = Save.data.day ?? 0): string {
   if (!c.q) return '';
-  return typeof c.q === 'string' ? c.q : (c.q[persona] ?? c.q.pinar ?? '');
+  if (typeof c.q === 'string') return c.q;
+  const q = c.q[persona] ?? c.q.pinar ?? '';
+  // dizi: her gün bir sonraki (hafta içinde tekrar yok)
+  return Array.isArray(q) ? (q[day % q.length] ?? '') : q;
+}
+
+/** Persona adından küçük, sabit bir kaydırma (aynı gün farklı karakterler farklı satır alsın). */
+const pHash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, 7);
+/**
+ * Boss giriş repliği (Cenk 2026-11-30: "bosslar hep aynı replikleri atmasın"): havuzdan gün + persona ile seçilir.
+ * Bedo ile ilk karşılaşmada tanışma cümlesi (`first`), Cuma'da GM'in Cuma sözü (`fri`). `"replik" ipucu` biçimi.
+ */
+export function bossQuote(type: string, fallback: string, persona: string, opt: { first?: boolean } = {}) {
+  const B = BOSSQ[type];
+  if (!B) return fallback;
+  const day = Save.data.day ?? 0;
+  const line =
+    opt.first && B.first
+      ? B.first
+      : Save.dayIdx() === 4 && B.fri
+        ? B.fri
+        : B.lines[(day + pHash(persona)) % B.lines.length];
+  return `"${line}" ${B.tip}`;
 }
 
 /**

@@ -147,7 +147,11 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
     }
     return scaled(cv, k);
   };
-  const ptxt = (v: CutPanel['t'] | undefined, p: string) => (typeof v === 'string' ? v : (v?.[p] ?? ''));
+  const ptxt = (v: CutPanel['q'] | undefined, p: string) => {
+    if (typeof v === 'string') return v;
+    const x = v?.[p] ?? '';
+    return Array.isArray(x) ? x.join(' · ') : x; // gün gün dönen söz: katalogda hepsi
+  };
   const lines = (xs: string[] | undefined) =>
     xs?.length
       ? `<ul class="lines">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
