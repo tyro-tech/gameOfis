@@ -11,6 +11,7 @@ import type { Twist } from '../data';
 import { goMorning, toTitle } from '../systems/flow';
 import { EVO_LV } from '../systems/progression';
 import { iconImage } from '../ui/icons';
+import { frame, vignetteTexture } from '../ui/frames';
 
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -105,6 +106,14 @@ export class UIScene extends Phaser.Scene {
       sa = insets();
     this.shownTitle = this.g.title;
     this.pcol = parseInt((PCOL[this.g.persona] ?? '#ffd84d').slice(1), 16);
+    // ışık ve atmosfer (G4, Katana Zero yaklaşımı): günün saatine göre renk tonu + kenar kararması.
+    // Tek iki görüntü, shader yok (mobilde ucuz); dünyanın üstünde, arayüzün altında.
+    this.mood = this.add.rectangle(0, 0, W, view(this).height, 0x4d65b4, 0).setOrigin(0).setDepth(-20);
+    this.add
+      .image(0, 0, vignetteTexture(this))
+      .setOrigin(0)
+      .setDisplaySize(W, view(this).height)
+      .setDepth(-19);
     // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
     this.add.rectangle(0, 0, W, HUD_H + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
     this.add.rectangle(0, HUD_H + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
@@ -339,6 +348,7 @@ export class UIScene extends Phaser.Scene {
   update() {
     const p = this.g.p;
     if (!p) return;
+    this.updateMood();
     this.clock.setText(this.g.tutorial ? this.morningClock() : clockStr(this.g.t)); // eğitim sabah metrobüste
     // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
@@ -409,7 +419,7 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setAlpha(0);
     const stats = this.add
-      .text(W / 2, H * 0.3 + 128 + sub.height + 14, `🎫 ${m.kills} ticket kapatıldı · SV ${m.level}`, {
+      .text(W / 2, H * 0.3 + 128 + sub.height + 14, `${m.kills} ticket kapatıldı · SV ${m.level}`, {
         fontFamily: FONT_PIX,
         fontSize: '19px',
         color: '#ffd98a',
@@ -973,6 +983,29 @@ export class UIScene extends Phaser.Scene {
     const id = o.kind === 'heal' ? (o.amt > 100 ? 'izin' : 'simit') : o.id;
     return iconImage(this, id, x, y, 36, emoji);
   }
+  private mood?: Phaser.GameObjects.Rectangle;
+  /**
+   * Saat tonu: 09:00–10:30 serin sabah (mavi, sönerek), öğle nötr (floresan), 16:30'dan 18:00'e turuncu akşam;
+   * boss varken hafif kırmızı. Yolculuk ve eğitimde sabah tonu sabit.
+   */
+  private updateMood() {
+    const m = this.mood;
+    if (!m) return;
+    const t = this.g.tutorial ? 0 : this.g.t / 900, // 0 = 09:00, 1 = 18:00
+      boss = this.g.bosses.some((b) => !b.dead && !b.seg);
+    let col = 0x4d65b4,
+      a = 0;
+    if (t < 0.17) a = 0.12 * (1 - t / 0.17);
+    else if (t > 0.83) {
+      col = 0xff8a3c;
+      a = 0.13 * Math.min(1, (t - 0.83) / 0.17);
+    }
+    if (boss && a < 0.06) {
+      col = 0xff3b4e;
+      a = 0.06;
+    }
+    m.setFillStyle(col, a);
+  }
   /**
    * Kart başlığı: ad solda, durum rozetleri sağ üstte (YENİ / SV n / ÖZEL · SV n/m / EVRİM / ⤴ EVRİM).
    * Cenk 2026-11-30: "YENİ kelimesi karışıyor, rozet gibi ver". Ad rozetlere çarpmasın diye küçülür.
@@ -1147,6 +1180,26 @@ export class UIScene extends Phaser.Scene {
       c.add(items);
     }
   }
+  /**
+   * Sayarak artan rakam (Balatro hissi): 0'dan `to`'ya ~0,3–0,9 sn, sona doğru yavaşlar, bitince küçük zıplama.
+   */
+  private countUp(t: Phaser.GameObjects.Text, to: number, fmt: (n: number) => string, delay = 0) {
+    if (to <= 0) return;
+    const o = { v: 0 };
+    t.setText(fmt(0));
+    this.tweens.add({
+      targets: o,
+      v: to,
+      delay,
+      duration: Math.min(900, 300 + to * 4),
+      ease: 'Cubic.Out',
+      onUpdate: () => t.setText(fmt(Math.round(o.v))),
+      onComplete: () => {
+        t.setText(fmt(to));
+        this.tweens.add({ targets: t, scale: 1.15, duration: 90, yoyo: true });
+      },
+    });
+  }
   /** Mesai sonu: "MESAİ TUTANAĞI" ya da "FESİH BİLDİRİMİ" (prototipteki #over memo). */
   /**
    * Silah ve pasif envanteri: pixel ikon (×2) + seviye rozeti (evrim ★), satıra sığmazsa alt satıra.
@@ -1228,39 +1281,48 @@ export class UIScene extends Phaser.Scene {
       12,
     );
     put(this.kitGrid(left, inner), 14);
-    // ses ve titreşim (telefonda oyun içinden kapatılabilsin)
-    const toggles = this.add.text(left, y, '', {
-      fontFamily: FONT_BODY,
-      fontSize: '13px',
-      fontStyle: '700',
-      color: ink,
-    });
-    const setT = () =>
-      toggles.setText(
-        `🔊 Ses: ${Audio.muted ? 'kapalı' : 'açık'}      📳 Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`,
+    // ses ve titreşim (telefonda oyun içinden kapatılabilsin): iki pixel düğme, 44 px
+    const half = (inner - 8) / 2,
+      sesL = () => `Ses: ${Audio.muted ? 'kapalı' : 'açık'}`,
+      titL = () => `Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`;
+    const ses: Phaser.GameObjects.Container = button(
+        this,
+        -half / 2 - 4,
+        22,
+        half,
+        44,
+        sesL(),
+        () => {
+          Audio.muted = !Audio.muted;
+          (ses.getData('relabel') as (s: string) => void)(sesL());
+        },
+        false,
+        'ses',
+      ),
+      tit: Phaser.GameObjects.Container = button(
+        this,
+        half / 2 + 4,
+        22,
+        half,
+        44,
+        titL(),
+        () => {
+          Haptic.on = !Haptic.on;
+          (tit.getData('relabel') as (s: string) => void)(titL());
+        },
+        false,
+        'titresim',
       );
-    setT();
-    // satır yüksekliği 44 px dokunma alanı (yazı 13 px)
-    toggles.setInteractive({
-      hitArea: new Phaser.Geom.Rectangle(0, -14, toggles.width, toggles.height + 28),
-      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-      useHandCursor: true,
-    });
-    toggles.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (p.x / DPR - (W / 2 + left) < toggles.width / 2) Audio.muted = !Audio.muted;
-      else Haptic.on = !Haptic.on;
-      setT();
-    });
+    const toggles = this.add.container(0, y, [ses, tit]).setSize(inner, 44);
     parts.push(toggles);
-    y += 40;
+    y += 54;
     const bh = y + 120,
       top = Math.max(12 + insets().top, (H - bh) / 2);
-    c.add(this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0));
+    c.add(frame(this, 0, top + bh / 2, cw, bh, 'paper')); // pixel kâğıt (ui/frames.ts)
     for (const o of parts) o.setY(o.y + top);
     c.add(parts);
     c.add(button(this, 0, top + bh - 96, inner, 48, 'DEVAM ET', () => this.g.resume()));
     const menu = button(this, 0, top + bh - 40, inner, 40, 'Ana menü', () => toTitle(this), false);
-    (menu.list.find((o) => o instanceof Phaser.GameObjects.Text) as Phaser.GameObjects.Text).setColor(ink);
     c.add(menu);
   }
 
@@ -1314,31 +1376,40 @@ export class UIScene extends Phaser.Scene {
       12,
     );
     // istatistikler: çıkış saati · seviye · etkisiz · en iyi
+    // kazanınca "en iyi çıkış saati" anlamsızdı (hep 18:00): rekor ticket gösterilir (denetim 2026-11-30)
     const stats: [string, string][] = [
       ['Çıkış saati', clockStr(g.t)],
       ['Seviye', String(g.p.level)],
       ['Ticket', String(g.p.kills)],
-      ['En iyi', clockStr(r.best)],
+      r.win
+        ? ['Rekor ticket', String(Math.max(Save.data.bestKills ?? 0, g.p.kills))]
+        : ['En iyi', clockStr(r.best)],
     ];
     const sw = inner / 4;
     stats.forEach(([k, v], i) => {
+      const val = this.add.text(left + i * sw, y + 13, v, {
+        fontFamily: FONT_PIX,
+        fontSize: '17px',
+        color: ink,
+      });
       parts.push(
         this.add.text(left + i * sw, y, k, { fontFamily: FONT_BODY, fontSize: '10px', color: '#6b6480' }),
-        this.add.text(left + i * sw, y + 13, v, { fontFamily: FONT_PIX, fontSize: '17px', color: ink }),
+        val,
       );
+      if (k === 'Ticket') this.countUp(val, g.p.kills, (n) => String(n), 250);
     });
     y += 44;
     // prim
     parts.push(this.add.text(left, y, 'Prim', { fontFamily: FONT_BODY, fontSize: '12px', color: '#6b6480' }));
-    parts.push(
-      this.add
-        .text(left + inner, y - 4, `+₺${r.pay.total}`, {
-          fontFamily: FONT_PIX,
-          fontSize: '22px',
-          color: '#1f8a4c',
-        })
-        .setOrigin(1, 0),
-    );
+    const payT = this.add
+      .text(left + inner, y - 4, `+₺${r.pay.total}`, {
+        fontFamily: FONT_PIX,
+        fontSize: '22px',
+        color: '#1f8a4c',
+      })
+      .setOrigin(1, 0);
+    parts.push(payT);
+    this.countUp(payT, r.pay.total, (n) => `+₺${n}`, 650);
     y += 22;
     if (r.pay.why.length)
       put(
@@ -1363,7 +1434,7 @@ export class UIScene extends Phaser.Scene {
     put(this.kitGrid(left, inner), 14);
     const bh = y + 124;
     const top = Math.max(12 + insets().top, (H - bh) / 2);
-    const paper = this.add.rectangle(0, top, cw, bh, COL.paper).setOrigin(0.5, 0);
+    const paper = frame(this, 0, top + bh / 2, cw, bh, 'paper'); // pixel kâğıt (ui/frames.ts)
     // damga
     const stamp = this.add
       .text(cw / 2 - 18, top + 40, r.win ? 'ONAYLANDI' : 'REDDEDİLDİ', {
@@ -1391,11 +1462,7 @@ export class UIScene extends Phaser.Scene {
         } else goMorning(this, g.persona);
       }),
     );
-    // kâğıt üstünde ikincil düğme: koyu yazı (temanın ikincil düğmesi koyu zemin içindir)
-    const menu = button(this, 0, top + bh - 42, inner, 42, 'Ana menü', () => toTitle(this), false);
-    (menu.list.find((o) => o instanceof Phaser.GameObjects.Text) as Phaser.GameObjects.Text).setColor(
-      COL.paperInk,
-    );
-    c.add(menu);
+    // kâğıt üstünde ikincil düğme: koyu pixel çerçeve, açık yazı
+    c.add(button(this, 0, top + bh - 42, inner, 42, 'Ana menü', () => toTitle(this), false));
   }
 }
