@@ -34,5 +34,65 @@
     "p": "linkedin",
     "to": "viral",
     "txt": "Ağın büyüdü, postun viral oldu. \"Agree?\""
+  },
+  {
+    "w": "latte",
+    "p": "espresso",
+    "to": "venti",
+    "txt": "Espresso ice latte'ye karıştı. Artık bardak değil, kova."
+  },
+  {
+    "w": "faks",
+    "p": "monitor",
+    "to": "telgraf",
+    "txt": "Faks telgrafla birleşti. Mahmut haklı çıktı; kimse fark etmedi."
+  },
+  {
+    "w": "legacy",
+    "p": "tepsi",
+    "to": "monolit",
+    "txt": "Legacy kod monolite dönüştü. Murat Bey bile etrafından dolaşıyor."
+  },
+  {
+    "w": "hallederiz",
+    "p": "terfi",
+    "to": "hallettik",
+    "txt": "Terfi geldi, söz tutuldu. Serkan da şaşırdı."
+  },
+  {
+    "w": "sessiz",
+    "p": "monitor",
+    "to": "dnd",
+    "txt": "Geniş monitörde tek bir durum kaldı: Rahatsız etmeyin."
+  },
+  {
+    "w": "grup",
+    "p": "linkedin",
+    "to": "herkese",
+    "txt": "Ağ büyüdü, mesaj herkese gitti. Kimse çıkamıyor."
+  },
+  {
+    "w": "lodos",
+    "p": "ayakkabi",
+    "to": "poyraz",
+    "txt": "Rüzgâr döndü: lodos gitti, poyraz geldi."
+  },
+  {
+    "w": "kopya",
+    "p": "terfi",
+    "to": "ajans",
+    "txt": "Kopyalar terfi etti. Artık bir ajans."
+  },
+  {
+    "w": "avuc",
+    "p": "tepsi",
+    "to": "tekders",
+    "txt": "Murat Bey'in tepsisi kadar sakin, tek bir ders."
+  },
+  {
+    "w": "gul",
+    "p": "espresso",
+    "to": "buket",
+    "txt": "Bir gül yetmedi. Buket geldi; herkes büyülendi."
   }
 ]

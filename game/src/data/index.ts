@@ -73,6 +73,9 @@ export interface Weapon {
   n?: number[];
   r?: number[];
   pierce?: number[];
+  /** HALLETTİK: "sonra bakarız" yok · BUKET: büyü süresi (sn) */
+  sure?: number;
+  charm?: number;
   [k: string]: unknown;
 }
 export interface Passive {

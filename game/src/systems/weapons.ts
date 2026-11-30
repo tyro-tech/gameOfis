@@ -60,7 +60,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       push = num(W.push, i),
       stun = num(W.stun, i);
     s.query(p.x, p.y - 8, R, (e) => {
-      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, 'faks');
+      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, id);
       if (!e.boss && !e.line) {
         const dx = e.x - p.x,
           dy = e.y - p.y,
@@ -90,6 +90,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         R: num(W.r, i) * p.areaMul,
         life: num(W.life, i),
         dmg: num(W.dmg, i),
+        w: id,
       });
     }
     s.attackAnim();
@@ -111,7 +112,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       const a = Math.atan2(t.y - (t.boss ? 12 : 8) - (p.y - 14), t.x - p.x);
       addShot(s, {
         k: 'hbub',
-        w: 'hallederiz',
+        w: id,
         x: p.x,
         y: p.y - 14,
         vx: Math.cos(a) * 130,

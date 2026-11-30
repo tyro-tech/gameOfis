@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { WD } from '../data';
 import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -67,10 +68,12 @@ export interface Puddle {
   life: number;
   tick: number;
   dmg: number;
+  /** silah kimliği (legacy / monolit) */
+  w?: string;
   /** spagetti çizimi: göreli piksel noktaları (bir kez üretilir) */
   dots: [number, number, number][];
 }
-export function addPuddle(s: GameScene, q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg'>) {
+export function addPuddle(s: GameScene, q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg' | 'w'>) {
   const dots: [number, number, number][] = [];
   for (let k = 0; k < 7; k++) {
     let x = (s.rng.next() - 0.5) * q.R * 1.5,
@@ -91,7 +94,7 @@ export function updatePuddles(s: GameScene, dt: number) {
     if (c.tick > 0) continue;
     c.tick = 0.4;
     s.query(c.x, c.y - 4, c.R, (e) => {
-      s.hit(e, c.dmg, 0, 0, 'legacy', true);
+      s.hit(e, c.dmg, 0, 0, c.w ?? 'legacy', true);
       e.slow = Math.max(e.slow || 0, 0.5);
     });
   }
@@ -119,7 +122,7 @@ export function updateShots(s: GameScene, dt: number) {
         sh.dead = true;
         const tx = sh.tx!,
           ty = sh.ty!;
-        s.query(tx, ty, sh.r!, (e) => s.hit(e, sh.dmg, e.x - tx, e.y - ty, 'latte'));
+        s.query(tx, ty, sh.r!, (e) => s.hit(e, sh.dmg, e.x - tx, e.y - ty, sh.w ?? 'latte'));
         s.addFx({ k: 'ring', x: tx, y: ty, R: sh.r!, T: 0.25, c: 0xdff4ff });
       }
       continue;
@@ -137,11 +140,13 @@ export function updateShots(s: GameScene, dt: number) {
       s.query(sh.x, sh.y, 4, () => (touched = true));
       if (!touched) continue;
       sh.dead = true;
-      if (s.rng.next() < 0.2) s.floatText(sh.x, sh.y - 10, 'Sonra bakarız', '#b9bec8');
+      // HALLETTİK (evrim): söz her zaman tutulur
+      if (!WD[sh.w ?? '']?.sure && s.rng.next() < 0.2)
+        s.floatText(sh.x, sh.y - 10, 'Sonra bakarız', '#b9bec8');
       else {
         const x = sh.x,
           y = sh.y;
-        s.query(x, y, sh.r!, (e) => s.hit(e, sh.dmg, e.x - x, e.y - y, 'hallederiz'));
+        s.query(x, y, sh.r!, (e) => s.hit(e, sh.dmg, e.x - x, e.y - y, sh.w ?? 'hallederiz'));
         s.addFx({ k: 'ring', x, y, R: sh.r!, T: 0.25, c: 0xffffff });
         if (s.rng.next() < 0.1) s.floatText(x, y - 12, 'Hallettik', '#5be0a3');
       }

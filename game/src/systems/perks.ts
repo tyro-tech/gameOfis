@@ -1,3 +1,4 @@
+import { WD } from '../data';
 import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
 
 /**
@@ -18,6 +19,8 @@ import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
  * - ekip (Mehmet): +kopya · mesai (Mehmet): hasar +%8/16/24 · gizli (Mehmet): atlatma +%10/20/30, temas −%5/10/15.
  */
 const lv = (s: GameScene, id: string) => s.perks[id] ?? 0;
+/** evrimlerin temel silahı (Rahatsız Etmeyin → sessiz, Buket → gul) */
+const baseOf = (wid: string) => WD[wid]?.base ?? wid;
 
 export function perkStep(s: GameScene, dt: number) {
   const p = s.p;
@@ -99,13 +102,13 @@ export function perkCrowd(s: GameScene) {
 export function perkHit(s: GameScene, e: Enemy, wid: string) {
   let m = 1;
   if (NOTIFY.has(e.type)) {
-    if (wid === 'sessiz') m *= 2;
+    if (baseOf(wid) === 'sessiz') m *= 2; // Sessize Al ve evrimi Rahatsız Etmeyin
     const o = lv(s, 'okundu');
     if (o) m *= 1 + 0.3 * o;
   }
   // Sensei Timur: dururken +%40 (Sabır +%15/30/45) · Gül büyüler (0,8 sn sersem)
   if (s.persona === 'timur' && !s.p.moving) m *= 1.4 + 0.15 * lv(s, 'sabir');
-  if (wid === 'gul' && !e.boss) e.stun = Math.max(e.stun, 0.8);
+  if (baseOf(wid) === 'gul' && !e.boss) e.stun = Math.max(e.stun, WD[wid]?.charm ?? 0.8); // Gül / Buket büyüsü
   // Lodos Erhan boss'lara hazırlıklı (+%20) · Barometre +%15/30/45
   if (e.boss) m *= (s.persona === 'erhan' ? 1.2 : 1) * (1 + 0.15 * lv(s, 'barometre'));
   const r = lv(s, 'rapor');

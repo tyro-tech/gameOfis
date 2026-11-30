@@ -188,8 +188,10 @@ try {
     EVOS.every((id) => a.evoSeen.includes(id)),
     `6 evrim kartı geldi ve seçildi (${a.evoSeen.join(',')})`,
   );
+  // karaktere özel silahlar da evrimleşir (Latte → Venti, Faks → Telgraf, Legacy → Monolit): silah ya da evrimi vurmuş olmalı
+  const EVO_OF = { latte: 'venti', faks: 'telgraf', legacy: 'monolit' };
   const ALL = ['latte', 'faks', 'legacy', 'atas', 'postit', 'kase', ...EVOS];
-  const silent = ALL.filter((id) => !(a.stats[id] > 0));
+  const silent = ALL.filter((id) => !(a.stats[id] > 0) && !(a.stats[EVO_OF[id]] > 0));
   ok(
     !silent.length,
     `tüm silah/evrimler hasar verdi${silent.length ? ' — sessiz: ' + silent.join(',') : ''}`,
@@ -207,7 +209,11 @@ try {
     JSON.stringify(dayBanners) === JSON.stringify(expectedTitles),
     `olay banner'ları EVENTS sırasıyla (${dayBanners.length}/${expectedTitles.length})`,
   );
-  ok(a.banners.filter((x) => x.title.startsWith('EVRİM: ')).length === 6, "6 EVRİM banner'ı");
+  const evoBanners = a.banners.filter((x) => x.title.startsWith('EVRİM: ')).length;
+  ok(
+    evoBanners === a.evoSeen.length && evoBanners >= 6,
+    `her evrim için bir EVRİM banner'ı (${evoBanners}; ${a.evoSeen.length} evrim)`,
+  );
   ok(
     a.murat === 2 && a.muratDropped === 2,
     `Murat Bey 2 kez geldi ve çay bıraktı (${a.muratDropped}/${a.murat})`,
