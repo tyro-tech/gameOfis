@@ -70,7 +70,7 @@ describe('persona kilitleri', () => {
 describe('persona kartı', () => {
   it('rol satırı: "yeni mezun · 23"; açılacaklarda unvan', () => {
     expect(roleLine(PERSONA.pinar)).toBe('yeni mezun · 23');
-    expect(roleLine(ROSTER.nuri)).toBe('playboy danışman · 30');
+    expect(roleLine(ROSTER.nuri)).toBe('çapkın danışman · 30');
   });
   it('kart ikinci satırı: "Ad · unvan · yaş"', () => {
     expect(nameLine(PERSONA.pinar)).toBe('Pınar · yeni mezun · 23');

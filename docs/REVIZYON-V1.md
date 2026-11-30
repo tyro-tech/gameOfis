@@ -416,7 +416,7 @@ En büyük beş sorun:
 | Yer | İçerik | Öneri |
 |---|---|---|
 | events.json[3] | "DEPARTMAN WHATSAPP GRUBU" | "DEPARTMAN GRUBU" |
-| wd/post, pd/linkedin, upg/premium | "LinkedIn Postu / Ağı / Premium" | "Bağlantı Postu", "Profesyonel Ağ", "Ağ Premium" |
+| wd/post, pd/linkedin, upg/premium | "LinkedIn Postu / Ağı / Premium" | ✅ "Kariyer Postu", "Profesyonel Ağ", "Premium Üyelik" |
 | reply/pinar | LinkedIn, Notion, DocuSign | "profil", "not uygulamam", "e-imza" |
 | wd/excel + 5 satır | "Excel Makrosu" | gri alan: "Tablo Makrosu" önerilir |
 | persona/nuri | "playboy danışman" | "çapkın danışman" |

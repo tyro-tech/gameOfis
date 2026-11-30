@@ -281,13 +281,13 @@ En fazla 6 silah ve 6 pasif taşıyabiliyorsun, her biri 5 seviyeye kadar çık�
 | Ataş Tabancası | En yakın düşmana ataş atar | Çift Espresso | Ataş Makinesi | Sürekli ateş, delip geçer |
 | Yaka Kartı Kırbacı | Önündeki yaya yatay vuruş | Rahat Ayakkabı | Turnike Geçişi | İki yöne vurur, can çalar |
 | İnce Belli Çay | Etrafına sıcak çay saçar (alan) | Murat Bey'in Tepsisi | Semaver | Dev alan, vurulduğunda düşmanı yavaşlatır |
-| Kartvizit | Shuriken gibi sıçrayarak çoklu hedef | LinkedIn Ağı | Networking Fırtınası | Ekrandaki 10 düşmana zincirleme |
+| Kartvizit | Shuriken gibi sıçrayarak çoklu hedef | Profesyonel Ağ | Networking Fırtınası | Ekrandaki 10 düşmana zincirleme |
 | Kaşe Damgası | Yere vurur, alan hasarı ve sersemletme | Islak İmza | Noter Onaylı | Sersemletme 2 sn, "REDDEDİLDİ" efekti |
 | Excel Makrosu | Yere kurulan taret | Geniş Monitör | Pivot Tablo Kalesi | 3 taret, birbirine lazer çeker |
 | Post-it Yörüngesi | Etrafında dönen notlar | Kanban Tahtası | Scrum Kalkanı | Mermileri de engeller |
 | Sunum Lazeri | Hattaki herkesi deler | Projeksiyon | Projeksiyon Işını | Ekranı tarayan geniş ışın |
 | Ajanda Bombası | Rastgele düşmanlarda "İPTAL" patlaması | Esnek Çalışma | Toplu İptal | Ekranın tamamına patlama dalgası |
-| LinkedIn Postu | "Gurur duyuyorum 🎉" yazan düşmanları kısa süre senin için savaştırır | Bayram İkramiyesi | Viral Post | Etkilenen tüm düşmanlar 8 sn müttefik |
+| Kariyer Postu | "Gurur duyuyorum 🎉" yazan düşmanları kısa süre senin için savaştırır | Bayram İkramiyesi | Viral Post | Etkilenen tüm düşmanlar 8 sn müttefik |
 
 **Pasifler**
 
@@ -296,7 +296,7 @@ En fazla 6 silah ve 6 pasif taşıyabiliyorsun, her biri 5 seviyeye kadar çık�
 | Çift Espresso | Bekleme süresi -%8 |
 | Rahat Ayakkabı | Hareket hızı +%10 |
 | Murat Bey'in Tepsisi | Saniyede +0,3 can yenileme |
-| LinkedIn Ağı | Toplama mesafesi +%35 |
+| Profesyonel Ağ | Toplama mesafesi +%35 |
 | Islak İmza | Etki süresi +%15 |
 | Geniş Monitör | Alan +%12 |
 | Kanban Tahtası | Mermi sayısı +1 (seviye 2 ve 4'te) |
@@ -445,7 +445,7 @@ Prototip v2.4 meta döngüyü, yeni içerik dalgasını ve oynanabilir eğitimi 
 | Meta döngü | Pazartesi–Cuma kuralları, prim (₺), kayıt (of\_save\_v1), Özlük Hakları dükkânı (8 hak), Hafta Sonu ekranı + Pazar akşamı sendromu sayacı, 7 kapanış twisti (ertesi güne etki), sabah özeti, kart yenileme | Ekonomi: tam mesai kazanılan gün ≈ ₺200; tüm haklar ≈ 6 hafta |
 | Yeni düşmanlar | Torpilli (zırhlı, kaşeyle düşer), Kıdemli (yavaşlatma alanı), Fikir Hırsızı, Hediye Parası Toplayan (puanın %25'i), Onay Zinciri (7'li konga, bitince zarf) | — |
 | Yeni bosslar | Çan Eğrisi (2026-11-29'da insansı **Performans Müdürü** oldu) 15:00 (not mermileri + "zorunlu dağılım" bandı), Son Dakika Müdürü (ayakta kaldıkça saat durur) | Çan Eğrisi'ne ara sahne eklendi |
-| Yeni silahlar | Yaka Kartı Kırbacı, Kartvizit, Excel Makrosu, Sunum Lazeri, LinkedIn Postu | 6 evrim: Semaver, Yönetici Kartı, Altın Kartvizit, Pivot Tablo, Projeksiyon, Viral Post |
+| Yeni silahlar | Yaka Kartı Kırbacı, Kartvizit, Excel Makrosu, Sunum Lazeri, Kariyer Postu | 6 evrim: Semaver, Yönetici Kartı, Altın Kartvizit, Pivot Tablo, Projeksiyon, Viral Post |
 | Eğitim + ses | İlk oyunda oynanabilir metrobüs eğitimi (kalabalığı yar, zombileri temizle, ilk terfi, kapıdan in); prosedürel chiptune müzik, boss temasında hızlanır | Ana menüden tekrar oynanabilir |
 | Phaser iskeleti | Vite + TypeScript, prototipten atlas (214 kare) ve JSON veri çıkarma aracı, hareket, 5 silah, terfi kartları, saat, prim | Kalan port listesi iskeletin README dosyasında |
 

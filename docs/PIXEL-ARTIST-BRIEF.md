@@ -102,11 +102,11 @@ Silah efektleri en çok tekrarlanan görsellerdir; az kareyle net olmalı ve dü
 | Kartvizit | Dönen kart (7×5) | Altın Kartvizit (bumerang) |
 | Excel Makrosu | Yeşil hücre zinciri | Pivot Tablo |
 | Sunum Lazeri | Kırmızı ışın + nokta | Projeksiyon (3 geniş ışın) |
-| LinkedIn Postu | Mavi "in" kartı düşer, beğeni patlaması | Viral Post |
+| Kariyer Postu | Mavi kariyer kartı düşer, beğeni patlaması | Viral Post |
 
 **Pickup'lar:** XP pulu (3 renk: mavi/yeşil/turuncu), çay bardağı, simit, ikramiye zarfı, toplu mail.
 
-**UI ikonları (32×32):** 11 silah + 6 pasif (Çift Espresso, Rahat Ayakkabı, Murat Bey'in Tepsisi, LinkedIn Ağı, Geniş Monitör, Terfi Hırsı) + 8 Özlük Hakkı. Şu an emoji kullanılıyor; pixel ikonlar emojinin yerini alacak.
+**UI ikonları (32×32):** 11 silah + 6 pasif (Çift Espresso, Rahat Ayakkabı, Murat Bey'in Tepsisi, Profesyonel Ağ, Geniş Monitör, Terfi Hırsı) + 8 Özlük Hakkı. Şu an emoji kullanılıyor; pixel ikonlar emojinin yerini alacak.
 
 ## Ara sahneler, kilitli personalar, teslim
 

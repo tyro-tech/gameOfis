@@ -1407,7 +1407,7 @@ export function patchLooks() {
     },
   };
 
-  // --- Don Juan Nuri (2026-11-30): playboy danışman; pembe gömlek (düğmeler açık), boyunda altın zincir,
+  // --- Don Juan Nuri (2026-11-30): çapkın danışman; pembe gömlek (düğmeler açık), boyunda altın zincir,
   //     kel kafa parıltısı, uçları kıvrık ince bıyık, beyaz pantolon, kahve loafer, elde kırmızı gül ---
   C.rose = '#c86a86';
   C.roseS = '#94405c';

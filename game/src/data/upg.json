@@ -35,7 +35,7 @@
     "base": 80
   },
   "premium": {
-    "name": "LinkedIn Premium",
+    "name": "Premium Üyelik",
     "icon": "🔗",
     "desc": "Puan toplama mesafesi +%12",
     "max": 5,

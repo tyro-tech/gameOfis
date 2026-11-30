@@ -316,7 +316,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
-  // LinkedIn Postu (→ VİRAL POST): ekrandaki en kalabalık noktaya gecikmeli patlama
+  // Kariyer Postu (→ VİRAL POST): ekrandaki en kalabalık noktaya gecikmeli patlama
   post(s, id, i) {
     const W = WD[id],
       p = s.p;
