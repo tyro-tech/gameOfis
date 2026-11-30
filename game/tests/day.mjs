@@ -742,11 +742,15 @@ try {
     g.scene.getScene('Cut').end();
     await wait(50);
     r.afterMid = !G.cutting && G.npcs.length === 1;
-    let over = null;
+    let over = null,
+      cardFirst = null;
     G.events.on('over', (m) => (over = m));
+    // kart anında kontrol: sessiz modda kart 300 ms'de kapanıp akşam sahnesi açıldığı için sabit beklemeyle ölçmek
+    // aralıklı başarısız oluyordu (yük altında 150 ms aşılıyor)
+    G.events.once('shiftend', () => (cardFirst = !g.scene.isActive('Cut')));
     G.end(true);
     await wait(150);
-    r.shiftEndCard = g.scene.getScene('UI').shiftEnds === 1 && !g.scene.isActive('Cut'); // önce mesai sonu kartı
+    r.shiftEndCard = cardFirst === true && g.scene.getScene('UI').shiftEnds === 1; // önce mesai sonu kartı
     await wait(600);
     const E = g.scene.getScene('Cut');
     r.evening = g.scene.isActive('Cut') && E.d.ev && E.d.list.length;

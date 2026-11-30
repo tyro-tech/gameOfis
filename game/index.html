@@ -107,18 +107,18 @@
     <!-- logo burada yok: ilk kez TitleScene intro'sunda çakılır -->
     <div id="boot">
       <div class="tile" role="img" aria-label="Ice Latte Pınar lattesini içiyor"></div>
-      <b id="boot-of">OF!</b>
-      <small>İŞ AÇILIYOR…</small>
+      <b id="boot-of">OF!İŞ</b>
+      <small>MESAİ BAŞLIYOR…</small>
     </div>
     <script>
-      // "OF!" uzar: oyun açılana kadar OF! → OFF! → OFFF! → OFFFF! (BootScene #boot'u kaldırınca durur)
+      // "OF!İŞ" uzar: oyun açılana kadar OF!İŞ → OFF!İŞ → OFFF!İŞ → OFFFF!İŞ (BootScene #boot'u kaldırınca durur)
       (function () {
         var el = document.getElementById('boot-of'),
           n = 1;
         var t = setInterval(function () {
           if (!document.getElementById('boot')) return clearInterval(t);
           n = (n % 4) + 1;
-          el.textContent = 'O' + 'F'.repeat(n) + '!';
+          el.textContent = 'O' + 'F'.repeat(n) + '!İŞ';
         }, 260);
       })();
     </script>
