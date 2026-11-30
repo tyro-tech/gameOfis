@@ -16,11 +16,16 @@ import { shakeCss } from '../platform/screen';
  * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
  * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
  * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 5 sn'de bir 3 toplantı daveti |
+ *
+ * 2026-12-01 (denetim: Kuyruk, Bedo ve GM oyuncuya neredeyse hiç hasar vermiyordu; tehdidin %34–40'ı tek banttı):
+ * Kuyruk'un başı (kebapçı usta) 4,5 sn'de bir oyuncuya 3'lü tepsi yelpazesi fırlatır (8 hasar); Bedo sakinken 4 sn'de
+ * bir oyuncuya 3'lü prompt dizisi (7); GM yarı canın altında 6 sn'de bir 12'li hafta sonu maili halkası (8).
+ * Hepsinin önünde 0,6 sn uyarı (drawBossTells).
  */
 const TAU = Math.PI * 2;
 
 export interface EnemyBullet {
-  k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend';
+  k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend' | 'tray';
   x: number;
   y: number;
   vx: number;
@@ -50,8 +55,7 @@ export const TELL = 0.6;
  * yelpazesi nişan çizgileri, Bedo mermi halkası, GM "hafta sonu" maili işareti, destek çağırma halkaları.
  */
 export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
-  const p = s.p,
-    pu = 0.5 + 0.5 * Math.sin(s.rt * 18);
+  const pu = 0.5 + 0.5 * Math.sin(s.rt * 18);
   for (const e of s.bosses) {
     if (e.dead || e.seg) continue;
     // GM: atılma şeridi (yön kilitli), dolarak koyulaşır; ucunda ok
@@ -87,7 +91,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
     }
     // Performans Müdürü: not yelpazesinin nişan çizgileri
     if (e.type === 'can' && (e.shotT ?? 9) < TELL) {
-      const a0 = Math.atan2(p.y - e.y, p.x - e.x),
+      const a0 = aimAt(s, e.x, e.y - 20),
         u = 1 - e.shotT! / TELL;
       g.lineStyle(1, 0xb98cff, 0.25 + 0.55 * u);
       for (let k = -2; k <= 2; k++) {
@@ -108,6 +112,29 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           2,
         );
       }
+    }
+    // Kuyruk: tepsi yelpazesinden önce üç nişan çizgisi (sarı)
+    if (e.type === 'kuyruk' && (e.shotT ?? 9) < TELL) {
+      const u = 1 - e.shotT! / TELL,
+        a0 = aimAt(s, e.x, e.y - 18);
+      g.lineStyle(1, 0xffd84d, 0.25 + 0.55 * u);
+      for (const k of [-1, 0, 1]) {
+        const a = a0 + k * 0.3;
+        g.lineBetween(e.x, e.y - 18, e.x + Math.cos(a) * 70, e.y - 18 + Math.sin(a) * 70);
+      }
+    }
+    // Bedo (sakin): prompt dizisinden önce tek nişan çizgisi (camgöbeği)
+    if (e.type === 'bedo' && !e.angry && (e.aimT ?? 9) < TELL) {
+      const u = 1 - e.aimT! / TELL,
+        a = aimAt(s, e.x, e.y - 20);
+      g.lineStyle(1, 0x2fd0ff, 0.3 + 0.6 * u);
+      g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 90, e.y - 20 + Math.sin(a) * 90);
+    }
+    // GM (yarı can): halkadan önce büyüyen kırmızı çember
+    if (e.type === 'gm' && e.hp < e.maxhp * 0.5 && (e.ringT ?? 9) < TELL) {
+      const u = 1 - e.ringT! / TELL;
+      g.lineStyle(2, 0xff3b4e, 0.3 + 0.6 * u);
+      g.strokeEllipse(e.x, e.y - 12, 20 + 40 * u, 14 + 28 * u);
     }
     // GM: "hafta sonu" maili gelmeden yanıp sönen işaret
     if (e.type === 'gm' && (e.shotT ?? 9) < TELL)
@@ -158,6 +185,8 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   return e;
 }
 
+/** (x, y) çıkışından oyuncunun vurulma noktasına (p.y - 10; çarpışma testiyle aynı) açı. */
+const aimAt = (s: GameScene, x: number, y: number) => Math.atan2(s.p.y - 10 - y, s.p.x - x);
 function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't'>) {
   const spr = s.add.image(b.x, b.y, 'sp', `${b.k}_0`).setDepth(1e5);
   s.ebul.push({ ...b, t: 0, spr });
@@ -189,6 +218,24 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         sg.y = q[1];
       }
     });
+    // kebapçı usta: oyuncuya 3'lü tepsi yelpazesi
+    e.shotT! -= dt;
+    if (e.shotT! <= 0) {
+      e.shotT = 4.5;
+      const a0 = aimAt(s, e.x, e.y - 18);
+      for (const k of [-1, 0, 1]) {
+        const a = a0 + k * 0.3;
+        shoot(s, {
+          k: 'tray',
+          x: e.x,
+          y: e.y - 18,
+          vx: Math.cos(a) * 48,
+          vy: Math.sin(a) * 48,
+          life: 4,
+          dmg: 8,
+        });
+      }
+    }
     return 'walk';
   }
   if (e.type === 'bedo') {
@@ -199,6 +246,26 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         const a = (i / 3) * TAU;
         if (s.full()) break;
         s.spawn('bot', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 20).stolen = 0;
+      }
+    }
+    // sakin evre: oyuncuya 3'lü prompt dizisi (arka arkaya, aynı doğrultuda)
+    if (!e.angry) {
+      e.aimT = (e.aimT ?? 3) - dt;
+      if (e.aimT <= 0) {
+        e.aimT = 4;
+        const a = aimAt(s, e.x, e.y - 20),
+          c = Math.cos(a),
+          sn = Math.sin(a);
+        for (let i = 0; i < 3; i++)
+          shoot(s, {
+            k: 'prompt',
+            x: e.x - c * i * 9,
+            y: e.y - 20 - sn * i * 9,
+            vx: c * 60,
+            vy: sn * 60,
+            life: 4,
+            dmg: 7,
+          });
       }
     }
     if (e.hp < e.maxhp * 0.5) {
@@ -226,7 +293,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     e.shotT! -= dt;
     if (e.shotT! <= 0) {
       e.shotT = 2.8;
-      const a0 = Math.atan2(p.y - e.y, p.x - e.x);
+      const a0 = aimAt(s, e.x, e.y - 20); // eskiden ayaktan nişan: 10 px yukarıdan geçip ıskalıyordu
       for (let k = -2; k <= 2; k++) {
         const a = a0 + k * 0.22;
         shoot(s, {
@@ -278,6 +345,25 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         if (s.full()) break;
         const a = (i / 6) * TAU;
         s.spawn('yalaka', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 24);
+      }
+    }
+    // yarı canın altında: 12'li hafta sonu maili halkası (güdümsüz)
+    if (e.hp < e.maxhp * 0.5) {
+      e.ringT = (e.ringT ?? 2) - dt;
+      if (e.ringT <= 0) {
+        e.ringT = 6;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * TAU;
+          shoot(s, {
+            k: 'weekend',
+            x: e.x,
+            y: e.y - 20,
+            vx: Math.cos(a) * 38,
+            vy: Math.sin(a) * 38,
+            life: 5,
+            dmg: 8,
+          });
+        }
       }
     }
     e.shotT! -= dt;
@@ -339,7 +425,10 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t > b.life) b.dead = true;
     if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < 7) {
       b.dead = true;
-      s.damagePlayer(b.dmg, b.k === 'weekend' ? 'gm' : b.k === 'prompt' ? 'bedo' : 'can');
+      s.damagePlayer(
+        b.dmg,
+        b.k === 'weekend' ? 'gm' : b.k === 'prompt' ? 'bedo' : b.k === 'tray' ? 'kuyruk' : 'can',
+      );
     }
   }
   for (const b of s.ebul) if (b.dead) b.spr.destroy();

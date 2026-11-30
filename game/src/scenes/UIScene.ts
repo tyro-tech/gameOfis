@@ -31,6 +31,7 @@ import { portraitFrame } from '../ui/portrait';
 import { HERO_COL } from '../ui/heroArt';
 import { bossBust } from '../ui/bossArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { Access } from '../ui/access';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -747,7 +748,7 @@ export class UIScene extends Phaser.Scene {
       const t =
         this.bubbleTexts[bi] ??
         (this.bubbleTexts[bi] = this.add
-          .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: '11px', fontStyle: '600' })
+          .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: Access.fs(11), fontStyle: '600' })
           .setOrigin(0.5)
           .setDepth(-1));
       bi++;
@@ -1255,7 +1256,7 @@ export class UIScene extends Phaser.Scene {
         ...this.cardHead(o, info, cw),
         this.add.text(-cw / 2 + 62, 0, info.desc, {
           fontFamily: FONT_BODY,
-          fontSize: '13.5px',
+          fontSize: Access.big ? '15px' : '13.5px',
           color: COL.paperInk,
           wordWrap: { width: cw - 76 },
         }),

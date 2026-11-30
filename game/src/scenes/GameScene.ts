@@ -148,6 +148,9 @@ export interface Enemy {
   st?: number;
   shotT?: number;
   sayT?: number;
+  /** Bedo sakin evre nişanlı atış, GM yarı canda mail halkası (2026-12-01: boss'lar hasar vermiyordu) */
+  aimT?: number;
+  ringT?: number;
   /** Bedo: silah başına vuruş sayısı ve bağışıklık süresi; yarı canda öfke */
   learn?: Record<string, number>;
   imm?: Record<string, number>;
