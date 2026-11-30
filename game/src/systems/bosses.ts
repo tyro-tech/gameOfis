@@ -39,6 +39,92 @@ export interface Band {
   hit?: boolean;
 }
 
+/** GM'nin atılma hazırlığı (sn): yerde kırmızı şeritle uyarır (Cenk: boss saldırıları önceden belli olsun) */
+export const WIND = 0.8;
+/** Saldırıdan bu kadar önce uyarı çizilir (sn) */
+export const TELL = 0.6;
+
+/**
+ * Boss saldırı uyarıları (zemine çizilir, GameScene.drawFx): GM atılma şeridi + ok, Performans Müdürü not
+ * yelpazesi nişan çizgileri, Bedo mermi halkası, GM "hafta sonu" maili işareti, destek çağırma halkaları.
+ */
+export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
+  const p = s.p,
+    pu = 0.5 + 0.5 * Math.sin(s.rt * 18);
+  for (const e of s.bosses) {
+    if (e.dead || e.seg) continue;
+    // GM: atılma şeridi (yön kilitli), dolarak koyulaşır; ucunda ok
+    if (e.type === 'gm' && (e.wind ?? 0) > 0) {
+      const u = 1 - e.wind! / WIND,
+        L = e.spd * 4.5 * 0.6 + 26,
+        ux = e.ddx ?? 0,
+        uy = e.ddy ?? 0,
+        nx = -uy * 11,
+        ny = ux * 11,
+        ex = e.x + ux * L,
+        ey = e.y + uy * L;
+      g.fillStyle(0xff3b4e, 0.12 + 0.3 * u);
+      g.fillPoints(
+        [
+          { x: e.x + nx, y: e.y + ny },
+          { x: ex + nx, y: ey + ny },
+          { x: ex - nx, y: ey - ny },
+          { x: e.x - nx, y: e.y - ny },
+        ],
+        true,
+      );
+      g.lineStyle(1, 0xff3b4e, 0.6 + 0.4 * pu);
+      g.lineBetween(e.x + nx, e.y + ny, ex + nx, ey + ny).lineBetween(e.x - nx, e.y - ny, ex - nx, ey - ny);
+      g.fillStyle(0xff3b4e, 0.7 + 0.3 * pu).fillTriangle(
+        ex + ux * 10,
+        ey + uy * 10,
+        ex + nx * 0.9,
+        ey + ny * 0.9,
+        ex - nx * 0.9,
+        ey - ny * 0.9,
+      );
+    }
+    // Performans Müdürü: not yelpazesinin nişan çizgileri
+    if (e.type === 'can' && (e.shotT ?? 9) < TELL) {
+      const a0 = Math.atan2(p.y - e.y, p.x - e.x),
+        u = 1 - e.shotT! / TELL;
+      g.lineStyle(1, 0xb98cff, 0.25 + 0.55 * u);
+      for (let k = -2; k <= 2; k++) {
+        const a = a0 + k * 0.22;
+        g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 80, e.y - 20 + Math.sin(a) * 80);
+      }
+    }
+    // Bedo (öfkeli): mermi halkasından önce dönen kesikli halka
+    if (e.type === 'bedo' && e.angry && (e.shotT ?? 9) < TELL) {
+      const u = 1 - e.shotT! / TELL,
+        R = 14 + 10 * u;
+      for (let k = 0; k < 20; k += 2) {
+        const a = (k / 20) * Math.PI * 2 + s.rt * 4;
+        g.fillStyle(0x2fd0ff, 0.5 + 0.5 * pu).fillRect(
+          Math.round(e.x + Math.cos(a) * R),
+          Math.round(e.y - 20 + Math.sin(a) * R),
+          2,
+          2,
+        );
+      }
+    }
+    // GM: "hafta sonu" maili gelmeden yanıp sönen işaret
+    if (e.type === 'gm' && (e.shotT ?? 9) < TELL)
+      g.fillStyle(0xff3b4e, 0.4 + 0.6 * pu).fillCircle(e.x, e.y - 34, 3 + 2 * pu);
+    // destek çağırma (Bedo botları, GM yalakaları, Son Dakika davetleri): doğacakları yerde halkalar
+    const n = e.type === 'bedo' ? 3 : e.type === 'gm' ? 6 : e.type === 'm55' ? 3 : 0;
+    if (n && (e.st ?? 9) < TELL) {
+      const rx = e.type === 'm55' ? 26 : 30,
+        ry = e.type === 'gm' ? 24 : 20;
+      g.lineStyle(1, 0xffd84d, 0.4 + 0.5 * pu);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        g.strokeEllipse(e.x + Math.cos(a) * rx, e.y + Math.sin(a) * ry, 12, 6);
+      }
+    }
+  }
+}
+
 /** Olay zaman çizelgesinden: boss'u ekran kenarında doğur, giriş kartı + slow-mo. */
 export function spawnBoss(s: GameScene, type: string, time: string, quote: string) {
   const e = s.spawnRing(type);
@@ -191,12 +277,8 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     if (e.wind! > 0) {
       e.wind! -= dt;
       if (e.wind! <= 0) {
+        // yön hazırlık başında kilitlendi (yerdeki kırmızı şerit): oyuncu kaçabilir
         e.dash = 0.6;
-        const dx = p.x - e.x,
-          dy = p.y - e.y,
-          d = Math.hypot(dx, dy) || 1;
-        e.ddx = dx / d;
-        e.ddy = dy / d;
         s.cameras.main.shake(250, 0.005);
         Audio.sfx('boss');
         Haptic.heavy();
@@ -207,7 +289,12 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     e.ct! -= dt;
     if (e.ct! <= 0) {
       e.ct = 4 + rng.next() * 1.5;
-      e.wind = 0.6;
+      e.wind = WIND;
+      const dx = p.x - e.x,
+        dy = p.y - e.y,
+        d = Math.hypot(dx, dy) || 1;
+      e.ddx = dx / d;
+      e.ddy = dy / d;
     }
     return 'walk';
   }

@@ -656,6 +656,12 @@ export class UIScene extends Phaser.Scene {
       callback: () => say.setText(chars.slice(0, ++n).join('')),
     });
     this.time.delayedCall(820, () => (typer.paused = false));
+    // kart başka bir boss girişiyle ya da sahneyle silinirse zamanlayıcılar silinmiş yazılara dokunmasın
+    // (WebKit'te "this.data.drawImage" hatası ve döngü çökmesi: üst üste iki boss girişi)
+    c.once('destroy', () => {
+      typer.remove();
+      ticker.remove();
+    });
     this.tweens.add({ targets: tipT, alpha: 1, duration: 260, delay: 1500 });
     this.tweens.add({ targets: hint, alpha: 1, duration: 200, delay: 1600 });
 
@@ -768,8 +774,11 @@ export class UIScene extends Phaser.Scene {
           else t.updateText();
         }
       }
+      // büyük sayılar büyük; ilk anda kısa "pop" (0,7 → 0,6 sn arası şişip oturur)
+      const sc = (f.s ?? 1) * (1 + Math.max(0, f.t - 0.6) * 3);
       t.setVisible(true)
         .setAlpha(Math.min(1, f.t * 3))
+        .setScale(sc)
         .setPosition(Math.round((f.x - wv.x) * z), Math.round((f.y - wv.y) * z));
     }
   }

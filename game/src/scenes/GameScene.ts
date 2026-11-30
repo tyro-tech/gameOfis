@@ -65,6 +65,7 @@ import {
   updateBossProjectiles,
   type Band,
   type EnemyBullet,
+  drawBossTells,
 } from '../systems/bosses';
 
 /**
@@ -80,6 +81,8 @@ import {
 export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
 export interface Enemy {
   type: string;
+  /** çizim ölçeği (vuruş ezilmesinden dönmek için) */
+  sc0?: number;
   /** doğduğu an (rt; boss karnesi için) */
   born?: number;
   /** IT kadrosu rolü (zombi çeşitleri; art/roster.ts) */
@@ -178,7 +181,7 @@ export interface Player {
   freeze: number;
 }
 export interface Fx {
-  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring';
+  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop';
   x: number;
   y: number;
   R?: number;
@@ -346,7 +349,10 @@ export class GameScene extends Phaser.Scene {
   /** konuşma balonları — yalnızca veri; UIScene ekran katmanında (keskin, titremeden) çizer */
   bubbles: Bubble[] = [];
   /** uçan hasar/bilgi yazıları — yalnızca veri; UIScene çizer */
-  floats: { x: number; y: number; v: string; t: number; c: string }[] = [];
+  /** uçan yazılar; s: ölçek (kritik/büyük vuruş, boss) */
+  floats: { x: number; y: number; v: string; t: number; c: string; s?: number }[] = [];
+  /** vuruş donması (gerçek ms): boss devrilince, ağır darbede */
+  hitStop = 0;
   bubbleT = 3;
   private orbitSpr: Phaser.GameObjects.Image[] = [];
 
@@ -942,14 +948,15 @@ export class GameScene extends Phaser.Scene {
         e.y - (e.boss ? 36 : 20),
         crit ? Math.round(d) + '!' : String(Math.round(d)),
         crit ? '#ffd84d' : '#fff',
+        crit ? 1.45 : d >= 30 ? 1.25 : 1, // büyük vuruş büyük sayı
       );
     this.stats[wid] = (this.stats[wid] || 0) + d;
     Audio.sfx('hit');
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
   }
   /** Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60. */
-  floatText(x: number, y: number, v: string, color = '#fff') {
-    if (this.floats.length < 60) this.floats.push({ x, y, v, t: 0.7, c: color });
+  floatText(x: number, y: number, v: string, color = '#fff', s = 1) {
+    if (this.floats.length < 60) this.floats.push({ x, y, v, t: 0.7, c: color, s });
   }
   /** silent: ödülsüz kaybolma (fırtına maili ekrandan çıktı vb.). */
   kill(e: Enemy, silent = false) {
@@ -961,6 +968,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.p.kills++;
     perkKill(this);
+    // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma)
+    this.addFx({ k: 'pop', x: e.x, y: e.y - (e.boss ? 14 : 8), R: e.boss ? 34 : 12, T: e.boss ? 0.5 : 0.28 });
+    if (e.boss && !this.manual) this.hitStop = 140;
     if (!this.firstKill && !this.tut) {
       // küçük ilk zafer: ilk ticket kapanınca büyük sarı yazı, uygun anda kahramanın lafı
       this.firstKill = this.firstQ = true;
@@ -1035,6 +1045,8 @@ export class GameScene extends Phaser.Scene {
     if (src) this.killer = src;
     Audio.sfx('hurt');
     Haptic.hurt();
+    this.cameras.main.shake(90, 0.003);
+    if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= d * this.p.dtk;
     this.p.hurt = 0.15;
   }
@@ -1054,7 +1066,11 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- kare ----------
   update(_: number, ms: number) {
-    if (!this.over && !this.choosing && !this.cutting && !this.paused && !this.manual)
+    if (this.hitStop > 0) {
+      // vuruş donması: dünya bir an durur, çizim sürer
+      this.hitStop -= ms;
+      this.loop.reset();
+    } else if (!this.over && !this.choosing && !this.cutting && !this.paused && !this.manual)
       this.loop.advance(ms, (dt) => {
         if (!this.over && !this.choosing && !this.cutting && !this.paused) this.step(dt);
       });
@@ -1495,7 +1511,10 @@ export class GameScene extends Phaser.Scene {
         .setFlipX(e.face < 0)
         .setDepth(e.y);
       if (e.type === 'bedo' && e.angry && e.spr.anims.currentAnim?.key !== 'bedoA') e.spr.play('bedoA');
-      if (e.flash > 0) e.spr.setTintFill(0xffffff);
+      // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek
+      const k0 = (e.sc0 ??= e.spr.scaleX);
+      if (e.flash > 0) e.spr.setTintFill(0xffffff).setScale(k0 * 1.12, k0 * 0.88);
+      else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
@@ -1553,6 +1572,7 @@ export class GameScene extends Phaser.Scene {
       gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
       if ((e.wind ?? 0) > 0) gl.lineStyle(1, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32, 14);
     }
+    drawBossTells(this, gl);
     // Performans Müdürü'nün not bantları: ekran boyu kırmızı sütun, dolunca vurur
     const wv = this.cameras.main.worldView;
     for (const b of this.bands) {
@@ -1668,6 +1688,20 @@ export class GameScene extends Phaser.Scene {
         g.fillStyle(0x9fd8b0, (1 - u) * 0.25).fillEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
         g.lineStyle(2, 0x9fd8b0, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
         g.lineStyle(1, 0xe9f5ec, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u * 0.82, R * 1.6 * u * 0.82);
+      } else if (f.k === 'pop') {
+        // devirme patlaması: dışa saçılan pikseller (boss'ta daha çok, altın)
+        const u = Math.min(1, f.t / f.T),
+          n = R > 20 ? 16 : 8;
+        for (let k = 0; k < n; k++) {
+          const ang = (k / n) * Math.PI * 2 + (k % 2) * 0.3,
+            rr = R * (0.3 + 0.7 * u) * (k % 2 ? 0.75 : 1);
+          g.fillStyle(R > 20 ? (k % 3 ? 0xffd84d : 0xffffff) : k % 3 ? 0xe9f5ec : 0xffd84d, 1 - u).fillRect(
+            Math.round(f.x + Math.cos(ang) * rr),
+            Math.round(f.y + Math.sin(ang) * rr * 0.8),
+            R > 20 ? 2 : 1,
+            R > 20 ? 2 : 1,
+          );
+        }
       } else if (f.k === 'stamp') {
         g.lineStyle(2, 0xd63a52, a);
         g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
