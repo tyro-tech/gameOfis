@@ -18,7 +18,12 @@
     ],
     "mail": ["Reply-all'a reply-all yapmayacağım.", "Spam klasörü sizi bekliyor.", "Beni CC'den çıkarın."],
     "cal": ["Takvimimde boşluk yok, ruhumda da.", "Kameram bozuk, sesim de.", "Bu bir mail olabilirdi."],
-    "dakika": ["Dakikam yok ama latte'm var.", "Toplantı daveti atın.", "Kulaklık taktım, duymuyorum."],
+    "dakika": [
+      "Dakikam yok ama latte'm var.",
+      "Toplantı daveti atın.",
+      "Kulaklık taktım, duymuyorum.",
+      "Merhaba, ben Pınar, 23. Aradığım: mola."
+    ],
     "bot": [
       "O puanlar benim staj kredim!",
       "Senin prompt'unu da ben yazdım.",
@@ -29,11 +34,17 @@
       "Pilav için zombileşilir mi? Evet.",
       "Sıra bekliyorum. Story'lik değil."
     ],
-    "bedo": ["Bedo, ben senin eğitim verinim.", "Seni IT'ye şikayet edeceğim.", "Sen de mi staj yapıyorsun?"],
+    "bedo": [
+      "Bedo, ben senin eğitim verinim.",
+      "Seni IT'ye şikayet edeceğim.",
+      "Sen de mi staj yapıyorsun?",
+      "Beni de mi takip ediyorsun? Engelledim."
+    ],
     "gm": [
       "Hafta sonu Kapadokya'dayım, çekmiyor.",
       "%140 mı? Ben %20 zammı bekliyorum.",
-      "Hepimiz aile miyiz? Sınır koyuyorum."
+      "Hepimiz aile miyiz? Sınır koyuyorum.",
+      "Zam soruyorum. \"Bakarız\" cevap değil."
     ],
     "torpilli": [
       "Benim dayım yok, dayanağım da.",
@@ -55,13 +66,24 @@
       "Dijital imza 2004'te çıktı.",
       "İmza mı? Profilime \"onaylı\" yazarım."
     ],
-    "hediye": ["Kupa mı? Yine mi kupa?", "Stajyer maaşından mı?", "Kutu açılışı yapıyorum: yine kupa."],
+    "hediye": [
+      "Kupa mı? Yine mi kupa?",
+      "Stajyer maaşından mı?",
+      "Kutu açılışı yapıyorum: yine kupa.",
+      "Takı töreni başlasın: bir kupa."
+    ],
     "can": [
       "Ben ortalamanın altında doğmadım ki!",
       "Kendime 5 verdim, siz yine 3 yazın.",
-      "3 mü? Popüler olmayan fikir: 5'im."
+      "3 mü? Popüler olmayan fikir: 5'im.",
+      "3 mü? Yorumlara yazıyorum."
     ],
-    "m55": ["Benim mesaim 17:54'te bitti.", "Takvimimde \"çıkış\" bloğu var.", "17:59. Sınırım başladı."],
+    "m55": [
+      "Benim mesaim 17:54'te bitti.",
+      "Takvimimde \"çıkış\" bloğu var.",
+      "17:59. Sınırım başladı.",
+      "Gelecek bölüm yarın. Yayın bitti."
+    ],
     "hamam": [
       "Siz kaç yeniden yapılanma gördünüz?",
       "Kimse: … Sen: \"Üç yapılanma atlattım.\"",
@@ -90,7 +112,12 @@
       "Ben de müdürü severdim. Sonra müdür oldum."
     ],
     "wa": ["Gözlüğüm yok, okumadım.", "Bu grubu kim kurdu? Ben kurmadım.", "Günaydın. Tamam mı? Günaydın."],
-    "mail": ["Faks olsa bu kadar kopya çıkmazdı.", "Kapatıp açtım, geçmedi.", "Kâğıda dökün, okurum. Belki."],
+    "mail": [
+      "Faks olsa bu kadar kopya çıkmazdı.",
+      "Kapatıp açtım, geçmedi.",
+      "Kâğıda dökün, okurum. Belki.",
+      "Yazdırdım. Dosyaladım. Okumadım."
+    ],
     "cal": [
       "Ben duvar takvimine bakarım.",
       "1994'ten beri toplantıya geç kalıyorum.",
@@ -114,9 +141,15 @@
     "bedo": [
       "Sen fiş kesebiliyor musun? Hah.",
       "Seni prize takan da benim yaşımda biri.",
-      "Çay demlemeyi biliyor musun?"
+      "Çay demlemeyi biliyor musun?",
+      "Kendine not al: ben söylemiştim."
     ],
-    "gm": ["Ben senin babanla çalıştım.", "Hafta sonu torunla parktayım.", "Müdürüm, ben bu filmi gördüm."],
+    "gm": [
+      "Ben senin babanla çalıştım.",
+      "Hafta sonu torunla parktayım.",
+      "Müdürüm, ben bu filmi gördüm.",
+      "O koltukta dört müdür gördüm."
+    ],
     "torpilli": [
       "Senin dayını ben işe aldım. Pişmanım.",
       "Kimin yeğeni olduğunu biliyorum. Sus.",
@@ -132,7 +165,12 @@
       "O fikir 1998'de faksla geldi.",
       "Fikrin benim defterimde yazıyor."
     ],
-    "onay": ["Biz kaşeyle hallederdik.", "Islak imza mı? Mürekkebim var.", "Paraf atarım. Okumam ama."],
+    "onay": [
+      "Biz kaşeyle hallederdik.",
+      "Islak imza mı? Mürekkebim var.",
+      "Paraf atarım. Okumam ama.",
+      "Bu masa değil, karşı masa. Ben bilirim."
+    ],
     "hediye": [
       "30 yıldır hediye parası veriyorum, bir kere almadım.",
       "200 TL mi? Faksla göndereyim.",
@@ -168,7 +206,8 @@
     "zombie": [
       "Ben de böyleydim. Sonra kahve makinesini tamir ettim.",
       "Uyandırma servisi yazmıştım. Kapattılar.",
-      "Sende de mi kahve makinesi bozuk?"
+      "Sende de mi kahve makinesi bozuk?",
+      "Bende çalışıyor. Sende çalışmıyor."
     ],
     "yalaka": [
       "Övgüyle bug kapanmıyor.",
@@ -196,16 +235,23 @@
       "Senin bug'ını ben yazdım.",
       "Seni ben yeniden başlatırım."
     ],
-    "kuyruk": ["Queue overflow. Kimse dinlemedi.", "Sırayı indeksledim. Hâlâ yavaş.", "Bu kuyruk O(n²)."],
+    "kuyruk": [
+      "Queue overflow. Kimse dinlemedi.",
+      "Sırayı indeksledim. Hâlâ yavaş.",
+      "Bu kuyruk O(n²).",
+      "Queue'da 47. sıradayım. Timeout."
+    ],
     "bedo": [
       "Seni eğiten veride benim kodum var.",
       "Sen hallüsinasyon görüyorsun, ben 20 yıldır.",
-      "Prompt'unu ben yazayım: \"Sus.\""
+      "Prompt'unu ben yazayım: \"Sus.\"",
+      "Kendime not: seni yazanı bul."
     ],
     "gm": [
       "Sistem çökünce beni arayacaksınız.",
       "Şifreler bende. Unutmayın.",
-      "Hafta sonu prod düşerse arama."
+      "Hafta sonu prod düşerse arama.",
+      "Müdürüm, bu da mı \"kısa\" bir iş?"
     ],
     "torpilli": [
       "Senin yetkini ben verdim. Geri de alırım.",
@@ -221,7 +267,8 @@
     "onay": [
       "Onaya ihtiyacım yok, prod şifresi bende.",
       "Onay akışını ben yazdım. Sonsuz döngü.",
-      "İmzaya gerek yok, log var."
+      "İmzaya gerek yok, log var.",
+      "Bu masa değil. Karşı repo."
     ],
     "hediye": [
       "Doğum günü botunu ben yazdım.",
@@ -259,7 +306,12 @@
       "Müdürle ben zaten kankayım.",
       "Aynen abim. Tam benim düşüncem."
     ],
-    "wa": ["Grubu ben kurdum abi.", "Gruba \"hallederiz\" yazdım.", "Sesli mesaj at abi, dinlemem."],
+    "wa": [
+      "Grubu ben kurdum abi.",
+      "Gruba \"hallederiz\" yazdım.",
+      "Sesli mesaj at abi, dinlemem.",
+      "Gruba sesli attım abi. 6 dakika. Dinle."
+    ],
     "mail": [
       "Beni CC'den çıkarma da ne yaparsan yap.",
       "Mail değil abi, telefon aç.",
@@ -268,20 +320,32 @@
     "cal": [
       "O toplantıya yerime birini yollarım.",
       "Toplantı mı? Fatura keserim.",
-      "Ekran paylaşma, ben anlatırım."
+      "Ekran paylaşma, ben anlatırım.",
+      "Organize iş abi. Organizatör benim."
     ],
     "dakika": [
       "Dakikam yok abi, bağlantım var.",
       "Bir dakika mı? Saatlik ücretim var.",
-      "Sonra konuşalım. Hiç."
+      "Sonra konuşalım. Hiç.",
+      "Aradım abi, çekmedi. Asansördeydim."
     ],
     "bot": [
       "Seni de müşteriye satarız.",
       "Seni ben kurdum, faturası bende.",
       "Botla yarışmam, ortak olurum."
     ],
-    "kuyruk": ["Ben kuyruğa girmem, tanıdık var.", "Ön sırada tanıdık var.", "Kuyruğu da dışarıdan alırız."],
-    "bedo": ["Seninle de bir projemiz olur.", "Abi seni de faturaya yazarız.", "Seni sunuma koydum bile."],
+    "kuyruk": [
+      "Ben kuyruğa girmem, tanıdık var.",
+      "Ön sırada tanıdık var.",
+      "Kuyruğu da dışarıdan alırız.",
+      "Abi usta tanıdık, sen arkaya geç."
+    ],
+    "bedo": [
+      "Seninle de bir projemiz olur.",
+      "Abi seni de faturaya yazarız.",
+      "Seni sunuma koydum bile.",
+      "Abi seni yarın kesin müşteriye sunarız."
+    ],
     "gm": [
       "Abi geçen hafta beraber kahve içtik ya.",
       "Sunumu ben hazırladım sayılır.",
@@ -304,7 +368,12 @@
       "Fikri paketledik, satıyoruz.",
       "Telifini konuşalım abi."
     ],
-    "onay": ["İmzayı ben alırım, sen bekleme.", "Onay gelmeden fatura gitti.", "İmzayı mesajla at abi."],
+    "onay": [
+      "İmzayı ben alırım, sen bekleme.",
+      "Onay gelmeden fatura gitti.",
+      "İmzayı mesajla at abi.",
+      "İmza mı abi? Yarın kesin."
+    ],
     "hediye": [
       "Ben 50 koyarım, adımı başa yaz.",
       "Hediyeyi ben seçerim, fatura sende.",

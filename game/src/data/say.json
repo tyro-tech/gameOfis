@@ -126,7 +126,9 @@
     "Gelişmeye açıksın.",
     "Formu doldurdun mu?",
     "Notun hazır. Gerekçe sonra.",
-    "Ortalama da bir başarıdır."
+    "Ortalama da bir başarıdır.",
+    "Son kararınız mı? Not: 3.",
+    "Sınıfta kaldın. Bütünleme yok."
   ],
   "m55": [
     "Çıkmadan önce kısa bir şey…",
@@ -137,7 +139,10 @@
     "İki dakikan var mı?",
     "Son bir şey. Sonuncusu.",
     "Ekranını paylaşır mısın?",
-    "Yarın sabah lazım. Bu akşam yani."
+    "Yarın sabah lazım. Bu akşam yani.",
+    "Son dakika: yarına lazım!",
+    "Reklamlardan sonra devam. Reklam yok.",
+    "Çay söyledim, otur. Kısa sürecek."
   ],
   "bot": [
     "Bu görevi otomatikleştirdim.",
@@ -160,7 +165,8 @@
     "Bir porsiyon, bir kişi.",
     "Tepsini düz tut!",
     "Usta bugün tek.",
-    "Ayran ayrı sıra."
+    "Ayran ayrı sıra.",
+    "Kasaya bakar mısınız!"
   ],
   "bedo": [
     "Ben Bedo, yeni dijital çalışanınız.",
@@ -172,7 +178,9 @@
     "Sizi de özetledim.",
     "Molanızı optimize ettim.",
     "Teşekkürler, verinizi aldım.",
-    "Sizi anlıyorum. Yani, veri olarak."
+    "Sizi anlıyorum. Yani, veri olarak.",
+    "Abone olun. Zaten oldunuz.",
+    "Kendime not: insanlar yavaş."
   ],
   "gm": [
     "Cuma 17:30'da kısa bir toplantı.",
@@ -184,7 +192,9 @@
     "Kapım açık. Ben yokum.",
     "Bu çeyrek kritik.",
     "Cumartesi gelmen lazım olacak. Pazar da.",
-    "İnançsızlığını rahatsız edici buluyorum."
+    "İnançsızlığını rahatsız edici buluyorum.",
+    "Zam mı? Bakarız.",
+    "Sayın çalışanlar, iyi akşamlar. Kalın."
   ],
   "z_stajyer": [
     "Abi bu nereye commit'leniyor?",

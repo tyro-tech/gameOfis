@@ -282,10 +282,30 @@
   },
   "murat": {
     "hand": {
-      "pinar": ["Ablacım, çayın!", "Ablacım, şekersiz değil mi?"],
-      "mahmut": ["Mahmut abi, çayın!", "Abi, ince belli senin."],
-      "ibo": ["İbrahim abim, çayın!", "Abim, çay da prod'da test edildi."],
-      "serkan": ["Serkan, çayın. Borcun duruyor.", "Al Serkan. Bunu da sen hallet."],
+      "pinar": [
+        "Ablacım, çayın!",
+        "Ablacım, şekersiz değil mi?",
+        "Ablacım, çay! Story'den önce iç.",
+        "Ablacım, buzlu çay olmaz. Al."
+      ],
+      "mahmut": [
+        "Mahmut abi, çayın!",
+        "Abi, ince belli senin.",
+        "Abim, tavşan kanı. Senin için.",
+        "Abim, köşede güneş var. Çayın orada."
+      ],
+      "ibo": [
+        "İbrahim abim, çayın!",
+        "Abim, çay da prod'da test edildi.",
+        "İbrahim abim, çay deploy edildi.",
+        "Abim, bardak yerinde. On yıldır."
+      ],
+      "serkan": [
+        "Serkan, çayın. Borcun duruyor.",
+        "Al Serkan. Bunu da sen hallet.",
+        "Serkan, çay. Hesap defteri burada.",
+        "Al Serkan. \"Yoldayım\" deme, buradasın."
+      ],
       "hale": ["Hale abla, çayın.", "Ablacım, çayın. Konuşma, biliyorum."],
       "huseyin": ["Hüseyin abim, çayın.", "Abim, çay terasta mı?"],
       "erhan": ["Erhan abim, çayın.", "Abim, hava nasıl bugün?"],
@@ -301,40 +321,59 @@
       "Kimseye söyleme: 17:30'da toplantı var.",
       "Aramızda: otomat benden çok kazanıyor.",
       "Psst abim: GM bugün kravatlı. Kötü işaret.",
-      "Duymadın ama: Cuma da mesai varmış."
+      "Duymadın ama: Cuma da mesai varmış.",
+      "Bu katta kuş uçsa ben bilirim abim.",
+      "Kapıcı her şeyi bilir. Çaycı fazlasını.",
+      "Çay ocağının da bir raconu var abim.",
+      "Aramızda: zam için \"bakarız\" dendi."
     ],
     "serkan": [
       "Serkan, geçen ayki iş? Kaçıncı ay?",
       "Serkan, kartvizitin çay altlığı oldu.",
       "Serkan, bana da bir network kur.",
       "Serkan, geçen ay da 'ayarlarız' dedin.",
-      "Serkan, yeğene iş ne oldu?"
+      "Serkan, yeğene iş ne oldu?",
+      "Serkan, \"yoldayım\" dedin. Hangi köprü?",
+      "Serkan, \"yarın kesin\" dedin. Yarın bugün.",
+      "Serkan, \"organize iş\" dedin. Çay borcu?"
     ],
     "serkanReply": [
       "Murat abi, yine başlama.",
       "Abi hallederim dedim, hallederim.",
       "Abi bugün değil, gerçekten.",
       "Aynen abim, ayarlıyorum hâlâ.",
-      "Canım abim, CV'yi network'e attım."
+      "Canım abim, CV'yi network'e attım.",
+      "Abi ben seni ararım, sen arama.",
+      "Abi yoldayım, beş dakikaya oradayım.",
+      "Abi şimdi şöyle bir durum var…"
     ],
     "talk": {
       "pinar": [
         ["Ablacım, yayındaysan bana el salla.", "Murat Bey, sizi izleyiciler sordu."],
         ["Ablacım, o yapay zekâ çay demler mi?", "Demlemez ama tarifini yazar."],
         ["Ablacım, dolaptaki latte senin mi?", "Değildi. Artık benim."],
-        ["Psst ablacım: İK story'lerini izliyor.", "Biliyorum. Onlar için çekiyorum."]
+        ["Psst ablacım: İK story'lerini izliyor.", "Biliyorum. Onlar için çekiyorum."],
+        ["Ablacım, abone olayım mı sana?", "Olun Murat Bey. Bildirimi de açın."],
+        ["Ablacım, sonuna kadar izle demişsin.", "Sonunda zam yok Murat Bey. Spoiler."],
+        ["Ablacım, o şirket senin dengin değil.", "Biliyorum. Ama sigortası var."]
       ],
       "mahmut": [
         ["Mahmut abi, çayın tam sevdiğin gibi.", "Rengi açık. Neyse, ver."],
         ["Abi, yeni müdür seni sordu.", "Söyle, emekliyim. Bir daha."],
         ["Mahmut abi, emeklilik nasıl gidiyor?", "Burada. Görmüyor musun?"],
-        ["Abi, cama güneş geldi, köşeyi ayırdım.", "…Sağ ol Murat. Sağ ol."]
+        ["Abi, cama güneş geldi, köşeyi ayırdım.", "…Sağ ol Murat. Sağ ol."],
+        ["Abim, bu faks bir gün lazım olur.", "Ben de onu diyorum. Dinleyen yok."],
+        ["Abim, Ataşehir'in taşı toprağı altın.", "Kirası da altın. Ben bilirim."],
+        ["Abim, tavşan kanı mı, açık mı?", "Sen bilirsin Murat. Sen hep bilirsin."]
       ],
       "ibo": [
         ["Abim, internet gitti. Bakar mısın?", "Kablo. Hep kablo."],
         ["Abim, eski sunucu hâlâ çalışıyor mu?", "Çalışıyor. Neden, kimse bilmiyor."],
         ["Abim, çay makinesine güncelleme gelmiş.", "Sakın kurma. Prod o."],
-        ["Psst abim: yerine stajyer alacaklarmış.", "Kodumu okusun da görelim."]
+        ["Psst abim: yerine stajyer alacaklarmış.", "Kodumu okusun da görelim."],
+        ["Abim, kapatıp açtın mı?", "Murat, o benim lafım."],
+        ["Abim, bilgisayar \"güncelleniyor\" diyor.", "Bekle. Yüzde 99'da bir saat kalır."],
+        ["Abim, çayı yarım bırakmışsın.", "Async. Dönüp içeceğim."]
       ],
       "hale": [
         ["Ablacım, kulaklık hep takılı mı?", "Hayır. Bazen çıkarıyorum. Uyurken."],

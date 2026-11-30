@@ -4,7 +4,8 @@
       "Bu toplantıya kamera kapalı katılıyorum.",
       "Yapay zekâ bunun kolay olduğunu söyledi.",
       "Bunu oryantasyonda söylemediler.",
-      "Kameramı kapatabilir miyim?"
+      "Kameramı kapatabilir miyim?",
+      "Gelecek bölümde: kaçış."
     ],
     "low": [
       "Şarjım %3, ruhum %1.",
@@ -32,7 +33,9 @@
     "evo": [
       "Evrim geçirdim, maaşım geçirmedi.",
       "Yeni sürüm ben. Yayında duyurdum.",
-      "Kişisel gelişim. Gerçekten."
+      "Kişisel gelişim. Gerçekten.",
+      "Yeni sezon, yeni ben. Aynı maaş.",
+      "Güncelleme geldi. Sürüm notu story'de."
     ],
     "streak": [
       "Bu performans değerlendirmede yazsın.",
@@ -46,7 +49,8 @@
       "Günaydın. Ruhumu turnikede okuttum, geçmedi.",
       "09:00. Asgari ücret, maksimum beklenti.",
       "Kartal Yuvası. Kartal yok, yuva yok, mesai var.",
-      "Yayını açtım. Mesaiyi sonra açarım."
+      "Yayını açtım. Mesaiyi sonra açarım.",
+      "Selam arkadaşlar, bugün yine mesaideyiz."
     ],
     "hurt": [
       "Bu da performans primime yansımaz.",
@@ -59,7 +63,9 @@
     "crowd": [
       "Açık ofis: herkes yakın, kimse faydalı değil.",
       "Bu kalabalık toplantı değildir umarım.",
-      "Bu kadar izleyici yayında olsa keşke."
+      "Bu kadar izleyici yayında olsa keşke.",
+      "POV: açık ofiste kişisel alan aramak.",
+      "Bu kadar insan. Hiçbiri takipçim değil."
     ],
     "idle": [
       "Çalışıyormuş gibi durmak da bir yetkinlik.",
@@ -71,15 +77,23 @@
     ],
     "late": [
       "17:30. Herkes meşgul görünme moduna geçti.",
-      "Son yarım saat. Müdürün aklına bir şey gelmesin."
+      "Son yarım saat. Müdürün aklına bir şey gelmesin.",
+      "Son yarım saat. Klip hazır, ben değilim.",
+      "Bırakın beni! Evime gideceğim."
     ],
     "bossdown": [
       "Bunu özgeçmişe \"liderlik\" diye yazıyorum.",
       "Kazandım. Maaşım yine aynı.",
-      "Rol model oldum. Kimse görmedi."
+      "Rol model oldum. Kimse görmedi.",
+      "Bekle, sonu efsane. Sonu buydu.",
+      "Beğenmeyi ve kaydetmeyi unutmayın."
     ],
     "simit": ["Öğle yemeği bütçem: bu.", "Simit. Kariyerimin en istikrarlı öğesi."],
-    "mail": ["Hepsini okundu yaptım. Hiçbirini okumadım.", "Inbox sıfır. Ruh da sıfır."],
+    "mail": [
+      "Hepsini okundu yaptım. Hiçbirini okumadım.",
+      "Inbox sıfır. Ruh da sıfır.",
+      "Bu mail bir gün lazım olacak. Kaydettim."
+    ],
     "zarf": ["İkramiye! Enflasyon şimdiden yedi.", "Zarfta \"teşekkürler\" yazıyor. O kadar."],
     "ev_yalaka": ["Yalakalık: zammın en kısa yolu."],
     "ev_wa": ["Sessize aldım. Sessize alınamayan tek şey kira."],
@@ -112,7 +126,8 @@
       "Tansiyon… çay… getirin.",
       "Emekli maaşı buna değmez.",
       "Biraz oturayım. Kıdemim yetiyor.",
-      "Çay ocağına bir uğrasam…"
+      "Çay ocağına bir uğrasam…",
+      "Bir çay, bir köşe. Başka istemem."
     ],
     "lvl": [
       "Terfi mi? Maaş da artıyor mu?",
@@ -131,13 +146,15 @@
     "evo": [
       "İşte bu, gerçek teknoloji.",
       "Biz bunu 1996'da faksla yapıyorduk.",
-      "Teknoloji ilerliyor. Ben de."
+      "Teknoloji ilerliyor. Ben de.",
+      "Faks lazım olur dedim. Oldu."
     ],
     "streak": [
       "Daha ısınıyorum.",
       "Bizim zamanımızda buna mesai denirdi.",
       "Bunu mesaiye yazın.",
-      "Daha dün işe girmiş gibiyim."
+      "Daha dün işe girmiş gibiyim.",
+      "Gördün mü? Eski usul. Kurşun kalem."
     ],
     "start": [
       "Emekli oldum, maaş kiraya yetmedi, geri geldim. Plan buydu zaten.",
@@ -152,7 +169,12 @@
       "Bunu sendikaya yazacağım.",
       "Biz bunlara bant çekerdik."
     ],
-    "crowd": ["Bu kalabalığı en son SSK kuyruğunda gördüm.", "Hepsi bana mı soracak? Sıra numarası alın."],
+    "crowd": [
+      "Bu kalabalığı en son SSK kuyruğunda gördüm.",
+      "Hepsi bana mı soracak? Sıra numarası alın.",
+      "Bunu bizim zamanımızda tören sayardık.",
+      "Sıkışın, herkese yer var. Bana koltuk."
+    ],
     "idle": [
       "Hareket etmiyorum, kıdemimi koruyorum.",
       "Ben burada otururken bile tecrübe kazanıyorum.",
@@ -164,7 +186,8 @@
     "late": [
       "En tehlikeli saat: müdür hatırlar.",
       "Ceketimi giydim. Sandalyemi bırakmadım.",
-      "Nereye gitti bizim ofis, ha!"
+      "Nereye gitti bizim ofis, ha!",
+      "Ben bilmem, müdür bilir. Ben gidiyorum."
     ],
     "bossdown": [
       "Gördün mü? Kıdem bu. Bir yere yazın.",
@@ -201,7 +224,13 @@
       "Bu bir incident. P1.",
       "Bunu kim onayladı?"
     ],
-    "low": ["Bellek sızıntısı. Bende.", "Kernel panic. Ruhsal.", "Rollback lazım. Bana.", "Uptime: %3."],
+    "low": [
+      "Bellek sızıntısı. Bende.",
+      "Kernel panic. Ruhsal.",
+      "Rollback lazım. Bana.",
+      "Uptime: %3.",
+      "Yüzde 99'da takıldım. Bir saat kaldı."
+    ],
     "lvl": [
       "Terfi değil, unvan değişikliği. Maaş aynı.",
       "Senior oldum. Junior maaşıyla.",
@@ -218,18 +247,21 @@
     "evo": [
       "Refactor ettim. Kimse fark etmeyecek.",
       "Versiyon 2.0: aynı bug'lar, daha hızlı.",
-      "Teknik borcu ödedim. Biraz."
+      "Teknik borcu ödedim. Biraz.",
+      "Yeni sürüm. Changelog: \"iyileştirmeler\"."
     ],
     "streak": [
       "Bunu da otomatikleştirdim.",
       "Bu hızda kimse kapatamaz. Kimse nasıl olduğunu da bilmiyor.",
       "Batch job çalışıyor.",
-      "Hepsini tek sorguyla sildim."
+      "Hepsini tek sorguyla sildim.",
+      "Ve deploy! Hiçbir şey kırılmadı. Henüz."
     ],
     "start": [
       "Sunucuyu ben kurdum, şirketi üstüne kurdular.",
       "Günaydın. Prod ayakta mı? Peki ya ben?",
-      "Bu şirketin dokümantasyonu benim kafam."
+      "Bu şirketin dokümantasyonu benim kafam.",
+      "Günaydın. Wifi şifresi değişmiş. Yine."
     ],
     "hurt": [
       "Hata bende değil, ortamda.",
@@ -238,7 +270,12 @@
       "Stack trace: ben.",
       "Production'da test ediliyorum."
     ],
-    "crowd": ["Hepsi aynı anda \"bir şey soracaktım\" diyor.", "Load balancer yok, hepsi bana geliyor."],
+    "crowd": [
+      "Hepsi aynı anda \"bir şey soracaktım\" diyor.",
+      "Load balancer yok, hepsi bana geliyor.",
+      "Hepsi \"acil\". Hiçbiri acil değil.",
+      "Bunlar kapatıp açmayı denememiş."
+    ],
     "idle": [
       "Derleniyor. Ben de.",
       "Kahvemi bekliyorum, kod da beni bekliyor.",
@@ -246,7 +283,11 @@
       "Yük dengeleyici: ben.",
       "Kod çalışıyorsa dokunma. Beni de."
     ],
-    "late": ["Bu saat Cuma deploy'u gibi kokuyor.", "18:00'de çıkarım. Hangi günün 18:00'i, belli değil."],
+    "late": [
+      "Bu saat Cuma deploy'u gibi kokuyor.",
+      "18:00'de çıkarım. Hangi günün 18:00'i, belli değil.",
+      "Kendime not: \"kısa\" diyene evet deme."
+    ],
     "bossdown": [
       "Kapattım. Ticket'ı da ben kapatırım.",
       "Root cause: ben değilim.",
@@ -306,7 +347,13 @@
       "Çayın hası bende.",
       "Murat abi, canım abim, hesaba yaz."
     ],
-    "evo": ["Upgrade! Faturaya ekleriz.", "Danışman dokunuşu abi.", "Yeni sürüm: Serkan 2.0."],
+    "evo": [
+      "Upgrade! Faturaya ekleriz.",
+      "Danışman dokunuşu abi.",
+      "Yeni sürüm: Serkan 2.0.",
+      "Sürüm 3.0 abi. Kimden aldık, sorma.",
+      "Upgrade aldık abi. Faturası sonra."
+    ],
     "streak": [
       "Bu tempoda yıl sonu primini kopartırım.",
       "Sayıyorum abi, hepsi KPI.",
@@ -319,7 +366,8 @@
       "Abi günaydın. Bugün hallederiz.",
       "Sabah toplantısı mı? Hallederiz, sen gelme.",
       "Kartal Yuvası'na hoş geldin. Kartal benim.",
-      "Aynen abim. Bugünü ben ayarladım."
+      "Aynen abim. Bugünü ben ayarladım.",
+      "Abi şimdi şöyle bir durum var: geldim."
     ],
     "hurt": [
       "Sıkıntı yok abi, sıkıntı yok.",
@@ -329,7 +377,12 @@
       "Acımadı. Faturaya yazıyorum.",
       "Kardeşim yapma, kartvizitim var bende."
     ],
-    "crowd": ["Network bu abi, network.", "Abi bunlar hep tanıdık. Selam verin."],
+    "crowd": [
+      "Network bu abi, network.",
+      "Abi bunlar hep tanıdık. Selam verin.",
+      "Stajyere kartvizit, müdüre slayt!",
+      "Gel abim gel, herkese kartvizit var!"
+    ],
     "idle": [
       "Strateji geliştiriyorum. Gözüm kapalı.",
       "Durmak değil bu, pozisyon almak.",
@@ -338,7 +391,12 @@
       "Abi çay söyledim. Hesap sende.",
       "Bin bilsen de bir danışmana danış."
     ],
-    "late": ["17:45'te \"sabaha hallederiz\" maili atıyorum.", "Mesai bitiyor. Ben çoktan bitirmiştim."],
+    "late": [
+      "17:45'te \"sabaha hallederiz\" maili atıyorum.",
+      "Mesai bitiyor. Ben çoktan bitirmiştim.",
+      "Yoldayım abi, köprüdeyim. Ofisteyim.",
+      "Yarın kesin abi. Yarın, kesin."
+    ],
     "bossdown": [
       "Hallettik abi. Ben dedim.",
       "Bu başarıyı ekip olarak… yani ben.",
