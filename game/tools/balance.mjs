@@ -1,6 +1,7 @@
 // Karakter güç dengesi (docs/GDD.md "Güç dengesi"): bot × seed × stres, sessiz (--mute-audio, ?test).
 // Bot düşmandan kaçar, yakın puanı toplar, terfi kartını seed'li rastgele seçer; K = alınan hasar çarpanı.
-// Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
+// Mesai gerçekten bitene kadar (G.over) koşar; 600 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
+// eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir.
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
@@ -55,7 +56,7 @@ for (const K of STRESS)
             minHp = 1,
             f = 0,
             lastHp = p.hp;
-          for (; f < 60000 && !G.over && G.t < 890; f++) {
+          for (; f < 600 / dt && !G.over; f++) {
             if (G.choosing) {
               G.choose(G.options[Math.floor(rnd() * G.options.length)]);
               continue;
@@ -120,7 +121,9 @@ for (const K of STRESS)
             bossDmg: Math.round(bossDmg),
             bossSeen,
             bossDead,
-            win: G.t >= 890 && !G.over,
+            win: G.over && G.t >= 900,
+            stuck: !G.over,
+            secs: Math.round(f * dt),
             t: Math.round(G.t),
             kills: p.kills,
             lv: p.level,
@@ -137,23 +140,43 @@ await b.close();
 const agg = {};
 for (const r of res) {
   const k = r.K + ' ' + r.persona;
-  const a = (agg[k] ??= { n: 0, win: 0, t: 0, kills: 0, lv: 0, hurt: 0, minHp: 0, bd: 0, bs: 0, bk: 0 });
+  const a = (agg[k] ??= {
+    n: 0,
+    win: 0,
+    stuck: 0,
+    secs: [],
+    t: 0,
+    kills: 0,
+    lv: 0,
+    hurt: 0,
+    minHp: 0,
+    bd: 0,
+    bs: 0,
+    bk: 0,
+  });
   a.bd += r.bossDmg;
   a.bs += r.bossSeen;
   a.bk += r.bossDead;
   a.n++;
   a.win += r.win ? 1 : 0;
+  a.stuck += r.stuck ? 1 : 0;
+  a.secs.push(r.secs);
   a.t += r.t;
   a.kills += r.kills;
   a.lv += r.lv;
   a.hurt += r.hurt;
   a.minHp += r.minHp;
 }
+const pct = (xs, q) => [...xs].sort((x, y) => x - y)[Math.min(xs.length - 1, Math.floor(q * xs.length))];
 for (const [k, a] of Object.entries(agg))
   console.log(
     k.padEnd(12),
     'win',
     `${a.win}/${a.n}`,
+    'takılı',
+    a.stuck,
+    'süre(med/p90)',
+    `${pct(a.secs, 0.5)}/${pct(a.secs, 0.9)}`,
     'saat',
     Math.round(a.t / a.n),
     'kill',

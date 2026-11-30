@@ -408,6 +408,21 @@ try {
     run(1);
     r.resumed = G.t > t0;
     clear();
+    // süre sınırı (denetim 2026-11-30, %12,5 run kilitleniyordu): kimse vurmazsa 35 gerçek sn sonra toplantıya
+    // girer, saat yeniden akar, yenilmiş sayılmaz; çağrıları düşman tavanını (260) geçmez
+    for (let i = 0; i < 255; i++) G.spawn('zombie', p.x + 400 + (i % 15) * 10, p.y + Math.floor(i / 15) * 10);
+    const m2 = boss('m55'),
+      t1 = G.t,
+      log0 = G.bossLog.length;
+    let maxEn = 0;
+    for (let i = 0; i < 37 / dt; i++) {
+      G.step(dt);
+      p.hp = p.maxHp;
+      maxEn = Math.max(maxEn, G.en.length);
+    }
+    r.m55Left = m2.dead && G.bossLog.length === log0 && G.t > t1;
+    r.maxEn = maxEn;
+    clear();
     // Kuyruk: 12 segment izi takip eder, baş ölünce gider
     const ku = boss('kuyruk');
     ku.x = p.x + 120;
@@ -470,6 +485,8 @@ try {
   console.log('dilim4', JSON.stringify(pr4));
   ok(pr4.slowmo === 0.3, `boss girişinde ağır çekim ×0,3 (${pr4.slowmo})`);
   ok(pr4.heldT === 0 && pr4.resumed, `Son Dakika Müdürü saati durdurdu, ölünce saat devam etti`);
+  ok(pr4.m55Left, 'Son Dakika Müdürü 35 sn sonra toplantıya girdi, saat aktı (yenilmiş sayılmadı)');
+  ok(pr4.maxEn <= 260, `boss çağrıları düşman tavanını geçmedi (en çok ${pr4.maxEn})`);
   ok(
     pr4.segs === 12 && pr4.segsSpread >= 10 && pr4.segsDead,
     `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
@@ -485,7 +502,7 @@ try {
     'Genel Müdür hazırlanıp atılıyor, güdümlü hafta sonu maili atıyor',
   );
   ok(
-    pr4.intros.join(',') === 'm55,kuyruk,can,bedo,gm',
+    [...new Set(pr4.intros)].join(',') === 'm55,kuyruk,can,bedo,gm',
     `her boss için giriş kartı (${pr4.intros.join(',')})`,
   );
 

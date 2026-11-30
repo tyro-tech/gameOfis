@@ -125,6 +125,9 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
   }
 }
 
+/** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
+export const M55_MAX = 35;
+
 /** Olay zaman çizelgesinden: boss'u ekran kenarında doğur, giriş kartı + slow-mo. */
 export function spawnBoss(s: GameScene, type: string, time: string, quote: string) {
   const e = s.spawnRing(type);
@@ -190,6 +193,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
       e.st = 6;
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * TAU;
+        if (s.full()) break;
         s.spawn('bot', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 20).stolen = 0;
       }
     }
@@ -243,10 +247,18 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     return 'walk';
   }
   if (e.type === 'm55') {
+    // süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek sn sonra
+    // toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
+    if (s.rt - (e.born ?? s.rt) > M55_MAX) {
+      s.banner('SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.');
+      s.kill(e, true);
+      return 'walk';
+    }
     e.st! -= dt;
     if (e.st! <= 0) {
       e.st = 5;
       for (let i = 0; i < 3; i++) {
+        if (s.full()) break;
         const a = (i / 3) * TAU;
         s.spawn('cal', e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 20);
       }
@@ -259,6 +271,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     if (e.st! <= 0) {
       e.st = 5;
       for (let i = 0; i < 6; i++) {
+        if (s.full()) break;
         const a = (i / 6) * TAU;
         s.spawn('yalaka', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 24);
       }

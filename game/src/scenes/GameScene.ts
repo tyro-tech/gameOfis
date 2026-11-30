@@ -79,6 +79,9 @@ import {
  */
 /** bildirim düşmanları (Neyse Hale'ye dokunamaz, Sessize Al iki kat vurur, Okundu Cevap Yok) */
 export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
+/** düşman tavanı: normal dalga / boss çağrıları dahil mutlak üst sınır */
+export const WAVE_CAP = 220,
+  EN_CAP = 260;
 export interface Enemy {
   type: string;
   /** çizim ölçeği (vuruş ezilmesinden dönmek için) */
@@ -699,6 +702,13 @@ export class GameScene extends Phaser.Scene {
     this.en.push(e);
     return e;
   }
+  /**
+   * Düşman tavanı: normal dalgalar 220'de durur, boss çağrıları (Bedo botları, GM yalakaları, Son Dakika
+   * davetleri) 260'ı geçemez. Denetim 2026-11-30: tavansız çağrılar 976 düşmana çıkıp boss'u kilitliyordu.
+   */
+  full(cap = EN_CAP) {
+    return this.en.length >= cap;
+  }
   spawnRing(type: string) {
     const R = this.viewR(),
       a = this.rng.next() * TAU;
@@ -1123,7 +1133,7 @@ export class GameScene extends Phaser.Scene {
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
-      for (let i = 0; i < n && this.en.length < 220; i++)
+      for (let i = 0; i < n && !this.full(WAVE_CAP); i++)
         this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo()));
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
