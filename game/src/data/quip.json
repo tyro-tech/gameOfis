@@ -13,7 +13,8 @@
       "Bugün kendime iyi davranamıyorum.",
       "Pil tasarrufu modundayım.",
       "Yayını kapatıyorum. Şaka, açık kalsın.",
-      "Gözümden ateş çıkaramıyorum. Şarj yok."
+      "Gözümden ateş çıkaramıyorum. Şarj yok.",
+      "Toplantıya takıp gençliğimizi aldılar."
     ],
     "lvl": [
       "Terfi! Yayında söyleyeceğim.",
@@ -185,7 +186,8 @@
       "Acele işe şeytan karışır.",
       "Bekliyorum. Emekliliği de bekledim.",
       "Şurası güneş alıyor. Bir dakika oturayım.",
-      "Sakla faksı, gelir zamanı."
+      "Sakla faksı, gelir zamanı.",
+      "Emekliyken sanırdım burada helva var."
     ],
     "late": [
       "En tehlikeli saat: müdür hatırlar.",
@@ -341,7 +343,8 @@
       "Bugünlük bu kadar, yarın hallederiz.",
       "Abi beni bir arayan olsun.",
       "Canım abim, ambulansı ben ayarlarım.",
-      "Abi kolpa değil bu, gerçekten acıdı."
+      "Abi kolpa değil bu, gerçekten acıdı.",
+      "Bitirdin bizi abi, bitirdin!"
     ],
     "lvl": [
       "Terfi mi? Benim adamlar ayarladı abi.",
@@ -373,14 +376,16 @@
       "Bu rakamları sunuma koy abi.",
       "KPI'lar uçuyor abi.",
       "Kardeşlerim kartvizite kafa atıyor abi.",
-      "Ne iş olsa yaparız abi. Faturalı."
+      "Ne iş olsa yaparız abi. Faturalı.",
+      "Düşeş geldi abi! KPI'lar, primler."
     ],
     "start": [
       "Abi günaydın. Bugün hallederiz.",
       "Sabah toplantısı mı? Hallederiz, sen gelme.",
       "Kartal Yuvası'na hoş geldin. Kartal benim.",
       "Aynen abim. Bugünü ben ayarladım.",
-      "Abi şimdi şöyle bir durum var: geldim."
+      "Abi şimdi şöyle bir durum var: geldim.",
+      "Ataşehir çocuğuyuz abi. Yuva burası."
     ],
     "hurt": [
       "Sıkıntı yok abi, sıkıntı yok.",
@@ -388,7 +393,8 @@
       "Acıdı ama müşteriye çaktırmayacağız.",
       "Abi bu da müşterinin hatası.",
       "Acımadı. Faturaya yazıyorum.",
-      "Kardeşim yapma, kartvizitim var bende."
+      "Kardeşim yapma, kartvizitim var bende.",
+      "Altın kapılarımız kan oldu abi!"
     ],
     "crowd": [
       "Network bu abi, network.",
@@ -489,7 +495,8 @@
       "Burada değilim. Teknik olarak buradayım.",
       "Sessiz istifa: gün 412.",
       "Bant genişliğim yok. Hiç olmadı.",
-      "Bana mı dedin? Burada yokum."
+      "Bana mı dedin? Burada yokum.",
+      "Hard kapitalizm. Soft mesai yok."
     ],
     "streak": [
       "Verimli görünüyorum. Yanlış anlamayın.",
@@ -944,7 +951,8 @@
       "Yalakalar coştu. Hak ettim.",
       "Eğlenmiyor musunuz? Devam ediyorum.",
       "Adımı söyleyin. Hep beraber.",
-      "Bugün şanslı günüm. Her gün öyle."
+      "Bugün şanslı günüm. Her gün öyle.",
+      "Tek başıma bir makineyim. Karizmadan."
     ],
     "boss": [
       "Müdürüm, saatim 4.000.",
