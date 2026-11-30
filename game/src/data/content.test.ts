@@ -13,14 +13,15 @@ import events from './events.json';
 import lose from './lose.json';
 import ed from './ed.json';
 import { knownTag } from '../systems/speech-ctx';
+import final from './final.json';
 
 /**
  * İçerik kuralları (docs/REVIZYON-V1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
- * aynı persona içinde QUIP ile REPLY aynı satırı paylaşmaz. Var olan aşımlar Faz 3'te kısaltılacak: sayılar
- * yalnız azalabilir (cırcır). Kısaltınca aşağıdaki tavanı da düşür.
+ * aynı persona içinde QUIP ile REPLY aynı satırı paylaşmaz. Faz 3 kısaltmasıyla (2026-12-01) aşım kalmadı:
+ * tavanlar 0; sayılar yalnız azalabilir (cırcır).
  */
-const LONG_BUBBLE_MAX = 51,
-  LONG_PANEL_MAX = 31;
+const LONG_BUBBLE_MAX = 0,
+  LONG_PANEL_MAX = 0;
 const KNOWN_DUPS = new Set([
   'ibo: Bir dakika = bir sprint.',
   'mehmet: Grup izleniyor.',
@@ -65,6 +66,7 @@ const panels = [
   ...walk(commute, ['commute']),
   ...walk(events, ['events']),
   ...walk(lose, ['lose']),
+  ...walk(final, ['final']),
 ].filter(([k]) => !META.has(k.split('/').pop()!));
 
 describe('içerik kuralları', () => {

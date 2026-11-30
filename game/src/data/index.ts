@@ -167,6 +167,8 @@ export interface CutPanel {
   q?: string | Record<string, string | string[]>;
   /** Cuma sürümü (varsa) */
   tFri?: string;
+  /** Cuma sürümünün alıntısı (varsa; yoksa q) */
+  qFri?: string;
   alarm?: number;
   clk?: string;
   walk?: number;

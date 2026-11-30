@@ -2,12 +2,14 @@
   {
     "sc": "office",
     "meta": "17:59 · AÇIK OFİS",
-    "t": "Zombiler monitörlerinin başında kıpırdamadan duruyor; mesaiye kalıyorlar. \"Bazıları hiç gitmez. Biz onlara kıdemli deriz.\""
+    "t": "Zombiler monitörlerinin başında kıpırdamadan duruyor; mesaiye kalıyorlar.",
+    "q": "Bazıları hiç gitmez. Biz onlara kıdemli deriz."
   },
   {
     "sc": "inbox",
     "meta": "18:00 · GELEN KUTUSU (1.311)",
-    "t": "17:58'de Genel Müdür'den \"Yarın sabah ilk iş\" maili. Okumadan kapatıyorsun. Okundu bilgisi gitti bile."
+    "t": "17:58'de Genel Müdür'den \"Yarın sabah ilk iş\" maili. Okumadan kapatıyorsun.",
+    "q": "Okundu bilgisi gitti bile."
   },
   {
     "sc": "cay",

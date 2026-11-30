@@ -27,6 +27,13 @@ describe('hikâye: gün içi sahne sürümleri (midFor)', () => {
     expect(cutText(FINAL.intro[2], 'pinar')).toContain('ablacım');
     expect(cutQuote(FINAL.intro[2], 'serkan')).not.toContain('{HITAP}');
   });
+  it("Cuma'da panelin Cuma alıntısı (qFri), diğer günler q; persona alıntısı yoksa Pınar'ınki", () => {
+    const gm = MID.gm[1];
+    expect(cutQuote(gm, 'ibo', 0, 2)).toBe(gm.q);
+    expect(cutQuote(gm, 'ibo', 4, 4)).toBe(gm.qFri);
+    const q = MID.kuyruk[1].q as Record<string, string>;
+    expect(cutQuote(MID.kuyruk[1], 'timur', 0, 0)).toBe(q.timur);
+  });
   it('finalde 10 karakterin hepsine istifa kapanışı var', () => {
     for (const p of [
       'pinar',

@@ -110,14 +110,14 @@
   },
   "mahmut": {
     "zombie": [
-      "Bizim zamanımızda toplantı yoktu, çay vardı.",
+      "Bizim zamanda toplantı yoktu, çay vardı.",
       "Kalk, bir çay iç. Benden duymadın.",
       "Bu sendromu 30 yıl önce atlattım."
     ],
     "yalaka": [
       "Müdür emekli olunca kime yağ çekeceksin?",
       "Dalkavukluk da emek ister, helal.",
-      "Ben de müdürü severdim. Sonra müdür oldum."
+      "Müdürü severdim. Sonra müdür oldum."
     ],
     "wa": ["Gözlüğüm yok, okumadım.", "Bu grubu kim kurdu? Ben kurmadım.", "Günaydın. Tamam mı? Günaydın."],
     "mail": [
@@ -145,7 +145,7 @@
       "Ben SSK kuyruğundan geliyorum.",
       "Pilavın yanına cacık var mı?",
       "Ben bu kuyruğu 1994'te gördüm.",
-      "Hem ayran dökülmesin, hem mesai uzamasın."
+      "Ayran dökülmesin, mesai de uzamasın."
     ],
     "bedo": [
       "Sen fiş kesebiliyor musun? Hah.",
@@ -166,7 +166,7 @@
     ],
     "kidemli": [
       "Ben senden kıdemliyim, otur.",
-      "2003'te ben de oradaydım. Olmadı çünkü sen vardın.",
+      "2003'te oradaydım. Sen vardın, olmadı.",
       "Kıdem mi? Benim sicil numaram tek hane."
     ],
     "fikir": [
@@ -181,7 +181,7 @@
       "Bu masa değil, karşı masa. Ben bilirim."
     ],
     "hediye": [
-      "30 yıldır hediye parası veriyorum, bir kere almadım.",
+      "30 yıl para verdim, bir hediye almadım.",
       "200 TL mi? Faksla göndereyim.",
       "Kupa almışlar. Ben kupa sevmem."
     ],
@@ -201,7 +201,7 @@
       "Yeniden yapılanma? Ben üç kere döndüm."
     ],
     "fitne": [
-      "Laf getiren laf götürür. Bunu ben buldum.",
+      "Laf getiren laf götürür. Ben buldum.",
       "Dedikodu benden çıkmaz. Faks çıkar.",
       "Bunu çay ocağında duymuştum. Dün."
     ],
@@ -213,7 +213,7 @@
   },
   "ibo": {
     "zombie": [
-      "Ben de böyleydim. Sonra kahve makinesini tamir ettim.",
+      "Böyleydim. Kahve makinesini onarana dek.",
       "Uyandırma servisi yazmıştım. Kapattılar.",
       "Sende de mi kahve makinesi bozuk?",
       "Bende çalışıyor. Sende çalışmıyor."
@@ -229,12 +229,12 @@
       "Gruba bot yazdım, o cevaplıyor."
     ],
     "mail": [
-      "Spam klasörüne kural yazdım. Sen de girdin.",
+      "Spam'e kural yazdım. Sen de girdin.",
       "Okumadan arşivleme kuralı: aktif.",
       "Reply-all'ı sunucudan kapattım."
     ],
     "cal": [
-      "Takvimim \"derin çalışma\" ile dolu. Yalan ama dolu.",
+      "Takvim: \"derin çalışma\". Yalan ama dolu.",
       "Davet otomatik reddedildi.",
       "Toplantı odası: çakışma."
     ],
@@ -252,7 +252,7 @@
     ],
     "bedo": [
       "Seni eğiten veride benim kodum var.",
-      "Sen hallüsinasyon görüyorsun, ben 20 yıldır.",
+      "Halüsinasyon mu? 20 yıldır görüyorum.",
       "Prompt'unu ben yazayım: \"Sus.\"",
       "Kendime not: seni yazanı bul."
     ],
@@ -263,13 +263,13 @@
       "Müdürüm, bu da mı \"kısa\" bir iş?"
     ],
     "torpilli": [
-      "Senin yetkini ben verdim. Geri de alırım.",
+      "Yetkini ben verdim. Geri de alırım.",
       "Yetki matrisinde adın yok.",
       "Dayının şifresi de 123456."
     ],
     "kidemli": [
-      "Senin yazdığın kodu hâlâ ben ayakta tutuyorum.",
-      "2003'teki kodun hâlâ çalışıyor. Ne yazık.",
+      "Yazdığın kodu hâlâ ben ayakta tutuyorum.",
+      "2003 kodun hâlâ çalışıyor. Ne yazık.",
       "O prosedürün README'si yok."
     ],
     "fikir": ["Git log yalan söylemez.", "Blame komutu her şeyi anlatır.", "Fikrin değil, forumdan kopya."],
@@ -365,7 +365,7 @@
       "Sunumu ben hazırladım sayılır.",
       "Pazartesi sizin için hallederiz.",
       "Müdürüm, sizin çocuğa da bakarız.",
-      "Müdürüm, kartvizitim. Hâkime bile verdim."
+      "Müdürüm, kartvizitim. Hâkime de verdim."
     ],
     "torpilli": [
       "Dayın kim? Ortak tanıdığımız çıkar.",

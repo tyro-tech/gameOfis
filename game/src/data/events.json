@@ -102,7 +102,7 @@
     "do": "hediye",
     "n": 1,
     "title": "HEDİYE PARASI",
-    "sub": "Muhasebeden Ayşe Hanım'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.",
+    "sub": "Muhasebeden Ayşe Hanım'ın doğum günü parası toplanıyor. Yakalarsa puanının %25'ini alır.",
     "q": "ev_hediye"
   },
   {
@@ -155,7 +155,7 @@
     "do": "hediye",
     "n": 2,
     "title": "HEDİYE PARASI",
-    "sub": "Muhasebeden Ayşe Hanım'ın doğum günü için para toplanıyor. Yakalarsa puanının dörtte birini alır.",
+    "sub": "Muhasebeden Ayşe Hanım'ın doğum günü parası toplanıyor. Yakalarsa puanının %25'ini alır.",
     "q": "ev_hediye"
   },
   {
@@ -174,7 +174,7 @@
     "mid": "bedo",
     "type": "bedo",
     "time": "16:30",
-    "quote": "\"Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım.\" Aynı silahla vurursan öğrenir."
+    "quote": "\"Merhaba! Ben Bedo, departmanın yeni dijital çalışanıyım.\" Aynı silahla vurursan öğrenir."
   },
   {
     "t": 850,

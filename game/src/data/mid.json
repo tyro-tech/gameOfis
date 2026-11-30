@@ -3,7 +3,8 @@
     {
       "sc": "perf",
       "meta": "14:58 · TOPLANTI ODASI 3",
-      "t": "İK yıllık değerlendirme sonuçlarını projeksiyona yansıttı. %70 \"beklentiyi karşılıyor\", %20 \"geliştirilmeli\", %10 \"üstün\". Üstün kotası, Genel Müdür'ün yeğenine ayrılmış."
+      "t": "İK sonuçları yansıttı: %70 \"beklentiyi karşılıyor\", %20 \"geliştirilmeli\", %10 \"üstün\".",
+      "q": "Üstün kotası, Genel Müdür'ün yeğenine ayrılmış."
     },
     {
       "sc": "perf",
@@ -130,16 +131,28 @@
       "sc": "yemek2",
       "meta": "12:00 · KURU FASULYE GÜNÜ",
       "t": {
-        "pinar": "Döner bıçağı havaya kalktı, kuyruk canlandı. Pınar öğle yemeğini bir latteyle geçiştirmeyi planlıyordu. Kuyruk umursamadı; ona doğru geliyordu.",
-        "mahmut": "Döner bıçağı havaya kalktı, kuyruk canlandı. Mahmut SSK kuyruklarından yetişme bir ustaydı. Ama bu kuyruk ona doğru geliyordu.",
-        "ibo": "Döner bıçağı havaya kalktı, kuyruk canlandı. İbrahim yemekhaneye en son 2019'da inmişti; masasında yerdi. Kuyruk bunu affetmedi.",
-        "serkan": "Döner bıçağı havaya kalktı, kuyruk canlandı. Serkan aşçıbaşını tanıyordu, öne geçecekti. Kuyruk da Serkan'ı tanıyordu.",
-        "hale": "Döner bıçağı havaya kalktı, kuyruk canlandı. Hale aç değildi, sadece yorgundu. Kuyruk bunu ayırt etmedi.",
-        "huseyin": "Döner bıçağı havaya kalktı, kuyruk canlandı. Hüseyin öğle yemeğini toplantıya koymuştu. Kuyruk davetsizdi.",
-        "erhan": "Döner bıçağı havaya kalktı, kuyruk canlandı. Erhan rüzgârın yönünü ölçtü. Kuyruk rüzgârı umursamadı.",
-        "mehmet": "Döner bıçağı havaya kalktı, kuyruk canlandı. Mehmet sıraya hiç girmemişti; zaten öndeydi. Kuyruk itiraz etti.",
-        "timur": "Döner bıçağı havaya kalktı, kuyruk canlandı. Timur kıpırdamadı. Kuyruk ilk kez bir ustayla karşılaştı.",
-        "nuri": "Döner bıçağı havaya kalktı, kuyruk canlandı. Nuri sırada değildi; aşçıbaşı onu tanıyordu. Kuyruk kıskandı."
+        "pinar": "Döner bıçağı havaya kalktı, kuyruk canlandı. Pınar öğleyi bir latteyle geçiştirecekti.",
+        "mahmut": "Döner bıçağı havaya kalktı, kuyruk canlandı. Mahmut, SSK kuyruğu mezunu bir ustaydı.",
+        "ibo": "Döner bıçağı havaya kalktı, kuyruk canlandı. İbrahim yemekhaneye en son 2019'da inmişti.",
+        "serkan": "Döner bıçağı havaya kalktı, kuyruk canlandı. Serkan aşçıbaşını tanıyordu, öne geçecekti.",
+        "hale": "Döner bıçağı havaya kalktı, kuyruk canlandı. Hale aç değildi, sadece yorgundu.",
+        "huseyin": "Döner bıçağı havaya kalktı, kuyruk canlandı. Hüseyin öğle yemeğini toplantıya koymuştu.",
+        "erhan": "Döner bıçağı havaya kalktı, kuyruk canlandı. Erhan rüzgârın yönünü ölçtü.",
+        "mehmet": "Döner bıçağı havaya kalktı, kuyruk canlandı. Mehmet sıraya hiç girmemişti; zaten öndeydi.",
+        "timur": "Döner bıçağı havaya kalktı, kuyruk canlandı. Timur kıpırdamadı.",
+        "nuri": "Döner bıçağı havaya kalktı, kuyruk canlandı. Nuri sırada değildi; aşçıbaşı onu tanıyordu."
+      },
+      "q": {
+        "pinar": "Kuyruk umursamadı; ona doğru geliyordu.",
+        "mahmut": "Ama bu kuyruk ona doğru geliyordu.",
+        "ibo": "Kuyruk bunu affetmedi.",
+        "serkan": "Kuyruk da Serkan'ı tanıyordu.",
+        "hale": "Kuyruk bunu ayırt etmedi.",
+        "huseyin": "Kuyruk davetsizdi.",
+        "erhan": "Kuyruk rüzgârı umursamadı.",
+        "mehmet": "Kuyruk itiraz etti.",
+        "timur": "Kuyruk ilk kez bir ustayla karşılaştı.",
+        "nuri": "Kuyruk kıskandı."
       }
     }
   ],
@@ -147,7 +160,8 @@
     {
       "sc": "bedoMail",
       "meta": "16:25 · GELEN KUTUSU",
-      "t": "İK'dan tüm şirkete: \"Yeni dijital çalışanımız Bedo'ya hoş geldin diyelim! Bedo bugünden itibaren raporlarınızı, maillerinizi ve bazılarınızı devralacak.\""
+      "t": "İK'dan tüm şirkete: \"Yeni dijital çalışanımız Bedo'ya hoş geldin diyelim!\"",
+      "q": "\"Bedo bugünden itibaren raporlarınızı, maillerinizi ve bazılarınızı devralacak.\""
     },
     {
       "sc": "bedoArr",
@@ -160,13 +174,16 @@
     {
       "sc": "gmElev",
       "meta": "17:29 · ASANSÖR",
-      "t": "Asansör 24. katta durdu. Işıklar bir an titredi. Açık ofiste herkes aynı anda ekranına eğildi; meşgul görünmek de bir hayatta kalma becerisidir."
+      "t": "Asansör 24. katta durdu, ışıklar titredi. Açık ofiste herkes aynı anda ekranına eğildi.",
+      "q": "Meşgul görünmek de bir hayatta kalma becerisidir."
     },
     {
       "sc": "gmRev",
       "meta": "17:30 · GENEL MÜDÜR",
-      "tFri": "Kapılar açıldı. \"Arkadaşlar, kısa bir toplantı yapalım. Hafta sonu da bir bakarsınız artık.\" Bugün cumaydı. Kimse şaşırmadı; şaşırmak mesai saatleri içinde yapılmaz.",
-      "t": "Kapılar açıldı. \"Arkadaşlar, Cuma 17:30'da kısa bir toplantı yapalım. Hafta sonu da bir bakarsınız artık.\" Bugün {GUN}. Hafta sonu ise çoktan onundu."
+      "tFri": "Kapılar açıldı. \"Kısa bir toplantı yapalım. Hafta sonu da bakarsınız.\" Bugün cumaydı.",
+      "t": "\"Cuma 17:30'da kısa bir toplantı. Hafta sonu da bakarsınız.\" Bugün {GUN}.",
+      "q": "Hafta sonu ise çoktan onundu.",
+      "qFri": "Kimse şaşırmadı; şaşırmak mesai saatleri içinde yapılmaz."
     }
   ],
   "bedo_again": [
@@ -228,7 +245,8 @@
     {
       "sc": "gmRev",
       "meta": "17:30 · GENEL MÜDÜR",
-      "t": "Asansör yine 24. katta açıldı. \"Arkadaşlar, kısa bir şey.\" Bugün {GUN}. Kısa olmadı."
+      "t": "Asansör yine 24. katta açıldı. \"Arkadaşlar, kısa bir şey.\" Bugün {GUN}.",
+      "q": "Kısa olmadı."
     }
   ],
   "murat_w2": [
