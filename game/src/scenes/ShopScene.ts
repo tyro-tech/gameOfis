@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { iconImage } from '../ui/icons';
+import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { UPG, type PersonaId } from '../data';
@@ -92,7 +93,7 @@ export class ShopScene extends Phaser.Scene {
     );
   }
 
-  /** Hak listesi: ikon, ad, açıklama, ■□ seviye, satın al (₺fiyat / TAMAM). */
+  /** Hak listesi: ikon, ad, açıklama, seviye kutucukları, satın al (₺fiyat / TAMAM). */
   render() {
     const { width: W } = view(this),
       cw = Math.min(400, W - 24),
@@ -115,10 +116,7 @@ export class ShopScene extends Phaser.Scene {
         max = lv >= u.max,
         cost = Save.cost(id),
         can = !max && Save.data.gold >= cost;
-      const bg = this.add
-        .rectangle(left, y, cw, RH - 6, 0x1e1a2b)
-        .setOrigin(0)
-        .setStrokeStyle(1, 0x3a3450);
+      const bg = frame(this, left + cw / 2, y + (RH - 6) / 2, cw, RH - 6, 'dark'); // pixel panel (ui/frames.ts)
       const ic = iconImage(this, id, left + 24, y + (RH - 6) / 2, 36, u.icon); // pixel ikon (ui/icons.ts)
       const nm = this.add.text(left + 44, y + ny, u.name, {
         fontFamily: FONT_BODY,
@@ -131,16 +129,18 @@ export class ShopScene extends Phaser.Scene {
         fontSize: '11.5px',
         color: COL.muted,
       });
-      const lvl = this.add.text(left + 44, y + ly, '■'.repeat(lv) + '□'.repeat(u.max - lv), {
-        fontFamily: FONT_BODY,
-        fontSize: '9px',
-        color: COL.postit,
-      });
+      // seviye: çizilmiş kutucuklar (dolu sarı, boş koyu; 9 px "■□" karakterleri okunmuyordu)
+      const lvl = this.add.container(left + 44, y + ly + 4);
+      for (let k = 0; k < u.max; k++)
+        lvl.add(
+          this.add
+            .rectangle(k * 9, 0, 7, 7, k < lv ? COL.postitN : 0x2c2640)
+            .setOrigin(0, 0.5)
+            .setStrokeStyle(1, k < lv ? 0xc9a227 : 0x4a4262),
+        );
       const bw = 78,
         bx = left + cw - bw / 2 - 8;
-      const bb = this.add
-        .rectangle(bx, y + (RH - 6) / 2, bw, Math.min(34, RH - 14), can ? COL.postitN : 0x2a2540)
-        .setStrokeStyle(1, can ? 0xc9a227 : 0x3a3450);
+      const bb = frame(this, bx, y + (RH - 6) / 2, bw, Math.min(34, RH - 14), can ? 'btn' : 'btn2');
       const bt = this.add
         .text(bx, y + (RH - 6) / 2, max ? 'TAMAM' : `₺${cost}`, {
           fontFamily: FONT_BODY,

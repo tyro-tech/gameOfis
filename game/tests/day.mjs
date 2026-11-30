@@ -1028,7 +1028,8 @@ try {
     g.scene.getScene('Title').scene.start('Shop', { weekend: true, persona: 'pinar' });
     await wait(200);
     const S = g.scene.getScene('Shop');
-    const buyable = () => S.rows.list.filter((o) => o.type === 'Rectangle' && o.input?.enabled);
+    const buyable = () =>
+      S.rows.list.filter((o) => (o.type === 'Rectangle' || o.type === 'NineSlice') && o.input?.enabled);
     const n0 = buyable().length;
     buyable()[0].emit('pointerup');
     await wait(50);

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { buildIcons } from '../ui/icons';
+import { buildFrames } from '../ui/frames';
 import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
@@ -37,6 +38,7 @@ export class BootScene extends Phaser.Scene {
     buildRoster(this); // IT kadrosu: zombinin rol renkleri (art/roster.ts)
     buildBugs(this); // ofis böcekleri (art/bugs.ts)
     buildIcons(this); // 16×16 pixel ikonlar (ui/icons.ts), emoji yerine
+    buildFrames(this); // pixel düğme/panel çerçeveleri (ui/frames.ts)
     // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;

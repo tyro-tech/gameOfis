@@ -237,19 +237,30 @@ export class TitleScene extends Phaser.Scene {
       rowY,
       third,
       ROWH,
-      '🎖️ Özlük',
+      'Özlük',
       () => this.scene.start('Shop', { weekend: false, persona: this.persona }),
       false,
+      'kidem',
     );
     // Sicil Dosyası: oyuncu karnesi (scenes/SicilScene.ts)
-    const sicil = button(this, cx, rowY, third, ROWH, '📁 Sicil', () => this.scene.start('Sicil'), false);
+    const sicil = button(
+      this,
+      cx,
+      rowY,
+      third,
+      ROWH,
+      'Sicil',
+      () => this.scene.start('Sicil'),
+      false,
+      'folder',
+    );
     const gear = button(
       this,
       cx + third + 8,
       rowY,
       third,
       ROWH,
-      '⚙️ Ayarlar',
+      'Ayarlar',
       () => {
         let resetArmed = false;
         openSettings(this, W, H, [
@@ -308,6 +319,7 @@ export class TitleScene extends Phaser.Scene {
         ]);
       },
       false,
+      'gear',
     );
 
     if (data?.intro)

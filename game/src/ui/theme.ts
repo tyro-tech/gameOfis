@@ -1,3 +1,5 @@
+import { frame, pressable } from './frames';
+
 export const COL = {
   bg: 0x29233a,
   panel: 0x1e1a2b,
@@ -18,7 +20,10 @@ export const COL = {
 export const FONT_PIX = '"OF Rakam", "Pixelify Sans", monospace';
 export const FONT_BODY = 'Rubik, system-ui, sans-serif';
 
-/** Basit dokunmatik buton: dikdörtgen + metin, pointerup ile tetiklenir. */
+/**
+ * Dokunmatik buton: pixel çerçeve (ui/frames.ts; ana = sarı post-it, ikincil = koyu) + metin, pointerup ile
+ * tetiklenir, basınca hafif küçülür.
+ */
 export function button(
   scene: Phaser.Scene,
   x: number,
@@ -28,11 +33,11 @@ export function button(
   label: string,
   onTap: () => void,
   primary = true,
+  /** solda pixel ikon (ui/icons.ts ICONS anahtarı) */
+  icon?: string,
 ) {
   const c = scene.add.container(x, y);
-  const bg = scene.add
-    .rectangle(0, 0, w, h, primary ? COL.postitN : 0x000000, primary ? 1 : 0)
-    .setStrokeStyle(2, primary ? 0xc9a227 : 0x4a4262);
+  const bg = frame(scene, 0, 0, w, h, primary ? 'btn' : 'btn2');
   const t = scene.add
     .text(0, 0, label, {
       fontFamily: FONT_BODY,
@@ -40,8 +45,25 @@ export function button(
       fontStyle: '800',
       color: primary ? COL.paperInk : COL.ink,
     })
-    .setOrigin(0.5);
+    .setOrigin(0.5, 0.56); // alt gölge payı: yazı optik ortada
   c.add([bg, t]);
+  if (icon && scene.textures.exists(`ic_${icon}`)) {
+    // ikon + yazı birlikte ortalanır; yazı değişince `relabel` yeniden ortalar
+    const im = scene.add.image(0, -1, `ic_${icon}`),
+      gap = 6;
+    const lay = () => {
+      const tw = im.width + gap + t.width;
+      im.setX(-tw / 2 + im.width / 2);
+      t.setX(-tw / 2 + im.width + gap + t.width / 2);
+    };
+    lay();
+    c.add(im);
+    c.setData('relabel', (s: string) => {
+      t.setText(s);
+      lay();
+    });
+  } else c.setData('relabel', (s: string) => t.setText(s));
   bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
+  pressable(c, bg);
   return c;
 }

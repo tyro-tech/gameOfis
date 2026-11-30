@@ -517,6 +517,47 @@ export const ICONS: Record<string, Icon> = {
       '......ll......',
     ],
   },
+  // --- arayüz
+  folder: {
+    rows: [
+      '.EEEEE........',
+      'EeeeeeEEEEEEE.',
+      'EeeeeeeeeeeeE.',
+      'EeeeeeeeeeeeE.',
+      'EeeeeeeeeeeeE.',
+      'EeeerrrrreeeE.',
+      'EeeeeeeeeeeeE.',
+      'EeeeeeeeeeeeE.',
+      'EEEEEEEEEEEEE.',
+    ],
+  },
+  gear: {
+    rows: [
+      '.....gg.......',
+      '..g..gg..g....',
+      '...gggggg.....',
+      '...gg..gg.....',
+      '.gggg..gggg...',
+      '...gg..gg.....',
+      '...gggggg.....',
+      '..g..gg..g....',
+      '.....gg.......',
+    ],
+  },
+  ses: {
+    rows: [
+      '.....g......',
+      '....gg..w...',
+      '.gggggg..w..',
+      '.gggggg..w..',
+      '.gggggg..w..',
+      '....gg..w...',
+      '.....g......',
+    ],
+  },
+  titresim: {
+    rows: ['..kkkkk...', 'w.ktttk.w.', '..ktttk...', 'w.ktttk.w.', '..ktttk...', 'w.ktttk.w.', '..kkgkk...'],
+  },
   // --- iyileştirme kartları
   simit: {
     rows: [
