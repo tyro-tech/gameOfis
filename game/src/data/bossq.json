@@ -11,7 +11,8 @@
       "Tatlı yok. Tatlı hiç olmadı.",
       "Kimse önüme geçmez. Kebap da geçmez.",
       "Bir kişilik yer var, sıkışın! Pilav herkese yetmez.",
-      "Gel abim gel, taze kuru fasulye! Bitmeden yetiş!"
+      "Gel abim gel, taze kuru fasulye! Bitmeden yetiş!",
+      "Pilavı bitirdiniz, bari ayranı bırakın!"
     ]
   },
   "can": {
@@ -26,7 +27,8 @@
       "Bu yıl herkes gelişmeye açık.",
       "Notunuz hazır. Gerekçesi sonra yazılacak.",
       "Son kararınız mı? Jüri değerlendirdi: hepiniz 3.",
-      "Sınıfta kaldınız. Bütünleme yok, gelişim planı var."
+      "Sınıfta kaldınız. Bütünleme yok, gelişim planı var.",
+      "İki ineğin var: biri \"karşılıyor\", öbürü \"gelişmeli\"."
     ]
   },
   "bedo": {
@@ -42,7 +44,8 @@
       "Ben yorulmam. Bu bir özellik, tehdit değil.",
       "Günaydın! Yerinize bugün ben baktım.",
       "Merhaba arkadaşlar! Bugün işinizi elinizden alıyorum.",
-      "Hiçbir şey eskisi gibi olmayacak. Özellikle siz."
+      "Hiçbir şey eskisi gibi olmayacak. Özellikle siz.",
+      "Güçlerimizi birleştirerek sizi devre dışı bırakacağız."
     ]
   },
   "gm": {
@@ -58,7 +61,8 @@
       "Teşekkürler. Bu işi siz yapacaksınız.",
       "Herkesin fikri değerli. Benimki biraz daha.",
       "Hahaha! Kimse seni kurtaramaz. Toplantı 18:30'da!",
-      "Bu şirket hepimizin. Kâr benim, mesai hepimizin."
+      "Bu şirket hepimizin. Kâr benim, mesai hepimizin.",
+      "Ben söyledim: hedef 100-150'dir. Siz 140 getirin."
     ]
   },
   "m55": {
@@ -73,7 +77,8 @@
       "Herkes gitti, sen kaldın. Şanslısın.",
       "Son bir şey. Sonuncusu bu. Belki.",
       "Son dakika! Yarın sabahki iş bu akşama alındı.",
-      "Gelecek bölümde: 17:59, sen, ben ve \"kısa bir şey\"."
+      "Gelecek bölümde: 17:59, sen, ben ve \"kısa bir şey\".",
+      "Şaka şaka! Kamera yok. Ama iş gerçek: yarın sabaha."
     ]
   }
 }
