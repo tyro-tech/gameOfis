@@ -256,6 +256,30 @@
       "b": "zombie",
       "say": "Aramızda kalsın, Cuma yine mesai.",
       "answer": "Bilginize."
+    },
+    {
+      "a": "gm",
+      "b": "zombie",
+      "say": "Necisiniz siz?",
+      "answer": "Motivasyon grubuyuz müdürüm."
+    },
+    {
+      "a": "zombie",
+      "b": "bot",
+      "say": "Bu sistem beni çok yoruyor.",
+      "answer": "E kullanma."
+    },
+    {
+      "a": "fitne",
+      "b": "zombie",
+      "say": "Reply-all'ı kim attı, biliyor musun?",
+      "answer": "Bu hâlde sen attın."
+    },
+    {
+      "a": "kidemli",
+      "b": "zombie",
+      "say": "Kaç ticket var? 100-150 tanedir.",
+      "answer": "İki."
     }
   ],
   "boss": {
@@ -325,7 +349,8 @@
       "Bu katta kuş uçsa ben bilirim abim.",
       "Kapıcı her şeyi bilir. Çaycı fazlasını.",
       "Çay ocağının da bir raconu var abim.",
-      "Aramızda: zam için \"bakarız\" dendi."
+      "Aramızda: zam için \"bakarız\" dendi.",
+      "Zam kestiler. Bari çayı kesmesinler."
     ],
     "serkan": [
       "Serkan, geçen ayki iş? Kaçıncı ay?",
@@ -335,7 +360,9 @@
       "Serkan, yeğene iş ne oldu?",
       "Serkan, \"yoldayım\" dedin. Hangi köprü?",
       "Serkan, \"yarın kesin\" dedin. Yarın bugün.",
-      "Serkan, \"organize iş\" dedin. Çay borcu?"
+      "Serkan, \"organize iş\" dedin. Çay borcu?",
+      "Serkan, necisin sen? Motivasyon grubu?",
+      "Serkan, ender yetenek. Ender ödeme."
     ],
     "serkanReply": [
       "Murat abi, yine başlama.",
@@ -345,7 +372,9 @@
       "Canım abim, CV'yi network'e attım.",
       "Abi ben seni ararım, sen arama.",
       "Abi yoldayım, beş dakikaya oradayım.",
-      "Abi şimdi şöyle bir durum var…"
+      "Abi şimdi şöyle bir durum var…",
+      "Abim cansın, ayarlarız. Söz.",
+      "Bu sefer söz abi. Geçen sefer şakaydı."
     ],
     "talk": {
       "pinar": [
@@ -379,19 +408,22 @@
         ["Ablacım, kulaklık hep takılı mı?", "Hayır. Bazen çıkarıyorum. Uyurken."],
         ["Ablacım, bugün nasılsın?", "Buradayım. O kadar."],
         ["Psst ablacım: yeni toplantı geliyor.", "Reddettim. Henüz gelmeden."],
-        ["Ablacım, çayı tazeledim.", "Tek iyi haber bu."]
+        ["Ablacım, çayı tazeledim.", "Tek iyi haber bu."],
+        ["Ablacım, derin bir konu açtılar.", "Yüzme bilmiyorum. Boğulurum."]
       ],
       "huseyin": [
         ["Hüseyin abim, teras müsait.", "Beş dakika. Gruba yazayım."],
         ["Abim, bunu kimseye söyleme ama…", "Gruba attım bile."],
         ["Abim, GM bugün sinirli.", "Biliyorum. Ekran görüntüsü var."],
-        ["Abim, Serkan seni sordu.", "Eski günler. Onu da etiketledim."]
+        ["Abim, Serkan seni sordu.", "Eski günler. Onu da etiketledim."],
+        ["Abim, gruba flood atmışsın. 1/27.", "Daha yarısındayım. Bekle."]
       ],
       "erhan": [
         ["Abim, bugün yağmur yağar mı?", "Öğleden sonra. Toplantıda."],
         ["Abim, sunucu odası sıcakmış.", "Lodos. Söylemiştim."],
         ["Psst abim: Cuma deploy varmış.", "Ben yokum. Hasta olacağım."],
-        ["Abim, rüzgâr çok bugün.", "Rüzgâr değil, ön uyarı."]
+        ["Abim, rüzgâr çok bugün.", "Rüzgâr değil, ön uyarı."],
+        ["Günaydın kartal gözü.", "Dalga mı geçiyorsun Murat abi?"]
       ],
       "mehmet": [
         ["Abim, gözlüğü hiç çıkarmıyor musun?", "Hayır. Asla."],
@@ -403,7 +435,8 @@
         ["Hocam, bugün sakin misiniz?", "Hep sakinim. Bazen içimden."],
         ["Hocam, GM sizi arıyor.", "Bulur. Acelesi yok."],
         ["Psst hocam: yeni müdür geldi.", "Gelen gider. Çay kalır."],
-        ["Hocam, çay soğudu mu?", "Çay soğumaz. Biz acele ederiz."]
+        ["Hocam, çay soğudu mu?", "Çay soğumaz. Biz acele ederiz."],
+        ["Hocam, sakin ol şampiyon derler.", "Sakinim Murat. Şampiyon değilim."]
       ],
       "nuri": [
         ["Nuri abim, bu gömlek ne?", "İtalyan. Saatlik."],

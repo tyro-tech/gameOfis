@@ -4,7 +4,8 @@
       "Bu toplantı neden mail değil?",
       "Bunu yayında anlatmam lazım.",
       "Kariyer hedefim bu değildi.",
-      "Siz de mi MT programındandınız?"
+      "Siz de mi MT programındandınız?",
+      "Her ofiste bir tane. Sen hangisisin?"
     ],
     "yalaka": [
       "Müdür burada değil, rahat ol.",
@@ -17,12 +18,18 @@
       "Günaydın'a günaydın yazan da siz."
     ],
     "mail": ["Reply-all'a reply-all yapmayacağım.", "Spam klasörü sizi bekliyor.", "Beni CC'den çıkarın."],
-    "cal": ["Takvimimde boşluk yok, ruhumda da.", "Kameram bozuk, sesim de.", "Bu bir mail olabilirdi."],
+    "cal": [
+      "Takvimimde boşluk yok, ruhumda da.",
+      "Kameram bozuk, sesim de.",
+      "Bu bir mail olabilirdi.",
+      "Sesimizi duyurun! Mikrofonum kapalı."
+    ],
     "dakika": [
       "Dakikam yok ama latte'm var.",
       "Toplantı daveti atın.",
       "Kulaklık taktım, duymuyorum.",
-      "Merhaba, ben Pınar, 23. Aradığım: mola."
+      "Merhaba, ben Pınar, 23. Aradığım: mola.",
+      "Röportaj mı? Dakikam yok, yorumum var."
     ],
     "bot": [
       "O puanlar benim staj kredim!",
@@ -82,7 +89,8 @@
       "Benim mesaim 17:54'te bitti.",
       "Takvimimde \"çıkış\" bloğu var.",
       "17:59. Sınırım başladı.",
-      "Gelecek bölüm yarın. Yayın bitti."
+      "Gelecek bölüm yarın. Yayın bitti.",
+      "Şaka mı? Kamera nerede? Değil mi?"
     ],
     "hamam": [
       "Siz kaç yeniden yapılanma gördünüz?",
@@ -298,7 +306,8 @@
       "Abi kendine gel, hallederiz.",
       "Abi seni ileride danışman yaparız.",
       "Kahve içelim, hallederiz.",
-      "Canım abim, sana da kartvizit bırakayım."
+      "Canım abim, sana da kartvizit bırakayım.",
+      "Uyan abi, kolpa değil, gerçek mesai."
     ],
     "yalaka": [
       "Amatör. Ben müdürün annesini tanıyorum.",
@@ -321,7 +330,8 @@
       "O toplantıya yerime birini yollarım.",
       "Toplantı mı? Fatura keserim.",
       "Ekran paylaşma, ben anlatırım.",
-      "Organize iş abi. Organizatör benim."
+      "Organize iş abi. Organizatör benim.",
+      "Abim cansın, toplantıyı ayarlarız."
     ],
     "dakika": [
       "Dakikam yok abi, bağlantım var.",
@@ -387,7 +397,8 @@
     "m55": [
       "Kısa bir şey mi? Yarın sabah hallederiz.",
       "Abi ben çıktım, sen hallet.",
-      "Beş dakika mı? Faturalıdır."
+      "Beş dakika mı? Faturalıdır.",
+      "Şaka şaka abi, ben yokum. Kamera nerede?"
     ],
     "hamam": [
       "Abi seni de danışman yaparız.",
@@ -418,7 +429,12 @@
     ],
     "wa": ["Sessizde. Sonsuza kadar.", "Günaydın'a cevap yok.", "Gruptan sessizce çıkmak: hayalim."],
     "mail": ["Okundu. Cevap yok.", "Beni CC'den çıkar. Hayattan da.", "Spoiler: okumadım."],
-    "cal": ["Reddettim. Sebep yazmadım.", "Takvimim dolu. Boşlukla.", "Kameram kapalı. Ruhum da."],
+    "cal": [
+      "Reddettim. Sebep yazmadım.",
+      "Takvimim dolu. Boşlukla.",
+      "Kameram kapalı. Ruhum da.",
+      "Derin konu mu? Yüzme bilmiyorum."
+    ],
     "dakika": ["Dakikam yok. Saatim de.", "Hayır.", "Bir dakikam var. Sana değil."],
     "bot": ["Benim işimi de al. Lütfen.", "İşimi al. Toplantılarımı da al.", "Yerime geçersen haber verme."],
     "kuyruk": [
@@ -583,7 +599,12 @@
     "zombie": ["Bu görüşme hiç olmadı.", "Etkisiz hâle getirildin.", "Denetim notu: uyuyor."],
     "yalaka": ["Tahmin edilebilir.", "Övgün kayda geçti.", "Övgü denetlendi. Gerçek dışı."],
     "wa": ["Grup izleniyor.", "Mesajın merkeze iletildi.", "Bu link denetime gitti."],
-    "mail": ["Reply-all. Kaynak bulundu.", "Gizli alıcıdasın.", "Bu zincir denetim kaydına girdi."],
+    "mail": [
+      "Reply-all. Kaynak bulundu.",
+      "Gizli alıcıdasın.",
+      "Bu zincir denetim kaydına girdi.",
+      "Bu hâlde reply-all'ı atan sensin."
+    ],
     "cal": ["Bu toplantı hiç olmadı.", "Davet reddedildi. Kaçınılmaz.", "Tutanak istemem. Kaydım var."],
     "dakika": ["Dakikan doldu.", "Saat yok. Sadece hafta sonu.", "Bir dakika. Kayıt başladı."],
     "bot": ["Biz de bir tür botuz.", "Bot mu? Önce denetim.", "Algoritmanı fotokopiledim."],
@@ -623,7 +644,12 @@
       "Ben de böyleydim. Geçti.",
       "Uyanık uyumak da bir sanattır. Öğren."
     ],
-    "yalaka": ["Övgü rüzgârdır, evlat.", "Müdürü değil, işi öv.", "Övmek kolay. Susmak zor."],
+    "yalaka": [
+      "Övgü rüzgârdır, evlat.",
+      "Müdürü değil, işi öv.",
+      "Övmek kolay. Susmak zor.",
+      "Sakin ol şampiyon."
+    ],
     "wa": ["Sessizlik de bir cevaptır.", "Günaydın. Bitti.", "412 mesaj. Hiçbiri acil değil."],
     "mail": [
       "Cevap vermemek bir sanattır.",

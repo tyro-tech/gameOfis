@@ -12,7 +12,8 @@
       "Bir mental health day hakkım var mı?",
       "Bugün kendime iyi davranamıyorum.",
       "Pil tasarrufu modundayım.",
-      "Yayını kapatıyorum. Şaka, açık kalsın."
+      "Yayını kapatıyorum. Şaka, açık kalsın.",
+      "Gözümden ateş çıkaramıyorum. Şarj yok."
     ],
     "lvl": [
       "Terfi! Yayında söyleyeceğim.",
@@ -50,7 +51,8 @@
       "09:00. Asgari ücret, maksimum beklenti.",
       "Kartal Yuvası. Kartal yok, yuva yok, mesai var.",
       "Yayını açtım. Mesaiyi sonra açarım.",
-      "Selam arkadaşlar, bugün yine mesaideyiz."
+      "Selam arkadaşlar, bugün yine mesaideyiz.",
+      "Mesai challenge: 18:00'e kadar dayan."
     ],
     "hurt": [
       "Bu da performans primime yansımaz.",
@@ -65,7 +67,8 @@
       "Bu kalabalık toplantı değildir umarım.",
       "Bu kadar izleyici yayında olsa keşke.",
       "POV: açık ofiste kişisel alan aramak.",
-      "Bu kadar insan. Hiçbiri takipçim değil."
+      "Bu kadar insan. Hiçbiri takipçim değil.",
+      "Her ofiste bir tane var. Burada hepsi."
     ],
     "idle": [
       "Çalışıyormuş gibi durmak da bir yetkinlik.",
@@ -73,7 +76,8 @@
       "Kendime beş dakika. Kariyerden.",
       "Molaya alındım. Sistem tarafından.",
       "Prompt yolladım. Buna iş deniyor.",
-      "Popüler olmayan fikir: mail yeterdi."
+      "Popüler olmayan fikir: mail yeterdi.",
+      "Beklenti: kariyer. Gerçek: kuyruk."
     ],
     "late": [
       "17:30. Herkes meşgul görünme moduna geçti.",
@@ -195,7 +199,11 @@
       "Bizim kuşak böyle bitirir."
     ],
     "simit": ["Simit, çay: Türk emeklisinin yakıtı.", "Susamı halıya dökmeyin."],
-    "mail": ["Hepsi gelsin, hiçbirine bakmayacağım.", "Eskiden mektup yazardık, cevap gelirdi."],
+    "mail": [
+      "Hepsi gelsin, hiçbirine bakmayacağım.",
+      "Eskiden mektup yazardık, cevap gelirdi.",
+      "Faksı kaldırdınız, bari kâğıdı bırakın."
+    ],
     "zarf": ["Eskiden zarfın içinde para olurdu.", "Açmadım. Açınca hayal kırıklığı başlıyor."],
     "ev_yalaka": ["Bunlar \"evet efendim\" diye doğmuş."],
     "ev_wa": ["Günaydın gülü atmazsam fark ediyorlar, iş yapmazsam etmiyorlar."],
@@ -222,7 +230,8 @@
       "Bunu hangi stajyer deploy etti?",
       "Bu boss değil, teknik borç.",
       "Bu bir incident. P1.",
-      "Bunu kim onayladı?"
+      "Bunu kim onayladı?",
+      "Güçleri birleştirelim? Merge conflict."
     ],
     "low": [
       "Bellek sızıntısı. Bende.",
@@ -313,7 +322,8 @@
     "first": [
       "Ticket kapandı. Root cause: pazartesi.",
       "Kapandı. Tekrar açılır, bilirim.",
-      "Bir bug gitti. Kırk tanesi geliyor."
+      "Bir bug gitti. Kırk tanesi geliyor.",
+      "100-150 bug var dedim. Bir tane çıktı."
     ]
   },
   "serkan": {
@@ -322,14 +332,16 @@
       "Müdürüm, yeğeninize staj ayarlarız.",
       "Bu adamla bir kahve içsek…",
       "Toplantıyı ben yönetirim, izleyin.",
-      "Abi bu adamı tanırım. Tanımıyorum."
+      "Abi bu adamı tanırım. Tanımıyorum.",
+      "Abi biz motivasyon grubuyuz. Çaktırma."
     ],
     "low": [
       "Sıkıntı yok… sıkıntı var abi.",
       "Bir telefon açayım, birileri halletsin.",
       "Bugünlük bu kadar, yarın hallederiz.",
       "Abi beni bir arayan olsun.",
-      "Canım abim, ambulansı ben ayarlarım."
+      "Canım abim, ambulansı ben ayarlarım.",
+      "Abi kolpa değil bu, gerçekten acıdı."
     ],
     "lvl": [
       "Terfi mi? Benim adamlar ayarladı abi.",
@@ -345,7 +357,8 @@
       "Çay geldi, toplantı başlar.",
       "Murat abi, sana da bir iş ayarlarız.",
       "Çayın hası bende.",
-      "Murat abi, canım abim, hesaba yaz."
+      "Murat abi, canım abim, hesaba yaz.",
+      "Murat abi cansın. Hesabı ayarlarız."
     ],
     "evo": [
       "Upgrade! Faturaya ekleriz.",
@@ -381,7 +394,9 @@
       "Network bu abi, network.",
       "Abi bunlar hep tanıdık. Selam verin.",
       "Stajyere kartvizit, müdüre slayt!",
-      "Gel abim gel, herkese kartvizit var!"
+      "Gel abim gel, herkese kartvizit var!",
+      "Bu katın yetiştirdiği ender yeteneğiz.",
+      "Güçleri birleştirelim abi. Fatura bende."
     ],
     "idle": [
       "Strateji geliştiriyorum. Gözüm kapalı.",
@@ -401,10 +416,15 @@
       "Hallettik abi. Ben dedim.",
       "Bu başarıyı ekip olarak… yani ben.",
       "Bunu biz hallettik, yazın.",
-      "Gördün mü abim? Ayarladık."
+      "Gördün mü abim? Ayarladık.",
+      "Kolpacı değiliz abi, çözüm ortağıyız."
     ],
     "simit": ["Simitle networking, en iyisi.", "Yarısını yerim, yarısını müşteriye ikram ederim."],
-    "mail": ["Hepsine \"konuyu sahiplendim\" yazdım.", "Toplu mail = toplu fırsat abi."],
+    "mail": [
+      "Hepsine \"konuyu sahiplendim\" yazdım.",
+      "Toplu mail = toplu fırsat abi.",
+      "Hepsine \"canım abim\" yazdım. Çözüldü."
+    ],
     "zarf": ["Zarf geldi abi. Biri bana borçlandı.", "Bu ikramiye değil, komisyon."],
     "ev_yalaka": ["Bunlar rakibim değil abi, amatörler."],
     "ev_wa": ["Grupta herkese kalp attım. Bağlantı bu."],
@@ -590,7 +610,7 @@
       "Murat, iki çay. Biri tutanak için."
     ],
     "simit": ["Simit. Bütçe kalemi: temsil."],
-    "mail": ["Hepsine \"takipteyim\" yazdım."],
+    "mail": ["Hepsine \"takipteyim\" yazdım.", "Gruba flood attım. 1/27."],
     "zarf": ["Zarf. Gruba fotoğrafını attım."],
     "first": ["İlk ticket kapandı. Gruba yazdım.", "Bir iş bitti. Raporu öğlene."],
     "ev_wa": ["Bu grubun admini benim. Sessiz olun."],
