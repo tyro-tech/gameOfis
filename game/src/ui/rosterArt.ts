@@ -359,9 +359,6 @@ function hale() {
 }
 
 const MAKERS: Record<RosterId, () => Pix> = { hale, huseyin, erhan, mehmet, timur, nuri };
-/** Büstün tuvali (32×32); oynanabilir olan açılacak karakterlerin mesai başı portresi bunu büyütür (heroArt). */
-export const rosterCanvas = (id: RosterId) => MAKERS[id]().render();
-
 /** `bust_<id>` dokusunu (yoksa) üret ve adını döndür. */
 export function rosterBust(scene: Phaser.Scene, id: RosterId) {
   const key = `bust_${id}`;
