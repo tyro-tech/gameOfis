@@ -19,7 +19,8 @@
       "Junior'dan junior plus'a.",
       "Yeni unvan, eski kahve.",
       "Story atmalık terfi.",
-      "Terfi dilekçemi yapay zekâ yazdı."
+      "Terfi dilekçemi yapay zekâ yazdı.",
+      "Ana karakter enerjisi. Terfi geldi."
     ],
     "cay": [
       "Latte değil ama olur.",
@@ -38,7 +39,8 @@
       "Bunun sertifikası var mı?",
       "Bugün ana karakter benim.",
       "Bunu çeken var mı? Biri çeksin.",
-      "Klip alın. Bu kısım klip."
+      "Klip alın. Bu kısım klip.",
+      "POV: verimli görünen yeni mezun."
     ],
     "start": [
       "Günaydın. Ruhumu turnikede okuttum, geçmedi.",
@@ -64,7 +66,8 @@
       "Durdum. Hayallerim de durdu.",
       "Kendime beş dakika. Kariyerden.",
       "Molaya alındım. Sistem tarafından.",
-      "Prompt yolladım. Buna iş deniyor."
+      "Prompt yolladım. Buna iş deniyor.",
+      "Popüler olmayan fikir: mail yeterdi."
     ],
     "late": [
       "17:30. Herkes meşgul görünme moduna geçti.",
@@ -139,7 +142,8 @@
     "start": [
       "Emekli oldum, maaş kiraya yetmedi, geri geldim. Plan buydu zaten.",
       "Otuz yıl çalıştım. Ödülü: bir otuz yıl daha.",
-      "24. kat. Asansör bozuksa emekliliğim erken gelir."
+      "24. kat. Asansör bozuksa emekliliğim erken gelir.",
+      "Sabah toner kokusunu severim."
     ],
     "hurt": [
       "Belim! İş kazası sayılır mı bu?",
@@ -154,9 +158,14 @@
       "Ben burada otururken bile tecrübe kazanıyorum.",
       "Acele işe şeytan karışır.",
       "Bekliyorum. Emekliliği de bekledim.",
-      "Şurası güneş alıyor. Bir dakika oturayım."
+      "Şurası güneş alıyor. Bir dakika oturayım.",
+      "Sakla faksı, gelir zamanı."
     ],
-    "late": ["En tehlikeli saat: müdür hatırlar.", "Ceketimi giydim. Sandalyemi bırakmadım."],
+    "late": [
+      "En tehlikeli saat: müdür hatırlar.",
+      "Ceketimi giydim. Sandalyemi bırakmadım.",
+      "Nereye gitti bizim ofis, ha!"
+    ],
     "bossdown": [
       "Gördün mü? Kıdem bu. Bir yere yazın.",
       "Ben neler gördüm, bu ne ki.",
@@ -234,7 +243,8 @@
       "Derleniyor. Ben de.",
       "Kahvemi bekliyorum, kod da beni bekliyor.",
       "Build bekliyor. Ben de.",
-      "Yük dengeleyici: ben."
+      "Yük dengeleyici: ben.",
+      "Kod çalışıyorsa dokunma. Beni de."
     ],
     "late": ["Bu saat Cuma deploy'u gibi kokuyor.", "18:00'de çıkarım. Hangi günün 18:00'i, belli değil."],
     "bossdown": [
@@ -286,7 +296,8 @@
       "Ben demiştim abi, hallederiz.",
       "Terfi! Fatura da terfi etti.",
       "Unvan güzel, kartvizit basarız.",
-      "Aynen abim. Unvan bizden, maaş sonra."
+      "Aynen abim. Unvan bizden, maaş sonra.",
+      "Hükümdar olmayız abi, fatura keseriz."
     ],
     "cay": [
       "Murat abi sağ olsun, bağlantımız sağlam.",
@@ -301,7 +312,8 @@
       "Sayıyorum abi, hepsi KPI.",
       "Bu rakamları sunuma koy abi.",
       "KPI'lar uçuyor abi.",
-      "Kardeşlerim kartvizite kafa atıyor abi."
+      "Kardeşlerim kartvizite kafa atıyor abi.",
+      "Ne iş olsa yaparız abi. Faturalı."
     ],
     "start": [
       "Abi günaydın. Bugün hallederiz.",
@@ -323,7 +335,8 @@
       "Durmak değil bu, pozisyon almak.",
       "Bekliyorum abi, değer yaratıyorum.",
       "Network çalışıyor, ben dinleniyorum.",
-      "Abi çay söyledim. Hesap sende."
+      "Abi çay söyledim. Hesap sende.",
+      "Bin bilsen de bir danışmana danış."
     ],
     "late": ["17:45'te \"sabaha hallederiz\" maili atıyorum.", "Mesai bitiyor. Ben çoktan bitirmiştim."],
     "bossdown": [
@@ -357,17 +370,75 @@
   },
   "hale": {
     "start": ["09:00. Neyse.", "Geldim. Fiziksel olarak.", "Kulaklık takılı. Gün başlayabilir."],
-    "lvl": ["Terfi. Neyse.", "Unvan değişti. Ben değişmedim.", "Bir basamak daha. Asansör yok mu?"],
-    "evo": ["Evrildim. Yorgunluk da evrildi.", "Daha güçlü. Aynı derecede isteksiz."],
-    "hurt": ["Acıdı. Neyse.", "Bunu da sessize alıyorum.", "Okudum. Cevap vermeyeceğim."],
-    "low": ["Ruhen zaten yoktum.", "Bir mola. Kalıcı bir mola.", "Bugünlük bu kadar. Saat kaç?"],
-    "crowd": ["Bu kadar insan. Hepsi bir şey istiyor.", "Kalabalık. Sessize alındı."],
-    "idle": ["Durdum. Kimse fark etmedi. İyi.", "Burada değilim. Teknik olarak buradayım."],
-    "streak": ["Verimli görünüyorum. Yanlış anlamayın.", "Bu kadar iş. Kimse teşekkür etmesin."],
-    "boss": ["Toplantıdayım. Ruhen değil.", "Kameramı kapatıyorum.", "Buna da \"acil\" denmiştir."],
-    "bossdown": ["Bitti. Neyse.", "Kazandım. Maili yarın okurum."],
+    "lvl": [
+      "Terfi. Neyse.",
+      "Unvan değişti. Ben değişmedim.",
+      "Bir basamak daha. Asansör yok mu?",
+      "Terfi. Sorumluluk arttı. Heves aynı.",
+      "Kimse sormadı. Ben: terfi aldım. Neyse.",
+      "Gelişim alanım: heves. Gelişmedi."
+    ],
+    "evo": [
+      "Evrildim. Yorgunluk da evrildi.",
+      "Daha güçlü. Aynı derecede isteksiz.",
+      "Daha güçlüyüm. Bunu kimse öğrenmesin.",
+      "Yükseltme tamam. İstek yükselmedi."
+    ],
+    "hurt": [
+      "Acıdı. Neyse.",
+      "Bunu da sessize alıyorum.",
+      "Okudum. Cevap vermeyeceğim.",
+      "Bu da geçer. En geç 18:00'de.",
+      "Acıdı. Bildirimini kapattım.",
+      "Her şey yolunda. Yanıyor ama yolunda."
+    ],
+    "low": [
+      "Ruhen zaten yoktum.",
+      "Bir mola. Kalıcı bir mola.",
+      "Bugünlük bu kadar. Saat kaç?",
+      "18:00 umudu bile yetiyor insana.",
+      "Sessiz istifa ediyordum. Sesli oldu.",
+      "Mesai bitmedi. Ben bitmek üzereyim."
+    ],
+    "crowd": [
+      "Bu kadar insan. Hepsi bir şey istiyor.",
+      "Kalabalık. Sessize alındı.",
+      "Herkes bir dakikamı istiyor. Yok.",
+      "NPC'ler toplandı. Ben yan karakterim."
+    ],
+    "idle": [
+      "Durdum. Kimse fark etmedi. İyi.",
+      "Burada değilim. Teknik olarak buradayım.",
+      "Sessiz istifa: gün 412.",
+      "Bant genişliğim yok. Hiç olmadı.",
+      "Bana mı dedin? Burada yokum."
+    ],
+    "streak": [
+      "Verimli görünüyorum. Yanlış anlamayın.",
+      "Bu kadar iş. Kimse teşekkür etmesin.",
+      "Çalışıyor gibi görünmek de bir iş.",
+      "Verimliyim. Lütfen alışmayın.",
+      "Hep iş, hiç oyun. Neyse, oyun bu."
+    ],
+    "boss": [
+      "Toplantıdayım. Ruhen değil.",
+      "Kameramı kapatıyorum.",
+      "Buna da \"acil\" denmiştir.",
+      "POV: kaçamadığın toplantı."
+    ],
+    "bossdown": [
+      "Bitti. Neyse.",
+      "Kazandım. Maili yarın okurum.",
+      "Gitti. Takvimimde boşluk. Dokunmayın.",
+      "Bitti mi? Bitti. Neyse."
+    ],
     "late": ["17:30. Çantam 09:01'den beri hazır.", "Son yarım saat. Durumum: meşgul."],
-    "cay": ["Çay. Tek dürüst ilişki.", "Murat Bey, sağ olun. Sessizce."],
+    "cay": [
+      "Çay. Tek dürüst ilişki.",
+      "Murat Bey, sağ olun. Sessizce.",
+      "Çay Murat Bey'de içilir. Gerisi yalan.",
+      "Çay. Bir şey sormadan geldi. Nadir."
+    ],
     "simit": ["Simit. Konuşmuyor. Mükemmel."],
     "mail": ["Hepsini okundu yaptım. Gerisi kader."],
     "zarf": ["Zarf. Açmayacağım. Sürpriz kalsın."],
@@ -379,7 +450,13 @@
     "ev_murat": ["Murat Bey geldi. Tek iyi haber."],
     "ev_dakika": ["Bir dakikam yok. Hiç olmadı."],
     "ev_yalaka": ["Yalakalar. Sesleri bile yorucu."],
-    "ev_bot": ["Bot benim yerime çalışsın. Lütfen."]
+    "ev_bot": ["Bot benim yerime çalışsın. Lütfen."],
+    "ev_fikir": ["Fikrimi çaldılar. Uygulasınlar da."],
+    "ev_torpil": ["Dayısı var. Benim de sessiz modum."],
+    "ev_hediye": ["Kişi başı 200. Ruhen katıldım."],
+    "ev_kidemli": ["Hep böyle yapılmış. Ben de üşendim."],
+    "ev_firtina": ["Spoiler: bu zinciri kimse okumadı."],
+    "ev_onay": ["Yedi imza. Biri benim. Okumadım."]
   },
   "huseyin": {
     "start": [
@@ -387,21 +464,73 @@
       "Toplantı 09:15. Bilginize.",
       "Terasta bir tane, sonra mesai."
     ],
-    "lvl": ["Terfi. Gruba attım bile.", "Unvan yükseldi. Grup adminliği de.", "Üst yönetim bilgilendirildi."],
-    "evo": ["Süreç iyileştirildi. Raporu geliyor.", "Yeni yapılanma. Ben üstteyim."],
-    "hurt": ["Bunu tutanağa geçiriyorum.", "Ekran görüntüsü aldım.", "Bu, üst yönetime gidecek."],
+    "lvl": [
+      "Terfi. Gruba attım bile.",
+      "Unvan yükseldi. Grup adminliği de.",
+      "Üst yönetim bilgilendirildi.",
+      "Terfi. Şemayı güncelleyin.",
+      "Yeni unvan. İmza bloğu değişti. Gruba.",
+      "Terfi. Kapı kartım 25. kata da açıyor."
+    ],
+    "evo": [
+      "Süreç iyileştirildi. Raporu geliyor.",
+      "Yeni yapılanma. Ben üstteyim.",
+      "Organizasyon değişti. Şema bende.",
+      "Kapıyı çalan benim. Toplantı odası 3."
+    ],
+    "hurt": [
+      "Bunu tutanağa geçiriyorum.",
+      "Ekran görüntüsü aldım.",
+      "Bu, üst yönetime gidecek.",
+      "Son mailimde belirttiğim üzere: acıdı.",
+      "Kişisel değil. Ama tutanakta."
+    ],
     "low": [
       "Terasa çıkmam lazım. Acil.",
       "Durum kritik. Gruba yazıyorum.",
-      "Toplantıyı erteleyelim. Beni de."
+      "Toplantıyı erteleyelim. Beni de.",
+      "Üst yönetim, bir sorunumuz var.",
+      "Teras molası talep ediyorum. Yazılı."
     ],
-    "crowd": ["Herkes burada. Toplantı odası değil ama.", "Kalabalık. Herkesi etiketliyorum."],
-    "idle": ["Bekliyorum. Aksiyon alan olacak mı?", "Takipteyim. Sadece takipteyim."],
-    "streak": ["Rakamlar iyi. Sunuma koyun.", "KPI'lar yeşil. Gruba attım."],
-    "boss": ["Müdürüm, hoş geldiniz. Slayt hazır.", "Bunu terasta konuşalım.", "Gündem maddesi: bu."],
-    "bossdown": ["Konu kapandı. Tutanağı atıyorum.", "Halledildi. Gruba bilgi verildi."],
+    "crowd": [
+      "Herkes burada. Toplantı odası değil ama.",
+      "Kalabalık. Herkesi etiketliyorum.",
+      "Daha büyük bir toplantı odası lazım.",
+      "Burası Kartal Yuvası! Herkes yerine."
+    ],
+    "idle": [
+      "Bekliyorum. Aksiyon alan olacak mı?",
+      "Takipteyim. Sadece takipteyim.",
+      "Bunu dışarıda konuşalım. Terasta.",
+      "Buna sonra döneriz. Takvime attım.",
+      "Nazik bir hatırlatma: buradayım."
+    ],
+    "streak": [
+      "Rakamlar iyi. Sunuma koyun.",
+      "KPI'lar yeşil. Gruba attım.",
+      "Bu da mı KPI değil? Gruba attım.",
+      "Hedef aşıldı. Hedefi yükseltiyorum.",
+      "Rakamlar konuşuyor. Ben de konuşacağım."
+    ],
+    "boss": [
+      "Müdürüm, hoş geldiniz. Slayt hazır.",
+      "Bunu terasta konuşalım.",
+      "Gündem maddesi: bu.",
+      "Reddedemeyeceğiniz bir gündemim var."
+    ],
+    "bossdown": [
+      "Konu kapandı. Tutanağı atıyorum.",
+      "Halledildi. Gruba bilgi verildi.",
+      "Aksiyon alındı. Kapanış maili gitti.",
+      "Birim müdürlüğünün emriyle: dağıldı."
+    ],
     "late": ["17:45. Sabah toplantısı daveti gitti.", "Mesai bitiyor. Takip maili hazır."],
-    "cay": ["Murat, çayı terasa getir.", "Çay geldi. Toplantıya başlayalım."],
+    "cay": [
+      "Murat, çayı terasa getir.",
+      "Çay geldi. Toplantıya başlayalım.",
+      "Çay. Bütçe kalemi: moral.",
+      "Murat, iki çay. Biri tutanak için."
+    ],
     "simit": ["Simit. Bütçe kalemi: temsil."],
     "mail": ["Hepsine \"takipteyim\" yazdım."],
     "zarf": ["Zarf. Gruba fotoğrafını attım."],
@@ -413,25 +542,87 @@
     "ev_murat": ["Murat geldi. Terasa gidiyoruz."],
     "ev_dakika": ["Bir dakikam var. Toplantı odası 3."],
     "ev_yalaka": ["Yalakalar. Eskiden ben de… neyse."],
-    "ev_bot": ["Bot mu? Raporunu kim yazacak?"]
+    "ev_bot": ["Bot mu? Raporunu kim yazacak?"],
+    "ev_fikir": ["Fikri tutanağa yazan sahibidir."],
+    "ev_torpil": ["Torpil mi? Önce bana bir CC."],
+    "ev_hediye": ["Para toplamayı ben organize ettim."],
+    "ev_kidemli": ["Prosedürü ben yazdım. Onlar uyguluyor."],
+    "ev_firtina": ["Zincirin ilk halkası tespit edildi."],
+    "ev_onay": ["Onay zincirinin son halkası benim."]
   },
   "erhan": {
     "start": [
       "Lodos var. Bugün prod'a dokunmuyoruz.",
       "Basınç düşük. Toplantılar uzun sürer.",
-      "Rüzgâr güneybatıdan. Kötü işaret."
+      "Rüzgâr güneybatıdan. Kötü işaret.",
+      "Kış geliyor. Yani bütçe dönemi."
     ],
-    "lvl": ["Terfi. Rüzgâr arkamdaydı.", "Bir basamak. Basınç yükseliyor.", "Unvan geldi. Hava açtı."],
-    "evo": ["Sistem evrildi. Hava da.", "Yeni sürüm. Cuma değil, şükür."],
-    "hurt": ["Rüzgâr döndü.", "Bunu öngörmüştüm. Yine acıdı.", "Nem yüzünden. Kesin."],
-    "low": ["Barometre dibe vurdu.", "Rollback lazım. Hayatıma.", "Fırtına yaklaşıyor. Ben."],
-    "crowd": ["Bu kalabalık bir cepheden geliyor.", "Alçak basınç alanı. İnsan dolu."],
-    "idle": ["Rüzgârı dinliyorum. Çalışıyorum.", "Bekliyorum. Hava dönecek."],
-    "streak": ["Rüzgâr arkamda. Durma.", "Bu hız normal değil. Lodos."],
-    "boss": ["Söylemiştim. 10 sn önce.", "Hava bozdu. Geliyor.", "Lodos fısıldamıştı."],
-    "bossdown": ["Fırtına geçti. Deploy yok yine.", "Gitti. Basınç normale döndü."],
+    "lvl": [
+      "Terfi. Rüzgâr arkamdaydı.",
+      "Bir basamak. Basınç yükseliyor.",
+      "Unvan geldi. Hava açtı.",
+      "Terfi. Testler geçti. Şüpheliyim.",
+      "Seviye atladım. Rollback planı hazır."
+    ],
+    "evo": [
+      "Sistem evrildi. Hava da.",
+      "Yeni sürüm. Cuma değil, şükür.",
+      "Hotfix değil, mimari. Hissediyorum.",
+      "Refactor tamam. Hava da toparladı."
+    ],
+    "hurt": [
+      "Rüzgâr döndü.",
+      "Bunu öngörmüştüm. Yine acıdı.",
+      "Nem yüzünden. Kesin.",
+      "Prod'da test ettim. Prod cevap verdi.",
+      "İçimde kötü bir his var. Haklıymış."
+    ],
+    "low": [
+      "Barometre dibe vurdu.",
+      "Rollback lazım. Hayatıma.",
+      "Fırtına yaklaşıyor. Ben.",
+      "Uptime düşüyor. Benimki.",
+      "Log'lara bakın: uyarmıştım."
+    ],
+    "crowd": [
+      "Bu kalabalık bir cepheden geliyor.",
+      "Alçak basınç alanı. İnsan dolu.",
+      "Bu trafik DDoS gibi. İnsan sürümü.",
+      "Load balancer yok. Ben varım."
+    ],
+    "idle": [
+      "Rüzgârı dinliyorum. Çalışıyorum.",
+      "Bekliyorum. Hava dönecek.",
+      "Monitör yeşil. Çok yeşil. Şüpheli.",
+      "Cuma'ya öylece deploy edilmez.",
+      "Kervan yolda düzülür. Prod düzülmez."
+    ],
+    "streak": [
+      "Rüzgâr arkamda. Durma.",
+      "Bu hız normal değil. Lodos.",
+      "Hiç hata yok. Bu en büyük hata.",
+      "Her şey yeşil. Bu iyi bir işaret değil.",
+      "Sıfır alarm. Fırtına öncesi sessizlik."
+    ],
+    "boss": [
+      "Söylemiştim. 10 sn önce.",
+      "Hava bozdu. Geliyor.",
+      "Lodos fısıldamıştı.",
+      "Alarm 10 sn önce çaldı. Kimse dinlemedi."
+    ],
+    "bossdown": [
+      "Fırtına geçti. Deploy yok yine.",
+      "Gitti. Basınç normale döndü.",
+      "Incident kapandı. Post-mortem yazmam.",
+      "Fırtına geçti. Log'lar ıslak."
+    ],
     "late": ["17:30. Rüzgâr eve doğru esiyor.", "Mesai bitiyor. Cuma değil, değil mi?"],
-    "cay": ["Çay sıcak. Hava soğuk. Denge.", "Murat abi, bugün nem yüksek."],
+    "cay": [
+      "Çay sıcak. Hava soğuk. Denge.",
+      "Murat abi, bugün nem yüksek.",
+      "Çay sıcak. Sunucu da. Biri soğusun.",
+      "Çay demlendi. Build hâlâ demleniyor."
+    ],
     "simit": ["Simit. Rüzgâr susamları götürdü."],
     "mail": ["Toplu mail. Bulut gibi geçecek."],
     "zarf": ["Zarf. Rüzgâr getirdi."],
@@ -443,21 +634,82 @@
     "ev_murat": ["Murat abi geldi. Hava ısındı."],
     "ev_dakika": ["Bir dakika mı? Rüzgâr kadar sürmez."],
     "ev_yalaka": ["Yalakalar rüzgâra göre döner."],
-    "ev_bot": ["Bot hava durumunu bilmez."]
+    "ev_bot": ["Bot hava durumunu bilmez."],
+    "ev_fikir": ["O fikri ben loglamıştım. Tarihli."],
+    "ev_torpil": ["Dayısı var. Bende sadece lodos."],
+    "ev_hediye": ["Doğum günü mü? Cuma değilse katılırım."],
+    "ev_kidemli": ["2003'ten kalma script. Dokunan yanar."],
+    "ev_firtina": ["Mail fırtınası. Barometre bunu gösterdi."],
+    "ev_onay": ["Yedi onay. Cuma'ya kaldıysa deploy yok."]
   },
   "mehmet": {
     "start": ["09:00. Kaçınılmaz.", "Merkez, içerideyim.", "Gözlük takılı. Mesai başladı."],
-    "lvl": ["Terfi. Beklenen sonuç.", "Yetki seviyesi arttı.", "Merkez onayladı."],
-    "evo": ["Güncellendim. Kaçınılmazdı.", "Yeni sürüm. Aynı gözlük."],
-    "hurt": ["Beklenmeyen değil.", "Hasar kaydedildi.", "Bu, raporda yok."],
-    "low": ["Merkez, destek lazım.", "Kopyalarım nerede?", "Hafta sonu yakın. Dayan."],
-    "crowd": ["Çok fazla insan. Hepsi şüpheli.", "Kalabalık. Kopyalar, dağılın."],
-    "idle": ["Gözlem yapıyorum.", "Hareket etmiyorum. Bilerek."],
-    "streak": ["Verim yüksek. Kaçınılmaz.", "Hepsi plana uygun."],
-    "boss": ["Sizi bekliyordum.", "Bu görüşme kayıt altında.", "Hafta sonu mesaisi başladı."],
-    "bossdown": ["Görüşme sona erdi.", "Dosya kapandı."],
+    "lvl": [
+      "Terfi. Beklenen sonuç.",
+      "Yetki seviyesi arttı.",
+      "Merkez onayladı.",
+      "Yetki seviyesi: gizli. Daha gizli.",
+      "Terfi. Dosyamda zaten yazıyordu."
+    ],
+    "evo": [
+      "Güncellendim. Kaçınılmazdı.",
+      "Yeni sürüm. Aynı gözlük.",
+      "Yeni yetki. Eski gözlük.",
+      "Fotokopi makinesi yükseltildi. Ben de."
+    ],
+    "hurt": [
+      "Beklenmeyen değil.",
+      "Hasar kaydedildi.",
+      "Bu, raporda yok.",
+      "Bu darbe denetim raporuna girer.",
+      "Hasar mı? Fotokopisi bende."
+    ],
+    "low": [
+      "Merkez, destek lazım.",
+      "Kopyalarım nerede?",
+      "Hafta sonu yakın. Dayan.",
+      "Denetim Kurulu, takviye lazım.",
+      "Fotokopilerim nerede? Toner bitti."
+    ],
+    "crowd": [
+      "Çok fazla insan. Hepsi şüpheli.",
+      "Kalabalık. Kopyalar, dağılın.",
+      "Kalabalık. Fotokopi, çoğal.",
+      "Hepsinin dosyası bende. Hepsinin."
+    ],
+    "idle": [
+      "Gözlem yapıyorum.",
+      "Hareket etmiyorum. Bilerek.",
+      "İzliyorum. Sen de izleniyorsun.",
+      "Bu mail 5 saniye içinde imha olacak.",
+      "Aradığın dosya bu değil. Devam et."
+    ],
+    "streak": [
+      "Verim yüksek. Kaçınılmaz.",
+      "Hepsi plana uygun.",
+      "Hepsi dosyalandı. Üç nüsha.",
+      "Denetim bulgusu: sıfır. Şüpheli.",
+      "Mesai kulübü kuralı: 18:00 konuşulmaz."
+    ],
+    "boss": [
+      "Sizi bekliyordum.",
+      "Bu görüşme kayıt altında.",
+      "Hafta sonu mesaisi başladı.",
+      "Bu görüşme denetim kaydındadır."
+    ],
+    "bossdown": [
+      "Görüşme sona erdi.",
+      "Dosya kapandı.",
+      "Bulgu kapatıldı. Rapor gizli.",
+      "Denetim bitti. Kimse hatırlamayacak."
+    ],
     "late": ["17:30. Hafta sonu yaklaşıyor.", "Mesai bitmez. Ertelenir."],
-    "cay": ["Çay. Merkez onaylıyor.", "Murat, bu konuşma olmadı."],
+    "cay": [
+      "Çay. Merkez onaylıyor.",
+      "Murat, bu konuşma olmadı.",
+      "Çay. Murat'ın raporu temiz.",
+      "Çay. Kaynağı güvenilir."
+    ],
     "simit": ["Simit. Kayıtlara geçmedi."],
     "mail": ["Hepsini okudum. Hiçbiri olmadı."],
     "zarf": ["Zarf. İçeriği gizli."],
@@ -469,7 +721,13 @@
     "ev_murat": ["Murat. Güvenilir kaynak."],
     "ev_dakika": ["Bir dakika yok. Sadece saat var."],
     "ev_yalaka": ["Yalakalar. Tahmin edilebilir."],
-    "ev_bot": ["Bot mu? Biz de bir tür botuz."]
+    "ev_bot": ["Bot mu? Biz de bir tür botuz."],
+    "ev_fikir": ["Fikrin sahibi kayıtlarda belli."],
+    "ev_torpil": ["Dayı bağlantısı tespit edildi."],
+    "ev_hediye": ["Kişi başı 200. Kim vermedi, biliyorum."],
+    "ev_kidemli": ["Kayıtlar \"hep böyle\" demiyor."],
+    "ev_firtina": ["Zincirin kaynağı bulundu. Masası 4B."],
+    "ev_onay": ["Yedi imza. Biri sahte. Hangisi?"]
   },
   "timur": {
     "start": [
@@ -477,17 +735,67 @@
       "Sabah sessiz. Mailler henüz uyuyor.",
       "Bugün de 18:00 gelecek. Bekle."
     ],
-    "lvl": ["Unvan rüzgârdır. Geçer.", "Terfi. Önemli olan duruş.", "Bir basamak. Merdiven sonsuz."],
-    "evo": ["Usta da öğrenir. Bazen.", "Değiştim. Aynı kaldım."],
-    "hurt": ["Acı öğretir.", "Darbeyi kabul ettim. Sonra.", "Acele eden düşer. Ben düştüm."],
-    "low": ["Nefes al, evlat. Ben de alıyorum.", "Beden yoruldu. Zihin toplantıda.", "Son sınav bu."],
-    "crowd": ["Kalabalık gürültüdür. Dinleme.", "Herkes koşuyor. Ben duruyorum."],
-    "idle": ["Durmak da bir hamledir.", "Bekliyorum. Mail de bekleyebilir."],
-    "streak": ["Sakin el, hızlı sonuç.", "Hareketsiz hareket."],
-    "boss": ["Hoş geldin. Otur.", "Acele eden kaybeder. Sen acelecisin.", "Bu toplantının sonucu belli."],
-    "bossdown": ["Ders bitti.", "Gitti. Çay soğumadı."],
+    "lvl": [
+      "Unvan rüzgârdır. Geçer.",
+      "Terfi. Önemli olan duruş.",
+      "Bir basamak. Merdiven sonsuz.",
+      "Yap ya da yapma. \"Deneriz\" yok.",
+      "Terfi bir yaprak. Kök aynı."
+    ],
+    "evo": [
+      "Usta da öğrenir. Bazen.",
+      "Değiştim. Aynı kaldım.",
+      "Yeni teknik. Eski sabır.",
+      "Usta değişmez. Tekniği değişir."
+    ],
+    "hurt": [
+      "Acı öğretir.",
+      "Darbeyi kabul ettim. Sonra.",
+      "Acele eden düşer. Ben düştüm.",
+      "Acele işe şeytan karışır. Karıştı.",
+      "Darbe öğretmendir. Pahalı bir öğretmen."
+    ],
+    "low": [
+      "Nefes al, evlat. Ben de alıyorum.",
+      "Beden yoruldu. Zihin toplantıda.",
+      "Son sınav bu.",
+      "Sabır acıdır. Mesaisi uzundur.",
+      "Usta da yorulur. Göstermez."
+    ],
+    "crowd": [
+      "Kalabalık gürültüdür. Dinleme.",
+      "Herkes koşuyor. Ben duruyorum.",
+      "Kalabalık acele eder. Usta bekler.",
+      "Fırtınanın ortası sakin. Oradayım."
+    ],
+    "idle": [
+      "Durmak da bir hamledir.",
+      "Bekliyorum. Mail de bekleyebilir.",
+      "Söz gümüşse, sessizlik direktörlüktür.",
+      "Mail aç, mail kapa. Nefes al.",
+      "Usta geç kalmaz. Toplantı erken başlar."
+    ],
+    "streak": [
+      "Sakin el, hızlı sonuç.",
+      "Hareketsiz hareket.",
+      "Durmak da çalışmaktır. Kanıtı bu.",
+      "Az hareket, çok sonuç. Ders bu.",
+      "Damlaya damlaya göl olur. KPI da."
+    ],
+    "boss": [
+      "Hoş geldin. Otur.",
+      "Acele eden kaybeder. Sen acelecisin.",
+      "Bu toplantının sonucu belli.",
+      "Öğrenci hazırsa usta gelir. Gel."
+    ],
+    "bossdown": ["Ders bitti.", "Gitti. Çay soğumadı.", "Gitti. Acele etti.", "Rakip düştü. Ben oturdum."],
     "late": ["17:30. Usta saate bakmaz.", "Mesai biter. Sabır bitmez."],
-    "cay": ["Çay. En eski toplantı.", "Murat, çayın demi tam."],
+    "cay": [
+      "Çay. En eski toplantı.",
+      "Murat, çayın demi tam.",
+      "Çay demlenir. Acele eden içemez.",
+      "İnce belli bardak. Kalın sabır."
+    ],
     "simit": ["Simit. Daire. Sonsuzluk."],
     "mail": ["Okumadım. Okumayacağım. Öğret."],
     "zarf": ["Zarf. Açmamak da bir seçim."],
@@ -499,7 +807,13 @@
     "ev_murat": ["Murat geldi. Çay zamanı."],
     "ev_dakika": ["Dakika yoktur. An vardır."],
     "ev_yalaka": ["Yalaka övgüsü rüzgârdır."],
-    "ev_bot": ["Bot hızlıdır. Bilge değildir."]
+    "ev_bot": ["Bot hızlıdır. Bilge değildir."],
+    "ev_fikir": ["Fikir kimseye ait değil. Sunumu ait."],
+    "ev_torpil": ["Dayı bir gün emekli olur. Sabır."],
+    "ev_hediye": ["Hediye kalpten olur. Kalp de 200 TL."],
+    "ev_kidemli": ["Hep böyle yaptık? Ben de dedim. Geçti."],
+    "ev_firtina": ["Reply-all bir dalgadır. Sörf yapma."],
+    "ev_onay": ["Yedi imza. Sekizincisi sabır."]
   },
   "nuri": {
     "start": [
@@ -507,17 +821,72 @@
       "Bu sabahki yürüyüş faturalandı.",
       "Ofis hazır. Ben daha hazırım."
     ],
-    "lvl": ["Terfi. Saatlik ücret de terfi etti.", "Unvan değişti. Fiyatım da.", "Beklenen oldu. Tabii ki."],
-    "evo": ["Yenilendim. Fatura da yenilendi.", "Daha iyi. Daha pahalı."],
-    "hurt": ["Gömleğim! Bu faturalandı.", "Bunu hukuk konuşacak.", "Yüzüme değil, lütfen."],
-    "low": ["Bu görüşme pahalıya patladı.", "Saat durdu mu? Ben durmadım.", "Ayna lazım. Toparlanacağım."],
-    "crowd": ["Hayranlar. Sıraya girin.", "Kalabalık. Normal. Ben buradayım."],
-    "idle": ["Poz veriyorum. Saatlik.", "Durdum. Ama şık durdum."],
-    "streak": ["Böyle iş, böyle fatura.", "Yalakalar coştu. Hak ettim."],
-    "boss": ["Müdürüm, saatim 4.000.", "Görüşmemiz faturalı.", "Böyle bir girişe ben de alkış tutarım."],
-    "bossdown": ["Görüşme bitti. Fatura yolda.", "Kazandım. Gül bırakayım mı?"],
+    "lvl": [
+      "Terfi. Saatlik ücret de terfi etti.",
+      "Unvan değişti. Fiyatım da.",
+      "Beklenen oldu. Tabii ki.",
+      "Kartal Yuvası'nın kralıyım!",
+      "Terfi. Hayranlarım haklı çıktı."
+    ],
+    "evo": [
+      "Yenilendim. Fatura da yenilendi.",
+      "Daha iyi. Daha pahalı.",
+      "Yeni ben. Aynı karizma, fazlası.",
+      "Glow-up tamam. Ayna onayladı."
+    ],
+    "hurt": [
+      "Gömleğim! Bu faturalandı.",
+      "Bunu hukuk konuşacak.",
+      "Yüzüme değil, lütfen.",
+      "Saçım! Saçıma değil, lütfen.",
+      "Bu darbe stilime aykırı."
+    ],
+    "low": [
+      "Bu görüşme pahalıya patladı.",
+      "Saat durdu mu? Ben durmadım.",
+      "Ayna lazım. Toparlanacağım.",
+      "Ayna ayna… Bugün zor bir gün.",
+      "Karizma %10. Şarj lazım."
+    ],
+    "crowd": [
+      "Hayranlar. Sıraya girin.",
+      "Kalabalık. Normal. Ben buradayım.",
+      "Hayran kulübü toplandı. İmza sırası.",
+      "Sıraya girin. Herkese bir gül."
+    ],
+    "idle": [
+      "Poz veriyorum. Saatlik.",
+      "Durdum. Ama şık durdum.",
+      "Adım Nuri. Danışman Nuri.",
+      "Poz. Işık. Bekliyorum.",
+      "Bir kahve? Kırk yıl hatırı var."
+    ],
+    "streak": [
+      "Böyle iş, böyle fatura.",
+      "Yalakalar coştu. Hak ettim.",
+      "Eğlenmiyor musunuz? Devam ediyorum.",
+      "Adımı söyleyin. Hep beraber.",
+      "Bugün şanslı günüm. Her gün öyle."
+    ],
+    "boss": [
+      "Müdürüm, saatim 4.000.",
+      "Görüşmemiz faturalı.",
+      "Böyle bir girişe ben de alkış tutarım.",
+      "Müdürüm, bu ceketi siz mi seçtiniz?"
+    ],
+    "bossdown": [
+      "Görüşme bitti. Fatura yolda.",
+      "Kazandım. Gül bırakayım mı?",
+      "Güzel bir dostluğun başlangıcı.",
+      "Gitti. Gül bıraktım. Klasik."
+    ],
     "late": ["17:30. Mesai dışı ücret başlıyor.", "Akşam programım dolu. Tabii."],
-    "cay": ["Çay. Bedava mı? Harika.", "Murat abi, çayın şıklığı yerinde."],
+    "cay": [
+      "Çay. Bedava mı? Harika.",
+      "Murat abi, çayın şıklığı yerinde.",
+      "Herkese benden çay! Murat abi yazsın.",
+      "Çay mı? Yanında iltifat var mı?"
+    ],
     "simit": ["Simit. Gider pusulasına yazdım."],
     "mail": ["Hepsine \"saatimi rezerve edin\" yazdım."],
     "zarf": ["Zarf. Benim için mi? Biliyordum."],
@@ -529,6 +898,12 @@
     "ev_murat": ["Murat abi geldi. Stil sahibi adam."],
     "ev_dakika": ["Bir dakikam ₺66. Hâlâ ister misin?"],
     "ev_yalaka": ["Yalakalar geldi. Benim takımım."],
-    "ev_bot": ["Bot bana fatura kesemez."]
+    "ev_bot": ["Bot bana fatura kesemez."],
+    "ev_fikir": ["Fikir benim değil. Ama bana yakıştı."],
+    "ev_torpil": ["Dayı var. Bende karizma var."],
+    "ev_hediye": ["Hediyeyi ben seçtim. Kart beni övüyor."],
+    "ev_kidemli": ["Hep böyle yapılmış. Şık değil ama."],
+    "ev_firtina": ["Herkese yanıtla. Bana iltifat var mı?"],
+    "ev_onay": ["Yedi imza. Biri bana gülümsedi."]
   }
 }

@@ -7,7 +7,10 @@
     "Kahve… kahve…",
     "Bu iş acil mi?",
     "Excel dondu.",
-    "Bilginize."
+    "Bilginize.",
+    "Kolay gelsin.",
+    "Son mailimde de belirttiğim gibi…",
+    "Kapak sayfası eksik. Memo gelmedi mi?"
   ],
   "yalaka": [
     "Müdürüm, çok haklısınız!",
@@ -15,7 +18,9 @@
     "Kravatınız çok şık!",
     "Ben de tam onu diyecektim!",
     "Siz bilirsiniz efendim.",
-    "Vizyonunuz muhteşem."
+    "Vizyonunuz muhteşem.",
+    "Müdürüm, siz olmasanız biz ne yapardık!",
+    "Adamın dibisiniz müdürüm."
   ],
   "wa": [
     "Günaydın 🌹",
@@ -25,7 +30,10 @@
     "Bu linke tıklayın.",
     "Herkes görsün diye atıyorum.",
     "Sesli mesaj (4:37)",
-    "Beyaz araba kimin?"
+    "Beyaz araba kimin?",
+    "Kesin bilgi, yayalım!",
+    "Okudunuz ama cevap vermediniz.",
+    "23:40: \"Yarın erken gelin.\""
   ],
   "mail": [
     "RE: RE: FW: RE:",
@@ -35,7 +43,10 @@
     "Bilginize.",
     "Ekte.",
     "Hatırlatma!!",
-    "Tüm şirkete: sandalye kayıp."
+    "Tüm şirkete: sandalye kayıp.",
+    "Nazik bir hatırlatma.",
+    "Edit: ek unutuldu.",
+    "Lütfen beni listeden çıka— RE:"
   ],
   "cal": [
     "5 dk sürecek.",
@@ -45,7 +56,10 @@
     "Bir senkron yapalım.",
     "Takvimine bir şey attım.",
     "Ön toplantı için toplantı.",
-    "Kameralar açık lütfen."
+    "Kameralar açık lütfen.",
+    "Buna sonra döneriz.",
+    "Toplantı içinde bir toplantı açalım.",
+    "Herkes kendini kısaca tanıtsın."
   ],
   "dakika": [
     "Bir dakikan var mı?",
@@ -53,39 +67,54 @@
     "Hızlıca bir şey soracağım.",
     "Müsait misin?",
     "Ayakta konuşalım.",
-    "Masana geliyorum."
+    "Masana geliyorum.",
+    "Bir şey göstereceğim, iki saniye.",
+    "Sen bunu bilirsin, değil mi?"
   ],
   "torpilli": [
     "Dayım genel müdür yardımcısı.",
     "Ben mülakata girmedim, sohbet ettik.",
     "Bu proje bana verildi, sorgulamayın.",
-    "Babam arayacak birazdan."
+    "Babam arayacak birazdan.",
+    "Sen benim kim olduğumu biliyor musun?",
+    "Dayım arayınca her şey hallolur.",
+    "Benim CV'm bir telefon numarası."
   ],
   "kidemli": [
     "Biz bu işi böyle yapıyoruz.",
     "Ben bu şirketin demirbaşıyım.",
     "2003'te de denedik, olmadı.",
     "O prosedür bende, kimseye vermem.",
-    "Emekliliğime 11 ay var."
+    "Emekliliğime 11 ay var.",
+    "Ben burada başlarken sen yoktun.",
+    "Değiştirmeyelim, bozulur."
   ],
   "fikir": [
     "Aslında bu benim fikrimdi.",
     "Toplantıda ben söyledim bunu.",
     "Sunuma adımı da ekledim.",
-    "\"Biz\" diyelim, olur mu?"
+    "\"Biz\" diyelim, olur mu?",
+    "Bu fikre benim imzam var.",
+    "Ben sadece biraz parlattım.",
+    "Bu fikri beraber bulduk. Ben."
   ],
   "onay": [
     "İmza lazım.",
     "Bir üst onaya gidiyor.",
     "Islak imza olsun.",
     "Müdür izinde, onay yok.",
-    "Paraf atar mısın?"
+    "Paraf atar mısın?",
+    "Geçemezsin! İmza eksik.",
+    "Bir üst onay da bir üst onaya gidiyor."
   ],
   "hediye": [
     "Ayşe Hanım'ın doğum günü!",
     "Kişi başı 200 TL, IBAN attım.",
     "Hediye seçildi bile: kupa.",
-    "Herkes verdi, bir sen kaldın."
+    "Herkes verdi, bir sen kaldın.",
+    "Kimin doğum günü? Bilmiyorum, ver.",
+    "Kart dolaşıyor, bir şey yaz.",
+    "Veda hediyesi de toplanıyor."
   ],
   "can": [
     "Herkes ortalama olacak.",
@@ -116,7 +145,9 @@
     "Verimlilik %40 arttı.",
     "Sizi yedekledim.",
     "Görev tamamlandı. Sizinki de.",
-    "İnsan hatası tespit edildi."
+    "İnsan hatası tespit edildi.",
+    "Geri döneceğim. Güncellemeyle.",
+    "Bu kararı insan vermemeli."
   ],
   "kuyruk": [
     "Bugün kuru fasulye var!",
@@ -140,7 +171,8 @@
     "Yorulmadım. Hiç.",
     "Sizi de özetledim.",
     "Molanızı optimize ettim.",
-    "Teşekkürler, verinizi aldım."
+    "Teşekkürler, verinizi aldım.",
+    "Sizi anlıyorum. Yani, veri olarak."
   ],
   "gm": [
     "Cuma 17:30'da kısa bir toplantı.",
@@ -150,52 +182,82 @@
     "Vizyon paylaşıyorum!",
     "Hepimiz bir aileyiz.",
     "Kapım açık. Ben yokum.",
-    "Bu çeyrek kritik."
+    "Bu çeyrek kritik.",
+    "Cumartesi gelmen lazım olacak. Pazar da.",
+    "İnançsızlığını rahatsız edici buluyorum."
   ],
   "z_stajyer": [
     "Abi bu nereye commit'leniyor?",
     "Staj belgemi kim imzalıyor?",
     "Yemek kartım ne zaman gelir?",
-    "Bunu Excel'de mi yapayım?"
+    "Bunu Excel'de mi yapayım?",
+    "Abi bu toplantıda ne yapıyorum?",
+    "Benim kartım hâlâ ziyaretçi."
   ],
-  "z_yazilimci": ["Bende çalışıyor.", "Kodumu kim elledi?", "Merge conflict.", "Cuma deploy yapmayın!"],
+  "z_yazilimci": [
+    "Bende çalışıyor.",
+    "Kodumu kim elledi?",
+    "Merge conflict.",
+    "Cuma deploy yapmayın!",
+    "Testleri sonra yazarız.",
+    "Bug değil, özellik."
+  ],
   "z_analist": [
     "Bunun datası var mı?",
     "Pivot'u kim bozdu?",
     "Dashboard yüklenmiyor.",
-    "Bu KPI neyi ölçüyor?"
+    "Bu KPI neyi ölçüyor?",
+    "Pivot! Pivot!",
+    "Rakamlar yalan söylemez. Ben söylerim."
   ],
   "z_support": [
     "Kapatıp açmayı denediniz mi?",
     "Ticket numaranız?",
     "Sistemde kaydınız yok.",
-    "Ekranınızı paylaşır mısınız?"
+    "Ekranınızı paylaşır mısınız?",
+    "Talebiniz bizim için önemlidir.",
+    "Sıranız: 47."
   ],
   "z_mudur": [
     "Bunu bir toplantıda konuşalım.",
     "Aksiyon maddesi alalım.",
     "Bu hafta önceliğimiz bu.",
-    "Beni de CC'ye ekle."
+    "Beni de CC'ye ekle.",
+    "Bunu dışarıda konuşalım.",
+    "Küçük bir rica: bu akşam."
   ],
   "z_direktor": [
     "Ben bu konuda vizyon sahibiyim.",
     "Rakamları görmek istiyorum.",
     "Bunu yukarıya nasıl anlatacağız?",
-    "Stratejik düşünelim."
+    "Stratejik düşünelim.",
+    "Alçak dallı meyveleri toplayalım.",
+    "Sinerji yaratalım."
   ],
   "hamam": [
     "2008 krizini atlattım, seni mi?",
     "Kadro bende.",
     "Yeniden yapılanma mı? Yapıyım.",
-    "Üç genel müdür gördüm."
+    "Üç genel müdür gördüm.",
+    "Beş yapılanma, bir masa.",
+    "Ben buradaydım. Sen gidince de olurum."
   ],
   "fitne": [
     "Duydun mu? Seni çıkarıyorlarmış.",
     "Ben bir şey demiyorum, herkes diyor.",
     "Bana söylemedin ama biliyorum.",
-    "Aramızda kalsın ama…"
+    "Aramızda kalsın ama…",
+    "Kimseye söyleme. Herkes biliyor zaten.",
+    "Kulağıma bir şey çalındı…"
   ],
-  "kene": ["Ticket'ınız alınmıştır.", "SLA'nız dolmak üzere.", "Öncelik: düşük.", "Durum: beklemede."],
+  "kene": [
+    "Ticket'ınız alınmıştır.",
+    "SLA'nız dolmak üzere.",
+    "Öncelik: düşük.",
+    "Durum: beklemede.",
+    "Ticket'ınız yeniden açılmıştır.",
+    "Çözüm: yeni ticket açın."
+  ],
   "open": [
     "Günaydın. Toplantı 09:01'de.",
     "Mail attım, 08:59'da. Görmedin mi?",

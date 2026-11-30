@@ -24,19 +24,59 @@
       "Senin prompt'unu da ben yazdım.",
       "Benim yapay zekâm seninkinden kıdemli."
     ],
-    "kuyruk": ["Ben latteyle beslenirim zaten.", "Pilav için zombileşilir mi? Evet."],
+    "kuyruk": [
+      "Ben latteyle beslenirim zaten.",
+      "Pilav için zombileşilir mi? Evet.",
+      "Sıra bekliyorum. Story'lik değil."
+    ],
     "bedo": ["Bedo, ben senin eğitim verinim.", "Seni IT'ye şikayet edeceğim.", "Sen de mi staj yapıyorsun?"],
-    "gm": ["Hafta sonu Kapadokya'dayım, çekmiyor.", "%140 mı? Ben %20 zammı bekliyorum."],
-    "torpilli": ["Benim dayım yok, dayanağım da.", "Ağındaki bağlantın dayın mı?"],
-    "kidemli": ["Sizin prosedürünüz benden yaşlı.", "Bu Excel'in sürümü 97."],
-    "fikir": ["O fikir not uygulamamda tarihli.", "Sunuma \"kaynak\" yazdım, bak."],
-    "onay": ["E-imza diye bir şey var.", "Dijital imza 2004'te çıktı."],
-    "hediye": ["Kupa mı? Yine mi kupa?", "Stajyer maaşından mı?"],
-    "can": ["Ben ortalamanın altında doğmadım ki!", "Kendime 5 verdim, siz yine 3 yazın."],
-    "m55": ["Benim mesaim 17:54'te bitti.", "Takvimimde \"çıkış\" bloğu var."],
-    "hamam": ["Siz kaç yeniden yapılanma gördünüz?"],
-    "fitne": ["Dedikoduysa story at, herkes görsün."],
-    "kene": ["Ticket'ımı kapatır mısınız? Lütfen."]
+    "gm": [
+      "Hafta sonu Kapadokya'dayım, çekmiyor.",
+      "%140 mı? Ben %20 zammı bekliyorum.",
+      "Hepimiz aile miyiz? Sınır koyuyorum."
+    ],
+    "torpilli": [
+      "Benim dayım yok, dayanağım da.",
+      "Ağındaki bağlantın dayın mı?",
+      "Dayı mı? Bende sadece CV var."
+    ],
+    "kidemli": [
+      "Sizin prosedürünüz benden yaşlı.",
+      "Bu Excel'in sürümü 97.",
+      "Hep böyle yapıldıysa, kırmızı bayrak."
+    ],
+    "fikir": [
+      "O fikir not uygulamamda tarihli.",
+      "Sunuma \"kaynak\" yazdım, bak.",
+      "Fikrim çalındı. Ekran görüntüsü aldım."
+    ],
+    "onay": [
+      "E-imza diye bir şey var.",
+      "Dijital imza 2004'te çıktı.",
+      "İmza mı? Profilime \"onaylı\" yazarım."
+    ],
+    "hediye": ["Kupa mı? Yine mi kupa?", "Stajyer maaşından mı?", "Kutu açılışı yapıyorum: yine kupa."],
+    "can": [
+      "Ben ortalamanın altında doğmadım ki!",
+      "Kendime 5 verdim, siz yine 3 yazın.",
+      "3 mü? Popüler olmayan fikir: 5'im."
+    ],
+    "m55": ["Benim mesaim 17:54'te bitti.", "Takvimimde \"çıkış\" bloğu var.", "17:59. Sınırım başladı."],
+    "hamam": [
+      "Siz kaç yeniden yapılanma gördünüz?",
+      "Kimse: … Sen: \"Üç yapılanma atlattım.\"",
+      "Hayatta kalma rehberini story'e at."
+    ],
+    "fitne": [
+      "Dedikoduysa story at, herkes görsün.",
+      "Kesin bilgi mi? Kaynak lütfen.",
+      "POV: dedikodunun konusu benim."
+    ],
+    "kene": [
+      "Ticket'ımı kapatır mısınız? Lütfen.",
+      "SLA dolmuş. Sınırlarım da.",
+      "Öncelik düşük mü? Mental sağlığım da."
+    ]
   },
   "mahmut": {
     "zombie": [
@@ -50,27 +90,79 @@
       "Ben de müdürü severdim. Sonra müdür oldum."
     ],
     "wa": ["Gözlüğüm yok, okumadım.", "Bu grubu kim kurdu? Ben kurmadım.", "Günaydın. Tamam mı? Günaydın."],
-    "mail": ["Faks olsa bu kadar kopya çıkmazdı.", "Kapatıp açtım, geçmedi."],
-    "cal": ["Ben duvar takvimine bakarım.", "1994'ten beri toplantıya geç kalıyorum."],
-    "dakika": ["Dakikam yok. Emekliliğim var.", "Senin bir dakikan 45 dakika."],
-    "bot": ["Beni de otomatikleştirecekti, EYT çıktı."],
-    "kuyruk": ["Ben SSK kuyruğundan geliyorum.", "Pilavın yanına cacık var mı?"],
+    "mail": ["Faks olsa bu kadar kopya çıkmazdı.", "Kapatıp açtım, geçmedi.", "Kâğıda dökün, okurum. Belki."],
+    "cal": [
+      "Ben duvar takvimine bakarım.",
+      "1994'ten beri toplantıya geç kalıyorum.",
+      "Toplantı mı? Çay ocağında yaparız."
+    ],
+    "dakika": [
+      "Dakikam yok. Emekliliğim var.",
+      "Senin bir dakikan 45 dakika.",
+      "Bir dakika dedin, çayım soğudu."
+    ],
+    "bot": [
+      "Beni de otomatikleştirecekti, EYT çıktı.",
+      "Sen de kapanıp açılıyor musun?",
+      "Benim yerime geçen makine de bozuldu."
+    ],
+    "kuyruk": [
+      "Ben SSK kuyruğundan geliyorum.",
+      "Pilavın yanına cacık var mı?",
+      "Ben bu kuyruğu 1994'te gördüm."
+    ],
     "bedo": [
       "Sen fiş kesebiliyor musun? Hah.",
       "Seni prize takan da benim yaşımda biri.",
       "Çay demlemeyi biliyor musun?"
     ],
-    "gm": ["Ben senin babanla çalıştım.", "Hafta sonu torunla parktayım."],
-    "torpilli": ["Senin dayını ben işe aldım. Pişmanım."],
-    "kidemli": ["Ben senden kıdemliyim, otur.", "2003'te ben de oradaydım. Olmadı çünkü sen vardın."],
-    "fikir": ["Fikir benim, hırsızlık senin."],
-    "onay": ["Biz kaşeyle hallederdik."],
-    "hediye": ["30 yıldır hediye parası veriyorum, bir kere almadım."],
-    "can": ["Ben 30 yıldır \"beklentiyi karşılıyor\"um."],
-    "m55": ["Ben 17:30'da paltomu giydim zaten."],
-    "hamam": ["Seni tanıyorum. 1994, muhasebe katı."],
-    "fitne": ["Laf getiren laf götürür. Bunu ben buldum."],
-    "kene": ["Bunu dilekçeyle yaz."]
+    "gm": ["Ben senin babanla çalıştım.", "Hafta sonu torunla parktayım.", "Müdürüm, ben bu filmi gördüm."],
+    "torpilli": [
+      "Senin dayını ben işe aldım. Pişmanım.",
+      "Kimin yeğeni olduğunu biliyorum. Sus.",
+      "Dayın kim? Ben söylemiştim."
+    ],
+    "kidemli": [
+      "Ben senden kıdemliyim, otur.",
+      "2003'te ben de oradaydım. Olmadı çünkü sen vardın.",
+      "Kıdem mi? Benim sicil numaram tek hane."
+    ],
+    "fikir": [
+      "Fikir benim, hırsızlık senin.",
+      "O fikir 1998'de faksla geldi.",
+      "Fikrin benim defterimde yazıyor."
+    ],
+    "onay": ["Biz kaşeyle hallederdik.", "Islak imza mı? Mürekkebim var.", "Paraf atarım. Okumam ama."],
+    "hediye": [
+      "30 yıldır hediye parası veriyorum, bir kere almadım.",
+      "200 TL mi? Faksla göndereyim.",
+      "Kupa almışlar. Ben kupa sevmem."
+    ],
+    "can": [
+      "Ben 30 yıldır \"beklentiyi karşılıyor\"um.",
+      "3 mü? Ben \"ben söylemiştim\" veririm.",
+      "Not mu? Ben not almam, veririm."
+    ],
+    "m55": [
+      "Ben 17:30'da paltomu giydim zaten.",
+      "Kısa bir şey? Faksla gönder.",
+      "Ben söylemiştim: kısa olmaz."
+    ],
+    "hamam": [
+      "Seni tanıyorum. 1994, muhasebe katı.",
+      "Sen de mi döndün? Hoş geldin.",
+      "Yeniden yapılanma? Ben üç kere döndüm."
+    ],
+    "fitne": [
+      "Laf getiren laf götürür. Bunu ben buldum.",
+      "Dedikodu benden çıkmaz. Faks çıkar.",
+      "Bunu çay ocağında duymuştum. Dün."
+    ],
+    "kene": [
+      "Bunu dilekçeyle yaz.",
+      "Ticket numarası mı? Evrak no yeter.",
+      "SLA mı? Biz buna \"yarın\" derdik."
+    ]
   },
   "ibo": {
     "zombie": [
@@ -146,9 +238,13 @@
       "Kısa bir şey diye prod'a dokunma.",
       "Laptopu kapattım. Fiziksel olarak."
     ],
-    "hamam": ["Senin kodunu da ben mi yazdım?"],
-    "fitne": ["Kaynak belirtmeden commit atma."],
-    "kene": ["Kapatıyorum: \"Bende çalışıyor.\""]
+    "hamam": [
+      "Senin kodunu da ben mi yazdım?",
+      "Sen de legacy'sin. Saygıyla dokunmam.",
+      "Kaç migration atlattın? Benim kadar mı?"
+    ],
+    "fitne": ["Kaynak belirtmeden commit atma.", "Kaynak yoksa merge yok.", "Dedikodu: 404."],
+    "kene": ["Kapatıyorum: \"Bende çalışıyor.\"", "Ticket'ta adım yazıyor. Neden?", "Duplicate. Kapatıldı."]
   },
   "serkan": {
     "zombie": [
@@ -224,140 +320,352 @@
       "Abi ben çıktım, sen hallet.",
       "Beş dakika mı? Faturalıdır."
     ],
-    "hamam": ["Abi seni de danışman yaparız."],
-    "fitne": ["Abi bu bilgiyi kime satıyoruz?"],
-    "kene": ["Ticket mı? Hallederiz, kapat."]
+    "hamam": [
+      "Abi seni de danışman yaparız.",
+      "Abi sen bu işi bilirsin, bir kahve?",
+      "Üç genel müdür mü abi? Hepsini tanırım."
+    ],
+    "fitne": [
+      "Abi bu bilgiyi kime satıyoruz?",
+      "Kesin bilgi mi abi? Yayalım o zaman.",
+      "Abi o bilgiyi ben yaydım zaten."
+    ],
+    "kene": [
+      "Ticket mı? Hallederiz, kapat.",
+      "Abi ticket'a bir telefon, hallederiz.",
+      "SLA mı abi? Esnek yorumlarız."
+    ]
   },
   "hale": {
-    "zombie": ["Ben de yorgunum. Sıraya gir.", "Aynı durumdayız. Konuşmayalım."],
-    "yalaka": ["Bu enerjiyi nereden buluyorsun?", "Müdür burada değil. Dinlen."],
-    "wa": ["Sessizde. Sonsuza kadar.", "Günaydın'a cevap yok."],
-    "mail": ["Okundu. Cevap yok.", "Beni CC'den çıkar. Hayattan da."],
-    "cal": ["Reddettim. Sebep yazmadım.", "Takvimim dolu. Boşlukla."],
-    "dakika": ["Dakikam yok. Saatim de.", "Hayır."],
-    "bot": ["Benim işimi de al. Lütfen."],
-    "kuyruk": ["Yemeyeceğim. Sırada beklemem."],
-    "bedo": ["Yerime geç. İzin veriyorum.", "Senin de mi işin bu?"],
-    "gm": ["Hafta sonu çevrim dışıyım.", "Tamam. Neyse."],
-    "torpilli": ["Dayına selam. Benden değil."],
-    "kidemli": ["Böyle yapılıyorsa böyle kalsın."],
-    "fikir": ["Al fikrimi. Yorgunum zaten."],
-    "onay": ["İmzalarım. Okumadan."],
-    "hediye": ["Katılmıyorum. Kart da yazmam."],
-    "can": ["Notum ne olursa olsun.", "3 mü? Fazla bile."],
-    "m55": ["Saat 18:00. Ben gidiyorum."],
-    "hamam": ["Kadrolu musun? Ben de. Yazık."],
-    "fitne": ["Dedikodu sessizde."],
-    "kene": ["Ticket'ın bende kalsın."]
+    "zombie": [
+      "Ben de yorgunum. Sıraya gir.",
+      "Aynı durumdayız. Konuşmayalım.",
+      "Kolay gelsin. Gelmiyor, biliyorum."
+    ],
+    "yalaka": [
+      "Bu enerjiyi nereden buluyorsun?",
+      "Müdür burada değil. Dinlen.",
+      "Bu enerjiyle iki kişilik çalış."
+    ],
+    "wa": ["Sessizde. Sonsuza kadar.", "Günaydın'a cevap yok.", "Gruptan sessizce çıkmak: hayalim."],
+    "mail": ["Okundu. Cevap yok.", "Beni CC'den çıkar. Hayattan da.", "Spoiler: okumadım."],
+    "cal": ["Reddettim. Sebep yazmadım.", "Takvimim dolu. Boşlukla.", "Kameram kapalı. Ruhum da."],
+    "dakika": ["Dakikam yok. Saatim de.", "Hayır.", "Bir dakikam var. Sana değil."],
+    "bot": ["Benim işimi de al. Lütfen.", "İşimi al. Toplantılarımı da al.", "Yerime geçersen haber verme."],
+    "kuyruk": [
+      "Yemeyeceğim. Sırada beklemem.",
+      "Sırada beklemek de bir mola.",
+      "Aç değilim. Sadece kaçıyorum."
+    ],
+    "bedo": ["Yerime geç. İzin veriyorum.", "Senin de mi işin bu?", "Beni özetle: \"Neyse.\""],
+    "gm": ["Hafta sonu çevrim dışıyım.", "Tamam. Neyse.", "Kapınız açık. Benim kulaklığım takılı."],
+    "torpilli": [
+      "Dayına selam. Benden değil.",
+      "Dayın varsa, benim de kulaklığım var.",
+      "Kim olduğunu bilmiyorum. Merak da etmem."
+    ],
+    "kidemli": [
+      "Böyle yapılıyorsa böyle kalsın.",
+      "Hep böyle yapılmış. Devam, ben izlerim.",
+      "2003'te ben yoktum. Şimdi de yokum."
+    ],
+    "fikir": [
+      "Al fikrimi. Yorgunum zaten.",
+      "Fikir senin. Toplantısı da senin.",
+      "Al. Sunumu da sen yap. Lütfen."
+    ],
+    "onay": ["İmzalarım. Okumadan.", "Islak imza mı? Kurusunu da atamam.", "Paraf: hevesimin baş harfleri."],
+    "hediye": [
+      "Katılmıyorum. Kart da yazmam.",
+      "Kart yazarım: \"Neyse, iyi ki doğdun.\"",
+      "Ruhen 200 verdim."
+    ],
+    "can": ["Notum ne olursa olsun.", "3 mü? Fazla bile.", "Ortalama mı? Hedefim buydu."],
+    "m55": ["Saat 18:00. Ben gidiyorum.", "Yarın sabah. Belki. Neyse.", "Laptop kapandı. Ben de."],
+    "hamam": [
+      "Kadrolu musun? Ben de. Yazık.",
+      "Kaç yapılanma gördün? Ben hiç uyanmadım.",
+      "Hayatta kalmak da bir yetenek. Sende."
+    ],
+    "fitne": ["Dedikodu sessizde.", "Beni konuşuyorlarsa sessizde.", "Aramızda kalsın. Bende kalmaz zaten."],
+    "kene": ["Ticket'ın bende kalsın.", "SLA dolmuş. Benim sabrım da.", "Öncelik düşük. Ben de."]
   },
   "huseyin": {
-    "zombie": ["Toplantıya geç kaldın. Not aldım.", "Bu durumu rapor ediyorum."],
-    "yalaka": ["Amatör. Ben bu işi 10 yıl yaptım.", "Gruba yaz, ben bakarım."],
-    "wa": ["Bu grubun admini benim.", "Sessizde değil, takipteyim."],
-    "mail": ["Reply-all atanı tespit ettim.", "CC'de üst yönetim var. Dikkat."],
-    "cal": ["Bu toplantıyı ben kurdum.", "Gündem yoksa toplantı yok."],
-    "dakika": ["Dakikam var. Odaya geç.", "Kısa tut. Tutanak tutuyorum."],
-    "bot": ["Raporunu ben imzalarım."],
-    "kuyruk": ["Benim yerim ayrılmıştı."],
-    "bedo": ["Seni de gruba ekledim.", "Lisans bütçen bende."],
-    "gm": ["Müdürüm, rakamlar hazır.", "Terasa buyurun, konuşalım."],
-    "torpilli": ["Dayın kim? Not alıyorum."],
-    "kidemli": ["Prosedürü ben yazdım. 2014."],
-    "fikir": ["O fikri tutanağa geçirdim. Benim."],
-    "onay": ["Son imza benim."],
-    "hediye": ["Bütçesi benden. Kart sizden."],
-    "can": ["Notumu ben veririm.", "Değerlendirme mi? Ben yaparım."],
-    "m55": ["Kısa bir şey mi? Yazılı gönder."],
-    "hamam": ["Kadro mu? O kadroyu ben açtım."],
-    "fitne": ["Dedikodu benden geçer."],
-    "kene": ["Ticket'ı birine atadım."]
+    "zombie": [
+      "Toplantıya geç kaldın. Not aldım.",
+      "Bu durumu rapor ediyorum.",
+      "Son mailimde belirttiğim üzere: uyan."
+    ],
+    "yalaka": [
+      "Amatör. Ben bu işi 10 yıl yaptım.",
+      "Gruba yaz, ben bakarım.",
+      "Müdüre değil, gruba yaz. Ben iletirim."
+    ],
+    "wa": ["Bu grubun admini benim.", "Sessizde değil, takipteyim.", "Günaydın'ı gündem maddesi yaptım."],
+    "mail": [
+      "Reply-all atanı tespit ettim.",
+      "CC'de üst yönetim var. Dikkat.",
+      "Nazik bir hatırlatma: CC'de ben varım."
+    ],
+    "cal": ["Bu toplantıyı ben kurdum.", "Gündem yoksa toplantı yok.", "Davet bende. Gündem de bende."],
+    "dakika": ["Dakikam var. Odaya geç.", "Kısa tut. Tutanak tutuyorum.", "Bir dakika mı? Tutanakla."],
+    "bot": ["Raporunu ben imzalarım.", "Bot mu? Önce organizasyon şeması.", "Seni de bilgi notuna ekledim."],
+    "kuyruk": ["Benim yerim ayrılmıştı.", "Müdürler masası nerede?", "Sıraya girerim. Tutanağı da tutarım."],
+    "bedo": ["Seni de gruba ekledim.", "Lisans bütçen bende.", "Seni de onay zincirine koydum."],
+    "gm": ["Müdürüm, rakamlar hazır.", "Terasa buyurun, konuşalım.", "Müdürüm, gruba attım bile."],
+    "torpilli": [
+      "Dayın kim? Not alıyorum.",
+      "Dayın kim? Organizasyon şemasında yok.",
+      "Kim olduğunu biliyorum. CC'deydin."
+    ],
+    "kidemli": [
+      "Prosedürü ben yazdım. 2014.",
+      "Hep böyle mi yaptık? Tutanağa bakalım.",
+      "Kıdem mi? Unvan bende."
+    ],
+    "fikir": [
+      "O fikri tutanağa geçirdim. Benim.",
+      "Fikir mi? Önce bana sunun.",
+      "Toplantıda kim söyledi? Tutanakta ben."
+    ],
+    "onay": ["Son imza benim.", "İmza mı? Önce gruba.", "Söz uçar, imza kalır. Bekle."],
+    "hediye": [
+      "Bütçesi benden. Kart sizden.",
+      "Toplama listesi bende. Adın yok.",
+      "Kişi başı 200. Tutanakla."
+    ],
+    "can": ["Notumu ben veririm.", "Değerlendirme mi? Ben yaparım.", "Notumu tutanağa geçir. İtirazım var."],
+    "m55": [
+      "Kısa bir şey mi? Yazılı gönder.",
+      "Kısa bir şey mi? Yarın 09:15, gündemli.",
+      "Mesai bitti. Gruba yaz."
+    ],
+    "hamam": [
+      "Kadro mu? O kadroyu ben açtım.",
+      "Yapılanmayı ben yönettim. Hatırla.",
+      "Kadro listesi bende. Adın var. Şimdilik."
+    ],
+    "fitne": [
+      "Dedikodu benden geçer.",
+      "Dedikodu mu? Toplantıda gündem yaparım.",
+      "Kaynağı kim? CC'ye ekle."
+    ],
+    "kene": [
+      "Ticket'ı birine atadım.",
+      "Ticket'ı üst yönetime eskale ettim.",
+      "SLA'yı ben belirledim. Bekle."
+    ]
   },
   "erhan": {
-    "zombie": ["Bugün lodos var, sakin ol.", "Basınç düşük, anlıyorum."],
-    "yalaka": ["Rüzgâra göre dönüyorsun.", "Müdür değil, hava değişti."],
-    "wa": ["Grup mesajı fırtına öncesi.", "Sessiz. Hava kapalı."],
-    "mail": ["Reply-all fırtınası. Sığınağa.", "CC'den çıktım. Hava açtı."],
-    "cal": ["Bu toplantı yağmur getirir.", "Takvimde bulut var."],
-    "dakika": ["Bir dakika. Rüzgâr kadar.", "Dakikam yok, basınç var."],
-    "bot": ["Seni Cuma deploy ettiler."],
-    "kuyruk": ["Kuru fasulye nem yapar."],
-    "bedo": ["Sen de mi Cuma deploy edildin?", "Hava durumunu bilir misin?"],
-    "gm": ["Müdürüm, bugün deploy yok.", "Hafta sonu fırtına var."],
-    "torpilli": ["Dayın da rüzgâra göre."],
-    "kidemli": ["2003'te de lodos vardı."],
-    "fikir": ["O fikir rüzgârla geldi."],
-    "onay": ["Onay yarın. Hava düzelince."],
-    "hediye": ["Hava açınca katılırım."],
-    "can": ["Notum hava durumuna bağlı.", "3 mü? Lodos yüzünden."],
-    "m55": ["Kısa bir şey? Fırtına öncesi."],
-    "hamam": ["Sen her havada yaşarsın."],
-    "fitne": ["Dedikodu rüzgârla yayılır."],
-    "kene": ["Ticket'ın nemli."]
+    "zombie": ["Bugün lodos var, sakin ol.", "Basınç düşük, anlıyorum.", "Seni restart'lasak düzelir mi?"],
+    "yalaka": ["Rüzgâra göre dönüyorsun.", "Müdür değil, hava değişti.", "Övgü rüzgârı Cuma'ya kadar sürer."],
+    "wa": ["Grup mesajı fırtına öncesi.", "Sessiz. Hava kapalı.", "412 mesaj. Rate limit koyun."],
+    "mail": [
+      "Reply-all fırtınası. Sığınağa.",
+      "CC'den çıktım. Hava açtı.",
+      "Mail loop. Kimse \"dur\" demiyor."
+    ],
+    "cal": ["Bu toplantı yağmur getirir.", "Takvimde bulut var.", "Toplantı mı? Incident yoksa hayır."],
+    "dakika": ["Bir dakika. Rüzgâr kadar.", "Dakikam yok, basınç var.", "Bir dakika = bir hotfix. Hayır."],
+    "bot": [
+      "Seni Cuma deploy ettiler.",
+      "Testlerin var mı? Yok. Tahmin etmiştim.",
+      "Bot mu? Önce staging'de dene."
+    ],
+    "kuyruk": ["Kuru fasulye nem yapar.", "Sıra mı? Queue taşmış.", "Döner bitmiş. Log'larda vardı."],
+    "bedo": [
+      "Sen de mi Cuma deploy edildin?",
+      "Hava durumunu bilir misin?",
+      "Seni prod'a kim aldı? Review yok."
+    ],
+    "gm": ["Müdürüm, bugün deploy yok.", "Hafta sonu fırtına var.", "Müdürüm, Cuma deploy'u imzalamam."],
+    "torpilli": [
+      "Dayın da rüzgâra göre.",
+      "Dayın admin yetkisi mi verdi?",
+      "Torpil bir bug. Kalıcı bir bug."
+    ],
+    "kidemli": [
+      "2003'te de lodos vardı.",
+      "O script'e dokunma. Ben de dokunmam.",
+      "2003'ten kalma kod. Ayakta. Korkunç."
+    ],
+    "fikir": [
+      "O fikir rüzgârla geldi.",
+      "Fikrin commit geçmişinde yok.",
+      "Fikir rüzgârla gelir, blame'le gider."
+    ],
+    "onay": [
+      "Onay yarın. Hava düzelince.",
+      "Onay pipeline'da takıldı. Rüzgâr değil.",
+      "Yedi onay, sıfır test."
+    ],
+    "hediye": ["Hava açınca katılırım.", "Doğum günü Cuma mı? Gelmem.", "200 TL mi? Barometre düştü."],
+    "can": ["Notum hava durumuna bağlı.", "3 mü? Lodos yüzünden.", "Notum mu? Monitoring'e bağlı."],
+    "m55": [
+      "Kısa bir şey? Fırtına öncesi.",
+      "17:59'da kısa iş? Hotfix bile değil.",
+      "Kısa bir şey mi? Rollback'i yok."
+    ],
+    "hamam": ["Sen her havada yaşarsın.", "Sen legacy'sin. Dokunan bozar.", "Kaç migration atlattın? Saygı."],
+    "fitne": ["Dedikodu rüzgârla yayılır.", "Dedikodu log'da yok. Yalan.", "Kaynaksız bilgi. Merge etmem."],
+    "kene": ["Ticket'ın nemli.", "Ticket'ı backlog'a gömdüm.", "SLA dolarsa alarm çalar. Çalmasın."]
   },
   "mehmet": {
-    "zombie": ["Bu görüşme hiç olmadı.", "Etkisiz hâle getirildin."],
-    "yalaka": ["Tahmin edilebilir.", "Övgün kayda geçti."],
-    "wa": ["Grup izleniyor.", "Mesajın merkeze iletildi."],
-    "mail": ["Reply-all. Kaynak bulundu.", "Gizli alıcıdasın."],
-    "cal": ["Bu toplantı hiç olmadı.", "Davet reddedildi. Kaçınılmaz."],
-    "dakika": ["Dakikan doldu.", "Saat yok. Sadece hafta sonu."],
-    "bot": ["Biz de bir tür botuz."],
-    "kuyruk": ["Benim yerim gizli."],
-    "bedo": ["Seni ben yazdım. Hatırlamıyorsun.", "Kopyam mısın?"],
-    "gm": ["Müdürüm, hafta sonu buradayım.", "Görüşme kayıt altında."],
-    "torpilli": ["Dayın da izleniyor."],
-    "kidemli": ["Prosedür kaçınılmaz."],
-    "fikir": ["O fikir zaten benimdi."],
-    "onay": ["İmza değil. Mühür."],
-    "hediye": ["Bağış gizli tutulacak."],
-    "can": ["Notum gizli.", "Değerlendirme mi? Ben yaparım."],
-    "m55": ["Kısa bir şey olmaz."],
-    "hamam": ["Kadro da kaçınılmaz."],
-    "fitne": ["Dedikodu merkeze gelir."],
-    "kene": ["Ticket'ın dosyalandı."]
+    "zombie": ["Bu görüşme hiç olmadı.", "Etkisiz hâle getirildin.", "Denetim notu: uyuyor."],
+    "yalaka": ["Tahmin edilebilir.", "Övgün kayda geçti.", "Övgü denetlendi. Gerçek dışı."],
+    "wa": ["Grup izleniyor.", "Mesajın merkeze iletildi.", "Bu link denetime gitti."],
+    "mail": ["Reply-all. Kaynak bulundu.", "Gizli alıcıdasın.", "Bu zincir denetim kaydına girdi."],
+    "cal": ["Bu toplantı hiç olmadı.", "Davet reddedildi. Kaçınılmaz.", "Tutanak istemem. Kaydım var."],
+    "dakika": ["Dakikan doldu.", "Saat yok. Sadece hafta sonu.", "Bir dakika. Kayıt başladı."],
+    "bot": ["Biz de bir tür botuz.", "Bot mu? Önce denetim.", "Algoritmanı fotokopiledim."],
+    "kuyruk": ["Benim yerim gizli.", "Sıra kaydı tuttum. Önüne geçen var.", "Yemekhane de denetime tabi."],
+    "bedo": ["Seni ben yazdım. Hatırlamıyorsun.", "Kopyam mısın?", "Beni özetleyemezsin. Dosyam gizli."],
+    "gm": ["Müdürüm, hafta sonu buradayım.", "Görüşme kayıt altında.", "Müdürüm, denetim raporu masanızda."],
+    "torpilli": ["Dayın da izleniyor.", "Dayın da denetlenecek.", "Kim olduğunu biliyorum. Hem de dosyalı."],
+    "kidemli": [
+      "Prosedür kaçınılmaz.",
+      "Hep böyle yapılmış. Kayıt yok ama.",
+      "Prosedürün aslı kayıp. Fotokopisi bende."
+    ],
+    "fikir": [
+      "O fikir zaten benimdi.",
+      "Fikrin zaman damgası bende.",
+      "Toplantı kaydına baktım. Sen değildin."
+    ],
+    "onay": ["İmza değil. Mühür.", "İmza sahte mi? İnceleniyor.", "Paraf mı? Önce kimlik."],
+    "hediye": ["Bağış gizli tutulacak.", "200 TL'lik kupa? Usulsüzlük.", "Kim vermedi? Biliyorum. Söylemem."],
+    "can": ["Notum gizli.", "Değerlendirme mi? Ben yaparım.", "Not dağılımı denetime açık."],
+    "m55": [
+      "Kısa bir şey olmaz.",
+      "Saat 17:59. Bu talep kayıtta.",
+      "Kısa bir şey mi? Kısa bir rapor yazarım."
+    ],
+    "hamam": ["Kadro da kaçınılmaz.", "Üç genel müdür. Üçünün dosyası bende.", "Hayatta kalman da raporda."],
+    "fitne": [
+      "Dedikodu merkeze gelir.",
+      "Dedikodu mu? Kaynağı biliyorum: sen.",
+      "Aramızda kalmaz. Kayıtta kalır."
+    ],
+    "kene": ["Ticket'ın dosyalandı.", "Ticket denetlendi. Askıda.", "SLA ihlali kaydedildi."]
   },
   "timur": {
-    "zombie": ["Yavaşla. Zaten bir yere gitmiyoruz.", "Ben de böyleydim. Geçti."],
-    "yalaka": ["Övgü rüzgârdır, evlat.", "Müdürü değil, işi öv."],
-    "wa": ["Sessizlik de bir cevaptır.", "Günaydın. Bitti."],
-    "mail": ["Cevap vermemek bir sanattır.", "CC'de olmak, orada olmak değil."],
-    "cal": ["Gelmeyeceğim. Ama dinliyorum.", "Davet kabul. Ruh reddetti."],
-    "dakika": ["An var. Dakika yok.", "Otur. Bir dakika sürmez."],
-    "bot": ["Hızlısın. Bilge değil."],
-    "kuyruk": ["Aç olan bekler. Ben tokum."],
-    "bedo": ["Her şeyi bilirsin. Anlamazsın.", "Öğrenci geldi."],
-    "gm": ["Müdürüm, acele etmeyin.", "Hafta sonu usta dinlenir."],
-    "torpilli": ["Dayı geçicidir."],
-    "kidemli": ["Ben de böyle yapardım. Bıraktım."],
-    "fikir": ["Fikir kimseye ait değil."],
-    "onay": ["İmza bir andır."],
-    "hediye": ["Hediye kalpten olur. Kişi başı değil."],
-    "can": ["Not dışarıdan verilir. Değer içeriden.", "3. Kabul."],
-    "m55": ["Kısa bir şey yoktur."],
-    "hamam": ["Sen de bir ustasın. Hayatta kalmanın."],
-    "fitne": ["Dedikodu sessizlikte ölür."],
-    "kene": ["Ticket'ını kabul ediyorum. Sonra."]
+    "zombie": [
+      "Yavaşla. Zaten bir yere gitmiyoruz.",
+      "Ben de böyleydim. Geçti.",
+      "Uyanık uyumak da bir sanattır. Öğren."
+    ],
+    "yalaka": ["Övgü rüzgârdır, evlat.", "Müdürü değil, işi öv.", "Övmek kolay. Susmak zor."],
+    "wa": ["Sessizlik de bir cevaptır.", "Günaydın. Bitti.", "412 mesaj. Hiçbiri acil değil."],
+    "mail": [
+      "Cevap vermemek bir sanattır.",
+      "CC'de olmak, orada olmak değil.",
+      "Okumadan arşivle. Usta işi."
+    ],
+    "cal": ["Gelmeyeceğim. Ama dinliyorum.", "Davet kabul. Ruh reddetti.", "Sesin geliyor. Gelmesin."],
+    "dakika": ["An var. Dakika yok.", "Otur. Bir dakika sürmez.", "Bir dakikan bir ömür. Kullanma."],
+    "bot": [
+      "Hızlısın. Bilge değil.",
+      "Bin görevi yaparsın. Birini anlamazsın.",
+      "Sen hesaplarsın. Ben beklerim."
+    ],
+    "kuyruk": ["Aç olan bekler. Ben tokum.", "Sıra da bir meditasyondur.", "Pilav biterse çay var. Sabret."],
+    "bedo": ["Her şeyi bilirsin. Anlamazsın.", "Öğrenci geldi.", "Her şeyi özetlersin. Sessizliği özetle."],
+    "gm": ["Müdürüm, acele etmeyin.", "Hafta sonu usta dinlenir.", "Müdürüm, ivedilik bir illüzyondur."],
+    "torpilli": ["Dayı geçicidir.", "Dayı ağaçtır. Gölgesi geçicidir.", "Kim olduğun değil, ne yaptığın."],
+    "kidemli": [
+      "Ben de böyle yapardım. Bıraktım.",
+      "Eski yol da yeni yoldu bir zaman.",
+      "Alışkanlık kafestir. Kapısı açık."
+    ],
+    "fikir": [
+      "Fikir kimseye ait değil.",
+      "Fikri veren unutur. Alan hatırlar.",
+      "Fikir paylaştıkça çoğalır. Maaş değil."
+    ],
+    "onay": ["İmza bir andır.", "İmza beklemek de bir derstir.", "Yedi imza, bir sonuç: sabır."],
+    "hediye": [
+      "Hediye kalpten olur. Kişi başı değil.",
+      "Kupa boştur. Anlamı da.",
+      "Vermek güzeldir. 200 TL fazla."
+    ],
+    "can": ["Not dışarıdan verilir. Değer içeriden.", "3. Kabul.", "Bir rakam insanı ölçmez. 3 de olsa."],
+    "m55": ["Kısa bir şey yoktur.", "Güneş batıyor. Ben de.", "Acil olan, yarın da acildir."],
+    "hamam": [
+      "Sen de bir ustasın. Hayatta kalmanın.",
+      "Eğilen ağaç kırılmaz. Sen çok eğildin.",
+      "Üç müdür gördün. Birini anladın mı?"
+    ],
+    "fitne": [
+      "Dedikodu sessizlikte ölür.",
+      "Söz gümüşse, dedikodu tenekedir.",
+      "Duydum. Unuttum. Sen de unut."
+    ],
+    "kene": [
+      "Ticket'ını kabul ediyorum. Sonra.",
+      "Ticket bekler. Ben de beklerim.",
+      "Öncelik düşük. Huzur yüksek."
+    ]
   },
   "nuri": {
-    "zombie": ["Uykusuzluk sana olmamış.", "Bu ofiste stil öldü mü?"],
-    "yalaka": ["Takımıma hoş geldin.", "Beni öv. Sonra devam et."],
-    "wa": ["Benim adımı geçirdiler mi?", "Gül emojisi mi? Benim imzam."],
-    "mail": ["CC'ye beni de ekleyin. Ücretli.", "Mailin saatlik ücreti var."],
-    "cal": ["Takvimim dolu. Kendimle.", "Toplantı mı? Faturalı."],
-    "dakika": ["Dakikam ₺66.", "Bir dakikaya sığmam."],
-    "bot": ["Bot da beni kopyalamaya çalıştı."],
-    "kuyruk": ["Ben sıraya girmem. Sıra bana gelir."],
-    "bedo": ["Senin de bir stilin var.", "Beni öğrenemezsin. Sınırsızım."],
-    "gm": ["Müdürüm, saatim 4.000.", "Hafta sonu mu? Ücret iki katı."],
-    "torpilli": ["Dayın kim? Belki ortak tanıdık."],
-    "kidemli": ["Biz bu işi şık yaparız."],
-    "fikir": ["Fikir benim. Ücreti de."],
-    "onay": ["İmzam pahalı."],
-    "hediye": ["Bağışım: varlığım."],
-    "can": ["Notum 5. Ben verdim.", "Değerlendirme mi? Ayna yaptı."],
-    "m55": ["Kısa bir şey mi? Uzun bir fatura."],
-    "hamam": ["Kadrolu musun? Ben serbestim."],
-    "fitne": ["Dedikodu beni konuşuyorsa iyi."],
-    "kene": ["Ticket'ı ücretli kapatırım."]
+    "zombie": ["Uykusuzluk sana olmamış.", "Bu ofiste stil öldü mü?", "Uyan. Sana bir iltifatım var."],
+    "yalaka": ["Takımıma hoş geldin.", "Beni öv. Sonra devam et.", "Beni övmeyi unutma. Sırayla."],
+    "wa": ["Benim adımı geçirdiler mi?", "Gül emojisi mi? Benim imzam.", "Günaydın. Size de, hayranlarım."],
+    "mail": [
+      "CC'ye beni de ekleyin. Ücretli.",
+      "Mailin saatlik ücreti var.",
+      "Ekte: benim fotoğrafım. Rica ederim."
+    ],
+    "cal": ["Takvimim dolu. Kendimle.", "Toplantı mı? Faturalı.", "Kamera açık mı? Işığım iyi."],
+    "dakika": ["Dakikam ₺66.", "Bir dakikaya sığmam.", "Bir dakikam var. Sana iki."],
+    "bot": [
+      "Bot da beni kopyalamaya çalıştı.",
+      "Beni kopyalayamazsın. Karizma lisanssız.",
+      "Hız sende. Stil bende."
+    ],
+    "kuyruk": [
+      "Ben sıraya girmem. Sıra bana gelir.",
+      "Sıra mı? Usta bana ayrı koydu.",
+      "Tepsiyi taşırım. Şık şekilde."
+    ],
+    "bedo": ["Senin de bir stilin var.", "Beni öğrenemezsin. Sınırsızım.", "Prompt'um basit: beni beğen."],
+    "gm": [
+      "Müdürüm, saatim 4.000.",
+      "Hafta sonu mu? Ücret iki katı.",
+      "Müdürüm, bu vizyon size çok yakıştı."
+    ],
+    "torpilli": [
+      "Dayın kim? Belki ortak tanıdık.",
+      "Kim olduğunu bilmiyorum. Ben Nuri.",
+      "Dayına selam. Benden gül götür."
+    ],
+    "kidemli": [
+      "Biz bu işi şık yaparız.",
+      "Hep böyle yapılmış. Ben farklı yaparım.",
+      "Tecrüben saygın. Kravatın tartışılır."
+    ],
+    "fikir": [
+      "Fikir benim. Ücreti de.",
+      "Fikir senin olsun. Alkış benim.",
+      "O fikri ben söylesem daha güzel olurdu."
+    ],
+    "onay": ["İmzam pahalı.", "İmzayı gülümseyerek atarım. Bekle.", "İmza mı? Hatıra mı?"],
+    "hediye": ["Bağışım: varlığım.", "Hediye: ben geldim. Yeter.", "Kartı ben yazarım. Herkes ağlar."],
+    "can": ["Notum 5. Ben verdim.", "Değerlendirme mi? Ayna yaptı.", "3 mü? Gülümsememi saydın mı?"],
+    "m55": [
+      "Kısa bir şey mi? Uzun bir fatura.",
+      "Akşam programım var. Kendimle.",
+      "Kısa bir şey? Beni kısaltamazsın."
+    ],
+    "hamam": [
+      "Kadrolu musun? Ben serbestim.",
+      "Üç müdür gördün. Beni ilk kez gördün.",
+      "Hayatta kalmak kolay. Şık kalmak zor."
+    ],
+    "fitne": [
+      "Dedikodu beni konuşuyorsa iyi.",
+      "Dedikodu mu? Adım geçsin, yeter.",
+      "Beni konuşuyorlarsa ışığım yerinde."
+    ],
+    "kene": ["Ticket'ı ücretli kapatırım.", "Ticket'ı gülümseyerek kapattım.", "SLA mı? Bana herkes bekler."]
   }
 }
