@@ -80,6 +80,8 @@ import {
 export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
 export interface Enemy {
   type: string;
+  /** doğduğu an (rt; boss karnesi için) */
+  born?: number;
   /** IT kadrosu rolü (zombi çeşitleri; art/roster.ts) */
   role?: string;
   /** çizim anahtarı (rol varsa rol, yoksa ED.spr) */
@@ -264,6 +266,8 @@ export class GameScene extends Phaser.Scene {
   /** Don Juan Nuri: yalaka vuruş sayacı, saatlik fatura (oyun sn) */
   nuriT = 0;
   billT = 0;
+  /** Sicil Dosyası: bu mesaide yenilen boss'lar ve süreleri (gerçek sn) */
+  bossLog: { type: string; sec: number }[] = [];
   warned = new Set<unknown>();
   tazUsed = 0;
   /** Fatura Kes: gün içinde biriken ek prim (₺) */
@@ -385,6 +389,7 @@ export class GameScene extends Phaser.Scene {
       invulnT: 0,
       nuriT: 0,
       billT: 0,
+      bossLog: [],
       warned: new Set(),
       tazUsed: 0,
       bonusPay: 0,
@@ -681,7 +686,10 @@ export class GameScene extends Phaser.Scene {
         segs: [],
         shotT: 3,
       });
-    if (e.boss) this.bosses.push(e);
+    if (e.boss) {
+      e.born = this.rt;
+      this.bosses.push(e);
+    }
     this.en.push(e);
     return e;
   }
@@ -984,6 +992,7 @@ export class GameScene extends Phaser.Scene {
       Audio.sfx('boss');
       Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
+      this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
       this.speech.quip('bossdown', 0.8);
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
     } else rollDrop(this, e.x, e.y);
@@ -1801,6 +1810,10 @@ export class GameScene extends Phaser.Scene {
         week: Save.weekNo(),
         gmLeft: this.gmLeft,
         bonus: this.bonusPay,
+        persona: this.persona,
+        secs: this.rt,
+        bosses: this.bossLog,
+        perks: { ...this.perks },
       };
     const twist = win ? pickTwist(this.persona, sv.lastTwist, this.rng) : null;
     const pay: Pay = payout(run, twist?.id);

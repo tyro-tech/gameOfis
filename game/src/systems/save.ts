@@ -24,7 +24,29 @@ export interface SaveData {
   friWins: number;
   /** bugünün sabah durumu (data/commute.json factors; goMorning seçer, GameScene uygular) */
   morn?: string | null;
+  /** Sicil Dosyası istatistikleri (systems/meta.ts applyDayEnd doldurur; eski kayıtta yoksa sıfırdan) */
+  stats?: Stats;
 }
+export interface PersonaStats {
+  runs: number;
+  wins: number;
+  bestKills: number;
+  bestPay: number;
+  bestLv: number;
+  /** seçilen özel terfi kartları (ayrıcalık id → kaç kez) */
+  perks: Record<string, number>;
+}
+export interface Stats {
+  /** gerçek oynama süresi (sn) */
+  secs: number;
+  /** üst üste kazanılan gün (kaybedince sıfır) ve en uzunu */
+  streak: number;
+  bestStreak: number;
+  per: Record<string, PersonaStats>;
+  /** boss karnesi: kaç kez yenildi, en hızlı (sn, gerçek) */
+  boss: Record<string, { kills: number; best: number }>;
+}
+export const emptyStats = (): Stats => ({ secs: 0, streak: 0, bestStreak: 0, per: {}, boss: {} });
 const KEY = 'of_save_phaser_v1';
 const def = (): SaveData => ({
   seenTut: false,

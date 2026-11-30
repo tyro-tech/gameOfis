@@ -1,6 +1,6 @@
 import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import type { Rng } from './rng';
-import type { SaveData } from './save';
+import { emptyStats, type SaveData } from './save';
 
 /**
  * Meta döngü — prototipteki payout(), pickTwist(), endGame() kayıt kısmı ve mesai sonu metinleri.
@@ -21,6 +21,11 @@ export interface RunResult {
   gmLeft?: boolean;
   /** Fatura Kes ayrıcalığıyla biriken ek prim (₺, çarpanlardan önce) */
   bonus?: number;
+  /** Sicil Dosyası için: oynanan karakter, gerçek süre (sn), yenilen boss'lar (sn), seçilen özel kartlar */
+  persona?: string;
+  secs?: number;
+  bosses?: { type: string; sec: number }[];
+  perks?: Record<string, number>;
 }
 export interface Pay {
   base: number;
@@ -84,6 +89,28 @@ export function pickTwist(persona: string, lastTwist: string | null, rng: Rng): 
   return own.length && rng.next() < 0.6 ? rng.pick(own) : rng.pick(pool);
 }
 
+/** Sicil Dosyası: oynama süresi, seri, karakter başına en iyiler ve özel kartlar, boss karnesi. */
+export function recordStats(sv: SaveData, r: RunResult, pay: Pay) {
+  const st = (sv.stats ??= emptyStats());
+  st.secs += Math.round(r.secs ?? 0);
+  st.streak = r.win ? st.streak + 1 : 0;
+  st.bestStreak = Math.max(st.bestStreak, st.streak);
+  if (r.persona) {
+    const ps = (st.per[r.persona] ??= { runs: 0, wins: 0, bestKills: 0, bestPay: 0, bestLv: 0, perks: {} });
+    ps.runs++;
+    if (r.win) ps.wins++;
+    ps.bestKills = Math.max(ps.bestKills, r.kills);
+    ps.bestPay = Math.max(ps.bestPay, pay.total);
+    ps.bestLv = Math.max(ps.bestLv, r.level);
+    for (const [id, n] of Object.entries(r.perks ?? {})) ps.perks[id] = (ps.perks[id] ?? 0) + n;
+  }
+  for (const b of r.bosses ?? []) {
+    const bs = (st.boss[b.type] ??= { kills: 0, best: 0 });
+    bs.kills++;
+    bs.best = bs.best ? Math.min(bs.best, Math.round(b.sec)) : Math.round(b.sec);
+  }
+}
+
 /**
  * Günün sonucunu kayda işle. Kazanınca gün ilerler, twist'in ertesi gün etkisi (next) yazılır;
  * kaybedince Fesih sayılır, aynı gün tekrar. Dönen: hafta bitti mi (Cuma kazancı → hafta sonu dükkânı).
@@ -96,6 +123,7 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.kills += r.kills;
   sv.bestKills = Math.max(sv.bestKills ?? 0, r.kills);
   sv.bestPay = Math.max(sv.bestPay ?? 0, pay.total);
+  recordStats(sv, r, pay);
   if (r.win) {
     sv.wins++;
     if (!r.quick) sv.fullWins = (sv.fullWins ?? 0) + 1;

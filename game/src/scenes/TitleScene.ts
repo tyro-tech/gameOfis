@@ -229,23 +229,25 @@ export class TitleScene extends Phaser.Scene {
     }
     const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
     const seg = this.paceSwitch(cx, segY, cw, SEGH);
-    // --- Özlük Hakları | Ayarlar ---
-    const half = (cw - 10) / 2;
+    // --- Özlük | Sicil | Ayarlar ---
+    const third = (cw - 16) / 3;
     const shop = button(
       this,
-      cx - (half + 10) / 2,
+      cx - third - 8,
       rowY,
-      half,
+      third,
       ROWH,
-      '🎖️ Özlük Hakları',
+      '🎖️ Özlük',
       () => this.scene.start('Shop', { weekend: false, persona: this.persona }),
       false,
     );
+    // Sicil Dosyası: oyuncu karnesi (scenes/SicilScene.ts)
+    const sicil = button(this, cx, rowY, third, ROWH, '📁 Sicil', () => this.scene.start('Sicil'), false);
     const gear = button(
       this,
-      cx + (half + 10) / 2,
+      cx + third + 8,
       rowY,
-      half,
+      third,
       ROWH,
       '⚙️ Ayarlar',
       () => {
@@ -314,7 +316,7 @@ export class TitleScene extends Phaser.Scene {
         of,
         is,
         words: [pill, slogan, place],
-        ui: [week, area.content, btn, seg, shop, gear],
+        ui: [week, area.content, btn, seg, shop, sicil, gear],
         W,
         H,
       });

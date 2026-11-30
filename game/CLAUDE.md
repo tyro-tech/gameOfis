@@ -25,6 +25,7 @@ Stack: Phaser 3.90 + Vite 5 + TypeScript 5 (strict). Komutlar kökten: `npm run 
 - `systems/events.ts` — `EventTimeline` (`EVENTS` verisi); eylemler `GameScene.runEvent`'te, banner `events.emit('banner')` → `UIScene`.
 - `codex/build.ts` — oyun kataloğu (game bible): veriden ve çizim kodundan tek parça HTML (sprite şeritleri, boss büstleri, prolog/akşam panelleri persona metniyle, replikler, silah tabloları). Yalnız `?test`'te `window.__codex()` ile yüklenir; `tools/codex.mjs` (kendi Vite sunucusu + sessiz Chromium) `docs/KATALOG.html`'e yazar. Yeni içerik eklenince katalog kendiliğinden güncellenir; yeni düşman adı `ENAME`'e.
 - `tools/balance.mjs` — karakter güç dengesi botu (kaçan, puan toplayan, kartı rastgele seçen; `K` hasar çarpanı). Sonuç ve hedef: `docs/GDD.md` → "Güç dengesi".
+- `scenes/SicilScene.ts` — Sicil Dosyası (başlıkta "📁 Sicil"): İK evrakı gibi oyuncu karnesi; genel sayılar, karakter başına en iyiler + en çok seçilen özel kart, kilitlilere açılma ilerlemesi, boss karnesi. Veri `Save.data.stats` (`systems/meta.ts recordStats`: süre, seri, karakter başına, boss sayısı/en hızlı); eski kayıtta yoksa sıfırdan.
 - `systems/save.ts` — şema prototiple aynı, anahtar `of_save_phaser_v1`. `data/index.ts` — JSON'lara tipler.
 
 ## Testler

@@ -148,3 +148,35 @@ describe('personaya özel twist', () => {
     }
   });
 });
+
+describe('Sicil Dosyası (recordStats)', () => {
+  it('süre, seri, karakter başına en iyiler, özel kartlar ve boss karnesi', () => {
+    const s = save();
+    applyDayEnd(
+      s,
+      { ...run(), persona: 'hale', secs: 290, perks: { okundu: 2 }, bosses: [{ type: 'can', sec: 31.4 }] },
+      payout(run()),
+      null,
+    );
+    applyDayEnd(
+      s,
+      { ...run({ win: false }), persona: 'hale', secs: 100, bosses: [{ type: 'can', sec: 22 }] },
+      payout(run()),
+      null,
+    );
+    const st = s.stats!;
+    expect(st.secs).toBe(390);
+    expect(st.streak).toBe(0);
+    expect(st.bestStreak).toBe(1);
+    expect(st.per.hale.runs).toBe(2);
+    expect(st.per.hale.wins).toBe(1);
+    expect(st.per.hale.perks.okundu).toBe(2);
+    expect(st.boss.can).toEqual({ kills: 2, best: 22 });
+  });
+  it('eski kayıtta stats yoksa sıfırdan başlar', () => {
+    const s = save();
+    delete s.stats;
+    applyDayEnd(s, { ...run(), persona: 'pinar' }, payout(run()), null);
+    expect(s.stats!.per.pinar.runs).toBe(1);
+  });
+});
