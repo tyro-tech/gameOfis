@@ -125,5 +125,5 @@ Dil (TR + EN?), gelir modeli, yayıncı hesabı (kişisel / yeni şirket), pixel
 
 - Cenk Türkçe konuşur; teknik terimler İngilizce kalır (component, build, sprite…). Doğrudan cevap sever, uzun özet sevmez.
 - Büyük değişiklikten önce kısa plan, sonra küçük commit'ler (Conventional Commits: `feat(game): …`, `fix(proto): …`).
-- Git yalnızca yerel; remote, push, GitHub kurma (Cenk'in kararı). `.claude/settings.json` push'u engeller.
+- GitHub: `tyro-tech/gameOfis` (Cenk'in kişisel hesabı, public; oyun GitHub Pages'te: https://tyro-tech.github.io/gameOfis/, `.github/workflows/pages.yml`). Yükleme **yalnızca tyro-tech** hesabıyla; şirket hesaplarıyla asla push/commit yok. Commit kimliği repo yerel ayarında: `tyro-tech <350435926+tyro-tech@users.noreply.github.com>`. Repo public: sır, anahtar, kişisel veri commit'leme.
 - Yeni mekanik → doğrudan `game/`'de, Cenk telefonda oynar (`npm run game:phone`), onaylar. Büyük içerik planı: `docs/PLAN-ICERIK-V3.md`.
