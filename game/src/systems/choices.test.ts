@@ -211,6 +211,7 @@ describe('metin', () => {
       scenes: {
         ...CHOICES.scenes,
         murat: { ...CHOICES.scenes.murat, text: tx('M') },
+        mudur: { ...CHOICES.scenes.mudur, text: undefined },
         boss: { ...CHOICES.scenes.boss, text: { default: tx('D'), gm: tx('G') } },
       },
     } as ChoiceData;

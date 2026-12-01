@@ -261,7 +261,7 @@
     {
       "sc": "cay",
       "meta": "10:30 · ÇAY SAATİ",
-      "t": "Murat Bey önlüğünü katladı: \"Dilekçemi verdim {HITAP}. Demliği sana emanet ediyorum.\"",
+      "t": "Murat Bey önlüğünü katladı: \"{fade}Dilekçemi verdim {HITAP}.{/fade} Demliği sana emanet ediyorum.\"",
       "q": "Bir binada son kapanan yer çay ocağıdır. İlk unutulan da."
     }
   ]

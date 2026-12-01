@@ -107,15 +107,25 @@ describe('fireUlti genel', () => {
     expect(ultiSlow(as(s))).toBeNull();
     expect(ultiMagnet(as(s))).toBe(1);
   });
-  it('onaysız metin: tetikte ad/replik yok, yalnız nötr "ULTİ!" yazısı; say() çağrılmaz', () => {
-    expect(ULTI.approved).toBe(false);
+  it('tetik metni: onaylıysa persona repliği (say), art arda aynı satır yok; onaysızsa yalnız nötr "ULTİ!"', () => {
     for (const id of ['pinar', 'mahmut', 'ibo', 'serkan'] as const) {
-      const s = scene(id);
+      const s = scene(id, { start: 100 });
       expect(fireUlti(as(s)), id).toBe(true);
-      expect(s.said, id).toEqual([]);
-      expect(s.floats, id).toContain(ULTI.neutral.fire);
-      // kapalı ifade: hazır balonu da yok (onUltiReady GameScene'de; burada tetik metni)
       expect(s.emitted.some(([k, v]) => k === 'ulti' && v === true)).toBe(true);
+      if (!ULTI.approved) {
+        expect(s.said, id).toEqual([]);
+        expect(s.floats, id).toContain(ULTI.neutral.fire);
+        continue;
+      }
+      // rng sabit 0: tekrar önleme olmasa hep ilk satır gelirdi
+      for (let i = 0; i < 3; i++) {
+        run(s, ULTI.persona[id]!.dur + 0.2);
+        s.ultiBar.v = 100;
+        expect(fireUlti(as(s)), `${id} #${i + 2}`).toBe(true);
+      }
+      expect(s.said.length, id).toBe(4);
+      for (const t of s.said) expect(ULTI.persona[id]!.say, id).toContain(t);
+      for (let i = 1; i < s.said.length; i++) expect(s.said[i], `${id} #${i}`).not.toBe(s.said[i - 1]);
     }
   });
   it('headless (manual) modda hit-stop yok; gerçek modda ayarlı hitStop', () => {

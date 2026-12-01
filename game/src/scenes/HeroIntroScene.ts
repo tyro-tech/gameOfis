@@ -12,6 +12,7 @@ import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
 import { HERO_COL, heroBust } from '../ui/heroArt';
 import { effects, roleLine } from '../ui/persona-info';
+import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
 import { onConfirm } from '../ui/keys';
 
@@ -193,6 +194,30 @@ export class HeroIntroScene extends Phaser.Scene {
       k.add([...row, fx]);
       y += 18 + 26 + fx.height + 14;
       below.push(k);
+    }
+    const ud = ultiDesc(id);
+    if (ud) {
+      // ulti: ad (persona renginde) + ne yaptığı (düz işlev, data/ulti.json `desc`); kısa sürümde de
+      const un = this.add
+        .text(W / 2, y, `ULTİ · ${ud.name.toLocaleUpperCase('tr')}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '900',
+          color: col,
+        })
+        .setOrigin(0.5, 0);
+      const udT = this.add
+        .text(W / 2, un.y + un.height + 2, ud.desc, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '800',
+          color: COL.ink,
+          align: 'center',
+          wordWrap: { width: W - 40 },
+        })
+        .setOrigin(0.5, 0);
+      below.push(this.add.container(0, 0, [un, udT]).setAlpha(0));
+      y = udT.y + udT.height + 12;
     }
     {
       // alıntı balonu

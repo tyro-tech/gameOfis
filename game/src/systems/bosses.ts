@@ -160,13 +160,20 @@ export const BAND_DMG = 17;
 /** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
 export const M55_MAX = 35;
 
+/**
+ * İlk-kez ipucu `bossRing` (systems/hints.ts): büyüyen uyarı halkası (Bedo öfkeli mermi halkası, GM yarı can hafta
+ * sonu maili halkası) çizilmeye başladığı adımda (sayaç `TELL` eşiğini geçince). UIScene görülmüşse yok sayar.
+ */
+function ringTip(s: GameScene, was: number, now: number) {
+  if (was >= TELL && now < TELL) s.events?.emit('tip', 'bossRing');
+}
+
 /** Olay zaman çizelgesinden: boss'u ekran kenarında doğur, giriş kartı + slow-mo. */
 export function spawnBoss(s: GameScene, type: string, time: string, quote: string) {
   const e = s.spawnRing(type);
   s.slowmo = 1.6;
   s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
   s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
-  s.events.emit('tip', 'bossRing'); // ilk-kez ipucu (systems/hints.ts; UIScene kart kapanınca 1,2 sn sonra)
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');
   Haptic.heavy();
@@ -274,7 +281,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     }
     if (e.hp < e.maxhp * 0.5) {
       e.angry = true;
-      e.shotT! -= dt;
+      ringTip(s, e.shotT!, (e.shotT! -= dt));
       if (e.shotT! <= 0) {
         e.shotT = 2.6;
         for (let i = 0; i < 10; i++) {
@@ -353,7 +360,8 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     }
     // yarı canın altında: 12'li hafta sonu maili halkası (güdümsüz)
     if (e.hp < e.maxhp * 0.5) {
-      e.ringT = (e.ringT ?? 2) - dt;
+      const was = e.ringT ?? 2;
+      ringTip(s, was, (e.ringT = was - dt));
       if (e.ringT <= 0) {
         e.ringT = 6;
         for (let i = 0; i < 12; i++) {

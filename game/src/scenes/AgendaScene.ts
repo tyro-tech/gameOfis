@@ -12,6 +12,7 @@ import {
   pickCurses,
 } from '../systems/agenda';
 import { remember } from '../systems/gen';
+import { flagOf, hintSeen, hintText, type HintId } from '../systems/hints';
 import { Save } from '../systems/save';
 import { frame } from '../ui/frames';
 import { onBack } from '../ui/keys';
@@ -44,6 +45,8 @@ export class AgendaScene extends Phaser.Scene {
     ry: number;
   }[] = [];
   private done = false;
+  /** bu kartta gösterilen ilk-kez ipuçları (başlatınca görüldü sayılır) */
+  private tips: HintId[] = [];
 
   constructor() {
     super('Agenda');
@@ -54,6 +57,7 @@ export class AgendaScene extends Phaser.Scene {
     this.sel = 0;
     this.cards = [];
     this.done = false;
+    this.tips = [];
   }
 
   create() {
@@ -99,6 +103,20 @@ export class AgendaScene extends Phaser.Scene {
       grp.add(t);
       return t;
     };
+    // ilk-kez ipucu (R3, data/hints.json): gündem ve lanet için bu kartta tek satır, bir kez; yoksa 0 yükseklik
+    const tip = (id: HintId, x: number, y: number) => {
+      const s = hintSeen(sv.tips, id) ? null : hintText(id);
+      if (!s) return 0;
+      this.tips.push(id);
+      return (
+        txt(x, y, s, {
+          fontSize: Access.fs(13),
+          fontStyle: '800',
+          color: COL.postit,
+          wordWrap: { width: cw },
+        }).height + 6
+      );
+    };
     const kicker = txt(
       left,
       top,
@@ -140,6 +158,8 @@ export class AgendaScene extends Phaser.Scene {
     grp.addAt(frame(this, W / 2, y + bh / 2, cw, bh, 'dark'), 1);
     grp.add(noteIcon(this, left + pad, y + 16, 3));
     y += bh;
+    const at = tip('agenda', left, y + 8);
+    if (at) y += 8 + at - 6;
 
     if (hasCurse) {
       y += 18;
@@ -151,6 +171,7 @@ export class AgendaScene extends Phaser.Scene {
         color: COL.muted,
       }).setOrigin(1, 0);
       y += 22;
+      y += tip('curse', left, y);
       const roomy = H >= 700,
         cpad = roomy ? 15 : 12,
         gap = roomy ? 10 : 8;
@@ -259,6 +280,7 @@ export class AgendaScene extends Phaser.Scene {
     if (this.done) return;
     this.done = true;
     Save.data.curse = c?.id ?? null;
+    if (this.tips.length) (Save.data.tips ??= []).push(...this.tips.map(flagOf));
     if (c) Save.data.hist = remember(Save.data.hist ?? {}, 'curse', this.persona, c.id);
     Save.write();
     this.scene.start(this.next.scene, this.next.data);

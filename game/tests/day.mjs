@@ -935,6 +935,10 @@ try {
       persona,
     );
     await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    // HUD'daki ulti adı: Cenk onaylıysa personanın adı (data/ulti.json), değilse nötr "ULTİ"
+    const UL = JSON.parse(fs.readFileSync(path.join(gameDir, 'src/data/ulti.json'), 'utf8')),
+      want = (UL.approved && UL.persona[persona]?.approved !== false && UL.persona[persona]?.name) || 'ULTİ';
+    await pg.evaluate((w) => (window.__ultiWant = w), want);
     return pg.evaluate((persona) => {
       const G = window.__ofis.scene.getScene('Game'),
         p = G.p,
@@ -944,7 +948,7 @@ try {
       G.spawnT = 1e9;
       G.step(dt);
       if (!G.ultiBar) return { persona, none: true };
-      r.full = G.ultiBar.ready && G.ulti().name === 'ULTİ'; // onaysız metin: nötr ad
+      r.full = G.ultiBar.ready && G.ulti().name === window.__ultiWant; // onaylı ad (onaysızsa nötr ULTİ)
       const ring = (n, R, type = 'zombie') =>
         Array.from({ length: n }, (_, i) =>
           G.spawn(type, p.x + Math.cos((i / n) * 6.283) * R, p.y + 6 + Math.sin((i / n) * 6.283) * R),
@@ -1169,7 +1173,7 @@ try {
     }
     ok(
       u.full && u.fired && u.noSecond,
-      `${persona}: ?ulti=full dolu, nötr ad, ultiFire patlar, ikinci basış yok`,
+      `${persona}: ?ulti=full dolu, ulti adı doğru, ultiFire patlar, ikinci basış yok`,
     );
     ok(u.bossCap <= 0.08 + 1e-6, `${persona}: boss'a ulti hasarı ≤ %8 (${u.bossCap})`);
     ok(u.joy, `${persona}: joystick parmak kimliği, ikinci parmak ezmez, düğme alanı ölü bölge`);

@@ -14,6 +14,7 @@ import lose from './lose.json';
 import ed from './ed.json';
 import dossier from './dossier.json';
 import { knownTag } from '../systems/speech-ctx';
+import { plain } from '../systems/markup';
 import final from './final.json';
 import agendaData from './agenda.json';
 import nextfxData from './nextfx.json';
@@ -77,13 +78,13 @@ const panels = [
 
 describe('içerik kuralları', () => {
   it('balon satırları ≤42 karakter (var olan aşımlar yalnız azalabilir)', () => {
-    const long = bubbles.filter(([, s]) => [...s].length > 42);
+    const long = bubbles.filter(([, s]) => [...plain(s)].length > 42); // vurgu işaretleri sayılmaz
     expect(long.length).toBeLessThanOrEqual(LONG_BUBBLE_MAX);
     // hiçbir balon 70'i geçmesin
-    expect(bubbles.filter(([, s]) => [...s].length > 70)).toEqual([]);
+    expect(bubbles.filter(([, s]) => [...plain(s)].length > 70)).toEqual([]);
   });
   it('ara sahne panelleri ≤90 karakter (var olan aşımlar yalnız azalabilir)', () => {
-    expect(panels.filter(([, s]) => [...s].length > 90).length).toBeLessThanOrEqual(LONG_PANEL_MAX);
+    expect(panels.filter(([, s]) => [...plain(s)].length > 90).length).toBeLessThanOrEqual(LONG_PANEL_MAX);
   });
   it('marka / platform adı yok', () => {
     const BRAND =

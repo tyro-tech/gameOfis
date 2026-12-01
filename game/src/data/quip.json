@@ -554,7 +554,7 @@
       "Bitti. Neyse.",
       "Kazandım. Maili yarın okurum.",
       "Gitti. Takvimimde boşluk. Dokunmayın.",
-      "Bitti mi? Bitti. Neyse."
+      "Bitti mi? Bitti. {fade}Neyse.{/fade}"
     ],
     "late": ["17:30. Çantam 09:01'den beri hazır.", "Son yarım saat. Durumum: meşgul."],
     "cay": [

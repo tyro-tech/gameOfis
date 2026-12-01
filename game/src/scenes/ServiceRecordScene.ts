@@ -20,6 +20,7 @@ import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
 import { seenEvos } from '../systems/goals';
 import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
+import { faz1Text } from '../systems/hints';
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -213,11 +214,12 @@ export class ServiceRecordScene extends Phaser.Scene {
     y += 8;
 
     // --- Evrimler (R2.4): yalnız keşfedilenler (kayıt `evoSeen`; eski kayıtta boş); kalan tek kesik çizgili satır.
-    // Bölüm adı onaylı metin gelene kadar nötr "Evrimler".
+    // Bölüm adı ve kilitli satır onaylı metin (data/hints.json `sicilEvo`: "Onaylı Prosedürler"); onaysızken nötr.
     {
       const found = seenEvos(sv),
-        sy = y;
-      section('Evrimler');
+        sy = y,
+        F1 = faz1Text();
+      section(F1.sicilTitle);
       txt(left + cw - P, sy + 10, `${found.length}/${EVOS.length}`, {
         fontSize: '10px',
         fontStyle: '900',
@@ -241,7 +243,13 @@ export class ServiceRecordScene extends Phaser.Scene {
       const rest = EVOS.length - found.length;
       if (rest > 0) {
         add(dashRect(this.add.graphics(), left + P, y, iw, 30, 0x6b6478));
-        txt(left + P + 12, y + 8, `+${rest} keşfedilmedi`, {
+        if (F1.sicilLocked)
+          txt(left + P + iw - 12, y + 8, `+${rest}`, {
+            fontSize: '11px',
+            fontStyle: '900',
+            color: MUTED,
+          }).setOrigin(1, 0);
+        txt(left + P + 12, y + 8, F1.sicilLocked ?? `+${rest} keşfedilmedi`, {
           fontSize: '11px',
           fontStyle: '700',
           color: MUTED,

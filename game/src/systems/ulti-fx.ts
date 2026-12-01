@@ -11,6 +11,7 @@ import {
   nearestFirst,
   nearestPt,
   num,
+  pickFresh,
   rollbackHeal,
   timurSlow,
   ultiDef,
@@ -405,9 +406,10 @@ export function fireUlti(s: GameScene): boolean {
   s.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 90, T: 0.6, c: colN, under: true }); // kahramanın arkasında
   Haptic.heavy();
   Audio.sfx('evo');
-  const T = ultiText(s.persona);
-  if (T.approved && T.say.length) {
-    const line = T.say[Math.floor(s.rng.next() * T.say.length)];
+  const T = ultiText(s.persona),
+    line = T.approved ? pickFresh(T.say, saidOf(s), s.rng.next()) : null;
+  if (line) {
+    rememberSaid(s, line);
     s.say(p, line, readTime(line), 'hero');
   } else
     s.floatText(
@@ -419,6 +421,14 @@ export function fireUlti(s: GameScene): boolean {
     );
   s.events.emit('ulti', true);
   return true;
+}
+
+/** Ulti repliği hafızası (sahne başına): bir önceki satır art arda gelmez (3 satırlık listede kalan ikisinden rastgele). */
+const SAID = new WeakMap<object, string[]>();
+const saidOf = (s: object) => SAID.get(s) ?? [];
+function rememberSaid(s: object, line: string) {
+  const a = [...saidOf(s).filter((l) => l !== line), line];
+  SAID.set(s, a.slice(-1));
 }
 
 /** Ulti adımı (GameScene.step sonunda): süre, aktif etki, bitiş. `dt` gerçek, `frozen` ağır çekimde. */

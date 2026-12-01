@@ -40,6 +40,30 @@ export function ultiText(id: PersonaId, data = ULTI) {
   return { name: u.name ?? data.neutral.name, say: u.say ?? [], ready: u.ready ?? [], approved: true };
 }
 
+/**
+ * Ultinin oyuncuya anlatımı (Title persona kartı, HeroIntro cut-in'i, mola listesi): onaylı ad + tek satır düz işlev
+ * tanımı (`desc`, ≤ 40). Onaysızken ya da ad/desc yoksa null (gösterilmez).
+ */
+export function ultiDesc(id: PersonaId, data = ULTI): { name: string; desc: string } | null {
+  const t = ultiText(id, data),
+    d = data.persona[id]?.desc;
+  return t.approved && typeof d === 'string' && d.trim() ? { name: t.name, desc: d } : null;
+}
+
+/**
+ * Tekrarsız satır seçimi: son söylenen(ler) dışından seç; hepsi yakın zamanda söylendiyse yalnız en son söyleneni
+ * dışla (tek satırlık listede o satır). `recent` en yeni sonda; `r` [0, 1) rastgele (sahnede `rng.next()`).
+ */
+export function pickFresh(lines: readonly string[], recent: readonly string[], r: number): string | null {
+  if (!lines.length) return null;
+  let pool = lines.filter((l) => !recent.includes(l));
+  if (!pool.length) {
+    const last = recent[recent.length - 1];
+    pool = lines.length > 1 ? lines.filter((l) => l !== last) : [...lines];
+  }
+  return pool[Math.min(pool.length - 1, Math.floor(Math.max(0, r) * pool.length))] ?? null;
+}
+
 /** Devirme payı: kayan penceredeki toplam `inWin` iken bu devirmeden gelen (tavan çarpandan önce). */
 export const killFill = (xp: number, inWin: number) =>
   Math.max(0, Math.min(BAR.kill * xp, BAR.killCap - inWin));

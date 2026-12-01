@@ -15,6 +15,7 @@ import { ORDER, UNLOCK, freshUnlocks, isUnlocked, progress } from '../systems/un
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { HERO_COL, HERO_H, heroBust } from '../ui/heroArt';
 import { bars, effects, roleLine } from '../ui/persona-info';
+import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
 import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
 import { titleSettings } from '../ui/title-settings';
@@ -180,7 +181,7 @@ export class TitleScene extends Phaser.Scene {
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
     const PLATE = 50,
       BUBBLE = 54,
-      INFO = 54,
+      INFO = 72, // silah + etkiler, ulti satırı, Can/Hız
       THUMB = 32,
       midTop = top + 56,
       thumbY = btnY - 25 - 14 - THUMB,
@@ -434,6 +435,23 @@ export class TitleScene extends Phaser.Scene {
           const lw = widths[ln] - (ln || one ? 8 : 12);
           info.add(this.add.container(Math.round(cx - lw / 2), ly, weap[ln]));
           ly += 17;
+        }
+        // ulti: "ULTİ: <ad> — <ne yapar>" (onaylı ad + düz işlev, data/ulti.json `desc`); tek satıra sığmazsa ad
+        // ve açıklama ayrı satırda (kelime kaydırması açıklamanın son kelimesini yalnız bırakıyordu)
+        const ud = ultiDesc(pg.id);
+        if (ud) {
+          const ut = this.add
+            .text(cx, ly - 8, `ULTİ: ${ud.name} — ${ud.desc}`, {
+              fontFamily: FONT_BODY,
+              fontSize: '12px',
+              fontStyle: '800',
+              color: col,
+              align: 'center',
+            })
+            .setOrigin(0.5, 0);
+          if (ut.width > W - 24) ut.setText(`ULTİ: ${ud.name}\n${ud.desc}`);
+          info.add(ut);
+          ly += ut.height + 2;
         }
         // Can / Hız çubukları
         const b = bars(P),

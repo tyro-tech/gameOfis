@@ -2,11 +2,11 @@
  * İlk-kez ipuçları ALTYAPISI (R3, docs/ux/faz1-cards-hints-retry.md R3.1): tek yuva, tek kuyruk.
  * Saf: sahne bilmez; UIScene her kare `tick` çağırır, dönen metni/alfayı çizer, `flag` gelince kayda yazar.
  *
- * Metin kuralı: ipucu metinleri onaysız repoya girmez (repo public; taslak `docs/production/approvals/faz1-lines.json`,
- * gitignore). `data/hints.json` `approved: false` iken `hintText` her kimlik için null döner: ipucu hiç gösterilmez.
- * Cenk onaylayınca: onaylı metinleri `text: { <HintId>: "…" }` olarak ekle + `approved: true` (kapı testi
- * `hints-approval.qa.test.ts`). İstisna: ulti hazır ipucu mevcut nötr sistem satırıdır ("Çubuk doldu. Düğmeye bas."),
- * çağıran metni kendisi verir.
+ * Metin kuralı: ipucu metinleri onaysız repoya girmez (repo public). Metinler Cenk onaylı (2026-12-01,
+ * `docs/production/approvals/2026-12-01-faz1-lines.md`): `data/hints.json` `text: { <HintId>: "…" }` + `approved: true`
+ * (kapı testi `hints-approval.qa.test.ts`). `approved: false` yapılırsa `hintText` null döner: ipucu gösterilmez.
+ * `curse`/`agenda` Mesai Kartında (AgendaScene) tek satır olarak gösterilir ve orada görüldü sayılır.
+ * Aynı dosyada Faz 1 sistem metinleri (`faz1Text`): Sicil evrim bölümü, tutanak sonraki hedef şablonları, tekrar düğmesi.
  */
 import HINTS_ from '../data/hints.json';
 
@@ -16,8 +16,34 @@ export interface HintData {
   approved: boolean;
   /** onaylı metinler (yalnız approved: true iken) */
   text?: Partial<Record<HintId, string>>;
+  /** Sicil evrim bölümü: başlık + keşfedilmemiş tarif satırı */
+  sicilEvo?: { title?: string; locked?: string };
+  /** tutanak "sonraki hedef" şablonları, `{x}` = ad (systems/goals.ts nextGoal türü) */
+  nextGoal?: Partial<Record<'unlock' | 'evo' | 'sicil', string>>;
+  /** kayıpta birincil düğme etiketi */
+  retry?: string;
 }
 export const HINTS = HINTS_ as HintData;
+
+/** Faz 1 sistem metinleri (onaylıysa veriden, değilse nötr). UIScene tutanağı `nextGoal`/`retry`'ı buradan okur. */
+export function faz1Text(d: HintData = HINTS) {
+  const ok = d.approved === true,
+    s = (v: string | undefined, n: string) => (ok && typeof v === 'string' && v.trim() ? v : n);
+  return {
+    sicilTitle: s(d.sicilEvo?.title, 'Evrimler'),
+    sicilLocked: ok && d.sicilEvo?.locked?.trim() ? d.sicilEvo.locked : null,
+    retry: s(d.retry, 'Aynı gün tekrar'),
+    /**
+     * Sonraki hedef satırı: `kind` systems/goals.ts `Goal.kind` (evo, unlock; evos ve record Sicil şablonunu kullanır),
+     * `x` hedefin adı. Onaysız ya da şablon yoksa null (çağıran nötr metnini kullanır).
+     */
+    goal: (kind: 'evo' | 'unlock' | 'evos' | 'record', x: string) => {
+      const k = kind === 'evos' || kind === 'record' ? 'sicil' : kind,
+        t = ok ? d.nextGoal?.[k] : undefined;
+      return typeof t === 'string' && t.includes('{x}') ? t.replace('{x}', x) : null;
+    },
+  };
+}
 
 /** kayıttaki bayrak (`Save.data.tips`); ultiReady eski kayıtlarla uyum için 'ulti' */
 export const flagOf = (id: HintId) => (id === 'ultiReady' ? 'ulti' : id);

@@ -1,6 +1,6 @@
 {
-  "_": "Ulti çubuğu ve persona ultileri (Kart T5). Sayılar: docs/design/ulti-and-choices.md (Bedo). Burada yalnız sayılar ve nötr sistem metni (neutral) durur: onaysız mizah metni repoya girmez. Cenk'in onayladığı ad/balonlar persona girdisine name/say/ready olarak eklenir ve approved: true yapılır (persona başına approved: false ile tek tek kapatılabilir). approved false iken ya da metin yokken oyunda nötr ad (ULTİ), hazır balonu ve ulti repliği yok. Tanımı olmayan personada ulti yok (çubuk/düğme gizli). On persona tanımlı: A dalgası (T5) pinar, mahmut, ibo, serkan; B dalgası (T9) hale, huseyin, erhan, mehmet, timur, nuri.",
-  "approved": false,
+  "_": "Ulti çubuğu ve persona ultileri (Kart T5/T9). Sayılar: docs/design/ulti-and-choices.md (Bedo). Persona metinleri (name/say/ready) Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-ulti-and-choices.md); desc düz işlev tanımı, espri değil (Cenk 2026-12-01: oyuncu ultinin ne yaptığını bilsin; sayılar bu dosyadan, değişirse desc de). approved:false (global ya da persona) nötr ULTİ'ye döner. Tanımı olmayan personada ulti yok.",
+  "approved": true,
   "neutral": {
     "name": "ULTİ",
     "fire": "ULTİ!"
@@ -28,11 +28,27 @@
   },
   "persona": {
     "pinar": {
+      "name": "Mesai Dışı",
+      "desc": "Zaman yavaşlar, sen tam hızdasın.",
+      "say": [
+        "Sizin için mesai. Benim için 18:01.",
+        "Sınır koydum. Zaman da uydu.",
+        "POV: mesai bitti, kimse haberdar değil."
+      ],
+      "ready": ["Sınırlarım şarj oldu. Haberiniz olsun.", "Çıkış saatim hazır. Saat hâlâ değil."],
       "dur": 5,
       "slow": 0.25,
       "bossSlow": 0.6
     },
     "mahmut": {
+      "name": "Emekli Dilekçesi",
+      "desc": "3 sn dokunulmaz, yakındakileri iter.",
+      "say": [
+        "Dilekçem işleme alındı. Bana dokunulmaz.",
+        "Islak imzalı. Faksla da geçtim.",
+        "Kıdem tazminatı. Mesafe olarak."
+      ],
+      "ready": ["Dilekçe hazır. Faks ısınıyor.", "Ben söylemiştim. Dilekçe çantada."],
       "dur": 3,
       "r": 90,
       "push": 80,
@@ -42,6 +58,14 @@
       "fill": 1.2
     },
     "ibo": {
+      "name": "Yedekten Dön",
+      "desc": "Son 5 sn hasarı geri al, çevre donar.",
+      "say": [
+        "Yedekten döndüm. On saniye yaşanmadı.",
+        "Önceki sürüme döndüm. Daha iyiydi.",
+        "Geri aldım. Dokümantasyonu yok."
+      ],
+      "ready": ["Yedek alındı. Bozabilirsiniz.", "Restore noktası hazır. Dokunmayın."],
       "dur": 1.5,
       "window": 5,
       "healMin": 0.1,
@@ -53,6 +77,14 @@
       "fill": 1.35
     },
     "serkan": {
+      "name": "Ben Ayarlarım",
+      "desc": "Düşmanları bir noktaya çeker, patlatır.",
+      "say": [
+        "Toplantıyı ayarladım abi. Gündem: siz.",
+        "Davet attım abi. Katılım zorunlu.",
+        "Hallederiz abi. Hepinizi aynı anda."
+      ],
+      "ready": ["Abi bir oda buldum. Toplantı hazır.", "Takvim boş abi. Doldurmamız lazım."],
       "dur": 1.2,
       "ahead": 60,
       "r": 110,
@@ -64,6 +96,14 @@
       "fill": 0.9
     },
     "hale": {
+      "name": "Uçak Modu",
+      "desc": "Bildirimleri siler, kalanlar sersemler.",
+      "say": [
+        "Uçak modu. İniş saati: 18:00.",
+        "Bildirimler sustu. Ben zaten susuyordum.",
+        "Kapsama alanı dışındayım. {fade}Neyse.{/fade}"
+      ],
+      "ready": ["Uçak modu hazır. Kemerler bağlı.", "Kaçış hazır. Neyse, bekleyeyim."],
       "dur": 2.5,
       "max": 40,
       "stun": 2.5,
@@ -72,6 +112,14 @@
       "fill": 1.2
     },
     "huseyin": {
+      "name": "Toplu Duyuru",
+      "desc": "Zincir vurur, işaretliler %25 fazla yer.",
+      "say": [
+        "Tüm birimlere. Bilginize.",
+        "Son mailimde belirttiğim üzere: hepiniz.",
+        "Duyurudur. Okumamak mazeret değil."
+      ],
+      "ready": ["Duyuru taslağı hazır. CC listesi uzun.", "Herkese yazacağım. Tutanak da tutun."],
       "dur": 5,
       "n": 25,
       "dmg": 0.5,
@@ -79,6 +127,14 @@
       "mark": 0.25
     },
     "erhan": {
+      "name": "Fırtına Uyarısı",
+      "desc": "Önündeki mermileri siler, düşmanı iter.",
+      "say": [
+        "Uyarmıştım. Lodos geldi.",
+        "Lodos esti. Kâğıtlar uçtu, siz de.",
+        "Fırtına uyarısı. Kimse dinlemedi yine."
+      ],
+      "ready": ["Barometre düşüyor. Hazırım.", "Hava bozacak. Deploy etmeyin."],
       "dur": 1,
       "push": 120,
       "dmg": 0.3,
@@ -86,6 +142,14 @@
       "autoBullets": 6
     },
     "mehmet": {
+      "name": "Gizli Görev",
+      "desc": "3 kopya düşmanı oyalar, sonra patlar.",
+      "say": [
+        "Beni görmediniz. Kayda geçti.",
+        "Kopyalar sahada. Asıl nüsha bende.",
+        "Denetim başladı. Denetçi görünmez."
+      ],
+      "ready": ["Dosya hazır. Kimse sormasın.", "Gizli görev geldi. Okuyunca imha."],
       "dur": 4,
       "side": 60,
       "touch": 0.25,
@@ -96,6 +160,10 @@
       "alpha": 0.35
     },
     "timur": {
+      "name": "Sükûnet",
+      "desc": "Durursan zaman neredeyse durur; yürüme.",
+      "say": ["Dur. Zaman da durur.", "Acele eden bekler. Şimdi bekleyin.", "Ben durdum. Ofis de durdu."],
+      "ready": ["Sükûnet hazır. Acele yok.", "Nefes al. Sonra hiçbir şey yapma."],
       "dur": 5,
       "still": 5,
       "slow": 0.1,
@@ -105,6 +173,14 @@
       "moveMax": 0.5
     },
     "nuri": {
+      "name": "İltifat Molası",
+      "desc": "En güçlü 12 düşman 6 sn senin tarafında.",
+      "say": [
+        "Kahve benden. Sadakat sizden.",
+        "Bir iltifat, bir kahve. Taraf değişti.",
+        "Hayran kulübüne hoş geldiniz."
+      ],
+      "ready": ["Karizma dolu. Bir kahveye davet var.", "Saçım hazır. Kahve de."],
       "dur": 6,
       "r": 100,
       "n": 12,

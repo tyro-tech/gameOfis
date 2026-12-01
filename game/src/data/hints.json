@@ -1,3 +1,22 @@
 {
-  "approved": false
+  "_": "İlk-kez ipuçları ve Faz 1 sistem metinleri (R2–R4). Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-faz1-lines.md). text: systems/hints.ts hintText (curse/agenda Mesai Kartında tek satır). sicilEvo: Sicil evrim bölümü. nextGoal: tutanak sonraki hedef şablonları ({x} = ad). retry: kayıpta birincil düğme. approved:false yapılırsa hepsi nötr/kapalı.",
+  "approved": true,
+  "text": {
+    "evoCandidate": "Silah 4. seviye + eşi pasif: evrim.",
+    "curse": "Lanet isteğe bağlı. Prim de öyle.",
+    "agenda": "Gündem her sabah değişir. Kural da.",
+    "bossRing": "Halka büyüyor. İçinde kalan katılımcı.",
+    "ultiReady": "Çubuk doldu. Ulti hazır, sağ altta.",
+    "choice": "Lafı kesmek hızlı. Dinlemek bilgi verir."
+  },
+  "sicilEvo": {
+    "title": "Onaylı Prosedürler",
+    "locked": "? + ? · Onay bekliyor."
+  },
+  "nextGoal": {
+    "unlock": "Sonraki hedef: {x}. Kadro onay bekliyor.",
+    "evo": "Sonraki hedef: {x}. Tek imza eksik.",
+    "sicil": "Sonraki hedef: {x}. Sicil'de yeri boş."
+  },
+  "retry": "Aynı Gün Tekrar"
 }

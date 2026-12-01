@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ULTI } from '../data';
 import { PACE } from './meta';
+import { plain } from './markup';
 import {
   UltiBar,
   allyPick,
@@ -15,6 +16,7 @@ import {
   markBonus,
   nearestFirst,
   nearestPt,
+  pickFresh,
   rollbackHeal,
   timurSlow,
   ultiText,
@@ -294,14 +296,18 @@ describe('metin onayı', () => {
       expect(ULTI.persona[id]!.dur).toBeGreaterThan(0);
     }
   });
-  it('repoda onaysız metin yok: yalnız sayılar + nötr sistem metni', () => {
-    expect(ULTI.approved).toBe(false); // Cenk onayı gelince metin eklenir ve true (game/CLAUDE.md)
-    for (const u of Object.values(ULTI.persona)) {
-      expect(u.name).toBeUndefined();
-      expect(u.say).toBeUndefined();
-      expect(u.ready).toBeUndefined();
+  it('metin onaylı (Cenk 2026-12-01): her personada ad, açıklama, replik ve hazır balonu; onaysızsa nötr', () => {
+    if (!ULTI.approved) {
+      expect(ultiText('pinar')).toMatchObject({ name: 'ULTİ', say: [], ready: [], approved: false });
+      return;
     }
-    expect(ultiText('pinar')).toMatchObject({ name: 'ULTİ', say: [], ready: [], approved: false });
+    for (const u of Object.values(ULTI.persona)) {
+      expect(u.name).toBeTruthy();
+      expect(u.desc).toBeTruthy();
+      expect(u.say?.length).toBeGreaterThan(0);
+      expect(u.ready?.length).toBeGreaterThan(0);
+    }
+    expect(ultiText('pinar')).toMatchObject({ name: 'Mesai Dışı', approved: true });
   });
   it('onay bayrağı: true + metin varsa metin, persona approved: false tek tek kapatır', () => {
     const def = { ...ULTI.persona.pinar!, name: 'Ad', say: ['a'], ready: ['b'] },
@@ -313,7 +319,30 @@ describe('metin onayı', () => {
   it('satır uzunlukları: ad ≤ 18, balon ≤ 40 karakter', () => {
     for (const u of Object.values(ULTI.persona)) {
       expect((u.name ?? '').length).toBeLessThanOrEqual(18);
-      for (const t of [...(u.say ?? []), ...(u.ready ?? [])]) expect(t.length).toBeLessThanOrEqual(40);
+      for (const t of [...(u.say ?? []), ...(u.ready ?? [])]) expect(plain(t).length).toBeLessThanOrEqual(40); // işaretler sayılmaz
+    }
+  });
+});
+
+describe('pickFresh (ulti repliği tekrar önleme)', () => {
+  const L = ['a', 'b', 'c'];
+  it('yakın zamanda söyleneni seçmez', () => {
+    for (const r of [0, 0.4, 0.99]) expect(pickFresh(L, ['a'], r)).not.toBe('a');
+    expect(pickFresh(L, ['a', 'b'], 0.5)).toBe('c');
+  });
+  it('hepsi söylendiyse yalnız en sonuncuyu dışlar; tek satırda o satır; boşta null', () => {
+    for (const r of [0, 0.5, 0.99]) expect(pickFresh(L, ['b', 'c', 'a'], r)).not.toBe('a');
+    expect(pickFresh(['x'], ['x'], 0.3)).toBe('x');
+    expect(pickFresh([], [], 0.3)).toBeNull();
+  });
+  it('art arda 50 seçimde aynı satır iki kez üst üste gelmez', () => {
+    let last: string[] = [];
+    let prev = '';
+    for (let i = 0; i < 50; i++) {
+      const t = pickFresh(L, last, (i * 0.37) % 1)!;
+      expect(t).not.toBe(prev);
+      prev = t;
+      last = [t];
     }
   });
 });
