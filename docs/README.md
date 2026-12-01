@@ -19,6 +19,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [card-metrics.md](design/card-metrics.md) | Terfi kartı teklif/seçim ve evrim oranı ölçümü (bot) | game-designer | draft |
 | [faz2-systems.md](design/faz2-systems.md) | Faz 2 sistemleri R8–R13: takaslı pasif, departman bonusu, Tadil, Özlük v1, Öğle Arası, boss maddesi (sayılar) | game-designer | draft |
 | [office-bugs.md](design/office-bugs.md) | Ofis böcekleri: 5 insansı yaratık, fitne mekaniği, doğuş günleri, replik tetikleri, metin anahtarları | game-designer | draft |
+| [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
