@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.resolve(here, '../..'),
-  log = path.join(root, '.office', 'events.ndjson'),
+  // OFFICE_LOG: testler gerçek ofis kaydını kirletmesin diye ayrı dosya
+  log = process.env.OFFICE_LOG || path.join(root, '.office', 'events.ndjson'),
   PORT = Number(process.env.OFFICE_PORT || 4321),
   REPLAY = 800;
 

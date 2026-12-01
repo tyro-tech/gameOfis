@@ -68,6 +68,8 @@ process.stdin.on('end', () => {
     // CEO planı (uygulamanın görev listesi aracı): görev panosuna
     if (Array.isArray(ti.items)) ev.plan = ti.items.map((i) => ({ c: short(i.content, 70), s: i.status }));
     if (ti.advance) ev.advance = true;
+    if (Array.isArray(ti.done)) ev.done = ti.done;
+    if (typeof ti.start === 'number') ev.start = ti.start;
     // alt ajan bitti: son mesajından kısa özet (balon)
     if (h.hook_event_name === 'SubagentStop' && h.agent_transcript_path)
       ev.summary = lastText(h.agent_transcript_path);

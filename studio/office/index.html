@@ -1218,12 +1218,23 @@
             if (e.plan) {
               plan = e.plan;
               renderPlan();
-            } else if (e.advance && plan.length) {
-              const i = plan.findIndex((x) => x.s === 'in_progress');
-              if (i >= 0) {
-                plan[i].s = 'completed';
-                if (plan[i + 1]) plan[i + 1].s = 'in_progress';
+            } else if (plan.length && (e.advance || e.done || e.start)) {
+              // plan güncellemesi: advance (sıradakine geç) ya da done:[1-tabanlı] / start:n
+              const cur = plan.findIndex((x) => x.s === 'in_progress');
+              if (e.advance && cur >= 0) {
+                plan[cur].s = 'completed';
+                if (plan[cur + 1]) plan[cur + 1].s = 'in_progress';
               }
+              for (const n of e.done || []) if (plan[n - 1]) plan[n - 1].s = 'completed';
+              if (e.start && plan[e.start - 1]) {
+                for (const x of plan) if (x.s === 'in_progress') x.s = 'pending';
+                plan[e.start - 1].s = 'in_progress';
+              }
+              renderPlan();
+            }
+            if (/wrap_up/.test(e.tool || '') && plan.length) {
+              // tur bitti: plan kapanır
+              for (const x of plan) x.s = 'completed';
               renderPlan();
             }
             const a = activity(e);

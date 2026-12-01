@@ -37,5 +37,7 @@ else {
   process.exit(1);
 }
 ev.t = Date.now();
-fs.mkdirSync(path.join(root, '.office'), { recursive: true });
-fs.appendFileSync(path.join(root, '.office', 'events.ndjson'), JSON.stringify(ev) + '\n');
+// OFFICE_LOG: testler gerçek ofis kaydını kirletmesin diye ayrı dosya
+const log = process.env.OFFICE_LOG || path.join(root, '.office', 'events.ndjson');
+fs.mkdirSync(path.dirname(log), { recursive: true });
+fs.appendFileSync(log, JSON.stringify(ev) + '\n');
