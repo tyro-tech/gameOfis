@@ -198,10 +198,27 @@ const ls = {
  * Mesai hızı. Oyun saati hep 900 sn (09:00–18:00, olaylar ve boss'lar aynı saatte); gerçek süre hızla kısalır:
  * tam mesai ×1,5 = 10 dk, kısa mesai ×3 = 5 dk. Daha kısa sürede aynı ilerleme için XP artar, boss canı ve
  * düşman dalgasının büyümesi azalır. (Eskiden tam mesai ×1 = 15 dk idi; Cenk 2026-11-29: "kimse 15 dk oynamaz".)
+ * `ultiFill`: ulti çubuğu dolum çarpanı (docs/design/ulti-and-choices.md §1; systems/ulti.ts).
  */
 export const PACE = {
-  full: { scale: 1.5, xp: 1.55, bossHp: 0.9, waveDiv: 140, pay: 1, label: '⏱ Tam mesai · 10 dk' },
-  quick: { scale: 3, xp: 3.2, bossHp: 0.6, waveDiv: 170, pay: 0.5, label: '⏱ Kısa mesai · 5 dk' },
+  full: {
+    scale: 1.5,
+    xp: 1.55,
+    bossHp: 0.9,
+    waveDiv: 140,
+    pay: 1,
+    ultiFill: 1.45,
+    label: '⏱ Tam mesai · 10 dk',
+  },
+  quick: {
+    scale: 3,
+    xp: 3.2,
+    bossHp: 0.6,
+    waveDiv: 170,
+    pay: 0.5,
+    ultiFill: 1,
+    label: '⏱ Kısa mesai · 5 dk',
+  },
 } as const;
 export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
 

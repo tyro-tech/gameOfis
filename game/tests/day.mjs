@@ -920,6 +920,144 @@ try {
     `ses efektleri çalındı (${NEED_SFX.map((k) => k + ':' + (snd[k] ?? 0)).join(' ')})`,
   );
 
+  // --- Ulti (Kart T5): çubuk, 4 persona ultisi, boss tavanı, joystick parmak kimliği, ultisi olmayan persona ---
+  const ultiRun = async (persona) => {
+    await freshTitle();
+    await pg.evaluate(
+      (persona) =>
+        window.__ofis.scene
+          .getScene('Title')
+          .scene.start('Game', { persona, seed: 61, manual: true, ultiFull: true }),
+      persona,
+    );
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    return pg.evaluate((persona) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        p = G.p,
+        dt = 1 / 20,
+        r = { persona };
+      G.w = {};
+      G.spawnT = 1e9;
+      G.step(dt);
+      if (!G.ultiBar) return { persona, none: true };
+      r.full = G.ultiBar.ready && G.ulti().name === 'ULTİ'; // onaysız metin: nötr ad
+      const ring = (n, R, type = 'zombie') =>
+        Array.from({ length: n }, (_, i) =>
+          G.spawn(type, p.x + Math.cos((i / n) * 6.283) * R, p.y + 6 + Math.sin((i / n) * 6.283) * R),
+        );
+      // boss yakında (Pınar'da uzakta: yavaşlama ölçümü temas hasarıyla bozulmasın); spawn bosses'a ekler
+      const boss = G.spawn('gm', p.x + (persona === 'pinar' ? 220 : 30), p.y + 10);
+      const bossHp0 = boss.hp;
+      if (persona === 'pinar') {
+        const zs = ring(6, 150),
+          d0 = zs.map((e) => Math.hypot(e.x - p.x, e.y - p.y)),
+          t0 = G.t;
+        for (let i = 0; i < 10; i++) G.step(dt);
+        const normalT = G.t - t0,
+          normalMove = zs.reduce((s, e, i) => s + d0[i] - Math.hypot(e.x - p.x, e.y - p.y), 0);
+        r.fired = G.ultiFire();
+        r.slowOn = G.ultiSlowOn();
+        const d1 = zs.map((e) => Math.hypot(e.x - p.x, e.y - p.y)),
+          t1 = G.t,
+          x0 = p.x;
+        for (let i = 0; i < 10; i++) {
+          G.joy = { ox: 0, oy: 0, x: 60, y: 0 };
+          G.step(dt);
+        }
+        G.joy = null;
+        const slowMove = zs.reduce((s, e, i) => s + d1[i] - Math.hypot(e.x - p.x, e.y - p.y), 0);
+        r.clock = +((G.t - t1) / normalT).toFixed(2);
+        r.enemy = +(Math.abs(slowMove) / Math.max(1e-6, Math.abs(normalMove))).toFixed(2);
+        r.heroMoved = Math.round(p.x - x0);
+        for (let i = 0; i < 80; i++) {
+          p.hp = p.maxHp;
+          G.step(dt);
+        }
+        r.after = G.ultiSlowOn() === false && G.ultiBar.active === 0 && G.ultiBar.v < 5;
+      } else if (persona === 'mahmut') {
+        const zs = ring(6, 40);
+        r.fired = G.ultiFire();
+        r.pushed = zs.every((e) => e.dead || Math.hypot(e.x - p.x, e.y - p.y) > 100);
+        r.stunned = zs.every((e) => e.dead || e.stun > 0.5);
+        const h0 = p.hp;
+        G.damagePlayer(40, 'zombie');
+        r.shield = p.hp === h0;
+        for (let i = 0; i < 70; i++) G.step(dt);
+        G.damagePlayer(10, 'zombie');
+        r.shieldEnds = p.hp < h0;
+      } else if (persona === 'ibo') {
+        const zs = ring(5, 60);
+        for (let i = 0; i < 3; i++) G.damagePlayer(10, 'zombie');
+        const lost = p.maxHp - p.hp,
+          h0 = p.hp;
+        r.fired = G.ultiFire();
+        r.healed = +((p.hp - h0) / lost).toFixed(2);
+        r.frozen = zs.every((e) => e.dead || e.stun > 1);
+        r.bossFree = !(boss.stun > 0);
+      } else if (persona === 'serkan') {
+        p.dx = 1;
+        p.dy = 0;
+        const zs = ring(8, 50).map((e) => ((e.x += 60), e));
+        zs.forEach((e) => (e.hp = e.maxhp * 0.6)); // patlama %70 maxHp: yaralı olanları devirir
+        r.fired = G.ultiFire();
+        for (let i = 0; i < 30; i++) G.step(dt);
+        r.killed = zs.filter((e) => e.dead).length;
+        r.ptCleared = G.ultiPt === null && G.ultiBar.active === 0;
+      }
+      r.bossCap = +((bossHp0 - boss.hp) / boss.maxhp).toFixed(3);
+      r.bossDmg = G.ultiBar.bossDmg;
+      // ikinci basış: çubuk boş, ulti harcanmaz
+      r.noSecond = !G.canPressUlti();
+      // joystick parmak kimliği (docs/ux/ulti-and-choices.md §2)
+      G.joy = null;
+      G.choosing = false;
+      const ev = (t, id, x, y) => G.input.emit(t, { id, x: x * devicePixelRatio, y: y * devicePixelRatio });
+      ev('pointerdown', 1, 100, 400);
+      ev('pointerdown', 2, 300, 700);
+      ev('pointermove', 2, 380, 760);
+      const second = G.joy?.id === 1 && G.joy.x === 100;
+      ev('pointerup', 2, 380, 760);
+      const keep = G.joy?.id === 1;
+      ev('pointerup', 1, 100, 400);
+      G.ultiZone = { x: 300, y: 700, w: 80, h: 80 };
+      ev('pointerdown', 3, 340, 740);
+      r.joy = second && keep && G.joy === null;
+      G.ultiZone = null;
+      return r;
+    }, persona);
+  };
+  for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan', 'hale']) {
+    const u = await ultiRun(persona);
+    console.log('ulti', JSON.stringify(u));
+    if (persona === 'hale') {
+      ok(u.none, 'ultisi tanımsız persona: çubuk/düğme yok (hale)');
+      continue;
+    }
+    ok(
+      u.full && u.fired && u.noSecond,
+      `${persona}: ?ulti=full dolu, nötr ad, ultiFire patlar, ikinci basış yok`,
+    );
+    ok(u.bossCap <= 0.08 + 1e-6, `${persona}: boss'a ulti hasarı ≤ %8 (${u.bossCap})`);
+    ok(u.joy, `${persona}: joystick parmak kimliği, ikinci parmak ezmez, düğme alanı ölü bölge`);
+    if (persona === 'pinar')
+      ok(
+        u.slowOn && u.clock < 0.45 && u.enemy < 0.5 && u.heroMoved > 25 && u.after,
+        `pinar: dünya yavaş (saat ×${u.clock}, düşman ×${u.enemy}), kahraman tam hız (${u.heroMoved} px), 4 sn sonra biter`,
+      );
+    if (persona === 'mahmut')
+      ok(
+        u.pushed && u.stunned && u.shield && u.shieldEnds,
+        `mahmut: halka iter + sersemletir, 3 sn dokunulmaz, sonra hasar alır`,
+      );
+    if (persona === 'ibo')
+      ok(
+        u.healed >= 0.95 && u.frozen && u.bossFree,
+        `ibo: son 5 sn hasarı geri (${u.healed}), çevre donar, boss donmaz`,
+      );
+    if (persona === 'serkan')
+      ok(u.killed >= 6 && u.ptCleared, `serkan: toplayıp patlatır (${u.killed}/8 devrildi)`);
+  }
+
   // --- Dilim 6: meta döngü ---
   await freshTitle();
   await pg.evaluate(() =>
@@ -1067,12 +1205,24 @@ try {
     await wait(400);
     const b = U.bannerBox.getBounds();
     // CSS piksel karşılaştırması (tuval cihaz çözünürlüğünde, UI kamerası DPR yakınlaştırmalı)
-    return { clockY: Math.round(U.clock.y), bannerBottom: Math.round(b.bottom), H: window.innerHeight };
+    // ulti düğmesi görünürken bildirim onun üstüne çıkar (docs/ux/ulti-and-choices.md §2: alt kenar H − sa − 96)
+    const btn = !!U.ubtn?.c.visible,
+      bb = U.ubtn?.c.getBounds();
+    return {
+      clockY: Math.round(U.clock.y),
+      bannerBottom: Math.round(b.bottom),
+      H: window.innerHeight,
+      lift: btn ? 96 - 18 : 0,
+      clear: !btn || b.bottom <= bb.top,
+    };
   });
-  ok(
-    sa.clockY === 4 + 47 && sa.bannerBottom <= sa.H - 34 && sa.bannerBottom >= sa.H - 34 - 30,
-    `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın üstünde (${sa.bannerBottom} ≤ ${sa.H - 34})`,
-  );
+  {
+    const top = sa.H - 34 - sa.lift;
+    ok(
+      sa.clockY === 4 + 47 && sa.bannerBottom <= top && sa.bannerBottom >= top - 30 && sa.clear,
+      `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın ve ulti düğmesinin üstünde (${sa.bannerBottom} ≤ ${top})`,
+    );
+  }
 
   // Regresyon (T2 "Bedo donması"): adımın süzgecinden sonra ölen öfkeli Bedo bir sonraki çizimde
   // anims=undefined okuyup döngüyü durduruyordu. Öldür, çizimin sürdüğünü (kare sayacı ilerliyor) doğrula.

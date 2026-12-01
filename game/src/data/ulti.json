@@ -1,0 +1,64 @@
+{
+  "_": "Ulti çubuğu ve persona ultileri (Kart T5). Sayılar: docs/design/ulti-and-choices.md (Bedo). Burada yalnız sayılar ve nötr sistem metni (neutral) durur: onaysız mizah metni repoya girmez. Cenk'in onayladığı ad/balonlar persona girdisine name/say/ready olarak eklenir ve approved: true yapılır (persona başına approved: false ile tek tek kapatılabilir). approved false iken ya da metin yokken oyunda nötr ad (ULTİ), hazır balonu ve ulti repliği yok. Tanımı olmayan personada ulti yok (çubuk/düğme gizli; B dalgası T9).",
+  "approved": false,
+  "neutral": {
+    "name": "ULTİ",
+    "fire": "ULTİ!"
+  },
+  "bar": {
+    "start": 20,
+    "kill": 0.1,
+    "killCap": 2.5,
+    "bossPer1": 0.5,
+    "bossCap": 20,
+    "bossKill": 15,
+    "hurt": 0.3,
+    "hurtCap": 6,
+    "base": 0.05,
+    "bossDmgCap": 0.08,
+    "debounce": 0.15,
+    "hitStop": 80
+  },
+  "auto": {
+    "r": 90,
+    "n": 12,
+    "hp": 0.35,
+    "wait": 8,
+    "afterBoss": 0.5
+  },
+  "persona": {
+    "pinar": {
+      "dur": 4,
+      "slow": 0.35,
+      "bossSlow": 0.6
+    },
+    "mahmut": {
+      "dur": 3,
+      "r": 90,
+      "push": 80,
+      "dmg": 0.4,
+      "stun": 1,
+      "boss": 0.04
+    },
+    "ibo": {
+      "dur": 1.5,
+      "window": 5,
+      "healMin": 0.1,
+      "healMax": 0.4,
+      "r": 110,
+      "freeze": 1.5,
+      "hurtFill": 1.5,
+      "autoLoss": 0.2
+    },
+    "serkan": {
+      "dur": 1.2,
+      "ahead": 60,
+      "r": 140,
+      "pull": 220,
+      "blastR": 70,
+      "dmg": 0.7,
+      "magnet": 3,
+      "boss": 0.05
+    }
+  }
+}

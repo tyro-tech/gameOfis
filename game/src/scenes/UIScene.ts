@@ -38,7 +38,8 @@ import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { curseDot, noteIcon, todayBlock, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
-import { perfRow, soundRows } from '../ui/title-settings';
+import { perfRow, soundRows, ultiAutoRow } from '../ui/title-settings';
+import { ultiIcon } from '../ui/ulti-art';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -52,8 +53,9 @@ function color(t: Phaser.GameObjects.Text, c: string) {
 }
 type FloatData = GameScene['floats'][number];
 
-/** üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç) */
-const HUD_H = 90;
+/** üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç); ultisi olan personada +8 (4. satır: ulti çubuğu) */
+const HUD_H = 90,
+  ULTI_ROW = 8;
 /** ertesi gün etkilerinden iyi olanlar (rozet rengi) */
 const GOOD_FX = new Set([
   'murat',
@@ -108,6 +110,28 @@ export class UIScene extends Phaser.Scene {
   private floatFree: Phaser.GameObjects.Text[] = [];
   /** HUD'un alt sınırı (CSS px): balonlar bunun üstüne çıkmaz */
   private hudBottom = 90;
+  private hudH = HUD_H;
+  /** ulti çubuğu (HUD 4. satır) ve sağ alt düğme; ultisi olmayan personada yok */
+  private ub?: {
+    fill: Phaser.GameObjects.Rectangle;
+    glow: Phaser.GameObjects.Rectangle;
+    lbl: Phaser.GameObjects.Text;
+    w: number;
+    /** çizilen doluluk (hedefe lerp) */
+    k: number;
+  };
+  private ubtn?: {
+    c: Phaser.GameObjects.Container;
+    ring: Phaser.GameObjects.Graphics;
+    icon: Phaser.GameObjects.Image;
+    /** halka son çizim anahtarı (değişmedikçe yeniden çizilmez) */
+    key: string;
+    /** hazır değilken basış geri bildirimi (kalan kare) */
+    shake: number;
+    x: number;
+    y: number;
+    half: number;
+  };
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
@@ -129,6 +153,7 @@ export class UIScene extends Phaser.Scene {
     this.floatFree = [];
     this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
     this.bannerTimer = undefined;
+    this.ub = this.ubtn = undefined;
   }
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
@@ -164,8 +189,9 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('ceremony', onCeremony);
     });
     // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
-    this.add.rectangle(0, 0, W, HUD_H + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
-    this.add.rectangle(0, HUD_H + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
+    this.hudH = HUD_H + (this.g.ultiBar ? ULTI_ROW : 0);
+    this.add.rectangle(0, 0, W, this.hudH + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
+    this.add.rectangle(0, this.hudH + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
     const hud0 = this.children.list.length;
     this.buildHud(W, sa.top);
     // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
@@ -198,7 +224,7 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
     if (this.g.tutorial)
       this.add
-        .text(W0 - 14, HUD_H + 10 + sa.top, this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›', {
+        .text(W0 - 14, this.hudH + 10 + sa.top, this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›', {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '700',
@@ -228,7 +254,8 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
     this.ovG = this.add.graphics().setDepth(-1);
-    this.hudBottom = HUD_H + 6 + insets().top;
+    this.hudBottom = this.hudH + 6 + insets().top;
+    this.buildUltiButton();
     this.g.events.on('chosen', onChosen);
     // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
     this.events.once('shutdown', () => {
@@ -363,6 +390,151 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(0, 0.5);
+    // 4) ulti (docs/ux/ulti-and-choices.md §1): mavi 8 px çubuk, solda "ULTİ / HAZIR / OTO", PC'de "E" tuş kapağı
+    if (this.g.ultiBar) {
+      const y4 = 88;
+      let lx = M;
+      if (!this.sys.game.device.input.touch) {
+        this.add
+          .rectangle(M, y4 - 2, 12, 12, 0x2a2438)
+          .setOrigin(0)
+          .setStrokeStyle(1, 0x8a83a3);
+        this.add
+          .text(M + 6, y4 + 4, 'E', {
+            fontFamily: FONT_PIX,
+            fontSize: '9px',
+            fontStyle: '700',
+            color: COL.ink,
+          })
+          .setOrigin(0.5);
+        lx = M + 15;
+      }
+      const lbl = this.add
+        .text(lx, y4 + 4, 'ULTİ', {
+          fontFamily: FONT_PIX,
+          fontSize: '10px',
+          color: '#8fb8ff',
+          stroke: '#000',
+          strokeThickness: 3,
+        })
+        .setOrigin(0, 0.5);
+      const w = W - M - 2 - xb,
+        glow = this.add.rectangle(xb - 2, y4 - 2, w + 4, 12, COL.blue, 0).setOrigin(0);
+      this.add.rectangle(xb, y4, w, 8, 0x000000, 0.7).setOrigin(0).setStrokeStyle(1, 0x2c3e66);
+      const fill = this.add.rectangle(xb + 1, y4 + 1, 0, 6, COL.blue).setOrigin(0);
+      this.ub = { fill, glow, lbl, w: w - 2, k: this.g.ultiBar.shown };
+    }
+  }
+  /**
+   * Ulti düğmesi (docs/ux/ulti-and-choices.md §2): sağ alt, oyun kolonuna bağlı, görsel Ø64, dokunma 80×80
+   * (`H<700`'de 72), `pointerdown` ile. GameScene'e alanını bildirir (orada başlayan parmak joystick olmaz).
+   * Otomatik ulti açıkken ve kart/mola/ara sahne/boss girişi/mesai sonunda gizli.
+   */
+  private buildUltiButton() {
+    if (!this.g.ultiBar) return;
+    const { width: W, height: H } = view(this),
+      sa = insets(),
+      colR = W / 2 + Math.min(W, 480) / 2,
+      x = Math.round(colR - 16 - sa.right - 32),
+      y = Math.round(H - sa.bottom - 20 - 32),
+      half = H < 700 ? 36 : 40;
+    const ring = this.add.graphics(),
+      icon = this.add.image(0, 0, ultiIcon(this, this.g.persona)).setScale(2),
+      c = this.add.container(x, y, [ring, icon]).setDepth(8);
+    if (!this.sys.game.device.input.touch) {
+      // PC: sol üstte küçük "E" tuş kapağı (fareyle tıklayana da tuşu öğretir)
+      c.add(this.add.rectangle(-30, -30, 14, 14, 0x2a2438).setStrokeStyle(1, 0x8a83a3));
+      c.add(
+        this.add
+          .text(-30, -30, 'E', { fontFamily: FONT_PIX, fontSize: '10px', fontStyle: '700', color: COL.ink })
+          .setOrigin(0.5),
+      );
+    }
+    c.setSize(half * 2, half * 2).setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(0, 0, half * 2, half * 2),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
+    c.on('pointerdown', () => this.g.pressUlti());
+    this.ubtn = { c, ring, icon, key: '', shake: 0, x, y, half };
+    const onNo = () => {
+      if (this.ubtn) this.ubtn.shake = 4;
+      Haptic.select();
+    };
+    const onReady = () => this.ultiTip();
+    this.g.events.on('ultiNo', onNo);
+    this.g.events.on('ultiReady', onReady);
+    this.events.once('shutdown', () => {
+      this.g.events.off('ultiNo', onNo);
+      this.g.events.off('ultiReady', onReady);
+      this.g.ultiZone = null;
+    });
+  }
+  /** İlk hazır: tek seferlik ipucu (terfi ipucu kalıbı, Save.data.tips 'ulti'); otomatik ultide yok. */
+  private ultiTip() {
+    const tips = (Save.data.tips ??= []);
+    if (tips.includes('ulti') || this.g.autoUlti() || this.g.manual) return;
+    tips.push('ulti');
+    Save.write();
+    const touch = this.sys.game.device.input.touch;
+    this.g.events.emit('hint', touch ? 'Çubuk doldu. Düğmeye bas.' : "Çubuk doldu. E'ye bas.");
+    this.time.delayedCall(3200, () => this.g.events.emit('hint', null));
+  }
+  /** Ulti çubuğu + düğme, her kare (tween yok; halka yalnız değişince yeniden çizilir). */
+  private updateUlti() {
+    const U = this.g.ultiBar;
+    if (!U) return;
+    const g = this.g,
+      auto = g.autoUlti(),
+      ready = U.ready,
+      on = U.active > 0,
+      t = this.time.now,
+      pulse = 0.5 + 0.5 * Math.sin((t / 1000) * Math.PI * 2 * 1.2); // 1,2 Hz
+    const ub = this.ub;
+    if (ub) {
+      const target = U.shown,
+        k0 = ub.k;
+      ub.k = on || target < ub.k ? target : ub.k + (target - ub.k) * 0.25;
+      ub.fill.width = Math.round(ub.w * Math.min(1, ub.k));
+      const gain = !on && ub.k > k0 + 0.002;
+      ub.fill.fillColor = ready && !auto && pulse > 0.5 ? 0xffffff : on ? 0xbcd4ff : COL.blue;
+      ub.glow.setAlpha(ready && !auto ? 0.3 + 0.5 * pulse : gain ? 0.35 : 0);
+      const label = on ? 'ULTİ' : auto ? 'OTO' : ready ? 'HAZIR' : 'ULTİ';
+      if (ub.lbl.text !== label) ub.lbl.setText(label);
+      color(ub.lbl, auto && !on ? COL.muted : '#8fb8ff');
+    }
+    const b = this.ubtn;
+    if (!b) return;
+    const show = !auto && !g.over && !g.choosing && !g.cutting && !g.paused && !g.revealing && !g.tut;
+    b.c.setVisible(show);
+    if (b.c.input) b.c.input.enabled = show;
+    g.ultiZone = show ? { x: b.x - b.half, y: b.y - b.half, w: b.half * 2, h: b.half * 2 } : null;
+    if (!show) return;
+    // hazır değilken basış: 2 kare 3 px yatay titreme + halka bir an kırmızı
+    const sx = b.shake > 0 ? (b.shake % 2 ? 3 : -3) : 0;
+    if (b.shake > 0) b.shake--;
+    b.c.setX(b.x + sx);
+    b.c.setAlpha(ready || on ? 1 : 0.55);
+    b.icon.setTint(ready || on ? 0xffffff : 0x8a8a96);
+    const k = Math.min(1, U.shown),
+      red = b.shake > 2,
+      glowA = ready ? Math.round((0.35 + 0.65 * pulse) * 10) : 0,
+      key = `${Math.round(k * 100)}|${red}|${glowA}|${on}`;
+    if (key === b.key) return;
+    b.key = key;
+    const r = b.ring;
+    r.clear();
+    // dış hazır halkası (alfa nabzı, ölçek yok), gövde, ilerleme halkası (12'den saat yönü)
+    if (ready) r.lineStyle(3, 0xdfe9ff, glowA / 10).strokeCircle(0, 0, 36);
+    r.fillStyle(0x15171c, 0.92).fillCircle(0, 0, 32);
+    r.lineStyle(4, 0x2c3e66, 1).strokeCircle(0, 0, 28);
+    if (k > 0.001) {
+      r.lineStyle(4, red ? 0xff5d73 : on ? 0xbcd4ff : COL.blue, 1);
+      r.beginPath();
+      r.arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, false);
+      r.strokePath();
+    } else if (red) r.lineStyle(4, 0xff5d73, 1).strokeCircle(0, 0, 28);
+    r.lineStyle(1, 0x15171c, 1).strokeCircle(0, 0, 32);
   }
   /**
    * Gündem rozeti: 20×24 px pixel kâğıt not (ui/agenda-art.ts; Mesai Kartı'ndaki simgeyle aynı), 44×44 dokunma
@@ -456,6 +628,7 @@ export class UIScene extends Phaser.Scene {
     // dolmak üzereyken (≥%85) ya da hazırken parlar
     this.xpGlow.setAlpha(ready ? 0.35 + 0.35 * pulse : r >= 0.85 ? 0.15 + 0.2 * pulse : 0);
     this.xp.fillColor = ready && pulse > 0.5 ? 0xfff3b0 : COL.postitN;
+    this.updateUlti();
   }
   update() {
     Crash.guard('UI.update', () => this.frame());
@@ -1105,7 +1278,8 @@ export class UIScene extends Phaser.Scene {
     y += title.height + 1;
     sub.setY(y);
     const bg = this.add.rectangle(0, 0, bw, h, COL.paper).setStrokeStyle(0);
-    const by = H - 18 - insets().bottom - h / 2;
+    // ulti düğmesi görünürken bildirim onun üstüne çıkar (docs/ux/ulti-and-choices.md §2)
+    const by = H - (this.ubtn?.c.visible ? 96 : 18) - insets().bottom - h / 2;
     const box = this.add.container(W / 2, by, [bg, app, clk, title, sub]).setDepth(10);
     box.setAlpha(0).setY(box.y + 14);
     this.tweens.add({ targets: box, alpha: 1, y: by, duration: 250 });
@@ -1244,6 +1418,10 @@ export class UIScene extends Phaser.Scene {
     if (this.g.slowmo > 0) {
       col = 0x7d93b8;
       a = Math.max(a, 0.2 * Math.min(1, this.g.slowmo / 0.15));
+    } else if (this.g.ultiSlowOn()) {
+      // Pınar'ın ultisi (zaman yavaşlar): aynı soğuk renk dili
+      col = 0x7d93b8;
+      a = Math.max(a, 0.2 * Math.min(1, this.g.ultiBar!.active / 0.3));
     }
     m.setFillStyle(col, a);
   }
@@ -1769,6 +1947,7 @@ export class UIScene extends Phaser.Scene {
                 onTap: () => (Access.shake = !Access.shake),
               },
               perfRow(this, 'Erişim'),
+              ultiAutoRow('Erişim'),
             ],
             ['Ses', 'Erişim'],
           );

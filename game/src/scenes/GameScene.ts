@@ -19,6 +19,7 @@ import {
   xpNeed,
   careerTitle,
   MORN,
+  ULTI,
   type CutPanel,
   type DayEvent,
   type PersonaId,
@@ -86,6 +87,9 @@ import {
   type EnemyBullet,
   drawBossTells,
 } from '../systems/bosses';
+import { FULL_HOOK, UltiBar, autoDecide, num, ultiDef, ultiText } from '../systems/ulti';
+import { fireUlti, ultiMagnet, ultiReady, ultiSlow, ultiStep } from '../systems/ulti-fx';
+import { Access } from '../ui/access';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -396,7 +400,26 @@ export class GameScene extends Phaser.Scene {
   /** gerilim yönetmeni (systems/momentum.ts): doğma hızını birikme / doruk / nefes evreleriyle oynatır */
   mom = new Momentum();
   rule = 'pzt';
-  joy: { ox: number; oy: number; x: number; y: number } | null = null;
+  /**
+   * Sürükle-yürü joystick'i (CSS px). `id`: onu başlatan parmak (Phaser pointer id); yalnız o parmağın hareketi ve
+   * kalkışı joystick'i etkiler, ikinci parmak (ulti düğmesi) onu ezmez. Testler `id`'siz atar.
+   */
+  joy: { id?: number; ox: number; oy: number; x: number; y: number } | null = null;
+  /** UIScene ulti düğmesinin dokunma alanı (CSS px); orada başlayan parmak joystick olmaz. Düğme gizliyken null. */
+  ultiZone: { x: number; y: number; w: number; h: number } | null = null;
+  private ultiFull = false;
+  /** ulti çubuğu (systems/ulti.ts); ulti tanımı olmayan personada ve yolculukta null */
+  ultiBar: UltiBar | null = null;
+  /** Mahmut ultisi: kalan dokunulmazlık (gerçek sn) */
+  ultiShield = 0;
+  /** Serkan ultisi: toplama noktası */
+  ultiPt: { x: number; y: number } | null = null;
+  /** otomatik ulti boss girişinden sonra bekler (sn) */
+  ultiWait = 0;
+  /** otomatik ulti zorlaması (bot/test: true/false); null = Ayarlar'daki "Otomatik ulti" */
+  ultiAuto: boolean | null = null;
+  /** son ulti basışı (Phaser saati, ms; 150 ms debounce) */
+  private ultiPress = -1e9;
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   fxLayer!: Phaser.GameObjects.Graphics;
   /** zemin işaretleri (alan silahları, kıdemli halkası): karakterlerin altında */
@@ -433,7 +456,10 @@ export class GameScene extends Phaser.Scene {
     /** test kancası: gündem / lanet id'si (öncelik: scene data > ?agenda=&curse= > kayıt; systems/agenda.ts resolveDay) */
     agenda?: string | null;
     curse?: string | null;
+    /** test kancası: ulti çubuğu dolu başlar (`?ulti=full` ile aynı) */
+    ultiFull?: boolean;
   }) {
+    this.ultiFull = !!d.ultiFull || FULL_HOOK;
     this.dayIn = { agenda: d.agenda, curse: d.curse };
     this.ride = d.ride ?? null;
     this.rideAfter = d.after ?? [];
@@ -567,6 +593,23 @@ export class GameScene extends Phaser.Scene {
     };
     this.recompute();
     this.p.hp = this.p.maxHp;
+    // ulti çubuğu: yalnız ulti tanımı (data/ulti.json) ve davranışı olan personada, gerçek mesaide
+    {
+      const u = ultiDef(this.persona);
+      this.ultiBar =
+        u && ultiReady(this.persona) && !this.tutorial
+          ? new UltiBar(
+              pace(this.quick).ultiFill * (u.fill ?? 1),
+              u.hurtFill ?? 1,
+              this.ultiFull ? 100 : ULTI.bar.start,
+            )
+          : null;
+      this.ultiShield = 0;
+      this.ultiPt = null;
+      this.ultiWait = 0;
+      this.ultiAuto = null;
+      this.ultiZone = null;
+    }
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this);
     this.tut = null;
@@ -597,19 +640,30 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.ps, true, 1, 1);
     this.fitZoom();
     this.scale.on('resize', () => this.fitZoom());
+    // joystick CSS pikseliyle (eşikler 6 / 44 px). Parmak kimliğine bağlı (docs/ux/ulti-and-choices.md §2): ulti
+    // düğmesinin alanında başlayan parmak joystick olmaz, ikinci parmak joystick'i ezmez, başka parmağın kalkışı
+    // yürümeyi bitirmez.
     this.input.on('pointerdown', (e: Phaser.Input.Pointer) => {
-      // joystick CSS pikseliyle (eşikler 6 / 44 px)
-      if (!this.choosing) this.joy = { ox: e.x / DPR, oy: e.y / DPR, x: e.x / DPR, y: e.y / DPR };
+      if (this.choosing || this.joy) return;
+      const x = e.x / DPR,
+        y = e.y / DPR,
+        z = this.ultiZone;
+      if (z && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return;
+      this.joy = { id: e.id, ox: x, oy: y, x, y };
     });
+    const mine = (e: Phaser.Input.Pointer) =>
+      !!this.joy && (this.joy.id === undefined || this.joy.id === e.id);
     this.input.on('pointermove', (e: Phaser.Input.Pointer) => {
-      if (this.joy) {
-        this.joy.x = e.x / DPR;
-        this.joy.y = e.y / DPR;
+      if (mine(e)) {
+        this.joy!.x = e.x / DPR;
+        this.joy!.y = e.y / DPR;
       }
     });
-    this.input.on('pointerup', () => {
-      this.joy = null;
-    });
+    const up = (e: Phaser.Input.Pointer) => {
+      if (mine(e)) this.joy = null;
+    };
+    this.input.on('pointerup', up);
+    this.input.on('pointerupoutside', up);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<
       string,
       Phaser.Input.Keyboard.Key
@@ -626,7 +680,7 @@ export class GameScene extends Phaser.Scene {
       if (e.code === 'Escape' || e.code === 'KeyP') {
         if (this.paused) this.resume();
         else this.pause();
-      }
+      } else if (e.code === 'KeyE' && !e.repeat) this.pressUlti(); // ulti (PC); ui/keys.ts'te E bağı yok
     };
     const onVis = () => {
       if (document.hidden) this.pause();
@@ -639,6 +693,9 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', onVis);
     });
     this.scene.launch('UI', { game: this });
+    // konsol kancası (geliştirme, ?test, ?ulti): G.ulti() durum, G.ultiFire() hemen patlat
+    if (import.meta.env.DEV || /[?&](test|ulti)\b/.test(location.search))
+      (window as unknown as { G: GameScene }).G = this;
     Audio.loadMusic(this); // menüde yüklenmeye fırsat bulamadıysa
   }
 
@@ -1116,6 +1173,7 @@ export class GameScene extends Phaser.Scene {
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.08;
+    if (e.boss && !e.seg) this.ultiBar?.onBossHit(e, d / e.maxhp); // ulti: boss vuruşu doldurur (boss başına tavanlı)
     // boss evresi değişti (canın yarısı: Bedo öfkelenir, GM halka atar…): kısa renk flaşı (kozmetik)
     if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
     if (!e.boss && !e.line && !e.seg && (kx || ky)) {
@@ -1149,6 +1207,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.p.kills++;
     perkKill(this);
+    // ulti: devirme xp'yle tartılır (kayan pencere tavanı), boss devrilince +15
+    if (e.boss && !e.seg) this.ultiBar?.onBossKill();
+    else this.ultiBar?.onKill(e.xp);
     // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma)
     this.addFx({ k: 'pop', x: e.x, y: e.y - (e.boss ? 14 : 8), R: e.boss ? 34 : 12, T: e.boss ? 0.5 : 0.28 });
     if (e.boss && !this.manual) this.hitStop = 140;
@@ -1219,6 +1280,8 @@ export class GameScene extends Phaser.Scene {
     this.speech.reply(e.type);
   }
   damagePlayer(d: number, src?: string) {
+    // Mahmut'un ultisi: dokunulmaz
+    if (this.ultiShield > 0) return;
     // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
     if (perkDodge(this)) return;
     if (src) this.killer = src;
@@ -1228,6 +1291,7 @@ export class GameScene extends Phaser.Scene {
     shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= d * this.p.dtk;
+    this.ultiBar?.onHurt(d * this.p.dtk);
     this.p.hurt = 0.15;
   }
   addFx(f: Omit<Fx, 't' | 'img'>) {
@@ -1253,6 +1317,7 @@ export class GameScene extends Phaser.Scene {
     const sec = ms / 1000;
     if (this.revealWatch.tick(this.revealing, sec)) this.holdForReveal(false);
     if (this.cutWatch.tick(!!this.pendingCut && !this.scene.isActive('Cut'), sec)) this.finishCut();
+    this.syncJoy();
     if (this.hitStop > 0) {
       // vuruş donması: dünya bir an durur, çizim sürer
       this.hitStop -= ms;
@@ -1285,14 +1350,28 @@ export class GameScene extends Phaser.Scene {
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
     const p = this.p,
-      hp0 = p.hp;
-    if (this.slowmo > 0) {
+      hp0 = p.hp,
+      raw = dt;
+    // dt: kahraman, silahlar, kendi mermileri · wdt: dünya (düşman, düşman mermisi, saat, doğma) · bdt: boss.
+    // Boss girişi/evrim ağır çekimi (slowmo) herkesi ×0,3 yavaşlatır; Pınar'ın ultisi yalnız dünyayı (ultiSlow).
+    // İkisi üst üste binmez: slowmo varken ulti süresi donar.
+    const frozen = this.slowmo > 0;
+    let wdt = dt,
+      bdt = dt;
+    if (frozen) {
       this.slowmo -= dt;
       dt *= 0.3;
+      wdt = bdt = dt;
+    } else {
+      const sl = ultiSlow(this);
+      if (sl) {
+        wdt = dt * sl.e;
+        bdt = dt * sl.b;
+      }
     }
     this.rt += dt;
     this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead) || this.overtime > 0;
-    if (this.leaveT > 0 && (this.leaveT -= dt) <= 0) return this.endOvertime();
+    if (this.leaveT > 0 && (this.leaveT -= wdt) <= 0) return this.endOvertime();
     if (this.overtime > 0) {
       const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
       if (!gm) {
@@ -1300,7 +1379,7 @@ export class GameScene extends Phaser.Scene {
         this.hold = false;
         return this.endOvertime();
       }
-      if ((this.overtime -= dt) <= 0) {
+      if ((this.overtime -= wdt) <= 0) {
         // dayandın; GM çıkıyor (ödülsüz), ertesi gün seni tanıyor
         this.overtime = 0;
         this.hold = false;
@@ -1310,7 +1389,7 @@ export class GameScene extends Phaser.Scene {
         this.leaveT = 1.5;
       }
     }
-    this.t += this.hold ? 0 : dt * this.scale_;
+    this.t += this.hold ? 0 : wdt * this.scale_;
     for (const ev of this.timeline.due(this.t)) {
       this.runEvent(ev);
       if (this.over) return;
@@ -1318,13 +1397,13 @@ export class GameScene extends Phaser.Scene {
     // momentum: oyuncunun üstündeki baskı → doğma hızı (eğitimde yok; `?nomom` denge karşılaştırması için kapatır)
     if (!this.tutorial && !NOMOM)
       this.mom.update(
-        dt,
+        wdt,
         p.hp / p.maxHp,
         this.en.length / WAVE_CAP,
         this.bosses.some((b) => !b.dead && !b.seg),
       );
     // spawn
-    this.spawnT -= dt;
+    this.spawnT -= wdt;
     if (this.spawnT <= 0) {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++)
@@ -1403,17 +1482,17 @@ export class GameScene extends Phaser.Scene {
     updateBeams(this, dt);
     updatePosts(this, dt);
     updatePuddles(this, dt);
-    updateBossProjectiles(this, dt);
-    this.updEnemies(dt);
+    updateBossProjectiles(this, wdt);
+    this.updEnemies(wdt, bdt);
     this.updGems(dt);
     updatePicks(this, dt);
-    updateNpcs(this, dt);
+    updateNpcs(this, wdt);
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
     for (const f of this.fx) f.t += dt;
     for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
     this.fx = this.fx.filter((f) => f.t < f.T);
     if (p.hurt > 0) p.hurt -= dt;
-    this.chatter(dt);
+    this.chatter(wdt);
     if (this.tut) {
       tutStep(this, this.tut, dt);
       if (this.over) return;
@@ -1428,6 +1507,19 @@ export class GameScene extends Phaser.Scene {
       } else return this.end(false);
     }
     perkStep(this, dt);
+    // ulti: süre/etki (gerçek dt, ağır çekimde donar), çubuğun taban dolumu (oyun sn; saat durunca da dolar)
+    if (this.ultiBar) {
+      ultiStep(this, raw, raw * this.scale_, frozen);
+      this.ultiWait = frozen ? ULTI.auto.afterBoss : this.ultiWait - raw;
+      if (
+        this.ultiBar.ready &&
+        this.autoUlti() &&
+        this.ultiWait <= 0 &&
+        this.canPressUlti() &&
+        this.autoWants()
+      )
+        this.fireUlti();
+    }
     // updEnemies'teki süzgeçten sonra ölenler (Sınır dalgası, Nuri'nin yalakaları) dizide kalmasın: sprite'ları yok
     // edildi, çizim ve sonraki aramalar onlara dokunmasın
     this.en = pruneDead(this.en);
@@ -1463,9 +1555,11 @@ export class GameScene extends Phaser.Scene {
     if (this.pendingLv > 0 && !this.choosing && this.rt >= this.lvlReady) this.openLevelUp();
   }
 
-  private updEnemies(dt: number) {
+  /** `wdt` dünya adımı (sıradan düşman, temas hasarı), `bdt` boss adımı (Pınar ultisinde boss daha az yavaşlar). */
+  private updEnemies(wdt: number, bdt = wdt) {
     const p = this.p,
-      R = this.viewR();
+      R = this.viewR(),
+      dt = wdt;
     let touch = 0,
       worst = 0,
       kAura = false;
@@ -1473,6 +1567,7 @@ export class GameScene extends Phaser.Scene {
     bugsPre(this, dt);
     for (const e of this.en) {
       if (e.dead) continue;
+      const dt = e.boss && !e.seg ? bdt : wdt;
       e.anim += dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.stun > 0) {
@@ -1613,8 +1708,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.kAura = kAura;
-    if (touch > 0) {
-      p.hp -= touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this);
+    if (touch > 0 && this.ultiShield <= 0) {
+      const d = touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this);
+      p.hp -= d;
+      this.ultiBar?.onHurt(d);
       Audio.sfx('hurt');
       Haptic.hurt();
       p.hurt = 0.12;
@@ -1648,13 +1745,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updGems(dt: number) {
-    const p = this.p;
+    const p = this.p,
+      mag = p.magnet * ultiMagnet(this); // Serkan'ın ultisi: toplarken mıknatıs ×3
     for (const g of this.gems) {
       if (g.got) continue; // hırsızın çaldığı
       const dx = p.x - g.x,
         dy = p.y - 8 - g.y,
         d = Math.hypot(dx, dy) || 1;
-      if (g.mag || d < p.magnet) {
+      if (g.mag || d < mag) {
         g.mag = true;
         g.sp = (g.sp || 60) + 400 * dt;
         const st = Math.min(g.sp * dt, d);
@@ -1985,6 +2083,13 @@ export class GameScene extends Phaser.Scene {
     gp.begin();
     // kahraman: sıcak ışık havuzu
     gp.add(p.x, p.y - 8, 60 + 50 * d, 0xfff0c8, 0.05 + 0.4 * d);
+    // ulti açıkken: persona renginde nabız (Mahmut kalkanı altın), Serkan'ın toplama noktası
+    const U = this.ultiBar;
+    if (U && U.active > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.rt * 14);
+      gp.add(p.x, p.y - 10, 70 + 14 * pulse, this.ultiShield > 0 ? 0xffd84d : 0x8fb8ff, 0.35 + 0.2 * pulse);
+      if (this.ultiPt) gp.add(this.ultiPt.x, this.ultiPt.y, 60 + 30 * pulse, 0x7fe0ff, 0.5);
+    }
     // efektler (önce tören, sonra halkalar)
     for (const f of this.fx) {
       const u = Math.min(1, f.t / f.T),
@@ -1992,7 +2097,7 @@ export class GameScene extends Phaser.Scene {
         R = f.R ?? 0;
       if (f.k === 'burst') {
         // evrim töreni: turuncu ışık patlaması, büyüyüp söner
-        gp.add(f.x, f.y, R * (0.4 + 1.6 * u), 0xff9a3c, 1.1 * a);
+        gp.add(f.x, f.y, R * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 1.1 * a);
         gp.add(f.x, f.y, R * 0.6 * (0.5 + u), 0xffe0a0, 0.9 * a);
       }
     }
@@ -2086,6 +2191,123 @@ export class GameScene extends Phaser.Scene {
         next: { scene: 'Game', data: { persona } },
       });
     else this.scene.restart({ persona, manual: this.manual });
+  }
+  // ---------- ulti (systems/ulti.ts, systems/ulti-fx.ts; Kart T5) ----------
+  /**
+   * Joystick parmağı hâlâ basılı mı, nerede: üst sahnedeki (UIScene) etkileşimli bir öğenin üstünde kalkan ya da
+   * kayan parmağın olayı bu sahneye gelmeyebilir (Phaser globalTopOnly); joystick takılı kalmasın.
+   */
+  private syncJoy() {
+    const j = this.joy;
+    if (!j || j.id === undefined || this.manual) return;
+    const ptr = this.input.manager.pointers.find((q) => q.id === j.id);
+    if (!ptr || !ptr.isDown) this.joy = null;
+    else {
+      j.x = ptr.x / DPR;
+      j.y = ptr.y / DPR;
+    }
+  }
+  /** Ulti basılabilir mi: dolu, dünya akıyor (kart, mola, ara sahne, boss girişi, mesai sonu yok). */
+  canPressUlti() {
+    return (
+      !!this.ultiBar?.ready &&
+      !this.over &&
+      !this.choosing &&
+      !this.cutting &&
+      !this.paused &&
+      !this.revealing &&
+      !this.tut
+    );
+  }
+  /** Pınar'ın ultisi dünyayı yavaşlatıyor mu (UIScene soğuk renk dili). */
+  ultiSlowOn() {
+    return this.slowmo <= 0 && !!ultiSlow(this);
+  }
+  /** Otomatik ulti açık mı (bot/test zorlaması, yoksa Ayarlar). */
+  autoUlti() {
+    return this.ultiAuto ?? Access.ultiAuto;
+  }
+  /** Otomatik ulti kuralı (systems/ulti.ts autoDecide): yakın kalabalık, görüşte boss, düşük can, uzun bekleme. */
+  private autoWants() {
+    const p = this.p,
+      U = this.ultiBar!,
+      r2 = ULTI.auto.r ** 2;
+    let near = 0;
+    for (const e of this.en) if (!e.dead && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < r2) near++;
+    return autoDecide(this.persona, {
+      near,
+      boss: this.bosses.some((b) => !b.dead && !b.seg && this.onScreen(b)),
+      hp: p.hp / p.maxHp,
+      fullFor: U.fullFor,
+      loss: U.loss(num(ultiDef(this.persona), 'window', 5)) / p.maxHp,
+    });
+  }
+  /** Düğme (pointerdown) ve E tuşu: 150 ms debounce; hazır değilse yalnız geri bildirim (UIScene titretir). */
+  pressUlti() {
+    if (!this.ultiBar || (this.autoUlti() && !this.ultiBar.ready)) return;
+    const now = this.time.now;
+    if (now - this.ultiPress < ULTI.bar.debounce * 1000) return;
+    this.ultiPress = now;
+    if (this.canPressUlti()) this.fireUlti();
+    else if (!this.over && !this.choosing && !this.cutting && !this.paused) {
+      this.events.emit('ultiNo');
+      Audio.sfx('pick');
+    }
+  }
+  fireUlti() {
+    return fireUlti(this);
+  }
+  /** Çubuk doldu (bir kez): hazır balonu (onaylı metin), ses, titreşim, ilk seferde ipucu. */
+  onUltiReady() {
+    const T = ultiText(this.persona);
+    if (!this.autoUlti()) {
+      Audio.sfx('pickup');
+      Haptic.select();
+      if (T.approved && T.ready.length) {
+        const line = T.ready[Math.floor(this.rng.next() * T.ready.length)];
+        this.say(this.p, line, readTime(line), 'hero');
+      }
+    }
+    this.events.emit('ultiReady');
+  }
+  /**
+   * Ulti sırasında hasar: sıradan düşmana maxHp × `frac`, boss'a maxHp × `bossFrac` (ulti başına toplam %8 tavanı).
+   * Silah çarpanı, kritik ve zırh işlemez (oran zaten dalgayla ölçekli).
+   */
+  ultiHit(e: Enemy, frac: number, bossFrac: number) {
+    if (e.dead) return;
+    const boss = e.boss && !e.seg,
+      d = boss ? (this.ultiBar?.bossShare(e, e.maxhp, e.maxhp * bossFrac) ?? 0) : e.maxhp * frac;
+    if (d <= 0) return;
+    const half = e.hp >= e.maxhp * 0.5;
+    e.hp -= d;
+    e.flash = 0.12;
+    if (boss && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
+    this.floatText(e.x, e.y - (e.boss ? 36 : 20), String(Math.round(d)), '#8fb8ff', boss ? 1.3 : 1.1);
+    if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
+  }
+  /** Konsol/test kancası: ulti durumu. */
+  ulti() {
+    const U = this.ultiBar;
+    return U
+      ? {
+          persona: this.persona,
+          name: ultiText(this.persona).name,
+          v: Math.round(U.v * 10) / 10,
+          active: U.active,
+          ready: U.ready,
+          used: U.used,
+          bossDmg: Math.round(U.bossDmg),
+          auto: this.autoUlti(),
+        }
+      : null;
+  }
+  /** Konsol/test kancası: çubuğu doldurup ultiyi hemen patlat (kart/mola açıkken de, mesai bitmediyse). */
+  ultiFire() {
+    const U = this.ultiBar;
+    if (!U || this.over || U.active > 0) return false;
+    U.v = 100;
+    return this.fireUlti();
   }
   /**
    * Boss geliş ekranı açıkken dünya durur (ara sahne gibi; müzik de susar). Headless testte (manual) adımlar

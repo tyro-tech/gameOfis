@@ -62,9 +62,20 @@ export function perfRow(scene: Phaser.Scene, tab: string): SettingRow {
   };
 }
 
+/** Otomatik ulti (docs/ux/ulti-and-choices.md §4): başlıkta Oyun, molada Erişim sekmesi. Anında etkili. */
+export function ultiAutoRow(tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Otomatik ulti',
+    hint: 'çubuk dolunca kendiliğinden',
+    on: () => Access.ultiAuto,
+    onTap: () => (Access.ultiAuto = !Access.ultiAuto),
+  };
+}
+
 /**
  * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
- * - Oyun: gün içi ara sahneler, yolda oyna, pil tasarrufu
+ * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, pil tasarrufu
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
  * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
@@ -96,6 +107,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         on: () => RideSettings.on,
         onTap: () => (RideSettings.on = !RideSettings.on),
       },
+      ultiAutoRow('Oyun'),
       perfRow(scene, 'Oyun'),
       {
         tab: 'Erişim',

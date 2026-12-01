@@ -1,9 +1,11 @@
 // Karakter güç dengesi (docs/design/gdd.md "Güç dengesi"): bot × seed × stres, sessiz (--mute-audio, ?test).
 // Bot düşmandan kaçar, yakın puanı toplar, terfi kartını seed'li rastgele seçer; K = alınan hasar çarpanı.
-// Mesai gerçekten bitene kadar (G.over) koşar; 600 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
-// eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
+// Mesai gerçekten bitene kadar (G.over) koşar; 700 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
+// eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu; 600 → 700: tam mesai 600 sn sınırına takılıyordu, Bedo). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
+// ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
+// Çıktı: ulti (run başı kullanım), ultiBoss (ultiden gelen boss hasarı / toplam boss hasarı; hedef ≤ %12).
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -13,6 +15,9 @@ const FIGHT = !!process.env.FIGHT;
 const OVR = process.env.OVR ? JSON.parse(process.env.OVR) : null; // persona istatistik denemesi
 const AG = process.env.AG || null,
   CU = process.env.CU || null;
+const ULTI = process.env.ULTI !== '0';
+/** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
+const LIMIT = 700;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
@@ -37,10 +42,11 @@ for (const K of STRESS)
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       const r = await pg.evaluate(
-        ([K, seed, FIGHT]) => {
+        ([K, seed, FIGHT, ULTI, LIMIT]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
+          G.ultiAuto = ULTI; // otomatik ulti kuralı (Ayarlar'dakiyle aynı)
           const orig = G.recompute.bind(G);
           G.recompute = () => {
             orig();
@@ -65,7 +71,7 @@ for (const K of STRESS)
             minHp = 1,
             f = 0,
             lastHp = p.hp;
-          for (; f < 600 / dt && !G.over; f++) {
+          for (; f < LIMIT / dt && !G.over; f++) {
             if (G.choosing) {
               const o = G.options[Math.floor(rnd() * G.options.length)];
               if (G.options.some((x) => x.kind === 'evo')) evoOffer++;
@@ -147,9 +153,11 @@ for (const K of STRESS)
             evo: evoTaken,
             evoOffer: evoOffer > 0,
             perkShare: picks ? perkPick / picks : 0,
+            ulti: G.ultiBar?.used ?? 0,
+            ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),
           };
         },
-        [K, seed, FIGHT],
+        [K, seed, FIGHT, ULTI, LIMIT],
       );
       res.push({ K, persona, seed, ...r });
     }
@@ -174,7 +182,11 @@ for (const r of res) {
     bd: 0,
     bs: 0,
     bk: 0,
+    ul: 0,
+    ub: 0,
   });
+  a.ul += r.ulti;
+  a.ub += r.ultiBossDmg;
   a.bd += r.bossDmg;
   a.bs += r.bossSeen;
   a.bk += r.bossDead;
@@ -220,5 +232,9 @@ for (const [k, a] of Object.entries(agg))
     `${a.evoRun}/${a.evoOff}`,
     'özelKart',
     `%${Math.round((100 * a.perk) / a.n)}`,
+    'ulti',
+    (a.ul / a.n).toFixed(1),
+    'ultiBoss',
+    `%${a.bd + a.ub ? Math.round((100 * a.ub) / (a.bd + a.ub)) : 0}`,
   );
 console.log('ERR', errs);

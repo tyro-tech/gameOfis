@@ -17,6 +17,8 @@ const write = (k: string, v: string) => {
   }
 };
 
+let ultiAutoC: boolean | undefined;
+
 export const Access = {
   /** kamera sarsıntısı (platform/screen.ts shakeCss) */
   get shake() {
@@ -31,6 +33,17 @@ export const Access = {
   },
   set big(v: boolean) {
     write('of_bigtext', v ? '1' : '0');
+  },
+  /**
+   * Otomatik ulti (docs/ux/ulti-and-choices.md §4): çubuk dolunca kural uygunsa kendiliğinden patlar, düğme gizli.
+   * Varsayılan kapalı. Oyun her adımda sorar: localStorage okuması önbellekli.
+   */
+  get ultiAuto() {
+    return (ultiAutoC ??= read('of_ultiauto') === '1');
+  },
+  set ultiAuto(v: boolean) {
+    ultiAutoC = v;
+    write('of_ultiauto', v ? '1' : '0');
   },
   /** yazı boyutu (px), büyük yazı açıksa ölçekli */
   fs(px: number) {

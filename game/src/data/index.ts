@@ -33,6 +33,7 @@ import MID_ from './mid.json';
 import ARRIVE_ from './arrive.json';
 import DOSSIER_ from './dossier.json';
 import AGENDA_ from './agenda.json';
+import ULTI_ from './ulti.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -425,3 +426,45 @@ export interface CurseItem extends AgendaBase {
   odul: string;
 }
 export const AGENDA = AGENDA_ as unknown as { agenda: AgendaItem[]; curse: CurseItem[] };
+
+/**
+ * Persona ultisi (data/ulti.json, Kart T5; sayılar docs/design/ulti-and-choices.md). Davranış persona id'siyle
+ * seçilir (systems/ulti-fx.ts); alanların anlamı personaya göre değişir. Metin (name/say/ready) yalnız Cenk onayından
+ * sonra eklenir; `ULTI.approved` (ve persona `approved`) false iken oyunda nötr metin (systems/ulti.ts `ultiText`).
+ */
+export interface UltiDef {
+  /** süre (gerçek sn): aktifken çubuk süre olarak boşalır */
+  dur: number;
+  /** persona dolum çarpanı (ölçümde bant dışı persona için; varsayılan 1) */
+  fill?: number;
+  /** hasar dolumu çarpanı (İbrahim 1,5) */
+  hurtFill?: number;
+  /** persona başına metin onayı (yoksa global `approved`) */
+  approved?: boolean;
+  name?: string;
+  say?: string[];
+  ready?: string[];
+  /** davranış sayıları (r, dmg, boss, slow, bossSlow, push, stun, window, healMin/Max, freeze, ahead, pull, blastR, magnet, autoLoss) */
+  [k: string]: number | boolean | string | string[] | undefined;
+}
+export interface UltiData {
+  approved: boolean;
+  neutral: { name: string; fire: string };
+  bar: {
+    start: number;
+    kill: number;
+    killCap: number;
+    bossPer1: number;
+    bossCap: number;
+    bossKill: number;
+    hurt: number;
+    hurtCap: number;
+    base: number;
+    bossDmgCap: number;
+    debounce: number;
+    hitStop: number;
+  };
+  auto: { r: number; n: number; hp: number; wait: number; afterBoss: number };
+  persona: Partial<Record<PersonaId, UltiDef>>;
+}
+export const ULTI = ULTI_ as unknown as UltiData;

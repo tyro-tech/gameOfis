@@ -43,8 +43,10 @@ export function bugsPre(s: GameScene, dt: number) {
   slow *= Math.max(0.55, 1 - 0.15 * n);
   s.bugSlow = slow;
   s.latched = n;
-  if (n) {
-    p.hp -= 2 * n * dt * p.dtk;
+  if (n && s.ultiShield <= 0) {
+    const d = 2 * n * dt * p.dtk;
+    p.hp -= d;
+    s.ultiBar?.onHurt(d);
     s.killer = 'kene';
   }
 }
