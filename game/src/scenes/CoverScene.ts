@@ -3,7 +3,7 @@ import { DPR, uiCamera, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
 import { OPENING } from '../data';
-import { KA_FEET, KA_H, KA_SIGN_Y } from '../art/keyart';
+import { KA_FEET, KA_H, KA_MIN_W, KA_SIGN_Y, KA_TOP_Y } from '../art/keyart';
 import { BADGE_H, BADGE_W, TS_H, TS_LED, TS_READER, TS_W, badge, turnstile } from '../art/turnstile';
 import { Audio } from '../systems/audio';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
@@ -41,7 +41,15 @@ export class CoverScene extends Phaser.Scene {
     // --- yerleşim: logo kapak resminin göğünde (kule tepesiyle), alt yarı plaza girişi: yaka kartı + turnike ---
     const TICK = 30,
       tickY = H - sa.bottom - TICK,
-      s = KeyArtView.scales(W)[0],
+      // genişliği dolduran ölçek; geniş ekranda (masaüstü) yüksekliğin ~%45'ine kadar büyür (yanlar uzar)
+      s = Math.max(
+        KeyArtView.scales(W)[0],
+        (() => {
+          for (let K = Math.floor((H * 0.45 * DPR) / KA_H); K > 1; K--)
+            if ((W * DPR) / K >= KA_MIN_W) return K / DPR;
+          return 0;
+        })(),
+      ),
       logoSize = compact ? 60 : W >= 380 ? 76 : 66;
     const logoStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: FONT_PIX,
@@ -93,9 +101,14 @@ export class CoverScene extends Phaser.Scene {
     for (const o of [of, is, slogan, place]) o.setDepth(5);
     pill.setDepth(4.5);
     // kapak: kahraman kafaları yazının altında, 24. kat tabelası güvenli alanın altında
-    const artBottom = Math.max(
+    const artMin = Math.max(
       y + (32 + KA_H - KA_FEET) * s + (compact ? 2 : 10),
       sa.top + 4 + (KA_H - KA_SIGN_Y) * s,
+    );
+    // yer varsa kulenin tepesi (anten) de görünsün; alt blok (kart + turnike + komut) en küçük ölçekte sığmalı
+    const artBottom = Math.max(
+      artMin,
+      Math.min(sa.top + 2 + (KA_H - KA_TOP_Y) * s, tickY - ((BADGE_H + TS_H) * s + 14 + 12 + 50 + 16) - 8),
     );
     const art = new KeyArtView(this, W, artBottom, s);
     // gök: kapağın üstünde kalan şerit (uzun ekran) yıldızlı
@@ -138,7 +151,9 @@ export class CoverScene extends Phaser.Scene {
       };
     // zeminde turnikenin gölgesi + lobiden vuran sıcak ışık
     this.add.ellipse(cx, tsTop + TS_H * tk - 2, TS_W * tk * 1.35, 10 * tk, 0x0b0a10, 0.55).setDepth(1.5);
-    this.add.ellipse(cx, tsTop + TS_H * tk * 0.6, W * 1.1, TS_H * tk * 2.2, 0x3a2f55, 0.25).setDepth(0.6);
+    this.add
+      .ellipse(cx, tsTop + TS_H * tk * 0.6, Math.min(W * 1.1, 640), TS_H * tk * 2.2, 0x3a2f55, 0.25)
+      .setDepth(0.6);
     const ts = this.add
       .image(
         tsX,
