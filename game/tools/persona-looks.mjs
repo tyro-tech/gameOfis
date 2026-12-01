@@ -552,6 +552,18 @@ export function patchLooks() {
       b.r(26, 11 + y, 3, 3, '#4a2a12');
       b.s(27, 12 + y, '#d4b060');
       b.r(24, 12 + y, 2, 2, o.skin);
+    } else if (h === 'tabldot') {
+      // tabldot tepsisi (Hayro kuyruğu): kahverengi tepsi, çorba kâsesi, pilav tabağı, salata; gövdeden 1 px ayrı
+      line(b, 18, 17 + y, 21, 21 + y, o.jacket, 2);
+      b.r(21, 21 + y, 11, 1, '#b08a62');
+      b.r(21, 22 + y, 11, 1, '#8a6a48');
+      b.r(22, 19 + y, 3, 2, '#f4f1ea');
+      b.r(22, 19 + y, 3, 1, '#e07a22');
+      b.s(22, 19 + y, '#ffb060');
+      b.r(26, 20 + y, 4, 1, '#f4f1ea');
+      b.r(27, 19 + y, 2, 1, '#fff3d6');
+      b.s(30, 20 + y, '#3fa66b');
+      b.r(21, 23 + y, 2, 2, o.skin);
     } else if (h === 'laptop') {
       line(b, 18, 17 + y, 21, 21 + y, o.jacket, 2);
       b.r(20, 21 + y, 10, 1, '#9aa6b8');
@@ -677,21 +689,244 @@ export function patchLooks() {
     hairH: '#8a5a3e',
     smile: 1,
   });
-  // Yemekhane Kuyruğu'nun başı: kebapçı usta (Cenk 2026-11-30): şişko, pos bıyıklı amca, elinde döner bıçağı
-  rebuild('kuyruk', {
-    skin: '#e2a27a',
-    skinS: '#c07e5a',
-    jacket: '#f4f1ea',
-    jacketS: '#c9c9c9',
+  // --- Urfalı Hayro Şef (Yemekhane Kuyruğu'nun başı; Cenk 2026-12-01, docs/design/boss-hayro.md): şirket
+  //     yemekhanesinin aşçıbaşısı. Uzun beyaz şef şapkası, çift düğmeli beyaz aşçı ceketi (kollar sıvalı),
+  //     gri-mavi önlük, iri ve göbekli, kalın kaşlar, gür bıyık, kısa siyah saç, büyük kepçe (içinde mercimek
+  //     çorbası). Yöresel giysi yok, yalnız aşçı kıyafeti. Sağa bakan 3/4 önden.
+  //     Tehdit dili (docs/art/boss-menace.md, 2. tur): doğal boyut büyük (66×62, insanın ~1,6 katı; ED.sc 1 ile
+  //     tam sayı ölçek), geniş kambur omuz, baş öne-aşağı, şapka gölgesi yüzün üst yarısında, gölgede sarı
+  //     parlayan gözler, çatık kaş, sıkılı diş, ayak altında koyu gölge; kepçe büyük ve öne uzatılmış, buharlı.
+  //     Komiklik kepçede ve önlükte (çorba lekesi). `big` (taban h-3). Kareler: kuyruk_0..5 yürüme,
+  //     kuyrukA_0..3 kepçe savurma (0 kaldır · 1 savur · 2 vur + çorba sıçraması · 3 toparlan). ---
+  const HAYRO_W = 66,
+    HAYRO_H = 62;
+  const hayroH = (b, f, atk) => {
+    const W = '#f4f1ea',
+      WS = '#c9ccd4',
+      WH = '#ffffff',
+      WD = '#8f949f',
+      AP = '#4f6a8f',
+      APS = '#3a5070',
+      APH = '#6f8ab0',
+      PA = '#2e323c',
+      PAS = '#23262e',
+      SH = '#1d1a22',
+      sk = '#e2a27a',
+      skS = '#c07e5a',
+      skD = '#7a4434',
+      hair = '#1d1a22',
+      must = '#241d26',
+      st = '#b2b6c1',
+      stH = '#e4e7ee',
+      stS = '#7a7e8a',
+      soup = '#e07a22',
+      soupH = '#ffb060',
+      soupS = '#b0561a',
+      glow = '#ffd84d',
+      glowH = '#fff3a0',
+      steam = '#e6ebf3',
+      shadow = '#1a1622';
+    const w = atk ? [[1, 0], [-1, 0], 0] : walkLegs[f % walkLegs.length],
+      y = w[2] || 0,
+      L = atk ? [-1, 1, 2, 1][f] : 0;
+    // ayak altında koyu gölge elipsi (zemin gölgesinin üstüne, boss'u yere çakar)
+    b.r(16, 58, 30, 1, shadow);
+    b.r(12, 59, 38, 2, shadow);
+    b.r(17, 61, 28, 1, shadow);
+    // bacaklar: kalın, koyu aşçı pantolonu, siyah iş ayakkabısı
+    for (const [x, lift, col] of [
+      [20 + w[1][0], w[1][1], PAS],
+      [30 + w[0][0], w[0][1], PA],
+    ]) {
+      const h = 5 - lift;
+      b.r(x, 52, 6, h, col);
+      b.r(x, 52 + h, 8, 1, SH);
+      b.s(x + 2, 52 + h, '#4a4752');
+      b.r(x, 53 + h, 8, 1, C.dark);
+    }
+    // arka kol (sol, gövdenin arkasında): sıvalı, yumruk
+    line(b, 15 + L, 33 + y, 12 + L, 41 + y, WS, 4);
+    b.r(11 + L, 43 + y, 4, 4, skS);
+    // gövde: geniş kambur omuzlar (baş omuzların arasına gömülü), göbek önde taşar
+    b.r(12 + L, 32 + y, 30, 15, W);
+    b.r(13 + L, 29 + y, 26, 3, W);
+    b.r(16 + L, 28 + y, 6, 1, W); // arka omuz kamburu
+    b.r(42 + L, 34 + y, 3, 13, W);
+    b.r(45 + L, 36 + y, 2, 10, W);
+    b.r(47 + L, 39 + y, 1, 6, WS);
+    b.r(12 + L, 32 + y, 1, 14, WH);
+    b.r(13 + L, 29 + y, 1, 3, WH);
+    b.r(14 + L, 28 + y, 8, 1, WH);
+    b.r(12 + L, 46 + y, 35, 1, WS);
+    b.r(44 + L, 35 + y, 1, 3, WS);
+    b.r(24 + L, 30 + y, 12, 1, WS); // dik yaka
+    // çift sıra düğme
+    for (const by of [34, 38]) {
+      b.s(27 + L, by + y, WD);
+      b.s(34 + L, by + y, WD);
+    }
+    // önlük: belde bağ, göbeği sarar, dize iner; çorba lekesi (komiklik burada)
+    b.r(12 + L, 42 + y, 36, 1, APS);
+    b.r(13 + L, 43 + y, 35, 9, AP);
+    b.r(15 + L, 52 + y, 30, 1, AP);
+    b.r(19 + L, 53 + y, 22, 1, AP);
+    b.r(13 + L, 43 + y, 1, 9, APH);
+    b.r(47 + L, 43 + y, 1, 8, APS);
+    b.r(19 + L, 46 + y, 9, 1, APS); // cep
+    b.r(19 + L, 47 + y, 1, 3, APS);
+    b.r(27 + L, 47 + y, 1, 3, APS);
+    b.r(38 + L, 45 + y, 3, 2, soupS);
+    b.s(39 + L, 47 + y, soupS);
+    b.s(42 + L, 44 + y, soupS);
+    // baş: büyük, öne-aşağı (omuz hizasına gömük), gıdı
+    const hx = 24 + L + (L > 0 ? 1 : 0),
+      hy = 14 + y;
+    blob(b, hx, hy, 17, 17, sk);
+    b.r(hx + 3, hy + 16, 12, 1, skS);
+    b.r(hx + 5, hy + 15, 10, 1, skS);
+    b.r(hx + 17, hy + 7, 2, 3, sk); // burun öne (yön okunur)
+    b.r(hx + 17, hy + 9, 2, 1, skS);
+    // kısa siyah saç (şapka altında), favori, kulak
+    b.r(hx, hy + 1, 4, 7, hair);
+    b.r(hx + 4, hy + 1, 1, 4, hair);
+    b.r(hx + 4, hy + 6, 3, 3, skS);
+    b.s(hx + 5, hy + 7, skD);
+    // şapka gölgesi: yüzün üst yarısı koyu, altına doğru açılır
+    b.r(hx + 5, hy + 1, 12, 5, skD);
+    b.r(hx + 6, hy + 6, 11, 1, skS);
+    b.r(hx + 17, hy + 6, 1, 1, skS);
+    // çatık V kaşlar (dış uç yukarı, iç uç aşağı), kalın
+    b.r(hx + 6, hy + 2, 2, 1, hair);
+    b.r(hx + 7, hy + 3, 3, 1, hair);
+    b.s(hx + 10, hy + 4, hair);
+    b.r(hx + 15, hy + 2, 2, 1, hair);
+    b.r(hx + 13, hy + 3, 3, 1, hair);
+    b.s(hx + 12, hy + 4, hair);
+    // gözler: gölgede parlayan sarı ışık (öndeki 2 px, arkadaki 1 px)
+    b.s(hx + 8, hy + 5, glow);
+    b.s(hx + 13, hy + 5, glow);
+    b.s(hx + 14, hy + 5, glowH);
+    // öfke damarı (şakakta, kırmızı)
+    b.s(hx + 5, hy + 1, '#d63a52');
+    b.s(hx + 7, hy + 1, '#d63a52');
+    b.s(hx + 6, hy + 2, '#ff5d73');
+    // gür bıyık: kalın, uçları aşağı sarkık (somurtma)
+    b.r(hx + 8, hy + 9, 10, 2, must);
+    b.r(hx + 9, hy + 8, 7, 1, must);
+    b.r(hx + 8, hy + 11, 2, 3, must);
+    b.r(hx + 16, hy + 11, 2, 3, must);
+    if (atk && f === 2) {
+      b.r(hx + 10, hy + 11, 6, 3, '#4a0f1a'); // vuruşta bağırır
+      b.r(hx + 10, hy + 11, 6, 1, '#e9e4d6');
+    } else {
+      b.r(hx + 10, hy + 11, 6, 1, '#e9e4d6'); // sıkılı dişler
+      for (const dx of [11, 13, 15]) b.s(hx + dx, hy + 11, '#9a958a');
+      b.r(hx + 10, hy + 12, 6, 1, '#4a0f1a');
+      b.r(hx + 10, hy + 13, 6, 1, skS);
+    }
+    // uzun şef şapkası: bant + kabarık tepe, öne eğik (baş eğik), pliler
+    b.r(hx - 1, hy - 3, 19, 4, W);
+    b.r(hx - 1, hy - 3, 19, 1, WS);
+    b.r(hx - 1, hy, 19, 1, WD);
+    blob(b, hx - 2, hy - 12, 21, 9, W);
+    b.r(hx, hy - 13, 6, 1, W);
+    b.r(hx + 9, hy - 13, 7, 1, W);
+    b.r(hx - 1, hy - 12, 5, 1, WH);
+    b.r(hx - 1, hy - 11, 1, 3, WH);
+    for (const px of [4, 8, 12]) b.r(hx + px, hy - 10, 1, 6, WS);
+    b.r(hx + 17, hy - 11, 2, 7, WS);
+    // ön kol + kepçe: el H, sap yönü d, uzunluk n (büyük, öne uzatılmış)
+    const sw = [0, 1, 2, 1, 0, -1][f % 6];
+    const pose = atk
+      ? [
+          [40, 22, 0.1, -1, 13],
+          [46, 27, 0.75, -0.66, 13],
+          [49, 36, 1, 0.05, 10],
+          [44, 42, 0.6, 0.8, 10],
+        ][f]
+      : [45, 37 + (sw > 1 ? 1 : 0), 0.8 + 0.04 * sw, -0.6, 15];
+    const [hX, hY0, dx, dy, n] = pose,
+      hY = hY0 + y,
+      sx = 32 + L,
+      sy = 33 + y,
+      ex = Math.round((sx + hX) / 2),
+      ey = Math.round((sy + hY) / 2) + 2;
+    const tx = Math.round(hX + dx * n),
+      ty = Math.round(hY + dy * n);
+    // sap (kalın, el dahil, arka uç taşar)
+    line(b, Math.round(hX - dx * 3), Math.round(hY - dy * 3), tx, ty, st, 2);
+    line(b, Math.round(hX - dx * 3), Math.round(hY - dy * 3), tx, ty, stS);
+    line(b, sx, sy, ex, ey, W, 4); // sıvalı kol
+    line(b, ex + 1, ey, hX - 1, hY, sk, 3); // önkol
+    b.r(hX - 2, hY - 2, 4, 4, sk); // yumruk sapı kavrar
+    b.s(hX - 2, hY - 2, '#f2c09a');
+    b.r(hX - 1, hY + 1, 3, 1, skS);
+    // kepçe çanağı: büyük çelik, içinde çorba, sol üst parıltı
+    blob(b, tx - 4, ty - 3, 9, 7, st);
+    b.r(tx - 3, ty - 3, 7, 2, soup);
+    b.r(tx - 2, ty - 3, 2, 1, soupH);
+    b.r(tx - 4, ty - 1, 1, 2, stH);
+    b.r(tx - 2, ty + 3, 6, 1, stS);
+    b.r(tx + 4, ty, 1, 3, stS);
+    if (!atk) {
+      // çorbadan buhar: üç kıvrımlı tüy, kareye göre kayar
+      const s = f % 2;
+      for (const [ax, ay] of [
+        [-2, -5],
+        [-2 + s, -6],
+        [-1 + s, -7],
+        [-1, -8],
+        [-2 + s, -9],
+        [2, -5],
+        [2 - s, -6],
+        [3 - s, -7],
+      ])
+        b.s(tx + ax, ty + ay, steam);
+      if (f % 3 === 0) b.s(tx + 2, ty + 5, soup); // damla
+    }
+    if (atk && f === 1) {
+      // savuruş izi
+      for (const [ax, ay] of [
+        [48, 3],
+        [52, 6],
+        [55, 10],
+        [57, 14],
+      ])
+        b.s(ax, ay + y, '#d8f0ff');
+    }
+    if (atk && f === 2) {
+      for (const [ax, ay] of [
+        [54, 14],
+        [57, 18],
+        [59, 23],
+        [60, 28],
+      ])
+        b.s(ax, ay + y, '#d8f0ff');
+      for (const [ax, ay, c] of [
+        [63, 31, soup],
+        [64, 35, soupH],
+        [62, 40, soup],
+        [64, 28, soupH],
+        [61, 43, soupS],
+      ])
+        b.s(ax, ay + y, c); // çorba sıçraması
+    }
+  };
+  const bigMk = (w, h, fn) => Object.assign(mk(w, h, fn), { big: 1 });
+  SP.kuyruk = [0, 1, 2, 3, 4, 5].map((f) => bigMk(HAYRO_W, HAYRO_H, (b) => hayroH(b, f, false)));
+  SP.kuyrukA = [0, 1, 2, 3].map((f) => bigMk(HAYRO_W, HAYRO_H, (b) => hayroH(b, f, true)));
+  // Kuyruk segmenti: tabldot tepsisiyle sırada bekleyen çalışan (kare adı kseg_*, 40×34)
+  rebuild('kseg', {
+    skin: '#e2b08c',
+    skinS: '#c4916d',
+    jacket: '#7fa6d4',
+    jacketS: '#5b82b0',
+    shirt: '#e9ecf2',
     pants: '#3a3f4a',
     shoe: C.dark,
-    hold: 'knife',
-    hair: 'kep',
-    belly: 1,
-    scarf: '#d63a52',
-    mustBig: '#241d26',
-    cheek: '#e8846a',
-    brow: '#241d26',
+    hold: 'tabldot',
+    hairC: '#3a2418',
+    hairH: '#5a3a2a',
   });
   rebuild('guard', {
     skin: '#e2b08c',
@@ -1512,6 +1747,458 @@ export function patchLooks() {
 
   build('yalaka');
   build('mahmut');
+  // --- Boss tehdit dili, 2. dalga (Cenk 2026-12-01: "Hayro gibi diğer boss'ları da tasarla"; docs/art/boss-menace.md):
+  //     Performans Müdürü (can), AI Ajan Bedo, Genel Müdür (gm) ve Son Dakika Müdürü (m55) doğal boyutta iri
+  //     (56×56, insan 40×34'ün ~1,6 katı; ED.sc 1 ile tam sayı ölçek), ortak beden: geniş kambur omuz, baş öne-aşağı
+  //     ve omuzlara gömülü, alnın gölgesinde parlayan göz (boss rengi), ayak altında koyu gölge elipsi. Her boss'un
+  //     komikliği kendi eşyasında: GM'nin telefonunda hafta sonu maili, Son Dakika'nın dev kol saati ve dizüstü,
+  //     Performans Müdürü'nün kalkan gibi formu ve hançer gibi kırmızı kalemi, Bedo'nun yakasında "yazıyor…" rozeti.
+  //     Kareler: gm/m55/can_0..5 yürüme, bedo_0..3 + bedoA_0..3 (öfke). Yönetim Kurulu (Fazla Mesai finali,
+  //     docs/design/overtime-mode.md A): GM'nin 3 varyantı gmk1/gmk2/gmk3_0..5 (renk + yaka aksesuarı). ---
+  const BOSS_W = 56,
+    BOSS_H = 56;
+  /** Ortak iri boss bedeni (sağa bakan 3/4 önden). o: renkler + head/front/back çizim kancaları. */
+  const bossBody = (b, f, o) => {
+    const w = walkLegs[f % walkLegs.length],
+      y = w[2] || 0,
+      sw = [0, 1, 2, 1, 0, -1][f % 6];
+    // ayak altında koyu gölge elipsi
+    b.r(13, 52, 26, 1, '#1a1622');
+    b.r(9, 53, 34, 2, '#1a1622');
+    b.r(14, 55, 24, 1, '#1a1622');
+    // bacaklar + ayakkabı
+    for (const [x, lift, col] of [
+      [18 + w[1][0], w[1][1], o.pantsS],
+      [26 + w[0][0], w[0][1], o.pants],
+    ]) {
+      const h = 6 - lift;
+      b.r(x, 46, 5, h, col);
+      b.r(x, 46 + h, 7, 1, o.shoe);
+      b.s(x + 1, 46 + h, o.shoeH);
+      b.r(x, 47 + h, 7, 1, C.dark);
+    }
+    // arka kol (gövdenin arkasında)
+    line(b, 15, 27 + y, 12, 37 + y - (sw > 0 ? 1 : 0), o.suitS, 4);
+    b.r(10, 39 + y - (sw > 0 ? 1 : 0), 4, 3, o.hand || o.skinS);
+    if (o.back) o.back(b, f, y, sw);
+    // gövde: geniş, kambur omuzlar; göğüs öne
+    b.r(12, 26 + y, 26, 20, o.suit);
+    b.r(13, 24 + y, 22, 2, o.suit);
+    b.r(15, 23 + y, 8, 1, o.suit); // arka omuz kamburu
+    b.r(38, 28 + y, 2, 17, o.suit);
+    b.r(12, 26 + y, 1, 19, o.suitH);
+    b.r(13, 24 + y, 9, 1, o.suitH);
+    b.r(39, 29 + y, 1, 15, o.suitS);
+    b.r(12, 45 + y, 28, 1, o.suitS);
+    // gömlek V, kravat, yaka
+    for (let i = 0; i < 9; i++) b.r(27 + (i >> 1), 24 + i + y, Math.max(1, 8 - i), 1, o.shirt);
+    if (o.tie) {
+      const tx = 30 + (o.tieShift || 0);
+      b.r(tx, 25 + y, 3, 1, o.tieK);
+      b.r(tx, 26 + y, 2, 11, o.tie);
+      b.r(tx + 1, 27 + y, 1, 9, o.tieK);
+      b.s(tx, 37 + y, o.tie);
+    }
+    line(b, 26, 24 + y, 30, 33 + y, o.suitS);
+    line(b, 36, 24 + y, 33, 33 + y, o.suitS);
+    b.s(34, 38 + y, o.btn || o.suitS);
+    b.s(34, 42 + y, o.btn || o.suitS);
+    if (o.chest) o.chest(b, f, y);
+    // boyun
+    b.r(28, 21 + y, 7, 3, o.neck || o.skinS);
+    // baş: öne-aşağı, omuzlara gömülü
+    const hx = 21,
+      hy = 8 + y;
+    if (o.head) o.head(b, hx, hy, f, sw);
+    if (o.front) o.front(b, f, y, sw, hx, hy);
+  };
+  /** Ortak insan yüzü: alın gölgesi, kulak, burun, çene gölgesi. */
+  const bossFace = (b, hx, hy, o) => {
+    blob(b, hx, hy, 16, 15, o.skin);
+    b.r(hx + 3, hy + 14, 10, 1, o.skinS);
+    b.r(hx + 16, hy + 7, 2, 3, o.skin);
+    b.r(hx + 16, hy + 9, 2, 1, o.skinS);
+    b.r(hx + 3, hy + 6, 3, 3, o.skinS);
+    b.s(hx + 4, hy + 7, o.skinD);
+    // alnın gölgesi: yüzün üst yarısı koyu
+    b.r(hx + 5, hy + 2, 11, 4, o.skinD);
+    b.r(hx + 6, hy + 6, 10, 1, o.skinS);
+  };
+  /** Çatık V kaşlar + gölgede parlayan gözler (öndeki 2 px). */
+  const bossEyes = (b, hx, hy, hair, c, cH) => {
+    b.r(hx + 6, hy + 2, 2, 1, hair);
+    b.r(hx + 7, hy + 3, 3, 1, hair);
+    b.s(hx + 10, hy + 4, hair);
+    b.r(hx + 14, hy + 2, 2, 1, hair);
+    b.r(hx + 12, hy + 3, 3, 1, hair);
+    b.s(hx + 11, hy + 4, hair);
+    if (c) {
+      b.s(hx + 8, hy + 5, c);
+      b.s(hx + 13, hy + 5, c);
+      b.s(hx + 14, hy + 5, cH);
+    }
+  };
+
+  // Genel Müdür (kırmızı): geriye taranmış kır saç, güneş gözlüğünün ardında kırmızı parlayan gözler, soğuk sırıtış;
+  // elde telefon öne uzatılmış (ekranda hafta sonu maili), ekran ışığı çeneye vurur. Yönetim Kurulu varyantları
+  // aynı çizim, yalnız renk + yaka aksesuarı.
+  const gmLook = (v = {}) => ({
+    skin: '#e2b08c',
+    skinS: '#c4916d',
+    skinD: '#8a5a44',
+    suit: v.suit || '#1b1c22',
+    suitS: v.suitS || '#0c0c10',
+    suitH: v.suitH || '#33353f',
+    shirt: '#f4f4f6',
+    tie: v.bow || v.scarf ? null : v.tie || '#e6b422',
+    tieK: v.tieK || '#b8891a',
+    pants: v.suit || '#1b1c22',
+    pantsS: v.suitS || '#0c0c10',
+    shoe: '#0b0b0e',
+    shoeH: '#3a3a44',
+    chest: (b, f, y) => {
+      b.r(16, 29 + y, 3, 1, v.pocket || '#d63a52'); // cep mendili
+      b.s(17, 28 + y, v.pocket || '#d63a52');
+      if (v.pin) {
+        b.r(24, 28 + y, 2, 2, '#e6b422'); // yaka iğnesi
+        b.s(24, 28 + y, '#ffe27a');
+      }
+      if (v.bow) {
+        // papyon
+        b.r(28, 25 + y, 2, 3, v.bow);
+        b.r(32, 25 + y, 2, 3, v.bow);
+        b.r(30, 26 + y, 2, 1, v.bowK);
+      }
+      if (v.scarf) {
+        // fular: boyundan göğse iki uç
+        b.r(26, 23 + y, 10, 2, v.scarf);
+        b.r(27, 25 + y, 3, 9, v.scarf);
+        b.r(31, 25 + y, 2, 7, v.scarfK);
+        b.r(27, 33 + y, 3, 1, v.scarfK);
+      }
+    },
+    head: (b, hx, hy) => {
+      const o = gmLook(v);
+      bossFace(b, hx, hy, o);
+      const hc = v.hair || '#c9c9cf',
+        hh = v.hairH || '#ffffff';
+      // geriye taranmış kır saç
+      b.r(hx + 1, hy - 1, 13, 3, hc);
+      b.r(hx, hy + 1, 5, 6, hc);
+      b.r(hx + 3, hy - 1, 6, 1, hh);
+      for (const px of [5, 8, 11]) b.s(hx + px, hy, '#8a8a94');
+      bossEyes(b, hx, hy, '#5a5a64', null);
+      // güneş gözlüğü; ardında kırmızı parlayan gözler
+      b.r(hx + 6, hy + 5, 4, 2, '#0b0c12');
+      b.r(hx + 11, hy + 5, 6, 2, '#0b0c12');
+      b.r(hx + 10, hy + 5, 1, 1, '#0b0c12');
+      b.s(hx + 8, hy + 5, '#ff2d3d');
+      b.s(hx + 13, hy + 5, '#ff2d3d');
+      b.s(hx + 14, hy + 5, '#ff8a8a');
+      b.s(hx + 16, hy + 5, '#ffffff'); // cam parıltısı
+      // soğuk sırıtış: sağ köşe yukarı
+      b.r(hx + 10, hy + 11, 5, 1, '#5a2f2a');
+      b.s(hx + 15, hy + 10, '#5a2f2a');
+      b.r(hx + 11, hy + 12, 3, 1, '#f4f1e8');
+      // telefon ışığı çeneye
+      b.r(hx + 13, hy + 13, 3, 1, '#d8ecfa');
+    },
+    front: (b, f, y, sw) => {
+      const py = 25 + y - (sw > 1 ? 1 : 0);
+      line(b, 34, 27 + y, 38, 34 + y, v.suit || '#1b1c22', 4); // kol
+      line(b, 39, 34 + y, 42, py + 8, '#e2b08c', 3); // önkol
+      b.r(41, py + 6, 4, 4, '#e2b08c');
+      // telefon: öne uzatılmış, ekran oyuncuya
+      b.r(44, py, 6, 10, '#0b1018');
+      b.r(45, py + 1, 4, 7, '#cfe3f5');
+      b.r(45, py + 3, 4, 3, '#f4f1ea'); // zarf
+      b.s(46, py + 4, '#9aa0aa');
+      b.s(47, py + 4, '#9aa0aa');
+      b.r(48, py + 1, 2, 2, '#ff4d5e'); // kırmızı rozet
+      b.s(45, py + 1, '#ffffff');
+    },
+  });
+  SP.gm = [0, 1, 2, 3, 4, 5].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, gmLook())),
+      { big: 1 },
+    ),
+  );
+  // Yönetim Kurulu: 1 bordo + gümüş kravat + yaka iğnesi · 2 füme + papyon, bembeyaz saç · 3 lacivert + kırmızı fular
+  const KURUL = [
+    {
+      suit: '#4a1424',
+      suitS: '#2a0a14',
+      suitH: '#6e2236',
+      tie: '#b2b6c1',
+      tieK: '#7a7e8a',
+      pin: 1,
+      pocket: '#e6b422',
+    },
+    {
+      suit: '#3a3d46',
+      suitS: '#24262c',
+      suitH: '#555a66',
+      bow: '#15171c',
+      bowK: '#3a3a44',
+      hair: '#f4f4f6',
+      hairH: '#ffffff',
+      pocket: '#2fd0ff',
+    },
+    {
+      suit: '#1a2440',
+      suitS: '#0e1428',
+      suitH: '#2c3a62',
+      scarf: '#c0392b',
+      scarfK: '#8e2a20',
+      hair: '#6a6a74',
+      hairH: '#9a9aa4',
+      pocket: '#f4f1ea',
+    },
+  ];
+  KURUL.forEach((v, i) => {
+    SP['gmk' + (i + 1)] = [0, 1, 2, 3, 4, 5].map((f) =>
+      Object.assign(
+        mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, gmLook(v))),
+        { big: 1 },
+      ),
+    );
+  });
+
+  // Son Dakika Müdürü (turuncu): kel, yan saç, bıyık; gözlük camları dizüstünün turuncu ışığıyla parlar (gözler
+  // görünmez), ışık yüzü alttan aydınlatır; beyaz gömlek, gevşek kırmızı kravat; kolunda dev saat (17:55) öne dönük.
+  const m55Look = {
+    skin: '#e2b08c',
+    skinS: '#c4916d',
+    skinD: '#8a5a44',
+    suit: '#e9eef7',
+    suitS: '#b3bccb',
+    suitH: '#ffffff',
+    shirt: '#ffffff',
+    tie: '#c0392b',
+    tieK: '#8e2a20',
+    tieShift: 1,
+    btn: '#9aa2b0',
+    pants: '#2a2f3a',
+    pantsS: '#1e222b',
+    shoe: '#0b0b0e',
+    shoeH: '#3a3a44',
+    head: (b, hx, hy) => {
+      bossFace(b, hx, hy, m55Look);
+      // kel tepe parlaması, yan saç, ter yok: soğuk
+      b.r(hx + 4, hy, 5, 1, '#f6d2b0');
+      b.s(hx + 3, hy + 1, '#f6d2b0');
+      b.r(hx + 1, hy + 5, 2, 4, '#3a3a42');
+      b.r(hx + 3, hy + 4, 2, 1, '#3a3a42');
+      bossEyes(b, hx, hy, '#2a2a30', null);
+      // gözlük: camlar turuncu parlar
+      b.r(hx + 6, hy + 4, 11, 1, '#15171c');
+      b.r(hx + 7, hy + 5, 3, 2, '#ffb060');
+      b.r(hx + 12, hy + 5, 4, 2, '#ffd27a');
+      b.s(hx + 14, hy + 5, '#fff3c0');
+      b.s(hx + 10, hy + 5, '#15171c');
+      b.s(hx + 16, hy + 5, '#15171c');
+      // bıyık + düz, ince ağız
+      b.r(hx + 10, hy + 9, 7, 2, '#3a3a42');
+      b.r(hx + 11, hy + 12, 4, 1, '#5a2f2a');
+      // alttan turuncu ışık: çene ve burun altı
+      b.r(hx + 9, hy + 13, 7, 1, '#f0a868');
+      b.s(hx + 17, hy + 10, '#f0a868');
+    },
+    front: (b, f, y, sw) => {
+      // önkol öne-yukarı: dev kol saati oyuncuya dönük
+      line(b, 34, 27 + y, 38, 34 + y, '#e9eef7', 4);
+      line(b, 39, 33 + y, 43, 29 + y - (sw > 1 ? 1 : 0), '#e2b08c', 3);
+      const wy = 28 + y - (sw > 1 ? 1 : 0);
+      b.r(40, wy - 1, 2, 7, '#2a1a10'); // kayış
+      blob(b, 38, wy, 6, 6, '#e6b422');
+      b.r(39, wy + 1, 4, 4, '#fff8e6');
+      b.s(41, wy + 1, '#c0392b'); // akrep/yelkovan: 11
+      b.s(41, wy + 2, '#15171c');
+      b.s(40, wy + 2, '#15171c');
+      // dizüstü: göbek önünde, kapağın arkası; turuncu ışık sızar
+      b.r(32, 38 + y, 14, 2, '#555b66');
+      b.r(44, 30 + y, 3, 9, '#8a919d');
+      b.r(43, 30 + y, 1, 9, '#ffb060');
+      b.s(45, 33 + y, '#c6ccd6');
+      b.r(31, 37 + y, 4, 3, '#e2b08c'); // el
+    },
+  };
+  SP.m55 = [0, 1, 2, 3, 4, 5].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, m55Look)),
+      { big: 1 },
+    ),
+  );
+
+  // Performans Müdürü (mor): topuz, küt saç, gözlük camları beyaz parlar (bakışı okunmaz), altın zincir, kırmızı
+  // rujlu dar sırıtış; mor blazer. Arka elde kalkan gibi değerlendirme formu (3/5 yıldız, kırmızı satır), ön elde
+  // hançer gibi kaldırılmış kırmızı kalem.
+  const canLook = {
+    skin: '#e6a882',
+    skinS: '#b8785a',
+    skinD: '#7e4a38',
+    suit: '#5b3f9a',
+    suitS: '#35205c',
+    suitH: '#8a6cc8',
+    shirt: '#f4f1f8',
+    tie: null,
+    btn: '#e6b422',
+    pants: '#2a2236',
+    pantsS: '#1c1726',
+    shoe: '#6e1a2a',
+    shoeH: '#a83a4a',
+    back: (b, f, y, sw) => {
+      // değerlendirme formu: kalkan gibi önde-solda
+      const fy = 30 + y - (sw > 0 ? 1 : 0);
+      b.r(4, fy, 10, 13, '#9a6a3a');
+      b.r(5, fy + 2, 8, 10, '#efe8d6');
+      b.r(7, fy - 1, 4, 2, '#8a919d');
+      for (let k = 0; k < 3; k++) b.s(6 + k * 2, fy + 3, '#e6b422');
+      b.s(12, fy + 3, '#b2b6c1');
+      b.r(6, fy + 6, 6, 1, '#d63a52');
+      b.r(6, fy + 8, 6, 1, '#8a8270');
+      b.r(6, fy + 10, 5, 1, '#8a8270');
+    },
+    head: (b, hx, hy) => {
+      const hair = '#3a2414',
+        hairH = '#6e4a2c';
+      // küt saçın arkası (omza iner)
+      b.r(hx - 1, hy + 2, 6, 13, hair);
+      bossFace(b, hx, hy, canLook);
+      // topuz + kâkül
+      blob(b, hx + 2, hy - 6, 8, 6, hair);
+      b.r(hx + 3, hy - 6, 3, 1, hairH);
+      b.r(hx + 1, hy - 1, 15, 3, hair);
+      b.r(hx + 3, hy - 1, 6, 1, hairH);
+      b.r(hx + 13, hy + 2, 3, 1, hair);
+      bossEyes(b, hx, hy, '#2a1a10', null);
+      // gözlük: camlar beyaz-mor parlar
+      b.r(hx + 6, hy + 4, 11, 1, '#15171c');
+      b.r(hx + 7, hy + 5, 3, 2, '#d8ccff');
+      b.r(hx + 12, hy + 5, 4, 2, '#ffffff');
+      b.s(hx + 12, hy + 6, '#b98cff');
+      b.s(hx + 10, hy + 5, '#15171c');
+      // altın gözlük zinciri (şakaktan boyuna) + küpe
+      for (let k = 0; k < 6; k++) b.s(hx + 6 - (k > 3 ? 1 : 0), hy + 7 + k * 2, '#e6b422');
+      b.s(hx + 5, hy + 9, '#ffe27a');
+      // kırmızı rujlu dar sırıtış
+      b.r(hx + 10, hy + 11, 5, 1, '#b8304a');
+      b.s(hx + 15, hy + 10, '#b8304a');
+    },
+    front: (b, f, y, sw) => {
+      // hançer gibi kaldırılmış kırmızı kalem
+      const ky = sw > 1 ? 1 : 0;
+      line(b, 34, 27 + y, 39, 31 + y, '#5b3f9a', 4);
+      line(b, 40, 31 + y, 43, 24 + y + ky, '#e6a882', 3);
+      b.r(42, 22 + y + ky, 4, 4, '#e6a882');
+      line(b, 44, 23 + y + ky, 46, 11 + y + ky, '#d63a52', 2);
+      b.r(46, 9 + y + ky, 1, 2, '#15171c'); // uç
+      b.s(44, 21 + y + ky, '#ffffff');
+    },
+  };
+  SP.can = [0, 1, 2, 3, 4, 5].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, canLook)),
+      { big: 1 },
+    ),
+  );
+
+  // AI Ajan Bedo (camgöbeği; kanon: insansı android, kök CLAUDE.md §6): insan bedeni, lacivert takım + mavi kravat,
+  // yakada konuşma balonu rozeti ("yazıyor…" noktaları kareye göre yanar); kafa açıkça makine: saçsız metal kafatası,
+  // tepe dikişi, panel ek yerleri, koyu göz bandında incelmiş ışık yarığı, hoparlör ızgarası, kulak diski, halkalı
+  // boyun. Öfkede (bedoA) kırmızı yarık + bozulma çizgileri. Metal eller.
+  const bedoLook = (angry) => ({
+    suit: '#243256',
+    suitS: '#16203a',
+    suitH: '#3a4a78',
+    shirt: '#e9ecf2',
+    tie: '#2f6bff',
+    tieK: '#1f4fc7',
+    pants: '#243256',
+    pantsS: '#16203a',
+    shoe: '#0b0d14',
+    shoeH: '#2a2e36',
+    hand: '#9aa2b6',
+    neck: '#8a919d',
+    chest: (b, f, y) => {
+      // konuşma balonu rozeti, içinde "yazıyor" noktaları
+      b.r(15, 29 + y, 7, 4, '#2fd0ff');
+      b.s(16, 33 + y, '#2fd0ff');
+      for (let k = 0; k < 3; k++) b.s(16 + k * 2, 31 + y, k === f % 3 ? '#ffffff' : '#16203a');
+      // halkalı boyun
+      b.r(28, 21 + y, 7, 1, '#2a2e36');
+    },
+    head: (b, hx, hy, f) => {
+      const plate = '#dfe4ee',
+        plateS = '#9aa2b6',
+        plateD = '#6a7186',
+        seam = '#6a7186',
+        eye = angry ? '#ff2d55' : '#2fd0ff',
+        eyeH = angry ? '#ffb3c0' : '#d8f7ff',
+        dark = '#141824';
+      blob(b, hx, hy - 1, 16, 16, plate);
+      b.r(hx + 2, hy, 5, 1, '#ffffff');
+      b.s(hx + 1, hy + 1, '#ffffff');
+      b.r(hx + 3, hy + 14, 11, 1, plateS);
+      b.r(hx + 16, hy + 7, 1, 3, plateS); // burun plakası
+      // alnın gölgesi (üst plaka eğik)
+      b.r(hx + 5, hy + 2, 11, 3, plateD);
+      b.r(hx + 8, hy - 1, 1, 3, seam); // tepe dikişi
+      b.s(hx + 8, hy + 2, eye); // alın LED'i
+      // kulak diski
+      b.r(hx + 2, hy + 5, 3, 4, '#b2b6c1');
+      b.r(hx + 3, hy + 6, 1, 2, eye);
+      // göz bandı: incelmiş ışık yarığı
+      b.r(hx + 5, hy + 5, 12, 3, dark);
+      if (angry) {
+        b.r(hx + 6, hy + 6, 4, 1, eye);
+        b.r(hx + 11, hy + 6, 5, 1, eye);
+        b.s(hx + 9, hy + 5, eye);
+        b.s(hx + 11, hy + 5, eye);
+        b.s(hx + 14, hy + 6, eyeH);
+      } else {
+        b.r(hx + 7, hy + 6, 3, 1, eye);
+        b.r(hx + 12, hy + 6, 4, 1, eye);
+        b.s(hx + 13, hy + 6, eyeH);
+      }
+      // yanak ek yerleri + hoparlör ızgarası
+      b.s(hx + 6, hy + 9, seam);
+      b.s(hx + 15, hy + 9, seam);
+      b.r(hx + 9, hy + 11, 7, 2, dark);
+      for (const px of [10, 12, 14]) b.s(hx + px, hy + 11, '#4e5466');
+      if (angry)
+        for (let i = 0; i < 3; i++) {
+          const ry = 6 + i * 9;
+          b.r(3 + ((f + i) % 3), ry, 5, 1, '#2fd0ff');
+          b.r(48 - ((f + i) % 3), ry + 3, 5, 1, '#ff2d55');
+        }
+    },
+    front: (b, f, y, sw) => {
+      // ön kol: metal el, avuç öne açık (durdurma işareti)
+      line(b, 34, 27 + y, 38, 34 + y, '#243256', 4);
+      line(b, 39, 33 + y, 43, 30 + y - (sw > 1 ? 1 : 0), '#16203a', 3);
+      const py = 26 + y - (sw > 1 ? 1 : 0);
+      b.r(43, py, 4, 6, '#cdd3e0');
+      b.r(43, py - 2, 1, 2, '#cdd3e0');
+      b.r(45, py - 2, 1, 2, '#cdd3e0');
+      b.s(44, py + 2, angry ? '#ff2d55' : '#2fd0ff'); // avuç ışığı
+      b.r(46, py + 1, 1, 4, '#9aa2b6');
+    },
+  });
+  SP.bedo = [0, 1, 2, 3].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, bedoLook(false))),
+      { big: 1 },
+    ),
+  );
+  SP.bedoA = [0, 1, 2, 3].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, bedoLook(true))),
+      { big: 1 },
+    ),
+  );
+
   build('ibo');
   build('serkan');
   build('pinar');
@@ -1523,7 +2210,8 @@ export function patchLooks() {
     'murat',
     'gm',
     'dakika',
-    'kuyruk',
+    'kuyruk (Hayro Şef)',
+    'kseg (tepsili çalışan)',
     'guard',
     'torpilli',
     'kidemli',
@@ -1540,5 +2228,6 @@ export function patchLooks() {
     'timur (yeni)',
     'nuri (yeni)',
     'gül (mermi)',
+    'boss tehdit dili: gm, m55, can, bedo (56×56) + Yönetim Kurulu gmk1..3',
   ];
 }
