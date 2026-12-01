@@ -102,17 +102,25 @@ Bir İK dosyası gibi, ama oyun kartı enerjisiyle. Yukarıdan aşağı:
 5. Cut-in: değişiklik gerekmedi (ilk mesaide uzun, sonra kısa sürüm zaten böyle).
 6. `game/CLAUDE.md` mimari notu, `npm run check`, iPhone 15 Pro + SE ekran görüntüleri.
 
-## 8. Öneri: Remotion ile tanıtım videosu (sonra)
+## 8. Tanıtım videosu (Remotion, `promo/`)
 
-Mağaza önizlemesi (App Store 15–30 sn, dikey 886×1920) için Remotion kullanılabilir. Gerekçe: oyunun çizimleri zaten saf canvas fonksiyonları (`keyart`, `heroArt`, `cutscenes`). Remotion'da her kare bu fonksiyonlarla deterministik çizilir ve kayıt alınmaz. Taslak akış:
+Yapıldı (2026-12-01): 30 sn, 1080×1920 dikey, 30 fps (App Store önizlemesi 15–30 sn sınırına, Reels/Shorts'a uyar).
+Bütün çizimler oyunun kendi canvas kodundan gelir; görsel ile oyun birebir aynıdır. Kesmeler başlık müziğinin vuruş
+ızgarasındadır: parça 11,34 sn'lik döngü, 84,66 BPM, vuruş 21,26 kare.
 
-1. 0–3 sn: Ataşehir 05:40, pencereler yanıyor, "OF!İŞ" çakılıyor.
-2. 3–8 sn: carousel'de 4 büst arka arkaya geçiyor, her biri kendi cümlesiyle.
-3. 8–20 sn: oynanış kesitleri (kayıt).
-4. 20–25 sn: boss cut-in'i (Genel Müdür).
-5. 25–30 sn: "Beyaz yaka paça hayatta kal." ve mağaza düğmesi.
+| Süre | Sahne | Kaynak |
+|---|---|---|
+| 0–3 sn | 05:40, Pınar'ın odası, alarm, prologun ilk satırı (daktilo) | `storyScenes.home`, `morning.json` |
+| 3–7 sn | Ataşehir: pencereler yanar, OF! … İŞ çakılır, kart okutulur → beyaz parlama | `keyart.ts`, `turnstile.ts` |
+| 7–13 sn | 4 kahraman cut-in'i (her biri başka gün), motto balonu | `heroArt.ts`, `persona.json` |
+| 13–14 sn | +6 kilitli siluet, "İK ONAYI BEKLENİYOR" damgası | `heroArt.ts` |
+| 14–20 sn | Oynanış: reply-all fırtınası, terfi kartları, onay zinciri | `tools/capture.mjs` |
+| 20–26 sn | Genel Müdür gelişi (oyun içi giriş kartı) + dövüş | `tools/capture.mjs` |
+| 26–30 sn | Kapanış: logo, slogan, "Tarayıcıda oyna" + adres | `keyart.ts` |
 
-Ayrı bir iş olarak önerilir; bu turun kapsamında değil.
+Oynanış kesitleri kare kare yakalanır. Phaser döngüsü uyutulur ve her video karesinde `game.step(t, 33,3 ms)`
+çağrılır; simülasyon, tween ve arayüz tam 1/30 sn ilerler. Kayıt deterministiktir ve kare kayması olmaz.
+Yeni metin yoktur: bütün yazılar oyunun onaylı metinleridir. Ses ve müzik oyunun CC0 dosyalarıdır.
 
 ## 9. Kaynaklar
 

@@ -13,3 +13,7 @@ game/ios/
 
 # diğer oturumların git worktree'leri (kendi dallarında; burada taranmaz)
 .claude/worktrees/
+
+# tanıtım videosu: üretilen varlıklar ve çıktı (tools/sync-assets.mjs, tools/capture.mjs, render)
+promo/public/
+promo/out/

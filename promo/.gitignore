@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+.env
+# render çıktısı ve oyundan üretilen varlıklar (npm run sync / npm run capture yeniden üretir)
+out
+public/assets
+public/fonts
+public/audio
+public/clips
