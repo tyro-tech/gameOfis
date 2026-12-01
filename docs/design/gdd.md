@@ -122,7 +122,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
 
-**Güç dengesi (2026-11-30, 10 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 24–32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,75 · Mahmut 0,78 · İbrahim 0,79 · Serkan 0,76 · Hale 0,76 · Hüseyin 0,75 · Erhan 0,77 · Mehmet 0,76 · Timur 0,74 · Nuri 0,79. Mahmut tank; Serkan en hızlı terfi; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz; Erhan boss'ları sezer; Mehmet mermi atlatır; Timur dururken güçlü; Nuri az dayanır ama çok devirir.
+**Güç dengesi (2026-11-30, 10 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 24–32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,75 · Mahmut 0,78 · İbrahim 0,79 · Serkan 0,76 · Hale 0,76 · Hüseyin 0,75 · Erhan 0,77 · Mehmet 0,76 · Timur 0,74 · Nuri 0,79. Mahmut tank; Serkan en hızlı terfi; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz; Erhan boss'ları sezer; Mehmet mermi atlatır; Timur dururken güçlü; Nuri az dayanır ama çok devirir. **Gündem/lanet (2026-12-01):** dört karakter, K=2,5 Pazartesi tabanı ham hayatta kalma 0,33 (N=36); Çaysız Mesai −9 puan, diğer lanetler botta ceza üretmiyor; Mahmut + Kapalı Oda bedava (16→21/36). Ayrıntı: "Günün gündemi ve mesai lanetleri".
 
 **Ice Latte Pınar · Yeni mezun (23)**
 
@@ -276,6 +276,78 @@ Mesai 4 boss kapısına bölünüyor, bir de gizli final var. Her boss bir kariy
 | 18:00+ | 15:00+ | Patronun Oğlu | Gizli final | "Londra'da MBA'ini bitirip döndü, yeni CEO." Sadece Holding haritasında, fazla mesai modunda |
 
 Ara sahnelerde Murat Bey boss öncesi tek satırlık bir uyarı verir.
+
+## Günün gündemi ve mesai lanetleri
+
+*(2026-12-01, revizyon B3; kod `game/src/systems/agenda.ts`, veri `game/src/data/agenda.json`)*
+
+**Amaç:** Aynı gün kuralı (Pazartesi–Cuma) her hafta aynı mesaiyi üretmesin. Gündem dünyayı değiştirir, lanet oyuncunun sabah seçtiği isteğe bağlı risk/ödüldür. İkisi de küçük ve okunur: bir cümlelik etki, tek eksen, prim karşılığı.
+
+**Eksen ayrımı:**
+- **Gündem** (sistem seçer, her mesai bir tane; dünkü gelmez): yalnız dünya eksenleri: düşman hızı (`espd`), canı (`ehp`), doğma sıklığı (`spawn`), iyileşme (`heal`), düşman türü ağırlıkları (`ew`), boss canı/saati (`boss`), prim (`pay`). Oyuncu eksenlerine (`hp`, `area`, `xp`, `regen0`) dokunamaz (`mergeFx` süzer).
+- **Lanet** (oyuncu seçer, sabah 2 aday + "Lanetsiz"): oyuncu eksenleri de serbest. Primi yalnız kazanınca.
+- Etkin ağırlık = `w × days × week × who`; `not` listeleri sıfırlar (gün kuralı, sabah durumu, dünkü twist etkisi, persona). Cuma'da risk > 1,1 gündem gelmez (`FRI_RISK_MAX`).
+
+**Gündem havuzu**
+
+| id | Ad | Etki | Prim | Ağır gün / kişi | Engel |
+| --- | --- | --- | --- | --- | --- |
+| sakin | Olağan Gün | yok | — | w 3 | — |
+| denetim | İç Denetim | düşman %15 hızlı (risk 1,15) | +%30 | Sal/Çar/Per ×1,5; hafta 2–3 ×1,5; Hüseyin ×2 | twist `zam` |
+| sunum | Sunum Günü | Bedo 16:03'te (705 sn), canı %15 az | +%15 | Çar ×2; Pınar ×1,5 | — |
+| sprint | Sprint Sonu | %12 sık doğar, canları %10 az | — | Per ×2; İbrahim ×1,5 | sabah `kalabalik` |
+| kopru | Köprü Günü | %15 seyrek doğar | −%15 | Pzt/Cum ×2; hafta 1 ×1,5; Mahmut/Hale ×1,5 | Salı |
+| sunucu | Sunucu Bakımı | mesaj/mail yok, botlar ×2 | +%10 | İbrahim ×2, Erhan ×1,5 | Hale |
+| yemekhane | Yemekhane Tadilatta | çay/simit %30 fazla; Kuyruk canı %20 fazla | — | Pzt/Sal ×2 | Çarşamba; twist `murat`, `muratkus` |
+| ceyrek | Çeyrek Sonu | Performans Müdürü canı %20 fazla (risk 1,15) | +%25 | hafta 3 ×2; Nuri/Serkan ×1,5 | — (bkz. prim tavanı) |
+| reorg | Yeniden Yapılanma | torpilli ve kıdemli ×1,5 | +%15 | Mehmet/Timur ×1,5 | twist `stajyer` |
+| pasta | Doğum Günü Pastası | çay/simit %50 fazla | −%10 | w 0,6 | twist `muratkus`, `kahve` |
+
+**Lanetler** (`CURSE_FROM_RUNS = 2`: 3. mesaiden itibaren; ilk gün ve eğitimde yok)
+
+| id | Ad | Risk | Ödül (prim yalnız kazanınca) | Engel |
+| --- | --- | --- | --- | --- |
+| kamera | Kamera Açık | düşman %20 hızlı | prim +%30 | — |
+| toplanti | Kapalı Oda | maksimum can %20 az | puan +%30 | — |
+| tekmonitor | Tek Monitör | silah alanı %20 dar | puan +%15, prim +%15 | — |
+| bildirim | Bildirimler Açık | mesaj/mail/davet ×2 | prim +%25 | Hale |
+| caysiz | Çaysız Mesai | çay iyileştirmez, can yenileme yok | puan +%10, prim +%35 | twist `murat`, `muratkus`, `kahve` |
+
+**Prim kuralı ve tavan:** Gündem ve lanet primi toplanır, ek pay [−%15, +%60] aralığında kırpılır (`PAY_MIN`, `PAY_MAX`), sonra mevcut çarpanla (hafta, Cuma ×2, twist `fatura` ×1,5 / `maas` ×2) çarpılır. Çeyrek Sonu için ayrı bir "twist `maas`/`fatura` yok" koşulu gerekmiyor: twist gün sonunda rastgele seçilir (oyuncu planlayamaz), riskli gündem Cuma gelmez, bu yüzden en yüksek olası çarpan Çeyrek Sonu + lanet + `maas` + hafta 3 = 1,2 × 2 × 1,6 = ×3,84 (ek pay tavanı +%60); gündemsiz Cuma + `maas` + hafta 3 zaten ×4,8. Tavan yeterli.
+
+**Kararlar (2026-12-01, Bedo):**
+1. Çeyrek Sonu: `not` eklenmedi; tavan yetiyor (yukarıda).
+2. Sprint Sonu: Perşembe ×2 kalır, "Perşembe'de gelmez" yazılmadı. Ölçümde Perşembe'de (İK günü) zorlaştırmadı, tersine kolaylaştırdı (çok düşman + az can = çok puan); öneri: canları %10 → %5 az, doğma %12 → %15.
+3. Köprü Günü: Pzt/Cum ×2 + hafta 1 ×1,5 uygun; öneri: final haftasında sakin gün nadir olsun diye hafta 3 ×0,5. Yemekhane Pzt/Sal ×2 uygun (Çarşamba zaten kuru fasulye kuralıyla çakışmasın diye kapalı).
+4. Sunum Günü: Bedo 705 sn, Yalaka Halkası 690 sn: halka sarılırken 15 sn sonra boss intro'su gelir, çift baskı. Öneri 720 (halkadan 30 sn, Performans Müdürü'nden 120 sn sonra, yine 30 sn erken). Birim testi 705'i sabitlediği için uygulanmadı; Engineer testi veriden okuyacak hâle getirince değiştirilecek.
+
+**Ölçüm (2026-12-01, `npm run game:balance` gün kopyası; donmuş build, Pınar/Mahmut/İbrahim/Serkan; taban = Olağan Gün aynı günde; puan = hayatta kalma farkı, yüzde puan; E[prim] = `payout` formülüyle beklenen prim farkı).** Lanetler Pazartesi, N=36 (karakter başına; değişiklikten ÖNCEKİ değerlerle). Gündemler kendi ağır gününde, N=12 (gürültü ±7–9 puan).
+
+| Bileşim | K=1 hayatta | Δ | E[prim] | K=2,5 hayatta | Δ | E[prim] |
+| --- | --- | --- | --- | --- | --- | --- |
+| taban Pzt (N=36) | 0,89 | — | — | 0,33 | — | — |
+| kamera | 0,90 | +1 | +%37 | 0,38 | +6 | +%26 |
+| toplanti (xp 1,3) | 0,89 | 0 | +%5 | 0,40 | +8 | +%11 |
+| tekmonitor (alan 0,8) | 0,88 | −1 | +%9 | 0,40 | +7 | +%9 |
+| bildirim (prim 1,25) | 0,92 | +3 | +%26 | 0,38 | +5 | +%15 |
+| caysiz | 0,76 | −13 | +%22 | 0,24 | −9 | +%5 |
+| denetim (Sal) | 0,90 | −2 | +%31 | 0,46 | +4 | +%37 |
+| ceyrek (H3 Pzt) | 0,94 | +2 | +%26 | 0,46 | −2 | +%24 |
+| sunum (Çar) | 0,94 | −2 | +%14 | 0,31 | 0 | +%12 |
+| sprint (Per, eski) | 0,92 | +6 | +%13 | 0,42 | +13 | +%23 |
+| kopru (Pzt) | 0,85 | −6 | −%20 | 0,29 | −2 | −%19 |
+| yemekhane (Pzt) | 0,92 | 0 | +%1 | 0,33 | +2 | +%5 |
+| sunucu (Pzt, prim 1,1) | 1,00 | +8 | +%8 | 0,38 | +6 | +%11 |
+| reorg (Pzt) | 0,88 | −4 | +%10 | 0,46 | +15 | +%24 |
+| pasta (Pzt) | 0,92 | 0 | −%10 | 0,38 | +6 | −%7 |
+
+Okuma: Bot kaçarak oynar, boss'ları hiç devirmez (boss canı ve boss saati etkisi botla ölçülmez: Çeyrek Sonu, Sunum Günü, Yemekhane'nin Kuyruk kısmı **ölçülmedi**). Momentum yönetmeni zorluğu kısmen telafi ediyor; dört lanet (kamera, kapalı oda, tek monitör, bildirim) botu hiç zorlamadı, yalnız Çaysız Mesai −9..−13 puan. **Mahmut + Kapalı Oda bedava:** Mahmut K=2,5'te 16/36 → 21/36, K=1'de 33/36 → 36/36 (tank, %20 can farkını hissetmiyor, +%30 puanı kazanç).
+
+**Önerilen değişiklikler (ölçüme göre; canlı sürüm 2026-12-01 mevcut sayılarla çıktı, öneri ayrı commit, yama: Bedo ayar paketi):** Kapalı Oda puan +%30 → +%15 (cezası ısırmıyor, ödül indi); Tek Monitör alan %20 → %30 dar; Bildirimler prim +%25 → +%15; Sunucu Bakımı prim +%10 → +%5 (iki K'da da kolay); Sprint doğma 1,12 → 1,15, düşman canı 0,9 → 0,95; Çeyrek Sonu prim +%25 → +%20, Performans Müdürü canı +%20 → +%25; Köprü hafta 3 ×0,5. Öneri sonrası yeniden ölçüm **yapılmadı** (süre).
+
+**Ek öneri (birim testi bu sayıları sabitliyor; Engineer testleri veriden okuyunca):** Kamera Açık prim +%30 → +%20, hız %20 → %25 (en cömert lanet: ceza yok, prim +%26..+%37); İç Denetim hız %15 → %20, prim +%30 → +%20 (riskli değil, prim +%31..+%37); Kapalı Oda can %20 → %30 az (Mahmut için); Sunum Bedo 705 → 720.
+
+**Kabul ölçütleri durumu:** nötr gündem ±8 puan: yemekhane, pasta, kopru, sunum içinde; sprint (eski) ve reorg K=2,5'te dışında (reorg N=12 gürültülü, K=1 ile çelişiyor; N=36 tekrar). Riskli gündem −5..−12 puan: denetim ve ceyrek tutmadı (bot boss'la dövüşmüyor, hız cezası kaçana dokunmuyor). Lanet −10..−20 puan: yalnız caysiz. **K=2,5'te ≥0,55 hayatta kalma:** taban zaten 0,23–0,48 (orijinal bot, kayıtsız Pazartesi K=2,5: 11/48 = 0,23); bu ölçüt gündem/lanetten bağımsız tutmuyor. Karakter tablosundaki 0,75'ler bileşik "güç puanı", ham hayatta kalma değil; ölçüt ham orana göre yeniden tanımlanmalı ya da taban dengesi ayrı işte ele alınmalı.
 
 ## Silahlar, pasifler ve evrimler
 
