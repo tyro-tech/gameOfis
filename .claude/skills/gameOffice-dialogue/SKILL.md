@@ -41,6 +41,7 @@ Kurallar:
 
 - Balon **≤ 40 karakter** (sert sınır 42), ara sahne paneli **≤ 90 karakter**, en çok 2 cümle.
 - Süre koddan gelir: `readTime` = 1,2 + 0,3 × kelime (1,8–4 sn). Kısa satır ekranda kısa kalır.
+- **Herkes anlar mı?** (Cenk, 2026-12-02) Satırı muhasebedeki çalışan da anlamalı. IT/İngilizce jargonu herkesin ofis diline çevir: deploy → canlıya çıkış / güncelleme, prod → canlı sistem, legacy → eski kod / eski sistem, ticket → talep / iş kaydı, root cause → asıl sebep, log → kayıt, rollback → geri dönüş, hotfix → acil yama; "POV" gibi İngilizce kalıp adı yerine "Durum:". Jargon yalnız persona sesine şartsa (İbo, Erhan) **ve** bağlamdan anlaşılıyorsa kalır, satır başına en çok bir terim. Herkesin bildikleri serbest: CC, story, FW/RE, network (Serkan).
 
 ## 3. Persona ses kitabı
 
@@ -119,6 +120,7 @@ zombi: ofis rutininin kendisi ("Bilginize.") · yalaka: müdüre övgü · wa: g
    - ≤ 40 karakter mi?
    - personanın ağzından mı (başka personaya da uyuyorsa zayıf)?
    - özgül mü?
+   - herkes anlar mı (muhasebedeki çalışan; §2)?
    - kimseyi aşağılamıyor mu?
    - sesli okununca akıyor mu?
 4. En iyisini seç. Havuz hedefi dolduysa **ekleme, en zayıf satırı değiştir.**
