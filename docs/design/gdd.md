@@ -389,6 +389,67 @@ En fazla 6 silah ve 6 pasif taşıyabiliyorsun, her biri 5 seviyeye kadar çık�
 
 **Toplanabilirler:** Tavşan kanı çay (+30 can), simit (+60 can), toplu mail (tüm XP'leri çeker), yangın tatbikatı (ekrandaki tüm düşmanları temizler), İkramiye Zarfı (boss ödülü).
 
+### Departman etiketleri (R7, 2026-12-01)
+
+Her silah 1–2 departman etiketi taşır (`wd.json` → `"tags"`; tanımlar `game/src/data/tags.json`). Bu tur yalnız veri: kart şeridi (UI) ve departman bonusu (R9) sonra gelir. Kaynak: Ar-Ge kart 3 (`research/2026-12-01-genre-ideas.md`).
+
+**Küme: 5 etiket.** Ar-Ge'nin dört etiketine (Kırtasiye, Dijital, İkram, Ağ) **İdari** eklendi: Faks, Kaşe, Yaka Kartı ve iki kişiye özel silah (Kopyalar, Avuç İçi) dört etikete zorla sokulunca anlamsız kalıyordu; İdari İşler gerçek bir departman ve hepsini doğal toplar.
+
+| id | Ad | Renk (palet) | Kapsam |
+| --- | --- | --- | --- |
+| `kirtasiye` | Kırtasiye | `#e8d8a8` kâğıt | Fırlatılan büro malzemesi |
+| `dijital` | Dijital | `#5b8cff` ekran | Yazılım, ekran, mesaj |
+| `ikram` | İkram | `#b08a62` çay/kahve | Yiyecek, içecek, hediye |
+| `ag` | Ağ | `#8f78a6` mor-gri | İlişki, erişim, paylaşım |
+| `idari` | İdari | `#c9d1de` kurşuni | Onay, resmi yazışma, yetki |
+
+**Silah → etiket.** Evrimler temel silahın etiketini aynen taşır (evrim yuvayı değiştirir, sayım bozulmaz).
+
+| Silah | Etiket | Evrim (aynı etiket) |
+| --- | --- | --- |
+| Ataş Tabancası | Kırtasiye | (yok) |
+| Post-it Yörüngesi | Kırtasiye | (yok) |
+| Kaşe Damgası | Kırtasiye, İdari | (yok) |
+| Kartvizit | Kırtasiye, Ağ | Altın Kartvizit |
+| Faks Makinesi | İdari | Telgraf |
+| Yaka Kartı Kırbacı | İdari, Ağ | Yönetici Kartı |
+| Excel Makrosu | Dijital | Pivot Tablo |
+| Sunum Lazeri | Dijital | Projeksiyon |
+| Legacy Kod | Dijital | Monolit |
+| Kariyer Postu | Dijital, Ağ | Viral Post |
+| Ice Latte | İkram | Venti Soğuk Demleme |
+| İnce Belli Çay | İkram | Semaver |
+| "Hallederiz" (Serkan) | Ağ | Hallettik |
+| Sessize Al (Hale) | Dijital | Rahatsız Etmeyin |
+| Gruba Yaz (Hüseyin) | Dijital, Ağ | Herkese Yanıtla |
+| Lodos (Erhan) | Dijital | Poyraz |
+| Kopyalar (Mehmet) | İdari | Ajans |
+| Avuç İçi (Timur) | İdari | Tek Ders |
+| Gül (Nuri) | İkram, Ağ | Buket |
+
+**Dağılım.** Ortak havuz 12 silah, 15 etiket yuvası (3 silah çift etiketli). Her oyuncu ortak havuzu + kendi özel silahını görür; bu yüzden ölçü "ortak havuz + 1".
+
+| Etiket | Ortak havuz (12) | Kişiye özel | Toplam (19) | Bir personanın en fazla gördüğü |
+| --- | --- | --- | --- | --- |
+| Kırtasiye | 4 | 0 | 4 | 4 |
+| Dijital | 4 | 3 | 7 | 5 |
+| İdari | 3 | 2 | 5 | 4 |
+| Ağ | 3 | 3 | 6 | 4 |
+| İkram | 2 | 1 | 3 | 3 |
+
+Hiçbir etiket bir personanın havuzunda 13 silahın 5'ini geçmiyor. Dijital toplamda kalabalık görünür ama özel silahlar personaya kilitli: oyuncu en fazla 5 Dijital görür. İkram dar (Latte + Çay, Nuri'de Gül): kasıtlı, "tek eşi belli" set; R9'da bonusu buna göre ölçülecek.
+
+**Başlangıç silahının eşi (ortak havuzda aynı etiketli silah sayısı):** Pınar 1 (Çay), Mahmut 2, İbrahim 3, Mehmet 3, Timur 3, Hale 4, Erhan 4, Hüseyin 6 (iki etiket), Nuri 5 (iki etiket), Serkan: Kartvizit + "Hallederiz" ile **Ağ çifti mesainin başında hazır**. Pınar en dar, Serkan en kolay: R9 ölçümünde bu iki uç izlenecek.
+
+**Pasifler etiket almaz (karar).** Gerekçe: (1) R9 kuralı "aynı etiketten 2 *silah*"; pasif de sayılırsa 6 silah + 6 pasif ile 5 etikette her run'da birden çok bonus garanti olur, seçim anlamını yitirir. (2) Pasiflerin zaten bir bağı var: evrim eşi. İkinci bir bağ evrim pasiflerini çift değerli yapar, teklif ağırlıkları kayar. (3) Kart şeridi yalnız silah kartında olursa pasif kartının mavi kimliği (`#8fb8ff`) Dijital şeridiyle karışmaz. R8 takaslı pasifleri etiketin *üyesi* değil *hedefi* olabilir (ör. "Kırtasiye silahları +%15 hasar, alınan hasar +%5"): bunun için ileride ayrı bir hedef alanı (`"boost": "kirtasiye"` gibi) açılır, `tags` değil.
+
+**Renk ve erişilebilirlik.** Renkler `art/palette.json`'dan; kart tür renklerinden (silah `#ffd84d`, pasif `#8fb8ff`, özel `#f2a7ff`, evrim `#ffa24d`, yeni `#5be0a3`) ve birbirinden ayrık seçildi (CIE Lab ΔE ≥ 29; döteranopi/protanopi benzetiminde ≥ 26), hepsi koyu kart zemininde (`#1b1724`) kontrast ≥ 4,5. En yakın çift Kırtasiye–İkram (açık bej / orta kahve): ton aynı, parlaklık farkı büyük. **Yalnız renge dayanılmaz:** şerit etiket adını (ya da kısaltmasını) yazıyla taşır; renk ikinci ipucudur.
+
+**R8 / R9 için yön.**
+- R9 departman bonusu: etiket başına 1 kart (5 kart). Koşul: aynı etiketten 2 silah (evrim de sayılır). Çift etiketli silah iki etikete de sayılır. 6 silah 5 etikete her zaman bir çift üretir (güvercin yuvası): bonus kartı teklif havuzuna *girer*, garantili gelmez; ağırlığı ölçümle ayarlanır.
+- Ölçüm (R9 bitti tanımı): run başına farklı etiket çifti sayısı, persona başına ilk bonusun dakikası (Pınar ve Serkan uçları), bonus kartı seçilme oranı.
+- İçerik yönü: yeni ortak silah eklenirse önce İkram ve Ağ (ortak havuzda en dar ikisi).
+
 ## Meta-ilerleme ve haritalar
 
 Her run'dan altın (maaş ve prim) kazanılıyor. Kazanılan altın kariyer basamağını yükseltiyor ve kalıcı yükseltme dükkanında harcanıyor. Kaybedilen run'da da altının %100'ü korunuyor; ilerleme hissi hiç kopmamalı.

@@ -2,6 +2,7 @@
   "latte": {
     "name": "Ice Latte",
     "icon": "🧋",
+    "tags": ["ikram"],
     "desc": [
       "En yakın düşmana latte fırlatır, buzlar etrafa saçılır.",
       "Hasar artar, daha sık.",
@@ -17,6 +18,7 @@
   "faks": {
     "name": "Faks Makinesi",
     "icon": "📠",
+    "tags": ["idari"],
     "desc": [
       "Cızırtılı faks sesi halka halka yayılır: yakar, geri iter, kısa sersemletir.",
       "Hasar artar.",
@@ -33,6 +35,7 @@
   "legacy": {
     "name": "Legacy Kod",
     "icon": "🍝",
+    "tags": ["dijital"],
     "desc": [
       "Ayak izine spagetti kod bırakır: basan takılır, yavaşlar, hasar alır.",
       "Hasar artar.",
@@ -49,6 +52,7 @@
   "hallederiz": {
     "name": "\"Hallederiz\"",
     "icon": "🤝",
+    "tags": ["ag"],
     "only": "serkan",
     "desc": [
       "En yakına söz balonu fırlatır, isabette patlar. %20 ihtimalle \"sonra bakarız\" olur.",
@@ -65,6 +69,7 @@
   "atas": {
     "name": "Ataş Tabancası",
     "icon": "📎",
+    "tags": ["kirtasiye"],
     "desc": [
       "En yakın düşmana ataş atar.",
       "+1 ataş.",
@@ -80,6 +85,7 @@
   "cay": {
     "name": "İnce Belli Çay",
     "icon": "🫖",
+    "tags": ["ikram"],
     "desc": [
       "Etrafına sıcak çay saçar, yakındakileri haşlar.",
       "Alan ve hasar büyür.",
@@ -93,6 +99,7 @@
   "postit": {
     "name": "Post-it Yörüngesi",
     "icon": "🗒️",
+    "tags": ["kirtasiye"],
     "desc": [
       "Etrafında dönen post-it'ler.",
       "+1 post-it.",
@@ -108,6 +115,7 @@
   "kase": {
     "name": "Kaşe Damgası",
     "icon": "🔴",
+    "tags": ["kirtasiye", "idari"],
     "desc": [
       "Rastgele düşmana \"RED\" damgası basar, sersemletir.",
       "+1 damga.",
@@ -124,6 +132,7 @@
   "kart": {
     "name": "Yaka Kartı Kırbacı",
     "icon": "🪪",
+    "tags": ["idari", "ag"],
     "desc": [
       "Yaka kartını kırbaç gibi savurur, önündeki hattı vurur.",
       "Hasar artar.",
@@ -139,6 +148,7 @@
   "kartvizit": {
     "name": "Kartvizit",
     "icon": "📇",
+    "tags": ["kirtasiye", "ag"],
     "desc": [
       "Rastgele yönlere kartvizit fırlatır, düşmanları deler.",
       "+1 kartvizit.",
@@ -154,6 +164,7 @@
   "excel": {
     "name": "Excel Makrosu",
     "icon": "📊",
+    "tags": ["dijital"],
     "desc": [
       "Düşmandan düşmana sıçrayan makro: 3 hedef.",
       "+1 sıçrama.",
@@ -168,6 +179,7 @@
   "lazer": {
     "name": "Sunum Lazeri",
     "icon": "🎯",
+    "tags": ["dijital"],
     "desc": [
       "En yakın düşmana lazer tutar: \"Bu slayda dikkat.\"",
       "Hasar artar.",
@@ -184,6 +196,7 @@
   "post": {
     "name": "Kariyer Postu",
     "icon": "📣",
+    "tags": ["dijital", "ag"],
     "desc": [
       "En kalabalık noktaya \"Heyecanla duyuruyorum\" postu atar; patlar.",
       "Alan büyür.",
@@ -199,6 +212,7 @@
   "semaver": {
     "name": "SEMAVER",
     "icon": "♨️",
+    "tags": ["ikram"],
     "evo": 1,
     "desc": ["Dev çay alanı, içindeki herkes yavaşlar."],
     "dmg": [14],
@@ -207,6 +221,7 @@
   "vipkart": {
     "name": "YÖNETİCİ KARTI",
     "icon": "💳",
+    "tags": ["idari", "ag"],
     "evo": 1,
     "base": "kart",
     "spr": "vip",
@@ -220,6 +235,7 @@
   "altinkv": {
     "name": "ALTIN KARTVİZİT",
     "icon": "✨",
+    "tags": ["kirtasiye", "ag"],
     "evo": 1,
     "base": "kartvizit",
     "desc": ["Bumerang gibi geri döner, her şeyi deler. \"Biz sizi ararız.\""],
@@ -232,6 +248,7 @@
   "pivot": {
     "name": "PİVOT TABLO",
     "icon": "🧮",
+    "tags": ["dijital"],
     "evo": 1,
     "base": "excel",
     "desc": ["Makro tüm ofise yayılır: 14 sıçrama, durmaksızın."],
@@ -242,6 +259,7 @@
   "projeksiyon": {
     "name": "PROJEKSİYON",
     "icon": "📽️",
+    "tags": ["dijital"],
     "evo": 1,
     "base": "lazer",
     "desc": ["Üç geniş ışın. Toplantı odası değil, tüm kat aydınlanıyor."],
@@ -254,6 +272,7 @@
   "viral": {
     "name": "VİRAL POST",
     "icon": "🚀",
+    "tags": ["dijital", "ag"],
     "evo": 1,
     "base": "post",
     "desc": ["Her post üç yeniden paylaşım doğurur. Algoritma seni seviyor."],
@@ -266,6 +285,7 @@
   "sessiz": {
     "name": "Sessize Al",
     "icon": "🔕",
+    "tags": ["dijital"],
     "only": "hale",
     "desc": [
       "Etrafına sessize alma dalgası: hasar verir, yavaşlatır. Bildirimlere iki kat.",
@@ -282,6 +302,7 @@
   "grup": {
     "name": "Gruba Yaz",
     "icon": "📲",
+    "tags": ["dijital", "ag"],
     "only": "huseyin",
     "desc": [
       "Mesaj düşmandan düşmana iletilir; her iletilişte hasar %15 büyür. 3 kişi.",
@@ -297,6 +318,7 @@
   "lodos": {
     "name": "Lodos",
     "icon": "🌬️",
+    "tags": ["dijital"],
     "only": "erhan",
     "desc": [
       "En yakın düşmana doğru sert rüzgâr: hattı vurur, savurur.",
@@ -313,6 +335,7 @@
   "kopya": {
     "name": "Kopyalar",
     "icon": "🕴️",
+    "tags": ["idari"],
     "only": "mehmet",
     "desc": [
       "Yanında 1 kopyan belirir (4 sn), etrafındakilere vurur.",
@@ -329,6 +352,7 @@
   "avuc": {
     "name": "Avuç İçi",
     "icon": "✋",
+    "tags": ["idari"],
     "only": "timur",
     "desc": [
       "En yakın hedefe (boss varsa ona) tek, sert darbe; çevresine sıçrar, kısa sersemletir.",
@@ -345,6 +369,7 @@
   "gul": {
     "name": "Gül",
     "icon": "🌹",
+    "tags": ["ikram", "ag"],
     "only": "nuri",
     "desc": [
       "En yakınlara gül fırlatır; isabet edeni 0,8 sn büyüler.",
@@ -361,6 +386,7 @@
   "venti": {
     "name": "VENTİ SOĞUK DEMLEME",
     "icon": "🥤",
+    "tags": ["ikram"],
     "evo": 1,
     "base": "latte",
     "desc": ["Dört kova boyu bardak, geniş sıçrama. Barista adını yine yanlış yazdı."],
@@ -372,6 +398,7 @@
   "telgraf": {
     "name": "TELGRAF",
     "icon": "📠",
+    "tags": ["idari"],
     "evo": 1,
     "base": "faks",
     "desc": ["Dev cızırtı halkası: sert iter, sersemletir. Bizim zamanımızda böyleydi."],
@@ -384,6 +411,7 @@
   "monolit": {
     "name": "MONOLİT",
     "icon": "🗿",
+    "tags": ["dijital"],
     "evo": 1,
     "base": "legacy",
     "desc": ["Üç dev legacy birikintisi, uzun ömürlü. Kimse dokunamaz, kimse anlamaz."],
@@ -396,6 +424,7 @@
   "hallettik": {
     "name": "HALLETTİK",
     "icon": "🤝",
+    "tags": ["ag"],
     "evo": 1,
     "base": "hallederiz",
     "only": "serkan",
@@ -409,6 +438,7 @@
   "dnd": {
     "name": "RAHATSIZ ETMEYİN",
     "icon": "🚫",
+    "tags": ["dijital"],
     "evo": 1,
     "base": "sessiz",
     "only": "hale",
@@ -421,6 +451,7 @@
   "herkese": {
     "name": "HERKESE YANITLA",
     "icon": "📣",
+    "tags": ["dijital", "ag"],
     "evo": 1,
     "base": "grup",
     "only": "huseyin",
@@ -432,6 +463,7 @@
   "poyraz": {
     "name": "POYRAZ",
     "icon": "🌪️",
+    "tags": ["dijital"],
     "evo": 1,
     "base": "lodos",
     "only": "erhan",
@@ -444,6 +476,7 @@
   "ajans": {
     "name": "AJANS",
     "icon": "🕶️",
+    "tags": ["idari"],
     "evo": 1,
     "base": "kopya",
     "only": "mehmet",
@@ -456,6 +489,7 @@
   "tekders": {
     "name": "TEK DERS",
     "icon": "🥋",
+    "tags": ["idari"],
     "evo": 1,
     "base": "avuc",
     "only": "timur",
@@ -468,6 +502,7 @@
   "buket": {
     "name": "BUKET",
     "icon": "💐",
+    "tags": ["ikram", "ag"],
     "evo": 1,
     "base": "gul",
     "only": "nuri",
