@@ -1,0 +1,37 @@
+---
+title: Belge dizini
+owner: producer
+status: living
+updated: 2026-12-01
+---
+
+# OF!İŞ belgeleri
+
+Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller ve sahiplik: [production/team-charter.md](production/team-charter.md).
+
+| Belge | Ne | Sahibi | Durum |
+| --- | --- | --- | --- |
+| **Tasarım** — `design/` | | | |
+| [gdd.md](design/gdd.md) | Game Design Document (canlı sürüm: Claude Docs) | game-designer | living |
+| [dynamic-variety.md](design/dynamic-variety.md) | Her gün, her karakter farklı: olasılık katmanları | game-designer | approved |
+| [content-plan-v3.md](design/content-plan-v3.md) | İçerik ve denge planı v3; mizah anayasası §1–2 | game-designer | approved |
+| **Anlatı** — `narrative/` | | | |
+| [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
+| **Sanat** — `art/` | | | |
+| [pixel-artist-brief.md](art/pixel-artist-brief.md) | Dış pixel artist'e brief | artist | living |
+| [graphics-roadmap.md](art/graphics-roadmap.md) | Premium pixel art yol haritası | artist | living |
+| [polish-pass.md](art/polish-pass.md) | Pixel art ince işçilik turu | artist | living |
+| **Oyuncu deneyimi** — `ux/` | | | |
+| [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | qa-ux | approved |
+| [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-ux | historical |
+| **Kalite** — `qa/` | | | |
+| [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-ux | living |
+| **Mühendislik** — `engineering/` | | | |
+| [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
+| [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
+| **Prodüksiyon** — `production/` | | | |
+| [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
+| [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
+| `production/approvals/` | Cenk onay kuyruğu (commit edilmez) | producer | — |
+| **Kararlar** — [decisions/](decisions/README.md) | ADR'ler | producer | — |
+| `generated/catalog.html` | Oyun kataloğu (`npm run game:catalog`; commit edilmez) | engineer | — |

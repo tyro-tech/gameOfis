@@ -2,28 +2,24 @@
 
 *Beyaz yaka paça hayatta kal.* — Türk plaza hayatında geçen, Vampire Survivors tarzı mobil roguelite.
 
+Oyna: https://tyro-tech.github.io/gameOfis/
+
 | Klasör | Ne |
 | --- | --- |
-| `prototype-v2/` | Aktif prototip (tek HTML, v2.4). `index.html`'i tarayıcıda aç ve oyna. Kaynak: `src/`, derleme: `python3 prototype-v2/src/build.py` |
-| `game/` | Üretim sürümü iskeleti: Phaser 3 + Vite + TypeScript. Kökten `npm run game:dev` |
-| `docs/` | GDD, Pixel Artist Brief, mühendislik prensipleri, karar kayıtları (`decisions/`) |
-| `sprite-engine/` | Pixel sprite motoru (`index.html`; prototip build'i bunu gömer, tarayıcıda açınca sprite vitrini) |
-| `archive/` | Dokunulmayan eski işler: ilk prototip, 9 stil karşılaştırması |
-| `scripts/` | Kök araçları (prototip test koşucusu) |
+| `game/` | Üretim oyunu, tek kaynak: Phaser 3 + Vite + TypeScript + Capacitor (iOS) |
+| `docs/` | Stüdyo belgeleri: tasarım, anlatı, sanat, oyuncu deneyimi, QA, mühendislik, prodüksiyon, kararlar (ADR) — dizin: [`docs/README.md`](docs/README.md) |
+| `promo/` | Tanıtım videosu (Remotion) |
+| `legacy/` | Dondurulmuş prototip v2, sprite motoru, ilk prototip, stil çalışması (değiştirilmez) |
+| `scripts/` | Repo geneli araçlar |
+
+Repo haritası ve adlandırma kuralları: [`docs/repo-structure.md`](docs/repo-structure.md). Roller ve sahiplik: [`docs/production/team-charter.md`](docs/production/team-charter.md).
 
 ## Başlangıç
 
 ```bash
-npm run setup   # bir kez (Node 24)
-npm run check   # prototip build + testler + Phaser build
+npm run setup      # bir kez (Node 24)
+npm run game:dev   # http://localhost:5173
+npm run check      # lint + format + prototip + birim + build + tam gün testi
 ```
 
 Geliştirici/AI asistanı için bütün bağlam: **`CLAUDE.md`**.
-
-## v2.4'te neler var
-
-- 2 persona (Ice Latte Pınar, EYT Mahmut), 11 silah + 6 evrim, 6 pasif
-- 15+ düşman tipi, 5 boss (Yemekhane Kuyruğu, Çan Eğrisi, AI Ajan Bedo, Genel Müdür, 17:55 Müdürü)
-- Sabah prologu, gün içi ara sahneler, akşam kapanışı + 7 twist
-- Pazartesi–Cuma gün kuralları, prim, Özlük Hakları dükkânı, Hafta Sonu ekranı
-- Oynanabilir metrobüs eğitimi, prosedürel müzik

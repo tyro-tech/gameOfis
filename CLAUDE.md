@@ -7,33 +7,37 @@ Bu dosya Claude Code oturumları için proje hafızasıdır. Her oturumun başı
 **OF!İŞ** ("Of, iş!") — slogan: *Beyaz yaka paça hayatta kal.* Uluslararası ad: *OF!İŞ: Plaza Survivors*.
 Türk plaza hayatında (Ataşehir'de bir IT şirketi, 24. kat "Kartal Yuvası") geçen, Vampire Survivors tarzı, mobil öncelikli (iPhone dikey) bir roguelite. Tek parmakla sürükleyip yürürsün, saldırı otomatik, seviye atlayınca 3 karttan birini seçersin. Bir run = oyun içinde 09:00–18:00 mesai: varsayılan kısa mesai 5 dk, istenirse tam mesai 10 dk (2026-11-29 kararı; eskiden 15 dk). Ton: kara, kuru, İngiliz usulü, zeki ofis mizahı — ucuz/cıvık değil. Sahibi: Cenk (ürün sahibi, oyun tasarımı kararlarını o verir).
 
-## 2. Repo yapısı
+## 2. Repo yapısı (harita)
+
+Tam harita, "nereye ne gider" tablosu ve adlandırma kuralları: **`docs/repo-structure.md`** (ADR 0011). Yeni dosya eklemeden önce oraya bak.
 
 ```
 The Game/
-├─ CLAUDE.md                 ← bu dosya (genel); alt klasörlerde ek CLAUDE.md'ler var
-├─ README.md                 ← insanlar için kısa giriş
-├─ package.json              ← kök script'ler + npm workspace (game/)
-├─ .claude/                  ← settings.json (izinler), commands/ (/gameOffice-check /gameOffice-port /gameOffice-export /gameOffice-line)
-├─ scripts/                  ← run-proto-tests.mjs
-├─ docs/
-│  ├─ GDD.md                 ← Game Design Document (canlı sürüm: Claude Docs, link aşağıda)
-│  ├─ ENGINEERING.md         ← mühendislik ve oyun geliştirme prensipleri
-│  ├─ decisions/             ← ADR'ler: neden böyle karar verdik (NNNN-baslik.md)
-│  ├─ PIXEL-ARTIST-BRIEF.md  ← dış pixel artist'e verilecek brief
-│  └─ CLAUDE-CODE-KICKOFF.md ← ilk oturumun görev listesi (tarihsel)
-├─ prototype-v2/             ← DONDURULMUŞ PROTOTİP (ADR 0010); referans, değiştirilmez
-│  ├─ index.html             ← BUILD ÇIKTISI, elle düzenleme
-│  ├─ src/v2-game.js         ← tüm oyun kodu (~120 KB, tek dosya)
-│  ├─ src/v2-src.html        ← HTML iskelet + CSS (ekranlar, HUD, modal'lar)
-│  ├─ src/build.py           ← derleyici: src + sprite-engine → index.html
-│  └─ tests/v2t..v5t.js      ← headless Playwright testleri
-├─ shared/cutscenes.js       ← ara sahne çizimleri: prototip build'i gömer, Phaser import eder (ADR 0009)
-├─ sprite-engine/index.html  ← pixel sprite MOTORU (Buf, karakter çizimleri, FR animasyonları) — build bunu gömer
-├─ game/                     ← ÜRETİM: Phaser 3.90 + Vite 5 + TypeScript 5 (kendi CLAUDE.md'si var)
-├─ promo/                    ← tanıtım videosu (Remotion; kendi package.json'ı, workspace değil). Çizimler oyunun kodundan; README'de komutlar
-└─ archive/                  ← dokunma: prototype-v1/, stiller.html (9 stil; karar: 1. Pixel art)
+├─ CLAUDE.md · README.md · package.json (npm workspace: game/)
+├─ .claude/        settings.json, launch.json, commands/ (/gameOffice-check · -export · -port · -line), skills/gameOffice-dialogue/
+├─ .github/        workflows/pages.yml (main → GitHub Pages)      .githooks/  pre-commit
+├─ scripts/        repo geneli araçlar (legacy prototip test koşucusu)
+├─ game/           ÜRETİM OYUNU, tek kaynak: Phaser 3.90 + Vite 5 + TS 5 + Capacitor (kendi CLAUDE.md'si)
+│  └─ src/{scenes,systems,ui,art,data,codex,platform,assets}/ · public/ · tests/ · tools/ · ios/
+├─ promo/          tanıtım videosu (Remotion; kendi package.json'ı, workspace değil)
+├─ legacy/         DONDURULMUŞ, değiştirilmez: prototype-v2/ (atlas kaynağı), sprite-engine/, shared/ (prototipin
+│                  ara sahne kopyası), prototype-v1/, style-study.html
+└─ docs/           stüdyo belgeleri (kendi CLAUDE.md'si: front matter + adlandırma)
+   ├─ README.md          belge dizini              repo-structure.md   harita + kurallar
+   ├─ decisions/         ADR'ler (NNNN-kebab-case.md)
+   ├─ design/            GDD, sistemler, denge, içerik planı           (game-designer)
+   ├─ narrative/         story-bible.md: dünya, karakter, yay        (narrative-designer)
+   ├─ art/               artist brief, grafik yol haritası, işçilik  (artist)
+   ├─ ux/                ekran tasarımları, playtests/                (qa-ux)
+   ├─ qa/                sürüm kontrol listeleri                      (qa-ux)
+   ├─ engineering/       prensipler, teknik planlar                   (engineer)
+   ├─ production/        team-charter.md (roller), history/, approvals/ (gitignore)   (producer)
+   └─ generated/         araç çıktıları: catalog.html (gitignore)
 ```
+
+**Adlandırma özeti:** dosya/klasör adları İngilizce kebab-case; içerik, kod yorumu ve oyun metni Türkçe. ADR `NNNN-kebab-case.md`, tarihli belge `YYYY-MM-DD-konu.md`, Phaser sahnesi `PascalCaseScene.ts`. `docs/` belgeleri front matter ile başlar (`title`, `owner`, `status`, `updated`).
+
+**Roller (sanal stüdyo):** CEO/Producer işi dağıtır; Game Designer, Narrative Designer, Artist, Engineer, QA/UX. Kim hangi klasöre ve hangi `game/src/data/*.json`'a sahip: `docs/production/team-charter.md` (ileride `.claude/agents/<rol>.md`).
 
 Canlı linkler (Cenk'in claude.ai hesabında):
 - Oynanabilir prototip v2.4 (donduruldu, eski): https://claude.ai/artifact/6AejrMRWTWUbsHcdmRxyMN
@@ -47,20 +51,9 @@ Hepsi repo kökünden. Kök `package.json` npm workspace'tir (`game/`), tek `nod
 ```bash
 npm run setup          # bir kez: npm install + Playwright Chromium + pre-commit hook (.githooks)
 npm run check          # TESLİM ÖNCESİ ŞART: lint + format + proto build/test + game unit + build + tam gün testi
-npm run lint           # ESLint (game/, scripts/); prototip hariç
-npm run format         # Prettier --write (prototip, md, üretilmiş JSON hariç)
+npm run lint           # ESLint (game/, scripts/); legacy ve promo/ (kendi yapılandırması) hariç
+npm run format         # Prettier --write (legacy, md, üretilmiş dosyalar hariç)
 # pre-commit hook: değişen dosyalarda prettier + lint + typecheck (birkaç sn)
-
-# Prototip
-npm run proto:build    # = python3 prototype-v2/src/build.py → prototype-v2/index.html
-npm run proto:test     # 4 testi çalıştırır, "ERR []" + çıkış 0 arar; başarısızı 1 kez tekrar dener (FLAKY yazar)
-npm run proto:test -- v3t --no-retry --verbose   # tek test, tekrar yok, tam çıktı
-open prototype-v2/index.html                     # tarayıcıda oyna (mobil görünüm: DevTools device mode)
-#   v2t tam gün, iki persona, normal + kısa mesai
-#   v3t meta döngü: 5 gün + hafta sonu dükkânı + kart yenileme + kaybetme
-#   v4t yeni içerik: tüm yeni silahlar/evrimler, Performans Müdürü (eski Çan Eğrisi), Son Dakika Müdürü
-#   v5t metrobüs eğitimi akışı
-# Ekran görüntüleri prototype-v2/tests/*.png (gitignore'da)
 
 # Üretim oyunu
 npm run game:dev       # http://localhost:5173 (geliştirme; telefonda yavaş)
@@ -70,19 +63,26 @@ npm run game:build     # game/dist/
 npm run game:unit      # Vitest birim testleri
 npm run game:test      # Phaser headless tam gün (önce game:build)
 npm run game:export    # donmuş prototipten yalnızca sprite atlası (ADR 0010)
-npm run game:icons     # PWA/ana ekran ikonları (atlas'tan)
-npm run game:katalog   # oyun kataloğu (game bible) → docs/KATALOG.html: tüm karakter/NPC/düşman/boss/silah, görselleriyle (tek dosya, gitignore'da)
+npm run game:icons     # PWA/ana ekran ikonları
+npm run game:catalog   # oyun kataloğu (game bible) → docs/generated/catalog.html (tek dosya, gitignore'da)
 npm run game:balance   # karakter güç dengesi botu (önce game:dev); P=pinar N=32 K=2.5
 npm run game:ios       # web build + Capacitor iOS'a kopyala (sonra: npm run game:ios:open → Xcode)
+
+# Dondurulmuş prototip (legacy/prototype-v2)
+npm run proto:build    # = python3 legacy/prototype-v2/src/build.py → legacy/prototype-v2/index.html (çıktı değişmemeli)
+npm run proto:test     # 4 testi çalıştırır, "ERR []" + çıkış 0 arar; başarısızı 1 kez tekrar dener (FLAKY yazar)
+npm run proto:test -- v3t --no-retry --verbose   # tek test, tekrar yok, tam çıktı
 npm run proto:serve    # prototipi http://localhost:8124'te sun (uygulama içi önizleme)
+#   v2t tam gün · v3t meta döngü (5 gün + dükkân + kaybetme) · v4t silah/evrim/boss · v5t metrobüs eğitimi
+# Ekran görüntüleri legacy/prototype-v2/tests/*.png (gitignore'da)
 ```
 
 Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).
 
-## 4. İki kod tabanı ve strateji
+## 4. Kod tabanları ve strateji
 
-- **prototype-v2** DONDURULDU (ADR 0010, 2026-11-29): referans olarak durur, değiştirilmez.
-- **game/** tek kaynaktır: oyun kodu, veri (`game/src/data/*.json`, elle düzenlenir) ve yeni görseller (`game/src/ui/pixelkit.ts` ile kodla ya da artist atlası). Capacitor ile iOS/Android.
+- **game/** tek kaynaktır: oyun kodu, veri (`game/src/data/*.json`, elle düzenlenir), ara sahne çizimleri (`game/src/art/cutscenes.js`) ve yeni görseller (`game/src/ui/pixelkit.ts` ile kodla ya da artist atlası). Capacitor ile iOS/Android.
+- **legacy/** DONDURULDU (ADR 0010, 0011): referans olarak durur, içi değiştirilmez. Prototip kendi ara sahne kopyasını (`legacy/shared/`) derler; oyundaki değişiklik prototipi etkilemez.
 - Atlas: `npm run game:export` donmuş prototipten yalnızca sprite atlasını üretir (`--data` verileri de prototipten ezer; kullanma). Yeni içerik ve denge değişikliği doğrudan JSON'da, mizah satırları `/gameOffice-line` ile önce Cenk'e.
 
 ## 5. Kurallar (değiştirme, önce Cenk'e sor)
@@ -95,7 +95,7 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 - Persona adlandırma: lakap + isim ("Ice Latte Pınar", "EYT Mahmut"; "Buzlu" değil).
 
 **Görsel**
-- Stil: 1. Pixel art (karar verildi). İnsan sprite 40×34, 1 px outline `#15171c`, ışık sol üst. Detay: `docs/PIXEL-ARTIST-BRIEF.md`.
+- Stil: 1. Pixel art (karar verildi). İnsan sprite 40×34, 1 px outline `#15171c`, ışık sol üst. Detay: `docs/art/pixel-artist-brief.md`.
 - Atlas kare adı: `<karakter>_<anim>_<i>` / `<sprite>_<i>`. Pixel artist çizimleri aynı adlarla gelir.
 - Her zaman tam sayı ölçek; `image-rendering: pixelated`; yumuşatma kapalı.
 - Boss her zaman fark edilir olmalı: intro kartı + slow-mo, renkli zemin halkası, ekran dışı ok + mesafe.
@@ -104,9 +104,12 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 **Kod**
 - Her değişiklikten sonra `npm run check`; yeşil olmadan teslim etme.
 - **Test ederken ses yok** (Cenk'i çok rahatsız ediyor): `?test`/`?silent` modunda oyun sessizdir (`Audio.silent`), Chromium'a `--mute-audio`. Tarayıcı/simülatörde oyunu açınca önce `of_mute=1`, iş bitince sekmeyi kapat.
-- Klasöre özel kurallar: `prototype-v2/CLAUDE.md`, `game/CLAUDE.md` (o klasörde çalışırken otomatik yüklenir).
+- Klasöre özel kurallar: `game/CLAUDE.md`, `docs/CLAUDE.md`, `legacy/CLAUDE.md` (o klasörde çalışırken otomatik yüklenir).
 
 ## 6. Verilmiş kararlar
+
+Dünya ve karakter kanonunun tamamı (görünüm ayrıntıları, hikâye yayı): `docs/narrative/story-bible.md`. Değişirse ikisini birlikte güncelle.
+
 
 - Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey (45; "abim" der, "evladım" demez; Serkan'la sevgi-nefret, kulağa dedikodu fısıldar).
 - Ana personalar: Ice Latte Pınar (yeni mezun, siyah saç, pembe telefon, kahverengi kürklü bot, elinde belirgin ice latte), EYT Mahmut (bilmiş, kaprisli; perdeleri inince kedi gibi; "evladım" demez; siyah saç, saç çizgisi önde, bıyık yok, kirli sakal, kilolu ve göbekli, ceket/yelek yok, uzun kollu gömlek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Demirbaş İbrahim (şirketin demirbaşı yazılımcı, ~40, kısa saç, gözlük yok, açık mavi gömlek + açık kahve ceket; Legacy Kod) ve Hallederiz Serkan (kopil danışman, siyah saç, hafif sakal, gözlüklü, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
@@ -120,11 +123,11 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 
 ## 7. Açık sorular (Cenk karar verecek)
 
-Dil (TR + EN?), gelir modeli, yayıncı hesabı (kişisel / yeni şirket), pixel art üretimi (AI aracı mı freelance mı), hiciv dozunun sınırı, kaybedince gün ilerlesin mi, hafta 2+ zorluk eğrisi, kalan 3 personanın açılma ölçümü, Phaser'a geçişte prototipin dondurulma zamanı. Ayrıntı: `docs/GDD.md` → "Kararlar ve açık sorular".
+Dil (TR + EN?), gelir modeli, yayıncı hesabı (kişisel / yeni şirket), pixel art üretimi (AI aracı mı freelance mı), hiciv dozunun sınırı, kaybedince gün ilerlesin mi, hafta 2+ zorluk eğrisi, kalan 3 personanın açılma ölçümü, Phaser'a geçişte prototipin dondurulma zamanı. Ayrıntı: `docs/design/gdd.md` → "Kararlar ve açık sorular".
 
 ## 8. Çalışma şekli
 
 - Cenk Türkçe konuşur; teknik terimler İngilizce kalır (component, build, sprite…). Doğrudan cevap sever, uzun özet sevmez.
-- Büyük değişiklikten önce kısa plan, sonra küçük commit'ler (Conventional Commits: `feat(game): …`, `fix(proto): …`).
+- Büyük değişiklikten önce kısa plan, sonra küçük commit'ler (Conventional Commits; scope alanı gösterir: `game`, `data`, `legacy`, `design`, `narrative`, `art`, `ux`, `qa`, `engineering`, `docs`, `ci`, `tools`, `repo` → `feat(game): …`, `docs(design): …`).
 - GitHub: `tyro-tech/gameOfis` (Cenk'in kişisel hesabı, public; oyun GitHub Pages'te: https://tyro-tech.github.io/gameOfis/, `.github/workflows/pages.yml`). Yükleme **yalnızca tyro-tech** hesabıyla; şirket hesaplarıyla asla push/commit yok. Commit kimliği repo yerel ayarında: `tyro-tech <350435926+tyro-tech@users.noreply.github.com>`. Repo public: sır, anahtar, kişisel veri commit'leme.
-- Yeni mekanik → doğrudan `game/`'de, Cenk telefonda oynar (`npm run game:phone`), onaylar. Büyük içerik planı: `docs/PLAN-ICERIK-V3.md`.
+- Yeni mekanik → doğrudan `game/`'de, Cenk telefonda oynar (`npm run game:phone`), onaylar. Büyük içerik planı: `docs/design/content-plan-v3.md`.
