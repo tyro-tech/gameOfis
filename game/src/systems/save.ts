@@ -53,6 +53,8 @@ export interface SaveData {
   tutum?: Tutum;
   /** keşfedilen evrimler (evos.json `to`; R2/K1: keşfedilene kadar reçete sonucu "?"); eski kayıtta yok */
   evoSeen?: string[];
+  /** açılış (kapak: vitrin → kart → maske düşer) bir kez tam izlendi; sonrakiler kısa (scenes/CoverScene.ts) */
+  seenOpening?: boolean;
   /** Fazla Mesai modu: kilit, ipucu, rekorlar, haftalık prim (systems/overtime.ts); eski kayıtta yok */
   ot?: OtSave;
 }

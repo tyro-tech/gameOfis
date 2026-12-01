@@ -192,17 +192,18 @@ class AudioEngine {
     }
   }
 
-  /** Efekt dosyalarını yükle (BootScene.preload; toplam ~0,5 MB). Müzik açılışı bekletmesin diye ayrı. */
-  preload(scene: Phaser.Scene) {
-    for (const [name, url] of Object.entries(AUDIO_FILES))
-      if (!name.startsWith('mus_')) scene.load.audio(`au_${name}`, url);
-  }
-  /** Müziği arka planda yükle (Title ve Game açılınca; zaten yüklü olanı atlar). */
+  /**
+   * Ses dosyalarını arka planda yükle: efektler (~0,5 MB) + müzik (Personel Dosyası ve Game açılınca; yüklü olanı
+   * atlar). Açılışta (Boot, kapak) yüklenmez: decode ilk açılışı yavaşlatmasın (Cenk 2026-12-02). Dosyası henüz
+   * gelmemiş efekt osilatör sesine düşer.
+   */
   loadMusic(scene: Phaser.Scene) {
     let n = 0;
-    for (const [name, url] of Object.entries(AUDIO_FILES))
-      if (name.startsWith('mus_') && !this.has(name)) {
-        scene.load.audio(`au_${name}`, url);
+    // önce efektler (kısa, oyunda hemen lazım), sonra müzik
+    const names = Object.keys(AUDIO_FILES).sort((a, b) => +a.startsWith('mus_') - +b.startsWith('mus_'));
+    for (const name of names)
+      if (!this.has(name)) {
+        scene.load.audio(`au_${name}`, AUDIO_FILES[name]);
         n++;
       }
     if (n) scene.load.start();

@@ -5,12 +5,14 @@
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { deflateSync, crc32 } from 'node:zlib';
 import { resolve } from 'node:path';
 
 const { outputFiles } = await build({
   stdin: {
     contents: `export { heroBust, HERO_W, HERO_H } from './src/ui/heroArt.ts';
-               export { ptext } from './src/art/cutscenes.js';`,
+               export { ptext } from './src/art/cutscenes.js';
+               export { bootHeroSheet, bootLogoSheet } from './src/ui/openingArt.ts';`,
     resolveDir: resolve('.'),
     loader: 'ts',
   },
@@ -124,8 +126,19 @@ const res = await pg.evaluate(() => {
   fg.fillStyle = '#ffd84d';
   fg.fillRect(0, 0, 32, 32);
   bubble(fg, 3, 5);
+  // #boot kahraman (6 kare 112×132) ve logo (OF! → OF!İŞ) şeritleri, ui/openingArt.ts; saydam, Node'da indeksli PNG
+  const raw = (c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let bin = '';
+    for (let i = 0; i < d.length; i++) bin += String.fromCharCode(d[i]);
+    return { w: c.width, h: c.height, rgba: btoa(bin) };
+  };
+  const bootSheet = raw(window.ART.bootHeroSheet()),
+    bootLogo = raw(window.ART.bootLogoSheet());
   // maskable: içerik ortadaki güvenli %80'de kalsın → %10 kenar payı
   return {
+    bootSheet,
+    bootLogo,
     i192: scaled(full, 192),
     i512: scaled(full, 512),
     coverSip,
@@ -196,6 +209,9 @@ save('apple-touch-icon.png', res.apple);
 save('favicon-32.png', res.fav32);
 save('favicon-16.png', res.fav16);
 save('splash-sip.png', res.sip); // açılış ekranı: Pınar lattesini içer (6 kare)
+// #boot kahraman şeridi: indeksli (palet + tRNS) PNG, ≤ 15 KB hedefi
+writeFileSync(resolve(out, 'boot-hero.png'), indexedPng(res.bootSheet));
+writeFileSync(resolve(out, 'boot-logo.png'), indexedPng(res.bootLogo)); // kare 0 OF!, kare 1 OF!İŞ
 // iOS uygulama ikonu (Xcode 14+: tek 1024 px, saydamlıksız)
 const iosSet = resolve('ios/App/App/Assets.xcassets/AppIcon.appiconset');
 mkdirSync(iosSet, { recursive: true });
@@ -219,3 +235,51 @@ if (process.env.PREVIEW) writeFileSync(process.env.PREVIEW, Buffer.from(res.prev
 console.log(
   'icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon,favicon-32,favicon-16}.png + iOS AppIcon',
 );
+
+/** RGBA → 8 bit indeksli PNG (≤ 256 renk; saydamlık tRNS). Pixel art'ta toDataURL'in RGBA PNG'sinden çok küçük. */
+function indexedPng({ w, h, rgba }) {
+  const px = Buffer.from(rgba, 'base64'),
+    pal = new Map(),
+    idx = Buffer.alloc((w + 1) * h);
+  for (let y = 0; y < h; y++) {
+    idx[y * (w + 1)] = 0; // filtre yok
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4,
+        a = px[i + 3],
+        key = a ? px.readUInt32BE(i) : 0;
+      if (!pal.has(key)) pal.set(key, pal.size);
+      idx[y * (w + 1) + 1 + x] = pal.get(key);
+    }
+  }
+  if (pal.size > 256) throw new Error(`boot-hero: ${pal.size} renk (> 256)`);
+  const keys = [...pal.keys()],
+    plte = Buffer.alloc(keys.length * 3),
+    trns = Buffer.alloc(keys.length);
+  keys.forEach((k, i) => {
+    plte[i * 3] = (k >>> 24) & 255;
+    plte[i * 3 + 1] = (k >>> 16) & 255;
+    plte[i * 3 + 2] = (k >>> 8) & 255;
+    trns[i] = k & 255;
+  });
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4),
+      crc = Buffer.alloc(4),
+      td = Buffer.concat([Buffer.from(type), data]);
+    len.writeUInt32BE(data.length);
+    crc.writeUInt32BE(crc32(td) >>> 0);
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 3;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('PLTE', plte),
+    chunk('tRNS', trns),
+    chunk('IDAT', deflateSync(idx, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}

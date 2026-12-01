@@ -25,6 +25,9 @@ import { introLine, motto } from '../systems/intro-line';
 import { otUnlocked } from '../systems/overtime';
 import { otName } from '../systems/overtime-fx';
 import { otEntryCard } from '../ui/overtime-ui';
+import { addRain } from '../ui/rain';
+import { dossierOf } from '../systems/dossier';
+import { Funnel } from '../systems/funnel';
 
 const OUTLINE = '#15171c';
 const LAST_KEY = 'of_persona';
@@ -46,6 +49,20 @@ const savePick = (id: string) => {
   }
 };
 const colNum = (hex: string) => parseInt(hex.slice(1), 16);
+/**
+ * Karanlık tema (açılış revizyonu, Cenk 2026-12-02): maske düştükten sonraki yağmurlu gri gerçek. Solgun arduvaz
+ * zemin, arkada yağmur (iki TileSprite, parçacık yok), açık metin (koyu zeminde ≥ 4,5:1); karanlıkta en parlak nesne
+ * ana sarı düğme (MESAİYE BAŞLA), diğer sarılar soluk.
+ */
+const DARK = {
+  bg: 0x1d2027,
+  panel: 0x2a2f39,
+  text: '#e3e6ec',
+  soft: '#c3c8d2',
+  file: '#aab1bf',
+  dim: '#8f95a3',
+  gold: '#cdb871',
+};
 
 /** Büstün siluet sürümü (kilitli karakter): gövde koyu, arka ışık (karakter rengi) soluk kalır. */
 function silhouette(src: HTMLCanvasElement, rim: string) {
@@ -140,9 +157,14 @@ export class TitleScene extends Phaser.Scene {
       sa = insets(),
       cx = W / 2,
       cw = Math.min(380, W - 32);
-    this.cameras.main.setBackgroundColor(0x1a1626);
-    if (data?.from === 'cover') this.cameras.main.fadeIn(280, 0x15, 0x12, 0x1f);
-    Audio.loadMusic(this);
+    this.cameras.main.setBackgroundColor(DARK.bg);
+    if (data?.from === 'cover') {
+      this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
+      Funnel.mark('title');
+    }
+    // yağmur: portrenin ve düğmelerin arkasında, 2 CSS px ölçek, soluk
+    addRain(this, W, H, Math.max(1, Math.round(2 * DPR)), -10, { far: 0.32, near: 0.42 });
+    Audio.loadMusic(this); // efektler + müzik: açılış bittikten sonra yüklenir
     const menuMusic = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
     this.events.once('shutdown', () => {
       menuMusic.remove();
@@ -159,7 +181,7 @@ export class TitleScene extends Phaser.Scene {
         fontFamily: FONT_PIX,
         fontSize: '24px',
         fontStyle: '700',
-        color: COL.postit,
+        color: DARK.gold,
         stroke: OUTLINE,
         strokeThickness: 5,
       })
@@ -170,7 +192,7 @@ export class TitleScene extends Phaser.Scene {
         fontFamily: FONT_BODY,
         fontSize: '13px',
         fontStyle: '800',
-        color: COL.ink,
+        color: DARK.soft,
       })
       .setOrigin(1, 0);
     const counter = this.add
@@ -191,7 +213,7 @@ export class TitleScene extends Phaser.Scene {
       btnY = segY - SEGH / 2 - 10 - 25;
 
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
-    const PLATE = 50,
+    const PLATE = 66, // lakap + rol + dosya satırı
       BUBBLE = 54,
       INFO = 72, // silah + etkiler, ulti satırı, Can/Hız
       THUMB = 32,
@@ -276,7 +298,7 @@ export class TitleScene extends Phaser.Scene {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
-          color: locked ? COL.muted : COL.postit,
+          color: locked ? COL.muted : DARK.gold,
         })
         .setOrigin(0, 1)
         .setLetterSpacing(1);
@@ -320,7 +342,7 @@ export class TitleScene extends Phaser.Scene {
           fontFamily: FONT_PIX,
           fontSize: '32px',
           fontStyle: '700',
-          color: pg.locked ? '#8f88a8' : '#ffffff',
+          color: pg.locked ? DARK.dim : DARK.text,
           stroke: OUTLINE,
           strokeThickness: 6,
         })
@@ -335,7 +357,18 @@ export class TitleScene extends Phaser.Scene {
           color: col,
         })
         .setOrigin(0.5, 0);
-      info.add([lak, role]);
+      // Personel Dosyası satırı (ekip onaylı, data/dossier.json `file`)
+      const file = this.add
+        .text(cx, role.y + role.height + 1, dossierOf(pg.id).file, {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: 'italic 700',
+          color: pg.locked ? DARK.dim : DARK.file,
+          align: 'center',
+          wordWrap: { width: W - 32 },
+        })
+        .setOrigin(0.5, 0);
+      info.add([lak, role, file]);
       // alıntı balonu (kuyruk yukarı, büste)
       const by = plateY + PLATE + 8;
       const q = this.add
@@ -347,7 +380,7 @@ export class TitleScene extends Phaser.Scene {
             fontFamily: FONT_BODY,
             fontSize: '14px',
             fontStyle: '800',
-            color: COL.paperInk,
+            color: DARK.text,
             align: 'center',
             wordWrap: { width: Math.min(cw, W - 40) - 28 },
             lineSpacing: 1,
@@ -358,11 +391,11 @@ export class TitleScene extends Phaser.Scene {
         bh = q.height + 18;
       const bub = this.add.graphics();
       bub
-        .fillStyle(COL.paper)
+        .fillStyle(DARK.panel)
         .fillRect(cx - bw / 2, by, bw, bh)
         .lineStyle(2, colNum(col))
         .strokeRect(cx - bw / 2, by, bw, bh);
-      bub.fillStyle(COL.paper).fillTriangle(cx - 7, by + 1, cx + 7, by + 1, cx, by - 7);
+      bub.fillStyle(DARK.panel).fillTriangle(cx - 7, by + 1, cx + 7, by + 1, cx, by - 7);
       bub
         .lineStyle(2, colNum(col))
         .lineBetween(cx - 7, by, cx, by - 7)
@@ -514,7 +547,7 @@ export class TitleScene extends Phaser.Scene {
           locked = this.pages[i].locked || fresh.includes(id),
           key = thumbKey(id, locked);
         const bg = this.add
-          .rectangle(x, thumbY, THUMB, THUMB, 0x231e33)
+          .rectangle(x, thumbY, THUMB, THUMB, DARK.panel)
           .setOrigin(0)
           .setInteractive({ useHandCursor: true });
         const im = this.add
