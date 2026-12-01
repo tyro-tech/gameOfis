@@ -5,6 +5,8 @@ import { Haptic } from '../platform/haptics';
 import { PERSONA, WD, type PersonaId } from '../data';
 import { Audio } from '../systems/audio';
 import { goMorning } from '../systems/flow';
+import { introLine } from '../systems/intro-line';
+import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
 import { HERO_COL, heroBust } from '../ui/heroArt';
@@ -49,7 +51,9 @@ export class HeroIntroScene extends Phaser.Scene {
       P = PERSONA[id],
       { width: W, height: H } = view(this),
       sa = insets(),
-      full = !seenList().includes(id);
+      full = !seenList().includes(id),
+      // günün giriş cümlesi: her mesai farklı (systems/intro-line.ts), seçim ekranındaki balonla aynı
+      line = introLine(id, Save.data.day, Save.data.runs);
     markSeen(id);
     const col = HERO_COL[id],
       colN = parseInt(col.slice(1), 16),
@@ -187,9 +191,12 @@ export class HeroIntroScene extends Phaser.Scene {
         .setOrigin(0.5, 0);
       k.add([...row, fx]);
       y += 18 + 26 + fx.height + 14;
+      below.push(k);
+    }
+    {
       // alıntı balonu
       const q = this.add
-        .text(W / 2, y + 12, P.q, {
+        .text(W / 2, y + 12, `"${line}"`, {
           fontFamily: FONT_BODY,
           fontSize: '16px',
           fontStyle: '700',
@@ -203,7 +210,7 @@ export class HeroIntroScene extends Phaser.Scene {
         .setStrokeStyle(3, colN);
       const tail = this.add.triangle(W / 2, bubble.y - bubble.height / 2 - 6, 0, 10, 14, 10, 7, 0, COL.paper);
       const bc = this.add.container(0, 0, [bubble, tail, q]).setAlpha(0);
-      below.push(k, bc);
+      below.push(bc);
     }
 
     // --- zamanlama ---
@@ -222,8 +229,11 @@ export class HeroIntroScene extends Phaser.Scene {
     });
     Audio.sfx('lvl');
     this.tweens.add({ targets: [tag, name, role], alpha: 1, duration: 200, delay: 180 * T });
-    below.forEach((o, i) => this.tweens.add({ targets: o, alpha: 1, duration: 220, delay: 520 + i * 260 }));
-    this.time.delayedCall(full ? 2600 : 1300, () => this.done());
+    below.forEach((o, i) =>
+      this.tweens.add({ targets: o, alpha: 1, duration: 220, delay: (full ? 520 : 300) + i * 260 }),
+    );
+    // kısa sürümde de cümle okunacak kadar kalır (readTime), dokununca geçer
+    this.time.delayedCall(Math.max(full ? 2600 : 1300, 600 + readTime(line) * 1000), () => this.done());
     this.input.once('pointerup', () => this.done());
     onConfirm(this, () => this.done()); // PC: Enter / Space
   }
