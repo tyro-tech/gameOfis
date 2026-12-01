@@ -23,7 +23,8 @@ import { numParts } from '../systems/card-num';
 import { nextGoal, recipes } from '../systems/goals';
 import { TAGS, tagsOf } from '../systems/tags';
 import { recipeIcons } from '../ui/recipe-row';
-import { HoldPick } from '../ui/hold-pick';
+import { STAMP_DROP, STAMP_MS, TapPick } from '../ui/tap-pick';
+import { bustImage } from '../ui/bust-face';
 import { GOOD_FX, chipRows, chipsOf, type Chip } from '../ui/effect-chips';
 
 /** GameScene.end() → 'over' olayı. */
@@ -46,7 +47,7 @@ import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
-import { holdRow, perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
+import { perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
 import { ultiBtnX, type UltiSide } from '../ui/ulti-place';
 import { ultiIcon } from '../ui/ulti-art';
 import { installOt, otClock } from '../ui/overtime-ui';
@@ -81,52 +82,21 @@ const BANNER_MS = 3400,
 /** Fazla mesai iş yükü çubuğunun yüksekliği + boşluk (CSS px; ui/overtime-ui.ts `installOt`, hudY + 4 … + 18). */
 const OT_BAR_H = 22;
 /**
- * Terfi kartı: dikey adım (84 px kart + 16 px aralık), odak eğilmesi ve damga sütunu. UX denetimi 2026-12-01 #4:
- * 2,5° / ×1,04'te odaktaki kart komşusuna 0–2 px, 402 px'te sağ kenara 7 px kalıyordu.
+ * Terfi kartı (Cenk 2026-12-02): yükseklik içeriğe göre esner (en az `CARD_MIN_H`), kartlar arası `CARD_GAP`.
+ * Metin sol kenarı `CARD_TX` (ikon sütunu), sağ pay `CARD_PAD`.
  */
-const CARD_STEP = 100,
-  /** seçili kart: eğilme, ölçek, yükselme (px; docs/ux/2026-12-01-cenk-feedback.md §b) */
-  CARD_LIFT = { angle: 1.3, scale: 1.02, rise: 3 },
-  STAMP_COL = 136; // açıklama sarma genişliği cw − 136 (sol 62 + sağ damga sütunu ~74)
-/** ONAY damgası: çakılma (ms), görünür kalma (ms) ve katmanın kapanış sönmesi (ms) */
-const STAMP_IN = 110,
-  STAMP_HOLD = 650,
-  CARDS_OUT = 120,
-  /** basılı tutma halkası iptalde geri sönme (ms), basılı tutma ipucu kaç terfide */
-  RING_OUT = 120,
-  HOLD_TIPS = 3;
+const CARD_MIN_H = 84,
+  CARD_GAP = 16,
+  CARD_TX = 62,
+  CARD_PAD = 10,
+  /** seçili kart: eğilme, ölçek, yükselme (px; docs/ux/2026-12-01-cenk-feedback.md §b; UX denetimi 2026-12-01 #4) */
+  CARD_LIFT = { angle: 1.3, scale: 1.02, rise: 3 };
+/** kart katmanının kapanış sönmesi (ms) */
+const CARDS_OUT = 120;
 /** renk koyulaştır (k < 0) */
 function shadeCol(c: number, k: number) {
   const f = (v: number) => Math.round(Math.max(0, Math.min(255, v * (1 + k))));
   return (f((c >> 16) & 255) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255);
-}
-/**
- * Basılı tutma halkası: kartın iç kenarı boyunca 4 px koyu çizgi (2–6 px iç), sol üstten saat yönünde `k` kadar.
- * Dolu dikdörtgenlerle (pixel keskin).
- */
-function drawHoldRing(g: Phaser.GameObjects.Graphics, w: number, h: number, k: number) {
-  g.clear();
-  if (k <= 0) return;
-  const x0 = -w / 2 + 4,
-    y0 = -h / 2 + 4,
-    iw = w - 8,
-    ih = h - 8,
-    segs: [number, number, number, number, number][] = [
-      [x0, y0, 1, 0, iw],
-      [x0 + iw, y0, 0, 1, ih],
-      [x0 + iw, y0 + ih, -1, 0, iw],
-      [x0, y0 + ih, 0, -1, ih],
-    ];
-  let rem = k * 2 * (iw + ih);
-  g.fillStyle(0x1b1724, 1);
-  for (const [sx, sy, dx, dy, L] of segs) {
-    const l = Math.min(L, rem);
-    if (l <= 0) break;
-    const ex = sx + dx * l,
-      ey = sy + dy * l;
-    g.fillRect(Math.min(sx, ex) - 2, Math.min(sy, ey) - 2, Math.abs(ex - sx) + 4, Math.abs(ey - sy) + 4);
-    rem -= l;
-  }
 }
 
 /** karakter renkleri: tek kaynak ui/heroArt.ts (mesai başı cut-in'i, HUD, katalog aynı rengi kullanır) */
@@ -206,8 +176,6 @@ export class UIScene extends Phaser.Scene {
   private bannerBox?: Phaser.GameObjects.Container;
   /** açık terfi kartları; seçim nereden gelirse gelsin ('chosen') kapanır */
   private cards?: Phaser.GameObjects.Container;
-  /** açık kart katmanının kare işi (basılı tutma halkası ve süresi) */
-  private cardTick?: () => void;
   private bannerTimer?: Phaser.Time.TimerEvent;
   /** Fazla Mesai katmanı (ui/overtime-ui.ts): iş yükü çubuğu + kartlar; her kare güncelleme */
   private otUpd?: () => void;
@@ -225,7 +193,6 @@ export class UIScene extends Phaser.Scene {
     this.floatOf = new Map();
     this.floatFree = [];
     this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
-    this.cardTick = undefined;
     this.chipCount = 0;
     this.hq = new HintQueue();
     this.toast = undefined;
@@ -389,16 +356,9 @@ export class UIScene extends Phaser.Scene {
       pc = PCOL[this.g.persona] ?? '#ffd84d',
       pcN = parseInt(pc.slice(1), 16),
       M = 10;
-    // 1) portre: idle karesinin baş-omuz kısmı, karakter renginde çerçeve
+    // 1) portre: kahraman büstünün kafası (ui/bust-face.ts, tam sayı ölçek 1), karakter renginde çerçeve
     this.add.rectangle(M, 7, 40, 40, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
-    const fr = this.textures.getFrame('sp', `${P.spr}_idle_0`),
-      cw = Math.min(18, fr.realWidth),
-      cx = Math.max(0, Math.round(fr.realWidth / 2 - cw / 2) - 1);
-    this.add
-      .image(M + 2 - cx * 2, 9, 'sp', `${P.spr}_idle_0`)
-      .setOrigin(0)
-      .setCrop(cx, 0, cw, 18)
-      .setScale(2);
+    bustImage(this, this.g.persona, M + 2, 9, 36, 36);
     const nx = M + 48,
       clockL = W - 58 - 88; // saat 32 px: "88:88" ≈ 88 px (OF Rakam 4×5 rakamlar, ui/digit-font.ts)
     const name = this.add.text(nx, 6, P.lakap.toLocaleUpperCase('tr'), {
@@ -902,7 +862,6 @@ export class UIScene extends Phaser.Scene {
     this.updateHud();
     this.otUpd?.();
     this.tickHints();
-    this.cardTick?.();
   }
   /**
    * Seçim yapıldı ('chosen'): damgalı katman 120 ms'de söner (girdi hemen kapanır), damgasız (test `G.choose`,
@@ -913,7 +872,6 @@ export class UIScene extends Phaser.Scene {
     if (!c) return;
     this.cards = undefined;
     if (!c.getData('stamped') || !c.active) return void c.destroy();
-    this.cardTick = undefined;
     c.each((o: Phaser.GameObjects.GameObject) => o.disableInteractive?.());
     this.tweens.add({ targets: c, alpha: 0, duration: CARDS_OUT, onComplete: () => c.destroy() });
   }
@@ -1611,19 +1569,9 @@ export class UIScene extends Phaser.Scene {
    */
   private cardIcon(o: Option, x: number, y: number, emoji: string): Phaser.GameObjects.GameObject {
     if (o.kind === 'perk') {
-      const P = PERSONA[this.g.persona],
-        fr = this.textures.getFrame('sp', `${P.spr}_idle_0`),
-        cw = Math.min(18, fr.realWidth),
-        cx = Math.max(0, Math.round(fr.realWidth / 2 - cw / 2) - 1),
-        c = this.add.container(x, y);
+      const c = this.add.container(x, y);
       c.add(this.add.rectangle(0, 0, 40, 40, 0x1e1a2b).setStrokeStyle(2, 0x15171c));
-      c.add(
-        this.add
-          .image(-cx * 2 - cw, -18, 'sp', `${P.spr}_idle_0`)
-          .setOrigin(0)
-          .setCrop(cx, 0, cw, 18)
-          .setScale(2),
-      );
+      c.add(bustImage(this, this.g.persona, -18, -18, 36, 36));
       return c;
     }
     const id = o.kind === 'heal' ? (o.amt > 100 ? 'izin' : 'simit') : o.id;
@@ -1806,136 +1754,157 @@ export class UIScene extends Phaser.Scene {
     m.setFillStyle(col, a);
   }
   /**
-   * Kart başlığı: ad solda, durum rozetleri sağ üstte (YENİ / SV n / ÖZEL · SV n/m / EVRİM / ⤴ EVRİM).
-   * Cenk 2026-11-30: "YENİ kelimesi karışıyor, rozet gibi ver". Ad rozetlere çarpmasın diye küçülür.
+   * Kart yüzü (Cenk 2026-12-02: "terfi maddelerinde bazı textler sığmıyor, kesiliyor"): hiçbir metin "…" ile
+   * kesilmez, kart yüksekliği içeriğe göre esner (en az `CARD_MIN_H`). Yukarıdan aşağı akış:
+   * - rozetler sağ üstte (YENİ / SV n / ÖZEL · SV n/m / EVRİM / ⤴ EVRİME 1 ADIM; dar başlıkta "⤴ 1 ADIM"),
+   *   Cenk 2026-11-30: "YENİ kelimesi karışıyor, rozet gibi ver";
+   * - ad solda: 17 px, rozetlere çarparsa 14 px'e iner, yine sığmazsa rozetlerin solunda sarılır;
+   * - açıklama tam genişlikte sarılır (gövde 14, büyük yazıda 16; ONAY mührü seçimden sonra üstüne çakılır);
+   * - sayı çipi (R2.1): parçalar sığmazsa düşmez, alt satıra geçer; departman etiket adları (R7) çipin sağına
+   *   sığmazsa kendi satırına, şerit (4 px) kartın alt kenarında.
+   * Döner: kart merkezine göre nesneler ve kart yüksekliği.
    */
-  /**
-   * Kart açıklaması: sağda `STAMP_COL` px damga sütunu boş kalır (ONAY damgası metni örtmesin). Dar sarmada iki
-   * satıra sığmazsa yazı küçülür (en az 12,5 px; Cenk geri bildirimi §d gövde 14); yine sığmazsa eski geniş sarma
-   * (damga opak, üstüne biner).
-   */
-  private cardDesc(desc: string, cw: number) {
-    const base = Access.big ? 16 : 14,
-      room = 38, // y 0 → kart alt kenarı 42 − 4 px pay
-      t = this.add.text(-cw / 2 + 62, 0, desc, {
-        fontFamily: FONT_BODY,
-        fontSize: `${base}px`,
-        color: COL.paperInk,
-        wordWrap: { width: cw - STAMP_COL },
-      });
-    for (let f = base - 0.5; t.height > room && f >= 12.5; f -= 0.5) t.setFontSize(`${f}px`);
-    if (t.height > room) t.setFontSize(`${base}px`).setWordWrapWidth(cw - 76);
-    return t;
-  }
-  /**
-   * Sayılı kart gövdesi (R2.1 + R7): tek satır açıklama, altında koyu sayı çipi (yeşil; ok + rakam, yalnız renk
-   * değil), silah/evrimde altta departman etiketi şeridi (4 px, etiket renkleri) + sağ altta etiket adları yazıyla.
-   * Sayısı ve etiketi olmayan kartta (özel hak, iyileştirme) eski iki satırlık açıklama.
-   */
-  private cardBody(o: Option, desc: string, cw: number, angle: number): Phaser.GameObjects.GameObject[] {
-    const parts = numParts(o, this.g.w),
-      tags = o.kind === 'w' || o.kind === 'evo' ? tagsOf(o.id) : [];
-    if (!parts.length && !tags.length) return [this.cardDesc(desc, cw)];
-    const out: Phaser.GameObjects.GameObject[] = [],
-      x0 = -cw / 2 + 62,
-      ink = COL.paperInk;
-    // açıklama: tek satır; sığmazsa 12,5 px'e iner, yine sığmazsa "…" ile biter (sayı satırı yaşar)
-    const base = Access.big ? 16 : 14,
-      dw = cw - STAMP_COL,
-      d = this.add
-        .text(x0, 6, desc, { fontFamily: FONT_BODY, fontSize: `${base}px`, color: ink })
-        .setOrigin(0, 0.5);
-    for (let f = base - 0.5; d.width > dw && f >= 12.5; f -= 0.5) d.setFontSize(`${f}px`);
-    if (d.width > dw) {
-      let t = desc;
-      while (t.length > 1 && d.setText(t.trimEnd() + '…').width > dw) t = t.slice(0, -1);
-    }
-    out.push(d);
-    // etiket şeridi + adları (önce: çipin genişliği kalan yere göre)
-    let tagLeft = cw / 2 - 8;
-    if (tags.length) {
-      const g = this.add.graphics().setAngle(angle),
-        seg = cw / tags.length;
-      tags.forEach((t, i) =>
-        g.fillStyle(parseInt(TAGS[t].color.slice(1), 16), 1).fillRect(-cw / 2 + i * seg, 38, seg, 4),
-      );
-      out.push(g);
-      let right = cw / 2 - 10;
-      for (const t of [...tags].reverse()) {
-        const tx = this.add
-          .text(right, 26, TAGS[t].name, {
-            fontFamily: FONT_BODY,
-            fontSize: '12px',
-            fontStyle: '800',
-            color: ink,
-          })
-          .setOrigin(1, 0.5);
-        const sq = this.add
-          .rectangle(right - tx.width - 4, 26, 8, 8, parseInt(TAGS[t].color.slice(1), 16))
-          .setOrigin(1, 0.5)
-          .setStrokeStyle(1, 0x15171c);
-        out.push(sq, tx);
-        right -= tx.width + 4 + 8 + 8;
-      }
-      tagLeft = right;
-    }
-    // sayı çipi: koyu #1b1724, 20 px, yeşil #5be0a3; sığmayan parça sondan düşer, ilki kalır (gerekirse küçülür)
-    if (parts.length) {
-      const maxW = Math.min(cw - 152, tagLeft - x0 - 6) - 16,
-        t = this.add
-          .text(x0 + 8, 26, parts.join(' · '), {
-            fontFamily: FONT_BODY,
-            fontSize: '12.5px',
-            fontStyle: '800',
-            color: '#5be0a3',
-          })
-          .setOrigin(0, 0.5);
-      for (let n = parts.length - 1; t.width > maxW && n >= 1; n--) t.setText(parts.slice(0, n).join(' · '));
-      if (t.width > maxW) t.setFontSize('12px');
-      out.push(this.add.rectangle(x0, 26, t.width + 16, 20, 0x1b1724).setOrigin(0, 0.5), t);
-    }
-    return out;
-  }
-  private cardHead(o: Option, info: { name: string; tag: string }, cw: number) {
+  private cardFace(
+    o: Option,
+    info: { name: string; tag: string; desc: string },
+    cw: number,
+    angle: number,
+  ): { objs: Phaser.GameObjects.GameObject[]; h: number } {
+    const x0 = -cw / 2 + CARD_TX,
+      xr = cw / 2 - CARD_PAD,
+      ink = COL.paperInk,
+      // önce üst kenara göre (y = 0 kartın üstü) kurulur, sonra merkeze kaydırılır
+      objs: Phaser.GameObjects.GameObject[] = [];
+    // 1) rozetler
     const tags: [string, string][] = [];
     if (o.kind === 'evo') tags.push(['EVRİM', '#ffa24d']);
     else if (o.kind === 'perk') tags.push([info.tag, '#f2a7ff']);
     else if (info.tag === 'YENİ') tags.push(['YENİ', '#5be0a3']);
     else if (info.tag) tags.push([info.tag, '#ffd84d']);
-    // "evrime 1 adım" (R2.2): kartın tek turuncu rozeti; başlığa < 110 px kalırsa "⤴ 1 ADIM"
     const evo = this.evoHint(o);
-    const build = (evoLabel: string) => {
+    const badges = (evoLabel: string) => {
       const list = evo ? [['⤴ ' + evoLabel, '#ffa24d'] as [string, string], ...tags] : tags,
-        objs: Phaser.GameObjects.GameObject[] = [];
-      let right = cw / 2 - 10;
+        made: Phaser.GameObjects.GameObject[] = [];
+      let right = xr;
       for (const [t, col] of [...list].reverse()) {
         const tx = this.add
-          .text(right - 7, -27, t, { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: col })
+          .text(right - 7, 15, t, { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: col })
           .setOrigin(1, 0.5)
           .setLetterSpacing(0.4);
-        const bg = this.add.rectangle(right, -27, tx.width + 14, 20, 0x1b1724).setOrigin(1, 0.5);
-        objs.push(bg, tx);
+        const bg = this.add.rectangle(right, 15, tx.width + 14, 20, 0x1b1724).setOrigin(1, 0.5);
+        made.push(bg, tx);
         right -= tx.width + 14 + 5;
       }
-      return { objs, right };
+      return { made, right };
     };
-    let head = build('EVRİME 1 ADIM');
-    if (evo && head.right - (-cw / 2 + 62) - 6 < 110) {
-      head.objs.forEach((x) => x.destroy());
-      head = build('1 ADIM');
+    let head = badges('EVRİME 1 ADIM');
+    if (evo && head.right - x0 - 6 < 110) {
+      head.made.forEach((x) => x.destroy());
+      head = badges('1 ADIM');
     }
-    const out: Phaser.GameObjects.GameObject[] = [...head.objs],
-      right = head.right;
-    const title = this.add.text(-cw / 2 + 62, -24, info.name.replace(/^EVRİM: /, ''), {
-      fontFamily: FONT_BODY,
-      fontSize: '17px',
-      fontStyle: '800',
-      color: COL.paperInk,
-    });
-    const room = right - (-cw / 2 + 62) - 6;
-    for (let f = 16; title.width > room && f >= 12; f--) title.setFontSize(f);
-    out.unshift(title);
-    return out;
+    objs.push(...head.made);
+    // 2) ad
+    const room = head.right - x0 - 6,
+      title = this.add.text(x0, 6, info.name.replace(/^EVRİM: /, ''), {
+        fontFamily: FONT_BODY,
+        fontSize: '17px',
+        fontStyle: '800',
+        color: ink,
+      });
+    for (let f = 16; title.width > room && f >= 14; f--) title.setFontSize(f);
+    if (title.width > room) title.setWordWrapWidth(room, true);
+    objs.unshift(title);
+    let y = Math.max(title.y + title.height, 26) + 1;
+    // 3) açıklama
+    const base = Access.big ? 16 : 14,
+      d = this.add.text(x0, y, info.desc, {
+        fontFamily: FONT_BODY,
+        fontSize: `${base}px`,
+        color: ink,
+        lineSpacing: 1,
+        wordWrap: { width: xr - x0, useAdvancedWrap: true },
+      });
+    objs.push(d);
+    y = d.y + d.height;
+    // 4) sayı çipi + etiketler
+    const parts = numParts(o, this.g.w),
+      tagIds = o.kind === 'w' || o.kind === 'evo' ? tagsOf(o.id) : [];
+    let chipR = x0,
+      chipMid = -1;
+    if (parts.length) {
+      y += 5;
+      const maxW = xr - x0 - 16,
+        t = this.add
+          .text(x0 + 8, y + 3, '', {
+            fontFamily: FONT_BODY,
+            fontSize: '12.5px',
+            fontStyle: '800',
+            color: '#5be0a3',
+            lineSpacing: 2,
+          })
+          .setOrigin(0, 0);
+      const lines: string[] = [];
+      let cur = '';
+      for (const p of parts) {
+        const next = cur ? `${cur} · ${p}` : p;
+        if (cur && t.setText(next).width > maxW) {
+          lines.push(cur);
+          cur = p;
+        } else cur = next;
+      }
+      lines.push(cur);
+      t.setText(lines.join('\n'));
+      const bw = Math.ceil(t.width + 16),
+        bh = Math.ceil(t.height + 6);
+      objs.push(this.add.rectangle(x0, y, bw, bh, 0x1b1724).setOrigin(0, 0), t);
+      chipR = x0 + bw;
+      chipMid = y + bh / 2;
+      y += bh;
+    }
+    let stripe = false;
+    if (tagIds.length) {
+      stripe = true;
+      const tx = tagIds.map((id) =>
+          this.add
+            .text(0, 0, TAGS[id].name, {
+              fontFamily: FONT_BODY,
+              fontSize: '12px',
+              fontStyle: '800',
+              color: ink,
+            })
+            .setOrigin(1, 0.5),
+        ),
+        tw = tx.reduce((a, t) => a + t.width + 12, 0) + 8 * (tx.length - 1),
+        same = chipMid >= 0 && chipR + 10 + tw <= xr,
+        ty = same ? chipMid : y + 4 + 10;
+      if (!same) y += 4 + 20;
+      let right = xr;
+      [...tagIds].reverse().forEach((id, k) => {
+        const t = tx[tx.length - 1 - k];
+        t.setPosition(right, ty);
+        const sq = this.add
+          .rectangle(right - t.width - 4, ty, 8, 8, parseInt(TAGS[id].color.slice(1), 16))
+          .setOrigin(1, 0.5)
+          .setStrokeStyle(1, 0x15171c);
+        objs.push(sq, t);
+        right -= t.width + 4 + 8 + 8;
+      });
+    }
+    const h = Math.max(CARD_MIN_H, Math.ceil(y + (stripe ? 12 : 9)));
+    // merkeze kaydır
+    for (const ob of objs) {
+      const s = ob as unknown as { y: number };
+      s.y -= h / 2;
+    }
+    if (stripe) {
+      const g = this.add.graphics().setAngle(angle),
+        seg = cw / tagIds.length;
+      tagIds.forEach((t, i) =>
+        g.fillStyle(parseInt(TAGS[t].color.slice(1), 16), 1).fillRect(-cw / 2 + i * seg, h / 2 - 4, seg, 4),
+      );
+      objs.push(g);
+    }
+    return { objs, h };
   }
   private cardInfo(o: Option): { icon: string; name: string; tag: string; desc: string; color: number } {
     if (o.kind === 'evo') {
@@ -2041,11 +2010,12 @@ export class UIScene extends Phaser.Scene {
     });
   }
   /**
-   * Terfi kartları (docs/ux/2026-12-01-cenk-feedback.md §b–c). Seçili hâl (hover / klavye odağı / basılı): sarı
-   * odak kutusu yok; 4 px koyu iç kenar (kart renginin %35 koyusu, evrimde beyaz), −3 px yükselme + 1,3° + ×1,02,
-   * altta gölge. Seçim: dokunmatikte kartta başlayan basılı tutma (`Access.hold`, iç kenarda dolan halka), fare
-   * tıkı / Enter / 1-2-3 anında; açılış kilidi ve kurallar `ui/hold-pick.ts`. Seçilince ONAY damgası çakılır
-   * (110 ms), 0,65 sn görünür, diğer kartlar %35; sonra `choose`, katman 120 ms'de söner ('chosen').
+   * Terfi kartları. Seçili hâl (hover / klavye odağı / basılı): sarı odak kutusu yok; 4 px koyu iç kenar (kart
+   * renginin %35 koyusu, evrimde beyaz), −3 px yükselme + 1,3° + ×1,02, altta gölge (docs/ux/2026-12-01-cenk-feedback.md
+   * §b). Seçim (Cenk 2026-12-02: basılı tutma kalktı): kartta başlayan tek dokunuş, fare tıkı, Enter, 1/2/3; açılış
+   * kilidi, 16 px kayma ve karttan çıkma iptali `ui/tap-pick.ts`. Seçilince ONAY mührü yukarıdan iner (`STAMP_DROP`),
+   * kart hafif çöker, mürekkep + toz, kısa titreşim; `STAMP_MS` sonra `choose`, katman 120 ms'de söner ('chosen').
+   * Mühür sırasında ekrana yeniden basan parmak seçimden sonra joystick olur (`GameScene.handJoy`).
    */
   private showCards(opts: Option[]) {
     const { width: W, height: H } = view(this);
@@ -2055,8 +2025,8 @@ export class UIScene extends Phaser.Scene {
     c.add(this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.88).setOrigin(0).setInteractive());
     focusScope(this, c, undefined, true); // PC: oklar yalnız kartlarda gezer, ilk kart odaklı
     const touchDev = this.sys.game.device.input.touch,
-      hp = new HoldPick(this.time.now, Access.hold);
-    // başlık HUD şeridinin altında; altında sırayla: "Yeni unvan", basılı tutma ipucu, ilk-kez ipucu
+      hp = new TapPick(this.time.now);
+    // başlık HUD şeridinin altında; altında sırayla: "Yeni unvan", ilk-kez ipucu
     const ty = Math.max(H * 0.2, this.hudBottom + 44),
       newTitle = this.g.title !== this.shownTitle;
     this.shownTitle = this.g.title;
@@ -2082,22 +2052,6 @@ export class UIScene extends Phaser.Scene {
           .setOrigin(0.5),
       );
       ly += 24;
-    }
-    // basılı tutma ipucu (talimat, espri değil): ilk 3 terfide, dokunmatikte ve basılı tutma açıkken
-    const holdSeen = (Save.data.tips ??= []).filter((t) => t.startsWith('tut:')).length;
-    if (touchDev && hp.hold > 0 && holdSeen < HOLD_TIPS) {
-      Save.data.tips.push(`tut:${holdSeen + 1}`); // sayaç ipucu bayraklarında (kayıt şeması değişmez)
-      Save.write();
-      c.add(
-        this.add
-          .text(W / 2, ly, 'Seçmek için kartı basılı tut.', {
-            fontFamily: FONT_BODY,
-            fontSize: Access.fs(12),
-            color: COL.muted,
-          })
-          .setOrigin(0.5),
-      );
-      ly += 20;
     }
     // overlay içinde doğan ilk-kez ipucu (R3.1): ekranda en çok 1 satır; ilk terfi önce, sonra ilk evrim adayı
     // (onaylı metin yoksa yok, bayrak yazılmaz: bir sonraki fırsata kalır)
@@ -2131,23 +2085,35 @@ export class UIScene extends Phaser.Scene {
       c.add(t);
       ly += t.height - 2;
     }
-    const cw = Math.min(380, W - 32),
-      y0 = Math.max(H * 0.33, ly + 44 + 6);
+    const cw = Math.min(380, W - 32);
+    // kart yüzleri önce (yükseklikler esnek), sonra dikey yerleşim
+    const faces = opts.map((o, i) => {
+      const info = this.cardInfo(o);
+      return { info, ...this.cardFace(o, info, cw, (i % 2 ? 1 : -1) * 0.8) };
+    });
+    const total = faces.reduce((a, f) => a + f.h, 0) + CARD_GAP * (faces.length - 1),
+      below = 28 + (this.g.rerolls > 0 ? 44 : 0) + 16, // yeniden değerlendir + renk anahtarı
+      bottom = H - insets().bottom - 8;
+    let top = Math.max(H * 0.33 - CARD_MIN_H / 2, ly + 8);
+    if (top + total + below > bottom) top = Math.max(ly + 8, bottom - total - below);
     const cards: Phaser.GameObjects.Container[] = [],
       bgs: Phaser.GameObjects.Rectangle[] = [],
-      rings: Phaser.GameObjects.Graphics[] = [],
-      ringK: number[] = [],
       sels: ((on: boolean) => void)[] = [];
     let stamping = false,
       sel = -1,
-      /** dokunmatikte basılı kart (halka); bırakınca seçili hâl söner */
+      /** dokunmatikte basılı kart; iptal/bırakınca seçili hâl söner */
       pressed = -1,
-      /** kartı basan parmak: seçimden sonra bırakılmadıysa joystick'e devredilir (GameScene.handJoy) */
+      /** seçimden sonra joystick'e devredilecek parmak (mühür sırasında yeniden basan; GameScene.handJoy) */
       pressP: Phaser.Input.Pointer | undefined;
     const setSel = (i: number) => {
       if (stamping) return;
       sel = i;
       sels.forEach((f, k) => f(k === i));
+    };
+    const unpress = () => {
+      if (pressed < 0 || hp.card === pressed) return;
+      pressed = -1;
+      if (!stamping) setSel(-1);
     };
     const handoff = () => {
       const p = pressP;
@@ -2158,6 +2124,7 @@ export class UIScene extends Phaser.Scene {
         card = cards[i];
       if (!o || !card || stamping || !c.active || !this.g.choosing) return;
       hp.cancel();
+      pressP = undefined;
       if (o.kind === 'evo') {
         this.g.choose(o);
         return handoff();
@@ -2165,51 +2132,33 @@ export class UIScene extends Phaser.Scene {
       setSel(i);
       stamping = true;
       c.setData('stamped', true);
-      // damga sağdaki boş sütuna (açıklama `cw − STAMP_COL`'da biter): metni örtmez; taşan açıklamada üstüne
-      // biner ama opak olduğu için yine okunur
-      const m = this.stampMark('ONAY', 16, true, -8),
-        mw = m.width * Math.cos((8 * Math.PI) / 180) + m.height * Math.sin((8 * Math.PI) / 180);
-      m.setPosition(Math.round(cw / 2 - 8 - mw / 2), 14)
-        .setAlpha(0)
-        .setScale(2.2);
-      card.add(m);
-      this.tweens.add({
-        targets: m,
-        scale: 1,
-        alpha: 1,
-        duration: STAMP_IN,
-        ease: 'Quad.In',
-        onComplete: () => {
-          Audio.sfx('stamp');
-          Haptic.select();
-          cards.forEach((k, j) => j !== i && k.setAlpha(0.35));
-          this.time.delayedCall(STAMP_HOLD, () => {
-            if (!c.active || !this.g.choosing) return;
-            this.g.choose(o);
-            handoff();
-          });
-        },
+      this.stampDown(card, cw, faces[i].h, () => cards.forEach((k, j) => j !== i && k.setAlpha(0.35)));
+      this.time.delayedCall(STAMP_MS, () => {
+        if (!c.active || !this.g.choosing) return;
+        this.g.choose(o);
+        handoff();
       });
     };
     /** klavye yolu (Enter, 1/2/3): yalnız PC açılış kilidinden sonra */
     const keyPick = (i: number) => {
       if (hp.keyOk(this.time.now)) pickCard(i);
     };
+    let cy = top;
     opts.forEach((o, i) => {
-      const y = y0 + i * CARD_STEP;
-      const info = this.cardInfo(o);
+      const { info, objs, h } = faces[i],
+        y = Math.round(cy + h / 2);
+      cy += h + CARD_GAP;
       const card = this.add.container(W / 2, y),
         lift = this.add.container(0, 0);
       const ang = (i % 2 ? 1 : -1) * 0.8,
-        shadow = this.add.rectangle(0, 5, cw, 84, 0x0e0c16, 0.55).setAngle(ang).setAlpha(0),
-        bg = this.add.rectangle(0, 0, cw, 84, info.color).setAngle(ang),
+        shadow = this.add.rectangle(0, 5, cw, h, 0x0e0c16, 0.55).setAngle(ang).setAlpha(0),
+        bg = this.add.rectangle(0, 0, cw, h, info.color).setAngle(ang),
         // seçili iç kenar: 4 px, kartın içinde (dış ölçü kartla aynı)
         edge = this.add
-          .rectangle(0, 0, cw - 4, 80)
+          .rectangle(0, 0, cw - 4, h - 4)
           .setStrokeStyle(4, o.kind === 'evo' ? 0xffffff : shadeCol(info.color, -0.35))
           .setAngle(ang)
-          .setAlpha(0),
-        ring = this.add.graphics().setAngle(ang);
+          .setAlpha(0);
       if (o.kind === 'evo') bg.setStrokeStyle(3, 0xffffff);
       lift.add([
         bg,
@@ -2219,7 +2168,7 @@ export class UIScene extends Phaser.Scene {
           ? []
           : [
               this.add
-                .text(-cw / 2 + 8, -40, `${i + 1}`, {
+                .text(-cw / 2 + 8, -h / 2 + 2, `${i + 1}`, {
                   fontFamily: FONT_PIX,
                   fontSize: '16px',
                   color: '#f5f1ff',
@@ -2228,10 +2177,8 @@ export class UIScene extends Phaser.Scene {
                 })
                 .setOrigin(0, 0),
             ]),
-        ...this.cardHead(o, info, cw),
-        ...this.cardBody(o, info.desc, cw, ang),
+        ...objs,
         edge,
-        ring,
       ]);
       card.add([shadow, lift]);
       card.setAlpha(0).setY(y + 16);
@@ -2254,71 +2201,52 @@ export class UIScene extends Phaser.Scene {
       };
       cards.push(lift);
       bgs.push(bg);
-      rings.push(ring);
-      ringK.push(0);
       sels.push(selOn);
       bg.setInteractive({ useHandCursor: true })
         .on('pointerdown', (p: Phaser.Input.Pointer) => {
           if (stamping || !hp.down(p.id, i, p.x / DPR, p.y / DPR, this.time.now, p.wasTouch)) return;
           setSel(i);
-          pressP = p;
-          if (p.wasTouch) {
-            pressed = i;
-            if (hp.hold > 0) Haptic.select();
-          }
+          if (p.wasTouch) pressed = i;
         })
         .on('pointerover', (p: Phaser.Input.Pointer) => {
-          if (stamping) return;
-          if (p.isDown) {
-            if (hp.enter(p.id, i, p.x / DPR, p.y / DPR, this.time.now)) {
-              setSel(i);
-              pressP = p;
-              if (p.wasTouch) pressed = i;
-            }
-          } else if (!p.wasTouch) setSel(i); // fare hover
+          if (!stamping && !p.wasTouch && !p.isDown) setSel(i); // fare hover
         })
         .on('pointerout', (p: Phaser.Input.Pointer) => {
           hp.leave(p.id, i);
+          unpress();
           if (!p.wasTouch && sel === i) setSel(-1);
         });
       // PC: oklarla gez, Enter ile seç; odaklı kart seçili hâlde (sarı kutu yok)
       focusable(this, bg, () => keyPick(i), { box: bg, ring: false, onFocus: () => setSel(i) });
       c.add(card);
     });
-    // basış takibi (sahne düzeyi): kayma iptali ve bırakma; bırakılan yer altındaki kart (yalnız en üstteki nesne)
-    const onMove = (p: Phaser.Input.Pointer) => hp.move(p.id, p.x / DPR, p.y / DPR);
+    // basış takibi (sahne düzeyi): kayma iptali ve bırakma; bırakılan yer altındaki kart (yalnız en üstteki nesne).
+    // Mühür sırasında ekrana yeniden basan parmak seçimden sonra joystick olur.
+    const onDown = (p: Phaser.Input.Pointer) => {
+      if (stamping && p.wasTouch) pressP = p;
+    };
+    const onMove = (p: Phaser.Input.Pointer) => {
+      hp.move(p.id, p.x / DPR, p.y / DPR);
+      unpress();
+    };
     const onUp = (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       const k = bgs.findIndex((b) => over.includes(b)),
         pick = hp.up(p.id, k);
       if (pick >= 0) pickCard(pick);
+      else unpress();
     };
+    this.input.on('pointerdown', onDown);
     this.input.on('pointermove', onMove);
     this.input.on('pointerup', onUp);
-    // her kare: basılı tutma halkası (kartın iç kenarında, sol üstten saat yönünde), süre dolunca seçim
-    const tick = () => {
-      if (!c.active) return;
-      const r = hp.tick(this.time.now),
-        dt = this.game.loop.delta;
-      rings.forEach((g, j) => {
-        const k0 = ringK[j],
-          k = r.card === j ? r.k : Math.max(0, k0 - dt / RING_OUT);
-        if (Math.abs(k - k0) < 0.004 && !(k === 0 && k0 > 0)) return;
-        ringK[j] = k;
-        drawHoldRing(g, cw, 84, k);
-      });
-      if (pressed >= 0 && r.card !== pressed && r.pick < 0) {
-        // basış bitti ya da iptal: seçili hâl söner (klavye odağı yok)
-        pressed = -1;
-        if (!stamping) setSel(-1);
-      }
-      if (r.pick >= 0) pickCard(r.pick);
-    };
-    this.cardTick = tick;
-    c.setData('bgs', bgs); // test: kart zeminleri (tests/day.mjs basılı tutma)
+    c.setData('bgs', bgs); // test: kart zeminleri (tests/day.mjs kart seçimi)
+    c.setData(
+      'heights',
+      faces.map((f) => f.h),
+    );
     c.once('destroy', () => {
+      this.input.off('pointerdown', onDown);
       this.input.off('pointermove', onMove);
       this.input.off('pointerup', onUp);
-      if (this.cardTick === tick) this.cardTick = undefined;
     });
     // PC: 1 / 2 / 3 ile kart seç
     const kb = this.input.keyboard;
@@ -2330,13 +2258,13 @@ export class UIScene extends Phaser.Scene {
       kb.on('keydown', pick);
       c.once('destroy', () => kb.off('keydown', pick));
     }
-    // Özlük Hakları: Yeniden Değerlendir (run başına). Basılı tutma istemez ama açılış kilidi ve "basış düğmede
-    // başlamalı" kuralı geçerli.
+    const cardsEnd = cy - CARD_GAP;
+    // Özlük Hakları: Yeniden Değerlendir (run başına). Açılış kilidi ve "basış düğmede başlamalı" kuralı geçerli.
     if (this.g.rerolls > 0) {
       let rbDown = false;
       const reroll = () => !stamping && this.g.reroll();
       const rb = this.add
-        .text(W / 2, y0 + opts.length * CARD_STEP - 30, `Yeniden değerlendir (${this.g.rerolls})`, {
+        .text(W / 2, cardsEnd + 28, `Yeniden değerlendir (${this.g.rerolls})`, {
           fontFamily: FONT_BODY,
           fontSize: '15px',
           fontStyle: '800',
@@ -2359,7 +2287,7 @@ export class UIScene extends Phaser.Scene {
     }
     // renk anahtarı (denetim: kart renkleri hiçbir yerde anlatılmıyordu)
     {
-      const ly2 = y0 + opts.length * CARD_STEP - 30 + (this.g.rerolls > 0 ? 44 : 0),
+      const ly2 = cardsEnd + 28 + (this.g.rerolls > 0 ? 44 : 0),
         keys: [string, string][] = [
           ['silah', '#ffd84d'],
           ['pasif', '#8fb8ff'],
@@ -2380,6 +2308,75 @@ export class UIScene extends Phaser.Scene {
       }
       c.add(items);
     }
+  }
+  /**
+   * ONAY mührü (Cenk 2026-12-02: "tek basarak mühür vurma animasyonu"): opak koyu kırmızı evrak mührü kartın
+   * üstünden iner (`STAMP_DROP` ms, ×1,9 → ×1), çarpınca kart hafif çöker (yatay ×1,03 / dikey ×0,93, 60 ms geri),
+   * kenarlardan mürekkep zerreleri ve kâğıt tozu saçılır, `stamp` efekti + orta titreşim, diğer kartlar söner
+   * (`onHit`). Seçim `STAMP_MS`'de (showCards). Zerre konumu kozmetik (Math.random serbest).
+   */
+  private stampDown(card: Phaser.GameObjects.Container, cw: number, h: number, onHit: () => void) {
+    const m = this.stampMark('ONAY', 24, true, -8),
+      mx = Math.round(cw * 0.18),
+      fall = Math.min(40, h / 2);
+    m.setPosition(mx, -fall).setAlpha(0).setScale(1.9);
+    card.add(m);
+    this.tweens.add({
+      targets: m,
+      y: 0,
+      scale: 1,
+      alpha: 1,
+      duration: STAMP_DROP,
+      ease: 'Quad.In',
+      onComplete: () => {
+        if (!card.active) return;
+        Audio.sfx('stamp');
+        Haptic.medium();
+        onHit();
+        const sx = card.scaleX,
+          sy = card.scaleY;
+        this.tweens.add({
+          targets: card,
+          scaleX: sx * 1.03,
+          scaleY: sy * 0.93,
+          duration: 60,
+          yoyo: true,
+          ease: 'Quad.Out',
+          onComplete: () => card.active && card.setScale(sx, sy),
+        });
+        const mw = m.width,
+          mh = m.height;
+        // mürekkep: koyu kırmızı zerreler mührün kenarından dışa; toz: açık kâğıt tozu alttan yanlara
+        for (let k = 0; k < 14; k++) {
+          const dust = k >= 8,
+            side = k % 2 ? 1 : -1,
+            a = Math.random() * Math.PI * 2,
+            // mürekkep: mührün çevresinde; toz: mührün alt köşelerinden yana
+            px = dust ? mx + side * (mw / 2) * (0.6 + 0.4 * Math.random()) : mx + (Math.cos(a) * mw) / 2,
+            py = dust ? mh / 2 - 2 : (Math.sin(a) * mh) / 2,
+            s = dust ? 3 : 3 + Math.round(Math.random() * 2),
+            p = this.add.rectangle(
+              Math.round(px),
+              Math.round(py),
+              s,
+              s,
+              dust ? 0xe9e3d6 : 0x8e1022,
+              dust ? 0.85 : 1,
+            );
+          card.add(p);
+          const d = 8 + Math.random() * 12;
+          this.tweens.add({
+            targets: p,
+            x: p.x + (dust ? side * d * 1.4 : Math.cos(a) * d),
+            y: p.y + (dust ? -3 - Math.random() * 5 : Math.sin(a) * d * 0.6),
+            alpha: 0,
+            duration: 200 + Math.random() * 120,
+            ease: 'Quad.Out',
+            onComplete: () => p.destroy(),
+          });
+        }
+      },
+    });
   }
   /**
    * Sayarak artan rakam (Balatro hissi): 0'dan `to`'ya ~0,3–0,9 sn, sona doğru yavaşlar, bitince küçük zıplama.
@@ -2650,7 +2647,6 @@ export class UIScene extends Phaser.Scene {
                 on: () => Access.shake,
                 onTap: () => (Access.shake = !Access.shake),
               },
-              holdRow('Erişim'),
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),
               ultiSideRow('Erişim'),

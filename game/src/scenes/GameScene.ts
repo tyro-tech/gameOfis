@@ -2630,8 +2630,8 @@ export class GameScene extends Phaser.Scene {
     otChosen(this); // Fazla Mesai başlangıç paketi: sıradaki terfi kartı hemen
   }
   /**
-   * Kartı basılı tutarak seçen parmak bırakılmadan joystick olur (Cenk 2026-12-01): aynı parmak sürüklerse yürüme
-   * sürer, merkez parmağın o anki yeri. Kart açıkken, başka parmak joystick'teyken ya da mesai bittiyse yok.
+   * Terfi kartı seçilirken (ONAY mührü inerken) ekrana basan parmak bırakılmadan joystick olur (Cenk 2026-12-01;
+   * tek dokunuş 2026-12-02): aynı parmak sürüklerse yürüme sürer, merkez parmağın o anki yeri. Kart açıkken, başka parmak joystick'teyken ya da mesai bittiyse yok.
    */
   handJoy(id: number, x: number, y: number) {
     if (this.choosing || this.joy || this.over || !Number.isFinite(x) || !Number.isFinite(y)) return false;

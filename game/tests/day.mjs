@@ -678,13 +678,14 @@ try {
     `her boss için giriş kartı (${pr4.intros.join(',')})`,
   );
 
-  // --- Cenk geri bildirimi (docs/ux/2026-12-01-cenk-feedback.md, 2026-12-01): terfi kartı açılış kilidi, joystick
-  // parmağının kalkışı seçmez, basılı tutma (0,8 sn), seçim sonrası nefes (yavaşlama + kısa bağışıklık) ve parmak
-  // devri, bildirim üstte, ulti düğmesi sol alt, sol üst etki çipleri.
+  // --- Cenk geri bildirimi (docs/ux/2026-12-01-cenk-feedback.md, 2026-12-01; terfi kartı 2026-12-02): açılış
+  // kilidi, joystick parmağının kalkışı seçmez, tek dokunuşla ONAY mührü (basılı tutma yok; eski of_hold yok sayılır),
+  // 16 px kayma iptali, seçim sonrası nefes (yavaşlama + kısa bağışıklık) ve parmak devri, kart metni kesilmez,
+  // bildirim üstte, ulti düğmesi sol alt, sol üst etki çipleri.
   {
     await freshTitle();
     await pg.evaluate(() => {
-      localStorage.setItem('of_hold', '800');
+      localStorage.setItem('of_hold', '2500'); // eski kayıt: zararsız, yok sayılır
       window.__ofis.scene.getScene('Title').scene.start('Game', {
         persona: 'pinar',
         seed: 52,
@@ -701,13 +702,13 @@ try {
         W = U.scale.width / z,
         H = U.scale.height / z,
         wait = (ms) => new Promise((res) => setTimeout(res, ms)),
-        ptr = (id) => ({ id, x: 200 * z, y: 400 * z, wasTouch: true, isDown: true }),
+        ptr = (id, x = 200, y = 400) => ({ id, x: x * z, y: y * z, wasTouch: true, isDown: true }),
         // parmak kalkışı: gerçek Pointer gibi isDown söner (seçim sonrası devir yalnız basılı parmağı alır)
         lift = (p, over) => {
           p.isDown = false;
           U.input.emit('pointerup', p, over);
         },
-        // UI saatiyle bekle (setTimeout yük altında kayar; basılı tutma UI saatine göre)
+        // UI saatiyle bekle (setTimeout yük altında kayar; kilit UI saatine göre)
         uiWait = async (ms) => {
           const t0 = U.time.now;
           while (U.time.now - t0 < ms) await wait(16);
@@ -720,46 +721,73 @@ try {
       r.bannerTop = !!U.bannerBox && U.bannerBox.y < H / 3;
       G.pendingLv = 1;
       G.openLevelUp();
-      // kartlar eşzamanlı kurulur; aşağıdaki iki olay aynı görevde, araya kare girmeden (açılış kilidi içinde kalır)
+      // kartlar eşzamanlı kurulur; aşağıdaki olaylar aynı görevde, araya kare girmeden (açılış kilidi içinde kalır)
       const bgs = U.cards.getData('bgs');
       // joystick parmağı kartın üstünde kalkar (kartta basılmadı): seçim yok
       lift(ptr(7), [bgs[0]]);
-      // açılıştan sonraki 0,5 sn: basış yok sayılır
+      // açılıştan sonraki 0,5 sn: basış yok sayılır, kilit geçtikten sonra kalksa da seçmez
       const p8 = ptr(8);
       bgs[0].emit('pointerdown', p8);
-      await uiWait(900);
-      r.lock = G.choosing;
+      await uiWait(700);
       lift(p8, [bgs[0]]);
-      // ~0,3 sn basılı tutup bırakma: seçim yok. Kalkış, süre dolan ilk karenin başında (kart tick'inden önce)
-      // gelir: yük altında tek kare 0,8 sn'yi aşsa da basış süre dolmadan biter (2026-12-02 kök neden: kare
-      // atlamasıyla basılı tutma doluyor, 9 no'lu sahte parmak seçip joystick'i alıyordu).
+      await uiWait(100);
+      r.lock = G.choosing && !U.cards?.getData('stamped');
+      // kartta basıp 20 px kayınca iptal: kalkış seçmez
       const p9 = ptr(9);
       bgs[1].emit('pointerdown', p9);
-      const t9 = U.time.now;
-      await new Promise((res) => {
-        const f = () => {
-          if (U.time.now - t9 < 300) return;
-          U.events.off('update', f);
-          lift(p9, [bgs[1]]);
-          res();
-        };
-        U.events.on('update', f);
-      });
-      await uiWait(1000);
-      r.early = G.choosing && !U.cards?.getData('stamped');
-      // 0,8 sn basılı: ONAY, 0,65 sn sonra seçim; parmak bırakılmadıysa joystick olur
-      bgs[1].emit('pointerdown', ptr(10));
-      for (const t0 = Date.now(); G.choosing && Date.now() - t0 < 15000;) await wait(16);
+      const p9m = ptr(9, 220, 400);
+      U.input.emit('pointermove', p9m);
+      lift(p9m, [bgs[1]]);
+      await uiWait(100);
+      r.slop = G.choosing && !U.cards?.getData('stamped');
+      // tek dokunuş: bas + aynı kartta kalk → ONAY mührü, ~0,35 sn sonra seçim. Mühür sırasında yeniden basan parmak
+      // seçimden sonra joystick olur.
+      const p10 = ptr(10);
+      bgs[1].emit('pointerdown', p10);
+      lift(p10, [bgs[1]]);
+      r.stamped = !!U.cards?.getData('stamped');
+      r.waitsStamp = G.choosing; // mühür inmeden seçim yok
+      const t0 = U.time.now;
+      U.input.emit('pointerdown', ptr(11, 120, 600));
+      for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 15000;) await wait(16);
+      r.stampMs = Math.round(U.time.now - t0);
       await wait(50);
       r.picked = !G.choosing;
-      r.joy = G.joy?.id === 10;
+      r.joy = G.joy?.id === 11;
       r.grace = G.pickGrace > 0.4 && G.pickSlow > 0.6;
       const hp0 = G.p.hp;
       G.damagePlayer(30, 'test');
       r.noHurt = G.p.hp === hp0;
+      await uiWait(200);
       r.closed = !U.cards;
       G.joy = null;
       G.pickGrace = G.pickSlow = 0;
+      // kart metni kesilmez: en uzun açıklamalı kartlar (evrim + uzun silah + özel hak) "…" içermez, kartın içinde
+      U.cards?.destroy();
+      U.cards = undefined;
+      const opts = [
+        { kind: 'evo', id: 'altinkv', from: 'kartvizit' },
+        { kind: 'w', id: 'hallederiz', lv: 0 },
+        { kind: 'perk', id: 'story', lv: 0 },
+      ];
+      G.choosing = true;
+      G.options = opts;
+      G.events.emit('levelup', opts);
+      const bad = [];
+      for (const card of U.cards.list.filter((c) => c.type === 'Container' && c.list.length === 2)) {
+        const lift = card.list[1],
+          bg = lift.list[0],
+          hh = bg.height / 2 + 1;
+        for (const t of lift.list.filter((o) => o.type === 'Text')) {
+          if (t.text.includes('…')) bad.push(t.text);
+          const top = t.y - t.displayOriginY,
+            bottom = top + t.height;
+          if (top < -hh || bottom > hh || parseFloat(t.style.fontSize) < 12) bad.push(t.text);
+        }
+      }
+      r.fit = bad;
+      r.cardH = U.cards.getData('heights');
+      G.choose(opts[2]);
       localStorage.removeItem('of_hold');
       return r;
     });
@@ -768,10 +796,18 @@ try {
     ok(fb.ultiLeft, 'ulti düğmesi varsayılan sol altta');
     ok(fb.bannerTop, 'bildirim ekranın üstünde (HUD altı)');
     ok(fb.lock, 'terfi kartı: joystick kalkışı ve açılış kilidindeki basış seçmez');
-    ok(fb.early, 'terfi kartı: 0,8 sn dolmadan bırakınca seçim yok');
-    ok(fb.picked && fb.closed, 'terfi kartı: 0,8 sn basılı tutunca ONAY ve seçim, katman kapanır');
-    ok(fb.joy, 'seçimden sonra basılı parmak joystick olur');
+    ok(fb.slop, 'terfi kartı: 16 px kayan dokunuş seçmez');
+    ok(fb.stamped && fb.waitsStamp, 'terfi kartı: tek dokunuşla ONAY mührü iner, seçim mühürden sonra');
+    ok(
+      fb.picked && fb.closed && fb.stampMs >= 300,
+      `terfi kartı: mühürden sonra seçim, katman kapanır (${fb.stampMs} ms UI saati)`,
+    );
+    ok(fb.joy, 'mühür sırasında basan parmak seçimden sonra joystick olur');
     ok(fb.grace && fb.noHurt, 'seçim sonrası kısa yavaşlama + bağışıklık');
+    ok(
+      !fb.fit.length && fb.cardH.some((h) => h > 84),
+      `terfi kartı metni kesilmez, kart esner (${fb.cardH}; ${fb.fit.join(' | ')})`,
+    );
   }
 
   // "GM çıkmadan kimse çıkamaz": 18:00'de GM ayaktaysa saat 17:59'da donar; 60 sn dayanırsan GM çıkar (ödülsüz),

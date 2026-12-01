@@ -1,8 +1,8 @@
 /**
  * Terfi seçiminden sonra kısa nefes (Cenk 2026-12-01: "kart seçince parmağı kaldırıp yeniden koymadan yürünmüyor,
  * hasar yeniyor"): dünya `PICK_SLOW` sn yavaş başlar (×`PICK_SLOW_MIN`'den ×1'e doğrusal; kahraman ve silahlar tam
- * hız), kahraman `PICK_GRACE` sn hasar almaz. Kartı basılı tutan parmak bırakılmadan joystick'e devredilir
- * (`GameScene.handJoy`). Saf yardımcı (birim testli).
+ * hız), kahraman `PICK_GRACE` sn hasar almaz. ONAY mührü inerken ekrana basan parmak bırakılmadan joystick'e
+ * devredilir (`GameScene.handJoy`). Saf yardımcı (birim testli).
  */
 export const PICK_SLOW = 0.7,
   PICK_SLOW_MIN = 0.35,

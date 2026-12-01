@@ -23,6 +23,7 @@ import { seenEvos } from '../systems/goals';
 import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
 import { faz1Text } from '../systems/hints';
 import { HERO_COL } from '../ui/heroArt';
+import { bustImage } from '../ui/bust-face';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
 /**
@@ -166,12 +167,8 @@ export class ServiceRecordScene extends Phaser.Scene {
       const rowBg = add(this.add.rectangle(left + P, y, cw - P * 2, rowH, 0xe9e3d6).setOrigin(0)),
         rowBar = add(this.add.rectangle(left + P, y, 4, rowH, parseInt(col.slice(1), 16)).setOrigin(0));
       if (playable) {
-        const img = add(
-          this.add
-            .image(left + P + 30, y + rowH - 4, 'sp', `${PERSONA[id as PersonaId].spr}_idle_0`)
-            .setOrigin(0.5, 1)
-            .setScale(1.6),
-        );
+        // büst portresi (ui/bust-face.ts): kafa + omuz, tam sayı ölçek; kilitliyse siluet
+        const img = add(bustImage(this, id, left + P + 8, y + 5, 44, 52));
         if (!open) img.setTint(0x2a2438).setAlpha(0.7);
       }
       const x = left + P + 60;
