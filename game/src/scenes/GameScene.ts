@@ -846,7 +846,11 @@ export class GameScene extends Phaser.Scene {
    */
   fitZoom() {
     const { width: W, height: H } = this.scale;
-    this.cameras.main.setZoom(Math.max(2, Math.round(Math.min(H / 370, W / 240))));
+    const z = Math.max(2, Math.round(Math.min(H / 370, W / 240)));
+    // dokunmatikte bir kademe uzak (Cenk 2026-12-02: "mobilde bir tık daha uzak"): tuval cihaz pikselinde, zoom
+    // yine tam sayı (iPhone 402 px ×3: 5 → 4, görüş ~241 → ~301 sanat pikseli). Doğuş halkası viewR ile genişler.
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    this.cameras.main.setZoom(touch ? Math.max(2, z - 1) : z);
   }
 
   recompute() {
