@@ -19,6 +19,8 @@ export const FRI_RISK_MAX = 1.1;
 /** prim ek payının sınırları (toplamsal) */
 export const PAY_MIN = -0.15,
   PAY_MAX = 0.6;
+/** prim sınırı karşılaştırmasında kayan nokta payı */
+export const PAY_EPS = 1e-9;
 /** boss kaydırma: komşu ağır olaya (boss, Murat Bey, gün sonu) en az, ve en erken an (oyun sn) */
 export const BOSS_GAP = 40,
   BOSS_MIN_T = 60;
@@ -184,6 +186,64 @@ export function shiftBosses(events: readonly DayEvent[], boss?: DayFx['boss']): 
   return ev.sort((a, b) => a.t - b.t);
 }
 
+/**
+ * Olay çizelgesine gündem/lanet düşman ağırlıklarını uygula: reply-all fırtınası (`storm`) mail ağırlığıyla
+ * (`ew.mail`) ölçeklenir; 0 ise (Sunucu Bakımı: "mail yok") olay hiç yoktur (banner ve Lodos uyarısı da yok).
+ * Girdi değişmez.
+ */
+export function scaleEvents(events: readonly DayEvent[], ew?: DayFx['ew']): DayEvent[] {
+  const m = ew?.mail;
+  if (m == null || !Number.isFinite(m) || m === 1) return events.map((e) => ({ ...e }));
+  const out: DayEvent[] = [];
+  for (const e of events) {
+    if (e.do !== 'storm') {
+      out.push({ ...e });
+      continue;
+    }
+    const n = Math.round((e.n ?? 0) * Math.max(0, m));
+    if (n >= 1) out.push({ ...e, n });
+  }
+  return out;
+}
+
+/** Bugünün seçimi (gündem + lanet adayları), aynı gün yeniden girişte yeniden çekilmesin diye kayıtta. */
+export interface DayPick {
+  key: string;
+  agenda: string;
+  curses: string[];
+}
+/** Seçim anahtarı: gün + mesai sayısı + persona (persona değişince uygunluk değişir). */
+export const dayKey = (day: number, runs: number, persona: string) => `${day}:${runs}:${persona}`;
+/**
+ * Günün gündemi ve lanet adayları. Anahtar aynıysa kayıttaki seçim döner (`fresh: false`; geçmişe yeniden
+ * yazılmamalı); bağlam değiştiyse (ör. sabah durumu) artık uygun olmayan gündem/aday elenir ve yeniden seçilir.
+ */
+export function rollDay(
+  prev: DayPick | null | undefined,
+  c: AgendaCtx,
+  day: number,
+  runs: number,
+  hist?: Hist,
+): { pick: DayPick; fresh: boolean } {
+  const key = dayKey(day, runs, c.persona),
+    ag = prev?.key === key ? agendaOf(prev.agenda) : undefined;
+  if (prev && ag && weightOf(ag, c) > 0) {
+    const curses = prev.curses.filter((id) => {
+      const k = curseOf(id);
+      return !!k && weightOf(k, c, false) > 0;
+    });
+    return { pick: { key, agenda: ag.id, curses }, fresh: false };
+  }
+  return {
+    pick: {
+      key,
+      agenda: pickAgenda(c, day, runs, hist).id,
+      curses: pickCurses(c, day, runs, hist).map((k) => k.id),
+    },
+    fresh: true,
+  };
+}
+
 /** Gündem ve (yalnız kazanınca) lanet primi: toplamsal ek pay, [PAY_MIN, PAY_MAX] sınırlı; tutanak satırları. */
 export function agendaPay(agId: string | null | undefined, cuId: string | null | undefined, win: boolean) {
   const ag = agendaOf(agId),
@@ -195,7 +255,8 @@ export function agendaPay(agId: string | null | undefined, cuId: string | null |
     why: string[] = [];
   if (ag && a) why.push(`Gündem: ${ag.t} ${pct(a)}`);
   if (cu && c) why.push(`Lanet: ${cu.t} ${pct(c)}`);
-  if (extra !== a + c) why.push(`Ek prim tavanı ${pct(extra)}`);
+  // kayan nokta: 0,85 − 1 = −0,15000000000000002 sınırı "aşmış" sayılmasın (T6)
+  if (a + c < PAY_MIN - PAY_EPS || a + c > PAY_MAX + PAY_EPS) why.push(`Ek prim tavanı ${pct(extra)}`);
   return { extra, why };
 }
 

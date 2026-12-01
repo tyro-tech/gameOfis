@@ -7,6 +7,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
 import net from 'node:net';
 import { chromium, webkit, devices } from 'playwright';
 
@@ -1165,13 +1166,17 @@ try {
     return r;
   });
   console.log('gündem', JSON.stringify({ ...ag, saved: undefined }));
+  // başlıklar veriden (Narrative metni değiştirebilir; test sabit başlık beklemez)
+  const AGD = JSON.parse(fs.readFileSync(path.join(gameDir, 'src/data/agenda.json'), 'utf8')),
+    agT = AGD.agenda.find((a) => a.id === 'sunum').t,
+    cuT = AGD.curse.find((c) => c.id === 'kamera').t;
   ok(
     ag.agenda === 'sunum' && ag.curse === 'kamera' && Math.abs(ag.espd - 1.2) < 1e-9 && ag.bedoHp === 0.85,
     `gündem + lanet sahneye geldi (scene data kancası; ${ag.agenda}/${ag.curse}, espd ${ag.espd})`,
   );
   ok(
     ag.bedo?.[0] === 705 && ag.bedo?.[1] === '16:03' && ag.gm === 850 && ag.m55 === 891 && ag.end === 'end',
-    `Sunum Günü: Bedo 16:03'e kaydı, GM 17:30 ve Son Dakika 17:55 yerinde (${JSON.stringify(ag.order)})`,
+    `${agT}: Bedo 16:03'e kaydı, GM 17:30 ve Son Dakika 17:55 yerinde (${JSON.stringify(ag.order)})`,
   );
   ok(
     JSON.stringify(ag.order) === '["kuyruk","can","bedo","gm","m55"]' &&
@@ -1180,12 +1185,12 @@ try {
     `boss sırası korundu, düşman (yalaka, rolsüz) hızı ×1,2 (${ag.zSpd.toFixed(3)})`,
   );
   ok(
-    ag.why.includes('Gündem: Sunum Günü +%15') && ag.why.includes('Lanet: Kamera Açık +%30'),
+    ag.why.includes(`Gündem: ${agT} +%15`) && ag.why.includes(`Lanet: ${cuT} +%30`),
     `tutanakta gündem ve lanet primi satırı (${JSON.stringify(ag.why)})`,
   );
   ok(ag.saved.agenda == null && ag.saved.curse == null, 'gün sonunda gündem/lanet kayıttan silindi');
   ok(
-    ag.tag.includes('SUNUM GÜNÜ') && ag.tag.includes('LANET: KAMERA AÇIK'),
+    ag.tag.includes(agT.toLocaleUpperCase('tr')) && ag.tag.includes(`LANET: ${cuT}`.toLocaleUpperCase('tr')),
     `gün banner'ı ek satırı (${ag.tag.trim()})`,
   );
 

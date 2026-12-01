@@ -43,6 +43,8 @@ export interface SaveData {
   /** bugünün gündemi ve seçilen mesai laneti (systems/agenda.ts; goMorning / AgendaScene yazar, applyDayEnd siler) */
   agenda?: string | null;
   curse?: string | null;
+  /** bugünün gündem + lanet adayları seçimi (systems/agenda.ts rollDay); aynı gün yeniden girişte korunur */
+  dayPick?: { key: string; agenda: string; curses: string[] } | null;
 }
 export interface PersonaStats {
   runs: number;

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { DAYRULE, MORNING, pickMorning, rideOf, type PersonaId } from '../data';
-import { pickAgenda } from './agenda';
+import { rollDay } from './agenda';
 import { layerRng, recentOf, remember } from './gen';
 import { morningShort } from './cuts';
 import { Save } from './save';
@@ -38,10 +38,12 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.data.hist = remember(Save.data.hist ?? {}, 'morning', persona, m);
   }
   // günün gündemi (systems/agenda.ts): ayrı katman, sabah durumundan sonra; ilk gün yok. Lanet sabah kartında seçilir.
+  // aynı gün (gün + mesai + persona) yeniden girişte gündem ve lanet adayları korunur (rollDay); seçilen lanet sıfırlanır
   Save.data.curse = null;
   if (first) Save.data.agenda = null;
   else {
-    const a = pickAgenda(
+    const { pick, fresh } = rollDay(
+      Save.data.dayPick,
       {
         persona,
         rule: DAYRULE[Save.dayIdx()].id,
@@ -52,9 +54,10 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
       Save.data.day,
       Save.data.runs,
       Save.data.hist,
-    ).id;
-    Save.data.agenda = a;
-    Save.data.hist = remember(Save.data.hist ?? {}, 'agenda', persona, a);
+    );
+    Save.data.dayPick = pick;
+    Save.data.agenda = pick.agenda;
+    if (fresh) Save.data.hist = remember(Save.data.hist ?? {}, 'agenda', persona, pick.agenda);
   }
   Save.write();
   if (first) {

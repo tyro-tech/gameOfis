@@ -2,7 +2,15 @@ import Phaser from 'phaser';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { DAYRULE, DAYS, type CurseItem, type PersonaId } from '../data';
-import { CURSE_FROM_RUNS, agendaOf, curseOpen, effParts, pickCurses } from '../systems/agenda';
+import {
+  CURSE_FROM_RUNS,
+  agendaOf,
+  curseOf,
+  curseOpen,
+  dayKey,
+  effParts,
+  pickCurses,
+} from '../systems/agenda';
 import { remember } from '../systems/gen';
 import { Save } from '../systems/save';
 import { frame } from '../ui/frames';
@@ -55,20 +63,22 @@ export class AgendaScene extends Phaser.Scene {
     if (!ag || (q.has('test') && !q.has('card'))) return this.go(null);
     this.opts = [
       null,
-      ...(curseOpen(sv.runs)
-        ? pickCurses(
-            {
-              persona: this.persona,
-              rule: DAYRULE[Save.dayIdx()].id,
-              week: Save.weekNo(),
-              morn: sv.morn,
-              mod: sv.next,
-            },
-            sv.day,
-            sv.runs,
-            sv.hist,
-          )
-        : []),
+      ...(!curseOpen(sv.runs)
+        ? []
+        : sv.dayPick?.key === dayKey(sv.day, sv.runs, this.persona)
+          ? sv.dayPick.curses.map(curseOf).filter((k): k is CurseItem => !!k)
+          : pickCurses(
+              {
+                persona: this.persona,
+                rule: DAYRULE[Save.dayIdx()].id,
+                week: Save.weekNo(),
+                morn: sv.morn,
+                mod: sv.next,
+              },
+              sv.day,
+              sv.runs,
+              sv.hist,
+            )),
     ];
     uiCamera(this);
     const { width: W, height: H } = view(this),
@@ -109,6 +119,18 @@ export class AgendaScene extends Phaser.Scene {
       wordWrap: { width: tw },
     });
     let ey = title.y + title.height + 6;
+    // onaylı deadpan satır (q): başlığın altında küçük, soluk; boşsa yok. Tek satıra sığmazsa vuruş kesilmesin diye
+    // en çok 2 satır (Cenk: espri kırpılırken vuruş kaybolmaz), o da taşarsa kısaltılır
+    const quip = ag.q?.trim();
+    if (quip) {
+      const qt = txt(tx, title.y + title.height + 3, quip, {
+        fontSize: Access.fs(12),
+        fontStyle: 'italic',
+        color: COL.muted,
+      });
+      fitLines(qt, quip, tw, 2);
+      ey = qt.y + qt.height + 7;
+    }
     for (const p of effParts(ag.eff)) {
       const r = effRow(this, tx, ey, tw, p, TONE[p.tone].hex, parseInt(Access.fs(13)));
       grp.add(r.objs);
@@ -122,6 +144,12 @@ export class AgendaScene extends Phaser.Scene {
     if (hasCurse) {
       y += 18;
       txt(left, y, 'MESAİ LANETİ · İSTEĞE BAĞLI', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+      // lanet primi yalnız kazanınca ödenir (agendaPay); ödül satırında yazmıyor, burada kuru not
+      txt(left + cw, y, 'Prim yalnız kazanırsan', {
+        fontSize: '12px',
+        fontStyle: '700',
+        color: COL.muted,
+      }).setOrigin(1, 0);
       y += 22;
       const roomy = H >= 700,
         cpad = roomy ? 15 : 12,
@@ -235,4 +263,13 @@ export class AgendaScene extends Phaser.Scene {
     Save.write();
     this.scene.start(this.next.scene, this.next.data);
   }
+}
+
+/** Metni genişliğe kaydır, en çok `max` satır: taşarsa sondan kırpıp "…" ekler. */
+function fitLines(t: Phaser.GameObjects.Text, s: string, w: number, max: number) {
+  t.setWordWrapWidth(w, true).setText(s);
+  const lines = () => t.getWrappedText(t.text).length;
+  if (lines() <= max) return;
+  let n = s.length;
+  while (n > 1 && lines() > max) t.setText(s.slice(0, --n).trimEnd() + '…');
 }

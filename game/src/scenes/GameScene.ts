@@ -30,7 +30,16 @@ import { weaponFn, IMPLEMENTED } from '../systems/weapons';
 import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
-import { NO_FX, agendaOf, curseOf, mergeFx, resolveDay, shiftBosses, type DayFx } from '../systems/agenda';
+import {
+  NO_FX,
+  agendaOf,
+  curseOf,
+  mergeFx,
+  resolveDay,
+  scaleEvents,
+  shiftBosses,
+  type DayFx,
+} from '../systems/agenda';
 import { rollOptions, applyChoice, type Option } from '../systems/progression';
 import { Shatter } from '../systems/shatter';
 import {
@@ -511,7 +520,9 @@ export class GameScene extends Phaser.Scene {
       this.curse = r.curse;
       this.dfx = this.tutorial ? NO_FX : mergeFx(agendaOf(r.agenda), curseOf(r.curse));
     }
-    this.timeline = new EventTimeline(this.tutorial ? [] : shiftBosses(EVENTS, this.dfx.boss));
+    this.timeline = new EventTimeline(
+      this.tutorial ? [] : shiftBosses(scaleEvents(EVENTS, this.dfx.ew), this.dfx.boss),
+    );
     this.loop.reset();
     this.p = {
       x: 0,
