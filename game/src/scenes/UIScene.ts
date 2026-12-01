@@ -75,6 +75,11 @@ const HUD_H = 96,
  * yeşil 5,0 · sarı 6,5 · kâğıt 7,4:1 (≥ 4,5:1). Ara sahne (koyu zemin, açık yazı) kendi varsayılanında.
  */
 const BUBBLE_FADE_A = 0.75;
+/** Bildirim bandının ekranda kalma süresi (ms): normal / fazla mesai (UX 2026-12-02 P2-3: 2 sn). */
+const BANNER_MS = 3400,
+  BANNER_OT_MS = 2000;
+/** Fazla mesai iş yükü çubuğunun yüksekliği + boşluk (CSS px; ui/overtime-ui.ts `installOt`, hudY + 4 … + 18). */
+const OT_BAR_H = 22;
 /**
  * Terfi kartı: dikey adım (84 px kart + 16 px aralık), odak eğilmesi ve damga sütunu. UX denetimi 2026-12-01 #4:
  * 2,5° / ×1,04'te odaktaki kart komşusuna 0–2 px, 402 px'te sağ kenara 7 px kalıyordu.
@@ -395,7 +400,7 @@ export class UIScene extends Phaser.Scene {
       .setCrop(cx, 0, cw, 18)
       .setScale(2);
     const nx = M + 48,
-      clockL = W - 58 - 74;
+      clockL = W - 58 - 88; // saat 32 px: "88:88" ≈ 88 px (OF Rakam 4×5 rakamlar, ui/digit-font.ts)
     const name = this.add.text(nx, 6, P.lakap.toLocaleUpperCase('tr'), {
       fontFamily: FONT_PIX,
       fontSize: '16px',
@@ -827,6 +832,14 @@ export class UIScene extends Phaser.Scene {
   private morningClock() {
     return this.g.ride ? (rideOf(this.g.persona).meta.split(' · ')[0] ?? '07:30') : '06:20';
   }
+  /**
+   * Şu anki oyun saati metni: HUD saatiyle aynı kaynak (fazla mesaide iş yüküne bağlı saat, eğitim/yolculukta sabah,
+   * yoksa gün saati). Bildirim bandı, mola ve toplantı damgaları bunu kullanır (UX 2026-12-02 P1: fazla mesai
+   * bantları sabit "17:00" diyordu: `g.t` başlıktan girişte 800'de donuk).
+   */
+  private nowClock() {
+    return otClock(this.g) ?? (this.g.tutorial ? this.morningClock() : clockStr(this.g.t));
+  }
   /** Küçük pixel simge (2 CSS px kare): '#' ana renk, '+' parlak, '-' koyu. */
   private pixIcon(x: number, y: number, rows: string[], c: { r: number; h: number; d: number }) {
     const g = this.add.graphics();
@@ -868,7 +881,7 @@ export class UIScene extends Phaser.Scene {
     if (!p) return;
     this.updateMood();
     this.updateRide();
-    this.clock.setText(otClock(this.g) ?? (this.g.tutorial ? this.morningClock() : clockStr(this.g.t))); // eğitim sabah metrobüste; fazla mesaide iş yüküne bağlı saat
+    this.clock.setText(this.nowClock()); // eğitim sabah metrobüste; fazla mesaide iş yüküne bağlı saat
     // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
     color(
@@ -1202,12 +1215,29 @@ export class UIScene extends Phaser.Scene {
     c.add([dim, band, img, ...glints, tag, name, bub, say, ...(rich ? [rich.box] : []), tipT, hint, flash]);
 
     // --- zamanlama ---
+    // daktilo: replik harf harf (~0,6 sn), 0,82 sn'de başlar. Harf sayısı geçen süreden hesaplanır: Phaser zamanlayıcısı
+    // karede en çok bir kez tetiklenir, yavaş karede (headless, kalabalık fazla mesai) balon 3,8 sn'lik kart kapanana
+    // dek boş/yarım kalıyordu (UX 2026-12-02 P2-9, Bedo girişi).
+    const chars = [...(rich ? rich.text : line)],
+      per = Math.max(14, Math.min(32, 600 / Math.max(1, chars.length))),
+      typeAt = this.time.now + 820;
+    let n = 0,
+      typing = chars.length > 0;
+    const typeTo = (k: number) => {
+      k = Math.min(chars.length, Math.max(0, k));
+      if (k === n) return;
+      n = k;
+      if (rich) rich.reveal(n);
+      else say.setText(chars.slice(0, n).join(''));
+      if (n >= chars.length) typing = false;
+    };
     let last = this.time.now;
     const ticker = this.time.addEvent({
       delay: 16,
       loop: true,
       callback: () => {
         const now = this.time.now;
+        if (typing && now >= typeAt) typeTo(Math.floor((now - typeAt) / per) + 1);
         rich?.tick(Math.min(0.05, (now - last) / 1000));
         drawSpeed(Math.min(0.05, (now - last) / 1000));
         last = now;
@@ -1229,22 +1259,11 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: tag, alpha: 1, duration: 200, delay: 520 });
     name.setScale(2.2);
     this.tweens.add({ targets: name, scale: 1, alpha: 1, duration: 220, delay: 560, ease: 'Back.Out' });
-    this.tweens.add({ targets: bub, alpha: 1, duration: 120, delay: 760 });
-    // daktilo: replik harf harf (kısa; ~0,6 sn)
-    let n = 0;
-    const chars = [...(rich ? rich.text : line)];
-    const typer = this.time.addEvent({
-      delay: Math.max(14, Math.min(32, 600 / Math.max(1, chars.length))),
-      startAt: 0,
-      repeat: chars.length - 1,
-      paused: true,
-      callback: () => (rich ? rich.reveal(++n) : say.setText(chars.slice(0, ++n).join(''))),
-    });
-    this.time.delayedCall(820, () => (typer.paused = false));
+    if (chars.length) this.tweens.add({ targets: bub, alpha: 1, duration: 120, delay: 760 }); // söz yoksa boş balon yok
     // kart başka bir boss girişiyle ya da sahneyle silinirse zamanlayıcılar silinmiş yazılara dokunmasın
     // (WebKit'te "this.data.drawImage" hatası ve döngü çökmesi: üst üste iki boss girişi)
     c.once('destroy', () => {
-      typer.remove();
+      typing = false;
       ticker.remove();
     });
     this.tweens.add({ targets: tipT, alpha: 1, duration: 260, delay: 1500 });
@@ -1256,7 +1275,7 @@ export class UIScene extends Phaser.Scene {
       if (done || !c.active) return;
       done = true;
       offKey();
-      typer.remove();
+      typing = false;
       this.tweens.add({ targets: img, x: -bw * sc, duration: 220, ease: 'Cubic.In' });
       this.tweens.add({ targets: band, scaleY: 0, duration: 200, delay: 80, ease: 'Cubic.In' });
       this.tweens.add({
@@ -1464,8 +1483,10 @@ export class UIScene extends Phaser.Scene {
       ui.icon.setVisible(!on);
       ui.dist.setVisible(!on);
       if (on) {
+        // ad plakası HUD'un (fazla mesaide iş yükü çubuğunun) altında kalır: boss üste yaklaşınca çubuğa biniyordu
+        // (UX 2026-12-02 P2-5); plaka kutusu y − 16'dan başlar
         const w = 70,
-          y = (e.y - 46 * sc - wv.y) * z;
+          y = Math.max((e.y - 46 * sc - wv.y) * z, this.hudBottom + (this.g.ot ? OT_BAR_H : 0) + 4 + 16);
         g.fillStyle(0x0a0812, 0.75).fillRoundedRect(sx - w / 2 - 4, y - 16, w + 8, 24, 6);
         ui.name.setPosition(sx, y - 2);
         g.fillStyle(0xffffff, 0.15).fillRect(sx - w / 2, y - 1, w, 4);
@@ -1506,9 +1527,15 @@ export class UIScene extends Phaser.Scene {
       }
   }
 
-  /** Prototipteki #banner: üstte (HUD altı) kâğıt kutu, "OF!İŞ · BİLDİRİM" + saat, başlık, alt metin; 3,4 sn. */
+  /**
+   * Prototipteki #banner: üstte (HUD altı) kâğıt kutu, "OF!İŞ · BİLDİRİM" + saat, başlık, alt metin; 3,4 sn.
+   * Fazla mesaide (UX 2026-12-02 P2-3) 2 sn ve boss ayaktayken yalnız tehlike bandı çıkar: bant ekranın üst
+   * %15–20'sini kaplıyor, boss'u (ve Yönetim Kurulu'nu) örtüyordu.
+   */
   private showBanner(m: BannerMsg) {
-    const { width: W } = view(this);
+    const { width: W } = view(this),
+      ot = !!this.g.ot;
+    if (ot && !m.danger && this.g.bosses.some((e) => !e.dead)) return;
     this.bannerBox?.destroy();
     this.bannerTimer?.remove();
     const bw = Math.min(380, W - 32),
@@ -1535,7 +1562,7 @@ export class UIScene extends Phaser.Scene {
       color: appColor,
     });
     const clk = this.add
-      .text(bw / 2 - pad, 0, this.g.tutorial ? this.morningClock() : clockStr(this.g.t), {
+      .text(bw / 2 - pad, 0, this.nowClock(), {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
@@ -1558,7 +1585,7 @@ export class UIScene extends Phaser.Scene {
     box.setAlpha(0).setY(box.y - 14);
     this.tweens.add({ targets: box, alpha: 1, y: by, duration: 250 });
     this.bannerBox = box;
-    this.bannerTimer = this.time.delayedCall(3400, () =>
+    this.bannerTimer = this.time.delayedCall(ot ? BANNER_OT_MS : BANNER_MS, () =>
       this.tweens.add({
         targets: box,
         alpha: 0,
@@ -2474,18 +2501,13 @@ export class UIScene extends Phaser.Scene {
     const dot = this.add.circle(-W / 2 + 22, top + 9, 5, 0xff3b4e);
     const rec = this.add.text(-W / 2 + 34, top, 'KAYIT', { ...st, color: '#ff5d73' });
     const stamp = this.add
-      .text(
-        -W / 2 + 34,
-        top + 22,
-        `TOPLANTI KAYDI · ${this.g.tutorial ? this.morningClock() : clockStr(this.g.t)}`,
-        {
-          ...st,
-          fontFamily: FONT_BODY,
-          fontSize: '12px',
-          fontStyle: '800',
-          color: '#a79fbd',
-        },
-      )
+      .text(-W / 2 + 34, top + 22, `TOPLANTI KAYDI · ${this.nowClock()}`, {
+        ...st,
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: '#a79fbd',
+      })
       .setLetterSpacing(1);
     const ps = this.add.text(W / 2 - 18, top, 'II DURDU', st).setOrigin(1, 0);
     const scan = this.add.tileSprite(-W / 2, 0, W, H, key).setOrigin(0);
@@ -2552,7 +2574,7 @@ export class UIScene extends Phaser.Scene {
       y += o.height + gap;
     };
     put(
-      this.add.text(left, 0, `MOLA · ${this.g.tutorial ? this.morningClock() : clockStr(this.g.t)}`, {
+      this.add.text(left, 0, `MOLA · ${this.nowClock()}`, {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
