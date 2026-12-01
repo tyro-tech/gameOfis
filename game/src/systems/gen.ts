@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 
 /**
- * Dinamik üretim çekirdeği (docs/DINAMIK-PLAN.md → "Çekirdek algoritma"). Her olasılık katmanı (ruh hali, giriş
+ * Dinamik üretim çekirdeği (docs/design/dynamic-variety.md → "Çekirdek algoritma"). Her olasılık katmanı (ruh hali, giriş
  * cümlesi, sabah durumu, varış, olay…) aynı iki parçayı kullanır:
  *
  * 1) Tohum ağacı: kök = gün + mesai + persona; her katman adıyla kendi alt tohumunu türetir. Katmanlar birbirinden

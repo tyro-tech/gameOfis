@@ -1,5 +1,5 @@
 /**
- * Momentum: mesai içi gerilim yönetmeni (docs/DINAMIK-PLAN.md → "Çekirdek algoritma"). Left 4 Dead'in "AI Director"
+ * Momentum: mesai içi gerilim yönetmeni (docs/design/dynamic-variety.md → "Çekirdek algoritma"). Left 4 Dead'in "AI Director"
  * fikrinin küçük, kuru sürümü: oyuncunun üstündeki baskıyı (can kaybı hızı, kalabalık, düşük can) "ısı"ya (0–1)
  * çevirir ve üç evreyle doğma hızını oynatır:
  *   birikme (build): çarpan 0,88 → 1,05'e ~20 sn'de tırmanır (ortalama ≈ 1: zorluk değil ritim); ısı 0,7'yi geçince
