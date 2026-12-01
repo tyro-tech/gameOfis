@@ -51,7 +51,8 @@ Her rolün modeli ve effort'u kendi ajan dosyasında sabit (`.claude/agents/<rol
 | CEO (sen, ana oturum) | Opus | high |
 | engineer, narrative-designer | Opus | high |
 | artist, game-designer | Opus | medium |
-| qa-engineer, ux-designer, producer, marketing-lead, release-engineer | Sonnet | medium |
+| qa-engineer, ux-designer | Sonnet | high |
+| producer, marketing-lead, release-engineer | Sonnet | medium |
 | Explore (kod arama, dosya bulma) | Haiku | high |
 
 - **Toplantı görüşü:** dosya yazılmaz; Agent çağrısında `effort`'u rolün ayarından bir kademe düşük ver (high → medium, medium → low).
