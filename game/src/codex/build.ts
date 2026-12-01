@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { BUGTXT } from '../systems/bug-data';
 import { makeScenes } from '../art/cutscenes.js';
 import { atlasEnv } from '../scenes/CutScene';
 import { commuteScenes, weather } from '../art/commuteScenes';
@@ -58,10 +59,9 @@ const ENAME: Record<string, string> = {
   fikir: 'Fikir Hırsızı',
   onay: 'Onay Zinciri',
   hediye: 'Hediye Parası',
-  kseg: 'Kuyruk Halkası',
-  hamam: 'Kadrolu Hamamböceği',
-  fitne: 'Fitne Fücur',
-  kene: 'Ticket Kenesi',
+  kseg: 'Tepsi Sırası',
+  // ofis böcekleri: onaylı adlar data/bugs.json'dan (Kadrolu Hamdi, Fitne Fücur, Ticket Kenan, Onay Salih, CC Sinanlar)
+  ...BUGTXT.names,
 };
 const QUIPN: Record<string, string> = {
   start: 'Mesai başı',
@@ -324,7 +324,7 @@ ${MID.murat ? `<h4>Ara sahne</h4><div class="pans">${MID.murat.map((c) => `<figu
             : seq('sp', E.spr)
           : seq(key, `${k}_walk`);
     return `<div class="mini">${img(frames(key, names.slice(0, 2), 3), k)}<div><h3>${esc(ENAME[k] ?? E.name ?? k)}</h3>
-<p class="mut">can ${E.hp} · hız ${E.spd} · temas ${E.dmg} · puan ${E.xp}</p>${lines(SAY[k])}${LOSE[k] ? `<p class="lose">☠ ${esc(LOSE[k])}</p>` : ''}</div></div>`;
+<p class="mut">can ${E.hp} · hız ${E.spd} · temas ${E.dmg} · puan ${E.xp}</p>${BUGTXT.codex[k] ? `<p><i>${esc(BUGTXT.codex[k].tur)}.</i> ${esc(BUGTXT.codex[k].line)}</p>` : ''}${lines(SAY[k])}${LOSE[k] ? `<p class="lose">☠ ${esc(LOSE[k])}</p>` : ''}</div></div>`;
   };
   sec.push(
     `<h2 id="dusmanlar">Düşmanlar</h2><div class="grid">${Object.keys(ED)

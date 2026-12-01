@@ -98,6 +98,9 @@ export function pools(P: Record<string, string[]> | undefined, kind: string, tag
 /**
  * Satır seç: önce (TAG_P olasılıkla) taze etiketli satır, yoksa taze genel satır, o da yoksa taze etiketli.
  * fresh: tekrar hafızasından geçen satırları süzer. Hiç taze satır yoksa null.
+ * seen (isteğe bağlı): satır önceki mesailerde söylendi mi. Etiketli adayların hepsi daha önce söylenmişse ve genel
+ * havuzda hiç söylenmemiş satır varsa genel havuz seçilir: tek satırlık etiketli havuz (ör. `crowd@mail`) her Cuma
+ * aynı satırı söyletmez, tazelenince yine çalar.
  */
 export function pickCtx(
   P: Record<string, string[]> | undefined,
@@ -105,10 +108,12 @@ export function pickCtx(
   tags: Set<string>,
   r: () => number,
   fresh: (L: string[]) => string[],
+  seen?: (line: string) => boolean,
 ): string | null {
   const { tagged, plain } = pools(P, kind, tags);
-  const T = fresh(tagged),
-    G = fresh(plain);
+  let T = fresh(tagged);
+  const G = fresh(plain);
+  if (seen && T.length && T.every(seen) && G.some((x) => !seen(x))) T = [];
   const L = T.length && (r() < TAG_P || !G.length) ? T : G.length ? G : T;
   if (!L.length) return null;
   return L[Math.floor(r() * L.length) % L.length];

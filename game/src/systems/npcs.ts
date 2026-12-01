@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
 import { readTime } from './speech';
-import { muratTea, nextBoss } from './choices-fx';
+import { muratTea } from './choices-fx';
 import { muratTags, pickMurat } from './muhabbet';
 import { layerRng } from './gen';
 import { Save } from './save';
@@ -105,8 +105,8 @@ export function muratCtxTags(s: GameScene, visit: number) {
   const bosses = new Set<string>();
   for (const b of s.bosses ?? []) if (!b.dead && !b.seg) bosses.add(b.type);
   for (const b of s.bossLog ?? []) bosses.add(b.type);
-  const nb = nextBoss(s)?.type;
-  if (nb) bosses.add(nb);
+  // günün kalan TÜM boss'ları (yalnız sıradaki değil): 14:00 ziyaretinde gm/m55/bedo satırları da gelebilsin
+  for (const e of s.timeline?.peek(s.t, Infinity) ?? []) if (e.do === 'boss' && e.type) bosses.add(e.type);
   return muratTags({
     persona: s.persona,
     rule: s.rule,

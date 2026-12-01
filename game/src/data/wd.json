@@ -390,7 +390,7 @@
       "Hasar artar.",
       "Rüzgâr uzar.",
       "Daha sık.",
-      "Fırtına. Prod da gitti."
+      "Fırtına. Sistem de gitti."
     ],
     "dmg": [17, 21, 26, 32, 39],
     "cd": [1.0, 0.95, 0.88, 0.8, 0.72],
@@ -479,7 +479,7 @@
     "tags": ["dijital"],
     "evo": 1,
     "base": "legacy",
-    "desc": ["Üç dev legacy birikintisi, uzun ömürlü. Kimse dokunamaz, kimse anlamaz."],
+    "desc": ["Üç dev eski kod birikintisi, uzun ömürlü. Kimse dokunamaz, kimse anlamaz."],
     "dmg": [16],
     "cd": [0.6],
     "r": [38],
@@ -532,7 +532,7 @@
     "evo": 1,
     "base": "lodos",
     "only": "erhan",
-    "desc": ["Uzun ve geniş fırtına hattı. Rüzgâr döndü; hava da, prod da."],
+    "desc": ["Uzun ve geniş fırtına hattı. Rüzgâr döndü; hava da, sistem de."],
     "dmg": [46],
     "cd": [0.6],
     "len": [150],

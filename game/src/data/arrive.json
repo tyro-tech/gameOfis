@@ -73,7 +73,7 @@
     ],
     "ibo": [
       "Turnike sistemi çökmüş. Herkes sana baktı. Senin kodun değildi. Yine de düzelttin.",
-      "Kart okudu, kapı açılmadı. Log'a baktın: kapı da legacy."
+      "Kart okudu, kapı açılmadı. Kayda baktın: kapı da eski sistem."
     ],
     "serkan": [
       "Kart okumadı. Güvenliğe kartvizit verdin. Geçtin. Turnike de etkilendi.",
@@ -169,7 +169,7 @@
     ],
     "ibo": [
       "Masanda üç ticket: \"Acil\", \"Çok acil\", \"Mahmut Bey'in şifresi\".",
-      "Prod gece düşmüş, kendi kendine kalkmış. Kimse sana sormamış. İçin rahat değil.",
+      "Sistem gece çökmüş, kendi kendine kalkmış. Kimse sana sormamış. İçin rahat değil.",
       "Masanda stajyerin notu: \"Abi bir şeyi sildim. Önemli değil herhalde.\""
     ],
     "serkan": [

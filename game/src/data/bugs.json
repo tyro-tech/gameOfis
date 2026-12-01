@@ -1,0 +1,74 @@
+{
+  "_": "Ofis böcekleri: adlar, kodeks künyesi, yüzen yazılar (docs/design/office-bugs.md; ekip onayı 2026-12-01, docs/production/approvals/2026-12-01-bugs-lines.md).",
+  "names": {
+    "hamam": "Kadrolu Hamdi",
+    "fitne": "Fitne Fücur",
+    "kene": "Ticket Kenan",
+    "salyangoz": "Onay Salih",
+    "sinek": "CC Sinanlar"
+  },
+  "codex": {
+    "hamam": {
+      "name": "Kadrolu Hamdi",
+      "tur": "Hamamböceği",
+      "line": "Sicil No 0007. Üç yapılanma, iki birleşme atlattı. Sen ilk değilsin."
+    },
+    "fitne": {
+      "name": "Fitne Fücur",
+      "tur": "Yılan gövdeli dedikodu",
+      "line": "Her katta bir kulağı var. Laf taşır, fitne yayar. Kendisi hiçbir şey demedi."
+    },
+    "kene": {
+      "name": "Ticket Kenan",
+      "tur": "Kene",
+      "line": "#4471. Yapışır, eskale eder. Kapanınca memnuniyet anketi yollar."
+    },
+    "salyangoz": {
+      "name": "Onay Salih",
+      "tur": "Salyangoz",
+      "line": "Kabuğu dosya dolu. Geçtiği yerdeki her kazanç onaya düşer."
+    },
+    "sinek": {
+      "name": "CC Sinanlar",
+      "tur": "Sivrisinek sürüsü",
+      "line": "Beş kişi, tek dağıtım listesi. Biri değerse hepsi yanıtlar."
+    }
+  },
+  "float": {
+    "ofkeli": "ÖFKELİ",
+    "laf": "LAF YEDİN",
+    "moral": "MORAL BOZUK",
+    "onay": "ONAY BEKLİYOR",
+    "replyall": "TÜMÜNE YANITLA",
+    "kafasi": "KAFASI KARIŞTI",
+    "oncelik": "ÖNCELİK: YÜKSEK",
+    "kadro": "KADRO GÜVENCESİ"
+  },
+  "talk": {
+    "shared": 6,
+    "chance": {
+      "spawn": 0.3,
+      "near": 0.25,
+      "laf": 1,
+      "whisper": 0.4,
+      "latch": 0.5,
+      "escalate": 1,
+      "revive": 1,
+      "seal": 0.5,
+      "replyall": 1,
+      "death": 0.25
+    },
+    "cd": {
+      "spawn": 12,
+      "near": 15,
+      "laf": 8,
+      "whisper": 10,
+      "latch": 8,
+      "escalate": 8,
+      "revive": 0,
+      "seal": 12,
+      "replyall": 0,
+      "death": 8
+    }
+  }
+}

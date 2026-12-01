@@ -36,6 +36,8 @@ import AGENDA_ from './agenda.json';
 import ULTI_ from './ulti.json';
 import CHOICES_ from './choices.json';
 import FAZ2_ from './faz2.json';
+import OVERTIME_ from './overtime.json';
+import SOCIAL_ from './social.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -269,6 +271,14 @@ export const TRADE = Object.fromEntries(
 export const ED = ED_ as Record<string, EnemyDef>;
 export const EVOS = EVOS_ as Evo[];
 export const SAY = SAY_ as Record<string, string[]>;
+/**
+ * Sosyal medya kalıp etiketleri (`social.json`): satırlar quip/reply/say/overtime havuzlarındadır; burası yalnız hangi
+ * satırın hangi kalıptan ("Her gün her gün", "FW: FW: FW:"…) olduğunu söyler. Kota: systems/social.ts.
+ */
+export const SOCIAL = SOCIAL_ as {
+  approved: boolean;
+  patterns: Record<string, { name: string; lines: string[] }>;
+};
 /**
  * Final (3. haftanın Cuma'sı kazanılınca): yeniden yapılanma sahnesi (`intro`), İstifa / Kal seçimi; istifa
  * edene karakterine özel kapanış (`istifa`) ve `credits`, kalana `kal` paneli (Cenk 2026-12-01: hikâye ve hafta yayı).
@@ -641,3 +651,74 @@ export interface Faz2Data {
   };
 }
 export const FAZ2 = FAZ2_ as Faz2Data;
+
+/** Fazla Mesai sayıları (`overtime.json` `tune`; docs/design/overtime-mode.md). Sahip: Game Designer. */
+export interface OvertimeTune {
+  hours: number;
+  /** saat başına kapanış boss'u; `board` = final (Yönetim Kurulu: 3 GM üyesi) */
+  bosses: string[];
+  /** saat 1 iş yükü (öldürülecek düşman); saat h = q1 × (1 + qStep·(h−1)) */
+  q1: { quick: number; full: number };
+  qStep: number;
+  /** düşman havuzu ve puan değeri için sabit oyun saati (800 = 17:00) */
+  baseT: number;
+  /** düşman canı büyümesi için oyun saati (girişe göre; can = (1 + hpT/220) × …) */
+  hpT: { title: number; stay: number };
+  stallAfter: { quick: number; full: number };
+  stallEvery: number;
+  /** "Mesai uzadı" takviyesi: 1 güçlü + (stallPack − 1) normal, iş yüküne eklenir */
+  stallPack: number;
+  /** bu kadar takviyeden sonra boss kalanlar sahnedeyken de girer (sonsuz kaçma yok; saat sınırlı kalır) */
+  stallBoss: number;
+  strong: string[];
+  strongStep: number;
+  bugs: string[];
+  bugsFrom: number;
+  hpStep: number;
+  spdStep: number;
+  spdCap: number;
+  dmgStep: number;
+  bossHpStep: number;
+  bossDmgStep: number;
+  boardHp: number;
+  boardSpeedUp: number;
+  boardTint: number[];
+  /** Artist'in kurul üyesi kare önekleri (`<ön>_<i>`, 0..5); atlasta yoksa GM karesi + tint */
+  boardSkins: string[];
+  /** kurul üyesi çarpışma yarıçapı (Artist karesi 56×56, sc 1) */
+  boardR: number;
+  leftover: number;
+  intro: number;
+  calm: number;
+  lock: number;
+  spawnEvery: number;
+  batch: number;
+  batchStep: number;
+  tea: number;
+  dark: [number, number];
+  momMax: number;
+  starter: number;
+  score: { hour: number; kill: number; clean: number; curse: number };
+  pay: { perHour: number; death: number; weekCap: number; fallbackDay: number };
+  /**
+   * Sabahla (Cenk 2026-12-02): 24:00'ten sonra sert tavanlı devam. `finalHour` 09:00'ın saat no'su (16: 09:00–);
+   * `hardFrom` saatinden itibaren iş yükü ve can × `hardMul` (05:40 sonrası sert dalgalar); `metroHour`:`metroMin`
+   * duyuru anı; 09:00'da `finalBoss` girer, yenilirse ya da `hold` sn dayanılırsa mod biter (Sabahçı).
+   */
+  dawn: {
+    finalHour: number;
+    hardFrom: number;
+    hardMul: number;
+    metroHour: number;
+    metroMin: number;
+    finalBoss: string;
+    hold: number;
+  };
+}
+export interface OvertimeData {
+  approved: boolean;
+  tune: OvertimeTune;
+  /** ekip onaylı satırlar: anahtar → havuz (docs/design/overtime-mode.md §11) */
+  lines: Record<string, string[]>;
+}
+export const OVERTIME = OVERTIME_ as unknown as OvertimeData;

@@ -308,6 +308,137 @@ const kene: Draw = (p, f) => {
   p.line(L, 18, 14 + b, 22, 15 + b + a).line(L, 22, 15 + b + a, 24, 14 + b + a);
 };
 
+const SLIME: Ramp = ['#2f3d2a', '#55704a', '#7f9e6c', '#b5d39a'];
+const FOLDER: Ramp = ['#6b4a10', '#b8862e', '#e0b45c', '#f6dc9a'];
+const MOSQ: Ramp = ['#1d2027', '#353a46', '#555c6d', '#7d8597'];
+const WING: Ramp = ['#7fa4b8', '#a9c8d8', '#d4e8f2', '#f4fbff'];
+
+/**
+ * Onay Salih (Onay Salyangozu): dik duran memur salyangoz, sağa bakan 3/4 önden. Sırtında üst üste dosya
+ * klasörlerinden kabuk (sarı/manila, kenarda renkli sekmeler), ıslak yeşil gövde, açık mavi gömlek + lacivert
+ * kravat; bacak yerine kalın salyangoz ayağı (kareyle dalgalanır), öndeki elde ıslak imza mührü; göz
+ * antenlerinin ucunda okuma gözlüğü.
+ */
+const salyangoz: Draw = (p, f) => {
+  const b = bobOf(f),
+    a = f % 2,
+    L = '#2f3d2a';
+  // ayak: yere yayılan kalın taban (ileri doğru uzar/kısalır)
+  const foot = p.region(SLIME);
+  p.poly(foot, [
+    [9, 30],
+    [27 + a, 30],
+    [30 + a, 32],
+    [30 + a, 33],
+    [8, 33],
+  ]);
+  p.line('#b5d39a', 11, 31, 26 + a, 31); // ıslak parlama
+  // kabuk: üst üste klasörler (sırtta, solda)
+  const shell = p.region(FOLDER);
+  p.poly(shell, [
+    [6, 13 + b],
+    [17, 11 + b],
+    [18, 29],
+    [5, 29],
+  ]);
+  p.line('#6b4a10', 6, 17 + b, 17, 16 + b)
+    .line('#6b4a10', 5, 21 + b, 17, 20 + b)
+    .line('#6b4a10', 5, 25, 17, 24 + b);
+  // klasör sekmeleri (renkli kenarlar)
+  p.rect(p.region(['#7a1420', '#a3232f', '#d9505a', '#f08a90'], { flat: true }), 4, 14 + b, 2, 2);
+  p.rect(p.region(['#103a6b', '#1f5fa8', '#4f8fd6', '#9cc4ef'], { flat: true }), 4, 19 + b, 2, 2);
+  p.rect(p.region(['#2c5a1a', '#3f8a2a', '#6cc04a', '#b2e89a'], { flat: true }), 4, 24, 2, 2);
+  // gövde: gömlek
+  const shirt = p.region(['#3d5a7a', '#8fb3d6', '#c4dcf0', '#eef6fd']);
+  p.poly(shirt, [
+    [17, 13 + b],
+    [26, 13 + b],
+    [27, 29],
+    [17, 29],
+  ]);
+  // kravat
+  p.dot(22, 14 + b, '#1f2e5a')
+    .line('#16213f', 22, 15 + b, 22, 21 + b)
+    .dot(22, 22 + b, '#0c1226');
+  // öndeki el + imza mührü (sap + ıslak mürekkepli taban)
+  const arm = p.region(SLIME);
+  limb(p, arm, 25, 16 + b, 28, 21 + b);
+  p.rect(p.region(['#3a2416', '#6b4a2a', '#8a6a44', '#b08e62'], { flat: true }), 29, 17 + b + a, 2, 4);
+  p.rect(p.region(['#4a0a14', '#7a1420', '#a3232f', '#d9505a'], { flat: true }), 28, 21 + b + a, 4, 2);
+  p.dot(30, 24 + b, '#a3232f'); // damlayan mürekkep
+  // kafa (yeşil, ıslak)
+  const head = p.region(SLIME);
+  p.ellipse(head, 22.5, 9 + b, 5.2, 4.4);
+  p.dots('#b5d39a', [
+    [19, 7 + b],
+    [20, 6 + b],
+  ]);
+  // ağız: memnuniyetsiz düz çizgi
+  p.line(L, 23, 11 + b, 26, 11 + b);
+  // göz antenleri: kalın sap, ucunda iri göz + küçük okuma gözlüğü çerçevesi
+  p.line('#55704a', 21, 5 + b, 20, 2 + b - a).line('#55704a', 24, 5 + b, 26, 2 + b + a);
+  const eyeL = p.region(SLIME);
+  p.ellipse(eyeL, 20, 1.5 + b - a, 1.6, 1.4);
+  const eyeR = p.region(SLIME);
+  p.ellipse(eyeR, 26.5, 1.5 + b + a, 1.6, 1.4);
+  p.dot(20, 1 + b - a, '#15171c').dot(27, 1 + b + a, '#15171c');
+  // okuma gözlüğü: yalnız öndeki gözde, ince gri çerçeve + sap
+  p.dots('#8a8f9a', [
+    [25, 0 + b + a],
+    [26, 0 + b + a],
+    [27, 0 + b + a],
+    [28, 1 + b + a],
+    [28, 2 + b + a],
+    [29, 3 + b + a],
+  ]);
+};
+
+/**
+ * CC Sinanlar (Reply-All sivrisineği): minik gömlekli, gözlüklü sivrisinek memur, sağa bakan 3/4 önden; sırtta
+ * kareyle çırpan iki şeffaf kanat, öne uzanan ince hortum, göğüste "CC" etiketi, ince uzun bacaklar.
+ */
+const sinek: Draw = (p, f) => {
+  const b = bobOf(f),
+    a = f % 2,
+    L = '#1d2027';
+  // kanatlar (arkada, kare kare yukarı/aşağı)
+  const wing = p.region(WING, { flat: true });
+  if (a)
+    p.poly(wing, [
+      [8, 6 + b],
+      [3, 1 + b],
+      [2, 3 + b],
+      [7, 9 + b],
+    ]);
+  else
+    p.poly(wing, [
+      [8, 8 + b],
+      [2, 9 + b],
+      [3, 11 + b],
+      [8, 10 + b],
+    ]);
+  // bacaklar: ince, uzun
+  p.line(L, 10, 15 + b, 8, 21)
+    .line(L, 13, 15 + b, 14, 21)
+    .line(L, 11, 14 + b, 5, 18 + b);
+  // gövde: gömlek
+  const body = p.region(['#5c6270', '#b4c0ce', '#e6ebf2', '#ffffff']);
+  p.ellipse(body, 11.5, 11 + b, 3.6, 4.2);
+  // CC etiketi
+  p.rect(p.region(['#103a6b', '#1f5fa8', '#4fd3ff', '#9cefff'], { flat: true }), 9, 10 + b, 5, 3);
+  p.dot(10, 11 + b, '#ffffff').dot(12, 11 + b, '#ffffff');
+  // kafa
+  const head = p.region(MOSQ);
+  p.ellipse(head, 16, 6 + b, 3.2, 3);
+  // gözlük
+  p.line('#c8ccd4', 15, 5 + b, 19, 5 + b);
+  p.dot(16, 6 + b, '#15171c').dot(18, 6 + b, '#15171c');
+  // hortum (öne uzanır)
+  p.line(L, 19, 8 + b, 24, 9 + b - a);
+  // antenler
+  p.line(L, 15, 3 + b, 13, 0 + b).line(L, 17, 3 + b, 19, 0 + b);
+};
+
 export interface BugArt {
   id: string;
   w: number;
@@ -320,6 +451,8 @@ export const BUGS: BugArt[] = [
   { id: 'hamam', w: 40, h: 34, frames: 4, draw: hamam },
   { id: 'fitne', w: 40, h: 34, frames: 4, draw: fitne },
   { id: 'kene', w: 28, h: 23, frames: 4, draw: kene },
+  { id: 'salyangoz', w: 40, h: 34, frames: 4, draw: salyangoz },
+  { id: 'sinek', w: 28, h: 23, frames: 4, draw: sinek },
 ];
 
 /** Bir böceğin yürüme karelerini çiz (önizleme araçları da kullanır). */

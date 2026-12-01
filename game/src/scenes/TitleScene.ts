@@ -22,6 +22,9 @@ import { titleSettings } from '../ui/title-settings';
 import { atlasEnv } from './CutScene';
 import { recentOf } from '../systems/gen';
 import { introLine, motto } from '../systems/intro-line';
+import { otUnlocked } from '../systems/overtime';
+import { otName } from '../systems/overtime-fx';
+import { otEntryCard } from '../ui/overtime-ui';
 
 const OUTLINE = '#15171c';
 const LAST_KEY = 'of_persona';
@@ -119,6 +122,15 @@ export class TitleScene extends Phaser.Scene {
     this.time.delayedCall(240, () => this.scene.start('HeroIntro', { persona: this.persona }));
   }
   private nope?: () => void;
+  /** Fazla Mesai: 12+ uyarı kartı → seçili persona ile doğrudan Game (sabah, gündem, kahraman cut-in'i yok). */
+  startOvertime() {
+    if (this.leaving || this.page?.locked) return;
+    otEntryCard(this, MetaSettings.quick, () => {
+      this.leaving = true;
+      savePick(this.persona);
+      this.scene.start('Game', { persona: this.persona, ot: 'title' });
+    });
+  }
 
   create(data?: { from?: 'cover' }) {
     uiCamera(this);
@@ -515,7 +527,15 @@ export class TitleScene extends Phaser.Scene {
       });
 
     // --- düğmeler ---
-    const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
+    // Fazla Mesai (docs/design/overtime-mode.md §6): kilit açıkken başlat düğmesinin sağında; kilitliyken yok
+    const otOn = otUnlocked(Save.data),
+      otW = otOn ? Math.round(cw * 0.36) : 0,
+      stW = cw - (otOn ? otW + 8 : 0),
+      stX = cx - cw / 2 + stW / 2;
+    const btn = button(this, stX, btnY, stW, 50, 'MESAİYE BAŞLA', () => this.start());
+    const otBtn = otOn
+      ? button(this, cx + cw / 2 - otW / 2, btnY, otW, 50, otName(), () => this.startOvertime(), false)
+      : null;
     // kilitli karakterde başlat yerine koyu düğme: dokununca koşul sallanır
     const lockBtn = button(this, cx, btnY, cw, 50, `🔒 ${OPENING.lockedBtn}`, () => this.nope?.(), false);
     this.paceSwitch(cx, segY, cw, SEGH);
@@ -550,6 +570,7 @@ export class TitleScene extends Phaser.Scene {
       this.persona = pg.id;
       counter.setText(`${OPENING.selectHead}  ·  ${this.cur + 1}/${N}`);
       btn.setVisible(!pg.locked);
+      otBtn?.setVisible(!pg.locked);
       lockBtn.setVisible(pg.locked);
       thumbs.forEach((t, i) => {
         const on = i === this.cur;

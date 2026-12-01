@@ -8,7 +8,7 @@
     "subBy": {
       "pinar": "Yayın açık, latte buzlu. Açık ofis zombilerle dolu. 18:00'e kadar dayan.",
       "mahmut": "Emeklilikten döndün. Ofis aynı, sadece herkes zombi. 18:00'e kadar dayan.",
-      "ibo": "Prod ayakta, ofis değil. Açık ofis zombilerle dolu. 18:00'e kadar dayan.",
+      "ibo": "Sistem ayakta, ofis değil. Açık ofis zombilerle dolu. 18:00'e kadar dayan.",
       "serkan": "Fatura saatlik, zombiler bedava. Açık ofis dolu. 18:00'e kadar dayan."
     }
   },
@@ -88,7 +88,7 @@
     "mid": "kuyruk",
     "type": "kuyruk",
     "time": "12:00",
-    "quote": "\"Bugün kuru fasulye var!\" Kuyruğu kes, başını vur."
+    "quote": "\"Bugün kuru fasulye var!\" Kuyruğu kes, şefi vur."
   },
   {
     "t": 330,

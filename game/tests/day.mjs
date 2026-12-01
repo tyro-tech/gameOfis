@@ -361,6 +361,119 @@ try {
     `Son Dakika Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
   );
 
+  // --- Ofis böcekleri (docs/design/office-bugs.md): ÖFKELİ, laf sokma, eskalasyon, Kadro güvencesi, mühür, CC sürüsü ---
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 41, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const bg = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      p = G.p,
+      dt = 1 / 20,
+      r = { bubbleMax: 0 };
+    G.w = {};
+    G.spawnT = 1e9;
+    p.maxHp = p.hp = 1e6;
+    const step = (n = 1) => {
+      for (let i = 0; i < n; i++) {
+        G.step(dt);
+        const bugB = G.bubbles.filter(
+          (b) =>
+            b.style === 'enemy' &&
+            (!b.e.type || G.en.includes(b.e)) &&
+            (b.e.type ? ['hamam', 'fitne', 'kene', 'salyangoz', 'sinek'].includes(b.e.type) : true),
+        ).length;
+        r.bubbleMax = Math.max(r.bubbleMax, bugB);
+      }
+    };
+    const clear = () => {
+      for (const e of G.en) G.kill(e, true);
+      step();
+    };
+    step();
+    // Fitne fısıltısı: yakındaki sıradan düşman ÖFKELİ (hız + temas çarpanı); Fitne ölünce öfke ≤ 1 sn'de söner
+    const f = G.spawn('fitne', p.x + 150, p.y);
+    f.spd = 0;
+    f.whT = 0;
+    f.lafT = 99;
+    const z = G.spawn('zombie', f.x + 20, f.y);
+    z.spd = 0;
+    step();
+    r.anger = +(z.angerT ?? 0).toFixed(2);
+    G.kill(f, true);
+    step(25);
+    r.angerAfter = z.angerT ?? 0;
+    clear();
+    // laf sokma: kahramana 45 px içinde → Moral bozuk (3 sn ya da cevapla 1,5 sn)
+    const f2 = G.spawn('fitne', p.x + 20, p.y);
+    f2.spd = 0;
+    f2.lafT = 0;
+    f2.whT = 99;
+    step();
+    r.morale = +G.bug.moraleT.toFixed(2);
+    clear();
+    // kene: yapışır, 6 sn sonra eskalasyon (3/sn)
+    const k = G.spawn('kene', p.x + 2, p.y);
+    step(2);
+    r.latched = !!k.latched;
+    step(125);
+    r.esk = !!k.esk;
+    const h0 = p.hp;
+    step(20);
+    r.eskDps = +((h0 - p.hp) / (20 * dt) / p.dtk).toFixed(2);
+    clear();
+    // hamam: bir kez %50 canla kalkar, sonra geri itilmez
+    const hm = G.spawn('hamam', p.x + 60, p.y);
+    hm.spd = 0;
+    G.hit(hm, 1e6, 0, 0, 'test');
+    r.revived = !!hm.revived && !hm.dead && Math.abs(hm.hp / hm.maxhp - 0.5) < 0.01;
+    hm.hp = 1e9;
+    G.hit(hm, 1, 50, 0, 'test');
+    r.knock = hm.kbx;
+    clear();
+    // Onay Salih: izindeki XP taşı mühürlü, ölünce açılır
+    for (const g of G.gems) g.o.destroy();
+    G.gems = [];
+    const sy = G.spawn('salyangoz', p.x + 120, p.y);
+    sy.spd = 0;
+    G.addGem(sy.x, sy.y - 2, 3);
+    step(2);
+    r.sealed = !!G.gems[0]?.seal;
+    G.kill(sy, true);
+    step();
+    r.unsealed = G.gems[0] ? !G.gems[0].seal : false;
+    clear();
+    // CC Sinanlar: biri değince kalanı TÜMÜNE YANITLA (hız ×1,4)
+    const sw = [];
+    for (let i = 0; i < 5; i++) {
+      const e = G.spawn('sinek', p.x + (i ? 100 + i * 4 : 2), p.y);
+      e.swarm = 77;
+      sw.push(e);
+    }
+    step();
+    r.rush = sw.slice(1).filter((e) => (e.rushT ?? 0) > 0).length;
+    clear();
+    r.over = G.over;
+    return r;
+  });
+  ok(
+    bg.anger > 3.5 && bg.angerAfter <= 0,
+    `Fitne: fısıltı ÖFKELİ yapar, Fitne ölünce söner (${JSON.stringify(bg)})`,
+  );
+  ok(
+    bg.morale === 3 || (bg.morale > 1.4 && bg.morale <= 1.5),
+    `Fitne: laf sokma Moral bozuk 3 / cevapla 1,5 sn (${bg.morale})`,
+  );
+  ok(
+    bg.latched && bg.esk && Math.abs(bg.eskDps - 3) < 0.2,
+    `Kene: yapışır, 6 sn sonra eskalasyon 3/sn (${bg.eskDps})`,
+  );
+  ok(bg.revived && bg.knock === 0, `Hamam: %50 canla kalkar, sonra itilmez (kbx ${bg.knock})`);
+  ok(bg.sealed && bg.unsealed, 'Onay Salih: izdeki XP taşı mühürlenir, ölünce açılır');
+  ok(bg.rush === 4, `CC Sinanlar: biri değince 4'ü TÜMÜNE YANITLA (${bg.rush})`);
+  ok(bg.bubbleMax <= 1 && !bg.over, `Böcek balonu ekranda en çok 1 (${bg.bubbleMax})`);
+
   // --- Dilim 4 probları: boss mekanikleri ---
   await freshTitle();
   await pg.evaluate(() =>
@@ -435,6 +548,48 @@ try {
     G.step(dt);
     r.segsDead = ku.segs.every((s) => s.dead);
     clear();
+    // Hayro Şef (docs/design/boss-hayro.md): kepçe yalnız ≤ 46 px'te, 0,6 sn durur, uzaktaki oyuncu hasar almaz;
+    // porsiyon alanı yalnız can < %50, en çok 1, 0,8 sn sonra bir kez
+    const hy = boss('kuyruk');
+    hy.x = p.x + 150;
+    hy.y = p.y;
+    hy.spd = 0;
+    hy.shotT = 99;
+    run(2);
+    r.ladleFar = (hy.wind ?? 0) > 0;
+    hy.x = p.x + 30;
+    G.step(dt);
+    r.ladleWind = +(hy.wind ?? 0).toFixed(2);
+    const hx = hy.x;
+    let hp0 = (p.hp = p.maxHp);
+    for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
+    r.ladleHit = Math.round(hp0 - p.hp);
+    r.ladleStill = hy.x === hx;
+    // ikinci kepçe 6 sn'den önce gelmez; oyuncu menzil dışına kaçarsa hasar yok
+    p.hp = p.maxHp;
+    let again = 0;
+    for (let i = 0; i < 4 / dt; i++) {
+      G.step(dt);
+      if ((hy.wind ?? 0) > 0) again++;
+    }
+    r.ladleAgain = again;
+    hy.ladleT = 0;
+    G.step(dt);
+    hy.x = p.x + 200;
+    hp0 = p.hp = p.maxHp;
+    for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
+    r.ladleDodge = Math.round(hp0 - p.hp);
+    r.portionHigh = !!hy.portion;
+    hy.hp = hy.maxhp * 0.4;
+    hy.ladleT = 99;
+    hy.portT = 0;
+    G.step(dt);
+    r.portion = !!hy.portion;
+    hp0 = p.hp = p.maxHp;
+    for (let i = 0; i < 0.9 / dt; i++) G.step(dt);
+    r.portionHit = Math.round(hp0 - p.hp);
+    r.portionGone = !hy.portion;
+    clear();
     // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
     const can = boss('can');
     can.x = p.x + 100;
@@ -496,6 +651,19 @@ try {
     `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
   );
   ok(
+    !pr4.ladleFar &&
+      pr4.ladleWind > 0.5 &&
+      pr4.ladleStill &&
+      pr4.ladleHit >= 10 &&
+      pr4.ladleAgain === 0 &&
+      pr4.ladleDodge === 0,
+    `Hayro: kepçe yalnız yakında, 0,6 sn durur, vurur, 6 sn bekler, kaçana işlemez (${JSON.stringify({ w: pr4.ladleWind, hit: pr4.ladleHit, dodge: pr4.ladleDodge, again: pr4.ladleAgain })})`,
+  );
+  ok(
+    !pr4.portionHigh && pr4.portion && pr4.portionHit >= 8 && pr4.portionGone,
+    `Hayro: porsiyon alanı yalnız can < %50, 0,8 sn sonra bir kez vurur (${pr4.portionHit})`,
+  );
+  ok(
     pr4.fan === 5 && pr4.band >= 1,
     `Performans Müdürü: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`,
   );
@@ -534,6 +702,16 @@ try {
         H = U.scale.height / z,
         wait = (ms) => new Promise((res) => setTimeout(res, ms)),
         ptr = (id) => ({ id, x: 200 * z, y: 400 * z, wasTouch: true, isDown: true }),
+        // parmak kalkışı: gerçek Pointer gibi isDown söner (seçim sonrası devir yalnız basılı parmağı alır)
+        lift = (p, over) => {
+          p.isDown = false;
+          U.input.emit('pointerup', p, over);
+        },
+        // UI saatiyle bekle (setTimeout yük altında kayar; basılı tutma UI saatine göre)
+        uiWait = async (ms) => {
+          const t0 = U.time.now;
+          while (U.time.now - t0 < ms) await wait(16);
+        },
         r = {};
       r.chips = U.chipCount;
       r.ultiLeft = !!U.ubtn && U.ubtn.x < W / 2;
@@ -542,25 +720,36 @@ try {
       r.bannerTop = !!U.bannerBox && U.bannerBox.y < H / 3;
       G.pendingLv = 1;
       G.openLevelUp();
-      await wait(50);
+      // kartlar eşzamanlı kurulur; aşağıdaki iki olay aynı görevde, araya kare girmeden (açılış kilidi içinde kalır)
       const bgs = U.cards.getData('bgs');
       // joystick parmağı kartın üstünde kalkar (kartta basılmadı): seçim yok
-      U.input.emit('pointerup', ptr(7), [bgs[0]]);
+      lift(ptr(7), [bgs[0]]);
       // açılıştan sonraki 0,5 sn: basış yok sayılır
-      bgs[0].emit('pointerdown', ptr(8));
-      await wait(900);
+      const p8 = ptr(8);
+      bgs[0].emit('pointerdown', p8);
+      await uiWait(900);
       r.lock = G.choosing;
-      U.input.emit('pointerup', ptr(8), [bgs[0]]);
-      // ~0,3 sn basılı tutup bırakma: seçim yok (UI saatine göre; yük altında setTimeout gecikirse süre dolmasın)
-      bgs[1].emit('pointerdown', ptr(9));
+      lift(p8, [bgs[0]]);
+      // ~0,3 sn basılı tutup bırakma: seçim yok. Kalkış, süre dolan ilk karenin başında (kart tick'inden önce)
+      // gelir: yük altında tek kare 0,8 sn'yi aşsa da basış süre dolmadan biter (2026-12-02 kök neden: kare
+      // atlamasıyla basılı tutma doluyor, 9 no'lu sahte parmak seçip joystick'i alıyordu).
+      const p9 = ptr(9);
+      bgs[1].emit('pointerdown', p9);
       const t9 = U.time.now;
-      while (U.time.now - t9 < 300) await wait(16);
-      U.input.emit('pointerup', ptr(9), [bgs[1]]);
-      await wait(1000);
-      r.early = G.choosing;
+      await new Promise((res) => {
+        const f = () => {
+          if (U.time.now - t9 < 300) return;
+          U.events.off('update', f);
+          lift(p9, [bgs[1]]);
+          res();
+        };
+        U.events.on('update', f);
+      });
+      await uiWait(1000);
+      r.early = G.choosing && !U.cards?.getData('stamped');
       // 0,8 sn basılı: ONAY, 0,65 sn sonra seçim; parmak bırakılmadıysa joystick olur
       bgs[1].emit('pointerdown', ptr(10));
-      for (let k = 0; k < 250 && G.choosing; k++) await wait(16);
+      for (const t0 = Date.now(); G.choosing && Date.now() - t0 < 15000;) await wait(16);
       await wait(50);
       r.picked = !G.choosing;
       r.joy = G.joy?.id === 10;

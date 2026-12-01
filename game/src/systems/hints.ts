@@ -10,7 +10,15 @@
  */
 import HINTS_ from '../data/hints.json';
 
-export const HINT_IDS = ['evoCandidate', 'curse', 'agenda', 'bossRing', 'ultiReady', 'choice'] as const;
+export const HINT_IDS = [
+  'evoCandidate',
+  'curse',
+  'agenda',
+  'bossRing',
+  'ultiReady',
+  'choice',
+  'kepce',
+] as const;
 export type HintId = (typeof HINT_IDS)[number];
 export interface HintData {
   approved: boolean;

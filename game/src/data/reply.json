@@ -22,7 +22,8 @@
       "Takvimimde boşluk yok, ruhumda da.",
       "Kameram bozuk, sesim de.",
       "Bu bir mail olabilirdi.",
-      "Sesimizi duyurun! Mikrofonum kapalı."
+      "Sesimizi duyurun! Mikrofonum kapalı.",
+      "Toplantı mı? Her gün her gün mü? Aynen."
     ],
     "dakika": [
       "Dakikam yok ama latte'm var.",
@@ -100,11 +101,11 @@
     "fitne": [
       "Dedikoduysa story at, herkes görsün.",
       "Kesin bilgi mi? Kaynak lütfen.",
-      "POV: dedikodunun konusu benim."
+      "Durum: dedikodunun konusu benim."
     ],
     "kene": [
       "Ticket'ımı kapatır mısınız? Lütfen.",
-      "SLA dolmuş. Sınırlarım da.",
+      "Deadline geçti. Sınırlarım da.",
       "Öncelik düşük mü? Mental sağlığım da."
     ]
   },
@@ -119,7 +120,12 @@
       "Dalkavukluk da emek ister, helal.",
       "Müdürü severdim. Sonra müdür oldum."
     ],
-    "wa": ["Gözlüğüm yok, okumadım.", "Bu grubu kim kurdu? Ben kurmadım.", "Günaydın. Tamam mı? Günaydın."],
+    "wa": [
+      "Gözlüğüm yok, okumadım.",
+      "Bu grubu kim kurdu? Ben kurmadım.",
+      "Günaydın. Tamam mı? Günaydın.",
+      "Sesli mi? Ben faks çekerim."
+    ],
     "mail": [
       "Faks olsa bu kadar kopya çıkmazdı.",
       "Kapatıp açtım, geçmedi.",
@@ -134,7 +140,8 @@
     "dakika": [
       "Dakikam yok. Emekliliğim var.",
       "Senin bir dakikan 45 dakika.",
-      "Bir dakika dedin, çayım soğudu."
+      "Bir dakika dedin, çayım soğudu.",
+      "Sesli atma. Deftere yaz."
     ],
     "bot": [
       "Beni de otomatikleştirecekti, EYT çıktı.",
@@ -208,7 +215,7 @@
     "kene": [
       "Bunu dilekçeyle yaz.",
       "Ticket numarası mı? Evrak no yeter.",
-      "SLA mı? Biz buna \"yarın\" derdik."
+      "Deadline mı? Biz buna \"yarın\" derdik."
     ]
   },
   "ibo": {
@@ -220,13 +227,14 @@
     ],
     "yalaka": [
       "Övgüyle bug kapanmıyor.",
-      "Övgü API'si rate limit'e takıldı.",
+      "Övgü kotası doldu. Yarın gel.",
       "Müdür seni duymuyor. Kulaklıkta."
     ],
     "wa": [
       "Bildirimleri kapattım. 2014'te.",
       "Grup sessizde: 2031'e kadar.",
-      "Gruba bot yazdım, o cevaplıyor."
+      "Gruba bot yazdım, o cevaplıyor.",
+      "Sesli mesaj kayıt değildir. Yaz."
     ],
     "mail": [
       "Spam'e kural yazdım. Sen de girdin.",
@@ -272,12 +280,16 @@
       "2003 kodun hâlâ çalışıyor. Ne yazık.",
       "O prosedürün README'si yok."
     ],
-    "fikir": ["Git log yalan söylemez.", "Blame komutu her şeyi anlatır.", "Fikrin değil, forumdan kopya."],
+    "fikir": [
+      "Kod geçmişi yalan söylemez.",
+      "Blame komutu her şeyi anlatır.",
+      "Fikrin değil, forumdan kopya."
+    ],
     "onay": [
       "Onaya ihtiyacım yok, prod şifresi bende.",
       "Onay akışını ben yazdım. Sonsuz döngü.",
-      "İmzaya gerek yok, log var.",
-      "Bu masa değil. Karşı repo."
+      "İmzaya gerek yok, kayıt var.",
+      "Yanlış masa. Yanlış klasör."
     ],
     "hediye": [
       "Doğum günü botunu ben yazdım.",
@@ -290,8 +302,8 @@
       "Değerlendirme formu: 404."
     ],
     "m55": [
-      "\"Kısa bir şey\" = hotfix. Biliyorum.",
-      "Kısa bir şey diye prod'a dokunma.",
+      "\"Kısa bir şey\" = acil yama. Biliyorum.",
+      "Kısa bir şey diye sisteme dokunma.",
       "Laptopu kapattım. Fiziksel olarak."
     ],
     "hamam": [
@@ -299,7 +311,7 @@
       "Sen de legacy'sin. Saygıyla dokunmam.",
       "Kaç migration atlattın? Benim kadar mı?"
     ],
-    "fitne": ["Kaynak belirtmeden commit atma.", "Kaynak yoksa merge yok.", "Dedikodu: 404."],
+    "fitne": ["Kaynaksız laf kayda girmez.", "Kaynak yoksa onay yok.", "Dedikodu: 404."],
     "kene": ["Kapatıyorum: \"Bende çalışıyor.\"", "Ticket'ta adım yazıyor. Neden?", "Duplicate. Kapatıldı."]
   },
   "serkan": {
@@ -333,14 +345,16 @@
       "Toplantı mı? Fatura keserim.",
       "Ekran paylaşma, ben anlatırım.",
       "Organize iş abi. Organizatör benim.",
-      "Abim cansın, toplantıyı ayarlarız."
+      "Abim cansın, toplantıyı ayarlarız.",
+      "Toplantı mı? Her gün her gün. Faturalı."
     ],
     "dakika": [
       "Dakikam yok abi, bağlantım var.",
       "Bir dakika mı? Saatlik ücretim var.",
       "Sonra konuşalım. Hiç.",
       "Aradım abi, çekmedi. Asansördeydim.",
-      "Biz düğmeci miyiz abi? Büyük iş getir."
+      "Biz düğmeci miyiz abi? Büyük iş getir.",
+      "Abi araçtayım, sesli atıyorum. (6:02)"
     ],
     "bot": [
       "Seni de müşteriye satarız.",
@@ -352,7 +366,7 @@
       "Ben kuyruğa girmem, tanıdık var.",
       "Ön sırada tanıdık var.",
       "Kuyruğu da dışarıdan alırız.",
-      "Abi usta tanıdık, sen arkaya geç."
+      "Abi şef tanıdık, sen arkaya geç."
     ],
     "bedo": [
       "Seninle de bir projemiz olur.",
@@ -421,7 +435,7 @@
     "kene": [
       "Ticket mı? Hallederiz, kapat.",
       "Abi ticket'a bir telefon, hallederiz.",
-      "SLA mı abi? Esnek yorumlarız."
+      "Deadline mı abi? Esnek yorumlarız."
     ]
   },
   "hale": {
@@ -441,9 +455,15 @@
       "Reddettim. Sebep yazmadım.",
       "Takvimim dolu. Boşlukla.",
       "Kameram kapalı. Ruhum da.",
-      "Derin konu mu? Yüzme bilmiyorum."
+      "Derin konu mu? Yüzme bilmiyorum.",
+      "Toplantı mı? Ne toplantısı? Neyse."
     ],
-    "dakika": ["Dakikam yok. Saatim de.", "Hayır.", "Bir dakikam var. Sana değil."],
+    "dakika": [
+      "Dakikam yok. Saatim de.",
+      "Hayır.",
+      "Bir dakikam var. Sana değil.",
+      "Bir dakika mı? Her gün her gün. Neyse."
+    ],
     "bot": ["Benim işimi de al. Lütfen.", "İşimi al. Toplantılarımı da al.", "Yerime geçersen haber verme."],
     "kuyruk": [
       "Yemeyeceğim. Sırada beklemem.",
@@ -481,7 +501,7 @@
       "Hayatta kalmak da bir yetenek. Sende."
     ],
     "fitne": ["Dedikodu sessizde.", "Beni konuşuyorlarsa sessizde.", "Aramızda kalsın. Bende kalmaz zaten."],
-    "kene": ["Ticket'ın bende kalsın.", "SLA dolmuş. Benim sabrım da.", "Öncelik düşük. Ben de."]
+    "kene": ["Ticket'ın bende kalsın.", "Deadline geçmiş. Haberim yok. Neyse.", "Öncelik düşük. Ben de."]
   },
   "huseyin": {
     "zombie": [
@@ -546,7 +566,7 @@
     "kene": [
       "Ticket'ı birine atadım.",
       "Ticket'ı üst yönetime eskale ettim.",
-      "SLA'yı ben belirledim. Bekle."
+      "Deadline'ı ben belirledim. Bekle."
     ]
   },
   "erhan": {
@@ -556,20 +576,20 @@
     "mail": [
       "Reply-all fırtınası. Sığınağa.",
       "CC'den çıktım. Hava açtı.",
-      "Mail loop. Kimse \"dur\" demiyor."
+      "Mail döngüde. Kimse \"dur\" demiyor."
     ],
-    "cal": ["Bu toplantı yağmur getirir.", "Takvimde bulut var.", "Toplantı mı? Incident yoksa hayır."],
-    "dakika": ["Bir dakika. Rüzgâr kadar.", "Dakikam yok, basınç var.", "Bir dakika = bir hotfix. Hayır."],
+    "cal": ["Bu toplantı yağmur getirir.", "Takvimde bulut var.", "Toplantı mı? Kriz yoksa hayır."],
+    "dakika": ["Bir dakika. Rüzgâr kadar.", "Dakikam yok, basınç var.", "Bir dakika = bir acil yama. Hayır."],
     "bot": [
       "Seni Cuma deploy ettiler.",
       "Testlerin var mı? Yok. Tahmin etmiştim.",
-      "Bot mu? Önce staging'de dene."
+      "Bot mu? Önce test ortamında dene."
     ],
-    "kuyruk": ["Kuru fasulye nem yapar.", "Sıra mı? Queue taşmış.", "Döner bitmiş. Log'larda vardı."],
+    "kuyruk": ["Kuru fasulye nem yapar.", "Sıra mı? Queue taşmış.", "Pilav bitmiş. Kayıtlarda vardı."],
     "bedo": [
       "Sen de mi Cuma deploy edildin?",
       "Hava durumunu bilir misin?",
-      "Seni prod'a kim aldı? Review yok."
+      "Seni canlıya kim aldı? Kontrol yok."
     ],
     "gm": ["Müdürüm, bugün deploy yok.", "Hafta sonu fırtına var.", "Müdürüm, Cuma deploy'u imzalamam."],
     "torpilli": [
@@ -584,24 +604,28 @@
     ],
     "fikir": [
       "O fikir rüzgârla geldi.",
-      "Fikrin commit geçmişinde yok.",
+      "Fikrin kod geçmişinde yok.",
       "Fikir rüzgârla gelir, blame'le gider."
     ],
-    "onay": [
-      "Onay yarın. Hava düzelince.",
-      "Onay pipeline'da takıldı. Rüzgâr değil.",
-      "Yedi onay, sıfır test."
-    ],
+    "onay": ["Onay yarın. Hava düzelince.", "Onay sırada takıldı. Rüzgâr değil.", "Yedi onay, sıfır test."],
     "hediye": ["Hava açınca katılırım.", "Doğum günü Cuma mı? Gelmem.", "200 TL mi? Barometre düştü."],
     "can": ["Notum hava durumuna bağlı.", "3 mü? Lodos yüzünden.", "Notum mu? Monitoring'e bağlı."],
     "m55": [
       "Kısa bir şey? Fırtına öncesi.",
-      "17:59'da kısa iş? Hotfix bile değil.",
-      "Kısa bir şey mi? Rollback'i yok."
+      "17:59'da kısa iş? Acil yama bile değil.",
+      "Kısa bir şey mi? Geri dönüşü yok."
     ],
     "hamam": ["Sen her havada yaşarsın.", "Sen legacy'sin. Dokunan bozar.", "Kaç migration atlattın? Saygı."],
-    "fitne": ["Dedikodu rüzgârla yayılır.", "Dedikodu log'da yok. Yalan.", "Kaynaksız bilgi. Merge etmem."],
-    "kene": ["Ticket'ın nemli.", "Ticket'ı backlog'a gömdüm.", "SLA dolarsa alarm çalar. Çalmasın."]
+    "fitne": [
+      "Dedikodu rüzgârla yayılır.",
+      "Dedikodu kayıtta yok. Yalan.",
+      "Kaynaksız bilgi. Sisteme almam."
+    ],
+    "kene": [
+      "Ticket'ın nemli.",
+      "Ticket'ı listenin dibine gömdüm.",
+      "Deadline dolarsa alarm çalar. Çalmasın."
+    ]
   },
   "mehmet": {
     "zombie": ["Bu görüşme hiç olmadı.", "Etkisiz hâle getirildin.", "Denetim notu: uyuyor."],
@@ -638,13 +662,17 @@
       "Saat 17:59. Bu talep kayıtta.",
       "Kısa bir şey mi? Kısa bir rapor yazarım."
     ],
-    "hamam": ["Kadro da kaçınılmaz.", "Üç genel müdür. Üçünün dosyası bende.", "Hayatta kalman da raporda."],
+    "hamam": [
+      "Kadro da bir dosya. Seninki kalın.",
+      "Üç genel müdür. Üçünün dosyası bende.",
+      "Hayatta kalman da raporda."
+    ],
     "fitne": [
-      "Dedikodu merkeze gelir.",
+      "Dedikodu denetime gelir. Hepsi.",
       "Dedikodu mu? Kaynağı biliyorum: sen.",
       "Aramızda kalmaz. Kayıtta kalır."
     ],
-    "kene": ["Ticket'ın dosyalandı.", "Ticket denetlendi. Askıda.", "SLA ihlali kaydedildi."]
+    "kene": ["Ticket'ın dosyalandı.", "Ticket denetlendi. Askıda.", "Deadline aşımı kaydedildi."]
   },
   "timur": {
     "zombie": [
@@ -769,6 +797,10 @@
       "Dedikodu mu? Adım geçsin, yeter.",
       "Beni konuşuyorlarsa ışığım yerinde."
     ],
-    "kene": ["Ticket'ı ücretli kapatırım.", "Ticket'ı gülümseyerek kapattım.", "SLA mı? Bana herkes bekler."]
+    "kene": [
+      "Ticket'ı ücretli kapatırım.",
+      "Ticket'ı gülümseyerek kapattım.",
+      "Deadline mı? Bana herkes bekler."
+    ]
   }
 }

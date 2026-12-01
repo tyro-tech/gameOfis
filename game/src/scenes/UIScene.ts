@@ -49,6 +49,7 @@ import { openSettings } from '../ui/settings-panel';
 import { holdRow, perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
 import { ultiBtnX, type UltiSide } from '../ui/ulti-place';
 import { ultiIcon } from '../ui/ulti-art';
+import { installOt, otClock } from '../ui/overtime-ui';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -203,6 +204,8 @@ export class UIScene extends Phaser.Scene {
   /** açık kart katmanının kare işi (basılı tutma halkası ve süresi) */
   private cardTick?: () => void;
   private bannerTimer?: Phaser.Time.TimerEvent;
+  /** Fazla Mesai katmanı (ui/overtime-ui.ts): iş yükü çubuğu + kartlar; her kare güncelleme */
+  private otUpd?: () => void;
   constructor() {
     super('UI');
   }
@@ -269,6 +272,7 @@ export class UIScene extends Phaser.Scene {
     // HUD alt sınırı: etki çipleri, bildirim ve balonlar buna göre (çipler eskiden varsayılan 90'la kuruluyordu)
     this.hudBottom = this.hudH + 6 + sa.top;
     this.effectBadges();
+    this.otUpd = installOt(this, this.g, this.hudBottom);
     const onLevel = (opts: Option[]) => this.showCards(opts),
       onOver = (r: OverMsg) => this.showOver(r),
       onBanner = (m: BannerMsg) => this.showBanner(m),
@@ -864,7 +868,7 @@ export class UIScene extends Phaser.Scene {
     if (!p) return;
     this.updateMood();
     this.updateRide();
-    this.clock.setText(this.g.tutorial ? this.morningClock() : clockStr(this.g.t)); // eğitim sabah metrobüste
+    this.clock.setText(otClock(this.g) ?? (this.g.tutorial ? this.morningClock() : clockStr(this.g.t))); // eğitim sabah metrobüste; fazla mesaide iş yüküne bağlı saat
     // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
     color(
@@ -883,6 +887,7 @@ export class UIScene extends Phaser.Scene {
     this.drawOverlay();
     this.drawBossUi();
     this.updateHud();
+    this.otUpd?.();
     this.tickHints();
     this.cardTick?.();
   }

@@ -1,4 +1,5 @@
 import type { Rng } from './rng';
+import { BED, BUG_IDS } from './bug-data';
 
 // Saate ve günün kuralına göre ağırlıklı düşman seçimi (prototipteki pickType).
 /** nemesis: karakterin baş belası (data/dossier.json), dalgalarda 1,6 kat sık. */
@@ -11,6 +12,8 @@ export function pickType(
   nemesis?: string,
   /** günün gündemi / laneti: tip başına ağırlık çarpanı (systems/agenda.ts; 0 = o tip bugün yok) */
   ew?: Record<string, number>,
+  /** boss sahnedeyken yeni ofis böceği doğmaz (boss fark edilir kalsın; docs/design/office-bugs.md §3) */
+  bossOn = false,
 ): string {
   const pool: [string, number][] = [['zombie', 10]];
   if (t > 45) pool.push(['yalaka', mod === 'mudur' ? 12 : 6]); // twist: müdür seni tanıyor
@@ -22,11 +25,18 @@ export function pickType(
   if (t > 240) pool.push(['fikir', 1.3]);
   if (t > 330) pool.push(['torpilli', 2]);
   if (t > 400) pool.push(['kidemli', 1.2]);
-  // ofis böcekleri (docs/design/content-plan-v3.md §5): 11:00 kene, 12:30 Fitne Fücur, 14:00 hamamböceği; hafta 2'den itibaren ×2
-  const bw = week >= 2 ? 2 : 1;
-  if (t > 200) pool.push(['kene', 1.6 * bw]);
-  if (t > 350) pool.push(['fitne', 1 * bw]);
-  if (t > 500) pool.push(['hamam', 1.1 * bw]);
+  // ofis böcekleri (docs/design/office-bugs.md §3; saat/ağırlık/gün ed.json `spawn`): 1. hafta günlere yayılır
+  // (kene Salı, Fitne Çarşamba, hamam Perşembe), Onay Salih ve CC Sinanlar 2. haftadan; hafta 2'den itibaren ×2
+  if (!bossOn) {
+    const bw = week >= 2 ? 2 : 1;
+    for (const id of BUG_IDS) {
+      const S = BED[id].spawn;
+      if (!S || t <= S.at) continue;
+      const days = week >= 2 ? S.w2 : S.w1;
+      if (days && !days.includes(rule)) continue;
+      pool.push([id, S.w * bw]);
+    }
+  }
   if (nemesis) for (const e of pool) if (e[0] === nemesis) e[1] *= 1.6;
   if (ew) {
     for (const e of pool) e[1] *= ew[e[0]] ?? 1;

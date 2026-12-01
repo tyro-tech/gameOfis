@@ -106,7 +106,7 @@
     "id": "prod",
     "who": "ibo",
     "sc": "home",
-    "meta": "03:12 · PROD ALARMI",
+    "meta": "03:12 · SİSTEM ALARMI",
     "t": "Sistem çöktü. Nasıl çalıştığını bilen tek kişi uyuyordu. Kalktın, düzelttin.",
     "q": "Teşekkür maili gelmedi. Sistem bildirimi geldi.",
     "next": "uykusuzgece",
@@ -227,7 +227,7 @@
     "sc": "office",
     "meta": "18:30 · AÇIK OFİS",
     "t": "Cuma deploy'u yapıldı. Sen yoktun. Geri alan da olmadı.",
-    "q": "Rüzgâr hep döner. Prod dönmez.",
+    "q": "Rüzgâr hep döner. Sistem dönmez.",
     "next": "uykusuzgece",
     "eff": "Yarın uykusuz ama keskin: silahlar %15 sık, can -%10."
   },
@@ -416,8 +416,8 @@
     "who": "ibo",
     "sc": "office",
     "meta": "18:25 · AÇIK OFİS",
-    "t": "Stajyer ilk PR'ını açtı: 4.000 satır, tek commit, açıklama \"düzeltmeler\".",
-    "q": "Code review değil, arkeoloji.",
+    "t": "Stajyer ilk kodunu gönderdi: 4.000 satır, tek parça, açıklama: \"düzeltmeler\".",
+    "q": "Kod incelemesi değil, arkeoloji.",
     "next": "uykusuzgece",
     "eff": "Yarın uykusuz ama keskinsin: silahlar %15 sık, can -%10."
   },
@@ -488,7 +488,7 @@
     "who": "erhan",
     "sc": "office",
     "meta": "18:35 · AÇIK OFİS",
-    "t": "Staging yeşil, prod yeşil. Bu kadar yeşil seni korkuttu; sabaha kadar log okudun.",
+    "t": "Test yeşil, canlı sistem yeşil. Bu kadar yeşil seni korkuttu; sabaha kadar kayıt okudun.",
     "q": "Hata yoksa, hata bekleniyordur.",
     "next": "uykusuzgece",
     "eff": "Yarın uykusuz ama keskinsin: silahlar %15 sık, can -%10."

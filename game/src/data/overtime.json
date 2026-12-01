@@ -1,0 +1,313 @@
+{
+  "_": "Fazla Mesai modu (docs/design/overtime-mode.md). tune: sayılar (Game Designer), lines: ekip onaylı metinler (docs/production/approvals/2026-12-01-overtime-tone.md §1–3 ve §4 FM3, CEO ikinci göz 2026-12-01/02). Ad/düğme anahtarlarında yalnız seçilen ilk satır. ot.dawn.badge = [ad, satır]; ot.sicil.line = Sicil etiketi (değer kodda saat · persona); ot.murat.whisper {HITAP} ile (Murat Bey fazla mesaide yok: henüz bağlı değil). approved:false iken oyunda yalnız nötr sistem metni çıkar.",
+  "approved": true,
+  "tune": {
+    "hours": 6,
+    "bosses": ["kuyruk", "can", "bedo", "gm", "m55", "board"],
+    "q1": {
+      "quick": 110,
+      "full": 180
+    },
+    "qStep": 0.25,
+    "baseT": 800,
+    "hpT": {
+      "title": 300,
+      "stay": 800
+    },
+    "stallAfter": {
+      "quick": 90,
+      "full": 150
+    },
+    "stallEvery": 20,
+    "stallPack": 7,
+    "stallBoss": 6,
+    "strong": ["kidemli", "torpilli", "bot"],
+    "strongStep": 0.05,
+    "bugs": ["kene", "fitne", "hamam"],
+    "bugsFrom": 3,
+    "hpStep": 0.3,
+    "spdStep": 0.04,
+    "spdCap": 0.2,
+    "dmgStep": 0.1,
+    "bossHpStep": 0.35,
+    "bossDmgStep": 0.1,
+    "boardHp": 2.4,
+    "boardSpeedUp": 0.2,
+    "boardTint": [16756912, 11455743, 13542143],
+    "boardSkins": ["gmk1", "gmk2", "gmk3"],
+    "leftover": 8,
+    "intro": 3,
+    "calm": 8,
+    "lock": 0.5,
+    "spawnEvery": 0.45,
+    "batch": 3,
+    "batchStep": 1,
+    "tea": 0.3,
+    "dark": [0.55, 0.85],
+    "momMax": 1.15,
+    "starter": 3,
+    "score": {
+      "hour": 1000,
+      "kill": 1,
+      "clean": 500,
+      "curse": 1.1
+    },
+    "pay": {
+      "perHour": 0.1,
+      "death": 0.5,
+      "weekCap": 1,
+      "fallbackDay": 60
+    },
+    "boardR": 14,
+    "dawn": {
+      "finalHour": 16,
+      "hardFrom": 12,
+      "hardMul": 1.3,
+      "metroHour": 12,
+      "metroMin": 40,
+      "finalBoss": "gm",
+      "hold": 60
+    }
+  },
+  "lines": {
+    "ot.mode.name": ["Fazla Mesai"],
+    "ot.mode.tagline": [
+      "Mesai bitti. Ücret hiç başlamadı.",
+      "Işıklar sönük, zam yok, sen varsın.",
+      "24:00'e kadar. Ücreti: teşekkürler."
+    ],
+    "ot.hint.first": [
+      "Her saat bir iş yükü. Bitir, saatin boss'u gelir. Boss düşmeden saat ilerlemez.",
+      "Boss'tan sonra nefes kartı: terfi, lanet, çay. Bir de \"Eve git\". Düğme var, cesaret yok.",
+      "Eve gidersen prim tam. Ölürsen yarısı. Ahlak dersi değil, bordro."
+    ],
+    "ot.stay.ask": [
+      "18:00. Herkes kalktı. Müdür hâlâ oturuyor. Kalıyor musun?",
+      "\"Kalanlar not ediliyor\" diye bir söylenti var. Kalıyor musun?",
+      "Metrobüs dolu, ev pahalı, ofisin kaloriferi bedava. Kalıyor musun?",
+      "Bedo kalıyor. Bedo hep kalıyor. Sen?"
+    ],
+    "ot.stay.yes": ["Kalıyorum"],
+    "ot.stay.no": ["Eve git"],
+    "ot.hour.start.h1": [
+      "18:00 · Mesai bitti. Sen bitmedin. Işıklar sensörlü; seni saymıyor.",
+      "18:00 · Ofis boşaldı. Kalanlar sadık sayıldı; ücreti sadakatle ödenecek."
+    ],
+    "ot.hour.start.h2": [
+      "19:00 · Akşam yemeği: kraker. Fiyatı geçen ayın öğle yemeği.",
+      "19:00 · Ev sahibi aradı. \"Piyasa böyle\" dedi. Piyasa maaşını tanımıyor.",
+      "19:00 · Açıklanan enflasyon: tek hane. Market fişi: iki sayfa."
+    ],
+    "ot.hour.start.h3": [
+      "20:00 · Temizlik ekibi geldi. Onların iş tanımı seninkinden net.",
+      "20:00 · Bedo kahve yapmayı öğrendi. Sana koymadı.",
+      "20:00 · Akrabadan soru: \"Ne zaman evleniyorsun?\" Ev sahibinden cevap: zam.",
+      "20:00 · Grupta 'Yarın erken başlayalım mı?' Görüldü: 14. Cevap: 0. Karar: başlıyoruz."
+    ],
+    "ot.hour.start.h4": [
+      "21:00 · CEO'dan motivasyon maili: \"Tutku saatle ölçülmez.\" Mesai de ölçülmüyor.",
+      "21:00 · Kat yöneticisi aidata zam yaptı. Gerekçe: \"Asansör yoruldu.\"",
+      "21:00 · Konu: FW: FW: FW: Acil!1! Gönderen: müdür. Ek: yok. Mesai: hâlâ var."
+    ],
+    "ot.hour.start.h5": [
+      "22:00 · Kur Farkı Bülent gruba grafik attı. Grafik yukarı, sen aşağı.",
+      "22:00 · Kredi kartı ekstresi geldi. Asgari ödeme bile senden çok çalışıyor.",
+      "22:00 · Flaş: ofiste kalan son kişi belli oldu. Sen. Ödül: ışıkları sen kapat."
+    ],
+    "ot.hour.start.h6": [
+      "23:00 · Son metrobüs gitti. Gideceğin ev de zaten pahalanmıştı.",
+      "23:00 · Bedo ışıkları kapattı. Tasarruf. Sen hâlâ içeridesin.",
+      "23:00 · Durum: ofiste yanan tek ışık sensin. Sensör de seni görmüyor."
+    ],
+    "ot.boss.intro.kuyruk": [
+      "Yemekhane kapandı. Kuyruk mesaiye kaldı.",
+      "Akşam: dünkü pilav, bugünkü fiyat."
+    ],
+    "ot.boss.intro.can": [
+      "Zammınız belli: enflasyon eksi umut.",
+      "Gece mesainiz not edildi: beklenen.",
+      "Zam açıklanana göre. Kira hissedilene."
+    ],
+    "ot.boss.intro.bedo": ["Siz uyurken çalıştım. Uyumadınız mı?", "Gece vardiyası benim. Sizi ne tutuyor?"],
+    "ot.boss.intro.gm": ["Bu gece hepimiz gönüllüyüz. Siz dahil.", "Maaş konuşmayalım. Vizyon konuşalım."],
+    "ot.boss.intro.m55": ["22:50. Kısa bir şey. Sabaha lazım.", "Eve mi gidiyordunuz? Ne güzel. Önce bu."],
+    "ot.final.name": ["Yönetim Kurulu"],
+    "ot.final.intro": [
+      "24:00 · Yönetim Kurulu toplandı. Gündem tek madde: sen.",
+      "Kurul oybirliğiyle karar aldı: tasarruf sizden başlar.",
+      "Üç imza, tek karar. Tutanak toplantıdan önce yazıldı."
+    ],
+    "ot.final.attack": ["Bütçe Kesintisi", "Kalibrasyon", "Dijital Dönüşüm"],
+    "ot.gohome.btn": ["Eve git"],
+    "ot.gohome.result": [
+      "Eve gittin. Kimse fark etmedi. Bedo hariç; not aldı.",
+      "Eve vardın. Kira da varmıştı. Kapıda bekliyordu.",
+      "Çıkarken müdür \"Erken mi çıkıyoruz?\" dedi. Gece yarısına az kalmıştı.",
+      "Prim hesabına geçti. Enflasyon yolda karşıladı.",
+      "Eve gittin. Sabah 05:40 alarmı seni zaten bekliyordu.",
+      "Eve gittin. Aile grubu sordu: \"Ne zaman evleniyorsun?\" Saat 23:40'tı."
+    ],
+    "ot.death": [
+      "Asgari ücret açıklandı. Maaşın ona yetişti. Tebrikler, artık asgarisin.",
+      "Fesih nedeni: tükenmişlik. Sistem bunu \"performans düşüklüğü\" diye kaydetti.",
+      "CEO \"zorluklar fırsattır\" dedi. Sen fırsat oldun: kadro tasarrufu.",
+      "Ev sahibi kiraya %100 zam yaptı. Odanı Bedo'ya verdi; Bedo uyumuyor ama kirayı ödüyor.",
+      "Gece \"hallederiz\" dedin. Halledildin. Çıkış kodu: \"karşılıklı anlaşma\".",
+      "Fazla mesai ücretin hesaplandı. Brüt sıfır, net sıfır. Tutarlı en azından.",
+      "Kurul seni \"gönüllü ayrılık\" paketine aldı. Gönüllü olan kuruldu.",
+      "Son Dakika Müdürü \"kısa bir şey\" dedi. Kısa olan sözleşmendi.",
+      "Açıklanan enflasyon: makul. Hissedilen: sen. Kayda \"ölçüm hatası\" geçtin."
+    ],
+    "ot.midnight.win": [
+      "24:00 · Yeni gün. Dolar kutladı. Sen de kutla; 09:00'da buradasın.",
+      "Kurulu devirdin. Ödülün: yarın 09:00'da değerlendirme toplantısı.",
+      "Gece yarısı. Kazandın. Sistem bunu \"beklentiyi karşıladı\" diye kaydetti."
+    ],
+    "ot.quip.pinar": [
+      "Maaşım story'de. 24 saat sonra yok.",
+      "Sınırlarımı korudum. Kira korumadı.",
+      "Ev hayalim oda oldu. Oda da paylaşımlı.",
+      "Evlilik soruma story: kira dekontu.",
+      "Mesai mi? Ne mesaisi? Saat 23:00."
+    ],
+    "ot.quip.mahmut": [
+      "İki emekli maaşım var. Bir kira etmiyor.",
+      "Ben söylemiştim. Kimse dolar almadı.",
+      "Zam deftere yazıldı. Enflasyon sildi.",
+      "Düğüne çeyrek taktım. Taksidi bende."
+    ],
+    "ot.quip.ibo": [
+      "Prod ayakta. Ben değilim. Öncelik belli.",
+      "Asıl sebep: maaş. Çözüm: taksit.",
+      "Nöbetteyim. Fazla mesai ücreti \"manevi\"."
+    ],
+    "ot.quip.serkan": [
+      "Abi hallederiz. Saatlik ücretim dolar.",
+      "Düğün de network. Takı faturalı.",
+      "Krizi hallederiz. Sonrakini satarız."
+    ],
+    "ot.quip.hale": [
+      "Spoiler: zam yok. Sezon finali de yok.",
+      "Ev sahibi sessize alınmıyor. Denedim.",
+      "Neyse dedim, saat 02:00 oldu. Neyse.",
+      "Spoiler: düğünden sonra sezon 2 var.",
+      "23:00. 'Bir dakika' geldi. Görüldü."
+    ],
+    "ot.quip.huseyin": [
+      "Tükenmişliğinizi gruba attım. Bilginize.",
+      "Zam talebiniz tutanağa geçti. Arşive.",
+      "Yarın 08:00 toplantısını 23:58'de attım.",
+      "Bu son mail. Saat 23:58. Yine."
+    ],
+    "ot.quip.erhan": [
+      "Barometre düştü. Dolar çıktı. Klasik.",
+      "Prod çöktü. Moral ondan önce çökmüştü.",
+      "Kirada geri alma yok. Sadece ileri.",
+      "Açıklanan oran yeşil. Yeşile güvenmem."
+    ],
+    "ot.quip.mehmet": [
+      "Kartlı geçiş kaydınız: \"hiç çıkmadı\".",
+      "Denetim bulgusu: maaş < kira. Kapatıldı.",
+      "Fazla mesainizin kaydı yok. Kayıt bende.",
+      "Bulgu: açıklanan rakam fişle uyuşmuyor."
+    ],
+    "ot.quip.timur": [
+      "Acele etme. Zam zaten gelmeyecek.",
+      "Sabırlı ol evlat. Enflasyon sabırsız.",
+      "Su uyur, düşman uyumaz. Ev sahibi hiç."
+    ],
+    "ot.quip.nuri": [
+      "Karizmam enflasyona endeksli. Artıyor.",
+      "Aynaya iltifat ettim. O da zam istedi.",
+      "Gece sahnem: boş ofis. Tek seyirci Bedo."
+    ],
+    "ot.murat.whisper": [
+      "Açıklanan rakam markete uğramamış {HITAP}.",
+      "Biri evleniyor {HITAP}. Kişi başı zarf."
+    ],
+    "ot.dawn.btn": ["Sabahla"],
+    "ot.dawn.card": ["Kurul düştü. Metrobüs yok. Sabah var.", "Eve git: prim. Sabahla: 09:00'a kadar."],
+    "ot.dawn.hour": [
+      "00:00 · Takvim yeni güne geçti. Fiyat etiketleri de. Sen dünde kaldın.",
+      "01:00 · Bedo güncelleme yüklüyor. Yeniden başlatmak için çıkmanı bekliyor.",
+      "02:00 · Kur Farkı Bülent gruba grafik attı. Grafik dikey. Yuh.",
+      "03:00 · Güvenlik turda. Seni envantere demirbaş olarak yazdı.",
+      "04:00 · Sabah Beşçi Deniz kalktı. Uyumadığını görünce mentorluk teklif etti.",
+      "05:00 · Simitçi tezgâhı kurdu. Sana selam verdi; seni nöbetçi sandı.",
+      "06:00 · Temizlik ekibi geri geldi. \"Dün de buradaydı\" diye not düştüler.",
+      "07:00 · Erkenciler kart bastı. Senin kartın dünden beri içeride.",
+      "08:00 · Müdür odasının ışığı yandı. Ajandada ilk madde: \"Dün kim geç çıktı?\""
+    ],
+    "ot.dawn.0540": [
+      "05:40 · Alarmın çaldı. Zaten buradasın. İlk metrobüs sensiz geçti.",
+      "05:40 · İlk metrobüs geçti. Eve gidip geri gelmenin artık anlamı yok."
+    ],
+    "ot.dawn.gm.intro": [
+      "Günaydın. Erkencisin. Toplantı 09:30'da.",
+      "Erken gelmişsin. Bunu her gün bekleriz.",
+      "Mesai 09:00'da başlar. Dünkü sayılmaz."
+    ],
+    "ot.dawn.win": [
+      "09:00 · Mesai başladı. Sen bitirdin. Puantaj ikisini tek gün saydı.",
+      "Güneş doğdu, mesai başladı, sen ayaktasın. Bordro bunu \"normal gün\" sayar.",
+      "Sabahladın. Ödülün: 09:30 toplantısı. Kamera açık."
+    ],
+    "ot.dawn.badge": ["Sabahçı", "Kesintisiz mesai. Ücret kesintili."],
+    "ot.dawn.record": [
+      "Sabahladın. Rekor senin. Mesai ücreti hâlâ değil.",
+      "Güneşi ofisten gördün. Manzara güzel; maaş aynı.",
+      "Rekor kırıldı. Puantaja göre 18:00'de çıkmıştın."
+    ],
+    "ot.load.half": [
+      "İş yükü yarılandı. Kalan yarısı acil.",
+      "Yarısı bitti. Kalanı 'ufak revize'.",
+      "Yüzde elli. Müdür buna 'neredeyse' der.",
+      "Yarısı bitti. Rapor yüzde doksan diyor."
+    ],
+    "ot.stall": [
+      "Yeni iş geldi. Konu: 'acil değil ama'.",
+      "Müdür çıkarken 'bir şey daha' dedi.",
+      "Kapsam genişledi. Mesai de. Maaş sabit.",
+      "Ticket yeniden açıldı. Sebep: 'olmamış'."
+    ],
+    "ot.boss.kill": [
+      "Saat kapandı. Ücreti açılmadı.",
+      "Bir saat daha. Bordroda görünmeyecek.",
+      "Düştü. Yerine birini atadılar bile.",
+      "Tebrik maili hazır. Gönderen: otomatik.",
+      "Halledildi. Teşekkür gelecek çeyrekte.",
+      "Bitti. Kimse görmedi. Kamera bile."
+    ],
+    "ot.breather.title": [
+      "Kayıt dışı mola",
+      "Yarım nefes",
+      "Ücretsiz mola",
+      "Beş dakika",
+      "Gizli mola",
+      "Nefes (taslak)"
+    ],
+    "ot.curse.add.kamera": ["Kamera açık. Uyanık görünmek KPI oldu.", "Kamera açık. Esnemek tutanağa geçer."],
+    "ot.curse.add.toplanti": [
+      "Kapalı Oda gece de açık. Çıkış kapalı.",
+      "Toplantı uzadı. Davet: 'sabaha kadar'."
+    ],
+    "ot.curse.add.tekmonitor": ["Tek monitör. İkincisi eve gitti.", "Sayım ekibi çıktı. Monitörün onlarda."],
+    "ot.curse.add.bildirim": [
+      "Sessize alma kapandı. Gece de 'acil'.",
+      "Bildirim açık. Aile grubu da devrede."
+    ],
+    "ot.curse.add.caysiz": ["Çay ocağı kapandı. Termos da boş.", "Termos boş. Murat Bey 'tükendi' dedi."],
+    "ot.tea.denied": [
+      "Termos boş. Çay bile mesaiyi bıraktı.",
+      "Çay ocağı kapalı. Tutanağı açık.",
+      "Çay +0. Kesinti demliğe de uğradı."
+    ],
+    "ot.record.new": [
+      "Yeni rekor. Ofiste en geç sen kaldın.",
+      "Rekor. Tebrik edecek kimse kalmadı.",
+      "Rekor. Ödül: ışıkları sen kapatırsın.",
+      "Rekor sicile işlendi. Bordroya değil."
+    ],
+    "ot.sicil.line": ["Işıkları kapatan", "Son çıkan"]
+  }
+}
