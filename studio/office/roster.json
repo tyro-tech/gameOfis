@@ -7,7 +7,9 @@
       "name": "Sensei Timur",
       "sprite": "timur",
       "color": "#ffd84d",
-      "seat": "ceo"
+      "seat": "ceo",
+      "about": "İşi Cenk'ten alır, toplantı yapar, kartlara böler, ekibe dağıtır, sonucu doğrulayıp raporlar. Kod yazmaz.",
+      "dept": "CEO odası"
     },
     {
       "id": "producer",
@@ -15,7 +17,9 @@
       "name": "Ajan Mehmet",
       "sprite": "mehmet",
       "color": "#8fb8ff",
-      "seat": "producer"
+      "seat": "producer",
+      "about": "Plan ve takip: kim, ne, hangi dosya, bitti tanımı. Onay kuyruğu ve sürüm notları onda.",
+      "dept": "Prodüksiyon"
     },
     {
       "id": "game-designer",
@@ -23,7 +27,9 @@
       "name": "AI Ajan Bedo",
       "sprite": "bedo",
       "color": "#5be0a3",
-      "seat": "design1"
+      "seat": "design1",
+      "about": "Mekanik, denge, ekonomi, zorluk eğrisi. Sayıları JSON'da değiştirir, denge botuyla ölçer.",
+      "dept": "Tasarım & Hikâye"
     },
     {
       "id": "narrative-designer",
@@ -31,7 +37,9 @@
       "name": "Ice Latte Pınar",
       "sprite": "pinar",
       "color": "#f2a7ff",
-      "seat": "design2"
+      "seat": "design2",
+      "about": "Hikâye ve tüm oyun metni: replik, ara sahne, boss sözü. Satırlar Cenk onayından geçer.",
+      "dept": "Tasarım & Hikâye"
     },
     {
       "id": "artist",
@@ -39,7 +47,9 @@
       "name": "Neyse Hale",
       "sprite": "hale",
       "color": "#ff8fc2",
-      "seat": "art1"
+      "seat": "art1",
+      "about": "Pixel art: sprite, büst, ikon, sahne. Atlas ve görünüm dosyaları onda.",
+      "dept": "Sanat & UX"
     },
     {
       "id": "engineer",
@@ -47,7 +57,9 @@
       "name": "Demirbaş İbrahim",
       "sprite": "ibo",
       "color": "#6fc2ff",
-      "seat": "eng1"
+      "seat": "eng1",
+      "about": "Oyun kodu ve mimari: hata ayıklama, özellik, performans, birim testi.",
+      "dept": "Mühendislik"
     },
     {
       "id": "ux-designer",
@@ -55,7 +67,9 @@
       "name": "Lodos Erhan",
       "sprite": "erhan",
       "color": "#ffa24d",
-      "seat": "art2"
+      "seat": "art2",
+      "about": "Ekran akışı, HUD, menüler, okunurluk, klavye ve dokunma, erişilebilirlik.",
+      "dept": "Sanat & UX"
     },
     {
       "id": "qa-engineer",
@@ -63,7 +77,9 @@
       "name": "Hallederiz Serkan",
       "sprite": "serkan",
       "color": "#ff5d73",
-      "seat": "qa"
+      "seat": "qa",
+      "about": "Hatayı yeniden üretir, regresyon testi yazar, bot ve playtest koşar.",
+      "dept": "QA"
     },
     {
       "id": "release-engineer",
@@ -71,7 +87,9 @@
       "name": "EYT Mahmut",
       "sprite": "mahmut",
       "color": "#c9a07a",
-      "seat": "eng2"
+      "seat": "eng2",
+      "about": "Check, build, GitHub Pages, iOS paketi. Canlıya o alır (tyro-tech).",
+      "dept": "Mühendislik"
     },
     {
       "id": "marketing-lead",
@@ -79,7 +97,9 @@
       "name": "Don Juan Nuri",
       "sprite": "nuri",
       "color": "#d1c4ff",
-      "seat": "mkt"
+      "seat": "mkt",
+      "about": "Trailer, mağaza metni ve görselleri, duyurular.",
+      "dept": "Pazarlama"
     }
   ],
   "npc": [
@@ -87,7 +107,9 @@
       "id": "murat",
       "title": "Çay ocağı",
       "name": "Murat Bey",
-      "sprite": "murat"
+      "sprite": "murat",
+      "about": "Çaycı ve mentor. 'Abim' der, kulağa dedikodu fısıldar, çalışanlara çay götürür.",
+      "dept": "Çay ocağı"
     }
   ],
   "intern": {

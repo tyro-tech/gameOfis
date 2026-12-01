@@ -41,6 +41,11 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
    - Son olarak `say.mjs ceo "Tamam: <sonuç>"`.
    - Cenk'e Türkçe, kısa rapor: ne oldu, kim ne yaptı, doğrulama, onay bekleyenler.
 
+## Ofisin güncel kalması
+
+- Görev listeni (plan aracı) her adım bittiğinde ilerlet; ofisteki "CEO planı" ondan beslenir.
+- Kart dağıtırken Agent `description`'ı kart id'siyle başlasın (`T3 …`): ofis kartı ajan başlayınca "Çalışıyor"a, bitince "Bitti"ye kendisi taşır.
+
 ## Kurallar
 
 - Ürün ve içerik kararı Cenk'in. Yeni mizah satırı onaysız oyuna girmez; Narrative onay dosyası hazırlar.

@@ -262,6 +262,111 @@
         color: #2a2208;
       }
       /* ---------- pano ---------- */
+      /* kişi kartı: tıklayınca kim, ne yapıyor, son işleri */
+      #detail {
+        position: fixed;
+        inset: 0;
+        background: #0b0914aa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+        padding: 16px;
+      }
+      #detail[hidden] {
+        display: none;
+      }
+      .dbox {
+        position: relative;
+        width: min(440px, 100%);
+        max-height: 86vh;
+        overflow: auto;
+        background: var(--panel);
+        border: 2px solid var(--c, var(--line));
+        box-shadow: 4px 4px 0 #000;
+        padding: 16px;
+      }
+      #dclose {
+        position: absolute;
+        right: 8px;
+        top: 6px;
+        background: none;
+        border: 0;
+        color: var(--muted);
+        font-size: 18px;
+        cursor: pointer;
+        padding: 6px 10px;
+      }
+      .dhead {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .dhead img {
+        width: 64px;
+        height: 64px;
+        image-rendering: pixelated;
+        background: #15121e;
+      }
+      .dhead h3 {
+        margin: 0;
+        font: 700 18px Rubik;
+      }
+      .dhead .ti {
+        font-size: 12px;
+        color: var(--c);
+      }
+      .drow {
+        font-size: 12px;
+        padding: 6px 0;
+        border-top: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 8px;
+      }
+      .drow b {
+        color: var(--dim);
+        font-weight: 800;
+        font-size: 10.5px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding-top: 1px;
+      }
+      .dlog {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 11.5px;
+      }
+      .dlog li {
+        padding: 4px 0;
+        border-bottom: 1px solid #241e33;
+        color: var(--muted);
+      }
+      .dlog li.chat {
+        color: var(--ink);
+      }
+      .dlog time {
+        color: var(--dim);
+        margin-right: 6px;
+        font-size: 10px;
+      }
+      .mem {
+        cursor: pointer;
+      }
+      .mem:hover {
+        background: #2c2640;
+      }
+      #meetNote:not(:empty) {
+        margin: -2px 0 8px;
+        padding: 6px 8px;
+        background: #22304a;
+        border-left: 3px solid var(--blue);
+        font-size: 11.5px;
+        color: #cfe0ff;
+      }
       #board {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -406,17 +511,26 @@
       #feed .sys {
         color: var(--muted);
       }
+      /* imleç üstündeyken kişinin künyesi: koyu kutu, beyaz yazı, başın üstünde */
       .tag {
         position: absolute;
-        transform: translate(-50%, 0);
+        transform: translate(-50%, -100%);
         font:
-          700 10px Rubik,
+          700 12px Rubik,
           sans-serif;
-        color: var(--muted);
+        color: #fff;
         white-space: nowrap;
-        text-shadow: 0 1px 0 #000;
-        opacity: 0.75;
-        transition: opacity 0.3s;
+        background: #15171c;
+        border: 2px solid var(--tc, #ffd84d);
+        box-shadow: 2px 2px 0 #000;
+        padding: 3px 8px;
+        z-index: 3;
+      }
+      .tag small {
+        display: block;
+        font-weight: 400;
+        font-size: 10.5px;
+        color: #c9c1f5;
       }
       .tag.on {
         color: var(--ink);
@@ -660,6 +774,7 @@
         <aside id="side">
           <section class="panel" data-tab="board">
             <h2>Görev panosu <span id="boardSum"></span></h2>
+            <div id="meetNote"></div>
             <div id="board">
               <div class="col todo" data-s="todo">
                 <h3>Bekliyor <span></span></h3>
@@ -683,6 +798,12 @@
             <div id="feed"></div>
           </section>
         </aside>
+      </div>
+    </div>
+    <div id="detail" hidden>
+      <div class="dbox">
+        <button id="dclose" aria-label="Kapat">✕</button>
+        <div id="dbody"></div>
       </div>
     </div>
     <script type="module">
@@ -809,7 +930,9 @@
       murat.nextTrip = performance.now() + 15000;
       const interns = []; // dış kaynak ajanları (Explore, general-purpose…)
       const runs = new Map(); // agentId → kişi
-      const pendingMeet = new Map(); // rol → toplantı açıklaması (Agent çağrısı "Toplantı: …")
+      const pendingMeet = new Map();
+      const pendingDesc = new Map(); // rol → sıradaki Agent açıklamaları (kart eşleme)
+      const runMeta = new Map(); // agentId → { meet, card } // rol → toplantı açıklaması (Agent çağrısı "Toplantı: …")
       let meeting = null; // { topic, roles:Set }
       const tasks = new Map();
       let plan = [];
@@ -1241,8 +1364,13 @@
           if (!p.hidden)
             p.tagEl.style.display =
               hover === p || (p.id.startsWith('intern') && p.status !== 'idle') ? '' : 'none';
-          place(p.tagEl, p.x, p.y + 4);
-          if (hover === p) p.tagEl.innerHTML = `<i style="background:${p.color}"></i>${p.name} · ${p.title}`;
+          if (hover === p) {
+            const fr = FR[frameOf(p, 'idle', 0)]?.frame;
+            place(p.tagEl, p.x, p.y - (fr?.h ?? 34) - 4);
+            p.tagEl.style.setProperty('--tc', p.color);
+            const [, st] = stateOf(p);
+            p.tagEl.innerHTML = `${escape(p.name)}<small>${escape(p.title)} · ${st}${p.activity && p.status === 'work' ? ' · ' + escape(p.activity) : ''}</small>`;
+          }
           const live = p.bubble && p.bubble.until > now,
             act = !live && p.status === 'work' && p.activity && now - p.actAt < 20000;
           p.bubEl.style.display = !p.hidden && (live || act) ? '' : 'none';
@@ -1303,6 +1431,11 @@
           feedEl.prepend(d);
         }
         while (feedEl.children.length > 150) feedEl.lastChild.remove();
+        if (p) {
+          (p.log ??= []).unshift({ t, text, kind });
+          if (p.log.length > 40) p.log.pop();
+          if (detailOf === p) showDetail(p);
+        }
       }
       // kişinin yüzü (atlas idle karesinin üst kısmı) → data URL, önbellekli
       const faces = new Map();
@@ -1336,9 +1469,34 @@
           (e.tool === 'Bash' && /gameOffice-ceo|say\.mjs['"]? (ceo|task|meeting)/.test(e.cmd || ''))
         ) {
           ceoSess.add(e.session);
+          showCeoPlan(e.session);
           return true;
         }
         return false;
+      }
+      const sessPlans = new Map(); // oturum → plan
+      function planOp(e) {
+        let pl = sessPlans.get(e.session);
+        if (e.plan) sessPlans.set(e.session, (pl = e.plan.map((x) => ({ ...x }))));
+        else if (pl) {
+          const cur = pl.findIndex((x) => x.s === 'in_progress');
+          if (e.advance && cur >= 0) {
+            pl[cur].s = 'completed';
+            if (pl[cur + 1]) pl[cur + 1].s = 'in_progress';
+          }
+          for (const n of e.done || []) if (pl[n - 1]) pl[n - 1].s = 'completed';
+          if (e.start && pl[e.start - 1]) {
+            for (const x of pl) if (x.s === 'in_progress') x.s = 'pending';
+            pl[e.start - 1].s = 'in_progress';
+          }
+          if (/wrap_up/.test(e.tool || '')) for (const x of pl) x.s = 'completed'; // tur bitti
+        }
+        showCeoPlan(e.session);
+      }
+      function showCeoPlan(sess) {
+        if (!ceoSess.has(sess) || !sessPlans.has(sess)) return;
+        plan = sessPlans.get(sess);
+        renderPlan();
       }
       function who(e) {
         if (!e.agentId) return isCeo(e) ? byId('ceo') : null;
@@ -1429,12 +1587,38 @@
             p.status = 'work';
             p.hidden = false;
             p.startedAt = e.t;
-            if (pendingMeet.has(p.id)) {
+            const desc = (pendingDesc.get(p.id) || []).shift() || '';
+            const meetRun = pendingMeet.has(p.id) || /toplant/i.test(desc);
+            if (meetRun) {
               p.meet = true;
               pendingMeet.delete(p.id);
             }
-            if (live) say(p, p.meet ? 'Toplantıya geliyorum.' : 'İşe başladım.', 3000);
-            feed(e.t, p, p.meet ? 'toplantıya katıldı' : 'işe başladı');
+            // kart eşleme: açıklamadaki "T3" ya da rolün tek bekleyen kartı → Çalışıyor (toplantı görüşü kart değildir)
+            let card = null;
+            if (!meetRun) {
+              const m = /\bT\d+\b/.exec(desc);
+              if (m && tasks.has(m[0])) card = m[0];
+              else {
+                const mine = [...tasks].filter(([, t]) => t.role === p.id && t.s !== 'done');
+                if (mine.length === 1) card = mine[0][0];
+              }
+              if (card && tasks.get(card).s === 'todo') {
+                tasks.get(card).s = 'doing';
+                renderBoard();
+              }
+            }
+            runMeta.set(e.agentId, { meet: meetRun, card });
+            if (live)
+              say(p, meetRun ? 'Toplantıya geliyorum.' : card ? `${card} bende.` : 'İşe başladım.', 3000);
+            feed(
+              e.t,
+              p,
+              meetRun
+                ? 'toplantıya katıldı'
+                : card
+                  ? `işe başladı · ${card}: ${tasks.get(card).title}`
+                  : 'işe başladı',
+            );
             return;
           }
           case 'SubagentStop': {
@@ -1447,12 +1631,26 @@
               p.meet = false;
               p.activity = '';
             }
+            const meta = runMeta.get(e.agentId) || {};
+            runMeta.delete(e.agentId);
+            if (meta.card && tasks.has(meta.card) && tasks.get(meta.card).s !== 'done') {
+              tasks.get(meta.card).s = 'done';
+              renderBoard();
+            }
             if (live && e.summary) say(p, e.summary, 9000);
-            feed(e.t, p, 'bitirdi' + (e.summary ? ': ' + e.summary : ''));
+            const what = meta.meet
+              ? 'toplantıda görüşünü verdi'
+              : meta.card
+                ? `bitirdi · ${meta.card}`
+                : 'bitirdi';
+            feed(e.t, p, what + (e.summary ? ': ' + e.summary : ''));
             if (p.id.startsWith('intern:') && !p.runs.size) p.leaving = true;
             return;
           }
           case 'PreToolUse': {
+            // plan oturum başına tutulur: CEO tanınmadan önce yazılan ilk plan da kaybolmasın
+            if (!e.agentId && (e.plan || e.advance || e.done || e.start || /wrap_up/.test(e.tool || '')))
+              planOp(e);
             const p = who(e);
             if (!p) return;
             if (p.id === 'ceo') {
@@ -1463,33 +1661,15 @@
               const to = byId(e.subagent);
               const label = to ? to.title : e.subagent || 'stajyer';
               if (/toplant/i.test(e.desc || '') && to) pendingMeet.set(to.id, e.desc);
+              if (to) {
+                if (!pendingDesc.has(to.id)) pendingDesc.set(to.id, []);
+                pendingDesc.get(to.id).push(e.desc || '');
+              }
               if (live) say(p, `${label}: ${e.desc || 'yeni iş'}`, 5000);
               feed(e.t, p, `iş verdi → ${label}: ${e.desc || ''}`);
               if (live && to)
                 planes.push({ x: p.x, y: p.y - 24, to: { x: to.home.x, y: to.home.y - 24 }, k: 0 });
               return;
-            }
-            if (e.plan) {
-              plan = e.plan;
-              renderPlan();
-            } else if (plan.length && (e.advance || e.done || e.start)) {
-              // plan güncellemesi: advance (sıradakine geç) ya da done:[1-tabanlı] / start:n
-              const cur = plan.findIndex((x) => x.s === 'in_progress');
-              if (e.advance && cur >= 0) {
-                plan[cur].s = 'completed';
-                if (plan[cur + 1]) plan[cur + 1].s = 'in_progress';
-              }
-              for (const n of e.done || []) if (plan[n - 1]) plan[n - 1].s = 'completed';
-              if (e.start && plan[e.start - 1]) {
-                for (const x of plan) if (x.s === 'in_progress') x.s = 'pending';
-                plan[e.start - 1].s = 'in_progress';
-              }
-              renderPlan();
-            }
-            if (/wrap_up/.test(e.tool || '') && plan.length) {
-              // tur bitti: plan kapanır
-              for (const x of plan) x.s = 'completed';
-              renderPlan();
             }
             const a = activity(e);
             if (a) {
@@ -1519,10 +1699,12 @@
           case 'Meeting':
             if (e.action === 'start') {
               meeting = { topic: e.topic || 'Toplantı', roles: new Set(['ceo', ...(e.roles || [])]) };
+              renderBoard();
               feed(e.t, byId('ceo'), `toplantı açtı: ${meeting.topic} (${[...meeting.roles].length} kişi)`);
               if (live) say(byId('ceo'), 'Toplantı odasına alalım.', 3500);
             } else {
               meeting = null;
+              renderBoard();
               feed(e.t, byId('ceo'), 'toplantı bitti');
             }
             return;
@@ -1560,6 +1742,9 @@
           if (col.dataset.s === 'done') done = k;
         }
         document.getElementById('boardSum').textContent = n ? `${done}/${n} bitti` : 'kart yok';
+        document.getElementById('meetNote').textContent = meeting
+          ? `Toplantı sürüyor: ${meeting.topic}. Kartlar toplantıdan sonra dağıtılacak.`
+          : '';
         renderChips();
       }
       function renderPlan() {
@@ -1598,7 +1783,7 @@
                     : p.lastSaid
                       ? `“${p.lastSaid}”`
                       : '—';
-            return `<div class="mem ${c}" style="--c:${p.color}"><img src="${avatar(p)}" alt=""><div><div class="nm">${escape(p.name)}<span class="pill ${c}">${l}</span></div><div class="ti">${escape(p.title)}${card ? ' · ' + escape(card[0]) : ''}</div><div class="ac">${escape(doing)}</div></div></div>`;
+            return `<div class="mem ${c}" data-id="${p.id}" style="--c:${p.color}"><img src="${avatar(p)}" alt=""><div><div class="nm">${escape(p.name)}<span class="pill ${c}">${l}</span></div><div class="ti">${escape(p.title)}${card ? ' · ' + escape(card[0]) : ''}</div><div class="ac">${escape(doing)}</div></div></div>`;
           })
           .join('');
         renderChips();
@@ -1625,6 +1810,53 @@
         };
       // ekip kartları canlı kalsın (etkinlik metni ve mola durumu)
       setInterval(renderTeam, 1500);
+
+      // ---------- kişi kartı ----------
+      let detailOf = null;
+      const detailEl = document.getElementById('detail');
+      function showDetail(p) {
+        detailOf = p;
+        const [, st] = p === murat ? ['', 'çay ocağında'] : stateOf(p);
+        const card = [...tasks].find(([, t]) => t.role === p.id && t.s !== 'done');
+        const looking =
+          p.status === 'work' && p.activity
+            ? p.activity
+            : p.meet || meeting?.roles.has(p.id)
+              ? `Toplantıda: ${meeting?.topic || ''}`
+              : p.breakUntil > performance.now()
+                ? 'Çay ocağında, kısa mola'
+                : 'Şu an boşta, iş bekliyor';
+        const row = (k, v) => (v ? `<div class="drow"><b>${k}</b><div>${escape(v)}</div></div>` : '');
+        document.querySelector('.dbox').style.setProperty('--c', p.color);
+        document.getElementById('dbody').innerHTML =
+          `<div class="dhead"><img src="${avatar(p)}" alt=""><div><h3>${escape(p.name)}</h3><div class="ti">${escape(p.title)} · ${escape(p.dept || '')}</div></div></div>` +
+          row('Durum', st) +
+          row('Şu an', looking) +
+          row(
+            'Kart',
+            card ? `${card[0]} · ${card[1].title} (${card[1].s === 'doing' ? 'çalışıyor' : 'bekliyor'})` : '',
+          ) +
+          row('Son sözü', p.lastSaid ? `“${p.lastSaid}”` : '') +
+          row('Görevi', p.about || '') +
+          `<div class="drow"><b>Son işleri</b><ul class="dlog">${
+            (p.log || [])
+              .slice(0, 12)
+              .map((l) => `<li class="${l.kind}"><time>${hhmm(l.t)}</time>${escape(l.text)}</li>`)
+              .join('') || '<li>Henüz kayıt yok.</li>'
+          }</ul></div>`;
+        detailEl.hidden = false;
+      }
+      const closeDetail = () => {
+        detailEl.hidden = true;
+        detailOf = null;
+      };
+      document.getElementById('dclose').onclick = closeDetail;
+      detailEl.addEventListener('click', (ev) => ev.target === detailEl && closeDetail());
+      addEventListener('keydown', (ev) => ev.key === 'Escape' && closeDetail());
+      teamEl.addEventListener('click', (ev) => {
+        const id = ev.target.closest('.mem')?.dataset.id;
+        if (id && P.get(id)) showDetail(P.get(id));
+      });
 
       // ---------- canlı bağlantı ----------
       const liveEl = document.getElementById('live'),
@@ -1782,6 +2014,20 @@
         }
       });
       cv.addEventListener('mouseleave', () => (hover = null));
+      // ofiste kişiye tıkla/dokun → kişi kartı
+      cv.addEventListener('click', (ev) => {
+        const r = cv.getBoundingClientRect(),
+          x = ((ev.clientX - r.left) / r.width) * W,
+          y = ((ev.clientY - r.top) / r.height) * H;
+        let best = 18,
+          hit = null;
+        for (const p of [...P.values(), murat]) {
+          const d = Math.hypot(p.x - x, p.y - 18 - y);
+          if (d < best) ((best = d), (hit = p));
+        }
+        if (hit) showDetail(hit);
+      });
+      cv.style.cursor = 'pointer';
       resize();
       paintStatic();
 
