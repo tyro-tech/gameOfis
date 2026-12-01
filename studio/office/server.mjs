@@ -70,4 +70,12 @@ http
     res.writeHead(200, { 'Content-Type': f[1], 'Cache-Control': 'no-store' });
     fs.createReadStream(f[0]).pipe(res);
   })
+  .on('error', (e) => {
+    // ikinci kez çalıştırılırsa: zaten açık, hata değil
+    if (e.code === 'EADDRINUSE') {
+      console.log(`Ofis zaten açık: http://localhost:${PORT}`);
+      process.exit(0);
+    }
+    throw e;
+  })
   .listen(PORT, () => console.log(`Kartal Yuvası açık: http://localhost:${PORT}`));
