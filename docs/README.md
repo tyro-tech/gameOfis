@@ -25,6 +25,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [pixel-artist-brief.md](art/pixel-artist-brief.md) | Dış pixel artist'e brief | artist | living |
 | [graphics-roadmap.md](art/graphics-roadmap.md) | Premium pixel art yol haritası | artist | living |
 | [polish-pass.md](art/polish-pass.md) | Pixel art ince işçilik turu | artist | living |
+| [hud-bitmap-font.md](art/hud-bitmap-font.md) | HUD BitmapText atlası + partikül dokuları (R14/R15) | artist | living |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
