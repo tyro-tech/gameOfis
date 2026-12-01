@@ -105,6 +105,7 @@ import {
 import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
+import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -358,6 +359,9 @@ export class GameScene extends Phaser.Scene {
   bands: Band[] = [];
   /** boss girişinde ağır çekim süresi (sn, dünya ×0,3) */
   slowmo = 0;
+  /** terfi seçiminden sonra: dünya yavaşlaması ve hasar almama kalan süresi (sn; systems/pick-grace.ts) */
+  pickSlow = 0;
+  pickGrace = 0;
   /** Son Dakika Müdürü ayaktayken saat durur */
   hold = false;
   gems: {
@@ -527,6 +531,8 @@ export class GameScene extends Phaser.Scene {
       ebul: [],
       bands: [],
       slowmo: 0,
+      pickSlow: 0,
+      pickGrace: 0,
       hold: false,
       gems: [],
       bank: 0,
@@ -1322,8 +1328,8 @@ export class GameScene extends Phaser.Scene {
     this.speech.reply(e.type);
   }
   damagePlayer(d: number, src?: string) {
-    // Mahmut'un ultisi: dokunulmaz
-    if (this.ultiShield > 0) return;
+    // Mahmut'un ultisi: dokunulmaz; terfi seçiminden hemen sonra kısa bağışıklık
+    if (this.ultiShield > 0 || this.pickGrace > 0) return;
     // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
     if (perkDodge(this)) return;
     if (src) this.killer = src;
@@ -1410,7 +1416,15 @@ export class GameScene extends Phaser.Scene {
         wdt = dt * sl.e;
         bdt = dt * sl.b;
       }
+      // terfi sonrası nefes: dünya kısa yavaş başlar, kahraman tam hız (parmağı yeniden yerleştirme payı)
+      if (this.pickSlow > 0) {
+        const m = pickSlowMul(this.pickSlow);
+        wdt *= m;
+        bdt *= m;
+        this.pickSlow -= dt;
+      }
     }
+    if (this.pickGrace > 0) this.pickGrace -= raw;
     this.rt += dt;
     this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead) || this.overtime > 0;
     if (this.leaveT > 0 && (this.leaveT -= wdt) <= 0) return this.endOvertime();
@@ -1765,7 +1779,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.kAura = kAura;
-    if (touch > 0 && this.ultiShield <= 0) {
+    if (touch > 0 && this.ultiShield <= 0 && this.pickGrace <= 0) {
       const d = touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this) * decoyTouch(this); // Mehmet: ×0,25
       p.hp -= d;
       this.ultiBar?.onTouch(d); // adım başı: tavan saniye başına
@@ -2466,7 +2480,18 @@ export class GameScene extends Phaser.Scene {
     this.lvlReady = this.rt + 3;
     this.choosing = false;
     this.options = [];
+    this.pickSlow = PICK_SLOW;
+    this.pickGrace = PICK_GRACE;
     this.events.emit('chosen');
+  }
+  /**
+   * Kartı basılı tutarak seçen parmak bırakılmadan joystick olur (Cenk 2026-12-01): aynı parmak sürüklerse yürüme
+   * sürer, merkez parmağın o anki yeri. Kart açıkken, başka parmak joystick'teyken ya da mesai bittiyse yok.
+   */
+  handJoy(id: number, x: number, y: number) {
+    if (this.choosing || this.joy || this.over || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    this.joy = { id, ox: x, oy: y, x, y };
+    return true;
   }
 
   end(win: boolean) {

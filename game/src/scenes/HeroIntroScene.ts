@@ -107,7 +107,7 @@ export class HeroIntroScene extends Phaser.Scene {
     const name = this.add
       .text(W / 2, sa.top + 38, P.lakap, {
         fontFamily: FONT_PIX,
-        fontSize: '44px',
+        fontSize: '48px',
         fontStyle: '700',
         color: '#ffffff',
         stroke: '#000000',
@@ -116,7 +116,8 @@ export class HeroIntroScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setAlpha(0);
-    if (name.width > W - 24) name.setFontSize(Math.floor((44 * (W - 24)) / name.width));
+    // pixel yazı yalnız ızgara boylarında (48 → 32 → 24)
+    for (const f of [32, 24]) if (name.width > W - 24) name.setFontSize(f);
     const role = this.add
       .text(W / 2, name.y + name.height - 2, roleLine(P), {
         fontFamily: FONT_BODY,
@@ -225,7 +226,7 @@ export class HeroIntroScene extends Phaser.Scene {
         .text(W / 2, y + 12, `"${line}"`, {
           fontFamily: FONT_BODY,
           fontSize: '16px',
-          fontStyle: '700',
+          fontStyle: '800',
           color: COL.paperInk,
           align: 'center',
           wordWrap: { width: W - 72 },

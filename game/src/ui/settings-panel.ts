@@ -20,6 +20,8 @@ export interface SettingRow {
   onTap?: () => void;
   /** düzey satırı (ses düzeyi): 0–1, 5 adım; − / + ya da bloğa dokunarak */
   level?: { get: () => number; set: (v: number) => void };
+  /** adımlı seçim satırı: ◀ değer ▶ (44×44 dokunma; uçlarda durur) */
+  step?: { get: () => string; prev: () => void; next: () => void };
 }
 const STEPS = 5;
 
@@ -114,10 +116,10 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
       const parts: Phaser.GameObjects.GameObject[] = [hit];
       if (r.icon) parts.push(iconImage(scene, r.icon, left + 28, y, 18, ''));
       const lt = scene.add
-        .text(tx, r.hint ? y - 8 : y, r.label, {
+        .text(tx, r.hint ? y - 9 : y, r.label, {
           fontFamily: FONT_BODY,
           fontSize: '15px',
-          fontStyle: '700',
+          fontStyle: '800',
           color: r.danger ? '#b3263a' : COL.paperInk,
         })
         .setOrigin(0, 0.5);
@@ -125,13 +127,18 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
       if (r.hint)
         parts.push(
           scene.add
-            .text(tx, y + 10, r.hint, { fontFamily: FONT_BODY, fontSize: '11px', color: '#6b6480' })
+            .text(tx, y + 10, r.hint, { fontFamily: FONT_BODY, fontSize: '14px', color: '#6b6480' })
             .setOrigin(0, 0.5),
         );
       // sağ taraf: düzey kontrolü, anahtar ya da metin
       const rx = left + PW - 22;
       if (r.level) {
         parts.push(...levelRow(scene, rx, y, r.level, r.label));
+        body.add(parts);
+        return;
+      }
+      if (r.step) {
+        parts.push(...stepRow(scene, rx, y, r.step, r.label));
         body.add(parts);
         return;
       }
@@ -153,7 +160,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
           vt.setText('');
         } else vt.setText(r.value ? r.value() : '›').setColor(r.danger ? '#b3263a' : '#3c3650');
         // değer yazısı etiketin üstüne binmesin
-        for (let f = 13; f >= 10 && vt.x - vt.width < lt.x + lt.width + 10; f--) vt.setFontSize(f);
+        for (let f = 13; f >= 12 && vt.x - vt.width < lt.x + lt.width + 10; f--) vt.setFontSize(f);
       };
       paint();
       const tap = () => {
@@ -177,6 +184,61 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   shade.on('pointerup', close);
   xBtn.on('pointerup', close);
   return root;
+}
+
+/**
+ * Adımlı seçim (sağa yaslı): [◀] değer [▶]. Ok kutuları 32 px görünür, 44×44 dokunma alanı; değer ortada,
+ * en uzun değere göre sabit genişlik (değişince zıplamaz).
+ */
+function stepRow(
+  scene: Phaser.Scene,
+  right: number,
+  y: number,
+  st: { get: () => string; prev: () => void; next: () => void },
+  label: string,
+) {
+  const BTN = 32,
+    VW = 104,
+    nextX = right - BTN / 2,
+    prevX = nextX - BTN / 2 - VW - BTN / 2,
+    objs: Phaser.GameObjects.GameObject[] = [];
+  const vt = scene.add
+    .text(prevX + BTN / 2 + VW / 2, y, '', {
+      fontFamily: FONT_BODY,
+      fontSize: '13px',
+      fontStyle: '800',
+      color: COL.paperInk,
+    })
+    .setOrigin(0.5);
+  const paint = () => {
+    vt.setText(st.get()).setFontSize(13);
+    for (let f = 12.5; vt.width > VW - 4 && f >= 12; f -= 0.5) vt.setFontSize(f);
+  };
+  const btn = (x: number, txt: string, fn: () => void, id: string) => {
+    const b = scene.add
+      .rectangle(x, y, BTN, BTN, 0xd8d1c2)
+      .setStrokeStyle(2, 0x3c3650)
+      .setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(-6, -6, BTN + 12, BTN + 12),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
+    const t = scene.add
+      .text(x, y - 1, txt, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: COL.paperInk })
+      .setOrigin(0.5);
+    const go = () => {
+      fn();
+      if (vt.active) paint();
+    };
+    b.on('pointerup', go);
+    focusable(scene, b, go, { id });
+    objs.push(b, t);
+  };
+  btn(prevX, '◀', st.prev, `set:${label}:<`);
+  btn(nextX, '▶', st.next, `set:${label}:>`);
+  objs.push(vt);
+  paint();
+  return objs;
 }
 
 /**

@@ -510,6 +510,81 @@ try {
     `her boss için giriş kartı (${pr4.intros.join(',')})`,
   );
 
+  // --- Cenk geri bildirimi (docs/ux/2026-12-01-cenk-feedback.md, 2026-12-01): terfi kartı açılış kilidi, joystick
+  // parmağının kalkışı seçmez, basılı tutma (0,8 sn), seçim sonrası nefes (yavaşlama + kısa bağışıklık) ve parmak
+  // devri, bildirim üstte, ulti düğmesi sol alt, sol üst etki çipleri.
+  {
+    await freshTitle();
+    await pg.evaluate(() => {
+      localStorage.setItem('of_hold', '800');
+      window.__ofis.scene.getScene('Title').scene.start('Game', {
+        persona: 'pinar',
+        seed: 52,
+        manual: true,
+        agenda: 'denetim',
+        curse: 'kamera',
+      });
+    });
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    const fb = await pg.evaluate(async () => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        z = U.cameras.main.zoom,
+        W = U.scale.width / z,
+        H = U.scale.height / z,
+        wait = (ms) => new Promise((res) => setTimeout(res, ms)),
+        ptr = (id) => ({ id, x: 200 * z, y: 400 * z, wasTouch: true, isDown: true }),
+        r = {};
+      r.chips = U.chipCount;
+      r.ultiLeft = !!U.ubtn && U.ubtn.x < W / 2;
+      G.banner('TEST', 'üstte');
+      await wait(300);
+      r.bannerTop = !!U.bannerBox && U.bannerBox.y < H / 3;
+      G.pendingLv = 1;
+      G.openLevelUp();
+      await wait(50);
+      const bgs = U.cards.getData('bgs');
+      // joystick parmağı kartın üstünde kalkar (kartta basılmadı): seçim yok
+      U.input.emit('pointerup', ptr(7), [bgs[0]]);
+      // açılıştan sonraki 0,5 sn: basış yok sayılır
+      bgs[0].emit('pointerdown', ptr(8));
+      await wait(900);
+      r.lock = G.choosing;
+      U.input.emit('pointerup', ptr(8), [bgs[0]]);
+      // ~0,3 sn basılı tutup bırakma: seçim yok (UI saatine göre; yük altında setTimeout gecikirse süre dolmasın)
+      bgs[1].emit('pointerdown', ptr(9));
+      const t9 = U.time.now;
+      while (U.time.now - t9 < 300) await wait(16);
+      U.input.emit('pointerup', ptr(9), [bgs[1]]);
+      await wait(1000);
+      r.early = G.choosing;
+      // 0,8 sn basılı: ONAY, 0,65 sn sonra seçim; parmak bırakılmadıysa joystick olur
+      bgs[1].emit('pointerdown', ptr(10));
+      for (let k = 0; k < 250 && G.choosing; k++) await wait(16);
+      await wait(50);
+      r.picked = !G.choosing;
+      r.joy = G.joy?.id === 10;
+      r.grace = G.pickGrace > 0.4 && G.pickSlow > 0.6;
+      const hp0 = G.p.hp;
+      G.damagePlayer(30, 'test');
+      r.noHurt = G.p.hp === hp0;
+      r.closed = !U.cards;
+      G.joy = null;
+      G.pickGrace = G.pickSlow = 0;
+      localStorage.removeItem('of_hold');
+      return r;
+    });
+    console.log('feedback', JSON.stringify(fb));
+    ok(fb.chips >= 2, `sol üst etki çipleri (lanet + gündem: ${fb.chips})`);
+    ok(fb.ultiLeft, 'ulti düğmesi varsayılan sol altta');
+    ok(fb.bannerTop, 'bildirim ekranın üstünde (HUD altı)');
+    ok(fb.lock, 'terfi kartı: joystick kalkışı ve açılış kilidindeki basış seçmez');
+    ok(fb.early, 'terfi kartı: 0,8 sn dolmadan bırakınca seçim yok');
+    ok(fb.picked && fb.closed, 'terfi kartı: 0,8 sn basılı tutunca ONAY ve seçim, katman kapanır');
+    ok(fb.joy, 'seçimden sonra basılı parmak joystick olur');
+    ok(fb.grace && fb.noHurt, 'seçim sonrası kısa yavaşlama + bağışıklık');
+  }
+
   // "GM çıkmadan kimse çıkamaz": 18:00'de GM ayaktaysa saat 17:59'da donar; 60 sn dayanırsan GM çıkar (ödülsüz),
   // ertesi gün "Müdür seni tanıyor". GM fazla mesaide yenilirse gün normal biter.
   const overtime = async (killIt) => {
@@ -1363,25 +1438,18 @@ try {
     G.banner('TEST', 'güvenli alan');
     await wait(400);
     const b = U.bannerBox.getBounds();
-    // CSS piksel karşılaştırması (tuval cihaz çözünürlüğünde, UI kamerası DPR yakınlaştırmalı)
-    // ulti düğmesi görünürken bildirim onun üstüne çıkar (docs/ux/ulti-and-choices.md §2: alt kenar H − sa − 96)
-    const btn = !!U.ubtn?.c.visible,
-      bb = U.ubtn?.c.getBounds();
+    // CSS piksel karşılaştırması (tuval cihaz çözünürlüğünde, UI kamerası DPR yakınlaştırmalı).
+    // Cenk 2026-12-01: bildirim üstten gelir, HUD'un hemen altında (çentik payı dahil); altta parmak örtüyordu.
     return {
       clockY: Math.round(U.clock.y),
-      bannerBottom: Math.round(b.bottom),
-      H: window.innerHeight,
-      lift: btn ? 96 - 18 : 0,
-      clear: !btn || b.bottom <= bb.top,
+      bannerTop: Math.round(b.top),
+      hudBottom: Math.round(U.hudBottom),
     };
   });
-  {
-    const top = sa.H - 34 - sa.lift;
-    ok(
-      sa.clockY === 4 + 47 && sa.bannerBottom <= top && sa.bannerBottom >= top - 30 && sa.clear,
-      `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın ve ulti düğmesinin üstünde (${sa.bannerBottom} ≤ ${top})`,
-    );
-  }
+  ok(
+    sa.clockY === 3 + 47 && sa.bannerTop >= sa.hudBottom && sa.bannerTop <= sa.hudBottom + 12,
+    `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner üstte HUD'un hemen altında (${sa.bannerTop} ≥ ${sa.hudBottom})`,
+  );
 
   // Regresyon (T2 "Bedo donması"): adımın süzgecinden sonra ölen öfkeli Bedo bir sonraki çizimde
   // anims=undefined okuyup döngüyü durduruyordu. Öldür, çizimin sürdüğünü (kare sayacı ilerliyor) doğrula.
@@ -1510,7 +1578,7 @@ try {
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 
-  // Fesih tutanağı (R4): sonraki hedef satırı (nötr veri), 52 px "AYNI GÜN TEKRAR" birincil düğme, 450 ms kaza
+  // Fesih tutanağı (R4): sonraki hedef satırı (onaylı şablon `faz1Text().goal`, yoksa nötr veri), 52 px "AYNI GÜN TEKRAR" birincil düğme, 450 ms kaza
   // koruması (soluk, pasif), Ana menü 44 px. Temiz kayıtta ilk Fesih Mahmut'u açar: hedef sıradaki kilit (Hale).
   const lose = await pg.evaluate(async () => {
     const g = window.__ofis,
@@ -1549,7 +1617,10 @@ try {
   });
   console.log('tutanak', JSON.stringify(lose));
   ok(
-    lose.win === false && /^Neyse Hale · /.test(lose.goal ?? '') && lose.alpha0 < 1 && lose.alpha1 === 1,
+    lose.win === false &&
+      /^(Sonraki hedef: )?Neyse Hale · /.test(lose.goal ?? '') &&
+      lose.alpha0 < 1 &&
+      lose.alpha1 === 1,
     `fesih tutanağı: hedef satırı ("${lose.goal}"), AYNI GÜN TEKRAR 450 ms soluk → etkin`,
   );
   ok(

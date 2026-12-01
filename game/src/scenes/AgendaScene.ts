@@ -167,7 +167,7 @@ export class AgendaScene extends Phaser.Scene {
       // lanet primi yalnız kazanınca ödenir (agendaPay); ödül satırında yazmıyor, burada kuru not
       txt(left + cw, y, 'Prim yalnız kazanırsan', {
         fontSize: '12px',
-        fontStyle: '700',
+        fontStyle: '800',
         color: COL.muted,
       }).setOrigin(1, 0);
       y += 22;
@@ -240,7 +240,7 @@ export class AgendaScene extends Phaser.Scene {
       grp.add(mk);
       txt(left + MARK_W + 10, y, `Mesai lanetleri ${CURSE_FROM_RUNS + 1}. mesaide açılır.`, {
         fontSize: '13px',
-        fontStyle: '700',
+        fontStyle: '800',
         color: COL.muted,
       });
       y += 20;
@@ -257,7 +257,7 @@ export class AgendaScene extends Phaser.Scene {
         .text(W / 2, hintY, '↑ ↓ seç  ·  Enter başlat  ·  Esc lanetsiz başlat', {
           fontFamily: FONT_BODY,
           fontSize: '12px',
-          fontStyle: '700',
+          fontStyle: '800',
           color: COL.muted,
         })
         .setOrigin(0.5);

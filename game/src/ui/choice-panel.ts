@@ -48,7 +48,7 @@ export class ChoicePanel {
           scene.add
             .text(-w / 2 + 12, -h / 2 + 8, k, {
               fontFamily: FONT_PIX,
-              fontSize: '13px',
+              fontSize: '16px',
               color: COL.muted,
               backgroundColor: '#00000055',
               padding: { x: 4, y: 1 },
@@ -64,8 +64,8 @@ export class ChoicePanel {
       scene.add
         .text(W / 2, this.top - 8, tip, {
           fontFamily: FONT_BODY,
-          fontSize: '13px',
-          fontStyle: '700',
+          fontSize: '14px',
+          fontStyle: '800',
           color: '#c9c1f5',
           align: 'center',
           wordWrap: { width: w },

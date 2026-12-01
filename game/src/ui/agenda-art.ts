@@ -137,7 +137,7 @@ export function effRow(
     t = scene.add.text(x + MARK_W + 8, y, l.s, {
       fontFamily: FONT_BODY,
       fontSize: `${fsPx}px`,
-      fontStyle: '700',
+      fontStyle: '800',
       color,
       wordWrap: { width: w - MARK_W - 8 },
     });
@@ -180,7 +180,7 @@ export function todayBlock(scene: Phaser.Scene, left: number, inner: number, sec
     }
     ty += 4;
     for (const l of s.lines) {
-      const r = effRow(scene, left, ty, inner, l, '#2c2640', parseInt(Access.fs(12)), true);
+      const r = effRow(scene, left, ty, inner, l, '#2c2640', parseInt(Access.fs(14)), true);
       c.add(r.objs);
       ty += r.h + 3;
     }

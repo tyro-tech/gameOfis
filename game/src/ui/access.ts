@@ -1,3 +1,6 @@
+import { HOLD_DEFAULT } from './hold-pick';
+import { ULTI_SIDE_DEFAULT, type UltiSide } from './ulti-place';
+
 /**
  * Erişilebilirlik ve rahatlık ayarları (Ayarlar paneli; docs/ux/playtests/2026-11-30-revision-v1.md L1): ekran sarsıntısı açık/kapalı, yazı boyutu
  * Normal/Büyük. Tarayıcı belleğinde (özel modda varsayılana düşer).
@@ -18,6 +21,15 @@ const write = (k: string, v: string) => {
 };
 
 let ultiAutoC: boolean | undefined;
+let ultiSideC: UltiSide | undefined;
+/** `?test` (headless bot): kart seçimi anında; elle denemek için of_hold yazılabilir */
+const isTest = () => {
+  try {
+    return new URLSearchParams(location.search).has('test');
+  } catch {
+    return false;
+  }
+};
 
 export const Access = {
   /** kamera sarsıntısı (platform/screen.ts shakeCss) */
@@ -44,6 +56,26 @@ export const Access = {
   set ultiAuto(v: boolean) {
     ultiAutoC = v;
     write('of_ultiauto', v ? '1' : '0');
+  },
+  /** Ulti düğmesi tarafı (ui/ulti-place.ts): varsayılan sol alt; her kare sorulur, önbellekli. */
+  get ultiSide(): UltiSide {
+    return (ultiSideC ??= read('of_ultiside') === 'R' ? 'R' : ULTI_SIDE_DEFAULT);
+  },
+  set ultiSide(v: UltiSide) {
+    ultiSideC = v;
+    write('of_ultiside', v);
+  },
+  /**
+   * Terfi kartı basılı tutma süresi (ms, dokunmatik; 0 = dokun). docs/ux/2026-12-01-cenk-feedback.md §c, adımlar
+   * `ui/hold-pick.ts HOLD_STEPS`, varsayılan 800 (★ Cenk). `?test`'te kayıt yoksa 0.
+   */
+  get hold() {
+    const v = Number(read('of_hold'));
+    if (read('of_hold') !== null && Number.isFinite(v) && v >= 0) return Math.min(5000, v);
+    return isTest() ? 0 : HOLD_DEFAULT;
+  },
+  set hold(ms: number) {
+    write('of_hold', String(Math.max(0, Math.round(ms))));
   },
   /** yazı boyutu (px), büyük yazı açıksa ölçekli */
   fs(px: number) {

@@ -75,7 +75,7 @@ export class CoverScene extends Phaser.Scene {
     const slogan = text(y, 'Beyaz yaka paça hayatta kal.', {
       fontFamily: FONT_BODY,
       fontSize: compact ? '17px' : '19px',
-      fontStyle: '700',
+      fontStyle: '800',
       color: '#fbf7ee',
       stroke: OUTLINE,
       strokeThickness: 5,
@@ -83,7 +83,7 @@ export class CoverScene extends Phaser.Scene {
     y += slogan.height + 6;
     const place = text(y, 'ATAŞEHİR  ·  24. KAT  ·  KARTAL YUVASI', {
       fontFamily: FONT_BODY,
-      fontSize: '11px',
+      fontSize: '12px',
       fontStyle: '800',
       color: '#e9c75a',
       stroke: OUTLINE,
@@ -224,7 +224,7 @@ export class CoverScene extends Phaser.Scene {
     const SEP = 46;
     const items = lines.map((l) =>
       this.add
-        .text(0, TICK / 2, l, { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '700', color: '#ffb347' })
+        .text(0, TICK / 2, l, { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#ffb347' })
         .setOrigin(0, 0.5),
     );
     const dots = lines.map(() => this.add.rectangle(0, TICK / 2, 4, 4, 0xc2384f));
@@ -237,7 +237,7 @@ export class CoverScene extends Phaser.Scene {
     const head = this.add
       .text(10, TICK / 2, OPENING.tickerHead, {
         fontFamily: FONT_PIX,
-        fontSize: '14px',
+        fontSize: '16px',
         fontStyle: '700',
         color: '#ffffff',
       })

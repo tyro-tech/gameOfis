@@ -62,7 +62,7 @@ export class ServiceRecordScene extends Phaser.Scene {
     this.add.rectangle(left + 14, top, 150, 22, 0xd8cdb2).setOrigin(0);
     this.add.text(left + 24, top + 4, 'PERSONEL SİCİL DOSYASI', {
       fontFamily: FONT_BODY,
-      fontSize: '10px',
+      fontSize: '12px',
       fontStyle: '800',
       color: '#5a4a2e',
     });
@@ -80,7 +80,7 @@ export class ServiceRecordScene extends Phaser.Scene {
 
     // --- başlık + GİZLİ damgası
     y += 18;
-    txt(left + P, y, 'Sicil Dosyası', { fontFamily: FONT_PIX, fontSize: '28px' });
+    txt(left + P, y, 'Sicil Dosyası', { fontFamily: FONT_PIX, fontSize: '32px' });
     const stamp = txt(left + cw - P - 6, y + 4, 'GİZLİ', {
       fontSize: '16px',
       fontStyle: '900',
@@ -136,8 +136,8 @@ export class ServiceRecordScene extends Phaser.Scene {
       const x = left + P + (i % 2) * (tw + 8),
         ty = y + Math.floor(i / 2) * 52;
       add(this.add.rectangle(x, ty, tw, 46, 0xe9e3d6).setOrigin(0));
-      txt(x + 10, ty + 6, k, { fontSize: '11px', fontStyle: '700', color: MUTED });
-      txt(x + 10, ty + 21, v, { fontFamily: FONT_PIX, fontSize: '18px' });
+      txt(x + 10, ty + 6, k, { fontSize: '12px', fontStyle: '800', color: MUTED });
+      txt(x + 10, ty + 21, v, { fontFamily: FONT_PIX, fontSize: '16px' });
     });
     y += Math.ceil(tiles.length / 2) * 52 + 12;
 
@@ -170,21 +170,21 @@ export class ServiceRecordScene extends Phaser.Scene {
         const line = ps
           ? `${ps.runs} mesai · ${ps.wins} kazanç · en iyi ${ps.bestKills} ticket · ${tl(ps.bestPay)}`
           : 'Henüz mesaiye çıkmadı.';
-        txt(x, y + 25, line, { fontSize: '11px', color: MUTED, wordWrap: { width: cw - P * 2 - 66 } });
+        txt(x, y + 25, line, { fontSize: '12px', color: MUTED, wordWrap: { width: cw - P * 2 - 66 } });
         if (ps) {
           const fav = Object.entries(ps.perks).sort((a, b) => b[1] - a[1])[0],
             pk = fav && PERKS[id]?.[fav[0]];
           // unvan ve en çok seçilen özel kart ayrı satırlarda (tek satırda taşıyordu); kutu içeriğe göre uzar
           const t1 = txt(x, y + 41, `Unvan: ${careerTitle(id, ps.bestLv)}`, {
-            fontSize: '11px',
-            fontStyle: '700',
+            fontSize: '12px',
+            fontStyle: '800',
             wordWrap: { width: cw - P * 2 - 66 },
           });
           let bottom = t1.y + t1.height;
           if (pk) {
             const t2 = txt(x, bottom + 2, `En çok: ${pk.icon} ${pk.name} ×${fav[1]}`, {
-              fontSize: '11px',
-              fontStyle: '700',
+              fontSize: '12px',
+              fontStyle: '800',
               color: MUTED,
               wordWrap: { width: cw - P * 2 - 66 },
             });
@@ -198,11 +198,11 @@ export class ServiceRecordScene extends Phaser.Scene {
         const have = u ? Math.min(u.have(sv), u.need) : 0,
           need = u?.need ?? 1,
           bw = cw - P * 2 - 70;
-        txt(x, y + 25, u?.hint ?? '', { fontSize: '11px', color: MUTED });
+        txt(x, y + 25, u?.hint ?? '', { fontSize: '12px', color: MUTED });
         add(this.add.rectangle(x, y + 44, bw, 8, 0xd2cab8).setOrigin(0));
         add(this.add.rectangle(x, y + 44, Math.max(2, (bw * have) / need), 8, 0x5be0a3).setOrigin(0));
         txt(x + bw, y + 40, u?.fmt ? u.fmt(have, sv) : `${have}/${need}`, {
-          fontSize: '10px',
+          fontSize: '12px',
           fontStyle: '800',
           color: MUTED,
         }).setOrigin(1, 1);
@@ -221,7 +221,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         F1 = faz1Text();
       section(F1.sicilTitle);
       txt(left + cw - P, sy + 10, `${found.length}/${EVOS.length}`, {
-        fontSize: '10px',
+        fontSize: '12px',
         fontStyle: '900',
         color: RED,
       }).setOrigin(1, 0);
@@ -233,7 +233,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         const tx = ic.right + 10,
           tw = left + P + iw - 8 - tx;
         txt(tx, y + 5, WD[v.to]?.name ?? v.to, { fontSize: '12px', fontStyle: '800' });
-        const d = txt(tx, y + 23, v.txt, { fontSize: '11px', color: MUTED });
+        const d = txt(tx, y + 23, v.txt, { fontSize: '12px', color: MUTED });
         if (d.width > tw) {
           let s = v.txt;
           while (s.length > 1 && d.setText(s + '…').width > tw) s = s.slice(0, -1);
@@ -272,13 +272,13 @@ export class ServiceRecordScene extends Phaser.Scene {
         y + 21,
         b ? `${b.kills} kez yenildi · en hızlı ${fmtSec(b.best)}` : 'Henüz yenilmedi.',
         {
-          fontSize: '11px',
+          fontSize: '12px',
           color: MUTED,
         },
       );
       if (!b)
         txt(left + cw - P - 10, y + 12, 'AÇIK DOSYA', {
-          fontSize: '10px',
+          fontSize: '12px',
           fontStyle: '900',
           color: RED,
         }).setOrigin(1, 0);
@@ -286,8 +286,8 @@ export class ServiceRecordScene extends Phaser.Scene {
     }
     y += 6;
     txt(left + P, y, 'Bu belge gizlidir. Fotokopisi çekilmişse muhtemelen Hüseyin çekmiştir.', {
-      fontSize: '11px',
-      fontStyle: '700',
+      fontSize: '12px',
+      fontStyle: '800',
       color: MUTED,
       wordWrap: { width: cw - P * 2 },
     });

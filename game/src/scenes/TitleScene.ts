@@ -145,7 +145,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(16, top, 'OF!İŞ', {
         fontFamily: FONT_PIX,
-        fontSize: '22px',
+        fontSize: '24px',
         fontStyle: '700',
         color: COL.postit,
         stroke: OUTLINE,
@@ -157,14 +157,14 @@ export class TitleScene extends Phaser.Scene {
       .text(W - 16, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
         fontFamily: FONT_BODY,
         fontSize: '13px',
-        fontStyle: '700',
+        fontStyle: '800',
         color: COL.ink,
       })
       .setOrigin(1, 0);
     const counter = this.add
       .text(cx, top + 36, '', {
         fontFamily: FONT_BODY,
-        fontSize: '11px',
+        fontSize: '12px',
         fontStyle: '800',
         color: COL.muted,
       })
@@ -262,7 +262,7 @@ export class TitleScene extends Phaser.Scene {
       const cap = this.add
         .text(0, panelTop - 6, rideOf(id).meta, {
           fontFamily: FONT_BODY,
-          fontSize: '10px',
+          fontSize: '12px',
           fontStyle: '800',
           color: locked ? COL.muted : COL.postit,
         })
@@ -306,19 +306,20 @@ export class TitleScene extends Phaser.Scene {
       const lak = this.add
         .text(cx, plateY, P.lakap, {
           fontFamily: FONT_PIX,
-          fontSize: '28px',
+          fontSize: '32px',
           fontStyle: '700',
           color: pg.locked ? '#8f88a8' : '#ffffff',
           stroke: OUTLINE,
           strokeThickness: 6,
         })
         .setOrigin(0.5, 0);
-      if (lak.width > W - 24) lak.setFontSize(Math.floor((28 * (W - 24)) / lak.width));
+      // pixel yazı yalnız ızgara boylarında (32 → 24 → 16)
+      for (const f of [24, 16]) if (lak.width > W - 24) lak.setFontSize(f);
       const role = this.add
         .text(cx, plateY + lak.height - 2, roleLine(P), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
-          fontStyle: '700',
+          fontStyle: '800',
           color: col,
         })
         .setOrigin(0.5, 0);
@@ -333,7 +334,7 @@ export class TitleScene extends Phaser.Scene {
           {
             fontFamily: FONT_BODY,
             fontSize: '14px',
-            fontStyle: '700',
+            fontStyle: '800',
             color: COL.paperInk,
             align: 'center',
             wordWrap: { width: Math.min(cw, W - 40) - 28 },
@@ -385,8 +386,8 @@ export class TitleScene extends Phaser.Scene {
               this.add
                 .text(cx + pw / 2 + 8, py + 3, prog, {
                   fontFamily: FONT_BODY,
-                  fontSize: '11px',
-                  fontStyle: '700',
+                  fontSize: '12px',
+                  fontStyle: '800',
                   color: COL.muted,
                 })
                 .setOrigin(0, 0.5),
@@ -460,7 +461,7 @@ export class TitleScene extends Phaser.Scene {
         const lab = (x: number, s: string) =>
           this.add.text(x, by2 - 1, s, {
             fontFamily: FONT_BODY,
-            fontSize: '11px',
+            fontSize: '12px',
             fontStyle: '800',
             color: COL.muted,
           });

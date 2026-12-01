@@ -19,6 +19,8 @@ interface Item {
   id?: string;
   /** odak göründüğünde (ör. kaydırma alanında görünür yap) */
   onFocus?: () => void;
+  /** false: sarı odak çerçevesi çizilmez, öğe odağı kendisi gösterir (terfi kartı seçili hâli) */
+  ring?: boolean;
 }
 interface Scope {
   root: Obj;
@@ -222,7 +224,7 @@ function draw(S: St) {
   if (!g.active) return;
   g.clear();
   const f = S.kbd ? valid(S) : null;
-  if (!f) return;
+  if (!f || f.ring === false) return;
   const b = bounds(f.box),
     t = g.scene.time.now,
     pad = 3 + Math.round((Math.sin(t / 160) + 1) * 1);
@@ -252,11 +254,18 @@ export function focusable(
   scene: Phaser.Scene,
   hit: Phaser.GameObjects.GameObject,
   fire: () => void,
-  o: { box?: Phaser.GameObjects.GameObject; id?: string; onFocus?: () => void } = {},
+  o: { box?: Phaser.GameObjects.GameObject; id?: string; onFocus?: () => void; ring?: boolean } = {},
 ) {
   const S = st(scene);
   if (!S) return;
-  const it: Item = { hit: hit as Obj, fire, box: (o.box ?? hit) as Obj, id: o.id, onFocus: o.onFocus };
+  const it: Item = {
+    hit: hit as Obj,
+    fire,
+    box: (o.box ?? hit) as Obj,
+    id: o.id,
+    onFocus: o.onFocus,
+    ring: o.ring,
+  };
   S.items.push(it);
   if (o.id && S.kbd && S.lastId === o.id && !valid(S)) S.focus = it;
 }

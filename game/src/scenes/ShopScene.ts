@@ -40,13 +40,13 @@ export class ShopScene extends Phaser.Scene {
     const n0 = this.children.list.length;
     this.add.text(left, 26, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
       fontFamily: FONT_BODY,
-      fontSize: '11px',
+      fontSize: '12px',
       fontStyle: '800',
       color: COL.muted,
     });
     this.add.text(left, 44, this.weekend ? 'Hafta sonu' : 'Özlük Hakları', {
       fontFamily: FONT_PIX,
-      fontSize: '30px',
+      fontSize: '32px',
       color: COL.ink,
     });
     const intro = this.add.text(
@@ -55,7 +55,7 @@ export class ShopScene extends Phaser.Scene {
       this.weekend
         ? 'Uyandın ve hemen telefona baktın. Kimse yazmamış. Bu daha da endişe verici. Biriktirdiğin primi özlük haklarına yatır; İK bunlara "yan haklar" diyor, çünkü asıl haklar yan odada.'
         : 'İK portalı. Primlerini kalıcı haklara çevir. Her şey hak edilir; bazı şeyler sadece daha pahalıya hak edilir.',
-      { fontFamily: FONT_BODY, fontSize: '13px', color: '#d9d3e6', wordWrap: { width: cw }, lineSpacing: 2 },
+      { fontFamily: FONT_BODY, fontSize: '14px', color: '#d9d3e6', wordWrap: { width: cw }, lineSpacing: 2 },
     );
     let y = 86 + intro.height + 10;
     if (this.weekend) {
@@ -70,7 +70,7 @@ export class ShopScene extends Phaser.Scene {
       y += 24;
     }
     this.gold = this.add
-      .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '20px', color: COL.postit })
+      .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.postit })
       .setOrigin(1, 0);
     this.rows = this.add.container(0, y);
     // başlık bloğu çentik payı kadar aşağı (satırlar container içinde, o da kayar)
@@ -127,7 +127,7 @@ export class ShopScene extends Phaser.Scene {
       });
       const ds = this.add.text(left + 44, y + dy, u.desc, {
         fontFamily: FONT_BODY,
-        fontSize: '11.5px',
+        fontSize: '12px',
         color: COL.muted,
       });
       // seviye: çizilmiş kutucuklar (dolu sarı, boş koyu; 9 px "■□" karakterleri okunmuyordu)

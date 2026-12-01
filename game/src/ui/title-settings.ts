@@ -8,6 +8,8 @@ import { Save } from '../systems/save';
 import { openSettings } from './settings-panel';
 import { Access, exportSave, importSave } from './access';
 import { Perf, applyFps } from '../platform/perf';
+import { holdLabel, holdStep } from './hold-pick';
+import { sideLabel } from './ulti-place';
 import type { SettingRow } from './settings-panel';
 
 /** Ses sekmesi: aç/kapa, müzik ve efekt düzeyi (5 adım), titreşim. Başlık Ayarlar'ı ve oyun içi mola paneli. */
@@ -73,11 +75,38 @@ export function ultiAutoRow(tab: string): SettingRow {
   };
 }
 
+/** Ulti düğmesi tarafı (Cenk 2026-12-01): Sol (varsayılan, sol başparmak) / Sağ (solaklar). Anında etkili. */
+export function ultiSideRow(tab: string): SettingRow {
+  const flip = () => (Access.ultiSide = Access.ultiSide === 'L' ? 'R' : 'L');
+  return {
+    tab,
+    label: 'Ulti düğmesi',
+    step: { get: () => sideLabel(Access.ultiSide), prev: flip, next: flip },
+  };
+}
+
+/**
+ * Kart seçimi (docs/ux/2026-12-01-cenk-feedback.md §c): dokunmatikte terfi kartını basılı tutma süresi.
+ * Dokun (hemen) · Kısa 0,5 · Normal 0,8 (varsayılan) · Uzun 1,5 · Çok uzun 2,5 sn. Başlıkta ve molada Erişim sekmesi.
+ */
+export function holdRow(tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Kart seçimi',
+    hint: 'dokunmatik',
+    step: {
+      get: () => holdLabel(Access.hold),
+      prev: () => (Access.hold = holdStep(Access.hold, -1)),
+      next: () => (Access.hold = holdStep(Access.hold, 1)),
+    },
+  };
+}
+
 /**
  * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
- * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, pil tasarrufu
+ * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
- * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog
+ * - Erişim: büyük yazı, ekran sarsıntısı, kart seçimi (basılı tutma), metrobüs eğitimi, prolog
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
 export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
@@ -108,6 +137,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         onTap: () => (RideSettings.on = !RideSettings.on),
       },
       ultiAutoRow('Oyun'),
+      ultiSideRow('Oyun'),
       perfRow(scene, 'Oyun'),
       {
         tab: 'Erişim',
@@ -122,6 +152,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         on: () => Access.shake,
         onTap: () => (Access.shake = !Access.shake),
       },
+      holdRow('Erişim'),
       {
         tab: 'Erişim',
         icon: 'yol',

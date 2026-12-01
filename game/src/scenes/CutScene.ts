@@ -130,7 +130,7 @@ export class CutScene extends Phaser.Scene {
     const bw = Math.min(420, W - 32),
       left = W / 2 - bw / 2,
       y0 = top + CH * sc + 14;
-    this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '15px', color: COL.postit });
+    this.meta = this.add.text(left, y0, '', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.postit });
     // okunabilirlik (Cenk): gövde 17 px, geniş satır aralığı; alıntı düz (eğik değil) ve kalın
     this.body = this.add.text(left, y0 + 26, '', {
       fontFamily: FONT_BODY,
@@ -143,7 +143,7 @@ export class CutScene extends Phaser.Scene {
     this.quote = this.add.text(left + 14, y0 + 26, '', {
       fontFamily: FONT_BODY,
       fontSize: Access.fs(17),
-      fontStyle: '700',
+      fontStyle: '800',
       color: '#ffd98a',
       lineSpacing: 6,
       wordWrap: { width: bw - 14 },
@@ -156,7 +156,7 @@ export class CutScene extends Phaser.Scene {
       .text(W - 16, 14 + sa.top, 'Geç ›', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
-        fontStyle: '700',
+        fontStyle: '800',
         color: '#b9b3d0',
       })
       .setOrigin(1, 0)
