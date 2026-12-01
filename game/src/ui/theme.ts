@@ -15,7 +15,7 @@ export const COL = {
   alarm: '#ff5d73',
 };
 /**
- * Pixel yazı: harfler Pixelify Sans, rakamlar ve ":" Tiny5 ("OF Rakam", main.ts'te unicode-range ile yalnız 0–9 ve ":").
+ * Pixel yazı: harfler Pixelify Sans, rakamlar, ":" ve "₺" Tiny5 ("OF Rakam", main.ts'te unicode-range ile yalnız 0–9, ":" ve ₺).
  * Denetim 2026-11-30: Pixelify'da 5 ile S, 2 ile Z birebir aynı ("07:0S", "₺S20"); saat/prim/sayaç okunmuyordu.
  */
 export const FONT_PIX = '"OF Rakam", "Pixelify Sans", monospace';

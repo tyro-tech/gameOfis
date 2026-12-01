@@ -144,8 +144,8 @@ export class ShopScene extends Phaser.Scene {
       const bb = frame(this, bx, y + (RH - 6) / 2, bw, Math.min(34, RH - 14), can ? 'btn' : 'btn2');
       const bt = this.add
         .text(bx, y + (RH - 6) / 2, max ? 'TAMAM' : `₺${cost}`, {
-          fontFamily: FONT_BODY,
-          fontSize: '13px',
+          fontFamily: max ? FONT_BODY : FONT_PIX, // fiyat: ₺ ve rakamlar Tiny5 (main.ts "OF Rakam")
+          fontSize: max ? '13px' : '16px',
           fontStyle: '800',
           color: can ? COL.paperInk : COL.muted,
         })

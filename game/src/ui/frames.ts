@@ -114,3 +114,25 @@ export function vignetteTexture(scene: Phaser.Scene) {
   }
   return key;
 }
+
+/**
+ * Yumuşak ışık lekesi (radyal, beyaz → saydam, 32×32); renk tint ile verilir. Monitör ışığı (systems/office.ts) ve
+ * silah/efekt ışığı (systems/glow.ts) aynı dokuyu paylaşır: additive, shader/preFX yok.
+ */
+export function glowTexture(scene: Phaser.Scene) {
+  const key = 'fx_glow';
+  if (!scene.textures.exists(key)) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const g = cv.getContext('2d')!,
+      gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.45, 'rgba(255,255,255,0.35)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    scene.textures.addCanvas(key, cv);
+    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+  return key;
+}

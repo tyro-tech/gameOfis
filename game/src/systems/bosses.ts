@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { ED } from '../data';
+import { BOSSC, ED } from '../data';
 import { pace } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { shakeCss } from '../platform/screen';
@@ -163,6 +163,7 @@ export const M55_MAX = 35;
 export function spawnBoss(s: GameScene, type: string, time: string, quote: string) {
   const e = s.spawnRing(type);
   s.slowmo = 1.6;
+  s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
   s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');

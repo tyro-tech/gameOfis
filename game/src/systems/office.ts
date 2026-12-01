@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { glowTexture } from '../ui/frames';
 
 /**
  * Ofis zemini ve dekoru — prototipteki drawFloor()/officeProps() ile aynı yerleşim (hash'e bağlı, deterministik).
@@ -78,6 +79,8 @@ export class Office {
   private cells = new Map<string, Phaser.GameObjects.Image[]>();
   private racks: Phaser.GameObjects.Image[] = [];
   private key = '';
+  /** fazla mesai karanlığı (GameScene.setOvertimeDark): monitör ışıkları karanlık katmanın üstüne çıkar */
+  private night: { depth: number } | null = null;
 
   constructor(private scene: Phaser.Scene) {
     this.floor = scene.add.graphics().setDepth(-1e6);
@@ -170,13 +173,15 @@ export class Office {
         for (const [k, x, y] of officeProps(i, j))
           if (k === 'pdesk')
             imgs.push(
-              this.scene.add
-                .image(x, y - 17, glowTexture(this.scene))
-                .setDisplaySize(64, 34)
-                .setTint(0x4fd3ff)
-                .setAlpha(0.32)
-                .setBlendMode(Phaser.BlendModes.ADD)
-                .setDepth(-9e5 + y * 0.01 + 0.001),
+              this.light(
+                this.scene.add
+                  .image(x, y - 17, glowTexture(this.scene))
+                  .setDisplaySize(64, 34)
+                  .setTint(0x4fd3ff)
+                  .setBlendMode(Phaser.BlendModes.ADD)
+                  .setData('d0', -9e5 + y * 0.01 + 0.001)
+                  .setName('light'),
+              ),
             );
         this.cells.set(id, imgs);
       }
@@ -187,23 +192,17 @@ export class Office {
       }
     this.racks = [...this.cells.values()].flat().filter((m) => m.frame.name.startsWith('prack'));
   }
-}
 
-/** Yumuşak ışık lekesi (radyal, beyaz → saydam); renk tint ile verilir. */
-function glowTexture(scene: Phaser.Scene) {
-  const key = 'fx_glow';
-  if (!scene.textures.exists(key)) {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 32;
-    const g = cv.getContext('2d')!,
-      gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.45, 'rgba(255,255,255,0.35)');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 32, 32);
-    scene.textures.addCanvas(key, cv);
-    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  /** Monitör ışığının gece/gündüz hali: gündüz masanın hemen üstünde, gece karanlık katmanın üstünde ve parlak. */
+  private light(m: Phaser.GameObjects.Image) {
+    return m
+      .setDepth(this.night ? this.night.depth : (m.getData('d0') as number))
+      .setAlpha(this.night ? 0.55 : 0.32);
   }
-  return key;
+  /** Fazla mesai karanlığı: `depth` karanlık katmanın üstü; null = gündüz. */
+  setNight(n: { depth: number } | null) {
+    if ((this.night?.depth ?? null) === (n?.depth ?? null)) return;
+    this.night = n;
+    for (const imgs of this.cells.values()) for (const m of imgs) if (m.name === 'light') this.light(m);
+  }
 }

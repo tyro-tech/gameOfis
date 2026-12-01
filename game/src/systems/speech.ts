@@ -1,11 +1,12 @@
 import { DIALOG, QUIP, REPLY } from '../data';
+import { plain } from './markup';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { ctxTags, pickCtx } from './speech-ctx';
 import { replyChance } from './dossier';
 
 /** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
 export function readTime(text: string, boss = false) {
-  const words = text.trim().split(/\s+/).length;
+  const words = plain(text).trim().split(/\s+/).length; // vurgu işaretleri sayılmaz (systems/markup.ts)
   return Math.min(4, Math.max(1.8, 1.2 + 0.3 * words)) + (boss ? 0.4 : 0);
 }
 

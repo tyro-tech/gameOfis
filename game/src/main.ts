@@ -11,6 +11,7 @@ import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import '@fontsource/rubik/800.css';
 import rakamUrl from '@fontsource/tiny5/files/tiny5-latin-400-normal.woff2?url';
+import rakamExtUrl from '@fontsource/tiny5/files/tiny5-latin-ext-400-normal.woff2?url';
 import pixUrl from '@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -33,10 +34,14 @@ Crash.install();
 // "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" Tiny5'ten (Pixelify'da 5=S, 2=Z). Kalın (700)
 // istekte C/Ç de normal Pixelify'dan gelir: kalın Pixelify'da C kapanıp O okunuyordu ("IOE LATTE").
 // Kapsamadığı karakterler sıradaki aileye, Pixelify Sans'a düşer.
-const RAKAM = 'U+0030-003A';
+// ₺ (U+20BA) Pixelify'da yok, sistem fontuna düşüyordu ("+₺520"): Tiny5'in latin-ext dosyasından (Ar-Ge T2 §7).
+const RAKAM = 'U+0030-003A',
+  TL = 'U+20BA';
 for (const f of [
   new FontFace('OF Rakam', `url(${rakamUrl})`, { unicodeRange: RAKAM, weight: '400' }),
   new FontFace('OF Rakam', `url(${rakamUrl})`, { unicodeRange: RAKAM, weight: '700' }),
+  new FontFace('OF Rakam', `url(${rakamExtUrl})`, { unicodeRange: TL, weight: '400' }),
+  new FontFace('OF Rakam', `url(${rakamExtUrl})`, { unicodeRange: TL, weight: '700' }),
   new FontFace('OF Rakam', `url(${pixUrl})`, { unicodeRange: 'U+0043, U+00C7', weight: '700' }),
 ])
   document.fonts?.add(f);

@@ -19,7 +19,18 @@ export type Sfx =
   | 'zap'
   | 'laser'
   | 'win'
-  | 'lose';
+  | 'lose'
+  /** damga: terfi kartı "ONAY", evrim töreni "ONAYLANDI" (dosyası yoksa osilatör) */
+  | 'stamp';
+
+/** Efekt seçenekleri. `vary`: ± sent rastgele perde (vuruşlar tek düze çalmasın; kozmetik, Math.random serbest). */
+export interface SfxOpts {
+  vary?: number;
+}
+/** ± `vary` sent içinde rastgele perde (r ∈ [0,1)). Saf; birim testli. */
+export function varyCents(vary: number, r: number) {
+  return Math.round((r * 2 - 1) * vary);
+}
 
 /** Müzik için oyunun anlık durumu (GameScene her karede verir). */
 export interface MusicState {
@@ -44,6 +55,7 @@ const LIMIT: Partial<Record<Sfx, number>> = {
   boom: 0.08,
   pickup: 0.1,
   swing: 0.12,
+  stamp: 0.08,
 };
 /**
  * Ses dosyaları: `src/assets/audio/<ad>.{wav,mp3,m4a,ogg}` varsa o çalınır, yoksa aşağıdaki osilatör sesi.
@@ -294,7 +306,7 @@ class AudioEngine {
     o.stop(t0 + d + 0.02);
   }
 
-  sfx(n: Sfx) {
+  sfx(n: Sfx, o?: SfxOpts) {
     if (!this.ready()) {
       // uyku dönüşü ilk efekt düşmesin: resume olunca (≤300 ms içinde) çalınır
       if (this.ac && !this.muted && !document.hidden && this.ac.state !== 'closed')
@@ -309,15 +321,18 @@ class AudioEngine {
     }
     this.played[n] = (this.played[n] ?? 0) + 1;
     if (n === 'pick') this.pc = (this.pc + 1) % 14;
+    const cents = o?.vary ? varyCents(o.vary, Math.random()) : 0;
     if (this.has(n)) {
       // puan toplarken perde art arda yükselir (osilatör sesindeki gibi)
       this.game!.sound.play(`au_${n}`, {
         volume: (VOL[n] ?? 0.5) * this.sfxVol,
-        detune: n === 'pick' ? this.pc * 70 : 0,
+        detune: (n === 'pick' ? this.pc * 70 : 0) + cents,
       });
       return;
     }
-    const T = this.tone.bind(this);
+    const k = 2 ** (cents / 1200),
+      T = (f: number, t0: number, d: number, type: OscillatorType, v: number, f2?: number) =>
+        this.tone(f * k, t0, d, type, v, f2 && f2 * k);
     switch (n) {
       case 'hit':
         T(220 + Math.random() * 80, now, 0.05, 'square', 0.02, 110);
@@ -359,6 +374,11 @@ class AudioEngine {
         break;
       case 'lose':
         [392, 330, 262, 196].forEach((f, i) => T(f, now + i * 0.14, 0.3, 'triangle', 0.07));
+        break;
+      case 'stamp':
+        // tok "küt": kısa kare dalga düşüşü + alçak gövde
+        T(180, now, 0.07, 'square', 0.05, 70);
+        T(90, now, 0.14, 'triangle', 0.09, 45);
         break;
     }
   }

@@ -10,11 +10,15 @@ import { cutQuote, cutText } from '../systems/cuts';
 import { Crash } from '../systems/crash';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { Access } from '../ui/access';
+import { RichText } from '../ui/rich-text';
+import { advance, charCosts, hasMarkup } from '../systems/markup';
 
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
  * Çizim kodu art/cutscenes.js (dondurulmuş prototipteki kopyadan ayrıldı, ADR 0011); burada aynı SP/FR biçimi sprite atlasından üretilir
  * ve 160×90 CanvasTexture'a her karede çizilir. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
+ * Vurgulu satır (systems/markup.ts: {red} {shake} {fade}, satır sonu "—") `ui/rich-text.ts` ile çizilir: soluk parça
+ * yavaş yazılır, kesilmede kısa duraklama + 1 px sarsıntı. İşaretsiz satır eski tek Text yolunda.
  */
 export interface CutData {
   list: CutPanel[];
@@ -51,6 +55,12 @@ export class CutScene extends Phaser.Scene {
   private typing = false;
   private typeAcc = 0;
   private finished = false;
+  /** vurgulu gövde/alıntı (yalnız işaretli satırda; yoksa düz Text) */
+  private rb?: RichText;
+  private rq?: RichText;
+  /** karakter başına daktilo maliyeti (ms); düz yazıda 24 ms'de 2 harf */
+  private costB: number[] = [];
+  private costQ: number[] = [];
 
   constructor() {
     super('Cut');
@@ -60,6 +70,7 @@ export class CutScene extends Phaser.Scene {
     this.i = 0;
     this.t = 0;
     this.finished = false;
+    this.rb = this.rq = undefined; // önceki oturumun nesneleri sahneyle yok edildi
   }
 
   create() {
@@ -125,6 +136,25 @@ export class CutScene extends Phaser.Scene {
     this.showPanel();
   }
 
+  /** Düz Text'in yerine aynı stil ve sarma genişliğinde vurgulu yazı. */
+  private rich(t: Phaser.GameObjects.Text) {
+    const st = t.style,
+      r = new RichText(
+        this,
+        t.x,
+        t.y,
+        {
+          fontFamily: st.fontFamily,
+          fontSize: st.fontSize,
+          fontStyle: st.fontStyle,
+          color: st.color as string,
+          lineSpacing: t.lineSpacing,
+        },
+        t.style.wordWrapWidth ?? Infinity,
+      );
+    return r; // sahne kapanınca Phaser görüntü listesiyle birlikte yok eder
+  }
+
   private panel() {
     return this.d.list[this.i];
   }
@@ -139,6 +169,13 @@ export class CutScene extends Phaser.Scene {
     this.typedQ = 0;
     this.typing = true;
     this.typeAcc = 0;
+    // vurgulu satır: düz Text gizlenir, yerine parça parça RichText (aynı stil, aynı sarma genişliği)
+    this.rb?.destroy();
+    this.rq?.destroy();
+    this.rb = hasMarkup(this.full) ? this.rich(this.body) : undefined;
+    this.rq = hasMarkup(this.fullQ) ? this.rich(this.quote) : undefined;
+    this.body.setVisible(!this.rb);
+    this.quote.setVisible(!this.rq);
     // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç); düğmenin üstüne sığmazsa yazı bir kademe küçülür
     const limit = view(this).height - 112 - insets().bottom - 14;
     let qy = 0,
@@ -147,13 +184,19 @@ export class CutScene extends Phaser.Scene {
       this.body.setFontSize(size);
       this.quote.setFontSize(size);
       this.body.setText(this.full);
-      qy = this.body.y + (this.full ? this.body.height + 14 : 0);
+      this.rb?.setFontSize(size).setText(this.full);
+      qy = this.body.y + (this.full ? (this.rb?.height ?? this.body.height) + 14 : 0);
       this.quote.setText(this.fullQ).setY(qy);
-      qh = this.fullQ ? this.quote.height : 0;
+      this.rq?.setFontSize(size).setText(this.fullQ).setPosition(this.quote.x, qy);
+      qh = this.fullQ ? (this.rq?.height ?? this.quote.height) : 0;
       if (qy + qh <= limit) break;
     }
     this.body.setText('');
     this.quote.setText('');
+    this.costB = this.rb ? charCosts(this.rb.parsed, 12) : pairCosts(this.full.length);
+    this.costQ = this.rq ? charCosts(this.rq.parsed, 12) : pairCosts(this.fullQ.length);
+    this.rb?.reveal(0);
+    this.rq?.reveal(0);
     this.qbar.clear();
     if (this.fullQ) this.qbar.fillStyle(0xffd84d, 1).fillRect(this.body.x, qy + 2, 4, qh - 4);
     this.qbar.setAlpha(0);
@@ -176,10 +219,12 @@ export class CutScene extends Phaser.Scene {
   next() {
     if (this.typing) {
       this.typing = false;
-      this.typed = this.full.length;
-      this.typedQ = this.fullQ.length;
+      this.typed = this.costB.length;
+      this.typedQ = this.costQ.length;
       this.body.setText(this.full);
       this.quote.setText(this.fullQ);
+      this.rb?.reveal(Infinity);
+      this.rq?.reveal(Infinity);
       this.qbar.setAlpha(1);
       return;
     }
@@ -215,23 +260,25 @@ export class CutScene extends Phaser.Scene {
     if (this.typing) {
       this.typeAcc += ms;
       // önce gövde, sonra (kısa bir duraksamayla) alıntı
-      while (this.typeAcc >= 24 && this.typed < this.full.length) {
-        this.typeAcc -= 24;
-        this.typed += 2;
-      }
-      if (this.typed >= this.full.length && this.typeAcc >= (this.typedQ ? 24 : 260)) {
-        while (this.typeAcc >= 24 && this.typedQ < this.fullQ.length) {
-          this.typeAcc -= 24;
-          this.typedQ += 2;
-        }
-      }
-      this.body.setText(this.full.slice(0, this.typed));
+      const b0 = this.typed,
+        q0 = this.typedQ;
+      ({ typed: this.typed, acc: this.typeAcc } = advance(this.costB, this.typed, this.typeAcc));
+      if (this.typed >= this.costB.length && (this.typedQ || this.typeAcc >= 260))
+        ({ typed: this.typedQ, acc: this.typeAcc } = advance(this.costQ, this.typedQ, this.typeAcc));
+      // satır sonu "—": daktilo yarıda kesilmiş gibi kısa sarsıntı (duraklama maliyette)
+      if (this.rb?.parsed.cuts.some((c) => c >= b0 && c < this.typed)) this.rb.jolt();
+      if (this.rq?.parsed.cuts.some((c) => c >= q0 && c < this.typedQ)) this.rq.jolt();
+      if (this.rb) this.rb.reveal(this.typed);
+      else this.body.setText(this.full.slice(0, this.typed));
       if (this.typedQ > 0) {
         this.qbar.setAlpha(1);
-        this.quote.setText(this.fullQ.slice(0, this.typedQ));
+        if (this.rq) this.rq.reveal(this.typedQ);
+        else this.quote.setText(this.fullQ.slice(0, this.typedQ));
       }
-      if (this.typed >= this.full.length && this.typedQ >= this.fullQ.length) this.typing = false;
+      if (this.typed >= this.costB.length && this.typedQ >= this.costQ.length) this.typing = false;
     }
+    this.rb?.tick(dt);
+    this.rq?.tick(dt);
     const c = this.panel();
     if (!c) return;
     this.drawPanel(c, this.t);
@@ -251,6 +298,11 @@ export class CutScene extends Phaser.Scene {
     g.fillRect(0, 87, CW, 3);
     this.tex.refresh();
   }
+}
+
+/** Düz yazı daktilosu: 24 ms'de 2 harf (ilk harf 24 ms, ikincisi onunla birlikte). */
+function pairCosts(n: number) {
+  return Array.from({ length: n }, (_, i) => (i % 2 ? 0 : 24));
 }
 
 /** Prototipteki SP/FR biçimi ({n, k} tuvalleri) sprite atlasından, tembel ve önbellekli. */

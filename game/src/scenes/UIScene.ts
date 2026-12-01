@@ -13,6 +13,8 @@ import type { Twist } from '../data';
 import { goMorning, toTitle } from '../systems/flow';
 import { EVO_LV } from '../systems/progression';
 import { iconImage } from '../ui/icons';
+import { RichText } from '../ui/rich-text';
+import { hasMarkup } from '../systems/markup';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onConfirm } from '../ui/keys';
 
@@ -99,6 +101,8 @@ export class UIScene extends Phaser.Scene {
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
   private ovG!: Phaser.GameObjects.Graphics;
   private bubbleTexts: Phaser.GameObjects.Text[] = [];
+  /** vurgulu balonlar (systems/markup.ts işaretli satır): balon nesnesi başına parça parça yazı */
+  private richOf = new Map<object, RichText>();
   /** hasar sayıları: her sayı kendi yazısını korur (havuz sıra numarasıyla eşleşince her silinmede hepsi yeniden çiziliyordu) */
   private floatOf = new Map<FloatData, Phaser.GameObjects.Text>();
   private floatFree: Phaser.GameObjects.Text[] = [];
@@ -120,6 +124,7 @@ export class UIScene extends Phaser.Scene {
     // (Eğitim → prolog → mesai geçişinde eski balon yazısına setText → hata → Phaser döngüsü durup oyun donuyordu.)
     this.bossUi = new Map();
     this.bubbleTexts = [];
+    this.richOf = new Map();
     this.floatOf = new Map();
     this.floatFree = [];
     this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
@@ -139,6 +144,25 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0)
       .setDisplaySize(W, view(this).height)
       .setDepth(-19);
+    // boss girişi / evresi: kısa tam ekran renk flaşı (GameScene.flash); evrim töreni: "ONAYLANDI" damgası
+    const flashR = this.add
+      .rectangle(0, 0, W, view(this).height, 0xffffff, 1)
+      .setOrigin(0)
+      .setAlpha(0)
+      .setDepth(-18)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    const onFlash = (c: string) => {
+      this.tweens.killTweensOf(flashR);
+      flashR.setFillStyle(parseInt(c.slice(1), 16), 1).setAlpha(0.32);
+      this.tweens.add({ targets: flashR, alpha: 0, duration: 260, ease: 'Quad.Out' });
+    };
+    const onCeremony = (label: string) => this.ceremonyStamp(label);
+    this.g.events.on('flash', onFlash);
+    this.g.events.on('ceremony', onCeremony);
+    this.events.once('shutdown', () => {
+      this.g.events.off('flash', onFlash);
+      this.g.events.off('ceremony', onCeremony);
+    });
     // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
     this.add.rectangle(0, 0, W, HUD_H + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
     this.add.rectangle(0, HUD_H + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
@@ -854,13 +878,33 @@ export class UIScene extends Phaser.Scene {
         yHead = Math.round((Math.round(b.e.y) - b.top - wv.y) * z) - 8;
       // HUD'un altında kalan düşman lafını gösterme (üst üste binip saati/HUD'u kapatıyordu);
       // kahraman, boss ve Murat Bey her zaman görünür, HUD'un hemen altına iner
+      // vurgulu satır ({red}/{shake}/{fade}, sonda "—"): düz yazı gizli, parça parça RichText
+      let rich = this.richOf.get(b);
+      if (!rich && hasMarkup(b.text)) {
+        rich = new RichText(
+          this,
+          0,
+          0,
+          { fontFamily: FONT_BODY, fontSize: Access.fs(11), fontStyle: '600', color: ink },
+          Infinity,
+          b.style === 'boss' ? '#5a0010' : '#c0182f',
+        )
+          .setText(b.text)
+          .setDepth(-1);
+        if (rich.parsed.cuts.length) rich.jolt(0.25); // lafı yarıda kesildi
+        this.richOf.set(b, rich);
+      }
       if (b.style === 'enemy' && yHead - 20 < this.hudBottom) {
         t.setVisible(false);
+        rich?.setVisible(false);
         continue;
       }
-      if (t.text !== b.text) t.setText(b.text);
-      color(t, ink).setVisible(true);
-      const w = Math.round(t.width + 14),
+      if (rich) t.setVisible(false);
+      else {
+        if (t.text !== b.text) t.setText(b.text);
+        color(t, ink).setVisible(true);
+      }
+      const w = Math.round((rich ? rich.width : t.width) + 14),
         h = 20,
         bx = Math.max(4, Math.min(W - w - 4, x - w / 2)),
         by = Math.max(this.hudBottom, yHead - h),
@@ -868,9 +912,23 @@ export class UIScene extends Phaser.Scene {
       o.fillStyle(bg, a).fillRoundedRect(bx, by, w, h, 8);
       const tx = Math.max(bx + 8, Math.min(bx + w - 8, x));
       if (by === yHead - h) o.fillTriangle(tx - 5, by + h - 1, tx, by + h + 6, tx + 5, by + h - 1);
-      t.setPosition(Math.round(bx + w / 2), by + h / 2 + 1).setAlpha(a);
+      if (rich) {
+        rich
+          .setPosition(Math.round(bx + 7), Math.round(by + h / 2 + 1 - rich.height / 2))
+          .setAlpha(a)
+          .setVisible(true)
+          .tick(this.game.loop.delta / 1000);
+      } else t.setPosition(Math.round(bx + w / 2), by + h / 2 + 1).setAlpha(a);
     }
     for (; bi < this.bubbleTexts.length; bi++) this.bubbleTexts[bi].setVisible(false);
+    if (this.richOf.size) {
+      const live = new Set<object>(g.bubbles);
+      for (const [b, r] of this.richOf)
+        if (!live.has(b)) {
+          r.destroy();
+          this.richOf.delete(b);
+        }
+    }
     // biten sayıların yazısı havuza döner
     if (this.floatOf.size) {
       const live = new Set(g.floats);
@@ -1182,6 +1240,11 @@ export class UIScene extends Phaser.Scene {
       col = 0xff3b4e;
       a = 0.06;
     }
+    // ağır çekim (boss girişi, evrim töreni; ileride ulti): soğuk mavi-gri renk dili (Ar-Ge T2 kart 6)
+    if (this.g.slowmo > 0) {
+      col = 0x7d93b8;
+      a = Math.max(a, 0.2 * Math.min(1, this.g.slowmo / 0.15));
+    }
     m.setFillStyle(col, a);
   }
   /**
@@ -1262,6 +1325,52 @@ export class UIScene extends Phaser.Scene {
       ? { icon: '🏖️', name: 'Yıllık İzin', tag: '', desc: 'Canın tamamen dolar.', color: 0x5be0a3 }
       : { icon: '🥯', name: 'Simit Molası', tag: '', desc: '40 can yenilenir.', color: 0x5be0a3 };
   }
+  /**
+   * Evrak damgası (Sicil/İK dili): kırmızı mürekkep, çift çerçeve, eğik. Merkez orijinli Container döner.
+   * Metin kalıp kelime (ONAY / ONAYLANDI: oyunda onay zinciri dili), yeni mizah satırı değil.
+   */
+  private stampMark(label: string, size: number) {
+    const ink = 0xd63a52,
+      t = this.add
+        .text(0, 0, label, {
+          fontFamily: FONT_PIX,
+          fontSize: `${size}px`,
+          fontStyle: '700',
+          color: '#d63a52',
+          stroke: '#f4f0e6',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setLetterSpacing(2),
+      px = Math.round(size * 0.4),
+      py = Math.round(size * 0.2),
+      w = t.width + px * 2,
+      h = t.height + py * 2,
+      g = this.add.graphics();
+    g.lineStyle(Math.max(2, Math.round(size / 9)), ink, 1).strokeRect(-w / 2, -h / 2, w, h);
+    g.lineStyle(1, ink, 0.8).strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
+    return this.add.container(0, 0, [g, t]).setAngle(-12);
+  }
+  /** Evrim töreni: ekranın ortasına (kahraman) büyük damga çakılır, kısa kalır, söner. */
+  private ceremonyStamp(label: string) {
+    const { width: W, height: H } = view(this),
+      m = this.stampMark(label, 34)
+        .setPosition(W / 2, Math.round(H * 0.62)) // kahramanın altında: evrim repliği balonunu örtmesin
+        .setDepth(4)
+        .setAlpha(0)
+        .setScale(2.6);
+    this.tweens.add({
+      targets: m,
+      scale: 1,
+      alpha: 1,
+      duration: 140,
+      ease: 'Quad.In',
+      onComplete: () => {
+        shakeCss(this.g.cameras.main, 120, 2);
+        this.tweens.add({ targets: m, alpha: 0, delay: 750, duration: 280, onComplete: () => m.destroy() });
+      },
+    });
+  }
   private showCards(opts: Option[]) {
     const { width: W, height: H } = view(this);
     this.cards?.destroy();
@@ -1320,6 +1429,38 @@ export class UIScene extends Phaser.Scene {
     }
     const cw = Math.min(380, W - 32),
       y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80) + (firstTip ? 36 : 0));
+    // dokunma/hover: kart 2,5° eğilir + hafif büyür (tek kısa tween); seçilince "ONAY" damgası çakılır, sonra seçim
+    // (Ar-Ge T2 kart 8). Evrim kartında damga dünyada (GameScene.evoCeremony "ONAYLANDI").
+    const cardsC: Phaser.GameObjects.Container[] = [],
+      lifts: ((on: boolean) => void)[] = [];
+    let stamping = false;
+    const pickCard = (i: number) => {
+      const o = opts[i],
+        card = cardsC[i];
+      if (!o || !card || stamping || !c.active || !this.g.choosing) return;
+      if (o.kind === 'evo') return this.g.choose(o);
+      lifts.forEach((f, k) => f(k === i));
+      stamping = true;
+      const m = this.stampMark('ONAY', 22)
+        .setPosition(cw / 2 - 64, 6)
+        .setAlpha(0)
+        .setScale(2.2);
+      card.add(m);
+      this.tweens.add({
+        targets: m,
+        scale: 1,
+        alpha: 1,
+        duration: 110,
+        ease: 'Quad.In',
+        onComplete: () => {
+          Audio.sfx('stamp');
+          Haptic.select();
+          this.time.delayedCall(230, () => {
+            if (c.active && this.g.choosing) this.g.choose(o);
+          });
+        },
+      });
+    };
     opts.forEach((o, i) => {
       const y = y0 + i * 96;
       const info = this.cardInfo(o);
@@ -1353,16 +1494,31 @@ export class UIScene extends Phaser.Scene {
       ]);
       card.setAlpha(0).setY(y + 16);
       this.tweens.add({ targets: card, alpha: 1, y, duration: 260, delay: i * 60, ease: 'Back.Out' });
-      bg.setInteractive({ useHandCursor: true }).on('pointerup', () => {
-        this.g.choose(o);
-      });
-      // PC: oklarla gez, Enter ile seç; odaklı kart hafif öne çıkar
-      focusable(this, bg, () => this.g.choose(o), {
+      let liftTw: Phaser.Tweens.Tween | undefined,
+        lifted = false;
+      const lift = (on: boolean) => {
+        if (on === lifted || (stamping && !on)) return;
+        lifted = on;
+        liftTw?.stop();
+        liftTw = this.tweens.add({
+          targets: card,
+          angle: on ? (i % 2 ? 2.5 : -2.5) : 0,
+          scale: on ? 1.04 : 1,
+          duration: 90,
+          ease: 'Quad.Out',
+        });
+      };
+      cardsC.push(card);
+      lifts.push(lift);
+      bg.setInteractive({ useHandCursor: true })
+        .on('pointerover', () => lift(true))
+        .on('pointerdown', () => lift(true))
+        .on('pointerout', () => lift(false))
+        .on('pointerup', () => pickCard(i));
+      // PC: oklarla gez, Enter ile seç; odaklı kart eğilip öne çıkar
+      focusable(this, bg, () => pickCard(i), {
         box: bg,
-        onFocus: () => {
-          for (const x of c.list) if (x instanceof Phaser.GameObjects.Container && x !== card) x.setScale(1);
-          card.setScale(1.03);
-        },
+        onFocus: () => lifts.forEach((f, k) => f(k === i)),
       });
       c.add(card);
     });
@@ -1371,7 +1527,7 @@ export class UIScene extends Phaser.Scene {
     if (kb) {
       const pick = (e: KeyboardEvent) => {
         const i = '123'.indexOf(e.key);
-        if (i >= 0 && opts[i] && c.active && !e.repeat) this.g.choose(opts[i]);
+        if (i >= 0 && opts[i] && c.active && !e.repeat) pickCard(i);
       };
       kb.on('keydown', pick);
       c.once('destroy', () => kb.off('keydown', pick));
@@ -1389,9 +1545,9 @@ export class UIScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setInteractive({ useHandCursor: true })
-        .on('pointerup', () => this.g.reroll());
+        .on('pointerup', () => !stamping && this.g.reroll());
       c.add(rb);
-      focusable(this, rb, () => this.g.reroll());
+      focusable(this, rb, () => !stamping && this.g.reroll());
       // emoji yerine pixel ikon (ui/icons.ts reroll)
       c.add(iconImage(this, 'reroll', rb.x - rb.width / 2 - 14, rb.y, 18, ''));
     }
@@ -1733,8 +1889,8 @@ export class UIScene extends Phaser.Scene {
       );
     put(
       this.add.text(left, 0, `Kasa: ₺${Save.data.gold.toLocaleString('tr')}`, {
-        fontFamily: FONT_BODY,
-        fontSize: '12px',
+        fontFamily: FONT_PIX, // ₺ ve rakamlar Tiny5 (main.ts "OF Rakam")
+        fontSize: '13px',
         fontStyle: '700',
         color: ink,
       }),

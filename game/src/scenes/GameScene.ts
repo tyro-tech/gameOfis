@@ -42,6 +42,8 @@ import {
 } from '../systems/agenda';
 import { rollOptions, applyChoice, type Option } from '../systems/progression';
 import { Shatter } from '../systems/shatter';
+import { Debris } from '../systems/debris';
+import { GlowPool } from '../systems/glow';
 import {
   updateShots,
   updateBeams,
@@ -99,6 +101,13 @@ export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
 /** düşman tavanı: normal dalga / boss çağrıları dahil mutlak üst sınır */
 /** denge karşılaştırması: `?nomom` momentumu kapatır (tools/balance.mjs NOMOM=1) */
 const NOMOM = typeof location !== 'undefined' && /[?&]nomom\b/.test(location.search);
+/** `?overtime`: fazla mesai karanlığını baştan aç (görsel test kancası; GameScene.setOvertimeDark) */
+const OVERTIME_HOOK = typeof location !== 'undefined' && /[?&]overtime\b/.test(location.search);
+/** Evrim töreni: kart seçilince dünyanın ağır çekim süresi (sn, ×0,3; Ar-Ge T2 kart 5c, CEO "~0,5 sn") */
+const EVO_SLOWMO = 0.5;
+/** Işık/karanlık katmanları (dünya derinliği): fxLayer 1e6, lash 1e6+1 → karanlık → ışıklar en üstte */
+const DARK_D = 1e6 + 1.5,
+  GLOW_D = 1e6 + 2;
 export const WAVE_CAP = 220,
   EN_CAP = 260;
 export interface Enemy {
@@ -206,7 +215,7 @@ export interface Player {
   freeze: number;
 }
 export interface Fx {
-  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop';
+  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst';
   x: number;
   y: number;
   R?: number;
@@ -372,6 +381,14 @@ export class GameScene extends Phaser.Scene {
   fx: Fx[] = [];
   /** ölüm piksel dağılması (kozmetik, systems/shatter.ts) */
   shatter = new Shatter();
+  /** yerde kalan kâğıt/leke (kozmetik, systems/debris.ts) */
+  debris = new Debris();
+  /** silah/efekt ışığı havuzu (systems/glow.ts) */
+  private glow!: GlowPool;
+  /** fazla mesai karanlığı: hedef (setOvertimeDark) ve yumuşak geçişli düzey 0–1 */
+  private darkOn = false;
+  dark = 0;
+  private darkRect?: Phaser.GameObjects.Rectangle;
   /** son karenin gerçek süresi (sn); dünya donukken 0 (kozmetik efektler için) */
   private frameDt = 0;
   grid = new Map<number, Enemy[]>();
@@ -571,6 +588,11 @@ export class GameScene extends Phaser.Scene {
     }
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
+    this.glow = new GlowPool(this, GLOW_D);
+    this.darkOn = OVERTIME_HOOK;
+    this.dark = OVERTIME_HOOK ? 1 : 0;
+    this.darkRect = undefined;
+    this.debris.clear();
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
     this.cameras.main.startFollow(this.ps, true, 1, 1);
     this.fitZoom();
@@ -932,6 +954,7 @@ export class GameScene extends Phaser.Scene {
         if (gm) {
           this.overtime = 60;
           this.t = Math.min(this.t, 899.4);
+          this.setOvertimeDark(true); // hikâye anı: 18:00 oldu, GM çıkmadı → ışıklar iner
           this.banner('GENEL MÜDÜR HÂLÂ OFİSTE', 'Kimse çıkamaz.');
           return;
         }
@@ -1090,8 +1113,11 @@ export class GameScene extends Phaser.Scene {
       d *= armor;
       if (this.rng.next() < 0.05) this.floatText(e.x, e.y - 30, 'TORPİL', '#e6b422');
     }
+    const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.08;
+    // boss evresi değişti (canın yarısı: Bedo öfkelenir, GM halka atar…): kısa renk flaşı (kozmetik)
+    if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
     if (!e.boss && !e.line && !e.seg && (kx || ky)) {
       const L = Math.hypot(kx, ky) || 1;
       e.kbx += (kx / L) * 60;
@@ -1106,7 +1132,7 @@ export class GameScene extends Phaser.Scene {
         crit ? 1.45 : d >= 30 ? 1.25 : 1, // büyük vuruş büyük sayı
       );
     this.stats[wid] = (this.stats[wid] || 0) + d;
-    Audio.sfx('hit');
+    Audio.sfx('hit', { vary: 150 }); // ± yarım ton: art arda vuruşlar tek düze çalmasın
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
   }
   /** Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60. */
@@ -1169,6 +1195,7 @@ export class GameScene extends Phaser.Scene {
     // ölüm: karton gibi yana devrilmek yerine pikseller dağılıp yere düşer (Cenk 2026-11-30)
     e.spr.clearTint(); // vuruş parlaması parçalara geçmesin (beyaz siluet hatası)
     this.shatter.burst(e.spr, !!e.boss);
+    if (!e.seg) this.debris.drop(e.x, e.y, !!e.boss); // yerde birkaç saniye kâğıt/leke
     e.spr.destroy();
   }
   addGem(x: number, y: number, v: number) {
@@ -1239,6 +1266,11 @@ export class GameScene extends Phaser.Scene {
       this.hitStop > 0 || this.choosing || this.cutting || this.paused || this.over
         ? 0
         : Math.min(0.05, ms / 1000);
+    // fazla mesai karanlığı ~0,7 sn'de iner/kalkar (gerçek zaman; kozmetik)
+    const dk = (this.darkOn ? 1 : 0) - this.dark;
+    if (dk)
+      this.dark =
+        Math.abs(dk) < 0.01 ? +this.darkOn : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms / 700);
     this.render();
     Audio.music({
       playing: !this.over && !this.cutting && !this.paused && !this.manual,
@@ -1749,6 +1781,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(p.y)
       .setAlpha(p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1);
     this.drawFx();
+    this.drawLights();
     if (this.tut) drawBus(this, this.tut);
     else this.office?.update(this.time.now);
   }
@@ -1828,7 +1861,8 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
       for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, 1, 1);
     }
-    // ölen düşmanların pikselleri: saçılır, yere düşer, söner (zemin katmanında)
+    // yerde kalan kâğıt/leke (en altta), sonra ölen düşmanların pikselleri: saçılır, yere düşer, söner
+    this.debris.draw(g, this.manual ? 1 / 60 : this.frameDt);
     this.shatter.draw(g, this.manual ? 1 / 60 : this.frameDt);
     g = this.fxLayer;
     g.clear();
@@ -1928,6 +1962,87 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Işık katmanı (Ar-Ge T2 kart 6): kahramanın ışık havuzu (normalde çok hafif, karanlıkta belirgin), efekt ve
+   * silah parıltıları (additive, tek doku, havuzlu; systems/glow.ts) ve fazla mesai karanlığı.
+   */
+  private drawLights() {
+    const p = this.p,
+      gp = this.glow,
+      d = this.dark;
+    if (!gp) return;
+    // karanlık: dünya görüş alanını kaplayan koyu lacivert; ışıklar (havuz + monitörler) üstünde kalır
+    if (d > 0.01) {
+      const wv = this.cameras.main.worldView;
+      this.darkRect ??= this.add.rectangle(0, 0, 1, 1, 0x070a1c).setOrigin(0).setDepth(DARK_D);
+      this.darkRect
+        .setPosition(wv.x - 64, wv.y - 64)
+        .setScale(wv.width + 128, wv.height + 128)
+        .setAlpha(0.62 * d)
+        .setVisible(true);
+    } else this.darkRect?.setVisible(false);
+    this.office?.setNight(d > 0.3 ? { depth: GLOW_D } : null);
+    gp.begin();
+    // kahraman: sıcak ışık havuzu
+    gp.add(p.x, p.y - 8, 60 + 50 * d, 0xfff0c8, 0.05 + 0.4 * d);
+    // efektler (önce tören, sonra halkalar)
+    for (const f of this.fx) {
+      const u = Math.min(1, f.t / f.T),
+        a = 1 - u,
+        R = f.R ?? 0;
+      if (f.k === 'burst') {
+        // evrim töreni: turuncu ışık patlaması, büyüyüp söner
+        gp.add(f.x, f.y, R * (0.4 + 1.6 * u), 0xff9a3c, 1.1 * a);
+        gp.add(f.x, f.y, R * 0.6 * (0.5 + u), 0xffe0a0, 0.9 * a);
+      }
+    }
+    for (const f of this.fx) {
+      const u = Math.min(1, f.t / f.T),
+        a = 1 - u,
+        R = f.R ?? 0;
+      if (f.k === 'ring') gp.add(f.x, f.y, R * 2.6, f.c ?? 0xdff4ff, 0.45 * a);
+      else if (f.k === 'fring') gp.add(f.x, f.y, R * 2.4 * u, 0x9fd8b0, 0.4 * a);
+      else if (f.k === 'stamp') gp.add(f.x, f.y, R * 3, 0xff5d73, 0.35 * a);
+      else if (f.k === 'pop' && R > 20) gp.add(f.x, f.y, R * 3, 0xffd84d, 0.6 * a);
+      else if (f.k === 'chain') for (const [x, y] of f.pts ?? []) gp.add(x, y, 16, 0x5be0a3, 0.4 * a);
+    }
+    // ışınlar (lazer/projeksiyon): uç ve namlu
+    for (const b of this.beams) {
+      const al = 1 - b.t / b.T,
+        ox = p.x,
+        oy = p.y - 12;
+      gp.add(ox + Math.cos(b.a) * b.len, oy + Math.sin(b.a) * b.len, b.big ? 30 : 20, 0xff5d73, 0.7 * al);
+      gp.add(ox, oy, 14, 0xff8a9a, 0.4 * al);
+    }
+    for (const q of this.posts) gp.add(q.x, q.y, q.R * 2 * (q.t / q.T), 0x4ea3ff, 0.3 * (q.t / q.T));
+    // mermiler: küçük parıltı (havuz dolarsa bunlar düşer)
+    for (const sh of this.shots)
+      if (sh.spr?.active) gp.add(sh.spr.x, sh.spr.y, 12, sh.k === 'latte' ? 0xffe3b0 : 0xfff3b0, 0.22);
+    gp.end();
+  }
+
+  /**
+   * Fazla mesai karanlığı (Ar-Ge T2 kart 6): YALNIZ hikâye anında, her gün değil. Bugün tetikleyen: 18:00'de Genel
+   * Müdür hâlâ ofisteyse ("GENEL MÜDÜR HÂLÂ OFİSTE"). `?overtime` baştan açar (görsel test).
+   */
+  setOvertimeDark(on: boolean) {
+    this.darkOn = on;
+  }
+  /** Kısa tam ekran renk flaşı (boss girişi, boss evresi): UIScene çizer. Kozmetik. */
+  flash(color: string) {
+    this.events.emit('flash', color);
+  }
+  /** Evrim töreni: kısa ağır çekim + turuncu ışık patlaması + "ONAYLANDI" damgası (UIScene) + damga sesi. */
+  evoCeremony() {
+    const p = this.p;
+    this.slowmo = Math.max(this.slowmo, EVO_SLOWMO);
+    this.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 110, T: 0.7 });
+    this.addFx({ k: 'ring', x: p.x, y: p.y - 4, R: 40, T: 0.45, c: 0xff9a3c });
+    this.events.emit('ceremony', 'ONAYLANDI');
+    Audio.sfx('stamp');
+    Haptic.medium();
+  }
+
   // ---------- level up ----------
   openLevelUp() {
     this.choosing = true;
@@ -2018,6 +2133,7 @@ export class GameScene extends Phaser.Scene {
     if (r.evo) {
       this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
       this.speech.quip('evo', 0.5);
+      this.evoCeremony();
     } else if (o.kind === 'p') this.recompute();
     else if (o.kind === 'perk') {
       this.recompute();
