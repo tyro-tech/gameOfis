@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TWISTS } from '../data';
+import { PERSONA, TWISTS, rideOf } from '../data';
 import { applyDayEnd, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
@@ -63,6 +63,35 @@ describe('pickTwist', () => {
       expect(!t.who || t.who === 'pinar').toBe(true);
     }
     expect(TWISTS.some((t) => t.who === 'mahmut')).toBe(true);
+  });
+  it('10 personanın her birinde en az 5 özel twist, seçilebilir havuz en az 9 (arabayla gelenler dahil)', () => {
+    for (const p of Object.keys(PERSONA)) {
+      const sc = rideOf(p).sc,
+        ok = (t: (typeof TWISTS)[number]) => !t.rides || t.rides.includes(sc);
+      expect(TWISTS.filter((t) => t.who === p && ok(t)).length, p).toBeGreaterThanOrEqual(5);
+      expect(TWISTS.filter((t) => (!t.who || t.who === p) && ok(t)).length, p).toBeGreaterThanOrEqual(9);
+    }
+  });
+  it('her twist etkisi oyunda karşılığı olan bir ertesi gün etkisi (next) kullanır', () => {
+    const MODS = new Set([
+      'mudur',
+      'zam',
+      'murat',
+      'muratkus',
+      'uyku',
+      'kpss',
+      'kahve',
+      'viral',
+      'kiskanc',
+      'mecbur',
+      'nostalji',
+      'uykusuzgece',
+      'vazgecilmez',
+      'stajyer',
+      'network',
+    ]);
+    for (const t of TWISTS) if (t.next) expect(MODS.has(t.next), t.id).toBe(true);
+    expect(new Set(TWISTS.map((t) => t.id)).size).toBe(TWISTS.length);
   });
 });
 

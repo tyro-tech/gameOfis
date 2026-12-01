@@ -299,7 +299,7 @@
     "t": "Murat Bey'le on dakika hiç konuşmadan çay içtiniz. İkiniz de memnundunuz.",
     "q": "Sessizlik de bir muhabbettir.",
     "next": "murat",
-    "eff": "Yarın murat Bey döndü: çaylar iki kat."
+    "eff": "Yarın Murat Bey'in gönlü hoş: çaylar iki kat iyileştiriyor."
   },
   {
     "id": "tutanak",
@@ -339,6 +339,229 @@
     "t": "Murat Bey sana fazladan şeker koydu. Kimseye koymuyor: \"Senin hatırın başka abim.\"",
     "q": "Çaycının hatırı, terfiden zor kazanılır.",
     "next": "murat",
-    "eff": "Yarın murat Bey döndü: çaylar iki kat."
+    "eff": "Yarın Murat Bey'in gönlü hoş: çaylar iki kat iyileştiriyor."
+  },
+  {
+    "id": "kopru",
+    "sc": "traffic",
+    "meta": "18:40 · E-5",
+    "t": "{ICINDE} köprü trafiğinde 1 saat 40 dakika kaldın. Bir podcast bitti, bir sezon başladı.",
+    "q": "Ataşehir'den çıkmak, Ataşehir'e girmekten zordur.",
+    "next": "uyku",
+    "eff": "Yarın uykusuzsun: maksimum can -%10.",
+    "rides": ["traffic"]
+  },
+  {
+    "id": "radyo",
+    "sc": "traffic",
+    "meta": "18:55 · E-5",
+    "t": "{ICINDE} radyodaki trafik spikeri senin yolunu anlattı: \"Ataşehir yönü kilit.\"",
+    "q": "Haberin içinde olmak, haber olmaktan zordur.",
+    "next": "zam",
+    "eff": "Yarın herkesin morali düşük: düşmanlar %10 yavaş.",
+    "rides": ["traffic"]
+  },
+  {
+    "id": "ringlight",
+    "who": "pinar",
+    "sc": "home",
+    "meta": "21:15 · ODA",
+    "t": "\"Plazada bir günüm\" videosu çektin. En çok izlenen kısım: Murat Bey'in çay tepsisi.",
+    "q": "Ana karakter sen değilsin. Tepsi.",
+    "next": "murat",
+    "eff": "Yarın Murat Bey'in gönlü hoş: çaylar iki kat iyileştiriyor."
+  },
+  {
+    "id": "kisagorusme",
+    "who": "pinar",
+    "sc": "inbox",
+    "meta": "18:20 · PROFİL",
+    "t": "Profiline \"Açık ofisin ana karakteri\" yazdın. İK'dan mesaj geldi: \"Kısa bir görüşme?\"",
+    "q": "Kısa görüşme diye bir şey yoktur.",
+    "next": "mecbur",
+    "eff": "Yarın mecbursun: aldığın hasar -%15."
+  },
+  {
+    "id": "sendika",
+    "who": "mahmut",
+    "sc": "cay",
+    "meta": "18:15 · ÇAY OCAĞI",
+    "t": "Çay ocağında sendika kurmayı teklif ettin. Üye sayısı: sen ve Murat. Murat çekimser.",
+    "q": "Örgütlenme, ilk çekimserle başlar.",
+    "next": "nostalji",
+    "eff": "Yarın nostaljiksin: hasar +%10."
+  },
+  {
+    "id": "ajanda",
+    "who": "mahmut",
+    "sc": "home",
+    "meta": "20:30 · EV",
+    "t": "Eski ajandanı buldun. 1998: \"Zam konuşulacak.\" 2026: aynı not, aynı el yazısı.",
+    "q": "Bazı gündem maddeleri emekli olmaz.",
+    "next": "kiskanc",
+    "eff": "Yarın hırslısın: hasar +%15, can -%10."
+  },
+  {
+    "id": "dokuman",
+    "who": "ibo",
+    "sc": "inbox",
+    "meta": "18:40 · GELEN KUTUSU",
+    "t": "Senden dokümantasyon istediler. Tek satır yazdın: \"Bana sorun.\" Onaylandı.",
+    "q": "En iyi dokümantasyon, kovulamayan bir kişidir.",
+    "next": "vazgecilmez",
+    "eff": "Yarın vazgeçilmezsin: bir kez ölmezsin."
+  },
+  {
+    "id": "stajyerpr",
+    "who": "ibo",
+    "sc": "office",
+    "meta": "18:25 · AÇIK OFİS",
+    "t": "Stajyer ilk PR'ını açtı: 4.000 satır, tek commit, açıklama \"düzeltmeler\".",
+    "q": "Code review değil, arkeoloji.",
+    "next": "uykusuzgece",
+    "eff": "Yarın uykusuz ama keskinsin: silahlar %15 sık, can -%10."
+  },
+  {
+    "id": "sekerfab",
+    "who": "serkan",
+    "sc": "street",
+    "meta": "19:30 · ATAŞEHİR",
+    "t": "Müşteriye \"200 bine şeker fabrikası kurarız abi\" dedin. Müşteri inandı. Sen de.",
+    "q": "Kolpa, iki kişi inanınca proje olur.",
+    "next": "kiskanc",
+    "eff": "Yarın hırslısın: hasar +%15, can -%10."
+  },
+  {
+    "id": "yoldayim",
+    "who": "serkan",
+    "sc": "metro",
+    "meta": "18:50 · METROBÜS",
+    "t": "Müşteri aradı: \"Neredesiniz?\" \"Yoldayım abi.\" Ofisteydin. Şimdi gerçekten yoldasın.",
+    "q": "Bazı yalanlar kendini doğrular. Gecikmeli.",
+    "next": "mudur",
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat.",
+    "rides": ["metro"]
+  },
+  {
+    "id": "kamerasiz",
+    "who": "hale",
+    "sc": "inbox",
+    "meta": "18:05 · TAKVİM",
+    "t": "Bugün dokuz toplantıya kamerasız katıldın. Biri sordu: \"Hale bugün gelmedi mi?\"",
+    "q": "Var olmanın en kolay yolu, kamerayı kapatmaktır.",
+    "next": "vazgecilmez",
+    "eff": "Yarın vazgeçilmezsin: bir kez ölmezsin."
+  },
+  {
+    "id": "otoyanit",
+    "who": "hale",
+    "sc": "inbox",
+    "meta": "18:00 · OTOMATİK YANIT",
+    "t": "Otomatik yanıtı açtın: \"Ofis dışındayım.\" Ofistesin. 23 kişi inandı.",
+    "q": "En güvenilir yalan, sistemin söylediğidir.",
+    "next": "kahve",
+    "eff": "Yarın moralin yüksek: +0,3 can yenileme."
+  },
+  {
+    "id": "flood",
+    "who": "huseyin",
+    "sc": "inbox",
+    "meta": "21:40 · GRUP",
+    "t": "Gruba 27 parçalık bir \"süreç iyileştirme\" mesajı attın. Okuyan: 2. Biri sensin.",
+    "q": "Uzun mesaj, kısa ömürlüdür.",
+    "next": "network",
+    "eff": "Yarın network'ün geniş: puan toplama menzili +%40."
+  },
+  {
+    "id": "otopark",
+    "who": "huseyin",
+    "sc": "traffic",
+    "meta": "18:35 · OTOPARK",
+    "t": "Otoparktaki yerine yeni direktör park etmiş. Plakanın fotoğrafını gruba attın.",
+    "q": "Hiyerarşi, otopark çizgileriyle çizilir.",
+    "next": "mudur",
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat.",
+    "rides": ["traffic"]
+  },
+  {
+    "id": "cokyesil",
+    "who": "erhan",
+    "sc": "office",
+    "meta": "18:35 · AÇIK OFİS",
+    "t": "Staging yeşil, prod yeşil. Bu kadar yeşil seni korkuttu; sabaha kadar log okudun.",
+    "q": "Hata yoksa, hata bekleniyordur.",
+    "next": "uykusuzgece",
+    "eff": "Yarın uykusuz ama keskinsin: silahlar %15 sık, can -%10."
+  },
+  {
+    "id": "lodos",
+    "who": "erhan",
+    "sc": "street",
+    "meta": "19:20 · SAHİL",
+    "t": "Lodos çıktı, vapurlar iptal. Herkes \"Erhan söylemişti\" dedi. Kimse dinlememişti.",
+    "q": "Kahin olmak, yalnız haklı çıkmaktır.",
+    "next": "viral",
+    "eff": "Yarın ünlüsün: puanlar %25 fazla."
+  },
+  {
+    "id": "bordro",
+    "who": "mehmet",
+    "sc": "inbox",
+    "meta": "18:10 · BORDRO",
+    "t": "Bordroda iki Mehmet var. İkincisi fotokopi makinesinin seri numarası.",
+    "q": "Denetim, en çok kendini bulur.",
+    "next": "mecbur",
+    "eff": "Yarın mecbursun: aldığın hasar -%15."
+  },
+  {
+    "id": "kurul",
+    "who": "mehmet",
+    "sc": "office",
+    "meta": "18:30 · TOPLANTI ODASI",
+    "t": "Denetim Kurulu toplandı. Gündem: sen. Katılımcılar: sen. Karar: oy birliği.",
+    "q": "Bağımsız denetim, tek kişiyken hızlanır.",
+    "next": "nostalji",
+    "eff": "Yarın nostaljiksin: hasar +%10."
+  },
+  {
+    "id": "makam",
+    "who": "timur",
+    "sc": "traffic",
+    "meta": "19:00 · MAKAM ARACI",
+    "t": "Şoför \"Hocam, hangi yoldan?\" dedi. \"Acele etme\" dedin. E-5'te iki saat acele etmediniz.",
+    "q": "Yol, gidenin değil bekleyenindir.",
+    "next": "uyku",
+    "eff": "Yarın uykusuzsun: maksimum can -%10.",
+    "rides": ["traffic"]
+  },
+  {
+    "id": "balkon",
+    "who": "timur",
+    "sc": "home",
+    "meta": "21:00 · BALKON",
+    "t": "Balkonda on dakika hiçbir şey yapmadın. 40 bildirim geldi. Hiçbiri acil çıkmadı.",
+    "q": "Acil sanılanın çoğu, sabahı bekleyebilir.",
+    "next": "kahve",
+    "eff": "Yarın moralin yüksek: +0,3 can yenileme."
+  },
+  {
+    "id": "kartvizit",
+    "who": "nuri",
+    "sc": "office",
+    "meta": "18:20 · RESEPSİYON",
+    "t": "Matbaa Serkan'ın kartvizitlerini senin fotoğrafınla basmış. Serkan küstü. Müşteri aradı.",
+    "q": "Karizma, başkasının kartvizitinde bile çalışır.",
+    "next": "network",
+    "eff": "Yarın network'ün geniş: puan toplama menzili +%40."
+  },
+  {
+    "id": "asansor",
+    "who": "nuri",
+    "sc": "office",
+    "meta": "18:05 · ASANSÖR",
+    "t": "Asansörde GM'e iltifat ettin. GM seni adınla selamladı. 24 kat, iki saniye.",
+    "q": "En kısa toplantı, en uzun hatırlananıdır.",
+    "next": "mudur",
+    "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
   }
 ]
