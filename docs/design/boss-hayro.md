@@ -2,7 +2,7 @@
 title: Urfalı Hayro Şef — 12:00 boss tasarımı (eski Yemekhane Kuyruğu)
 owner: game-designer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Urfalı Hayro Şef
@@ -75,3 +75,47 @@ Kural: mizah menü, porsiyon, sıra düzeni, tabldot bürokrasisi üzerine; Urfa
 - `agenda.json` sat. 74 ("şefi kimse görmedi" artık çelişiyor)
 - `codex/build.ts` `kseg` etiketi (metin Narrative, kod Engineer); `quip/reply/say` içindeki 23 kuyruk göndermesi gözden geçirme
 - Yeni: `hints.json` kepçe ilk-kez ipucu (1 satır); havuz hedefi: `bossq.kuyruk.lines` ≥ 11 kalsın
+
+## Ölçüm (2026-12-02, Bedo)
+
+**Yöntem.** Donmuş üç kopya (`git worktree`, ayrı `vite build` + `vite preview` portu): **main** = c9edd8c (dal öncesi), **izole** = ddf65d4 (dal içi, Hayro'dan hemen önce: muhabbet + böcekler var), **Hayro** = 033153e. Bot `game/tools/balance.mjs`'in boss başına ölçen geçici kopyası (repo'ya girmedi): boss süresi = boss sahneye girdiği andan sahneden kalktığı ana (sim sn); **boss kaynaklı hasar** = `damagePlayer(src)` (tepsi/kepçe/porsiyon/bant/mail) + o adımda temas eden boss ve `kseg`'e düşen temas payı. K=2.5, kısa mesai. Pencere hasarı (boss canlıyken alınan tüm hasar) kullanılmadı: Hayro çoğu koşuda 15:00'e kadar yaşadığı için Can'ın bantlarını da sayıyor; Engineer'ın +%39–57'si büyük olasılıkla bu karışmadan.
+
+Komut (her kopyada): `OFIS_URL=http://localhost:441x P=pinar N=96 K=2.5 node game/tools/bal-hyr.mjs` (+ `P=mahmut N=96`; ayrıca `P=pinar,mahmut N=32` hem FIGHT=0 hem FIGHT=1). Değer denemesi sayfa içinde `ED.kuyruk` ezilerek (kayıt yok, veri değişmedi). Gürültü: kazanma ±1,96·√(p(1−p)/N) ≈ ±8–10 puan (N=96).
+
+### Önce / sonra (N=96, FIGHT=0)
+
+| Persona · sürüm | Kazanma | Hayro kaynaklı hasar / koşu | Tüm boss kaynaklı hasar | Hayro yenme (med) | Yenilen |
+| --- | --- | --- | --- | --- | --- |
+| Pınar · main | 25/96 (%26) | 2,6 ± 0,7 | 137 | 67 sn | 51 |
+| Pınar · izole | 31/96 (%32) | 3,2 ± 0,8 | 139 | 56 sn | 53 |
+| Pınar · Hayro | 16/96 (%17) | 16,4 ± 2,1 | 146 | 40 sn | 54 |
+| Mahmut · main | 50/96 (%52) | 1,5 ± 0,6 | 205 | 72 sn | 40 |
+| Mahmut · izole | 45/96 (%47) | 1,9 ± 0,8 | 207 | 88 sn | 33 |
+| Mahmut · Hayro | 43/96 (%45) | 5,1 ± 1,4 | 199 | 86 sn | 34 |
+
+FIGHT=1 (N=32) aynı yönde: Pınar Hayro hasarı 4,7 → 17,0, kazanma 11 → 7/32; Mahmut 1,9 → 6,7, 13 → 15/32; ERR [] her koşuda.
+
+**Kaynak dökümü (Hayro sürümü, 320 koşu):** porsiyon (10) 113 isabet, tepsi (8) 48, kepçe (12) yalnız 2. Bot boss'a 45–110 px'ten yaklaştığı için kepçe (≤ 46 px) neredeyse hiç tetiklenmez: **kepçe 12→10 botla ölçülemez** (deneme A: değişiklik yok). Kepçe gerçek oyuncu playtest'inde ölçülür.
+
+### Kabul ölçütüne göre
+
+1. **Boss süresi ±%15:** Mahmut −%2 (içinde). Pınar 56 → 40 sn (−%29) **daha hızlı**: hitbox `r` 11→16 büyük hedef. Zorlaşma yönünde değil; kabul edilir, not düşüldü.
+2. **Boss kaynaklı hasar +%0–40:** tüm boss kaynaklı hasar Pınar +%5, Mahmut −%4 (içinde). Hayro'nun kendi payı tek başına 3 → 16 HP (Pınar canı 124'ün ~%13'ü); taban çok düşük olduğu için yüzde anlamsız, mutlak hedef: Hayro ≤ ~10 HP/koşu.
+3. **Kazanma farkı gürültü içinde:** Mahmut içinde (−2 puan). Pınar izoleye göre −15 puan (2,5σ) **dışında**; main'e göre −9 puan (1,6σ) sınırda. Kayıplar 15:00–16:30'a kayıyor (izole 20 → Hayro 30): yarı canın altındaki Hayro 15:00'e kadar porsiyon atıyor, Pınar Can'a eksik canla giriyor.
+
+### Değer denemesi (Pınar, N=96, `ED.kuyruk.portion` ezilerek)
+
+| Deneme | Kazanma | Hayro hasarı | Hayro yenme |
+| --- | --- | --- | --- |
+| Hayro (r 22, every 7, dmg 10) | 16/96 | 16,4 | 40 sn |
+| C: r 18 | 19/96 | 9,7 | 40 sn |
+| D: r 18, every 9 | 18/96 | 8,8 | 43 sn |
+| **E: r 18, every 9, dmg 8** | **20/96 (%21)** | **8,1 ± 1,3** | 47 sn |
+
+Mahmut C: 43/96, Hayro hasarı 2,5 (yan etki yok). E ile Pınar izoleye göre −11 puan (1,7σ, gürültü içinde), main'e göre −5 puan; Hayro payı yarıya iner, saldırının okunurluğu (0,8 sn uyarı) değişmez.
+
+**Öneri (uygulanacak):** `ed.json kuyruk.portion.r = 18`, `kuyruk.portion.every = 9`, `kuyruk.portion.dmg = 8`. Kepçe 12 kalır (botla ölçülemez; Cenk telefonda kepçeye yaklaşıp dener, can kaybı kepçe başına belirgin ama ölümcül değilse kalır). Uygulandıktan sonra `P=pinar N=96 K=2.5` tekrar: kazanma ≥ %20, Hayro hasarı ≤ 10.
+
+### Diğer 4 boss (sc 1 + büyüyen r)
+
+Oyuncuya verdikleri hasar değişmedi (Pınar izole → Hayro: Can 126 → 120, Bedo 3 → 4, GM 7 → 6, Son Dakika 0; Mahmut toplam 207 → 199). Büyük hitbox yenme süresini kısaltıyor (Can med 42 → 33 sn, Son Dakika 36 sn tavanda aynı). GM/Bedo'ya ulaşan koşu sayısı Pınar'da düşük (Hayro yükünden), yenme oranı ulaşanlar içinde gürültü içinde. Ayrı düzeltme gerekmez.
