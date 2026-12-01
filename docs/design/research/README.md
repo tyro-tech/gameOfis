@@ -16,3 +16,4 @@ Ad: `YYYY-MM-DD-konu.md`, `status: draft` → Cenk inceleyince `approved` (seçi
 | [2026-12-01-genre-ideas.md](2026-12-01-genre-ideas.md) | Türden fikirler: build derinliği, evrim, meta, run sonu kancası, onboarding (14 kart) | draft |
 | [2026-12-01-feel-and-presentation.md](2026-12-01-feel-and-presentation.md) | His ve sunum: ulti çubuğu, Katana Zero (yavaşlatma, lafı kesme, ışık), font/asset tablosu, yol haritası denetimi (8 kart) | draft |
 | [2026-12-01-office-humor-landscape.md](2026-12-01-office-humor-landscape.md) | Ofis mizahı yapan oyunlar (dünya + Türkiye), "ofis + survivors" nişi, en yakın 5 rakip, ad/marka riskleri | draft |
+| [2026-12-01-waves-and-modes.md](2026-12-01-waves-and-modes.md) | Dalga/horde vs sürekli akış, ayrı modlar (Fazla Mesai), 5/10 dk mod adları, karar tablosu (4 kart) | draft |
