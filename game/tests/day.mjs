@@ -361,6 +361,119 @@ try {
     `Son Dakika Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
   );
 
+  // --- Ofis böcekleri (docs/design/office-bugs.md): ÖFKELİ, laf sokma, eskalasyon, Kadro güvencesi, mühür, CC sürüsü ---
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 41, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const bg = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      p = G.p,
+      dt = 1 / 20,
+      r = { bubbleMax: 0 };
+    G.w = {};
+    G.spawnT = 1e9;
+    p.maxHp = p.hp = 1e6;
+    const step = (n = 1) => {
+      for (let i = 0; i < n; i++) {
+        G.step(dt);
+        const bugB = G.bubbles.filter(
+          (b) =>
+            b.style === 'enemy' &&
+            (!b.e.type || G.en.includes(b.e)) &&
+            (b.e.type ? ['hamam', 'fitne', 'kene', 'salyangoz', 'sinek'].includes(b.e.type) : true),
+        ).length;
+        r.bubbleMax = Math.max(r.bubbleMax, bugB);
+      }
+    };
+    const clear = () => {
+      for (const e of G.en) G.kill(e, true);
+      step();
+    };
+    step();
+    // Fitne fısıltısı: yakındaki sıradan düşman ÖFKELİ (hız + temas çarpanı); Fitne ölünce öfke ≤ 1 sn'de söner
+    const f = G.spawn('fitne', p.x + 150, p.y);
+    f.spd = 0;
+    f.whT = 0;
+    f.lafT = 99;
+    const z = G.spawn('zombie', f.x + 20, f.y);
+    z.spd = 0;
+    step();
+    r.anger = +(z.angerT ?? 0).toFixed(2);
+    G.kill(f, true);
+    step(25);
+    r.angerAfter = z.angerT ?? 0;
+    clear();
+    // laf sokma: kahramana 45 px içinde → Moral bozuk (3 sn ya da cevapla 1,5 sn)
+    const f2 = G.spawn('fitne', p.x + 20, p.y);
+    f2.spd = 0;
+    f2.lafT = 0;
+    f2.whT = 99;
+    step();
+    r.morale = +G.bug.moraleT.toFixed(2);
+    clear();
+    // kene: yapışır, 6 sn sonra eskalasyon (3/sn)
+    const k = G.spawn('kene', p.x + 2, p.y);
+    step(2);
+    r.latched = !!k.latched;
+    step(125);
+    r.esk = !!k.esk;
+    const h0 = p.hp;
+    step(20);
+    r.eskDps = +((h0 - p.hp) / (20 * dt) / p.dtk).toFixed(2);
+    clear();
+    // hamam: bir kez %50 canla kalkar, sonra geri itilmez
+    const hm = G.spawn('hamam', p.x + 60, p.y);
+    hm.spd = 0;
+    G.hit(hm, 1e6, 0, 0, 'test');
+    r.revived = !!hm.revived && !hm.dead && Math.abs(hm.hp / hm.maxhp - 0.5) < 0.01;
+    hm.hp = 1e9;
+    G.hit(hm, 1, 50, 0, 'test');
+    r.knock = hm.kbx;
+    clear();
+    // Onay Salih: izindeki XP taşı mühürlü, ölünce açılır
+    for (const g of G.gems) g.o.destroy();
+    G.gems = [];
+    const sy = G.spawn('salyangoz', p.x + 120, p.y);
+    sy.spd = 0;
+    G.addGem(sy.x, sy.y - 2, 3);
+    step(2);
+    r.sealed = !!G.gems[0]?.seal;
+    G.kill(sy, true);
+    step();
+    r.unsealed = G.gems[0] ? !G.gems[0].seal : false;
+    clear();
+    // CC Sinanlar: biri değince kalanı TÜMÜNE YANITLA (hız ×1,4)
+    const sw = [];
+    for (let i = 0; i < 5; i++) {
+      const e = G.spawn('sinek', p.x + (i ? 100 + i * 4 : 2), p.y);
+      e.swarm = 77;
+      sw.push(e);
+    }
+    step();
+    r.rush = sw.slice(1).filter((e) => (e.rushT ?? 0) > 0).length;
+    clear();
+    r.over = G.over;
+    return r;
+  });
+  ok(
+    bg.anger > 3.5 && bg.angerAfter <= 0,
+    `Fitne: fısıltı ÖFKELİ yapar, Fitne ölünce söner (${JSON.stringify(bg)})`,
+  );
+  ok(
+    bg.morale === 3 || (bg.morale > 1.4 && bg.morale <= 1.5),
+    `Fitne: laf sokma Moral bozuk 3 / cevapla 1,5 sn (${bg.morale})`,
+  );
+  ok(
+    bg.latched && bg.esk && Math.abs(bg.eskDps - 3) < 0.2,
+    `Kene: yapışır, 6 sn sonra eskalasyon 3/sn (${bg.eskDps})`,
+  );
+  ok(bg.revived && bg.knock === 0, `Hamam: %50 canla kalkar, sonra itilmez (kbx ${bg.knock})`);
+  ok(bg.sealed && bg.unsealed, 'Onay Salih: izdeki XP taşı mühürlenir, ölünce açılır');
+  ok(bg.rush === 4, `CC Sinanlar: biri değince 4'ü TÜMÜNE YANITLA (${bg.rush})`);
+  ok(bg.bubbleMax <= 1 && !bg.over, `Böcek balonu ekranda en çok 1 (${bg.bubbleMax})`);
+
   // --- Dilim 4 probları: boss mekanikleri ---
   await freshTitle();
   await pg.evaluate(() =>

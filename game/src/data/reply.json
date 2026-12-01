@@ -638,9 +638,13 @@
       "Saat 17:59. Bu talep kayıtta.",
       "Kısa bir şey mi? Kısa bir rapor yazarım."
     ],
-    "hamam": ["Kadro da kaçınılmaz.", "Üç genel müdür. Üçünün dosyası bende.", "Hayatta kalman da raporda."],
+    "hamam": [
+      "Kadro da bir dosya. Seninki kalın.",
+      "Üç genel müdür. Üçünün dosyası bende.",
+      "Hayatta kalman da raporda."
+    ],
     "fitne": [
-      "Dedikodu merkeze gelir.",
+      "Dedikodu denetime gelir. Hepsi.",
       "Dedikodu mu? Kaynağı biliyorum: sen.",
       "Aramızda kalmaz. Kayıtta kalır."
     ],

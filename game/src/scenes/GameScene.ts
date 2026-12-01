@@ -67,7 +67,22 @@ import { Momentum, dayBias } from '../systems/momentum';
 import { Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
-import { bugSpeed, bugSteer, bugsPre, tryLatch, tryRevive, TRAIL_LIFE, type Trail } from '../systems/bugs';
+import {
+  BugState,
+  bugDeath,
+  bugKnock,
+  bugSpeed,
+  bugSteer,
+  bugTouch,
+  bugTouchMul,
+  bugsPre,
+  drawBugGround,
+  drawBugMarks,
+  spawnBug,
+  tryRevive,
+  type Trail,
+} from '../systems/bugs';
+import { BED } from '../systems/bug-data';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
@@ -140,13 +155,25 @@ export interface Enemy {
   role?: string;
   /** çizim anahtarı (rol varsa rol, yoksa ED.spr) */
   skin?: string;
-  /** ofis böcekleri (systems/bugs.ts): kene yapıştı mı + oyuncuya göre konumu; fitne kışkırtması; iz; dirilme */
+  /** ofis böcekleri (systems/bugs.ts): kene yapıştı mı + oyuncuya göre konumu, yapışık süre, eskalasyon; iz; dirilme */
   latched?: boolean;
   lx?: number;
   ly?: number;
-  buffT?: number;
+  latchT?: number;
+  esk?: boolean;
   dropT?: number;
   revived?: boolean;
+  /** Fitne: fısıltı / laf sokma sayaçları; ÖFKELİ kalan süre ve kışkırtan Fitne */
+  whT?: number;
+  lafT?: number;
+  angerT?: number;
+  angerBy?: Enemy;
+  /** CC Sinanlar: sürü kimliği, TÜMÜNE YANITLA hızlanması (sn), sürü yanıtladı mı */
+  swarm?: number;
+  rushT?: number;
+  rushed?: boolean;
+  /** kahramana yakınlık lafı zarı atıldı mı */
+  nearSaid?: boolean;
   x: number;
   y: number;
   hp: number;
@@ -371,6 +398,8 @@ export class GameScene extends Phaser.Scene {
     mag?: boolean;
     sp?: number;
     got?: boolean;
+    /** Onay Salih'in izinde: mühürlü, toplanamaz (systems/bugs.ts) */
+    seal?: boolean;
     o: Phaser.GameObjects.Image;
   }[] = [];
   /** 300 gem üstü taşan puan; bir sonraki toplanan gemle birlikte gelir */
@@ -463,12 +492,21 @@ export class GameScene extends Phaser.Scene {
   trail: Trail[] = [];
   bugSlow = 1;
   latched = 0;
+  /** ofis böcekleri: konuşma kapısı, Moral bozuk, Onay Salih izi, CC sürüsü */
+  bug = new BugState();
   private trailG!: Phaser.GameObjects.Graphics;
   /** konuşma balonları — yalnızca veri; UIScene ekran katmanında (keskin, titremeden) çizer */
   bubbles: Bubble[] = [];
   /** uçan hasar/bilgi yazıları — yalnızca veri; UIScene çizer */
   /** uçan yazılar; s: ölçek (kritik/büyük vuruş, boss) */
-  floats: { x: number; y: number; v: string; t: number; c: string; s?: number }[] = [];
+  floats: {
+    x: number;
+    y: number;
+    v: string;
+    t: number;
+    c: string;
+    s?: number;
+  }[] = [];
   /** vuruş donması (gerçek ms): boss devrilince, ağır darbede */
   hitStop = 0;
   bubbleT = 3;
@@ -574,6 +612,7 @@ export class GameScene extends Phaser.Scene {
       trail: [],
       bugSlow: 1,
       latched: 0,
+      bug: new BugState(),
     });
     this.trailG = this.add.graphics().setDepth(-900);
     // ruh hali (karakter dosyası): yalnız gerçek mesaide, dünküyle aynısı gelmez
@@ -888,7 +927,10 @@ export class GameScene extends Phaser.Scene {
     const anim = this.anims.exists(`${sk}_walk`) ? `${sk}_walk` : this.anims.exists(sk) ? sk : null;
     // Başlangıç karesi animasyonun kendi kare sayısıyla sınırlı (wa/mail gibi 2 karelik animasyonlar var).
     if (anim)
-      spr.play({ key: anim, startFrame: this.rng.int(Math.min(4, this.anims.get(anim).frames.length)) });
+      spr.play({
+        key: anim,
+        startFrame: this.rng.int(Math.min(4, this.anims.get(anim).frames.length)),
+      });
     spr.setScale((d.sc || 1) * (R?.sc ?? 1));
     const e: Enemy = {
       type,
@@ -1219,7 +1261,7 @@ export class GameScene extends Phaser.Scene {
     if (e.boss && !e.seg) this.ultiBar?.onBossHit(e, d / e.maxhp); // ulti: boss vuruşu doldurur (boss başına tavanlı)
     // boss evresi değişti (canın yarısı: Bedo öfkelenir, GM halka atar…): kısa renk flaşı (kozmetik)
     if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
-    if (!e.boss && !e.line && !e.seg && (kx || ky)) {
+    if (!e.boss && !e.line && !e.seg && (kx || ky) && bugKnock(e)) {
       const L = Math.hypot(kx, ky) || 1;
       e.kbx += (kx / L) * 60;
       e.kby += (ky / L) * 60;
@@ -1259,7 +1301,13 @@ export class GameScene extends Phaser.Scene {
     } else if (e.boss && !e.seg) this.ultiBar?.onBossKill();
     else this.ultiBar?.onKill(e.xp);
     // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma)
-    this.addFx({ k: 'pop', x: e.x, y: e.y - (e.boss ? 14 : 8), R: e.boss ? 34 : 12, T: e.boss ? 0.5 : 0.28 });
+    this.addFx({
+      k: 'pop',
+      x: e.x,
+      y: e.y - (e.boss ? 14 : 8),
+      R: e.boss ? 34 : 12,
+      T: e.boss ? 0.5 : 0.28,
+    });
     if (e.boss && !this.manual) this.hitStop = 140;
     if (!this.firstKill && !this.tut) {
       // küçük ilk zafer: ilk ticket kapanınca büyük sarı yazı, uygun anda kahramanın lafı
@@ -1267,6 +1315,7 @@ export class GameScene extends Phaser.Scene {
       this.floatText(this.p.x, this.p.y + 14, 'İLK TICKET KAPANDI!', '#ffd84d'); // balonun altında, ayakta
     }
     this.speech.onKill(e);
+    bugDeath(this, e);
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
       Math.max(1, Math.round(e.xp * (1 + this.t / 900))) + (e.stolen ? Math.round(e.stolen * 1.5) : 0);
@@ -1462,18 +1511,20 @@ export class GameScene extends Phaser.Scene {
     this.spawnT -= wdt;
     if (this.spawnT <= 0) {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
-      for (let i = 0; i < n && !this.full(WAVE_CAP); i++)
-        this.spawnRing(
-          pickType(
-            this.t,
-            this.rule,
-            this.rng,
-            this.mod,
-            Save.weekNo(),
-            dossierOf(this.persona).nemesis,
-            this.dfx.ew,
-          ),
+      const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
+      for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
+        const ty = pickType(
+          this.t,
+          this.rule,
+          this.rng,
+          this.mod,
+          Save.weekNo(),
+          dossierOf(this.persona).nemesis,
+          this.dfx.ew,
+          bossOn,
         );
+        if (!spawnBug(this, ty)) this.spawnRing(ty);
+      }
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
       const spawnEase = this.ws.ease ? 0.7 + 0.3 * Math.min(1, this.t / EASE.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
@@ -1531,7 +1582,8 @@ export class GameScene extends Phaser.Scene {
     for (const id in this.w) {
       const fn = weaponFn(id);
       if (!fn) continue;
-      this.wt[id] = (this.wt[id] || 0) - dt;
+      // Fitne'nin laf sokması: Moral bozuk iken silah bekleme ×lafCd.cdMul
+      this.wt[id] = (this.wt[id] || 0) - (this.bug.moraleT > 0 ? dt / BED.fitne.lafCd!.cdMul : dt);
       fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
     }
     updateShots(this, dt);
@@ -1631,7 +1683,6 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
       if (e.slow > 0) e.slow -= dt;
-      if ((e.buffT ?? 0) > 0) e.buffT! -= dt;
       if (e.latched) {
         // yapışan kene oyuncuyla birlikte gider
         e.x = p.x + e.lx!;
@@ -1759,13 +1810,13 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (e.ally) continue; // Nuri'nin tarafında: dokunmaz, yapışmaz, dondurmaz
-      if (cd < e.r + 6 && D.bug === 'kene') tryLatch(this, e);
+      if (cd < e.r + 6 && D.bug) bugTouch(this, e);
       // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
       const muted =
         (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
       if (cd < e.r + 6 && e.dmg > 0 && !muted) {
         // zaaf (karakter dosyası): o düşmandan alınan hasar +%20
-        touch += e.dmg * (e.type === weak ? 1.2 : 1);
+        touch += e.dmg * (e.type === weak ? 1.2 : 1) * bugTouchMul(e);
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;
@@ -1819,7 +1870,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.p,
       mag = p.magnet * ultiMagnet(this); // Serkan'ın ultisi: toplarken mıknatıs ×3
     for (const g of this.gems) {
-      if (g.got) continue; // hırsızın çaldığı
+      if (g.got || g.seal) continue; // hırsızın çaldığı / Onay Salih'in mühürlediği
       const dx = p.x - g.x,
         dy = p.y - 8 - g.y,
         d = Math.hypot(dx, dy) || 1;
@@ -1874,7 +1925,10 @@ export class GameScene extends Phaser.Scene {
     this.bubbleT -= dt;
     if (this.bubbleT <= 0) {
       this.bubbleT = 1.8 + this.rng.next() * 1.4;
-      const vis = this.en.filter((e) => !e.line && !e.boss && !e.seg && this.onScreen(e, -20));
+      // ofis böcekleri kendi tetikleriyle konuşur (systems/bugs.ts: balon sınırı, ortak bekleme)
+      const vis = this.en.filter(
+        (e) => !e.line && !e.boss && !e.seg && !ED[e.type].bug && this.onScreen(e, -20),
+      );
       if (vis.length && this.speech.ambientFree()) {
         const e = this.rng.pick(vis),
           L = SAY[e.type];
@@ -1892,18 +1946,8 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- çizim ----------
   private render() {
-    // Fitne Fücur'un dedikodu izi: sönen mor "…" noktaları
-    this.trailG.clear();
-    for (const q of this.trail) {
-      const a = Math.min(1, q.t / TRAIL_LIFE) * 0.55,
-        x = Math.round(q.x),
-        y = Math.round(q.y) + 2;
-      this.trailG
-        .fillStyle(0x9b6bd6, a)
-        .fillRect(x - 3, y, 1, 1)
-        .fillRect(x, y, 1, 1)
-        .fillRect(x + 3, y, 1, 1);
-    }
+    // Fitne Fücur'un dedikodu izi (mor "…"), Onay Salih'in ıslak imza izi
+    drawBugGround(this, this.trailG);
     const p = this.p;
     if (!p) return;
     for (const e of this.en) {
@@ -2064,6 +2108,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (p.freeze > 0) g.lineStyle(1, 0x9fd8ff, 0.9).strokeEllipse(p.x, p.y - 12, 18, 26);
+    drawBugMarks(this, g); // ÖFKELİ / eskalasyon "!", fısıltı çizgisi, Moral bozuk bulutu
     // oyuncunun ayağının altında mini can çubuğu (prototip)
     {
       const r = Math.max(0, p.hp / p.maxHp);
@@ -2562,7 +2607,12 @@ export class GameScene extends Phaser.Scene {
         this.scene.bringToTop('Cut');
       } else over();
     };
-    if (win) this.events.emit('shiftend', { kills: p.kills, level: p.level, onDone: evening });
+    if (win)
+      this.events.emit('shiftend', {
+        kills: p.kills,
+        level: p.level,
+        onDone: evening,
+      });
     else over();
   }
 }

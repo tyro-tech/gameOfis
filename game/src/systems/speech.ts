@@ -144,6 +144,17 @@ export class Speech {
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 6;
   }
+  /**
+   * Mekaniğe bağlı cevap (Fitne laf sokunca, systems/bugs.ts): şans çağıranda; bekleyen repliğin yerine geçer.
+   * Taze satır yoksa false (cevap verilmedi sayılır).
+   */
+  answer(L: string[], delay = 0.9) {
+    const t = this.fresh(L);
+    if (!t) return false;
+    this.pend = { t: this.s.rt + delay, txt: t };
+    this.cd = this.s.rt + 8;
+    return true;
+  }
   /** Düşman lafına cevap: karakterin konuşkanlığıyla (dossier talk; baş belasına iki kat). */
   reply(type: string) {
     const R = REPLY[this.s.persona];

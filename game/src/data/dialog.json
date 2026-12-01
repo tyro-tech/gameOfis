@@ -16,7 +16,9 @@
       "bot": ["İnsan kaynağı kazandı. Bu sefer."],
       "hamam": ["Kadro da bir yere kadar."],
       "fitne": ["Dedikodu kaynağı: kapandı."],
-      "kene": ["Ticket çözüldü. Ben çözdüm."]
+      "kene": ["Ticket çözüldü. Ben çözdüm."],
+      "salyangoz": ["Onay geldi. Story'si de geldi."],
+      "sinek": ["Herkesi sessize aldım. Toplu."]
     },
     "mahmut": {
       "zombie": ["Bizim zamanımızda toplantı çaydı.", "Deftere yazdım. Kurşun kalemle."],
@@ -33,7 +35,9 @@
       "bot": ["Makine de yoruluyormuş, gördün mü?"],
       "hamam": ["Otuz yılda bunu da gördüm."],
       "fitne": ["Laf taşıyan yorulur."],
-      "kene": ["Dilekçe reddedildi."]
+      "kene": ["Dilekçe reddedildi."],
+      "salyangoz": ["Bizim zamanda imza bir günde atılırdı."],
+      "sinek": ["Faksla gönderseydin CC olmazdı."]
     },
     "ibo": {
       "zombie": ["kill -9.", "Süreç sonlandırıldı."],
@@ -50,7 +54,9 @@
       "bot": ["Yeniden başlat. Açma."],
       "hamam": ["Legacy temizlendi. Sonunda."],
       "fitne": ["Kaynak doğrulanamadı."],
-      "kene": ["Status: resolved."]
+      "kene": ["Status: resolved."],
+      "salyangoz": ["Onay adımını kaldırdım. Prod'dayız."],
+      "sinek": ["Mail sunucusu nefes aldı."]
     },
     "serkan": {
       "zombie": ["Network'ümden çıkardım.", "Seninle ileride çalışmayız abi."],
@@ -67,7 +73,9 @@
       "bot": ["Bunu kendi ürünümüz diye satarız."],
       "hamam": ["Kadroyu biz de kurarız abi."],
       "fitne": ["Bilgiyi aldık, satarız."],
-      "kene": ["Ticket kapandı, fatura açıldı."]
+      "kene": ["Ticket kapandı, fatura açıldı."],
+      "salyangoz": ["Abi imzayı ben attım. Hallettik."],
+      "sinek": ["Abi listeye beni de ekleyin. Şaka."]
     },
     "hale": {
       "zombie": ["Uyudun. Sana imreniyorum."],
@@ -84,7 +92,9 @@
       "bot": ["Bot da yoruldu. Beni anlıyorsun."],
       "hamam": ["O da gitti. Ben hâlâ yorgunum."],
       "fitne": ["Dedikodu sustu. Bildirim de."],
-      "kene": ["Ticket kapandı. Ben de kapanıyorum."]
+      "kene": ["Ticket kapandı. Ben de kapanıyorum."],
+      "salyangoz": ["Onay geldi. Kimse sevinmedi."],
+      "sinek": ["Tümüne sessiz."]
     },
     "huseyin": {
       "zombie": ["Toplantıdan erken ayrıldı. Not edildi."],
@@ -101,7 +111,9 @@
       "bot": ["Bot kapatıldı. Lisansı iade."],
       "hamam": ["Yeniden yapılanma tamam. Bilginize."],
       "fitne": ["Kaynak kapatıldı. Tutanağa geçti."],
-      "kene": ["Ticket eskale edildi. Kapandı."]
+      "kene": ["Ticket eskale edildi. Kapandı."],
+      "salyangoz": ["Zincirin son imzası yine bende."],
+      "sinek": ["Reply-all yetkisi yalnız bende."]
     },
     "erhan": {
       "zombie": ["Süreç sonlandı. Log temiz."],
@@ -118,7 +130,9 @@
       "bot": ["Bot rollback'lendi. Tam zamanında."],
       "hamam": ["Legacy bile düşermiş. Not aldım."],
       "fitne": ["Dedikodu dağıldı. Rüzgârla."],
-      "kene": ["Ticket kapandı. Hava düzeldi."]
+      "kene": ["Ticket kapandı. Hava düzeldi."],
+      "salyangoz": ["Yavaş sistem çöktü. Hızlısı da çöker."],
+      "sinek": ["Mail kuyruğu boşaldı. Şüpheli."]
     },
     "mehmet": {
       "zombie": ["Hedef dosyalandı."],
@@ -135,7 +149,9 @@
       "bot": ["Bot denetimden geçemedi."],
       "hamam": ["Çok yapılanma atlattın. Dosyan kapandı."],
       "fitne": ["Kaynak kurutuldu."],
-      "kene": ["Ticket arşive kaldırıldı."]
+      "kene": ["Ticket arşive kaldırıldı."],
+      "salyangoz": ["Mühür envantere alındı."],
+      "sinek": ["Her CC kayıt altında. Seninki de."]
     },
     "timur": {
       "zombie": ["Uyu. Uyanmak zorunda değilsin."],
@@ -152,7 +168,9 @@
       "bot": ["Hız bitti. Sükûnet kaldı."],
       "hamam": ["Hayatta kalan da gider. Sıra gelir."],
       "fitne": ["Söz bitti. Sessizlik kazandı."],
-      "kene": ["Ticket gitti. Huzur geldi."]
+      "kene": ["Ticket gitti. Huzur geldi."],
+      "salyangoz": ["Yavaş olan da varır. Sen varamadın."],
+      "sinek": ["Sürü dağıldı. Sessizlik kaldı."]
     },
     "nuri": {
       "zombie": ["Uyu. Güzellik uykusu."],
@@ -169,7 +187,9 @@
       "bot": ["Bot gitti. Karizma kazandı."],
       "hamam": ["Uzun dayandın. Benim kadar değil."],
       "fitne": ["Dedikodu bitti. Gündem yine ben."],
-      "kene": ["Ticket kapandı. Alkış bekliyorum."]
+      "kene": ["Ticket kapandı. Alkış bekliyorum."],
+      "salyangoz": ["İmzamı hayranlarıma saklıyorum."],
+      "sinek": ["Herkes CC'deydi. Gözler bende."]
     }
   },
   "banter": [
@@ -463,5 +483,28 @@
         ["Abim, çayın ücreti yok.", "Biliyorum. Bu yüzden içiyorum."]
       ]
     }
+  },
+  "murat_fitne": [
+    ["Duydun mu? Bu sene zam yokmuş.", "O haberi ben saldım. Dün."],
+    ["Yeni müdür kimin yeğeni, biliyor musun?", "Biliyorum. Sana söyleyen de bendim."],
+    ["Bedo herkesi çıkaracakmış.", "Listeyi gördüm. Sen ilk sıradasın."],
+    ["Sana bir şey söyleyeceğim ama…", "Çay ocağında 'aramız' olmaz."]
+  ],
+  "murat_hint": [
+    "Abim, Fitne şu tarafta.",
+    "Psst abim: Fitne orada. Kulak tıka.",
+    "Abim, dedikodu kokusu var. Şurada."
+  ],
+  "reply_fitne": {
+    "pinar": ["Feedback için teşekkürler. Story'lik.", "Sınırımı çizdim. Sen dışındasın."],
+    "mahmut": ["Bu lafı 30 yıl önce duydum. Faksla.", "Deftere yazdım. Adın da var."],
+    "ibo": ["Kaynak? Log yoksa olmamış.", "Root cause bulundu: sen."],
+    "serkan": ["Abi o lafı ben satıyordum. Telif?", "Hallederiz. Senin lafını da."],
+    "hale": ["Neyse. Lafın da sessizde.", "Sessize aldım. Seni de."],
+    "huseyin": ["Lafınız tutanağa geçmiştir.", "Lafını CC'ye ekledim. Bilginize."],
+    "erhan": ["Barometre düştü. Lafın da.", "Rollback. Hiç demedin say."],
+    "mehmet": ["Dosyana eklendi.", "Fotokopisini aldım. İki nüsha."],
+    "timur": ["Laf rüzgârdır. Dağ eğilmez.", "Ok yaydan çıktı. Ben eğildim."],
+    "nuri": ["Kıskançlık da bir iltifat. Sağ ol.", "Aynaya baktım. Laf tutmadı."]
   }
 }

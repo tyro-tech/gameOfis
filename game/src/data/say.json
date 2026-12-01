@@ -275,5 +275,76 @@
     "Mail attım, 08:59'da. Görmedin mi?",
     "Hoş geldin. Masan henüz yok.",
     "Kahve bitti. Bilginize."
-  ]
+  ],
+  "hamam_spawn": ["Sicil 0007. Mesaideyim.", "Masam yerinde. Ben de.", "Yeni dönem. Eski kadro."],
+  "hamam_revive": [
+    "Fesih onaylanmadı.",
+    "Tazminatım pahalı. Kalıyorum.",
+    "İK dosyamı bulamadı. Döndüm.",
+    "Beni çıkarmak toplantı ister."
+  ],
+  "hamam_death": ["Kadro… boşa düştü.", "Masam… arşive kalsın.", "Kıdemim… işlemeye devam."],
+  "fitne_spawn": [
+    "Ben geldim. Söylentiler peşimde.",
+    "Kahve makinesinde bekliyorum.",
+    "Sana bir şey diyeceğim. Sonra."
+  ],
+  "fitne_laf": [
+    "Raporun güzel olmuş. Kim yazdı?",
+    "Bugün de erken çıkıyorsun. Yine.",
+    "Müdür seni sordu. Bilmem neden.",
+    "Masan çok temiz. İş az galiba.",
+    "Sunumun… cesurdu. Çok.",
+    "Seni toplantıda savundum. Biraz.",
+    "Performans görüşmen ne zamandı?",
+    "Terfi listesini gördüm. Sen yoktun."
+  ],
+  "fitne_whisper": [
+    "Psst… o senin masanı istiyor.",
+    "Fikrini kendi adına sunmuş.",
+    "Mailine kasten geç dönüyor.",
+    "Senin hakkında rapor yazıyor.",
+    "Prim onun, iş senin. Bil."
+  ],
+  "fitne_death": ["Kimseye söyleme… gidiyorum.", "Ben bir şey demedim. Bil diye.", "Bu da… aramızda kalsın."],
+  "kene_spawn": ["Yeni ticket açıldı: #4471.", "Talebiniz sıraya alınmıştır.", "Merhaba. Kaydınız bende."],
+  "kene_latch": [
+    "Talebiniz size atanmıştır.",
+    "Atanan: siz. Kaçış: yok.",
+    "Kapanana kadar buradayım.",
+    "Sizi ticket'a bağladım."
+  ],
+  "kene_escalate": ["Öncelik yükseltildi: kritik.", "Müdürünüz CC'ye eklendi.", "SLA aşıldı. Artık kişisel."],
+  "kene_death": [
+    "Durum: çözüldü. Hiçbir şey değişmedi.",
+    "Ticket kapatıldı. Sebep: sessizlik.",
+    "Memnuniyet anketi gelecek."
+  ],
+  "salyangoz": [
+    "Islak imza şart. Kurusun da.",
+    "Bir üst makama sunulacak.",
+    "Acele işe imza atılmaz.",
+    "Paraf, imza, mühür. Sırayla.",
+    "Evrak eksik. Hangisi? Bakarız."
+  ],
+  "salyangoz_spawn": [
+    "Dosyanız masama ulaştı.",
+    "Süreç başladı. Bitişi belirsiz.",
+    "Geliyorum. Tahmini: Perşembe."
+  ],
+  "salyangoz_seal": [
+    "Puanlarınız onaya gönderildi.",
+    "Mühürlendi. İtiraz yazılı olur.",
+    "Kazancınız komisyonda.",
+    "Onay bekliyor. Siz de bekleyin."
+  ],
+  "salyangoz_death": ["Onaylandı. Geç de olsa.", "Islak imza… kurumadan…", "Dosyanız… vekilime devredildi."],
+  "sinek": ["+1.", "Ben de ekleyeyim.", "Bilginize. Bilginize. Biz de.", "Konuyu takipteyiz. Hepimiz."],
+  "sinek_replyall": [
+    "Tümüne yanıtlandı.",
+    "Re: Re: Re: Fwd: Re:",
+    "Dağıtım listesi: tüm şirket.",
+    "Herkes CC'de. Sen de."
+  ],
+  "sinek_death": ["Listeden… çıkarıldım.", "Gönderen iletiyi geri çekmek istiyor."]
 }
