@@ -1,0 +1,121 @@
+/**
+ * İlk-kez ipuçları ALTYAPISI (R3, docs/ux/faz1-cards-hints-retry.md R3.1): tek yuva, tek kuyruk.
+ * Saf: sahne bilmez; UIScene her kare `tick` çağırır, dönen metni/alfayı çizer, `flag` gelince kayda yazar.
+ *
+ * Metin kuralı: ipucu metinleri onaysız repoya girmez (repo public; taslak `docs/production/approvals/faz1-lines.json`,
+ * gitignore). `data/hints.json` `approved: false` iken `hintText` her kimlik için null döner: ipucu hiç gösterilmez.
+ * Cenk onaylayınca: onaylı metinleri `text: { <HintId>: "…" }` olarak ekle + `approved: true` (kapı testi
+ * `hints-approval.qa.test.ts`). İstisna: ulti hazır ipucu mevcut nötr sistem satırıdır ("Çubuk doldu. Düğmeye bas."),
+ * çağıran metni kendisi verir.
+ */
+import HINTS_ from '../data/hints.json';
+
+export const HINT_IDS = ['evoCandidate', 'curse', 'agenda', 'bossRing', 'ultiReady', 'choice'] as const;
+export type HintId = (typeof HINT_IDS)[number];
+export interface HintData {
+  approved: boolean;
+  /** onaylı metinler (yalnız approved: true iken) */
+  text?: Partial<Record<HintId, string>>;
+}
+export const HINTS = HINTS_ as HintData;
+
+/** kayıttaki bayrak (`Save.data.tips`); ultiReady eski kayıtlarla uyum için 'ulti' */
+export const flagOf = (id: HintId) => (id === 'ultiReady' ? 'ulti' : id);
+/** daha önce görüldü mü */
+export const hintSeen = (tips: readonly string[] | undefined, id: HintId) => !!tips?.includes(flagOf(id));
+
+/** onaylı metin; onaysızken ya da metin yoksa null (gösterilmez) */
+export function hintText(id: HintId, d: HintData = HINTS): string | null {
+  if (d.approved !== true) return null;
+  const t = d.text?.[id];
+  return typeof t === 'string' && t.trim() ? t : null;
+}
+
+/** görünme süresi: 3,2 sn + (harf − 30) × 40 ms, 2,8–4,5 sn */
+export const hintMs = (text: string) => Math.min(4500, Math.max(2800, 3200 + (text.length - 30) * 40));
+export const HINT = {
+  /** en çok bekleyen */
+  maxQueue: 3,
+  /** iki ipucu arası boşluk (ms) */
+  gap: 800,
+  /** bayrak bu kadar görününce yazılır (ms); daha önce kesilen ipucu kaybolmaz */
+  flagAfter: 1000,
+  fadeIn: 150,
+  fadeOut: 250,
+} as const;
+
+interface Item {
+  id: HintId;
+  text: string;
+  /** gösterilmeden önce beklenecek süre (ms; yalnız engelsizken işler) */
+  wait: number;
+}
+export interface HintFrame {
+  /** şu an görünen metin (yoksa null) */
+  text: string | null;
+  alpha: number;
+  /** bu karede bayrağı yazılacak ipucu */
+  flag?: HintId;
+}
+
+/**
+ * FIFO, en çok 3 bekleyen, aynı kimlik ikinci kez girmez; bir seferde bir; araya 800 ms. Engel (banner, kart, mola,
+ * ara sahne, tutanak, eğitim, boss girişi) varken gizlenir ve süre işlemez; engel kalkınca kaldığı yerden sürer.
+ */
+export class HintQueue {
+  private q: Item[] = [];
+  private cur: (Item & { left: number; shown: number; flagged: boolean }) | null = null;
+  private gap = 0;
+
+  /** kuyruğa al; alınmadıysa (tekrar ya da dolu) false */
+  push(id: HintId, text: string, delayMs = 0) {
+    if (!text || this.has(id) || this.q.length >= HINT.maxQueue) return false;
+    this.q.push({ id, text, wait: Math.max(0, delayMs) });
+    return true;
+  }
+  has(id: HintId) {
+    return this.cur?.id === id || this.q.some((x) => x.id === id);
+  }
+  /** geçersizleşen ipucunu at (ör. ulti kullanıldı); görünüyorsa hemen söner */
+  drop(id: HintId) {
+    this.q = this.q.filter((x) => x.id !== id);
+    if (this.cur?.id === id) {
+      this.cur = null;
+      this.gap = HINT.gap;
+    }
+  }
+  get current(): HintId | null {
+    return this.cur?.id ?? null;
+  }
+  get size() {
+    return this.q.length + (this.cur ? 1 : 0);
+  }
+  tick(ms: number, blocked: boolean): HintFrame {
+    if (blocked) return { text: null, alpha: 0 };
+    const dt = Math.max(0, ms);
+    if (!this.cur) {
+      if (this.gap > 0) this.gap = Math.max(0, this.gap - dt);
+      const head = this.q[0];
+      if (head) head.wait = Math.max(0, head.wait - dt);
+      if (this.gap > 0 || !head || head.wait > 0) return { text: null, alpha: 0 };
+      this.q.shift();
+      this.cur = { ...head, left: hintMs(head.text), shown: 0, flagged: false };
+      return { text: head.text, alpha: 0 };
+    }
+    const c = this.cur;
+    c.shown += dt;
+    c.left -= dt;
+    let flag: HintId | undefined;
+    if (!c.flagged && c.shown >= HINT.flagAfter) {
+      c.flagged = true;
+      flag = c.id;
+    }
+    if (c.left <= 0) {
+      this.cur = null;
+      this.gap = HINT.gap;
+      return { text: null, alpha: 0, flag };
+    }
+    const alpha = Math.min(1, c.shown / HINT.fadeIn, c.left / HINT.fadeOut);
+    return { text: c.text, alpha, flag };
+  }
+}

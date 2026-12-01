@@ -16,7 +16,12 @@ import { iconImage } from '../ui/icons';
 import { RichText } from '../ui/rich-text';
 import { hasMarkup } from '../systems/markup';
 import { frame, vignetteTexture } from '../ui/frames';
-import { focusScope, focusable, onConfirm } from '../ui/keys';
+import { focusScope, focusable, onBack, onConfirm } from '../ui/keys';
+import { HintQueue, flagOf, hintSeen, hintText, type HintId } from '../systems/hints';
+import { numParts } from '../systems/card-num';
+import { nextGoal, recipes } from '../systems/goals';
+import { TAGS, tagsOf } from '../systems/tags';
+import { recipeIcons } from '../ui/recipe-row';
 
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -147,10 +152,12 @@ export class UIScene extends Phaser.Scene {
     half: number;
   };
   /**
-   * İlk "çubuk doldu" ipucu (UX denetimi 2026-12-01 #3): bildirim banner'ı ya da kart/mola/ara sahne açıkken
-   * gösterilmez (bekler), açıkken overlay gelirse gizlenir; süre yalnız görünürken işler. Ulti kullanılınca düşer.
+   * İlk-kez ipuçları (R3, systems/hints.ts): tek yuva, tek kuyruk. Banner ya da kart/mola/ara sahne/tutanak/eğitim/
+   * boss girişi açıkken bekler (görünüyorsa gizlenir), süre yalnız görünürken işler; bayrak 1 sn görününce yazılır.
+   * İlk "çubuk doldu" ipucu da buradan (UX denetimi 2026-12-01 #3); ulti kullanılınca düşer.
    */
-  private uTip?: { text: string; left: number; on: boolean };
+  private hq = new HintQueue();
+  private toast?: { box: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text };
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
@@ -171,7 +178,8 @@ export class UIScene extends Phaser.Scene {
     this.floatOf = new Map();
     this.floatFree = [];
     this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
-    this.uTip = undefined;
+    this.hq = new HintQueue();
+    this.toast = undefined;
     this.bannerTimer = undefined;
     this.ub = this.ubtn = undefined;
   }
@@ -242,6 +250,38 @@ export class UIScene extends Phaser.Scene {
     const onHint = (t: string | null) => hint.setText(t ?? '').setVisible(!!t);
     this.g.events.on('hint', onHint);
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
+    // ilk-kez ipucu toast'ı (R3.1): eğitim ipucuyla aynı yerde ama ayrı nesne; sarı 1 px çerçeve, dokunulmaz
+    {
+      const t = this.add
+        .text(W0 / 2, H0 - 140 - sa.bottom, '', {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '700',
+          color: COL.ink,
+          align: 'center',
+          lineSpacing: 2,
+          backgroundColor: '#000000aa',
+          padding: { x: 12, y: 8 },
+          wordWrap: { width: Math.min(W0, 480) - 32 - 24 },
+        })
+        .setOrigin(0.5)
+        .setVisible(false)
+        .setDepth(8);
+      const box = this.add
+        .rectangle(t.x, t.y, 10, 10)
+        .setStrokeStyle(1, 0xffd84d)
+        .setVisible(false)
+        .setDepth(8);
+      this.toast = { box, t };
+    }
+    const onTip = (id: HintId) => this.offerHint(id);
+    this.g.events.on('tip', onTip);
+    this.events.once('shutdown', () => this.g.events.off('tip', onTip));
+    // günün laneti / gündemi: ilk karşılaşmada (onaylı metin varsa) bir kez
+    if (!this.g.tutorial) {
+      if (this.g.curse) this.offerHint('curse');
+      if (this.g.agenda) this.offerHint('agenda');
+    }
     if (this.g.tutorial)
       this.add
         .text(W0 - 14, this.hudH + 10 + sa.top, this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›', {
@@ -496,42 +536,58 @@ export class UIScene extends Phaser.Scene {
       this.g.ultiZone = null;
     });
   }
-  /** İlk hazır: tek seferlik ipucu (terfi ipucu kalıbı, Save.data.tips 'ulti'); otomatik ultide yok. */
-  private ultiTip() {
-    const tips = (Save.data.tips ??= []);
-    if (tips.includes('ulti') || this.g.autoUlti() || this.g.manual) return;
-    tips.push('ulti');
-    Save.write();
-    const touch = this.sys.game.device.input.touch;
-    this.uTip = {
-      text: touch ? 'Çubuk doldu. Düğmeye bas.' : "Çubuk doldu. E'ye bas.",
-      left: 3200,
-      on: false,
-    };
+  /**
+   * İlk-kez ipucunu kuyruğa al. Metin verilmezse onaylı metin (`data/hints.json`); onaysızken hiçbir şey olmaz.
+   * Görülmüşse, headless testte ya da eğitimde alınmaz. Boss halkası boss kartı kapandıktan 1,2 sn sonra.
+   */
+  offerHint(id: HintId, text: string | null = hintText(id)) {
+    const g = this.g;
+    if (!text || g.manual || g.tutorial || hintSeen(Save.data.tips, id)) return false;
+    return this.hq.push(id, text, id === 'bossRing' ? 1200 : 0);
   }
-  /** İpucu zamanlaması (her kare): banner/overlay varken bekle ya da gizle, görünürken süre işler. */
-  private tickUltiTip(U: NonNullable<GameScene['ultiBar']>) {
-    const tip = this.uTip,
-      g = this.g;
-    if (!tip) return;
+  /** İlk hazır: tek seferlik nötr sistem ipucu (onaylı satır, bayrak 'ulti'); otomatik ultide yok. */
+  private ultiTip() {
+    if (this.g.autoUlti()) return;
+    const touch = this.sys.game.device.input.touch;
+    this.offerHint('ultiReady', touch ? 'Çubuk doldu. Düğmeye bas.' : "Çubuk doldu. E'ye bas.");
+  }
+  /** İpucu kuyruğu (her kare): engel varken gizle, görünürken süre işler; 1 sn görününce bayrağı yaz. */
+  private tickHints() {
+    const g = this.g,
+      U = g.ultiBar,
+      toast = this.toast;
+    if (!toast?.t.active) return;
+    // ulti ipucu geçersizleşti: kullanıldı, çubuk boşaldı ya da otomatik ulti açıldı
+    if (this.hq.has('ultiReady') && (!U || U.active > 0 || !U.ready || g.autoUlti()))
+      this.hq.drop('ultiReady');
     const blocked =
-        g.over || g.choosing || g.cutting || g.paused || g.revealing || g.tut || !!this.bannerBox?.active,
-      gone = U.active > 0 || !U.ready || g.autoUlti() || tip.left <= 0;
-    if (gone || blocked) {
-      if (tip.on) g.events.emit('hint', null);
-      tip.on = false;
-      if (gone) this.uTip = undefined;
+      g.over || g.choosing || g.cutting || g.paused || g.revealing || !!g.tut || !!this.bannerBox?.active;
+    const f = this.hq.tick(this.game.loop.delta, blocked);
+    if (f.flag) {
+      const tips = (Save.data.tips ??= []),
+        k = flagOf(f.flag);
+      if (!tips.includes(k)) tips.push(k);
+      Save.write();
+    }
+    const { box, t } = toast;
+    if (!f.text) {
+      if (t.visible) {
+        t.setVisible(false);
+        box.setVisible(false);
+      }
       return;
     }
-    if (!tip.on) g.events.emit('hint', tip.text);
-    tip.on = true;
-    tip.left -= this.game.loop.delta;
+    if (t.text !== f.text) {
+      t.setText(f.text);
+      box.setSize(t.width + 2, t.height + 2).setOrigin(0.5);
+    }
+    t.setVisible(true).setAlpha(f.alpha);
+    box.setVisible(true).setAlpha(f.alpha);
   }
   /** Ulti çubuğu + düğme, her kare (tween yok; halka yalnız değişince yeniden çizilir). */
   private updateUlti() {
     const U = this.g.ultiBar;
     if (!U) return;
-    this.tickUltiTip(U);
     const g = this.g,
       auto = g.autoUlti(),
       ready = U.ready,
@@ -705,6 +761,7 @@ export class UIScene extends Phaser.Scene {
     this.drawOverlay();
     this.drawBossUi();
     this.updateHud();
+    this.tickHints();
   }
   /** Boss giriş kartı (prototipteki #bossIntro): boss rengi çerçeve, sprite, "BOSS · saat", ad, alıntı; 2,6 sn. */
   /** gösterilen mesai sonu kartı sayısı (test) */
@@ -1496,24 +1553,105 @@ export class UIScene extends Phaser.Scene {
     if (t.height > room) t.setFontSize(`${base}px`).setWordWrapWidth(cw - 76);
     return t;
   }
+  /**
+   * Sayılı kart gövdesi (R2.1 + R7): tek satır açıklama, altında koyu sayı çipi (yeşil; ok + rakam, yalnız renk
+   * değil), silah/evrimde altta departman etiketi şeridi (4 px, etiket renkleri) + sağ altta etiket adları yazıyla.
+   * Sayısı ve etiketi olmayan kartta (özel hak, iyileştirme) eski iki satırlık açıklama.
+   */
+  private cardBody(o: Option, desc: string, cw: number, angle: number): Phaser.GameObjects.GameObject[] {
+    const parts = numParts(o, this.g.w),
+      tags = o.kind === 'w' || o.kind === 'evo' ? tagsOf(o.id) : [];
+    if (!parts.length && !tags.length) return [this.cardDesc(desc, cw)];
+    const out: Phaser.GameObjects.GameObject[] = [],
+      x0 = -cw / 2 + 62,
+      ink = COL.paperInk;
+    // açıklama: tek satır; sığmazsa 11,5 px'e iner, yine sığmazsa "…" ile biter (sayı satırı yaşar)
+    const base = Access.big ? 15 : 13,
+      dw = cw - STAMP_COL,
+      d = this.add
+        .text(x0, 6, desc, { fontFamily: FONT_BODY, fontSize: `${base}px`, color: ink })
+        .setOrigin(0, 0.5);
+    for (let f = base - 0.5; d.width > dw && f >= 11.5; f -= 0.5) d.setFontSize(`${f}px`);
+    if (d.width > dw) {
+      let t = desc;
+      while (t.length > 1 && d.setText(t.trimEnd() + '…').width > dw) t = t.slice(0, -1);
+    }
+    out.push(d);
+    // etiket şeridi + adları (önce: çipin genişliği kalan yere göre)
+    let tagLeft = cw / 2 - 8;
+    if (tags.length) {
+      const g = this.add.graphics().setAngle(angle),
+        seg = cw / tags.length;
+      tags.forEach((t, i) =>
+        g.fillStyle(parseInt(TAGS[t].color.slice(1), 16), 1).fillRect(-cw / 2 + i * seg, 38, seg, 4),
+      );
+      out.push(g);
+      let right = cw / 2 - 10;
+      for (const t of [...tags].reverse()) {
+        const tx = this.add
+          .text(right, 26, TAGS[t].name, {
+            fontFamily: FONT_BODY,
+            fontSize: '10px',
+            fontStyle: '800',
+            color: ink,
+          })
+          .setOrigin(1, 0.5);
+        const sq = this.add
+          .rectangle(right - tx.width - 4, 26, 8, 8, parseInt(TAGS[t].color.slice(1), 16))
+          .setOrigin(1, 0.5)
+          .setStrokeStyle(1, 0x15171c);
+        out.push(sq, tx);
+        right -= tx.width + 4 + 8 + 8;
+      }
+      tagLeft = right;
+    }
+    // sayı çipi: koyu #1b1724, 20 px, yeşil #5be0a3; sığmayan parça sondan düşer, ilki kalır (gerekirse küçülür)
+    if (parts.length) {
+      const maxW = Math.min(cw - 152, tagLeft - x0 - 6) - 16,
+        t = this.add
+          .text(x0 + 8, 26, parts.join(' · '), {
+            fontFamily: FONT_BODY,
+            fontSize: '12.5px',
+            fontStyle: '800',
+            color: '#5be0a3',
+          })
+          .setOrigin(0, 0.5);
+      for (let n = parts.length - 1; t.width > maxW && n >= 1; n--) t.setText(parts.slice(0, n).join(' · '));
+      for (let f = 12; t.width > maxW && f >= 10; f -= 0.5) t.setFontSize(`${f}px`);
+      out.push(this.add.rectangle(x0, 26, t.width + 16, 18, 0x1b1724).setOrigin(0, 0.5), t);
+    }
+    return out;
+  }
   private cardHead(o: Option, info: { name: string; tag: string }, cw: number) {
     const tags: [string, string][] = [];
     if (o.kind === 'evo') tags.push(['EVRİM', '#ffa24d']);
     else if (o.kind === 'perk') tags.push([info.tag, '#f2a7ff']);
     else if (info.tag === 'YENİ') tags.push(['YENİ', '#5be0a3']);
     else if (info.tag) tags.push([info.tag, '#ffd84d']);
-    if (this.evoHint(o)) tags.unshift(['⤴ EVRİM', '#ffa24d']);
-    const out: Phaser.GameObjects.GameObject[] = [];
-    let right = cw / 2 - 10;
-    for (const [t, col] of [...tags].reverse()) {
-      const tx = this.add
-        .text(right - 7, -27, t, { fontFamily: FONT_BODY, fontSize: '10px', fontStyle: '800', color: col })
-        .setOrigin(1, 0.5)
-        .setLetterSpacing(0.6);
-      const bg = this.add.rectangle(right, -27, tx.width + 14, 18, 0x1b1724).setOrigin(1, 0.5);
-      out.push(bg, tx);
-      right -= tx.width + 14 + 5;
+    // "evrime 1 adım" (R2.2): kartın tek turuncu rozeti; başlığa < 110 px kalırsa "⤴ 1 ADIM"
+    const evo = this.evoHint(o);
+    const build = (evoLabel: string) => {
+      const list = evo ? [['⤴ ' + evoLabel, '#ffa24d'] as [string, string], ...tags] : tags,
+        objs: Phaser.GameObjects.GameObject[] = [];
+      let right = cw / 2 - 10;
+      for (const [t, col] of [...list].reverse()) {
+        const tx = this.add
+          .text(right - 7, -27, t, { fontFamily: FONT_BODY, fontSize: '10px', fontStyle: '800', color: col })
+          .setOrigin(1, 0.5)
+          .setLetterSpacing(0.6);
+        const bg = this.add.rectangle(right, -27, tx.width + 14, 18, 0x1b1724).setOrigin(1, 0.5);
+        objs.push(bg, tx);
+        right -= tx.width + 14 + 5;
+      }
+      return { objs, right };
+    };
+    let head = build('EVRİME 1 ADIM');
+    if (evo && head.right - (-cw / 2 + 62) - 6 < 110) {
+      head.objs.forEach((x) => x.destroy());
+      head = build('1 ADIM');
     }
+    const out: Phaser.GameObjects.GameObject[] = [...head.objs],
+      right = head.right;
     const title = this.add.text(-cw / 2 + 62, -24, info.name.replace(/^EVRİM: /, ''), {
       fontFamily: FONT_BODY,
       fontSize: '17px',
@@ -1660,17 +1798,25 @@ export class UIScene extends Phaser.Scene {
           .setOrigin(0.5),
       );
     // ilk terfi: tek seferlik ipucu (denetim 2026-11-30: TERFİ'nin ne işe yaradığı hiçbir yerde anlatılmıyordu)
+    // overlay içinde doğan ilk-kez ipucu (R3.1): ekranda en çok 1 satır; ilk terfi önce, sonra ilk evrim adayı
+    // (onaylı metin yoksa yok, bayrak yazılmaz: bir sonraki fırsata kalır)
     const tips = (Save.data.tips ??= []),
-      firstTip = !tips.includes('terfi');
+      terfiTip = !tips.includes('terfi'),
+      evoTip =
+        !terfiTip && !hintSeen(tips, 'evoCandidate') && opts.some((o) => this.evoHint(o))
+          ? hintText('evoCandidate')
+          : null,
+      firstTip = terfiTip || !!evoTip;
     if (firstTip) {
-      tips.push('terfi');
+      tips.push(terfiTip ? 'terfi' : flagOf('evoCandidate'));
       Save.write();
       c.add(
         this.add
           .text(
             W / 2,
             ty + (newTitle ? 62 : 36),
-            'Ticket kapattıkça terfi alırsın. Birini seç:\nyeni silah, güçlendirme ya da sana özel bir hak.',
+            evoTip ??
+              'Ticket kapattıkça terfi alırsın. Birini seç:\nyeni silah, güçlendirme ya da sana özel bir hak.',
             {
               fontFamily: FONT_BODY,
               fontSize: '13px',
@@ -1685,7 +1831,7 @@ export class UIScene extends Phaser.Scene {
       );
     }
     const cw = Math.min(380, W - 32),
-      y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80) + (firstTip ? 36 : 0));
+      y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80) + (firstTip ? 44 : 0));
     // dokunma/hover: kart 1,3° eğilir + %2 büyür (tek kısa tween); seçilince "ONAY" damgası çakılır, sonra seçim
     // (Ar-Ge T2 kart 8). Evrim kartında damga dünyada (GameScene.evoCeremony "ONAYLANDI").
     const cardsC: Phaser.GameObjects.Container[] = [],
@@ -1725,7 +1871,8 @@ export class UIScene extends Phaser.Scene {
       const y = y0 + i * CARD_STEP;
       const info = this.cardInfo(o);
       const card = this.add.container(W / 2, y);
-      const bg = this.add.rectangle(0, 0, cw, 84, info.color).setAngle((i % 2 ? 1 : -1) * 0.8);
+      const ang = (i % 2 ? 1 : -1) * 0.8,
+        bg = this.add.rectangle(0, 0, cw, 84, info.color).setAngle(ang);
       if (o.kind === 'evo') bg.setStrokeStyle(3, 0xffffff);
       card.add([
         bg,
@@ -1745,7 +1892,7 @@ export class UIScene extends Phaser.Scene {
                 .setOrigin(0, 0),
             ]),
         ...this.cardHead(o, info, cw),
-        this.cardDesc(info.desc, cw),
+        ...this.cardBody(o, info.desc, cw, ang),
       ]);
       card.setAlpha(0).setY(y + 16);
       this.tweens.add({ targets: card, alpha: 1, y, duration: 260, delay: i * 60, ease: 'Back.Out' });
@@ -1889,6 +2036,46 @@ export class UIScene extends Phaser.Scene {
     return c;
   }
 
+  /**
+   * Molada reçete satırları (R2.3): `[silah] + [eş pasif] → [sonuç]` + sağda "SV 2/4"; evrime en yakın üstte,
+   * en çok `rows` satır, fazlası "+N daha". K1: sonuç keşfedilene kadar "?". Bilgi satırı: dokunulmaz, odaklanmaz.
+   * Başlık onaylı metin gelene kadar nötr "EVRİMLER".
+   */
+  private recipeBlock(x: number, inner: number, rows: number) {
+    const list = recipes(this.g.w, this.g.pas, Save.data);
+    if (!list.length) return null;
+    const c = this.add.container(x, 0),
+      muted = '#6b6480',
+      st = (sz: number, col = muted, w = '800') => ({
+        fontFamily: FONT_BODY,
+        fontSize: `${sz}px`,
+        fontStyle: w,
+        color: col,
+      });
+    c.add(this.add.text(0, 0, 'EVRİMLER', st(10)).setLetterSpacing(1));
+    c.add(this.add.text(inner, 0, `evrim SV ${EVO_LV}`, st(10)).setOrigin(1, 0));
+    let y = 16;
+    for (const r of list.slice(0, rows)) {
+      const ic = recipeIcons(this, 0, y + 18, r, 28);
+      c.add(ic.objs);
+      if (r.seen)
+        c.add(
+          this.add.text(ic.right + 8, y + 18, WD[r.to]?.name ?? r.to, st(12, COL.paperInk)).setOrigin(0, 0.5),
+        );
+      c.add(
+        this.add
+          .text(inner, y + 18, `SV ${Math.min(r.lv, EVO_LV)}/${EVO_LV}`, st(11, '#3c3650', '700'))
+          .setOrigin(1, 0.5),
+      );
+      y += 36;
+    }
+    if (list.length > rows) {
+      c.add(this.add.text(0, y + 2, `+${list.length - rows} reçete daha`, st(11, muted, '700')));
+      y += 18;
+    }
+    c.setSize(inner, y);
+    return c;
+  }
   /** Mola ekranı — prototipteki #pause: "MOLA · saat", "Kahve molası", silahlar, Devam et / Ana menü (+ ses, titreşim). */
   /**
    * VHS "toplantı kaydı" (Katana Zero'nun VHS molasından; G4): tarama çizgileri, yanıp sönen ● KAYIT +
@@ -1976,6 +2163,9 @@ export class UIScene extends Phaser.Scene {
       tb.setSize(inner, tb.blockH);
       put(tb, 12);
     }
+    // evrim reçeteleri (R2.3): taşınan silahlar; kısa ekranda satır azalır
+    const rb = this.recipeBlock(left, inner, H >= 820 ? 4 : H >= 720 ? 3 : 2);
+    if (rb) put(rb, 12);
     put(this.kitGrid(left, inner), 14);
     // ses aç/kapa + Ayarlar (ses düzeyleri, titreşim…; telefonda oyun içinden): iki pixel düğme, 44 px
     const half = (inner - 8) / 2,
@@ -2053,6 +2243,20 @@ export class UIScene extends Phaser.Scene {
       left = -cw / 2 + 18,
       inner = cw - 36,
       g = this.g;
+    // kaza koruması (R4.1): düğmeler 450 ms soluk (%60) ve pasif; ölürken panik dokunuşu yeni mesai başlatmasın
+    let armed = false;
+    const guard = (fn: () => void) => () => {
+      if (armed) fn();
+    };
+    const arm = (root: Phaser.GameObjects.Container, first: Phaser.GameObjects.Container) => {
+      const btns = root.list.slice(-2) as Phaser.GameObjects.Container[];
+      btns.forEach((b) => b.setAlpha(0.6));
+      this.time.delayedCall(450, () => {
+        armed = true;
+        btns.forEach((b) => b.active && b.setAlpha(1));
+      });
+      focusScope(this, root, first, true); // PC: odak birincilde, Enter/Space = birincil, Tab/oklar ikincile
+    };
     const c = this.add.container(W / 2, 0).setDepth(30);
     c.add(
       this.add
@@ -2060,7 +2264,6 @@ export class UIScene extends Phaser.Scene {
         .setOrigin(0)
         .setInteractive(),
     );
-    focusScope(this, c);
     const ink = COL.paperInk,
       parts: Phaser.GameObjects.GameObject[] = [];
     let y = 18;
@@ -2154,7 +2357,59 @@ export class UIScene extends Phaser.Scene {
     );
     // kit
     put(this.kitGrid(left, inner), 14);
-    const bh = y + 124;
+    // sonraki hedef (R4.1): tek hedef, nötr veri satırı (ad + sayı); kaynak sırası systems/goals.ts nextGoal
+    if (!r.finale) {
+      const goal = nextGoal(Save.data, { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills });
+      parts.push(this.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));
+      y += 8;
+      put(
+        this.add
+          .text(left, 0, 'HEDEF', {
+            fontFamily: FONT_BODY,
+            fontSize: '10px',
+            fontStyle: '800',
+            color: '#6b6480',
+          })
+          .setLetterSpacing(1),
+        3,
+      );
+      const gl = put(
+        this.add.text(left, 0, goal.label, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '800',
+          color: ink,
+          wordWrap: { width: inner },
+          maxLines: 2,
+        }),
+        6,
+      );
+      gl.setName('goal'); // test: tutanak hedef satırı
+      const cnt = this.add
+          .text(left + inner, y + 4, goal.count, {
+            fontFamily: FONT_BODY,
+            fontSize: '11px',
+            fontStyle: '800',
+            color: '#6b6480',
+          })
+          .setOrigin(1, 0.5),
+        bw = inner - cnt.width - 10;
+      parts.push(
+        this.add.rectangle(left, y, bw, 8, 0xd9d0ba).setOrigin(0),
+        this.add
+          .rectangle(
+            left,
+            y,
+            Math.max(2, (bw * Math.min(goal.have, goal.need)) / Math.max(1, goal.need)),
+            8,
+            goal.kind === 'evo' ? 0xffa24d : 0x3a66d6,
+          )
+          .setOrigin(0),
+        cnt,
+      );
+      y += 16;
+    }
+    const bh = y + 132;
     const top = Math.max(12 + insets().top, (H - bh) / 2);
     const paper = frame(this, 0, top + bh / 2, cw, bh, 'paper'); // pixel kâğıt (ui/frames.ts)
     // damga
@@ -2190,20 +2445,53 @@ export class UIScene extends Phaser.Scene {
               : { scene: 'Title', data: {} },
         });
       };
-      c.add(button(this, 0, top + bh - 98, inner, 48, 'KAL · HAFTA 4', () => choose('kal')));
-      c.add(button(this, 0, top + bh - 42, inner, 42, 'İSTİFA ET', () => choose('istifa'), false));
+      const kal = button(
+        this,
+        0,
+        top + bh - 98,
+        inner,
+        52,
+        'KAL · HAFTA 4',
+        guard(() => choose('kal')),
+      );
+      c.add([
+        kal,
+        button(
+          this,
+          0,
+          top + bh - 38,
+          inner,
+          44,
+          'İSTİFA ET',
+          guard(() => choose('istifa')),
+          false,
+        ),
+      ]);
+      arm(c, kal);
     } else {
-      const again = r.weekEnd ? 'HAFTA SONU' : r.win ? 'ERTESİ SABAH' : 'YENİDEN BAŞVUR';
-      c.add(
-        button(this, 0, top + bh - 98, inner, 48, again, () => {
+      // birincil 52 px (R4.1, K11): kayıpta "AYNI GÜN TEKRAR" (Cenk kararı), kazançta ertesi sabah / hafta sonu
+      const again = r.weekEnd ? 'HAFTA SONU' : r.win ? 'ERTESİ SABAH' : 'AYNI GÜN TEKRAR';
+      const main = button(
+        this,
+        0,
+        top + bh - 98,
+        inner,
+        52,
+        again,
+        guard(() => {
           if (r.weekEnd) {
             this.scene.stop('Game');
             this.scene.start('Shop', { weekend: true, persona: g.persona });
           } else goMorning(this, g.persona);
         }),
+        true,
+        r.win ? undefined : 'reroll',
       );
-      // kâğıt üstünde ikincil düğme: koyu pixel çerçeve, açık yazı
-      c.add(button(this, 0, top + bh - 42, inner, 42, 'Ana menü', () => toTitle(this), false));
+      // kâğıt üstünde ikincil düğme: koyu pixel çerçeve, açık yazı (44 px dokunma hedefi)
+      const menu = guard(() => toTitle(this));
+      c.add([main, button(this, 0, top + bh - 38, inner, 44, 'Ana menü', menu, false)]);
+      onBack(this, menu); // PC: Esc = Ana menü
+      arm(c, main);
     }
   }
 }

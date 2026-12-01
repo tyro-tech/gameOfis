@@ -2,11 +2,24 @@ import Phaser from 'phaser';
 import { onBack } from '../ui/keys';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
-import { BOSSC, ED, PERKS, PERSONA, ROSTER, careerTitle, type AnyPersonaId, type PersonaId } from '../data';
+import {
+  BOSSC,
+  ED,
+  EVOS,
+  PERKS,
+  PERSONA,
+  ROSTER,
+  WD,
+  careerTitle,
+  type AnyPersonaId,
+  type PersonaId,
+} from '../data';
 import { Save, emptyStats } from '../systems/save';
 import { CHOICE_LABEL, topTutum } from '../systems/choices';
 import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
+import { seenEvos } from '../systems/goals';
+import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -198,6 +211,45 @@ export class ServiceRecordScene extends Phaser.Scene {
       y += rowH + 6;
     }
     y += 8;
+
+    // --- Evrimler (R2.4): yalnız keşfedilenler (kayıt `evoSeen`; eski kayıtta boş); kalan tek kesik çizgili satır.
+    // Bölüm adı onaylı metin gelene kadar nötr "Evrimler".
+    {
+      const found = seenEvos(sv),
+        sy = y;
+      section('Evrimler');
+      txt(left + cw - P, sy + 10, `${found.length}/${EVOS.length}`, {
+        fontSize: '10px',
+        fontStyle: '900',
+        color: RED,
+      }).setOrigin(1, 0);
+      const iw = cw - P * 2;
+      for (const v of found) {
+        add(this.add.rectangle(left + P, y, iw, 44, 0xe9e3d6).setOrigin(0));
+        const ic = recipeIcons(this, left + P + 8, y + 22, seenView(v), 24);
+        ic.objs.forEach((o) => add(o));
+        const tx = ic.right + 10,
+          tw = left + P + iw - 8 - tx;
+        txt(tx, y + 5, WD[v.to]?.name ?? v.to, { fontSize: '12px', fontStyle: '800' });
+        const d = txt(tx, y + 23, v.txt, { fontSize: '11px', color: MUTED });
+        if (d.width > tw) {
+          let s = v.txt;
+          while (s.length > 1 && d.setText(s + '…').width > tw) s = s.slice(0, -1);
+        }
+        y += 50;
+      }
+      const rest = EVOS.length - found.length;
+      if (rest > 0) {
+        add(dashRect(this.add.graphics(), left + P, y, iw, 30, 0x6b6478));
+        txt(left + P + 12, y + 8, `+${rest} keşfedilmedi`, {
+          fontSize: '11px',
+          fontStyle: '700',
+          color: MUTED,
+        });
+        y += 36;
+      }
+      y += 8;
+    }
 
     // --- Boss karnesi
     section('Boss karnesi');

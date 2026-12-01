@@ -3,10 +3,10 @@
  * (`wd.json` → `tags`), etiketin adı ve rengi `tags.json`'da. Pasifler etiket almaz.
  * Saf modül: sahne, RNG ya da kayıt bilmez. R9 (aynı etiketten silah eşleşmesi) bu API'yi kullanacak.
  */
-import { WD } from '../data';
+import { WD, type TagId } from '../data';
 import TAGS_ from '../data/tags.json';
 
-export type TagId = 'kirtasiye' | 'dijital' | 'ikram' | 'ag' | 'idari';
+export type { TagId };
 export interface TagDef {
   /** oyunda görünen ad ("Kırtasiye") */
   name: string;
@@ -19,15 +19,9 @@ export const TAGS = TAGS_ as Record<TagId, TagDef>;
 /** tanımlı etiket id'leri, `tags.json` sırasıyla */
 export const TAG_IDS = Object.keys(TAGS) as TagId[];
 
-// Weapon tipine `tags` henüz eklenmedi (data/index.ts başka işte açık); alanı burada okuyoruz.
-interface Tagged {
-  tags?: string[];
-}
-
 /** silahın/evrimin etiketleri; bilinmeyen silah ya da etiketsiz giriş → [] */
 export function tagsOf(weaponId: string): TagId[] {
-  const w = (WD as Record<string, Tagged | undefined>)[weaponId];
-  const t = w?.tags;
+  const t = (WD[weaponId] as (typeof WD)[string] | undefined)?.tags;
   return Array.isArray(t) ? (t.filter((x) => x in TAGS) as TagId[]) : [];
 }
 

@@ -166,6 +166,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   s.slowmo = 1.6;
   s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
   s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
+  s.events.emit('tip', 'bossRing'); // ilk-kez ipucu (systems/hints.ts; UIScene kart kapanınca 1,2 sn sonra)
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');
   Haptic.heavy();

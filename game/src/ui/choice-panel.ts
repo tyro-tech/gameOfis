@@ -3,7 +3,9 @@ import type { Choice } from '../data';
 import type { ChoiceLines } from '../systems/choices';
 import { insets } from '../platform/safearea';
 import { view } from '../platform/screen';
-import { COL, FONT_PIX, button } from './theme';
+import { COL, FONT_BODY, FONT_PIX, button } from './theme';
+import { Save } from '../systems/save';
+import { flagOf, hintSeen, hintText } from '../systems/hints';
 
 /**
  * Diyalog seçimi paneli (Kart T10; UX docs/ux/ulti-and-choices.md §5): alttan yığın, yer sabit. B en altta, üstünde
@@ -54,6 +56,22 @@ export class ChoicePanel {
             .setOrigin(0, 0),
         );
     for (const c of [this.a, this.b, this.cut]) c.setVisible(false).setAlpha(0);
+    // ilk-kez ipucu (R3): overlay içinde tek satır, yığının üstünde; onaylı metin yoksa hiç yok (systems/hints.ts)
+    const tip = hintSeen(Save.data.tips, 'choice') ? null : hintText('choice');
+    if (tip) {
+      (Save.data.tips ??= []).push(flagOf('choice'));
+      Save.write();
+      scene.add
+        .text(W / 2, this.top - 8, tip, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '700',
+          color: '#c9c1f5',
+          align: 'center',
+          wordWrap: { width: w },
+        })
+        .setOrigin(0.5, 1);
+    }
     const kb = scene.input.keyboard;
     if (kb) {
       const h = (e: KeyboardEvent) => {

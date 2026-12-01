@@ -1506,6 +1506,54 @@ try {
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 
+  // Fesih tutanağı (R4): sonraki hedef satırı (nötr veri), 52 px "AYNI GÜN TEKRAR" birincil düğme, 450 ms kaza
+  // koruması (soluk, pasif), Ana menü 44 px. Temiz kayıtta ilk Fesih Mahmut'u açar: hedef sıradaki kilit (Hale).
+  const lose = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.clear();
+    g.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 3, manual: true });
+    await wait(300);
+    const G = g.scene.getScene('Game');
+    let over = null;
+    G.events.on('over', (m) => (over = m));
+    G.end(false); // kayıpta 'over' eşzamanlı: tutanak hemen kurulur (soluk düğmeyi aynı anda ölç)
+    for (let i = 0; i < 40 && !over; i++) await wait(50);
+    const U = g.scene.getScene('UI'),
+      all = [];
+    const walk = (o) => {
+      all.push(o);
+      if (o.list) o.list.forEach(walk);
+    };
+    U.children.list.forEach(walk);
+    const label = (s) =>
+      all.find((o) => o.type === 'Container' && o.list?.some((x) => x.type === 'Text' && x.text === s));
+    const main = label('AYNI GÜN TEKRAR'),
+      menu = label('Ana menü'),
+      goal = all.find((o) => o.name === 'goal');
+    const r = {
+      win: over?.win,
+      goal: goal?.text,
+      mainH: main?.list?.[0]?.height ?? main?.list?.[0]?.displayHeight,
+      menuH: menu?.list?.[0]?.height ?? menu?.list?.[0]?.displayHeight,
+      alpha0: main?.alpha,
+    };
+    // 450 ms oyun saati: yük altında kare süresi kırpıldığı için duvar saatiyle değil koşulla bekle (en çok 10 sn)
+    for (let i = 0; i < 200 && main?.alpha !== 1; i++) await wait(50);
+    r.alpha1 = main?.alpha;
+    return r;
+  });
+  console.log('tutanak', JSON.stringify(lose));
+  ok(
+    lose.win === false && /^Neyse Hale · /.test(lose.goal ?? '') && lose.alpha0 < 1 && lose.alpha1 === 1,
+    `fesih tutanağı: hedef satırı ("${lose.goal}"), AYNI GÜN TEKRAR 450 ms soluk → etkin`,
+  );
+  ok(
+    lose.mainH >= 52 && lose.menuH >= 44,
+    `tutanak düğmeleri ≥ 44 px (birincil ${lose.mainH}, ikincil ${lose.menuH})`,
+  );
+  await pg.screenshot({ path: path.join(here, 'day_lose.png') });
+
   // --- iOS PWA alt boşluk (2026-12-01): ana ekrandan açılışta innerHeight kısa gelip resize gelmiyordu → tuval
   // kısa kalıyor, altta şerit. Taklit: __realH açılana dek innerHeight 770 (gerçek 844). Tuval #game'i doldurmalı,
   // boyut değişmeden resize olmamalı, gerçek değişikliği (ResizeObserver) izlemeli. Ayrıca ses: dönüşte tekme.

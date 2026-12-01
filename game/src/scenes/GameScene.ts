@@ -8,6 +8,7 @@ import {
   ED,
   FINAL,
   PERSONA,
+  PD,
   SAY,
   WD,
   DAYRULE,
@@ -42,6 +43,8 @@ import {
   type DayFx,
 } from '../systems/agenda';
 import { rollOptions, applyChoice, type Option } from '../systems/progression';
+import { pasMul } from '../systems/card-num';
+import { markEvoSeen } from '../systems/goals';
 import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
 import { GlowPool } from '../systems/glow';
@@ -100,6 +103,8 @@ import {
   type UltiState,
 } from '../systems/ulti-fx';
 import { Access } from '../ui/access';
+import { heroOutline } from '../ui/hero-outline';
+import { HERO_COL } from '../ui/heroArt';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -344,6 +349,8 @@ export class GameScene extends Phaser.Scene {
   options: Option[] = [];
   p!: Player;
   ps!: Phaser.GameObjects.Sprite;
+  /** kahraman dış çizgisi (R5, ui/hero-outline.ts): persona renginde 1 px, kahramanın arkasında aynı kare */
+  psOl: Phaser.GameObjects.Image | null = null;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
   /** düşman mermileri ve Performans Müdürü'nün not bantları */
@@ -661,6 +668,8 @@ export class GameScene extends Phaser.Scene {
     this.darkRect = undefined;
     this.debris.clear();
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
+    const olKey = heroOutline(this, P.spr, HERO_COL[this.persona] ?? '#ffd84d');
+    this.psOl = olKey ? this.add.image(0, 0, olKey, `${P.spr}_idle_0`) : null;
     this.cameras.main.startFollow(this.ps, true, 1, 1);
     this.fitZoom();
     this.scale.on('resize', () => this.fitZoom());
@@ -743,7 +752,7 @@ export class GameScene extends Phaser.Scene {
       F = (this.morn ? MORN[this.morn]?.fx : undefined) ?? {};
     const Mo = moodOf(this.persona, this.mood)?.fx ?? {};
     p.cdMul =
-      Math.pow(0.92, L('espresso')) *
+      pasMul('espresso', L('espresso')) *
       (P.cdMul ?? 1) *
       (m === 'uykusuzgece' ? 0.85 : 1) *
       (1 - 0.08 * K('borc')) *
@@ -754,26 +763,26 @@ export class GameScene extends Phaser.Scene {
       (F.spd ?? 1) *
       (Mo.spd ?? 1) *
       P.spd *
-      (1 + 0.1 * L('ayakkabi')) *
+      pasMul('ayakkabi', L('ayakkabi')) *
       (1 + 0.05 * Save.up('yol')) *
       (m === 'kpss' ? 0.9 : 1);
     p.regen =
       (F.regen ?? 0) +
-      0.3 * L('tepsi') +
+      PD.tepsi.num.per * L('tepsi') +
       0.1 * Save.up('yemek') +
       (m === 'kahve' ? 0.3 : 0) +
       (Mo.regen ?? 0);
     if (this.dfx.regen0) p.regen = 0; // lanet: Çaysız Mesai
     p.magnet =
       26 *
-      (1 + 0.35 * L('linkedin')) *
+      pasMul('linkedin', L('linkedin')) *
       (1 + 0.12 * Save.up('premium')) *
       (P.magnet ?? 1) *
       (m === 'network' ? 1.4 : 1) *
       (1 + 0.3 * K('network')) *
       (Mo.magnet ?? 1);
     p.areaMul =
-      (1 + 0.12 * L('monitor')) *
+      pasMul('monitor', L('monitor')) *
       (1 + 0.15 * K('zaman')) *
       (1 + 0.15 * K('kulaklik')) *
       (1 + 0.15 * K('ruzgar')) *
@@ -781,7 +790,7 @@ export class GameScene extends Phaser.Scene {
     // 1.12: tüm karakterlere temel hasar artışı (Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
     p.dmgMul =
       1.12 *
-      (1 + 0.12 * L('terfi')) *
+      pasMul('terfi', L('terfi')) *
       (1 + 0.06 * Save.up('prim')) *
       (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
       (1 + 0.05 * K('paket')) *
@@ -1929,6 +1938,16 @@ export class GameScene extends Phaser.Scene {
         (p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1) *
           (this.ultiSt.decoys ? num(ultiDef('mehmet'), 'alpha', 0.35) : 1), // Mehmet'in ultisi: görünmez
       );
+    const ol = this.psOl,
+      fn = this.ps.frame.name;
+    if (ol?.active) {
+      if (ol.frame.name !== fn && ol.texture.has(fn)) ol.setFrame(fn);
+      ol.setPosition(this.ps.x, this.ps.y)
+        .setFlipX(this.ps.flipX)
+        .setDepth(this.ps.depth - 0.01)
+        .setAlpha(this.ps.alpha)
+        .setVisible(this.ps.visible && ol.frame.name === fn);
+    }
     this.drawFx();
     this.drawLights();
     if (this.tut) drawBus(this, this.tut);
@@ -2428,6 +2447,8 @@ export class GameScene extends Phaser.Scene {
     if (!this.choosing) return;
     const r = applyChoice({ w: this.w, pas: this.pas, perks: this.perks }, o);
     if (r.evo) {
+      // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
+      if (markEvoSeen(Save.data, r.evo.to)) Save.write();
       this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
       this.speech.quip('evo', 0.5);
       this.evoCeremony();

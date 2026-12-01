@@ -69,10 +69,14 @@ export interface Persona {
   txt: string;
   q: string;
 }
+/** departman etiketi (R7, `tags.json`; API `systems/tags.ts`) */
+export type TagId = 'kirtasiye' | 'dijital' | 'ikram' | 'ag' | 'idari';
 export interface Weapon {
   name: string;
   icon: string;
   desc: string[];
+  /** departman etiketleri (1–2) */
+  tags?: TagId[];
   evo?: number;
   base?: string;
   /** yalnızca bu personanın kart havuzuna girer (hallederiz → serkan) */
@@ -91,6 +95,11 @@ export interface Passive {
   name: string;
   icon: string;
   desc: string;
+  /**
+   * Sayılı kart (R2): SV başına etki. `per` birimi `unit` ('%' ya da '/sn'); `mul` = çarpımsal ((1+per/100)^SV,
+   * Çift Espresso). `GameScene.recompute` aynı sayıyı okur (tek kaynak). `stat` yalnız katalog/araç için ad.
+   */
+  num: { stat: string; per: number; unit: '%' | '/sn'; mul?: boolean };
 }
 export interface EnemyDef {
   hp: number;

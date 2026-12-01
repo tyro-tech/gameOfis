@@ -50,6 +50,8 @@ export interface SaveData {
   secim?: DaySecim | null;
   /** kalıcı tutum sayacı: sahne → seçim → kaç kez (Sicil Dosyası) */
   tutum?: Tutum;
+  /** keşfedilen evrimler (evos.json `to`; R2/K1: keşfedilene kadar reçete sonucu "?"); eski kayıtta yok */
+  evoSeen?: string[];
 }
 export interface PersonaStats {
   runs: number;
