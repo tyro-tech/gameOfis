@@ -2,7 +2,7 @@
 title: Hikâye kitabı — dünya, karakterler, yay
 owner: narrative-designer
 status: living
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Hikâye kitabı (story bible)
@@ -11,7 +11,7 @@ Dünya, karakter ve hikâye kanonu. Burada yazan, Cenk'in verdiği karardır; de
 
 ## Dünya
 
-- **Oyun:** OF!İŞ ("Of, iş!"), slogan *Beyaz yaka paça hayatta kal.* Uluslararası ad *OF!İŞ: Plaza Survivors*.
+- **Oyun:** OF!İŞ ("Of, iş!"), slogan *Beyaz yaka paça hayatta kal.* Mağaza adı *OF!İŞ: Survivors* (2026-12-02).
 - **Şirket:** bir IT şirketi; Ataşehir'de bir plaza, 24. kat, lakabı **"Kartal Yuvası"** (ADR 0008). Ofis dekoru, replikler ve yeni içerik bu konsepte göre.
 - **Bir run = bir mesai:** oyun içinde 09:00–18:00. Kısa mesai 5 dk (varsayılan), tam mesai 10 dk.
 - **Hafta:** Pazartesi–Cuma + hafta sonu dükkânı (Özlük Hakları). Kaybedince aynı gün tekrar (açık soru).

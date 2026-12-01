@@ -1,7 +1,7 @@
 {
   "name": "ofis-root",
   "private": true,
-  "description": "OF!İŞ: Plaza Survivors — monorepo kökü (prototip testleri + game/ workspace)",
+  "description": "OF!İŞ: Survivors — monorepo kökü (prototip testleri + game/ workspace)",
   "engines": {
     "node": ">=24"
   },

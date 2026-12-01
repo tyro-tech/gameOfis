@@ -2,7 +2,7 @@
 title: Türkiye App Store + Google Play konumlandırma ve mağaza planı
 owner: marketing-lead
 status: draft
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Türkiye mağaza planı (Kart T6)
@@ -27,7 +27,7 @@ Taslak: **approvals içinde, Cenk onayında** (`2026-12-01-store-copy-tr.md`; he
 
 | Alan | Mağaza | Sınır | Vaat |
 | --- | --- | --- | --- |
-| Başlık / ad | App Store + Play | ≤30 | Ad (OF!İŞ: Plaza Survivors) ya da Türkçe uzantı; marka taramasına bağlı |
+| Başlık / ad | App Store + Play | ≤30 | Ad: OF!İŞ: Survivors (Cenk 2026-12-02, şimdilik); TR alt başlık "Beyaz yaka paça hayatta kal"; marka taramasına bağlı |
 | Alt başlık | App Store | ≤30 | "5 dakikalık mesai" (R24) ya da slogan |
 | Kısa açıklama | Play | ≤80 | Mesai + tek parmak + kart seçimi |
 | Anahtar kelimeler | App Store | ≤100 | Tür + tema; başlıkta geçenler tekrarlanmaz; markalı ad yok |
@@ -141,7 +141,7 @@ Resmî hukuki tescil kararı **Cenk'te**; bu bir **ön tarama**dır, hukuki gör
 > **Park edildi (Cenk, 2026-12-01):** bu kararlar şimdilik bekliyor; önce oyun geliştirilecek. Her biri için ekip önerisi ve gerekçe (hesap türü + GVK 20/B istisnası, gelir modeli, marka, persona onayları, gizlilik sayfası): [decision-guide.md](decision-guide.md). Yayına yaklaşınca buradan devam edilir.
 
 1. Başlık/alt başlık seçimi (approvals'taki A/B).
-2. TÜRKPATENT "OF!İŞ" ve "Plaza Survivors" sorgusu: Cenk elle; tescil var/yok kararı.
+2. TÜRKPATENT "OF!İŞ" sorgusu (ad 2026-12-02'den beri "OF!İŞ: Survivors"): Cenk elle; tescil var/yok kararı.
 3. Hesap türü: bireysel mi tüzel kişi mi (Apple satıcı adı; Play 12/14 şartı).
 4. Gelir modeli: premium / ücretsiz+kilit açma / reklam (öneri: ücretsiz+kilit açma, reklamsız).
 5. Persona yazılı onayları ve platform göndermeleri hukuki gözden geçirme.

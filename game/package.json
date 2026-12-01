@@ -2,7 +2,7 @@
   "name": "ofis-plaza-survivors",
   "private": true,
   "version": "0.1.0",
-  "description": "OF!İŞ: Plaza Survivors — Phaser 3 + Vite + TypeScript iskeleti",
+  "description": "OF!İŞ: Survivors — Phaser 3 + Vite + TypeScript iskeleti",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

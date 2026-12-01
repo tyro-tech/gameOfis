@@ -2,7 +2,7 @@
 title: Karar rehberi — Cenk'in bekleyen kararları
 owner: producer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Karar rehberi (CEO notu, Cenk için)
@@ -37,7 +37,7 @@ Ekip önceki planda şirket hesabını "teknik olarak temiz" bulmuştu. Vergi ta
 
 - Ön taramada mağazalarda aynı ad yok. TÜRKPATENT'i otomatik sorgulayamadık.
 - Maliyet: 2026 tarifesinde tek sınıf başvuru 2.820 TL; ikinci sınıf ve tescil ücreti ikincil kaynaklarda (ikinci sınıf ~2.820 TL, tescil ~7.010 TL) → toplam kabaca 12–13 bin TL [V5][V6, teyit edilmeli]. Marka vekiliyle ek ücret.
-- "Plaza Survivors" alt başlık kalır, tescile gerek yok [T]; "Survivors" tür adı, "Vampire"/"Survivaton" kullanılmıyor.
+- **Güncel (Cenk 2026-12-02):** ad "OF!İŞ: Survivors" (şimdilik); "Plaza" düştü. Eski not: "Plaza Survivors" alt başlık kalır, tescile gerek yok [T]; "Survivors" tür adı, "Vampire"/"Survivaton" kullanılmıyor.
 
 **Senin yapacağın:** turkpatent.gov.tr → Marka Araştırma → "OFİŞ", "OF İŞ", "OFIS" yaz, sınıf 9 ve 41'e bak (10 dk). Sonucu bana söyle; istersen tarayıcıda birlikte yaparız.
 
@@ -60,7 +60,7 @@ Ekip önceki planda şirket hesabını "teknik olarak temiz" bulmuştu. Vergi ta
 
 | # | Karar | Öneri |
 | --- | --- | --- |
-| M1 | Başlık / alt başlık | "OF!İŞ: Plaza Survivors" + "5 dakikalık mesai, 1 hayat" (approvals taslağı; Nuri'nin önerisi) |
+| M1 | Başlık / alt başlık | "OF!İŞ: Survivors" (Cenk 2026-12-02) + "5 dakikalık mesai, 1 hayat" (approvals taslağı; Nuri'nin önerisi) |
 | M2 | İngilizce listeleme | TR yayından ~1–2 ay sonra, ilk yorumlar ve elde tutma ölçülünce |
 | M3 | Kategori / yaş | App Store: Oyun › Aksiyon; Play: Aksiyon. Yaş anketi QA şiddet teyidinden sonra (karikatür şiddet, kan yok → düşük yaş beklenir [T]) |
 | M4 | Başlangıç hook'ları | H1 tutanak kartı, H4 Pazartesi serisi, H7 mola meydan okuması, H11 ilk mağaza karesi (az, ucuz, tona uygun) |

@@ -1,6 +1,6 @@
 <div align="center">
 
-# OF!İŞ: Plaza Survivors
+# OF!İŞ: Survivors
 
 **Beyaz yaka paça hayatta kal.**
 

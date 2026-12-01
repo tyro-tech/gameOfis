@@ -60,7 +60,7 @@ for (const f of [
   }, 700);
 })();
 
-// OF!İŞ: Plaza Survivors — Phaser 3 girişi.
+// OF!İŞ: Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
 // Yazılar cihaz çözünürlüğünde (DPR) üretilsin; aksi halde DPR yakınlaştırmalı kamerada bulanık/kırık görünür.
 const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;

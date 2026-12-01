@@ -1,4 +1,4 @@
-# OF!İŞ: Plaza Survivors — üretim oyunu
+# OF!İŞ: Survivors — üretim oyunu
 
 Oyunun tek kaynağı (ADR 0010): **Phaser 3.90 + Vite 5 + TypeScript 5**, Capacitor ile iOS. iPhone Safari'de ve masaüstünde çalışır; `main`'e her push GitHub Pages'e yayınlanır (https://tyro-tech.github.io/gameOfis/).
 

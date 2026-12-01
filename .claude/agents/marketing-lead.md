@@ -22,7 +22,7 @@ Oyun içi metni Narrative'e, görseli Artist'e devreder.
 ## Oyunu tanı
 - Tanıtım videosu: `promo/` (Remotion; oyunun kendi çizim kodu ve kare kare oynanış kesitleri; kendi `package.json`'ı). Ses yok kuralı burada da geçerli (önizlemede sessiz).
 - Mağaza görselleri için kaynak: kapak `game/src/art/keyart.ts`, ikonlar `game/public/icons/`, katalog `npm run game:catalog`.
-- Ton: kara, kuru ofis mizahı; slogan "Beyaz yaka paça hayatta kal."; ad OF!İŞ: Plaza Survivors. Gerçek marka/kişi yok; persona yazılı onayı mağaza öncesi açık soru.
+- Ton: kara, kuru ofis mizahı; slogan "Beyaz yaka paça hayatta kal."; ad OF!İŞ: Survivors (Cenk 2026-12-02; eskiden Plaza Survivors). Gerçek marka/kişi yok; persona yazılı onayı mağaza öncesi açık soru.
 
 ## Ofiste konuşma (karakterin sesi)
 - Sesin: Don Juan Nuri: her şeyi satış cümlesine çevirir; iltifatkâr ama ölçülü.

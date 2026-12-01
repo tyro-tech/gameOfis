@@ -2,7 +2,7 @@
 title: OF!İŞ GDD
 owner: game-designer
 status: living
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # OF!İŞ GDD
@@ -598,7 +598,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - Murat Bey düşman değil, yol gösterici ve gizli karakter.
 - Sanat yönü 16-bit pixel art.
 - Ana karakter persona olarak seçiliyor: Pınar (yeni mezun) ve Mahmut Abi (EYT'li).
-- Oyunun adı OF!İŞ. Slogan: "Beyaz yaka paça hayatta kal." Yurt dışı mağaza adı: OF!İŞ: Plaza Survivors. Mağaza aramasında müsaitlik yayından önce kontrol edilecek.
+- Oyunun adı OF!İŞ. Slogan: "Beyaz yaka paça hayatta kal." Mağaza adı: OF!İŞ: Survivors (Cenk 2026-12-02; eskiden Plaza Survivors). Mağaza aramasında müsaitlik yayından önce kontrol edilecek.
 - Görsel stil: 16-bit pixel art (stil testi ve 9 stilli karşılaştırmadan sonra seçildi). Dead Cells tarzı 3D → pixel pipeline ileride animasyon sayısı artarsa tekrar değerlendirilecek; ara sahneler için karikatür fikri açık.
 - Sıra: prototip → GDD → Phaser projesi.
 - (2026-11-29) Şirket bir **IT şirketi**; ofis Ataşehir'de, 24. kat, lakabı **Kartal Yuvası**. Ulaşım Ünalan aktarmalı.

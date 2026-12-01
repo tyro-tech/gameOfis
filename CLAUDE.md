@@ -1,10 +1,10 @@
-# CLAUDE.md — OF!İŞ: Plaza Survivors
+# CLAUDE.md — OF!İŞ: Survivors
 
 Bu dosya Claude Code oturumları için proje hafızasıdır. Her oturumun başında oku; kararlar değiştikçe güncelle.
 
 ## 1. Proje tek paragrafta
 
-**OF!İŞ** ("Of, iş!") — slogan: *Beyaz yaka paça hayatta kal.* Uluslararası ad: *OF!İŞ: Plaza Survivors*.
+**OF!İŞ** ("Of, iş!") — slogan: *Beyaz yaka paça hayatta kal.* Uluslararası/mağaza adı: *OF!İŞ: Survivors* (Cenk 2026-12-02, "şimdilik"; eskiden *Plaza Survivors*).
 Türk plaza hayatında (Ataşehir'de bir IT şirketi, 24. kat "Kartal Yuvası") geçen, Vampire Survivors tarzı, mobil öncelikli (iPhone dikey) bir roguelite. Tek parmakla sürükleyip yürürsün, saldırı otomatik, seviye atlayınca 3 karttan birini seçersin. Bir run = oyun içinde 09:00–18:00 mesai: varsayılan kısa mesai 5 dk, istenirse tam mesai 10 dk (2026-11-29 kararı; eskiden 15 dk). Ton: kara, kuru, İngiliz usulü, zeki ofis mizahı — ucuz/cıvık değil. Sahibi: Cenk (ürün sahibi, oyun tasarımı kararlarını o verir).
 
 ## 2. Repo yapısı (harita)
