@@ -9,6 +9,10 @@
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
 // QUICK=0|1: koşu başında of_quick yazar (0 = tam mesai 10 dk, 1 = kısa 5 dk); yoksa oyunun varsayılanı (kısa).
 // Her koşu of_mute=1 ile başlar (ses yok).
+// MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
+// Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
+// ya da ölüme kadar (koşul + üst sınır OT_LIMIT gerçek sn). Çıktı: ulaşılan saat dağılımı, ölüm saati, saat başı süre,
+// boss TTK, seçilen lanetler, 24:00 oranı. STAY_NIGHT=1: 24:00'te Sabahla (09:00'a kadar; Sabahçı oranı).
 // CH=listen|a|b|cut|rand: diyalog seçimi (systems/choices.ts; onay beklerken de zorla açık): ara sahne anında seçim
 // uygulanır (rand: seed + sahne ile tohumlu). Yoksa seçim yok (bugünkü oyun gibi).
 // Çıktı: ulti (run başı kullanım), ultiBoss (ultiden gelen boss hasarı / toplam boss hasarı; hedef ≤ %12).
@@ -26,6 +30,11 @@ const AG = process.env.AG || null,
 const ULTI = process.env.ULTI !== '0';
 const CH = process.env.CH || null;
 const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
+const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
+const OTM = process.env.MODE === 'overtime',
+  ENTRY = process.env.ENTRY === 'stay' ? 'stay' : 'title';
+/** fazla mesai gerçek süre üst sınırı (sn; stay'de günün süresi dahil) */
+const OT_LIMIT = 2400;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
 const LIMIT = 700;
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -38,25 +47,42 @@ const res = [];
 for (const K of STRESS)
   for (const persona of PERSONAS)
     for (let seed = 1; seed <= SEEDS; seed++) {
-      await pg.evaluate((q) => {
-        localStorage.clear();
-        localStorage.setItem('of_mute', '1');
-        if (q !== null) localStorage.setItem('of_quick', q);
-      }, QUICK);
+      await pg.evaluate(
+        ([q, stay]) => {
+          localStorage.clear();
+          localStorage.setItem('of_mute', '1');
+          if (q !== null) localStorage.setItem('of_quick', q);
+          // ENTRY=stay: 1. hafta Cuma'sı, kilit açık (Kal kartı çıkar)
+          if (stay)
+            localStorage.setItem(
+              'of_save_phaser_v1',
+              JSON.stringify({
+                seenTut: true,
+                seenProlog: true,
+                day: 4,
+                runs: 4,
+                wins: 4,
+                earned: 240,
+                ot: { open: true },
+              }),
+            );
+        },
+        [QUICK, OTM && ENTRY === 'stay'],
+      );
       await pg.reload();
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
       await pg.evaluate(
-        ([persona, seed, OVR, agenda, curse]) => {
+        ([persona, seed, OVR, agenda, curse, ot]) => {
           if (OVR?.[persona]) Object.assign(window.__ofisData.PERSONA[persona], OVR[persona]);
           window.__ofis.scene
             .getScene('Title')
-            .scene.start('Game', { persona, seed, manual: true, agenda, curse });
+            .scene.start('Game', { persona, seed, manual: true, agenda, curse, ot: ot || undefined });
         },
-        [persona, seed, OVR, AG, CU],
+        [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null],
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       const r = await pg.evaluate(
-        ([K, seed, FIGHT, ULTI, LIMIT, CH, persona]) => {
+        ([K, seed, FIGHT, ULTI, LIMIT, CH, persona, OTM, ENTRY, NIGHT]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
@@ -99,7 +125,40 @@ for (const K of STRESS)
             minHp = 1,
             f = 0,
             lastHp = p.hp;
-          for (; f < LIMIT / dt && !G.over; f++) {
+          // fazla mesai ölçümü: saat başı süre (sn), boss süresi, seçilen lanetler, gün kazanıldı mı (stay)
+          const ot = { hourAt: [0], bossAt: {}, bossSecs: {}, curses: [], dayWin: false, lastHour: 1 };
+          for (; f < LIMIT / dt; f++) {
+            if (G.over) {
+              // ENTRY=stay: gün kazanıldı → "Kal" (kart beklenmez)
+              if (OTM && ENTRY === 'stay' && !G.ot && G.t >= 900) {
+                ot.dayWin = true;
+                ot.hourAt = [f * dt];
+                G.otStay();
+                lastHp = p.hp;
+                continue;
+              }
+              break;
+            }
+            if (G.ot) {
+              const R = G.ot.run;
+              if (R.phase === 'breather' && R.final && !NIGHT) {
+                G.otGoHome(); // 24:00: Eve git (zafer)
+                continue;
+              }
+              if (R.phase === 'breather') {
+                const c = G.ot.offer.length ? G.ot.offer[Math.floor(rnd() * G.ot.offer.length)] : null;
+                if (c) ot.curses.push(c);
+                G.otPick(c);
+                continue;
+              }
+              if (R.hour !== ot.lastHour) {
+                ot.hourAt.push(f * dt);
+                ot.lastHour = R.hour;
+              }
+              if (R.phase === 'boss' && ot.bossAt[R.hour] == null) ot.bossAt[R.hour] = f * dt;
+              if (R.phase !== 'boss' && ot.bossAt[R.hour] != null && ot.bossSecs[R.hour] == null)
+                ot.bossSecs[R.hour] = Math.round(f * dt - ot.bossAt[R.hour]);
+            }
             if (G.choosing) {
               const o = G.options[Math.floor(rnd() * G.options.length)];
               if (G.options.some((x) => x.kind === 'evo')) evoOffer++;
@@ -183,7 +242,22 @@ for (const K of STRESS)
           }
           const bossSeen = G.bosses.filter((b) => !b.seg).length,
             bossDead = G.bosses.filter((b) => !b.seg && b.dead).length;
+          const R = G.ot?.run;
           return {
+            ot: R
+              ? {
+                  min: R.clockMin(),
+                  hour: R.hour,
+                  how: R.phase,
+                  hoursDone: R.hoursDone,
+                  hourAt: ot.hourAt,
+                  end: f * dt,
+                  bossSecs: ot.bossSecs,
+                  curses: ot.curses,
+                  dayWin: ot.dayWin,
+                  stalls: R.stalls,
+                }
+              : { dayWin: ot.dayWin, min: -1 },
             bossDmg: Math.round(bossDmg),
             bossSeen,
             bossDead,
@@ -204,11 +278,78 @@ for (const K of STRESS)
             cards,
           };
         },
-        [K, seed, FIGHT, ULTI, LIMIT, CH, persona],
+        [K, seed, FIGHT, ULTI, OTM ? OT_LIMIT : LIMIT, CH, persona, OTM, ENTRY, NIGHT],
       );
       res.push({ K, persona, seed, ...r });
     }
 await b.close();
+if (OTM) {
+  // Fazla Mesai raporu (§9 hedef bantları)
+  const hh = (m) =>
+    m === 360
+      ? '24:00'
+      : `${String((18 + Math.floor(m / 60)) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const pct = (xs, q) => [...xs].sort((x, y) => x - y)[Math.min(xs.length - 1, Math.floor(q * xs.length))];
+  const by = {};
+  for (const r of res) (by[`${r.K} ${r.persona}`] ??= []).push(r);
+  const all = res.filter((r) => r.ot.min >= 0);
+  for (const [k, rs] of Object.entries(by)) {
+    const ok = rs.filter((r) => r.ot.min >= 0),
+      mins = ok.map((r) => r.ot.min);
+    console.log(
+      k.padEnd(12),
+      `${ENTRY}`,
+      'gün',
+      ENTRY === 'stay' ? `${rs.filter((r) => r.ot.dayWin).length}/${rs.length}` : '-',
+      'saat(med/p25/p75)',
+      mins.length ? `${hh(pct(mins, 0.5))}/${hh(pct(mins, 0.25))}/${hh(pct(mins, 0.75))}` : '-',
+      '24:00',
+      `${ok.filter((r) => r.ot.how === 'won' || r.ot.min >= 360).length}/${ok.length}`,
+      'Sabahçı',
+      `${ok.filter((r) => r.ot.how === 'dawn').length}/${ok.length}`,
+      'takılı',
+      ok.filter((r) => !['won', 'dead', 'dawn'].includes(r.ot.how)).length,
+    );
+  }
+  const deaths = {},
+    dur = {},
+    ttk = {},
+    cur = {};
+  for (const r of all) {
+    if (r.ot.how === 'dead') deaths[r.ot.hour] = (deaths[r.ot.hour] ?? 0) + 1;
+    const H = [...r.ot.hourAt, r.ot.end];
+    for (let i = 0; i + 1 < H.length && i < r.ot.hoursDone; i++) (dur[i + 1] ??= []).push(H[i + 1] - H[i]);
+    for (const [h, s] of Object.entries(r.ot.bossSecs)) (ttk[h] ??= []).push(s);
+    for (const c of r.ot.curses) cur[c] = (cur[c] ?? 0) + 1;
+  }
+  const nd = Object.values(deaths).reduce((a, b) => a + b, 0);
+  console.log(
+    'ölüm saati',
+    Object.entries(deaths)
+      .map(([h, n]) => `s${h} ${n} (%${Math.round((100 * n) / nd)})`)
+      .join(' · ') || '-',
+  );
+  console.log(
+    'saat süresi med (sn)',
+    Object.entries(dur)
+      .map(([h, xs]) => `s${h} ${Math.round(pct(xs, 0.5))}`)
+      .join(' · '),
+  );
+  console.log(
+    'boss TTK med (sn)',
+    Object.entries(ttk)
+      .map(([h, xs]) => `s${h} ${pct(xs, 0.5)}`)
+      .join(' · '),
+  );
+  console.log(
+    'lanet',
+    JSON.stringify(cur),
+    'takviye/koşu',
+    (all.reduce((a, r) => a + (r.ot.stalls ?? 0), 0) / Math.max(1, all.length)).toFixed(1),
+  );
+  console.log('ERR', errs);
+  process.exit(0);
+}
 const agg = {};
 for (const r of res) {
   const k = r.K + ' ' + r.persona;
