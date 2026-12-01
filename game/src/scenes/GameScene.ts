@@ -98,6 +98,7 @@ import {
 } from '../systems/meta';
 import {
   bossAI,
+  bossDeath,
   spawnBoss,
   syncBossProjectiles,
   updateBossProjectiles,
@@ -225,6 +226,11 @@ export interface Enemy {
   /** Bedo sakin evre nişanlı atış, GM yarı canda mail halkası (2026-12-01: boss'lar hasar vermiyordu) */
   aimT?: number;
   ringT?: number;
+  /** Hayro Şef: kepçe bekleme, kepçe yönü (wind boyunca kilitli), porsiyon zamanlayıcı + açık porsiyon alanı */
+  ladleT?: number;
+  ldir?: number;
+  portT?: number;
+  portion?: { x: number; y: number; t: number };
   /** Bedo: silah başına vuruş sayısı ve bağışıklık süresi; yarı canda öfke */
   learn?: Record<string, number>;
   imm?: Record<string, number>;
@@ -1343,6 +1349,7 @@ export class GameScene extends Phaser.Scene {
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
       this.speech.quip('bossdown', 0.8, 1, [e.type]);
+      bossDeath(this, e); // son söz (bossq.json death)
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
     } else rollDrop(this, e.x, e.y);
     if (this.gems.length > 300) {
@@ -1955,12 +1962,18 @@ export class GameScene extends Phaser.Scene {
       // sırasında) dizide kalır ama sprite'ı yok edilmiştir: anims undefined. Öfkeli Bedo'da currentAnim okuması
       // TypeError atıp oyun döngüsünü durduruyordu ("Bedo donması", T2 2026-12-01).
       if (e.dead) continue;
-      const bob = e.type === 'bedo' ? 6 + Math.sin(e.anim * 3) * 2 : 0;
+      // Bedo artık yürüyen insansı android (Hale 2026-12-01, ayak tabanı karenin h−3'ünde): havada süzülme yok
       e.spr
-        .setPosition(Math.round(e.x), Math.round(e.y - bob))
+        .setPosition(Math.round(e.x), Math.round(e.y))
         .setFlipX(e.face < 0)
         .setDepth(e.y);
       if (e.type === 'bedo' && e.angry && e.spr.anims.currentAnim?.key !== 'bedoA') e.spr.play('bedoA');
+      // Hayro Şef: kepçe savururken (wind) savurma karesi, sonra yürüyüş
+      if (e.type === 'kuyruk' && this.anims.exists('kuyrukA')) {
+        const want = (e.wind ?? 0) > 0 ? 'kuyrukA' : 'kuyruk',
+          cur = e.spr.anims.currentAnim?.key;
+        if (cur !== want && this.anims.exists(want)) e.spr.play(want);
+      }
       // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek
       const k0 = (e.sc0 ??= e.spr.scaleX);
       if (e.flash > 0) e.spr.setTintFill(0xffffff).setScale(k0 * 1.12, k0 * 0.88);

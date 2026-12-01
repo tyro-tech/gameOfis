@@ -352,7 +352,7 @@
       "Ben kuyruğa girmem, tanıdık var.",
       "Ön sırada tanıdık var.",
       "Kuyruğu da dışarıdan alırız.",
-      "Abi usta tanıdık, sen arkaya geç."
+      "Abi şef tanıdık, sen arkaya geç."
     ],
     "bedo": [
       "Seninle de bir projemiz olur.",
@@ -565,7 +565,7 @@
       "Testlerin var mı? Yok. Tahmin etmiştim.",
       "Bot mu? Önce staging'de dene."
     ],
-    "kuyruk": ["Kuru fasulye nem yapar.", "Sıra mı? Queue taşmış.", "Döner bitmiş. Log'larda vardı."],
+    "kuyruk": ["Kuru fasulye nem yapar.", "Sıra mı? Queue taşmış.", "Pilav bitmiş. Log'larda vardı."],
     "bedo": [
       "Sen de mi Cuma deploy edildin?",
       "Hava durumunu bilir misin?",

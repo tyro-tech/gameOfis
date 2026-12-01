@@ -50,7 +50,7 @@
           "react": "Peki {HITAP}. Çay da sonra."
         },
         "hint": {
-          "kuyruk": "Bugün kuru fasulye var {HITAP}. Kuyruk 11:58'de başlar, sen 11:50'de ol.",
+          "kuyruk": "Hayro Şef kepçeyi 11:58'de alır {HITAP}. Sen 11:50'de ol.",
           "can": "Performans Müdürü kalem sipariş etmiş {HITAP}. Kırmızı, kutuyla.",
           "bedo": "Bedo gece demliği ölçmüş {HITAP}. Aynı şeyi iki kere yaparsan öğrenir.",
           "gm": "Genel Müdür'ün asansörü 17:29'a çağrıldı {HITAP}. Hafta sonu planın varsa sakla.",
@@ -238,26 +238,26 @@
           }
         },
         "kuyruk": {
-          "open": "Sıraya geç abim, kuru fasulye bitmeden.",
-          "cut": "Sıraya geç abim, kuru—",
+          "open": "Bugünkü menü: kuru fasulye, pilav, cacık. Seçim hakkı menüye dahil değil.",
+          "cut": "Bugünkü menü: kuru fasulye, pil—",
           "listen": {
-            "react": "Baştaki gitti mi arkası dağılır. Ben demedim."
+            "react": "Şef çekilince kuyruk dağılır. Yirmi yıldır böyle."
           },
           "opts": [
             {
               "id": "a",
-              "label": "Pilav var mı?",
-              "react": "Pilav vardı. Sen sorana kadar."
+              "label": "Yarım porsiyon olur mu?",
+              "react": "Olur. Formu doldur, yarın gelir."
             },
             {
               "id": "b",
               "label": "Bu sıra kime göre?",
-              "react": "Tepsiye göre abim. Tepsin yok."
+              "react": "Tepsiye göre. Tepsin yok."
             }
           ],
           "interrupt": {
             "label": "Kuyruğun önüne geç",
-            "react": "Kuyruk kesildi. Arkadakiler gördü."
+            "react": "Öne geçtin. Kepçe de hızlandı."
           }
         }
       }

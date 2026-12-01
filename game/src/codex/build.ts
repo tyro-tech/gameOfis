@@ -59,7 +59,7 @@ const ENAME: Record<string, string> = {
   fikir: 'Fikir Hırsızı',
   onay: 'Onay Zinciri',
   hediye: 'Hediye Parası',
-  kseg: 'Kuyruk Halkası',
+  kseg: 'Tepsi Sırası',
   // ofis böcekleri: onaylı adlar data/bugs.json'dan (Kadrolu Hamdi, Fitne Fücur, Ticket Kenan, Onay Salih, CC Sinanlar)
   ...BUGTXT.names,
 };

@@ -1,17 +1,21 @@
 {
   "kuyruk": {
-    "tip": "Kuyruğu kes, başını vur.",
+    "tip": "Kuyruğu kes, şefi vur. Kepçeye yaklaşma.",
+    "first": "Menüyü ben yazarım. Sırayı da.",
+    "atk": { "tray": "Tepsi geliyor!", "ladle": "Kepçe bende!", "portion": "Şefin önerisi geliyor!" },
+    "death": "Ben giderim. Menü kalır.",
     "lines": [
       "Bugün kuru fasulye var!",
-      "Döner bitti. Sıra bitmedi.",
+      "Menü bitti. Sıra bitmedi.",
       "Pilav iki kepçe. Fazlası terfiyle.",
       "Ekmek tek, sıra uzun. Herkes eşit.",
-      "Usta hızlı. Kuyruk değil.",
+      "Kepçe hızlı. Kuyruk değil.",
       "Bugün menüde sabır var. Porsiyonu küçük.",
       "Tatlı yok. Tatlı hiç olmadı.",
-      "Kimse önüme geçmez. Kebap da geçmez.",
-      "Bir kişilik yer var, sıkışın! Pilav herkese yetmez.",
-      "Gel abim gel, taze kuru fasulye! Bitmeden yetiş!",
+      "Unvan tepsiye sığmaz. Sıraya geç.",
+      "Porsiyon standarttır. İtiraz formu yok.",
+      "Taze kuru fasulye! Gramaj güncellendi.",
+      "Şefin önerisi: ne kaldıysa.",
       "Pilavı bitirdiniz, bari ayranı bırakın!"
     ]
   },

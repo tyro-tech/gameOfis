@@ -332,8 +332,8 @@
       "lvl": ["Güncelleme algılandı. Yetersiz.", "Ben de öğrendim. Daha hızlı."]
     },
     "kuyruk": {
-      "low": ["Pilav bitti. Sen de bitiyorsun.", "Arkaya geç!"],
-      "lvl": ["Terfi aldın diye sıra değişmez.", "Sıra yine bende!"]
+      "low": ["Pilav bitti. Sen de bitiyorsun.", "Yarım porsiyon kaldın."],
+      "lvl": ["Terfi aldın diye sıra değişmez.", "Terfi gramajı değiştirmez."]
     }
   },
   "murat": {
@@ -379,13 +379,15 @@
       "Kapıcı her şeyi bilir. Çaycı fazlasını.",
       "Aramızda: zam için \"bakarız\" dendi.",
       "Zam kestiler. Bari çayı kesmesinler.",
-      "15 yılda değişmeyen tek şey: demlik."
+      "15 yılda değişmeyen tek şey: demlik.",
+      "Hayro'ya bütçe çıktı. Ocağa süzgeç."
     ],
     "whisper@!persona:pinar+!persona:hale+!persona:timur": [
       "Psst abim: muhasebeden duydum, zam yok.",
       "Psst abim: GM kravatlı. Kötü işaret.",
       "Bu katta kuş uçsa ben bilirim abim.",
-      "Çay ocağının da bir raconu var abim."
+      "Çay ocağının da bir raconu var abim.",
+      "Aramızda: Hayro'nun çayı poşet abim."
     ],
     "serkan": [
       "Serkan, geçen ayki iş? Kaçıncı ay?",

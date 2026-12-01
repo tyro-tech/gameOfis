@@ -131,27 +131,27 @@
       "sc": "yemek2",
       "meta": "12:00 · KURU FASULYE GÜNÜ",
       "t": {
-        "pinar": "Döner bıçağı havaya kalktı, kuyruk canlandı. Pınar öğleyi bir latteyle geçiştirecekti.",
-        "mahmut": "Döner bıçağı havaya kalktı, kuyruk canlandı. Mahmut, SSK kuyruğu mezunu bir ustaydı.",
-        "ibo": "Döner bıçağı havaya kalktı, kuyruk canlandı. İbrahim yemekhaneye en son 2019'da inmişti.",
-        "serkan": "Döner bıçağı havaya kalktı, kuyruk canlandı. Serkan aşçıbaşını tanıyordu, öne geçecekti.",
-        "hale": "Döner bıçağı havaya kalktı, kuyruk canlandı. Hale aç değildi, sadece yorgundu.",
-        "huseyin": "Döner bıçağı havaya kalktı, kuyruk canlandı. Hüseyin öğle yemeğini toplantıya koymuştu.",
-        "erhan": "Döner bıçağı havaya kalktı, kuyruk canlandı. Erhan rüzgârın yönünü ölçtü.",
-        "mehmet": "Döner bıçağı havaya kalktı, kuyruk canlandı. Mehmet sıraya hiç girmemişti; zaten öndeydi.",
-        "timur": "Döner bıçağı havaya kalktı, kuyruk canlandı. Timur kıpırdamadı.",
-        "nuri": "Döner bıçağı havaya kalktı, kuyruk canlandı. Nuri sırada değildi; aşçıbaşı onu tanıyordu."
+        "pinar": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Pınar öğleyi bir latteyle geçiştirecekti.",
+        "mahmut": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Mahmut, SSK kuyruğu mezunu bir ustaydı.",
+        "ibo": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. İbrahim yemekhaneye en son 2019'da inmişti.",
+        "serkan": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Serkan şefi tanıyordu, öne geçecekti.",
+        "hale": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Hale aç değildi, sadece yorgundu.",
+        "huseyin": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Hüseyin öğle yemeğini toplantıya koymuştu.",
+        "erhan": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Erhan rüzgârın yönünü ölçtü.",
+        "mehmet": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Mehmet sıraya hiç girmemişti; zaten öndeydi.",
+        "timur": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Timur kıpırdamadı.",
+        "nuri": "Hayro Şef kepçeyi kaldırdı, kuyruk canlandı. Nuri sırada değildi; şef onu tanıyordu."
       },
       "q": {
         "pinar": "Kuyruk umursamadı; ona doğru geliyordu.",
         "mahmut": "Ama bu kuyruk ona doğru geliyordu.",
         "ibo": "Kuyruk bunu affetmedi.",
-        "serkan": "Kuyruk da Serkan'ı tanıyordu.",
+        "serkan": "Şef de Serkan'ı tanıyordu. Kepçe küçüldü.",
         "hale": "Kuyruk bunu ayırt etmedi.",
         "huseyin": "Kuyruk davetsizdi.",
         "erhan": "Kuyruk rüzgârı umursamadı.",
         "mehmet": "Kuyruk itiraz etti.",
-        "timur": "Kuyruk ilk kez bir ustayla karşılaştı.",
+        "timur": "Hayro Şef ilk kez bir ustayla karşılaştı.",
         "nuri": "Kuyruk kıskandı."
       }
     }
@@ -237,7 +237,7 @@
     {
       "sc": "yemek2",
       "meta": "12:00 · YEMEKHANE",
-      "t": "Usta döner bıçağını biledi. Kuyruk seni hatırladı; dünkü tepsini unutmadı.",
+      "t": "Hayro Şef kepçesini parlattı. Kuyruk seni hatırladı; dünkü tepsini unutmadı.",
       "q": "Yemekhanede kimse bir şey unutmaz. Özellikle öne geçeni."
     }
   ],

@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSSC, ED } from '../data';
+import { BOSSC, BOSSQ, ED, type EnemyDef } from '../data';
+import { readTime } from './speech';
 import { pace } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick } from './choices-fx';
@@ -12,18 +13,27 @@ import { shakeCss } from '../platform/screen';
  *
  * | Boss | Davranış |
  * | --- | --- |
- * | Yemekhane Kuyruğu (12:00) | 12 segment (Çarşamba 24) başın yolunu takip eder; baş ölünce segmentler de gider |
+ * | Urfalı Hayro Şef (12:00, id `kuyruk`; docs/design/boss-hayro.md) | tepsili sıra (`kseg`, 12; Çarşamba 24) şefin izinden gelir, şef ölünce dağılır; 4,5 sn'de 3'lü tepsi; yakına kepçe savurma (0,6 sn durur, 100° yay); can < %50 porsiyon alanı (0,8 sn sonra) |
  * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 17 hasar |
  * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
  * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
  * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 5 sn'de bir 3 toplantı daveti |
  *
  * 2026-12-01 (denetim: Kuyruk, Bedo ve GM oyuncuya neredeyse hiç hasar vermiyordu; tehdidin %34–40'ı tek banttı):
- * Kuyruk'un başı (kebapçı usta) 4,5 sn'de bir oyuncuya 3'lü tepsi yelpazesi fırlatır (8 hasar); Bedo sakinken 4 sn'de
+ * Hayro Şef (eski Kuyruk başı) 4,5 sn'de bir oyuncuya 3'lü tepsi yelpazesi fırlatır (8 hasar); Bedo sakinken 4 sn'de
  * bir oyuncuya 3'lü prompt dizisi (7); GM yarı canın altında 6 sn'de bir 12'li hafta sonu maili halkası (8).
  * Hepsinin önünde 0,6 sn uyarı (drawBossTells).
  */
 const TAU = Math.PI * 2;
+
+/** Hayro Şef'in saldırı sayıları (ed.json `kuyruk.ladle` / `kuyruk.portion`). */
+interface HayroDef extends EnemyDef {
+  ladle: { trig: number; cd: number; wind: number; r: number; arc: number; dmg: number };
+  portion: { below: number; every: number; r: number; T: number; dmg: number };
+}
+const HAYRO = () => ED.kuyruk as HayroDef;
+/** Hayro'nun saldırı ve ölüm balonları (bossq.json `kuyruk.atk`, `death`) */
+const BQ = BOSSQ as Record<string, { atk?: Record<string, string>; death?: string }>;
 
 export interface EnemyBullet {
   k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend' | 'tray';
@@ -122,6 +132,28 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
       for (const k of [-1, 0, 1]) {
         const a = a0 + k * 0.3;
         g.lineBetween(e.x, e.y - 18, e.x + Math.cos(a) * 70, e.y - 18 + Math.sin(a) * 70);
+      }
+    }
+    // Hayro Şef: kepçe yayı (durduğu sürece dolan sarı dilim) ve porsiyon alanı (daralan halka)
+    if (e.type === 'kuyruk') {
+      const H = HAYRO();
+      if ((e.wind ?? 0) > 0 && e.ldir !== undefined) {
+        const u = 1 - e.wind! / H.ladle.wind,
+          half = (H.ladle.arc / 2) * (Math.PI / 180),
+          pts = [{ x: e.x, y: e.y - 6 }];
+        for (let k = 0; k <= 10; k++) {
+          const a = e.ldir - half + (2 * half * k) / 10;
+          pts.push({ x: e.x + Math.cos(a) * H.ladle.r, y: e.y - 6 + Math.sin(a) * H.ladle.r });
+        }
+        g.fillStyle(0xffd84d, 0.12 + 0.3 * u).fillPoints(pts, true);
+        g.lineStyle(1, 0xffd84d, 0.5 + 0.5 * pu).strokePoints(pts, true);
+      }
+      const P = e.portion;
+      if (P) {
+        const u = Math.min(1, P.t / H.portion.T),
+          R = H.portion.r;
+        g.fillStyle(0xffd84d, 0.1 + 0.25 * u).fillEllipse(P.x, P.y, R * 2, R * 1.4);
+        g.lineStyle(1, 0xffd84d, 0.6 + 0.4 * pu).strokeEllipse(P.x, P.y, R * 2 * (2 - u), R * 1.4 * (2 - u));
       }
     }
     // Bedo (sakin): prompt dizisinden önce tek nişan çizgisi (camgöbeği)
@@ -229,10 +261,58 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         sg.y = q[1];
       }
     });
-    // kebapçı usta: oyuncuya 3'lü tepsi yelpazesi
+    const H = HAYRO();
+    // porsiyon alanı (can < %50; en çok 1 açık): oyuncunun o anki yerine, T sn sonra içindeyse bir kez hasar
+    if (e.portion) {
+      e.portion.t += dt;
+      if (e.portion.t >= H.portion.T) {
+        const P = e.portion,
+          dx = (p.x - P.x) / H.portion.r,
+          dy = (p.y - P.y) / (H.portion.r * 0.7);
+        if (dx * dx + dy * dy <= 1) s.damagePlayer(H.portion.dmg, 'kuyruk');
+        Audio.sfx('boom');
+        e.portion = undefined;
+      }
+    } else if (e.hp < e.maxhp * H.portion.below) {
+      e.portT = (e.portT ?? H.portion.every / 2) - dt;
+      if (e.portT <= 0) {
+        e.portT = H.portion.every;
+        e.portion = { x: p.x, y: p.y, t: 0 };
+        hayroSay(s, e, 'portion');
+      }
+    }
+    // kepçe savurma: oyuncu yakındaysa durur (wind), uyarı yayı dolar, bitişte yay içindeyse tek vuruş
+    e.ladleT = (e.ladleT ?? 0) - dt;
+    if ((e.wind ?? 0) > 0) {
+      e.wind! -= dt;
+      if (e.wind! <= 0) {
+        e.wind = 0;
+        const dx = p.x - e.x,
+          dy = p.y - (e.y - 6),
+          d = Math.hypot(dx, dy);
+        let da = Math.atan2(dy, dx) - e.ldir!;
+        while (da > Math.PI) da -= TAU;
+        while (da < -Math.PI) da += TAU;
+        if (d <= H.ladle.r + 6 && Math.abs(da) <= (H.ladle.arc / 2) * (Math.PI / 180))
+          s.damagePlayer(H.ladle.dmg, 'kuyruk');
+        shakeCss(s.cameras.main, 160, 2);
+        Audio.sfx('hit');
+      }
+      return 'wind';
+    }
+    if (e.ladleT <= 0 && Math.hypot(p.x - e.x, p.y - e.y) <= H.ladle.trig) {
+      e.ladleT = H.ladle.cd;
+      e.wind = H.ladle.wind;
+      e.ldir = Math.atan2(p.y - (e.y - 6), p.x - e.x);
+      e.face = p.x < e.x ? -1 : 1;
+      hayroSay(s, e, 'ladle');
+      s.events?.emit('tip', 'kepce'); // ilk-kez ipucu (görülmüşse UIScene yok sayar)
+    }
+    // Hayro Şef: oyuncuya 3'lü tepsi yelpazesi
     e.shotT! -= dt;
     if (e.shotT! <= 0) {
       e.shotT = 4.5;
+      if (rng.next() < 0.3) hayroSay(s, e, 'tray');
       const a0 = aimAt(s, e.x, e.y - 18);
       for (const k of [-1, 0, 1]) {
         const a = a0 + k * 0.3;
@@ -414,6 +494,23 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     return 'walk';
   }
   return 'walk';
+}
+
+/** Hayro Şef saldırı balonu (bossq.json `kuyruk.atk`): ana zamanlayıcının lafını da erteler. */
+function hayroSay(s: GameScene, e: Enemy, k: string) {
+  const t = BQ[e.type]?.atk?.[k];
+  if (!t) return;
+  s.say(e, t, readTime(t, true), 'boss');
+  s.speech.heard(e);
+  e.sayT = Math.max(e.sayT ?? 0, 3);
+}
+
+/** Boss öldü: son sözü (bossq.json `death`; şimdilik Hayro) yerinde kalan hayalet konuşmacıyla. */
+export function bossDeath(s: GameScene, e: Enemy) {
+  const t = BQ[e.type]?.death;
+  if (!t || e.seg) return;
+  const ghost = { x: e.x, y: e.y, type: e.type }; // balon rengi ve yüksekliği boss tipinden
+  s.say(ghost, t, readTime(t, true), 'boss');
 }
 
 /** Düşman mermileri (GM'nin "hafta sonu" maili güdümlü) ve Performans Müdürü'nün not bantları. */

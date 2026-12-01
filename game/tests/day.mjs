@@ -548,6 +548,48 @@ try {
     G.step(dt);
     r.segsDead = ku.segs.every((s) => s.dead);
     clear();
+    // Hayro Şef (docs/design/boss-hayro.md): kepçe yalnız ≤ 46 px'te, 0,6 sn durur, uzaktaki oyuncu hasar almaz;
+    // porsiyon alanı yalnız can < %50, en çok 1, 0,8 sn sonra bir kez
+    const hy = boss('kuyruk');
+    hy.x = p.x + 150;
+    hy.y = p.y;
+    hy.spd = 0;
+    hy.shotT = 99;
+    run(2);
+    r.ladleFar = (hy.wind ?? 0) > 0;
+    hy.x = p.x + 30;
+    G.step(dt);
+    r.ladleWind = +(hy.wind ?? 0).toFixed(2);
+    const hx = hy.x;
+    let hp0 = (p.hp = p.maxHp);
+    for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
+    r.ladleHit = Math.round(hp0 - p.hp);
+    r.ladleStill = hy.x === hx;
+    // ikinci kepçe 6 sn'den önce gelmez; oyuncu menzil dışına kaçarsa hasar yok
+    p.hp = p.maxHp;
+    let again = 0;
+    for (let i = 0; i < 4 / dt; i++) {
+      G.step(dt);
+      if ((hy.wind ?? 0) > 0) again++;
+    }
+    r.ladleAgain = again;
+    hy.ladleT = 0;
+    G.step(dt);
+    hy.x = p.x + 200;
+    hp0 = p.hp = p.maxHp;
+    for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
+    r.ladleDodge = Math.round(hp0 - p.hp);
+    r.portionHigh = !!hy.portion;
+    hy.hp = hy.maxhp * 0.4;
+    hy.ladleT = 99;
+    hy.portT = 0;
+    G.step(dt);
+    r.portion = !!hy.portion;
+    hp0 = p.hp = p.maxHp;
+    for (let i = 0; i < 0.9 / dt; i++) G.step(dt);
+    r.portionHit = Math.round(hp0 - p.hp);
+    r.portionGone = !hy.portion;
+    clear();
     // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
     const can = boss('can');
     can.x = p.x + 100;
@@ -607,6 +649,19 @@ try {
     // seçimi de RNG kullanır; WebKit'te 9, Chromium'da 10+ çıkıyordu), eşik amaç kadar.
     pr4.segs === 12 && pr4.segsSpread >= 8 && pr4.segsDead,
     `Kuyruk: 12 segment izi takip ediyor, baş ölünce gidiyor (${pr4.segsSpread} farklı konum)`,
+  );
+  ok(
+    !pr4.ladleFar &&
+      pr4.ladleWind > 0.5 &&
+      pr4.ladleStill &&
+      pr4.ladleHit >= 10 &&
+      pr4.ladleAgain === 0 &&
+      pr4.ladleDodge === 0,
+    `Hayro: kepçe yalnız yakında, 0,6 sn durur, vurur, 6 sn bekler, kaçana işlemez (${JSON.stringify({ w: pr4.ladleWind, hit: pr4.ladleHit, dodge: pr4.ladleDodge, again: pr4.ladleAgain })})`,
+  );
+  ok(
+    !pr4.portionHigh && pr4.portion && pr4.portionHit >= 8 && pr4.portionGone,
+    `Hayro: porsiyon alanı yalnız can < %50, 0,8 sn sonra bir kez vurur (${pr4.portionHit})`,
   );
   ok(
     pr4.fan === 5 && pr4.band >= 1,
