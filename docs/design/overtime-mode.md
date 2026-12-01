@@ -1,0 +1,175 @@
+---
+title: Fazla Mesai — ayrı mod (saat = horde + boss)
+owner: game-designer
+status: draft
+updated: 2026-12-01
+---
+
+# Fazla Mesai
+
+Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir boss; fazla mesai bitene kadar o gün devam eder, süre bağımsız." Mizah bu modda ofansif kara mizah (Narrative'in işi; CLAUDE.md §5 sınırları aynen geçerli: hedef sistem, kimlik değil). Kaynak: Ar-Ge raporu `research/2026-12-01-waves-and-modes.md` (öneri B). Bu belge sayı, yapı ve kabul ölçütüdür; kod yok, metin yok. Sayılar ilk öneri, `[ölç]` = bot ölçümüyle ayarlanacak.
+
+## 5N1K
+
+- **Ne:** Ana mesaiden ayrı, 18:00 → 24:00 arası 6 "saat"lik mod. Bitti = Engineer kabul ölçütlerini geçti, bot `MODE=overtime` hedef bantta, iPhone FPS bütçesi tuttu.
+- **Neden:** "Bu build nereye kadar gider" sorusuna cevap; kazanılan günden sonra build'i çöpe atmamak; haftalık hikâyeyi bitirmiş oyuncuya tekrar oynanma.
+- **Kim:** Game Designer (sayılar) · Engineer (kod) · Narrative (satırlar) · UX (başlık ve "Kal" kartı, HUD) · Artist (final boss, seçeneğe göre) · QA (FPS). İkinci göz: CEO.
+- **Nerede:** Başlık ekranı "Fazla Mesai" düğmesi ve 18:00 kazanma ekranındaki "Kal" kartı. Oyuncu kuralı ilk girişte tek kartlık ipucundan ve HUD'daki "iş yükü" çubuğundan öğrenir.
+- **Ne zaman:** Toplantı Dalgaları (Ar-Ge A) ve Faz 2 birleşmesinden sonra. Bağımlılık: boss çağırma API'si (`systems/bosses.ts`), lanet uygulama (`systems/agenda.ts`), karanlık (`GameScene.setOvertimeDark`).
+- **Nasıl ölçeriz:** Bot `MODE=overtime` (aşağıda), cihazda FPS (QA).
+
+## 1. Saat yapısı
+
+| Saat | Saat dilimi | Horde | Kapanış boss'u |
+| --- | --- | --- | --- |
+| 1 | 18:00–19:00 | iş yükü Q1 | Urfalı Hayro Şef (`kuyruk`) |
+| 2 | 19:00–20:00 | Q1 × 1,25 | Performans Müdürü (`can`) |
+| 3 | 20:00–21:00 | Q1 × 1,50 | AI Ajan Bedo (`bedo`) |
+| 4 | 21:00–22:00 | Q1 × 1,75 | Genel Müdür (`gm`) |
+| 5 | 22:00–23:00 | Q1 × 2,00 | Son Dakika Müdürü (`m55`) |
+| 6 | 23:00–24:00 | Q1 × 2,25 | Final: moda özel (§3) |
+
+- **Saat duvar saati değil, ilerlemedir.** Her saatin bir **iş yükü** (öldürülecek düşman sayısı, Q) vardır. HUD saati iş yüküne bağlı akar: iş yükü %0 → XX:00, %100 → XX:50; boss ölünce (XX+1):00. Boss ayaktayken saat XX:50'de kalır (bütün boss'lar fazla mesaide Son Dakika Müdürü gibi davranır; kural tutarlı).
+- **Q1:** kısa (5 dk tempo) 110, tam (10 dk tempo) 180 `[ölç]`. Hedef: bir saat (horde + boss + nefes) kısa tempoda 1:20–2:00, tamda 2:00–3:00 gerçek süre. 6 saat ≈ 10 dk (kısa) / 15 dk (tam).
+- **Bitiş:** 24:00 (final boss ölür → "Gece yarısı" zaferi) ya da ölüm ya da nefeste "Eve git" (§4). Sonsuz devam (24:00 sonrası "Sabahlama") ilk sürümde yok; 24:00'e ulaşma oranı bot ve cihazda %15'i geçerse açılır (P3).
+- **Kaçarak oyalanma önlemi (süre bağımsız ama sonsuz kiting yok):** horde 90 sn (kısa) / 150 sn (tam) içinde bitmediyse her 20 sn bir "Mesai uzadı" takviyesi: 1 güçlü düşman + 6 normal, iş yüküne sayılır. Yani yavaş oynayan cezalanmaz, kaçan oynayan zorlanır.
+- **Doğuş:** iş yükü canlı düşmanla değil bütçeyle akar: kalan bütçe > 0 iken canlı sayı tavanın altındaysa spawner doldurur. Bütçe biter, canlı ≤ 8 kalırsa kalanlar boss'la birlikte kalır, boss girer.
+
+## 2. Horde içeriği ve tırmanış
+
+- **Karışım:** saat 1 = ana günün 17:00 havuzu (`ed.json`, gün kuralı ve gündem yok). Her saat güçlü tür payı +%5 (saat 6'da +%25). Böcekler (`office-bugs.md`) saat 3'ten itibaren karışıma girer.
+- **Düşman gücü (sayı değil güç artar, FPS için):** can × (1 + 0,30·(h−1)); hız × (1 + 0,04·(h−1)), tavan +%20; temas hasarı × (1 + 0,10·(h−1)).
+- **Lanet tırmanışı:** saat 2–6'nın başında, nefeste 2 lanetten biri seçilir, kalkmaz. Havuz bugünkü 5 lanet (`agenda.json` `curse`: kamera, toplanti, tekmonitor, bildirim, caysiz) → saat 6'da hepsi açık. Lanetin ana gündeki prim ödülü burada yok; yerine her aktif lanet skor × 1,10.
+- **Momentum:** açık kalır (`momentum.ts` birikme/doruk/nefes horde içinde dalgalanır). Fazla mesaide MOM.max 1,2 → 1,15 (yoğunluğu güç taşısın).
+- **Karanlık:** `setOvertimeDark` düzeyi saat başına artar: 0,55 → 0,85 (doğrusal). Karanlık tek katman, saatle maliyeti artmaz.
+- **Boss ölçeği:** boss canı = ana gün canı × `pace.bossHp` × (1 + 0,35·(h−1)); saldırı hasarı × (1 + 0,10·(h−1)). Boss'un kendi çağırdığı destekler iş yüküne sayılmaz.
+- **Son Dakika Müdürü (saat 5):** "saat durdurma" zaten genel kural, ona özgü yeni etki: ayaktayken 6 sn'de bir 6'lık takviye (Q dışı).
+
+## 3. Boss sırası ve final
+
+Sıra (§1 tablosu) ana günün zorluk sırasını izler, Hayro Şef akşam yemeği saatine oturur. Fazla mesai varyantı için her boss'a yalnız ölçek uygulanır; yeni saldırı kodu yok.
+
+**Final (24:00), iki seçenek:**
+
+| Seçenek | Ne | Çizim maliyeti | Kod maliyeti | Öneri |
+| --- | --- | --- | --- | --- |
+| A. Yönetim Kurulu | 3 kişilik kurul: GM sprite'ının 3 palet varyantı, ortak can havuzu (toplam GM canı × 2,4); her üye mevcut bir saldırıyı kullanır (Hayro tepsi yelpazesi, Performans not yelpazesi, Bedo prompt halkası). Üye düştükçe kalanlar %20 hızlanır | S: palet takası + 3 yaka/aksesuar farkı, Artist ~0,5 gün | S–M: çoklu boss ortak can + mevcut saldırı çağrıları | **Önerilen (v1)** |
+| B. Moda özel yeni boss | Yeni 40×34 karakter, 4 anim (yürü, saldırı, öfke, düşüş), 1 yeni saldırı | M: Artist ~2 gün | M: yeni saldırı + uyarı çizimi | Mod tutarsa (§8 ölçüt) v2 |
+
+Ad ve kişilik Narrative'e (A için "kurul" fikri sistemi hedefler, kişiyi değil). Boss kuralları geçerli: intro kartı + slow-mo, renkli zemin halkası (`bossc.json`'a final rengi), ekran dışı ok + mesafe.
+
+## 4. Horde arası nefes
+
+Boss ölünce dünya 8 sn sakin (doğuş yok), sonra tek ekranlık **nefes kartı** (dünya donmuş, level-up ile aynı kural: backdrop-filter yok):
+1. **Terfi kartı:** 1 garanti terfi (normal 3 kart seçimi; `PERK_CHANCE` geçerli).
+2. **Lanet seçimi:** 2 lanetten biri (saat 2–6 için; §2).
+3. **Çay:** can +%30 (Çaysız Gün aktifse +%0; lanet seçimi bilinçli risk olur).
+4. **"Eve git" düğmesi:** mod biter, skor ve prim tam kilitlenir. Kart kapatılırsa sonraki saat başlar.
+
+Kart 0,5 sn giriş kilidi (yanlış dokunma), sonraki saatin ilk 3 sn'si doğuşsuz.
+
+## 5. Ödül ve skor
+
+- **Rekor = ulaşılan saat** (HH:MM, ör. "22:41"); eşitlikte puan. Okunur ve temaya uygun: "En geç kalan".
+- **Puan:** tamamlanan saat × 1000 · h (saat 1 = 1000, saat 6 = 6000) + öldürme × 1 + boss'u hasar almadan geçme +500; toplam × 1,10^(aktif lanet).
+- **Yerel en iyi:** persona başına ve genel (kayıt `systems/save.ts`, yeni alan). Çevrim içi liderlik yok (Ar-Ge §4).
+- **Sicil satırı:** Sicil ekranına "En geç fazla mesai: 23:12 · Pınar" (genel rekor), persona dosyasında kendi rekoru.
+- **Prim:** tamamlanan saat başına, o haftanın ortalama günlük priminin %10'u × `pace.pay`. "Eve git" ya da 24:00 → tam; ölüm → %50. **Haftalık tavan = 1 günlük ortalama prim** (çiftçilik ana ekonomiyi ezmesin). Kesin oran açık soru (§10).
+
+## 6. Giriş yolları ve kilit
+
+- **Kilit:** 1. haftanın Cuma'sı kazanılınca açılır (kayıtta bayrak). Kilitliyken başlıkta düğme görünmez (menü kalabalığı yok).
+- **Başlıktan doğrudan:** açık bir persona seçilir; Özlük Hakları (`upg.json`) uygulanır; kariyer unvanı etkisi yok. Başlangıç paketi: arka arkaya 3 terfi kartı (Lv 1'in yavaş açılışını atlar). Gün kuralı, gündem, olay yok.
+- **"Kal" (18:00 kazanılınca):** gün önce **kazanılmış sayılır ve primi ödenir**, sonra soru kartı: "Kal / Eve git". Kal → aynı build, aynı can, saat 1 başlar. Fazla mesaide ölmek günü geri almaz.
+  - "Kal" kartı çıkmaz: 3. hafta Cuma finali, hikâyedeki fazla mesai anı (GM çıkmadı → karanlık; o an modun ilk tanıtımı olarak kalır), kilit açık değilse.
+- **Ses/menü:** mod seçimi ve süre etiketi UX'in (başlık düğmesinde süre: "≈ 10 dk" / "≈ 15 dk").
+
+## 7. Ana oyunla ilişki
+
+- **Güç taşımaz:** fazla mesaide alınan terfi, evrim, unvan, Özlük ana hikâyeye geçmez. Tek geçiş tavanlı prim (§5).
+- Ana günün tempo seçimi (kısa/tam) fazla mesaiye taşınır (Q1, `pace`).
+- Kodeks/katalog: fazla mesaide ilk kez görülen içerik (final boss) kataloğa yazılır; ilerleme sayılmaz.
+- Kart ölçümü (R1 botu, `card-metrics.md`) fazla mesai koşularını ayrı etiketler; ana denge raporunu kirletmez.
+
+## 8. Performans (FPS üst sınırları)
+
+Hedef: iPhone (dikey), saat 6 horde'unda medyan ≥ 50 fps, p5 ≥ 30 fps (QA, `npm run game:phone`).
+
+| Kaynak | Ana gün | Fazla mesai tavanı |
+| --- | --- | --- |
+| Canlı düşman | `WAVE_CAP` 220 / `EN_CAP` 260 | 160 / 190 (güç sayıyla değil canla artar) |
+| Düşman mermisi | — | 80 (fazlası doğmaz) |
+| XP kağıdı (yerde) | — | 150; üstü en yakın kağıtla birleşir (değer toplanır) |
+| Hasar sayısı | açık | canlı > 120 iken kapalı |
+| Ekran sarsıntısı / parçacık | — | saat 4+ parçacık bütçesi %50 |
+| Boss + destek | — | aynı anda en çok 1 boss (final 3 üye istisna, ortak can) |
+
+Tavan cihazda tutmazsa ilk kısılan: düşman tavanı 160 → 130, sonra parçacık.
+
+## 9. Ölçüm (bot `MODE=overtime`)
+
+Komut önerisi (Engineer ekler): `MODE=overtime ENTRY=title|stay P=<persona> N=32 K=2.5 npm run game:balance` (`npm run game:dev` açıkken; `QUICK=1` kısa tempo). Rapor alanları: ulaşılan saat dağılımı, ölüm saati histogramı, saat başına gerçek süre (sn), boss TTK (saat başına), saat başına seçilen lanet, eve gitme (bot: hiç gitmez), FPS bot için yok (QA cihazda).
+
+**Hedef bantlar (N=32, gürültü payı ±1 koşu/32 ≈ %3; iki ayrı tohum tekrarı):**
+- `ENTRY=title`: medyan ulaşılan saat 21:00–22:30.
+- `ENTRY=stay` (Cuma build'i): medyan ≥ 22:00; 24:00'e ulaşan %10–20.
+- Tek saatin ölümlerdeki payı ≤ %40 (sivri duvar yok).
+- Saat başı gerçek süre §1 bandında; saat 6 ≤ saat 1 × 1,6 (güç tırmanışı süreyi patlatmasın).
+- Persona yayılımı: en iyi ve en kötü persona medyanı arasında ≤ 1,5 saat.
+
+Ölçüm donmuş kopyada yapılır (başka rolün yarım işinden etkilenmesin: `git worktree add $TMPDIR/ot <sha>`). Sonuç GDD "Güç dengesi" bölümüne yazılır.
+
+## 10. Kabul ölçütleri (Engineer)
+
+1. Kilit: 1. hafta Cuma kazanılmadan başlıkta düğme yok, "Kal" kartı yok. Kayıtta bayrak var; birim testi.
+2. Saat ilerlemesi iş yüküne bağlı: iş yükü %50'de HUD XX:25; boss ayaktayken XX:50'de durur; boss ölünce (XX+1):00. Birim testi (saf fonksiyon, `systems/overtime.ts` önerisi).
+3. Bütçe: saatin toplam doğan düşmanı (takviyeler dahil, boss desteği hariç) = Q_h ± takviye; birim testi.
+4. Kaçma önlemi: horde süresi eşiği aşınca 20 sn'de bir takviye; eşik `pace`'e göre.
+5. Boss sırası §1 tablosu; boss canı formülü §2; intro kartı, zemin halkası, ekran dışı ok her saatte görünür.
+6. Nefes kartı: dünya donuk, 0,5 sn giriş kilidi, terfi + lanet + çay + "Eve git"; Çaysız Gün'de çay +0.
+7. Lanetler birikir, saat 6'da 5 lanet aktif; skor çarpanı 1,10^n.
+8. Skor/rekor kaydı persona başına ve genel; Sicil satırı.
+9. Prim: eve git/24:00 tam, ölüm %50, haftalık tavan; ana gün primi "Kal"dan önce ödenmiş.
+10. Ana oyuna güç taşınmaz (fazla mesai sonrası kayıtta terfi/evrim değişmez).
+11. §8 tavanları sabit olarak tek yerde (`systems/overtime.ts` ya da `meta.ts`), `?test` sessiz.
+12. Bot: `MODE=overtime` + `ENTRY` alanları balance.mjs'de; tam koşu (`game:test` benzeri) fazla mesaide 24:00'e ya da ölüme kadar çalışır, sabit süre bütçesi yok (koşul + üst sınır).
+13. Metin anahtarları (§11) eksikse oyun düşmez, boş satır göstermez (yer tutucu yok, satır atlanır).
+
+## 11. Tetik noktaları ve satır anahtarları (Narrative'e)
+
+Ton Narrative'in (ofansif kara mizah, §5 sınırları içinde). Satırlar önce `approvals/`; JSON'a taslak girmez. Hedef sayı = havuz büyüklüğü (aynı satır kısa sürede tekrar etmesin).
+
+| Anahtar | Tetik | Hedef satır |
+| --- | --- | --- |
+| `ot.mode.name` | Mod adı (başlık düğmesi); "Fazla Mesai" çalışma adı | 1 (+2 alternatif) |
+| `ot.mode.tagline` | Başlıkta düğme altı tek satır | 3 |
+| `ot.hint.first` | İlk giriş ipucu kartı (iş yükü = saat, boss = saat kapanışı, eve git) | 3 |
+| `ot.stay.ask` | 18:00 kazanma sonrası "Kal?" sorusu | 4 |
+| `ot.stay.yes` / `ot.stay.no` | Kart düğmeleri | 2 + 2 |
+| `ot.hour.start.h1` … `h6` | Saat başı bandı (18:00 … 23:00) | 2 × 6 = 12 |
+| `ot.load.half` | İş yükü %50 | 4 |
+| `ot.stall` | "Mesai uzadı" takviyesi | 4 |
+| `ot.boss.intro.kuyruk` / `.can` / `.bedo` / `.gm` / `.m55` | Fazla mesai boss intro kartı (ana gün sözüne ek) | 2 × 5 = 10 |
+| `ot.final.name` | Final boss adı (seçenek A ya da B) | 1 (+2 alternatif) |
+| `ot.final.intro` | Final intro kartı | 3 |
+| `ot.final.attack` | Final saldırı etiketleri (üye başına) | 3 |
+| `ot.boss.kill` | Herhangi bir fazla mesai boss'u düşünce | 6 |
+| `ot.breather.title` | Nefes kartı başlığı | 6 |
+| `ot.curse.add.kamera` / `.toplanti` / `.tekmonitor` / `.bildirim` / `.caysiz` | Lanet seçilince bant | 2 × 5 = 10 |
+| `ot.tea.denied` | Çaysız Gün'de çay +0 | 3 |
+| `ot.gohome.btn` | "Eve git" düğmesi | 1 (+2 alternatif) |
+| `ot.gohome.result` | Eve gidince sonuç ekranı | 5 |
+| `ot.death` | Fazla mesaide ölüm sonucu | 8 |
+| `ot.midnight.win` | 24:00 zaferi | 3 |
+| `ot.record.new` | Yeni rekor | 4 |
+| `ot.sicil.line` | Sicil satırı kalıbı (saat + persona) | 2 |
+| `ot.quip.<persona>` | Kahraman QUIP'i, fazla mesaide (10 persona) | 3 × 10 = 30 |
+
+Toplam ≈ 125 satır. Öncelik: mod adı, ipucu, `stay`, saat bantları, boss intro, ölüm/eve git (≈ 55 satır) ilk sürüm için yeter; QUIP ve lanet bantları ikinci dalga.
+
+## 12. Açık sorular (Cenk)
+
+1. Prim ana ekonomiye aksın mı (öneri: saat başına günlük primin %10'u, haftalık tavan 1 gün), yoksa yalnız skor mu?
+2. Final boss: A (Yönetim Kurulu, palet varyantı, ucuz) ile mi başlayalım?
+3. 6 saat (24:00) doğru tavan mı, yoksa 5 saat (23:00) daha mobil dostu mu? Öneri 6; tam tempo 15 dk'yı aşarsa 5'e ineriz.
+4. 24:00 sonrası "Sabahlama" (sonsuz) ölçüte bağlı sonra mı?
