@@ -16,6 +16,8 @@
     "r": [14, 15, 17, 19, 22],
     "mods": {
       "a": {
+        "name": "Buzlu Zemin",
+        "desc": "Islak zemin: basan yavaşlar, hasar alır.",
         "fx": {
           "puddleR": 0.8,
           "puddleLife": 2,
@@ -24,6 +26,8 @@
         }
       },
       "b": {
+        "name": "Zincir Sipariş",
+        "desc": "İki iniş, tek bardak. İkinci küçük boy.",
         "fx": {
           "hopR": 120,
           "hopDmg": 0.6
@@ -49,6 +53,8 @@
     "stun": [0.1, 0.1, 0.15, 0.15, 0.25],
     "mods": {
       "a": {
+        "name": "Toplu Çekim",
+        "desc": "Faks itmez, toplar. Toplantı gibi.",
         "fx": {
           "pushMul": -0.6,
           "stun": 0,
@@ -56,8 +62,10 @@
         }
       },
       "b": {
+        "name": "Hat Meşgul",
+        "desc": "Üç halka art arda çalar. Kimse açmaz.",
         "fx": {
-          "rings": [0.6, 0.8, 1.0],
+          "rings": [0.6, 0.8, 1],
           "gap": 0.15,
           "dmgMul": 0.5,
           "pushMul": 0.5
@@ -116,6 +124,8 @@
     "pierce": [1, 1, 2, 2, 3],
     "mods": {
       "a": {
+        "name": "Zımba Modu",
+        "desc": "Tek ataş: ağır vurur, delip geçer.",
         "fx": {
           "n": 1,
           "dmgMul": 2.6,
@@ -124,6 +134,8 @@
         }
       },
       "b": {
+        "name": "Sekmeli Ataş",
+        "desc": "Ataş sekip yanındakini bulur. Kasıtsız.",
         "fx": {
           "bounce": 90,
           "dmgMul": 0.9
@@ -226,12 +238,16 @@
     "j": [3, 4, 4, 5, 7],
     "mods": {
       "a": {
+        "name": "Makro Döngüsü",
+        "desc": "Zincir uzar; her atlayışta biraz söner.",
         "fx": {
           "jAdd": 3,
           "decay": 0.85
         }
       },
       "b": {
+        "name": "Hücre Kilidi",
+        "desc": "Tek hücre, ağır vuruş. Hedef kilitlenir.",
         "fx": {
           "j": 1,
           "stun": 1.2,
@@ -393,7 +409,7 @@
       "Fırtına. Sistem de gitti."
     ],
     "dmg": [17, 21, 26, 32, 39],
-    "cd": [1.0, 0.95, 0.88, 0.8, 0.72],
+    "cd": [1, 0.95, 0.88, 0.8, 0.72],
     "len": [80, 84, 96, 102, 114],
     "w": [32, 34, 36, 38, 42]
   },
@@ -444,7 +460,7 @@
       "+1 gül. Kimse karşı koyamaz."
     ],
     "dmg": [7, 9, 12, 14, 17],
-    "cd": [1.25, 1.15, 1.1, 1.0, 0.9],
+    "cd": [1.25, 1.15, 1.1, 1, 0.9],
     "n": [1, 1, 2, 2, 3],
     "pierce": [1, 1, 1, 2, 2]
   },
@@ -509,7 +525,7 @@
     "only": "hale",
     "desc": ["Ekran boyu sessizlik dalgası; bildirimlere iki kat. Kapı kapalı."],
     "dmg": [38],
-    "cd": [1.0],
+    "cd": [1],
     "r": [100],
     "slow": [0.4]
   },

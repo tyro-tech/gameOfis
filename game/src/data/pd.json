@@ -61,6 +61,8 @@
     }
   },
   "mesai": {
+    "name": "Mesai Uzatma",
+    "desc": "Hasar artar. Ücreti candan kesilir.",
     "icon": "⏰",
     "max": 3,
     "trade": {
@@ -73,6 +75,8 @@
     }
   },
   "acikkapi": {
+    "name": "Açık Kapı",
+    "desc": "Puanlar sana gelir. Herkes de.",
     "icon": "🚪",
     "max": 3,
     "trade": {
@@ -85,6 +89,8 @@
     }
   },
   "multitask": {
+    "name": "Multitasking",
+    "desc": "Her işi daha sık yaparsın. Yarım yarım.",
     "icon": "🔀",
     "max": 3,
     "trade": {
@@ -97,6 +103,8 @@
     }
   },
   "odak": {
+    "name": "Odak Modu",
+    "desc": "Alan büyür. Masadan kalkmak zorlaşır.",
     "icon": "🎧",
     "max": 3,
     "trade": {
@@ -109,6 +117,8 @@
     }
   },
   "kosu": {
+    "name": "Plaza Koşusu",
+    "desc": "Hızlı yürürsün. Vurmaya vakit kalmaz.",
     "icon": "🏃",
     "max": 3,
     "trade": {

@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { WD } from '../data';
 import { Audio } from './audio';
-import type { GameScene } from '../scenes/GameScene';
+import type { GameScene, Enemy } from '../scenes/GameScene';
+import { slowBy } from './faz2';
 
 /**
  * Oyuncu mermileri, ışınlar ve postlar. Prototipteki updShots() (v2-game.js 437–450) birebir.
@@ -34,6 +35,14 @@ export interface Shot {
   spin?: boolean;
   boom?: boolean;
   back?: boolean;
+  /** Faz 2 Tadil (R10). Ataş B: isabette bu yarıçapta vurulmamış en yakına seker (sekme sayısı = delme) */
+  bounce?: number;
+  /** Latte A: inişte ıslak zemin (R × sıçrama r, sn, tik hasarı × hasar, yavaşlatma oranı) */
+  pud?: { R: number; life: number; dmg: number; slow: number };
+  /** Latte B: inişten sonra bir kez başka hedefe (yarıçap px, hasar ×) */
+  hop?: { R: number; dmg: number };
+  /** kavisli atışın çıkış x'i (sıçrayan bardak: oyuncudan değil ilk inişten uçar) */
+  sx?: number;
 }
 export interface Beam {
   a: number;
@@ -70,10 +79,16 @@ export interface Puddle {
   dmg: number;
   /** silah kimliği (legacy / monolit) */
   w?: string;
+  /** Faz 2 Buzlu Zemin (Latte Tadil A): oranlı yavaşlatma (sabit ×0,55 yerine), buz rengi */
+  slow?: number;
+  ice?: boolean;
   /** spagetti çizimi: göreli piksel noktaları (bir kez üretilir) */
   dots: [number, number, number][];
 }
-export function addPuddle(s: GameScene, q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg' | 'w'>) {
+export function addPuddle(
+  s: GameScene,
+  q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg' | 'w' | 'slow' | 'ice'>,
+) {
   const dots: [number, number, number][] = [];
   for (let k = 0; k < 7; k++) {
     let x = (s.rng.next() - 0.5) * q.R * 1.5,
@@ -81,7 +96,11 @@ export function addPuddle(s: GameScene, q: Pick<Puddle, 'x' | 'y' | 'R' | 'life'
     for (let j = 0; j < 8; j++) {
       x += Math.cos(k + j * 1.3) * 2;
       y += Math.sin(k * 2 + j) * 1.2;
-      dots.push([Math.round(x), Math.round(y), k % 3 ? 0xe9c46a : 0xc98f2a]);
+      dots.push([
+        Math.round(x),
+        Math.round(y),
+        q.ice ? (k % 3 ? 0xcfeeff : 0x8fd3f4) : k % 3 ? 0xe9c46a : 0xc98f2a,
+      ]);
     }
   }
   s.puddles.push({ ...q, t: 0, tick: 0, dots });
@@ -95,7 +114,8 @@ export function updatePuddles(s: GameScene, dt: number) {
     c.tick = 0.4;
     s.query(c.x, c.y - 4, c.R, (e) => {
       s.hit(e, c.dmg, 0, 0, c.w ?? 'legacy', true);
-      e.slow = Math.max(e.slow || 0, 0.5);
+      if (c.slow) slowBy(e, c.slow, 0.5);
+      else e.slow = Math.max(e.slow || 0, 0.5);
     });
   }
   s.puddles = s.puddles.filter((c) => c.t < c.life);
@@ -122,8 +142,24 @@ export function updateShots(s: GameScene, dt: number) {
         sh.dead = true;
         const tx = sh.tx!,
           ty = sh.ty!;
-        s.query(tx, ty, sh.r!, (e) => s.hit(e, sh.dmg, e.x - tx, e.y - ty, sh.w ?? 'latte'));
+        const got = new Set<Enemy>();
+        s.query(tx, ty, sh.r!, (e) => {
+          got.add(e);
+          s.hit(e, sh.dmg, e.x - tx, e.y - ty, sh.w ?? 'latte');
+        });
         s.addFx({ k: 'ring', x: tx, y: ty, R: sh.r!, T: 0.25, c: 0xdff4ff });
+        if (sh.pud)
+          addPuddle(s, {
+            x: tx,
+            y: ty + 8,
+            R: sh.r! * sh.pud.R,
+            life: sh.pud.life,
+            dmg: sh.dmg * sh.pud.dmg,
+            w: sh.w,
+            slow: sh.pud.slow,
+            ice: true,
+          });
+        if (sh.hop) latteHop(s, sh, got);
       }
       continue;
     }
@@ -180,10 +216,62 @@ export function updateShots(s: GameScene, dt: number) {
       sh.hit!.add(e);
       s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
       if (--sh.pierce! <= 0) sh.dead = true;
+      else if (sh.bounce) bounceShot(s, sh, e);
     });
   }
   for (const sh of s.shots) if (sh.dead) sh.spr.destroy();
   s.shots = s.shots.filter((sh) => !sh.dead);
+}
+
+/** Ataş Tadil B: `e`'den `bounce` px içindeki vurulmamış en yakın düşmana dön (yoksa düz devam). */
+function bounceShot(s: GameScene, sh: Shot, from: Enemy) {
+  let best: Enemy | null = null,
+    bd = sh.bounce! * sh.bounce!;
+  for (const o of s.en) {
+    if (o.dead || o.ally || sh.hit!.has(o)) continue;
+    const d = (o.x - from.x) ** 2 + (o.y - from.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
+  }
+  if (!best) return;
+  const v = Math.hypot(sh.vx!, sh.vy!) || 170,
+    a = Math.atan2(best.y - 8 - sh.y, best.x - sh.x);
+  sh.vx = Math.cos(a) * v;
+  sh.vy = Math.sin(a) * v;
+  sh.rot = a;
+  sh.life = Math.max(sh.life ?? 0, 0.6);
+}
+/** Latte Tadil B: ilk inişte vurulmayan, `hop.R` px içindeki en yakına ikinci (küçük) bardak; sıçrama bir kez. */
+function latteHop(s: GameScene, sh: Shot, got: Set<Enemy>) {
+  const tx = sh.tx!,
+    ty = sh.ty!;
+  let best: Enemy | null = null,
+    bd = sh.hop!.R * sh.hop!.R;
+  for (const o of s.en) {
+    if (o.dead || o.ally || got.has(o)) continue;
+    const d = (o.x - tx) ** 2 + (o.y - 8 - ty) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
+  }
+  if (!best) return;
+  addShot(s, {
+    k: 'latte',
+    w: sh.w,
+    x: tx,
+    y: ty,
+    sx: tx,
+    sy: ty,
+    tx: best.x,
+    ty: best.y - 8,
+    t: 0,
+    T: Math.max(0.2, Math.hypot(best.x - tx, best.y - 8 - ty) / 130),
+    dmg: sh.dmg * sh.hop!.dmg,
+    r: sh.r,
+  });
 }
 
 export function updateBeams(s: GameScene, dt: number) {
@@ -244,7 +332,8 @@ export function syncProjectiles(s: GameScene) {
     if (sh.k === 'latte') {
       // Prototip gibi: x başlangıçtan değil oyuncunun o anki konumundan hedefe doğru ilerler.
       const u = sh.t! / sh.T!,
-        x = p.x + (sh.tx! - p.x) * u,
+        x0 = sh.sx ?? p.x,
+        x = x0 + (sh.tx! - x0) * u,
         y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * 18;
       sh.spr.setPosition(Math.round(x), Math.round(y)).setFlipX(Math.floor(u * 8) % 2 === 0);
     } else if (sh.k === 'hbub') sh.spr.setPosition(Math.round(sh.x), Math.round(sh.y));

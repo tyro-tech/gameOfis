@@ -2,9 +2,11 @@
  * Faz 2 mantığı (docs/design/faz2-systems.md R8–R12): bayrak, takaslı pasif çarpanları, departman bonusu, Öğle Arası.
  * Saf modül (sahne bilmez; Vitest). Kart teklifi `systems/progression.ts`, Tadil dalları `systems/weapons.ts`.
  *
- * METİN KURALI: ad/açıklama Cenk onayı gelmeden repoya girmez. `faz2.json` `approved: false` iken yeni kartlar,
- * kalemler ve Öğle Arası oyunda hiç teklif edilmez (oyun bugünkü gibi). `?faz2` yerel test kancası açar; ekran
- * kabuğu yeni kartları yazana kadar `neutralize()` mevcut kart/Özlük kabuğuna nötr id koyar (çökmesin diye).
+ * METİN KURALI: ad/açıklama Cenk onaylı (2026-12-01) ve veride; oyuncuya yalnız `approved: true` iken çıkar
+ * (`f2CardText`, `f2UpgText`, `lunchText`). `faz2.json` `approved: false` iken yeni kartlar, kalemler ve Öğle Arası
+ * oyunda hiç teklif edilmez (oyun bugünkü gibi; kapı testi `faz2.test.ts`). `?faz2` yerel test kancası açar; ekran
+ * kabuğu yeni kartları yazana kadar `neutralize()` mevcut kart/Özlük kabuğuna takaslıları ekler (çökmesin diye).
+ * Sahne yapıştırıcısı `systems/faz2-fx.ts`.
  */
 import {
   FAZ2,
@@ -12,6 +14,7 @@ import {
   TRADE,
   UPG,
   UPG_F2,
+  WD,
   type DeptFx,
   type Faz2Data,
   type Passive,
@@ -199,6 +202,8 @@ export interface Faz2Run {
   xpUntil: number;
   /** İkram can kovası */
   heal: { sec: number; got: number };
+  /** açık Öğle Arası teklifi (ekran açıkken; seçilince null) */
+  lunchOffer: LunchOffer | null;
 }
 export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = {}): Faz2Run {
   return {
@@ -214,6 +219,7 @@ export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = 
     hpMul: 1,
     xpUntil: 0,
     heal: { sec: -1, got: 0 },
+    lunchOffer: null,
   };
 }
 /** Run primine toplamsal ek pay (Atla × `atla.pay` + Öğle'de inmeme `lunch.pay`); yoksa 0. */
@@ -222,3 +228,63 @@ export function runPay(r: Faz2Run) {
 }
 /** Tatlı aktif mi: XP çarpanı */
 export const lunchXp = (r: Faz2Run, t: number) => (t < r.xpUntil ? FAZ2.lunch.xpMul : 1);
+/** Atla (R11) şu an kullanılabilir mi: Faz 2 açık, Özlük'te alınmış (sv ≥ 1), run hakkı (`atla.max`) bitmemiş */
+export const canSkip = (r: Faz2Run, atlaLv: number) => r.on && atlaLv > 0 && r.skips < FAZ2.atla.max;
+
+// ---------- yavaşlatma (R9 Dijital, R10 Buzlu Zemin) ----------
+/** Oranlı yavaşlatma alanları (`Enemy.dsl` oran, `dslT` kalan sn); `e.slow`'un sabit ×0,55'inden ayrı. */
+export interface Slowable {
+  dsl?: number;
+  dslT?: number;
+}
+/** `frac` oranında `secs` sn yavaşlat (güçlüsü kalır, süre uzar). */
+export function slowBy(e: Slowable, frac: number, secs: number) {
+  if (!(frac > 0) || !(secs > 0)) return;
+  if (!((e.dslT ?? 0) > 0)) e.dsl = 0;
+  e.dsl = Math.min(0.9, Math.max(e.dsl ?? 0, frac));
+  e.dslT = Math.max(e.dslT ?? 0, secs);
+}
+/** hız çarpanı (yavaşlatma yoksa 1) */
+export const slowMul = (e: Slowable) => ((e.dslT ?? 0) > 0 ? 1 - (e.dsl ?? 0) : 1);
+
+// ---------- ekran metni (UI kartı okur) ----------
+type CardLike =
+  | { kind: 'evo' | 'w' | 'p' | 'perk'; id: string }
+  | { kind: 'heal' }
+  | { kind: 'mod'; id: string; br: 'a' | 'b' }
+  | { kind: 'dept'; id: TagId };
+/**
+ * Faz 2 kartının adı/açıklaması (takaslı, Tadil dalı, departman). Cenk onaylı metin veride durur ama oyuncuya
+ * yalnız `approved: true` iken (ya da `?faz2` yerel test) çıkar; kapalıyken ve Faz 2 dışı kartta null.
+ */
+export function f2CardText(
+  o: CardLike,
+  search = '',
+  data: Faz2Data = FAZ2,
+): { name: string; desc: string } | null {
+  if (!faz2On(search, data)) return null;
+  const pick = (v?: { name?: string; desc?: string }) =>
+    v?.name ? { name: v.name, desc: v.desc ?? '' } : null;
+  if (o.kind === 'p') return isTrade(o.id) ? pick(TRADE[o.id]) : null;
+  if (o.kind === 'mod') return pick(WD[o.id]?.mods?.[o.br]);
+  if (o.kind === 'dept') return pick(TAGS[o.id]?.bonus);
+  return null;
+}
+/** Faz 2 Özlük kaleminin adı/açıklaması (Kapsam Dışı, Atla); kapalıyken null */
+export function f2UpgText(id: string, search = '', data: Faz2Data = FAZ2) {
+  const u = UPG_F2[id];
+  return faz2On(search, data) && u?.name ? { name: u.name, desc: u.desc ?? '' } : null;
+}
+/** Öğle Arası başlığı + kart metinleri; kapalıyken null */
+export const lunchText = (search = '', data: Faz2Data = FAZ2) =>
+  faz2On(search, data) ? data.text.lunch : null;
+
+/** Öğle Arası teklifi (R12): sabit kartlar + Masa Sohbeti'nin pasif kartı (yoksa o kart gelmez) */
+export interface LunchOffer<C = unknown> {
+  picks: LunchPick[];
+  /** Masa Sohbeti: `rollOptions(..., { only: 'p', n: 1 })` */
+  masa: C | null;
+}
+/** Öğle kartları: Masa Sohbeti yalnız pasif kartı varken; "inme" (`skip`) her zaman (düğme) */
+export const lunchPicks = (hasMasa: boolean): LunchPick[] =>
+  hasMasa ? ['tabldot', 'masa', 'tatli', 'skip'] : ['tabldot', 'tatli', 'skip'];
