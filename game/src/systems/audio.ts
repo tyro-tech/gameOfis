@@ -70,6 +70,21 @@ const VOL: Partial<Record<Sfx, number>> = {
   lose: 0.7,
 };
 const MUSIC_VOL = 0.35;
+const readVol = (k: string, def: number) => {
+  try {
+    const v = localStorage.getItem(k);
+    return v === null ? def : Math.max(0, Math.min(1, +v || 0));
+  } catch {
+    return def;
+  }
+};
+const writeVol = (k: string, v: number) => {
+  try {
+    localStorage.setItem(k, String(Math.max(0, Math.min(1, v))));
+  } catch {
+    /* özel mod */
+  }
+};
 type Track = 'shift' | 'boss' | 'title';
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
@@ -82,6 +97,12 @@ class AudioEngine {
   private ac: AudioContext | null = null;
   /** tüm osilatör sesleri buradan geçer; test modunda (?test / ?silent) kazanç 0: testler Mac'ten ses çalmaz */
   private master: GainNode | null = null;
+  /** müzik ve efekt kanalları (ikisi de master'a bağlı; ses düzeyi ayarları buradan) */
+  private musBus: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  /** osilatör sesinin gideceği kanal: music() çalarken müzik, yoksa efekt */
+  private bus: GainNode | null = null;
+  private musQ = 1;
   readonly silent = typeof location !== 'undefined' && /[?&](test|silent)\b/.test(location.search);
   private game: Phaser.Game | null = null;
   private track: { name: Track; snd: Phaser.Sound.BaseSound } | null = null;
@@ -92,6 +113,30 @@ class AudioEngine {
   private step = 0;
   /** çalınan efekt sayıları (test/istatistik) */
   played: Partial<Record<Sfx | 'note', number>> = {};
+
+  /** Müzik düzeyi 0–1 (Ayarlar: 5 adım), `of_vol_mus`; varsayılan 0,8. */
+  get musicVol(): number {
+    return readVol('of_vol_mus', 0.8);
+  }
+  set musicVol(v: number) {
+    writeVol('of_vol_mus', v);
+    this.applyVol();
+  }
+  /** Efekt düzeyi 0–1 (Ayarlar: 5 adım), `of_vol_sfx`; varsayılan 1. */
+  get sfxVol(): number {
+    return readVol('of_vol_sfx', 1);
+  }
+  set sfxVol(v: number) {
+    writeVol('of_vol_sfx', v);
+    this.applyVol();
+  }
+  /** Kanal kazançlarını ve çalan dosyalı müziği ayara getir. */
+  private applyVol() {
+    if (this.musBus) this.musBus.gain.value = this.musicVol;
+    if (this.sfxBus) this.sfxBus.gain.value = this.sfxVol;
+    if (this.track)
+      (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * this.musQ * this.musicVol);
+  }
 
   get muted(): boolean {
     try {
@@ -137,6 +182,11 @@ class AudioEngine {
       this.master = this.ac.createGain();
       this.master.gain.value = this.silent ? 0 : 1;
       this.master.connect(this.ac.destination);
+      this.musBus = this.ac.createGain();
+      this.sfxBus = this.ac.createGain();
+      this.musBus.connect(this.master);
+      this.sfxBus.connect(this.master);
+      this.applyVol();
     }
     // iOS sesi ancak bir kullanıcı dokunuşundan sonra açar: her dokunuşta (gerekirse) sesi uyandır
     const wake = () => {
@@ -169,7 +219,7 @@ class AudioEngine {
     g.gain.setValueAtTime(v, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
     o.connect(g);
-    g.connect(this.master ?? ac.destination);
+    g.connect(this.bus ?? this.sfxBus ?? this.master ?? ac.destination);
     o.start(t0);
     o.stop(t0 + d + 0.02);
   }
@@ -186,7 +236,10 @@ class AudioEngine {
     if (n === 'pick') this.pc = (this.pc + 1) % 14;
     if (this.has(n)) {
       // puan toplarken perde art arda yükselir (osilatör sesindeki gibi)
-      this.game!.sound.play(`au_${n}`, { volume: VOL[n] ?? 0.5, detune: n === 'pick' ? this.pc * 70 : 0 });
+      this.game!.sound.play(`au_${n}`, {
+        volume: (VOL[n] ?? 0.5) * this.sfxVol,
+        detune: n === 'pick' ? this.pc * 70 : 0,
+      });
       return;
     }
     const T = this.tone.bind(this);
@@ -253,7 +306,7 @@ class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
     s.connect(f);
     f.connect(g);
-    g.connect(this.master ?? ac.destination);
+    g.connect(this.musBus ?? this.master ?? ac.destination);
     s.start(t);
     s.stop(t + 0.05);
   }
@@ -281,6 +334,7 @@ class AudioEngine {
       spb = boss ? 0.2 : 0.268,
       now = ac.currentTime;
     if (this.next < now) this.next = now + 0.05;
+    this.bus = this.musBus; // osilatör müziği müzik kanalından (ses düzeyi ayarı)
     while (this.next < now + 0.3) {
       const i = this.step % 16,
         bar = Math.floor(this.step / 16) % 4,
@@ -302,6 +356,7 @@ class AudioEngine {
       this.next += spb;
       this.step++;
     }
+    this.bus = null;
   }
 
   /** Dosyalı müzik: aynı parça sürer (duraklatılmışsa kaldığı yerden), farklıysa değişir. */
@@ -316,7 +371,8 @@ class AudioEngine {
       this.track.snd.play();
     } else if (this.track.snd.isPaused) this.track.snd.resume();
     else if (!this.track.snd.isPlaying) this.track.snd.play();
-    (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * q);
+    this.musQ = q;
+    (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * q * this.musicVol);
     this.played.note = (this.played.note ?? 0) + 1;
   }
   /**

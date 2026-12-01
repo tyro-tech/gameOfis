@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DPR } from './platform/screen';
+import { applyFps } from './platform/perf';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 // Fontlar pakette: Google Fonts'a bağlı değil (iPhone uygulaması ve PWA çevrimdışı çalışır)
@@ -90,6 +91,7 @@ function boot() {
       CutScene,
     ],
   });
+  applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
   window.addEventListener('resize', () =>
     game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR),
   );

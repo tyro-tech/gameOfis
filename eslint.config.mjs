@@ -16,6 +16,7 @@ export default tseslint.config(
       'game/public/sw.js',
       'Claude outputs/**',
       '.claude/worktrees/**', // diğer oturumların worktree'leri
+      'promo/**', // tanıtım videosu: kendi ESLint yapılandırması (promo/eslint.config.mjs, `npm run lint` orada)
     ],
   },
   js.configs.recommended,

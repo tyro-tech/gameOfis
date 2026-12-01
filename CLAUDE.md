@@ -31,6 +31,7 @@ The Game/
 ├─ shared/cutscenes.js       ← ara sahne çizimleri: prototip build'i gömer, Phaser import eder (ADR 0009)
 ├─ sprite-engine/index.html  ← pixel sprite MOTORU (Buf, karakter çizimleri, FR animasyonları) — build bunu gömer
 ├─ game/                     ← ÜRETİM: Phaser 3.90 + Vite 5 + TypeScript 5 (kendi CLAUDE.md'si var)
+├─ promo/                    ← tanıtım videosu (Remotion; kendi package.json'ı, workspace değil). Çizimler oyunun kodundan; README'de komutlar
 └─ archive/                  ← dokunma: prototype-v1/, stiller.html (9 stil; karar: 1. Pixel art)
 ```
 

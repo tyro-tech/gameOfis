@@ -52,6 +52,10 @@ export class Speech {
     this.recent.push(t);
     if (this.recent.length > 24) this.recent.shift();
   }
+  /** Bu satırı yakın zamanda söylenmiş say (ör. cut-in'deki günün cümlesi). */
+  avoid(t: string) {
+    this.remember(t);
+  }
   private fresh(L: string[]): string | null {
     const c = this.freshOf(L);
     if (!c.length) return null;

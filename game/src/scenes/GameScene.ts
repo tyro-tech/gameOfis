@@ -43,6 +43,7 @@ import {
 } from '../systems/projectiles';
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
+import { introLine } from '../systems/intro-line';
 import { Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
@@ -501,6 +502,8 @@ export class GameScene extends Phaser.Scene {
     this.office = this.tutorial ? undefined : new Office(this);
     this.tut = null;
     this.speech = new Speech(this);
+    // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)
+    this.speech.avoid(introLine(this.persona, Save.data.day, Save.data.runs));
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);

@@ -19,6 +19,7 @@ import { hasIcon } from '../ui/icons';
 import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
 import { titleSettings } from '../ui/title-settings';
 import { atlasEnv } from './CutScene';
+import { introLine, motto } from '../systems/intro-line';
 
 const OUTLINE = '#15171c';
 const LAST_KEY = 'of_persona';
@@ -323,7 +324,7 @@ export class TitleScene extends Phaser.Scene {
       // alıntı balonu (kuyruk yukarı, büste)
       const by = plateY + PLATE + 8;
       const q = this.add
-        .text(cx, by + 9, P.q, {
+        .text(cx, by + 9, `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs)}"`, {
           fontFamily: FONT_BODY,
           fontSize: '14px',
           fontStyle: '700',
