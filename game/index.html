@@ -86,9 +86,12 @@
           700 13px/1 -apple-system,
           system-ui,
           sans-serif;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.04em;
         color: #a79fbd;
         margin-top: -12px;
+        /* sistem satırı değişince yazı zıplamasın (main.ts döndürür) */
+        min-height: 1em;
+        white-space: nowrap;
       }
       @keyframes boot-sip {
         to {

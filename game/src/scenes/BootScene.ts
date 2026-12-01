@@ -47,7 +47,10 @@ export class BootScene extends Phaser.Scene {
       const boot = document.getElementById('boot');
       boot?.classList.add('out');
       setTimeout(() => boot?.remove(), 300);
-      this.scene.start('Title', { intro: true }); // açılış: logo çakılır
+      // açılış: kapak (logo çakılır, "KARTINI OKUT") → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
+      if (/[?&]test\b/.test(location.search) && !/[?&]cover\b/.test(location.search))
+        this.scene.start('Title');
+      else this.scene.start('Cover');
     };
     if (!fonts) return go();
     const want = [

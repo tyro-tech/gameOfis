@@ -12,13 +12,14 @@ import rakamUrl from '@fontsource/tiny5/files/tiny5-latin-400-normal.woff2?url';
 import pixUrl from '@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
+import { CoverScene } from './scenes/CoverScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
 import { ShopScene } from './scenes/ShopScene';
 import { SicilScene } from './scenes/SicilScene';
 import { HeroIntroScene } from './scenes/HeroIntroScene';
-import { EVENING, EVENING_FRI, MID, MORNING, PERSONA } from './data';
+import { EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
 
@@ -32,6 +33,20 @@ for (const f of [
   new FontFace('OF Rakam', `url(${pixUrl})`, { unicodeRange: 'U+0043, U+00C7', weight: '700' }),
 ])
   document.fonts?.add(f);
+
+// Yükleme ekranı (index.html #boot): "MESAİ BAŞLIYOR…" yerine sahte sistem satırları (data/opening.json `boot`),
+// 700 ms'de bir, karışık ve tekrarsız. BootScene #boot'u kaldırınca durur. (docs/ACILIS-TASARIM.md §3.1)
+(() => {
+  const el = document.querySelector('#boot small');
+  if (!el) return;
+  const lines = [...OPENING.boot].sort(() => Math.random() - 0.5);
+  let i = 0;
+  el.textContent = lines[0];
+  const t = setInterval(() => {
+    if (!document.getElementById('boot')) return clearInterval(t);
+    el.textContent = lines[++i % lines.length];
+  }, 700);
+})();
 
 // OF!İŞ: Plaza Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
@@ -63,7 +78,17 @@ function boot() {
     },
     input: { activePointers: 2 },
     fps: { target: 60 },
-    scene: [BootScene, TitleScene, HeroIntroScene, GameScene, UIScene, ShopScene, SicilScene, CutScene],
+    scene: [
+      BootScene,
+      CoverScene,
+      TitleScene,
+      HeroIntroScene,
+      GameScene,
+      UIScene,
+      ShopScene,
+      SicilScene,
+      CutScene,
+    ],
   });
   window.addEventListener('resize', () =>
     game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR),
