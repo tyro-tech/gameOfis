@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { enqueue, fresh, sessionType, wakeAction, type CtxState, type WakeAction } from './audio-wake';
 
 /**
  * Ses — prototipteki tone()/sfx()/musTick() birebir: dosya yok, her şey Web Audio osilatörü.
@@ -151,6 +152,22 @@ class AudioEngine {
     } catch {
       /* özel mod */
     }
+    this.applySession();
+    if (!v) this.wake(); // ses açma düğmesi bir dokunuş: bağlamı hemen uyandır
+  }
+
+  /**
+   * iOS ses oturumu (Safari 16.4+ `navigator.audioSession`): ayarlanmazsa Zil/Sessiz anahtarı Web Audio'yu susturur
+   * ("ses açık ama gelmiyor"). Ses açıkken 'playback', kapalıyken 'ambient' (kullanıcının müziğini kesmesin).
+   */
+  private applySession() {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (!nav.audioSession) return;
+    try {
+      nav.audioSession.type = sessionType(this.muted, this.silent);
+    } catch {
+      /* eski WebKit: tür yazılamıyor */
+    }
   }
 
   /** Efekt dosyalarını yükle (BootScene.preload; toplam ~0,5 MB). Müzik açılışı bekletmesin diye ayrı. */
@@ -188,24 +205,77 @@ class AudioEngine {
       this.sfxBus.connect(this.master);
       this.applyVol();
     }
+    this.applySession();
     // iOS sesi ancak bir kullanıcı dokunuşundan sonra açar: her dokunuşta (gerekirse) sesi uyandır
-    const wake = () => {
-      if (this.ac && this.ac.state !== 'running' && !this.muted && !document.hidden)
-        void this.ac.resume().catch(() => {});
+    const touch = () => this.wake();
+    document.addEventListener('pointerdown', touch, { passive: true });
+    document.addEventListener('touchend', touch, { passive: true });
+    // uygulama arka plana geçince (ana ekran, kilit, başka uygulama) ses tamamen kesilsin; dönünce devam.
+    // iOS dönüşte dokunuşsuz resume'u çoğu zaman reddeder ya da 'running' deyip sessiz kalır: ilk dokunuşta tekme.
+    const away = () => {
+      this.stale = true;
+      if (this.ac && this.ac.state !== 'closed') void this.ac.suspend().catch(() => {});
     };
-    document.addEventListener('pointerdown', wake, { passive: true });
-    document.addEventListener('touchend', wake, { passive: true });
-    // uygulama arka plana geçince (ana ekran, kilit, başka uygulama) ses tamamen kesilsin; dönünce devam
-    document.addEventListener('visibilitychange', () => {
-      if (!this.ac) return;
-      if (document.hidden) void this.ac.suspend().catch(() => {});
-      else if (!this.muted) void this.ac.resume().catch(() => {});
+    const back = () => {
+      this.stale = true;
+      if (!document.hidden && !this.muted) this.revive(true);
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? away() : back()));
+    window.addEventListener('pagehide', away);
+    window.addEventListener('pageshow', back);
+  }
+
+  /** arka plandan / bfcache'ten dönüldü; ilk dokunuşta bağlam tekmelenecek */
+  private stale = false;
+  /** uyku dönüşü resume beklerken düşen efektler (resume olunca taze olanlar çalınır) */
+  private pending: { n: Sfx; at: number }[] = [];
+  private resumeAt = -1e9;
+
+  /** Kullanıcı dokunuşu (ya da ses açma): gerekirse bağlamı sürdür / tekmele. Döner: yapılan iş (test). */
+  wake(): WakeAction {
+    const ac = this.ac;
+    if (!ac) return 'none';
+    const act = wakeAction(ac.state as CtxState, {
+      muted: this.muted,
+      hidden: document.hidden,
+      stale: this.stale,
     });
+    if (act === 'none') return act;
+    this.stale = false;
+    // dokunuşun içinde, eşzamanlı: iOS resume'u ve sessiz örneği ancak kullanıcı jesti sırasında kabul eder
+    if (act === 'kick') void ac.suspend().catch(() => {});
+    this.revive(true);
+    try {
+      const b = ac.createBufferSource();
+      b.buffer = ac.createBuffer(1, 1, ac.sampleRate); // 1 örneklik sessizlik: iOS çıkışını açar
+      b.connect(ac.destination);
+      b.start(0);
+    } catch {
+      /* bağlam kapanıyor */
+    }
+    return act;
+  }
+  /** resume dene (dokunuşsuz çağrılar seyreltilir); olunca bekleyen taze efektleri çal */
+  private revive(force = false) {
+    const ac = this.ac;
+    if (!ac || ac.state === 'closed') return;
+    const now = performance.now();
+    if (!force && now - this.resumeAt < 250) return;
+    this.resumeAt = now;
+    void ac
+      .resume()
+      .then(() => this.flush())
+      .catch(() => {});
+  }
+  private flush() {
+    const q = fresh(this.pending, performance.now());
+    this.pending = [];
+    if (this.ac?.state === 'running') for (const n of q) this.sfx(n);
   }
   private ready() {
     if (!this.ac || this.muted) return false;
     // iOS: 'suspended' (dokunuştan önce) ya da 'interrupted' (arama, Siri, alarm sonrası) → yeniden başlat
-    if (this.ac.state !== 'running' && !document.hidden) void this.ac.resume().catch(() => {});
+    if (this.ac.state !== 'running' && !document.hidden) this.revive();
     return this.ac.state === 'running';
   }
 
@@ -225,7 +295,12 @@ class AudioEngine {
   }
 
   sfx(n: Sfx) {
-    if (!this.ready()) return;
+    if (!this.ready()) {
+      // uyku dönüşü ilk efekt düşmesin: resume olunca (≤300 ms içinde) çalınır
+      if (this.ac && !this.muted && !document.hidden && this.ac.state !== 'closed')
+        this.pending = enqueue(this.pending, n, performance.now());
+      return;
+    }
     const now = this.ac!.currentTime,
       lim = LIMIT[n];
     if (lim) {

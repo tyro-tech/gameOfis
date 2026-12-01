@@ -1196,6 +1196,76 @@ try {
 
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
+
+  // --- iOS PWA alt boşluk (2026-12-01): ana ekrandan açılışta innerHeight kısa gelip resize gelmiyordu → tuval
+  // kısa kalıyor, altta şerit. Taklit: __realH açılana dek innerHeight 770 (gerçek 844). Tuval #game'i doldurmalı,
+  // boyut değişmeden resize olmamalı, gerçek değişikliği (ResizeObserver) izlemeli. Ayrıca ses: dönüşte tekme.
+  const vctx = await b.newContext(
+    ENGINE === 'webkit'
+      ? { ...devices['iPhone 15 Pro'] }
+      : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
+  );
+  const vp = await vctx.newPage();
+  vp.on('pageerror', (e) => errs.push('PAGE(vp) ' + e.message));
+  await vp.addInitScript(() => {
+    const d =
+      Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight') ??
+      Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      get: () => (window.__realH ? d.get.call(window) : 770),
+    });
+  });
+  await vp.goto(`http://localhost:${PORT}/?test`);
+  await vp.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+  await vp.evaluate(() => {
+    window.__rz = 0;
+    window.__ofis.scale.on('resize', () => window.__rz++);
+  });
+  const probe = () =>
+    vp.evaluate(() => {
+      const c = document.querySelector('#game canvas').getBoundingClientRect(),
+        g = document.getElementById('game').getBoundingClientRect();
+      return { inner: innerHeight, game: g.height, canvas: c.height, rz: window.__rz };
+    });
+  await vp.waitForTimeout(1600); // açılış ölçümleri (100/500/1500 ms) geçsin, taklit hâlâ sürüyor
+  const v1 = await probe();
+  console.log('viewport', JSON.stringify(v1));
+  ok(
+    v1.inner === 770 && v1.canvas === v1.game && v1.game !== 770,
+    `kısa innerHeight'ta tuval #game'i dolduruyor (tuval ${v1.canvas}, kutu ${v1.game})`,
+  );
+  ok(v1.rz === 0, `boyut değişmeden resize yok (${v1.rz})`);
+  await vp.evaluate(() => (window.__realH = true));
+  const vw = ENGINE === 'webkit' ? 393 : 390;
+  await vp.setViewportSize({ width: vw, height: 700 });
+  await vp.waitForTimeout(400);
+  const v2 = await probe();
+  ok(
+    v2.canvas === 700 && v2.game === 700 && v2.rz >= 1,
+    `gerçek boyut değişince tuval izliyor (${v2.canvas})`,
+  );
+
+  // ses: arka plandan/bfcache'ten dönüş (pageshow) → ilk dokunuşta bağlam tekmelenir, 'running'e döner.
+  // ?test'te master kazancı 0 ve Phaser sessiz: Mac'ten ses çıkmaz (Chromium ayrıca --mute-audio).
+  if (ENGINE === 'chromium') {
+    const au = await vp.evaluate(async () => {
+      const A = window.__ofisData.Audio,
+        ac = A.ac;
+      await ac.resume();
+      dispatchEvent(new PageTransitionEvent('pageshow'));
+      await new Promise((r) => setTimeout(r, 100));
+      const act = A.wake(),
+        again = A.wake();
+      await new Promise((r) => setTimeout(r, 200));
+      return { act, again, state: ac.state, gain: A.master.gain.value };
+    });
+    ok(
+      au.act === 'kick' && au.again !== 'kick' && au.state === 'running' && au.gain === 0,
+      `ses: dönüşte ilk dokunuş tekmeler, bağlam çalışıyor, test sessiz (${JSON.stringify(au)})`,
+    );
+  }
+  await vctx.close();
 } catch (e) {
   fails.push(String(e));
   console.error(e);

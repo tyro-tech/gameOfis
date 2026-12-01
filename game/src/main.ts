@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DPR } from './platform/screen';
 import { applyFps } from './platform/perf';
+import { measure, watchViewport, type Size } from './platform/viewport';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 // Fontlar pakette: Google Fonts'a bağlı değil (iPhone uygulaması ve PWA çevrimdışı çalışır)
@@ -68,18 +69,18 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
   return addText.call(this, x, y, t, { resolution: DPR, ...style });
 };
 
-function boot() {
+function boot(start: Size) {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#29233a',
     pixelArt: true,
     roundPixels: true,
-    // tuval cihaz çözünürlüğünde, CSS'te pencere boyutunda gösterilir (platform/screen.ts)
+    // tuval cihaz çözünürlüğünde, CSS'te #game kutusu boyutunda gösterilir (platform/screen.ts, platform/viewport.ts)
     scale: {
       mode: Phaser.Scale.NONE,
-      width: window.innerWidth * DPR,
-      height: window.innerHeight * DPR,
+      width: start.w * DPR,
+      height: start.h * DPR,
       zoom: 1 / DPR,
     },
     input: { activePointers: 2 },
@@ -100,9 +101,8 @@ function boot() {
     ],
   });
   applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
-  window.addEventListener('resize', () =>
-    game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR),
-  );
+  // boyut #game kutusundan; iOS PWA'da innerHeight açılışta kısa gelip resize gelmeyebiliyor (platform/viewport.ts)
+  watchViewport(gameEl, start, (s) => game.scale.resize(s.w * DPR, s.h * DPR));
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
   if (new URLSearchParams(location.search).has('test')) {
     const w = window as unknown as {
@@ -128,13 +128,19 @@ else if (
 
 // Pencere boyutu 0 iken (arka plan sekmesi, açılmakta olan panel, WebView) WebGL framebuffer'ı
 // "Incomplete Attachment" hatasıyla çöküyor ve ekran boş kalıyor → oyunu ancak gerçek bir boyut olunca başlat.
-const hasSize = () => window.innerWidth > 0 && window.innerHeight > 0;
-if (hasSize()) boot();
+const gameEl = document.getElementById('game');
+const sized = () => {
+  const s = measure(gameEl);
+  return s.w > 0 && s.h > 0 ? s : null;
+};
+const first = sized();
+if (first) boot(first);
 else {
   const wait = () => {
-    if (!hasSize()) return;
+    const s = sized();
+    if (!s) return;
     window.removeEventListener('resize', wait);
-    boot();
+    boot(s);
   };
   window.addEventListener('resize', wait);
 }
