@@ -2,7 +2,7 @@
 title: Faz 2 sistem tasarımı (R8–R13)
 owner: game-designer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Faz 2 sistem tasarımı (R8–R13)
@@ -218,3 +218,82 @@ yüksek; ortalama TTK değişimi ±%15 içinde; boss sırasında ölüm oranı �
 3. Bot kipleri (`game/tools/balance.mjs`): `PICK=trade|modA|modB`, `KAPSAM=3`, `OGLE=0|1`, boss TTK çıktısı.
 4. Eski kayıt yüklenir, iki yeni Özlük kalemi 0'da görünür.
 5. Metinler Pınar'dan, Cenk onayından gelmeden oyuna yalnız çalışma adı ile, `?test`/dev'de girer.
+
+## 9. Ölçüm ve ayar (2026-12-02)
+
+Kaynak: `engineer/faz2-logic` (18f6f68) donmuş kopyası, `FAZ2=1`, 4 persona, N=16/persona (64 run/K), seed'li rastgele
+bot. Komut: `OFIS_URL=… FAZ2=1 [QUICK=0 OGLE=1] N=16 K=… npm run game:balance`. Varyantlar yalnız ölçüm kopyasında
+denendi (geçici tanı satırları: departman uygunluğu, Öğle açılış saati, boss ölüm saati); oyun verisi değişmedi.
+Gürültü: 64 run'da oran için ±6–8 puan (1σ ≈ 5).
+
+### 9.1 Öğle Arası penceresi: karar "Hayro devrilince; en geç 13:30"
+
+| Ölçüm (tam mesai, K=1+2,5, 128 run) | Öğle açıldı / 12:30'da sağ | Hayro hiç devrilmedi |
+| --- | --- | --- |
+| Taban (`until` 450) | %25 (16/64, yalnız K=1) | 31/64 |
+| `until` 540 | %26 (33/128) | 74/128 |
+| **Öneri: `until` 450 + boss beklemesi `until`'de biter** | **%100 (128/128)** | 0 (öğleyi engellemez) |
+
+Neden: Hayro TTK botta 105–112 sn (tam mesai), ölüm saati medyanı `t` 448–468; run'ların ~%55'inde bot onu hiç
+devirmiyor. Pencereyi uzatmak (540) ölçümde bir şey değiştirmedi: sorun süre değil, kapının tek koşula (boss ölümü)
+bağlı olması. Kural:
+
+- 12:30'dan (`t` 350) sonra Hayro sahnedeyse beklenir; devrilince `bossDelay` (2 sn) sonra açılır.
+- **13:30'da (`until` 450) Hayro hâlâ ayaktaysa beklemek biter, Öğle yine açılır** (boss sahnede kalır, mola bitince
+  dövüş sürer). `until` artık "vazgeç" değil "beklemeyi bırak" saati; terfi/ara sahne açıksa kapanınca açılır.
+- Ölçüm: 128 run'da açılış medyanı `t` 450 (bot Hayro'yu yavaş devirir); 13:30'dan önce devirende ölüm +2 sn
+  (ör. `t` 388, 419). Kuyruğu deviren erken öğle yer, devirmeyen geç öğle.
+
+5N1K: **Ne** öğle kapısı. **Kim** tam mesai oyuncusu (K4). **Nerede** 12:00 Hayro (yemekhane kuyruğu) sonrası.
+**Ne zaman** kuyruk bitince, en geç 13:30. **Neden** kuyruğu yenip yemeğe oturmak oyunun kendi hikâyesi; 11:30'a
+çekmek Tabldot'u boss öncesi tam cana çevirir (Hayro'yu kolaylaştırır) ve "kuyruktan önce yemek" mantığına ters.
+**Nasıl** `LunchClock.tick` küçük değişiklik (aşağıda), veri aynı.
+
+Güç (`OGLE=0` / `OGLE=1`, aynı kod, tam mesai, 64 run/K): zafer K=1 48→57 (+14 puan), K=2,5 8→11 (+5); 3.–5. dk terfi
+1,14 → 1,15 (düşmüyor, hedef tuttu). K=1 farkı 2σ sınırında; **izlenecek**: N=32'de +10 puanı aşarsa Tabldot "can
+tam" → "can %60'a" (`lunch.heal` yeni alan) önerilir. Şimdilik değişiklik yok.
+
+### 9.2 Departman bonusu: ilk uygun terfide garanti
+
+| Ölçüm | Uygun run% | Teklif run% | Uygun → teklif |
+| --- | --- | --- | --- |
+| Taban w 3 (kısa / tam K=2,5 / tam K=1) | 67 / 63 / 63 | 53 / 50 / 53 | %79 / %80 / %85 |
+| w 5 (kısa / tam) | 67 / 63 | 52 / 55 | %77 / %89 (gürültü) |
+| **Öneri: ilk uygunlukta garanti + sonra w 3** (kısa / tam K=1+2,5) | 67 / 62 | **67 / 62** | **%100** |
+
+Ağırlık kol değil: bonusu kaçıranlar geç uygun olan run'lar (uygunluk `t` p75 255–314, en geç 698), az terfi kalıyor.
+Asıl tavan uygunluk (rastgele bot ~%65; etiket şeridini gören oyuncu daha yüksek kurar). Garanti, oyuncunun mekaniği
+öğrendiği anı da sabitler: iki silah aynı etiketi ilk paylaştığında kart gelir. Alma oranı 36–42% run (bot 1/3 seçer).
+Arketip notu: İkram teklif run% 3–5 (yalnız 2 silah); §2'deki "her etiket ≥%10 arketip" İkram için tutmaz → İkram'a
+3. silah içerik planında (Narrative + Engineer), sayı ayarıyla çözülmez.
+
+### 9.3 Takaslı: değişiklik yok
+
+Alınan/run 0,70–0,98 (Engineer N=8'de 1,19; gürültü), bot seçim% %35–39 (rastgele ≈ 1/3, tuzak/bedava sinyali yok).
+Evrim görme `FAZ2=1` %6–13 / `FAZ2=0` %8 (kısa, K=2,5): fark gürültü içinde, seyrelme kanıtı yok. `newW` 0,6,
+`ownW` 1,2, `maxDistinct` 2 kalır. Not: evrim görme oranı Faz 2'den bağımsız olarak düşük (%2–14, hedef ≥%25);
+ayrı iş (EVO_LV / evrim pasifi ağırlığı), bu ölçümün konusu değil.
+
+### 9.4 Bot sınırı
+
+Tam mesai K=1'de bot run'ı gerçek ~705 sn sürüyor (600 + Son Dakika/boss saat durdurmaları; p90 732). `LIMIT` 700'de
+64 run'ın 40'ı "takılı" sayıldı (Engineer'ın "700 sn'ye takıldı" bulgusu bu). Ölçümde 1100 kullanıldı: takılı 0.
+
+### 9.5 Uygulanacak değerler ve kabul ölçütleri (Engineer)
+
+| Dosya | Alan | Değer |
+| --- | --- | --- |
+| `game/src/data/faz2.json` | `lunch.until` | 450 (aynı; anlamı "boss beklemesinin bittiği saat") |
+| `game/src/data/faz2.json` | `dept.first` (yeni) | `true` |
+| `game/src/data/faz2.json` | `dept.w` | 3 (aynı) |
+| `game/src/data/faz2.json` | `trade.*` | aynı |
+| `game/tools/balance.mjs` | `LIMIT` | 900 |
+
+1. `LunchClock.tick`: `t > until` iken boss beklenmez (boss canlıyken de açılır); `blocked` yine bekletir. Birim
+   test: boss 12:30–14:00 canlı → `t` 450'yi geçen ilk bloksuz adımda açılır; boss 12:40'ta ölür → +2 sn'de açılır.
+2. `rollOptions`: run'da departman kartı hiç gösterilmediyse ve `deptReady` boş değilse, evrim/Tadil olmayan ilk
+   terfide kart sabit gelir (havuz çekişi yerine; kartın yeri perk gibi rastgele olabilir). Bayrak run durumunda
+   (`Faz2Run.deptShown`), Kapsam Dışı yenilemesi saymaz. Birim test: ilk uygun terfide dept kartı var; sonrası w 3.
+3. Bot (N=16, `FAZ2=1`): kısa ve tam mesaide dept teklif run% ≥ %55; tam mesai `OGLE=1` Öğle açıldı / 13:30'da sağ
+   = %100; takılı 0.
+4. Metin: Hayro canlıyken açılan Öğle için ek satır gerekiyorsa Narrative'in (Pınar); sayı tarafı hazır.
