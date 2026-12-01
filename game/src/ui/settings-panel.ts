@@ -17,8 +17,11 @@ export interface SettingRow {
   icon?: string;
   /** altında küçük açıklama */
   hint?: string;
-  onTap: () => void;
+  onTap?: () => void;
+  /** düzey satırı (ses düzeyi): 0–1, 5 adım; − / + ya da bloğa dokunarak */
+  level?: { get: () => number; set: (v: number) => void };
 }
+const STEPS = 5;
 
 /**
  * Ayarlar paneli (başlıktaki ⚙️). Cenk 2026-12-01: "ayarlar ekranı çok kalabalık, en son aşağı kadar gidiyor":
@@ -124,8 +127,13 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
               .text(tx, y + 10, r.hint, { fontFamily: FONT_BODY, fontSize: '11px', color: '#6b6480' })
               .setOrigin(0, 0.5),
           );
-        // sağ taraf: anahtar ya da metin
+        // sağ taraf: düzey kontrolü, anahtar ya da metin
         const rx = left + PW - 22;
+        if (r.level) {
+          parts.push(...levelRow(scene, rx, y, r.level, r.label));
+          body.add(parts);
+          return;
+        }
         const sw = scene.add.graphics();
         const vt = scene.add
           .text(rx, y, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#3c3650' })
@@ -148,7 +156,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         };
         paint();
         const tap = () => {
-          r.onTap();
+          r.onTap?.();
           if (hit.active) paint();
         };
         hit.on('pointerup', tap);
@@ -168,4 +176,62 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   shade.on('pointerup', close);
   xBtn.on('pointerup', close);
   return root;
+}
+
+/**
+ * Düzey kontrolü (sağa yaslı): [−] ▮▮▮▯▯ [+]. Bloğa dokununca o düzey (dolu ilk bloğa yeniden dokunmak sıfırlar);
+ * − / + birer adım (klavyede odaklanabilir). Değer değişince bloklar hemen boyanır.
+ */
+function levelRow(
+  scene: Phaser.Scene,
+  right: number,
+  y: number,
+  lv: { get: () => number; set: (v: number) => void },
+  label: string,
+) {
+  const BW = 11,
+    BH = 14,
+    GAP = 3,
+    BTN = 30,
+    blocksW = STEPS * BW + (STEPS - 1) * GAP,
+    plusX = right - BTN / 2,
+    x0 = plusX - BTN / 2 - 6 - blocksW,
+    minusX = x0 - 6 - BTN / 2;
+  const objs: Phaser.GameObjects.GameObject[] = [];
+  const g = scene.add.graphics();
+  const n = () => Math.round(lv.get() * STEPS);
+  const paint = () => {
+    g.clear();
+    for (let i = 0; i < STEPS; i++)
+      g.fillStyle(i < n() ? 0x3c3650 : 0xcfc7b6).fillRect(x0 + i * (BW + GAP), y - BH / 2, BW, BH);
+  };
+  const setN = (k: number) => {
+    lv.set(Math.max(0, Math.min(STEPS, k)) / STEPS);
+    paint();
+  };
+  const btn = (x: number, txt: string, fn: () => void, id: string) => {
+    const b = scene.add
+      .rectangle(x, y, BTN, BTN, 0xd8d1c2)
+      .setStrokeStyle(2, 0x3c3650)
+      .setInteractive({ useHandCursor: true });
+    const t = scene.add
+      .text(x, y - 1, txt, { fontFamily: FONT_BODY, fontSize: '18px', fontStyle: '800', color: COL.paperInk })
+      .setOrigin(0.5);
+    b.on('pointerup', fn);
+    focusable(scene, b, fn, { id });
+    objs.push(b, t);
+  };
+  btn(minusX, '−', () => setN(n() - 1), `set:${label}:-`);
+  btn(plusX, '+', () => setN(n() + 1), `set:${label}:+`);
+  for (let i = 0; i < STEPS; i++) {
+    const z = scene.add
+      .zone(x0 + i * (BW + GAP) - GAP / 2, y - 18, BW + GAP, 36)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true });
+    z.on('pointerup', () => setN(n() === i + 1 && i === 0 ? 0 : i + 1));
+    objs.push(z);
+  }
+  objs.push(g);
+  paint();
+  return objs;
 }

@@ -7,10 +7,65 @@ import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { openSettings } from './settings-panel';
 import { Access, exportSave, importSave } from './access';
+import { Perf, applyFps } from '../platform/perf';
+import type { SettingRow } from './settings-panel';
+
+/** Ses sekmesi: aç/kapa, müzik ve efekt düzeyi (5 adım), titreşim. Başlık Ayarlar'ı ve oyun içi mola paneli. */
+export function soundRows(): SettingRow[] {
+  return [
+    {
+      tab: 'Ses',
+      icon: 'ses',
+      label: 'Ses',
+      on: () => !Audio.muted,
+      onTap: () => {
+        Audio.muted = !Audio.muted;
+        if (Audio.muted) Audio.stopMusic();
+      },
+    },
+    { tab: 'Ses', label: 'Müzik', level: { get: () => Audio.musicVol, set: (v) => (Audio.musicVol = v) } },
+    {
+      tab: 'Ses',
+      label: 'Efektler',
+      level: {
+        get: () => Audio.sfxVol,
+        set: (v) => {
+          Audio.sfxVol = v;
+          Audio.sfx('pick'); // örnek ses
+        },
+      },
+    },
+    {
+      tab: 'Ses',
+      icon: 'titresim',
+      label: 'Titreşim',
+      on: () => Haptic.on,
+      onTap: () => {
+        Haptic.on = !Haptic.on;
+        Haptic.select();
+      },
+    },
+  ];
+}
+
+/** Pil tasarrufu: kare hızı 30 (simülasyon sabit adımlı, oyun aynı hızda akar). */
+export function perfRow(scene: Phaser.Scene, tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Pil tasarrufu',
+    hint: '30 fps, daha az ısınma',
+    on: () => Perf.saver,
+    onTap: () => {
+      Perf.saver = !Perf.saver;
+      applyFps(scene.game);
+    },
+  };
+}
 
 /**
- * Başlıktaki Ayarlar paneli, üç sekme (Cenk 2026-12-01: "çok kalabalık"):
- * - Oyun: ses, titreşim, gün içi ara sahneler, yolda oyna
+ * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
+ * - Oyun: gün içi ara sahneler, yolda oyna, pil tasarrufu
+ * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
  * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
@@ -22,26 +77,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
     W,
     H,
     [
-      {
-        tab: 'Oyun',
-        icon: 'ses',
-        label: 'Ses',
-        on: () => !Audio.muted,
-        onTap: () => {
-          Audio.muted = !Audio.muted;
-          if (Audio.muted) Audio.stopMusic();
-        },
-      },
-      {
-        tab: 'Oyun',
-        icon: 'titresim',
-        label: 'Titreşim',
-        on: () => Haptic.on,
-        onTap: () => {
-          Haptic.on = !Haptic.on;
-          Haptic.select();
-        },
-      },
+      ...soundRows(),
       {
         // sabah (prolog, sabah yolu) her zaman gelir; bu yalnız gün içi sahneler (boss öncesi, çay, akşam)
         tab: 'Oyun',
@@ -60,6 +96,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         on: () => RideSettings.on,
         onTap: () => (RideSettings.on = !RideSettings.on),
       },
+      perfRow(scene, 'Oyun'),
       {
         tab: 'Erişim',
         label: 'Büyük yazı',
@@ -136,6 +173,6 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         },
       },
     ],
-    ['Oyun', 'Erişim', 'Kayıt'],
+    ['Oyun', 'Ses', 'Erişim', 'Kayıt'],
   );
 }

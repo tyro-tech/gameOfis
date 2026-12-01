@@ -32,6 +32,8 @@ import { HERO_COL } from '../ui/heroArt';
 import { bossBust } from '../ui/bossArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { Access } from '../ui/access';
+import { openSettings } from '../ui/settings-panel';
+import { perfRow, soundRows } from '../ui/title-settings';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -1475,10 +1477,9 @@ export class UIScene extends Phaser.Scene {
       12,
     );
     put(this.kitGrid(left, inner), 14);
-    // ses ve titreşim (telefonda oyun içinden kapatılabilsin): iki pixel düğme, 44 px
+    // ses aç/kapa + Ayarlar (ses düzeyleri, titreşim…; telefonda oyun içinden): iki pixel düğme, 44 px
     const half = (inner - 8) / 2,
-      sesL = () => `Ses: ${Audio.muted ? 'kapalı' : 'açık'}`,
-      titL = () => `Titreşim: ${Haptic.on ? 'açık' : 'kapalı'}`;
+      sesL = () => `Ses: ${Audio.muted ? 'kapalı' : 'açık'}`;
     const ses: Phaser.GameObjects.Container = button(
         this,
         -half / 2 - 4,
@@ -1493,19 +1494,42 @@ export class UIScene extends Phaser.Scene {
         false,
         'ses',
       ),
+      // titreşim, ses düzeyleri, sarsıntı, yazı, pil: mola içinden Ayarlar paneli
       tit: Phaser.GameObjects.Container = button(
         this,
         half / 2 + 4,
         22,
         half,
         44,
-        titL(),
+        'Ayarlar',
         () => {
-          Haptic.on = !Haptic.on;
-          (tit.getData('relabel') as (s: string) => void)(titL());
+          const { width: VW, height: VH } = view(this);
+          openSettings(
+            this,
+            VW,
+            VH,
+            [
+              ...soundRows(),
+              {
+                tab: 'Erişim',
+                label: 'Büyük yazı',
+                hint: 'balonlar, kartlar, ara sahneler',
+                on: () => Access.big,
+                onTap: () => (Access.big = !Access.big),
+              },
+              {
+                tab: 'Erişim',
+                label: 'Ekran sarsıntısı',
+                on: () => Access.shake,
+                onTap: () => (Access.shake = !Access.shake),
+              },
+              perfRow(this, 'Erişim'),
+            ],
+            ['Ses', 'Erişim'],
+          );
         },
         false,
-        'titresim',
+        'gear',
       );
     const toggles = this.add.container(0, y, [ses, tit]).setSize(inner, 44);
     parts.push(toggles);
