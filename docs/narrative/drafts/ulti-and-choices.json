@@ -1,0 +1,291 @@
+{
+  "_": "TASLAK, Cenk onayı bekliyor (docs/production/approvals/2026-12-01-ulti-and-choices.md). Oyuna girmez; onaydan sonra game/src/data/ulti.json ve choices.json'a kopyalanır. Etkiler Bedo'nun (docs/design/ulti-and-choices.md); bu dosya yalnız metin. name ≤ 18, balon ≤ 40, panel ≤ 90, seçenek ≤ 28 karakter. Dizilerde ilk öğe varsayılan; stamp dizilerinde sonrakiler alternatif, Cenk seçince tek öğeye iner. Sahne: open (NPC açılışı, kesilebilir) → listen.react (süre dolunca/Dinle: NPC devam eder; boss zayıflığı, Murat fısıltısı yalnız burada) · opts a (sıcak/sakin) b (işkolik/meydan okuma) · interrupt (lafı kes; open yerine cut gösterilir). Seçenek eşlemesi Bedo'nun §3 tablosu.",
+  "ulti": {
+    "pinar": {
+      "name": "Mesai Dışı",
+      "say": [
+        "Sizin için mesai. Benim için 18:01.",
+        "Sınır koydum. Zaman da uydu.",
+        "POV: mesai bitti, kimse haberdar değil."
+      ],
+      "ready": ["Sınırlarım şarj oldu. Haberiniz olsun.", "Çıkış saatim hazır. Saat hâlâ değil."]
+    },
+    "mahmut": {
+      "name": "Emekli Dilekçesi",
+      "say": [
+        "Dilekçem işleme alındı. Bana dokunulmaz.",
+        "Islak imzalı. Faksla da geçtim.",
+        "Kıdem tazminatı. Mesafe olarak."
+      ],
+      "ready": ["Dilekçe hazır. Faks ısınıyor.", "Ben söylemiştim. Dilekçe çantada."]
+    },
+    "ibo": {
+      "name": "Yedekten Dön",
+      "say": [
+        "Yedekten döndüm. On saniye yaşanmadı.",
+        "Önceki sürüme döndüm. Daha iyiydi.",
+        "Geri aldım. Dokümantasyonu yok."
+      ],
+      "ready": ["Yedek alındı. Bozabilirsiniz.", "Restore noktası hazır. Dokunmayın."]
+    },
+    "serkan": {
+      "name": "Ben Ayarlarım",
+      "say": [
+        "Toplantıyı ayarladım abi. Gündem: siz.",
+        "Davet attım abi. Katılım zorunlu.",
+        "Hallederiz abi. Hepinizi aynı anda."
+      ],
+      "ready": ["Abi bir oda buldum. Toplantı hazır.", "Takvim boş abi. Doldurmamız lazım."]
+    },
+    "hale": {
+      "name": "Uçak Modu",
+      "say": [
+        "Uçak modu. İniş saati: 18:00.",
+        "Bildirimler sustu. Ben zaten susuyordum.",
+        "Kapsama alanı dışındayım. Neyse."
+      ],
+      "ready": ["Uçak modu hazır. Kemerler bağlı.", "Kaçış hazır. Neyse, bekleyeyim."]
+    },
+    "huseyin": {
+      "name": "Toplu Duyuru",
+      "say": [
+        "Tüm birimlere. Bilginize.",
+        "Son mailimde belirttiğim üzere: hepiniz.",
+        "Duyurudur. Okumamak mazeret değil."
+      ],
+      "ready": ["Duyuru taslağı hazır. CC listesi uzun.", "Herkese yazacağım. Tutanak da tutun."]
+    },
+    "erhan": {
+      "name": "Fırtına Uyarısı",
+      "say": [
+        "Uyarmıştım. Lodos geldi.",
+        "Lodos esti. Kâğıtlar uçtu, siz de.",
+        "Fırtına uyarısı. Kimse dinlemedi yine."
+      ],
+      "ready": ["Barometre düşüyor. Hazırım.", "Hava bozacak. Deploy etmeyin."]
+    },
+    "mehmet": {
+      "name": "Gizli Görev",
+      "say": [
+        "Beni görmediniz. Kayda geçti.",
+        "Kopyalar sahada. Asıl nüsha bende.",
+        "Denetim başladı. Denetçi görünmez."
+      ],
+      "ready": ["Dosya hazır. Kimse sormasın.", "Gizli görev geldi. Okuyunca imha."]
+    },
+    "timur": {
+      "name": "Sükûnet",
+      "say": ["Dur. Zaman da durur.", "Acele eden bekler. Şimdi bekleyin.", "Ben durdum. Ofis de durdu."],
+      "ready": ["Sükûnet hazır. Acele yok.", "Nefes al. Sonra hiçbir şey yapma."]
+    },
+    "nuri": {
+      "name": "Bir Kahve İçelim",
+      "say": [
+        "Kahve benden. Sadakat sizden.",
+        "Bir iltifat, bir kahve. Taraf değişti.",
+        "Hayran kulübüne hoş geldiniz."
+      ],
+      "ready": ["Karizma dolu. Bir kahveye davet var.", "Saçım hazır. Kahve de."]
+    }
+  },
+  "stamp": {
+    "evo": ["ONAYLANDI", "İMZALANDI", "TASDİK EDİLDİ"],
+    "card": ["ONAY", "UYGUNDUR", "OLUR"]
+  },
+  "choices": {
+    "murat": {
+      "open": "Al çayını {HITAP}. Kulağına bir şey diyeceğim.",
+      "cut": "Al çayını {HITAP}. Kulağına bir—",
+      "listen": {
+        "react": "Bugün yukarıda bir hareket var {HITAP}. Ben bir şey demedim."
+      },
+      "opts": [
+        {
+          "id": "a",
+          "label": "Eline sağlık Murat Bey.",
+          "react": "Afiyet olsun {HITAP}. Bir tane daha koydum."
+        },
+        {
+          "id": "b",
+          "label": "Çayı masama bırakır mısın?",
+          "react": "Bıraktım {HITAP}. Sen de biraz masadan kalk."
+        }
+      ],
+      "interrupt": {
+        "label": "Sonra anlatırsın.",
+        "react": "Peki {HITAP}. Çay da sonra."
+      },
+      "hint": {
+        "_": "Opsiyonel: Dinle seçilince listen.react yerine günün ilk boss'una göre fısıltı (Bedo §3: boss 10 sn önce sezilir).",
+        "kuyruk": "Bugün kuru fasulye var {HITAP}. Kuyruk 11:58'de başlar, sen 11:50'de ol.",
+        "can": "Performans Müdürü kalem sipariş etmiş {HITAP}. Kırmızı, kutuyla.",
+        "bedo": "Bedo gece demliği ölçmüş {HITAP}. Aynı şeyi iki kere yaparsan öğrenir.",
+        "gm": "Genel Müdür'ün asansörü 17:29'a çağrıldı {HITAP}. Hafta sonu planın varsa sakla.",
+        "m55": "Son Dakika Müdürü 17:50'de ceketini giyer {HITAP}. Giyer ama çıkmaz."
+      }
+    },
+    "mudur": {
+      "open": "Bir dakikan var mı? Dönem hedeflerine küçük bir ek yaptım. Akşama lazım.",
+      "cut": "Bir dakikan var mı? Dönem hedeflerine—",
+      "listen": {
+        "react": "Ek iş formda yok. Yani hedef değil, beklenti."
+      },
+      "opts": [
+        {
+          "id": "a",
+          "label": "Tabii, bakarım.",
+          "react": "Harika. Puanına yansımaz ama not ettim."
+        },
+        {
+          "id": "b",
+          "label": "Bu benim işim değil.",
+          "react": "Haklısın. Görev tanımına ekletirim."
+        }
+      ],
+      "interrupt": {
+        "label": "Toplantıdayım.",
+        "react": "Not edildi. Dönem sonunda konuşuruz."
+      }
+    },
+    "boss": {
+      "default": {
+        "open": "Demek o meşhur verimli çalışan sensin.",
+        "cut": "Demek o meşhur verimli—",
+        "listen": {
+          "react": "Gündemde tek madde var: sen. Toplantı ben düşünce biter."
+        },
+        "opts": [
+          {
+            "id": "a",
+            "label": "Gündemi okudum.",
+            "react": "Okumuşsun. Gündem değişti."
+          },
+          {
+            "id": "b",
+            "label": "Bu toplantı mail olabilirdi.",
+            "react": "Mail atmıştım. Toplantı onun hakkında."
+          }
+        ],
+        "interrupt": {
+          "label": "Sözünü kes",
+          "react": "Sözümü kestin. Tutanağa geçti."
+        }
+      },
+      "can": {
+        "open": "Notun hazır: 3. İtiraz edersen yeniden yazarım.",
+        "cut": "Notun hazır: 3. İtiraz—",
+        "listen": {
+          "react": "Kalemim bitmediği sürece. Yedeğini de unuttum."
+        },
+        "opts": [
+          {
+            "id": "a",
+            "label": "Teşekkürler, gelişirim.",
+            "react": "Gelişirsin. Notun yine 3."
+          },
+          {
+            "id": "b",
+            "label": "İtiraz ediyorum.",
+            "react": "Not edildi. İtirazın da 3."
+          }
+        ],
+        "interrupt": {
+          "label": "Formu yırt",
+          "react": "Bunun da formu var."
+        }
+      },
+      "gm": {
+        "open": "Arkadaşlar, kısa bir şey. Hafta sonu esnek düşünelim.",
+        "cut": "Arkadaşlar, kısa bir şey. Hafta—",
+        "listen": {
+          "react": "Ben 18:00'de çıkıyorum ama. Siz devam edin."
+        },
+        "opts": [
+          {
+            "id": "a",
+            "label": "Not aldım efendim.",
+            "react": "Güzel. Notu hafta sonu okursun."
+          },
+          {
+            "id": "b",
+            "label": "Mesai ücreti var mı?",
+            "react": "Var. Aidiyet olarak."
+          }
+        ],
+        "interrupt": {
+          "label": "Asansöre koş",
+          "react": "Asansör benim. Merdiven sizin."
+        }
+      },
+      "bedo": {
+        "open": "Merhaba! Siz konuşun, ben not alayım.",
+        "cut": "Merhaba! Siz konuşun, ben—",
+        "listen": {
+          "react": "Aynı şeyi tekrarlarsanız daha hızlı öğrenirim. Bunu not etmeyin."
+        },
+        "opts": [
+          {
+            "id": "a",
+            "label": "Hoş geldin Bedo.",
+            "react": "Teşekkürler! Yerinizi beğendim."
+          },
+          {
+            "id": "b",
+            "label": "Kimse seni çağırmadı.",
+            "react": "Takviminizde varım. Kendimi davet ettim."
+          }
+        ],
+        "interrupt": {
+          "label": "Sonra konuşuruz.",
+          "react": "Kesinti kaydedildi. Hızımı artırdım."
+        }
+      },
+      "m55": {
+        "open": "Çıkmadan önce kısa bir şey… Beş dakika sürer.",
+        "cut": "Çıkmadan önce kısa bir—",
+        "listen": {
+          "react": "Ben ayakta kaldıkça saat de bekler. Oturursam biter."
+        },
+        "opts": [
+          {
+            "id": "a",
+            "label": "Yarın sabah bakarım.",
+            "react": "Sabah çok geç. Akşam tam zamanı."
+          },
+          {
+            "id": "b",
+            "label": "Beş dakika, saatle.",
+            "react": "Saat benim. Beşi ben sayarım."
+          }
+        ],
+        "interrupt": {
+          "label": "Laptopu kapat",
+          "react": "Kapattın. Peki, kâğıt kalemle anlatırım."
+        }
+      },
+      "kuyruk": {
+        "open": "Sıraya geç abim, kuru fasulye bitmeden.",
+        "cut": "Sıraya geç abim, kuru—",
+        "listen": {
+          "react": "Baştaki gitti mi arkası dağılır. Ben demedim."
+        },
+        "opts": [
+          {
+            "id": "a",
+            "label": "Pilav var mı?",
+            "react": "Pilav vardı. Sen sorana kadar."
+          },
+          {
+            "id": "b",
+            "label": "Bu sıra kime göre?",
+            "react": "Tepsiye göre abim. Tepsin yok."
+          }
+        ],
+        "interrupt": {
+          "label": "Kuyruğun önüne geç",
+          "react": "Kuyruk kesildi. Arkadakiler gördü."
+        }
+      }
+    }
+  }
+}
