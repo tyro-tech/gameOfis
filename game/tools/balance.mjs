@@ -2,7 +2,7 @@
 // Bot düşmandan kaçar, yakın puanı toplar, terfi kartını seed'li rastgele seçer; K = alınan hasar çarpanı.
 // Mesai gerçekten bitene kadar (G.over) koşar; 600 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
 // eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
-// OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir.
+// OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -14,7 +14,7 @@ const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
-await pg.goto(URL + '/?test');
+await pg.goto(URL + (process.env.NOMOM ? '/?test&nomom' : '/?test'));
 await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
 const res = [];
 for (const K of STRESS)

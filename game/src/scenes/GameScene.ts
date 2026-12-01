@@ -44,6 +44,8 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { introLine } from '../systems/intro-line';
+import { recentOf, remember } from '../systems/gen';
+import { Momentum, dayBias } from '../systems/momentum';
 import { Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
@@ -83,6 +85,8 @@ import {
 /** bildirim düşmanları (Neyse Hale'ye dokunamaz, Sessize Al iki kat vurur, Okundu Cevap Yok) */
 export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
 /** düşman tavanı: normal dalga / boss çağrıları dahil mutlak üst sınır */
+/** denge karşılaştırması: `?nomom` momentumu kapatır (tools/balance.mjs NOMOM=1) */
+const NOMOM = typeof location !== 'undefined' && /[?&]nomom\b/.test(location.search);
 export const WAVE_CAP = 220,
   EN_CAP = 260;
 export interface Enemy {
@@ -348,6 +352,8 @@ export class GameScene extends Phaser.Scene {
   private frameDt = 0;
   grid = new Map<number, Enemy[]>();
   spawnT = 0.6;
+  /** gerilim yönetmeni (systems/momentum.ts): doğma hızını birikme / doruk / nefes evreleriyle oynatır */
+  mom = new Momentum();
   rule = 'pzt';
   joy: { ox: number; oy: number; x: number; y: number } | null = null;
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
@@ -466,10 +472,18 @@ export class GameScene extends Phaser.Scene {
     this.trailG = this.add.graphics().setDepth(-900);
     // ruh hali (karakter dosyası): yalnız gerçek mesaide, dünküyle aynısı gelmez
     if (!this.tut && !this.tutorial) {
-      this.mood = pickMood(this.persona, Save.data.day, Save.data.runs, Save.data.lastMood).id;
+      const recentMood = recentOf(Save.data.hist, 'mood', this.persona);
+      this.mood = pickMood(
+        this.persona,
+        Save.data.day,
+        Save.data.runs,
+        recentMood.length ? recentMood : Save.data.lastMood,
+      ).id;
       Save.data.lastMood = this.mood;
+      Save.data.hist = remember(Save.data.hist ?? {}, 'mood', this.persona, this.mood);
       Save.write();
     }
+    this.mom = new Momentum(this.tutorial ? 0 : dayBias(Save.data.stats?.streak ?? 0));
     this.timeline = new EventTimeline(this.tutorial ? [] : undefined);
     this.loop.reset();
     this.p = {
@@ -503,7 +517,20 @@ export class GameScene extends Phaser.Scene {
     this.tut = null;
     this.speech = new Speech(this);
     // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)
-    this.speech.avoid(introLine(this.persona, Save.data.day, Save.data.runs));
+    {
+      const line = introLine(
+        this.persona,
+        Save.data.day,
+        Save.data.runs,
+        recentOf(Save.data.hist, 'intro', this.persona),
+      );
+      this.speech.avoid(line);
+      // geçmişe yaz (systems/gen.ts): sonraki mesailer bu cümleyi bir süre getirmez; testlerde kayda dokunma
+      if (!this.manual && !this.tutorial) {
+        Save.data.hist = remember(Save.data.hist ?? {}, 'intro', this.persona, line);
+        Save.write();
+      }
+    }
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
@@ -1175,6 +1202,14 @@ export class GameScene extends Phaser.Scene {
       this.runEvent(ev);
       if (this.over) return;
     }
+    // momentum: oyuncunun üstündeki baskı → doğma hızı (eğitimde yok; `?nomom` denge karşılaştırması için kapatır)
+    if (!this.tutorial && !NOMOM)
+      this.mom.update(
+        dt,
+        p.hp / p.maxHp,
+        this.en.length / WAVE_CAP,
+        this.bosses.some((b) => !b.dead && !b.seg),
+      );
     // spawn
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
@@ -1186,7 +1221,11 @@ export class GameScene extends Phaser.Scene {
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
       const spawnEase = this.ws.ease ? 0.7 + 0.3 * Math.min(1, this.t / EASE.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
-      this.spawnT = Math.max(0.16, 1 - this.t * 0.001) / spawnEase / this.ws.spawn;
+      this.spawnT =
+        Math.max(0.16, 1 - this.t * 0.001) /
+        spawnEase /
+        this.ws.spawn /
+        (this.tutorial ? 1 : this.mom.spawnMul);
     }
     // input
     let ix = 0,

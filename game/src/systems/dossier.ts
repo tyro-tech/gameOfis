@@ -1,5 +1,5 @@
 import { DOSSIER, type Dossier, type Mood } from '../data';
-import { Rng } from './rng';
+import { freshPick, layerRng } from './gen';
 
 /**
  * Karakter dosyası (docs/design/dynamic-variety.md katman 3–4): her karakterin konuşkanlığı, baş belası düşmanı, zaafı ve
@@ -9,18 +9,24 @@ export function dossierOf(persona: string): Dossier {
   return DOSSIER[persona] ?? DOSSIER.pinar;
 }
 
-/** Bugünün ruh hali. */
-export function pickMood(persona: string, day: number, runs: number, last?: string | null): Mood {
-  const L = dossierOf(persona).mood,
-    c = L.filter((m) => m.id !== last),
-    pool = c.length ? c : L,
-    rng = new Rng(
-      (day + 1) * 15485863 + runs * 3571 + [...persona].reduce((a, ch) => a * 37 + ch.charCodeAt(0), 11),
-    ),
-    total = pool.reduce((a, m) => a + m.w, 0);
-  let x = rng.next() * total;
-  for (const m of pool) if ((x -= m.w) < 0) return m;
-  return pool[pool.length - 1];
+/**
+ * Bugünün ruh hali: dinamik üretim çekirdeği (systems/gen.ts) ile katman tohumu + taze seçim. `recent` = son ruh
+ * halleri (en yeni başta; eski kayıtta yalnız dünkü `lastMood`). Bir önceki gelmez, yakın geçmiş az gelir.
+ */
+export function pickMood(
+  persona: string,
+  day: number,
+  runs: number,
+  recent?: string | readonly string[] | null,
+): Mood {
+  const R = typeof recent === 'string' ? [recent] : (recent ?? []);
+  return freshPick(
+    dossierOf(persona).mood,
+    (m) => m.id,
+    (m) => m.w,
+    R,
+    layerRng('mood', persona, day, runs).next(),
+  );
 }
 
 /** Ruh halinin etkisi (yoksa nötr). */

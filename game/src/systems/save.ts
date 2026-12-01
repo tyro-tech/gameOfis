@@ -38,6 +38,8 @@ export interface SaveData {
   finale?: string;
   /** görülmüş tek seferlik ipuçları ('terfi', …) */
   tips?: string[];
+  /** dinamik üretim geçmişi (systems/gen.ts): katman:persona → son seçimler, en yeni başta */
+  hist?: Record<string, string[]>;
 }
 export interface PersonaStats {
   runs: number;

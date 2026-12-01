@@ -19,6 +19,7 @@ import { hasIcon } from '../ui/icons';
 import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
 import { titleSettings } from '../ui/title-settings';
 import { atlasEnv } from './CutScene';
+import { recentOf } from '../systems/gen';
 import { introLine, motto } from '../systems/intro-line';
 
 const OUTLINE = '#15171c';
@@ -324,15 +325,20 @@ export class TitleScene extends Phaser.Scene {
       // alıntı balonu (kuyruk yukarı, büste)
       const by = plateY + PLATE + 8;
       const q = this.add
-        .text(cx, by + 9, `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs)}"`, {
-          fontFamily: FONT_BODY,
-          fontSize: '14px',
-          fontStyle: '700',
-          color: COL.paperInk,
-          align: 'center',
-          wordWrap: { width: Math.min(cw, W - 40) - 28 },
-          lineSpacing: 1,
-        })
+        .text(
+          cx,
+          by + 9,
+          `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', pg.id))}"`,
+          {
+            fontFamily: FONT_BODY,
+            fontSize: '14px',
+            fontStyle: '700',
+            color: COL.paperInk,
+            align: 'center',
+            wordWrap: { width: Math.min(cw, W - 40) - 28 },
+            lineSpacing: 1,
+          },
+        )
         .setOrigin(0.5, 0);
       const bw = q.width + 24,
         bh = q.height + 18;
