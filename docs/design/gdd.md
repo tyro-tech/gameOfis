@@ -393,7 +393,7 @@ En fazla 6 silah ve 6 pasif taşıyabiliyorsun, her biri 5 seviyeye kadar çık�
 
 Her silah 1–2 departman etiketi taşır (`wd.json` → `"tags"`; tanımlar `game/src/data/tags.json`). Bu tur yalnız veri: kart şeridi (UI) ve departman bonusu (R9) sonra gelir. Kaynak: Ar-Ge kart 3 (`research/2026-12-01-genre-ideas.md`).
 
-**Küme: 5 etiket.** Ar-Ge'nin dört etiketine (Kırtasiye, Dijital, İkram, Ağ) **İdari** eklendi: Faks, Kaşe, Yaka Kartı ve iki kişiye özel silah (Kopyalar, Avuç İçi) dört etikete zorla sokulunca anlamsız kalıyordu; İdari İşler gerçek bir departman ve hepsini doğal toplar.
+**Küme: 5 etiket.** Ar-Ge'nin dört etiketine (Kırtasiye, Dijital, İkram, Ağ) **İdari** eklendi: Faks, Kaşe, Yaka Kartı ve iki kişiye özel silah (Kopyalar, Avuç İçi) dört etikete zorla sokulunca anlamsız kalıyordu; İdari İşler gerçek bir departman ve hepsini doğal toplar. **Cenk onayladı (2026-12-01): İdari kalır.**
 
 | id | Ad | Renk (palet) | Kapsam |
 | --- | --- | --- | --- |
