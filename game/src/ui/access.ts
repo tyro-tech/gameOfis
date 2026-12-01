@@ -1,4 +1,3 @@
-import { HOLD_DEFAULT } from './hold-pick';
 import { ULTI_SIDE_DEFAULT, type UltiSide } from './ulti-place';
 
 /**
@@ -22,15 +21,6 @@ const write = (k: string, v: string) => {
 
 let ultiAutoC: boolean | undefined;
 let ultiSideC: UltiSide | undefined;
-/** `?test` (headless bot): kart seçimi anında; elle denemek için of_hold yazılabilir */
-const isTest = () => {
-  try {
-    return new URLSearchParams(location.search).has('test');
-  } catch {
-    return false;
-  }
-};
-
 export const Access = {
   /** kamera sarsıntısı (platform/screen.ts shakeCss) */
   get shake() {
@@ -64,18 +54,6 @@ export const Access = {
   set ultiSide(v: UltiSide) {
     ultiSideC = v;
     write('of_ultiside', v);
-  },
-  /**
-   * Terfi kartı basılı tutma süresi (ms, dokunmatik; 0 = dokun). docs/ux/2026-12-01-cenk-feedback.md §c, adımlar
-   * `ui/hold-pick.ts HOLD_STEPS`, varsayılan 800 (★ Cenk). `?test`'te kayıt yoksa 0.
-   */
-  get hold() {
-    const v = Number(read('of_hold'));
-    if (read('of_hold') !== null && Number.isFinite(v) && v >= 0) return Math.min(5000, v);
-    return isTest() ? 0 : HOLD_DEFAULT;
-  },
-  set hold(ms: number) {
-    write('of_hold', String(Math.max(0, Math.round(ms))));
   },
   /** yazı boyutu (px), büyük yazı açıksa ölçekli */
   fs(px: number) {

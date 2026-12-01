@@ -8,7 +8,6 @@ import { Save } from '../systems/save';
 import { openSettings } from './settings-panel';
 import { Access, exportSave, importSave } from './access';
 import { Perf, applyFps } from '../platform/perf';
-import { holdLabel, holdStep } from './hold-pick';
 import { sideLabel } from './ulti-place';
 import type { SettingRow } from './settings-panel';
 
@@ -86,27 +85,10 @@ export function ultiSideRow(tab: string): SettingRow {
 }
 
 /**
- * Kart seçimi (docs/ux/2026-12-01-cenk-feedback.md §c): dokunmatikte terfi kartını basılı tutma süresi.
- * Dokun (hemen) · Kısa 0,5 · Normal 0,8 (varsayılan) · Uzun 1,5 · Çok uzun 2,5 sn. Başlıkta ve molada Erişim sekmesi.
- */
-export function holdRow(tab: string): SettingRow {
-  return {
-    tab,
-    label: 'Kart seçimi',
-    hint: 'dokunmatik',
-    step: {
-      get: () => holdLabel(Access.hold),
-      prev: () => (Access.hold = holdStep(Access.hold, -1)),
-      next: () => (Access.hold = holdStep(Access.hold, 1)),
-    },
-  };
-}
-
-/**
  * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
  * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
- * - Erişim: büyük yazı, ekran sarsıntısı, kart seçimi (basılı tutma), metrobüs eğitimi, prolog
+ * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog (kart seçimi tek dokunuş; eski `of_hold` yok sayılır)
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
 export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
@@ -152,7 +134,6 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         on: () => Access.shake,
         onTap: () => (Access.shake = !Access.shake),
       },
-      holdRow('Erişim'),
       {
         tab: 'Erişim',
         icon: 'yol',
