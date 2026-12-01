@@ -55,8 +55,8 @@ Her rolün modeli ve effort'u kendi ajan dosyasında sabit (`.claude/agents/<rol
 | producer, marketing-lead, release-engineer | Sonnet | medium |
 | Explore (kod arama, dosya bulma) | Haiku | high |
 
-- **Küçük ve mekanik iş:** tek dosyada birkaç satırlık, kararı belli bir iş (yazım düzeltmesi, sayı güncelleme, dosya taşıma, check koşma) için o rolü bir kademe ucuz ver: önce effort (high → medium → low), Opus rolünde gerekirse Sonnet. Mizah satırı, kök neden araması ve mimari karar küçük sayılmaz; onlar hep rolün kendi ayarında koşar.
-- **Toplantı görüşü:** dosya yazılmaz; Agent çağrısında `effort`'u rolün ayarından bir kademe düşük ver (high → medium, medium → low).
+- **Küçük ve mekanik iş:** tek dosyada birkaç satırlık, kararı belli bir iş (yazım düzeltmesi, sayı güncelleme, dosya taşıma, check koşma) için o rolü bir kademe ucuz ver: önce effort (high → medium; medium altına inilmez), Opus rolünde gerekirse Sonnet medium. Mizah satırı, kök neden araması ve mimari karar küçük sayılmaz; onlar hep rolün kendi ayarında koşar.
+- **Toplantı görüşü:** dosya yazılmaz; Agent çağrısında `effort`'u rolün ayarından bir kademe düşük ver (high → medium; medium'da kalır, low kullanılmaz).
 - **Yükseltme:** bir rol aynı işte iki kez başarısız olursa ya da QA regresyon bulursa o işi bir üst kademeyle yeniden ver: önce effort (en çok xhigh), sonra model (Sonnet → Opus).
 - **Arama:** "şu kod nerede" türü sorular rol ajanına değil `Explore`'a gider (`model: haiku`, `effort: high`).
 - **Kısa görev tanımı:** her karta yalnız ilgili dosyalar, bitti tanımı ve toplantı kararı. Ajan repoyu baştan taramasın.
