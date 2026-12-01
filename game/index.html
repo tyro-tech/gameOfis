@@ -23,17 +23,22 @@
         --sal: env(safe-area-inset-left, 0px);
         --sar: env(safe-area-inset-right, 0px);
       }
+      /* --app-h: iOS ana ekran uygulamasında yerleşim alanı ekrandan durum çubuğu kadar kısa kuruluyor (altta boş
+         şerit). platform/viewport.ts gerçek yüksekliği (screen) buraya yazar; yoksa %100. */
       html,
       body {
         margin: 0;
-        height: 100%;
+        height: var(--app-h, 100%);
         background: #29233a;
         overflow: hidden;
         overscroll-behavior: none;
       }
       #game {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: var(--app-h, 100%);
         touch-action: none;
       }
       canvas {
@@ -45,7 +50,11 @@
          BootScene en az ~2,5 sn gösterir, sonra söndürür. */
       #boot {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: var(--app-h, 100%);
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         align-items: center;

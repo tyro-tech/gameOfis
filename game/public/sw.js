@@ -3,7 +3,7 @@
 // Adı sabit olanlar (sayfa, sprite atlası, ikonlar, ses) önce ağdan, ağ yoksa önbellekten: yeni çizim/ikon
 // telefona hemen gelsin (2026-11-30: atlas önce önbellekten geliyordu, eski Pınar görünüyordu).
 // Önbellek adı değişince eski önbellek silinir.
-const CACHE = 'ofis-v2';
+const CACHE = 'ofis-v3';
 const HASHED = /-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

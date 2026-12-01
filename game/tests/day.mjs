@@ -1603,6 +1603,36 @@ try {
     `gerçek boyut değişince tuval izliyor (${v2.canvas})`,
   );
 
+  // --- iOS PWA alt boşluk, asıl kök neden (2026-12-01): standalone'da yerleşim alanının kendisi (innerHeight,
+  // position:fixed;inset:0) ekrandan durum çubuğu kadar kısa. Taklit: iPhone 17, ekran 402×874, yerleşim 402×812,
+  // navigator.standalone. Tuval ve #game ekranın altına kadar (874) uzamalı; Safari sekmesinde (standalone yok) uzamamalı.
+  for (const app of [true, false]) {
+    const sctx = await b.newContext({
+      viewport: { width: 402, height: 812 },
+      screen: { width: 402, height: 874 },
+      deviceScaleFactor: ENGINE === 'webkit' ? 3 : 2,
+      ...(ENGINE === 'webkit' ? { isMobile: true, hasTouch: true } : {}),
+    });
+    const sp = await sctx.newPage();
+    sp.on('pageerror', (e) => errs.push('PAGE(sa) ' + e.message));
+    if (app)
+      await sp.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    await sp.goto(`http://localhost:${PORT}/?test`);
+    await sp.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    const s = await sp.evaluate(() => {
+      const c = document.querySelector('#game canvas').getBoundingClientRect(),
+        g = document.getElementById('game').getBoundingClientRect();
+      return { lay: document.documentElement.clientHeight, game: g.height, canvas: c.bottom, w: c.width };
+    });
+    console.log('standalone', app, JSON.stringify(s));
+    const want = app ? 874 : 812;
+    ok(
+      s.lay === 812 && s.game === want && s.canvas === want && s.w === 402,
+      `${app ? 'iOS PWA: kısa yerleşimde tuval ekranın altına kadar' : 'Safari sekmesi: tuval yerleşim alanında'} (${s.canvas}/${want})`,
+    );
+    await sctx.close();
+  }
+
   // ses: arka plandan/bfcache'ten dönüş (pageshow) → ilk dokunuşta bağlam tekmelenir, 'running'e döner.
   // ?test'te master kazancı 0 ve Phaser sessiz: Mac'ten ses çıkmaz (Chromium ayrıca --mute-audio).
   if (ENGINE === 'chromium') {
