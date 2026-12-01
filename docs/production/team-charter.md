@@ -11,16 +11,16 @@ OF!İŞ sanal bir oyun stüdyosu gibi çalışır. Cenk (ürün sahibi) işi **C
 
 | Rol (ajan) | Ofisteki kişi | Masa |
 | --- | --- | --- |
-| CEO (ana oturum, `/gameOffice-ceo`) | Kurumsal Hüseyin | cam oda |
-| `producer` | Hallederiz Serkan | açık ofis |
-| `game-designer` | Sensei Timur | açık ofis |
-| `narrative-designer` | Neyse Hale | açık ofis |
-| `artist` | Ice Latte Pınar | açık ofis |
-| `engineer` | Demirbaş İbrahim | açık ofis |
-| `ux-designer` | Lodos Erhan | açık ofis |
-| `qa-engineer` | Ajan Mehmet | açık ofis |
-| `release-engineer` | EYT Mahmut | açık ofis |
-| `marketing-lead` | Don Juan Nuri | açık ofis |
+| CEO (ana oturum, `/gameOffice-ceo`) | Sensei Timur | CEO odası (cam) |
+| `producer` | Ajan Mehmet | Prodüksiyon odası (cam) |
+| `game-designer` | AI Ajan Bedo | Tasarım & Hikâye |
+| `narrative-designer` | Ice Latte Pınar | Tasarım & Hikâye |
+| `artist` | Neyse Hale | Sanat & UX |
+| `engineer` | Demirbaş İbrahim | Mühendislik |
+| `ux-designer` | Lodos Erhan | Sanat & UX |
+| `qa-engineer` | Hallederiz Serkan | QA |
+| `release-engineer` | EYT Mahmut | Mühendislik |
+| `marketing-lead` | Don Juan Nuri | Pazarlama |
 | (NPC) | Murat Bey | çay ocağı |
 
 Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) yapar, Producer plan yazar.

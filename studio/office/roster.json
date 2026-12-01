@@ -4,42 +4,42 @@
     {
       "id": "ceo",
       "title": "CEO",
-      "name": "Kurumsal Hüseyin",
-      "sprite": "huseyin",
+      "name": "Sensei Timur",
+      "sprite": "timur",
       "color": "#ffd84d",
       "seat": "ceo"
     },
     {
       "id": "producer",
       "title": "Producer",
-      "name": "Hallederiz Serkan",
-      "sprite": "serkan",
+      "name": "Ajan Mehmet",
+      "sprite": "mehmet",
       "color": "#8fb8ff",
-      "seat": "d0"
+      "seat": "producer"
     },
     {
       "id": "game-designer",
       "title": "Game Designer",
-      "name": "Sensei Timur",
-      "sprite": "timur",
+      "name": "AI Ajan Bedo",
+      "sprite": "bedo",
       "color": "#5be0a3",
-      "seat": "d1"
+      "seat": "design1"
     },
     {
       "id": "narrative-designer",
       "title": "Narrative Designer",
-      "name": "Neyse Hale",
-      "sprite": "hale",
+      "name": "Ice Latte Pınar",
+      "sprite": "pinar",
       "color": "#f2a7ff",
-      "seat": "d2"
+      "seat": "design2"
     },
     {
       "id": "artist",
       "title": "Pixel Artist",
-      "name": "Ice Latte Pınar",
-      "sprite": "pinar",
+      "name": "Neyse Hale",
+      "sprite": "hale",
       "color": "#ff8fc2",
-      "seat": "d3"
+      "seat": "art1"
     },
     {
       "id": "engineer",
@@ -47,7 +47,7 @@
       "name": "Demirbaş İbrahim",
       "sprite": "ibo",
       "color": "#6fc2ff",
-      "seat": "d4"
+      "seat": "eng1"
     },
     {
       "id": "ux-designer",
@@ -55,15 +55,15 @@
       "name": "Lodos Erhan",
       "sprite": "erhan",
       "color": "#ffa24d",
-      "seat": "d5"
+      "seat": "art2"
     },
     {
       "id": "qa-engineer",
       "title": "QA Engineer",
-      "name": "Ajan Mehmet",
-      "sprite": "mehmet",
+      "name": "Hallederiz Serkan",
+      "sprite": "serkan",
       "color": "#ff5d73",
-      "seat": "d6"
+      "seat": "qa"
     },
     {
       "id": "release-engineer",
@@ -71,7 +71,7 @@
       "name": "EYT Mahmut",
       "sprite": "mahmut",
       "color": "#c9a07a",
-      "seat": "d7"
+      "seat": "eng2"
     },
     {
       "id": "marketing-lead",
@@ -79,9 +79,21 @@
       "name": "Don Juan Nuri",
       "sprite": "nuri",
       "color": "#d1c4ff",
-      "seat": "d8"
+      "seat": "mkt"
     }
   ],
-  "npc": [{ "id": "murat", "title": "Çay ocağı", "name": "Murat Bey", "sprite": "murat" }],
-  "intern": { "id": "intern", "title": "Dış kaynak", "name": "Stajyer", "sprite": "zombie" }
+  "npc": [
+    {
+      "id": "murat",
+      "title": "Çay ocağı",
+      "name": "Murat Bey",
+      "sprite": "murat"
+    }
+  ],
+  "intern": {
+    "id": "intern",
+    "title": "Dış kaynak",
+    "name": "Stajyer",
+    "sprite": "zombie"
+  }
 }
