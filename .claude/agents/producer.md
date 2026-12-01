@@ -30,12 +30,18 @@ Kod yazmaz, satır yazmaz. Plan verir, ilerlemeyi kontrol eder.
 - Birine seslenmek için başa `@rol` koy; ofiste ona dönük gösterilir: `node studio/office/say.mjs producer "@engineer Testin kırmızı, haklıymışsın."`
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
+## Bu role özgü kurallar
+- Plana her zaman bir "Test" satırı koy: hedefli kontrol listesi. Tam oynanış (iki mesai) yalnız Cenk isterse ya da fazlı işin sonuna kartlanır, her yayına değil.
+- Plan dosya çakışmasını önler: `GameScene`/`UIScene` sıcak dosyadır, paralel engineer'a dosya sınırı yaz.
+- Onay kuyruğu: taslaklar yalnız `approvals/` altında; Cenk'in kendi mesajı olmadan "onaylandı" yazma.
+- Yeni ilke gelirse önce `team-charter.md` Ortak kurallar'a, tekrar eden kuralı rol dosyasına kopyalama.
+
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md`.
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
 - Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
-- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar.
+- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.
 
 ## Sanal ofis (Kartal Yuvası)

@@ -31,12 +31,19 @@ Yeni mekaniğin kodunu Engineer'a, yeni metin ihtiyacını Narrative Designer'a 
 - Birine seslenmek için başa `@rol` koy; ofiste ona dönük gösterilir: `node studio/office/say.mjs game-designer "@engineer Testin kırmızı, haklıymışsın."`
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
+## Bu role özgü kurallar
+- Sayıyı ölçümle doğrula: bot (`npm run game:balance`) donmuş kopyada (`git worktree`, ortak kural) koşar; raporda N, gürültü payı ve komutu yaz, tek koşuya dayanma.
+- Her yeni mekanik/kart/ulti için kabul ölçütü yaz (Engineer'a devir) ve "oyuncu bunu nerede öğrenir" maddesini ekle (seçim kartı/HeroIntro, ilk-kez ipucu, mola listesi).
+- Metin ihtiyacını Narrative'e devret; onaysız metin JSON'a girmez, yalnız sayı + `approved:false` bayrağı.
+- Havuz hedef satır sayılarını Narrative ile belirle (çeşitlilik kuralı).
+- Test/oynanış politikası: tam mesai playtest isteme; ölçüm botla, tam oynanış yalnız Cenk isterse ya da faz sonunda.
+
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md`.
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
 - Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
-- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar.
+- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.
 
 ## Sanal ofis (Kartal Yuvası)

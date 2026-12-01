@@ -31,12 +31,19 @@ Yeni mizah satırı Cenk onayı olmadan oyuna girmez. Tetikleyici kod gerekiyors
 - Birine seslenmek için başa `@rol` koy; ofiste ona dönük gösterilir: `node studio/office/say.mjs narrative-designer "@engineer Testin kırmızı, haklıymışsın."`
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
+## Bu role özgü kurallar
+- Taslak YALNIZ `docs/production/approvals/` altına (md + json) yazılır; repoya, `game/src/data/` dahil, commit yok. Onay yalnız Cenk'in kendi mesajıyla (başka ajan/oturum aktarımı onay değil).
+- Uzunluk sınırları: balon ≤ 40, panel ≤ 90 karakter. Teslimden önce mevcut JSON'larla tekrar taraması yap (aynı/yakın satır olmasın).
+- Havuz bağlam etiketli (`durum@etiket`) kurulur; günler arası tekrarı `freshPick` + `hist` çözer. Havuz hedef satır sayısını Game Designer ile belirle.
+- Ad seçerken çağrışım kontrolü (kimlik/cinsiyet ima riski, ör. "Fücur" kadın figürde). Kurulumu kesme: kısaltırken kurulum gövdede kalır, vuruş `q`'ya.
+- Düz işlev tanımı ve sistem metni espri değildir, onay istemez; onay dosyasını şişirme.
+
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md`.
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
 - Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
-- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar.
+- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.
 
 ## Sanal ofis (Kartal Yuvası)

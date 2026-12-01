@@ -34,12 +34,20 @@ Kod + birim testi (`*.test.ts`), gerekiyorsa `game/CLAUDE.md` ya da ADR güncell
 - Birine seslenmek için başa `@rol` koy; ofiste ona dönük gösterilir: `node studio/office/say.mjs engineer "@engineer Testin kırmızı, haklıymışsın."`
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
+## Bu role özgü kurallar
+- Tüzükteki Git, test/ölçüm ve mobil UX ilkeleri seni bağlar (`team-charter.md` → Ortak kurallar). Commit yalnız CEO isterse ve `git commit --only`; hook düşerse `--no-verify` yok, CEO'ya dön.
+- Yeni özellik `approved`/özellik bayrağıyla girer; bayrak kapalıyken onaysız metin çıkmaz, kapı testi (`*.qa.test.ts`) QA ile.
+- Mobil UX: bildirim üstte, ikinci parmak düğmeleri sol altta (solak aynası), açılan kart ~0,5 sn dokunuşu yok sayar + basılı tutarak seçim, overlay sonrası parmak devamlılığı, Rubik ≥ 14 px, hedef ≥ 44 px.
+- Her yeni mekanik için "oyuncu bunu nerede öğrenir" yolunu (kart/HeroIntro, ilk-kez ipucu, mola listesi) kodla ya da Designer'a geri ver.
+- Satır seçimi `gen.ts` `freshPick` + kalıcı `hist`; testte sabit süre bekleme, koşul + üst sınır.
+- `GameScene`/`UIScene` sıcak dosyadır: paralel engineer varsa CEO dosya sınırı verir, sınırı aşma. Ses yok.
+
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md`.
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
 - Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
-- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar.
+- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.
 
 ## Sanal ofis (Kartal Yuvası)

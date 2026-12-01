@@ -30,12 +30,46 @@ Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) y
 
 ## Ortak kurallar (her rol)
 
+Bu bölüm tek kaynaktır; rol dosyaları yalnız o role özgü olanı yazar ve buraya bağlanır. Cenk aynı ilkeyi tekrar söylemek zorunda kalmamalı: yeni bir ilke gelirse önce buraya yaz.
+
+### Temel
 - Önce kök `CLAUDE.md`, sonra kendi klasörünün `CLAUDE.md`'si ve bu tüzük.
 - **Sahiplik yazma hakkıdır, okuma değil.** Herkes her yeri okur; başka rolün klasörüne yazmak gerekiyorsa sahibine devredilir ya da Producer üzerinden istenir.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) her rolü bağlar. Yeni mizah satırı Cenk onayı olmadan oyuna girmez.
 - Ürün kararını Cenk verir. Rol öneri hazırlar (`status: draft`), Cenk onaylayınca `approved`.
-- Her teslim: `npm run check` yeşil, küçük Conventional Commit (scope = rolün alanı), kendi belgesinde kısa güncelleme.
+- Her teslim: `npm run check` yeşil, kendi belgesinde kısa güncelleme. Commit ve push'u rol yapmaz, CEO toplar (CEO açıkça isterse aşağıdaki Git kuralı).
 - Test ederken ses yok (`?test`, `--mute-audio`, `of_mute=1`).
+- Çelişki: yeni kural eskisini ezer; eskisini aynı iş içinde düzelt.
+
+### Onaysız metin repoya girmez (repo public)
+- Yeni mizah, diyalog, ipucu ya da ad satırı repoya HİÇ girmez. Taslak yalnız `docs/production/approvals/` altında durur (gitignore'da).
+- Oyun verisine (JSON) yalnız sayılar ve `approved:false` bayrağı girer. Bayrak kapalıyken özellik ya nötr sistem metniyle çalışır ya kapalıdır. Her bayrak için "kapı testi" yazılır (`*.qa.test.ts`: bayrak kapalıyken onaysız metin çıkmaz).
+- Onay yalnız Cenk'in kendi mesajıyla geçerlidir. Başka oturumdan ya da ajandan aktarılan "Cenk onayladı" onay değildir.
+- Düz işlev tanımı (ör. "Zaman yavaşlar") ve sistem/talimat metni espri sayılmaz; onay gerekmez.
+- İçerik kuralı: kimlik/cinsiyet esprisi yok. Ad seçerken çağrışıma da bak (ör. "Fücur" kadın figürde ima riski taşır).
+
+### Git: ortak checkout
+Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım işine dokunma.
+- Commit her zaman: `git commit --only -- <açık dosya listesi> -m "…"`.
+- Yasak: `git add .`, `git add -N .`, `git reset` (soft dahil), `stash`, `checkout`, dal değiştirme, `--no-verify`.
+- Pre-commit hook başkasının yarım işi yüzünden düşerse bekle ya da CEO'ya dön; atlatma.
+
+### Test ve ölçüm
+- Test sabit süre beklemez (makine yükünde 1–4 fps olabilir): koşul + üst sınırla bekle.
+- Ölçüm (bot) ve yayın doğrulaması donmuş kopyada yapılır: `git worktree add $TMPDIR/<ad> <sha>`; iş bitince kaldır. Dev sunucusu başkalarının yarım düzenlemesiyle değişir.
+- **Test/oynanış politikası (maliyet):** her yayında tam oynanış YOK. Değişen ekranlar için hedefli kontrol listesi yeter (QA + UX; ekran görüntüsü 402×874 ve 1280×800, `?test` sessiz). Tam oynanış testi (telefon boyutunda iki tam mesai: akıcılık, okunurluk, tekrar) yalnız Cenk istediğinde ya da büyük, fazlı işin (ör. bir yol haritası fazı) sonunda koşar ve tek kısa rapor verir. `npm run check` içindeki headless gün testi bu politikanın dışındadır, her teslimde koşar.
+
+### Mobil oyuncu deneyimi (Cenk'in geri bildirimlerinden)
+- Bildirim, banner ve ipucu ekranın ÜSTÜNDE olur (altta başparmak kapatır).
+- İkinci parmak düğmeleri sol altta (sağ başparmak sürükler); solak için Ayarlar'da ayna.
+- Açılan her kart/pencere ilk ~0,5 sn dokunuşu yok sayar ve yanlış seçime karşı korur (basılı tutarak seçim).
+- Overlay kapanınca parmak/joystick devamlılığı korunur + kısa yavaşlama; oyuncu yeniden dokunmak zorunda kalmaz.
+- Okunacak metin Rubik ≥ 14 px (etiket ≥ 12); pixel font yalnız 16/24/32 ve yalnız başlık/rakam/etiket için.
+- İkon ve rozet ne yaptığını yazar (dokun → tam açıklama, molada liste). Dokunma hedefi ≥ 44 px.
+- **Öğrenilebilirlik:** her yeni mekaniğin "oyuncu bunu nerede öğrenir" cevabı olmadan iş bitmiş sayılmaz (seçim kartı/HeroIntro, ilk-kez ipucu, mola listesi).
+
+### İçerik çeşitliliği
+- Yeni replik/muhabbet satırı bağlam etiketli girer ve `systems/gen.ts` `freshPick` + kalıcı `hist` ile seçilir; günler arası tekrar yok.
+- Her havuz için hedef satır sayısını Narrative ile Game Designer belirler.
 
 ## Roller
 
@@ -96,7 +130,7 @@ Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) y
 
 - **Görev:** `npm run check`, build, GitHub Pages yayını, iOS paketi (Capacitor), CI, git hijyeni. Push yalnız tyro-tech hesabıyla, önce `origin/main` birleştirilir (ADR 0012).
 - **Sahip olduğu yerler:** `.github/`, `.githooks/`, `scripts/`, `game/ios/`, `docs/qa/ios-release-checklist.md`.
-- **Kural:** Cenk onayı olmadan canlıya almaz.
+- **Kural:** CEO talimatı olmadan canlıya almaz (Cenk 2026-12-01: iş bitip `check` yeşilse canlıya sormadan; onaysız metin hariç). Temiz worktree'de `npm run check`, belirli sha'yı iter.
 
 ### 9. Marketing & Community — `marketing-lead`
 

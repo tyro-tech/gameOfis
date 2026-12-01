@@ -42,12 +42,16 @@ Kod, denge sayısı ve oyun metni yazmaz. Fikri tasarıma çevirmek Game Designe
 - Birine seslenmek için başa `@rol` koy: `node studio/office/say.mjs research-analyst "@game-designer Slayt 3'e bak, sana uygun."`
 - İş boyunca 3–5 balon yeter. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
+## Bu role özgü kurallar
+- Rapor `docs/design/research/` altında kalır; oyun metni/ad önerisi taslağı repoya değil `approvals/`'a (onaysız metin repoya girmez).
+- Fikir kartında "oyuncu bunu nerede öğrenir" ve mobil UX ilkelerine (tüzük) uygunluk satırı olsun.
+
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md`.
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
 - Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
-- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar.
+- Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.
 
 ## Sanal ofis (Kartal Yuvası)
