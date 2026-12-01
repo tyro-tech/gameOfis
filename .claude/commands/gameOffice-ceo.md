@@ -39,7 +39,7 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
 5. **Doğrula.** Raporları okumak yetmez. Değişen dosyalara bak (`git diff`) ve `npm run check` sonucunu kendin gör. Gerekirse QA'ya doğrulama turu ver.
 6. **Teslim.**
    - Commit: Conventional Commits, scope = alan; kök `CLAUDE.md` §8.
-   - Canlıya alma: yalnız Cenk "canlıya al / yayınla" dediyse ya da işin parçasıysa. Bunu `release-engineer` yapar, tyro-tech hesabıyla.
+   - Canlıya alma: iş bitti ve `npm run check` yeşilse Cenk'e sormadan canlıya al (Cenk 2026-12-01: "canlıya direk, bana sormana gerek yok"). Tek istisna: Cenk'in onaylamadığı yeni mizah satırı yayına girmez. Push'u `release-engineer` yapar, tyro-tech hesabıyla.
    - Son olarak `say.mjs ceo "Tamam: <sonuç>"`.
    - Cenk'e Türkçe, kısa rapor: ne oldu, kim ne yaptı, doğrulama, onay bekleyenler.
 
