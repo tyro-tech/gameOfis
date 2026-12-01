@@ -1,5 +1,5 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemayla birebir (of_save_v1).
-import { DAYS, UPG } from '../data';
+import { DAYS, UPG, UPG_F2 } from '../data';
 import type { DaySecim, Tutum } from './choices';
 
 export interface SaveData {
@@ -138,12 +138,18 @@ export const Save = {
   up(id: string) {
     return this.data.up[id] || 0;
   },
+  /** Özlük kalemi (Faz 2 kalemleri dahil: `UPG_F2`); bilinmeyen id → undefined */
+  upgDef(id: string): { base: number; max: number } | undefined {
+    return UPG[id] ?? UPG_F2[id];
+  },
   cost(id: string) {
-    return Math.round(UPG[id].base * Math.pow(1.6, this.up(id)));
+    const u = this.upgDef(id);
+    return u ? Math.round(u.base * Math.pow(1.6, this.up(id))) : Infinity;
   },
   buy(id: string) {
-    const c = this.cost(id);
-    if (this.up(id) >= UPG[id].max || this.data.gold < c) return false;
+    const c = this.cost(id),
+      u = this.upgDef(id);
+    if (!u || this.up(id) >= u.max || this.data.gold < c) return false;
     this.data.gold -= c;
     this.data.up[id] = this.up(id) + 1;
     this.write();

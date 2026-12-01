@@ -54,5 +54,17 @@
     "desc": "Run başına bir kez %50 canla dirilme",
     "max": 1,
     "base": 300
+  },
+  "kapsam": {
+    "icon": "🚫",
+    "max": 3,
+    "base": 150,
+    "faz2": true
+  },
+  "atla": {
+    "icon": "⏭️",
+    "max": 1,
+    "base": 100,
+    "faz2": true
   }
 }

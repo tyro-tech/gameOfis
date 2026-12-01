@@ -35,6 +35,7 @@ import DOSSIER_ from './dossier.json';
 import AGENDA_ from './agenda.json';
 import ULTI_ from './ulti.json';
 import CHOICES_ from './choices.json';
+import FAZ2_ from './faz2.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -89,7 +90,39 @@ export interface Weapon {
   /** HALLETTİK: "sonra bakarız" yok · BUKET: büyü süresi (sn) */
   sure?: number;
   charm?: number;
+  /** Faz 2 R10 Tadil Onayı: sv3'te iki dal (A/B), `systems/weapons.ts` okur; ad/desc yalnız Cenk onayıyla */
+  mods?: Record<Branch, { fx: ModFx; name?: string; desc?: string }>;
   [k: string]: unknown;
+}
+/** Tadil dalı (R10) */
+export type Branch = 'a' | 'b';
+/**
+ * Tadil dal etkisi (R10, docs/design/faz2-systems.md §3). Hepsi isteğe bağlı; çarpan yoksa 1, ek yoksa 0.
+ * Ataş: `n`, `dmgMul`, `pierceAdd`, `spd` (A) · `bounce` px yarıçap, sekme = pierce (B).
+ * Latte: `puddleR` (× sıçrama r), `puddleLife` sn, `puddleDmg` (× hasar, tik), `slow` (A) · `hopR` px, `hopDmg` (B).
+ * Faks: `pushMul`, `stun`, `dmgMul` (A) · `rings` (R çarpanları), `gap` sn, `dmgMul`, `pushMul` (B).
+ * Excel: `jAdd`, `decay` sıçrama başına (A) · `j`, `stun` sn, `dmgMul`, `cdMul` (B).
+ */
+export interface ModFx {
+  n?: number;
+  dmgMul?: number;
+  pierceAdd?: number;
+  spd?: number;
+  bounce?: number;
+  puddleR?: number;
+  puddleLife?: number;
+  puddleDmg?: number;
+  slow?: number;
+  hopR?: number;
+  hopDmg?: number;
+  pushMul?: number;
+  stun?: number;
+  rings?: number[];
+  gap?: number;
+  jAdd?: number;
+  decay?: number;
+  j?: number;
+  cdMul?: number;
 }
 export interface Passive {
   name: string;
@@ -100,6 +133,16 @@ export interface Passive {
    * Çift Espresso). `GameScene.recompute` aynı sayıyı okur (tek kaynak). `stat` yalnız katalog/araç için ad.
    */
   num: { stat: string; per: number; unit: '%' | '/sn'; mul?: boolean };
+}
+/** takaslı pasif ekseni (R8) → `GameScene.recompute` alanı: dmg→dmgMul, hp→maxHp, area→areaMul, cd→cdMul, regen toplanır */
+export type TradeAxis = 'dmg' | 'hp' | 'magnet' | 'area' | 'spd' | 'cd' | 'dtk' | 'regen';
+/** takaslı pasif (R8, `pd.json` `trade`): SV başına artı ve eksi; çarpan `1 + v × sv`. Ad/desc yalnız Cenk onayıyla. */
+export interface TradePassive {
+  icon: string;
+  max: number;
+  trade: { plus: Partial<Record<TradeAxis, number>>; minus: Partial<Record<TradeAxis, number>> };
+  name?: string;
+  desc?: string;
 }
 export interface EnemyDef {
   hp: number;
@@ -139,6 +182,15 @@ export interface Upgrade {
   desc: string;
   max: number;
   base: number;
+}
+/** Faz 2 Özlük kalemi (R11: Kapsam Dışı, Atla); `upg.json`'da `faz2: true`, ad/desc yalnız Cenk onayıyla */
+export interface F2Upgrade {
+  icon: string;
+  max: number;
+  base: number;
+  faz2: true;
+  name?: string;
+  desc?: string;
 }
 export interface Twist {
   id: string;
@@ -206,7 +258,14 @@ export interface Opening {
 }
 export const OPENING = OPENING_ as Opening;
 export const WD = WD_ as unknown as Record<string, Weapon>;
-export const PD = PD_ as Record<string, Passive>;
+/** düz pasifler (takaslılar hariç: Faz 2 kapalıyken eski kodun gördüğü küme aynı kalır) */
+export const PD = Object.fromEntries(
+  Object.entries(PD_ as Record<string, object>).filter(([, v]) => !('trade' in v)),
+) as Record<string, Passive>;
+/** takaslı pasifler (R8); yalnız Faz 2 açıkken teklif edilir (`systems/faz2.ts`) */
+export const TRADE = Object.fromEntries(
+  Object.entries(PD_ as Record<string, object>).filter(([, v]) => 'trade' in v),
+) as Record<string, TradePassive>;
 export const ED = ED_ as Record<string, EnemyDef>;
 export const EVOS = EVOS_ as Evo[];
 export const SAY = SAY_ as Record<string, string[]>;
@@ -245,7 +304,14 @@ export const QUIP = QUIP_ as Record<PersonaId, Record<string, string[]>>;
 export const LOSE = LOSE_ as Record<string, string>;
 export const DAYRULE = DAYRULE_ as DayRule[];
 export const DAYS = DAYS_ as string[];
-export const UPG = UPG_ as Record<string, Upgrade>;
+/** Özlük kalemleri (Faz 2 kalemleri hariç: Özlük ekranı bugünkü 8 kalemi görür) */
+export const UPG = Object.fromEntries(
+  Object.entries(UPG_ as Record<string, object>).filter(([, v]) => !('faz2' in v)),
+) as Record<string, Upgrade>;
+/** Faz 2 Özlük kalemleri (R11); fiyat `Save.cost` ile aynı formül */
+export const UPG_F2 = Object.fromEntries(
+  Object.entries(UPG_ as Record<string, object>).filter(([, v]) => 'faz2' in v),
+) as Record<string, F2Upgrade>;
 export const TWISTS = TWISTS_ as Twist[];
 export const NEXTFX = NEXTFX_ as Record<string, string>;
 export const BOSSC = BOSSC_ as Record<string, string>;
@@ -538,3 +604,40 @@ export interface ChoiceData {
   scenes: Record<ChoiceScene, ChoiceSceneDef>;
 }
 export const CHOICES = CHOICES_ as unknown as ChoiceData;
+
+/** departman bonusu etkisi (R9, `tags.json` `bonus.fx`): yalnız o etiketli silahın vuruşu / devirmesi */
+export interface DeptFx {
+  /** hasar +oran */
+  dmg?: number;
+  /** boss'a hasar +oran (varsa `dmg` yerine) */
+  bossDmg?: number;
+  /** isabette sersemletme ihtimali + süre (boss hariç) */
+  stunP?: number;
+  stun?: number;
+  /** vurulan `slowT` sn yavaşlar: oran (boss'ta `slowBoss`) */
+  slow?: number;
+  slowBoss?: number;
+  slowT?: number;
+  /** devirince can (saniyede en çok `FAZ2.dept.healCap`) */
+  heal?: number;
+  /** devirince XP +oran */
+  xp?: number;
+}
+/** Faz 2 (R8–R12) bayrak + sayılar (`faz2.json`); metin yok. `approved: false` iken özellik oyunda kapalı. */
+export interface Faz2Data {
+  approved: boolean;
+  trade: { newW: number; ownW: number; maxDistinct: number };
+  mod: { lv: number; offers: number };
+  dept: { w: number; healCap: number };
+  atla: { pay: number; max: number };
+  lunch: {
+    t: number;
+    until: number;
+    bossDelay: number;
+    hpMul: number;
+    xpMul: number;
+    xpT: number;
+    pay: number;
+  };
+}
+export const FAZ2 = FAZ2_ as Faz2Data;

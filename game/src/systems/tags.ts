@@ -3,7 +3,7 @@
  * (`wd.json` → `tags`), etiketin adı ve rengi `tags.json`'da. Pasifler etiket almaz.
  * Saf modül: sahne, RNG ya da kayıt bilmez. R9 (aynı etiketten silah eşleşmesi) bu API'yi kullanacak.
  */
-import { WD, type TagId } from '../data';
+import { WD, type DeptFx, type TagId } from '../data';
 import TAGS_ from '../data/tags.json';
 
 export type { TagId };
@@ -12,6 +12,8 @@ export interface TagDef {
   name: string;
   /** `#rrggbb`, ana paletten */
   color: string;
+  /** departman bonusu (R9, Faz 2): yalnız sayılar; ad/desc Cenk onayıyla gelir */
+  bonus?: { fx: DeptFx; name?: string; desc?: string };
 }
 
 /** etiket id → ad + renk */

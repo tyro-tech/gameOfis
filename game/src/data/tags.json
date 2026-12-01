@@ -1,22 +1,53 @@
 {
   "kirtasiye": {
     "name": "Kırtasiye",
-    "color": "#e8d8a8"
+    "color": "#e8d8a8",
+    "bonus": {
+      "fx": {
+        "dmg": 0.2,
+        "stunP": 0.1,
+        "stun": 0.3
+      }
+    }
   },
   "dijital": {
     "name": "Dijital",
-    "color": "#5b8cff"
+    "color": "#5b8cff",
+    "bonus": {
+      "fx": {
+        "dmg": 0.15,
+        "slow": 0.2,
+        "slowBoss": 0.1,
+        "slowT": 1
+      }
+    }
   },
   "ikram": {
     "name": "İkram",
-    "color": "#b08a62"
+    "color": "#b08a62",
+    "bonus": {
+      "fx": {
+        "heal": 0.5
+      }
+    }
   },
   "ag": {
     "name": "Ağ",
-    "color": "#8f78a6"
+    "color": "#8f78a6",
+    "bonus": {
+      "fx": {
+        "xp": 0.25
+      }
+    }
   },
   "idari": {
     "name": "İdari",
-    "color": "#c9d1de"
+    "color": "#c9d1de",
+    "bonus": {
+      "fx": {
+        "dmg": 0.15,
+        "bossDmg": 0.25
+      }
+    }
   }
 }

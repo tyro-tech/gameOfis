@@ -1,5 +1,6 @@
-import { EVOS, PD, PERKS, WD } from '../data';
+import { EVOS, FAZ2, PD, PERKS, WD, type Branch, type TagId } from '../data';
 import type { Rng } from './rng';
+import { pairedTags } from './tags';
 
 /**
  * Terfi kartları ve evrim — prototipteki rollOptions() / choose() (v2-game.js 621–639).
@@ -12,6 +13,11 @@ export interface Loadout {
   pas: Record<string, number>;
   /** karaktere özel ayrıcalık id → seviye */
   perks?: Record<string, number>;
+  /** Faz 2 R10 Tadil: temel silah id → dal; teklif sayısı (en çok `FAZ2.mod.offers`) */
+  mod?: Record<string, Branch>;
+  modOff?: Record<string, number>;
+  /** Faz 2 R9: alınan departman bonusları */
+  dept?: Partial<Record<TagId, number>>;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
@@ -19,6 +25,58 @@ export type Option =
   | { kind: 'p'; id: string; lv: number }
   | { kind: 'perk'; id: string; lv: number }
   | { kind: 'heal'; amt: number };
+/** Faz 2 R10: Tadil dalı (`id` temel silah) */
+export type ModOption = { kind: 'mod'; id: string; br: Branch };
+/** Faz 2 R9: departman bonusu */
+export type DeptOption = { kind: 'dept'; id: TagId };
+/**
+ * Terfi kartı (Faz 2 türleri dahil). `Option` bugünkü ekran kabuğunun bildiği türler; UI kartı Faz 2 kartlarını
+ * çizdiğinde `Option` yerine bunu kullanır (`GameScene.options` da genişler).
+ */
+export type CardOption = Option | ModOption | DeptOption;
+
+/** Faz 2 teklif seçenekleri. Hiçbiri verilmezse `rollOptions` bugünkü davranışın aynısıdır (RNG dahil). */
+export interface RollOpts {
+  /** Faz 2 kartları (takaslı, Tadil, departman) havuza girer */
+  faz2?: boolean;
+  /** R11 Kapsam Dışı: run boyu çıkarılan kart anahtarları (`cardKey`); evrim/Tadil/departman/can çıkarılamaz */
+  banned?: ReadonlySet<string>;
+  /** yalnız bu türden havuz kartı (R12 Masa Sohbeti: 'p') */
+  only?: 'w' | 'p';
+  /** düz havuz: yalnız ağırlıklı havuzdan `n` kart (evrim/Tadil/departman/özel/can doldurma yok) */
+  n?: number;
+}
+/** Kart anahtarı (Kapsam Dışı, bot sayacı): `tür:id`, can `heal:miktar` */
+export const cardKey = (o: CardOption) =>
+  o.kind === 'heal' ? `heal:${o.amt}` : o.kind === 'mod' ? `mod:${o.id}:${o.br}` : `${o.kind}:${o.id}`;
+/** Kapsam Dışı çıkarabilir mi (R11): evrim, Tadil, departman ve can kartları hayır */
+export const bannable = (o: CardOption) => o.kind === 'w' || o.kind === 'p' || o.kind === 'perk';
+
+/** Bekleyen Tadil (R10): `mods`'lu temel silah sv ≥ `FAZ2.mod.lv`, dalı yok, teklif hakkı bitmemiş. En yüksek sv, eşitse wd.json sırası. */
+export function pendingMod(l: Loadout): string | null {
+  let best: string | null = null;
+  for (const id in WD) {
+    const lv = l.w[id] ?? 0;
+    if (!WD[id].mods || WD[id].evo || lv < FAZ2.mod.lv || l.mod?.[id]) continue;
+    if ((l.modOff?.[id] ?? 0) >= FAZ2.mod.offers) continue;
+    if (!best || lv > l.w[best]) best = id;
+  }
+  return best;
+}
+/** Uygun departman bonusları (R9): en az iki silahta ortak etiket, bonusu var, alınmamış */
+export const deptReady = (l: Loadout): TagId[] =>
+  pairedTags(Object.keys(l.w)).filter((t) => !l.dept?.[t] && !!TAG_BONUS(t));
+const TAG_BONUS = (t: TagId) => TAGS_BONUS[t];
+import TAGS_JSON from '../data/tags.json';
+const TAGS_BONUS = Object.fromEntries(
+  Object.entries(TAGS_JSON as Record<string, { bonus?: unknown }>).map(([k, v]) => [k, !!v.bonus]),
+) as Record<TagId, boolean>;
+
+/** Terfi ekranı açıldı (yeniden çekme değil): Tadil teklif sayacını artırır (3 terfi sonra düşer). */
+export function noteOffer(l: Loadout, opts: readonly CardOption[]) {
+  for (const id of new Set(opts.filter((o) => o.kind === 'mod').map((o) => o.id)))
+    if (l.modOff) l.modOff[id] = (l.modOff[id] ?? 0) + 1;
+}
 
 export const MAX_WEAPONS = 6;
 export const MAX_LV = 5;

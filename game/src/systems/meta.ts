@@ -32,6 +32,8 @@ export interface RunResult {
   /** günün gündemi ve mesai laneti (systems/agenda.ts): prime ek pay (lanetinki yalnız kazanınca) */
   agenda?: string | null;
   curse?: string | null;
+  /** Faz 2 (R11 Atla, R12 Öğle Arası "inme"): run primine toplamsal ek pay (0,03 × atlama + 0,15); yoksa yok */
+  f2pay?: number;
 }
 export interface Pay {
   base: number;
@@ -87,6 +89,8 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   const ag = agendaPay(r.agenda, r.curse, r.win);
   if (ag.extra) mult *= 1 + ag.extra;
   why.push(...ag.why);
+  // Faz 2: Atla + Öğle Arası "inme" payı (metin satırı UI kartıyla, onaydan sonra)
+  if (r.f2pay && r.f2pay > 0) mult *= 1 + r.f2pay;
   return { base, mult, total: Math.round(base * mult), why };
 }
 

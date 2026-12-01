@@ -59,5 +59,65 @@
       "per": 12,
       "unit": "%"
     }
+  },
+  "mesai": {
+    "icon": "⏰",
+    "max": 3,
+    "trade": {
+      "plus": {
+        "dmg": 0.15
+      },
+      "minus": {
+        "hp": -0.08
+      }
+    }
+  },
+  "acikkapi": {
+    "icon": "🚪",
+    "max": 3,
+    "trade": {
+      "plus": {
+        "magnet": 0.5
+      },
+      "minus": {
+        "dtk": 0.08
+      }
+    }
+  },
+  "multitask": {
+    "icon": "🔀",
+    "max": 3,
+    "trade": {
+      "plus": {
+        "cd": -0.09
+      },
+      "minus": {
+        "area": -0.08
+      }
+    }
+  },
+  "odak": {
+    "icon": "🎧",
+    "max": 3,
+    "trade": {
+      "plus": {
+        "area": 0.18
+      },
+      "minus": {
+        "spd": -0.06
+      }
+    }
+  },
+  "kosu": {
+    "icon": "🏃",
+    "max": 3,
+    "trade": {
+      "plus": {
+        "spd": 0.12
+      },
+      "minus": {
+        "dmg": -0.06
+      }
+    }
   }
 }

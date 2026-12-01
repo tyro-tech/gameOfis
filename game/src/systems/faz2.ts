@@ -1,0 +1,224 @@
+/**
+ * Faz 2 mantığı (docs/design/faz2-systems.md R8–R12): bayrak, takaslı pasif çarpanları, departman bonusu, Öğle Arası.
+ * Saf modül (sahne bilmez; Vitest). Kart teklifi `systems/progression.ts`, Tadil dalları `systems/weapons.ts`.
+ *
+ * METİN KURALI: ad/açıklama Cenk onayı gelmeden repoya girmez. `faz2.json` `approved: false` iken yeni kartlar,
+ * kalemler ve Öğle Arası oyunda hiç teklif edilmez (oyun bugünkü gibi). `?faz2` yerel test kancası açar; ekran
+ * kabuğu yeni kartları yazana kadar `neutralize()` mevcut kart/Özlük kabuğuna nötr id koyar (çökmesin diye).
+ */
+import {
+  FAZ2,
+  PD,
+  TRADE,
+  UPG,
+  UPG_F2,
+  type DeptFx,
+  type Faz2Data,
+  type Passive,
+  type TagId,
+  type TradeAxis,
+  type Upgrade,
+} from '../data';
+import { TAGS, tagsOf } from './tags';
+
+/** `?faz2`: onaysız Faz 2'yi yerel testte açar (nötr id ile). */
+export const FAZ2_HOOK = (search: string) => /[?&]faz2\b/.test(search);
+/** Faz 2 açık mı: Cenk onayı (`approved: true`) ya da yerel test kancası. */
+export const faz2On = (search = '', data: Faz2Data = FAZ2) => data.approved === true || FAZ2_HOOK(search);
+
+let neutral = false;
+/**
+ * Yalnız Faz 2 açıkken (bir kez): takaslı pasifleri ve Faz 2 Özlük kalemlerini mevcut ekran kabuğunun okuduğu
+ * `PD` / `UPG` tablolarına nötr id ile ekler (ad = id, açıklama boş). Ekran kartı gelince kaldırılabilir.
+ * Takaslılar terfi havuzuna `rollOptions`'ın kendi takaslı döngüsünden girer (PD döngüsü onları atlar).
+ */
+export function neutralize() {
+  if (neutral) return;
+  neutral = true;
+  for (const [id, t] of Object.entries(TRADE)) {
+    const [axis, v] = Object.entries(t.trade.plus)[0] ?? ['dmg', 0];
+    PD[id] ??= {
+      name: t.name ?? id,
+      icon: t.icon,
+      desc: t.desc ?? '',
+      num: { stat: axis, per: Math.round(Math.abs(v) * 100) * Math.sign(v), unit: '%' },
+    } as Passive;
+  }
+  for (const [id, u] of Object.entries(UPG_F2))
+    UPG[id] ??= { name: u.name ?? id, icon: u.icon, desc: u.desc ?? '', max: u.max, base: u.base } as Upgrade;
+}
+
+// ---------- R8 takaslı pasifler ----------
+export const isTrade = (id: string) => id in TRADE;
+/** sahip olunan farklı takaslı sayısı */
+export const tradeCount = (pas: Record<string, number>) =>
+  Object.keys(pas).filter((id) => isTrade(id) && pas[id] > 0).length;
+
+/**
+ * Takaslıların eksen çarpanı (recompute): her takaslı için `1 + v × sv` (artı ve eksi ayrı ayrı), çarpımsal.
+ * `regen` toplamsal (can/sn): Σ v × sv. Takaslı yoksa çarpan 1, regen 0.
+ */
+export function tradeMul(pas: Record<string, number>, axis: TradeAxis): number {
+  let m = axis === 'regen' ? 0 : 1;
+  for (const id in pas) {
+    const t = TRADE[id],
+      sv = pas[id] ?? 0;
+    if (!t || sv <= 0) continue;
+    for (const side of [t.trade.plus, t.trade.minus]) {
+      const v = side[axis];
+      if (v === undefined) continue;
+      if (axis === 'regen') m += v * sv;
+      else m *= 1 + v * sv;
+    }
+  }
+  return m;
+}
+
+/** Kart sayısı (UI kartı için, R2 şeması): artı ve eksi; `step` SV başına, `total` alınca. Metin yok. */
+export function tradeParts(id: string, lv: number) {
+  const t = TRADE[id];
+  if (!t) return [];
+  const sv = lv + 1;
+  const row = (sign: 'plus' | 'minus') =>
+    Object.entries(t.trade[sign]).map(([axis, v]) => ({
+      sign,
+      axis: axis as TradeAxis,
+      step: v!,
+      total: v! * sv,
+    }));
+  return [...row('plus'), ...row('minus')];
+}
+
+// ---------- R9 departman bonusu ----------
+export type DeptSet = Partial<Record<TagId, number>>;
+export const deptFx = (tag: TagId): DeptFx | undefined => TAGS[tag]?.bonus?.fx;
+
+/**
+ * Departman bonusunun vuruşa etkisi: silahın etiketlerinden alınmış bonuslar (iki etiket = iki bonus, çarpımsal).
+ * `roll` yalnız sersemletme ihtimali olan bonus varken çağrılır (Faz 2 kapalıyken RNG tüketmez).
+ */
+export function deptHit(dept: DeptSet, wid: string, boss: boolean, roll: () => number) {
+  const out = { mul: 1, stun: 0, slow: 0, slowT: 0 };
+  if (!wid) return out;
+  for (const tag of tagsOf(wid)) {
+    if (!dept[tag]) continue;
+    const f = deptFx(tag);
+    if (!f) continue;
+    const add = boss && f.bossDmg !== undefined ? f.bossDmg : (f.dmg ?? 0);
+    out.mul *= 1 + add;
+    if (f.stunP && !boss && roll() < f.stunP) out.stun = Math.max(out.stun, f.stun ?? 0);
+    const sl = boss ? (f.slowBoss ?? 0) : (f.slow ?? 0);
+    if (sl > 0) {
+      out.slow = Math.max(out.slow, sl);
+      out.slowT = Math.max(out.slowT, f.slowT ?? 0);
+    }
+  }
+  return out;
+}
+
+/** Devirmenin departman ödülü: XP çarpanı ve can (etiketli silahla devrilince). */
+export function deptKill(dept: DeptSet, wid: string | undefined) {
+  const out = { xp: 1, heal: 0 };
+  if (!wid) return out;
+  for (const tag of tagsOf(wid)) {
+    if (!dept[tag]) continue;
+    const f = deptFx(tag);
+    if (!f) continue;
+    if (f.xp) out.xp *= 1 + f.xp;
+    if (f.heal) out.heal += f.heal;
+  }
+  return out;
+}
+
+/** Saniyede en çok `cap` can (kayan değil, gerçek saniye kovası): verilecek miktarı döner, durumu günceller. */
+export function capHeal(st: { sec: number; got: number }, rt: number, amt: number, cap = FAZ2.dept.healCap) {
+  const sec = Math.floor(rt);
+  if (sec !== st.sec) {
+    st.sec = sec;
+    st.got = 0;
+  }
+  const g = Math.max(0, Math.min(amt, cap - st.got));
+  st.got += g;
+  return g;
+}
+
+// ---------- R12 Öğle Arası ----------
+export type LunchPick = 'tabldot' | 'masa' | 'tatli' | 'skip';
+/**
+ * Öğle Arası saati: 12:30'da (`t` ≥ `lunch.t`) bir kez açılır. Boss sahnedeyse boss devrilince `bossDelay` sn
+ * (gerçek) sonra; terfi / ara sahne açıksa kapanınca; `lunch.until`'e kadar açılamazsa o gün yok.
+ */
+export class LunchClock {
+  done = false;
+  private wait = -1;
+  private sawBoss = false;
+  constructor(
+    readonly on: boolean,
+    private cfg = FAZ2.lunch,
+  ) {
+    if (!on) this.done = true;
+  }
+  /** true = şimdi aç (bir kez) */
+  tick(t: number, rt: number, bossAlive: boolean, blocked: boolean): boolean {
+    if (this.done || t < this.cfg.t) return false;
+    if (t > this.cfg.until) {
+      this.done = true;
+      return false;
+    }
+    if (bossAlive) {
+      this.sawBoss = true;
+      this.wait = -1;
+      return false;
+    }
+    if (this.sawBoss && this.wait < 0) this.wait = rt + this.cfg.bossDelay;
+    if (rt < this.wait || blocked) return false;
+    this.done = true;
+    return true;
+  }
+}
+
+/** Faz 2 run durumu (GameScene tutar; `Loadout`'a aynı nesneler girer). */
+export interface Faz2Run {
+  on: boolean;
+  /** Tadil dalı: temel silah id → dal */
+  mod: Record<string, 'a' | 'b'>;
+  /** Tadil teklif sayısı (temel silah id → kaç terfide göründü) */
+  modOff: Record<string, number>;
+  /** alınan departman bonusları */
+  dept: DeptSet;
+  /** Kapsam Dışı: run boyu çıkarılan kart anahtarları (`tür:id`) ve kalan hak */
+  banned: Set<string>;
+  kapsam: number;
+  /** Atla: bu run'da kaç kez */
+  skips: number;
+  /** Öğle Arası */
+  lunch: LunchClock;
+  lunchPick: LunchPick | null;
+  /** Tabldot: max can çarpanı; Tatlı: XP çarpanı `xpUntil` oyun saatine kadar */
+  hpMul: number;
+  xpUntil: number;
+  /** İkram can kovası */
+  heal: { sec: number; got: number };
+}
+export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = {}): Faz2Run {
+  return {
+    on,
+    mod: {},
+    modOff: {},
+    dept: {},
+    banned: new Set(),
+    kapsam: on ? (opt.kapsam ?? 0) : 0,
+    skips: 0,
+    lunch: new LunchClock(on && !!opt.lunch),
+    lunchPick: null,
+    hpMul: 1,
+    xpUntil: 0,
+    heal: { sec: -1, got: 0 },
+  };
+}
+/** Run primine toplamsal ek pay (Atla × `atla.pay` + Öğle'de inmeme `lunch.pay`); yoksa 0. */
+export function runPay(r: Faz2Run) {
+  return r.skips * FAZ2.atla.pay + (r.lunchPick === 'skip' ? FAZ2.lunch.pay : 0);
+}
+/** Tatlı aktif mi: XP çarpanı */
+export const lunchXp = (r: Faz2Run, t: number) => (t < r.xpUntil ? FAZ2.lunch.xpMul : 1);
