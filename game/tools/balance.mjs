@@ -5,6 +5,10 @@
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
+// Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
+// boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
+// QUICK=0|1: koşu başında of_quick yazar (0 = tam mesai 10 dk, 1 = kısa 5 dk); yoksa oyunun varsayılanı (kısa).
+// Her koşu of_mute=1 ile başlar (ses yok).
 // CH=listen|a|b|cut|rand: diyalog seçimi (systems/choices.ts; onay beklerken de zorla açık): ara sahne anında seçim
 // uygulanır (rand: seed + sahne ile tohumlu). Yoksa seçim yok (bugünkü oyun gibi).
 // Çıktı: ulti (run başı kullanım), ultiBoss (ultiden gelen boss hasarı / toplam boss hasarı; hedef ≤ %12).
@@ -21,6 +25,7 @@ const AG = process.env.AG || null,
   CU = process.env.CU || null;
 const ULTI = process.env.ULTI !== '0';
 const CH = process.env.CH || null;
+const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
 const LIMIT = 700;
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -33,7 +38,11 @@ const res = [];
 for (const K of STRESS)
   for (const persona of PERSONAS)
     for (let seed = 1; seed <= SEEDS; seed++) {
-      await pg.evaluate(() => localStorage.clear());
+      await pg.evaluate((q) => {
+        localStorage.clear();
+        localStorage.setItem('of_mute', '1');
+        if (q !== null) localStorage.setItem('of_quick', q);
+      }, QUICK);
       await pg.reload();
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
       await pg.evaluate(
@@ -47,7 +56,7 @@ for (const K of STRESS)
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       const r = await pg.evaluate(
-        ([K, seed, FIGHT, ULTI, LIMIT, CH]) => {
+        ([K, seed, FIGHT, ULTI, LIMIT, CH, persona]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
@@ -151,6 +160,22 @@ for (const K of STRESS)
             vy += -p.y * 0.0004;
             const L = Math.hypot(vx, vy) || 1;
             G.joy = { ox: 0, oy: 0, x: (vx / L) * 44, y: (vy / L) * 44 };
+            // Timur dur-bas: ulti aktifken dur; hazırken boss görüşte (≤ 220 px) ya da 90 px'te ≥ 12 düşman → dur + bas
+            const U = G.ultiBar;
+            if (ULTI && persona === 'timur' && U) {
+              if (U.active > 0) G.joy = null;
+              else if (U.ready) {
+                let crowd = 0;
+                for (const e of G.en) if (!e.dead && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 90 * 90) crowd++;
+                const boss = G.bosses.some(
+                  (b) => !b.dead && !b.seg && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 220 * 220,
+                );
+                if (boss || crowd >= 12) {
+                  G.joy = null; // bu adım durur (hız < 5 px/sn): ulti dünya ×0,1 ile başlar
+                  if (G.canPressUlti()) G.fireUlti();
+                }
+              }
+            }
             G.step(dt);
             if (p.hp < lastHp) hurt += lastHp - p.hp;
             lastHp = p.hp;
@@ -179,7 +204,7 @@ for (const K of STRESS)
             cards,
           };
         },
-        [K, seed, FIGHT, ULTI, LIMIT, CH],
+        [K, seed, FIGHT, ULTI, LIMIT, CH, persona],
       );
       res.push({ K, persona, seed, ...r });
     }

@@ -166,10 +166,10 @@ describe('otomatik ulti', () => {
 });
 
 describe('otomatik ulti: B dalgası istisnaları', () => {
-  it('Hale: görüşte ≥ 15 bildirim (kalabalık/boss değil)', () => {
+  it('Hale: görüşte ≥ 10 bildirim (kalabalık/boss değil; Bedo B ölçümü §8)', () => {
     expect(autoDecide('hale', { ...base, near: 30, boss: true })).toBe(false);
-    expect(autoDecide('hale', { ...base, notify: 14 })).toBe(false);
-    expect(autoDecide('hale', { ...base, notify: 15 })).toBe(true);
+    expect(autoDecide('hale', { ...base, notify: 9 })).toBe(false);
+    expect(autoDecide('hale', { ...base, notify: 10 })).toBe(true);
     expect(autoDecide('hale', { ...base, hp: 0.2 })).toBe(true);
   });
   it('Erhan: ≥ 6 düşman mermisi ya da standart', () => {

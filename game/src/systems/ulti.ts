@@ -79,7 +79,7 @@ export interface AutoIn {
 /**
  * Otomatik ulti kuralı (§1): çubuk doluyken (a) yakında ≥ 12 düşman, (b) görüşte boss, (c) can < %35,
  * (d) 8 sn'dir dolu. Persona istisnaları (§2 `auto` sütunu): İbrahim (a)/(b) yerine son 5 sn kaybı ≥ %20
- * (iyileşme boşa gitmesin); Hale görüşte ≥ 15 bildirim; Erhan görüşte ≥ 6 düşman mermisi ya da standart;
+ * (iyileşme boşa gitmesin); Hale görüşte ≥ 10 bildirim (`autoNotify`); Erhan görüşte ≥ 6 düşman mermisi ya da standart;
  * Nuri `r` px içinde ≥ 8 düşman; Timur yalnız dururken (yürürken hiç basmaz: hareket ultiyi bitirir).
  */
 export function autoDecide(id: PersonaId, s: AutoIn): boolean {

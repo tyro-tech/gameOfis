@@ -68,7 +68,8 @@
       "max": 40,
       "stun": 2.5,
       "bossDelay": 1,
-      "autoNotify": 15
+      "autoNotify": 10,
+      "fill": 1.2
     },
     "huseyin": {
       "dur": 5,
@@ -110,7 +111,8 @@
       "ban": ["kidemli"],
       "hitEvery": 0.5,
       "hitMul": 2,
-      "autoNear": 8
+      "autoNear": 8,
+      "fill": 1.15
     }
   }
 }
