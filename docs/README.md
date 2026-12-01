@@ -35,6 +35,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | **Prodüksiyon** — `production/` | | | |
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
+| [roadmap.md](production/roadmap.md) | Seviye atlatan işler: 28 iş, 4 faz, Cenk kararları (iki Ar-Ge/grafik raporundan) | producer | draft |
 | `production/approvals/` | Cenk onay kuyruğu (commit edilmez) | producer | — |
 | **Kararlar** — [decisions/](decisions/README.md) | ADR'ler | producer | — |
 | `generated/catalog.html` | Oyun kataloğu (`npm run game:catalog`; commit edilmez) | engineer | — |
