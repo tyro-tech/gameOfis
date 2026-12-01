@@ -1,6 +1,6 @@
 ---
 title: Açılış ve karakter seçimi
-owner: qa-ux
+owner: ux-designer
 status: approved
 updated: 2026-12-01
 ---

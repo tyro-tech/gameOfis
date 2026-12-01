@@ -37,7 +37,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ['scripts/**/*.mjs', 'game/tools/**/*.mjs', '*.mjs', 'game/vite.config.ts'],
+    files: ['scripts/**/*.mjs', 'game/tools/**/*.mjs', 'studio/**/*.mjs', '*.mjs', 'game/vite.config.ts'],
     extends: [...tseslint.configs.recommended],
     languageOptions: { globals: { ...globals.node } },
   },

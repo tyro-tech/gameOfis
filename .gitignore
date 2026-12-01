@@ -10,3 +10,6 @@ Claude outputs/
 .audition/
 docs/generated/
 docs/production/approvals/
+
+# sanal ofis canlı olay akışı (studio/office)
+.office/

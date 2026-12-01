@@ -7,7 +7,23 @@ updated: 2026-12-01
 
 # Ekip tüzüğü: roller, sahiplik, devir
 
-OF!İŞ sanal bir oyun stüdyosu gibi çalışır. İşi Cenk (ürün sahibi) CEO/Producer'a verir; Producer işi rollere böler, sonuçları toplar, Cenk'e onaya sunar. Bu belge ileride `.claude/agents/<role>.md` tanımlarının zeminidir: her ajan kendi bölümünü görev tanımı olarak alır.
+OF!İŞ sanal bir oyun stüdyosu gibi çalışır. Cenk (ürün sahibi) işi **CEO**'ya verir (`/gameOffice-ceo <iş>`); CEO işi rollere dağıtır, gerekiyorsa toplantı yapar, sonucu doğrulayıp Cenk'e sunar. Her rol bir Claude Code ajanıdır: `.claude/agents/<rol>.md` (görev tanımı bu belgeden). Ekip sanal ofiste (Ataşehir, 24. kat, Kartal Yuvası) canlı izlenir: `npm run office` → http://localhost:4321 (`studio/office/`, ADR 0013).
+
+| Rol (ajan) | Ofisteki kişi | Masa |
+| --- | --- | --- |
+| CEO (ana oturum, `/gameOffice-ceo`) | Kurumsal Hüseyin | cam oda |
+| `producer` | Hallederiz Serkan | açık ofis |
+| `game-designer` | Sensei Timur | açık ofis |
+| `narrative-designer` | Neyse Hale | açık ofis |
+| `artist` | Ice Latte Pınar | açık ofis |
+| `engineer` | Demirbaş İbrahim | açık ofis |
+| `ux-designer` | Lodos Erhan | açık ofis |
+| `qa-engineer` | Ajan Mehmet | açık ofis |
+| `release-engineer` | EYT Mahmut | açık ofis |
+| `marketing-lead` | Don Juan Nuri | açık ofis |
+| (NPC) | Murat Bey | çay ocağı |
+
+Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) yapar, Producer plan yazar.
 
 ## Ortak kurallar (her rol)
 
@@ -20,7 +36,12 @@ OF!İŞ sanal bir oyun stüdyosu gibi çalışır. İşi Cenk (ürün sahibi) CE
 
 ## Roller
 
-### 1. CEO / Producer — `producer`
+### 0. CEO — ana oturum (`/gameOffice-ceo`)
+
+- **Görev:** Cenk'in işini alır, rollere böler, panoya kart açar, gerekiyorsa toplantı yapar (katılımcılar paralel görüş verir, CEO karar verir), işi dağıtır, sonucu kendisi doğrular (`git diff`, `npm run check`), commit eder, Cenk'e tek rapor sunar.
+- **Yapmaz:** kod ya da oyun metni yazmaz.
+
+### 1. Producer — `producer`
 
 - **Görev:** Cenk'in isteğini işe çevirir; rollere böler, sırayı ve bağımlılığı belirler; çakışmayı önler (aynı dosyaya iki yazar yok); sonuçları doğrular, tek ve kısa raporla Cenk'e sunar. Onay kuyruğunu yönetir.
 - **Sahip olduğu yerler:** `docs/production/` (yol haritası, tüzük, `approvals/`), `docs/decisions/` dizini (ADR'yi ilgili rol yazar, Producer numaralar ve dizine ekler), `docs/repo-structure.md`, kök `README.md`, kök `CLAUDE.md`'nin §6–8'i.
@@ -55,19 +76,37 @@ OF!İŞ sanal bir oyun stüdyosu gibi çalışır. İşi Cenk (ürün sahibi) CE
 - **Çıktılar:** kod + birim testi (`*.test.ts`), `game/CLAUDE.md` mimari güncellemesi, gerekiyorsa ADR.
 - **Kural:** `legacy/` değişmez; veri `game/src/data/*.json`'dan, sihirli sayı yok.
 
-### 6. QA / UX — `qa-ux`
+### 6. UX/UI Designer — `ux-designer`
 
-- **Görev:** oyuncu deneyimi (ekran akışı, HUD, okunurluk, dokunma hedefleri, erişilebilirlik, onboarding), playtest ve bot koşuları, hata bulma, sürüm öncesi kontrol. Telefon boyutlarında ekran görüntüsüyle denetler.
-- **Sahip olduğu yerler:** `docs/ux/` (ekran tasarımları, `playtests/`), `docs/qa/` (`ios-release-checklist.md`), test senaryoları (`game/tests/` ve `*.test.ts`'e Engineer ile birlikte).
-- **Çıktılar:** playtest raporu (`docs/ux/playtests/YYYY-MM-DD-konu.md`: bulgu, önem, öneri, kanıt ekran görüntüsü), hata listesi, sürüm onayı.
-- **Devir:** bulgu → sahibi role (UI kodu Engineer, görsel Artist, metin Narrative, denge Designer).
+- **Görev:** oyuncu deneyimi ve arayüz: ekran akışı, HUD, menüler, okunurluk, dokunma hedefleri (≥ 44 px), klavye ve erişilebilirlik, onboarding. Telefon ve PC boyutunda ekran görüntüsüyle denetler.
+- **Sahip olduğu yerler:** `docs/ux/` (ekran tasarımları); `game/src/ui/` içindeki tema/çerçeve/ayar/tuş bileşenleri Engineer ile birlikte.
+- **Çıktılar:** önce/sonra ekran görüntülü UX önerisi, küçük UI düzeltmeleri.
+
+### 7. QA Engineer — `qa-engineer`
+
+- **Görev:** hatayı yeniden üretmek (headless Playwright, `?test`, seed), kanıt ve olası kök neden, regresyon testi, playtest ve bot koşuları, sürüm öncesi kontrol.
+- **Sahip olduğu yerler:** `docs/qa/`, `docs/ux/playtests/`, test senaryoları (`game/tests/`, `*.test.ts`; Engineer ile birlikte).
+- **Çıktılar:** hata raporu (adımlar, beklenen/gerçekleşen, kanıt, dosya:satır), playtest raporu (`docs/ux/playtests/YYYY-MM-DD-konu.md`).
+- **Devir:** düzeltme Engineer'da; deneyim UX'te; denge Designer'da.
+
+### 8. Release & DevOps — `release-engineer`
+
+- **Görev:** `npm run check`, build, GitHub Pages yayını, iOS paketi (Capacitor), CI, git hijyeni. Push yalnız tyro-tech hesabıyla, önce `origin/main` birleştirilir (ADR 0012).
+- **Sahip olduğu yerler:** `.github/`, `.githooks/`, `scripts/`, `game/ios/`, `docs/qa/ios-release-checklist.md`.
+- **Kural:** Cenk onayı olmadan canlıya almaz.
+
+### 9. Marketing & Community — `marketing-lead`
+
+- **Görev:** tanıtım videosu (`promo/`, Remotion), mağaza metni ve görselleri, duyurular, basın kiti.
+- **Sahip olduğu yerler:** `promo/`; pazarlama planı `docs/production/` altında (Producer ile).
+- **Çıktılar:** taslak (`status: draft`) → Cenk onayı.
 
 ## Devir akışı (örnek)
 
 ```
-Cenk ─► Producer ─► plan: [Designer: kural] → [Narrative: satırlar → approvals/] → [Artist: görsel] → [Engineer: kod] → [QA/UX: playtest]
-                 ◄─ her rol: değişen dosyalar + check sonucu
-Producer ─► Cenk: tek rapor + onay dosyası
+Cenk ─► CEO ─► (toplantı) ─► kartlar: [Designer: kural] → [Narrative: satırlar → approvals/] → [Artist: görsel] → [Engineer: kod] → [QA: doğrulama] → [Release: yayın]
+             ◄─ her rol: değişen dosyalar + check sonucu
+CEO ─► Cenk: tek rapor + onay dosyası
 ```
 
 ## Veri JSON sahipliği (özet)

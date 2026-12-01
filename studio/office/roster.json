@@ -1,0 +1,87 @@
+{
+  "floor": "Ataşehir · 24. kat · Kartal Yuvası",
+  "staff": [
+    {
+      "id": "ceo",
+      "title": "CEO",
+      "name": "Kurumsal Hüseyin",
+      "sprite": "huseyin",
+      "color": "#ffd84d",
+      "seat": "ceo"
+    },
+    {
+      "id": "producer",
+      "title": "Producer",
+      "name": "Hallederiz Serkan",
+      "sprite": "serkan",
+      "color": "#8fb8ff",
+      "seat": "d0"
+    },
+    {
+      "id": "game-designer",
+      "title": "Game Designer",
+      "name": "Sensei Timur",
+      "sprite": "timur",
+      "color": "#5be0a3",
+      "seat": "d1"
+    },
+    {
+      "id": "narrative-designer",
+      "title": "Narrative Designer",
+      "name": "Neyse Hale",
+      "sprite": "hale",
+      "color": "#f2a7ff",
+      "seat": "d2"
+    },
+    {
+      "id": "artist",
+      "title": "Pixel Artist",
+      "name": "Ice Latte Pınar",
+      "sprite": "pinar",
+      "color": "#ff8fc2",
+      "seat": "d3"
+    },
+    {
+      "id": "engineer",
+      "title": "Lead Engineer",
+      "name": "Demirbaş İbrahim",
+      "sprite": "ibo",
+      "color": "#6fc2ff",
+      "seat": "d4"
+    },
+    {
+      "id": "ux-designer",
+      "title": "UX/UI Designer",
+      "name": "Lodos Erhan",
+      "sprite": "erhan",
+      "color": "#ffa24d",
+      "seat": "d5"
+    },
+    {
+      "id": "qa-engineer",
+      "title": "QA Engineer",
+      "name": "Ajan Mehmet",
+      "sprite": "mehmet",
+      "color": "#ff5d73",
+      "seat": "d6"
+    },
+    {
+      "id": "release-engineer",
+      "title": "Release & DevOps",
+      "name": "EYT Mahmut",
+      "sprite": "mahmut",
+      "color": "#c9a07a",
+      "seat": "d7"
+    },
+    {
+      "id": "marketing-lead",
+      "title": "Marketing & Community",
+      "name": "Don Juan Nuri",
+      "sprite": "nuri",
+      "color": "#d1c4ff",
+      "seat": "d8"
+    }
+  ],
+  "npc": [{ "id": "murat", "title": "Çay ocağı", "name": "Murat Bey", "sprite": "murat" }],
+  "intern": { "id": "intern", "title": "Dış kaynak", "name": "Stajyer", "sprite": "zombie" }
+}

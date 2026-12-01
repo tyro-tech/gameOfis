@@ -22,10 +22,10 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [graphics-roadmap.md](art/graphics-roadmap.md) | Premium pixel art yol haritası | artist | living |
 | [polish-pass.md](art/polish-pass.md) | Pixel art ince işçilik turu | artist | living |
 | **Oyuncu deneyimi** — `ux/` | | | |
-| [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | qa-ux | approved |
-| [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-ux | historical |
+| [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
+| [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
-| [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-ux | living |
+| [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-engineer | living |
 | **Mühendislik** — `engineering/` | | | |
 | [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |

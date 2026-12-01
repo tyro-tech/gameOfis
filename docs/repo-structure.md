@@ -16,7 +16,7 @@ The Game/
 ├─ CLAUDE.md                 Claude oturumları için proje hafızası (kurallar + harita)
 ├─ README.md                 insanlar için kısa giriş
 ├─ package.json              kök script'ler + npm workspace (game/); tek node_modules kökte
-├─ .claude/                  Claude Code: settings.json, commands/, skills/, launch.json (ileride agents/)
+├─ .claude/                  Claude Code: settings.json (+ ofis hook'ları), agents/ (ekip), commands/, skills/, launch.json
 ├─ .github/workflows/        pages.yml: main → GitHub Pages
 ├─ .githooks/                pre-commit (prettier + lint + typecheck)
 ├─ scripts/                  kök araçları (legacy prototip test koşucusu)
@@ -37,6 +37,8 @@ The Game/
 │  ├─ tests/                 Playwright tam gün testi (day.mjs)
 │  ├─ tools/                 Node araçları: atlas export, ikon, palet, denge botu, katalog
 │  └─ ios/                   Capacitor iOS projesi
+│
+├─ studio/office/            SANAL OFİS: Kartal Yuvası canlı ekranı (npm run office), hook.mjs, say.mjs, roster.json
 │
 ├─ promo/                    tanıtım videosu (Remotion; kendi package.json'ı ve ESLint'i, workspace değil)
 │
@@ -88,7 +90,7 @@ The Game/
 - **Sürümlü planlar:** `konu-vN.md` (`content-plan-v3.md`).
 - **Kod:** TS modülleri `camelCase.ts` ya da `kebab-case.ts` (mevcut dosyalar korunur, yeni dosyalarda klasördeki komşuya uy); Phaser sahneleri `PascalCaseScene.ts`; testler yanında `*.test.ts`. Veri JSON adları prototip tablolarından gelir (`wd.json`, `ed.json`…); yeni veri dosyaları açık İngilizce ad alır (`dossier.json`, `opening.json`).
 - **Atlas kareleri:** `<karakter>_<anim>_<i>` / `<sprite>_<i>` (artist çizimleri aynı adla gelir).
-- **Claude komut ve skill'leri:** `.claude/commands/gameOffice-<english-verb>.md`, `.claude/skills/gameOffice-<english-noun>/SKILL.md`. `gameOffice-` öneki projeye ait komutları gruplar. Ajan tanımları (ileride): `.claude/agents/<role>.md` (`producer`, `game-designer`, `narrative-designer`, `artist`, `engineer`, `qa-ux`).
+- **Claude komut ve skill'leri:** `.claude/commands/gameOffice-<english-verb>.md`, `.claude/skills/gameOffice-<english-noun>/SKILL.md`. `gameOffice-` öneki projeye ait komutları gruplar. Ajan tanımları: `.claude/agents/<role>.md` (`producer`, `game-designer`, `narrative-designer`, `artist`, `engineer`, `ux-designer`, `qa-engineer`, `release-engineer`, `marketing-lead`); CEO = ana oturum, `/gameOffice-ceo`.
 - **promo/:** Remotion bileşenleri `PascalCase.tsx`, yardımcılar `src/lib/` altında.
 - **npm script'leri:** `alan:eylem` (`game:build`, `proto:test`); İngilizce.
 
@@ -99,7 +101,7 @@ The Game/
 ```yaml
 ---
 title: Kısa başlık
-owner: game-designer   # producer | game-designer | narrative-designer | artist | engineer | qa-ux
+owner: game-designer   # producer | game-designer | narrative-designer | artist | engineer | ux-designer | qa-engineer | release-engineer | marketing-lead
 status: living         # living | draft | approved | historical | superseded
 updated: 2026-12-01
 ---

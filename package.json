@@ -31,7 +31,8 @@
     "game:test:ios": "OFIS_BROWSER=webkit node game/tests/day.mjs",
     "game:balance": "node game/tools/balance.mjs",
     "game:catalog": "node game/tools/codex.mjs",
-    "game:unit": "vitest run --root game"
+    "game:unit": "vitest run --root game",
+    "office": "node studio/office/server.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

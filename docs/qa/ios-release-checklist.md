@@ -1,6 +1,6 @@
 ---
 title: iOS sürüm kontrol listesi
-owner: qa-ux
+owner: qa-engineer
 status: living
 updated: 2026-12-01
 ---

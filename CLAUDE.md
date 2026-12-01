@@ -14,11 +14,12 @@ Tam harita, "nereye ne gider" tablosu ve adlandırma kuralları: **`docs/repo-st
 ```
 The Game/
 ├─ CLAUDE.md · README.md · package.json (npm workspace: game/)
-├─ .claude/        settings.json, launch.json, commands/ (/gameOffice-check · -export · -port · -line), skills/gameOffice-dialogue/
+├─ .claude/        settings.json (+ ofis hook'ları), launch.json, agents/ (ekip: 9 rol), commands/ (/gameOffice-ceo · -check · -export · -port · -line), skills/gameOffice-dialogue/
 ├─ .github/        workflows/pages.yml (main → GitHub Pages)      .githooks/  pre-commit
 ├─ scripts/        repo geneli araçlar (legacy prototip test koşucusu)
 ├─ game/           ÜRETİM OYUNU, tek kaynak: Phaser 3.90 + Vite 5 + TS 5 + Capacitor (kendi CLAUDE.md'si)
 │  └─ src/{scenes,systems,ui,art,data,codex,platform,assets}/ · public/ · tests/ · tools/ · ios/
+├─ studio/office/  SANAL OFİS: Kartal Yuvası canlı ekranı (npm run office → :4321), hook.mjs, say.mjs, roster.json
 ├─ promo/          tanıtım videosu (Remotion; kendi package.json'ı, workspace değil)
 ├─ legacy/         DONDURULMUŞ, değiştirilmez: prototype-v2/ (atlas kaynağı), sprite-engine/, shared/ (prototipin
 │                  ara sahne kopyası), prototype-v1/, style-study.html
@@ -28,8 +29,8 @@ The Game/
    ├─ design/            GDD, sistemler, denge, içerik planı           (game-designer)
    ├─ narrative/         story-bible.md: dünya, karakter, yay        (narrative-designer)
    ├─ art/               artist brief, grafik yol haritası, işçilik  (artist)
-   ├─ ux/                ekran tasarımları, playtests/                (qa-ux)
-   ├─ qa/                sürüm kontrol listeleri                      (qa-ux)
+   ├─ ux/                ekran tasarımları, playtests/                (ux-designer)
+   ├─ qa/                sürüm kontrol listeleri                      (qa-engineer)
    ├─ engineering/       prensipler, teknik planlar                   (engineer)
    ├─ production/        team-charter.md (roller), history/, approvals/ (gitignore)   (producer)
    └─ generated/         araç çıktıları: catalog.html (gitignore)
@@ -37,7 +38,7 @@ The Game/
 
 **Adlandırma özeti:** dosya/klasör adları İngilizce kebab-case; içerik, kod yorumu ve oyun metni Türkçe. ADR `NNNN-kebab-case.md`, tarihli belge `YYYY-MM-DD-konu.md`, Phaser sahnesi `PascalCaseScene.ts`. `docs/` belgeleri front matter ile başlar (`title`, `owner`, `status`, `updated`).
 
-**Roller (sanal stüdyo):** CEO/Producer işi dağıtır; Game Designer, Narrative Designer, Artist, Engineer, QA/UX. Kim hangi klasöre ve hangi `game/src/data/*.json`'a sahip: `docs/production/team-charter.md` (ileride `.claude/agents/<rol>.md`).
+**Roller (sanal stüdyo):** Cenk işi CEO'ya verir: `/gameOffice-ceo <iş>`. CEO (ana oturum) gerekirse toplantı yapar, işi `.claude/agents/` rollerine dağıtır (producer, game-designer, narrative-designer, artist, engineer, ux-designer, qa-engineer, release-engineer, marketing-lead), doğrular, raporlar. Ekip sanal ofiste canlı izlenir: `npm run office` → http://localhost:4321. Sahiplik: `docs/production/team-charter.md`.
 
 Canlı linkler (Cenk'in claude.ai hesabında):
 - Oynanabilir prototip v2.4 (donduruldu, eski): https://claude.ai/artifact/6AejrMRWTWUbsHcdmRxyMN
@@ -50,6 +51,7 @@ Hepsi repo kökünden. Kök `package.json` npm workspace'tir (`game/`), tek `nod
 
 ```bash
 npm run setup          # bir kez: npm install + Playwright Chromium + pre-commit hook (.githooks)
+npm run office         # sanal ofis: http://localhost:4321 (ajanları canlı izle)
 npm run check          # TESLİM ÖNCESİ ŞART: lint + format + proto build/test + game unit + build + tam gün testi
 npm run lint           # ESLint (game/, scripts/); legacy ve promo/ (kendi yapılandırması) hariç
 npm run format         # Prettier --write (legacy, md, üretilmiş dosyalar hariç)
