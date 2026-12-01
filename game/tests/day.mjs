@@ -924,7 +924,7 @@ try {
     `ses efektleri çalındı (${NEED_SFX.map((k) => k + ':' + (snd[k] ?? 0)).join(' ')})`,
   );
 
-  // --- Ulti (Kart T5): çubuk, 4 persona ultisi, boss tavanı, joystick parmak kimliği, ultisi olmayan persona ---
+  // --- Ulti (Kart T5 + T9): çubuk, 10 persona ultisi (A + B dalgası), boss tavanı, joystick parmak kimliği ---
   const ultiRun = async (persona) => {
     await freshTitle();
     await pg.evaluate(
@@ -973,7 +973,7 @@ try {
         r.clock = +((G.t - t1) / normalT).toFixed(2);
         r.enemy = +(Math.abs(slowMove) / Math.max(1e-6, Math.abs(normalMove))).toFixed(2);
         r.heroMoved = Math.round(p.x - x0);
-        for (let i = 0; i < 80; i++) {
+        for (let i = 0; i < 100; i++) {
           p.hp = p.maxHp;
           G.step(dt);
         }
@@ -1002,13 +1002,132 @@ try {
         p.dx = 1;
         p.dy = 0;
         const zs = ring(8, 50).map((e) => ((e.x += 60), e));
-        zs.forEach((e) => (e.hp = e.maxhp * 0.6)); // patlama %70 maxHp: yaralı olanları devirir
+        zs.forEach((e) => (e.hp = e.maxhp * 0.3)); // patlama %35 maxHp (Bedo §7): yaralı olanları devirir
         r.fired = G.ultiFire();
         for (let i = 0; i < 30; i++) G.step(dt);
         r.killed = zs.filter((e) => e.dead).length;
         r.ptCleared = G.ultiPt === null && G.ultiBar.active === 0;
+      } else if (persona === 'hale') {
+        // B dalgası (T9): görüşteki bildirimler silinir (çubuk dolmaz), kalanlar susar, boss sayaçları ertelenir
+        const ws = ring(6, 60, 'wa'),
+          zs = ring(4, 70),
+          st0 = boss.st;
+        r.fired = G.ultiFire();
+        r.deleted = ws.every((e) => e.dead);
+        r.muted = zs.every((e) => e.dead || e.stun > 2);
+        r.delayed = +(boss.st - st0).toFixed(2);
+        r.noFill = G.ultiBar.v === 0;
+        for (let i = 0; i < 60; i++) G.step(dt);
+        r.ended = G.ultiBar.active === 0;
+      } else if (persona === 'huseyin') {
+        // zincir: görüştekilere %50 maxHp + işaret (+%25); yavaşlatma/dondurma yok; boss işaret payı %8 tavanında
+        const zs = ring(8, 60);
+        r.fired = G.ultiFire();
+        r.chained = zs.every((e) => e.dead || (e.hp <= e.maxhp * 0.55 && e.mark > G.rt));
+        r.noStun = zs.every((e) => e.dead || !(e.stun > 0));
+        r.bossMarked = boss.mark > G.rt;
+        const z = zs.find((e) => !e.dead);
+        if (z) {
+          z.hp = 1e6;
+          G.hit(z, 10, 0, 0, 'test', true);
+          r.markHit = +((1e6 - z.hp) / (10 * p.dmgMul)).toFixed(2); // ±%10 × 1,25
+        }
+        for (let i = 0; i < 20; i++) G.hit(boss, 30, 0, 0, 'test', true); // işaret payı tavana dayanır
+        r.bossCapU = +(G.ultiBar.bossDmg / boss.maxhp).toFixed(3);
+        for (let i = 0; i < 110; i++) G.step(dt);
+        r.ended = G.ultiBar.active === 0 && !(boss.mark > G.rt);
+      } else if (persona === 'erhan') {
+        // rüzgâr: bakış yönünde süpürür, düşman mermilerini siler, sıradanları iter
+        p.dx = 1;
+        p.dy = 0;
+        const zs = ring(6, 70),
+          x0 = zs.map((e) => e.x);
+        for (let i = 0; i < 8; i++) {
+          const x = p.x + (i - 4) * 30,
+            y = p.y - 40 + (i % 3) * 30;
+          G.ebul.push({
+            k: 'prompt',
+            x,
+            y,
+            vx: 0,
+            vy: 0,
+            t: 0,
+            life: 30,
+            dmg: 5,
+            spr: G.add.image(x, y, 'sp', 'prompt_0'),
+          });
+        }
+        r.fired = G.ultiFire();
+        for (let i = 0; i < 24; i++) G.step(dt);
+        r.cleared = G.ebul.length === 0;
+        r.pushed = zs.every((e, i) => e.dead || e.x - x0[i] > 50);
+        r.ended = G.ultiBar.active === 0 && !G.ultiSt.wind;
+      } else if (persona === 'mehmet') {
+        // kopyalar: düşmanlar kopyaya yürür, kahraman uzaklaşınca peşinden gelmez; bitişte patlar
+        const zs = ring(8, 120);
+        r.fired = G.ultiFire();
+        const c = G.ultiSt.decoys ?? [],
+          cx = c.reduce((a, q) => a + q.x, 0) / 3,
+          cy = c.reduce((a, q) => a + q.y, 0) / 3;
+        r.decoys = c.length;
+        p.x += 200;
+        for (let i = 0; i < 30; i++) G.step(dt);
+        const live = zs.filter((e) => !e.dead),
+          dDec = live.reduce((a, e) => a + Math.hypot(e.x - cx, e.y - cy), 0) / Math.max(1, live.length),
+          dHero = live.reduce((a, e) => a + Math.hypot(e.x - p.x, e.y - p.y), 0) / Math.max(1, live.length);
+        r.lured = live.length > 0 && dDec < dHero;
+        for (let i = 0; i < 60; i++) {
+          p.hp = p.maxHp;
+          G.step(dt);
+        }
+        r.ended = G.ultiBar.active === 0 && !G.ultiSt.decoys;
+      } else if (persona === 'timur') {
+        // sükûnet: dururken dünya ×0,1; yürüyünce (toplam > 0,5 sn) erken biter
+        const t0 = G.t;
+        for (let i = 0; i < 10; i++) G.step(dt);
+        const normalT = G.t - t0;
+        r.fired = G.ultiFire();
+        const t1 = G.t;
+        for (let i = 0; i < 10; i++) {
+          p.hp = p.maxHp;
+          G.step(dt);
+        }
+        r.clock = +((G.t - t1) / normalT).toFixed(2);
+        for (let i = 0; i < 20; i++) {
+          G.joy = { ox: 0, oy: 0, x: 60, y: 0 };
+          p.hp = p.maxHp;
+          G.step(dt);
+        }
+        G.joy = null;
+        r.cut = G.ultiBar.active === 0 && G.ultiBar.used === 1;
+      } else if (persona === 'nuri') {
+        // tarafa geçirme: en çok 12 sıradan; kıdemli ve boss geçmez; bitişte yok olur, çubuk dolmaz
+        const zs = ring(10, 50),
+          ks = ring(2, 45, 'kidemli');
+        ring(6, 150); // ulti yarıçapı dışında: tarafa geçenlerin hedefi
+        r.fired = G.ultiFire();
+        r.allies = zs.filter((e) => e.ally).length;
+        r.noBan = ks.every((e) => !e.ally) && !boss.ally;
+        const h0 = zs.find((e) => e.ally)?.hp ?? 0;
+        G.hit(
+          zs.find((e) => e.ally),
+          999,
+          0,
+          0,
+          'test',
+          true,
+        );
+        r.weaponsSkip = (zs.find((e) => e.ally)?.hp ?? -1) === h0;
+        let n = 0;
+        while (G.ultiBar.active > 0 && n++ < 200) {
+          p.hp = p.maxHp;
+          G.step(dt);
+        }
+        r.left = zs.every((e) => e.dead);
+        r.noFill = G.ultiBar.v < 1;
       }
       r.bossCap = +((bossHp0 - boss.hp) / boss.maxhp).toFixed(3);
+      if (persona === 'huseyin') r.bossCap = r.bossCapU; // silahla vurduk: yalnız ulti payı
       r.bossDmg = G.ultiBar.bossDmg;
       // ikinci basış: çubuk boş, ulti harcanmaz
       r.noSecond = !G.canPressUlti();
@@ -1030,11 +1149,22 @@ try {
       return r;
     }, persona);
   };
-  for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan', 'hale']) {
+  for (const persona of [
+    'pinar',
+    'mahmut',
+    'ibo',
+    'serkan',
+    'hale',
+    'huseyin',
+    'erhan',
+    'mehmet',
+    'timur',
+    'nuri',
+  ]) {
     const u = await ultiRun(persona);
     console.log('ulti', JSON.stringify(u));
-    if (persona === 'hale') {
-      ok(u.none, 'ultisi tanımsız persona: çubuk/düğme yok (hale)');
+    if (u.none) {
+      ok(false, `${persona}: ulti tanımlı olmalı (A + B dalgası)`);
       continue;
     }
     ok(
@@ -1046,7 +1176,7 @@ try {
     if (persona === 'pinar')
       ok(
         u.slowOn && u.clock < 0.45 && u.enemy < 0.5 && u.heroMoved > 25 && u.after,
-        `pinar: dünya yavaş (saat ×${u.clock}, düşman ×${u.enemy}), kahraman tam hız (${u.heroMoved} px), 4 sn sonra biter`,
+        `pinar: dünya yavaş (saat ×${u.clock}, düşman ×${u.enemy}), kahraman tam hız (${u.heroMoved} px), 5 sn sonra biter`,
       );
     if (persona === 'mahmut')
       ok(
@@ -1060,6 +1190,27 @@ try {
       );
     if (persona === 'serkan')
       ok(u.killed >= 6 && u.ptCleared, `serkan: toplayıp patlatır (${u.killed}/8 devrildi)`);
+    if (persona === 'hale')
+      ok(
+        u.deleted && u.muted && u.delayed >= 0.99 && u.noFill && u.ended,
+        `hale: bildirimler silindi, kalanlar sustu, boss +${u.delayed} sn ertelendi, çubuk dolmadı`,
+      );
+    if (persona === 'huseyin')
+      ok(
+        u.chained && u.noStun && u.bossMarked && u.markHit >= 1.1 && u.ended,
+        `huseyin: zincir + işaret (vuruş ×${u.markHit}), yavaşlatma yok, boss işaret payı tavanda (${u.bossCapU})`,
+      );
+    if (persona === 'erhan')
+      ok(u.cleared && u.pushed && u.ended, `erhan: rüzgâr mermileri sildi, sıradanları itti`);
+    if (persona === 'mehmet')
+      ok(u.decoys === 3 && u.lured && u.ended, `mehmet: 3 kopya düşmanı çekti, bitişte patladı`);
+    if (persona === 'timur')
+      ok(u.clock <= 0.15 && u.cut, `timur: dururken saat ×${u.clock}, yürüyünce erken biter`);
+    if (persona === 'nuri')
+      ok(
+        u.allies === 10 && u.noBan && u.weaponsSkip && u.left && u.noFill,
+        `nuri: ${u.allies} düşman tarafa geçti (kıdemli/boss geçmez), silah vurmaz, bitişte gider, çubuk dolmaz`,
+      );
   }
 
   // --- Dilim 6: meta döngü ---

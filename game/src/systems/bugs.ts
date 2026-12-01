@@ -46,7 +46,7 @@ export function bugsPre(s: GameScene, dt: number) {
   if (n && s.ultiShield <= 0) {
     const d = 2 * n * dt * p.dtk;
     p.hp -= d;
-    s.ultiBar?.onHurt(d);
+    s.ultiBar?.onTouch(d); // sürekli (adım başı): tavan saniye başına
     s.killer = 'kene';
   }
 }

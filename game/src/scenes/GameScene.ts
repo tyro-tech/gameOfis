@@ -87,8 +87,18 @@ import {
   type EnemyBullet,
   drawBossTells,
 } from '../systems/bosses';
-import { FULL_HOOK, UltiBar, autoDecide, num, ultiDef, ultiText } from '../systems/ulti';
-import { fireUlti, ultiMagnet, ultiReady, ultiSlow, ultiStep } from '../systems/ulti-fx';
+import { FULL_HOOK, UltiBar, autoDecide, markBonus, num, ultiDef, ultiText } from '../systems/ulti';
+import {
+  decoyTarget,
+  decoyTouch,
+  drawUlti,
+  fireUlti,
+  ultiMagnet,
+  ultiReady,
+  ultiSlow,
+  ultiStep,
+  type UltiState,
+} from '../systems/ulti-fx';
 import { Access } from '../ui/access';
 
 /**
@@ -191,6 +201,12 @@ export interface Enemy {
   segs?: Enemy[];
   seg?: boolean;
   head?: Enemy;
+  // ---- ulti alanları (systems/ulti-fx.ts, B dalgası) ----
+  /** Hüseyin: işaret bitişi (rt); işaretliyken aldığı hasar artar */
+  mark?: number;
+  /** Nuri: tarafa geçti (silahlar vurmaz, kahramana dokunmaz) ve yürüdüğü hedef */
+  ally?: boolean;
+  allyTo?: Enemy | null;
 }
 export interface Player {
   x: number;
@@ -414,6 +430,8 @@ export class GameScene extends Phaser.Scene {
   ultiShield = 0;
   /** Serkan ultisi: toplama noktası */
   ultiPt: { x: number; y: number } | null = null;
+  /** B dalgası ultilerinin geçici durumu (Erhan rüzgârı, Mehmet kopyaları, Timur hızı, Nuri'nin tarafı) */
+  ultiSt: UltiState = { t: 0 };
   /** otomatik ulti boss girişinden sonra bekler (sn) */
   ultiWait = 0;
   /** otomatik ulti zorlaması (bot/test: true/false); null = Ayarlar'daki "Otomatik ulti" */
@@ -606,6 +624,7 @@ export class GameScene extends Phaser.Scene {
           : null;
       this.ultiShield = 0;
       this.ultiPt = null;
+      this.ultiSt = { t: 0 };
       this.ultiWait = 0;
       this.ultiAuto = null;
       this.ultiZone = null;
@@ -1104,7 +1123,7 @@ export class GameScene extends Phaser.Scene {
         const arr = this.grid.get(gk(a, b));
         if (!arr) continue;
         for (const e of arr) {
-          if (e.dead) continue;
+          if (e.dead || e.ally) continue;
           const q = R + e.r;
           if ((e.x - x) ** 2 + (e.y - 6 - y) ** 2 < q * q) fn(e);
         }
@@ -1137,14 +1156,15 @@ export class GameScene extends Phaser.Scene {
   nearest(x: number, y: number, n: number, maxD: number) {
     const boss = this.bossNear(x, y, maxD),
       out = this.en
-        .filter((e) => e !== boss && !e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD)
+        .filter((e) => e !== boss && !e.dead && !e.ally && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD)
         .sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2));
     if (boss) out.unshift(boss);
     return out.slice(0, n);
   }
   /** Prototipteki hitEnemy: rastgele ±%10, Torpilli zırhı (sersemken yok), geri itme, hasar yazısı, istatistik. */
   hit(e: Enemy, dmg: number, kx: number, ky: number, wid: string, quiet = false) {
-    if (e.dead) return;
+    if (e.dead || e.ally) return; // Nuri'nin tarafına geçenlere silah işlemez
+
     // Bedo aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık olur
     if (e.type === 'bedo' && wid) {
       // boss alanları spawn'da kurulur; yine de boss bayrağı olmadan doğan Bedo'da çökmesin
@@ -1170,6 +1190,9 @@ export class GameScene extends Phaser.Scene {
       d *= armor;
       if (this.rng.next() < 0.05) this.floatText(e.x, e.y - 30, 'TORPİL', '#e6b422');
     }
+    // Hüseyin'in işareti: +%25; boss'ta ek pay ulti başına %8 tavanına sayılır (UltiBar.bossShare)
+    const mb = markBonus(e.mark, this.rt, num(ultiDef('huseyin'), 'mark', 0.25));
+    if (mb > 0) d += e.boss && !e.seg ? (this.ultiBar?.bossShare(e, e.maxhp, d * mb) ?? 0) : d * mb;
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.08;
@@ -1197,8 +1220,11 @@ export class GameScene extends Phaser.Scene {
   floatText(x: number, y: number, v: string, color = '#fff', s = 1) {
     if (this.floats.length < 60) this.floats.push({ x, y, v, t: 0.7, c: color, s });
   }
-  /** silent: ödülsüz kaybolma (fırtına maili ekrandan çıktı vb.). */
-  kill(e: Enemy, silent = false) {
+  /**
+   * silent: ödülsüz kaybolma (fırtına maili ekrandan çıktı vb.). noCharge: ödül (xp) var ama ulti çubuğu dolmaz
+   * (Hale'nin sildikleri, Nuri'nin toplantıdan çıkanları).
+   */
+  kill(e: Enemy, silent = false, noCharge = false) {
     if (e.dead) return;
     e.dead = true;
     if (silent) {
@@ -1208,7 +1234,9 @@ export class GameScene extends Phaser.Scene {
     this.p.kills++;
     perkKill(this);
     // ulti: devirme xp'yle tartılır (kayan pencere tavanı), boss devrilince +15
-    if (e.boss && !e.seg) this.ultiBar?.onBossKill();
+    if (noCharge) {
+      /* ulti kaynaklı: çubuk dolmaz */
+    } else if (e.boss && !e.seg) this.ultiBar?.onBossKill();
     else this.ultiBar?.onKill(e.xp);
     // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma)
     this.addFx({ k: 'pop', x: e.x, y: e.y - (e.boss ? 14 : 8), R: e.boss ? 34 : 12, T: e.boss ? 0.5 : 0.28 });
@@ -1647,6 +1675,20 @@ export class GameScene extends Phaser.Scene {
             }
           }
         }
+        // ulti: Nuri'nin tarafına geçenler kendi hedefine (yoksa Nuri'nin yanına), Mehmet'in kopyaları hedef çeker
+        if (e.ally) {
+          const t = e.allyTo;
+          if (t && !t.dead) {
+            tx = t.x;
+            ty = t.y;
+          }
+        } else if (!e.follow && !D.collect && e.stolen === undefined) {
+          const q = decoyTarget(this, e);
+          if (q) {
+            tx = q.x;
+            ty = q.y;
+          }
+        }
         let dx = tx - e.x,
           dy = ty - e.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -1688,6 +1730,7 @@ export class GameScene extends Phaser.Scene {
           this.enemySay(e, 'Biz bu işi böyle yapıyoruz.');
         }
       }
+      if (e.ally) continue; // Nuri'nin tarafında: dokunmaz, yapışmaz, dondurmaz
       if (cd < e.r + 6 && D.bug === 'kene') tryLatch(this, e);
       // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
       const muted =
@@ -1709,9 +1752,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.kAura = kAura;
     if (touch > 0 && this.ultiShield <= 0) {
-      const d = touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this);
+      const d = touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this) * decoyTouch(this); // Mehmet: ×0,25
       p.hp -= d;
-      this.ultiBar?.onHurt(d);
+      this.ultiBar?.onTouch(d); // adım başı: tavan saniye başına
       Audio.sfx('hurt');
       Haptic.hurt();
       p.hurt = 0.12;
@@ -1877,7 +1920,10 @@ export class GameScene extends Phaser.Scene {
       .setPosition(Math.round(p.x), Math.round(p.y))
       .setFlipX(p.face < 0)
       .setDepth(p.y)
-      .setAlpha(p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1);
+      .setAlpha(
+        (p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1) *
+          (this.ultiSt.decoys ? num(ultiDef('mehmet'), 'alpha', 0.35) : 1), // Mehmet'in ultisi: görünmez
+      );
     this.drawFx();
     this.drawLights();
     if (this.tut) drawBus(this, this.tut);
@@ -2058,6 +2104,7 @@ export class GameScene extends Phaser.Scene {
         f.img?.setPosition(Math.round(ex), Math.round(f.y)).setAlpha(a);
       }
     }
+    drawUlti(this, g); // Erhan'ın rüzgârı, Hüseyin'in işaretleri, Nuri'nin tarafı (aktif ultide)
   }
 
   /**
@@ -2232,14 +2279,28 @@ export class GameScene extends Phaser.Scene {
     const p = this.p,
       U = this.ultiBar!,
       r2 = ULTI.auto.r ** 2;
-    let near = 0;
-    for (const e of this.en) if (!e.dead && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < r2) near++;
+    const u = ultiDef(this.persona),
+      rR = num(u, 'r', ULTI.auto.r) ** 2;
+    let near = 0,
+      nearR = 0,
+      notify = 0;
+    for (const e of this.en) {
+      if (e.dead) continue;
+      const d2 = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+      if (d2 < r2) near++;
+      if (d2 < rR && !e.boss) nearR++;
+      if (this.persona === 'hale' && NOTIFY.has(e.type) && this.onScreen(e)) notify++;
+    }
     return autoDecide(this.persona, {
       near,
       boss: this.bosses.some((b) => !b.dead && !b.seg && this.onScreen(b)),
       hp: p.hp / p.maxHp,
       fullFor: U.fullFor,
-      loss: U.loss(num(ultiDef(this.persona), 'window', 5)) / p.maxHp,
+      loss: U.loss(num(u, 'window', 5)) / p.maxHp,
+      notify,
+      nearR,
+      bullets: this.persona === 'erhan' ? this.ebul.filter((b) => !b.dead && this.onScreen(b)).length : 0,
+      moving: p.moving,
     });
   }
   /** Düğme (pointerdown) ve E tuşu: 150 ms debounce; hazır değilse yalnız geri bildirim (UIScene titretir). */
@@ -2275,7 +2336,7 @@ export class GameScene extends Phaser.Scene {
    * Silah çarpanı, kritik ve zırh işlemez (oran zaten dalgayla ölçekli).
    */
   ultiHit(e: Enemy, frac: number, bossFrac: number) {
-    if (e.dead) return;
+    if (e.dead || e.ally) return;
     const boss = e.boss && !e.seg,
       d = boss ? (this.ultiBar?.bossShare(e, e.maxhp, e.maxhp * bossFrac) ?? 0) : e.maxhp * frac;
     if (d <= 0) return;

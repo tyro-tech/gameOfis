@@ -141,12 +141,13 @@ describe('fireUlti genel', () => {
 });
 
 describe('Pınar (dünya yavaşlatma)', () => {
-  it('yalnız aktifken yavaşlatır: düşman ×0,35, boss ×0,6; bitince null', () => {
-    const s = scene('pinar');
+  it('yalnız aktifken yavaşlatır: düşman × slow, boss × bossSlow (ulti.json); bitince null', () => {
+    const s = scene('pinar'),
+      P = ULTI.persona.pinar!;
     expect(ultiSlow(as(s))).toBeNull();
     fireUlti(as(s));
-    expect(ultiSlow(as(s))).toEqual({ e: 0.35, b: 0.6 });
-    run(s, 4.2);
+    expect(ultiSlow(as(s))).toEqual({ e: P.slow, b: P.bossSlow });
+    run(s, P.dur + 0.2);
     expect(ultiSlow(as(s))).toBeNull();
   });
   it('ağır çekimde (frozen) süre donar, yavaşlatma sürer; çözülünce kalan süreden devam', () => {
@@ -295,7 +296,7 @@ describe('Serkan (toplama + patlama)', () => {
     run(s, 1.1);
     expect(Math.abs(e.x - 60)).toBeLessThan(2);
   });
-  it('patlama: R=70 içindeki boss ≤ %5, sıradan %70; sonra ultiPt temizlenir', () => {
+  it('patlama: R=70 içindeki boss ≤ %5, sıradan maxHp × dmg (ulti.json); sonra ultiPt temizlenir', () => {
     const s = scene('serkan'),
       boss = mk(60, 0, { boss: true, maxhp: 1000, hp: 1000, r: 20 }),
       n = mk(70, 0),
@@ -306,18 +307,18 @@ describe('Serkan (toplama + patlama)', () => {
     expect(s.ultiPt).toBeNull();
     expect(boss.maxhp - boss.hp).toBeLessThanOrEqual(1000 * ULTI_BOSS_CAP + 1e-9);
     expect(boss.maxhp - boss.hp).toBeCloseTo(50);
-    expect(n.hp).toBeCloseTo(30);
+    expect(n.hp).toBeCloseTo(100 * (1 - (ULTI.persona.serkan!.dmg as number)));
     expect(far.hp).toBe(100);
   });
   /**
    * HATA (T6 bulgusu): `UltiBar.tick` süre bitince `active = 0; v = 0` yapıp true döner; ulti-fx `end` kancasını
    * bundan SONRA çağırır. Serkan'ın patlaması `end`'de vurduğu için patlamayla devrilenler `onKill` → `add`
    * yoluyla çubuğu hemen doldurur ("aktifken dolmaz" kuralı delinir; 3+ devirme ≈ +%3,6, boss devrilirse +15).
-   * Düzelti sonrası `it.fails` → `it`.
+   * Düzeltildi (T9): `ultiStep` bitiş kancası çalışırken `UltiBar.muted`.
    */
-  it.fails('patlamayla devrilenler çubuğu doldurmamalı (ulti kendi kendini beslemez)', () => {
+  it('patlamayla devrilenler çubuğu doldurmamalı (ulti kendi kendini beslemez)', () => {
     const s = scene('serkan', { mul: 1.45 });
-    for (let i = 0; i < 40; i++) s.en.push(mk(60 + (i % 5), (i % 3) - 1, { hp: 5, maxhp: 10, xp: 5 }));
+    for (let i = 0; i < 40; i++) s.en.push(mk(60 + (i % 5), (i % 3) - 1, { hp: 3, maxhp: 10, xp: 5 }));
     fireUlti(as(s));
     // bitiş adımında dur: sonraki adımların taban dolumu sonucu bulandırmasın
     for (let i = 0; i < 100 && !s.emitted.some(([k, v]) => k === 'ulti' && v === false); i++)

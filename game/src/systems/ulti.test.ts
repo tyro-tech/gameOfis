@@ -3,14 +3,23 @@ import { ULTI } from '../data';
 import { PACE } from './meta';
 import {
   UltiBar,
+  allyPick,
   autoDecide,
+  bossDelay,
   bossHitFill,
   capBossDamage,
+  decoyPts,
   hasUlti,
   hurtFill,
   killFill,
+  markBonus,
+  nearestFirst,
+  nearestPt,
   rollbackHeal,
+  timurSlow,
   ultiText,
+  windFront,
+  windTouches,
 } from './ulti';
 
 const base = { near: 0, boss: false, hp: 1, fullFor: 0, loss: 0 };
@@ -77,11 +86,38 @@ describe('ulti çubuğu', () => {
     expect(b.v).toBe(0);
     expect(b.used).toBe(1);
   });
-  it('dolu bekleme süresi sayılır, dolu değilse sıfırlanır', () => {
+  it('bitiş kancası sırasında (muted) dolmaz', () => {
     const b = new UltiBar(1, 1, 100);
-    b.tick(2, 0);
-    b.tick(3, 0);
-    expect(b.fullFor).toBeCloseTo(5);
+    b.fire(0.1);
+    expect(b.tick(0.2, 0)).toBe(true);
+    b.muted = true;
+    expect(b.onKill(10)).toBe(0);
+    expect(b.onBossKill()).toBe(0);
+    b.muted = false;
+    expect(b.onBossKill()).toBeCloseTo(15);
+  });
+  it('sürekli temas: saniye başına en çok 6 (adım başı çağrıda da)', () => {
+    const b = new UltiBar(1, 1, 0);
+    for (let i = 0; i < 60; i++) {
+      b.onTouch(2); // 60 adımda 120 can: tavansız 36 olurdu
+      b.tick(1 / 60, 0);
+    }
+    expect(b.v).toBeLessThanOrEqual(6 + 1e-9);
+    expect(b.v).toBeGreaterThan(5.9);
+    for (let i = 0; i < 60; i++) {
+      b.onTouch(2);
+      b.tick(1 / 60, 0);
+    }
+    expect(b.v).toBeLessThanOrEqual(12 + 1e-9);
+    expect(b.loss(5)).toBeCloseTo(240); // rollback penceresi tam hasarı görür
+  });
+  it('dolu bekleme oyun saniyesiyle sayılır (8 oyun sn kuralı), dolu değilse sıfırlanır', () => {
+    const b = new UltiBar(1, 1, 100);
+    b.tick(2, 6); // kısa mesai: 2 gerçek sn = 6 oyun sn
+    expect(b.fullFor).toBeCloseTo(6);
+    b.tick(1, 3);
+    expect(b.fullFor).toBeCloseTo(9);
+    expect(autoDecide('pinar', { ...base, fullFor: b.fullFor })).toBe(true);
   });
 });
 
@@ -129,10 +165,134 @@ describe('otomatik ulti', () => {
   });
 });
 
+describe('otomatik ulti: B dalgası istisnaları', () => {
+  it('Hale: görüşte ≥ 15 bildirim (kalabalık/boss değil)', () => {
+    expect(autoDecide('hale', { ...base, near: 30, boss: true })).toBe(false);
+    expect(autoDecide('hale', { ...base, notify: 14 })).toBe(false);
+    expect(autoDecide('hale', { ...base, notify: 15 })).toBe(true);
+    expect(autoDecide('hale', { ...base, hp: 0.2 })).toBe(true);
+  });
+  it('Erhan: ≥ 6 düşman mermisi ya da standart', () => {
+    expect(autoDecide('erhan', { ...base, bullets: 5 })).toBe(false);
+    expect(autoDecide('erhan', { ...base, bullets: 6 })).toBe(true);
+    expect(autoDecide('erhan', { ...base, near: 12 })).toBe(true);
+  });
+  it('Nuri: r px içinde ≥ 8 düşman', () => {
+    expect(autoDecide('nuri', { ...base, near: 30, boss: true, nearR: 7 })).toBe(false);
+    expect(autoDecide('nuri', { ...base, nearR: 8 })).toBe(true);
+  });
+  it('Timur: yürürken hiç basmaz, dururken standart', () => {
+    expect(autoDecide('timur', { ...base, near: 20, hp: 0.1, moving: true })).toBe(false);
+    expect(autoDecide('timur', { ...base, near: 12, moving: false })).toBe(true);
+  });
+  it('Hüseyin, Mehmet: standart', () => {
+    expect(autoDecide('huseyin', { ...base, near: 12 })).toBe(true);
+    expect(autoDecide('mehmet', { ...base, boss: true })).toBe(true);
+    expect(autoDecide('mehmet', base)).toBe(false);
+  });
+});
+
+describe('B dalgası saf yardımcılar', () => {
+  it('nearestFirst: en yakından en çok n, girdi değişmez', () => {
+    const L = [
+      { x: 30, y: 0, id: 'c' },
+      { x: 10, y: 0, id: 'a' },
+      { x: 20, y: 0, id: 'b' },
+    ];
+    expect(nearestFirst(L, 0, 0, 2).map((e) => e.id)).toEqual(['a', 'b']);
+    expect(nearestFirst(L, 0, 0, 0)).toEqual([]);
+    expect(nearestFirst([], 0, 0, 5)).toEqual([]);
+    expect(L[0].id).toBe('c');
+  });
+  it('Mehmet: kopyalar kenarı 60 px eşkenar üçgen, merkez başlangıç noktası', () => {
+    const P = decoyPts(100, 50, 60);
+    expect(P).toHaveLength(3);
+    const d = (a: (typeof P)[0], b: (typeof P)[0]) => Math.hypot(a.x - b.x, a.y - b.y);
+    expect(d(P[0], P[1])).toBeCloseTo(60);
+    expect(d(P[1], P[2])).toBeCloseTo(60);
+    expect((P[0].x + P[1].x + P[2].x) / 3).toBeCloseTo(100);
+    expect((P[0].y + P[1].y + P[2].y) / 3).toBeCloseTo(50);
+    expect(nearestPt(P, 100, -100)).toBe(P[0]); // üst köşe
+    expect(nearestPt([], 0, 0)).toBeNull();
+  });
+  it('Nuri: en yüksek maxHp, boss/halka/kıdemli/ölü geçmez', () => {
+    const c = [
+      { x: 0, y: 0, type: 'zombie', maxhp: 10, boss: false },
+      { x: 0, y: 0, type: 'kidemli', maxhp: 90, boss: false },
+      { x: 0, y: 0, type: 'gm', maxhp: 1400, boss: true },
+      { x: 0, y: 0, type: 'kseg', maxhp: 55, boss: true, seg: true },
+      { x: 0, y: 0, type: 'cal', maxhp: 40, boss: false },
+      { x: 0, y: 0, type: 'torpilli', maxhp: 30, boss: false, dead: true },
+      { x: 0, y: 0, type: 'mail', maxhp: 9, boss: false },
+    ];
+    expect(allyPick(c, 2, ['kidemli']).map((e) => e.type)).toEqual(['cal', 'zombie']);
+    expect(allyPick(c, 12, ['kidemli'])).toHaveLength(3);
+    expect(ULTI.persona.nuri!.ban).toEqual(['kidemli']);
+  });
+  it('Timur: dururken dünya ×0,1 / boss ×0,4, yürürken ×0,6 / ×0,8', () => {
+    const u = ULTI.persona.timur;
+    expect(timurSlow(0, u)).toEqual({ e: 0.1, b: 0.4, still: true });
+    expect(timurSlow(4.9, u).still).toBe(true);
+    expect(timurSlow(5, u)).toEqual({ e: 0.6, b: 0.8, still: false });
+  });
+  it('UltiBar.cut: erken bitirir, bir sonraki tick bitişi bildirir', () => {
+    const b = new UltiBar(1, 1, 100);
+    b.cut(); // aktif değilken etkisiz
+    expect(b.ready).toBe(true);
+    b.fire(5);
+    b.cut();
+    expect(b.tick(0.05, 0)).toBe(true);
+    expect(b.active).toBe(0);
+    expect(b.v).toBe(0);
+  });
+  it('Erhan: süpürme arkadan öne, yanal ±R; ön çizgi geçtiği yeri siler', () => {
+    expect(windFront(0, 1, 200)).toBe(-200);
+    expect(windFront(0.5, 1, 200)).toBe(0);
+    expect(windFront(2, 1, 200)).toBe(200);
+    const w = { x: 0, y: 0, dx: 1, dy: 0, R: 200 };
+    expect(windTouches({ x: 50, y: 0 }, w, 0)).toBe(false); // henüz önde
+    expect(windTouches({ x: 50, y: 0 }, w, 60)).toBe(true);
+    expect(windTouches({ x: -150, y: 100 }, w, 0)).toBe(true);
+    expect(windTouches({ x: -150, y: 250 }, w, 0)).toBe(false); // yanda, ekran dışı
+    expect(windTouches({ x: -260, y: 0 }, w, 200)).toBe(false); // arkada, ekran dışı
+  });
+  it('Hale: boss sayaçları ertelenir, tanımsız olanlar dokunulmaz', () => {
+    const e: { st?: number; shotT?: number; aimT?: number; ringT?: number; ct?: number } = {
+      st: 2,
+      shotT: 0.5,
+    };
+    bossDelay(e, 1);
+    expect(e).toEqual({ st: 3, shotT: 1.5 });
+  });
+  it('Hüseyin: işaret süresince +%25, sonra 0', () => {
+    expect(markBonus(undefined, 10, 0.25)).toBe(0);
+    expect(markBonus(15, 10, 0.25)).toBe(0.25);
+    expect(markBonus(10, 10, 0.25)).toBe(0);
+    expect(ULTI.persona.huseyin!.mark).toBe(0.25);
+  });
+  it("boss'a etki tablodaki tavanlar içinde (%8 genel tavanın altında)", () => {
+    for (const id of ['huseyin', 'erhan', 'mehmet'] as const)
+      expect(ULTI.persona[id]!.boss as number).toBeLessThanOrEqual(ULTI.bar.bossDmgCap);
+  });
+});
+
 describe('metin onayı', () => {
-  it('A dalgası 4 persona tanımlı, B dalgası henüz yok', () => {
-    for (const id of ['pinar', 'mahmut', 'ibo', 'serkan'] as const) expect(hasUlti(id)).toBe(true);
-    for (const id of ['hale', 'timur', 'nuri'] as const) expect(hasUlti(id)).toBe(false);
+  it('on persona tanımlı (A + B dalgası), her birinin süresi var', () => {
+    for (const id of [
+      'pinar',
+      'mahmut',
+      'ibo',
+      'serkan',
+      'hale',
+      'huseyin',
+      'erhan',
+      'mehmet',
+      'timur',
+      'nuri',
+    ] as const) {
+      expect(hasUlti(id)).toBe(true);
+      expect(ULTI.persona[id]!.dur).toBeGreaterThan(0);
+    }
   });
   it('repoda onaysız metin yok: yalnız sayılar + nötr sistem metni', () => {
     expect(ULTI.approved).toBe(false); // Cenk onayı gelince metin eklenir ve true (game/CLAUDE.md)

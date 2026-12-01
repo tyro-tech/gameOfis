@@ -202,12 +202,12 @@ describe('donma koşulları (ağır çekim, aktif/pasif)', () => {
     const b = new UltiBar(1, 1, 99.9);
     b.tick(1, 10, true);
     expect(b.v).toBe(100);
-    b.tick(2, 0, true);
-    expect(b.fullFor).toBeCloseTo(1 + 2); // dolduran adım da sayılır (1 sn) + donuk 2 sn
+    b.tick(2, 2, true);
+    expect(b.fullFor).toBeCloseTo(10 + 2); // dolduran adım da sayılır (10 oyun sn) + donuk 2 oyun sn (T9: oyun sn)
   });
   it('dolu beklemesi çubuk düşünce sıfırlanır (ulti sonrası) ve dolu değilken artmaz', () => {
     const b = new UltiBar(1, 1, 100);
-    b.tick(5, 0);
+    b.tick(5, 5); // oyun sn (T9)
     expect(b.fullFor).toBe(5);
     b.fire(1);
     expect(b.fullFor).toBe(0);
