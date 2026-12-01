@@ -1,8 +1,52 @@
 {
   "approved": false,
-  "trade": { "newW": 0.6, "ownW": 1.2, "maxDistinct": 2 },
-  "mod": { "lv": 3, "offers": 3 },
-  "dept": { "w": 3, "healCap": 3 },
-  "atla": { "pay": 0.03, "max": 5 },
-  "lunch": { "t": 350, "until": 450, "bossDelay": 2, "hpMul": 1.1, "xpMul": 1.4, "xpT": 60, "pay": 0.15 }
+  "trade": {
+    "newW": 0.6,
+    "ownW": 1.2,
+    "maxDistinct": 2
+  },
+  "mod": {
+    "lv": 3,
+    "offers": 3
+  },
+  "dept": {
+    "w": 3,
+    "healCap": 3
+  },
+  "atla": {
+    "pay": 0.03,
+    "max": 5
+  },
+  "lunch": {
+    "t": 350,
+    "until": 450,
+    "bossDelay": 2,
+    "hpMul": 1.1,
+    "xpMul": 1.4,
+    "xpT": 60,
+    "pay": 0.15
+  },
+  "text": {
+    "lunch": {
+      "title": "Öğle Arası",
+      "opts": {
+        "tabldot": {
+          "name": "Tabldot",
+          "desc": "Can dolar, max can artar. Menü aynı."
+        },
+        "masa": {
+          "name": "Masa Sohbeti",
+          "desc": "Bir pasif kart seç. Gerisi dedikodu."
+        },
+        "tatli": {
+          "name": "Tatlı",
+          "desc": "Bir süre çok puan. Sonra şeker düşer."
+        },
+        "skip": {
+          "name": "Masada Yerim",
+          "desc": "Yemekhaneye inmezsin. Run primi +%15."
+        }
+      }
+    }
+  }
 }

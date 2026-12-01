@@ -92,7 +92,7 @@ export interface Weapon {
   /** HALLETTİK: "sonra bakarız" yok · BUKET: büyü süresi (sn) */
   sure?: number;
   charm?: number;
-  /** Faz 2 R10 Tadil Onayı: sv3'te iki dal (A/B), `systems/weapons.ts` okur; ad/desc yalnız Cenk onayıyla */
+  /** Faz 2 R10 Tadil Onayı: sv3'te iki dal (A/B), `systems/weapons.ts` okur; ad/desc Cenk onaylı, oyuncuya `faz2.json approved` ile çıkar */
   mods?: Record<Branch, { fx: ModFx; name?: string; desc?: string }>;
   [k: string]: unknown;
 }
@@ -138,7 +138,7 @@ export interface Passive {
 }
 /** takaslı pasif ekseni (R8) → `GameScene.recompute` alanı: dmg→dmgMul, hp→maxHp, area→areaMul, cd→cdMul, regen toplanır */
 export type TradeAxis = 'dmg' | 'hp' | 'magnet' | 'area' | 'spd' | 'cd' | 'dtk' | 'regen';
-/** takaslı pasif (R8, `pd.json` `trade`): SV başına artı ve eksi; çarpan `1 + v × sv`. Ad/desc yalnız Cenk onayıyla. */
+/** takaslı pasif (R8, `pd.json` `trade`): SV başına artı ve eksi; çarpan `1 + v × sv`. Ad/desc Cenk onaylı; oyuncuya `faz2.json approved` ile çıkar. */
 export interface TradePassive {
   icon: string;
   max: number;
@@ -185,7 +185,7 @@ export interface Upgrade {
   max: number;
   base: number;
 }
-/** Faz 2 Özlük kalemi (R11: Kapsam Dışı, Atla); `upg.json`'da `faz2: true`, ad/desc yalnız Cenk onayıyla */
+/** Faz 2 Özlük kalemi (R11: Kapsam Dışı, Atla); `upg.json`'da `faz2: true`, ad/desc Cenk onaylı, oyuncuya `faz2.json approved` ile çıkar */
 export interface F2Upgrade {
   icon: string;
   max: number;
@@ -648,6 +648,17 @@ export interface Faz2Data {
     xpMul: number;
     xpT: number;
     pay: number;
+  };
+  /**
+   * Faz 2 ekran metni (Cenk onaylı 2026-12-01, `approvals/2026-12-01-faz2-lines.md`): Öğle Arası başlığı ve kartları
+   * (`skip` = yemekhaneye inme düğmesi). Kart/kalem adları kendi verisinde (`pd.json`, `tags.json`, `wd.json mods`,
+   * `upg.json`). Hepsi yalnız `approved: true` iken oyuncuya çıkar (`systems/faz2.ts` `f2CardText`/`lunchText`).
+   */
+  text: {
+    lunch: {
+      title: string;
+      opts: Record<'tabldot' | 'masa' | 'tatli' | 'skip', { name: string; desc: string }>;
+    };
   };
 }
 export const FAZ2 = FAZ2_ as Faz2Data;
