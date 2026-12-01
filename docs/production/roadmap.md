@@ -71,11 +71,19 @@ Cenk: "Kalan raporlarda bize seviye atlatacak işleri listele ve iş planı olu�
 
 | # | İş | Kaynak | Neden | Sahibi | Maliyet | Bağımlılık | Çakışma | Bitti tanımı |
 |---|---|---|---|---|---|---|---|---|
-| R24 | **Mağazada "5 dakikalık mesai":** ilk görsel + alt başlık + promo'nun ilk 3 sn'si saat akışı | A#14 | Kısa run farklılaştırıcı ama vitrinde söylenmiyor | marketing-lead (metin + **Cenk onayı**) | S | K6 (gelir modeli), R27 | `promo/` | Mağaza ilk görseli ve alt başlık Cenk onaylı; promo ilk 3 sn saat akışı |
+| R24 | **Mağazada "5 dakikalık mesai":** ilk görsel + alt başlık + promo'nun ilk 3 sn'si saat akışı | A#14 | Kısa run farklılaştırıcı ama vitrinde söylenmiyor | marketing-lead (metin + **Cenk onayı**) | S | K6 (gelir modeli), R27 | `promo/`; Plan: `docs/production/store-plan-tr.md` (Türkiye App Store + Google Play, önce TR listeleme; ekip kararı 2026-12-01) | Mağaza ilk görseli ve alt başlık Cenk onaylı; promo ilk 3 sn saat akışı |
 | R25 | **G5: LimeZu ofis dekoru + Künye ekranı + `THIRD_PARTY_NOTICES.md`** | B-G5 | Ofis dekoru zenginleşir; credit lisans gereği zorunlu | artist (quantize, atlas), engineer (Künye) | M + ~$7 | K9 | atlas, yeni Künye ekranı; ham PNG repoya girmez (`~/OFIS-assets/`) | Yalnız quantize atlas commit'li; Künye'de tüm credit'ler; dosya var |
 | R26 | **Marka çizim denetimi:** "in" kartı, yeşil balon ve ara sahneler gerçek logoya benzemiyor mu | B-Risk (◐, "doğrulanmadı") | Kök `CLAUDE.md` §5 marka kuralı; mağaza öncesi hukuki gözden geçirmeye girdi | qa-engineer (tarama), artist (düzeltme) | XS–S | yok | `icons.ts`, `art/cutscenes.js` | Her marka göndermesi için yazılı karar (kalır/değişir); mağaza öncesi hukuki gözden geçirme listesi hazır |
 | R27 | **G7: kapsül/key art + App Store ikonu** (dış sanatçı) | B-G7 | Mağazada bütçenin en verimli yeri | artist (yönerge), dış sanatçı, marketing-lead | $150–500 | K10 | `docs/art` yönerge | 231 px altında okunur; Cenk onayı |
 | R28 | **G8: 4 kahraman spritesheet (isteğe bağlı)** | B-G8 | Ana karakterlerde premium his | dış sanatçı, artist | ~$520 | K10; R27 sonrası | atlas | Palete uygun 4 sheet; atlas değişimi kırılmaz |
+
+## 4b. Tekrarlayan işler
+
+Fazlara girmez; takvimle döner. Ekip kararı (Cenk adına, 2026-12-01): rakip takibi üç ayda bir.
+
+| # | İş | Kaynak | Sahibi | Maliyet | Takvim | Bitti tanımı |
+|---|---|---|---|---|---|---|
+| R29 | **Rakip takibi (3 ayda bir):** ofis temalı survivors-like rakiplerin yorum sayısı/puanı; yeni çıkan/duyurulan ofis-survivors oyunları; Türkiye mağazalarında benzer ad kontrolü | `docs/design/research/2026-12-01-office-humor-landscape.md` §6 Kararlar | research-analyst | XS–S | İlk 2027-03-01, sonra her 3 ayda (06-01, 09-01, 12-01) | `docs/design/research/` altında tarihli kısa güncelleme notu + research README'sine satır; değişen bir risk varsa CEO'ya bildirilir |
 
 ## 5. His paketinde devam ediyor (planlanmadı)
 
@@ -125,8 +133,9 @@ Bu satırlar B'den gelir ama His paketi oturumunda yapılıyor. Burada yalnız �
 | R26 | Marka çizim denetimi | 4 | qa-engineer | XS–S | Mağaza öncesi logo benzerliği taraması. |
 | R27 | G7 kapsül/key art + ikon | 4 | artist (+dış) | $150–500 | Mağaza vitrini. |
 | R28 | G8 4 kahraman sheet (isteğe bağlı) | 4 | dış sanatçı | ~$520 | Ana karakterler için premium çizim. |
+| R29 | Rakip takibi (3 ayda bir) | tekrarlayan | research-analyst | XS–S | İlk 2027-03-01; yorum/puan, yeni ofis-survivors, TR ad kontrolü. |
 
-**Toplam: 28 iş** (Faz 1: 6 · Faz 2: 9 · Faz 3: 8 · Faz 4: 5).
+**Toplam: 28 faz işi** (Faz 1: 6 · Faz 2: 9 · Faz 3: 8 · Faz 4: 5) + 1 tekrarlayan (R29) = 29.
 
 ## 7. Cenk'in vereceği kararlar
 

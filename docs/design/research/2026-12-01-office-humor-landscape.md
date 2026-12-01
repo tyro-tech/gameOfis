@@ -80,10 +80,17 @@ Rakipler yüksek sesli slapstick ya da açık "kapitalizm kötü" vaazı [1][2][
 
 ## 5. Açık sorular (Cenk)
 
-1. EN mağazada "Turkish office" vurgusu öne mi, yoksa evrensel "ofis" mi? (Thank Goodness örneği yerelliği destekliyor.)
-2. Alt başlık "Plaza Survivors" kalsın mı; marka taraması yaptırılsın mı?
-3. AI Ajan Bedo'yu rakipteki "AI manager"dan ayırmak için Narrative'e özel not düşelim mi?
-4. Rakip takibi: Performance Review: Survivor, Tech Survivor, Welcome Back to Work (Q1 2027) yorum sayılarını 3 ayda bir ölçelim mi?
+1. EN mağazada "Turkish office" vurgusu öne mi, yoksa evrensel "ofis" mi? (Thank Goodness örneği yerelliği destekliyor.) → karar: §6
+2. Alt başlık "Plaza Survivors" kalsın mı; marka taraması yaptırılsın mı? → karar: §6
+3. AI Ajan Bedo'yu rakipteki "AI manager"dan ayırmak için Narrative'e özel not düşelim mi? → karar: §6
+4. Rakip takibi: Performance Review: Survivor, Tech Survivor, Welcome Back to Work (Q1 2027) yorum sayılarını 3 ayda bir ölçelim mi? → karar: §6
+
+## 6. Kararlar (2026-12-01, ekip; Cenk adına)
+
+1. **Mağaza dili.** Karar: pazar Türkiye; listeleme önce Türkçe, ayırıcı nokta Türk plazası özgüllüğü + "5 dakikalık mesai"; İngilizce sonra. Gerekçe: nişte mobil dikey/Türkçe rakip yok, iyi oyun bile 76 yorumda [5]; evrensel ofis temasında kalabalık var, yerellik öne çıkarır (Thank Goodness örneği). Sahibi: marketing-lead. İzleme: `docs/production/store-plan-tr.md`.
+2. **Ad.** Karar: "OF!İŞ: Plaza Survivors" kalır; ön marka taraması (TÜRKPATENT açık sorgu + mağazalarda benzer adlar) marketing-lead'de, sonucu store-plan-tr.md'de; resmî hukuki tescil kararı Cenk'te. Gerekçe: "Office Survivor(s)" adı en az 3 projede var [8][15][16], "Plaza Survivors" tam adıyla bulunmadı; "Vampire"/"Survivaton" kaçınılır [38][39]. Sahibi: marketing-lead (tarama), Cenk (tescil). İzleme: `docs/production/store-plan-tr.md`.
+3. **Bedo ayrışması.** Karar: rakipteki "AI yönetici"den ayrışma kanon notu eklenir. Gerekçe: Performance Review: Survivor'da AI yönetici var [1]; Bedo'nun görünümü ve sözleri net ayrışmalı. Sahibi: narrative-designer. İzleme: `docs/narrative/story-bible.md`.
+4. **Rakip takibi.** Karar: üç ayda bir (yorum sayıları + yeni ofis-survivors çıkışları: Performance Review: Survivor, Tech Survivor, Welcome Back to Work). Gerekçe: tür hızlı kalabalıklaşıyor, öne çıkmak zor [41]. Sahibi: research-analyst. İzleme: `docs/production/roadmap.md` tekrarlayan iş.
 
 ## Kaynakça
 

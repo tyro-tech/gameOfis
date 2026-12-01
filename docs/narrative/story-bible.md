@@ -42,6 +42,17 @@ Açılacak personalar: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet
 
 Yemekhane Kuyruğu, Performans Müdürü (eski Çan Eğrisi), AI Ajan Bedo, Genel Müdür, Son Dakika Müdürü (17:55; saati durdurur). Boss giriş sözleri `game/src/data/bossq.json`.
 
+### Bedo: ayrışma notu (kanon)
+
+Rakip haritası (`../design/research/2026-12-01-office-humor-landscape.md` §5 risk) türde başka bir "AI yönetici" düşmanı buldu. Bedo ondan şöyle ayrışır; yeni Bedo içeriği bu maddelere uyar.
+
+- **Rol: patron değil, yeni çalışan.** Bedo "yeni dijital çalışan" olarak gelir (1. hafta), İK duyurusuyla ekip yöneticisi olur (2. hafta), her toplantıya girer (3. hafta). Yöneticiliği kendi hamlesi değil, kurumun kararı: "Terfi bazen çalışana gelir. Bazen çalışanın yerini alana." (`mid.json` `bedo_w2`).
+- **Korkulan şey "patron" değil, devralma.** Bedo bağırmaz, kovmaz; işini sessizce, gece, sen sormadan yapar. Tehdit verimlilik: "Dünkü işinizi gece bitirdim." (`bossq.json`). Kovma ve yerine koyma kararını hep kurum verir: "Murat Bey'in yerine Bedo'yu aldık." (`twists.json`).
+- **Mizah ekseni: sistemin hicvi.** Hedef İK duyurusu, dijital dönüşüm sunumu, verimlilik raporu, takvim, onay zinciri; Bedo bunların en çalışkan aynası. Rakipteki "AI işini alıyor, kapitalizm kötü" vaazı yok; felaket deadpan küçültülür: "Dijital dönüşüm bitmek üzere. Dönüştürülecek son şey sizsiniz." (`mid.json` `bedo_w3`).
+- **Görünüm: insansı android, ekran değil.** İnsan bedeni, lacivert takım, mavi kurumsal kravat, yakada konuşma balonu rozeti; kafa açıkça makine (metal kafatası, panel ek yerleri, camgöbeği göz bandı, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun). Yürür. Monitör/ekran kafa, hologram yönetici, yüzen küre, kırmızı tek göz, sunucu dolabı gövde kullanılmaz; film/çizgi roman robotuna benzetilmez.
+- **Ses: kibar, "siz"li, kurumsal neşeli, nokta ile biten.** Ünlemle tanışır ("Merhaba! Ben Bedo, bu departmanın yeni dijital çalışanıyım."), sonra her şeyi veri ve verim diliyle söyler: "Sizi anlıyorum. Yani, veri olarak." (`say.json`). Tehdidi özellik diye sunar: "Ben yorulmam. Bu bir özellik, tehdit değil." Asla: bağırmak, "bip bop" robot konuşması, kötü adam monoloğu, "insanlığı yok edeceğim", argo.
+- **Kaçınılacaklar.** "AI yöneticin seni kovuyor" ve "robot patron mesai saydırıyor" türü tükenmiş espri; kıyamet/isyan eden makine; `bot` düşmanının Terminatör kalıbını ("Geri döneceğim.") Bedo'ya taşımak; gerçek AI ürünü, şirket ya da asistan adı; Bedo'yu tanınır bir gerçek yöneticiye benzetmek.
+
 ## Hikâye yayı (3 hafta)
 
 - 1. hafta: ilk karşılaşmalar; Bedo, Performans, Kuyruk ve GM sahneleri tam hâliyle, sonraki günlerde kısa "tekrar" sürümü.
