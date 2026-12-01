@@ -124,16 +124,211 @@ function nose(p: Pix, dark: string) {
   ]);
 }
 
+/** Pınar'ın kapak görünümü: kulakta pembe telefon (varsayılan), pembe kafaüstü kulaklık, ekrana bakan telefon. */
+export type PinarLook = 'phone' | 'headphones' | 'screen';
+export interface PinarOpt {
+  sip?: boolean;
+  level?: number;
+  look?: PinarLook;
+}
+
 /**
- * Pınar. `sip`: latte ağzında (açılış ekranı animasyonu, tools/make-icons.mjs), `level`: bardaktaki kahve (0–1).
+ * Sağ kol kalkık: omuzdan dirseğe (kadraj dışı, sağ alt), oradan bileğe; ceketle aynı ton, yumuşak bölge (iç çizgi
+ * yok). (dx, dy): bilek ucunun kayması (dirsek yerinde kalır).
  */
-function pinar(o: { sip?: boolean; level?: number } = {}) {
+function raisedArm(p: Pix, dx = 0, dy = 0) {
+  const arm = p.region(BLAZER, { soft: true });
+  p.poly(arm, [
+    [50, 52],
+    [58, 56],
+    [64, 60],
+    [64, 72],
+    [60, 72],
+    [58, 62],
+  ]); // üst kol (omuz → dirsek)
+  p.poly(arm, [
+    [50 + dx, 40 + dy],
+    [57 + dx, 38 + dy],
+    [64, 54],
+    [64, 64],
+    [57, 61],
+  ]); // ön kol (dirsek → bilek)
+  p.line('#b49e7c', 51 + dx, 42 + dy, 56, 58); // ön kolun iç gölgesi
+  p.poly(p.region(TOP, { flat: true }), [
+    [50 + dx, 38 + dy],
+    [56 + dx, 36 + dy],
+    [57 + dx, 38 + dy],
+    [50 + dx, 40 + dy],
+  ]); // gömlek manşeti
+}
+/** Kulak hizasında el: dört parmak dışta (boğumlar sağda), el sırtı, bilek; (dx, dy) kayma. */
+function earHand(p: Pix, dx = 0, dy = 0) {
+  const hand = p.region(SKIN_W, { flat: true });
+  const R = (x: number, y: number, w: number, h: number) => p.rect(hand, x + dx, y + dy, w, h);
+  R(50, 23, 4, 3);
+  R(50, 26, 5, 3);
+  R(50, 29, 5, 3);
+  R(50, 32, 4, 2);
+  R(51, 32, 6, 5); // el sırtı
+  R(51, 36, 5, 2); // bilek
+  const L = (x0: number, y: number, x1: number) => p.line('#c27a5c', x0 + dx, y + dy, x1 + dx, y + dy);
+  L(51, 26, 53);
+  L(51, 29, 54);
+  L(51, 32, 53); // parmak araları
+  p.dots('#ffd9bd', [
+    [51 + dx, 23 + dy],
+    [51 + dx, 24 + dy],
+  ]); // ışık (sol üst)
+  p.dots('#c27a5c', [
+    [55 + dx, 33 + dy],
+    [55 + dx, 34 + dy],
+    [55 + dx, 35 + dy],
+  ]); // gölge
+}
+/**
+ * Kulakta pembe telefon, sağ elde (Cenk 2026-12-02): hoparlör kulakta (üst uç kulağın biraz üstünde), alt uç
+ * ağız-çene hizasına iner; parmaklar telefonun dışını sarar, başparmak önde, el yanak/çene yanında.
+ */
+function phoneAtEar(p: Pix) {
+  const dx = -2,
+    dy = 6;
+  raisedArm(p, dx, dy);
+  const phone = p.region(PINK);
+  p.poly(phone, [
+    [46, 22],
+    [51, 23],
+    [46, 42],
+    [41, 41],
+  ]); // eğik: üstü kulakta, altı ağza doğru
+  p.line('#ffd0e2', 46, 24, 44, 32); // kenar parıltısı (sol üst ışık)
+  earHand(p, dx, dy);
+  // başparmak telefonun önünde, ucu yukarı (düz pikseller: pembe üstünde temiz okunur)
+  const T = (pts: [number, number][]) => pts.map(([x, y]) => [x + dx, y + dy] as [number, number]);
+  p.dots(
+    '#ffd9bd',
+    T([
+      [46, 28],
+      [46, 29],
+    ]),
+  )
+    .dots(
+      '#f0b48e',
+      T([
+        [47, 28],
+        [47, 29],
+        [46, 30],
+        [47, 30],
+        [46, 31],
+        [47, 31],
+      ]),
+    )
+    .dots(
+      '#c27a5c',
+      T([
+        [48, 29],
+        [48, 30],
+        [48, 31],
+        [46, 32],
+        [47, 32],
+      ]),
+    );
+}
+/** Pembe kafaüstü kulaklık: bant topuzun önünden geçer, iki büyük yastık; sağ el yastığa dokunur. */
+function headphones(p: Pix) {
+  // eller serbest: kulaklık takılıyken ele gerek yok (Cenk 2026-12-02); bant kalın
+  const band = p.region(PINK);
+  p.shape(band, (x, y) => {
+    const d = ((x - 32) / 15.5) ** 2 + ((y - 25) / 17.5) ** 2;
+    return d <= 1 && d >= 0.7 && y < 27;
+  });
+  p.line('#ffd0e2', 22, 11, 27, 9); // bant parıltısı (sol üst)
+  for (const cx of [17, 47]) {
+    const cup = p.region(PINK);
+    p.ellipse(cup, cx, 29, 4, 6);
+    const pad = p.region(['#5a2a3e', '#8e3a5a', '#b04a72', '#d26a90'], { flat: true });
+    p.rect(pad, cx + (cx < 32 ? 2 : -3), 25, 1, 9); // yastığın yüze bakan kenarı
+  }
+  p.dots('#ffd0e2', [
+    [15, 25],
+    [15, 26],
+    [45, 25],
+    [45, 26],
+  ]); // yastık parıltısı
+}
+/** Telefona bakıyor: göğüs hizasında, ekran ona dönük; ekran ışığı çeneye vurur. */
+function phoneScreen(p: Pix) {
+  const arm = p.region(BLAZER, { soft: true });
+  p.poly(arm, [
+    [50, 52],
+    [58, 56],
+    [64, 60],
+    [64, 72],
+    [56, 72],
+  ]); // üst kol
+  p.poly(arm, [
+    [43, 60],
+    [48, 53],
+    [64, 57],
+    [64, 70],
+    [55, 66],
+  ]); // ön kol (dirsekten göğse, kalın)
+  p.line('#b49e7c', 47, 61, 60, 66); // ön kolun alt gölgesi
+  p.poly(p.region(TOP, { flat: true }), [
+    [42, 58],
+    [47, 52],
+    [49, 53],
+    [44, 60],
+  ]); // manşet
+  const phone = p.region(PINK);
+  p.poly(phone, [
+    [31, 46],
+    [46, 44],
+    [47, 55],
+    [32, 57],
+  ]); // arkası bize dönük, hafif eğik
+  p.dots(INK, [
+    [43, 47],
+    [44, 47],
+  ]); // arka kamera
+  p.line('#8ff4ff', 31, 45, 46, 43).line('#e8fdff', 33, 44, 44, 43); // ekranın üst kenarından taşan ışık
+  const hand = p.region(SKIN_W, { flat: true });
+  p.rect(hand, 38, 54, 9, 4).rect(hand, 44, 52, 4, 3); // avuç telefonun altını taşır
+  p.line('#c27a5c', 40, 56, 45, 56);
+  p.dots('#ffd9bd', [
+    [38, 54],
+    [39, 54],
+  ]);
+  p.dots('#f0b48e', [
+    [46, 44],
+    [46, 45],
+    [47, 45],
+  ]); // başparmak ucu üst kenarda
+  // ekran ışığı çeneye ve burnun altına
+  p.dots('#d8f4f0', [
+    [28, 42],
+    [29, 43],
+    [30, 44],
+    [31, 44],
+    [32, 44],
+    [33, 44],
+    [34, 44],
+    [35, 43],
+    [36, 42],
+  ]);
+}
+
+/**
+ * Pınar. `sip`: latte ağzında (açılış ekranı animasyonu, tools/make-icons.mjs), `level`: bardaktaki kahve (0–1),
+ * `look`: görünüm (varsayılan kafaüstü pembe kulaklık, Cenk 2026-12-02; 'phone' / 'screen' alternatif).
+ */
+function pinar(o: PinarOpt = {}) {
+  const look = o.look ?? 'headphones';
   const p = new Pix(HERO_W, HERO_H);
   // uzun siyah saç arkada (omuzlara)
   const back = p.region(HAIR);
   p.ellipse(back, 32, 25, 16, 18);
   p.rect(back, 16, 26, 6, 22);
-  p.rect(back, 42, 26, 6, 18);
+  p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
   torso(p, BLAZER);
   const top = p.region(TOP);
   p.poly(top, [
@@ -168,7 +363,7 @@ function pinar(o: { sip?: boolean; level?: number } = {}) {
     [35, 9],
     [36, 9],
   ]);
-  const glint = eyes(p, '#3a2a24', '#1d1a22');
+  const glint = eyes(p, '#3a2a24', '#1d1a22', look === 'screen' && !o.sip); // ekrana bakarken göz kapağı iner
   nose(p, '#c27a5c');
   p.dots('#f2908a', [
     [23, 34],
@@ -182,19 +377,14 @@ function pinar(o: { sip?: boolean; level?: number } = {}) {
       [31, 39],
     ]); // pipeti çeken dudak
   else p.line('#c0645a', 30, 39, 34, 39).dot(35, 38, '#c0645a'); // hafif gülümseme
-  p.dots('#ffffff', [
-    [17, 31],
-    [17, 32],
-  ]); // kulakta kulaklık
-  // pembe telefon yüzün yanında (sağ el)
-  const hand = p.region(SKIN_W);
-  p.ellipse(hand, 51, 41, 4, 4.5);
-  const phone = p.region(PINK);
-  p.rect(phone, 48, 25, 7, 14);
-  p.dots(INK, [
-    [50, 27],
-    [52, 27],
-  ]);
+  if (look !== 'headphones')
+    p.dots('#ffffff', [
+      [17, 31],
+      [17, 32],
+    ]); // kulakta kulaklık
+  if (look === 'headphones') headphones(p);
+  else if (look === 'screen') phoneScreen(p);
+  else phoneAtEar(p);
   // ice latte (sol el, önde): şeffaf plastik bardak, kapak, yeşil pipet, espresso / buz / süt.
   // İçerken bardak ağız hizasına kalkar (dx, dy), pipet dudağa uzanır; kahve seviyesi üstten azalır.
   const dx = o.sip ? 6 : 0,
@@ -1171,8 +1361,8 @@ const MAKERS: Record<PersonaId, () => { pix: Pix; glint: [number, number][] }> =
   nuri,
 };
 
-/** Kahraman büstü: tuval + göz parıltı pikselleri. `opt` yalnız Pınar'da (latte içme kareleri). */
-export function heroBust(id: PersonaId, opt?: { sip?: boolean; level?: number }) {
+/** Kahraman büstü: tuval + göz parıltı pikselleri. `opt` yalnız Pınar'da (latte içme kareleri, kapak görünümü). */
+export function heroBust(id: PersonaId, opt?: PinarOpt) {
   const b = id === 'pinar' ? pinar(opt) : MAKERS[id]();
   return { canvas: b.pix.render(HERO_COL[id]), eyes: b.glint };
 }

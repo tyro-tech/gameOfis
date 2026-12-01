@@ -69,15 +69,54 @@
         opacity: 0;
       }
       #boot .cover {
-        /* ikon 512 px: ekrana sığan en büyük kare (genişlik ya da yüksekliğin %58'i) */
+        /* ikon 512 px: ekrana sığan en büyük kare (genişlik ya da yüksekliğin %58'i).
+           Katmanlar (tools/make-icons.mjs, Cenk 2026-12-02): arkada Pınar lattesini içer (6 kare şerit),
+           önde "OF!" balonu; sonda "OF!" küçülüp söner, "OF!İŞ" zıplayarak gelir. */
+        position: relative;
         width: min(88vw, 58vh, 512px);
         aspect-ratio: 1;
-        background: url('./icons/icon-512.png') center / contain no-repeat;
+        background: url('./icons/cover-sip.png') 0 0 / 600% 100% no-repeat;
         image-rendering: pixelated;
         box-shadow:
           0 0 0 5px #15171c,
           12px 12px 0 5px #15171c;
-        animation: boot-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+        animation:
+          boot-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+          boot-sip 1.2s steps(5) 0.35s forwards;
+      }
+      #boot .cover::before,
+      #boot .cover::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('./icons/cover-bubble-of.png') center / contain no-repeat;
+        image-rendering: pixelated;
+        transform-origin: 81% 14%;
+        animation: bub-out 0.16s ease-in 1.7s forwards;
+      }
+      #boot .cover::after {
+        background-image: url('./icons/cover-bubble-ofis.png');
+        transform-origin: 72% 14%;
+        opacity: 0;
+        transform: scale(0.6);
+        animation: bub-in 0.34s cubic-bezier(0.2, 1.6, 0.4, 1) 1.84s forwards;
+      }
+      @keyframes boot-sip {
+        to {
+          background-position: 100% 0;
+        }
+      }
+      @keyframes bub-out {
+        to {
+          opacity: 0;
+          transform: scale(0.7);
+        }
+      }
+      @keyframes bub-in {
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
       }
       #boot b {
         /* "OF!" büyüyerek uzar: OF!İŞ → OFF!İŞ → … (aşağıdaki küçük betik) */
@@ -138,6 +177,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #boot .cover,
+        #boot .cover::before,
+        #boot .cover::after,
         #boot .bar span {
           animation: none;
         }
@@ -151,7 +192,7 @@
     <div id="game"></div>
     <!-- logo burada yok: ilk kez TitleScene intro'sunda çakılır -->
     <div id="boot">
-      <div class="cover" role="img" aria-label="OF!İŞ kapak: Ice Latte Pınar ve OF! balonu"></div>
+      <div class="cover" role="img" aria-label="OF!İŞ kapak: kulaklıklı Ice Latte Pınar ve OF! balonu"></div>
       <b id="boot-of">OF!İŞ</b>
       <i>Beyaz yaka paça hayatta kal.</i>
       <div class="bar"><span></span></div>

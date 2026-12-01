@@ -27,21 +27,21 @@ await pg.addScriptTag({ content: outputFiles[0].text });
 const res = await pg.evaluate(() => {
   const { heroBust, HERO_W, HERO_H, ptext } = window.ART;
   const N = 80; // sanat pikseli kenarı
-  /** "OF!" balonu (sol alt kuyruklu), sol üst köşesi (x, y) */
-  const bubble = (g, x, y) => {
-    const w = 31,
-      h = 17;
+  /** "OF!" balonu (sol alt kuyruklu), sol üst köşesi (x, y). `txt`/`w`/`tail`: açılışın sonundaki "OF!İŞ" balonu
+   *  (Cenk 2026-12-02) daha geniş, kuyruğu topuzun üstüne binmesin diye sağda. */
+  const bubble = (g, x, y, txt = 'OF!', w = 26, tail = 3, h = 17, ty = 4) => {
+    // w 26: "OF!" ile sıkı, sağda boş beyaz kalmasın (Cenk 2026-12-02)
     g.fillStyle = '#15171c';
     g.fillRect(x + 1, y, w - 2, h);
     g.fillRect(x, y + 1, w, h - 2);
-    g.fillRect(x + 3, y + h, 6, 2);
-    g.fillRect(x + 2, y + h + 2, 3, 2);
+    g.fillRect(x + tail, y + h, 6, 2);
+    g.fillRect(x + tail - 1, y + h + 2, 3, 2);
     g.fillStyle = '#ffffff';
     g.fillRect(x + 2, y + 1, w - 4, h - 2);
     g.fillRect(x + 1, y + 2, w - 2, h - 4);
-    g.fillRect(x + 4, y + h - 1, 4, 2);
-    g.fillRect(x + 3, y + h + 1, 1, 1);
-    ptext(g, 'OF!', x + 4, y + 4, '#d63a52', 2);
+    g.fillRect(x + tail + 1, y + h - 1, 4, 2);
+    g.fillRect(x + tail, y + h + 1, 1, 1);
+    ptext(g, txt, x + 4, y + ty, '#d63a52', 2);
   };
   const art = (withBust, opt) => {
     const c = document.createElement('canvas');
@@ -56,8 +56,8 @@ const res = await pg.evaluate(() => {
     g.fillStyle = '#ffe98a';
     for (let i = 0; i < 6; i++) g.fillRect(4 + i * 3, 6 + i * 3, 2, 1);
     if (withBust) {
-      const { canvas } = heroBust('pinar', opt);
-      g.drawImage(canvas, Math.round((N - HERO_W) / 2) - 6, N - HERO_H + 6);
+      const { canvas } = heroBust('pinar', opt); // kulaklıklı Pınar (varsayılan, Cenk 2026-12-02)
+      g.drawImage(canvas, Math.round((N - HERO_W) / 2), N - HERO_H + 6); // ortada (Cenk 2026-12-02)
     }
     return c;
   };
@@ -75,18 +75,62 @@ const res = await pg.evaluate(() => {
     return c.toDataURL('image/png');
   };
   const full = art(true);
-  bubble(full.getContext('2d'), 46, 3);
+  bubble(full.getContext('2d'), 52, 2);
+  // Açılış kapağı katmanları (index.html #boot .cover, Cenk 2026-12-02): arkada balonsuz latte içme şeridi
+  // (6 kare), önde iki saydam balon katmanı: önce "OF!", sonda yumuşak geçişle "OF!İŞ".
+  const K = Math.floor(512 / N),
+    O = Math.floor((512 - N * K) / 2);
+  const big = (src, fill) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    if (fill) {
+      g.fillStyle = '#ffd84d';
+      g.fillRect(0, 0, 512, 512);
+    }
+    g.drawImage(src, O, O, N * K, N * K);
+    return c;
+  };
+  const layer = (draw) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = N;
+    draw(c.getContext('2d'));
+    return big(c, false).toDataURL('image/png');
+  };
+  const SIP = [
+    {},
+    { sip: true, level: 0.9 },
+    { sip: true, level: 0.65 },
+    { sip: true, level: 0.4 },
+    { sip: true, level: 0.15 },
+    { level: 0.15 },
+  ];
+  const coverSip = (() => {
+    const sh = document.createElement('canvas');
+    sh.width = 512 * SIP.length;
+    sh.height = 512;
+    const g = sh.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    SIP.forEach((o, i) => g.drawImage(big(art(true, o), true), i * 512, 0));
+    return sh.toDataURL('image/png');
+  })();
+  const bubOf = layer((g) => bubble(g, 52, 2));
+  const bubOfis = layer((g) => bubble(g, 37, 0, 'OF!İŞ', 42, 30, 20, 6)); // İ noktası ve Ş çengeli balona sığsın
   // sekme ikonu: yalnızca balon, 32×32 sanat pikseli
   const fav = document.createElement('canvas');
   fav.width = fav.height = 32;
   const fg = fav.getContext('2d');
   fg.fillStyle = '#ffd84d';
   fg.fillRect(0, 0, 32, 32);
-  bubble(fg, 0, 5);
+  bubble(fg, 3, 5);
   // maskable: içerik ortadaki güvenli %80'de kalsın → %10 kenar payı
   return {
     i192: scaled(full, 192),
     i512: scaled(full, 512),
+    coverSip,
+    bubOf,
+    bubOfis,
     m512: scaled(full, 512, 0.1),
     apple: scaled(full, 180),
     ios: scaled(full, 1024),
@@ -110,7 +154,7 @@ const res = await pg.evaluate(() => {
       sg.imageSmoothingEnabled = false;
       F.forEach((o, i) => {
         const a = art(true, o);
-        bubble(a.getContext('2d'), 46, 3);
+        bubble(a.getContext('2d'), 52, 2);
         const k = Math.floor(192 / N),
           sz = N * k,
           off = Math.floor((192 - sz) / 2);
@@ -143,6 +187,10 @@ await b.close();
 const save = (name, url) => writeFileSync(resolve(out, name), Buffer.from(url.split(',')[1], 'base64'));
 save('icon-192.png', res.i192);
 save('icon-512.png', res.i512);
+// açılış kapağı katmanları (index.html #boot .cover)
+save('cover-sip.png', res.coverSip);
+save('cover-bubble-of.png', res.bubOf);
+save('cover-bubble-ofis.png', res.bubOfis);
 save('maskable-512.png', res.m512);
 save('apple-touch-icon.png', res.apple);
 save('favicon-32.png', res.fav32);
