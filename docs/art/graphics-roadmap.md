@@ -1,27 +1,116 @@
 ---
-title: Grafik yol haritası
+title: Grafik yol haritası v2
 owner: artist
-status: living
+status: draft
 updated: 2026-12-01
 ---
 
-# OF!İŞ: Grafik Yol Haritası (premium pixel art, düşük bütçe)
+# OF!İŞ: Grafik Yol Haritası v2
 
-> Tarih: 2026-11-30 · Kaynak: web araştırması (60 kaynak, sonda), repo incelemesi.
-> Hedef (Cenk): "grafik, font, texture, model ve karakter çiziminde premium, zevkli, gamer friendly".
-> Referanslar: Katana Zero (ışık/renk), Hotline Miami (afiş), Papers, Please (tema + tanıtım), Dead Cells (his/kalite), Vampire Survivors / Balatro / Brotato / Halls of Torment (tür).
+> v1: 2026-11-30 (web araştırması, 60 kaynak). v2: 2026-12-01, kod taraması (`game/src`) + Ar-Ge raporu
+> `docs/design/research/2026-12-01-feel-and-presentation.md` (§3 font tablosu, §4 bulgular) + canlıda ölçüm.
+> Hedef (Cenk): premium, zevkli, gamer friendly pixel art; düşük bütçe; iPhone'da akıcı.
 
-## 0. Özet: ne yapacağız
+**Değişmeyen kararlar (v1'den):**
+- **Tek palet:** OF!İŞ paleti `game/src/art/palette.json` (atlastan 48 renk + 22 sabit vurgu). Her paket ve AI taslağı `npm run game:palette -- giriş.png çıkış.png` ile buna indirilir. Outline `#15171c` palet dışı tek istisna.
+- **Resurrect 64 reddedildi:** açık bej/haki tonu yok; Mahmut'un gömleği ve Pınar'ın kabanı ten rengine döndü.
+- **Ölçek:** insan 40×34, dekor 16 px tabanlı ve 1×; paketlerin 32/48 px sürümleri kullanılmaz (karışık piksel yoğunluğu = ucuz görünüm).
+- **Işık:** tek yön (sol üst), gölge mor-lacivert, saf siyah yok. Shader yerine doku + tint.
+- **Renk kodu:** sarı silah/terfi · mavi pasif · pembe karaktere özel · turuncu evrim · kırmızı tehlike/boss · yeşil para/can.
+- **İnsan sanatçı** yalnız kapsül/key art + App Store ikonu (+ isteğe bağlı 4 kahraman). **AI** yalnız prop taslağı, elle temizlenir; ana karakterde yok.
+- **Rakip oyunların sanatı kopyalanmaz**; yalnız yöntem alınır. Oyun içinde gerçek marka adı/logosu yok.
 
-1. **Tek palet: OF!İŞ paleti** (`game/src/art/palette.json`): kendi atlasımızdan çıkarılan 48 renk + 22 sabit vurgu (arayüz, karakter, boss renkleri). Satın alınan/indirilen her paket ve AI taslağı `npm run game:palette -- giriş.png çıkış.png` ile bu palete indirilir. _(Resurrect 64 denendi: açık bej/haki tonu olmadığı için Mahmut'un gömleği ve Pınar'ın kabanı ten rengine döndü; vazgeçildi.)_
-2. **Tek ışık ve renk katmanı (Katana Zero yöntemi):** sahne tint'i (sabah serinliği, floresan öğle, 17:00 sonrası turuncu), additive ışık sprite'ları ve vignette overlay. Farklı kaynaklardan gelen sanatı birbirine bağlar.
-3. **Emoji yerine 16×16 pixel ikon:** Raven "Modern Office" ikon paketi ($2–3, Resurrect 64 ile çizilmiş) ve eksikleri `pixelkit.ts` ile tamamlanır.
-4. **9-slice pixel paneller:** Kenney Pixel UI (CC0) paletimize boyanır. Kartlar, menüler, mola ve Sicil aynı çerçeve dilini kullanır.
-5. **Juice:** Balatro tarzı sayan rakamlar, kart eğilme/zıplama, kamera geri tepmesi, partikül. Hit-stop zaten var.
-6. **İnsan sanatçı yalnız en yüksek getirili işe:** App Store ikonu, mağaza kapsülü/key art (Hotline Miami gibi tek güçlü illüstrasyon), istenirse 4 ana kahramanın spritesheet'i.
-7. **AI yalnız taslak ve prop varyasyonu için** (Retro Diffusion, palet kilitli), elle temizlenir; ana karakterlerde kullanılmaz.
+## 1. Durum tablosu
 
-Tahmini maliyet:
+Kanıt `game/src/` altına göredir. "Canlı" = https://tyro-tech.github.io/gameOfis/?test üzerinde ölçüldü.
+
+| # | v1 maddesi | Durum | Kanıt |
+|---|---|---|---|
+| G1 | OF!İŞ paleti + palete indirme aracı | ✅ yapıldı | `art/palette.json`, `../tools/palette.mjs` |
+| G1 | Ölümde piksel dağılması | ✅ yapıldı | `systems/shatter.ts` |
+| G2 | 18×18 ikon seti, emoji kaldırıldı | ✅ yapıldı | `ui/icons.ts:43` (`ICONS`), `:592` (`ICON_PX = 18`) |
+| G3 | 9-slice pixel çerçeveler | ✅ yapıldı | `ui/frames.ts:64` (`frame`) |
+| G4 | Saat tonu (sabah mavi, 17:00+ turuncu, boss kırmızı) | ✅ yapıldı | `scenes/UIScene.ts:136` (`mood`), `:1170` (`updateMood`) |
+| G4 | Vignette | ✅ yapıldı | `ui/frames.ts:101`, `UIScene.ts:138` |
+| G4 | Monitör ışığı (additive) | ✅ yapıldı | `systems/office.ts:178` (`BlendModes.ADD`, kodda tek yer) |
+| G4 | Sayan rakamlar | ✅ yapıldı | `UIScene.ts:1425` (`countUp`) |
+| G4 | VHS "toplantı kaydı" mola | ✅ yapıldı | `UIScene.ts:1483` |
+| Juice | Hit-stop (boss ölümü 140 ms, büyük hasar 50 ms) | ✅ yapıldı | `scenes/GameScene.ts:1128`, `:1202` |
+| Juice | Vuruş beyaz parlaması | ✅ yapıldı | `GameScene.ts:1721` (`setTintFill`) |
+| Juice | Sarsıntı, Ayarlar'dan kapanır | ✅ yapıldı | `ui/access.ts:22` (`of_shake`), `platform/screen.ts` (`shakeCss`) |
+| Juice | Kart girişinde zıplama | ✅ yapıldı | `UIScene.ts:1355` (`Back.Out`) |
+| Juice | Kart eğilme/büyüme + "ONAY" damgası | ⏳ kalan | kodda yok |
+| Juice | Ölüm kalıcılığı (yerde kalan kâğıt/leke) | ⏳ kalan | kodda yok |
+| Juice | Partikül (kâğıt, kahve damlası) | ⏳ kalan | `add.particles` hiç yok; efektler el yapımı |
+| Okunurluk | Boss ekran dışı ok + mesafe | ✅ yapıldı | `UIScene.ts:916` |
+| Okunurluk | Kahramana persona renginde 1 px dış çizgi | ❓ kalan | kodda bulunamadı; canlıda göz kontrolü **doğrulanmadı** |
+| Font | Rakam 5/S, 2/Z (Tiny5 "OF Rakam") | ✅ yapıldı | `main.ts:36` (`RAKAM = 'U+0030-003A'`) |
+| Font | ₺ işareti pixel fontta | ❌ kalan | Pixelify'da glif yok; canlıda ölçüldü: ₺ genişliği `monospace` ile aynı → sistem fontuna düşüyor. Metinler: `UIScene.ts:1715`, `:1735` |
+| G5 | LimeZu dekor + Künye + `THIRD_PARTY_NOTICES.md` | ⏳ kalan | kodda `LimeZu` yok, dosya yok |
+| G6 | BitmapText HUD | ⏳ kalan | kodda `BitmapText` yok |
+| FX | Glow (preFX/postFX), boss/evrim anı | ⏳ kalan | kodda `preFX`/`postFX` yok |
+| Işık | Silah/efekt ışığı (additive) | ⏳ kalan | yalnız monitörler additive |
+| Risk | Marka çizimleri ("in" kartı, yeşil balon) | ◐ kısmen | `icons.ts:370` ikon id'si `linkedin` ama çizim insan + ağ, logo yok; yeşil balon ve ara sahneler **doğrulanmadı** |
+| G7 | Kapsül/key art + App Store ikonu (sanatçı) | ⏳ kalan | bütçe kararı |
+| G8 | 4 kahraman spritesheet (isteğe bağlı) | ⏳ kalan | bütçe kararı |
+
+**Sayım:** 27 satır · ✅ 15 yapıldı · ◐ 1 kısmen · ⏳/❌/❓ 11 kalan.
+
+## 2. Sıradaki seviye
+
+Sıra: **Yazı 2 → Işık 2 → An 2 → G5 → G7**. Yazı 2 önde çünkü ₺ tek satırlık ve her ekranda görünüyor.
+
+| Faz | Ne | Neden | Kabul ölçütü | Maliyet | Sahibi | Mobil risk |
+|---|---|---|---|---|---|---|
+| **Yazı 2** | (a) `OF Rakam` aralığına `U+20BA` (+ `+ - %`); (b) HUD ve hasar sayıları için BitmapText (G6); (c) diyalog vurgu işaretleri: kırmızı titrek (≤ 1 px), soluk yavaş, "—" ile kesilme | ₺ şu an piksel değil; BitmapText hem keskin hem web fontundan hızlı; vurgu diyaloğa ritim katar | ₺ HUD/tutanak/dükkânda pixel; önce/sonra ekran görüntüsü; HUD sayıları BitmapText; 3 işaret Narrative örnekleriyle | S (a) · M (b) · S (c) | engineer (kod), artist (BitmapText atlası, glif çizimi) | Düşük; BitmapText metin dokusu yeniden üretimini azaltır |
+| **Işık 2** | (a) silah/efekt ışığı: latte sıçraması, faks halkası, sunum lazeri için palete indirilmiş additive doku; (b) slow-mo ve ulti renk dili (tek ton kayması); (c) 18:00 sonrası "ışıklar kapandı" modu (monitör + koridor ışığı, kahraman çevresinde ışık havuzu); (d) boss evre değişiminde kısa renk kayması | Katana Zero yöntemi: ışık farklı kaynaktan sanatı birbirine bağlar. Şu an yalnız monitörler parlıyor | Shader yok; additive sprite ekranda ≤ ~40; iPhone'da `npm run game:phone` ile FPS değişmez; önce/sonra ekran görüntüsü | M | artist (dokular, renk değerleri), engineer (bağlama) | **Orta:** additive katman fill-rate yer → doku havuzu + üst sınır |
+| **An 2** | Evrim töreni ve ulti anı: 0,5 sn slow-mo + tek kısa Glow (preFX) + Kenney Particle Pack'ten 2–3 palete indirilmiş parça (kâğıt, kıvılcım, kahve); kart eğilme + "ONAY" damgası; ölüm kalıcılığı (havuzlu, düşük alfa, üst sınırlı leke) | Evrim/terfi şu an fark edilmiyor; partikül ve glow hiç yok | Evrim anı playtestte fark ediliyor; level-up açılışında takılma yok (kök CLAUDE.md §5); **iPhone'da `game:phone` FPS ölçümü kabul şartı** | M | engineer (FX, tween, partikül), artist (parça dokuları, damga) | **Yüksek:** preFX yalnız WebGL, Canvas'ta kapalı; glow yalnız anlık, bloom yok |
+| **G5** | LimeZu ofis dekoru (16 px, quantize), Künye ekranı, `THIRD_PARTY_NOTICES.md` | Ofis dekoru zenginleşir; credit lisans gereği zorunlu | Ham PNG repoya girmez; yalnız atlas; Künye'de tüm credit'ler | M + ~$7 | artist (quantize, atlas), engineer (Künye ekranı) | Düşük (atlas tek doku) |
+| **G7** | Kapsül/key art + App Store ikonu | Mağazada bütçenin en verimli yeri | 231 px altında okunur; Cenk onayı | $150–500 | sanatçı (dış), artist (yönerge) | — |
+
+Sonra: G8 (isteğe bağlı kahraman spritesheet'i, ~$520).
+
+## 3. Font kararı önerisi
+
+Şart: `ğüşıİöçĞÜŞÖÇ` tam + gerekiyorsa `₺` (Ar-Ge cmap taraması, 2026-12-01). Hepsi OFL 1.1.
+
+| Kullanım | Font | Türkçe / ₺ | Öneri |
+|---|---|---|---|
+| Başlık, HUD harfleri | Pixelify Sans (mevcut) | tam · ₺ yok | **Kalır**; yalnız 16/24/32 px |
+| Rakamlar + **₺** | Tiny5 = "OF Rakam" (mevcut) | tam · ₺ var | **Kalır, aralığa `U+20BA` eklenir** |
+| Gövde | Rubik (mevcut) | tam | Kalır |
+| VHS mola, Bedo/sistem satırları | VT323 | tam · ₺ var | **Ekle** (Yazı 2 sonrası, isteğe bağlı) |
+| Metrobüs tabelası, dar rozet | Handjet | tam · ₺ var | Aday |
+| Boss intro kartı | Jersey 10/15 | tam · ₺ yok | Aday (₺ gerekmeyen yerde) |
+| — | Silkscreen, DotGothic16, Sixtyfour | ğ ş İ yok | **Kullanma** |
+| — | Press Start 2P | tam | Kullanma (geniş, mobilde satır sığmaz) |
+| — | Zpix, Silver, m6x11 | — | Kullanma (lisans/atıf, Türkçe doğrulanmadı) |
+
+Karar sorusu Cenk'e: VT323 eklensin mi (yeni ikinci pixel aile = biraz daha yükleme).
+
+## 4. Görsel referanslar ve neden
+
+Yöntem alınır, sanat kopyalanmaz.
+
+| Referans | Neden | Nerede |
+|---|---|---|
+| Katana Zero | Işıkla farklı kaynaklı sanatı birleştirme; vurgulu diyalog; VHS mola | Işık 2, Yazı 2 (c) |
+| Balatro | Arayüz canlılığı, sayan rakamlar, tek doku dili | An 2 (kart eğilme, damga) |
+| Papers, Please | Sınırlı palet, renk yalnız vurguda; evrak/damga dili | Genel yönerge, "ONAY" damgası |
+| Dead Cells / Vlambeer "Art of Screenshake" | Vuruş dili: donma, partikül, kalıcılık | An 2 |
+| Hotline Miami | Kapak = tek güçlü illüstrasyon | Yalnız G7 kapsül/afiş |
+
+**Yapılmayacaklar:** sürekli tam ekran bloom/CRT shader; Normal-map ışık (Light2D); otomatik ateşte kamera geri tepmesi (ulti anında tek sefer olabilir); karışık piksel yoğunluğu.
+
+## 5. Açık sorular (Cenk)
+
+1. "Işıklar kapandı" modu yalnız hikâye anı (akşam twist'i) mi, her günün 18:00 sonrası mı?
+2. VT323 ikinci pixel font olarak eklensin mi?
+3. G5 için LimeZu (~$7, credit zorunlu) alınsın mı?
+4. G7 kapsül/key art için bütçe ($150–500) ve zaman?
+5. Ulti olacaksa (Ar-Ge T2) An 2 ultiyi bekleyip birlikte mi yapılsın, evrim töreni önden mi?
+
+## Maliyet seviyeleri (v1'den)
 
 | Seviye | İçerik | Maliyet |
 |---|---|---|
@@ -29,134 +118,9 @@ Tahmini maliyet:
 | Yalın | Paketler + Aseprite + Retro Diffusion kredisi | ≈ $35 |
 | Sanatçılı | Yalın + kapsül/ikon + 4 kahraman | ≈ $700–1.100 |
 
----
+**Lisans kuralı:** paketlerin çoğu tek başına dağıtımı yasaklar; repo public → ham PNG repo dışında (`~/OFIS-assets/`), yalnız quantize edilmiş atlas commit'lenir. "Mega Office Pack" önerilmez (AI içerik maddesi muğlak). Freelance kaba fiyat: büst ~$20, kahraman spritesheet ~$130.
 
-## 1. Referans oyunlardan alınacaklar
+## Kaynakça
 
-| Oyun | Ne yapıyor | Biz nasıl uyarlarız |
-|---|---|---|
-| **Katana Zero** | Pixel art + güçlü ışık + aşırı efekt. Uyumsuz asset'leri neon ışıkla bağladı. Pause menüsü VHS. | Sahne tint'i + ışık sprite'ları. Mola ekranı "toplantı kaydı" VHS görünümü (kayıt ●, zaman damgası, tarama çizgisi). |
-| **Hotline Miami** | Kapak pixel değil: tek, güçlü, dönemsel bir illüstrasyon. | Kapsül/key art için tek bir illüstrasyon: Kartal Yuvası plazası gece, 4 kahraman, ekranlarda zombi çalışanlar. Pixel olmak zorunda değil. |
-| **Papers, Please** | Sınırlı palet, eşyalarda ~3 ton. Kasvetli zemin, renk yalnız vurgu. Bürokrasi teması. | Ofis zemini düşük doygunluk. Renk yalnız prim, tehlike, boss ve evrime. Damga/evrak dili (Sicil'de var) bütün UI'a yayılır. |
-| **Dead Cells** | Hit feedback'te dövüş oyunu dili: partikül, donma, yavaşlatma. "Önce kilit poz." | Hit-stop ve slow-mo var. Eksik: vuruş partikülleri, kamera geri tepmesi, ölüm kalıcılığı (kâğıt yığını, kahve lekesi). |
-| **Balatro** | Ücretsiz pixel font, zıplayan yazı, sayarak artan rakamlar, tutarlı CRT dokusu. | Tutanak ve mesai sonu karnesinde rakamlar sayarak artar. Kart seçiminde eğilme ve zıplama. Tek ekran dokusu (hafif tarama çizgisi overlay'i, isteğe bağlı). |
-| **Vampire Survivors** | Hazır paketle başladı (~£1.100), sonra stile kilitlendi, artist bulmakta zorlandı. | Ana karakterler bizim kalır (kodla çiziliyor, iyi). Paketler yalnız dekor, UI ve efekt için. |
-| **Vlambeer "Art of Screenshake"** | Hit pause, knockback, kamera geri tepmesi, namlu ışığı, kalıcılık. | Silah ateşlerken 1–2 px kamera geri tepmesi. Faks halkasında ışık parlaması. Düşen ticket'lar kısa süre yerde kalır. |
-
-## 2. Görsel kurallar (sanat yönergesi)
-
-- **Palet:** OF!İŞ paleti (`src/art/palette.json`, araç `tools/palette.mjs`; `--make` atlastan yeniden çıkarır). Referans olarak bakılan: [Resurrect 64](https://lospec.com/palette-list/resurrect-64).
-  - En koyu rengi `#2e222f`, şimdiki zemine (`#29233a`) yakın.
-  - Outline `#15171c` palet dışı tek istisna olarak kalır.
-  - Daha sıkı bir alternatif: Endesga 32.
-- **Ölçek:**
-  - İnsan sprite'ı 40×34 kalır. Dekor 16 px tabanlı, **1× doğal boyutta** kullanılır.
-  - Satın alınan paketlerin 32/48 px sürümleri **kullanılmaz**. Karışık piksel yoğunluğu ucuz görünümün bir numaralı sebebi.
-- **Işık:** tek yön (sol üst). Gölge rengi paletteki mor-lacivertler. Asla saf siyah.
-- **Renk kodu:**
-
-  | Renk | Anlam |
-  |---|---|
-  | Sarı | Silah / terfi |
-  | Mavi | Pasif |
-  | Pembe | Karaktere özel |
-  | Turuncu | Evrim |
-  | Kırmızı | Tehlike / boss |
-  | Yeşil | Para / can |
-
-  Bu kod HUD, kart, ikon ve efektlerde aynı kalır.
-- **Okunurluk (mobil):**
-  - Kahramana 1 px açık persona rengi dış çizgi.
-  - Düşman silüetleri rollere göre ayrışır.
-  - Boss her zaman renkli halka + ekran dışı ok.
-
-## 3. Fontlar
-
-| Kullanım | Font | Lisans | Türkçe |
-|---|---|---|---|
-| Başlık, HUD harfleri | Pixelify Sans | OFL | ✅ doğrulandı (latin + latin-ext birlikte) |
-| Rakamlar | Tiny5 ("OF Rakam", 2026-11-30) | OFL | ✅ rakamlar |
-| Gövde metni | Rubik | OFL | ✅ |
-
-- **Sonraki adım:** HUD sayıları ve hasar rakamları için sabit boyutlu **BitmapText** üret (Phaser'da pixel metnin en keskin yolu, web fontundan da hızlı).
-- **Kaçınılacak tuzaklar:**
-  - **Zpix:** ticari kullanım için $1.000.
-  - **Silver:** CC-BY, $100.000 üzeri bütçede ayrı lisans.
-  - **m6x11:** atıf zorunlu, Türkçe doğrulanmadı.
-
-## 4. Paketler (satın alma listesi)
-
-| # | Paket | Fiyat | Lisans | Ne için |
-|---|---|---|---|---|
-| 1 | [Kenney Pixel UI](https://www.kenney.nl/assets/pixel-ui-pack) | Ücretsiz | CC0 | 9-slice panel, buton, çerçeve |
-| 2 | [Raven Modern Office ikonları](https://clockworkraven.itch.io/raven-fantasy-pixel-art-rpg-icons-modern-office) | $2–3 | Ticari ✅, atıf gerekmez | Emoji yerine 16×16 ikon (Resurrect 64 ile çizilmiş) |
-| 3 | [LimeZu Modern Office](https://limezu.itch.io/modernoffice) | $2,5–5 | Ticari ✅, **credit zorunlu** | Ofis mobilyası, dekor (yalnız 16 px) |
-| 4 | [LimeZu Modern Interiors](https://limezu.itch.io/moderninteriors) | $1,5+ | Ticari ✅, **credit zorunlu** (ücretsiz demo ticari değil) | Ev (prolog), çay ocağı, metrobüs içi |
-| 5 | [Office UI Elements](https://thestarvingartificer.itch.io/office-ui-elements) | $2 | Ticari ✅ | Evrak, klasör, damga UI parçaları |
-| 6 | [Free Pixel Effects](https://store.godotengine.org/asset/cs5475/free-pixel-effects/) | Ücretsiz | CC0 | Vuruş kıvılcımı, patlama (önce kalitesine bak) |
-
-- **Önerilmeyen paket:** "Mega Office Pack". Lisansında "AI içerikte kullanım yasak" maddesi var ve bizim oyunda AI Ajan Bedo var; madde muğlak.
-- **Public repo uyarısı:** Paketlerin çoğu "tek başına dağıtım yasak" diyor. Repo public olduğu için ham PNG'ler **repoya girmez**:
-  - Ham dosyalar repo dışında (ör. `~/OFIS-assets/`) tutulur.
-  - Yalnız quantize edilmiş ve atlas'a gömülmüş hali commit'lenir.
-  - Credit'ler "Künye" ekranına ve `THIRD_PARTY_NOTICES.md`'ye yazılır.
-
-## 5. Araçlar ve iş akışı
-
-- **Çizim:** Aseprite ($19,99; kaynaktan derleyip kişisel kullanmak serbest) ya da ücretsiz Pixelorama (MIT).
-- **Palet uyumu:** `npm run game:palette -- giriş.png çıkış.png` (`game/tools/palette.mjs`). Paket PNG'sini OF!İŞ paletine indirir (outline `#15171c` korunur); ölçek elle 1× tutulur.
-- **AI:** [Retro Diffusion](https://retrodiffusion.ai/) (görsel başına $0,05–0,18, palet kilidi, çıktı sizin).
-  - Yalnız prop ve varyasyon taslağı için; elle temizlenir.
-  - Steam, oyuncunun gördüğü AI içeriğinin beyan edilmesini istiyor. Apple'da ayrı bir beyan maddesi bulunamadı.
-  - Ana karakter ve key art'ta kullanılmaz (oyuncu algısı riski).
-- **Claude / MCP:** [diivi/aseprite-mcp](https://github.com/diivi/aseprite-mcp) (MIT, ~1,1k yıldız) en olgunu, ama keyfi Lua çalıştırabiliyor; kurmadan önce kodu okunmalı. Şu an gerek yok, kodla çizim hattımız çalışıyor.
-- **Freelance:** büst ~$20; spritesheet $15 + kare başına ~$5 (küçük örneklem). Kahraman başına ~$130.
-
-## 6. Phaser tarafı
-
-| Teknik | Durum | Plan |
-|---|---|---|
-| `pixelArt` + `roundPixels` | ✅ açık | — |
-| NineSlice paneller | ❌ | Kenney panelleri, trim kapalı atlas (NineSlice trimmed frame desteklemiyor) |
-| BitmapText | ❌ | HUD ve hasar sayıları |
-| Sahne tint'i + ışık sprite'ları | ❌ | Saat dilimine göre tint, masa lambası / monitör ışığı (additive) |
-| Vignette / CRT | ❌ | Önceden çizilmiş overlay PNG (FX shader değil; mobilde ucuz) |
-| FX glow/bloom | ❌ | Yalnız boss ve evrim anında, kısa süre. Tam ekran bloom yok (iPhone kare bütçesi). |
-| Normal-map ışık (Light2D) | — | **Yapılmayacak:** kodla çizilen sprite'larda maliyetli; tint + ışık sprite'ı yeterli |
-| Partikül | kısmen | Vuruş kıvılcımı, kâğıt uçuşması, kahve damlası |
-
-## 7. Mağaza, afiş ve trailer
-
-- **Kapsül/key art:** bütçenin en verimli harcanacağı yer (Zukowski). Hotline Miami gibi tek güçlü illüstrasyon.
-  - Küçük boyutta okunmalı: 231 px altında detay gürültüye dönüşür.
-  - Pixel sürümü yalnız oyun içinde ve küçük ikonlarda.
-- **Trailer (Derek Lieu kuralları):**
-  - İlk 10–15 saniyede kanca; başta logo yok; uzun oynanış klipleri; sese önce karar ver.
-  - Ücretsiz yol: oyun içinden 30 fps kayıt (test modu, sesli kayıt yalnız montajda).
-  - Kurgu: 05:40 alarm → metrobüs → turnike → ilk boss girişi ve slow-mo → kalabalık → evrim → 18:00.
-  - Papers, Please tonu: kuru metin kartları ("Mesai 09:00'da başlar. Sen 08:59'da öldün.").
-- **App Store ikonu:** şimdiki Pınar büstü + "OF!" balonu iyi bir başlangıç. Sanatçı versiyonu kapsülle birlikte yaptırılır.
-
-## 8. Uygulama sırası
-
-| Faz | İş | Kim | Maliyet |
-|---|---|---|---|
-| G1 ✅ | OF!İŞ paleti + palete indirme aracı (`game:palette`); ölümde piksel dağılması (`systems/shatter.ts`) | kod | $0 |
-| G2 ✅ | 16×16 ikon seti kodla (`ui/icons.ts`, 39 çizim + 16 evrim), emoji kaldırıldı; özel kartta karakter portresi | kod | $0 |
-| G3 ✅ | Kodla 9-slice pixel çerçeveler (`ui/frames.ts`): düğmeler, mola/tutanak kâğıdı, dükkân; basma hissi. (VHS mola sonraya) | kod | $0 |
-| G4 ✅ | Saat tonu + vignette, monitör ışıkları (additive), sayan rakamlar, piksel dağılan ölüm, VHS "toplantı kaydı" mola. Kamera geri tepmesi bilinçli olarak yok (otomatik ateşte baş döndürür) | kod | $0 |
-| G5 | Dekor: LimeZu ofis mobilyası (16 px, quantize), credit ekranı | kod + $7 | $7 |
-| G6 | BitmapText HUD | kod | $0 |
-| G7 | Kapsül/key art + App Store ikonu | sanatçı | $150–500 |
-| G8 | (İsteğe bağlı) 4 kahraman spritesheet'i | sanatçı | ~$520 |
-
-## 9. Riskler
-
-- **Lisans:** LimeZu'da credit zorunlu ve ücretsiz demo ticari değil. Public repoya ham paket koymak yasak.
-- **Marka (Apple 5.2.1):** `polish-pass.md`'deki LinkedIn "in" logolu kart ve WhatsApp'ı andıran yeşil balon değişmeli. Adlar 2026-11-30'da değişti; çizimler hâlâ duruyor.
-- **AI:** Steam beyan istiyor; oyuncu algısı riski var. Ana karakterde kullanılmaz.
-- **Stil uyumsuzluğu:** tek palet, tek outline, 1× ölçek ve sahne tint'i şart.
-
-## Kaynaklar
-
-Vampire Survivors: wikiwand.com/en/articles/Vampire_Survivors, pcgamer.com (Castlevania sprites) · Balatro: fontsinuse.com/uses/65816, managore.itch.io/m6x11, blakecrosley.com/guides/design/balatro · Dead Cells: gamedeveloper.com (Sébastien Bénard), 80.lv/articles/interview-with-the-developers-of-dead-cells · Katana Zero: gamesbeat.com, mcvuk.com/business-news/askiisoft-katana-zero · Hotline Miami: kotaku.com (cover artist) · Papers, Please: dukope.com/devlogs/papers-please/tig-00, exhibitions.cooperhewitt.org · Halls of Torment: godotengine.org/showcase/halls-of-torment · Vlambeer: gamedeveloper.com (better action games), dkliao.itch.io (screenshake) · Paketler: kenney.nl, limezu.itch.io, clockworkraven.itch.io, thestarvingartificer.itch.io, store.godotengine.org/asset/cs5475, craftpix.net/file-licenses · Fontlar: managore.itch.io/m5x7, datagoblin.itch.io/monogram, github.com/rektdeckard/departure-mono, github.com/TakWolf, github.com/SolidZORO/zpix-pixel-font, poppyworks.itch.io/silver · Araçlar: aseprite.org/faq, github.com/orama-interactive/pixelorama, retrodiffusion.ai, pixellab.ai, github.com/diivi/aseprite-mcp, github.com/willibrandon/pixel-mcp · Phaser: docs.phaser.io (nineslice, fx, light), developer.arm.com (mobile post-processing) · Mağaza: howtomarketagame.com, gamedeveloper.com (trailer <$100), lospec.com/palette-list/resurrect-64 · Apple: developer.apple.com/app-store/review/guidelines · Steam AI: pcgamer.com (AI disclosure).
+Ayrıntılı kaynak listesi ve font cmap taraması: `docs/design/research/2026-12-01-feel-and-presentation.md` §3, §8.
+v1 kaynakları (özet): Vampire Survivors (wikiwand, pcgamer) · Balatro (fontsinuse, managore.itch.io/m6x11) · Dead Cells (gamedeveloper, 80.lv) · Katana Zero (gamesbeat, mcvuk) · Hotline Miami (kotaku) · Papers, Please (dukope.com, cooperhewitt) · Vlambeer (gamedeveloper, dkliao.itch.io) · Paketler: kenney.nl (Pixel UI, Particle Pack), limezu.itch.io (Modern Office, Modern Interiors), clockworkraven.itch.io, thestarvingartificer.itch.io, store.godotengine.org/asset/cs5475, craftpix.net/file-licenses · Fontlar: fonts.google.com (Pixelify Sans, Tiny5, VT323, Handjet, Jersey), github.com/rektdeckard/departure-mono, datagoblin.itch.io/monogram, github.com/TakWolf, zpix, poppyworks.itch.io/silver · Araçlar: aseprite.org, pixelorama, retrodiffusion.ai, github.com/diivi/aseprite-mcp · Phaser: docs.phaser.io (nineslice, fx, bitmaptext) · Mağaza: howtomarketagame.com, Derek Lieu (trailer) · Apple 5.2.1 · Steam AI beyanı (pcgamer) · Palet: lospec.com/palette-list/resurrect-64, Endesga 32.

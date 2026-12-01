@@ -14,3 +14,4 @@ Ad: `YYYY-MM-DD-konu.md`, `status: draft` → Cenk inceleyince `approved` (seçi
 | Rapor | Konu | Durum |
 | --- | --- | --- |
 | [2026-12-01-genre-ideas.md](2026-12-01-genre-ideas.md) | Türden fikirler: build derinliği, evrim, meta, run sonu kancası, onboarding (14 kart) | draft |
+| [2026-12-01-feel-and-presentation.md](2026-12-01-feel-and-presentation.md) | His ve sunum: ulti çubuğu, Katana Zero (yavaşlatma, lafı kesme, ışık), font/asset tablosu, yol haritası denetimi (8 kart) | draft |
