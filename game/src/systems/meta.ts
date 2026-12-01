@@ -1,5 +1,6 @@
 import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
+import { choicePay } from './choices';
 import { freshPick } from './gen';
 import type { Rng } from './rng';
 import { emptyStats, type SaveData } from './save';
@@ -137,6 +138,13 @@ export function recordStats(sv: SaveData, r: RunResult, pay: Pay) {
  */
 export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist | null): { weekEnd: boolean } {
   const friday = sv.day % 5 === 4;
+  // diyalog seçimi primi (systems/choices.ts): payout'tan sonra burada; tutanak aynı `pay` nesnesini gösterir
+  const cp = choicePay(sv.secim);
+  if (cp.mul !== 1) {
+    pay.mult *= cp.mul;
+    pay.total = Math.round(pay.base * pay.mult);
+    pay.why.push(...cp.why);
+  }
   sv.gold += pay.total;
   sv.earned += pay.total;
   sv.runs++;
@@ -144,6 +152,7 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.bestKills = Math.max(sv.bestKills ?? 0, r.kills);
   sv.bestPay = Math.max(sv.bestPay ?? 0, pay.total);
   recordStats(sv, r, pay);
+  sv.secim = null; // seçimler yalnız o gün (Cenk)
   sv.agenda = null;
   sv.curse = null;
   if (r.win) {

@@ -3,6 +3,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
 import { DIALOG } from '../data';
 import { readTime } from './speech';
+import { muratTea } from './choices-fx';
 
 /**
  * Murat Bey (çaycı, mentor) — prototipteki murat() (v2-game.js 345) ve NPC döngüsü (updGems 496–500).
@@ -19,6 +20,8 @@ export interface Npc {
   face: number;
   gone?: boolean;
   dead?: boolean;
+  /** çaysız ziyaret (diyalog seçiminde Lafı kes; systems/choices-fx.ts muratTea) */
+  dry?: boolean;
   /** bekleme süresi (fısıltı varsa uzun) ve sıradaki konuşmalar */
   wait?: number;
   whisper?: string;
@@ -31,13 +34,16 @@ const WALK_IN = 40,
   STOP_AT = 34,
   WAIT = 1.4;
 
-export function spawnMurat(s: GameScene): Npc {
+export function spawnMurat(s: GameScene): Npc | null {
+  // diyalog seçimi: Murat Bey'in lafı kesildiyse o ziyaret çaysız, sonrakiler gelmez
+  const tea = muratTea(s.muratVisits);
+  if (tea === 'skip') return null;
   const a = s.rng.next() * Math.PI * 2,
     R = s.viewR();
   const x = s.p.x + Math.cos(a) * R,
     y = s.p.y + Math.sin(a) * R;
   const spr = s.add.sprite(x, y, 'sp', 'murat_0').play('murat');
-  const n: Npc = { x, y, st: 'in', t: 0, face: 1, spr };
+  const n: Npc = { x, y, st: 'in', t: 0, face: 1, spr, dry: tea === 'dry' };
   s.npcs.push(n);
   s.muratVisits++;
   return n;
@@ -55,6 +61,10 @@ export function updateNpcs(s: GameScene, dt: number) {
       if (d > STOP_AT) {
         n.x += (dx / d) * WALK_IN * dt;
         n.y += (dy / d) * WALK_IN * dt;
+      } else if (n.dry) {
+        n.st = 'drop'; // çaysız, sessiz: uğrar ve gider
+        n.t = 0;
+        n.wait = WAIT;
       } else {
         n.st = 'drop';
         n.t = 0;

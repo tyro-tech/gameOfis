@@ -1,0 +1,42 @@
+{
+  "_": "Diyalog seçimi (Kart T10; sayılar docs/design/ulti-and-choices.md §3, UX docs/ux/ulti-and-choices.md §5). Yalnız sayı/etki/zamanlama. Metin Cenk onayından sonra sahneye `text` olarak eklenir ve approved:true yapılır; o zamana kadar özellik kapalı (?choices yerel test kancası nötr yer tutucuyla açar).",
+  "approved": false,
+  "timing": {
+    "cutDelayMs": 300,
+    "answerMs": 3500,
+    "coyoteMs": 250,
+    "lockMs": 250,
+    "cutHoldMs": 200,
+    "warnSec": 10
+  },
+  "scenes": {
+    "murat": {
+      "mids": ["murat"],
+      "fx": {
+        "listen": { "hint": 10 },
+        "a": { "heal": 1.25 },
+        "b": { "xp": 1.05, "heal": 0.9 },
+        "cut": { "noTea": true }
+      }
+    },
+    "mudur": {
+      "mids": ["can"],
+      "fx": {
+        "listen": {},
+        "a": { "pay": 1.15, "ehp": 1.05 },
+        "b": { "spawn": 0.92, "pay": 0.9 },
+        "cut": { "bossHp": 1.1, "pay": 0.9, "bar": 10 }
+      }
+    },
+    "boss": {
+      "mids": ["bedo"],
+      "friMids": ["gm"],
+      "fx": {
+        "listen": { "bossHp": 0.92 },
+        "a": { "bossHp": 0.96, "pay": 1.05 },
+        "b": { "bossHp": 1.05, "pay": 1.2 },
+        "cut": { "bossSpd": 1.15, "firstHit": 0.06, "bar": 25 }
+      }
+    }
+  }
+}

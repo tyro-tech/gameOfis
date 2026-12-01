@@ -4,6 +4,7 @@ import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { BOSSC, ED, PERKS, PERSONA, ROSTER, careerTitle, type AnyPersonaId, type PersonaId } from '../data';
 import { Save, emptyStats } from '../systems/save';
+import { CHOICE_LABEL, topTutum } from '../systems/choices';
 import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
 import { HERO_COL } from '../ui/heroArt';
@@ -113,6 +114,9 @@ export class ServiceRecordScene extends Phaser.Scene {
       ['En iyi gün', `${sv.bestKills ?? 0} ticket`],
       ['En yüksek prim', tl(sv.bestPay ?? 0)],
     ];
+    // diyalog seçimi (systems/choices.ts): en sık tutum tek satır; nötr ad (tutum cümlesi Narrative onayından sonra)
+    const tt = topTutum(sv.tutum);
+    if (tt) tiles.push(['Tutum', `${CHOICE_LABEL[tt.ch]} · ${tt.n}`]);
     const tw = (cw - P * 2 - 8) / 2;
     tiles.forEach(([k, v], i) => {
       const x = left + P + (i % 2) * (tw + 8),

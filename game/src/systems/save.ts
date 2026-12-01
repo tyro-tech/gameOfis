@@ -1,5 +1,6 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemayla birebir (of_save_v1).
 import { DAYS, UPG } from '../data';
+import type { DaySecim, Tutum } from './choices';
 
 export interface SaveData {
   seenTut: boolean;
@@ -45,6 +46,10 @@ export interface SaveData {
   curse?: string | null;
   /** bugünün gündem + lanet adayları seçimi (systems/agenda.ts rollDay); aynı gün yeniden girişte korunur */
   dayPick?: { key: string; agenda: string; curses: string[] } | null;
+  /** bugünün diyalog seçimleri (systems/choices.ts; goMorning ve applyDayEnd siler) */
+  secim?: DaySecim | null;
+  /** kalıcı tutum sayacı: sahne → seçim → kaç kez (Sicil Dosyası) */
+  tutum?: Tutum;
 }
 export interface PersonaStats {
   runs: number;

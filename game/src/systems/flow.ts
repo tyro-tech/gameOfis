@@ -40,6 +40,7 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   // günün gündemi (systems/agenda.ts): ayrı katman, sabah durumundan sonra; ilk gün yok. Lanet sabah kartında seçilir.
   // aynı gün (gün + mesai + persona) yeniden girişte gündem ve lanet adayları korunur (rollDay); seçilen lanet sıfırlanır
   Save.data.curse = null;
+  Save.data.secim = null; // diyalog seçimleri run başına (systems/choices.ts); yarıda bırakılan mesaiden kalmaz
   if (first) Save.data.agenda = null;
   else {
     const { pick, fresh } = rollDay(
@@ -88,6 +89,10 @@ export function toTitle(scene: Phaser.Scene) {
   const sm = scene.scene;
   for (const k of ['Game', 'UI', 'Cut', 'Shop', 'Agenda'])
     if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
+  if (Save.data.secim) {
+    Save.data.secim = null; // yarıda bırakılan mesainin seçimleri prime yazılmaz
+    Save.write();
+  }
   sm.start('Title');
 }
 

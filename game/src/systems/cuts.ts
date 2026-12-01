@@ -59,6 +59,12 @@ export function midFor(id: string, mark = true): CutPanel[] | undefined {
   return list;
 }
 
+/** Bu liste hangi gün içi sahne (MID anahtarı; `midFor` aynı diziyi döndürür). Değilse null (sabah, akşam…). */
+export function midKeyOf(list: readonly CutPanel[]): string | null {
+  for (const [k, v] of Object.entries(MID)) if (v === list) return k;
+  return null;
+}
+
 /** Persona adından küçük, sabit bir kaydırma (aynı gün farklı karakterler farklı satır alsın). */
 const pHash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, 7);
 /**

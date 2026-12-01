@@ -4,6 +4,7 @@ import { Audio } from './audio';
 import { BOSSC, ED } from '../data';
 import { pace } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
+import { bossKick } from './choices-fx';
 import { shakeCss } from '../platform/screen';
 
 /**
@@ -183,6 +184,7 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
       e.segs!.push(sg);
     }
   }
+  bossKick(s, e); // diyalog seçimi: boss sahnesinde Lafı kes → hızlı başlar, ilk darbe senden (systems/choices-fx.ts)
   return e;
 }
 

@@ -5,6 +5,8 @@
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
+// CH=listen|a|b|cut|rand: diyalog seçimi (systems/choices.ts; onay beklerken de zorla açık): ara sahne anında seçim
+// uygulanır (rand: seed + sahne ile tohumlu). Yoksa seçim yok (bugünkü oyun gibi).
 // Çıktı: ulti (run başı kullanım), ultiBoss (ultiden gelen boss hasarı / toplam boss hasarı; hedef ≤ %12).
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
@@ -16,6 +18,7 @@ const OVR = process.env.OVR ? JSON.parse(process.env.OVR) : null; // persona ist
 const AG = process.env.AG || null,
   CU = process.env.CU || null;
 const ULTI = process.env.ULTI !== '0';
+const CH = process.env.CH || null;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
 const LIMIT = 700;
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -42,10 +45,22 @@ for (const K of STRESS)
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       const r = await pg.evaluate(
-        ([K, seed, FIGHT, ULTI, LIMIT]) => {
+        ([K, seed, FIGHT, ULTI, LIMIT, CH]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
+          // diyalog seçimi: ara sahne (mid) anında, olay eyleminden önce (systems/choices-fx.ts botChoose)
+          if (CH && window.__ofisChoices) {
+            const PICK = ['listen', 'a', 'b', 'cut'],
+              oe = G.runEvent.bind(G);
+            G.runEvent = (ev) => {
+              if (ev.mid) {
+                const h = [...ev.mid].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, seed * 7919);
+                window.__ofisChoices.botChoose(G, ev.mid, CH === 'rand' ? PICK[h % 4] : CH);
+              }
+              return oe(ev);
+            };
+          }
           G.ultiAuto = ULTI; // otomatik ulti kuralı (Ayarlar'dakiyle aynı)
           const orig = G.recompute.bind(G);
           G.recompute = () => {
@@ -157,7 +172,7 @@ for (const K of STRESS)
             ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),
           };
         },
-        [K, seed, FIGHT, ULTI, LIMIT],
+        [K, seed, FIGHT, ULTI, LIMIT, CH],
       );
       res.push({ K, persona, seed, ...r });
     }

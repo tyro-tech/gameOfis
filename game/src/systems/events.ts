@@ -17,6 +17,12 @@ export class EventTimeline {
   peek(t0: number, t1: number): DayEvent[] {
     return this.q.filter((e) => e.t > t0 && e.t <= t1);
   }
+  /** Kuyruğa olay ekle (sıra korunur; aynı anlılardan sonra): diyalog seçiminde Murat Bey'in fısıltısı. */
+  add(ev: DayEvent) {
+    const i = this.q.findIndex((e) => e.t > ev.t);
+    if (i < 0) this.q.push(ev);
+    else this.q.splice(i, 0, ev);
+  }
   get remaining(): number {
     return this.q.length;
   }

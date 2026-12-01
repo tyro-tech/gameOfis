@@ -6,12 +6,25 @@ import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
 import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
-import { cutQuote, cutText } from '../systems/cuts';
+import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
+import {
+  ChoiceClock,
+  T as CH_T,
+  choiceLines,
+  choicesOn,
+  sceneOfMid,
+  type ChoiceLines,
+} from '../systems/choices';
+import { applyChoice, bossOfMid, nextBoss } from '../systems/choices-fx';
+import { ChoicePanel } from '../ui/choice-panel';
+import { Save } from '../systems/save';
+import type { GameScene } from './GameScene';
+import type { Choice, ChoiceScene } from '../data';
 import { Crash } from '../systems/crash';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { Access } from '../ui/access';
 import { RichText } from '../ui/rich-text';
-import { advance, charCosts, hasMarkup } from '../systems/markup';
+import { DASH, advance, charCosts, hasMarkup, plain } from '../systems/markup';
 
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
@@ -61,6 +74,21 @@ export class CutScene extends Phaser.Scene {
   /** karakter başına daktilo maliyeti (ms); düz yazıda 24 ms'de 2 harf */
   private costB: number[] = [];
   private costQ: number[] = [];
+  /** gerçek zaman (ms; seçim saati) */
+  private clk = 0;
+  /** diyalog seçimi (Kart T10): yalnız seçim sahnesi olan gün içi ara sahnede, özellik açıkken */
+  private chc?: {
+    scene: ChoiceScene;
+    mid: string;
+    game: GameScene;
+    lines: ChoiceLines;
+    clock: ChoiceClock;
+    ui: ChoicePanel;
+    /** açılış (seçim) panelinin sırası */
+    at: number;
+    /** Lafı kes basıldı: bu ana kadar yarım satır "—" ile durur, sonra sonuç */
+    hold?: number;
+  };
 
   constructor() {
     super('Cut');
@@ -70,6 +98,8 @@ export class CutScene extends Phaser.Scene {
     this.i = 0;
     this.t = 0;
     this.finished = false;
+    this.clk = 0;
+    this.chc = undefined;
     this.rb = this.rq = undefined; // önceki oturumun nesneleri sahneyle yok edildi
   }
 
@@ -133,6 +163,7 @@ export class CutScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.end());
     onBack(this, () => this.end()); // PC: Esc ile geç
+    this.setupChoice();
     this.showPanel();
   }
 
@@ -177,7 +208,10 @@ export class CutScene extends Phaser.Scene {
     this.body.setVisible(!this.rb);
     this.quote.setVisible(!this.rq);
     // alıntının yeri gövdenin son yüksekliğine göre (bir kez ölç); düğmenin üstüne sığmazsa yazı bir kademe küçülür
-    const limit = view(this).height - 112 - insets().bottom - 14;
+    const limit =
+      this.chc && !this.chc.clock.done
+        ? this.chc.ui.top - 12
+        : view(this).height - 112 - insets().bottom - 14;
     let qy = 0,
       qh = 0;
     for (const size of ['17px', '15px']) {
@@ -213,10 +247,129 @@ export class CutScene extends Phaser.Scene {
       this.dots
         .fillStyle(j <= this.i ? 0xffd84d : 0x4a4560, 1)
         .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, view(this).height - 112 - insets().bottom, 3);
+    const ch = this.chc;
+    if (ch && !ch.clock.done) {
+      ch.clock.open(this.clk);
+      // seçim panelinde noktalar ve Devam yok; A/B satır bitince belirir
+      const open = this.i === ch.at;
+      this.nextBtn.setVisible(!open);
+      this.dots.setVisible(!open);
+    } else {
+      this.nextBtn.setVisible(true);
+      this.dots.setVisible(true);
+    }
+  }
+
+  /**
+   * Diyalog seçimi kur: liste bir seçim sahnesiyse (systems/choices.ts sceneOfMid), özellik açıksa (onay ya da
+   * `?choices`), gerçek mesaide ve bugün bu sahne seçilmediyse sona açılış paneli eklenir. Ara sahneler kapalıyken
+   * bu sahne hiç açılmaz: nötr.
+   */
+  private setupChoice() {
+    const key = midKeyOf(this.d.list);
+    if (!key || !this.scene.isActive('Game')) return;
+    const g = this.scene.get('Game') as GameScene;
+    if (g.manual || g.tutorial || !choicesOn(typeof location !== 'undefined' ? location.search : '')) return;
+    const sc = sceneOfMid(key, Save.dayIdx());
+    if (!sc || Save.data.secim?.[sc]) return;
+    const lines = choiceLines(sc, bossOfMid(key), nextBoss(g)?.type),
+      last = this.d.list[this.d.list.length - 1];
+    this.d = { ...this.d, list: [...this.d.list, { sc: last.sc, meta: last.meta, t: lines.open }] };
+    this.chc = {
+      scene: sc,
+      mid: key,
+      game: g,
+      lines,
+      clock: new ChoiceClock(),
+      ui: new ChoicePanel(this, lines, (ch) => this.choose(ch)),
+      at: this.d.list.length - 1,
+    };
+    // Space/Enter seçim yapmaz, yalnız konuşmayı hızlandırır (seçim panelinde Devam gizli)
+    const kb = this.input.keyboard;
+    if (kb) {
+      const h = (e: KeyboardEvent) => {
+        if (!e.repeat && this.chc && this.i === this.chc.at && this.typing && this.chc.hold == null)
+          this.next();
+      };
+      kb.on('keydown-ENTER', h);
+      kb.on('keydown-SPACE', h);
+      this.events.once('shutdown', () => {
+        kb.off('keydown-ENTER', h);
+        kb.off('keydown-SPACE', h);
+      });
+    }
+  }
+
+  /** Düğme / tuş: Lafı kes yalnız satır yazılırken (300 ms sonra), A/B kilit ve süre içinde. */
+  private choose(ch: Choice) {
+    const c = this.chc;
+    if (!c || c.clock.done || c.hold != null) return;
+    if (ch === 'cut') {
+      if (!c.clock.canCut(this.clk, this.typing)) return;
+      // satır o harfte "—" ile kalır (düz yazıyla), kısa bekleme, sonra sonuç
+      this.typing = false;
+      const inQ = this.typed >= this.costB.length && this.fullQ.length > 0,
+        cutAt = (s: string, n: number) => plain(s).slice(0, n).trimEnd() + DASH;
+      if (inQ) {
+        this.rq?.destroy();
+        this.rq = undefined;
+        this.quote.setVisible(true).setText(cutAt(this.fullQ, this.typedQ));
+      } else {
+        this.rb?.destroy();
+        this.rb = undefined;
+        this.body.setVisible(true).setText(cutAt(this.full, this.typed));
+        this.quote.setText('');
+        this.qbar.setAlpha(0);
+      }
+      this.nextBtn.setVisible(false);
+      c.ui.showCut(false);
+      c.hold = this.clk + CH_T.cutHoldMs;
+      return;
+    }
+    if (ch === 'listen' || !c.clock.canPick(this.clk)) return;
+    this.resolve(ch);
+  }
+
+  /** Sonuç (bir kez): etkiyi uygula, tepki panelini göster ("Mesaiye dön"). */
+  private resolve(ch: Choice) {
+    const c = this.chc;
+    if (!c || !c.clock.take(ch)) return;
+    c.hold = undefined;
+    c.ui.hide();
+    applyChoice(c.game, c.scene, ch, c.mid);
+    const cur = this.panel();
+    this.d = {
+      ...this.d,
+      list: [...this.d.list.slice(0, this.i + 1), { sc: cur.sc, meta: cur.meta, t: c.lines.react[ch] }],
+    };
+    this.i++;
+    this.showPanel();
+  }
+
+  /** Her kare: Lafı kes görünürlüğü, satır bitince A/B + süre çubuğu, süre dolunca Dinle. */
+  private tickChoice() {
+    const c = this.chc;
+    if (!c || c.clock.done) return;
+    const now = this.clk;
+    if (c.hold != null) {
+      if (now >= c.hold) this.resolve('cut');
+      return;
+    }
+    const open = this.i === c.at;
+    c.ui.showCut(c.clock.canCut(now, this.typing));
+    if (open && !this.typing) {
+      c.clock.lineDone(now);
+      c.ui.showAnswers(true);
+      const left = CH_T.lockMs + CH_T.answerMs - (now - c.clock.doneAt);
+      c.ui.drawBar(c.clock.bar(now), left, now);
+      if (c.clock.expired(now)) this.resolve('listen');
+    } else c.ui.drawBar(-1, 0, now);
   }
 
   /** Daktilo sürüyorsa metni tamamla; değilse sonraki panel; sonuncuysa bitir. */
   next() {
+    const c = this.chc;
+    if (c && !c.clock.done && (c.hold != null || (this.i === c.at && !this.typing))) return; // seçim yapmaz
     if (this.typing) {
       this.typing = false;
       this.typed = this.costB.length;
@@ -236,6 +389,9 @@ export class CutScene extends Phaser.Scene {
   end() {
     if (this.finished) return;
     this.finished = true;
+    // Lafı kes basıldıktan sonra geçildi: bedel/ödül yine işler (geçmek yalnız seçimden önce nötr)
+    const c = this.chc;
+    if (c && c.hold != null && c.clock.take('cut')) applyChoice(c.game, c.scene, 'cut', c.mid);
     const { next, onDone } = this.d;
     if (next) this.scene.start(next.scene, next.data);
     else {
@@ -257,6 +413,7 @@ export class CutScene extends Phaser.Scene {
   private frame(ms: number) {
     const dt = Math.min(0.05, ms / 1000);
     this.t += dt;
+    this.clk += ms;
     if (this.typing) {
       this.typeAcc += ms;
       // önce gövde, sonra (kısa bir duraksamayla) alıntı
@@ -279,6 +436,7 @@ export class CutScene extends Phaser.Scene {
     }
     this.rb?.tick(dt);
     this.rq?.tick(dt);
+    this.tickChoice();
     const c = this.panel();
     if (!c) return;
     this.drawPanel(c, this.t);

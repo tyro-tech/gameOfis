@@ -34,6 +34,7 @@ import ARRIVE_ from './arrive.json';
 import DOSSIER_ from './dossier.json';
 import AGENDA_ from './agenda.json';
 import ULTI_ from './ulti.json';
+import CHOICES_ from './choices.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -468,3 +469,63 @@ export interface UltiData {
   persona: Partial<Record<PersonaId, UltiDef>>;
 }
 export const ULTI = ULTI_ as unknown as UltiData;
+
+/**
+ * Diyalog seçimi (data/choices.json, Kart T10; sayılar docs/design/ulti-and-choices.md §3). Sahne: murat / mudur /
+ * boss; seçim: listen (Dinle, süre dolunca), a, b, cut (Lafı kes). Etkiler yalnız o gün (systems/choices.ts).
+ * Metin (`text`) yalnız Cenk onayından sonra; `approved: false` iken özellik oyunda kapalı (`?choices` yerel test).
+ */
+export type ChoiceScene = 'murat' | 'mudur' | 'boss';
+export type Choice = 'listen' | 'a' | 'b' | 'cut';
+export interface ChoiceFx {
+  espd?: number;
+  ehp?: number;
+  spawn?: number;
+  heal?: number;
+  xp?: number;
+  /** prim çarpanı (gün sonunda, systems/meta.ts applyDayEnd) */
+  pay?: number;
+  /** sahnenin boss'unun canı (mid id = boss tipi) */
+  bossHp?: number;
+  /** boss hareketi (yalnız o boss; espd boss'a işlemez) */
+  bossSpd?: number;
+  /** boss doğunca maxHp'nin bu oranı anında düşer (ilk darbe senden) */
+  firstHit?: number;
+  /** ulti çubuğuna ham pay */
+  bar?: number;
+  /** Murat Bey o gün bir daha çay getirmez */
+  noTea?: boolean;
+  /** günün ilk boss'u bu kadar gerçek sn önce sezilir (banner) */
+  hint?: number;
+}
+/** Onaylı metin (onaydan sonra): açılış, kesilmiş hâli, tepkiler, düğmeler (≤ 28 karakter), Murat fısıltısı. */
+export interface ChoiceText {
+  open: string;
+  cut?: string;
+  listen: { react: string };
+  opts: { id: 'a' | 'b'; label: string; react: string }[];
+  interrupt: { label: string; react: string };
+  hint?: Record<string, string>;
+}
+export interface ChoiceSceneDef {
+  /** sahneyi açan gün içi ara sahneler (MID kökü: murat, can, bedo…) */
+  mids: string[];
+  /** Cuma'da bunun yerine */
+  friMids?: string[];
+  fx: Record<Choice, ChoiceFx>;
+  /** onaylı metin; boss sahnesinde boss tipine göre (`default` yedek) */
+  text?: ChoiceText | Record<string, ChoiceText>;
+}
+export interface ChoiceData {
+  approved: boolean;
+  timing: {
+    cutDelayMs: number;
+    answerMs: number;
+    coyoteMs: number;
+    lockMs: number;
+    cutHoldMs: number;
+    warnSec: number;
+  };
+  scenes: Record<ChoiceScene, ChoiceSceneDef>;
+}
+export const CHOICES = CHOICES_ as unknown as ChoiceData;
