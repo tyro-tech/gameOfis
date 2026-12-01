@@ -8,7 +8,7 @@
  *
  * Etiketler: gün kuralı (pzt sal car per cum), saat dilimi (sabah ogle aksam), düşman/boss tipi (ed.json anahtarları:
  * son vuran düşman ve sahadaki ya da olaya konu boss), `mudur` (gm, can, m55 boss'larından biri), `kritik`
- * (can %10'un altında), `ilk` (mesainin ilk terfisi; çağıran bildirir).
+ * (can %10'un altında), ruh hali (data/dossier.json mood id, ör. `start@neyse`), `ilk` (mesainin ilk terfisi; çağıran bildirir).
  */
 export const DAY_TAGS = ['pzt', 'sal', 'car', 'per', 'cum'] as const;
 export const TIME_TAGS = ['sabah', 'ogle', 'aksam'] as const;
@@ -34,6 +34,8 @@ export interface CtxIn {
   /** sahadaki / olaya konu boss tipleri */
   bosses?: string[];
   hpRatio: number;
+  /** bugünün ruh hali (data/dossier.json mood id; etiket olarak) */
+  mood?: string | null;
   /** mesainin ilk terfisi gibi "ilk" anı mı (çağıran bildirir) */
   first?: boolean;
 }
@@ -49,6 +51,7 @@ export function ctxTags(c: CtxIn): Set<string> {
     s.add(b);
     if (MUDUR.has(b)) s.add('mudur');
   }
+  if (c.mood) s.add(c.mood);
   if (c.hpRatio < 0.1) s.add('kritik');
   if (c.first) s.add('ilk');
   return s;

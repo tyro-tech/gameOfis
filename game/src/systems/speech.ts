@@ -1,6 +1,7 @@
 import { DIALOG, QUIP, REPLY } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { ctxTags, pickCtx } from './speech-ctx';
+import { replyChance } from './dossier';
 
 /** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
 export function readTime(text: string, boss = false) {
@@ -67,6 +68,7 @@ export class Speech {
       killer: s.killer,
       bosses: [...extra, ...s.bosses.filter((b) => !b.dead && !b.seg).map((b) => b.type)],
       hpRatio: s.p.hp / s.p.maxHp,
+      mood: s.mood,
       first: extra.includes('ilk'),
     });
   }
@@ -103,10 +105,11 @@ export class Speech {
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 6;
   }
-  /** Düşman lafına cevap (%25). */
+  /** Düşman lafına cevap: karakterin konuşkanlığıyla (dossier talk; baş belasına iki kat). */
   reply(type: string) {
     const R = REPLY[this.s.persona];
-    if (!R || this.s.rng.next() >= 0.25 || this.s.rt <= this.cd || this.pend) return;
+    if (!R || this.s.rng.next() >= replyChance(this.s.persona, type) || this.s.rt <= this.cd || this.pend)
+      return;
     const t = this.pickFor(R, type);
     if (!t) return;
     this.pend = { t: this.s.rt + 1.1, txt: t };

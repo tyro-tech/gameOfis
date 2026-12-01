@@ -1,0 +1,359 @@
+{
+  "_": "Karakter dosyası (docs/DINAMIK-PLAN.md katman 3-4; Cenk 2026-12-01: 'her karakterin dosyası, dinamiği, olasılıkları farklı olsun'). talk: düşman lafına cevap verme olasılığı. nemesis: baş belası (dalgalarda 1,6 kat sık gelir, kahraman ona iki kat daha çok cevap verir). weak: zaaf (ondan alınan hasar +%20). mood: her mesai tohumlu seçilen ruh hali (w ağırlık; dünküyle aynısı gelmez): fx çarpanları (spd, dmg, dtk alınan hasar, xp, cd silah bekleme, magnet, hp; regen eklenir) ; o ruh haline özel ilk replik quip.json start@<id>.",
+  "pinar": {
+    "talk": 0.35,
+    "nemesis": "cal",
+    "weak": "kidemli",
+    "mood": [
+      {
+        "id": "yayinda",
+        "w": 3,
+        "ad": "Yayındayım",
+        "eff": "XP +%10, alınan hasar +%5.",
+        "fx": {
+          "xp": 1.1,
+          "dtk": 1.05
+        }
+      },
+      {
+        "id": "mentalgun",
+        "w": 2,
+        "ad": "Mental gün",
+        "eff": "hız +%10, hasar -%5.",
+        "fx": {
+          "spd": 1.1,
+          "dmg": 0.95
+        }
+      },
+      {
+        "id": "terfikokusu",
+        "w": 2,
+        "ad": "Terfi kokusu",
+        "eff": "hasar +%10, can -%5.",
+        "fx": {
+          "dmg": 1.1,
+          "hp": 0.95
+        }
+      }
+    ]
+  },
+  "mahmut": {
+    "talk": 0.3,
+    "nemesis": "bot",
+    "weak": "dakika",
+    "mood": [
+      {
+        "id": "guneste",
+        "w": 3,
+        "ad": "Güneşli köşe",
+        "eff": "+0,3 can yenileme, hız -%5.",
+        "fx": {
+          "regen": 0.3,
+          "spd": 0.95
+        }
+      },
+      {
+        "id": "soylemistim",
+        "w": 2,
+        "ad": "Ben söylemiştim",
+        "eff": "hasar +%10.",
+        "fx": {
+          "dmg": 1.1
+        }
+      },
+      {
+        "id": "kaprisli",
+        "w": 2,
+        "ad": "Kaprisli",
+        "eff": "alınan hasar -%10, XP -%5.",
+        "fx": {
+          "dtk": 0.9,
+          "xp": 0.95
+        }
+      }
+    ]
+  },
+  "ibo": {
+    "talk": 0.2,
+    "nemesis": "fikir",
+    "weak": "dakika",
+    "mood": [
+      {
+        "id": "akista",
+        "w": 3,
+        "ad": "Akıştayım",
+        "eff": "silahlar %10 sık.",
+        "fx": {
+          "cd": 0.9
+        }
+      },
+      {
+        "id": "nobetci",
+        "w": 2,
+        "ad": "Nöbetçi",
+        "eff": "hasar +%10, can -%10.",
+        "fx": {
+          "dmg": 1.1,
+          "hp": 0.9
+        }
+      },
+      {
+        "id": "legacygunu",
+        "w": 2,
+        "ad": "Legacy günü",
+        "eff": "alınan hasar -%10, hız -%5.",
+        "fx": {
+          "dtk": 0.9,
+          "spd": 0.95
+        }
+      }
+    ]
+  },
+  "serkan": {
+    "talk": 0.4,
+    "nemesis": "torpilli",
+    "weak": "onay",
+    "mood": [
+      {
+        "id": "networkgunu",
+        "w": 3,
+        "ad": "Network günü",
+        "eff": "toplama menzili +%30.",
+        "fx": {
+          "magnet": 1.3
+        }
+      },
+      {
+        "id": "faturagunu",
+        "w": 2,
+        "ad": "Fatura günü",
+        "eff": "XP +%10.",
+        "fx": {
+          "xp": 1.1
+        }
+      },
+      {
+        "id": "kolpa",
+        "w": 2,
+        "ad": "Kolpa modu",
+        "eff": "hız +%10, alınan hasar +%10.",
+        "fx": {
+          "spd": 1.1,
+          "dtk": 1.1
+        }
+      }
+    ]
+  },
+  "hale": {
+    "talk": 0.1,
+    "nemesis": "yalaka",
+    "weak": "kidemli",
+    "mood": [
+      {
+        "id": "neyse",
+        "w": 3,
+        "ad": "Neyse",
+        "eff": "alınan hasar -%10, hasar -%5.",
+        "fx": {
+          "dtk": 0.9,
+          "dmg": 0.95
+        }
+      },
+      {
+        "id": "bugundegil",
+        "w": 2,
+        "ad": "Bugün değil",
+        "eff": "hız +%10, XP -%5.",
+        "fx": {
+          "spd": 1.1,
+          "xp": 0.95
+        }
+      },
+      {
+        "id": "sessizmod",
+        "w": 2,
+        "ad": "Sessiz mod",
+        "eff": "+0,3 can yenileme.",
+        "fx": {
+          "regen": 0.3
+        }
+      }
+    ]
+  },
+  "huseyin": {
+    "talk": 0.3,
+    "nemesis": "mail",
+    "weak": "fikir",
+    "mood": [
+      {
+        "id": "tutanakgunu",
+        "w": 3,
+        "ad": "Tutanak günü",
+        "eff": "hasar +%8, alınan hasar -%5.",
+        "fx": {
+          "dmg": 1.08,
+          "dtk": 0.95
+        }
+      },
+      {
+        "id": "terasmolasi",
+        "w": 2,
+        "ad": "Teras molası",
+        "eff": "+0,3 can yenileme, hız -%5.",
+        "fx": {
+          "regen": 0.3,
+          "spd": 0.95
+        }
+      },
+      {
+        "id": "grupadmini",
+        "w": 2,
+        "ad": "Grup admini",
+        "eff": "toplama menzili +%25.",
+        "fx": {
+          "magnet": 1.25
+        }
+      }
+    ]
+  },
+  "erhan": {
+    "talk": 0.2,
+    "nemesis": "kene",
+    "weak": "wa",
+    "mood": [
+      {
+        "id": "lodosgunu",
+        "w": 3,
+        "ad": "Lodos",
+        "eff": "hasar +%10, alınan hasar +%5.",
+        "fx": {
+          "dmg": 1.1,
+          "dtk": 1.05
+        }
+      },
+      {
+        "id": "durgunhava",
+        "w": 2,
+        "ad": "Durgun hava",
+        "eff": "silahlar %8 sık.",
+        "fx": {
+          "cd": 0.92
+        }
+      },
+      {
+        "id": "firtinaoncesi",
+        "w": 2,
+        "ad": "Fırtına öncesi",
+        "eff": "hız +%10.",
+        "fx": {
+          "spd": 1.1
+        }
+      }
+    ]
+  },
+  "mehmet": {
+    "talk": 0.15,
+    "nemesis": "fitne",
+    "weak": "wa",
+    "mood": [
+      {
+        "id": "gizligorev",
+        "w": 3,
+        "ad": "Gizli görev",
+        "eff": "alınan hasar -%8, hız +%5.",
+        "fx": {
+          "dtk": 0.92,
+          "spd": 1.05
+        }
+      },
+      {
+        "id": "denetimgunu",
+        "w": 2,
+        "ad": "Denetim günü",
+        "eff": "hasar +%10.",
+        "fx": {
+          "dmg": 1.1
+        }
+      },
+      {
+        "id": "fotokopigunu",
+        "w": 2,
+        "ad": "Fotokopi günü",
+        "eff": "XP +%10.",
+        "fx": {
+          "xp": 1.1
+        }
+      }
+    ]
+  },
+  "timur": {
+    "talk": 0.15,
+    "nemesis": "dakika",
+    "weak": "mail",
+    "mood": [
+      {
+        "id": "sabir",
+        "w": 3,
+        "ad": "Sabır",
+        "eff": "alınan hasar -%10.",
+        "fx": {
+          "dtk": 0.9
+        }
+      },
+      {
+        "id": "dersgunu",
+        "w": 2,
+        "ad": "Ders günü",
+        "eff": "XP +%10.",
+        "fx": {
+          "xp": 1.1
+        }
+      },
+      {
+        "id": "durgunsu",
+        "w": 2,
+        "ad": "Durgun su",
+        "eff": "+0,3 can yenileme, hız -%5.",
+        "fx": {
+          "regen": 0.3,
+          "spd": 0.95
+        }
+      }
+    ]
+  },
+  "nuri": {
+    "talk": 0.35,
+    "nemesis": "kidemli",
+    "weak": "hamam",
+    "mood": [
+      {
+        "id": "parlakgun",
+        "w": 3,
+        "ad": "Parlak gün",
+        "eff": "toplama menzili +%30.",
+        "fx": {
+          "magnet": 1.3
+        }
+      },
+      {
+        "id": "aynagunu",
+        "w": 2,
+        "ad": "Ayna günü",
+        "eff": "hasar +%8, alınan hasar +%5.",
+        "fx": {
+          "dmg": 1.08,
+          "dtk": 1.05
+        }
+      },
+      {
+        "id": "hayrangunu",
+        "w": 2,
+        "ad": "Hayran günü",
+        "eff": "XP +%10.",
+        "fx": {
+          "xp": 1.1
+        }
+      }
+    ]
+  }
+}

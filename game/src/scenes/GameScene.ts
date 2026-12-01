@@ -23,6 +23,7 @@ import {
 } from '../data';
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
+import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { weaponFn, IMPLEMENTED } from '../systems/weapons';
 import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
@@ -322,6 +323,8 @@ export class GameScene extends Phaser.Scene {
   mod: string | null = null;
   /** bugünün sabah durumu (data/commute.json; etkileri recompute'ta ve puan toplamada) */
   morn: string | null = null;
+  /** bugünün ruh hali (data/dossier.json; gerçek mesaide seçilir) */
+  mood: string | null = null;
   shots: Shot[] = [];
   beams: Beam[] = [];
   posts: Post[] = [];
@@ -439,6 +442,7 @@ export class GameScene extends Phaser.Scene {
       muratVisits: 0,
       mod: Save.data.next,
       morn: this.tut ? null : (Save.data.morn ?? null),
+      mood: null,
       scale_: pace(this.quick).scale,
       rerolls: Save.up('reroll'),
       killer: 'zombie',
@@ -459,6 +463,12 @@ export class GameScene extends Phaser.Scene {
       latched: 0,
     });
     this.trailG = this.add.graphics().setDepth(-900);
+    // ruh hali (karakter dosyası): yalnız gerçek mesaide, dünküyle aynısı gelmez
+    if (!this.tut && !this.tutorial) {
+      this.mood = pickMood(this.persona, Save.data.day, Save.data.runs, Save.data.lastMood).id;
+      Save.data.lastMood = this.mood;
+      Save.write();
+    }
     this.timeline = new EventTimeline(this.tutorial ? [] : undefined);
     this.loop.reset();
     this.p = {
@@ -555,27 +565,36 @@ export class GameScene extends Phaser.Scene {
     const m = this.mod,
       K = (id: string) => this.perks[id] ?? 0,
       F = (this.morn ? MORN[this.morn]?.fx : undefined) ?? {};
+    const Mo = moodOf(this.persona, this.mood)?.fx ?? {};
     p.cdMul =
       Math.pow(0.92, L('espresso')) *
       (P.cdMul ?? 1) *
       (m === 'uykusuzgece' ? 0.85 : 1) *
       (1 - 0.08 * K('borc')) *
       (1 - 0.06 * K('paket')) *
-      (F.cd ?? 1);
+      (F.cd ?? 1) *
+      (Mo.cd ?? 1);
     p.spd =
       (F.spd ?? 1) *
+      (Mo.spd ?? 1) *
       P.spd *
       (1 + 0.1 * L('ayakkabi')) *
       (1 + 0.05 * Save.up('yol')) *
       (m === 'kpss' ? 0.9 : 1);
-    p.regen = (F.regen ?? 0) + 0.3 * L('tepsi') + 0.1 * Save.up('yemek') + (m === 'kahve' ? 0.3 : 0);
+    p.regen =
+      (F.regen ?? 0) +
+      0.3 * L('tepsi') +
+      0.1 * Save.up('yemek') +
+      (m === 'kahve' ? 0.3 : 0) +
+      (Mo.regen ?? 0);
     p.magnet =
       26 *
       (1 + 0.35 * L('linkedin')) *
       (1 + 0.12 * Save.up('premium')) *
       (P.magnet ?? 1) *
       (m === 'network' ? 1.4 : 1) *
-      (1 + 0.3 * K('network'));
+      (1 + 0.3 * K('network')) *
+      (Mo.magnet ?? 1);
     p.areaMul =
       (1 + 0.12 * L('monitor')) *
       (1 + 0.15 * K('zaman')) *
@@ -589,15 +608,18 @@ export class GameScene extends Phaser.Scene {
       (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
       (1 + 0.05 * K('paket')) *
       (1 + 0.08 * K('mesai')) *
-      (F.dmg ?? 1);
-    p.dtk = (F.dtk ?? 1) * P.dmgTaken * (1 - 0.04 * Save.up('kidem')) * (m === 'mecbur' ? 0.85 : 1);
+      (F.dmg ?? 1) *
+      (Mo.dmg ?? 1);
+    p.dtk =
+      (F.dtk ?? 1) * (Mo.dtk ?? 1) * P.dmgTaken * (1 - 0.04 * Save.up('kidem')) * (m === 'mecbur' ? 0.85 : 1);
     const old = p.maxHp;
     // twist etkileri: uykusuz -%10, KPSS hayali +%20
     p.maxHp = Math.round(
       (P.hp + 10 * Save.up('sigorta')) *
         (m === 'uyku' || m === 'kiskanc' || m === 'uykusuzgece' ? 0.9 : 1) *
         (m === 'kpss' ? 1.2 : 1) *
-        (F.hp ?? 1),
+        (F.hp ?? 1) *
+        (Mo.hp ?? 1),
     );
     if (p.maxHp > old) p.hp += p.maxHp - old;
   }
@@ -1069,6 +1091,7 @@ export class GameScene extends Phaser.Scene {
     // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
     if (perkDodge(this)) return;
     if (src) this.killer = src;
+    if (src && src === dossierOf(this.persona).weak) d *= 1.2;
     Audio.sfx('hurt');
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
@@ -1154,7 +1177,9 @@ export class GameScene extends Phaser.Scene {
     if (this.spawnT <= 0) {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++)
-        this.spawnRing(pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo()));
+        this.spawnRing(
+          pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo(), dossierOf(this.persona).nemesis),
+        );
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
       const spawnEase = this.ws.ease ? 0.7 + 0.3 * Math.min(1, this.t / EASE.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
@@ -1260,7 +1285,10 @@ export class GameScene extends Phaser.Scene {
           `${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
           DAYRULE[Save.dayIdx()].rule +
             (this.mod ? ' ' + NEXTFX[this.mod] : '') +
-            (this.morn && this.morn !== 'sakin' ? ' ' + (MORN[this.morn]?.eff ?? '') : ''),
+            (this.morn && this.morn !== 'sakin' ? ' ' + (MORN[this.morn]?.eff ?? '') : '') +
+            (this.mood
+              ? ` Ruh hali: ${moodOf(this.persona, this.mood)!.ad}, ${moodOf(this.persona, this.mood)!.eff}`
+              : ''),
         );
     }
     // iki terfi ekranı arasında en az 3 sn oyun
@@ -1273,6 +1301,7 @@ export class GameScene extends Phaser.Scene {
     let touch = 0,
       worst = 0,
       kAura = false;
+    const weak = dossierOf(this.persona).weak;
     bugsPre(this, dt);
     for (const e of this.en) {
       if (e.dead) continue;
@@ -1401,7 +1430,8 @@ export class GameScene extends Phaser.Scene {
       const muted =
         (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
       if (cd < e.r + 6 && e.dmg > 0 && !muted) {
-        touch += e.dmg;
+        // zaaf (karakter dosyası): o düşmandan alınan hasar +%20
+        touch += e.dmg * (e.type === weak ? 1.2 : 1);
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;
@@ -1471,7 +1501,8 @@ export class GameScene extends Phaser.Scene {
           (this.tut ? 1 : pace(this.quick).xp) *
           (this.mod === 'viral' ? 1.25 : 1) *
           (1 + 0.15 * (this.perks.prompt ?? 0)) *
-          ((this.morn && MORN[this.morn]?.fx.xp) || 1); // eğitimde terfi 7 yolcudan sonra gelsin
+          ((this.morn && MORN[this.morn]?.fx.xp) || 1) *
+          (moodOf(this.persona, this.mood)?.fx.xp ?? 1); // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
         Audio.sfx('pick');

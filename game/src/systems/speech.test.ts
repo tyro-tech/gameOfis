@@ -5,7 +5,10 @@ import { Speech } from './speech';
 import type { GameScene } from '../scenes/GameScene';
 
 /** Speech'in kullandığı kadar sahne: kişi, rng, gün kuralı, saat, son vuran, boss'lar, can. */
-function scene(persona: string, o: Partial<{ rule: string; t: number; killer: string; hp: number }> = {}) {
+function scene(
+  persona: string,
+  o: Partial<{ rule: string; t: number; killer: string; hp: number; mood: string }> = {},
+) {
   return {
     persona,
     rng: new Rng(7),
@@ -15,6 +18,7 @@ function scene(persona: string, o: Partial<{ rule: string; t: number; killer: st
     killer: o.killer ?? 'zombie',
     bosses: [],
     p: { hp: o.hp ?? 100, maxHp: 100 },
+    mood: o.mood ?? null,
   } as unknown as GameScene;
 }
 /** n kez söyletip söylenen satırları topla (tekrar hafızası boşalsın diye her seferinde yeni Speech). */
@@ -59,5 +63,9 @@ describe('bağlamlı kahraman replikleri', () => {
     expect(lines('ibo', 'lvl', [], {}).some((x) => QUIP.ibo['lvl@ilk'].includes(x))).toBe(false);
     for (const p of Object.keys(QUIP))
       if (p !== '_') expect(QUIP[p as keyof typeof QUIP].revive?.length).toBeGreaterThan(0);
+  });
+  it('ruh haline özel açılış repliği yalnız o ruh halinde', () => {
+    expect(lines('hale', 'start', [], { mood: 'neyse' })).toContain('Neyse.');
+    expect(lines('hale', 'start', [], { mood: 'sessizmod' })).not.toContain('Neyse.');
   });
 });

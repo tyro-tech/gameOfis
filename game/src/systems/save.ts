@@ -26,6 +26,8 @@ export interface SaveData {
   morn?: string | null;
   /** Sicil Dosyası istatistikleri (systems/meta.ts applyDayEnd doldurur; eski kayıtta yoksa sıfırdan) */
   stats?: Stats;
+  /** dünkü ruh hali (systems/dossier.ts; aynısı üst üste gelmez) */
+  lastMood?: string | null;
   /** dünkü sabah varışı türü (systems/arrive.ts; aynı tür üst üste gelmez) */
   lastArrive?: string | null;
   /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */

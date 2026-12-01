@@ -127,7 +127,10 @@
     "lvl@ilk": ["İlk terfi! Ekran görüntüsü aldım."],
     "revive": ["Yeniden başladım. Story'ye yazmayın."],
     "low@kritik": ["Şarj %1. Ruh %0. Yayın kapanıyor."],
-    "hurt@mail": ["Reply-all bana çarptı. Sınır ihlali."]
+    "hurt@mail": ["Reply-all bana çarptı. Sınır ihlali."],
+    "start@yayinda": ["Yayın açık. Bugün içerik çıkar."],
+    "start@mentalgun": ["Bugün sınırlarım net. Hızlıyım."],
+    "start@terfikokusu": ["Terfi kokusu alıyorum. Latte ikinci."]
   },
   "mahmut": {
     "boss": ["Çok gördüm. Hepsi gitti, ben kaldım.", "Gelsin bakalım. Otuz yıl gördüm."],
@@ -238,7 +241,10 @@
     "lvl@ilk": ["İlk terfi. Deftere tarih attım."],
     "revive": ["Ben emekliyim. Beni kim kovacak?", "Bir daha emekli olurum. Gene gelirim."],
     "low@kritik": ["Bir çay… Murat… Neredesin?"],
-    "hurt@bot": ["Makine çarptı. Eskiden kâğıttı."]
+    "hurt@bot": ["Makine çarptı. Eskiden kâğıttı."],
+    "start@guneste": ["Cama güneş vurmuş. Bugün iyiyim."],
+    "start@soylemistim": ["Bugün ben söylemiştim günü."],
+    "start@kaprisli": ["Bana dokunmayın. Çay da açık olmasın."]
   },
   "ibo": {
     "boss": [
@@ -344,7 +350,10 @@
     "lvl@ilk": ["İlk terfi. Changelog'a yazdım."],
     "revive": ["Restart. Kimse fark etmedi."],
     "low@kritik": ["Kernel panic. Gerçek olanı."],
-    "hurt@kidemli": ["Legacy bana çarptı. Kim yazdı? Ben."]
+    "hurt@kidemli": ["Legacy bana çarptı. Kim yazdı? Ben."],
+    "start@akista": ["Kulaklık takılı. Akıştayım. Konuşmayın."],
+    "start@nobetci": ["Bu hafta nöbet bende. Pager açık."],
+    "start@legacygunu": ["Bugün legacy günü. Ağır ama sağlam."]
   },
   "serkan": {
     "boss": [
@@ -478,7 +487,10 @@
     "start@pzt": ["Pazartesi abi. Geçen haftayı hallederiz."],
     "lvl@ilk": ["İlk terfi abi. Kartvizit matbaada."],
     "revive": ["Abi ölmedim, hallettim."],
-    "hurt@gm": ["Müdürüm, aramız iyiydi hani?"]
+    "hurt@gm": ["Müdürüm, aramız iyiydi hani?"],
+    "start@networkgunu": ["Bugün herkesle kahve içeceğim abi."],
+    "start@faturagunu": ["Ay sonu abi. Faturalar kesilecek."],
+    "start@kolpa": ["Kolpa günü abi. Hızlı gir, hızlı çık."]
   },
   "hale": {
     "start": ["09:00. Neyse.", "Geldim. Fiziksel olarak.", "Kulaklık takılı. Gün başlayabilir."],
@@ -575,7 +587,10 @@
     "late@cum": ["Cuma. İki gün sessiz mod."],
     "start@pzt": ["Pazartesi. Neyse."],
     "lvl@ilk": ["İlk terfi. Bunu da atlatırım."],
-    "revive": ["Geri geldim. İsteyerek değil."]
+    "revive": ["Geri geldim. İsteyerek değil."],
+    "start@neyse": ["Neyse."],
+    "start@bugundegil": ["Bugün değil. Hiçbir şey bugün değil."],
+    "start@sessizmod": ["Her şey sessizde. Ben de."]
   },
   "huseyin": {
     "start": [
@@ -669,7 +684,10 @@
     "late@cum": ["Cuma 17:30. Pazartesi toplantısı attım."],
     "start@pzt": ["Pazartesi. Haftalık toplantı 09:15."],
     "lvl@ilk": ["Günün ilk terfisi. Gruba duyurdum."],
-    "revive": ["Geri döndüm. Gruba yazmayın."]
+    "revive": ["Geri döndüm. Gruba yazmayın."],
+    "start@tutanakgunu": ["Bugün her şey tutanağa geçecek."],
+    "start@terasmolasi": ["Önce teras. Sonra toplantı."],
+    "start@grupadmini": ["Bugün bütün gruplar bende."]
   },
   "erhan": {
     "start": [
@@ -768,7 +786,10 @@
     "late@cum": ["Cuma 17:30. Rüzgâr hafta sonundan."],
     "start@pzt": ["Pazartesi. Deploy olmamış. Umarım."],
     "lvl@ilk": ["İlk terfi. Barometre yükseliyor."],
-    "revive": ["Rollback başarılı. Ben."]
+    "revive": ["Rollback başarılı. Ben."],
+    "start@lodosgunu": ["Lodos var. Başım ağrıyor. Dikkat."],
+    "start@durgunhava": ["Hava durgun. Sistem de. Şüpheli."],
+    "start@firtinaoncesi": ["Basınç düşüyor. Hızlı olmalıyım."]
   },
   "mehmet": {
     "start": ["09:00. Kaçınılmaz.", "Merkez, içerideyim.", "Gözlük takılı. Mesai başladı."],
@@ -857,7 +878,10 @@
     "boss@bedo": ["Bu android denetimde. Dosyası kalın."],
     "start@pzt": ["Pazartesi. Hafta sonu raporu masamda."],
     "lvl@ilk": ["İlk terfi. Dosyama işlendi."],
-    "revive": ["Kopya devreye girdi. Asıl benim."]
+    "revive": ["Kopya devreye girdi. Asıl benim."],
+    "start@gizligorev": ["Bugün görevdeyim. Kimse bilmiyor."],
+    "start@denetimgunu": ["Denetim günü. Herkesin dosyası açık."],
+    "start@fotokopigunu": ["Fotokopi makinesi çalışıyor. İyi işaret."]
   },
   "timur": {
     "start": [
@@ -949,7 +973,10 @@
     "late@cum": ["Cuma da bir gündür. Güzel bir gün."],
     "start@pzt": ["Pazartesi de geçer. Her şey gibi."],
     "lvl@ilk": ["İlk terfi. Acele etmedim, geldi."],
-    "revive": ["Düşen kalkar. Usta iki kez kalkar."]
+    "revive": ["Düşen kalkar. Usta iki kez kalkar."],
+    "start@sabir": ["Bugün sabır günü. Her gün olduğu gibi."],
+    "start@dersgunu": ["Bugün öğretilecek çok şey var."],
+    "start@durgunsu": ["Su durgun. Ben de."]
   },
   "nuri": {
     "start": [
@@ -1043,6 +1070,9 @@
     "late@cum": ["Cuma akşamı. Hayranlarım bekliyor."],
     "start@pzt": ["Pazartesi. Herkes yorgun. Ben parlak."],
     "lvl@ilk": ["İlk terfi. Hayranlarım biliyordu."],
-    "revive": ["Geri geldim. Saçım hâlâ yerinde."]
+    "revive": ["Geri geldim. Saçım hâlâ yerinde."],
+    "start@parlakgun": ["Bugün parlıyorum. Herkes görecek."],
+    "start@aynagunu": ["Aynaya baktım. Bugün tehlikeliyim."],
+    "start@hayrangunu": ["Hayranlarım bugün çok aktif."]
   }
 }

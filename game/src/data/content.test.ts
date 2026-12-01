@@ -12,6 +12,7 @@ import commute from './commute.json';
 import events from './events.json';
 import lose from './lose.json';
 import ed from './ed.json';
+import dossier from './dossier.json';
 import { knownTag } from '../systems/speech-ctx';
 import final from './final.json';
 
@@ -85,6 +86,9 @@ describe('içerik kuralları', () => {
     expect([...bubbles, ...panels].filter(([, s]) => BRAND.test(s))).toEqual([]);
   });
   it('bağlamlı havuz anahtarları (durum@etiket) geçerli etiket kullanır', () => {
+    const moodIds = Object.entries(dossier as Record<string, unknown>)
+      .filter(([k]) => k !== '_')
+      .flatMap(([, d]) => (d as { mood: { id: string }[] }).mood.map((m) => m.id));
     const bad: string[] = [];
     for (const [name, T] of [
       ['quip', quip],
@@ -93,7 +97,8 @@ describe('içerik kuralları', () => {
       for (const [p, P] of Object.entries(T as Record<string, Record<string, string[]>>))
         for (const k of Object.keys(P)) {
           const at = k.indexOf('@');
-          if (at > 0 && !knownTag(k.slice(at + 1), Object.keys(ed))) bad.push(`${name}/${p}/${k}`);
+          if (at > 0 && !knownTag(k.slice(at + 1), [...Object.keys(ed), ...moodIds]))
+            bad.push(`${name}/${p}/${k}`);
         }
     expect(bad).toEqual([]);
   });

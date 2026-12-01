@@ -30,6 +30,7 @@ import EVENING_ from './evening.json';
 import EVENING_FRI_ from './evening_fri.json';
 import MID_ from './mid.json';
 import ARRIVE_ from './arrive.json';
+import DOSSIER_ from './dossier.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -332,3 +333,29 @@ export type ArriveKind = 'murat' | 'turnike' | 'lobi' | 'masa';
 export const ARRIVE = ARRIVE_ as unknown as {
   w: Record<string, Record<ArriveKind, number>>;
 } & Record<Exclude<ArriveKind, 'murat'>, Record<string, string[]>>;
+
+/** Karakter dosyası (data/dossier.json): konuşkanlık, baş belası, zaaf, ruh halleri. */
+export interface MoodFx {
+  spd?: number;
+  dmg?: number;
+  dtk?: number;
+  xp?: number;
+  cd?: number;
+  magnet?: number;
+  hp?: number;
+  regen?: number;
+}
+export interface Mood {
+  id: string;
+  w: number;
+  ad: string;
+  eff: string;
+  fx: MoodFx;
+}
+export interface Dossier {
+  talk: number;
+  nemesis: string;
+  weak: string;
+  mood: Mood[];
+}
+export const DOSSIER = DOSSIER_ as unknown as Record<string, Dossier>;
