@@ -2,29 +2,39 @@ import Phaser from 'phaser';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { DAYRULE, DAYS, type CurseItem, type PersonaId } from '../data';
-import { agendaOf, curseOpen, effParts, pickCurses } from '../systems/agenda';
+import { CURSE_FROM_RUNS, agendaOf, curseOpen, effParts, pickCurses } from '../systems/agenda';
 import { remember } from '../systems/gen';
 import { Save } from '../systems/save';
 import { frame } from '../ui/frames';
 import { onBack } from '../ui/keys';
 import { Access } from '../ui/access';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { TONE, drawRadio, effRow, noteIcon, noteSize, toneMark, MARK_W } from '../ui/agenda-art';
 
 /**
  * Mesai Kartı (revizyon B3): sabah sahnesinden sonra, mesaiden (ya da yolculuktan) önce. Üstte günün gündemi,
  * altta isteğe bağlı mesai laneti (2 aday + "Lanetsiz", varsayılan). Karta dokunmak yalnız seçer; "Mesaiye başla"
  * başlatır. Klavye: ↑↓←→ seçimi gezer, 1–3 doğrudan seçer, Enter/Space başlatır, Esc = Lanetsiz + başlat.
  * Seçim `Save.data.curse`'a yazılır; GameScene oradan okur. `?test`'te kart kendini lanetsiz geçer (`?test&card` gösterir).
- * Görsel cila: Lodos Erhan (ux). Bu sürüm işlevsel.
+ *
+ * Görsel (Lodos Erhan, T4): içerik tek grup, boş yerde dikeyde süzülür (telefonda alt başparmak bölgesi düğmeye
+ * kalır). Kartlar içeriğe göre yükselir: "Lanetsiz" kısa, lanet kartları risk (kırmızı ▼) + ödül (sarı ▲) satırlı.
+ * Seçili kart krem çerçeve + dolu radyo (sarı yalnız ödül ve ana düğme); renk tek başına anlam taşımaz (işaret biçimi).
+ * PC'de düğmenin üstünde tuş ipucu. Lanet kapalıyken (ilk 2 mesai) gündem tek başına, kilit satırı ne zaman açılacağını söyler.
  */
-const RED = '#ff8f9c',
-  GOLD = '#ffd84d';
+const CREAM = 0xf5f1ff,
+  EDGE = 0x4a4260;
 export class AgendaScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
   private next: { scene: string; data?: object } = { scene: 'Game' };
   private sel = 0;
   private opts: (CurseItem | null)[] = [null];
-  private cards: { bg: Phaser.GameObjects.Rectangle; mark: Phaser.GameObjects.Text }[] = [];
+  private cards: {
+    bg: Phaser.GameObjects.Rectangle;
+    radio: Phaser.GameObjects.Graphics;
+    rx: number;
+    ry: number;
+  }[] = [];
   private done = false;
 
   constructor() {
@@ -63,106 +73,107 @@ export class AgendaScene extends Phaser.Scene {
     uiCamera(this);
     const { width: W, height: H } = view(this),
       sa = insets(),
-      cw = Math.min(390, W - 24),
+      touch = this.sys.game.device.input.touch,
+      hasCurse = this.opts.length > 1,
+      cw = Math.min(400, W - 24),
       left = W / 2 - cw / 2,
-      pad = 14;
+      pad = 14,
+      btnY = H - 46 - sa.bottom,
+      hintY = btnY - 25 - 16,
+      bottom = (hasCurse && !touch ? hintY - 12 : btnY - 25 - 10) - 4,
+      top = 18 + sa.top;
     this.cameras.main.setBackgroundColor(COL.bg);
-    let y = 18 + sa.top;
-    this.add.text(
+    const grp = this.add.container(0, 0);
+    const txt = (x: number, y: number, s: string, st: Phaser.Types.GameObjects.Text.TextStyle) => {
+      const t = this.add.text(x, y, s, { fontFamily: FONT_BODY, ...st });
+      grp.add(t);
+      return t;
+    };
+    const kicker = txt(
       left,
-      y,
+      top,
       `MESAİ KARTI · ${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
-      {
-        fontFamily: FONT_BODY,
-        fontSize: '11px',
-        fontStyle: '800',
-        color: COL.muted,
-      },
+      { fontSize: '12px', fontStyle: '800', color: COL.muted },
     );
-    y += 22;
-    // gündem kutusu: büyük başlık + etki (zarar kırmızı, ödül sarı)
-    const box = this.add.container(0, 0);
-    const lbl = this.add.text(left + pad, y + 12, 'GÜNÜN GÜNDEMİ', {
-      fontFamily: FONT_BODY,
-      fontSize: '10px',
-      fontStyle: '800',
-      color: COL.muted,
-    });
-    const title = this.add.text(left + pad, lbl.y + 16, ag.t, {
+    let y = top + kicker.height + 10;
+
+    // gündem kutusu: solda kâğıt not (HUD rozetiyle aynı simge), sağda başlık + işaretli etkiler
+    const nsz = noteSize(3),
+      tx = left + pad + nsz.w + 14,
+      tw = cw - (tx - left) - pad;
+    const lbl = txt(tx, y + 12, 'GÜNÜN GÜNDEMİ', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+    const title = txt(tx, lbl.y + lbl.height + 2, ag.t, {
       fontFamily: FONT_PIX,
-      fontSize: Access.fs(24),
+      fontSize: Access.fs(26),
       color: COL.ink,
-      wordWrap: { width: cw - pad * 2 },
+      wordWrap: { width: tw },
     });
     let ey = title.y + title.height + 6;
-    const effs: Phaser.GameObjects.Text[] = [];
     for (const p of effParts(ag.eff)) {
-      const t = this.add.text(left + pad, ey, p.s, {
-        fontFamily: FONT_BODY,
-        fontSize: Access.fs(13),
-        fontStyle: '700',
-        color: p.tone === 'good' ? GOLD : p.tone === 'bad' ? RED : COL.muted,
-        wordWrap: { width: cw - pad * 2 },
-      });
-      effs.push(t);
-      ey += t.height + 2;
+      const r = effRow(this, tx, ey, tw, p, TONE[p.tone].hex, parseInt(Access.fs(13)));
+      grp.add(r.objs);
+      ey += r.h + 3;
     }
-    const bh = ey - y + 10;
-    box.add(frame(this, W / 2, y + bh / 2, cw, bh, 'dark'));
-    box.add([lbl, title, ...effs]);
-    y += bh + 16;
-    // lanet kartları
-    if (this.opts.length > 1) {
-      this.add.text(left, y, 'MESAİ LANETİ · İSTEĞE BAĞLI', {
-        fontFamily: FONT_BODY,
-        fontSize: '10px',
-        fontStyle: '800',
-        color: COL.muted,
-      });
+    const bh = Math.max(ey - y + 9, nsz.h + 28);
+    grp.addAt(frame(this, W / 2, y + bh / 2, cw, bh, 'dark'), 1);
+    grp.add(noteIcon(this, left + pad, y + 16, 3));
+    y += bh;
+
+    if (hasCurse) {
       y += 18;
-      const btnTop = H - 46 - sa.bottom - 25 - 12,
-        ch = Math.max(64, Math.min(78, Math.floor((btnTop - y) / this.opts.length) - 8));
+      txt(left, y, 'MESAİ LANETİ · İSTEĞE BAĞLI', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+      y += 22;
+      const roomy = H >= 700,
+        cpad = roomy ? 15 : 12,
+        gap = roomy ? 10 : 8;
       this.opts.forEach((c, i) => {
-        const bg = this.add
-          .rectangle(left, y, cw, ch, 0x1e1a2b)
-          .setOrigin(0)
-          .setStrokeStyle(2, 0x4a4260)
-          .setInteractive({ useHandCursor: true })
-          .on('pointerup', () => this.select(i));
-        const mark = this.add.text(left + cw - pad, y + 10, '', {
-          fontFamily: FONT_PIX,
-          fontSize: '14px',
-          color: GOLD,
-        });
-        mark.setOrigin(1, 0);
-        this.add.text(left + pad, y + 9, `${i + 1}  ${c ? c.t : 'Lanetsiz'}`, {
-          fontFamily: FONT_BODY,
-          fontSize: Access.fs(15),
+        const cy = y,
+          num = touch ? '' : `${i + 1}  `,
+          cx = left + pad;
+        let ty = cy + cpad;
+        const name = txt(cx, ty, `${num}${c ? c.t : 'Lanetsiz'}`, {
+          fontSize: Access.fs(16),
           fontStyle: '800',
           color: COL.ink,
+          wordWrap: { width: cw - pad * 2 - 28 },
         });
+        ty += name.height + 5;
+        const rows: Phaser.GameObjects.GameObject[] = [];
+        const add = (r: { objs: Phaser.GameObjects.GameObject[]; h: number }) => {
+          rows.push(...r.objs);
+          grp.add(r.objs);
+          ty += r.h + 3;
+        };
+        const fs = parseInt(Access.fs(13));
         if (c) {
-          this.add.text(left + pad, y + 31, `− ${c.risk}`, {
-            fontFamily: FONT_BODY,
-            fontSize: Access.fs(12),
-            fontStyle: '700',
-            color: RED,
-          });
-          this.add.text(left + pad, y + 47, `+ ${c.odul}`, {
-            fontFamily: FONT_BODY,
-            fontSize: Access.fs(12),
-            fontStyle: '700',
-            color: GOLD,
-          });
+          add(effRow(this, cx, ty, cw - pad * 2, { s: c.risk, tone: 'bad' }, TONE.bad.hex, fs));
+          add(effRow(this, cx, ty, cw - pad * 2, { s: c.odul, tone: 'good' }, TONE.good.hex, fs));
         } else
-          this.add.text(left + pad, y + 33, 'Ek risk yok, ek prim yok.', {
-            fontFamily: FONT_BODY,
-            fontSize: Access.fs(12),
-            color: COL.muted,
-          });
-        this.cards.push({ bg, mark });
-        y += ch + 8;
+          add(
+            effRow(
+              this,
+              cx,
+              ty,
+              cw - pad * 2,
+              { s: 'Ek risk yok, ek prim yok.', tone: 'none' },
+              COL.muted,
+              fs,
+            ),
+          );
+        const ch = ty - 3 - cy + cpad;
+        const bg = this.add
+          .rectangle(left, cy, cw, ch, 0x1e1a2b)
+          .setOrigin(0)
+          .setStrokeStyle(2, EDGE)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerup', () => this.select(i));
+        grp.addAt(bg, 1);
+        const radio = this.add.graphics();
+        grp.add(radio);
+        this.cards.push({ bg, radio, rx: left + cw - pad - 16, ry: cy + cpad - 1 });
+        y = cy + ch + gap;
       });
+      y -= gap;
       this.select(0);
       const kb = this.input.keyboard;
       const onKey = (e: KeyboardEvent) => {
@@ -173,9 +184,34 @@ export class AgendaScene extends Phaser.Scene {
       };
       kb?.on('keydown', onKey);
       this.events.once('shutdown', () => kb?.off('keydown', onKey));
+    } else if (sv.runs < CURSE_FROM_RUNS) {
+      // lanet henüz kapalı: ne zaman açılacağını söyle (boş ekran "bozuk" görünmesin)
+      y += 14;
+      const mk = toneMark(this, left + 2, y + 5, 'none');
+      grp.add(mk);
+      txt(left + MARK_W + 10, y, `Mesai lanetleri ${CURSE_FROM_RUNS + 1}. mesaide açılır.`, {
+        fontSize: '13px',
+        fontStyle: '700',
+        color: COL.muted,
+      });
+      y += 20;
     }
+
+    // boş yer varsa grup dikeyde süzülür (en çok 0,4'ü; gündem ekranın üst yarısında kalır)
+    const free = bottom - y;
+    if (free > 0) grp.setY(Math.min(Math.round(free * 0.5), hasCurse ? 110 : 150));
+
     // Enter/Space: ana düğme (ui/keys.ts confirmable); Esc: lanetsiz başlat
-    button(this, W / 2, H - 46 - sa.bottom, cw, 50, 'Mesaiye başla', () => this.go(this.opts[this.sel]));
+    button(this, W / 2, btnY, cw, 50, 'Mesaiye başla', () => this.go(this.opts[this.sel]));
+    if (hasCurse && !touch)
+      this.add
+        .text(W / 2, hintY, '↑ ↓ seç  ·  Enter başlat  ·  Esc lanetsiz başlat', {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: '700',
+          color: COL.muted,
+        })
+        .setOrigin(0.5);
     onBack(this, () => this.go(null));
   }
 
@@ -184,9 +220,9 @@ export class AgendaScene extends Phaser.Scene {
     if (i < 0 || i >= this.opts.length) return;
     this.sel = i;
     this.cards.forEach((c, k) => {
-      c.bg.setStrokeStyle(2, k === i ? COL.postitN : 0x4a4260);
-      c.bg.setFillStyle(k === i ? 0x2a2438 : 0x1e1a2b);
-      c.mark.setText(k === i ? 'SEÇİLİ' : '');
+      c.bg.setStrokeStyle(2, k === i ? CREAM : EDGE);
+      c.bg.setFillStyle(k === i ? 0x2e2842 : 0x1e1a2b);
+      drawRadio(c.radio, c.rx, c.ry, k === i);
     });
   }
 

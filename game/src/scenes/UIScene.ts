@@ -6,7 +6,7 @@ import { Crash } from '../systems/crash';
 import { insets } from '../platform/safearea';
 import { BOSSC, ED, EVOS, FINAL, MORN, NEXTFX, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
 import { Save } from '../systems/save';
-import { agendaOf, curseOf } from '../systems/agenda';
+import { agendaOf, curseOf, effParts } from '../systems/agenda';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
@@ -33,6 +33,7 @@ import { portraitFrame } from '../ui/portrait';
 import { HERO_COL } from '../ui/heroArt';
 import { bossBust } from '../ui/bossArt';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { curseDot, noteIcon, todayBlock, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
 import { perfRow, soundRows } from '../ui/title-settings';
@@ -340,26 +341,31 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0, 0.5);
   }
   /**
-   * Gündem rozeti: ≈20 px kâğıt not simgesi (44×44 dokunma alanı), lanet varsa kırmızı nokta. Dokununca mola
-   * (panelde "Bugün" bölümü). Gündem yoksa (ilk gün, eğitim) çizilmez.
+   * Gündem rozeti: 20×24 px pixel kâğıt not (ui/agenda-art.ts; Mesai Kartı'ndaki simgeyle aynı), 44×44 dokunma
+   * alanı. Lanet varsa sağ üstte kırmızı nokta (ilk saniyelerde nabız atar, sonra sabit). Dokununca mola (panelde
+   * "Bugün" bölümü). Gündem yoksa (ilk gün, eğitim) çizilmez.
    */
   private buildAgendaBadge(_nx: number) {
     const g = this.g;
     if (!g.agenda || g.tutorial) return;
-    const c = this.add.container(0, 27);
-    const gr = this.add.graphics();
-    gr.fillStyle(0x15171c).fillRect(0, 0, 16, 18);
-    gr.fillStyle(COL.paper).fillRect(1, 1, 14, 16);
-    gr.fillStyle(0x8a8070);
-    for (const yy of [5, 9, 13]) gr.fillRect(4, yy, 8, 1);
-    gr.fillStyle(0x3a66d6).fillRect(5, 0, 6, 2); // ataş
-    c.add(gr);
+    const c = this.add.container(0, 25);
+    const base = noteIcon(this, 0, 0, 2);
+    c.add(base);
     if (g.curse) {
-      c.add(this.add.rectangle(15, 1, 7, 7, 0x15171c).setOrigin(0.5));
-      c.add(this.add.rectangle(15, 1, 5, 5, 0xff4d5e).setOrigin(0.5));
+      const dg = this.add.graphics();
+      curseDot(dg, 14, -4, 2);
+      c.add(dg);
+      this.tweens.add({
+        targets: dg,
+        alpha: 0.35,
+        duration: 420,
+        yoyo: true,
+        repeat: 5,
+        ease: 'Sine.easeInOut',
+      });
     }
     const hit = this.add
-      .rectangle(-14, -13, 44, 44, 0x000000, 0)
+      .rectangle(-12, -10, 44, 44, 0x000000, 0)
       .setOrigin(0)
       .setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.g.pause());
@@ -371,16 +377,24 @@ export class UIScene extends Phaser.Scene {
     if (!this.agBadge) return;
     this.agBadge.setX(Math.min(this.agMaxX, this.titleTxt.x + this.titleTxt.width + 8));
   }
-  /** Mola panelindeki "Bugün" satırları: gündem, lanet, sabah etkisi. */
-  private todayLines(): string[] {
+  /** Mola panelindeki "Bugün" bölümleri: gündem, lanet, sabah etkisi (zarar kırmızı ▼, ödül sarı ▲). */
+  private todaySecs(): TodaySec[] {
     const g = this.g,
       ag = agendaOf(g.agenda),
       cu = curseOf(g.curse),
       M = g.morn && g.morn !== 'sakin' ? MORN[g.morn] : undefined,
-      out: string[] = [];
-    if (ag) out.push(`Gündem: ${ag.t}. ${ag.eff}`);
-    if (cu) out.push(`Lanet: ${cu.t}. ${cu.eff}`);
-    if (M) out.push(`Sabah: ${M.eff}`);
+      out: TodaySec[] = [];
+    if (ag) out.push({ tag: 'GÜNDEM', title: ag.t, lines: effParts(ag.eff) });
+    if (cu)
+      out.push({
+        tag: 'LANET',
+        title: cu.t,
+        lines: [
+          { s: cu.risk, tone: 'bad' },
+          { s: cu.odul, tone: 'good' },
+        ],
+      });
+    if (M) out.push({ tag: 'SABAH', lines: [{ s: M.eff, tone: M.good ? 'good' : 'bad' }] });
     return out;
   }
   /** yolculukta saat: karakterin aracının saati (07:05 otobüs…), eğitimde 06:20 */
@@ -1545,19 +1559,12 @@ export class UIScene extends Phaser.Scene {
       }),
       12,
     );
-    const today = this.todayLines();
-    if (today.length)
-      put(
-        this.add.text(left, 0, today.join('\n'), {
-          fontFamily: FONT_BODY,
-          fontSize: Access.fs(12),
-          fontStyle: '700',
-          color: '#3c3650',
-          lineSpacing: 3,
-          wordWrap: { width: inner },
-        }),
-        12,
-      );
+    const today = this.todaySecs();
+    if (today.length) {
+      const tb = todayBlock(this, left, inner, today);
+      tb.setSize(inner, tb.blockH);
+      put(tb, 12);
+    }
     put(this.kitGrid(left, inner), 14);
     // ses aç/kapa + Ayarlar (ses düzeyleri, titreşim…; telefonda oyun içinden): iki pixel düğme, 44 px
     const half = (inner - 8) / 2,
