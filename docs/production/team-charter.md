@@ -40,6 +40,7 @@ Bu bölüm tek kaynaktır; rol dosyaları yalnız o role özgü olanı yazar ve 
 - Önce kök `CLAUDE.md`, sonra kendi klasörünün `CLAUDE.md`'si ve bu tüzük.
 - **Sahiplik yazma hakkıdır, okuma değil.** Herkes her yeri okur; başka rolün klasörüne yazmak gerekiyorsa sahibine devredilir ya da Producer üzerinden istenir.
 - Ürün yönünü Cenk verir. Rol öneri hazırlar (`status: draft`); metin onayı ekipte (aşağıda), diğer büyük karar CEO üzerinden Cenk'e.
+- **Kritik iş Cenk onaylı (2026-12-02):** kapak, ikon, açılış, key art/mağaza görseli, ana persona görünümü, logo/ad/slogan, yeni mod ya da ana akış kararı, kayıt/ekonomi riski. Önizlemeyle Cenk'e gösterilir, "tamam" gelmeden yayına girmez. Emin değilsen kritiktir. Ayrıntı: `/gameOffice-ceo` → Kurallar.
 - Her teslim: `npm run check` yeşil, kendi belgesinde kısa güncelleme. Commit ve push'u rol yapmaz, CEO toplar (CEO açıkça isterse aşağıdaki Git kuralı).
 - Test ederken ses yok (`?test`, `--mute-audio`, `of_mute=1`).
 - **Ayrı masa:** aynı anda birden çok rol kod/asset yazıyorsa her biri kendi git worktree'sinde, kendi dalında çalışır; dalı CEO sırayla birleştirir. Birinin yarım işi başkasının check'ini düşürmez. Ayrıntı: `/gameOffice-ceo` → Dağıt.

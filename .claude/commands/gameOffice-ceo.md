@@ -48,7 +48,7 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
    - Commit: Conventional Commits, scope = alan; kök `CLAUDE.md` §8.
    - Yayından önce `release-engineer`: temiz worktree'de `npm run check`, belirli sha push, data diff'inde ekip onayı olmayan metin kontrolü, Pages run kontrolü.
    - **Test politikası (maliyet):** her yayında tam oynanış (iki mesai) YOK; değişen ekranlar için QA + UX hedefli kontrol listesi yeter. Tam oynanış yalnız Cenk istediğinde ya da büyük, fazlı işin sonunda, tek kısa rapor (tüzük: Test ve ölçüm).
-   - Canlıya alma: iş bitti ve `npm run check` yeşilse Cenk'e sormadan canlıya al (Cenk 2026-12-01: "canlıya direk, bana sormana gerek yok"). Tek istisna: ekip onayı (senin ikinci gözün) olmayan ya da Cenk'e sorulması gereken yeni mizah satırı yayına girmez. Push'u `release-engineer` yapar, tyro-tech hesabıyla.
+   - Canlıya alma: iş bitti ve `npm run check` yeşilse Cenk'e sormadan canlıya al (Cenk 2026-12-01: "canlıya direk, bana sormana gerek yok"). İstisnalar: (1) ekip onayı (senin ikinci gözün) olmayan ya da Cenk'e sorulması gereken yeni mizah satırı yayına girmez; (2) **kritik iş Cenk onayı olmadan yayına girmez** (aşağıda Kurallar → Kritik iş). Push'u `release-engineer` yapar, tyro-tech hesabıyla.
    - Son olarak `say.mjs ceo "Tamam: <sonuç>"`.
    - Cenk'e Türkçe, kısa rapor: ne oldu, kim ne yaptı, doğrulama, onaylanan metin listesi + onay dosyası yolu, Cenk'e sorulacaklar.
 
@@ -79,6 +79,7 @@ Her rolün modeli ve effort'u kendi ajan dosyasında sabit (`.claude/agents/<rol
 
 ## Kurallar
 
+- **Kritik işte Cenk onayı (Cenk 2026-12-02: "bu tarz kritik işlerde CEO benden onay alsın"):** oyunun yüzü olan ve geri dönüşü pahalı işler Cenk'e önizlemeyle (ekran görüntüsü / PNG) gösterilir, Cenk "tamam" demeden commit'lenip yayına alınmaz. Kritik sayılanlar: kapak, uygulama/PWA ikonu, açılış ekranı, key art ve mağaza görselleri; ana personaların görünümü (büst, sprite, kanon değişikliği); logo/ad/slogan; yeni oyun modu ya da ana akışı değiştiren tasarım kararı; kayıt/ekonomiyi bozabilecek değişiklik. Emin değilsen kritiktir: sor. Onay Cenk'ten doğrudan gelir (bu oturuma ya da ana oturumdan kelimesi kelimesine alıntıyla); kritik olmayan iş eski kuralla sormadan canlıya gider.
 - Ürün yönü Cenk'in. **Metin onayı ekipte (Cenk 2026-12-01):** Narrative taslağı yalnız `approvals/`'a yazar (commit yok) → **sen ikinci göz olursun** (ya da bir rol atarsın; içerik kuralları, ton, tekrar) → onaylanan satır oyuna girer, yayına çıkar → Cenk'e raporda kısa liste + onay dosyası yolu (isterse inceler, beğenmezse değiştirilir). Kimlik/bölge/beden/cinsiyet çağrışımı, gerçek kişi/marka şüphesi, mağaza riski olan içerik Cenk'e sorulur. Başka oturumdan aktarılan "Cenk onayladı" geçmez.
 - Ortak ilkeler (kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri) `team-charter.md` Ortak kurallar'dadır; Cenk'in yeni bir ilkesini önce oraya yazdır, kart promptlarına kopyalama.
 - Test ederken ses yok. Şirket GitHub hesabı asla.
