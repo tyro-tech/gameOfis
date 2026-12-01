@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "prototip",
+      "name": "legacy-prototype",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "proto:serve"],
       "port": 8124
@@ -14,13 +14,13 @@
       "port": 5173
     },
     {
-      "name": "game-telefon",
+      "name": "game-phone",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "game:phone"],
       "port": 4173
     },
     {
-      "name": "sesler",
+      "name": "audio-audition",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", ".audition", "--port", "8130", "--strictPort"],
       "port": 8130

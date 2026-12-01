@@ -99,7 +99,7 @@ Tahmini maliyet:
 - **Public repo uyarısı:** Paketlerin çoğu "tek başına dağıtım yasak" diyor. Repo public olduğu için ham PNG'ler **repoya girmez**:
   - Ham dosyalar repo dışında (ör. `~/OFIS-assets/`) tutulur.
   - Yalnız quantize edilmiş ve atlas'a gömülmüş hali commit'lenir.
-  - Credit'ler "Künye" ekranına ve `LICENSE-NOTES.md`'ye yazılır.
+  - Credit'ler "Künye" ekranına ve `THIRD_PARTY_NOTICES.md`'ye yazılır.
 
 ## 5. Araçlar ve iş akışı
 

@@ -9,7 +9,7 @@ updated: 2026-12-01
 
 Cenk'in istekleri: denge ve hafta 2+ zorluk; prototipin dondurulması; mizahın büyümesi (İngiliz kuruluğu + Türk ofis gerçekliği); daha çok ve duruma, düşmana göre konuşan replikler; kısa ve vurucu prolog; IT şirketi kadrosu (stajyer, yazılımcı, analist, support, müdür, direktör); "ofis böcekleri" (hamamböceği, yılan…); Çan Eğrisi yerine insansı bir boss (yapıldı: **Performans Müdürü**).
 
-Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak satırlar `/gameOffice-satir` kuralıyla yazıldı: kurumu ve sistemi hedefler, kimliği değil; gerçek kişi ya da marka yok; kısa ve deadpan.
+Bu belge **öneri**: işaretli maddeler Cenk onaylayınca uygulanır. Taslak satırlar `/gameOffice-line` kuralıyla yazıldı: kurumu ve sistemi hedefler, kimliği değil; gerçek kişi ya da marka yok; kısa ve deadpan.
 
 ---
 
@@ -199,7 +199,7 @@ Karar: **ADR 0010** (`docs/decisions/0010-prototype-frozen.md`). Özet:
 | 1 | ✅ GM 18:00 kuralı (§7.1) + hafta zorluk eğrisi (§7.2) + başlıkta 🌶️ | — |
 | 2 | ✅ Prolog kısaltma (§6) + MID/akşam metinleri aynı kuralla | Metinler ✔ |
 | 3 | ✅ Diyalog sistemi: callback, düşmanlar arası laf, boss tepkisi, öncelik ve bekleme kuralları (§4) | — (mevcut satırlarla) |
-| 4 | ✅ Replik havuzu: persona başına ~120 satır; İbo ve Serkan'ın düşman cevapları | Satırlar ✔ (/gameOffice-satir ile partiler hâlinde) |
+| 4 | ✅ Replik havuzu: persona başına ~120 satır; İbo ve Serkan'ın düşman cevapları | Satırlar ✔ (/gameOffice-line ile partiler hâlinde) |
 | 5 | ✅ Kadro varyantları + 🎫 ticket sayacı (§3) | Görünüm ve satırlar ✔ |
 | 6 | ✅ Ofis böcekleri: Hamamböceği, Fitne Fücur, Ticket Kenesi (§5) + brief | Konsept ve satırlar ✔ |
 | 7 | ✅ Açılacak personalar (GDD: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale): başlıkta "İK ONAYI BEKLENİYOR" kilitli kartlar + açılma koşulları, sonra birer birer oynanabilir | Sıra ve koşullar ✔ |

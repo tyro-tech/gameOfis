@@ -100,4 +100,4 @@ Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `
 - Büyük iş: önce kısa plan → Cenk onayı → uygulama → `check` → commit.
 - Yeni mekanik: prototip → Cenk oynar → onay → port (`/gameOffice-port`).
 - Önemli karar → yeni ADR.
-- Mizah ve içerik kuralları için kök `CLAUDE.md`; yeni satırlar `/gameOffice-satir` ile önerilir, Cenk seçer.
+- Mizah ve içerik kuralları için kök `CLAUDE.md`; yeni satırlar `/gameOffice-line` ile önerilir, Cenk seçer.

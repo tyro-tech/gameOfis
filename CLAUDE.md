@@ -14,7 +14,7 @@ The Game/
 ├─ CLAUDE.md                 ← bu dosya (genel); alt klasörlerde ek CLAUDE.md'ler var
 ├─ README.md                 ← insanlar için kısa giriş
 ├─ package.json              ← kök script'ler + npm workspace (game/)
-├─ .claude/                  ← settings.json (izinler), commands/ (/gameOffice-check /gameOffice-port /gameOffice-export /gameOffice-satir)
+├─ .claude/                  ← settings.json (izinler), commands/ (/gameOffice-check /gameOffice-port /gameOffice-export /gameOffice-line)
 ├─ scripts/                  ← run-proto-tests.mjs
 ├─ docs/
 │  ├─ GDD.md                 ← Game Design Document (canlı sürüm: Claude Docs, link aşağıda)
@@ -83,7 +83,7 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 
 - **prototype-v2** DONDURULDU (ADR 0010, 2026-11-29): referans olarak durur, değiştirilmez.
 - **game/** tek kaynaktır: oyun kodu, veri (`game/src/data/*.json`, elle düzenlenir) ve yeni görseller (`game/src/ui/pixelkit.ts` ile kodla ya da artist atlası). Capacitor ile iOS/Android.
-- Atlas: `npm run game:export` donmuş prototipten yalnızca sprite atlasını üretir (`--data` verileri de prototipten ezer; kullanma). Yeni içerik ve denge değişikliği doğrudan JSON'da, mizah satırları `/gameOffice-satir` ile önce Cenk'e.
+- Atlas: `npm run game:export` donmuş prototipten yalnızca sprite atlasını üretir (`--data` verileri de prototipten ezer; kullanma). Yeni içerik ve denge değişikliği doğrudan JSON'da, mizah satırları `/gameOffice-line` ile önce Cenk'e.
 
 ## 5. Kurallar (değiştirme, önce Cenk'e sor)
 

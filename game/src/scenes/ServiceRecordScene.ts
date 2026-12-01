@@ -27,7 +27,7 @@ const fmtTime = (s: number) => {
 const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const tl = (n: number) => '₺' + n.toLocaleString('tr-TR');
 
-export class SicilScene extends Phaser.Scene {
+export class ServiceRecordScene extends Phaser.Scene {
   constructor() {
     super('Sicil');
   }

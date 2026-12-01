@@ -18,7 +18,7 @@ import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
 import { ShopScene } from './scenes/ShopScene';
-import { SicilScene } from './scenes/SicilScene';
+import { ServiceRecordScene } from './scenes/ServiceRecordScene';
 import { HeroIntroScene } from './scenes/HeroIntroScene';
 import { EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
@@ -87,7 +87,7 @@ function boot() {
       GameScene,
       UIScene,
       ShopScene,
-      SicilScene,
+      ServiceRecordScene,
       CutScene,
     ],
   });
