@@ -24,6 +24,7 @@ import { nextGoal, recipes } from '../systems/goals';
 import { TAGS, tagsOf } from '../systems/tags';
 import { recipeIcons } from '../ui/recipe-row';
 import { STAMP_DROP, STAMP_MS, TapPick } from '../ui/tap-pick';
+import { bustImage } from '../ui/bust-face';
 import { GOOD_FX, chipRows, chipsOf, type Chip } from '../ui/effect-chips';
 
 /** GameScene.end() → 'over' olayı. */
@@ -355,16 +356,9 @@ export class UIScene extends Phaser.Scene {
       pc = PCOL[this.g.persona] ?? '#ffd84d',
       pcN = parseInt(pc.slice(1), 16),
       M = 10;
-    // 1) portre: idle karesinin baş-omuz kısmı, karakter renginde çerçeve
+    // 1) portre: kahraman büstünün kafası (ui/bust-face.ts, tam sayı ölçek 1), karakter renginde çerçeve
     this.add.rectangle(M, 7, 40, 40, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
-    const fr = this.textures.getFrame('sp', `${P.spr}_idle_0`),
-      cw = Math.min(18, fr.realWidth),
-      cx = Math.max(0, Math.round(fr.realWidth / 2 - cw / 2) - 1);
-    this.add
-      .image(M + 2 - cx * 2, 9, 'sp', `${P.spr}_idle_0`)
-      .setOrigin(0)
-      .setCrop(cx, 0, cw, 18)
-      .setScale(2);
+    bustImage(this, this.g.persona, M + 2, 9, 36, 36);
     const nx = M + 48,
       clockL = W - 58 - 88; // saat 32 px: "88:88" ≈ 88 px (OF Rakam 4×5 rakamlar, ui/digit-font.ts)
     const name = this.add.text(nx, 6, P.lakap.toLocaleUpperCase('tr'), {
@@ -1575,19 +1569,9 @@ export class UIScene extends Phaser.Scene {
    */
   private cardIcon(o: Option, x: number, y: number, emoji: string): Phaser.GameObjects.GameObject {
     if (o.kind === 'perk') {
-      const P = PERSONA[this.g.persona],
-        fr = this.textures.getFrame('sp', `${P.spr}_idle_0`),
-        cw = Math.min(18, fr.realWidth),
-        cx = Math.max(0, Math.round(fr.realWidth / 2 - cw / 2) - 1),
-        c = this.add.container(x, y);
+      const c = this.add.container(x, y);
       c.add(this.add.rectangle(0, 0, 40, 40, 0x1e1a2b).setStrokeStyle(2, 0x15171c));
-      c.add(
-        this.add
-          .image(-cx * 2 - cw, -18, 'sp', `${P.spr}_idle_0`)
-          .setOrigin(0)
-          .setCrop(cx, 0, cw, 18)
-          .setScale(2),
-      );
+      c.add(bustImage(this, this.g.persona, -18, -18, 36, 36));
       return c;
     }
     const id = o.kind === 'heal' ? (o.amt > 100 ? 'izin' : 'simit') : o.id;
