@@ -181,3 +181,50 @@ Bulgular: Serkan'ın topla-patlat ultisi kalabalığı tek seferde siliyor (patl
 6. `ERR []` her koşuda. `takılı`: kısa 0; tam mesaide 1–12/32 (Son Dakika Müdürü saati tutuyor, 700 sn sınırı yine dar; ultiye bağlı değil, U0'da da var).
 
 Engineer'ın kısa koşusundaki İbrahim 1,0 / Mahmut 2,0 Tur 1 ile uyumlu (1,44 / 1,88). Tam mesai K=2,5'te kazanma 0,03–0,22: tam mesai bu stres düzeyinde çok sert; ayrı iş (zorluk eğrisi).
+
+## 8. Ölçüm (B dalgası)
+
+**Kurulum (2026-12-01, Bedo).** b82efea'nın donmuş kopyası (`git worktree` → derleme → `vite preview :4199`; dev sunucusunda C aşaması yazılıyordu). `game:balance`, K=2,5. Kopyadaki bota iki yama: `QUICK=0|1` (koşu başında `of_quick` yazar; eski bot `localStorage`'ı temizlediği için tam mesai ancak elle ölçülebiliyordu) ve **Timur dur-bas kuralı** (§4: ulti aktifken durur; hazırken "dursaydım kural basardı" diyorsa durur). Asıl bot bunu yapmıyor: hep yürüdüğü için `autoDecide` Timur'da hiç tetiklenmez (Engineer'a devir). İlk plan N=64 × 10 persona × 2 mesai × ulti aç/kapa idi; yüklü makinede ~5 saat sürecekti, N=16 (kısa) / N=8 (tam) ile kesildi. Timur U1 ölçümü N=64 olarak tamamlandı. **N=16'da win farkının gürültüsü ±0,17**: ölçüt 2 bu turda yalnız "ezici mi" sorusuna cevap verir.
+
+**Kısa mesai (N=16; Timur U1 N=64):**
+
+| Persona | Ulti/run | Win U0 → U1 | Fark | Saat U0 → U1 | Devrilen U0 → U1 | ultiBoss |
+|---|---|---|---|---|---|---|
+| Hale | 1,9 ✗ (bant altı) | 0,38 → 0,56 | +0,19 | 872 → 876 | 588 → 649 | %0 |
+| Hüseyin | 2,7 ✓ | 0,50 → 0,50 | 0,00 | 870 → 849 | 1108 → 1023 | %3 |
+| Erhan | 2,6 ✓ | 0,63 → 0,50 | −0,13 | 846 → 857 | 702 → 904 | %5 |
+| Mehmet | 2,1 ✓ | 0,44 → 0,31 | −0,13 | 843 → 844 | 750 → 883 | %0 |
+| Timur | 2,8 ✓ | 0,38 → 0,53 (U0 N=16) | +0,16 | 864 → 865 | 738 → 948 | %0 |
+| Nuri | 1,8 ✗ (bant altı) | 0,25 → 0,19 | −0,06 | 804 → 808 | 583 → 639 | %0 |
+| Pınar (A) | 2,3 ✓ | — → 0,25 | | → 830 | → 722 | %0 |
+| Mahmut (A) | 2,1 ✓ | — → 0,31 | | → 874 | → 582 | %1 |
+| İbrahim (A) | 2,6 ✓ | — → 0,06 | | → 804 | → 667 | %0 |
+| Serkan (A) | 2,4 ✓ | — → 0,44 | | → 825 | → 905 | %0 |
+
+**Tam mesai, ulti açık (N=8; Timur N=64):**
+
+| Persona | Ulti/run | Win | takılı | ultiBoss |
+|---|---|---|---|---|
+| Hale | 1,9 ✗✗ | 0/8 | 2 | %0 |
+| Hüseyin | 5,1 ✓ | 0/8 | 1 | %2 |
+| Erhan | 4,0 ✓ | 1/8 | 4 | %7 |
+| Mehmet | 5,3 (üst sınırda) | 1/8 | 3 | %0 |
+| Timur | 4,3 ✓ | 9/64 | 8 | %0 |
+| Nuri | 4,9 ✓ | 1/8 | 0 | %0 |
+
+**Kabul ölçütleri durumu:**
+
+1. Kullanım: kısa 8/10 bantta; Hale 1,9 ve Nuri 1,8 hafif altta. A değerleri (b82efea) kısa 2,1–2,6, hepsi bantta. Tam: Hale **1,9**. Kısa ile aynı sayı, yani çubuk dolu bekliyor ve sorun dolum değil, tetik: `autoNotify` 15 görüşteki bildirim düşmanı nadiren birikiyor. Diğerleri 4,0–5,3.
+2. Ulti farkı: hiçbir B ultisi Serkan Tur 1 gibi ezici değil. En büyük devrilen artışı Erhan +%29 ve Timur +%28; Serkan Tur 1'de +%55 idi ve kazanma da üçe katlanmıştı, burada win hareketi gürültü içinde. Hale ve Timur yön olarak olumlu (+0,16…+0,19); Erhan ve Mehmet yön olarak olumsuz (−0,13), ama saat oranı ikisinde de düşmüyor (846→857, 843→844): gürültü.
+3. Yayılım: kısa U1 win 0,06–0,56, bu N'de okunamaz. **İbrahim 1/16** (A Tur 2'de 0,27). Şans olasılığı ~%5; b82efea'da U0 tabanı ölçülmedi. Yeniden ölçülmeli (N≥48, U0+U1).
+4. `ultiBoss` en çok %7 (Erhan, tam mesai): ≤ %12 ✓. Botta hiçbir koşuda boss devrilmedi (bot boss'tan kaçar).
+6. `ERR []` her koşuda. `takılı`: kısa 0; tam 0–4/8 (Son Dakika Müdürü, §7'deki gibi ultiye bağlı değil).
+
+**Öneri (ulti.json, Engineer uygular; ölçümle doğrulanmadı, sonraki turda N≥32 ile bakılacak):**
+
+- `persona.hale.autoNotify` 15 → **10** (tam mesaide tetik darboğazı)
+- `persona.hale.fill` → **1,2** (sildikleri çubuk doldurmadığı için devirme dolumu düşük: kill 588, Hüseyin'in yarısı)
+- `persona.nuri.fill` → **1,15** (tarafa geçenler doldurmuyor; kısa 1,8)
+- Diğer B değerleri ve A değerleri olduğu gibi kalır. Mehmet tam 5,3 N=8 gürültüsü; dokunulmaz.
+
+**Açık:** İbrahim yeniden ölçümü (U0/U1, N≥48); Timur dur-bas kuralı asıl bota (Engineer); tam mesai U0 tabanı B dalgası için ölçülmedi.
