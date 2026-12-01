@@ -17,7 +17,7 @@ import { Save } from './save';
 
 /**
  * Ara sahne listeleri ve metinleri — prototipteki cutText(), morningShort(), buildEvening() ve skipCuts ayarı.
- * Çizimler shared/cutscenes.js'te; panel metinleri prototipten export edilen MORNING/EVENING/EVENING_FRI/MID'de.
+ * Çizimler art/cutscenes.js'te; panel metinleri prototipten export edilen MORNING/EVENING/EVENING_FRI/MID'de.
  */
 const GUNLUK = ['pazartesiydi', 'salıydı', 'çarşambaydı', 'perşembeydi', 'cumaydı'];
 /** Murat Bey'in hitabı (genel metinlerde {HITAP}): Pınar ve Hale'ye "ablacım", Timur'a "hocam", diğerlerine "abim". */

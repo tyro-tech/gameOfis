@@ -1,4 +1,4 @@
-// shared/cutscenes.js için tipler (Phaser tarafı).
+// art/cutscenes.js için tipler.
 export type Drawable = CanvasImageSource & { width: number; height: number };
 export interface Frame {
   /** normal kare */

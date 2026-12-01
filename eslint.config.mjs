@@ -1,5 +1,5 @@
 // ESLint flat config — game/ (TypeScript) + kök araç script'leri.
-// Prototip (prototype-v2), sprite-engine ve archive bilinçli olarak dışarıda: yoğun tek-dosya stili korunur.
+// legacy/ (dondurulmuş prototip, sprite motoru, arşiv) ve ara sahne çizimleri bilinçli olarak dışarıda: yoğun tek-dosya stili korunur.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
@@ -10,11 +10,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      'prototype-v1/**',
-      'prototype-v2/**',
-      'sprite-engine/**',
-      'archive/**',
-      'shared/**/*.js',
+      'legacy/**',
+      'game/src/art/cutscenes.js', // prototip stilinde ara sahne çizimleri (ADR 0009, 0011)
       'game/ios/**',
       'game/public/sw.js',
       'Claude outputs/**',

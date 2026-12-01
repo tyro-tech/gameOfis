@@ -1,9 +1,9 @@
-import type { SceneEnv, SceneFn } from '../../../shared/cutscenes.js';
-import { ptext, seeded } from '../../../shared/cutscenes.js';
+import type { SceneEnv, SceneFn } from './cutscenes.js';
+import { ptext, seeded } from './cutscenes.js';
 
 /**
  * Sabah yolu sahneleri (160×90, ara sahne tuvali): karakterin kendi ulaşımı (data/commute.json → ride.sc).
- * shared/cutscenes.js'teki sahnelere eklenir (CutScene, katalog). Hava (yağmur/güneş) her sahnenin üstüne
+ * art/cutscenes.js'teki sahnelere eklenir (CutScene, katalog). Hava (yağmur/güneş) her sahnenin üstüne
  * CutScene.drawPanel'de bindirilir (weather()).
  */
 const px = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: string) => {

@@ -1,5 +1,5 @@
-// Prototipten (prototype-v2/index.html) sprite atlas + oyun verisi çıkarır.
-// Kullanım: node tools/export-from-prototype.mjs ../prototype-v2/index.html
+// Prototipten (legacy/prototype-v2/index.html) sprite atlas + oyun verisi çıkarır.
+// Kullanım: node tools/export-from-prototype.mjs ../legacy/prototype-v2/index.html
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
@@ -9,7 +9,9 @@ import { patchLooks } from './persona-looks.mjs';
 // ADR 0010: prototip dondu; veri kaynağı game/src/data/*.json. Varsayılan: yalnızca atlas.
 // --data → veri tablolarını da prototipten yaz (elle yapılan JSON değişikliklerini EZER).
 const WRITE_DATA = process.argv.includes('--data');
-const src = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || '../prototype-v2/index.html');
+const src = resolve(
+  process.argv.slice(2).find((a) => !a.startsWith('--')) || '../legacy/prototype-v2/index.html',
+);
 const out = resolve('public/assets');
 const dataOut = resolve('src/data');
 mkdirSync(out, { recursive: true });

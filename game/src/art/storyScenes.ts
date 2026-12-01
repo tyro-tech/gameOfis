@@ -1,8 +1,8 @@
-import type { SceneEnv, SceneFn } from '../../../shared/cutscenes.js';
-import { digits, ptext, seeded } from '../../../shared/cutscenes.js';
+import type { SceneEnv, SceneFn } from './cutscenes.js';
+import { digits, ptext, seeded } from './cutscenes.js';
 
 /**
- * Oyuna özel ara sahne çizimleri (160×90): `shared/cutscenes.js`'teki aynı adlı sahnelerin üstüne yazar (CutScene,
+ * Oyuna özel ara sahne çizimleri (160×90): `art/cutscenes.js`'teki aynı adlı sahnelerin üstüne yazar (CutScene,
  * katalog). Paylaşılan dosya donmuş prototipe de gömüldüğü için değişiklik burada (ADR 0010).
  *
  * home (Cenk 2026-12-01, ilk izlenim; denetim: "yatak boş, düz dikdörtgenler"): karakter yastıkta uyuyor, yorgan

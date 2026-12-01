@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { onBack } from '../ui/keys';
 import { DPR, uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
-import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
+import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
 import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
@@ -12,7 +12,7 @@ import { Access } from '../ui/access';
 
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
- * Çizim kodu shared/cutscenes.js (prototiple ortak); burada aynı SP/FR biçimi sprite atlasından üretilir
+ * Çizim kodu art/cutscenes.js (dondurulmuş prototipteki kopyadan ayrıldı, ADR 0011); burada aynı SP/FR biçimi sprite atlasından üretilir
  * ve 160×90 CanvasTexture'a her karede çizilir. Metin 24 ms'de 2 harf daktilo; dokununca tamamlanır, sonra ilerler.
  */
 export interface CutData {

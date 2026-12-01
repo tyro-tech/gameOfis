@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "export:assets": "node tools/export-from-prototype.mjs ../prototype-v2/index.html",
+    "export:assets": "node tools/export-from-prototype.mjs ../legacy/prototype-v2/index.html",
     "palette": "node tools/palette.mjs",
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios",

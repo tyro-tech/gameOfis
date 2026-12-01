@@ -1,5 +1,5 @@
 /**
- * Zombileşmiş beyaz yakalılar: sprite motorundaki zombie() çiziminin (sprite-engine/index.html) parametrik
+ * Zombileşmiş beyaz yakalılar: sprite motorundaki zombie() çiziminin (legacy/sprite-engine/index.html) parametrik
  * TypeScript sürümü. Aynı 40×34 kare, aynı oranlar, aynı yürüme tablosu ve ölüm türetmesi; ama beden, kıyafet,
  * saç, yüz ve eldeki eşya kişiden kişiye değişir (Cenk: "zombiler aynı tip olmasın").
  */

@@ -1,5 +1,5 @@
 # 0005. Git yalnızca yerel
-- Durum: Kabul
+- Durum: Yerini aldı: 0012
 - Tarih: 2026-11-29 · Karar veren: Cenk
 
 ## Bağlam

@@ -2,7 +2,7 @@ node_modules/
 dist/
 .DS_Store
 *.log
-prototype-v2/tests/*.png
+legacy/prototype-v2/tests/*.png
 Claude outputs/
 .claude/settings.local.json
 

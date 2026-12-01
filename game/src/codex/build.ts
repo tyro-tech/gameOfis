@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { makeScenes } from '../../../shared/cutscenes.js';
+import { makeScenes } from '../art/cutscenes.js';
 import { atlasEnv } from '../scenes/CutScene';
 import { commuteScenes, weather } from '../art/commuteScenes';
 import { storyScenes } from '../art/storyScenes';

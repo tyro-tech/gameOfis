@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 const { outputFiles } = await build({
   stdin: {
     contents: `export { heroBust, HERO_W, HERO_H } from './src/ui/heroArt.ts';
-               export { ptext } from '../shared/cutscenes.js';`,
+               export { ptext } from './src/art/cutscenes.js';`,
     resolveDir: resolve('.'),
     loader: 'ts',
   },

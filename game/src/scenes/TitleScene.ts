@@ -4,7 +4,7 @@ import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
 import { OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
-import { makeScenes, type SceneFn } from '../../../shared/cutscenes.js';
+import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
 import { commuteScenes } from '../art/commuteScenes';
 import { goMorning } from '../systems/flow';

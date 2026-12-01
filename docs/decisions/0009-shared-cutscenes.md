@@ -1,5 +1,5 @@
 # 0009. Ara sahne çizimleri ortak modülde
-- Durum: Kabul
+- Durum: Kısmen yerini aldı: 0011 (tek kaynak maddesi)
 - Tarih: 2026-11-29 · Karar veren: Cenk (port planı, dilim 5)
 
 ## Bağlam

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prototip headless testlerini (prototype-v2/tests/v*t.js) sırayla çalıştırır.
+// Prototip headless testlerini (legacy/prototype-v2/tests/v*t.js) sırayla çalıştırır.
 // Geçme şartı: çıkış kodu 0 ve çıktıda tam olarak "ERR []" satırı.
 // Kullanım: npm run proto:test [-- v3t v4t] [-- --no-retry] [-- --verbose]
 import { spawn } from 'node:child_process';
@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const TESTS = ['v2t', 'v3t', 'v4t', 'v5t'];
 const TIMEOUT_MS = 5 * 60 * 1000;
-const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../prototype-v2/tests');
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../legacy/prototype-v2/tests');
 
 const args = process.argv.slice(2);
 const retry = !args.includes('--no-retry');

@@ -10,9 +10,9 @@
   ],
   "scripts": {
     "setup": "npm install && npx playwright install chromium && git config core.hooksPath .githooks",
-    "proto:build": "python3 prototype-v2/src/build.py",
+    "proto:build": "python3 legacy/prototype-v2/src/build.py",
     "proto:test": "node scripts/run-proto-tests.mjs",
-    "proto:serve": "vite prototype-v2 --port 8124 --strictPort --host",
+    "proto:serve": "vite legacy/prototype-v2 --port 8124 --strictPort --host",
     "game:dev": "npm run dev -w game",
     "game:phone": "npm run build -w game && npm run preview -w game -- --port 4173",
     "game:typecheck": "npm run typecheck -w game",

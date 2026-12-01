@@ -2,7 +2,7 @@
 # Hızlı kontrol (birkaç saniye): lint + format + typecheck. Tam test için: npm run check
 # Atlamak gerekirse (önerilmez): git commit --no-verify
 set -e
-staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(ts|mjs|js|json)$' | grep -vE '^(prototype-v1|prototype-v2|sprite-engine|archive)/|package-lock\.json$|^game/src/data/' || true)
+staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(ts|mjs|js|json)$' | grep -vE '^legacy/|^game/src/art/cutscenes\.js$|package-lock\.json$|^game/src/data/' || true)
 if [ -n "$staged" ]; then
   echo "$staged" | xargs npx prettier --check
 fi

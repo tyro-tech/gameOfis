@@ -6,7 +6,7 @@
       "Bash(npm install)",
       "Bash(npm ci)",
       "Bash(npx tsc:*)",
-      "Bash(python3 prototype-v2/src/build.py)",
+      "Bash(python3 legacy/prototype-v2/src/build.py)",
       "Bash(node scripts/run-proto-tests.mjs:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
