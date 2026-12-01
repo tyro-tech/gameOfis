@@ -145,3 +145,39 @@ Sonuç gdd.md "Güç dengesi"ne yazılır (Bedo, uygulama sonrası).
 | UX | Düğme (≥ 56 px), PC tuşu, Ayarlar anahtarı, seçim zamanlayıcısı ve coyote göstergesi |
 | Artist | Çubuk, 10 ulti ikonu (16×16), slow-mo ve tetik flaşı renkleri |
 | Bedo | Uygulama sonrası §4 ölçümü, `ulti.fill` ayarı, GDD güncellemesi |
+
+## 7. Ölçüm (A dalgası)
+
+**Kurulum (2026-12-01, Bedo).** Commit 762be45'in donmuş kopyası (`git archive` → derleme → `vite preview`; paralel B dalgası ölçümü bozmasın diye dev sunucusu değil). `game:balance` botu, K=2,5, kısa mesai ve tam mesai (`of_quick=0`) ayrı. Hayatta kalma = mesaiyi bitirme oranı (`win`); gürültüyü azaltmak için ikinci ölçü saat oranı (`saat/900`). N=32'de win farkının gürültüsü ±0,10, N=64'te ±0,08: ölçüt 2'nin bandı (+0,03…+0,12) bu N ile ancak yön olarak okunur.
+
+**Tur 1 — mevcut değerler (N=32 her hücre):**
+
+| Persona | Kısa ulti/run | Tam ulti/run | Kısa win U0 → U1 | Tam win U0 → U1 | Kısa devrilen U0 → U1 | ultiBoss |
+|---|---|---|---|---|---|---|
+| Pınar | 2,09 ✓ | 4,16 ✓ | 0,28 → 0,19 (−0,09) | 0,06 → 0,03 | 696 → 692 | %0 |
+| Mahmut | 1,88 ✗ | 3,25 ✗ | 0,31 → 0,41 (+0,10) | 0,03 → 0,06 | 465 → 527 | %1,1 |
+| İbrahim | 1,44 ✗ | 3,69 ✗ | 0,22 → 0,19 (−0,03) | 0,03 → 0,12 | 556 → 506 | %0 |
+| Serkan | 2,88 ✓ | 5,62 ✗ | 0,19 → 0,53 (**+0,34**) | 0,12 → 0,22 | 685 → **1060** | %0,5 |
+
+Bulgular: Serkan'ın topla-patlat ultisi kalabalığı tek seferde siliyor (patlama maxHp'nin %70'i, 140 px çekim), devrilen +%55, kartopu etkisiyle kazanma üç katına çıkıyor: ezici. Mahmut ve İbrahim çubuğu yavaş dolduruyor (az devirdikleri için). Pınar'ın yavaşlatması iki ayrı turda (N=32 ve N=96) hayatta kalmayı düşürdü: 0,29 → 0,20.
+
+**Tur 2 — öneri değerleriyle (kopya üzerinde denendi; kısa N=64–96, tam N=32):**
+
+Öneri: Mahmut `fill` 1,2 · İbrahim `fill` 1,35 · Serkan `fill` 0,9, `dmg` 0,7 → 0,35, `r` 140 → 110 · Pınar `dur` 4 → 5, `slow` 0,35 → 0,25.
+
+| Persona | Kısa ulti/run | Tam ulti/run | Kısa win U0 → U1 | Fark | Saat oranı U0 → U1 | ultiBoss |
+|---|---|---|---|---|---|---|
+| Pınar (N=96) | 2,17 ✓ | 4,78 ✓ | 0,29 → 0,27 | −0,02 | 0,929 → 0,926 | %0 |
+| Mahmut | 2,14 ✓ | 3,62 (alt sınırda) | 0,39 → 0,36 | −0,03 | 0,955 → 0,977 | %1,0 |
+| İbrahim | 2,56 ✓ | 4,69 ✓ | 0,23 → 0,27 | +0,04 ✓ | 0,926 → 0,940 | %0 |
+| Serkan | 2,23 ✓ | 4,38 ✓ | 0,28 → 0,31 | +0,03 ✓ | 0,918 → 0,918 | %0,4 |
+
+**Kabul ölçütleri durumu (Tur 2):**
+
+1. Kullanım: kısa 2,14–2,56 (hepsi bantta); tam 3,62–4,78 (Mahmut 3,62 bant altına çok yakın; tam mesaide `takılı` koşular sayıyı düşürüyor).
+2. Ulti farkı: Serkan ve İbrahim bantta; Mahmut ve Pınar gürültü içinde sıfır (saat oranında Mahmut +0,02). Serkan'ın +0,34'lük ezici etkisi gitti. Pınar'ın ultisi artık zarar vermiyor ama yardım da etmiyor: sonraki tur aday `bossSlow` 0,6 → 0,45 ya da `dur` 6.
+3. Personalar arası fark: ulti açık win 0,27–0,36 (fark 0,09) > 0,06; ama ultisiz taban zaten 0,23–0,39 (fark 0,16). Ulti farkı açmıyor, daraltıyor; taban yayılımı bot/karakter dengesi işi (gdd "Güç dengesi").
+4. `ultiBoss` en çok %1,5 (tam, Mahmut): ≤ %12 rahat tutuyor.
+6. `ERR []` her koşuda. `takılı`: kısa 0; tam mesaide 1–12/32 (Son Dakika Müdürü saati tutuyor, 700 sn sınırı yine dar; ultiye bağlı değil, U0'da da var).
+
+Engineer'ın kısa koşusundaki İbrahim 1,0 / Mahmut 2,0 Tur 1 ile uyumlu (1,44 / 1,88). Tam mesai K=2,5'te kazanma 0,03–0,22: tam mesai bu stres düzeyinde çok sert; ayrı iş (zorluk eğrisi).
