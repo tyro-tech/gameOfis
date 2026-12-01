@@ -7,6 +7,7 @@ import { storyScenes } from '../art/storyScenes';
 import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutQuote, cutText } from '../systems/cuts';
+import { Crash } from '../systems/crash';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { Access } from '../ui/access';
 
@@ -199,6 +200,16 @@ export class CutScene extends Phaser.Scene {
   }
 
   update(_: number, ms: number) {
+    if (Crash.test) return this.frame(ms);
+    try {
+      this.frame(ms);
+    } catch (err) {
+      // bozuk panel ara sahneyi kilitlemesin: kaydet ve sahneyi bitir (onDone → oyun sürer)
+      Crash.report(err, 'Cut.update');
+      this.end();
+    }
+  }
+  private frame(ms: number) {
     const dt = Math.min(0.05, ms / 1000);
     this.t += dt;
     if (this.typing) {

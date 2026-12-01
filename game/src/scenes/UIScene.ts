@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DPR, uiCamera, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
+import { Crash } from '../systems/crash';
 import { insets } from '../platform/safearea';
 import { BOSSC, ED, EVOS, FINAL, MORN, NEXTFX, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
 import { Save } from '../systems/save';
@@ -366,6 +367,9 @@ export class UIScene extends Phaser.Scene {
     this.xp.fillColor = ready && pulse > 0.5 ? 0xfff3b0 : COL.postitN;
   }
   update() {
+    Crash.guard('UI.update', () => this.frame());
+  }
+  private frame() {
     const p = this.g.p;
     if (!p) return;
     this.updateMood();
@@ -487,6 +491,18 @@ export class UIScene extends Phaser.Scene {
    * 3,8 sn'de kapanır, ardından spawnBoss'un ağır çekimi sürer.
    */
   private showBossIntro(m: { type: string; name: string; time: string; quote: string }) {
+    try {
+      this.buildBossIntro(m);
+    } catch (err) {
+      // kart kurulamadı: dünya giriş kilidinde kalmasın (T2); testte hata yine fırlar
+      this.intro?.destroy();
+      this.intro = undefined;
+      this.g.holdForReveal(false);
+      if (Crash.test) throw err;
+      Crash.report(err, 'UI.bossIntro');
+    }
+  }
+  private buildBossIntro(m: { type: string; name: string; time: string; quote: string }) {
     const { width: W, height: H } = view(this),
       sa = insets(),
       g = this.g;

@@ -13,3 +13,6 @@ docs/production/approvals/
 
 # sanal ofis canlı olay akışı (studio/office)
 .office/
+
+# üretim sourcemap'leri (game/vite.config.ts moveMaps): yayına çıkmaz, yalnız yerelde yığın çözmek için
+game/maps/

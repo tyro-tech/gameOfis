@@ -1073,6 +1073,50 @@ try {
     `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner home bar'ın üstünde (${sa.bannerBottom} ≤ ${sa.H - 34})`,
   );
 
+  // Regresyon (T2 "Bedo donması"): adımın süzgecinden sonra ölen öfkeli Bedo bir sonraki çizimde
+  // anims=undefined okuyup döngüyü durduruyordu. Öldür, çizimin sürdüğünü (kare sayacı ilerliyor) doğrula.
+  const bedo = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      G = g.scene.getScene('Game'),
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const e = G.spawn('bedo', G.p.x + 40, G.p.y);
+    e.angry = true;
+    G.kill(e);
+    G.say(e, 'ölü konuşmaz');
+    const f0 = g.loop.frame;
+    await wait(400);
+    return { frames: g.loop.frame - f0, bubble: G.bubbles.some((b) => b.e === e) };
+  });
+  ok(bedo.frames > 3 && !bedo.bubble, `ölen öfkeli Bedo döngüyü durdurmuyor (${JSON.stringify(bedo)})`);
+  // Gerçek tetikleyici: adımın içinde, updEnemies süzgecinden SONRA Sınır dalgası (perkStep) öfkeli Bedo'yu
+  // öldürür. Ölü dizilerde kalmamalı (pruneDead) ve döngü sürmeli. Yukarıdaki blok render korumasını, bu blok
+  // adım sonu temizliğini kilitler (QA T3: ikisinden biri geri alınınca ilgili blok kırmızı).
+  const sinir = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      G = g.scene.getScene('Game'),
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    G.p.maxHp = G.p.hp = 1e6;
+    G.perks = { sinir: 1 };
+    G.sinirT = 0.001;
+    const e = G.spawn('bedo', G.p.x + 20, G.p.y);
+    e.angry = true;
+    e.hp = 1;
+    e.spd = 0;
+    G.step(1 / 60);
+    const f0 = g.loop.frame;
+    await wait(400);
+    return {
+      dead: !!e.dead,
+      inEn: G.en.includes(e),
+      inBosses: G.bosses.includes(e),
+      frames: g.loop.frame - f0,
+    };
+  });
+  ok(
+    sinir.dead && !sinir.inEn && !sinir.inBosses && sinir.frames > 3,
+    `Sınır dalgasıyla ölen öfkeli Bedo dizilerden çıkıyor, döngü sürüyor (${JSON.stringify(sinir)})`,
+  );
+
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 } catch (e) {

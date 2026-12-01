@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DPR, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
+import { Crash, LockWatch, liveSpeaker, pruneDead } from '../systems/crash';
 import { Audio } from '../systems/audio';
 import {
   BOSSC,
@@ -242,6 +243,13 @@ export class GameScene extends Phaser.Scene {
   manual = false;
   /** ara sahne oynarken dünya durur */
   cutting = false;
+  /** boss giriş kartı açık (holdForReveal) */
+  revealing = false;
+  /** oynayan ara sahnenin bitiş işi (olay eylemi); ara sahne bitince ya da bekçi kaldırınca çalışır */
+  private pendingCut: (() => void) | null = null;
+  /** kilit bekçileri: giriş kartı 6 sn'de, sahnesi ölmüş ara sahne 1,5 sn'de kendiliğinden kalkar (T2) */
+  private revealWatch = new LockWatch(6);
+  private cutWatch = new LockWatch(1.5);
   /** hafta zorluğu (meta.weekScale) */
   ws = weekScale(1);
   /** GM fazla mesaisi: 18:00'de GM ayaktaysa kalan süre (sn); 0 = yok */
@@ -827,19 +835,28 @@ export class GameScene extends Phaser.Scene {
     if (list && this.cutsOn()) {
       this.cutting = true;
       this.joy = null;
+      this.pendingCut = () => this.doEvent(ev);
       this.scene.launch('Cut', {
         list,
         persona: this.persona,
         last: 'Mesaiye dön',
-        onDone: () => {
-          this.cutting = false;
-          this.doEvent(ev);
-        },
+        onDone: () => this.finishCut(),
       });
       this.scene.bringToTop('Cut');
       return;
     }
     this.doEvent(ev);
+  }
+  /**
+   * Ara sahne bitti (ya da sahnesi çöktü, bekçi kaldırdı): kilidi ÖNCE kaldır, sonra olay eylemi. Eylem hata
+   * verse de dünya donuk kalmaz; ikinci çağrı (geç gelen onDone) bir şey yapmaz.
+   */
+  private finishCut() {
+    const f = this.pendingCut;
+    if (!f) return;
+    this.pendingCut = null;
+    this.cutting = this.revealing;
+    f();
   }
   private doEvent(ev: DayEvent) {
     // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
@@ -997,14 +1014,17 @@ export class GameScene extends Phaser.Scene {
     if (e.dead) return;
     // Bedo aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık olur
     if (e.type === 'bedo' && wid) {
-      if ((e.imm![wid] ?? 0) > 0) {
+      // boss alanları spawn'da kurulur; yine de boss bayrağı olmadan doğan Bedo'da çökmesin
+      const imm = (e.imm ??= {}),
+        learn = (e.learn ??= {});
+      if ((imm[wid] ?? 0) > 0) {
         if (this.rng.next() < 0.2) this.floatText(e.x, e.y - 34, 'ÖĞRENDİ', '#4fd3ff');
         return;
       }
-      e.learn![wid] = (e.learn![wid] ?? 0) + 1;
-      if (e.learn![wid] > 28) {
-        e.imm![wid] = 12;
-        e.learn![wid] = 0;
+      learn[wid] = (learn[wid] ?? 0) + 1;
+      if (learn[wid] > 28) {
+        imm[wid] = 12;
+        learn[wid] = 0;
         this.enemySay(e, `Bunu öğrendim. (${WD[wid]?.name ?? wid})`);
       }
     }
@@ -1107,6 +1127,7 @@ export class GameScene extends Phaser.Scene {
   }
   /** Düşman lafı (SAY) + kahramanın olası cevabı. */
   enemySay(e: Enemy, text?: string) {
+    if (!liveSpeaker(e)) return; // ölmüş / yok edilmiş konuşmacı konuşmaz
     // rol lafı (%60), yoksa tipin genel lafları
     const RL = e.role ? SAY[`z_${e.role}`] : undefined,
       useRole = !!RL && this.rng.next() < 0.6,
@@ -1145,6 +1166,13 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- kare ----------
   update(_: number, ms: number) {
+    Crash.guard('Game.update', () => this.frame(ms));
+  }
+  private frame(ms: number) {
+    // kalıcı kilit güvencesi: giriş kartı ya da ara sahne kapanmadan öldüyse dünya sonsuza dek durmasın
+    const sec = ms / 1000;
+    if (this.revealWatch.tick(this.revealing, sec)) this.holdForReveal(false);
+    if (this.cutWatch.tick(!!this.pendingCut && !this.scene.isActive('Cut'), sec)) this.finishCut();
     if (this.hitStop > 0) {
       // vuruş donması: dünya bir an durur, çizim sürer
       this.hitStop -= ms;
@@ -1306,6 +1334,10 @@ export class GameScene extends Phaser.Scene {
       } else return this.end(false);
     }
     perkStep(this, dt);
+    // updEnemies'teki süzgeçten sonra ölenler (Sınır dalgası, Nuri'nin yalakaları) dizide kalmasın: sprite'ları yok
+    // edildi, çizim ve sonraki aramalar onlara dokunmasın
+    this.en = pruneDead(this.en);
+    this.bosses = pruneDead(this.bosses);
     // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste, değeri ucuzluyor"): adım başına en çok 1 seviye,
     // kuyrukta en çok 1 bekleyen terfi; taşan puan bir sonraki seviyenin yarısını geçmez
     if (p.xp >= p.xpNext && this.pendingLv < 1) {
@@ -1555,11 +1587,13 @@ export class GameScene extends Phaser.Scene {
 
   /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, boss rengi, düşman kâğıt. */
   say(e: Speaker, text: string, t = 2.6, style: BubbleStyle = 'enemy') {
+    const en = e as Enemy;
+    // ölmüş ya da sprite'ı yok edilmiş konuşmacıya balon açılmaz (yok edilen sprite'ta frame/anims güvenilmez)
+    if (!liveSpeaker(en)) return;
     this.bubbles = this.bubbles.filter((b) => b.e !== e);
     // balonun ayaktan yüksekliği (prototip): kahraman/NPC 36, boss 52, küçük sprite 18, insan 34; ölçekle
-    const en = e as Enemy,
-      sc = en.type ? (ED[en.type]?.sc ?? 1) : 1,
-      small = en.spr && en.type ? en.spr.frame.height < 24 : false,
+    const sc = en.type ? (ED[en.type]?.sc ?? 1) : 1,
+      small = en.spr && en.type ? (en.spr.frame?.height ?? 34) < 24 : false,
       top = (style === 'hero' || style === 'npc' ? 36 : style === 'boss' ? 52 : small ? 18 : 34) * sc;
     this.bubbles.push({
       e,
@@ -1609,6 +1643,10 @@ export class GameScene extends Phaser.Scene {
     const p = this.p;
     if (!p) return;
     for (const e of this.en) {
+      // Ölen düşman bu adımın süzgecinden sonra öldüyse (Sınır dalgası, Nuri'nin yalakaları, vuruş donması
+      // sırasında) dizide kalır ama sprite'ı yok edilmiştir: anims undefined. Öfkeli Bedo'da currentAnim okuması
+      // TypeError atıp oyun döngüsünü durduruyordu ("Bedo donması", T2 2026-12-01).
+      if (e.dead) continue;
       const bob = e.type === 'bedo' ? 6 + Math.sin(e.anim * 3) * 2 : 0;
       e.spr
         .setPosition(Math.round(e.x), Math.round(e.y - bob))
@@ -1878,7 +1916,8 @@ export class GameScene extends Phaser.Scene {
    */
   holdForReveal(on: boolean) {
     if (this.manual) return;
-    this.cutting = on;
+    this.revealing = on;
+    this.cutting = on || !!this.pendingCut;
     this.joy = null;
   }
   /** Fazla mesai bitti (GM yenildi ya da çıktı): saat 18:00, gün kazanılır. */

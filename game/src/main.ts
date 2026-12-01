@@ -23,6 +23,10 @@ import { HeroIntroScene } from './scenes/HeroIntroScene';
 import { EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
+import { Crash } from './systems/crash';
+
+// Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
+Crash.install();
 
 // "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" Tiny5'ten (Pixelify'da 5=S, 2=Z). Kalın (700)
 // istekte C/Ç de normal Pixelify'dan gelir: kalın Pixelify'da C kapanıp O okunuyordu ("IOE LATTE").
@@ -79,6 +83,8 @@ function boot() {
     },
     input: { activePointers: 2 },
     fps: { target: 60 },
+    // döngü başlamadan game.step'i sar: tek bir hata oyunu dondurmasın (üretimde; ?test'te hata fırlar)
+    callbacks: { postBoot: (g) => Crash.wrapStep(g) },
     scene: [
       BootScene,
       CoverScene,
