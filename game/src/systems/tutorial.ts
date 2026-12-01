@@ -350,7 +350,12 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
 
 /** Eğitimden sonra oynanacak prolog parçası (kapıya vardıysan "kapıdan fırlatıldın" paneliyle). */
 export function tutorialRest(reached: boolean): CutPanel[] {
-  return [...(reached ? [REACHED] : []), ...MORNING.slice(TUT_AT)];
+  // Ataşehir ve turnike panelleri atlandı (Cenk: "araçtan sonraki 4 sayfa çok uzun"): Murat'la tanışma +
+  // ofisin dönüşmüş hâli kalır
+  return [
+    ...(reached ? [REACHED] : []),
+    ...MORNING.slice(TUT_AT).filter((p) => p.sc !== 'levent' && p.sc !== 'turnike'),
+  ];
 }
 
 /** Otobüs içi: hızla akan dış ışıklar, koltuklar, tutunma direkleri, sarı çizgi, Ünalan kapısı (yeşil IN lambası). */

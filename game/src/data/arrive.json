@@ -1,0 +1,211 @@
+{
+  "_": "Sabah varışı (Cenk 2026-12-01: araçtan sonraki 4 panel çok uzun; her gün farklı, karaktere özel olsun). Araçtan sonra TEK panel: tür, karakterin dosyasındaki ağırlıklarla (w) tohumlu seçilir, dünküyle aynı tür gelmez. murat: çay ocağı muhabbeti (dialog.json murat.talk; Serkan'la atışma). turnike, lobi (başka karakterlerle karşılaşma: ilişkiler), masa: bu dosyadan. Panel metni ≤90.",
+  "w": {
+    "pinar": {
+      "murat": 3,
+      "turnike": 2,
+      "lobi": 3,
+      "masa": 2
+    },
+    "mahmut": {
+      "murat": 5,
+      "turnike": 2,
+      "lobi": 2,
+      "masa": 1
+    },
+    "ibo": {
+      "murat": 2,
+      "turnike": 1,
+      "lobi": 2,
+      "masa": 4
+    },
+    "serkan": {
+      "murat": 4,
+      "turnike": 1,
+      "lobi": 4,
+      "masa": 1
+    },
+    "hale": {
+      "murat": 2,
+      "turnike": 2,
+      "lobi": 1,
+      "masa": 4
+    },
+    "huseyin": {
+      "murat": 2,
+      "turnike": 1,
+      "lobi": 3,
+      "masa": 3
+    },
+    "erhan": {
+      "murat": 2,
+      "turnike": 2,
+      "lobi": 2,
+      "masa": 3
+    },
+    "mehmet": {
+      "murat": 2,
+      "turnike": 3,
+      "lobi": 2,
+      "masa": 2
+    },
+    "timur": {
+      "murat": 4,
+      "turnike": 1,
+      "lobi": 2,
+      "masa": 2
+    },
+    "nuri": {
+      "murat": 2,
+      "turnike": 1,
+      "lobi": 5,
+      "masa": 1
+    }
+  },
+  "turnike": {
+    "pinar": [
+      "Kart okumadı. Güvenlik story'ni izlemiş: \"Sen o kızsın.\" Geçtin.",
+      "Turnike bip dedi, latte döküldü. Güvenlik peçete uzattı: \"Her sabah.\""
+    ],
+    "mahmut": [
+      "Kart okumadı. Güvenlik seni tanıdı: \"Mahmut abi! Döndün mü?\" Üçüncü kez.",
+      "Kart sisteminde \"emekli\" yazıyor. Güvenlik elle açtı. Kayıt dışı girdin."
+    ],
+    "ibo": [
+      "Turnike sistemi çökmüş. Herkes sana baktı. Senin kodun değildi. Yine de düzelttin.",
+      "Kart okudu, kapı açılmadı. Log'a baktın: kapı da legacy."
+    ],
+    "serkan": [
+      "Kart okumadı. Güvenliğe kartvizit verdin. Geçtin. Turnike de etkilendi.",
+      "Turnike bip dedi. \"Yoldayım abi\" diye mesaj attın. Turnikedeydin."
+    ],
+    "hale": [
+      "Turnike bip dedi. Kulaklığını çıkarmadın. Güvenlik de üstelemedi. Anlaştınız.",
+      "Kart okudu, kapı açıldı. Günün tek sorunsuz işlemi buydu."
+    ],
+    "huseyin": [
+      "Turnike gecikti. Fotoğrafını çekip gruba attın: \"Bilginize.\" Kapı açıldı.",
+      "Kart okumadı. \"Birim müdürüyüm\" dedin. Güvenlik: \"Hepsi öyle diyor.\""
+    ],
+    "erhan": [
+      "Turnike hafifçe titredi. Rüzgâr mı, sistem mi? Not aldın: ikisi de.",
+      "Kart okumadı. \"Statik elektrik\" dedin. Güvenlik şemsiyesini bıraktı."
+    ],
+    "mehmet": [
+      "Turnikeden geçmedin. Yan kapıdan girdin. Kayıtlara göre 07:12'de buradaydın.",
+      "Kart okudu. Sistem seni \"ziyaretçi\" yazdı. Bilerek düzeltmedin."
+    ],
+    "timur": [
+      "Turnike açılmadı. Bekledin. Kırk saniye sonra kendiliğinden açıldı. Ders buydu.",
+      "Güvenlik ayağa kalktı: \"Buyurun hocam.\" Kartını göstermedin. Gerek yoktu."
+    ],
+    "nuri": [
+      "Turnike seni tanıdı. Güvenlik de, resepsiyon da. Bir alkış duyar gibi oldun.",
+      "Kart okumadı. Gülümsedin. Okudu."
+    ]
+  },
+  "lobi": {
+    "pinar": [
+      "Lobide Serkan: \"Ablacım, seni network'e ekledim.\" Ne zaman, sormadın.",
+      "Yürüyen merdivende Hale önündeydi. Hiç konuşmadınız. İkiniz de memnundunuz.",
+      "Lobide Timur: \"Telefon da bekleyebilir.\" Telefonun titredi. Beklemedi."
+    ],
+    "mahmut": [
+      "Lobide İbrahim: \"Abi, faksı attılar.\" Bir dakika saygı duruşunda bulundunuz.",
+      "Lobide Hüseyin: \"Abi, yeni prosedürü okudun mu?\" Okumadın. O da yazmamış.",
+      "Lobide Serkan kolundan tuttu: \"Abi, EYT danışmanlığı açıyorum.\" Kolunu geri aldın."
+    ],
+    "ibo": [
+      "Lobide Erhan: \"Deploy var mı?\" \"Yok.\" İkiniz de rahatladınız.",
+      "Lobide Serkan: \"Abi, senin kodu müşteriye sattık.\" Hangi kodu? \"Sorma abi.\"",
+      "Lobide Mahmut: \"Faksı da sen mi kaldırdın?\" Hayır. Ama sistemi sen kurdun."
+    ],
+    "serkan": [
+      "Lobide Nuri: \"Müşterin beni sordu.\" Kartvizitini cebine koydun. İkisini birden.",
+      "Lobide Mahmut: \"Serkan, EYT işi ne oldu?\" \"Yarın kesin abi.\"",
+      "Lobide Pınar'ın story'sine habersiz girdin. Etiketledin. Kendini."
+    ],
+    "hale": [
+      "Lobide Pınar: \"Günaydııın!\" Başınla selam verdin. Senin için bu bir sohbetti.",
+      "Lobide Hüseyin: \"Gruba bakmadın.\" Bakmadın. \"Önemliydi.\" Değildi.",
+      "Lobide Timur'la göz göze geldiniz. Konuşmadınız. Günün en iyi toplantısı."
+    ],
+    "huseyin": [
+      "Lobide Mehmet: \"Dünkü toplantının kaydı bende.\" Tutanak sendeydi. Gerilim başladı.",
+      "Lobide Hale'ye \"Gruba baktın mı?\" dedin. Kulaklığı takılıydı. Kayda geçmedi.",
+      "Lobide eski müdürün: \"Hüseyin, hâlâ burada mısın?\" \"Siz de mi?\" diyemedin."
+    ],
+    "erhan": [
+      "Lobide İbrahim: \"Bugün deploy var mı?\" Gökyüzüne baktın. \"Yok.\" İnandı.",
+      "Lobide Hüseyin: \"Bugün hava nasıl?\" Söyledin. Gruba attı. Kaynak göstermedi.",
+      "Lobide Timur: \"Rüzgârı dinle.\" Zaten dinliyordun. O da biliyordu."
+    ],
+    "mehmet": [
+      "Lobide Hüseyin: \"Kaydı bana ver.\" \"Hangi kayıt?\" Bakışmanız 4 saniye sürdü.",
+      "Lobide Nuri gülümsedi. Not aldın: 08:49, sebepsiz gülümseme. Dosya açıldı.",
+      "Fotokopi makinesinin yanından geçtin. Makine çalıştı. Sen dokunmadan."
+    ],
+    "timur": [
+      "Lobide Pınar: \"Hocam, kariyer tavsiyesi?\" \"Bekle.\" Neyi, sormadı. Öğreniyor.",
+      "Hale'yle aynı asansörü beklediniz. İkiniz de binmediniz. Merdiven daha sessizdi.",
+      "Lobide Erhan: \"Hocam, bugün rüzgâr var.\" \"Her gün var. Bazen duyarız.\""
+    ],
+    "nuri": [
+      "Lobide Serkan: \"Müşterim seni sormuş.\" \"Herkes sorar.\" Rekabet sessizce başladı.",
+      "Lobide Hale'ye iltifat ettin. Kulaklığını çıkarmadı. İlk ret. Not ettin.",
+      "Lobide Mehmet seni izliyordu. Ona da gülümsedin. Dosyana not düştü: \"Tehlikeli.\""
+    ]
+  },
+  "masa": {
+    "pinar": [
+      "Masanda yapışkan not: \"Kısa bir şey soracağım.\" İmza yok, saat yok. Korku var.",
+      "Monitör açılmadı. Ticket sırası: 47. Telefondan çalışıyorsun. Story'lik.",
+      "Masana yeni stajyer oturmuş: \"Sen mi yenisin?\" Üç aylıksın."
+    ],
+    "mahmut": [
+      "Masana güneş vurmuş. Sandalyeni oraya çektin. Bir dakika. Belki on.",
+      "Masanda yeni monitör. Eskisini sordun: \"Hurdaya gitti abi.\" Sen gitmedin.",
+      "Masanda not: \"Şifreniz 90 günü doldurdu.\" Yeni şifreyi deftere yazdın. Yine."
+    ],
+    "ibo": [
+      "Masanda üç ticket: \"Acil\", \"Çok acil\", \"Mahmut Bey'in şifresi\".",
+      "Prod gece düşmüş, kendi kendine kalkmış. Kimse sana sormamış. İçin rahat değil.",
+      "Masanda stajyerin notu: \"Abi bir şeyi sildim. Önemli değil herhalde.\""
+    ],
+    "serkan": [
+      "Masanda üç fatura, iki teklif, bir \"acil ara\" notu. Hepsini \"hallederiz\" diye dizdin.",
+      "Masanda Murat Bey'in notu: \"Borç: 14 çay.\" Altına yazdın: \"Ayarlarız.\"",
+      "Masanda müşteri hediyesi: \"Teşekkürler!\" Hangi proje için, hatırlamıyorsun."
+    ],
+    "hale": [
+      "Masanda 6 toplantı daveti. Hepsine \"belki\" dedin. Belki, hayır demektir.",
+      "Etrafta kimse yok. Beş dakika. Sonra biri geldi.",
+      "Bilgisayar güncellenmiş, bütün bildirimler açılmış. Kapatman 20 dakika sürdü."
+    ],
+    "huseyin": [
+      "Masanda 400 okunmamış grup mesajı. Hepsini \"okundu\" yaptın. Liderlik budur.",
+      "Takvimde 09:15 toplantı, 09:45 o toplantı hakkında toplantı.",
+      "Terastan dönünce masanda not: \"Hüseyin Bey, sizi aradılar.\" Kim, yazmıyor."
+    ],
+    "erhan": [
+      "Monitörde dört grafik. Biri hava durumu. Müdürün bilmesine gerek yok.",
+      "Gece alarmı: \"Disk %92.\" Barometre de 992. Kötü gün.",
+      "Masanda sarı not: \"Cuma deploy'u onaylandı.\" Kimin onayladığı yazmıyor."
+    ],
+    "mehmet": [
+      "Masanda \"Gizli\" yazan bir zarf. İçinde senin yazdığın bir rapor. Hatırlamıyorsun.",
+      "Masanda iki kahve. Biri senin. Diğeri kimin, kayıtlarda yok.",
+      "Masan dünkü gibi. Kalem 3 mm kaymış. Biri gelmiş."
+    ],
+    "timur": [
+      "Masanda 90 okunmamış mail. Birini açtın. Gerisi bekleyebilir. Çoğu bekledi.",
+      "Masanda stajyerin bıraktığı bonsai. Su vermeye başladın. Sabırla.",
+      "Asistanın: \"Hocam, 09:00 toplantısı.\" Saat 08:58. Henüz değil."
+    ],
+    "nuri": [
+      "Masanda üç not: iki hayran, bir İK. İK'yı en alta koydun.",
+      "Masandaki ayna yerinden oynamış. Biri bakmış. Seni kıskanan bir stajyer.",
+      "Masanda Murat Bey'in çayı, fazladan şekerli: \"Senin hatırın başka abim.\""
+    ]
+  }
+}

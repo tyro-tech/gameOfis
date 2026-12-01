@@ -28,6 +28,7 @@ import MORNING_ from './morning.json';
 import EVENING_ from './evening.json';
 import EVENING_FRI_ from './evening_fri.json';
 import MID_ from './mid.json';
+import ARRIVE_ from './arrive.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -313,3 +314,9 @@ export function pickMorning(persona: string, r: number): MornFactor {
   for (const f of pool) if ((x -= f.w) < 0) return f;
   return pool[0];
 }
+
+/** Sabah varışı (data/arrive.json): karakter dosyasındaki ağırlıklar (w) + tür başına karaktere özel paneller. */
+export type ArriveKind = 'murat' | 'turnike' | 'lobi' | 'masa';
+export const ARRIVE = ARRIVE_ as unknown as {
+  w: Record<string, Record<ArriveKind, number>>;
+} & Record<Exclude<ArriveKind, 'murat'>, Record<string, string[]>>;

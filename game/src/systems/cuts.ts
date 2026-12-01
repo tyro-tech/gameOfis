@@ -1,17 +1,15 @@
+import { arrivePanel } from './arrive';
 import {
   DAYRULE,
   DAYS,
   EVENING,
   EVENING_FRI,
-  NEXTFX,
   type CutPanel,
   type Twist,
   MORN,
   rideOf,
   rideText,
   COMMUTE,
-  DIALOG,
-  PERSONA,
   BOSSQ,
   MID,
 } from '../data';
@@ -88,24 +86,13 @@ export function bossQuote(type: string, fallback: string, persona: string, opt: 
  */
 export function morningShort(persona = 'pinar'): CutPanel[] {
   const r = DAYRULE[Save.dayIdx()],
-    m = Save.data.next,
     f = (Save.data.morn ? MORN[Save.data.morn] : undefined) ?? MORN.sakin,
-    ride = rideOf(persona),
-    D = COMMUTE.daily,
-    d = Save.data.day,
-    at = <T>(xs: T[], k = 0) => xs[(d + k) % xs.length];
-  const sc = (
-    { pzt: 'street', sal: 'escal', car: 'yemek', per: 'inbox', cum: 'gmElev' } as Record<string, string>
-  )[r.id];
-  // çay ocağı: Murat Bey'le o karaktere özel karşılıklı muhabbet (Serkan'la atışma)
-  const M = DIALOG.murat,
-    name = (PERSONA as Record<string, { name: string }>)[persona]?.name.split(' ·')[0] ?? 'Sen',
-    talk = M.talk?.[persona],
-    pair: [string, string] = talk?.length
-      ? at(talk)
-      : persona === 'serkan'
-        ? [at(M.serkan), at(M.serkanReply)]
-        : [at(M.whisper), '…'];
+    ride = rideOf(persona);
+  // araçtan sonra tek panel (Cenk: "4 sayfa çok uzun; her seferinde farklı, karaktere özel"): çay ocağı,
+  // turnike, lobide başka bir karakter ya da masan; karakterin dosyasındaki ağırlıklarla (systems/arrive.ts).
+  // Bugünün kuralı ve sabahın etkisi oyunun ilk saniyelerinde gün başlığında (GameScene dayBanner).
+  const arr = arrivePanel(persona, Save.data.day, Save.data.runs, Save.data.lastArrive);
+  Save.data.lastArrive = arr.kind;
   return [
     {
       sc: 'home',
@@ -114,21 +101,7 @@ export function morningShort(persona = 'pinar'): CutPanel[] {
       ...(/^["“]/.test(r.line) ? { t: '', q: r.line.replace(/^["“]|["”]$/g, '') } : { t: r.line }),
     },
     { sc: ride.sc, wx: f.wx, meta: ride.meta, t: rideText(f.t, ride), ...(f.q ? { q: f.q } : {}) },
-    {
-      sc: 'levent',
-      wx: f.wx,
-      meta: '08:40 · ATAŞEHİR',
-      t: at(D.arrive),
-      ...(d % 2 ? {} : { q: at(D.arriveQ) }),
-    },
-    { sc: 'turnike', meta: '08:52 · TURNİKE', t: f.id === 'kart' ? D.turnikeKart : at(D.turnike, 1) },
-    { sc: 'cay', meta: '08:58 · ÇAY OCAĞI', t: `Murat Bey: "${pair[0]}" ${name}: "${pair[1]}"` },
-    {
-      sc,
-      clk: '08:59',
-      meta: '09:00 · BUGÜNÜN KURALI',
-      t: r.rule + (m ? ' Ayrıca: ' + NEXTFX[m] : '') + (f.id !== 'sakin' ? ' Sabahtan kalan: ' + f.eff : ''),
-    },
+    { ...arr.panel, wx: f.wx },
   ];
 }
 

@@ -26,6 +26,8 @@ export interface SaveData {
   morn?: string | null;
   /** Sicil Dosyası istatistikleri (systems/meta.ts applyDayEnd doldurur; eski kayıtta yoksa sıfırdan) */
   stats?: Stats;
+  /** dünkü sabah varışı türü (systems/arrive.ts; aynı tür üst üste gelmez) */
+  lastArrive?: string | null;
   /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */
   seenBoss?: string[];
   /** görülmüş gün içi ara sahneler (ikinci kez kısa sürüm; systems/cuts.ts midFor) */

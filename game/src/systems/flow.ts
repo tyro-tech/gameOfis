@@ -33,8 +33,9 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.write();
   }
   if (first) return sm.start('Cut', { list: MORNING, persona, next: game });
-  const list = morningShort(persona),
-    sc = rideOf(persona).sc,
+  const list = morningShort(persona);
+  Save.write(); // morningShort bugünün varış türünü yazar (yarın aynısı gelmesin)
+  const sc = rideOf(persona).sc,
     rideAt = list.findIndex((p) => p.sc === sc && p.meta === rideOf(persona).meta);
   // kendi aracında kısa oynanabilir yolculuk (Cenk: "metrobüsteki gibi diğer araçlarda da"): ev + araç
   // panelinden sonra oyna, kalan panel (bugünün kuralı) sonra; araba (trafik) şimdilik yalnız panel
