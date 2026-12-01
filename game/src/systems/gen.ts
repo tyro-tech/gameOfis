@@ -32,7 +32,7 @@ export const layerRng = (layer: string, persona: string, day: number, runs: numb
 /** Tazelik çarpanı: recent[0] en yeni seçim. Hiç görülmemiş = 1. */
 export function freshness(id: string, recent: readonly string[]) {
   const age = recent.indexOf(id);
-  if (age < 0) return 1;
+  if (age < 0 || age >= HIST_CAP) return 1;
   return Math.pow((age + 1) / (HIST_CAP + 1), FRESH_POW);
 }
 
@@ -64,11 +64,16 @@ export const histKey = (layer: string, persona: string) => `${layer}:${persona}`
 export function recentOf(hist: Hist | undefined, layer: string, persona: string): string[] {
   return hist?.[histKey(layer, persona)] ?? [];
 }
-/** Seçimi geçmişe yaz (aynı mesaide iki kez çağrılırsa tekrar eklemez). */
-export function remember(hist: Hist, layer: string, persona: string, id: string) {
+/**
+ * Seçimi geçmişe yaz (aynı mesaide iki kez çağrılırsa tekrar eklemez). cap: katmanın hafıza boyu (varsayılan
+ * HIST_CAP; replik katmanları gibi mesai başına çok seçim yapanlar daha uzun tutar, systems/muhabbet.ts).
+ */
+export function remember(hist: Hist, layer: string, persona: string, id: string, cap = HIST_CAP) {
   const k = histKey(layer, persona),
     L = hist[k] ?? [];
   if (L[0] === id) return hist;
-  hist[k] = [id, ...L.filter((x) => x !== id)].slice(0, HIST_CAP);
+  hist[k] = [id, ...L.filter((x) => x !== id)].slice(0, cap);
   return hist;
 }
+/** Metin satırının kısa kimliği (kayıtta metin değil bu tutulur). */
+export const lineId = (text: string) => hash(text).toString(36);

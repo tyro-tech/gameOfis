@@ -9,7 +9,12 @@
  * Etiketler: gün kuralı (pzt sal car per cum), saat dilimi (sabah ogle aksam), düşman/boss tipi (ed.json anahtarları:
  * son vuran düşman ve sahadaki ya da olaya konu boss), `mudur` (gm, can, m55 boss'larından biri), `kritik`
  * (can %10'un altında), ruh hali (data/dossier.json mood id, ör. `start@neyse`), `ilk` (mesainin ilk terfisi; çağıran bildirir).
+ * Günün parametreleri ad alanlı (Murat muhabbetiyle aynı dil, systems/muhabbet.ts): `curse:x` (lanet), `agenda:x`
+ * (gündem), `mod:x` (dünkü twist), `morn:x` (sabah durumu), `week:N` (hafta), `last:x` (son gün içi olay) →
+ * `hurt@curse:kamera`, `ev_murat@mod:muratkus`.
  */
+/** Ad alanlı etiketlerin adları (`ad:değer`). */
+export const CTX_NS = ['curse', 'agenda', 'mod', 'morn', 'week', 'last'] as const;
 export const DAY_TAGS = ['pzt', 'sal', 'car', 'per', 'cum'] as const;
 export const TIME_TAGS = ['sabah', 'ogle', 'aksam'] as const;
 export const STATE_TAGS = ['mudur', 'kritik', 'ilk'] as const;
@@ -38,6 +43,13 @@ export interface CtxIn {
   mood?: string | null;
   /** mesainin ilk terfisi gibi "ilk" anı mı (çağıran bildirir) */
   first?: boolean;
+  /** günün parametreleri (ad alanlı etiket olur) */
+  curse?: string | null;
+  agenda?: string | null;
+  mod?: string | null;
+  morn?: string | null;
+  week?: number;
+  last?: string | null;
 }
 /** O anki bağlam etiketleri. */
 export function ctxTags(c: CtxIn): Set<string> {
@@ -54,6 +66,10 @@ export function ctxTags(c: CtxIn): Set<string> {
   if (c.mood) s.add(c.mood);
   if (c.hpRatio < 0.1) s.add('kritik');
   if (c.first) s.add('ilk');
+  for (const ns of CTX_NS) {
+    const v = c[ns];
+    if (v !== undefined && v !== null && v !== '') s.add(`${ns}:${v}`);
+  }
   return s;
 }
 
@@ -101,6 +117,8 @@ export function pickCtx(
 /** Bir havuz anahtarının etiketi geçerli mi (içerik testi için). */
 export function knownTag(tag: string, enemyTypes: Iterable<string>) {
   const t = tag.startsWith('!') ? tag.slice(1) : tag;
+  const ns = t.indexOf(':');
+  if (ns > 0) return (CTX_NS as readonly string[]).includes(t.slice(0, ns)) && t.length > ns + 1;
   const all = new Set<string>([...DAY_TAGS, ...TIME_TAGS, ...STATE_TAGS, ...enemyTypes]);
   return all.has(t);
 }

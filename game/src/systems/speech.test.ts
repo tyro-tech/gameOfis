@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { QUIP } from '../data';
 import { Rng } from './rng';
-import { Speech } from './speech';
+import { HERO_CAP, Speech } from './speech';
+import { lineId, recentOf, type Hist } from './gen';
 import type { GameScene } from '../scenes/GameScene';
 
 /** Speech'in kullandığı kadar sahne: kişi, rng, gün kuralı, saat, son vuran, boss'lar, can. */
@@ -27,7 +28,7 @@ function lines(persona: string, kind: string, extra: string[], o: Parameters<typ
   for (let i = 0; i < n; i++) {
     const s = scene(persona, o);
     (s as unknown as { rng: Rng }).rng = new Rng(i + 1);
-    const sp = new Speech(s);
+    const sp = new Speech(s, {});
     sp.quip(kind, 0, 1, extra);
     const pend = (sp as unknown as { pend: { txt: string } | null }).pend;
     if (pend) out.add(pend.txt);
@@ -67,5 +68,41 @@ describe('bağlamlı kahraman replikleri', () => {
   it('ruh haline özel açılış repliği yalnız o ruh halinde', () => {
     expect(lines('hale', 'start', [], { mood: 'neyse' })).toContain('Neyse.');
     expect(lines('hale', 'start', [], { mood: 'sessizmod' })).not.toContain('Neyse.');
+  });
+});
+
+describe('kahraman replikleri: günler arası tazelik', () => {
+  /** Bir "mesai": yeni Speech (aynı kalıcı hist), aynı tohum; kind durumunu n kez söylet. */
+  function run(hist: Hist, kind: string, n: number, seed = 3) {
+    const s = scene('pinar');
+    (s as unknown as { rng: Rng }).rng = new Rng(seed);
+    const sp = new Speech(s, hist),
+      out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      sp.quip(kind, 0, 1);
+      const o = sp as unknown as { pend: { txt: string } | null };
+      if (o.pend) out.push(o.pend.txt);
+      o.pend = null;
+    }
+    return out;
+  }
+  it('dünkü satır bugün gelmez (havuzda başka aday varken), aynı tohumla bile', () => {
+    const pool = QUIP.pinar.hurt;
+    expect(pool.length).toBeGreaterThanOrEqual(2);
+    const hist: Hist = {};
+    const a = run(hist, 'hurt', 1),
+      b = run(hist, 'hurt', 1);
+    expect(b[0]).not.toBe(a[0]);
+  });
+  it('havuz tükenince susmaz: en eski söylenen geri gelir; hafıza kalıcı ve sınırlı', () => {
+    const hist: Hist = {},
+      n = QUIP.pinar.hurt.length;
+    const said: string[] = [];
+    for (let d = 0; d < n + 2; d++) said.push(...run(hist, 'hurt', 1, d + 1));
+    expect(said).toHaveLength(n + 2);
+    expect(new Set(said.slice(0, n)).size).toBe(n); // ilk n mesai: hepsi farklı
+    const H = recentOf(JSON.parse(JSON.stringify(hist)) as Hist, 'hero', 'pinar');
+    expect(H[0]).toBe(lineId(said[said.length - 1]));
+    expect(H.length).toBeLessThanOrEqual(HERO_CAP);
   });
 });

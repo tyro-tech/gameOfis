@@ -3,6 +3,11 @@ import { plain } from './markup';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { ctxTags, pickCtx } from './speech-ctx';
 import { replyChance } from './dossier';
+import { lineId, recentOf, remember, type Hist } from './gen';
+import { Save } from './save';
+
+/** Kahraman satırlarının kalıcı hafızası (günler arası; Save.data.hist['hero:persona']): son HERO_CAP satır. */
+export const HERO_CAP = 48;
 
 /** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
 export function readTime(text: string, boss = false) {
@@ -15,6 +20,8 @@ export function readTime(text: string, boss = false) {
  * Ton ve satırlar prototipteki QUIP/REPLY tablolarından (persona sesine göre). Kurallar:
  * - Aynı anda tek replik beklemede; söylendikten sonra 8 sn (cevapta 12 sn) susar.
  * - Son 24 replikten biri tekrar edilmez; liste tükendiyse susar.
+ * - Günler arası tazelik: önceki mesailerde söylenen son HERO_CAP satır (kayıtta kimlik olarak) havuzda başka
+ *   aday varsa gelmez; hepsi söylendiyse en eskileri serbest (susmaz). Böylece "dünkü satır bugün" dönmez.
  * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown, revive.
  * - Bağlam (systems/speech-ctx.ts): havuz anahtarı `durum@etiket` (gün, saat, vuran düşman, boss, kritik, ilk);
  *   bağlam etkinse etiketli havuz önce denenir, etiketli satır bağlamı dışında çıkmaz.
@@ -45,13 +52,33 @@ export class Speech {
   private banterT = 8;
   private bossCd = 0;
   private enemyQ: { e: Enemy; txt: string; t: number } | null = null;
+  /** önceki mesailerde söylenenler (satır kimliği → yaş; 0 en yeni) */
+  private past: Map<string, number>;
+  /** son gün içi olay (events.json `q`, `ev_` öneki atılmış; Murat'ın kendi olayı hariç): bağlam `last:x` */
+  lastEvent: string | null = null;
 
-  constructor(private s: GameScene) {}
+  /** hist: kalıcı geçmiş (varsayılan kayıt; test kendi nesnesini verir) */
+  constructor(
+    private s: GameScene,
+    private hist: Hist = (Save.data.hist ??= {}),
+  ) {
+    this.past = new Map(recentOf(hist, 'hero', s.persona).map((id, i) => [id, i]));
+  }
 
-  private freshOf = (L: string[]) => L.filter((x) => !this.recent.includes(x));
+  /** Taze adaylar: bu mesaide söylenmemiş; mümkünse önceki mesailerde de söylenmemiş (yoksa en eski söylenen). */
+  private freshOf = (L: string[]) => {
+    const c = L.filter((x) => !this.recent.includes(x));
+    if (c.length <= 1 || !this.past.size) return c;
+    const nv = c.filter((x) => !this.past.has(lineId(x)));
+    if (nv.length) return nv;
+    const age = (x: string) => this.past.get(lineId(x)) ?? 0,
+      oldest = Math.max(...c.map(age));
+    return c.filter((x) => age(x) === oldest);
+  };
   private remember(t: string) {
     this.recent.push(t);
     if (this.recent.length > 24) this.recent.shift();
+    remember(this.hist, 'hero', this.s.persona, lineId(t), HERO_CAP);
   }
   /** Bu satırı yakın zamanda söylenmiş say (ör. cut-in'deki günün cümlesi). */
   avoid(t: string) {
@@ -75,6 +102,12 @@ export class Speech {
       hpRatio: s.p.hp / s.p.maxHp,
       mood: s.mood,
       first: extra.includes('ilk'),
+      curse: s.curse,
+      agenda: s.agenda,
+      mod: s.mod,
+      morn: s.morn,
+      week: s.tutorial ? undefined : Save.weekNo(),
+      last: this.lastEvent,
     });
   }
   /** Bağlama göre taze satır seç (QUIP/REPLY havuzu). */
@@ -87,6 +120,7 @@ export class Speech {
 
   /** Durum repliği (gecikmeli). chance < 1 ise bazen susar. */
   quip(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
+    if (kind.startsWith('ev_') && kind !== 'ev_murat') this.lastEvent = kind.slice(3);
     const P = QUIP[this.s.persona];
     if (!P || this.s.rng.next() > chance) return;
     const t = this.pickFor(P, kind, extra);

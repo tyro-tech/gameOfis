@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ctxTags, pickCtx, pools, timeTag } from './speech-ctx';
+import { ctxTags, knownTag, pickCtx, pools, timeTag } from './speech-ctx';
 
 const all = (L: string[]) => L;
 /** sabit sıralı "rastgele" */
@@ -53,5 +53,29 @@ describe('havuz seçimi', () => {
   });
   it('yalnız etiketli havuzu olan durum (ör. revive) bağlamsız da genel havuzdan çalar', () => {
     expect(pickCtx({ revive: ['tamam'] }, 'revive', new Set(), seq(0, 0), all)).toBe('tamam');
+  });
+});
+
+describe('günün parametreleri (ad alanlı etiket)', () => {
+  it('lanet, gündem, dünkü twist, sabah, hafta, son olay etikete dönüşür', () => {
+    const t = ctxTags({
+      t: 250,
+      hpRatio: 1,
+      curse: 'kamera',
+      agenda: 'sunum',
+      mod: 'muratkus',
+      morn: 'yagmur',
+      week: 2,
+      last: 'mail',
+    });
+    for (const x of ['curse:kamera', 'agenda:sunum', 'mod:muratkus', 'morn:yagmur', 'week:2', 'last:mail'])
+      expect(t.has(x), x).toBe(true);
+    expect(ctxTags({ t: 250, hpRatio: 1, curse: null }).has('curse:null')).toBe(false);
+  });
+  it('ad alanlı etiket geçerli sayılır, bilinmeyen ad alanı sayılmaz', () => {
+    expect(knownTag('curse:kamera', [])).toBe(true);
+    expect(knownTag('!mod:murat', [])).toBe(true);
+    expect(knownTag('gun:cum', [])).toBe(false);
+    expect(knownTag('curse:', [])).toBe(false);
   });
 });

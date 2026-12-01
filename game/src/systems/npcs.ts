@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
-import { DIALOG } from '../data';
 import { readTime } from './speech';
-import { muratTea } from './choices-fx';
+import { muratTea, nextBoss } from './choices-fx';
+import { muratTags, pickMurat } from './muhabbet';
+import { layerRng } from './gen';
+import { Save } from './save';
 
 /**
  * Murat Bey (çaycı, mentor) — prototipteki murat() (v2-game.js 345) ve NPC döngüsü (updGems 496–500).
@@ -11,6 +13,8 @@ import { muratTea } from './choices-fx';
  * (45 yaşında: erkeklere "abim", Pınar'a "ablacım", Mahmut'a "Mahmut abi"; dialog.json → murat.hand),
  * yarı yarıya kulağa eğilip dedikodu fısıldar (murat.whisper). Serkan'la sevgi-nefret: ona fısıltı yerine laf
  * sokar (murat.serkan), Serkan bozulup cevap verir (murat.serkanReply). Sonra uzaklaşır (44 px/sn).
+ * Satır seçimi systems/muhabbet.ts: bağlamlı (gün, hafta, lanet, gündem, dünkü twist, sabah, ruh hali, boss, saat,
+ * son olay, kaçıncı ziyaret) ve günler arası taze (Save.data.hist); kendi katman tohumu, run rng'sini tüketmez.
  */
 export interface Npc {
   x: number;
@@ -22,6 +26,8 @@ export interface Npc {
   dead?: boolean;
   /** çaysız ziyaret (diyalog seçiminde Lafı kes; systems/choices-fx.ts muratTea) */
   dry?: boolean;
+  /** mesaideki kaçıncı ziyaret (1'den) */
+  visit?: number;
   /** bekleme süresi (fısıltı varsa uzun) ve sıradaki konuşmalar */
   wait?: number;
   whisper?: string;
@@ -43,9 +49,9 @@ export function spawnMurat(s: GameScene): Npc | null {
   const x = s.p.x + Math.cos(a) * R,
     y = s.p.y + Math.sin(a) * R;
   const spr = s.add.sprite(x, y, 'sp', 'murat_0').play('murat');
-  const n: Npc = { x, y, st: 'in', t: 0, face: 1, spr, dry: tea === 'dry' };
-  s.npcs.push(n);
   s.muratVisits++;
+  const n: Npc = { x, y, st: 'in', t: 0, face: 1, spr, dry: tea === 'dry', visit: s.muratVisits };
+  s.npcs.push(n);
   return n;
 }
 
@@ -70,23 +76,7 @@ export function updateNpcs(s: GameScene, dt: number) {
         n.t = 0;
         addPick(s, 'cay', n.x + n.face * 8, n.y);
         addPick(s, 'cay', n.x - n.face * 4, n.y + 6);
-        const M = DIALOG.murat,
-          hand = s.rng.pick(M.hand[s.persona] ?? M.hand.pinar);
-        s.say(n, hand, readTime(hand), 'npc');
-        n.wait = WAIT;
-        const talk = M.talk?.[s.persona];
-        if (s.persona === 'serkan' && s.rng.next() < 0.7) {
-          n.whisper = s.rng.pick(M.serkan);
-          n.reply = s.rng.pick(M.serkanReply);
-          n.wait = 3.6;
-        } else if (talk && s.rng.next() < 0.6) {
-          // karaktere özel muhabbet (Cenk: "Murat abi her karakterle farklı muhabbet etsin")
-          [n.whisper, n.reply] = s.rng.pick(talk);
-          n.wait = 3.6;
-        } else if (s.rng.next() < 0.5) {
-          n.whisper = s.rng.pick(M.whisper);
-          n.wait = 3.2;
-        }
+        talk(s, n);
       }
     } else if (n.st === 'drop') {
       // kulağa eğilip dedikodu (ya da Serkan'a laf), sonra Serkan'ın cevabı
@@ -108,6 +98,44 @@ export function updateNpcs(s: GameScene, dt: number) {
   }
   for (const n of s.npcs) if (n.gone) n.spr.destroy();
   s.npcs = s.npcs.filter((n) => !n.gone);
+}
+
+/** Bugünün bağlamı: muhabbet etiketleri (systems/muhabbet.ts muratTags). */
+export function muratCtxTags(s: GameScene, visit: number) {
+  const bosses = new Set<string>();
+  for (const b of s.bosses ?? []) if (!b.dead && !b.seg) bosses.add(b.type);
+  for (const b of s.bossLog ?? []) bosses.add(b.type);
+  const nb = nextBoss(s)?.type;
+  if (nb) bosses.add(nb);
+  return muratTags({
+    persona: s.persona,
+    rule: s.rule,
+    week: Save.weekNo(),
+    curse: s.curse,
+    agenda: s.agenda,
+    mod: s.mod,
+    morn: s.morn,
+    mood: s.mood,
+    bosses: [...bosses],
+    t: s.t,
+    last: s.speech?.lastEvent ?? null,
+    visit,
+  });
+}
+
+/** Çay verirken hitap + (çoğunlukla) kulağa fısıltı / karşılıklı muhabbet / Serkan'a laf. */
+function talk(s: GameScene, n: Npc) {
+  const sv = Save.data,
+    visit = n.visit ?? s.muratVisits,
+    rng = layerRng(`murat${visit}`, s.persona, sv.day, sv.runs);
+  const pk = pickMurat(s.persona, muratCtxTags(s, visit), (sv.hist ??= {}), () => rng.next());
+  Save.write(); // günler arası tazelik: mesai yarıda kalsa da görülen satır kayıtta
+  n.wait = WAIT;
+  if (pk.hand) s.say(n, pk.hand, readTime(pk.hand), 'npc');
+  if (!pk.item) return;
+  n.whisper = pk.item.say;
+  n.reply = pk.reply;
+  n.wait = pk.reply ? 3.6 : 3.2;
 }
 
 export function syncNpcs(s: GameScene) {
