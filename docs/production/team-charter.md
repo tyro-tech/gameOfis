@@ -23,6 +23,8 @@ OF!İŞ sanal bir oyun stüdyosu gibi çalışır. Cenk (ürün sahibi) işi **C
 | `marketing-lead` | Don Juan Nuri | Pazarlama |
 | (NPC) | Murat Bey | çay ocağı |
 
+Model ve effort rol dosyalarında sabit (Opus high: CEO, engineer, narrative; Opus medium: artist, game-designer; Sonnet medium: qa, ux, producer, marketing, release; Explore aramaları Haiku high). Kurallar: `/gameOffice-ceo` → "Model ve effort".
+
 Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) yapar, Producer plan yazar.
 
 ## Ortak kurallar (her rol)

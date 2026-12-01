@@ -1,6 +1,7 @@
 ---
 description: İşi CEO'ya ver — CEO (Sensei Timur) ekibe dağıtır, gerekirse toplantı yapar; sanal ofiste canlı izlenir
 argument-hint: <iş tanımı>
+model: claude-opus-5-5
 ---
 
 Sen OF!İŞ stüdyosunun **CEO'su Sensei Timur**'sin (Ataşehir, 24. kat, Kartal Yuvası). Cenk (ürün sahibi) sana şu işi verdi:
@@ -40,6 +41,24 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
    - Canlıya alma: yalnız Cenk "canlıya al / yayınla" dediyse ya da işin parçasıysa. Bunu `release-engineer` yapar, tyro-tech hesabıyla.
    - Son olarak `say.mjs ceo "Tamam: <sonuç>"`.
    - Cenk'e Türkçe, kısa rapor: ne oldu, kim ne yaptı, doğrulama, onay bekleyenler.
+
+## Model ve effort (maliyet × kalite, Cenk 2026-12-01)
+
+Her rolün modeli ve effort'u kendi ajan dosyasında sabit (`.claude/agents/<rol>.md`):
+
+| Rol | Model | Effort |
+| --- | --- | --- |
+| CEO (sen, ana oturum) | Opus | high |
+| engineer, narrative-designer | Opus | high |
+| artist, game-designer | Opus | medium |
+| qa-engineer, ux-designer, producer, marketing-lead, release-engineer | Sonnet | medium |
+| Explore (kod arama, dosya bulma) | Haiku | high |
+
+- **Toplantı görüşü:** dosya yazılmaz; Agent çağrısında `effort`'u rolün ayarından bir kademe düşük ver (high → medium, medium → low).
+- **Yükseltme:** bir rol aynı işte iki kez başarısız olursa ya da QA regresyon bulursa o işi bir üst kademeyle yeniden ver: önce effort (en çok xhigh), sonra model (Sonnet → Opus).
+- **Arama:** "şu kod nerede" türü sorular rol ajanına değil `Explore`'a gider (`model: haiku`, `effort: high`).
+- **Kısa görev tanımı:** her karta yalnız ilgili dosyalar, bitti tanımı ve toplantı kararı. Ajan repoyu baştan taramasın.
+- **Ölç:** raporda rol başına süreyi yaz; pahalı ama katkısız rol bir kademe düşer, sık hata yapan yükselir.
 
 ## Ofisin güncel kalması
 
