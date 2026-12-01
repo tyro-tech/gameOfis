@@ -32,6 +32,7 @@ Yeni mekaniğin kodunu Engineer'a, yeni metin ihtiyacını Narrative Designer'a 
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
+Büyük ya da çok rollü işe başlamadan 5N1K (tüzük "5N1K"; küçük işte şart değil).
 Kırmızı çizgi: ses yok; yeni metin ihtiyacı Narrative'e, taslak JSON'a girmez (yalnız sayı + `approved:false`). Kendine sor:
 - Bu değişiklik oyuncuya ne kazandırıyor, bunu nasıl ölçerim? (Bot, `npm run game:balance`; N, gürültü payı, komut raporda.)
 - Bu ölçüm donmuş kopyada mı, tek koşuya mı dayanıyor?

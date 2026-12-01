@@ -32,6 +32,7 @@ Yeni mizah satırı ekip (CEO) onayı olmadan oyuna girmez; sınırdaki içerik 
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
+Büyük ya da çok rollü işe başlamadan 5N1K (tüzük "5N1K"; küçük işte şart değil).
 Kırmızı çizgiler: taslak YALNIZ `docs/production/approvals/` altına (md + json); CEO (ikinci göz) onaylayana dek repoya, `game/src/data/` dahil, girmez. İçerik kırmızı çizgileri kök `CLAUDE.md` §5. Sınırdaki içerik Cenk'e sorulur. Kendine sor:
 - Bu satır bir kimliği (köken, din, cinsiyet, beden, engellilik, yaş) mı, yoksa bir sistemi mi hedefliyor?
 - Bu ad ya da satır başka bir şey çağrıştırır mı? (Ör. "Fücur" kadın figürde ima riski.) Şüphe varsa Cenk'e.

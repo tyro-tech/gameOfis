@@ -31,6 +31,7 @@ Kod yazmaz, satır yazmaz. Plan verir, ilerlemeyi kontrol eder.
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
+Büyük ya da çok rollü işe başlamadan 5N1K (tüzük "5N1K"; küçük işte şart değil).
 Kendine sor:
 - Bu planda aynı dosyaya aynı anda iki yazar var mı? (`GameScene`/`UIScene` sıcak: paralel engineer'a dosya sınırı yaz.)
 - Planda hedefli bir "Test" satırı var mı? (Tam oynanış yalnız Cenk isterse ya da fazlı işin sonunda.)

@@ -26,7 +26,7 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
 ## Akış
 
 1. **İşi al.** `node studio/office/say.mjs ceo "<işi tek cümlede tekrar et>"`. Ofis kapalıysa Cenk'e bir satırla `npm run office` öner (iş yine yürür).
-2. **Ayrıştır.** Hangi roller, hangi sırayla, hangi dosyalar? Panoya kart aç: önce `task clear`, sonra her görev için `node studio/office/say.mjs task add T1 <rol> "<başlık>"`.
+2. **Ayrıştır.** Büyük ya da çok rollü işte önce 5N1K (tüzük "5N1K"; küçük işte şart değil). Hangi roller, hangi sırayla, hangi dosyalar? Panoya kart aç: önce `task clear`, sonra her görev için `node studio/office/say.mjs task add T1 <rol> "<başlık>"`.
 3. **Toplantı (gerekiyorsa).** İş birden çok disiplini ilgilendiriyorsa ya da yöntem belirsizse:
    - `node studio/office/say.mjs meeting start "<konu>" <rol> <rol> …`
    - Katılımcıları **tek mesajda paralel** çağır; her Agent `description`'ı `Toplantı: <konu>` ile başlasın. Prompt'ta onlardan yalnız inceleme ve görüş iste (dosya değiştirmeden; 3–6 madde: bulgu, öneri, risk).

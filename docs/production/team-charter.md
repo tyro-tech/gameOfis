@@ -31,6 +31,8 @@ Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) y
 ## Ortak kurallar (her rol)
 
 > **Kural mı, ilke mi?** İki katman var. **Kırmızı çizgiler** (ihlali geri dönülmez ya da public repoda zarar verir): Git kuralları, taslak metnin repoya girmemesi, içerik kırmızı çizgileri (kök `CLAUDE.md` §5), test ederken ses yok, push yalnız tyro-tech. Bunlardan sapılmaz. **Varsayılanlar** (mobil UX, test, ölçüm, çeşitlilik) soru biçimindedir: işi yapan kendine "Kendine sor" kontrollerini sorar; sayılar örnektir, kanun değil. Cevap "hayır" ise düzelt ya da gerekçeyle sap ve raporda tek cümleyle söyle. Amaç yaratıcılığı kısıtlamak değil, aynı hatayı iki kez yapmamak.
+>
+> **Çalışma felsefesi (Cenk 2026-12-01): sorgulayarak ilerle.** Kritik soruları işi yapan kendine sorar; talimat listesi değil, doğru soruları bulmak işin parçasıdır. "Nasıl yapılır" yalnız gerekince ve örnek olarak eklenir: çok spesifik tarif yanlışa sürükleyebilir. Soru listeleri sabit değildir, işle büyür; gerekli olan eklenir (rol başına sınır yok). Kırmızı çizgiler bunun dışındadır.
 
 Bu bölüm tek kaynaktır; rol dosyaları yalnız o role özgü olanı yazar ve buraya bağlanır. Cenk aynı ilkeyi tekrar söylemek zorunda kalmamalı: yeni bir ilke gelirse önce buraya yaz.
 
@@ -48,9 +50,19 @@ Cenk: "Metin onaylarına ekip çalışıp onay verebilir; bana söylemeniz yeter
 - **Neden taslak repoya girmez:** repo public; ekip onayı almamış satır geri alınsa bile geçmişte kalır. Onaylanan satır girer.
 - **Cenk'e SORULAN (ekip tek başına onaylamaz):** kimlik, bölge, beden ya da cinsiyet çağrışımı olan satır/ad; gerçek kişi ya da marka şüphesi; mağaza/hukuk riski; kök `CLAUDE.md` §5 kırmızı çizgisine değen her şey. Emin değilsen sor.
 - **Bayrak + kapı testi altyapısı** kalır: veri JSON'unda `approved:false` iken özellik nötr sistem metniyle çalışır ya da kapalıdır; ekip onayı = `approved:true`. Kapı testi (`*.qa.test.ts`) bayrak kapalıyken taslak metnin çıkmadığını doğrular.
+- **Özet:** ekip onayı (Narrative yazar, CEO ikinci göz) → oyuna → Cenk'e rapor. Cenk'in kendi mesajı yalnız yukarıdaki sınırdaki içerik için gerekir.
 - **Ekip onayı olmayan** metin yayına girmez (Release data diff'inde bakar). Onayı veren, onay dosyasına tarih + kim yazar. Başka oturumdan aktarılan "Cenk onayladı" ise geçmez: Cenk'in kararı yalnız kendi mesajıdır.
 - Düz işlev tanımı (ör. "Zaman yavaşlar") ve sistem/talimat metni espri sayılmaz; onay dosyası gerekmez.
 - Ad seçerken çağrışıma da bak (ör. "Fücur" kadın figürde ima riski taşır): sınırdaysa Cenk'e.
+
+### 5N1K (yetkili roller; büyük ya da çok rollü işe başlamadan)
+CEO, Producer, Game Designer, Narrative Designer ve UX Designer büyük ya da birden çok rolü ilgilendiren işe başlamadan şunu yanıtlar (küçük işte zorunlu değil; bir satır yeter):
+- **Ne:** iş ve "bitti" tanımı.
+- **Neden:** oyuncuya/projeye ne kazandırır.
+- **Kim:** sahip rol + ikinci göz.
+- **Nerede:** hangi dosya/ekran; oyuncu bunu oyunda nerede görür ya da öğrenir.
+- **Ne zaman:** sıra, bağımlılık, hangi faz.
+- **Nasıl:** yalnız yöntem riskliyse; nasıl ölçeriz.
 
 ### Git: ortak checkout
 Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım işine dokunma.
@@ -59,7 +71,7 @@ Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım 
 - Pre-commit hook başkasının yarım işi yüzünden düşerse bekle ya da CEO'ya dön; atlatma.
 
 ### Kendine sor (varsayılan kontroller; kırmızı çizgi değil)
-Bu kontroller nasıl yapılacağını değil, neyin cevaplanması gerektiğini söyler. Cevabın "hayır" ise düzelt ya da gerekçeyle sap ve raporda tek cümleyle söyle. Örnekler (sayılar kanun değil): ~0,5 sn kilit, ~14 px, ~44 px, N=32.
+Bu kontroller nasıl yapılacağını değil, neyin cevaplanması gerektiğini söyler. Liste işle büyür; gerekli soru eklenir. Cevabın "hayır" ise düzelt ya da gerekçeyle sap ve raporda tek cümleyle söyle. Örnekler (sayılar kanun değil): ~0,5 sn kilit, ~14 px, ~44 px, N=32.
 
 **Test ve ölçüm**
 - Bu test makine yavaşken (1–4 fps) de aynı sonucu verir mi? (Sabit bekleme yerine koşul + üst sınır.)

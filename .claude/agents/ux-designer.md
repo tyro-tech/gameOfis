@@ -31,6 +31,7 @@ Büyük kod değişikliğini Engineer'a, görseli Artist'e devreder.
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
+Büyük ya da çok rollü işe başlamadan 5N1K (tüzük "5N1K"; küçük işte şart değil).
 Şartnamede somut değer yaz ("büyük/küçük" deme); tüzükteki mobil "Kendine sor" listesi senin denetim listendir. Kendine sor:
 - Bu ekranda yazı/bildirim başparmağın altında kalır mı, okunur mu, hedefe rahat basılır mı?
 - Pencere açıldığı ve kapandığı anda oyuncu ne yaşıyor? (Yanlış dokunuş, parmak devamlılığı.)
