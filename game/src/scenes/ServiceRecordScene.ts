@@ -245,13 +245,13 @@ export class ServiceRecordScene extends Phaser.Scene {
         add(dashRect(this.add.graphics(), left + P, y, iw, 30, 0x6b6478));
         if (F1.sicilLocked)
           txt(left + P + iw - 12, y + 8, `+${rest}`, {
-            fontSize: '11px',
+            fontSize: '12px',
             fontStyle: '900',
             color: MUTED,
           }).setOrigin(1, 0);
         txt(left + P + 12, y + 8, F1.sicilLocked ?? `+${rest} keşfedilmedi`, {
-          fontSize: '11px',
-          fontStyle: '700',
+          fontSize: '12px',
+          fontStyle: '800',
           color: MUTED,
         });
         y += 36;
