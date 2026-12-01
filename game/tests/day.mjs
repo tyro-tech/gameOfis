@@ -754,7 +754,11 @@ try {
     G.end(true);
     await wait(150);
     r.shiftEndCard = cardFirst === true && g.scene.getScene('UI').shiftEnds === 1; // önce mesai sonu kartı
-    await wait(600);
+    // kart 300 ms (oyun saati) sonra kapanır, akşam sahnesi açılır. Sabit 600 ms bekleme yük altında yetmiyordu:
+    // oyun saati duvar saatinden yavaş akar (yük 47'de 1–4 fps, kart ~11 sn sürdü; check kırmızı, 2026-12-01).
+    // Koşulu en çok 20 sn bekle.
+    for (let i = 0; i < 400 && !g.scene.isActive('Cut'); i++) await wait(50);
+    await wait(50);
     const E = g.scene.getScene('Cut');
     r.evening = g.scene.isActive('Cut') && E.d.ev && E.d.list.length;
     r.overBeforeEvening = over !== null;
