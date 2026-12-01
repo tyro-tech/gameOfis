@@ -138,6 +138,8 @@ Resmî hukuki tescil kararı **Cenk'te**; bu bir **ön tarama**dır, hukuki gör
 
 ## 9. Cenk'in kararları
 
+> **Park edildi (Cenk, 2026-12-01):** bu kararlar şimdilik bekliyor; önce oyun geliştirilecek. Her biri için ekip önerisi ve gerekçe (hesap türü + GVK 20/B istisnası, gelir modeli, marka, persona onayları, gizlilik sayfası): [decision-guide.md](decision-guide.md). Yayına yaklaşınca buradan devam edilir.
+
 1. Başlık/alt başlık seçimi (approvals'taki A/B).
 2. TÜRKPATENT "OF!İŞ" ve "Plaza Survivors" sorgusu: Cenk elle; tescil var/yok kararı.
 3. Hesap türü: bireysel mi tüzel kişi mi (Apple satıcı adı; Play 12/14 şartı).

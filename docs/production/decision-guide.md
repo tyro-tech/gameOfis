@@ -7,6 +7,8 @@ updated: 2026-12-01
 
 # Karar rehberi (CEO notu, Cenk için)
 
+> **Park edildi (Cenk, 2026-12-01):** yayın ve iş kararları şimdilik bekliyor; önce oyun geliştirilecek. Mağaza politikasının parçası olarak burada duruyor, sonra ayrıntılı ele alınacak.
+
 Cenk'in bekleyen ~24 kararı tek yerde: her biri için **önerim**, **neden**, **senin yapacağın**. Kaynaklar: [store-plan-tr.md](store-plan-tr.md) §9, [roadmap.md](roadmap.md) §7. "[T]" = tahmin. Bu hukuki/mali danışmanlık değildir; mali kısım için bir kez muhasebeciye danışmak öneriliyor (aşağıda).
 
 ## 1. Önce bunlar (yayın yolunu belirleyen 5 karar)
