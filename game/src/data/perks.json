@@ -72,7 +72,7 @@
       "desc": [
         "%10 ihtimalle iki kat hasar. Test edilmedi.",
         "Kritik ihtimali %18.",
-        "Kritik ihtimali %25. Prod'da çalışıyor."
+        "Kritik ihtimali %25. Canlıda test edildi."
       ]
     },
     "bilen": {

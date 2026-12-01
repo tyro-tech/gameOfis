@@ -17,7 +17,7 @@
       "Abim, çay ticket'ın kapandı.",
       "İbrahim abim, çay. Hotfix sıcaklığında.",
       "Abim, çay. Dokümantasyonu yok, iç.",
-      "Abim, root cause: susuzluk. Çayın."
+      "Abim, asıl sebep: susuzluk. Çayın."
     ],
     "hand@persona:serkan": [
       "Serkan, çay. Faturasını sana keserim.",
@@ -39,8 +39,8 @@
     ],
     "hand@persona:erhan": [
       "Erhan abim, çayın. Barometre ne diyor?",
-      "Abim, çayın. Uptime'ı yüzde yüz.",
-      "Abim, çay demlendi. Log'a yaz.",
+      "Abim, çayın. Yüzde yüz kesintisiz.",
+      "Abim, çay demlendi. Kayda geç.",
       "Abim, rüzgâr kesildi. Çay kesilmez."
     ],
     "hand@persona:mehmet": [

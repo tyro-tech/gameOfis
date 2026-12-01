@@ -199,7 +199,7 @@
     "Sayın çalışanlar, iyi akşamlar. Kalın."
   ],
   "z_stajyer": [
-    "Abi bu nereye commit'leniyor?",
+    "Abi bunu nereye kaydediyoruz?",
     "Staj belgemi kim imzalıyor?",
     "Yemek kartım ne zaman gelir?",
     "Bunu Excel'de mi yapayım?",
@@ -209,8 +209,8 @@
   "z_yazilimci": [
     "Bende çalışıyor.",
     "Kodumu kim elledi?",
-    "Merge conflict.",
-    "Cuma deploy yapmayın!",
+    "Kodum çakıştı. Yine.",
+    "Cuma günü güncelleme yapılmaz.",
     "Testleri sonra yazarız.",
     "Bug değil, özellik."
   ],
@@ -265,7 +265,7 @@
   ],
   "kene": [
     "Ticket'ınız alınmıştır.",
-    "SLA'nız dolmak üzere.",
+    "Deadline'ınız dolmak üzere.",
     "Öncelik: düşük.",
     "Durum: beklemede.",
     "Ticket'ınız yeniden açılmıştır.",
@@ -315,7 +315,11 @@
     "Kapanana kadar buradayım.",
     "Sizi ticket'a bağladım."
   ],
-  "kene_escalate": ["Öncelik yükseltildi: kritik.", "Müdürünüz CC'ye eklendi.", "SLA aşıldı. Artık kişisel."],
+  "kene_escalate": [
+    "Öncelik yükseltildi: kritik.",
+    "Müdürünüz CC'ye eklendi.",
+    "Deadline geçti. Artık kişisel."
+  ],
   "kene_death": [
     "Durum: çözüldü. Hiçbir şey değişmedi.",
     "Ticket kapatıldı. Sebep: sessizlik.",

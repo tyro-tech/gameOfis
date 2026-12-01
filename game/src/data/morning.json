@@ -5,7 +5,7 @@
     "t": {
       "pinar": "Alarm 05:40. \"5 AM rutini\" videosunda uyuyakalmış. Rutin işledi: 06:15.",
       "mahmut": "05:00. Alarmsız. Vücut hâlâ mesaide; emekliliği sadece SGK biliyor.",
-      "ibo": "03:00 prod alarmı, 05:40 telefon alarmı. İbrahim'in arada uykusu yok, logu var.",
+      "ibo": "03:00 sistem alarmı, 05:40 telefon alarmı. İbrahim'in arada uykusu yok, hata kaydı var.",
       "serkan": "05:40. Paylaştı: \"Erken kalkan yol alır.\" Sonra 07:30'a kadar uyudu.",
       "hale": "05:40. Alarm çaldı. Kapattı. Yine çaldı. Hale de kapandı, sonra kalktı.",
       "huseyin": "05:30. Uyanır uyanmaz gruba yazdı: \"Günaydın, bugün 09:15'te toplantı.\"",
@@ -21,7 +21,7 @@
     "t": {
       "pinar": "\"İlk iş günüm\" story'si: bir dirsek. 3 beğeni, biri annen.",
       "mahmut": "Kimse yer vermedi. Vermeyenlerin yarısı da EYT'li.",
-      "ibo": "Laptopta prod logları. Yandaki amca: \"Hacker mısın?\" Keşke.",
+      "ibo": "Laptopta sistem kayıtları. Yandaki amca: \"Hacker mısın?\" Keşke.",
       "serkan": "Üç kartvizit dağıttı. Biri şofördü. Şoför: \"Hallederiz.\"",
       "hale": "Kulaklık takılı, gözler kapalı. Metrobüs onu taşıyor; o hiçbir şeyi taşımıyor.",
       "huseyin": "Araba serviste. Hüseyin ilk kez metrobüste. Gruba yazdı: \"Bunu da gördüm.\"",
