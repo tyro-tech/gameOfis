@@ -45,7 +45,7 @@
     "sc": 1,
     "name": "URFALI HAYRO ŞEF",
     "ladle": { "trig": 46, "cd": 6, "wind": 0.6, "r": 42, "arc": 100, "dmg": 12 },
-    "portion": { "below": 0.5, "every": 7, "r": 22, "T": 0.8, "dmg": 10 }
+    "portion": { "below": 0.5, "every": 9, "r": 18, "T": 0.8, "dmg": 8 }
   },
   "bedo": {
     "hp": 800,
