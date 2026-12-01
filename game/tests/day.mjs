@@ -702,6 +702,16 @@ try {
         H = U.scale.height / z,
         wait = (ms) => new Promise((res) => setTimeout(res, ms)),
         ptr = (id) => ({ id, x: 200 * z, y: 400 * z, wasTouch: true, isDown: true }),
+        // parmak kalkışı: gerçek Pointer gibi isDown söner (seçim sonrası devir yalnız basılı parmağı alır)
+        lift = (p, over) => {
+          p.isDown = false;
+          U.input.emit('pointerup', p, over);
+        },
+        // UI saatiyle bekle (setTimeout yük altında kayar; basılı tutma UI saatine göre)
+        uiWait = async (ms) => {
+          const t0 = U.time.now;
+          while (U.time.now - t0 < ms) await wait(16);
+        },
         r = {};
       r.chips = U.chipCount;
       r.ultiLeft = !!U.ubtn && U.ubtn.x < W / 2;
@@ -710,25 +720,36 @@ try {
       r.bannerTop = !!U.bannerBox && U.bannerBox.y < H / 3;
       G.pendingLv = 1;
       G.openLevelUp();
-      await wait(50);
+      // kartlar eşzamanlı kurulur; aşağıdaki iki olay aynı görevde, araya kare girmeden (açılış kilidi içinde kalır)
       const bgs = U.cards.getData('bgs');
       // joystick parmağı kartın üstünde kalkar (kartta basılmadı): seçim yok
-      U.input.emit('pointerup', ptr(7), [bgs[0]]);
+      lift(ptr(7), [bgs[0]]);
       // açılıştan sonraki 0,5 sn: basış yok sayılır
-      bgs[0].emit('pointerdown', ptr(8));
-      await wait(900);
+      const p8 = ptr(8);
+      bgs[0].emit('pointerdown', p8);
+      await uiWait(900);
       r.lock = G.choosing;
-      U.input.emit('pointerup', ptr(8), [bgs[0]]);
-      // ~0,3 sn basılı tutup bırakma: seçim yok (UI saatine göre; yük altında setTimeout gecikirse süre dolmasın)
-      bgs[1].emit('pointerdown', ptr(9));
+      lift(p8, [bgs[0]]);
+      // ~0,3 sn basılı tutup bırakma: seçim yok. Kalkış, süre dolan ilk karenin başında (kart tick'inden önce)
+      // gelir: yük altında tek kare 0,8 sn'yi aşsa da basış süre dolmadan biter (2026-12-02 kök neden: kare
+      // atlamasıyla basılı tutma doluyor, 9 no'lu sahte parmak seçip joystick'i alıyordu).
+      const p9 = ptr(9);
+      bgs[1].emit('pointerdown', p9);
       const t9 = U.time.now;
-      while (U.time.now - t9 < 300) await wait(16);
-      U.input.emit('pointerup', ptr(9), [bgs[1]]);
-      await wait(1000);
-      r.early = G.choosing;
+      await new Promise((res) => {
+        const f = () => {
+          if (U.time.now - t9 < 300) return;
+          U.events.off('update', f);
+          lift(p9, [bgs[1]]);
+          res();
+        };
+        U.events.on('update', f);
+      });
+      await uiWait(1000);
+      r.early = G.choosing && !U.cards?.getData('stamped');
       // 0,8 sn basılı: ONAY, 0,65 sn sonra seçim; parmak bırakılmadıysa joystick olur
       bgs[1].emit('pointerdown', ptr(10));
-      for (let k = 0; k < 250 && G.choosing; k++) await wait(16);
+      for (const t0 = Date.now(); G.choosing && Date.now() - t0 < 15000;) await wait(16);
       await wait(50);
       r.picked = !G.choosing;
       r.joy = G.joy?.id === 10;
