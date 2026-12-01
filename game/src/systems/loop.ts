@@ -1,5 +1,5 @@
 /**
- * Sabit adımlı simülasyon (docs/ENGINEERING.md §1). Kare süresi ne olursa olsun mantık hep STEP ile ilerler;
+ * Sabit adımlı simülasyon (docs/engineering/principles.md §1). Kare süresi ne olursa olsun mantık hep STEP ile ilerler;
  * yavaş karede "ölüm sarmalı"na girmemek için kare başına en çok MAX_STEPS adım.
  */
 export const STEP = 1 / 60;

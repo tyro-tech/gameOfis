@@ -1,3 +1,10 @@
+---
+title: İçerik ve denge planı v3
+owner: game-designer
+status: approved
+updated: 2026-12-01
+---
+
 # İçerik ve denge planı v3 (2026-11-29)
 
 Cenk'in istekleri: denge ve hafta 2+ zorluk; prototipin dondurulması; mizahın büyümesi (İngiliz kuruluğu + Türk ofis gerçekliği); daha çok ve duruma, düşmana göre konuşan replikler; kısa ve vurucu prolog; IT şirketi kadrosu (stajyer, yazılımcı, analist, support, müdür, direktör); "ofis böcekleri" (hamamböceği, yılan…); Çan Eğrisi yerine insansı bir boss (yapıldı: **Performans Müdürü**).
@@ -177,7 +184,7 @@ Başlıkta "Hafta 3" yazısının yanında küçük bir zorluk göstergesi (🌶
 
 ## 8. Prototipin dondurulması
 
-Karar: **ADR 0010** (`docs/decisions/0010-prototip-donduruldu.md`). Özet:
+Karar: **ADR 0010** (`docs/decisions/0010-prototype-frozen.md`). Özet:
 - Prototip bu commit'te donar; değişmez, referans olarak kalır.
 - Oyun verisinin kaynağı `game/src/data/*.json` olur; metin ve denge değişikliği doğrudan orada yapılır.
 - Yeni görseller oyunda kodla çizilir (`ui/pixelkit.ts`) ya da artist atlas'ından gelir.

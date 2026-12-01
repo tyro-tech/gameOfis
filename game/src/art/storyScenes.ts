@@ -3,7 +3,8 @@ import { digits, ptext, seeded } from './cutscenes.js';
 
 /**
  * Oyuna özel ara sahne çizimleri (160×90): `art/cutscenes.js`'teki aynı adlı sahnelerin üstüne yazar (CutScene,
- * katalog). Paylaşılan dosya donmuş prototipe de gömüldüğü için değişiklik burada (ADR 0010).
+ * katalog). Tarihsel olarak donmuş prototiple paylaşılan dosyaya dokunmamak için burada; artık cutscenes.js de
+ * yalnız oyunun (ADR 0011), sahneler oraya da taşınabilir.
  *
  * home (Cenk 2026-12-01, ilk izlenim; denetim: "yatak boş, düz dikdörtgenler"): karakter yastıkta uyuyor, yorgan
  * nefesle inip kalkıyor, Z'ler yükseliyor; 1,2 sn sonra alarm çalar: saat sarsılır, yorgan kıpırdar. Akşam

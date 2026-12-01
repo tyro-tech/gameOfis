@@ -1,5 +1,5 @@
 /**
- * Karakter carousel'inin saf sayfa matematiği (Phaser'sız, birim testli; docs/ACILIS-TASARIM.md §3.3).
+ * Karakter carousel'inin saf sayfa matematiği (Phaser'sız, birim testli; docs/ux/opening-and-character-select.md §3.3).
  * Sürükleme parmağı 1:1 izler; bırakınca sayfanın %18'i ya da hızlı fiske (>0,35 px/ms) bir sonraki sayfaya geçer.
  * Uçlarda lastik etkisi (×0,35).
  */

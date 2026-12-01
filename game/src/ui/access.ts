@@ -1,5 +1,5 @@
 /**
- * Erişilebilirlik ve rahatlık ayarları (Ayarlar paneli; REVIZYON-V1 L1): ekran sarsıntısı açık/kapalı, yazı boyutu
+ * Erişilebilirlik ve rahatlık ayarları (Ayarlar paneli; docs/ux/playtests/2026-11-30-revision-v1.md L1): ekran sarsıntısı açık/kapalı, yazı boyutu
  * Normal/Büyük. Tarayıcı belleğinde (özel modda varsayılana düşer).
  */
 const read = (k: string) => {

@@ -1,3 +1,10 @@
+---
+title: OF!İŞ GDD
+owner: game-designer
+status: living
+updated: 2026-12-01
+---
+
 # OF!İŞ GDD
 
 Nov 29, 2026 · @Cenk Şayli

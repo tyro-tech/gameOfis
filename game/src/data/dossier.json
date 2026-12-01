@@ -1,5 +1,5 @@
 {
-  "_": "Karakter dosyası (docs/DINAMIK-PLAN.md katman 3-4; Cenk 2026-12-01: 'her karakterin dosyası, dinamiği, olasılıkları farklı olsun'). talk: düşman lafına cevap verme olasılığı. nemesis: baş belası (dalgalarda 1,6 kat sık gelir, kahraman ona iki kat daha çok cevap verir). weak: zaaf (ondan alınan hasar +%20). mood: her mesai tohumlu seçilen ruh hali (w ağırlık; dünküyle aynısı gelmez): fx çarpanları (spd, dmg, dtk alınan hasar, xp, cd silah bekleme, magnet, hp; regen eklenir) ; o ruh haline özel ilk replik quip.json start@<id>.",
+  "_": "Karakter dosyası (docs/design/dynamic-variety.md katman 3-4; Cenk 2026-12-01: 'her karakterin dosyası, dinamiği, olasılıkları farklı olsun'). talk: düşman lafına cevap verme olasılığı. nemesis: baş belası (dalgalarda 1,6 kat sık gelir, kahraman ona iki kat daha çok cevap verir). weak: zaaf (ondan alınan hasar +%20). mood: her mesai tohumlu seçilen ruh hali (w ağırlık; dünküyle aynısı gelmez): fx çarpanları (spd, dmg, dtk alınan hasar, xp, cd silah bekleme, magnet, hp; regen eklenir) ; o ruh haline özel ilk replik quip.json start@<id>.",
   "pinar": {
     "talk": 0.35,
     "nemesis": "cal",

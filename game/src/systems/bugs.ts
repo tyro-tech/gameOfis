@@ -1,7 +1,7 @@
 import type { Enemy, GameScene } from '../scenes/GameScene';
 
 /**
- * Ofis böcekleri davranışı (docs/PLAN-ICERIK-V3.md §5). GameScene her adımda `bugsPre` çağırır, düşman
+ * Ofis böcekleri davranışı (docs/design/content-plan-v3.md §5). GameScene her adımda `bugsPre` çağırır, düşman
  * hareketinde `bugSpeed`/`bugSteer`, temas anında `tryLatch` kullanır; dirilme `hit()` içinde.
  *
  * - Kadrolu Hamamböceği (`hamam`): sıçrayarak koşar (hız dalgalanır), yavaşlatmaya bağışık, ölünce bir kez %50 canla kalkar.

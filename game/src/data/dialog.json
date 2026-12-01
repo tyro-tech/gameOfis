@@ -1,5 +1,5 @@
 {
-  "_": "Diyalog etkileşimleri (docs/PLAN-ICERIK-V3.md §4). callback: konuşan düşman 3 sn içinde ölünce kahramanın kapanış satırı (persona → düşman tipi). banter: yakındaki a tipi düşman b'ye laf atar, b cevap verir. boss: kahraman zorlanınca (low) ya da terfi alınca (lvl) sahadaki boss'un iğnelemesi. Satırlar ≤ 42 karakter, deadpan; kurum hedef, kimlik değil.",
+  "_": "Diyalog etkileşimleri (docs/design/content-plan-v3.md §4). callback: konuşan düşman 3 sn içinde ölünce kahramanın kapanış satırı (persona → düşman tipi). banter: yakındaki a tipi düşman b'ye laf atar, b cevap verir. boss: kahraman zorlanınca (low) ya da terfi alınca (lvl) sahadaki boss'un iğnelemesi. Satırlar ≤ 42 karakter, deadpan; kurum hedef, kimlik değil.",
   "callback": {
     "pinar": {
       "zombie": ["Toplantı iptal. Kalıcı olarak.", "Bunu toplantı notuna yazmıyorum."],

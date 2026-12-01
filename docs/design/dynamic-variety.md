@@ -1,3 +1,10 @@
+---
+title: Dinamik plan: her gün farklı
+owner: game-designer
+status: approved
+updated: 2026-12-01
+---
+
 # Dinamik plan: her gün farklı, her karakter farklı
 
 Cenk, 2026-12-01: "İnsanlara her gün aynı yemeği vermek istemiyorum. Her karakterin dosyası, dinamiği olmalı; her günü farklı, her karakterle ve her düşmanla ilişkisi farklı olmalı. Karakterin algoritması, olasılıkları farklı. Oyun ve karakterler statik olmamalı."

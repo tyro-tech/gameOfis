@@ -3,7 +3,7 @@ import { EVOS } from '../data';
 import { quantize } from '../art/palette';
 
 /**
- * 16×16 pixel ikon seti (docs/GRAFIK-YOL-HARITASI.md G2): emoji yerine. Her ikon ASCII harita; harf → renk
+ * 16×16 pixel ikon seti (docs/art/graphics-roadmap.md G2): emoji yerine. Her ikon ASCII harita; harf → renk
  * (ortak `C` + ikonun kendi `pal`'ı). Doku kurulurken 1 px `#15171c` dış çizgi otomatik eklenir ve sonuç
  * OF!İŞ paletine indirilir. Evrim ikonları temel silahın ikonuna altın çerçeve + parıltıyla otomatik üretilir.
  * Doku adı `ic_<id>` (18×18 sanat pikseli); kullanım `iconImage` (tam sayı ölçek), yoksa emoji'ye düşülür.

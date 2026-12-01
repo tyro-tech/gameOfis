@@ -93,7 +93,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
           }),
       },
       {
-        // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (REVIZYON-V1 K2)
+        // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (docs/ux/playtests/2026-11-30-revision-v1.md K2)
         tab: 'Kayıt',
         icon: 'rapor',
         label: 'Kaydı yedekle',

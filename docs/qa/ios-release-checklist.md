@@ -1,3 +1,10 @@
+---
+title: iOS sürüm kontrol listesi
+owner: qa-ux
+status: living
+updated: 2026-12-01
+---
+
 # iOS QA kontrol listesi
 
 Her iOS paketinden önce (TestFlight / mağaza) bu listeyi çalıştır. Otomatik kısım dakikalar sürer; elle kısım ~10 dk.

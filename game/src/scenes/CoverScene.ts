@@ -16,7 +16,7 @@ type Props = Partial<Record<'x' | 'y' | 'alpha' | 'scale', number>>;
 const OUTLINE = '#15171c';
 
 /**
- * Kapak (docs/ACILIS-TASARIM.md §3.2): uygulama açılışında bir kez. Tam ekran Ataşehir 05:40, logo çakılır,
+ * Kapak (docs/ux/opening-and-character-select.md §3.2): uygulama açılışında bir kez. Tam ekran Ataşehir 05:40, logo çakılır,
  * altta plaza girişi: turnike + kart okuyucu, "KARTINI OKUT", en altta İK / bina duyuru bandı (data/opening.json).
  * Dokununca okuyucu yeşile döner, kanatlar açılır, 24. kat tabelası parlar → Personel Dosyası (TitleScene).
  * Intro (~2,5 sn) sırasında ilk dokunuş yalnızca intro'yu bitirir. Müzik Title'da sürer (aynı parça).

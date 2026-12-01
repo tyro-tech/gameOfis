@@ -1,7 +1,7 @@
 import { Pix, type Ramp } from '../ui/pixelkit';
 
 /**
- * Plaza girişi turnikesi + kart okuyucu (kapak ekranı, docs/ACILIS-TASARIM.md §3.2). 48×30 sanat pikseli,
+ * Plaza girişi turnikesi + kart okuyucu (kapak ekranı, docs/ux/opening-and-character-select.md §3.2). 48×30 sanat pikseli,
  * ui/pixelkit ile: iki paslanmaz kabin, ortada cam kanatlar (kapalı / açık), sol kabinin üstünde okuyucu ve LED.
  * Işık sol üstten, 1 px dış çizgi. Kapak resmiyle aynı tam sayı ölçekte çizilir.
  */

@@ -1,6 +1,6 @@
 /**
  * Seed'li rastgelelik (mulberry32). Oyun mantığı Math.random() yerine bunu kullanır:
- * aynı seed + aynı girdi = aynı run (docs/ENGINEERING.md §2).
+ * aynı seed + aynı girdi = aynı run (docs/engineering/principles.md §2).
  */
 export class Rng {
   private s: number;

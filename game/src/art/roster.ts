@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { FRAME_H, FRAME_W, lookFrames, toCanvas, type Look } from './zombies';
 
 /**
- * IT kadrosu (docs/PLAN-ICERIK-V3.md §3): zombileşmiş beyaz yakalılar. Her rolün iki farklı kişisi var
+ * IT kadrosu (docs/design/content-plan-v3.md §3): zombileşmiş beyaz yakalılar. Her rolün iki farklı kişisi var
  * (beden, kıyafet, saç, yüz, eldeki eşya; art/zombies.ts), ayrıca rolsüz beyaz yakalılar. Açılışta çizilir →
  * doku `zw_<görünüm>`, kareler `<görünüm>_walk_<i>` / `<görünüm>_death_<i>`, animasyonlar `<görünüm>_walk|death`.
  * Pixel artist aynı adlarla atlas verirse üretim atlanır.

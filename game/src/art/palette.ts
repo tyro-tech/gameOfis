@@ -1,5 +1,5 @@
 /**
- * Ana palet (docs/GRAFIK-YOL-HARITASI.md §2): dışarıdan gelen her görsel (paketler, AI taslakları) ve yeni çizimler
+ * Ana palet (docs/art/graphics-roadmap.md §2): dışarıdan gelen her görsel (paketler, AI taslakları) ve yeni çizimler
  * bu renklere indirilir; tek palet, dağınık kaynakları tek stile bağlar. Hazır Resurrect 64 denendi (2026-11-30):
  * açık bej/haki tonu olmadığı için Mahmut'un gömleği ve Pınar'ın kabanı ten rengine döndü; bu yüzden palet
  * kendi sanatımızdan çıkarıldı. Outline (#15171c) her zaman korunur. Eşleme algısal (OKLab), önbellekli.

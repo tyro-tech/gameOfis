@@ -17,7 +17,7 @@ import { knownTag } from '../systems/speech-ctx';
 import final from './final.json';
 
 /**
- * İçerik kuralları (docs/REVIZYON-V1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
+ * İçerik kuralları (docs/ux/playtests/2026-11-30-revision-v1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
  * aynı persona içinde QUIP ile REPLY aynı satırı paylaşmaz. Faz 3 kısaltmasıyla (2026-12-01) aşım kalmadı:
  * tavanlar 0; sayılar yalnız azalabilir (cırcır).
  */

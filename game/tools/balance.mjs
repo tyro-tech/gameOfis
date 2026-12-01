@@ -1,4 +1,4 @@
-// Karakter güç dengesi (docs/GDD.md "Güç dengesi"): bot × seed × stres, sessiz (--mute-audio, ?test).
+// Karakter güç dengesi (docs/design/gdd.md "Güç dengesi"): bot × seed × stres, sessiz (--mute-audio, ?test).
 // Bot düşmandan kaçar, yakın puanı toplar, terfi kartını seed'li rastgele seçer; K = alınan hasar çarpanı.
 // Mesai gerçekten bitene kadar (G.over) koşar; 600 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
 // eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance

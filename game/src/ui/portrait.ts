@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 
 /**
  * Boss portresi (tam ekran "geliş" anı için). Atlas'ta `portrait_<boss>` karesi varsa o kullanılır
- * (pixel artist çizimi; bkz. docs/PIXEL-ARTIST-BRIEF.md). Yoksa boss figüründen üretilir: koyu, alttan
+ * (pixel artist çizimi; bkz. docs/art/pixel-artist-brief.md). Yoksa boss figüründen üretilir: koyu, alttan
  * kırmızı ışık, sağ/alt kenarda boss renginde parlama, 1 px hale, küçük beyaz kümelerde (göz) sarı ışık.
  */
 export function portraitFrame(scene: Phaser.Scene, type: string, spr: string, rimHex: string) {

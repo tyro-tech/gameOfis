@@ -2,7 +2,7 @@ import { DOSSIER, type Dossier, type Mood } from '../data';
 import { Rng } from './rng';
 
 /**
- * Karakter dosyası (docs/DINAMIK-PLAN.md katman 3–4): her karakterin konuşkanlığı, baş belası düşmanı, zaafı ve
+ * Karakter dosyası (docs/design/dynamic-variety.md katman 3–4): her karakterin konuşkanlığı, baş belası düşmanı, zaafı ve
  * ruh halleri. Ruh hali her mesai gün + run + karakterle tohumlu, ağırlıklı seçilir; dünküyle aynısı gelmez.
  */
 export function dossierOf(persona: string): Dossier {

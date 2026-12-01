@@ -35,7 +35,7 @@ for (const f of [
   document.fonts?.add(f);
 
 // Yükleme ekranı (index.html #boot): "MESAİ BAŞLIYOR…" yerine sahte sistem satırları (data/opening.json `boot`),
-// 700 ms'de bir, karışık ve tekrarsız. BootScene #boot'u kaldırınca durur. (docs/ACILIS-TASARIM.md §3.1)
+// 700 ms'de bir, karışık ve tekrarsız. BootScene #boot'u kaldırınca durur. (docs/ux/opening-and-character-select.md §3.1)
 (() => {
   const el = document.querySelector('#boot small');
   if (!el) return;

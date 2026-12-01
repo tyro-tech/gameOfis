@@ -1,3 +1,10 @@
+---
+title: Pixel art ince işçilik turu
+owner: artist
+status: living
+updated: 2026-12-01
+---
+
 # Pixel art ince işçilik turu
 
 Cenk (2026-11-30): "Ana karakterlere yaptığın ince işçilikleri çok sevdim; bunu düşmanlara, bosslara, Murat'a, herkese ve sonra oyunun geneline yayalım."
@@ -49,6 +56,6 @@ Cenk (2026-11-30): "Ana karakterlere yaptığın ince işçilikleri çok sevdim;
 - [ ] **Marka göndermeleri (Cenk'in kararı):** LinkedIn silahının mermisi (`lipost`) gerçek markanın "in" logosu, WhatsApp düşmanının ikonu (`wa`) markanın yeşil balonu. Mağaza öncesi hukuki gözden geçirme açık sorusuyla birlikte değerlendirilmeli; marka dışı bir "profil" / "grup" ikonuna çevrilebilir.
 - [x] **Yerdeki eşyalar** gözden geçirildi: çay (ince belli bardak, tabak), simit (susam), zarf, toplu mail zaten okunur; değişiklik gerekmedi.
 - [x] **Ofis dekoru sprite'ları** gözden geçirildi: monitörlü masa, sunucu dolabı, su sebili, pano, Kartal Yuvası tabelası, saksı, kahve makinesi, yazıcı, puf zaten ayrıntılı; değişiklik gerekmedi. Yerleşim (`systems/office.ts`) ana oturumda.
-- [ ] **Ara sahneler** (`shared/cutscenes.js`): donmuş prototip de bu dosyayı derliyor; değişiklik prototip derlemesini de değiştirir. Ana oturumla birlikte planlanmalı.
+- [ ] **Ara sahneler** (`game/src/art/cutscenes.js`): artık yalnız oyunun (ADR 0011); prototip kendi kopyasını derler. Ana oturumla birlikte planlanmalı.
 - [ ] **Arayüz ikonları:** terfi kartı ve Özlük Hakları ikonları şu an emoji (`WD[...].icon`); pixel ikona çevirmek `UIScene` işi (ana oturumda). HUD saat ve XP çubuğu da orada.
 - [x] **Kapak ve ikonlar:** kapak atlas sprite'larını kullandığı için kendiliğinden güncel; `npm run game:icons` bu turda da çalıştırıldı. Her işçilik turundan sonra tekrarla.

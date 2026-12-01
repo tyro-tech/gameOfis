@@ -82,7 +82,7 @@ interface Page {
 }
 
 /**
- * Personel Dosyası (docs/ACILIS-TASARIM.md §3.3): karakter seçimi carousel'i. Her persona bir sayfa: arka planda
+ * Personel Dosyası (docs/ux/opening-and-character-select.md §3.3): karakter seçimi carousel'i. Her persona bir sayfa: arka planda
  * kendi sabah yolu ara sahnesi (160×90, canlı), önde cut-in büstü (64×72, kafası çerçeveden taşar). Altta isim
  * plakası, alıntı balonu, silah + etkiler + Can/Hız (kilitliyse koşul + ilerleme), kadro şeridi (10 yüz), MESAİYE
  * BAŞLA, Kısa/Tam, Özlük | Sicil | Ayarlar. Sürükle / fiske / komşuya ya da şeride dokun / ←→. Son seçim

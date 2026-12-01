@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 /**
- * Pixel çerçeveler (docs/GRAFIK-YOL-HARITASI.md G3): düğme ve panel zeminleri NineSlice ile ölçeklenir, köşeler
+ * Pixel çerçeveler (docs/art/graphics-roadmap.md G3): düğme ve panel zeminleri NineSlice ile ölçeklenir, köşeler
  * bozulmaz. Doku kodla çizilir (sanat pikseli = 2 CSS px): 1 px dış çizgi, yuvarlatılmış piksel köşe, üstte ışık
  * satırı, altta 2 satır gölge (basılabilir his). NineSlice yalnız WebGL'de; Canvas'ta düz dikdörtgene düşer.
  */

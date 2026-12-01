@@ -1,3 +1,10 @@
+---
+title: Açılış ve karakter seçimi
+owner: qa-ux
+status: approved
+updated: 2026-12-01
+---
+
 # Açılış ve karakter seçimi: tasarım
 
 Cenk, 2026-12-01: "Açılış ve karakter seçimi profesyonel bir mobil oyun gibi olsun. Sarı fonlu Pınar'lı görsel thumbnail ve mağaza görseli olarak güzel; içerideki açılış daha vurucu olsun. Kara, iğneleyici ofis mizahı ilk ekrandan belli olsun." Kapsam: uygulama açılışından **MESAİYE BAŞLA**'ya kadar.
@@ -78,7 +85,7 @@ Bir İK dosyası gibi, ama oyun kartı enerjisiyle. Yukarıdan aşağı:
 - Hedef **kurum** (İK, bina yönetimi, onay zinciri, BT, yemekhane), kimlik değil. Marka ve gerçek kişi yok.
 - Ses: resmî duyuru dili + gündelik kuru vuruş. Vurucu kelime sonda olur, nokta kullanılır, ünlem kullanılmaz.
 - Doz: kapakta bir bant, seçimde personanın kendi cümlesi, yüklemede sistem satırları. Arayüz düğmeleri ciddi kalır (okunurluk). Şaka yalnız damgada ve kilitli düğmededir.
-- Yeni satırlar **Cenk onayına** gider: `docs/onay/ACILIS-ONAY.md`. Satırlar yalnızca `data/opening.json`'da durur ve tek dosyadan değişir.
+- Yeni satırlar **Cenk onayına** gider: `docs/production/approvals/2026-12-01-opening-lines.md`. Satırlar yalnızca `data/opening.json`'da durur ve tek dosyadan değişir.
 
 ## 5. Ses (testte asla)
 
@@ -95,7 +102,7 @@ Bir İK dosyası gibi, ama oyun kartı enerjisiyle. Yukarıdan aşağı:
 
 ## 7. Uygulama planı (küçük commit'ler)
 
-1. `docs/ACILIS-TASARIM.md` + `data/opening.json` + onay dosyası.
+1. `docs/ux/opening-and-character-select.md` + `data/opening.json` + onay dosyası.
 2. Yükleme satırları (`main.ts` + `index.html`).
 3. `CoverScene`: kapak, turnike/okuyucu (pixelkit), duyuru bandı, dokun geçişi; Boot → Cover (`?test` → Title).
 4. `ui/carousel.ts` (saf sayfa matematiği birim testli: eşik, hız, lastik) + `TitleScene` yeniden yazımı: sahne + büst + plaka + balon + künye + şerit + düğmeler. Kilitli hal, açılma töreni, `of_persona`.

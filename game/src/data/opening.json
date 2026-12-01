@@ -1,5 +1,5 @@
 {
-  "_": "Açılış metinleri (docs/ACILIS-TASARIM.md). Satırlar Cenk onaylı (2026-12-01, docs/onay/ACILIS-ONAY.md). boot: yükleme ekranı sistem satırları (700 ms'de bir); ticker: kapaktaki İK/bina duyuru bandı (karışık sırayla).",
+  "_": "Açılış metinleri (docs/ux/opening-and-character-select.md). Satırlar Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-opening-lines.md). boot: yükleme ekranı sistem satırları (700 ms'de bir); ticker: kapaktaki İK/bina duyuru bandı (karışık sırayla).",
   "boot": [
     "VPN'e bağlanılıyor…",
     "Onay zincirine ekleniyor…",

@@ -74,7 +74,7 @@ import {
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
  * Mantık prototipteki v2-game.js'in birebir TS karşılığıdır.
  *
- * Yapı (docs/ENGINEERING.md §1–2):
+ * Yapı (docs/engineering/principles.md §1–2):
  * - `step(dt)` saf simülasyon: sabit adımla (FixedStep) çağrılır, rastgelelik yalnızca `this.rng`.
  * - `render()` her karede bir kez: sprite konumları, efekt çizimi. Level-up açıkken step çağrılmaz, dünya donar.
  * - Fizik motoru yok: grid + itme (ADR 0002).

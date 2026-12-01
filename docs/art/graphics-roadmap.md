@@ -1,3 +1,10 @@
+---
+title: Grafik yol haritası
+owner: artist
+status: living
+updated: 2026-12-01
+---
+
 # OF!İŞ: Grafik Yol Haritası (premium pixel art, düşük bütçe)
 
 > Tarih: 2026-11-30 · Kaynak: web araştırması (60 kaynak, sonda), repo incelemesi.
@@ -146,7 +153,7 @@ Tahmini maliyet:
 ## 9. Riskler
 
 - **Lisans:** LimeZu'da credit zorunlu ve ücretsiz demo ticari değil. Public repoya ham paket koymak yasak.
-- **Marka (Apple 5.2.1):** `ART-POLISH.md`'deki LinkedIn "in" logolu kart ve WhatsApp'ı andıran yeşil balon değişmeli. Adlar 2026-11-30'da değişti; çizimler hâlâ duruyor.
+- **Marka (Apple 5.2.1):** `polish-pass.md`'deki LinkedIn "in" logolu kart ve WhatsApp'ı andıran yeşil balon değişmeli. Adlar 2026-11-30'da değişti; çizimler hâlâ duruyor.
 - **AI:** Steam beyan istiyor; oyuncu algısı riski var. Ana karakterde kullanılmaz.
 - **Stil uyumsuzluğu:** tek palet, tek outline, 1× ölçek ve sahne tint'i şart.
 

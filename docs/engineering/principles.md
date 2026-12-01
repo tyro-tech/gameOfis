@@ -1,6 +1,13 @@
+---
+title: Mühendislik ve oyun geliştirme prensipleri
+owner: engineer
+status: living
+updated: 2026-12-01
+---
+
 # Mühendislik ve oyun geliştirme prensipleri
 
-OF!İŞ'in kodunu yazarken (insan veya Claude) uyulacak kurallar. Kararların gerekçesi: `docs/decisions/`. Klasöre özel kurallar: `prototype-v2/CLAUDE.md`, `game/CLAUDE.md`.
+OF!İŞ'in kodunu yazarken (insan veya Claude) uyulacak kurallar. Kararların gerekçesi: `docs/decisions/`. Klasöre özel kurallar: `legacy/prototype-v2/CLAUDE.md` (tarihsel), `game/CLAUDE.md`.
 
 Her prensibin altında **Şu an** (bugünkü durum) ve **Hedef** var. Hedefler `game/`'de port sırasında hayata geçer; prototip yalnızca test edilebilirlik için gerektiği kadar değişir.
 

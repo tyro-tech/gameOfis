@@ -1,4 +1,4 @@
-// OF!İŞ paleti aracı (src/art/palette.ts, docs/GRAFIK-YOL-HARITASI.md G1). Sessiz Chromium'da çalışır.
+// OF!İŞ paleti aracı (src/art/palette.ts, docs/art/graphics-roadmap.md G1). Sessiz Chromium'da çalışır.
 //   node tools/palette.mjs giriş.png [çıkış.png]   → görseli palete indirir (paket, AI taslağı, yeni çizim)
 //                                                     COMPARE=dosya.png → önce/sonra yan yana (×3)
 //   node tools/palette.mjs --make [K=48]            → `derived` paleti atlastan yeniden çıkarır (vurgular korunur)

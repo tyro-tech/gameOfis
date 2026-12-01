@@ -40,7 +40,7 @@ import { toughness } from '../ui/persona-info';
 /**
  * Oyun kataloğu (game bible / codex): karakterler, NPC, düşmanlar, boss'lar, silahlar, terfiler —
  * görselleriyle tek parça HTML. Oyunun kendi verisi (data/*.json) ve çizim kodu kullanılır, elle yazılan
- * bir şey yok: oyun değişince `npm run game:katalog` yeniden üretir (tools/codex.mjs). Yalnızca ?test'te yüklenir.
+ * bir şey yok: oyun değişince `npm run game:catalog` yeniden üretir (tools/codex.mjs). Yalnızca ?test'te yüklenir.
  */
 const PCOL: Record<string, string> = HERO_COL;
 const PLAYABLE = Object.keys(PERSONA) as PersonaId[];
@@ -426,7 +426,7 @@ ${mid ? `<h4>Gelişinden önceki ara sahne</h4><div class="pans">${mid}</div>` :
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OF!İŞ Kataloğu</title><style>${CSS}</style></head><body>
 <header class="top"><img class="px cover" src="${cover}" alt="Kapak"><h1>OF!İŞ · Oyun Kataloğu</h1>
-<p class="mut">Game bible: oyunun verisinden ve çizim kodundan otomatik üretildi · ${esc(date)} · <code>npm run game:katalog</code></p>
+<p class="mut">Game bible: oyunun verisinden ve çizim kodundan otomatik üretildi · ${esc(date)} · <code>npm run game:catalog</code></p>
 <nav>${toc.join('')}</nav></header><main>${sec.join('\n')}</main></body></html>`;
 }
 

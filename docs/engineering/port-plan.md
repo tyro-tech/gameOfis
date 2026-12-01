@@ -1,8 +1,15 @@
+---
+title: Port planı: prototip → Phaser
+owner: engineer
+status: historical
+updated: 2026-12-01
+---
+
 # Port planı: prototype-v2 → game/ (Phaser)
 
 Durum: **onaylandı** (2026-11-29, üç karar öneriyle) · Temel (T1–T4 + sabit adım), **8 dilimin hepsi tamam** (2026-11-29)
 
-Kaynak: `prototype-v2/src/v2-game.js` (satır numaraları bu commit'e göre). Hedef: `game/src/`. Prensipler: `docs/ENGINEERING.md`. Kural: davranış ve sayılar birebir aynı; sayılar `src/data/*.json`'dan.
+Kaynak: `prototype-v2/src/v2-game.js` (satır numaraları bu commit'e göre). Hedef: `game/src/`. Prensipler: `docs/engineering/principles.md`. Kural: davranış ve sayılar birebir aynı; sayılar `src/data/*.json`'dan.
 
 ---
 

@@ -5,7 +5,7 @@ description: OF!İŞ (ofis oyunu) için mizah/diyalog satırı yaz ya da düzelt
 
 # OF!İŞ replik yazarı
 
-Kaynaklar: `docs/PLAN-ICERIK-V3.md` §1–4. Araştırma notları: Valve "AI-driven Dynamic Dialog" (Ruskin, GDC 2012), Hades bark sistemi, West of Loathing (GDC 2018), James Cary'nin gag-pass kuralları, BBC/Game Accessibility altyazı normları.
+Kaynaklar: `docs/design/content-plan-v3.md` §1–4. Araştırma notları: Valve "AI-driven Dynamic Dialog" (Ruskin, GDC 2012), Hades bark sistemi, West of Loathing (GDC 2018), James Cary'nin gag-pass kuralları, BBC/Game Accessibility altyazı normları.
 
 ## 1. Ton: İngiliz kuruluğu × Türk ofis gerçekliği
 
@@ -52,7 +52,7 @@ Kurallar:
 | Ağız | "story", "sınır", "mental", "kariyer hedefi" | "bizim zamanımızda", "ben söylemiştim", "bilirim", "deftere yazdım", faks | "prod", "deploy", "ticket", "root cause", kısa teknik | "abi", "hallederiz", "fatura", "network", "kahve içelim" |
 | Asla | Ağlamak, uzun şikâyet | "Evladım" demek; yaşlılık esprisi | Jargon yığını (tek terim yeter) | Bir işi gerçekten halletmek |
 
-### 3b. Açılan 6 persona (kaynak: `persona.json`, `roster.json`, `perks.json`, REVIZYON-V1 §D2)
+### 3b. Açılan 6 persona (kaynak: `persona.json`, `roster.json`, `perks.json`, docs/ux/playtests/2026-11-30-revision-v1.md §D2)
 
 | | Hale (Neyse, 31) | Hüseyin (Kurumsal, birim müdürü 40) | Erhan (Lodos, yazılımcı 34) | Mehmet (Ajan, müdür 45) | Timur (Sensei, direktör 58) | Nuri (Don Juan, çapkın danışman 30) |
 |---|---|---|---|---|---|---|
@@ -86,7 +86,7 @@ Kurallar:
 | Plaza e-postası: "son mailimde belirttiğim üzere", "nazik bir hatırlatma", "buna sonra döneriz", "dışarıda konuşalım", "bant genişliğim yok", "alçak dallı meyve" | Hüseyin, zombi, z_müdür, z_direktör |
 | Atasözü kırma: "Söz uçar, yazı kalır", "Sakla samanı…", "Bin bilsen de…", "Acele işe şeytan karışır", "Damlaya damlaya göl olur" | Hüseyin, Mahmut, Serkan, Timur |
 
-Onaya sunulan ilk tur: `docs/onay/REPLIK-ONAY-2.md`.
+Onaya sunulan ilk tur: `docs/production/approvals/2026-12-01-dialogue-02.md`.
 
 ## 3d. Bağlam etiketleri (doğru an, doğru satır)
 

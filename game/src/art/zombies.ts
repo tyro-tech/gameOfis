@@ -190,7 +190,7 @@ function draw(b: Buf, p: Pose, L: Look) {
   // ön kol uzanıyor + eldeki eşya
   line(b, 19, 17 + y, 24, 18 + y, c1, 2);
   b.r(25, 17 + y, 2, 3, S.z);
-  // eldeki eşya: büyük ve okunur, elin önünde; kolla aynı tonda değil (docs/ART-POLISH.md)
+  // eldeki eşya: büyük ve okunur, elin önünde; kolla aynı tonda değil (docs/art/polish-pass.md)
   switch (L.hold ?? 'cup') {
     case 'cup': // karton kahve: kapak, sıcaklık bandı, damla
       b.r(27, 13 + y, 4, 1, '#e8e2d6');

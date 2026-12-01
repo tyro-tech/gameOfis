@@ -181,7 +181,7 @@ export interface CutPanel {
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
 export const ROSTER = ROSTER_ as Record<RosterId, RosterEntry>;
-/** Açılış metinleri (docs/ACILIS-TASARIM.md): yükleme satırları, kapak duyuru bandı, komutlar. */
+/** Açılış metinleri (docs/ux/opening-and-character-select.md): yükleme satırları, kapak duyuru bandı, komutlar. */
 export interface Opening {
   boot: string[];
   ticker: string[];
@@ -212,7 +212,7 @@ export const FINAL = FINAL_ as unknown as {
 /** Boss giriş repliği havuzları (data/bossq.json): `lines` gün ve personaya göre döner, `tip` sabit ipucu. */
 export const BOSSQ = BOSSQ_ as Record<string, { lines: string[]; tip: string; first?: string; fri?: string }>;
 export const REPLY = REPLY_ as Record<PersonaId, Record<string, string[]>>;
-/** Diyalog etkileşimleri (elle düzenlenir; docs/PLAN-ICERIK-V3.md §4). */
+/** Diyalog etkileşimleri (elle düzenlenir; docs/design/content-plan-v3.md §4). */
 export interface Dialog {
   callback: Record<string, Record<string, string[]>>;
   banter: { a: string; b: string; say: string; answer: string }[];

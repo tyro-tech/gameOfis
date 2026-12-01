@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { Pix } from '../ui/pixelkit';
 
 /**
- * Ofis böcekleri (docs/PLAN-ICERIK-V3.md §5): küçük, 2 kareli yürüme. Açılışta kodla çizilir → doku
+ * Ofis böcekleri (docs/design/content-plan-v3.md §5): küçük, 2 kareli yürüme. Açılışta kodla çizilir → doku
  * `bug_<id>`, kareler `<id>_walk_<i>`, animasyon `<id>_walk`. Artist çizimi atlas'ta aynı adla varsa o kullanılır.
  * Yüz sağa bakar (diğer düşmanlar gibi; sola giderken çevrilir).
  */

@@ -1,7 +1,7 @@
 /**
  * Küçük pixel-art çizim kiti (boss büstleri gibi büyük, elle tasarlanmış görseller için).
  * Bölgeler (yüz, saç, ceket…) sırayla çizilir; sonra çizilen üstte kalır. Her bölgenin 4 tonlu rampası var
- * [en koyu, koyu, ana, açık]; ışık sol üstten (PIXEL-ARTIST-BRIEF): ton, bölgenin içindeki konuma göre
+ * [en koyu, koyu, ana, açık]; ışık sol üstten (docs/art/pixel-artist-brief.md): ton, bölgenin içindeki konuma göre
  * hacim verir, kenarlarda bir ton kayar. Bölge sınırında üstteki bölge koyu iç çizgi alır; siluet 1 px
  * `#15171c` dış çizgi; isteğe bağlı sağdan kenar ışığı (boss rengi). Ayrıntılar (göz, bıyık, parıltı)
  * gölgelenmeyen düz piksellerdir.

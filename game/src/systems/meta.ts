@@ -35,7 +35,7 @@ export interface Pay {
 }
 
 /**
- * Hafta zorluğu (docs/PLAN-ICERIK-V3.md §7.2): w = hafta no (1, 2, …). Her hafta düşman canı %15, doğma hızı %8,
+ * Hafta zorluğu (docs/design/content-plan-v3.md §7.2): w = hafta no (1, 2, …). Her hafta düşman canı %15, doğma hızı %8,
  * boss canı %20, prim %10 artar (tavanlı); işe alışma dönemi (EASE) yalnız ilk hafta.
  */
 export function weekScale(w: number) {
