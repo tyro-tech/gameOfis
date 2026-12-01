@@ -39,8 +39,10 @@
       canvas {
         image-rendering: pixelated;
       }
-      /* açılış (yükleme) ekranı: uygulama ikonuyla aynı dil (post-it sarısı, Pınar, "OF!" balonu), pixel gölge,
-         pixel yükleme çubuğu. Yazı tipleri henüz yüklenmediği için sistem yazısı. BootScene hazır olunca söndürür. */
+      /* açılış (yükleme) ekranı = kapak resmimiz (Cenk 2026-12-01: "thumbnaildeki Pınar ve OF!İŞ tam resim çıksın,
+         altında birkaç saniye loading gibi kalsın"): post-it sarısı zemin, uygulama ikonunun tamamı ekranı doldurur,
+         altında OF!İŞ, slogan, sistem satırı ve dolan pixel çubuk. Yazı tipleri henüz yüklenmediği için sistem yazısı.
+         BootScene en az ~2,5 sn gösterir, sonra söndürür. */
       #boot {
         position: fixed;
         inset: 0;
@@ -48,59 +50,90 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 22px;
-        background: #29233a;
+        gap: 18px;
+        padding: calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);
+        background: repeating-linear-gradient(-45deg, #ffd84d 0 22px, #f7cf3f 22px 44px);
         pointer-events: none;
-        transition: opacity 0.25s ease-out;
+        transition: opacity 0.3s ease-out;
       }
       #boot.out {
         opacity: 0;
       }
-      #boot .tile {
-        /* Pınar lattesini içer: 6 kare (tools/make-icons.mjs → icons/splash-sip.png), sanat pikseli = 2 CSS px */
-        width: 192px;
-        height: 192px;
-        background: url('./icons/splash-sip.png') 0 0 / 1152px 192px no-repeat;
+      #boot .cover {
+        /* ikon 512 px: ekrana sığan en büyük kare (genişlik ya da yüksekliğin %58'i) */
+        width: min(88vw, 58vh, 512px);
+        aspect-ratio: 1;
+        background: url('./icons/icon-512.png') center / contain no-repeat;
         image-rendering: pixelated;
         box-shadow:
-          0 0 0 4px #15171c,
-          10px 10px 0 4px #15171c;
-        animation: boot-sip 2.4s steps(6) infinite;
+          0 0 0 5px #15171c,
+          12px 12px 0 5px #15171c;
+        animation: boot-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
       }
       #boot b {
-        /* "OF!" büyüyerek uzar: OF! → OFF! → OFFF! → OFFFF! (aşağıdaki küçük betik) */
+        /* "OF!" büyüyerek uzar: OF!İŞ → OFF!İŞ → … (aşağıdaki küçük betik) */
         font:
-          900 30px/1 -apple-system,
+          900 clamp(34px, 9vw, 56px) / 1 -apple-system,
           system-ui,
           sans-serif;
-        letter-spacing: 0.04em;
-        color: #ffd84d;
-        text-shadow:
-          3px 3px 0 #15171c,
-          0 0 0 #15171c;
-        min-width: 192px;
+        letter-spacing: 0.03em;
+        color: #15171c;
+        text-shadow: 4px 4px 0 #ffffff88;
+        margin-top: 6px;
+        min-width: 6ch;
         text-align: center;
+      }
+      #boot i {
+        font:
+          italic 700 15px/1.2 -apple-system,
+          system-ui,
+          sans-serif;
+        color: #3c3020;
+        margin-top: -8px;
       }
       #boot small {
         font:
-          700 13px/1 -apple-system,
+          700 12px/1 -apple-system,
           system-ui,
           sans-serif;
-        letter-spacing: 0.04em;
-        color: #a79fbd;
-        margin-top: -12px;
+        letter-spacing: 0.06em;
+        color: #5a4a20;
         /* sistem satırı değişince yazı zıplamasın (main.ts döndürür) */
         min-height: 1em;
         white-space: nowrap;
       }
-      @keyframes boot-sip {
+      #boot .bar {
+        width: min(70vw, 280px);
+        height: 12px;
+        background: #15171c;
+        padding: 2px;
+        box-shadow: 4px 4px 0 #15171c55;
+      }
+      #boot .bar span {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: repeating-linear-gradient(90deg, #ff5d73 0 10px, #e14a60 10px 12px);
+        animation: boot-fill 2.4s steps(24) forwards;
+      }
+      @keyframes boot-in {
+        from {
+          transform: scale(0.85) translateY(12px);
+          opacity: 0;
+        }
+      }
+      @keyframes boot-fill {
         to {
-          background-position: -1152px 0;
+          width: 100%;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot .tile {
+        #boot .cover,
+        #boot .bar span {
           animation: none;
+        }
+        #boot .bar span {
+          width: 100%;
         }
       }
     </style>
@@ -109,8 +142,10 @@
     <div id="game"></div>
     <!-- logo burada yok: ilk kez TitleScene intro'sunda çakılır -->
     <div id="boot">
-      <div class="tile" role="img" aria-label="Ice Latte Pınar lattesini içiyor"></div>
+      <div class="cover" role="img" aria-label="OF!İŞ kapak: Ice Latte Pınar ve OF! balonu"></div>
       <b id="boot-of">OF!İŞ</b>
+      <i>Beyaz yaka paça hayatta kal.</i>
+      <div class="bar"><span></span></div>
       <small>MESAİ BAŞLIYOR…</small>
     </div>
     <script>

@@ -43,6 +43,10 @@ export class BootScene extends Phaser.Scene {
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     const go = () => {
+      // kapak en az ~2,5 sn görünsün (yükleme çubuğu dolsun); oyun daha hızlı yüklenirse bekle. ?test'te bekleme yok.
+      const MIN = /[?&]test\b/.test(location.search) ? 0 : 2600,
+        left = MIN - performance.now();
+      if (left > 0) return void setTimeout(go, left);
       // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
       const boot = document.getElementById('boot');
       boot?.classList.add('out');
