@@ -1,0 +1,279 @@
+{
+  "_": "Sosyal medya kalıp etiketleri (docs/production/approvals/2026-12-02-social-patterns.md; Cenk onayladı 2026-12-02). Satırlar quip/reply/say/overtime havuzlarındadır; burası yalnız hangi satırın hangi kalıptan olduğunu söyler. Speech aynı kalıbı art arda söyletmez (systems/social.ts).",
+  "approved": true,
+  "patterns": {
+    "hergun": {
+      "name": "Her gün her gün",
+      "lines": [
+        "İş mi? Ne işi? Her gün her gün iş mi.",
+        "05:40 mı? Her gün her gün mü? Aynen.",
+        "Toplantı mı? Her gün her gün mü? Aynen.",
+        "Her gün her gün mail. Bizde faks vardı.",
+        "Çay mı? Her gün her gün. Hiç sıkılmam.",
+        "Sistem mi çöktü? Her gün her gün. Aynen.",
+        "Acil yama mı? Her gün her gün. Canlıda.",
+        "İş mi abi? Ne işi? Her gün her gün mü?",
+        "Toplantı mı? Her gün her gün. Faturalı.",
+        "Bir dakika mı? Her gün her gün. Neyse.",
+        "Toplantı mı? Ne toplantısı? Neyse.",
+        "Tutanak mı? Her gün her gün. Bilginize.",
+        "Cuma güncellemesi mi? Her hafta mı?",
+        "Her gün her gün. Bilginize.",
+        "Her gün her gün 09:30. Kamera açık.",
+        "İmza mı? Ne imzası? Bir imza daha.",
+        "Mesai mi? Ne mesaisi? Saat 23:00."
+      ]
+    },
+    "sorcevap": {
+      "name": "Kendine sor, kendin cevapla",
+      "lines": [
+        "Mutlu muyum? Story'de evet.",
+        "Sınır koydum mu? Koydum. Geçtiler.",
+        "Çalıştım mı? Çalıştım. Story'si yok.",
+        "Biliyor muydum? Biliyordum. Yazdım.",
+        "Okudum mu? Okudum. Katılıyor muyum? Yok.",
+        "Test edildi mi? Edildi. Müşteride.",
+        "Asıl sebep belli mi? Belli. Söylemem.",
+        "İş yaptım mı abi? Yaptım. Faturalandın.",
+        "Hallettim mi? Toplantı ayarladım.",
+        "Umursuyor muyum? Sessizde.",
+        "İstiyor muyum? Hayır. Yapıyorum. Neyse.",
+        "Sorumlu kim? CC'deki herkes.",
+        "B planı var mı? Var. Adı umut.",
+        "Acele mi? Hayır. Geç mi? Hiç.",
+        "Müsait misin? Değilsin. Dinle."
+      ]
+    },
+    "durum": {
+      "name": "Durum: (eski adı POV)",
+      "lines": [
+        "Durum: ice latte bitti, mesai bitmedi.",
+        "Durum: sınır koydum. Gündeme alındı.",
+        "Dizinin başrolüyüm. Bütçe yok.",
+        "Story ne demek? Deftere yazdım.",
+        "Durum: faks geldi. Kimse anlamadı.",
+        "Cuma 17:50. Sistem kırmızı. Ben sakin.",
+        "Kodu ben yazdım. Okuyan yok. Aynen.",
+        "Durum: toplantıdasın. Faturası bende.",
+        "'Hallederiz' dedim. Sonra çıktım.",
+        "Durum: bildirimler kapalı. Huzur. Neyse.",
+        "Durum: herkesin dosyası bende.",
+        "Durum: herkes bana bakıyor. Haklılar.",
+        "23:00 · Durum: ofiste yanan tek ışık sensin. Sensör de seni görmüyor."
+      ]
+    },
+    "kimseben": {
+      "name": "Kimse: … / Ben:",
+      "lines": [
+        "Kimse: … Ben: 'Sınırlarım var.'",
+        "Kimse: … Müdür: 'Hafta sonu?'",
+        "Kimse: … Ben: 'Bizde faks vardı.'",
+        "Kimse: … Ben: 'Ben söylemiştim.'",
+        "Kimse: … Sistem: çöktü.",
+        "Kimse: … Ben: 'Dokunmayın.'",
+        "Kimse: … Ben: 'Kahve içelim abi.'",
+        "Kimse: … Ben: 'Network'üm var.'",
+        "Kimse: … Bildirim: 47 yeni.",
+        "Kimse: … Ben: 'Gruba attım.'",
+        "Kimse: … Hata kaydı: 4.000 satır.",
+        "Kimse: … Ben: 'Müdürüm ne vizyon.'"
+      ]
+    },
+    "ilan": {
+      "name": "Sahte resmî ilan",
+      "lines": [
+        "Duyurulur: ice latte bitti. Moral da.",
+        "Kamuoyuna: bugün story yok. Mesai var.",
+        "İlgililere: çayıma dokunulmayacaktır.",
+        "Duyurulur: faks çalışıyor. Ben de.",
+        "Duyurulur: sisteme dokunan sahiplenir.",
+        "İlgililere: kod çalışıyor. Sormayın.",
+        "Kamuoyuna: hallederiz. Tarih yok.",
+        "İlgililere: kahve masası açılmıştır.",
+        "Bilginize: bilginiz olmuştur.",
+        "Önemle duyurulur: tutanak tutuldu.",
+        "İlgililere: kayıt altındasınız.",
+        "Duyurulur: Cuma günü güncelleme yok.",
+        "Duyurulur: acele yasaktır. Yavaş okuyun.",
+        "Önemle rica olunur. Yine.",
+        "İlgililere: imza eksiktir. Hep."
+      ]
+    },
+    "flas": {
+      "name": "Flaş haber",
+      "lines": [
+        "Flaş: buz eridi. Gelişmeler sürüyor.",
+        "Sıcak gelişme: terfi. Ayrıntı yok.",
+        "Flaş: faks geldi. Sayfa boş.",
+        "Sıcak gelişme: çay demlendi. Ben de.",
+        "Flaş: sistem çöktü. Kaynak: ben.",
+        "Sıcak gelişme: hata buldum. Benimmiş.",
+        "Flaş: toplantı var. Konusu toplantı.",
+        "Sıcak gelişme: hallettim. Kimse görmedi.",
+        "Flaş: yine bir şey oldu. Neyse.",
+        "Flaş: sızıntı var. Kaynağı dosyamda.",
+        "Flaş: ayna beni onayladı.",
+        "Flaş arkadaşlar! Kaynak: grup.",
+        "22:00 · Flaş: ofiste kalan son kişi belli oldu. Sen. Ödül: ışıkları sen kapat."
+      ]
+    },
+    "bananedegil": {
+      "name": "Bu hayat benim için değil",
+      "lines": [
+        "Bu hayat bana göre değil. Yine geldim.",
+        "Ben bunun için okumadım. Aynen.",
+        "Emekliliği bunun için bozmadım.",
+        "Ben bunun için dönmedim. Çay için.",
+        "Bu kodu bunun için yazmadım. Yazdım.",
+        "Abi bu iş bana göre değil. Faturası?",
+        "Ben danışmanım abi. Yapmak yok.",
+        "Bu hayat benim için değil. Neyse.",
+        "Bu floresan bana göre değil.",
+        "Bu telaş bana göre değil. Yürürüm."
+      ]
+    },
+    "grup": {
+      "name": "Departman grubu dili",
+      "lines": [
+        "Grupta günaydın çiçeği. Saat 06:12.",
+        "Grup: 'Kesin bilgi.' Kaynak: grup.",
+        "Bu mesajı 5 kişiye fakslayın.",
+        "Günaydın görselini çıktı aldım.",
+        "Grupta 'sistem mi çöktü?' 212 mesaj.",
+        "Grup: 'Acil!' Ticket açan: yok.",
+        "Grubu sessize aldım. Ben kurmuştum.",
+        "Grupta network'üm var abi. Okumam.",
+        "Grubu arşivledim. Ruhen çıktım.",
+        "Gruba attım. Gruptan da gruba attım.",
+        "Gruptan çıktım. Kaydı bende.",
+        "Kimin aracı B2'de kapıyı kapatıyor?",
+        "Bunu 5 kişiye atmazsan mesai uzar."
+      ]
+    },
+    "sesli": {
+      "name": "Sesli mesaj monoloğu",
+      "lines": [
+        "Sesli atıyorum, kısa olacak. (3:47)",
+        "Sesliyi 2 kat hızda dinledim. Yine uzun.",
+        "Sesli atma. Deftere yaz.",
+        "Sesli mi? Ben faks çekerim.",
+        "Sesli mesaj kayıt değildir. Yaz.",
+        "Abi araçtayım, sesli atıyorum. (6:02)",
+        "Sesliyi faturaya ekledim abi. Dakika.",
+        "Sesliyi dinlemedim. Spoiler: iş.",
+        "Sesliyi tutanağa geçirdim. 4 sayfa.",
+        "Sesli attım, dinledin mi? 8 dakika."
+      ]
+    },
+    "yarida": {
+      "name": "Yarıda kesilen dert",
+      "lines": [
+        "Bir şey diycem ama story'de.",
+        "Anlatsam içerik olur. Anlatmam.",
+        "Bizim zamanımızda… yok, söylemem.",
+        "Şimdi ben sana bir… neyse, çay.",
+        "O kodu kim yazdı biliyor musun… boş ver.",
+        "Abi şimdi şöyle… sonra konuşalım.",
+        "Abi bir fikrim var… faturada anlatırım.",
+        "Anlatsam roman. Anlatmıyorum. Neyse.",
+        "Anlatırdım ama tutanağa geçer.",
+        "Anlatırdım. Gizli.",
+        "Anlatsam acele olur. Sonra."
+      ]
+    },
+    "inceleme": {
+      "name": "Puan verme",
+      "lines": [
+        "Toplantı incelemesi: 1 yıldız. Uzun.",
+        "Ofis kahvesi: 2/10. Yine alırım.",
+        "Yeni sistem: 0 yıldız. Eskisi iyiydi.",
+        "Bu mesaiye puanım: faks.",
+        "Eski kod: 5 yıldız. Ben yazdım.",
+        "Kılavuz: puan yok. Kendisi yok.",
+        "Bu toplantı: 5 yıldız. Ben faturaladım.",
+        "Bugün: 3/10. Tekrar yaşamam. Neyse.",
+        "Sistem bugün: 2 yıldız. Sebep: lodos.",
+        "Kendime 10/10. Ayna da onayladı.",
+        "Mesainize 3 yıldız. Gelişime açık."
+      ]
+    },
+    "fwzincir": {
+      "name": "FW: FW: FW: zinciri",
+      "lines": [
+        "Konu: FW: FW: Acil. Ek: unutulmuş.",
+        "FW: FW: FW. Çıktısını aldım. Faksladım.",
+        "FW: FW: 'Sistem çalışmıyor.' Hangisi?",
+        "FW: Hallederiz. Abi, sen hallet.",
+        "FW: FW: Acil. Okunmadı yaptım. Neyse.",
+        "Bu son mail. (FW:FW:FW: Acil!1!)",
+        "Tümüne yanıtladım. CC: tüm kat.",
+        "Zinciri çözdüm. Suçlu ilk mailde.",
+        "İleten çok. Okuyan yok. Hep böyle.",
+        "FW'la beni. Herkes görsün.",
+        "FW: Acil!1! Barometre kıpırdamadı.",
+        "FW: FW: FW: Acil!1!",
+        "RE: Bu son mail. RE: Bu son mail.",
+        "Herkese yanıtla. Herkese. Yanıtla.",
+        "Davet: FW: Toplantı. Gündem: toplantı.",
+        "Ticket'ınız FW'landı. Kime? Size.",
+        "Onay zinciri: FW, FW, FW. Sonu yok.",
+        "FW'lanmaz. Islak imzayla gelsin.",
+        "FW: Acil. Bugün lazım. Dün de.",
+        "FW: Vizyon. Okumadım, ilettim.",
+        "FW: Veda hediyesi. Alıcı: sen.",
+        "Mailiniz otomatik iletildi. Herkese.",
+        "FW: Müdürümün maili. Çerçeveletin.",
+        "21:00 · Konu: FW: FW: FW: Acil!1! Gönderen: müdür. Ek: yok. Mesai: hâlâ var.",
+        "Bu son mail. Saat 23:58. Yine."
+      ]
+    },
+    "panik": {
+      "name": "Panik klavye",
+      "lines": [
+        "Acil!1! Pardon. Acil.",
+        "ARKADAŞLAR. Büyük harf açık kalmış.",
+        "Mesajı BÜYÜK yazdım. Kimse okumadı.",
+        "Acil acil acil. Ne acil? Bilen yok.",
+        "Abi acil mi? Acil!1! Hallederiz.",
+        "Tamamm. Üç m. Kızgınım. Neyse.",
+        "Teşekkürler. Noktaya dikkat edin.",
+        "Sistem çöktüüü. Pardon. Çöktü.",
+        "Günaydınnn. Dört n. Hak ettiniz.",
+        "ACİL arkadaşlar!1! Kimde zımba var?",
+        "Bi dakkan var mı? Kısa. Çok kısa.",
+        "Bilginize. Bilginize. BİLGİNİZE."
+      ]
+    },
+    "roportaj": {
+      "name": "Sokak röportajı",
+      "lines": [
+        "Hayalin ne? Görünür olmak. İzinliyim.",
+        "Emeklilik nasıldı? Kısaydı.",
+        "Ne iş yapıyorsun? Bilgisayarcı. Yeter.",
+        "Ne iş yapıyorsun abi? Hallediyorum.",
+        "Mesleğin ne abi? Kahve. Faturalı.",
+        "Hafta nasıl geçti? Geçti mi? Neyse.",
+        "Ne iş yapıyorsunuz? Bilgilendiriyorum.",
+        "Hava nasıl? Bugün sistem çöker.",
+        "Ne iş yapıyorsunuz? Kayda geçmez.",
+        "Sırrınız ne hocam? Koşmamak.",
+        "Sırrın ne? Ayna. Başka soru?"
+      ]
+    },
+    "goruldu": {
+      "name": "Görüldü / yazıyor…",
+      "lines": [
+        "Görüldü. Cevap yok. Sınırım bu.",
+        "Görüldü mü? Faksta görüldü yoktu.",
+        "Yazıyor… çevrimdışı. Sistem gibi.",
+        "Yazıyor… yazıyor… 'Hallederiz.'",
+        "Görüldü attım. Cevabım: neyse.",
+        "Görüldü. Tutanağa geçti.",
+        "Yazıyor… yazıyor… 'Tamam.'",
+        "Görüldü attın ama. Bir dakika?",
+        "20:00 · Grupta 'Yarın erken başlayalım mı?' Görüldü: 14. Cevap: 0. Karar: başlıyoruz.",
+        "23:00. 'Bir dakika' geldi. Görüldü."
+      ]
+    }
+  }
+}

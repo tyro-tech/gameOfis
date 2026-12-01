@@ -37,6 +37,7 @@ import ULTI_ from './ulti.json';
 import CHOICES_ from './choices.json';
 import FAZ2_ from './faz2.json';
 import OVERTIME_ from './overtime.json';
+import SOCIAL_ from './social.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -270,6 +271,14 @@ export const TRADE = Object.fromEntries(
 export const ED = ED_ as Record<string, EnemyDef>;
 export const EVOS = EVOS_ as Evo[];
 export const SAY = SAY_ as Record<string, string[]>;
+/**
+ * Sosyal medya kalıp etiketleri (`social.json`): satırlar quip/reply/say/overtime havuzlarındadır; burası yalnız hangi
+ * satırın hangi kalıptan ("Her gün her gün", "FW: FW: FW:"…) olduğunu söyler. Kota: systems/social.ts.
+ */
+export const SOCIAL = SOCIAL_ as {
+  approved: boolean;
+  patterns: Record<string, { name: string; lines: string[] }>;
+};
 /**
  * Final (3. haftanın Cuma'sı kazanılınca): yeniden yapılanma sahnesi (`intro`), İstifa / Kal seçimi; istifa
  * edene karakterine özel kapanış (`istifa`) ve `credits`, kalana `kal` paneli (Cenk 2026-12-01: hikâye ve hafta yayı).

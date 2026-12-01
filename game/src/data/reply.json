@@ -22,7 +22,8 @@
       "Takvimimde boşluk yok, ruhumda da.",
       "Kameram bozuk, sesim de.",
       "Bu bir mail olabilirdi.",
-      "Sesimizi duyurun! Mikrofonum kapalı."
+      "Sesimizi duyurun! Mikrofonum kapalı.",
+      "Toplantı mı? Her gün her gün mü? Aynen."
     ],
     "dakika": [
       "Dakikam yok ama latte'm var.",
@@ -119,7 +120,12 @@
       "Dalkavukluk da emek ister, helal.",
       "Müdürü severdim. Sonra müdür oldum."
     ],
-    "wa": ["Gözlüğüm yok, okumadım.", "Bu grubu kim kurdu? Ben kurmadım.", "Günaydın. Tamam mı? Günaydın."],
+    "wa": [
+      "Gözlüğüm yok, okumadım.",
+      "Bu grubu kim kurdu? Ben kurmadım.",
+      "Günaydın. Tamam mı? Günaydın.",
+      "Sesli mi? Ben faks çekerim."
+    ],
     "mail": [
       "Faks olsa bu kadar kopya çıkmazdı.",
       "Kapatıp açtım, geçmedi.",
@@ -134,7 +140,8 @@
     "dakika": [
       "Dakikam yok. Emekliliğim var.",
       "Senin bir dakikan 45 dakika.",
-      "Bir dakika dedin, çayım soğudu."
+      "Bir dakika dedin, çayım soğudu.",
+      "Sesli atma. Deftere yaz."
     ],
     "bot": [
       "Beni de otomatikleştirecekti, EYT çıktı.",
@@ -226,7 +233,8 @@
     "wa": [
       "Bildirimleri kapattım. 2014'te.",
       "Grup sessizde: 2031'e kadar.",
-      "Gruba bot yazdım, o cevaplıyor."
+      "Gruba bot yazdım, o cevaplıyor.",
+      "Sesli mesaj kayıt değildir. Yaz."
     ],
     "mail": [
       "Spam'e kural yazdım. Sen de girdin.",
@@ -337,14 +345,16 @@
       "Toplantı mı? Fatura keserim.",
       "Ekran paylaşma, ben anlatırım.",
       "Organize iş abi. Organizatör benim.",
-      "Abim cansın, toplantıyı ayarlarız."
+      "Abim cansın, toplantıyı ayarlarız.",
+      "Toplantı mı? Her gün her gün. Faturalı."
     ],
     "dakika": [
       "Dakikam yok abi, bağlantım var.",
       "Bir dakika mı? Saatlik ücretim var.",
       "Sonra konuşalım. Hiç.",
       "Aradım abi, çekmedi. Asansördeydim.",
-      "Biz düğmeci miyiz abi? Büyük iş getir."
+      "Biz düğmeci miyiz abi? Büyük iş getir.",
+      "Abi araçtayım, sesli atıyorum. (6:02)"
     ],
     "bot": [
       "Seni de müşteriye satarız.",
@@ -445,9 +455,15 @@
       "Reddettim. Sebep yazmadım.",
       "Takvimim dolu. Boşlukla.",
       "Kameram kapalı. Ruhum da.",
-      "Derin konu mu? Yüzme bilmiyorum."
+      "Derin konu mu? Yüzme bilmiyorum.",
+      "Toplantı mı? Ne toplantısı? Neyse."
     ],
-    "dakika": ["Dakikam yok. Saatim de.", "Hayır.", "Bir dakikam var. Sana değil."],
+    "dakika": [
+      "Dakikam yok. Saatim de.",
+      "Hayır.",
+      "Bir dakikam var. Sana değil.",
+      "Bir dakika mı? Her gün her gün. Neyse."
+    ],
     "bot": ["Benim işimi de al. Lütfen.", "İşimi al. Toplantılarımı da al.", "Yerime geçersen haber verme."],
     "kuyruk": [
       "Yemeyeceğim. Sırada beklemem.",

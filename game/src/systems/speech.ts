@@ -5,9 +5,19 @@ import { ctxTags, pickCtx } from './speech-ctx';
 import { replyChance } from './dossier';
 import { lineId, recentOf, remember, type Hist } from './gen';
 import { Save } from './save';
+import { patternGate } from './social';
 
 /** Kahraman satırlarının kalıcı hafızası (günler arası; Save.data.hist['hero:persona']): son HERO_CAP satır. */
 export const HERO_CAP = 48;
+/** Kalabalık repliği eşiği (yakındaki düşman); toplu mail anında daha düşük. */
+export const CROWD_N = 16;
+export const CROWD_MAIL_N = 10;
+/** Toplu mail anı süresi (sn) ve kalabalığın mail sayılması için mail/CC payı. */
+export const MAIL_STORM = 20;
+export const MAIL_SHARE = 0.4;
+/** Mail ailesi düşmanları (Reply-All Maili, CC Sinan) ve toplu mail olayları (events.json `q`). */
+const MAIL_TYPES = new Set(['mail', 'sinek']);
+const MAIL_EVENTS = new Set(['ev_mail', 'ev_firtina']);
 
 /** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
 export function readTime(text: string, boss = false) {
@@ -20,8 +30,11 @@ export function readTime(text: string, boss = false) {
  * Ton ve satırlar prototipteki QUIP/REPLY tablolarından (persona sesine göre). Kurallar:
  * - Aynı anda tek replik beklemede; söylendikten sonra 8 sn (cevapta 12 sn) susar.
  * - Son 24 replikten biri tekrar edilmez; liste tükendiyse susar.
+ * - Sosyal medya kalıbı (systems/social.ts): son 24 replikte geçen kalıptan ikinci satır (başka aday varsa) gelmez.
  * - Günler arası tazelik: önceki mesailerde söylenen son HERO_CAP satır (kayıtta kimlik olarak) havuzda başka
  *   aday varsa gelmez; hepsi söylendiyse en eskileri serbest (susmaz). Böylece "dünkü satır bugün" dönmez.
+ * - Toplu mail anı (`crowd@mail`): REPLY-ALL olayı ya da CC sürüsünün "tümüne yanıtla"sından sonra MAIL_STORM sn
+ *   kalabalık eşiği düşer ve kalabalık repliği `mail` etiketiyle seçilir; kalabalığın en az MAIL_SHARE'i mail/CC ise de.
  * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown, revive.
  * - Bağlam (systems/speech-ctx.ts): havuz anahtarı `durum@etiket` (gün, saat, vuran düşman, boss, kritik, ilk);
  *   bağlam etkinse etiketli havuz önce denenir, etiketli satır bağlamı dışında çıkmaz.
@@ -43,6 +56,8 @@ export class Speech {
   private idleCd = 0;
   private lowCd = 0;
   private lateQ = false;
+  /** toplu mail anı bitişi (rt; crowd@mail) */
+  private mailT = -1;
   /** söylenen replik sayısı (test/istatistik) */
   said = 0;
   /** etkileşim sayaçları (test/istatistik) */
@@ -66,7 +81,10 @@ export class Speech {
   }
 
   /** Taze adaylar: bu mesaide söylenmemiş; mümkünse önceki mesailerde de söylenmemiş (yoksa en eski söylenen). */
-  private freshOf = (L: string[]) => {
+  /** Önceki mesailerde söylendi mi (etiketli tek satırlık havuz her gün aynı satırı söyletmesin; speech-ctx pickCtx). */
+  private seen = (x: string) => this.past.has(lineId(x));
+  private freshOf = (L: string[]) => patternGate(this.freshLines(L), this.recent);
+  private freshLines(L: string[]) {
     const c = L.filter((x) => !this.recent.includes(x));
     if (c.length <= 1 || !this.past.size) return c;
     const nv = c.filter((x) => !this.past.has(lineId(x)));
@@ -74,7 +92,7 @@ export class Speech {
     const age = (x: string) => this.past.get(lineId(x)) ?? 0,
       oldest = Math.max(...c.map(age));
     return c.filter((x) => age(x) === oldest);
-  };
+  }
   private remember(t: string) {
     this.recent.push(t);
     if (this.recent.length > 24) this.recent.shift();
@@ -112,7 +130,7 @@ export class Speech {
   }
   /** Bağlama göre taze satır seç (QUIP/REPLY havuzu). */
   private pickFor(P: Record<string, string[]> | undefined, kind: string, extra: string[] = []) {
-    const t = pickCtx(P, kind, this.ctx(extra), () => this.s.rng.next(), this.freshOf);
+    const t = pickCtx(P, kind, this.ctx(extra), () => this.s.rng.next(), this.freshOf, this.seen);
     if (!t) return null;
     this.remember(t);
     return t;
@@ -121,6 +139,7 @@ export class Speech {
   /** Durum repliği (gecikmeli). chance < 1 ise bazen susar. */
   quip(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
     if (kind.startsWith('ev_') && kind !== 'ev_murat') this.lastEvent = kind.slice(3);
+    if (MAIL_EVENTS.has(kind)) this.mailStorm();
     const P = QUIP[this.s.persona];
     if (!P || this.s.rng.next() > chance) return;
     const t = this.pickFor(P, kind, extra);
@@ -132,6 +151,10 @@ export class Speech {
   quipC(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
     if (this.pend || this.s.rt < this.cd) return;
     this.quip(kind, delay, chance, extra);
+  }
+  /** Toplu mail anı başladı (REPLY-ALL olayı, CC sürüsü "tümüne yanıtla"): kısa süre kalabalık repliği `mail` bağlamında. */
+  mailStorm() {
+    this.mailT = this.s.rt + MAIL_STORM;
   }
   /** Şu an söylenmeyi bekleyen replik var mı (senaryolu anlar araya girmesin diye). */
   busy() {
@@ -169,7 +192,10 @@ export class Speech {
   /** Düşman lafı seç: tip başına tekrar hafızası (havuzun yarısı kadar geriye bakar). */
   enemyLine(type: string, L: string[]): string {
     const mem = this.sayMem.get(type) ?? [],
-      c = L.filter((x) => !mem.includes(x)),
+      c = patternGate(
+        L.filter((x) => !mem.includes(x)),
+        mem,
+      ),
       t = this.s.rng.pick(c.length ? c : L);
     mem.push(t);
     if (mem.length > Math.max(1, Math.floor(L.length / 2))) mem.shift();
@@ -270,11 +296,17 @@ export class Speech {
     this.crowdT -= dt;
     if (this.crowdT <= 0) {
       this.crowdT = 1;
-      let n = 0;
-      for (const e of s.en) if (!e.dead && Math.abs(e.x - p.x) < 48 && Math.abs(e.y - p.y) < 40) n++;
-      if (n >= 16 && s.rt > this.crowdCd) {
+      let n = 0,
+        m = 0;
+      for (const e of s.en)
+        if (!e.dead && Math.abs(e.x - p.x) < 48 && Math.abs(e.y - p.y) < 40) {
+          n++;
+          if (MAIL_TYPES.has(e.type)) m++;
+        }
+      const storm = s.rt < this.mailT;
+      if (n >= (storm ? CROWD_MAIL_N : CROWD_N) && s.rt > this.crowdCd) {
         this.crowdCd = s.rt + 30;
-        this.quipC('crowd', 0.2);
+        this.quipC('crowd', 0.2, 1, storm || m >= n * MAIL_SHARE ? ['mail'] : []);
       }
     }
     this.idleT = p.moving ? 0 : this.idleT + dt;

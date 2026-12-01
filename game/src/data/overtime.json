@@ -101,19 +101,23 @@
     "ot.hour.start.h3": [
       "20:00 · Temizlik ekibi geldi. Onların iş tanımı seninkinden net.",
       "20:00 · Bedo kahve yapmayı öğrendi. Sana koymadı.",
-      "20:00 · Akrabadan soru: \"Ne zaman evleniyorsun?\" Ev sahibinden cevap: zam."
+      "20:00 · Akrabadan soru: \"Ne zaman evleniyorsun?\" Ev sahibinden cevap: zam.",
+      "20:00 · Grupta 'Yarın erken başlayalım mı?' Görüldü: 14. Cevap: 0. Karar: başlıyoruz."
     ],
     "ot.hour.start.h4": [
       "21:00 · CEO'dan motivasyon maili: \"Tutku saatle ölçülmez.\" Mesai de ölçülmüyor.",
-      "21:00 · Kat yöneticisi aidata zam yaptı. Gerekçe: \"Asansör yoruldu.\""
+      "21:00 · Kat yöneticisi aidata zam yaptı. Gerekçe: \"Asansör yoruldu.\"",
+      "21:00 · Konu: FW: FW: FW: Acil!1! Gönderen: müdür. Ek: yok. Mesai: hâlâ var."
     ],
     "ot.hour.start.h5": [
       "22:00 · Kur Farkı Bülent gruba grafik attı. Grafik yukarı, sen aşağı.",
-      "22:00 · Kredi kartı ekstresi geldi. Asgari ödeme bile senden çok çalışıyor."
+      "22:00 · Kredi kartı ekstresi geldi. Asgari ödeme bile senden çok çalışıyor.",
+      "22:00 · Flaş: ofiste kalan son kişi belli oldu. Sen. Ödül: ışıkları sen kapat."
     ],
     "ot.hour.start.h6": [
       "23:00 · Son metrobüs gitti. Gideceğin ev de zaten pahalanmıştı.",
-      "23:00 · Bedo ışıkları kapattı. Tasarruf. Sen hâlâ içeridesin."
+      "23:00 · Bedo ışıkları kapattı. Tasarruf. Sen hâlâ içeridesin.",
+      "23:00 · Durum: ofiste yanan tek ışık sensin. Sensör de seni görmüyor."
     ],
     "ot.boss.intro.kuyruk": [
       "Yemekhane kapandı. Kuyruk mesaiye kaldı.",
@@ -163,7 +167,8 @@
       "Maaşım story'de. 24 saat sonra yok.",
       "Sınırlarımı korudum. Kira korumadı.",
       "Ev hayalim oda oldu. Oda da paylaşımlı.",
-      "Evlilik soruma story: kira dekontu."
+      "Evlilik soruma story: kira dekontu.",
+      "Mesai mi? Ne mesaisi? Saat 23:00."
     ],
     "ot.quip.mahmut": [
       "İki emekli maaşım var. Bir kira etmiyor.",
@@ -185,12 +190,14 @@
       "Spoiler: zam yok. Sezon finali de yok.",
       "Ev sahibi sessize alınmıyor. Denedim.",
       "Neyse dedim, saat 02:00 oldu. Neyse.",
-      "Spoiler: düğünden sonra sezon 2 var."
+      "Spoiler: düğünden sonra sezon 2 var.",
+      "23:00. 'Bir dakika' geldi. Görüldü."
     ],
     "ot.quip.huseyin": [
       "Tükenmişliğinizi gruba attım. Bilginize.",
       "Zam talebiniz tutanağa geçti. Arşive.",
-      "Yarın 08:00 toplantısını 23:58'de attım."
+      "Yarın 08:00 toplantısını 23:58'de attım.",
+      "Bu son mail. Saat 23:58. Yine."
     ],
     "ot.quip.erhan": [
       "Barometre düştü. Dolar çıktı. Klasik.",

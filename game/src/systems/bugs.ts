@@ -338,6 +338,7 @@ function replyAll(s: GameScene, e: Enemy) {
   }
   s.floatText(e.x, e.y - 14, BUGTXT.float.replyall, '#4fd3ff');
   bugSay(s, e, 'replyall', 'sinek_replyall');
+  s.speech.mailStorm();
 }
 
 /** Kene temas edince yapışır (sınır dolu değilse). */

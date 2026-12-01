@@ -10,7 +10,10 @@
     "Bilginize.",
     "Kolay gelsin.",
     "Son mailimde de belirttiğim gibi…",
-    "Kapak sayfası eksik. Memo gelmedi mi?"
+    "Kapak sayfası eksik. Memo gelmedi mi?",
+    "Her gün her gün. Bilginize.",
+    "Önemle rica olunur. Yine.",
+    "Bilginize. Bilginize. BİLGİNİZE."
   ],
   "yalaka": [
     "Müdürüm, çok haklısınız!",
@@ -20,7 +23,9 @@
     "Siz bilirsiniz efendim.",
     "Vizyonunuz muhteşem.",
     "Müdürüm, siz olmasanız biz ne yapardık!",
-    "Adamın dibisiniz müdürüm."
+    "Adamın dibisiniz müdürüm.",
+    "Kimse: … Ben: 'Müdürüm ne vizyon.'",
+    "FW: Müdürümün maili. Çerçeveletin."
   ],
   "wa": [
     "Günaydın 🌹",
@@ -34,7 +39,12 @@
     "Kesin bilgi, yayalım!",
     "Okudunuz ama cevap vermediniz.",
     "23:40: \"Yarın erken gelin.\"",
-    "Kedi \"Davut\" diyor, izleyin!"
+    "Kedi \"Davut\" diyor, izleyin!",
+    "Flaş arkadaşlar! Kaynak: grup.",
+    "Kimin aracı B2'de kapıyı kapatıyor?",
+    "Bunu 5 kişiye atmazsan mesai uzar.",
+    "ACİL arkadaşlar!1! Kimde zımba var?",
+    "Yazıyor… yazıyor… 'Tamam.'"
   ],
   "mail": [
     "RE: RE: FW: RE:",
@@ -47,7 +57,9 @@
     "Tüm şirkete: sandalye kayıp.",
     "Nazik bir hatırlatma.",
     "Edit: ek unutuldu.",
-    "Lütfen beni listeden çıka— RE:"
+    "Lütfen beni listeden çıka— RE:",
+    "FW: FW: FW: Acil!1!",
+    "RE: Bu son mail. RE: Bu son mail."
   ],
   "cal": [
     "5 dk sürecek.",
@@ -60,7 +72,9 @@
     "Kameralar açık lütfen.",
     "Buna sonra döneriz.",
     "Toplantı içinde bir toplantı açalım.",
-    "Herkes kendini kısaca tanıtsın."
+    "Herkes kendini kısaca tanıtsın.",
+    "Her gün her gün 09:30. Kamera açık.",
+    "Davet: FW: Toplantı. Gündem: toplantı."
   ],
   "dakika": [
     "Bir dakikan var mı?",
@@ -70,7 +84,11 @@
     "Ayakta konuşalım.",
     "Masana geliyorum.",
     "Bir şey göstereceğim, iki saniye.",
-    "Sen bunu bilirsin, değil mi?"
+    "Sen bunu bilirsin, değil mi?",
+    "Müsait misin? Değilsin. Dinle.",
+    "Sesli attım, dinledin mi? 8 dakika.",
+    "Bi dakkan var mı? Kısa. Çok kısa.",
+    "Görüldü attın ama. Bir dakika?"
   ],
   "torpilli": [
     "Dayım genel müdür yardımcısı.",
@@ -106,7 +124,10 @@
     "Müdür izinde, onay yok.",
     "Paraf atar mısın?",
     "Geçemezsin! İmza eksik.",
-    "Bir üst onay da bir üst onaya gidiyor."
+    "Bir üst onay da bir üst onaya gidiyor.",
+    "İmza mı? Ne imzası? Bir imza daha.",
+    "İlgililere: imza eksiktir. Hep.",
+    "Onay zinciri: FW, FW, FW. Sonu yok."
   ],
   "hediye": [
     "Ayşe Hanım'ın doğum günü!",
@@ -115,7 +136,8 @@
     "Herkes verdi, bir sen kaldın.",
     "Kimin doğum günü? Bilmiyorum, ver.",
     "Kart dolaşıyor, bir şey yaz.",
-    "Veda hediyesi de toplanıyor."
+    "Veda hediyesi de toplanıyor.",
+    "FW: Veda hediyesi. Alıcı: sen."
   ],
   "can": [
     "Herkes ortalama olacak.",
@@ -153,7 +175,9 @@
     "Görev tamamlandı. Sizinki de.",
     "İnsan hatası tespit edildi.",
     "Geri döneceğim. Güncellemeyle.",
-    "Bu kararı insan vermemeli."
+    "Bu kararı insan vermemeli.",
+    "Mesainize 3 yıldız. Gelişime açık.",
+    "Mailiniz otomatik iletildi. Herkese."
   ],
   "kuyruk": [
     "Bugün kuru fasulye var!",
@@ -237,7 +261,8 @@
     "Bu hafta önceliğimiz bu.",
     "Beni de CC'ye ekle.",
     "Bunu dışarıda konuşalım.",
-    "Küçük bir rica: bu akşam."
+    "Küçük bir rica: bu akşam.",
+    "FW: Acil. Bugün lazım. Dün de."
   ],
   "z_direktor": [
     "Ben bu konuda vizyon sahibiyim.",
@@ -245,7 +270,8 @@
     "Bunu yukarıya nasıl anlatacağız?",
     "Stratejik düşünelim.",
     "Alçak dallı meyveleri toplayalım.",
-    "Sinerji yaratalım."
+    "Sinerji yaratalım.",
+    "FW: Vizyon. Okumadım, ilettim."
   ],
   "hamam": [
     "2008 krizini atlattım, seni mi?",
@@ -269,7 +295,8 @@
     "Öncelik: düşük.",
     "Durum: beklemede.",
     "Ticket'ınız yeniden açılmıştır.",
-    "Çözüm: yeni ticket açın."
+    "Çözüm: yeni ticket açın.",
+    "Ticket'ınız FW'landı. Kime? Size."
   ],
   "open": [
     "Günaydın. Toplantı 09:01'de.",
@@ -330,7 +357,8 @@
     "Bir üst makama sunulacak.",
     "Acele işe imza atılmaz.",
     "Paraf, imza, mühür. Sırayla.",
-    "Evrak eksik. Hangisi? Bakarız."
+    "Evrak eksik. Hangisi? Bakarız.",
+    "FW'lanmaz. Islak imzayla gelsin."
   ],
   "salyangoz_spawn": [
     "Dosyanız masama ulaştı.",
@@ -344,7 +372,13 @@
     "Onay bekliyor. Siz de bekleyin."
   ],
   "salyangoz_death": ["Onaylandı. Geç de olsa.", "Islak imza… kurumadan…", "Dosyanız… vekilime devredildi."],
-  "sinek": ["+1.", "Ben de ekleyeyim.", "Bilginize. Bilginize. Biz de.", "Konuyu takipteyiz. Hepimiz."],
+  "sinek": [
+    "+1.",
+    "Ben de ekleyeyim.",
+    "Bilginize. Bilginize. Biz de.",
+    "Konuyu takipteyiz. Hepimiz.",
+    "Herkese yanıtla. Herkese. Yanıtla."
+  ],
   "sinek_replyall": [
     "Tümüne yanıtlandı.",
     "Re: Re: Re: Fwd: Re:",
