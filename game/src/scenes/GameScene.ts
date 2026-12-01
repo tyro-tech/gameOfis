@@ -620,10 +620,15 @@ export class GameScene extends Phaser.Scene {
     Audio.loadMusic(this); // menüde yüklenmeye fırsat bulamadıysa
   }
 
-  /** Prototipteki gibi tam sayı ölçek: ekran yüksekliği ≈ 370 piksel-dünya birimi. */
+  /**
+   * Tam sayı cihaz pikseli ölçek. Yatay ekranda yükseklik ≈ 370 dünya birimi (prototipteki K); dikey telefonda dar
+   * kenar (genişlik) en az ≈ 240 birim görünsün (Cenk 2026-12-01, iPhone 17: zoom 7'de genişlik 172 birimdi, karakter
+   * 60 birim/sn yürüdüğü için yan kenar 1,4 sn ötedeydi; türde dar kenarda her yana 2–3 sn yürüme mesafesi görünür).
+   * iPhone 17 → 5 (241×524), iPhone SE → 3, masaüstü değişmez (5).
+   */
   fitZoom() {
-    // tam sayı cihaz pikseli ölçek (prototipteki K): ekran yüksekliği ≈ 370 dünya birimi
-    this.cameras.main.setZoom(Math.max(2, Math.round(this.scale.height / 370)));
+    const { width: W, height: H } = this.scale;
+    this.cameras.main.setZoom(Math.max(2, Math.round(Math.min(H / 370, W / 240))));
   }
 
   recompute() {
