@@ -26,6 +26,13 @@ import { COL, FONT_BODY, FONT_PIX, button } from './theme';
  * giriş kilidi (`tune.lock`, yanlış dokunma), PC'de oklar/Enter (`focusScope`), dokunma hedefi ≥ 44 px.
  * HUD: saatin altında iş yükü çubuğu (oyuncu saatin iş yüküyle aktığını buradan öğrenir).
  */
+/** Kart alt notu rengi: kâğıt üstünde ≈ 6:1 (UX 2026-12-02 P2-6; eski #6b6480 12 px AA sınırındaydı). */
+const NOTE = '#5a5373';
+/**
+ * Mod süresi (dk), tempoya göre: tasarım hedefi 6 saat ≈ 10 dk kısa / 15 dk tam (`docs/design/overtime-mode.md` §1).
+ * Başlıktaki "Kısa · 5 dk" normal mesainin süresi; kart hangi tempoda olduğunu yazar (UX 2026-12-02 P2-8).
+ */
+const OT_MIN = { quick: 10, full: 15 };
 const one = (k: string, fb: string) => otLines(k)?.[0] ?? fb;
 const pick = (k: string) => {
   const L = otLines(k);
@@ -39,6 +46,8 @@ interface Card {
   add: (o: Phaser.GameObjects.Text, gap?: number) => Phaser.GameObjects.Text;
   text: (s: string, size?: number, color?: string, pix?: boolean) => Phaser.GameObjects.Text;
   btn: (label: string, fn: () => void, primary?: boolean) => Phaser.GameObjects.Container;
+  /** ince ayırıcı çizgi (geri dönüşsüz düğmeyi seçeneklerden ayırır); üstte ve altta `pad` boşluk */
+  rule: (pad?: number) => void;
   /** kart içine ham nesne (konumu kart koordinatında; `done` panele kaydırır) */
   raw: (...o: Phaser.GameObjects.GameObject[]) => void;
   done: (first?: Phaser.GameObjects.GameObject) => void;
@@ -101,6 +110,10 @@ function card(s: Phaser.Scene, lockSec: number, depth = 40): Card {
     },
     raw(...o) {
       parts.push(...o);
+    },
+    rule(pad = 8) {
+      parts.push(s.add.rectangle(0, k.y + pad, w - 80, 1, 0x6b6480, 0.45));
+      k.y += pad * 2 + 1;
     },
     done(first) {
       const top = Math.max(insets().top + 12, (H - k.y - 12) / 2);
@@ -190,7 +203,7 @@ export const otClock = (g: GameScene) => (g.ot ? clockText(g.ot.run.clockMin(), 
 
 function hintCard(s: Phaser.Scene, g: GameScene) {
   const k = card(s, OT.tune.lock);
-  k.add(k.text(otName().toLocaleUpperCase('tr') + ' · 18:00–24:00', 12, '#6b6480'));
+  k.add(k.text(otName().toLocaleUpperCase('tr') + ' · 18:00–24:00', 13, NOTE));
   k.add(k.text(one('ot.mode.tagline', '6 saat. Her saat bir iş yükü ve bir boss.'), 16), 12);
   for (const l of otLines('ot.hint.first') ?? [
     'Her saat bir iş yükü. Bitir, saatin boss’u gelir.',
@@ -208,9 +221,9 @@ function hintCard(s: Phaser.Scene, g: GameScene) {
 function askCard(s: Phaser.Scene, g: GameScene) {
   const k = card(s, OT.tune.lock);
   k.add(k.text('18:00', 48, '#c0392b', true), 4);
-  k.add(k.text(otName().toLocaleUpperCase('tr'), 12, '#6b6480'));
+  k.add(k.text(otName().toLocaleUpperCase('tr'), 13, NOTE));
   k.add(k.text(pick('ot.stay.ask') ?? 'Fazla mesaiye kalıyor musun?', 16), 6);
-  k.add(k.text('Prim ödendi. Kalırsan aynı build, aynı can; 24:00’e kadar.', 12, '#6b6480'), 12);
+  k.add(k.text('Prim ödendi. Kalırsan aynı build, aynı can; 24:00’e kadar.', 13, NOTE), 12);
   const yes = k.btn(one('ot.stay.yes', 'Kal'), () => {
     k.c.destroy();
     Haptic.medium();
@@ -235,7 +248,7 @@ function breatherCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
   k.add(k.text(teaText(m.tea), 13, m.tea ? '#2f7a52' : '#a50f26'), 10);
   let first: Phaser.GameObjects.GameObject | undefined;
   if (m.offers.length) {
-    k.add(k.text('Sonraki saatin laneti (birini seç; her lanet puan ×1,10):', 13, '#6b6480'), 6);
+    k.add(k.text('Sonraki saatin laneti (birini seç; her lanet puan ×1,10):', 13, NOTE), 6);
     let armed = false;
     s.time.delayedCall(m.lock * 1000, () => (armed = true));
     for (const o of m.offers) {
@@ -256,14 +269,14 @@ function breatherCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
       const t2 = s.add
         .text(0, y0 + 31, o.risk, {
           fontFamily: FONT_BODY,
-          fontSize: '12px',
+          fontSize: '13px',
           fontStyle: '800',
           color: '#e9e3f5',
           align: 'center',
           wordWrap: { width: k.w - 60 },
         })
         .setOrigin(0.5, 0);
-      if (t2.height > 20) t2.setFontSize(12).setY(y0 + 27);
+      if (t2.height > 20) t2.setFontSize(12).setY(y0 + 27); // iki satır: 12 px'e iner, kutuya sığar
       k.y += h + 8;
       first ??= box;
       focusable(s, box, fire, { id: `ot:curse:${o.id}` });
@@ -274,7 +287,8 @@ function breatherCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
       k.c.destroy();
       otContinue(g, null);
     });
-  k.y += 4;
+  // "Eve git" koşuyu bitirir: seçeneklerden ≥ 16 px ve çizgiyle ayrı (UX 2026-12-02 P2-4; eski aralık 8 px)
+  k.rule(8);
   k.btn(
     one('ot.gohome.btn', NEUTRAL.home),
     () => {
@@ -283,7 +297,7 @@ function breatherCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
     },
     false,
   );
-  k.add(k.text('Eve gidersen prim tam; ölürsen yarısı.', 12, '#6b6480'), 4);
+  k.add(k.text('Eve gidersen prim tam; ölürsen yarısı.', 13, NOTE), 4);
   k.done(first);
   // kart dışından devam/bitiş (bot, test, klavye) → kart kapanır
   const close = () => k.c.active && k.c.destroy();
@@ -303,7 +317,7 @@ function breatherCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
 function midnightCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
   const k = card(s, m.lock);
   k.add(k.text('24:00', 48, '#2f7a52', true), 4);
-  k.add(k.text(`${otName().toLocaleUpperCase('tr')} · ${NEUTRAL.won}`, 12, '#6b6480'), 6);
+  k.add(k.text(`${otName().toLocaleUpperCase('tr')} · ${NEUTRAL.won}`, 13, NOTE), 6);
   // onaylı karar kartı satırları (`ot.dawn.card`: ilk satır durum, ikincisi seçenekler); yoksa 24:00 satırı
   const dc = otLines('ot.dawn.card');
   if (dc) for (const l of dc) k.add(k.text(l, 14), 6);
@@ -317,7 +331,7 @@ function midnightCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
     k.c.destroy();
     otHome(g);
   });
-  k.add(k.text('Tam prim, mod biter.', 12, '#6b6480'), 8);
+  k.add(k.text('Tam prim, mod biter.', 13, NOTE), 8);
   k.btn(
     one('ot.dawn.btn', NEUTRAL.dawn),
     () => {
@@ -326,7 +340,7 @@ function midnightCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
     },
     false,
   );
-  k.add(k.text('09:00’a kadar; rekor için. Prim tavanı aynı, ölürsen yarısı.', 12, '#6b6480'), 4);
+  k.add(k.text('09:00’a kadar; rekor için. Prim tavanı aynı, ölürsen yarısı.', 13, NOTE), 4);
   k.done(home);
   const close = () => k.c.active && k.c.destroy();
   g.events.once('otResumed', close);
@@ -347,7 +361,7 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
         : r.how === 'dawn'
           ? one('ot.dawn.badge', NEUTRAL.sabahci).toLocaleUpperCase('tr')
           : NEUTRAL.dead;
-  k.add(k.text(`${otName().toLocaleUpperCase('tr')} · ${head}`, 12, '#6b6480'), 4);
+  k.add(k.text(`${otName().toLocaleUpperCase('tr')} · ${head}`, 13, NOTE), 4);
   k.add(k.text(r.clock, 48, r.how === 'dead' ? '#c0392b' : '#2f7a52', true), 4);
   if (r.newBest || r.newPer)
     k.add(k.text(r.newBest ? NEUTRAL.record : 'KİŞİSEL REKOR', 16, '#c0392b', true), 4);
@@ -366,7 +380,7 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
     10,
   );
   const best = Save.data.ot?.best;
-  if (best) k.add(k.text(`En geç: ${clockText(best.min)}`, 12, '#6b6480'), 10);
+  if (best) k.add(k.text(`En geç: ${clockText(best.min)}`, 13, NOTE), 10);
   if (r.entry === 'stay') {
     k.btn('Devam', () => {
       k.c.destroy();
@@ -400,9 +414,9 @@ export function otEntryCard(s: Phaser.Scene, quick: boolean, onGo: () => void) {
   );
   k.add(
     k.text(
-      `Süre ≈ ${quick ? 10 : 15} dk · Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
-      12,
-      '#6b6480',
+      `${quick ? 'Kısa' : 'Tam'} tempo: Fazla Mesai ≈ ${quick ? OT_MIN.quick : OT_MIN.full} dk (6 saat). Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
+      13,
+      NOTE,
     ),
     12,
   );

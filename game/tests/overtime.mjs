@@ -153,6 +153,21 @@ try {
       .scene.start('Game', { persona: 'mahmut', seed: 11, manual: true, ot: 'title' }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  // boss giriş balonu (UX 2026-12-02 P2-9): daktilo süreye bağlı, kart kapanmadan (3,8 sn) söz tam görünür
+  const intro = await pg.evaluate(async () => {
+    const G = window.__ofis.scene.getScene('Game'),
+      U = window.__ofis.scene.getScene('UI'),
+      q = 'Siz uyurken çalıştım. Uyumadınız mı? Gece vardiyası benim. Sizi ne tutuyor, maaş mı, umut mu?';
+    G.events.emit('bossintro', { type: 'bedo', name: 'AI Ajan Bedo', time: '20:50', quote: q });
+    await new Promise((r) => setTimeout(r, 2600));
+    const texts = [];
+    const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o.text));
+    if (U.intro) walk(U.intro);
+    const full = texts.includes(q);
+    for (let i = 0; i < 60 && U.intro; i++) await new Promise((r) => setTimeout(r, 100));
+    return { full, closed: !U.intro };
+  });
+  ok(intro.full && intro.closed, `boss giriş balonu 2,6 sn'de dolu, kart kapandı (${JSON.stringify(intro)})`);
   const run = await pg.evaluate(async () => {
     const G = window.__ofis.scene.getScene('Game'),
       dt = 1 / 20,
@@ -161,9 +176,24 @@ try {
     let res = null;
     G.events.on('bossintro', (m) => r.intros.push(m.type + (R.bossType === 'board' ? ':board' : '')));
     G.events.on('otOver', (m) => (res = m));
+    // bant damgası HUD saatiyle aynı (UX 2026-12-02 P1: sabit "17:00" yazıyordu); UIScene dinleyicisi önce çalışır
+    const U = window.__ofis.scene.getScene('UI'),
+      pad = (n) => String(n).padStart(2, '0'),
+      clk = () => {
+        const v = Math.max(0, Math.floor(R.clockMin())),
+          late = R.night || v > 360,
+          m = 18 * 60 + (late ? v : Math.min(360, v));
+        return `${pad(late ? Math.floor(m / 60) % 24 : Math.floor(m / 60))}:${pad(m % 60)}`;
+      };
+    r.stampBad = [];
+    r.stamps = 0;
     G.events.on('banner', (m) => {
       r.banners++;
       if (m.title.startsWith('05:40')) r.metro = R.hour;
+      const bb = U.bannerBox;
+      if (!bb?.active || bb.list[3]?.text !== m.title) return; // boss ayaktayken bant çıkmaz
+      r.stamps++;
+      if (bb.list[2].text !== clk()) r.stampBad.push(`${m.title}: ${bb.list[2].text} ≠ ${clk()}`);
     });
     r.entry = G.ot.entry;
     r.dark = G.dark;
@@ -239,6 +269,10 @@ try {
     `lanetler birikti: 5 aktif (${run.curses.join(',')})`,
   );
   ok(run.frozen, 'nefes kartı açıkken dünya donuk');
+  ok(
+    run.stamps > 10 && run.stampBad.length === 0,
+    `bant damgası oyun saati (${run.stamps} bant; ${run.stampBad.slice(0, 3).join(' | ')})`,
+  );
   ok(
     JSON.stringify(run.clocks) === JSON.stringify(Array.from({ length: 15 }, (_, i) => (i + 1) * 60)) &&
       run.metro === 12,

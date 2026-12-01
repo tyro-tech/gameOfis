@@ -2297,6 +2297,16 @@ export class GameScene extends Phaser.Scene {
     gp.begin();
     // kahraman: sıcak ışık havuzu
     gp.add(p.x, p.y - 8, 60 + 50 * d, 0xfff0c8, 0.05 + 0.4 * d);
+    // fazla mesai karanlığında boss'lar: boss renginde (beyaza yarı karışık) ışık havuzu; koyu takımlı Bedo, GM ve
+    // Kurul üyeleri karanlık zeminde siluete dönüyordu (UX 2026-12-02 P2-7). En çok 3 boss (Kurul), kahramandan sonra.
+    if (d > 0.01)
+      for (const e of this.bosses) {
+        if (e.dead || e.seg) continue;
+        const sc = ED[e.type].sc ?? 1,
+          c = parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+          mix = ((c >> 1) & 0x7f7f7f) + 0x808080; // her kanal c/2 + 128
+        gp.add(e.x, e.y - 12 * sc, (56 + 34 * d) * sc, mix, 0.1 + 0.32 * d);
+      }
     // ulti açıkken: persona renginde nabız (Mahmut kalkanı altın), Serkan'ın toplama noktası
     // (kahramanın arkasında: üstte additive çizilince silüeti beyazlatıyordu; UX denetimi 2026-12-01 #5)
     const U = this.ultiBar,

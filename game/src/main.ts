@@ -10,7 +10,7 @@ import '@fontsource/pixelify-sans/700.css';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import '@fontsource/rubik/800.css';
-import rakamUrl from '@fontsource/tiny5/files/tiny5-latin-400-normal.woff2?url';
+import rakamUrl from './assets/fonts/of-rakam.ttf?url'; // elle çizilmiş 4×5 rakamlar (ui/digit-font.ts)
 import rakamExtUrl from '@fontsource/tiny5/files/tiny5-latin-ext-400-normal.woff2?url';
 import pixUrl from '@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url';
 import { BootScene } from './scenes/BootScene';
@@ -31,7 +31,8 @@ import { Crash } from './systems/crash';
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
 
-// "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" Tiny5'ten (Pixelify'da 5=S, 2=Z). Kalın (700)
+// "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" kendi 4×5 glif fontumuzdan (ui/digit-font.ts; Pixelify'da
+// 5=S, 2=Z; Tiny5'in 3×5 rakamlarında 3/8/9 karışıyordu: UX 2026-12-02 P1). ₺ yine Tiny5 latin-ext. Kalın (700)
 // istekte C/Ç de normal Pixelify'dan gelir: kalın Pixelify'da C kapanıp O okunuyordu ("IOE LATTE").
 // Kapsamadığı karakterler sıradaki aileye, Pixelify Sans'a düşer.
 // ₺ (U+20BA) Pixelify'da yok, sistem fontuna düşüyordu ("+₺520"): Tiny5'in latin-ext dosyasından (Ar-Ge T2 §7).
