@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { MORNING, pickMorning, rideOf, type PersonaId } from '../data';
-import { Rng } from './rng';
+import { layerRng, recentOf, remember } from './gen';
 import { morningShort } from './cuts';
 import { Save } from './save';
 import { TUT_AT } from './tutorial';
@@ -24,9 +24,17 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   }
   const first = !Save.data.seenProlog;
   // günün sabah durumu (ilk gün yok: uzun prolog): gün + run + persona ile tohumlu, kayda yazılır
-  const sd =
-    (Save.data.day + 1) * 7919 + Save.data.runs * 131 + [...persona].reduce((a, c) => a + c.charCodeAt(0), 0);
-  Save.data.morn = first ? null : pickMorning(persona, new Rng(sd).next()).id;
+  // dinamik üretim çekirdeği (systems/gen.ts): katman tohumu + taze seçim, geçmiş Save.data.hist
+  if (first) Save.data.morn = null;
+  else {
+    const m = pickMorning(
+      persona,
+      layerRng('morning', persona, Save.data.day, Save.data.runs).next(),
+      recentOf(Save.data.hist, 'morning', persona),
+    ).id;
+    Save.data.morn = m;
+    Save.data.hist = remember(Save.data.hist ?? {}, 'morning', persona, m);
+  }
   Save.write();
   if (first) {
     Save.data.seenProlog = true;

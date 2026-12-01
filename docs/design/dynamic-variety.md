@@ -57,7 +57,9 @@ Sonuç: "dünkü gelmez", "geçen hafta görülen az gelir". Ağırlık sırası
 |---|---|
 | Günün giriş cümlesi (seçim balonu + cut-in; havuz motto + onaylı `start` satırları) | ✓ |
 | Ruh hali (`dossier.json`) | ✓ |
-| Sabah durumu, varış, akşam twist'i | sırada (aynı çağrıya taşınacak) |
+| Sabah durumu (`pickMorning`, araca uygun havuz) | ✓ |
+| Varış: tür ve panel metni ayrı katman (`arrive`, `arrive-t`) | ✓ |
+| Akşam twist'i (karaktere özel pay ≈ %70, kendi katman tohumu) | ✓ |
 
 ### 3. Momentum (`systems/momentum.ts`)
 

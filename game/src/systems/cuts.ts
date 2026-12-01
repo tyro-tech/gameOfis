@@ -1,3 +1,4 @@
+import { recentOf, remember } from './gen';
 import { arrivePanel } from './arrive';
 import {
   DAYRULE,
@@ -91,8 +92,20 @@ export function morningShort(persona = 'pinar'): CutPanel[] {
   // araçtan sonra tek panel (Cenk: "4 sayfa çok uzun; her seferinde farklı, karaktere özel"): çay ocağı,
   // turnike, lobide başka bir karakter ya da masan; karakterin dosyasındaki ağırlıklarla (systems/arrive.ts).
   // Bugünün kuralı ve sabahın etkisi oyunun ilk saniyelerinde gün başlığında (GameScene dayBanner).
-  const arr = arrivePanel(persona, Save.data.day, Save.data.runs, Save.data.lastArrive);
+  const recentA = recentOf(Save.data.hist, 'arrive', persona);
+  const arr = arrivePanel(
+    persona,
+    Save.data.day,
+    Save.data.runs,
+    recentA.length ? recentA : Save.data.lastArrive,
+    recentOf(Save.data.hist, 'arrive-t', persona),
+  );
   Save.data.lastArrive = arr.kind;
+  // Murat panelinde metnin kimliği Murat'ın cümlesi (taze seçim onu tutar)
+  const pt = String(arr.panel.t),
+    tid = arr.kind === 'murat' ? (pt.match(/^Murat Bey: "([^"]*)"/)?.[1] ?? pt) : pt;
+  Save.data.hist = remember(Save.data.hist ?? {}, 'arrive', persona, arr.kind);
+  remember(Save.data.hist, 'arrive-t', persona, tid);
   return [
     {
       sc: 'home',

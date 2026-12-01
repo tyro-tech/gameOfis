@@ -44,7 +44,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { introLine } from '../systems/intro-line';
-import { recentOf, remember } from '../systems/gen';
+import { layerRng, recentOf, remember } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
@@ -1960,7 +1960,16 @@ export class GameScene extends Phaser.Scene {
       };
     // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
     const finale = win && friday && run.week >= 3 && !sv.finale;
-    const twist = win ? pickTwist(this.persona, sv.lastTwist, this.rng) : null;
+    // akşam twist'i: dinamik üretim çekirdeği (kendi katman tohumu + taze seçim; geçmiş Save.data.hist)
+    const recentTw = recentOf(sv.hist, 'twist', this.persona);
+    const twist = win
+      ? pickTwist(
+          this.persona,
+          recentTw.length ? recentTw : sv.lastTwist,
+          layerRng('twist', this.persona, sv.day, sv.runs),
+        )
+      : null;
+    if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', this.persona, twist.id);
     const pay: Pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);
     Save.write();

@@ -1,4 +1,5 @@
 import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
+import { freshPick } from './gen';
 import type { Rng } from './rng';
 import { emptyStats, type SaveData } from './save';
 
@@ -81,12 +82,23 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
 }
 
 /** Akşam twist'i: dünküyle aynı olmayan; %60 ihtimalle personaya özel olanlardan (her karaktere özel hikâye). */
-export function pickTwist(persona: string, lastTwist: string | null, rng: Rng): Twist {
+export function pickTwist(persona: string, recent: string | readonly string[] | null, rng: Rng): Twist {
   const sc = rideOf(persona).sc,
-    ok = (x: Twist) => x.id !== lastTwist && (!x.rides || x.rides.includes(sc)),
-    own = TWISTS.filter((x) => x.who === persona && ok(x)),
-    pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x));
-  return own.length && rng.next() < 0.6 ? rng.pick(own) : rng.pick(pool);
+    R = typeof recent === 'string' ? [recent] : (recent ?? []),
+    ok = (x: Twist) => !x.rides || x.rides.includes(sc),
+    pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x)),
+    no = pool.filter((x) => x.who === persona).length,
+    ng = pool.length - no,
+    // karaktere özel twist payı ≈ %70 (eskiden "%60 önce kendi havuzu"): özel olanların ağırlığı buna göre
+    wOwn = no && ng ? ((7 / 3) * ng) / no : 1;
+  // dinamik üretim çekirdeği (systems/gen.ts): ağırlık × tazelik; dünkü twist gelmez, yakın geçmiş az gelir
+  return freshPick(
+    pool,
+    (x) => x.id,
+    (x) => (x.who === persona ? wOwn : 1),
+    R,
+    rng.next(),
+  );
 }
 
 /** Sicil Dosyası: oynama süresi, seri, karakter başına en iyiler ve özel kartlar, boss karnesi. */

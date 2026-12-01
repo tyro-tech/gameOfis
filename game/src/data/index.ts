@@ -3,6 +3,7 @@
 import PERSONA_ from './persona.json';
 import ROSTER_ from './roster.json';
 import OPENING_ from './opening.json';
+import { freshPick } from '../systems/gen';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
 import ED_ from './ed.json';
@@ -320,12 +321,17 @@ export function rideText(t: string, r: Ride): string {
   return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 }
 /** Günün sabah durumu: ağırlıklı, karakterin ulaşımına uygun olanlardan (r: [0,1) rastgele). */
-export function pickMorning(persona: string, r: number): MornFactor {
+export function pickMorning(persona: string, r: number, recent: readonly string[] = []): MornFactor {
   const sc = rideOf(persona).sc,
     pool = COMMUTE.factors.filter((f) => !f.rides || f.rides.includes(sc));
-  let x = r * pool.reduce((a, f) => a + f.w, 0);
-  for (const f of pool) if ((x -= f.w) < 0) return f;
-  return pool[0];
+  // dinamik üretim çekirdeği (systems/gen.ts): ağırlık × tazelik, bir önceki sabah gelmez
+  return freshPick(
+    pool,
+    (f) => f.id,
+    (f) => f.w,
+    recent,
+    r,
+  );
 }
 
 /** Sabah varışı (data/arrive.json): karakter dosyasındaki ağırlıklar (w) + tür başına karaktere özel paneller. */
