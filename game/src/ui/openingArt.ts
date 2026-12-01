@@ -94,7 +94,7 @@ export function openingPinar(t: number, opt: PinarOpt = {}) {
 /** OF!İŞ pixel logosu (72×38): 4× harf, 1 px dış çizgi, 3 px koyu gölge, her harf pikselinin üst satırı ışık. */
 export const LOGO_W = 72,
   LOGO_H = 38;
-export function openingLogo(t = 0) {
+export function openingLogo(t = 0, text = 'OF!İŞ') {
   const { c, g } = canvas(LOGO_W, LOGO_H),
     s = 4,
     x = 3,
@@ -102,8 +102,8 @@ export function openingLogo(t = 0) {
   const fill = t > 0.5 ? '#ecc84e' : '#ffd84d',
     hi = t > 0.5 ? '#f6e6a0' : '#fff1a8';
   // gölge + dış çizgi: metni çizgi renginde kaydırarak bas
-  for (let dy = -1; dy <= 4; dy++) for (let dx = -1; dx <= 1; dx++) ptext(g, 'OF!İŞ', x + dx, y + dy, OUT, s);
-  ptext(g, 'OF!İŞ', x, y, fill, s);
+  for (let dy = -1; dy <= 4; dy++) for (let dx = -1; dx <= 1; dx++) ptext(g, text, x + dx, y + dy, OUT, s);
+  ptext(g, text, x, y, fill, s);
   // ışık: her dolu bloğun en üst satırı (sol üstten)
   const img = g.getImageData(0, 0, LOGO_W, LOGO_H),
     d = img.data,
@@ -181,11 +181,15 @@ export function boltTexture(frame: 0 | 1 | 2) {
 }
 
 // --- #boot kahraman şeridi: çerçevesiz, sarı fonla kaynaşır; metinsiz yükleme çubuğu sahnenin tezgâhında ---
-export const BOOT_W = 200,
-  BOOT_H = 140,
+/**
+ * 112×132 kare: telefonda 3 CSS px ölçekte genişliğin ~%84'ü (402 → 336). Logo ayrı şerit (`bootLogoSheet`,
+ * "OF!" → "OF!İŞ"), aynı ölçekte kahramanın hemen üstüne.
+ */
+export const BOOT_W = 112,
+  BOOT_H = 132,
   BOOT_FRAMES = 6;
 /** tezgâhtaki boş yuva: CSS dolgu çubuğu buraya (sanat pikseli, kare içi) */
-export const BOOT_BAR = { x: 34, y: 128, w: 132, h: 4 };
+export const BOOT_BAR = { x: 6, y: 119, w: 100, h: 4 };
 const BOOT_SIP: PinarOpt[] = [
   {},
   { sip: true, level: 0.9 },
@@ -202,73 +206,81 @@ export function bootHeroFrame(i: number) {
     g.fillStyle = col;
     g.fillRect(x, y, w, h);
   };
-  // fazla parlak güneş: disk + iki halka (iç dolu, dış damalı)
-  const sx = 44,
-    sy = 34;
-  for (let y = -22; y <= 22; y++)
-    for (let x = -22; x <= 22; x++) {
+  const base = 116; // kule ve siluet tabanı (tezgâhın üst kenarı)
+  // fazla parlak güneş: disk + iç halka dolu, dış halka damalı
+  const sx = 19,
+    sy = 19;
+  for (let y = -17; y <= 17; y++)
+    for (let x = -17; x <= 17; x++) {
       const d = Math.sqrt(x * x + y * y);
-      if (d <= 12) px('#fffbe6', sx + x, sy + y);
-      else if (d <= 16) px('#fff3a0', sx + x, sy + y);
-      else if (d <= 22 && bayer(x, y) < (22 - d) / 7) px('#fff3a0', sx + x, sy + y);
+      if (d <= 9) px('#fffbe6', sx + x, sy + y);
+      else if (d <= 12) px('#fff3a0', sx + x, sy + y);
+      else if (d <= 17 && bayer(x, y) < (17 - d) / 6) px('#fff3a0', sx + x, sy + y);
     }
   // uzak siluet: kenarlara doğru damalı söner (sarı fona karışır)
   const fade = (x: number, y: number) => {
-    const e = Math.min(x - 14, BOOT_W - 15 - x) / 26;
+    const e = Math.min(x, BOOT_W - 1 - x) / 14;
     return e >= 1 || (e > 0 && bayer(x, y) < e);
   };
   let s = 977;
   const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  for (let x = 14; x < BOOT_W - 14;) {
-    const bw = 7 + Math.floor(r() * 9),
-      top = 86 + Math.floor(r() * 24);
-    for (let xx = x; xx < Math.min(x + bw, BOOT_W - 14); xx++)
-      for (let y = top; y < 124; y++)
+  for (let x = 0; x < BOOT_W;) {
+    const bw = 6 + Math.floor(r() * 8),
+      top = 78 + Math.floor(r() * 22);
+    for (let xx = x; xx < Math.min(x + bw, BOOT_W); xx++)
+      for (let y = top; y < base; y++)
         if (fade(xx, y)) px(xx === x || y === top ? '#f7c94a' : '#f2b93a', xx, y);
     x += bw + 1 + Math.floor(r() * 3);
   }
   // kardeş kule (sol) ve Kartal Yuvası (sağ): ön yüz turuncu, sol kenar ışık, yan yüz gölge, dış çizgi
   const tower = (x0: number, fx: number, x1: number, top: number, eagle: boolean) => {
-    px(OUT, x0 - 1, top - 1, x1 - x0 + 3, 125 - top);
-    px('#e6a23c', x0, top, fx - x0 + 1, 124 - top);
-    px('#c97f24', fx + 1, top, x1 - fx, 124 - top);
-    px('#ffd06a', x0, top, 1, 124 - top);
+    px(OUT, x0 - 1, top - 1, x1 - x0 + 3, base + 1 - top);
+    px('#e6a23c', x0, top, fx - x0 + 1, base - top);
+    px('#c97f24', fx + 1, top, x1 - fx, base - top);
+    px('#ffd06a', x0, top, 1, base - top);
     px('#ffd06a', x0, top, fx - x0 + 1, 1);
-    for (let y = top + 5; y < 118; y += 4) {
+    for (let y = top + 5; y < base - 4; y += 4) {
       px('#c97f24', x0 + 1, y, fx - x0, 1);
       for (let x = x0 + 2; x + 2 <= fx; x += 4) px('#ffe98a', x, y + 1, 3, 2);
     }
     // broşür parıltısı: çapraz şerit
     for (let x = x0 + 1; x <= fx; x++)
-      for (let y = top + 1; y < 122; y++) {
+      for (let y = top + 1; y < base; y++) {
         const d = x - x0 + (y - top) * 0.5;
-        if (d > 14 && d < 17) px('#fff6d0', x, y);
+        if (d > 10 && d < 13) px('#fff6d0', x, y);
       }
     if (eagle) {
       ['100010001', '110111011', '011111110', '001111100', '000101000'].forEach((row, j) => {
         for (let k = 0; k < 9; k++)
-          if (row[k] === '1') px(j ? '#fff1a8' : '#ffffff', x0 + 8 + k, top + 4 + j);
+          if (row[k] === '1') px(j ? '#fff1a8' : '#ffffff', x0 + 6 + k, top + 4 + j);
       });
-      px(OUT, x0 + 5, top - 9, 3, 9);
-      px('#ffd06a', x0 + 6, top - 8, 1, 8);
-      px('#ff5d73', x0 + 6, top - 9, 1, 1);
+      px(OUT, x0 + 3, top - 9, 3, 9);
+      px('#ffd06a', x0 + 4, top - 8, 1, 8);
+      px('#ff5d73', x0 + 4, top - 9, 1, 1);
     }
   };
-  tower(48, 70, 76, 62, false);
-  tower(122, 150, 158, 24, true);
+  tower(8, 24, 28, 58, false);
+  tower(80, 100, 105, 16, true);
   // Pınar (latte içer), alt kesimi tezgâhın arkasında
   const bust = heroBust('pinar', { look: 'headphones', ...BOOT_SIP[i % BOOT_FRAMES] }).canvas;
-  g.drawImage(bust, Math.round((BOOT_W - HERO_W) / 2), 126 - HERO_H);
+  g.drawImage(bust, Math.round((BOOT_W - HERO_W) / 2), base + 3 - HERO_H);
   // tezgâh = yükleme çubuğu yuvası: koyu levha, üstte 1 px ışık, içte boş kanal
-  px(OUT, 26, 124, 148, 12);
-  px('#3c3020', 27, 125, 146, 1);
+  px(OUT, 2, base, BOOT_W - 4, 12);
+  px('#3c3020', 3, base + 1, BOOT_W - 6, 1);
   px('#2a2216', BOOT_BAR.x, BOOT_BAR.y, BOOT_BAR.w, BOOT_BAR.h);
-  px('#5a4a20', 26, 136, 148, 1);
+  px('#5a4a20', 2, base + 12, BOOT_W - 4, 1);
   return c;
 }
-/** 6 kare yan yana (1200×140). */
+/** 6 kare yan yana (672×132). */
 export function bootHeroSheet() {
   const { c, g } = canvas(BOOT_W * BOOT_FRAMES, BOOT_H);
   for (let i = 0; i < BOOT_FRAMES; i++) g.drawImage(bootHeroFrame(i), i * BOOT_W, 0);
+  return c;
+}
+/** Logo şeridi: kare 0 "OF!", kare 1 "OF!İŞ" (LOGO_W×LOGO_H, aynı başlangıç: İŞ sağa çakılır). */
+export function bootLogoSheet() {
+  const { c, g } = canvas(LOGO_W * 2, LOGO_H);
+  g.drawImage(openingLogo(0, 'OF!'), 0, 0);
+  g.drawImage(openingLogo(0), LOGO_W, 0);
   return c;
 }

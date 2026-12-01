@@ -12,7 +12,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `export { heroBust, HERO_W, HERO_H } from './src/ui/heroArt.ts';
                export { ptext } from './src/art/cutscenes.js';
-               export { bootHeroSheet } from './src/ui/openingArt.ts';`,
+               export { bootHeroSheet, bootLogoSheet } from './src/ui/openingArt.ts';`,
     resolveDir: resolve('.'),
     loader: 'ts',
   },
@@ -126,17 +126,19 @@ const res = await pg.evaluate(() => {
   fg.fillStyle = '#ffd84d';
   fg.fillRect(0, 0, 32, 32);
   bubble(fg, 3, 5);
-  // maskable: içerik ortadaki güvenli %80'de kalsın → %10 kenar payı
-  // #boot kahraman şeridi (ui/openingArt.ts): 6 kare 200×140, saydam; indeksli PNG'ye Node tarafında çevrilir
-  const bootSheet = (() => {
-    const c = window.ART.bootHeroSheet(),
-      d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  // #boot kahraman (6 kare 112×132) ve logo (OF! → OF!İŞ) şeritleri, ui/openingArt.ts; saydam, Node'da indeksli PNG
+  const raw = (c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let bin = '';
     for (let i = 0; i < d.length; i++) bin += String.fromCharCode(d[i]);
     return { w: c.width, h: c.height, rgba: btoa(bin) };
-  })();
+  };
+  const bootSheet = raw(window.ART.bootHeroSheet()),
+    bootLogo = raw(window.ART.bootLogoSheet());
+  // maskable: içerik ortadaki güvenli %80'de kalsın → %10 kenar payı
   return {
     bootSheet,
+    bootLogo,
     i192: scaled(full, 192),
     i512: scaled(full, 512),
     coverSip,
@@ -209,6 +211,7 @@ save('favicon-16.png', res.fav16);
 save('splash-sip.png', res.sip); // açılış ekranı: Pınar lattesini içer (6 kare)
 // #boot kahraman şeridi: indeksli (palet + tRNS) PNG, ≤ 15 KB hedefi
 writeFileSync(resolve(out, 'boot-hero.png'), indexedPng(res.bootSheet));
+writeFileSync(resolve(out, 'boot-logo.png'), indexedPng(res.bootLogo)); // kare 0 OF!, kare 1 OF!İŞ
 // iOS uygulama ikonu (Xcode 14+: tek 1024 px, saydamlıksız)
 const iosSet = resolve('ios/App/App/Assets.xcassets/AppIcon.appiconset');
 mkdirSync(iosSet, { recursive: true });

@@ -124,7 +124,14 @@
       "poleS": "a7b7cc",
       "gate0": "a9b6c9",
       "gate1": "f4f8ff",
-      "gateLed": "2fe070"
+      "gateLed": "2fe070",
+      "flare": "fff7c8",
+      "flareRing": "ffe46a",
+      "sticker": "ffffff",
+      "stickC0": "ffffff",
+      "stickC1": "e4f6ff",
+      "stickC2": "aee0ff",
+      "stickSh": "124a96"
     },
     "gri": {
       "out": "15171c",
@@ -175,7 +182,14 @@
       "poleS": "4a505a",
       "gate0": "4f555e",
       "gate1": "7c828c",
-      "gateLed": "ff5d73"
+      "gateLed": "ff5d73",
+      "flare": "00000000",
+      "flareRing": "00000000",
+      "sticker": "00000000",
+      "stickC0": "00000000",
+      "stickC1": "00000000",
+      "stickC2": "00000000",
+      "stickSh": "00000000"
     }
   }
 }

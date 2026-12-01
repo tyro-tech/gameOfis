@@ -63,6 +63,13 @@ export const OP_ROLES = [
   'gate0',
   'gate1',
   'gateLed',
+  'flare',
+  'flareRing',
+  'sticker',
+  'stickC0',
+  'stickC1',
+  'stickC2',
+  'stickSh',
 ] as const;
 export type OpRole = (typeof OP_ROLES)[number];
 /** rol → indeks (1'den başlar; 0 saydam) */
@@ -107,7 +114,11 @@ export function openingPalette(t: number): Rgba[] {
 export const OP_LAYERS = ['sky', 'clouds', 'far', 'tower', 'street', 'front'] as const;
 export type OpLayer = (typeof OP_LAYERS)[number];
 
-export const OP_MIN_W = 200,
+/**
+ * En dar 128: telefonda büst genişliğin ~%48'i olsun diye sahne kaba ölçekte kurulur (402 CSS px'de 3 CSS px =
+ * 1 sanat pikseli → 134 genişlik). PC 1280×800'de ×4 → 320×200.
+ */
+export const OP_MIN_W = 128,
   OP_MIN_H = 200;
 /** ortadaki güvenli kolon (logo + Pınar büstü) */
 export const OP_COL = 120;
@@ -136,8 +147,10 @@ export interface OpeningLayout {
   /** canlılık noktaları: kule ikaz lambası, turnike LED'leri */
   beacon: { x: number; y: number };
   leds: { x: number; y: number }[];
-  /** önde çit (front katmanı) üst kenarı: büstün alt kesimi bunun arkasında kalır */
-  hedgeY: number;
+  /** önde paslanmaz turnike korkuluğu (front katmanı) üst kenarı: büstün yalnız son 4 satırı arkasında kalır */
+  railY: number;
+  /** korkuluğun önünde logolu paspas (amblem, yazısız) */
+  mat: { x: number; y: number; w: number; h: number };
 }
 
 /** Park–Miller; aynı boyut = aynı resim. */
@@ -159,7 +172,7 @@ export function openingLayout(width: number, height: number): OpeningLayout {
   const w = Math.max(OP_MIN_W, Math.round(width)),
     h = Math.max(OP_MIN_H, Math.round(height)),
     c = w >> 1;
-  const gy = Math.max(110, Math.min(h - 52, Math.round(h * 0.6)));
+  const gy = Math.max(110, Math.min(h - 52, Math.round(h * 0.64)));
   const colY = gy + 26 - OP_COL;
   const ty = Math.max(6, gy - 172);
   const tower = { x0: c + 20, fx: c + 54, x1: c + 64, ty };
@@ -175,11 +188,12 @@ export function openingLayout(width: number, height: number): OpeningLayout {
     bust: { x: c - OP_BUST_W / 2, y: colY + OP_COL - OP_BUST_H },
     steam: { x: 15, y: 39 },
     // geniş ekranda kardeş kulenin solunda kalsın (kule tepesi alçaksa üstünde)
-    sun: { x: c - (gy - 118 < 40 ? 104 : 66), y: Math.max(20, gy - 196), r: 11 },
+    sun: { x: Math.max(14, c - (gy - 118 < 40 ? 104 : 66)), y: Math.max(20, gy - 196), r: 11 },
     tower,
     beacon: { x: tower.x0 + 6, y: ty - 9 },
     leds,
-    hedgeY: gy + 16,
+    railY: gy + 22,
+    mat: { x: c - 22, y: gy + 33, w: 44, h: 9 },
   };
 }
 
@@ -476,30 +490,112 @@ function street(L: OpeningLayout) {
         m.px(lit ? I.leaf2 : dark ? I.leaf0 : I.leaf1, tx + 1 + x, cy + y);
       }
   });
+  // lobi camının yansıması taşta (damalı): vitrinde parlak, gride sıcak ışık
+  const { x0, fx } = L.tower;
+  for (let y = gy + 1; y < gy + 9; y++)
+    for (let x = x0; x <= fx; x++)
+      if (bayer(x, y) < 0.5 - (y - gy) / 18 && m.get(x, y) !== I.stone0) m.px(I.lobby, x, y);
+  // arkadaki çit: fazla düzgün, fazla yeşil, çiçekler cetvelle dikilmiş (Pınar'ın arkasında kalır)
+  const hy = gy + 10;
+  for (let x = 0; x < w; x++) {
+    const t = hy + ((x >> 2) & 1 ? 0 : 1);
+    m.px(I.out, x, t - 1);
+    for (let y = t; y < hy + 9; y++) {
+      const lit = y === t || (y === t + 1 && x % 4 === 1);
+      m.px(lit ? I.leaf2 : y >= hy + 7 ? I.leaf0 : I.leaf1, x, y);
+    }
+    if (x % 6 === 3) m.px(I.bloom, x, hy + 3);
+    if (x % 6 === 0) m.px(I.bloom2, x, hy + 5);
+  }
+  m.rect(I.out, 0, hy + 9, w, 1);
   m.outline();
-  // taşın kendisine dış çizgi gitmesin: plaza zemini tam dolu olduğundan çizgi yalnız nesnelere düşer
+  fakes(m, L);
   return m;
 }
 
-/** Önde çit + saksı (büstün alt kesimini örter): fazla düzgün, fazla yeşil, çiçekleri cetvelle dikilmiş. */
+/**
+ * Broşürün ikinci bakışta ele veren iki ipucu (yalnız vitrinde; gride saydam): kusursuz hizalı lens parlaması
+ * (güneşten sağ alta eşit aralıklı halkalar) ve kuleye yapıştırılmış stok bulut (beyaz kesim payı + gölge,
+ * gökteki bulutlarla birebir aynı damga). Dış çizgi almaz.
+ */
+function fakes(m: Map8, L: OpeningLayout) {
+  const { x: sx, y: sy } = L.sun,
+    tx = L.c + 2,
+    tyy = L.col.y + 14,
+    sizes = [2, 4, 3, 5];
+  sizes.forEach((r, k) => {
+    const f = (k + 1) / (sizes.length + 0.5),
+      cx = Math.round(sx + (tx - sx) * f),
+      cy = Math.round(sy + (tyy - sy) * f);
+    for (let y = -r; y <= r; y++)
+      for (let x = -r; x <= r; x++) {
+        const d = Math.max(Math.abs(x), Math.abs(y), Math.round((Math.abs(x) + Math.abs(y)) * 0.75));
+        if (d === r) m.px(I.flareRing, cx + x, cy + y);
+        else if (d < r && bayer(cx + x, cy + y) < 0.25) m.px(I.flare, cx + x, cy + y);
+      }
+  });
+  // stok bulut çıkartması: ana kulenin ön yüzünde
+  const tmp = new Map8(48, 30);
+  cloud(tmp, 9, 16);
+  const ox = L.tower.x0 + 4,
+    oy = L.tower.ty + 46,
+    remap: Record<number, number> = { [I.cloud0]: I.stickC0, [I.cloud1]: I.stickC1, [I.cloud2]: I.stickC2 };
+  const has = (x: number, y: number) => tmp.get(x, y) > 0;
+  const edge = (x: number, y: number) =>
+    !has(x, y) && (has(x - 1, y) || has(x + 1, y) || has(x, y - 1) || has(x, y + 1));
+  for (let y = 0; y < 31; y++)
+    for (let x = 0; x < 49; x++)
+      if (!has(x, y) && !edge(x, y) && (edge(x - 1, y - 1) || has(x - 1, y - 1)))
+        m.px(I.stickSh, ox + x, oy + y);
+  for (let y = 0; y < 30; y++)
+    for (let x = 0; x < 48; x++) {
+      if (has(x, y)) m.px(remap[tmp.get(x, y)], ox + x, oy + y);
+      else if (edge(x, y)) m.px(I.sticker, ox + x, oy + y);
+    }
+}
+
+/**
+ * Önde paslanmaz turnike korkuluğu (büstün yalnız son 4 satırını örter), direkler, logolu paspas (kartal amblemi,
+ * yazısız) ve iki yanda budanmış saksı. Telefonda alt yarı boş kalmasın; turnike + yaka kartı bunun altına gelir.
+ */
 function front(L: OpeningLayout) {
   const m = new Map8(L.w, L.h),
-    { w, h, hedgeY } = L,
-    box = hedgeY + 9;
-  if (box >= h) return m;
-  for (let x = 0; x < w; x++) {
-    const bump = (x >> 2) & 1 ? 0 : 1,
-      t = hedgeY + bump;
-    for (let y = t; y < box; y++) {
-      const lit = y === t || (y === t + 1 && x % 4 === 1);
-      m.px(lit ? I.leaf2 : y >= box - 2 ? I.leaf0 : I.leaf1, x, y);
-    }
-    if (x % 6 === 3) m.px(I.bloom, x, hedgeY + 4);
-    if (x % 6 === 0) m.px(I.bloom2, x, hedgeY + 6);
+    { w, h, railY, mat, gy } = L;
+  if (railY + 6 >= h) return m;
+  m.rect(I.gate1, 0, railY, w, 1);
+  m.rect(I.gate0, 0, railY + 1, w, 2);
+  m.rect(I.poleS, 0, railY + 3, w, 1);
+  for (let x = 6; x < w; x += 30) {
+    m.rect(I.gate0, x, railY + 4, 3, 10);
+    m.rect(I.gate1, x, railY + 4, 1, 10);
   }
-  m.rect(I.stone2, 0, box, w, 1);
-  m.rect(I.stone1, 0, box + 1, w, 4);
-  m.rect(I.stone0, 0, box + 5, w, 1);
+  // logolu paspas
+  if (mat.y + mat.h < h) {
+    m.rect(I.side0, mat.x, mat.y, mat.w, mat.h);
+    m.rect(I.side1, mat.x, mat.y, mat.w, 1);
+    m.rect(I.gold, mat.x + 2, mat.y + 2, mat.w - 4, 1);
+    m.rect(I.gold, mat.x + 2, mat.y + mat.h - 3, mat.w - 4, 1);
+    const ex = mat.x + (mat.w >> 1) - 4;
+    ['100010001', '011111110', '000101000'].forEach((row, j) => {
+      for (let i = 0; i < 9; i++) if (row[i] === '1') m.px(j ? I.gold : I.goldHi, ex + i, mat.y + 3 + j);
+    });
+  }
+  // saksılar (iki yanda)
+  for (const px of [3, w - 19]) {
+    const top = gy + 32;
+    if (top + 16 >= h) break;
+    m.rect(I.stone2, px, top + 8, 16, 1);
+    m.rect(I.stone1, px, top + 9, 16, 6);
+    m.rect(I.stone0, px, top + 15, 16, 1);
+    for (let y = -6; y <= 2; y++)
+      for (let x = -7; x <= 7; x++) {
+        if (x * x + y * y * 1.6 > 49) continue;
+        const lit = (x + 3) ** 2 + (y + 3) ** 2 < 10;
+        m.px(lit ? I.leaf2 : x + y > 3 ? I.leaf0 : I.leaf1, px + 8 + x, top + 6 + y);
+      }
+    m.px(I.bloom, px + 6, top + 2);
+    m.px(I.bloom2, px + 10, top + 3);
+  }
   m.outline();
   return m;
 }

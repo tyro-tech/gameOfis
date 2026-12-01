@@ -16,9 +16,9 @@ import {
 } from './opening';
 
 const SIZES: [number, number][] = [
-  [201, 437], // iPhone 402×874, 6 cihaz pikseli
+  [134, 291], // iPhone 402×874, 3 CSS px
   [320, 200], // PC 1280×800, ×4
-  [200, 200],
+  [128, 200],
   [480, 270],
 ];
 
@@ -43,10 +43,11 @@ describe('açılış sahnesi', () => {
       glass2 = OP_ROLES.indexOf('glass2') + 1;
     expect(v[win]).toEqual(v[glass2]); // yanan pencereler vitrinde camla aynı
     expect(g[win]).not.toEqual(g[glass2]);
+    for (const r of ['flare', 'sticker', 'stickC1'] as const) expect(g[OP_ROLES.indexOf(r) + 1][3]).toBe(0); // broşür ipuçları gride yok
   });
   it('aynı boyut = aynı resim; indeksler geçerli', () => {
-    const a = drawOpening(openingLayout(201, 437)),
-      b = drawOpening(openingLayout(201, 437));
+    const a = drawOpening(openingLayout(134, 291)),
+      b = drawOpening(openingLayout(134, 291));
     for (const k of OP_LAYERS) {
       expect(a[k]).toEqual(b[k]);
       expect(Math.max(...a[k])).toBeLessThanOrEqual(OP_ROLES.length);
@@ -59,8 +60,9 @@ describe('açılış sahnesi', () => {
       expect(L.col.x + OP_COL / 2).toBe(L.c);
       expect(L.col.y).toBeGreaterThanOrEqual(0);
       expect(L.col.y + L.col.h).toBeLessThan(L.h);
-      expect(L.bust.y + 72).toBeGreaterThan(L.hedgeY);
-      expect(L.bust.y + 72).toBeLessThanOrEqual(L.hedgeY + 12);
+      // korkuluk büstün yalnız alt ucunu örter (latte ve omuzlar görünür)
+      expect(L.bust.y + 72).toBeGreaterThan(L.railY);
+      expect(L.bust.y + 72 - L.railY).toBeLessThanOrEqual(5);
       const sky = drawOpening(L).sky;
       for (let y = 0; y < L.gy; y++) expect(sky[y * L.w], `${w}×${h} y${y}`).toBeGreaterThan(0);
     }
