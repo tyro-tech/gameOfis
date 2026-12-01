@@ -85,9 +85,11 @@ Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabili
 
 - **game/** tek kaynaktır: oyun kodu, veri (`game/src/data/*.json`, elle düzenlenir), ara sahne çizimleri (`game/src/art/cutscenes.js`) ve yeni görseller (`game/src/ui/pixelkit.ts` ile kodla ya da artist atlası). Capacitor ile iOS/Android.
 - **legacy/** DONDURULDU (ADR 0010, 0011): referans olarak durur, içi değiştirilmez. Prototip kendi ara sahne kopyasını (`legacy/shared/`) derler; oyundaki değişiklik prototipi etkilemez.
-- Atlas: `npm run game:export` donmuş prototipten yalnızca sprite atlasını üretir (`--data` verileri de prototipten ezer; kullanma). Yeni içerik ve denge değişikliği doğrudan JSON'da, mizah satırları `/gameOffice-line` ile önce Cenk'e.
+- Atlas: `npm run game:export` donmuş prototipten yalnızca sprite atlasını üretir (`--data` verileri de prototipten ezer; kullanma). Yeni içerik ve denge değişikliği doğrudan JSON'da, mizah satırları `/gameOffice-line` ile önce `approvals/`'a, CEO ikinci göz onayından sonra JSON'a (Cenk'e raporlanır).
 
-## 5. Kurallar (değiştirme, önce Cenk'e sor)
+## 5. Kurallar (kırmızı çizgiler; değiştirme, önce Cenk'e sor)
+
+**Metin onayı (2026-12-01):** yeni mizah satırını Narrative yazar (taslak `docs/production/approvals/`'da, commit edilmeden), CEO ikinci göz olarak onaylar (kurallar + ton + tekrar), oyuna girer; Cenk'e raporda kısa liste + onay dosyası yolu. Aşağıdaki kırmızı çizgilere değen ya da sınırda kalan içerik (kimlik/bölge/beden/cinsiyet çağrışımı, gerçek kişi/marka şüphesi, mağaza riski) Cenk'e sorulur. Ekip kuralı: `docs/production/team-charter.md`.
 
 **Mizah ve içerik**
 - Hedef sistem ve kurum (toplantı, onay zinciri, performans eğrisi, torpil), kimlik DEĞİL. Etnik, dini, cinsiyet, engellilik esprisi yok.

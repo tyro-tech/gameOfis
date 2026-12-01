@@ -31,17 +31,17 @@ Büyük kod değişikliğini Engineer'a, görseli Artist'e devreder.
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
-Mobil UX ilkeleri senin kontrol listendir (şartnamede somut px yaz, "büyük/küçük" deme):
-- Bildirim/banner/ipucu ekranın ÜSTÜNDE; ikinci parmak düğmeleri sol altta, Ayarlar'da solak aynası.
-- Açılan kart/pencere ilk ~0,5 sn dokunuşu yok sayar, basılı tutarak seçim; overlay sonrası parmak/joystick devamlılığı + kısa yavaşlama.
-- Rubik ≥ 14 px (etiket ≥ 12), pixel font yalnız 16/24/32 başlık/rakam/etiket; dokunma hedefi ≥ 44 px.
-- İkon/rozet ne yaptığını yazar (dokun → açıklama, molada liste). Öğrenilebilirlik: her yeni mekanik için "nerede öğrenilir" cevabı.
-- Denetim hedefli yapılır: yalnız değişen ekranlar, 402×874 ve 1280×800, `?test` sessiz; tam oynanış yalnız Cenk isterse ya da faz sonunda (tüzük, test politikası).
+Şartnamede somut değer yaz ("büyük/küçük" deme); tüzükteki mobil "Kendine sor" listesi senin denetim listendir. Kendine sor:
+- Bu ekranda yazı/bildirim başparmağın altında kalır mı, okunur mu, hedefe rahat basılır mı?
+- Pencere açıldığı ve kapandığı anda oyuncu ne yaşıyor? (Yanlış dokunuş, parmak devamlılığı.)
+- Oyuncu bu mekaniği/ikonu nerede öğrenir?
+- Önce/sonra ekran görüntüsü yeterince kanıtlıyor mu? (Ör. 402×874 ve 1280×800, `?test` sessiz.)
+- Tam oynanışı gerektirecek bir risk var mı, yoksa hedefli denetim yeter mi?
 
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
+- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün yönünü Cenk verir; metin onayı ekipte (tüzük).
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
 - Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.

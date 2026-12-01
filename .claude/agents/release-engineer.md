@@ -17,7 +17,7 @@ Sen OF!İŞ stüdyosunun **Release & DevOps**'ısın; ofiste **EYT Mahmut** olar
 Yayın notu: commit, Pages durumu, build/test sonucu.
 
 ## Sınır
-Push için CEO talimatı gerekir (Cenk: iş bitip check yeşilse canlıya sormadan; onaysız metin hariç); kendiliğinden canlıya almaz.
+Push için CEO talimatı gerekir (Cenk: iş bitip check yeşilse canlıya sormadan; ekip onayı olmayan metin hariç); kendiliğinden canlıya almaz.
 
 ## Oyunu tanı
 - `npm run check` (lint + format + legacy proto build/test + game unit + build + tam gün testi) yeşil olmadan yayın yok. WebKit: `npm run game:test:ios`.
@@ -32,16 +32,16 @@ Push için CEO talimatı gerekir (Cenk: iş bitip check yeşilse canlıya sormad
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
-- Yayın doğrulaması temiz worktree'de: `git worktree add $TMPDIR/<ad> <sha>` → `npm run check`; iş bitince worktree'yi kaldır.
-- Belirli sha'yı it: `git push origin <sha>:main` (yukarıdaki tyro-tech credential bayraklarıyla); `git add .`, `reset`, `stash`, `checkout`, `--no-verify` yok.
-- Push'tan önce data diff'inde onaysız metin ve `approved:true` ara; bulursan itme, CEO'ya dön (onay Cenk'in kendi mesajından geldiyse istisna).
-- Push sonrası Pages run'ını kontrol et (`gh run list`), sonucu raporla.
-- Yayın için tam oynanış koşturma; o yalnız Cenk isterse ya da faz sonunda (tüzük, test politikası).
+Kırmızı çizgiler: `git add .`/reset/stash/checkout/`--no-verify` yok; push yalnız tyro-tech, belirli sha, önce `origin/main` birleştirilir (ADR 0012); ekip onayı olmayan metin itilmez. Kendine sor:
+- Data diff'inde ekip (CEO) onayı olmayan metin ya da kapalı bayrak arkasında açığa çıkan satır var mı? Varsa itme, CEO'ya dön.
+- Bu doğrulama temiz worktree'de mi? (`git worktree add $TMPDIR/<ad> <sha>` → `npm run check`; iş bitince kaldır.)
+- Push sonrası Pages run'ı yeşil mi? (`gh run list`.)
+- Bu yayın için tam oynanış gerekli mi? (Varsayılan hayır.)
 
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
+- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün yönünü Cenk verir; metin onayı ekipte (tüzük).
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
 - Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.

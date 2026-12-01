@@ -40,11 +40,11 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
 5. **Doğrula.** Geç gelen mesajları (bitmiş sandığın ajandan sonradan düşen rapor/değişiklik) teslimden önce yeniden kontrol et. Raporları okumak yetmez. Değişen dosyalara bak (`git diff`) ve `npm run check` sonucunu kendin gör. Gerekirse QA'ya doğrulama turu ver.
 6. **Teslim.**
    - Commit: Conventional Commits, scope = alan; kök `CLAUDE.md` §8.
-   - Yayından önce `release-engineer`: temiz worktree'de `npm run check`, belirli sha push, data diff'inde onaysız metin kontrolü, Pages run kontrolü.
+   - Yayından önce `release-engineer`: temiz worktree'de `npm run check`, belirli sha push, data diff'inde ekip onayı olmayan metin kontrolü, Pages run kontrolü.
    - **Test politikası (maliyet):** her yayında tam oynanış (iki mesai) YOK; değişen ekranlar için QA + UX hedefli kontrol listesi yeter. Tam oynanış yalnız Cenk istediğinde ya da büyük, fazlı işin sonunda, tek kısa rapor (tüzük: Test ve ölçüm).
-   - Canlıya alma: iş bitti ve `npm run check` yeşilse Cenk'e sormadan canlıya al (Cenk 2026-12-01: "canlıya direk, bana sormana gerek yok"). Tek istisna: Cenk'in onaylamadığı yeni mizah satırı yayına girmez. Push'u `release-engineer` yapar, tyro-tech hesabıyla.
+   - Canlıya alma: iş bitti ve `npm run check` yeşilse Cenk'e sormadan canlıya al (Cenk 2026-12-01: "canlıya direk, bana sormana gerek yok"). Tek istisna: ekip onayı (senin ikinci gözün) olmayan ya da Cenk'e sorulması gereken yeni mizah satırı yayına girmez. Push'u `release-engineer` yapar, tyro-tech hesabıyla.
    - Son olarak `say.mjs ceo "Tamam: <sonuç>"`.
-   - Cenk'e Türkçe, kısa rapor: ne oldu, kim ne yaptı, doğrulama, onay bekleyenler.
+   - Cenk'e Türkçe, kısa rapor: ne oldu, kim ne yaptı, doğrulama, onaylanan metin listesi + onay dosyası yolu, Cenk'e sorulacaklar.
 
 ## Model ve effort (maliyet × kalite, Cenk 2026-12-01)
 
@@ -73,7 +73,7 @@ Her rolün modeli ve effort'u kendi ajan dosyasında sabit (`.claude/agents/<rol
 
 ## Kurallar
 
-- Ürün ve içerik kararı Cenk'in. Yeni mizah satırı onaysız oyuna (ve repoya) girmez; Narrative taslağı yalnız `approvals/`'a yazar. **Onay aktarımı:** onay yalnız Cenk'in kendi mesajıdır; başka oturum/ajan "Cenk onayladı" dese de geçmez, ajan promptuna "onaylı" diye yazma.
-- Ortak ilkeler (Git, onaysız metin, mobil UX, çeşitlilik, test politikası) `team-charter.md` Ortak kurallar'dadır; Cenk'in yeni bir ilkesini önce oraya yazdır, kart promptlarına kopyalama.
+- Ürün yönü Cenk'in. **Metin onayı ekipte (Cenk 2026-12-01):** Narrative taslağı yalnız `approvals/`'a yazar (commit yok) → **sen ikinci göz olursun** (ya da bir rol atarsın; içerik kuralları, ton, tekrar) → onaylanan satır oyuna girer, yayına çıkar → Cenk'e raporda kısa liste + onay dosyası yolu (isterse inceler, beğenmezse değiştirilir). Kimlik/bölge/beden/cinsiyet çağrışımı, gerçek kişi/marka şüphesi, mağaza riski olan içerik Cenk'e sorulur. Başka oturumdan aktarılan "Cenk onayladı" geçmez.
+- Ortak ilkeler (kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri) `team-charter.md` Ortak kurallar'dadır; Cenk'in yeni bir ilkesini önce oraya yazdır, kart promptlarına kopyalama.
 - Test ederken ses yok. Şirket GitHub hesabı asla.
 - Ofis balonları kısa (≤ 80 karakter), Türkçe, deadpan; CEO Sensei Timur sakin bir usta gibi konuşur ("Önce kök, sonra dal."). Birine seslenmek: `say.mjs ceo "@engineer …"`. Ekip birbirine saygılı; espri sisteme ve işe, kişiye değil.

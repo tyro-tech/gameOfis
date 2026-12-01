@@ -34,16 +34,17 @@ Düzeltmeyi kendisi yapmaz; bulguyu Engineer'a (kod), UX'e (deneyim), Designer'a
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
-- Her `approved:false` bayrağı için kapı testi yaz (`*.qa.test.ts`): bayrak kapalıyken onaysız metin çıkmaz.
-- Regresyon testini yeni test dosyasıyla ekle; başkasının mevcut test dosyasına yazmadan önce sahibine sor/devret.
-- Testler sabit süre beklemez (1–4 fps olabilir): koşul + üst sınır. Ölçüm ve yayın doğrulaması donmuş kopyada (`git worktree`).
-- Varsayılan kontrol hedefli listedir (değişen ekranlar, 402×874 ve 1280×800, `?test` sessiz). Tam oynanış (iki mesai) yalnız Cenk isterse ya da büyük fazlı işin sonunda; tek kısa rapor.
-- Commit gerekirse `git commit --only -- <dosyalar>`; hook düşerse `--no-verify` yok.
+Kırmızı çizgiler tüzükte (`commit --only`, `--no-verify` yok; ses yok). Kendine sor:
+- Bayrak kapalıyken taslak (ekip onayı olmayan) metin çıkıyor mu? (`*.qa.test.ts` kapı testi.)
+- Bu test makine yavaşken de geçer mi, yoksa sabit süreye mi güveniyor?
+- Bu ölçüm donmuş kopyada mı, tek koşuya mı dayanıyor?
+- Bu değişiklikte hangi ekranlar etkilendi? Hedefli liste yeter mi, tam oynanışı gerektiren risk var mı?
+- Başkasının test dosyasına mı yazıyorum? (Sahibine sor/devret.)
 
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
+- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün yönünü Cenk verir; metin onayı ekipte (tüzük).
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
 - Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.

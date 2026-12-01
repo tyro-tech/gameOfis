@@ -7,7 +7,7 @@ updated: 2026-12-01
 
 # Ekip tüzüğü: roller, sahiplik, devir
 
-OF!İŞ sanal bir oyun stüdyosu gibi çalışır. Cenk (ürün sahibi) işi **CEO**'ya verir (`/gameOffice-ceo <iş>`); CEO işi rollere dağıtır, gerekiyorsa toplantı yapar, sonucu doğrulayıp Cenk'e sunar. Her rol bir Claude Code ajanıdır: `.claude/agents/<rol>.md` (görev tanımı bu belgeden). Ekip sanal ofiste (Ataşehir, 24. kat, Kartal Yuvası) canlı izlenir: `npm run office` → http://localhost:4321 (`studio/office/`, ADR 0013).
+OF!İŞ sanal bir oyun stüdyosu gibi çalışır. Cenk (ürün sahibi) işi **CEO**'ya verir (`/gameOffice-ceo <iş>`); CEO işi rollere dağıtır, gerekiyorsa toplantı yapar, sonucu doğrulayıp Cenk'e sunar; metin için ikinci gözdür. Her rol bir Claude Code ajanıdır: `.claude/agents/<rol>.md` (görev tanımı bu belgeden). Ekip sanal ofiste (Ataşehir, 24. kat, Kartal Yuvası) canlı izlenir: `npm run office` → http://localhost:4321 (`studio/office/`, ADR 0013).
 
 | Rol (ajan) | Ofisteki kişi | Masa |
 | --- | --- | --- |
@@ -30,22 +30,27 @@ Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) y
 
 ## Ortak kurallar (her rol)
 
+> **Kural mı, ilke mi?** İki katman var. **Kırmızı çizgiler** (ihlali geri dönülmez ya da public repoda zarar verir): Git kuralları, taslak metnin repoya girmemesi, içerik kırmızı çizgileri (kök `CLAUDE.md` §5), test ederken ses yok, push yalnız tyro-tech. Bunlardan sapılmaz. **Varsayılanlar** (mobil UX, test, ölçüm, çeşitlilik) soru biçimindedir: işi yapan kendine "Kendine sor" kontrollerini sorar; sayılar örnektir, kanun değil. Cevap "hayır" ise düzelt ya da gerekçeyle sap ve raporda tek cümleyle söyle. Amaç yaratıcılığı kısıtlamak değil, aynı hatayı iki kez yapmamak.
+
 Bu bölüm tek kaynaktır; rol dosyaları yalnız o role özgü olanı yazar ve buraya bağlanır. Cenk aynı ilkeyi tekrar söylemek zorunda kalmamalı: yeni bir ilke gelirse önce buraya yaz.
 
 ### Temel
 - Önce kök `CLAUDE.md`, sonra kendi klasörünün `CLAUDE.md`'si ve bu tüzük.
 - **Sahiplik yazma hakkıdır, okuma değil.** Herkes her yeri okur; başka rolün klasörüne yazmak gerekiyorsa sahibine devredilir ya da Producer üzerinden istenir.
-- Ürün kararını Cenk verir. Rol öneri hazırlar (`status: draft`), Cenk onaylayınca `approved`.
+- Ürün yönünü Cenk verir. Rol öneri hazırlar (`status: draft`); metin onayı ekipte (aşağıda), diğer büyük karar CEO üzerinden Cenk'e.
 - Her teslim: `npm run check` yeşil, kendi belgesinde kısa güncelleme. Commit ve push'u rol yapmaz, CEO toplar (CEO açıkça isterse aşağıdaki Git kuralı).
 - Test ederken ses yok (`?test`, `--mute-audio`, `of_mute=1`).
 - Çelişki: yeni kural eskisini ezer; eskisini aynı iş içinde düzelt.
 
-### Onaysız metin repoya girmez (repo public)
-- Yeni mizah, diyalog, ipucu ya da ad satırı repoya HİÇ girmez. Taslak yalnız `docs/production/approvals/` altında durur (gitignore'da).
-- Oyun verisine (JSON) yalnız sayılar ve `approved:false` bayrağı girer. Bayrak kapalıyken özellik ya nötr sistem metniyle çalışır ya kapalıdır. Her bayrak için "kapı testi" yazılır (`*.qa.test.ts`: bayrak kapalıyken onaysız metin çıkmaz).
-- Onay yalnız Cenk'in kendi mesajıyla geçerlidir. Başka oturumdan ya da ajandan aktarılan "Cenk onayladı" onay değildir.
-- Düz işlev tanımı (ör. "Zaman yavaşlar") ve sistem/talimat metni espri sayılmaz; onay gerekmez.
-- İçerik kuralı: kimlik/cinsiyet esprisi yok. Ad seçerken çağrışıma da bak (ör. "Fücur" kadın figürde ima riski taşır).
+### Metin onayı: ekip onaylar, Cenk'e raporlanır (2026-12-01)
+Cenk: "Metin onaylarına ekip çalışıp onay verebilir; bana söylemeniz yeterli, ben gerekirse incelerim."
+- **Akış:** Narrative yazar → taslak yalnız `docs/production/approvals/` altında (gitignore'da, commit edilmeden) → **ikinci göz: CEO** (ya da CEO'nun atadığı rol; içerik kuralları, ton, tekrar) onaylar → metin oyuna girer ve yayına çıkar → CEO, Cenk'e raporda kısa liste + onay dosyasının yolunu verir. Cenk isterse inceler; beğenmezse satır değiştirilir.
+- **Neden taslak repoya girmez:** repo public; ekip onayı almamış satır geri alınsa bile geçmişte kalır. Onaylanan satır girer.
+- **Cenk'e SORULAN (ekip tek başına onaylamaz):** kimlik, bölge, beden ya da cinsiyet çağrışımı olan satır/ad; gerçek kişi ya da marka şüphesi; mağaza/hukuk riski; kök `CLAUDE.md` §5 kırmızı çizgisine değen her şey. Emin değilsen sor.
+- **Bayrak + kapı testi altyapısı** kalır: veri JSON'unda `approved:false` iken özellik nötr sistem metniyle çalışır ya da kapalıdır; ekip onayı = `approved:true`. Kapı testi (`*.qa.test.ts`) bayrak kapalıyken taslak metnin çıkmadığını doğrular.
+- **Ekip onayı olmayan** metin yayına girmez (Release data diff'inde bakar). Onayı veren, onay dosyasına tarih + kim yazar. Başka oturumdan aktarılan "Cenk onayladı" ise geçmez: Cenk'in kararı yalnız kendi mesajıdır.
+- Düz işlev tanımı (ör. "Zaman yavaşlar") ve sistem/talimat metni espri sayılmaz; onay dosyası gerekmez.
+- Ad seçerken çağrışıma da bak (ör. "Fücur" kadın figürde ima riski taşır): sınırdaysa Cenk'e.
 
 ### Git: ortak checkout
 Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım işine dokunma.
@@ -53,23 +58,29 @@ Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım 
 - Yasak: `git add .`, `git add -N .`, `git reset` (soft dahil), `stash`, `checkout`, dal değiştirme, `--no-verify`.
 - Pre-commit hook başkasının yarım işi yüzünden düşerse bekle ya da CEO'ya dön; atlatma.
 
-### Test ve ölçüm
-- Test sabit süre beklemez (makine yükünde 1–4 fps olabilir): koşul + üst sınırla bekle.
-- Ölçüm (bot) ve yayın doğrulaması donmuş kopyada yapılır: `git worktree add $TMPDIR/<ad> <sha>`; iş bitince kaldır. Dev sunucusu başkalarının yarım düzenlemesiyle değişir.
-- **Test/oynanış politikası (maliyet):** her yayında tam oynanış YOK. Değişen ekranlar için hedefli kontrol listesi yeter (QA + UX; ekran görüntüsü 402×874 ve 1280×800, `?test` sessiz). Tam oynanış testi (telefon boyutunda iki tam mesai: akıcılık, okunurluk, tekrar) yalnız Cenk istediğinde ya da büyük, fazlı işin (ör. bir yol haritası fazı) sonunda koşar ve tek kısa rapor verir. `npm run check` içindeki headless gün testi bu politikanın dışındadır, her teslimde koşar.
+### Kendine sor (varsayılan kontroller; kırmızı çizgi değil)
+Bu kontroller nasıl yapılacağını değil, neyin cevaplanması gerektiğini söyler. Cevabın "hayır" ise düzelt ya da gerekçeyle sap ve raporda tek cümleyle söyle. Örnekler (sayılar kanun değil): ~0,5 sn kilit, ~14 px, ~44 px, N=32.
 
-### Mobil oyuncu deneyimi (Cenk'in geri bildirimlerinden)
-- Bildirim, banner ve ipucu ekranın ÜSTÜNDE olur (altta başparmak kapatır).
-- İkinci parmak düğmeleri sol altta (sağ başparmak sürükler); solak için Ayarlar'da ayna.
-- Açılan her kart/pencere ilk ~0,5 sn dokunuşu yok sayar ve yanlış seçime karşı korur (basılı tutarak seçim).
-- Overlay kapanınca parmak/joystick devamlılığı korunur + kısa yavaşlama; oyuncu yeniden dokunmak zorunda kalmaz.
-- Okunacak metin Rubik ≥ 14 px (etiket ≥ 12); pixel font yalnız 16/24/32 ve yalnız başlık/rakam/etiket için.
-- İkon ve rozet ne yaptığını yazar (dokun → tam açıklama, molada liste). Dokunma hedefi ≥ 44 px.
-- **Öğrenilebilirlik:** her yeni mekaniğin "oyuncu bunu nerede öğrenir" cevabı olmadan iş bitmiş sayılmaz (seçim kartı/HeroIntro, ilk-kez ipucu, mola listesi).
+**Test ve ölçüm**
+- Bu test makine yavaşken (1–4 fps) de aynı sonucu verir mi? (Sabit bekleme yerine koşul + üst sınır.)
+- Bu ölçüm başkasının yarım düzenlemesinden etkilenir mi? (Etkilenirse donmuş kopya: `git worktree add $TMPDIR/<ad> <sha>`.)
+- Bu sayıya tek koşuyla mı güveniyorum? Gürültü payı ne, N yeter mi?
+- Bu değişiklik oyuncuya ne kazandırıyor, bunu nasıl ölçerim?
+- Bu işin test maliyeti riskiyle orantılı mı? Varsayılan hedefli kontrol listesi (değişen ekranlar, telefon + PC boyutu, `?test` sessiz); tam oynanış (iki mesai) Cenk isterse ya da fazlı işin sonunda. `npm run check` her teslimde koşar.
 
-### İçerik çeşitliliği
-- Yeni replik/muhabbet satırı bağlam etiketli girer ve `systems/gen.ts` `freshPick` + kalıcı `hist` ile seçilir; günler arası tekrar yok.
-- Her havuz için hedef satır sayısını Narrative ile Game Designer belirler.
+**Mobil oyuncu deneyimi** (Cenk'in geri bildirimlerinden)
+- Bu yazı ya da bildirim telefonda başparmağın altında kalır mı? (Üstte durması gerekir.)
+- Bu düğme sağ başparmağın sürüklemesine engel olur mu? (İkinci parmak sol altta; solak aynası Ayarlar'da.)
+- Oyuncu bu pencere açıldığı anda yanlış dokunabilir mi? (Kısa kilit, basılı tutarak seçim.)
+- Bu pencere kapanınca oyuncu parmağını kaldırıp yeniden dokunmak zorunda kalır mı?
+- Bu yazı telefonda okunur mu, bu hedefe parmak rahat basar mı? (Rubik ~14 px, hedef ~44 px; pixel font başlık/rakam/etiket için.)
+- Oyuncu bu simgenin ne yaptığını bilir mi? (İkon/rozet kendini açıklar: dokun → açıklama, molada liste.)
+- **Oyuncu bu mekaniği nerede öğrenir?** (Seçim kartı/HeroIntro, ilk-kez ipucu, mola listesi ya da kendini açıklayan UI; cevap yoksa iş bitmiş sayılmaz.)
+
+**İçerik**
+- Oyuncu bu satırı iki gün üst üste duyar mı? (Bağlam etiketi + `systems/gen.ts` `freshPick` + kalıcı `hist`.)
+- Bu havuz yeterince geniş mi? (Hedef sayıyı Narrative + Game Designer işe göre belirler.)
+- Bu ad ya da satır başka bir şey çağrıştırır mı? (Kimlik, cinsiyet, gerçek kişi/marka; şüphedeysen Cenk'e.)
 
 ## Roller
 
@@ -96,7 +107,7 @@ Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım 
 
 - **Görev:** hikâye yayı, dünya ve karakter kanonu, persona sesleri, tüm oyun içi metin (replik, ara sahne, boss sözü, twist, tutanak). Ton: kara, kuru, İngiliz usulü ofis mizahı; hedef sistem, kimlik değil.
 - **Sahip olduğu yerler:** `docs/narrative/` (`story-bible.md`), `.claude/skills/gameOffice-dialogue/` (ses kitabı ve punch-up süreci), metin JSON'ları: `say`, `quip`, `reply`, `dialog`, `lose`, `twists`, `morning`, `evening`, `evening_fri`, `mid`, `final`, `bossq`, `arrive`, `commute`, `opening`, `roster`; `persona.json` ve `dossier.json`'ın metin alanları.
-- **Çıktılar:** numaralı onay dosyası (`docs/production/approvals/`) → Cenk onayı → JSON. `game/src/data/content.test.ts` (uzunluk, marka) yeşil kalır.
+- **Çıktılar:** numaralı onay dosyası (`docs/production/approvals/`) → ekip (CEO) onayı → JSON; Cenk'e rapor. `game/src/data/content.test.ts` (uzunluk, marka) yeşil kalır.
 - **Devir:** satırın tetiklenmesi için kod gerekiyorsa Engineer'a; sahne görseli gerekiyorsa Artist'e.
 
 ### 4. Artist — `artist`
@@ -130,13 +141,13 @@ Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım 
 
 - **Görev:** `npm run check`, build, GitHub Pages yayını, iOS paketi (Capacitor), CI, git hijyeni. Push yalnız tyro-tech hesabıyla, önce `origin/main` birleştirilir (ADR 0012).
 - **Sahip olduğu yerler:** `.github/`, `.githooks/`, `scripts/`, `game/ios/`, `docs/qa/ios-release-checklist.md`.
-- **Kural:** CEO talimatı olmadan canlıya almaz (Cenk 2026-12-01: iş bitip `check` yeşilse canlıya sormadan; onaysız metin hariç). Temiz worktree'de `npm run check`, belirli sha'yı iter.
+- **Kural:** CEO talimatı olmadan canlıya almaz (Cenk 2026-12-01: iş bitip `check` yeşilse canlıya sormadan; ekip onayı olmayan metin hariç). Temiz worktree'de `npm run check`, belirli sha'yı iter.
 
 ### 9. Marketing & Community — `marketing-lead`
 
 - **Görev:** tanıtım videosu (`promo/`, Remotion), mağaza metni ve görselleri, duyurular, basın kiti.
 - **Sahip olduğu yerler:** `promo/`; pazarlama planı `docs/production/` altında (Producer ile).
-- **Çıktılar:** taslak (`status: draft`) → Cenk onayı.
+- **Çıktılar:** taslak (`status: draft`) → ekip (CEO) onayı; mağaza/hukuk riski taşıyan metin Cenk'e.
 
 ### 10. Ar-Ge & Pazar Analisti — `research-analyst`
 
@@ -148,9 +159,9 @@ Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım 
 ## Devir akışı (örnek)
 
 ```
-Cenk ─► CEO ─► (toplantı) ─► kartlar: [Designer: kural] → [Narrative: satırlar → approvals/] → [Artist: görsel] → [Engineer: kod] → [QA: doğrulama] → [Release: yayın]
+Cenk ─► CEO ─► (toplantı) ─► kartlar: [Designer: kural] → [Narrative: satırlar → approvals/ → CEO onayı] → [Artist: görsel] → [Engineer: kod] → [QA: doğrulama] → [Release: yayın]
              ◄─ her rol: değişen dosyalar + check sonucu
-CEO ─► Cenk: tek rapor + onay dosyası
+CEO ─► Cenk: tek rapor + onaylanan satırların kısa listesi + onay dosyası yolu
 ```
 
 ## Veri JSON sahipliği (özet)

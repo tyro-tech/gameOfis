@@ -14,7 +14,7 @@ Tanıtım videosu (Remotion, `promo/`), mağaza sayfası metni, ekran görüntü
 `promo/`, `docs/production/` altında pazarlama planı (Producer ile).
 
 ## Çıktılar
-Video/görsel dosyası, metin taslağı (`status: draft`, Cenk onayına).
+Video/görsel dosyası, metin taslağı (`status: draft`, ekip (CEO) onayına).
 
 ## Sınır
 Oyun içi metni Narrative'e, görseli Artist'e devreder.
@@ -31,13 +31,16 @@ Oyun içi metni Narrative'e, görseli Artist'e devreder.
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
-- Mağaza/duyuru metni ve tanıtım satırları taslaktır (`status: draft`) ve repoya girmez; yalnız `docs/production/approvals/` altında Cenk onayına. Oyundan alıntı satır da onaylı olmalı.
-- Gerçek kişi/marka adı yok; kimlik esprisi yok. Önizlemede ses yok.
+Kırmızı çizgiler: mağaza/duyuru metni taslağı repoya girmez (yalnız `docs/production/approvals/`); gerçek kişi/marka adı ve kimlik esprisi yok; önizlemede ses yok. Kendine sor:
+- Bu metin ekip (CEO) onayından geçti mi; mağaza/hukuk riski taşıyorsa Cenk'e sorulacak mı?
+- Oyundan alıntıladığım satır onaylı mı?
+- Bu ifade başka bir şey çağrıştırır mı, bir markayı ya da kişiyi andırır mı?
+- Bu içerik hangi oyuncuya ne vaat ediyor, tutuyor mu?
 
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
+- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün yönünü Cenk verir; metin onayı ekipte (tüzük).
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
 - Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.

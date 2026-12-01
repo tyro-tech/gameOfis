@@ -7,6 +7,6 @@ Kök `CLAUDE.md` geçerli; bu dosya `docs/` altında belge yazarken ek kuraldır
 - **Front matter şart** (ADR'ler hariç): `title`, `owner` (`producer | game-designer | narrative-designer | artist | engineer | ux-designer | qa-engineer | release-engineer | marketing-lead | research-analyst`), `status` (`living | draft | approved | historical | superseded`), `updated` (YYYY-AA-GG). İçeriği değiştirince `updated`'ı güncelle.
 - **Yeni belge** → `docs/README.md` dizinine bir satır ekle.
 - **Taşıma/yeniden adlandırma** → `git mv`, sonra `git grep` ile eski yolu ara (kod yorumları, JSON `_` alanları, CLAUDE.md'ler, skill/command dosyaları).
-- **Commit edilmeyenler:** `production/approvals/` (Cenk onay kuyruğu), `generated/` (katalog vb. araç çıktısı).
+- **Commit edilmeyenler:** `production/approvals/` (metin onay kuyruğu: ekip onayı, Cenk'e rapor), `generated/` (katalog vb. araç çıktısı).
 - Belgeler Prettier dışında (`*.md`); tabloları elle hizalamak gerekmez.
 - Uzun değil, karar odaklı yaz: ne, neden, açık soru. Tamamlanan plan silinmez, `status: historical` olur.

@@ -32,15 +32,15 @@ Yeni görselin oyuna bağlanmasını Engineer'a devreder.
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
-- Her görseli önizleme PNG ile kendin gözle denetle: yön ve yüz okunurluğu (düşmanlar sağa bakan 3/4 önden), küçük boyutta siluet.
-- Özgün tasarım: film/çizgi roman/marka karakterine benzetme yok; paleti `game/tools/palette.mjs`'ten al.
-- Ad ve metin koyma (etiket, replik): onaysız metin repoya girmez (tüzük); görselde yer tutucu kullanma.
-- Yeni sprite'ın oyunda kullanımı Engineer'a devir; test ederken ses yok.
+Kırmızı çizgiler: görselde ekip onayı olmayan metin/yer tutucu yok; film/çizgi roman/marka karakterine benzetme yok; ses yok. Kendine sor:
+- Bu görsel küçük boyutta ve yön/yüz açısından okunur mu? (Önizleme PNG'yle kendin bak; düşmanlar sağa bakan 3/4 önden.)
+- Bu tasarım başka bir şey çağrıştırır mı? (Paleti `game/tools/palette.mjs`'ten al.)
+- Bu sprite oyunda kim, nerede kullanır? (Engineer'a devir.)
 
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
+- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün yönünü Cenk verir; metin onayı ekipte (tüzük).
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
 - Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.

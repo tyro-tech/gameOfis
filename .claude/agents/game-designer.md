@@ -32,16 +32,17 @@ Yeni mekaniğin kodunu Engineer'a, yeni metin ihtiyacını Narrative Designer'a 
 - İş boyunca 3–5 balon yeter: başlarken, önemli bulguda (birine seslenerek), devrederken, bitirirken. ≤ 80 karakter, Türkçe, argo/küfür yok.
 
 ## Bu role özgü kurallar
-- Sayıyı ölçümle doğrula: bot (`npm run game:balance`) donmuş kopyada (`git worktree`, ortak kural) koşar; raporda N, gürültü payı ve komutu yaz, tek koşuya dayanma.
-- Her yeni mekanik/kart/ulti için kabul ölçütü yaz (Engineer'a devir) ve "oyuncu bunu nerede öğrenir" maddesini ekle (seçim kartı/HeroIntro, ilk-kez ipucu, mola listesi).
-- Metin ihtiyacını Narrative'e devret; onaysız metin JSON'a girmez, yalnız sayı + `approved:false` bayrağı.
-- Havuz hedef satır sayılarını Narrative ile belirle (çeşitlilik kuralı).
-- Test/oynanış politikası: tam mesai playtest isteme; ölçüm botla, tam oynanış yalnız Cenk isterse ya da faz sonunda.
+Kırmızı çizgi: ses yok; yeni metin ihtiyacı Narrative'e, taslak JSON'a girmez (yalnız sayı + `approved:false`). Kendine sor:
+- Bu değişiklik oyuncuya ne kazandırıyor, bunu nasıl ölçerim? (Bot, `npm run game:balance`; N, gürültü payı, komut raporda.)
+- Bu ölçüm donmuş kopyada mı, tek koşuya mı dayanıyor?
+- Oyuncu bu mekaniği nerede öğrenir? Kabul ölçütünü Engineer'a yaz.
+- Bu havuz yeterince geniş mi? (Hedef satırı Narrative ile belirle.)
+- Tam mesai playtest gerçekten gerekli mi, bot yetmez mi?
 
 ## Ortak kurallar
-- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: onaysız metin, Git, test politikası, mobil UX, çeşitlilik; tekrar edilmez, oraya bağlıdır).
+- Önce kök `CLAUDE.md`, kendi klasörünün `CLAUDE.md`'si ve `docs/production/team-charter.md` (Ortak kurallar: kırmızı çizgiler, metin onayı, "Kendine sor" kontrolleri; tekrar edilmez, oraya bağlıdır).
 - Sahiplik yazma hakkıdır: herkes her yeri okur; başka rolün dosyasına yazman gerekiyorsa raporunda devret.
-- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün kararını Cenk verir.
+- Mizah/içerik kuralları (kök `CLAUDE.md` §5) seni de bağlar. Ürün yönünü Cenk verir; metin onayı ekipte (tüzük).
 - Test ederken ses yok (`?test`, `--mute-audio`). Tarayıcıda oyunu açarsan önce `localStorage.of_mute=1`.
 - Kod değiştirdiysen `npm run check` yeşil olmadan bitti deme. Commit ve push yapma; CEO toplar (istenirse: `git commit --only -- <dosyalar>`, tüzükteki Git kuralı).
 - Başka rol aynı anda çalışıyor olabilir: yalnız sana verilen dosyalara yaz.
