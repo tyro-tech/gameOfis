@@ -143,12 +143,22 @@ class AudioEngine {
     writeVol('of_vol_sfx', v);
     this.applyVol();
   }
+  /**
+   * Ayar düzeyi → gerçek kazanç: kare eğrisi (Cenk 2026-12-01: "ses 1. kademede daha az olmalı"). Kulak sesi
+   * logaritmik duyar; doğrusal 0,2 hâlâ yüksek geliyordu. 1. kademe 0,04 (≈ −28 dB), 3. kademe 0,36, 5. kademe 1.
+   */
+  private get musG() {
+    return this.musicVol ** 2;
+  }
+  private get sfxG() {
+    return this.sfxVol ** 2;
+  }
   /** Kanal kazançlarını ve çalan dosyalı müziği ayara getir. */
   private applyVol() {
-    if (this.musBus) this.musBus.gain.value = this.musicVol;
-    if (this.sfxBus) this.sfxBus.gain.value = this.sfxVol;
+    if (this.musBus) this.musBus.gain.value = this.musG;
+    if (this.sfxBus) this.sfxBus.gain.value = this.sfxG;
     if (this.track)
-      (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * this.musQ * this.musicVol);
+      (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * this.musQ * this.musG);
   }
 
   get muted(): boolean {
@@ -325,7 +335,7 @@ class AudioEngine {
     if (this.has(n)) {
       // puan toplarken perde art arda yükselir (osilatör sesindeki gibi)
       this.game!.sound.play(`au_${n}`, {
-        volume: (VOL[n] ?? 0.5) * this.sfxVol,
+        volume: (VOL[n] ?? 0.5) * this.sfxG,
         detune: (n === 'pick' ? this.pc * 70 : 0) + cents,
       });
       return;
@@ -467,7 +477,7 @@ class AudioEngine {
     } else if (this.track.snd.isPaused) this.track.snd.resume();
     else if (!this.track.snd.isPlaying) this.track.snd.play();
     this.musQ = q;
-    (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * q * this.musicVol);
+    (this.track.snd as Phaser.Sound.WebAudioSound).setVolume(MUSIC_VOL * q * this.musG);
     this.played.note = (this.played.note ?? 0) + 1;
   }
   /**
