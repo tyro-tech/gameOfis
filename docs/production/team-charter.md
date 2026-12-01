@@ -42,6 +42,7 @@ Bu bölüm tek kaynaktır; rol dosyaları yalnız o role özgü olanı yazar ve 
 - Ürün yönünü Cenk verir. Rol öneri hazırlar (`status: draft`); metin onayı ekipte (aşağıda), diğer büyük karar CEO üzerinden Cenk'e.
 - Her teslim: `npm run check` yeşil, kendi belgesinde kısa güncelleme. Commit ve push'u rol yapmaz, CEO toplar (CEO açıkça isterse aşağıdaki Git kuralı).
 - Test ederken ses yok (`?test`, `--mute-audio`, `of_mute=1`).
+- **Ayrı masa:** aynı anda birden çok rol kod/asset yazıyorsa her biri kendi git worktree'sinde, kendi dalında çalışır; dalı CEO sırayla birleştirir. Birinin yarım işi başkasının check'ini düşürmez. Ayrıntı: `/gameOffice-ceo` → Dağıt.
 - Çelişki: yeni kural eskisini ezer; eskisini aynı iş içinde düzelt.
 
 ### Metin onayı: ekip onaylar, Cenk'e raporlanır (2026-12-01)

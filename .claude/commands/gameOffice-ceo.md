@@ -35,6 +35,11 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
 4. **Dağıt.**
    - Her görevi kendi rolüne Agent ile ver: `subagent_type` = rol, `description` = kart başlığı. Prompt'ta kart id'si (`T1`), bağlam, dosyalar, bitti tanımı, toplantı kararı olsun.
    - **Paralel ajanlarda dosya sınırı:** her karta yazabileceği dosyaları açıkça yaz; `GameScene`/`UIScene` gibi sıcak dosyaya aynı anda tek engineer. Ortak checkout'ta commit `git commit --only -- <dosyalar>` (tüzük: Git kuralı); `git add .`, reset, stash, checkout, `--no-verify` yok.
+   - **Ayrı masa (worktree):** aynı anda iki ya da daha çok ajan **kod veya asset** yazacaksa (engineer, artist; game/ altına yazan herkes) her birini `isolation: "worktree"` ile çağır. Yarım iş başkasının pre-commit'ini ve check'ini düşürmez. Kurallar:
+     - Prompt'a ekle: "Worktree'de çalışıyorsun. İlk iş `ln -s <repo kökü>/node_modules node_modules`; bitince kendi dalına commit et, `npm run check` yeşil olsun, dal adını raporla. Push yok."
+     - Dönen dalları **sırayla** sen birleştir (`git merge --no-ff <dal>`); çakışma çıkarsa ilgili ajana geri ver, kendin çözme. Her birleştirmeden sonra `npm run check`.
+     - Tek ajanlık iş, yalnız `docs/` ya da `approvals/` yazan iş ve toplantı görüşü ortak checkout'ta kalır (tören gereksiz).
+     - Birleşen dalı ve worktree'yi sil (`git worktree remove`, `git branch -d`).
    - Aynı dosyaya yazmayan işler **paralel**, birbirine bağlı işler **sıralı** (önce QA yeniden üretir → Engineer düzeltir → QA doğrular).
    - Kart durumu: `task start T1` / `task done T1`. Ajanlar da kendileri günceller.
 5. **Doğrula.** Geç gelen mesajları (bitmiş sandığın ajandan sonradan düşen rapor/değişiklik) teslimden önce yeniden kontrol et. Raporları okumak yetmez. Değişen dosyalara bak (`git diff`) ve `npm run check` sonucunu kendin gör. Gerekirse QA'ya doğrulama turu ver.
