@@ -23,7 +23,7 @@ Kuruluğun üstüne yerel internet dilinin **yapısını** ekle; tek tek meme ve
 | Kalıp | Nasıl kullanılır | Oyundan örnek |
 |---|---|---|
 | **"kimse: / ben:"** (istenmeyen tepki) | Kimsenin sormadığı bir şeye aşırı tepki; balonda tek satıra sıkıştır | "Kimse sormadı. Ben: 'Yetkinliğim var.'" |
-| **"POV:" / durum anlatımı** | Oyuncuyu sahnenin içine koy; ara sahne ve banner'da | "POV: 17:59, laptop kapalı, müdür kapıda." |
+| **"Durum:" (POV kalıbı)** | Oyuncuyu sahnenin içine koy; ara sahne ve banner'da ("POV" yazılmaz) | "Durum: 17:59, laptop kapalı, müdür kapıda." |
 | **Abartı ile kuruluk çarpışması** | Felaketi küçümse, önemsizi büyüt (Türk sosyal medyası abartır; biz ters çeviririz) | "Ölüyorum şu an. Mecaz değil." |
 | **Kendini ifşa / itiraf** ("itiraf ediyorum…", "benim de bir…") | Personanın küçük, utanç verici gerçeği | "İtiraf: toplantıda sessize alınmayı bekledim." |
 | **Yeni korkum / yeni hedefim** | Absürt güncel kaygı | "Yeni korkum: 'kısa bir şey.'" |
@@ -41,7 +41,11 @@ Kurallar:
 
 - Balon **≤ 40 karakter** (sert sınır 42), ara sahne paneli **≤ 90 karakter**, en çok 2 cümle.
 - Süre koddan gelir: `readTime` = 1,2 + 0,3 × kelime (1,8–4 sn). Kısa satır ekranda kısa kalır.
-- **Herkes anlar mı?** (Cenk, 2026-12-02) Satırı muhasebedeki çalışan da anlamalı. IT/İngilizce jargonu herkesin ofis diline çevir: deploy → canlıya çıkış / güncelleme, prod → canlı sistem, legacy → eski kod / eski sistem, ticket → talep / iş kaydı, root cause → asıl sebep, log → kayıt, rollback → geri dönüş, hotfix → acil yama; "POV" gibi İngilizce kalıp adı yerine "Durum:". Jargon yalnız persona sesine şartsa (İbo, Erhan) **ve** bağlamdan anlaşılıyorsa kalır, satır başına en çok bir terim. Herkesin bildikleri serbest: CC, story, FW/RE, network (Serkan).
+- **Herkes anlar mı?** (Cenk, 2026-12-02) Satırı muhasebedeki çalışan da anlamalı. Ölçü: plazada her masada konuşulan mı, yalnız IT odasında mı?
+  - **Ofis İngilizcesi serbest** (Türk plazasının gündelik dili, çevirme): ticket, deadline, meeting/toplantı, mail, CC, FW/RE, onay, rapor, KPI, brief, call, story, network, feedback, target, sunum, excel, update, task.
+  - **Ağır teknik IT jargonu çevrilir** ya da bağlamdan anlaşılmıyorsa satırdan çıkar: prod → canlı sistem, staging → test ortamı, PR / merge / commit → kod / değişiklik, root cause → asıl sebep, log → kayıt, rollback → geri alma, hotfix → acil yama, SLA → deadline, uptime → ayakta kalma, legacy → eski kod, deploy → canlıya çıkış / güncelleme.
+  - Persona sesi (İbo, Erhan) biraz teknik kalabilir: satır başına en çok bir terim **ve** espri terimi bilmeden de anlaşılmalı (terim süs, vuruş değil).
+  - "POV:" yerine "Durum:" (sosyal medya terimi, herkes bilmez).
 
 ## 3. Persona ses kitabı
 
@@ -83,7 +87,7 @@ Kurallar:
 | "Sen benim kim olduğumu biliyor musun?" | torpilli + kahraman cevapları |
 | "Kesin bilgi, yayalım!", "adamın dibi", "ne iş olsa yaparım abi" | wa, yalaka, Serkan |
 | Sözlük: "spoiler:", "edit:", "(bkz: …)" | mail, Hale |
-| Sosyal medya: "POV:", "kimse:/ben:", "unpopular opinion", "red flag", "main character", "NPC", "glow-up", "unboxing" | Pınar, Hale, Nuri |
+| Sosyal medya: "Durum:" (POV), "kimse:/ben:", "unpopular opinion", "red flag", "main character", "NPC", "glow-up", "unboxing" | Pınar, Hale, Nuri |
 | Plaza e-postası: "son mailimde belirttiğim üzere", "nazik bir hatırlatma", "buna sonra döneriz", "dışarıda konuşalım", "bant genişliğim yok", "alçak dallı meyve" | Hüseyin, zombi, z_müdür, z_direktör |
 | Atasözü kırma: "Söz uçar, yazı kalır", "Sakla samanı…", "Bin bilsen de…", "Acele işe şeytan karışır", "Damlaya damlaya göl olur" | Hüseyin, Mahmut, Serkan, Timur |
 
