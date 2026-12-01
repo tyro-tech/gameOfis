@@ -12,7 +12,7 @@ import { goMorning, toTitle } from '../systems/flow';
 import { EVO_LV } from '../systems/progression';
 import { iconImage } from '../ui/icons';
 import { frame, vignetteTexture } from '../ui/frames';
-import { onConfirm } from '../ui/keys';
+import { focusScope, focusable, onConfirm } from '../ui/keys';
 
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -381,6 +381,9 @@ export class UIScene extends Phaser.Scene {
           ? '#ff5d73'
           : COL.ink,
     );
+    // balonlar/boss okları kameranın BU karedeki konumuyla çizilsin: worldView normalde render'da güncellenir, burada
+    // bir kare eski kalıyordu ve balon yürürken kahramana göre titriyordu (Cenk 2026-12-01). lerp 1: ikinci çağrı aynı sonuç.
+    this.g.cameras.main.preRender();
     this.drawOverlay();
     this.drawBossUi();
     this.updateHud();
@@ -761,8 +764,9 @@ export class UIScene extends Phaser.Scene {
               : b.style === 'boss'
                 ? parseInt((b.color ?? '#ff5d73').slice(1), 16)
                 : 0xf7f4ea;
-      const x = Math.round((b.e.x - wv.x) * z),
-        yHead = Math.round((b.e.y - b.top - wv.y) * z) - 8;
+      // sprite'lar tam dünya pikselinde çizilir (GameScene.render Math.round); balon da aynı yuvarlamayla
+      const x = Math.round((Math.round(b.e.x) - wv.x) * z),
+        yHead = Math.round((Math.round(b.e.y) - b.top - wv.y) * z) - 8;
       // HUD'un altında kalan düşman lafını gösterme (üst üste binip saati/HUD'u kapatıyordu);
       // kahraman, boss ve Murat Bey her zaman görünür, HUD'un hemen altına iner
       if (b.style === 'enemy' && yHead - 20 < this.hudBottom) {
@@ -1179,6 +1183,7 @@ export class UIScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setDepth(20);
     this.cards = c;
     c.add(this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.88).setOrigin(0).setInteractive());
+    focusScope(this, c, undefined, true); // PC: oklar yalnız kartlarda gezer, ilk kart odaklı
     // başlık HUD şeridinin altında; unvan değiştiyse altında "Yeni unvan" satırı (kart açıkken bildirim görünmez)
     const ty = Math.max(H * 0.2, this.hudBottom + 44),
       newTitle = this.g.title !== this.shownTitle;
@@ -1266,6 +1271,14 @@ export class UIScene extends Phaser.Scene {
       bg.setInteractive({ useHandCursor: true }).on('pointerup', () => {
         this.g.choose(o);
       });
+      // PC: oklarla gez, Enter ile seç; odaklı kart hafif öne çıkar
+      focusable(this, bg, () => this.g.choose(o), {
+        box: bg,
+        onFocus: () => {
+          for (const x of c.list) if (x instanceof Phaser.GameObjects.Container && x !== card) x.setScale(1);
+          card.setScale(1.03);
+        },
+      });
       c.add(card);
     });
     // PC: 1 / 2 / 3 ile kart seç
@@ -1293,6 +1306,7 @@ export class UIScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.g.reroll());
       c.add(rb);
+      focusable(this, rb, () => this.g.reroll());
       // emoji yerine pixel ikon (ui/icons.ts reroll)
       c.add(iconImage(this, 'reroll', rb.x - rb.width / 2 - 14, rb.y, 18, ''));
     }
@@ -1501,7 +1515,9 @@ export class UIScene extends Phaser.Scene {
     c.add(frame(this, 0, top + bh / 2, cw, bh, 'paper')); // pixel kâğıt (ui/frames.ts)
     for (const o of parts) o.setY(o.y + top);
     c.add(parts);
-    c.add(button(this, 0, top + bh - 96, inner, 48, 'DEVAM ET', () => this.g.resume()));
+    const devam = button(this, 0, top + bh - 96, inner, 48, 'DEVAM ET', () => this.g.resume());
+    c.add(devam);
+    focusScope(this, c, devam);
     const menu = button(this, 0, top + bh - 40, inner, 40, 'Ana menü', () => toTitle(this), false);
     c.add(menu);
   }
@@ -1519,6 +1535,7 @@ export class UIScene extends Phaser.Scene {
         .setOrigin(0)
         .setInteractive(),
     );
+    focusScope(this, c);
     const ink = COL.paperInk,
       parts: Phaser.GameObjects.GameObject[] = [];
     let y = 18;

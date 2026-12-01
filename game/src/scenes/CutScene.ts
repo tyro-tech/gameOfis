@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { onBack } from '../ui/keys';
 import { DPR, uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../../../shared/cutscenes.js';
@@ -119,6 +120,7 @@ export class CutScene extends Phaser.Scene {
       .setOrigin(1, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.end());
+    onBack(this, () => this.end()); // PC: Esc ile geç
     this.showPanel();
   }
 

@@ -1,5 +1,5 @@
 import { frame, pressable } from './frames';
-import { confirmable } from './keys';
+import { confirmable, focusable } from './keys';
 
 export const COL = {
   bg: 0x29233a,
@@ -67,5 +67,6 @@ export function button(
   bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
   pressable(c, bg);
   if (primary) confirmable(scene, c, onTap); // PC: Enter / Space (ui/keys.ts)
+  focusable(scene, bg, onTap, { box: c, id: `btn:${label}` }); // PC: oklarla gezilir
   return c;
 }

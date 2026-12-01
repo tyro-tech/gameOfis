@@ -71,6 +71,21 @@ export class ScrollArea {
     this.set(this.y);
     this.paintFades();
   }
+  /** PC: Yukarı/Aşağı, PageUp/PageDown, Home/End kaydırır (dikey odak gezinmesi bu sahnede kapanır, ui/keys.ts). */
+  bindKeys() {
+    const kb = this.scene.input.keyboard;
+    if (!kb) return this;
+    this.scene.data.set('scrollKeys', true);
+    const h = (e: KeyboardEvent) => {
+      const step = { ArrowDown: 48, ArrowUp: -48, PageDown: this.h * 0.85, PageUp: -this.h * 0.85 }[e.key];
+      if (step) this.set(this.y + step);
+      else if (e.key === 'Home') this.set(0);
+      else if (e.key === 'End') this.set(this.max);
+    };
+    kb.on('keydown', h);
+    this.scene.events.once('shutdown', () => kb.off('keydown', h));
+    return this;
+  }
   get scrollable() {
     return this.max > 0;
   }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { focusable, onBack } from '../ui/keys';
 import { iconImage } from '../ui/icons';
 import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
@@ -76,9 +77,9 @@ export class ShopScene extends Phaser.Scene {
     for (const o of this.children.list.slice(n0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
     this.render(); // kaydırmadan sonra: satır yüksekliği gerçek konuma göre hesaplansın
-    button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', () =>
-      this.weekend ? goMorning(this, this.persona) : toTitle(this),
-    );
+    const close = () => (this.weekend ? goMorning(this, this.persona) : toTitle(this));
+    button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', close);
+    onBack(this, close); // PC: Esc
   }
 
   /** 23 "dakika"/sn: Cumartesi 11:20'den Pazar 18:00'e. */
@@ -158,6 +159,8 @@ export class ShopScene extends Phaser.Scene {
         }).on('pointerup', () => {
           if (Save.buy(id)) this.render();
         });
+      // PC: oklarla gez, Enter ile al (satın alınca satırlar yeniden çizilir; aynı id odağı geri alır)
+      if (can) focusable(this, bb, () => Save.buy(id) && this.render(), { id: `shop:${id}` });
       this.rows.add([bg, ic, nm, ds, lvl, bb, bt]);
       y += RH;
     }

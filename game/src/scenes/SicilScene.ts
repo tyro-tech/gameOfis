@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { onBack } from '../ui/keys';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { BOSSC, ED, PERKS, PERSONA, ROSTER, careerTitle, type AnyPersonaId, type PersonaId } from '../data';
@@ -233,5 +234,7 @@ export class SicilScene extends Phaser.Scene {
 
     // geri
     button(this, W / 2, H - sa.bottom - 36, cw, 46, '‹ Geri', () => this.scene.start('Title'), false);
+    area.bindKeys(); // PC: oklarla kaydır
+    onBack(this, () => this.scene.start('Title')); // PC: Esc
   }
 }

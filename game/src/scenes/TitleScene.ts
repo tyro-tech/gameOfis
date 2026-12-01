@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { focusable, horizontalFallback } from '../ui/keys';
 import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
@@ -591,8 +592,8 @@ export class TitleScene extends Phaser.Scene {
       }
       goTo(snapTarget(this.cur, N, dx, vx, STEP));
     });
-    this.input.keyboard?.on('keydown-LEFT', () => goTo(this.cur - 1));
-    this.input.keyboard?.on('keydown-RIGHT', () => goTo(this.cur + 1));
+    // PC: Sol/Sağ karakter değiştirir (odak aynı satırda bir öğedeyse önce o satırda gezer); Yukarı/Aşağı düğmeler
+    horizontalFallback(this, (d) => goTo(this.cur + d));
 
     // --- canlı sahne: yalnız ortadaki sayfa çizilir (~15 fps); komşular soluk, uzaktakiler gizli ---
     let acc = 0;
@@ -688,11 +689,13 @@ export class TitleScene extends Phaser.Scene {
           color: COL.muted,
         })
         .setOrigin(0.5);
-      bg.on('pointerup', () => {
+      const pick = () => {
         MetaSettings.quick = quick;
         Haptic.select();
         paint();
-      });
+      };
+      bg.on('pointerup', pick);
+      focusable(this, bg, pick, { id: `pace:${quick}` });
       c.add([bg, t]);
       return { quick, bg, t };
     });
