@@ -42,6 +42,16 @@
       "dept": "Tasarım & Hikâye"
     },
     {
+      "id": "research-analyst",
+      "title": "Ar-Ge & Pazar Analisti",
+      "name": "Kurumsal Hüseyin",
+      "sprite": "huseyin",
+      "color": "#9fe8ff",
+      "seat": "research",
+      "about": "Türdeki başarılı ve yeni oyunları, oyuncu yorumlarını ve pazar sinyallerini araştırır; fikirleri kanıtıyla rapor edip sunar. Kod ve metin yazmaz.",
+      "dept": "Ar-Ge"
+    },
+    {
       "id": "artist",
       "title": "Pixel Artist",
       "name": "Neyse Hale",

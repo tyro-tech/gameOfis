@@ -69,6 +69,7 @@ The Game/
 | Ne yazıyorsun | Nereye |
 | --- | --- |
 | Mekanik, sistem, denge, ekonomi, ilerleme | `docs/design/` (+ sayılar `game/src/data/*.json`) |
+| Ar-Ge: rakip oyun analizi, fikir raporları | `docs/design/research/` |
 | Hikâye, karakter, dünya, ton, replik kuralları | `docs/narrative/` (+ satırlar `game/src/data/*.json`, ses kitabı `.claude/skills/gameOffice-dialogue/`) |
 | Görsel stil, sprite kuralları, artist işi | `docs/art/` |
 | Ekran akışı, menü, HUD, onboarding, playtest bulguları | `docs/ux/` (playtest: `docs/ux/playtests/`) |
@@ -90,7 +91,7 @@ The Game/
 - **Sürümlü planlar:** `konu-vN.md` (`content-plan-v3.md`).
 - **Kod:** TS modülleri `camelCase.ts` ya da `kebab-case.ts` (mevcut dosyalar korunur, yeni dosyalarda klasördeki komşuya uy); Phaser sahneleri `PascalCaseScene.ts`; testler yanında `*.test.ts`. Veri JSON adları prototip tablolarından gelir (`wd.json`, `ed.json`…); yeni veri dosyaları açık İngilizce ad alır (`dossier.json`, `opening.json`).
 - **Atlas kareleri:** `<karakter>_<anim>_<i>` / `<sprite>_<i>` (artist çizimleri aynı adla gelir).
-- **Claude komut ve skill'leri:** `.claude/commands/gameOffice-<english-verb>.md`, `.claude/skills/gameOffice-<english-noun>/SKILL.md`. `gameOffice-` öneki projeye ait komutları gruplar. Ajan tanımları: `.claude/agents/<role>.md` (`producer`, `game-designer`, `narrative-designer`, `artist`, `engineer`, `ux-designer`, `qa-engineer`, `release-engineer`, `marketing-lead`); CEO = ana oturum, `/gameOffice-ceo`.
+- **Claude komut ve skill'leri:** `.claude/commands/gameOffice-<english-verb>.md`, `.claude/skills/gameOffice-<english-noun>/SKILL.md`. `gameOffice-` öneki projeye ait komutları gruplar. Ajan tanımları: `.claude/agents/<role>.md` (`producer`, `game-designer`, `narrative-designer`, `artist`, `engineer`, `ux-designer`, `qa-engineer`, `release-engineer`, `marketing-lead`, `research-analyst`); CEO = ana oturum, `/gameOffice-ceo`.
 - **promo/:** Remotion bileşenleri `PascalCase.tsx`, yardımcılar `src/lib/` altında.
 - **npm script'leri:** `alan:eylem` (`game:build`, `proto:test`); İngilizce.
 
@@ -101,7 +102,7 @@ The Game/
 ```yaml
 ---
 title: Kısa başlık
-owner: game-designer   # producer | game-designer | narrative-designer | artist | engineer | ux-designer | qa-engineer | release-engineer | marketing-lead
+owner: game-designer   # producer | game-designer | narrative-designer | artist | engineer | ux-designer | qa-engineer | release-engineer | marketing-lead | research-analyst
 status: living         # living | draft | approved | historical | superseded
 updated: 2026-12-01
 ---

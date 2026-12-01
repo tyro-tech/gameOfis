@@ -15,6 +15,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [gdd.md](design/gdd.md) | Game Design Document (canlı sürüm: Claude Docs) | game-designer | living |
 | [dynamic-variety.md](design/dynamic-variety.md) | Her gün, her karakter farklı: olasılık katmanları | game-designer | approved |
 | [content-plan-v3.md](design/content-plan-v3.md) | İçerik ve denge planı v3; mizah anayasası §1–2 | game-designer | approved |
+| [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
 | **Sanat** — `art/` | | | |

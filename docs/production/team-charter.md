@@ -21,9 +21,10 @@ OF!İŞ sanal bir oyun stüdyosu gibi çalışır. Cenk (ürün sahibi) işi **C
 | `qa-engineer` | Hallederiz Serkan | QA |
 | `release-engineer` | EYT Mahmut | Mühendislik |
 | `marketing-lead` | Don Juan Nuri | Pazarlama |
+| `research-analyst` | Kurumsal Hüseyin | Ar-Ge |
 | (NPC) | Murat Bey | çay ocağı |
 
-Model ve effort rol dosyalarında sabit (Opus high: CEO, engineer, narrative; Opus medium: artist, game-designer; Sonnet high: qa, ux; Sonnet medium: producer, marketing, release; Explore aramaları Haiku high). Kurallar: `/gameOffice-ceo` → "Model ve effort".
+Model ve effort rol dosyalarında sabit (Opus high: CEO, engineer, narrative; Opus medium: artist, game-designer, research-analyst; Sonnet high: qa, ux; Sonnet medium: producer, marketing, release; Explore aramaları Haiku high). Kurallar: `/gameOffice-ceo` → "Model ve effort".
 
 Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) yapar, Producer plan yazar.
 
@@ -102,6 +103,13 @@ Alt ajanlar başka ajan çağıramaz; bu yüzden dağıtımı CEO (ana oturum) y
 - **Görev:** tanıtım videosu (`promo/`, Remotion), mağaza metni ve görselleri, duyurular, basın kiti.
 - **Sahip olduğu yerler:** `promo/`; pazarlama planı `docs/production/` altında (Producer ile).
 - **Çıktılar:** taslak (`status: draft`) → Cenk onayı.
+
+### 10. Ar-Ge & Pazar Analisti — `research-analyst`
+
+- **Görev:** türdeki (survivors-like, roguelite; mobil ve PC) başarılı ve yeni oyunları, oyuncu yorumlarını, geliştirici konuşmalarını ve pazar sinyallerini inceleyip OF!İŞ'e uyacak fikirleri kanıtıyla bulmak ve önceliklendirmek.
+- **Sahip olduğu yerler:** `docs/design/research/`.
+- **Çıktılar:** rapor `docs/design/research/YYYY-MM-DD-konu.md` (`status: draft`): özet, fikir kartları (kaynak, neden tuttu, OF!İŞ uyarlaması, maliyet, risk, öncelik, ölçüm), yapmayalım listesi, açık sorular.
+- **Devir:** Cenk'in seçtiği fikirler → CEO kartlara böler → Game Designer tasarlar. Ar-Ge kod, sayı ya da oyun metni yazmaz; rakip oyunun adı/karakteri/sanatı kopyalanmaz.
 
 ## Devir akışı (örnek)
 

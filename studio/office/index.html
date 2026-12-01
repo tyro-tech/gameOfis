@@ -183,7 +183,7 @@
       /* ---------- ekip kartları: kim ne yapıyor ---------- */
       #team {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 6px;
       }
       .mem {
@@ -842,7 +842,8 @@
           door: 184,
           color: '#8fb8ff',
         },
-        { id: 'design', label: 'TASARIM & HİKÂYE', x0: 200, x1: 372, y0: 42, y1: 124, color: '#5be0a3' },
+        { id: 'design', label: 'TASARIM & HİKÂYE', x0: 200, x1: 312, y0: 42, y1: 124, color: '#5be0a3' },
+        { id: 'research', label: 'AR-GE', x0: 316, x1: 372, y0: 42, y1: 124, color: '#9fe8ff' },
         {
           id: 'meet',
           label: 'TOPLANTI',
@@ -873,8 +874,9 @@
       const SEATS = {
         ceo: { x: 54, y: 96 },
         producer: { x: 152, y: 96 },
-        design1: { x: 250, y: 96 },
-        design2: { x: 322, y: 96 },
+        design1: { x: 232, y: 96 },
+        design2: { x: 284, y: 96 },
+        research: { x: 344, y: 96 },
         eng1: { x: 66, y: 206 },
         eng2: { x: 124, y: 206 },
         art1: { x: 190, y: 206 },
@@ -1123,16 +1125,23 @@
         box(114, 112, 6, 5, '#2f3448');
         box(128, 112, 6, 5, '#2f3448');
         // ---- Tasarım & Hikâye ----
-        box(290, 50, 40, 22, '#f4f0e6', '#ffffff'); // beyaz tahta
-        r(293, 54, 14, 1, '#ff5d73');
-        r(293, 58, 22, 1, '#2f6bff');
-        r(293, 62, 10, 1, '#5be0a3');
-        r(310, 56, 12, 10, '#ffd84d');
-        r(320, 52, 6, 6, '#f2a7ff');
-        r(310, 72, 2, 6, '#8a919d');
-        r(318, 72, 2, 6, '#8a919d');
-        box(346, 102, 16, 12, '#5be0a3', '#8af0c0'); // puf
-        r(348, 112, 12, 2, '#3a9a70');
+        box(250, 48, 30, 18, '#f4f0e6', '#ffffff'); // beyaz tahta
+        r(253, 52, 12, 1, '#ff5d73');
+        r(253, 56, 18, 1, '#2f6bff');
+        r(253, 60, 8, 1, '#5be0a3');
+        r(268, 53, 9, 8, '#ffd84d');
+        r(256, 66, 2, 6, '#8a919d');
+        r(272, 66, 2, 6, '#8a919d');
+        // ---- Ar-Ge: rapor klasörleri rafı, küre, rapor yığını ----
+        box(319, 50, 12, 26, '#5a3e2a', '#7a563a');
+        for (let i = 0; i < 4; i++) r(320 + i * 3, 52, 2, 9, ['#9fe8ff', '#ffd84d', '#ff8fc2', '#5be0a3'][i]);
+        for (let i = 0; i < 4; i++) r(320 + i * 3, 64, 2, 9, ['#8fb8ff', '#f4f0e6', '#9fe8ff', '#ffa24d'][i]);
+        r(362, 108, 1, 8, '#8a919d'); // küre ayağı
+        box(358, 100, 9, 8, '#2f6bff', '#6fc2ff');
+        r(360, 102, 3, 2, '#5be0a3');
+        r(357, 116, 11, 2, '#5a3e2a');
+        box(322, 110, 12, 4, '#f4f0e6'); // rapor yığını
+        box(323, 106, 10, 3, '#e9e3d6');
         // ---- Mühendislik ----
         box(30, 236, 26, 14, '#5c6270', '#8a919d'); // kablo dolabı
         r(32, 240, 22, 1, OL);
@@ -1466,7 +1475,7 @@
         const pr = e.prompt || '';
         if (
           (!pr.startsWith('<') && /gameOffice-ceo|CEO'su Sensei Timur/.test(pr)) ||
-          (e.tool === 'Bash' && /gameOffice-ceo|say\.mjs['"]? (ceo|task|meeting)/.test(e.cmd || ''))
+          (e.tool === 'Bash' && /say\.mjs['"]? (ceo|task|meeting)/.test(e.cmd || ''))
         ) {
           ceoSess.add(e.session);
           showCeoPlan(e.session);
@@ -1900,6 +1909,13 @@
       const BREAK_LINES = ['Bir çay alayım.', 'Beş dakika.', 'Gözüm ekrandan yandı.', 'Murat Bey, iki çay.'];
       // boştakiler arası sohbet (iki satır: soran, cevaplayan). İş yokken ofis yaşasın; espri işe, kişiye değil.
       const BANTER = [
+        [
+          'research-analyst',
+          'game-designer',
+          "Bedo, bilginize: Brotato'da run 20 dakika.",
+          'Bizde 5 dakika. Verim %400. Rica ederim.',
+        ],
+        ['ceo', 'research-analyst', 'Hüseyin, rapor ne durumda?', 'Slayt 3 hazır hocam. Kanıtlı.'],
         [
           'engineer',
           'release-engineer',

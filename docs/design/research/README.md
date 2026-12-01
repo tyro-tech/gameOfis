@@ -1,0 +1,15 @@
+---
+title: Ar-Ge raporları
+owner: research-analyst
+status: living
+updated: 2026-12-01
+---
+
+# Ar-Ge raporları
+
+Türdeki başarılı ve yeni oyunlardan OF!İŞ'e fikirler. Raporları Ar-Ge & Pazar Analisti (Kurumsal Hüseyin, `.claude/agents/research-analyst.md`) yazar; Cenk seçer, CEO seçilen fikirleri kartlara böler.
+
+Ad: `YYYY-MM-DD-konu.md`, `status: draft` → Cenk inceleyince `approved` (seçilenler işaretli) ya da `historical`.
+
+| Rapor | Konu | Durum |
+| --- | --- | --- |

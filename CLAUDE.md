@@ -14,7 +14,7 @@ Tam harita, "nereye ne gider" tablosu ve adlandırma kuralları: **`docs/repo-st
 ```
 The Game/
 ├─ CLAUDE.md · README.md · package.json (npm workspace: game/)
-├─ .claude/        settings.json (+ ofis hook'ları), launch.json, agents/ (ekip: 9 rol), commands/ (/gameOffice-ceo · -check · -export · -port · -line), skills/gameOffice-dialogue/
+├─ .claude/        settings.json (+ ofis hook'ları), launch.json, agents/ (ekip: 10 rol), commands/ (/gameOffice-ceo · -check · -export · -port · -line), skills/gameOffice-dialogue/
 ├─ .github/        workflows/pages.yml (main → GitHub Pages)      .githooks/  pre-commit
 ├─ scripts/        repo geneli araçlar (legacy prototip test koşucusu)
 ├─ game/           ÜRETİM OYUNU, tek kaynak: Phaser 3.90 + Vite 5 + TS 5 + Capacitor (kendi CLAUDE.md'si)
@@ -38,7 +38,7 @@ The Game/
 
 **Adlandırma özeti:** dosya/klasör adları İngilizce kebab-case; içerik, kod yorumu ve oyun metni Türkçe. ADR `NNNN-kebab-case.md`, tarihli belge `YYYY-MM-DD-konu.md`, Phaser sahnesi `PascalCaseScene.ts`. `docs/` belgeleri front matter ile başlar (`title`, `owner`, `status`, `updated`).
 
-**Roller (sanal stüdyo):** Cenk işi CEO'ya verir: `/gameOffice-ceo <iş>`. CEO (ana oturum) gerekirse toplantı yapar, işi `.claude/agents/` rollerine dağıtır (producer, game-designer, narrative-designer, artist, engineer, ux-designer, qa-engineer, release-engineer, marketing-lead), doğrular, raporlar. Ekip sanal ofiste canlı izlenir: `npm run office` → http://localhost:4321. Sahiplik: `docs/production/team-charter.md`.
+**Roller (sanal stüdyo):** Cenk işi CEO'ya verir: `/gameOffice-ceo <iş>`. CEO (ana oturum) gerekirse toplantı yapar, işi `.claude/agents/` rollerine dağıtır (producer, game-designer, narrative-designer, artist, engineer, ux-designer, qa-engineer, release-engineer, marketing-lead, research-analyst), doğrular, raporlar. Ekip sanal ofiste canlı izlenir: `npm run office` → http://localhost:4321. Sahiplik: `docs/production/team-charter.md`.
 
 Canlı linkler (Cenk'in claude.ai hesabında):
 - Oynanabilir prototip v2.4 (donduruldu, eski): https://claude.ai/artifact/6AejrMRWTWUbsHcdmRxyMN

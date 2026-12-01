@@ -21,6 +21,7 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
 | `qa-engineer` | Hallederiz Serkan | hata yeniden üretme, test, regresyon |
 | `release-engineer` | EYT Mahmut | check, build, Pages, iOS, push (tyro-tech) |
 | `marketing-lead` | Don Juan Nuri | trailer, mağaza, duyuru |
+| `research-analyst` | Kurumsal Hüseyin | Ar-Ge: türdeki oyunlardan fikir, rakip analizi, kanıtlı rapor |
 
 ## Akış
 
@@ -50,7 +51,7 @@ Her rolün modeli ve effort'u kendi ajan dosyasında sabit (`.claude/agents/<rol
 | --- | --- | --- |
 | CEO (sen, ana oturum) | Opus | high |
 | engineer, narrative-designer | Opus | high |
-| artist, game-designer | Opus | medium |
+| artist, game-designer, research-analyst | Opus | medium |
 | qa-engineer, ux-designer | Sonnet | high |
 | producer, marketing-lead, release-engineer | Sonnet | medium |
 | Explore (kod arama, dosya bulma) | Haiku | high |
