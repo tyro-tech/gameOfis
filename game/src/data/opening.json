@@ -1,0 +1,34 @@
+{
+  "_": "Açılış metinleri (docs/ACILIS-TASARIM.md). Yeni satırlar Cenk onayında: docs/onay/ACILIS-ONAY.md. boot: yükleme ekranı sistem satırları (700 ms'de bir); ticker: kapaktaki İK/bina duyuru bandı (karışık sırayla).",
+  "boot": [
+    "VPN'e bağlanılıyor…",
+    "Onay zincirine ekleniyor…",
+    "Toplantı, toplantıya erteleniyor…",
+    "Excel yeniden hesaplanıyor…",
+    "Motivasyon yükleniyor… %3",
+    "Kahve makinesi sıraya alındı…",
+    "Yaka kartı aranıyor…",
+    "Cuma uzaklaştırılıyor…",
+    "Performans eğrisi çiziliyor…",
+    "Reply-all bekletiliyor…"
+  ],
+  "ticker": [
+    "İK: Mutluluk anketi zorunludur. Son gün bugün.",
+    "BİNA YÖNETİMİ: 24. kat asansörü bakımda. Moral de.",
+    "YEMEKHANE: Bugün kuru fasulye. Yarın da.",
+    "BT: Şifrenizin süresi 3 gün içinde doluyor. Yenisinin de.",
+    "İK: Esnek mesai 09:00 ile 18:00 arasında serbesttir.",
+    "YÖNETİM: Bu yıl zam yerine aidiyet verilecektir.",
+    "İK: Doğum günü pastası için kişi başı ₺50. Bilginize.",
+    "BT: Kahve makinesi güncelleniyor. Tahmini bitiş: Cuma.",
+    "YÖNETİM: Kapımız herkese açıktır. 2. kat, kilitli.",
+    "GÜVENLİK: Yeni turnike yüz tanır. Pazartesi yüzünü tanımaz.",
+    "TOPLANTI ODASI 3: Dolu. Gündem: toplantı odaları.",
+    "ÇAY OCAĞI: Murat Bey yerinde. Çay demleniyor, sen de demlen."
+  ],
+  "prompt": "KARTINI OKUT",
+  "promptSub": "dokun, mesai başlasın",
+  "tickerHead": "DUYURU",
+  "selectHead": "PERSONEL DOSYASI",
+  "lockedBtn": "İK ONAYI BEKLENİYOR"
+}

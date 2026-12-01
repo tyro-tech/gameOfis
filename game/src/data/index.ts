@@ -2,6 +2,7 @@
 // Tasarımcı/yazar metinleri JSON'da düzenleyebilir; kod sadece tipleri bilir.
 import PERSONA_ from './persona.json';
 import ROSTER_ from './roster.json';
+import OPENING_ from './opening.json';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
 import ED_ from './ed.json';
@@ -179,6 +180,17 @@ export interface CutPanel {
 
 export const PERSONA = PERSONA_ as Record<PersonaId, Persona>;
 export const ROSTER = ROSTER_ as Record<RosterId, RosterEntry>;
+/** Açılış metinleri (docs/ACILIS-TASARIM.md): yükleme satırları, kapak duyuru bandı, komutlar. */
+export interface Opening {
+  boot: string[];
+  ticker: string[];
+  prompt: string;
+  promptSub: string;
+  tickerHead: string;
+  selectHead: string;
+  lockedBtn: string;
+}
+export const OPENING = OPENING_ as Opening;
 export const WD = WD_ as unknown as Record<string, Weapon>;
 export const PD = PD_ as Record<string, Passive>;
 export const ED = ED_ as Record<string, EnemyDef>;
