@@ -1,6 +1,7 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemayla birebir (of_save_v1).
 import { DAYS, UPG, UPG_F2 } from '../data';
 import type { DaySecim, Tutum } from './choices';
+import type { OtSave } from './overtime';
 
 export interface SaveData {
   seenTut: boolean;
@@ -52,6 +53,8 @@ export interface SaveData {
   tutum?: Tutum;
   /** keşfedilen evrimler (evos.json `to`; R2/K1: keşfedilene kadar reçete sonucu "?"); eski kayıtta yok */
   evoSeen?: string[];
+  /** Fazla Mesai modu: kilit, ipucu, rekorlar, haftalık prim (systems/overtime.ts); eski kayıtta yok */
+  ot?: OtSave;
 }
 export interface PersonaStats {
   runs: number;

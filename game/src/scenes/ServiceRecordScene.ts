@@ -15,6 +15,7 @@ import {
   type PersonaId,
 } from '../data';
 import { Save, emptyStats } from '../systems/save';
+import { clockText, otLines } from '../systems/overtime';
 import { CHOICE_LABEL, topTutum } from '../systems/choices';
 import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
@@ -131,6 +132,15 @@ export class ServiceRecordScene extends Phaser.Scene {
     // diyalog seçimi (systems/choices.ts): en sık tutum tek satır; nötr ad (tutum cümlesi Narrative onayından sonra)
     const tt = topTutum(sv.tutum);
     if (tt) tiles.push(['Tutum', `${CHOICE_LABEL[tt.ch]} · ${tt.n}`]);
+    // Fazla Mesai genel rekoru (systems/overtime.ts recordOt): "23:12 · Pınar"
+    const otB = sv.ot?.best;
+    if (otB)
+      tiles.push([
+        otLines('ot.sicil.line')?.[0] ?? 'En geç fazla mesai',
+        `${clockText(otB.min)} · ${PERSONA[otB.persona as PersonaId]?.name.split(' ')[0] ?? ''}`,
+      ]);
+    // Sabahçı rozeti: 09:00'a dayanma sayısı (en üst kademe)
+    if (sv.ot?.dawn) tiles.push([otLines('ot.dawn.badge')?.[0] ?? 'Sabahçı', `${sv.ot.dawn} kez · 09:00`]);
     const tw = (cw - P * 2 - 8) / 2;
     tiles.forEach(([k, v], i) => {
       const x = left + P + (i % 2) * (tw + 8),

@@ -122,6 +122,23 @@ import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
+import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
+import {
+  otBossDmg,
+  otCapBullets,
+  otChosen,
+  otContinue,
+  otFinish,
+  otFx,
+  otHome,
+  otMergeGem,
+  otQuietNums,
+  otScale,
+  otStep,
+  startOt,
+  stayOffer,
+  type OtState,
+} from '../systems/overtime-fx';
 
 /**
  * Çekirdek döngü: hareket, düşman takibi, otomatik silahlar, XP, terfi kartları, mesai saati, olaylar.
@@ -175,6 +192,9 @@ export interface Enemy {
   rushed?: boolean;
   /** kahramana yakınlık lafı zarı atıldı mı */
   nearSaid?: boolean;
+  /** Fazla Mesai: saatin iş yükü bütçesinden doğdu (öldürülünce iş yüküne sayılır); kurul üyesi rengi */
+  otb?: boolean;
+  tint0?: number;
   x: number;
   y: number;
   hp: number;
@@ -335,6 +355,13 @@ export class GameScene extends Phaser.Scene {
   ws = weekScale(1);
   /** GM fazla mesaisi: 18:00'de GM ayaktaysa kalan süre (sn); 0 = yok */
   overtime = 0;
+  /** Fazla Mesai modu (systems/overtime-fx.ts); null = ana gün */
+  ot: OtState | null = null;
+  private otIn: OtEntry | null = null;
+  /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
+  dayDone: (() => void) | null = null;
+  /** bugün hikâye fazla mesaisi yaşandı (GM 18:00'de ofiste): "Kal" kartı çıkmaz */
+  private gmStory = false;
   /** GM çıktıktan sonra gün sonuna kalan süre (sn) */
   leaveT = 0;
   gmLeft = false;
@@ -457,6 +484,7 @@ export class GameScene extends Phaser.Scene {
   private glowUnder!: GlowPool;
   /** fazla mesai karanlığı: hedef (setOvertimeDark) ve yumuşak geçişli düzey 0–1 */
   private darkOn = false;
+  private darkMax = 1;
   dark = 0;
   private darkRect?: Phaser.GameObjects.Rectangle;
   /** son karenin gerçek süresi (sn); dünya donukken 0 (kozmetik efektler için) */
@@ -535,7 +563,10 @@ export class GameScene extends Phaser.Scene {
     curse?: string | null;
     /** test kancası: ulti çubuğu dolu başlar (`?ulti=full` ile aynı) */
     ultiFull?: boolean;
+    /** Fazla Mesai modu başlıktan (systems/overtime-fx.ts) */
+    ot?: OtEntry;
   }) {
+    this.otIn = d.ot ?? null;
     this.ultiFull = !!d.ultiFull || FULL_HOOK;
     this.dayIn = { agenda: d.agenda, curse: d.curse };
     this.ride = d.ride ?? null;
@@ -613,6 +644,9 @@ export class GameScene extends Phaser.Scene {
       rule: DAYRULE[Save.dayIdx()].id,
       ws: weekScale(this.tutorial ? 1 : Save.weekNo()),
       overtime: 0,
+      ot: null,
+      dayDone: null,
+      gmStory: false,
       leaveT: 0,
       gmLeft: false,
       trail: [],
@@ -622,7 +656,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.trailG = this.add.graphics().setDepth(-900);
     // ruh hali (karakter dosyası): yalnız gerçek mesaide, dünküyle aynısı gelmez
-    if (!this.tut && !this.tutorial) {
+    if (!this.tut && !this.tutorial && !this.otIn) {
       const recentMood = recentOf(Save.data.hist, 'mood', this.persona);
       this.mood = pickMood(
         this.persona,
@@ -781,6 +815,27 @@ export class GameScene extends Phaser.Scene {
     if (import.meta.env.DEV || /[?&](test|ulti)\b/.test(location.search))
       (window as unknown as { G: GameScene }).G = this;
     Audio.loadMusic(this); // menüde yüklenmeye fırsat bulamadıysa
+    if (this.otIn) this.startOvertime(this.otIn);
+  }
+
+  /** Fazla Mesai'yi başlat: başlıktan (yeni build) ya da 18:00 "Kal" (aynı build, aynı can). */
+  startOvertime(entry: OtEntry) {
+    this.dayBanner = true;
+    this.openSaid = true;
+    this.firstQ = false;
+    this.loop.reset();
+    startOt(this, entry);
+  }
+  /** 18:00 "Kal" kartı (bot/test de çağırır): gün kazanılmış ve primi ödenmişken. */
+  otStay() {
+    if (this.over && !this.ot && this.dayDone) this.startOvertime('stay');
+  }
+  /** Nefes kartı: lanet seç (aday yoksa null) ve devam; "Eve git". Bot/test de çağırır. */
+  otPick(curse: string | null = null) {
+    return otContinue(this, curse);
+  }
+  otGoHome() {
+    return otHome(this);
   }
 
   /**
@@ -982,6 +1037,7 @@ export class GameScene extends Phaser.Scene {
         segs: [],
         shotT: 3,
       });
+    if (this.ot) otScale(this, e); // Fazla Mesai: saat başına güç (can/hız/hasar), boss canı
     if (e.boss) {
       e.born = this.rt;
       this.bosses.push(e);
@@ -993,7 +1049,7 @@ export class GameScene extends Phaser.Scene {
    * Düşman tavanı: normal dalgalar 220'de durur, boss çağrıları (Bedo botları, GM yalakaları, Son Dakika
    * davetleri) 260'ı geçemez. Denetim 2026-11-30: tavansız çağrılar 976 düşmana çıkıp boss'u kilitliyordu.
    */
-  full(cap = EN_CAP) {
+  full(cap = this.ot ? OT_CAP.en : EN_CAP) {
     return this.en.length >= cap;
   }
   spawnRing(type: string) {
@@ -1097,6 +1153,7 @@ export class GameScene extends Phaser.Scene {
         const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
         if (gm) {
           this.overtime = 60;
+          this.gmStory = true;
           this.t = Math.min(this.t, 899.4);
           this.setOvertimeDark(true); // hikâye anı: 18:00 oldu, GM çıkmadı → ışıklar iner
           this.banner('GENEL MÜDÜR HÂLÂ OFİSTE', 'Kimse çıkamaz.');
@@ -1272,7 +1329,7 @@ export class GameScene extends Phaser.Scene {
       e.kbx += (kx / L) * 60;
       e.kby += (ky / L) * 60;
     }
-    if (!quiet || this.rng.next() < 0.3)
+    if ((!quiet || this.rng.next() < 0.3) && !otQuietNums(this))
       this.floatText(
         e.x + (this.rng.next() - 0.5) * 6,
         e.y - (e.boss ? 36 : 20),
@@ -1300,6 +1357,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.p.kills++;
+    if (e.otb) this.ot?.run.onKill();
     perkKill(this);
     // ulti: devirme xp'yle tartılır (kayan pencere tavanı), boss devrilince +15
     if (noCharge) {
@@ -1359,11 +1417,15 @@ export class GameScene extends Phaser.Scene {
     }
     // ölüm: karton gibi yana devrilmek yerine pikseller dağılıp yere düşer (Cenk 2026-11-30)
     e.spr.clearTint(); // vuruş parlaması parçalara geçmesin (beyaz siluet hatası)
-    this.shatter.burst(e.spr, !!e.boss);
-    if (!e.seg) this.debris.drop(e.x, e.y, !!e.boss); // yerde birkaç saniye kâğıt/leke
+    if (otFx(this)) {
+      // Fazla Mesai saat 4+: parçacık bütçesi %50 (FPS)
+      this.shatter.burst(e.spr, !!e.boss);
+      if (!e.seg) this.debris.drop(e.x, e.y, !!e.boss); // yerde birkaç saniye kâğıt/leke
+    }
     e.spr.destroy();
   }
   addGem(x: number, y: number, v: number) {
+    if (otMergeGem(this, x, y, v)) return; // Fazla Mesai: yerde en çok 150 kâğıt, üstü en yakınla birleşir
     // prototipteki gem: 5×5 artı biçimi + parlak nokta; değere göre mavi / yeşil / turuncu
     const o = this.add
       .image(x, y, gemTexture(this, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff))
@@ -1390,6 +1452,7 @@ export class GameScene extends Phaser.Scene {
     if (perkDodge(this)) return;
     if (src) this.killer = src;
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
+    d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
     Audio.sfx('hurt');
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
@@ -1436,10 +1499,10 @@ export class GameScene extends Phaser.Scene {
         ? 0
         : Math.min(0.05, ms / 1000);
     // fazla mesai karanlığı ~0,7 sn'de iner/kalkar (gerçek zaman; kozmetik)
-    const dk = (this.darkOn ? 1 : 0) - this.dark;
+    const dTo = this.darkOn ? this.darkMax : 0,
+      dk = dTo - this.dark;
     if (dk)
-      this.dark =
-        Math.abs(dk) < 0.01 ? +this.darkOn : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms / 700);
+      this.dark = Math.abs(dk) < 0.01 ? dTo : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms / 700);
     this.render();
     Audio.music({
       playing: !this.over && !this.cutting && !this.paused && !this.manual,
@@ -1453,6 +1516,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
+    if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
     const p = this.p,
       hp0 = p.hp,
       raw = dt;
@@ -1516,7 +1580,7 @@ export class GameScene extends Phaser.Scene {
       );
     // spawn
     this.spawnT -= wdt;
-    if (this.spawnT <= 0) {
+    if (this.spawnT <= 0 && !this.ot) {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
@@ -1598,6 +1662,7 @@ export class GameScene extends Phaser.Scene {
     updatePosts(this, dt);
     updatePuddles(this, dt);
     updateBossProjectiles(this, wdt);
+    otCapBullets(this); // Fazla Mesai: düşman mermisi tavanı
     this.updEnemies(wdt, bdt);
     this.updGems(dt);
     updatePicks(this, dt);
@@ -1622,6 +1687,10 @@ export class GameScene extends Phaser.Scene {
       } else return this.end(false);
     }
     perkStep(this, dt);
+    if (this.ot) {
+      otStep(this, wdt, hp0); // Fazla Mesai: iş yükü, takviye, saatin boss'u, nefes
+      if (this.over) return;
+    }
     // ulti: süre/etki (gerçek dt, ağır çekimde donar), çubuğun taban dolumu (oyun sn; saat durunca da dolar)
     if (this.ultiBar) {
       ultiStep(this, raw, raw * this.scale_, frozen);
@@ -1978,6 +2047,8 @@ export class GameScene extends Phaser.Scene {
       const k0 = (e.sc0 ??= e.spr.scaleX);
       if (e.flash > 0) e.spr.setTintFill(0xffffff).setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
+      else if (e.tint0)
+        e.spr.setTint(e.tint0); // Fazla Mesai kurul üyesi (Artist karesi yoksa)
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);
@@ -2282,8 +2353,9 @@ export class GameScene extends Phaser.Scene {
    * Fazla mesai karanlığı (Ar-Ge T2 kart 6): YALNIZ hikâye anında, her gün değil. Bugün tetikleyen: 18:00'de Genel
    * Müdür hâlâ ofisteyse ("GENEL MÜDÜR HÂLÂ OFİSTE"). `?overtime` baştan açar (görsel test).
    */
-  setOvertimeDark(on: boolean) {
+  setOvertimeDark(on: boolean, level = 1) {
     this.darkOn = on;
+    this.darkMax = level; // Fazla Mesai: saat başına 0,55 → 0,85
   }
   /** Kısa tam ekran renk flaşı (boss girişi, boss evresi): UIScene çizer. Kozmetik. */
   flash(color: string) {
@@ -2541,6 +2613,7 @@ export class GameScene extends Phaser.Scene {
     this.pickSlow = PICK_SLOW;
     this.pickGrace = PICK_GRACE;
     this.events.emit('chosen');
+    otChosen(this); // Fazla Mesai başlangıç paketi: sıradaki terfi kartı hemen
   }
   /**
    * Kartı basılı tutarak seçen parmak bırakılmadan joystick olur (Cenk 2026-12-01): aynı parmak sürüklerse yürüme
@@ -2554,6 +2627,10 @@ export class GameScene extends Phaser.Scene {
 
   end(win: boolean) {
     if (this.over) return;
+    if (this.ot) {
+      otFinish(this, win ? 'won' : 'dead'); // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
+      return;
+    }
     this.over = true;
     this.joy = null;
     Audio.sfx(win ? 'win' : 'lose');
@@ -2620,12 +2697,22 @@ export class GameScene extends Phaser.Scene {
         this.scene.bringToTop('Cut');
       } else over();
     };
-    if (win)
-      this.events.emit('shiftend', {
-        kills: p.kills,
-        level: p.level,
-        onDone: evening,
-      });
+    // Fazla Mesai (systems/overtime-fx.ts): 1. hafta Cuma'sı kilidi açar; kazanılan gün primi ödendikten sonra
+    // "Kal?" kartı (UIScene). Kal → aynı sahnede startOvertime('stay'); Eve git / mod bitince → akşam akışı.
+    if (win && markOtUnlock(sv)) Save.write();
+    const ask = stayOffer(this, win, finale, this.gmStory);
+    let dayDone = false;
+    this.dayDone = () => {
+      if (dayDone) return;
+      dayDone = true;
+      evening();
+    };
+    const afterCard = () => {
+      if (this.ot) return; // bot/test kartı beklemeden kaldı
+      if (ask) this.events.emit('otAsk');
+      else this.dayDone?.();
+    };
+    if (win) this.events.emit('shiftend', { kills: p.kills, level: p.level, onDone: afterCard });
     else over();
   }
 }

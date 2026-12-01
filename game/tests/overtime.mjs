@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+// Fazla Mesai headless testi (docs/design/overtime-mode.md §10). Önce: npm run game:build. Sessiz (?test, --mute-audio).
+// - Başlıktan giriş: 18:00 → 24:00 tam koşu (dayanıklı + güçlü bot; koşul + üst sınır, sabit süre bütçesi yok):
+//   6 saat, boss sırası, lanet birikimi, nefes kartında dünya donuk, saat iş yüküne bağlı, §8 tavanları, rekor kaydı,
+//   ana oyuna güç taşınmaz.
+// - Kilit: temiz kayıtta kazanılan gün sonrası "Kal?" yok, başlıkta düğme yok; kilit açıkken var.
+// - "Kal": gün kazanılmış ve primi ödenmişken fazla mesai; ölüm günü geri almaz, prim yarı.
+// Geçme şartı: tüm kontroller OK ve "ERR []".
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import net from 'node:net';
+import { chromium } from 'playwright';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameDir = path.resolve(here, '..');
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
+const stop = () => server.kill('SIGTERM');
+await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
+  server.stdout.on('data', (d) => {
+    if (String(d).includes(String(PORT))) {
+      clearTimeout(to);
+      res();
+    }
+  });
+  server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
+});
+
+const fails = [];
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
+  if (!cond) fails.push(msg);
+};
+const errs = [];
+const b = await chromium.launch({ args: ['--mute-audio'] });
+try {
+  const pg = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
+  pg.on('console', (m) => {
+    if (m.type() === 'error') errs.push(m.text());
+  });
+  /** temiz kayıt (isteğe bağlı başlangıç kaydı) → Title */
+  const fresh = async (save) => {
+    await pg.goto(`http://localhost:${PORT}/?test`);
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    await pg.evaluate((save) => {
+      localStorage.clear();
+      localStorage.setItem('of_mute', '1');
+      if (save) localStorage.setItem('of_save_phaser_v1', JSON.stringify(save));
+    }, save ?? null);
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+  };
+  const titleHasOt = () =>
+    pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .children.list.some((c) => c.list?.some?.((t) => t.text === 'Fazla Mesai')),
+    );
+
+  // --- kilit (ölçüt 1) ---
+  await fresh();
+  ok(!(await titleHasOt()), 'kilitliyken başlıkta Fazla Mesai düğmesi yok');
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 5, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const lk = await pg.evaluate(async () => {
+    const G = window.__ofis.scene.getScene('Game');
+    let ask = 0,
+      over = 0;
+    G.events.on('otAsk', () => ask++);
+    G.events.on('over', () => over++);
+    G.end(true);
+    for (let i = 0; i < 40 && !over; i++) await new Promise((r) => setTimeout(r, 50));
+    return { ask, over, open: JSON.parse(localStorage.getItem('of_save_phaser_v1')).ot?.open ?? false };
+  });
+  ok(
+    lk.ask === 0 && lk.over === 1 && !lk.open,
+    `kilitliyken "Kal?" kartı yok, akşam akışı sürer (${JSON.stringify(lk)})`,
+  );
+
+  // --- "Kal" (ölçüt 9, 10): Cuma kazancı kilidi açar, kart çıkar; fazla mesaide ölüm günü geri almaz ---
+  await fresh({ seenTut: true, seenProlog: true, day: 4, runs: 4, wins: 4, earned: 400, gold: 50 });
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 6, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const st = await pg.evaluate(async () => {
+    const G = window.__ofis.scene.getScene('Game'),
+      S = () => JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+    let ask = 0,
+      res = null,
+      over = 0;
+    G.events.on('otAsk', () => ask++);
+    G.events.on('otOver', (m) => (res = m));
+    G.events.on('over', () => over++);
+    G.w.latte = 5; // build (fazla mesaide alınır, kayda geçmemeli)
+    G.end(true);
+    for (let i = 0; i < 40 && !ask; i++) await new Promise((r) => setTimeout(r, 50));
+    const after = S(),
+      r = { ask, open: after.ot?.open, day: after.day, goldDay: after.gold, up: JSON.stringify(after.up) };
+    G.otStay();
+    r.started = !!G.ot && !G.over && G.ot.entry === 'stay' && G.w.latte === 5;
+    G.p.hp = -100;
+    G.p.revive = 0;
+    G.step(1 / 20);
+    for (let i = 0; i < 40 && !res; i++) await new Promise((r) => setTimeout(r, 50));
+    const fin = S();
+    r.how = res?.how;
+    r.dayAfter = fin.day;
+    r.upAfter = JSON.stringify(fin.up);
+    r.otRuns = fin.ot?.runs;
+    r.overBefore = over;
+    G.dayDone(); // sonuç kartındaki "Devam" → akşam → tutanak
+    for (let i = 0; i < 40 && over < 1; i++) await new Promise((r) => setTimeout(r, 50));
+    r.overAfter = over;
+    return r;
+  });
+  ok(
+    st.ask === 1 && st.open === true,
+    `Cuma kazancı kilidi açtı, "Kal?" kartı çıktı (${JSON.stringify(st)})`,
+  );
+  ok(st.started, '"Kal": aynı build ile fazla mesai başladı');
+  ok(st.how === 'dead' && st.dayAfter === 5 && st.day === 5, 'fazla mesaide ölüm günü geri almadı (gün 5)');
+  ok(st.up === st.upAfter && st.otRuns === 1, 'ana oyuna güç taşınmadı (Özlük aynı), koşu kayda yazıldı');
+  ok(st.overBefore === 0 && st.overAfter === 1, 'fazla mesai bitince günün tutanağı geldi');
+
+  // --- başlıktan tam koşu (ölçüt 2, 5, 6, 7, 8, 11, 12) ---
+  await fresh({
+    seenTut: true,
+    seenProlog: true,
+    day: 5,
+    runs: 5,
+    wins: 5,
+    friWins: 1,
+    earned: 500,
+    gold: 0,
+  });
+  ok(await titleHasOt(), 'kilit açıkken başlıkta Fazla Mesai düğmesi var');
+  await pg.evaluate(() =>
+    window.__ofis.scene
+      .getScene('Title')
+      .scene.start('Game', { persona: 'mahmut', seed: 11, manual: true, ot: 'title' }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const run = await pg.evaluate(async () => {
+    const G = window.__ofis.scene.getScene('Game'),
+      dt = 1 / 20,
+      R = G.ot.run,
+      r = { intros: [], clocks: [], maxEn: 0, maxBul: 0, maxGem: 0, frozen: true, clock25: null, banners: 0 };
+    let res = null;
+    G.events.on('bossintro', (m) => r.intros.push(m.type + (R.bossType === 'board' ? ':board' : '')));
+    G.events.on('otOver', (m) => (res = m));
+    G.events.on('banner', (m) => {
+      r.banners++;
+      if (m.title.startsWith('05:40')) r.metro = R.hour;
+    });
+    r.entry = G.ot.entry;
+    r.dark = G.dark;
+    r.t0 = G.t;
+    const orig = G.recompute.bind(G);
+    G.recompute = () => {
+      orig();
+      G.p.dtk = 0; // dayanıklı bot: akış testi (denge botu ayrı: MODE=overtime npm run game:balance)
+      G.p.dmgMul *= 40;
+    };
+    G.recompute();
+    let f = 0;
+    for (; f < 200000 && !G.over; f++) {
+      if (G.choosing) {
+        G.choose(G.options[0]);
+        continue;
+      }
+      if (R.phase === 'breather') {
+        const rt = G.rt;
+        G.step(dt);
+        G.step(dt);
+        if (G.rt !== rt) r.frozen = false;
+        r.clocks.push(R.clockMin());
+        // 24:00 kararı: Sabahla (00:00'dan devam); 7. saatin nefesinde Eve git
+        // 24:00 kararı: Sabahla → 00:00'dan 09:00'a (GM) kadar
+        if (R.final) r.midnight = G.ot.offer.length === 0;
+        G.otPick(G.ot.offer[0] ?? null);
+        continue;
+      }
+      if (R.phase === 'horde' && R.hour === 2 && r.clock25 === null && R.load() >= 0.5)
+        r.clock25 = R.clockMin() - 60;
+      // yürü: düşmanlardan uzak, merkeze dön
+      G.joy = { ox: 0, oy: 0, x: Math.cos(f / 90) * 44, y: Math.sin(f / 90) * 44 };
+      G.step(dt);
+      r.maxEn = Math.max(r.maxEn, G.en.length);
+      r.maxBul = Math.max(r.maxBul, G.ebul.length);
+      r.maxGem = Math.max(r.maxGem, G.gems.length);
+    }
+    for (let i = 0; i < 40 && !res; i++) await new Promise((x) => setTimeout(x, 50));
+    const S = JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+    return {
+      ...r,
+      steps: f,
+      res,
+      hours: R.hoursDone,
+      curses: R.curses,
+      t: G.t,
+      best: S.ot?.best,
+      dawn: S.ot?.dawn,
+      per: S.ot?.per?.mahmut,
+      day: S.day,
+      up: S.up,
+      gold: S.gold,
+    };
+  });
+  console.log('tam koşu', JSON.stringify({ ...run, clocks: run.clocks, res: run.res }));
+  ok(run.entry === 'title' && run.t0 === 800, 'başlıktan giriş: 17:00 havuzu (t=800), saat donuk');
+  ok(
+    run.res?.how === 'dawn' && run.res?.clock === '09:00' && run.hours === 16 && run.midnight === true,
+    `24:00 kararı → Sabahla → 09:00 GM'ye dayandı: Sabahçı (${run.steps} adım)`,
+  );
+  ok(
+    JSON.stringify(run.intros) ===
+      JSON.stringify([
+        ...['kuyruk', 'can', 'bedo', 'gm', 'm55', 'gm:board'],
+        ...['kuyruk', 'can', 'bedo', 'gm', 'm55', 'gm:board'],
+        ...['kuyruk', 'can', 'bedo', 'gm'],
+      ]),
+    `boss sırası §1 + Yönetim Kurulu, Sabahla'da başa sarar, 09:00 GM (${run.intros.join(',')})`,
+  );
+  ok(
+    run.curses.length === 5 && new Set(run.curses).size === 5,
+    `lanetler birikti: 5 aktif (${run.curses.join(',')})`,
+  );
+  ok(run.frozen, 'nefes kartı açıkken dünya donuk');
+  ok(
+    JSON.stringify(run.clocks) === JSON.stringify(Array.from({ length: 15 }, (_, i) => (i + 1) * 60)) &&
+      run.metro === 12,
+    `nefeste saat (XX+1):00, 05:40 duyurusu (${run.clocks})`,
+  );
+  ok(run.clock25 === 25, `iş yükü %50'de saat XX:25 (${run.clock25})`);
+  ok(
+    run.maxEn <= 190 && run.maxBul <= 80 && run.maxGem <= 150,
+    `tavanlar: düşman ${run.maxEn}/190, mermi ${run.maxBul}/80, kâğıt ${run.maxGem}/150`,
+  );
+  ok(
+    run.best?.min === 900 && run.per?.min === 900 && run.best?.persona === 'mahmut' && run.dawn === 1,
+    'rekor: genel ve persona 09:00, Sabahçı kaydı',
+  );
+  ok(
+    run.day === 5 && JSON.stringify(run.up) === '{}' && run.gold > 0,
+    `ana oyun aynı (gün 5, Özlük boş), prim ₺${run.gold}`,
+  );
+} catch (e) {
+  fails.push(String(e));
+  console.error(e);
+} finally {
+  await b.close();
+  stop();
+}
+console.log('ERR', JSON.stringify(errs.slice(0, 8)));
+process.exit(fails.length || errs.length ? 1 : 0);
