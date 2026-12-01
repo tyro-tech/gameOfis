@@ -1,0 +1,22 @@
+{
+  "kirtasiye": {
+    "name": "Kırtasiye",
+    "color": "#e8d8a8"
+  },
+  "dijital": {
+    "name": "Dijital",
+    "color": "#5b8cff"
+  },
+  "ikram": {
+    "name": "İkram",
+    "color": "#b08a62"
+  },
+  "ag": {
+    "name": "Ağ",
+    "color": "#8f78a6"
+  },
+  "idari": {
+    "name": "İdari",
+    "color": "#c9d1de"
+  }
+}

@@ -1389,8 +1389,11 @@ try {
     e.angry = true;
     G.kill(e);
     G.say(e, 'ölü konuşmaz');
-    const f0 = g.loop.frame;
-    await wait(400);
+    // sabit süre değil, kare koşulu: yük altında (paralel check) 400 ms'de 2–4 kare çıkıyordu → yanlış kırmızı.
+    // Döngü gerçekten durduysa sayaç hiç ilerlemez ve 5 sn sonra yine kırmızı.
+    const f0 = g.loop.frame,
+      t0 = performance.now();
+    while (g.loop.frame - f0 < 6 && performance.now() - t0 < 5000) await wait(50);
     return { frames: g.loop.frame - f0, bubble: G.bubbles.some((b) => b.e === e) };
   });
   ok(bedo.frames > 3 && !bedo.bubble, `ölen öfkeli Bedo döngüyü durdurmuyor (${JSON.stringify(bedo)})`);
@@ -1409,8 +1412,9 @@ try {
     e.hp = 1;
     e.spd = 0;
     G.step(1 / 60);
-    const f0 = g.loop.frame;
-    await wait(400);
+    const f0 = g.loop.frame,
+      t0 = performance.now();
+    while (g.loop.frame - f0 < 6 && performance.now() - t0 < 5000) await wait(50); // kare koşulu (yukarıdaki gibi)
     return {
       dead: !!e.dead,
       inEn: G.en.includes(e),
