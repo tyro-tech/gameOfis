@@ -44,7 +44,7 @@ Tam ekran, tek iş: atmosfer ve "dokun".
 - **Kaldırımın altı (alt %30), plaza lobisi:** pixel **turnike + kart okuyucu** (kırmızı LED). Altında nabız gibi atan komut **"KARTINI OKUT"** ve küçük harfle "dokun, mesai başlasın".
 - **Duyuru bandı:** en altta plaza LED panosu gibi akan "İK / BİNA YÖNETİMİ DUYURULARI": "Bina yönetimi: 24. kat asansörü bakımda. Moral de." Satırlar `opening.json` → `ticker` içindedir, her açılışta karışık sırayla gelir.
 - **Dokunuş:** okuyucu yeşile döner ("bip" efekti + hafif titreşim). Turnike kolu açılır, 24. kat tabelası bir kez parlar. Ekran 350 ms'de kararıp Personel Dosyası'na geçer. Intro sırasında gelen ilk dokunuş yalnız intro'yu bitirir, geçiş yapmaz. Atlayan dokunuş alttaki şeylere geçmez.
-- **Köşeler:** sağ üstte ses aç/kapa ikonu (müzik kapaktan başlar). Sol altta küçük "Hafta 1 · Pazartesi".
+- **Köşeler:** sağ üstte ses aç/kapa ikonu (müzik kapaktan başlar). Hafta/gün bilgisi kapakta yok, Personel Dosyası'nın üst şeridinde.
 
 ### 3.3 Personel Dosyası (yeniden yazılan `TitleScene`)
 
@@ -62,7 +62,7 @@ Bir İK dosyası gibi, ama oyun kartı enerjisiyle. Yukarıdan aşağı:
 7. **MESAİYE BAŞLA** (sarı), altında Kısa/Tam seçici, en altta Özlük | Sicil | Ayarlar (bugünkü gibi).
 
 **Jest ve etkileşim**
-- **Sürükle:** sayfa parmağı 1:1 takip eder. Bırakınca ya bir sonraki sayfaya ya da yerine oturur (220 ms, `Cubic.Out`). Eşik: sayfanın %18'i ya da hızlı fiske (>0,35 px/ms). Uçlarda lastik etkisi vardır (×0,35).
+- **Sürükle:** sahnede ya da altındaki bilgi bloğunda; sayfa parmağı 1:1 takip eder. Bırakınca ya bir sonraki sayfaya ya da yerine oturur (220 ms, `Cubic.Out`). Eşik: sayfanın %18'i ya da hızlı fiske (>0,35 px/ms). Uçlarda lastik etkisi vardır (×0,35).
 - **Dokunma:** kenardan görünen komşuya dokununca o sayfaya geçilir. Şeride dokununca doğrudan o sayfaya atlanır. PC'de ←/→ ve Enter çalışır.
 - **iOS kenar jesti:** sahne bölgesi ekran kenarından 12 px içeride başlar.
 - **Son seçim** hatırlanır (`of_persona`); açılışta o sayfa ortadadır.
@@ -99,7 +99,7 @@ Bir İK dosyası gibi, ama oyun kartı enerjisiyle. Yukarıdan aşağı:
 2. Yükleme satırları (`main.ts` + `index.html`).
 3. `CoverScene`: kapak, turnike/okuyucu (pixelkit), duyuru bandı, dokun geçişi; Boot → Cover (`?test` → Title).
 4. `ui/carousel.ts` (saf sayfa matematiği birim testli: eşik, hız, lastik) + `TitleScene` yeniden yazımı: sahne + büst + plaka + balon + künye + şerit + düğmeler. Kilitli hal, açılma töreni, `of_persona`.
-5. Cut-in: seçimden gelince kısa sürüm.
+5. Cut-in: değişiklik gerekmedi (ilk mesaide uzun, sonra kısa sürüm zaten böyle).
 6. `game/CLAUDE.md` mimari notu, `npm run check`, iPhone 15 Pro + SE ekran görüntüleri.
 
 ## 8. Öneri: Remotion ile tanıtım videosu (sonra)

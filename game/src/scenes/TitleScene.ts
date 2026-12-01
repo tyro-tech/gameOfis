@@ -1,240 +1,499 @@
 import Phaser from 'phaser';
-import { uiCamera, view, shakeCss } from '../platform/screen';
+import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
-import { MORNING, PERSONA, type AnyPersonaId, type PersonaId } from '../data';
-import { KA_FEET, KA_H, KA_SIGN_Y, KA_TOP_Y } from '../art/keyart';
-import { CutSettings } from '../systems/cuts';
-import { RideSettings, goMorning } from '../systems/flow';
+import { OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
+import { makeScenes, type SceneFn } from '../../../shared/cutscenes.js';
+import { storyScenes } from '../art/storyScenes';
+import { commuteScenes } from '../art/commuteScenes';
+import { goMorning } from '../systems/flow';
 import { MetaSettings, pace, weekScale } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
+import { ORDER, UNLOCK, freshUnlocks, isUnlocked, progress } from '../systems/unlocks';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
-import { PersonaCard } from '../ui/persona-card';
-import { ScrollArea } from '../ui/scroll-area';
-import { openSettings } from '../ui/settings-panel';
-import { ORDER, UNLOCK, freshUnlocks, isPlayable, isUnlocked, progress } from '../systems/unlocks';
-import { KA_HEROES, KeyArtView } from '../ui/keyart-view';
-import { Access, exportSave, importSave } from '../ui/access';
-
-type Obj = Phaser.GameObjects.GameObject & { x: number; y: number; alpha: number; scaleX: number };
-type Props = Partial<Record<'x' | 'y' | 'alpha' | 'scale', number>>;
+import { HERO_COL, HERO_H, heroBust } from '../ui/heroArt';
+import { bars, effects, roleLine } from '../ui/persona-info';
+import { hasIcon } from '../ui/icons';
+import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
+import { titleSettings } from '../ui/title-settings';
+import { atlasEnv } from './CutScene';
 
 const OUTLINE = '#15171c';
+const LAST_KEY = 'of_persona';
+const SCW = 160,
+  SCH = 90;
 
+const lastPick = () => {
+  try {
+    return localStorage.getItem(LAST_KEY);
+  } catch {
+    return null;
+  }
+};
+const savePick = (id: string) => {
+  try {
+    localStorage.setItem(LAST_KEY, id);
+  } catch {
+    /* özel mod */
+  }
+};
+const colNum = (hex: string) => parseInt(hex.slice(1), 16);
+
+/** Büstün siluet sürümü (kilitli karakter): gövde koyu, arka ışık (karakter rengi) soluk kalır. */
+function silhouette(src: HTMLCanvasElement, rim: string) {
+  const out = document.createElement('canvas');
+  out.width = src.width;
+  out.height = src.height;
+  const g = out.getContext('2d')!;
+  g.drawImage(src, 0, 0);
+  const im = g.getImageData(0, 0, out.width, out.height),
+    d = im.data,
+    r = colNum(rim);
+  const [rr, rg, rb] = [(r >> 16) & 255, (r >> 8) & 255, r & 255];
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const isRim = d[i] === rr && d[i + 1] === rg && d[i + 2] === rb;
+    if (isRim) {
+      d[i] = Math.round(rr * 0.55);
+      d[i + 1] = Math.round(rg * 0.55);
+      d[i + 2] = Math.round(rb * 0.55);
+    } else {
+      d[i] = 14;
+      d[i + 1] = 12;
+      d[i + 2] = 22;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  return out;
+}
+
+interface Page {
+  id: PersonaId;
+  i: number;
+  c: Phaser.GameObjects.Container;
+  tex: Phaser.Textures.CanvasTexture;
+  draw: (t: number) => void;
+  bust: Phaser.GameObjects.Image;
+  sil: Phaser.GameObjects.Image;
+  stamp: Phaser.GameObjects.Container | null;
+  locked: boolean;
+}
+
+/**
+ * Personel Dosyası (docs/ACILIS-TASARIM.md §3.3): karakter seçimi carousel'i. Her persona bir sayfa: arka planda
+ * kendi sabah yolu ara sahnesi (160×90, canlı), önde cut-in büstü (64×72, kafası çerçeveden taşar). Altta isim
+ * plakası, alıntı balonu, silah + etkiler + Can/Hız (kilitliyse koşul + ilerleme), kadro şeridi (10 yüz), MESAİYE
+ * BAŞLA, Kısa/Tam, Özlük | Sicil | Ayarlar. Sürükle / fiske / komşuya ya da şeride dokun / ←→. Son seçim
+ * hatırlanır (`of_persona`). Yeni açılan persona: carousel ona kayar, siluet renge döner, "İK ONAYLADI" çakılır.
+ * Kapaktan (`from: 'cover'`) gelince kararmadan açılır. `?test`'te `start()` hemen `goMorning`'e geçer.
+ */
 export class TitleScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
+  private pages: Page[] = [];
+  private cur = 0;
+  private leaving = false;
   constructor() {
     super('Title');
   }
-  /** Kahraman cut-in'i → ilk gün uzun prolog (05:40 → metrobüs → plaza), sonraki günler kısa sabah; sonra mesai. */
-  start() {
-    // mesai başı kahraman cut-in'i (HeroIntroScene), sonra goMorning. Testlerde (?test) atlanır; ?hero ile görünür.
-    const q = new URLSearchParams(location.search);
-    if (q.has('test') && !q.has('hero')) goMorning(this, this.persona);
-    else this.scene.start('HeroIntro', { persona: this.persona });
+  private get page() {
+    return this.pages[this.cur];
   }
-  /**
-   * Yerleşim mevcut yüksekliğe göre hesaplanır (iPhone SE 667 px'ten Pro Max 956 px'e). Üstte kapak resmi
-   * (gök + plaza + kahramanlar), logo gökyüzünün üstünde; altta persona kartları (kaydırılır), düğme, mesai seçici, Özlük Hakları ve Ayarlar.
-   * `intro: true` (yalnızca uygulama açılışı, BootScene verir): ~2,5 sn giriş, dokununca biter.
-   */
-  create(data?: { intro?: boolean }) {
-    uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
+  /** MESAİYE BAŞLA: kahraman cut-in'i → ilk gün uzun prolog, sonraki günler kısa sabah; sonra mesai. */
+  start() {
+    const q = new URLSearchParams(location.search);
+    if (q.has('test') && !q.has('hero')) return goMorning(this, this.persona);
+    if (this.leaving) return;
+    if (this.page?.locked) return this.nope?.();
+    this.leaving = true;
+    savePick(this.persona);
+    const n = colNum(HERO_COL[this.persona]);
+    Audio.sfx('lvl');
+    Haptic.medium();
+    this.tweens.add({ targets: this.page.bust, y: this.page.bust.y - 12, duration: 90, yoyo: true });
+    this.cameras.main.flash(260, (n >> 16) & 255, (n >> 8) & 255, n & 255);
+    this.time.delayedCall(240, () => this.scene.start('HeroIntro', { persona: this.persona }));
+  }
+  private nope?: () => void;
+
+  create(data?: { from?: 'cover' }) {
+    uiCamera(this);
+    this.leaving = false;
+    this.pages = [];
     const { width: W, height: H } = view(this),
       sa = insets(),
-      compact = H - sa.top - sa.bottom < 760,
       cx = W / 2,
       cw = Math.min(380, W - 32);
-    this.cameras.main.setBackgroundColor(COL.bg);
-    // menü müziği (dosya varsa; arka planda yüklenir, iOS'ta ilk dokunuştan sonra başlar)
+    this.cameras.main.setBackgroundColor(0x1a1626);
+    if (data?.from === 'cover') this.cameras.main.fadeIn(280, 0x15, 0x12, 0x1f);
     Audio.loadMusic(this);
     const menuMusic = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
     this.events.once('shutdown', () => {
       menuMusic.remove();
       Audio.stopMusic();
     });
+    const ids = ORDER as PersonaId[],
+      N = ids.length,
+      fresh = freshUnlocks(Save.data) as PersonaId[];
 
-    // --- üst blok: logo + slogan gökyüzünde, altında kahramanlar kaldırımda ---
-    const text = (y: number, t: string, style: Phaser.Types.GameObjects.Text.TextStyle) =>
-      this.add.text(cx, y, t, style).setOrigin(0.5, 0);
-    let y = sa.top + (compact ? 4 : 12);
-    const logoSize = compact ? 58 : 74;
-    const logoStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: FONT_PIX,
-      fontSize: `${logoSize}px`,
-      fontStyle: '700',
-      color: COL.ink,
-      stroke: OUTLINE,
-      strokeThickness: 8,
-      shadow: { offsetX: 0, offsetY: 5, color: '#c9a227', fill: true, stroke: true },
-    };
-    // logo iki parça: intro'da önce "OF!", sonra "İŞ" çakılır
-    const whole = this.add.text(0, 0, 'OF!İŞ', logoStyle),
-      lw = whole.width,
-      lh = whole.height;
-    whole.destroy();
-    const of = this.add.text(0, 0, 'OF!', logoStyle).setOrigin(0.5),
-      is = this.add.text(0, 0, 'İŞ', logoStyle).setOrigin(0.5);
-    of.setPosition(cx - lw / 2 + of.width / 2, y + lh / 2);
-    is.setPosition(cx + lw / 2 - is.width / 2, y + lh / 2);
-    // hiyerarşi (Cenk: "logonun altı çok bitişik"): 1) logo, 2) slogan (beyaz, büyük), 3) yer (küçük, aralıklı,
-    // soluk altın). Aralarında nefes payı; ikisinin arkasında binaları karartan yumuşak bir şerit (okunurluk).
-    y += lh + (compact ? 0 : 4);
-    const slogan = text(y, 'Beyaz yaka paça hayatta kal.', {
-      fontFamily: FONT_BODY,
-      fontSize: compact ? '16px' : '18px',
-      fontStyle: '700',
-      color: '#fbf7ee',
-      stroke: OUTLINE,
-      strokeThickness: 5,
-    });
-    y += slogan.height + (compact ? 4 : 7);
-    const place = text(y, 'ATAŞEHİR  ·  24. KAT  ·  KARTAL YUVASI', {
-      fontFamily: FONT_BODY,
-      fontSize: compact ? '10px' : '11px',
-      fontStyle: '800',
-      color: '#e9c75a',
-      stroke: OUTLINE,
-      strokeThickness: 4,
-    }).setLetterSpacing(1.5);
-    y += place.height;
-    const pillW = Math.max(slogan.width, place.width) + 36,
-      pillTop = slogan.y - 5,
-      pill = this.add
-        .rectangle(cx, pillTop + (y + 5 - pillTop) / 2, pillW, y + 5 - pillTop, 0x0e0c16, 0.42)
-        .setDepth(4);
-    // --- alt blok (aşağıdan yukarı): Özlük Hakları | Ayarlar, mesai seçici, MESAİYE BAŞLA ---
-    const ROWH = 44, // ≥44 px dokunma alanı (denetim 2026-11-30)
-      SEGH = 30,
-      rowY = H - sa.bottom - (compact ? 8 : 20) - ROWH / 2,
-      segY = rowY - ROWH / 2 - 8 - SEGH / 2,
-      btnY = segY - SEGH / 2 - 8 - 25,
-      cardsEnd = btnY - 25 - 8,
-      WEEK = compact ? 24 : 30, // hafta satırı + boşluk
-      MIN_GAP = 70,
-      MAX_GAP = 150,
-      PEEK = 30;
-    // açık personalar üstte (ilk ekranı Pınar ve Serkan doldurur), kilitliler kaydırınca
-    // alt bölüm: önce açılmış ama henüz oynanamayanlar ("Yakında"), sonra kilitliler (kolaydan zora)
-    const open = ORDER.filter((id): id is PersonaId => isPlayable(id) && isUnlocked(id, Save.data)),
-      soon = ORDER.filter((id) => !isPlayable(id) && isUnlocked(id, Save.data)),
-      shut = [...soon, ...ORDER.filter((id) => !isUnlocked(id, Save.data))],
-      FEAT = Math.min(2, open.length),
-      peek = shut.length || open.length > FEAT ? PEEK : 0;
-    // Kapak: kahraman kafaları yazının altında; 24. kat tabelası güvenli alanın altında görünmeli,
-    // yer varsa kulenin tepesi de; kartlara en az MIN_GAP kalmalı. Sığmazsa bir alt tam sayı ölçek.
-    const fit = (s: number) => {
-      const min = Math.max(
-          y + 32 * s + (compact ? 0 : 6) + (KA_H - KA_FEET) * s,
-          sa.top + 4 + (KA_H - KA_SIGN_Y) * s,
-        ),
-        max = cardsEnd - FEAT * MIN_GAP - peek - WEEK,
-        want = Math.max(min, (KA_H - KA_TOP_Y) * s);
-      return min <= max ? Math.min(want, max) : -1;
-    };
-    // küçük ekranda (SE) kapak bir alt ölçekle: kartlara yer kalsın (denetim: kapak %35, 1,7 kart görünüyordu)
-    const all = KeyArtView.scales(W),
-      cands = compact && all.length > 1 ? all.slice(1) : all;
-    let s = cands[cands.length - 1],
-      bottom = -1;
-    for (const c of cands)
-      if ((bottom = fit(c)) >= 0) {
-        s = c;
-        break;
-      }
-    if (bottom < 0) bottom = y + 32 * s + (KA_H - KA_FEET) * s;
-    const art = new KeyArtView(this, W, bottom, s);
-    for (const o of [of, is, slogan, place]) o.setDepth(5);
-    pill.setDepth(4.5);
-    y = art.bottom - 2;
-    // hafta 2'den itibaren zorluk göstergesi (meta.weekScale)
+    // --- üst şerit: logo | hafta · gün · ₺ ---
+    const top = sa.top + 8;
+    this.add
+      .text(16, top, 'OF!İŞ', {
+        fontFamily: FONT_PIX,
+        fontSize: '22px',
+        fontStyle: '700',
+        color: COL.postit,
+        stroke: OUTLINE,
+        strokeThickness: 5,
+      })
+      .setOrigin(0, 0);
     const peppers = ' 🌶️'.repeat(weekScale(Save.weekNo()).peppers);
-    const week = text(y, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
-      fontFamily: FONT_PIX,
-      fontSize: compact ? '16px' : '18px',
-      color: COL.postit,
-      stroke: OUTLINE,
-      strokeThickness: 4,
-    });
-    y = art.bottom - 2 + WEEK;
+    this.add
+      .text(W - 16, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '700',
+        color: COL.ink,
+      })
+      .setOrigin(1, 0);
+    const counter = this.add
+      .text(cx, top + 36, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '11px',
+        fontStyle: '800',
+        color: COL.muted,
+      })
+      .setOrigin(0.5, 0)
+      .setLetterSpacing(2);
 
-    // --- persona kartları: açıklar ilk ekranı doldurur; kilitliler "İK onayı bekleyenler" başlığının
-    //     altında, yalnızca kaydırınca görünür (başlık ilk ekranın altından uç verir) ---
-    const area = new ScrollArea(this, cx - cw / 2 - 4, y, cw + 8, cardsEnd - y).fades(COL.bg);
-    const GAP = Phaser.Math.Clamp((area.h - peek) / FEAT, MIN_GAP, MAX_GAP),
-      LMIN = 72,
-      gate = (p: Phaser.Input.Pointer) => area.tapOk(p);
-    const cards: PersonaCard[] = [];
-    let cy = 0;
-    const add = (id: AnyPersonaId, minH: number) => {
-      const state = !isUnlocked(id, Save.data) ? 'locked' : isPlayable(id) ? 'open' : 'soon';
-      const card = new PersonaCard(this, {
-        id,
-        cx,
-        top: cy,
-        w: cw,
-        minH,
-        state,
-        hint: UNLOCK[id]?.hint ?? '',
-        progress: progress(id, Save.data),
-        gate,
-        onTap: () => {
-          if (!isPlayable(id)) return;
-          this.persona = id;
-          Haptic.select();
-          refresh();
-        },
-      });
-      area.content.add(card.c);
-      cards.push(card);
-      cy += card.h + 6;
-    };
-    open.forEach((id) => add(id, GAP - 6));
-    if (shut.length) {
-      cy = Math.max(cy, area.h - PEEK) + 4;
-      const head = this.add
-        .text(cx, cy, '🔒 İK onayı bekleyenler ▾', {
+    // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, mesai seçici, MESAİYE BAŞLA ---
+    const ROWH = 44,
+      SEGH = 30,
+      rowY = H - sa.bottom - 10 - ROWH / 2,
+      segY = rowY - ROWH / 2 - 8 - SEGH / 2,
+      btnY = segY - SEGH / 2 - 10 - 25;
+
+    // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
+    const PLATE = 50,
+      BUBBLE = 54,
+      INFO = 54,
+      THUMB = 32,
+      midTop = top + 56,
+      thumbY = btnY - 25 - 14 - THUMB,
+      budget = thumbY - 12 - midTop - (10 + PLATE + 8 + BUBBLE + 8 + INFO);
+    // panel ölçeği (cihaz pikseli tam sayı): genişlik W-40'a sığar; büst panelden ~%20 uzun, kafa taşar
+    let pK = Math.max(1, Math.floor(((W - 40) * DPR) / SCW)),
+      bK = 1;
+    for (; pK >= 1; pK--) {
+      const ph = (SCH * pK) / DPR;
+      let ok = false;
+      for (bK = Math.floor((ph * 1.55 * DPR) / HERO_H); bK >= 1; bK--) {
+        const bh = (HERO_H * bK) / DPR;
+        if (bh < ph * 0.85) break;
+        if (Math.max(0, bh - ph) + ph <= budget) {
+          ok = true;
+          break;
+        }
+      }
+      if (ok) break;
+    }
+    pK = Math.max(1, pK);
+    bK = Math.max(1, bK);
+    const PW = (SCW * pK) / DPR,
+      PH = (SCH * pK) / DPR,
+      BS = bK / DPR,
+      BH = HERO_H * BS,
+      OV = Math.max(0, BH - PH),
+      extra = Math.max(0, budget - OV - PH),
+      // artan yer: %30 sahnenin üstüne, %15'er plaka ve künye öncesine, kalanı şeridin üstüne
+      stageTop = midTop + Math.round(extra * 0.3),
+      gapA = Math.round(extra * 0.15),
+      panelTop = stageTop + OV,
+      panelBot = panelTop + PH,
+      GAP = 14,
+      STEP = PW + GAP,
+      baseX = (i: number) => cx - PW / 2 - i * STEP;
+
+    // --- sayfalar ---
+    const strip = this.add.container(0, 0);
+    const SC: Partial<Record<PersonaId, Record<string, SceneFn>>> = {};
+    const mkPage = (id: PersonaId, i: number): Page => {
+      const locked = !isUnlocked(id, Save.data),
+        hide = locked || fresh.includes(id),
+        col = HERO_COL[id];
+      const env = atlasEnv(this, id);
+      const scenes = (SC[id] = { ...makeScenes(env), ...commuteScenes(env), ...storyScenes(env) });
+      const key = `sel_sc_${id}`;
+      const tex = (
+        this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, SCW, SCH)
+      ) as Phaser.Textures.CanvasTexture;
+      const sc = rideOf(id).sc;
+      const draw = (t: number) => {
+        const g = tex.getContext();
+        g.imageSmoothingEnabled = false;
+        g.save();
+        g.clearRect(0, 0, SCW, SCH);
+        scenes[sc]?.(g, t, {});
+        g.restore();
+        if (locked) {
+          g.fillStyle = 'rgba(14,12,22,.62)';
+          g.fillRect(0, 0, SCW, SCH);
+        }
+        g.fillStyle = 'rgba(0,0,0,.35)';
+        g.fillRect(0, 0, SCW, 2);
+        g.fillRect(0, SCH - 2, SCW, 2);
+        tex.refresh();
+      };
+      draw(2);
+      const c = this.add.container(i * STEP, 0);
+      const frame = this.add.graphics();
+      frame.fillStyle(0x0b0a10).fillRect(-3, panelTop - 3, PW + 6, PH + 6);
+      frame.lineStyle(2, colNum(col), locked ? 0.35 : 1).strokeRect(-1, panelTop - 1, PW + 2, PH + 2);
+      const img = this.add
+        .image(0, panelTop, key)
+        .setOrigin(0)
+        .setScale(pK / DPR);
+      // künye: ara sahnenin üst bilgisi (ör. "07:05 · OTOBÜS 19K")
+      const cap = this.add
+        .text(0, panelTop - 6, rideOf(id).meta, {
           fontFamily: FONT_BODY,
-          fontSize: '12px',
+          fontSize: '10px',
           fontStyle: '800',
-          color: COL.muted,
+          color: locked ? COL.muted : COL.postit,
+        })
+        .setOrigin(0, 1)
+        .setLetterSpacing(1);
+      const bk = `herobust_${id}`,
+        sk = `herosil_${id}`;
+      if (!this.textures.exists(bk)) this.textures.addCanvas(bk, heroBust(id).canvas);
+      if (!this.textures.exists(sk))
+        this.textures.addCanvas(
+          sk,
+          silhouette(this.textures.get(bk).getSourceImage() as HTMLCanvasElement, col),
+        );
+      const bx = Math.round(PW / 2),
+        by = panelBot;
+      const bust = this.add.image(bx, by, bk).setOrigin(0.5, 1).setScale(BS);
+      const sil = this.add
+        .image(bx, by, sk)
+        .setOrigin(0.5, 1)
+        .setScale(BS)
+        .setAlpha(hide ? 1 : 0);
+      c.add([frame, img, cap, bust, sil]);
+      let stamp: Phaser.GameObjects.Container | null = null;
+      if (locked) {
+        stamp = this.stamp(['İK ONAYI', 'BEKLENİYOR'], 0xc2384f, bx, panelTop + PH * 0.55, false);
+        c.add(stamp);
+      }
+      strip.add(c);
+      return { id, i, c, tex, draw, bust, sil, stamp, locked };
+    };
+    ids.forEach((id, i) => this.pages.push(mkPage(id, i)));
+
+    // --- alttaki ortak bilgi bloğu (sayfa değişince yeniden kurulur, hafifçe belirir) ---
+    const info = this.add.container(0, 0);
+    const plateY = panelBot + 10 + gapA;
+    const buildInfo = () => {
+      info.removeAll(true);
+      const pg = this.page,
+        P = PERSONA[pg.id],
+        col = HERO_COL[pg.id];
+      const lak = this.add
+        .text(cx, plateY, P.lakap, {
+          fontFamily: FONT_PIX,
+          fontSize: '28px',
+          fontStyle: '700',
+          color: pg.locked ? '#8f88a8' : '#ffffff',
+          stroke: OUTLINE,
+          strokeThickness: 6,
         })
         .setOrigin(0.5, 0);
-      area.content.add(head);
-      cy += head.height + 8;
-      shut.forEach((id) => add(id, LMIN));
-    }
-    area.setContentHeight(cy + 4);
-    const refresh = () => {
-      cards.forEach((k) => k.setSelected(k.o.id === this.persona));
-      // kapaktaki seçili kahraman da yürür
-      art.heroes.forEach((h, i) =>
-        h.play(`${PERSONA[KA_HEROES[i]].spr}_${KA_HEROES[i] === this.persona ? 'walk' : 'idle'}`, true),
-      );
+      if (lak.width > W - 24) lak.setFontSize(Math.floor((28 * (W - 24)) / lak.width));
+      const role = this.add
+        .text(cx, plateY + lak.height - 2, roleLine(P), {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '700',
+          color: col,
+        })
+        .setOrigin(0.5, 0);
+      info.add([lak, role]);
+      // alıntı balonu (kuyruk yukarı, büste)
+      const by = plateY + PLATE + 8;
+      const q = this.add
+        .text(cx, by + 9, P.q, {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '700',
+          color: COL.paperInk,
+          align: 'center',
+          wordWrap: { width: Math.min(cw, W - 40) - 28 },
+          lineSpacing: 1,
+        })
+        .setOrigin(0.5, 0);
+      const bw = q.width + 24,
+        bh = q.height + 18;
+      const bub = this.add.graphics();
+      bub
+        .fillStyle(COL.paper)
+        .fillRect(cx - bw / 2, by, bw, bh)
+        .lineStyle(2, colNum(col))
+        .strokeRect(cx - bw / 2, by, bw, bh);
+      bub.fillStyle(COL.paper).fillTriangle(cx - 7, by + 1, cx + 7, by + 1, cx, by - 7);
+      bub
+        .lineStyle(2, colNum(col))
+        .lineBetween(cx - 7, by, cx, by - 7)
+        .lineBetween(cx, by - 7, cx + 7, by);
+      info.add([bub, q]);
+      // künye: silah + etkiler, Can/Hız; kilitliyse koşul + ilerleme
+      const iy = by + BUBBLE + 8 + gapA;
+      if (pg.locked) {
+        const u = UNLOCK[pg.id];
+        const cond = this.add
+          .text(cx, iy, `🔒 ${u?.hint ?? ''}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '13px',
+            fontStyle: '800',
+            color: COL.ink,
+            align: 'center',
+            wordWrap: { width: W - 40 },
+          })
+          .setOrigin(0.5, 0);
+        info.add(cond);
+        if (u) {
+          const f = Math.min(1, u.have(Save.data) / u.need),
+            pw = 150,
+            py = iy + cond.height + 8,
+            prog = progress(pg.id, Save.data);
+          const g = this.add.graphics();
+          g.fillStyle(0x0b0a10).fillRect(cx - pw / 2 - 2, py - 2, pw + 4, 10);
+          g.fillStyle(0x3a3352).fillRect(cx - pw / 2, py, pw, 6);
+          g.fillStyle(colNum(col)).fillRect(cx - pw / 2, py, Math.round(pw * f), 6);
+          info.add(g);
+          if (prog)
+            info.add(
+              this.add
+                .text(cx + pw / 2 + 8, py + 3, prog, {
+                  fontFamily: FONT_BODY,
+                  fontSize: '11px',
+                  fontStyle: '700',
+                  color: COL.muted,
+                })
+                .setOrigin(0, 0.5),
+            );
+        }
+        this.nope = () => {
+          Haptic.heavy();
+          this.tweens.add({ targets: cond, x: cx + 6, duration: 45, yoyo: true, repeat: 2 });
+          if (pg.stamp)
+            this.tweens.add({ targets: pg.stamp, scale: 1.15, duration: 80, yoyo: true, ease: 'Cubic.Out' });
+        };
+      } else {
+        this.nope = undefined;
+        // silahlar ve etkiler tek satıra sığmazsa iki satır (etkiler altta)
+        const chip = (str: string, color: string, size: string) =>
+          this.add
+            .text(0, 0, str, { fontFamily: FONT_BODY, fontSize: size, fontStyle: '800', color })
+            .setOrigin(0, 0.5);
+        const weap: Phaser.GameObjects.GameObject[][] = [[], []];
+        const widths = [0, 0];
+        const put = (
+          ln: number,
+          o: Phaser.GameObjects.Text | Phaser.GameObjects.Image,
+          w: number,
+          gap: number,
+        ) => {
+          o.setPosition(widths[ln], 0);
+          weap[ln].push(o);
+          widths[ln] += w + gap;
+        };
+        for (const s of [P.start, P.start2].filter((s): s is string => !!s)) {
+          if (hasIcon(this, s)) {
+            const ic = this.add.image(0, 0, `ic_${s}`).setOrigin(0, 0.5);
+            put(0, ic, ic.width, 4);
+          }
+          const t = chip(WD[s].name, COL.ink, '13px');
+          put(0, t, t.width, 12);
+        }
+        const fx = effects(P).map((e) => chip(e, COL.mint, '12px'));
+        const fxW = fx.reduce((a, t) => a + t.width + 8, 0);
+        const one = widths[0] + fxW - 8 <= W - 24;
+        for (const t of fx) put(one ? 0 : 1, t, t.width, 8);
+        let ly = iy + 9;
+        for (let ln = 0; ln < 2; ln++) {
+          if (!weap[ln].length) continue;
+          const lw = widths[ln] - (ln || one ? 8 : 12);
+          info.add(this.add.container(Math.round(cx - lw / 2), ly, weap[ln]));
+          ly += 17;
+        }
+        // Can / Hız çubukları
+        const b = bars(P),
+          g = this.add.graphics(),
+          by2 = ly - 2;
+        const lab = (x: number, s: string) =>
+          this.add.text(x, by2 - 1, s, {
+            fontFamily: FONT_BODY,
+            fontSize: '11px',
+            fontStyle: '800',
+            color: COL.muted,
+          });
+        const segW = 9,
+          blockW = 30 + 5 * segW,
+          x0 = cx - blockW - 10;
+        info.add([lab(x0, 'Can'), lab(cx + 10, 'Hız'), g]);
+        for (const [x, n] of [
+          [x0 + 30, b.hp],
+          [cx + 40, b.spd],
+        ] as const)
+          for (let i = 0; i < 5; i++)
+            g.fillStyle(i < n ? colNum(col) : 0x3a3352).fillRect(x + i * segW, by2 + 2, 7, 9);
+      }
+      info.setAlpha(0).setY(6);
+      this.tweens.add({ targets: info, alpha: 1, y: 0, duration: 140, ease: 'Cubic.Out' });
     };
-    refresh();
-    // yeni açılan persona: "İK ONAYLADI" damgası (intro varsa ondan sonra), bir kez
-    const fresh = freshUnlocks(Save.data);
-    if (fresh.length) {
-      Save.data.seenUnlock.push(...fresh);
-      Save.write();
-      fresh.forEach((id, i) => {
-        const card = cards.find((k) => k.o.id === id)!,
-          at = (data?.intro ? 2900 : 400) + i * 500; // intro (2,5 sn) kaydırmayı sıfırlamasın
-        // ilk ekranın altında kaldıysa önce ona kaydır
-        this.time.delayedCall(at - 350, () => area.reveal(card.cy - card.h / 2, card.cy + card.h / 2));
-        card.celebrate(at, () => {
-          Haptic.medium();
-          Audio.sfx('lvl');
-        });
+
+    // --- kadro şeridi: 10 yüz (büstten kırpılır), seçili sarı çerçeve, kilitli siluet ---
+    const thumbKey = (id: PersonaId, sil: boolean) => {
+      const key = `thumb_${id}${sil ? '_s' : ''}`;
+      if (!this.textures.exists(key)) {
+        const src = this.textures
+          .get(sil ? `herosil_${id}` : `herobust_${id}`)
+          .getSourceImage() as HTMLCanvasElement;
+        const cv = document.createElement('canvas');
+        cv.width = 32;
+        cv.height = 32;
+        cv.getContext('2d')!.drawImage(src, 16, 6, 32, 32, 0, 0, 32, 32);
+        this.textures.addCanvas(key, cv);
+      }
+      return key;
+    };
+    const tgap = Math.max(2, Math.min(8, (W - 24 - N * THUMB) / (N - 1))),
+      tW = N * THUMB + (N - 1) * tgap,
+      thumbs = ids.map((id, i) => {
+        const x = cx - tW / 2 + i * (THUMB + tgap),
+          locked = this.pages[i].locked || fresh.includes(id),
+          key = thumbKey(id, locked);
+        const bg = this.add
+          .rectangle(x, thumbY, THUMB, THUMB, 0x231e33)
+          .setOrigin(0)
+          .setInteractive({ useHandCursor: true });
+        const im = this.add
+          .image(x, thumbY, key)
+          .setOrigin(0)
+          .setScale(THUMB / 32);
+        const ring = this.add.rectangle(x - 1, thumbY - 1, THUMB + 2, THUMB + 2).setOrigin(0);
+        bg.on('pointerup', () => goTo(i));
+        return { bg, im, ring, id };
       });
-    }
+
+    // --- düğmeler ---
     const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
-    const seg = this.paceSwitch(cx, segY, cw, SEGH);
-    // --- Özlük | Sicil | Ayarlar ---
+    // kilitli karakterde başlat yerine koyu düğme: dokununca koşul sallanır
+    const lockBtn = button(this, cx, btnY, cw, 50, `🔒 ${OPENING.lockedBtn}`, () => this.nope?.(), false);
+    this.paceSwitch(cx, segY, cw, SEGH);
     const third = (cw - 16) / 3;
-    const shop = button(
+    button(
       this,
       cx - third - 8,
       rowY,
@@ -245,134 +504,169 @@ export class TitleScene extends Phaser.Scene {
       false,
       'kidem',
     );
-    // Sicil Dosyası: oyuncu karnesi (scenes/SicilScene.ts)
-    const sicil = button(
-      this,
-      cx,
-      rowY,
-      third,
-      ROWH,
-      'Sicil',
-      () => this.scene.start('Sicil'),
-      false,
-      'folder',
-    );
-    const gear = button(
+    button(this, cx, rowY, third, ROWH, 'Sicil', () => this.scene.start('Sicil'), false, 'folder');
+    button(
       this,
       cx + third + 8,
       rowY,
       third,
       ROWH,
       'Ayarlar',
-      () => {
-        let resetArmed = false,
-          copied = false;
-        openSettings(this, W, H, [
-          {
-            label: '🔊 Ses',
-            value: () => (Audio.muted ? 'kapalı' : 'açık'),
-            onTap: () => {
-              Audio.muted = !Audio.muted;
-              if (Audio.muted) Audio.stopMusic();
-            },
-          },
-          {
-            label: '📳 Titreşim',
-            value: () => (Haptic.on ? 'açık' : 'kapalı'),
-            onTap: () => {
-              Haptic.on = !Haptic.on;
-              Haptic.select();
-            },
-          },
-          {
-            // sabah (prolog, sabah yolu) her zaman gelir; bu yalnız gün içi sahneler (boss öncesi, çay, akşam)
-            label: '🎬 Gün içi ara sahneler',
-            value: () => (CutSettings.skip ? 'kapalı' : 'açık'),
-            onTap: () => (CutSettings.skip = !CutSettings.skip),
-          },
-          {
-            // prolog yalnız ilk gün kendiliğinden oynar; buradan istenince baştan izlenir
-            label: '📖 Prologu izle',
-            onTap: () =>
-              this.scene.start('Cut', {
-                list: MORNING,
-                persona: this.persona,
-                next: { scene: 'Title', data: {} },
-              }),
-          },
-          {
-            // iki dokunuş: önce "emin misin?", sonra kayıt sıfırlanır ve başlık yeniden açılır
-            label: '🔄 Yeni oyun',
-            value: () => (resetArmed ? '⚠️ Emin misin?' : 'sıfırla ›'),
-            onTap: () => {
-              if (!resetArmed) return void (resetArmed = true);
-              Save.reset();
-              this.scene.start('Title');
-            },
-          },
-          {
-            // her sabah kendi aracında kısa oynanabilir yolculuk (kapalıysa yalnız paneller)
-            label: '🚌 Yolda oyna',
-            value: () => (RideSettings.on ? 'açık' : 'kapalı'),
-            onTap: () => (RideSettings.on = !RideSettings.on),
-          },
-          {
-            // erişilebilirlik (REVIZYON-V1 L1)
-            label: '🫨 Ekran sarsıntısı',
-            value: () => (Access.shake ? 'açık' : 'kapalı'),
-            onTap: () => (Access.shake = !Access.shake),
-          },
-          {
-            label: '🔠 Yazı boyutu',
-            value: () => (Access.big ? 'büyük' : 'normal'),
-            onTap: () => (Access.big = !Access.big),
-          },
-          {
-            // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (REVIZYON-V1 K2)
-            label: '💾 Kaydı yedekle',
-            value: () => (copied ? 'kopyalandı ✓' : 'kodu kopyala ›'),
-            onTap: () => {
-              const code = exportSave(Save.data);
-              navigator.clipboard
-                ?.writeText(code)
-                .then(() => (copied = true))
-                .catch(() => window.prompt('Bu kodu bir yere kaydet:', code));
-              if (!navigator.clipboard) window.prompt('Bu kodu bir yere kaydet:', code);
-            },
-          },
-          {
-            label: '📥 Yedeği geri yükle',
-            value: () => 'kodu yapıştır ›',
-            onTap: () => {
-              const code = window.prompt('Yedek kodunu yapıştır (OFIS1:…):');
-              if (!code) return;
-              const o = importSave(code);
-              if (!o) return void window.alert('Kod okunamadı. Tamamını kopyaladığından emin ol.');
-              Save.load(o);
-              this.scene.start('Title');
-            },
-          },
-          {
-            label: '🎓 Metrobüs eğitimi',
-            onTap: () => this.scene.start('Game', { persona: this.persona, tutorial: true }),
-          },
-        ]);
-      },
+      () => titleSettings(this, W, H, () => this.persona),
       false,
       'gear',
     );
 
-    if (data?.intro)
-      this.intro({
-        art,
-        of,
-        is,
-        words: [pill, slogan, place],
-        ui: [week, area.content, btn, seg, shop, sicil, gear],
-        W,
-        H,
+    // --- sayfa değişimi ---
+    const select = (hop: boolean) => {
+      const pg = this.page;
+      this.persona = pg.id;
+      counter.setText(`${OPENING.selectHead}  ·  ${this.cur + 1}/${N}`);
+      btn.setVisible(!pg.locked);
+      lockBtn.setVisible(pg.locked);
+      thumbs.forEach((t, i) => {
+        const on = i === this.cur;
+        t.ring.setStrokeStyle(2, on ? COL.postitN : 0x000000, on ? 1 : 0);
+        t.im.setAlpha(on ? 1 : 0.6);
       });
-    else art.startFlicker();
+      buildInfo();
+      if (hop && !pg.locked) {
+        pg.bust.y = panelBot + 8;
+        this.tweens.add({ targets: pg.bust, y: panelBot, duration: 220, ease: 'Back.Out' });
+      }
+    };
+    let slide: Phaser.Tweens.Tween | null = null;
+    const goTo = (i: number, instant = false) => {
+      i = Phaser.Math.Clamp(i, 0, N - 1);
+      const changed = i !== this.cur;
+      this.cur = i;
+      slide?.stop();
+      if (instant) strip.x = baseX(i);
+      else slide = this.tweens.add({ targets: strip, x: baseX(i), duration: 220, ease: 'Cubic.Out' });
+      if (changed || instant) {
+        if (!instant) {
+          Haptic.select();
+          Audio.sfx('swing');
+        }
+        select(!instant);
+      }
+    };
+    this.cur = startIndex(ids, lastPick(), (id) => isUnlocked(id, Save.data));
+    goTo(this.cur, true);
+
+    // --- jest: sürükle / fiske / dokun (sahne + bilgi bloğu; iOS kenar jesti için yanlardan 12 px içeride) ---
+    const zone = this.add
+      .zone(12, stageTop, W - 24, thumbY - 6 - stageTop)
+      .setOrigin(0)
+      .setInteractive();
+    let drag: { x0: number; pts: [number, number][] } | null = null;
+    zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (this.leaving) return;
+      slide?.stop();
+      drag = { x0: p.x / DPR, pts: [[p.x / DPR, this.time.now]] };
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!drag || !p.isDown) return;
+      const x = p.x / DPR;
+      drag.pts.push([x, this.time.now]);
+      if (drag.pts.length > 8) drag.pts.shift();
+      strip.x = baseX(this.cur) + rubber(x - drag.x0, this.cur, N);
+    });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (!drag) return;
+      const x = p.x / DPR,
+        dx = x - drag.x0,
+        vx = velocity([...drag.pts, [x, this.time.now]]);
+      drag = null;
+      if (Math.abs(dx) < 8) {
+        // dokunuş: kenardaki komşuya git; ortadakine dokununca büst zıplar
+        if (x < cx - PW / 2) return goTo(this.cur - 1);
+        if (x > cx + PW / 2) return goTo(this.cur + 1);
+        const b = this.page.bust;
+        if (!this.page.locked && !this.tweens.isTweening(b)) {
+          Haptic.select();
+          this.tweens.add({ targets: b, y: panelBot - 8, duration: 90, yoyo: true, ease: 'Cubic.Out' });
+        } else this.nope?.();
+        return goTo(this.cur);
+      }
+      goTo(snapTarget(this.cur, N, dx, vx, STEP));
+    });
+    this.input.keyboard?.on('keydown-LEFT', () => goTo(this.cur - 1));
+    this.input.keyboard?.on('keydown-RIGHT', () => goTo(this.cur + 1));
+
+    // --- canlı sahne: yalnız ortadaki sayfa çizilir (~15 fps); komşular soluk, uzaktakiler gizli ---
+    let acc = 0;
+    const t0 = this.time.now;
+    const onUpdate = (_t: number, dms: number) => {
+      acc += dms;
+      if (acc >= 66) {
+        acc = 0;
+        this.page.draw(2 + (this.time.now - t0) / 1000);
+      }
+      for (const pg of this.pages) {
+        const d = Math.abs(pg.c.x + strip.x + PW / 2 - cx) / STEP;
+        pg.c.setVisible(d < 1.6);
+        pg.c.setAlpha(1 - Math.min(1, d) * 0.6);
+      }
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
+
+    // --- açılma töreni: carousel yeni açılana kayar, siluet renge döner, "İK ONAYLADI" çakılır (bir kez) ---
+    if (fresh.length) {
+      Save.data.seenUnlock.push(...fresh);
+      Save.write();
+      fresh.forEach((id, k) => {
+        const pg = this.pages.find((p) => p.id === id)!;
+        const at = (data?.from === 'cover' ? 650 : 400) + k * 1600;
+        this.time.delayedCall(at, () => goTo(pg.i));
+        this.time.delayedCall(at + 320, () => {
+          this.tweens.add({ targets: pg.sil, alpha: 0, duration: 600 });
+          thumbs[pg.i].im.setTexture(thumbKey(id, false));
+        });
+        this.time.delayedCall(at + 900, () => {
+          const s = this.stamp(['İK', 'ONAYLADI'], 0x1f7a45, PW / 2, panelTop + PH * 0.55, true);
+          pg.c.add(s);
+          s.setScale(2.4).setAlpha(0);
+          this.tweens.chain({
+            targets: s,
+            tweens: [
+              {
+                scale: 1,
+                alpha: 1,
+                duration: 160,
+                ease: 'Cubic.In',
+                onComplete: () => {
+                  Haptic.medium();
+                  Audio.sfx('lvl');
+                },
+              },
+              { alpha: 0, delay: 1400, duration: 400 },
+            ],
+          });
+        });
+      });
+    }
+  }
+
+  /** Lastik damga (eğik, çerçeveli): kilitlide "İK ONAYI BEKLENİYOR", törende "İK ONAYLADI". */
+  private stamp(lines: string[], color: number, x: number, y: number, fill: boolean) {
+    const hex = '#' + color.toString(16).padStart(6, '0');
+    const txt = this.add
+      .text(0, 0, lines.join('\n'), {
+        fontFamily: FONT_BODY,
+        fontSize: '15px',
+        fontStyle: '800',
+        color: hex,
+        align: 'center',
+        lineSpacing: -3,
+      })
+      .setOrigin(0.5);
+    const box = this.add
+      .rectangle(0, 0, txt.width + 14, txt.height + 8)
+      .setStrokeStyle(3, color)
+      .setFillStyle(COL.paper, fill ? 1 : 0.82);
+    return this.add.container(x, y, [box, txt]).setAngle(-9);
   }
 
   /** Mesai süresi seçici (run ayarı, başlat düğmesinin altında): Kısa · 5 dk | Tam · 10 dk. */
@@ -408,85 +702,9 @@ export class TitleScene extends Phaser.Scene {
       sides.forEach((sd) => {
         const on = sd.quick === MetaSettings.quick;
         sd.bg.setFillStyle(on ? 0x3a3352 : 0x000000, on ? 1 : 0).setStrokeStyle(2, COL.postitN, on ? 1 : 0);
-        sd.t.setColor(on ? COL.postit : COL.muted); // yalnızca dokununca
+        sd.t.setColor(on ? COL.postit : COL.muted);
       });
     paint();
     return c;
-  }
-
-  /**
-   * Giriş (~2,5 sn): sahne karanlıktan belirir, pencereler tek tek yanar (en son 24. kat) → "OF!" çakılır,
-   * yarım vuruş sonra "İŞ" → slogan → zombiler kenarlardan sızar, kahramanlar iner → kartlar alttan kayar.
-   * Her şey son haliyle kurulur; burada başlangıç hali verilip son hale tween'lenir. Dokununca hepsi son hale atlar.
-   * Atlayan dokunuş alttaki düğmelere geçmesin diye intro süresince tam ekran bir bölge girişi yutar.
-   */
-  private intro(o: {
-    art: KeyArtView;
-    of: Phaser.GameObjects.Text;
-    is: Phaser.GameObjects.Text;
-    words: (Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle)[];
-    ui: Obj[];
-    W: number;
-    H: number;
-  }) {
-    const { art, W, H } = o;
-    const finals: (() => void)[] = [],
-      tweens: Phaser.Tweens.Tween[] = [],
-      timers: Phaser.Time.TimerEvent[] = [];
-    let done = false;
-    const from = (obj: Obj, start: Props, delay: number, duration: number, ease = 'Cubic.Out') => {
-      const end: Props = {};
-      for (const k of Object.keys(start) as (keyof Props)[]) end[k] = k === 'scale' ? obj.scaleX : obj[k];
-      finals.push(() => {
-        for (const [k, v] of Object.entries(end)) (obj as unknown as Record<string, number>)[k] = v;
-      });
-      for (const [k, v] of Object.entries(start)) (obj as unknown as Record<string, number>)[k] = v;
-      tweens.push(this.tweens.add({ targets: obj, ...end, delay, duration, ease }));
-    };
-    const at = (delay: number, fn: () => void) => timers.push(this.time.delayedCall(delay, fn));
-
-    // 1) sahne karanlıktan belirir, pencereler yanar
-    from(art.img, { alpha: 0 }, 0, 600, 'Sine.Out');
-    from(art.beacon, { alpha: 0 }, 600, 200);
-    art.light(0);
-    const N = art.windowCount,
-      STEPS = 14;
-    for (let i = 1; i <= STEPS; i++) at(250 + i * 50, () => art.light(Math.round((N * i) / STEPS)));
-    // 2) logo çakılır: OF! … İŞ
-    const slam = (t: Phaser.GameObjects.Text, delay: number, k: number) => {
-      from(t, { scale: 2.6, alpha: 0 }, delay, 170, 'Cubic.In');
-      at(delay + 170, () => {
-        shakeCss(this.cameras.main, 140, 4 * k);
-        Audio.sfx('boom');
-        if (k > 1) Haptic.heavy();
-        else Haptic.medium();
-      });
-    };
-    slam(o.of, 900, 1);
-    slam(o.is, 1180, 1.6);
-    o.words.forEach((t, i) => from(t, { alpha: 0, y: t.y + 8 }, 1500 + i * 120, 300));
-    // 3) zombiler kenarlardan sızar, kahramanlar yerine iner
-    art.zombies.forEach((z) => from(z, { x: z.x < W / 2 ? -30 : W + 30 }, 1250, 900, 'Sine.Out'));
-    art.heroes.forEach((h, i) => from(h, { alpha: 0, y: h.y - 14 }, 1400 + i * 70, 260, 'Back.Out'));
-    // 4) arayüz alttan kayar
-    o.ui.forEach((u, i) => from(u, { alpha: 0, y: u.y + 36 }, 1750 + Math.min(i, 8) * 45, 320));
-
-    const end = () => {
-      if (done) return;
-      done = true;
-      tweens.forEach((t) => t.stop());
-      timers.forEach((t) => t.remove(false));
-      finals.forEach((f) => f());
-      art.light(Infinity);
-      art.startFlicker();
-    };
-    at(2500, () => {
-      end();
-      shield.destroy();
-    });
-    // dokun → atla. Bölge, bırakılana kadar girişi yutar (alttaki kart/düğme tetiklenmesin).
-    const shield = this.add.zone(0, 0, W, H).setOrigin(0).setDepth(100).setInteractive();
-    shield.on('pointerdown', end);
-    shield.on('pointerup', () => shield.destroy());
   }
 }
