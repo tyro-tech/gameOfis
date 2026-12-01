@@ -20,6 +20,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [faz2-systems.md](design/faz2-systems.md) | Faz 2 sistemleri R8–R13: takaslı pasif, departman bonusu, Tadil, Özlük v1, Öğle Arası, boss maddesi (sayılar) | game-designer | draft |
 | [office-bugs.md](design/office-bugs.md) | Ofis böcekleri: 5 insansı yaratık, fitne mekaniği, doğuş günleri, replik tetikleri, metin anahtarları | game-designer | draft |
 | [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
+| [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
@@ -28,6 +29,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [graphics-roadmap.md](art/graphics-roadmap.md) | Premium pixel art yol haritası | artist | living |
 | [polish-pass.md](art/polish-pass.md) | Pixel art ince işçilik turu | artist | living |
 | [hud-bitmap-font.md](art/hud-bitmap-font.md) | HUD BitmapText atlası + partikül dokuları (R14/R15) | artist | living |
+| [office-bugs.md](art/office-bugs.md) | Ofis böcekleri görünüm kanonu (Şahmeran Fitne, insansı böcekler) | artist | living |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
