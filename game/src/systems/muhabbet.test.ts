@@ -12,6 +12,7 @@ import {
   tagSpec,
   validTagExpr,
   type MuratCtx,
+  type MuhFile,
 } from './muhabbet';
 
 const ctx = (o: Partial<MuratCtx> = {}): MuratCtx => ({
@@ -139,9 +140,11 @@ describe('Murat muhabbeti: seçim', () => {
 
   it('Serkan: laf sokulunca cevabı gelir; hitap her zaman var', () => {
     let jab = 0;
+    // yalnız dialog.json havuzu: onaylı bağlamlı havuz (%80 etiketli öncelik) laf sıklığını düşürür, aşağıda ayrı ölçülür
+    const baseOnly = sources({ approved: false });
     for (let i = 0; i < 100; i++) {
       const rng = layerRng('s', 'serkan', i, 0);
-      const pk = pickMurat('serkan', muratTags(ctx({ persona: 'serkan' })), {}, () => rng.next());
+      const pk = pickMurat('serkan', muratTags(ctx({ persona: 'serkan' })), {}, () => rng.next(), baseOnly);
       expect(pk.hand).toBeTruthy();
       if (pk.item?.kind === 'serkan') {
         jab++;
@@ -161,9 +164,23 @@ describe('Murat muhabbeti: seçim', () => {
   });
 
   it('pool: mevcut onaylı satırlar (persona muhabbeti + fısıltılar) havuzda', () => {
-    const P = muratPool('pinar', muratTags(ctx()));
+    const P = muratPool('pinar', muratTags(ctx()), sources({ approved: false }));
     expect(P.filter((x) => x.kind === 'whisper').length).toBe(DIALOG.murat.whisper.length);
     expect(P.filter((x) => x.kind === 'talk').length).toBe(DIALOG.murat.talk!.pinar.length);
+  });
+
+  it('"abim"li genel fısıltı Pınar, Hale ve Timur\'a gitmez; diğerlerine gider', () => {
+    for (const persona of ['pinar', 'hale', 'timur'])
+      for (const x of muratPool(persona, muratTags(ctx({ persona }))))
+        if (x.kind === 'whisper') expect(x.say, persona).not.toMatch(/\babim\b/);
+    const M = muratPool('mahmut', muratTags(ctx({ persona: 'mahmut' })));
+    expect(M.some((x) => x.kind === 'whisper' && /\babim\b/.test(x.say))).toBe(true);
+  });
+
+  it('onaylı havuzda akşam satırları ikinci ziyarette (üçüncü ziyaret yok)', () => {
+    const keys = sources().flatMap((S) => Object.keys(S));
+    expect(keys.some((k) => k.includes('time:aksam'))).toBe(false);
+    if (MUH.approved) expect(keys).toContain('whisper@visit:2');
   });
 });
 
@@ -175,6 +192,18 @@ describe('muhabbet.json onay kapısı', () => {
   const approved = MUH.approved === true;
   it.skipIf(approved)('approved:false iken yalnız `approved` alanı var (metin yok)', () => {
     expect(Object.keys(raw)).toEqual(['approved']);
+  });
+  it.runIf(approved)('approved:true: havuz dolu, her balon ≤ 40, "evladım" yok, fısıltıda hitap yok', () => {
+    const M = raw as unknown as MuhFile;
+    const all: [string, string][] = [];
+    for (const [k, v] of Object.entries(M.murat ?? {}))
+      for (const x of v as unknown[]) for (const y of Array.isArray(x) ? x : [x]) all.push([k, String(y)]);
+    expect(all.length).toBeGreaterThan(150);
+    for (const [k, y] of all) {
+      expect([...y].length, `${k}: ${y}`).toBeLessThanOrEqual(40);
+      expect(y, k).not.toMatch(/evladım/i);
+      if (k.startsWith('whisper')) expect(y, k).not.toMatch(/\b(abim|ablacım|hocam)\b/i);
+    }
   });
   it('approved:false iken ek havuz okunmaz', () => {
     const f = { approved: false, murat: { 'whisper@day:cum': ['X'] } };

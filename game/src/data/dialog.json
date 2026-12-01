@@ -350,20 +350,22 @@
       "nuri": ["Nuri abim, çayın.", "Abim, gömlek yeni mi?"]
     },
     "whisper": [
-      "Psst abim: muhasebeden duydum, zam yok.",
       "Aramızda: yeni müdür eskisinin yeğeni.",
       "Bedo'ya çay götürdüm, içmedi. Belli.",
       "Psst: İK yine anket hazırlıyor. Kaç.",
       "Kimseye söyleme: 17:30'da toplantı var.",
       "Aramızda: otomat benden çok kazanıyor.",
-      "Psst abim: GM kravatlı. Kötü işaret.",
       "Duymadın ama: Cuma da mesai varmış.",
-      "Bu katta kuş uçsa ben bilirim abim.",
       "Kapıcı her şeyi bilir. Çaycı fazlasını.",
-      "Çay ocağının da bir raconu var abim.",
       "Aramızda: zam için \"bakarız\" dendi.",
       "Zam kestiler. Bari çayı kesmesinler.",
       "15 yılda değişmeyen tek şey: demlik."
+    ],
+    "whisper@!persona:pinar+!persona:hale+!persona:timur": [
+      "Psst abim: muhasebeden duydum, zam yok.",
+      "Psst abim: GM kravatlı. Kötü işaret.",
+      "Bu katta kuş uçsa ben bilirim abim.",
+      "Çay ocağının da bir raconu var abim."
     ],
     "serkan": [
       "Serkan, geçen ayki iş? Kaçıncı ay?",

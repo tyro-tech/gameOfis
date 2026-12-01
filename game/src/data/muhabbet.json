@@ -1,1 +1,288 @@
-{ "approved": false }
+{
+  "approved": true,
+  "murat": {
+    "hand@persona:pinar": [
+      "Ablacım, çayın. Filtre istemez.",
+      "Ablacım, önce iç. Sonra çekersin.",
+      "Ablacım, çayın. Beni etiketleme.",
+      "Ablacım, ince belli. Kadraja sığar."
+    ],
+    "hand@persona:mahmut": [
+      "Mahmut abi, demi senin saatine göre.",
+      "Abim, şeker iki. Deftere yazma.",
+      "Mahmut abi, faksın yanına bıraktım.",
+      "Abim, rengini sen söyle. Ben bilmem."
+    ],
+    "hand@persona:ibo": [
+      "Abim, çay ticket'ın kapandı.",
+      "İbrahim abim, çay. Hotfix sıcaklığında.",
+      "Abim, çay. Dokümantasyonu yok, iç.",
+      "Abim, root cause: susuzluk. Çayın."
+    ],
+    "hand@persona:serkan": [
+      "Serkan, çay. Faturasını sana keserim.",
+      "Al Serkan. Bu çay network'ten değil.",
+      "Serkan, çayın. Kartvizit geçmiyor.",
+      "Serkan, bu da veresiye. Yazdım."
+    ],
+    "hand@persona:hale": [
+      "Ablacım, çayın. Bildirim yok, söz.",
+      "Ablacım, çay. Kendimi sessize aldım.",
+      "Hale abla, çay. Cevap beklemiyorum.",
+      "Ablacım, çayın. Spoiler: sıcak."
+    ],
+    "hand@persona:huseyin": [
+      "Hüseyin abim, çayın. Tutanağa geçsin.",
+      "Abim, çay geldi. Gruba atma.",
+      "Abim, çayın. CC'de kimse yok.",
+      "Hüseyin abim, çay. Bilginize."
+    ],
+    "hand@persona:erhan": [
+      "Erhan abim, çayın. Barometre ne diyor?",
+      "Abim, çayın. Uptime'ı yüzde yüz.",
+      "Abim, çay demlendi. Log'a yaz.",
+      "Abim, rüzgâr kesildi. Çay kesilmez."
+    ],
+    "hand@persona:mehmet": [
+      "Mehmet abim, çayın. Kayda geçmesin.",
+      "Abim, çay. Fotokopisini çekme.",
+      "Abim, bardak mühürlü. Kimse açmadı.",
+      "Mehmet abim, çay. Dosyana ekle."
+    ],
+    "hand@persona:timur": [
+      "Hocam, çayınız. Acelesi yok.",
+      "Hocam, demledim. Gerisi sabır.",
+      "Timur hocam, çayınız. Sessizce geldi.",
+      "Hocam, bardak yarım değil. Sabır dolu."
+    ],
+    "hand@persona:nuri": [
+      "Nuri abim, çayın. Ayna yanında.",
+      "Abim, çay. Hayranların sordu.",
+      "Abim, çayın. İltifat bende kalsın.",
+      "Nuri abim, gül yok. Çay var."
+    ],
+    "whisper@curse:kamera": [
+      "Psst: kamera açık. Bugün herkes koşuyor.",
+      "Aramızda: siyah ekran da raporlanıyor.",
+      "Kameraya çay koy. Çalışıyor sanırlar."
+    ],
+    "whisper@curse:toplanti": [
+      "Kapalı Oda'ya iki çay girdi. Biri döndü.",
+      "Odada hava az, terfi bol. Canını sakla.",
+      "Aramızda: o kapı içeriden açılmıyor."
+    ],
+    "whisper@curse:tekmonitor": [
+      "Monitörün depoda. Taburemin yanında.",
+      "Sayım bitince dönecek. Başlatan yok.",
+      "Tek ekran, kısa menzil. Yakın çalış."
+    ],
+    "whisper@curse:bildirim": [
+      "Sessize alma yetkisi İK'da. İK sessizde.",
+      "Psst: grup, mail, davet. Bugün iki kat.",
+      "Reply-all yağacak. Şemsiyen var mı?"
+    ],
+    "whisper@curse:caysiz": [
+      "İzinliyim. Gelmedim. Sen de görmedin.",
+      "Demlik kilitli. Çay yok, dedikodu var.",
+      "Boş bardakla geldim. Canını kendin koru."
+    ],
+    "whisper@day:pzt": [
+      "Pazartesi demlik de geç uyanıyor.",
+      "Pazartesi plan gelir. Plan sende kalır.",
+      "Hafta sonu ne olduysa, mailde yazıyor."
+    ],
+    "whisper@day:sal": [
+      "Bacakların hâlâ köprüde. Öğlene gelir.",
+      "Salı en uzun gün. Sebebini bilen yok.",
+      "Pazartesi toplantısı salıya kaydı. Yine."
+    ],
+    "whisper@day:car": [
+      "Bugün fasulye. Sıra iki kat; erken in.",
+      "Çarşamba fasulye, perşembe pişmanlık.",
+      "Haftanın tepesi. Buradan sonrası iniş."
+    ],
+    "whisper@day:per": [
+      "Psst: İK davetleri bugün erken düşer.",
+      "Eğitimde buz kırıcı oyun var. Kaç.",
+      "Perşembe, cumanın kostümlü provası."
+    ],
+    "whisper@day:cum": [
+      "Cuma GM'in kahvesi sert. 17:30'a dikkat.",
+      "Cuma herkes erken çıkar. Kâğıt üstünde.",
+      "Cuma deploy'u yasak. Dedikodusu serbest."
+    ],
+    "whisper@boss:gm": ["GM bugün ceketini çıkarmadı. Kalacak.", "GM'in asistanı akşama yemek söyledi."],
+    "whisper@boss:can": ["Performans herkese 3 verdi. Kendine 5.", "Eğrinin ucunda yer yok. Ortada da yok."],
+    "whisper@boss:m55": [
+      "Son Dakika Müdürü'nün saati hep 17:54.",
+      "17:55'te biri \"küçük bir şey\" diyecek."
+    ],
+    "whisper@boss:bedo": ["Bedo gece çay ocağını envantere aldı.", "Bedo tutanağı toplantıdan önce yazmış."],
+    "whisper@boss:kuyruk": ["Şefin kepçesi kıdeme göre doluyor.", "Hayro Şef'e yakın durma. Kepçe uzun."],
+    "whisper@agenda:sakin": ["Sakin gün yoktur. Gecikmiş gün vardır.", "Kimse aramadı. Demek hazırlık var."],
+    "whisper@agenda:denetim": [
+      "Denetimciler çay içmiyor. Şüpheli.",
+      "Denetim katta. Bugün herkes hızlı yürür."
+    ],
+    "whisper@agenda:sunum": [
+      "Slaytlar gece bitti. Bedo erken gelir.",
+      "Slayt 47'de grafik ters. Söyleyen yok."
+    ],
+    "whisper@agenda:sprint": [
+      "Board yeşile boyandı. Fırça stajyerde.",
+      "Sprint: çok gelirler, çabuk düşerler."
+    ],
+    "whisper@agenda:kopru": ["Kat yarı boş. Kalan, izni onaylanmayan.", "İzin formun müdürde. Müdür izinde."],
+    "whisper@agenda:sunucu": [
+      "Mail gitti, grup gitti. Botlar kaldı.",
+      "IT gece burada uyudu. Demliği bitirdi."
+    ],
+    "whisper@agenda:yemekhane": [
+      "Şefin önerisi bugün. Öneri değil, emir.",
+      "Bugün çay daha iyi gelir. Menüden kaç."
+    ],
+    "whisper@agenda:ceyrek": [
+      "Çeyrek kapanıyor. Tablolar yeşile döner.",
+      "Performans bugün sert. Çeyrek ona yarar."
+    ],
+    "whisper@agenda:reorg": ["Yeni şemada kutum yok. Çay ocağı var.", "Yeni şemada dayı da çok, kıdemli de."],
+    "whisper@agenda:pasta": ["Pasta kimin, biliyorum. Mumu ben aldım.", "Pasta parası primden. Çay benden."],
+    "whisper@mod:mudur": ["Müdür seni sordu. Yalakalar da duydu.", "Dün müdürle mi geldin? Kat duydu."],
+    "whisper@mod:kahve": [
+      "Dün kahvede görmüşler. Yüzün gülüyor.",
+      "Moralin yüksek. Kimse sebebini bilmesin."
+    ],
+    "whisper@mod:mecbur": ["Mecbursun, biliyorum. Mecbur dayanır.", "Kira yattıysa dayanırsın. Yattı mı?"],
+    "whisper@mod:nostalji": ["Eski günler gibi. Zam hariç.", "Bakışın eski usul bugün. Sert."],
+    "whisper@mod:murat": ["Bugün demi iki kat koydum. Sorma.", "Ben buradayım. Otomat söylentisini unut."],
+    "whisper@mod:muratkus": ["Çayın yarım. Ben de yarım konuşuyorum.", "Küsüm. Ama dedikoduyu kesemem."],
+    "whisper@mod:uyku": ["Gözlerin kızarık. Çayı koyu yaptım."],
+    "whisper@mod:kiskanc": ["Hırs iyidir. Bardağı sıkma ama."],
+    "whisper@mod:uykusuzgece": ["Gece sistemi sen mi kaldırdın? Belli."],
+    "whisper@mod:vazgecilmez": ["Vazgeçilmez olan ilk gider. Bugün değil."],
+    "whisper@mod:network": ["Kartvizitin her yerde. Bana da verdiler."],
+    "whisper@mod:viral": ["Videon İK'da dönüyor. Sesi kısık."],
+    "whisper@mod:zam": ["%3'ü duydum. Çayı %3 koyu yaptım."],
+    "whisper@mod:stajyer": ["Stajyerler çoğaldı. Üçünü ocakta saydım."],
+    "whisper@mod:kpss": ["Devlet kapısı mı? Orada da çaycı var."],
+    "whisper@morn:sakin": ["Sıradan bir sabah. En şüphelisi bu."],
+    "whisper@morn:yagmur": ["Paçan ıslak. Kaloriferin önüne bıraktım."],
+    "whisper@morn:gunes": ["Güneş açtı. Köşedeki yer çoktan kapıldı."],
+    "whisper@morn:trafik": ["Müdür saate baktı. Ben bakmadım."],
+    "whisper@morn:koltuk": ["Yolda oturmuşsun. Yüzünden belli."],
+    "whisper@morn:uyuyakaldin": ["Yüzünü yolda yıkamışsın. Çay koyu."],
+    "whisper@morn:dinc": ["Erken uyanmışsın. Kimseye söyleme."],
+    "whisper@morn:kahve": ["Yolda kahve içmişsin. Çayı kıskandırma."],
+    "whisper@morn:kalabalik": ["Sırtında çanta izi var. Kalabalık mıydı?"],
+    "whisper@morn:erken": ["Erken gelmişsin. Güvenlik yaydı bile."],
+    "whisper@morn:kart": ["Kartın evde kalmış. İK bana sordu."],
+    "whisper@visit:2": [
+      "İkinci çay. İlki tutanağa geçmedi.",
+      "Öğleden sonra dedikodu tazelenir. Dinle.",
+      "Yemekten sonra kim ne dedi, bende.",
+      "Mesai bitmeden son çay. Resmî değil.",
+      "Akşam çayı kayda girmez. Ben de girmem.",
+      "Işıklar inmeden çık. Benden duymadın."
+    ],
+    "whisper@week:2": [
+      "Otomatçılar ölçü aldı. Bana bakmadılar.",
+      "Bedo yönetici oldu. Çayı yine içmedi.",
+      "Çay ocağının adı \"mutfak alanı\" oldu."
+    ],
+    "whisper@week:3": [
+      "Dilekçemi verdim. Onayda 6. sıradayım.",
+      "Bedo her toplantıda. Bir tek ocakta yok.",
+      "Demliğin yerini göstereyim. Lazım olur."
+    ],
+    "whisper": [
+      "Terfi listesi sızdı. Sızdıran terfide.",
+      "Şeffaflık politikası gizli tutuluyor.",
+      "IT şifreni sıfırladı. Söylemeyi unuttu.",
+      "Onaya yeni imza eklendi. İmzalayanı yok.",
+      "Bedo'ya kart çıktı. Turnike tanıyor.",
+      "Asansörde kimse konuşmaz. Ben dinlerim.",
+      "Müdürün takvimi boş. Bilerek boş.",
+      "Otomat bozuk değil. Bozuk gösteriliyor.",
+      "Saksılar plastikmiş. Sulayan hâlâ var.",
+      "İK anketi anonimmiş. İsmin ilk sırada.",
+      "Teras kilidi değişti. Anahtar bende.",
+      "Motivasyon posteri geldi. Montajı bende.",
+      "B odası artık odak odası. Odaklanan yok.",
+      "Yemekhanede tuz kalktı. Bütçe kesintisi.",
+      "Muhasebe saati ileri aldı. Maaşı geri.",
+      "Kart fotoğrafında daha mutlusun."
+    ],
+    "talk@persona:pinar+mood:yayinda": [
+      ["Ablacım, canlı mısın? Işık yanıyor.", "Canlıyım. Ruhen arşivdeyim."]
+    ],
+    "talk@persona:pinar+mood:mentalgun": [
+      ["Ablacım, mental gün mü? Sessizsin.", "Evet. Sınırlarım da izinde."]
+    ],
+    "talk@persona:pinar+mood:terfikokusu": [
+      ["Ablacım, koridorda terfi kokusu var.", "Biliyorum. Ben sıktım."]
+    ],
+    "talk@persona:mahmut+mood:guneste": [
+      ["Mahmut abi, güneş tam köşende.", "…Perdeyi kimse ellemesin. Kimse."]
+    ],
+    "talk@persona:mahmut+mood:soylemistim": [
+      ["Abim, dediğin çıktı. Sistem çöktü.", "Ben söylemiştim. Deftere de yazdım."]
+    ],
+    "talk@persona:mahmut+mood:kaprisli": [["Abim, açık mı olsun, koyu mu?", "Koyu. Dur, açık. Yok, koyu."]],
+    "talk@persona:ibo+mood:akista": [["Abim, rahatsız etmeyeyim, akıştasın.", "Etmedin. Ama şimdi ettin."]],
+    "talk@persona:ibo+mood:nobetci": [["Abim, nöbetçisin diyorlar. Gece mi?", "Gece, gündüz. Prod uyumaz."]],
+    "talk@persona:ibo+mood:legacygunu": [
+      ["Abim, eski kodu mu açtın? Yüzün soldu.", "2014'ten. Yorumları ben yazmışım."]
+    ],
+    "talk@persona:serkan+mood:networkgunu": [
+      ["Serkan, bugün herkesle tokalaştın.", "Network günü abi. Sen de dahilsin."]
+    ],
+    "talk@persona:serkan+mood:faturagunu": [
+      ["Serkan, fatura günü mü? Gözün parlıyor.", "Abi bugün kesiyorum. Çayı da yazarım."]
+    ],
+    "talk@persona:serkan+mood:kolpa": [
+      ["Serkan, yine bir kolpa kokusu var.", "Abi bu strateji. Kolpanın kurumsalı."]
+    ],
+    "talk@persona:hale+mood:neyse": [["Ablacım, şeker koydum, karıştırmadım.", "Neyse. Karışır zaten."]],
+    "talk@persona:hale+mood:bugundegil": [
+      ["Ablacım, İK seni bir dakika istiyor.", "Bugün değil. Yarın da değil."]
+    ],
+    "talk@persona:hale+mood:sessizmod": [["Ablacım, sessizce bırakıyorum.", "Teşekkürler. Sessizce."]],
+    "talk@persona:huseyin+mood:tutanakgunu": [
+      ["Abim, bugün tutanak havasındasın.", "Bu cümleni de tutanağa aldım."]
+    ],
+    "talk@persona:huseyin+mood:terasmolasi": [
+      ["Abim, terasa çıkmadan çayını al.", "Al. Teras toplantısı başladı."]
+    ],
+    "talk@persona:huseyin+mood:grupadmini": [
+      ["Abim, gruptan beni çıkarmışsın.", "Yanlışlıkla. Bilginize. Geri ekledim."]
+    ],
+    "talk@persona:erhan+mood:lodosgunu": [
+      ["Abim, lodos çıktı. Bir halin var.", "Bende değil. Sunucuda var."]
+    ],
+    "talk@persona:erhan+mood:durgunhava": [
+      ["Abim, hava durgun. Keyfin yerinde mi?", "Hayır. Sessizlik kötü işaret."]
+    ],
+    "talk@persona:erhan+mood:firtinaoncesi": [
+      ["Abim, gözün hep pencerede.", "Barometre düşüyor. Kimse deploy etmesin."]
+    ],
+    "talk@persona:mehmet+mood:gizligorev": [["Abim, nereye böyle sessiz?", "Sormadın. Ben de söylemedim."]],
+    "talk@persona:mehmet+mood:denetimgunu": [
+      ["Abim, bugün gözün denetimde.", "Çayının şeker oranı dosyada."]
+    ],
+    "talk@persona:mehmet+mood:fotokopigunu": [
+      ["Abim, fotokopi makinesi sıcak.", "Üç kopya. Biri Denetim Kurulu'na."]
+    ],
+    "talk@persona:timur+mood:sabir": [["Hocam, bugün herkes acele ediyor.", "Etsinler. Ben beklerim."]],
+    "talk@persona:timur+mood:dersgunu": [["Hocam, bugün ders günü mü?", "Evet. Konu: senin demin, Murat."]],
+    "talk@persona:timur+mood:durgunsu": [
+      ["Hocam, bugün hiç kıpırdamadınız.", "Durgun su derindir Murat. Çay da."]
+    ],
+    "talk@persona:nuri+mood:parlakgun": [["Nuri abim, bugün parlıyorsun.", "Biliyorum. Aynalar söyledi."]],
+    "talk@persona:nuri+mood:aynagunu": [
+      ["Abim, asansör aynasında yirmi dakika?", "Toplantıydı. Ben ve ben."]
+    ],
+    "talk@persona:nuri+mood:hayrangunu": [
+      ["Abim, resepsiyonda sana not var.", "Normal. Yenisini bekliyorum."]
+    ]
+  }
+}
