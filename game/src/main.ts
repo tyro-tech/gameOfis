@@ -27,9 +27,14 @@ import { ED, EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
 import { Crash } from './systems/crash';
+import { Funnel } from './systems/funnel';
+import { bootProgress } from './platform/boot-progress';
 
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
+// açılış hunisi (yerel, of_funnel): bu açılış bir koşu; #boot dolgusu modül yüklenince gerçek ilerlemeye geçer
+Funnel.begin();
+bootProgress(0.35);
 
 // "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" kendi 4×5 glif fontumuzdan (ui/digit-font.ts; Pixelify'da
 // 5=S, 2=Z; Tiny5'in 3×5 rakamlarında 3/8/9 karışıyordu: UX 2026-12-02 P1). ₺ yine Tiny5 latin-ext. Kalın (700)
@@ -47,7 +52,7 @@ for (const f of [
 ])
   document.fonts?.add(f);
 
-// Yükleme ekranı (index.html #boot): "MESAİ BAŞLIYOR…" yerine sahte sistem satırları (data/opening.json `boot`),
+// Yükleme ekranı (index.html #boot): kahramanın altında sahte sistem satırları (data/opening.json `boot`),
 // 700 ms'de bir, karışık ve tekrarsız. BootScene #boot'u kaldırınca durur. (docs/ux/opening-and-character-select.md §3.1)
 (() => {
   const el = document.querySelector('#boot small');
@@ -75,6 +80,8 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
   return addText.call(this, x, y, t, { resolution: DPR, ...style });
 };
 
+const isTest = new URLSearchParams(location.search).has('test');
+
 function boot(start: Size) {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -92,7 +99,17 @@ function boot(start: Size) {
     input: { activePointers: 2 },
     fps: { target: 60 },
     // döngü başlamadan game.step'i sar: tek bir hata oyunu dondurmasın (üretimde; ?test'te hata fırlar)
-    callbacks: { postBoot: (g) => Crash.wrapStep(g) },
+    callbacks: {
+      postBoot: (g) => {
+        Crash.wrapStep(g);
+        // huni: oyunun (mesainin) ilk başladığı an; GameScene'e dokunmadan sahnenin create olayından
+        // (postBoot READY'den sonra çağrılır: sahneler kurulu)
+        g.scene.getScene('Game')?.sys.events.once(Phaser.Scenes.Events.CREATE, () => {
+          Funnel.mark('game');
+          if (isTest) console.info('[funnel]', JSON.stringify(Funnel.summary()));
+        });
+      },
+    },
     scene: [
       BootScene,
       CoverScene,
@@ -115,7 +132,9 @@ function boot(start: Size) {
       __ofis: Phaser.Game;
       __ofisData: object;
       __codex: () => Promise<string>;
+      __funnel: () => object;
     };
+    w.__funnel = () => Funnel.summary();
     w.__ofis = game;
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir

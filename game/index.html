@@ -44,11 +44,14 @@
       canvas {
         image-rendering: pixelated;
       }
-      /* açılış (yükleme) ekranı = kapak resmimiz (Cenk 2026-12-01: "thumbnaildeki Pınar ve OF!İŞ tam resim çıksın,
-         altında birkaç saniye loading gibi kalsın"): post-it sarısı zemin, uygulama ikonunun tamamı ekranı doldurur,
-         altında OF!İŞ, slogan, sistem satırı ve dolan pixel çubuk. Yazı tipleri henüz yüklenmediği için sistem yazısı.
-         BootScene en az ~2,5 sn gösterir, sonra söndürür. */
+      /* açılış (yükleme) ekranı #boot (Cenk 2026-12-02, açılış revizyonu): çerçevesiz, sarı fonla kaynaşan tam ekran
+         kahraman. Hale'nin şeritleri (ui/openingArt.ts → tools/make-icons.mjs): boot-logo.png (72×38, kare 0 "OF!" →
+         kare 1 "OF!İŞ") ve boot-hero.png (6 kare 112×132, Pınar lattesini içer). Ölçek her zaman tam sayı CSS pikseli
+         (--s, aşağıdaki betik), güvenli alan içinde. Yükleme dolgusu kahraman karesindeki tezgâh yuvasında (BOOT_BAR
+         6,119 100×4), gerçek ilerlemeye bağlı ama en az 1,2 sn (platform/boot-progress.ts). Yazı tipleri yüklenmediği
+         için alt satır sistem yazısı. */
       #boot {
+        --s: 3;
         position: fixed;
         top: 0;
         left: 0;
@@ -59,85 +62,46 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 18px;
-        padding: calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);
+        gap: calc(4px * var(--s));
+        padding: calc(var(--sat) + 12px) calc(var(--sar) + 12px) calc(var(--sab) + 12px)
+          calc(var(--sal) + 12px);
         background: repeating-linear-gradient(-45deg, #ffd84d 0 22px, #f7cf3f 22px 44px);
         pointer-events: none;
-        transition: opacity 0.3s ease-out;
+        transition: opacity 0.25s ease-out;
       }
       #boot.out {
         opacity: 0;
       }
-      #boot .cover {
-        /* ikon 512 px: ekrana sığan en büyük kare (genişlik ya da yüksekliğin %58'i).
-           Katmanlar (tools/make-icons.mjs, Cenk 2026-12-02): arkada Pınar lattesini içer (6 kare şerit),
-           önde "OF!" balonu; sonda "OF!" küçülüp söner, "OF!İŞ" zıplayarak gelir. */
+      #boot .logo,
+      #boot .hero {
         position: relative;
-        width: min(88vw, 58vh, 512px);
-        aspect-ratio: 1;
-        background: url('./icons/cover-sip.png') 0 0 / 600% 100% no-repeat;
         image-rendering: pixelated;
-        box-shadow:
-          0 0 0 5px #15171c,
-          12px 12px 0 5px #15171c;
-        animation:
-          boot-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both,
-          boot-sip 1.2s steps(5) 0.35s forwards;
+        background-repeat: no-repeat;
+        background-position: 0 0;
       }
-      #boot .cover::before,
-      #boot .cover::after {
-        content: '';
+      #boot .logo {
+        width: calc(72px * var(--s));
+        height: calc(38px * var(--s));
+        background-image: url('./icons/boot-logo.png');
+        background-size: calc(144px * var(--s)) calc(38px * var(--s));
+        animation: boot-is 0.18s steps(1, end) 0.55s forwards;
+      }
+      #boot .hero {
+        width: calc(112px * var(--s));
+        height: calc(132px * var(--s));
+        background-image: url('./icons/boot-hero.png');
+        background-size: calc(672px * var(--s)) calc(132px * var(--s));
+        animation: boot-sip 1s steps(5, end) 0.2s forwards;
+      }
+      /* tezgâh yuvası: dolgu sanat pikseli adımlarıyla büyür (genişliği betik yazar) */
+      #boot-fill {
         position: absolute;
-        inset: 0;
-        background: url('./icons/cover-bubble-of.png') center / contain no-repeat;
-        image-rendering: pixelated;
-        transform-origin: 81% 14%;
-        animation: bub-out 0.16s ease-in 1.7s forwards;
-      }
-      #boot .cover::after {
-        background-image: url('./icons/cover-bubble-ofis.png');
-        transform-origin: 72% 14%;
-        opacity: 0;
-        transform: scale(0.6);
-        animation: bub-in 0.34s cubic-bezier(0.2, 1.6, 0.4, 1) 1.84s forwards;
-      }
-      @keyframes boot-sip {
-        to {
-          background-position: 100% 0;
-        }
-      }
-      @keyframes bub-out {
-        to {
-          opacity: 0;
-          transform: scale(0.7);
-        }
-      }
-      @keyframes bub-in {
-        to {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-      #boot b {
-        /* "OF!" büyüyerek uzar: OF!İŞ → OFF!İŞ → … (aşağıdaki küçük betik) */
-        font:
-          900 clamp(34px, 9vw, 56px) / 1 -apple-system,
-          system-ui,
-          sans-serif;
-        letter-spacing: 0.03em;
-        color: #15171c;
-        text-shadow: 4px 4px 0 #ffffff88;
-        margin-top: 6px;
-        min-width: 6ch;
-        text-align: center;
-      }
-      #boot i {
-        font:
-          italic 700 15px/1.2 -apple-system,
-          system-ui,
-          sans-serif;
-        color: #3c3020;
-        margin-top: -8px;
+        left: calc(6px * var(--s));
+        top: calc(119px * var(--s));
+        height: calc(4px * var(--s));
+        width: 0;
+        background: #ff5d73;
+        box-shadow: inset 0 calc(1px * var(--s)) 0 #ff8fa0;
       }
       #boot small {
         font:
@@ -150,64 +114,55 @@
         min-height: 1em;
         white-space: nowrap;
       }
-      #boot .bar {
-        width: min(70vw, 280px);
-        height: 12px;
-        background: #15171c;
-        padding: 2px;
-        box-shadow: 4px 4px 0 #15171c55;
-      }
-      #boot .bar span {
-        display: block;
-        height: 100%;
-        width: 0;
-        background: repeating-linear-gradient(90deg, #ff5d73 0 10px, #e14a60 10px 12px);
-        animation: boot-fill 2.4s steps(24) forwards;
-      }
-      @keyframes boot-in {
-        from {
-          transform: scale(0.85) translateY(12px);
-          opacity: 0;
+      @keyframes boot-is {
+        to {
+          background-position: calc(-72px * var(--s)) 0;
         }
       }
-      @keyframes boot-fill {
+      @keyframes boot-sip {
         to {
-          width: 100%;
+          background-position: calc(-560px * var(--s)) 0;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot .cover,
-        #boot .cover::before,
-        #boot .cover::after,
-        #boot .bar span {
+        #boot .hero {
           animation: none;
         }
-        #boot .bar span {
-          width: 100%;
+        #boot .logo {
+          animation-delay: 0s;
         }
       }
     </style>
   </head>
   <body>
     <div id="game"></div>
-    <!-- logo burada yok: ilk kez TitleScene intro'sunda çakılır -->
     <div id="boot">
-      <div class="cover" role="img" aria-label="OF!İŞ kapak: kulaklıklı Ice Latte Pınar ve OF! balonu"></div>
-      <b id="boot-of">OF!İŞ</b>
-      <i>Beyaz yaka paça hayatta kal.</i>
-      <div class="bar"><span></span></div>
-      <small>MESAİ BAŞLIYOR…</small>
+      <div class="logo" role="img" aria-label="OF!İŞ"></div>
+      <div class="hero" role="img" aria-label="Ice Latte Pınar lattesini içiyor"><i id="boot-fill"></i></div>
+      <small></small>
     </div>
     <script>
-      // "OF!İŞ" uzar: oyun açılana kadar OF!İŞ → OFF!İŞ → OFFF!İŞ → OFFFF!İŞ (BootScene #boot'u kaldırınca durur)
+      // #boot ölçeği: logo + kahraman güvenli alana sığan en büyük tam sayı CSS pikseli (telefonda 3, PC'de 3–4).
+      // Modül gelene kadar dolgu süreyle ilk dilime ilerler (platform/boot-progress.ts devralır: __bootTook).
       (function () {
-        var el = document.getElementById('boot-of'),
-          n = 1;
-        var t = setInterval(function () {
-          if (!document.getElementById('boot')) return clearInterval(t);
-          n = (n % 4) + 1;
-          el.textContent = 'O' + 'F'.repeat(n) + '!İŞ';
-        }, 260);
+        var box = document.getElementById('boot'),
+          fill = document.getElementById('boot-fill');
+        // güvenli alan: env() özel değişkende çözülmez, kutunun hesaplanmış iç boşluğundan okunur
+        var cs = getComputedStyle(box),
+          px = function (v) {
+            return parseFloat(cs[v]) || 0;
+          };
+        var w = box.clientWidth - px('paddingLeft') - px('paddingRight'),
+          h = box.clientHeight - px('paddingTop') - px('paddingBottom') - 24;
+        var s = Math.max(1, Math.min(Math.floor(w / 112), Math.floor(h / (38 + 132 + 8)), 5));
+        box.style.setProperty('--s', s);
+        var t0 = performance.now();
+        (function tick() {
+          if (window.__bootTook || !document.getElementById('boot')) return;
+          var k = Math.min(0.3, (performance.now() - t0) / 1200);
+          fill.style.width = Math.floor(k * 100) * s + 'px';
+          setTimeout(tick, 33);
+        })();
       })();
     </script>
     <script type="module" src="/src/main.ts"></script>

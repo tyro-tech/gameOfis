@@ -1,5 +1,5 @@
 {
-  "_": "Açılış metinleri (docs/ux/opening-and-character-select.md). Satırlar Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-opening-lines.md). boot: yükleme ekranı sistem satırları (700 ms'de bir); ticker: kapaktaki İK/bina duyuru bandı (karışık sırayla).",
+  "_": "Açılış metinleri (docs/ux/opening-and-character-select.md). boot/ticker/prompt/tickerHead/selectHead/lockedBtn Cenk onaylı (2026-12-01, approvals/2026-12-01-opening-lines.md). brochure/promptSub/maskDrop/badge/dragHint/tapHint/tapScan ekip onaylı (2026-12-02, CEO ikinci göz; approvals/2026-12-02-opening-lines.md). boot: yükleme ekranı sistem satırları; ticker: kapak duyuru bandı (karışık); brochure: vitrinde sırayla; maskDrop: kart okutulunca biri (ilk açılışta [0]).",
   "boot": [
     "VPN'e bağlanılıyor…",
     "Onay zincirine ekleniyor…",
@@ -27,8 +27,31 @@
     "ÇAY OCAĞI: Murat Bey yerinde. Çay demleniyor, sen de demlen."
   ],
   "prompt": "KARTINI OKUT",
-  "promptSub": "dokun, mesai başlasın",
+  "promptSub": "hikâyen burada başlıyor",
   "tickerHead": "DUYURU",
   "selectHead": "PERSONEL DOSYASI",
-  "lockedBtn": "İK ONAYI BEKLENİYOR"
+  "lockedBtn": "İK ONAYI BEKLENİYOR",
+  "brochure": [
+    "Ailemize hoş geldin.",
+    "Kariyer yolculuğun başlıyor.",
+    "Esnek çalışma, sınırsız gelişim.",
+    "Kapımız herkese açık."
+  ],
+  "maskDrop": [
+    "05:40 · Broşürdeki güneş öğlen çekilmiş.",
+    "05:40 · Broşür stüdyoda çekilmiş.",
+    "05:40 · Karanlık. Broşürde hep öğlendi."
+  ],
+  "badge": {
+    "top": "KARTAL YUVASI · 24. KAT",
+    "time": "GİRİŞ 05:40",
+    "name": "YENİ PERSONEL",
+    "title": "Unvan: Atanmadı"
+  },
+  "dragHint": "kartı okuyucuya sürükle",
+  "tapHint": "okutmak için dokun",
+  "tapScan": {
+    "label": "Tek dokunuşla okut",
+    "hint": "kartı sürüklemek gerekmez"
+  }
 }

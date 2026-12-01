@@ -77,6 +77,13 @@ export const Access = {
   set hold(ms: number) {
     write('of_hold', String(Math.max(0, Math.round(ms))));
   },
+  /** Kapak: yaka kartı tek dokunuşla okunur (sürükleme gerekmez). Varsayılan kapalı (sürükle). */
+  get tapScan() {
+    return read('of_tapscan') === '1';
+  },
+  set tapScan(v: boolean) {
+    write('of_tapscan', v ? '1' : '0');
+  },
   /** yazı boyutu (px), büyük yazı açıksa ölçekli */
   fs(px: number) {
     return `${Math.round(px * (this.big ? 1.25 : 1))}px`;

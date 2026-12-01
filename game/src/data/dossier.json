@@ -1,6 +1,7 @@
 {
-  "_": "Karakter dosyası (docs/design/dynamic-variety.md katman 3-4; Cenk 2026-12-01: 'her karakterin dosyası, dinamiği, olasılıkları farklı olsun'). talk: düşman lafına cevap verme olasılığı. nemesis: baş belası (dalgalarda 1,6 kat sık gelir, kahraman ona iki kat daha çok cevap verir). weak: zaaf (ondan alınan hasar +%20). mood: her mesai tohumlu seçilen ruh hali (w ağırlık; dünküyle aynısı gelmez): fx çarpanları (spd, dmg, dtk alınan hasar, xp, cd silah bekleme, magnet, hp; regen eklenir) ; o ruh haline özel ilk replik quip.json start@<id>.",
+  "_": "Karakter dosyası (docs/design/dynamic-variety.md katman 3-4; Cenk 2026-12-01: 'her karakterin dosyası, dinamiği, olasılıkları farklı olsun'). talk: düşman lafına cevap verme olasılığı. nemesis: baş belası (dalgalarda 1,6 kat sık gelir, kahraman ona iki kat daha çok cevap verir). weak: zaaf (ondan alınan hasar +%20). mood: her mesai tohumlu seçilen ruh hali (w ağırlık; dünküyle aynısı gelmez): fx çarpanları (spd, dmg, dtk alınan hasar, xp, cd silah bekleme, magnet, hp; regen eklenir) ; o ruh haline özel ilk replik quip.json start@<id>. file: Personel Dosyası'nda karakter seçiminde görünen tek satır (ekip onaylı 2026-12-02, approvals/2026-12-02-opening-lines.md).",
   "pinar": {
+    "file": "Seviye: Giriş. İstenen deneyim: 5 yıl.",
     "talk": 0.35,
     "nemesis": "cal",
     "weak": "kidemli",
@@ -38,6 +39,7 @@
     ]
   },
   "mahmut": {
+    "file": "Emekli: Evet. Aktif: Evet.",
     "talk": 0.3,
     "nemesis": "bot",
     "weak": "dakika",
@@ -74,6 +76,7 @@
     ]
   },
   "ibo": {
+    "file": "Zimmet no: 0001. İade tarihi: Yok.",
     "talk": 0.2,
     "nemesis": "fikir",
     "weak": "dakika",
@@ -110,6 +113,7 @@
     ]
   },
   "serkan": {
+    "file": "Fatura: Kesildi. Teslim: Planlanıyor.",
     "talk": 0.4,
     "nemesis": "torpilli",
     "weak": "onay",
@@ -145,6 +149,7 @@
     ]
   },
   "hale": {
+    "file": "Durum: Aktif. Moral: Bilgi yok.",
     "talk": 0.1,
     "nemesis": "yalaka",
     "weak": "kidemli",
@@ -181,6 +186,7 @@
     ]
   },
   "huseyin": {
+    "file": "CC'de: Her mailde. Sorumlu: Hiçbirinde.",
     "talk": 0.3,
     "nemesis": "mail",
     "weak": "fikir",
@@ -217,6 +223,7 @@
     ]
   },
   "erhan": {
+    "file": "Cuma yetkisi: Kapalı. Gerekçe: Lodos.",
     "talk": 0.2,
     "nemesis": "kene",
     "weak": "wa",
@@ -252,6 +259,7 @@
     ]
   },
   "mehmet": {
+    "file": "Dosyası: Gizli. Herkesin dosyası: Onda.",
     "talk": 0.15,
     "nemesis": "fitne",
     "weak": "wa",
@@ -287,6 +295,7 @@
     ]
   },
   "timur": {
+    "file": "Unvan: Direktör. Son acele: Kayıt yok.",
     "talk": 0.15,
     "nemesis": "dakika",
     "weak": "mail",
@@ -322,6 +331,7 @@
     ]
   },
   "nuri": {
+    "file": "Karizma: Beyana dayalı. Kaynak: Ayna.",
     "talk": 0.35,
     "nemesis": "kidemli",
     "weak": "hamam",

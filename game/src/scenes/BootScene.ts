@@ -4,6 +4,7 @@ import { buildFrames } from '../ui/frames';
 import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
+import { bootDone, bootProgress } from '../platform/boot-progress';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -13,7 +14,8 @@ export class BootScene extends Phaser.Scene {
   }
   preload() {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
-    Audio.preload(this); // ElevenLabs dosyaları (varsa)
+    // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
+    this.load.on('progress', (p: number) => bootProgress(0.35 + 0.4 * p));
   }
   create() {
     Audio.attach(this.game);
@@ -39,22 +41,23 @@ export class BootScene extends Phaser.Scene {
     buildBugs(this); // ofis böcekleri (art/bugs.ts)
     buildIcons(this); // 16×16 pixel ikonlar (ui/icons.ts), emoji yerine
     buildFrames(this); // pixel düğme/panel çerçeveleri (ui/frames.ts)
+    bootProgress(0.85);
     // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    const test = /[?&]test\b/.test(location.search),
+      cover = /[?&]cover\b/.test(location.search);
     const go = () => {
-      // kapak en az ~2,5 sn görünsün (yükleme çubuğu dolsun); oyun daha hızlı yüklenirse bekle. ?test'te bekleme yok.
-      const MIN = /[?&]test\b/.test(location.search) ? 0 : 2600,
-        left = MIN - performance.now();
-      if (left > 0) return void setTimeout(go, left);
-      // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
-      const boot = document.getElementById('boot');
-      boot?.classList.add('out');
-      setTimeout(() => boot?.remove(), 300);
-      // açılış: kapak (logo çakılır, "KARTINI OKUT") → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
-      if (/[?&]test\b/.test(location.search) && !/[?&]cover\b/.test(location.search))
-        this.scene.start('Title');
-      else this.scene.start('Cover');
+      bootProgress(1);
+      // dolgu gerçek ilerlemeye bağlı ama en az 1,2 sn (platform/boot-progress.ts); ?test'te (kapaksız) bekleme yok
+      void (test && !cover ? Promise.resolve() : bootDone()).then(() => {
+        // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
+        const boot = document.getElementById('boot');
+        boot?.classList.add('out');
+        setTimeout(() => boot?.remove(), 250);
+        // açılış: kapak (vitrin, kartı okut, maske düşer) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
+        this.scene.start(test && !cover ? 'Title' : 'Cover');
+      });
     };
     if (!fonts) return go();
     const want = [

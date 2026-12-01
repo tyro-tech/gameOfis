@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
-import { MORNING, type PersonaId } from '../data';
+import { MORNING, OPENING, type PersonaId } from '../data';
 import { CutSettings } from '../systems/cuts';
 import { RideSettings } from '../systems/flow';
 import { Audio } from '../systems/audio';
@@ -106,7 +106,8 @@ export function holdRow(tab: string): SettingRow {
  * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
  * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
- * - Erişim: büyük yazı, ekran sarsıntısı, kart seçimi (basılı tutma), metrobüs eğitimi, prolog
+ * - Erişim: büyük yazı, ekran sarsıntısı, kart seçimi (basılı tutma), metrobüs eğitimi, prolog, tek dokunuşla
+ *   okut, açılışı yeniden izle
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
 export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
@@ -171,6 +172,21 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
             persona: persona(),
             next: { scene: 'Title', data: {} },
           }),
+      },
+      {
+        // kapak: yaka kartı sürüklemeden tek dokunuşla okunur (ekip onaylı metin, data/opening.json tapScan)
+        tab: 'Erişim',
+        label: OPENING.tapScan.label,
+        hint: OPENING.tapScan.hint,
+        on: () => Access.tapScan,
+        onTap: () => (Access.tapScan = !Access.tapScan),
+      },
+      {
+        // açılış (vitrin → kart → maske düşer) yalnız ilk kez tam oynar; buradan tam sürüm yeniden
+        tab: 'Erişim',
+        icon: 'folder',
+        label: 'Açılışı yeniden izle',
+        onTap: () => scene.scene.start('Cover', { replay: true }),
       },
       {
         // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (docs/ux/playtests/2026-11-30-revision-v1.md K2)
