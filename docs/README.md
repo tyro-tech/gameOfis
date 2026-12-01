@@ -29,6 +29,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
 | [faz1-cards-hints-retry.md](ux/faz1-cards-hints-retry.md) | Faz 1 şartname: sayılı kart, evrim reçetesi, ilk-kez ipucu, envanter şeridi, tutanak hedefi, Aynı Gün Tekrar (R2-R4) | ux-designer | draft |
+| [faz2-screens.md](ux/faz2-screens.md) | Faz 2 şartname: takaslı pasif, departman, Tadil dalı, Özlük 10 kalem + Kapsam Dışı/Atla, Öğle Arası, boss gündem plakası, BitmapText HUD (R8-R14) | ux-designer | draft |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
 | [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-engineer | living |
