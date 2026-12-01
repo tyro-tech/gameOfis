@@ -1,4 +1,5 @@
 import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
+import { agendaPay } from './agenda';
 import { freshPick } from './gen';
 import type { Rng } from './rng';
 import { emptyStats, type SaveData } from './save';
@@ -27,6 +28,9 @@ export interface RunResult {
   secs?: number;
   bosses?: { type: string; sec: number }[];
   perks?: Record<string, number>;
+  /** günün gündemi ve mesai laneti (systems/agenda.ts): prime ek pay (lanetinki yalnız kazanınca) */
+  agenda?: string | null;
+  curse?: string | null;
 }
 export interface Pay {
   base: number;
@@ -78,6 +82,10 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
     mult *= 2;
     why.push('Maaş yattı');
   }
+  // gündem + lanet: toplamsal ek pay, [-%15, +%60] sınırlı, mevcut çarpana × (1 + ek)
+  const ag = agendaPay(r.agenda, r.curse, r.win);
+  if (ag.extra) mult *= 1 + ag.extra;
+  why.push(...ag.why);
   return { base, mult, total: Math.round(base * mult), why };
 }
 
@@ -136,6 +144,8 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.bestKills = Math.max(sv.bestKills ?? 0, r.kills);
   sv.bestPay = Math.max(sv.bestPay ?? 0, pay.total);
   recordStats(sv, r, pay);
+  sv.agenda = null;
+  sv.curse = null;
   if (r.win) {
     sv.wins++;
     if (!r.quick) sv.fullWins = (sv.fullWins ?? 0) + 1;

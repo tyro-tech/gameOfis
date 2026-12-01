@@ -46,13 +46,17 @@ export function applyPick(s: GameScene, k: PickKind) {
   s.picked[k] = (s.picked[k] ?? 0) + 1;
   Audio.sfx('pickup');
   if (k === 'cay') {
-    const h = s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30; // twist: Murat Bey döndü / küs
+    // twist: Murat Bey döndü / küs · gündem: iyileştirme çarpanı · lanet: Çaysız Mesai (0)
+    const h = s.dfx.regen0
+      ? 0
+      : Math.round((s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30) * s.dfx.heal);
     p.hp = Math.min(p.maxHp, p.hp + h);
     s.floatText(p.x, p.y - 30, `+${h} çay`, '#ff9a7a');
     s.speech.quip('cay', 0.2, 0.5);
   } else if (k === 'simit') {
-    p.hp = Math.min(p.maxHp, p.hp + 60);
-    s.floatText(p.x, p.y - 30, '+60 simit', '#e9c46a');
+    const h = Math.round(60 * s.dfx.heal);
+    p.hp = Math.min(p.maxHp, p.hp + h);
+    s.floatText(p.x, p.y - 30, `+${h} simit`, '#e9c46a');
     s.speech.quip('simit', 0.2, 0.6);
   } else if (k === 'mailpick') {
     for (const g of s.gems) g.mag = true;

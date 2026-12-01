@@ -15,6 +15,11 @@ import ed from './ed.json';
 import dossier from './dossier.json';
 import { knownTag } from '../systems/speech-ctx';
 import final from './final.json';
+import agendaData from './agenda.json';
+import nextfxData from './nextfx.json';
+import personaData from './persona.json';
+import rosterData from './roster.json';
+import dayruleData from './dayrule.json';
 
 /**
  * İçerik kuralları (docs/ux/playtests/2026-11-30-revision-v1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
@@ -109,5 +114,52 @@ describe('içerik kuralları', () => {
       for (const s of Object.values(r).flat()) if (q.has(s)) dups.push(`${p}: ${s}`);
     }
     expect(dups.filter((d) => !KNOWN_DUPS.has(d))).toEqual([]);
+  });
+});
+
+describe('agenda.json (gündem + lanet)', () => {
+  const all = [...agendaData.agenda, ...agendaData.curse] as Record<string, unknown>[];
+  const WORLD = ['espd', 'ehp', 'spawn', 'heal', 'pay'],
+    PLAYER = ['hp', 'area', 'xp', 'regen0'],
+    BOSSES = ['kuyruk', 'can', 'bedo', 'gm', 'm55'],
+    PERS = [...Object.keys(personaData), ...Object.keys(rosterData)],
+    NOT: Record<string, string[]> = {
+      rule: dayruleData.map((d) => d.id),
+      morn: commute.factors.map((f) => f.id),
+      mod: Object.keys(nextfxData),
+      persona: PERS,
+    };
+  it('id benzersiz, başlık ≤22, eff dolu, q alanı var', () => {
+    const ids = all.map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const x of all) {
+      expect((x.t as string).length, `${x.id}`).toBeLessThanOrEqual(22);
+      expect((x.eff as string).length).toBeGreaterThan(0);
+      expect(typeof x.q).toBe('string');
+      expect(x.w as number).toBeGreaterThan(0);
+    }
+  });
+  it('fx anahtarları geçerli (gündem yalnız dünya eksenleri), ew/boss/not id’leri gerçek', () => {
+    for (const x of agendaData.agenda as Record<string, unknown>[])
+      for (const k of Object.keys(x.fx as object)) expect(WORLD, `${x.id}.${k}`).toContain(k);
+    for (const x of agendaData.curse as Record<string, unknown>[]) {
+      for (const k of Object.keys(x.fx as object)) expect([...WORLD, ...PLAYER], `${x.id}.${k}`).toContain(k);
+      expect(typeof x.risk).toBe('string');
+      expect(typeof x.odul).toBe('string');
+    }
+    for (const x of all) {
+      for (const k of Object.keys((x.ew as object) ?? {})) expect(Object.keys(ed), `${x.id} ew`).toContain(k);
+      for (const [k, v] of Object.entries((x.boss as Record<string, { at?: number }>) ?? {})) {
+        expect(BOSSES, `${x.id} boss`).toContain(k);
+        if (v.at != null) expect(v.at).toBeGreaterThanOrEqual(60);
+      }
+      for (const [k, L] of Object.entries((x.not as Record<string, string[]>) ?? {})) {
+        expect(Object.keys(NOT)).toContain(k);
+        for (const id of L) expect(NOT[k], `${x.id} not.${k}`).toContain(id);
+      }
+      for (const k of Object.keys((x.days as object) ?? {})) expect(NOT.rule).toContain(k);
+      for (const k of Object.keys((x.who as object) ?? {})) expect(PERS).toContain(k);
+      for (const k of Object.keys((x.week as object) ?? {})) expect(['1', '2', '3']).toContain(k);
+    }
   });
 });

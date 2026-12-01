@@ -3,6 +3,7 @@
 // Mesai gerçekten bitene kadar (G.over) koşar; 600 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
 // eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
+// AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -10,6 +11,8 @@ const SEEDS = +(process.env.N || 8);
 const STRESS = (process.env.K || '1,2.5').split(',').map(Number);
 const FIGHT = !!process.env.FIGHT;
 const OVR = process.env.OVR ? JSON.parse(process.env.OVR) : null; // persona istatistik denemesi
+const AG = process.env.AG || null,
+  CU = process.env.CU || null;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
@@ -24,11 +27,13 @@ for (const K of STRESS)
       await pg.reload();
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
       await pg.evaluate(
-        ([persona, seed, OVR]) => {
+        ([persona, seed, OVR, agenda, curse]) => {
           if (OVR?.[persona]) Object.assign(window.__ofisData.PERSONA[persona], OVR[persona]);
-          window.__ofis.scene.getScene('Title').scene.start('Game', { persona, seed, manual: true });
+          window.__ofis.scene
+            .getScene('Title')
+            .scene.start('Game', { persona, seed, manual: true, agenda, curse });
         },
-        [persona, seed, OVR],
+        [persona, seed, OVR, AG, CU],
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       const r = await pg.evaluate(

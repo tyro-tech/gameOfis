@@ -6,6 +6,7 @@ import { Crash } from '../systems/crash';
 import { insets } from '../platform/safearea';
 import { BOSSC, ED, EVOS, FINAL, MORN, NEXTFX, PD, PERKS, PERSONA, WD, clockStr, rideOf } from '../data';
 import { Save } from '../systems/save';
+import { agendaOf, curseOf } from '../systems/agenda';
 import type { BannerMsg, Enemy, GameScene, Option } from './GameScene';
 import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
@@ -77,6 +78,9 @@ export class UIScene extends Phaser.Scene {
   private xpLbl!: Phaser.GameObjects.Text;
   private xpGlow!: Phaser.GameObjects.Rectangle;
   private titleTxt!: Phaser.GameObjects.Text;
+  /** gündem rozeti (unvanın sağında; dokununca mola paneli: gündem + lanet + sabah etkisi) */
+  private agBadge?: Phaser.GameObjects.Container;
+  private agMaxX = 0;
   private hpW = 100;
   private xpW = 100;
   /** karakter rengi (HUD çerçevesi, ad) */
@@ -245,6 +249,8 @@ export class UIScene extends Phaser.Scene {
       fontStyle: '700',
       color: COL.muted,
     });
+    this.agMaxX = clockL - 24;
+    this.buildAgendaBadge(nx);
     // saat + gün · kat (sağ), mola düğmesi
     this.clock = this.add
       .text(W - 58, 4, '09:00', {
@@ -333,6 +339,50 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5);
   }
+  /**
+   * Gündem rozeti: ≈20 px kâğıt not simgesi (44×44 dokunma alanı), lanet varsa kırmızı nokta. Dokununca mola
+   * (panelde "Bugün" bölümü). Gündem yoksa (ilk gün, eğitim) çizilmez.
+   */
+  private buildAgendaBadge(_nx: number) {
+    const g = this.g;
+    if (!g.agenda || g.tutorial) return;
+    const c = this.add.container(0, 27);
+    const gr = this.add.graphics();
+    gr.fillStyle(0x15171c).fillRect(0, 0, 16, 18);
+    gr.fillStyle(COL.paper).fillRect(1, 1, 14, 16);
+    gr.fillStyle(0x8a8070);
+    for (const yy of [5, 9, 13]) gr.fillRect(4, yy, 8, 1);
+    gr.fillStyle(0x3a66d6).fillRect(5, 0, 6, 2); // ataş
+    c.add(gr);
+    if (g.curse) {
+      c.add(this.add.rectangle(15, 1, 7, 7, 0x15171c).setOrigin(0.5));
+      c.add(this.add.rectangle(15, 1, 5, 5, 0xff4d5e).setOrigin(0.5));
+    }
+    const hit = this.add
+      .rectangle(-14, -13, 44, 44, 0x000000, 0)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => this.g.pause());
+    c.add(hit);
+    this.agBadge = c;
+    this.placeAgendaBadge();
+  }
+  private placeAgendaBadge() {
+    if (!this.agBadge) return;
+    this.agBadge.setX(Math.min(this.agMaxX, this.titleTxt.x + this.titleTxt.width + 8));
+  }
+  /** Mola panelindeki "Bugün" satırları: gündem, lanet, sabah etkisi. */
+  private todayLines(): string[] {
+    const g = this.g,
+      ag = agendaOf(g.agenda),
+      cu = curseOf(g.curse),
+      M = g.morn && g.morn !== 'sakin' ? MORN[g.morn] : undefined,
+      out: string[] = [];
+    if (ag) out.push(`Gündem: ${ag.t}. ${ag.eff}`);
+    if (cu) out.push(`Lanet: ${cu.t}. ${cu.eff}`);
+    if (M) out.push(`Sabah: ${M.eff}`);
+    return out;
+  }
   /** yolculukta saat: karakterin aracının saati (07:05 otobüs…), eğitimde 06:20 */
   private morningClock() {
     return this.g.ride ? (rideOf(this.g.persona).meta.split(' · ')[0] ?? '07:30') : '06:20';
@@ -356,7 +406,10 @@ export class UIScene extends Phaser.Scene {
     this.hpTxt.setText(String(Math.ceil(Math.max(0, p.hp))));
     this.kills.setText(String(p.kills)); // kapatılan ticket (her düşman bir ticket)
     this.lvl.setText('SV ' + p.level);
-    if (this.titleTxt.text !== this.g.title) this.titleTxt.setText(this.g.title);
+    if (this.titleTxt.text !== this.g.title) {
+      this.titleTxt.setText(this.g.title);
+      this.placeAgendaBadge();
+    }
     const ready = this.g.pendingLv > 0,
       r = ready ? 1 : Math.min(1, p.xp / p.xpNext),
       pulse = 0.5 + 0.5 * Math.sin(this.time.now / 120);
@@ -1492,6 +1545,19 @@ export class UIScene extends Phaser.Scene {
       }),
       12,
     );
+    const today = this.todayLines();
+    if (today.length)
+      put(
+        this.add.text(left, 0, today.join('\n'), {
+          fontFamily: FONT_BODY,
+          fontSize: Access.fs(12),
+          fontStyle: '700',
+          color: '#3c3650',
+          lineSpacing: 3,
+          wordWrap: { width: inner },
+        }),
+        12,
+      );
     put(this.kitGrid(left, inner), 14);
     // ses aç/kapa + Ayarlar (ses düzeyleri, titreşim…; telefonda oyun içinden): iki pixel düğme, 44 px
     const half = (inner - 8) / 2,

@@ -20,7 +20,8 @@ import { CutScene } from './scenes/CutScene';
 import { ShopScene } from './scenes/ShopScene';
 import { ServiceRecordScene } from './scenes/ServiceRecordScene';
 import { HeroIntroScene } from './scenes/HeroIntroScene';
-import { EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
+import { AgendaScene } from './scenes/AgendaScene';
+import { ED, EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
 import { Crash } from './systems/crash';
@@ -95,6 +96,7 @@ function boot() {
       ShopScene,
       ServiceRecordScene,
       CutScene,
+      AgendaScene,
     ],
   });
   applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
@@ -109,7 +111,7 @@ function boot() {
       __codex: () => Promise<string>;
     };
     w.__ofis = game;
-    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, cutText, Audio };
+    w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir
     w.__codex = () => import('./codex/build').then((m) => m.buildCodex(game));
   }

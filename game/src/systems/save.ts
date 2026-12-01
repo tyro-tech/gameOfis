@@ -40,6 +40,9 @@ export interface SaveData {
   tips?: string[];
   /** dinamik üretim geçmişi (systems/gen.ts): katman:persona → son seçimler, en yeni başta */
   hist?: Record<string, string[]>;
+  /** bugünün gündemi ve seçilen mesai laneti (systems/agenda.ts; goMorning / AgendaScene yazar, applyDayEnd siler) */
+  agenda?: string | null;
+  curse?: string | null;
 }
 export interface PersonaStats {
   runs: number;

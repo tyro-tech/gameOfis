@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { MORNING, pickMorning, rideOf, type PersonaId } from '../data';
+import { DAYRULE, MORNING, pickMorning, rideOf, type PersonaId } from '../data';
+import { pickAgenda } from './agenda';
 import { layerRng, recentOf, remember } from './gen';
 import { morningShort } from './cuts';
 import { Save } from './save';
@@ -12,7 +13,8 @@ import { TUT_AT } from './tutorial';
  */
 export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   const sm = scene.scene;
-  for (const k of ['Game', 'UI', 'Cut', 'Shop']) if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
+  for (const k of ['Game', 'UI', 'Cut', 'Shop', 'Agenda'])
+    if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
   const game = { scene: 'Game', data: { persona } };
   // ilk gün, eğitim görülmediyse: prologun metrobüse kadarki panelleri → oynanabilir metrobüs eğitimi
   if (!Save.data.seenTut && Save.data.day === 0) {
@@ -35,12 +37,33 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.data.morn = m;
     Save.data.hist = remember(Save.data.hist ?? {}, 'morning', persona, m);
   }
+  // günün gündemi (systems/agenda.ts): ayrı katman, sabah durumundan sonra; ilk gün yok. Lanet sabah kartında seçilir.
+  Save.data.curse = null;
+  if (first) Save.data.agenda = null;
+  else {
+    const a = pickAgenda(
+      {
+        persona,
+        rule: DAYRULE[Save.dayIdx()].id,
+        week: Save.weekNo(),
+        morn: Save.data.morn,
+        mod: Save.data.next,
+      },
+      Save.data.day,
+      Save.data.runs,
+      Save.data.hist,
+    ).id;
+    Save.data.agenda = a;
+    Save.data.hist = remember(Save.data.hist ?? {}, 'agenda', persona, a);
+  }
   Save.write();
   if (first) {
     Save.data.seenProlog = true;
     Save.write();
   }
   if (first) return sm.start('Cut', { list: MORNING, persona, next: game });
+  // Mesai Kartı (scenes/AgendaScene.ts): gündem + lanet seçimi; yolculuktan ÖNCE (Game açılırken lanet bilinmeli)
+  const card = (next: { scene: string; data: object }) => ({ scene: 'Agenda', data: { persona, next } });
   const list = morningShort(persona);
   Save.write(); // morningShort bugünün varış türünü yazar (yarın aynısı gelmesin)
   const sc = rideOf(persona).sc,
@@ -52,15 +75,16 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
       list: list.slice(0, rideAt + 1),
       persona,
       last: 'Yola çık',
-      next: { scene: 'Game', data: { persona, ride: sc, after: list.slice(rideAt + 1) } },
+      next: card({ scene: 'Game', data: { persona, ride: sc, after: list.slice(rideAt + 1) } }),
     });
-  sm.start('Cut', { list, persona, next: game });
+  sm.start('Cut', { list, persona, next: card(game) });
 }
 
 /** Ana menüye dön (oyun sahnelerini kapat). */
 export function toTitle(scene: Phaser.Scene) {
   const sm = scene.scene;
-  for (const k of ['Game', 'UI', 'Cut', 'Shop']) if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
+  for (const k of ['Game', 'UI', 'Cut', 'Shop', 'Agenda'])
+    if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
   sm.start('Title');
 }
 

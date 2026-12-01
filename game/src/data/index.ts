@@ -32,6 +32,7 @@ import EVENING_FRI_ from './evening_fri.json';
 import MID_ from './mid.json';
 import ARRIVE_ from './arrive.json';
 import DOSSIER_ from './dossier.json';
+import AGENDA_ from './agenda.json';
 
 export type PersonaId =
   'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
@@ -365,3 +366,62 @@ export interface Dossier {
   mood: Mood[];
 }
 export const DOSSIER = DOSSIER_ as unknown as Record<string, Dossier>;
+
+/**
+ * Günün gündemi + mesai lanetleri (data/agenda.json, systems/agenda.ts). Gündem yalnız dünya eksenlerine dokunur
+ * (espd, ehp, spawn, heal, pay, ew, boss); lanet oyuncu eksenlerine de (hp, area, xp, regen0). Çarpanlar 1 = etkisiz.
+ */
+export interface AgendaFx {
+  /** düşman (boss hariç) hızı */
+  espd?: number;
+  /** düşman (boss hariç) canı */
+  ehp?: number;
+  /** doğma hızı (doğma aralığı bununla bölünür) */
+  spawn?: number;
+  /** çay / simit iyileştirmesi */
+  heal?: number;
+  /** prim çarpanı (toplamsal ek pay: pay - 1; lanette yalnız kazanınca) */
+  pay?: number;
+  /** lanet: maksimum can, silah alanı, puan (XP) çarpanı; regen0 → çay iyileştirmez, can yenileme 0 */
+  hp?: number;
+  area?: number;
+  xp?: number;
+  regen0?: boolean;
+}
+export interface AgendaNot {
+  rule?: string[];
+  morn?: string[];
+  mod?: string[];
+  persona?: string[];
+}
+interface AgendaBase {
+  id: string;
+  w: number;
+  /** başlık (≤22 karakter) */
+  t: string;
+  /** kuru mekanik etki satırı */
+  eff: string;
+  /** deadpan satır (Cenk onayı bekliyor; boş olabilir) */
+  q: string;
+  fx: AgendaFx;
+  /** düşman tipi ağırlık çarpanı (spawner.pickType) */
+  ew?: Record<string, number>;
+  /** boss: yeni zaman (oyun sn, events.json ölçeği) ve can çarpanı */
+  boss?: Record<string, { at?: number; hp?: number }>;
+  /** ağırlık çarpanları: gün kuralı id'si (pzt..cum), hafta ("1".."3"; 3+ → "3"), persona */
+  days?: Record<string, number>;
+  week?: Record<string, number>;
+  who?: Record<string, number>;
+  /** uygunluk: bunlardan biri tutarsa aday değil */
+  not?: AgendaNot;
+}
+export interface AgendaItem extends AgendaBase {
+  /** zorluk: Cuma'da > 1,1 olan gündem gelmez */
+  risk?: number;
+}
+export interface CurseItem extends AgendaBase {
+  /** lanet kartı satırları: zarar (kırmızı) ve ödül (sarı) */
+  risk: string;
+  odul: string;
+}
+export const AGENDA = AGENDA_ as unknown as { agenda: AgendaItem[]; curse: CurseItem[] };

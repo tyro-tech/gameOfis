@@ -1,0 +1,168 @@
+{
+  "agenda": [
+    {
+      "id": "sakin",
+      "w": 3,
+      "t": "Olağan Gün",
+      "eff": "Ek etki yok.",
+      "q": "",
+      "fx": {}
+    },
+    {
+      "id": "denetim",
+      "w": 1,
+      "t": "İç Denetim",
+      "eff": "Düşmanlar %15 hızlı. Prim +%30.",
+      "q": "",
+      "risk": 1.15,
+      "fx": { "espd": 1.15, "pay": 1.3 },
+      "days": { "sal": 1.5, "car": 1.5, "per": 1.5 },
+      "week": { "2": 1.5, "3": 1.5 },
+      "who": { "huseyin": 2 },
+      "not": { "mod": ["zam"] }
+    },
+    {
+      "id": "sunum",
+      "w": 1,
+      "t": "Sunum Günü",
+      "eff": "Bedo erken gelir, canı %15 az. Prim +%15.",
+      "q": "",
+      "fx": { "pay": 1.15 },
+      "boss": { "bedo": { "at": 705, "hp": 0.85 } },
+      "days": { "car": 2 },
+      "who": { "pinar": 1.5 }
+    },
+    {
+      "id": "sprint",
+      "w": 1,
+      "t": "Sprint Sonu",
+      "eff": "Düşmanlar %12 sık doğar, canları %10 az.",
+      "q": "",
+      "fx": { "spawn": 1.12, "ehp": 0.9 },
+      "days": { "per": 2 },
+      "who": { "ibo": 1.5 },
+      "not": { "morn": ["kalabalik"] }
+    },
+    {
+      "id": "kopru",
+      "w": 1,
+      "t": "Köprü Günü",
+      "eff": "Düşmanlar %15 seyrek doğar. Prim −%15.",
+      "q": "",
+      "fx": { "spawn": 0.85, "pay": 0.85 },
+      "days": { "pzt": 2, "cum": 2 },
+      "week": { "1": 1.5 },
+      "who": { "mahmut": 1.5, "hale": 1.5 },
+      "not": { "rule": ["sal"] }
+    },
+    {
+      "id": "sunucu",
+      "w": 1,
+      "t": "Sunucu Bakımı",
+      "eff": "Mesaj ve mail yok, botlar iki kat. Prim +%10.",
+      "q": "",
+      "fx": { "pay": 1.1 },
+      "ew": { "wa": 0, "mail": 0, "bot": 2 },
+      "who": { "ibo": 2, "erhan": 1.5 },
+      "not": { "persona": ["hale"] }
+    },
+    {
+      "id": "yemekhane",
+      "w": 1,
+      "t": "Yemekhane Tadilatta",
+      "eff": "Çay ve simit %30 fazla iyileştirir. Kuyruğun canı %20 fazla.",
+      "q": "",
+      "fx": { "heal": 1.3 },
+      "boss": { "kuyruk": { "hp": 1.2 } },
+      "days": { "pzt": 2, "sal": 2 },
+      "not": { "rule": ["car"], "mod": ["murat", "muratkus"] }
+    },
+    {
+      "id": "ceyrek",
+      "w": 1,
+      "t": "Çeyrek Sonu",
+      "eff": "Performans Müdürü'nün canı %20 fazla. Prim +%25.",
+      "q": "",
+      "risk": 1.15,
+      "fx": { "pay": 1.25 },
+      "boss": { "can": { "hp": 1.2 } },
+      "week": { "3": 2 },
+      "who": { "nuri": 1.5, "serkan": 1.5 }
+    },
+    {
+      "id": "reorg",
+      "w": 1,
+      "t": "Yeniden Yapılanma",
+      "eff": "Torpilli ve kıdemli iki kata yakın. Prim +%15.",
+      "q": "",
+      "fx": { "pay": 1.15 },
+      "ew": { "torpilli": 1.5, "kidemli": 1.5 },
+      "who": { "mehmet": 1.5, "timur": 1.5 },
+      "not": { "mod": ["stajyer"] }
+    },
+    {
+      "id": "pasta",
+      "w": 0.6,
+      "t": "Doğum Günü Pastası",
+      "eff": "Çay ve simit %50 fazla iyileştirir. Prim −%10.",
+      "q": "",
+      "fx": { "heal": 1.5, "pay": 0.9 },
+      "not": { "mod": ["muratkus", "kahve"] }
+    }
+  ],
+  "curse": [
+    {
+      "id": "kamera",
+      "w": 1,
+      "t": "Kamera Açık",
+      "eff": "Düşmanlar %20 hızlı. Kazanırsan prim +%30.",
+      "risk": "Düşmanlar %20 hızlı",
+      "odul": "Kazanırsan prim +%30",
+      "q": "",
+      "fx": { "espd": 1.2, "pay": 1.3 }
+    },
+    {
+      "id": "toplanti",
+      "w": 1,
+      "t": "Kapalı Oda",
+      "eff": "Maksimum can %20 az. Puanlar %30 fazla.",
+      "risk": "Maksimum can %20 az",
+      "odul": "Puanlar %30 fazla",
+      "q": "",
+      "fx": { "hp": 0.8, "xp": 1.3 }
+    },
+    {
+      "id": "tekmonitor",
+      "w": 1,
+      "t": "Tek Monitör",
+      "eff": "Silah alanı %20 dar. Puan +%15, kazanırsan prim +%15.",
+      "risk": "Silah alanı %20 dar",
+      "odul": "Puan +%15, prim +%15",
+      "q": "",
+      "fx": { "area": 0.8, "xp": 1.15, "pay": 1.15 }
+    },
+    {
+      "id": "bildirim",
+      "w": 1,
+      "t": "Bildirimler Açık",
+      "eff": "Mesaj, mail ve davetler iki kat. Kazanırsan prim +%25.",
+      "risk": "Mesaj, mail, davet iki kat",
+      "odul": "Kazanırsan prim +%25",
+      "q": "",
+      "fx": { "pay": 1.25 },
+      "ew": { "wa": 2, "mail": 2, "cal": 2 },
+      "not": { "persona": ["hale"] }
+    },
+    {
+      "id": "caysiz",
+      "w": 1,
+      "t": "Çaysız Mesai",
+      "eff": "Çay iyileştirmez, can yenileme yok. Puan +%10, prim +%35.",
+      "risk": "Çay yok, can yenileme yok",
+      "odul": "Puan +%10, prim +%35",
+      "q": "",
+      "fx": { "regen0": true, "pay": 1.35, "xp": 1.1 },
+      "not": { "mod": ["murat", "muratkus", "kahve"] }
+    }
+  ]
+}

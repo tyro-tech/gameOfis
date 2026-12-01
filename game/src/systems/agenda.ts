@@ -1,0 +1,241 @@
+import { AGENDA, clockStr, T_END, type AgendaItem, type CurseItem, type DayEvent } from '../data';
+import { freshPick, layerRng, recentOf, type Hist } from './gen';
+
+/**
+ * Günün gündemi + mesai lanetleri (revizyon B3). Gün kuralı (data/dayrule.json) aynen kalır; gündem onun üstünde
+ * ayrı bir katmandır, lanet oyuncunun sabah seçtiği isteğe bağlı risk/ödül.
+ * - Gündem: `layerRng('agenda', …)` + `freshPick` (dünkü gelmez); yalnız dünya eksenleri (espd, ehp, spawn, heal,
+ *   pay, ew, boss). `flow.goMorning` seçer (ilk gün / eğitimde yok), `Save.data.agenda`.
+ * - Lanet: sabah kartında (scenes/AgendaScene.ts) 2 aday + "Lanetsiz"; oyuncu eksenlerine de dokunur
+ *   (hp, area, xp, regen0). Primi yalnız kazanınca. `CURSE_FROM_RUNS` mesaiden itibaren.
+ * - Uygunluk: `not` listeleri sıfırlar; etkin ağırlık = w × days × week × who; Cuma'da risk > 1,1 gündem gelmez.
+ * Saf modül: Phaser yok, Math.random yok (birim testli: agenda.test.ts).
+ */
+
+/** Lanetler kaçıncı mesaiden itibaren açılır (Save.data.runs ≥ bu; 2 = 3. mesai). Cenk değiştirebilir. */
+export const CURSE_FROM_RUNS = 2;
+/** Cuma'da bundan riskli gündem gelmez. */
+export const FRI_RISK_MAX = 1.1;
+/** prim ek payının sınırları (toplamsal) */
+export const PAY_MIN = -0.15,
+  PAY_MAX = 0.6;
+/** boss kaydırma: komşu ağır olaya (boss, Murat Bey, gün sonu) en az, ve en erken an (oyun sn) */
+export const BOSS_GAP = 40,
+  BOSS_MIN_T = 60;
+/** kaymayan boss'lar (Son Dakika Müdürü saati durdurur, 17:55'te kalmalı) */
+export const FIXED_BOSS = new Set(['m55']);
+/** gün kuralı id'leri (DAYRULE sırası) */
+export const DAY_IDS = ['pzt', 'sal', 'car', 'per', 'cum'];
+/** varsayılan gündem (etkisiz; havuz asla boş kalmasın) */
+export const CALM = 'sakin';
+
+export const AGENDAS: readonly AgendaItem[] = AGENDA.agenda;
+export const CURSES: readonly CurseItem[] = AGENDA.curse;
+export const agendaOf = (id: string | null | undefined) =>
+  id ? AGENDAS.find((a) => a.id === id) : undefined;
+export const curseOf = (id: string | null | undefined) => (id ? CURSES.find((c) => c.id === id) : undefined);
+
+/** Seçimin bağlamı: persona, gün kuralı (pzt..cum), hafta no (1..), sabah durumu, dünkü twist etkisi. */
+export interface AgendaCtx {
+  persona: string;
+  rule: string;
+  week: number;
+  morn?: string | null;
+  mod?: string | null;
+}
+
+/** Etkin ağırlık: uygun değilse 0. */
+export function weightOf(x: AgendaItem | CurseItem, c: AgendaCtx, isAgenda = true): number {
+  const n = x.not;
+  if (n) {
+    if (n.rule?.includes(c.rule)) return 0;
+    if (c.morn && n.morn?.includes(c.morn)) return 0;
+    if (c.mod && n.mod?.includes(c.mod)) return 0;
+    if (n.persona?.includes(c.persona)) return 0;
+  }
+  if (isAgenda && c.rule === 'cum' && ((x as AgendaItem).risk ?? 1) > FRI_RISK_MAX) return 0;
+  const wk = String(Math.min(3, Math.max(1, Math.floor(c.week))));
+  return Math.max(0, x.w * (x.days?.[c.rule] ?? 1) * (x.week?.[wk] ?? 1) * (x.who?.[c.persona] ?? 1));
+}
+
+/** Bugünün aday gündemleri (ağırlık > 0). Olağan Gün her zaman aday. */
+export function agendaPool(c: AgendaCtx) {
+  const pool = AGENDAS.filter((a) => weightOf(a, c) > 0);
+  return pool.length ? pool : AGENDAS.filter((a) => a.id === CALM);
+}
+
+/** Günün gündemi: katman tohumu (gün + mesai + persona) + taze seçim; dünkü (hist) tekrar gelmez. */
+export function pickAgenda(c: AgendaCtx, day: number, runs: number, hist?: Hist): AgendaItem {
+  return freshPick(
+    agendaPool(c),
+    (a) => a.id,
+    (a) => weightOf(a, c),
+    recentOf(hist, 'agenda', c.persona),
+    layerRng('agenda', c.persona, day, runs).next(),
+  );
+}
+
+/** Sabah kartındaki lanet adayları (en çok n, farklı): kendi katman tohumu + taze seçim + uygunluk. */
+export function pickCurses(c: AgendaCtx, day: number, runs: number, hist?: Hist, n = 2): CurseItem[] {
+  const rng = layerRng('curse', c.persona, day, runs),
+    recent = recentOf(hist, 'curse', c.persona);
+  let pool = CURSES.filter((x) => weightOf(x, c, false) > 0);
+  const out: CurseItem[] = [];
+  while (out.length < n && pool.length) {
+    const k = freshPick(
+      pool,
+      (x) => x.id,
+      (x) => weightOf(x, c, false),
+      recent,
+      rng.next(),
+    );
+    out.push(k);
+    pool = pool.filter((x) => x !== k);
+  }
+  return out;
+}
+
+/** Lanet bu mesaide açık mı (eğitim / ilk gün yok). */
+export const curseOpen = (runs: number, firstDay = false) => !firstDay && runs >= CURSE_FROM_RUNS;
+
+/** Gündem + lanetin birleşik etkisi (GameScene uygular). Çarpanlar çarpılır, boss kaydı birleşir (lanet son söz). */
+export interface DayFx {
+  espd: number;
+  ehp: number;
+  spawn: number;
+  heal: number;
+  hp: number;
+  area: number;
+  xp: number;
+  regen0: boolean;
+  ew: Record<string, number>;
+  boss: Record<string, { at?: number; hp: number }>;
+}
+export const NO_FX: DayFx = Object.freeze({
+  espd: 1,
+  ehp: 1,
+  spawn: 1,
+  heal: 1,
+  hp: 1,
+  area: 1,
+  xp: 1,
+  regen0: false,
+  ew: {},
+  boss: {},
+}) as DayFx;
+
+/** Gündem yalnız dünya eksenlerine dokunur (veri hatasında oyuncu eksenleri yok sayılır). */
+const WORLD_ONLY = (k: string) => !['hp', 'area', 'xp', 'regen0'].includes(k);
+export function mergeFx(ag?: AgendaItem | null, cu?: CurseItem | null): DayFx {
+  const o: DayFx = { ...NO_FX, ew: {}, boss: {} };
+  const add = (x: AgendaItem | CurseItem | null | undefined, player: boolean) => {
+    if (!x) return;
+    const f = x.fx ?? {};
+    for (const k of ['espd', 'ehp', 'spawn', 'heal', 'hp', 'area', 'xp'] as const) {
+      const v = f[k];
+      if (typeof v === 'number' && Number.isFinite(v) && (player || WORLD_ONLY(k))) o[k] *= v;
+    }
+    if (player && f.regen0) o.regen0 = true;
+    for (const [k, v] of Object.entries(x.ew ?? {})) o.ew[k] = (o.ew[k] ?? 1) * v;
+    for (const [k, v] of Object.entries(x.boss ?? {})) {
+      const b = (o.boss[k] ??= { hp: 1 });
+      if (v.hp != null) b.hp *= v.hp;
+      if (v.at != null) b.at = v.at;
+    }
+  };
+  add(ag, false);
+  add(cu, true);
+  return o;
+}
+
+/**
+ * Boss zamanlarını kaydır. Boss'ların sırası korunur; kayan boss komşu ağır olaya (boss, Murat Bey, gün sonu)
+ * en az BOSS_GAP sn uzak, t ≥ BOSS_MIN_T. Son Dakika Müdürü ve gün sonu kaymaz. Sığmazsa en yakın geçerli ana
+ * sıkıştırılır, hiç yer yoksa yerinde kalır. Saat etiketi (`time`) yeniden yazılır. Girdi değişmez.
+ */
+export function shiftBosses(events: readonly DayEvent[], boss?: DayFx['boss']): DayEvent[] {
+  const ev = events.map((e) => ({ ...e }));
+  if (!boss) return ev;
+  const heavy = (e: DayEvent) => e.do === 'boss' || e.do === 'murat' || e.do === 'end';
+  const bosses = ev.filter((e) => e.do === 'boss').sort((a, b) => a.t - b.t);
+  for (let i = 0; i < bosses.length; i++) {
+    const e = bosses[i],
+      at = e.type ? boss[e.type]?.at : undefined;
+    if (at == null || !Number.isFinite(at) || FIXED_BOSS.has(e.type!)) continue;
+    // sıra korunur: önceki/sonraki boss arasında kal; diğer ağır olaylardan BOSS_GAP uzak
+    const prev = i > 0 ? bosses[i - 1].t : -Infinity,
+      next = i + 1 < bosses.length ? bosses[i + 1].t : T_END;
+    const lo = Math.max(BOSS_MIN_T, prev + BOSS_GAP),
+      hi = Math.min(next - BOSS_GAP, T_END - BOSS_GAP);
+    if (lo > hi) continue;
+    let t = Math.min(hi, Math.max(lo, at));
+    // diğer ağır olaylarla (Murat Bey) çakışmasın: en yakın uygun ana it
+    const others = ev.filter((o) => o !== e && heavy(o) && o.do !== 'boss').map((o) => o.t);
+    for (const o of others)
+      if (Math.abs(t - o) < BOSS_GAP) {
+        const up = o + BOSS_GAP,
+          dn = o - BOSS_GAP;
+        t = up <= hi && (Math.abs(up - at) <= Math.abs(dn - at) || dn < lo) ? up : dn;
+      }
+    if (t < lo || t > hi || others.some((o) => Math.abs(t - o) < BOSS_GAP)) continue;
+    e.t = t;
+    e.time = clockStr(t);
+  }
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+/** Gündem ve (yalnız kazanınca) lanet primi: toplamsal ek pay, [PAY_MIN, PAY_MAX] sınırlı; tutanak satırları. */
+export function agendaPay(agId: string | null | undefined, cuId: string | null | undefined, win: boolean) {
+  const ag = agendaOf(agId),
+    cu = curseOf(cuId),
+    a = (ag?.fx.pay ?? 1) - 1,
+    c = win ? (cu?.fx.pay ?? 1) - 1 : 0,
+    extra = Math.min(PAY_MAX, Math.max(PAY_MIN, a + c)),
+    pct = (x: number) => `${x >= 0 ? '+' : '−'}%${Math.round(Math.abs(x) * 100)}`,
+    why: string[] = [];
+  if (ag && a) why.push(`Gündem: ${ag.t} ${pct(a)}`);
+  if (cu && c) why.push(`Lanet: ${cu.t} ${pct(c)}`);
+  if (extra !== a + c) why.push(`Ek prim tavanı ${pct(extra)}`);
+  return { extra, why };
+}
+
+/**
+ * Test kancası: gündem/lanet kaynağı tek yerde. Öncelik: scene data > URL (?agenda=…&curse=…) > kayıt.
+ * Bilinmeyen id yok sayılır (bir sonraki kaynağa düşer). "none" açıkça boş demektir.
+ */
+export function resolveDay(
+  data: { agenda?: string | null; curse?: string | null },
+  search: string,
+  save: { agenda?: string | null; curse?: string | null },
+): { agenda: string | null; curse: string | null } {
+  const q = new URLSearchParams(search);
+  const pick = (vals: (string | null | undefined)[], known: (id: string) => boolean): string | null => {
+    for (const v of vals) {
+      if (v === 'none') return null;
+      if (v && known(v)) return v;
+    }
+    return null;
+  };
+  return {
+    agenda: pick([data.agenda, q.get('agenda'), save.agenda], (id) => !!agendaOf(id)),
+    curse: pick([data.curse, q.get('curse'), save.curse], (id) => !!curseOf(id)),
+  };
+}
+
+/**
+ * Mesai Kartı için etki satırını cümlelere ayır ve renklendir: ödül (prim artışı, fazla iyileştirme, seyrek doğma)
+ * sarı, zarar kırmızı, etkisiz gri. Metin geçicidir; renk kuralı burada tek yerde.
+ */
+export function effParts(eff: string): { s: string; tone: 'good' | 'bad' | 'none' }[] {
+  return eff
+    .split(/(?<=\.)\s+/)
+    .filter(Boolean)
+    .map((s) => ({
+      s,
+      tone: /ek etki yok/i.test(s)
+        ? 'none'
+        : /prim \+|prim \+%|fazla iyileştirir|seyrek|puan(lar)? (\+|%\d+ fazla)/i.test(s)
+          ? 'good'
+          : 'bad',
+    }));
+}

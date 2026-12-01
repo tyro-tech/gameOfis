@@ -1117,6 +1117,78 @@ try {
     `Sınır dalgasıyla ölen öfkeli Bedo dizilerden çıkıyor, döngü sürüyor (${JSON.stringify(sinir)})`,
   );
 
+  // Günün gündemi + mesai laneti (revizyon B3): Sunum Günü (Bedo 705'e kayar, canı ×0,85) + Kamera Açık (düşman
+  // hızı ×1,2, kazanınca prim +%30). fx uygulandı mı, boss kaydı, GM/m55 yerinde mi, tutanakta lanet satırı.
+  const ag = await pg.evaluate(async () => {
+    const g = window.__ofis,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.clear();
+    g.scene.getScene('Title').scene.start('Game', {
+      persona: 'pinar',
+      seed: 7,
+      manual: true,
+      agenda: 'sunum',
+      curse: 'kamera',
+    });
+    await wait(300);
+    const G = g.scene.getScene('Game'),
+      ev = G.timeline.peek(0, 900),
+      at = (type) => ev.find((e) => e.do === 'boss' && e.type === type);
+    const z = G.spawn('yalaka', G.p.x + 200, G.p.y),
+      b = G.spawn('bedo', G.p.x + 220, G.p.y);
+    const r = {
+      agenda: G.agenda,
+      curse: G.curse,
+      espd: G.dfx.espd,
+      bedoHp: G.dfx.boss.bedo?.hp,
+      bedo: at('bedo') && [at('bedo').t, at('bedo').time],
+      gm: at('gm')?.t,
+      m55: at('m55')?.t,
+      end: ev[ev.length - 1]?.do,
+      order: ev.filter((e) => e.do === 'boss').map((e) => e.type),
+      zSpd: z.spd / window.__ofisData.ED.yalaka.spd,
+      bossHp: b.maxhp,
+      tag: G.agendaTag(),
+    };
+    G.kill(z);
+    G.kill(b);
+    let over = null;
+    G.events.on('over', (m) => (over = m));
+    G.end(true);
+    for (let i = 0; i < 40 && !over; i++) {
+      const C = g.scene.getScene('Cut');
+      if (g.scene.isActive('Cut')) C.end();
+      await wait(100);
+    }
+    r.why = over?.pay?.why ?? [];
+    r.saved = JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? '{}');
+    return r;
+  });
+  console.log('gündem', JSON.stringify({ ...ag, saved: undefined }));
+  ok(
+    ag.agenda === 'sunum' && ag.curse === 'kamera' && Math.abs(ag.espd - 1.2) < 1e-9 && ag.bedoHp === 0.85,
+    `gündem + lanet sahneye geldi (scene data kancası; ${ag.agenda}/${ag.curse}, espd ${ag.espd})`,
+  );
+  ok(
+    ag.bedo?.[0] === 705 && ag.bedo?.[1] === '16:03' && ag.gm === 850 && ag.m55 === 891 && ag.end === 'end',
+    `Sunum Günü: Bedo 16:03'e kaydı, GM 17:30 ve Son Dakika 17:55 yerinde (${JSON.stringify(ag.order)})`,
+  );
+  ok(
+    JSON.stringify(ag.order) === '["kuyruk","can","bedo","gm","m55"]' &&
+      ag.zSpd >= 1.2 * 1.02 &&
+      ag.zSpd <= 1.2 * 1.24,
+    `boss sırası korundu, düşman (yalaka, rolsüz) hızı ×1,2 (${ag.zSpd.toFixed(3)})`,
+  );
+  ok(
+    ag.why.includes('Gündem: Sunum Günü +%15') && ag.why.includes('Lanet: Kamera Açık +%30'),
+    `tutanakta gündem ve lanet primi satırı (${JSON.stringify(ag.why)})`,
+  );
+  ok(ag.saved.agenda == null && ag.saved.curse == null, 'gün sonunda gündem/lanet kayıttan silindi');
+  ok(
+    ag.tag.includes('SUNUM GÜNÜ') && ag.tag.includes('LANET: KAMERA AÇIK'),
+    `gün banner'ı ek satırı (${ag.tag.trim()})`,
+  );
+
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 } catch (e) {

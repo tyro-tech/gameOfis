@@ -11,6 +11,7 @@ import {
   SAY,
   WD,
   DAYRULE,
+  EVENTS,
   DAYS,
   NEXTFX,
   ease,
@@ -29,6 +30,7 @@ import { weaponFn, IMPLEMENTED } from '../systems/weapons';
 import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
+import { NO_FX, agendaOf, curseOf, mergeFx, resolveDay, shiftBosses, type DayFx } from '../systems/agenda';
 import { rollOptions, applyChoice, type Option } from '../systems/progression';
 import { Shatter } from '../systems/shatter';
 import {
@@ -336,6 +338,11 @@ export class GameScene extends Phaser.Scene {
   mod: string | null = null;
   /** bugünün sabah durumu (data/commute.json; etkileri recompute'ta ve puan toplamada) */
   morn: string | null = null;
+  /** günün gündemi ve mesai laneti (systems/agenda.ts) + birleşik etkileri; eğitim/yolculukta yok */
+  agenda: string | null = null;
+  curse: string | null = null;
+  dfx: DayFx = NO_FX;
+  private dayIn: { agenda?: string | null; curse?: string | null } = {};
   /** bugünün ruh hali (data/dossier.json; gerçek mesaide seçilir) */
   mood: string | null = null;
   shots: Shot[] = [];
@@ -397,7 +404,11 @@ export class GameScene extends Phaser.Scene {
     /** her günkü kısa yolculuk: araç türü (sabah yolu sahnesi) ve bitince oynanacak paneller */
     ride?: string;
     after?: CutPanel[];
+    /** test kancası: gündem / lanet id'si (öncelik: scene data > ?agenda=&curse= > kayıt; systems/agenda.ts resolveDay) */
+    agenda?: string | null;
+    curse?: string | null;
   }) {
+    this.dayIn = { agenda: d.agenda, curse: d.curse };
     this.ride = d.ride ?? null;
     this.rideAfter = d.after ?? [];
     this.tutorial = !!d.tutorial || !!d.ride;
@@ -492,7 +503,15 @@ export class GameScene extends Phaser.Scene {
       Save.write();
     }
     this.mom = new Momentum(this.tutorial ? 0 : dayBias(Save.data.stats?.streak ?? 0));
-    this.timeline = new EventTimeline(this.tutorial ? [] : undefined);
+    {
+      const r = this.tutorial
+        ? { agenda: null, curse: null }
+        : resolveDay(this.dayIn, typeof location !== 'undefined' ? location.search : '', Save.data);
+      this.agenda = r.agenda;
+      this.curse = r.curse;
+      this.dfx = this.tutorial ? NO_FX : mergeFx(agendaOf(r.agenda), curseOf(r.curse));
+    }
+    this.timeline = new EventTimeline(this.tutorial ? [] : shiftBosses(EVENTS, this.dfx.boss));
     this.loop.reset();
     this.p = {
       x: 0,
@@ -625,6 +644,7 @@ export class GameScene extends Phaser.Scene {
       0.1 * Save.up('yemek') +
       (m === 'kahve' ? 0.3 : 0) +
       (Mo.regen ?? 0);
+    if (this.dfx.regen0) p.regen = 0; // lanet: Çaysız Mesai
     p.magnet =
       26 *
       (1 + 0.35 * L('linkedin')) *
@@ -637,7 +657,8 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.12 * L('monitor')) *
       (1 + 0.15 * K('zaman')) *
       (1 + 0.15 * K('kulaklik')) *
-      (1 + 0.15 * K('ruzgar'));
+      (1 + 0.15 * K('ruzgar')) *
+      this.dfx.area;
     // 1.12: tüm karakterlere temel hasar artışı (Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
     p.dmgMul =
       1.12 *
@@ -657,9 +678,18 @@ export class GameScene extends Phaser.Scene {
         (m === 'uyku' || m === 'kiskanc' || m === 'uykusuzgece' ? 0.9 : 1) *
         (m === 'kpss' ? 1.2 : 1) *
         (F.hp ?? 1) *
-        (Mo.hp ?? 1),
+        (Mo.hp ?? 1) *
+        this.dfx.hp,
     );
     if (p.maxHp > old) p.hp += p.maxHp - old;
+  }
+
+  /** gün banner'ının ikinci başlık satırı: gündem + lanet adı (kısa; Olağan Gün ve lanetsizse boş) */
+  agendaTag(): string {
+    const ag = agendaOf(this.agenda),
+      cu = curseOf(this.curse),
+      parts = [ag && ag.id !== 'sakin' ? ag.t : '', cu ? `Lanet: ${cu.t}` : ''].filter(Boolean);
+    return parts.length ? '\n' + parts.join(' · ').toLocaleUpperCase('tr') : '';
   }
 
   // ---------- görüş ----------
@@ -693,7 +723,9 @@ export class GameScene extends Phaser.Scene {
   }
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
-      hm = d.boss ? pace(this.quick).bossHp * this.ws.boss : (1 + this.t / 220) * this.ws.hp;
+      hm = d.boss
+        ? pace(this.quick).bossHp * this.ws.boss * (this.dfx.boss[type]?.hp ?? 1)
+        : (1 + this.t / 220) * this.ws.hp * this.dfx.ehp;
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
     // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
@@ -732,7 +764,12 @@ export class GameScene extends Phaser.Scene {
       y,
       hp: d.hp * hm * (R?.hp ?? 1),
       maxhp: d.hp * hm * (R?.hp ?? 1),
-      spd: d.spd * (1.02 + this.rng.next() * 0.22) * (this.mod === 'zam' ? 0.9 : 1) * (R?.spd ?? 1),
+      spd:
+        d.spd *
+        (1.02 + this.rng.next() * 0.22) *
+        (this.mod === 'zam' ? 0.9 : 1) *
+        (R?.spd ?? 1) *
+        (d.boss ? 1 : this.dfx.espd),
       dmg: d.dmg * (R?.dmg ?? 1),
       r: d.r * (R?.sc ?? 1),
       xp: d.xp * (R?.xp ?? 1),
@@ -1244,7 +1281,15 @@ export class GameScene extends Phaser.Scene {
       const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++)
         this.spawnRing(
-          pickType(this.t, this.rule, this.rng, this.mod, Save.weekNo(), dossierOf(this.persona).nemesis),
+          pickType(
+            this.t,
+            this.rule,
+            this.rng,
+            this.mod,
+            Save.weekNo(),
+            dossierOf(this.persona).nemesis,
+            this.dfx.ew,
+          ),
         );
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
@@ -1253,6 +1298,7 @@ export class GameScene extends Phaser.Scene {
         Math.max(0.16, 1 - this.t * 0.001) /
         spawnEase /
         this.ws.spawn /
+        this.dfx.spawn /
         (this.tutorial ? 1 : this.mom.spawnMul);
     }
     // input
@@ -1356,7 +1402,7 @@ export class GameScene extends Phaser.Scene {
       this.dayBanner = true;
       if (this.t < 40)
         this.banner(
-          `${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
+          `${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}` + this.agendaTag(),
           DAYRULE[Save.dayIdx()].rule +
             (this.mod ? ' ' + NEXTFX[this.mod] : '') +
             (this.morn && this.morn !== 'sakin' ? ' ' + (MORN[this.morn]?.eff ?? '') : '') +
@@ -1576,7 +1622,8 @@ export class GameScene extends Phaser.Scene {
           (this.mod === 'viral' ? 1.25 : 1) *
           (1 + 0.15 * (this.perks.prompt ?? 0)) *
           ((this.morn && MORN[this.morn]?.fx.xp) || 1) *
-          (moodOf(this.persona, this.mood)?.fx.xp ?? 1); // eğitimde terfi 7 yolcudan sonra gelsin
+          (moodOf(this.persona, this.mood)?.fx.xp ?? 1) *
+          this.dfx.xp; // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
         Audio.sfx('pick');
@@ -1996,6 +2043,8 @@ export class GameScene extends Phaser.Scene {
         secs: this.rt,
         bosses: this.bossLog,
         perks: { ...this.perks },
+        agenda: this.agenda,
+        curse: this.curse,
       };
     // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
     const finale = win && friday && run.week >= 3 && !sv.finale;
