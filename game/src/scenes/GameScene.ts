@@ -246,6 +246,8 @@ export interface Fx {
   pts?: [number, number][];
   spr?: string;
   img?: Phaser.GameObjects.Image;
+  /** burst: kahramanın arkasında, alfa ≤ 0,6 (ulti patlaması kahramanı silmesin; UX denetimi 2026-12-01 #5) */
+  under?: boolean;
 }
 /** Konuşma balonu taşıyabilen her şey (düşman, Murat Bey). */
 export interface Speaker {
@@ -405,6 +407,8 @@ export class GameScene extends Phaser.Scene {
   debris = new Debris();
   /** silah/efekt ışığı havuzu (systems/glow.ts) */
   private glow!: GlowPool;
+  /** kahramanın hemen arkasındaki ışık (ulti patlaması); derinlik her kare kahramanınkinin bir altı */
+  private glowUnder!: GlowPool;
   /** fazla mesai karanlığı: hedef (setOvertimeDark) ve yumuşak geçişli düzey 0–1 */
   private darkOn = false;
   dark = 0;
@@ -651,6 +655,7 @@ export class GameScene extends Phaser.Scene {
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
     this.glow = new GlowPool(this, GLOW_D);
+    this.glowUnder = new GlowPool(this, 0, 4);
     this.darkOn = OVERTIME_HOOK;
     this.dark = OVERTIME_HOOK ? 1 : 0;
     this.darkRect = undefined;
@@ -2131,10 +2136,14 @@ export class GameScene extends Phaser.Scene {
     // kahraman: sıcak ışık havuzu
     gp.add(p.x, p.y - 8, 60 + 50 * d, 0xfff0c8, 0.05 + 0.4 * d);
     // ulti açıkken: persona renginde nabız (Mahmut kalkanı altın), Serkan'ın toplama noktası
-    const U = this.ultiBar;
+    // (kahramanın arkasında: üstte additive çizilince silüeti beyazlatıyordu; UX denetimi 2026-12-01 #5)
+    const U = this.ultiBar,
+      gu = this.glowUnder;
+    gu.begin();
+    gu.setDepth(p.y - 0.5);
     if (U && U.active > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(this.rt * 14);
-      gp.add(p.x, p.y - 10, 70 + 14 * pulse, this.ultiShield > 0 ? 0xffd84d : 0x8fb8ff, 0.35 + 0.2 * pulse);
+      gu.add(p.x, p.y - 10, 70 + 14 * pulse, this.ultiShield > 0 ? 0xffd84d : 0x8fb8ff, 0.35 + 0.2 * pulse);
       if (this.ultiPt) gp.add(this.ultiPt.x, this.ultiPt.y, 60 + 30 * pulse, 0x7fe0ff, 0.5);
     }
     // efektler (önce tören, sonra halkalar)
@@ -2142,12 +2151,17 @@ export class GameScene extends Phaser.Scene {
       const u = Math.min(1, f.t / f.T),
         a = 1 - u,
         R = f.R ?? 0;
-      if (f.k === 'burst') {
+      if (f.k === 'burst' && f.under) {
+        // ulti: kahramanın arkasında, alfa ≤ 0,6 (silüet hep okunur)
+        gu.add(f.x, f.y, R * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 0.6 * a);
+        gu.add(f.x, f.y, R * 0.6 * (0.5 + u), 0xffe0a0, 0.35 * a);
+      } else if (f.k === 'burst') {
         // evrim töreni: turuncu ışık patlaması, büyüyüp söner
         gp.add(f.x, f.y, R * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 1.1 * a);
         gp.add(f.x, f.y, R * 0.6 * (0.5 + u), 0xffe0a0, 0.9 * a);
       }
     }
+    gu.end();
     for (const f of this.fx) {
       const u = Math.min(1, f.t / f.T),
         a = 1 - u,

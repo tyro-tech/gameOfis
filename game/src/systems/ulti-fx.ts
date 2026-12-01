@@ -402,7 +402,7 @@ export function fireUlti(s: GameScene): boolean {
   // his: kısa vuruş donması (headless'ta yok), persona renginde flaş, ışık patlaması, ağır titreşim
   if (!s.manual) s.hitStop = Math.max(s.hitStop, ULTI.bar.hitStop);
   s.flash(col);
-  s.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 90, T: 0.6, c: colN });
+  s.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 90, T: 0.6, c: colN, under: true }); // kahramanın arkasında
   Haptic.heavy();
   Audio.sfx('evo');
   const T = ultiText(s.persona);
@@ -410,7 +410,13 @@ export function fireUlti(s: GameScene): boolean {
     const line = T.say[Math.floor(s.rng.next() * T.say.length)];
     s.say(p, line, readTime(line), 'hero');
   } else
-    s.floatText(p.x, p.y - 40, T.approved ? T.name.toLocaleUpperCase('tr') : ULTI.neutral.fire, col, 1.4);
+    s.floatText(
+      p.x,
+      p.y - 48, // ~14 px (ekran) yukarı: gün başı dünya etiketiyle çakışmasın
+      T.approved ? T.name.toLocaleUpperCase('tr') : ULTI.neutral.fire,
+      col,
+      1.4,
+    );
   s.events.emit('ulti', true);
   return true;
 }

@@ -32,22 +32,28 @@ function art(sp: Spec) {
     g.fillStyle = c;
     g.fillRect(x * K, y * K, K, K);
   };
+  // kıvrık köşe (kâğıt): sağ üstte F sanat piksellik köşe kesilir (köşegenin dışı boş), köşegen dış çizgi, içinde
+  // katlanan üçgen. Eskiden üçgen çerçevenin İÇİNE çizilip köşe dolu kalıyordu; köşegen tek başına 1 px "kaçak"
+  // nokta gibi okunuyordu (UX denetimi 2026-12-01 #9).
+  const F = 3,
+    d0 = N - 1 - F; // köşegen: x − y = d0 (üst kenarda x = d0, sağ kenarda y = F)
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const edgeX = x === 0 || x === N - 1,
         edgeY = y === 0 || y === N - 1;
       if (edgeX && edgeY) continue; // yuvarlak köşe: köşe pikseli boş
+      if (sp.fold && x >= d0 && y <= F) {
+        const k = x - y - d0;
+        if (k > 0) continue; // kesilen köşe
+        if (k === 0) px(x, y, sp.out);
+        else px(x, y, sp.fold); // katlanan üçgen
+        continue;
+      }
       if (edgeX || edgeY) px(x, y, sp.out);
       else if (y === 1) px(x, y, sp.hi);
       else if (y >= N - 3) px(x, y, sp.sh);
       else px(x, y, x === 1 ? sp.hi : sp.body);
     }
-  if (sp.fold)
-    // kıvrık köşe: sağ üstte 3 sanat pikselik üçgen + çizgi
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j <= i; j++) {
-        px(N - 2 - (2 - i), 1 + j, j === i ? sp.out : sp.fold);
-      }
   return cv;
 }
 

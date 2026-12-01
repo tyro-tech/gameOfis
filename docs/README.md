@@ -16,6 +16,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [dynamic-variety.md](design/dynamic-variety.md) | Her gün, her karakter farklı: olasılık katmanları | game-designer | approved |
 | [content-plan-v3.md](design/content-plan-v3.md) | İçerik ve denge planı v3; mizah anayasası §1–2 | game-designer | approved |
 | [ulti-and-choices.md](design/ulti-and-choices.md) | Ulti çubuğu, 10 persona ultisi, diyalog seçimi (sayılar) | game-designer | draft |
+| [card-metrics.md](design/card-metrics.md) | Terfi kartı teklif/seçim ve evrim oranı ölçümü (bot) | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |

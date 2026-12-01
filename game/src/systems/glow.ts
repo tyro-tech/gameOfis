@@ -20,6 +20,12 @@ export class GlowPool {
   begin() {
     this.n = 0;
   }
+  /** Derinliği değiştir (kahramanın arkasındaki küçük havuz her kare kahramanın derinliğini izler). */
+  setDepth(d: number) {
+    if (d === this.depth) return;
+    this.depth = d;
+    for (const m of this.imgs) m.setDepth(d);
+  }
   /** Işık lekesi: merkez (x, y), çap `size` (yatayda; düşeyde ×0,8, zemin perspektifi), renk, alfa. */
   add(x: number, y: number, size: number, tint: number, alpha: number) {
     if (this.n >= this.max || alpha <= 0.01 || size <= 1) return;

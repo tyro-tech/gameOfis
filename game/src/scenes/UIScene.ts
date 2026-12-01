@@ -55,7 +55,21 @@ type FloatData = GameScene['floats'][number];
 
 /** üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç); ultisi olan personada +8 (4. satır: ulti çubuğu) */
 const HUD_H = 90,
-  ULTI_ROW = 8;
+  ULTI_ROW = 8,
+  /** PC: ulti satırında 14 px "E" kapağı + 12 px etiket (DPR 1'de 10 px bulanıktı; UX denetimi 2026-12-01 #8) */
+  ULTI_ROW_PC = 10;
+/**
+ * Balonda {fade} parçasının alfası (koyu mürekkep). 0,55 yeşil kahraman balonunda 3,0:1 kalıyordu; 0,75 ile
+ * yeşil 5,0 · sarı 6,5 · kâğıt 7,4:1 (≥ 4,5:1). Ara sahne (koyu zemin, açık yazı) kendi varsayılanında.
+ */
+const BUBBLE_FADE_A = 0.75;
+/**
+ * Terfi kartı: dikey adım (84 px kart + 16 px aralık), odak eğilmesi ve damga sütunu. UX denetimi 2026-12-01 #4:
+ * 2,5° / ×1,04'te odaktaki kart komşusuna 0–2 px, 402 px'te sağ kenara 7 px kalıyordu.
+ */
+const CARD_STEP = 100,
+  CARD_LIFT = { angle: 1.3, scale: 1.02 },
+  STAMP_COL = 136; // açıklama sarma genişliği cw − 136 (sol 62 + sağ damga sütunu ~74)
 /** ertesi gün etkilerinden iyi olanlar (rozet rengi) */
 const GOOD_FX = new Set([
   'murat',
@@ -132,6 +146,11 @@ export class UIScene extends Phaser.Scene {
     y: number;
     half: number;
   };
+  /**
+   * İlk "çubuk doldu" ipucu (UX denetimi 2026-12-01 #3): bildirim banner'ı ya da kart/mola/ara sahne açıkken
+   * gösterilmez (bekler), açıkken overlay gelirse gizlenir; süre yalnız görünürken işler. Ulti kullanılınca düşer.
+   */
+  private uTip?: { text: string; left: number; on: boolean };
   private xp!: Phaser.GameObjects.Rectangle;
   private hp!: Phaser.GameObjects.Rectangle;
   private bannerBox?: Phaser.GameObjects.Container;
@@ -152,6 +171,7 @@ export class UIScene extends Phaser.Scene {
     this.floatOf = new Map();
     this.floatFree = [];
     this.intro = this.pauseBox = this.bannerBox = this.cards = undefined;
+    this.uTip = undefined;
     this.bannerTimer = undefined;
     this.ub = this.ubtn = undefined;
   }
@@ -189,7 +209,7 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('ceremony', onCeremony);
     });
     // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
-    this.hudH = HUD_H + (this.g.ultiBar ? ULTI_ROW : 0);
+    this.hudH = HUD_H + (this.g.ultiBar ? (this.sys.game.device.input.touch ? ULTI_ROW : ULTI_ROW_PC) : 0);
     this.add.rectangle(0, 0, W, this.hudH + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
     this.add.rectangle(0, this.hudH + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
     const hud0 = this.children.list.length;
@@ -393,35 +413,41 @@ export class UIScene extends Phaser.Scene {
     // 4) ulti (docs/ux/ulti-and-choices.md §1): mavi 8 px çubuk, solda "ULTİ / HAZIR / OTO", PC'de "E" tuş kapağı
     if (this.g.ultiBar) {
       const y4 = 88;
+      const pc = !this.sys.game.device.input.touch;
       let lx = M;
-      if (!this.sys.game.device.input.touch) {
+      if (pc) {
         this.add
-          .rectangle(M, y4 - 2, 12, 12, 0x2a2438)
+          .rectangle(M, y4 - 2, 14, 14, 0x2a2438)
           .setOrigin(0)
           .setStrokeStyle(1, 0x8a83a3);
         this.add
-          .text(M + 6, y4 + 4, 'E', {
-            fontFamily: FONT_PIX,
-            fontSize: '9px',
-            fontStyle: '700',
+          // tuş kapağı harfi Rubik: Pixelify'ın E'si yalnız başına "ε" gibi okunuyor
+          .text(M + 7, y4 + 5, 'E', {
+            fontFamily: FONT_BODY,
+            fontSize: '11px',
+            fontStyle: '800',
             color: COL.ink,
           })
           .setOrigin(0.5);
-        lx = M + 15;
+        lx = M + 18;
       }
       const lbl = this.add
         .text(lx, y4 + 4, 'ULTİ', {
           fontFamily: FONT_PIX,
-          fontSize: '10px',
+          fontSize: pc ? '12px' : '10px',
           color: '#8fb8ff',
           stroke: '#000',
           strokeThickness: 3,
         })
         .setOrigin(0, 0.5);
-      const w = W - M - 2 - xb,
-        glow = this.add.rectangle(xb - 2, y4 - 2, w + 4, 12, COL.blue, 0).setOrigin(0);
-      this.add.rectangle(xb, y4, w, 8, 0x000000, 0.7).setOrigin(0).setStrokeStyle(1, 0x2c3e66);
-      const fill = this.add.rectangle(xb + 1, y4 + 1, 0, 6, COL.blue).setOrigin(0);
+      // çubuk TERFİ ile hizalı başlar; en uzun etiket ("HAZIR") sığmazsa (PC 12 px) o kadar sağdan
+      const wide = lbl.setText('HAZIR').width;
+      lbl.setText('ULTİ');
+      const ux = Math.max(xb, Math.ceil(lx + wide + 3)),
+        w = W - M - 2 - ux,
+        glow = this.add.rectangle(ux - 2, y4 - 2, w + 4, 12, COL.blue, 0).setOrigin(0);
+      this.add.rectangle(ux, y4, w, 8, 0x000000, 0.7).setOrigin(0).setStrokeStyle(1, 0x2c3e66);
+      const fill = this.add.rectangle(ux + 1, y4 + 1, 0, 6, COL.blue).setOrigin(0);
       this.ub = { fill, glow, lbl, w: w - 2, k: this.g.ultiBar.shown };
     }
   }
@@ -443,10 +469,10 @@ export class UIScene extends Phaser.Scene {
       c = this.add.container(x, y, [ring, icon]).setDepth(8);
     if (!this.sys.game.device.input.touch) {
       // PC: sol üstte küçük "E" tuş kapağı (fareyle tıklayana da tuşu öğretir)
-      c.add(this.add.rectangle(-30, -30, 14, 14, 0x2a2438).setStrokeStyle(1, 0x8a83a3));
+      c.add(this.add.rectangle(-30, -30, 16, 16, 0x2a2438).setStrokeStyle(1, 0x8a83a3));
       c.add(
         this.add
-          .text(-30, -30, 'E', { fontFamily: FONT_PIX, fontSize: '10px', fontStyle: '700', color: COL.ink })
+          .text(-30, -30, 'E', { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.ink })
           .setOrigin(0.5),
       );
     }
@@ -477,13 +503,35 @@ export class UIScene extends Phaser.Scene {
     tips.push('ulti');
     Save.write();
     const touch = this.sys.game.device.input.touch;
-    this.g.events.emit('hint', touch ? 'Çubuk doldu. Düğmeye bas.' : "Çubuk doldu. E'ye bas.");
-    this.time.delayedCall(3200, () => this.g.events.emit('hint', null));
+    this.uTip = {
+      text: touch ? 'Çubuk doldu. Düğmeye bas.' : "Çubuk doldu. E'ye bas.",
+      left: 3200,
+      on: false,
+    };
+  }
+  /** İpucu zamanlaması (her kare): banner/overlay varken bekle ya da gizle, görünürken süre işler. */
+  private tickUltiTip(U: NonNullable<GameScene['ultiBar']>) {
+    const tip = this.uTip,
+      g = this.g;
+    if (!tip) return;
+    const blocked =
+        g.over || g.choosing || g.cutting || g.paused || g.revealing || g.tut || !!this.bannerBox?.active,
+      gone = U.active > 0 || !U.ready || g.autoUlti() || tip.left <= 0;
+    if (gone || blocked) {
+      if (tip.on) g.events.emit('hint', null);
+      tip.on = false;
+      if (gone) this.uTip = undefined;
+      return;
+    }
+    if (!tip.on) g.events.emit('hint', tip.text);
+    tip.on = true;
+    tip.left -= this.game.loop.delta;
   }
   /** Ulti çubuğu + düğme, her kare (tween yok; halka yalnız değişince yeniden çizilir). */
   private updateUlti() {
     const U = this.g.ultiBar;
     if (!U) return;
+    this.tickUltiTip(U);
     const g = this.g,
       auto = g.autoUlti(),
       ready = U.ready,
@@ -1060,7 +1108,9 @@ export class UIScene extends Phaser.Scene {
           0,
           { fontFamily: FONT_BODY, fontSize: Access.fs(11), fontStyle: '600', color: ink },
           Infinity,
-          b.style === 'boss' ? '#5a0010' : '#c0182f',
+          // açık balonda kontrast ≥ 4,5:1 (UX denetimi 2026-12-01 #2: yeşil balonda #c0182f 3,7:1 idi)
+          b.style === 'boss' ? '#5a0010' : '#a50f26',
+          BUBBLE_FADE_A,
         )
           .setText(b.text)
           .setDepth(-1);
@@ -1429,6 +1479,23 @@ export class UIScene extends Phaser.Scene {
    * Kart başlığı: ad solda, durum rozetleri sağ üstte (YENİ / SV n / ÖZEL · SV n/m / EVRİM / ⤴ EVRİM).
    * Cenk 2026-11-30: "YENİ kelimesi karışıyor, rozet gibi ver". Ad rozetlere çarpmasın diye küçülür.
    */
+  /**
+   * Kart açıklaması: sağda `STAMP_COL` px damga sütunu boş kalır (ONAY damgası metni örtmesin). Dar sarmada iki
+   * satıra sığmazsa yazı küçülür (en az 11,5 px); yine sığmazsa eski geniş sarma (damga opak, üstüne biner).
+   */
+  private cardDesc(desc: string, cw: number) {
+    const base = Access.big ? 15 : 13.5,
+      room = 38, // y 0 → kart alt kenarı 42 − 4 px pay
+      t = this.add.text(-cw / 2 + 62, 0, desc, {
+        fontFamily: FONT_BODY,
+        fontSize: `${base}px`,
+        color: COL.paperInk,
+        wordWrap: { width: cw - STAMP_COL },
+      });
+    for (let f = base - 0.5; t.height > room && f >= 11.5; f -= 0.5) t.setFontSize(`${f}px`);
+    if (t.height > room) t.setFontSize(`${base}px`).setWordWrapWidth(cw - 76);
+    return t;
+  }
   private cardHead(o: Option, info: { name: string; tag: string }, cw: number) {
     const tags: [string, string][] = [];
     if (o.kind === 'evo') tags.push(['EVRİM', '#ffa24d']);
@@ -1507,15 +1574,16 @@ export class UIScene extends Phaser.Scene {
    * Evrak damgası (Sicil/İK dili): kırmızı mürekkep, çift çerçeve, eğik. Merkez orijinli Container döner.
    * Metin kalıp kelime (ONAY / ONAYLANDI: oyunda onay zinciri dili), yeni mizah satırı değil.
    */
-  private stampMark(label: string, size: number) {
+  private stampMark(label: string, size: number, solid = false, angle = -12) {
+    // solid: opak koyu kırmızı zemin + açık yazı (renkli kart üstünde okunur; UX denetimi 2026-12-01 #1)
     const ink = 0xd63a52,
       t = this.add
         .text(0, 0, label, {
           fontFamily: FONT_PIX,
           fontSize: `${size}px`,
           fontStyle: '700',
-          color: '#d63a52',
-          stroke: '#f4f0e6',
+          color: solid ? '#f4f0e6' : '#d63a52',
+          stroke: solid ? '#5a0a16' : '#f4f0e6',
           strokeThickness: 2,
         })
         .setOrigin(0.5)
@@ -1525,9 +1593,20 @@ export class UIScene extends Phaser.Scene {
       w = t.width + px * 2,
       h = t.height + py * 2,
       g = this.add.graphics();
-    g.lineStyle(Math.max(2, Math.round(size / 9)), ink, 1).strokeRect(-w / 2, -h / 2, w, h);
-    g.lineStyle(1, ink, 0.8).strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
-    return this.add.container(0, 0, [g, t]).setAngle(-12);
+    if (solid) g.fillStyle(0x8e1022, 1).fillRect(-w / 2, -h / 2, w, h);
+    g.lineStyle(Math.max(2, Math.round(size / 9)), solid ? 0x5a0a16 : ink, 1).strokeRect(
+      -w / 2,
+      -h / 2,
+      w,
+      h,
+    );
+    g.lineStyle(1, solid ? 0xf4f0e6 : ink, solid ? 0.55 : 0.8).strokeRect(
+      -w / 2 + 4,
+      -h / 2 + 4,
+      w - 8,
+      h - 8,
+    );
+    return this.add.container(0, 0, [g, t]).setAngle(angle).setSize(w, h);
   }
   /** Evrim töreni: ekranın ortasına (kahraman) büyük damga çakılır, kısa kalır, söner. */
   private ceremonyStamp(label: string) {
@@ -1607,7 +1686,7 @@ export class UIScene extends Phaser.Scene {
     }
     const cw = Math.min(380, W - 32),
       y0 = Math.max(H * 0.33, ty + (newTitle ? 100 : 80) + (firstTip ? 36 : 0));
-    // dokunma/hover: kart 2,5° eğilir + hafif büyür (tek kısa tween); seçilince "ONAY" damgası çakılır, sonra seçim
+    // dokunma/hover: kart 1,3° eğilir + %2 büyür (tek kısa tween); seçilince "ONAY" damgası çakılır, sonra seçim
     // (Ar-Ge T2 kart 8). Evrim kartında damga dünyada (GameScene.evoCeremony "ONAYLANDI").
     const cardsC: Phaser.GameObjects.Container[] = [],
       lifts: ((on: boolean) => void)[] = [];
@@ -1619,8 +1698,11 @@ export class UIScene extends Phaser.Scene {
       if (o.kind === 'evo') return this.g.choose(o);
       lifts.forEach((f, k) => f(k === i));
       stamping = true;
-      const m = this.stampMark('ONAY', 22)
-        .setPosition(cw / 2 - 64, 6)
+      // damga sağdaki boş sütuna (açıklama `cw − STAMP_COL`'da biter): metni örtmez; taşan açıklamada üstüne
+      // biner ama opak olduğu için yine okunur
+      const m = this.stampMark('ONAY', 16, true, -8),
+        mw = m.width * Math.cos((8 * Math.PI) / 180) + m.height * Math.sin((8 * Math.PI) / 180);
+      m.setPosition(Math.round(cw / 2 - 8 - mw / 2), 14)
         .setAlpha(0)
         .setScale(2.2);
       card.add(m);
@@ -1640,7 +1722,7 @@ export class UIScene extends Phaser.Scene {
       });
     };
     opts.forEach((o, i) => {
-      const y = y0 + i * 96;
+      const y = y0 + i * CARD_STEP;
       const info = this.cardInfo(o);
       const card = this.add.container(W / 2, y);
       const bg = this.add.rectangle(0, 0, cw, 84, info.color).setAngle((i % 2 ? 1 : -1) * 0.8);
@@ -1663,12 +1745,7 @@ export class UIScene extends Phaser.Scene {
                 .setOrigin(0, 0),
             ]),
         ...this.cardHead(o, info, cw),
-        this.add.text(-cw / 2 + 62, 0, info.desc, {
-          fontFamily: FONT_BODY,
-          fontSize: Access.big ? '15px' : '13.5px',
-          color: COL.paperInk,
-          wordWrap: { width: cw - 76 },
-        }),
+        this.cardDesc(info.desc, cw),
       ]);
       card.setAlpha(0).setY(y + 16);
       this.tweens.add({ targets: card, alpha: 1, y, duration: 260, delay: i * 60, ease: 'Back.Out' });
@@ -1680,8 +1757,8 @@ export class UIScene extends Phaser.Scene {
         liftTw?.stop();
         liftTw = this.tweens.add({
           targets: card,
-          angle: on ? (i % 2 ? 2.5 : -2.5) : 0,
-          scale: on ? 1.04 : 1,
+          angle: on ? (i % 2 ? CARD_LIFT.angle : -CARD_LIFT.angle) : 0,
+          scale: on ? CARD_LIFT.scale : 1,
           duration: 90,
           ease: 'Quad.Out',
         });
@@ -1713,7 +1790,7 @@ export class UIScene extends Phaser.Scene {
     // Özlük Hakları: Yeniden Değerlendir (run başına)
     if (this.g.rerolls > 0) {
       const rb = this.add
-        .text(W / 2, y0 + opts.length * 96 - 30, `Yeniden değerlendir (${this.g.rerolls})`, {
+        .text(W / 2, y0 + opts.length * CARD_STEP - 30, `Yeniden değerlendir (${this.g.rerolls})`, {
           fontFamily: FONT_BODY,
           fontSize: '15px',
           fontStyle: '700',
@@ -1731,7 +1808,7 @@ export class UIScene extends Phaser.Scene {
     }
     // renk anahtarı (denetim: kart renkleri hiçbir yerde anlatılmıyordu)
     {
-      const ly = y0 + opts.length * 96 - 30 + (this.g.rerolls > 0 ? 44 : 0),
+      const ly = y0 + opts.length * CARD_STEP - 30 + (this.g.rerolls > 0 ? 44 : 0),
         keys: [string, string][] = [
           ['silah', '#ffd84d'],
           ['pasif', '#8fb8ff'],

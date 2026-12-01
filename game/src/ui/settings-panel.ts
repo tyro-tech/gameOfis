@@ -102,68 +102,69 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   const rowTop = top + HEAD + TAB + 14;
   const drawRows = () => {
     body.removeAll(true);
-    rows
-      .filter((r) => r.tab === cur)
-      .forEach((r, i) => {
-        const y = rowTop + i * ROW + ROW / 2;
-        const hit = scene.add
-          .rectangle(cx, y, PW - 24, ROW - 8, r.danger ? 0xf3d9d6 : 0xe9e3d6)
-          .setInteractive({ useHandCursor: true });
-        const tx = left + (r.icon ? 46 : 22);
-        const parts: Phaser.GameObjects.GameObject[] = [hit];
-        if (r.icon) parts.push(iconImage(scene, r.icon, left + 28, y, 18, ''));
-        const lt = scene.add
-          .text(tx, r.hint ? y - 8 : y, r.label, {
-            fontFamily: FONT_BODY,
-            fontSize: '15px',
-            fontStyle: '700',
-            color: r.danger ? '#b3263a' : COL.paperInk,
-          })
-          .setOrigin(0, 0.5);
-        parts.push(lt);
-        if (r.hint)
-          parts.push(
-            scene.add
-              .text(tx, y + 10, r.hint, { fontFamily: FONT_BODY, fontSize: '11px', color: '#6b6480' })
-              .setOrigin(0, 0.5),
-          );
-        // sağ taraf: düzey kontrolü, anahtar ya da metin
-        const rx = left + PW - 22;
-        if (r.level) {
-          parts.push(...levelRow(scene, rx, y, r.level, r.label));
-          body.add(parts);
-          return;
-        }
-        const sw = scene.add.graphics();
-        const vt = scene.add
-          .text(rx, y, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#3c3650' })
-          .setOrigin(1, 0.5);
-        const paint = () => {
-          sw.clear();
-          if (r.on) {
-            // pixel anahtar 36×20: açık = yeşil, topuz sağda
-            const on = r.on(),
-              x0 = rx - 36,
-              y0 = y - 10;
-            sw.fillStyle(0x15171c).fillRect(x0 - 1, y0 - 1, 38, 22);
-            sw.fillStyle(on ? 0x5be0a3 : 0x8a8398).fillRect(x0, y0, 36, 20);
-            sw.fillStyle(0xf4f0e6).fillRect(on ? x0 + 18 : x0 + 2, y0 + 2, 16, 16);
-            sw.fillStyle(0x15171c).fillRect(on ? x0 + 17 : x0 + 18, y0 + 2, 1, 16);
-            vt.setText('');
-          } else vt.setText(r.value ? r.value() : '›').setColor(r.danger ? '#b3263a' : '#3c3650');
-          // değer yazısı etiketin üstüne binmesin
-          for (let f = 13; f >= 10 && vt.x - vt.width < lt.x + lt.width + 10; f--) vt.setFontSize(f);
-        };
-        paint();
-        const tap = () => {
-          r.onTap?.();
-          if (hit.active) paint();
-        };
-        hit.on('pointerup', tap);
-        focusable(scene, hit, tap, { id: `set:${r.label}` });
-        parts.push(sw, vt);
+    const tabRows = rows.filter((r) => r.tab === cur),
+      // sekmede ikonlu satır varsa ikonsuzlar da aynı hizada başlar (boş ikon yeri; UX denetimi 2026-12-01 #7)
+      anyIcon = tabRows.some((r) => r.icon);
+    tabRows.forEach((r, i) => {
+      const y = rowTop + i * ROW + ROW / 2;
+      const hit = scene.add
+        .rectangle(cx, y, PW - 24, ROW - 8, r.danger ? 0xf3d9d6 : 0xe9e3d6)
+        .setInteractive({ useHandCursor: true });
+      const tx = left + (anyIcon ? 46 : 22);
+      const parts: Phaser.GameObjects.GameObject[] = [hit];
+      if (r.icon) parts.push(iconImage(scene, r.icon, left + 28, y, 18, ''));
+      const lt = scene.add
+        .text(tx, r.hint ? y - 8 : y, r.label, {
+          fontFamily: FONT_BODY,
+          fontSize: '15px',
+          fontStyle: '700',
+          color: r.danger ? '#b3263a' : COL.paperInk,
+        })
+        .setOrigin(0, 0.5);
+      parts.push(lt);
+      if (r.hint)
+        parts.push(
+          scene.add
+            .text(tx, y + 10, r.hint, { fontFamily: FONT_BODY, fontSize: '11px', color: '#6b6480' })
+            .setOrigin(0, 0.5),
+        );
+      // sağ taraf: düzey kontrolü, anahtar ya da metin
+      const rx = left + PW - 22;
+      if (r.level) {
+        parts.push(...levelRow(scene, rx, y, r.level, r.label));
         body.add(parts);
-      });
+        return;
+      }
+      const sw = scene.add.graphics();
+      const vt = scene.add
+        .text(rx, y, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#3c3650' })
+        .setOrigin(1, 0.5);
+      const paint = () => {
+        sw.clear();
+        if (r.on) {
+          // pixel anahtar 36×20: açık = yeşil, topuz sağda
+          const on = r.on(),
+            x0 = rx - 36,
+            y0 = y - 10;
+          sw.fillStyle(0x15171c).fillRect(x0 - 1, y0 - 1, 38, 22);
+          sw.fillStyle(on ? 0x5be0a3 : 0x8a8398).fillRect(x0, y0, 36, 20);
+          sw.fillStyle(0xf4f0e6).fillRect(on ? x0 + 18 : x0 + 2, y0 + 2, 16, 16);
+          sw.fillStyle(0x15171c).fillRect(on ? x0 + 17 : x0 + 18, y0 + 2, 1, 16);
+          vt.setText('');
+        } else vt.setText(r.value ? r.value() : '›').setColor(r.danger ? '#b3263a' : '#3c3650');
+        // değer yazısı etiketin üstüne binmesin
+        for (let f = 13; f >= 10 && vt.x - vt.width < lt.x + lt.width + 10; f--) vt.setFontSize(f);
+      };
+      paint();
+      const tap = () => {
+        r.onTap?.();
+        if (hit.active) paint();
+      };
+      hit.on('pointerup', tap);
+      focusable(scene, hit, tap, { id: `set:${r.label}` });
+      parts.push(sw, vt);
+      body.add(parts);
+    });
   };
   drawRows();
 

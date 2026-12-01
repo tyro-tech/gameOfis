@@ -27,6 +27,8 @@ export class RichText {
     private style: Phaser.Types.GameObjects.Text.TextStyle,
     private wrap = Infinity,
     private red = '#ff5d73',
+    /** {fade} parçasının alfası (mürekkep aynı renk): açık zeminli balonda ≥ 4,5:1 için çağıran yükseltir */
+    private fadeA = 0.55,
   ) {
     this.bx = x;
     this.by = y;
@@ -73,7 +75,7 @@ export class RichText {
       );
       t.setText(r.t)
         .setPosition(Math.round(r.x), Math.round(r.line * this.lineH))
-        .setAlpha(seg.fade ? 0.55 : 1)
+        .setAlpha(seg.fade ? this.fadeA : 1)
         .setData('y0', Math.round(r.line * this.lineH))
         .setData('x0', Math.round(r.x));
     });

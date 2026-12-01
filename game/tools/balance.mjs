@@ -8,6 +8,8 @@
 // CH=listen|a|b|cut|rand: diyalog seçimi (systems/choices.ts; onay beklerken de zorla açık): ara sahne anında seçim
 // uygulanır (rand: seed + sahne ile tohumlu). Yoksa seçim yok (bugünkü oyun gibi).
 // Çıktı: ulti (run başı kullanım), ultiBoss (ultiden gelen boss hasarı / toplam boss hasarı; hedef ≤ %12).
+// Kart tablosu (R1): kart başı teklif (kaç terfide göründü) / seçim (bot seçti) / seçim oranı / run başı teklif;
+// sonunda K başına evrim görme (teklif edilen run) ve evrim alma oranı. Sayım bot tarafında (G.options), oyun kodu yok.
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -82,6 +84,8 @@ for (const K of STRESS)
             evoTaken = 0,
             perkPick = 0,
             picks = 0;
+          const cards = {}; // kart anahtarı → [teklif, seçim]
+          const key = (x) => (x.kind === 'heal' ? `heal:${x.amt}` : `${x.kind}:${x.id}`);
           let hurt = 0,
             minHp = 1,
             f = 0,
@@ -92,6 +96,8 @@ for (const K of STRESS)
               if (G.options.some((x) => x.kind === 'evo')) evoOffer++;
               if (o.kind === 'evo') evoTaken++;
               if (o.kind === 'perk') perkPick++;
+              for (const x of G.options) (cards[key(x)] ??= [0, 0])[0]++;
+              cards[key(o)][1]++;
               picks++;
               G.choose(o);
               continue;
@@ -170,6 +176,7 @@ for (const K of STRESS)
             perkShare: picks ? perkPick / picks : 0,
             ulti: G.ultiBar?.used ?? 0,
             ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),
+            cards,
           };
         },
         [K, seed, FIGHT, ULTI, LIMIT, CH],
@@ -252,4 +259,45 @@ for (const [k, a] of Object.entries(agg))
     'ultiBoss',
     `%${a.bd + a.ub ? Math.round((100 * a.ub) / (a.bd + a.ub)) : 0}`,
   );
+// kart başı teklif/seçim (tüm persona ve K birlikte; seed'li rastgele seçen bot)
+const cardAgg = {};
+for (const r of res)
+  for (const [c, [o, s]] of Object.entries(r.cards)) {
+    const a = (cardAgg[c] ??= [0, 0, 0]);
+    a[0] += o;
+    a[1] += s;
+    a[2]++;
+  }
+console.log('\nkart'.padEnd(26), 'teklif', 'seçim', 'seçim%', 'teklif/run', 'run%');
+for (const [c, [o, s, rn]] of Object.entries(cardAgg).sort((x, y) => y[1][0] - x[1][0]))
+  console.log(
+    c.padEnd(25),
+    String(o).padStart(6),
+    String(s).padStart(5),
+    `%${Math.round((100 * s) / o)}`.padStart(6),
+    (o / res.length).toFixed(2).padStart(10),
+    `%${Math.round((100 * rn) / res.length)}`.padStart(5),
+  );
+const kinds = {};
+for (const [c, [o, s]] of Object.entries(cardAgg)) {
+  const k = (kinds[c.split(':')[0]] ??= [0, 0]);
+  k[0] += o;
+  k[1] += s;
+}
+console.log(
+  'tür',
+  Object.entries(kinds)
+    .map(([k, [o, s]]) => `${k} ${s}/${o}`)
+    .join(' · '),
+);
+for (const K of STRESS) {
+  const rs = res.filter((r) => r.K === K),
+    off = rs.filter((r) => r.evoOffer).length,
+    tak = rs.filter((r) => r.evo > 0).length;
+  console.log(
+    `evrim K=${K}`,
+    `gördü ${off}/${rs.length} (%${Math.round((100 * off) / rs.length)})`,
+    `aldı ${tak}/${rs.length} (%${Math.round((100 * tak) / rs.length)})`,
+  );
+}
 console.log('ERR', errs);
