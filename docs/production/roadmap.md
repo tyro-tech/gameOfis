@@ -66,6 +66,10 @@ Cenk: "Kalan raporlarda bize seviye atlatacak işleri listele ve iş planı olu�
 | R21 | **Günün Vakası (tohumlu günlük mesai):** tarihten sabit tohum, çevrimdışı, seri sayacı, kilit açmaz | A#13 | Günlük dönüş nedeni, canlı operasyon yok | engineer, game-designer, ux-designer | S–M, M'ye yakın (R6 spike 2026-12-01: gün katmanları tohumlu, run içi tek `rng` akışı kozmetikle paylaşılıyor → akış ayırma ~15 dosya, ~1,5–2 gün; `?seed` tekrarları ve denge bot tohumları kayar, denge yeniden ölçülür) | R6 ✓, K5, His paketi birleşmesi (GameScene, bosses.ts, ulti-fx.ts) | RNG kaynağı (`rng.ts`, `gen.ts`), başlık menüsü, kayıt | Aynı gün aynı gündem/lanet/persona/kart sırası; liderlik tablosu yok |
 | R22 | **"Işıklar kapandı" modu + boss evre renk kayması** (monitör + koridor ışığı, kahraman çevresinde ışık havuzu) | B-Işık 2 (c, d) | Akşam atmosferi, ışık farklı sanatı birleştirir | artist (renk/doku), engineer | M | **His paketi ışık eksikleriyle örtüşme doğrulanır** (örtüşen kısım düşer); K7 | `systems/office.ts`, `UIScene.ts` mood | Additive sprite ≤ ~40; `game:phone` FPS değişmez; önce/sonra ekran görüntüsü |
 | R23 | **VT323 ikinci pixel font** (VHS mola, Bedo/sistem satırları) | B-Font, Yazı 2 sonrası | ₺ ve Türkçe tam; mola ve sistem satırlarına karakter | engineer, artist | XS | R14; K8 | `main.ts` font yükleme | Yükleme süresi artışı ölçüldü; VHS mola satırlarında kullanılır |
+| R30 | **"Raporu yetiştir" (ekstraksiyon hedefi):** mesai ortasında yazıcı / toplantı odası gibi bir noktada birkaç saniye dayan, yazdırma bitince ödül | Deadly Days: Roadtrip (Cenk 2026-12-01) | "Sadece hayatta kal"a somut ara hedef ve gerilim | game-designer, engineer, narrative (ad/satır) + ekip onayı | M | R12 (Öğle Arası ile aynı ritim yerine çakışmasın), Fazla Mesai horde akışı | `momentum.ts`, yeni olay noktası, `GameScene.ts` | Run başına ≤ 2 olay; bekleme sırasında dünya akar; tamamlama oranı ve ödül değeri ölçüldü |
+| R31 | **Hafta rotası:** günler arası Slay the Spire tarzı harita; sıradaki günü riskli-ödüllü ya da sakin seçeneklerden seç | Deadly Days: Roadtrip (Cenk 2026-12-01) | Hafta yapısına karar ve risk katmanı; sabah yolu sistemiyle birleşir | game-designer, ux-designer, engineer, narrative | M | gündem/lanet sistemi, R19 (Sözleşme Tipi ile çakışma kontrolü) | hafta akışı, `agenda.json`, yeni harita ekranı | Haftada 2–3 dal; sabah ekranı kalabalıklaşmaz; dal seçim dağılımı tek yola yığılmaz |
+
+**Sonra değerlendirilecek (Cenk 2026-12-01):** *Zimmet Çantası* (Deadly Days): terfi eşyaları çekmece ızgarasına yerleşir, yan yana gelenler birbirini güçlendirir, aynı iki eşya birleşip evrime ara basamak olur. Build derinliğini en çok artıran fikir ama L; Ar-Ge'nin departman etiketleri (R7) fikriyle birlikte, Faz 3 sonunda yeniden ele alınır.
 
 ## 4. Faz 4: mağaza ve yayın hazırlığı
 
@@ -128,6 +132,8 @@ Bu satırlar B'den gelir ama His paketi oturumunda yapılıyor. Burada yalnız �
 | R21 | Günün Vakası | 3 | engineer | S–M | Tohumlu günlük mesai, seri sayacı. |
 | R22 | Işıklar kapandı + boss renk kayması | 3 | artist | M | 18:00 sonrası atmosfer. |
 | R23 | VT323 font | 3 | engineer | XS | VHS mola ve sistem satırlarına ikinci pixel font. |
+| R30 | Raporu yetiştir | 3 | game-designer | M | Mesai ortası "noktada dayan" ara hedefi (Deadly Days). |
+| R31 | Hafta rotası | 3 | game-designer | M | Günler arası risk/ödül haritası (Deadly Days). |
 | R24 | Mağaza "5 dakikalık mesai" | 4 | marketing-lead | S | Kısa run vitrinin ana vaadi. |
 | R25 | G5 LimeZu + Künye + NOTICES | 4 | artist | M + ~$7 | Zengin ofis dekoru, lisans credit'i. |
 | R26 | Marka çizim denetimi | 4 | qa-engineer | XS–S | Mağaza öncesi logo benzerliği taraması. |
