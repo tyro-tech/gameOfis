@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { F3_TADIL, FAZ2, WD } from '../data';
+import { F3_TADIL, FAZ2, WD, type F3ItemData } from '../data';
 import { f2Loadout, f2Roll, type CardScene } from './faz2-fx';
 import { newRun } from './faz2';
 import {
@@ -22,31 +22,47 @@ import { applyChoice, cardKey, pendingMod, rollOptions, type Loadout, type RollO
 import { Rng } from './rng';
 
 const ALL = new Set(Object.keys(WD));
-const off = (): F3Gates => f3Gates('');
+/** Verilen maddeleri test içinde kapatır (JSON'daki onay ne olursa olsun); diğerleri sevkiyattaki gibi. */
+const shut = (...ids: F3Item[]): Record<F3Item, F3ItemData> => ({
+  ...F3_ITEMS,
+  ...Object.fromEntries(ids.map((i) => [i, { approved: false }])),
+});
+/** Bütün maddeler kapalı (Faz 3 maddeleri öncesi oyun) */
+const ALL_SHUT = () => shut(...F3_ITEM_IDS);
+const off = (): F3Gates => f3Gates('', ALL_SHUT());
+/** Sevkiyattaki onaylar: R16 hedefler + R19 sözleşme açık (Cenk onayı 2026-12-02); R18, R21, R22 kapalı */
+const SHIPPED: F3Gates = { goals: true, tadil: false, contract: true, daily: false, dark: false };
 
 describe('Faz 3 madde kapıları (plan adım 0)', () => {
-  it('beş madde, her biri kendi JSON onayıyla kapalı geliyor (R16, R18, R19, R21, R22)', () => {
+  it('beş madde, her biri kendi JSON onayıyla: R16 + R19 açık (Cenk 2026-12-02), R18, R21, R22 kapalı', () => {
     expect(F3_ITEM_IDS).toEqual(['goals', 'tadil', 'contract', 'daily', 'dark']);
     // KAPI: approved true yalnız madde bitip ölçülünce ve metni onaylanınca (açma ayrı karar, plan "Ne zaman")
-    for (const id of F3_ITEM_IDS) expect(F3_ITEMS[id].approved, id).toBe(false);
-    for (const s of ['', '?test', '?test&faz3', '?faz2&faz3', '?f3=', '?f3=goalsx'])
-      expect(Object.values(f3Gates(s)), s).toEqual([false, false, false, false, false]);
+    for (const id of F3_ITEM_IDS) expect(F3_ITEMS[id].approved, id).toBe(SHIPPED[id]);
+    for (const s of ['', '?test', '?test&faz3', '?faz2&faz3', '?f3=', '?f3=goalsx']) {
+      expect(f3Gates(s), s).toEqual(SHIPPED);
+      // onay kapalıyken kancasız hiçbir madde açılmaz
+      expect(Object.values(f3Gates(s, ALL_SHUT())), s).toEqual([false, false, false, false, false]);
+    }
   });
   it('yerel kanca madde başına açar: ?f3=<id>[,<id>], ?f3=all hepsini', () => {
-    expect(f3Gates('?test&f3=goals')).toEqual({
+    expect(f3Gates('?test&f3=goals', ALL_SHUT())).toEqual({
       goals: true,
       tadil: false,
       contract: false,
       daily: false,
       dark: false,
     });
-    expect(f3Gates('?f3=tadil,dark&seed=3')).toMatchObject({ tadil: true, dark: true, goals: false });
-    expect(Object.values(f3Gates('?f3=all'))).toEqual([true, true, true, true, true]);
+    expect(f3Gates('?f3=tadil,dark&seed=3', ALL_SHUT())).toMatchObject({
+      tadil: true,
+      dark: true,
+      goals: false,
+    });
+    expect(Object.values(f3Gates('?f3=all', ALL_SHUT()))).toEqual([true, true, true, true, true]);
     expect(f3Hook('?f3=daily', 'daily')).toBe(true);
     expect(f3Hook('?xf3=daily', 'daily')).toBe(false);
   });
   it('onaylı madde ancak Faz 3 ana bayrağı açıkken açık; ana bayrak kapalıysa kanca yine açar', () => {
-    const items = { ...F3_ITEMS, contract: { approved: true } };
+    const items = { ...ALL_SHUT(), contract: { approved: true } };
     expect(itemOn('contract', '', items, { approved: true })).toBe(true);
     expect(itemOn('contract', '', items, { approved: false })).toBe(false);
     expect(itemOn('goals', '', items, { approved: true })).toBe(false);
@@ -99,10 +115,13 @@ const RUNS: RunResult[] = [
 ];
 
 describe.each(F3_ITEM_IDS)('kapı %s kapalıyken oyun bugünkü gibi', (id: F3Item) => {
-  // yalnız bu madde kapalı (diğerleri sevkiyattaki gibi): madde katkısı ne olursa olsun kart ve prim değişmez
-  const g = f3Gates('', { ...F3_ITEMS, [id]: { approved: false } });
+  // Bu madde test içinde kapalı, diğerleri sevkiyattaki gibi; yalnız R19 sözleşme (sevkiyatta açık ve kart/prime katkısı
+  // olan tek madde) de kapatılır ki karşılaştırma Faz 3 maddeleri öncesi oyunla olsun. R16 hedefler açık kalır: kart ve
+  // prime sızmadığı da böylece sınanır. Madde katkısı ne olursa olsun kart ve prim değişmez.
+  const g = f3Gates('', shut(id, 'contract'));
   it('rollOptions: aynı kartlar, aynı RNG tüketimi', () => {
     expect(g[id]).toBe(false);
+    expect(g.goals).toBe(id !== 'goals');
     for (const l of LOADOUTS)
       for (const o of OPTS)
         for (const p of PERSONAS)

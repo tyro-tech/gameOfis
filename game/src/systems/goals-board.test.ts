@@ -445,10 +445,19 @@ describe('R16 kapı: madde kapalıyken terfi kabuğuna kilit alanı girmez', () 
       persona: 'pinar' as const,
       lockedB: 'x' as string | null,
     };
-    const l = f2Loadout(g);
-    expect('lockTrade' in l || 'lockB' in l).toBe(false);
-    const o = f2Roll(g, true);
-    expect(o.filter((c) => c.kind === 'mod').length).toBe(2);
-    expect(g.lockedB).toBeNull();
+    // R16 canlıda açık (Cenk 2026-12-02): sevkiyatta kilit alanları gelir; kapı test içinde kapatılınca bugünkü gibi
+    expect(F3_GOALS.approved).toBe(true);
+    const shipped = f2Loadout(g);
+    expect('lockTrade' in shipped && 'lockB' in shipped).toBe(true);
+    F3_GOALS.approved = false;
+    try {
+      const l = f2Loadout(g);
+      expect('lockTrade' in l || 'lockB' in l).toBe(false);
+      const o = f2Roll(g, true);
+      expect(o.filter((c) => c.kind === 'mod').length).toBe(2);
+      expect(g.lockedB).toBeNull();
+    } finally {
+      F3_GOALS.approved = true;
+    }
   });
 });

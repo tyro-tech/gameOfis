@@ -1,6 +1,6 @@
 {
   "_": "Faz 3 R16 Yıllık Hedefler (docs/design/faz3-systems.md §4; ekran docs/ux/faz3-goals-screens.md; plan docs/production/2026-12-02-faz3-plan.md adım 4). approved false iken hedef sistemi oyunda hiç yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=goals yerel test kancası açar. Mantık systems/goals.ts (saf). goals: id, cat (persona | trade | mod | upg | contract | seal), stat (systems/goals.ts STATS; kw:<silah> = o silah ve evrimiyle devrilen ticket, run sonunda kayda eklenir), need (persona hedefinde yok: koşul unlocks.ts UNLOCK'tan aynen), req (ön koşul: item:<madde> | week3 | ot; karşılanmadan satır kilitli, bitmez), unlock (açtığı tek seçenek: persona | trade (takaslı pasif) | mod (<silah>.b) | upg (Özlük kalemi) | contract (contract.json types) | seal (bu dosyadaki seals)). Sayılar Game Designer'ın (GOALS=log ölçümüyle ayarlanır), metin Narrative'in: text anahtarları (goals.<anahtar>, ör. m_atas.t, tab, locked) onay akışından gelir; anahtar yoksa oyun nötr yer tutucu gösterir. v: geriye dönük hesabın sürümü (kayıtta goals.v).",
-  "approved": false,
+  "approved": true,
   "v": 1,
   "seals": ["boss", "seri", "evo", "final", "ot"],
   "text": {

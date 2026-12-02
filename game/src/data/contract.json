@@ -1,6 +1,6 @@
 {
   "_": "Faz 3 R19 Sözleşme Tipi kapısı (docs/design/faz3-systems.md §6, K15; plan adım 0). approved false iken sözleşme seçici ve etkileri oyunda yok, her mesai bugünkü gibi (Belirsiz Süreli; kapı testi systems/faz3-items.test.ts); ?f3=contract yerel test kancası açar. types: tip id'leri (§6 çalışma adları; belirsiz varsayılan ve hep açık, diğerleri R16 hedefleriyle açılır: goals.json unlock.contract). tune: tip etkileri (sistem systems/contract.ts; maxW yeni silah sınırı, wDmg silah hasarı, pW pasif kart ağırlığı, hp max can, xp kazanılan XP, xpNeed terfi eşiği, picks terfide seçilen kart, pay prim; yoksa 1). payFloor: sözleşme × Not primi çarpanının alt sınırı (K15). Seçim kayıtta contract (Özlük seçicisi); Vaka koşusunda belirsiz zorunlu. Tip sayıları Game Designer'ın, ad/açıklama (text) Narrative'in; ikisi de bu dosyaya gelir.",
-  "approved": false,
+  "approved": true,
   "types": ["belirsiz", "proje", "yari", "danisman"],
   "tune": {
     "belirsiz": {},
