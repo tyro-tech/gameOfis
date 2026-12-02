@@ -7,7 +7,7 @@ import { addPost, addPuddle, addShot } from './projectiles';
 /**
  * Silah davranışları — prototipteki updWeapons() (v2-game.js 413–436) birebir.
  * Dispatch `kind = WD[id].base ?? id`: evrimler temel silahın fonksiyonunu kendi verisiyle kullanır
- * (vipkart→kart, altinkv→kartvizit, pivot→excel, projeksiyon→lazer, viral→post). Semaver, çayın kendi dalıdır.
+ * (vipkart→kart, altinkv→kartvizit, pivot→excel, projeksiyon→lazer, viral→post, semaver→cay).
  * Sayılar src/data/wd.json'dan; `s.wt[id]` bekleme süresi sahnede dt kadar azaltılır.
  */
 type WeaponFn = (s: GameScene, id: string, i: number, dt: number) => void;
@@ -216,7 +216,6 @@ export const WEAPONS: Record<string, WeaponFn> = {
     });
     s.wt[id] = 0.5;
   },
-  semaver: (s, id, i, dt) => WEAPONS.cay(s, id, i, dt),
 
   // Post-it Yörüngesi: etrafında dönen post-it'ler; aynı düşmana en sık 0,4 sn'de bir vurur
   postit(s, id, i, dt) {
