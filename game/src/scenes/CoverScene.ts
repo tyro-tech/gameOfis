@@ -32,11 +32,13 @@ import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { Funnel, type ScanMode } from '../systems/funnel';
 import {
+  AUTO_ADVANCE,
   FlashGate,
   OPEN,
   badgeLines,
   brochureAt,
   cardZoneTop,
+  continueLabel,
   coverFit,
   dragProgress,
   idleAction,
@@ -63,10 +65,13 @@ type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
  * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
  * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
  * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı bankın sağındaki plaza girişi turnikesine sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
- * yaylanıp döner; 4 sn hareketsizlikte ipucu, 8 sn'de kendisi okunur). PC: fare sürükleme, Enter/Space.
+ * yaylanıp döner; 4 sn hareketsizlikte ipucu). PC: fare sürükleme, Enter/Space.
  * Okutma anı aynı karede: turnike LED'i yeşil, kol iner, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
- * satırı → Title (yağmursuz).
- * İlk açılış tam (≤ 12 sn; 3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (≤ 1,5 sn).
+ * satırı + "Devam için dokun" → dokunuş/Enter → Title (yağmursuz).
+ * İlk açılış tam (3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (dokunuş kartı hemen okutur).
+ * Cenk 2026-12-02: kendiliğinden geçiş yok (`AUTO_ADVANCE`, data/opening.json `autoAdvance: false`): kart kendisi
+ * okunmaz (kısa açılışta da), maske satırından sonra dokunuş beklenir. `true` yapınca eski akış (8 sn'de okut, satırdan
+ * sonra kendiliğinden geç) geri gelir.
  * "Gördüm" bayrağı `Save.data.seenOpening`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ölçüm `systems/funnel.ts`.
  * Ses dosyaları burada yüklenmez (Title'da): açılış decode beklemez.
  */
@@ -82,6 +87,10 @@ export class CoverScene extends Phaser.Scene {
   private home = { x: 0, y: 0 };
   private reader = { x: 0, y: 0 };
   private readerImg?: Phaser.GameObjects.Image;
+  /** ipucu gösterildi (4 sn hareketsizlik ya da erken bırakma) */
+  private hinted = false;
+  /** maske satırından sonra "Devam için dokun" göründü: dokunuş/Enter Personel Dosyası'na geçirir */
+  private ready = false;
   constructor() {
     super('Cover');
   }
@@ -103,6 +112,9 @@ export class CoverScene extends Phaser.Scene {
     return {
       st: this.st,
       short: this.short,
+      ms: this.game.loop.time - this.t0,
+      hinted: this.hinted,
+      ready: this.ready,
       card: { x: this.card?.x, y: this.card?.y },
       home: { ...this.home },
       reader: { ...this.reader },
@@ -116,6 +128,8 @@ export class CoverScene extends Phaser.Scene {
       sa = insets(),
       cx = W / 2;
     this.st = 'intro';
+    this.hinted = false;
+    this.ready = false;
     this.replay = !!data?.replay;
     this.short = !!Save.data.seenOpening && !this.replay;
     this.calm =
@@ -330,12 +344,25 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDepth(8)
       .setAlpha(0);
+    // geçiş dokunuş beklerken nötr etiket (data/opening.json `continue`), alt satırın (sub) yerinde
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const cont = this.add
+      .text(cx, sub.y, continueLabel(coarse), {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '700',
+        color: '#ffffff',
+        stroke: OUTLINE,
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(8)
+      .setVisible(false);
 
     // --- girdi durumu ---
     let drag: { id: number; dx: number; dy: number } | null = null;
     let down: { x: number; y: number; onCard: boolean } | null = null;
-    let lastAct = 0,
-      hinted = false;
+    let lastAct = 0;
     // Akış saati gerçek zaman (oyun döngüsünün saati): Phaser'ın zamanlayıcı/tween'i yumuşatılmış delta ile ilerler,
     // sekme odakta değilken ya da kare yavaşken gerçek süreden geri kalır. Mantık adımları burada; tween yalnız görüntü.
     const clock = () => this.game.loop.time;
@@ -344,8 +371,9 @@ export class CoverScene extends Phaser.Scene {
     const at = (ms: number, fn: () => void) => due.push({ at: clock() + ms, fn });
 
     const hint = () => {
-      hinted = true;
-      sub.setText(Access.tapScan ? OPENING.tapHint : OPENING.dragHint).setColor(COL.postit);
+      this.hinted = true;
+      // kısa açılışta sürükleme yok, her dokunuş okutur
+      sub.setText(Access.tapScan || this.short ? OPENING.tapHint : OPENING.dragHint).setColor(COL.postit);
       if (this.tweens.isTweening(this.card)) return;
       // kart okuyucuya doğru bir iki kez yoklar
       this.tweens.add({
@@ -431,9 +459,20 @@ export class CoverScene extends Phaser.Scene {
         // satır anında görünür (okunma süresi kısa; solma tween'i yavaş karede gecikiyordu)
         mask.setText(maskLine(!this.replay && this.short, Math.random())).setAlpha(1);
         this.tweens.add({ targets: prompt, alpha: 0, duration: 300, delay: 300 });
-        if (this.hold === 'line') at(300, () => this.scene.pause());
+        if (AUTO_ADVANCE) {
+          if (this.hold === 'line') at(300, () => this.scene.pause());
+          return;
+        }
+        // Cenk 2026-12-02: kendiliğinden geçiş yok; satırdan sonra "Devam için dokun" (dokunuş/Enter → Title)
+        at(plan.ready - plan.line, () => {
+          this.ready = true;
+          cont.setVisible(true).setAlpha(1);
+          if (!this.calm)
+            this.tweens.add({ targets: cont, alpha: 0.45, duration: 600, yoyo: true, repeat: -1 });
+          if (this.hold === 'line') this.scene.pause();
+        });
       });
-      at(plan.leave, leave);
+      if (AUTO_ADVANCE) at(plan.leave, leave);
     };
     const leave = () => {
       if (this.st === 'leave') return;
@@ -460,7 +499,7 @@ export class CoverScene extends Phaser.Scene {
       }
       if (this.st !== 'wait' || drag) return;
       const act = idleAction(now - lastAct);
-      if (act === 'hint' && !hinted) hint();
+      if (act === 'hint' && !this.hinted) hint();
       else if (act === 'auto') scan('auto');
     });
 
@@ -515,7 +554,7 @@ export class CoverScene extends Phaser.Scene {
             duration: 300,
             ease: 'Back.Out',
           });
-          if (!hinted) hint();
+          if (!this.hinted) hint();
           return;
         }
         this.card.setScale(1);
@@ -523,16 +562,29 @@ export class CoverScene extends Phaser.Scene {
       if (!d || Math.hypot(x - d.x, y - d.y) > 12) return;
       if (this.st === 'mask') return leave(); // maske düştükten sonra dokunuş kalanı atlar
       if (this.st !== 'wait' && this.st !== 'intro') return;
-      const act = tapAction({ ms: elapsed(), onBadge: d.onCard, tapScan: Access.tapScan, short: this.short });
+      const act = tapAction({
+        ms: elapsed(),
+        onBadge: d.onCard,
+        tapScan: Access.tapScan,
+        short: this.short,
+        auto: AUTO_ADVANCE,
+      });
       if (act === 'scan') scan('tap');
       else if (act === 'skip') scan('skip');
       else if (act === 'hint') hint();
     });
-    onConfirm(this, () => {
-      if (elapsed() >= OPEN.shieldMs) scan('key');
-    });
+    // Enter/Space: vitrinde okutur, maske satırından sonra Personel Dosyası'na geçirir. onConfirm tek atımlık: her
+    // basışta yeniden kurulur (kalkan içindeki basış da dinleyiciyi tüketmesin)
+    const confirm = () =>
+      onConfirm(this, () => {
+        confirm();
+        if (this.st === 'mask') {
+          if (this.ready) leave();
+        } else if (elapsed() >= OPEN.shieldMs) scan('key');
+      });
+    confirm();
 
-    // --- giriş: #boot'un sarısından açılır; kısa açılışta kart kendiliğinden okunur ---
+    // --- giriş: #boot'un sarısından açılır; kısa açılışta kart kendiliğinden okunur (yalnız AUTO_ADVANCE) ---
     // sahne saati ilk update'e kadar eski kalır (ilk açılışta 0): oyun döngüsünün o anki saatinden başla
     this.t0 = this.game.loop.time;
     lastAct = this.t0;
@@ -557,7 +609,9 @@ export class CoverScene extends Phaser.Scene {
       this.st = 'wait';
       this.tweens.killTweensOf(this.card);
       this.card.setPosition(this.home.x, this.home.y).setAlpha(1);
-      if (this.short) scan('auto');
+      if (this.short && AUTO_ADVANCE) scan('auto');
+      else if (this.short)
+        sub.setText(OPENING.tapHint); // kısa açılış: dokunuş kartı okutur
       else if (this.hold === 'card') at(1500, () => this.scene.pause());
     });
     // önizleme duraklatmasından dönünce hareketsizlik sayacı baştan

@@ -53,3 +53,35 @@ export function bootDone(): Promise<void> {
     if (!raf && typeof document !== 'undefined') raf = setTimeout(tick, 16);
   });
 }
+
+/**
+ * Yükleme bitti, #boot oyuncuyu bekler (Cenk 2026-12-02: açılışta kendiliğinden geçiş yok; systems/opening-flow.ts
+ * `AUTO_ADVANCE`). Alt satır nötr etikete döner ("Devam için dokun"), #boot dokunuşa açılır (`.ready`); dokunuş/tıklama
+ * ya da Enter/Space ile çözülür. #boot yoksa hemen çözülür (donma olmasın).
+ */
+export function bootWaitTap(label: string): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve();
+  const box = document.getElementById('boot');
+  if (!box) return Promise.resolve();
+  return new Promise((res) => {
+    const small = box.querySelector('small');
+    if (small) small.textContent = label;
+    box.classList.add('ready');
+    box.setAttribute('role', 'button');
+    box.setAttribute('aria-label', label);
+    const done = () => {
+      box.removeEventListener('pointerup', onUp);
+      window.removeEventListener('keydown', onKey);
+      box.classList.remove('ready');
+      res();
+    };
+    const onUp = () => done();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      done();
+    };
+    box.addEventListener('pointerup', onUp);
+    window.addEventListener('keydown', onKey);
+  });
+}

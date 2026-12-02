@@ -114,6 +114,21 @@
         min-height: 1em;
         white-space: nowrap;
       }
+      /* yükleme bitti, dokunuş bekler (Cenk 2026-12-02: açılışta kendiliğinden geçiş yok; platform/boot-progress.ts
+         bootWaitTap): #boot dokunuşa açılır, alt satır nötr "Devam için dokun" etiketi olur ve yavaşça yanıp söner */
+      #boot.ready {
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      #boot.ready small {
+        color: #15171c;
+        animation: boot-tap 1.2s ease-in-out infinite;
+      }
+      @keyframes boot-tap {
+        50% {
+          opacity: 0.45;
+        }
+      }
       @keyframes boot-is {
         to {
           background-position: calc(-72px * var(--s)) 0;
@@ -130,6 +145,9 @@
         }
         #boot .logo {
           animation-delay: 0s;
+        }
+        #boot.ready small {
+          animation: none;
         }
       }
     </style>

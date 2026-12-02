@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Açılış önizleme kareleri (2026-12-02): #boot, vitrin + kart, sürükleme, şimşek anı, gri + maske satırı, karanlık
-// Personel Dosyası, kısa açılış; telefon 402×874 (DPR 3) ve PC 1280×800. Önce: npm run game:build. Sessiz
-// (?test, --mute-audio, of_mute=1). Kullanım: node game/tools/opening-shots.mjs <çıktı klasörü>
-// Sahne `window.__coverHold` ile istenen anda durur (CoverScene.hold), kare alınır, sürdürülür.
+// Açılış önizleme kareleri (2026-12-02): #boot, #boot dokunuş bekler, vitrin + kart, sürükleme, şimşek anı, gri +
+// maske satırı + "Devam için dokun", karanlık Personel Dosyası, kısa açılış; telefon 402×874 (DPR 3) ve PC 1280×800.
+// Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Kullanım: node game/tools/opening-shots.mjs <klasör>
+// Sahne `window.__coverHold` ile istenen anda durur (CoverScene.hold), kare alınır, sürdürülür. Açılışta kendiliğinden
+// geçiş yok (Cenk 2026-12-02, data/opening.json autoAdvance): her geçişte dokunuş simüle edilir.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,6 +56,11 @@ try {
       pg.waitForFunction(() => window.__ofis?.scene.isPaused('Cover'), null, { timeout: 15000 });
     const resume = () => pg.evaluate(() => window.__ofis.scene.resume('Cover'));
     const probe = () => pg.evaluate(() => window.__ofis.scene.getScene('Cover').probe());
+    const bootReady = () =>
+      pg.waitForFunction(() => document.getElementById('boot')?.classList.contains('ready'), null, {
+        timeout: 20000,
+      });
+    const tapCenter = () => pg.mouse.click(dev.w / 2, dev.h / 2);
 
     // 1) #boot: modül yüklenmesin (yalnız #boot), dolgu ~%60
     await pg.route('**/assets/index-*.js', (r) => r.abort());
@@ -75,6 +81,11 @@ try {
     });
     await pg.addInitScript(() => (window.__coverHold = 'card'));
     await pg.goto(URL + '?test&cover');
+    // 1b) yükleme bitti: #boot "Devam için dokun" ile bekler
+    await bootReady();
+    await pg.waitForTimeout(300);
+    await shot('1b-ready', '#boot: dokunuş bekler');
+    await tapCenter();
     await paused();
     await pg.waitForTimeout(150);
     await shot('2-vitrin', 'vitrin + yaka kartı');
@@ -102,16 +113,27 @@ try {
     await hold('line');
     await resume();
     await paused();
-    await shot('5-mask', 'maske düştü: gri + yağmur + satır');
+    await shot('5-mask', 'maske düştü: satır + "Devam için dokun"');
     await hold(null);
     await resume();
+    await pg.mouse.click(30, 120); // dokunuş Personel Dosyası'na geçirir
     // 6) karanlık Personel Dosyası
     await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.waitForTimeout(900);
     await shot('6-title', 'karanlık Personel Dosyası');
-    // 7) kısa açılış (gördü): kart kendiliğinden okunur
+    // 7) kısa açılış (gördü): dokunuş kartı okutur, satırdan sonra yine dokunuş bekler
     await pg.addInitScript(() => (window.__coverHold = 'line'));
     await pg.reload();
+    await bootReady();
+    await tapCenter();
+    await pg.waitForFunction(
+      () => window.__ofis?.scene.isActive('Cover') && window.__ofis.scene.getScene('Cover').probe().ms > 600,
+      null,
+      {
+        timeout: 15000,
+      },
+    );
+    await pg.mouse.click(30, 120);
     await paused();
     await shot('7-short', 'kısa açılış (tekrar)');
     await hold(null);

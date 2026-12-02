@@ -62,7 +62,9 @@ for (const f of [
   let i = 0;
   el.textContent = lines[0];
   const t = setInterval(() => {
-    if (!document.getElementById('boot')) return clearInterval(t);
+    // yükleme bitip #boot dokunuş beklerken (.ready) satır "Devam için dokun"da kalır (platform/boot-progress.ts)
+    const box = document.getElementById('boot');
+    if (!box || box.classList.contains('ready')) return clearInterval(t);
     el.textContent = lines[++i % lines.length];
   }, 700);
 })();

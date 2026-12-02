@@ -5,11 +5,23 @@ import { OP_MIN_H, OP_MIN_W, openingLayout, type OpeningLayout } from '../art/op
  * Açılış akışının saf kuralları (scenes/CoverScene.ts kullanır, Vitest'li). Cenk 2026-12-02: açılış = iş hayatının
  * parlak vitrini; yaka kartını turnike okuyucuya sürükleyince maske düşer, yağmurlu gri gerçek, sonra karakter seçimi.
  *
- * - İlk açılış tam sekans (≤ 12 sn): 400 ms dokunuş kalkanı; 4 sn hareketsizlikte ipucu, 8 sn'de kart kendisi okunur;
+ * - İlk açılış tam sekans: 400 ms dokunuş kalkanı; 4 sn hareketsizlikte ipucu (+ kart yoklar);
  *   3. sn'den sonra kartın dışına dokunmak atlar (kart kısa yoldan okunur).
- * - Sonraki açılışlar kısa (≤ 1,5 sn): kart kendiliğinden okunur, tek şimşek; dokunuş hemen atlar.
+ * - Sonraki açılışlar kısa: tek şimşek, hızlı çizelge; dokunuş kartı hemen okutur.
  * - Şimşek: saniyede en çok 3, parlak kısmı ≤ 120 ms; "sarsıntı kapalı" ya da reduced-motion'da yumuşak solma.
+ *
+ * Kendiliğinden geçiş (`AUTO_ADVANCE`, data/opening.json `autoAdvance`): Cenk 2026-12-02 "açılışta otomatik geçiyor,
+ * onu yapma şimdilik; ben kendim ilerleyeyim, çok hızlı geçiyor" → kapalı. Kapalıyken #boot → vitrin, vitrin → okutma
+ * ve maske satırı → Personel Dosyası yalnız dokunuş/tıklama/Enter/Space ile geçer (kısa açılış dahil); animasyonlar
+ * (şimşek, solma, yağmur) kendi süresinde oynar, dokunuşla atlama aynı kalır. Geri açmak: JSON'da `true` (o zaman
+ * 8 sn'de kart kendisi okunur, kısa açılışta hemen; maske satırından sonra kendiliğinden geçer; tam ≤ 12 sn, kısa ≤ 1,5 sn).
  */
+export const AUTO_ADVANCE = OPENING.autoAdvance === true;
+
+/** Geçiş dokunuş beklerken alttaki nötr etiket: dokunmatikte "dokun", fare/klavyede "tıkla ya da Enter". */
+export function continueLabel(coarse: boolean): string {
+  return coarse ? OPENING.continue.touch : OPENING.continue.pointer;
+}
 export const OPEN = {
   shieldMs: 400,
   skipAfterMs: 3000,
@@ -40,20 +52,26 @@ export function dragProgress(start: Pt, pos: Pt, target: Pt): number {
 
 export type TapAct = 'ignore' | 'scan' | 'skip' | 'hint';
 /**
- * Sürüklemeden kalkan dokunuş ne yapar. Kalkan (ilk 400 ms) her şeyi yutar. Kısa açılışta her dokunuş atlar.
- * Kartın üstünde: "Tek dokunuşla okut" açıksa okutur, değilse sürükleme ipucunu gösterir. Kartın dışında: 3. sn'den
- * sonra atlar, önce yok sayılır.
+ * Sürüklemeden kalkan dokunuş ne yapar. Kalkan (ilk 400 ms) her şeyi yutar. Kısa açılışta her dokunuş kartı okutur
+ * (kendiliğinden geçiş açıkken kart zaten kendisi okunur, dokunuş atlar). Kartın üstünde: "Tek dokunuşla okut" açıksa
+ * okutur, değilse sürükleme ipucunu gösterir. Kartın dışında: 3. sn'den sonra atlar, önce yok sayılır.
  */
-export function tapAction(o: { ms: number; onBadge: boolean; tapScan: boolean; short: boolean }): TapAct {
+export function tapAction(o: {
+  ms: number;
+  onBadge: boolean;
+  tapScan: boolean;
+  short: boolean;
+  auto?: boolean;
+}): TapAct {
   if (!(o.ms >= OPEN.shieldMs)) return 'ignore';
-  if (o.short) return 'skip';
+  if (o.short) return (o.auto ?? AUTO_ADVANCE) ? 'skip' : 'scan';
   if (o.onBadge) return o.tapScan ? 'scan' : 'hint';
   return o.ms >= OPEN.skipAfterMs ? 'skip' : 'ignore';
 }
 
-/** Hareketsizlik (son etkileşimden beri): 4 sn ipucu, 8 sn kart kendiliğinden okunur. */
-export function idleAction(idleMs: number): 'none' | 'hint' | 'auto' {
-  if (idleMs >= OPEN.autoMs) return 'auto';
+/** Hareketsizlik (son etkileşimden beri): 4 sn ipucu; 8 sn'de kart kendiliğinden okunur (yalnız `auto` açıkken). */
+export function idleAction(idleMs: number, auto = AUTO_ADVANCE): 'none' | 'hint' | 'auto' {
+  if (auto && idleMs >= OPEN.autoMs) return 'auto';
   if (idleMs >= OPEN.hintMs) return 'hint';
   return 'none';
 }
@@ -80,7 +98,10 @@ export interface MaskPlan {
   steps: { at: number; t: number }[];
   rain: number;
   line: number;
+  /** kendiliğinden çıkış anı (yalnız `AUTO_ADVANCE`); kapalıyken satırdan sonra dokunuş beklenir */
   leave: number;
+  /** "Devam için dokun" etiketinin göründüğü an (satırdan sonra) */
+  ready: number;
 }
 export function maskPlan(short: boolean, calm: boolean): MaskPlan {
   const k = short ? 0.5 : 1;
@@ -97,6 +118,7 @@ export function maskPlan(short: boolean, calm: boolean): MaskPlan {
     rain: at(400),
     line: at(700),
     leave: short ? 600 : 2600,
+    ready: at(700) + 300,
   };
 }
 
