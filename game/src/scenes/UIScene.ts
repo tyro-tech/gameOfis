@@ -118,6 +118,11 @@ function color(t: Phaser.GameObjects.Text, c: string) {
 }
 type FloatData = GameScene['floats'][number];
 
+/** mola / tutanak panel genişliği (docs/ux/layout-system.md §6.3): telefon min(W − 2m, 440), PC en çok 480 */
+const panelW = () => {
+  const L = layout.current;
+  return L.column(L.profile === 'DESKTOP' ? 480 : 440).w;
+};
 /** masaüstü tuş ipuçları satırı ilk bu kadar mesai görünür (docs/ux/layout-system.md §4.2) */
 const KEY_HINT_RUNS = 3;
 /** üst HUD şeridinin varsayılan yüksekliği (CSS px, çentik hariç); gerçek değer `ui/layout.ts` (STRIP_H 112 / 96). */
@@ -136,6 +141,9 @@ const OT_BAR_H = 22;
  * Terfi kartı (Cenk 2026-12-02): yükseklik içeriğe göre esner (en az `CARD_MIN_H`), kartlar arası `CARD_GAP`.
  * Metin sol kenarı `CARD_TX` (ikon sütunu), sağ pay `CARD_PAD`.
  */
+/** masaüstü dikey kartta ikon bandı (üst 12 + 72 px ikon + 8); kompaktta ikon 36 px (12 + 36 + 8) */
+const CARD_ICON_V = 92,
+  CARD_ICON_V_COMPACT = 56;
 const CARD_MIN_H = 84,
   CARD_GAP = 16,
   CARD_TX = 62,
@@ -144,6 +152,8 @@ const CARD_MIN_H = 84,
   CARD_LIFT = { angle: 1.3, scale: 1.02, rise: 3 };
 /** kart katmanının kapanış sönmesi (ms) */
 const CARDS_OUT = 120;
+/** kartların açılışta saydamdan gelişi (ms; konum/boyut animasyonu yok, docs/ux/layout-system.md §5) */
+const CARDS_IN = 120;
 /** Öğle Arası kart zemini (UX R12: silah/pasif/özel/evrim renklerinden ayrı) */
 const LUNCH_COL = 0x9fe3c0;
 /** Faz 2 onay kancası (`?faz2` yerel test) için adres sorgusu */
@@ -177,6 +187,8 @@ export class UIScene extends Phaser.Scene {
   private agFixed?: { x: number; y: number };
   /** köşe HUD'unda ad (unvanın sığıp sığmadığı için) */
   private cornerName?: Phaser.GameObjects.Text;
+  /** HUD tuş ipuçları satırı (masaüstü; katman açıkken gizli) */
+  private keyRow?: Phaser.GameObjects.Container;
   private hpW = 100;
   private xpW = 100;
   /** Faz 2 Tatlı çipi (HUD) */
@@ -267,7 +279,7 @@ export class UIScene extends Phaser.Scene {
     this.ub = this.ubtn = undefined;
     this.tatli = undefined;
     this.kapsamMode = false;
-    this.agFixed = this.cornerName = undefined;
+    this.agFixed = this.cornerName = this.keyRow = undefined;
   }
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
@@ -777,7 +789,7 @@ export class UIScene extends Phaser.Scene {
       const items: KeyItem[] = [[['W', 'A', 'S', 'D'], 'Hareket']];
       if (this.g.ultiBar) items.push([['E'], 'Ulti']);
       items.push([['Esc'], 'Mola']);
-      keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
+      this.keyRow = keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
     }
   }
   /** köşe HUD'unda unvan adın sağına sığmıyorsa gizlenir */
@@ -1168,6 +1180,10 @@ export class UIScene extends Phaser.Scene {
   private frame() {
     const p = this.g.p;
     if (!p) return;
+    if (this.keyRow) {
+      const g = this.g;
+      this.keyRow.setVisible(!(g.choosing || g.paused || g.over || g.cutting || g.revealing));
+    }
     this.updateMood();
     this.updateRide();
     this.clock.setText(this.nowClock()); // eğitim sabah metrobüste; fazla mesaide iş yüküne bağlı saat
@@ -2212,14 +2228,22 @@ export class UIScene extends Phaser.Scene {
    *   departman etiket adları (R7) çipin sağına sığmazsa kendi satırına, şerit (4 px) kartın alt kenarında.
    * Döner: kart merkezine göre nesneler ve kart yüksekliği.
    */
+  /**
+   * Kart yüzü. `vert` (masaüstü yan yana kartlar, docs/ux/layout-system.md §5): ikon üstte ortada (kartı çizen yer
+   * koyar, `CARD_ICON_V` yüksekliğinde), ad + açıklama + çipler ortalı, en az `minH` yükseklik. Telefonda ikon solda,
+   * metin sağında (bugünkü yüz).
+   */
   private cardFace(
     o: UICard,
     info: { name: string; tag: string; desc: string },
     cw: number,
     angle: number,
+    vert = false,
+    minH = CARD_MIN_H,
+    iconV = CARD_ICON_V,
   ): { objs: Phaser.GameObjects.GameObject[]; h: number } {
-    const x0 = -cw / 2 + CARD_TX,
-      xr = cw / 2 - CARD_PAD,
+    const x0 = vert ? -cw / 2 + 16 : -cw / 2 + CARD_TX,
+      xr = cw / 2 - (vert ? 16 : CARD_PAD),
       ink = COL.paperInk,
       trade = o.kind === 'p' && isTrade(o.id),
       // önce üst kenara göre (y = 0 kartın üstü) kurulur, sonra merkeze kaydırılır
@@ -2252,32 +2276,37 @@ export class UIScene extends Phaser.Scene {
       return { made, right };
     };
     let head = badges('EVRİME 1 ADIM', '⇄ TAKAS');
-    if ((evo || trade) && head.right - x0 - 6 < 110) {
+    // dikey kartta rozetler ikonun (orta 72 px) üstüne binmesin; numara kapağı sol üstte
+    if ((evo || trade) && (vert ? head.right < 40 : head.right - x0 - 6 < 110)) {
       head.made.forEach((x) => x.destroy());
       head = badges('1 ADIM', '⇄');
     }
     objs.push(...head.made);
     // 2) ad
-    const room = head.right - x0 - 6,
-      title = this.add.text(x0, 6, info.name.replace(/^EVRİM: /, ''), {
+    const room = vert ? xr - x0 : head.right - x0 - 6,
+      title = this.add.text(vert ? 0 : x0, vert ? iconV + 8 : 6, info.name.replace(/^EVRİM: /, ''), {
         fontFamily: FONT_BODY,
-        fontSize: '17px',
+        fontSize: vert ? '20px' : '17px',
         fontStyle: '800',
         color: ink,
+        align: vert ? 'center' : 'left',
       });
-    for (let f = 16; title.width > room && f >= 14; f--) title.setFontSize(f);
+    if (vert) title.setOrigin(0.5, 0);
+    for (let f = vert ? 19 : 16; title.width > room && f >= 14; f--) title.setFontSize(f);
     if (title.width > room) title.setWordWrapWidth(room, true);
     objs.unshift(title);
-    let y = Math.max(title.y + title.height, 26) + 1;
+    let y = Math.max(title.y + title.height, vert ? 0 : 26) + (vert ? 6 : 1);
     // 3) açıklama
     const base = Access.big ? 16 : 14,
-      d = this.add.text(x0, y, info.desc, {
+      d = this.add.text(vert ? 0 : x0, y, info.desc, {
         fontFamily: FONT_BODY,
         fontSize: `${base}px`,
         color: ink,
         lineSpacing: 1,
+        align: vert ? 'center' : 'left',
         wordWrap: { width: xr - x0, useAdvancedWrap: true },
       });
+    if (vert) d.setOrigin(0.5, 0);
     objs.push(d);
     y = d.y + d.height;
     // 4) sayı çipleri (kazanç yeşil, bedel kırmızı) + etiketler
@@ -2302,6 +2331,9 @@ export class UIScene extends Phaser.Scene {
       const maxW = xr - x0 - 16;
       let cx = x0,
         rowH = 0;
+      /** dikey kartta her çip satırı ortalanır: satırın nesneleri ve sağ kenarı */
+      let row: { o: { x: number }[]; r: number } = { o: [], r: x0 };
+      const rows: (typeof row)[] = [row];
       for (const grp of groups) {
         const t = this.add
           .text(0, 0, '', {
@@ -2330,15 +2362,25 @@ export class UIScene extends Phaser.Scene {
           y += rowH + 4;
           cx = x0;
           rowH = 0;
+          rows.push((row = { o: [], r: x0 }));
         }
         t.setPosition(cx + 8, y + 3);
-        objs.push(this.add.rectangle(cx, y, bw, bh, 0x1b1724).setOrigin(0, 0), t);
+        const box = this.add.rectangle(cx, y, bw, bh, 0x1b1724).setOrigin(0, 0);
+        objs.push(box, t);
+        row.o.push(box, t);
+        row.r = cx + bw;
         chipR = cx + bw;
         chipMid = y + bh / 2;
         cx += bw + 4;
         rowH = Math.max(rowH, bh);
       }
       y += rowH;
+      if (vert)
+        for (const rw of rows) {
+          const dx = Math.round((x0 + xr) / 2 - (x0 + rw.r) / 2);
+          rw.o.forEach((ob) => (ob.x += dx));
+          if (rw === row) chipR += dx;
+        }
     }
     let stripe = false;
     if (tagIds.length) {
@@ -2369,7 +2411,7 @@ export class UIScene extends Phaser.Scene {
         right -= t.width + 4 + 8 + 8;
       });
     }
-    const h = Math.max(CARD_MIN_H, Math.ceil(y + (stripe ? 12 : 9)));
+    const h = Math.max(minH, Math.ceil(y + (stripe ? 12 : 9)));
     // merkeze kaydır
     for (const ob of objs) {
       const s = ob as unknown as { y: number };
@@ -2583,8 +2625,14 @@ export class UIScene extends Phaser.Scene {
     focusScope(this, c, undefined, true); // PC: oklar yalnız kartlarda gezer, ilk kart odaklı
     const touchDev = this.sys.game.device.input.touch,
       hp = new TapPick(again ? this.time.now - 1000 : this.time.now);
-    // başlık HUD şeridinin altında; altında sırayla: "Yeni unvan", ilk-kez ipucu
-    const ty = Math.max(H * 0.2, this.hudBottom + 44),
+    // yerleşim (docs/ux/layout-system.md §5): masaüstünde kartlar yan yana ortalı ("row"), telefon/tablette dikey yığın
+    // alta yaslı (başparmak bölgesi); başlık ve açıklama kartların üstünde
+    const LY = layout.current,
+      CL = LY.cards(Math.max(1, items.length)),
+      row = CL.kind === 'row',
+      header: Phaser.GameObjects.Components.Transform[] = [];
+    // başlık; altında sırayla: "Yeni unvan", ilk-kez ipucu (telefonda sonra kart bloğunun üstüne kaydırılır)
+    const ty = row ? CL.title.y + CL.titleSize / 2 : Math.max(H * 0.2, this.hudBottom + 44),
       newTitle = !lunch && g.title !== this.shownTitle;
     if (!lunch) this.shownTitle = g.title;
     const head = lunch
@@ -2597,11 +2645,12 @@ export class UIScene extends Phaser.Scene {
     const headT = this.add
       .text(W / 2, ty, head, {
         fontFamily: FONT_PIX,
-        fontSize: '48px',
+        fontSize: `${row ? CL.titleSize : 48}px`,
         color: lunch ? '#9fe3c0' : kmode ? '#ff6b7d' : COL.postit,
       })
       .setOrigin(0.5);
     c.add(headT);
+    header.push(headT);
     // R19 Danışman: aynı ekranda 2 seçim, başlığın sağında "1/2" / "2/2" (rakam pixel yazıda)
     if (!lunch && g.pickN > 1) {
       const pk = this.add
@@ -2618,19 +2667,20 @@ export class UIScene extends Phaser.Scene {
       headT.setX(W / 2 - wAll / 2 + headT.width / 2);
       pk.setX(headT.x + headT.width / 2 + 10);
       c.add(pk);
+      header.push(pk);
     }
-    let ly = ty + 36;
+    let ly = row ? ty + CL.titleSize / 2 + 12 : ty + 36;
     if (newTitle) {
-      c.add(
-        this.add
-          .text(W / 2, ly, `Yeni unvan: ${g.title} · maaş aynı`, {
-            fontFamily: FONT_BODY,
-            fontSize: '14px',
-            fontStyle: '800',
-            color: PCOL[g.persona] ?? COL.ink,
-          })
-          .setOrigin(0.5),
-      );
+      const nt = this.add
+        .text(W / 2, ly, `Yeni unvan: ${g.title} · maaş aynı`, {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '800',
+          color: PCOL[g.persona] ?? COL.ink,
+        })
+        .setOrigin(0.5);
+      c.add(nt);
+      header.push(nt);
       ly += 24;
     }
     // overlay içinde doğan ilk-kez ipucu (R3.1): ekranda en çok 1 satır; ilk terfi önce, sonra ilk evrim adayı,
@@ -2679,23 +2729,31 @@ export class UIScene extends Phaser.Scene {
       const t = this.add
         .text(W / 2, ly - 8, sub, {
           fontFamily: FONT_BODY,
-          fontSize: Access.fs(14),
+          fontSize: Access.fs(row ? CL.subSize : 14),
           fontStyle: '600',
           color: kmode ? '#ffb3bd' : '#c9c1f5',
           align: 'center',
           lineSpacing: 3,
-          wordWrap: { width: Math.min(380, W - 32) },
+          wordWrap: { width: row ? CL.sub.w : Math.min(380, W - 32) },
         })
         .setOrigin(0.5, 0);
       c.add(t);
+      header.push(t);
       ly += t.height - 2;
     }
-    const cw = Math.min(380, W - 32);
-    // kart yüzleri önce (yükseklikler esnek), sonra dikey yerleşim
-    const faces = items.map((o, i) => {
-      const info = this.cardInfo(o);
-      return { info, ...this.cardFace(o, info, cw, (i % 2 ? 1 : -1) * 0.8) };
-    });
+    const cw = CL.cardW,
+      iconK = LY.compact ? 1 : 2, // yan yana kartta ikon ölçeği (36 px'in katı)
+      angOf = (i: number) => (row ? 0 : (i % 2 ? 1 : -1) * 0.8);
+    // kart yüzleri önce (yükseklikler esnek), sonra yerleşim; yan yana kartlar ortak yükseklikte
+    const mkFaces = (minH: number) =>
+      items.map((o, i) => {
+        const info = this.cardInfo(o);
+        return {
+          info,
+          ...this.cardFace(o, info, cw, angOf(i), row, minH, iconK > 1 ? CARD_ICON_V : CARD_ICON_V_COMPACT),
+        };
+      });
+    let faces = mkFaces(CARD_MIN_H);
     // Tadil grubu (R10): A/B kartları en üstte; üstünde 24 px bant (+6 boşluk), normal kart 10 px ayrı.
     // R16: B dalı hedefe kilitliyse A'nın altında kilitli şerit (8 + 56 + 12 px; kart değil, seçilemez)
     const modN = items.filter((o) => o.kind === 'mod').length,
@@ -2711,36 +2769,65 @@ export class UIScene extends Phaser.Scene {
       rows = lunch ? 1 : kmode ? 1 : (rr || at ? 1 : 0) + (kp ? 1 : 0),
       act = rows ? 12 + rows * 44 + (rows - 1) * 8 : 0,
       keyH = lunch ? 0 : 28;
-    const total = faces.reduce((a, f) => a + f.h, 0) + CARD_GAP * (faces.length - 1) + bandH + modGap,
-      below = act + keyH + 16,
-      bottom = H - insets().bottom - 8;
-    let top = Math.max(H * 0.33 - CARD_MIN_H / 2, ly + 8);
-    if (top + total + below > bottom) top = Math.max(ly + 8, bottom - total - below);
+    // yan yana: ortak yükseklik = içerik en yükseği ile şablon yüksekliği (CL.cardH) arasında, ekrana sığan
+    let rowH = 0;
+    if (row) {
+      const content = Math.max(...faces.map((f) => f.h)),
+        room =
+          H -
+          insets().bottom -
+          16 -
+          (act + keyH + 16 + (CL.keys ? 28 : 0)) -
+          Math.max(CL.cards[0].y, ly + 8) -
+          (modN ? bandH + 2 : 0) -
+          (lbView ? 8 + stripH : 0);
+      rowH = Math.max(content, Math.min(CL.cardH, room));
+      if (faces.some((f) => f.h !== rowH)) {
+        faces.forEach((f) => f.objs.forEach((o) => o.destroy()));
+        faces = mkFaces(rowH);
+      }
+    }
+    const total = row
+        ? rowH + (modN ? bandH + 2 : 0) + (lbView ? 8 + stripH : 0)
+        : faces.reduce((a, f) => a + f.h, 0) + CARD_GAP * (faces.length - 1) + bandH + modGap,
+      below = act + keyH + 16 + (CL.keys ? 28 : 0),
+      bottom = H - insets().bottom - 16;
+    let top: number;
+    if (row) {
+      top = Math.max(CL.cards[0].y, ly + 8);
+      if (top + total + below > bottom) top = Math.max(ly + 8, bottom - total - below);
+    } else {
+      // alta yaslı yığın; başlık bloğu kartların 12 üstüne iner (yer yoksa eski düzen: başlığın altından)
+      const aligned = bottom - total - below,
+        dy = Math.round(aligned - 12 - ly);
+      if (dy > 0) {
+        header.forEach((o) => (o.y += dy));
+        top = aligned;
+      } else top = Math.max(ly + 8, aligned);
+    }
     if (modN) {
       const mo = items.find((o) => o.kind === 'mod') as ModOption,
         tg = tagsOf(mo.id)[0],
         tc = tg ? TAGS[tg].color : '#ffd84d',
         last = (g.f2.modOff[mo.id] ?? 0) >= FAZ2.mod.offers,
-        by = top + 12;
+        by = top + 12,
+        // yan yana: bant yalnız A/B kartlarının üstünü kaplar
+        bx0 = row ? CL.cards[0].x : W / 2 - cw / 2,
+        bw = row ? CL.cards[modN - 1].x + cw - bx0 : cw;
       const band = this.add
-        .rectangle(W / 2, by, cw, 24, 0x1b1724)
+        .rectangle(bx0 + bw / 2, by, bw, 24, 0x1b1724)
         .setStrokeStyle(1, parseInt(tc.slice(1), 16));
       const bl = this.add
-        .text(
-          W / 2 - cw / 2 + 10,
-          by,
-          `${(WD[mo.id]?.name ?? mo.id).toLocaleUpperCase('tr')} · TADİL ONAYI`,
-          {
-            fontFamily: FONT_BODY,
-            fontSize: '11px',
-            fontStyle: '800',
-            color: tc,
-          },
-        )
+        .text(bx0 + 10, by, `${(WD[mo.id]?.name ?? mo.id).toLocaleUpperCase('tr')} · TADİL ONAYI`, {
+          fontFamily: FONT_BODY,
+          fontSize: '11px',
+          fontStyle: '800',
+          color: tc,
+        })
         .setOrigin(0, 0.5)
         .setLetterSpacing(0.6);
       const br = this.add
-        .text(W / 2 + cw / 2 - 10, by, lbView ? `B · ${gt('locked')}` : last ? 'SON HAK · A / B' : 'A / B', {
+        .text(bx0 + bw - 10, by, lbView ? `B · ${gt('locked')}` : last ? 'SON HAK · A / B' : 'A / B', {
           fontFamily: FONT_BODY,
           fontSize: '11px',
           fontStyle: '800',
@@ -2824,14 +2911,15 @@ export class UIScene extends Phaser.Scene {
     const keyPick = (i: number) => {
       if (!tipBusy() && hp.keyOk(this.time.now)) pickCard(i);
     };
-    let cy = top + bandH;
+    let cy = top + bandH + (row && modN ? 2 : 0);
     items.forEach((o, i) => {
       const { info, objs, h } = faces[i],
-        y = Math.round(cy + h / 2);
-      cy += h + CARD_GAP + (modGap && i === modN - 1 ? modGap : 0);
-      const card = this.add.container(W / 2, y),
+        y = Math.round(cy + h / 2),
+        x = row ? CL.cards[i].x + cw / 2 : W / 2;
+      if (!row) cy += h + CARD_GAP + (modGap && i === modN - 1 ? modGap : 0);
+      const card = this.add.container(x, y),
         lift = this.add.container(0, 0);
-      const ang = (i % 2 ? 1 : -1) * 0.8,
+      const ang = angOf(i),
         shadow = this.add.rectangle(0, 5, cw, h, 0x0e0c16, 0.55).setAngle(ang).setAlpha(0),
         bg = this.add.rectangle(0, 0, cw, h, info.color).setAngle(ang),
         // seçili iç kenar: 4 px, kartın içinde (dış ölçü kartla aynı)
@@ -2861,23 +2949,37 @@ export class UIScene extends Phaser.Scene {
         }
         extra.push(dash);
       }
+      const icon = row
+        ? (this.cardIcon(
+            o,
+            0,
+            -h / 2 + 12 + 18 * iconK,
+            info.icon,
+          ) as unknown as Phaser.GameObjects.Components.Transform)
+        : this.cardIcon(o, -cw / 2 + 34, 0, info.icon);
+      if (row && iconK > 1) {
+        const t = icon as Phaser.GameObjects.Components.Transform;
+        t.setScale(t.scaleX * iconK, t.scaleY * iconK); // 36 → 72 (tam sayı katı)
+      }
       lift.add([
         bg,
-        this.cardIcon(o, -cw / 2 + 34, 0, info.icon),
-        // PC: tuş numarası (dokunmatikte gizli)
+        icon as Phaser.GameObjects.GameObject,
+        // PC: tuş numarası kapağı (dokunmatikte gizli); yan yana kartta sol üstte 24×20
         ...(touchDev
           ? []
-          : [
-              this.add
-                .text(-cw / 2 + 8, -h / 2 + 2, `${i + 1}`, {
-                  fontFamily: FONT_PIX,
-                  fontSize: '16px',
-                  color: '#f5f1ff',
-                  backgroundColor: '#1b1724',
-                  padding: { x: 4, y: 0 },
-                })
-                .setOrigin(0, 0),
-            ]),
+          : row
+            ? [keyCap(this, -cw / 2 + 8, -h / 2 + 8, `${i + 1}`, 20)]
+            : [
+                this.add
+                  .text(-cw / 2 + 8, -h / 2 + 2, `${i + 1}`, {
+                    fontFamily: FONT_PIX,
+                    fontSize: '16px',
+                    color: '#f5f1ff',
+                    backgroundColor: '#1b1724',
+                    padding: { x: 4, y: 0 },
+                  })
+                  .setOrigin(0, 0),
+              ]),
         ...objs,
         ...extra,
         edge,
@@ -2902,8 +3004,9 @@ export class UIScene extends Phaser.Scene {
         );
       }
       if (!again) {
-        card.setAlpha(0).setY(y + 16);
-        this.tweens.add({ targets: card, alpha: 1, y, duration: 260, delay: i * 60, ease: 'Back.Out' });
+        // yalnız saydamlık (§5): kart yeri ve boyutu sabit, parmak hedefi kaymaz
+        card.setAlpha(0);
+        this.tweens.add({ targets: card, alpha: 1, duration: CARDS_IN, delay: i * 30 });
       }
       let liftTw: Phaser.Tweens.Tween | undefined,
         on0 = false;
@@ -2913,9 +3016,10 @@ export class UIScene extends Phaser.Scene {
         liftTw?.stop();
         liftTw = this.tweens.add({
           targets: lift,
-          angle: on ? (i % 2 ? CARD_LIFT.angle : -CARD_LIFT.angle) : 0,
-          scale: on ? CARD_LIFT.scale : 1,
-          y: on ? -CARD_LIFT.rise : 0,
+          // yan yana (PC): eğilme/ölçek yok, 4 px kalkar (docs/ux/layout-system.md §5)
+          angle: on && !row ? (i % 2 ? CARD_LIFT.angle : -CARD_LIFT.angle) : 0,
+          scale: on && !row ? CARD_LIFT.scale : 1,
+          y: on ? -(row ? 4 : CARD_LIFT.rise) : 0,
           duration: 90,
           ease: 'Quad.Out',
         });
@@ -2970,21 +3074,22 @@ export class UIScene extends Phaser.Scene {
       this.input.off('pointermove', onMove);
       this.input.off('pointerup', onUp);
     });
-    // PC: 1 / 2 / 3 ile kart seç
+    // PC: 1…N ile kart seç (Cenk 2026-12-03: doğrudan seçer, açılış kilidinden sonra)
     const kb = this.input.keyboard;
     if (kb) {
       const pick = (e: KeyboardEvent) => {
-        const i = '123'.indexOf(e.key);
+        const i = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1; // 1…N doğrudan seçer (aynı mühür yolu)
         if (i >= 0 && items[i] && c.active && !e.repeat) keyPick(i);
       };
       kb.on('keydown', pick);
       c.once('destroy', () => kb.off('keydown', pick));
     }
-    const cardsEnd = cy - CARD_GAP;
+    const cardsEnd = row ? cy + rowH + (lbView ? 8 + stripH : 0) : cy - CARD_GAP;
     // R16 kilitli B şeridi: A kartının altında; dokununca "nasıl açılır" baloncuğu (açılış kilidi + mühürde yok sayılır)
     if (lbView) {
-      const stTop = top + bandH + faces[0].h + 8,
-        strip = lockedStrip(this, W / 2, stTop + stripH / 2, cw, lbView, stripH).setName('lockedB');
+      const stTop = top + bandH + faces[0].h + 8 + (row && modN ? 2 : 0),
+        stX = row ? CL.cards[0].x + cw / 2 : W / 2,
+        strip = lockedStrip(this, stX, stTop + stripH / 2, cw, lbView, stripH).setName('lockedB');
       c.add(strip);
       if (kmode) strip.setAlpha(0.4);
       else {
@@ -2997,7 +3102,7 @@ export class UIScene extends Phaser.Scene {
             this,
             W,
             H,
-            W / 2,
+            stX,
             stTop,
             stTop + stripH,
             cw,
@@ -3068,6 +3173,8 @@ export class UIScene extends Phaser.Scene {
       acts.push(b);
       return b;
     };
+    // eylem düğmeleri: yan yana kartlarda kart bloğu genişliğinde (en çok 480)
+    const aw = row ? Math.min(480, CL.cards[CL.cards.length - 1].x + cw - CL.cards[0].x) : cw;
     let ay = cardsEnd + 12 + 22;
     // PC: Esc (Öğle = inme, Kapsam Dışı = vazgeç); katmanla birlikte kalkar
     const esc = (fn: () => void) => {
@@ -3082,20 +3189,20 @@ export class UIScene extends Phaser.Scene {
     if (lunch) {
       const sk = lunchText(search())?.opts.skip.name ?? 'Yemekhaneye inme',
         skip = () => g.lunchChoose('skip');
-      actBtn(W / 2, ay, cw, `${sk} · prim +%${Math.round(FAZ2.lunch.pay * 100)}`, skip, true);
+      actBtn(W / 2, ay, aw, `${sk} · prim +%${Math.round(FAZ2.lunch.pay * 100)}`, skip, true);
       esc(skip); // kaza koruması: açılış kilidi
     } else if (kmode) {
-      actBtn(W / 2, ay, cw, 'Vazgeç', () => this.setKapsam(false), true);
+      actBtn(W / 2, ay, aw, 'Vazgeç', () => this.setKapsam(false), true);
       esc(() => this.setKapsam(false));
     } else {
       if (rr || at) {
-        const half = (cw - 8) / 2,
+        const half = (aw - 8) / 2,
           both = rr && at;
         if (rr)
           actBtn(
             both ? W / 2 - half / 2 - 4 : W / 2,
             ay,
-            both ? half : cw,
+            both ? half : aw,
             `Yeniden değerlendir (${g.rerolls})`,
             () => g.rerolls > 0 && g.reroll(),
             g.rerolls > 0,
@@ -3106,7 +3213,7 @@ export class UIScene extends Phaser.Scene {
           actBtn(
             both ? W / 2 + half / 2 + 4 : W / 2,
             ay,
-            both ? half : cw,
+            both ? half : aw,
             `Atla (${left})`,
             () => {
               if (!g.skipCard()) return;
@@ -3118,18 +3225,19 @@ export class UIScene extends Phaser.Scene {
         ay += 52;
       }
       if (kp)
-        actBtn(W / 2, ay, cw, `Kapsam dışı (${g.f2.kapsam})`, () => this.setKapsam(true), g.f2.kapsam > 0);
+        actBtn(W / 2, ay, aw, `Kapsam dışı (${g.f2.kapsam})`, () => this.setKapsam(true), g.f2.kapsam > 0);
     }
     c.setData('acts', acts); // test: eylem düğmeleri
     // renk anahtarı (denetim: kart renkleri hiçbir yerde anlatılmıyordu); Öğle'de yok
-    if (!lunch) {
-      const ly2 = cardsEnd + (act ? act + 14 : 28),
-        keys: [string, string][] = [
-          ['silah', '#ffd84d'],
-          ['pasif', '#8fb8ff'],
-          ['özel', '#f2a7ff'],
-          ['evrim', '#ffa24d'],
-        ];
+    const ly2 = cardsEnd + (act ? act + 14 : 28);
+    // kompakt masaüstünde yer yoksa renk anahtarı düşer (tuş satırı önce gelir)
+    if (!lunch && !(CL.keys && ly2 + 8 > CL.keys.y - 4)) {
+      const keys: [string, string][] = [
+        ['silah', '#ffd84d'],
+        ['pasif', '#8fb8ff'],
+        ['özel', '#f2a7ff'],
+        ['evrim', '#ffa24d'],
+      ];
       const its = keys.map(([t, col]) =>
         this.add
           .text(0, ly2, `■ ${t}`, { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: col })
@@ -3143,6 +3251,18 @@ export class UIScene extends Phaser.Scene {
         x += t.width + gap;
       }
       c.add(its);
+    }
+    // PC tuş satırı (fare/klavye modunda, ekranın altında)
+    if (CL.keys) {
+      const n = items.length,
+        keys: KeyItem[] = [
+          [['←', '→'], 'Gez'],
+          [Array.from({ length: Math.min(n, 9) }, (_, k) => `${k + 1}`), 'Seç'],
+          [['Enter'], 'Onayla'],
+        ];
+      if (lunch) keys.push([['Esc'], 'İnme']);
+      else if (kmode) keys.push([['Esc'], 'Vazgeç']);
+      c.add(keyHints(this, keys, W / 2, CL.keys.y, 'center'));
     }
   }
   /** Kapsam Dışı modu aç/kapa (kartlar aynı, yeniden çizilir) */
@@ -3450,7 +3570,7 @@ export class UIScene extends Phaser.Scene {
   }
   private showPause() {
     const { width: W, height: H } = view(this),
-      cw = Math.min(390, W - 24),
+      cw = panelW(),
       left = -cw / 2 + 18,
       inner = cw - 36,
       ink = COL.paperInk;
@@ -3578,7 +3698,7 @@ export class UIScene extends Phaser.Scene {
 
   private showOver(r: OverMsg) {
     const { width: W, height: H } = view(this),
-      cw = Math.min(390, W - 24),
+      cw = panelW(),
       left = -cw / 2 + 18,
       inner = cw - 36,
       g = this.g;
