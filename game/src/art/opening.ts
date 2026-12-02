@@ -1,10 +1,13 @@
 /**
- * Açılış sahnesi (Cenk 2026-12-02): iş hayatının "ön kandırmacı" yüzü. Tek sahne, iki palet:
- *  - `vitrin`: oryantasyon broşürü. Fazla parlak güneş, fazla doygun gök, kopyala-yapıştır bulutlar, fazla yeşil çit.
- *  - `gri`: kart okutulunca maske düşer. Yağmurlu sabah, solgun ama okunur.
+ * Açılış sahnesi (Cenk 2026-12-02; park revizyonu aynı gün): iş hayatının "ön kandırmacı" yüzü. Güneşli plaza
+ * kuleleri arasında sıradan bir şehir parkı; Pınar bankta tek başına oturur, elinde ice latte. Tek sahne, iki palet:
+ *  - `vitrin`: oryantasyon broşürü. Fazla parlak güneş, fazla doygun gök, kopyala-yapıştır bulutlar ve ağaçlar,
+ *    cetvelle biçilmiş çim, fazla yeşil çit. Bankın yanında kart okuyuculu turnike direği: bu bankta oturmak da kartla.
+ *  - `gri`: kart okutulunca maske düşer. Yağmurlu sabah, aynı park; solgun ama okunur.
  * Sahne palet indeksiyle çizilir (her piksel bir rol: `OP_ROLES`); renkler `palette.json → opening`. Bazı roller
- * vitrinde kamuflajlıdır ve yalnız gride çıkar: yanan ofis pencereleri (sabah mesaisi), inşaat vinci, su birikintileri,
- * kapalı gök; turnike LED'leri yeşilden kırmızıya döner. Ara geçiş `openingPalette(t)` (t: 0 vitrin → 1 gri).
+ * vitrinde kamuflajlıdır ve yalnız gride çıkar: yanan ofis pencereleri (sabah mesaisi), sokak lambası, inşaat vinci,
+ * yoldaki su birikintileri, kapalı gök; turnike LED'leri yeşilden kırmızıya döner; çim şeritleri silinir.
+ * Ara geçiş `openingPalette(t)` (t: 0 vitrin → 1 gri).
  *
  * Saf veri (DOM yok): katmanlar `Uint8Array` indeks haritası (0 = saydam). Boyama, büst, logo, yağmur ve şimşek
  * `ui/openingArt.ts`'te. Koordinatlar 1× sanat pikseli; ölçek çağıranın işi (tam sayı, yumuşatma kapalı).
@@ -56,8 +59,15 @@ export const OP_ROLES = [
   'leaf2',
   'bloom',
   'bloom2',
-  'flagA',
-  'flagB',
+  'grass0',
+  'grass1',
+  'grass2',
+  'grassSh',
+  'wood0',
+  'wood1',
+  'wood2',
+  'iron',
+  'lamp',
   'pole',
   'poleS',
   'gate0',
@@ -120,11 +130,14 @@ export type OpLayer = (typeof OP_LAYERS)[number];
  */
 export const OP_MIN_W = 128,
   OP_MIN_H = 200;
-/** ortadaki güvenli kolon (logo + Pınar büstü) */
+/** ortadaki güvenli kolon (logo + oturan Pınar) */
 export const OP_COL = 120;
-/** kolon içinde: logo üstte, büst (64×72) altta */
+/** kolon içinde: logo üstte, büst (64×72) altta; oturan hâl büstün altına kucak + bacak + bot ekler (64×92) */
 export const OP_BUST_W = 64,
-  OP_BUST_H = 72;
+  OP_BUST_H = 72,
+  OP_SEAT_H = 92;
+/** kart okuyucu (sanat pikseli): kafa 16×10, direk çime iner */
+export const OP_RD = { w: 16, h: 10, post: 20 } as const;
 /** şimşek flaşı (tek kare, tam ekran) */
 export const OP_FLASH = '#e8eef5';
 
@@ -132,11 +145,11 @@ export interface OpeningLayout {
   w: number;
   h: number;
   c: number;
-  /** ufuk/zemin çizgisi (kule tabanı) */
+  /** ufuk/zemin çizgisi (kule tabanı, kaldırım) */
   gy: number;
-  /** güvenli kolon: logo + büst; dışı süsleme */
+  /** güvenli kolon: logo + oturan Pınar; dışı süsleme */
   col: { x: number; y: number; w: number; h: number };
-  /** logo kutusu (kolonun üstü) ve büstün sol üst köşesi */
+  /** logo kutusu (kolonun üstü) ve büstün (oturan hâl) sol üst köşesi */
   logo: { x: number; y: number; w: number; h: number };
   bust: { x: number; y: number };
   /** vitrinde latte buharı (büst koordinatı + bu) */
@@ -144,12 +157,16 @@ export interface OpeningLayout {
   sun: { x: number; y: number; r: number };
   /** ana kule: ön yüz x0..fx, yan yüz fx+1..x1, tepe ty */
   tower: { x0: number; fx: number; x1: number; ty: number };
-  /** canlılık noktaları: kule ikaz lambası, turnike LED'leri */
+  /** canlılık noktaları: kule ikaz lambası, lobi turnikesi LED'leri */
   beacon: { x: number; y: number };
   leds: { x: number; y: number }[];
-  /** önde paslanmaz turnike korkuluğu (front katmanı) üst kenarı: büstün yalnız son 4 satırı arkasında kalır */
-  railY: number;
-  /** korkuluğun önünde logolu paspas (amblem, yazısız) */
+  /** bank: oturak üst yüzü (büstün son 2 satırı hizası), uçlar x0..x1, ayakların bastığı satır */
+  seatY: number;
+  bench: { x0: number; x1: number };
+  feetY: number;
+  /** bankın sağında kart okuyucu direği: kafanın sol üstü (boyut `OP_RD`) */
+  reader: { x: number; y: number };
+  /** bankın çimdeki gölgesi (kart bölgesi bunun altından başlar) */
   mat: { x: number; y: number; w: number; h: number };
 }
 
@@ -173,11 +190,13 @@ export function openingLayout(width: number, height: number): OpeningLayout {
     h = Math.max(OP_MIN_H, Math.round(height)),
     c = w >> 1;
   const gy = Math.max(110, Math.min(h - 52, Math.round(h * 0.64)));
-  const colY = gy + 26 - OP_COL;
+  const colY = gy + 19 - OP_COL;
   const ty = Math.max(6, gy - 172);
   const tower = { x0: c + 20, fx: c + 54, x1: c + 64, ty };
   const leds = [];
   for (let i = 0; i < 5; i++) leds.push({ x: tower.x0 + 4 + i * 7, y: gy - 5 });
+  const bust = { x: c - OP_BUST_W / 2, y: colY + OP_COL - OP_BUST_H },
+    feetY = bust.y + OP_SEAT_H - 1;
   return {
     w,
     h,
@@ -185,15 +204,18 @@ export function openingLayout(width: number, height: number): OpeningLayout {
     gy,
     col: { x: c - OP_COL / 2, y: colY, w: OP_COL, h: OP_COL },
     logo: { x: c - 36, y: colY, w: 72, h: 38 },
-    bust: { x: c - OP_BUST_W / 2, y: colY + OP_COL - OP_BUST_H },
+    bust,
     steam: { x: 15, y: 39 },
     // geniş ekranda kardeş kulenin solunda kalsın (kule tepesi alçaksa üstünde)
     sun: { x: Math.max(14, c - (gy - 118 < 40 ? 104 : 66)), y: Math.max(20, gy - 196), r: 11 },
     tower,
     beacon: { x: tower.x0 + 6, y: ty - 9 },
     leds,
-    railY: gy + 22,
-    mat: { x: c - 22, y: gy + 33, w: 44, h: 9 },
+    seatY: bust.y + OP_BUST_H - 2,
+    bench: { x0: c - 44, x1: c + 44 },
+    feetY,
+    reader: { x: c + 45, y: feetY + 1 - OP_RD.h - OP_RD.post },
+    mat: { x: c - 40, y: feetY - 1, w: 92, h: 4 },
   };
 }
 
@@ -419,40 +441,91 @@ function tower(L: OpeningLayout) {
   return m;
 }
 
+/** `src`'nin dolu piksellerini `dst`'ye bas (ayrı dış çizgili parçalar için). */
+function stamp(dst: Map8, src: Map8) {
+  for (let k = 0; k < src.d.length; k++) if (src.d[k]) dst.d[k] = src.d[k];
+}
+
+/** Budanmış kurumsal ağaç: düzgün top, gövde (vitrinde hepsi aynı damga, aynı aralık). */
+function roundTree(m: Map8, tx: number, base: number, r = 8) {
+  const cy = base - 9 - r;
+  m.rect(I.poleS, tx, cy + r - 2, 2, base - (cy + r - 2));
+  m.rect(I.pole, tx, cy + r - 2, 1, base - (cy + r - 2));
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++) {
+      const d = x * x + y * y;
+      if (d > r * r) continue;
+      const lit = (x + 3) ** 2 + (y + 3) ** 2 < r * 2,
+        dark = x + y > r - 2;
+      m.px(lit ? I.leaf2 : dark ? I.leaf0 : I.leaf1, tx + 1 + x, cy + y);
+    }
+}
+
+/** Park bankı: iki tahta sırtlık, oturak, döküm ayak ve kolçaklar; ayrı haritada çizilip dış çizgiyle basılır. */
+function bench(L: OpeningLayout) {
+  const b = new Map8(L.w, L.h),
+    { x0, x1 } = L.bench,
+    s = L.seatY;
+  const slat = (y: number) => {
+    b.rect(I.wood2, x0 + 1, y, x1 - x0 - 1, 1);
+    b.rect(I.wood1, x0 + 1, y + 1, x1 - x0 - 1, 1);
+    b.rect(I.wood0, x0 + 1, y + 2, x1 - x0 - 1, 1);
+    b.px(I.wood2, x0 + 1, y + 1);
+  };
+  // sırtlık dikmeleri (döküm) + iki çıta
+  for (const x of [x0 + 3, x1 - 3]) b.rect(I.iron, x, s - 15, 1, 16);
+  slat(s - 14);
+  slat(s - 9);
+  // oturak: üst yüz (ışık) + ön tahta
+  b.rect(I.wood2, x0, s, x1 - x0 + 1, 1);
+  b.rect(I.wood1, x0, s + 1, x1 - x0 + 1, 1);
+  b.rect(I.wood0, x0, s + 2, x1 - x0 + 1, 2);
+  // kolçak: uçta kıvrık döküm
+  for (const [x, dx] of [
+    [x0, 1],
+    [x1, -1],
+  ] as const) {
+    b.rect(I.iron, Math.min(x, x + dx * 4), s - 5, 5, 1);
+    b.rect(I.iron, x, s - 5, 1, 9);
+    b.px(I.iron, x + dx * 4, s - 4);
+  }
+  // ayaklar: çime iner, tabanda pabuç
+  for (const x of [x0 + 2, x1 - 4]) {
+    b.rect(I.iron, x, s + 4, 3, L.feetY - s - 4);
+    b.rect(I.iron, x - 1, L.feetY - 1, 5, 2);
+  }
+  b.outline();
+  return b;
+}
+
+/**
+ * Park: kaldırım, cetvelle biçilmiş çim (broşür şeritleri; gride silinir), banka inen taş yol (gride su birikintisi),
+ * fazla düzgün çit, kopyala-yapıştır ağaçlar, sokak lambaları (gride yanar), bank ve gölgesi, okuyucunun ayağı.
+ */
 function street(L: OpeningLayout) {
   const m = new Map8(L.w, L.h),
     { w, h, c, gy } = L,
     { x1 } = L.tower;
-  // plaza taşı: perspektif derzleri (yatay aralık aşağı doğru açılır), derzin altında 1 px ışık
-  m.rect(I.stone1, 0, gy, w, h - gy);
-  for (let y = gy, k = 0; y < h; k++, y += 3 + k * 2) {
-    m.rect(I.stone0, 0, y, w, 1);
-    m.rect(I.stone2, 0, y + 1, w, 1);
-  }
-  for (let y = gy; y < h; y++) {
-    const s = 9 + (y - gy) * 0.8;
-    for (let k = -40; k <= 40; k++) {
-      const x = Math.round(c + 4 + k * s);
-      if (x >= 0 && x < w && m.get(x, y) === I.stone1) m.px(I.stone0, x, y);
-    }
-  }
-  // kulenin gölgesi sağa düşer (ışık sol üst)
-  for (let y = gy; y < Math.min(h, gy + 12); y++) {
-    const s = y - gy;
-    for (let x = x1 + 1; x < x1 + 6 + s * 2; x++) if (m.get(x, y) !== I.stone0) m.px(I.shade, x, y);
-  }
-  // su birikintileri (vitrinde taşla aynı renk)
+  // kaldırım (kule önü) ve altında çim
+  const sw = gy + 3;
+  m.rect(I.stone1, 0, gy, w, 3);
+  m.rect(I.stone2, 0, gy, w, 1);
+  for (let x = 2; x < w; x += 8) m.px(I.stone0, x, gy + 1);
+  // çim: ufka doğru sıklaşan şeritler (fazla düzgün), seyrek koyu tutam
   const r = rng(77 + w);
-  for (let i = 0; i < 4 + Math.floor(w / 60); i++) {
-    const px = Math.floor(r() * w),
-      py = gy + 6 + Math.floor(r() * Math.max(1, h - gy - 10)),
-      rx = 5 + Math.floor(r() * 9),
-      ry = 1 + Math.floor(rx / 5);
-    for (let y = -ry; y <= ry; y++)
-      for (let x = -rx; x <= rx; x++)
-        if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) m.px(I.pud, px + x, py + y);
-    m.rect(I.pudHi, px - rx + 2, py, Math.max(2, rx - 2), 1);
+  for (let y = sw, k = 0; y < h; k++) {
+    const bh = 2 + Math.floor(k * 1.3);
+    m.rect(k % 2 ? I.grass1 : I.grass2, 0, y, w, bh);
+    y += bh;
   }
+  for (let i = 0; i < Math.floor((w * (h - sw)) / 70); i++) {
+    const x = Math.floor(r() * w),
+      y = sw + 2 + Math.floor(r() * (h - sw - 2));
+    m.px(I.grass0, x, y);
+    m.px(I.grass0, x + 1, y - 1);
+  }
+  // kulenin gölgesi kaldırıma (ışık sol üst)
+  for (let y = gy; y < gy + 3; y++) for (let x = x1 + 1; x < x1 + 6 + (y - gy) * 2; x++) m.px(I.shade, x, y);
   // lobi önü turnike sırası (LED: vitrinde yeşil, gride kırmızı)
   for (const led of L.leds) {
     m.rect(I.gate0, led.x - 1, gy - 4, 3, 5);
@@ -460,55 +533,75 @@ function street(L: OpeningLayout) {
     m.px(I.gate1, led.x - 1, gy - 3);
     m.px(I.gateLed, led.x, led.y);
   }
-  // bayrak direkleri (sol): marka renkleri
-  [
-    [c - 96, I.flagA],
-    [c - 84, I.flagB],
-  ].forEach(([px, col]) => {
-    if (px < 1) return;
-    const top = gy - 46;
-    m.rect(I.pole, px, top, 1, gy - top + 3);
-    m.rect(I.poleS, px + 1, top + 1, 1, gy - top + 2);
-    for (let x = 0; x < 11; x++) {
-      const wave = Math.round(Math.sin(x / 2.2));
-      m.rect(col, px + 2 + x, top + 1 + wave, 1, 6);
-      if (x === 0) m.rect(I.pole, px + 2, top + 1 + wave, 1, 6);
-    }
-    m.px(I.gate1, px, top - 1);
-  });
-  // ağaçlar: düzgün top (budanmış kurumsal ağaç)
-  [c - 58, c + 84].forEach((tx) => {
-    if (tx < 6 || tx > w - 6) return;
-    const cy = gy - 14;
-    m.rect(I.poleS, tx, cy, 2, 16);
-    for (let y = -7; y <= 7; y++)
-      for (let x = -7; x <= 7; x++) {
-        const d = x * x + y * y;
-        if (d > 49) continue;
-        const lit = (x + 3) ** 2 + (y + 3) ** 2 < 14,
-          dark = x + y > 5;
-        m.px(lit ? I.leaf2 : dark ? I.leaf0 : I.leaf1, tx + 1 + x, cy + y);
+  // taş yol: bankın önünden aşağı açılır; derzler + su birikintileri (vitrinde taşla aynı renk)
+  const pTop = L.feetY - 3,
+    half = (y: number) => 16 + Math.floor((y - pTop) * 0.55);
+  for (let y = pTop, k = 0; y < h; y++) {
+    const hw = half(y),
+      joint = y === pTop + Math.round(k * (k + 3) * 0.5);
+    if (joint) k++;
+    for (let x = c - hw; x <= c + hw; x++) m.px(joint ? I.stone0 : I.stone1, x, y);
+    m.px(I.stone2, c - hw, y);
+    m.px(I.stone0, c + hw, y);
+    m.px(I.out, c - hw - 1, y);
+    m.px(I.out, c + hw + 1, y);
+  }
+  const pud = (px: number, py: number, rx: number) => {
+    const ry = 1 + Math.floor(rx / 6),
+      in_ = (x: number, y: number) => (x * x) / (rx * rx) + (y * y) / ((ry + 0.6) * (ry + 0.6)) <= 1;
+    for (let y = -ry; y <= ry; y++)
+      for (let x = -rx; x <= rx; x++) {
+        const cur = m.get(px + x, py + y);
+        if (!in_(x, y) || (cur !== I.stone1 && cur !== I.stone0)) continue;
+        // ışık sol üst: üst kenarın sol yarısı parlak
+        m.px(y === -ry && x < 0 && x > -rx + 1 ? I.pudHi : I.pud, px + x, py + y);
       }
-  });
-  // lobi camının yansıması taşta (damalı): vitrinde parlak, gride sıcak ışık
-  const { x0, fx } = L.tower;
-  for (let y = gy + 1; y < gy + 9; y++)
-    for (let x = x0; x <= fx; x++)
-      if (bayer(x, y) < 0.5 - (y - gy) / 18 && m.get(x, y) !== I.stone0) m.px(I.lobby, x, y);
-  // arkadaki çit: fazla düzgün, fazla yeşil, çiçekler cetvelle dikilmiş (Pınar'ın arkasında kalır)
-  const hy = gy + 10;
+  };
+  for (let i = 0, y = pTop + 9; y < h - 2 && i < 4; i++, y += 11 + i * 4)
+    pud(c + Math.round((r() - 0.5) * half(y)), y, 4 + Math.floor(r() * 4));
+  // çit: fazla düzgün, fazla yeşil, çiçekler cetvelle dikilmiş (bankın arkasında)
+  const hy = sw;
   for (let x = 0; x < w; x++) {
     const t = hy + ((x >> 2) & 1 ? 0 : 1);
     m.px(I.out, x, t - 1);
-    for (let y = t; y < hy + 9; y++) {
-      const lit = y === t || (y === t + 1 && x % 4 === 1);
-      m.px(lit ? I.leaf2 : y >= hy + 7 ? I.leaf0 : I.leaf1, x, y);
-    }
-    if (x % 6 === 3) m.px(I.bloom, x, hy + 3);
-    if (x % 6 === 0) m.px(I.bloom2, x, hy + 5);
+    for (let y = t; y < hy + 6; y++) m.px(y === t ? I.leaf2 : y >= hy + 5 ? I.leaf0 : I.leaf1, x, y);
+    if (x % 6 === 3) m.px(I.bloom, x, hy + 2);
+    if (x % 6 === 0) m.px(I.bloom2, x, hy + 3);
   }
-  m.rect(I.out, 0, hy + 9, w, 1);
-  m.outline();
+  m.rect(I.out, 0, hy + 6, w, 1);
+  // kopyala-yapıştır ağaçlar: aynı damga, cetvel aralığı; Pınar'ın arkası boş kalır
+  const trees = new Map8(w, h);
+  for (let tx = c - 64; tx > -10; tx -= 30) roundTree(trees, tx, hy + 2);
+  for (let tx = c + 74; tx < w + 10; tx += 30) roundTree(trees, tx, hy + 2);
+  trees.outline();
+  stamp(m, trees);
+  // sokak lambaları (vitrinde sönük, gride yanar)
+  const lamps = new Map8(w, h);
+  for (const lx of [c - 56, c + 72]) {
+    if (lx < 3 || lx > w - 4) continue;
+    const top = gy - 22,
+      base = L.feetY - 6;
+    lamps.rect(I.pole, lx, top, 1, base - top);
+    lamps.rect(I.poleS, lx + 1, top, 1, base - top);
+    lamps.rect(I.poleS, lx - 1, base - 2, 4, 2);
+    lamps.rect(I.gate1, lx - 2, top - 4, 6, 1);
+    lamps.rect(I.lamp, lx - 1, top - 3, 4, 3);
+  }
+  lamps.outline();
+  stamp(m, lamps);
+  // bankın gölgesi (sağa düşer), bank, okuyucu direğinin beton ayağı
+  const { mat } = L;
+  for (let y = mat.y; y < mat.y + mat.h; y++)
+    for (let x = mat.x + (y - mat.y); x < mat.x + mat.w - (mat.y + mat.h - 1 - y); x++) {
+      const cur = m.get(x, y);
+      if (cur === I.stone1 || cur === I.stone0 || cur === I.pud || cur === I.pudHi) m.px(I.shade, x, y);
+      else if (cur !== I.out && cur !== I.stone2) m.px(I.grassSh, x, y);
+    }
+  stamp(m, bench(L));
+  const fx = L.reader.x + (OP_RD.w >> 1) - 3;
+  m.rect(I.out, fx - 1, L.feetY - 2, 8, 4);
+  m.rect(I.stone2, fx, L.feetY - 1, 6, 1);
+  m.rect(I.stone1, fx, L.feetY, 6, 1);
   fakes(m, L);
   return m;
 }
@@ -555,46 +648,32 @@ function fakes(m: Map8, L: OpeningLayout) {
 }
 
 /**
- * Önde paslanmaz turnike korkuluğu (büstün yalnız son 4 satırını örter), direkler, logolu paspas (kartal amblemi,
- * yazısız) ve iki yanda budanmış saksı. Telefonda alt yarı boş kalmasın; turnike + yaka kartı bunun altına gelir.
+ * Önde (Pınar'ın üstünde): okuyucu direğinden banka uzanan turnike kolu (bankta oturmak da kartla) ve iki köşede
+ * çiçekli çalı. Telefonda alt yarı boş kalmasın; yaka kartı yolun üstüne gelir.
  */
 function front(L: OpeningLayout) {
   const m = new Map8(L.w, L.h),
-    { w, h, railY, mat, gy } = L;
-  if (railY + 6 >= h) return m;
-  m.rect(I.gate1, 0, railY, w, 1);
-  m.rect(I.gate0, 0, railY + 1, w, 2);
-  m.rect(I.poleS, 0, railY + 3, w, 1);
-  for (let x = 6; x < w; x += 30) {
-    m.rect(I.gate0, x, railY + 4, 3, 10);
-    m.rect(I.gate1, x, railY + 4, 1, 10);
-  }
-  // logolu paspas
-  if (mat.y + mat.h < h) {
-    m.rect(I.side0, mat.x, mat.y, mat.w, mat.h);
-    m.rect(I.side1, mat.x, mat.y, mat.w, 1);
-    m.rect(I.gold, mat.x + 2, mat.y + 2, mat.w - 4, 1);
-    m.rect(I.gold, mat.x + 2, mat.y + mat.h - 3, mat.w - 4, 1);
-    const ex = mat.x + (mat.w >> 1) - 4;
-    ['100010001', '011111110', '000101000'].forEach((row, j) => {
-      for (let i = 0; i < 9; i++) if (row[i] === '1') m.px(j ? I.gold : I.goldHi, ex + i, mat.y + 3 + j);
-    });
-  }
-  // saksılar (iki yanda)
-  for (const px of [3, w - 19]) {
-    const top = gy + 32;
-    if (top + 16 >= h) break;
-    m.rect(I.stone2, px, top + 8, 16, 1);
-    m.rect(I.stone1, px, top + 9, 16, 6);
-    m.rect(I.stone0, px, top + 15, 16, 1);
-    for (let y = -6; y <= 2; y++)
-      for (let x = -7; x <= 7; x++) {
-        if (x * x + y * y * 1.6 > 49) continue;
-        const lit = (x + 3) ** 2 + (y + 3) ** 2 < 10;
-        m.px(lit ? I.leaf2 : x + y > 3 ? I.leaf0 : I.leaf1, px + 8 + x, top + 6 + y);
+    { w, h, feetY, reader } = L;
+  // turnike kolu: direkten sola, bankın kolçağının önüne (paslanmaz, ışık üstte)
+  const px = reader.x + (OP_RD.w >> 1) - 1,
+    ay = L.seatY + 6;
+  m.rect(I.gate1, L.bench.x1 - 4, ay, px - L.bench.x1 + 4, 1);
+  m.rect(I.gate0, L.bench.x1 - 4, ay + 1, px - L.bench.x1 + 4, 2);
+  m.rect(I.gate0, px - 1, ay - 2, 4, 7);
+  m.rect(I.gate1, px - 1, ay - 2, 4, 1);
+  // köşe çalıları (okuyucuya ve banka değmez)
+  const top = feetY - 8;
+  for (const bx of [3, w - 19]) {
+    if (top + 12 >= h || (bx + 16 > L.bench.x0 - 2 && bx < reader.x + OP_RD.w + 2)) continue;
+    for (let y = -6; y <= 4; y++)
+      for (let x = -8; x <= 8; x++) {
+        if (x * x + y * y * 1.8 > 64) continue;
+        const lit = (x + 3) ** 2 + (y + 3) ** 2 < 12;
+        m.px(lit ? I.leaf2 : x + y > 4 ? I.leaf0 : I.leaf1, bx + 8 + x, top + 6 + y);
       }
-    m.px(I.bloom, px + 6, top + 2);
-    m.px(I.bloom2, px + 10, top + 3);
+    m.px(I.bloom, bx + 5, top + 3);
+    m.px(I.bloom2, bx + 10, top + 4);
+    m.px(I.bloom, bx + 12, top + 7);
   }
   m.outline();
   return m;

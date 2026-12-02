@@ -3,8 +3,12 @@ import PALETTE from './palette.json';
 import {
   BOLT_H,
   BOLT_W,
+  OP_BUST_H,
+  OP_BUST_W,
   OP_COL,
   OP_LAYERS,
+  OP_RD,
+  OP_SEAT_H,
   OP_MIN_W,
   OP_ROLES,
   RAIN_SIZE,
@@ -53,16 +57,23 @@ describe('açılış sahnesi', () => {
       expect(Math.max(...a[k])).toBeLessThanOrEqual(OP_ROLES.length);
     }
   });
-  it('güvenli kolon ortada ve ekranda; büst çitin arkasında biter; gök tam dolu', () => {
+  it('güvenli kolon ortada ve ekranda; Pınar bankta oturur, okuyucu bankın yanında; gök tam dolu', () => {
     for (const [w, h] of SIZES) {
       const L = openingLayout(w, h);
       expect(L.w).toBeGreaterThanOrEqual(OP_MIN_W);
       expect(L.col.x + OP_COL / 2).toBe(L.c);
       expect(L.col.y).toBeGreaterThanOrEqual(0);
       expect(L.col.y + L.col.h).toBeLessThan(L.h);
-      // korkuluk büstün yalnız alt ucunu örter (latte ve omuzlar görünür)
-      expect(L.bust.y + 72).toBeGreaterThan(L.railY);
-      expect(L.bust.y + 72 - L.railY).toBeLessThanOrEqual(5);
+      // oturak büstün alt kenarı hizasında, ayaklar çimde (bankın gölgesi), kart bölgesi gölgenin altında
+      expect(L.bust.y + OP_BUST_H - L.seatY).toBe(2);
+      expect(L.feetY).toBe(L.bust.y + OP_SEAT_H - 1);
+      expect(L.mat.y).toBeLessThanOrEqual(L.feetY);
+      expect(L.mat.y + L.mat.h).toBeLessThan(L.h);
+      // okuyucu ekranda, bankın sağında, Pınar'a değmez
+      expect(L.reader.x).toBeGreaterThan(L.bust.x + OP_BUST_W);
+      expect(L.reader.x).toBeGreaterThanOrEqual(L.bench.x1);
+      expect(L.reader.x + OP_RD.w).toBeLessThanOrEqual(L.w - 2);
+      expect(L.reader.y + OP_RD.h + OP_RD.post - 1).toBe(L.feetY);
       const sky = drawOpening(L).sky;
       for (let y = 0; y < L.gy; y++) expect(sky[y * L.w], `${w}×${h} y${y}`).toBeGreaterThan(0);
     }

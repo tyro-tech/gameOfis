@@ -5,7 +5,7 @@ import { rainTexture } from './openingArt';
 
 /**
  * Yağmur (gri hâl): Hale'nin iki döşenebilir dokusu (`rainTexture('far'|'near')`, 64×64) iki TileSprite'ta, farklı
- * hızda; parçacık yok (iPhone'da ucuz: iki dörtgen). Kapakta maske düşünce, Personel Dosyası'nda arka planda.
+ * hızda; parçacık yok (iPhone'da ucuz: iki dörtgen). Yalnız kapakta, maske düşünce (Personel Dosyası yağmursuz).
  * Ölçek tam sayı cihaz pikseli (`k`: sanat pikseli başına cihaz pikseli), kayma tam sanat pikseli adımlarıyla.
  * Rüzgâr soldan: damla 3 satırda 1 px sola kaydığı için doku da aynı oranda kayar.
  */

@@ -8,6 +8,8 @@ import {
   BOLT_W,
   OP_FLASH,
   OP_LAYERS,
+  OP_RD,
+  OP_SEAT_H,
   drawOpening,
   openingPalette,
   type OpLayer,
@@ -22,7 +24,7 @@ import {
   paintMap,
   steamFrames,
 } from '../ui/openingArt';
-import { HERO_H, HERO_W, heroBust } from '../ui/heroArt';
+import { HERO_W, heroBust } from '../ui/heroArt';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { Funnel, type ScanMode } from '../systems/funnel';
@@ -52,10 +54,8 @@ const TICK = 30;
 /** yaka kartı (CSS px); vuruş alanı her yönde +10 (≥ 96×64) */
 export const CARD_W = 168,
   CARD_H = 88;
-/** okuyucu (sanat pikseli): kafa 16×10, direk korkuluğa iner */
-const RD_W = 16,
-  RD_H = 10,
-  RD_POST = 14;
+/** okuyucu (sanat pikseli): kafa 16×10, direk bankın yanında çime iner */
+const { w: RD_W, h: RD_H, post: RD_POST } = OP_RD;
 
 type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
 
@@ -89,10 +89,11 @@ function readerCanvas(led: 'red' | 'amber' | 'green') {
 
 /**
  * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
- * Vitrin: fazla parlak broşür (gök, kule, latte buharı), üstte broşür satırları, altta duyuru bandı. Yaka kartı
- * alt-ortada (başparmak bölgesi); kartı korkuluktaki okuyucuya sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
+ * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
+ * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı bankın yanındaki okuyucuya sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
  * yaylanıp döner; 4 sn hareketsizlikte ipucu, 8 sn'de kendisi okunur). PC: fare sürükleme, Enter/Space.
- * Okutma anı aynı karede: LED yeşil, Haptic.heavy, şimşek; sonra 3 adımda gri palet, yağmur, maske satırı → Title.
+ * Okutma anı aynı karede: LED yeşil, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
+ * satırı → Title (yağmursuz).
  * İlk açılış tam (≤ 12 sn; 3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (≤ 1,5 sn).
  * "Gördüm" bayrağı `Save.data.seenOpening`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ölçüm `systems/funnel.ts`.
  * Ses dosyaları burada yüklenmez (Title'da): açılış decode beklemez.
@@ -174,7 +175,7 @@ export class CoverScene extends Phaser.Scene {
       OpLayer,
       Phaser.Textures.CanvasTexture
     >;
-    const bustTex = canvasTex('op_bust', HERO_W, HERO_H),
+    const bustTex = canvasTex('op_bust', HERO_W, OP_SEAT_H),
       logoTex = canvasTex('op_logo', LOGO_W, LOGO_H);
     const paint = (t: number) => {
       const pal = openingPalette(t);
@@ -182,8 +183,10 @@ export class CoverScene extends Phaser.Scene {
         paintMap(maps[ly], L.w, L.h, pal, tex[ly].getSourceImage() as HTMLCanvasElement);
         tex[ly].refresh();
       }
+      // TileSprite dokuyu kendi kopyasına alır: yeniden boyanınca kopyayı tazele (yoksa bulutlar vitrinde kalır)
+      clouds.setFrame(clouds.frame.name);
       const bg = bustTex.getContext();
-      bg.clearRect(0, 0, HERO_W, HERO_H);
+      bg.clearRect(0, 0, HERO_W, OP_SEAT_H);
       bg.drawImage(openingPinar(t), 0, 0);
       bustTex.refresh();
       const lg = logoTex.getContext();
@@ -191,8 +194,7 @@ export class CoverScene extends Phaser.Scene {
       lg.drawImage(openingLogo(t), 0, 0);
       logoTex.refresh();
     };
-    paint(0);
-    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, sokak, büst + buhar, ön korkuluk
+    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank), oturan Pınar + buhar, ön (turnike kolu)
     const D = { sky: 0, clouds: 1, far: 2, tower: 3, bolt: 3.5, street: 4, bust: 5, steam: 5.1, front: 6 };
     const img = (key: string, x: number, y: number, d: number) =>
       this.add.image(this.X(x), this.Y(y), key).setOrigin(0).setScale(s).setDepth(d);
@@ -202,6 +204,7 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setScale(s)
       .setDepth(D.clouds);
+    paint(0);
     for (const ly of ['far', 'tower', 'street', 'front'] as const) img(`op_${ly}`, 0, 0, D[ly]);
     img('op_bust', L.bust.x, L.bust.y, D.bust);
     img('op_logo', L.logo.x, L.logo.y, D.front + 0.1);
@@ -221,9 +224,8 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(D.front - 0.5);
 
-    // --- okuyucu: korkulukta, Pınar'ın sağında; hedef kafanın ortası ---
-    const rx = Math.min(L.w - RD_W - 2, L.c + 28),
-      ry = L.railY - RD_H - RD_POST + 3;
+    // --- okuyucu: bankın sağında turnike direği; hedef kafanın ortası ---
+    const { x: rx, y: ry } = L.reader;
     for (const led of ['red', 'amber', 'green'] as const) {
       const key = `op_reader_${led}`;
       if (!this.textures.exists(key)) this.textures.addCanvas(key, readerCanvas(led));
@@ -431,8 +433,9 @@ export class CoverScene extends Phaser.Scene {
         });
       at(plan.rain, () => {
         rain.setVisible(true);
-        rain.far.setAlpha(0);
-        rain.near.setAlpha(0);
+        // yağmur gökgürültüsüyle hemen başlar (yarı saydam), sonra koyulaşır
+        rain.far.setAlpha(0.35);
+        rain.near.setAlpha(0.45);
         this.tweens.add({ targets: rain.far, alpha: 0.75, duration: 260 });
         this.tweens.add({ targets: rain.near, alpha: 0.9, duration: 260 });
       });

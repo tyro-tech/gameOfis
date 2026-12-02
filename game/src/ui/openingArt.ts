@@ -1,13 +1,15 @@
 /**
- * Açılış sahnesinin tuval tarafı (veri: art/opening.ts). Katman boyama (palet t ile), Pınar büstü (vitrin → gri
- * solgunlaşır ama okunur), OF!İŞ pixel logosu, vitrinde latte buharı, yağmur dokuları, şimşek kareleri ve #boot
+ * Açılış sahnesinin tuval tarafı (veri: art/opening.ts). Katman boyama (palet t ile), bankta oturan Pınar (vitrin →
+ * gri solgunlaşır ama okunur), OF!İŞ pixel logosu, vitrinde latte buharı, yağmur dokuları, şimşek kareleri ve #boot
  * kahraman şeridi (tools/make-icons.mjs → public/icons/boot-hero.png). Hepsi 1× sanat pikseli, yumuşatma kapalı.
  */
 import {
   BOLT_COL,
   BOLT_H,
   BOLT_W,
+  OP_BUST_H,
   OP_LAYERS,
+  OP_SEAT_H,
   RAIN_COL,
   RAIN_SIZE,
   bayer,
@@ -86,9 +88,78 @@ export function muteCanvas(src: HTMLCanvasElement, t: number) {
   return c;
 }
 
-/** Açılış büstü: kulaklıklı Pınar, elinde latte (sip/level ile içme kareleri), t ile solgunlaşır. */
+/** Kot (ışık sol üst) ve kahverengi kürklü bot (persona-looks ile aynı renkler). */
+const JEANS = ['#27324a', '#3b4a6b', '#5a6c92'],
+  BOOT = ['#5c3520', '#7a4a2a', '#9a6a44'],
+  FUR = ['#cdb892', '#ecdcbc'],
+  SOLE = '#3a2516';
+
+/**
+ * Oturan hâl: büstün (64×72) altına ceket eteği gölgesi, kucak (önden kısalmış uyluk), iki baldır ve kürk yakalı
+ * botlar; 64×OP_SEAT_H. Bacaklar bankın ön tahtasının önünden sarkar. 1 px dış çizgi, ışık sol üst.
+ */
+function seatedLegs(g: CanvasRenderingContext2D) {
+  const y0 = OP_BUST_H,
+    H = OP_SEAT_H - y0,
+    W = HERO_W,
+    cell: (string | null)[] = new Array(W * H).fill(null);
+  const set = (x: number, y: number, col: string) => {
+    if (x >= 0 && x < W && y >= y0 && y < OP_SEAT_H) cell[(y - y0) * W + x] = col;
+  };
+  const rect = (col: string, x: number, y: number, w: number, h: number) => {
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) set(xx, yy, col);
+  };
+  // ceket eteği gölgesi + kucak
+  rect(OUT, 9, 72, 46, 1);
+  rect(JEANS[1], 10, 73, 44, 4);
+  rect(JEANS[2], 10, 73, 21, 1);
+  rect(JEANS[2], 34, 73, 16, 1);
+  rect(JEANS[0], 48, 74, 6, 3);
+  rect(OUT, 32, 74, 1, 3); // dizler arası
+  for (const [a, b] of [
+    [15, 26],
+    [38, 49],
+  ]) {
+    // baldır
+    rect(JEANS[1], a, 77, b - a + 1, 8);
+    rect(JEANS[2], a, 77, 2, 8);
+    rect(JEANS[0], b - 2, 77, 3, 8);
+    // kürk yaka
+    rect(FUR[1], a - 1, 85, b - a + 3, 1);
+    rect(FUR[0], a - 1, 86, b - a + 3, 1);
+    rect(FUR[1], a, 86, 2, 1);
+    // bot (burun dışa doğru 1 px taşar) + taban
+    const toe = a < 32 ? a - 2 : a - 1;
+    rect(BOOT[1], a - 1, 87, b - a + 3, 3);
+    rect(BOOT[1], toe, 89, b - a + 4, 1);
+    rect(BOOT[2], a, 87, 2, 2);
+    rect(BOOT[0], b, 87, 2, 3);
+    rect(SOLE, toe, 90, b - a + 4, 1);
+  }
+  // dış çizgi: boş hücrenin dolu komşusu varsa (büstün alt kenarı hariç)
+  const at = (x: number, y: number) =>
+    x >= 0 && x < W && y >= y0 && y < OP_SEAT_H ? cell[(y - y0) * W + x] : null;
+  for (let y = y0; y < OP_SEAT_H; y++)
+    for (let x = 0; x < W; x++)
+      if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) {
+        g.fillStyle = OUT;
+        g.fillRect(x, y, 1, 1);
+      }
+  for (let y = y0; y < OP_SEAT_H; y++)
+    for (let x = 0; x < W; x++) {
+      const col = at(x, y);
+      if (!col) continue;
+      g.fillStyle = col;
+      g.fillRect(x, y, 1, 1);
+    }
+}
+
+/** Açılış: bankta oturan kulaklıklı Pınar (64×OP_SEAT_H), elinde latte (sip/level ile içme kareleri), t ile solgunlaşır. */
 export function openingPinar(t: number, opt: PinarOpt = {}) {
-  return muteCanvas(heroBust('pinar', { look: 'headphones', ...opt }).canvas, t);
+  const { c, g } = canvas(HERO_W, OP_SEAT_H);
+  g.drawImage(heroBust('pinar', { look: 'headphones', ...opt }).canvas, 0, 0);
+  seatedLegs(g);
+  return muteCanvas(c, t);
 }
 
 /** OF!İŞ pixel logosu (72×38): 4× harf, 1 px dış çizgi, 3 px koyu gölge, her harf pikselinin üst satırı ışık. */
