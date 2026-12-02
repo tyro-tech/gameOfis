@@ -5,6 +5,7 @@
   "seals": ["boss", "seri", "evo", "final", "ot"],
   "text": {
     "t_mesai.t": "{n} kez 18:00'e ulaş",
+    "t_mesai.t1": "18:00'e ulaş",
     "t_kosu.t": "Tek mesaide {n} etkisiz",
     "t_multitask.t": "Tek mesaide {n} silah taşı",
     "m_latte.t": "Ice Latte ile toplam {n} etkisiz",

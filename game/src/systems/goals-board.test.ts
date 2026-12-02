@@ -123,7 +123,25 @@ describe('R16 hedef listesi (goals.json)', () => {
       if (!t) continue;
       expect(goalTitle(g)).not.toContain('{n}');
       if (g.cat !== 'persona' && needOf(g) > 1) expect(t, g.id).toContain('{n}');
+      // eşik 1: "{n}" metni tekil anahtara düşer, "1 kez …" görünmez
+      if (needOf(g) === 1 && t.includes('{n}')) {
+        expect(F3_GOALS.text?.[`${g.id}.t1`], g.id).toBeTruthy();
+        expect(goalTitle(g), g.id).not.toMatch(/^1 /);
+      }
     }
+  });
+  it('eşik 1 iken tekil metin (t1); eşik büyüyünce {n}li metne döner', () => {
+    const m = G.find((g) => g.id === 't_mesai')!;
+    const d: GoalsData = {
+      ...F3_GOALS,
+      text: { 't_mesai.t': '{n} kez 18:00e ulaş', 't_mesai.t1': '18:00e ulaş' },
+    };
+    expect(goalTitle({ ...m, need: 1 }, undefined, d)).toBe('18:00e ulaş');
+    expect(goalTitle({ ...m, need: 3 }, undefined, d)).toBe('3 kez 18:00e ulaş');
+    // t1 yoksa eski davranış
+    expect(goalTitle({ ...m, need: 1 }, undefined, { ...d, text: { 't_mesai.t': '{n} kez X' } })).toBe(
+      '1 kez X',
+    );
   });
   it('nötr yer tutucular ve onaylı adlar UX sınırlarında', () => {
     const d: GoalsData = { ...F3_GOALS, text: { 'seal.boss': 'Z' } };
