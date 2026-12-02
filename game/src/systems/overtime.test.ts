@@ -17,6 +17,7 @@ import {
   otLines,
   otScore,
   otUnlocked,
+  stayOk,
   payOt,
   recordOt,
   rushSpd,
@@ -60,6 +61,26 @@ describe('kilit (ölçüt 1)', () => {
   });
   it('bayrak tek başına yeter (eski kayıt friWins olmadan)', () => {
     expect(otUnlocked(sv({ ot: { open: true } as SaveData['ot'] }), LOCK)).toBe(true);
+  });
+});
+
+describe('"Kal?" kartı (Cenk 2026-12-02: her kazanılan günde)', () => {
+  const day = { win: true, finale: false, gmStory: false, tutorial: false, inOt: false };
+  const LOCK = { openForAll: false };
+  it('openForAll açıkken temiz kayıtta (Cuma kazanılmadan) kazanılan gün sonunda çıkar', () => {
+    expect(stayOk(day, sv())).toBe(true);
+  });
+  it('kayıp, final, GM hikâyesi, eğitim, zaten fazla mesai, Vaka (daily): çıkmaz', () => {
+    for (const k of ['finale', 'gmStory', 'tutorial', 'inOt', 'daily'] as const)
+      expect(stayOk({ ...day, [k]: true }, sv()), k).toBe(false);
+    expect(stayOk({ ...day, win: false }, sv())).toBe(false);
+  });
+  it('bayrak kapalıyken eski davranış: Cuma kilidi açılana dek yok', () => {
+    const s = sv();
+    expect(stayOk(day, s, LOCK)).toBe(false);
+    s.friWins = 1;
+    markOtUnlock(s);
+    expect(stayOk(day, s, LOCK)).toBe(true);
   });
 });
 

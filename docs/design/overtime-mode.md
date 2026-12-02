@@ -79,10 +79,11 @@ Kart 0,5 sn giriş kilidi (yanlış dokunma), sonraki saatin ilk 3 sn'si doğuş
 
 ## 6. Giriş yolları ve kilit
 
-- **Kilit:** 1. haftanın Cuma'sı kazanılınca açılır (kayıtta bayrak). Kilitliyken başlıkta düğme görünmez (menü kalabalığı yok).
-- **Başlıktan doğrudan:** açık bir persona seçilir; Özlük Hakları (`upg.json`) uygulanır; kariyer unvanı etkisi yok. Başlangıç paketi: arka arkaya 3 terfi kartı (Lv 1'in yavaş açılışını atlar). Gün kuralı, gündem, olay yok.
-- **"Kal" (18:00 kazanılınca):** gün önce **kazanılmış sayılır ve primi ödenir**, sonra soru kartı: "Kal / Eve git". Kal → aynı build, aynı can, saat 1 başlar. Fazla mesaide ölmek günü geri almaz.
-  - "Kal" kartı çıkmaz: 3. hafta Cuma finali, hikâyedeki fazla mesai anı (GM çıkmadı → karanlık; o an modun ilk tanıtımı olarak kalır), kilit açık değilse.
+- **Kilit yok (Cenk 2026-12-02):** mod herkese baştan açık (`overtime.json` `openForAll: true`). Bayrak `false` olursa eski kilit döner: 1. haftanın Cuma'sı kazanılınca açılır (kayıtta `ot.open`).
+- **Başlıktan (mod seçici):** başlıkta Kısa / Tam / Fazla Mesai seçilir; Fazla Mesai seçilince başlat düğmesi "FAZLA MESAİYE BAŞLA" olur. Açık bir persona; Özlük Hakları (`upg.json`) uygulanır; kariyer unvanı etkisi yok. Başlangıç paketi: arka arkaya 3 terfi kartı (Lv 1'in yavaş açılışını atlar). Gün kuralı, gündem, olay yok.
+  - **12+ uyarı kartı yalnız ilk girişte** (onaylanınca kayda `ot.warned`); sonraki girişler doğrudan başlar.
+- **"Kal?" (18:00, her kazanılan günde):** gün önce **kazanılmış sayılır ve primi ödenir**, sonra soru kartı: "Kal / Eve git". Kal → aynı build, aynı can, saat 1 başlar. Fazla mesaide ölmek günü geri almaz. Kural tek yerde: `systems/overtime.ts` `stayOk`.
+  - "Kal?" kartı çıkmaz: kaybedilen gün, eğitim/yolculuk günü, 3. hafta Cuma finali, hikâyedeki fazla mesai anı (GM çıkmadı → karanlık; o an modun ilk tanıtımı olarak kalır), Vaka (R21, `daily`), `openForAll: false` iken kilit açık değilse.
 - **Ses/menü:** mod seçimi ve süre etiketi UX'in (başlık düğmesinde süre: "≈ 10 dk" / "≈ 15 dk").
 
 ## 7. Ana oyunla ilişki

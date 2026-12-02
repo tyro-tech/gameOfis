@@ -1,7 +1,7 @@
 {
   "_": "Fazla Mesai modu (docs/design/overtime-mode.md). tune: sayılar (Game Designer), lines: ekip onaylı metinler (docs/production/approvals/2026-12-01-overtime-tone.md §1–3 ve §4 FM3, CEO ikinci göz 2026-12-01/02). Ad/düğme anahtarlarında yalnız seçilen ilk satır. ot.dawn.badge = [ad, satır]; ot.sicil.line = Sicil etiketi (değer kodda saat · persona); ot.murat.whisper {HITAP} ile (Murat Bey fazla mesaide yok: henüz bağlı değil). approved:false iken oyunda yalnız nötr sistem metni çıkar.",
   "approved": true,
-  "_openForAll": "Cenk 2026-12-02 (T13 mod seçici): Fazla Mesai herkese baştan açık, kilit yok. false olursa eski kilit döner (1. hafta Cuma kazancı). Gün sonu \"Kal?\" kartı bundan bağımsız, hâlâ Cuma kilidine bağlı (ot.open).",
+  "_openForAll": "Cenk 2026-12-02 (T13 mod seçici): Fazla Mesai herkese baştan açık, kilit yok. false olursa eski kilit döner (1. hafta Cuma kazancı). Gün sonu \"Kal?\" kartı da buna bağlı: true iken her kazanılan günde (eğitim, final, Vaka hariç), false iken yine Cuma kilidi.",
   "openForAll": true,
   "tune": {
     "hours": 6,

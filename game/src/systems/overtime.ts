@@ -118,10 +118,26 @@ export const otOf = (sv: SaveData): OtSave => (sv.ot = { ...emptyOt(), ...(sv.ot
 /**
  * Başlıkta Fazla Mesai seçilebilir mi. Cenk 2026-12-02: herkese baştan açık (`overtime.json` `openForAll`); bayrak
  * kapalıysa eski kilit: kayıtta bayrak ya da en az bir Cuma kazanılmış (1. hafta Cuma'sı ilk Cuma'dır).
- * Gün sonu "Kal?" kartı bundan bağımsız: `ot.open` (Cuma kilidi) ister (overtime-fx.ts stayOffer).
+ * Gün sonu "Kal?" kartı da aynı kapıyı kullanır (`stayOk`).
  */
 export const otUnlocked = (sv: SaveData, data: { openForAll?: boolean } = OT) =>
   !!data.openForAll || !!sv.ot?.open || (sv.friWins ?? 0) >= 1;
+/**
+ * Gün sonu "Kal?" kartı çıkar mı (saf; overtime-fx.ts stayOffer sahneden doldurur). Cenk 2026-12-02: `openForAll`
+ * açıkken her kazanılan günde; kapalıyken eski kilit (Cuma kazancı, `otUnlocked`). Hiçbir zaman: kaybedilen gün,
+ * 3. hafta finali, hikâyedeki GM fazla mesaisi, eğitim/yolculuk, zaten fazla mesaide, Vaka (R21 `daily`).
+ */
+export interface StayCtx {
+  win: boolean;
+  finale: boolean;
+  gmStory: boolean;
+  tutorial: boolean;
+  inOt: boolean;
+  /** Vaka (günlük meydan okuma, R21): o kol GameScene'e `daily` alanını ekleyince stayOffer bunu doldurur */
+  daily?: boolean;
+}
+export const stayOk = (c: StayCtx, sv: SaveData, data: { openForAll?: boolean } = OT) =>
+  c.win && !c.finale && !c.gmStory && !c.tutorial && !c.inOt && !c.daily && otUnlocked(sv, data);
 /** Başlıktan girişte 12+ uyarı kartı gerekir mi: yalnız ilk giriş (onaylanana kadar). */
 export const needsOtWarning = (sv: SaveData) => !sv.ot?.warned;
 /** 12+ uyarısı onaylandı (kart "Başla"). */

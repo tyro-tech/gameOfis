@@ -1508,6 +1508,10 @@ try {
     // kart anında kontrol: sessiz modda kart 300 ms'de kapanıp akşam sahnesi açıldığı için sabit beklemeyle ölçmek
     // aralıklı başarısız oluyordu (yük altında 150 ms aşılıyor)
     G.events.once('shiftend', () => (cardFirst = !g.scene.isActive('Cut')));
+    G.events.once('otAsk', () => {
+      r.ask = 1;
+      G.dayDone();
+    }); // "Kal?" kartı her kazanılan günde: Eve git
     G.end(true);
     await wait(150);
     r.shiftEndCard = cardFirst === true && g.scene.getScene('UI').shiftEnds === 1; // önce mesai sonu kartı
@@ -1540,8 +1544,12 @@ try {
     'gün içi ara sahne dünyayı durdurur, bitince olay çalışır (Murat Bey)',
   );
   ok(
-    flow.shiftEndCard && flow.evening === 4 && !flow.overBeforeEvening && flow.overAfterEvening,
-    'kazanınca önce MESAİ BİTTİ kartı, sonra 4 panellik akşam kapanışı (twist dahil), sonra mesai sonu',
+    flow.shiftEndCard &&
+      flow.ask === 1 &&
+      flow.evening === 4 &&
+      !flow.overBeforeEvening &&
+      flow.overAfterEvening,
+    'kazanınca önce MESAİ BİTTİ kartı, "Kal?" (Eve git), sonra 4 panellik akşam kapanışı (twist dahil), mesai sonu',
   );
 
   ok(
@@ -2226,6 +2234,7 @@ try {
     G.kill(b);
     let over = null;
     G.events.on('over', (m) => (over = m));
+    G.events.once('otAsk', () => G.dayDone()); // "Kal?" → Eve git
     G.end(true);
     for (let i = 0; i < 40 && !over; i++) {
       const C = g.scene.getScene('Cut');

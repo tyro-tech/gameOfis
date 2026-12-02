@@ -5,7 +5,7 @@
 //   ana oyuna güç taşınmaz.
 // - Başlık mod seçicisi (T13, Cenk 2026-12-02): Fazla Mesai herkese açık; seçilince başlat düğmesi kırmızı "FAZLA
 //   MESAİYE BAŞLA" olur, tempo (of_quick) değişmez; 12+ uyarı kartı yalnız ilk girişte.
-// - Kal? kartı: temiz kayıtta (Cuma kazanılmadan) kazanılan gün sonrası yok.
+// - Kal? kartı (Cenk 2026-12-02): temiz kayıtta da her kazanılan gün sonrası çıkar; eğitim gününde çıkmaz.
 // - "Kal": gün kazanılmış ve primi ödenmişken fazla mesai; ölüm günü geri almaz, prim yarı.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
@@ -162,25 +162,36 @@ try {
   await pg.waitForFunction(() => window.__ofis.scene.isActive('Game'), null, { timeout: 10000 });
   ok(!second, 'ikinci girişte 12+ kartı yok, doğrudan Fazla Mesai');
 
-  // --- Kal? kartı: Cuma kazanılmadan yok (başlık kilidinden bağımsız) ---
-  await fresh();
-  await pg.evaluate(() =>
-    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 5, manual: true }),
-  );
-  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
-  const lk = await pg.evaluate(async () => {
-    const G = window.__ofis.scene.getScene('Game');
-    let ask = 0,
-      over = 0;
-    G.events.on('otAsk', () => ask++);
-    G.events.on('over', () => over++);
-    G.end(true);
-    for (let i = 0; i < 40 && !over; i++) await new Promise((r) => setTimeout(r, 50));
-    return { ask, over, open: JSON.parse(localStorage.getItem('of_save_phaser_v1')).ot?.open ?? false };
-  });
+  // --- Kal? kartı: openForAll iken temiz kayıtta da çıkar (Cuma beklemez); eğitim gününde çıkmaz ---
+  const askOn = async (data) => {
+    await fresh();
+    await pg.evaluate((data) => window.__ofis.scene.getScene('Title').scene.start('Game', data), data);
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    return pg.evaluate(async () => {
+      const G = window.__ofis.scene.getScene('Game');
+      let ask = 0,
+        over = 0;
+      G.events.on('otAsk', () => ask++);
+      G.events.on('over', () => over++);
+      G.end(true);
+      // kart ya da akşam akışı: biri gelene dek (yükte oyun saati yavaş akar; koşul + üst sınır)
+      for (let i = 0; i < 400 && !ask && !over; i++) {
+        const g = window.__ofis;
+        if (g.scene.isActive('Cut')) g.scene.getScene('Cut').end();
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return { ask, over, open: JSON.parse(localStorage.getItem('of_save_phaser_v1')).ot?.open ?? false };
+    });
+  };
+  const lk = await askOn({ persona: 'pinar', seed: 5, manual: true });
   ok(
-    lk.ask === 0 && lk.over === 1 && !lk.open,
-    `Cuma kazanılmadan "Kal?" kartı yok, akşam akışı sürer (${JSON.stringify(lk)})`,
+    lk.ask === 1 && lk.over === 0 && !lk.open,
+    `Cuma kazanılmadan da "Kal?" kartı çıktı (${JSON.stringify(lk)})`,
+  );
+  const tu = await askOn({ persona: 'pinar', seed: 5, manual: true, tutorial: true });
+  ok(
+    tu.ask === 0 && tu.over === 1,
+    `eğitim gününde "Kal?" kartı yok, akşam akışı sürer (${JSON.stringify(tu)})`,
   );
 
   // --- "Kal" (ölçüt 9, 10): Cuma kazancı kilidi açar, kart çıkar; fazla mesaide ölüm günü geri almaz ---
@@ -222,7 +233,7 @@ try {
   });
   ok(
     st.ask === 1 && st.open === true,
-    `Cuma kazancı kilidi açtı, "Kal?" kartı çıktı (${JSON.stringify(st)})`,
+    `Cuma kazancı kilidi yazdı, "Kal?" kartı çıktı (${JSON.stringify(st)})`,
   );
   ok(st.started, '"Kal": aynı build ile fazla mesai başladı');
   ok(st.how === 'dead' && st.dayAfter === 5 && st.day === 5, 'fazla mesaide ölüm günü geri almadı (gün 5)');
@@ -258,7 +269,8 @@ try {
     const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o.text));
     if (U.intro) walk(U.intro);
     const full = texts.includes(q);
-    for (let i = 0; i < 60 && U.intro; i++) await new Promise((r) => setTimeout(r, 100));
+    // kart oyun saatiyle kapanır; yükte (load 35) 6 sn yetmedi → koşul + 30 sn üst sınır
+    for (let i = 0; i < 300 && U.intro; i++) await new Promise((r) => setTimeout(r, 100));
     return { full, closed: !U.intro };
   });
   ok(intro.full && intro.closed, `boss giriş balonu 2,6 sn'de dolu, kart kapandı (${JSON.stringify(intro)})`);
