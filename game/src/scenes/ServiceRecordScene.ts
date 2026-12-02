@@ -37,7 +37,7 @@ import {
   type GoalCtx,
   type GoalTextKey,
 } from '../systems/goals';
-import { MUTED2, catBox, chip, goalRow } from '../ui/goals-ui';
+import { MUTED2, catBox, chip, goalRow, sealBand } from '../ui/goals-ui';
 import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
 import { faz1Text } from '../systems/hints';
 import { faz3On, gradeBest, gradeMax, gradeOpen, gradeText } from '../systems/faz3';
@@ -144,6 +144,12 @@ export class ServiceRecordScene extends Phaser.Scene {
         .setAngle(-8),
     );
     y += 38;
+    // R16: kazanılan mühürler GİZLİ damgasının altında küçük damgalar
+    if (gOn) {
+      const sb = sealBand(this, sv, left + P, y, cw - P * 2);
+      sb.objs.forEach((o) => add(o));
+      if (sb.h) y += sb.h + 8;
+    }
     y +=
       txt(left + P, y, 'Kartal Yuvası · 24. kat · İnsan Kaynakları. İK her şeyi kaydeder. Sen unutsan da.', {
         fontSize: '12px',
@@ -514,7 +520,7 @@ export class ServiceRecordScene extends Phaser.Scene {
             .setOrigin(0)
             .setStrokeStyle(2, 0x1b1724),
         );
-      add(catBox(this, cat, left + P + 9, y + 9, 26));
+      add(catBox(this, cat, left + P + 7, y + 7, 30));
       txt(left + P + 46, y + 13, gt(`cat.${cat}` as GoalTextKey), { fontSize: '14px', fontStyle: '800' });
       txt(left + P + iw - 30, y + 14, `${vs.filter((v) => v.done).length}/${vs.length}`, {
         fontSize: '12px',

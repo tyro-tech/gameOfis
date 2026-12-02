@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
-import type { GoalCat, GoalDef } from '../data';
-import { goalTitle, gt, reqName, unlockName, type GoalView } from '../systems/goals';
+import { F3_GOALS, type GoalCat, type GoalDef } from '../data';
+import { goalTitle, goalsOf, gt, reqName, unlockName, type GoalView } from '../systems/goals';
+import type { SaveData } from '../systems/save';
+import { ICON_N, goalIconKey, sealKey } from './goalsArt';
 import { FONT_BODY, FONT_PIX } from './theme';
 
 /**
  * Faz 3 R16 Yıllık Hedefler ekran parçaları (docs/ux/faz3-goals-screens.md; Sicil Hedefler sekmesi, terfi kilitli
  * şeridi + baloncuk, tutanak "HEDEF TAMAM" bloğu, başlıkta Sicil rozeti). Çizim burada, karar `systems/goals.ts`'te.
- * Kategori simgeleri 8×8 pixel yer tutucu (×2, tam sayı ölçek); Artist'in 12×12 simgeleri gelince değişir.
+ * Kategori simgeleri 12×12, mühür damgaları 15×15 (`ui/goalsArt.ts`, tam sayı ölçek); ✓/kilit 8×8 glyph.
  * Metinler `gt()`: onaylı anahtar yoksa nötr yer tutucu.
  */
 export const INK = '#1b1724',
@@ -28,11 +30,6 @@ export const CAT_COL: Record<GoalCat, number> = {
   seal: 0xffa24d,
 };
 const GLYPH: Record<string, string[]> = {
-  persona: ['..####..', '..####..', '..####..', '...##...', '.######.', '########', '########', '########'],
-  trade: ['.....#..', '########', '.....#..', '........', '..#.....', '########', '..#.....', '........'],
-  upg: ['..####..', '..#..#..', '########', '#......#', '########', '#......#', '#......#', '########'],
-  contract: ['######..', '#....##.', '#.###.##', '#......#', '#.####.#', '#......#', '#.###..#', '########'],
-  seal: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '.#....#.', '........'],
   check: ['.......#', '......##', '.....##.', '#...##..', '##.##...', '.###....', '..#.....', '........'],
   lock: ['..####..', '.##..##.', '.#....#.', '########', '###..###', '###..###', '########', '########'],
 };
@@ -47,23 +44,65 @@ export function glyph(scene: Phaser.Scene, name: string, cx: number, cy: number,
   });
   return g;
 }
-/** kategori kutusu: renkli kare + simge (Tadil B: "A/B" yazısı) */
+/** kategori kutusu: renkli kare + 12×12 pixel simge (tam sayı ölçek; 30–34 px kutuda ×2) */
 export function catBox(scene: Phaser.Scene, cat: GoalCat, x: number, y: number, size: number) {
-  const c = scene.add.container(x, y);
+  const c = scene.add.container(x, y),
+    s = Math.max(1, Math.floor((size - 4) / ICON_N));
   c.add(scene.add.rectangle(0, 0, size, size, CAT_COL[cat]).setOrigin(0).setStrokeStyle(1, 0x1b1724, 0.6));
-  if (cat === 'mod')
-    c.add(
-      scene.add
-        .text(size / 2, size / 2, 'A/B', {
-          fontFamily: FONT_BODY,
-          fontSize: '11px',
-          fontStyle: '900',
-          color: INK,
-        })
-        .setOrigin(0.5),
-    );
-  else c.add(glyph(scene, cat, size / 2, size / 2, 0x1b1724, size >= 24 ? 2 : 1));
+  c.add(
+    scene.add
+      .image(
+        Math.round((size - ICON_N * s) / 2),
+        Math.round((size - ICON_N * s) / 2),
+        goalIconKey(scene, cat),
+      )
+      .setOrigin(0)
+      .setScale(s),
+  );
   return c;
+}
+/** mühür damgası (15×15 kırmızı mürekkep, merkez kökenli, ×`s`) */
+export const sealImage = (scene: Phaser.Scene, id: string, x: number, y: number, s = 2) =>
+  scene.add.image(x, y, sealKey(scene, id)).setScale(s);
+/** biten mühür hedefinin damgası (yoksa null) */
+const sealOf = (def: GoalDef) => (def.cat === 'seal' ? (def.unlock.seal ?? null) : null);
+
+/**
+ * Sicil Karne başlığı: kazanılan mühürler küçük damgalar olarak (×2, 30 px) yan yana, altında mühür adı (kırmızı,
+ * büyük harf; `goals.json` text `seal.<id>`, onaylı ad yoksa yalnız damga). Hiç mühür yoksa çizmez (h 0).
+ */
+export function sealBand(scene: Phaser.Scene, sv: Pick<SaveData, 'goals'>, x: number, y: number, w: number) {
+  const gs = goalsOf(sv),
+    done = new Set(gs?.done ?? []),
+    ids = F3_GOALS.seals.filter((id) => F3_GOALS.goals.some((g) => g.unlock.seal === id && done.has(g.id))),
+    objs: Phaser.GameObjects.GameObject[] = [];
+  if (!ids.length) return { objs, h: 0 };
+  const slot = Math.floor(w / F3_GOALS.seals.length);
+  let h = 0;
+  ids.forEach((id, i) => {
+    const cx = x + slot * i + slot / 2,
+      dy = i % 2 ? 2 : 0; // elle basılmış: hafif kaçık
+    objs.push(sealImage(scene, id, Math.round(cx), y + 15 + dy));
+    const name = F3_GOALS.text?.[`seal.${id}`];
+    let th = 0;
+    if (typeof name === 'string' && name.trim()) {
+      const t = scene.add
+        .text(Math.round(cx), y + 34 + dy, name.toLocaleUpperCase('tr'), {
+          fontFamily: FONT_BODY,
+          fontSize: '10px',
+          fontStyle: '900',
+          color: '#d63a52',
+          align: 'center',
+          wordWrap: { width: slot - 6 },
+          maxLines: 2,
+        })
+        .setOrigin(0.5, 0);
+      objs.push(t);
+      th = t.height + 4;
+    }
+    h = Math.max(h, 34 + dy + th);
+  });
+  return { objs, h };
 }
 /** 2 px kesik çerçeve (kilitli satır, kilitli şerit) */
 export function dash2(
@@ -151,7 +190,9 @@ export function goalRow(
     );
   // sol kutu: kategori / ✓ / kilit
   const by = y + Math.round((h - box) / 2);
-  if (v.done) {
+  const seal = v.done ? sealOf(v.def) : null;
+  if (seal) objs.push(sealImage(scene, seal, x + 8 + box / 2, by + box / 2));
+  else if (v.done) {
     objs.push(scene.add.rectangle(x + 8, by, box, box, 0x1f8a4c).setOrigin(0));
     objs.push(glyph(scene, 'check', x + 8 + box / 2, by + box / 2, 0xffffff));
   } else if (v.locked) {
@@ -351,7 +392,7 @@ export function tipBalloon(
 
 /**
  * Tutanak "HEDEF TAMAM" satırı (UX §3): açık yeşil zemin, sol 4 px yeşil şerit, 30 px ✓ kutusu (damga animasyonu için
- * `check` ayrı container, merkez kökenli), hedef adı 14/800, "Açıldı: <ad>" 12/600 yeşil.
+ * `check` ayrı container, merkez kökenli; mühür hedefinde kırmızı damga), hedef adı 14/800, "Açıldı: <ad>" 12/600 yeşil.
  */
 export function doneRow(scene: Phaser.Scene, x: number, y: number, w: number, def: GoalDef) {
   const tx = x + 8 + 30 + 10,
@@ -373,7 +414,10 @@ export function doneRow(scene: Phaser.Scene, x: number, y: number, w: number, de
   });
   const h = Math.max(44, sub.y + sub.height + 6 - y);
   const check = scene.add.container(x + 8 + 15, y + h / 2);
-  check.add([scene.add.rectangle(0, 0, 30, 30, 0x1f8a4c), glyph(scene, 'check', 0, 0, 0xffffff)]);
+  // mühür hedefi: ✓ yerine kırmızı damga basılır (aynı animasyon)
+  const seal = sealOf(def);
+  if (seal) check.add(sealImage(scene, seal, 0, 0));
+  else check.add([scene.add.rectangle(0, 0, 30, 30, 0x1f8a4c), glyph(scene, 'check', 0, 0, 0xffffff)]);
   const objs: Phaser.GameObjects.GameObject[] = [
     scene.add.rectangle(x, y, w, h, OK_BG).setOrigin(0),
     scene.add.rectangle(x, y, 4, h, 0x1f8a4c).setOrigin(0),

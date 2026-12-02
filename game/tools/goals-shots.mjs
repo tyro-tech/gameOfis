@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Faz 3 R16 Yıllık Hedefler önizleme kareleri (docs/ux/faz3-goals-screens.md): Sicil Karne + Hedefler (kapalı, akordeon
-// açık), terfi kilitli B şeridi + baloncuk, tutanak "HEDEF TAMAM", başlıkta Sicil rozeti, Özlük kilitli kalemler.
+// açık), terfi kilitli B şeridi + baloncuk, tutanak "HEDEF TAMAM", başlıkta Sicil rozeti, Özlük kilitli kalemler,
+// Karne başlığında kazanılan mühür damgaları + Mühür akordeonu.
 // Telefon 402×874 (DPR 2). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Madde onaysızken
 // `?f3=goals` kancasıyla. Kullanım: node game/tools/goals-shots.mjs [çıktı klasörü]
 import { spawn } from 'node:child_process';
@@ -150,6 +151,26 @@ try {
   });
   await wait(1400);
   await shot('8-tutanak-hedef-tamam');
+
+  // Mühür: 3 mühür kazanılmış kayıt → Karne başlığında damgalar, Hedefler'de Mühür akordeonu (biten satırda damga)
+  await pg.evaluate((sv) => {
+    sv.goals = { ...sv.goals, done: [...sv.goals.done, 'c_boss', 'c_seri', 'c_final'], seen: [] };
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+  }, SAVE);
+  await pg.reload();
+  await active('Title');
+  await pg.evaluate(() => window.__ofis.scene.getScene('Title').scene.start('Sicil'));
+  await active('Sicil');
+  await wait(500);
+  await shot('9-sicil-karne-muhur');
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Sicil').scene.restart({ tab: 'goals', open: 'seal', fresh: [] }),
+  );
+  await wait(500);
+  await pg.mouse.move(201, 500);
+  await pg.mouse.wheel(0, 2000);
+  await wait(400);
+  await shot('10-sicil-hedefler-muhur');
 } finally {
   await b.close();
   server.kill();
