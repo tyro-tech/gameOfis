@@ -4,7 +4,7 @@ vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
 
 import { F3_TADIL, FAZ2, PERKS, WD } from '../data';
 import type { GameScene } from '../scenes/GameScene';
-import { f3Gates, f3Loadout } from './faz3-items';
+import { F3_ITEMS, f3Gates, f3Loadout } from './faz3-items';
 import { pendingMod, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
 import { WEAPONS, modFx, weaponFn } from './weapons';
@@ -100,21 +100,27 @@ describe('R18 Tadil verisi (wd.json)', () => {
       for (const br of ['a', 'b'] as const)
         expect(perkNames.has(WD[id].mods![br].name!), id + br).toBe(false);
   });
-  it('dilim 1 izin listesinde; kapı kapalıyken Tadil gelmez, ?f3=tadil ile sv3 Kartvizit/Legacy teklif edilir', () => {
-    expect(F3_TADIL.approved).toBe(false);
+  it('dilim 1 izin listesinde; kapı kapalıyken Tadil gelmez, açıkken (sevkiyat) ya da ?f3=tadil ile sv3 Kartvizit/Legacy teklif edilir', () => {
+    // R18 açıldı (Cenk onayı 2026-12-02); kapalı hâl test içinde kapatılarak sınanır
+    expect(F3_TADIL.approved).toBe(true);
     expect(F3_TADIL.weapons).toEqual(expect.arrayContaining(['kartvizit', 'legacy']));
+    const shut = { ...F3_ITEMS, tadil: { approved: false } };
     for (const id of ['kartvizit', 'legacy']) {
       const l: Loadout = { w: { [id]: FAZ2.mod.lv }, pas: {}, mod: {}, modOff: {} };
-      expect(pendingMod({ ...l, ...f3Loadout(f3Gates('')) }), id).toBeNull();
+      expect(pendingMod({ ...l, ...f3Loadout(f3Gates('', shut)) }), id).toBeNull();
       expect(pendingMod(l), id).toBeNull(); // izin listesi verilmeyen çağıran = pilot
-      const on = { ...l, ...f3Loadout(f3Gates('?f3=tadil')) };
-      expect(pendingMod(on), id).toBe(id);
-      expect(
-        rollOptions(on, new Rng(3), new Set(Object.keys(WD)), 'ibo', { faz2: true }).slice(0, 2),
-      ).toEqual([
-        { kind: 'mod', id, br: 'a' },
-        { kind: 'mod', id, br: 'b' },
-      ]);
+      for (const on of [
+        { ...l, ...f3Loadout(f3Gates('')) },
+        { ...l, ...f3Loadout(f3Gates('?f3=tadil', shut)) },
+      ]) {
+        expect(pendingMod(on), id).toBe(id);
+        expect(
+          rollOptions(on, new Rng(3), new Set(Object.keys(WD)), 'ibo', { faz2: true }).slice(0, 2),
+        ).toEqual([
+          { kind: 'mod', id, br: 'a' },
+          { kind: 'mod', id, br: 'b' },
+        ]);
+      }
     }
   });
 });
