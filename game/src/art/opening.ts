@@ -147,10 +147,11 @@ export const OP_FIG_W = 56,
   OP_FIG_H = 123,
   OP_SEAT = 74;
 /**
- * Kart okuyucu: Kartal Yuvası lobisinin önündeki turnikelerden ilki (sprite boyutu; kafa üstte `OP_RD.head` satır).
- * Telefonda rahat hedef olsun diye bir tık abartılı: kapıdan kısa, yandaki turnikelerden iri.
+ * Kart okuyucu: parkın plaza girişi tarafında, bankın sağında yolun bittiği yerde okuyuculu turnike (sprite boyutu;
+ * okuyucu kafası üstte `OP_RD.head` satır). Önde durur ve telefonda ilk bakışta hedef olsun diye iri: kafası
+ * oturan Pınar'ın göğüs hizasında. Arkada, Kartal Yuvası'nın kapısı önünde sade turnikeler aynı sırayı tamamlar.
  */
-export const OP_RD = { w: 14, h: 16, head: 7 } as const;
+export const OP_RD = { w: 16, h: 40, head: 10 } as const;
 /** ana kulenin lobi (zemin kat) yüksekliği */
 export const OP_LOBBY = 20;
 /** şimşek flaşı (tek kare, tam ekran) */
@@ -179,7 +180,7 @@ export interface OpeningLayout {
   seatY: number;
   bench: { x0: number; x1: number };
   feetY: number;
-  /** kart okuyucu: plaza girişindeki turnike, sprite sol üstü (boyut `OP_RD`); turnike kaldırıma basar */
+  /** kart okuyucu: bankın sağındaki turnike, sprite sol üstü (boyut `OP_RD`); tabanı ayak hizasında çime basar */
   reader: { x: number; y: number };
   /** bankın çimdeki gölgesi (kart bölgesi bunun altından başlar) */
   mat: { x: number; y: number; w: number; h: number };
@@ -210,8 +211,8 @@ export function openingLayout(width: number, height: number): OpeningLayout {
   const gy = feetY - 84;
   const ty = Math.max(6, gy - 172);
   const tower = { x0: c + 20, fx: c + 54, x1: c + 64, ty };
-  // okuyuculu turnikenin sağında iki sade turnike (LED: vitrinde yeşil, gride kırmızı)
-  const leds = [0, 1].map((i) => ({ x: c + 39 + i * 11, y: gy - 7 }));
+  // plaza kapısının önünde sade turnikeler (LED: vitrinde yeşil, gride kırmızı)
+  const leds = [c + 24, c + 44, c + 55].map((x) => ({ x, y: gy - 7 }));
   const bust = { x: c - OP_FIG_W / 2, y: feetY - (OP_FIG_H - 1) },
     colY = bust.y - 4 - 38;
   return {
@@ -231,7 +232,7 @@ export function openingLayout(width: number, height: number): OpeningLayout {
     seatY: bust.y + OP_SEAT,
     bench: { x0: c - 44, x1: c + 44 },
     feetY,
-    reader: { x: c + 21, y: gy + 2 - OP_RD.h },
+    reader: { x: c + 46, y: feetY + 1 - OP_RD.h },
     mat: { x: c - 40, y: feetY - 1, w: 92, h: 4 },
   };
 }
@@ -740,6 +741,11 @@ function street(L: OpeningLayout) {
       const cur = m.get(x, y);
       if (cur === I.wood2 || cur === I.wood1) m.px(I.wood0, x, y);
     }
+  // okuyuculu turnikenin beton zemini (bankın sağında, yolun bittiği yer)
+  const rx = L.reader.x;
+  m.rect(I.out, rx + 1, L.feetY - 1, OP_RD.w - 2, 4);
+  m.rect(I.stone2, rx + 2, L.feetY, OP_RD.w - 4, 1);
+  m.rect(I.stone1, rx + 2, L.feetY + 1, OP_RD.w - 4, 1);
   fakes(m, L);
   return m;
 }
@@ -791,7 +797,8 @@ function front(L: OpeningLayout) {
     { w, h, feetY } = L;
   const top = feetY - 8;
   for (const bx of [3, w - 19]) {
-    if (top + 12 >= h || (bx + 16 > L.bench.x0 - 2 && bx < L.bench.x1 + 2)) continue;
+    if (top + 12 >= h || (bx + 16 > L.bench.x0 - 2 && bx < Math.max(L.bench.x1, L.reader.x + OP_RD.w) + 2))
+      continue;
     for (let y = -6; y <= 4; y++)
       for (let x = -8; x <= 8; x++) {
         if (x * x + y * y * 1.8 > 64) continue;

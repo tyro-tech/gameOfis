@@ -23,6 +23,7 @@ import {
   openingLogo,
   openingPinar,
   paintMap,
+  readerArrow,
   readerSprite,
   steamFrames,
 } from '../ui/openingArt';
@@ -61,7 +62,7 @@ type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
 /**
  * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
  * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
- * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı parkın arka kenarındaki plaza girişinin turnikesine sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
+ * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı bankın sağındaki plaza girişi turnikesine sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
  * yaylanıp döner; 4 sn hareketsizlikte ipucu, 8 sn'de kendisi okunur). PC: fare sürükleme, Enter/Space.
  * Okutma anı aynı karede: turnike LED'i yeşil, kol iner, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
  * satırı → Title (yağmursuz).
@@ -195,20 +196,30 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(D.front - 0.5);
 
-    // --- okuyucu: Kartal Yuvası girişindeki turnike (parkın arka kenarı). LED bekler kırmızı, kart yaklaşınca sarı,
-    // okununca yeşil ve kol iner. Hedef okuyucu kafasının ortası ---
+    // --- okuyucu: bankın sağında, parkın plaza girişi tarafında okuyuculu turnike (arkada Kartal Yuvası'nın kapısı).
+    // LED bekler kırmızı, kart yaklaşınca sarı, okununca yeşil ve kol iner. Üstünde zıplayan yazısız ok. Hedef okuyucu
+    // kafasının ortası ---
     const { x: rx, y: ry } = L.reader;
     for (const led of ['red', 'amber', 'green'] as const) {
       const key = `op_reader_${led}`;
       if (!this.textures.exists(key)) this.textures.addCanvas(key, readerSprite(led));
     }
-    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.street + 0.5));
+    if (!this.textures.exists('op_reader_arrow')) this.textures.addCanvas('op_reader_arrow', readerArrow());
+    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.front + 0.2));
     this.reader = { x: this.X(rx + OP_RD.w / 2), y: this.Y(ry + OP_RD.head / 2) };
-    // okununca kartın durduğu yer: okuyucunun sağ altına yaslanır (Pınar'ın yüzünü örtmez), LED açıkta kalır
-    const dock = { x: this.reader.x + CARD_W * 0.15, y: this.Y(ry + OP_RD.head) + CARD_H * 0.4 };
+    const arrow = img('op_reader_arrow', rx + (OP_RD.w - 9) / 2, ry - 11, D.front + 0.25);
+    const arrowBob = this.tweens.add({
+      targets: arrow,
+      y: `+=${2 * s}`,
+      duration: 380,
+      yoyo: true,
+      repeat: -1,
+    });
+    // okununca kartın durduğu yer: okuyucu kafasının soluna yaslanır, LED ve kol açıkta kalır
+    const dock = { x: this.reader.x - (OP_RD.w * s) / 2 - CARD_W * 0.24, y: this.reader.y + CARD_H * 0.08 };
     const readerGlow = this.add
-      .ellipse(this.reader.x, this.reader.y, OP_RD.w * s * 2.2, OP_RD.head * s * 3, 0xff5d73, 0.2)
-      .setDepth(D.street + 0.4);
+      .ellipse(this.reader.x, this.reader.y, OP_RD.w * s * 2.2, OP_RD.head * s * 2.8, 0xff5d73, 0.2)
+      .setDepth(D.front + 0.15);
     const glowPulse = this.tweens.add({
       targets: readerGlow,
       alpha: 0.04,
@@ -374,6 +385,8 @@ export class CoverScene extends Phaser.Scene {
       this.st = 'mask';
       reader.setTexture('op_reader_green');
       readerGlow.setFillStyle(0x5be0a3, 0.4).setAlpha(1);
+      arrowBob.stop();
+      arrow.setVisible(false);
       Haptic.heavy();
       Audio.sfx('pick');
       prompt.setText('ONAYLANDI').setColor(COL.mint).setAlpha(1);

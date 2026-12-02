@@ -5,6 +5,7 @@ import {
   BOLT_W,
   OP_COL,
   OP_FIG_H,
+  OP_FIG_W,
   OP_LAYERS,
   OP_RD,
   OP_SEAT,
@@ -56,7 +57,7 @@ describe('açılış sahnesi', () => {
       expect(Math.max(...a[k])).toBeLessThanOrEqual(OP_ROLES.length);
     }
   });
-  it('güvenli kolon ortada ve ekranda; Pınar bankta oturur, okuyucu plaza girişindeki turnike; gök tam dolu', () => {
+  it('güvenli kolon ortada ve ekranda; Pınar bankta oturur, okuyucu bankın sağındaki turnike; gök tam dolu', () => {
     for (const [w, h] of SIZES) {
       const L = openingLayout(w, h);
       expect(L.w).toBeGreaterThanOrEqual(OP_MIN_W);
@@ -70,11 +71,9 @@ describe('açılış sahnesi', () => {
       expect(L.logo.y + L.logo.h).toBeLessThan(L.bust.y);
       expect(L.mat.y).toBeLessThanOrEqual(L.feetY);
       expect(L.mat.y + L.mat.h).toBeLessThan(L.h);
-      // okuyucu: plaza girişinin turnikesi; kaldırıma basar, bankın arkalığının üstünde, Pınar'a değmez, ekranda
-      expect(L.reader.y + OP_RD.h - 1).toBe(L.gy + 1);
-      expect(L.reader.y + OP_RD.h).toBeLessThan(L.seatY - 32);
-      expect(L.reader.x).toBeGreaterThan(L.c + 14);
-      expect(L.reader.x).toBeGreaterThanOrEqual(L.tower.x0);
+      // okuyucu: bankın sağında turnike; tabanı ayak hizasında, Pınar'a değmez, ekranda
+      expect(L.reader.y + OP_RD.h - 1).toBe(L.feetY);
+      expect(L.reader.x).toBeGreaterThan(L.bust.x + OP_FIG_W);
       expect(L.reader.x + OP_RD.w).toBeLessThanOrEqual(L.w - 2);
       const sky = drawOpening(L).sky;
       for (let y = 0; y < L.gy; y++) expect(sky[y * L.w], `${w}×${h} y${y}`).toBeGreaterThan(0);
