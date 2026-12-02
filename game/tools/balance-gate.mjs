@@ -28,7 +28,7 @@ const BAL = JSON.parse(readFileSync(path.join(gameDir, 'src/data/balance.json'),
 const TG = BAL.targets;
 const MODE = FULL ? TG.full : TG.quick;
 const PROF_NAME = { zayif: 'zayıf', orta: 'orta', guclu: 'güçlü' };
-const DAY_NAME = { pzt1: 'Pzt h1', cum3: 'Cum h3' };
+const DAY_NAME = { pzt1: 'Pzt h1', cum1: 'Cum h1', cum3: 'Cum h3' };
 
 // ---------- satırlar ----------
 const rows = [];
