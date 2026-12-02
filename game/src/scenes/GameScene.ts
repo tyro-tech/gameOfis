@@ -6,6 +6,7 @@ import { Audio } from '../systems/audio';
 import {
   BOSSC,
   ED,
+  F3_DARK,
   FINAL,
   PERSONA,
   PD,
@@ -163,6 +164,20 @@ import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
 import {
+  DARK_RATE0,
+  cueT,
+  darkRate,
+  levelFor,
+  lightsDay,
+  lightsGate,
+  quipLine,
+  shiftGate,
+  shiftTick,
+  shiftVal,
+  sysLine,
+  type ShiftSt,
+} from '../systems/lights';
+import {
   addRunGoals,
   goalCtxOf,
   goalKill,
@@ -211,7 +226,11 @@ const OVERTIME_HOOK = typeof location !== 'undefined' && /[?&]overtime\b/.test(l
 const EVO_SLOWMO = 0.5;
 /** Işık/karanlık katmanları (dünya derinliği): fxLayer 1e6, lash 1e6+1 → karanlık → ışıklar en üstte */
 const DARK_D = 1e6 + 1.5,
-  GLOW_D = 1e6 + 2;
+  GLOW_D = 1e6 + 2,
+  /** R22 ortam tonu: efektlerin üstünde, karanlığın altında */
+  TONE_D = 1e6 + 1.25,
+  /** R22 persona tepkisi: sistem satırından en az bu kadar sonra (sn, rt; satır önce okunsun) */
+  LIGHTS_QUIP_DELAY = 2.2;
 export const WAVE_CAP = 220,
   EN_CAP = 260;
 export interface Enemy {
@@ -224,6 +243,8 @@ export interface Enemy {
   role?: string;
   /** çizim anahtarı (rol varsa rol, yoksa ED.spr) */
   skin?: string;
+  /** R22 boss renk kayması: evre ve değiştiği an (kozmetik, `systems/lights.ts` shiftTick) */
+  cs?: ShiftSt;
   /** ofis böcekleri (systems/bugs.ts): kene yapıştı mı + oyuncuya göre konumu, yapışık süre, eskalasyon; iz; dirilme */
   latched?: boolean;
   lx?: number;
@@ -582,8 +603,22 @@ export class GameScene extends Phaser.Scene {
   /** fazla mesai karanlığı: hedef (setOvertimeDark) ve yumuşak geçişli düzey 0–1 */
   private darkOn = false;
   private darkMax = 1;
+  /** geçiş hızı (düzey / ms): bugünkü ~0,7 sn; R22 `fade` ile 2 sn (systems/lights.ts darkRate) */
+  private darkRate = DARK_RATE0;
   dark = 0;
   private darkRect?: Phaser.GameObjects.Rectangle;
+  /**
+   * R22 Işıklar kapandı (systems/lights.ts): `lightsOut` bu run'da 17:30 karartması olacak mı (kapı + gün), `lightsDone`
+   * tetiklendi mi, `darkBy` karanlığın sahibi (R22 17:30–18:00, sonra 18:00 GM anı devralır: düzey korunur, sıçrama
+   * yok). `shift` boss renk kayması alt bayrağı; `toneRect` ortam tonu örtüsü.
+   */
+  lightsOut = false;
+  lightsDone = false;
+  /** persona tepkisi: söyleneceği en erken an (rt) ve satır; boss girişi repliği önce konuşur */
+  private lightsQ: { t: number; line: string } | null = null;
+  darkBy: 'r22' | 'gm' | null = null;
+  shift = false;
+  private toneRect?: Phaser.GameObjects.Rectangle;
   /** son karenin gerçek süresi (sn); dünya donukken 0 (kozmetik efektler için) */
   private frameDt = 0;
   grid = new Map<number, Enemy[]>();
@@ -701,6 +736,17 @@ export class GameScene extends Phaser.Scene {
               open: (id) => !gates.goals || optionOpen(Save.data, { contract: id }),
             });
       this.cfx = contractFx(this.contract);
+      // R22: kapı kapalıyken ikisi de false, oyun bugünkü gibi (systems/lights.test.ts)
+      this.lightsOut =
+        lightsGate(q) &&
+        lightsDay({
+          week: Save.weekNo(),
+          dayIdx: Save.dayIdx(),
+          finale: !!Save.data.finale,
+          tutorial: this.tutorial,
+          ot: !!this.otIn,
+        });
+      this.shift = shiftGate(q);
       // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
       this.gl = null;
       this.lockedB = null;
@@ -778,6 +824,10 @@ export class GameScene extends Phaser.Scene {
       ot: null,
       dayDone: null,
       gmStory: false,
+      lightsDone: false,
+      lightsQ: null,
+      darkBy: null,
+      darkRate: DARK_RATE0,
       leaveT: 0,
       gmLeft: false,
       trail: [],
@@ -907,6 +957,7 @@ export class GameScene extends Phaser.Scene {
     this.darkOn = OVERTIME_HOOK;
     this.dark = OVERTIME_HOOK ? 1 : 0;
     this.darkRect = undefined;
+    this.toneRect = undefined;
     this.debris.clear();
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
     const olKey = heroOutline(this, P.spr, HERO_COL[this.persona] ?? '#ffd84d');
@@ -1330,7 +1381,10 @@ export class GameScene extends Phaser.Scene {
           this.overtime = 60;
           this.gmStory = true;
           this.t = Math.min(this.t, 899.4);
-          this.setOvertimeDark(true); // hikâye anı: 18:00 oldu, GM çıkmadı → ışıklar iner
+          // hikâye anı: 18:00 oldu, GM çıkmadı → ışıklar iner. R22 17:30'da indirdiyse devralır: düzey ve hız
+          // korunur (üst üste binme, sıçrama yok)
+          if (this.darkBy === 'r22') this.darkBy = 'gm';
+          else this.setOvertimeDark(true);
           this.banner('GENEL MÜDÜR HÂLÂ OFİSTE', 'Kimse çıkamaz.');
           return;
         }
@@ -1685,7 +1739,8 @@ export class GameScene extends Phaser.Scene {
     const dTo = this.darkOn ? this.darkMax : 0,
       dk = dTo - this.dark;
     if (dk)
-      this.dark = Math.abs(dk) < 0.01 ? dTo : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms / 700);
+      this.dark =
+        Math.abs(dk) < 0.01 ? dTo : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms * this.darkRate);
     this.render();
     Audio.music({
       playing: !this.over && !this.cutting && !this.paused && !this.manual,
@@ -1753,6 +1808,7 @@ export class GameScene extends Phaser.Scene {
       this.runEvent(ev);
       if (this.over) return;
     }
+    if (this.lightsOut) this.lightsStep();
     // momentum: oyuncunun üstündeki baskı → doğma hızı (eğitimde yok; `?nomom` denge karşılaştırması için kapatır)
     if (!this.tutorial && !NOMOM)
       this.mom.update(
@@ -2305,6 +2361,12 @@ export class GameScene extends Phaser.Scene {
       if (e.dead) continue;
       const bc = parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
         pu = 0.5 + 0.5 * Math.sin(this.rt * 6);
+      // R22 renk kayması (alt bayrak): can %66 / %33'te halkanın içi boss renginde dolar (0,5 sn'de)
+      if (this.shift && !e.seg) {
+        e.cs = shiftTick(e.cs, e.maxhp > 0 ? e.hp / e.maxhp : 1, this.rt);
+        const fa = shiftVal(F3_DARK.shift.fill, e.cs.k, this.rt - e.cs.t);
+        if (fa > 0.001) gl.fillStyle(bc, fa).fillEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
+      }
       gl.lineStyle(1, bc, 0.45 + 0.4 * pu);
       gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2, (7 + pu) * 2);
       gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
@@ -2483,6 +2545,7 @@ export class GameScene extends Phaser.Scene {
         .setAlpha(0.62 * d)
         .setVisible(true);
     } else this.darkRect?.setVisible(false);
+    this.drawTone();
     this.office?.setNight(d > 0.3 ? { depth: GLOW_D } : null);
     gp.begin();
     // kahraman: sıcak ışık havuzu
@@ -2550,12 +2613,79 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
+   * R22 ortam tonu (renk kayması alt bayrağı): en ileri evredeki canlı boss'un rengi, dünya görüş alanında düşük
+   * alfalı örtü (karanlığın altında, ışıkların altında). Evre yoksa gizli; bayrak kapalıyken hiç yaratılmaz.
+   */
+  private drawTone() {
+    let best: Enemy | null = null,
+      a = 0;
+    if (this.shift)
+      for (const e of this.bosses) {
+        if (e.dead || e.seg || !e.cs || e.cs.k < 1) continue;
+        const v = shiftVal(F3_DARK.shift.tone, e.cs.k, this.rt - e.cs.t);
+        if (v > a) {
+          a = v;
+          best = e;
+        }
+      }
+    if (!best || a < 0.002) {
+      this.toneRect?.setVisible(false);
+      return;
+    }
+    const wv = this.cameras.main.worldView,
+      c = parseInt((BOSSC[best.type] ?? '#ff5d73').slice(1), 16);
+    this.toneRect ??= this.add.rectangle(0, 0, 1, 1, c).setOrigin(0).setDepth(TONE_D);
+    this.toneRect
+      .setFillStyle(c)
+      .setPosition(wv.x - 64, wv.y - 64)
+      .setScale(wv.width + 128, wv.height + 128)
+      .setAlpha(a)
+      .setVisible(true);
+  }
+
+  /**
    * Fazla mesai karanlığı (Ar-Ge T2 kart 6): YALNIZ hikâye anında, her gün değil. Bugün tetikleyen: 18:00'de Genel
    * Müdür hâlâ ofisteyse ("GENEL MÜDÜR HÂLÂ OFİSTE"). `?overtime` baştan açar (görsel test).
    */
-  setOvertimeDark(on: boolean, level = 1) {
+  setOvertimeDark(on: boolean, level = 1, fade?: number) {
+    this.darkRate = darkRate(this.dark, on ? level : 0, fade);
     this.darkOn = on;
     this.darkMax = level; // Fazla Mesai: saat başına 0,55 → 0,85
+    this.darkBy = null; // R22 sahipliği: yalnız lightsOff alır, 18:00 GM anı devralır
+  }
+  /**
+   * R22 Işıklar kapandı (K17): 3. hafta Cuma 17:30, bir kez. AI Ajan Bedo "enerji verimliliği" için ışıkları kapatır:
+   * Fazla Mesai örtüsü `lights.alpha`'ya `lights.fade` sn'de iner; VT323 sistem satırı (ui/dark-ui.ts) ve persona
+   * tepkisi (onaylı anahtar yoksa ikisi de yok). Simülasyonu değiştirmez; replik seçimi speech'in RNG'si (yalnız açıkken).
+   */
+  lightsOff() {
+    if (this.lightsDone) return;
+    this.lightsDone = true;
+    const L = F3_DARK.lights;
+    this.setOvertimeDark(true, levelFor(L.alpha), L.fade);
+    this.darkBy = 'r22';
+    const sys = sysLine();
+    if (sys) this.events.emit('lightsOff', sys);
+    const q = quipLine(this.persona);
+    this.lightsQ = q ? { t: this.rt + LIGHTS_QUIP_DELAY, line: q } : null;
+  }
+  /**
+   * R22 adımı (yalnız `lightsOut`): 17:30'da GM de girer (events.json t 850); giriş kartı ya da ara sahne açıkken
+   * beklenir, ışık kart kapanınca söner (kart karanlığın arkasında kalmasın). Persona tepkisi bekleyen replik
+   * (boss girişi) söylendikten sonra.
+   */
+  private lightsStep() {
+    if (!this.lightsDone) {
+      // 18:00 GM anı karanlığı zaten aldıysa (tetik kaçtıysa) ikinci karartma yok: sahip tek
+      if (this.gmStory) return void (this.lightsDone = true);
+      if (!this.ot && !this.revealing && !this.cutting && this.t >= cueT()) this.lightsOff();
+      return;
+    }
+    const q = this.lightsQ;
+    if (q && this.rt >= q.t && !this.speech.busy()) {
+      this.lightsQ = null;
+      this.speech.answer([q.line], 0.2);
+    }
   }
   /** Kısa tam ekran renk flaşı (boss girişi, boss evresi): UIScene çizer. Kozmetik. */
   flash(color: string) {

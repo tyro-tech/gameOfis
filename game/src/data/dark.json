@@ -1,4 +1,19 @@
 {
-  "_": "Faz 3 R22 Işıklar kapandı kapısı (docs/design/faz3-systems.md §7, K17; plan adım 0). approved false iken 3. hafta Cuma 17:30 karartması ve boss renk kayması oyunda yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=dark yerel test kancası açar. Sayılar Game Designer'ın, satırlar Narrative'in; ikisi de bu dosyaya gelir.",
-  "approved": false
+  "_": "Faz 3 R22 Işıklar kapandı (docs/design/faz3-systems.md §7, K17). approved false iken 3. hafta Cuma 17:30 karartması oyunda yok; shift.approved false iken boss renk kayması yok; oyun bugünkü gibi (kapı testi systems/lights.test.ts). ?f3=dark yerel test kancası ikisini de açar. lights: hafta (week ve sonrası, final görülmemişken), gün (0 = Pazartesi, 4 = Cuma), saat, karanlık alfası, iniş süresi (sn). shift: can eşikleri (oran), geçiş süresi (sn), evre başına zemin halkası dolgusu ve ortam tonu alfası (0. evre bugünkü). Sayılar Game Designer'ın; lines ekip onaylı (CEO ikinci göz 2026-12-02), anahtarı olmayan persona sessiz kalır.",
+  "approved": false,
+  "lights": { "week": 3, "day": 4, "at": "17:30", "alpha": 0.55, "fade": 2 },
+  "shift": {
+    "approved": false,
+    "at": [0.66, 0.33],
+    "dur": 0.5,
+    "fill": [0, 0.16, 0.28],
+    "tone": [0, 0.07, 0.13]
+  },
+  "lines": {
+    "dark.sys": "Verimlilik: ışık kapalı. Ekranınız açık.",
+    "dark.quip.pinar": "Karanlıkta selfie. Görünürlüğüm sıfır.",
+    "dark.quip.mahmut": "Eskiden elektrik gidince eve giderdik.",
+    "dark.quip.ibo": "Ticket açtım. Atanan kişi: Bedo.",
+    "dark.quip.serkan": "Hallederiz abi. Işık ayrı faturalanır."
+  }
 }

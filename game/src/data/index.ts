@@ -828,7 +828,16 @@ export const F3_GOALS = F3_GOALS_ as GoalsData;
 export const F3_TADIL = F3_TADIL_ as TadilData;
 export const F3_CONTRACT = F3_CONTRACT_ as ContractData;
 export const F3_DAILY = F3_DAILY_ as F3ItemData;
-export const F3_DARK = F3_DARK_ as F3ItemData;
+/**
+ * R22 Işıklar kapandı (`dark.json`): `approved` karartma kapısı, `shift.approved` boss renk kayması alt bayrağı.
+ * Okuma `systems/lights.ts` üzerinden. `lines` onaylı metin (`dark.sys`, `dark.quip.<persona>`); anahtar yoksa sessiz.
+ */
+export interface DarkData extends F3ItemData {
+  lights: { week: number; day: number; at: string; alpha: number; fade: number };
+  shift: { approved: boolean; at: number[]; dur: number; fill: number[]; tone: number[] };
+  lines: Record<string, string>;
+}
+export const F3_DARK = F3_DARK_ as DarkData;
 
 /** Fazla Mesai sayıları (`overtime.json` `tune`; docs/design/overtime-mode.md). Sahip: Game Designer. */
 export interface OvertimeTune {
