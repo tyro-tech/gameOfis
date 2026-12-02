@@ -23,6 +23,9 @@
 // bot, eldeki silahların etiketiyle ortak etiketi olmayan silah kartlarını çıkarır. ATLA=1: Atla alınmış (bot kullanmaz,
 // yalnız hak). OGLE=1: Öğle Arası açılır (yalnız tam mesai: QUICK=0), bot seed'li rastgele seçer; OGLE=0 açılmaz.
 // Çıktı: Faz 2 satırı (Tadil/departman/takaslı alma, Öğle seçimi, 3.–5. dk terfi), boss TTK (tür başına medyan sn).
+// Faz 3 (docs/design/faz3-systems.md §9; onaysızken `?faz3` kancasıyla, kayıtta final görülmüş): GRADE=0..5 Performans
+// Notu (Not ≥ 1 lanet zorunlu: oyun günün ilk adayını alır); ZIMMET=es (başlangıç silahının eş pasifi) | 0 | <pasif id>
+// Başlangıç Zimmeti; TWIN=esnek Esnek Kadro sv5 yürürlükte (TWIN=kidem: Kıdem sv5). Kayıt 1. hafta (rampa yok).
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -39,6 +42,12 @@ const FAZ2 = process.env.FAZ2 === '1',
   KAPSAM = +(process.env.KAPSAM || 0),
   ATLA = process.env.ATLA === '1',
   OGLE = process.env.OGLE === '1';
+const GRADE = process.env.GRADE !== undefined ? +process.env.GRADE : null,
+  ZIMMET = process.env.ZIMMET || null,
+  TWIN = process.env.TWIN || null,
+  FAZ3 = GRADE !== null || ZIMMET !== null || TWIN !== null;
+/** başlangıç silahının eş pasifi (evos.json; ZIMMET=es) */
+const ES = { pinar: 'espresso', mahmut: 'monitor', ibo: 'tepsi', serkan: 'ayakkabi' };
 const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
 const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
 const OTM = process.env.MODE === 'overtime',
@@ -51,22 +60,34 @@ const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
-await pg.goto(URL + '/?test' + (process.env.NOMOM ? '&nomom' : '') + (FAZ2 ? '&faz2' : ''));
+await pg.goto(
+  URL + '/?test' + (process.env.NOMOM ? '&nomom' : '') + (FAZ2 ? '&faz2' : '') + (FAZ3 ? '&faz3' : ''),
+);
 await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
 const res = [];
 for (const K of STRESS)
   for (const persona of PERSONAS)
     for (let seed = 1; seed <= SEEDS; seed++) {
+      // Faz 3 kaydı: final görülmüş (Not açık), Zimmet / ikiz
+      const zid = ZIMMET === 'es' ? ES[persona] : ZIMMET && ZIMMET !== '0' ? ZIMMET : null;
+      const f3 = FAZ3
+        ? {
+            // final yalnız GRADE ile (yoksa Not 1 kendiliğinden açık olurdu)
+            ...(GRADE !== null ? { finale: 'kal', grade: { open: 5, pick: GRADE, best: {} } } : {}),
+            ...(zid ? { zimmet: zid } : {}),
+            ...(TWIN ? { twin: { kidem: TWIN } } : {}),
+          }
+        : {};
       await pg.evaluate(
-        ([q, stay, up]) => {
+        ([q, stay, up, f3]) => {
           localStorage.clear();
           localStorage.setItem('of_mute', '1');
           if (q !== null) localStorage.setItem('of_quick', q);
-          // Faz 2 Özlük kalemleri (KAPSAM, ATLA): kayıtta hazır
-          if (Object.keys(up).length)
+          // Faz 2 Özlük kalemleri (KAPSAM, ATLA) ve Faz 3 (GRADE, ZIMMET, TWIN): kayıtta hazır
+          if (Object.keys(up).length || Object.keys(f3).length)
             localStorage.setItem(
               'of_save_phaser_v1',
-              JSON.stringify({ seenTut: true, seenProlog: true, day: 1, runs: 1, up }),
+              JSON.stringify({ seenTut: true, seenProlog: true, day: 1, runs: 1, up, ...f3 }),
             );
           // ENTRY=stay: 1. hafta Cuma'sı, kilit açık (Kal kartı çıkar)
           if (stay)
@@ -86,7 +107,13 @@ for (const K of STRESS)
         [
           QUICK,
           OTM && ENTRY === 'stay',
-          { ...(KAPSAM ? { kapsam: KAPSAM } : {}), ...(ATLA ? { atla: 1 } : {}) },
+          {
+            ...(KAPSAM ? { kapsam: KAPSAM } : {}),
+            ...(ATLA ? { atla: 1 } : {}),
+            ...(zid ? { zimmet: 1 } : {}),
+            ...(TWIN ? { [TWIN]: 5 } : {}),
+          },
+          f3,
         ],
       );
       await pg.reload();
@@ -551,6 +578,17 @@ for (const K of STRESS) {
     `evrim K=${K}`,
     `gördü ${off}/${rs.length} (%${Math.round((100 * off) / rs.length)})`,
     `aldı ${tak}/${rs.length} (%${Math.round((100 * tak) / rs.length)})`,
+  );
+}
+if (FAZ3) {
+  const n = res.length,
+    w = res.filter((r) => r.win).length,
+    ev = res.filter((r) => r.evoOffer).length;
+  console.log(
+    'faz3',
+    `GRADE=${GRADE ?? '-'} ZIMMET=${ZIMMET ?? '-'} TWIN=${TWIN ?? '-'}`,
+    `kazanma ${w}/${n} (%${Math.round((100 * w) / n)})`,
+    `evrim gördü ${ev}/${n} (%${Math.round((100 * ev) / n)})`,
   );
 }
 if (FAZ2 || OGLE || KAPSAM) {

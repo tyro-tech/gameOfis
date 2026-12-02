@@ -179,7 +179,12 @@ export class AgendaScene extends Phaser.Scene {
 
     if (hasCurse) {
       y += 18;
-      txt(left, y, 'MESAİ LANETİ · İSTEĞE BAĞLI', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+      // R20 Not ≥ 1: lanet zorunlu, "isteğe bağlı" yazmaz
+      txt(left, y, this.forced ? 'MESAİ LANETİ' : 'MESAİ LANETİ · İSTEĞE BAĞLI', {
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.muted,
+      });
       // lanet primi yalnız kazanınca ödenir (agendaPay); ödül satırında yazmıyor, burada kuru not
       txt(left + cw, y, 'Prim yalnız kazanırsan', {
         fontSize: '12px',

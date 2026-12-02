@@ -182,6 +182,8 @@ export class ShopScene extends Phaser.Scene {
         bx = left + cw - bw / 2 - 8,
         by = y + (RH - 6) / 2,
         extra: Phaser.GameObjects.GameObject[] = [];
+      // açıklama düğmenin altına taşmasın (iPhone SE, "mesai başına"): 12 → 10 px küçülür
+      for (let f = 11; ds.width > bx - bw / 2 - 6 - (left + 44) && f >= 10; f--) ds.setFontSize(f);
       // R17 Zimmet alınmış: düğme seçili pasif (ikon + ▸), dokununca sıradaki; seviye satırında pasifin adı
       const zim = f3 && id === 'zimmet' && lv > 0;
       const live = can || zim;
