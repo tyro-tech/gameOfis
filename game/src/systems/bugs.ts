@@ -3,6 +3,7 @@ import type { Enemy, GameScene } from '../scenes/GameScene';
 import { SAY } from '../data';
 import { BED as ED, BUGTXT, REPLY_FITNE, type BugText } from './bug-data';
 import { readTime } from './speech';
+import { camZoom, snapDev } from './pixel-cam';
 
 /**
  * Ofis böcekleri davranışı (tasarım docs/design/office-bugs.md; sayılar ed.json, metin say.json + data/bugs.json).
@@ -395,9 +396,10 @@ export function drawBugGround(s: GameScene, g: Phaser.GameObjects.Graphics) {
 
 /** Üst katman: öfke/eskalasyon "!" işareti, fısıltı çizgisi, Moral bozuk bulutu. */
 export function drawBugMarks(s: GameScene, g: Phaser.GameObjects.Graphics) {
+  const z = camZoom(s); // düşmanla aynı 1 cihaz pikseli ızgarası (systems/pixel-cam.ts)
   const bang = (x: number, y: number) => {
-    x = Math.round(x);
-    y = Math.round(y);
+    x = snapDev(x, z);
+    y = snapDev(y, z);
     g.fillStyle(0x15171c, 1).fillRect(x - 2, y - 1, 4, 8);
     g.fillStyle(0xff3b3b, 1)
       .fillRect(x - 1, y, 2, 4)

@@ -6,6 +6,7 @@ import { muratTea } from './choices-fx';
 import { muratTags, pickMurat } from './muhabbet';
 import { layerRng } from './gen';
 import { Save } from './save';
+import { camZoom, snapDev } from './pixel-cam';
 
 /**
  * Murat Bey (çaycı, mentor) — prototipteki murat() (v2-game.js 345) ve NPC döngüsü (updGems 496–500).
@@ -139,9 +140,10 @@ function talk(s: GameScene, n: Npc) {
 }
 
 export function syncNpcs(s: GameScene) {
+  const z = camZoom(s); // 1 cihaz pikseli ızgarası (systems/pixel-cam.ts)
   for (const n of s.npcs)
     n.spr
-      .setPosition(Math.round(n.x), Math.round(n.y))
+      .setPosition(snapDev(n.x, z), snapDev(n.y, z))
       .setFlipX(n.face < 0)
       .setDepth(n.y);
 }
