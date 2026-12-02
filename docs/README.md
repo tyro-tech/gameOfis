@@ -43,6 +43,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
 | [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-engineer | living |
+| [2026-12-02-dialog-bugs.md](qa/2026-12-02-dialog-bugs.md) | Ara konuşma hataları (Lafı kes ilk panelde, dokunuş geçişi, Murat/boss) ve seçim etki tablosu | qa-engineer | draft |
 | **Mühendislik** — `engineering/` | | | |
 | [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
