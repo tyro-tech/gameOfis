@@ -98,14 +98,35 @@ describe('R16 hedef listesi (goals.json)', () => {
     for (const p of ['pinar', 'serkan', 'mahmut', 'ibo'])
       expect(G.some((g) => g.unlock.persona === p)).toBe(false);
   });
-  it('metin anahtarı yoksa nötr yer tutucu; anahtar gelince o (taslak commit edilmez: veri boş)', () => {
-    expect(F3_GOALS.text).toBeUndefined();
-    const d: GoalsData = { ...F3_GOALS, text: { tab: 'X', 'm_atas.t': 'Y', 'seal.boss': 'Z' } };
+  it('anahtar varsa onaylı metin, yoksa (ya da boşsa) nötr yer tutucu', () => {
+    const d: GoalsData = { ...F3_GOALS, text: { tab: 'X', 'm_atas.t': 'Y', 'seal.boss': 'Z', locked: '  ' } };
     expect(gt('tab', d)).toBe('X');
-    expect(gt('locked')).toBe(GOAL_TEXT_KEYS.locked);
+    expect(gt('locked', d)).toBe(GOAL_TEXT_KEYS.locked);
     const atas = G.find((g) => g.id === 'm_atas')!;
     expect(goalTitle(atas, undefined, d)).toBe('Y');
-    expect(goalTitle(atas)).toContain(WD.atas.name);
+    // metin hiç yokken: nötr işlev tanımı (sayı ve silah adı veriden)
+    const none: GoalsData = { ...F3_GOALS, text: undefined };
+    expect(goalTitle(atas, undefined, none)).toContain(WD.atas.name);
+    expect(gt('tab', none)).toBe(GOAL_TEXT_KEYS.tab);
+    // veride boş ya da eksik anahtar kalmasın (bilinen her anahtar için ya metin ya yer tutucu)
+    for (const k of Object.keys(GOAL_TEXT_KEYS) as (keyof typeof GOAL_TEXT_KEYS)[])
+      expect(gt(k).trim(), k).not.toBe('');
+  });
+  it('{n} eşikle değişir (tr-TR); metinde elle yazılmış eşik sayısı yok', () => {
+    const atas = G.find((g) => g.id === 'm_atas')!;
+    const d: GoalsData = { ...F3_GOALS, text: { 'm_atas.t': 'Ataş ile {n} etkisiz' } };
+    expect(goalTitle(atas, undefined, d)).toBe(`Ataş ile ${needOf(atas)} etkisiz`);
+    const big: GoalsData = { ...d, goals: [{ ...atas, need: 1500 }] };
+    expect(goalTitle(big.goals[0], undefined, big)).toBe('Ataş ile 1.500 etkisiz');
+    for (const g of G) {
+      const t = F3_GOALS.text?.[`${g.id}.t`];
+      if (!t) continue;
+      expect(goalTitle(g)).not.toContain('{n}');
+      if (g.cat !== 'persona' && needOf(g) > 1) expect(t, g.id).toContain('{n}');
+    }
+  });
+  it('nötr yer tutucular ve onaylı adlar UX sınırlarında', () => {
+    const d: GoalsData = { ...F3_GOALS, text: { 'seal.boss': 'Z' } };
     expect(
       unlockName(
         G.find((g) => g.id === 'c_boss')!,
