@@ -118,6 +118,7 @@ import {
   type Trail,
 } from '../systems/bugs';
 import { BED } from '../systems/bug-data';
+import { GATE_NUM, drawGate, gateAge, gateDmg } from '../systems/boss-gate';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
@@ -1497,6 +1498,9 @@ export class GameScene extends Phaser.Scene {
     // Hüseyin'in işareti: +%25; boss'ta ek pay ulti başına %8 tavanına sayılır (UltiBar.bossShare)
     const mb = markBonus(e.mark, this.rt, num(ultiDef('huseyin'), 'mark', 0.25));
     if (mb > 0) d += e.boss && !e.seg ? (this.ultiBar?.bossShare(e, e.maxhp, d * mb) ?? 0) : d * mb;
+    // boss giriş kalkanı (F5b): ilk 6 sn canın yarısının altına inen hasar ×0,1; kırpılan sayı gri
+    const raw = d;
+    d = gateDmg(e.hp, e.maxhp, d, gateAge(e, this.rt));
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.08;
@@ -1513,7 +1517,7 @@ export class GameScene extends Phaser.Scene {
         e.x + (this.rng.next() - 0.5) * 6,
         e.y - (e.boss ? 36 : 20),
         crit ? Math.round(d) + '!' : String(Math.round(d)),
-        crit ? '#ffd84d' : '#fff',
+        d < raw ? GATE_NUM : crit ? '#ffd84d' : '#fff',
         crit ? 1.45 : d >= 30 ? 1.25 : 1, // büyük vuruş büyük sayı
       );
     this.stats[wid] = (this.stats[wid] || 0) + d;
@@ -2309,6 +2313,7 @@ export class GameScene extends Phaser.Scene {
       gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2, (7 + pu) * 2);
       gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
       if ((e.wind ?? 0) > 0) gl.lineStyle(1, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32, 14);
+      drawGate(gl, e.x, e.y, gateAge(e, this.rt)); // giriş kalkanı: dönen kesik halka
     }
     drawBossTells(this, gl);
     // Performans Müdürü'nün not bantları: ekran boyu kırmızı sütun, dolunca vurur
@@ -2709,13 +2714,20 @@ export class GameScene extends Phaser.Scene {
   ultiHit(e: Enemy, frac: number, bossFrac: number) {
     if (e.dead || e.ally) return;
     const boss = e.boss && !e.seg,
-      d = boss ? (this.ultiBar?.bossShare(e, e.maxhp, e.maxhp * bossFrac) ?? 0) : e.maxhp * frac;
+      raw = boss ? (this.ultiBar?.bossShare(e, e.maxhp, e.maxhp * bossFrac) ?? 0) : e.maxhp * frac,
+      d = gateDmg(e.hp, e.maxhp, raw, gateAge(e, this.rt)); // giriş kalkanı (F5b)
     if (d <= 0) return;
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.12;
     if (boss && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
-    this.floatText(e.x, e.y - (e.boss ? 36 : 20), String(Math.round(d)), '#8fb8ff', boss ? 1.3 : 1.1);
+    this.floatText(
+      e.x,
+      e.y - (e.boss ? 36 : 20),
+      String(Math.round(d)),
+      d < raw ? GATE_NUM : '#8fb8ff',
+      boss ? 1.3 : 1.1,
+    );
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
   }
   /** Konsol/test kancası: ulti durumu. */
