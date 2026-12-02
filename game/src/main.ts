@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DPR, uiK } from './platform/screen';
-import { layout } from './platform/layout-host';
+import { layout, needsRebuild } from './platform/layout-host';
+import { installFullscreenKey } from './platform/fullscreen';
 import { applyFps } from './platform/perf';
 import { measure, watchViewport, type Size } from './platform/viewport';
 import { Capacitor } from '@capacitor/core';
@@ -86,6 +87,8 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
 };
 
 const isTest = new URLSearchParams(location.search).has('test');
+/** düzen değişince yeniden kurulan menü sahneleri (HUD ve oyun hariç) */
+const MENU_SCENES = ['Cover', 'Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Agenda'];
 
 function boot(start: Size) {
   layout.init(start); // düzen (ui/layout.ts): profil, arayüz ölçeği, bölgeler
@@ -130,6 +133,17 @@ function boot(start: Size) {
     ],
   });
   applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
+  installFullscreenKey(); // F: tam ekran (PC)
+  // düzen değişince (ölçek, profil; masaüstünde her boyut) açık menü sahneleri aynı veriyle yeniden kurulur
+  // (docs/ux/layout-system.md §9). UI (HUD) kendi zamanında yeniden kurulur (UIScene), Game yalnız zoom'u günceller.
+  layout.subscribe((l, prev) => {
+    if (!needsRebuild(prev, l)) return;
+    for (const k of MENU_SCENES)
+      if (game.scene.isActive(k)) {
+        const sc = game.scene.getScene(k);
+        sc.scene.restart(sc.sys.settings.data as object | undefined);
+      }
+  });
   // boyut #game kutusundan; iOS PWA'da innerHeight açılışta kısa gelip resize gelmeyebiliyor (platform/viewport.ts)
   watchViewport(gameEl, start, (s) => {
     game.scale.resize(s.w * DPR, s.h * DPR);

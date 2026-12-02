@@ -257,3 +257,16 @@ describe('düzen: diğer', () => {
     expect(layoutDiffers(null, a)).toBe(true);
   });
 });
+
+describe('düzen: yeniden kurulum', () => {
+  it('telefonda yalnız boyut oynaması sahneyi yeniden kurmaz; masaüstünde kurar', async () => {
+    const { needsRebuild } = await import('./layout');
+    const ph = L(402, 812, 3, 'touch'),
+      ph2 = L(402, 874, 3, 'touch');
+    expect(needsRebuild(ph, ph2)).toBe(false);
+    expect(needsRebuild(L(1920, 1080, 1), L(1366, 768, 1))).toBe(true);
+    expect(needsRebuild(L(1920, 1080, 1), L(1910, 1080, 1))).toBe(true);
+    expect(needsRebuild(L(1920, 1080, 1), L(1920, 1080, 1))).toBe(false);
+    expect(needsRebuild(ph, L(820, 1180, 2, 'touch'))).toBe(true); // telefon → tablet
+  });
+});

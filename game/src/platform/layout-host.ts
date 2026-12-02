@@ -1,4 +1,4 @@
-import { computeLayout, layoutDiffers, type InputMode, type Layout } from '../ui/layout';
+import { computeLayout, layoutDiffers, needsRebuild, type InputMode, type Layout } from '../ui/layout';
 import { DPR } from './dpr';
 import { insets } from './safearea';
 import type { Size } from './viewport';
@@ -12,6 +12,7 @@ import type { Size } from './viewport';
  * - Aboneler (`subscribe`) yalnız düzen gerçekten değişince çağrılır (`layoutDiffers`).
  */
 export const QUIET_MS = 150;
+export { needsRebuild };
 
 function firstInput(): InputMode {
   try {
@@ -38,14 +39,15 @@ const compute = (prev?: Layout) => {
 };
 let cur: Layout = compute();
 let timer: ReturnType<typeof setTimeout> | undefined;
-const subs = new Set<(l: Layout) => void>();
+const subs = new Set<(l: Layout, prev: Layout) => void>();
 
 function commit() {
   timer = undefined;
-  const next = compute(cur);
-  const changed = layoutDiffers(cur, next) || next.world.zoom !== cur.world.zoom;
+  const prev = cur,
+    next = compute(cur);
+  const changed = layoutDiffers(prev, next) || next.world.zoom !== prev.world.zoom;
   cur = next;
-  if (changed) for (const fn of [...subs]) fn(cur);
+  if (changed) for (const fn of [...subs]) fn(cur, prev);
   return changed;
 }
 
@@ -92,7 +94,7 @@ export const layout = {
     input = m;
     this.update();
   },
-  subscribe(fn: (l: Layout) => void): () => void {
+  subscribe(fn: (l: Layout, prev: Layout) => void): () => void {
     subs.add(fn);
     return () => subs.delete(fn);
   },

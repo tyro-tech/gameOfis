@@ -101,7 +101,8 @@ import { openSettings } from '../ui/settings-panel';
 import { perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
 import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
-import { layout } from '../platform/layout-host';
+import { installCursorHide } from '../ui/cursor';
+import { layout, needsRebuild } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
@@ -187,6 +188,10 @@ export class UIScene extends Phaser.Scene {
   private agFixed?: { x: number; y: number };
   /** köşe HUD'unda ad (unvanın sığıp sığmadığı için) */
   private cornerName?: Phaser.GameObjects.Text;
+  /** düzen değişti: HUD uygun anda (katman kapalıyken) yeniden kurulacak */
+  private rebuild = false;
+  /** mesai sonu kartı açık (kapanınca akşam akışı sürer: yeniden kurulum beklemeli) */
+  private shiftBusy = false;
   /** HUD tuş ipuçları satırı (masaüstü; katman açıkken gizli) */
   private keyRow?: Phaser.GameObjects.Container;
   private hpW = 100;
@@ -280,6 +285,7 @@ export class UIScene extends Phaser.Scene {
     this.tatli = undefined;
     this.kapsamMode = false;
     this.agFixed = this.cornerName = this.keyRow = undefined;
+    this.rebuild = this.shiftBusy = false;
   }
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
@@ -314,6 +320,12 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('flash', onFlash);
       this.g.events.off('ceremony', onCeremony);
     });
+    // düzen değişince (pencere boyutu, tam ekran, ölçek) HUD yeniden kurulur; terfi/tutanak/boss girişi açıkken
+    // beklenir (seçenekler yeniden dağıtılmaz), mola açıksa yeniden kurulup panel yeniden açılır (§9)
+    const offLayout = layout.subscribe((l, prev) => {
+      if (needsRebuild(prev, l)) this.rebuild = true;
+    });
+    this.events.once('shutdown', offLayout);
     // HUD (docs/ux/layout-system.md §4): telefon/tablette üst şerit, masaüstünde köşe kümeleri (ui/layout.ts)
     const L = layout.current,
       hud = L.hud;
@@ -436,6 +448,12 @@ export class UIScene extends Phaser.Scene {
     this.bossG = this.add.graphics().setDepth(5);
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
+    // PC: klavyeyle oynarken fare durunca imleç gizlenir (katman açıkken hep görünür)
+    installCursorHide(this, () => {
+      const g = this.g;
+      return !(g.choosing || g.paused || g.over || g.cutting || g.revealing || this.shiftBusy);
+    });
+    if (this.g.paused) this.showPause(); // düzen değişimiyle yeniden kurulduysa mola paneli yeniden açılır
     this.g.events.on('chosen', onChosen);
     // Sahne yeniden başlarken eski dinleyiciler kalmasın (yalnızca kendi dinleyicilerimiz)
     this.events.once('shutdown', () => {
@@ -1180,6 +1198,24 @@ export class UIScene extends Phaser.Scene {
   private frame() {
     const p = this.g.p;
     if (!p) return;
+    if (this.rebuild) {
+      const g = this.g;
+      const otCard = !!g.ot && !['horde', 'boss', 'dawn'].includes(g.ot.run.phase);
+      if (!(
+        g.choosing ||
+        g.over ||
+        g.revealing ||
+        g.cutting ||
+        g.tut ||
+        this.intro?.active ||
+        this.shiftBusy ||
+        otCard
+      )) {
+        this.rebuild = false;
+        this.scene.restart({ game: g });
+        return;
+      }
+    }
     if (this.keyRow) {
       const g = this.g;
       this.keyRow.setVisible(!(g.choosing || g.paused || g.over || g.cutting || g.revealing));
@@ -1249,6 +1285,7 @@ export class UIScene extends Phaser.Scene {
     const { width: W, height: H } = view(this),
       fast = Audio.silent;
     this.shiftEnds++;
+    this.shiftBusy = true;
     this.cards?.destroy();
     const dim = this.add.rectangle(0, 0, W, H, 0x0c0914, 0).setOrigin(0).setInteractive();
     const clock = this.add
@@ -1318,6 +1355,7 @@ export class UIScene extends Phaser.Scene {
       if (done) return;
       done = true;
       this.tweens.add({ targets: c, alpha: 0, duration: 220, onComplete: () => c.destroy() });
+      this.shiftBusy = false;
       m.onDone();
     };
     if (fast) this.time.delayedCall(300, close);

@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
-import { keyHints } from '../ui/key-hints';
+import { keyCap, keyHints } from '../ui/key-hints';
+import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
 import { layout } from '../platform/layout-host';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
@@ -203,8 +204,27 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0, 0);
     const peppers = ' 🌶️'.repeat(weekScale(Save.weekNo()).peppers);
+    // PC: "Tam ekranda oyna" (Cenk 2026-12-03; tarayıcı jest ister → yalnız tıklamayla) + F tuşu (main.ts)
+    let weekR = W - M;
+    if (split && canFullscreen()) {
+      const fw = 176,
+        fh = 32,
+        fx = W - M - fw / 2;
+      button(
+        this,
+        fx,
+        top + 15,
+        fw,
+        fh,
+        isFullscreen() ? 'Pencerede oyna' : 'Tam ekranda oyna',
+        () => toggleFullscreen(),
+        false,
+      ).setName('fullscreenBtn');
+      keyCap(this, W - M - fw - 8 - 20, top + 15 - 10, 'F', 20);
+      weekR = W - M - fw - 8 - 20 - 12;
+    }
     this.add
-      .text(W - M, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
+      .text(weekR, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
         fontFamily: FONT_BODY,
         fontSize: '13px',
         fontStyle: '800',
@@ -238,7 +258,7 @@ export class TitleScene extends Phaser.Scene {
       // masaüstü: kadro şeridi sol sütunun altında, düğme satırıyla aynı hizada biter
       thumbY = split ? rowY + ROWH / 2 - THUMB : btnY - 25 - 14 - THUMB,
       budget = split
-        ? thumbY - 22 - 12 - midTop
+        ? thumbY - 22 - 12 - 20 - midTop // künye (20) panelin altında
         : thumbY - 12 - midTop - (10 + PLATE + 8 + BUBBLE + 8 + INFO);
     // panel ölçeği (cihaz pikseli tam sayı): genişlik W-40'a sığar; büst panelden ~%20 uzun, kafa taşar
     let pK = Math.max(1, Math.floor(((split ? TL.stage.w : W - 40) * uiK()) / SCW)),
@@ -313,14 +333,15 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0)
         .setScale(pK / uiK());
       // künye: ara sahnenin üst bilgisi (ör. "07:05 · OTOBÜS 19K")
+      // iki sütunda panelin altında (kafa paneli taşıyor, üstte künyeyi örtüyordu)
       const cap = this.add
-        .text(0, panelTop - 6, rideOf(id).meta, {
+        .text(0, split ? panelBot + 6 : panelTop - 6, rideOf(id).meta, {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
           color: locked ? COL.muted : DARK.gold,
         })
-        .setOrigin(0, 1)
+        .setOrigin(0, split ? 0 : 1)
         .setLetterSpacing(1);
       const bk = `herobust_${id}`,
         sk = `herosil_${id}`;

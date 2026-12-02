@@ -469,3 +469,13 @@ export function layoutDiffers(a: Layout | null | undefined, b: Layout) {
 /** İki dikdörtgen kesişiyor mu (kenar teması kesişme sayılmaz). */
 export const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Arayüz sahneleri yeniden kurulmalı mı (§9). Masaüstünde her düzen değişimi (bölgeler kenara yaslı); telefon/tablette
+ * yalnız profil ya da ölçek değişince: bugünkü gibi boyut oynaması (iOS PWA'da açılışta yükseklik oturması) kapak ve
+ * açılış akışını yeniden başlatmaz.
+ */
+export function needsRebuild(prev: Layout, next: Layout) {
+  if (prev.profile !== next.profile || prev.s !== next.s) return true;
+  return next.profile === 'DESKTOP' && layoutDiffers(prev, next);
+}
