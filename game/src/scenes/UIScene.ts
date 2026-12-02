@@ -45,6 +45,7 @@ import {
 import { iconImage } from '../ui/icons';
 import { RichText } from '../ui/rich-text';
 import { hasMarkup } from '../systems/markup';
+import { introHoldMs } from '../systems/speech';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onBack, onConfirm } from '../ui/keys';
 import {
@@ -1072,7 +1073,8 @@ export class UIScene extends Phaser.Scene {
    * çizgileri akar; önden bakan büyük pixel büst (ui/bossArt.ts; artist çizimi `portrait_<boss>` varsa o)
    * sağdan kayıp şeridin üstüne taşar, gözleri parlar, adı çakılır ve vurucu repliğini (olaydaki tırnaklı söz)
    * konuşma balonunda söyler; ipucu altta. Dünya durur (GameScene.holdForReveal); 0,9 sn sonra dokununca ya da
-   * 3,8 sn'de kapanır, ardından spawnBoss'un ağır çekimi sürer.
+   * replik + ipucu okunacak kadar sonra (`speech.introHoldMs`, 3,8–5,6 sn) kapanır, ardından spawnBoss'un ağır
+   * çekimi sürer.
    */
   private showBossIntro(m: BossIntroMsg) {
     try {
@@ -1381,7 +1383,9 @@ export class UIScene extends Phaser.Scene {
       dim.once('pointerup', close);
       if (!done) offKey = onConfirm(this, close); // PC: Enter / Space
     });
-    this.time.delayedCall(3800, close);
+    const holdMs = introHoldMs(line, tip); // B6: okuma normu (systems/speech.ts)
+    c.setData('holdMs', holdMs); // test
+    this.time.delayedCall(holdMs, close);
   }
 
   /** Gündem maddesi plakası: sol üst köşe orijinli container (genişlik `w`, yükseklik içeriğe göre, en az 58). */
