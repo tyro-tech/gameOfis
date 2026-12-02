@@ -88,6 +88,11 @@ export const MAX_LV = 5;
  * görüyordu; sv4 + pasif ve evrim pasifinin ağırlığı artınca hedef ≥%25.
  */
 export const EVO_LV = 4;
+/**
+ * E6 (docs/design/faz3-systems.md "Ölçüm (2026-12-02)"): eş pasifi elde olan sahip olunan silahın kart ağırlığı
+ * çarpanı. Darboğaz silah tarafında (başlangıç silahı sv4'e çıkmıyordu); eş pasif ağırlığı (5) değişmez (E4 yok).
+ */
+export const EVO_OWN_W = 4;
 /** Karaktere özel kartın bir terfide gelme ihtimali (eskiden her terfide garanti: seçimlerin %31'i). */
 export const PERK_CHANCE = 0.5;
 
@@ -108,8 +113,15 @@ function basePool(
       if (WD[id].only && WD[id].only !== persona) continue;
       if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
       const lv = l.w[id] ?? 0;
-      if (lv < MAX_LV && (lv || wc < MAX_WEAPONS))
-        pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 + 0.9 * lv : WD[id].only ? 2.5 : 1 });
+      if (lv < MAX_LV && (lv || wc < MAX_WEAPONS)) {
+        const evoReady = lv > 0 && EVOS.some((v) => v.w === id && l.pas[v.p]); // E6
+        pool.push({
+          kind: 'w',
+          id,
+          lv,
+          wg: lv ? (2.2 + 0.9 * lv) * (evoReady ? EVO_OWN_W : 1) : WD[id].only ? 2.5 : 1,
+        });
+      }
     }
   if (o.only !== 'w') {
     for (const id in PD) {
@@ -158,7 +170,7 @@ function draw(pool: Weighted[], rng: Rng): CardOption {
  * 3 kart. Kurallar:
  * - Silah sv4 (EVO_LV) + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
  * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
- * - Ağırlık: sahip olunan silah 2,2 + 0,9×sv (odaklanınca evrime gider) · pasif 1,6 · evrim pasifini tamamlayan yeni
+ * - Ağırlık: sahip olunan silah 2,2 + 0,9×sv (odaklanınca evrime gider; eş pasifi eldeyse × `EVO_OWN_W`, E6) · pasif 1,6 · evrim pasifini tamamlayan yeni
  *   pasif 2 (silahı sv2+ ise 5) ·
  *   personaya özel yeni silah 2,5 · diğer 1.
  * - `only` alanlı silahlar yalnızca o personaya gelir.

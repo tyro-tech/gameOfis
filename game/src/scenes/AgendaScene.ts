@@ -192,7 +192,8 @@ export class AgendaScene extends Phaser.Scene {
         color: COL.muted,
       }).setOrigin(1, 0);
       y += 22;
-      y += tip('curse', left, y);
+      // Not ≥ 1 iken "Lanet isteğe bağlı" ipucu çelişir: gösterilmez (görülmedi sayılır, Not 0'da çıkar)
+      if (!this.forced) y += tip('curse', left, y);
       const roomy = H >= 700,
         cpad = roomy ? 15 : 12,
         gap = roomy ? 10 : 8;

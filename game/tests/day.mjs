@@ -108,7 +108,9 @@ try {
         ];
         const EVO_PAS = ['tepsi', 'terfi', 'ayakkabi', 'espresso', 'monitor', 'linkedin'];
         let forced = false,
-          probe = null;
+          probe = null,
+          orbitProbe = false;
+        const WD_R = 30; // postit sv5 yarıçapı (wd.json r[4])
         const dropped = new Set();
         const dt = 1 / 20;
         for (let f = 0; f < 40000 && !G.over; f++) {
@@ -149,6 +151,16 @@ try {
             const o = G.options[0];
             if (o.kind === 'evo') evoSeen.push(o.id);
             G.choose(o);
+          }
+          // Post-it yörüngesi temas silahı: alan silahları (Kase, evrimler) düşmanı halkaya varmadan eritir; seed'e göre
+          // gün boyu hiç vurmayabiliyor (E6 kart sırası değişince seed 42'de 0). Gün sonuna yakın hâlâ vurmadıysa halkaya
+          // dayanıklı bir düşman koy: silahın çalıştığını ölçer, kart/kill yolu değişmez.
+          if (forced && !orbitProbe && G.t >= 880 && G.w.postit && !(G.stats.postit > 0)) {
+            orbitProbe = true;
+            const p = G.p,
+              R = WD_R * p.areaMul;
+            for (let k = 0; k < 4; k++)
+              G.spawn('kidemli', p.x + Math.cos(k * 1.57) * R, p.y - 10 + Math.sin(k * 1.57) * R * 0.8);
           }
         }
         return {
@@ -740,6 +752,9 @@ try {
       lift(p9m, [bgs[1]]);
       await uiWait(100);
       r.slop = G.choosing && !U.cards?.getData('stamped');
+      // terfi kartı açıkken bildirim bandı gizli, süresi durur (playtest 2026-12-02: "TERFİ!" başlığına biniyordu)
+      r.bannerHeld = !U.bannerBox?.visible && !!U.bannerTimer?.paused;
+      r.bannerLeft0 = U.bannerTimer?.getRemaining() ?? 0;
       // tek dokunuş: bas + aynı kartta kalk → ONAY mührü, ~0,35 sn sonra seçim. Mühür sırasında yeniden basan parmak
       // seçimden sonra joystick olur.
       const p10 = ptr(10);
@@ -760,6 +775,14 @@ try {
       r.noHurt = G.p.hp === hp0;
       await uiWait(200);
       r.closed = !U.cards;
+      // kapanınca bant kalan süresiyle geri gelir
+      // kartlar ~1,8 sn açık kaldı (kilit + mühür); süre durmasaydı kalan bundan çok daha az olurdu
+      r.bannerLeft1 = U.bannerTimer?.getRemaining() ?? 0;
+      r.bannerBack =
+        !!U.bannerBox?.active &&
+        U.bannerBox.visible &&
+        !U.bannerTimer?.paused &&
+        r.bannerLeft1 > r.bannerLeft0 - 1000;
       G.joy = null;
       G.pickGrace = G.pickSlow = 0;
       // kart metni kesilmez: en uzun açıklamalı kartlar (evrim + uzun silah + özel hak) "…" içermez, kartın içinde
@@ -795,6 +818,8 @@ try {
     ok(fb.chips >= 2, `sol üst etki çipleri (lanet + gündem: ${fb.chips})`);
     ok(fb.ultiLeft, 'ulti düğmesi varsayılan sol altta');
     ok(fb.bannerTop, 'bildirim ekranın üstünde (HUD altı)');
+    ok(fb.bannerHeld, 'terfi kartı açıkken bildirim bandı gizli, süresi durur');
+    ok(fb.bannerBack, 'terfi kartı kapanınca bildirim bandı kalan süresiyle döner');
     ok(fb.lock, 'terfi kartı: joystick kalkışı ve açılış kilidindeki basış seçmez');
     ok(fb.slop, 'terfi kartı: 16 px kayan dokunuş seçmez');
     ok(fb.stamped && fb.waitsStamp, 'terfi kartı: tek dokunuşla ONAY mührü iner, seçim mühürden sonra');
@@ -1050,8 +1075,8 @@ try {
     ok(bm.gmT === 850 && !bm.mods.gm, `Ertelendi: GM komşuya yakın, madde düştü (GM t ${bm.gmT})`);
   }
 
-  // --- Faz 3 (docs/design/faz3-systems.md R20 + R17; bayrak kapalı, `?faz3` yerel kanca): kapı (bayraksız aynı kayıtla
-  // oyun bugünkü gibi), Performans Notu (hafta rampası donar, eksenler, lanet zorunlu, Not 5 dirilme yok, Not 3 + R13
+  // --- Faz 3 (docs/design/faz3-systems.md R20 + R17; bayrak açık 2026-12-02, `?faz3` yerel kanca da açar): kapı (kancasız
+  // aynı kayıtla Faz 3 açık), Performans Notu (hafta rampası donar, eksenler, lanet zorunlu, Not 5 dirilme yok, Not 3 + R13
   // her boss maddesi), Başlangıç Zimmeti (pasif sv1), Esnek Kadro (kaçınma, Kıdem işlemez), Mesai Kartı not seçici
   // ("Lanetsiz" yok, not 0'da geri gelir), Özlük v2 (12 kalem, iPhone SE'de kaydırılır, ikiz anahtarı).
   {
@@ -1110,20 +1135,15 @@ try {
         };
       });
     };
-    // kapı: bayraksız (onaysız) aynı kayıt → bugünkü oyun
+    // kapı: Faz 3 onaylı (faz3.json approved: true, 2026-12-02) → kancasız aynı kayıt Faz 3'ü açar. Onaysız veride
+    // kapalı davranış birim testte (systems/faz3.test.ts "Faz 3 bayrağı (kapı)").
     await boot('', f3save);
-    const off = await play({});
-    console.log('faz3 kapalı', JSON.stringify(off));
+    const live = await play({});
+    console.log('faz3 canlı', JSON.stringify(live));
     ok(
-      off.grade === 0 &&
-        !off.pas.tepsi &&
-        off.esnek === 0 &&
-        off.kidem === 3 &&
-        off.curse === null &&
-        off.revive === 1,
-      'Faz 3 kapalı (approved: false): not 0, zimmet yok, Esnek işlemez, Kıdem işler, lanetsiz, Mahmut dirilir',
+      live.grade === 3 && live.pas.tepsi === 1 && live.kidem === 0 && live.curse !== null,
+      'Faz 3 açık (approved: true): kancasız Not 3, Zimmet, Esnek yürürlükte, lanet zorunlu',
     );
-    ok(Math.abs(off.hp - 1.6) < 1e-9, `kapalıyken hafta rampası sürer (5. hafta can ×${off.hp})`);
     // açık: Not 3 (R13 açık → her boss maddesi), Zimmet, Esnek
     await boot('&faz3', f3save);
     const on3 = await play({});
@@ -1179,7 +1199,12 @@ try {
       S.getScene('Title').scene.start('Agenda', { persona: 'pinar', next: { scene: 'Title' } });
       for (let i = 0; i < 60 && !S.isActive('Agenda'); i++) await wait(16);
       const A = S.getScene('Agenda'),
-        r = { ui: A.gradeUi, forced: A.forced, opts: A.opts.map((o) => o?.id ?? null) };
+        r = {
+          ui: A.gradeUi,
+          forced: A.forced,
+          opts: A.opts.map((o) => o?.id ?? null),
+          tipForced: A.tips.includes('curse'),
+        };
       A.stepGrade(-1);
       await wait(50);
       A.stepGrade(-1);
@@ -1187,6 +1212,7 @@ try {
       await wait(50);
       const B = S.getScene('Agenda');
       r.after = B.opts.map((o) => o?.id ?? null);
+      r.tipFree = B.tips.includes('curse');
       r.pick = JSON.parse(localStorage.getItem('of_save_phaser_v1')).grade.pick;
       return r;
     });
@@ -1196,6 +1222,7 @@ try {
       `Mesai Kartı: Performans Notu seçici, Not 2'de "Lanetsiz" yok (${card.opts})`,
     );
     ok(card.pick === 0 && card.after[0] === null, `not 0'a inince "Lanetsiz" geri gelir (${card.after})`);
+    ok(!card.tipForced && card.tipFree, '"Lanet isteğe bağlı" ipucu Not ≥ 1 iken çıkmaz, not 0\'da çıkar');
     // Özlük v2: 12 kalem; iPhone SE'de (375×667) kaydırılır; ikiz anahtarı Kıdem'e geçirir
     await boot('&faz3', f3save);
     await pg.setViewportSize({ width: 375, height: 667 });

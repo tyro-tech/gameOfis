@@ -10,7 +10,7 @@ updated: 2026-12-02
 Kaynak: `roadmap.md` §3, `faz2-systems.md` (+§9). Cenk ("önerilerle git"): **K2** eski stat kalemleri kalır · **K3**
 Hedefler seçenek + kozmetik + karakter açar · **K5** önce Performans Notu · **K7** ışıklar yalnız hikâye anında · **K8**
 VT323 var. Adlar çalışma adı (metin Pınar'ın, Cenk onaylar); JSON'a yalnız sayı + `approved: false`.
-**Ölçüm yok**: sayılar §9 kipleriyle doğrulanır.
+Ölçüm: "Ölçüm (2026-12-02)" bölümü (Not ekseni, evrim kolları).
 
 5N1K: **Ne** uzun vade meta · **Kim** final sonrası (R20, R21) ve her oyuncu (R16, R17) · **Nerede** Sicil, Özlük,
 tutanak; run içine yalnız R18 dalı ve R22 ışığı · **Ne zaman** bu gece R20 → R17 → R23 · **Neden** "bir run daha"
@@ -194,6 +194,60 @@ Kök (card-metrics + faz2 §9.3): evrim iki koşul ister (silah sv4 + eş pasif)
 
 Hedef: E1 + E4 ile rastgele seçen bot kısa mesai K=2,5'te **≥ %25** (insan reçeteyi görür, daha yüksek). E4 güç puanını
 > +0,03 artırırsa geri alınır. İbrahim'in düşük terfi hızı ayrı iş (xp kökü).
+
+## Ölçüm (2026-12-02)
+
+Donmuş kopya `engineer/faz3-a` @ `c7c7a18` (detached worktree, kendi Vite portu), `?faz3`, Faz 2 bayrağı açık, kısa
+mesai, K=2,5, N=32 × 4 ana persona = 128 koşu/satır, rastgele seçen bot. Gürültü: tek satır ±8 puan (95 %), iki satır
+farkı ±11. Ölçüm kancaları (`__EHP`, `__EVOW`, `__OWNEVO`, tanı satırı) yalnız kopyada, commit edilmedi.
+Komut: `OFIS_URL=… N=32 K=2.5 GRADE=… | ZIMMET=… [EVOW=…] [OWNEVO=…] node game/tools/balance.mjs`.
+
+**Not ekseni (R20).** Engineer (N=16) ve bu ölçüm (N=32) birlikte okunur:
+
+| Not | Engineer N=16 | Bedo N=32 | Ağırlıklı | Adım |
+| --- | --- | --- | --- | --- |
+| 0 | %45 | %38 | %40 | |
+| 1 (lanet) | %39 | %32 | %34 | −6 |
+| 2 (`ehp` 1,15) | %23 | %24 | %24 | −10 |
+| 2 (`ehp` 1,10) | | %31 | | −1 |
+| 2 (`ehp` 1,08) | | %28 | | −4 |
+| 5 | %19 | (`ehp` 1,08 ile %25) | | Not 5 ≥ %10 |
+
+Engineer'in −16'sı N=16 gürültüsü: N=32'de −8, birleşik −10 → bant (5–15) içinde. 1,08–1,10 bandın altına düşüyor
+(eksen hissedilmez). **Karar: `grade.json steps[1].ehp` = 1,15 kalır.**
+
+**Evrim (R17 Zimmet, E4).** Kök: Zimmet eş pasifi run başında veriyor ama **başlangıç silahı sv4'e çıkmıyor**. Kısa
+mesaide bot 6–14 terfi görüyor (İbrahim 6–7), seçimler 3,5 silah + pasif + persona kartına dağılıyor; başlangıç silahı
+ortalama sv 1,9–2,0'da bitiyor. Darboğaz silah tarafı; E4 pasif ağırlığını artırdığı için işe yaramaz.
+
+| Satır | Evrim gördü | Başlangıç silahı sv4+ | Terfi/run | Kazanma |
+| --- | --- | --- | --- | --- |
+| `ZIMMET=0` (taban) | %6 | %6 | 9,6 | %29 |
+| `ZIMMET=0 EVOW=8` (E4) | %2 | %4 | 9,2 | %26 |
+| `ZIMMET=es` (E1) | %6 | %8 | 9,8 | %34 |
+| `ZIMMET=es EVOW=8` (E1+E4) | %5 | %8 | 9,8 | %34 |
+| `ZIMMET=0 OWNEVO=3` (E6) | %10 | %10 | 10,0 | %23 |
+| `ZIMMET=es OWNEVO=2` | %18 | %20 | 10,9 | %41 |
+| `ZIMMET=es OWNEVO=3` | %21 | %25 | 12,2 | %43 |
+| `ZIMMET=es OWNEVO=4` (E1+E6) | **%29** | %30 | 12,9 | %45 |
+
+- **E4 (5 → 8) geri çekilir:** etkisi gürültü içinde, yönü eksi. `rollOptions` sabiti 5 kalır.
+- **Yeni kol E6:** eş pasifi elde olan sahip olunan silahın kart ağırlığı ×4 (`basePool`, silah `wg`). Zimmetsiz
+  etkisi küçük (+4, eş pasif geç geliyor); Zimmet'le birlikte hedefi (≥ %25) tek başına geçen tek kol. Kazanma +11
+  puan (gürültü sınırında): Zimmet 250 primlik kalıcı alım, güç artışı satın alınan şey; Not merdiveni bunu karşılar.
+- E2 (R18) ve E5 (R19) kodda yok, ölçülmedi. Esnek/Kıdem (TWIN) yeniden ölçülmedi: Engineer %52/%59, fark (7) gürültü
+  içinde; kabul (2) güç puanıyla ayrıca bakılır.
+
+**Uygulanacak değerler:** `game/src/data/grade.json` `steps[1].ehp` = 1,15 (değişmez) · `game/src/systems/progression.ts`
+`basePool` eş pasif ağırlığı = 5 (E4 yok) · **E6** aynı dosya, silah `wg` × 4 (eş pasif elde ve `lv ≥ 1`; Engineer,
+sabit `EVO_OWN_W = 4`).
+
+**Engineer kabulü (E6):** (1) birim test: eş pasifi elde olan silahın ağırlığı ×4, olmayanınki değişmez; (2) bot
+`ZIMMET=es` N=32 K=2,5 kısa: evrim gördü ≥ %25; `ZIMMET=0` kazanma tabandan ≥ −8 puan; (3) Not 0–5 satırı tekrar,
+adım bandı 5–15. Oyuncu E6'yı görmez (ağırlık); öğrenme yeri Zimmet kalem kartı + kartta eş-pasif ikonu (mevcut).
+
+**Bayrak:** R20 Performans Notu **açılabilir**. R17 Zimmet **E6 ile birlikte** açılmalı; E6'sız açılırsa vaat edilen
+etki (evrime yakınlık) ölçülmüyor (%6 → %6).
 
 ## 9. Engineer kabul ölçütleri ve bot kipleri (özet)
 
