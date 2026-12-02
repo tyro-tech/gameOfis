@@ -1,9 +1,9 @@
 {
   "_": "Faz 3 R22 Işıklar kapandı (docs/design/faz3-systems.md §7, K17). approved false iken 3. hafta Cuma 17:30 karartması oyunda yok; shift.approved false iken boss renk kayması yok; oyun bugünkü gibi (kapı testi systems/lights.test.ts). ?f3=dark yerel test kancası ikisini de açar. lights: hafta (week ve sonrası, final görülmemişken), gün (0 = Pazartesi, 4 = Cuma), saat, karanlık alfası, iniş süresi (sn). shift: can eşikleri (oran), geçiş süresi (sn), evre başına zemin halkası dolgusu ve ortam tonu alfası (0. evre bugünkü). Sayılar Game Designer'ın; lines ekip onaylı (CEO ikinci göz 2026-12-02), anahtarı olmayan persona sessiz kalır.",
-  "approved": false,
+  "approved": true,
   "lights": { "week": 3, "day": 4, "at": "17:30", "alpha": 0.55, "fade": 2 },
   "shift": {
-    "approved": false,
+    "approved": true,
     "at": [0.66, 0.33],
     "dur": 0.5,
     "fill": [0, 0.16, 0.28],

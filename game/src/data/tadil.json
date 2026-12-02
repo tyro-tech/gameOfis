@@ -1,6 +1,6 @@
 {
   "_": "Faz 3 R18 Tadil (kalan silahlar) kapısı ve silah başına izin listesi (docs/design/faz3-systems.md §5; plan adım 0). Terfi kartında Tadil yalnız izinli silaha gelir (progression.pendingMod): pilot (Faz 2 R10, canlı) her zaman izinli; weapons (R18 dilimleri, her dilim ölçülünce eklenir) yalnız approved true iken ya da ?f3=tadil yerel kancasıyla. wd.json'da mods'u olup listede olmayan silaha Tadil gelmez (kapı testi systems/faz3-items.test.ts).",
-  "approved": false,
+  "approved": true,
   "pilot": ["latte", "faks", "atas", "excel"],
   "weapons": ["kartvizit", "legacy"]
 }
