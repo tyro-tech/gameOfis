@@ -134,9 +134,15 @@ describe('hafta zorluğu', () => {
     expect(weekScale(1)).toMatchObject({ hp: 1, spawn: 1, boss: 1, pay: 1, ease: true, peppers: 0 });
     const w2 = weekScale(2);
     expect(w2.hp).toBeCloseTo(1.15);
-    expect(w2.boss).toBeCloseTo(1.2);
+    expect(w2.boss).toBeCloseTo(1.05); // Faz A (balance.json week.boss.per 0,05)
     expect(w2.ease).toBe(false);
-    expect(weekScale(40)).toMatchObject({ hp: 2, spawn: 1.5, boss: 2.2, pay: 1.8, peppers: 4 });
+    expect(weekScale(40)).toMatchObject({
+      hp: 2,
+      spawn: 1.5,
+      boss: Math.min(2.2, 1 + 0.05 * 39),
+      pay: 1.8,
+      peppers: 4,
+    });
   });
   it('prim hafta katsayısıyla artar ve nedeni yazılır', () => {
     const w1 = payout(run({ week: 1 })),

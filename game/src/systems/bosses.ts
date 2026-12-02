@@ -5,6 +5,7 @@ import { BOSSC, BOSSMOD, BOSSQ, ED, type EnemyDef } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
+import { bossLeaves } from './balance';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick } from './choices-fx';
 import { shakeCss } from '../platform/screen';
@@ -309,6 +310,14 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   const p = s.p,
     rng = s.rng;
   if (bossModTick(s, e, dt)) return 'walk';
+  // sıradaki toplantı (balance.json boss.leave): sonra gelen boss başladıysa ödülsüz kalkar; boss'lar üst üste binmez
+  if (!s.ot && !e.seg && bossLeaves(e, s.bosses)) {
+    e.left = true;
+    s.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.');
+    for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
+    s.kill(e, true);
+    return 'walk';
+  }
   e.sayT! -= dt;
   if (e.sayT! <= 0) {
     e.sayT = 4 + rng.next() * 3;

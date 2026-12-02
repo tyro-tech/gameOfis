@@ -115,7 +115,7 @@ Gerekçe sütunu tek cümle; sayılar §2 tabanı ve §5 prototipinden. Ölçü 
 | --- | --- | --- | --- | --- |
 | Terfi aralığı, sabah (09–12) | orta, güçlü | med 8–20 · en kısa ≥ 3 | med 12–30 · en kısa ≥ 3 | açılışta hızlı terfi kancası kalır |
 | Terfi aralığı, öğle (12–15) | orta, güçlü | med 12–25 · en kısa ≥ 8 | aynı | geçiş: kurgu oturuyor |
-| Terfi aralığı, öğleden sonra | orta, güçlü | med 18–35 · en kısa ≥ 15 | aynı | Cenk: 2–3 sn'de bir terfi akışı kesiyor; her kart anlamlı |
+| Terfi aralığı, öğleden sonra | orta, güçlü | med 18–35 · en kısa ≥ 12 (taban güvencesi) | aynı | Cenk: 2–3 sn'de bir terfi akışı kesiyor; her kart anlamlı |
 | Terfi aralığı, Fazla Mesai | hepsi | med 18–35 · en kısa ≥ 15 (18:00 açılış paketi hariç) | aynı | aynı kural |
 | Saat başı terfi, öğleden sonra | orta, güçlü | ≤ 2 | ≤ 4 | aralık kuralının sonucu (oyun saati kısada 33 sn) |
 | sv 18:00 | zayıf / orta / güçlü | ≥ 8 / 15–25 / 18–30 | ≥ 8 / 18–30 / 22–35 | güçlenme hissi kalır, 60 basamağın hepsi dolmaz |
@@ -127,24 +127,32 @@ Gerekçe sütunu tek cümle; sayılar §2 tabanı ve §5 prototipinden. Ölçü 
 | Kazanma Pzt h1 | zayıf / orta / güçlü | %35–55 / %85–100 / ≥ %95 | %10–30 / %80–100 / ≥ %90 | ilk hafta öğretir, zayıf yarı yarıya |
 | Kazanma Cum h3 | zayıf / orta / güçlü | %15–35 / %70–95 / ≥ %90 | %5–20 / %65–90 / ≥ %85 | hafta rampası hissedilir |
 | Öğleden sonra saat başı alınan hasar (maxHp) | orta / güçlü | %15–40 / %10–30 | %20–45 / %15–35 | tehdit var, ölüm değil |
-| Öğleden sonra en düşük can p10 | orta / güçlü | 0,05–0,40 / 0,20–0,60 | aynı | en az bir "az kaldı" anı |
+| Öğleden sonra en düşük can p10 | orta / güçlü | Pzt 0,05–0,40 / 0,20–0,60; Cum h3 alt sınır yok | aynı | en az bir "az kaldı" anı; Cum h3 kazanma hedefi < %95, p10 = 0 kaçınılmaz |
 | Hasar kaynağı: tek boss payı | orta | ≤ %50 | ≤ %50 | bugün Performans Müdürü %64–80; tehdit tek kaynaktan gelmesin |
-| Canlı sıradan düşman (ortalama) sabah / öğle / ös | hepsi | 10–60 / 100–220 / tavan | aynı | ekran boş kalmasın; tavan 220 tasarım |
+| Canlı sıradan düşman (ortalama) sabah / öğle / ös | hepsi | 10–60 / 100–220 / 150–225 | aynı | ekran boş kalmasın; tavan 220 tasarım (bugün güçlü ös 147–204: ekran boşalıyordu) |
+| Taban devrede (öğleden sonra puan terfilerinin tabanda bekleme oranı, zarf hariç) | orta, güçlü | ≤ %10 | ≤ %10 | taban güvenlik ağı; aralığı gelir belirler |
+| Ulti dolum süresi (ateşlemeden hazır olana, medyan) | orta, güçlü | 45–90 sn | 45–90 sn | ulti bir sahne aracı: dakikada en çok bir |
 
 Persona yayılımı (aynı satırda personalar arası kazanma farkı) ≤ 15 puan; Fazla Mesai için `overtime-mode.md` §9
 bantları geçerli (medyan saat 21:00–22:30 zayıfta), bu belge yalnız terfi aralığını ekler.
 
 ## 5. İki istek: önerilen sayılar ve prototip ölçümü
 
+> Bu bölümün ilk tabloları ilk prototipin (`design/difficulty`, ayrı JSON'lar) ölçümüdür; güncel sayılar yukarıdaki kol
+> tablosu ve §5b (Faz A, `design/faz-a`, `balance.json`). Eski satırlar karar izi olarak kalır.
+
 Dört kol, birlikte (biri tek başına dengeyi bozuyor; ölçüm sırası aşağıda). Hepsi veride, Fazla Mesai'nin kendi
 saat çarpanları ayrı kalır (terfi aralığı Fazla Mesai'ye de işler).
 
 | Kol | Veri (prototip) | Sayı | Ne yapar |
 | --- | --- | --- | --- |
-| A. Terfi aralığı tabanı | `promogap.json` | `min 3 · from 3 · per 2 · max 18` | ekran kapanınca sonraki terfi en erken max(3, min(18, (sv − 3) × 2)) sn; arada dolan puan bekleyen terfi olur (bugünkü `pendingLv` kuyruğu, taşan puan yarım seviyede kesilir) |
-| B. Boss saat rampası | `bossramp.json` | `t0 300 · T 600 · max 3 · w { gm 0,25, m55 0 }` | 12:00 değişmez; 15:00 ×1,5, 16:30 ×1,75, 17:30 GM ×1,2; Son Dakika Müdürü değişmez |
-| C. Sıradaki toplantı | `bossramp.json leave` | `next: true · skip [gm, m55]` | sonra doğan başka türden boss gelince önceki ödülsüz çekilir; boss'lar üst üste binmez (GM ve Son Dakika Müdürü günü kapatır, çekilmez) |
-| D. Kalabalık tehdidi | `bossramp.json edmgT` | `300` | sıradan düşman temas hasarı × (1 + t/300): 09:00 ×1, 12:00 ×2, 18:00 ×4 |
+| A. Terfi aralığı tabanı | `promo.gap` | `min 3 · from 3 · per 1,5 · max 12` | güvenlik ağı (Faz A): ekran kapanınca sonraki terfi en erken max(3, min(12, (sv − 3) × 1,5)) sn; doğal aralığı E kolu belirler (§5b) |
+| B. Boss saat rampası | `boss.ramp` | `t0 300 · T 650 · max 3 · w { gm 0,25, m55 0 }` | 12:00 değişmez; 15:00 ×1,46, 16:30 ×1,69, 17:30 GM ×1,2; Son Dakika Müdürü değişmez |
+| C. Sıradaki toplantı | `boss.leave` | `next 2 · skip [gm, m55]` | iki boss üst üste biner, üçüncü gelince en eski ödülsüz kalkar (GM ve Son Dakika Müdürü günü kapatır, çekilmez); `next 1` (her yeni boss öncekini kaldırır) zayıfa fazla merhametliydi (kısa Pzt %66) |
+| D. Kalabalık tehdidi | `enemy.touchT` | `kısa 250 · tam 450 · touchWeek 0` | sıradan düşman temas hasarı × (1 + t/touchT): kısada 18:00 ×4,6, tamda ×3 (tamda aynı oyun saatinde iki kat gerçek süre temas) |
+
+Faz A ile birlikte boss canı tabanı `pace.bossHp` 0,6 / 0,9 → 0,8 / 2,1, hafta boss rampası `week.boss.per` 0,2 → 0,05
+(saat rampası geldi; Cum h3'te ikisi birlikte orta oyuncuyu boss'suz bırakıyordu).
 
 **Neden dördü birlikte (ölçüm sırası, kısa Pzt h1, aynı tohum):**
 
@@ -201,6 +209,99 @@ eklenecek. Bugünle karşılaştırma için §2 tablosu (aynı tohumlar).
 **Sıradaki ayar turu (devam gelince, ≤ 4 eşzamanlı):** temas T 220 ve 250; terfi `per` 2,5; bedo için rampa `w.bedo`
 0,5 ya da `leave` için 10 sn tolerans; tam Cum h3 ve Fazla Mesai satırları. Kısa: 6 satır × 32 koşu ≈ 35 dk.
 
+### 5b. Art arda terfi: kök neden ve E kolu (puan geliri)
+
+Cenk: "Art arda gelen terfiler neden geliyor? Yanlış bir şey yok mu, yoksa bu türde normal mi?" Cevap: türde geç oyunda
+terfi yağmuru görülür (Vampire Survivors'ta sandık ve mıknatıs zincirleri), ama bizde üç ayrı kaynaktan ve tasarım
+dışı bir büyüklükte geliyor. A kolu (taban) yalnız güvenlik ağı; çözüm gelirin kendisi.
+
+**Kaynaklar (ölçüldü, kısa Pzt h1, taban 3 sn iken doğal aralık):**
+1. **Gelir kübik büyüyor.** Devirme puanı × `(1 + t/900)` × dalga büyüklüğü `(1 + t/170)` / doğma aralığı
+   `max(0,16, 1 − t/1000)`: kalabalığı temizleyen oyuncunun puan arzı 09:00 → 18:00 ~78 kat. Eşik karesel (sv 5 → 25
+   ~10 kat). Sonuç: öğleden sonra puan terfisi medyanı güçlüde 5,2 sn, ortada 5,6 sn; aralıkların %77–91'i 12 sn'nin altında.
+2. **Ödül patlamaları.** Her boss bir ikramiye zarfı (bedava terfi ekranı) **ve** 10 × 10 puan × çarpanlar (sv 17'de
+   eşiğin ~%60'ı) bırakıyor: boss ölünce iki terfi. Bekleyen terfi varken taşan puanın %50'si taşınıyor: kısa-uzun-kısa
+   ritmi. Toplu mail yerdeki bütün puanı çekiyor. 300 gem üstü "banka" bir sonraki toplamada tek seferde ekleniyor
+   (toplamayan oyuncuda patlama; botta ölçülmedi, insan oyununda olası).
+3. **Tek fren 3 sn** (`lvlReady`). Bugün öğleden sonra terfilerin %24–27'si bu frende bekliyor.
+
+**E kolu (veri: `balance.json`; ilk prototip `xpflow.json`, Faz A'da tek tabloya taşındı):**
+
+| Sayı | Bugün | Öneri | Ne yapar |
+| --- | --- | --- | --- |
+| Devirme puanı (`enemy.gemT`, `gemNorm`) | `ed.xp × (1 + t/900)`, yuvarlı | `ed.xp × (1 + t/300) / R(t)`, yuvarlanmaz | arz kübik değil doğrusal büyür (18:00'de ×78 yerine ×4); R(t) dalga büyüklüğü / doğuş aralığı, t = 0'da 1 |
+| Puan çarpanı `pace.xp` kısa / tam | 3,2 / 1,55 | 6 / 4,6 | sabah kancası kalır; tamda gerçek sn başına gelir yarı, aralık benzer |
+| Maaş `xp.salary` (yeni) | yok | `frac 0,6 · T 30` | terfi beklenmiyorken bar gerçek sn başına 0,6 × eşik / 30 dolar: tek başına 50 sn'de bir terfi. Oyuncular arası farkı daraltır (devirmeye bağlı pay küçülür), toplayamayan oyuncu da öğleden sonra terfi alır |
+| Eşik üssü `xp.need.pow` | 2 | 2,3 | sv 10 ×1,4, sv 20 ×1,9; sv 1–6 neredeyse aynı |
+| Boss puanı `boss.gems` | 10 × 10 × çarpanlar | `v 0` (zarf kalır) | bir boss = bir terfi |
+| Taşan puan `xp.overflowKeep` | eşiğin %50'si | 0 | bekleyen terfi varken toplanan puan birikmez |
+| Taban `promo.gap` (A) | 3 sn | `max(3, min(12, (sv − 3) × 1,5))` | yalnız güvenlik ağı (zarf ve toplu mail) |
+
+**Adım adım ölçüm** (güçlü, kısa Pzt h1, N = 4 × 4, taban 3 sn: doğal aralık; puan terfisi = seviye artan ekran):
+
+| Adım | Puan terfisi ös med | p10 | 12 sn altı |
+| --- | --- | --- | --- |
+| Bugün | 5,2 | 3,1 | %91 |
+| Gelir + eşik (k 3, gemT 300, üs 2,3) | 20,3 | 6,9 | %28 |
+| + boss puanı 0 | 21,7 | 9,5 | %12 |
+| + taşan puan 0 | **29,1** | **12,3** | **%9** |
+
+Kalan kısa aralıklar zarf (boss başına bir) ve toplu mail: ödülün kendisi, taban onları ayırır. Zarf ileride Hades'teki
+boss lütfu gibi "sonraki terfi bir kademe nadir" olabilir (§8 (7)-3); o zaman ayrı ekran da kalkar.
+
+### 5c. Faz A ölçümü: önce / sonra (`npm run balance:gate -- --full`)
+
+Önce: origin/main `b9d0f05` (FA1 tek tablo, değerler eski). Sonra: `design/faz-a` (A–E kolları, `balance.json`). Aynı
+tohumlar, N = 8 × 4 persona = 32 koşu/satır, Fazla Mesai N = 3 × 4; kapı ölçüleri (`game/tools/balance-gate.mjs`).
+Terfi aralığı bütün ekranlar arası (zarf dahil); "taban devrede" öğleden sonra puan terfilerinin (zarf hariç)
+`promo.gap`'te bekleme oranı (önce 3 sn tabanı). Kapı: **önce 70 KIRMIZI · 13 UYARI → sonra 23 KIRMIZI · 14 UYARI.**
+
+| Satır | Kazanma | sv | Terfi aralığı ös med / en kısa | Saat başı terfi ös | Taban devrede (ös) | Boss 12:00 med / en kısa | Boss ös med / en kısa | Ös devirme | Ulti dolum | Düşman ös |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| kısa Pzt h1 zayıf | %28 → %41 | 9 → 13 | 27,2 / 3,1 → 48,6 / 12,1 | 0,3 → 1 | %14 → %1 | 55,6 / 11 → 35,5 / 10,6 | 26,3 / 6,5 → 31,7 / 14,1 | %21 → %7 | 138,7 → 135,6 | 219,8 → 218,9 |
+| kısa Pzt h1 orta | %100 → %81 | 33 → 18 | 5,3 / 3 → 35,2 / 12 | 5,3 → 1,7 | %28 → %8 | 30,7 / 7,7 → 30,1 / 9,9 | 14,1 / 5,7 → 28 / 6,9 | %82 → %43 | 72,5 → 99,8 | 216,7 → 218,4 |
+| kısa Pzt h1 güçlü | %100 → %100 | 44 → 21 | 5,1 / 3 → 23,8 / 12 | 7 → 2 | %26 → %8 | 9,4 / 6,4 → 16,8 / 6,8 | 7,3 / 4,3 → 13,8 / 6 | %96 → %79 | 42,1 → 75,3 | 147,4 → 215,9 |
+| kısa Cum h3 zayıf | %22 → %34 | 8 → 13 | 100 / 42 → 49,6 / 10,6 | 0 → 1 | %0 → %0 | 140,6 / 22,6 → 92,7 / 19,8 | 126,7 / 43,6 → 34,4 / 27,6 | %3 → %10 | 157,7 → 133,9 | 222,1 → 219,6 |
+| kısa Cum h3 orta | %94 → %91 | 24 → 18 | 5,8 / 3 → 40,3 / 12 | 3,7 → 1,7 | %28 → %4 | 116,1 / 8,2 → 26,1 / 11,5 | 28,2 / 6,3 → 33,2 / 7,9 | %67 → %35 | 98,8 → 124,5 | 218,8 → 219,3 |
+| kısa Cum h3 güçlü | %100 → %97 | 44 → 21 | 5,3 / 3 → 26,8 / 12 | 7 → 1,7 | %24 → %14 | 16,6 / 7,8 → 15,3 / 7,1 | 8,9 / 5,6 → 17,4 / 6,3 | %92 → %71 | 47,3 → 90,9 | 194,4 → 217,2 |
+| tam Pzt h1 zayıf | %9 → %22 | 9 → 20 | 67,5 / 3,1 → 46,1 / 12 | 0 → 2 | %5 → %9 | 105,3 / 15,9 → 101,5 / 17,9 | 160,8 / 118 → 27,6 / 7,5 | %5 → %22 | 172,3 → 80,2 | 219 → 216,8 |
+| tam Pzt h1 orta | %94 → %78 | 27 → 27 | 9,3 / 3 → 29,1 / 12 | 5 → 2,7 | %9 → %4 | 79,6 / 8,7 → 49,9 / 13,2 | 11,9 / 4,2 → 25,2 / 7 | %80 → %67 | 42,2 → 54,3 | 217,5 → 215,4 |
+| tam Pzt h1 güçlü | %100 → %94 | 47 → 28 | 9,9 / 3 → 26,2 / 12 | 7,3 → 3 | %7 → %5 | 18,8 / 7,1 → 19,3 / 9,1 | 8 / 3,4 → 12 / 6,3 | %96 → %89 | 35 → 40,8 | 160,5 → 196 |
+| tam Cum h3 zayıf | %16 → %41 | 8 → 19 | 159,8 / 3,1 → 49,2 / 12,1 | 0 → 2 | %8 → %2 | 158,8 / 54,3 → 204,1 / 36,5 | – / – → 34,2 / 34,2 | %0 → %2 | 182,5 → 98,1 | 221,8 → 218 |
+| tam Cum h3 orta | %91 → %69 | 18 → 26 | 9,4 / 3 → 35,9 / 12 | 2,3 → 2,3 | %8 → %5 | 171,9 / 14 → 133,4 / 26,8 | 15,6 / 6,2 → 30,6 / 9,3 | %65 → %50 | 52 → 59,9 | 218,6 → 217,2 |
+| tam Cum h3 güçlü | %97 → %88 | 46 → 28 | 9,4 / 3 → 26,4 / 12 | 7,3 → 2,7 | %9 → %4 | 36,9 / 8,3 → 28 / 8,1 | 9,5 / 5,7 → 15,2 / 6,5 | %95 → %85 | 34,1 → 43,8 | 204 → 209,7 |
+| Fazla Mesai orta | | 41 → 18 | 6,6 / 0,6 → 20,8 / 0,4 (19:00 sonrası) | | | | | | | |
+| Fazla Mesai güçlü | | 40 → 17 | 5,2 / 2 → 13,7 / 0,8 (19:00 sonrası) | | | | | | | |
+
+**Kalan kırmızılar (gerekçe ve sıradaki kol):**
+- **Persona yayılımı (`spread`, 7 satır):** aynı satırda personalar arası kazanma farkı %25–75 (hedef ≤ %15). Bugün de
+  vardı; kökü silah ölçek farkı (§3.3, Latte evrimde ×26, Faks ×4). Bu işin değil, §8 (1) "kadro" ve `wd.json`
+  normalizasyonunun konusu.
+- **Tam mesai alınan hasar (`hurtPm` %44–61) ve en düşük can (`minHpPm`):** orta/güçlü bot boss'un etrafında dolanırken
+  kalabalığa giriyor; tam mesaide aynı oyun saatinde iki kat gerçek süre temas var (`touchT.full` 450 bunu yarıladı).
+  Kazanma hedef bandında ya da sınırda (orta %69–78, güçlü %88–94). Sıradaki: `touchT.full` 450 → 550, ölç.
+- **Kısa Cum h3 orta:** terfi aralığı 40 sn (hedef ≤ 35), öğleden sonra devirme %35, ulti 125 sn. 3. haftada düşman
+  canı ×1,3, orta oyuncu daha az devirir; maaş payı tek başına yetmiyor. Sıradaki: `xp.salary.frac` 0,6 → 0,7 ya da
+  hafta çarpanını puana da yansıtmak (`enemy.gemWeek`, yeni anahtar).
+- **Kısa Cum h3 güçlü taban %14:** güçlü vekil (`DMGX=2 VAC=3`) en hızlı devirendir; taban kalan patlamaları kesiyor.
+- **Tam Pzt h1 güçlü boss ös 12 sn (hedef ≥ 15):** tam mesaide sv 28; `pace.full.bossHp` 2,1 → 2,4 adayı.
+- **Tam Cum h3 zayıf kazanma %41 (hedef 5–20):** maaş + iki boss sınırı zayıfı belirgin güçlendirdi (sv 8 → 19). Bilinçli
+  seçim: "zayıf cezalandırılmasın". Hedef bandı Cenk'e soru (§9).
+- **Fazla Mesai terfi aralığı:** saat sonu terfi paketi (`overtime-fx` saat başı `pendingLv`) taban dışından açılıyor
+  (en kısa 0,4–0,8 sn); medyan 21 / 14 sn (önce 7 / 5). Fazla Mesai geliri `overtime.json` tune'da, ayrı iş.
+
+**Ulti dolum önerisi (45–90 sn):** Faz A sonrası orta 54–125 sn, güçlü 41–91 sn (önce 42–99 / 34–47). `ulti.json bar`
+`killCap` 2,5 → 1,5 (devirme payı tavanı) ve `base` 0,05 → 0,15 (zamanla dolum) ile aynı tohumlarda: orta 58–96, güçlü
+47–64, zayıf 81–108 (önce 80–136); kazanma değişimi gürültü içinde (±7 puan). Kısa orta 92–96 sınırda. Uygulamak için
+`ulti.test.ts` sabitleri güncellenir (Engineer); sayılar Cenk onayıyla.
+
+**Engineer kabulü (Faz A, `design/faz-a`):** sayılar `balance.json`'da (`enemy.gemT/gemNorm/touchT/touchWeek`,
+`boss.ramp/leave/gems`, `xp.need.pow`, `xp.overflowKeep`, `xp.salary`, `promo.gap`, `pace.*.xp/bossHp`,
+`week.boss.per`); kod yalnız `BAL` üstünden (`gemMul`, `spawnGrowth`, `touchMul`, `bossRampMul`, `bossLeaves`);
+`balance.test.ts` yeni değerleri ve formülleri sınar. Kapıya `floorPm`, `ultiFill`, `enemyPm` eklendi; `balance.mjs`
+terfi kaydına "tabanda bekledi" (`w`) ve ulti dolumu (`ulFill`) yazar. Çekilen boss: Kısa Toplantı'nın onaylı alt
+satırı, başlık metni Narrative'e.
+
 **Engineer kabulü (İbrahim):** (1) Sayılar §6 `balance.json`'a (`promo.gap`, `boss.ramp`, `boss.leave`, `enemy.touchT`);
 saf fonksiyonlar `promoGap(sv)`, `bossRamp(t, tür)`, `leaveNow(boss, bosslar, tempo, rt)`, `touchRamp(t)` + Vitest
 (prototipte yazıldı: `systems/promo-gap.ts`, `systems/boss-ramp.ts`). (2) Uygulama yerleri: `GameScene.finishPick`
@@ -246,7 +347,7 @@ sayıları ayrı commit (Cenk onaylı). (5) Birim test: okuyucu bozuk/eksik alan
 
 **Ne yapar.** Profil × tempo × gün satırlarını koşar, §4 tablosundaki her ölçüyü aralığıyla karşılaştırır, satır
 başına `OK` / `UYARI` (aralık dışı ama sınırın %15'i içinde ya da gürültü payında) / `KIRMIZI` yazar; bir `KIRMIZI`
-varsa çıkış kodu 1. Hedefler `game/tools/balance-targets.json` (Bedo'nun; §4 ile aynı sayılar). Çıktının sonunda
+varsa çıkış kodu 1. Hedefler `game/src/data/balance.json` `targets` (Bedo'nun; §4 ile aynı sayılar; oyun okumaz). Çıktının sonunda
 satır sayısı, N ve gürültü payı.
 
 **Nasıl kurulur (Engineer).** (1) `balance.mjs`'in dalda eklenen kipleri (`DMGX`, `DAY`, `VAC`, `TUNE`, `TRACE`, saat
@@ -306,4 +407,8 @@ Metin (departman adları, nadirlik adları, ikili kartlar) Narrative'in; ekran U
 3. **Taşan puan:** prime mi dönsün, ulti çubuğuna mı, kesilsin mi?
 4. **Kimlik (§8):** silah yuvası 6 → 4 ve persona havuzu kararı; ölçek bandı normalizasyonu (`wd.json`) bu işle mi, Faz 4 mü?
 5. **Hades kolu:** temalı teklif + nadirlik Faz 4 kapsamına girsin mi?
+7. **Faz A zayıf bandı:** maaş + iki boss sınırıyla zayıf oyuncu tam mesai Cum h3'te %41 kazanıyor (hedef %5–20,
+   önce %16). Bu bant korunacaksa sıradaki kol `xp.salary` ya da `boss.leave.next` 3; korunmayacaksa hedef %20–40.
+8. **Maaş:** bar zamanla da dolar (terfi temposunun ~yarısı). Oyuncuya görünür mü (ör. barın ince ikinci rengi), yoksa
+   sessiz mi? UX (Erhan) + Narrative ("maaş" metaforu).
 6. Telefonda his kontrolü: Cenk kısa ve tam mesaiyi prototip dalında oynar (`design/difficulty`).

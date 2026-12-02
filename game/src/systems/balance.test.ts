@@ -4,8 +4,12 @@ import { F3_CONTRACT, GRADE, xpNeed } from '../data';
 import {
   BAL,
   balanceProblems,
+  bossLeaves,
+  bossRampMul,
   enemyHpMul,
   gemMul,
+  spawnGrowth,
+  touchMul,
   paceOf,
   promoGap,
   spawnEaseMul,
@@ -46,11 +50,19 @@ describe('balance.json şeması', () => {
  */
 describe('taşıma: değerler eskisiyle aynı', () => {
   it('PACE', () => {
-    expect(PACE.quick).toMatchObject({ scale: 3, xp: 3.2, bossHp: 0.6, waveDiv: 170, pay: 0.5, ultiFill: 1 });
+    // Faz A: puan çarpanı 3,2 / 1,55 → 6 / 4,6 (+ maaş) (devirme puanı doğma hızına bölünüyor; balance-spec.md §5b)
+    expect(PACE.quick).toMatchObject({
+      scale: 3,
+      xp: 6,
+      bossHp: 0.8,
+      waveDiv: 170,
+      pay: 0.5,
+      ultiFill: 1,
+    });
     expect(PACE.full).toMatchObject({
       scale: 1.5,
-      xp: 1.55,
-      bossHp: 0.9,
+      xp: 4.6,
+      bossHp: 2.1,
       waveDiv: 140,
       pay: 1,
       ultiFill: 1.45,
@@ -63,7 +75,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
       expect(weekScale(w)).toEqual({
         hp: Math.min(2, 1 + 0.15 * k),
         spawn: Math.min(1.5, 1 + 0.08 * k),
-        boss: Math.min(2.2, 1 + 0.2 * k),
+        boss: Math.min(2.2, 1 + 0.05 * k), // Faz A: 0,2 → 0,05 (boss saat rampası var)
         pay: Math.min(1.8, 1 + 0.1 * k),
         ease: k === 0,
         peppers: Math.min(4, k),
@@ -73,7 +85,9 @@ describe('taşıma: değerler eskisiyle aynı', () => {
   it('düşman eğrileri ve doğuş', () => {
     for (const t of [0, 1, 99.5, 240, 360, 450, 600, 840, 899.9, 900, 1500]) {
       expect(enemyHpMul(t)).toBe(1 + t / 220);
-      expect(gemMul(t)).toBe(1 + t / 900);
+      // Faz A: puan arzı (devirme puanı × doğma büyümesi) doğrusal 1 + t/300; eski kural gemNorm 0
+      expect(gemMul(t, true) * spawnGrowth(t, true)).toBeCloseTo(1 + t / 300, 9);
+      expect(gemMul(t, true, { ...BAL, enemy: { ...BAL.enemy, gemNorm: 0, gemT: 900 } })).toBe(1 + t / 900);
       expect(spawnGap(t)).toBe(Math.max(0.16, 1 - t * 0.001));
       expect(spawnEaseMul(t)).toBe(0.7 + 0.3 * Math.min(1, t / 240));
       expect(waveSize(t, true)).toBe(1 + Math.floor(t / 170));
@@ -84,17 +98,42 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     ]);
   });
   it('xpNeed', () => {
+    // Faz A: üs 2 → 2,3 (sv 10 ×1,4, sv 20 ×1,9)
     const old = (l: number, early = true) =>
-      Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
+      Math.round(
+        (5 + (l - 1) * 12 + Math.pow(l - 1, 2.3)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1),
+      );
     for (let l = 1; l <= 80; l++) {
       expect(xpNeed(l)).toBe(old(l));
       expect(xpNeed(l, false)).toBe(old(l, false));
     }
-    expect(BAL.xp.overflowKeep).toBe(0.5);
+    expect(BAL.xp.overflowKeep).toBe(0);
   });
-  it('terfi aralığı bugün sabit 3 sn', () => {
-    for (const lv of [1, 2, 3, 4, 10, 45, 120]) expect(promoGap(lv)).toBe(3);
+  it('terfi aralığı Faz A: güvenlik ağı en çok 12 sn', () => {
+    expect([1, 4, 6, 10, 12, 30].map((lv) => promoGap(lv))).toEqual([3, 3, 4.5, 10.5, 12, 12]);
     expect(promoGap(Number.NaN)).toBe(3);
+  });
+  it('boss saat rampası, sıradaki toplantı, temas', () => {
+    expect(bossRampMul(300, 'kuyruk')).toBe(1);
+    expect(bossRampMul(600, 'can')).toBeCloseTo(1 + 300 / 650);
+    expect(bossRampMul(750, 'bedo')).toBeCloseTo(1 + 450 / 650);
+    expect(bossRampMul(850, 'gm')).toBeCloseTo(1 + 0.25 * (550 / 650));
+    expect(bossRampMul(891, 'm55')).toBe(1);
+    expect(bossRampMul(Number.NaN, 'can')).toBe(1);
+    const can = { type: 'can', born: 10 },
+      bedo = { type: 'bedo', born: 60 },
+      gm = { type: 'gm', born: 90 };
+    const kuyruk = { type: 'kuyruk', born: 0 };
+    expect(bossLeaves(can, [can])).toBe(false);
+    expect(bossLeaves(can, [can, bedo])).toBe(false); // next 2: iki boss üst üste biner
+    expect(bossLeaves(kuyruk, [kuyruk, can, bedo])).toBe(true); // üçüncü gelince en eski kalkar
+    expect(bossLeaves(can, [can, bedo, gm])).toBe(true);
+    expect(bossLeaves(bedo, [can, bedo, gm])).toBe(false);
+    expect(bossLeaves(kuyruk, [kuyruk, can, { ...bedo, dead: true }])).toBe(false);
+    expect(bossLeaves(gm, [gm, { type: 'm55', born: 120 }, { type: 'x', born: 130 }])).toBe(false);
+    expect(touchMul(0)).toBe(1);
+    expect(touchMul(500, 1.3)).toBeCloseTo(3);
+    expect(touchMul(450, 1, false)).toBeCloseTo(2);
   });
   it('terfi aralığı formülü (Faz A için)', () => {
     const g = { min: 3, from: 3, per: 2, max: 18 };
