@@ -64,14 +64,14 @@ export function drawGate(
 ) {
   if (!gateOn(age, cfg)) return;
   const fade = Math.min(1, cfg.t - age),
-    a = (0.55 + 0.35 * Math.sin(age * 10)) * fade,
+    a = (0.7 + 0.3 * Math.sin(age * 10)) * fade,
     rx = 32,
     ry = 13,
-    n = 24,
+    n = 28,
     rot = age * 1.6;
   gl.fillStyle(0xeef6ff, a);
   for (let i = 0; i < n; i += 2) {
     const t = (i / n) * Math.PI * 2 + rot;
-    gl.fillRect(Math.round(x + Math.cos(t) * rx) - 1, Math.round(y + Math.sin(t) * ry), 3, 1);
+    gl.fillRect(Math.round(x + Math.cos(t) * rx) - 2, Math.round(y + Math.sin(t) * ry), 4, 1);
   }
 }
