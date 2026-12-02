@@ -35,7 +35,7 @@
 // görme, prim medyanı). Danışman: bot ikinci kartı da seed'li rastgele seçer (aynı ekran, "2/2").
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-const URL = process.env.OFIS_URL || 'http://localhost:5173';
+const BASE_URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
 const SEEDS = +(process.env.N || 8);
 const STRESS = (process.env.K || '1,2.5').split(',').map(Number);
@@ -73,7 +73,7 @@ const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(
-  URL +
+  BASE_URL +
     '/?test' +
     (process.env.NOMOM ? '&nomom' : '') +
     (FAZ2 ? '&faz2' : '') +
