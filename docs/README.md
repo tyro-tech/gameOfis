@@ -37,6 +37,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
 | [faz1-cards-hints-retry.md](ux/faz1-cards-hints-retry.md) | Faz 1 şartname: sayılı kart, evrim reçetesi, ilk-kez ipucu, envanter şeridi, tutanak hedefi, Aynı Gün Tekrar (R2-R4) | ux-designer | draft |
 | [faz2-screens.md](ux/faz2-screens.md) | Faz 2 şartname: takaslı pasif, departman, Tadil dalı, Özlük 10 kalem + Kapsam Dışı/Atla, Öğle Arası, boss gündem plakası, BitmapText HUD (R8-R14) | ux-designer | draft |
+| [faz3-goals-screens.md](ux/faz3-goals-screens.md) | Faz 3 şartname + önizleme: Sicil Hedefler sekmesi, kilitli terfi kartı, tutanak hedef satırı, sözleşme seçici, Günün Vakası satırı (R16, R19, R21) | ux-designer | draft |
 | [2026-12-01-cenk-feedback.md](ux/2026-12-01-cenk-feedback.md) | Cenk geri bildirimi: etki rozetleri + kısa etki, terfi seçili hâli/ONAY, basılı tutarak seçme (varsayılan 0,8 sn), okunur font tablosu | ux-designer | draft |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
