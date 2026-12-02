@@ -2,6 +2,7 @@
 // Faz 3 R16 Yıllık Hedefler önizleme kareleri (docs/ux/faz3-goals-screens.md): Sicil Karne + Hedefler (kapalı, akordeon
 // açık), terfi kilitli B şeridi + baloncuk, tutanak "HEDEF TAMAM", başlıkta Sicil rozeti, Özlük kilitli kalemler,
 // Karne başlığında kazanılan mühür damgaları + Mühür akordeonu.
+// R19: Özlük sözleşme seçicisi + alt sayfa, Danışman terfisi 1/2 · 2/2 (`?f3=goals,contract`).
 // Telefon 402×874 (DPR 2). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Madde onaysızken
 // `?f3=goals` kancasıyla. Kullanım: node game/tools/goals-shots.mjs [çıktı klasörü]
 import { spawn } from 'node:child_process';
@@ -28,7 +29,7 @@ await new Promise((res, rej) => {
   const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
   server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
 });
-const URL = `http://localhost:${PORT}/?test&f3=goals`;
+const URL = `http://localhost:${PORT}/?test&f3=goals,contract`;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const errs = [];
 // yeni oyuncu, 2 mesai sonrası: hedefler sürüyor, biri bitmiş (görülmemiş: YENİ / +N)
@@ -171,6 +172,55 @@ try {
   await pg.mouse.wheel(0, 2000);
   await wait(400);
   await shot('10-sicil-hedefler-muhur');
+
+  // R19 Sözleşme: Özlük seçici satırı + alt sayfa (Yarı Zamanlı ve Danışman hedefi bitmiş, Proje kilitli)
+  await pg.evaluate((sv) => {
+    sv.goals = { ...sv.goals, done: [...sv.goals.done, 's_yari', 's_danisman'] };
+    sv.goals.seen = [...sv.goals.done];
+    sv.contract = 'belirsiz';
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+  }, SAVE);
+  await pg.reload();
+  await active('Title');
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Shop', { weekend: false, persona: 'pinar' }),
+  );
+  await active('Shop');
+  await wait(500);
+  await shot('11-ozluk-sozlesme');
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Shop').children.getByName('contractRow').list[0].emit('pointerup'),
+  );
+  await wait(400);
+  await shot('12-ozluk-sozlesme-sayfa');
+  await pg.evaluate(() => {
+    const sheet = window.__ofis.scene.getScene('Shop').children.getByName('contractSheet');
+    sheet.getByName('contract:danisman').list[0].emit('pointerup');
+  });
+  await wait(500);
+  const picked = await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')).contract);
+  console.log('sözleşme seçildi:', picked);
+  // Danışman: terfide aynı ekranda 2 seçim ("1/2", "2/2")
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Shop').scene.start('Game', { persona: 'pinar', seed: 11, manual: true }),
+  );
+  await active('UI');
+  await wait(400);
+  await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    G.pendingLv = 1;
+    G.openLevelUp();
+  });
+  await wait(900);
+  await shot('13-terfi-danisman-1');
+  const d2 = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    G.choose(G.options[0]);
+    return { contract: G.contract, i: G.pickI, n: G.pickN, left: G.options.length, choosing: G.choosing };
+  });
+  console.log('danışman', JSON.stringify(d2));
+  await wait(500);
+  await shot('14-terfi-danisman-2');
 } finally {
   await b.close();
   server.kill();

@@ -43,7 +43,7 @@ import {
   shiftBosses,
   type DayFx,
 } from '../systems/agenda';
-import { applyChoice, type CardOption, type Option } from '../systems/progression';
+import { applyChoice, remainingAfter, type CardOption, type Option } from '../systems/progression';
 import {
   faz2On,
   lunchXp,
@@ -158,6 +158,8 @@ import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
+import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
+import { f3Gates, f3Run } from '../systems/faz3-items';
 import {
   addRunGoals,
   goalCtxOf,
@@ -166,6 +168,7 @@ import {
   goalsOn,
   markEvoSeen,
   newRunGoals,
+  optionOpen,
   syncGoals,
   type RunGoals,
 } from '../systems/goals';
@@ -427,6 +430,14 @@ export class GameScene extends Phaser.Scene {
    */
   gl: RunGoals | null = null;
   lockedB: string | null = null;
+  /**
+   * Faz 3 R19 sözleşme (systems/contract.ts; madde kapalıyken, eğitimde ve Fazla Mesai'de Belirsiz Süreli = ×1) ve
+   * terfi ekranında seçilecek kart sayısı / sıradaki (Danışman: 2, "1/2 · 2/2").
+   */
+  contract = DEFAULT_CONTRACT;
+  cfx: ContractFx = NO_CONTRACT;
+  pickN = 1;
+  pickI = 1;
   /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
   esnek = 0;
   kidemLv = 0;
@@ -676,6 +687,16 @@ export class GameScene extends Phaser.Scene {
       this.gfx = gradeFx(this.grade, faz2On(q));
       this.esnek = esnekP(Save.data, this.f3);
       this.kidemLv = kidemLv(Save.data, this.f3);
+      // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` verecek)
+      const gates = f3Gates(q);
+      this.contract =
+        this.tutorial || this.otIn
+          ? DEFAULT_CONTRACT
+          : contractFor(Save.data, {
+              gate: gates.contract,
+              open: (id) => !gates.goals || optionOpen(Save.data, { contract: id }),
+            });
+      this.cfx = contractFx(this.contract);
       // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
       this.gl = null;
       this.lockedB = null;
@@ -820,7 +841,7 @@ export class GameScene extends Phaser.Scene {
       magnet: 26,
       level: 1,
       xp: 0,
-      xpNext: xpNeed(1, !this.tutorial),
+      xpNext: xpNeed(1, !this.tutorial) * this.cfx.xpNeed, // R19 Danışman
       kills: 0,
       regen: 0,
       dmgMul: 1,
@@ -1043,7 +1064,8 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.08 * K('mesai')) *
       (F.dmg ?? 1) *
       (Mo.dmg ?? 1) *
-      tradeMul(this.pas, 'dmg');
+      tradeMul(this.pas, 'dmg') *
+      this.cfx.wDmg; // R19 Proje Bazlı
     p.dtk =
       (F.dtk ?? 1) *
       (Mo.dtk ?? 1) *
@@ -1061,7 +1083,8 @@ export class GameScene extends Phaser.Scene {
         (Mo.hp ?? 1) *
         this.dfx.hp *
         tradeMul(this.pas, 'hp') * // Faz 2 takaslı (R8): yoksa 1
-        this.f2.hpMul, // Faz 2 Tabldot (R12)
+        this.f2.hpMul * // Faz 2 Tabldot (R12)
+        this.cfx.hp, // R19 Yarı Zamanlı
     );
     if (p.maxHp > old) p.hp += p.maxHp - old;
     if (p.hp > p.maxHp) p.hp = p.maxHp; // takaslı can eksisi max canı düşürebilir
@@ -1870,7 +1893,7 @@ export class GameScene extends Phaser.Scene {
     if (p.xp >= p.xpNext && this.pendingLv < 1) {
       p.xp -= p.xpNext;
       p.level++;
-      p.xpNext = xpNeed(p.level, !this.tutorial);
+      p.xpNext = xpNeed(p.level, !this.tutorial) * this.cfx.xpNeed;
       this.pendingLv++;
       // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
       if (!this.tut) this.title = careerTitle(this.persona, p.level);
@@ -2136,6 +2159,7 @@ export class GameScene extends Phaser.Scene {
           ((this.morn && MORN[this.morn]?.fx.xp) || 1) *
           (moodOf(this.persona, this.mood)?.fx.xp ?? 1) *
           lunchXp(this.f2, this.t) * // Faz 2 Tatlı (R12)
+          this.cfx.xp * // R19 Yarı Zamanlı
           this.dfx.xp; // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
@@ -2555,6 +2579,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- level up ----------
   openLevelUp() {
     this.choosing = true;
+    this.pickN = this.cfx.picks; // R19 Danışman: aynı ekranda 2 seçim
+    this.pickI = 1;
     this.joy = null;
     this.options = f2Roll(this, true);
     this.events.emit('levelup', this.options);
@@ -2777,6 +2803,16 @@ export class GameScene extends Phaser.Scene {
     if (o.kind !== 'evo' && (firstLvl || this.rng.next() < 0.3))
       this.speech.quip('lvl', 0.4, 1, firstLvl ? ['ilk'] : []);
     this.speech.bossReact('lvl');
+    // R19 Danışman: ikinci seçim aynı ekranda, kalan geçerli kartlarla ("2/2"); kart kalmadıysa terfi biter
+    if (this.pickI < this.pickN) {
+      const rest = remainingAfter(this.options, o, f2Loadout(this));
+      if (rest.length) {
+        this.pickI++;
+        this.options = rest;
+        this.events.emit('levelup', this.options);
+        return;
+      }
+    }
     this.finishPick();
   }
   /** Terfi ekranını kapat (seçim ya da Atla): bekleme, nefes, `chosen`. */
@@ -2848,6 +2884,7 @@ export class GameScene extends Phaser.Scene {
         f2skips: this.f2.skips,
         f2lunch: this.f2.lunchPick === 'skip',
         grade: this.grade, // R20 (0 = yok)
+        ...f3Run(f3Gates(location.search), this.contract), // R19 (kapalıyken boş)
       };
     // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
     const finale = win && friday && run.week >= 3 && !sv.finale;

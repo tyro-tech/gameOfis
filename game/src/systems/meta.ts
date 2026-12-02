@@ -1,6 +1,7 @@
 import { DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
 import { choicePay } from './choices';
+import { contractName, contractPayMul } from './contract';
 import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
 import { freshPick } from './gen';
 import type { Rng } from './rng';
@@ -40,6 +41,8 @@ export interface RunResult {
   f2lunch?: boolean;
   /** Faz 3 R20 Performans Notu (0/yok = bugünkü oyun): hafta rampası donar, prim ×(1 + 0,1 × not) */
   grade?: number;
+  /** Faz 3 R19 Sözleşme Tipi (yalnız madde açıkken; `faz3-items f3Run`): prim çarpanı, Sicil kullanım sayacı */
+  contract?: string;
 }
 export interface Pay {
   base: number;
@@ -81,10 +84,18 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
     mult *= wp;
     why.push(`Hafta ${wk} zorluk primi`);
   }
+  const gp = g >= 1 ? gradeFx(g, false).pay : 1;
   if (g >= 1) {
-    const gp = gradeFx(g, false).pay;
     mult *= gp;
     why.push(`Not ${g} · ${gradeText(g, false)?.name ?? ''} +%${Math.round((gp - 1) * 100)}`);
+  }
+  // R19: sözleşme primi Not primiyle çarpılır, ikisinin çarpımı en az ×0,5 (K15)
+  if (r.contract) {
+    const cm = contractPayMul(r.contract, gp);
+    if (cm !== 1) {
+      mult *= cm;
+      why.push(`${contractName(r.contract)} ×${cm.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`);
+    }
   }
   if (r.win && r.rule === 'cum') {
     mult *= 2;
@@ -147,6 +158,7 @@ export function recordStats(sv: SaveData, r: RunResult, pay: Pay) {
     ps.bestLv = Math.max(ps.bestLv, r.level);
     for (const [id, n] of Object.entries(r.perks ?? {})) ps.perks[id] = (ps.perks[id] ?? 0) + n;
   }
+  if (r.contract) (st.contract ??= {})[r.contract] = (st.contract[r.contract] ?? 0) + 1;
   for (const b of r.bosses ?? []) {
     const bs = (st.boss[b.type] ??= { kills: 0, best: 0 });
     bs.kills++;

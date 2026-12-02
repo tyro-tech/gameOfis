@@ -16,6 +16,8 @@ import {
   syncGoals,
 } from '../systems/goals';
 import { glyph } from '../ui/goals-ui';
+import { contractRow, type ContractUi } from '../ui/contract-sheet';
+import { itemOn } from '../systems/faz3-items';
 import { f2UpgText, faz2On } from '../systems/faz2';
 import { cycleZimmet, faz3On, setTwin, twinOf, zimmetId, type Twin } from '../systems/faz3';
 import { ScrollArea } from '../ui/scroll-area';
@@ -91,6 +93,21 @@ export class ShopScene extends Phaser.Scene {
     // başlık bloğu çentik payı kadar aşağı
     for (const o of this.children.list.slice(n0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
+    // R19 sözleşme seçicisi (madde açıkken): başlığın altında sabit satır, kalem listesi altında kayar
+    const q = typeof location !== 'undefined' ? location.search : '';
+    if (itemOn('contract', q)) {
+      const u: ContractUi = {
+        goals: goalsOn(q),
+        ctx: goalCtxOf(q),
+        onChange: () => {
+          row.c.destroy();
+          row = contractRow(this, left, y0, cw, u);
+        },
+      };
+      const y0 = y + sa.top;
+      let row = contractRow(this, left, y0, cw, u);
+      y += row.h + 8;
+    }
     // satır alanı (kaydırılabilir; düğmenin üstünde biter). Sürükleme dokunuş sayılmaz (`tapOk`).
     const top = y + sa.top,
       btnTop = H - 46 - sa.bottom - 25;

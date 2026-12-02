@@ -31,6 +31,12 @@ export interface Loadout {
    */
   lockTrade?: ReadonlySet<string>;
   lockB?: ReadonlySet<string>;
+  /**
+   * Faz 3 R19 sözleşme (`systems/contract.ts contractLoadout`; yalnız madde açıkken): en çok silah (Proje Bazlı: 1 =
+   * yeni silah kartı gelmez) ve pasif kart ağırlığı çarpanı. Yoksa bugünkü (6 silah, ×1).
+   */
+  maxW?: number;
+  pW?: number;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
@@ -129,7 +135,7 @@ function basePool(
       if (WD[id].only && WD[id].only !== persona) continue;
       if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
       const lv = l.w[id] ?? 0;
-      if (lv < MAX_LV && (lv || wc < MAX_WEAPONS)) {
+      if (lv < MAX_LV && (lv || wc < (l.maxW ?? MAX_WEAPONS))) {
         const evoReady = lv > 0 && EVOS.some((v) => v.w === id && l.pas[v.p]); // E6
         pool.push({
           kind: 'w',
@@ -148,13 +154,14 @@ function basePool(
           kind: 'p',
           id,
           lv,
-          wg: lv
-            ? 1.6
-            : EVOS.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
-              ? 5
-              : EVOS.some((v) => v.p === id && l.w[v.w])
-                ? 2
-                : 1,
+          wg:
+            (lv
+              ? 1.6
+              : EVOS.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
+                ? 5
+                : EVOS.some((v) => v.p === id && l.w[v.w])
+                  ? 2
+                  : 1) * (l.pW ?? 1), // R19 Proje Bazlı
         });
     }
     // R8 takaslı: yeni 0,6 (run'da < 2 takaslı varken), sahip olunan 1,2; 2 farklı takaslıdan sonra yenisi yok
@@ -165,7 +172,7 @@ function basePool(
         const lv = l.pas[id] ?? 0;
         if (lv >= (TRADE[id].max ?? MAX_LV)) continue;
         if (!lv && tc >= FAZ2.trade.maxDistinct) continue;
-        pool.push({ kind: 'p', id, lv, wg: lv ? FAZ2.trade.ownW : FAZ2.trade.newW });
+        pool.push({ kind: 'p', id, lv, wg: (lv ? FAZ2.trade.ownW : FAZ2.trade.newW) * (l.pW ?? 1) });
       }
     }
   }
@@ -265,6 +272,24 @@ export function rollOptions(
   if (perk) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, perk);
   while (out.length < 3) out.push({ kind: 'heal', amt: out.length === 2 ? 999 : 40 });
   return out;
+}
+
+/**
+ * R19 Danışman (terfide 2 kart): ilk seçimden sonra ekranda kalan kartlar. Seçilen çıkar; Tadil'de öbür dal, evrimde
+ * öbür evrimler ve evrimleşen temel silahın kartı, slot dolduysa yeni silah kartları düşer (geçersiz kart kalmasın).
+ * `l` seçim uygulanmış loadout.
+ */
+export function remainingAfter(opts: readonly CardOption[], o: CardOption, l: Loadout): CardOption[] {
+  const full = Object.keys(l.w).length >= (l.maxW ?? MAX_WEAPONS);
+  const k = cardKey(o);
+  return opts.filter((x) => {
+    if (cardKey(x) === k) return false;
+    if (o.kind === 'mod' && x.kind === 'mod' && x.id === o.id) return false;
+    if (x.kind === 'evo' && (o.kind === 'evo' || !l.w[x.from])) return false;
+    if (x.kind === 'w' && (l.w[x.id] ?? 0) !== x.lv) return false; // evrimleşen ya da seviyesi değişen silah
+    if (x.kind === 'w' && !x.lv && full) return false;
+    return true;
+  });
 }
 
 /**

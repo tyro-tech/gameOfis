@@ -23,6 +23,7 @@ import {
   type TadilData,
 } from '../data';
 import type { RunResult } from './meta';
+import { NO_CONTRACT, contractLoadout, type ContractFx } from './contract';
 
 /** Faz 3 maddeleri: R16 hedefler, R18 Tadil (kalan silahlar), R19 sözleşme, R21 Vaka, R22 Işıklar */
 export type F3Item = 'goals' | 'tadil' | 'contract' | 'daily' | 'dark';
@@ -73,7 +74,14 @@ export function modAllow(gates: Pick<F3Gates, 'tadil'>, d: TadilData = F3_TADIL)
 /** Kapı kapalıyken izin listesi (pilot): `pendingMod`'un varsayılanı. */
 export const MOD_PILOT: ReadonlySet<string> = modAllow({ tadil: false });
 
-/** Terfi kartına madde katkısı (Loadout alanları). Kapalıyken bugünkü kart akışı. */
-export const f3Loadout = (g: F3Gates) => ({ modAllow: modAllow(g) });
-/** Run sonucuna madde katkısı (R19 sözleşme, R21 Vaka buraya bağlanır). Kapalıyken boş: prim bugünkü. */
-export const f3Run = (_g: F3Gates): Partial<RunResult> => ({});
+/**
+ * Terfi kartına madde katkısı (Loadout alanları). Kapalıyken bugünkü kart akışı. R19: sözleşmenin `maxW` / `pW`'si
+ * yalnız madde açıkken (`fx` sahnenin sözleşmesi; Belirsiz Süreli boş katkı).
+ */
+export const f3Loadout = (g: F3Gates, fx: ContractFx = NO_CONTRACT) => ({
+  modAllow: modAllow(g),
+  ...(g.contract ? contractLoadout(fx) : {}),
+});
+/** Run sonucuna madde katkısı (R19 sözleşme; R21 Vaka buraya bağlanır). Kapalıyken boş: prim bugünkü. */
+export const f3Run = (g: F3Gates, contract?: string | null): Partial<RunResult> =>
+  g.contract && contract ? { contract } : {};

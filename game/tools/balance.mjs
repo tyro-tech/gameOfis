@@ -30,6 +30,9 @@
 // her hedef bitmiş (kilitsiz ölçüm); GOALS=log yeni oyuncu kaydıyla başlar ve kaydı aynı (K, persona) koşuları arasında
 // taşır (N mesailik bir kariyer): çıktı hedef başına bitiş run'ı (medyan, kariyerlerin kaçında bitti) ve run başına
 // kw:<silah> (o silah + evrimiyle devrilen) medyanı. Kabul (§4): persona ve Mühür hariç medyan bitiş run'ı ≤ 3.
+// R19 Sözleşme Tipi (§6; onaysızken `?f3=contract`): CONTRACT=belirsiz|proje|yari|danisman kayıtta seçili (hedef
+// sistemi kapalıyken her tip açık; GOALS ile birlikte kullanılırsa GOALS=all). Çıktı satırı `contract` (kazanma, evrim
+// görme, prim medyanı). Danışman: bot ikinci kartı da seed'li rastgele seçer (aynı ekran, "2/2").
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
@@ -54,6 +57,7 @@ const GRADE = process.env.GRADE !== undefined ? +process.env.GRADE : null,
 /** başlangıç silahının eş pasifi (evos.json; ZIMMET=es) */
 const ES = { pinar: 'espresso', mahmut: 'monitor', ibo: 'tepsi', serkan: 'ayakkabi' };
 const GOALS = process.env.GOALS === 'all' || process.env.GOALS === 'log' ? process.env.GOALS : null;
+const CONTRACT = process.env.CONTRACT || null;
 const GOAL_DATA = JSON.parse(readFileSync(new URL('../src/data/goals.json', import.meta.url), 'utf8'));
 const GOAL_IDS = GOAL_DATA.goals.map((g) => g.id);
 const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
@@ -74,7 +78,7 @@ await pg.goto(
     (process.env.NOMOM ? '&nomom' : '') +
     (FAZ2 ? '&faz2' : '') +
     (FAZ3 ? '&faz3' : '') +
-    (GOALS ? '&f3=goals' : ''),
+    (GOALS || CONTRACT ? `&f3=${[GOALS && 'goals', CONTRACT && 'contract'].filter(Boolean).join(',')}` : ''),
 );
 await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
 const res = [];
@@ -135,7 +139,7 @@ for (const K of STRESS)
               ...(zid ? { zimmet: 1 } : {}),
               ...(TWIN ? { [TWIN]: 5 } : {}),
             },
-            { ...f3, ...g16 },
+            { ...f3, ...g16, ...(CONTRACT ? { contract: CONTRACT } : {}) },
           ],
         );
       await pg.reload();
@@ -429,7 +433,20 @@ for (const K of STRESS)
             return { kw: G.gl?.kw ?? {}, done: sv?.goals?.done ?? [] };
           })
         : null;
-      res.push({ K, persona, seed, ...r, gl });
+      // R19: oyunun gördüğü sözleşme ve bu run'ın primi (kayıt her koşuda sıfırdan: earned = bu run)
+      const ct = CONTRACT
+        ? await pg.evaluate(() => {
+            const G = window.__ofis.scene.getScene('Game');
+            let sv = null;
+            try {
+              sv = JSON.parse(localStorage.getItem('of_save_phaser_v1') || 'null');
+            } catch {
+              /* yok */
+            }
+            return { id: G.contract, pay: sv?.earned ?? 0 };
+          })
+        : null;
+      res.push({ K, persona, seed, ...r, gl, ct });
     }
 await b.close();
 if (OTM) {
@@ -649,6 +666,21 @@ if (FAZ2 || OGLE || KAPSAM) {
     })()}`,
     'öğle',
     JSON.stringify(lp),
+  );
+}
+if (CONTRACT) {
+  const n = res.length,
+    seen = [...new Set(res.map((r) => r.ct?.id))].join(',');
+  console.log(
+    'contract',
+    `CONTRACT=${CONTRACT} (oyunda: ${seen})`,
+    `kazanma ${res.filter((r) => r.win).length}/${n}`,
+    `evrim gördü %${Math.round((100 * res.filter((r) => r.evoOffer).length) / n)}`,
+    `prim med ₺${pct(
+      res.map((r) => r.ct?.pay ?? 0),
+      0.5,
+    )}`,
+    `sv ${(res.reduce((a, r) => a + r.lv, 0) / n).toFixed(1)}`,
   );
 }
 if (GOALS) {

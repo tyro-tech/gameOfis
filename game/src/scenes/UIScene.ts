@@ -2338,15 +2338,31 @@ export class UIScene extends Phaser.Scene {
         : items[0]?.kind === 'evo'
           ? 'EVRİM!'
           : 'TERFİ!';
-    c.add(
-      this.add
-        .text(W / 2, ty, head, {
+    const headT = this.add
+      .text(W / 2, ty, head, {
+        fontFamily: FONT_PIX,
+        fontSize: '48px',
+        color: lunch ? '#9fe3c0' : kmode ? '#ff6b7d' : COL.postit,
+      })
+      .setOrigin(0.5);
+    c.add(headT);
+    // R19 Danışman: aynı ekranda 2 seçim, başlığın sağında "1/2" / "2/2" (rakam pixel yazıda)
+    if (!lunch && g.pickN > 1) {
+      const pk = this.add
+        .text(0, ty, `${g.pickI}/${g.pickN}`, {
           fontFamily: FONT_PIX,
-          fontSize: '48px',
-          color: lunch ? '#9fe3c0' : kmode ? '#ff6b7d' : COL.postit,
+          fontSize: '24px',
+          color: '#1b1724',
+          backgroundColor: '#ffd84d',
+          padding: { x: 6, y: 2 },
         })
-        .setOrigin(0.5),
-    );
+        .setOrigin(0, 0.5)
+        .setName('pickOf');
+      const wAll = headT.width + 10 + pk.width;
+      headT.setX(W / 2 - wAll / 2 + headT.width / 2);
+      pk.setX(headT.x + headT.width / 2 + 10);
+      c.add(pk);
+    }
     let ly = ty + 36;
     if (newTitle) {
       c.add(

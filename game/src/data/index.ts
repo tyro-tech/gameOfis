@@ -798,8 +798,24 @@ export interface GoalsData extends F3ItemData {
   text?: Record<string, string>;
 }
 /** R19 kapısı + tip id'leri (sayılar R19'da) */
+/** R19 tip etkisi (alan yoksa 1 / sınırsız; `systems/contract.ts`) */
+export interface ContractTune {
+  maxW?: number;
+  wDmg?: number;
+  pW?: number;
+  hp?: number;
+  xp?: number;
+  xpNeed?: number;
+  picks?: number;
+  pay?: number;
+}
 export interface ContractData extends F3ItemData {
   types: string[];
+  tune: Record<string, ContractTune>;
+  /** sözleşme × Not primi alt sınırı (K15) */
+  payFloor: number;
+  /** Narrative: title, row, sub, `<tip>.name`, `<tip>.desc` */
+  text?: Record<string, string>;
 }
 export const F3_GOALS = F3_GOALS_ as GoalsData;
 export const F3_TADIL = F3_TADIL_ as TadilData;

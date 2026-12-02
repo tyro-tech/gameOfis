@@ -54,7 +54,9 @@ export function f2Start(o: { tutorial: boolean; quick: boolean; ot: boolean }): 
  * Sahnenin terfi durumu (Faz 2 alanları run nesnesinin kendisi: `applyChoice` doğrudan yazar) + Faz 3 madde katkısı
  * (`f3Loadout`: R18 Tadil izin listesi; madde kapalıyken pilot = bugünkü).
  */
-export const f2Loadout = (g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'>): Loadout => {
+export const f2Loadout = (
+  g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'> & Partial<Pick<GameScene, 'cfx'>>,
+): Loadout => {
   const gates = f3Gates(search());
   return {
     w: g.w,
@@ -63,7 +65,7 @@ export const f2Loadout = (g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'>): Loa
     mod: g.f2.mod,
     modOff: g.f2.modOff,
     dept: g.f2.dept,
-    ...f3Loadout(gates),
+    ...f3Loadout(gates, g.cfx), // R18 izin listesi + R19 sözleşme (maxW, pW)
     // R16: hedefi bitmemiş takaslı havuza girmez, kilitli B şerit olur (madde kapalıyken alan yok = bugünkü)
     ...(gates.goals ? goalLocks(Save.data) : {}),
   };
@@ -72,7 +74,7 @@ const opts = (g: Pick<GameScene, 'f2'>): RollOpts => ({ faz2: true, banned: g.f2
 
 /** Kart sahnesi: terfi kartı çekimlerinin okuduğu alanlar (birim test sahte sahneyle çağırır). */
 export type CardScene = Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2' | 'cardRng' | 'persona'> &
-  Partial<Pick<GameScene, 'lockedB'>>;
+  Partial<Pick<GameScene, 'lockedB' | 'cfx'>>;
 
 /**
  * Terfi kartları. `fresh`: ekran ilk kez açılıyor (yeniden çekme değil) → Tadil teklif sayacı artar. Departman kartı
