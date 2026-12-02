@@ -7,6 +7,7 @@ import { spawnBug } from './bugs';
 import { dossierOf } from './dossier';
 import { EventTimeline } from './events';
 import { layerRng } from './gen';
+import { enemyHpMul } from './balance';
 import { pace, weekScale } from './meta';
 import {
   OT,
@@ -208,7 +209,7 @@ export function otScale(g: GameScene, e: Enemy) {
   const m = enemyMul(o.run.hour),
     t = T(),
     hpT = o.entry === 'title' ? t.hpT.title : t.hpT.stay,
-    k = ((1 + hpT / 220) / (1 + g.t / 220)) * m.hp;
+    k = (enemyHpMul(hpT) / enemyHpMul(g.t)) * m.hp; // mesainin can eğrisi (balance.json enemy.hpT)
   e.hp *= k;
   e.maxhp *= k;
   e.spd *= m.spd;

@@ -17,7 +17,6 @@ import {
   DAYS,
   NEXTFX,
   ease,
-  EASE,
   xpNeed,
   careerTitle,
   MORN,
@@ -133,6 +132,7 @@ import {
   weekScale,
   type Pay,
 } from '../systems/meta';
+import { BAL, enemyHpMul, gemMul, promoGap, spawnEaseMul, spawnGap, waveSize } from '../systems/balance';
 import {
   bossAI,
   bossDeath,
@@ -232,8 +232,9 @@ const DARK_D = 1e6 + 1.5,
   TONE_D = 1e6 + 1.25,
   /** R22 persona tepkisi: sistem satırından en az bu kadar sonra (sn, rt; satır önce okunsun) */
   LIGHTS_QUIP_DELAY = 2.2;
-export const WAVE_CAP = 220,
-  EN_CAP = 260;
+/** dalga ve toplam düşman tavanı (`balance.json` enemy.cap / enCap) */
+export const WAVE_CAP = BAL.enemy.cap,
+  EN_CAP = BAL.enemy.enCap;
 export interface Enemy {
   type: string;
   /** çizim ölçeği (vuruş ezilmesinden dönmek için) */
@@ -1112,9 +1113,9 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.15 * K('ruzgar')) *
       this.dfx.area *
       tradeMul(this.pas, 'area');
-    // 1.12: tüm karakterlere temel hasar artışı (Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
+    // temel hasar artışı (balance.json player.dmgBase; Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
     p.dmgMul =
-      1.12 *
+      BAL.player.dmgBase *
       pasMul('terfi', L('terfi')) *
       (1 + 0.06 * Save.up('prim')) *
       (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
@@ -1174,7 +1175,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- spawn ----------
   /** Zombi rolü: ağırlıklı rastgele; öğleden sonra %3 direktör; bazen rolsüz (beyaz yakalı ya da klasik gri). */
   pickRole(): string | undefined {
-    if (this.t >= 360 && this.rng.next() < 0.03) return 'direktor';
+    const D = BAL.enemy.direktor;
+    if (this.t >= D.from && this.rng.next() < D.p) return 'direktor';
     // twist: "stajyerler her yerde" → stajyer ağırlığı üç kat
     const pool = ROSTER.filter((r) => r.w > 0).map((r) => ({
         ...r,
@@ -1189,7 +1191,7 @@ export class GameScene extends Phaser.Scene {
     const d = ED[type],
       hm = d.boss
         ? pace(this.quick).bossHp * this.ws.boss * (this.dfx.boss[type]?.hp ?? 1)
-        : (1 + this.t / 220) * this.ws.hp * this.dfx.ehp;
+        : enemyHpMul(this.t) * this.ws.hp * this.dfx.ehp;
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
     // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
@@ -1648,7 +1650,7 @@ export class GameScene extends Phaser.Scene {
     bugDeath(this, e);
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
-      Math.max(1, Math.round(e.xp * (1 + this.t / 900) * f2KillXp(this, wid))) +
+      Math.max(1, Math.round(e.xp * gemMul(this.t) * f2KillXp(this, wid))) +
       (e.stolen ? Math.round(e.stolen * 1.5) : 0);
     this.addGem(e.x, e.y - 4, v);
     if (e.chain && --e.chain.left === 0) {
@@ -1852,7 +1854,7 @@ export class GameScene extends Phaser.Scene {
     // spawn
     this.spawnT -= wdt;
     if (this.spawnT <= 0 && !this.ot) {
-      const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
+      const n = waveSize(this.t, this.quick);
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
         const ty = pickType(
@@ -1869,9 +1871,9 @@ export class GameScene extends Phaser.Scene {
       }
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
-      const spawnEase = this.ws.ease ? 0.7 + 0.3 * Math.min(1, this.t / EASE.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
+      const spawnEase = this.ws.ease ? spawnEaseMul(this.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
       this.spawnT =
-        Math.max(0.16, 1 - this.t * 0.001) /
+        spawnGap(this.t) /
         spawnEase /
         this.ws.spawn /
         this.dfx.spawn /
@@ -1981,7 +1983,8 @@ export class GameScene extends Phaser.Scene {
       // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
       if (!this.tut) this.title = careerTitle(this.persona, p.level);
     }
-    if (p.xp > p.xpNext * 0.5 && this.pendingLv > 0) p.xp = p.xpNext * 0.5;
+    const keep = BAL.xp.overflowKeep;
+    if (p.xp > p.xpNext * keep && this.pendingLv > 0) p.xp = p.xpNext * keep;
     if (!this.tut) this.openingBeats();
     // gün başlığı "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi): karaktere özel "MESAİ BAŞLADI"
     // okunduktan sonra (prototipte 1,6 sn'ydi, ikisi üst üste biniyordu)
@@ -1999,7 +2002,7 @@ export class GameScene extends Phaser.Scene {
         );
     }
     if (f2Lunch(this)) return; // Faz 2 Öğle Arası (R12): yalnız tam mesai + ekran dinleyicisi varken
-    // iki terfi ekranı arasında en az 3 sn oyun; ara sahne ya da boss giriş kartı açıkken bekler, kapanınca açılır
+    // iki terfi ekranı arasında en az promoGap sn oyun (balance.json promo.gap); ara sahne ya da boss giriş kartı açıkken bekler, kapanınca açılır
     // (B5: aynı adımda olay + terfi kartı Cut'ın arkasında açılıyordu; Öğle Arası ve ulti gibi kapılı)
     if (this.pendingLv > 0 && !this.choosing && !this.cutting && !this.revealing && this.rt >= this.lvlReady)
       this.openLevelUp();
@@ -2984,7 +2987,7 @@ export class GameScene extends Phaser.Scene {
   /** Terfi ekranını kapat (seçim ya da Atla): bekleme, nefes, `chosen`. */
   private finishPick() {
     this.pendingLv--;
-    this.lvlReady = this.rt + 3;
+    this.lvlReady = this.rt + promoGap(this.p.level);
     this.choosing = false;
     this.options = [];
     this.pickSlow = PICK_SLOW;

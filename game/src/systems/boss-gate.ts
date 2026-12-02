@@ -1,11 +1,11 @@
 /**
- * Boss giriş kalkanı (docs/design/faz3-systems.md F5b, veri `data/bossgate.json`). Cenk: "biraz güçlenince boss'lar
+ * Boss giriş kalkanı (docs/design/faz3-systems.md F5b, veri `data/balance.json` boss.gate). Cenk: "biraz güçlenince boss'lar
  * 2–3 saniyede ölüyor". Boss doğduktan sonraki ilk `t` sn canının `keep` oranının altına inen hasar `k` ile işler;
  * sonra normal. Zayıf oyuncu eşiğe `t` sn'de ulaşamaz, etkilenmez. Uygulama `GameScene.hit` ve `ultiHit`; görünürlük
  * `drawGate` (zemin halkasının dışında dönen kesik halka). Saf kısım `gateDmg` (Vitest).
  */
 import type Phaser from 'phaser';
-import BOSSGATE_ from '../data/bossgate.json';
+import { BAL } from './balance';
 
 export interface GateCfg {
   /** kalkan süresi (sn, doğuştan) */
@@ -15,7 +15,7 @@ export interface GateCfg {
   /** eşiğin altına inen hasarın çarpanı */
   k: number;
 }
-export const BOSSGATE = BOSSGATE_ as GateCfg;
+export const BOSSGATE: GateCfg = BAL.boss.gate;
 
 /** Kalkan açık mı (yaş = rt − born). NaN/eksik değerde kapalı. */
 export const gateOn = (age: number, cfg: GateCfg = BOSSGATE) =>

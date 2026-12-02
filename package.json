@@ -36,6 +36,7 @@
     "game:test:ot": "node game/tests/overtime.mjs",
     "game:test:ios": "OFIS_BROWSER=webkit node game/tests/day.mjs",
     "game:balance": "node game/tools/balance.mjs",
+    "balance:gate": "npm run game:build && node game/tools/balance-gate.mjs",
     "game:catalog": "node game/tools/codex.mjs",
     "game:unit": "vitest run --root game",
     "office": "node studio/office/server.mjs"
