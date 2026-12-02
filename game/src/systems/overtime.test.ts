@@ -123,6 +123,25 @@ describe('bütçe ve takviye (ölçüt 3, 4)', () => {
     expect(r.phase).toBe('boss');
     expect(r.stalls).toBe(T.stallBoss);
   });
+  it('takviye sayacı saat başı sıfırlanır: stallBoss ile biten saatten sonraki saat önce horde oynar', () => {
+    // kök neden (2026-12-02, kart akışı ayrılınca tests/overtime.mjs'de çıktı): sayaç koşu boyu tutuluyordu, 1. saat
+    // stallBoss'la bitince sonraki her saat horde'suz (iş yükü 0) doğrudan boss'a geçiyordu
+    const r = new OtRun(true, 'title');
+    let n = 0;
+    for (let i = 0; i < 100000 && (r.phase === 'intro' || r.phase === 'horde'); i++)
+      n += r.step(0.1, n, OT_CAP.wave).spawn;
+    expect(r.phase).toBe('boss');
+    r.bossDown();
+    for (let i = 0; i < 1000 && r.phase === 'calm'; i++) r.step(0.1, 0, OT_CAP.wave);
+    expect(r.phase).toBe('breather');
+    r.nextHour();
+    expect(r.hourStalls).toBe(0);
+    let spawned = 0;
+    for (let i = 0; i < 400 && r.phase !== 'boss'; i++) spawned += r.step(0.1, spawned, OT_CAP.wave).spawn;
+    expect(r.phase).toBe('horde');
+    expect(spawned).toBeGreaterThan(0);
+    expect(r.stalls).toBe(T.stallBoss); // koşu toplamı korunur
+  });
   it('tam tempoda eşik daha geç', () => {
     const q = new OtRun(true, 'title'),
       f = new OtRun(false, 'title');
