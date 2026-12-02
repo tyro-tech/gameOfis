@@ -28,7 +28,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run format:check && npm run proto:build && npm run proto:test && npm run game:unit && npm run game:build && npm run game:test",
-    "game:test": "node game/tests/day.mjs && node game/tests/overtime.mjs && node game/tests/opening.mjs && node game/tests/dialog.mjs",
+    "game:test": "node game/tests/day.mjs && node game/tests/overtime.mjs && node game/tests/opening.mjs && node game/tests/dialog.mjs && node game/tests/playtest-log.mjs",
+    "game:test:ptlog": "node game/tests/playtest-log.mjs",
     "game:test:opening": "node game/tests/opening.mjs",
     "game:test:dialog": "node game/tests/dialog.mjs",
     "game:shots:opening": "node game/tools/opening-shots.mjs",
@@ -37,6 +38,7 @@
     "game:test:ios": "OFIS_BROWSER=webkit node game/tests/day.mjs",
     "game:balance": "node game/tools/balance.mjs",
     "balance:gate": "npm run game:build && node game/tools/balance-gate.mjs",
+    "playtest:compare": "node game/tools/playtest-compare.mjs",
     "game:catalog": "node game/tools/codex.mjs",
     "game:unit": "vitest run --root game",
     "office": "node studio/office/server.mjs"

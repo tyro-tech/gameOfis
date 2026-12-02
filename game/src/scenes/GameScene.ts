@@ -164,6 +164,8 @@ import { devicePixelCamera, snapDev } from '../systems/pixel-cam';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
+import { ptAttach, ptEnd } from '../systems/playtest-fx';
+import type { PtRecorder } from '../systems/playtest-log';
 import {
   DARK_RATE0,
   cueT,
@@ -472,6 +474,9 @@ export class GameScene extends Phaser.Scene {
   ot: OtState | null = null;
   /** Fazla Mesai girişi (null = normal mesai) */
   otIn: OtEntry | null = null;
+  /** T23 playtest kaydı (Ayarlar'da açıkken; systems/playtest-fx.ts) ve test zorlaması (`ptlog: true`) */
+  ptlog: PtRecorder | null = null;
+  private ptForce = false;
   /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
   dayDone: (() => void) | null = null;
   /** bugün hikâye fazla mesaisi yaşandı (GM 18:00'de ofiste): "Kal" kartı çıkmaz */
@@ -705,8 +710,11 @@ export class GameScene extends Phaser.Scene {
     ot?: OtEntry;
     /** test kancası: Faz 2 boss gündem maddeleri (boss tipi → madde id; seçimi ezer) */
     bmod?: Record<string, string>;
+    /** test kancası: playtest kaydı test modunda da açık (systems/playtest-fx.ts) */
+    ptlog?: boolean;
   }) {
     this.otIn = d.ot ?? null;
+    this.ptForce = !!d.ptlog;
     this.bmodIn = d.bmod ?? null;
     this.ultiFull = !!d.ultiFull || FULL_HOOK;
     this.dayIn = { agenda: d.agenda, curse: d.curse };
@@ -1026,6 +1034,7 @@ export class GameScene extends Phaser.Scene {
     if (import.meta.env.DEV || /[?&](test|ulti)\b/.test(location.search))
       (window as unknown as { G: GameScene }).G = this;
     Audio.loadMusic(this); // menüde yüklenmeye fırsat bulamadıysa
+    this.ptlog = ptAttach(this, this.ptForce); // T23: kapalıyken null, mesai içinde yalnız sayaç
     if (this.otIn) this.startOvertime(this.otIn);
   }
 
@@ -1729,6 +1738,7 @@ export class GameScene extends Phaser.Scene {
     shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= d * this.p.dtk;
+    this.ptlog?.hurt(src, d * this.p.dtk, this.p.maxHp);
     this.ultiBar?.onHurt(d * this.p.dtk);
     this.p.hurt = 0.15;
   }
@@ -1789,6 +1799,7 @@ export class GameScene extends Phaser.Scene {
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
     if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
+    this.ptlog?.tick(this, dt);
     const p = this.p,
       hp0 = p.hp,
       raw = dt;
@@ -2954,6 +2965,7 @@ export class GameScene extends Phaser.Scene {
   }
   choose(o: CardOption) {
     if (!this.choosing || this.f2.lunchOffer) return;
+    this.ptlog?.pick(this, o);
     const r = applyChoice(f2Loadout(this), o);
     if (this.gl) goalPick(this.gl, this.w, this.t); // R16: ikinci silahın geldiği an
     if (r.evo) {
@@ -3021,6 +3033,7 @@ export class GameScene extends Phaser.Scene {
 
   end(win: boolean) {
     if (this.over) return;
+    if (!this.ot) ptEnd(this, win ? 'win' : 'dead'); // T23 (Fazla Mesai 'otOver' olayından)
     if (this.ot) {
       otFinish(this, win ? 'won' : 'dead'); // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
       return;
