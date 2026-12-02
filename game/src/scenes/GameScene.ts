@@ -43,7 +43,7 @@ import {
   shiftBosses,
   type DayFx,
 } from '../systems/agenda';
-import { applyChoice, type CardOption, type Option } from '../systems/progression';
+import { applyChoice, remainingAfter, type CardOption, type Option } from '../systems/progression';
 import {
   faz2On,
   lunchXp,
@@ -80,7 +80,6 @@ import {
   f2BossPlan,
 } from '../systems/faz2-fx';
 import { pasMul } from '../systems/card-num';
-import { markEvoSeen } from '../systems/goals';
 import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
 import { GlowPool } from '../systems/glow';
@@ -161,6 +160,20 @@ import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { JOY, joyDrag, joySmooth, joyVec, type Joy, type Vec } from '../systems/joystick';
 import { devicePixelCamera, snapDev } from '../systems/pixel-cam';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
+import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
+import { f3Gates, f3Run } from '../systems/faz3-items';
+import {
+  addRunGoals,
+  goalCtxOf,
+  goalKill,
+  goalPick,
+  goalsOn,
+  markEvoSeen,
+  newRunGoals,
+  optionOpen,
+  syncGoals,
+  type RunGoals,
+} from '../systems/goals';
 import {
   otBossDmg,
   otCapBullets,
@@ -413,6 +426,20 @@ export class GameScene extends Phaser.Scene {
   /** Faz 3 R20 Performans Notu (0 = yok; bayrak kapalıyken hep 0) ve birikimli etkisi */
   grade = 0;
   gfx: GradeFx = gradeFx(0, false);
+  /**
+   * Faz 3 R16 run sayaçları (systems/goals.ts; madde kapalıyken, eğitimde ve Fazla Mesai'de null) ve terfi ekranındaki
+   * kilitli B şeridinin temel silahı (`faz2-fx f2Roll` yazar; yoksa null).
+   */
+  gl: RunGoals | null = null;
+  lockedB: string | null = null;
+  /**
+   * Faz 3 R19 sözleşme (systems/contract.ts; madde kapalıyken, eğitimde ve Fazla Mesai'de Belirsiz Süreli = ×1) ve
+   * terfi ekranında seçilecek kart sayısı / sıradaki (Danışman: 2, "1/2 · 2/2").
+   */
+  contract = DEFAULT_CONTRACT;
+  cfx: ContractFx = NO_CONTRACT;
+  pickN = 1;
+  pickI = 1;
   /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
   esnek = 0;
   kidemLv = 0;
@@ -664,6 +691,24 @@ export class GameScene extends Phaser.Scene {
       this.gfx = gradeFx(this.grade, faz2On(q));
       this.esnek = esnekP(Save.data, this.f3);
       this.kidemLv = kidemLv(Save.data, this.f3);
+      // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` verecek)
+      const gates = f3Gates(q);
+      this.contract =
+        this.tutorial || this.otIn
+          ? DEFAULT_CONTRACT
+          : contractFor(Save.data, {
+              gate: gates.contract,
+              open: (id) => !gates.goals || optionOpen(Save.data, { contract: id }),
+            });
+      this.cfx = contractFx(this.contract);
+      // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
+      this.gl = null;
+      this.lockedB = null;
+      if (!this.tutorial && !this.otIn && goalsOn(q)) {
+        syncGoals(Save.data, goalCtxOf(q));
+        Save.write();
+        this.gl = newRunGoals();
+      }
     }
     Object.assign(this, {
       t: 0,
@@ -800,7 +845,7 @@ export class GameScene extends Phaser.Scene {
       magnet: 26,
       level: 1,
       xp: 0,
-      xpNext: xpNeed(1, !this.tutorial),
+      xpNext: xpNeed(1, !this.tutorial) * this.cfx.xpNeed, // R19 Danışman
       kills: 0,
       regen: 0,
       dmgMul: 1,
@@ -1022,7 +1067,8 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.08 * K('mesai')) *
       (F.dmg ?? 1) *
       (Mo.dmg ?? 1) *
-      tradeMul(this.pas, 'dmg');
+      tradeMul(this.pas, 'dmg') *
+      this.cfx.wDmg; // R19 Proje Bazlı
     p.dtk =
       (F.dtk ?? 1) *
       (Mo.dtk ?? 1) *
@@ -1040,7 +1086,8 @@ export class GameScene extends Phaser.Scene {
         (Mo.hp ?? 1) *
         this.dfx.hp *
         tradeMul(this.pas, 'hp') * // Faz 2 takaslı (R8): yoksa 1
-        this.f2.hpMul, // Faz 2 Tabldot (R12)
+        this.f2.hpMul * // Faz 2 Tabldot (R12)
+        this.cfx.hp, // R19 Yarı Zamanlı
     );
     if (p.maxHp > old) p.hp += p.maxHp - old;
     if (p.hp > p.maxHp) p.hp = p.maxHp; // takaslı can eksisi max canı düşürebilir
@@ -1489,6 +1536,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.p.kills++;
+    if (this.gl) goalKill(this.gl, wid); // R16 kw:<silah>
     if (e.otb) this.ot?.run.onKill();
     perkKill(this);
     // ulti: devirme xp'yle tartılır (kayan pencere tavanı), boss devrilince +15
@@ -1839,7 +1887,7 @@ export class GameScene extends Phaser.Scene {
     if (p.xp >= p.xpNext && this.pendingLv < 1) {
       p.xp -= p.xpNext;
       p.level++;
-      p.xpNext = xpNeed(p.level, !this.tutorial);
+      p.xpNext = xpNeed(p.level, !this.tutorial) * this.cfx.xpNeed;
       this.pendingLv++;
       // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
       if (!this.tut) this.title = careerTitle(this.persona, p.level);
@@ -2105,6 +2153,7 @@ export class GameScene extends Phaser.Scene {
           ((this.morn && MORN[this.morn]?.fx.xp) || 1) *
           (moodOf(this.persona, this.mood)?.fx.xp ?? 1) *
           lunchXp(this.f2, this.t) * // Faz 2 Tatlı (R12)
+          this.cfx.xp * // R19 Yarı Zamanlı
           this.dfx.xp; // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
@@ -2526,6 +2575,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- level up ----------
   openLevelUp() {
     this.choosing = true;
+    this.pickN = this.cfx.picks; // R19 Danışman: aynı ekranda 2 seçim
+    this.pickI = 1;
     this.joy = null;
     this.options = f2Roll(this, true);
     this.events.emit('levelup', this.options);
@@ -2728,6 +2779,7 @@ export class GameScene extends Phaser.Scene {
   choose(o: CardOption) {
     if (!this.choosing || this.f2.lunchOffer) return;
     const r = applyChoice(f2Loadout(this), o);
+    if (this.gl) goalPick(this.gl, this.w, this.t); // R16: ikinci silahın geldiği an
     if (r.evo) {
       // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
       if (markEvoSeen(Save.data, r.evo.to)) Save.write();
@@ -2744,6 +2796,16 @@ export class GameScene extends Phaser.Scene {
     if (o.kind !== 'evo' && (firstLvl || this.rng.next() < 0.3))
       this.speech.quip('lvl', 0.4, 1, firstLvl ? ['ilk'] : []);
     this.speech.bossReact('lvl');
+    // R19 Danışman: ikinci seçim aynı ekranda, kalan geçerli kartlarla ("2/2"); kart kalmadıysa terfi biter
+    if (this.pickI < this.pickN) {
+      const rest = remainingAfter(this.options, o, f2Loadout(this));
+      if (rest.length) {
+        this.pickI++;
+        this.options = rest;
+        this.events.emit('levelup', this.options);
+        return;
+      }
+    }
     this.finishPick();
   }
   /** Terfi ekranını kapat (seçim ya da Atla): bekleme, nefes, `chosen`. */
@@ -2815,6 +2877,7 @@ export class GameScene extends Phaser.Scene {
         f2skips: this.f2.skips,
         f2lunch: this.f2.lunchPick === 'skip',
         grade: this.grade, // R20 (0 = yok)
+        ...f3Run(f3Gates(location.search), this.contract), // R19 (kapalıyken boş)
       };
     // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
     const finale = win && friday && run.week >= 3 && !sv.finale;
@@ -2830,6 +2893,10 @@ export class GameScene extends Phaser.Scene {
     if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', this.persona, twist.id);
     const pay: Pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);
+    // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)
+    const goals = this.gl
+      ? addRunGoals(sv, this.gl, { t: this.t, w: this.w }, goalCtxOf(location.search))
+      : [];
     Save.write();
     const best = MetaSettings.best(this.t);
     const msg = {
@@ -2842,6 +2909,7 @@ export class GameScene extends Phaser.Scene {
       best,
       text: finale ? FINAL.memo : overText(sv, win, weekEnd, twist, this.killer),
       finale,
+      goals,
     };
     const over = () => this.events.emit('over', msg);
     // kazanınca: önce "18:00 · MESAİ BİTTİ" kartı (dünya donuk), sonra akşam kapanışı (twist, Cuma ayrı),

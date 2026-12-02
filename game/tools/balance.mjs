@@ -26,6 +26,14 @@
 // Faz 3 (docs/design/faz3-systems.md §9; onaysızken `?faz3` kancasıyla, kayıtta final görülmüş): GRADE=0..5 Performans
 // Notu (Not ≥ 1 lanet zorunlu: oyun günün ilk adayını alır); ZIMMET=es (başlangıç silahının eş pasifi) | 0 | <pasif id>
 // Başlangıç Zimmeti; TWIN=esnek Esnek Kadro sv5 yürürlükte (TWIN=kidem: Kıdem sv5). Kayıt 1. hafta (rampa yok).
+// R16 Yıllık Hedefler (docs/design/faz3-systems.md §4; onaysızken `?f3=goals` kancasıyla): GOALS=all hedef sistemi açık,
+// her hedef bitmiş (kilitsiz ölçüm); GOALS=log yeni oyuncu kaydıyla başlar ve kaydı aynı (K, persona) koşuları arasında
+// taşır (N mesailik bir kariyer): çıktı hedef başına bitiş run'ı (medyan, kariyerlerin kaçında bitti) ve run başına
+// kw:<silah> (o silah + evrimiyle devrilen) medyanı. Kabul (§4): persona ve Mühür hariç medyan bitiş run'ı ≤ 3.
+// R19 Sözleşme Tipi (§6; onaysızken `?f3=contract`): CONTRACT=belirsiz|proje|yari|danisman kayıtta seçili (hedef
+// sistemi kapalıyken her tip açık; GOALS ile birlikte kullanılırsa GOALS=all). Çıktı satırı `contract` (kazanma, evrim
+// görme, prim medyanı). Danışman: bot ikinci kartı da seed'li rastgele seçer (aynı ekran, "2/2").
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -48,6 +56,10 @@ const GRADE = process.env.GRADE !== undefined ? +process.env.GRADE : null,
   FAZ3 = GRADE !== null || ZIMMET !== null || TWIN !== null;
 /** başlangıç silahının eş pasifi (evos.json; ZIMMET=es) */
 const ES = { pinar: 'espresso', mahmut: 'monitor', ibo: 'tepsi', serkan: 'ayakkabi' };
+const GOALS = process.env.GOALS === 'all' || process.env.GOALS === 'log' ? process.env.GOALS : null;
+const CONTRACT = process.env.CONTRACT || null;
+const GOAL_DATA = JSON.parse(readFileSync(new URL('../src/data/goals.json', import.meta.url), 'utf8'));
+const GOAL_IDS = GOAL_DATA.goals.map((g) => g.id);
 const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
 const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
 const OTM = process.env.MODE === 'overtime',
@@ -61,7 +73,12 @@ const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(
-  URL + '/?test' + (process.env.NOMOM ? '&nomom' : '') + (FAZ2 ? '&faz2' : '') + (FAZ3 ? '&faz3' : ''),
+  URL +
+    '/?test' +
+    (process.env.NOMOM ? '&nomom' : '') +
+    (FAZ2 ? '&faz2' : '') +
+    (FAZ3 ? '&faz3' : '') +
+    (GOALS || CONTRACT ? `&f3=${[GOALS && 'goals', CONTRACT && 'contract'].filter(Boolean).join(',')}` : ''),
 );
 await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
 const res = [];
@@ -78,44 +95,53 @@ for (const K of STRESS)
             ...(TWIN ? { twin: { kidem: TWIN } } : {}),
           }
         : {};
-      await pg.evaluate(
-        ([q, stay, up, f3]) => {
-          localStorage.clear();
-          localStorage.setItem('of_mute', '1');
-          if (q !== null) localStorage.setItem('of_quick', q);
-          // Faz 2 Özlük kalemleri (KAPSAM, ATLA) ve Faz 3 (GRADE, ZIMMET, TWIN): kayıtta hazır
-          if (Object.keys(up).length || Object.keys(f3).length)
-            localStorage.setItem(
-              'of_save_phaser_v1',
-              JSON.stringify({ seenTut: true, seenProlog: true, day: 1, runs: 1, up, ...f3 }),
-            );
-          // ENTRY=stay: 1. hafta Cuma'sı, kilit açık (Kal kartı çıkar)
-          if (stay)
-            localStorage.setItem(
-              'of_save_phaser_v1',
-              JSON.stringify({
-                seenTut: true,
-                seenProlog: true,
-                day: 4,
-                runs: 4,
-                wins: 4,
-                earned: 240,
-                ot: { open: true },
-              }),
-            );
-        },
-        [
-          QUICK,
-          OTM && ENTRY === 'stay',
-          {
-            ...(KAPSAM ? { kapsam: KAPSAM } : {}),
-            ...(ATLA ? { atla: 1 } : {}),
-            ...(zid ? { zimmet: 1 } : {}),
-            ...(TWIN ? { [TWIN]: 5 } : {}),
+      // GOALS=log: kariyerin ilk koşusu yeni oyuncu (hedef alanı yok, runs 0); sonrakiler kaydı taşır
+      const keep = GOALS === 'log' && seed > 1;
+      const g16 =
+        GOALS === 'all'
+          ? { goals: { v: GOAL_DATA.v, c: {}, done: GOAL_IDS, seen: GOAL_IDS } }
+          : GOALS === 'log'
+            ? { day: 0, runs: 0 }
+            : {};
+      if (!keep)
+        await pg.evaluate(
+          ([q, stay, up, f3]) => {
+            localStorage.clear();
+            localStorage.setItem('of_mute', '1');
+            if (q !== null) localStorage.setItem('of_quick', q);
+            // Faz 2 Özlük kalemleri (KAPSAM, ATLA) ve Faz 3 (GRADE, ZIMMET, TWIN): kayıtta hazır
+            if (Object.keys(up).length || Object.keys(f3).length)
+              localStorage.setItem(
+                'of_save_phaser_v1',
+                JSON.stringify({ seenTut: true, seenProlog: true, day: 1, runs: 1, up, ...f3 }),
+              );
+            // ENTRY=stay: 1. hafta Cuma'sı, kilit açık (Kal kartı çıkar)
+            if (stay)
+              localStorage.setItem(
+                'of_save_phaser_v1',
+                JSON.stringify({
+                  seenTut: true,
+                  seenProlog: true,
+                  day: 4,
+                  runs: 4,
+                  wins: 4,
+                  earned: 240,
+                  ot: { open: true },
+                }),
+              );
           },
-          f3,
-        ],
-      );
+          [
+            QUICK,
+            OTM && ENTRY === 'stay',
+            {
+              ...(KAPSAM ? { kapsam: KAPSAM } : {}),
+              ...(ATLA ? { atla: 1 } : {}),
+              ...(zid ? { zimmet: 1 } : {}),
+              ...(TWIN ? { [TWIN]: 5 } : {}),
+            },
+            { ...f3, ...g16, ...(CONTRACT ? { contract: CONTRACT } : {}) },
+          ],
+        );
       await pg.reload();
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
       await pg.evaluate(
@@ -394,7 +420,33 @@ for (const K of STRESS)
         },
         [K, seed, FIGHT, ULTI, OTM ? OT_LIMIT : LIMIT, CH, persona, OTM, ENTRY, NIGHT, PICK, OGLE],
       );
-      res.push({ K, persona, seed, ...r });
+      // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler
+      const gl = GOALS
+        ? await pg.evaluate(() => {
+            const G = window.__ofis.scene.getScene('Game');
+            let sv = null;
+            try {
+              sv = JSON.parse(localStorage.getItem('of_save_phaser_v1') || 'null');
+            } catch {
+              /* yok */
+            }
+            return { kw: G.gl?.kw ?? {}, done: sv?.goals?.done ?? [] };
+          })
+        : null;
+      // R19: oyunun gördüğü sözleşme ve bu run'ın primi (kayıt her koşuda sıfırdan: earned = bu run)
+      const ct = CONTRACT
+        ? await pg.evaluate(() => {
+            const G = window.__ofis.scene.getScene('Game');
+            let sv = null;
+            try {
+              sv = JSON.parse(localStorage.getItem('of_save_phaser_v1') || 'null');
+            } catch {
+              /* yok */
+            }
+            return { id: G.contract, pay: sv?.earned ?? 0 };
+          })
+        : null;
+      res.push({ K, persona, seed, ...r, gl, ct });
     }
 await b.close();
 if (OTM) {
@@ -615,6 +667,58 @@ if (FAZ2 || OGLE || KAPSAM) {
     'öğle',
     JSON.stringify(lp),
   );
+}
+if (CONTRACT) {
+  const n = res.length,
+    seen = [...new Set(res.map((r) => r.ct?.id))].join(',');
+  console.log(
+    'contract',
+    `CONTRACT=${CONTRACT} (oyunda: ${seen})`,
+    `kazanma ${res.filter((r) => r.win).length}/${n}`,
+    `evrim gördü %${Math.round((100 * res.filter((r) => r.evoOffer).length) / n)}`,
+    `prim med ₺${pct(
+      res.map((r) => r.ct?.pay ?? 0),
+      0.5,
+    )}`,
+    `sv ${(res.reduce((a, r) => a + r.lv, 0) / n).toFixed(1)}`,
+  );
+}
+if (GOALS) {
+  // kw:<silah> run başı medyanı (silahın kullanıldığı run'larda) — Tadil B eşiği (N = 1,5 × medyan) bundan
+  const kw = {};
+  for (const r of res) for (const [w, n] of Object.entries(r.gl?.kw ?? {})) (kw[w] ??= []).push(n);
+  console.log(
+    `goals GOALS=${GOALS} kw/run med (n)`,
+    Object.entries(kw)
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([w, xs]) => `kw:${w} ${pct(xs, 0.5)} (${xs.length})`)
+      .join(' · '),
+  );
+  if (GOALS === 'log') {
+    // kariyer = (K, persona); hedefin bittiği run sırası (1..N); bitmediyse yok
+    const careers = {};
+    for (const r of res) (careers[`${r.K} ${r.persona}`] ??= []).push(r);
+    const at = {};
+    for (const rs of Object.values(careers)) {
+      rs.sort((a, b) => a.seed - b.seed);
+      const first = {};
+      rs.forEach((r, i) => {
+        for (const id of r.gl?.done ?? []) first[id] ??= i + 1;
+      });
+      for (const id of GOAL_IDS) (at[id] ??= []).push(first[id] ?? Infinity);
+    }
+    const nC = Object.keys(careers).length;
+    console.log(`goals bitiş run'ı (medyan · kariyerin kaçında bitti / ${nC}; N=${SEEDS})`);
+    for (const id of GOAL_IDS) {
+      const xs = at[id],
+        m = pct(xs, 0.5);
+      console.log(
+        '  ' + id.padEnd(12),
+        String(Number.isFinite(m) ? m : `>${SEEDS}`).padStart(4),
+        `${xs.filter(Number.isFinite).length}/${nC}`,
+      );
+    }
+  }
 }
 // boss TTK (Sicil kaydı G.bossLog: doğuştan devrilene gerçek sn)
 const ttk = {};

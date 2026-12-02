@@ -16,6 +16,7 @@ import {
   type F3Item,
 } from './faz3-items';
 import { streamRng } from './gen';
+import { contractFx } from './contract';
 import { payout, type RunResult } from './meta';
 import { applyChoice, cardKey, pendingMod, rollOptions, type Loadout, type RollOpts } from './progression';
 import { Rng } from './rng';
@@ -107,14 +108,14 @@ describe.each(F3_ITEM_IDS)('kapı %s kapalıyken oyun bugünkü gibi', (id: F3It
         for (const p of PERSONAS)
           for (let seed = 1; seed <= 12; seed++) {
             const base = roll(structuredClone(l), seed, p, o),
-              gated = roll({ ...structuredClone(l), ...f3Loadout(g) }, seed, p, o);
+              gated = roll({ ...structuredClone(l), ...f3Loadout(g, contractFx('proje')) }, seed, p, o);
             expect(gated, `${JSON.stringify(l.w)} ${p} #${seed}`).toEqual(base);
           }
   });
   it('payout: aynı prim ve döküm', () => {
     for (const r of RUNS)
       for (const tw of [null, 'maas', 'fatura'])
-        expect(payout({ ...r, ...f3Run(g) }, tw)).toEqual(payout(r, tw));
+        expect(payout({ ...r, ...f3Run(g, 'danisman') }, tw)).toEqual(payout(r, tw));
   });
 });
 

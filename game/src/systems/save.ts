@@ -63,6 +63,13 @@ export interface SaveData {
   /** Faz 3 R17 Başlangıç Zimmeti: seçili pasif id; Kıdem ikizinde yürürlükteki kalem. Eski kayıtta yok → Kıdem */
   zimmet?: string;
   twin?: { kidem: Twin };
+  /**
+   * Faz 3 R16 Yıllık Hedefler (systems/goals.ts; yalnız madde açıkken yazılır): geriye dönük hesap sürümü, yeni sayaçlar
+   * (`kw:<silah>`, `maxW`, `soloNoon`), biten ve görülen hedefler. Eski kayıtta yok; okuma `goalsOf` (NaN korumalı).
+   */
+  goals?: { v: number; c: Record<string, number>; done: string[]; seen: string[] };
+  /** Faz 3 R19 Sözleşme Tipi (systems/contract.ts; Özlük seçicisi yazar). Eski kayıtta yok → Belirsiz Süreli */
+  contract?: string;
 }
 export interface PersonaStats {
   runs: number;
@@ -82,6 +89,8 @@ export interface Stats {
   per: Record<string, PersonaStats>;
   /** boss karnesi: kaç kez yenildi, en hızlı (sn, gerçek) */
   boss: Record<string, { kills: number; best: number }>;
+  /** R19: sözleşme tipi → kaç mesai (yalnız madde açıkken; eski kayıtta yok) */
+  contract?: Record<string, number>;
 }
 export const emptyStats = (): Stats => ({ secs: 0, streak: 0, bestStreak: 0, per: {}, boss: {} });
 const KEY = 'of_save_phaser_v1';

@@ -58,11 +58,11 @@ export function faz1Text(d: HintData = HINTS) {
     sicilLocked: ok && d.sicilEvo?.locked?.trim() ? d.sicilEvo.locked : null,
     retry: s(d.retry, 'Aynı gün tekrar'),
     /**
-     * Sonraki hedef satırı: `kind` systems/goals.ts `Goal.kind` (evo, unlock; evos ve record Sicil şablonunu kullanır),
+     * Sonraki hedef satırı: `kind` systems/goals.ts `Goal.kind` (evo, unlock; evos, record ve R16 goal Sicil şablonunu kullanır),
      * `x` hedefin adı. Onaysız ya da şablon yoksa null (çağıran nötr metnini kullanır).
      */
-    goal: (kind: 'evo' | 'unlock' | 'evos' | 'record', x: string) => {
-      const k = kind === 'evos' || kind === 'record' ? 'sicil' : kind,
+    goal: (kind: 'evo' | 'unlock' | 'evos' | 'record' | 'goal', x: string) => {
+      const k = kind === 'evos' || kind === 'record' || kind === 'goal' ? 'sicil' : kind,
         t = ok ? d.nextGoal?.[k] : undefined;
       return typeof t === 'string' && t.includes('{x}') ? t.replace('{x}', x) : null;
     },
