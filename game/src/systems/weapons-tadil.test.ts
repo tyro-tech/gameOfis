@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
 
-import { F3_TADIL, FAZ2, PERKS, WD } from '../data';
+import { EVOS, F3_TADIL, FAZ2, PERKS, WD } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { f3Gates, f3Loadout } from './faz3-items';
 import { pendingMod, rollOptions, type Loadout } from './progression';
@@ -265,5 +265,25 @@ describe('dal yokken diğer silahlar etkilenmez', () => {
     for (const id of ['latte', 'atas', 'faks', 'excel', 'kart', 'kase'])
       expect(modFx(s as unknown as GameScene, id), id).toBeUndefined();
     expect(Object.keys(WEAPONS)).toEqual(expect.arrayContaining(['kartvizit', 'legacy']));
+  });
+});
+
+describe('evrimler temel silahı gösterir (base)', () => {
+  it('her evrimin base alanı tarifteki silah: dispatch ve Tadil dalı (modFx) temelden okunur', () => {
+    for (const v of EVOS) {
+      expect(WD[v.to].base, v.to).toBe(v.w);
+      expect(weaponFn(v.to), v.to).toBe(WEAPONS[v.w] ?? weaponFn(v.w));
+    }
+    // Semaver eskiden base'siz sarmalayıcıydı: çay dalı evrimde kayboluyordu
+    const keep = WD.cay.mods,
+      fx = { dmgMul: 2 };
+    WD.cay.mods = { a: { fx }, b: { fx: {} } };
+    try {
+      const s = scene([], { cay: 'a' }) as unknown as GameScene;
+      expect(modFx(s, 'semaver')).toBe(fx);
+    } finally {
+      if (keep) WD.cay.mods = keep;
+      else delete WD.cay.mods;
+    }
   });
 });
