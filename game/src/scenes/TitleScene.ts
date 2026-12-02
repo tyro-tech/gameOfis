@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
+import { keyHints } from '../ui/key-hints';
+import { layout } from '../platform/layout-host';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
@@ -159,8 +161,20 @@ export class TitleScene extends Phaser.Scene {
     this.pages = [];
     const { width: W, height: H } = view(this),
       sa = insets(),
-      cx = W / 2,
-      cw = Math.min(380, W - 32);
+      // düzen (docs/ux/layout-system.md §6.1): telefon/tablet tek kolon; masaüstünde iki sütun: solda sahne + kadro
+      // şeridi (cx), sağda ad, alıntı, künye ve düğmeler (ix); tuş ipucu satırı panelin altında
+      LT = layout.current,
+      TL = LT.title,
+      split = TL.kind === 'split',
+      cx = split ? Math.round(TL.stage.x + TL.stage.w / 2) : W / 2,
+      ix = split ? Math.round(TL.panel.x + TL.panel.w / 2) : W / 2,
+      /** bilgi bloğunun "ekran genişliği" (eski W - 24 / W - 32 / W - 40 sınırları bunun üstünden) */
+      IW = split ? TL.panel.w + 24 : W,
+      cw = split ? TL.panel.w : Math.min(380, W - 32),
+      M = split ? LT.m : 16,
+      /** kompakt masaüstü (1366×768 vb.): dosya satırı düşer, lakap 24, başlat 44, tuş satırı yok (§6.1) */
+      tight = split && LT.compact,
+      START_H = tight ? 44 : 50;
     this.cameras.main.setBackgroundColor(DARK.bg);
     if (data?.from === 'cover') {
       this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
@@ -177,9 +191,9 @@ export class TitleScene extends Phaser.Scene {
       fresh = freshUnlocks(Save.data) as PersonaId[];
 
     // --- üst şerit: logo | hafta · gün · ₺ ---
-    const top = sa.top + 8;
+    const top = split ? LT.m - 10 : sa.top + 8;
     this.add
-      .text(16, top, 'OF!İŞ', {
+      .text(M, top, 'OF!İŞ', {
         fontFamily: FONT_PIX,
         fontSize: '24px',
         fontStyle: '700',
@@ -190,7 +204,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0, 0);
     const peppers = ' 🌶️'.repeat(weekScale(Save.weekNo()).peppers);
     this.add
-      .text(W - 16, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
+      .text(W - M, top + 5, `Hafta ${Save.weekNo()}${peppers} · ${Save.dayName()} · ₺${Save.data.gold}`, {
         fontFamily: FONT_BODY,
         fontSize: '13px',
         fontStyle: '800',
@@ -210,20 +224,24 @@ export class TitleScene extends Phaser.Scene {
     // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, mod seçici (44: etiket + süre), başlat düğmesi ---
     const ROWH = 44,
       SEGH = 44,
-      rowY = H - sa.bottom - 10 - ROWH / 2,
+      keysH = TL.keys && !tight ? 20 + 12 : 0,
+      rowY = split ? H - LT.m - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
       segY = rowY - ROWH / 2 - 8 - SEGH / 2,
-      btnY = segY - SEGH / 2 - 10 - 25;
+      btnY = segY - SEGH / 2 - 10 - START_H / 2;
 
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
-    const PLATE = 66, // lakap + rol + dosya satırı
+    const PLATE = tight ? 44 : 66, // lakap + rol + dosya satırı
       BUBBLE = 54,
       INFO = 72, // silah + etkiler, ulti satırı, Can/Hız
       THUMB = 32,
       midTop = top + 56,
-      thumbY = btnY - 25 - 14 - THUMB,
-      budget = thumbY - 12 - midTop - (10 + PLATE + 8 + BUBBLE + 8 + INFO);
+      // masaüstü: kadro şeridi sol sütunun altında, düğme satırıyla aynı hizada biter
+      thumbY = split ? rowY + ROWH / 2 - THUMB : btnY - 25 - 14 - THUMB,
+      budget = split
+        ? thumbY - 22 - 12 - midTop
+        : thumbY - 12 - midTop - (10 + PLATE + 8 + BUBBLE + 8 + INFO);
     // panel ölçeği (cihaz pikseli tam sayı): genişlik W-40'a sığar; büst panelden ~%20 uzun, kafa taşar
-    let pK = Math.max(1, Math.floor(((W - 40) * uiK()) / SCW)),
+    let pK = Math.max(1, Math.floor(((split ? TL.stage.w : W - 40) * uiK()) / SCW)),
       bK = 1;
     for (; pK >= 1; pK--) {
       const ph = (SCH * pK) / uiK();
@@ -247,8 +265,8 @@ export class TitleScene extends Phaser.Scene {
       OV = Math.max(0, BH - PH),
       extra = Math.max(0, budget - OV - PH),
       // artan yer: %30 sahnenin üstüne, %15'er plaka ve künye öncesine, kalanı şeridin üstüne
-      stageTop = midTop + Math.round(extra * 0.3),
-      gapA = Math.round(extra * 0.15),
+      stageTop = midTop + Math.round(extra * (split ? 0.5 : 0.3)),
+      gapA = split ? 0 : Math.round(extra * 0.15),
       panelTop = stageTop + OV,
       panelBot = panelTop + PH,
       GAP = 14,
@@ -330,19 +348,29 @@ export class TitleScene extends Phaser.Scene {
       return { id, i, c, tex, draw, bust, sil, stamp, locked };
     };
     ids.forEach((id, i) => this.pages.push(mkPage(id, i)));
+    if (split) {
+      // iki sütunda komşu sayfalar sağ panele taşmasın: şerit sol sütuna kırpılır (kafa payı dahil)
+      const mg = this.make.graphics({}, false);
+      mg.fillStyle(0xffffff).fillRect(Math.round(cx - PW / 2 - 4), 0, Math.round(PW + 8), thumbY - 26);
+      strip.setMask(mg.createGeometryMask());
+    }
 
     // --- alttaki ortak bilgi bloğu (sayfa değişince yeniden kurulur, hafifçe belirir) ---
     const info = this.add.container(0, 0);
-    const plateY = panelBot + 10 + gapA;
+    // iki sütunda bilgi bloğu başlıkla başlat düğmesi arasında dikeyde ortalı
+    const infoH = PLATE + 8 + BUBBLE + 8 + INFO,
+      plateY = split
+        ? top + 40 + Math.max(0, Math.round((btnY - START_H / 2 - 12 - (top + 40) - infoH) / 2))
+        : panelBot + 10 + gapA;
     const buildInfo = () => {
       info.removeAll(true);
       const pg = this.page,
         P = PERSONA[pg.id],
         col = HERO_COL[pg.id];
       const lak = this.add
-        .text(cx, plateY, P.lakap, {
+        .text(ix, plateY, P.lakap, {
           fontFamily: FONT_PIX,
-          fontSize: '32px',
+          fontSize: tight ? '24px' : '32px',
           fontStyle: '700',
           color: pg.locked ? DARK.dim : DARK.text,
           stroke: OUTLINE,
@@ -350,9 +378,9 @@ export class TitleScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 0);
       // pixel yazı yalnız ızgara boylarında (32 → 24 → 16)
-      for (const f of [24, 16]) if (lak.width > W - 24) lak.setFontSize(f);
+      for (const f of [24, 16]) if (lak.width > IW - 24) lak.setFontSize(f);
       const role = this.add
-        .text(cx, plateY + lak.height - 2, roleLine(P), {
+        .text(ix, plateY + lak.height - 2, roleLine(P), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
@@ -361,21 +389,22 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5, 0);
       // Personel Dosyası satırı (ekip onaylı, data/dossier.json `file`)
       const file = this.add
-        .text(cx, role.y + role.height + 1, dossierOf(pg.id).file, {
+        .text(ix, role.y + role.height + 1, dossierOf(pg.id).file, {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: 'italic 700',
           color: pg.locked ? DARK.dim : DARK.file,
           align: 'center',
-          wordWrap: { width: W - 32 },
+          wordWrap: { width: IW - 32 },
         })
-        .setOrigin(0.5, 0);
+        .setOrigin(0.5, 0)
+        .setVisible(!tight);
       info.add([lak, role, file]);
       // alıntı balonu (kuyruk yukarı, büste)
       const by = plateY + PLATE + 8;
       const q = this.add
         .text(
-          cx,
+          ix,
           by + 9,
           `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', pg.id))}"`,
           {
@@ -384,7 +413,7 @@ export class TitleScene extends Phaser.Scene {
             fontStyle: '800',
             color: DARK.text,
             align: 'center',
-            wordWrap: { width: Math.min(cw, W - 40) - 28 },
+            wordWrap: { width: Math.min(cw, IW - 40) - 28 },
             lineSpacing: 1,
           },
         )
@@ -394,27 +423,27 @@ export class TitleScene extends Phaser.Scene {
       const bub = this.add.graphics();
       bub
         .fillStyle(DARK.panel)
-        .fillRect(cx - bw / 2, by, bw, bh)
+        .fillRect(ix - bw / 2, by, bw, bh)
         .lineStyle(2, colNum(col))
-        .strokeRect(cx - bw / 2, by, bw, bh);
-      bub.fillStyle(DARK.panel).fillTriangle(cx - 7, by + 1, cx + 7, by + 1, cx, by - 7);
+        .strokeRect(ix - bw / 2, by, bw, bh);
+      bub.fillStyle(DARK.panel).fillTriangle(ix - 7, by + 1, ix + 7, by + 1, ix, by - 7);
       bub
         .lineStyle(2, colNum(col))
-        .lineBetween(cx - 7, by, cx, by - 7)
-        .lineBetween(cx, by - 7, cx + 7, by);
+        .lineBetween(ix - 7, by, ix, by - 7)
+        .lineBetween(ix, by - 7, ix + 7, by);
       info.add([bub, q]);
       // künye: silah + etkiler, Can/Hız; kilitliyse koşul + ilerleme
       const iy = by + BUBBLE + 8 + gapA;
       if (pg.locked) {
         const u = UNLOCK[pg.id];
         const cond = this.add
-          .text(cx, iy, `🔒 ${u?.hint ?? ''}`, {
+          .text(ix, iy, `🔒 ${u?.hint ?? ''}`, {
             fontFamily: FONT_BODY,
             fontSize: '13px',
             fontStyle: '800',
             color: COL.ink,
             align: 'center',
-            wordWrap: { width: W - 40 },
+            wordWrap: { width: IW - 40 },
           })
           .setOrigin(0.5, 0);
         info.add(cond);
@@ -424,14 +453,14 @@ export class TitleScene extends Phaser.Scene {
             py = iy + cond.height + 8,
             prog = progress(pg.id, Save.data);
           const g = this.add.graphics();
-          g.fillStyle(0x0b0a10).fillRect(cx - pw / 2 - 2, py - 2, pw + 4, 10);
-          g.fillStyle(0x3a3352).fillRect(cx - pw / 2, py, pw, 6);
-          g.fillStyle(colNum(col)).fillRect(cx - pw / 2, py, Math.round(pw * f), 6);
+          g.fillStyle(0x0b0a10).fillRect(ix - pw / 2 - 2, py - 2, pw + 4, 10);
+          g.fillStyle(0x3a3352).fillRect(ix - pw / 2, py, pw, 6);
+          g.fillStyle(colNum(col)).fillRect(ix - pw / 2, py, Math.round(pw * f), 6);
           info.add(g);
           if (prog)
             info.add(
               this.add
-                .text(cx + pw / 2 + 8, py + 3, prog, {
+                .text(ix + pw / 2 + 8, py + 3, prog, {
                   fontFamily: FONT_BODY,
                   fontSize: '12px',
                   fontStyle: '800',
@@ -442,7 +471,7 @@ export class TitleScene extends Phaser.Scene {
         }
         this.nope = () => {
           Haptic.heavy();
-          this.tweens.add({ targets: cond, x: cx + 6, duration: 45, yoyo: true, repeat: 2 });
+          this.tweens.add({ targets: cond, x: ix + 6, duration: 45, yoyo: true, repeat: 2 });
           if (pg.stamp)
             this.tweens.add({ targets: pg.stamp, scale: 1.15, duration: 80, yoyo: true, ease: 'Cubic.Out' });
         };
@@ -475,13 +504,13 @@ export class TitleScene extends Phaser.Scene {
         }
         const fx = effects(P).map((e) => chip(e, COL.mint, '12px'));
         const fxW = fx.reduce((a, t) => a + t.width + 8, 0);
-        const one = widths[0] + fxW - 8 <= W - 24;
+        const one = widths[0] + fxW - 8 <= IW - 24;
         for (const t of fx) put(one ? 0 : 1, t, t.width, 8);
         let ly = iy + 9;
         for (let ln = 0; ln < 2; ln++) {
           if (!weap[ln].length) continue;
           const lw = widths[ln] - (ln || one ? 8 : 12);
-          info.add(this.add.container(Math.round(cx - lw / 2), ly, weap[ln]));
+          info.add(this.add.container(Math.round(ix - lw / 2), ly, weap[ln]));
           ly += 17;
         }
         // ulti: "ULTİ: <ad> — <ne yapar>" (onaylı ad + düz işlev, data/ulti.json `desc`); tek satıra sığmazsa ad
@@ -489,7 +518,7 @@ export class TitleScene extends Phaser.Scene {
         const ud = ultiDesc(pg.id);
         if (ud) {
           const ut = this.add
-            .text(cx, ly - 8, `ULTİ: ${ud.name} — ${ud.desc}`, {
+            .text(ix, ly - 8, `ULTİ: ${ud.name} — ${ud.desc}`, {
               fontFamily: FONT_BODY,
               fontSize: '12px',
               fontStyle: '800',
@@ -497,7 +526,9 @@ export class TitleScene extends Phaser.Scene {
               align: 'center',
             })
             .setOrigin(0.5, 0);
-          if (ut.width > W - 24) ut.setText(`ULTİ: ${ud.name}\n${ud.desc}`);
+          // kompakt masaüstünde yalnız ad (işlev oyun içinde halkanın balonunda)
+          if (tight) ut.setText(`ULTİ: ${ud.name}`);
+          else if (ut.width > IW - 24) ut.setText(`ULTİ: ${ud.name}\n${ud.desc}`);
           info.add(ut);
           ly += ut.height + 2;
         }
@@ -514,11 +545,11 @@ export class TitleScene extends Phaser.Scene {
           });
         const segW = 9,
           blockW = 30 + 5 * segW,
-          x0 = cx - blockW - 10;
-        info.add([lab(x0, 'Can'), lab(cx + 10, 'Hız'), g]);
+          x0 = ix - blockW - 10;
+        info.add([lab(x0, 'Can'), lab(ix + 10, 'Hız'), g]);
         for (const [x, n] of [
           [x0 + 30, b.hp],
-          [cx + 40, b.spd],
+          [ix + 40, b.spd],
         ] as const)
           for (let i = 0; i < 5; i++)
             g.fillStyle(i < n ? colNum(col) : 0x3a3352).fillRect(x + i * segW, by2 + 2, 7, 9);
@@ -542,7 +573,8 @@ export class TitleScene extends Phaser.Scene {
       }
       return key;
     };
-    const tgap = Math.max(2, Math.min(8, (W - 24 - N * THUMB) / (N - 1))),
+    if (split) counter.setY(thumbY - 22);
+    const tgap = Math.max(2, Math.min(8, ((split ? TL.stage.w + 24 : W) - 24 - N * THUMB) / (N - 1))),
       tW = N * THUMB + (N - 1) * tgap,
       thumbs = ids.map((id, i) => {
         const x = cx - tW / 2 + i * (THUMB + tgap),
@@ -566,12 +598,21 @@ export class TitleScene extends Phaser.Scene {
     // tam genişlik; Fazla Mesai seçiliyse koyu kırmızı "FAZLA MESAİYE BAŞLA" → startOvertime. Cenk 2026-12-02: Fazla
     // Mesai herkese açık (overtime.json openForAll); bayrak kapalı ve kilitliyse seçici iki segmente döner.
     const otOn = otUnlocked(Save.data);
-    const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
+    const btn = button(this, ix, btnY, cw, START_H, 'MESAİYE BAŞLA', () => this.start());
     const otBtn = otOn
-      ? button(this, cx, btnY, cw, 50, 'FAZLA MESAİYE BAŞLA', () => this.startOvertime(), 'danger')
+      ? button(this, ix, btnY, cw, START_H, 'FAZLA MESAİYE BAŞLA', () => this.startOvertime(), 'danger')
       : null;
     // kilitli karakterde başlat yerine koyu düğme: dokununca koşul sallanır
-    const lockBtn = button(this, cx, btnY, cw, 50, `🔒 ${OPENING.lockedBtn}`, () => this.nope?.(), false);
+    const lockBtn = button(
+      this,
+      ix,
+      btnY,
+      cw,
+      START_H,
+      `🔒 ${OPENING.lockedBtn}`,
+      () => this.nope?.(),
+      false,
+    );
     const showStart = () => {
       const locked = !!this.page?.locked,
         ot = !!otBtn && MetaSettings.mode(otOn) === 'ot';
@@ -579,11 +620,11 @@ export class TitleScene extends Phaser.Scene {
       otBtn?.setVisible(!locked && ot);
       lockBtn.setVisible(locked);
     };
-    this.paceSwitch(cx, segY, cw, SEGH, otOn, showStart);
+    this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart);
     const third = (cw - 16) / 3;
     button(
       this,
-      cx - third - 8,
+      ix - third - 8,
       rowY,
       third,
       ROWH,
@@ -592,19 +633,19 @@ export class TitleScene extends Phaser.Scene {
       false,
       'kidem',
     );
-    button(this, cx, rowY, third, ROWH, 'Sicil', () => this.scene.start('Sicil'), false, 'folder');
+    button(this, ix, rowY, third, ROWH, 'Sicil', () => this.scene.start('Sicil'), false, 'folder');
     // R16: görülmemiş biten hedef sayısı Sicil düğmesinde kırmızı rozet (oyuncu nereye bakacağını bilir)
     {
       const q = location.search;
       if (goalsOn(q)) {
         if (syncGoals(Save.data, goalCtxOf(q)).length) Save.write();
         const n = unseenGoals(Save.data);
-        if (n) badge(this, cx + third / 2 - 4, rowY - ROWH / 2 + 2, n).setName('sicilBadge');
+        if (n) badge(this, ix + third / 2 - 4, rowY - ROWH / 2 + 2, n).setName('sicilBadge');
       }
     }
     button(
       this,
-      cx + third + 8,
+      ix + third + 8,
       rowY,
       third,
       ROWH,
@@ -613,6 +654,18 @@ export class TitleScene extends Phaser.Scene {
       false,
       'gear',
     );
+
+    if (TL.keys && !tight)
+      keyHints(
+        this,
+        [
+          [['←', '→'], 'Karakter'],
+          [['Enter'], 'Mesaiye başla'],
+        ],
+        TL.keys.x,
+        TL.keys.y,
+        'left',
+      );
 
     // --- sayfa değişimi ---
     const select = (hop: boolean) => {
@@ -652,7 +705,7 @@ export class TitleScene extends Phaser.Scene {
 
     // --- jest: sürükle / fiske / dokun (sahne + bilgi bloğu; iOS kenar jesti için yanlardan 12 px içeride) ---
     const zone = this.add
-      .zone(12, stageTop, W - 24, thumbY - 6 - stageTop)
+      .zone(split ? TL.stage.x : 12, stageTop, split ? TL.stage.w : W - 24, thumbY - 6 - stageTop)
       .setOrigin(0)
       .setInteractive();
     let drag: { x0: number; pts: [number, number][] } | null = null;
