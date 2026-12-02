@@ -175,7 +175,28 @@
       "Tavşan kanı: en geniş alan."
     ],
     "dmg": [3, 4, 6, 8, 10],
-    "r": [24, 28, 32, 36, 42]
+    "r": [24, 28, 32, 36, 42],
+    "mods": {
+      "a": {
+        "name": "Demlik",
+        "desc": "Alan zayıflar; 3 sn'de bir dışa dalga.",
+        "fx": {
+          "pulse": 3,
+          "pulseMul": 2.2,
+          "pulseR": 1.7,
+          "dmgMul": 0.5
+        }
+      },
+      "b": {
+        "name": "Koyu Dem",
+        "desc": "Dar ve sert; içindekini yavaşlatır.",
+        "fx": {
+          "rMul": 1,
+          "dmgMul": 2.2,
+          "slow": 0.4
+        }
+      }
+    }
   },
   "postit": {
     "name": "Post-it Yörüngesi",
@@ -208,7 +229,28 @@
     "cd": [2.4, 2.2, 2, 1.8, 1.6],
     "n": [1, 2, 2, 3, 3],
     "r": [14, 15, 18, 20, 24],
-    "stun": [1, 1, 1.1, 1.2, 1.5]
+    "stun": [1, 1, 1.1, 1.2, 1.5],
+    "mods": {
+      "a": {
+        "name": "Toplu Red",
+        "desc": "Tek dev damga, uzun sersemletme.",
+        "fx": {
+          "n": 1,
+          "rMul": 2.2,
+          "stunAdd": 0.5,
+          "dmgMul": 1.6,
+          "cdMul": 1
+        }
+      },
+      "b": {
+        "name": "Mürekkep İzi",
+        "desc": "Damgalanan 3 sn fazla hasar alır.",
+        "fx": {
+          "mark": 0.3,
+          "markT": 3
+        }
+      }
+    }
   },
   "kart": {
     "name": "Yaka Kartı Kırbacı",
@@ -224,7 +266,28 @@
     "dmg": [14, 18, 22, 27, 34],
     "cd": [1.3, 1.2, 1.1, 1, 0.9],
     "r": [44, 48, 50, 56, 62],
-    "back": [0, 0, 1, 1, 1]
+    "back": [0, 0, 1, 1, 1],
+    "mods": {
+      "a": {
+        "name": "Döner Kapı",
+        "desc": "Kart her yöne savrulur, biraz kısa.",
+        "fx": {
+          "ring": true,
+          "rMul": 1.05,
+          "dmgMul": 0.8,
+          "cdMul": 1.1
+        }
+      },
+      "b": {
+        "name": "Turnike",
+        "desc": "Uzun hat; önündeki ilk kişi 1 sn durur.",
+        "fx": {
+          "rMul": 1.6,
+          "stunFirst": 1,
+          "cdMul": 1.15
+        }
+      }
+    }
   },
   "kartvizit": {
     "name": "Kartvizit",
@@ -333,6 +396,7 @@
     "icon": "♨️",
     "tags": ["ikram"],
     "evo": 1,
+    "base": "cay",
     "desc": ["Dev çay alanı, içindeki herkes yavaşlar."],
     "dmg": [14],
     "r": [60]
