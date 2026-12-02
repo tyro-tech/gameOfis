@@ -3067,8 +3067,8 @@ export class GameScene extends Phaser.Scene {
         this.scene.bringToTop('Cut');
       } else over();
     };
-    // Fazla Mesai (systems/overtime-fx.ts): 1. hafta Cuma'sı kilidi açar; kazanılan gün primi ödendikten sonra
-    // "Kal?" kartı (UIScene). Kal → aynı sahnede startOvertime('stay'); Eve git / mod bitince → akşam akışı.
+    // Fazla Mesai (systems/overtime-fx.ts): kazanılan gün primi ödendikten sonra "Kal?" kartı (UIScene); kural
+    // overtime.ts stayOk (openForAll iken her kazanılan gün, değilse 1. hafta Cuma kilidi). Kal → aynı sahnede startOvertime('stay'); Eve git / mod bitince → akşam akışı.
     if (win && markOtUnlock(sv)) Save.write();
     const ask = stayOffer(this, win, finale, this.gmStory);
     let dayDone = false;

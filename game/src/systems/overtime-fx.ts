@@ -25,6 +25,7 @@ import {
   otScore,
   payOt,
   recordOt,
+  stayOk,
   type OtEnd,
   type OtEntry,
 } from './overtime';
@@ -108,9 +109,19 @@ const line = (g: GameScene, key: string) => (g.ot ? otLine(key, g.ot.txt, Save.d
 
 /** Mod adı (onaylı ilk satır ya da nötr). */
 export const otName = () => (OT.approved ? (OT.lines['ot.mode.name']?.[0] ?? 'Fazla Mesai') : 'Fazla Mesai');
-/** "Kal" kartı çıkar mı: kazanılan gün, kilit açık, final / hikâye fazla mesaisi / yolculuk değil. */
+/** "Kal" kartı çıkar mı (kural: overtime.ts stayOk). `daily`: Vaka (R21) GameScene'e eklenince dolar; o güne dek yok. */
 export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: boolean) =>
-  win && !finale && !gmStory && !g.tutorial && !g.ot && !!Save.data.ot?.open;
+  stayOk(
+    {
+      win,
+      finale,
+      gmStory,
+      tutorial: g.tutorial,
+      inOt: !!g.ot,
+      daily: !!(g as unknown as { daily?: boolean }).daily,
+    },
+    Save.data,
+  );
 
 /** Fazla mesaiyi başlat (sahne GameScene.startOvertime özel alanları ayarladıktan sonra çağırır). */
 export function startOt(g: GameScene, entry: OtEntry) {
