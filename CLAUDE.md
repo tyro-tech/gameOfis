@@ -68,6 +68,7 @@ npm run game:export    # donmuş prototipten yalnızca sprite atlası (ADR 0010)
 npm run game:icons     # PWA/ana ekran ikonları
 npm run game:catalog   # oyun kataloğu (game bible) → docs/generated/catalog.html (tek dosya, gitignore'da)
 npm run game:balance   # karakter güç dengesi botu (önce game:dev); P=pinar N=32 K=2.5
+npm run balance:gate   # denge kapısı: profil × tempo bot koşusu, hedef dışı → kırmızı (check'e girmez; ~3 dk, --full)
 npm run game:ios       # web build + Capacitor iOS'a kopyala (sonra: npm run game:ios:open → Xcode)
 
 # Dondurulmuş prototip (legacy/prototype-v2)
