@@ -40,6 +40,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [faz1-cards-hints-retry.md](ux/faz1-cards-hints-retry.md) | Faz 1 şartname: sayılı kart, evrim reçetesi, ilk-kez ipucu, envanter şeridi, tutanak hedefi, Aynı Gün Tekrar (R2-R4) | ux-designer | draft |
 | [faz2-screens.md](ux/faz2-screens.md) | Faz 2 şartname: takaslı pasif, departman, Tadil dalı, Özlük 10 kalem + Kapsam Dışı/Atla, Öğle Arası, boss gündem plakası, BitmapText HUD (R8-R14) | ux-designer | draft |
 | [faz3-goals-screens.md](ux/faz3-goals-screens.md) | Faz 3 şartname + önizleme: Sicil Hedefler sekmesi, kilitli terfi kartı, tutanak hedef satırı, sözleşme seçici, Günün Vakası satırı (R16, R19, R21) | ux-designer | draft |
+| [layout-system.md](ux/layout-system.md) | FB1 düzen sistemi şartnamesi: PHONE/TABLET/DESKTOP profilleri, uiScale + spacing/tip ölçeği, HUD bölgeleri, terfi/Title yerleşimi, dünya zoom kuralı, test matrisi, `layout.ts` devir notu (önce/sonra önizleme: ux/playtests/2026-12-03-layout/) | ux-designer | draft |
 | [2026-12-01-cenk-feedback.md](ux/2026-12-01-cenk-feedback.md) | Cenk geri bildirimi: etki rozetleri + kısa etki, terfi seçili hâli/ONAY, basılı tutarak seçme (varsayılan 0,8 sn), okunur font tablosu | ux-designer | draft |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
