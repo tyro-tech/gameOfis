@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;background:#16141f;font-family:'Nunito','Helvetica Neue',Arial,sans-serif}
+.f{position:relative;width:402px;height:874px;overflow:hidden;background:#15131d}
+.s{position:absolute;left:0;width:402px;background:url(base-402.png) no-repeat;background-size:402px 874px}
+.a{position:absolute;left:16px;width:370px}
+.start{height:50px;top:706px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;background:#ffd84a;color:#1b1a22;box-shadow:0 4px 0 #b8941f}
+.start.ot{background:#6e1a28;color:#ffe9ec;box-shadow:0 4px 0 #3b0c15;border:2px solid #d4344c;box-sizing:border-box}
+.pick{top:764px;height:44px;display:flex;border:2px solid #4a4262;box-sizing:border-box;background:#15131d}
+.seg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8d8aa6;line-height:1.1;border:2px solid transparent;box-sizing:border-box}
+.seg b{font-size:14px;font-weight:800}.seg i{font-style:normal;font-size:11px;font-weight:700;margin-top:2px}
+.seg.on{background:#3a3352;border-color:#ffd84a;color:#ffd84a}
+.seg.otsel{background:#2a1219;border-color:#e0364f;color:#ff8d9c}
+.seg.ot{color:#b46a76}.seg.ot b{color:#c9667a}
+.seg.lock{color:#6b6880}.seg.lock b{color:#7d7a92}.seg.lock i{color:#a8a3c2}
+.sep{width:2px;background:#4a4262;margin:6px 0}
+svg{vertical-align:-2px;margin-right:3px}
+.cap{position:absolute;left:0;right:0;top:0;font:700 11px monospace;color:#fff;background:#000a;padding:3px 6px;z-index:9}
+</style>
+<body style="display:flex;gap:20px;padding:20px;width:max-content">
+<script>
+const lockSvg='<svg width="11" height="12" viewBox="0 0 11 12"><rect x="1" y="5" width="9" height="7" fill="currentColor"/><path d="M3 5V3.5a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+function frame(cap,sel,otLocked){
+ const seg=(k,l,sub,cls)=>`<div class="seg ${cls||''} ${sel===k?(k==='ot'?'otsel':'on'):''}"><b>${l}</b><i>${sub}</i></div>`;
+ const ot=otLocked?`<div class="seg ot lock"><b>${lockSvg}Fazla Mesai</b><i>İlk Cuma'yı kazan</i></div>`:seg('ot','Fazla Mesai','10–15 dk','ot');
+ const start=sel==='ot'?'<div class="a start ot">FAZLA MESAİYE BAŞLA</div>':'<div class="a start">MESAİYE BAŞLA</div>';
+ return `<div class="f"><div class="cap">${cap}</div>
+ <div class="s" style="top:0;height:658px;background-position:0 0"></div>
+ <div class="s" style="top:658px;height:40px;background-position:0 -672px"></div>
+ ${start}
+ <div class="a pick">${seg('q','Kısa Mesai','5 dk')}<div class="sep"></div>${seg('f','Tam Mesai','10 dk')}<div class="sep"></div>${ot}</div>
+ <div class="s" style="top:816px;height:44px;background-position:0 -820px"></div></div>`}
+document.body.innerHTML=frame('A  yeni oyuncu: Fazla Mesai kilitli','q',true)+frame('B  kilit açık, Kısa seçili','q',false)+frame('C  Fazla Mesai seçili','ot',false);
+</script>
