@@ -67,6 +67,8 @@ export class BootScene extends Phaser.Scene {
       '600 16px Rubik',
       '800 16px Rubik',
     ];
+    // VT323 (VHS mola, ui/theme.ts FONT_VHS): açılışı bekletmez, ilk moladan önce iner (yalnız latin alt kümesi)
+    void fonts.load('400 16px VT323', 'KAYIT DURDU TOPLANTI 0123456789:·').catch(() => {});
     void Promise.race([
       Promise.all([
         ...want.map((f) => fonts.load(f, 'ÇĞİÖŞÜçğıöşü')),

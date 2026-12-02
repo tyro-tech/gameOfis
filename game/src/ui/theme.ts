@@ -20,6 +20,13 @@ export const COL = {
  */
 export const FONT_PIX = '"OF Rakam", "Pixelify Sans", monospace';
 export const FONT_BODY = 'Rubik, system-ui, sans-serif';
+/**
+ * VHS / sistem satırı (Faz 3 R23, K8): VT323 (`@fontsource/vt323`, OFL). Yalnız VHS mola etiketleri ve Bedo/sistem
+ * satırları; HUD'a girmez. Tam sayı 16/32 px. ₺ VT323'te yok: "OF Rakam"a (Tiny5) düşer. BootScene yalnız latin alt
+ * kümesini (~18 KB) beklemeden önyükler; Türkçe harfli (ğ ş İ) bir sistem satırı eklenirse latin-ext'i de önyükle
+ * (Phaser metni font geç gelirse yeniden çizilmez).
+ */
+export const FONT_VHS = 'VT323, "OF Rakam", monospace';
 
 /**
  * Dokunmatik buton: pixel çerçeve (ui/frames.ts; ana = sarı post-it, ikincil = koyu) + metin, pointerup ile
