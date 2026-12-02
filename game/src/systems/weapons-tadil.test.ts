@@ -302,6 +302,15 @@ describe('R18 Tadil dilim 2 verisi', () => {
         .flatMap((byId) => Object.values(byId).map((k) => k.name)),
       ...Object.values(TAGS).map((t) => t.bonus?.name),
     ]);
+    // onaylı dal adları (CEO ikinci göz, 2026-12-03)
+    expect(['kase', 'cay', 'kart'].flatMap((id) => [WD[id].mods!.a.name, WD[id].mods!.b.name])).toEqual([
+      'Toplu Red',
+      'Mürekkep İzi',
+      'Demlik',
+      'Koyu Dem',
+      'Döner Kapı',
+      'Turnike',
+    ]);
     expect(taken.has('Islak İmza')).toBe(true); // İdari departman bonusu: Kaşe B'nin tasarım adı buna çarpıyordu
     const all = Object.values(WD).flatMap((w) => (w.mods ? [w.mods.a.name, w.mods.b.name] : []));
     expect(new Set(all).size).toBe(all.length);

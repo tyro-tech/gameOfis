@@ -179,7 +179,7 @@
     "mods": {
       "a": {
         "name": "Demlik",
-        "desc": "Alan zayıflar; 3 sn'de bir dışa dalga.",
+        "desc": "Alan zayıf; 3 sn'de bir dalga. Taze dem.",
         "fx": {
           "pulse": 3,
           "pulseMul": 2.2,
@@ -189,7 +189,7 @@
       },
       "b": {
         "name": "Koyu Dem",
-        "desc": "Dar ve sert; içindekini yavaşlatır.",
+        "desc": "Sert dem: içindeki yavaşlar. Şekersiz.",
         "fx": {
           "rMul": 1,
           "dmgMul": 2.2,
@@ -233,7 +233,7 @@
     "mods": {
       "a": {
         "name": "Toplu Red",
-        "desc": "Tek dev damga, uzun sersemletme.",
+        "desc": "Tek dev damga; sersemletir. Gerekçesiz.",
         "fx": {
           "n": 1,
           "rMul": 2.2,
@@ -244,7 +244,7 @@
       },
       "b": {
         "name": "Mürekkep İzi",
-        "desc": "Damgalanan 3 sn fazla hasar alır.",
+        "desc": "Damgalı 3 sn %30 fazla yer. Kayıtlı.",
         "fx": {
           "mark": 0.3,
           "markT": 3
@@ -270,7 +270,7 @@
     "mods": {
       "a": {
         "name": "Döner Kapı",
-        "desc": "Kart her yöne savrulur, biraz kısa.",
+        "desc": "Her yöne savuruş, daha zayıf. Çıkış yok.",
         "fx": {
           "ring": true,
           "rMul": 1.05,
@@ -280,7 +280,7 @@
       },
       "b": {
         "name": "Turnike",
-        "desc": "Uzun hat; önündeki ilk kişi 1 sn durur.",
+        "desc": "Uzun hat; ilk değen 1 sn durur. Bip.",
         "fx": {
           "rMul": 1.6,
           "stunFirst": 1,
