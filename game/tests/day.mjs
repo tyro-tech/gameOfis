@@ -50,12 +50,16 @@ const b =
     ? await webkit.launch()
     : await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 console.log('motor:', ENGINE);
+const NAV_MS = 120000;
 try {
   const pg = await b.newPage(
     ENGINE === 'webkit'
       ? { ...devices['iPhone 15 Pro'] }
       : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
   );
+  // Yük altında (paralel bot/check, load avg 30+) 'load' olayı 30 sn varsayılanı aşabiliyordu → yanlış kırmızı.
+  // Bu bir bekleme süresi değil, tavan: sayfa yüklenir yüklenmez devam eder.
+  pg.setDefaultNavigationTimeout(NAV_MS);
   pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
   pg.on('console', (m) => {
     if (m.type() === 'error') errs.push(m.text());
@@ -2109,7 +2113,15 @@ try {
     const U = g.scene.getScene('UI'),
       G = g.scene.getScene('Game');
     G.banner('TEST', 'güvenli alan');
-    await wait(400);
+    // Sabit süre değil, koşul: bant 250 ms'lik giriş tween'iyle 14 px yukarıdan kayarak gelir (UIScene.showBanner);
+    // yük altında 400 ms'de tween bitmiyor, ölçüm yolda (HUD'un 6 px üstüne taşmış) yapılıp yanlış kırmızı veriyordu
+    // (155 ≥ 161). Oturmuş hal: alpha 1 ve bantta tween yok. Takılırsa 15 sn sonra yine kırmızı.
+    const t0 = performance.now();
+    while (
+      !(U.bannerBox?.active && U.bannerBox.alpha === 1 && U.tweens.getTweensOf(U.bannerBox).length === 0) &&
+      performance.now() - t0 < 15000
+    )
+      await wait(20);
     const b = U.bannerBox.getBounds();
     // CSS piksel karşılaştırması (tuval cihaz çözünürlüğünde, UI kamerası DPR yakınlaştırmalı).
     // Cenk 2026-12-01: bildirim üstten gelir, HUD'un hemen altında (çentik payı dahil); altta parmak örtüyordu.
@@ -2311,6 +2323,7 @@ try {
       : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
   );
   const vp = await vctx.newPage();
+  vp.setDefaultNavigationTimeout(NAV_MS);
   vp.on('pageerror', (e) => errs.push('PAGE(vp) ' + e.message));
   await vp.addInitScript(() => {
     const d =
@@ -2362,6 +2375,7 @@ try {
       ...(ENGINE === 'webkit' ? { isMobile: true, hasTouch: true } : {}),
     });
     const sp = await sctx.newPage();
+    sp.setDefaultNavigationTimeout(NAV_MS);
     sp.on('pageerror', (e) => errs.push('PAGE(sa) ' + e.message));
     if (app)
       await sp.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
