@@ -25,17 +25,25 @@ describe('Faz 2 kart çipleri (UX R8–R12)', () => {
     expect(modChips('atas', 'a')).toEqual([
       { t: 'Hasar ×2,6', good: true },
       { t: 'Delme +2', good: true },
-      { t: 'tek mermi', good: false },
+      { t: 'Tek mermi', good: false },
     ]);
     const xb = modChips('excel', 'b');
-    expect(xb.filter((c) => !c.good).map((c) => c.t)).toEqual(['zincir yok', 'Bekleme +%15']);
+    expect(xb.filter((c) => !c.good).map((c) => c.t)).toEqual(['Zincir yok', 'Bekleme +%15']);
     expect(modChips('latte', 'a').every((c) => c.good)).toBe(true);
+    // ekip onaylı kalıplar (approvals/2026-12-02-faz2-hints.md §3): büyük harf, tek terim "sersemletme", "Sana çeker"
+    const all = ['atas', 'latte', 'faks', 'excel'].flatMap((id) =>
+      (['a', 'b'] as const).flatMap((br) => modChips(id, br).map((c) => c.t)),
+    );
+    expect(all).toContain('Sana çeker');
+    expect(all).toContain('1,2 sn sersemletme');
+    expect(all.some((t) => /kilit|Merkeze|sersemlet$/.test(t))).toBe(false);
+    for (const t of all) expect(t[0], t).toBe(t[0].toLocaleUpperCase('tr'));
     for (const id of ['atas', 'latte', 'faks', 'excel'])
       for (const br of ['a', 'b'] as const) expect(modChips(id, br).length).toBeGreaterThan(0);
   });
   it('departman: tek yeşil çip ≤ 28 harf; eldeki silahlar en çok 2 + "+n"', () => {
-    expect(deptChips('kirtasiye')).toEqual([{ t: 'Hasar +%20 · %10 sersemlet', good: true }]);
-    expect(deptChips('idari')[0].t).toBe('Hasar +%15 · boss +%25');
+    expect(deptChips('kirtasiye')).toEqual([{ t: 'Hasar +%20 · %10 sersemletme', good: true }]);
+    expect(deptChips('idari')[0].t).toBe('Hasar +%15 · Boss +%25');
     for (const t of ['kirtasiye', 'dijital', 'ikram', 'ag', 'idari'] as const)
       expect(deptChips(t)[0].t.length).toBeLessThanOrEqual(28);
     expect(deptHolders('kirtasiye', { atas: 1, postit: 1, latte: 1 })).toBe(

@@ -97,7 +97,7 @@ export class ShopScene extends Phaser.Scene {
 
   /**
    * Hak listesi: ikon, ad, açıklama, seviye kutucukları, satın al (₺fiyat / TAMAM). Faz 2 (R11, docs/ux/faz2-screens.md):
-   * 8 stat kaleminden sonra 18 px ayraç "KONTROL · her mesaide kullanılır" ve Kapsam Dışı + Atla (onaylı ad/açıklama;
+   * 8 stat kaleminden sonra 18 px ayraç "TERFİ EKRANINDA · her mesai yenilenir" ve Kapsam Dışı + Atla (onaylı ad/açıklama;
    * Faz 2 kapalıyken yok). Satırlar sığmazsa (RH < 48) satır alanı dokunarak kaydırılır.
    */
   render() {
@@ -124,7 +124,7 @@ export class ShopScene extends Phaser.Scene {
       if (id === ctl[0]) {
         this.rows.add(
           this.add
-            .text(left + 2, y + 9, 'KONTROL · her mesaide kullanılır', {
+            .text(left + 2, y + 9, 'TERFİ EKRANINDA · her mesai yenilenir', {
               fontFamily: FONT_BODY,
               fontSize: '10px',
               fontStyle: '800',

@@ -44,20 +44,20 @@
   "reroll": {
     "name": "Yeniden Değerlendir",
     "icon": "🔄",
-    "desc": "Terfi kartlarını run başına +1 kez yenile",
+    "desc": "Terfi kartlarını mesai başına +1 kez yenile",
     "max": 3,
     "base": 120
   },
   "rapor": {
     "name": "Raporlu Gün",
     "icon": "🤒",
-    "desc": "Run başına bir kez %50 canla dirilme",
+    "desc": "Mesai başına bir kez %50 canla dirilme",
     "max": 1,
     "base": 300
   },
   "kapsam": {
     "name": "Kapsam Dışı",
-    "desc": "Run başına +1 kartı havuzdan çıkar",
+    "desc": "Mesai başına +1 kartı havuzdan çıkar",
     "icon": "🚫",
     "max": 3,
     "base": 150,

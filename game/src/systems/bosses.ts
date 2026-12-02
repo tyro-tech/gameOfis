@@ -288,8 +288,8 @@ export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
   if (f.summon && f.summon > 0 && f.summon < 1 && e.st !== undefined) e.st -= dt * (1 / f.summon - 1);
   if (f.leave && age > f.leave) {
     // süre doldu: ödülsüz çekilir (boss karnesine işlenmez), Hayro'nun sırası da dağılır
-    // nötr sistem metni (başlık onaylı madde adı); Narrative satırı gelince değişir
-    s.banner(m.name.toLocaleUpperCase('tr'), `${e.name ?? 'Boss'}: süre doldu, ödülsüz çekildi.`);
+    // başlık onaylı madde adı; alt satır ekip onaylı (approvals/2026-12-02-faz2-hints.md §2, boss adı başlıkta yok)
+    s.banner(m.name.toLocaleUpperCase('tr'), 'Toplantı bitti. Boss ödülsüz kalktı.');
     for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
     s.kill(e, true);
     return true;
