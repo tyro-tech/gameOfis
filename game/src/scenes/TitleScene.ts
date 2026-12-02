@@ -25,7 +25,6 @@ import { introLine, motto } from '../systems/intro-line';
 import { otUnlocked } from '../systems/overtime';
 import { otName } from '../systems/overtime-fx';
 import { otEntryCard } from '../ui/overtime-ui';
-import { addRain } from '../ui/rain';
 import { dossierOf } from '../systems/dossier';
 import { Funnel } from '../systems/funnel';
 
@@ -50,8 +49,8 @@ const savePick = (id: string) => {
 };
 const colNum = (hex: string) => parseInt(hex.slice(1), 16);
 /**
- * Karanlık tema (açılış revizyonu, Cenk 2026-12-02): maske düştükten sonraki yağmurlu gri gerçek. Solgun arduvaz
- * zemin, arkada yağmur (iki TileSprite, parçacık yok), açık metin (koyu zeminde ≥ 4,5:1); karanlıkta en parlak nesne
+ * Karanlık tema (açılış revizyonu, Cenk 2026-12-02): maske düştükten sonraki gri gerçek, ama sakin. Solgun arduvaz
+ * zemin, yağmur yok (Cenk: "karakter ekranı yağmurlu olmasın"; yağmur yalnız açılışta), açık metin (koyu zeminde ≥ 4,5:1); karanlıkta en parlak nesne
  * ana sarı düğme (MESAİYE BAŞLA), diğer sarılar soluk.
  */
 const DARK = {
@@ -162,8 +161,6 @@ export class TitleScene extends Phaser.Scene {
       this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
       Funnel.mark('title');
     }
-    // yağmur: portrenin ve düğmelerin arkasında, 2 CSS px ölçek, soluk
-    addRain(this, W, H, Math.max(1, Math.round(2 * DPR)), -10, { far: 0.32, near: 0.42 });
     Audio.loadMusic(this); // efektler + müzik: açılış bittikten sonra yüklenir
     const menuMusic = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
     this.events.once('shutdown', () => {

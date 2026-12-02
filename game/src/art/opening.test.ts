@@ -4,7 +4,10 @@ import {
   BOLT_H,
   BOLT_W,
   OP_COL,
+  OP_FIG_H,
   OP_LAYERS,
+  OP_RD,
+  OP_SEAT,
   OP_MIN_W,
   OP_ROLES,
   RAIN_SIZE,
@@ -53,16 +56,26 @@ describe('açılış sahnesi', () => {
       expect(Math.max(...a[k])).toBeLessThanOrEqual(OP_ROLES.length);
     }
   });
-  it('güvenli kolon ortada ve ekranda; büst çitin arkasında biter; gök tam dolu', () => {
+  it('güvenli kolon ortada ve ekranda; Pınar bankta oturur, okuyucu plaza girişindeki turnike; gök tam dolu', () => {
     for (const [w, h] of SIZES) {
       const L = openingLayout(w, h);
       expect(L.w).toBeGreaterThanOrEqual(OP_MIN_W);
       expect(L.col.x + OP_COL / 2).toBe(L.c);
       expect(L.col.y).toBeGreaterThanOrEqual(0);
-      expect(L.col.y + L.col.h).toBeLessThan(L.h);
-      // korkuluk büstün yalnız alt ucunu örter (latte ve omuzlar görünür)
-      expect(L.bust.y + 72).toBeGreaterThan(L.railY);
-      expect(L.bust.y + 72 - L.railY).toBeLessThanOrEqual(5);
+      expect(L.col.y + L.col.h).toBeLessThanOrEqual(L.h);
+      // oturak büstün alt kenarı hizasında, ayaklar çimde (bankın gölgesi), kart bölgesi gölgenin altında
+      expect(L.seatY - L.bust.y).toBe(OP_SEAT);
+      expect(L.gy).toBeLessThan(L.seatY - 32); // arkalık ufkun altında: dükkân vitrinleri görünür
+      expect(L.feetY).toBe(L.bust.y + OP_FIG_H - 1);
+      expect(L.logo.y + L.logo.h).toBeLessThan(L.bust.y);
+      expect(L.mat.y).toBeLessThanOrEqual(L.feetY);
+      expect(L.mat.y + L.mat.h).toBeLessThan(L.h);
+      // okuyucu: plaza girişinin turnikesi; kaldırıma basar, bankın arkalığının üstünde, Pınar'a değmez, ekranda
+      expect(L.reader.y + OP_RD.h - 1).toBe(L.gy + 1);
+      expect(L.reader.y + OP_RD.h).toBeLessThan(L.seatY - 32);
+      expect(L.reader.x).toBeGreaterThan(L.c + 14);
+      expect(L.reader.x).toBeGreaterThanOrEqual(L.tower.x0);
+      expect(L.reader.x + OP_RD.w).toBeLessThanOrEqual(L.w - 2);
       const sky = drawOpening(L).sky;
       for (let y = 0; y < L.gy; y++) expect(sky[y * L.w], `${w}×${h} y${y}`).toBeGreaterThan(0);
     }

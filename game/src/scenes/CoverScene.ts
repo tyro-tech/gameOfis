@@ -8,6 +8,9 @@ import {
   BOLT_W,
   OP_FLASH,
   OP_LAYERS,
+  OP_FIG_H,
+  OP_FIG_W,
+  OP_RD,
   drawOpening,
   openingPalette,
   type OpLayer,
@@ -20,9 +23,10 @@ import {
   openingLogo,
   openingPinar,
   paintMap,
+  readerSprite,
   steamFrames,
 } from '../ui/openingArt';
-import { HERO_H, HERO_W, heroBust } from '../ui/heroArt';
+import { heroBust } from '../ui/heroArt';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { Funnel, type ScanMode } from '../systems/funnel';
@@ -52,47 +56,15 @@ const TICK = 30;
 /** yaka kartı (CSS px); vuruş alanı her yönde +10 (≥ 96×64) */
 export const CARD_W = 168,
   CARD_H = 88;
-/** okuyucu (sanat pikseli): kafa 16×10, direk korkuluğa iner */
-const RD_W = 16,
-  RD_H = 10,
-  RD_POST = 14;
-
 type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
-
-/** Okuyucu: paslanmaz kafa, koyu panel + dalga işareti, LED (bekler kırmızı, yaklaşınca sarı, okundu yeşil). */
-function readerCanvas(led: 'red' | 'amber' | 'green') {
-  const c = document.createElement('canvas');
-  c.width = RD_W;
-  c.height = RD_H + RD_POST;
-  const g = c.getContext('2d')!;
-  const px = (col: string, x: number, y: number, w = 1, h = 1) => {
-    g.fillStyle = col;
-    g.fillRect(x, y, w, h);
-  };
-  const m = RD_W >> 1;
-  px(OUTLINE, m - 2, RD_H - 1, 4, RD_POST + 1); // direk
-  px('#7d879c', m - 1, RD_H, 2, RD_POST);
-  px('#dde3ec', m - 1, RD_H, 1, RD_POST);
-  px(OUTLINE, 0, 0, RD_W, RD_H);
-  px('#aeb7c8', 1, 1, RD_W - 2, RD_H - 2);
-  px('#dde3ec', 1, 1, RD_W - 2, 1);
-  px('#dde3ec', 1, 1, 1, RD_H - 2);
-  px('#7d879c', 1, RD_H - 2, RD_W - 2, 1);
-  // koyu panel + temassız dalga işareti, sağ üstte LED
-  px('#1b1d26', 3, 3, RD_W - 6, RD_H - 5);
-  px('#5d6478', 5, 5, 1, 1);
-  px('#5d6478', 7, 4, 1, 3);
-  px('#5d6478', 9, 4, 1, 3);
-  px({ red: '#ff5d73', amber: '#ffb347', green: '#5be0a3' }[led], RD_W - 5, 1, 3, 1);
-  return c;
-}
 
 /**
  * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
- * Vitrin: fazla parlak broşür (gök, kule, latte buharı), üstte broşür satırları, altta duyuru bandı. Yaka kartı
- * alt-ortada (başparmak bölgesi); kartı korkuluktaki okuyucuya sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
+ * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
+ * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı parkın arka kenarındaki plaza girişinin turnikesine sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
  * yaylanıp döner; 4 sn hareketsizlikte ipucu, 8 sn'de kendisi okunur). PC: fare sürükleme, Enter/Space.
- * Okutma anı aynı karede: LED yeşil, Haptic.heavy, şimşek; sonra 3 adımda gri palet, yağmur, maske satırı → Title.
+ * Okutma anı aynı karede: turnike LED'i yeşil, kol iner, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
+ * satırı → Title (yağmursuz).
  * İlk açılış tam (≤ 12 sn; 3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (≤ 1,5 sn).
  * "Gördüm" bayrağı `Save.data.seenOpening`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ölçüm `systems/funnel.ts`.
  * Ses dosyaları burada yüklenmez (Title'da): açılış decode beklemez.
@@ -174,7 +146,7 @@ export class CoverScene extends Phaser.Scene {
       OpLayer,
       Phaser.Textures.CanvasTexture
     >;
-    const bustTex = canvasTex('op_bust', HERO_W, HERO_H),
+    const bustTex = canvasTex('op_bust', OP_FIG_W, OP_FIG_H),
       logoTex = canvasTex('op_logo', LOGO_W, LOGO_H);
     const paint = (t: number) => {
       const pal = openingPalette(t);
@@ -182,8 +154,10 @@ export class CoverScene extends Phaser.Scene {
         paintMap(maps[ly], L.w, L.h, pal, tex[ly].getSourceImage() as HTMLCanvasElement);
         tex[ly].refresh();
       }
+      // TileSprite dokuyu kendi kopyasına alır: yeniden boyanınca kopyayı tazele (yoksa bulutlar vitrinde kalır)
+      clouds.setFrame(clouds.frame.name);
       const bg = bustTex.getContext();
-      bg.clearRect(0, 0, HERO_W, HERO_H);
+      bg.clearRect(0, 0, OP_FIG_W, OP_FIG_H);
       bg.drawImage(openingPinar(t), 0, 0);
       bustTex.refresh();
       const lg = logoTex.getContext();
@@ -191,8 +165,7 @@ export class CoverScene extends Phaser.Scene {
       lg.drawImage(openingLogo(t), 0, 0);
       logoTex.refresh();
     };
-    paint(0);
-    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, sokak, büst + buhar, ön korkuluk
+    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank, turnike), oturan Pınar + buhar, ön
     const D = { sky: 0, clouds: 1, far: 2, tower: 3, bolt: 3.5, street: 4, bust: 5, steam: 5.1, front: 6 };
     const img = (key: string, x: number, y: number, d: number) =>
       this.add.image(this.X(x), this.Y(y), key).setOrigin(0).setScale(s).setDepth(d);
@@ -202,6 +175,7 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setScale(s)
       .setDepth(D.clouds);
+    paint(0);
     for (const ly of ['far', 'tower', 'street', 'front'] as const) img(`op_${ly}`, 0, 0, D[ly]);
     img('op_bust', L.bust.x, L.bust.y, D.bust);
     img('op_logo', L.logo.x, L.logo.y, D.front + 0.1);
@@ -221,18 +195,20 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(D.front - 0.5);
 
-    // --- okuyucu: korkulukta, Pınar'ın sağında; hedef kafanın ortası ---
-    const rx = Math.min(L.w - RD_W - 2, L.c + 28),
-      ry = L.railY - RD_H - RD_POST + 3;
+    // --- okuyucu: Kartal Yuvası girişindeki turnike (parkın arka kenarı). LED bekler kırmızı, kart yaklaşınca sarı,
+    // okununca yeşil ve kol iner. Hedef okuyucu kafasının ortası ---
+    const { x: rx, y: ry } = L.reader;
     for (const led of ['red', 'amber', 'green'] as const) {
       const key = `op_reader_${led}`;
-      if (!this.textures.exists(key)) this.textures.addCanvas(key, readerCanvas(led));
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, readerSprite(led));
     }
-    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.front + 0.2));
-    this.reader = { x: this.X(rx + RD_W / 2), y: this.Y(ry + RD_H / 2) };
+    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.street + 0.5));
+    this.reader = { x: this.X(rx + OP_RD.w / 2), y: this.Y(ry + OP_RD.head / 2) };
+    // okununca kartın durduğu yer: okuyucunun sağ altına yaslanır (Pınar'ın yüzünü örtmez), LED açıkta kalır
+    const dock = { x: this.reader.x + CARD_W * 0.15, y: this.Y(ry + OP_RD.head) + CARD_H * 0.4 };
     const readerGlow = this.add
-      .ellipse(this.reader.x, this.reader.y, RD_W * s * 2.2, RD_H * s * 2.6, 0xff5d73, 0.2)
-      .setDepth(D.front + 0.15);
+      .ellipse(this.reader.x, this.reader.y, OP_RD.w * s * 2.2, OP_RD.head * s * 3, 0xff5d73, 0.2)
+      .setDepth(D.street + 0.4);
     const glowPulse = this.tweens.add({
       targets: readerGlow,
       alpha: 0.04,
@@ -372,7 +348,7 @@ export class CoverScene extends Phaser.Scene {
       });
     };
 
-    // --- okutma: aynı karede LED yeşil, Haptic.heavy, şimşek; sonra maske düşer ---
+    // --- okutma: aynı karede LED yeşil + kol iner, Haptic.heavy, şimşek; sonra maske düşer ---
     const scan = (mode: ScanMode) => {
       if (this.st !== 'wait' && this.st !== 'intro') return;
       this.st = 'scan';
@@ -385,8 +361,8 @@ export class CoverScene extends Phaser.Scene {
       // kendiliğinden / tuş / dokunuş / atla: kart okuyucuya uçar
       this.tweens.add({
         targets: this.card,
-        x: this.reader.x,
-        y: this.reader.y + CARD_H * 0.18,
+        x: dock.x,
+        y: dock.y,
         scale: 0.6,
         alpha: 1,
         duration: this.short ? 160 : 200,
@@ -431,8 +407,9 @@ export class CoverScene extends Phaser.Scene {
         });
       at(plan.rain, () => {
         rain.setVisible(true);
-        rain.far.setAlpha(0);
-        rain.near.setAlpha(0);
+        // yağmur gökgürültüsüyle hemen başlar (yarı saydam), sonra koyulaşır
+        rain.far.setAlpha(0.35);
+        rain.near.setAlpha(0.45);
         this.tweens.add({ targets: rain.far, alpha: 0.75, duration: 260 });
         this.tweens.add({ targets: rain.near, alpha: 0.9, duration: 260 });
       });
@@ -499,7 +476,7 @@ export class CoverScene extends Phaser.Scene {
       const pr = dragProgress(this.home, this.card, this.reader);
       reader.setTexture(pr >= 0.4 ? 'op_reader_amber' : 'op_reader_red');
       if (pr >= OPEN.readAt) {
-        this.card.setPosition(this.reader.x, this.reader.y + CARD_H * 0.18).setScale(0.6);
+        this.card.setPosition(dock.x, dock.y).setScale(0.6);
         scan('drag');
       }
     });
