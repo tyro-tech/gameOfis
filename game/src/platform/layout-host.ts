@@ -76,6 +76,17 @@ export const layout = {
     if (timer) clearTimeout(timer);
     return commit();
   },
+  /**
+   * Güvenli alanı yeniden oku (sahne kurulurken; iOS'ta env(safe-area-inset-*) açılıştan sonra oturabiliyor). Farklıysa
+   * düzen hemen yeniden hesaplanır (yayın yok: çağıran sahne zaten yeni düzenle kuruluyor).
+   */
+  syncSafe() {
+    const sa = insets(),
+      k = cur.s,
+      c = cur.safe;
+    if (sa.top / k === c.t && sa.bottom / k === c.b && sa.left / k === c.l && sa.right / k === c.r) return;
+    cur = compute(cur);
+  },
   setInput(m: InputMode) {
     if (m === input) return;
     input = m;

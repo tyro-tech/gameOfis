@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { OPENING, type PersonaId } from '../data';
 import {
   BOLT_H,

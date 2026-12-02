@@ -16,6 +16,7 @@ export const uiK = () => DPR * layout.current.s;
 
 /** Menü/HUD sahnesi: kamera `DPR × s` yakınlaştırmalı, sol üst köşe orijin. Mantıksal boyutu döner. */
 export function uiCamera(scene: Phaser.Scene) {
+  layout.syncSafe();
   scene.cameras.main.setZoom(uiK()).setOrigin(0, 0);
   return view(scene);
 }
@@ -38,4 +39,13 @@ export function shakeCss(cam: Phaser.Cameras.Scene2D.Camera, ms: number, px: num
     x: d / Math.max(1, cam.width * cam.zoom),
     y: d / Math.max(1, cam.height * cam.zoom),
   } as Phaser.Math.Vector2);
+}
+
+/**
+ * Güvenli alan, arayüz (mantıksal) pikseliyle (`platform/safearea.ts insets()` CSS px / s). Arayüz sahneleri bunu
+ * kullanır; telefonda (s = 1) CSS ile aynı.
+ */
+export function uiInsets() {
+  const s = layout.current.safe;
+  return { top: s.t, bottom: s.b, left: s.l, right: s.r };
 }

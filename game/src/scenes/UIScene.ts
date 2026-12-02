@@ -3,7 +3,7 @@ import { DPR, uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { Crash } from '../systems/crash';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import {
   BOSSC,
   ED,
@@ -100,6 +100,7 @@ import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
 import { perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
+import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
 import { layout } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
 import { installOt, otClock } from '../ui/overtime-ui';
@@ -117,13 +118,10 @@ function color(t: Phaser.GameObjects.Text, c: string) {
 }
 type FloatData = GameScene['floats'][number];
 
-/**
- * üst HUD şeridinin yüksekliği (CSS px, çentik payı hariç); ultisi olan personada +12 (4. satır: ulti çubuğu, Rubik
- * 12 etiket; PC'de 14 px "E" kapağı). Cenk geri bildirimi §d: HUD rakamları 16 px, can/terfi çubuğu 16 px.
- */
-const HUD_H = 96,
-  ULTI_ROW = 12,
-  ULTI_ROW_PC = 12;
+/** masaüstü tuş ipuçları satırı ilk bu kadar mesai görünür (docs/ux/layout-system.md §4.2) */
+const KEY_HINT_RUNS = 3;
+/** üst HUD şeridinin varsayılan yüksekliği (CSS px, çentik hariç); gerçek değer `ui/layout.ts` (STRIP_H 112 / 96). */
+const HUD_H = 96;
 /**
  * Balonda {fade} parçasının alfası (koyu mürekkep). 0,55 yeşil kahraman balonunda 3,0:1 kalıyordu; 0,75 ile
  * yeşil 5,0 · sarı 6,5 · kâğıt 7,4:1 (≥ 4,5:1). Ara sahne (koyu zemin, açık yazı) kendi varsayılanında.
@@ -175,6 +173,10 @@ export class UIScene extends Phaser.Scene {
   /** gündem rozeti (unvanın sağında; dokununca mola paneli: gündem + lanet + sabah etkisi) */
   private agBadge?: Phaser.GameObjects.Container;
   private agMaxX = 0;
+  /** köşe HUD'unda gündem rozetinin sabit yeri (şeritte unvanın sağına akar) */
+  private agFixed?: { x: number; y: number };
+  /** köşe HUD'unda ad (unvanın sığıp sığmadığı için) */
+  private cornerName?: Phaser.GameObjects.Text;
   private hpW = 100;
   private xpW = 100;
   /** Faz 2 Tatlı çipi (HUD) */
@@ -265,6 +267,7 @@ export class UIScene extends Phaser.Scene {
     this.ub = this.ubtn = undefined;
     this.tatli = undefined;
     this.kapsamMode = false;
+    this.agFixed = this.cornerName = undefined;
   }
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
@@ -299,17 +302,26 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('flash', onFlash);
       this.g.events.off('ceremony', onCeremony);
     });
-    // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
-    this.hudH = HUD_H + (this.g.ultiBar ? (this.sys.game.device.input.touch ? ULTI_ROW : ULTI_ROW_PC) : 0);
-    this.add.rectangle(0, 0, W, this.hudH + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
-    this.add.rectangle(0, this.hudH + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
-    const hud0 = this.children.list.length;
-    this.buildHud(W, sa.top);
-    // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
-    for (const o of this.children.list.slice(hud0))
-      (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
-    // HUD alt sınırı: etki çipleri, bildirim ve balonlar buna göre (çipler eskiden varsayılan 90'la kuruluyordu)
-    this.hudBottom = this.hudH + 6 + sa.top;
+    // HUD (docs/ux/layout-system.md §4): telefon/tablette üst şerit, masaüstünde köşe kümeleri (ui/layout.ts)
+    const L = layout.current,
+      hud = L.hud;
+    if (hud.kind === 'strip' && hud.strip) {
+      // koyu üst şerit (çentik payı dahil); altında karakter renginde ince çizgi
+      this.hudH = (this.g.ultiBar ? hud.strip.h : hud.strip.hNoUlti) - sa.top;
+      this.add.rectangle(0, 0, W, this.hudH + sa.top, 0x0e0c16, 0.95).setOrigin(0); // opak (denetim: düşmanlar adın arkasından görünüyordu)
+      this.add.rectangle(0, this.hudH + sa.top, W, 2, this.pcol, 0.9).setOrigin(0);
+      const hud0 = this.children.list.length;
+      this.buildHud(W, sa.top);
+      // üst HUD bloğunu çentik/Dynamic Island payı kadar aşağı kaydır
+      for (const o of this.children.list.slice(hud0))
+        (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
+      // HUD alt sınırı: etki çipleri, bildirim ve balonlar buna göre (çipler eskiden varsayılan 90'la kuruluyordu)
+      this.hudBottom = this.hudH + 6 + sa.top;
+    } else {
+      this.hudH = 0;
+      this.buildCorners();
+      this.hudBottom = hud.chips.y - 6;
+    }
     this.effectBadges();
     this.otUpd = installOt(this, this.g, this.hudBottom);
     installDark(this, this.g); // R22 Işıklar kapandı: Bedo sistem satırı (bayrak kapalıyken olay gelmez)
@@ -324,9 +336,9 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
     // ipucu (alt orta) ve eğitimi geç düğmesi
-    const { width: W0, height: H0 } = view(this);
+    const { width: W0 } = view(this);
     const hint = this.add
-      .text(W0 / 2, H0 - 140 - sa.bottom, '', {
+      .text(W0 / 2, hud.hint.y + hud.hint.h / 2, '', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '800',
@@ -343,7 +355,7 @@ export class UIScene extends Phaser.Scene {
     // ilk-kez ipucu toast'ı (R3.1): sarı 1 px çerçeve, dokunulmaz. Cenk 2026-12-01: bildirimler ekranın üstünden
     // (HUD'un hemen altı, güvenli alan içinde); altta parmak örtüyordu
     {
-      const toastY = this.hudH + 2 + 12 + sa.top;
+      const toastY = hud.kind === 'strip' ? this.hudH + 2 + 12 + sa.top : hud.toast.y;
       const t = this.add
         .text(W0 / 2, toastY, '', {
           fontFamily: FONT_BODY,
@@ -354,7 +366,7 @@ export class UIScene extends Phaser.Scene {
           lineSpacing: 2,
           backgroundColor: '#000000aa',
           padding: { x: 12, y: 8 },
-          wordWrap: { width: Math.min(W0, 480) - 32 - 24 },
+          wordWrap: { width: hud.toast.w - 24 },
         })
         .setOrigin(0.5, 0)
         .setVisible(false)
@@ -376,14 +388,19 @@ export class UIScene extends Phaser.Scene {
     }
     if (this.g.tutorial)
       this.add
-        .text(W0 - 14, this.hudH + 10 + sa.top, this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›', {
-          fontFamily: FONT_BODY,
-          fontSize: '13px',
-          fontStyle: '800',
-          color: COL.postit,
-          backgroundColor: '#00000099',
-          padding: { x: 14, y: 14 }, // ≥44 px dokunma alanı
-        })
+        .text(
+          hud.kind === 'strip' ? W0 - 14 : W0 - L.edge.r,
+          hud.kind === 'strip' ? this.hudH + 10 + sa.top : hud.chips.y,
+          this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›',
+          {
+            fontFamily: FONT_BODY,
+            fontSize: '13px',
+            fontStyle: '800',
+            color: COL.postit,
+            backgroundColor: '#00000099',
+            padding: { x: 14, y: 14 }, // ≥44 px dokunma alanı
+          },
+        )
         .setOrigin(1, 0)
         .setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.g.tutDone(false));
@@ -425,16 +442,25 @@ export class UIScene extends Phaser.Scene {
    * 3) terfi: sarı SV rozeti + sarı TERFİ çubuğu (dolunca parlar, "TERFİ HAZIR")
    */
   private buildHud(W: number, _top: number) {
-    const P = PERSONA[this.g.persona],
+    // bölgeler ui/layout.ts §4.1 (4/8 ızgarası, m = 12); y şeridin içinde (çentik payı create'te eklenir)
+    const L = layout.current,
+      hd = L.hud,
+      y0 = L.safe.t,
+      P = PERSONA[this.g.persona],
       pc = PCOL[this.g.persona] ?? '#ffd84d',
       pcN = parseInt(pc.slice(1), 16),
-      M = 10;
+      M = L.m,
+      pt = hd.portrait;
     // 1) portre: kahraman büstünün kafası (ui/bust-face.ts, tam sayı ölçek 1), karakter renginde çerçeve
-    this.add.rectangle(M, 7, 40, 40, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
-    bustImage(this, this.g.persona, M + 2, 9, 36, 36);
-    const nx = M + 48,
-      clockL = W - 58 - 88; // saat 32 px: "88:88" ≈ 88 px (OF Rakam 4×5 rakamlar, ui/digit-font.ts)
-    const name = this.add.text(nx, 6, P.lakap.toLocaleUpperCase('tr'), {
+    this.add
+      .rectangle(pt.x, pt.y - y0, pt.w, pt.h, 0x1e1a2b)
+      .setOrigin(0)
+      .setStrokeStyle(2, pcN);
+    bustImage(this, this.g.persona, pt.x + 2, pt.y - y0 + 2, pt.w - 4, pt.h - 4);
+    const nx = pt.x + pt.w + 8,
+      clockR = hd.clock.x + hd.clock.w, // saatin sağ kenarı (mola düğmesinin 12 solu)
+      clockL = clockR - 88; // saat 32 px: "88:88" ≈ 88 px (OF Rakam 4×5 rakamlar, ui/digit-font.ts)
+    const name = this.add.text(nx, pt.y - y0 + 2, P.lakap.toLocaleUpperCase('tr'), {
       fontFamily: FONT_PIX,
       fontSize: '16px',
       fontStyle: '700',
@@ -442,10 +468,13 @@ export class UIScene extends Phaser.Scene {
     });
     // pixel yazı yalnız 16 px ızgarasında: sığmazsa Rubik 800'e geçer ve en çok 12 px'e küçülür
     if (name.width > clockL - nx - 6) {
-      name.setFontFamily(FONT_BODY).setFontStyle('800').setY(8);
+      name
+        .setFontFamily(FONT_BODY)
+        .setFontStyle('800')
+        .setY(pt.y - y0 + 4);
       for (let f = 15; name.width > clockL - nx - 6 && f >= 12; f--) name.setFontSize(f);
     }
-    this.titleTxt = this.add.text(nx, 27, this.g.title, {
+    this.titleTxt = this.add.text(nx, pt.y - y0 + 24, this.g.title, {
       fontFamily: FONT_BODY,
       fontSize: '12px',
       fontStyle: '800',
@@ -455,7 +484,7 @@ export class UIScene extends Phaser.Scene {
     this.buildAgendaBadge(nx);
     // saat + gün · kat (sağ), mola düğmesi
     this.clock = this.add
-      .text(W - 58, 3, '09:00', {
+      .text(clockR, hd.clock.y - y0 - 3, '09:00', {
         fontFamily: FONT_PIX,
         fontSize: '32px',
         fontStyle: '700',
@@ -466,8 +495,8 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(1, 0);
     this.add
       .text(
-        W - 58,
-        38,
+        clockR,
+        hd.clock.y - y0 + 36,
         (this.g.ride
           ? 'YOLDA'
           : this.g.tutorial
@@ -476,25 +505,13 @@ export class UIScene extends Phaser.Scene {
         { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.muted },
       )
       .setOrigin(1, 0);
-    const pb = this.add
-      .rectangle(W - M, 9, 38, 34, 0x2a2438, 1)
-      .setOrigin(1, 0)
-      .setStrokeStyle(1, 0x4a4260)
-      // dokunma alanı 44×44 (görsel 38×34; denetim 2026-11-30: 44 px altı dokunma alanları)
-      .setInteractive({
-        hitArea: new Phaser.Geom.Rectangle(-3, -5, 44, 44),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-        useHandCursor: true,
-      });
-    pb.on('pointerup', () => this.g.pause());
-    this.add
-      .text(W - M - 19, 26, 'II', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
-      .setOrigin(0.5);
+    // mola: görsel = dokunma alanı 44×44 (§2.5; eskiden görsel 38×34)
+    this.pauseButton(hd.pause.x, hd.pause.y - y0, hd.pause.w);
     // 2) can: kalp + kırmızı çubuk + sayı; sağda ticket
     // can çubuğu 16 px (Cenk geri bildirimi §d: HUD rakamları 16 px)
-    const y2 = 56;
+    const y2 = hd.hp.y - y0;
     this.pixIcon(M + 1, y2 + 2, HEART, { r: 0xff4d5e, h: 0xffb3bb, d: 0x8a1f2c });
-    this.hpW = Math.round(W * 0.56) - (M + 20);
+    this.hpW = hd.hp.x + hd.hp.w - (M + 20);
     this.add
       .rectangle(M + 20, y2, this.hpW + 2, 16, 0x000000, 0.7)
       .setOrigin(0)
@@ -509,12 +526,12 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(1, 0.5);
-    this.pixIcon(W - 86, y2 + 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
+    this.pixIcon(hd.ticket.x, y2 + 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
     this.kills = this.add
-      .text(W - 66, y2 + 8, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+      .text(hd.ticket.x + 20, y2 + 8, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
       .setOrigin(0, 0.5);
     // 3) terfi: SV rozeti + sarı çubuk
-    const y3 = 76;
+    const y3 = hd.xp.y - y0;
     this.add.rectangle(M, y3, 46, 16, COL.postitN).setOrigin(0);
     this.lvl = this.add
       .text(M + 23, y3 + 8, 'SV 1', {
@@ -556,7 +573,7 @@ export class UIScene extends Phaser.Scene {
       .setVisible(false);
     // 4) ulti (docs/ux/ulti-and-choices.md §1): mavi 8 px çubuk, solda "ULTİ / HAZIR / OTO", PC'de "E" tuş kapağı
     if (this.g.ultiBar) {
-      const y4 = 96;
+      const y4 = (hd.ulti.bar?.y ?? y0 + 100) - y0;
       const pc = !this.sys.game.device.input.touch;
       let lx = M;
       if (pc) {
@@ -590,7 +607,7 @@ export class UIScene extends Phaser.Scene {
       // çubuk TERFİ ile hizalı başlar; en uzun etiket ("HAZIR") sığmazsa (PC 12 px) o kadar sağdan
       const wide = Math.max(lbl.width, lbl.setText('HAZIR').width);
       lbl.setText(uname);
-      const ux = Math.max(xb, Math.ceil(lx + wide + 3)),
+      const ux = Math.max(hd.ulti.bar?.x ?? xb, Math.ceil(lx + wide + 3)),
         w = W - M - 2 - ux,
         glow = this.add.rectangle(ux - 2, y4 - 2, w + 4, 12, COL.blue, 0).setOrigin(0);
       this.add.rectangle(ux, y4, w, 8, 0x000000, 0.7).setOrigin(0).setStrokeStyle(1, 0x2c3e66);
@@ -599,6 +616,175 @@ export class UIScene extends Phaser.Scene {
       // satıra dokun/hover: ultinin ne yaptığı (HUD şeridinin içinde kalır: altındaki dünyaya basış joystick)
       this.ultiBarHelp(M, y4 - 6, W - 2 * M, this.hudH - (y4 - 6));
     }
+  }
+  /** Mola düğmesi: görsel = dokunma alanı (en az 44×44), "II". */
+  private pauseButton(x: number, y: number, size: number) {
+    this.add
+      .rectangle(x, y, size, size, 0x2a2438, 1)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x4a4260)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => this.g.pause());
+    this.add
+      .text(x + size / 2, y + size / 2, 'II', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+      .setOrigin(0.5);
+  }
+  /**
+   * Masaüstü HUD (docs/ux/layout-system.md §4.2): şerit yok, dünya tam ekran; köşe kümeleri `edge` çerçevesinde.
+   * A sol üst kimlik + can + terfi, B üst orta saat, C1 ticket + C2 mola (altında Esc kapağı) sağ üst, H sağ alt tuş
+   * ipuçları (ilk 3 mesai). Ulti düğmesi `buildUltiButton` (sol orta). `updateHud` aynı alanları günceller.
+   */
+  private buildCorners() {
+    const L = layout.current,
+      hd = L.hud,
+      A = hd.identity,
+      P = PERSONA[this.g.persona],
+      pc = PCOL[this.g.persona] ?? '#ffd84d',
+      pcN = parseInt(pc.slice(1), 16),
+      panel = (r: { x: number; y: number; w: number; h: number }, stroke = 0x4a4260, a = 1) =>
+        this.add.rectangle(r.x, r.y, r.w, r.h, 0x0e0c16, 0.86).setOrigin(0).setStrokeStyle(2, stroke, a);
+    // A) kimlik + can + terfi
+    panel(A, pcN, 0.75);
+    const pt = hd.portrait;
+    this.add.rectangle(pt.x, pt.y, pt.w, pt.h, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
+    const big = pt.w >= 64;
+    bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4, big ? 2 : 1);
+    const sx = hd.hp.x,
+      sr = hd.hp.x + hd.hp.w,
+      ny = A.y + (hd.hp.y - A.y) / 2 - 1;
+    const name = this.add
+      .text(sx, ny, P.lakap.toLocaleUpperCase('tr'), {
+        fontFamily: FONT_PIX,
+        fontSize: '16px',
+        fontStyle: '700',
+        color: pc,
+      })
+      .setOrigin(0, 0.5);
+    if (name.width > sr - sx) {
+      name.setFontFamily(FONT_BODY).setFontStyle('800');
+      for (let f = 15; name.width > sr - sx && f >= 12; f--) name.setFontSize(f);
+    }
+    // unvan aynı satırda sağa yaslı; sığmazsa gizli (updateHud)
+    this.titleTxt = this.add
+      .text(sr, ny, this.g.title, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.muted,
+      })
+      .setOrigin(1, 0.5);
+    this.cornerName = name;
+    this.fitCornerTitle();
+    // can
+    const hp = hd.hp;
+    this.pixIcon(sx + 2, hp.y + (hp.h - 12) / 2, HEART, { r: 0xff4d5e, h: 0xffb3bb, d: 0x8a1f2c });
+    const bx = sx + 20;
+    this.hpW = sr - bx - 2;
+    this.add
+      .rectangle(bx, hp.y, this.hpW + 2, hp.h, 0x000000, 0.7)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x5a2430);
+    this.hp = this.add.rectangle(bx + 1, hp.y + 1, this.hpW, hp.h - 2, 0xff4d5e).setOrigin(0);
+    this.hpTxt = this.add
+      .text(bx + this.hpW - 4, hp.y + hp.h / 2, '', {
+        fontFamily: FONT_PIX,
+        fontSize: '16px',
+        color: '#fff',
+        stroke: '#000',
+        strokeThickness: 3,
+      })
+      .setOrigin(1, 0.5);
+    // terfi: SV rozeti + sarı çubuk
+    const xp = hd.xp,
+      bw = 46;
+    this.add.rectangle(sx, xp.y, bw, xp.h, COL.postitN).setOrigin(0);
+    this.lvl = this.add
+      .text(sx + bw / 2, xp.y + xp.h / 2, 'SV 1', {
+        fontFamily: FONT_PIX,
+        fontSize: '16px',
+        fontStyle: '700',
+        color: '#1b1724',
+      })
+      .setOrigin(0.5);
+    const xb = sx + bw + 4;
+    this.xpW = sr - xb - 2;
+    this.xpGlow = this.add.rectangle(xb - 2, xp.y - 2, this.xpW + 6, xp.h + 4, COL.postitN, 0).setOrigin(0);
+    this.add
+      .rectangle(xb, xp.y, this.xpW + 2, xp.h, 0x000000, 0.7)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x6b5a1a);
+    this.xp = this.add.rectangle(xb + 1, xp.y + 1, 0, xp.h - 2, COL.postitN).setOrigin(0);
+    this.xpLbl = this.add
+      .text(xb + 6, xp.y + xp.h / 2, 'TERFİ', {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: '#fff',
+        stroke: '#000',
+        strokeThickness: 3,
+      })
+      .setOrigin(0, 0.5);
+    this.tatli = this.add
+      .text(sr - 3, xp.y + xp.h / 2, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '10px',
+        fontStyle: '800',
+        color: COL.postit,
+        backgroundColor: '#1b1724',
+        padding: { x: 4, y: 1 },
+      })
+      .setOrigin(1, 0.5)
+      .setVisible(false);
+    // B) saat + gün · kat
+    const B = hd.clock;
+    panel(B);
+    this.clock = this.add
+      .text(B.x + B.w / 2, B.y + 4, '09:00', {
+        fontFamily: FONT_PIX,
+        fontSize: '32px',
+        fontStyle: '700',
+        color: COL.ink,
+        stroke: '#000',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5, 0);
+    this.add
+      .text(
+        B.x + B.w / 2,
+        B.y + B.h - 8,
+        (this.g.ride
+          ? 'YOLDA'
+          : this.g.tutorial
+            ? 'EĞİTİM'
+            : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]) + (this.g.tutorial ? '' : ' · 24. KAT'),
+        { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.muted },
+      )
+      .setOrigin(0.5, 1);
+    // C1) ticket, C2) mola (+ Esc kapağı)
+    const T = hd.ticket;
+    panel(T);
+    this.pixIcon(T.x + 8, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
+    this.kills = this.add
+      .text(T.x + 32, T.y + T.h / 2, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+      .setOrigin(0, 0.5);
+    this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w);
+    if (hd.esc) keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
+    // gündem rozeti: ticketın solunda, mola ile dikey ortalı
+    this.agFixed = { x: T.x - 8 - 22, y: hd.pause.y + hd.pause.h / 2 - 2 };
+    this.buildAgendaBadge(0);
+    // H) tuş ipuçları: ilk 3 mesai (docs/ux/layout-system.md §4.2 notlar)
+    if (hd.keys && (Save.data.runs ?? 0) < KEY_HINT_RUNS) {
+      const items: KeyItem[] = [[['W', 'A', 'S', 'D'], 'Hareket']];
+      if (this.g.ultiBar) items.push([['E'], 'Ulti']);
+      items.push([['Esc'], 'Mola']);
+      keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
+    }
+  }
+  /** köşe HUD'unda unvan adın sağına sığmıyorsa gizlenir */
+  private fitCornerTitle() {
+    const n = this.cornerName;
+    if (!n) return;
+    this.titleTxt.setVisible(n.x + n.width + 8 <= this.titleTxt.x - this.titleTxt.width);
   }
   /**
    * Ulti düğmesi (docs/ux/ulti-and-choices.md §2, docs/ux/layout-system.md §4): telefonda SOL alt Ø64 (Cenk 2026-12-01:
@@ -651,6 +837,32 @@ export class UIScene extends Phaser.Scene {
       useHandCursor: true,
     });
     c.on('pointerdown', () => this.g.pressUlti());
+    if (u.key) {
+      // masaüstü: çubuk satırı yok; halkanın üstüne gelince ad + işlev balonu (şeritteki ultiBarHelp'in karşılığı)
+      let tip: Phaser.GameObjects.Container | undefined, ev: Phaser.Time.TimerEvent | undefined;
+      c.on('pointerover', (p: Phaser.Input.Pointer) => {
+        if (p.wasTouch) return;
+        ev?.remove();
+        ev = this.time.delayedCall(120, () => {
+          tip?.destroy();
+          const b = this.ubtn;
+          if (!b) return;
+          const right = b.side !== 'R',
+            x = right ? b.x + half + 8 : b.x - half - 8 - 260;
+          tip = this.chipTip(x, b.y - half, {
+            tag: 'GÜNDEM',
+            name: ultiText(this.g.persona).name,
+            parts: [],
+            full: this.ultiDesc() ?? this.ultiNeutral(),
+          });
+        });
+      });
+      c.on('pointerout', () => {
+        ev?.remove();
+        tip?.destroy();
+        tip = undefined;
+      });
+    }
     this.ubtn = { c, ring, icon, key: '', shake: 0, x: u.cx, y: u.cy, half, r, side: '' as UltiSide | '' };
     this.placeUltiButton(side);
     const onNo = () => {
@@ -810,7 +1022,9 @@ export class UIScene extends Phaser.Scene {
     const sx = b.shake > 0 ? (b.shake % 2 ? 3 : -3) : 0;
     if (b.shake > 0) b.shake--;
     b.c.setX(b.x + sx);
-    b.c.setAlpha(ready || on ? 1 : 0.55);
+    const ua = ready || on ? 1 : 0.55; // tuş kapağı ve ad (PC) soluklaşmaz
+    b.ring.setAlpha(ua);
+    b.icon.setAlpha(ua);
     b.icon.setTint(ready || on ? 0xffffff : 0x8a8a96);
     const k = Math.min(1, U.shown),
       red = b.shake > 2,
@@ -868,6 +1082,11 @@ export class UIScene extends Phaser.Scene {
   }
   private placeAgendaBadge() {
     if (!this.agBadge) return;
+    if (this.agFixed) {
+      this.agBadge.setPosition(this.agFixed.x, this.agFixed.y);
+      this.fitCornerTitle();
+      return;
+    }
     this.agBadge.setX(Math.min(this.agMaxX, this.titleTxt.x + this.titleTxt.width + 8));
   }
   /** Mola panelindeki "Bugün" bölümleri: lanet, gündem, dünkü twist, sabah etkisi (zarar kırmızı ▼, ödül sarı ▲). */
@@ -1584,9 +1803,16 @@ export class UIScene extends Phaser.Scene {
       z = cam.zoom / uiK(), // dünya → arayüz (mantıksal) pikseli
       { width: W, height: H } = view(this),
       sa = insets(),
-      mT = 150 + sa.top,
-      mB = 110 + sa.bottom,
-      mS = 34;
+      hd = layout.current.hud,
+      corners = hd.kind === 'corners',
+      E = layout.current.edge,
+      // ok çerçevesi: şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C kümelerinin altı, ulti ve tuş satırının
+      // dışı (docs/ux/layout-system.md §4.2 "yasak bölge")
+      mT = corners ? hd.chips.y + 8 : 150 + sa.top,
+      mB = corners ? H - hd.hint.y : 110 + sa.bottom,
+      mS = corners ? E.l + 34 : 34,
+      mL = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'L' ? E.l + hd.ulti.hit + 24 : mS,
+      mR = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'R' ? E.r + hd.ulti.hit + 24 : mS;
     g.clear();
     const alive = new Set<Enemy>();
     for (const e of this.g.bosses) {
@@ -1625,7 +1851,7 @@ export class UIScene extends Phaser.Scene {
       }
       const sx = (e.x - wv.x) * z,
         sy = (e.y - 14 * sc - wv.y) * z;
-      const on = sx > mS && sx < W - mS && sy > mT * 0.6 && sy < H - mB * 0.6;
+      const on = sx > mL && sx < W - mR && sy > mT * 0.6 && sy < H - mB * 0.6;
       ui.name.setVisible(on);
       ui.icon.setVisible(!on);
       ui.dist.setVisible(!on);
@@ -1644,7 +1870,7 @@ export class UIScene extends Phaser.Scene {
           a = Math.atan2(sy - cy, sx - cx),
           ca = Math.cos(a),
           sa = Math.sin(a);
-        const tx = Math.abs(ca) > 1e-3 ? (W / 2 - mS) / Math.abs(ca) : 1e9,
+        const tx = Math.abs(ca) > 1e-3 ? (W / 2 - (ca < 0 ? mL : mR)) / Math.abs(ca) : 1e9,
           ty = sa < 0 ? (cy - mT) / Math.abs(sa) : (H - cy - mB) / Math.max(1e-3, Math.abs(sa));
         const t = Math.min(tx, ty),
           ax = cx + ca * t,
@@ -1813,8 +2039,9 @@ export class UIScene extends Phaser.Scene {
       fs = parseFloat(Access.fs(13)),
       chipH = Math.round(fs + 15),
       step = chipH + 4,
-      maxW = W - 20,
-      x0 = 10,
+      hd = layout.current.hud,
+      x0 = hd.kind === 'corners' ? hd.chips.x : 10,
+      maxW = hd.kind === 'corners' ? Math.min(W - 2 * x0, 480) : W - 20,
       y0 = this.hudBottom + 6,
       all: Phaser.GameObjects.Container[] = [];
     const chip = (y: number, c: Chip | null) => {

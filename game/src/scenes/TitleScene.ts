@@ -4,7 +4,7 @@ import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
 import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';

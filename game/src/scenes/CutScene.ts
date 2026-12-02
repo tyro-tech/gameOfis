@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { onBack } from '../ui/keys';
 import { uiK, uiCamera, view } from '../platform/screen';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
 import { commuteScenes, weather } from '../art/commuteScenes';

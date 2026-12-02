@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Choice } from '../data';
 import type { ChoiceLines } from '../systems/choices';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import type { TapGuard } from './tap-guard';
