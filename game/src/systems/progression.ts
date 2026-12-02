@@ -3,6 +3,7 @@ import type { Rng } from './rng';
 import { tradeCount } from './faz2';
 import { MOD_PILOT } from './faz3-items';
 import { pairedTags, TAGS } from './tags';
+import { BAL } from './balance';
 
 /**
  * Terfi kartları ve evrim — prototipteki rollOptions() / choose() (v2-game.js 621–639).
@@ -103,20 +104,21 @@ export function noteOffer(l: Loadout, opts: readonly CardOption[]) {
     if (l.modOff) l.modOff[id] = (l.modOff[id] ?? 0) + 1;
 }
 
-export const MAX_WEAPONS = 6;
+/** Silah yuvası (`balance.json` promo.maxWeapons). */
+export const MAX_WEAPONS = BAL.promo.maxWeapons;
 export const MAX_LV = 5;
 /**
  * Evrim için gereken silah seviyesi. Denetim 2026-11-30: sv5'te rastgele seçen oyuncu kısa mesaide evrimi %1,5
  * görüyordu; sv4 + pasif ve evrim pasifinin ağırlığı artınca hedef ≥%25.
  */
-export const EVO_LV = 4;
+export const EVO_LV = BAL.promo.evoLv;
 /**
  * E6 (docs/design/faz3-systems.md "Ölçüm (2026-12-02)"): eş pasifi elde olan sahip olunan silahın kart ağırlığı
  * çarpanı. Darboğaz silah tarafında (başlangıç silahı sv4'e çıkmıyordu); eş pasif ağırlığı (5) değişmez (E4 yok).
  */
-export const EVO_OWN_W = 4;
+export const EVO_OWN_W = BAL.promo.evoOwnW;
 /** Karaktere özel kartın bir terfide gelme ihtimali (eskiden her terfide garanti: seçimlerin %31'i). */
-export const PERK_CHANCE = 0.5;
+export const PERK_CHANCE = BAL.promo.perkChance;
 
 type Weighted = Exclude<CardOption, { kind: 'evo' | 'heal' | 'perk' | 'mod' }> & { wg: number };
 

@@ -8,20 +8,11 @@
  * Boss sahnedeyken doruk boss'tur: çarpan en çok 1,0. Günlük eğilim (`dayBias`): üst üste kazananlara biraz baharat.
  * Etki bandı küçük (toplam 0,85–1,2): denge `npm run game:balance` ile ölçülür. Saf sınıf; GameScene her adımda çağırır.
  */
+import { BAL } from './balance';
+
 export type Phase = 'build' | 'peak' | 'relief';
-export const MOM = {
-  tau: 2.5, // ısı yumuşatma (sn)
-  hot: 0.7,
-  cool: 0.45,
-  buildSecs: 20,
-  buildFrom: 0.88,
-  buildTo: 1.05,
-  peakMax: 6,
-  relief: 6,
-  reliefMul: 0.85,
-  min: 0.85,
-  max: 1.2,
-};
+/** Sayılar `balance.json` momentum (tau, hot, cool, build*, peakMax, relief*, min, max, dayBias). */
+export const MOM = BAL.momentum;
 
 export class Momentum {
   heat = 0;
@@ -72,7 +63,8 @@ export class Momentum {
   }
 }
 
-/** Günlük eğilim: üst üste kazanılan her gün +%3 (2. günden itibaren, en çok +%9). */
+/** Günlük eğilim: üst üste kazanılan her gün +per (`from`. günden sonra, en çok `cap`; bugün +%3, en çok +%9). */
 export function dayBias(streak: number) {
-  return Math.max(0, Math.min(0.09, 0.03 * (streak - 1)));
+  const D = MOM.dayBias;
+  return Math.max(0, Math.min(D.cap, D.per * (streak - D.from)));
 }
