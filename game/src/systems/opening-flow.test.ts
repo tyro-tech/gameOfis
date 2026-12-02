@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { DOSSIER, OPENING, PERSONA } from '../data';
 import { ORDER } from './unlocks';
 import {
+  AUTO_ADVANCE,
   CARD_ZONE,
   FlashGate,
   OPEN,
   badgeLines,
   brochureAt,
   cardZoneTop,
+  continueLabel,
   coverFit,
   dragProgress,
   idleAction,
@@ -29,9 +31,9 @@ describe('açılış akışı (kapak)', () => {
     expect(dragProgress(s, { x: NaN, y: 1 }, t)).toBe(0);
     expect(dragProgress(t, t, t)).toBe(1); // sıfır mesafe: zaten okuyucuda
   });
-  it('dokunuş: 400 ms kalkan, kartta tek dokunuş ayarı, boşlukta 3. sn sonra atla, kısa açılışta hep atla', () => {
-    const tap = (ms: number, onBadge: boolean, tapScan = false, short = false) =>
-      tapAction({ ms, onBadge, tapScan, short });
+  it('dokunuş: 400 ms kalkan, kartta tek dokunuş ayarı, boşlukta 3. sn sonra atla, kısa açılışta dokunuş okutur', () => {
+    const tap = (ms: number, onBadge: boolean, tapScan = false, short = false, auto = true) =>
+      tapAction({ ms, onBadge, tapScan, short, auto });
     expect(tap(399, true, true)).toBe('ignore');
     expect(tap(399, false, false, true)).toBe('ignore');
     expect(tap(500, true)).toBe('hint');
@@ -39,11 +41,26 @@ describe('açılış akışı (kapak)', () => {
     expect(tap(2999, false)).toBe('ignore');
     expect(tap(3000, false)).toBe('skip');
     expect(tap(500, true, false, true)).toBe('skip');
+    // kendiliğinden geçiş kapalı: kısa açılışta kart beklemez, dokunuş okutur (kalkan aynı)
+    expect(tap(500, false, false, true, false)).toBe('scan');
+    expect(tap(399, false, false, true, false)).toBe('ignore');
+    expect(tap(3000, false, false, false, false)).toBe('skip'); // tam sekansta atlama korunur
   });
-  it('hareketsizlik: 4 sn ipucu, 8 sn kendiliğinden okut', () => {
-    expect(idleAction(3999)).toBe('none');
-    expect(idleAction(4000)).toBe('hint');
-    expect(idleAction(8000)).toBe('auto');
+  it('hareketsizlik: 4 sn ipucu; 8 sn kendiliğinden okut yalnız auto açıkken', () => {
+    expect(idleAction(3999, true)).toBe('none');
+    expect(idleAction(4000, true)).toBe('hint');
+    expect(idleAction(8000, true)).toBe('auto');
+    expect(idleAction(4000, false)).toBe('hint');
+    expect(idleAction(60000, false)).toBe('hint');
+  });
+  it('Cenk 2026-12-02: açılışta kendiliğinden geçiş kapalı (data/opening.json autoAdvance)', () => {
+    expect(OPENING.autoAdvance).toBe(false);
+    expect(AUTO_ADVANCE).toBe(false);
+    expect(idleAction(60000)).toBe('hint');
+    expect(tapAction({ ms: 500, onBadge: false, tapScan: false, short: true })).toBe('scan');
+    expect(continueLabel(true)).toBe(OPENING.continue.touch);
+    expect(continueLabel(false)).toBe(OPENING.continue.pointer);
+    for (const l of [OPENING.continue.touch, OPENING.continue.pointer]) expect(l.length).toBeGreaterThan(0);
   });
   it('şimşek kapısı: saniyede en çok 3', () => {
     const g = new FlashGate();
@@ -58,6 +75,7 @@ describe('açılış akışı (kapak)', () => {
       expect(p.steps.map((s) => s.t)).toEqual([1 / 3, 2 / 3, 1]);
       expect(p.steps.every((s, i) => i === 0 || s.at > p.steps[i - 1].at)).toBe(true);
       expect(p.leave).toBeGreaterThan(p.line);
+      expect(p.ready).toBeGreaterThan(p.line); // etiket satırdan sonra
       expect(maskPlan(short, true).flash).toBeNull();
     }
     // kısa: giriş (150) + kart uçuşu (160) + çizelge + çıkış solması (160)

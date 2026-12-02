@@ -4,7 +4,8 @@ import { buildFrames } from '../ui/frames';
 import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
-import { bootDone, bootProgress } from '../platform/boot-progress';
+import { bootDone, bootProgress, bootWaitTap } from '../platform/boot-progress';
+import { AUTO_ADVANCE, continueLabel } from '../systems/opening-flow';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -49,15 +50,21 @@ export class BootScene extends Phaser.Scene {
       cover = /[?&]cover\b/.test(location.search);
     const go = () => {
       bootProgress(1);
-      // dolgu gerçek ilerlemeye bağlı ama en az 1,2 sn (platform/boot-progress.ts); ?test'te (kapaksız) bekleme yok
-      void (test && !cover ? Promise.resolve() : bootDone()).then(() => {
-        // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
-        const boot = document.getElementById('boot');
-        boot?.classList.add('out');
-        setTimeout(() => boot?.remove(), 250);
-        // açılış: kapak (vitrin, kartı okut, maske düşer) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
-        this.scene.start(test && !cover ? 'Title' : 'Cover');
-      });
+      // dolgu gerçek ilerlemeye bağlı ama en az 1,2 sn (platform/boot-progress.ts); ?test'te (kapaksız) bekleme yok.
+      // Cenk 2026-12-02: açılışta kendiliğinden geçiş yok (AUTO_ADVANCE kapalı) → yükleme bitince "Devam için dokun"
+      // ile bekler, dokunuş/tıklama/Enter/Space vitrine geçirir.
+      const direct = test && !cover;
+      const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      void (direct ? Promise.resolve() : bootDone())
+        .then(() => (direct || AUTO_ADVANCE ? undefined : bootWaitTap(continueLabel(coarse))))
+        .then(() => {
+          // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
+          const boot = document.getElementById('boot');
+          boot?.classList.add('out');
+          setTimeout(() => boot?.remove(), 250);
+          // açılış: kapak (vitrin, kartı okut, maske düşer) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
+          this.scene.start(test && !cover ? 'Title' : 'Cover');
+        });
     };
     if (!fonts) return go();
     const want = [

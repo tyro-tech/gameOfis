@@ -327,32 +327,32 @@ function seatedPinar() {
       [17, 16],
     ]),
   ); // yastık parıltısı
-  // --- kucak: uyluklar öne kısalır. Üst yüz düz açık ton (yatay, ışıkta). Dizler birlikte hafifçe sağa döner (SH):
-  // uyluklar çapraz iner, bu da "oturuyor" der; baldırlar dizden yere dik.
+  // --- kucak: uyluklar öne kısalır ama dolgun: kalçada (oturakta) geniş, dize doğru daralır; üstleri silindir gibi
+  // ışıktan gölgeye. Dizler birlikte hafifçe sağa döner (SH): uyluklar çapraz iner, "oturuyor" der; baldırlar dik.
   const SH = 5,
-    y0 = 64,
-    y1 = 77,
+    y0 = 61,
+    y1 = 79,
     seam = (y: number) => Math.round(AX - 0.5 + (SH * (y - y0)) / (y1 - y0));
   for (const [i, cx] of [22 + SH, 2 * AX - 22 + SH].entries()) {
     const k = Math.round(cx);
     const leg = b.region(JEANS, { flat: true });
     const hw = (y: number) => {
-      if (y < 81) return 5.2 - (y - 76) * 0.22; // diz altı: uyluk genişliğinden baldıra
-      const t = (y - 81) / 20;
+      if (y < 83) return 5.2 - (y - 78) * 0.22; // diz altı: uyluk genişliğinden baldıra
+      const t = (y - 83) / 18;
       return 4.1 + 0.4 * Math.sin(Math.min(1, t * 2.2) * Math.PI) - 0.6 * t;
     };
-    b.shape(leg, (x, y) => y >= 76 && y <= 101 && Math.abs(x - cx) <= hw(y));
+    b.shape(leg, (x, y) => y >= 78 && y <= 101 && Math.abs(x - cx) <= hw(y));
     const L = (y: number) => Math.round(cx - hw(y + 0.5) + 0.5),
       R = (y: number) => Math.round(cx + hw(y + 0.5) - 0.5);
-    for (let y = 79; y < 101; y++) {
+    for (let y = 81; y < 101; y++) {
       b.dot(L(y), y, JEANS[3]);
       b.dot(R(y), y, JEANS[1]);
     }
     // dizin altında bir iki piksellik kumaş kırışığı
     b.dots(JEANS[1], [
-      [k, 81],
-      [k + 1, 81],
-      [k - 1, 83],
+      [k, 83],
+      [k + 1, 83],
+      [k - 1, 85],
     ]);
     // bot: tek parça; konç bileğe doğru hafif daralır, ayak öne ve dizlerin dönüklüğüyle sağa açılır (sağ ayak
     // biraz daha). İnce kürk şerit, bilekte hafif kıvrım, burunda ışık, açık renk taban zemine oturur.
@@ -389,8 +389,8 @@ function seatedPinar() {
     b.line('#2a1810', sl, 117, sr, 117);
   }
   for (const [a, bb, a2, b2] of [
-    [17, AX, 15.9 + SH, AX + SH],
-    [AX, 2 * AX - 17, AX + SH, 2 * AX - 15.9 + SH],
+    [15.4, AX, 17.2 + SH, AX + SH],
+    [AX, 2 * AX - 15.4, AX + SH, 2 * AX - 17.2 + SH],
   ]) {
     const thigh = b.region(LAP, { flat: true, soft: true });
     b.poly(thigh, [
@@ -400,37 +400,49 @@ function seatedPinar() {
       [a2, y1],
     ]);
     // dizin önü uyluğun devamı: aynı kumaş, alt kenarı hafif yuvarlak (ayrı top değil)
-    b.ellipse(thigh, (a2 + b2) / 2, 76.6, (b2 - a2) / 2 - 0.3, 2.4);
+    b.ellipse(thigh, (a2 + b2) / 2, y1 - 0.4, (b2 - a2) / 2 - 0.3, 2.4);
+    // silindir gölgesi: sırt çizgisi (ışık sol üstten, sırt hafif solda) açık, iç ve dış yanlar koyu; kalça
+    // tarafı ceketin altında bir ton koyu
+    for (let y = y0; y < y1; y++) {
+      const u = (y - y0) / (y1 - y0),
+        l = a + (a2 - a) * u,
+        r = bb + (b2 - bb) * u,
+        ridge = l + (r - l) * 0.38,
+        hw = (r - l) / 2;
+      for (let x = Math.ceil(l - 0.5); x <= Math.floor(r - 0.5); x++) {
+        const d = (x + 0.5 - ridge) / hw;
+        let tone = d < -0.55 ? 2 : d < 0.2 ? 3 : d < 0.75 ? 2 : 1;
+        if (u < 0.12) tone = Math.max(1, tone - 1);
+        b.dot(x, y, LAP[tone]);
+      }
+    }
   }
-  for (let x = 18; x < 38; x++) b.dot(x, y0, LAP[1]); // kalça kıvrımı: ceketin gölgesinde
-  for (let y = y0 + 1; y < y1; y++) b.dot(seam(y), y, LAP[1]); // iki uyluk arası
+  for (let x = 17; x < 39; x++) b.dot(x, y0, LAP[1]); // kalça kıvrımı: ceketin gölgesinde
+  for (let y = y0 + 1; y < y1; y++) b.dot(seam(y), y, LAP[0]); // iki uyluk arası
   for (const cx of [22 + SH, 2 * AX - 22 + SH]) {
     // diz: üstünde hafif ışık; kumaş dizin altında baldıra kıvrılır (sağ altta bir sıra gölge)
     const k = Math.round(cx);
     b.dots(LAP[3], [
-      [k - 2, 75],
-      [k - 1, 75],
-      [k, 75],
+      [k - 2, 77],
+      [k - 1, 77],
+      [k, 77],
     ]);
     b.dots(JEANS[1], [
-      [k + 1, 79],
-      [k + 2, 79],
-      [k + 3, 78],
+      [k + 1, 81],
+      [k + 2, 81],
+      [k + 3, 80],
     ]);
   }
-  // dizden baldıra kot kumaşı tek parça kıvrılır (ayrı diz topu yok): dizin üstünde hafif ışık, altında bir iki
-  // piksellik kırışık ve gölge; baldırlar dik iner. Botlar: ince kürk şerit, hafif daralan konç, öne ve dizlerin
-  // dönüklüğüyle hafif sağa bakan burun, zemine oturan açık renk taban. İki ayağın burun açısı biraz farklı.
   // --- sağ kol: dirsekten sağ dizine iner, el dizin üstünde
   const foreR = b.region(BLAZER);
   b.poly(foreR, [
     [42.8, 50],
     [37.6, 50],
-    [36, 72],
-    [41, 73],
+    [36, 74],
+    [41, 75],
   ]);
   const handR = b.region(SKIN_W);
-  b.ellipse(handR, 38.8, 74.4, 2.7, 2.2);
+  b.ellipse(handR, 38.8, 76.4, 2.7, 2.2);
   // --- ice latte: sol el kucağın hemen üstünde tutar (pipet, kapak, buz, katmanlı kahve)
   const foreL = b.region(BLAZER);
   b.poly(foreL, [
@@ -487,43 +499,66 @@ export function openingPinar(t: number) {
 export type ReaderState = 'red' | 'amber' | 'green';
 const STEEL: Ramp = ['#5d6478', '#7d879c', '#aeb7c8', '#dde3ec'];
 /**
- * Plaza girişindeki okuyuculu turnike (OP_RD.w×OP_RD.h): paslanmaz dolap, üstte eğik okuyucu plakası (koyu cam,
- * temassız dalga işareti), dolabın tepesinde boydan boya LED şeridi, dolaptan sağa uzanan kol. `red` bekler, `amber` kart yaklaştı,
- * `green` okundu: LED yeşil, kol aşağı iner (geçiş açık). Işık sol üst, 1 px dış çizgi.
+ * Okuyuculu turnike (OP_RD.w×OP_RD.h): üstte iri okuyucu kafası (paslanmaz çerçeve, koyu cam, temassız dalga işareti),
+ * altında boydan boya LED şeridi, paslanmaz dolap, banka doğru uzanan kol, taban plakası. `red` bekler, `amber` kart
+ * yaklaştı, `green` okundu: LED yeşil, kol aşağı iner (geçiş açık). Işık sol üst, 1 px dış çizgi.
  */
 export function readerSprite(state: ReaderState) {
   const { w, h, head } = OP_RD,
     p = new Pix(w, h);
   const cab = p.region(STEEL);
-  p.rect(cab, 3, head, 7, h - head);
+  p.rect(cab, 4, head, 8, h - head - 2);
+  const base = p.region(STEEL);
+  p.rect(base, 3, h - 2, 10, 2);
   const arm = p.region(STEEL, { flat: true });
-  if (state === 'green') p.rect(arm, 10, head + 2, 2, h - head - 3);
-  else p.rect(arm, 10, head + 2, 3, 2);
-  // okuyucu plakası (dolabın üstünde, izleyiciye eğik): koyu cam, temassız dalga işareti
+  if (state === 'green') p.rect(arm, 2, head + 9, 2, 12);
+  else p.rect(arm, 0, head + 9, 4, 2);
+  // okuyucu kafası: izleyiciye eğik plaka
   const hd = p.region(STEEL);
-  p.rect(hd, 1, 0, 11, head - 1);
-  for (let y = 1; y < head - 2; y++) for (let x = 2; x <= 10; x++) p.dot(x, y, '#1b1d26');
+  p.rect(hd, 1, 0, 14, head);
+  for (let y = 2; y < head - 2; y++) for (let x = 3; x <= 12; x++) p.dot(x, y, '#1b1d26');
   p.dots('#cfd6e4', [
-    [3, 2],
-    [3, 3],
-    [5, 2],
-    [5, 3],
-    [6, 1],
+    [4, 4],
+    [4, 5],
+    [6, 3],
     [6, 4],
-    [8, 1],
+    [6, 5],
+    [6, 6],
     [8, 2],
-    [8, 3],
-    [8, 4],
-    [10, 2],
-    [10, 3],
+    [9, 3],
+    [9, 4],
+    [9, 5],
+    [9, 6],
+    [8, 7],
+    [11, 3],
+    [11, 4],
+    [11, 5],
+    [11, 6],
   ]); // · ) ) )
-  // LED şeridi: dolabın ön yüzünün tepesinde, boydan boya (durumun rengi)
+  // LED şeridi: dolabın tepesinde, boydan boya (durumun rengi)
   const led = { red: '#ff5d73', amber: '#ffb347', green: '#5be0a3' }[state];
-  for (let x = 3; x <= 9; x++) {
+  for (let x = 4; x <= 11; x++) {
     p.dot(x, head, led);
     p.dot(x, head + 1, led);
   }
-  p.line('#dde3ec', 4, h - 1, 8, h - 1); // dolap tabanı
+  p.line('#dde3ec', 5, head + 3, 5, h - 4); // dolabın ışıklı kenarı
+  return p.render();
+}
+/** Okuyucunun üstünde yazısız aşağı ok (9×8, sarı, dış çizgili): hedef ilk bakışta belli olsun; sahne zıplatır. */
+export function readerArrow() {
+  const p = new Pix(9, 8);
+  const r = p.region(['#c99a1e', '#f0bf2a', '#ffd84d', '#fff1a8'], { flat: true });
+  p.rect(r, 3, 0, 3, 3);
+  p.poly(r, [
+    [1, 3],
+    [8, 3],
+    [4.5, 7],
+  ]);
+  p.dots('#fff1a8', [
+    [3, 0],
+    [3, 1],
+    [2, 3],
+  ]);
   return p.render();
 }
 
