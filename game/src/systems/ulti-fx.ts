@@ -20,6 +20,7 @@ import {
   windTouches,
 } from './ulti';
 import { readTime } from './speech';
+import { camZoom, snapDev } from './pixel-cam';
 
 /**
  * Persona ultilerinin sahnedeki davranışı (tablo docs/design/ulti-and-choices.md §2). A dalgası (Kart T5): Pınar,
@@ -361,7 +362,7 @@ function showDecoys(s: GameScene, pts: { x: number; y: number }[] | null) {
     const q = pts?.[i];
     m.setVisible(!!q);
     if (q)
-      m.setPosition(Math.round(q.x), Math.round(q.y))
+      m.setPosition(snapDev(q.x, camZoom(s)), snapDev(q.y, camZoom(s)))
         .setDepth(q.y)
         .setFlipX(s.p.face < 0);
   });
@@ -485,11 +486,12 @@ export function drawUlti(s: GameScene, g: Phaser.GameObjects.Graphics) {
       );
     }
   }
+  const z = camZoom(s); // işaret düşmanla aynı 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
   if (s.persona === 'huseyin')
     for (const e of s.en)
       if (!e.dead && (e.mark ?? 0) > s.rt && s.onScreen(e, 10))
-        g.fillStyle(0xff9a3c, 1).fillRect(Math.round(e.x) - 1, Math.round(e.y) - (e.boss ? 44 : 28), 3, 3);
+        g.fillStyle(0xff9a3c, 1).fillRect(snapDev(e.x, z) - 1, snapDev(e.y, z) - (e.boss ? 44 : 28), 3, 3);
   if (st.allies)
     for (const e of st.allies)
-      if (!e.dead) g.fillStyle(0xff5d8f, 1).fillRect(Math.round(e.x) - 1, Math.round(e.y) - 26, 3, 3);
+      if (!e.dead) g.fillStyle(0xff5d8f, 1).fillRect(snapDev(e.x, z) - 1, snapDev(e.y, z) - 26, 3, 3);
 }

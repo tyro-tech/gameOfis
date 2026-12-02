@@ -34,6 +34,11 @@ export function snapScroll(scroll: number, origin: number, zoom: number) {
   return snapDev(scroll + origin, zoom) - origin - BIAS / zoom;
 }
 
+/** Sahnenin ana kamera zoom'u (kamerasız test sahnesinde 0: `snapDev` dokunmaz). */
+export function camZoom(s: { cameras?: { main?: { zoom: number } } }) {
+  return s.cameras?.main?.zoom ?? 0;
+}
+
 type Cam = Phaser.Cameras.Scene2D.Camera & { __devSnap?: boolean };
 
 /** Ana kameraya kur (sahne her açılışta çağırabilir; aynı kameraya ikinci kez sarmaz). */

@@ -2164,6 +2164,7 @@ export class GameScene extends Phaser.Scene {
     drawBugGround(this, this.trailG);
     const p = this.p;
     if (!p) return;
+    const z = this.cameras.main.zoom; // canlılar 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
     for (const e of this.en) {
       // Ölen düşman bu adımın süzgecinden sonra öldüyse (Sınır dalgası, Nuri'nin yalakaları, vuruş donması
       // sırasında) dizide kalır ama sprite'ı yok edilmiştir: anims undefined. Öfkeli Bedo'da currentAnim okuması
@@ -2171,7 +2172,7 @@ export class GameScene extends Phaser.Scene {
       if (e.dead) continue;
       // Bedo artık yürüyen insansı android (Hale 2026-12-01, ayak tabanı karenin h−3'ünde): havada süzülme yok
       e.spr
-        .setPosition(Math.round(e.x), Math.round(e.y))
+        .setPosition(snapDev(e.x, z), snapDev(e.y, z))
         .setFlipX(e.face < 0)
         .setDepth(e.y);
       if (e.bm && e.spr.alpha !== (e.hidden ? 0.35 : 1)) e.spr.setAlpha(e.hidden ? 0.35 : 1); // Kamera Kapalı
@@ -2213,7 +2214,7 @@ export class GameScene extends Phaser.Scene {
       this.ps.play(want, true);
     this.ps
       // kamera bunu izler: 1 cihaz pikseli ızgarası (systems/pixel-cam.ts), kahraman ekranda sabit
-      .setPosition(snapDev(p.x, this.cameras.main.zoom), snapDev(p.y, this.cameras.main.zoom))
+      .setPosition(snapDev(p.x, z), snapDev(p.y, z))
       .setFlipX(p.face < 0)
       .setDepth(p.y)
       .setAlpha(

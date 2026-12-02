@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { MORNING, rideOf, rideText, type CutPanel } from '../data';
 import type { GameScene } from '../scenes/GameScene';
+import { camZoom, snapDev } from './pixel-cam';
 
 /**
  * Oynanabilir yolculuk — prototipteki startTutorial()/tutStep()/tutDone()/drawBus(), araç türüne göre.
@@ -406,9 +407,10 @@ export function drawBus(s: GameScene, T: TutState) {
     .fillRect(dx + 2, top - 34, 8, bot - top + 30)
     .fillRect(dx + 12, top - 34, 8, bot - top + 30);
   g.fillStyle(T.ph >= 3 && bl ? 0x5be0a3 : 0x1f8a4c).fillRect(dx + 6, top - 44, 10, 5);
+  const z = camZoom(s); // yolcular 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
   for (const c of T.crowd)
     c.spr
-      .setPosition(Math.round(c.x), Math.round(c.y))
+      .setPosition(snapDev(c.x, z), snapDev(c.y, z))
       .setFlipX(c.face < 0)
       .setDepth(c.y);
 }

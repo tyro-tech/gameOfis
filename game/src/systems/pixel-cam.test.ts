@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { snapDev, snapScroll } from './pixel-cam';
+import { camZoom, snapDev, snapScroll } from './pixel-cam';
 
 /**
  * Phaser'ın WebGL dörtgen hesabı (Camera.preRender + MultiPipeline.batchSprite + TransformMatrix.setQuad,
@@ -63,5 +63,11 @@ describe('cihaz pikseli kamera', () => {
       for (let i = 0; i < 100; i++) s = snapScroll(s, o, z);
       expect(s).toBeCloseTo(s0, 9);
     }
+  });
+
+  it('camZoom: kamerasız (test) sahnede 0, snapDev konumu değiştirmez', () => {
+    expect(camZoom({ cameras: { main: { zoom: 4 } } })).toBe(4);
+    expect(camZoom({})).toBe(0);
+    expect(snapDev(12.34, camZoom({}))).toBe(12.34);
   });
 });
