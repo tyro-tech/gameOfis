@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAREER, EVOS, PERKS, WD, careerTitle } from '../data';
-import { EVO_LV, applyChoice, rollOptions, type Loadout } from './progression';
+import { EVO_LV, EVO_OWN_W, applyChoice, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
 
 const ALL = new Set(Object.keys(WD));
@@ -46,6 +46,43 @@ describe('rollOptions', () => {
       { kind: 'heal', amt: 40 },
       { kind: 'heal', amt: 999 },
     ]);
+  });
+});
+
+describe('E6: eş pasifi elde olan silahın ağırlığı', () => {
+  // excel ↔ espresso, cay ↔ tepsi (evos.json); ikisi de sv2 → taban ağırlık eşit (2,2 + 0,9×2)
+  const two = new Set(['excel', 'cay']);
+  const share = (pas: Record<string, number>) => {
+    const r = new Rng(11),
+      N = 4000;
+    let ex = 0;
+    for (let i = 0; i < N; i++) {
+      const [o] = rollOptions({ w: { excel: 2, cay: 2 }, pas }, r, two, undefined, { only: 'w', n: 1 });
+      if (o.kind === 'w' && o.id === 'excel') ex++;
+    }
+    return ex / N;
+  };
+  it('eş pasif eldeyse silah ×EVO_OWN_W, olmayan değişmez', () => {
+    expect(EVO_OWN_W).toBe(4);
+    expect(share({})).toBeCloseTo(0.5, 1);
+    // excel 4×4 = 16, cay 4 → 0,8
+    expect(share({ espresso: 1 })).toBeCloseTo(EVO_OWN_W / (EVO_OWN_W + 1), 1);
+    // ikisinin de eşi eldeyse yine eşit
+    expect(share({ espresso: 1, tepsi: 1 })).toBeCloseTo(0.5, 1);
+  });
+  it('sahip olunmayan silaha (sv0) dokunmaz', () => {
+    const r = new Rng(4),
+      N = 4000;
+    let ex = 0;
+    for (let i = 0; i < N; i++) {
+      const [o] = rollOptions({ w: { cay: 1 }, pas: { espresso: 1 } }, r, two, undefined, {
+        only: 'w',
+        n: 1,
+      });
+      if (o.kind === 'w' && o.id === 'excel') ex++;
+    }
+    // excel yeni (1), cay sv1 (3,1) → ~0,24
+    expect(ex / N).toBeCloseTo(1 / 4.1, 1);
   });
 });
 
