@@ -10,6 +10,8 @@ import {
   enemyMul,
   hourQ,
   markOtUnlock,
+  markOtWarned,
+  needsOtWarning,
   mergeCurses,
   otLine,
   otLines,
@@ -40,19 +42,34 @@ function clearHorde(r: OtRun, dt = 0.1) {
 }
 
 describe('kilit (ölçüt 1)', () => {
-  it('Cuma kazanılmadan kapalı, bayrak yazılır', () => {
+  const LOCK = { openForAll: false };
+  it('Cenk 2026-12-02: veri bayrağıyla herkese baştan açık (yeni kayıt)', () => {
+    expect(OVERTIME.openForAll).toBe(true);
+    expect(otUnlocked(sv())).toBe(true);
+  });
+  it('bayrak kapalıyken eski kilit: Cuma kazanılmadan kapalı, bayrak yazılır', () => {
     const s = sv();
-    expect(otUnlocked(s)).toBe(false);
+    expect(otUnlocked(s, LOCK)).toBe(false);
     expect(markOtUnlock(s)).toBe(false);
     expect(s.ot?.open).toBeFalsy();
     s.friWins = 1;
-    expect(otUnlocked(s)).toBe(true);
+    expect(otUnlocked(s, LOCK)).toBe(true);
     expect(markOtUnlock(s)).toBe(true);
     expect(s.ot!.open).toBe(true);
     expect(markOtUnlock(s)).toBe(false); // ikinci kez yeni değil
   });
   it('bayrak tek başına yeter (eski kayıt friWins olmadan)', () => {
-    expect(otUnlocked(sv({ ot: { open: true } as SaveData['ot'] }))).toBe(true);
+    expect(otUnlocked(sv({ ot: { open: true } as SaveData['ot'] }), LOCK)).toBe(true);
+  });
+});
+
+describe('12+ uyarı kartı (Cenk 2026-12-02: yalnız ilk giriş)', () => {
+  it('yeni kayıtta gerekir, onaydan sonra gerekmez; oyun içi ipucu bayrağına (seen) dokunmaz', () => {
+    const s = sv();
+    expect(needsOtWarning(s)).toBe(true);
+    markOtWarned(s);
+    expect(needsOtWarning(s)).toBe(false);
+    expect(s.ot!.seen).toBe(false);
   });
 });
 

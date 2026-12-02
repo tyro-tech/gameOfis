@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERSONA, TWISTS, rideOf } from '../data';
-import { applyDayEnd, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
+import { PACE, applyDayEnd, modeOf, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
 
@@ -219,5 +219,27 @@ describe('Sicil Dosyası (recordStats)', () => {
     delete s.stats;
     applyDayEnd(s, { ...run(), persona: 'pinar' }, payout(run()), null);
     expect(s.stats!.per.pinar.runs).toBe(1);
+  });
+});
+
+describe('mod seçici (T13)', () => {
+  it('kayıtlı Kısa/Tam aynen döner', () => {
+    expect(modeOf('quick', false, true)).toBe('quick');
+    expect(modeOf('full', true, false)).toBe('full');
+  });
+  it('kayıt yok ya da bozuk: tempodan türer (eski of_quick oyuncusu)', () => {
+    expect(modeOf(null, true, true)).toBe('quick');
+    expect(modeOf(null, false, true)).toBe('full');
+    expect(modeOf('xyz', false, true)).toBe('full');
+  });
+  it('Fazla Mesai yalnız açıkken; kapalıysa son tempoya düşer', () => {
+    expect(modeOf('ot', true, true)).toBe('ot');
+    expect(modeOf('ot', true, false)).toBe('quick');
+    expect(modeOf('ot', false, false)).toBe('full');
+  });
+  it('etiketlerde dakika yok; dakika ayrı alanda', () => {
+    expect(PACE.quick.label).toBe('Kısa Mesai');
+    expect(PACE.full.label).toBe('Tam Mesai');
+    expect([PACE.quick.min, PACE.full.min]).toEqual([5, 10]);
   });
 });

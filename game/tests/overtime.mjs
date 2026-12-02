@@ -3,7 +3,9 @@
 // - Başlıktan giriş: 18:00 → 24:00 tam koşu (dayanıklı + güçlü bot; koşul + üst sınır, sabit süre bütçesi yok):
 //   6 saat, boss sırası, lanet birikimi, nefes kartında dünya donuk, saat iş yüküne bağlı, §8 tavanları, rekor kaydı,
 //   ana oyuna güç taşınmaz.
-// - Kilit: temiz kayıtta kazanılan gün sonrası "Kal?" yok, başlıkta düğme yok; kilit açıkken var.
+// - Başlık mod seçicisi (T13, Cenk 2026-12-02): Fazla Mesai herkese açık; seçilince başlat düğmesi kırmızı "FAZLA
+//   MESAİYE BAŞLA" olur, tempo (of_quick) değişmez; 12+ uyarı kartı yalnız ilk girişte.
+// - Kal? kartı: temiz kayıtta (Cuma kazanılmadan) kazanılan gün sonrası yok.
 // - "Kal": gün kazanılmış ve primi ödenmişken fazla mesai; ölüm günü geri almaz, prim yarı.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
@@ -66,10 +68,102 @@ try {
         .getScene('Title')
         .children.list.some((c) => c.list?.some?.((t) => t.text === 'Fazla Mesai')),
     );
+  /** Başlıkta: segmente dokun (etiket metniyle) ya da düğmeye bas; görünür başlat düğmelerini döner */
+  const titleTap = (what) =>
+    pg.evaluate((what) => {
+      const T = window.__ofis.scene.getScene('Title'),
+        conts = [],
+        walk = (l) =>
+          l.forEach((o) => {
+            if (o.list) {
+              conts.push(o);
+              walk(o.list);
+            }
+          });
+      walk(T.children.list);
+      const find = (txt) => {
+        for (const c of conts) {
+          const i = c.list.findIndex((o) => o.text === txt);
+          if (i >= 0) return { c, i };
+        }
+        return null;
+      };
+      if (what.seg) {
+        const f = find(what.seg);
+        f?.c.list[f.i - 1].emit('pointerup'); // segment zemini metnin hemen önünde
+      }
+      if (what.btn) find(what.btn)?.c.list[0].emit('pointerup');
+      const vis = (txt) => {
+        const f = find(txt);
+        return !!f && f.c.visible;
+      };
+      return {
+        start: vis('MESAİYE BAŞLA'),
+        ot: vis('FAZLA MESAİYE BAŞLA'),
+        segs: conts.reduce((n, c) => n + c.list.filter((o) => /^\d.*dk$/.test(o.text ?? '')).length, 0),
+        mode: localStorage.getItem('of_mode'),
+        quick: localStorage.getItem('of_quick'),
+      };
+    }, what);
+  const otCardUp = () =>
+    pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .children.list.some((c) => c.list?.some?.((t) => String(t.text ?? '').startsWith('12+'))),
+    );
 
-  // --- kilit (ölçüt 1) ---
+  // --- mod seçici (T13): temiz kayıtta Fazla Mesai açık; seçim kırmızı düğme, tempo korunur, 12+ kartı ilk girişte ---
   await fresh();
-  ok(!(await titleHasOt()), 'kilitliyken başlıkta Fazla Mesai düğmesi yok');
+  ok(await titleHasOt(), 'temiz kayıtta başlıkta Fazla Mesai segmenti var (herkese açık)');
+  const m0 = await titleTap({});
+  ok(
+    m0.segs === 3 && m0.start && !m0.ot,
+    `seçici 3 segment, varsayılan Kısa: sarı düğme (${JSON.stringify(m0)})`,
+  );
+  const m1 = await titleTap({ seg: 'Tam Mesai' });
+  ok(m1.mode === 'full' && m1.quick === '0' && m1.start && !m1.ot, `Tam seçildi (${JSON.stringify(m1)})`);
+  const m2 = await titleTap({ seg: 'Fazla Mesai' });
+  ok(
+    m2.mode === 'ot' && m2.quick === '0' && !m2.start && m2.ot,
+    `Fazla Mesai seçildi: kırmızı düğme, tempo Tam kaldı (${JSON.stringify(m2)})`,
+  );
+  await titleTap({ btn: 'FAZLA MESAİYE BAŞLA' });
+  ok(await otCardUp(), 'ilk girişte 12+ uyarı kartı çıktı');
+  // kart kilidi (tune.lock): düğmeler soluk başlar, kilit kalkınca tam görünür
+  await pg.waitForFunction(
+    () => {
+      const hit = [];
+      const walk = (l) =>
+        l.forEach((o) => {
+          if (o.list) {
+            if (o.list.some((t) => t.text === 'Başla')) hit.push(o);
+            walk(o.list);
+          }
+        });
+      walk(window.__ofis.scene.getScene('Title').children.list);
+      return hit.length === 1 && hit[0].alpha === 1;
+    },
+    null,
+    { timeout: 10000 },
+  );
+  await titleTap({ btn: 'Başla' });
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('Game'), null, { timeout: 10000 });
+  const w1 = await pg.evaluate(
+    () => JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? '{}').ot?.warned,
+  );
+  ok(w1 === true, 'uyarı onayı kayda yazıldı (ot.warned)');
+  // ikinci giriş: mod hatırlanır (kırmızı düğme), kart yok, doğrudan Game
+  await pg.goto(`http://localhost:${PORT}/?test`);
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+  const m3 = await titleTap({});
+  ok(m3.mode === 'ot' && m3.ot && !m3.start, `mod hatırlandı: Fazla Mesai seçili (${JSON.stringify(m3)})`);
+  await titleTap({ btn: 'FAZLA MESAİYE BAŞLA' });
+  const second = await otCardUp();
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('Game'), null, { timeout: 10000 });
+  ok(!second, 'ikinci girişte 12+ kartı yok, doğrudan Fazla Mesai');
+
+  // --- Kal? kartı: Cuma kazanılmadan yok (başlık kilidinden bağımsız) ---
+  await fresh();
   await pg.evaluate(() =>
     window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 5, manual: true }),
   );
@@ -86,7 +180,7 @@ try {
   });
   ok(
     lk.ask === 0 && lk.over === 1 && !lk.open,
-    `kilitliyken "Kal?" kartı yok, akşam akışı sürer (${JSON.stringify(lk)})`,
+    `Cuma kazanılmadan "Kal?" kartı yok, akşam akışı sürer (${JSON.stringify(lk)})`,
   );
 
   // --- "Kal" (ölçüt 9, 10): Cuma kazancı kilidi açar, kart çıkar; fazla mesaide ölüm günü geri almaz ---
@@ -146,7 +240,7 @@ try {
     earned: 500,
     gold: 0,
   });
-  ok(await titleHasOt(), 'kilit açıkken başlıkta Fazla Mesai düğmesi var');
+  ok(await titleHasOt(), 'Cuma sonrası başlıkta Fazla Mesai segmenti var');
   await pg.evaluate(() =>
     window.__ofis.scene
       .getScene('Title')

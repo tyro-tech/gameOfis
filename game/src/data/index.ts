@@ -900,6 +900,8 @@ export interface OvertimeTune {
 }
 export interface OvertimeData {
   approved: boolean;
+  /** Cenk 2026-12-02: başlıkta herkese baştan açık (kilit yok); false → 1. hafta Cuma kilidi */
+  openForAll?: boolean;
   tune: OvertimeTune;
   /** ekip onaylı satırlar: anahtar → havuz (docs/design/overtime-mode.md §11) */
   lines: Record<string, string[]>;
