@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DPR } from '../platform/screen';
+import { uiK } from '../platform/screen';
 import {
   KA_FEET,
   KA_H,
@@ -39,11 +39,11 @@ export class KeyArtView {
    * en az KA_MIN_W ile doldurur; küçükler sahneyi yanlara uzatır (kısa ekranda kule sığsın diye).
    */
   static scales(W: number) {
-    const Wd = Math.round(W * DPR),
-      hi = Math.min(Math.ceil(Wd / KA_MIN_W), Math.max(2, Math.floor(2.4 * DPR))),
+    const Wd = Math.round(W * uiK()),
+      hi = Math.min(Math.ceil(Wd / KA_MIN_W), Math.max(2, Math.floor(2.4 * uiK()))),
       lo = Math.max(2, Math.ceil(Wd / 300));
     const out: number[] = [];
-    for (let K = hi; K >= Math.min(lo, hi); K--) out.push(K / DPR);
+    for (let K = hi; K >= Math.min(lo, hi); K--) out.push(K / uiK());
     return out;
   }
   constructor(
@@ -53,12 +53,12 @@ export class KeyArtView {
     s: number,
     key = 'keyart',
   ) {
-    const Wd = Math.round(W * DPR);
+    const Wd = Math.round(W * uiK());
     this.s = s;
-    const K = Math.round(s * DPR);
+    const K = Math.round(s * uiK());
     this.L = keyArtLayout(Math.ceil(Wd / K / 2) * 2 + 2);
-    this.left = Math.round(Wd / 2 - (this.L.w / 2) * K) / DPR;
-    const bot = Math.round(bottom * DPR) / DPR;
+    this.left = Math.round(Wd / 2 - (this.L.w / 2) * K) / uiK();
+    const bot = Math.round(bottom * uiK()) / uiK();
     this.top = bot - KA_H * this.s;
     if (scene.textures.exists(key)) scene.textures.remove(key);
     this.tex = scene.textures.createCanvas(key, this.L.w, KA_H)!;

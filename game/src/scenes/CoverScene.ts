@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DPR, uiCamera, view } from '../platform/screen';
+import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
 import { OPENING, type PersonaId } from '../data';
@@ -101,10 +101,10 @@ export class CoverScene extends Phaser.Scene {
   }
   /** sanat pikseli → CSS */
   private X(x: number) {
-    return this.ox + (x * this.k) / DPR;
+    return this.ox + (x * this.k) / uiK();
   }
   private Y(y: number) {
-    return (y * this.k) / DPR;
+    return (y * this.k) / uiK();
   }
 
   /** test kancası (game/tests/opening.mjs, tools/opening-shots.mjs): kart, okuyucu, durum (CSS px) */
@@ -148,10 +148,10 @@ export class CoverScene extends Phaser.Scene {
 
     // --- ölçek: tam sayı cihaz pikseli; sahne duyuru bandının üstünde biter, paspasın altında kart bölgesi ---
     const tickY = H - sa.bottom - TICK;
-    const { k, L } = coverFit(W, H, DPR, TICK + sa.bottom);
+    const { k, L } = coverFit(W, H, uiK(), TICK + sa.bottom);
     this.k = k;
-    this.ox = Math.round(((W - (L.w * k) / DPR) / 2) * DPR) / DPR;
-    const s = k / DPR;
+    this.ox = Math.round(((W - (L.w * k) / uiK()) / 2) * uiK()) / uiK();
+    const s = k / uiK();
     const maps: OpeningMaps = drawOpening(L);
     const canvasTex = (key: string, w: number, h: number) => {
       if (this.textures.exists(key)) this.textures.remove(key);
@@ -294,7 +294,7 @@ export class CoverScene extends Phaser.Scene {
     let sndTap = false;
     const snd = this.add
       .image(W - 22, sa.top + 16, 'ic_ses')
-      .setScale(Math.max(1, Math.round(1.5 * DPR)) / DPR)
+      .setScale(Math.max(1, Math.round(1.5 * uiK())) / uiK())
       .setDepth(20)
       .setAlpha(Audio.muted ? 0.35 : 0.9)
       .setInteractive({
@@ -508,8 +508,8 @@ export class CoverScene extends Phaser.Scene {
       Math.abs(x - this.card.x) <= CARD_W / 2 + 10 && Math.abs(y - this.card.y) <= CARD_H / 2 + 10;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (sndTap) return;
-      const x = p.x / DPR,
-        y = p.y / DPR;
+      const x = p.x / uiK(),
+        y = p.y / uiK();
       if (!this.replay) Funnel.mark('touch');
       lastAct = clock();
       down = { x, y, onCard: onCard(x, y) };
@@ -522,8 +522,8 @@ export class CoverScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!drag || p.id !== drag.id || !p.isDown || this.st !== 'wait') return;
       lastAct = clock();
-      const x = Phaser.Math.Clamp(p.x / DPR + drag.dx, CARD_W / 4, W - CARD_W / 4),
-        y = Phaser.Math.Clamp(p.y / DPR + drag.dy, 0, H);
+      const x = Phaser.Math.Clamp(p.x / uiK() + drag.dx, CARD_W / 4, W - CARD_W / 4),
+        y = Phaser.Math.Clamp(p.y / uiK() + drag.dy, 0, H);
       this.card.setPosition(x, y);
       const pr = dragProgress(this.home, this.card, this.reader);
       reader.setTexture(pr >= 0.4 ? 'op_reader_amber' : 'op_reader_red');
@@ -534,8 +534,8 @@ export class CoverScene extends Phaser.Scene {
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (sndTap) return void (sndTap = false);
-      const x = p.x / DPR,
-        y = p.y / DPR,
+      const x = p.x / uiK(),
+        y = p.y / uiK(),
         d = down;
       down = null;
       lastAct = clock();
@@ -668,7 +668,7 @@ export class CoverScene extends Phaser.Scene {
         cv.getContext('2d')!.drawImage(heroBust(who).canvas, 16, 4, 32, 36, 0, 0, 32, 36);
         this.textures.addCanvas(key, cv);
       }
-      const fk = Math.max(1, Math.floor((phW * DPR) / 32)) / DPR;
+      const fk = Math.max(1, Math.floor((phW * uiK()) / 32)) / uiK();
       parts.push(
         this.add
           .image(phX + phW / 2, phY + phH, key)

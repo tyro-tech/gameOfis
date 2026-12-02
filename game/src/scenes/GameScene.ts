@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { DPR, shakeCss } from '../platform/screen';
+import { DPR, shakeCss, uiK } from '../platform/screen';
+import { layout } from '../platform/layout-host';
 import { Haptic } from '../platform/haptics';
 import { Crash, LockWatch, liveSpeaker, pruneDead } from '../systems/crash';
 import { Audio } from '../systems/audio';
@@ -971,7 +972,9 @@ export class GameScene extends Phaser.Scene {
     devicePixelCamera(this.cameras.main);
     this.cameras.main.startFollow(this.ps, false, 1, 1);
     this.fitZoom();
-    this.scale.on('resize', () => this.fitZoom());
+    // düzen değişince (pencere boyutu, tam ekran, profil) zoom + takip ofseti aynı karede (ui/layout.ts §8)
+    const offLayout = layout.subscribe(() => this.fitZoom());
+    this.events.once('shutdown', offLayout);
     // joystick CSS pikseliyle (ölü bölge, tam hız, merkez takibi: systems/joystick.ts `JOY`). Parmak kimliğine bağlı
     // (docs/ux/ulti-and-choices.md §2): ulti düğmesinin alanında başlayan parmak joystick olmaz, ikinci parmak
     // joystick'i ezmez, başka parmağın kalkışı yürümeyi bitirmez.
@@ -979,8 +982,9 @@ export class GameScene extends Phaser.Scene {
       if (this.choosing || this.joy) return;
       const x = e.x / DPR,
         y = e.y / DPR,
-        z = this.ultiZone;
-      if (z && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return;
+        k = uiK(),
+        z = this.ultiZone; // arayüz (mantıksal) pikseli
+      if (z && e.x / k >= z.x && e.x / k <= z.x + z.w && e.y / k >= z.y && e.y / k <= z.y + z.h) return;
       this.joy = { id: e.id, ox: x, oy: y, x, y };
     });
     const mine = (e: Phaser.Input.Pointer) =>
@@ -1050,18 +1054,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Tam sayı cihaz pikseli ölçek. Yatay ekranda yükseklik ≈ 370 dünya birimi (prototipteki K); dikey telefonda dar
-   * kenar (genişlik) en az ≈ 240 birim görünsün (Cenk 2026-12-01, iPhone 17: zoom 7'de genişlik 172 birimdi, karakter
-   * 60 birim/sn yürüdüğü için yan kenar 1,4 sn ötedeydi; türde dar kenarda her yana 2–3 sn yürüme mesafesi görünür).
-   * iPhone 17 → 5 (241×524), iPhone SE → 3, masaüstü değişmez (5).
+   * Dünya zoom'u (docs/ux/layout-system.md §8, `ui/layout.ts worldZoom`): tam sayı cihaz pikseli, görüş alanı ≈ 200 bin
+   * birim² (telefon dikey ~300×650, PC ~640×360); arayüz ölçeğinden bağımsız. iPhone 17 → 4, SE → 2 (eski "dokunmatikte
+   * −1" kuralının telefon çıktısı aynı), 1080p → 3, 1366×768 → 2. Telefon/tablette kamera oyuncuyu HUD şeridinin
+   * altındaki alanın ortasına alır (`followOffsetY`); masaüstünde ofset yok. Doğuş halkası `viewR` bu ofseti de kapsar.
    */
   fitZoom() {
-    const { width: W, height: H } = this.scale;
-    const z = Math.max(2, Math.round(Math.min(H / 370, W / 240)));
-    // dokunmatikte bir kademe uzak (Cenk 2026-12-02: "mobilde bir tık daha uzak"): tuval cihaz pikselinde, zoom
-    // yine tam sayı (iPhone 402 px ×3: 5 → 4, görüş ~241 → ~301 sanat pikseli). Doğuş halkası viewR ile genişler.
-    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    this.cameras.main.setZoom(touch ? Math.max(2, z - 1) : z);
+    const L = layout.current,
+      cam = this.cameras.main;
+    cam.setZoom(L.world.zoom);
+    // ofset mantıksal px → dünya birimi (kamera merkezi = hedef − ofset; negatif followOffsetY = kamera yukarıda)
+    cam.setFollowOffset(0, (-L.world.followOffsetY * uiK()) / L.world.zoom);
   }
 
   recompute() {
@@ -1164,12 +1167,15 @@ export class GameScene extends Phaser.Scene {
     return { w: c.width / c.zoom, h: c.height / c.zoom };
   }
   viewR() {
-    const v = this.view();
-    return Math.hypot(v.w, v.h) / 2 + 24;
+    const v = this.view(),
+      oy = Math.abs(this.cameras.main.followOffset.y);
+    return Math.hypot(v.w / 2, v.h / 2 + oy) + 24;
   }
+  /** görünür alanda mı (kamera merkezi oyuncudan takip ofseti kadar kayık olabilir) */
   onScreen(e: { x: number; y: number }, m = 0) {
-    const v = this.view();
-    return Math.abs(e.x - this.p.x) < v.w / 2 + m && Math.abs(e.y - this.p.y) < v.h / 2 + m;
+    const v = this.view(),
+      cy = this.p.y - this.cameras.main.followOffset.y;
+    return Math.abs(e.x - this.p.x) < v.w / 2 + m && Math.abs(e.y - cy) < v.h / 2 + m;
   }
 
   // ---------- spawn ----------

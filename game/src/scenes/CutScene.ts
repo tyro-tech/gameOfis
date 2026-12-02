@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { onBack } from '../ui/keys';
-import { DPR, uiCamera, view } from '../platform/screen';
+import { uiK, uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
@@ -120,7 +120,7 @@ export class CutScene extends Phaser.Scene {
     this.guard = new TapGuard(this, () => this.clk);
     // ölçek cihaz pikselinde tam sayı (keskin), CSS'te kesirli olabilir: iPhone'da ×7/3 (eskiden ×2, panel ekranın
     // yarısındaydı; denetim 2026-11-30). Yazıya yer kalsın diye yükseklik %40 ile sınırlı.
-    const sc = Math.max(1, Math.floor(Math.min(((W - 12) * DPR) / CW, (H * 0.4 * DPR) / CH))) / DPR,
+    const sc = Math.max(1, Math.floor(Math.min(((W - 12) * uiK()) / CW, (H * 0.4 * uiK()) / CH))) / uiK(),
       sa = insets(),
       // resim + yazı bloğu (~150 px yazı payı) düğmenin üstündeki alanda dikeyde ortalanır (denetim: altta ~400 px boşluk)
       top = sa.top + Math.max(40, (H - sa.top - sa.bottom - 130 - (CH * sc + 150)) / 2);

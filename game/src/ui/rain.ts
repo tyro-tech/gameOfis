@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { DPR } from '../platform/screen';
+import { uiK } from '../platform/screen';
 import { RAIN_SIZE } from '../art/opening';
 import { rainTexture } from './openingArt';
 
@@ -20,9 +20,9 @@ export function addRain(
   for (const kind of ['far', 'near'] as const)
     if (!scene.textures.exists(`op_rain_${kind}`))
       scene.textures.addCanvas(`op_rain_${kind}`, rainTexture(kind));
-  const s = k / DPR,
-    tw = Math.ceil((W * DPR) / k) + 1,
-    th = Math.ceil((H * DPR) / k) + 1;
+  const s = k / uiK(),
+    tw = Math.ceil((W * uiK()) / k) + 1,
+    th = Math.ceil((H * uiK()) / k) + 1;
   const mk = (kind: 'far' | 'near', d: number, a: number) =>
     scene.add.tileSprite(0, 0, tw, th, `op_rain_${kind}`).setOrigin(0).setScale(s).setDepth(d).setAlpha(a);
   const far = mk('far', depth, alpha.far),

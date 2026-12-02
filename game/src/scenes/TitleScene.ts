@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
-import { DPR, uiCamera, view } from '../platform/screen';
+import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { insets } from '../platform/safearea';
 import { OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
@@ -223,13 +223,13 @@ export class TitleScene extends Phaser.Scene {
       thumbY = btnY - 25 - 14 - THUMB,
       budget = thumbY - 12 - midTop - (10 + PLATE + 8 + BUBBLE + 8 + INFO);
     // panel ölçeği (cihaz pikseli tam sayı): genişlik W-40'a sığar; büst panelden ~%20 uzun, kafa taşar
-    let pK = Math.max(1, Math.floor(((W - 40) * DPR) / SCW)),
+    let pK = Math.max(1, Math.floor(((W - 40) * uiK()) / SCW)),
       bK = 1;
     for (; pK >= 1; pK--) {
-      const ph = (SCH * pK) / DPR;
+      const ph = (SCH * pK) / uiK();
       let ok = false;
-      for (bK = Math.floor((ph * 1.55 * DPR) / HERO_H); bK >= 1; bK--) {
-        const bh = (HERO_H * bK) / DPR;
+      for (bK = Math.floor((ph * 1.55 * uiK()) / HERO_H); bK >= 1; bK--) {
+        const bh = (HERO_H * bK) / uiK();
         if (bh < ph * 0.85) break;
         if (Math.max(0, bh - ph) + ph <= budget) {
           ok = true;
@@ -240,9 +240,9 @@ export class TitleScene extends Phaser.Scene {
     }
     pK = Math.max(1, pK);
     bK = Math.max(1, bK);
-    const PW = (SCW * pK) / DPR,
-      PH = (SCH * pK) / DPR,
-      BS = bK / DPR,
+    const PW = (SCW * pK) / uiK(),
+      PH = (SCH * pK) / uiK(),
+      BS = bK / uiK(),
       BH = HERO_H * BS,
       OV = Math.max(0, BH - PH),
       extra = Math.max(0, budget - OV - PH),
@@ -293,7 +293,7 @@ export class TitleScene extends Phaser.Scene {
       const img = this.add
         .image(0, panelTop, key)
         .setOrigin(0)
-        .setScale(pK / DPR);
+        .setScale(pK / uiK());
       // künye: ara sahnenin üst bilgisi (ör. "07:05 · OTOBÜS 19K")
       const cap = this.add
         .text(0, panelTop - 6, rideOf(id).meta, {
@@ -659,18 +659,18 @@ export class TitleScene extends Phaser.Scene {
     zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.leaving) return;
       slide?.stop();
-      drag = { x0: p.x / DPR, pts: [[p.x / DPR, this.time.now]] };
+      drag = { x0: p.x / uiK(), pts: [[p.x / uiK(), this.time.now]] };
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!drag || !p.isDown) return;
-      const x = p.x / DPR;
+      const x = p.x / uiK();
       drag.pts.push([x, this.time.now]);
       if (drag.pts.length > 8) drag.pts.shift();
       strip.x = baseX(this.cur) + rubber(x - drag.x0, this.cur, N);
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (!drag) return;
-      const x = p.x / DPR,
+      const x = p.x / uiK(),
         dx = x - drag.x0,
         vx = velocity([...drag.pts, [x, this.time.now]]);
       drag = null;

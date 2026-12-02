@@ -444,7 +444,10 @@ export function computeLayout(i: LayoutInput): Layout {
   return { profile, compact, input, s, dpr, W, H, safe, m, edge, stage, hud, cards, title, column, world };
 }
 
-/** İki düzen sahnelerin yeniden kurulmasını gerektirecek kadar farklı mı (ölçü, ölçek, profil, girdi, güvenli alan). */
+/**
+ * İki düzen sahnelerin yeniden kurulmasını gerektirecek kadar farklı mı (ölçü, ölçek, profil, güvenli alan; girdi modu
+ * yalnız masaüstü düzeninde: telefon/tablet şeridi girdiye bakmaz).
+ */
 export function layoutDiffers(a: Layout | null | undefined, b: Layout) {
   if (!a) return true;
   const sa = a.safe,
@@ -455,7 +458,7 @@ export function layoutDiffers(a: Layout | null | undefined, b: Layout) {
     a.W !== b.W ||
     a.H !== b.H ||
     a.compact !== b.compact ||
-    a.input !== b.input ||
+    (a.input !== b.input && (a.profile === 'DESKTOP' || b.profile === 'DESKTOP')) ||
     sa.t !== sb.t ||
     sa.b !== sb.b ||
     sa.l !== sb.l ||

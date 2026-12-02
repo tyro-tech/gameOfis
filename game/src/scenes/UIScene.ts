@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DPR, uiCamera, view, shakeCss } from '../platform/screen';
+import { DPR, uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { Crash } from '../systems/crash';
@@ -1431,7 +1431,7 @@ export class UIScene extends Phaser.Scene {
     const g = this.g,
       cam = g.cameras.main,
       wv = cam.worldView,
-      z = cam.zoom / DPR,
+      z = cam.zoom / uiK(),
       { width: W } = view(this),
       o = this.ovG;
     o.clear();
@@ -1558,7 +1558,7 @@ export class UIScene extends Phaser.Scene {
     const g = this.bossG,
       cam = this.g.cameras.main,
       wv = cam.worldView,
-      z = cam.zoom / DPR, // dünya → CSS piksel
+      z = cam.zoom / uiK(), // dünya → arayüz (mantıksal) pikseli
       { width: W, height: H } = view(this),
       sa = insets(),
       mT = 150 + sa.top,

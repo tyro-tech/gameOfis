@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { DPR } from './platform/screen';
+import { DPR, uiK } from './platform/screen';
+import { layout } from './platform/layout-host';
 import { applyFps } from './platform/perf';
 import { measure, watchViewport, type Size } from './platform/viewport';
 import { Capacitor } from '@capacitor/core';
@@ -71,7 +72,8 @@ for (const f of [
 
 // OF!İŞ: Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
-// Yazılar cihaz çözünürlüğünde (DPR) üretilsin; aksi halde DPR yakınlaştırmalı kamerada bulanık/kırık görünür.
+// Yazılar cihaz çözünürlüğünde (DPR × arayüz ölçeği) üretilsin; aksi halde yakınlaştırmalı kamerada bulanık/kırık
+// görünür. Ölçek değişince arayüz sahneleri yeniden kurulur (platform/layout-host.ts), yeni yazılar yeni çözünürlükte.
 const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
 Phaser.GameObjects.GameObjectFactory.prototype.text = function (
   this: Phaser.GameObjects.GameObjectFactory,
@@ -80,12 +82,13 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
   t: string | string[],
   style?: Phaser.Types.GameObjects.Text.TextStyle,
 ) {
-  return addText.call(this, x, y, t, { resolution: DPR, ...style });
+  return addText.call(this, x, y, t, { resolution: uiK(), ...style });
 };
 
 const isTest = new URLSearchParams(location.search).has('test');
 
 function boot(start: Size) {
+  layout.init(start); // düzen (ui/layout.ts): profil, arayüz ölçeği, bölgeler
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -128,7 +131,10 @@ function boot(start: Size) {
   });
   applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
   // boyut #game kutusundan; iOS PWA'da innerHeight açılışta kısa gelip resize gelmeyebiliyor (platform/viewport.ts)
-  watchViewport(gameEl, start, (s) => game.scale.resize(s.w * DPR, s.h * DPR));
+  watchViewport(gameEl, start, (s) => {
+    game.scale.resize(s.w * DPR, s.h * DPR);
+    layout.setSize(s); // sessizlik sonrası yayın: dünya zoom'u, HUD ve menüler yeniden kurulur
+  });
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
   if (new URLSearchParams(location.search).has('test')) {
     const w = window as unknown as {
@@ -139,6 +145,7 @@ function boot(start: Size) {
     };
     w.__funnel = () => Funnel.summary();
     w.__ofis = game;
+    (window as unknown as { __layout: typeof layout }).__layout = layout; // düzen (tests, tools/layout-shots.mjs)
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir
     w.__codex = () => import('./codex/build').then((m) => m.buildCodex(game));
