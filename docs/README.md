@@ -2,7 +2,7 @@
 title: Belge dizini
 owner: producer
 status: living
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # OF!İŞ belgeleri
@@ -23,6 +23,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
+| [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
 | **Sanat** — `art/` | | | |
