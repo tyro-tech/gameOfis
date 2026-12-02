@@ -1,16 +1,19 @@
+import type { Layout, UltiPlace } from './layout';
+
 /**
- * Ulti düğmesinin yeri (Cenk 2026-12-01: "sağ elle sürüklerken düğme parmağın altında kalıyor"): varsayılan SOL alt
- * (sol başparmak basar), Ayarlar > Oyun "Ulti düğmesi: Sol / Sağ" ile sağ (solaklar). Oyun kolonuna bağlı
- * (en çok 480 px), güvenli alan içinde, kenardan 16 px; görsel Ø64, merkez kenardan 16 + 32 px. Saf (birim testli).
+ * Ulti düğmesinin yeri (Cenk 2026-12-01: "sağ elle sürüklerken düğme parmağın altında kalıyor"; FB2 düzen sistemi,
+ * docs/ux/layout-system.md §4): telefon/tablet ve dokunmatik masaüstünde SOL alt (sol başparmak), masaüstünde fareyle
+ * SOL orta Ø80 (altında "E" kapağı). Ayarlar > Oyun "Ulti düğmesi: Sol / Sağ" (solaklar) aynı yeri aynalar: sağ alt /
+ * sağ orta. Yer `ui/layout.ts` `hud.ulti`'den gelir; burada yalnız aynalama. Saf (birim testli).
  */
 export type UltiSide = 'L' | 'R';
 export const ULTI_SIDE_DEFAULT: UltiSide = 'L';
 export const sideLabel = (s: UltiSide) => (s === 'L' ? 'Sol' : 'Sağ');
 
-/** düğme merkezinin x'i (CSS px) */
-export function ultiBtnX(W: number, side: UltiSide, sa: { left: number; right: number }) {
-  const col = Math.min(W, 480),
-    colL = W / 2 - col / 2,
-    colR = W / 2 + col / 2;
-  return side === 'L' ? Math.round(colL + 16 + sa.left + 32) : Math.round(colR - 16 - sa.right - 32);
+/** düğmenin yeri (mantıksal px): sol taraf düzenden, sağ taraf onun aynası (güvenli alan payıyla) */
+export function ultiPlace(L: Pick<Layout, 'W' | 'safe' | 'hud'>, side: UltiSide): UltiPlace {
+  const u = L.hud.ulti;
+  if (side === 'L') return { ...u };
+  const fromLeft = u.cx - L.safe.l; // sol kenardan (güvenli alan hariç) uzaklık
+  return { ...u, cx: L.W - L.safe.r - fromLeft };
 }

@@ -99,7 +99,8 @@ import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec }
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
 import { perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
-import { ultiBtnX, type UltiSide } from '../ui/ulti-place';
+import { ultiPlace, type UltiSide } from '../ui/ulti-place';
+import { layout } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
@@ -221,6 +222,8 @@ export class UIScene extends Phaser.Scene {
     x: number;
     y: number;
     half: number;
+    /** görsel yarıçap (telefon 32, tablet 36, PC 40) */
+    r: number;
     /** yerleştirildiği taraf (Ayarlar değişince yeniden yerleşir) */
     side: UltiSide | '';
   };
@@ -598,31 +601,49 @@ export class UIScene extends Phaser.Scene {
     }
   }
   /**
-   * Ulti düğmesi (docs/ux/ulti-and-choices.md §2): varsayılan SOL alt (Cenk 2026-12-01: sağ elle sürüklerken
-   * parmağın altında kalıyordu; Ayarlar "Ulti düğmesi" Sol/Sağ, `ui/ulti-place.ts`), oyun kolonuna bağlı, görsel Ø64,
-   * dokunma 80×80 (`H<700`'de 72), `pointerdown` ile. GameScene'e alanını bildirir (orada başlayan parmak joystick
-   * olmaz; taraf değişince alan da taşınır).
+   * Ulti düğmesi (docs/ux/ulti-and-choices.md §2, docs/ux/layout-system.md §4): telefonda SOL alt Ø64 (Cenk 2026-12-01:
+   * sağ elle sürüklerken parmağın altında kalıyordu), dokunma 80×80 (SE 72), tablet Ø72; masaüstünde fareyle SOL orta
+   * Ø80, altında "E" kapağı + ulti adı; Ayarlar "Ulti düğmesi" Sol/Sağ aynalar (`ui/ulti-place.ts`). `pointerdown` ile.
+   * GameScene'e alanını bildirir (orada başlayan parmak joystick olmaz; taraf değişince alan da taşınır).
    * Otomatik ulti açıkken ve kart/mola/ara sahne/boss girişi/mesai sonunda gizli.
    */
   private buildUltiButton() {
     if (!this.g.ultiBar) return;
-    const { width: W, height: H } = view(this),
-      sa = insets(),
-      side = Access.ultiSide,
-      x = ultiBtnX(W, side, sa),
-      y = Math.round(H - sa.bottom - 20 - 32),
-      half = H < 700 ? 36 : 40;
+    const side = Access.ultiSide,
+      u = ultiPlace(layout.current, side),
+      half = u.hit / 2,
+      r = u.d / 2;
     const ring = this.add.graphics(),
-      icon = this.add.image(0, 0, ultiIcon(this, this.g.persona)).setScale(2),
-      c = this.add.container(x, y, [ring, icon]).setDepth(8);
-    if (!this.sys.game.device.input.touch) {
-      // PC: üst köşede (ekranın iç tarafında) küçük "E" tuş kapağı (fareyle tıklayana da tuşu öğretir)
+      icon = this.add.image(0, 0, ultiIcon(this, this.g.persona)).setScale(u.d >= 72 ? 3 : 2),
+      c = this.add.container(u.cx, u.cy, [ring, icon]).setDepth(8);
+    if (u.key) {
+      // masaüstü (fare): halkanın altında "E" tuş kapağı + ulti adı (çubuk satırı yok, ilerleme halkanın kendisi)
+      const ky = r + 8 + 10,
+        capR = this.add.rectangle(0, ky, 20, 20, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
+        capT = this.add
+          .text(0, ky, 'E', { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.ink })
+          .setOrigin(0.5),
+        name = this.add
+          .text(0, ky + 10 + 4, ultiText(this.g.persona).name, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: '#8fb8ff',
+            stroke: '#000',
+            strokeThickness: 3,
+          })
+          .setOrigin(0.5, 0);
+      c.add([capR, capT, name]);
+      c.setData('cap', [capR, capT]);
+    } else if (!this.sys.game.device.input.touch) {
+      // fare + şerit HUD (telefon boyutlu pencere): üst köşede küçük "E" kapağı
       const capR = this.add.rectangle(-30, -30, 16, 16, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
         capT = this.add
           .text(-30, -30, 'E', { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.ink })
           .setOrigin(0.5);
       c.add([capR, capT]);
       c.setData('cap', [capR, capT]);
+      c.setData('capSide', true);
     }
     c.setSize(half * 2, half * 2).setInteractive({
       hitArea: new Phaser.Geom.Rectangle(0, 0, half * 2, half * 2),
@@ -630,7 +651,7 @@ export class UIScene extends Phaser.Scene {
       useHandCursor: true,
     });
     c.on('pointerdown', () => this.g.pressUlti());
-    this.ubtn = { c, ring, icon, key: '', shake: 0, x, y, half, side: '' as UltiSide | '' };
+    this.ubtn = { c, ring, icon, key: '', shake: 0, x: u.cx, y: u.cy, half, r, side: '' as UltiSide | '' };
     this.placeUltiButton(side);
     const onNo = () => {
       if (this.ubtn) this.ubtn.shake = 4;
@@ -645,13 +666,14 @@ export class UIScene extends Phaser.Scene {
       this.g.ultiZone = null;
     });
   }
-  /** Ulti düğmesini tarafa yerleştir (E kapağı ekranın iç tarafına bakar). */
+  /** Ulti düğmesini tarafa yerleştir (köşedeki E kapağı ekranın iç tarafına bakar). */
   private placeUltiButton(side: UltiSide) {
     const b = this.ubtn;
     if (!b || b.side === side) return;
     b.side = side;
-    b.x = ultiBtnX(view(this).width, side, insets());
+    b.x = ultiPlace(layout.current, side).cx;
     b.c.setX(b.x);
+    if (!b.c.getData('capSide')) return;
     const cap = b.c.getData('cap') as Phaser.GameObjects.Components.Transform[] | undefined;
     cap?.forEach((o) => o.setX(side === 'L' ? 30 : -30));
   }
@@ -799,16 +821,17 @@ export class UIScene extends Phaser.Scene {
     const r = b.ring;
     r.clear();
     // dış hazır halkası (alfa nabzı, ölçek yok), gövde, ilerleme halkası (12'den saat yönü)
-    if (ready) r.lineStyle(3, 0xdfe9ff, glowA / 10).strokeCircle(0, 0, 36);
-    r.fillStyle(0x15171c, 0.92).fillCircle(0, 0, 32);
-    r.lineStyle(4, 0x2c3e66, 1).strokeCircle(0, 0, 28);
+    const R0 = b.r;
+    if (ready) r.lineStyle(3, 0xdfe9ff, glowA / 10).strokeCircle(0, 0, R0 + 4);
+    r.fillStyle(0x15171c, 0.92).fillCircle(0, 0, R0);
+    r.lineStyle(4, 0x2c3e66, 1).strokeCircle(0, 0, R0 - 4);
     if (k > 0.001) {
       r.lineStyle(4, red ? 0xff5d73 : on ? 0xbcd4ff : COL.blue, 1);
       r.beginPath();
-      r.arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, false);
+      r.arc(0, 0, R0 - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, false);
       r.strokePath();
-    } else if (red) r.lineStyle(4, 0xff5d73, 1).strokeCircle(0, 0, 28);
-    r.lineStyle(1, 0x15171c, 1).strokeCircle(0, 0, 32);
+    } else if (red) r.lineStyle(4, 0xff5d73, 1).strokeCircle(0, 0, R0 - 4);
+    r.lineStyle(1, 0x15171c, 1).strokeCircle(0, 0, R0);
   }
   /**
    * Gündem rozeti: 20×24 px pixel kâğıt not (ui/agenda-art.ts; Mesai Kartı'ndaki simgeyle aynı), 44×44 dokunma
