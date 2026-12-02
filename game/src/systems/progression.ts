@@ -143,7 +143,7 @@ function basePool(
           kind: 'w',
           id,
           lv,
-          wg: lv ? (2.2 + 0.9 * lv) * (evoReady ? EVO_OWN_W : 1) : WD[id].only ? 2.5 : 1,
+          wg: lv ? (2.2 + 0.9 * lv) * (evoReady ? BAL.promo.evoOwnW : 1) : WD[id].only ? 2.5 : 1,
         });
       }
     }
@@ -238,7 +238,7 @@ export function rollOptions(
   }
   const out: CardOption[] = [];
   for (const v of EVOS)
-    if ((l.w[v.w] ?? 0) >= EVO_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
+    if ((l.w[v.w] ?? 0) >= BAL.promo.evoLv && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
   // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte. R16: B kilitliyse yalnız A (havuzdan bir kart fazla gelir:
   // her Tadil terfisinde 3 seçilebilir kart; kilitli şerit kart değildir, `lockedB`)

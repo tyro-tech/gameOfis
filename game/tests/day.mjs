@@ -1156,7 +1156,7 @@ try {
     ok(
       Math.abs(on3.hp - 1.3 * 1.15) < 1e-9 &&
         Math.abs(on3.spawn - 1.16) < 1e-9 &&
-        Math.abs(on3.boss - 1.1) < 1e-9, // Faz A: week.boss.per 0,05 (3. hafta ×1,1)
+        Math.abs(on3.boss - 1.26) < 1e-9, // Faz A ayar turu: week.boss.per 0,13 (3. hafta ×1,26, Pazartesi)
       `Not 3: rampa 3. haftada donar + düşman canı ×1,15, boss canı R13 yolunda artmaz (${on3.hp}/${on3.spawn}/${on3.boss})`,
     );
     ok(on3.curse !== null, `Not ≥ 1: lanet zorunlu, kart atlanınca ilk aday (${on3.curse})`);
@@ -2059,7 +2059,7 @@ try {
     const t1 = G.t;
     G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '', quote: '' });
     const k = G.bosses.find((b) => b.type === 'kuyruk');
-    // segment normal düşman gibi saatle güçlenir (×(1 + t/220)); kısa mesai ×0,8 (Faz A pace.quick.bossHp)
+    // segment normal düşman gibi saatle güçlenir (×(1 + t/220)); kısa mesai ×2,3 (Faz A ayar turu pace.quick.bossHp)
     return {
       scale: +t1.toFixed(2),
       bossHp: k.maxhp,
@@ -2067,8 +2067,8 @@ try {
     };
   });
   ok(
-    q.scale === 3 && q.bossHp === 400 && q.segRatio === 0.8,
-    `kısa mesai: saat ×3, Kuyruk 400 can, segment ×0,8 (${JSON.stringify(q)})`,
+    q.scale === 3 && q.bossHp === 1150 && q.segRatio === 2.3,
+    `kısa mesai: saat ×3, Kuyruk 1150 can, segment ×2,3 (${JSON.stringify(q)})`,
   );
 
   // Özlük Hakları dükkânı: satın al (fiyat base × 1,6^seviye), hafta sonu geri sayımı
