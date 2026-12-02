@@ -26,6 +26,10 @@
 // Faz 3 (docs/design/faz3-systems.md §9; onaysızken `?faz3` kancasıyla, kayıtta final görülmüş): GRADE=0..5 Performans
 // Notu (Not ≥ 1 lanet zorunlu: oyun günün ilk adayını alır); ZIMMET=es (başlangıç silahının eş pasifi) | 0 | <pasif id>
 // Başlangıç Zimmeti; TWIN=esnek Esnek Kadro sv5 yürürlükte (TWIN=kidem: Kıdem sv5). Kayıt 1. hafta (rampa yok).
+// F3=<madde>[,<madde>]: onaysız Faz 3 maddesini yerel kancayla açar (`?f3=…`, ör. F3=tadil: R18 izin listesi).
+// START=<silah>: personanın başlangıç silahı yerine bu silah (ikinci başlangıç silahı, ör. Hallederiz, kalır); Tadil
+// dal ölçümü (`START=kartvizit PICK=modA`). Çıktı: o silahın (+ evriminin) run başı hasarı medyanı ve Tadil satırı.
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
@@ -48,6 +52,12 @@ const GRADE = process.env.GRADE !== undefined ? +process.env.GRADE : null,
   FAZ3 = GRADE !== null || ZIMMET !== null || TWIN !== null;
 /** başlangıç silahının eş pasifi (evos.json; ZIMMET=es) */
 const ES = { pinar: 'espresso', mahmut: 'monitor', ibo: 'tepsi', serkan: 'ayakkabi' };
+const F3 = process.env.F3 || null,
+  START = process.env.START || null;
+/** START silahı ve evrim(ler)i (wd.json `base`): silah hasarı toplamı */
+const WDJ = JSON.parse(readFileSync(new URL('../src/data/wd.json', import.meta.url), 'utf8'));
+if (START && !WDJ[START]) throw new Error(`START: bilinmeyen silah ${START}`);
+const START_IDS = START ? [START, ...Object.keys(WDJ).filter((id) => WDJ[id].base === START)] : [];
 const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
 const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
 const OTM = process.env.MODE === 'overtime',
@@ -61,7 +71,12 @@ const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(
-  URL + '/?test' + (process.env.NOMOM ? '&nomom' : '') + (FAZ2 ? '&faz2' : '') + (FAZ3 ? '&faz3' : ''),
+  URL +
+    '/?test' +
+    (process.env.NOMOM ? '&nomom' : '') +
+    (FAZ2 ? '&faz2' : '') +
+    (FAZ3 ? '&faz3' : '') +
+    (F3 ? `&f3=${encodeURIComponent(F3)}` : ''),
 );
 await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
 const res = [];
@@ -132,10 +147,18 @@ for (const K of STRESS)
       if (KAPSAM)
         await pg.evaluate(async () => (window.__tagsOf ??= (await import('/src/systems/tags.ts')).tagsOf));
       const r = await pg.evaluate(
-        ([K, seed, FIGHT, ULTI, LIMIT, CH, persona, OTM, ENTRY, NIGHT, PICK, OGLE]) => {
+        ([K, seed, FIGHT, ULTI, LIMIT, CH, persona, OTM, ENTRY, NIGHT, PICK, OGLE, START, START_IDS]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
+          // START: başlangıç silahı zorla (ilk adımdan önce; ikinci başlangıç silahı kalır)
+          if (START) {
+            const s0 = window.__ofisData.PERSONA[persona].start;
+            if (s0 !== START) {
+              delete G.w[s0];
+              G.w[START] = 1;
+            }
+          }
           // Faz 2 sayaçları
           const f2 = {
             mod: 0,
@@ -390,9 +413,33 @@ for (const K of STRESS)
             ttk: G.bossLog,
             ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),
             cards,
+            // START: silahın (+ evrim) toplam hasarı, Tadil dalı, son sv
+            start: START
+              ? {
+                  dmg: Math.round(START_IDS.reduce((a, id) => a + (G.stats[id] ?? 0), 0)),
+                  br: G.f2?.mod?.[START] ?? null,
+                  lv: Math.max(0, ...START_IDS.map((id) => G.w[id] ?? 0)),
+                  evo: START_IDS.slice(1).some((id) => G.w[id]),
+                }
+              : null,
           };
         },
-        [K, seed, FIGHT, ULTI, OTM ? OT_LIMIT : LIMIT, CH, persona, OTM, ENTRY, NIGHT, PICK, OGLE],
+        [
+          K,
+          seed,
+          FIGHT,
+          ULTI,
+          OTM ? OT_LIMIT : LIMIT,
+          CH,
+          persona,
+          OTM,
+          ENTRY,
+          NIGHT,
+          PICK,
+          OGLE,
+          START,
+          START_IDS,
+        ],
       );
       res.push({ K, persona, seed, ...r });
     }
@@ -615,6 +662,33 @@ if (FAZ2 || OGLE || KAPSAM) {
     'öğle',
     JSON.stringify(lp),
   );
+}
+if (START) {
+  // Tadil dal ölçümü: güç = (kazanma oranı + kill / taban kill) / 2; taban kill aynı START, PICK'siz satırdan
+  // (KILL0=<sayı>, yoksa bu satırın kendisi → kill terimi 1). Dal alan run'larda ayrıca.
+  const n = res.length,
+    w = res.filter((r) => r.win).length,
+    kill = res.reduce((a, r) => a + r.kills, 0) / n,
+    k0 = +(process.env.KILL0 || kill),
+    br = (b) => res.filter((r) => r.start.br === b),
+    sd = res.map((r) => r.start.dmg);
+  const sub = (rs) =>
+    rs.length
+      ? `n ${rs.length} kazanma %${Math.round((100 * rs.filter((r) => r.win).length) / rs.length)} kill ${Math.round(
+          rs.reduce((a, r) => a + r.kills, 0) / rs.length,
+        )}`
+      : 'n 0';
+  console.log(
+    'start',
+    `START=${START} PICK=${PICK ?? '-'} F3=${F3 ?? '-'}`,
+    `kazanma ${w}/${n} (%${Math.round((100 * w) / n)})`,
+    `kill ${Math.round(kill)}`,
+    `güç ${((w / n + kill / k0) / 2).toFixed(3)} (taban kill ${Math.round(k0)})`,
+    `silah hasarı med ${[...sd].sort((x, y) => x - y)[Math.floor(sd.length / 2)]}`,
+    `sv3+ %${Math.round((100 * res.filter((r) => r.start.lv >= 3).length) / n)}`,
+    `evrim %${Math.round((100 * res.filter((r) => r.start.evo).length) / n)}`,
+  );
+  console.log('start dal', `A: ${sub(br('a'))}`, `· B: ${sub(br('b'))}`, `· yok: ${sub(br(null))}`);
 }
 // boss TTK (Sicil kaydı G.bossLog: doğuştan devrilene gerçek sn)
 const ttk = {};

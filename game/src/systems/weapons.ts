@@ -26,6 +26,8 @@ export const modFx = (s: GameScene, id: string): ModFx | undefined => {
 const num = (v: unknown, i: number): number =>
   Array.isArray(v) ? (v as number[])[Math.min(i, v.length - 1)] : ((v as number | undefined) ?? 0);
 const TAU = Math.PI * 2;
+/** Kartvizit Tadil A: hedef sayısından fazla kartın yelpaze adımı (rad) */
+const AIM_FAN = 0.16;
 
 /** Ajan Mehmet'in kopyaları (sahne başına; sahne yeniden başlayınca WeakMap anahtarı değişir). */
 /** Faks Tadil B (Hat Meşgul): sırada bekleyen halkalar (sahne başına). */
@@ -105,19 +107,29 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Legacy Kod (İbo): ayak izine spagetti kod birikintisi — basan takılır (yavaşlar), 0,4 sn'de bir hasar alır
+  // Faz 3 R18 Tadil A Teknik Borç: iz `lifeMul` kat yaşar (birikir), dar ve zayıf · B Hotfix: iz yok, `burst` sn'de
+  // bir ayak dibinde patlama (geniş, sert, yavaşlatmaz)
   legacy(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
+    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
+      dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
+    if (M?.burst) {
+      legacyBurst(s, id, R, dmg);
+      s.wt[id] = M.burst * p.cdMul;
+      return;
+    }
     for (let k = 0; k < num(W.n, i); k++) {
       const a = s.rng.next() * TAU,
         off = k ? 10 : 0;
       addPuddle(s, {
         x: p.x + Math.cos(a) * off,
         y: p.y + Math.sin(a) * off * 0.6,
-        R: num(W.r, i) * p.areaMul,
-        life: num(W.life, i),
-        dmg: num(W.dmg, i),
+        R,
+        life: num(W.life, i) * (M?.lifeMul ?? 1),
+        dmg,
         w: id,
       });
     }
@@ -253,18 +265,35 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Kartvizit (→ ALTIN KARTVİZİT): rastgele yönlere delen kartlar; evrim bumerang gibi döner
+  // Faz 3 R18 Tadil A Hedefli Network: bütün kartlar en yakınlara (boss önce), +1 delme · B Toplu Dağıtım: `nMul` kat
+  // kart, zayıf, biraz yavaş
   kartvizit(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
-    const boom = !!W.boom;
-    // networking: ilk kart en önemli kişiye (menzilde boss, yoksa en yakın), gerisi rastgele yönlere
-    const vip = s.bossNear(p.x, p.y, 200) ?? s.nearest(p.x, p.y, 1, 160)[0];
-    for (let k = 0; k < num(W.n, i); k++) {
-      const a =
-        k === 0 && vip
-          ? Math.atan2(vip.y - (vip.boss ? 12 : 8) - (p.y - 12), vip.x - p.x)
-          : s.rng.next() * TAU;
+    const boom = !!W.boom,
+      n = Math.max(1, Math.round(num(W.n, i) * (M?.nMul ?? 1)));
+    const aim = (e: Enemy) => Math.atan2(e.y - (e.boss ? 12 : 8) - (p.y - 12), e.x - p.x);
+    let dir: (k: number) => number;
+    if (M?.aim) {
+      // hedef yoksa atmaz (rastgele yöne boşa kart yok); hedef karttan azsa fazlası hedefin iki yanına yelpaze
+      const ts = s.nearest(p.x, p.y, n, 160);
+      if (!ts.length) {
+        s.wt[id] = 0.12;
+        return;
+      }
+      dir = (k) => {
+        const rep = Math.floor(k / ts.length);
+        return aim(ts[k % ts.length]) + (rep % 2 ? 1 : -1) * Math.ceil(rep / 2) * AIM_FAN;
+      };
+    } else {
+      // networking: ilk kart en önemli kişiye (menzilde boss, yoksa en yakın), gerisi rastgele yönlere
+      const vip = s.bossNear(p.x, p.y, 200) ?? s.nearest(p.x, p.y, 1, 160)[0];
+      dir = (k) => (k === 0 && vip ? aim(vip) : s.rng.next() * TAU);
+    }
+    for (let k = 0; k < n; k++) {
+      const a = dir(k);
       addShot(s, {
         k: boom ? 'altinkv' : 'kv',
         w: id,
@@ -274,15 +303,15 @@ export const WEAPONS: Record<string, WeaponFn> = {
         vy: Math.sin(a) * 150,
         life: boom ? 1.6 : 1,
         L: 1.6,
-        dmg: num(W.dmg, i),
-        pierce: num(W.pierce, i),
+        dmg: num(W.dmg, i) * (M?.dmgMul ?? 1),
+        pierce: num(W.pierce, i) + (M?.pierceAdd ?? 0),
         hit: new Set(),
         rot: a,
         spin: true,
         boom,
       });
     }
-    s.wt[id] = num(W.cd, i) * p.cdMul;
+    s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 
   // Excel Makrosu (→ PİVOT TABLO): düşmandan düşmana sıçrayan zincir
@@ -601,6 +630,19 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 };
+
+/** Legacy Tadil B (Hotfix): ayak dibinde tek patlama; iz bırakmaz, yavaşlatmaz (yalnız ölü olmayana vurur). */
+function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {
+  const p = s.p,
+    x = p.x,
+    y = p.y - 4;
+  s.query(x, y, R, (e) => {
+    if (!e.dead) s.hit(e, dmg, e.x - x, e.y - y, id);
+  });
+  s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe9c46a });
+  Audio.sfx('boom');
+  s.attackAnim();
+}
 
 /** Faks halkası: yakar, iter (eksi itme merkeze çeker), kısa sersemletir (boss ve fırtına maili itilmez). */
 function faksRing(s: GameScene, id: string, R: number, dmg: number, push: number, stun: number) {
