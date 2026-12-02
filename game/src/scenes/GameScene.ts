@@ -158,6 +158,8 @@ import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
+import { JOY, joyDrag, joySmooth, joyVec, type Joy, type Vec } from '../systems/joystick';
+import { devicePixelCamera, snapDev } from '../systems/pixel-cam';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
 import {
   otBossDmg,
@@ -566,7 +568,9 @@ export class GameScene extends Phaser.Scene {
    * Sürükle-yürü joystick'i (CSS px). `id`: onu başlatan parmak (Phaser pointer id); yalnız o parmağın hareketi ve
    * kalkışı joystick'i etkiler, ikinci parmak (ulti düğmesi) onu ezmez. Testler `id`'siz atar.
    */
-  joy: { id?: number; ox: number; oy: number; x: number; y: number } | null = null;
+  joy: Joy | null = null;
+  /** joystick girdisi, yön değişiminde kısa yumuşatılmış (systems/joystick.ts) */
+  private joyV: Vec = { x: 0, y: 0 };
   /** UIScene ulti düğmesinin dokunma alanı (CSS px); orada başlayan parmak joystick olmaz. Düğme gizliyken null. */
   ultiZone: { x: number; y: number; w: number; h: number } | null = null;
   private ultiFull = false;
@@ -862,12 +866,14 @@ export class GameScene extends Phaser.Scene {
     this.ps = this.add.sprite(0, 0, 'sp', `${P.spr}_idle_0`).play(`${P.spr}_idle`);
     const olKey = heroOutline(this, P.spr, HERO_COL[this.persona] ?? '#ffd84d');
     this.psOl = olKey ? this.add.image(0, 0, olKey, `${P.spr}_idle_0`) : null;
-    this.cameras.main.startFollow(this.ps, true, 1, 1);
+    // kaydırma 1 cihaz pikseli adımla, sprite'lar yine cihaz pikseline oturur (systems/pixel-cam.ts)
+    devicePixelCamera(this.cameras.main);
+    this.cameras.main.startFollow(this.ps, false, 1, 1);
     this.fitZoom();
     this.scale.on('resize', () => this.fitZoom());
-    // joystick CSS pikseliyle (eşikler 6 / 44 px). Parmak kimliğine bağlı (docs/ux/ulti-and-choices.md §2): ulti
-    // düğmesinin alanında başlayan parmak joystick olmaz, ikinci parmak joystick'i ezmez, başka parmağın kalkışı
-    // yürümeyi bitirmez.
+    // joystick CSS pikseliyle (ölü bölge, tam hız, merkez takibi: systems/joystick.ts `JOY`). Parmak kimliğine bağlı
+    // (docs/ux/ulti-and-choices.md §2): ulti düğmesinin alanında başlayan parmak joystick olmaz, ikinci parmak
+    // joystick'i ezmez, başka parmağın kalkışı yürümeyi bitirmez.
     this.input.on('pointerdown', (e: Phaser.Input.Pointer) => {
       if (this.choosing || this.joy) return;
       const x = e.x / DPR,
@@ -879,10 +885,7 @@ export class GameScene extends Phaser.Scene {
     const mine = (e: Phaser.Input.Pointer) =>
       !!this.joy && (this.joy.id === undefined || this.joy.id === e.id);
     this.input.on('pointermove', (e: Phaser.Input.Pointer) => {
-      if (mine(e)) {
-        this.joy!.x = e.x / DPR;
-        this.joy!.y = e.y / DPR;
-      }
+      if (mine(e)) joyDrag(this.joy!, e.x / DPR, e.y / DPR);
     });
     const up = (e: Phaser.Input.Pointer) => {
       if (mine(e)) this.joy = null;
@@ -1739,18 +1742,9 @@ export class GameScene extends Phaser.Scene {
         (this.tutorial ? 1 : this.mom.spawnMul);
     }
     // input
-    let ix = 0,
-      iy = 0;
-    if (this.joy) {
-      const dx = this.joy.x - this.joy.ox,
-        dy = this.joy.y - this.joy.oy,
-        L = Math.hypot(dx, dy);
-      if (L > 6) {
-        const m = Math.min(1, L / 44);
-        ix = (dx / L) * m;
-        iy = (dy / L) * m;
-      }
-    }
+    this.joyV = joySmooth(this.joyV, joyVec(this.joy), dt, JOY.tau);
+    let ix = this.joyV.x,
+      iy = this.joyV.y;
     const K = this.keys,
       kx = (K.D.isDown || K.RIGHT.isDown ? 1 : 0) - (K.A.isDown || K.LEFT.isDown ? 1 : 0),
       ky = (K.S.isDown || K.DOWN.isDown ? 1 : 0) - (K.W.isDown || K.UP.isDown ? 1 : 0);
@@ -2218,7 +2212,8 @@ export class GameScene extends Phaser.Scene {
     )
       this.ps.play(want, true);
     this.ps
-      .setPosition(Math.round(p.x), Math.round(p.y))
+      // kamera bunu izler: 1 cihaz pikseli ızgarası (systems/pixel-cam.ts), kahraman ekranda sabit
+      .setPosition(snapDev(p.x, this.cameras.main.zoom), snapDev(p.y, this.cameras.main.zoom))
       .setFlipX(p.face < 0)
       .setDepth(p.y)
       .setAlpha(
@@ -2576,10 +2571,7 @@ export class GameScene extends Phaser.Scene {
     if (!j || j.id === undefined || this.manual) return;
     const ptr = this.input.manager.pointers.find((q) => q.id === j.id);
     if (!ptr || !ptr.isDown) this.joy = null;
-    else {
-      j.x = ptr.x / DPR;
-      j.y = ptr.y / DPR;
-    }
+    else joyDrag(j, ptr.x / DPR, ptr.y / DPR); // olay kaçtıysa merkez takibi de burada
   }
   /** Ulti basılabilir mi: dolu, dünya akıyor (kart, mola, ara sahne, boss girişi, mesai sonu yok). */
   canPressUlti() {
