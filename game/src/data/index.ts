@@ -112,6 +112,8 @@ export type Branch = 'a' | 'b';
  * Latte: `puddleR` (× sıçrama r), `puddleLife` sn, `puddleDmg` (× hasar, tik), `slow` (A) · `hopR` px, `hopDmg` (B).
  * Faks: `pushMul`, `stun`, `dmgMul` (A) · `rings` (R çarpanları), `gap` sn, `dmgMul`, `pushMul` (B).
  * Excel: `jAdd`, `decay` sıçrama başına (A) · `j`, `stun` sn, `dmgMul`, `cdMul` (B).
+ * Faz 3 R18. Kartvizit: `aim` (kartlar en yakınlara, rastgele yön yok), `pierceAdd` (A) · `nMul`, `dmgMul`, `cdMul` (B).
+ * Legacy: `lifeMul` (iz ömrü ×), `rMul`, `dmgMul` (A) · `burst` sn (iz yerine ayak dibinde patlama), `rMul`, `dmgMul` (B).
  */
 export interface ModFx {
   n?: number;
@@ -133,6 +135,11 @@ export interface ModFx {
   decay?: number;
   j?: number;
   cdMul?: number;
+  aim?: boolean;
+  nMul?: number;
+  lifeMul?: number;
+  rMul?: number;
+  burst?: number;
 }
 export interface Passive {
   name: string;

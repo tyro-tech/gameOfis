@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { WD } from '../data';
 import { deptChips, deptHolders, lunchChips, modChips, tatliChip, tradeChips } from './faz2-card';
+
+/** 0.7 → "0,7" (çip sayı biçimi) */
+const tr = (v: number) => v.toLocaleString('tr-TR');
 
 describe('Faz 2 kart çipleri (UX R8–R12)', () => {
   it('takaslı: artı yeşil önce, eksi kırmızı; toplam SV lv+1', () => {
@@ -40,6 +44,48 @@ describe('Faz 2 kart çipleri (UX R8–R12)', () => {
     for (const t of all) expect(t[0], t).toBe(t[0].toLocaleUpperCase('tr'));
     for (const id of ['atas', 'latte', 'faks', 'excel'])
       for (const br of ['a', 'b'] as const) expect(modChips(id, br).length).toBeGreaterThan(0);
+  });
+  it('R18 Tadil (Kartvizit, Legacy): yeni dalların çipleri veriden, kazanç önce, ≤ 18 harf', () => {
+    const K = WD.kartvizit.mods!,
+      L = WD.legacy.mods!;
+    expect(modChips('kartvizit', 'a')).toEqual([
+      { t: `Delme +${K.a.fx.pierceAdd}`, good: true },
+      { t: 'Hedefe atar', good: true },
+    ]);
+    expect(modChips('kartvizit', 'b')).toEqual([
+      { t: `Kart ×${K.b.fx.nMul}`, good: true },
+      { t: `Hasar ×${tr(K.b.fx.dmgMul!)}`, good: false },
+    ]);
+    expect(modChips('legacy', 'a')).toEqual([
+      { t: `İz ömrü ×${tr(L.a.fx.lifeMul!)}`, good: true },
+      { t: `Hasar ×${tr(L.a.fx.dmgMul!)}`, good: false },
+      { t: `Alan ×${tr(L.a.fx.rMul!)}`, good: false },
+    ]);
+    expect(modChips('legacy', 'b')).toEqual([
+      { t: `Hasar ×${tr(L.b.fx.dmgMul!)}`, good: true },
+      { t: `Alan ×${tr(L.b.fx.rMul!)}`, good: true },
+      { t: `Patlama / ${tr(L.b.fx.burst!)} sn`, good: true },
+      { t: 'İz yok', good: false },
+    ]);
+    // her dalın en az bir kazancı ve (A/B seçimi bedelsiz olmasın diye) kartta okunur kısa metin
+    for (const id of ['kartvizit', 'legacy'])
+      for (const br of ['a', 'b'] as const) {
+        const c = modChips(id, br);
+        expect(
+          c.some((x) => x.good),
+          `${id} ${br}`,
+        ).toBe(true);
+        for (const x of c) {
+          expect(x.t.length, x.t).toBeLessThanOrEqual(18);
+          expect(x.t[0]).toBe(x.t[0].toLocaleUpperCase('tr'));
+        }
+      }
+    // ondalık virgülle (1,2 sn), nokta değil
+    expect(
+      modChips('legacy', 'b')
+        .map((c) => c.t)
+        .join(' '),
+    ).not.toMatch(/\d\.\d/);
   });
   it('departman: tek yeşil çip ≤ 28 harf; eldeki silahlar en çok 2 + "+n"', () => {
     expect(deptChips('kirtasiye')).toEqual([{ t: 'Hasar +%20 · %10 sersemletme', good: true }]);

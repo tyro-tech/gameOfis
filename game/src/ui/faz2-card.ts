@@ -64,6 +64,15 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   if (f.decay !== undefined && f.decay < 1) b.push(`Atlayışta ${mul(f.decay)}`);
   if (f.j === 1) b.push('Zincir yok');
   if (f.cdMul !== undefined && f.cdMul !== 1) (f.cdMul > 1 ? b : g).push(`Bekleme ${pct(f.cdMul - 1)}`);
+  // Faz 3 R18 (Kartvizit, Legacy): nişan, kart sayısı, iz ömrü, alan, patlama
+  if (f.aim) g.push('Hedefe atar');
+  if (f.nMul !== undefined && f.nMul !== 1) (f.nMul > 1 ? g : b).push(`Kart ${mul(f.nMul)}`);
+  if (f.lifeMul !== undefined && f.lifeMul !== 1) (f.lifeMul > 1 ? g : b).push(`İz ömrü ${mul(f.lifeMul)}`);
+  if (f.rMul !== undefined && f.rMul !== 1) (f.rMul > 1 ? g : b).push(`Alan ${mul(f.rMul)}`);
+  if (f.burst) {
+    g.push(`Patlama / ${num(f.burst)} sn`);
+    b.push('İz yok');
+  }
   return [...g.map((t) => ({ t, good: true })), ...b.map((t) => ({ t, good: false }))];
 }
 

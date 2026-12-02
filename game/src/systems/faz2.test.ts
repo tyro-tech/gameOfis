@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAZ2, PD, TRADE, UPG, UPG_F2, WD } from '../data';
+import { F3_TADIL, FAZ2, PD, TRADE, UPG, UPG_F2, WD } from '../data';
 import TAGS_ from '../data/tags.json';
 import {
   canSkip,
@@ -98,7 +98,9 @@ describe('Faz 2 kapı (metin kuralı)', () => {
       ),
       ...Object.values(FAZ2.text.lunch.opts),
     ];
-    expect(all).toHaveLength(5 + 2 + 8 + 5 + 4);
+    // Tadil: pilot 4 silah (Cenk onaylı) + Faz 3 R18 dilimleri (nötr çalışma adı, `tadil.json` kapısı arkasında)
+    const modded = F3_TADIL.pilot.length + F3_TADIL.weapons.length;
+    expect(all).toHaveLength(5 + 2 + 2 * modded + 5 + 4);
     for (const t of all) {
       expect(t.name?.length ?? 0).toBeGreaterThan(0);
       expect(t.name!.length).toBeLessThanOrEqual(18);

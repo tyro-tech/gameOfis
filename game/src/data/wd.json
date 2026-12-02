@@ -88,7 +88,27 @@
     "cd": [1.1, 1, 0.95, 0.9, 0.8],
     "r": [18, 20, 23, 25, 28],
     "life": [3, 3.5, 4, 4.5, 5],
-    "n": [1, 1, 1, 1, 2]
+    "n": [1, 1, 1, 1, 2],
+    "mods": {
+      "a": {
+        "name": "Geçici Çözüm",
+        "desc": "İz uzun yaşar, birikir. Kalıcı olur.",
+        "fx": {
+          "lifeMul": 1.8,
+          "rMul": 0.8,
+          "dmgMul": 0.7
+        }
+      },
+      "b": {
+        "name": "Gece Yaması",
+        "desc": "İz yok: ayak dibinde geniş patlama.",
+        "fx": {
+          "burst": 1.2,
+          "rMul": 2.8,
+          "dmgMul": 3
+        }
+      }
+    }
   },
   "hallederiz": {
     "name": "\"Hallederiz\"",
@@ -220,7 +240,25 @@
     "dmg": [9, 10, 13, 15, 18],
     "cd": [1.2, 1.15, 1.05, 1, 0.9],
     "n": [2, 3, 3, 4, 5],
-    "pierce": [2, 2, 2, 3, 3]
+    "pierce": [2, 2, 2, 3, 3],
+    "mods": {
+      "a": {
+        "name": "Hedefli Network",
+        "desc": "Önce boss'a, sonra en yakına. +1 delme.",
+        "fx": {
+          "aim": true,
+          "pierceAdd": 1
+        }
+      },
+      "b": {
+        "name": "Toplu Dağıtım",
+        "desc": "İki kat kart, biraz zayıf. Fuar usulü.",
+        "fx": {
+          "nMul": 2,
+          "dmgMul": 0.9
+        }
+      }
+    }
   },
   "excel": {
     "name": "Excel Makrosu",
