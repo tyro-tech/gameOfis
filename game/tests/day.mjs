@@ -810,6 +810,246 @@ try {
     );
   }
 
+  // --- Faz 2 (docs/design/faz2-systems.md R8–R13, UX docs/ux/faz2-screens.md; Cenk onaylı, bayrak açık): Tadil A/B
+  // bandı ve seçimi, takaslı çarpan, departman ilk uygun terfide sabit, Atla + Kapsam Dışı (Özlük alınmış kayıt),
+  // Öğle Arası (tam mesai: 12:30 açılır, kart dokunuşla seçilir, 13:30'da boss ayaktayken de açılır), boss gündem
+  // maddesi (intro plakası, Kamera Kapalı hedeflenemez, Herkes Davetli kopyaları, Kısa Toplantı ödülsüz çekilir).
+  {
+    await freshTitle();
+    await pg.evaluate(() => {
+      localStorage.setItem(
+        'of_save_phaser_v1',
+        JSON.stringify({ day: 7, runs: 9, gold: 0, up: { atla: 1, kapsam: 1 }, seenProlog: true }),
+      );
+    });
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    const start = async (data) => {
+      await pg.evaluate(
+        (d) =>
+          window.__ofis.scene
+            .getScene(window.__ofis.scene.isActive('Title') ? 'Title' : 'Game')
+            .scene.start('Game', d),
+        { persona: 'pinar', seed: 61, manual: true, agenda: 'none', curse: 'none', ...data },
+      );
+      await pg.waitForFunction(
+        () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+        null,
+        {
+          timeout: 10000,
+        },
+      );
+    };
+    await start({ quick: true });
+    const f2 = await pg.evaluate(async () => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        dt = 1 / 20,
+        r = {};
+      r.on = G.f2.on;
+      G.spawnT = 1e9;
+      // R10 Tadil: Ataş sv3 → ilk iki kart A/B, bant
+      G.w = { atas: 3, latte: 1 };
+      G.recompute();
+      G.pendingLv = 1;
+      G.openLevelUp();
+      r.mod = G.options.slice(0, 2).map((o) => `${o.kind}:${o.id}:${o.br}`);
+      r.band = U.cards?.getData('band') ?? null;
+      G.choose(G.options[1]);
+      r.modPicked = G.f2.mod.atas;
+      r.svSame = G.w.atas === 3;
+      G.t = 120;
+      for (let i = 0; i < 40; i++) G.spawn('zombie', G.p.x + 40 + (i % 5) * 6, G.p.y + Math.floor(i / 5) * 6);
+      for (let i = 0; i < 6 / dt; i++) {
+        G.step(dt);
+        if (G.choosing) G.choose(G.options.find((o) => o.kind !== 'dept') ?? G.options[0]);
+      }
+      r.atasDmg = Math.round(G.stats.atas ?? 0);
+      // R8 takaslı: Mesai Uzatma hasar +, can −
+      const d0 = G.p.dmgMul,
+        h0 = G.p.maxHp;
+      G.choosing = true;
+      G.choose({ kind: 'p', id: 'mesai', lv: 0 });
+      r.trade = G.p.dmgMul > d0 && G.p.maxHp < h0;
+      // R9 departman: Ataş + Post-it (Kırtasiye) → ilk uygun terfide kart sabit, sonra seçilir
+      G.w = { atas: 3, postit: 1 };
+      G.f2.modOff.atas = 9; // Tadil düşmüş (3 terfi)
+      G.pendingLv = 1;
+      G.lvlReady = 0;
+      G.openLevelUp();
+      const di = G.options.findIndex((o) => o.kind === 'dept');
+      r.dept = di >= 0 ? G.options[di].id : null;
+      r.deptShown = G.f2.deptShown;
+      if (di >= 0) G.choose(G.options[di]);
+      r.deptTaken = !!G.f2.dept.kirtasiye;
+      // R11 Atla + Kapsam Dışı (Özlük: atla 1, kapsam 1)
+      G.pendingLv = 1;
+      G.lvlReady = 0;
+      G.openLevelUp();
+      r.acts = (U.cards?.getData('acts') ?? []).length;
+      const bi = G.options.findIndex((o) => ['w', 'p', 'perk'].includes(o.kind));
+      const before = JSON.stringify(G.options[bi]);
+      r.ban = bi >= 0 && G.banCard(bi) && JSON.stringify(G.options[bi]) !== before && G.f2.kapsam === 0;
+      r.banned = [...G.f2.banned];
+      r.skip = G.skipCard() && G.f2.skips === 1 && !G.choosing;
+      return r;
+    });
+    console.log('faz2', JSON.stringify(f2));
+    ok(f2.on, 'Faz 2 açık (faz2.json approved: true)');
+    ok(
+      f2.mod.join() === 'mod:atas:a,mod:atas:b' && /TADİL ONAYI/.test(f2.band ?? ''),
+      `Tadil: A/B kartı + bant (${f2.mod} · ${f2.band})`,
+    );
+    ok(
+      f2.modPicked === 'b' && f2.svSame && f2.atasDmg > 0,
+      `Tadil B seçildi, seviye harcanmadı, ataş vurdu (${f2.atasDmg})`,
+    );
+    ok(f2.trade, 'takaslı: hasar arttı, max can düştü');
+    ok(
+      f2.dept === 'kirtasiye' && f2.deptShown && f2.deptTaken,
+      'departman kartı ilk uygun terfide geldi ve alındı',
+    );
+    ok(f2.acts >= 2, `terfi ekranında Atla + Kapsam dışı düğmeleri (${f2.acts})`);
+    ok(f2.ban && f2.banned.length === 1, `Kapsam dışı: kart yenisiyle değişti, hak düştü (${f2.banned})`);
+    ok(f2.skip, 'Atla: kart almadan kapandı, sayaç 1');
+
+    // R12 Öğle Arası: tam mesai, 12:30; kart dokunuşla (açılış kilidinden sonra) seçilir; momentum nefese döner
+    await start({ quick: false });
+    const og = await pg.evaluate(async () => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        z = U.cameras.main.zoom,
+        dt = 1 / 20,
+        wait = (ms) => new Promise((res) => setTimeout(res, ms)),
+        r = {};
+      G.spawnT = 1e9;
+      [...G.timeline.due(345)];
+      G.t = 345;
+      for (let i = 0; i < 400 && !G.f2.lunchOffer; i++) G.step(dt);
+      r.open = !!G.f2.lunchOffer && G.choosing && U.cards?.getData('mode') === 'lunch';
+      r.t = Math.round(G.t);
+      r.picks = G.f2.lunchOffer?.picks ?? [];
+      const bgs = U.cards.getData('bgs'),
+        ptr = { id: 3, x: 200 * z, y: 400 * z, wasTouch: true, isDown: true };
+      const t0 = U.time.now;
+      while (U.time.now - t0 < 650) await wait(16);
+      bgs[0].emit('pointerdown', ptr);
+      ptr.isDown = false;
+      U.input.emit('pointerup', ptr, [bgs[0]]);
+      for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 8000;) await wait(16);
+      r.pick = G.f2.lunchPick;
+      r.full = G.p.hp === G.p.maxHp && G.f2.hpMul > 1;
+      r.relief = G.mom.phase === 'relief';
+      await wait(250);
+      r.closed = !U.cards;
+      return r;
+    });
+    console.log('ogle', JSON.stringify(og));
+    ok(
+      og.open && og.t >= 350 && og.picks.includes('skip'),
+      `Öğle Arası 12:30'da açıldı (t ${og.t}, ${og.picks})`,
+    );
+    ok(
+      og.pick === 'tabldot' && og.full && og.relief && og.closed,
+      'Öğle: Tabldot dokunuşla seçildi, can doldu, nefes',
+    );
+    // 13:30: Hayro ayaktayken de açılır
+    await start({ quick: false });
+    const og2 = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        dt = 1 / 20;
+      G.spawnT = 1e9;
+      [...G.timeline.due(340)];
+      G.t = 340;
+      G.runEvent({ t: 300, do: 'boss', type: 'kuyruk', time: '12:00', quote: '' });
+      const U = window.__ofis.scene.getScene('UI');
+      U.intro?.destroy();
+      U.intro = undefined;
+      G.holdForReveal(false);
+      const hay = G.bosses.find((b) => b.type === 'kuyruk');
+      hay.hp = hay.maxhp = 1e9;
+      G.p.hp = G.p.maxHp = 1e9;
+      let at = -1;
+      for (let i = 0; i < 6000 && at < 0; i++) {
+        G.step(dt);
+        if (G.f2.lunchOffer) at = G.t;
+        if (G.choosing && !G.f2.lunchOffer) G.choose(G.options[0]);
+      }
+      const alive = !hay.dead;
+      if (G.f2.lunchOffer) G.lunchChoose('skip');
+      return { at: Math.round(at), alive, pick: G.f2.lunchPick };
+    });
+    console.log('ogle2', JSON.stringify(og2));
+    ok(
+      og2.at >= 450 && og2.alive && og2.pick === 'skip',
+      `Öğle 13:30 sonrası Hayro ayaktayken açıldı (t ${og2.at})`,
+    );
+
+    // R13 boss gündem maddesi (test kancası `bmod`)
+    await start({ quick: false, bmod: { kuyruk: 'liste', can: 'kamera', bedo: 'kisa', gm: 'ertelendi' } });
+    const bm = await pg.evaluate(async () => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        dt = 1 / 20,
+        wait = (ms) => new Promise((res) => setTimeout(res, ms)),
+        r = {},
+        intros = [];
+      G.events.on('bossintro', (m) => intros.push(m));
+      G.spawnT = 1e9;
+      G.p.hp = G.p.maxHp = 1e9;
+      r.gmT = G.timeline.peek(0, Infinity).find((e) => e.type === 'gm')?.t ?? null;
+      r.mods = { ...G.bmod };
+      G.runEvent({ t: 300, do: 'boss', type: 'kuyruk', time: '12:00', quote: '"Sıra." Kepçeden uzak dur.' });
+      r.plate = U.intro?.getData('plate') ?? null;
+      r.introMod = intros[0]?.mod?.name ?? null;
+      r.decoys = G.en.filter((e) => e.decoy && e.type === 'kuyruk' && !e.boss).length;
+      r.decoyNotBoss = G.bosses.every((b) => !b.decoy);
+      await wait(100);
+      U.intro?.destroy();
+      U.intro = undefined;
+      G.holdForReveal(false);
+      // Kamera Kapalı: 10 sn'de bir 2 sn hedeflenemez
+      G.runEvent({ t: 600, do: 'boss', type: 'can', time: '15:00', quote: '' });
+      U.intro?.destroy();
+      U.intro = undefined;
+      G.holdForReveal(false);
+      const can = G.bosses.find((b) => b.type === 'can');
+      let hid = false,
+        skipped = false;
+      for (let i = 0; i < 10 / dt; i++) {
+        G.step(dt);
+        if (G.choosing) G.choose(G.options[0]);
+        if (can.hidden) {
+          hid = true;
+          skipped ||= !G.nearest(can.x, can.y, 50, 999).includes(can);
+        }
+      }
+      r.hidden = hid && skipped;
+      // Kısa Toplantı: 45 gerçek sn'de ödülsüz çekilir (karnede yok)
+      G.runEvent({ t: 750, do: 'boss', type: 'bedo', time: '16:30', quote: '' });
+      U.intro?.destroy();
+      U.intro = undefined;
+      G.holdForReveal(false);
+      const bedo = G.bosses.find((b) => b.type === 'bedo');
+      bedo.hp = bedo.maxhp = 1e9;
+      for (let i = 0; i < 47 / dt && !bedo.dead; i++) {
+        G.step(dt);
+        if (G.choosing) G.choose(G.options[0]);
+      }
+      r.left = bedo.dead && !G.bossLog.some((b) => b.type === 'bedo');
+      return r;
+    });
+    console.log('bossmod', JSON.stringify(bm));
+    ok(
+      bm.plate === 'Herkes Davetli' && bm.introMod === 'Herkes Davetli',
+      `boss intro gündem plakası (${bm.plate})`,
+    );
+    ok(bm.decoys === 2 && bm.decoyNotBoss, `Herkes Davetli: 2 kopya, boss değil (${bm.decoys})`);
+    ok(bm.hidden, 'Kamera Kapalı: boss arada hedeflenemez (nearest atlar)');
+    ok(bm.left, 'Kısa Toplantı: süre dolunca ödülsüz çekildi');
+    ok(bm.gmT === 850 && !bm.mods.gm, `Ertelendi: GM komşuya yakın, madde düştü (GM t ${bm.gmT})`);
+  }
+
   // "GM çıkmadan kimse çıkamaz": 18:00'de GM ayaktaysa saat 17:59'da donar; 60 sn dayanırsan GM çıkar (ödülsüz),
   // ertesi gün "Müdür seni tanıyor". GM fazla mesaide yenilirse gün normal biter.
   const overtime = async (killIt) => {

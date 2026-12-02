@@ -24,6 +24,7 @@ import UPG_ from './upg.json';
 import TWISTS_ from './twists.json';
 import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
+import BOSSMOD_ from './bossmod.json';
 import EVENTS_ from './events.json';
 import EASE_ from './ease.json';
 import MORNING_ from './morning.json';
@@ -325,6 +326,41 @@ export const UPG_F2 = Object.fromEntries(
 export const TWISTS = TWISTS_ as Twist[];
 export const NEXTFX = NEXTFX_ as Record<string, string>;
 export const BOSSC = BOSSC_ as Record<string, string>;
+/** Faz 2 R13 boss gündem maddesi etkisi (`bossmod.json`; sayılar Game Designer'ın) */
+export interface BossModFx {
+  /** can çarpanı */
+  hp?: number;
+  /** hız çarpanı */
+  spd?: number;
+  /** [her n sn, süre sn]: hedeflenemez (silah hedef seçmez, alan vurur) */
+  hide?: [number, number];
+  /** [adet, can oranı]: doğarken yalnız temasla vuran kopyalar */
+  copies?: [number, number];
+  /** [eşik, oran]: can eşiğin altına inince bir kez `oran × maxhp` geri dolar */
+  regen?: [number, number];
+  /** destek çağırma aralığı çarpanı */
+  summon?: number;
+  /** oyun-sn geç gelir */
+  delay?: number;
+  /** gerçek sn sonra ödülsüz çekilir */
+  leave?: number;
+}
+export interface BossMod {
+  name: string;
+  line: string;
+  w: number;
+  /** uygun boss tipleri (yoksa hepsi) */
+  only?: string[];
+  fx: BossModFx;
+}
+export interface BossModData {
+  chance: number;
+  maxPerDay: number;
+  /** `ertelendi`: kayan boss komşu ağır olaya bundan yakınsa madde düşer (oyun sn) */
+  delayGap: number;
+  mods: Record<string, BossMod>;
+}
+export const BOSSMOD = BOSSMOD_ as unknown as BossModData;
 export const EVENTS = EVENTS_ as DayEvent[];
 /** İşe alışma dönemi: ilk EASE.t oyun saniyesinde temas hasarı ve doğma sıklığı EASE.from'dan 1'e çıkar. */
 export const EASE = EASE_ as { t: number; from: number };
@@ -638,7 +674,8 @@ export interface Faz2Data {
   approved: boolean;
   trade: { newW: number; ownW: number; maxDistinct: number };
   mod: { lv: number; offers: number };
-  dept: { w: number; healCap: number };
+  /** R9: `first` run'daki ilk uygun terfide departman kartı sabit (Bedo §9.2), sonra havuzda ağırlık `w` */
+  dept: { first?: boolean; w: number; healCap: number };
   atla: { pay: number; max: number };
   lunch: {
     t: number;

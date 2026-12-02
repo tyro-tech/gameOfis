@@ -1,7 +1,7 @@
 // Karakter güç dengesi (docs/design/gdd.md "Güç dengesi"): bot × seed × stres, sessiz (--mute-audio, ?test).
 // Bot düşmandan kaçar, yakın puanı toplar, terfi kartını seed'li rastgele seçer; K = alınan hasar çarpanı.
-// Mesai gerçekten bitene kadar (G.over) koşar; 700 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
-// eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu; 600 → 700: tam mesai 600 sn sınırına takılıyordu, Bedo). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
+// Mesai gerçekten bitene kadar (G.over) koşar; 900 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
+// eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu; 600 → 700 → 900: tam mesai K=1 ~705 sn, p90 732; Bedo §9.4). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
@@ -46,7 +46,7 @@ const OTM = process.env.MODE === 'overtime',
 /** fazla mesai gerçek süre üst sınırı (sn; stay'de günün süresi dahil) */
 const OT_LIMIT = 2400;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
-const LIMIT = 700;
+const LIMIT = 900;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
@@ -110,7 +110,17 @@ for (const K of STRESS)
             p = G.p,
             dt = 1 / 20;
           // Faz 2 sayaçları
-          const f2 = { mod: 0, dept: 0, trade: 0, ban: 0, lunch: null, mid: 0 };
+          const f2 = {
+            mod: 0,
+            dept: 0,
+            trade: 0,
+            ban: 0,
+            lunch: null,
+            mid: 0,
+            deptOff: false,
+            lunchAt: -1,
+            alive450: false,
+          };
           // diyalog seçimi: ara sahne (mid) anında, olay eyleminden önce (systems/choices-fx.ts botChoose)
           if (CH && window.__ofisChoices) {
             const PICK = ['listen', 'a', 'b', 'cut'],
@@ -143,6 +153,7 @@ for (const K of STRESS)
           // Öğle Arası: ekran dinleyicisi (yoksa oyun Öğle'yi hiç açmaz); seed'li rastgele seçim
           if (OGLE)
             G.events.on('lunch', (off) => {
+              f2.lunchAt = G.t;
               const pk = off.picks[Math.floor(rnd() * off.picks.length)];
               f2.lunch = pk;
               G.lunchChoose(pk);
@@ -210,8 +221,10 @@ for (const K of STRESS)
               if (R.phase !== 'boss' && ot.bossAt[R.hour] != null && ot.bossSecs[R.hour] == null)
                 ot.bossSecs[R.hour] = Math.round(f * dt - ot.bossAt[R.hour]);
             }
+            if (G.t >= 450 && !G.over) f2.alive450 = true;
             if (G.choosing && G.f2?.lunchOffer) {
-              G.lunchChoose('skip'); // dinleyicisiz açılmaz; güvenlik
+              if (f2.lunchAt < 0) f2.lunchAt = G.t;
+              G.lunchChoose('skip'); // ekran dinleyicisi (UI) varken açılır; OGLE=0: bot inmez
               continue;
             }
             if (G.choosing) {
@@ -228,6 +241,7 @@ for (const K of STRESS)
               }
               const pref = PICK ? G.options.find(want) : null;
               const o = pref ?? G.options[Math.floor(rnd() * G.options.length)];
+              if (G.options.some((x) => x.kind === 'dept')) f2.deptOff = true;
               if (o.kind === 'mod') f2.mod++;
               if (o.kind === 'dept') f2.dept++;
               if (isTrade(o)) f2.trade++;
@@ -551,6 +565,15 @@ if (FAZ2 || OGLE || KAPSAM) {
     `takaslı/run ${(sum((r) => r.f2.trade) / n).toFixed(2)}`,
     `ban/run ${(sum((r) => r.f2.ban) / n).toFixed(2)}`,
     `3.–5.dk terfi/run ${(sum((r) => r.f2.mid) / n).toFixed(2)}`,
+    `departman teklif run% %${Math.round((100 * res.filter((r) => r.f2.deptOff).length) / n)}`,
+    `öğle açıldı/13:30 sağ ${res.filter((r) => r.f2.lunchAt >= 0).length}/${res.filter((r) => r.f2.alive450).length}`,
+    `öğle t med ${(() => {
+      const xs = res
+        .filter((r) => r.f2.lunchAt >= 0)
+        .map((r) => r.f2.lunchAt)
+        .sort((a, b) => a - b);
+      return xs.length ? Math.round(xs[Math.floor(xs.length / 2)]) : '-';
+    })()}`,
     'öğle',
     JSON.stringify(lp),
   );

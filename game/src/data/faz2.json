@@ -1,5 +1,5 @@
 {
-  "approved": false,
+  "approved": true,
   "trade": {
     "newW": 0.6,
     "ownW": 1.2,
@@ -10,6 +10,7 @@
     "offers": 3
   },
   "dept": {
+    "first": true,
     "w": 3,
     "healCap": 3
   },

@@ -1,4 +1,4 @@
-import { DAYRULE, DAYS, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
+import { DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
 import { choicePay } from './choices';
 import { freshPick } from './gen';
@@ -34,6 +34,9 @@ export interface RunResult {
   curse?: string | null;
   /** Faz 2 (R11 Atla, R12 Öğle Arası "inme"): run primine toplamsal ek pay (0,03 × atlama + 0,15); yoksa yok */
   f2pay?: number;
+  /** Faz 2 tutanak dökümü: Atla sayısı ve Öğle'de inmeme */
+  f2skips?: number;
+  f2lunch?: boolean;
 }
 export interface Pay {
   base: number;
@@ -89,8 +92,13 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   const ag = agendaPay(r.agenda, r.curse, r.win);
   if (ag.extra) mult *= 1 + ag.extra;
   why.push(...ag.why);
-  // Faz 2: Atla + Öğle Arası "inme" payı (metin satırı UI kartıyla, onaydan sonra)
-  if (r.f2pay && r.f2pay > 0) mult *= 1 + r.f2pay;
+  // Faz 2: Atla + Öğle Arası "inme" payı; tutanakta döküm satırı (ad onaylı veriden)
+  if (r.f2pay && r.f2pay > 0) {
+    mult *= 1 + r.f2pay;
+    const pc = (x: number) => `+%${Math.round(x * 100)}`;
+    if (r.f2skips) why.push(`Atla (${r.f2skips}×) ${pc(r.f2skips * FAZ2.atla.pay)}`);
+    if (r.f2lunch) why.push(`${FAZ2.text.lunch.opts.skip.name} ${pc(FAZ2.lunch.pay)}`);
+  }
   return { base, mult, total: Math.round(base * mult), why };
 }
 

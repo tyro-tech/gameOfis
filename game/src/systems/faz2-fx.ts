@@ -7,7 +7,8 @@
  * dinleyici gerekir: ekran yokken Öğle Arası hiç açılmaz), `lunchDone` (seçim). Eylemler: `GameScene.banCard(i)`,
  * `skipCard()`, `lunchChoose(pick)`.
  */
-import { FAZ2 } from '../data';
+import { AGENDA, DAYRULE, FAZ2, type DayEvent } from '../data';
+import { delayBosses, pickBossMods } from './bossmod';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import {
   canSkip,
@@ -57,12 +58,19 @@ export const f2Loadout = (g: GameScene): Loadout => ({
 });
 const opts = (g: GameScene): RollOpts => ({ faz2: true, banned: g.f2.banned });
 
-/** Terfi kartları. `fresh`: ekran ilk kez açılıyor (yeniden çekme değil) → Tadil teklif sayacı artar. */
+/**
+ * Terfi kartları. `fresh`: ekran ilk kez açılıyor (yeniden çekme değil) → Tadil teklif sayacı artar. Departman kartı
+ * run'da ilk kez (`FAZ2.dept.first`) sabit gelir; gösterilince `deptShown` (yeniden değerlendirmede de sabit kalır).
+ */
 export function f2Roll(g: GameScene, fresh: boolean): CardOption[] {
   const l = f2Loadout(g);
   if (!g.f2.on) return rollOptions(l, g.rng, IMPLEMENTED, g.persona);
-  const o = rollOptions(l, g.rng, IMPLEMENTED, g.persona, opts(g));
+  const o = rollOptions(l, g.rng, IMPLEMENTED, g.persona, {
+    ...opts(g),
+    deptFirst: !!FAZ2.dept.first && !g.f2.deptShown,
+  });
   if (fresh) noteOffer(l, o);
+  if (o.some((x) => x.kind === 'dept')) g.f2.deptShown = true;
   return o;
 }
 
@@ -149,4 +157,29 @@ export function f2Skip(g: GameScene): boolean {
   if (!g.choosing || r.lunchOffer || !canSkip(r, Save.up('atla'))) return false;
   r.skips++;
   return true;
+}
+
+/**
+ * R13 boss gündem maddeleri (systems/bossmod.ts): bugünün seçimi + "Ertelendi" kaydırması. Faz 2 kapalı, eğitim ya da
+ * Fazla Mesai'de çizelge aynen, madde yok. Test kancası `g.bmodIn` seçimi ezer.
+ */
+export function f2BossPlan(
+  g: GameScene,
+  events: DayEvent[],
+): { events: DayEvent[]; mods: Record<string, string> } {
+  if (g.tutorial || g.otIn || !faz2On(search())) return { events, mods: {} };
+  const ag = AGENDA.agenda.find((a) => a.id === g.agenda),
+    mods =
+      g.bmodIn ??
+      pickBossMods({
+        persona: g.persona,
+        day: Save.data.day,
+        runs: Save.data.runs,
+        week: Save.weekNo(),
+        dayIdx: Save.dayIdx(),
+        rule: DAYRULE[Save.dayIdx()].id,
+        agendaBoss: Object.keys(ag?.boss ?? {}),
+        bosses: events.filter((e) => e.do === 'boss' && e.type).map((e) => e.type!),
+      });
+  return delayBosses(events, mods);
 }

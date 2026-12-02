@@ -46,6 +46,11 @@ export interface RollOpts {
   only?: 'w' | 'p';
   /** düz havuz: yalnız ağırlıklı havuzdan `n` kart (evrim/Tadil/departman/özel/can doldurma yok) */
   n?: number;
+  /**
+   * R9 (Bedo §9.2): run'da departman kartı henüz gösterilmedi → uygun bonus varsa (evrim/Tadil yokken) kart havuz
+   * çekişi yerine sabit gelir (yeri persona kartı gibi rastgele). Çağıran `FAZ2.dept.first && !run.deptShown` verir.
+   */
+  deptFirst?: boolean;
 }
 /** Kart anahtarı (Kapsam Dışı, bot sayacı): `tür:id`, can `heal:miktar` */
 export const cardKey = (o: CardOption) =>
@@ -210,21 +215,22 @@ export function rollOptions(
       perk = { kind: 'perk', id, lv: l.perks?.[id] ?? 0 };
     }
   }
-  const fixed = out.length, // evrim / Tadil kartları hep en üstte
-    cap = perk ? 2 : 3;
+  const fixed = out.length; // evrim / Tadil kartları hep en üstte
   const pool = basePool(l, implemented, persona, opts);
-  // R9 departman: özel karar yoksa havuza tek giriş
+  // R9 departman: özel karar yoksa; run'daki ilk uygunlukta sabit kart (deptFirst), sonra havuza tek giriş
+  let dept: CardOption | null = null;
   if (f2 && !fixed) {
     const d = deptReady(l);
-    if (d.length)
-      pool.push({
-        kind: 'dept',
-        id: d.length > 1 ? d[Math.floor(rng.next() * d.length)] : d[0],
-        wg: FAZ2.dept.w,
-      });
+    if (d.length) {
+      const id = d.length > 1 ? d[Math.floor(rng.next() * d.length)] : d[0];
+      if (opts.deptFirst) dept = { kind: 'dept', id };
+      else pool.push({ kind: 'dept', id, wg: FAZ2.dept.w });
+    }
   }
+  const cap = 3 - (perk ? 1 : 0) - (dept ? 1 : 0);
   while (out.length < cap && pool.length) out.push(draw(pool, rng));
-  // karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)
+  // sabit departman kartı ve karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)
+  if (dept) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, dept);
   if (perk) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, perk);
   while (out.length < 3) out.push({ kind: 'heal', amt: out.length === 2 ? 999 : 40 });
   return out;

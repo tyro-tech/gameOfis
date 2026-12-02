@@ -42,12 +42,21 @@ const roll = (l: Loadout, s: number, o: RollOpts = F2, persona = 'pinar') =>
 const keys = (os: CardOption[]) => os.map(cardKey);
 
 describe('Faz 2 kapı (metin kuralı)', () => {
-  it('bayrak: onay ya da ?faz2', () => {
-    expect(FAZ2.approved).toBe(false);
-    expect(faz2On('')).toBe(false);
-    expect(faz2On('?test')).toBe(false);
-    expect(faz2On('?test&faz2')).toBe(true);
-    expect(faz2On('', { ...FAZ2, approved: true })).toBe(true);
+  it('bayrak: onay ya da ?faz2 (Cenk 2026-12-02: Faz 2 metinleri onaylı, canlıya)', () => {
+    // KAPI: approved true yalnız onay dosyası "approved" iken (approvals/2026-12-01-faz2-lines.md)
+    expect(FAZ2.approved).toBe(true);
+    expect(faz2On('')).toBe(true);
+    const off = { ...FAZ2, approved: false };
+    expect(faz2On('', off)).toBe(false);
+    expect(faz2On('?test', off)).toBe(false);
+    expect(faz2On('?test&faz2', off)).toBe(true);
+  });
+  it('onaysız veride (approved false) metin hiç çıkmaz', () => {
+    const off = { ...FAZ2, approved: false };
+    expect(f2CardText({ kind: 'p', id: 'mesai' }, '', off)).toBeNull();
+    expect(f2CardText({ kind: 'mod', id: 'atas', br: 'a' }, '?test', off)).toBeNull();
+    expect(f2UpgText('kapsam', '', off)).toBeNull();
+    expect(lunchText('', off)).toBeNull();
   });
   it('approved false iken oyunda teklif yok: bugünkü rollOptions hiç Faz 2 kartı vermez', () => {
     // Tadil bekleyen (Ataş sv3), departman eşi (Ataş + Post-it: Kırtasiye), takaslı havuzu açık olsa gelecek durum
@@ -170,14 +179,28 @@ describe('R12 Öğle Arası saati', () => {
     expect(c.tick(352, 2, false, false)).toBe(true);
     expect(c.tick(353, 3, false, false)).toBe(false);
   });
-  it('boss varken bekler, devrilince 2 sn sonra; 450 geçerse yok', () => {
+  it('boss varken bekler, devrilince 2 sn sonra (Bedo §9.5: 12:40 ölür → +2 sn)', () => {
     const c = new LunchClock(true);
     expect(c.tick(360, 10, true, false)).toBe(false);
     expect(c.tick(370, 20, false, false)).toBe(false);
     expect(c.tick(371, 22.1, false, false)).toBe(true);
+  });
+  it('13:30 (until 450) sonrası boss beklenmez: boss canlıyken de ilk bloksuz adımda açılır', () => {
     const d = new LunchClock(true);
-    expect(d.tick(460, 1, false, false)).toBe(false);
+    for (let t = 350; t <= 450; t += 5) expect(d.tick(t, t / 2, true, false)).toBe(false);
+    expect(d.tick(451, 300, true, true)).toBe(false); // terfi ekranı açık: bekler
+    expect(d.done).toBe(false);
+    expect(d.tick(452, 301, true, false)).toBe(true);
     expect(d.done).toBe(true);
+    expect(d.tick(453, 302, false, false)).toBe(false);
+    // hiç boss görmeden 13:30 sonrası: yine açılır (bir kez)
+    const e = new LunchClock(true);
+    expect(e.tick(460, 1, false, false)).toBe(true);
+    // boss öldükten sonraki 2 sn içinde 13:30 geçerse beklemez
+    const f = new LunchClock(true);
+    expect(f.tick(440, 10, true, false)).toBe(false);
+    expect(f.tick(449, 11, false, false)).toBe(false);
+    expect(f.tick(451, 11.5, false, false)).toBe(true);
   });
   it('prim payı: 2 atlama + inme = %21', () => {
     const r = newRun(true);
@@ -230,6 +253,28 @@ describe('rollOptions Faz 2 dalı (faz2-systems.md §8.2)', () => {
       expect(roll(t, s).some((x) => x.kind === 'dept')).toBe(false);
     }
     expect(dept).toBeGreaterThan(50); // ağırlık 3: sık gelir
+  });
+  it('departman ilk uygun terfide sabit (deptFirst; Bedo §9.2), evrim/Tadil varken yine gelmez', () => {
+    for (let s = 1; s <= 200; s++) {
+      const l: Loadout = { w: { atas: 2, postit: 1 }, pas: {}, perks: {}, mod: {}, modOff: {}, dept: {} };
+      const o = roll(l, s, { faz2: true, deptFirst: true });
+      expect(o).toHaveLength(3);
+      expect(o.filter((x) => x.kind === 'dept')).toHaveLength(1);
+      expect(o.filter(special)).toHaveLength(1);
+      // Tadil bekleyen terfide sabit kart da yok
+      expect(
+        roll({ ...l, w: { atas: 3, postit: 1 } }, s, { faz2: true, deptFirst: true }).some(
+          (x) => x.kind === 'dept',
+        ),
+      ).toBe(false);
+    }
+    // deptFirst yokken ağırlıklı (bazen gelmez)
+    let miss = 0;
+    for (let s = 1; s <= 200; s++) {
+      const l: Loadout = { w: { atas: 2, postit: 1 }, pas: {}, perks: {}, mod: {}, modOff: {}, dept: {} };
+      if (!roll(l, s).some((x) => x.kind === 'dept')) miss++;
+    }
+    expect(miss).toBeGreaterThan(0);
   });
   it('2 farklı takaslıdan sonra yeni takaslı yok; sahip olunan yükselir; max 3', () => {
     const seen = new Set<string>();

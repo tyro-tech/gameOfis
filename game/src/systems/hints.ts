@@ -19,7 +19,23 @@ export const HINT_IDS = [
   'choice',
   'kepce',
 ] as const;
-export type HintId = (typeof HINT_IDS)[number];
+/**
+ * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, Öğle Arası, boss maddesi, Kapsam Dışı). Onaylı metin
+ * (`hints.json text.<id>`) gelene kadar `F2_NEUTRAL` nötr sistem metni gösterilir (Narrative'e devir: espri değil,
+ * bilgi). Onay kapısı testi yalnız `HINT_IDS`'i zorlar; bunlar `f2Hint` ile okunur.
+ */
+export const F2_HINT_IDS = ['trade', 'dept', 'tadil', 'ogle', 'bossmod', 'kapsam'] as const;
+export type F2HintId = (typeof F2_HINT_IDS)[number];
+export type HintId = (typeof HINT_IDS)[number] | F2HintId;
+/** nötr sistem metni (≤ 40 karakter, espri yok) */
+export const F2_NEUTRAL: Record<F2HintId, string> = {
+  trade: 'Takas: yeşil kazanç, kırmızı bedel.',
+  dept: 'Aynı departmandan iki silah: bonus.',
+  tadil: 'Silah SV3: iki daldan birini seç.',
+  ogle: 'Öğle arası: zaman durdu, birini seç.',
+  bossmod: 'Gündem maddesi: bu boss bugün farklı.',
+  kapsam: 'Çıkarılan kart bu mesai bir daha gelmez.',
+};
 export interface HintData {
   approved: boolean;
   /** onaylı metinler (yalnız approved: true iken) */
@@ -153,3 +169,6 @@ export class HintQueue {
     return { text: c.text, alpha, flag };
   }
 }
+
+/** Faz 2 ipucu: onaylı metin varsa o, yoksa nötr sistem metni */
+export const f2Hint = (id: F2HintId, d: HintData = HINTS) => hintText(id, d) ?? F2_NEUTRAL[id];

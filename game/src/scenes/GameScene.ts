@@ -54,6 +54,7 @@ import {
   f2Roll,
   f2Skip,
   f2Start,
+  f2BossPlan,
 } from '../systems/faz2-fx';
 import { pasMul } from '../systems/card-num';
 import { markEvoSeen } from '../systems/goals';
@@ -281,6 +282,15 @@ export interface Enemy {
   /** Nuri: tarafa geçti (silahlar vurmaz, kahramana dokunmaz) ve yürüdüğü hedef */
   ally?: boolean;
   allyTo?: Enemy | null;
+  // ---- Faz 2 R13 gündem maddesi (systems/bossmod.ts, bosses.ts applyBossMod) ----
+  /** madde id'si */
+  bm?: string;
+  /** "Kamera Kapalı": şu an hedeflenemez (silahlar hedef seçmez, alan vurur) */
+  hidden?: boolean;
+  /** "Toplantı Uzatıldı": geri dolum kullanıldı */
+  bmUsed?: boolean;
+  /** "Herkes Davetli" kopyası: boss değil, yalnız temasla vurur */
+  decoy?: boolean;
 }
 export interface Player {
   x: number;
@@ -372,7 +382,8 @@ export class GameScene extends Phaser.Scene {
   overtime = 0;
   /** Fazla Mesai modu (systems/overtime-fx.ts); null = ana gün */
   ot: OtState | null = null;
-  private otIn: OtEntry | null = null;
+  /** Fazla Mesai girişi (null = normal mesai) */
+  otIn: OtEntry | null = null;
   /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
   dayDone: (() => void) | null = null;
   /** bugün hikâye fazla mesaisi yaşandı (GM 18:00'de ofiste): "Kal" kartı çıkmaz */
@@ -425,6 +436,10 @@ export class GameScene extends Phaser.Scene {
   options: CardOption[] = [];
   /** Faz 2 run durumu (systems/faz2.ts, sahne yapıştırıcısı systems/faz2-fx.ts); onaysızken `on: false` */
   f2: Faz2Run = newRun(false);
+  /** Faz 2 R13: bugünkü boss gündem maddeleri (boss tipi → madde id; kapalıyken boş) */
+  bmod: Record<string, string> = {};
+  /** test kancası (init `bmod`) */
+  bmodIn: Record<string, string> | null = null;
   p!: Player;
   ps!: Phaser.GameObjects.Sprite;
   /** kahraman dış çizgisi (R5, ui/hero-outline.ts): persona renginde 1 px, kahramanın arkasında aynı kare */
@@ -582,8 +597,11 @@ export class GameScene extends Phaser.Scene {
     ultiFull?: boolean;
     /** Fazla Mesai modu başlıktan (systems/overtime-fx.ts) */
     ot?: OtEntry;
+    /** test kancası: Faz 2 boss gündem maddeleri (boss tipi → madde id; seçimi ezer) */
+    bmod?: Record<string, string>;
   }) {
     this.otIn = d.ot ?? null;
+    this.bmodIn = d.bmod ?? null;
     this.ultiFull = !!d.ultiFull || FULL_HOOK;
     this.dayIn = { agenda: d.agenda, curse: d.curse };
     this.ride = d.ride ?? null;
@@ -694,9 +712,15 @@ export class GameScene extends Phaser.Scene {
       this.curse = r.curse;
       this.dfx = this.tutorial ? NO_FX : mergeFx(agendaOf(r.agenda), curseOf(r.curse));
     }
-    this.timeline = new EventTimeline(
-      this.tutorial ? [] : shiftBosses(scaleEvents(EVENTS, this.dfx.ew), this.dfx.boss),
-    );
+    {
+      // Faz 2 R13: boss gündem maddeleri ("Ertelendi" çizelgeyi kaydırır); kapalıyken çizelge aynı
+      const plan = f2BossPlan(
+        this,
+        this.tutorial ? [] : shiftBosses(scaleEvents(EVENTS, this.dfx.ew), this.dfx.boss),
+      );
+      this.bmod = plan.mods;
+      this.timeline = new EventTimeline(plan.events);
+    }
     this.loop.reset();
     this.p = {
       x: 0,
@@ -1300,7 +1324,7 @@ export class GameScene extends Phaser.Scene {
     let best: Enemy | undefined,
       bd = maxD * maxD;
     for (const e of this.bosses) {
-      if (e.dead || e.seg) continue;
+      if (e.dead || e.seg || e.hidden) continue; // Faz 2 "Kamera Kapalı": hedeflenemez
       const d = (e.x - x) ** 2 + (e.y - y) ** 2;
       if (d <= bd) {
         bd = d;
@@ -1317,7 +1341,10 @@ export class GameScene extends Phaser.Scene {
   nearest(x: number, y: number, n: number, maxD: number) {
     const boss = this.bossNear(x, y, maxD),
       out = this.en
-        .filter((e) => e !== boss && !e.dead && !e.ally && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD)
+        .filter(
+          (e) =>
+            e !== boss && !e.dead && !e.ally && !e.hidden && (e.x - x) ** 2 + (e.y - y) ** 2 <= maxD * maxD,
+        )
         .sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2));
     if (boss) out.unshift(boss);
     return out.slice(0, n);
@@ -2077,6 +2104,7 @@ export class GameScene extends Phaser.Scene {
         .setPosition(Math.round(e.x), Math.round(e.y))
         .setFlipX(e.face < 0)
         .setDepth(e.y);
+      if (e.bm && e.spr.alpha !== (e.hidden ? 0.35 : 1)) e.spr.setAlpha(e.hidden ? 0.35 : 1); // Kamera Kapalı
       if (e.type === 'bedo' && e.angry && e.spr.anims.currentAnim?.key !== 'bedoA') e.spr.play('bedoA');
       // Hayro Şef: kepçe savururken (wind) savurma karesi, sonra yürüyüş
       if (e.type === 'kuyruk' && this.anims.exists('kuyrukA')) {
@@ -2715,6 +2743,8 @@ export class GameScene extends Phaser.Scene {
         agenda: this.agenda,
         curse: this.curse,
         f2pay: runPay(this.f2), // Faz 2 Atla + Öğle "inme" (kapalıyken 0)
+        f2skips: this.f2.skips,
+        f2lunch: this.f2.lunchPick === 'skip',
       };
     // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
     const finale = win && friday && run.week >= 3 && !sv.finale;

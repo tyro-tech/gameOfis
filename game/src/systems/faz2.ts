@@ -3,10 +3,11 @@
  * Saf modül (sahne bilmez; Vitest). Kart teklifi `systems/progression.ts`, Tadil dalları `systems/weapons.ts`.
  *
  * METİN KURALI: ad/açıklama Cenk onaylı (2026-12-01) ve veride; oyuncuya yalnız `approved: true` iken çıkar
- * (`f2CardText`, `f2UpgText`, `lunchText`). `faz2.json` `approved: false` iken yeni kartlar, kalemler ve Öğle Arası
- * oyunda hiç teklif edilmez (oyun bugünkü gibi; kapı testi `faz2.test.ts`). `?faz2` yerel test kancası açar; ekran
- * kabuğu yeni kartları yazana kadar `neutralize()` mevcut kart/Özlük kabuğuna takaslıları ekler (çökmesin diye).
- * Sahne yapıştırıcısı `systems/faz2-fx.ts`.
+ * (`f2CardText`, `f2UpgText`, `lunchText`). Cenk 2026-12-02: "Faz 2'yi yaptır, canlıya aldır" → `approved: true`.
+ * `false` yapılırsa yeni kartlar, kalemler, Öğle Arası ve boss maddesi oyunda hiç teklif edilmez (kapı testi
+ * `faz2.test.ts`); `?faz2` yerel test kancası açar. `neutralize()` takaslıları `PD`'ye ekler (envanter/mola ikonu
+ * okusun diye); kart yüzü ve Özlük onaylı metni `f2CardText`/`f2UpgText`'ten okur. Sahne yapıştırıcısı
+ * `systems/faz2-fx.ts`, ekran `UIScene.showCards` (terfi + Öğle), `ShopScene` (Özlük 10 kalem).
  */
 import {
   FAZ2,
@@ -148,8 +149,10 @@ export function capHeal(st: { sec: number; got: number }, rt: number, amt: numbe
 // ---------- R12 Öğle Arası ----------
 export type LunchPick = 'tabldot' | 'masa' | 'tatli' | 'skip';
 /**
- * Öğle Arası saati: 12:30'da (`t` ≥ `lunch.t`) bir kez açılır. Boss sahnedeyse boss devrilince `bossDelay` sn
- * (gerçek) sonra; terfi / ara sahne açıksa kapanınca; `lunch.until`'e kadar açılamazsa o gün yok.
+ * Öğle Arası saati: 12:30'da (`t` ≥ `lunch.t`) bir kez açılır. Boss (12:00 Hayro) sahnedeyse beklenir, devrilince
+ * `bossDelay` sn (gerçek) sonra açılır; 13:30'da (`lunch.until`) boss hâlâ ayaktaysa beklemek biter, Öğle yine açılır
+ * (Bedo §9.1: "Hayro devrilince; en geç 13:30"; boss sahnede kalır, mola bitince dövüş sürer). Terfi / ara sahne
+ * açıksa (`blocked`) her zaman kapanınca.
  */
 export class LunchClock {
   done = false;
@@ -165,8 +168,10 @@ export class LunchClock {
   tick(t: number, rt: number, bossAlive: boolean, blocked: boolean): boolean {
     if (this.done || t < this.cfg.t) return false;
     if (t > this.cfg.until) {
+      // beklemeyi bırakma saati: boss'u ve boss sonrası payı beklemez, yalnız açık ekranı bekler
+      if (blocked) return false;
       this.done = true;
-      return false;
+      return true;
     }
     if (bossAlive) {
       this.sawBoss = true;
@@ -189,6 +194,8 @@ export interface Faz2Run {
   modOff: Record<string, number>;
   /** alınan departman bonusları */
   dept: DeptSet;
+  /** R9 (Bedo §9.2): bu run'da departman kartı gösterildi mi (ilk uygun terfide sabit kart; Kapsam Dışı saymaz) */
+  deptShown: boolean;
   /** Kapsam Dışı: run boyu çıkarılan kart anahtarları (`tür:id`) ve kalan hak */
   banned: Set<string>;
   kapsam: number;
@@ -211,6 +218,7 @@ export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = 
     mod: {},
     modOff: {},
     dept: {},
+    deptShown: false,
     banned: new Set(),
     kapsam: on ? (opt.kapsam ?? 0) : 0,
     skips: 0,

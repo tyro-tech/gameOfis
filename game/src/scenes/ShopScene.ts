@@ -4,7 +4,8 @@ import { iconImage } from '../ui/icons';
 import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
-import { UPG, type PersonaId } from '../data';
+import { UPG, UPG_F2, type PersonaId } from '../data';
+import { f2UpgText, faz2On } from '../systems/faz2';
 import { goMorning, toTitle } from '../systems/flow';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -94,25 +95,48 @@ export class ShopScene extends Phaser.Scene {
     );
   }
 
-  /** Hak listesi: ikon, ad, açıklama, seviye kutucukları, satın al (₺fiyat / TAMAM). */
+  /**
+   * Hak listesi: ikon, ad, açıklama, seviye kutucukları, satın al (₺fiyat / TAMAM). Faz 2 (R11, docs/ux/faz2-screens.md):
+   * 8 stat kaleminden sonra 18 px ayraç "KONTROL · her mesaide kullanılır" ve Kapsam Dışı + Atla (onaylı ad/açıklama;
+   * Faz 2 kapalıyken yok). Satırlar sığmazsa (RH < 48) satır alanı dokunarak kaydırılır.
+   */
   render() {
     const { width: W } = view(this),
       cw = Math.min(400, W - 24),
       left = W / 2 - cw / 2;
     this.gold.setText(`₺${Save.data.gold.toLocaleString('tr')}`);
     this.rows.removeAll(true);
+    const q = typeof location !== 'undefined' ? location.search : '',
+      base = Object.keys(UPG).filter((id) => !(id in UPG_F2)),
+      ctl = faz2On(q) ? Object.keys(UPG_F2) : [],
+      sep = ctl.length ? 18 : 0;
     // satır yüksekliği alana göre (iPhone SE'de 8 satır düğmenin altında kalıyordu)
     const { height: H } = view(this),
-      n = Object.keys(UPG).length,
+      n = base.length + ctl.length,
       btnTop = H - 46 - insets().bottom - 25,
-      RH = Math.min(60, Math.floor((btnTop - 8 - this.rows.y) / n)),
+      RH = Math.max(48, Math.min(60, Math.floor((btnTop - 8 - this.rows.y - sep) / n))),
       tight = RH < 54,
       ny = tight ? 4 : 7,
       dy = tight ? 21 : 25,
       ly = tight ? 34 : 39;
     let y = 0;
-    for (const id in UPG) {
-      const u = UPG[id],
+    for (const id of [...base, ...ctl]) {
+      if (id === ctl[0]) {
+        this.rows.add(
+          this.add
+            .text(left + 2, y + 9, 'KONTROL · her mesaide kullanılır', {
+              fontFamily: FONT_BODY,
+              fontSize: '10px',
+              fontStyle: '800',
+              color: COL.muted,
+            })
+            .setOrigin(0, 0.5)
+            .setLetterSpacing(1),
+        );
+        y += sep;
+      }
+      const f2 = UPG_F2[id] ? f2UpgText(id, q) : null,
+        u = { ...(UPG[id] ?? UPG_F2[id]), ...(f2 ?? {}) } as (typeof UPG)[string],
         lv = Save.up(id),
         max = lv >= u.max,
         cost = Save.cost(id),
