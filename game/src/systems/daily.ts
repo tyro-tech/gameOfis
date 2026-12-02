@@ -1,6 +1,6 @@
-import { F3_DAILY, T_END, type DailyData, type PersonaId } from '../data';
+import { F3_DAILY, T_END, type DailyData, type F3ItemData, type PersonaId } from '../data';
 import { DAY_IDS, pickAgenda, pickCurses, type AgendaCtx } from './agenda';
-import { itemOn } from './faz3-items';
+import { F3_ITEMS, itemOn, type F3Item } from './faz3-items';
 import { hash } from './gen';
 import type { Pay } from './meta';
 import { Rng } from './rng';
@@ -178,11 +178,15 @@ export function dailyRow(sv: Pick<SaveData, 'stats'>, key: string) {
   return { played, best: played ? cur!.best : 0, streak: live ? cur!.streak : 0 };
 }
 
-/** Madde açık mı (`daily.json approved` + Faz 3 ana bayrağı, ya da `?f3=daily`). */
-export const dailyOn = (search = '') => itemOn('daily', search);
+/** Madde açık mı (`daily.json approved` + Faz 3 ana bayrağı, ya da `?f3=daily`); `items` testte kapalı hâl için. */
+export const dailyOn = (search = '', items: Record<F3Item, F3ItemData> = F3_ITEMS) =>
+  itemOn('daily', search, items);
 /** Başlık satırı: madde açık ve ilk mesai bitmiş (UX karar 6). */
-export const dailyVisible = (sv: Pick<SaveData, 'runs'>, search = '') =>
-  dailyOn(search) && (sv.runs ?? 0) >= 1;
+export const dailyVisible = (
+  sv: Pick<SaveData, 'runs'>,
+  search = '',
+  items: Record<F3Item, F3ItemData> = F3_ITEMS,
+) => dailyOn(search, items) && (sv.runs ?? 0) >= 1;
 
 /** Düz etiket (`daily.json text`); `{n}` sayı (tr), `{pay}` prim çarpanı. Anahtar yoksa anahtarın kendisi. */
 export function dailyText(k: string, v: { n?: number; pay?: number } = {}, d: DailyData = F3_DAILY): string {

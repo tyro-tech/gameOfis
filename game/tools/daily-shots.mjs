@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Faz 3 R21 Günün Vakası önizleme kareleri + uçtan uca kayıt kontrolü: başlık satırı (oynanmadı / oynandı), Vaka
-// tutanağı (ilk deneme ×0,5 prim, tekrar denemede 0), kapı kapalıyken satır yok, ilk mesaiden önce satır yok, yarıda
+// tutanağı (ilk deneme ×0,5 prim, tekrar denemede 0), kancasız (madde açık), ilk mesaiden önce satır yok, yarıda
 // bırakılan Vaka kaydı geri alır. Telefon 402×874 (DPR 2), iPhone SE 375×667, masaüstü 1280×800. Önce: npm run
 // game:build. Sessiz (?test, --mute-audio, of_mute=1). Kullanım: node game/tools/daily-shots.mjs [çıktı klasörü]
 import { spawn } from 'node:child_process';
@@ -162,15 +162,12 @@ const end = (pg, win, kills, level) =>
 
 try {
   const pg = await page(402, 874);
-  // --- kapı kapalı: satır yok, düzen bugünkü ---
-  await title(pg, '?test', SAVE);
-  ok((await row(pg)) === null, 'kapı kapalı (?test): başlıkta Vaka satırı yok');
-  await pg.screenshot({ path: path.join(out, '402-title-kapi-kapali.png') });
+  // --- R21 açık (daily.json approved, Cenk 2026-12-03): kancasız; kapalı hâl birim testte (daily.test.ts) ---
   // --- ilk mesaiden önce satır yok ---
-  await title(pg, '?test&f3=daily', { ...SAVE, runs: 0, day: 0 });
+  await title(pg, '?test', { ...SAVE, runs: 0, day: 0 });
   ok((await row(pg)) === null, 'ilk mesai bitmeden (runs 0) satır yok');
   // --- oynanmadı ---
-  await title(pg, '?test&f3=daily', SAVE);
+  await title(pg, '?test', SAVE);
   let r = await row(pg);
   ok(!!r && r.state === 'henüz oynanmadı', `satır: oynanmadı (${JSON.stringify(r)})`);
   await pg.screenshot({ path: path.join(out, '402-title-vaka.png') });
@@ -275,14 +272,14 @@ try {
     [1280, 800, '1280'],
   ]) {
     const p2 = await page(w, h);
-    // karşılaştırma: kapı kapalı (satır yok, bugünkü düzen)
-    await title(p2, '?test', SAVE);
-    await p2.screenshot({ path: path.join(out, `${tag}-title-kapi-kapali.png`) });
+    // karşılaştırma: ilk mesaiden önce (satır yok, bugünkü düzen)
+    await title(p2, '?test', { ...SAVE, runs: 0, day: 0 });
+    await p2.screenshot({ path: path.join(out, `${tag}-title-ilk-mesai-oncesi.png`) });
     for (const played of [false, true]) {
       const s = played
         ? { ...SAVE, stats: { ...SAVE.stats, daily: { last: today(), streak: 3, best: 1240 } } }
         : SAVE;
-      await title(p2, '?test&f3=daily', s);
+      await title(p2, '?test', s);
       const rr = await row(p2);
       const lay = await p2.evaluate(() => {
         const T = window.__ofis.scene.getScene('Title'),

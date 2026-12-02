@@ -19,6 +19,7 @@ import {
   weekdayOf,
 } from './daily';
 import { dailyAbort, dailyEnter } from './daily-fx';
+import { F3_ITEMS } from './faz3-items';
 import { f2Loadout, f2Roll, type CardScene } from './faz2-fx';
 import { newRun } from './faz2';
 import { remember, streamRng } from './gen';
@@ -306,16 +307,27 @@ describe('R21 sahne kaydı: Save.hold run boyunca diske yazmaz, bitince yalnız 
   });
 });
 
+/** Test içinde kapalı R21 (JSON'daki onay ne olursa olsun); diğer maddeler sevkiyattaki gibi */
+const SHUT = { ...F3_ITEMS, daily: { approved: false } };
+
 describe('R21 kapı: kapalıyken oyun bugünkü gibi', () => {
-  it('daily.json onaysız: başlık satırı yok; ?f3=daily yerel kanca açar, ilk mesaiden önce yine yok', () => {
-    expect(F3_DAILY.approved).toBe(false);
+  it('sevkiyatta açık (Cenk onayı 2026-12-03): başlık satırı kancasız, ilk mesaiden sonra', () => {
+    // KAPI: approved true yalnız ölçüm + Cenk kararıyla; R21 açıldı
+    expect(F3_DAILY.approved).toBe(true);
     for (const s of ['', '?test', '?faz3', '?f3=goals']) {
-      expect(dailyOn(s), s).toBe(false);
-      expect(dailyVisible({ runs: 50 }, s), s).toBe(false);
+      expect(dailyOn(s), s).toBe(true);
+      expect(dailyVisible({ runs: 1 }, s), s).toBe(true);
+      expect(dailyVisible({ runs: 0 }, s), s).toBe(false);
     }
-    expect(dailyOn('?test&f3=daily')).toBe(true);
-    expect(dailyVisible({ runs: 1 }, '?f3=daily')).toBe(true);
-    expect(dailyVisible({ runs: 0 }, '?f3=daily')).toBe(false);
+  });
+  it('daily onaysız: başlık satırı yok; ?f3=daily yerel kanca açar, ilk mesaiden önce yine yok', () => {
+    for (const s of ['', '?test', '?faz3', '?f3=goals']) {
+      expect(dailyOn(s, SHUT), s).toBe(false);
+      expect(dailyVisible({ runs: 50 }, s, SHUT), s).toBe(false);
+    }
+    expect(dailyOn('?test&f3=daily', SHUT)).toBe(true);
+    expect(dailyVisible({ runs: 1 }, '?f3=daily', SHUT)).toBe(true);
+    expect(dailyVisible({ runs: 0 }, '?f3=daily', SHUT)).toBe(false);
   });
   it('Vaka çağrılmadıkça kayıt hiç tutulmaz, write diske yazar (bugünkü akış)', () => {
     const store = new Map<string, string>();
