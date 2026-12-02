@@ -4,6 +4,7 @@ import type { ChoiceLines } from '../systems/choices';
 import { insets } from '../platform/safearea';
 import { view } from '../platform/screen';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
+import type { TapGuard } from './tap-guard';
 import { Save } from '../systems/save';
 import { flagOf, hintSeen, hintText } from '../systems/hints';
 
@@ -27,14 +28,27 @@ export class ChoicePanel {
     private scene: Phaser.Scene,
     lines: ChoiceLines,
     on: (ch: Choice) => void,
+    /** dokunuş koruması (B2): basış düğmede başlamalı + açılış kilidi */
+    guard?: TapGuard,
   ) {
     const { width: W, height: H } = view(scene),
       bottom = H - insets().bottom - 20,
       w = Math.min(380, W - 32);
     this.bw = w;
-    this.b = button(scene, W / 2, bottom - 26, w, 52, lines.b, () => on('b'), false);
-    this.a = button(scene, W / 2, bottom - 62 - 26, w, 52, lines.a, () => on('a'), false);
-    this.cut = button(scene, W / 2, bottom - 124 - 22, w, 44, lines.cut, () => on('cut'), false);
+    this.b = button(scene, W / 2, bottom - 26, w, 52, lines.b, () => on('b'), false, undefined, guard);
+    this.a = button(scene, W / 2, bottom - 62 - 26, w, 52, lines.a, () => on('a'), false, undefined, guard);
+    this.cut = button(
+      scene,
+      W / 2,
+      bottom - 124 - 22,
+      w,
+      44,
+      lines.cut,
+      () => on('cut'),
+      false,
+      undefined,
+      guard,
+    );
     this.top = bottom - 124 - 44;
     this.barY = bottom - 144; // 402×874: y 676–682
     this.bar = scene.add.graphics();

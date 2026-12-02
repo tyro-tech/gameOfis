@@ -1489,8 +1489,13 @@ try {
     r.seenProlog = JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenProlog;
     const G = g.scene.getScene('Game');
     G.runEvent({ t: G.t, do: 'murat', mid: 'murat', title: 'MURAT BEY ÇAY GETİRDİ', sub: '' });
+    // önce Murat görünür, sonra sahne (QA B4): yola çıktı, sahne henüz yok; ekrana girince açılır
+    r.muratFirst = !G.cutting && G.npcs.length === 1 && G.npcs[0].cue === true;
+    G.npcs[0].x = G.p.x + 60;
+    G.npcs[0].y = G.p.y;
+    for (let i = 0; i < 400 && !g.scene.isActive('Cut'); i++) await wait(50);
     await wait(150);
-    r.midCut = g.scene.isActive('Cut') && G.cutting;
+    r.midCut = r.muratFirst && g.scene.isActive('Cut') && G.cutting;
     const t0 = G.t;
     await wait(300);
     r.frozenDuringCut = G.t === t0;

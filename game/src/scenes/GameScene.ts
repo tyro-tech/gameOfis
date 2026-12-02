@@ -566,6 +566,8 @@ export class GameScene extends Phaser.Scene {
   picked: Record<string, number> = {};
   npcs: Npc[] = [];
   muratVisits = 0;
+  /** Murat Bey'in ara sahnesi bekliyor: Murat ekrana girince açılır (QA B4: sahne Murat görünmeden oynuyordu) */
+  private muratCue: { n: Npc; list: CutPanel[]; ev: DayEvent } | null = null;
   /** Bugünün twist etkisi (prototipte S.mod = SV.next): 'murat' çayı ikiye katlar vb. Twist üretimi dilim 6. */
   mod: string | null = null;
   /** bugünün sabah durumu (data/commute.json; etkileri recompute'ta ve puan toplamada) */
@@ -805,6 +807,7 @@ export class GameScene extends Phaser.Scene {
       picked: {},
       npcs: [],
       muratVisits: 0,
+      muratCue: null,
       mod: Save.data.next,
       morn: this.tut ? null : (Save.data.morn ?? null),
       mood: null,
@@ -1335,19 +1338,43 @@ export class GameScene extends Phaser.Scene {
     // haftaya / görülmüşlüğe göre sürüm (systems/cuts.ts midFor); headless testte görülme kaydedilmez
     const list = ev.mid ? midFor(ev.mid, !this.manual) : undefined;
     if (list && this.cutsOn()) {
-      this.cutting = true;
-      this.joy = null;
-      this.pendingCut = () => this.doEvent(ev);
-      this.scene.launch('Cut', {
-        list,
-        persona: this.persona,
-        last: 'Mesaiye dön',
-        onDone: () => this.finishCut(),
-      });
-      this.scene.bringToTop('Cut');
+      // Murat Bey önce görünür, sonra sahne (B4): yola çıkar, ekrana girince (cueMurat) sahne açılır; gelmiyorsa
+      // (Lafı kes'ten sonraki ziyaret) sahne eskisi gibi hemen
+      if (ev.do === 'murat') {
+        const n = spawnMurat(this);
+        if (n) {
+          n.cue = true;
+          this.muratCue = { n, list, ev };
+          return;
+        }
+      }
+      this.playCut(list, () => this.doEvent(ev, ev.do === 'murat'));
       return;
     }
     this.doEvent(ev);
+  }
+  private playCut(list: CutPanel[], after: () => void) {
+    this.cutting = true;
+    this.joy = null;
+    this.pendingCut = after;
+    this.scene.launch('Cut', {
+      list,
+      persona: this.persona,
+      last: 'Mesaiye dön',
+      onDone: () => this.finishCut(),
+    });
+    this.scene.bringToTop('Cut');
+  }
+  /** Bekleyen Murat sahnesi: Murat ekrana girdi (ya da vardı / gitti) → sahne; sonra olayın kalanı (banner, laf). */
+  private cueMurat() {
+    const q = this.muratCue;
+    // aynı adımda başka bir sahne açıldıysa (cutting) onun bitiş işini ezme: sonraki adımı bekle
+    if (!q || this.cutting || !(q.n.gone || q.n.st !== 'in' || this.onScreen(q.n, -8))) return;
+    this.muratCue = null;
+    this.playCut(q.list, () => {
+      q.n.cue = false;
+      this.doEvent(q.ev, true);
+    });
   }
   /**
    * Ara sahne bitti (ya da sahnesi çöktü, bekçi kaldırdı): kilidi ÖNCE kaldır, sonra olay eylemi. Eylem hata
@@ -1360,7 +1387,8 @@ export class GameScene extends Phaser.Scene {
     this.cutting = this.revealing;
     f();
   }
-  private doEvent(ev: DayEvent) {
+  /** `spawned`: Murat zaten yolda (ara sahneden önce doğdu), yalnız banner ve laf kalır. */
+  private doEvent(ev: DayEvent, spawned = false) {
     // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
     switch (ev.do) {
       case 'ring':
@@ -1393,7 +1421,7 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       case 'murat':
-        spawnMurat(this);
+        if (!spawned) spawnMurat(this);
         break;
       case 'boss':
         {
@@ -1901,6 +1929,7 @@ export class GameScene extends Phaser.Scene {
     this.updGems(dt);
     updatePicks(this, dt);
     updateNpcs(this, wdt);
+    this.cueMurat();
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
     for (const f of this.fx) f.t += dt;
     for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
@@ -1970,8 +1999,10 @@ export class GameScene extends Phaser.Scene {
         );
     }
     if (f2Lunch(this)) return; // Faz 2 Öğle Arası (R12): yalnız tam mesai + ekran dinleyicisi varken
-    // iki terfi ekranı arasında en az 3 sn oyun
-    if (this.pendingLv > 0 && !this.choosing && this.rt >= this.lvlReady) this.openLevelUp();
+    // iki terfi ekranı arasında en az 3 sn oyun; ara sahne ya da boss giriş kartı açıkken bekler, kapanınca açılır
+    // (B5: aynı adımda olay + terfi kartı Cut'ın arkasında açılıyordu; Öğle Arası ve ulti gibi kapılı)
+    if (this.pendingLv > 0 && !this.choosing && !this.cutting && !this.revealing && this.rt >= this.lvlReady)
+      this.openLevelUp();
   }
 
   /** `wdt` dünya adımı (sıradan düşman, temas hasarı), `bdt` boss adımı (Pınar ultisinde boss daha az yavaşlar). */

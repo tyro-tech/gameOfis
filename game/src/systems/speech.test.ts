@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QUIP } from '../data';
 import { Rng } from './rng';
-import { HERO_CAP, Speech } from './speech';
+import { HERO_CAP, INTRO_MAX, INTRO_MIN, Speech, introHoldMs, readTime } from './speech';
 import { lineId, recentOf, type Hist } from './gen';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -104,5 +104,20 @@ describe('kahraman replikleri: günler arası tazelik', () => {
     const H = recentOf(JSON.parse(JSON.stringify(hist)) as Hist, 'hero', 'pinar');
     expect(H[0]).toBe(lineId(said[said.length - 1]));
     expect(H.length).toBeLessThanOrEqual(HERO_CAP);
+  });
+});
+
+describe('boss giriş kartı süresi (QA B6)', () => {
+  it('replik + ipucu okuma normu kadar kalır (eskiden sabit 3,8 sn)', () => {
+    const line = 'Bu toplantı bir e-posta olabilirdi ama olmayacak.',
+      tip = 'Etrafına toplantı davetleri yağdırır. Uzak dur.';
+    const ms = introHoldMs(line, tip);
+    expect(ms).toBeGreaterThanOrEqual(Math.min(INTRO_MAX, (readTime(line) + readTime(tip)) * 1000));
+    expect(ms).toBeGreaterThan(3800);
+  });
+  it('sınırlar: boş metin en az eski süre, uzun metin giriş kartı bekçisinin (6 sn) altında', () => {
+    expect(introHoldMs('', '')).toBe(INTRO_MIN);
+    expect(introHoldMs('a '.repeat(40), 'b '.repeat(40))).toBe(INTRO_MAX);
+    expect(INTRO_MAX).toBeLessThan(6000);
   });
 });
