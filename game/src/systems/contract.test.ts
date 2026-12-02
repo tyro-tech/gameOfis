@@ -42,9 +42,9 @@ describe('R19 sözleşme verisi', () => {
     expect(contractFx('belirsiz')).toEqual(NO_CONTRACT);
     expect(contractFx('yok')).toEqual(NO_CONTRACT);
     expect(contractFx(undefined)).toEqual(NO_CONTRACT);
-    expect(contractFx('proje')).toMatchObject({ maxW: 1, wDmg: 1.6, pW: 1.5, pay: 1 });
+    expect(contractFx('proje')).toMatchObject({ maxW: 1, wDmg: 1.3, pW: 2.5, pay: 1 });
     expect(contractFx('yari')).toMatchObject({ hp: 0.7, xp: 1.35, pay: 0.85 });
-    expect(contractFx('danisman')).toMatchObject({ xpNeed: 1.5, picks: 2, pay: 0.6 });
+    expect(contractFx('danisman')).toMatchObject({ xpNeed: 3.5, picks: 2, pay: 0.6 });
     const bad: ContractData = {
       ...F3_CONTRACT,
       tune: { ...F3_CONTRACT.tune, proje: { wDmg: Number.NaN, picks: -2 } },
@@ -128,7 +128,7 @@ describe('R19 terfi kartı', () => {
       on = { ...off, contract: true };
     expect(f3Loadout(off, contractFx('proje'))).toEqual(f3Loadout(off));
     expect(f3Run(off, 'danisman')).toEqual({});
-    expect(f3Loadout(on, contractFx('proje'))).toMatchObject({ maxW: 1, pW: 1.5 });
+    expect(f3Loadout(on, contractFx('proje'))).toMatchObject({ maxW: 1, pW: 2.5 });
     expect(f3Loadout(on, contractFx('belirsiz'))).toEqual(f3Loadout(off));
     expect(f3Run(on, 'yari')).toEqual({ contract: 'yari' });
     expect(contractLoadout(NO_CONTRACT)).toEqual({});

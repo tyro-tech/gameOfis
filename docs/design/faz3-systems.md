@@ -100,9 +100,9 @@ Yeni `game/src/data/goals.json` (yalnız sayı; `t` Pınar'ın): `{ "approved": 
 | Kat. | Adet | id ve koşul (`scope`) | Açtığı |
 | --- | --- | --- | --- |
 | Persona | 6 | `u_<persona>`: `UNLOCK` koşulu aynen | o persona |
-| Takaslı | 5 | `t_mesai` 3 mesai kazan (toplam) · `t_kosu` bir mesaide 300 devir · `t_odak` lanetli mesai kazan · `t_multitask` bir mesaide 4 silah taşı · `t_acikkapi` departman kartı al | o takaslı pasif |
+| Takaslı | 5 | `t_mesai` 1 mesai kazan (toplam; F5b) · `t_kosu` bir mesaide 300 devir · `t_odak` lanetli mesai kazan · `t_multitask` bir mesaide 4 silah taşı · `t_acikkapi` departman kartı al | o takaslı pasif |
 | Tadil B | 11 | `m_<silah>`: o silahla toplam N devir; N = 1,5 × bot medyanı (silah başı devir/run), ölçülene kadar 250 | o silahın B dalı (A dalı açık) |
-| Özlük | 4 | `o_kapsam` 5 mesai bitir · `o_atla` bir mesaide 12 terfi · `o_zimmet` 3 mesai bitir · `o_esnek` Kıdem sv3 | Özlük kalemi |
+| Özlük | 4 | `o_kapsam` 3 mesai bitir · `o_atla` bir mesaide 8 terfi · `o_zimmet` 2 mesai bitir (F5b) · `o_esnek` Kıdem sv3 | Özlük kalemi |
 | Sözleşme | 3 | `s_proje` yalnız başlangıç silahıyla 12:00'ye ulaş · `s_yari` 5 kısa mesai kazan · `s_danisman` 4 farklı evrim keşfet | sözleşme tipi (R19) |
 | Mühür | 5 | `c_boss` 5 boss'u da yen · `c_seri` 5 gün üst üste kazan · `c_evo` 8 evrim keşfet · `c_final` final · `c_ot` Fazla Mesai'de sabahla | Sicil kapak mührü (kozmetik) |
 
@@ -310,6 +310,120 @@ Hedef bantlar (`overtime-mode.md` §9): medyan saat 21:00–22:30 → tutuyor (P
 **Yeni bulgu:** 16/128 koşu takılı (Mahmut 6, İbrahim 10): 2400 sn üst sınıra kadar ne ölüm ne 24:00. Düşük hasarlı
 persona + kaçan bot; boss ayaktayken saat XX:50'de durur, takviye yalnız horde süresine bağlı. Kök ölçülmedi (hangi
 saatte takıldığı), Engineer'a devir: takılı koşunun saati ve boss canı tanı satırı; gerekirse boss evresine de takviye.
+
+### F5b: R16, R19 ve boss ölüm süresi (2026-12-02, main `bf917d1`)
+
+Donmuş kopya `bf917d1` (detached worktree, kendi Vite portu), canlı bayraklar, `?f3=goals,contract` bot kendisi açar,
+rastgele seçen bot, K=2,5, N=16 × 4 ana persona = 64 koşu/satır (gürültü: tek satır ±12 puan, iki satır farkı ±16).
+Varyantlar ikinci bir kopyada yalnız veri JSON'u değiştirilerek koşuldu. Ölçüm, makinede başka bot koşusu yokken başladı
+(İbrahim'in R18 koşusu bitince). Not: `bf917d1`'de `balance.mjs` açılışta düşüyor (`const URL` küresel `URL`'yi
+gölgeliyor, `new URL('../src/data/goals.json')`); kopyada `globalThis.URL` ile düzeltilip koşuldu, Engineer'a devir.
+Komut: `OFIS_URL=… K=2.5 CONTRACT=<id> QUICK=0|1 P=<persona> N=16 node game/tools/balance.mjs` ·
+`GOALS=log|all P=<persona> N=16`.
+
+**R19 Sözleşme Tipi.** Güç = kazanma oranı (puan farkı, `belirsiz`e göre). Prim medyanı persona sırası Pınar/Mahmut/İbrahim/Serkan.
+
+| Tip (tune) | Kısa kazanma | Fark | Tam kazanma | Fark | Evrim gördü kısa/tam | Prim med kısa | Prim med tam |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `belirsiz` | %31 | | %12 | | %7 / %4 | 35·50·42·45 | 91·112·87·107 |
+| `proje` (eski: wDmg 1,6 pW 1,5) | %53 | **+22** | %25 | **+13** | %23 / %25 | 40·52·39·84 | 87·66·71·207 |
+| `proje` wDmg 1,3 pW 2,5 (**yeni**) | %35 | +4 | %15 | +3 | %4 / %6 | 31·50·52·41 | 89·63·68·97 |
+| `proje` wDmg 1,2 pW 3 | %32 | +1 | %10 | −2 | %4 / %3 | | |
+| `proje` wDmg 1,3 pW 2,5 xp 1,3 | %43 | +12 | %21 | +9 | %14 / %9 | | |
+| `yari` (değişmedi) | %28 | −3 | %10 | −2 | %18 / %12 | 31·43·32·45 | 75·89·69·99 |
+| `danisman` (eski: xpNeed 1,5) | %67 | **+36** | %59 | **+47** | %60 / %59 | 50·31·43·189 | 251·92·119·608 |
+| `danisman` xpNeed 2,0 | %59 | +28 | %48 | +36 | %45 / %32 | | |
+| `danisman` xpNeed 2,5 | %51 | +20 | %34 | +22 | %34 / %28 | | |
+| `danisman` xpNeed 3,0 | %39 | +8 | %29 | +17 | %25 / %15 | | |
+| `danisman` xpNeed 3,5 (**yeni**) | %39 | +8 | %21 | +9 | %17 / %12 | 24·31·22·42 | 60·58·61·73 |
+
+- **Danışman:** "her terfide 2 kart" ×1,5 XP ihtiyacıyla kartopu (devirme ×3, sv 33–37). xpNeed 3,5'te fark +8/+9:
+  iki satır gürültüsünün (±16) içinde ama ±5 hedefinin üstünde; 3,0 → 3,5 kısa mesaide değişmedi (doyum). Data ile
+  daha aşağı inmek kartı anlamsızlaştırır; N=32 tekrar önerilir. **Prim ×0,6 dükkânı öldürmüyor:** belirsize göre
+  kısa −%35, tam −%40; hafta primi azalır, sıfırlanmaz. K15 önerisi (×0,6) kalır.
+- **Proje Bazlı:** güç ±5 içinde tutan değerler evrimi öldürüyor (%4–6); eski değerde evrim %23–25 ama güç +22. Data
+  kolu (wDmg, pW, xp) ikisini birlikte tutamıyor: evrim için başlangıç silahı sv5 + eş pasif gerekiyor, `pW` bütün
+  pasiflere dağılıyor. **Kabul "evrim ≥ %40" veriyle tutmuyor → Engineer (kod):** Proje Bazlı'da başlangıç silahının
+  eş pasifi run başından teklif ağırlığı ×4 (E6'nın pasif tarafı; yeni anahtar `contract.json tune.proje.esW: 4`),
+  sonra yeniden ölçüm. O gelene kadar güç dengeli değer (wDmg 1,3, pW 2,5) yürürlükte.
+- **Yarı Zamanlı:** tutuyor (−3/−2), değişiklik yok.
+- Kullanım sayacı (`Stats.contract`, hiçbir tip > %50) botla ölçülmez; açıldıktan sonra cihaz verisiyle.
+
+**R16 Yıllık Hedefler.** `kw:<silah>` run başı medyanı (silahın kullanıldığı run'lar, `GOALS=log` + `GOALS=all`, n run):
+latte 210 (47) · faks 67 (48) · atas 87 (29) · excel 111 (39) · legacy ~120 (42) · kartvizit ~130 (42) · hallederiz 155 (32) ·
+kase ~320 (35) · lazer ~170 (15) · post ~690 (21) · cay ~16 (14) · kart ~7 (27) · postit ~4 (20). Tadil B eşiği N = 1,5 ×
+medyan (onluğa yuvarlı): **m_latte 320 · m_atas 130 · m_faks 100 · m_excel 170** (hepsi eskiden 250). R18 satırları
+eklenirken: legacy 180 · kartvizit 200 · hallederiz 230 · kase 480 · lazer 260 · post 1040; cay, kart, postit az devirir
+(run başı < 20): devir yerine başka sayaç gerekir (Engineer + Narrative; ör. isabet ya da sersemletme sayısı).
+
+Bitiş run'ı (`GOALS=log`, kariyer = persona, N=16 mesai; sıra İbrahim/Mahmut/Pınar/Serkan):
+
+| Hedef | Eski need | Eski bitiş | Yeni need | Yeni bitiş | Medyan |
+| --- | --- | --- | --- | --- | --- |
+| `t_mesai` (wins) | 3 | 12 · 9 · 11 · 3 | 1 | 8 · 2 · 7 · 1 (2. koşu: 2 · 8) | ~4,5 |
+| `t_kosu` (bestKills 300) | 300 | 1 · 3 · 1 · 1 | 300 | 1 · 4 · 1 · 1 | 1 |
+| `t_multitask` (maxW 4) | 4 | 2 · 3 · 2 · 1 | 4 | 2 · 4 · 2 · 1 | 2 |
+| `m_latte` | 250 | >16 · 7 · 2 · 10 | 320 | >16 · 7 · **3** · 10 | Pınar 3 |
+| `m_atas` | 250 | 8 · 14 · 3 · 2 | 130 | 2 · 2 · 2 · 2 | 2 |
+| `m_faks` | 250 | 15 · **3** · >16 · >16 | 100 | 14 · **3** · >16 · >16 | Mahmut 3 |
+| `m_excel` | 250 | 1 · 8 · 7 · 16 | 170 | 1 · 7 · 7 · 4 | 5,5 |
+| `o_zimmet` (runs) | 3 | 3 | 2 | 2 | 2 |
+| `o_kapsam` (runs) | 5 | 5 | 3 | 3 | 3 |
+| `o_atla` (bestPromo) | 12 | >16 · 8 · 3 · 1 | 8 | 4 · 2 · 2 · 1 | 2 |
+
+- **Kabul (persona ve Mühür hariç medyan ≤ 3):** tutuyor, iki istisnayla. (1) `t_mesai` bot sınırı: K=2,5 botunun
+  kazanma oranı %25–50, ilk kazanç 1–8. koşu; insan (ve K=1 bot, 31/32 kazanma) 1. koşuda bitirir. need 1'in altı yok.
+  (2) `m_*` silaha özgü: medyanı o silahı başlangıçta taşıyan persona belirler (Pınar latte 3, Mahmut faks 3); başka
+  persona o silahı nadiren seçer, bu kabulün konusu değil. `m_excel` başlangıç silahı değil, 1–7.
+- Botla ölçülemeyenler: `o_esnek` (Kıdem sv3 satın alma), `s_*` (önce Sözleşme Tipi kalemi alınmalı, `req`), Mühürler. Bot
+  dükkân kullanmıyor; cihaz ve Sicil verisiyle izlenir.
+- **Takaslı kilit (3 kilitli):** `mesai`, `kosu`, `multitask` **onaylanır.** Üçü de 1–4. koşuda açılıyor (kademeli
+  öğretim, takılma yok). Açık kalan `odak` ve `acikkapi` ilk takaslı tanışması için yeterli; `mesai` (can bedeli) yeni
+  oyuncuya geç gelmesi doğru olan kart. Değiştirmek `t_odak`/`t_acikkapi` metni ister, kazancı yok.
+- Metin: `t_mesai.t` "{n} kez 18:00'e ulaş" n=1'de "1 kez 18:00'e ulaş" okunuyor → Narrative'e (n=1 biçimi).
+
+**Boss ölüm süresi (Cenk: "güzel terfi alınca boss 2–3 saniyede ölüyor").** `bossLog` (doğuştan devrilişe sn, intro
+slow-mo dahil) + ölüm anındaki sv; kopyaya ölçüm kancaları (`DAY`, `DMGX`, `GATE`, commit edilmedi). Bot boss'tan
+kaçmaz (`FIGHT=1`), K=1. `DMGX=2` güçlü oyuncu vekili (rastgele seçen bot insanın kart seçimini yapamıyor; hasar ×2
+ile sv 20–45'e çıkıyor, Cenk'in anlattığı kurgu). Kısa mesai, N=8 × 4 persona.
+
+Önce (gün ve sv kırılımı, `DMGX=1`, 434 boss): gün etkisi zayıf, hafta çarpanıyla uzar (Pzt h1 med 28 sn → Cum h3
+103 sn; en kısa 4,3–7,4); boss sırası: Son Dakika Müdürü en kısa (med 19, en kısa 4,3). Asıl belirleyici sv:
+
+| Satır (kısa) | sv 0–9 | sv 10–19 | sv 20–29 | sv 30+ | En kısa | ≤ 5 sn |
+| --- | --- | --- | --- | --- | --- | --- |
+| Önce, `DMGX=2` | 29,5 | 25,9 | **7,7** | **5,7** | **2,2** | 14/210 |
+| Sonra (giriş kalkanı 6 sn · %50 · ×0,1) | 29,5 | 27,5 | 7,1 | 6,4 | **5,6** | 0/210 |
+| Önce, `DMGX=1` | 87,8 | 37,6 | 8,5 | | 4,8 | 1/74 |
+| Sonra, `DMGX=1` | 26,3 | 36,5 | 26,2 (n=6) | | 7,0 | 0/58 |
+
+| Satır | Pzt h1 med / en kısa | Cum h3 med / en kısa | Kazanma Pzt / Cum h3 |
+| --- | --- | --- | --- |
+| `DMGX=2` önce | 12,9 / 2,2 | 24,5 / 2,7 | 32/32 · 29/32 |
+| `DMGX=2` sonra | 12,8 / 5,6 | 26,8 / 5,9 | 32/32 · 30/32 |
+| `DMGX=1` önce | 28,4 / 4,8 | (h3: 102,5 / 7,4) | 31/32 · 26/32 |
+| `DMGX=1` sonra | 29,9 / 7,0 | | 31/32 |
+
+Seçenekler (aynı bot, aynı tohumlar):
+- **Canı giriş DPS'ine bağlamak:** reddedildi. Gizli lastik bant: güçlenen oyuncu boss'ta güçlendiğini hissetmez
+  (güçlenme hissini öldürür), DPS ölçeri gerekir (AoE silahı tek hedef DPS'ini şişirir), yanlış ölçüm haksız hisseder.
+- **Gün/hafta çarpanı:** yetmez. Sorun run içi güç (sv), gün değil: Cum h3'te bile güçlü kurgu 2,7 sn kesiyor; çarpanı
+  büyütmek zayıf oyuncunun 100+ sn boss'unu uzatır. Hafta çarpanı (`weekScale.boss`) olduğu gibi kalır.
+- **Yumuşak hasar tavanı (kova, `SOFT`):** denendi. Pencere 1 sn: zayıf oyuncu da cezalanıyor (patlamalı silah; med
+  28 → 48 sn). Pencere 3 sn: zayıfa dokunmuyor ama güçlüde en kısa 2,2'de kalıyor (canın %37–50'si serbest).
+- **Giriş kalkanı (önerilen):** boss doğduktan sonraki ilk **6 sn** canının **%50**'sinden fazlasını kaybetmez; eşiğin
+  altına inen hasar **×0,1**. 6 sn'den sonra normal. Güçlü oyuncu yine hızlı (sv 20+ med 6–7 sn, zayıfın 4 katı hızlı),
+  ama 2–3 sn yok (en kısa 5,6). Zayıf oyuncu eşiğe 6 sn'de ulaşamadığı için etkilenmez (med 28,4 → 29,9, gürültü). Kazanma
+  değişmedi; kayıt ve prim etkilenmez. %50/×0,35 ve 5 sn/%50/×0,25 denendi: güçlüde 1,4–3,0 sn kaçağı kalıyor.
+
+**Engineer kabulü (giriş kalkanı, kod):** (1) Yeni veri anahtarı (ör. `bossc.json` yanında ayrı `bossgate.json`:
+`{ "t": 6, "keep": 0.5, "k": 0.1 }`; sayılar benim). (2) `GameScene.hit` ve `ultiHit`'te, `e.boss && !e.seg` ve
+`rt − born < t` iken: eşik `maxhp × keep`'in altına inen kısım × k; ölüm kontrolü düzeltilmiş can üstünden. Segmentler
+(`kseg`) ve Herkes Davetli kopyaları hariç; Fazla Mesai boss'ları dahil (aynı kural). (3) Görünürlük: kalkan süresince
+zemin halkası "giriş" görünümünde (ör. kesik çizgi ya da nabız), eşikte kırpılan sayı gri; yeni metin gerekirse
+Narrative. (4) Birim test: saf fonksiyon (`gateDmg(hp, maxhp, dmg, age, cfg)`), 6 sn içinde tek vuruşla ölüm yok,
+6 sn sonra davranış aynı. (5) Bot: `DMGX=2 FIGHT=1 K=1` N=8 × 4 kısa, Pzt ve Cum h3: boss en kısa ≥ 5 sn, ≤ 5 sn'lik
+ölüm 0; `DMGX=1` medyan değişimi ≤ %10. Oyuncu kuralı boss halkasından öğrenir; Cenk'e telefonda his kontrolü.
 
 ## 9. Engineer kabul ölçütleri ve bot kipleri (özet)
 

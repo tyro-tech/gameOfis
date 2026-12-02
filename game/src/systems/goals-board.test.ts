@@ -326,13 +326,13 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     syncGoals(sv, CTX);
     sv.runs = 1;
     const rg = newRunGoals({ latte: 1 });
-    for (let i = 0; i < 200; i++) goalKill(rg, 'latte');
+    for (let i = 0; i < 280; i++) goalKill(rg, 'latte');
     for (let i = 0; i < 60; i++) goalKill(rg, 'venti');
     goalKill(rg, undefined);
     goalPick(rg, { latte: 2 }, 100);
     expect(rg.w2At).toBeNull();
     const fresh = addRunGoals(sv, rg, { t: 900, w: { latte: 5 } }, CTX);
-    expect(goalsOf(sv)!.c['kw:latte']).toBe(260);
+    expect(goalsOf(sv)!.c['kw:latte']).toBe(340);
     expect(fresh).toContain('m_latte');
     expect(goalsOf(sv)!.c.soloNoon).toBe(1);
     // ikinci silah 12:00'den önce: soloNoon yazılmaz
@@ -355,7 +355,7 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     const sv = base({ runs: 2, wins: 2, bestKills: 150 });
     sv.goals = { v: F3_GOALS.v, c: {}, done: [], seen: [] };
     const n = nextGoals(sv, CTX, 3);
-    expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 't_kosu']);
+    expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 'o_kapsam']);
     const all = nextGoals(sv, CTX, 99).map((v) => v.def.id);
     expect(all.some((id) => id.startsWith('s_'))).toBe(false);
     expect(all).not.toContain('c_ot');
@@ -369,7 +369,7 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     expect(nextGoals(sv, { contract: true }, 99).some((v) => v.def.id === 's_yari')).toBe(true);
     // tutanak hedefi: madde açıkken yıllık hedef
     const g = nextGoal(sv, { persona: 'pinar', w: { latte: 1 }, pas: {}, kills: 10 }, CTX);
-    expect(g).toMatchObject({ kind: 'goal', have: 2, need: 3 });
+    expect(g).toMatchObject({ kind: 'goal', have: 1, need: 1 });
     expect(nextGoal(sv, { persona: 'pinar', w: { latte: 1 }, pas: {}, kills: 10 }).kind).not.toBe('goal');
   });
 });

@@ -2,7 +2,7 @@
 title: Fazla Mesai — ayrı mod (saat = horde + boss)
 owner: game-designer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Fazla Mesai
@@ -33,6 +33,7 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 - **Q1:** kısa (5 dk tempo) 110, tam (10 dk tempo) 180 `[ölç]`. Hedef: bir saat (horde + boss + nefes) kısa tempoda 1:20–2:00, tamda 2:00–3:00 gerçek süre. 6 saat ≈ 10 dk (kısa) / 15 dk (tam).
 - **Bitiş:** 24:00 (final boss ölür → "Gece yarısı" zaferi) ya da ölüm ya da nefeste "Eve git" (§4). Sonsuz devam (24:00 sonrası "Sabahlama") ilk sürümde yok; 24:00'e ulaşma oranı bot ve cihazda %15'i geçerse açılır (P3).
 - **Kaçarak oyalanma önlemi (süre bağımsız ama sonsuz kiting yok):** horde 90 sn (kısa) / 150 sn (tam) içinde bitmediyse her 20 sn bir "Mesai uzadı" takviyesi: 1 güçlü düşman + 6 normal, iş yüküne sayılır. Yani yavaş oynayan cezalanmaz, kaçan oynayan zorlanır.
+- **Boss evresi kuralı (`overtime.json` `tune.bossRush`, 2026-12-02):** boss ayaktayken saat XX:50'de durur; boss evresi 60 sn (kısa) / 90 sn (tam) sürdüyse her 20 sn'de boss hızlanır: hız × 1,25 (`mul` 0,25, birikir), tavan oyuncu hızı × 1,25 (`over`). Boss kaçan oyuncuya sonunda yetişir: ya yenersin ya ölürsün, saat sonsuza dek durmaz. 09:00 (Sabahla) finali hariç. Doğuş takviyesi yok (FPS); yalnız hız. Ölçüm: takılı koşu 16/128 → 0/128; hızlanma yalnız düşük hasarlı personada tetiklenir (koşu başına İbrahim 4,7, Mahmut 3,0, Pınar ve Serkan 0). `mul` 0,15 denendi: takılı koşu geri geldi (3/128); `over` 1,10 sonucu değiştirmedi. Değerler kalır.
 - **Doğuş:** iş yükü canlı düşmanla değil bütçeyle akar: kalan bütçe > 0 iken canlı sayı tavanın altındaysa spawner doldurur. Bütçe biter, canlı ≤ 8 kalırsa kalanlar boss'la birlikte kalır, boss girer.
 
 ## 2. Horde içeriği ve tırmanış
@@ -118,6 +119,27 @@ Komut önerisi (Engineer ekler): `MODE=overtime ENTRY=title|stay P=<persona> N=3
 - Persona yayılımı: en iyi ve en kötü persona medyanı arasında ≤ 1,5 saat.
 
 Ölçüm donmuş kopyada yapılır (başka rolün yarım işinden etkilenmesin: `git worktree add $TMPDIR/ot <sha>`). Sonuç GDD "Güç dengesi" bölümüne yazılır.
+
+**Yeni taban (2026-12-02, main `bf917d1`, `bossRush` ile).** Donmuş kopya, `MODE=overtime ENTRY=title`, kısa tempo, K=2,5,
+N=32 × 4 ana persona. Komut: `OFIS_URL=… MODE=overtime ENTRY=title P=<persona> N=32 node game/tools/balance.mjs`.
+
+| Persona | Saat med (p25/p75) | 24:00 | Takılı | Boss hızlanma/koşu | Takviye/koşu |
+| --- | --- | --- | --- | --- | --- |
+| Pınar | 21:50 (20:00/22:00) | 4/32 | 0 | 0,0 | 2,0 |
+| Mahmut | 22:00 (20:48/24:00) | 9/32 | 0 | 3,0 | 4,8 |
+| İbrahim | 23:50 (19:50/24:00) | 11/32 | 0 | 4,7 | 6,2 |
+| Serkan | 20:50 (19:50/23:50) | 5/32 | 0 | 0,0 | 0,8 |
+
+Ölüm saati (113 ölüm): s2 %37 · s3 %11 · s4 %22 · s6 %29 (s1 ve s5'te ölüm yok). Saat süresi med (sn): Pınar 114 · 82 ·
+64 · 53 · 51 · 54; İbrahim s1 172 (kaçan bot, takviye). Boss TTK med: s1 17–41 → s6 10–15 sn.
+
+- Bantlar: medyan saat 21:00–22:30 → Pınar ve Mahmut içinde, Serkan 10 dk altında, İbrahim üstünde. Tek saatin ölüm payı
+  ≤ %40 → toplamda tutuyor (s2 %37); persona içinde İbrahim s6 %52, Serkan s2 %43. Persona yayılımı ≤ 1,5 saat → **tutmuyor**
+  (İbrahim 23:50 − Serkan 20:50 = 3:00). İbrahim'in dağılımı iki tepeli: p25 diğerleriyle aynı (19:50), s2'yi geçen
+  İbrahim s3–s5'te neredeyse ölmüyor (2+1 ölüm) ve 24:00'e gidiyor. Kök `bossRush` değil: `over` 1,10 ve `mul` 0,15
+  İbrahim medyanını değiştirmedi (23:50 / 23:49). Aday kök: Legacy izinin kovalayan boss'a çok işlemesi (s3–s5 boss'ları
+  kaçan İbrahim'in arkasından iz üstünde yürüyor). Ayrı iş: Engineer tanı (saat başı boss hasarının silah kırılımı),
+  sonra veri (fazla mesaide iz hasarı çarpanı ya da s2 `can` boss'u Serkan için). Takılı koşu kapandı, mod oynanır.
 
 ## 10. Kabul ölçütleri (Engineer)
 
