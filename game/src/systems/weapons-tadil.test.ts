@@ -75,9 +75,9 @@ const ang = (sh: Record<string, unknown>) => Math.atan2(sh.vy as number, sh.vx a
 describe('R18 Tadil verisi (wd.json)', () => {
   it('Kartvizit ve Legacy dalları tasarım tablosundaki fx ile; evrimler dal taşımaz (temelden okur)', () => {
     expect(WD.kartvizit.mods?.a.fx).toEqual({ aim: true, pierceAdd: 1 });
-    expect(WD.kartvizit.mods?.b.fx).toEqual({ nMul: 2, dmgMul: 0.6, cdMul: 1.1 });
-    expect(WD.legacy.mods?.a.fx).toEqual({ lifeMul: 2, rMul: 0.8, dmgMul: 0.8 });
-    expect(WD.legacy.mods?.b.fx).toEqual({ burst: 2, rMul: 1.3, dmgMul: 2.2 });
+    expect(WD.kartvizit.mods?.b.fx).toEqual({ nMul: 2, dmgMul: 0.9 });
+    expect(WD.legacy.mods?.a.fx).toEqual({ lifeMul: 1.8, rMul: 0.8, dmgMul: 0.7 });
+    expect(WD.legacy.mods?.b.fx).toEqual({ burst: 1.2, rMul: 2.8, dmgMul: 3 });
     expect(WD.altinkv.mods).toBeUndefined();
     expect(WD.monolit.mods).toBeUndefined();
     const s = scene([], { kartvizit: 'b', legacy: 'a' });
@@ -151,16 +151,19 @@ describe('Kartvizit Tadil', () => {
     expect(s.shots).toHaveLength(0);
     expect(s.wt.kartvizit).toBeCloseTo(0.12);
   });
-  it('B Toplu Dağıtım: kart sayısı ×2, hasar ×0,6, bekleme ×1,1; Altın Kartvizit de dalı taşır', () => {
-    const s = scene([mk(30, 0)], { kartvizit: 'b' });
+  it('B Toplu Dağıtım: kart sayısı × nMul, hasar × dmgMul, bekleme × cdMul; Altın Kartvizit de dalı taşır', () => {
+    const B = W.mods!.b.fx,
+      s = scene([mk(30, 0)], { kartvizit: 'b' });
+    expect(B.nMul).toBeGreaterThan(1);
+    expect(B.dmgMul).toBeLessThan(1); // kart başına zayıf
     fire(s, 'kartvizit', 2);
-    expect(s.shots).toHaveLength(num(W.n, 2) * 2);
-    expect(s.shots[0].dmg).toBeCloseTo(num(W.dmg, 2) * 0.6);
+    expect(s.shots).toHaveLength(Math.round(num(W.n, 2) * B.nMul!));
+    expect(s.shots[0].dmg).toBeCloseTo(num(W.dmg, 2) * B.dmgMul!);
     expect(s.shots[0].pierce).toBe(num(W.pierce, 2));
-    expect(s.wt.kartvizit).toBeCloseTo(num(W.cd, 2) * 1.1);
+    expect(s.wt.kartvizit).toBeCloseTo(num(W.cd, 2) * (B.cdMul ?? 1));
     const g = scene([mk(30, 0)], { kartvizit: 'b' });
     fire(g, 'altinkv', 0);
-    expect(g.shots).toHaveLength(num(WD.altinkv.n, 0) * 2);
+    expect(g.shots).toHaveLength(Math.round(num(WD.altinkv.n, 0) * B.nMul!));
     expect(g.shots.every((sh) => sh.boom === true)).toBe(true);
   });
   it('hiç düşman yokken dalsız ve B rastgele yöne atar (bugünkü gibi), çökmez', () => {
@@ -174,7 +177,9 @@ describe('Kartvizit Tadil', () => {
 });
 
 describe('Legacy Tadil', () => {
-  const W = WD.legacy;
+  const W = WD.legacy,
+    A = W.mods!.a.fx,
+    B = W.mods!.b.fx;
   it('dalsız: bugünkü gibi iz (r, ömür, hasar veriden)', () => {
     const s = scene();
     fire(s, 'legacy', 2);
@@ -187,32 +192,33 @@ describe('Legacy Tadil', () => {
     });
     expect(s.wt.legacy).toBeCloseTo(num(W.cd, 2));
   });
-  it('A Teknik Borç: iz 2× yaşar, yarıçap ×0,8, hasar ×0,8; Monolit de dalı taşır', () => {
+  it('A Teknik Borç: iz × lifeMul yaşar (> 1), yarıçap × rMul, hasar × dmgMul; Monolit de dalı taşır', () => {
+    expect(A.lifeMul).toBeGreaterThan(1);
     const s = scene([], { legacy: 'a' });
     fire(s, 'legacy', 4);
     expect(s.puddles).toHaveLength(num(W.n, 4));
     for (const q of s.puddles) {
-      expect(q.life).toBeCloseTo(num(W.life, 4) * 2);
-      expect(q.R).toBeCloseTo(num(W.r, 4) * 0.8);
-      expect(q.dmg).toBeCloseTo(num(W.dmg, 4) * 0.8);
+      expect(q.life).toBeCloseTo(num(W.life, 4) * A.lifeMul!);
+      expect(q.R).toBeCloseTo(num(W.r, 4) * A.rMul!);
+      expect(q.dmg).toBeCloseTo(num(W.dmg, 4) * A.dmgMul!);
     }
     expect(s.wt.legacy).toBeCloseTo(num(W.cd, 4));
     const m = scene([], { legacy: 'a' });
     fire(m, 'monolit', 0);
     expect(m.puddles).toHaveLength(num(WD.monolit.n, 0));
-    expect(m.puddles[0].life).toBeCloseTo(num(WD.monolit.life, 0) * 2);
+    expect(m.puddles[0].life).toBeCloseTo(num(WD.monolit.life, 0) * A.lifeMul!);
   });
-  it('B Hotfix: iz yok; ayak dibinde tek patlama (r ×1,3, hasar ×2,2), 2 sn × cdMul bekler', () => {
-    const R = num(W.r, 1) * 1.3,
+  it('B Hotfix: iz yok; ayak dibinde tek patlama (r × rMul, hasar × dmgMul), burst sn × cdMul bekler', () => {
+    const R = num(W.r, 1) * B.rMul!,
       inR = mk(R - 2, 0),
       out = mk(R + 30, 0),
       s = scene([inR, out], { legacy: 'b' });
     s.p.cdMul = 0.92;
     fire(s, 'legacy', 1);
     expect(s.puddles).toHaveLength(0);
-    expect(s.hits).toEqual([{ e: inR, dmg: expect.closeTo(num(W.dmg, 1) * 2.2, 6), w: 'legacy' }]);
+    expect(s.hits).toEqual([{ e: inR, dmg: expect.closeTo(num(W.dmg, 1) * B.dmgMul!, 6), w: 'legacy' }]);
     expect(s.fx).toEqual([expect.objectContaining({ k: 'ring', R: expect.closeTo(R, 6) })]);
-    expect(s.wt.legacy).toBeCloseTo(2 * 0.92);
+    expect(s.wt.legacy).toBeCloseTo(B.burst! * 0.92);
     // bekleme bitmeden ikinci patlama yok
     fire(s, 'legacy', 1);
     expect(s.hits).toHaveLength(1);
@@ -223,14 +229,17 @@ describe('Legacy Tadil', () => {
       s = scene([dead, live], { legacy: 'b' });
     fire(s, 'monolit', 0);
     expect(s.hits.map((h) => h.e)).toEqual([live]);
-    expect(s.hits[0]).toMatchObject({ dmg: expect.closeTo(num(WD.monolit.dmg, 0) * 2.2, 6), w: 'monolit' });
+    expect(s.hits[0]).toMatchObject({
+      dmg: expect.closeTo(num(WD.monolit.dmg, 0) * B.dmgMul!, 6),
+      w: 'monolit',
+    });
     expect(s.puddles).toHaveLength(0);
   });
   it('B: çevrede kimse yokken çökmez, yine bekler', () => {
     const s = scene([], { legacy: 'b' });
     expect(() => fire(s, 'legacy', 0)).not.toThrow();
     expect(s.hits).toHaveLength(0);
-    expect(s.wt.legacy).toBeCloseTo(2);
+    expect(s.wt.legacy).toBeCloseTo(B.burst!);
   });
 });
 

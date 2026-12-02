@@ -92,20 +92,20 @@
     "mods": {
       "a": {
         "name": "Teknik Borç",
-        "desc": "İz iki kat yaşar, birikir.",
+        "desc": "İz uzun yaşar, birikir.",
         "fx": {
-          "lifeMul": 2,
+          "lifeMul": 1.8,
           "rMul": 0.8,
-          "dmgMul": 0.8
+          "dmgMul": 0.7
         }
       },
       "b": {
         "name": "Hotfix",
-        "desc": "İz yok: 2 sn'de bir ayak dibinde patlar.",
+        "desc": "İz yok: ayak dibinde geniş patlama.",
         "fx": {
-          "burst": 2,
-          "rMul": 1.3,
-          "dmgMul": 2.2
+          "burst": 1.2,
+          "rMul": 2.8,
+          "dmgMul": 3
         }
       }
     }
@@ -255,8 +255,7 @@
         "desc": "İki kat kart, her biri zayıf.",
         "fx": {
           "nMul": 2,
-          "dmgMul": 0.6,
-          "cdMul": 1.1
+          "dmgMul": 0.9
         }
       }
     }

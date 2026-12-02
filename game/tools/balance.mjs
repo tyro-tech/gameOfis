@@ -29,11 +29,15 @@
 // F3=<madde>[,<madde>]: onaysız Faz 3 maddesini yerel kancayla açar (`?f3=…`, ör. F3=tadil: R18 izin listesi).
 // START=<silah>: personanın başlangıç silahı yerine bu silah (ikinci başlangıç silahı, ör. Hallederiz, kalır); Tadil
 // dal ölçümü (`START=kartvizit PICK=modA`). Çıktı: o silahın (+ evriminin) run başı hasarı medyanı ve Tadil satırı.
-import { readFileSync } from 'node:fs';
+// MODFX='{"kartvizit":{"b":{"nMul":2}}}': Tadil dal fx'ini kayıt etmeden dene (Vite geliştirme sunucusu; wd.json'u ezer).
+// KILL0=<sayı>: güç puanının kill terimi için taban (aynı START, PICK'siz satırın kill ortalaması). DUMP=<dosya>: koşular.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
 const SEEDS = +(process.env.N || 8);
+/** ilk tohum (S0=33 N=64: 33–96; aynı satırı büyütmek için) */
+const S0 = +(process.env.S0 || 1);
 const STRESS = (process.env.K || '1,2.5').split(',').map(Number);
 const FIGHT = !!process.env.FIGHT;
 const OVR = process.env.OVR ? JSON.parse(process.env.OVR) : null; // persona istatistik denemesi
@@ -52,10 +56,11 @@ const GRADE = process.env.GRADE !== undefined ? +process.env.GRADE : null,
   FAZ3 = GRADE !== null || ZIMMET !== null || TWIN !== null;
 /** başlangıç silahının eş pasifi (evos.json; ZIMMET=es) */
 const ES = { pinar: 'espresso', mahmut: 'monitor', ibo: 'tepsi', serkan: 'ayakkabi' };
+const MODFX = process.env.MODFX ? JSON.parse(process.env.MODFX) : null;
 const F3 = process.env.F3 || null,
   START = process.env.START || null;
 /** START silahı ve evrim(ler)i (wd.json `base`): silah hasarı toplamı */
-const WDJ = JSON.parse(readFileSync(new URL('../src/data/wd.json', import.meta.url), 'utf8'));
+const WDJ = JSON.parse(readFileSync(new globalThis.URL('../src/data/wd.json', import.meta.url), 'utf8'));
 if (START && !WDJ[START]) throw new Error(`START: bilinmeyen silah ${START}`);
 const START_IDS = START ? [START, ...Object.keys(WDJ).filter((id) => WDJ[id].base === START)] : [];
 const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
@@ -82,7 +87,7 @@ await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { t
 const res = [];
 for (const K of STRESS)
   for (const persona of PERSONAS)
-    for (let seed = 1; seed <= SEEDS; seed++) {
+    for (let seed = S0; seed < S0 + SEEDS; seed++) {
       // Faz 3 kaydı: final görülmüş (Not açık), Zimmet / ikiz
       const zid = ZIMMET === 'es' ? ES[persona] : ZIMMET && ZIMMET !== '0' ? ZIMMET : null;
       const f3 = FAZ3
@@ -143,6 +148,13 @@ for (const K of STRESS)
         [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null],
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+      // MODFX: dal fx denemesi (aynı modül örneği: oyun aynı wd.json nesnesini okur)
+      if (MODFX)
+        await pg.evaluate(async (M) => {
+          const { WD } = await import('/src/data/index.ts');
+          for (const [id, brs] of Object.entries(M))
+            for (const [br, fx] of Object.entries(brs)) WD[id].mods[br].fx = fx;
+        }, MODFX);
       // etiket kaynağı (KAPSAM botu): Vite geliştirme sunucusundan modül
       if (KAPSAM)
         await pg.evaluate(async () => (window.__tagsOf ??= (await import('/src/systems/tags.ts')).tagsOf));
@@ -151,6 +163,7 @@ for (const K of STRESS)
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
+          const st = { lv: 1, evo: false, br: null };
           // START: başlangıç silahı zorla (ilk adımdan önce; ikinci başlangıç silahı kalır)
           if (START) {
             const s0 = window.__ofisData.PERSONA[persona].start;
@@ -303,6 +316,12 @@ for (const K of STRESS)
               cards[key(o)][1]++;
               picks++;
               G.choose(o);
+              // START: sv ve Tadil dalı seçim anında (mesai sonunda sahne alanları sıfırlanabilir)
+              if (START) {
+                st.lv = Math.max(st.lv, ...START_IDS.map((id) => G.w[id] ?? 0));
+                st.evo ||= START_IDS.slice(1).some((id) => G.w[id]);
+                st.br ??= G.f2?.mod?.[START] ?? null;
+              }
               continue;
             }
             // kaçış: 110 px içindeki düşmanlardan itme, yoksa en yakın puana git, hafif merkeze dönüş
@@ -417,9 +436,7 @@ for (const K of STRESS)
             start: START
               ? {
                   dmg: Math.round(START_IDS.reduce((a, id) => a + (G.stats[id] ?? 0), 0)),
-                  br: G.f2?.mod?.[START] ?? null,
-                  lv: Math.max(0, ...START_IDS.map((id) => G.w[id] ?? 0)),
-                  evo: START_IDS.slice(1).some((id) => G.w[id]),
+                  ...st,
                 }
               : null,
           };
@@ -442,8 +459,11 @@ for (const K of STRESS)
         ],
       );
       res.push({ K, persona, seed, ...r });
+      if (process.env.DUMP) writeFileSync(process.env.DUMP, JSON.stringify(res)); // yarıda kesilirse de kalsın
     }
 await b.close();
+// DUMP=<dosya>: koşu başı sonuçlar (eşli karşılaştırma: aynı tohum, farklı PICK)
+if (process.env.DUMP) writeFileSync(process.env.DUMP, JSON.stringify(res));
 if (OTM) {
   // Fazla Mesai raporu (§9 hedef bantları)
   const hh = (m) =>
