@@ -52,6 +52,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
 | [roadmap.md](production/roadmap.md) | Seviye atlatan işler: 28 iş, 4 faz, Cenk kararları (iki Ar-Ge/grafik raporundan) | producer | draft |
+| [2026-12-02-core-loop-plan.md](production/2026-12-02-core-loop-plan.md) | Çekirdek döngü ve his revizyonu: 8 madde, kök nedenler, fazlı plan | producer | draft |
 | [2026-12-02-faz3-plan.md](production/2026-12-02-faz3-plan.md) | Faz 3 kalan iş planı: 5N1K, sıra, dosya sınırları, Cenk kararları K14–K17 | producer | approved |
 | [store-plan-tr.md](production/store-plan-tr.md) | Türkiye App Store + Google Play konumlandırma ve mağaza planı (metin approvals'ta) | marketing-lead | draft |
 | [decision-guide.md](production/decision-guide.md) | Cenk için karar rehberi: hesap türü, vergi (20/B), gelir modeli, marka, oyun kararları önerileri | producer | draft |
