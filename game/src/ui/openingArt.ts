@@ -333,57 +333,94 @@ function seatedPinar() {
     y0 = 64,
     y1 = 77,
     seam = (y: number) => Math.round(AX - 0.5 + (SH * (y - y0)) / (y1 - y0));
+  for (const [i, cx] of [22 + SH, 2 * AX - 22 + SH].entries()) {
+    const k = Math.round(cx);
+    const leg = b.region(JEANS, { flat: true });
+    const hw = (y: number) => {
+      if (y < 81) return 5.2 - (y - 76) * 0.22; // diz altı: uyluk genişliğinden baldıra
+      const t = (y - 81) / 20;
+      return 4.1 + 0.4 * Math.sin(Math.min(1, t * 2.2) * Math.PI) - 0.6 * t;
+    };
+    b.shape(leg, (x, y) => y >= 76 && y <= 101 && Math.abs(x - cx) <= hw(y));
+    const L = (y: number) => Math.round(cx - hw(y + 0.5) + 0.5),
+      R = (y: number) => Math.round(cx + hw(y + 0.5) - 0.5);
+    for (let y = 79; y < 101; y++) {
+      b.dot(L(y), y, JEANS[3]);
+      b.dot(R(y), y, JEANS[1]);
+    }
+    // dizin altında bir iki piksellik kumaş kırışığı
+    b.dots(JEANS[1], [
+      [k, 81],
+      [k + 1, 81],
+      [k - 1, 83],
+    ]);
+    // bot: tek parça; konç bileğe doğru hafif daralır, ayak öne ve dizlerin dönüklüğüyle sağa açılır (sağ ayak
+    // biraz daha). İnce kürk şerit, bilekte hafif kıvrım, burunda ışık, açık renk taban zemine oturur.
+    const toe = 0.6 + i * 0.8;
+    const bl = (y: number) =>
+        y < 108 ? cx - 4.1 + (y - 100) * 0.05 : cx - 3.7 - 0.9 * Math.min(1, (y - 108) / 5),
+      br = (y: number) =>
+        y < 108 ? cx + 4.1 - (y - 100) * 0.05 : cx + 3.7 + (1.1 + toe) * Math.min(1, (y - 108) / 5);
+    const boot = b.region(BOOT);
+    b.shape(boot, (x, y) => {
+      if (y < 100 || y > 116.5) return false;
+      const cut = y > 115.4 ? 0.8 : 0;
+      return x >= bl(y) + cut && x <= br(y) - cut;
+    });
+    const fur = b.region(FUR, { soft: true });
+    b.shape(fur, (x, y) => y >= 99 && y < 101 && Math.abs(x - cx) <= 4.6);
+    b.dots(FUR[1], [
+      [k - 3, 101],
+      [k + 1, 101],
+    ]); // kürkün tüylü alt kenarı
+    b.dots(BOOT[1], [
+      [k - 1, 109],
+      [k, 109],
+    ]); // bilek kıvrımı
+    b.dots(BOOT[3], [
+      [k - 2, 112],
+      [k - 1, 112],
+      [k, 112],
+      [k - 2, 113],
+    ]); // burun ışığı
+    const sl = Math.round(bl(116) + 0.8 + 0.5),
+      sr = Math.round(br(116) - 0.8 - 0.5);
+    for (let x = sl; x <= sr; x++) b.dot(x, 116, '#c9b08a');
+    b.line('#2a1810', sl, 117, sr, 117);
+  }
   for (const [a, bb, a2, b2] of [
     [17, AX, 15.9 + SH, AX + SH],
     [AX, 2 * AX - 17, AX + SH, 2 * AX - 15.9 + SH],
   ]) {
-    const thigh = b.region(LAP, { flat: true });
+    const thigh = b.region(LAP, { flat: true, soft: true });
     b.poly(thigh, [
       [a, y0],
       [bb, y0],
       [b2, y1],
       [a2, y1],
     ]);
+    // dizin önü uyluğun devamı: aynı kumaş, alt kenarı hafif yuvarlak (ayrı top değil)
+    b.ellipse(thigh, (a2 + b2) / 2, 76.6, (b2 - a2) / 2 - 0.3, 2.4);
   }
   for (let x = 18; x < 38; x++) b.dot(x, y0, LAP[1]); // kalça kıvrımı: ceketin gölgesinde
   for (let y = y0 + 1; y < y1; y++) b.dot(seam(y), y, LAP[1]); // iki uyluk arası
-  for (const cx of [21.4 + SH, 2 * AX - 21.4 + SH]) {
-    // diz kapağı: kucağın ucunda yuvarlak çıkıntı (üstü ışıkta, altı koyu); iki diz arasında çentik
-    const knee = b.region(LAP);
-    b.ellipse(knee, cx, 77.6, 5.7, 3.5);
+  for (const cx of [22 + SH, 2 * AX - 22 + SH]) {
+    // diz: üstünde hafif ışık; kumaş dizin altında baldıra kıvrılır (sağ altta bir sıra gölge)
+    const k = Math.round(cx);
     b.dots(LAP[3], [
-      [Math.round(cx) - 2, 75],
-      [Math.round(cx) - 1, 75],
-      [Math.round(cx), 75],
+      [k - 2, 75],
+      [k - 1, 75],
+      [k, 75],
+    ]);
+    b.dots(JEANS[1], [
+      [k + 1, 79],
+      [k + 2, 79],
+      [k + 3, 78],
     ]);
   }
-  // baldırlar dik iner (baldır kası hafif şişkin); üstte diz gölgesi, sol kenarda ışık; aralarından bankın altı
-  for (const cx of [22 + SH, 2 * AX - 22 + SH]) {
-    const shin = b.region(JEANS, { flat: true });
-    const hw = (y: number) => {
-      const t = (y - 81) / 20;
-      return 3.8 + 0.5 * Math.sin(Math.min(1, t * 2.4) * Math.PI) - 0.7 * t;
-    };
-    b.shape(shin, (x, y) => y >= 81 && y <= 101 && Math.abs(x - cx) <= hw(y));
-    for (let y = 81; y < 101; y++) {
-      const l = Math.round(cx - hw(y + 0.5) + 0.5),
-        r = Math.round(cx + hw(y + 0.5) - 0.5);
-      if (y < 84) for (let x = l; x <= r; x++) b.dot(x, y, y < 83 ? JEANS[0] : JEANS[1]);
-      else {
-        b.dot(l, y, JEANS[3]);
-        b.dot(r, y, JEANS[1]);
-      }
-    }
-    const fur = b.region(FUR, { soft: true });
-    b.shape(fur, (x, y) => Math.abs(x - cx) <= 4.8 && y >= 99 && y < 103);
-    const boot = b.region(BOOT);
-    b.shape(boot, (x, y) => {
-      if (y < 103 || y > 117) return false;
-      const h = y < 111 ? 4.3 : 4.3 + Math.min(1.4, (y - 111) * 0.5);
-      return Math.abs(x - cx) <= h && !(y > 116 && Math.abs(x - cx) > h - 1);
-    });
-    b.line('#2a1810', Math.round(cx - 5), 117, Math.round(cx + 4), 117); // taban
-  }
+  // dizden baldıra kot kumaşı tek parça kıvrılır (ayrı diz topu yok): dizin üstünde hafif ışık, altında bir iki
+  // piksellik kırışık ve gölge; baldırlar dik iner. Botlar: ince kürk şerit, hafif daralan konç, öne ve dizlerin
+  // dönüklüğüyle hafif sağa bakan burun, zemine oturan açık renk taban. İki ayağın burun açısı biraz farklı.
   // --- sağ kol: dirsekten sağ dizine iner, el dizin üstünde
   const foreR = b.region(BLAZER);
   b.poly(foreR, [
