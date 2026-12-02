@@ -368,6 +368,29 @@ for (const K of STRESS)
                   curses: ot.curses,
                   dayWin: ot.dayWin,
                   stalls: R.stalls,
+                  rushes: R.rushes ?? 0,
+                  // takılı koşu tanısı: evre, saat, boss canı, iş yükü, takviye
+                  diag: R.over
+                    ? null
+                    : {
+                        phase: R.phase,
+                        phaseT: Math.round(R.phaseT),
+                        q: R.q,
+                        killed: R.killed,
+                        spawned: R.spawned,
+                        hourStalls: R.hourStalls,
+                        alive: G.en.filter((e) => e.otb && !e.dead).length,
+                        en: G.en.filter((e) => !e.dead).length,
+                        boss: G.bosses
+                          .filter((b) => !b.dead && !b.seg)
+                          .map((b) => `${b.type} ${Math.round(b.hp)}/${Math.round(b.maxhp)}`),
+                        bossDist: G.bosses
+                          .filter((b) => !b.dead && !b.seg)
+                          .map((b) => Math.round(Math.hypot(b.x - p.x, b.y - p.y))),
+                        hp: Math.round(p.hp),
+                        lv: p.level,
+                        w: Object.keys(G.w ?? {}),
+                      },
                 }
               : { dayWin: ot.dayWin, min: -1 },
             bossDmg: Math.round(bossDmg),
@@ -460,7 +483,23 @@ if (OTM) {
     JSON.stringify(cur),
     'takviye/koşu',
     (all.reduce((a, r) => a + (r.ot.stalls ?? 0), 0) / Math.max(1, all.length)).toFixed(1),
+    'boss hızlanma/koşu',
+    (all.reduce((a, r) => a + (r.ot.rushes ?? 0), 0) / Math.max(1, all.length)).toFixed(1),
   );
+  // takılı koşuların tanı satırı (persona, tohum, saat, evre, boss canı, iş yükü, takviye)
+  for (const r of res)
+    if (r.ot.diag)
+      console.log(
+        'TAKILI',
+        `${r.persona} s${r.seed}`,
+        hh(r.ot.min),
+        `evre ${r.ot.diag.phase} ${r.ot.diag.phaseT}sn`,
+        `boss ${r.ot.diag.boss.join(',') || '-'} @${r.ot.diag.bossDist.join(',')}px`,
+        `iş ${r.ot.diag.killed}/${r.ot.diag.q} doğan ${r.ot.diag.spawned} canlı ${r.ot.diag.alive}/${r.ot.diag.en}`,
+        `takviye saat ${r.ot.diag.hourStalls} koşu ${r.ot.stalls}`,
+        `can ${r.ot.diag.hp} sv ${r.ot.diag.lv}`,
+        r.ot.diag.w.join('+'),
+      );
   console.log('ERR', errs);
   process.exit(0);
 }
