@@ -269,7 +269,8 @@ try {
     const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o.text));
     if (U.intro) walk(U.intro);
     const full = texts.includes(q);
-    for (let i = 0; i < 60 && U.intro; i++) await new Promise((r) => setTimeout(r, 100));
+    // kart oyun saatiyle kapanır; yükte (load 35) 6 sn yetmedi → koşul + 30 sn üst sınır
+    for (let i = 0; i < 300 && U.intro; i++) await new Promise((r) => setTimeout(r, 100));
     return { full, closed: !U.intro };
   });
   ok(intro.full && intro.closed, `boss giriş balonu 2,6 sn'de dolu, kart kapandı (${JSON.stringify(intro)})`);
