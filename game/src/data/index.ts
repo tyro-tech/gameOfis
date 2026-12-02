@@ -848,6 +848,11 @@ export interface OvertimeTune {
   stallPack: number;
   /** bu kadar takviyeden sonra boss kalanlar sahnedeyken de girer (sonsuz kaçma yok; saat sınırlı kalır) */
   stallBoss: number;
+  /**
+   * Boss evresinde kaçma önlemi (T7, 2026-12-02): boss `after` sn içinde düşmediyse her `every` sn'de boss hızı
+   * × (1 + mul), tavan oyuncu hızı × over (yetişir, sonsuz kiting yok). Saat 09:00 GM'si hariç (kendi `dawn.hold`'u).
+   */
+  bossRush: { after: { quick: number; full: number }; every: number; mul: number; over: number };
   strong: string[];
   strongStep: number;
   bugs: string[];

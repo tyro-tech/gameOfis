@@ -249,6 +249,68 @@ adım bandı 5–15. Oyuncu E6'yı görmez (ağırlık); öğrenme yeri Zimmet k
 **Bayrak:** R20 Performans Notu **açılabilir**. R17 Zimmet **E6 ile birlikte** açılmalı; E6'sız açılırsa vaat edilen
 etki (evrime yakınlık) ölçülmüyor (%6 → %6).
 
+### Yeni taban (2026-12-02, main `36a0eae`: `cardRng` + Fazla Mesai takviye düzeltmesi)
+
+Tohumlu sonuçlar `cardRng` ile bir kez kaydı; önceki satırlarla (c7c7a18) doğrudan karşılaştırılmaz, bundan sonra
+taban bu tablo. Donmuş kopya `36a0eae` (detached worktree, kendi Vite portu), canlı bayraklar (`faz2.json`,
+`faz3.json` açık; E6 kodda), rastgele seçen bot, K=2,5, N=32 × 4 ana persona = 128 koşu/satır. Gürültü: tek satır
+±8 puan, iki satır farkı ±11. Ölçüm kancası (Tadil teklif sayacı) yalnız kopyada, commit edilmedi. Ölçüm, makinede başka
+check/Playwright koşusu yokken başlatıldı (toplantı kararı 8).
+Komut: `OFIS_URL=… N=32 K=2.5 FAZ2=1 ZIMMET=0|es [QUICK=0] node game/tools/balance.mjs`.
+
+| Satır | Kazanma | Evrim gördü | Evrim aldı | Tadil gördü | Tadil aldı | İlk Tadil (`t` med) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kısa, `ZIMMET=0` | %44 | %15 | %10 | %22 | %20 | 430 |
+| Kısa, `ZIMMET=es` | %45 | **%33** | %27 | %27 | %22 | 324 |
+| Tam, `ZIMMET=0` | %17 | %11 | %9 | %20 | %19 | 384 |
+| Tam, `ZIMMET=es` | %27 | **%28** | %22 | %27 | %23 | 258 |
+
+Persona kırılımı (kazanma / kill / evrim run / Tadil gördü, 32'de):
+
+| Persona | Kısa `0` | Kısa `es` | Tam `0` | Tam `es` |
+| --- | --- | --- | --- | --- |
+| Pınar | 11 / 847 / 5 / 10 | 14 / 1215 / 10 / 15 | 5 / 1707 / 5 / 10 | 14 / 2654 / 11 / 17 |
+| Mahmut | 18 / 576 / 0 / 5 | 14 / 340 / 4 / 10 | 5 / 890 / 0 / 6 | 5 / 656 / 4 / 11 |
+| İbrahim | 11 / 509 / 0 / 2 | 19 / 979 / 10 / 4 | 5 / 811 / 0 / 2 | 10 / 1315 / 4 / 2 |
+| Serkan | 16 / 977 / 8 / 11 | 10 / 892 / 10 / 6 | 7 / 1686 / 7 / 7 | 5 / 1586 / 9 / 5 |
+
+Takılı koşu yok (kısa ve tam). Tam mesai kazanma (%17) kısanın (%44) çok altında; Öğle Arası 128/128 açılıyor. Bu
+taban dengesi, Faz 3'ün işi değil; hafta 2+ zorluk eğrisiyle birlikte ayrı bakılır.
+
+**E6 kabulü (yeniden): tuttu.** `ZIMMET=es` kısa evrim gördü %33 (≥ %25), tamda %28. `ZIMMET=0` kazanma düşmedi
+(%44; eski taban %29, tohum kaydığı için yalnız yön). Zimmet farkı: kısa +1 puan (gürültü), tam +10 (sınırda). Zimmet
+satın alınan güç; Not merdiveni karşılar. Not 0–5 satırı bu tabanda tekrar edilmedi (açık).
+
+**Adım 1b: canlı Tadil görünme oranı %20–27, eşiğin üstünde ama payı dar.** Alt güven sınırı (±8) %20'nin altına
+iniyor. Kök persona: Tadil yalnız pilot 4 silahta (`latte`, `faks`, `atas`, `excel`); başlangıç silahı pilotta olan
+Pınar (%31–53) ve Mahmut (%16–34) görüyor, İbrahim (Legacy, %6–13) ve Serkan (Kartvizit, %16–34, yalnız sonradan
+alınan pilot silahtan) zayıf. Ortalama oranı eşik değil izin listesi düşürüyor.
+
+**Öneri (kod değişmez): Tadil eşiği sv3 kalır.** sv3 → 2 önerilmez: (1) özel kart yuvası bir terfide tek; evrim
+önceliği var ama sv2'de Tadil 3 terfi boyunca yuvayı tutar ve E6 (×4) başlangıç silahını zaten sv3–4'e hızlı itiyor;
+Zimmet'le ilk Tadil `t` 430 → 324 erkene kaydı, yani eşik düşmeden görünürlük arttı. (2) Darboğaz eşik değil kapsam:
+R18 kalan 7 silahı açınca İbrahim ve Serkan'ın başlangıç silahı listeye girer; pilot personaların oranı (%31–53)
+tahmini ortalama %35–45 (ölçülmedi). **R18 sırası önerisi:** Kartvizit → **Legacy** → Kaşe → Çay → Yaka Kartı →
+Post-it → Hallederiz (Legacy en düşük orana sahip personanın başlangıç silahı, öne alınır). Her dilimde bu tabloyu
+tekrar: Tadil gördü düşmez, evrim gördü düşmez (E2 ile artar).
+
+**Fazla Mesai (`MODE=overtime ENTRY=title`, kısa tempo, K=2,5, N=32 × 4):**
+
+| Persona | Saat med (p25/p75) | 24:00 | Takılı |
+| --- | --- | --- | --- |
+| Pınar | 23:49 (20:00/23:50) | 6/32 | 0 |
+| Mahmut | 21:50 (19:50/24:00) | 9/32 | 6 |
+| İbrahim | 21:50 (18:50/24:00) | 9/32 | 10 |
+| Serkan | 21:49 (19:50/22:00) | 4/32 | 0 |
+
+Ölüm saati: s2 %33 · s3 %7 · s4 %28 · s6 %32. Saat süresi med (sn): 110 · 83 · 66 · 55 · 50 · 48 (s6 ≤ s1 × 1,6 tutuyor;
+saatler kısalıyor, güç tırmanışı süreyi patlatmıyor). Boss TTK med: 21 → 12 sn. Takviye/koşu 2,1.
+Hedef bantlar (`overtime-mode.md` §9): medyan saat 21:00–22:30 → tutuyor (Pınar 23:49 üstte); tek saatin ölüm payı
+≤ %40 → tutuyor; persona yayılımı ≤ 1,5 saat → **tutmuyor** (Pınar 23:49 − Serkan 21:49 = 2:00; diğer üçü 1 dk içinde).
+**Yeni bulgu:** 16/128 koşu takılı (Mahmut 6, İbrahim 10): 2400 sn üst sınıra kadar ne ölüm ne 24:00. Düşük hasarlı
+persona + kaçan bot; boss ayaktayken saat XX:50'de durur, takviye yalnız horde süresine bağlı. Kök ölçülmedi (hangi
+saatte takıldığı), Engineer'a devir: takılı koşunun saati ve boss canı tanı satırı; gerekirse boss evresine de takviye.
+
 ## 9. Engineer kabul ölçütleri ve bot kipleri (özet)
 
 1. Her adım `npm run check` yeşil; yeni JSON `approved: false` iken oyun bugünkü gibi (bayrak testi), `?faz3` açar.

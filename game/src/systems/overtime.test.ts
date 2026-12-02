@@ -17,6 +17,7 @@ import {
   otUnlocked,
   payOt,
   recordOt,
+  rushSpd,
 } from './overtime';
 import { Rng } from './rng';
 import type { SaveData } from './save';
@@ -157,6 +158,75 @@ describe('bütçe ve takviye (ölçüt 3, 4)', () => {
     for (let i = 0; i < 40; i++) r.step(0.1, 0, 0);
     expect(r.spawned).toBe(0);
     expect(() => r.step(NaN, 0, NaN)).not.toThrow();
+  });
+});
+
+describe('boss evresinde kaçma önlemi (T7)', () => {
+  // kök neden (2026-12-02, bot MODE=overtime 16/128 takılı): oyuncu boss'tan hızlı kaçınca (İbrahim/Mahmut, yakın
+  // menzil) boss hiç hasar almıyor, saat XX:50'de sonsuza dek duruyordu; takviye yalnız horde evresindeydi
+  const R = T.bossRush;
+  /** kaçan oyuncu: hiç öldürmez; stallBoss ile boss girer */
+  function toBoss(r: OtRun) {
+    let n = 0;
+    for (let i = 0; i < 100000 && r.phase !== 'boss'; i++) n += r.step(0.1, n, OT_CAP.wave).spawn;
+    expect(r.phase).toBe('boss');
+    return n;
+  }
+  it('boss `after` sn içinde düşmezse her `every` sn hızlanma; öncesinde yok', () => {
+    const r = new OtRun(true, 'title'),
+      n = toBoss(r);
+    let rush = 0;
+    for (let t = 0; t < R.after.quick - 0.5; t += 0.1) if (r.step(0.1, n, OT_CAP.wave).rush) rush++;
+    expect(rush).toBe(0);
+    for (let t = 0; t < 1 + 3 * R.every; t += 0.1) if (r.step(0.1, n, OT_CAP.wave).rush) rush++;
+    expect(rush).toBe(4); // eşikte 1 + 3 aralık
+    expect(r.bossRush).toBe(4);
+    expect(r.phase).toBe('boss');
+    expect(r.clockMin()).toBe(50); // saat XX:50'de durur, hızlanma saati ilerletmez
+  });
+  it('tam tempoda eşik daha geç; sonraki boss sayacı sıfırdan başlar', () => {
+    const f = new OtRun(false, 'title'),
+      n = toBoss(f);
+    let rush = 0;
+    for (let t = 0; t < R.after.quick + 1; t += 0.1) if (f.step(0.1, n, OT_CAP.wave).rush) rush++;
+    expect(R.after.full).toBeGreaterThan(R.after.quick + 1);
+    expect(rush).toBe(0);
+    for (let t = 0; t < R.after.full; t += 0.1) f.step(0.1, n, OT_CAP.wave);
+    expect(f.bossRush).toBeGreaterThan(0);
+    f.bossDown();
+    for (let i = 0; i < 1000 && f.phase === 'calm'; i++) f.step(0.1, 0, OT_CAP.wave);
+    f.nextHour();
+    toBoss(f);
+    expect(f.bossRush).toBe(0);
+    expect(f.rushes).toBeGreaterThan(0); // koşu toplamı korunur
+  });
+  it('09:00 GM hızlanmaz (kendi dawn.hold süresi var)', () => {
+    const r = new OtRun(true, 'title');
+    r.hour = T.dawn.finalHour;
+    r.q = 0;
+    let rush = 0;
+    for (let t = 0; t < R.after.quick + 5 * R.every; t += 0.1) if (r.step(0.1, 0, OT_CAP.wave).rush) rush++;
+    expect(r.phase).toBe('boss');
+    expect(rush).toBe(0);
+  });
+  it('rushSpd: sonlu adımda kaçan oyuncuyu geçer, tavan oyuncu × over, bozuk girdi güvenli', () => {
+    // en yavaş boss (can 14) ile hızlı oyuncu (koşu kartlı ~90 px/sn)
+    let s = 14,
+      k = 0;
+    const p = 90;
+    while (s <= p && k < 100) {
+      s = rushSpd(s, p);
+      k++;
+    }
+    expect(s).toBeGreaterThan(p);
+    expect(k).toBeLessThan(20);
+    for (let i = 0; i < 50; i++) s = rushSpd(s, p);
+    expect(s).toBeCloseTo(p * R.over, 5); // tavanda durur
+    expect(rushSpd(s, p * 2)).toBeGreaterThan(s); // oyuncu sonradan hızlanırsa boss da devam eder
+    expect(rushSpd(200, 50)).toBe(200); // zaten hızlıysa yavaşlatmaz
+    expect(Number.isFinite(rushSpd(NaN, 54))).toBe(true);
+    expect(rushSpd(20, NaN)).toBe(20);
+    expect(rushSpd(0, 54)).toBeGreaterThan(0);
   });
 });
 
