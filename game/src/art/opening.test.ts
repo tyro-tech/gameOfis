@@ -3,12 +3,11 @@ import PALETTE from './palette.json';
 import {
   BOLT_H,
   BOLT_W,
-  OP_BUST_H,
-  OP_BUST_W,
   OP_COL,
+  OP_FIG_H,
+  OP_FIG_W,
   OP_LAYERS,
   OP_RD,
-  OP_SEAT_H,
   OP_MIN_W,
   OP_ROLES,
   RAIN_SIZE,
@@ -63,14 +62,15 @@ describe('açılış sahnesi', () => {
       expect(L.w).toBeGreaterThanOrEqual(OP_MIN_W);
       expect(L.col.x + OP_COL / 2).toBe(L.c);
       expect(L.col.y).toBeGreaterThanOrEqual(0);
-      expect(L.col.y + L.col.h).toBeLessThan(L.h);
+      expect(L.col.y + L.col.h).toBeLessThanOrEqual(L.h);
       // oturak büstün alt kenarı hizasında, ayaklar çimde (bankın gölgesi), kart bölgesi gölgenin altında
-      expect(L.bust.y + OP_BUST_H - L.seatY).toBe(2);
-      expect(L.feetY).toBe(L.bust.y + OP_SEAT_H - 1);
+      expect(L.seatY - L.bust.y).toBe(51);
+      expect(L.feetY).toBe(L.bust.y + OP_FIG_H - 1);
+      expect(L.logo.y + L.logo.h).toBeLessThan(L.bust.y);
       expect(L.mat.y).toBeLessThanOrEqual(L.feetY);
       expect(L.mat.y + L.mat.h).toBeLessThan(L.h);
       // okuyucu ekranda, bankın sağında, Pınar'a değmez
-      expect(L.reader.x).toBeGreaterThan(L.bust.x + OP_BUST_W);
+      expect(L.reader.x).toBeGreaterThan(L.bust.x + OP_FIG_W);
       expect(L.reader.x).toBeGreaterThanOrEqual(L.bench.x1);
       expect(L.reader.x + OP_RD.w).toBeLessThanOrEqual(L.w - 2);
       expect(L.reader.y + OP_RD.h + OP_RD.post - 1).toBe(L.feetY);

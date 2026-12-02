@@ -9,7 +9,8 @@ import {
   OP_FLASH,
   OP_LAYERS,
   OP_RD,
-  OP_SEAT_H,
+  OP_FIG_H,
+  OP_FIG_W,
   drawOpening,
   openingPalette,
   type OpLayer,
@@ -24,7 +25,7 @@ import {
   paintMap,
   steamFrames,
 } from '../ui/openingArt';
-import { HERO_W, heroBust } from '../ui/heroArt';
+import { heroBust } from '../ui/heroArt';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { Funnel, type ScanMode } from '../systems/funnel';
@@ -175,7 +176,7 @@ export class CoverScene extends Phaser.Scene {
       OpLayer,
       Phaser.Textures.CanvasTexture
     >;
-    const bustTex = canvasTex('op_bust', HERO_W, OP_SEAT_H),
+    const bustTex = canvasTex('op_bust', OP_FIG_W, OP_FIG_H),
       logoTex = canvasTex('op_logo', LOGO_W, LOGO_H);
     const paint = (t: number) => {
       const pal = openingPalette(t);
@@ -186,7 +187,7 @@ export class CoverScene extends Phaser.Scene {
       // TileSprite dokuyu kendi kopyasına alır: yeniden boyanınca kopyayı tazele (yoksa bulutlar vitrinde kalır)
       clouds.setFrame(clouds.frame.name);
       const bg = bustTex.getContext();
-      bg.clearRect(0, 0, HERO_W, OP_SEAT_H);
+      bg.clearRect(0, 0, OP_FIG_W, OP_FIG_H);
       bg.drawImage(openingPinar(t), 0, 0);
       bustTex.refresh();
       const lg = logoTex.getContext();

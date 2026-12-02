@@ -7,9 +7,9 @@ import {
   BOLT_COL,
   BOLT_H,
   BOLT_W,
-  OP_BUST_H,
+  OP_FIG_H,
+  OP_FIG_W,
   OP_LAYERS,
-  OP_SEAT_H,
   RAIN_COL,
   RAIN_SIZE,
   bayer,
@@ -23,7 +23,8 @@ import {
   type Rgba,
 } from '../art/opening';
 import { ptext } from '../art/cutscenes.js';
-import { heroBust, HERO_H, HERO_W, type PinarOpt } from './heroArt';
+import { BLAZER, HAIR, PINK, PLASTIC, SKIN_W, TOP, heroBust, HERO_H, HERO_W, type PinarOpt } from './heroArt';
+import { Pix, type Ramp } from './pixelkit';
 
 const OUT = '#15171c';
 
@@ -88,78 +89,222 @@ export function muteCanvas(src: HTMLCanvasElement, t: number) {
   return c;
 }
 
-/** Kot (ışık sol üst) ve kahverengi kürklü bot (persona-looks ile aynı renkler). */
-const JEANS = ['#27324a', '#3b4a6b', '#5a6c92'],
-  BOOT = ['#5c3520', '#7a4a2a', '#9a6a44'],
-  FUR = ['#cdb892', '#ecdcbc'],
-  SOLE = '#3a2516';
+const JEANS: Ramp = ['#1f2840', '#2f3c5c', '#435684', '#5f74a6'],
+  /** kucak (uyluk üstü ışığa bakar): bir ton açık */
+  LAP: Ramp = ['#2f3c5c', '#435684', '#5f74a6', '#8094c4'],
+  BOOT: Ramp = ['#3e2414', '#5c3520', '#7a4a2a', '#9a6a44'],
+  FUR: Ramp = ['#a8946e', '#cdb892', '#ecdcbc', '#fff4dc'],
+  STRAP = '#7a5a38',
+  STRAW: Ramp = ['#2e8a55', '#3fbf74', '#5be08f', '#9af0bd'];
 
 /**
- * Oturan hâl: büstün (64×72) altına ceket eteği gölgesi, kucak (önden kısalmış uyluk), iki baldır ve kürk yakalı
- * botlar; 64×OP_SEAT_H. Bacaklar bankın ön tahtasının önünden sarkar. 1 px dış çizgi, ışık sol üst.
+ * Bankta oturan Pınar, tam beden, önden (OP_FIG_W×OP_FIG_H; dikey eksen x = 23,5). Oran ~7 baş: baş 15 px (topuz
+ * hariç), omuz 22, bel 12; kalça oturakta (y 53), uyluklar öne kısalır, dizler bankın ön tahtası hizasında (y 59–63), baldırlar dik, kürklü botlar
+ * yere basar (son satır). Sol el (izleyiciye göre) ice latte'yi kucağa yakın tutar, öbür el dizinde pembe telefonla.
+ * Kafaüstü pembe kulaklık, siyah topuz, bej ceket + beyaz üst, çapraz çanta askısı, kot. 1 px dış çizgi, ışık sol üst.
  */
-function seatedLegs(g: CanvasRenderingContext2D) {
-  const y0 = OP_BUST_H,
-    H = OP_SEAT_H - y0,
-    W = HERO_W,
-    cell: (string | null)[] = new Array(W * H).fill(null);
-  const set = (x: number, y: number, col: string) => {
-    if (x >= 0 && x < W && y >= y0 && y < OP_SEAT_H) cell[(y - y0) * W + x] = col;
-  };
-  const rect = (col: string, x: number, y: number, w: number, h: number) => {
-    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) set(xx, yy, col);
-  };
-  // ceket eteği gölgesi + kucak
-  rect(OUT, 9, 72, 46, 1);
-  rect(JEANS[1], 10, 73, 44, 4);
-  rect(JEANS[2], 10, 73, 21, 1);
-  rect(JEANS[2], 34, 73, 16, 1);
-  rect(JEANS[0], 48, 74, 6, 3);
-  rect(OUT, 32, 74, 1, 3); // dizler arası
-  for (const [a, b] of [
-    [15, 26],
-    [38, 49],
-  ]) {
-    // baldır
-    rect(JEANS[1], a, 77, b - a + 1, 8);
-    rect(JEANS[2], a, 77, 2, 8);
-    rect(JEANS[0], b - 2, 77, 3, 8);
-    // kürk yaka
-    rect(FUR[1], a - 1, 85, b - a + 3, 1);
-    rect(FUR[0], a - 1, 86, b - a + 3, 1);
-    rect(FUR[1], a, 86, 2, 1);
-    // bot (burun dışa doğru 1 px taşar) + taban
-    const toe = a < 32 ? a - 2 : a - 1;
-    rect(BOOT[1], a - 1, 87, b - a + 3, 3);
-    rect(BOOT[1], toe, 89, b - a + 4, 1);
-    rect(BOOT[2], a, 87, 2, 2);
-    rect(BOOT[0], b, 87, 2, 3);
-    rect(SOLE, toe, 90, b - a + 4, 1);
+function seatedPinar() {
+  const p = new Pix(OP_FIG_W, OP_FIG_H);
+  // uzun saç arkada (omuzların arkasına iner)
+  const back = p.region(HAIR);
+  p.poly(back, [
+    [17, 8],
+    [30, 8],
+    [32, 30],
+    [15, 30],
+  ]);
+  // kollar (üst kol) gövdenin arkasında kalmasın diye önce: omuz başları dahil
+  const armL = p.region(BLAZER),
+    armR = p.region(BLAZER);
+  p.poly(armL, [
+    [14, 21],
+    [17, 23],
+    [15, 39],
+    [12, 39],
+    [12, 24],
+  ]);
+  p.poly(armR, [
+    [30, 23],
+    [33, 21],
+    [35, 24],
+    [35, 39],
+    [32, 39],
+  ]);
+  // gövde: dar omuz, belli bel, kalça
+  const body = p.region(BLAZER);
+  p.poly(body, [
+    [16, 20],
+    [31, 20],
+    [32, 24],
+    [30, 32],
+    [29, 41],
+    [32, 54],
+    [15, 54],
+    [18, 41],
+    [17, 32],
+    [15, 24],
+  ]);
+  const top = p.region(TOP);
+  // açık ceketin arasında beyaz üst: bele doğru daralır, kemerle kota girer (bel belli)
+  p.poly(top, [
+    [20, 20],
+    [27, 20],
+    [27.5, 30],
+    [26, 43],
+    [21, 43],
+    [19.5, 30],
+  ]);
+  p.rect(p.region(['#2a1e16', '#3e2c1e', '#5a4028', '#7a5a38'], { flat: true }), 21, 43, 5, 1); // kemer
+  p.dots('#d8b45a', [[23, 43]]);
+  // boyun + baş
+  const neck = p.region(SKIN_W);
+  p.rect(neck, 21, 16, 6, 6);
+  const face = p.region(SKIN_W);
+  p.ellipse(face, 23.5, 11, 5.6, 6.6);
+  const hair = p.region(HAIR);
+  p.shape(
+    hair,
+    (x, y) => ((x - 23.5) / 7) ** 2 + ((y - 10) / 7.2) ** 2 <= 1 && (y < 7.6 || x < 18.3 || x > 28.7),
+  );
+  p.ellipse(hair, 23.5, 2.6, 3.2, 2.6); // topuz
+  // kafaüstü pembe kulaklık: bant + iki kap (simetrik)
+  const band = p.region(PINK);
+  p.shape(band, (x, y) => {
+    const d = ((x - 23.5) / 8.2) ** 2 + ((y - 10) / 8.6) ** 2;
+    return d <= 1 && d >= 0.78 && y < 9;
+  });
+  for (const cx of [16, 31]) {
+    const cup = p.region(PINK);
+    p.ellipse(cup, cx, 11.5, 1.8, 2.8);
   }
-  // dış çizgi: boş hücrenin dolu komşusu varsa (büstün alt kenarı hariç)
-  const at = (x: number, y: number) =>
-    x >= 0 && x < W && y >= y0 && y < OP_SEAT_H ? cell[(y - y0) * W + x] : null;
-  for (let y = y0; y < OP_SEAT_H; y++)
-    for (let x = 0; x < W; x++)
-      if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) {
-        g.fillStyle = OUT;
-        g.fillRect(x, y, 1, 1);
-      }
-  for (let y = y0; y < OP_SEAT_H; y++)
-    for (let x = 0; x < W; x++) {
-      const col = at(x, y);
-      if (!col) continue;
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
-    }
+  // yüz: kaşlar, gözler, burun gölgesi, ağız, allık (eksen x 23,5'e simetrik)
+  p.dots('#1d1a22', [
+    [20, 9],
+    [21, 9],
+    [26, 9],
+    [27, 9],
+  ]);
+  p.dots('#2a2028', [
+    [20, 11],
+    [21, 11],
+    [26, 11],
+    [27, 11],
+  ]);
+  p.dots('#ffffff', [
+    [21, 11],
+    [27, 11],
+  ]);
+  p.dots('#c27a5c', [[24, 13]]);
+  p.dots('#c0645a', [
+    [23, 15],
+    [24, 15],
+  ]);
+  p.dots('#d98a78', [
+    [22, 15],
+    [25, 15],
+  ]);
+  p.dots('#f2908a', [
+    [19, 13],
+    [28, 13],
+  ]);
+  // kot ve botlar (kamera hafif yukarıdan): önce dik baldırlar, sonra kucak ve öne uzanan uyluklar (üstleri ışıkta,
+  // dizlere doğru hafif açılır). Dizler bankın ön tahtası hizasında; diz kapağı baldırın üstüne biner.
+  for (const [a, b] of [
+    [16, 21],
+    [26, 31],
+  ]) {
+    const shin = p.region(JEANS);
+    p.rect(shin, a, 61, b - a + 1, 16);
+    const fur = p.region(FUR, { soft: true });
+    p.rect(fur, a - 1, 76, b - a + 3, 2);
+    const boot = p.region(BOOT);
+    p.rect(boot, a - 1, 78, b - a + 3, 9);
+    p.rect(boot, a < 23 ? a - 2 : a - 1, 84, b - a + 4, 3); // burun
+    p.line('#2a1810', a < 23 ? a - 2 : a - 1, 87, a < 23 ? b + 1 : b + 2, 87); // taban
+  }
+  const lap = p.region(LAP);
+  p.rect(lap, 15, 50, 18, 4);
+  for (const [a, b] of [
+    [14, 22],
+    [25, 33],
+  ]) {
+    const thigh = p.region(LAP);
+    p.poly(thigh, [
+      [a + 1, 51],
+      [b, 51],
+      [b + 1, 54],
+      [b + 1, 61],
+      [b - 1, 63],
+      [a + 2, 63],
+      [a, 61],
+      [a, 54],
+    ]);
+    // diz kapağı ışığı (sol üst)
+    p.dots('#a4b4dc', [
+      [a + 2, 59],
+      [a + 3, 59],
+      [a + 2, 60],
+    ]);
+  }
+  // çapraz çanta askısı (sağ omuzdan sol kalçaya) + küçük çanta
+  p.line(STRAP, 31, 22, 17, 47);
+  const bag = p.region(['#4a3420', '#6a4a2c', '#8a6a44', '#a88a60']);
+  p.rect(bag, 11, 46, 6, 6);
+  // öbür kol: dirsekten dizine, elde pembe telefon
+  const foreR = p.region(BLAZER);
+  p.poly(foreR, [
+    [32, 38],
+    [36, 38],
+    [33, 57],
+    [29, 57],
+  ]);
+  const handR = p.region(SKIN_W);
+  p.ellipse(handR, 30.5, 58.5, 2.2, 1.8);
+  p.dots('#ff5d8f', [
+    [30, 56],
+    [31, 56],
+    [30, 57],
+  ]);
+  // ice latte: kucağa yakın; ön kol bardağı tutar
+  const foreL = p.region(BLAZER);
+  p.poly(foreL, [
+    [11, 37],
+    [15, 37],
+    [19, 46],
+    [15, 47],
+  ]);
+  const straw = p.region(STRAW, { flat: true });
+  p.rect(straw, 19, 33, 1, 4);
+  p.rect(straw, 20, 32, 2, 1);
+  const cup = p.region(PLASTIC);
+  p.poly(cup, [
+    [16, 38],
+    [23, 38],
+    [22, 47],
+    [17, 47],
+  ]);
+  const lid = p.region(['#9aa7b4', '#d6dde5', '#f4f8ff', '#ffffff']);
+  p.rect(lid, 16, 37, 8, 1);
+  p.rect(lid, 17, 36, 6, 1);
+  for (let y = 39; y < 47; y++)
+    for (let x = 18; x < 22; x++) p.dot(x, y, y < 41 ? '#7e4a2a' : y < 44 ? '#b8835a' : '#f1e6d0');
+  p.dots('#e6f6ff', [
+    [19, 42],
+    [20, 44],
+  ]); // buz
+  p.dots('#ffffff', [
+    [17, 39],
+    [17, 40],
+    [17, 41],
+  ]);
+  const handL = p.region(SKIN_W);
+  p.ellipse(handL, 16.5, 44, 1.8, 2);
+  return p.render();
 }
 
-/** Açılış: bankta oturan kulaklıklı Pınar (64×OP_SEAT_H), elinde latte (sip/level ile içme kareleri), t ile solgunlaşır. */
-export function openingPinar(t: number, opt: PinarOpt = {}) {
-  const { c, g } = canvas(HERO_W, OP_SEAT_H);
-  g.drawImage(heroBust('pinar', { look: 'headphones', ...opt }).canvas, 0, 0);
-  seatedLegs(g);
-  return muteCanvas(c, t);
+/** Açılış: bankta oturan Pınar (OP_FIG_W×OP_FIG_H), t ile solgunlaşır (0 vitrin → 1 gri). */
+export function openingPinar(t: number) {
+  return muteCanvas(seatedPinar(), t);
 }
 
 /** OF!İŞ pixel logosu (72×38): 4× harf, 1 px dış çizgi, 3 px koyu gölge, her harf pikselinin üst satırı ışık. */

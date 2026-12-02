@@ -68,6 +68,13 @@ export const OP_ROLES = [
   'wood2',
   'iron',
   'lamp',
+  'awnA',
+  'awnB',
+  'awnC',
+  'awnD',
+  'shopWin',
+  'sign',
+  'signOn',
   'pole',
   'poleS',
   'gate0',
@@ -130,12 +137,11 @@ export type OpLayer = (typeof OP_LAYERS)[number];
  */
 export const OP_MIN_W = 128,
   OP_MIN_H = 200;
-/** ortadaki güvenli kolon (logo + oturan Pınar) */
+/** ortadaki güvenli kolonun genişliği (logo + oturan Pınar) */
 export const OP_COL = 120;
-/** kolon içinde: logo üstte, büst (64×72) altta; oturan hâl büstün altına kucak + bacak + bot ekler (64×92) */
-export const OP_BUST_W = 64,
-  OP_BUST_H = 72,
-  OP_SEAT_H = 92;
+/** kolon içinde: logo üstte, bankta oturan tam boy Pınar (48×89, ~7 baş; son satır ayak tabanının dış çizgisi) altta */
+export const OP_FIG_W = 48,
+  OP_FIG_H = 89;
 /** kart okuyucu (sanat pikseli): kafa 16×10, direk çime iner */
 export const OP_RD = { w: 16, h: 10, post: 20 } as const;
 /** şimşek flaşı (tek kare, tam ekran) */
@@ -149,7 +155,7 @@ export interface OpeningLayout {
   gy: number;
   /** güvenli kolon: logo + oturan Pınar; dışı süsleme */
   col: { x: number; y: number; w: number; h: number };
-  /** logo kutusu (kolonun üstü) ve büstün (oturan hâl) sol üst köşesi */
+  /** logo kutusu (kolonun üstü) ve oturan Pınar'ın sol üst köşesi (alan adı tarihsel: `bust`) */
   logo: { x: number; y: number; w: number; h: number };
   bust: { x: number; y: number };
   /** vitrinde latte buharı (büst koordinatı + bu) */
@@ -160,7 +166,7 @@ export interface OpeningLayout {
   /** canlılık noktaları: kule ikaz lambası, lobi turnikesi LED'leri */
   beacon: { x: number; y: number };
   leds: { x: number; y: number }[];
-  /** bank: oturak üst yüzü (büstün son 2 satırı hizası), uçlar x0..x1, ayakların bastığı satır */
+  /** bank: oturak üst yüzü (kalça hizası), uçlar x0..x1, ayakların bastığı satır */
   seatY: number;
   bench: { x0: number; x1: number };
   feetY: number;
@@ -189,29 +195,30 @@ export function openingLayout(width: number, height: number): OpeningLayout {
   const w = Math.max(OP_MIN_W, Math.round(width)),
     h = Math.max(OP_MIN_H, Math.round(height)),
     c = w >> 1;
-  const gy = Math.max(110, Math.min(h - 52, Math.round(h * 0.64)));
-  const colY = gy + 19 - OP_COL;
+  // park derin: kule dipleri (dükkânlar) bankın arkalığının üstünde kalır
+  const gy = Math.max(100, Math.min(h - 118, Math.round(h * 0.57)));
   const ty = Math.max(6, gy - 172);
   const tower = { x0: c + 20, fx: c + 54, x1: c + 64, ty };
   const leds = [];
   for (let i = 0; i < 5; i++) leds.push({ x: tower.x0 + 4 + i * 7, y: gy - 5 });
-  const bust = { x: c - OP_BUST_W / 2, y: colY + OP_COL - OP_BUST_H },
-    feetY = bust.y + OP_SEAT_H - 1;
+  const feetY = gy + 60,
+    bust = { x: c - OP_FIG_W / 2, y: feetY - (OP_FIG_H - 1) },
+    colY = bust.y - 4 - 38;
   return {
     w,
     h,
     c,
     gy,
-    col: { x: c - OP_COL / 2, y: colY, w: OP_COL, h: OP_COL },
+    col: { x: c - OP_COL / 2, y: colY, w: OP_COL, h: feetY + 1 - colY },
     logo: { x: c - 36, y: colY, w: 72, h: 38 },
     bust,
-    steam: { x: 15, y: 39 },
+    steam: { x: 17, y: 25 },
     // geniş ekranda kardeş kulenin solunda kalsın (kule tepesi alçaksa üstünde)
     sun: { x: Math.max(14, c - (gy - 118 < 40 ? 104 : 66)), y: Math.max(20, gy - 196), r: 11 },
     tower,
     beacon: { x: tower.x0 + 6, y: ty - 9 },
     leds,
-    seatY: bust.y + OP_BUST_H - 2,
+    seatY: bust.y + 51,
     bench: { x0: c - 44, x1: c + 44 },
     feetY,
     reader: { x: c + 45, y: feetY + 1 - OP_RD.h - OP_RD.post },
@@ -437,8 +444,69 @@ function tower(L: OpeningLayout) {
   m.rect(I.lobby, x0, gy - 12, fx - x0 + 1, 12);
   m.rect(I.lobbyF, fx + 1, gy - 12, x1 - fx, 12);
   for (let x = x0 + 5; x < fx; x += 7) m.rect(I.lobbyF, x, gy - 12, 1, 12);
+  // alçak plaza kuleleri (iki ana kule baskın kalır) ve diplerinde zemin kat dükkânları
+  for (const t of SMALL) {
+    const a = c + t.x,
+      b = a + t.w - 1;
+    if (b < -2 || a > L.w + 2) continue;
+    const st = Math.max(14, gy - t.h);
+    glassTower(m, a, b - Math.max(4, t.w >> 3), b, st, gy - 16, 700 + t.x);
+    m.rect(I.glass3, a - 1, gy - 17, t.w + 2, 1);
+    let sx = a;
+    for (const k of t.shops) {
+      shop(m, sx, SHOP_W, gy, k);
+      sx += SHOP_W + 1;
+    }
+  }
   m.outline();
   return m;
+}
+
+/** Alçak kuleler: ana eksene göre x, genişlik, yükseklik, dipteki dükkânlar (soldan). */
+type ShopKind = 'kahve' | 'burger' | 'simit' | 'temizleme';
+const SMALL: { x: number; w: number; h: number; shops: ShopKind[] }[] = [
+  { x: -40, w: 29, h: 52, shops: ['kahve', 'burger'] },
+  { x: -118, w: 37, h: 64, shops: ['simit', 'temizleme'] },
+  { x: 68, w: 33, h: 72, shops: ['burger', 'kahve'] },
+  { x: 104, w: 29, h: 56, shops: ['temizleme', 'simit'] },
+  { x: -150, w: 29, h: 48, shops: ['kahve', 'burger'] },
+  { x: 136, w: 37, h: 66, shops: ['simit', 'kahve'] },
+];
+const SHOP_W = 14;
+/** Dükkân tabelası ikonları (5 geniş; yazı ve marka yok, genel simge). */
+const ICON: Record<ShopKind, string[]> = {
+  kahve: ['.#.#.', '#.#..', '.....', '####.', '#####', '####.', '.##..'],
+  burger: ['.###.', '#####', '.....', '#####', '.....', '.###.'],
+  simit: ['.###.', '#...#', '#...#', '#...#', '.###.'],
+  temizleme: ['..#..', '...#.', '..#..', '.#.#.', '#...#', '#####'],
+};
+const AWN: Record<ShopKind, number> = { kahve: I.awnC, burger: I.awnA, simit: I.awnD, temizleme: I.glass2 };
+
+/**
+ * Zemin kat dükkânı (SHOP_W×16, taban `base`): üstte koyu tabela + ikon (gride neon gibi yanar), çizgili tente
+ * (fistolu alt kenar), vitrin camı ve kapı. Vitrinde davetkâr renkler; gride tente söner, cam sıcak sarı.
+ */
+function shop(m: Map8, x: number, w: number, base: number, k: ShopKind) {
+  const top = base - 16;
+  m.rect(I.sign, x, top, w, 8);
+  m.rect(I.mull, x, top + 7, w, 1);
+  const ic = ICON[k],
+    ix = x + ((w - 5) >> 1),
+    iy = top + ((8 - ic.length) >> 1);
+  ic.forEach((row, j) => {
+    for (let i = 0; i < 5; i++) if (row[i] === '#') m.px(I.signOn, ix + i, iy + j);
+  });
+  // tente: dikey şeritler, alt kenar fistolu
+  for (let xx = x - 1; xx <= x + w; xx++) {
+    const col = ((xx - x) >> 1) & 1 ? I.awnB : AWN[k];
+    m.rect(col, xx, top + 8, 1, 2);
+    if (((xx - x) & 1) === 0) m.px(col, xx, top + 10);
+  }
+  // vitrin + kapı
+  m.rect(I.shopWin, x + 1, top + 11, w - 2, 5);
+  m.rect(I.lobbyF, x + w - 5, top + 11, 1, 5);
+  m.rect(I.mull, x + w - 4, top + 11, 3, 5);
+  m.px(I.signOn, x + w - 2, top + 13);
 }
 
 /** `src`'nin dolu piksellerini `dst`'ye bas (ayrı dış çizgili parçalar için). */
@@ -472,27 +540,34 @@ function bench(L: OpeningLayout) {
     b.rect(I.wood0, x0 + 1, y + 2, x1 - x0 - 1, 1);
     b.px(I.wood2, x0 + 1, y + 1);
   };
-  // sırtlık dikmeleri (döküm) + iki çıta
-  for (const x of [x0 + 3, x1 - 3]) b.rect(I.iron, x, s - 15, 1, 16);
+  // sırtlık dikmeleri (döküm) + üç çıta (sırt yaslanır: kürek kemiği hizasından bele)
+  for (const x of [x0 + 3, x1 - 3]) b.rect(I.iron, x, s - 27, 1, 28);
+  slat(s - 26);
+  slat(s - 20);
   slat(s - 14);
-  slat(s - 9);
-  // oturak: üst yüz (ışık) + ön tahta
-  b.rect(I.wood2, x0, s, x1 - x0 + 1, 1);
-  b.rect(I.wood1, x0, s + 1, x1 - x0 + 1, 1);
-  b.rect(I.wood0, x0, s + 2, x1 - x0 + 1, 2);
+  // oturak (hafif yukarıdan): ince tahtalar arası koyu (derinlik), önde kalın tahta dizlerin hizasında
+  for (const y of [s, s + 2, s + 4, s + 6]) {
+    b.rect(I.wood2, x0, y, x1 - x0 + 1, 1);
+    b.rect(I.iron, x0, y + 1, x1 - x0 + 1, 1);
+  }
+  b.rect(I.wood2, x0 - 1, s + 8, x1 - x0 + 3, 1);
+  b.rect(I.wood1, x0 - 1, s + 9, x1 - x0 + 3, 1);
+  b.rect(I.wood0, x0 - 1, s + 10, x1 - x0 + 3, 1);
   // kolçak: uçta kıvrık döküm
   for (const [x, dx] of [
     [x0, 1],
     [x1, -1],
   ] as const) {
-    b.rect(I.iron, Math.min(x, x + dx * 4), s - 5, 5, 1);
-    b.rect(I.iron, x, s - 5, 1, 9);
-    b.px(I.iron, x + dx * 4, s - 4);
+    b.rect(I.iron, Math.min(x, x + dx * 5), s - 9, 6, 2);
+    b.rect(I.iron, x, s - 9, 1, 20);
+    b.px(I.iron, x + dx * 5, s - 7);
   }
-  // ayaklar: çime iner, tabanda pabuç
+  // oturak altı kayıt (döküm) ve ayaklar: çime iner, tabanda pabuç
+  b.rect(I.iron, x0 + 2, s + 11, x1 - x0 - 3, 1);
   for (const x of [x0 + 2, x1 - 4]) {
-    b.rect(I.iron, x, s + 4, 3, L.feetY - s - 4);
-    b.rect(I.iron, x - 1, L.feetY - 1, 5, 2);
+    // bank ayakları Pınar'ın botlarından geride basar (oturan kişinin ayakları öne uzanır)
+    b.rect(I.iron, x, s + 11, 3, L.feetY - 6 - s - 11);
+    b.rect(I.iron, x - 1, L.feetY - 7, 5, 2);
   }
   b.outline();
   return b;
@@ -571,15 +646,15 @@ function street(L: OpeningLayout) {
   m.rect(I.out, 0, hy + 6, w, 1);
   // kopyala-yapıştır ağaçlar: aynı damga, cetvel aralığı; Pınar'ın arkası boş kalır
   const trees = new Map8(w, h);
-  for (let tx = c - 64; tx > -10; tx -= 30) roundTree(trees, tx, hy + 2);
-  for (let tx = c + 74; tx < w + 10; tx += 30) roundTree(trees, tx, hy + 2);
+  for (let tx = c - 66; tx > -10; tx -= 30) roundTree(trees, tx, hy + 24);
+  for (let tx = c + 74; tx < w + 10; tx += 30) roundTree(trees, tx, hy + 24);
   trees.outline();
   stamp(m, trees);
   // sokak lambaları (vitrinde sönük, gride yanar)
   const lamps = new Map8(w, h);
   for (const lx of [c - 56, c + 72]) {
     if (lx < 3 || lx > w - 4) continue;
-    const top = gy - 22,
+    const top = L.feetY - 46,
       base = L.feetY - 6;
     lamps.rect(I.pole, lx, top, 1, base - top);
     lamps.rect(I.poleS, lx + 1, top, 1, base - top);
@@ -597,6 +672,11 @@ function street(L: OpeningLayout) {
       if (cur === I.stone1 || cur === I.stone0 || cur === I.pud || cur === I.pudHi) m.px(I.shade, x, y);
       else if (cur !== I.out && cur !== I.stone2) m.px(I.grassSh, x, y);
     }
+  // oturağın altı: gölge bandı (bacaklar bunun önünden iner; oturuşun ana ipucu)
+  for (let y = L.seatY + 11; y < L.seatY + 20; y++)
+    for (let x = L.bench.x0 + 2; x <= L.bench.x1 - 2; x++)
+      if (y < L.seatY + 13) m.px(I.iron, x, y);
+      else if (y < L.seatY + 16 || bayer(x, y) < (L.seatY + 20 - y) / 5) m.px(I.grassSh, x, y);
   stamp(m, bench(L));
   const fx = L.reader.x + (OP_RD.w >> 1) - 3;
   m.rect(I.out, fx - 1, L.feetY - 2, 8, 4);
@@ -656,7 +736,7 @@ function front(L: OpeningLayout) {
     { w, h, feetY, reader } = L;
   // turnike kolu: direkten sola, bankın kolçağının önüne (paslanmaz, ışık üstte)
   const px = reader.x + (OP_RD.w >> 1) - 1,
-    ay = L.seatY + 6;
+    ay = L.feetY - 16;
   m.rect(I.gate1, L.bench.x1 - 4, ay, px - L.bench.x1 + 4, 1);
   m.rect(I.gate0, L.bench.x1 - 4, ay + 1, px - L.bench.x1 + 4, 2);
   m.rect(I.gate0, px - 1, ay - 2, 4, 7);
