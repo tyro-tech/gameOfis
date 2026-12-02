@@ -1,1 +1,1 @@
-Kod ve sprite'lar bu projeye özgüdür. Phaser MIT lisanslıdır. Fontlar (Pixelify Sans, Rubik) SIL Open Font License ile Google Fonts'tan yüklenir.
+Kod ve sprite'lar bu projeye özgüdür. Phaser MIT lisanslıdır. Fontlar (Pixelify Sans, Rubik, Tiny5, VT323) SIL Open Font License ile `@fontsource` paketlerinden oyunla birlikte paketlenir (çevrimdışı çalışır).

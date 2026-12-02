@@ -12,6 +12,8 @@ import {
   pickCurses,
 } from '../systems/agenda';
 import { remember } from '../systems/gen';
+import { faz2On } from '../systems/faz2';
+import { faz3On, gradeFx, gradeMax, gradeOpen, gradePick, gradeText, setGradePick } from '../systems/faz3';
 import { flagOf, hintSeen, hintText, type HintId } from '../systems/hints';
 import { Save } from '../systems/save';
 import { frame } from '../ui/frames';
@@ -30,6 +32,10 @@ import { TONE, drawRadio, effRow, noteIcon, noteSize, toneMark, MARK_W } from '.
  * kalır). Kartlar içeriğe göre yükselir: "Lanetsiz" kısa, lanet kartları risk (kırmızı ▼) + ödül (sarı ▲) satırlı.
  * Seçili kart krem çerçeve + dolu radyo (sarı yalnız ödül ve ana düğme); renk tek başına anlam taşımaz (işaret biçimi).
  * PC'de düğmenin üstünde tuş ipucu. Lanet kapalıyken (ilk 2 mesai) gündem tek başına, kilit satırı ne zaman açılacağını söyler.
+ *
+ * Faz 3 R20 (bayrak/`?faz3`, final görülmüşse): gündemin altında PERFORMANS NOTU seçici (◀ ▶, PC ← →; 5 kutu: dolu =
+ * seçili, çerçeveli = açık, soluk = kilitli). Not ≥ 1 iken "Lanetsiz" yok (lanet zorunlu), Esc ilk laneti başlatır.
+ * Not değişince kart yeniden kurulur (seçili lanet korunur). Öğrenme: final tutanağı `grade.open` satırı.
  */
 const CREAM = 0xf5f1ff,
   EDGE = 0x4a4260;
@@ -47,12 +53,18 @@ export class AgendaScene extends Phaser.Scene {
   private done = false;
   /** bu kartta gösterilen ilk-kez ipuçları (başlatınca görüldü sayılır) */
   private tips: HintId[] = [];
+  /** R20: seçici görünüyor mu, not zorunlu laneti açtı mı */
+  private gradeUi = false;
+  private forced = false;
+  /** yeniden kurulumda korunacak lanet id'si */
+  private keep: string | null = null;
 
   constructor() {
     super('Agenda');
   }
-  init(d: { persona?: PersonaId; next?: { scene: string; data?: object } }) {
+  init(d: { persona?: PersonaId; next?: { scene: string; data?: object }; keep?: string | null }) {
     this.persona = d.persona ?? 'pinar';
+    this.keep = d.keep ?? null;
     this.next = d.next ?? { scene: 'Game', data: { persona: this.persona } };
     this.sel = 0;
     this.cards = [];
@@ -64,9 +76,11 @@ export class AgendaScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search),
       sv = Save.data,
       ag = agendaOf(sv.agenda);
+    // R20 Performans Notu: final sonrası açılır; Not ≥ 1 iken "Lanetsiz" yok (kart atlanırsa GameScene ilk adayı alır)
+    this.gradeUi = faz3On(location.search) && gradeOpen(sv) >= 1;
+    this.forced = this.gradeUi && gradeFx(gradePick(sv), false).curse;
     if (!ag || (q.has('test') && !q.has('card'))) return this.go(null);
-    this.opts = [
-      null,
+    const curses = [
       ...(!curseOpen(sv.runs)
         ? []
         : sv.dayPick?.key === dayKey(sv.day, sv.runs, this.persona)
@@ -84,6 +98,7 @@ export class AgendaScene extends Phaser.Scene {
               sv.hist,
             )),
     ];
+    this.opts = this.forced && curses.length ? curses : [null, ...curses];
     uiCamera(this);
     const { width: W, height: H } = view(this),
       sa = insets(),
@@ -160,10 +175,16 @@ export class AgendaScene extends Phaser.Scene {
     y += bh;
     const at = tip('agenda', left, y + 8);
     if (at) y += 8 + at - 6;
+    if (this.gradeUi) y = this.gradeBox(grp, txt, left, cw, y + 18);
 
     if (hasCurse) {
       y += 18;
-      txt(left, y, 'MESAİ LANETİ · İSTEĞE BAĞLI', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+      // R20 Not ≥ 1: lanet zorunlu, "isteğe bağlı" yazmaz
+      txt(left, y, this.forced ? 'MESAİ LANETİ' : 'MESAİ LANETİ · İSTEĞE BAĞLI', {
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.muted,
+      });
       // lanet primi yalnız kazanınca ödenir (agendaPay); ödül satırında yazmıyor, burada kuru not
       txt(left + cw, y, 'Prim yalnız kazanırsan', {
         fontSize: '12px',
@@ -223,11 +244,15 @@ export class AgendaScene extends Phaser.Scene {
         y = cy + ch + gap;
       });
       y -= gap;
-      this.select(0);
+      const kept = this.opts.findIndex((c) => (c?.id ?? null) === this.keep);
+      this.select(this.keep && kept >= 0 ? kept : 0);
       const kb = this.input.keyboard;
       const onKey = (e: KeyboardEvent) => {
         const n = this.opts.length;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') this.select((this.sel + 1) % n);
+        // R20: seçici varken ←/→ notu değiştirir, ↑/↓ laneti
+        if (this.gradeUi && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
+          this.stepGrade(e.key === 'ArrowRight' ? 1 : -1);
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') this.select((this.sel + 1) % n);
         else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') this.select((this.sel + n - 1) % n);
         else if (/^[1-9]$/.test(e.key) && +e.key <= n) this.select(+e.key - 1);
       };
@@ -254,14 +279,122 @@ export class AgendaScene extends Phaser.Scene {
     button(this, W / 2, btnY, cw, 50, 'Mesaiye başla', () => this.go(this.opts[this.sel]));
     if (hasCurse && !touch)
       this.add
-        .text(W / 2, hintY, '↑ ↓ seç  ·  Enter başlat  ·  Esc lanetsiz başlat', {
-          fontFamily: FONT_BODY,
-          fontSize: '12px',
-          fontStyle: '800',
-          color: COL.muted,
-        })
+        .text(
+          W / 2,
+          hintY,
+          this.gradeUi
+            ? `↑ ↓ seç  ·  ← → not  ·  Enter başlat${this.forced ? '' : '  ·  Esc lanetsiz'}`
+            : '↑ ↓ seç  ·  Enter başlat  ·  Esc lanetsiz başlat',
+          {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: COL.muted,
+          },
+        )
         .setOrigin(0.5);
-    onBack(this, () => this.go(null));
+    // Esc: lanetsiz başlat (Not ≥ 1 iken lanet zorunlu: seçili lanetle başlar)
+    onBack(this, () => this.go(this.forced ? (this.opts[this.sel] ?? null) : null));
+  }
+
+  /**
+   * R20 Performans Notu kutusu: başlık + prim, ◀ ad ▶, 5 kutu, açıklama. Dönen: kutunun altı (y).
+   * Metin ekip onaylı (`grade.json`); "Not N" ve "Prim +%x" sistem etiketi.
+   */
+  private gradeBox(
+    grp: Phaser.GameObjects.Container,
+    txt: (
+      x: number,
+      y: number,
+      s: string,
+      st: Phaser.Types.GameObjects.Text.TextStyle,
+    ) => Phaser.GameObjects.Text,
+    left: number,
+    cw: number,
+    y: number,
+  ) {
+    const sv = Save.data,
+      pick = gradePick(sv),
+      open = gradeOpen(sv),
+      max = gradeMax(),
+      fx = gradeFx(pick, false),
+      t = gradeText(pick, faz2On(location.search));
+    txt(left, y, 'PERFORMANS NOTU', { fontSize: '12px', fontStyle: '800', color: COL.muted });
+    if (pick > 0)
+      txt(left + cw, y, `Prim +%${Math.round((fx.pay - 1) * 100)}`, {
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.postit,
+      }).setOrigin(1, 0);
+    y += 22;
+    const top = y,
+      aw = 44,
+      cx = left + cw / 2,
+      inner = cw - aw * 2 - 8;
+    const name = txt(cx, y + 10, t ? `Not ${pick} · ${t.name}` : `Not ${pick}`, {
+      fontSize: Access.fs(16),
+      fontStyle: '800',
+      color: COL.ink,
+      align: 'center',
+      wordWrap: { width: inner },
+    }).setOrigin(0.5, 0);
+    let by = name.y + name.height + 6;
+    // 5 kutu: dolu sarı = seçili notun kapsadığı, çerçeveli = açık, soluk = kilitli (sonraki hedef görünür)
+    const pg = this.add.graphics(),
+      pw = 14,
+      gap = 5,
+      px0 = cx - (max * pw + (max - 1) * gap) / 2;
+    for (let i = 0; i < max; i++) {
+      const x = px0 + i * (pw + gap);
+      if (i < pick) pg.fillStyle(COL.postitN, 1).fillRect(x, by, pw, 8);
+      else if (i < open) pg.lineStyle(2, 0xe2dbcb, 1).strokeRect(x + 1, by + 1, pw - 2, 6);
+      else pg.fillStyle(0x3a3350, 1).fillRect(x, by, pw, 8);
+    }
+    grp.add(pg);
+    by += 8 + 6;
+    if (t) {
+      const d = txt(cx, by, t.desc, {
+        fontSize: Access.fs(13),
+        color: COL.muted,
+        align: 'center',
+        wordWrap: { width: inner },
+      }).setOrigin(0.5, 0);
+      by = d.y + d.height;
+    }
+    const h = by + 10 - top;
+    grp.addAt(frame(this, cx, top + h / 2, cw, h, 'dark'), 1);
+    // ◀ ▶: 44 px dokunma alanı; sınırda soluk
+    const arrow = (dir: -1 | 1) => {
+      const ok = dir < 0 ? pick > 0 : pick < open,
+        ax = dir < 0 ? left + aw / 2 : left + cw - aw / 2,
+        ay = Math.round(top + h / 2),
+        a = this.add.graphics().fillStyle(ok ? 0xf5f1ff : 0x4a4262, 1);
+      // piksel üçgen (glif fontta yok): 8 px genişlik, 14 px yükseklik
+      a.fillTriangle(ax + 4 * dir, ay, ax - 4 * dir, ay - 7, ax - 4 * dir, ay + 7);
+      grp.add(a);
+      if (ok)
+        grp.add(
+          this.add
+            .zone(ax, top + h / 2, aw, Math.max(44, h))
+            .setInteractive({ useHandCursor: true })
+            .on('pointerup', () => this.stepGrade(dir)),
+        );
+      return a;
+    };
+    arrow(-1);
+    arrow(1);
+    return top + h;
+  }
+
+  /** Notu bir kademe değiştir (açık aralıkta), kaydet, kartı yeniden kur (seçili lanet korunur). */
+  private stepGrade(dir: number) {
+    if (this.done) return;
+    const sv = Save.data,
+      cur = gradePick(sv),
+      n = setGradePick(sv, cur + dir);
+    if (n === cur) return;
+    Save.write();
+    this.scene.restart({ persona: this.persona, next: this.next, keep: this.opts[this.sel]?.id ?? null });
   }
 
   /** Kartı seç (yalnız seçer, başlatmaz). */

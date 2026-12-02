@@ -10,6 +10,7 @@ import {
   EVOS,
   FAZ2,
   FINAL,
+  GRADE,
   MORN,
   NEXTFX,
   PD,
@@ -31,6 +32,7 @@ import { goMorning, toTitle } from '../systems/flow';
 import { EVO_LV, bannable, pendingMod, type CardOption, type ModOption } from '../systems/progression';
 import { f2Loadout } from '../systems/faz2-fx';
 import { f2CardText, isTrade, lunchText, type LunchOffer, type LunchPick } from '../systems/faz2';
+import { faz3On } from '../systems/faz3';
 import {
   deptChips,
   deptHolders,
@@ -87,7 +89,7 @@ export interface OverMsg {
 import { portraitFrame } from '../ui/portrait';
 import { HERO_COL } from '../ui/heroArt';
 import { bossBust } from '../ui/bossArt';
-import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
@@ -3016,19 +3018,18 @@ export class UIScene extends Phaser.Scene {
       this.textures.addCanvas(key, cv);
     }
     const top = insets().top + 14;
-    const st = { fontFamily: FONT_PIX, fontSize: '16px', color: '#f5f1ff' };
+    // R23: VHS etiketleri VT323 (FONT_VHS), tam sayı 32/16 px
+    const st = { fontFamily: FONT_VHS, fontSize: '32px', color: '#f5f1ff' };
     const dot = this.add.circle(-W / 2 + 22, top + 9, 5, 0xff3b4e);
-    const rec = this.add.text(-W / 2 + 34, top, 'KAYIT', { ...st, color: '#ff5d73' });
+    const rec = this.add.text(-W / 2 + 34, top - 6, 'KAYIT', { ...st, color: '#ff5d73' });
     const stamp = this.add
       .text(-W / 2 + 34, top + 22, `TOPLANTI KAYDI · ${this.nowClock()}`, {
         ...st,
-        fontFamily: FONT_BODY,
-        fontSize: '12px',
-        fontStyle: '800',
+        fontSize: '16px',
         color: '#a79fbd',
       })
       .setLetterSpacing(1);
-    const ps = this.add.text(W / 2 - 18, top, 'II DURDU', st).setOrigin(1, 0);
+    const ps = this.add.text(W / 2 - 18, top - 6, 'II DURDU', st).setOrigin(1, 0);
     const scan = this.add.tileSprite(-W / 2, 0, W, H, key).setOrigin(0);
     // üstte koyu şerit: arkadaki HUD yazıları VHS etiketleriyle karışmasın
     const bar = this.add.rectangle(-W / 2, 0, W, top + 44, 0x0b0910, 0.96).setOrigin(0);
@@ -3403,6 +3404,22 @@ export class UIScene extends Phaser.Scene {
         cnt,
       );
       y += 16;
+    } else if (faz3On(search())) {
+      // R20: final Performans Notu'nu açar (öğrenme yeri: tutanakta tek satır, ekip onaylı `grade.open`)
+      parts.push(this.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));
+      y += 8;
+      put(
+        this.add
+          .text(left, 0, GRADE.text.open, {
+            fontFamily: FONT_BODY,
+            fontSize: '14px',
+            fontStyle: '800',
+            color: ink,
+            wordWrap: { width: inner },
+          })
+          .setName('gradeOpen'),
+        8,
+      );
     }
     const bh = y + 132;
     const top = Math.max(12 + insets().top, (H - bh) / 2);

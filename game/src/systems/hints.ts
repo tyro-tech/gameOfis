@@ -20,9 +20,9 @@ export const HINT_IDS = [
   'kepce',
 ] as const;
 /**
- * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, Öğle Arası, boss maddesi, Kapsam Dışı). Onaylı metin
- * (`hints.json text.<id>`) gelene kadar `F2_NEUTRAL` nötr sistem metni gösterilir (Narrative'e devir: espri değil,
- * bilgi). Onay kapısı testi yalnız `HINT_IDS`'i zorlar; bunlar `f2Hint` ile okunur.
+ * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, Öğle Arası, boss maddesi, Kapsam Dışı). Metin
+ * `hints.json text.<id>` (ekip onaylı 2026-12-02, approvals/2026-12-02-faz2-hints.md); veri onaysız ya da boşsa
+ * `F2_NEUTRAL` nötr sistem metni yedektir. Onay kapısı testi yalnız `HINT_IDS`'i zorlar; bunlar `f2Hint` ile okunur.
  */
 export const F2_HINT_IDS = ['trade', 'dept', 'tadil', 'ogle', 'bossmod', 'kapsam'] as const;
 export type F2HintId = (typeof F2_HINT_IDS)[number];

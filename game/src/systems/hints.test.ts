@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HINT, HintQueue, flagOf, hintMs, hintSeen } from './hints';
+import { F2_HINT_IDS, F2_NEUTRAL, HINT, HintQueue, f2Hint, flagOf, hintMs, hintSeen } from './hints';
 
 describe('hintMs', () => {
   it('3,2 sn + (harf − 30) × 40 ms, 2,8–4,5 sn', () => {
@@ -91,5 +91,19 @@ describe('HintQueue', () => {
     q.tick(0, false);
     expect(q.tick(75, false).alpha).toBeCloseTo(0.5);
     expect(q.tick(200, false).alpha).toBe(1);
+  });
+});
+
+describe('Faz 2 ipuçları (ekip onaylı, approvals/2026-12-02-faz2-hints.md)', () => {
+  it('veriden okunur (nötr yedek değil), ≤ 40 harf; Öğle ≤ 38 (önüne saat eklenir)', () => {
+    for (const id of F2_HINT_IDS) {
+      const t = f2Hint(id);
+      expect(t, id).not.toBe(F2_NEUTRAL[id]);
+      expect([...t].length, `${id}: ${t}`).toBeLessThanOrEqual(id === 'ogle' ? 38 : 40);
+    }
+    expect(f2Hint('trade')).toBe('Takaslı kart: yeşili al, kırmızıyı öde.');
+  });
+  it('onaysız veride nötr yedeğe düşer', () => {
+    expect(f2Hint('tadil', { approved: false, text: { tadil: 'x' } })).toBe(F2_NEUTRAL.tadil);
   });
 });

@@ -51,18 +51,18 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   const g: string[] = [],
     b: string[] = [];
   if (f.dmgMul !== undefined && f.dmgMul !== 1) (f.dmgMul > 1 ? g : b).push(`Hasar ${mul(f.dmgMul)}`);
-  if (f.n === 1) b.push('tek mermi');
+  if (f.n === 1) b.push('Tek mermi');
   if (f.pierceAdd) g.push(`Delme +${f.pierceAdd}`);
   if (f.bounce) g.push('Sekme');
   if (f.puddleR) g.push(f.slow ? `Zemin %${Math.round(f.slow * 100)} yavaş` : 'Islak zemin');
   if (f.hopDmg) g.push(`2. iniş ${mul(f.hopDmg)}`);
-  if (f.pushMul !== undefined && f.pushMul < 0) g.push('Merkeze çeker');
-  if (f.stun === 0) b.push('sersemletme yok');
-  else if (f.stun) g.push(`${num(f.stun)} sn kilit`);
+  if (f.pushMul !== undefined && f.pushMul < 0) g.push('Sana çeker');
+  if (f.stun === 0) b.push('Sersemletme yok');
+  else if (f.stun) g.push(`${num(f.stun)} sn sersemletme`);
   if (f.rings?.length) g.push(`${f.rings.length} halka`);
   if (f.jAdd) g.push(`Zincir +${f.jAdd}`);
-  if (f.decay !== undefined && f.decay < 1) b.push(`atlayışta ${mul(f.decay)}`);
-  if (f.j === 1) b.push('zincir yok');
+  if (f.decay !== undefined && f.decay < 1) b.push(`Atlayışta ${mul(f.decay)}`);
+  if (f.j === 1) b.push('Zincir yok');
   if (f.cdMul !== undefined && f.cdMul !== 1) (f.cdMul > 1 ? b : g).push(`Bekleme ${pct(f.cdMul - 1)}`);
   return [...g.map((t) => ({ t, good: true })), ...b.map((t) => ({ t, good: false }))];
 }
@@ -73,9 +73,9 @@ export function deptChips(tag: TagId): ChipPart[] {
   if (!f) return [];
   const p: string[] = [];
   if (f.dmg) p.push(`Hasar ${pct(f.dmg)}`);
-  if (f.stunP) p.push(`%${Math.round(f.stunP * 100)} sersemlet`);
+  if (f.stunP) p.push(`%${Math.round(f.stunP * 100)} sersemletme`);
   if (f.slow) p.push(`%${Math.round(f.slow * 100)} yavaş`);
-  if (f.bossDmg) p.push(`boss ${pct(f.bossDmg)}`);
+  if (f.bossDmg) p.push(`Boss ${pct(f.bossDmg)}`);
   if (f.heal) p.push(`Devrilen +${num(f.heal)} can`);
   if (f.xp) p.push(`Devrilen XP ${pct(f.xp)}`);
   return p.length ? [{ t: p.join(' · '), good: true }] : [];

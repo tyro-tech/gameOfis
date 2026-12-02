@@ -1,5 +1,5 @@
 {
-  "_": "İlk-kez ipuçları ve Faz 1 sistem metinleri (R2–R4). Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-faz1-lines.md). text: systems/hints.ts hintText (curse/agenda Mesai Kartında tek satır). sicilEvo: Sicil evrim bölümü. nextGoal: tutanak sonraki hedef şablonları ({x} = ad). retry: kayıpta birincil düğme. approved:false yapılırsa hepsi nötr/kapalı.",
+  "_": "İlk-kez ipuçları ve Faz 1 sistem metinleri (R2–R4). Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-faz1-lines.md); Faz 2 ipuçları (trade…kapsam) ekip onaylı (2026-12-02, approvals/2026-12-02-faz2-hints.md). text: systems/hints.ts hintText (curse/agenda Mesai Kartında tek satır). sicilEvo: Sicil evrim bölümü. nextGoal: tutanak sonraki hedef şablonları ({x} = ad). retry: kayıpta birincil düğme. approved:false yapılırsa hepsi nötr/kapalı.",
   "approved": true,
   "text": {
     "evoCandidate": "Silah 4. seviye + eşi pasif: evrim.",
@@ -8,7 +8,13 @@
     "bossRing": "Halka büyüyor. İçinde kalan katılımcı.",
     "ultiReady": "Çubuk doldu. Ulti hazır, sağ altta.",
     "choice": "Lafı kesmek hızlı. Dinlemek bilgi verir.",
-    "kepce": "Kepçe yakına savrulur. Mesafeni koru."
+    "kepce": "Kepçe yakına savrulur. Mesafeni koru.",
+    "trade": "Takaslı kart: yeşili al, kırmızıyı öde.",
+    "dept": "Aynı departmandan 2 silah: bonus kartı.",
+    "tadil": "3. seviye silah: A ya da B. Kalıcı.",
+    "ogle": "Saat durdu. Günde bir kez: birini seç.",
+    "bossmod": "Bu madde yalnız bu boss'a, yalnız bugün.",
+    "kapsam": "Bir kart seç: bu mesai bir daha gelmez."
   },
   "sicilEvo": {
     "title": "Onaylı Prosedürler",
