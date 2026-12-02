@@ -11,7 +11,7 @@ import {
   contractPayMul,
   setContract,
 } from './contract';
-import { f3Gates, f3Loadout, f3Run } from './faz3-items';
+import { F3_ITEMS, f3Gates, f3Loadout, f3Run } from './faz3-items';
 import { payout, recordStats, type RunResult } from './meta';
 import { remainingAfter, rollOptions, type CardOption, type Loadout } from './progression';
 import { Rng } from './rng';
@@ -24,7 +24,7 @@ const yes = () => true,
 describe('R19 sözleşme verisi', () => {
   it('4 tip, Belirsiz varsayılan; her diğer tip bir R16 hedefiyle açılır; metin anahtarları dolu', () => {
     expect(F3_CONTRACT.types).toEqual(['belirsiz', 'proje', 'yari', 'danisman']);
-    expect(F3_CONTRACT.approved).toBe(false);
+    expect(F3_CONTRACT.approved).toBe(true); // Cenk onayı 2026-12-02: R19 canlıda
     for (const id of F3_CONTRACT.types) {
       expect(F3_CONTRACT.tune[id], id).toBeTruthy();
       expect(contractName(id).length, id).toBeGreaterThan(0);
@@ -42,9 +42,9 @@ describe('R19 sözleşme verisi', () => {
     expect(contractFx('belirsiz')).toEqual(NO_CONTRACT);
     expect(contractFx('yok')).toEqual(NO_CONTRACT);
     expect(contractFx(undefined)).toEqual(NO_CONTRACT);
-    expect(contractFx('proje')).toMatchObject({ maxW: 1, wDmg: 1.6, pW: 1.5, pay: 1 });
+    expect(contractFx('proje')).toMatchObject({ maxW: 1, wDmg: 1.3, pW: 2.5, pay: 1 });
     expect(contractFx('yari')).toMatchObject({ hp: 0.7, xp: 1.35, pay: 0.85 });
-    expect(contractFx('danisman')).toMatchObject({ xpNeed: 1.5, picks: 2, pay: 0.6 });
+    expect(contractFx('danisman')).toMatchObject({ xpNeed: 3.5, picks: 2, pay: 0.6 });
     const bad: ContractData = {
       ...F3_CONTRACT,
       tune: { ...F3_CONTRACT.tune, proje: { wDmg: Number.NaN, picks: -2 } },
@@ -124,11 +124,14 @@ describe('R19 prim (K15)', () => {
 
 describe('R19 terfi kartı', () => {
   it('kapı kapalıyken sözleşme kart akışına ve prime girmez; açıkken Proje maxW + pW', () => {
-    const off = f3Gates(''),
+    // kapı test içinde kapatılır (JSON'da açık); sevkiyattaki gate açık
+    const off = f3Gates('', { ...F3_ITEMS, contract: { approved: false } }),
       on = { ...off, contract: true };
+    expect(off.contract).toBe(false);
+    expect(f3Gates('')).toEqual(on);
     expect(f3Loadout(off, contractFx('proje'))).toEqual(f3Loadout(off));
     expect(f3Run(off, 'danisman')).toEqual({});
-    expect(f3Loadout(on, contractFx('proje'))).toMatchObject({ maxW: 1, pW: 1.5 });
+    expect(f3Loadout(on, contractFx('proje'))).toMatchObject({ maxW: 1, pW: 2.5 });
     expect(f3Loadout(on, contractFx('belirsiz'))).toEqual(f3Loadout(off));
     expect(f3Run(on, 'yari')).toEqual({ contract: 'yari' });
     expect(contractLoadout(NO_CONTRACT)).toEqual({});

@@ -123,7 +123,25 @@ describe('R16 hedef listesi (goals.json)', () => {
       if (!t) continue;
       expect(goalTitle(g)).not.toContain('{n}');
       if (g.cat !== 'persona' && needOf(g) > 1) expect(t, g.id).toContain('{n}');
+      // eşik 1: "{n}" metni tekil anahtara düşer, "1 kez …" görünmez
+      if (needOf(g) === 1 && t.includes('{n}')) {
+        expect(F3_GOALS.text?.[`${g.id}.t1`], g.id).toBeTruthy();
+        expect(goalTitle(g), g.id).not.toMatch(/^1 /);
+      }
     }
+  });
+  it('eşik 1 iken tekil metin (t1); eşik büyüyünce {n}li metne döner', () => {
+    const m = G.find((g) => g.id === 't_mesai')!;
+    const d: GoalsData = {
+      ...F3_GOALS,
+      text: { 't_mesai.t': '{n} kez 18:00e ulaş', 't_mesai.t1': '18:00e ulaş' },
+    };
+    expect(goalTitle({ ...m, need: 1 }, undefined, d)).toBe('18:00e ulaş');
+    expect(goalTitle({ ...m, need: 3 }, undefined, d)).toBe('3 kez 18:00e ulaş');
+    // t1 yoksa eski davranış
+    expect(goalTitle({ ...m, need: 1 }, undefined, { ...d, text: { 't_mesai.t': '{n} kez X' } })).toBe(
+      '1 kez X',
+    );
   });
   it('nötr yer tutucular ve onaylı adlar UX sınırlarında', () => {
     const d: GoalsData = { ...F3_GOALS, text: { 'seal.boss': 'Z' } };
@@ -326,13 +344,13 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     syncGoals(sv, CTX);
     sv.runs = 1;
     const rg = newRunGoals({ latte: 1 });
-    for (let i = 0; i < 200; i++) goalKill(rg, 'latte');
+    for (let i = 0; i < 280; i++) goalKill(rg, 'latte');
     for (let i = 0; i < 60; i++) goalKill(rg, 'venti');
     goalKill(rg, undefined);
     goalPick(rg, { latte: 2 }, 100);
     expect(rg.w2At).toBeNull();
     const fresh = addRunGoals(sv, rg, { t: 900, w: { latte: 5 } }, CTX);
-    expect(goalsOf(sv)!.c['kw:latte']).toBe(260);
+    expect(goalsOf(sv)!.c['kw:latte']).toBe(340);
     expect(fresh).toContain('m_latte');
     expect(goalsOf(sv)!.c.soloNoon).toBe(1);
     // ikinci silah 12:00'den önce: soloNoon yazılmaz
@@ -355,7 +373,7 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     const sv = base({ runs: 2, wins: 2, bestKills: 150 });
     sv.goals = { v: F3_GOALS.v, c: {}, done: [], seen: [] };
     const n = nextGoals(sv, CTX, 3);
-    expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 't_kosu']);
+    expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 'o_kapsam']);
     const all = nextGoals(sv, CTX, 99).map((v) => v.def.id);
     expect(all.some((id) => id.startsWith('s_'))).toBe(false);
     expect(all).not.toContain('c_ot');
@@ -369,7 +387,7 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     expect(nextGoals(sv, { contract: true }, 99).some((v) => v.def.id === 's_yari')).toBe(true);
     // tutanak hedefi: madde açıkken yıllık hedef
     const g = nextGoal(sv, { persona: 'pinar', w: { latte: 1 }, pas: {}, kills: 10 }, CTX);
-    expect(g).toMatchObject({ kind: 'goal', have: 2, need: 3 });
+    expect(g).toMatchObject({ kind: 'goal', have: 1, need: 1 });
     expect(nextGoal(sv, { persona: 'pinar', w: { latte: 1 }, pas: {}, kills: 10 }).kind).not.toBe('goal');
   });
 });
@@ -445,10 +463,19 @@ describe('R16 kapı: madde kapalıyken terfi kabuğuna kilit alanı girmez', () 
       persona: 'pinar' as const,
       lockedB: 'x' as string | null,
     };
-    const l = f2Loadout(g);
-    expect('lockTrade' in l || 'lockB' in l).toBe(false);
-    const o = f2Roll(g, true);
-    expect(o.filter((c) => c.kind === 'mod').length).toBe(2);
-    expect(g.lockedB).toBeNull();
+    // R16 canlıda açık (Cenk 2026-12-02): sevkiyatta kilit alanları gelir; kapı test içinde kapatılınca bugünkü gibi
+    expect(F3_GOALS.approved).toBe(true);
+    const shipped = f2Loadout(g);
+    expect('lockTrade' in shipped && 'lockB' in shipped).toBe(true);
+    F3_GOALS.approved = false;
+    try {
+      const l = f2Loadout(g);
+      expect('lockTrade' in l || 'lockB' in l).toBe(false);
+      const o = f2Roll(g, true);
+      expect(o.filter((c) => c.kind === 'mod').length).toBe(2);
+      expect(g.lockedB).toBeNull();
+    } finally {
+      F3_GOALS.approved = true;
+    }
   });
 });

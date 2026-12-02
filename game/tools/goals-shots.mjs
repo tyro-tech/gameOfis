@@ -2,9 +2,10 @@
 // Faz 3 R16 Yıllık Hedefler önizleme kareleri (docs/ux/faz3-goals-screens.md): Sicil Karne + Hedefler (kapalı, akordeon
 // açık), terfi kilitli B şeridi + baloncuk, tutanak "HEDEF TAMAM", başlıkta Sicil rozeti, Özlük kilitli kalemler,
 // Karne başlığında kazanılan mühür damgaları + Mühür akordeonu.
-// R19: Özlük sözleşme seçicisi + alt sayfa, Danışman terfisi 1/2 · 2/2 (`?f3=goals,contract`).
-// Telefon 402×874 (DPR 2). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Madde onaysızken
-// `?f3=goals` kancasıyla. Kullanım: node game/tools/goals-shots.mjs [çıktı klasörü]
+// R19: Özlük sözleşme seçicisi + alt sayfa, Danışman terfisi 1/2 · 2/2.
+// Telefon 402×874 (DPR 2). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). R16 + R19 canlıda
+// açık (2026-12-02): kare kancasız (`?f3` yok) alınır, sevkiyattaki kapıyı gösterir.
+// Kullanım: node game/tools/goals-shots.mjs [çıktı klasörü]
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -29,7 +30,7 @@ await new Promise((res, rej) => {
   const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
   server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
 });
-const URL = `http://localhost:${PORT}/?test&f3=goals,contract`;
+const URL = `http://localhost:${PORT}/?test`;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const errs = [];
 // yeni oyuncu, 2 mesai sonrası: hedefler sürüyor, biri bitmiş (görülmemiş: YENİ / +N)

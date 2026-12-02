@@ -483,11 +483,14 @@ const raw = (key: string, d: GoalsData) => {
 };
 const nm = (id: string) => WD[id]?.name ?? id;
 
-/** Hedef adı: `goals.<id>.t` (`{n}` → eşik, tr-TR); yoksa nötr işlev tanımı (persona: unlocks.ts ipucu, Cenk onaylı) */
+/**
+ * Hedef adı: `goals.<id>.t` (`{n}` → eşik, tr-TR); eşik 1 iken varsa tekil `goals.<id>.t1` ("1 kez …" görünmesin);
+ * yoksa nötr işlev tanımı (persona: unlocks.ts ipucu, Cenk onaylı).
+ */
 export function goalTitle(def: GoalDef, sv?: SaveData, d: GoalsData = F3_GOALS): string {
   const n = needOf(def).toLocaleString('tr-TR');
   // `{n}` = eşik (sayı Game Designer'ın; metin değişmeden ayarlanır)
-  const t = raw(`${def.id}.t`, d);
+  const t = (needOf(def) === 1 && raw(`${def.id}.t1`, d)) || raw(`${def.id}.t`, d);
   if (t) return t.split('{n}').join(n);
   if (def.cat === 'persona') return UNLOCK[def.unlock.persona as AnyPersonaId]?.hint ?? def.id;
   if (def.stat.startsWith('kw:')) return `${nm(def.stat.slice(3))} ile ${n} ticket kapat`;
