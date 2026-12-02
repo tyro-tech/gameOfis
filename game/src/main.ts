@@ -24,6 +24,8 @@ import { ShopScene } from './scenes/ShopScene';
 import { ServiceRecordScene } from './scenes/ServiceRecordScene';
 import { HeroIntroScene } from './scenes/HeroIntroScene';
 import { AgendaScene } from './scenes/AgendaScene';
+import { UpdateScene } from './scenes/UpdateScene';
+import { Update } from './platform/update';
 import { ED, EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
@@ -84,6 +86,8 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
 };
 
 const isTest = new URLSearchParams(location.search).has('test');
+// T21: sunucuda yeni sürüm var mı (platform/update.ts); kapalıysa ağ isteği de yok
+const updates = Update.start();
 
 function boot(start: Size) {
   const game = new Phaser.Game({
@@ -105,6 +109,8 @@ function boot(start: Size) {
     callbacks: {
       postBoot: (g) => {
         Crash.wrapStep(g);
+        // T21 yeni sürüm bildirimi: test/sessiz kipte, geliştirmede ve uygulamada kapalı (sahne de başlamaz)
+        if (updates) g.scene.run('Update');
         // huni: oyunun (mesainin) ilk başladığı an; GameScene'e dokunmadan sahnenin create olayından
         // (postBoot READY'den sonra çağrılır: sahneler kurulu)
         g.scene.getScene('Game')?.sys.events.once(Phaser.Scenes.Events.CREATE, () => {
@@ -124,6 +130,7 @@ function boot(start: Size) {
       ServiceRecordScene,
       CutScene,
       AgendaScene,
+      UpdateScene, // en sonda: tüm sahnelerin üstünde çizilir
     ],
   });
   applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
@@ -138,6 +145,7 @@ function boot(start: Size) {
       __funnel: () => object;
     };
     w.__funnel = () => Funnel.summary();
+    (w as unknown as { __ofisUpdate: typeof Update }).__ofisUpdate = Update;
     w.__ofis = game;
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir
@@ -152,7 +160,10 @@ else if (
   import.meta.env.PROD &&
   !new URLSearchParams(location.search).has('test')
 )
-  void navigator.serviceWorker.register('./sw.js').catch(() => {});
+  void navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) => Update.watchSw(reg))
+    .catch(() => {});
 
 // Pencere boyutu 0 iken (arka plan sekmesi, açılmakta olan panel, WebView) WebGL framebuffer'ı
 // "Incomplete Attachment" hatasıyla çöküyor ve ekran boş kalıyor → oyunu ancak gerçek bir boyut olunca başlat.
