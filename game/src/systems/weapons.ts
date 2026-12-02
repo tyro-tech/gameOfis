@@ -107,7 +107,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Legacy Kod (İbo): ayak izine spagetti kod birikintisi — basan takılır (yavaşlar), 0,4 sn'de bir hasar alır
-  // Faz 3 R18 Tadil A Teknik Borç: iz `lifeMul` kat yaşar (birikir), dar ve zayıf · B Hotfix: iz yok, `burst` sn'de
+  // Faz 3 R18 Tadil A Geçici Çözüm: iz `lifeMul` kat yaşar (birikir), dar ve zayıf · B Gece Yaması: iz yok, `burst` sn'de
   // bir ayak dibinde patlama (geniş, sert, yavaşlatmaz)
   legacy(s, id, i) {
     const W = WD[id],
@@ -631,7 +631,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 };
 
-/** Legacy Tadil B (Hotfix): ayak dibinde tek patlama; iz bırakmaz, yavaşlatmaz (yalnız ölü olmayana vurur). */
+/** Legacy Tadil B (Gece Yaması): ayak dibinde tek patlama; iz bırakmaz, yavaşlatmaz (yalnız ölü olmayana vurur). */
 function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {
   const p = s.p,
     x = p.x,

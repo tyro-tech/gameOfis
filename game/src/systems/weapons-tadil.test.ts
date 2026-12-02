@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
 
-import { F3_TADIL, FAZ2, WD } from '../data';
+import { F3_TADIL, FAZ2, PERKS, WD } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { f3Gates, f3Loadout } from './faz3-items';
 import { pendingMod, rollOptions, type Loadout } from './progression';
@@ -83,6 +83,22 @@ describe('R18 Tadil verisi (wd.json)', () => {
     const s = scene([], { kartvizit: 'b', legacy: 'a' });
     expect(modFx(s as unknown as GameScene, 'altinkv')).toBe(WD.kartvizit.mods!.b.fx);
     expect(modFx(s as unknown as GameScene, 'monolit')).toBe(WD.legacy.mods!.a.fx);
+  });
+  it('onaylı dal adları (CEO ikinci göz); perk adlarıyla çakışmaz', () => {
+    expect([WD.kartvizit.mods!.a.name, WD.kartvizit.mods!.b.name]).toEqual([
+      'Hedefli Network',
+      'Toplu Dağıtım',
+    ]);
+    expect([WD.legacy.mods!.a.name, WD.legacy.mods!.b.name]).toEqual(['Geçici Çözüm', 'Gece Yaması']);
+    const perkNames = new Set(
+      Object.values(PERKS)
+        .filter((v) => typeof v === 'object')
+        .flatMap((byId) => Object.values(byId).map((k) => k.name)),
+    );
+    expect(perkNames.has('Hotfix')).toBe(true); // test duyarlı: çakışma buradan yakalanır
+    for (const id of ['kartvizit', 'legacy'])
+      for (const br of ['a', 'b'] as const)
+        expect(perkNames.has(WD[id].mods![br].name!), id + br).toBe(false);
   });
   it('dilim 1 izin listesinde; kapı kapalıyken Tadil gelmez, ?f3=tadil ile sv3 Kartvizit/Legacy teklif edilir', () => {
     expect(F3_TADIL.approved).toBe(false);
@@ -192,7 +208,7 @@ describe('Legacy Tadil', () => {
     });
     expect(s.wt.legacy).toBeCloseTo(num(W.cd, 2));
   });
-  it('A Teknik Borç: iz × lifeMul yaşar (> 1), yarıçap × rMul, hasar × dmgMul; Monolit de dalı taşır', () => {
+  it('A Geçici Çözüm: iz × lifeMul yaşar (> 1), yarıçap × rMul, hasar × dmgMul; Monolit de dalı taşır', () => {
     expect(A.lifeMul).toBeGreaterThan(1);
     const s = scene([], { legacy: 'a' });
     fire(s, 'legacy', 4);
@@ -208,7 +224,7 @@ describe('Legacy Tadil', () => {
     expect(m.puddles).toHaveLength(num(WD.monolit.n, 0));
     expect(m.puddles[0].life).toBeCloseTo(num(WD.monolit.life, 0) * A.lifeMul!);
   });
-  it('B Hotfix: iz yok; ayak dibinde tek patlama (r × rMul, hasar × dmgMul), burst sn × cdMul bekler', () => {
+  it('B Gece Yaması: iz yok; ayak dibinde tek patlama (r × rMul, hasar × dmgMul), burst sn × cdMul bekler', () => {
     const R = num(W.r, 1) * B.rMul!,
       inR = mk(R - 2, 0),
       out = mk(R + 30, 0),

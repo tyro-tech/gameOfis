@@ -91,8 +91,8 @@
     "n": [1, 1, 1, 1, 2],
     "mods": {
       "a": {
-        "name": "Teknik Borç",
-        "desc": "İz uzun yaşar, birikir.",
+        "name": "Geçici Çözüm",
+        "desc": "İz uzun yaşar, birikir. Kalıcı olur.",
         "fx": {
           "lifeMul": 1.8,
           "rMul": 0.8,
@@ -100,7 +100,7 @@
         }
       },
       "b": {
-        "name": "Hotfix",
+        "name": "Gece Yaması",
         "desc": "İz yok: ayak dibinde geniş patlama.",
         "fx": {
           "burst": 1.2,
@@ -244,7 +244,7 @@
     "mods": {
       "a": {
         "name": "Hedefli Network",
-        "desc": "Kartlar en yakına gider, +1 delme.",
+        "desc": "Önce boss'a, sonra en yakına. +1 delme.",
         "fx": {
           "aim": true,
           "pierceAdd": 1
@@ -252,7 +252,7 @@
       },
       "b": {
         "name": "Toplu Dağıtım",
-        "desc": "İki kat kart, her biri zayıf.",
+        "desc": "İki kat kart, biraz zayıf. Fuar usulü.",
         "fx": {
           "nMul": 2,
           "dmgMul": 0.9
