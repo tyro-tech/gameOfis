@@ -3,7 +3,7 @@ import { view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
-import { OT, clockText, otLines } from '../systems/overtime';
+import { OT, clockText, markOtWarned, needsOtWarning, otLines } from '../systems/overtime';
 import {
   NEUTRAL,
   otCardDone,
@@ -32,7 +32,7 @@ const NOTE = '#5a5373';
  * Mod süresi (dk), tempoya göre: tasarım hedefi 6 saat ≈ 10 dk kısa / 15 dk tam (`docs/design/overtime-mode.md` §1).
  * Başlıktaki "Kısa · 5 dk" normal mesainin süresi; kart hangi tempoda olduğunu yazar (UX 2026-12-02 P2-8).
  */
-const OT_MIN = { quick: 10, full: 15 };
+export const OT_MIN = { quick: 10, full: 15 };
 const one = (k: string, fb: string) => otLines(k)?.[0] ?? fb;
 const pick = (k: string) => {
   const L = otLines(k);
@@ -399,8 +399,10 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
 /**
  * Başlıktan giriş: kısa 12+ uyarı kartı (mod daha sert kara mizah içerir) + süre + kural özeti; Başla / Vazgeç.
  * Metin: onaylı ad + tagline; uyarı ve kural satırları düz sistem metni.
+ * Cenk 2026-12-02: kart yalnız ilk girişte; "Başla" onayı kayda yazılır (`ot.warned`), sonrakilerde doğrudan başlar.
  */
 export function otEntryCard(s: Phaser.Scene, quick: boolean, onGo: () => void) {
+  if (!needsOtWarning(Save.data)) return onGo();
   const k = card(s, OT.tune.lock, 200);
   k.add(k.text(`12+ · ${otName().toLocaleUpperCase('tr')}`, 24, COL.paperInk, true), 4);
   const tag = otLines('ot.mode.tagline')?.[0];
@@ -422,6 +424,8 @@ export function otEntryCard(s: Phaser.Scene, quick: boolean, onGo: () => void) {
   );
   const go = k.btn('Başla', () => {
     k.c.destroy();
+    markOtWarned(Save.data);
+    Save.write();
     onGo();
   });
   k.btn('Vazgeç', () => k.c.destroy(), false);

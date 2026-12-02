@@ -40,18 +40,20 @@ export function button(
   h: number,
   label: string,
   onTap: () => void,
-  primary = true,
+  /** true: sarı ana düğme · false: koyu ikincil · 'danger': koyu kırmızı ana düğme (Fazla Mesai'ye başla) */
+  primary: boolean | 'danger' = true,
   /** solda pixel ikon (ui/icons.ts ICONS anahtarı) */
   icon?: string,
 ) {
   const c = scene.add.container(x, y);
-  const bg = frame(scene, 0, 0, w, h, primary ? 'btn' : 'btn2');
+  const danger = primary === 'danger';
+  const bg = frame(scene, 0, 0, w, h, danger ? 'danger' : primary ? 'btn' : 'btn2');
   const t = scene.add
     .text(0, 0, label, {
       fontFamily: FONT_BODY,
       fontSize: '16px',
       fontStyle: '800',
-      color: primary ? COL.paperInk : COL.ink,
+      color: danger ? '#ffe9ec' : primary ? COL.paperInk : COL.ink,
     })
     .setOrigin(0.5, 0.56); // alt gölge payı: yazı optik ortada
   c.add([bg, t]);

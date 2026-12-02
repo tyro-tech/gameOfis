@@ -252,7 +252,9 @@ export const PACE = {
     waveDiv: 140,
     pay: 1,
     ultiFill: 1.45,
-    label: '⏱ Tam mesai · 10 dk',
+    /** başlık seçicisi: etiket + gerçek süre alt yazısı (dk) */
+    label: 'Tam Mesai',
+    min: 10,
   },
   quick: {
     scale: 3,
@@ -261,10 +263,23 @@ export const PACE = {
     waveDiv: 170,
     pay: 0.5,
     ultiFill: 1,
-    label: '⏱ Kısa mesai · 5 dk',
+    label: 'Kısa Mesai',
+    min: 5,
   },
 } as const;
 export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
+
+/** Başlıktaki mod seçicisi: Kısa Mesai · Tam Mesai · Fazla Mesai (T13, Cenk 2026-12-02). */
+export type RunMode = 'quick' | 'full' | 'ot';
+/**
+ * Kayıtlı mod (`of_mode`) → geçerli mod. Kayıt yoksa ya da bozuksa tempodan (`of_quick`) türer; 'ot' yalnız Fazla
+ * Mesai açıkken geçerlidir (kapalıyken son tempoya düşer). Saf: birim testi meta.test.ts.
+ */
+export function modeOf(raw: string | null, quick: boolean, otOn: boolean): RunMode {
+  if (raw === 'quick' || raw === 'full') return raw;
+  if (raw === 'ot' && otOn) return 'ot';
+  return quick ? 'quick' : 'full';
+}
 
 export const MetaSettings = {
   /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. */
@@ -273,6 +288,14 @@ export const MetaSettings = {
   },
   set quick(v: boolean) {
     ls.set('of_quick', v ? '1' : '0');
+  },
+  /** Başlıkta seçili mod (`of_mode`). Fazla Mesai tempoyu değiştirmez: en son seçili Kısa/Tam temposunu kullanır. */
+  mode(otOn: boolean): RunMode {
+    return modeOf(ls.get('of_mode'), this.quick, otOn);
+  },
+  setMode(m: RunMode) {
+    ls.set('of_mode', m);
+    if (m !== 'ot') this.quick = m === 'quick';
   },
   /** En uzun dayanılan oyun saati (sn). Güncellenirse yeni değeri döner. */
   best(t: number): number {

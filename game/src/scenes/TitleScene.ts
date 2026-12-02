@@ -10,7 +10,7 @@ import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
 import { commuteScenes } from '../art/commuteScenes';
 import { goMorning } from '../systems/flow';
-import { MetaSettings, pace, weekScale } from '../systems/meta';
+import { MetaSettings, pace, weekScale, type RunMode } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { ORDER, UNLOCK, freshUnlocks, isUnlocked, progress } from '../systems/unlocks';
@@ -26,7 +26,7 @@ import { recentOf } from '../systems/gen';
 import { introLine, motto } from '../systems/intro-line';
 import { otUnlocked } from '../systems/overtime';
 import { otName } from '../systems/overtime-fx';
-import { otEntryCard } from '../ui/overtime-ui';
+import { OT_MIN, otEntryCard } from '../ui/overtime-ui';
 import { dossierOf } from '../systems/dossier';
 import { Funnel } from '../systems/funnel';
 
@@ -140,7 +140,10 @@ export class TitleScene extends Phaser.Scene {
     this.time.delayedCall(240, () => this.scene.start('HeroIntro', { persona: this.persona }));
   }
   private nope?: () => void;
-  /** Fazla Mesai: 12+ uyarı kartı → seçili persona ile doğrudan Game (sabah, gündem, kahraman cut-in'i yok). */
+  /**
+   * Fazla Mesai: 12+ uyarı kartı (yalnız ilk girişte) → seçili persona ile doğrudan Game (sabah, gündem, kahraman
+   * cut-in'i yok). Tempo: en son seçili Kısa/Tam (`MetaSettings.quick`).
+   */
   startOvertime() {
     if (this.leaving || this.page?.locked) return;
     otEntryCard(this, MetaSettings.quick, () => {
@@ -204,9 +207,9 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setLetterSpacing(2);
 
-    // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, mesai seçici, MESAİYE BAŞLA ---
+    // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, mod seçici (44: etiket + süre), başlat düğmesi ---
     const ROWH = 44,
-      SEGH = 30,
+      SEGH = 44,
       rowY = H - sa.bottom - 10 - ROWH / 2,
       segY = rowY - ROWH / 2 - 8 - SEGH / 2,
       btnY = segY - SEGH / 2 - 10 - 25;
@@ -559,18 +562,24 @@ export class TitleScene extends Phaser.Scene {
       });
 
     // --- düğmeler ---
-    // Fazla Mesai (docs/design/overtime-mode.md §6): kilit açıkken başlat düğmesinin sağında; kilitliyken yok
-    const otOn = otUnlocked(Save.data),
-      otW = otOn ? Math.round(cw * 0.36) : 0,
-      stW = cw - (otOn ? otW + 8 : 0),
-      stX = cx - cw / 2 + stW / 2;
-    const btn = button(this, stX, btnY, stW, 50, 'MESAİYE BAŞLA', () => this.start());
+    // Mod seçici (T13, docs/ux/playtests/2026-12-02-mode-picker B/C): Kısa | Tam | Fazla Mesai. Başlat düğmesi tek ve
+    // tam genişlik; Fazla Mesai seçiliyse koyu kırmızı "FAZLA MESAİYE BAŞLA" → startOvertime. Cenk 2026-12-02: Fazla
+    // Mesai herkese açık (overtime.json openForAll); bayrak kapalı ve kilitliyse seçici iki segmente döner.
+    const otOn = otUnlocked(Save.data);
+    const btn = button(this, cx, btnY, cw, 50, 'MESAİYE BAŞLA', () => this.start());
     const otBtn = otOn
-      ? button(this, cx + cw / 2 - otW / 2, btnY, otW, 50, otName(), () => this.startOvertime(), false)
+      ? button(this, cx, btnY, cw, 50, 'FAZLA MESAİYE BAŞLA', () => this.startOvertime(), 'danger')
       : null;
     // kilitli karakterde başlat yerine koyu düğme: dokununca koşul sallanır
     const lockBtn = button(this, cx, btnY, cw, 50, `🔒 ${OPENING.lockedBtn}`, () => this.nope?.(), false);
-    this.paceSwitch(cx, segY, cw, SEGH);
+    const showStart = () => {
+      const locked = !!this.page?.locked,
+        ot = !!otBtn && MetaSettings.mode(otOn) === 'ot';
+      btn.setVisible(!locked && !ot);
+      otBtn?.setVisible(!locked && ot);
+      lockBtn.setVisible(locked);
+    };
+    this.paceSwitch(cx, segY, cw, SEGH, otOn, showStart);
     const third = (cw - 16) / 3;
     button(
       this,
@@ -610,9 +619,7 @@ export class TitleScene extends Phaser.Scene {
       const pg = this.page;
       this.persona = pg.id;
       counter.setText(`${OPENING.selectHead}  ·  ${this.cur + 1}/${N}`);
-      btn.setVisible(!pg.locked);
-      otBtn?.setVisible(!pg.locked);
-      lockBtn.setVisible(pg.locked);
+      showStart();
       thumbs.forEach((t, i) => {
         const on = i === this.cur;
         t.ring.setStrokeStyle(2, on ? COL.postitN : 0x000000, on ? 1 : 0);
@@ -758,43 +765,62 @@ export class TitleScene extends Phaser.Scene {
     return this.add.container(x, y, [box, txt]).setAngle(-9);
   }
 
-  /** Mesai süresi seçici (run ayarı, başlat düğmesinin altında): Kısa · 5 dk | Tam · 10 dk. */
-  private paceSwitch(cx: number, cy: number, w: number, h: number) {
+  /**
+   * Mod seçici (run ayarı, başlat düğmesinin altında): Kısa Mesai · 5 dk | Tam Mesai · 10 dk | Fazla Mesai · 10–15 dk.
+   * Her segment: etiket (14 px) + süre alt yazısı (11 px); dokunma alanı segmentin tamamı (yükseklik 44). Seçim
+   * `of_mode`'a yazılır; Fazla Mesai tempoyu değiştirmez (son Kısa/Tam). PC: `pace:<mod>` odakları, oklarla gezilir.
+   */
+  private paceSwitch(cx: number, cy: number, w: number, h: number, otOn: boolean, onPick: () => void) {
     const c = this.add.container(cx, cy);
-    const sides = [true, false].map((quick, i) => {
-      const x = (i ? 1 : -1) * (w / 4);
-      // görsel yükseklik h, dokunma alanı 44 px (üst/alt taşar)
-      const bg = this.add.rectangle(x, 0, w / 2 - 3, h, 0x000000, 0).setInteractive({
-        hitArea: new Phaser.Geom.Rectangle(0, (h - 44) / 2, w / 2 - 3, 44),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-        useHandCursor: true,
-      });
+    const modes: RunMode[] = otOn ? ['quick', 'full', 'ot'] : ['quick', 'full'],
+      n = modes.length,
+      sw = w / n,
+      OT_RED = { on: 0x2a1219, edge: 0xe0364f, text: '#ff8d9c', label: '#c9667a', sub: '#b46a76' };
+    const frame = this.add.rectangle(0, 0, w, h).setStrokeStyle(2, 0x4a4262);
+    c.add(frame);
+    // ayraçlar: segment sınırlarında; seçili segmente değen gizlenir
+    const seps = modes.slice(1).map((_, i) => {
+      const r = this.add.rectangle(-w / 2 + sw * (i + 1), 0, 2, h - 14, 0x4a4262);
+      c.add(r);
+      return r;
+    });
+    const sides = modes.map((mode, i) => {
+      const x = -w / 2 + sw * (i + 0.5),
+        sub = mode === 'ot' ? `${OT_MIN.quick}–${OT_MIN.full} dk` : `${pace(mode === 'quick').min} dk`,
+        label = mode === 'ot' ? otName() : pace(mode === 'quick').label;
+      // çerçevenin içinde 2 px pay; dokunma alanı görsel alanın tamamı (h = 44)
+      const bg = this.add.rectangle(x, 0, sw - 4, h - 4, 0x000000, 0).setInteractive({ useHandCursor: true });
       const t = this.add
-        .text(x, 0, pace(quick).label.replace(/^⏱ /, '').replace(' mesai', ''), {
-          fontFamily: FONT_BODY,
-          fontSize: '13px',
-          fontStyle: '800',
-          color: COL.muted,
-        })
+        .text(x, -7, label, { fontFamily: FONT_BODY, fontSize: '14px', fontStyle: '800', color: COL.muted })
+        .setOrigin(0.5);
+      const st = this.add
+        .text(x, 9, sub, { fontFamily: FONT_BODY, fontSize: '11px', fontStyle: '700', color: COL.muted })
         .setOrigin(0.5);
       const pick = () => {
-        MetaSettings.quick = quick;
-        Haptic.select();
+        if (MetaSettings.mode(otOn) !== mode) Haptic.select();
+        MetaSettings.setMode(mode);
         paint();
+        onPick();
       };
       bg.on('pointerup', pick);
-      focusable(this, bg, pick, { id: `pace:${quick}` });
-      c.add([bg, t]);
-      return { quick, bg, t };
+      focusable(this, bg, pick, { id: `pace:${mode}` });
+      c.add([bg, t, st]);
+      return { mode, bg, t, st };
     });
-    const frame = this.add.rectangle(0, 0, w, h + 4).setStrokeStyle(2, 0x4a4262);
-    c.addAt(frame, 0);
-    const paint = () =>
+    const paint = () => {
+      const cur = MetaSettings.mode(otOn);
       sides.forEach((sd) => {
-        const on = sd.quick === MetaSettings.quick;
-        sd.bg.setFillStyle(on ? 0x3a3352 : 0x000000, on ? 1 : 0).setStrokeStyle(2, COL.postitN, on ? 1 : 0);
-        sd.t.setColor(on ? COL.postit : COL.muted);
+        const on = sd.mode === cur,
+          ot = sd.mode === 'ot';
+        if (on && ot) sd.bg.setFillStyle(OT_RED.on, 1).setStrokeStyle(2, OT_RED.edge, 1);
+        else
+          sd.bg.setFillStyle(on ? 0x3a3352 : 0x000000, on ? 1 : 0).setStrokeStyle(2, COL.postitN, on ? 1 : 0);
+        sd.t.setColor(on ? (ot ? OT_RED.text : COL.postit) : ot ? OT_RED.label : COL.muted);
+        sd.st.setColor(on ? (ot ? OT_RED.text : COL.postit) : ot ? OT_RED.sub : COL.muted);
       });
+      // ayraç i: segment i ile i+1 arasında; seçili segmente değen gizlenir
+      seps.forEach((sp, i) => sp.setVisible(sides[i].mode !== cur && sides[i + 1].mode !== cur));
+    };
     paint();
     return c;
   }
