@@ -422,7 +422,7 @@ export const clockStr = (t: number): string => {
 export const xpNeed = (l: number, early = true) => {
   const N = BAL.xp.need;
   return Math.round(
-    (N.base + (l - 1) * N.lin + N.quad * Math.pow(l - 1, 2)) *
+    (N.base + (l - 1) * N.lin + N.quad * Math.pow(l - 1, N.pow)) *
       (early ? Math.min(1, N.early.from + N.early.per * (l - 1)) : 1),
   );
 };
