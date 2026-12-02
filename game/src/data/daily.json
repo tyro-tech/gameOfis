@@ -1,0 +1,4 @@
+{
+  "_": "Faz 3 R21 Günün Vakası (Vaka modu) kapısı (docs/design/faz3-systems.md §7, K16; plan adım 0). approved false iken başlık menüsünde Vaka satırı yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=daily yerel test kancası açar. Kart akışının ayrı tohumu (GameScene.cardRng, plan adım 1) bu kapıdan bağımsız, her zaman açık.",
+  "approved": false
+}

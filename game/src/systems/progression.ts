@@ -1,6 +1,7 @@
 import { EVOS, FAZ2, PD, PERKS, TRADE, WD, type Branch, type TagId } from '../data';
 import type { Rng } from './rng';
 import { tradeCount } from './faz2';
+import { MOD_PILOT } from './faz3-items';
 import { pairedTags, TAGS } from './tags';
 
 /**
@@ -19,6 +20,11 @@ export interface Loadout {
   modOff?: Record<string, number>;
   /** Faz 2 R9: alınan departman bonusları */
   dept?: Partial<Record<TagId, number>>;
+  /**
+   * Faz 3 R18 izin listesi (`systems/faz3-items.ts` `modAllow`): Tadil yalnız bu temel silahlara teklif edilir.
+   * Yoksa pilot (Faz 2 R10: latte, faks, atas, excel) = bugünkü.
+   */
+  modAllow?: ReadonlySet<string>;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
@@ -60,12 +66,16 @@ export const bannable = (o: CardOption) => o.kind === 'w' || o.kind === 'p' || o
 /** "Özel karar" kartı (R8–R10 teklif kuralı: bir terfide en çok bir tür): evrim, Tadil, departman */
 export const special = (o: CardOption) => o.kind === 'evo' || o.kind === 'mod' || o.kind === 'dept';
 
-/** Bekleyen Tadil (R10): `mods`'lu temel silah sv ≥ `FAZ2.mod.lv`, dalı yok, teklif hakkı bitmemiş. En yüksek sv, eşitse wd.json sırası. */
+/**
+ * Bekleyen Tadil (R10): `mods`'lu ve izinli (`l.modAllow`, yoksa pilot; Faz 3 R18) temel silah sv ≥ `FAZ2.mod.lv`,
+ * dalı yok, teklif hakkı bitmemiş. En yüksek sv, eşitse wd.json sırası.
+ */
 export function pendingMod(l: Loadout): string | null {
+  const allow = l.modAllow ?? MOD_PILOT;
   let best: string | null = null;
   for (const id in WD) {
     const lv = l.w[id] ?? 0;
-    if (!WD[id].mods || WD[id].evo || lv < FAZ2.mod.lv || l.mod?.[id]) continue;
+    if (!WD[id].mods || WD[id].evo || !allow.has(id) || lv < FAZ2.mod.lv || l.mod?.[id]) continue;
     if ((l.modOff?.[id] ?? 0) >= FAZ2.mod.offers) continue;
     if (!best || lv > l.w[best]) best = id;
   }

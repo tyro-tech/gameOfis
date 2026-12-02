@@ -98,7 +98,7 @@ import {
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import { introLine } from '../systems/intro-line';
-import { layerRng, recentOf, remember } from '../systems/gen';
+import { layerRng, recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
@@ -387,6 +387,11 @@ const gk = (a: number, b: number) => (a + 50000) * 100000 + (b + 50000);
 export class GameScene extends Phaser.Scene {
   persona: PersonaId = 'pinar';
   rng!: Rng;
+  /**
+   * Terfi kartı akışı (Faz 3 R21 adım 1): kart sırasını belirleyen her çekim (`faz2-fx` `f2Roll`, Masa Sohbeti,
+   * Kapsam Dışı) yalnız bundan. Tohum `rng.seed`'den türer; kozmetik `rng` çağrıları kart sırasını kaydırmaz.
+   */
+  cardRng!: Rng;
   private loop = new FixedStep();
   /** true: simülasyonu yalnızca dışarıdan step() ilerletir (headless test). Çizim yine her karede. */
   manual = false;
@@ -642,6 +647,7 @@ export class GameScene extends Phaser.Scene {
     this.manual = !!d.manual;
     this.quick = d.quick ?? MetaSettings.quick;
     this.rng = new Rng(d.seed ?? seedFromUrl());
+    this.cardRng = streamRng(this.rng.seed, 'card');
   }
 
   create() {

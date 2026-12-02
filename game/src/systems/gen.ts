@@ -28,6 +28,11 @@ export function layerSeed(layer: string, persona: string, day: number, runs: num
 }
 export const layerRng = (layer: string, persona: string, day: number, runs: number) =>
   new Rng(layerSeed(layer, persona, day, runs));
+/**
+ * Run içi ayrı akış (Faz 3 R21 adım 1): aynı run tohumundan adıyla türeyen bağımsız Rng (ör. `'card'`: terfi kartları).
+ * Bir akıştaki çağrı sayısı ötekini kaydırmaz; aynı tohum + ad → aynı dizi.
+ */
+export const streamRng = (seed: number, name: string) => new Rng(hash(`${name}|${seed >>> 0}`) || 1);
 
 /** Tazelik çarpanı: recent[0] en yeni seçim. Hiç görülmemiş = 1. */
 export function freshness(id: string, recent: readonly string[]) {

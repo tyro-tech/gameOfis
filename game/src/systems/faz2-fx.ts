@@ -35,6 +35,7 @@ import {
   type Loadout,
   type RollOpts,
 } from './progression';
+import { f3Gates, f3Loadout } from './faz3-items';
 import { Save } from './save';
 import { IMPLEMENTED } from './weapons';
 
@@ -47,25 +48,33 @@ export function f2Start(o: { tutorial: boolean; quick: boolean; ot: boolean }): 
   return newRun(on, { kapsam: Save.up('kapsam'), lunch: !o.quick && !o.ot });
 }
 
-/** Sahnenin terfi durumu (Faz 2 alanları run nesnesinin kendisi: `applyChoice` doğrudan yazar). */
-export const f2Loadout = (g: GameScene): Loadout => ({
+/**
+ * Sahnenin terfi durumu (Faz 2 alanları run nesnesinin kendisi: `applyChoice` doğrudan yazar) + Faz 3 madde katkısı
+ * (`f3Loadout`: R18 Tadil izin listesi; madde kapalıyken pilot = bugünkü).
+ */
+export const f2Loadout = (g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'>): Loadout => ({
   w: g.w,
   pas: g.pas,
   perks: g.perks,
   mod: g.f2.mod,
   modOff: g.f2.modOff,
   dept: g.f2.dept,
+  ...f3Loadout(f3Gates(search())),
 });
-const opts = (g: GameScene): RollOpts => ({ faz2: true, banned: g.f2.banned });
+const opts = (g: Pick<GameScene, 'f2'>): RollOpts => ({ faz2: true, banned: g.f2.banned });
+
+/** Kart sahnesi: terfi kartı çekimlerinin okuduğu alanlar (birim test sahte sahneyle çağırır). */
+export type CardScene = Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2' | 'cardRng' | 'persona'>;
 
 /**
  * Terfi kartları. `fresh`: ekran ilk kez açılıyor (yeniden çekme değil) → Tadil teklif sayacı artar. Departman kartı
  * run'da ilk kez (`FAZ2.dept.first`) sabit gelir; gösterilince `deptShown` (yeniden değerlendirmede de sabit kalır).
+ * Kart çekimleri yalnız `g.cardRng` (Faz 3 R21 adım 1): kozmetik `g.rng` çağrıları kart sırasını kaydırmaz.
  */
-export function f2Roll(g: GameScene, fresh: boolean): CardOption[] {
+export function f2Roll(g: CardScene, fresh: boolean): CardOption[] {
   const l = f2Loadout(g);
-  if (!g.f2.on) return rollOptions(l, g.rng, IMPLEMENTED, g.persona);
-  const o = rollOptions(l, g.rng, IMPLEMENTED, g.persona, {
+  if (!g.f2.on) return rollOptions(l, g.cardRng, IMPLEMENTED, g.persona);
+  const o = rollOptions(l, g.cardRng, IMPLEMENTED, g.persona, {
     ...opts(g),
     deptFirst: !!FAZ2.dept.first && !g.f2.deptShown,
   });
@@ -106,7 +115,7 @@ export function f2Lunch(g: GameScene): boolean {
   if (!r.lunch.tick(g.t, g.rt, boss, blocked)) return false;
   if (!g.events.listenerCount('lunch')) return false;
   const masa =
-    rollOptions(f2Loadout(g), g.rng, IMPLEMENTED, g.persona, { ...opts(g), only: 'p', n: 1 })[0] ?? null;
+    rollOptions(f2Loadout(g), g.cardRng, IMPLEMENTED, g.persona, { ...opts(g), only: 'p', n: 1 })[0] ?? null;
   const off: LunchOffer<CardOption> = { picks: lunchPicks(!!masa), masa };
   r.lunchOffer = off;
   g.choosing = true;
@@ -144,7 +153,7 @@ export function f2Ban(g: GameScene, i: number): boolean {
   if (!g.choosing || r.lunchOffer || !r.on || r.kapsam <= 0 || !o || !bannable(o)) return false;
   r.banned.add(cardKey(o));
   const next = [...g.options];
-  replaceCard(f2Loadout(g), g.rng, IMPLEMENTED, g.persona, opts(g), next, i);
+  replaceCard(f2Loadout(g), g.cardRng, IMPLEMENTED, g.persona, opts(g), next, i);
   r.kapsam--;
   g.options = next;
   g.events.emit('levelup', g.options);

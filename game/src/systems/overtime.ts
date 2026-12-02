@@ -233,7 +233,10 @@ export class OtRun {
   killed = 0;
   hordeT = 0;
   stallT = 0;
+  /** koşu boyu takviye sayısı (bot raporu "takviye/koşu") */
   stalls = 0;
+  /** bu saatin takviyeleri: `stallBoss`'a varınca boss girer (saat başı sıfır) */
+  hourStalls = 0;
   private spawnT = 0;
   private strongDue = 0;
   private announced = false;
@@ -335,6 +338,7 @@ export class OtRun {
         if (this.stallT <= 0) {
           this.stallT = t.stallEvery;
           this.stalls++;
+          this.hourStalls++;
           this.q += t.stallPack;
           this.strongDue++;
           out.stall = true;
@@ -354,7 +358,7 @@ export class OtRun {
       }
       // bütçe bitti, kalan az: boss girer (kalanlar boss'la kalır). Kaçarak oyalanan: `stallBoss` takviyeden sonra
       // boss yine girer (saat sonsuz uzamaz)
-      if ((this.spawned >= this.q && alive <= t.leftover) || this.stalls >= t.stallBoss) {
+      if ((this.spawned >= this.q && alive <= t.leftover) || this.hourStalls >= t.stallBoss) {
         this.go('boss');
         this.bossHurt = false;
         out.boss = true;
@@ -391,6 +395,7 @@ export class OtRun {
     this.q = hourQ(this.hour, this.quick, this.tune);
     this.spawned = this.killed = 0;
     this.hordeT = this.stallT = 0;
+    this.hourStalls = 0; // önceki saatin takviyeleri bu saatin boss'unu erken çağırmaz
     this.spawnT = 0;
     this.strongDue = 0;
     this.announced = false;
