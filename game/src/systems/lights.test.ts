@@ -20,23 +20,32 @@ const D = F3_DARK;
 const day = (o: Partial<Parameters<typeof lightsDay>[0]> = {}) =>
   lightsDay({ week: 3, dayIdx: 4, finale: false, tutorial: false, ot: false, ...o });
 
+/** Test içinde kapalı R22 (JSON'daki onay ne olursa olsun): karartma ve renk kayması ikisi de onaysız */
+const SHUT: DarkData = { ...D, approved: false, shift: { ...D.shift, approved: false } };
+
 describe('R22 kapı (bayrak kapalıyken oyun bugünkü gibi)', () => {
-  it('dark.json ve renk kayması alt bayrağı onaysız; yalnız ?f3=dark (ya da all) açar', () => {
-    // KAPI: approved true yalnız ölçüm + Cenk kararıyla (plan adım 3)
-    expect(D.approved).toBe(false);
-    expect(D.shift.approved).toBe(false);
+  it('sevkiyatta açık (Cenk onayı 2026-12-02): karartma ve renk kayması kancasız açılır', () => {
+    // KAPI: approved true yalnız ölçüm + Cenk kararıyla (plan adım 3); R22 açıldı
+    expect(D.approved).toBe(true);
+    expect(D.shift.approved).toBe(true);
     for (const s of ['', '?test', '?test&faz3', '?f3=goals,tadil', '?f3=darkx', '?overtime']) {
-      expect(lightsGate(s), s).toBe(false);
-      expect(shiftGate(s), s).toBe(false);
-    }
-    for (const s of ['?test&f3=dark', '?f3=goals,dark', '?f3=all']) {
       expect(lightsGate(s), s).toBe(true);
       expect(shiftGate(s), s).toBe(true);
     }
   });
+  it('onaysız veride karartma ve renk kayması yok; yalnız ?f3=dark (ya da all) açar', () => {
+    for (const s of ['', '?test', '?test&faz3', '?f3=goals,tadil', '?f3=darkx', '?overtime']) {
+      expect(lightsGate(s, SHUT), s).toBe(false);
+      expect(shiftGate(s, SHUT), s).toBe(false);
+    }
+    for (const s of ['?test&f3=dark', '?f3=goals,dark', '?f3=all']) {
+      expect(lightsGate(s, SHUT), s).toBe(true);
+      expect(shiftGate(s, SHUT), s).toBe(true);
+    }
+  });
   it('onaylı madde ana bayrak ister; renk kayması karartmadan bağımsız açılabilir', () => {
-    const on: DarkData = { ...D, approved: true },
-      sh: DarkData = { ...D, shift: { ...D.shift, approved: true } };
+    const on: DarkData = { ...SHUT, approved: true },
+      sh: DarkData = { ...SHUT, shift: { ...SHUT.shift, approved: true } };
     expect(lightsGate('', on, { approved: true })).toBe(true);
     expect(lightsGate('', on, { approved: false })).toBe(false);
     expect(shiftGate('', on, { approved: true })).toBe(false);
