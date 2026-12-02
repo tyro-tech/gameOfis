@@ -19,6 +19,7 @@ import {
   enemyMul,
   mergeCurses,
   otLine,
+  rushSpd,
   otLines,
   otOf,
   otScore,
@@ -81,6 +82,8 @@ export interface OtBreatherMsg {
 export const NEUTRAL = {
   stall: 'MESAİ UZADI',
   stallSub: 'İş yükü arttı.',
+  /** boss evresinde kaçma önlemi (T7): boss hızlandı */
+  rushSub: 'Boss hızlandı.',
   bossKill: 'SAAT KAPANDI',
   breather: 'NEFES',
   record: 'YENİ REKOR',
@@ -218,6 +221,7 @@ export function otStep(g: GameScene, wdt: number, hp0: number) {
   for (let i = 0; i < out.spawn; i++) spawnOne(g, i < out.strong);
   if (out.stall) g.banner(NEUTRAL.stall, line(g, 'ot.stall') ?? NEUTRAL.stallSub, true);
   if (out.boss) bossIn(g);
+  if (out.rush) bossRush(g);
   // Sabahla: 05:40 duyurusu (prologa bağlanır: ilk sefer); sonrası sert dalgalar (`dawn.hardFrom`)
   const D = T().dawn;
   if (!o.metroSaid && r.hour === D.metroHour && r.clockMin() >= (r.hour - 1) * 60 + D.metroMin) {
@@ -242,6 +246,18 @@ export function otStep(g: GameScene, wdt: number, hp0: number) {
     if (!live.length) bossDown(g);
   }
   if (out.breather) breather(g);
+}
+
+/** Boss evresi uzadı (T7): canlı boss'lar hızlanır (tavan oyuncu hızı × over), bant. */
+function bossRush(g: GameScene) {
+  let up = false;
+  for (const b of g.bosses) {
+    if (b.dead || b.seg) continue;
+    const s = rushSpd(b.spd, g.p.spd);
+    if (s > b.spd) up = true;
+    b.spd = s;
+  }
+  if (up) g.banner(NEUTRAL.stall, NEUTRAL.rushSub, true);
 }
 
 function hourStart(g: GameScene) {

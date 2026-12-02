@@ -55,6 +55,17 @@ export function bossMul(h: number, t: OvertimeTune = OT.tune) {
   const k = Math.max(0, h - 1);
   return { hp: (1 + t.bossHpStep * k) * hard(h, t), dmg: 1 + t.bossDmgStep * k };
 }
+/**
+ * Boss hızlanması (`bossRush`, T7): hız × (1 + mul), tavan max(şimdiki hız, oyuncu hızı × over). Tavan her adımda
+ * yeniden ölçülür: oyuncu sonradan hızlansa da boss sonunda yetişir. Bozuk girdi (NaN, ≤ 0) hızı bozmaz.
+ */
+export function rushSpd(spd: number, pSpd: number, t: OvertimeTune = OT.tune) {
+  const s = Number.isFinite(spd) && spd > 0 ? spd : 0,
+    p = Number.isFinite(pSpd) && pSpd > 0 ? pSpd : 0,
+    cap = Math.max(s, p * t.bossRush.over),
+    up = Math.max(s, 1) * (1 + t.bossRush.mul);
+  return Math.min(up, cap) || s;
+}
 /** Karanlık düzeyi: saat 1 → dark[0], saat 6 → dark[1] (doğrusal). */
 export function darkLevel(h: number, t: OvertimeTune = OT.tune) {
   const [a, b] = t.dark;
@@ -211,6 +222,8 @@ export interface OtStepOut {
   strong: number;
   /** "Mesai uzadı" takviyesi geldi */
   stall: boolean;
+  /** boss evresinde "Mesai uzadı": boss hızlanır (`bossRush`; GameScene `rushSpd` uygular) */
+  rush: boolean;
   /** boss girmeli */
   boss: boolean;
   /** nefes kartı açılmalı */
@@ -237,6 +250,10 @@ export class OtRun {
   stalls = 0;
   /** bu saatin takviyeleri: `stallBoss`'a varınca boss girer (saat başı sıfır) */
   hourStalls = 0;
+  /** bu boss'un hızlanma sayısı (boss girişinde sıfır) ve koşu boyu toplam (bot raporu) */
+  bossRush = 0;
+  rushes = 0;
+  private rushT = 0;
   private spawnT = 0;
   private strongDue = 0;
   private announced = false;
@@ -314,6 +331,7 @@ export class OtRun {
       spawn: 0,
       strong: 0,
       stall: false,
+      rush: false,
       boss: false,
       breather: false,
       hourStart: false,
@@ -361,7 +379,24 @@ export class OtRun {
       if ((this.spawned >= this.q && alive <= t.leftover) || this.hourStalls >= t.stallBoss) {
         this.go('boss');
         this.bossHurt = false;
+        this.bossRush = 0;
+        this.rushT = 0;
         out.boss = true;
+      }
+      return out;
+    }
+    // boss evresinde kaçma önlemi (T7): boss ayaktayken saat XX:50'de durur; `bossRush.after` sn'den sonra her
+    // `every` sn'de boss hızlanır, kaçan oyuncuya yetişir (ya yener ya ölür; saat sonsuza dek durmaz). 09:00 hariç.
+    if (this.phase === 'boss' && !this.last) {
+      const R = t.bossRush;
+      if (this.phaseT >= (this.quick ? R.after.quick : R.after.full)) {
+        this.rushT -= dt;
+        if (this.rushT <= 0) {
+          this.rushT = R.every;
+          this.bossRush++;
+          this.rushes++;
+          out.rush = true;
+        }
       }
       return out;
     }

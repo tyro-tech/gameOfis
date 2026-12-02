@@ -21,6 +21,15 @@
     "stallEvery": 20,
     "stallPack": 7,
     "stallBoss": 6,
+    "bossRush": {
+      "after": {
+        "quick": 60,
+        "full": 90
+      },
+      "every": 20,
+      "mul": 0.25,
+      "over": 1.25
+    },
     "strong": ["kidemli", "torpilli", "bot"],
     "strongStep": 0.05,
     "bugs": ["kene", "fitne", "hamam"],
