@@ -164,6 +164,8 @@ import { devicePixelCamera, snapDev } from '../systems/pixel-cam';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
+import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
+import type { DailyPlan } from '../systems/daily';
 import {
   DARK_RATE0,
   cueT,
@@ -471,6 +473,9 @@ export class GameScene extends Phaser.Scene {
   ot: OtState | null = null;
   /** Fazla Mesai girişi (null = normal mesai) */
   otIn: OtEntry | null = null;
+  /** R21 Günün Vakası planı (yalnız Vaka koşusunda; systems/daily-fx.ts) ve bugünün ilk denemesi mi (prim) */
+  daily: DailyPlan | null = null;
+  dailyFirst = false;
   /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
   dayDone: (() => void) | null = null;
   /** bugün hikâye fazla mesaisi yaşandı (GM 18:00'de ofiste): "Kal" kartı çıkmaz */
@@ -702,6 +707,8 @@ export class GameScene extends Phaser.Scene {
     ot?: OtEntry;
     /** test kancası: Faz 2 boss gündem maddeleri (boss tipi → madde id; seçimi ezer) */
     bmod?: Record<string, string>;
+    /** R21 Günün Vakası (başlık satırı, systems/daily-fx.ts goDaily): persona, tohum, gün, gündem, lanet plandan */
+    daily?: DailyPlan;
   }) {
     this.otIn = d.ot ?? null;
     this.bmodIn = d.bmod ?? null;
@@ -713,7 +720,15 @@ export class GameScene extends Phaser.Scene {
     this.persona = d.persona ?? 'pinar';
     this.manual = !!d.manual;
     this.quick = d.quick ?? MetaSettings.quick;
-    this.rng = new Rng(d.seed ?? seedFromUrl());
+    // R21 Vaka: kayıt run boyunca tutulur (Save.hold), gün değerleri plandan; kısa mesai, tohum tarihten
+    this.daily = d.daily && !this.tutorial && !this.otIn ? d.daily : null;
+    this.dailyFirst = false;
+    if (this.daily) {
+      this.persona = this.daily.persona;
+      this.quick = true;
+      this.dailyFirst = dailyEnter(this.daily).first;
+    }
+    this.rng = new Rng(this.daily ? this.daily.seed : (d.seed ?? seedFromUrl()));
     this.cardRng = streamRng(this.rng.seed, 'card');
   }
 
@@ -723,16 +738,17 @@ export class GameScene extends Phaser.Scene {
       // Faz 3 (bayrak kapalıyken hepsi bugünkü gibi): Özlük v2 eğitim dışında, Performans Notu yalnız ana günde
       const q = typeof location !== 'undefined' ? location.search : '';
       this.f3 = !this.tutorial && faz3On(q);
-      this.grade = this.f3 && !this.otIn ? gradePick(Save.data) : 0;
+      this.grade = this.f3 && !this.otIn && !this.daily ? gradePick(Save.data) : 0; // Vaka: Not yok
       this.gfx = gradeFx(this.grade, faz2On(q));
       this.esnek = esnekP(Save.data, this.f3);
       this.kidemLv = kidemLv(Save.data, this.f3);
-      // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` verecek)
+      // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` → Belirsiz)
       const gates = f3Gates(q);
       this.contract =
         this.tutorial || this.otIn
           ? DEFAULT_CONTRACT
           : contractFor(Save.data, {
+              daily: !!this.daily, // R21: Vaka'da Belirsiz
               gate: gates.contract,
               open: (id) => !gates.goals || optionOpen(Save.data, { contract: id }),
             });
@@ -745,13 +761,13 @@ export class GameScene extends Phaser.Scene {
           dayIdx: Save.dayIdx(),
           finale: !!Save.data.finale,
           tutorial: this.tutorial,
-          ot: !!this.otIn,
+          ot: !!this.otIn || !!this.daily,
         });
       this.shift = shiftGate(q);
       // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
       this.gl = null;
       this.lockedB = null;
-      if (!this.tutorial && !this.otIn && goalsOn(q)) {
+      if (!this.tutorial && !this.otIn && !this.daily && goalsOn(q)) {
         syncGoals(Save.data, goalCtxOf(q));
         Save.write();
         this.gl = newRunGoals();
@@ -850,7 +866,9 @@ export class GameScene extends Phaser.Scene {
       Save.data.hist = remember(Save.data.hist ?? {}, 'mood', this.persona, this.mood);
       Save.write();
     }
-    this.mom = new Momentum(this.tutorial ? 0 : dayBias(Save.data.stats?.streak ?? 0));
+    // Vaka: oyuncunun serisi gerilimi kaydırmasın (herkese aynı başlangıç)
+    this.mom = new Momentum(this.tutorial || this.daily ? 0 : dayBias(Save.data.stats?.streak ?? 0));
+    if (this.daily) this.events.once('shutdown', dailyAbort); // yarıda kaldıysa kayıt Vaka öncesine
     {
       const r = this.tutorial
         ? { agenda: null, curse: null }
@@ -2991,6 +3009,8 @@ export class GameScene extends Phaser.Scene {
       otFinish(this, win ? 'won' : 'dead'); // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
       return;
     }
+    // R21 Günün Vakası: asıl gün sonu (applyDayEnd) yok; yalnız stats.daily + ilk deneme primi
+    if (this.daily) return dailyEnd(this, this.daily, this.dailyFirst, win);
     this.over = true;
     this.joy = null;
     Audio.sfx(win ? 'win' : 'lose');

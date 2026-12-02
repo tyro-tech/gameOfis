@@ -89,6 +89,8 @@ export interface OverMsg {
   finale?: boolean;
   /** Faz 3 R16: bu run'da biten hedefler (madde kapalıyken boş) */
   goals?: string[];
+  /** Faz 3 R21: Günün Vakası sonucu (yalnız Vaka koşusunda; ayrı tutanak `ui/daily-ui.ts`) */
+  daily?: DailyOverMsg;
 }
 import { portraitFrame } from '../ui/portrait';
 import { HERO_COL } from '../ui/heroArt';
@@ -102,6 +104,7 @@ import { ultiBtnX, type UltiSide } from '../ui/ulti-place';
 import { ultiIcon } from '../ui/ulti-art';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
+import { dailyOver, type DailyOverMsg } from '../ui/daily-ui';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -3323,6 +3326,10 @@ export class UIScene extends Phaser.Scene {
   }
 
   private showOver(r: OverMsg) {
+    if (r.daily) {
+      dailyOver(this, r.daily, r.win, this.g.t, this.g.p.level);
+      return;
+    }
     const { width: W, height: H } = view(this),
       cw = Math.min(390, W - 24),
       left = -cw / 2 + 18,
