@@ -17,6 +17,7 @@ import {
 } from '../systems/choices';
 import { applyChoice, bossOfMid, nextBoss } from '../systems/choices-fx';
 import { ChoicePanel } from '../ui/choice-panel';
+import { TapGuard } from '../ui/tap-guard';
 import { Save } from '../systems/save';
 import type { GameScene } from './GameScene';
 import type { Choice, ChoiceScene } from '../data';
@@ -76,6 +77,8 @@ export class CutScene extends Phaser.Scene {
   private costQ: number[] = [];
   /** gerçek zaman (ms; seçim saati) */
   private clk = 0;
+  /** dokunuş koruması (B2): resim, Devam, Geç ve seçim düğmeleri yalnız üstünde başlayan basışla, açılış kilidinden sonra */
+  private guard!: TapGuard;
   /** diyalog seçimi (Kart T10): yalnız seçim sahnesi olan gün içi ara sahnede, özellik açıkken */
   private chc?: {
     scene: ChoiceScene;
@@ -114,6 +117,7 @@ export class CutScene extends Phaser.Scene {
         : this.textures.createCanvas('cutCanvas', CW, CH)
     ) as Phaser.Textures.CanvasTexture;
     this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
+    this.guard = new TapGuard(this, () => this.clk);
     // ölçek cihaz pikselinde tam sayı (keskin), CSS'te kesirli olabilir: iPhone'da ×7/3 (eskiden ×2, panel ekranın
     // yarısındaydı; denetim 2026-11-30). Yazıya yer kalsın diye yükseklik %40 ile sınırlı.
     const sc = Math.max(1, Math.floor(Math.min(((W - 12) * DPR) / CW, (H * 0.4 * DPR) / CH))) / DPR,
@@ -125,7 +129,7 @@ export class CutScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setScale(sc)
       .setInteractive({ useHandCursor: true });
-    img.on('pointerup', () => this.next());
+    this.guard.add(img, () => this.next());
     // yazı sütunu resimden bağımsız: küçük ekranda resim küçülse de satırlar dar kalmasın
     const bw = Math.min(420, W - 32),
       left = W / 2 - bw / 2,
@@ -149,10 +153,19 @@ export class CutScene extends Phaser.Scene {
       wordWrap: { width: bw - 14 },
     });
     this.dots = this.add.graphics();
-    this.nextBtn = button(this, W / 2, H - 70 - sa.bottom, Math.min(380, W - 32), 50, 'Devam', () =>
-      this.next(),
+    this.nextBtn = button(
+      this,
+      W / 2,
+      H - 70 - sa.bottom,
+      Math.min(380, W - 32),
+      50,
+      'Devam',
+      () => this.next(),
+      true,
+      undefined,
+      this.guard,
     );
-    this.add
+    const skip = this.add
       .text(W - 16, 14 + sa.top, 'Geç ›', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
@@ -160,8 +173,8 @@ export class CutScene extends Phaser.Scene {
         color: '#b9b3d0',
       })
       .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerup', () => this.end());
+      .setInteractive({ useHandCursor: true });
+    this.guard.add(skip, () => this.end());
     onBack(this, () => this.end()); // PC: Esc ile geç
     this.setupChoice();
     this.showPanel();
@@ -249,9 +262,10 @@ export class CutScene extends Phaser.Scene {
         .fillCircle(W / 2 - ((n - 1) * gap) / 2 + j * gap, view(this).height - 112 - insets().bottom, 3);
     const ch = this.chc;
     if (ch && !ch.clock.done) {
-      ch.clock.open(this.clk);
-      // seçim panelinde noktalar ve Devam yok; A/B satır bitince belirir
+      // seçim saati yalnız açılış (seçim) panelinde başlar (B1): önceki anlatıcı panelleri saati kurmaz
       const open = this.i === ch.at;
+      if (open) ch.clock.open(this.clk);
+      // seçim panelinde noktalar ve Devam yok; A/B satır bitince belirir
       this.nextBtn.setVisible(!open);
       this.dots.setVisible(!open);
     } else {
@@ -281,7 +295,7 @@ export class CutScene extends Phaser.Scene {
       game: g,
       lines,
       clock: new ChoiceClock(),
-      ui: new ChoicePanel(this, lines, (ch) => this.choose(ch)),
+      ui: new ChoicePanel(this, lines, (ch) => this.choose(ch), this.guard),
       at: this.d.list.length - 1,
     };
     // Space/Enter seçim yapmaz, yalnız konuşmayı hızlandırır (seçim panelinde Devam gizli)
@@ -300,12 +314,15 @@ export class CutScene extends Phaser.Scene {
     }
   }
 
-  /** Düğme / tuş: Lafı kes yalnız satır yazılırken (300 ms sonra), A/B kilit ve süre içinde. */
+  /**
+   * Düğme / tuş: Lafı kes yalnız açılış panelinde, satır yazılırken (300 ms sonra; B1: anlatıcı panelinde değil),
+   * A/B kilit ve süre içinde.
+   */
   private choose(ch: Choice) {
     const c = this.chc;
     if (!c || c.clock.done || c.hold != null) return;
     if (ch === 'cut') {
-      if (!c.clock.canCut(this.clk, this.typing)) return;
+      if (this.i !== c.at || !c.clock.canCut(this.clk, this.typing)) return;
       // satır o harfte "—" ile kalır (düz yazıyla), kısa bekleme, sonra sonuç
       this.typing = false;
       const inQ = this.typed >= this.costB.length && this.fullQ.length > 0,
@@ -356,7 +373,7 @@ export class CutScene extends Phaser.Scene {
       return;
     }
     const open = this.i === c.at;
-    c.ui.showCut(c.clock.canCut(now, this.typing));
+    c.ui.showCut(open && c.clock.canCut(now, this.typing));
     if (open && !this.typing) {
       c.clock.lineDone(now);
       c.ui.showAnswers(true);

@@ -33,6 +33,11 @@ export interface Npc {
   wait?: number;
   whisper?: string;
   reply?: string;
+  /** fısıltının ve kahramanın cevabının zamanı (bırakmadan sonra sn; hitap okunmadan fısıltı gelmez, B3) */
+  whisperAt?: number;
+  replyAt?: number;
+  /** bu ziyaretin ara sahnesi açıldı (Murat önce görünür, sonra sahne; Lafı kes bu ziyareti çaysız yapar) */
+  cue?: boolean;
   spr: Phaser.GameObjects.Sprite;
 }
 
@@ -40,6 +45,17 @@ const WALK_IN = 40,
   WALK_OUT = 44,
   STOP_AT = 34,
   WAIT = 1.4;
+/**
+ * Yetişme kuralı (QA B4: kahraman 50–66 px/sn, Murat 40; kaçan oyuncuya hiç varamıyordu): yola çıkıştan CATCH_T sn
+ * sonra kahramanın CATCH_K katı hızla koşar adım gelir (en az WALK_IN); IN_MAX sn'de hâlâ varamadıysa kestirmeden
+ * gelir: kahramanın STOP_AT yanına konur (çaycı her yeri bilir), sonraki adımda çay bırakır.
+ */
+export const CATCH_T = 3,
+  CATCH_K = 1.3,
+  IN_MAX = 7;
+/** Hitaptan sonra fısıltı ile kahramanın cevabı arası (sn) ve cevaptan sonra bekleme. */
+const REPLY_GAP = 1.3,
+  AFTER = 2.1;
 
 export function spawnMurat(s: GameScene): Npc | null {
   // diyalog seçimi: Murat Bey'in lafı kesildiyse o ziyaret çaysız, sonrakiler gelmez
@@ -61,13 +77,19 @@ export function updateNpcs(s: GameScene, dt: number) {
   for (const n of s.npcs) {
     n.t += dt;
     const dx = p.x - n.x,
-      dy = p.y - n.y,
-      d = Math.hypot(dx, dy) || 1;
+      dy = p.y - n.y;
+    let d = Math.hypot(dx, dy) || 1;
     if (n.st === 'in') {
       n.face = dx < 0 ? -1 : 1;
+      if (d > STOP_AT && n.t >= IN_MAX) {
+        n.x = p.x - (dx / d) * STOP_AT; // geldiği yönden, kahramanın yanına; bu adımda varır
+        n.y = p.y - (dy / d) * STOP_AT;
+        d = STOP_AT;
+      }
       if (d > STOP_AT) {
-        n.x += (dx / d) * WALK_IN * dt;
-        n.y += (dy / d) * WALK_IN * dt;
+        const v = n.t >= CATCH_T ? Math.max(WALK_IN, (p.spd || 0) * CATCH_K) : WALK_IN;
+        n.x += (dx / d) * Math.min(v * dt, d - STOP_AT + 0.01);
+        n.y += (dy / d) * Math.min(v * dt, d - STOP_AT + 0.01);
       } else if (n.dry) {
         n.st = 'drop'; // çaysız, sessiz: uğrar ve gider
         n.t = 0;
@@ -81,11 +103,11 @@ export function updateNpcs(s: GameScene, dt: number) {
       }
     } else if (n.st === 'drop') {
       // kulağa eğilip dedikodu (ya da Serkan'a laf), sonra Serkan'ın cevabı
-      if (n.whisper && n.t > 1.1) {
+      if (n.whisper && n.t > (n.whisperAt ?? 1.1)) {
         s.say(n, n.whisper, readTime(n.whisper), 'npc');
         n.whisper = undefined;
       }
-      if (n.reply && n.t > 2.4) {
+      if (n.reply && n.t > (n.replyAt ?? 2.4)) {
         s.say(s.p, n.reply, readTime(n.reply), 'hero');
         n.reply = undefined;
       }
@@ -132,11 +154,15 @@ function talk(s: GameScene, n: Npc) {
   const pk = pickMurat(s.persona, muratCtxTags(s, visit), (sv.hist ??= {}), () => rng.next());
   Save.write(); // günler arası tazelik: mesai yarıda kalsa da görülen satır kayıtta
   n.wait = WAIT;
-  if (pk.hand) s.say(n, pk.hand, readTime(pk.hand), 'npc');
+  // hitap okunma süresi kadar ekranda kalır; fısıltı aynı balonu ancak ondan sonra değiştirir (B3)
+  const handT = pk.hand ? readTime(pk.hand) : 1.1;
+  if (pk.hand) s.say(n, pk.hand, handT, 'npc');
   if (!pk.item) return;
   n.whisper = pk.item.say;
   n.reply = pk.reply;
-  n.wait = pk.reply ? 3.6 : 3.2;
+  n.whisperAt = handT;
+  n.replyAt = handT + REPLY_GAP;
+  n.wait = handT + (pk.reply ? REPLY_GAP + AFTER : AFTER);
 }
 
 export function syncNpcs(s: GameScene) {

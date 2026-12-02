@@ -1,5 +1,6 @@
 import { frame, pressable } from './frames';
 import { confirmable, focusable } from './keys';
+import type { TapGuard } from './tap-guard';
 
 export const COL = {
   bg: 0x29233a,
@@ -30,7 +31,8 @@ export const FONT_VHS = 'VT323, "OF Rakam", monospace';
 
 /**
  * Dokunmatik buton: pixel çerçeve (ui/frames.ts; ana = sarı post-it, ikincil = koyu) + metin, pointerup ile
- * tetiklenir, basınca hafif küçülür.
+ * tetiklenir, basınca hafif küçülür. `guard` verilirse dokunuş `ui/tap-guard.ts` kuralıyla (açılış kilidi + basış
+ * düğmede başlamalı); verilmezse eski davranış.
  */
 export function button(
   scene: Phaser.Scene,
@@ -44,6 +46,8 @@ export function button(
   primary: boolean | 'danger' = true,
   /** solda pixel ikon (ui/icons.ts ICONS anahtarı) */
   icon?: string,
+  /** seçmeli dokunuş koruması (ara sahne, diyalog seçimi) */
+  guard?: TapGuard,
 ) {
   const c = scene.add.container(x, y);
   const danger = primary === 'danger';
@@ -73,7 +77,9 @@ export function button(
       lay();
     });
   } else c.setData('relabel', (s: string) => t.setText(s));
-  bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
+  bg.setInteractive({ useHandCursor: true });
+  if (guard) guard.add(bg, onTap);
+  else bg.on('pointerup', onTap);
   pressable(c, bg);
   if (primary) confirmable(scene, c, onTap); // PC: Enter / Space (ui/keys.ts)
   focusable(scene, bg, onTap, { box: c, id: `btn:${label}` }); // PC: oklarla gezilir

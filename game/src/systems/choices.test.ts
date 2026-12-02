@@ -56,6 +56,13 @@ describe('zamanlama (ChoiceClock)', () => {
     expect(c.canPick(T.lockMs + 10)).toBe(false);
     expect(c.expired(1e9)).toBe(false);
   });
+  it('açılış paneli gösterilmeden Lafı kes yok (B1: anlatıcı panelinde düğme ve seçim kapalı)', () => {
+    const c = new ChoiceClock();
+    expect(c.canCut(5000, true)).toBe(false);
+    expect(c.canPick(5000)).toBe(false);
+    c.open(6000);
+    expect(c.canCut(6000 + T.cutDelayMs, true)).toBe(true);
+  });
   it('lineDone yalnız ilk anı tutar', () => {
     const c = new ChoiceClock();
     c.open(0);

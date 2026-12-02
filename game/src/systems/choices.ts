@@ -187,12 +187,14 @@ export function choiceLines(
 }
 
 /**
- * Seçim saati (ms, gerçek zaman): panel açılınca `open`, satır bitince `lineDone`. Lafı kes `cutDelayMs` sonra ve
- * yalnız satır yazılırken; A/B satır bitince `lockMs` kilitten sonra, `answerMs` + `coyoteMs` boyunca; süre dolunca
- * Dinle. Sonuç bir kez (`take`).
+ * Seçim saati (ms, gerçek zaman): açılış (seçim) paneli gösterilince `open`, satır bitince `lineDone`. Açılmadan
+ * (önceki anlatıcı panellerinde) hiçbir seçim yok (B1). Lafı kes `cutDelayMs` sonra ve yalnız satır yazılırken;
+ * A/B satır bitince `lockMs` kilitten sonra, `answerMs` + `coyoteMs` boyunca; süre dolunca Dinle. Sonuç bir kez
+ * (`take`).
  */
 export class ChoiceClock {
-  openAt = 0;
+  /** açılış paneli gösterildiği an; -1: henüz açılmadı */
+  openAt = -1;
   doneAt = -1;
   done: Choice | null = null;
   constructor(private tm = T) {}
@@ -207,7 +209,9 @@ export class ChoiceClock {
     return this.doneAt >= 0 && !this.done;
   }
   canCut(now: number, typing: boolean) {
-    return !this.done && typing && this.doneAt < 0 && now - this.openAt >= this.tm.cutDelayMs;
+    return (
+      !this.done && typing && this.openAt >= 0 && this.doneAt < 0 && now - this.openAt >= this.tm.cutDelayMs
+    );
   }
   canPick(now: number) {
     if (!this.answering) return false;
