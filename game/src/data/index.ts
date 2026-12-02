@@ -837,7 +837,23 @@ export const F3_CONTRACT: ContractData = {
   tune: BAL.contract.tune,
   payFloor: BAL.contract.payFloor,
 };
-export const F3_DAILY = F3_DAILY_ as F3ItemData;
+/**
+ * R21 Günün Vakası (`daily.json`): kapı + sayılar (Game Designer) + düz etiketler. Okuma `systems/daily.ts` üzerinden.
+ */
+export interface DailyData extends F3ItemData {
+  tune: {
+    /** prim çarpanı (K16: ×0,5, yalnız günün ilk denemesi) */
+    pay: number;
+    /** Vaka'nın hafta zorluğu (herkese aynı) */
+    week: number;
+    /** tohumla seçilen personalar (4 ana persona) */
+    personas: PersonaId[];
+    /** puan = kill × devir + sec × oyun sn + level × terfi + win */
+    score: { kill: number; sec: number; level: number; win: number };
+  };
+  text: Record<string, string>;
+}
+export const F3_DAILY = F3_DAILY_ as DailyData;
 /**
  * R22 Işıklar kapandı (`dark.json`): `approved` karartma kapısı, `shift.approved` boss renk kayması alt bayrağı.
  * Okuma `systems/lights.ts` üzerinden. `lines` onaylı metin (`dark.sys`, `dark.quip.<persona>`); anahtar yoksa sessiz.

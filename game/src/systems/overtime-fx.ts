@@ -110,7 +110,7 @@ const line = (g: GameScene, key: string) => (g.ot ? otLine(key, g.ot.txt, Save.d
 
 /** Mod adı (onaylı ilk satır ya da nötr). */
 export const otName = () => (OT.approved ? (OT.lines['ot.mode.name']?.[0] ?? 'Fazla Mesai') : 'Fazla Mesai');
-/** "Kal" kartı çıkar mı (kural: overtime.ts stayOk). `daily`: Vaka (R21) GameScene'e eklenince dolar; o güne dek yok. */
+/** "Kal" kartı çıkar mı (kural: overtime.ts stayOk). `daily`: Vaka (R21) koşusunda "Kal" yok. */
 export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: boolean) =>
   stayOk(
     {
@@ -119,7 +119,7 @@ export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: 
       gmStory,
       tutorial: g.tutorial,
       inOt: !!g.ot,
-      daily: !!(g as unknown as { daily?: boolean }).daily,
+      daily: !!g.daily,
     },
     Save.data,
   );
