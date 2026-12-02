@@ -10,8 +10,7 @@ import {
   OP_LAYERS,
   OP_FIG_H,
   OP_FIG_W,
-  OP_PHONE,
-  OP_SCR,
+  OP_RD,
   drawOpening,
   openingPalette,
   type OpLayer,
@@ -20,14 +19,11 @@ import {
 import {
   LOGO_H,
   LOGO_W,
-  PHONE_OFF,
   boltTexture,
   openingLogo,
-  openingPhone,
   openingPinar,
   paintMap,
-  phoneGrid,
-  phoneScreen,
+  readerSprite,
   steamFrames,
 } from '../ui/openingArt';
 import { heroBust } from '../ui/heroArt';
@@ -65,9 +61,9 @@ type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
 /**
  * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
  * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
- * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı Pınar'ın elindeki telefona (PDKS uygulaması, NFC) sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
+ * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı parkın arka kenarındaki plaza girişinin turnikesine sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
  * yaylanıp döner; 4 sn hareketsizlikte ipucu, 8 sn'de kendisi okunur). PC: fare sürükleme, Enter/Space.
- * Okutma anı aynı karede: telefon ekranı yeşil tik, telefon titrer, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
+ * Okutma anı aynı karede: turnike LED'i yeşil, kol iner, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
  * satırı → Title (yağmursuz).
  * İlk açılış tam (≤ 12 sn; 3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (≤ 1,5 sn).
  * "Gördüm" bayrağı `Save.data.seenOpening`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ölçüm `systems/funnel.ts`.
@@ -151,7 +147,6 @@ export class CoverScene extends Phaser.Scene {
       Phaser.Textures.CanvasTexture
     >;
     const bustTex = canvasTex('op_bust', OP_FIG_W, OP_FIG_H),
-      phoneTex = canvasTex('op_phone', OP_PHONE.w + 4, OP_PHONE.h + 5),
       logoTex = canvasTex('op_logo', LOGO_W, LOGO_H);
     const paint = (t: number) => {
       const pal = openingPalette(t);
@@ -165,16 +160,12 @@ export class CoverScene extends Phaser.Scene {
       bg.clearRect(0, 0, OP_FIG_W, OP_FIG_H);
       bg.drawImage(openingPinar(t), 0, 0);
       bustTex.refresh();
-      const pg = phoneTex.getContext();
-      pg.clearRect(0, 0, OP_PHONE.w + 4, OP_PHONE.h + 5);
-      pg.drawImage(openingPhone(t), 0, 0);
-      phoneTex.refresh();
       const lg = logoTex.getContext();
       lg.clearRect(0, 0, LOGO_W, LOGO_H);
       lg.drawImage(openingLogo(t), 0, 0);
       logoTex.refresh();
     };
-    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank), oturan Pınar + buhar + telefon, ön
+    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank, turnike), oturan Pınar + buhar, ön
     const D = { sky: 0, clouds: 1, far: 2, tower: 3, bolt: 3.5, street: 4, bust: 5, steam: 5.1, front: 6 };
     const img = (key: string, x: number, y: number, d: number) =>
       this.add.image(this.X(x), this.Y(y), key).setOrigin(0).setScale(s).setDepth(d);
@@ -204,32 +195,20 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(D.front - 0.5);
 
-    // --- okuyucu: Pınar'ın telefonu (PDKS, NFC); ekran durumu gösterir (bekler kırmızı, yaklaşınca sarı, okundu
-    // yeşil tik). Ekran sanat pikselinden ince ızgarada (tam sayı cihaz pikseli), hedef ekranın ortası ---
+    // --- okuyucu: Kartal Yuvası girişindeki turnike (parkın arka kenarı). LED bekler kırmızı, kart yaklaşınca sarı,
+    // okununca yeşil ve kol iner. Hedef okuyucu kafasının ortası ---
     const { x: rx, y: ry } = L.reader;
-    const phone = img(
-      'op_phone',
-      L.bust.x + OP_PHONE.x - PHONE_OFF.x,
-      L.bust.y + OP_PHONE.y - PHONE_OFF.y,
-      D.bust + 0.2,
-    );
-    const G = phoneGrid(k);
     for (const led of ['red', 'amber', 'green'] as const) {
       const key = `op_reader_${led}`;
-      if (this.textures.exists(key)) this.textures.remove(key);
-      this.textures.addCanvas(key, phoneScreen(led, G.gw, G.gh));
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, readerSprite(led));
     }
-    const reader = (this.readerImg = this.add
-      .image(this.X(rx) + G.ox / DPR, this.Y(ry) + G.oy / DPR, 'op_reader_red')
-      .setOrigin(0)
-      .setScale(G.sp / DPR)
-      .setDepth(D.bust + 0.3));
-    this.reader = { x: this.X(rx + OP_SCR.w / 2), y: this.Y(ry + OP_SCR.h / 2) };
-    // okununca kartın durduğu yer: telefonun altına yaslanır, ekran (yeşil tik) açıkta kalır
-    const dock = { x: this.reader.x - CARD_W * 0.12, y: this.reader.y + (OP_SCR.h * s) / 2 + CARD_H * 0.32 };
+    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.street + 0.5));
+    this.reader = { x: this.X(rx + OP_RD.w / 2), y: this.Y(ry + OP_RD.head / 2) };
+    // okununca kartın durduğu yer: okuyucunun sağ altına yaslanır (Pınar'ın yüzünü örtmez), LED açıkta kalır
+    const dock = { x: this.reader.x + CARD_W * 0.15, y: this.Y(ry + OP_RD.head) + CARD_H * 0.4 };
     const readerGlow = this.add
-      .ellipse(this.reader.x, this.reader.y, OP_SCR.w * s * 1.9, OP_SCR.h * s * 1.6, 0xff5d73, 0.2)
-      .setDepth(D.bust + 0.1);
+      .ellipse(this.reader.x, this.reader.y, OP_RD.w * s * 2.2, OP_RD.head * s * 3, 0xff5d73, 0.2)
+      .setDepth(D.street + 0.4);
     const glowPulse = this.tweens.add({
       targets: readerGlow,
       alpha: 0.04,
@@ -369,7 +348,7 @@ export class CoverScene extends Phaser.Scene {
       });
     };
 
-    // --- okutma: aynı karede ekran yeşil, telefon titrer, Haptic.heavy, şimşek; sonra maske düşer ---
+    // --- okutma: aynı karede LED yeşil + kol iner, Haptic.heavy, şimşek; sonra maske düşer ---
     const scan = (mode: ScanMode) => {
       if (this.st !== 'wait' && this.st !== 'intro') return;
       this.st = 'scan';
@@ -395,9 +374,6 @@ export class CoverScene extends Phaser.Scene {
       this.st = 'mask';
       reader.setTexture('op_reader_green');
       readerGlow.setFillStyle(0x5be0a3, 0.4).setAlpha(1);
-      // telefon titrer (ekran + kasa birlikte, 1 sanat pikseli)
-      if (!this.calm)
-        this.tweens.add({ targets: [phone, reader], x: `+=${s}`, duration: 40, yoyo: true, repeat: 3 });
       Haptic.heavy();
       Audio.sfx('pick');
       prompt.setText('ONAYLANDI').setColor(COL.mint).setAlpha(1);

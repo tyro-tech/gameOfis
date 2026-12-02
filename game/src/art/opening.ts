@@ -140,19 +140,19 @@ export const OP_MIN_W = 128,
 /** ortadaki güvenli kolonun genişliği (logo + oturan Pınar) */
 export const OP_COL = 120;
 /**
- * kolon içinde: logo üstte, bankta oturan tam boy Pınar (56×119; baş 19 px; son satır ayak tabanının dış çizgisi)
- * altta. `OP_SEAT`: figürde kalçanın oturduğu satır (bankın oturak arka kenarı bu hizada).
+ * kolon içinde: logo üstte, bankta oturan tam boy Pınar (56×123; baş ~22 px, kapak büstünün başı; son satır ayak
+ * tabanının dış çizgisi) altta. `OP_SEAT`: figürde kalçanın oturduğu satır (bankın oturak arka kenarı bu hizada).
  */
 export const OP_FIG_W = 56,
-  OP_FIG_H = 119,
-  OP_SEAT = 70;
+  OP_FIG_H = 123,
+  OP_SEAT = 74;
 /**
- * Pınar'ın pembe telefonu (kart okuyucu: şirketin PDKS uygulaması, NFC). Kasa figür koordinatında (x, y, w, h);
- * ekran kasanın içinde 1 px kenar, üstte/altta 2 px çerçeve: `OP_SCR` boyutunda. Telefon izleyiciye uzatılmıştır
- * (ön kol kısalır), bu yüzden başı kadar büyük görünür.
+ * Kart okuyucu: Kartal Yuvası lobisinin önündeki turnikelerden ilki (sprite boyutu; kafa üstte `OP_RD.head` satır).
+ * Telefonda rahat hedef olsun diye bir tık abartılı: kapıdan kısa, yandaki turnikelerden iri.
  */
-export const OP_PHONE = { x: 36, y: 33, w: 14, h: 22 } as const;
-export const OP_SCR = { w: OP_PHONE.w - 2, h: OP_PHONE.h - 4 } as const;
+export const OP_RD = { w: 14, h: 16, head: 7 } as const;
+/** ana kulenin lobi (zemin kat) yüksekliği */
+export const OP_LOBBY = 20;
 /** şimşek flaşı (tek kare, tam ekran) */
 export const OP_FLASH = '#e8eef5';
 
@@ -172,14 +172,14 @@ export interface OpeningLayout {
   sun: { x: number; y: number; r: number };
   /** ana kule: ön yüz x0..fx, yan yüz fx+1..x1, tepe ty */
   tower: { x0: number; fx: number; x1: number; ty: number };
-  /** canlılık noktaları: kule ikaz lambası, lobi turnikesi LED'leri */
+  /** canlılık noktaları: kule ikaz lambası, sade turnikelerin LED'leri */
   beacon: { x: number; y: number };
   leds: { x: number; y: number }[];
   /** bank: oturak üst yüzü (kalça hizası), uçlar x0..x1, ayakların bastığı satır */
   seatY: number;
   bench: { x0: number; x1: number };
   feetY: number;
-  /** kart okuyucu = Pınar'ın telefon ekranı: sol üst (boyut `OP_SCR`) */
+  /** kart okuyucu: plaza girişindeki turnike, sprite sol üstü (boyut `OP_RD`); turnike kaldırıma basar */
   reader: { x: number; y: number };
   /** bankın çimdeki gölgesi (kart bölgesi bunun altından başlar) */
   mat: { x: number; y: number; w: number; h: number };
@@ -210,8 +210,8 @@ export function openingLayout(width: number, height: number): OpeningLayout {
   const gy = feetY - 84;
   const ty = Math.max(6, gy - 172);
   const tower = { x0: c + 20, fx: c + 54, x1: c + 64, ty };
-  const leds = [];
-  for (let i = 0; i < 5; i++) leds.push({ x: tower.x0 + 4 + i * 7, y: gy - 5 });
+  // okuyuculu turnikenin sağında iki sade turnike (LED: vitrinde yeşil, gride kırmızı)
+  const leds = [0, 1].map((i) => ({ x: c + 39 + i * 11, y: gy - 7 }));
   const bust = { x: c - OP_FIG_W / 2, y: feetY - (OP_FIG_H - 1) },
     colY = bust.y - 4 - 38;
   return {
@@ -222,7 +222,7 @@ export function openingLayout(width: number, height: number): OpeningLayout {
     col: { x: c - OP_COL / 2, y: colY, w: OP_COL, h: feetY + 1 - colY },
     logo: { x: c - 36, y: colY, w: 72, h: 38 },
     bust,
-    steam: { x: 18, y: 33 },
+    steam: { x: 18, y: 37 },
     // geniş ekranda kardeş kulenin solunda kalsın (kule tepesi alçaksa üstünde)
     sun: { x: Math.max(14, c - (gy - 118 < 40 ? 104 : 66)), y: Math.max(20, gy - 196), r: 11 },
     tower,
@@ -231,7 +231,7 @@ export function openingLayout(width: number, height: number): OpeningLayout {
     seatY: bust.y + OP_SEAT,
     bench: { x0: c - 44, x1: c + 44 },
     feetY,
-    reader: { x: bust.x + OP_PHONE.x + 1, y: bust.y + OP_PHONE.y + 2 },
+    reader: { x: c + 21, y: gy + 2 - OP_RD.h },
     mat: { x: c - 40, y: feetY - 1, w: 92, h: 4 },
   };
 }
@@ -440,7 +440,7 @@ function tower(L: OpeningLayout) {
   m.rect(I.lobby, c - 73, gy - 11, 31, 11);
   for (let x = c - 70; x < c - 42; x += 5) m.rect(I.lobbyF, x, gy - 11, 1, 11);
   // ana kule
-  const topAt = glassTower(m, x0, fx, x1, ty, gy - 12, 2424);
+  const topAt = glassTower(m, x0, fx, x1, ty, gy - OP_LOBBY, 2424);
   // tepe: kartal amblemi + anten + ikaz lambası yuvası
   const ex = x0 + 8,
     ey = ty + 4;
@@ -449,11 +449,28 @@ function tower(L: OpeningLayout) {
   });
   m.rect(I.glass3, L.beacon.x, L.beacon.y + 1, 1, topAt(L.beacon.x) - L.beacon.y - 1);
   m.px(I.beacon, L.beacon.x, L.beacon.y);
-  // lobi: saçak + aydınlık cam + çerçeve
-  m.rect(I.glass3, x0 - 2, gy - 13, x1 - x0 + 5, 1);
-  m.rect(I.lobby, x0, gy - 12, fx - x0 + 1, 12);
-  m.rect(I.lobbyF, fx + 1, gy - 12, x1 - fx, 12);
-  for (let x = x0 + 5; x < fx; x += 7) m.rect(I.lobbyF, x, gy - 12, 1, 12);
+  // plaza girişi (zemin kat): saçak + aydınlık cam lobi + çerçeve; ortada çift kanatlı cam kapı ve üstünde amblem
+  const lt0 = gy - OP_LOBBY;
+  m.rect(I.glass3, x0 - 2, lt0 - 1, x1 - x0 + 5, 1);
+  m.rect(I.lobby, x0, lt0, fx - x0 + 1, OP_LOBBY);
+  m.rect(I.lobbyF, fx + 1, lt0, x1 - fx, OP_LOBBY);
+  for (let x = x0 + 5; x < fx; x += 7) m.rect(I.lobbyF, x, lt0, 1, OP_LOBBY);
+  const dx = c + 30,
+    dw = 12,
+    dt = gy - 16;
+  m.rect(I.gate0, dx - 2, dt - 3, dw + 4, 2); // kapı saçağı
+  m.rect(I.gate1, dx - 2, dt - 3, dw + 4, 1);
+  m.rect(I.mull, dx, dt, dw, gy - dt);
+  m.rect(I.lobbyF, dx + 1, dt + 1, (dw >> 1) - 1, gy - dt - 1);
+  m.rect(I.lobbyF, dx + (dw >> 1) + 1, dt + 1, (dw >> 1) - 2, gy - dt - 1);
+  m.px(I.shine, dx + 1, dt + 1);
+  m.px(I.shine, dx + 2, dt + 1);
+  m.px(I.shine, dx + 1, dt + 2);
+  m.rect(I.signOn, dx + (dw >> 1) - 2, dt + 7, 1, 3); // kulplar
+  m.rect(I.signOn, dx + (dw >> 1) + 1, dt + 7, 1, 3);
+  EAGLE.forEach((row, j) => {
+    for (let i = 0; i < 9; i++) if (row[i] === '1') m.px(I.gold, dx + 1 + i, dt - 9 + j);
+  });
   // alçak plaza kuleleri (iki ana kule baskın kalır) ve diplerinde zemin kat dükkânları
   for (const t of SMALL) {
     const a = c + t.x,
@@ -631,12 +648,19 @@ function street(L: OpeningLayout) {
   }
   // kulenin gölgesi kaldırıma (ışık sol üst)
   for (let y = gy; y < gy + 3; y++) for (let x = x1 + 1; x < x1 + 6 + (y - gy) * 2; x++) m.px(I.shade, x, y);
-  // lobi önü turnike sırası (LED: vitrinde yeşil, gride kırmızı)
+  // plaza girişinin önünde sade turnikeler (okuyuculu olan ayrı sprite: CoverScene): paslanmaz dolap, üstte LED,
+  // sağa uzanan kol. LED vitrinde yeşil, gride kırmızı.
   for (const led of L.leds) {
-    m.rect(I.gate0, led.x - 1, gy - 4, 3, 5);
-    m.rect(I.gate1, led.x - 1, gy - 4, 3, 1);
-    m.px(I.gate1, led.x - 1, gy - 3);
+    const x = led.x - 2;
+    m.rect(I.out, x - 1, gy - 9, 7, 12);
+    m.rect(I.gate0, x, gy - 8, 5, 10);
+    m.rect(I.gate1, x, gy - 8, 5, 1);
+    m.rect(I.gate1, x, gy - 8, 1, 10);
     m.px(I.gateLed, led.x, led.y);
+    m.px(I.gateLed, led.x + 1, led.y);
+    m.rect(I.out, x + 5, gy - 5, 5, 4);
+    m.rect(I.gate1, x + 5, gy - 4, 4, 1);
+    m.rect(I.gate0, x + 5, gy - 3, 4, 1);
   }
   // taş yol: bankın önünden aşağı açılır; derzler + su birikintileri (vitrinde taşla aynı renk)
   const pTop = L.feetY - 3,
