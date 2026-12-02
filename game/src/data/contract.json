@@ -4,9 +4,9 @@
   "types": ["belirsiz", "proje", "yari", "danisman"],
   "tune": {
     "belirsiz": {},
-    "proje": { "maxW": 1, "wDmg": 1.6, "pW": 1.5 },
+    "proje": { "maxW": 1, "wDmg": 1.3, "pW": 2.5 },
     "yari": { "hp": 0.7, "xp": 1.35, "pay": 0.85 },
-    "danisman": { "xpNeed": 1.5, "picks": 2, "pay": 0.6 }
+    "danisman": { "xpNeed": 3.5, "picks": 2, "pay": 0.6 }
   },
   "payFloor": 0.5,
   "text": {
