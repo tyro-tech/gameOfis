@@ -1,5 +1,18 @@
 {
   "_": "Faz 3 R19 Sözleşme Tipi kapısı (docs/design/faz3-systems.md §6, K15; plan adım 0). approved false iken sözleşme seçici ve etkileri oyunda yok, her mesai bugünkü gibi (Belirsiz Süreli; kapı testi systems/faz3-items.test.ts); ?f3=contract yerel test kancası açar. types: tip id'leri (§6 çalışma adları; belirsiz varsayılan ve hep açık, diğerleri R16 hedefleriyle açılır: goals.json unlock.contract). Tip sayıları Game Designer'ın, ad/açıklama Narrative'in; ikisi de bu dosyaya gelir.",
   "approved": false,
-  "types": ["belirsiz", "proje", "yari", "danisman"]
+  "types": ["belirsiz", "proje", "yari", "danisman"],
+  "text": {
+    "title": "Sözleşme Tipi",
+    "row": "SÖZLEŞME",
+    "sub": "Biri seçili kalır. Geçiş ücretsiz.",
+    "belirsiz.name": "Belirsiz Süreli",
+    "belirsiz.desc": "Standart mesai. Sürprizi yok, zammı da.",
+    "proje.name": "Proje Bazlı",
+    "proje.desc": "Yeni silah yok. Bütçe ilk silaha gitti.",
+    "yari.name": "Yarı Zamanlı",
+    "yari.desc": "Az can, hızlı terfi. Beklenti: tam gün.",
+    "danisman.name": "Danışman",
+    "danisman.desc": "Kartlar çift. Prim tavsiye niteliğinde."
+  }
 }
