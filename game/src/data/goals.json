@@ -1,4 +1,61 @@
 {
-  "_": "Faz 3 R16 Yıllık Hedefler kapısı (docs/design/faz3-systems.md §4; plan docs/production/2026-12-02-faz3-plan.md adım 0). approved false iken hedef sistemi oyunda hiç yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=goals yerel test kancası açar. Hedef listesi (sayılar) Game Designer'ın, metin Narrative'in (onay akışı); ikisi de bu dosyaya gelir.",
-  "approved": false
+  "_": "Faz 3 R16 Yıllık Hedefler (docs/design/faz3-systems.md §4; ekran docs/ux/faz3-goals-screens.md; plan docs/production/2026-12-02-faz3-plan.md adım 4). approved false iken hedef sistemi oyunda hiç yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=goals yerel test kancası açar. Mantık systems/goals.ts (saf). goals: id, cat (persona | trade | mod | upg | contract | seal), stat (systems/goals.ts STATS; kw:<silah> = o silah ve evrimiyle devrilen ticket, run sonunda kayda eklenir), need (persona hedefinde yok: koşul unlocks.ts UNLOCK'tan aynen), req (ön koşul: item:<madde> | week3 | ot; karşılanmadan satır kilitli, bitmez), unlock (açtığı tek seçenek: persona | trade (takaslı pasif) | mod (<silah>.b) | upg (Özlük kalemi) | contract (contract.json types) | seal (bu dosyadaki seals)). Sayılar Game Designer'ın (GOALS=log ölçümüyle ayarlanır), metin Narrative'in: text anahtarları (goals.<anahtar>, ör. m_atas.t, tab, locked) onay akışından gelir; anahtar yoksa oyun nötr yer tutucu gösterir. v: geriye dönük hesabın sürümü (kayıtta goals.v).",
+  "approved": false,
+  "v": 1,
+  "seals": ["boss", "seri", "evo", "final", "ot"],
+  "goals": [
+    { "id": "u_hale", "cat": "persona", "stat": "unlock:hale", "unlock": { "persona": "hale" } },
+    { "id": "u_huseyin", "cat": "persona", "stat": "unlock:huseyin", "unlock": { "persona": "huseyin" } },
+    { "id": "u_erhan", "cat": "persona", "stat": "unlock:erhan", "unlock": { "persona": "erhan" } },
+    { "id": "u_mehmet", "cat": "persona", "stat": "unlock:mehmet", "unlock": { "persona": "mehmet" } },
+    { "id": "u_timur", "cat": "persona", "stat": "unlock:timur", "unlock": { "persona": "timur" } },
+    { "id": "u_nuri", "cat": "persona", "stat": "unlock:nuri", "unlock": { "persona": "nuri" } },
+    { "id": "t_mesai", "cat": "trade", "stat": "wins", "need": 3, "unlock": { "trade": "mesai" } },
+    { "id": "t_kosu", "cat": "trade", "stat": "bestKills", "need": 300, "unlock": { "trade": "kosu" } },
+    { "id": "t_multitask", "cat": "trade", "stat": "maxW", "need": 4, "unlock": { "trade": "multitask" } },
+    { "id": "m_latte", "cat": "mod", "stat": "kw:latte", "need": 250, "unlock": { "mod": "latte.b" } },
+    { "id": "m_atas", "cat": "mod", "stat": "kw:atas", "need": 250, "unlock": { "mod": "atas.b" } },
+    { "id": "m_faks", "cat": "mod", "stat": "kw:faks", "need": 250, "unlock": { "mod": "faks.b" } },
+    { "id": "m_excel", "cat": "mod", "stat": "kw:excel", "need": 250, "unlock": { "mod": "excel.b" } },
+    { "id": "o_zimmet", "cat": "upg", "stat": "runs", "need": 3, "unlock": { "upg": "zimmet" } },
+    { "id": "o_kapsam", "cat": "upg", "stat": "runs", "need": 5, "unlock": { "upg": "kapsam" } },
+    { "id": "o_atla", "cat": "upg", "stat": "bestPromo", "need": 12, "unlock": { "upg": "atla" } },
+    { "id": "o_esnek", "cat": "upg", "stat": "up:kidem", "need": 3, "unlock": { "upg": "esnek" } },
+    {
+      "id": "s_proje",
+      "cat": "contract",
+      "stat": "soloNoon",
+      "need": 1,
+      "req": "item:contract",
+      "unlock": { "contract": "proje" }
+    },
+    {
+      "id": "s_yari",
+      "cat": "contract",
+      "stat": "quickWins",
+      "need": 5,
+      "req": "item:contract",
+      "unlock": { "contract": "yari" }
+    },
+    {
+      "id": "s_danisman",
+      "cat": "contract",
+      "stat": "evos",
+      "need": 4,
+      "req": "item:contract",
+      "unlock": { "contract": "danisman" }
+    },
+    { "id": "c_boss", "cat": "seal", "stat": "bossTypes", "need": 5, "unlock": { "seal": "boss" } },
+    { "id": "c_seri", "cat": "seal", "stat": "bestStreak", "need": 5, "unlock": { "seal": "seri" } },
+    { "id": "c_evo", "cat": "seal", "stat": "evos", "need": 8, "unlock": { "seal": "evo" } },
+    {
+      "id": "c_final",
+      "cat": "seal",
+      "stat": "finale",
+      "need": 1,
+      "req": "week3",
+      "unlock": { "seal": "final" }
+    },
+    { "id": "c_ot", "cat": "seal", "stat": "dawn", "need": 1, "req": "ot", "unlock": { "seal": "ot" } }
+  ]
 }

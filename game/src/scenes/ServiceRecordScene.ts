@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { onBack } from '../ui/keys';
+import { focusable, onBack } from '../ui/keys';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
 import {
   BOSSC,
   ED,
+  F3_GOALS,
   EVOS,
   GRADE,
   PERKS,
@@ -13,6 +14,7 @@ import {
   WD,
   careerTitle,
   type AnyPersonaId,
+  type GoalCat,
   type PersonaId,
 } from '../data';
 import { Save, emptyStats } from '../systems/save';
@@ -20,7 +22,22 @@ import { clockText, otLines } from '../systems/overtime';
 import { CHOICE_LABEL, topTutum } from '../systems/choices';
 import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
-import { seenEvos } from '../systems/goals';
+import {
+  GOAL_CATS,
+  goalCtxOf,
+  goalView,
+  goalsOf,
+  goalsOn,
+  gt,
+  markGoalsSeen,
+  nextGoals,
+  seenEvos,
+  syncGoals,
+  unseenGoals,
+  type GoalCtx,
+  type GoalTextKey,
+} from '../systems/goals';
+import { MUTED2, catBox, chip, goalRow } from '../ui/goals-ui';
 import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
 import { faz1Text } from '../systems/hints';
 import { faz3On, gradeBest, gradeMax, gradeOpen, gradeText } from '../systems/faz3';
@@ -33,6 +50,8 @@ import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
  * Genel sayılar, karakter başına en iyiler ve en çok seçilen özel kart, kilitliler için açılma ilerlemesi
  * (oyuncuya hedef), boss karnesi. Veri Save.data (+ stats; systems/meta.ts recordStats). Başlıktan açılır.
  */
+/** R16: Hedefler'e taşınan persona kilitleri (Karne satırı Hedefler'e bağlanır; Mahmut ve İbrahim Karne'de kalır) */
+const GOALS_PERSONA = new Set(F3_GOALS.goals.filter((g) => g.cat === 'persona').map((g) => g.unlock.persona));
 const PAPER = 0xf4f0e6,
   INK = '#1b1724',
   MUTED = '#6b6478',
@@ -46,12 +65,19 @@ const fmtTime = (s: number) => {
 const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const tl = (n: number) => '₺' + n.toLocaleString('tr-TR');
 
+/** Sahne verisi (R16): açık sekme, açık akordeon, oturumda görülen "YENİ" hedefler (yeniden çizimde korunur) */
+export interface SicilData {
+  tab?: 'karne' | 'goals';
+  open?: GoalCat | null;
+  fresh?: string[];
+}
+
 export class ServiceRecordScene extends Phaser.Scene {
   constructor() {
     super('Sicil');
   }
 
-  create() {
+  create(d: SicilData = {}) {
     uiCamera(this);
     const { width: W, height: H } = view(this),
       sa = insets(),
@@ -60,17 +86,26 @@ export class ServiceRecordScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COL.bg);
     const sv = Save.data,
       st = sv.stats ?? emptyStats();
-
-    // dosya kapağı sekmesi + başlık (sabit, kaydırılmaz)
-    const top = sa.top + 10;
-    this.add.rectangle(left + 14, top, 150, 22, 0xd8cdb2).setOrigin(0);
-    this.add.text(left + 24, top + 4, 'PERSONEL SİCİL DOSYASI', {
-      fontFamily: FONT_BODY,
-      fontSize: '12px',
-      fontStyle: '800',
-      color: '#5a4a2e',
-    });
-    const area = new ScrollArea(this, left, top + 22, cw, H - top - 22 - 70 - sa.bottom);
+    // R16 Yıllık Hedefler (madde kapalıyken bugünkü tek sayfa): iki sekme KARNE · HEDEFLER
+    const q = location.search,
+      gOn = goalsOn(q),
+      ctx = goalCtxOf(q),
+      tab = gOn && d.tab === 'goals' ? 'goals' : 'karne';
+    if (gOn && syncGoals(sv, ctx).length) Save.write();
+    const top = sa.top + 10,
+      tabH = gOn ? 44 : 22;
+    if (gOn) this.tabs(left, top, cw, tab, d);
+    else {
+      // dosya kapağı sekmesi + başlık (sabit, kaydırılmaz)
+      this.add.rectangle(left + 14, top, 150, 22, 0xd8cdb2).setOrigin(0);
+      this.add.text(left + 24, top + 4, 'PERSONEL SİCİL DOSYASI', {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: '#5a4a2e',
+      });
+    }
+    const area = new ScrollArea(this, left, top + tabH, cw, H - top - tabH - 70 - sa.bottom);
     const c = area.content;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => {
       c.add(o);
@@ -81,6 +116,15 @@ export class ServiceRecordScene extends Phaser.Scene {
     const P = 18; // kâğıt iç kenar boşluğu
     let y = 0;
     const bg = add(this.add.rectangle(left, 0, cw, 10, PAPER).setOrigin(0));
+    const back = () => this.scene.start('Title');
+    if (tab === 'goals') {
+      y = this.goals(area, left, cw, d, ctx);
+      bg.setSize(cw, y);
+      area.setContentHeight(y);
+      button(this, W / 2, H - sa.bottom - 36, cw, 46, '‹ Geri', back, false);
+      onBack(this, back);
+      return;
+    }
 
     // --- başlık + GİZLİ damgası
     y += 18;
@@ -221,6 +265,18 @@ export class ServiceRecordScene extends Phaser.Scene {
           }
           rowH = Math.max(rowH, bottom - y0 + 8);
         }
+      } else if (gOn && GOALS_PERSONA.has(id)) {
+        // R16: koşul ve sayaç Hedefler'de (çift yazılmaz); satıra dokun → Hedefler, Persona akordeonu açık
+        txt(x, y + 25, gt('karneLink'), { fontSize: '12px', fontStyle: '800', color: MUTED2 });
+        const go = () => this.scene.restart({ tab: 'goals', open: 'persona' } satisfies SicilData);
+        const z = add(
+          this.add
+            .zone(left + P, y, cw - P * 2, rowH)
+            .setOrigin(0)
+            .setInteractive({ useHandCursor: true }),
+        );
+        z.on('pointerup', (p: Phaser.Input.Pointer) => area.tapOk(p) && go());
+        focusable(this, z, go, { box: rowBg });
       } else {
         // açılma ilerlemesi: hedef ver
         const u = UNLOCK[id];
@@ -326,8 +382,171 @@ export class ServiceRecordScene extends Phaser.Scene {
     area.setContentHeight(y);
 
     // geri
-    button(this, W / 2, H - sa.bottom - 36, cw, 46, '‹ Geri', () => this.scene.start('Title'), false);
+    button(this, W / 2, H - sa.bottom - 36, cw, 46, '‹ Geri', back, false);
     area.bindKeys(); // PC: oklarla kaydır
-    onBack(this, () => this.scene.start('Title')); // PC: Esc
+    onBack(this, back); // PC: Esc
+  }
+
+  /**
+   * R16 sekme şeridi (UX §1): 44 px, iki eşit sekme, 2 px ara. Etkin kâğıt rengi, etkin olmayan kraft. HEDEFLER'de
+   * `bitti/toplam` çipi; KARNE etkinken görülmemiş biten hedef varsa kırmızı `+N`. ←/→ ile gezilir, Enter açar.
+   */
+  private tabs(left: number, top: number, cw: number, tab: 'karne' | 'goals', d: SicilData) {
+    const sv = Save.data,
+      tw = (cw - 2) / 2,
+      done = goalsOf(sv)?.done.length ?? 0,
+      unseen = unseenGoals(sv);
+    (['karne', 'goals'] as const).forEach((k, i) => {
+      const on = k === tab,
+        x = left + i * (tw + 2),
+        r = this.add
+          .rectangle(x, top, tw, 44, on ? PAPER : 0xd8cdb2)
+          .setOrigin(0)
+          .setName(`tab:${k}`);
+      const label = this.add
+        .text(x + tw / 2, top + 22, gt(k === 'karne' ? 'karne' : 'tab').toLocaleUpperCase('tr'), {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          fontStyle: '900',
+          color: on ? INK : '#4d3f27',
+        })
+        .setOrigin(0.5)
+        .setLetterSpacing(1.5);
+      if (k === 'goals') {
+        const c = chip(this, 0, top + 22, `${done}/${F3_GOALS.goals.length}`).setOrigin(0, 0.5),
+          extra =
+            tab === 'karne' && unseen
+              ? chip(this, 0, top + 22, `+${unseen}`, '#d63a52').setOrigin(0, 0.5)
+              : null,
+          wAll = label.width + 8 + c.width + (extra ? 4 + extra.width : 0);
+        label.setX(x + tw / 2 - wAll / 2 + label.width / 2);
+        c.setX(label.x + label.width / 2 + 8);
+        extra?.setX(c.x + c.width + 4);
+      }
+      if (!on) {
+        const go = () => this.scene.restart({ tab: k, open: d.open ?? null } satisfies SicilData);
+        r.setInteractive({ useHandCursor: true }).on('pointerup', go);
+        focusable(this, r, go);
+      } else focusable(this, r, () => {});
+    });
+  }
+
+  /**
+   * R16 Hedefler gövdesi (UX §1): başlık + `bitti/toplam`, alt satır, "Sıradaki 3" (bilgi, dokunulmaz), 6 kategori
+   * akordeonu (tek açık; başlık 44 px, ↑/↓ ile gezilir, Enter/dokunuş aç-kapa). Satır hâlleri `ui/goals-ui.ts goalRow`.
+   * Sekmeye girince görülmemiş bitenler "YENİ" çipiyle bir kez görünür, sonra görülmüş sayılır (+N sıfırlanır).
+   */
+  private goals(area: ScrollArea, left: number, cw: number, d: SicilData, ctx: GoalCtx) {
+    const sv = Save.data,
+      c = area.content,
+      P = 18,
+      iw = cw - P * 2,
+      all = F3_GOALS.goals;
+    // YENİ çipi: bu oturumda ilk girişte görülmemiş olanlar (yeniden çizimde scene verisinden)
+    const fresh = new Set(
+      d.fresh ??
+        all
+          .map((g) => g.id)
+          .filter(
+            (id) =>
+              goalView(
+                sv,
+                all.find((g) => g.id === id)!,
+                ctx,
+              ).fresh,
+          ),
+    );
+    if (markGoalsSeen(sv)) Save.write();
+    const add = <T extends Phaser.GameObjects.GameObject>(o: T) => {
+      c.add(o);
+      return o;
+    };
+    const txt = (x: number, y: number, s: string, st: Phaser.Types.GameObjects.Text.TextStyle) =>
+      add(this.add.text(x, y, s, { fontFamily: FONT_BODY, color: INK, ...st }));
+    const views = all.map((g) => goalView(sv, g, ctx)),
+      doneN = views.filter((v) => v.done).length,
+      next = nextGoals(sv, ctx, 3),
+      nearIds = new Set(next.map((v) => v.def.id));
+    let y = 18;
+    txt(left + P, y, 'Hedefler', { fontFamily: FONT_PIX, fontSize: '32px' }).setName('goalsTitle');
+    txt(left + cw - P, y + 6, `${doneN}/${all.length}`, { fontFamily: FONT_PIX, fontSize: '24px' }).setOrigin(
+      1,
+      0,
+    );
+    y += 40;
+    y +=
+      txt(left + P, y, gt('sub'), { fontSize: '12px', color: MUTED2, wordWrap: { width: iw } }).height + 12;
+    const label = (s: string) => {
+      txt(left + P, y, s.toLocaleUpperCase('tr'), {
+        fontSize: '12px',
+        fontStyle: '900',
+        color: MUTED2,
+      }).setLetterSpacing(1.5);
+      y += 20;
+    };
+    if (next.length) {
+      label(gt('next'));
+      for (const v of next) {
+        const r = goalRow(this, left + P, y, iw, v, { near: false });
+        r.objs.forEach((o) => add(o));
+        y += r.h + 6;
+      }
+      y += 8;
+    }
+    label(gt('all'));
+    const open = d.open ?? null;
+    let openY: [number, number] | null = null;
+    for (const cat of GOAL_CATS) {
+      const vs = views.filter((v) => v.def.cat === cat);
+      if (!vs.length) continue;
+      const on = open === cat,
+        y0 = y,
+        hb = add(
+          this.add
+            .rectangle(left + P, y, iw, 44, 0xe9e3d6)
+            .setOrigin(0)
+            .setName(`acc:${cat}`),
+        );
+      if (on)
+        add(
+          this.add
+            .rectangle(left + P + 1, y + 1, iw - 2, 42)
+            .setOrigin(0)
+            .setStrokeStyle(2, 0x1b1724),
+        );
+      add(catBox(this, cat, left + P + 9, y + 9, 26));
+      txt(left + P + 46, y + 13, gt(`cat.${cat}` as GoalTextKey), { fontSize: '14px', fontStyle: '800' });
+      txt(left + P + iw - 30, y + 14, `${vs.filter((v) => v.done).length}/${vs.length}`, {
+        fontSize: '12px',
+        fontStyle: '800',
+      }).setOrigin(1, 0);
+      txt(left + P + iw - 12, y + 12, on ? '▾' : '▸', { fontSize: '14px', fontStyle: '900' }).setOrigin(1, 0);
+      const toggle = () =>
+        this.scene.restart({ tab: 'goals', open: on ? null : cat, fresh: [...fresh] } satisfies SicilData);
+      hb.setInteractive({ useHandCursor: true }).on(
+        'pointerup',
+        (p: Phaser.Input.Pointer) => area.tapOk(p) && toggle(),
+      );
+      focusable(this, hb, toggle, { id: `acc:${cat}`, onFocus: () => area.reveal(y0, y0 + 44) });
+      y += 48;
+      if (on) {
+        for (const v of vs) {
+          const r = goalRow(this, left + P + 8, y, iw - 8, v, {
+            near: nearIds.has(v.def.id),
+            fresh: fresh.has(v.def.id),
+          });
+          r.objs.forEach((o) => add(o));
+          y += r.h + 6;
+        }
+        openY = [y0, y];
+        y += 4;
+      }
+    }
+    y += 16;
+    if (openY) {
+      const [a, b] = openY;
+      this.time.delayedCall(0, () => area.reveal(a, Math.min(b, a + area.h - 16), 0));
+    }
+    return y;
   }
 }

@@ -25,6 +25,12 @@ export interface Loadout {
    * Yoksa pilot (Faz 2 R10: latte, faks, atas, excel) = bugünkü.
    */
   modAllow?: ReadonlySet<string>;
+  /**
+   * Faz 3 R16 (`systems/goals.ts` `goalLocks`; yalnız madde açıkken): hedefi bitmemiş takaslılar havuza girmez,
+   * B dalı kilitli temel silahlarda Tadil terfisi A + 2 normal kart (kilitli şerit arayüzden: `lockedB`).
+   */
+  lockTrade?: ReadonlySet<string>;
+  lockB?: ReadonlySet<string>;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
@@ -155,6 +161,7 @@ function basePool(
     if (o.faz2) {
       const tc = tradeCount(l.pas);
       for (const id in TRADE) {
+        if (l.lockTrade?.has(id)) continue; // R16: hedefi bitmemiş takaslı
         const lv = l.pas[id] ?? 0;
         if (lv >= (TRADE[id].max ?? MAX_LV)) continue;
         if (!lv && tc >= FAZ2.trade.maxDistinct) continue;
@@ -224,9 +231,11 @@ export function rollOptions(
   for (const v of EVOS)
     if ((l.w[v.w] ?? 0) >= EVO_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
-  // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte
+  // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte. R16: B kilitliyse yalnız A (havuzdan bir kart fazla gelir:
+  // her Tadil terfisinde 3 seçilebilir kart; kilitli şerit kart değildir, `lockedB`)
   const mod = f2 && !out.length ? pendingMod(l) : null;
-  if (mod) out.push({ kind: 'mod', id: mod, br: 'a' }, { kind: 'mod', id: mod, br: 'b' });
+  if (mod) out.push({ kind: 'mod', id: mod, br: 'a' });
+  if (mod && !l.lockB?.has(mod)) out.push({ kind: 'mod', id: mod, br: 'b' });
   let perk: CardOption | null = null;
   if (!mod) {
     const own = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
@@ -256,6 +265,16 @@ export function rollOptions(
   if (perk) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, perk);
   while (out.length < 3) out.push({ kind: 'heal', amt: out.length === 2 ? 999 : 40 });
   return out;
+}
+
+/**
+ * R16: terfide kilitli B şeridi gösterilecek temel silah (Tadil A kartı var, B kartı yok ve B kilitli); yoksa null.
+ * Kart dizisinin dışında ayrı alan: seçilemez, sayı/kısayol/mühür almaz (docs/ux/faz3-goals-screens.md §2).
+ */
+export function lockedB(l: Pick<Loadout, 'lockB'>, opts: readonly CardOption[]): string | null {
+  const a = opts.find((o): o is ModOption => o.kind === 'mod' && o.br === 'a');
+  if (!a || !l.lockB?.has(a.id) || opts.some((o) => o.kind === 'mod' && o.br === 'b')) return null;
+  return a.id;
 }
 
 /**

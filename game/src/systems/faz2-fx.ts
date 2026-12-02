@@ -28,6 +28,7 @@ import {
   applyChoice,
   bannable,
   cardKey,
+  lockedB,
   noteOffer,
   replaceCard,
   rollOptions,
@@ -36,6 +37,7 @@ import {
   type RollOpts,
 } from './progression';
 import { f3Gates, f3Loadout } from './faz3-items';
+import { goalLocks } from './goals';
 import { Save } from './save';
 import { IMPLEMENTED } from './weapons';
 
@@ -52,19 +54,25 @@ export function f2Start(o: { tutorial: boolean; quick: boolean; ot: boolean }): 
  * Sahnenin terfi durumu (Faz 2 alanları run nesnesinin kendisi: `applyChoice` doğrudan yazar) + Faz 3 madde katkısı
  * (`f3Loadout`: R18 Tadil izin listesi; madde kapalıyken pilot = bugünkü).
  */
-export const f2Loadout = (g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'>): Loadout => ({
-  w: g.w,
-  pas: g.pas,
-  perks: g.perks,
-  mod: g.f2.mod,
-  modOff: g.f2.modOff,
-  dept: g.f2.dept,
-  ...f3Loadout(f3Gates(search())),
-});
+export const f2Loadout = (g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'>): Loadout => {
+  const gates = f3Gates(search());
+  return {
+    w: g.w,
+    pas: g.pas,
+    perks: g.perks,
+    mod: g.f2.mod,
+    modOff: g.f2.modOff,
+    dept: g.f2.dept,
+    ...f3Loadout(gates),
+    // R16: hedefi bitmemiş takaslı havuza girmez, kilitli B şerit olur (madde kapalıyken alan yok = bugünkü)
+    ...(gates.goals ? goalLocks(Save.data) : {}),
+  };
+};
 const opts = (g: Pick<GameScene, 'f2'>): RollOpts => ({ faz2: true, banned: g.f2.banned });
 
 /** Kart sahnesi: terfi kartı çekimlerinin okuduğu alanlar (birim test sahte sahneyle çağırır). */
-export type CardScene = Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2' | 'cardRng' | 'persona'>;
+export type CardScene = Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2' | 'cardRng' | 'persona'> &
+  Partial<Pick<GameScene, 'lockedB'>>;
 
 /**
  * Terfi kartları. `fresh`: ekran ilk kez açılıyor (yeniden çekme değil) → Tadil teklif sayacı artar. Departman kartı
@@ -80,6 +88,7 @@ export function f2Roll(g: CardScene, fresh: boolean): CardOption[] {
   });
   if (fresh) noteOffer(l, o);
   if (o.some((x) => x.kind === 'dept')) g.f2.deptShown = true;
+  g.lockedB = lockedB(l, o); // R16 kilitli B şeridi (UI; kapalıyken hep null)
   return o;
 }
 

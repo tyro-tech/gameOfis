@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
+import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
 import { DPR, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
@@ -582,6 +584,15 @@ export class TitleScene extends Phaser.Scene {
       'kidem',
     );
     button(this, cx, rowY, third, ROWH, 'Sicil', () => this.scene.start('Sicil'), false, 'folder');
+    // R16: görülmemiş biten hedef sayısı Sicil düğmesinde kırmızı rozet (oyuncu nereye bakacağını bilir)
+    {
+      const q = location.search;
+      if (goalsOn(q)) {
+        if (syncGoals(Save.data, goalCtxOf(q)).length) Save.write();
+        const n = unseenGoals(Save.data);
+        if (n) badge(this, cx + third / 2 - 4, rowY - ROWH / 2 + 2, n).setName('sicilBadge');
+      }
+    }
     button(
       this,
       cx + third + 8,

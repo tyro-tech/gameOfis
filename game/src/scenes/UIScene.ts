@@ -58,7 +58,9 @@ import {
   type HintId,
 } from '../systems/hints';
 import { numParts } from '../systems/card-num';
-import { nextGoal, recipes } from '../systems/goals';
+import { goalCtxOf, goalsOn, gt, lockedBInfo, nextGoal, recipes } from '../systems/goals';
+import { F3_GOALS } from '../data';
+import { doneRow, lockedStrip, tipBalloon } from '../ui/goals-ui';
 import { TAGS, tagsOf } from '../systems/tags';
 import { recipeIcons } from '../ui/recipe-row';
 import { STAMP_DROP, STAMP_MS, TapPick } from '../ui/tap-pick';
@@ -85,6 +87,8 @@ export interface OverMsg {
   text: string;
   /** 3. hafta Cuma finali: tutanakta İstifa / Kal seçimi */
   finale?: boolean;
+  /** Faz 3 R16: bu run'da biten hedefler (madde kapalıyken boş) */
+  goals?: string[];
 }
 import { portraitFrame } from '../ui/portrait';
 import { HERO_COL } from '../ui/heroArt';
@@ -2420,10 +2424,14 @@ export class UIScene extends Phaser.Scene {
       const info = this.cardInfo(o);
       return { info, ...this.cardFace(o, info, cw, (i % 2 ? 1 : -1) * 0.8) };
     });
-    // Tadil grubu (R10): A/B kartları en üstte; üstünde 24 px bant (+6 boşluk), normal kart 10 px ayrı
+    // Tadil grubu (R10): A/B kartları en üstte; üstünde 24 px bant (+6 boşluk), normal kart 10 px ayrı.
+    // R16: B dalı hedefe kilitliyse A'nın altında kilitli şerit (8 + 56 + 12 px; kart değil, seçilemez)
     const modN = items.filter((o) => o.kind === 'mod').length,
+      lbId = !lunch && modN === 1 && g.lockedB ? g.lockedB : null,
+      lbView = lbId && goalsOn(search()) ? lockedBInfo(Save.data, lbId, goalCtxOf(search())) : null,
+      stripH = lbView ? (H < 700 ? 44 : 56) : 0,
       bandH = modN ? 30 : 0,
-      modGap = modN && items.length > modN ? 10 : 0;
+      modGap = lbView ? 8 + stripH + 12 : modN && items.length > modN ? 10 : 0;
     // eylem satırları (44 px, 8 px aralık): Özlük hakkı olanlar; Öğle'de tek "inme" düğmesi
     const rr = Save.up('reroll') > 0,
       at = g.f2.on && Save.up('atla') > 0,
@@ -2460,7 +2468,7 @@ export class UIScene extends Phaser.Scene {
         .setOrigin(0, 0.5)
         .setLetterSpacing(0.6);
       const br = this.add
-        .text(W / 2 + cw / 2 - 10, by, last ? 'SON HAK · A / B' : 'A / B', {
+        .text(W / 2 + cw / 2 - 10, by, lbView ? `B · ${gt('locked')}` : last ? 'SON HAK · A / B' : 'A / B', {
           fontFamily: FONT_BODY,
           fontSize: '11px',
           fontStyle: '800',
@@ -2536,9 +2544,13 @@ export class UIScene extends Phaser.Scene {
         handoff();
       });
     };
+    /** R16 baloncuk açıkken ve kapanıştan sonraki 200 ms: hiçbir kart seçilmez (ilk dokunuş yalnız kapatır) */
+    let tipOpen = false,
+      tipGuard = 0;
+    const tipBusy = () => tipOpen || this.time.now < tipGuard;
     /** klavye yolu (Enter, 1/2/3): yalnız PC açılış kilidinden sonra */
     const keyPick = (i: number) => {
-      if (hp.keyOk(this.time.now)) pickCard(i);
+      if (!tipBusy() && hp.keyOk(this.time.now)) pickCard(i);
     };
     let cy = top + bandH;
     items.forEach((o, i) => {
@@ -2670,7 +2682,7 @@ export class UIScene extends Phaser.Scene {
     const onUp = (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       const k = bgs.findIndex((b) => over.includes(b)),
         pick = hp.up(p.id, k);
-      if (pick >= 0) pickCard(pick);
+      if (pick >= 0 && !tipBusy()) pickCard(pick);
       else unpress();
     };
     this.input.on('pointerdown', onDown);
@@ -2697,9 +2709,53 @@ export class UIScene extends Phaser.Scene {
       c.once('destroy', () => kb.off('keydown', pick));
     }
     const cardsEnd = cy - CARD_GAP;
+    // R16 kilitli B şeridi: A kartının altında; dokununca "nasıl açılır" baloncuğu (açılış kilidi + mühürde yok sayılır)
+    if (lbView) {
+      const stTop = top + bandH + faces[0].h + 8,
+        strip = lockedStrip(this, W / 2, stTop + stripH / 2, cw, lbView, stripH).setName('lockedB');
+      c.add(strip);
+      if (kmode) strip.setAlpha(0.4);
+      else {
+        const hit = strip.list[0] as Phaser.GameObjects.Rectangle;
+        const open = () => {
+          if (tipOpen || stamping || !c.active || !g.choosing) return;
+          tipOpen = true;
+          hp.cancel();
+          const b = tipBalloon(
+            this,
+            W,
+            H,
+            W / 2,
+            stTop,
+            stTop + stripH,
+            cw,
+            lbView,
+            () => {
+              tipOpen = false;
+              tipGuard = this.time.now + 200;
+            },
+            strip,
+          );
+          c.add(b.c);
+          c.setData('tip', b.c); // test: baloncuk
+        };
+        let down = false;
+        hit
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', (p: Phaser.Input.Pointer) => (down = hp.armed(this.time.now, p.wasTouch)))
+          .on('pointerout', () => (down = false))
+          .on('pointerup', () => {
+            if (down && !tipBusy()) open();
+            down = false;
+          });
+        focusable(this, hit, () => !tipBusy() && hp.keyOk(this.time.now) && open(), { box: strip });
+        c.setData('openTip', open); // test kancası
+      }
+    }
     // eylem düğmeleri: açılış kilidi + mühür sırasında yok sayılır (kaza koruması; UX R11/R12)
     const guard = (fn: () => void) => (p?: Phaser.Input.Pointer) => {
-      if (stamping || !c.active || !g.choosing || !hp.armed(this.time.now, !!p?.wasTouch)) return;
+      if (stamping || tipBusy() || !c.active || !g.choosing || !hp.armed(this.time.now, !!p?.wasTouch))
+        return;
       fn();
     };
     const acts: Phaser.GameObjects.Container[] = [];
@@ -3368,9 +3424,80 @@ export class UIScene extends Phaser.Scene {
     );
     // kit
     put(this.kitGrid(left, inner), 14);
+    // R16 "HEDEF TAMAM" (UX §3): bu run'da biten hedefler, en çok 2 satır (finalde 1) + "+N daha" + "Sicil › Hedefler";
+    // kayıpta (FESİH) da aynı biçim. Göçte bitenler buraya gelmez (systems/goals.ts syncGoals).
+    const gOn = goalsOn(search()),
+      doneIds = gOn ? (r.goals ?? []) : [];
+    if (doneIds.length) {
+      parts.push(this.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));
+      y += 8;
+      parts.push(
+        this.add
+          .text(left + inner, y, `${doneIds.length} ${gt('done.new')}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: '#1d5c37',
+          })
+          .setOrigin(1, 0),
+      );
+      put(
+        this.add
+          .text(left, 0, gt('done.title'), {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: '#6b6480',
+          })
+          .setLetterSpacing(1),
+        6,
+      );
+      const max = r.finale ? 1 : 2,
+        defs = doneIds.map((id) => F3_GOALS.goals.find((x) => x.id === id)).filter((x) => !!x);
+      const checks: Phaser.GameObjects.GameObject[] = [];
+      for (const d of defs.slice(0, max)) {
+        const row = doneRow(this, left, y, inner, d);
+        parts.push(...row.objs);
+        checks.push(row.check);
+        y += row.h + 6;
+      }
+      if (defs.length > max)
+        put(
+          this.add.text(left, 0, `+${defs.length - max} ${gt('done.more')}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: '#1d5c37',
+          }),
+          4,
+        );
+      put(
+        this.add
+          .text(left, 0, gt('link'), {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: '#5f5873',
+          })
+          .setName('goalsDone'),
+        10,
+      );
+      // ✓ kutuları damga gibi basar (sayım bitince, 120 ms; mevcut stamp efekti)
+      for (const k of checks) (k as Phaser.GameObjects.Container).setScale(1.6).setAlpha(0);
+      this.time.delayedCall(650, () => {
+        if (!checks.length || !(checks[0] as Phaser.GameObjects.Container).active) return;
+        this.tweens.add({ targets: checks, scale: 1, alpha: 1, duration: 120, ease: 'Quad.In' });
+        Audio.sfx('stamp');
+      });
+    }
     // sonraki hedef (R4.1): tek hedef, nötr veri satırı (ad + sayı); kaynak sırası systems/goals.ts nextGoal
+    // (R16 açıkken en yakın yıllık hedef, `kind: 'goal'`)
     if (!r.finale) {
-      const goal = nextGoal(Save.data, { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills });
+      const goal = nextGoal(
+        Save.data,
+        { persona: g.persona, w: g.w, pas: g.pas, kills: g.p.kills },
+        gOn ? goalCtxOf(search()) : null,
+      );
       parts.push(this.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));
       y += 8;
       put(

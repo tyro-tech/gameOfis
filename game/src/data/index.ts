@@ -766,9 +766,44 @@ export interface TadilData extends F3ItemData {
   pilot: string[];
   weapons: string[];
 }
-export const F3_GOALS = F3_GOALS_ as F3ItemData;
+/** R16 hedef kategorisi (Sicil akordeonu sırası) */
+export type GoalCat = 'persona' | 'trade' | 'mod' | 'upg' | 'contract' | 'seal';
+/** R16 hedefin açtığı tek seçenek (tam olarak bir alan) */
+export interface GoalUnlock {
+  persona?: string;
+  trade?: string;
+  /** `<silah>.b` (Tadil B dalı) */
+  mod?: string;
+  upg?: string;
+  contract?: string;
+  seal?: string;
+}
+export interface GoalDef {
+  id: string;
+  cat: GoalCat;
+  /** sayaç adı (`systems/goals.ts` STATS; `kw:<silah>`, `unlock:<persona>`, `up:<kalem>`) */
+  stat: string;
+  /** persona hedefinde yok (koşul `unlocks.ts` UNLOCK'tan) */
+  need?: number;
+  /** ön koşul: `item:<madde>` | `week3` | `ot` */
+  req?: string;
+  unlock: GoalUnlock;
+}
+/** R16 Yıllık Hedefler (`goals.json`): kapı + hedef listesi + metin (`text`, onay akışından; yoksa nötr) */
+export interface GoalsData extends F3ItemData {
+  v: number;
+  seals: string[];
+  goals: GoalDef[];
+  /** Narrative anahtarları (`goals.<anahtar>` → `<anahtar>`): tab, locked, done, `<id>.t`, `cat.<cat>`, `seal.<id>` … */
+  text?: Record<string, string>;
+}
+/** R19 kapısı + tip id'leri (sayılar R19'da) */
+export interface ContractData extends F3ItemData {
+  types: string[];
+}
+export const F3_GOALS = F3_GOALS_ as GoalsData;
 export const F3_TADIL = F3_TADIL_ as TadilData;
-export const F3_CONTRACT = F3_CONTRACT_ as F3ItemData;
+export const F3_CONTRACT = F3_CONTRACT_ as ContractData;
 export const F3_DAILY = F3_DAILY_ as F3ItemData;
 export const F3_DARK = F3_DARK_ as F3ItemData;
 

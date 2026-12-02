@@ -63,6 +63,11 @@ export interface SaveData {
   /** Faz 3 R17 Başlangıç Zimmeti: seçili pasif id; Kıdem ikizinde yürürlükteki kalem. Eski kayıtta yok → Kıdem */
   zimmet?: string;
   twin?: { kidem: Twin };
+  /**
+   * Faz 3 R16 Yıllık Hedefler (systems/goals.ts; yalnız madde açıkken yazılır): geriye dönük hesap sürümü, yeni sayaçlar
+   * (`kw:<silah>`, `maxW`, `soloNoon`), biten ve görülen hedefler. Eski kayıtta yok; okuma `goalsOf` (NaN korumalı).
+   */
+  goals?: { v: number; c: Record<string, number>; done: string[]; seen: string[] };
 }
 export interface PersonaStats {
   runs: number;

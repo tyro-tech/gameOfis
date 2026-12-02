@@ -80,7 +80,6 @@ import {
   f2BossPlan,
 } from '../systems/faz2-fx';
 import { pasMul } from '../systems/card-num';
-import { markEvoSeen } from '../systems/goals';
 import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
 import { GlowPool } from '../systems/glow';
@@ -159,6 +158,17 @@ import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
+import {
+  addRunGoals,
+  goalCtxOf,
+  goalKill,
+  goalPick,
+  goalsOn,
+  markEvoSeen,
+  newRunGoals,
+  syncGoals,
+  type RunGoals,
+} from '../systems/goals';
 import {
   otBossDmg,
   otCapBullets,
@@ -411,6 +421,12 @@ export class GameScene extends Phaser.Scene {
   /** Faz 3 R20 Performans Notu (0 = yok; bayrak kapalıyken hep 0) ve birikimli etkisi */
   grade = 0;
   gfx: GradeFx = gradeFx(0, false);
+  /**
+   * Faz 3 R16 run sayaçları (systems/goals.ts; madde kapalıyken, eğitimde ve Fazla Mesai'de null) ve terfi ekranındaki
+   * kilitli B şeridinin temel silahı (`faz2-fx f2Roll` yazar; yoksa null).
+   */
+  gl: RunGoals | null = null;
+  lockedB: string | null = null;
   /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
   esnek = 0;
   kidemLv = 0;
@@ -660,6 +676,14 @@ export class GameScene extends Phaser.Scene {
       this.gfx = gradeFx(this.grade, faz2On(q));
       this.esnek = esnekP(Save.data, this.f3);
       this.kidemLv = kidemLv(Save.data, this.f3);
+      // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
+      this.gl = null;
+      this.lockedB = null;
+      if (!this.tutorial && !this.otIn && goalsOn(q)) {
+        syncGoals(Save.data, goalCtxOf(q));
+        Save.write();
+        this.gl = newRunGoals();
+      }
     }
     Object.assign(this, {
       t: 0,
@@ -1486,6 +1510,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.p.kills++;
+    if (this.gl) goalKill(this.gl, wid); // R16 kw:<silah>
     if (e.otb) this.ot?.run.onKill();
     perkKill(this);
     // ulti: devirme xp'yle tartılır (kayan pencere tavanı), boss devrilince +15
@@ -2735,6 +2760,7 @@ export class GameScene extends Phaser.Scene {
   choose(o: CardOption) {
     if (!this.choosing || this.f2.lunchOffer) return;
     const r = applyChoice(f2Loadout(this), o);
+    if (this.gl) goalPick(this.gl, this.w, this.t); // R16: ikinci silahın geldiği an
     if (r.evo) {
       // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
       if (markEvoSeen(Save.data, r.evo.to)) Save.write();
@@ -2837,6 +2863,10 @@ export class GameScene extends Phaser.Scene {
     if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', this.persona, twist.id);
     const pay: Pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);
+    // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)
+    const goals = this.gl
+      ? addRunGoals(sv, this.gl, { t: this.t, w: this.w }, goalCtxOf(location.search))
+      : [];
     Save.write();
     const best = MetaSettings.best(this.t);
     const msg = {
@@ -2849,6 +2879,7 @@ export class GameScene extends Phaser.Scene {
       best,
       text: finale ? FINAL.memo : overText(sv, win, weekEnd, twist, this.killer),
       finale,
+      goals,
     };
     const over = () => this.events.emit('over', msg);
     // kazanınca: önce "18:00 · MESAİ BİTTİ" kartı (dünya donuk), sonra akşam kapanışı (twist, Cuma ayrı),
