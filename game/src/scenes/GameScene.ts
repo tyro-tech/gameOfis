@@ -37,13 +37,36 @@ import {
   agendaOf,
   curseOf,
   mergeFx,
+  pickCurses,
   resolveDay,
   scaleEvents,
   shiftBosses,
   type DayFx,
 } from '../systems/agenda';
 import { applyChoice, type CardOption, type Option } from '../systems/progression';
-import { lunchXp, newRun, runPay, slowMul, tradeMul, type Faz2Run, type LunchPick } from '../systems/faz2';
+import {
+  faz2On,
+  lunchXp,
+  newRun,
+  runPay,
+  slowMul,
+  tradeMul,
+  type Faz2Run,
+  type LunchPick,
+} from '../systems/faz2';
+import {
+  REVIVE_PERKS,
+  esnekP,
+  faz3On,
+  forcedCurse,
+  gradeFx,
+  gradePick,
+  gradeWeek,
+  gradeWs,
+  kidemLv,
+  zimmetPas,
+  type GradeFx,
+} from '../systems/faz3';
 import {
   f2Ban,
   f2HitMul,
@@ -378,6 +401,14 @@ export class GameScene extends Phaser.Scene {
   private cutWatch = new LockWatch(1.5);
   /** hafta zorluğu (meta.weekScale) */
   ws = weekScale(1);
+  /** Faz 3 açık mı (bayrak ya da `?faz3`; eğitimde hiç) */
+  f3 = false;
+  /** Faz 3 R20 Performans Notu (0 = yok; bayrak kapalıyken hep 0) ve birikimli etkisi */
+  grade = 0;
+  gfx: GradeFx = gradeFx(0, false);
+  /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
+  esnek = 0;
+  kidemLv = 0;
   /** GM fazla mesaisi: 18:00'de GM ayaktaysa kalan süre (sn); 0 = yok */
   overtime = 0;
   /** Fazla Mesai modu (systems/overtime-fx.ts); null = ana gün */
@@ -615,6 +646,15 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     const P = PERSONA[this.persona];
+    {
+      // Faz 3 (bayrak kapalıyken hepsi bugünkü gibi): Özlük v2 eğitim dışında, Performans Notu yalnız ana günde
+      const q = typeof location !== 'undefined' ? location.search : '';
+      this.f3 = !this.tutorial && faz3On(q);
+      this.grade = this.f3 && !this.otIn ? gradePick(Save.data) : 0;
+      this.gfx = gradeFx(this.grade, faz2On(q));
+      this.esnek = esnekP(Save.data, this.f3);
+      this.kidemLv = kidemLv(Save.data, this.f3);
+    }
     Object.assign(this, {
       t: 0,
       rt: 0,
@@ -648,7 +688,7 @@ export class GameScene extends Phaser.Scene {
       bank: 0,
       w: P.start2 ? { [P.start]: 1, [P.start2]: 1 } : { [P.start]: 1 },
       puddles: [],
-      pas: {},
+      pas: zimmetPas(Save.data, this.f3), // R17 Başlangıç Zimmeti
       wt: {},
       stats: {},
       shots: [],
@@ -677,7 +717,8 @@ export class GameScene extends Phaser.Scene {
       floats: [],
       orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
-      ws: weekScale(this.tutorial ? 1 : Save.weekNo()),
+      // R20: not ≥ 1 iken hafta rampası donar, notun eksenleri üstüne
+      ws: gradeWs(weekScale(this.tutorial ? 1 : gradeWeek(Save.weekNo(), this.grade)), this.gfx),
       overtime: 0,
       ot: null,
       dayDone: null,
@@ -709,8 +750,24 @@ export class GameScene extends Phaser.Scene {
         ? { agenda: null, curse: null }
         : resolveDay(this.dayIn, typeof location !== 'undefined' ? location.search : '', Save.data);
       this.agenda = r.agenda;
-      this.curse = r.curse;
-      this.dfx = this.tutorial ? NO_FX : mergeFx(agendaOf(r.agenda), curseOf(r.curse));
+      // R20 Not ≥ 1: lanet zorunlu (kart atlanmışsa günün ilk adayı)
+      this.curse = this.tutorial
+        ? r.curse
+        : forcedCurse(this.gfx, r.curse, () =>
+            pickCurses(
+              {
+                persona: this.persona,
+                rule: DAYRULE[Save.dayIdx()].id,
+                week: Save.weekNo(),
+                morn: Save.data.morn,
+                mod: Save.data.next,
+              },
+              Save.data.day,
+              Save.data.runs,
+              Save.data.hist,
+            ),
+          );
+      this.dfx = this.tutorial ? NO_FX : mergeFx(agendaOf(r.agenda), curseOf(this.curse));
     }
     {
       // Faz 2 R13: boss gündem maddeleri ("Ertelendi" çizelgeyi kaydırır); kapalıyken çizelge aynı
@@ -743,10 +800,12 @@ export class GameScene extends Phaser.Scene {
       face: 1,
       moving: false,
       hurt: 0,
-      revive: (P.revive || 0) + Save.up('rapor') + (this.mod === 'vazgecilmez' ? 1 : 0),
+      // R20 Not 5: dirilme yok (persona, Raporlu Gün, twist)
+      revive: this.gfx.revive ? (P.revive || 0) + Save.up('rapor') + (this.mod === 'vazgecilmez' ? 1 : 0) : 0,
       freeze: 0,
     };
     this.f2 = f2Start({ tutorial: this.tutorial, quick: this.quick, ot: !!this.otIn });
+    if (!this.gfx.revive) for (const id of REVIVE_PERKS) this.f2.banned.add(`perk:${id}`);
     this.recompute();
     this.p.hp = this.p.maxHp;
     // ulti çubuğu: yalnız ulti tanımı (data/ulti.json) ve davranışı olan personada, gerçek mesaide
@@ -959,7 +1018,7 @@ export class GameScene extends Phaser.Scene {
       (F.dtk ?? 1) *
       (Mo.dtk ?? 1) *
       P.dmgTaken *
-      (1 - 0.04 * Save.up('kidem')) *
+      (1 - 0.04 * this.kidemLv) * // R17: Esnek Kadro yürürlükteyse Kıdem işlemez
       (m === 'mecbur' ? 0.85 : 1) *
       tradeMul(this.pas, 'dtk');
     const old = p.maxHp;
@@ -1515,6 +1574,8 @@ export class GameScene extends Phaser.Scene {
     if (this.ultiShield > 0 || this.pickGrace > 0) return;
     // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
     if (perkDodge(this)) return;
+    // R17 Esnek Kadro: hasar hiç işlemez (dokunulmazlık yok); RNG yalnız Esnek varken
+    if (this.esnek > 0 && this.rng.next() < this.esnek) return;
     if (src) this.killer = src;
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
     d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
@@ -1973,6 +2034,15 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.kAura = kAura;
+    // R17 Esnek Kadro: temas hasarı adım başı aynı ihtimalle işlemez (ortalama −%4 × sv); RNG yalnız Esnek varken
+    if (
+      touch > 0 &&
+      this.esnek > 0 &&
+      this.ultiShield <= 0 &&
+      this.pickGrace <= 0 &&
+      this.rng.next() < this.esnek
+    )
+      touch = 0;
     if (touch > 0 && this.ultiShield <= 0 && this.pickGrace <= 0) {
       const d = touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this) * decoyTouch(this); // Mehmet: ×0,25
       p.hp -= d;
@@ -2668,7 +2738,7 @@ export class GameScene extends Phaser.Scene {
     } else if (o.kind === 'p') this.recompute();
     else if (o.kind === 'perk') {
       this.recompute();
-      if (o.id === 'bilen') this.p.revive++; // Sadece Ben Biliyorum: bir kez yeniden başlar
+      if (o.id === 'bilen' && this.gfx.revive) this.p.revive++; // Sadece Ben Biliyorum: bir kez yeniden başlar
     } else if (o.kind === 'heal') this.p.hp = Math.min(this.p.maxHp, this.p.hp + o.amt);
     // ilk terfide her zaman konuşur (lvl@ilk), sonra %30
     const firstLvl = this.p.level <= 2;
@@ -2745,6 +2815,7 @@ export class GameScene extends Phaser.Scene {
         f2pay: runPay(this.f2), // Faz 2 Atla + Öğle "inme" (kapalıyken 0)
         f2skips: this.f2.skips,
         f2lunch: this.f2.lunchPick === 'skip',
+        grade: this.grade, // R20 (0 = yok)
       };
     // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
     const finale = win && friday && run.week >= 3 && !sv.finale;

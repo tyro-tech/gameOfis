@@ -6,6 +6,7 @@ import {
   BOSSC,
   ED,
   EVOS,
+  GRADE,
   PERKS,
   PERSONA,
   ROSTER,
@@ -22,6 +23,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { seenEvos } from '../systems/goals';
 import { dashRect, recipeIcons, seenView } from '../ui/recipe-row';
 import { faz1Text } from '../systems/hints';
+import { faz3On, gradeBest, gradeMax, gradeOpen, gradeText } from '../systems/faz3';
 import { HERO_COL } from '../ui/heroArt';
 import { bustImage } from '../ui/bust-face';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -142,6 +144,10 @@ export class ServiceRecordScene extends Phaser.Scene {
       ]);
     // Sabahçı rozeti: 09:00'a dayanma sayısı (en üst kademe)
     if (sv.ot?.dawn) tiles.push([otLines('ot.dawn.badge')?.[0] ?? 'Sabahçı', `${sv.ot.dawn} kez · 09:00`]);
+    // Faz 3 R20: açık en yüksek Performans Notu (final sonrası; seçim Mesai Kartı'nda)
+    const f3 = faz3On(location.search),
+      gOpen = f3 ? gradeOpen(sv) : 0;
+    if (gOpen) tiles.push(['Performans Notu', `${gOpen}/${gradeMax()}`]);
     const tw = (cw - P * 2 - 8) / 2;
     tiles.forEach(([k, v], i) => {
       const x = left + P + (i % 2) * (tw + 8),
@@ -196,6 +202,22 @@ export class ServiceRecordScene extends Phaser.Scene {
               wordWrap: { width: cw - P * 2 - 66 },
             });
             bottom = t2.y + t2.height;
+          }
+          // R20 rozeti: bu personayla zafer alınan en yüksek not (ekip onaylı `grade.badge` + kademe adı)
+          const gb = f3 ? gradeBest(sv, id) : 0;
+          if (gb) {
+            const t3 = txt(
+              x,
+              bottom + 2,
+              `${GRADE.text.badge}: ${gb} · ${gradeText(gb, false)?.name ?? ''}`,
+              {
+                fontSize: '12px',
+                fontStyle: '800',
+                color: '#a0642a',
+                wordWrap: { width: cw - P * 2 - 66 },
+              },
+            ).setName(`gradeBadge:${id}`);
+            bottom = t3.y + t3.height;
           }
           rowH = Math.max(rowH, bottom - y0 + 8);
         }

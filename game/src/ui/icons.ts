@@ -474,6 +474,36 @@ export const ICONS: Record<string, Icon> = {
       '.....YYYY.....',
     ],
   },
+  // Esnek Kadro (R17, Kıdem ikizi): yana kayan figür + hız çizgileri (hasar "işlemez")
+  esnek: {
+    rows: [
+      '........tt....',
+      '........tt....',
+      '.......ttt....',
+      '.bb...tttt....',
+      '......t.tt....',
+      '.bbb.....t....',
+      '........tt....',
+      '.bb....t..t...',
+      '......t....t..',
+      '.....t......t.',
+    ],
+  },
+  // Başlangıç Zimmeti (R17): zimmet fişi (pano + kıskaç + satırlar)
+  zimmet: {
+    rows: [
+      '.....dddd.....',
+      '..nnndggdnnn..',
+      '..nwwwwwwwwn..',
+      '..nwddddddwn..',
+      '..nwwwwwwwwn..',
+      '..nwddddwwwn..',
+      '..nwwwwwwwwn..',
+      '..nwdddddwwn..',
+      '..nwwwwwwwwn..',
+      '..nnnnnnnnnn..',
+    ],
+  },
   premium: {
     rows: [
       '......yy......',

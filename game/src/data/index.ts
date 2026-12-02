@@ -37,6 +37,8 @@ import AGENDA_ from './agenda.json';
 import ULTI_ from './ulti.json';
 import CHOICES_ from './choices.json';
 import FAZ2_ from './faz2.json';
+import FAZ3_ from './faz3.json';
+import GRADE_ from './grade.json';
 import OVERTIME_ from './overtime.json';
 import SOCIAL_ from './social.json';
 
@@ -325,14 +327,20 @@ export const QUIP = QUIP_ as Record<PersonaId, Record<string, string[]>>;
 export const LOSE = LOSE_ as Record<string, string>;
 export const DAYRULE = DAYRULE_ as DayRule[];
 export const DAYS = DAYS_ as string[];
-/** Özlük kalemleri (Faz 2 kalemleri hariç: Özlük ekranı bugünkü 8 kalemi görür) */
+/** Özlük kalemleri (Faz 2 ve Faz 3 kalemleri hariç: Özlük ekranı bugünkü 8 kalemi görür) */
 export const UPG = Object.fromEntries(
-  Object.entries(UPG_ as Record<string, object>).filter(([, v]) => !('faz2' in v)),
+  Object.entries(UPG_ as Record<string, object>).filter(([, v]) => !('faz2' in v) && !('faz3' in v)),
 ) as Record<string, Upgrade>;
 /** Faz 2 Özlük kalemleri (R11); fiyat `Save.cost` ile aynı formül */
 export const UPG_F2 = Object.fromEntries(
   Object.entries(UPG_ as Record<string, object>).filter(([, v]) => 'faz2' in v),
 ) as Record<string, F2Upgrade>;
+/** Faz 3 Özlük kalemleri (R17: Başlangıç Zimmeti, Esnek Kadro); `upg.json`'da `faz3: true`, sıra = ekrandaki yer */
+export const UPG_F3 = Object.fromEntries(
+  Object.entries(UPG_ as Record<string, object>).filter(([, v]) => 'faz3' in v),
+) as Record<string, Upgrade & { faz3: true }>;
+/** `upg.json` sırası (Özlük ekranı bu sırayla dizer: Esnek Kadro Kıdem'in, Zimmet Raporlu Gün'ün ardında) */
+export const UPG_ORDER = Object.keys(UPG_ as object);
 export const TWISTS = TWISTS_ as Twist[];
 export const NEXTFX = NEXTFX_ as Record<string, string>;
 export const BOSSC = BOSSC_ as Record<string, string>;
@@ -711,6 +719,35 @@ export interface Faz2Data {
   };
 }
 export const FAZ2 = FAZ2_ as Faz2Data;
+/** Faz 3 bayrağı + R17 sayıları (`faz3.json`; docs/design/faz3-systems.md §0, §2) */
+export interface Faz3Data {
+  approved: boolean;
+  zimmet: { ids: string[]; lv: number };
+  esnek: { per: number; cap: number };
+  text: { twinActive: string };
+}
+export const FAZ3 = FAZ3_ as Faz3Data;
+/** R20 Performans Notu kademesi: tek eksen (`grade.json`); ad/açıklama ekip onaylı */
+export interface GradeStep {
+  curse?: number;
+  ehp?: number;
+  boss?: number;
+  /** R13 boss maddesi açıksa `boss` yerine: her boss'ta madde */
+  modAll?: boolean;
+  spawn?: number;
+  revive?: number;
+  name: string;
+  desc: string;
+  /** R13 açıkken açıklama (`modAll`) */
+  descMod?: string;
+}
+export interface GradeData {
+  freezeWeek: number;
+  payPer: number;
+  steps: GradeStep[];
+  text: { badge: string; open: string };
+}
+export const GRADE = GRADE_ as GradeData;
 
 /** Fazla Mesai sayıları (`overtime.json` `tune`; docs/design/overtime-mode.md). Sahip: Game Designer. */
 export interface OvertimeTune {

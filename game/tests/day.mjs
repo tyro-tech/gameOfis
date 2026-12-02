@@ -1050,6 +1050,187 @@ try {
     ok(bm.gmT === 850 && !bm.mods.gm, `Ertelendi: GM komşuya yakın, madde düştü (GM t ${bm.gmT})`);
   }
 
+  // --- Faz 3 (docs/design/faz3-systems.md R20 + R17; bayrak kapalı, `?faz3` yerel kanca): kapı (bayraksız aynı kayıtla
+  // oyun bugünkü gibi), Performans Notu (hafta rampası donar, eksenler, lanet zorunlu, Not 5 dirilme yok, Not 3 + R13
+  // her boss maddesi), Başlangıç Zimmeti (pasif sv1), Esnek Kadro (kaçınma, Kıdem işlemez), Mesai Kartı not seçici
+  // ("Lanetsiz" yok, not 0'da geri gelir), Özlük v2 (12 kalem, iPhone SE'de kaydırılır, ikiz anahtarı).
+  {
+    const f3save = {
+      day: 20, // 5. hafta Pazartesi: rampa 3. haftada donmalı
+      runs: 24,
+      wins: 20,
+      gold: 5000,
+      seenProlog: true,
+      seenTut: true,
+      finale: 'kal',
+      grade: { open: 5, pick: 3, best: {} },
+      up: { zimmet: 1, esnek: 5, kidem: 3 },
+      twin: { kidem: 'esnek' },
+      zimmet: 'tepsi',
+    };
+    const boot = async (q, save) => {
+      await pg.goto(`http://localhost:${PORT}/?test${q}`);
+      await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+      await pg.evaluate((sv) => {
+        localStorage.clear();
+        localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+      }, save);
+      await pg.reload();
+      await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    };
+    const play = async (data) => {
+      await pg.evaluate(
+        (d) =>
+          window.__ofis.scene
+            .getScene(window.__ofis.scene.isActive('Title') ? 'Title' : 'Game')
+            .scene.start('Game', d),
+        { persona: 'mahmut', seed: 33, manual: true, agenda: 'none', ...data },
+      );
+      await pg.waitForFunction(
+        () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+        null,
+        { timeout: 10000 },
+      );
+      return pg.evaluate(() => {
+        const G = window.__ofis.scene.getScene('Game');
+        return {
+          grade: G.grade,
+          hp: G.ws.hp,
+          spawn: G.ws.spawn,
+          boss: G.ws.boss,
+          curse: G.curse,
+          revive: G.p.revive,
+          pas: { ...G.pas },
+          esnek: G.esnek,
+          kidem: G.kidemLv,
+          dtk: G.p.dtk,
+          mods: Object.keys(G.bmod).length,
+          bosses: G.timeline.peek(0, Infinity).filter((e) => e.do === 'boss').length,
+          banned: [...G.f2.banned],
+        };
+      });
+    };
+    // kapı: bayraksız (onaysız) aynı kayıt → bugünkü oyun
+    await boot('', f3save);
+    const off = await play({});
+    console.log('faz3 kapalı', JSON.stringify(off));
+    ok(
+      off.grade === 0 &&
+        !off.pas.tepsi &&
+        off.esnek === 0 &&
+        off.kidem === 3 &&
+        off.curse === null &&
+        off.revive === 1,
+      'Faz 3 kapalı (approved: false): not 0, zimmet yok, Esnek işlemez, Kıdem işler, lanetsiz, Mahmut dirilir',
+    );
+    ok(Math.abs(off.hp - 1.6) < 1e-9, `kapalıyken hafta rampası sürer (5. hafta can ×${off.hp})`);
+    // açık: Not 3 (R13 açık → her boss maddesi), Zimmet, Esnek
+    await boot('&faz3', f3save);
+    const on3 = await play({});
+    console.log('faz3 not3', JSON.stringify(on3));
+    ok(on3.grade === 3, 'Faz 3 açık: Mesai Kartı seçimi (Not 3) runda');
+    ok(
+      Math.abs(on3.hp - 1.3 * 1.15) < 1e-9 &&
+        Math.abs(on3.spawn - 1.16) < 1e-9 &&
+        Math.abs(on3.boss - 1.4) < 1e-9,
+      `Not 3: rampa 3. haftada donar + düşman canı ×1,15, boss canı R13 yolunda artmaz (${on3.hp}/${on3.spawn}/${on3.boss})`,
+    );
+    ok(on3.curse !== null, `Not ≥ 1: lanet zorunlu, kart atlanınca ilk aday (${on3.curse})`);
+    ok(on3.mods >= 3, `Not 3 + R13: her boss'ta madde, günlük tavan 2 kalkar (${on3.mods}/${on3.bosses})`);
+    ok(on3.pas.tepsi === 1, 'Başlangıç Zimmeti: Tepsi sv1 elde başlar');
+    ok(
+      Math.abs(on3.esnek - 0.2) < 1e-9 && on3.kidem === 0 && on3.revive === 1,
+      'Esnek Kadro sv5 yürürlükte: kaçınma %20, Kıdem işlemez; Not 3 dirilmeyi kapatmaz',
+    );
+    const dodge = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game');
+      G.p.hp = G.p.maxHp = 1e9;
+      G.pickGrace = 0;
+      G.ultiShield = 0;
+      let miss = 0;
+      for (let i = 0; i < 400; i++) {
+        const h = G.p.hp;
+        G.damagePlayer(5);
+        if (G.p.hp === h) miss++;
+      }
+      return miss / 400;
+    });
+    ok(dodge > 0.12 && dodge < 0.28, `Esnek: darbelerin ~%20'si işlemez (${dodge})`);
+    // Not 5: dirilme yok (Mahmut'un persona dirilmesi dahil), dirilme kartı havuzdan çıkar
+    await pg.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+      s.grade.pick = 5;
+      localStorage.setItem('of_save_phaser_v1', JSON.stringify(s));
+    });
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    const on5 = await play({ persona: 'ibo' });
+    console.log('faz3 not5', JSON.stringify(on5));
+    ok(
+      on5.grade === 5 && on5.revive === 0 && on5.banned.includes('perk:bilen'),
+      'Not 5: dirilme kapalı, "Sadece Ben Biliyorum" havuzda yok',
+    );
+    ok(Math.abs(on5.spawn - 1.16 * 1.12) < 1e-9, `Not 5 birikimli: doğma ×1,12 (${on5.spawn})`);
+    // Mesai Kartı: not seçici, Lanetsiz yok; not 0'a inince geri gelir
+    await boot('&faz3&card', { ...f3save, agenda: 'denetim', grade: { open: 2, pick: 2, best: {} } });
+    const card = await pg.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const S = window.__ofis.scene;
+      S.getScene('Title').scene.start('Agenda', { persona: 'pinar', next: { scene: 'Title' } });
+      for (let i = 0; i < 60 && !S.isActive('Agenda'); i++) await wait(16);
+      const A = S.getScene('Agenda'),
+        r = { ui: A.gradeUi, forced: A.forced, opts: A.opts.map((o) => o?.id ?? null) };
+      A.stepGrade(-1);
+      await wait(50);
+      A.stepGrade(-1);
+      for (let i = 0; i < 60 && !S.getScene('Agenda').opts; i++) await wait(16);
+      await wait(50);
+      const B = S.getScene('Agenda');
+      r.after = B.opts.map((o) => o?.id ?? null);
+      r.pick = JSON.parse(localStorage.getItem('of_save_phaser_v1')).grade.pick;
+      return r;
+    });
+    console.log('faz3 kart', JSON.stringify(card));
+    ok(
+      card.ui && card.forced && card.opts.length >= 1 && !card.opts.includes(null),
+      `Mesai Kartı: Performans Notu seçici, Not 2'de "Lanetsiz" yok (${card.opts})`,
+    );
+    ok(card.pick === 0 && card.after[0] === null, `not 0'a inince "Lanetsiz" geri gelir (${card.after})`);
+    // Özlük v2: 12 kalem; iPhone SE'de (375×667) kaydırılır; ikiz anahtarı Kıdem'e geçirir
+    await boot('&faz3', f3save);
+    await pg.setViewportSize({ width: 375, height: 667 });
+    const shop = await pg.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const S = window.__ofis.scene;
+      S.getScene('Title').scene.start('Shop', { persona: 'pinar' });
+      for (let i = 0; i < 60 && !S.isActive('Shop'); i++) await wait(16);
+      await wait(50);
+      const P = S.getScene('Shop'),
+        names = () => P.rows.list.filter((o) => o.type === 'Text').map((o) => o.text);
+      const r = {
+        n: names().filter((t) =>
+          /Sigorta|Kartı|Parası|Primi|Kıdem|Esnek|Premium|Değerlendir|Raporlu|Zimmeti|Kapsam|Atla/.test(t),
+        ).length,
+        scroll: P.area.scrollable,
+        active: names().includes('Yürürlükte'),
+        sep: names().includes('TERFİ EKRANINDA · her mesai yenilenir'),
+      };
+      const sv = JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+      const z = P.rows.list.find((o) => o.type === 'Zone');
+      z?.emit('pointerup', {
+        x: (z.x + 4) * P.cameras.main.zoom,
+        y: (P.area.top + z.y + 4) * P.cameras.main.zoom,
+      });
+      r.twin = JSON.parse(localStorage.getItem('of_save_phaser_v1')).twin?.kidem ?? sv.twin?.kidem;
+      return r;
+    });
+    await pg.setViewportSize({ width: 390, height: 844 });
+    console.log('faz3 özlük', JSON.stringify(shop));
+    ok(shop.n === 12 && shop.sep && shop.active, `Özlük v2: 12 kalem, ayraç, "Yürürlükte" (${shop.n})`);
+    ok(shop.scroll, 'Özlük v2: iPhone SE (375×667) satır alanı kaydırılır');
+    ok(shop.twin === 'kidem', `ikiz: Kıdem satırına dokununca Kıdem yürürlüğe girer (${shop.twin})`);
+  }
+
   // "GM çıkmadan kimse çıkamaz": 18:00'de GM ayaktaysa saat 17:59'da donar; 60 sn dayanırsan GM çıkar (ödülsüz),
   // ertesi gün "Müdür seni tanıyor". GM fazla mesaide yenilirse gün normal biter.
   const overtime = async (killIt) => {

@@ -4,8 +4,10 @@ import { iconImage } from '../ui/icons';
 import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
 import { insets } from '../platform/safearea';
-import { UPG, UPG_F2, type PersonaId } from '../data';
+import { FAZ3, PD, UPG, UPG_F2, UPG_F3, UPG_ORDER, type PersonaId } from '../data';
 import { f2UpgText, faz2On } from '../systems/faz2';
+import { cycleZimmet, faz3On, setTwin, twinOf, zimmetId, type Twin } from '../systems/faz3';
+import { ScrollArea } from '../ui/scroll-area';
 import { goMorning, toTitle } from '../systems/flow';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -19,6 +21,8 @@ export class ShopScene extends Phaser.Scene {
   private weekend = false;
   private persona: PersonaId = 'pinar';
   private rows!: Phaser.GameObjects.Container;
+  /** satır alanı: sığmazsa kaydırılır (iPhone SE: 12 kalem) */
+  private area!: ScrollArea;
   private gold!: Phaser.GameObjects.Text;
   private cdText?: Phaser.GameObjects.Text;
   private cdMin = 0;
@@ -73,11 +77,15 @@ export class ShopScene extends Phaser.Scene {
     this.gold = this.add
       .text(left + cw, 50, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.postit })
       .setOrigin(1, 0);
-    this.rows = this.add.container(0, y);
-    // başlık bloğu çentik payı kadar aşağı (satırlar container içinde, o da kayar)
+    // başlık bloğu çentik payı kadar aşağı
     for (const o of this.children.list.slice(n0))
       (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
-    this.render(); // kaydırmadan sonra: satır yüksekliği gerçek konuma göre hesaplansın
+    // satır alanı (kaydırılabilir; düğmenin üstünde biter). Sürükleme dokunuş sayılmaz (`tapOk`).
+    const top = y + sa.top,
+      btnTop = H - 46 - sa.bottom - 25;
+    this.area = new ScrollArea(this, left - 4, top, cw + 8, Math.max(60, btnTop - 8 - top)).fades(COL.bg);
+    this.rows = this.area.content;
+    this.render();
     const close = () => (this.weekend ? goMorning(this, this.persona) : toTitle(this));
     button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', close);
     onBack(this, close); // PC: Esc
@@ -97,28 +105,34 @@ export class ShopScene extends Phaser.Scene {
 
   /**
    * Hak listesi: ikon, ad, açıklama, seviye kutucukları, satın al (₺fiyat / TAMAM). Faz 2 (R11, docs/ux/faz2-screens.md):
-   * 8 stat kaleminden sonra 18 px ayraç "TERFİ EKRANINDA · her mesai yenilenir" ve Kapsam Dışı + Atla (onaylı ad/açıklama;
-   * Faz 2 kapalıyken yok). Satırlar sığmazsa (RH < 48) satır alanı dokunarak kaydırılır.
+   * stat kalemlerinden sonra 18 px ayraç "TERFİ EKRANINDA · her mesai yenilenir" ve Kapsam Dışı + Atla (onaylı ad/açıklama;
+   * Faz 2 kapalıyken yok). Faz 3 R17 (bayrak/`?faz3`): Esnek Kadro Kıdem'in, Başlangıç Zimmeti Raporlu Gün'ün ardında
+   * (`upg.json` sırası). Kıdem ↔ Esnek ikizi: yürürlükteki satırda dolu radyo + "Yürürlükte", öbürüne dokunmak
+   * (seviyesi varsa) bedava geçirir. Zimmet alınınca düğme seçili pasifin ikonu olur, dokunmak sıradakine geçer.
+   * Satırlar sığmazsa (RH < 48) alan kaydırılır (sürükle, tekerlek; klavye odağı satırı görünür kılar).
    */
   render() {
     const { width: W } = view(this),
       cw = Math.min(400, W - 24),
-      left = W / 2 - cw / 2;
+      left = W / 2 - cw / 2,
+      area = this.area;
     this.gold.setText(`₺${Save.data.gold.toLocaleString('tr')}`);
     this.rows.removeAll(true);
     const q = typeof location !== 'undefined' ? location.search : '',
-      base = Object.keys(UPG).filter((id) => !(id in UPG_F2)),
+      f3 = faz3On(q),
+      base = UPG_ORDER.filter((id) => (id in UPG && !(id in UPG_F2)) || (f3 && id in UPG_F3)),
       ctl = faz2On(q) ? Object.keys(UPG_F2) : [],
       sep = ctl.length ? 18 : 0;
-    // satır yüksekliği alana göre (iPhone SE'de 8 satır düğmenin altında kalıyordu)
-    const { height: H } = view(this),
-      n = base.length + ctl.length,
-      btnTop = H - 46 - insets().bottom - 25,
-      RH = Math.max(48, Math.min(60, Math.floor((btnTop - 8 - this.rows.y - sep) / n))),
+    // satır yüksekliği alana göre (iPhone SE'de 8 satır düğmenin altında kalıyordu); 48'e sığmazsa 52 + kaydırma
+    const n = base.length + ctl.length,
+      fit = Math.floor((area.h - sep) / n),
+      RH = fit >= 48 ? Math.min(60, fit) : 52,
       tight = RH < 54,
       ny = tight ? 4 : 7,
       dy = tight ? 21 : 25,
-      ly = tight ? 34 : 39;
+      ly = tight ? 34 : 39,
+      // sürükleme dokunuş sayılmaz; işaretçisiz (programatik) çağrı geçer
+      tap = (fn: () => void) => (p?: Phaser.Input.Pointer) => (!p || area.tapOk(p)) && fn();
     let y = 0;
     for (const id of [...base, ...ctl]) {
       if (id === ctl[0]) {
@@ -136,11 +150,12 @@ export class ShopScene extends Phaser.Scene {
         y += sep;
       }
       const f2 = UPG_F2[id] ? f2UpgText(id, q) : null,
-        u = { ...(UPG[id] ?? UPG_F2[id]), ...(f2 ?? {}) } as (typeof UPG)[string],
+        u = { ...(UPG[id] ?? UPG_F2[id] ?? UPG_F3[id]), ...(f2 ?? {}) } as (typeof UPG)[string],
         lv = Save.up(id),
         max = lv >= u.max,
         cost = Save.cost(id),
-        can = !max && Save.data.gold >= cost;
+        can = !max && Save.data.gold >= cost,
+        y0 = y;
       const bg = frame(this, left + cw / 2, y + (RH - 6) / 2, cw, RH - 6, 'dark'); // pixel panel (ui/frames.ts)
       const ic = iconImage(this, id, left + 24, y + (RH - 6) / 2, 36, u.icon); // pixel ikon (ui/icons.ts)
       const nm = this.add.text(left + 44, y + ny, u.name, {
@@ -164,29 +179,100 @@ export class ShopScene extends Phaser.Scene {
             .setStrokeStyle(1, k < lv ? 0xc9a227 : 0x4a4262),
         );
       const bw = 78,
-        bx = left + cw - bw / 2 - 8;
-      const bb = frame(this, bx, y + (RH - 6) / 2, bw, Math.min(34, RH - 14), can ? 'btn' : 'btn2');
-      const bt = this.add
-        .text(bx, y + (RH - 6) / 2, max ? 'TAMAM' : `₺${cost}`, {
-          fontFamily: max ? FONT_BODY : FONT_PIX, // fiyat: ₺ ve rakamlar Tiny5 (main.ts "OF Rakam")
-          fontSize: max ? '13px' : '16px',
-          fontStyle: '800',
-          color: can ? COL.paperInk : COL.muted,
-        })
-        .setOrigin(0.5);
-      if (can)
+        bx = left + cw - bw / 2 - 8,
+        by = y + (RH - 6) / 2,
+        extra: Phaser.GameObjects.GameObject[] = [];
+      // R17 Zimmet alınmış: düğme seçili pasif (ikon + ▸), dokununca sıradaki; seviye satırında pasifin adı
+      const zim = f3 && id === 'zimmet' && lv > 0;
+      const live = can || zim;
+      const bb = frame(this, bx, by, bw, Math.min(34, RH - 14), live ? 'btn' : 'btn2');
+      let bt: Phaser.GameObjects.GameObject;
+      if (zim) {
+        const pid = zimmetId(Save.data);
+        bt = iconImage(this, pid, bx - 10, by, 24, PD[pid]?.icon ?? '');
+        const tri = this.add.graphics().fillStyle(0x1b1724, 1);
+        tri.fillTriangle(bx + 20, by, bx + 14, by - 6, bx + 14, by + 6);
+        extra.push(
+          tri,
+          this.add
+            .text(left + 44 + u.max * 9 + 6, y + ly + 4, PD[pid]?.name ?? pid, {
+              fontFamily: FONT_BODY,
+              fontSize: '11px',
+              fontStyle: '800',
+              color: COL.postit,
+            })
+            .setOrigin(0, 0.5),
+        );
+      } else
+        bt = this.add
+          .text(bx, by, max ? 'TAMAM' : `₺${cost}`, {
+            fontFamily: max ? FONT_BODY : FONT_PIX, // fiyat: ₺ ve rakamlar Tiny5 (main.ts "OF Rakam")
+            fontSize: max ? '13px' : '16px',
+            fontStyle: '800',
+            color: can ? COL.paperInk : COL.muted,
+          })
+          .setOrigin(0.5);
+      const act = zim
+        ? () => {
+            cycleZimmet(Save.data);
+            Save.write();
+            this.render();
+          }
+        : () => Save.buy(id) && this.render();
+      const reveal = () => area.reveal(y0, y0 + RH);
+      if (live) {
         // dokunma alanı düğmenin 8 px dışına taşar (≥44 px)
         bb.setInteractive({
           hitArea: new Phaser.Geom.Rectangle(-8, -8, bw + 16, bb.height + 16),
           hitAreaCallback: Phaser.Geom.Rectangle.Contains,
           useHandCursor: true,
-        }).on('pointerup', () => {
-          if (Save.buy(id)) this.render();
-        });
-      // PC: oklarla gez, Enter ile al (satın alınca satırlar yeniden çizilir; aynı id odağı geri alır)
-      if (can) focusable(this, bb, () => Save.buy(id) && this.render(), { id: `shop:${id}` });
-      this.rows.add([bg, ic, nm, ds, lvl, bb, bt]);
+        }).on('pointerup', tap(act));
+        // PC: oklarla gez, Enter ile al (satın alınca satırlar yeniden çizilir; aynı id odağı geri alır)
+        focusable(this, bb, act, { id: `shop:${id}`, onFocus: reveal });
+      }
+      // R17 Kıdem ↔ Esnek Kadro: yürürlükteki dolu radyo + "Yürürlükte"; öbürü (seviyesi varsa) dokununca geçer
+      if (f3 && (id === 'kidem' || id === 'esnek')) {
+        const on = twinOf(Save.data, true) === id,
+          okSw = !on && (id === 'kidem' || lv > 0),
+          rx = left + 44 + nm.width + 14,
+          ry = y + ny + 9,
+          rg = this.add.graphics();
+        if (on || okSw) {
+          rg.lineStyle(2, on ? 0x5be0a3 : 0x8a82a3, 1).strokeCircle(rx, ry, 5);
+          if (on) rg.fillStyle(0x5be0a3, 1).fillCircle(rx, ry, 2.5);
+          extra.push(rg);
+        }
+        if (on)
+          extra.push(
+            this.add
+              .text(rx + 9, ry, FAZ3.text.twinActive, {
+                fontFamily: FONT_BODY,
+                fontSize: '11px',
+                fontStyle: '800',
+                color: '#5be0a3',
+              })
+              .setOrigin(0, 0.5),
+          );
+        if (okSw) {
+          // satırın sol kısmı (düğmeye kadar) geniş dokunma alanı
+          const sw = () => {
+            if (setTwin(Save.data, id as Twin)) {
+              Save.write();
+              this.render();
+            }
+          };
+          const z = this.add
+            .zone(left, y, bx - bw / 2 - 8 - left, RH - 6)
+            .setOrigin(0)
+            .setInteractive({ useHandCursor: true })
+            .on('pointerup', tap(sw));
+          extra.push(z);
+          focusable(this, z, sw, { id: `shop:twin:${id}`, box: bg, onFocus: reveal });
+        }
+      }
+      this.rows.add([bg, ic, nm, ds, lvl, bb, bt, ...extra]);
       y += RH;
     }
+    area.setContentHeight(y);
   }
 }

@@ -1,5 +1,6 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemayla birebir (of_save_v1).
-import { DAYS, UPG, UPG_F2 } from '../data';
+import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
+import { onTwinBought, type GradeSave, type Twin } from './faz3';
 import type { DaySecim, Tutum } from './choices';
 import type { OtSave } from './overtime';
 
@@ -57,6 +58,11 @@ export interface SaveData {
   seenOpening?: boolean;
   /** Fazla Mesai modu: kilit, ipucu, rekorlar, haftalık prim (systems/overtime.ts); eski kayıtta yok */
   ot?: OtSave;
+  /** Faz 3 R20 Performans Notu: açık en yüksek, seçili, persona rozeti (systems/faz3.ts); eski kayıtta yok */
+  grade?: GradeSave;
+  /** Faz 3 R17 Başlangıç Zimmeti: seçili pasif id; Kıdem ikizinde yürürlükteki kalem. Eski kayıtta yok → Kıdem */
+  zimmet?: string;
+  twin?: { kidem: Twin };
 }
 export interface PersonaStats {
   runs: number;
@@ -143,9 +149,9 @@ export const Save = {
   up(id: string) {
     return this.data.up[id] || 0;
   },
-  /** Özlük kalemi (Faz 2 kalemleri dahil: `UPG_F2`); bilinmeyen id → undefined */
+  /** Özlük kalemi (Faz 2 ve Faz 3 kalemleri dahil: `UPG_F2`, `UPG_F3`); bilinmeyen id → undefined */
   upgDef(id: string): { base: number; max: number } | undefined {
-    return UPG[id] ?? UPG_F2[id];
+    return UPG[id] ?? UPG_F2[id] ?? UPG_F3[id];
   },
   cost(id: string) {
     const u = this.upgDef(id);
@@ -157,6 +163,7 @@ export const Save = {
     if (!u || this.up(id) >= u.max || this.data.gold < c) return false;
     this.data.gold -= c;
     this.data.up[id] = this.up(id) + 1;
+    onTwinBought(this.data, id); // R17: ilk Esnek Kadro, Kıdem hiç yoksa yürürlüğe girer
     this.write();
     return true;
   },

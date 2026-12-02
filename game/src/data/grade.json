@@ -1,0 +1,22 @@
+{
+  "_": "R20 Performans Notu (docs/design/faz3-systems.md §1). Sayılar Game Designer'ın; ad/açıklama ekip onaylı (2026-12-02, docs/production/approvals/2026-12-02-faz3-lines.md). Oyuncuya yalnız faz3.json approved (ya da ?faz3) iken çıkar. steps[i] = Not i+1'in eklediği TEK eksen (birikimli): curse sabah laneti zorunlu, ehp düşman canı çarpanı, boss boss canı çarpanı (R13 boss maddesi açıksa yerine modAll: her boss'ta madde, descMod), spawn doğma hızı çarpanı, revive 0 dirilme kapalı. freezeWeek: not ≥ 1 iken hafta rampası bu haftada donar. payPer: not başına prim (Not N ×(1 + payPer × N)).",
+  "freezeWeek": 3,
+  "payPer": 0.1,
+  "steps": [
+    { "curse": 1, "name": "Kabul Edilebilir", "desc": "Her sabah bir lanet zorunlu. Gelişimdir." },
+    { "ehp": 1.15, "name": "Beklenen Düzey", "desc": "Düşmanlar daha dayanıklı. Normaldir." },
+    {
+      "boss": 1.2,
+      "modAll": true,
+      "name": "Beklenti Üstü",
+      "desc": "Boss'ların canı arttı. Beklenti de.",
+      "descMod": "Boss'lar gündemsiz gelmez. Hiç."
+    },
+    { "spawn": 1.12, "name": "Üstün Başarı", "desc": "Düşman daha sık gelir. Ödülün bu." },
+    { "revive": 0, "name": "Örnek Çalışan", "desc": "Dirilme yok. Örnek çalışan rapor almaz." }
+  ],
+  "text": {
+    "badge": "Dosyaya Geçen Not",
+    "open": "Performans Notu açıldı. Çıta yükselir."
+  }
+}

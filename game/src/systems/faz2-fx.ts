@@ -7,7 +7,7 @@
  * dinleyici gerekir: ekran yokken Öğle Arası hiç açılmaz), `lunchDone` (seçim). Eylemler: `GameScene.banCard(i)`,
  * `skipCard()`, `lunchChoose(pick)`.
  */
-import { AGENDA, DAYRULE, FAZ2, type DayEvent } from '../data';
+import { AGENDA, BOSSMOD, DAYRULE, FAZ2, type DayEvent } from '../data';
 import { delayBosses, pickBossMods } from './bossmod';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import {
@@ -171,15 +171,19 @@ export function f2BossPlan(
   const ag = AGENDA.agenda.find((a) => a.id === g.agenda),
     mods =
       g.bmodIn ??
-      pickBossMods({
-        persona: g.persona,
-        day: Save.data.day,
-        runs: Save.data.runs,
-        week: Save.weekNo(),
-        dayIdx: Save.dayIdx(),
-        rule: DAYRULE[Save.dayIdx()].id,
-        agendaBoss: Object.keys(ag?.boss ?? {}),
-        bosses: events.filter((e) => e.do === 'boss' && e.type).map((e) => e.type!),
-      });
+      pickBossMods(
+        {
+          persona: g.persona,
+          day: Save.data.day,
+          runs: Save.data.runs,
+          week: Save.weekNo(),
+          dayIdx: Save.dayIdx(),
+          rule: DAYRULE[Save.dayIdx()].id,
+          agendaBoss: Object.keys(ag?.boss ?? {}),
+          bosses: events.filter((e) => e.do === 'boss' && e.type).map((e) => e.type!),
+        },
+        // Faz 3 R20 Not 3 (R13 açıkken): her boss'ta madde. RNG çekişi aynı (boss başı iki), yalnız eşik değişir
+        g.gfx.modAll ? { ...BOSSMOD, chance: 1, maxPerDay: Infinity } : BOSSMOD,
+      );
   return delayBosses(events, mods);
 }

@@ -34,6 +34,14 @@
     "max": 5,
     "base": 80
   },
+  "esnek": {
+    "name": "Esnek Kadro",
+    "icon": "🧘",
+    "desc": "Hasarı hiç almama şansı +%4",
+    "max": 5,
+    "base": 80,
+    "faz3": true
+  },
   "premium": {
     "name": "Premium Üyelik",
     "icon": "🔗",
@@ -54,6 +62,14 @@
     "desc": "Mesai başına bir kez %50 canla dirilme",
     "max": 1,
     "base": 300
+  },
+  "zimmet": {
+    "name": "Başlangıç Zimmeti",
+    "icon": "📋",
+    "desc": "Seçtiğin pasif her mesai elinde başlar",
+    "max": 1,
+    "base": 250,
+    "faz3": true
   },
   "kapsam": {
     "name": "Kapsam Dışı",

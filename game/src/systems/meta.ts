@@ -1,6 +1,7 @@
 import { DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
 import { choicePay } from './choices';
+import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
 import { freshPick } from './gen';
 import type { Rng } from './rng';
 import { emptyStats, type SaveData } from './save';
@@ -37,6 +38,8 @@ export interface RunResult {
   /** Faz 2 tutanak dökümü: Atla sayısı ve Öğle'de inmeme */
   f2skips?: number;
   f2lunch?: boolean;
+  /** Faz 3 R20 Performans Notu (0/yok = bugünkü oyun): hafta rampası donar, prim ×(1 + 0,1 × not) */
+  grade?: number;
 }
 export interface Pay {
   base: number;
@@ -71,10 +74,17 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   let mult = 1;
   const why: string[] = [];
   if (r.bonus) why.push(`Kesilen faturalar +₺${r.bonus}`);
-  const wp = weekScale(r.week ?? 1).pay;
+  const g = r.grade ?? 0,
+    wk = gradeWeek(r.week ?? 1, g), // not açıkken hafta rampası (prim dahil) donar
+    wp = weekScale(wk).pay;
   if (wp > 1) {
     mult *= wp;
-    why.push(`Hafta ${r.week} zorluk primi`);
+    why.push(`Hafta ${wk} zorluk primi`);
+  }
+  if (g >= 1) {
+    const gp = gradeFx(g, false).pay;
+    mult *= gp;
+    why.push(`Not ${g} · ${gradeText(g, false)?.name ?? ''} +%${Math.round((gp - 1) * 100)}`);
   }
   if (r.win && r.rule === 'cum') {
     mult *= 2;
@@ -164,6 +174,7 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.bestKills = Math.max(sv.bestKills ?? 0, r.kills);
   sv.bestPay = Math.max(sv.bestPay ?? 0, pay.total);
   recordStats(sv, r, pay);
+  gradeDayEnd(sv, { win: r.win, friday, persona: r.persona, grade: r.grade }); // R20: rozet + sonraki not
   sv.secim = null; // seçimler yalnız o gün (Cenk)
   sv.agenda = null;
   sv.curse = null;
