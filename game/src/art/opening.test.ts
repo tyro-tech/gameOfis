@@ -7,7 +7,9 @@ import {
   OP_FIG_H,
   OP_FIG_W,
   OP_LAYERS,
-  OP_RD,
+  OP_PHONE,
+  OP_SCR,
+  OP_SEAT,
   OP_MIN_W,
   OP_ROLES,
   RAIN_SIZE,
@@ -56,7 +58,7 @@ describe('açılış sahnesi', () => {
       expect(Math.max(...a[k])).toBeLessThanOrEqual(OP_ROLES.length);
     }
   });
-  it('güvenli kolon ortada ve ekranda; Pınar bankta oturur, okuyucu bankın yanında; gök tam dolu', () => {
+  it('güvenli kolon ortada ve ekranda; Pınar bankta oturur, okuyucu elindeki telefon; gök tam dolu', () => {
     for (const [w, h] of SIZES) {
       const L = openingLayout(w, h);
       expect(L.w).toBeGreaterThanOrEqual(OP_MIN_W);
@@ -64,16 +66,17 @@ describe('açılış sahnesi', () => {
       expect(L.col.y).toBeGreaterThanOrEqual(0);
       expect(L.col.y + L.col.h).toBeLessThanOrEqual(L.h);
       // oturak büstün alt kenarı hizasında, ayaklar çimde (bankın gölgesi), kart bölgesi gölgenin altında
-      expect(L.seatY - L.bust.y).toBe(51);
+      expect(L.seatY - L.bust.y).toBe(OP_SEAT);
+      expect(L.gy).toBeLessThan(L.seatY - 32); // arkalık ufkun altında: dükkân vitrinleri görünür
       expect(L.feetY).toBe(L.bust.y + OP_FIG_H - 1);
       expect(L.logo.y + L.logo.h).toBeLessThan(L.bust.y);
       expect(L.mat.y).toBeLessThanOrEqual(L.feetY);
       expect(L.mat.y + L.mat.h).toBeLessThan(L.h);
-      // okuyucu ekranda, bankın sağında, Pınar'a değmez
-      expect(L.reader.x).toBeGreaterThan(L.bust.x + OP_FIG_W);
-      expect(L.reader.x).toBeGreaterThanOrEqual(L.bench.x1);
-      expect(L.reader.x + OP_RD.w).toBeLessThanOrEqual(L.w - 2);
-      expect(L.reader.y + OP_RD.h + OP_RD.post - 1).toBe(L.feetY);
+      // okuyucu = Pınar'ın telefon ekranı: figürün içinde, ekranda, bankın önünde (kalçanın üstünde)
+      expect(L.reader).toEqual({ x: L.bust.x + OP_PHONE.x + 1, y: L.bust.y + OP_PHONE.y + 2 });
+      expect(L.reader.x + OP_SCR.w).toBeLessThanOrEqual(L.bust.x + OP_FIG_W);
+      expect(L.reader.x + OP_SCR.w).toBeLessThanOrEqual(L.w - 2);
+      expect(L.reader.y + OP_SCR.h).toBeLessThan(L.seatY);
       const sky = drawOpening(L).sky;
       for (let y = 0; y < L.gy; y++) expect(sky[y * L.w], `${w}×${h} y${y}`).toBeGreaterThan(0);
     }

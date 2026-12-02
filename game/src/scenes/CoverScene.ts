@@ -8,9 +8,10 @@ import {
   BOLT_W,
   OP_FLASH,
   OP_LAYERS,
-  OP_RD,
   OP_FIG_H,
   OP_FIG_W,
+  OP_PHONE,
+  OP_SCR,
   drawOpening,
   openingPalette,
   type OpLayer,
@@ -19,10 +20,14 @@ import {
 import {
   LOGO_H,
   LOGO_W,
+  PHONE_OFF,
   boltTexture,
   openingLogo,
+  openingPhone,
   openingPinar,
   paintMap,
+  phoneGrid,
+  phoneScreen,
   steamFrames,
 } from '../ui/openingArt';
 import { heroBust } from '../ui/heroArt';
@@ -55,45 +60,14 @@ const TICK = 30;
 /** yaka kartı (CSS px); vuruş alanı her yönde +10 (≥ 96×64) */
 export const CARD_W = 168,
   CARD_H = 88;
-/** okuyucu (sanat pikseli): kafa 16×10, direk bankın yanında çime iner */
-const { w: RD_W, h: RD_H, post: RD_POST } = OP_RD;
-
 type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
-
-/** Okuyucu: paslanmaz kafa, koyu panel + dalga işareti, LED (bekler kırmızı, yaklaşınca sarı, okundu yeşil). */
-function readerCanvas(led: 'red' | 'amber' | 'green') {
-  const c = document.createElement('canvas');
-  c.width = RD_W;
-  c.height = RD_H + RD_POST;
-  const g = c.getContext('2d')!;
-  const px = (col: string, x: number, y: number, w = 1, h = 1) => {
-    g.fillStyle = col;
-    g.fillRect(x, y, w, h);
-  };
-  const m = RD_W >> 1;
-  px(OUTLINE, m - 2, RD_H - 1, 4, RD_POST + 1); // direk
-  px('#7d879c', m - 1, RD_H, 2, RD_POST);
-  px('#dde3ec', m - 1, RD_H, 1, RD_POST);
-  px(OUTLINE, 0, 0, RD_W, RD_H);
-  px('#aeb7c8', 1, 1, RD_W - 2, RD_H - 2);
-  px('#dde3ec', 1, 1, RD_W - 2, 1);
-  px('#dde3ec', 1, 1, 1, RD_H - 2);
-  px('#7d879c', 1, RD_H - 2, RD_W - 2, 1);
-  // koyu panel + temassız dalga işareti, sağ üstte LED
-  px('#1b1d26', 3, 3, RD_W - 6, RD_H - 5);
-  px('#5d6478', 5, 5, 1, 1);
-  px('#5d6478', 7, 4, 1, 3);
-  px('#5d6478', 9, 4, 1, 3);
-  px({ red: '#ff5d73', amber: '#ffb347', green: '#5be0a3' }[led], RD_W - 5, 1, 3, 1);
-  return c;
-}
 
 /**
  * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
  * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
- * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı bankın yanındaki okuyucuya sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
+ * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı Pınar'ın elindeki telefona (PDKS uygulaması, NFC) sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
  * yaylanıp döner; 4 sn hareketsizlikte ipucu, 8 sn'de kendisi okunur). PC: fare sürükleme, Enter/Space.
- * Okutma anı aynı karede: LED yeşil, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
+ * Okutma anı aynı karede: telefon ekranı yeşil tik, telefon titrer, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
  * satırı → Title (yağmursuz).
  * İlk açılış tam (≤ 12 sn; 3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (≤ 1,5 sn).
  * "Gördüm" bayrağı `Save.data.seenOpening`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ölçüm `systems/funnel.ts`.
@@ -177,6 +151,7 @@ export class CoverScene extends Phaser.Scene {
       Phaser.Textures.CanvasTexture
     >;
     const bustTex = canvasTex('op_bust', OP_FIG_W, OP_FIG_H),
+      phoneTex = canvasTex('op_phone', OP_PHONE.w + 4, OP_PHONE.h + 5),
       logoTex = canvasTex('op_logo', LOGO_W, LOGO_H);
     const paint = (t: number) => {
       const pal = openingPalette(t);
@@ -190,12 +165,16 @@ export class CoverScene extends Phaser.Scene {
       bg.clearRect(0, 0, OP_FIG_W, OP_FIG_H);
       bg.drawImage(openingPinar(t), 0, 0);
       bustTex.refresh();
+      const pg = phoneTex.getContext();
+      pg.clearRect(0, 0, OP_PHONE.w + 4, OP_PHONE.h + 5);
+      pg.drawImage(openingPhone(t), 0, 0);
+      phoneTex.refresh();
       const lg = logoTex.getContext();
       lg.clearRect(0, 0, LOGO_W, LOGO_H);
       lg.drawImage(openingLogo(t), 0, 0);
       logoTex.refresh();
     };
-    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank), oturan Pınar + buhar, ön (turnike kolu)
+    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank), oturan Pınar + buhar + telefon, ön
     const D = { sky: 0, clouds: 1, far: 2, tower: 3, bolt: 3.5, street: 4, bust: 5, steam: 5.1, front: 6 };
     const img = (key: string, x: number, y: number, d: number) =>
       this.add.image(this.X(x), this.Y(y), key).setOrigin(0).setScale(s).setDepth(d);
@@ -225,17 +204,32 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(D.front - 0.5);
 
-    // --- okuyucu: bankın sağında turnike direği; hedef kafanın ortası ---
+    // --- okuyucu: Pınar'ın telefonu (PDKS, NFC); ekran durumu gösterir (bekler kırmızı, yaklaşınca sarı, okundu
+    // yeşil tik). Ekran sanat pikselinden ince ızgarada (tam sayı cihaz pikseli), hedef ekranın ortası ---
     const { x: rx, y: ry } = L.reader;
+    const phone = img(
+      'op_phone',
+      L.bust.x + OP_PHONE.x - PHONE_OFF.x,
+      L.bust.y + OP_PHONE.y - PHONE_OFF.y,
+      D.bust + 0.2,
+    );
+    const G = phoneGrid(k);
     for (const led of ['red', 'amber', 'green'] as const) {
       const key = `op_reader_${led}`;
-      if (!this.textures.exists(key)) this.textures.addCanvas(key, readerCanvas(led));
+      if (this.textures.exists(key)) this.textures.remove(key);
+      this.textures.addCanvas(key, phoneScreen(led, G.gw, G.gh));
     }
-    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.front + 0.2));
-    this.reader = { x: this.X(rx + RD_W / 2), y: this.Y(ry + RD_H / 2) };
+    const reader = (this.readerImg = this.add
+      .image(this.X(rx) + G.ox / DPR, this.Y(ry) + G.oy / DPR, 'op_reader_red')
+      .setOrigin(0)
+      .setScale(G.sp / DPR)
+      .setDepth(D.bust + 0.3));
+    this.reader = { x: this.X(rx + OP_SCR.w / 2), y: this.Y(ry + OP_SCR.h / 2) };
+    // okununca kartın durduğu yer: telefonun altına yaslanır, ekran (yeşil tik) açıkta kalır
+    const dock = { x: this.reader.x - CARD_W * 0.12, y: this.reader.y + (OP_SCR.h * s) / 2 + CARD_H * 0.32 };
     const readerGlow = this.add
-      .ellipse(this.reader.x, this.reader.y, RD_W * s * 2.2, RD_H * s * 2.6, 0xff5d73, 0.2)
-      .setDepth(D.front + 0.15);
+      .ellipse(this.reader.x, this.reader.y, OP_SCR.w * s * 1.9, OP_SCR.h * s * 1.6, 0xff5d73, 0.2)
+      .setDepth(D.bust + 0.1);
     const glowPulse = this.tweens.add({
       targets: readerGlow,
       alpha: 0.04,
@@ -375,7 +369,7 @@ export class CoverScene extends Phaser.Scene {
       });
     };
 
-    // --- okutma: aynı karede LED yeşil, Haptic.heavy, şimşek; sonra maske düşer ---
+    // --- okutma: aynı karede ekran yeşil, telefon titrer, Haptic.heavy, şimşek; sonra maske düşer ---
     const scan = (mode: ScanMode) => {
       if (this.st !== 'wait' && this.st !== 'intro') return;
       this.st = 'scan';
@@ -388,8 +382,8 @@ export class CoverScene extends Phaser.Scene {
       // kendiliğinden / tuş / dokunuş / atla: kart okuyucuya uçar
       this.tweens.add({
         targets: this.card,
-        x: this.reader.x,
-        y: this.reader.y + CARD_H * 0.18,
+        x: dock.x,
+        y: dock.y,
         scale: 0.6,
         alpha: 1,
         duration: this.short ? 160 : 200,
@@ -401,6 +395,9 @@ export class CoverScene extends Phaser.Scene {
       this.st = 'mask';
       reader.setTexture('op_reader_green');
       readerGlow.setFillStyle(0x5be0a3, 0.4).setAlpha(1);
+      // telefon titrer (ekran + kasa birlikte, 1 sanat pikseli)
+      if (!this.calm)
+        this.tweens.add({ targets: [phone, reader], x: `+=${s}`, duration: 40, yoyo: true, repeat: 3 });
       Haptic.heavy();
       Audio.sfx('pick');
       prompt.setText('ONAYLANDI').setColor(COL.mint).setAlpha(1);
@@ -503,7 +500,7 @@ export class CoverScene extends Phaser.Scene {
       const pr = dragProgress(this.home, this.card, this.reader);
       reader.setTexture(pr >= 0.4 ? 'op_reader_amber' : 'op_reader_red');
       if (pr >= OPEN.readAt) {
-        this.card.setPosition(this.reader.x, this.reader.y + CARD_H * 0.18).setScale(0.6);
+        this.card.setPosition(dock.x, dock.y).setScale(0.6);
         scan('drag');
       }
     });
