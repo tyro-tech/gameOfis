@@ -32,6 +32,9 @@ import { otName } from '../systems/overtime-fx';
 import { OT_MIN, otEntryCard } from '../ui/overtime-ui';
 import { dossierOf } from '../systems/dossier';
 import { Funnel } from '../systems/funnel';
+import { dailyRow, dailyVisible, todayKey } from '../systems/daily';
+import { goDaily } from '../systems/daily-fx';
+import { dailyTitleRow } from '../ui/daily-ui';
 
 const OUTLINE = '#15171c';
 const LAST_KEY = 'of_persona';
@@ -156,6 +159,14 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
+  /** R21 Günün Vakası: tarihten plan → doğrudan Game (sabah, gündem kartı, kahraman cut-in'i yok). */
+  startDaily() {
+    if (this.leaving) return;
+    this.leaving = true;
+    Haptic.medium();
+    goDaily(this);
+  }
+
   create(data?: { from?: 'cover' }) {
     uiCamera(this);
     this.leaving = false;
@@ -241,20 +252,29 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setLetterSpacing(2);
 
-    // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, mod seçici (44: etiket + süre), başlat düğmesi ---
+    // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, [Günün Vakası], mod seçici (44: etiket + süre), başlat ---
+    // R21: Vaka satırı yalnız madde açıkken ve ilk mesai bitince (UX karar 6); yoksa düzen bugünkü
+    const vaka = dailyVisible(Save.data, location.search);
     const ROWH = 44,
       SEGH = 44,
       keysH = TL.keys && !tight ? 20 + 12 : 0,
+      VAKAH = 44,
       rowY = split ? H - LT.m - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
-      segY = rowY - ROWH / 2 - 8 - SEGH / 2,
+      vakaY = rowY - ROWH / 2 - 8 - VAKAH / 2,
+      segY = (vaka ? vakaY - VAKAH / 2 : rowY - ROWH / 2) - 8 - SEGH / 2,
       btnY = segY - SEGH / 2 - 10 - START_H / 2;
 
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
     const PLATE = tight ? 44 : 66, // lakap + rol + dosya satırı
-      BUBBLE = 54,
+      /** kompakt masaüstünde Vaka satırı varsa alıntı balonu düşer (yer yok) */
+      noQuote = tight && vaka,
+      BUBBLE = noQuote ? 0 : 54,
       INFO = 72, // silah + etkiler, ulti satırı, Can/Hız
       THUMB = 32,
       midTop = top + 56,
+      // künye satırı (panelin üstü) sayaçla çakışmasın: panel üstü en az midTop + CAP (büst kısa, yer darken;
+      // 1280×800'de Vaka satırıyla görüldü). Büst yeterince taşıyorsa (çoğu ekran) etkisiz. İki sütunda künye altta.
+      CAP = split ? 0 : 14,
       // masaüstü: kadro şeridi sol sütunun altında, düğme satırıyla aynı hizada biter
       thumbY = split ? rowY + ROWH / 2 - THUMB : btnY - 25 - 14 - THUMB,
       budget = split
@@ -269,7 +289,7 @@ export class TitleScene extends Phaser.Scene {
       for (bK = Math.floor((ph * 1.55 * uiK()) / HERO_H); bK >= 1; bK--) {
         const bh = (HERO_H * bK) / uiK();
         if (bh < ph * 0.85) break;
-        if (Math.max(0, bh - ph) + ph <= budget) {
+        if (Math.max(0, bh - ph, CAP) + ph <= budget) {
           ok = true;
           break;
         }
@@ -282,10 +302,14 @@ export class TitleScene extends Phaser.Scene {
       PH = (SCH * pK) / uiK(),
       BS = bK / uiK(),
       BH = HERO_H * BS,
-      OV = Math.max(0, BH - PH),
-      extra = Math.max(0, budget - OV - PH),
+      OV0 = Math.max(0, BH - PH),
+      extra0 = Math.max(0, budget - OV0 - PH),
+      lift = Math.round(extra0 * 0.3),
+      push = Math.max(0, CAP - OV0 - lift), // künye payı (yukarıda); artan yerden düşülür
+      OV = OV0 + push,
+      extra = Math.max(0, extra0 - push),
       // artan yer: %30 sahnenin üstüne, %15'er plaka ve künye öncesine, kalanı şeridin üstüne
-      stageTop = midTop + Math.round(extra * (split ? 0.5 : 0.3)),
+      stageTop = split ? midTop + Math.round(extra0 * 0.5) : midTop + lift,
       gapA = split ? 0 : Math.round(extra * 0.15),
       panelTop = stageTop + OV,
       panelBot = panelTop + PH,
@@ -452,7 +476,10 @@ export class TitleScene extends Phaser.Scene {
         .lineStyle(2, colNum(col))
         .lineBetween(ix - 7, by, ix, by - 7)
         .lineBetween(ix, by - 7, ix + 7, by);
-      info.add([bub, q]);
+      if (noQuote) {
+        bub.destroy();
+        q.destroy();
+      } else info.add([bub, q]);
       // künye: silah + etkiler, Can/Hız; kilitliyse koşul + ilerleme
       const iy = by + BUBBLE + 8 + gapA;
       if (pg.locked) {
@@ -642,6 +669,10 @@ export class TitleScene extends Phaser.Scene {
       lockBtn.setVisible(locked);
     };
     this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart);
+    if (vaka) {
+      const key = todayKey();
+      dailyTitleRow(this, ix, vakaY, cw, VAKAH, dailyRow(Save.data, key), key, () => this.startDaily());
+    }
     const third = (cw - 16) / 3;
     button(
       this,

@@ -273,7 +273,12 @@ for (const K of STRESS)
           // alınan hasar, terfi ekranı sayısı; terfi ekranı açılış anları (gerçek sn) ayrıca
           const hr = {},
             promo = [];
-          let stepped = true;
+          let stepped = true,
+            waited = false, // bu terfi taban (promo.gap, lvlReady) yüzünden bekledi mi
+            ulWas = false,
+            ulFrom = 0;
+          // ulti dolum süresi (gerçek sn): ateşlemeden (ya da mesai başından) hazır olana
+          const ulFill = [];
           // hasar kaynağı (damagePlayer src: boss/mermi türü; temas ayrı): toplam can oranı
           const src = {};
           {
@@ -417,7 +422,8 @@ for (const K of STRESS)
             if (G.choosing && stepped) {
               // yeni terfi ekranı (aynı ekrandaki 2/2 ve kuyruktaki terfiler adım atmadan seçilir: tek ekran)
               stepped = false;
-              promo.push({ rt: +(f * dt).toFixed(2), h: hourKey(), lv: p.level });
+              promo.push({ rt: +(f * dt).toFixed(2), h: hourKey(), lv: p.level, w: waited });
+              waited = false;
               H().promo++;
             }
             if (G.choosing) {
@@ -521,6 +527,16 @@ for (const K of STRESS)
             }
             G.step(dt);
             stepped = true;
+            if (G.pendingLv > 0 && !G.choosing && G.rt < G.lvlReady) waited = true;
+            {
+              const U = G.ultiBar;
+              if (U) {
+                const rd = U.ready;
+                if (rd && !ulWas) ulFill.push({ s: +(f * dt - ulFrom).toFixed(1), h: hourKey() });
+                if (!rd && ulWas) ulFrom = f * dt;
+                ulWas = rd;
+              }
+            }
             {
               const o = H();
               if (f % 20 === 0) {
@@ -607,6 +623,7 @@ for (const K of STRESS)
               })),
             maxHp: p.maxHp,
             src,
+            ulFill,
             // süresi dolup çekilen boss'lar (bossramp.json leave): doğuş saati
             bossGone: bossAll.filter((b) => b.left).map((b) => ({ type: b.type, h: b.__h })),
             ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),

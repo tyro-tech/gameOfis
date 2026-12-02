@@ -30,11 +30,11 @@ const shut = (...ids: F3Item[]): Record<F3Item, F3ItemData> => ({
 /** Bütün maddeler kapalı (Faz 3 maddeleri öncesi oyun) */
 const ALL_SHUT = () => shut(...F3_ITEM_IDS);
 const off = (): F3Gates => f3Gates('', ALL_SHUT());
-/** Sevkiyattaki onaylar: R16 hedefler + R19 sözleşme + R18 Tadil + R22 Işıklar açık (Cenk onayı 2026-12-02); R21 kapalı */
-const SHIPPED: F3Gates = { goals: true, tadil: true, contract: true, daily: false, dark: true };
+/** Sevkiyattaki onaylar: R16 hedefler + R19 sözleşme + R18 Tadil + R22 Işıklar (Cenk onayı 2026-12-02) + R21 Vaka (2026-12-03) açık */
+const SHIPPED: F3Gates = { goals: true, tadil: true, contract: true, daily: true, dark: true };
 
 describe('Faz 3 madde kapıları (plan adım 0)', () => {
-  it('beş madde, her biri kendi JSON onayıyla: R16, R18, R19, R22 açık (Cenk 2026-12-02), R21 kapalı', () => {
+  it('beş madde, her biri kendi JSON onayıyla: hepsi açık (R16, R18, R19, R22 Cenk 2026-12-02; R21 2026-12-03)', () => {
     expect(F3_ITEM_IDS).toEqual(['goals', 'tadil', 'contract', 'daily', 'dark']);
     // KAPI: approved true yalnız madde bitip ölçülünce ve metni onaylanınca (açma ayrı karar, plan "Ne zaman")
     for (const id of F3_ITEM_IDS) expect(F3_ITEMS[id].approved, id).toBe(SHIPPED[id]);
@@ -117,13 +117,14 @@ const RUNS: RunResult[] = [
 describe.each(F3_ITEM_IDS)('kapı %s kapalıyken oyun bugünkü gibi', (id: F3Item) => {
   // Bu madde test içinde kapalı, diğerleri sevkiyattaki gibi; yalnız sevkiyatta açık olup kart/prime katkısı olan
   // maddeler (R19 sözleşme, R18 Tadil izin listesi) de kapatılır ki karşılaştırma Faz 3 maddeleri öncesi oyunla olsun.
-  // R16 hedefler ve R22 Işıklar açık kalır: kart ve prime sızmadıkları da böylece sınanır. Madde katkısı ne olursa
-  // olsun kart ve prim değişmez.
+  // R16 hedefler, R21 Vaka ve R22 Işıklar açık kalır: kart ve prime sızmadıkları da böylece sınanır. Madde katkısı ne
+  // olursa olsun kart ve prim değişmez.
   const g = f3Gates('', shut(id, 'contract', 'tadil'));
   it('rollOptions: aynı kartlar, aynı RNG tüketimi', () => {
     expect(g[id]).toBe(false);
     expect(g.goals).toBe(id !== 'goals');
     expect(g.dark).toBe(id !== 'dark');
+    expect(g.daily).toBe(id !== 'daily');
     for (const l of LOADOUTS)
       for (const o of OPTS)
         for (const p of PERSONAS)

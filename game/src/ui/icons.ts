@@ -574,6 +574,21 @@ export const ICONS: Record<string, Icon> = {
       '.....gg.......',
     ],
   },
+  // R21 Günün Vakası satırı (başlık): takvim yaprağı, sarı başlık, kırmızı gün
+  takvim: {
+    rows: [
+      '...g....g...',
+      '.yygyyyygyy.',
+      '.yyyyyyyyyy.',
+      '.wwwwwwwwww.',
+      '.wdwdwdwdww.',
+      '.wwwwwwwwww.',
+      '.wdwdwrrdww.',
+      '.wwwwwrrwww.',
+      '.wdwdwdwdww.',
+      '.wwwwwwwwww.',
+    ],
+  },
   ses: {
     rows: [
       '.....g......',

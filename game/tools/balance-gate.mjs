@@ -243,6 +243,23 @@ function measure(row) {
     );
   m.enemyAm = enemy('am');
   m.enemyNoon = enemy('noon');
+  m.enemyPm = enemy('pm');
+  // taban (promo.gap) devreye girme: öğleden sonra puan terfilerinin (seviye artan ekran; zarf hariç) kaçı tabanda bekledi
+  {
+    let n = 0,
+      w = 0;
+    for (const r of R) {
+      const ps = r.promo ?? [];
+      for (let i = 1; i < ps.length; i++)
+        if (ps[i].lv !== ps[i - 1].lv && inP(ps[i].h, 'pm') && ps[i].w !== undefined) {
+          n++;
+          if (ps[i].w) w++;
+        }
+    }
+    m.floorPm = n ? w / n : null;
+  }
+  // ulti dolum süresi (gerçek sn, ateşlemeden hazır olana), medyan
+  m.ultiFill = med(R.flatMap((r) => (r.ulFill ?? []).map((x) => x.s)));
   if (FULL) {
     const byP = {};
     for (const r of R) (byP[r.persona] ??= []).push(r.win ? 1 : 0);
@@ -274,7 +291,7 @@ function judge(id, v, rg) {
 const fmt = (id, v) =>
   v == null || Number.isNaN(v)
     ? '–'
-    : /^(win|bossPmKill|lateLoss|hurtPm|bossShare|spread)$/.test(id)
+    : /^(win|bossPmKill|lateLoss|hurtPm|bossShare|spread|floorPm)$/.test(id)
       ? `%${Math.round(v * 100)}`
       : /^minHp/.test(id)
         ? v.toFixed(2)

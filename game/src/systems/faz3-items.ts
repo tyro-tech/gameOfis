@@ -82,6 +82,6 @@ export const f3Loadout = (g: F3Gates, fx: ContractFx = NO_CONTRACT) => ({
   modAllow: modAllow(g),
   ...(g.contract ? contractLoadout(fx) : {}),
 });
-/** Run sonucuna madde katkısı (R19 sözleşme; R21 Vaka buraya bağlanır). Kapalıyken boş: prim bugünkü. */
+/** Run sonucuna madde katkısı (R19 sözleşme; R21 Vaka ayrı gün sonundan geçer: systems/daily-fx.ts). Kapalıyken boş: prim bugünkü. */
 export const f3Run = (g: F3Gates, contract?: string | null): Partial<RunResult> =>
   g.contract && contract ? { contract } : {};
