@@ -1,4 +1,4 @@
-import { WD } from '../data';
+import { WD, type ModFx } from '../data';
 import { Audio } from './audio';
 import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
@@ -12,12 +12,27 @@ import { addPost, addPuddle, addShot } from './projectiles';
  */
 type WeaponFn = (s: GameScene, id: string, i: number, dt: number) => void;
 
+/**
+ * Faz 2 R10 Tadil dalı etkisi (docs/design/faz2-systems.md §3): anahtar temel silah, evrim de aynı dalı taşır.
+ * Dal yoksa (Faz 2 kapalıyken hep) undefined: fonksiyonlar bugünkü sayılarla çalışır.
+ */
+export const modFx = (s: GameScene, id: string): ModFx | undefined => {
+  const b = WD[id]?.base ?? id,
+    br = s.f2?.mod[b];
+  return br ? WD[b]?.mods?.[br]?.fx : undefined;
+};
+
 /** Seviye dizisinden değer; dizi kısaysa son eleman. Tekil sayıyı da kabul eder (ör. vipkart.stun). */
 const num = (v: unknown, i: number): number =>
   Array.isArray(v) ? (v as number[])[Math.min(i, v.length - 1)] : ((v as number | undefined) ?? 0);
 const TAU = Math.PI * 2;
 
 /** Ajan Mehmet'in kopyaları (sahne başına; sahne yeniden başlayınca WeakMap anahtarı değişir). */
+/** Faks Tadil B (Hat Meşgul): sırada bekleyen halkalar (sahne başına). */
+const RINGS = new WeakMap<
+  GameScene,
+  { t: number; id: string; R: number; dmg: number; push: number; stun: number }[]
+>();
 const CLONES = new WeakMap<
   GameScene,
   { x: number; y: number; t: number; hit: number; img: Phaser.GameObjects.Image }[]
@@ -26,7 +41,8 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // Ice Latte: en yakın n düşmana kavisli bardak; inişte sıçrama hasarı
   latte(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, num(W.n, i), 140);
     if (!ts.length) {
@@ -46,32 +62,44 @@ export const WEAPONS: Record<string, WeaponFn> = {
         T: Math.max(0.25, Math.hypot(t.x - p.x, t.y - p.y) / 130),
         dmg: num(W.dmg, i),
         r: num(W.r, i) * p.areaMul,
+        // Tadil A Buzlu Zemin: inişte ıslak zemin · B Zincir Sipariş: bir kez başka hedefe sıçrar
+        pud: M?.puddleR
+          ? { R: M.puddleR, life: M.puddleLife ?? 2, dmg: M.puddleDmg ?? 0, slow: M.slow ?? 0 }
+          : undefined,
+        hop: M?.hopR ? { R: M.hopR, dmg: M.hopDmg ?? 1 } : undefined,
       });
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
   // Faks Makinesi (Mahmut): cızırtılı ses halkası — yakar, geri iter, kısa sersemletir
-  faks(s, id, i) {
+  // Tadil A Toplu Çekim: itme ters (merkeze toplar), sersemletme yok · B Hat Meşgul: 0,15 sn arayla 3 halka
+  faks(s, id, i, dt) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id),
+      q = RINGS.get(s);
+    if (q?.length) {
+      for (const r of q) r.t -= dt;
+      for (const r of q.filter((r) => r.t <= 0)) faksRing(s, r.id, r.R, r.dmg, r.push, r.stun);
+      RINGS.set(
+        s,
+        q.filter((r) => r.t > 0),
+      );
+    }
     if (s.wt[id] > 0) return;
     const R = num(W.r, i) * p.areaMul,
-      push = num(W.push, i),
-      stun = num(W.stun, i);
-    s.query(p.x, p.y - 8, R, (e) => {
-      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, id);
-      if (!e.boss && !e.line) {
-        const dx = e.x - p.x,
-          dy = e.y - p.y,
-          L = Math.hypot(dx, dy) || 1;
-        e.kbx += (dx / L) * push;
-        e.kby += (dy / L) * push;
-        e.stun = Math.max(e.stun || 0, stun);
-      }
-    });
-    s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3 });
-    Audio.sfx('zap');
+      push = num(W.push, i) * (M?.pushMul ?? 1),
+      stun = M?.stun ?? num(W.stun, i),
+      dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
+    if (M?.rings?.length) {
+      const gap = M.gap ?? 0.15;
+      RINGS.set(s, [
+        ...(RINGS.get(s) ?? []),
+        ...M.rings.slice(1).map((k, j) => ({ t: gap * (j + 1), id, R: R * k, dmg, push, stun })),
+      ]);
+      faksRing(s, id, R * M.rings[0], dmg, push, stun);
+    } else faksRing(s, id, R, dmg, push, stun);
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -130,9 +158,11 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Ataş Tabancası: en yakına yelpaze ataş, delme
+  // Tadil A Zımba Modu: tek, ağır, delen ataş · B Sekmeli Ataş: delme yerine sekme (sekme sayısı = delme)
   atas(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     const t = s.nearest(p.x, p.y, 1, 150)[0];
     if (!t) {
@@ -140,7 +170,8 @@ export const WEAPONS: Record<string, WeaponFn> = {
       return;
     }
     const base = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x),
-      n = num(W.n, i);
+      n = M?.n ?? num(W.n, i),
+      v = M?.spd ?? 170;
     for (let k = 0; k < n; k++) {
       const a = base + (k - (n - 1) / 2) * 0.18;
       addShot(s, {
@@ -148,13 +179,14 @@ export const WEAPONS: Record<string, WeaponFn> = {
         w: 'atas',
         x: p.x,
         y: p.y - 12,
-        vx: Math.cos(a) * 170,
-        vy: Math.sin(a) * 170,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
         life: 1.1,
-        dmg: num(W.dmg, i),
-        pierce: num(W.pierce, i),
+        dmg: num(W.dmg, i) * (M?.dmgMul ?? 1),
+        pierce: num(W.pierce, i) + (M?.pierceAdd ?? 0),
         hit: new Set(),
         rot: a,
+        bounce: M?.bounce,
       });
     }
     s.wt[id] = num(W.cd, i) * p.cdMul;
@@ -254,9 +286,11 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Excel Makrosu (→ PİVOT TABLO): düşmandan düşmana sıçrayan zincir
+  // Tadil A Makro Döngüsü: zincir +3, her sıçramada hasar ×0,85 · B Hücre Kilidi: tek hedef, ağır, sersemletir
   excel(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     let cur: Enemy | null = s.nearest(p.x, p.y, 1, 130)[0] ?? null;
     if (!cur) {
@@ -264,11 +298,15 @@ export const WEAPONS: Record<string, WeaponFn> = {
       return;
     }
     const pts: [number, number][] = [[p.x, p.y - 12]],
-      seen = new Set<Enemy>();
-    for (let j = 0; j < num(W.j, i) && cur; j++) {
+      seen = new Set<Enemy>(),
+      hops = M?.j ?? num(W.j, i) + (M?.jAdd ?? 0);
+    let dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
+    for (let j = 0; j < hops && cur; j++) {
       seen.add(cur);
       pts.push([cur.x, cur.y - 8]);
-      s.hit(cur, num(W.dmg, i), 0, 0, id);
+      s.hit(cur, dmg, 0, 0, id);
+      if (M?.stun && !cur.boss) cur.stun = Math.max(cur.stun || 0, M.stun);
+      if (M?.decay) dmg *= M.decay;
       let nb: Enemy | null = null,
         bd = 75 * 75;
       for (const o of s.en) {
@@ -283,7 +321,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     }
     s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.25, pts });
     Audio.sfx('zap');
-    s.wt[id] = num(W.cd, i) * p.cdMul;
+    s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 
   // Sunum Lazeri (→ PROJEKSİYON): en yakına doğru ışın(lar), 0,09 sn'de bir hasar
@@ -563,6 +601,24 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 };
+
+/** Faks halkası: yakar, iter (eksi itme merkeze çeker), kısa sersemletir (boss ve fırtına maili itilmez). */
+function faksRing(s: GameScene, id: string, R: number, dmg: number, push: number, stun: number) {
+  const p = s.p;
+  s.query(p.x, p.y - 8, R, (e) => {
+    s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
+    if (!e.boss && !e.line) {
+      const dx = e.x - p.x,
+        dy = e.y - p.y,
+        L = Math.hypot(dx, dy) || 1;
+      e.kbx += (dx / L) * push;
+      e.kby += (dy / L) * push;
+      if (stun > 0) e.stun = Math.max(e.stun || 0, stun);
+    }
+  });
+  s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3 });
+  Audio.sfx('zap');
+}
 
 /** Silah kimliği → davranış fonksiyonu (evrimler temelinkini kullanır). */
 export const weaponFn = (id: string): WeaponFn | undefined => WEAPONS[WD[id].base ?? id];

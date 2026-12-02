@@ -3,6 +3,8 @@
     "name": "Kırtasiye",
     "color": "#e8d8a8",
     "bonus": {
+      "name": "Zımbalı Dosya",
+      "desc": "Kırtasiye sert vurur, arada sersemletir.",
       "fx": {
         "dmg": 0.2,
         "stunP": 0.1,
@@ -14,6 +16,8 @@
     "name": "Dijital",
     "color": "#5b8cff",
     "bonus": {
+      "name": "Sunucu Odası",
+      "desc": "Dijital sert vurur; vurulan yavaşlar.",
       "fx": {
         "dmg": 0.15,
         "slow": 0.2,
@@ -26,6 +30,8 @@
     "name": "İkram",
     "color": "#b08a62",
     "bonus": {
+      "name": "Çay Ocağı Rotası",
+      "desc": "İkram geri döner: devrilen can bırakır.",
       "fx": {
         "heal": 0.5
       }
@@ -35,6 +41,8 @@
     "name": "Ağ",
     "color": "#8f78a6",
     "bonus": {
+      "name": "Referans Mektubu",
+      "desc": "Ağla devrilen seni över: daha çok puan.",
       "fx": {
         "xp": 0.25
       }
@@ -44,6 +52,8 @@
     "name": "İdari",
     "color": "#c9d1de",
     "bonus": {
+      "name": "Islak İmza",
+      "desc": "İdari sert vurur. Boss'a daha da sert.",
       "fx": {
         "dmg": 0.15,
         "bossDmg": 0.25

@@ -1,0 +1,53 @@
+{
+  "_": "Faz 2 R13 boss gündem maddesi (docs/design/faz2-systems.md §6). Sayılar Game Designer'ın; ad/satır Cenk onaylı (2026-12-01, approvals/2026-12-01-faz2-lines.md `bossmod`), oyuncuya faz2.json approved ile çıkar. fx: hp can çarpanı, spd hız çarpanı, hide [her sn, süre sn], copies [adet, can oranı], regen [eşik, geri dolum], summon çağırma aralığı çarpanı, delay oyun-sn gecikme, leave gerçek sn sonra ödülsüz çekilir.",
+  "chance": 0.4,
+  "maxPerDay": 2,
+  "delayGap": 60,
+  "mods": {
+    "kamera": {
+      "name": "Kamera Kapalı",
+      "line": "Arada görünmez olur. Bağlantıdan, diyor.",
+      "w": 1,
+      "fx": { "hide": [10, 2], "hp": 0.9 }
+    },
+    "liste": {
+      "name": "Herkes Davetli",
+      "line": "İki katılımcıyla gelir. Söz almazlar.",
+      "w": 1,
+      "only": ["kuyruk", "can", "bedo", "gm"],
+      "fx": { "copies": [2, 0.25] }
+    },
+    "uzatma": {
+      "name": "Toplantı Uzatıldı",
+      "line": "Yarıda bir kez toparlanır. Son bir konu.",
+      "w": 1,
+      "fx": { "regen": [0.5, 0.25], "hp": 0.9 }
+    },
+    "gundemdisi": {
+      "name": "Gündem Dışı Madde",
+      "line": "Daha hızlı, daha kırılgan. Slayt yok.",
+      "w": 1,
+      "fx": { "spd": 1.2, "hp": 0.85 }
+    },
+    "ekkatilimci": {
+      "name": "Ek Katılımcı",
+      "line": "Daha sık destek çağırır. Herkes CC'de.",
+      "w": 1,
+      "only": ["bedo", "gm", "m55"],
+      "fx": { "summon": 0.67 }
+    },
+    "ertelendi": {
+      "name": "Ertelendi",
+      "line": "Geç gelir, daha sağlam. Hazırlanmış.",
+      "w": 0.7,
+      "only": ["kuyruk", "can", "bedo"],
+      "fx": { "delay": 30, "hp": 1.15 }
+    },
+    "kisa": {
+      "name": "Kısa Toplantı",
+      "line": "Gerçekten kısa. 45 sn'de ödülsüz kalkar.",
+      "w": 0.7,
+      "fx": { "hp": 0.7, "leave": 45 }
+    }
+  }
+}

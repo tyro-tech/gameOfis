@@ -1,6 +1,7 @@
-import { EVOS, FAZ2, PD, PERKS, WD, type Branch, type TagId } from '../data';
+import { EVOS, FAZ2, PD, PERKS, TRADE, WD, type Branch, type TagId } from '../data';
 import type { Rng } from './rng';
-import { pairedTags } from './tags';
+import { tradeCount } from './faz2';
+import { pairedTags, TAGS } from './tags';
 
 /**
  * Terfi kartları ve evrim — prototipteki rollOptions() / choose() (v2-game.js 621–639).
@@ -31,7 +32,7 @@ export type ModOption = { kind: 'mod'; id: string; br: Branch };
 export type DeptOption = { kind: 'dept'; id: TagId };
 /**
  * Terfi kartı (Faz 2 türleri dahil). `Option` bugünkü ekran kabuğunun bildiği türler; UI kartı Faz 2 kartlarını
- * çizdiğinde `Option` yerine bunu kullanır (`GameScene.options` da genişler).
+ * çizdiğinde `Option` yerine bunu kullanır (`GameScene.options` `CardOption[]`).
  */
 export type CardOption = Option | ModOption | DeptOption;
 
@@ -45,12 +46,19 @@ export interface RollOpts {
   only?: 'w' | 'p';
   /** düz havuz: yalnız ağırlıklı havuzdan `n` kart (evrim/Tadil/departman/özel/can doldurma yok) */
   n?: number;
+  /**
+   * R9 (Bedo §9.2): run'da departman kartı henüz gösterilmedi → uygun bonus varsa (evrim/Tadil yokken) kart havuz
+   * çekişi yerine sabit gelir (yeri persona kartı gibi rastgele). Çağıran `FAZ2.dept.first && !run.deptShown` verir.
+   */
+  deptFirst?: boolean;
 }
 /** Kart anahtarı (Kapsam Dışı, bot sayacı): `tür:id`, can `heal:miktar` */
 export const cardKey = (o: CardOption) =>
   o.kind === 'heal' ? `heal:${o.amt}` : o.kind === 'mod' ? `mod:${o.id}:${o.br}` : `${o.kind}:${o.id}`;
 /** Kapsam Dışı çıkarabilir mi (R11): evrim, Tadil, departman ve can kartları hayır */
 export const bannable = (o: CardOption) => o.kind === 'w' || o.kind === 'p' || o.kind === 'perk';
+/** "Özel karar" kartı (R8–R10 teklif kuralı: bir terfide en çok bir tür): evrim, Tadil, departman */
+export const special = (o: CardOption) => o.kind === 'evo' || o.kind === 'mod' || o.kind === 'dept';
 
 /** Bekleyen Tadil (R10): `mods`'lu temel silah sv ≥ `FAZ2.mod.lv`, dalı yok, teklif hakkı bitmemiş. En yüksek sv, eşitse wd.json sırası. */
 export function pendingMod(l: Loadout): string | null {
@@ -65,12 +73,7 @@ export function pendingMod(l: Loadout): string | null {
 }
 /** Uygun departman bonusları (R9): en az iki silahta ortak etiket, bonusu var, alınmamış */
 export const deptReady = (l: Loadout): TagId[] =>
-  pairedTags(Object.keys(l.w)).filter((t) => !l.dept?.[t] && !!TAG_BONUS(t));
-const TAG_BONUS = (t: TagId) => TAGS_BONUS[t];
-import TAGS_JSON from '../data/tags.json';
-const TAGS_BONUS = Object.fromEntries(
-  Object.entries(TAGS_JSON as Record<string, { bonus?: unknown }>).map(([k, v]) => [k, !!v.bonus]),
-) as Record<TagId, boolean>;
+  pairedTags(Object.keys(l.w)).filter((t) => !l.dept?.[t] && !!TAGS[t]?.bonus);
 
 /** Terfi ekranı açıldı (yeniden çekme değil): Tadil teklif sayacını artırır (3 terfi sonra düşer). */
 export function noteOffer(l: Loadout, opts: readonly CardOption[]) {
@@ -88,6 +91,69 @@ export const EVO_LV = 4;
 /** Karaktere özel kartın bir terfide gelme ihtimali (eskiden her terfide garanti: seçimlerin %31'i). */
 export const PERK_CHANCE = 0.5;
 
+type Weighted = Exclude<CardOption, { kind: 'evo' | 'heal' | 'perk' | 'mod' }> & { wg: number };
+
+/** Ağırlıklı havuz (silah + düz pasif; Faz 2'de + takaslı). Sıra RNG'ye girer: değiştirme. */
+function basePool(
+  l: Loadout,
+  implemented: Set<string>,
+  persona: string | undefined,
+  o: RollOpts,
+): Weighted[] {
+  const pool: Weighted[] = [];
+  const wc = Object.keys(l.w).length;
+  if (o.only !== 'p')
+    for (const id in WD) {
+      if (WD[id].evo || !implemented.has(id)) continue;
+      if (WD[id].only && WD[id].only !== persona) continue;
+      if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
+      const lv = l.w[id] ?? 0;
+      if (lv < MAX_LV && (lv || wc < MAX_WEAPONS))
+        pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 + 0.9 * lv : WD[id].only ? 2.5 : 1 });
+    }
+  if (o.only !== 'w') {
+    for (const id in PD) {
+      if (id in TRADE) continue; // `?faz2` nötr kabuğu PD'ye ekler; takaslılar aşağıda kendi ağırlığıyla
+      const lv = l.pas[id] ?? 0;
+      if (lv < MAX_LV)
+        pool.push({
+          kind: 'p',
+          id,
+          lv,
+          wg: lv
+            ? 1.6
+            : EVOS.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
+              ? 5
+              : EVOS.some((v) => v.p === id && l.w[v.w])
+                ? 2
+                : 1,
+        });
+    }
+    // R8 takaslı: yeni 0,6 (run'da < 2 takaslı varken), sahip olunan 1,2; 2 farklı takaslıdan sonra yenisi yok
+    if (o.faz2) {
+      const tc = tradeCount(l.pas);
+      for (const id in TRADE) {
+        const lv = l.pas[id] ?? 0;
+        if (lv >= (TRADE[id].max ?? MAX_LV)) continue;
+        if (!lv && tc >= FAZ2.trade.maxDistinct) continue;
+        pool.push({ kind: 'p', id, lv, wg: lv ? FAZ2.trade.ownW : FAZ2.trade.newW });
+      }
+    }
+  }
+  return o.banned?.size ? pool.filter((c) => !o.banned!.has(cardKey(c))) : pool;
+}
+/** Havuzdan ağırlıklı çekiş (çekilen havuzdan çıkar). */
+function draw(pool: Weighted[], rng: Rng): CardOption {
+  let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),
+    k = 0;
+  for (; k < pool.length - 1; k++) {
+    r -= pool[k].wg;
+    if (r <= 0) break;
+  }
+  const { wg: _wg, ...o } = pool.splice(k, 1)[0];
+  return o as CardOption;
+}
+
 /**
  * 3 kart. Kurallar:
  * - Silah sv4 (EVO_LV) + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
@@ -99,66 +165,100 @@ export const PERK_CHANCE = 0.5;
  * - Karaktere özel ayrıcalık (PERKS[persona]): terfilerin yarısında biri gelir (PERK_CHANCE; Cenk: "terfi karaktere
  *   özel ve gerçekten işe yarar hissettirsin"); evrim varken evrimin altında.
  * - Havuz biterse: Simit Molası (40) ve 3. sırada Yıllık İzin (tam can).
+ *
+ * Faz 2 (`opts.faz2`, docs/design/faz2-systems.md "Teklif sırası"): öncelik evrim > Tadil > departman > persona >
+ * havuz; bir terfide en çok bir "özel karar" (evrim / Tadil / departman; persona kartı ayrı kategori, evrimle
+ * bugünkü gibi birlikte gelebilir).
+ * - Tadil (R10): evrim yoksa ve `pendingMod` varsa ilk iki kart A / B, üçüncü kart havuzdan (persona kartı yok).
+ * - Departman (R9): evrim ve Tadil yoksa uygun bonuslardan biri (birden çoksa rastgele) havuza ağırlık
+ *   `FAZ2.dept.w` (3) ile tek giriş: terfide en çok 1.
+ * - Takaslı (R8) havuzda (`basePool`). Kapsam Dışı (`banned`) havuzdan ve persona kartından eler.
+ * `opts` yoksa (ya da `faz2` kapalı ve `banned` boşsa) çıktı ve RNG tüketimi bugünkünün aynısıdır.
  */
-export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, persona?: string): Option[] {
-  const out: Option[] = [];
+export function rollOptions(l: Loadout, rng: Rng, implemented: Set<string>, persona?: string): Option[];
+export function rollOptions(
+  l: Loadout,
+  rng: Rng,
+  implemented: Set<string>,
+  persona: string | undefined,
+  opts: RollOpts,
+): CardOption[];
+export function rollOptions(
+  l: Loadout,
+  rng: Rng,
+  implemented: Set<string>,
+  persona?: string,
+  opts: RollOpts = {},
+): CardOption[] {
+  const f2 = !!opts.faz2;
+  if (opts.n !== undefined) {
+    // düz havuz (R12 Masa Sohbeti, Kapsam Dışı yenilemesi)
+    const pool = basePool(l, implemented, persona, opts),
+      out: CardOption[] = [];
+    while (out.length < opts.n && pool.length) out.push(draw(pool, rng));
+    return out;
+  }
+  const out: CardOption[] = [];
   for (const v of EVOS)
     if ((l.w[v.w] ?? 0) >= EVO_LV && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
-  const own = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
-    ([id, d]) => (l.perks?.[id] ?? 0) < d.max,
-  );
-  let perk: Option | null = null;
-  if (own.length && rng.next() < PERK_CHANCE) {
-    const [id] = own[Math.floor(rng.next() * own.length)];
-    perk = { kind: 'perk', id, lv: l.perks?.[id] ?? 0 };
-  }
-  const fixed = out.length, // evrim kartı varsa hep ilk sırada
-    cap = perk ? 2 : 3;
-  const pool: (Exclude<Option, { kind: 'evo' | 'heal' | 'perk' }> & { wg: number })[] = [];
-  const wc = Object.keys(l.w).length;
-  for (const id in WD) {
-    if (WD[id].evo || !implemented.has(id)) continue;
-    if (WD[id].only && WD[id].only !== persona) continue;
-    if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
-    const lv = l.w[id] ?? 0;
-    if (lv < MAX_LV && (lv || wc < MAX_WEAPONS))
-      pool.push({ kind: 'w', id, lv, wg: lv ? 2.2 + 0.9 * lv : WD[id].only ? 2.5 : 1 });
-  }
-  for (const id in PD) {
-    const lv = l.pas[id] ?? 0;
-    if (lv < MAX_LV)
-      pool.push({
-        kind: 'p',
-        id,
-        lv,
-        wg: lv
-          ? 1.6
-          : EVOS.some((v) => v.p === id && (l.w[v.w] ?? 0) >= 2)
-            ? 5
-            : EVOS.some((v) => v.p === id && l.w[v.w])
-              ? 2
-              : 1,
-      });
-  }
-  while (out.length < cap && pool.length) {
-    let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),
-      k = 0;
-    for (; k < pool.length - 1; k++) {
-      r -= pool[k].wg;
-      if (r <= 0) break;
+  // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte
+  const mod = f2 && !out.length ? pendingMod(l) : null;
+  if (mod) out.push({ kind: 'mod', id: mod, br: 'a' }, { kind: 'mod', id: mod, br: 'b' });
+  let perk: CardOption | null = null;
+  if (!mod) {
+    const own = Object.entries(persona ? (PERKS[persona] ?? {}) : {}).filter(
+      ([id, d]) => (l.perks?.[id] ?? 0) < d.max && !opts.banned?.has(`perk:${id}`),
+    );
+    if (own.length && rng.next() < PERK_CHANCE) {
+      const [id] = own[Math.floor(rng.next() * own.length)];
+      perk = { kind: 'perk', id, lv: l.perks?.[id] ?? 0 };
     }
-    const { wg: _wg, ...o } = pool.splice(k, 1)[0];
-    out.push(o);
   }
-  // karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)
+  const fixed = out.length; // evrim / Tadil kartları hep en üstte
+  const pool = basePool(l, implemented, persona, opts);
+  // R9 departman: özel karar yoksa; run'daki ilk uygunlukta sabit kart (deptFirst), sonra havuza tek giriş
+  let dept: CardOption | null = null;
+  if (f2 && !fixed) {
+    const d = deptReady(l);
+    if (d.length) {
+      const id = d.length > 1 ? d[Math.floor(rng.next() * d.length)] : d[0];
+      if (opts.deptFirst) dept = { kind: 'dept', id };
+      else pool.push({ kind: 'dept', id, wg: FAZ2.dept.w });
+    }
+  }
+  const cap = 3 - (perk ? 1 : 0) - (dept ? 1 : 0);
+  while (out.length < cap && pool.length) out.push(draw(pool, rng));
+  // sabit departman kartı ve karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)
+  if (dept) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, dept);
   if (perk) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, perk);
   while (out.length < 3) out.push({ kind: 'heal', amt: out.length === 2 ? 999 : 40 });
   return out;
 }
 
+/**
+ * R11 Kapsam Dışı: `cur[i]` kartını havuzdan yenisiyle değiştirir (ekrandaki kartlar ve banlılar gelmez); havuz
+ * boşsa Simit Molası. Kart çıkarılabilir değilse dokunmaz ve false döner.
+ */
+export function replaceCard(
+  l: Loadout,
+  rng: Rng,
+  implemented: Set<string>,
+  persona: string | undefined,
+  opts: RollOpts,
+  cur: CardOption[],
+  i: number,
+): boolean {
+  const o = cur[i];
+  if (!o || !bannable(o)) return false;
+  const ex = new Set([...(opts.banned ?? []), ...cur.map(cardKey)]);
+  const [n] = rollOptions(l, rng, implemented, persona, { ...opts, banned: ex, n: 1 });
+  cur[i] = n ?? { kind: 'heal', amt: 40 };
+  return true;
+}
+
 /** Seçimi loadout'a uygular. Evrimde temel silah kaldırılır. Dönen değer: evrim bilgisi (banner için). */
-export function applyChoice(l: Loadout, o: Option): { evo?: (typeof EVOS)[number] } {
+export function applyChoice(l: Loadout, o: CardOption): { evo?: (typeof EVOS)[number] } {
   if (o.kind === 'evo') {
     const v = EVOS.find((x) => x.to === o.id)!;
     delete l.w[v.w];
@@ -168,5 +268,8 @@ export function applyChoice(l: Loadout, o: Option): { evo?: (typeof EVOS)[number
   if (o.kind === 'w') l.w[o.id] = (l.w[o.id] ?? 0) + 1;
   else if (o.kind === 'p') l.pas[o.id] = (l.pas[o.id] ?? 0) + 1;
   else if (o.kind === 'perk') (l.perks ??= {})[o.id] = (l.perks[o.id] ?? 0) + 1;
+  else if (o.kind === 'mod')
+    (l.mod ??= {})[o.id] = o.br; // R10: dal seviye harcamaz, evrime taşınır
+  else if (o.kind === 'dept') (l.dept ??= {})[o.id] = 1; // R9: tek seviye
   return {};
 }

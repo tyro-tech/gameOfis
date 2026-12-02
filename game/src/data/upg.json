@@ -56,12 +56,16 @@
     "base": 300
   },
   "kapsam": {
+    "name": "Kapsam Dışı",
+    "desc": "Run başına +1 kartı havuzdan çıkar",
     "icon": "🚫",
     "max": 3,
     "base": 150,
     "faz2": true
   },
   "atla": {
+    "name": "Atla",
+    "desc": "Kart almadan geç: prim +%3 (en çok 5)",
     "icon": "⏭️",
     "max": 1,
     "base": 100,

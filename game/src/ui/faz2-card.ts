@@ -1,0 +1,103 @@
+/**
+ * Faz 2 kart çipleri (docs/ux/faz2-screens.md R8–R12): kazanç (yeşil) ve bedel (kırmızı) parçaları, veriden.
+ * Saf (Vitest): sahne bilmez. Metin yalnız sayı + kalıp sözcük (sistem dili; espri değil); işaret her zaman yazılı
+ * (`+` / `−` U+2212, ×) ki renk körlüğünde de ayrışsın. UIScene `cardFace` çizer.
+ */
+import { FAZ2, TRADE, WD, type Branch, type TagId, type TradeAxis } from '../data';
+import { TAGS, tagsOf } from '../systems/tags';
+import { tradeParts } from '../systems/faz2';
+
+export interface ChipPart {
+  t: string;
+  /** true = kazanç (yeşil), false = bedel (kırmızı) */
+  good: boolean;
+}
+
+const AXIS: Record<TradeAxis, string> = {
+  dmg: 'Hasar',
+  hp: 'Can',
+  magnet: 'Toplama',
+  area: 'Alan',
+  spd: 'Hareket',
+  cd: 'Bekleme',
+  dtk: 'Alınan hasar',
+  regen: 'Yenilenme',
+};
+/** 0,15 → "%15" (tam sayı), işaretli: "+%15" / "−%8" */
+const pct = (v: number) => `${v < 0 ? '−' : '+'}%${Math.round(Math.abs(v) * 100)}`;
+/** 2.6 → "×2,6" */
+const mul = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString('tr-TR')}`;
+const num = (v: number) => (Math.round(v * 10) / 10).toLocaleString('tr-TR');
+
+/**
+ * R8 takaslı: artı (yeşil) ve eksi (kırmızı) çip, alınınca ulaşılacak toplam (SV `lv + 1`). Sıra hep artı → eksi.
+ * Takaslı değilse [].
+ */
+export function tradeChips(id: string, lv: number): ChipPart[] {
+  if (!TRADE[id]) return [];
+  return tradeParts(id, lv).map((p) => ({
+    t:
+      p.axis === 'regen'
+        ? `${p.total < 0 ? '−' : '+'}${num(Math.abs(p.total))}/sn`
+        : `${pct(p.total)} ${AXIS[p.axis]}`,
+    good: p.sign === 'plus',
+  }));
+}
+
+/** R10 Tadil dalı: davranış farkı (kazanç önce, bedel sonra); `id` temel silah */
+export function modChips(id: string, br: Branch): ChipPart[] {
+  const f = WD[id]?.mods?.[br]?.fx;
+  if (!f) return [];
+  const g: string[] = [],
+    b: string[] = [];
+  if (f.dmgMul !== undefined && f.dmgMul !== 1) (f.dmgMul > 1 ? g : b).push(`Hasar ${mul(f.dmgMul)}`);
+  if (f.n === 1) b.push('tek mermi');
+  if (f.pierceAdd) g.push(`Delme +${f.pierceAdd}`);
+  if (f.bounce) g.push('Sekme');
+  if (f.puddleR) g.push(f.slow ? `Zemin %${Math.round(f.slow * 100)} yavaş` : 'Islak zemin');
+  if (f.hopDmg) g.push(`2. iniş ${mul(f.hopDmg)}`);
+  if (f.pushMul !== undefined && f.pushMul < 0) g.push('Merkeze çeker');
+  if (f.stun === 0) b.push('sersemletme yok');
+  else if (f.stun) g.push(`${num(f.stun)} sn kilit`);
+  if (f.rings?.length) g.push(`${f.rings.length} halka`);
+  if (f.jAdd) g.push(`Zincir +${f.jAdd}`);
+  if (f.decay !== undefined && f.decay < 1) b.push(`atlayışta ${mul(f.decay)}`);
+  if (f.j === 1) b.push('zincir yok');
+  if (f.cdMul !== undefined && f.cdMul !== 1) (f.cdMul > 1 ? b : g).push(`Bekleme ${pct(f.cdMul - 1)}`);
+  return [...g.map((t) => ({ t, good: true })), ...b.map((t) => ({ t, good: false }))];
+}
+
+/** R9 departman bonusu: tek yeşil çip (`tags.json bonus.fx`) */
+export function deptChips(tag: TagId): ChipPart[] {
+  const f = TAGS[tag]?.bonus?.fx;
+  if (!f) return [];
+  const p: string[] = [];
+  if (f.dmg) p.push(`Hasar ${pct(f.dmg)}`);
+  if (f.stunP) p.push(`%${Math.round(f.stunP * 100)} sersemlet`);
+  if (f.slow) p.push(`%${Math.round(f.slow * 100)} yavaş`);
+  if (f.bossDmg) p.push(`boss ${pct(f.bossDmg)}`);
+  if (f.heal) p.push(`Devrilen +${num(f.heal)} can`);
+  if (f.xp) p.push(`Devrilen XP ${pct(f.xp)}`);
+  return p.length ? [{ t: p.join(' · '), good: true }] : [];
+}
+
+/** R9: departmanı paylaşan elindeki silahların adları (en çok 2, fazlası "+n") */
+export function deptHolders(tag: TagId, w: Record<string, number>): string {
+  const ids = Object.keys(w).filter((id) => tagsOf(id).includes(tag)),
+    names = ids.slice(0, 2).map((id) => WD[id]?.name ?? id);
+  return names.join(' · ') + (ids.length > 2 ? ` +${ids.length - 2}` : '');
+}
+
+/** R12 Öğle Arası sabit kart çipleri (`faz2.json lunch`) */
+export function lunchChips(pick: 'tabldot' | 'tatli'): ChipPart[] {
+  const L = FAZ2.lunch;
+  return pick === 'tabldot'
+    ? [{ t: `Can tam · maks ${pct(L.hpMul - 1)}`, good: true }]
+    : [{ t: `${L.xpT} sn XP ${mul(L.xpMul)}`, good: true }];
+}
+
+/** HUD Tatlı çipi: "×1,4 · 42" (kalan oyun-sn); bittiyse null */
+export function tatliChip(xpUntil: number, t: number): string | null {
+  const left = Math.ceil(xpUntil - t);
+  return left > 0 ? `${mul(FAZ2.lunch.xpMul)} · ${left}` : null;
+}

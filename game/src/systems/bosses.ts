@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSSC, BOSSQ, ED, type EnemyDef } from '../data';
+import { BOSSC, BOSSMOD, BOSSQ, ED, type EnemyDef } from '../data';
+import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
 import type { Enemy, GameScene } from '../scenes/GameScene';
@@ -205,7 +206,13 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   const e = s.spawnRing(type);
   s.slowmo = 1.6;
   s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
-  s.events.emit('bossintro', { type, name: ED[type].name ?? type, time, quote });
+  s.events.emit('bossintro', {
+    type,
+    name: ED[type].name ?? type,
+    time,
+    quote,
+    mod: bossModText(s.bmod[type]),
+  });
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');
   Haptic.heavy();
@@ -225,7 +232,69 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
     }
   }
   bossKick(s, e); // diyalog seçimi: boss sahnesinde Lafı kes → hızlı başlar, ilk darbe senden (systems/choices-fx.ts)
+  applyBossMod(s, e, s.bmod[type]);
   return e;
+}
+
+/**
+ * Faz 2 R13 gündem maddesi doğumda (systems/bossmod.ts; `s.bmod` yalnız Faz 2 açıkken dolu): can/hız çarpanı,
+ * "Herkes Davetli" kopyaları (boss değil: yalnız temasla vurur, boss listesine girmez, halka/ok yok), boss üstünde
+ * madde adı. Zamanlı etkiler `bossModTick`'te. "Ertelendi" çizelgede (`delayBosses`).
+ */
+export function applyBossMod(s: GameScene, e: Enemy, id: string | undefined) {
+  const m = id ? BOSSMOD.mods[id] : undefined;
+  if (!m) return;
+  e.bm = id;
+  const f = m.fx;
+  if (f.hp) {
+    e.hp *= f.hp;
+    e.maxhp *= f.hp;
+  }
+  if (f.spd) e.spd *= f.spd;
+  if (f.copies) {
+    const [n, k] = f.copies;
+    for (let i = 0; i < n; i++) {
+      if (s.full()) break;
+      const a = (i / n) * TAU + 0.6,
+        c = s.spawn(e.type, e.x + Math.cos(a) * 34, e.y + Math.sin(a) * 24);
+      c.boss = false;
+      c.decoy = true;
+      c.hp = c.maxhp = e.maxhp * k;
+      c.xp = 1;
+      s.bosses = s.bosses.filter((b) => b !== c);
+    }
+  }
+  const t = bossModText(id);
+  if (t) s.floatText(e.x, e.y - 46, t.name, BOSSC[e.type] ?? '#ff5d73');
+}
+
+/**
+ * Gündem maddesinin zamanlı etkileri (her adım, bossAI başında). Döner: true = boss çekildi (Kısa Toplantı), AI'ya
+ * gerek yok. Kamera Kapalı: hedeflenemez penceresi (`e.hidden`; `GameScene.nearest/bossNear` atlar, alan vurur).
+ * Toplantı Uzatıldı: yarı canın altında bir kez geri dolar. Ek Katılımcı: çağırma sayacı (`st`) daha hızlı akar.
+ */
+export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
+  const m = e.bm ? BOSSMOD.mods[e.bm] : undefined;
+  if (!m) return false;
+  const f = m.fx,
+    age = s.rt - (e.born ?? s.rt);
+  if (f.hide) e.hidden = hiddenAt(age, f.hide);
+  const g = regenAmt(e.hp, e.maxhp, !!e.bmUsed, f.regen);
+  if (g > 0) {
+    e.bmUsed = true;
+    e.hp = Math.min(e.maxhp, e.hp + g);
+    s.floatText(e.x, e.y - 40, `+%${Math.round((f.regen?.[1] ?? 0) * 100)}`, '#5be0a3');
+  }
+  if (f.summon && f.summon > 0 && f.summon < 1 && e.st !== undefined) e.st -= dt * (1 / f.summon - 1);
+  if (f.leave && age > f.leave) {
+    // süre doldu: ödülsüz çekilir (boss karnesine işlenmez), Hayro'nun sırası da dağılır
+    // nötr sistem metni (başlık onaylı madde adı); Narrative satırı gelince değişir
+    s.banner(m.name.toLocaleUpperCase('tr'), `${e.name ?? 'Boss'}: süre doldu, ödülsüz çekildi.`);
+    for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
+    s.kill(e, true);
+    return true;
+  }
+  return false;
 }
 
 /** (x, y) çıkışından oyuncunun vurulma noktasına (p.y - 10; çarpışma testiyle aynı) açı. */
@@ -239,6 +308,7 @@ function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't'>) {
 export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'wind' {
   const p = s.p,
     rng = s.rng;
+  if (bossModTick(s, e, dt)) return 'walk';
   e.sayT! -= dt;
   if (e.sayT! <= 0) {
     e.sayT = 4 + rng.next() * 3;

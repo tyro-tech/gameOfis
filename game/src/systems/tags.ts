@@ -12,7 +12,7 @@ export interface TagDef {
   name: string;
   /** `#rrggbb`, ana paletten */
   color: string;
-  /** departman bonusu (R9, Faz 2): yalnız sayılar; ad/desc Cenk onayıyla gelir */
+  /** departman bonusu (R9, Faz 2): sayılar + Cenk onaylı ad/desc (oyuncuya `faz2.json approved` ile) */
   bonus?: { fx: DeptFx; name?: string; desc?: string };
 }
 
