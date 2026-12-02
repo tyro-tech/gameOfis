@@ -101,6 +101,7 @@ import { perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settin
 import { ultiBtnX, type UltiSide } from '../ui/ulti-place';
 import { ultiIcon } from '../ui/ulti-art';
 import { installOt, otClock } from '../ui/overtime-ui';
+import { installDark } from '../ui/dark-ui';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -307,6 +308,7 @@ export class UIScene extends Phaser.Scene {
     this.hudBottom = this.hudH + 6 + sa.top;
     this.effectBadges();
     this.otUpd = installOt(this, this.g, this.hudBottom);
+    installDark(this, this.g); // R22 Işıklar kapandı: Bedo sistem satırı (bayrak kapalıyken olay gelmez)
     const onLevel = (opts: CardOption[]) => this.showCards(opts),
       onLunch = (off: LunchOffer<CardOption>) => this.showCards([], off),
       onOver = (r: OverMsg) => this.showOver(r),
