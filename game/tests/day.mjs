@@ -2252,7 +2252,8 @@ try {
   await pg.screenshot({ path: path.join(here, 'day_end.png') });
 
   // Fesih tutanağı (R4): sonraki hedef satırı (onaylı şablon `faz1Text().goal`, yoksa nötr veri), 52 px "AYNI GÜN TEKRAR" birincil düğme, 450 ms kaza
-  // koruması (soluk, pasif), Ana menü 44 px. Temiz kayıtta ilk Fesih Mahmut'u açar: hedef sıradaki kilit (Hale).
+  // koruması (soluk, pasif), Ana menü 44 px. Temiz kayıtta ilk Fesih Mahmut'u açar. R16 Yıllık Hedefler canlıda açık
+  // (2026-12-02): hedef satırı sıradaki persona kilidi (Hale) değil, panonun en yakın hedefi (şablon hints.sicil).
   const lose = await pg.evaluate(async () => {
     const g = window.__ofis,
       wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2291,7 +2292,8 @@ try {
   console.log('tutanak', JSON.stringify(lose));
   ok(
     lose.win === false &&
-      /^(Sonraki hedef: )?Neyse Hale · /.test(lose.goal ?? '') &&
+      /^Sonraki hedef: .+\. Sicil'de yeri boş\.$/.test(lose.goal ?? '') &&
+      !/Neyse Hale/.test(lose.goal ?? '') &&
       lose.alpha0 < 1 &&
       lose.alpha1 === 1,
     `fesih tutanağı: hedef satırı ("${lose.goal}"), AYNI GÜN TEKRAR 450 ms soluk → etkin`,
