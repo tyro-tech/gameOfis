@@ -57,12 +57,15 @@ const sv0 = (o: Partial<SaveData> = {}): SaveData => ({
 });
 
 describe('Faz 3 bayrağı (kapı)', () => {
-  it('onaysızken kapalı; ?faz3 yerel kancası açar', () => {
-    expect(FAZ3.approved).toBe(false);
-    expect(faz3On('')).toBe(false);
-    expect(faz3On('?test&faz3')).toBe(true);
-    expect(faz3On('?faz3x')).toBe(false);
-    expect(faz3On('', { ...FAZ3, approved: true })).toBe(true);
+  it('bayrak: onaylı (2026-12-02, E6 kabulü); onaysız veride kapalı, ?faz3 yerel kancası açar', () => {
+    // KAPI: approved true yalnız metin onaylı (approvals/2026-12-02-faz3-lines.md) ve E6 kabulü tutarken
+    expect(FAZ3.approved).toBe(true);
+    expect(faz3On('')).toBe(true);
+    const off = { ...FAZ3, approved: false };
+    expect(faz3On('', off)).toBe(false);
+    expect(faz3On('?test', off)).toBe(false);
+    expect(faz3On('?test&faz3', off)).toBe(true);
+    expect(faz3On('?faz3x', off)).toBe(false);
   });
   it('kapalıyken oyun bugünkü gibi: not 0 etkisi nötr, zimmet yok, ikiz Kıdem', () => {
     const fx = gradeFx(0, true);

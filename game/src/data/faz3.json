@@ -1,6 +1,6 @@
 {
-  "_": "Faz 3 bayrağı (docs/design/faz3-systems.md §0, §2): approved false iken R20 Performans Notu ve R17 Özlük v2 (Başlangıç Zimmeti, Esnek Kadro) oyunda hiç görünmez, oyun bugünkü gibi (kapı testi systems/faz3.test.ts); ?faz3 yerel test kancası açar. Metinler ekip onaylı (approvals/2026-12-02-faz3-lines.md): R20 grade.json, R17 upg.json (faz3: true) + text. Sayılar Game Designer'ın: zimmet.ids zimmetlenebilir düz pasifler (hepsi bir evrimin eşi; takaslı yok), zimmet.lv başlangıç seviyesi, esnek.per sv başına hasardan kaçınma ihtimali, esnek.cap tavan.",
-  "approved": false,
+  "_": "Faz 3 bayrağı (docs/design/faz3-systems.md §0, §2; 2026-12-02 açıldı: E6 ölçümü kabulü tuttu, Ölçüm (2026-12-02)): approved false iken R20 Performans Notu ve R17 Özlük v2 (Başlangıç Zimmeti, Esnek Kadro) oyunda hiç görünmez, oyun bugünkü gibi (kapı testi systems/faz3.test.ts); ?faz3 yerel test kancası açar. Metinler ekip onaylı (approvals/2026-12-02-faz3-lines.md): R20 grade.json, R17 upg.json (faz3: true) + text. Sayılar Game Designer'ın: zimmet.ids zimmetlenebilir düz pasifler (hepsi bir evrimin eşi; takaslı yok), zimmet.lv başlangıç seviyesi, esnek.per sv başına hasardan kaçınma ihtimali, esnek.cap tavan.",
+  "approved": true,
   "zimmet": { "ids": ["espresso", "ayakkabi", "tepsi", "linkedin", "monitor", "terfi"], "lv": 1 },
   "esnek": { "per": 0.04, "cap": 0.2 },
   "text": { "twinActive": "Yürürlükte" }

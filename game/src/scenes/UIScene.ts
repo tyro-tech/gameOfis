@@ -941,7 +941,22 @@ export class UIScene extends Phaser.Scene {
     this.drawBossUi();
     this.updateHud();
     this.otUpd?.();
+    this.holdBanner();
     this.tickHints();
+  }
+  /**
+   * Overlay (terfi / Öğle / Kapsam Dışı kartları, mola) açıkken bildirim bandı gizlenir ve süresi durur; kapanınca
+   * kalan süresiyle devam eder. Playtest 2026-12-02 (faz3a 402-ipucu-*): "MESAİ BAŞLADI" bandı yarı saydam kart
+   * zemininin arkasından "TERFİ!" başlığının üstüne biniyordu.
+   */
+  private holdBanner() {
+    const box = this.bannerBox;
+    if (!box?.active) return;
+    const g = this.g,
+      held = !!this.cards?.active || !!this.pauseBox?.active || g.choosing || g.paused;
+    if (box.visible === !held) return;
+    box.setVisible(!held);
+    if (this.bannerTimer) this.bannerTimer.paused = held;
   }
   /**
    * Seçim yapıldı ('chosen'): damgalı katman 120 ms'de söner (girdi hemen kapanır), damgasız (test `G.choose`,
