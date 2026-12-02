@@ -40,7 +40,7 @@
 // KILL0=<sayı>: güç puanının kill terimi için taban (aynı START, PICK'siz satırın kill ortalaması). DUMP=<dosya>: koşular.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-const URL = process.env.OFIS_URL || 'http://localhost:5173';
+const BASE_URL = process.env.OFIS_URL || 'http://localhost:5173';
 const PERSONAS = (process.env.P || 'pinar,mahmut,ibo,serkan').split(',');
 const SEEDS = +(process.env.N || 8);
 /** ilk tohum (S0=33 N=64: 33–96; aynı satırı büyütmek için) */
@@ -89,7 +89,7 @@ const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(
-  URL +
+  BASE_URL +
     '/?test' +
     (process.env.NOMOM ? '&nomom' : '') +
     (FAZ2 ? '&faz2' : '') +
