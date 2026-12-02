@@ -1,0 +1,4 @@
+{
+  "_": "Faz 3 R22 Işıklar kapandı kapısı (docs/design/faz3-systems.md §7, K17; plan adım 0). approved false iken 3. hafta Cuma 17:30 karartması ve boss renk kayması oyunda yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=dark yerel test kancası açar. Sayılar Game Designer'ın, satırlar Narrative'in; ikisi de bu dosyaya gelir.",
+  "approved": false
+}

@@ -39,6 +39,11 @@ import CHOICES_ from './choices.json';
 import FAZ2_ from './faz2.json';
 import FAZ3_ from './faz3.json';
 import GRADE_ from './grade.json';
+import F3_GOALS_ from './goals.json';
+import F3_TADIL_ from './tadil.json';
+import F3_CONTRACT_ from './contract.json';
+import F3_DAILY_ from './daily.json';
+import F3_DARK_ from './dark.json';
 import OVERTIME_ from './overtime.json';
 import SOCIAL_ from './social.json';
 
@@ -748,6 +753,24 @@ export interface GradeData {
   text: { badge: string; open: string };
 }
 export const GRADE = GRADE_ as GradeData;
+/**
+ * Faz 3 madde kapısı (plan `docs/production/2026-12-02-faz3-plan.md` adım 0): her maddenin kendi JSON'u ve kendi
+ * `approved` bayrağı (R16 `goals.json`, R18 `tadil.json`, R19 `contract.json`, R21 `daily.json`, R22 `dark.json`).
+ * Okuma yalnız `systems/faz3-items.ts` üzerinden; madde verisi (sayı, metin) geldikçe tip buradan genişler.
+ */
+export interface F3ItemData {
+  approved: boolean;
+}
+/** R18: silah başına izin listesi. `pilot` (Faz 2 R10) her zaman, `weapons` yalnız R18 açıkken Tadil teklif edilir. */
+export interface TadilData extends F3ItemData {
+  pilot: string[];
+  weapons: string[];
+}
+export const F3_GOALS = F3_GOALS_ as F3ItemData;
+export const F3_TADIL = F3_TADIL_ as TadilData;
+export const F3_CONTRACT = F3_CONTRACT_ as F3ItemData;
+export const F3_DAILY = F3_DAILY_ as F3ItemData;
+export const F3_DARK = F3_DARK_ as F3ItemData;
 
 /** Fazla Mesai sayıları (`overtime.json` `tune`; docs/design/overtime-mode.md). Sahip: Game Designer. */
 export interface OvertimeTune {

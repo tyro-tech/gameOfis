@@ -1,0 +1,4 @@
+{
+  "_": "Faz 3 R16 Yıllık Hedefler kapısı (docs/design/faz3-systems.md §4; plan docs/production/2026-12-02-faz3-plan.md adım 0). approved false iken hedef sistemi oyunda hiç yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=goals yerel test kancası açar. Hedef listesi (sayılar) Game Designer'ın, metin Narrative'in (onay akışı); ikisi de bu dosyaya gelir.",
+  "approved": false
+}
