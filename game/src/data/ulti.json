@@ -8,13 +8,13 @@
   "bar": {
     "start": 20,
     "kill": 0.1,
-    "killCap": 2.5,
+    "killCap": 1.5,
     "bossPer1": 0.5,
     "bossCap": 20,
     "bossKill": 15,
     "hurt": 0.3,
     "hurtCap": 6,
-    "base": 0.05,
+    "base": 0.15,
     "bossDmgCap": 0.08,
     "debounce": 0.15,
     "hitStop": 80
