@@ -595,7 +595,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 
 **Verilen kararlar**
 
-- Murat Bey sahada düşman değil (boss olmaz), yol gösterici ve gizli karakter. **(2026-12-04, Cenk) Hikâyenin asıl kötü adamı ve gizli CEO'su Murat Bey'dir**; yay, ipuçları ve mod önerileri: [`vision.md`](vision.md) (taslak).
+- Murat Bey sahada düşman değil (boss olmaz), yol gösterici ve gizli karakter. **(2026-12-04, Cenk) Hikâyenin asıl kötü adamı ve gizli CEO'su Murat Bey'dir**; Hikâye 2 hafta (deneme süresi), normal son karanlık, gerçek son düzeni kırar: [`vision.md`](vision.md).
 - Sanat yönü 16-bit pixel art.
 - Ana karakter persona olarak seçiliyor: Pınar (yeni mezun) ve Mahmut Abi (EYT'li).
 - Oyunun adı OF!İŞ. Slogan: "Beyaz yaka paça hayatta kal." Mağaza adı: OF!İŞ: Survivors (Cenk 2026-12-02; eskiden Plaza Survivors). Mağaza aramasında müsaitlik yayından önce kontrol edilecek.
