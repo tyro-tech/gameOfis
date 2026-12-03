@@ -186,24 +186,41 @@ try {
     ]) {
       const { ctx, pg } = await open(vp, touch);
       await startGame(pg, 'pinar');
-      const st = async (name, v, extra = 0) => {
+      // hazır sayacı simülasyon saatiyle (G.rt) işler: her 1/60 adımdan sonra bir kare çizilsin
+      const st = async (name, v, simSec = 0, readyT = null) => {
         await pg.evaluate(
-          ([v, extra]) => {
+          ([v, readyT]) => {
             const G = window.__ofis.scene.getScene('Game');
             G.ultiBar.v = v;
-            for (let i = 0; i < extra; i++) G.step(1 / 60);
+            G.step(1 / 60);
+            const U = window.__ofis.scene.getScene('UI');
+            if (readyT !== null) U.ultiRd.readyT = readyT;
           },
-          [v, extra],
+          [v, readyT],
         );
-        await frames(pg, 6);
+        await frames(pg, 2);
+        for (let k = 0; k < simSec * 10; k++) {
+          await pg.evaluate((v) => {
+            const G = window.__ofis.scene.getScene('Game');
+            G.ultiBar.v = v;
+            G.p.hp = G.p.maxHp;
+            for (let i = 0; i < 6; i++) G.step(1 / 60);
+          }, v);
+          await frames(pg, 1);
+        }
+        await frames(pg, 3);
         await pg.screenshot({ path: path.join(out, `ulti-${tag}-${name}.png`) });
+        return pg.evaluate(() => window.__ofis.scene.getScene('UI').ultiRd.visual);
       };
-      await st('fill', 45);
-      await st('near', 85);
-      await st('ready', 100, 30);
-      await st('calm', 100, 60 * 5);
-      const info = await pg.evaluate(() => window.__ofis.scene.getScene('UI').ultiRd?.visual ?? null);
-      ok(info === 'calm' || info === 'remind' || info === null, `ulti ${tag} durum: ${info}`);
+      ok((await st('fill', 45)) === 'fill', `ulti ${tag} doluyor`);
+      ok((await st('near', 85)) === 'near', `ulti ${tag} yaklaşıyor (kor)`);
+      ok((await st('ready', 100, 0.2)) === 'ready', `ulti ${tag} hazır (nabız)`);
+      {
+        const v = await st('calm', 100, 3.3);
+        const rt = await pg.evaluate(() => window.__ofis.scene.getScene('UI').ultiRd.readyT);
+        ok(v === 'calm', `ulti ${tag} sakin hazır (${v}, readyT ${rt})`);
+      }
+      ok((await st('remind', 100, 0.3, 19.9)) === 'remind', `ulti ${tag} hatırlatma (alev ×3)`);
       await ctx.close();
     }
   }
