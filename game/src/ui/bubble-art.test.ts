@@ -6,9 +6,12 @@ import {
   MIN_PX_CSS,
   OUTLINE,
   admitBubble,
+  artBase,
   artPx,
   bubbleBox,
   bubbleTone,
+  clampBox,
+  fitArt,
   noLigature,
   paintBubble,
   paintPlate,
@@ -19,6 +22,7 @@ import {
   tagWidth,
 } from './bubble-art';
 import type { BubbleStyle } from '../scenes/GameScene';
+import { stepUp } from '../systems/pixel-cam';
 import ED from '../data/ed.json';
 
 const NO = { t: 0, b: 0, l: 0, r: 0 };
@@ -35,30 +39,103 @@ const DEVICES: [string, number, number, number, InputMode][] = [
 const zoomOf = (w: number, h: number, dpr: number, input: InputMode) =>
   computeLayout({ cssW: w, cssH: h, dpr, safe: NO, input }).world.zoom;
 
-describe('bubble-art: yazı pikseli = sprite pikseli (FB6)', () => {
+describe('bubble-art: sanat pikseli (FB6 tabanı, FB7 bir basamak iri)', () => {
   it.each(DEVICES)(
-    '%s: sanat pikseli tam cihaz pikseli, okunurluk tabanı ≥ 4/3 CSS px',
+    '%s: sanat pikseli tam cihaz pikseli, okunurluk tabanı ≥ 4/3 CSS px, dünya pikselinden bir basamak iri',
     (_n, w, h, dpr, inp) => {
       const z = zoomOf(w, h, dpr, inp),
+        base = artBase(z, dpr),
         u = artPx(z, dpr);
       expect(Number.isInteger(u)).toBe(true);
       expect(u / dpr).toBeGreaterThanOrEqual(MIN_PX_CSS - 1e-6);
-      // dünya pikseli zaten tabanın üstündeyse yazı pikseli dünya pikseliyle aynı (balon karaktere göre her cihazda eş)
-      if (Math.round(z) / dpr >= MIN_PX_CSS) expect(u).toBe(Math.round(z));
+      // FB6 tabanı: dünya pikseli zaten okunurluk tabanının üstündeyse taban = dünya pikseli
+      if (Math.round(z) / dpr >= MIN_PX_CSS) expect(base).toBe(Math.round(z));
+      // FB7: bir tık = bir sonraki tam sayı adım (en az +1 cihaz px, en çok %50)
+      expect(u).toBe(stepUp(base));
+      expect(u).toBeGreaterThan(base);
+      expect(u / base).toBeLessThanOrEqual(1.5);
       expect(artPx(z, dpr, true)).toBe(u + 1); // büyük yazı
     },
   );
 
-  it('telefonda yazı eskisinden küçük: Pixelify 8 piksellik em 10,67 CSS px (eskiden Rubik 600 12 px)', () => {
-    const u = artPx(zoomOf(402, 874, 3, 'touch'), 3);
-    expect(u).toBe(4);
-    expect((8 * u) / 3).toBeCloseTo(10.67, 1);
+  it('telefonda (402, DPR 3) yazı pikseli 4 → 5 cihaz px: Pixelify em 10,67 → 13,33 CSS px (%25)', () => {
+    const z = zoomOf(402, 874, 3, 'touch');
+    expect(artBase(z, 3)).toBe(4);
+    const u = artPx(z, 3);
+    expect(u).toBe(5);
+    expect((8 * u) / 3).toBeCloseTo(13.33, 1);
   });
 
-  it('bozuk girdi 1 piksele düşer', () => {
-    expect(artPx(NaN, NaN)).toBe(2); // dpr 1 → taban 2
-    expect(artPx(0, 1)).toBe(2);
+  it('bozuk girdi tabana düşer', () => {
+    expect(artBase(NaN, NaN)).toBe(2); // dpr 1 → taban 2
+    expect(artPx(NaN, NaN)).toBe(3);
+    expect(artPx(0, 1)).toBe(3);
   });
+
+  it('fitArt: sığan balon küçülmez; taşan balon tabana kadar küçülür, u ızgarasında kalır', () => {
+    const tone = bubbleTone('enemy', 0);
+    expect(fitArt(tone, 500, 6, 1100, 4)).toBe(6);
+    // 6'da 1100'e sığmayan yazı (genişlik u ile orantılı) küçülür
+    const v = fitArt(tone, 1100, 6, 1100, 4);
+    expect(v).toBeLessThan(6);
+    expect(bubbleBox(tone, (1100 * v) / 6, v).w).toBeLessThanOrEqual(1100);
+    // tabanın altına inmez (kenetleme yine çalışır)
+    expect(fitArt(tone, 5000, 6, 1100, 4)).toBe(4);
+    expect(fitArt(tone, 5000, 6, 1100, 0)).toBe(1);
+  });
+});
+
+describe('bubble-art: balon güvenli alanda kalır (FB7 regresyon: Büyük yazıda kenardan kesilme)', () => {
+  it('clampBox: sığan kutu her konumda [left, right] içinde ve u ızgarasında', () => {
+    for (const u of [2, 3, 4, 5, 6, 7])
+      for (const left of [0, 7, 24, 61])
+        for (const right of [400, 1117, 1170])
+          for (const w of [3 * u, 300, 700, right - left - u])
+            for (const x of [-500, -1, 0, left - 3, 333.3, right - w + 5, 5000, NaN]) {
+              if (w + u > right - left) continue;
+              const v = clampBox(x, w, left, right, u);
+              expect(v).toBeGreaterThanOrEqual(left);
+              expect(v + w).toBeLessThanOrEqual(right);
+              expect(v % u).toBe(0);
+            }
+  });
+
+  it.each([
+    ['phone390', 390, 844, 3],
+    ['se375', 375, 667, 2],
+    ['phone402', 402, 874, 3],
+  ] as const)(
+    '%s + Büyük yazı: en uzun satırlar bile ekranın içinde (fitArt + clampBox)',
+    (_n, cw, ch, dpr) => {
+      const z = zoomOf(cw, ch, dpr, 'touch'),
+        u0 = artPx(z, dpr, true),
+        uMin = artBase(z, dpr),
+        W = cw * dpr,
+        left = 2 * u0,
+        right = Math.floor(W / u0) * u0 - 2 * u0;
+      for (const kind of ['hero', 'enemy', 'boss', 'npc'] as BubbleStyle[]) {
+        const tone = bubbleTone(kind, 0x2fd0ff);
+        // yazı genişliği u0'da: 10–70 harf (Pixelify ~6 sanat pikseli / harf)
+        for (const chars of [10, 28, 40, 56, 70]) {
+          const textW = chars * 6 * u0,
+            u = fitArt(tone, textW, u0, right - left - u0, uMin),
+            { w } = bubbleBox(tone, (textW * u) / u0, u);
+          if (w > right - left) {
+            // tabanda bile sığmayan satır: tabanda, sola dayalı (bugünkü verilerde olmamalı; 70 harf)
+            expect(u).toBe(uMin);
+            continue;
+          }
+          for (const X of [0, W / 2, W]) {
+            const x = clampBox(X - w / 2, w, left, right, u);
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(x + w).toBeLessThanOrEqual(W);
+            expect(x).toBeGreaterThanOrEqual(left);
+            expect(x + w).toBeLessThanOrEqual(right);
+          }
+        }
+      }
+    },
+  );
 });
 
 describe('bubble-art: balon çizimi', () => {

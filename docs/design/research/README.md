@@ -2,7 +2,7 @@
 title: Ar-Ge raporları
 owner: research-analyst
 status: living
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # Ar-Ge raporları
@@ -18,3 +18,4 @@ Ad: `YYYY-MM-DD-konu.md`, `status: draft` → Cenk inceleyince `approved` (seçi
 | [2026-12-01-office-humor-landscape.md](2026-12-01-office-humor-landscape.md) | Ofis mizahı yapan oyunlar (dünya + Türkiye), "ofis + survivors" nişi, en yakın 5 rakip, ad/marka riskleri | draft |
 | [2026-12-01-waves-and-modes.md](2026-12-01-waves-and-modes.md) | Dalga/horde vs sürekli akış, ayrı modlar (Fazla Mesai), 5/10 dk mod adları, karar tablosu (4 kart) | draft |
 | [2026-12-02-core-loop-feel.md](2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his: vuruş ağırlık sınıfı, terfi kartı kimliği, toplu terfi + eğri, boss canı/evre, ulti duyurusu, persona kimliği, seçim sonuçları (7 kart) | draft |
+| [2026-12-04-hades-vs-lessons.md](2026-12-04-hades-vs-lessons.md) | Hades + Vampire Survivors dersleri: ölüm-merkez döngüsü, diyalog havuzu, Pact/Mesai Sözleşmesi, mod yapısı, twist ipucu; vizyon girdisi (5 öneri, 3 tuzak) | draft |

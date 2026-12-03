@@ -406,8 +406,10 @@ export function updatePosts(s: GameScene, dt: number) {
 
 /** Çizim: sprite konumları (simülasyondan sonra, her karede bir kez). */
 export function syncProjectiles(s: GameScene) {
-  const p = s.p;
+  const p = s.p,
+    F = s.fxUp; // FB7: mermi görseli bir basamak iri (isabet yarıçapı değişmez)
   for (const sh of s.shots) {
+    if (sh.spr.scaleX !== F) sh.spr.setScale(F);
     if (sh.k === 'latte') {
       // Prototip gibi: x başlangıçtan değil oyuncunun o anki konumundan hedefe doğru ilerler.
       const u = sh.t! / sh.T!,
@@ -422,5 +424,6 @@ export function syncProjectiles(s: GameScene) {
         .setRotation(Math.round(sh.rot! / (Math.PI / 4)) * (Math.PI / 4));
     }
   }
-  for (const q of s.posts) q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T)));
+  for (const q of s.posts)
+    q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T))).setScale(F);
 }
