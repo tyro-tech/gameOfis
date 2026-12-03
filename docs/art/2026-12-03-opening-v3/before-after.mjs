@@ -32,21 +32,22 @@ await page.waitForTimeout(300);
 const box = await page.evaluate(() => [document.body.scrollWidth + 44, document.body.scrollHeight + 22]);
 await page.setViewportSize({ width: box[0], height: box[1] });
 await page.screenshot({ path: join(HERE, 'park-before-after.jpg'), type: 'jpeg', quality: 88 });
-// oturan Pınar: uyluk düzeltmesi önce/sonra (Cenk 2026-12-03: "üst bacak kalın ve garip")
+// oturan Pınar önce/sonra + siluet (Cenk 2026-12-03: "oturduğu anlaşılmıyor" → "bacak bacak üstüne ve hafif yana")
 await page.setViewportSize({ width: 2200, height: 900 });
 await page.setContent(`<style>
 body{margin:0;background:#1a1c24;color:#d5d7ea;font:600 15px -apple-system,sans-serif;padding:22px;width:max-content}
 .row{display:flex;gap:18px;align-items:flex-start} figure{margin:0} img{image-rendering:pixelated;display:block;border-radius:4px} figcaption{margin-top:8px}
 </style>
 <div class="row">
-${cell(join(HERE, 'pinar-seated-before-x5.png'), 'önce · güneşli', 640)}
-${cell(join(HERE, 'pinar-seated-x5.png'), 'sonra · güneşli (uyluk ince, diz belirgin)', 640)}
+${cell(join(HERE, 'pinar-seated-before-x5.png'), 'önce · güneşli (önden, ayakta gibi)', 640)}
+${cell(join(HERE, 'pinar-seated-x5.png'), 'sonra · güneşli (bacak bacak üstüne, 3/4)', 640)}
+${cell(join(HERE, 'pinar-seated-silhouette-x5.png'), 'sonra · siluet testi', 640)}
 ${cell(join(HERE, 'pinar-seated-storm-before-x5.png'), 'önce · fırtına', 640)}
 ${cell(join(HERE, 'pinar-seated-storm-x5.png'), 'sonra · fırtına', 640)}
 </div>`);
 await page.waitForTimeout(300);
 const box2 = await page.evaluate(() => [document.body.scrollWidth + 44, document.body.scrollHeight + 22]);
 await page.setViewportSize({ width: box2[0], height: box2[1] });
-await page.screenshot({ path: join(HERE, 'pinar-seated-before-after-x5.png') });
+await page.screenshot({ path: join(HERE, 'pinar-seated-v3-before-after-x5.png') });
 await browser.close();
 console.log('önce/sonra →', join(HERE, 'park-before-after.jpg'));

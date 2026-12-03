@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Pınar büst yüz varyantları oyunda (kart FO1 revizyon): her varyant için karakter seçimi (Personel Dosyası) ve
-// oyun içi HUD portresi. Varyant `globalThis.__pinarFace` ile seçilir (ui/heroArt.ts); tek build yeter.
+// Pınar büstü oyunda (kart FO1): karakter seçimi (Personel Dosyası) ve oyun içi HUD portresi.
 // Önce: npm run game:build. Sessiz (?test, of_mute=1, --mute-audio).
-// Kullanım: node game/tools/pinar-face-shots.mjs [klasör] [varyant…]   (varsayılan: a b c)
+// Kullanım: node game/tools/pinar-face-shots.mjs [klasör]
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -13,7 +12,7 @@ import { chromium } from 'playwright';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
 const out = path.resolve(process.argv[2] ?? path.join(gameDir, '../docs/art/2026-12-03-opening-v3'));
-const faces = process.argv.slice(3).length ? process.argv.slice(3) : ['a', 'b', 'c'];
+const faces = ['final'];
 mkdirSync(out, { recursive: true });
 const PORT = await new Promise((res) => {
   const srv = net.createServer().listen(0, () => {
@@ -46,9 +45,6 @@ try {
       hasTouch: true,
       isMobile: true,
     });
-    await ctx.addInitScript((v) => {
-      globalThis.__pinarFace = v;
-    }, f);
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => errs.push(`${f} PAGE ${e.message}`));
     const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 120000 });
