@@ -451,7 +451,7 @@
         }
       },
       "win": {
-        "_": "kazanma oranı (gün başına). FS3/FS4 (Cenk 2026-12-03): orta Cum h1 kısa %50–60 (tüm personalar), tam %45–85; diğer satırlar aynı oranla kaydırıldı (character-kits §11–12)",
+        "_": "kazanma oranı (gün başına). FS3/FS4 (Cenk 2026-12-03): orta Cum h1 kısa %50–60 (tüm personalar), tam %45–85 → FS5 %45–70; diğer satırlar aynı oranla kaydırıldı (character-kits §11–12)",
         "zayif": {
           "pzt1": {
             "quick": [0.3, 0.6],
@@ -473,7 +473,7 @@
           },
           "cum1": {
             "quick": [0.5, 0.6],
-            "full": [0.45, 0.85]
+            "full": [0.45, 0.7]
           },
           "cum3": {
             "quick": [0.3, 0.55],
@@ -546,7 +546,7 @@
         "_": "aynı satırda personalar arası kazanma farkı (yalnız --full)",
         "zayif,orta,guclu": {
           "quick": [null, 0.15],
-          "full": [null, 0.4]
+          "full": [null, 0.25]
         }
       },
       "gapOt": {
