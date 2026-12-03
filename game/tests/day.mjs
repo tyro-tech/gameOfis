@@ -626,7 +626,8 @@ try {
       G.step(dt);
     }
     r.bandHit = +(hp - p.hp).toFixed(1);
-    r.bandHitExpected = +(17 * p.dtk).toFixed(1);
+    // Faz A ayar turu: boss hasarı × balance.json boss.dmgMul 1,25 × dmgW.can 0,85 (kısa mesai, 1. hafta Pazartesi)
+    r.bandHitExpected = +(17 * p.dtk * 1.25 * 0.85).toFixed(1);
     clear();
     // Bedo: aynı silahla 28 vuruştan sonra 12 sn bağışık
     const bd = boss('bedo');
