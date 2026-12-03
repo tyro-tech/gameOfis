@@ -49,7 +49,8 @@
         "desc": "En yakına değil, en kalabalığa iner.",
         "fx": {
           "crowd": true,
-          "crowdR": 40
+          "crowdR": 40,
+          "dmgMul": 1.2
         }
       }
     }
@@ -97,7 +98,7 @@
           "pile": 3,
           "pileSlow": 0.6,
           "pileR": 0.75,
-          "dmgMul": 0.85
+          "dmgMul": 1.0
         }
       },
       "d": {
@@ -160,7 +161,7 @@
         "desc": "İz önce susar, sonra patlar. Canlıda.",
         "fx": {
           "fuse": 3,
-          "fuseMul": 4.5,
+          "fuseMul": 6.5,
           "rMul": 1.2
         }
       }
@@ -390,7 +391,7 @@
         "desc": "Vurulan düşman kısa süre saf değiştirir.",
         "fx": {
           "conv": 2,
-          "dmgMul": 0.85
+          "dmgMul": 1.0
         }
       }
     }
