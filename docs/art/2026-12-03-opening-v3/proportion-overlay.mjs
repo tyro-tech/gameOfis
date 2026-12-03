@@ -72,5 +72,25 @@ ${prev ? cell(iconImg + bustImg(0.5, prev), 'önce: üst üste (büst %50)') : '
 ${cell(iconImg + bustImg(0.5), prev ? 'sonra: üst üste (büst %50)' : 'üst üste: büst %50')}`);
 await page.waitForTimeout(250);
 await page.screenshot({ path: join(HERE, 'proportion-overlay.png') });
+// el yakın çekim (×20, aynı ölçek): büst x 0–26, y 44–70 penceresi
+const win = (inner, label) =>
+  `<figure><div class="w"><div style="position:absolute;left:0;top:-880px;width:${64 * K}px;height:${72 * K}px;transform:scale(2);transform-origin:0 0">${inner}${lines}</div></div><figcaption>${label}</figcaption></figure>`;
+await page.setContent(`<style>
+body{margin:0;background:#1a1c24;color:#d5d7ea;font:600 15px -apple-system,sans-serif;display:flex;gap:20px;padding:20px}
+figure{margin:0} .w{width:520px;height:520px;background:#f6c63e;overflow:hidden;position:relative}
+.ln{position:absolute;left:0;right:0;border-top:2px dashed} .ln span{display:none} figcaption{margin-top:8px}
+</style>
+${win(iconImg, 'kapak')}
+${prev ? win(bustImg(1, prev), 'önce') : ''}
+${win(bustImg(1), 'sonra (×20)')}
+${win(iconImg + bustImg(0.5), 'sonra + kapak (%50)')}`);
+await page.waitForTimeout(250);
+await page.setViewportSize({ width: (prev ? 4 : 3) * 540 + 20, height: 590 });
+await page.screenshot({ path: join(HERE, 'hand-closeup.png') });
 await browser.close();
-console.log('oran kontrolü →', join(HERE, 'proportion-overlay.png'), 'ölçek', s.toFixed(4));
+console.log(
+  'oran kontrolü →',
+  join(HERE, 'proportion-overlay.png'),
+  '+ hand-closeup.png, ölçek',
+  s.toFixed(4),
+);
