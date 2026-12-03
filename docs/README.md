@@ -25,6 +25,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
 | [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |
 | [choices-v2.md](design/choices-v2.md) | Faz E etkili seçimler: sahne başına seçenek ve gün kuralı, boss zaafı, öfkeli boss, ilişki sayacı ve kalıcı hediyeler, gösterim, ölçüm, metin anahtarları | game-designer | draft |
+| [vision.md](design/vision.md) | Vizyon (Cenk onaylı 2026-12-04): VS × Hades, Murat Bey yayı ve ipuçları, 3 mod + süre, 2 haftalık Hikâye ve sonlar, çay ocağı merkezi, Mesai Sözleşmesi, boss karşılaşması, pixel büst, temel mimari (ADR 0016–0019) | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
