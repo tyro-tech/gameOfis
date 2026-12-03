@@ -220,6 +220,7 @@ try {
         !x.title.startsWith('KAZANDIN: ') &&
         x.title !== 'ONAYLANDI' &&
         x.title !== 'SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ' && // süre sınırı (35 sn), olay değil
+        x.title !== '' && // sıradaki toplantı: çekilen boss (balance.json boss.leave), olay değil
         !x.title.includes(' · HAFTA '),
     )
     .map((x) => x.title);

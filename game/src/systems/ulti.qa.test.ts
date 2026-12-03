@@ -26,13 +26,13 @@ const none = { near: 0, boss: false, hp: 1, fullFor: 0, loss: 0 };
 const lcg = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 
 describe('dolum: PACE kısa/tam', () => {
-  it('yalnız taban: 900 oyun sn → kısa 45, tam 65,25 (tasarım tablosu §1)', () => {
+  it('yalnız taban: 450 oyun sn → BAR.base × 450 × tempo (Faz A: base 0,15 → kısa 67,5, tam 97,9)', () => {
     for (const [pace, want] of [
-      [PACE.quick, 45],
-      [PACE.full, 65.25],
+      [PACE.quick, BAR.base * 450],
+      [PACE.full, BAR.base * 450 * 1.45],
     ] as const) {
       const b = new UltiBar(pace.ultiFill, 1, 0);
-      for (let i = 0; i < 9000; i++) b.tick(0.1, 0.1);
+      for (let i = 0; i < 4500; i++) b.tick(0.1, 0.1);
       expect(b.v).toBeCloseTo(want, 3);
     }
   });
@@ -49,7 +49,7 @@ describe('dolum: PACE kısa/tam', () => {
   it('çarpan tavanları büyütmez: devirme penceresi çarpandan ÖNCE kırpılır', () => {
     const b = new UltiBar(1.45, 1, 0);
     for (let i = 0; i < 100; i++) b.onKill(50);
-    expect(b.v).toBeCloseTo(2.5 * 1.45, 6);
+    expect(b.v).toBeCloseTo(BAR.killCap * 1.45, 6);
   });
   it('çubuk 100 üstüne çıkmaz, 0 altına inmez, NaN olmaz (rastgele olay dizisi)', () => {
     for (const seed of [1, 7]) {
@@ -76,8 +76,8 @@ describe('dolum: PACE kısa/tam', () => {
 describe('dolum: devirme penceresi (killCap)', () => {
   it("pencere kenarı: 1,0 oyun sn dolunca eski pay düşer, 0,99 sn'de düşmez", () => {
     const b = new UltiBar(1, 1, 0);
-    b.onKill(100); // 2,5 (tavan)
-    expect(b.v).toBeCloseTo(2.5);
+    b.onKill(100); // tavan (BAR.killCap)
+    expect(b.v).toBeCloseTo(BAR.killCap);
     b.tick(0, 0.999);
     const v1 = b.v;
     b.onKill(100);
@@ -85,7 +85,7 @@ describe('dolum: devirme penceresi (killCap)', () => {
     b.tick(0, 0.002); // gt = 1,001 → ilk pay pencere dışı
     const v2 = b.v;
     b.onKill(100);
-    expect(b.v - v2).toBeCloseTo(2.5);
+    expect(b.v - v2).toBeCloseTo(BAR.killCap);
   });
   it('xp 0 / negatif devirme dolum vermez', () => {
     const b = new UltiBar(1, 1, 0);
@@ -196,7 +196,7 @@ describe('donma koşulları (ağır çekim, aktif/pasif)', () => {
     expect(b.tick(0.6, 0)).toBe(false);
     expect(b.v).toBe(0);
     b.tick(0, 10);
-    expect(b.v).toBeCloseTo(0.5);
+    expect(b.v).toBeCloseTo(BAR.base * 10);
   });
   it('aktif değilken donuk adım yine de taban doldurur ve dolu beklemeyi sayar (kasıtlı: saat durunca da dolar)', () => {
     const b = new UltiBar(1, 1, 99.9);
