@@ -602,3 +602,20 @@ korunur. FS3 sonrası tam mesai 25–74 (Mahmut 25, Murat 37, Serkan 42): §11'd
   0,25–0,7; güçlü Pzt 0,75–1 / 0,7–1, Cum h1 0,65–0,9 / 0,6–0,95, Cum h3 0,45–0,8 / 0,4–0,85; zayıf Pzt 0,3–0,6 /
   0,15–0,5, Cum h1 0,15–0,4 / 0,1–0,35, Cum h3 0,05–0,3 / 0,03–0,2). Tam mesai persona yayılımı üst sınırı 0,15 → 0,4
   (hedef bandının genişliği); kısa 0,15 kalır.
+
+## 13. FS5 tam mesai tavanı: %70 üstü iner (2026-12-04, Bedo)
+
+**Karar (Cenk, 2026-12-04, "70 altına düşsün üstündekiler"; "karakter başına az koşu yap").** Tam mesaide (Cum h1 orta)
+%70 üstündeki beş persona `dtkFull` ile indirildi; diğerleri, `pace.full.bossDmg` 0,8 ve kısa mesai aynı (kısa yeniden
+ölçülmedi: `dtkFull` yalnız tam mesaide işler). Kapı: orta Cum h1 tam [0,45, 0,7], tam yayılım ≤ 0,25.
+
+| Persona | `dtkFull` (önce `dmgTaken`) | Tam önce (§12) | Tam sonra | N |
+| --- | --- | --- | --- | --- |
+| Kurumsal Hüseyin | 0,9 → 1,25 | 81 | **59** | 32 |
+| Lodos Erhan | 0,8 → 1,15 | 83 | **63** | 32 |
+| Ajan Mehmet | 0,9 → 1,25 | 81 | **50** | 32 |
+| Don Juan Nuri | 0,9 → 1 | 81 | **69** | 16 |
+| Sensei Timur | 0,9 → 1,4 | 73 | **50** | 16 |
+
+Gürültü: N 16 ±%25, N 32 ±%17. Ara denemeler: Nuri 1,25 → 41 (N 32), 1,1 → 44 (N 16); Timur 1,05 → 69 (N 32), 1,2 → 75
+(N 16). Timur hasar koluna az duyarlı; Nuri 69 ve Timur 50 tek N 16 ölçümü, gürültü içinde. Diğer altı persona §12'de.

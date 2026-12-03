@@ -403,6 +403,11 @@ Hedef tam mesai %45–85 (tüm personalar). `pace.full.bossDmg` 0,9 → 0,8; `pe
 hasar) Mahmut 1, Murat 1,1. Tam Cum h1 orta 25–74 → 50–83 (N 32–64). Kapı `targets.metrics.win` yeni bantlara çekildi.
 Ayrıntı: `character-kits.md` §12.
 
+### 5g. FS5 tam mesai tavanı %70 (2026-12-04, Bedo)
+
+Cenk: "70 altına düşsün üstündekiler". `dtkFull` Hüseyin 1,25 · Erhan 1,15 · Mehmet 1,25 · Nuri 1 · Timur 1,4;
+kapı orta Cum h1 tam [0,45, 0,7], yayılım tam ≤ 0,25. Ayrıntı: `character-kits.md` §13.
+
 ## 6. Tek ayar tablosu (öneri, Engineer taşır)
 
 Bugün zorluk sayıları sekiz yerde: `systems/meta.ts` (`PACE`, `weekScale`), `GameScene.ts` (düşman canı `1 + t/220`,
