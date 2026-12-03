@@ -44,7 +44,15 @@ import {
   shiftBosses,
   type DayFx,
 } from '../systems/agenda';
-import { applyChoice, pickPlan, remainingAfter, type CardOption, type Option } from '../systems/progression';
+import {
+  applyChoice,
+  pickPlan,
+  remainingAfter,
+  type CardOption,
+  type ModOption,
+  type Option,
+} from '../systems/progression';
+import { KITS, isImza, kitOf, statMul, type Kit, type StatKey } from '../systems/kits';
 import {
   faz2On,
   lunchXp,
@@ -85,6 +93,7 @@ import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
 import { GlowPool } from '../systems/glow';
 import {
+  convTick,
   updateShots,
   updateBeams,
   updatePosts,
@@ -504,6 +513,9 @@ export class GameScene extends Phaser.Scene {
    * `same` Danışman'ın ikinci seçimi. `pickTag` başlık altı etiketi (DANIŞMAN / TOPLU TERFİ ×n).
    */
   pickPlanQ: ('new' | 'same')[] = ['new'];
+  /** Faz D karakter kiti (yoksa bugünkü havuz, stat basamağı yok) ve yer değiştirme sorusunda bekleyen değiştirici */
+  kit: Kit | undefined = undefined;
+  kitPend: ModOption | null = null;
   pickTag = '';
   /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
   esnek = 0;
@@ -994,6 +1006,8 @@ export class GameScene extends Phaser.Scene {
       freeze: 0,
     };
     this.f2 = f2Start({ tutorial: this.tutorial, quick: this.quick, ot: !!this.otIn });
+    // Faz D karakter kiti (systems/kits.ts): eğitimde yok; imza değiştiricileri Faz 2 kartıyla gelir
+    this.kit = this.tutorial ? undefined : kitOf(this.persona);
     if (!this.gfx.revive) for (const id of REVIVE_PERKS) this.f2.banned.add(`perk:${id}`);
     this.recompute();
     this.p.hp = this.p.maxHp;
@@ -1160,7 +1174,9 @@ export class GameScene extends Phaser.Scene {
       K = (id: string) => this.perks[id] ?? 0,
       F = (this.morn ? MORN[this.morn]?.fx : undefined) ?? {};
     const Mo = moodOf(this.persona, this.mood)?.fx ?? {};
+    const KS = (k: StatKey) => statMul(this.kit, k, p.level); // Faz D stat basamağı (terfi başına, tavanlı)
     p.cdMul =
+      KS('cd') *
       pasMul('espresso', L('espresso')) *
       (P.cdMul ?? 1) *
       (m === 'uykusuzgece' ? 0.85 : 1) *
@@ -1170,6 +1186,7 @@ export class GameScene extends Phaser.Scene {
       (Mo.cd ?? 1) *
       tradeMul(this.pas, 'cd');
     p.spd =
+      KS('spd') *
       (F.spd ?? 1) *
       (Mo.spd ?? 1) *
       P.spd *
@@ -1187,6 +1204,7 @@ export class GameScene extends Phaser.Scene {
     if (this.dfx.regen0) p.regen = 0; // lanet: Çaysız Mesai
     p.magnet =
       26 *
+      KS('magnet') *
       pasMul('linkedin', L('linkedin')) *
       (1 + 0.12 * Save.up('premium')) *
       (P.magnet ?? 1) *
@@ -1223,7 +1241,7 @@ export class GameScene extends Phaser.Scene {
     const old = p.maxHp;
     // twist etkileri: uykusuz -%10, KPSS hayali +%20
     p.maxHp = Math.round(
-      (P.hp + 10 * Save.up('sigorta')) *
+      (P.hp + 10 * Save.up('sigorta') + KS('hp')) *
         (m === 'uyku' || m === 'kiskanc' || m === 'uykusuzgece' ? 0.9 : 1) *
         (m === 'kpss' ? 1.2 : 1) *
         (F.hp ?? 1) *
@@ -2059,6 +2077,7 @@ export class GameScene extends Phaser.Scene {
       fn(this, id, Math.min(this.w[id], WD[id].dmg.length) - 1, dt);
     }
     updateShots(this, dt);
+    convTick(this); // Faz D Kartvizit m4: taraf değiştirenler süre dolunca döner
     updateBeams(this, dt);
     updatePosts(this, dt);
     updatePuddles(this, dt);
@@ -2124,6 +2143,7 @@ export class GameScene extends Phaser.Scene {
       this.pendingLv++;
       // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
       if (!this.tut) this.title = careerTitle(this.persona, p.level);
+      if (this.kit?.stat) this.recompute(); // Faz D stat basamağı
     }
     const keep = BAL.xp.overflowKeep;
     if (p.xp > p.xpNext * keep && this.pendingLv > 0) p.xp = p.xpNext * keep;
@@ -3180,6 +3200,23 @@ export class GameScene extends Phaser.Scene {
   }
   choose(o: CardOption) {
     if (!this.choosing || this.f2.lunchOffer) return;
+    // Faz D imza değiştirici: yürürlükte en çok `mod.max`; doluysa önce "hangisi çıksın" (seçenekler: yürürlüktekiler)
+    if (o.kind === 'mod' && o.swap && this.kitPend) {
+      const out = o.br;
+      this.f2.kmod[o.id] = (this.f2.kmod[o.id] ?? []).filter((b) => b !== out);
+      o = this.kitPend;
+      this.kitPend = null;
+    } else if (
+      o.kind === 'mod' &&
+      isImza(this.kit, o.id) &&
+      (this.f2.kmod[o.id]?.length ?? 0) >= KITS.mod.max
+    ) {
+      const id = o.id;
+      this.kitPend = o;
+      this.options = this.f2.kmod[id].map((br) => ({ kind: 'mod', id, br, swap: true }) as ModOption);
+      this.events.emit('levelup', this.options);
+      return;
+    }
     this.ptlog?.pick(this, o);
     const r = applyChoice(f2Loadout(this), o);
     if (this.gl) goalPick(this.gl, this.w, this.t); // R16: ikinci silahın geldiği an

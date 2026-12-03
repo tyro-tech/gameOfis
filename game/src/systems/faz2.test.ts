@@ -99,8 +99,10 @@ describe('Faz 2 kapı (metin kuralı)', () => {
       ...Object.values(FAZ2.text.lunch.opts),
     ];
     // Tadil: pilot 4 silah (Cenk onaylı) + Faz 3 R18 dilimleri (nötr çalışma adı, `tadil.json` kapısı arkasında)
-    const modded = F3_TADIL.pilot.length + F3_TADIL.weapons.length;
-    expect(all).toHaveLength(5 + 2 + 2 * modded + 5 + 4);
+    const modded = F3_TADIL.pilot.length + F3_TADIL.weapons.length,
+      // Faz D imza değiştiricileri m3/m4 (kits.json; ekip onaylı, approvals/2026-12-03-faz-d-kits.md)
+      kitMods = Object.values(WD).reduce((a, w) => a + (w.mods?.c ? 1 : 0) + (w.mods?.d ? 1 : 0), 0);
+    expect(all).toHaveLength(5 + 2 + 2 * modded + kitMods + 5 + 4);
     for (const t of all) {
       expect(t.name?.length ?? 0).toBeGreaterThan(0);
       expect(t.name!.length).toBeLessThanOrEqual(18);

@@ -101,11 +101,20 @@ export interface Weapon {
   sure?: number;
   charm?: number;
   /** Faz 2 R10 Tadil Onayı: sv3'te iki dal (A/B), `systems/weapons.ts` okur; ad/desc Cenk onaylı, oyuncuya `faz2.json approved` ile çıkar */
-  mods?: Record<Branch, { fx: ModFx; name?: string; desc?: string }>;
+  mods?: Record<'a' | 'b', ModDef> & Partial<Record<'c' | 'd', ModDef>>;
   [k: string]: unknown;
 }
-/** Tadil dalı (R10) */
-export type Branch = 'a' | 'b';
+/** Tadil dalı / imza değiştirici verisi (ad/açıklama onaylı metin) */
+export interface ModDef {
+  fx: ModFx;
+  name?: string;
+  desc?: string;
+}
+/**
+ * Tadil dalı (R10) / imza değiştirici (Faz D, `kits.json`): a = m1, b = m2 (bugünkü Tadil), c = m3, d = m4
+ * (yalnız imza silahında).
+ */
+export type Branch = 'a' | 'b' | 'c' | 'd';
 /**
  * Tadil dal etkisi (R10, docs/design/faz2-systems.md §3). Hepsi isteğe bağlı; çarpan yoksa 1, ek yoksa 0.
  * Ataş: `n`, `dmgMul`, `pierceAdd`, `spd` (A) · `bounce` px yarıçap, sekme = pierce (B).
@@ -154,6 +163,28 @@ export interface ModFx {
   pulseR?: number;
   ring?: boolean;
   stunFirst?: number;
+  /**
+   * Faz D imza değiştiricileri (m3/m4). Latte: `line` (bardak inmez, hat boyunca delerek uçar; `linePierce`, `lineSpd`
+   * px/sn, `lineLen` px), `crowd` (hedef en kalabalık nokta; `crowdR` px komşuluk). Faks: `pile` sn (halka alanında
+   * kâğıt yığını: hasarsız, `pileSlow` yavaşlatma, yarıçap × `pileR`). Legacy: `link` (izdeki başka her düşman başına
+   * tik hasarı +oran, en çok `linkCap` düşman), `fuse` sn (iz susar, sonra × `fuseMul` patlar). Kartvizit: `boom`
+   * (geri döner), `conv` sn (vurulan sıradan düşman taraf değiştirir; boss hariç).
+   */
+  line?: boolean;
+  linePierce?: number;
+  lineSpd?: number;
+  lineLen?: number;
+  crowd?: boolean;
+  crowdR?: number;
+  pile?: number;
+  pileSlow?: number;
+  pileR?: number;
+  link?: number;
+  linkCap?: number;
+  fuse?: number;
+  fuseMul?: number;
+  boom?: boolean;
+  conv?: number;
 }
 export interface Passive {
   name: string;

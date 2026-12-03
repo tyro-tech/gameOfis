@@ -6,6 +6,7 @@
  */
 import Phaser from 'phaser';
 import { RARITY_COL, RARITY_NAME, type DeltaRow, type DeptState, type Rarity } from '../systems/card-model';
+import type { Branch } from '../data';
 import { TAGS } from '../systems/tags';
 import { keyCap } from './key-hints';
 import { Access } from './access';
@@ -23,8 +24,8 @@ export const PAPER = 0xefe7d3,
   /** kâğıt üstünde soluk satır (bonus) */
   SOFT = '#5b5368',
   ORTAK = 0x3a2a5a;
-/** Tadil dalı rengi (K3) */
-export const BRANCH_COL = { a: 0x2ec4b6, b: 0x8a7bff } as const;
+/** Tadil dalı rengi (K3); imza değiştiricinin m3/m4 dalı (Faz D): C amber, D mercan */
+export const BRANCH_COL = { a: 0x2ec4b6, b: 0x8a7bff, c: 0xf2b84b, d: 0xff7a8a } as const;
 
 /** Departman piktogramı 7×7 (Hale çizene kadar kod; renk `tags.json`) */
 const PICTO: Record<string, string[]> = {
@@ -93,7 +94,7 @@ export interface FaceIn {
   /** bu kart evrimi hazır eder */
   evo: boolean;
   /** Tadil dalı rozeti */
-  branch?: 'a' | 'b';
+  branch?: Branch;
   /** PC tuş numarası (dokunmatikte yok) */
   key?: number;
   /** ikon: (merkez x, merkez y, hedef px) → nesne */
@@ -206,13 +207,39 @@ export function deptBadge(
 }
 
 /** Tadil dal rozeti (K3): A kare turkuaz, B daire mor; merkez (x, y), boyut `sz` */
-export function branchBadge(s: Phaser.Scene, br: 'a' | 'b', x: number, y: number, sz: number) {
+export function branchBadge(s: Phaser.Scene, br: Branch, x: number, y: number, sz: number) {
   const c = s.add.container(x, y),
-    col = BRANCH_COL[br];
+    col = BRANCH_COL[br],
+    h = sz / 2;
   const g = s.add.graphics();
   g.fillStyle(col, 1).lineStyle(2, INK_N, 1);
-  if (br === 'a') g.fillRect(-sz / 2, -sz / 2, sz, sz).strokeRect(-sz / 2, -sz / 2, sz, sz);
-  else g.fillCircle(0, 0, sz / 2).strokeCircle(0, 0, sz / 2);
+  // şekil + harf + renk (renk körü güvenli): A kare, B daire, C eşkenar dörtgen, D sekizgen
+  if (br === 'a') g.fillRect(-h, -h, sz, sz).strokeRect(-h, -h, sz, sz);
+  else if (br === 'b') g.fillCircle(0, 0, h).strokeCircle(0, 0, h);
+  else {
+    const pts =
+      br === 'c'
+        ? [0, -h - 2, h + 2, 0, 0, h + 2, -h - 2, 0]
+        : [
+            -h * 0.42,
+            -h,
+            h * 0.42,
+            -h,
+            h,
+            -h * 0.42,
+            h,
+            h * 0.42,
+            h * 0.42,
+            h,
+            -h * 0.42,
+            h,
+            -h,
+            h * 0.42,
+            -h,
+            -h * 0.42,
+          ];
+    g.fillPoints(toPts(pts), true).strokePoints(toPts(pts), true);
+  }
   c.add([g, txt(s, 0, 0, br.toUpperCase(), Math.round(sz * 0.6), INK).setOrigin(0.5)]);
   return c;
 }

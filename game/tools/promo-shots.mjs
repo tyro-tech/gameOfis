@@ -120,6 +120,26 @@ for (const [name, w, h, dsf, touch, sa] of SHOTS) {
     ],
     "G.w.latte = 4; G.pas = { ...G.pas, tepsi: 1 }; G.pickN = 2; G.pickI = 1; G.pickTag = 'DANIŞMAN';",
   );
+  // Faz D2 imza değiştiricileri (m3/m4) + stat satırı; yer değiştirme sorusu (iki değiştirici yürürlükte)
+  await scene(
+    'imza',
+    { latte: 3, atas: 1 },
+    [
+      { kind: 'mod', id: 'latte', br: 'c' },
+      { kind: 'mod', id: 'latte', br: 'd' },
+      { kind: 'w', id: 'atas', lv: 1 },
+    ],
+    'G.p.level = 8;',
+  );
+  await scene(
+    'swap',
+    { latte: 3, atas: 1 },
+    [
+      { kind: 'mod', id: 'latte', br: 'a', swap: true },
+      { kind: 'mod', id: 'latte', br: 'c', swap: true },
+    ],
+    "G.f2.kmod.latte = ['a', 'c']; G.kitPend = { kind: 'mod', id: 'latte', br: 'd' };",
+  );
   // ayrıntı: PC kart yüzü döner, telefon alt sayfa
   const hasDetail = await pg.evaluate((touch) => {
     const U = window.__ofis.scene.getScene('UI'),

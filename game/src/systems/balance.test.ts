@@ -143,7 +143,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect([1, 4, 6, 10, 12, 30].map((lv) => promoGap(lv, g))).toEqual([3, 3, 6, 14, 18, 18]);
   });
   it('kart, momentum, kalkan, oyuncu', () => {
-    expect([MAX_WEAPONS, EVO_LV, EVO_OWN_W, PERK_CHANCE]).toEqual([6, 3, 4, 0.5]); // evoLv 4 → 3 (Faz A ayar turu)
+    expect([MAX_WEAPONS, EVO_LV, EVO_OWN_W, PERK_CHANCE]).toEqual([4, 3, 4, 0.3]); // evoLv 4 → 3 (Faz A); Faz D slot 4, perk 0,3
     expect(MOM).toMatchObject({
       tau: 2.5,
       hot: 0.7,

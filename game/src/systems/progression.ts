@@ -4,6 +4,7 @@ import { tradeCount } from './faz2';
 import { MOD_PILOT } from './faz3-items';
 import { pairedTags, TAGS } from './tags';
 import { BAL } from './balance';
+import { imzaLv, isImza, kitBranches, nearMul, poolAllowed, KITS, type Kit } from './kits';
 
 /**
  * Terfi kartları ve evrim — prototipteki rollOptions() / choose() (v2-game.js 621–639).
@@ -38,6 +39,14 @@ export interface Loadout {
    */
   maxW?: number;
   pW?: number;
+  /**
+   * Faz D karakter kiti (`systems/kits.ts`; yoksa bugünkü havuz): yasak ve başkasının imzası gelmez, yakın silah ×
+   * `nearW`, imza değiştiricileri havuzda, ekranda en az bir imza ailesi kartı. `kmod` yürürlükteki, `kTaken` alınmış
+   * değiştiriciler (Faz2Run nesneleri).
+   */
+  kit?: Kit;
+  kmod?: Record<string, Branch[]>;
+  kTaken?: Record<string, Branch[]>;
 }
 export type Option =
   | { kind: 'evo'; id: string; from: string }
@@ -46,7 +55,8 @@ export type Option =
   | { kind: 'perk'; id: string; lv: number }
   | { kind: 'heal'; amt: number };
 /** Faz 2 R10: Tadil dalı (`id` temel silah) */
-export type ModOption = { kind: 'mod'; id: string; br: Branch };
+/** `swap`: imza değiştirici yer değiştirme sorusu (Faz D): bu dal çıkar */
+export type ModOption = { kind: 'mod'; id: string; br: Branch; swap?: boolean };
 /** Faz 2 R9: departman bonusu */
 export type DeptOption = { kind: 'dept'; id: TagId };
 /**
@@ -89,6 +99,7 @@ export function pendingMod(l: Loadout): string | null {
   for (const id in WD) {
     const lv = l.w[id] ?? 0;
     if (!WD[id].mods || WD[id].evo || !allow.has(id) || lv < FAZ2.mod.lv || l.mod?.[id]) continue;
+    if (l.kit?.imza === id) continue; // Faz D: imzada değiştiriciler havuzdan (A/B kilidi yok)
     if ((l.modOff?.[id] ?? 0) >= FAZ2.mod.offers) continue;
     if (!best || lv > l.w[best]) best = id;
   }
@@ -104,7 +115,8 @@ export function noteOffer(l: Loadout, opts: readonly CardOption[]) {
     if (l.modOff) l.modOff[id] = (l.modOff[id] ?? 0) + 1;
 }
 
-/** Silah yuvası (`balance.json` promo.maxWeapons). */
+/** Silah yuvası (`balance.json` promo.maxWeapons; çağrı anında okunur: TUNE denemesi). */
+export const maxWeapons = () => BAL.promo.maxWeapons;
 export const MAX_WEAPONS = BAL.promo.maxWeapons;
 export const MAX_LV = 5;
 /**
@@ -120,7 +132,7 @@ export const EVO_OWN_W = BAL.promo.evoOwnW;
 /** Karaktere özel kartın bir terfide gelme ihtimali (eskiden her terfide garanti: seçimlerin %31'i). */
 export const PERK_CHANCE = BAL.promo.perkChance;
 
-type Weighted = Exclude<CardOption, { kind: 'evo' | 'heal' | 'perk' | 'mod' }> & { wg: number };
+type Weighted = Exclude<CardOption, { kind: 'evo' | 'heal' | 'perk' }> & { wg: number };
 
 /** Ağırlıklı havuz (silah + düz pasif; Faz 2'de + takaslı). Sıra RNG'ye girer: değiştirme. */
 function basePool(
@@ -130,23 +142,36 @@ function basePool(
   o: RollOpts,
 ): Weighted[] {
   const pool: Weighted[] = [];
-  const wc = Object.keys(l.w).length;
+  const wc = Object.keys(l.w).length,
+    K = l.kit;
   if (o.only !== 'p')
     for (const id in WD) {
       if (WD[id].evo || !implemented.has(id)) continue;
       if (WD[id].only && WD[id].only !== persona) continue;
       if (EVOS.some((v) => v.w === id && l.w[v.to])) continue;
+      if (!poolAllowed(K, id, !!l.w[id])) continue; // Faz D: yasak, başkasının imzası
       const lv = l.w[id] ?? 0;
-      if (lv < MAX_LV && (lv || wc < (l.maxW ?? MAX_WEAPONS))) {
+      if (lv < MAX_LV && (lv || wc < (l.maxW ?? maxWeapons()))) {
         const evoReady = lv > 0 && EVOS.some((v) => v.w === id && l.pas[v.p]); // E6
         pool.push({
           kind: 'w',
           id,
           lv,
-          wg: lv ? (2.2 + 0.9 * lv) * (evoReady ? BAL.promo.evoOwnW : 1) : WD[id].only ? 2.5 : 1,
+          wg: lv
+            ? (2.2 + 0.9 * lv) * (evoReady ? BAL.promo.evoOwnW : 1)
+            : (WD[id].only ? 2.5 : 1) * nearMul(K, id),
         });
       }
     }
+  // Faz D imza değiştiricileri: imza sv ≥ fromLv, mesaide her biri bir kez; ailenin toplam ağırlığı imza sv artışınınki
+  if (K && o.faz2 && o.only === undefined) {
+    const lv = imzaLv(K, l.w),
+      left = kitBranches(K).filter((b) => !l.kTaken?.[K.imza]?.includes(b) && !l.kmod?.[K.imza]?.includes(b));
+    if (lv >= KITS.mod.fromLv && left.length) {
+      const wg = ((2.2 + 0.9 * Math.min(lv, MAX_LV - 1)) * KITS.mod.w) / left.length;
+      for (const br of left) pool.push({ kind: 'mod', id: K.imza, br, wg });
+    }
+  }
   if (o.only !== 'w') {
     for (const id in PD) {
       if (id in TRADE) continue; // `?faz2` nötr kabuğu PD'ye ekler; takaslılar aşağıda kendi ağırlığıyla
@@ -180,6 +205,9 @@ function basePool(
   }
   return o.banned?.size ? pool.filter((c) => !o.banned!.has(cardKey(c))) : pool;
 }
+/** İmza ailesi kartı: imza silahı (ya da evrimi) ya da imza değiştiricisi */
+const imzaCard = (K: Kit, x: CardOption) =>
+  (x.kind === 'w' || x.kind === 'evo' || x.kind === 'mod') && isImza(K, x.id);
 /** Havuzdan ağırlıklı çekiş (çekilen havuzdan çıkar). */
 function draw(pool: Weighted[], rng: Rng): CardOption {
   let r = rng.next() * pool.reduce((a, b) => a + b.wg, 0),
@@ -269,6 +297,13 @@ export function rollOptions(
   }
   const cap = 3 - (perk ? 1 : 0) - (dept ? 1 : 0);
   while (out.length < cap && pool.length) out.push(draw(pool, rng));
+  // Faz D (Cenk: "kartların yarısı imzayla ilgili"): ekranda en az bir imza ailesi kartı; yoksa son havuz kartı
+  // kalan aileden ağırlıklı biriyle değişir (aile yoksa dokunulmaz)
+  const K = l.kit;
+  if (K && out.length > fixed && !out.some((x) => imzaCard(K, x))) {
+    const fam = pool.filter((x) => imzaCard(K, x));
+    if (fam.length) out[out.length - 1] = draw(fam, rng);
+  }
   // sabit departman kartı ve karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)
   if (dept) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, dept);
   if (perk) out.splice(fixed + Math.floor(rng.next() * (out.length - fixed + 1)), 0, perk);
@@ -282,11 +317,12 @@ export function rollOptions(
  * `l` seçim uygulanmış loadout.
  */
 export function remainingAfter(opts: readonly CardOption[], o: CardOption, l: Loadout): CardOption[] {
-  const full = Object.keys(l.w).length >= (l.maxW ?? MAX_WEAPONS);
+  const full = Object.keys(l.w).length >= (l.maxW ?? maxWeapons());
   const k = cardKey(o);
   return opts.filter((x) => {
     if (cardKey(x) === k) return false;
-    if (o.kind === 'mod' && x.kind === 'mod' && x.id === o.id) return false;
+    // Tadil'de öbür dal düşer; imza değiştiricileri birlikte alınabilir (Faz D)
+    if (o.kind === 'mod' && x.kind === 'mod' && x.id === o.id && !isImza(l.kit, o.id)) return false;
     if (x.kind === 'evo' && (o.kind === 'evo' || !l.w[x.from])) return false;
     if (x.kind === 'w' && (l.w[x.id] ?? 0) !== x.lv) return false; // evrimleşen ya da seviyesi değişen silah
     if (x.kind === 'w' && !x.lv && full) return false;
@@ -352,7 +388,14 @@ export function applyChoice(l: Loadout, o: CardOption): { evo?: (typeof EVOS)[nu
   if (o.kind === 'w') l.w[o.id] = (l.w[o.id] ?? 0) + 1;
   else if (o.kind === 'p') l.pas[o.id] = (l.pas[o.id] ?? 0) + 1;
   else if (o.kind === 'perk') (l.perks ??= {})[o.id] = (l.perks[o.id] ?? 0) + 1;
-  else if (o.kind === 'mod')
+  else if (o.kind === 'mod' && isImza(l.kit, o.id)) {
+    // Faz D imza değiştirici: yürürlüğe girer (en çok `mod.max`; fazlası en eskiyi çıkarır, sahne önce sorar)
+    const act = ((l.kmod ??= {})[o.id] ??= []),
+      tk = ((l.kTaken ??= {})[o.id] ??= []);
+    if (!act.includes(o.br)) act.push(o.br);
+    while (act.length > KITS.mod.max) act.shift();
+    if (!tk.includes(o.br)) tk.push(o.br);
+  } else if (o.kind === 'mod')
     (l.mod ??= {})[o.id] = o.br; // R10: dal seviye harcamaz, evrime taşınır
   else if (o.kind === 'dept') (l.dept ??= {})[o.id] = 1; // R9: tek seviye
   return {};

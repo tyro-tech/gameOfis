@@ -43,6 +43,10 @@ export interface Shot {
   hop?: { R: number; dmg: number };
   /** kavisli atışın çıkış x'i (sıçrayan bardak: oyuncudan değil ilk inişten uçar) */
   sx?: number;
+  /** Faz D Latte m3: kavis yok, düz mermi (sprite latte) */
+  line?: boolean;
+  /** Faz D Kartvizit m4: isabette `conv` sn taraf değiştirme */
+  conv?: number;
 }
 export interface Beam {
   a: number;
@@ -82,12 +86,21 @@ export interface Puddle {
   /** Faz 2 Buzlu Zemin (Latte Tadil A): oranlı yavaşlatma (sabit ×0,55 yerine), buz rengi */
   slow?: number;
   ice?: boolean;
+  /** Faz D Faks m3 (Arşiv Taşması): kâğıt yığını rengi */
+  paper?: boolean;
+  /** Faz D Legacy m3 (Her Şey Bağlı): izdeki başka her düşman başına tik hasarı +oran (en çok `linkCap`) */
+  link?: number;
+  linkCap?: number;
+  /** Faz D Legacy m4 (Şimdilik Çalışıyor): `fuse` sn tik yok, sonra × `fuseMul` patlar ve söner */
+  fuse?: number;
+  fuseMul?: number;
   /** spagetti çizimi: göreli piksel noktaları (bir kez üretilir) */
   dots: [number, number, number][];
 }
 export function addPuddle(
   s: GameScene,
-  q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg' | 'w' | 'slow' | 'ice'>,
+  q: Pick<Puddle, 'x' | 'y' | 'R' | 'life' | 'dmg' | 'w' | 'slow' | 'ice'> &
+    Partial<Pick<Puddle, 'paper' | 'link' | 'linkCap' | 'fuse' | 'fuseMul'>>,
 ) {
   const dots: [number, number, number][] = [];
   for (let k = 0; k < 7; k++) {
@@ -99,7 +112,17 @@ export function addPuddle(
       dots.push([
         Math.round(x),
         Math.round(y),
-        q.ice ? (k % 3 ? 0xcfeeff : 0x8fd3f4) : k % 3 ? 0xe9c46a : 0xc98f2a,
+        q.ice
+          ? k % 3
+            ? 0xcfeeff
+            : 0x8fd3f4
+          : q.paper
+            ? k % 3
+              ? 0xf4f0e6
+              : 0xc9c1b0
+            : k % 3
+              ? 0xe9c46a
+              : 0xc98f2a,
       ]);
     }
   }
@@ -109,16 +132,56 @@ export function addPuddle(
 export function updatePuddles(s: GameScene, dt: number) {
   for (const c of s.puddles) {
     c.t += dt;
+    if (c.fuse) {
+      // Legacy m4: iz susar, `fuse` sn sonra patlar (bir kez) ve söner
+      if (c.t >= c.fuse) {
+        const R = c.R * 1.3,
+          dmg = c.dmg * (c.fuseMul ?? 1);
+        s.query(c.x, c.y - 4, R, (e) => s.hit(e, dmg, e.x - c.x, e.y - c.y, c.w ?? 'legacy'));
+        s.addFx({ k: 'ring', x: c.x, y: c.y - 4, R, T: 0.3, c: 0xe9c46a });
+        c.t = c.life;
+      }
+      continue;
+    }
     c.tick -= dt;
     if (c.tick > 0) continue;
     c.tick = 0.4;
+    // Legacy m3: izdeki düşman sayısı kadar paylaşılan hasar
+    let n = 0;
+    if (c.link) s.query(c.x, c.y - 4, c.R, () => n++);
+    const mul = c.link ? 1 + c.link * Math.min(c.linkCap ?? 4, Math.max(0, n - 1)) : 1;
     s.query(c.x, c.y - 4, c.R, (e) => {
-      s.hit(e, c.dmg, 0, 0, c.w ?? 'legacy', true);
+      if (c.dmg > 0) s.hit(e, c.dmg * mul, 0, 0, c.w ?? 'legacy', true);
       if (c.slow) slowBy(e, c.slow, 0.5);
       else e.slow = Math.max(e.slow || 0, 0.5);
     });
   }
   s.puddles = s.puddles.filter((c) => c.t < c.life);
+}
+
+/**
+ * Faz D Kartvizit m4 (Bağlantı Kuruldu): vurulan sıradan düşman `sec` sn taraf değiştirir (silah işlemez, dokunmaz;
+ * Nuri'nin ulti tarafı gibi). Boss, segment ve hat düşmanı hariç. Süre dolunca `convTick` geri çevirir.
+ */
+const CONV = new WeakMap<GameScene, { e: Enemy; until: number }[]>();
+export function convert(s: GameScene, e: Enemy, sec: number) {
+  if (e.dead || e.ally || e.boss || e.seg || e.line || !(sec > 0)) return;
+  e.ally = true;
+  e.allyTo = null;
+  const list = CONV.get(s) ?? [];
+  list.push({ e, until: s.rt + sec });
+  CONV.set(s, list);
+}
+export function convTick(s: GameScene) {
+  const list = CONV.get(s);
+  if (!list?.length) return;
+  const keep = list.filter((c) => {
+    if (c.e.dead) return false;
+    if (s.rt < c.until) return true;
+    c.e.ally = false;
+    return false;
+  });
+  CONV.set(s, keep);
 }
 
 export function addShot(s: GameScene, shot: Omit<Shot, 'spr'>): Shot {
@@ -136,7 +199,7 @@ export function addPost(s: GameScene, q: Post) {
 export function updateShots(s: GameScene, dt: number) {
   const p = s.p;
   for (const sh of s.shots) {
-    if (sh.k === 'latte') {
+    if (sh.k === 'latte' && !sh.line) {
       sh.t! += dt;
       if (sh.t! >= sh.T!) {
         sh.dead = true;
@@ -215,6 +278,7 @@ export function updateShots(s: GameScene, dt: number) {
       if (sh.dead || sh.hit!.has(e)) return;
       sh.hit!.add(e);
       s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
+      if (sh.conv) convert(s, e, sh.conv);
       if (--sh.pierce! <= 0) sh.dead = true;
       else if (sh.bounce) bounceShot(s, sh, e);
     });

@@ -949,10 +949,47 @@ try {
       tp.closed = !G.choosing;
       tp.left = G.pendingLv; // tavanı aşan terfi kuyrukta kalır
       r.toplu = tp;
+      // Faz D2 karakter kiti: imza değiştiricileri (en çok 2, üçüncüde "hangisi çıksın"), stat basamağı
+      G.pendingLv = 0;
+      G.w = { latte: 3, atas: 1 };
+      const kd = { kit: G.kit?.imza ?? null };
+      for (const br of ['c', 'a']) {
+        G.choosing = true;
+        G.pendingLv = 1;
+        G.pickN = G.pickI = 1;
+        G.pickPlanQ = ['new'];
+        G.options = [{ kind: 'mod', id: 'latte', br }];
+        G.choose(G.options[0]);
+      }
+      kd.act2 = [...(G.f2.kmod.latte ?? [])];
+      G.choosing = true;
+      G.pendingLv = 1;
+      G.pickN = G.pickI = 1;
+      G.pickPlanQ = ['new'];
+      G.options = [{ kind: 'mod', id: 'latte', br: 'd' }];
+      G.choose(G.options[0]);
+      kd.ask = G.choosing && G.options.every((o) => o.swap) && G.options.length;
+      G.choose(G.options.find((o) => o.br === 'c'));
+      kd.act3 = [...(G.f2.kmod.latte ?? [])];
+      kd.closed = !G.choosing;
+      const s0 = G.p.spd;
+      G.p.level += 5;
+      G.recompute();
+      kd.spd = +(G.p.spd / s0).toFixed(3);
+      r.kit = kd;
       return r;
     });
     console.log('faz2', JSON.stringify(f2));
     ok(f2.on, 'Faz 2 açık (faz2.json approved: true)');
+    ok(
+      f2.kit.kit === 'latte' &&
+        f2.kit.act2.join() === 'c,a' &&
+        f2.kit.ask === 2 &&
+        f2.kit.act3.join() === 'a,d' &&
+        f2.kit.closed &&
+        f2.kit.spd > 1.04,
+      `Faz D kit: imza değiştirici en çok 2, üçüncüde yer değiştirme sorusu, stat basamağı (${JSON.stringify(f2.kit)})`,
+    );
     ok(
       f2.toplu.n === 3 &&
         f2.toplu.tag === 'TOPLU TERFİ ×3' &&
