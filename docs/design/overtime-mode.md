@@ -2,7 +2,7 @@
 title: Fazla Mesai — ayrı mod (saat = horde + boss)
 owner: game-designer
 status: draft
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Fazla Mesai
@@ -22,7 +22,7 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 
 | Saat | Saat dilimi | Horde | Kapanış boss'u |
 | --- | --- | --- | --- |
-| 1 | 18:00–19:00 | iş yükü Q1 | Urfalı Hayro Şef (`kuyruk`) |
+| 1 | 18:00–19:00 | iş yükü Q1 | Hayro Şef (`kuyruk`) |
 | 2 | 19:00–20:00 | Q1 × 1,25 | Performans Müdürü (`can`) |
 | 3 | 20:00–21:00 | Q1 × 1,50 | AI Ajan Bedo (`bedo`) |
 | 4 | 21:00–22:00 | Q1 × 1,75 | Genel Müdür (`gm`) |

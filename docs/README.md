@@ -2,7 +2,7 @@
 title: Belge dizini
 owner: producer
 status: living
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # OF!İŞ belgeleri
@@ -20,7 +20,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [faz2-systems.md](design/faz2-systems.md) | Faz 2 sistemleri R8–R13: takaslı pasif, departman bonusu, Tadil, Özlük v1, Öğle Arası, boss maddesi (sayılar) | game-designer | draft |
 | [faz3-systems.md](design/faz3-systems.md) | Faz 3 sistemleri R16–R23: Yıllık Hedefler, Özlük v2, Tadil kalan 7, Sözleşme, Performans Notu, Günün Vakası, ışıklar, VT323; evrim oranı kolları | game-designer | draft |
 | [office-bugs.md](design/office-bugs.md) | Ofis böcekleri: 5 insansı yaratık, fitne mekaniği, doğuş günleri, replik tetikleri, metin anahtarları | game-designer | draft |
-| [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
+| [boss-hayro.md](design/boss-hayro.md) | Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
 | [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
 | [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |

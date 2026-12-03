@@ -1,11 +1,11 @@
 ---
-title: Urfalı Hayro Şef — sprite ve büst notu
+title: Hayro Şef — sprite ve büst notu
 owner: artist
 status: draft
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
-# Urfalı Hayro Şef (boss id `kuyruk`)
+# Hayro Şef (boss id `kuyruk`)
 
 Tasarım: `docs/design/boss-hayro.md`. Önizleme (×4): `docs/art/hayro-preview.png` (üst: yürüme, orta: kepçe, alt satır: `kseg`, en alt: büst).
 
