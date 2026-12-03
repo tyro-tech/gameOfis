@@ -2,6 +2,7 @@ import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { DOSSIER, OPENING, PERSONA } from '../data';
 import { ORDER } from './unlocks';
+import { OP_FIG_H } from '../art/opening';
 import {
   AUTO_ADVANCE,
   CARD_ZONE,
@@ -12,6 +13,8 @@ import {
   cardZoneTop,
   continueLabel,
   coverFit,
+  CARD_ZONE_WIDE,
+  BROCHURE_ROOM,
   dragProgress,
   idleAction,
   maskLine,
@@ -107,13 +110,29 @@ describe('açılış akışı (kapak)', () => {
       // W, H, DPR, alt pay, beklenen k
       [402, 874, 3, 64, 9],
       [375, 667, 2, 30, 4],
-      [1280, 800, 1, 30, 3],
     ];
     for (const [W, H, dpr, bottom, want] of cases) {
       const { k, L } = coverFit(W, H, dpr, bottom);
       expect(k, `${W}×${H}`).toBe(want);
       expect(Number.isInteger(k)).toBe(true);
       expect(((L.h - cardZoneTop(L)) * k) / dpr).toBeGreaterThanOrEqual(CARD_ZONE);
+    }
+  });
+  it('kapak yatay ekranda (FB4) yakın: figür ekranın en az %35 boyu, kart bölgesi ve broşür payı sığar', () => {
+    const cases: [number, number, number, number][] = [
+      // mantıksal W, H, uiK (DPR × s), beklenen k (eskiden 1080p k 2: figür %23)
+      [960, 540, 2, 4], // 1080p, Windows %125/%150, 4K (×2)
+      [1280, 720, 2, 6], // 1440p
+      [960, 600, 3, 7], // MacBook Retina 1440×900
+      [1366, 768, 1, 3],
+      [1280, 720, 1, 3],
+    ];
+    for (const [W, H, dpr, want] of cases) {
+      const { k, L } = coverFit(W, H, dpr, 30);
+      expect(k, `${W}×${H}@${dpr}`).toBe(want);
+      expect(((L.h - cardZoneTop(L)) * k) / dpr, `${W}×${H}`).toBeGreaterThanOrEqual(CARD_ZONE_WIDE);
+      expect((L.logo.y * k) / dpr, `${W}×${H} broşür payı`).toBeGreaterThanOrEqual(BROCHURE_ROOM);
+      expect((OP_FIG_H * k) / dpr / H, `${W}×${H} figür`).toBeGreaterThanOrEqual(0.35);
     }
   });
   it('ekip onaylı metinler yerinde: her personaya dosya satırı, satırlar kısa', () => {

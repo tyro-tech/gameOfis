@@ -201,12 +201,27 @@ const BAYER = [
 /** 2×2 Bayer eşiği (0..1) */
 export const bayer = (x: number, y: number) => (BAYER[y & 1][x & 1] + 0.5) / 4;
 
-export function openingLayout(width: number, height: number): OpeningLayout {
+/** Ayakların en üst konumu: figür + logo sahneye sığar. */
+export const OP_FEET_MIN = OP_FIG_H - 1 + 42;
+/**
+ * `feetMax`/`feetMin` (yatay ekran, FB4): ayaklar bu aralıkta; sahne yakın ölçekte (büyük k) kart bölgesine yer
+ * kalsın diye kompozisyon yukarı alınır (altta çim uzar), logonun üstünde broşür payı kalır. Verilmezse telefon
+ * kompozisyonu aynen.
+ */
+export function openingLayout(
+  width: number,
+  height: number,
+  feetMax = Infinity,
+  feetMin = OP_FEET_MIN,
+): OpeningLayout {
   const w = Math.max(OP_MIN_W, Math.round(width)),
     h = Math.max(OP_MIN_H, Math.round(height)),
     c = w >> 1;
   // ayaklar: kart bölgesi altta kalsın (eski ufuk + 60), figür + logo üstte sığsın
-  const feetY = Math.max(OP_FIG_H - 1 + 42, Math.max(100, Math.min(h - 118, Math.round(h * 0.57))) + 60);
+  const feetY = Math.max(
+    feetMin,
+    Math.min(feetMax, Math.max(100, Math.min(h - 118, Math.round(h * 0.57))) + 60),
+  );
   // park derin: arkalık ufkun (kaldırım + çit) altında kalır, dükkânların vitrini ve kapısı bankın üstünden görünür
   const gy = feetY - 84;
   const ty = Math.max(6, gy - 172);
