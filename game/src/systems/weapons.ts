@@ -64,6 +64,8 @@ export const inkMul = (e: { ink?: number; inkT?: number }, rt: number) =>
 /** Faks Tadil B (Hat Meşgul): sırada bekleyen halkalar (sahne başına). */
 /** Çay Tadil A (Demlik): sonraki dalganın anı, `s.rt` (sahne başına; tohumlu run'da run başından bağımsız değil, rt ile sıfırlanır). */
 const PULSE = new WeakMap<GameScene, number>();
+/** Tepsi Turu yörünge açısı (sahne başına; Post-it'in `orbitA`'sından ayrı). */
+const TRAY_A = new WeakMap<GameScene, number>();
 const RINGS = new WeakMap<
   GameScene,
   { t: number; id: string; R: number; dmg: number; push: number; stun: number }[]
@@ -352,6 +354,43 @@ export const WEAPONS: Record<string, WeaponFn> = {
           s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, 'postit');
         }
       });
+    }
+  },
+
+  // Murat Bey'in Tepsi Turu (→ ÇAY OCAĞI; FK2): Post-it yörüngesinin varyantı, bardaklar çevresinde döner; değen
+  // `push` px savrulur (boss ve kuyruk halkası hariç), aynı düşmana en sık 0,4 sn'de bir. Evrim `rings` halka
+  // (ikincisi `ringR` kat dışarıda, ters yönde). Açı kendi sayacında (Post-it'le birlikte alınırsa hızı karışmaz).
+  tepsitur(s, id, i, dt) {
+    const W = WD[id],
+      p = s.p,
+      a0 = (TRAY_A.get(s) ?? 0) + num(W.sp, i) * dt;
+    TRAY_A.set(s, a0);
+    const n = num(W.n, i),
+      push = num(W.push, i),
+      rings = Math.max(1, num(W.rings, 0)),
+      dmg = num(W.dmg, i),
+      f = (W.spr as string) || 'cay_0';
+    for (let ring = 0; ring < rings; ring++) {
+      const R = num(W.r, i) * p.areaMul * (ring ? num(W.ringR, 0) || 1.6 : 1),
+        dir = ring % 2 ? -1 : 1;
+      for (let k = 0; k < n; k++) {
+        const a = dir * a0 + (k * TAU) / n + ring * (Math.PI / n),
+          x = p.x + Math.cos(a) * R,
+          y = p.y - 10 + Math.sin(a) * R * 0.8;
+        s.orbit.push({ x, y, f });
+        s.query(x, y, 6 * p.areaMul, (e) => {
+          if (e.dead || (e.pt ?? 0) > s.rt) return;
+          e.pt = s.rt + 0.4;
+          s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
+          if (push && !e.boss && !e.seg && !e.dead) {
+            const dx = e.x - p.x,
+              dy = e.y - p.y,
+              L = Math.hypot(dx, dy) || 1;
+            e.x += (dx / L) * push;
+            e.y += (dy / L) * push;
+          }
+        });
+      }
     }
   },
 

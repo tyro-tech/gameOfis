@@ -94,5 +94,11 @@
     "p": "espresso",
     "to": "buket",
     "txt": "Bir gül yetmedi. Buket geldi; herkes büyülendi."
+  },
+  {
+    "w": "tepsitur",
+    "p": "ayakkabi",
+    "to": "cayocagi",
+    "txt": "İki tepsi, çift tur. Ocak artık sahada; kimse çaysız kalmaz."
   }
 ]

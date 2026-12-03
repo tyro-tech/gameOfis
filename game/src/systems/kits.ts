@@ -23,6 +23,8 @@ export interface Kit {
   imza: string;
   yakin: string[];
   yasak: string[];
+  /** yasak pasifler (Murat Bey: kendi adını taşıyan "Murat Bey'in Tepsisi" gelmez; FK2) */
+  yasakP?: string[];
   /** imza değiştirici dalları (a = m1 … d = m4) */
   mods: Branch[];
   stat?: KitStat;

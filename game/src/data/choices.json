@@ -195,7 +195,7 @@
     }
   },
   "v2": {
-    "_": "Faz E etkili seçimler (docs/design/choices-v2.md; metin docs/production/approvals/2026-12-03-faz-e-choices.md, CEO onaylı 2026-12-03). approved:false → oyun eski (T10) kurallarıyla. fx: o günün kuralı (sayılar Bedo §2), rel: kalıcı ilişki ±1 (gün sonunda işlenir), gifts: eşik hediyeleri (§3; murat10 Cenk kararına kadar kapalı).",
+    "_": "Faz E etkili seçimler (docs/design/choices-v2.md; metin docs/production/approvals/2026-12-03-faz-e-choices.md, CEO onaylı 2026-12-03). approved:false → oyun eski (T10) kurallarıyla. fx: o günün kuralı (sayılar Bedo §2), rel: kalıcı ilişki ±1 (gün sonunda işlenir), gifts: eşik hediyeleri (§3; murat10 = Murat Bey oynanabilir, Cenk 2026-12-03, fx.unlock).",
     "approved": true,
     "answerMs": 5000,
     "days": {
@@ -518,8 +518,11 @@
       "murat10": {
         "axis": "murat",
         "at": 10,
-        "off": true,
-        "fx": {}
+        "name": "Murat Bey Sahada",
+        "desc": "Murat Bey karakter seçiminde açıldı.",
+        "toast": "Bir gün de çayı sen getir {HITAP}.",
+        "by": "Murat Bey",
+        "fx": { "unlock": "murat" }
       },
       "murat-3": {
         "axis": "murat",
@@ -649,6 +652,11 @@
       "gm": "Bu ailede böyle sorular sorulmaz."
     },
     "timeout": "Cevap vermedin.",
+    "_unlock": "gizli persona açılış bandı (Title töreni) ve Murat oynanırken 10:30 çay ziyaretinin yerine sistem satırı (approvals/2026-12-03-murat-unlock.md, CEO onaylı)",
+    "unlock": {
+      "murat": { "title": "GİZLİ PERSONA AÇILDI", "line": "Murat Bey: çay ocağından sahaya." }
+    },
+    "selfTea": "Ocak bugün boş. Çay kendinden.",
     "icon": {
       "angry": "ÖFKELİ",
       "weak": "ZAAF"

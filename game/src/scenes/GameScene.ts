@@ -23,11 +23,13 @@ import {
   careerTitle,
   MORN,
   ULTI,
+  CHOICES,
   type CutPanel,
   type DayEvent,
   type PersonaId,
 } from '../data';
 import { Save } from '../systems/save';
+import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
@@ -693,7 +695,8 @@ export class GameScene extends Phaser.Scene {
   ride: string | null = null;
   private rideAfter: CutPanel[] = [];
   tut: TutState | null = null;
-  orbit: { x: number; y: number }[] = [];
+  /** yörünge silahlarının o adımdaki noktaları (`f`: atlas karesi; yoksa post-it) */
+  orbit: { x: number; y: number; f?: string }[] = [];
   orbitA = 0;
   fx: Fx[] = [];
   /** ölüm piksel dağılması (kozmetik, systems/shatter.ts) */
@@ -935,7 +938,7 @@ export class GameScene extends Phaser.Scene {
       npcs: [],
       muratVisits: 0,
       muratCue: null,
-      mod: Save.data.next,
+      mod: selfMod(this.persona, Save.data.next), // Murat Bey: "Murat döndü / küs" etkisi kendisine işlemez
       morn: this.tut ? null : (Save.data.morn ?? null),
       mood: null,
       scale_: pace(this.quick).scale,
@@ -1017,7 +1020,8 @@ export class GameScene extends Phaser.Scene {
         this.tutorial ? [] : shiftBosses(scaleEvents(EVENTS, this.dfx.ew), this.dfx.boss),
       );
       this.bmod = plan.mods;
-      this.timeline = new EventTimeline(plan.events);
+      // Murat Bey oynanırken 10:30 çay ziyareti yerine onaylı sistem satırı (systems/self-murat.ts)
+      this.timeline = new EventTimeline(selfMuratEvents(plan.events, this.persona, CHOICES.v2?.selfTea));
     }
     this.loop.reset();
     this.p = {
@@ -1506,7 +1510,7 @@ export class GameScene extends Phaser.Scene {
     if (list && this.cutsOn()) {
       // Murat Bey önce görünür, sonra sahne (B4): yola çıkar, ekrana girince (cueMurat) sahne açılır; gelmiyorsa
       // (Lafı kes'ten sonraki ziyaret) sahne eskisi gibi hemen
-      if (ev.do === 'murat') {
+      if (ev.do === 'murat' && !isSelfMurat(this.persona)) {
         const n = spawnMurat(this);
         if (n) {
           n.cue = true;
@@ -1587,7 +1591,7 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       case 'murat':
-        if (!spawned) spawnMurat(this);
+        if (!spawned && !isSelfMurat(this.persona)) spawnMurat(this);
         break;
       case 'boss':
         {
@@ -2579,7 +2583,11 @@ export class GameScene extends Phaser.Scene {
     this.orbitSpr.forEach((s, i) => {
       const o = this.orbit[i];
       s.setVisible(!!o);
-      if (o) s.setPosition(Math.round(o.x), Math.round(o.y + 4));
+      if (o) {
+        const f = o.f ?? 'postit_0';
+        if (s.frame.name !== f) s.setFrame(f);
+        s.setPosition(Math.round(o.x), Math.round(o.y + 4));
+      }
     });
     // oyuncu
     const P = PERSONA[this.persona];

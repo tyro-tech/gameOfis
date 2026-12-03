@@ -133,7 +133,7 @@ export function nextGoal(sv: SaveData, run: RunEnd, board?: GoalCtx | null): Goa
   let best: { id: (typeof ORDER)[number]; r: number } | null = null;
   for (const id of ORDER) {
     const u = UNLOCK[id];
-    if (!u || isUnlocked(id, sv)) continue;
+    if (!u || u.hidden || isUnlocked(id, sv)) continue; // gizli persona hedef olarak gösterilmez (FK2)
     const r = Math.min(u.have(sv), u.need) / u.need;
     if (!best || r > best.r) best = { id, r };
   }
