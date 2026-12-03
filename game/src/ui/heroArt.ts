@@ -504,75 +504,77 @@ function pinar(o: PinarOpt = {}) {
   if (look === 'headphones') headphones(p);
   else if (look === 'screen') phoneScreen(p);
   else phoneAtEar(p);
-  // ice latte (sol el, önde): şeffaf plastik bardak, kapak, yeşil pipet, espresso / buz / süt.
-  // İçerken bardak ağız hizasına kalkar (dx, dy), pipet dudağa uzanır; kahve seviyesi üstten azalır.
-  const dx = o.sip ? 6 : 0,
-    dy = o.sip ? -10 : 0,
+  // ice latte (Cenk 2026-12-03, rev 6: "oran orantı"): oranlar kapaktan ölçüldü (icon-1024, baş = kulaklık bandı
+  // tepesi–çene, H ≈ 35 px): kapak tepesi y 47 (1,15H), bardak 47–65 (0,53H), kapak 15 px (0,43H), gövde 13 px,
+  // el x 4–12, başparmak y 51, dört parmak 1 px kalın + 1 px ara (y 53–60), parmak boyu ≈ 6 px. Kavrayış: el soldan sarar, parmaklar
+  // önde, başparmak üstte, uçta pembe oje. İçerken (sip) bardak ağız hizasına kalkar, pipet dudağa uzanır;
+  // kahve seviyesi (level) üstten azalır.
+  const dx = o.sip ? 8 : 0,
+    dy = o.sip ? -7 : 0,
     lv = Math.max(0, Math.min(1, o.level ?? 1));
-  const straw = p.region(['#2e8a55', '#3fbf74', '#5be08f', '#9af0bd'], { flat: true });
-  if (o.sip) {
-    p.poly(straw, [
-      [18, 41],
-      [19, 39],
-      [29, 38],
-      [29, 40],
-    ]);
-  } else {
-    p.poly(straw, [
-      [12, 50],
-      [14, 50],
-      [10, 39],
-      [8, 39],
-    ]);
-    p.rect(straw, 5, 38, 4, 2);
+  const P = (x: number, y: number): [number, number] => [x + dx, y + dy];
+  // pipet: bardağın içinden yukarı, sonra sola kırılır (kapak: yeşil-pembe çizgili)
+  const strawPx: [number, number][] = [];
+  if (o.sip)
+    for (let i = 0; i <= 9; i++)
+      strawPx.push([20 + i, 40 - Math.round(i * 0.25)], [20 + i, 41 - Math.round(i * 0.25)]);
+  else {
+    for (let y = 42; y <= 46; y++) strawPx.push([10, y], [11, y]);
+    for (let i = 1; i <= 3; i++) strawPx.push([10 - i, 42 - i], [11 - i, 42 - i]); // 45° yukarı-sola
   }
-  const cup = p.region(PLASTIC);
-  p.poly(cup, [
-    [7 + dx, 52 + dy],
-    [21 + dx, 52 + dy],
-    [20 + dx, 71 + dy],
-    [8 + dx, 71 + dy],
-  ]);
+  const straw = p.region(['#2e8a55', '#3fbf74', '#5be08f', '#9af0bd'], { flat: true });
+  const strawDot = (x: number, y: number, i: number) =>
+    p.dot(x, y, (i >> 1) % 3 === 1 ? '#ff8fb1' : '#3fbf74');
+  if (!o.sip) strawPx.forEach(([x, y]) => p.rect(straw, x, y, 1, 1));
+  if (!o.sip) strawPx.forEach(([x, y], i) => (i >> 1) % 3 === 1 && p.dot(x, y, '#ff8fb1'));
+  // bardak: hafif daralan şeffaf plastik
+  const cup = p.region(PLASTIC, { flat: true });
+  p.poly(cup, [P(6, 49), P(19, 49), P(18.6, 66), P(7.4, 66)]);
   const lid = p.region(['#9aa7b4', '#d6dde5', '#f4f8ff', '#ffffff']);
-  p.ellipse(lid, 14 + dx, 51 + dy, 8, 2.5);
-  const empty = 54 + Math.round((1 - lv) * 16); // bu satırın üstü boş (içildi)
-  for (let y = 54; y < 70; y++)
-    for (let x = 9; x < 19; x++) {
-      if (y < empty) continue;
-      const c = y < 58 ? '#7e4a2a' : y < 62 ? '#b8835a' : '#f1e6d0';
+  p.rect(lid, 5 + dx, 47 + dy, 15, 2);
+  if (o.sip) strawPx.forEach(([x, y], i) => strawDot(x, y, i)); // pipet kapağın önünden dudağa
+  // içerik: espresso (buzlu) / karamel geçiş / süt; seviye üstten azalır
+  const empty = 50 + Math.round((1 - lv) * 15);
+  for (let y = 50; y < 66; y++)
+    for (let x = 8; x < 18; x++) {
+      if (y < empty || (y === 65 && (x === 8 || x === 17))) continue;
+      const c = y < 55 ? '#5e3420' : y < 56 ? '#7e4a2a' : y < 59 ? '#b8835a' : '#efe1c8';
       p.dot(x + dx, y + dy, c);
     }
-  const ice: [number, number][] = [
-    [11, 59],
-    [12, 59],
-    [11, 60],
-    [12, 60],
-    [16, 61],
-    [17, 61],
-    [16, 62],
-    [17, 62],
-    [13, 64],
-    [14, 64],
-  ];
-  p.dots(
-    '#e6f6ff',
-    ice.filter(([, y]) => y >= empty).map(([x, y]) => [x + dx, y + dy]),
-  ); // buz
-  p.dots(
-    '#ffffff',
-    [
-      [8, 54],
-      [8, 55],
-      [8, 56],
-      [8, 57],
-    ].map(([x, y]) => [x + dx, y + dy] as [number, number]),
-  ); // plastik parıltısı (sol üst)
-  const lhand = p.region(SKIN_P);
-  p.ellipse(lhand, 21 + dx, 62 + dy, 3.5, 4);
-  p.dots(NAIL, [
-    [18 + dx, 61 + dy],
-    [18 + dx, 63 + dy],
-  ]); // pembe oje: bardağı saran parmak uçları
+  for (const [ix, iy] of [
+    [12, 50],
+    [15, 51],
+  ] as const)
+    if (iy >= empty)
+      p.dot(ix + dx, iy + dy, '#f4fbff')
+        .dot(ix + 1 + dx, iy + dy, '#dff1fb')
+        .dot(ix + dx, iy + 1 + dy, '#dff1fb')
+        .dot(ix + 1 + dx, iy + 1 + dy, '#a9c6d8'); // buz küpleri
+  for (let y = 50; y < 65; y++) p.dot(7 + dx, y + dy, '#ffffff'); // plastik parıltısı (sol)
+  for (let y = 50; y < 65; y++) p.dot(18 + dx, y + dy, '#9bb6cc'); // sağ kenar gölgesi
+  for (let x = 6; x < 19; x++) p.dot(x + dx, 49 + dy, '#b5c6d6'); // kapak alt gölgesi
+  // bilek + kol: elin altından aşağı, ince
+  const sleeve = p.region(SHIRT_B);
+  p.poly(sleeve, [P(4, 63), P(9, 63), P(10, 72 - dy), P(4, 72 - dy)]);
+  // el: avuç bardağın solunda, parmaklar önde (ton elle; bölge yumuşak, bardakla sınırda koyulaşmaz)
+  const hand = p.region(SKIN_P, { flat: true, soft: true });
+  const tips = [11, 12, 12, 11]; // parmak uçları (x), üstten alta: hafif kavis
+  p.poly(hand, [P(5, 51), P(7, 50), P(8, 52), P(8, 61), P(9, 63), P(5, 63), P(4, 59), P(4, 53)]); // avuç + bilek
+  tips.forEach((tx, i) => p.rect(hand, 7 + dx, 53 + i * 2 + dy, tx - 6, 1));
+  p.rect(hand, 6 + dx, 51 + dy, 4, 1); // başparmak: üstte
+  for (let y = 53; y < 63; y++) p.dot(4 + dx, y + dy, SKIN_P[3]); // elin sol kenarı ışıkta
+  for (let y = 52; y < 63; y++) p.dot(7 + dx, y + dy, SKIN_P[1]); // avuç-parmak eklem gölgesi
+  const SEP = '#5a2f22';
+  p.line(SEP, 7 + dx, 52 + dy, 10 + dx, 52 + dy); // başparmak ile işaret parmağı arası
+  tips.forEach((tx, i) => {
+    const y = 53 + i * 2 + dy,
+      x = tx + dx;
+    p.line(SKIN_P[2], 8 + dx, y, x - 1, y);
+    p.dot(8 + dx, y, SKIN_P[3]); // boğum ışığı
+    p.dot(x, y, NAIL).dot(x + 1, y, INK); // pembe oje + uç çizgisi
+    p.line(i === 3 ? INK : SEP, 7 + dx, y + 1, x, y + 1); // parmak arası (en altta dış çizgi)
+  });
+  p.dot(10 + dx, 51 + dy, NAIL).dot(11 + dx, 51 + dy, INK);
   return { pix: p, glint };
 }
 

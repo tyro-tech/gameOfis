@@ -25,7 +25,7 @@ const bundle = async (entry) =>
   ).outputFiles[0].text;
 const b64 = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
 const browser = await chromium.launch({ args: ['--mute-audio'] });
-const page = await browser.newPage({ viewport: { width: 1500, height: 560 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: 2300, height: 560 }, deviceScaleFactor: 1 });
 const bust = async (entry) => {
   await page.setContent('<body></body>');
   await page.addScriptTag({ content: await bundle(entry) });
@@ -45,7 +45,9 @@ img{image-rendering:pixelated;position:absolute} figcaption{margin-top:10px}
 ${cell(b64(join(HERE, '../2026-12-03-painted-icon/icon-1024.png')), 'boyalı ikon (hedef)', 'width:680px;left:-178px;top:-90px;image-rendering:auto')}
 ${cell(b64(join(HERE, 'pinar-face-x8.png')), 'park yüzü (×8, kaynak)', 'width:384px;left:-22px;top:38px')}
 ${cell(now, 'yeni büst (×6, park yüzünden)', 'width:384px;left:-22px;top:20px')}
-${old ? cell(old, 'eski büst (main)', 'width:384px;left:-22px;top:20px') : ''}`);
+${old ? cell(old, 'eski büst (önceki)', 'width:384px;left:-22px;top:20px') : ''}
+${cell(b64(join(HERE, '../2026-12-03-painted-icon/icon-1024.png')), 'kapak: latte kavrayışı', 'width:1100px;left:-130px;top:-640px;image-rendering:auto')}
+${cell(now, 'yeni büst: latte kavrayışı (×10)', 'width:640px;left:-10px;top:-262px')}`);
 await page.waitForTimeout(200);
 const w = await page.evaluate(() => document.body.scrollWidth);
 await page.setViewportSize({ width: Math.max(800, w), height: 540 });
