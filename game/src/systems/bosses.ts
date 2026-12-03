@@ -7,7 +7,7 @@ import { readTime } from './speech';
 import { pace } from './meta';
 import { bossLeaves } from './balance';
 import type { Enemy, GameScene } from '../scenes/GameScene';
-import { bossKick } from './choices-fx';
+import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
 import { shakeCss } from '../platform/screen';
 
 /**
@@ -56,6 +56,8 @@ export interface Band {
   t: number;
   T: number;
   hit?: boolean;
+  /** Faz E sakin müdür: hasar çarpanı (yoksa 1) */
+  k?: number;
 }
 
 /** GM'nin atılma hazırlığı (sn): yerde kırmızı şeritle uyarır (Cenk: boss saldırıları önceden belli olsun) */
@@ -166,7 +168,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
       g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 90, e.y - 20 + Math.sin(a) * 90);
     }
     // GM (yarı can): halkadan önce büyüyen kırmızı çember
-    if (e.type === 'gm' && e.hp < e.maxhp * 0.5 && (e.ringT ?? 9) < TELL) {
+    if (e.type === 'gm' && (e.rageOn || e.hp < e.maxhp * 0.5) && (e.ringT ?? 9) < TELL) {
       const u = 1 - e.ringT! / TELL;
       g.lineStyle(2, 0xff3b4e, 0.3 + 0.6 * u);
       g.strokeEllipse(e.x, e.y - 12, 20 + 40 * u, 14 + 28 * u);
@@ -219,8 +221,9 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   Haptic.heavy();
   s.speech.quip('boss', 2.6, 1, [type]);
   if (type === 'gm' && s.rule === 'cum') {
-    e.hp *= 1.5;
-    e.maxhp *= 1.5;
+    const k = gmFriMul(s); // ×1,5; Faz E Kıdem hediyesi ×1,25
+    e.hp *= k;
+    e.maxhp *= k;
   }
   if (type === 'kuyruk') {
     const n = s.rule === 'car' ? 24 : 12;
@@ -376,6 +379,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
           s.damagePlayer(H.ladle.dmg, 'kuyruk');
         shakeCss(s.cameras.main, 160, 2);
         Audio.sfx('hit');
+        openWeak(s, e); // Faz E zaafı: kepçe vuruşundan sonra nefes
       }
       return 'wind';
     }
@@ -436,9 +440,11 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
             life: 4,
             dmg: 7,
           });
+        openWeak(s, e); // Faz E zaafı: prompt dizisini bitirince "işleniyor"
       }
     }
-    if (e.hp < e.maxhp * 0.5) {
+    // öfke: yarı can (Faz E Erken Erişim %35; öfkeli seçimde baştan)
+    if (e.rageOn || e.hp < e.maxhp * (e.rageAt ?? 0.5)) {
       e.angry = true;
       ringTip(s, e.shotT!, (e.shotT! -= dt));
       if (e.shotT! <= 0) {
@@ -476,13 +482,14 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
           dmg: 9,
         });
       }
+      openWeak(s, e); // Faz E zaafı: not yelpazesini attıktan sonra kalemini arar
     }
     e.st! -= dt;
     if (e.st! <= 0) {
       e.st = 6.5;
       const xs = [p.x];
-      if (e.hp < e.maxhp * 0.5) xs.push(p.x + (rng.next() < 0.5 ? -1 : 1) * 58);
-      for (const x of xs) s.bands.push({ x, w: 40, t: 0, T: 1.5 });
+      if (e.rageOn || e.hp < e.maxhp * 0.5) xs.push(p.x + (rng.next() < 0.5 ? -1 : 1) * 58); // öfkeli: baştan iki şerit
+      for (const x of xs) s.bands.push({ x, w: 40, t: 0, T: 1.5, k: e.calm }); // Faz E sakin müdür: bant hasarı
       s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
     }
     return 'walk';
@@ -490,7 +497,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   if (e.type === 'm55') {
     // süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek sn sonra
     // toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
-    if (s.rt - (e.born ?? s.rt) > M55_MAX) {
+    if (s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
       s.banner('SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.');
       s.kill(e, true);
       return 'walk';
@@ -517,8 +524,8 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         s.spawn('yalaka', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 24);
       }
     }
-    // yarı canın altında: 12'li hafta sonu maili halkası (güdümsüz)
-    if (e.hp < e.maxhp * 0.5) {
+    // yarı canın altında (Faz E öfkeli: baştan): 12'li hafta sonu maili halkası (güdümsüz)
+    if (e.rageOn || e.hp < e.maxhp * 0.5) {
       const was = e.ringT ?? 2;
       ringTip(s, was, (e.ringT = was - dt));
       if (e.ringT <= 0) {
@@ -546,6 +553,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
     }
     if (e.dash! > 0) {
       e.dash! -= dt;
+      if (e.dash! <= 0) openWeak(s, e); // Faz E zaafı: atılma şeridinin sonunda duvarda durur
       return 'dash';
     }
     if (e.wind! > 0) {
@@ -629,7 +637,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
       b.hit = true;
       shakeCss(s.cameras.main, 200, 3);
       Audio.sfx('boom');
-      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(BAND_DMG, 'can');
+      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(BAND_DMG * (b.k ?? 1), 'can');
     }
   }
   s.bands = s.bands.filter((b) => b.t < b.T + 0.3);

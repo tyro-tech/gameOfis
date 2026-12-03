@@ -107,6 +107,18 @@ import {
 } from '../systems/projectiles';
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
 import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
+import {
+  bossDown,
+  calWeak,
+  choiceDmgMul,
+  choiceSpd,
+  choiceTick,
+  choiceUltiFill,
+  initChoiceRun,
+  startChoiceRun,
+  weakMul,
+  type ChoiceRun,
+} from '../systems/choices-fx';
 import { introLine } from '../systems/intro-line';
 import { layerRng, recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
@@ -307,6 +319,19 @@ export interface Enemy {
   rushed?: boolean;
   /** kahramana yakınlık lafı zarı atıldı mı */
   nearSaid?: boolean;
+  /**
+   * Faz E seçim etkileri (systems/choices-fx.ts bossKick): öfkeli (devirince prim, ek zarf) ve öfkeli evreden başlar;
+   * öfke eşiği (Bedo, varsayılan yarı can); giriş kalkanı yok; oyuncuya hasar çarpanı; bant hasarı çarpanı (sakin
+   * müdür); zaafı açık mı + zaaf penceresinin bitişi (rt).
+   */
+  rage?: { pay: number; zarf: number };
+  rageOn?: boolean;
+  rageAt?: number;
+  noGate?: boolean;
+  dmgMul?: number;
+  calm?: number;
+  weak?: boolean;
+  weakUntil?: number;
   /** Fazla Mesai: saatin iş yükü bütçesinden doğdu (öldürülünce iş yüküne sayılır); kurul üyesi rengi */
   otb?: boolean;
   tint0?: number;
@@ -650,6 +675,8 @@ export class GameScene extends Phaser.Scene {
   agenda: string | null = null;
   curse: string | null = null;
   dfx: DayFx = NO_FX;
+  /** Faz E: mesai başı seçim/hediye durumu (systems/choices-fx.ts initChoiceRun) */
+  chx: ChoiceRun | null = null;
   private dayIn: { agenda?: string | null; curse?: string | null } = {};
   /** bugünün ruh hali (data/dossier.json; gerçek mesaide seçilir) */
   mood: string | null = null;
@@ -1025,12 +1052,13 @@ export class GameScene extends Phaser.Scene {
     this.recompute();
     this.p.hp = this.p.maxHp;
     // ulti çubuğu: yalnız ulti tanımı (data/ulti.json) ve davranışı olan personada, gerçek mesaide
+    initChoiceRun(this); // Faz E: kalıcı hediyeler + günün ilk boss'u (eğitim/Vaka/Fazla Mesai'de kapalı)
     {
       const u = ultiDef(this.persona);
       this.ultiBar =
         u && ultiReady(this.persona) && !this.tutorial
           ? new UltiBar(
-              pace(this.quick).ultiFill * (u.fill ?? 1),
+              pace(this.quick).ultiFill * (u.fill ?? 1) * choiceUltiFill(this), // Faz E Erişim Anahtarı
               u.hurtFill ?? 1,
               this.ultiFull ? 100 : ULTI.bar.start,
             )
@@ -1042,6 +1070,7 @@ export class GameScene extends Phaser.Scene {
       this.ultiAuto = null;
       this.ultiZone = null;
     }
+    startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this);
     this.tut = null;
@@ -1209,6 +1238,7 @@ export class GameScene extends Phaser.Scene {
       pasMul('ayakkabi', L('ayakkabi')) *
       (1 + 0.05 * Save.up('yol')) *
       (m === 'kpss' ? 0.9 : 1) *
+      choiceSpd(this) * // Faz E Küs: 12:00'ye kadar
       tradeMul(this.pas, 'spd');
     p.regen =
       (F.regen ?? 0) +
@@ -1720,6 +1750,7 @@ export class GameScene extends Phaser.Scene {
     const mb = markBonus(e.mark, this.rt, num(ultiDef('huseyin'), 'mark', 0.25));
     if (mb > 0) d += e.boss && !e.seg ? (this.ultiBar?.bossShare(e, e.maxhp, d * mb) ?? 0) : d * mb;
     d *= inkMul(e, this.rt); // Kaşe Tadil B (R18): damga işareti çarpanı kalkandan önce
+    d *= weakMul(e, this.rt); // Faz E boss zaafı (Murat dedikodusu): uyarı bitişinden sonra kısa pencere
     // boss giriş kalkanı (F5b): ilk 6 sn canın yarısının altına inen hasar ×0,1; kırpılan sayı gri
     const raw = d;
     d = gateDmg(e.hp, e.maxhp, d, gateAge(e, this.rt));
@@ -1817,6 +1848,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.speech.onKill(e);
     bugDeath(this, e);
+    calWeak(this, e); // Faz E: Son Dakika Müdürü zaafı (takvim devrilince canından düşer)
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
       (BAL.enemy.gemNorm
@@ -1848,6 +1880,7 @@ export class GameScene extends Phaser.Scene {
       Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
+      bossDown(this, e); // Faz E: öfkeli boss primi + ek zarf
       this.speech.quip('bossdown', 0.8, 1, [e.type]);
       bossDeath(this, e); // son söz (bossq.json death)
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
@@ -1898,6 +1931,7 @@ export class GameScene extends Phaser.Scene {
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
     d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
     if (src && ED[src]?.boss && !this.ot) d *= bossDmgMul(src, this.quick, this.ws.bossDmg ?? 1); // tür, tempo, hafta + gün (balance.json)
+    d *= choiceDmgMul(this, src); // Faz E: sakin toplantı ×0,85, öfkeli boss ×1,2
     Audio.sfx('hurt');
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
@@ -1965,6 +1999,7 @@ export class GameScene extends Phaser.Scene {
   step(dt: number) {
     if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
     this.ptlog?.tick(this, dt);
+    choiceTick(this); // Faz E: süreli seçim etkisi bitince yeniden hesap
     const p = this.p,
       hp0 = p.hp,
       raw = dt;
@@ -2350,7 +2385,8 @@ export class GameScene extends Phaser.Scene {
           e.dmg *
           (e.type === weak ? 1.2 : 1) *
           bugTouchMul(e) *
-          (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg) : 1); // boss teması
+          (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg) : 1) * // boss teması
+          (e.dmgMul ?? 1); // Faz E: sakin toplantı ×0,85, öfkeli ×1,2
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;
@@ -2595,7 +2631,8 @@ export class GameScene extends Phaser.Scene {
     // boss zemin halkası (rengi BOSSC), GM hazırlanırken kırmızı halka
     for (const e of this.bosses) {
       if (e.dead) continue;
-      const bc = parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+      // Faz E: öfkeli boss halkası kırmızı
+      const bc = e.rageOn ? 0xff3b4e : parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
         pu = 0.5 + 0.5 * Math.sin(this.rt * 6);
       // R22 renk kayması (alt bayrak): can %66 / %33'te halkanın içi boss renginde dolar (0,5 sn'de)
       if (this.shift && !e.seg) {
@@ -2607,6 +2644,9 @@ export class GameScene extends Phaser.Scene {
       gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2, (7 + pu) * 2);
       gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
       if ((e.wind ?? 0) > 0) gl.lineStyle(1, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32, 14);
+      // Faz E zaaf penceresi: halka sarı yanıp söner (2 Hz, ≤ 3 Hz kuralı)
+      if (e.weakUntil != null && this.rt < e.weakUntil && Math.floor(this.rt * 4) % 2 === 0)
+        gl.lineStyle(2, 0xffd84d, 1).strokeEllipse(e.x, e.y, (21 + pu * 3) * 2, (8 + pu) * 2);
       drawGate(gl, e.x, e.y, gateAge(e, this.rt)); // giriş kalkanı: dönen kesik halka
     }
     drawBossTells(this, gl);

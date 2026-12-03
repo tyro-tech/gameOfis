@@ -1,5 +1,6 @@
 import { MORN, NEXTFX, type AgendaItem, type CurseItem } from '../data';
 import { agendaOf, curseOf, effParts } from '../systems/agenda';
+import { SCENES, showOf, v2On, type DaySecim } from '../systems/choices';
 import type { EffLine, Tone } from './agenda-art';
 
 /**
@@ -8,7 +9,7 @@ import type { EffLine, Tone } from './agenda-art';
  * sayılarından (en çok 2 parça, lanette zarar önce). Düşman ağırlığı (`ew`) olan maddede asıl etki `fx`'te değil:
  * metnin ilk cümlesi. Saf modül (birim testli).
  */
-export type ChipTag = 'LANET' | 'GÜNDEM' | 'DÜN' | 'SABAH';
+export type ChipTag = 'SEÇİM' | 'LANET' | 'GÜNDEM' | 'DÜN' | 'SABAH';
 export interface Chip {
   tag: ChipTag;
   /** ad (kalın, açık) */
@@ -109,9 +110,32 @@ export interface ChipCtx {
   morn?: string | null;
 }
 
-/** Bugünün çipleri, yukarıdan aşağı: LANET, GÜNDEM, DÜN, SABAH. Etkisiz olan (Sakin Gün, sakin sabah) yok. */
-export function chipsOf(g: ChipCtx): Chip[] {
-  const out: Chip[] = [],
+/**
+ * Faz E SEÇİM çipleri (docs/design/choices-v2.md §4): bugünkü seçimin kural adı + etki satırı parçaları (`bad` sırası
+ * zarar tonunda), dokununca kural cümlesi. Kapalıyken ya da seçim yoksa boş.
+ */
+export function choiceChips(secim: DaySecim | null | undefined): Chip[] {
+  if (!secim || !v2On()) return [];
+  const out: Chip[] = [];
+  for (const sc of SCENES) {
+    const ch = secim[sc];
+    if (!ch) continue;
+    const sh = showOf(sc, ch, sc === 'boss' ? secim.bossType : secim.mudurType);
+    if (!sh) continue;
+    const parts: EffLine[] = sh.fx
+      .split(' · ')
+      .map((p, i) => ({ s: tidy(p), tone: sh.bad.includes(i) ? 'bad' : 'good' }));
+    out.push({ tag: 'SEÇİM', name: sh.title, parts, full: sh.line });
+  }
+  return out;
+}
+
+/**
+ * Bugünün çipleri, yukarıdan aşağı: SEÇİM (Faz E, en yeni karar), LANET, GÜNDEM, DÜN, SABAH. Etkisiz olan (Sakin
+ * Gün, sakin sabah) yok.
+ */
+export function chipsOf(g: ChipCtx, secim?: DaySecim | null): Chip[] {
+  const out: Chip[] = [...choiceChips(secim)],
     cu = curseOf(g.curse),
     ag = agendaOf(g.agenda);
   if (cu) {

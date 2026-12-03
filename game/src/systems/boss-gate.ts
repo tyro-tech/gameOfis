@@ -44,9 +44,11 @@ export interface GateTarget {
   seg?: boolean;
   dead?: boolean;
   born?: number;
+  /** Faz E: seçimle kalkansız (Lafı kes) */
+  noGate?: boolean;
 }
 export const gateAge = (e: GateTarget, rt: number) =>
-  e.boss && !e.seg && !e.dead ? rt - (e.born ?? rt) : NaN;
+  e.boss && !e.seg && !e.dead && !e.noGate ? rt - (e.born ?? rt) : NaN;
 
 /** Hasar sayısı rengi: eşikte kırpılan vuruş gri (oyuncu neden yavaş eridiğini görsün). */
 export const GATE_NUM = '#9aa3b2';

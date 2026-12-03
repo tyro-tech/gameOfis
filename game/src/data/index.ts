@@ -748,12 +748,99 @@ export interface ChoiceFx {
   noTea?: boolean;
   /** günün ilk boss'u bu kadar gerçek sn önce sezilir (banner) */
   hint?: number;
+  // --- Faz E (choices.json `v2`; docs/design/choices-v2.md §2, §7) ---
+  /** Murat dedikodusu: günün sıradaki ilk boss'unun zaafı bugün açık; fısıltı boss'tan bu kadar gerçek sn önce */
+  gossip?: number;
+  /** Murat bugün bir ziyaret fazla gelir (oyun sn, 0..900) */
+  teaVisit?: number;
+  /** yalnız çay iyileşmesi çarpanı (simit hariç) */
+  tea?: number;
+  /** kahraman hızı çarpanı, `spdUntil` oyun saniyesine kadar */
+  spd?: number;
+  spdUntil?: number;
+  /** sahnenin boss'u: bant/saldırı hasarı çarpanı (Performans Müdürü bandı) */
+  bossCalm?: number;
+  /** sahnenin boss'u öfkeli (sayılar `v2.angry`) */
+  angry?: boolean;
+  /** sahnenin boss'unun giriş kalkanı yok */
+  noShield?: boolean;
+  /** sahnenin boss'unun oyuncuya hasarı çarpanı */
+  bossDmg?: number;
+  /** ilişki sayacı: eksen → ±1 (`boss` = sahnenin boss'unun ekseni, `v2.relAxis`) */
+  rel?: Partial<Record<RelAxis | 'boss', number>>;
+}
+/** İlişki ekseni (Faz E §3): Murat Bey, Müdürler (Performans Müdürü, GM, Son Dakika Müdürü), Bedo. */
+export type RelAxis = 'murat' | 'mudur' | 'bedo';
+/** Seçeneğin oyuncuya gösterimi (etki satırı, kural kartı); `bad`: etki satırındaki zarar parçalarının sırası */
+export interface ChoiceShow {
+  fx: string;
+  bad?: number[];
+  title: string;
+  line: string;
+}
+/** Öfkeli boss: can, hasar, devirince prim, devirince ek zarf */
+export interface AngryFx {
+  hp: number;
+  dmg: number;
+  pay: number;
+  zarf?: number;
+}
+/** Kalıcı hediye (Faz E §3): eşik geçilince açılır (`cold`: eşik ve altında etkin, kalıcı değil) */
+export interface GiftDef {
+  axis: RelAxis;
+  at: number;
+  /** Cenk kararı bekleyen hediye: hiç açılmaz */
+  off?: boolean;
+  cold?: boolean;
+  name?: string;
+  desc?: string;
+  toast?: string;
+  by?: string;
+  fx: {
+    firstTea?: number;
+    weakFirst?: boolean;
+    noGossip?: boolean;
+    bar?: number;
+    m55Max?: number;
+    pay?: number;
+    gmFri?: number;
+    angry?: AngryFx & { type: string };
+    ultiFill?: number;
+    bedoRage?: number;
+    reroll?: number;
+  };
+}
+/** Faz E katmanı (`choices.json` `v2`): `approved: false` iken oyun eski (T10) seçim kurallarıyla. */
+export interface ChoiceV2 {
+  approved: boolean;
+  answerMs: number;
+  /** öğleden sonra sahnesi güne göre (0 = Pazartesi … 4 = Cuma) */
+  days: Partial<Record<ChoiceScene, number[]>>;
+  scenes: Record<
+    ChoiceScene,
+    {
+      fx: Record<Choice, ChoiceFx>;
+      show: Record<Choice, ChoiceShow> | Record<string, Record<Choice, ChoiceShow>>;
+      text: ChoiceText | Record<string, ChoiceText>;
+    }
+  >;
+  /** boss sahnesinde ilişki ekseni boss tipine göre */
+  relAxis: Record<string, RelAxis>;
+  angry: AngryFx;
+  weak: { window: number; mul: number; m55Cal: number };
+  rel: { min: number; max: number; names: Record<RelAxis, string> };
+  gifts: Record<string, GiftDef>;
+  gossip: Record<string, string>;
+  angryLine: Record<string, string>;
+  timeout: string;
+  icon: { angry: string; weak: string };
 }
 /** Onaylı metin (onaydan sonra): açılış, kesilmiş hâli, tepkiler, düğmeler (≤ 28 karakter), Murat fısıltısı. */
 export interface ChoiceText {
   open: string;
   cut?: string;
-  listen: { react: string };
+  /** Faz E: Dinle düğmesi yazısı */
+  listen: { react: string; label?: string };
   opts: { id: 'a' | 'b'; label: string; react: string }[];
   interrupt: { label: string; react: string };
   hint?: Record<string, string>;
@@ -763,7 +850,11 @@ export interface ChoiceSceneDef {
   mids: string[];
   /** Cuma'da bunun yerine */
   friMids?: string[];
+  /** Faz E: yalnız bu günlerde (0 = Pazartesi … 4 = Cuma); yoksa her gün */
+  days?: number[];
   fx: Record<Choice, ChoiceFx>;
+  /** Faz E: etki satırı + kural kartı (boss sahnesinde ortak) */
+  show?: Record<Choice, ChoiceShow>;
   /** onaylı metin; boss sahnesinde boss tipine göre (`default` yedek) */
   text?: ChoiceText | Record<string, ChoiceText>;
 }
@@ -778,6 +869,8 @@ export interface ChoiceData {
     warnSec: number;
   };
   scenes: Record<ChoiceScene, ChoiceSceneDef>;
+  /** Faz E katmanı (systems/choices.ts `live` birleştirir) */
+  v2?: ChoiceV2;
 }
 export const CHOICES = CHOICES_ as unknown as ChoiceData;
 

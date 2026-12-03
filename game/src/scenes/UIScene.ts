@@ -24,6 +24,7 @@ import {
 } from '../data';
 import { ultiDesc, ultiText } from '../systems/ulti';
 import { Save } from '../systems/save';
+import { CH } from '../systems/choices';
 import { agendaOf, curseOf, effParts } from '../systems/agenda';
 import type { BannerMsg, Enemy, GameScene } from './GameScene';
 import type { Pay } from '../systems/meta';
@@ -392,6 +393,9 @@ export class UIScene extends Phaser.Scene {
         .setDepth(11);
       this.toast = { box, t };
     }
+    const onChips = () => this.refreshChips(); // Faz E: SEÇİM çipi
+    this.g.events.on('chips', onChips);
+    this.events.once('shutdown', () => this.g.events.off('chips', onChips));
     const onTip = (id: HintId) => this.offerHint(id);
     this.g.events.on('tip', onTip);
     this.events.once('shutdown', () => this.g.events.off('tip', onTip));
@@ -1929,7 +1933,8 @@ export class UIScene extends Phaser.Scene {
       if (!ui) {
         ui = {
           name: this.add
-            .text(0, 0, e.name ?? '', {
+            // Faz E: öfkeli boss adının yanında öfke işareti
+            .text(0, 0, (e.name ?? '') + (e.rageOn ? ` · ${CH.v2?.icon.angry ?? ''}` : ''), {
               fontFamily: FONT_BODY,
               fontSize: '13px',
               fontStyle: '800',
@@ -2123,7 +2128,7 @@ export class UIScene extends Phaser.Scene {
   private effectBadges() {
     const g = this.g;
     if (g.tut) return;
-    const { show, more } = chipRows(chipsOf(g));
+    const { show, more } = chipRows(chipsOf(g, Save.data.secim));
     this.chipCount = show.length + (more ? 1 : 0);
     if (!show.length) return;
     const W = view(this).width,
@@ -2135,6 +2140,7 @@ export class UIScene extends Phaser.Scene {
       maxW = hd.kind === 'corners' ? Math.min(W - 2 * x0, 480) : W - 20,
       y0 = this.hudBottom + 6,
       all: Phaser.GameObjects.Container[] = [];
+    this.chipObjs = all; // Faz E: seçimden sonra yeniden kurulur (refreshChips)
     const chip = (y: number, c: Chip | null) => {
       const objs: Phaser.GameObjects.GameObject[] = [],
         tone = c ? (c.parts[0]?.tone ?? 'none') : 'none',
@@ -2213,6 +2219,14 @@ export class UIScene extends Phaser.Scene {
     this.time.delayedCall(6000, () =>
       all.forEach((b) => b.active && this.tweens.add({ targets: b, alpha: 0.72, duration: 400 })),
     );
+  }
+  /** Faz E: seçim yapılınca (GameScene 'chips') çipleri yeniden kur. */
+  private chipObjs: Phaser.GameObjects.Container[] = [];
+  private refreshChips() {
+    for (const b of this.chipObjs) b.destroy();
+    this.chipObjs = [];
+    this.chipCount = 0;
+    this.effectBadges();
   }
   /** PC hover balonu: 260 px, ad + tam açıklama (Rubik 13/1,4), çipin sağında. */
   private chipTip(x: number, y: number, c: Chip) {
@@ -2704,7 +2718,7 @@ export class UIScene extends Phaser.Scene {
       bandH = modN ? 30 : 0,
       modGap = lbView ? 8 + stripH + 12 : modN && items.length > modN ? 10 : 0;
     // eylem satırları (44 px): Özlük hakkı olanlar; PC tek satır, telefon 2 satır; Öğle'de tek "inme" düğmesi
-    const rr = Save.up('reroll') > 0,
+    const rr = Save.up('reroll') > 0 || g.rerolls > 0, // Faz E Kişisel Asistan: kalemi olmayana da
       at = g.f2.on && Save.up('atla') > 0,
       kp = g.f2.on && Save.up('kapsam') > 0,
       rows = swapQ
@@ -3909,6 +3923,17 @@ export class UIScene extends Phaser.Scene {
           color: '#a0642a',
         }),
         4,
+      );
+    // Faz E: seçim, öfkeli boss, ilişki satırları ("Murat Bey +1 (3/6 · Demlik açıldı)", "Cevap vermedin.")
+    for (const l of r.pay.log ?? [])
+      put(
+        this.add.text(left, 0, l, {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: '700',
+          color: '#5b4a8a',
+        }),
+        2,
       );
     put(
       this.add.text(left, 0, `Kasa: ₺${Save.data.gold.toLocaleString('tr')}`, {

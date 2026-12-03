@@ -13,7 +13,7 @@
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
 // ya da ölüme kadar (koşul + üst sınır OT_LIMIT gerçek sn). Çıktı: ulaşılan saat dağılımı, ölüm saati, saat başı süre,
 // boss TTK, seçilen lanetler, 24:00 oranı. STAY_NIGHT=1: 24:00'te Sabahla (09:00'a kadar; Sabahçı oranı).
-// CH=listen|a|b|cut|rand: diyalog seçimi (systems/choices.ts; onay beklerken de zorla açık): ara sahne anında seçim
+// CH=listen|a|b|cut|none|rand: diyalog seçimi (none = süre doldu, Faz E nötr) (systems/choices.ts; onay beklerken de zorla açık): ara sahne anında seçim
 // uygulanır (rand: seed + sahne ile tohumlu). Yoksa seçim yok (bugünkü oyun gibi).
 // Çıktı: ulti (run başı kullanım), ultiBoss (ultiden gelen boss hasarı / toplam boss hasarı; hedef ≤ %12).
 // Kart tablosu (R1): kart başı teklif (kaç terfide göründü) / seçim (bot seçti) / seçim oranı / run başı teklif;
