@@ -203,7 +203,14 @@ try {
   await waitState('play');
   await watchTitle();
   await watchRun();
-  ok(await pg.evaluate(() => !document.getElementById('boot')), '#boot kapakla birlikte kalkar');
+  // BootScene #boot'u 250 ms sönümden sonra kaldırır (setTimeout); 'play' hemen gelir, yük altında yarış olmasın
+  ok(
+    await pg
+      .waitForFunction(() => !document.getElementById('boot'), null, { timeout: 3000, polling: 50 })
+      .then(() => true)
+      .catch(() => false),
+    '#boot kapakla birlikte kalkar',
+  );
   let P = await probe();
   ok(P.short === false, 'ilk açılış tam sekans');
   ok(P.audio === false, 'test kipinde açılış sesi kurulmadı');

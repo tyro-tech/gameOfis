@@ -276,7 +276,7 @@ export class CoverScene extends Phaser.Scene {
         if (!this.calm) Haptic.heavy();
       } else if (c === 'power') {
         Haptic.medium();
-        // gökte 09:00 büyük girer: sabah satırı (05:40) yıldırımın parlamasında söner, saatin altında kalmaz
+        // gökte 09:00 büyük girer: 08:59 satırı yıldırımın parlamasında söner, saatin altında kalmaz
         mask.setVisible(false);
       } else if (c === 'clock' && !this.calm) {
         Haptic.heavy();

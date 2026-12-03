@@ -57,7 +57,8 @@ describe('açılış akışı (kapak)', () => {
   it('metinler: maske satırı ilk açılışta varsayılan, sonra havuzdan', () => {
     expect(maskLine(false, 0.99)).toBe(OPENING.maskDrop[0]);
     expect(maskLine(true, 0.99)).toBe(OPENING.maskDrop[OPENING.maskDrop.length - 1]);
-    for (const l of OPENING.maskDrop) expect(l.startsWith('05:40 · ')).toBe(true);
+    // FO7: park açılışı 08:59 (bir dakika sonra yıldırımla 09:00, mesai); prologun 05:40'ı ayrı sahne
+    for (const l of OPENING.maskDrop) expect(l.startsWith('08:59 · ')).toBe(true);
   });
   it('kapak ölçeği: tam sayı, sahne ≥ en az, kart bölgesi sığar (telefon, SE, PC)', () => {
     const cases: [number, number, number, number, number][] = [
