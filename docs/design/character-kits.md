@@ -349,7 +349,10 @@ kalabalık birlikte (koşu başı hasar kaynağı: Performans Müdürü %50–64
 - Can çubuğu (`toughness`): Mahmut 160 en üstte kalır; yedi persona 150–156'ya yaklaştı, çubukları 5. Çubuk artık
   "herkes yakın, Mahmut biraz önde" diyor; ölçümle tutarlı.
 - Tam mesaide üst beşli tavanda (%88–97): kısadaki sinirler tamda görünmüyor (tam mesai daha kolay; ayrı iş).
-- Kapı `--full` sonucu aşağıda.
+- Kapı `--full` (4 persona × N 8, 20 satır, aynı tohumlar): taban `origin/main` KIRMIZI 33 · UYARI 22 → FD-D KIRMIZI 33 ·
+  UYARI 23. Kazanma farkı kırmızısı 17 → 15, 12:00 boss 4 → 3; kazanma oranı 4 → 5, boss devrilme 1 → 2, ulti dolum
+  0 → 1 (Mahmut 0,75). Kapı yalnız Pınar/Mahmut/İbrahim/Serkan'ı ölçüyor ve N 8'de satır başı ±25 puan gürültülü;
+  asıl ölçüm yukarıdaki N 32 tablosu. Kapının brief'teki 20 KIRMIZI değeri eski sha'dan; bugünkü taban 33.
 
 **Araç notu (Engineer):** `balance.mjs` `TUNE`, dev sunucusu açıkken JSON dosyası düzenlenince sessizce etkisiz kalıyor:
 oyun `wd.json?t=<hmr>&import`'u okuyor, `TUNE` `wd.json?import`'u eziyor (ayrı modül örneği). Bu turun B/C/D
