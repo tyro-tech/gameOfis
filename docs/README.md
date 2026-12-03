@@ -25,6 +25,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
 | [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |
 | [choices-v2.md](design/choices-v2.md) | Faz E etkili seçimler: sahne başına seçenek ve gün kuralı, boss zaafı, öfkeli boss, ilişki sayacı ve kalıcı hediyeler, gösterim, ölçüm, metin anahtarları | game-designer | draft |
+| [vision.md](design/vision.md) | Vizyon (Cenk onaylı 2026-12-04): VS × Hades, Murat Bey yayı ve ipuçları, 3 mod + süre, 2 haftalık Hikâye ve sonlar, çay ocağı merkezi, Mesai Sözleşmesi, boss karşılaşması, pixel büst, temel mimari (ADR 0016–0019) | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
@@ -60,12 +61,14 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
 | [2026-12-03-faz-d.md](engineering/2026-12-03-faz-d.md) | Faz D uygulama notu: terfi ekranı redesign, karakter kiti (kareler klasörde) | engineer | living |
 | [2026-12-03-faz-e.md](engineering/2026-12-03-faz-e.md) | Faz E uygulama notu: etkili seçimler, öfkeli boss, boss zaafı, ilişki sayacı ve hediyeler (kareler klasörde) | engineer | living |
+| [2026-12-04-skills-survey.md](engineering/2026-12-04-skills-survey.md) | Skill ve araç taraması: kurulu 6 skill notu, başka kurulum yok, 3.90 kural önerileri, 3 proje skill taslağı | research-analyst | draft |
 | **Prodüksiyon** — `production/` | | | |
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
 | [roadmap.md](production/roadmap.md) | Seviye atlatan işler: 28 iş, 4 faz, Cenk kararları (iki Ar-Ge/grafik raporundan) | producer | draft |
 | [2026-12-02-core-loop-plan.md](production/2026-12-02-core-loop-plan.md) | Çekirdek döngü ve his revizyonu: 8 madde, kök nedenler, fazlı plan | producer | draft |
 | [2026-12-02-faz3-plan.md](production/2026-12-02-faz3-plan.md) | Faz 3 kalan iş planı: 5N1K, sıra, dosya sınırları, Cenk kararları K14–K17 | producer | approved |
+| [2026-12-04-vision-roadmap.md](production/2026-12-04-vision-roadmap.md) | Vizyon yol haritası: 3 mod, çay ocağı, boss çerçevesi; 6 faz, süre, riskler, Cenk kararları | producer | draft |
 | [store-plan-tr.md](production/store-plan-tr.md) | Türkiye App Store + Google Play konumlandırma ve mağaza planı (metin approvals'ta) | marketing-lead | draft |
 | [decision-guide.md](production/decision-guide.md) | Cenk için karar rehberi: hesap türü, vergi (20/B), gelir modeli, marka, oyun kararları önerileri | producer | draft |
 | `production/approvals/` | Cenk onay kuyruğu (commit edilmez) | producer | — |
