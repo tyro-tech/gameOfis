@@ -13,11 +13,12 @@
 // içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 import { spawn, execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, createWriteStream } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runLogged } from './run-logged.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   gameDir = path.resolve(here, '..'),
@@ -117,19 +118,15 @@ async function runRow(row, i) {
     log = path.join(tmp, `row${i}.log`),
     s = Date.now();
   console.log(`▶ ${row.name}`);
-  const code = await new Promise((res) => {
-    const ch = spawn(process.execPath, [path.join(here, 'balance.mjs')], {
-      cwd: root,
-      env: { ...process.env, ...row.env, OFIS_URL: url, DUMP: dump },
-    });
-    const out = createWriteStream(log);
-    ch.stdout.pipe(out);
-    ch.stderr.pipe(out);
-    ch.on('exit', res);
-  });
+  // runLogged: log diske tamamen boşaldıktan sonra döner (eskiden `exit`te hemen okunuyordu: sahte "ERR yok")
+  const { code, text: txt } = await runLogged(
+    process.execPath,
+    [path.join(here, 'balance.mjs')],
+    { cwd: root, env: { ...process.env, ...row.env, OFIS_URL: url, DUMP: dump } },
+    log,
+  );
   mine--;
   row.secs = Math.round((Date.now() - s) / 1000);
-  const txt = readFileSync(log, 'utf8');
   row.err =
     code !== 0
       ? `çıkış ${code}`
