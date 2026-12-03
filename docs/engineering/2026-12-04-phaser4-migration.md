@@ -18,9 +18,9 @@ Karar: Cenk (2026-12-04, koordinatör aktarımı): "tamam geçelim ya 4 e, yeniy
 | Ara sürüm notları | `CHANGELOG-v4.1.0`, `v4.2.0`, `v4.2.1` (kırıcı değişiklik yok; 4.2.0: `TimeStep#setFPSLimit`, `Stencil`, `Mesh2D`, `MULTIPLY_TWO` tint) |
 | Kaynak kodla doğrulama | v4.2.1 `src/`: `Camera.js`, `BaseCamera.js`, `GameObject.js` (`vertexRoundMode`), `TransformerImage.js`, `TimeStep.js`, `Game.js`, `Config.js`, `Mask.js`, `Tint.js`, `Graphics.js`, `Text.js`, `WebGLRenderer.js` |
 | Proje skill'i | `.claude/skills/phaser-core` (son doğrulama 2026-11-30; v3→v4 "Gotchas" bölümü) |
-| Bilinçli olarak alınmayan | **4.3.0** (henüz yayımlanmadı, `master`'daki notta). Kırıcı: Graphics/Shape WebGL'de SDF ile çizilir (bizim 52 Graphics + 121 Shape görünümü ikinci kez değişir), kamera takip `lerp`'i kare hızından bağımsız olur, `TweenChain.remove` adı değişir. Ayrı kart, ayrı önce/sonra turu. |
+| Bilinçli olarak alınmayan | **4.3.0** (henüz yayımlanmadı, `master`'daki notta). Kırıcı: Graphics/Shape WebGL'de SDF ile çizilir (bizim 52 Graphics + 118 Shape görünümü ikinci kez değişir), kamera takip `lerp`'i kare hızından bağımsız olur, `TweenChain.remove` adı değişir. Ayrı kart, ayrı önce/sonra turu. |
 
-## 1. Envanter (kod, `game/src`, test dosyaları hariç; 2026-12-04 `main` 96ce545)
+## 1. Envanter (kod, `game/src`, test dosyaları hariç; 2026-12-04 `main` 4f62473, BL1 dahil)
 
 Koordinatör sayımı doğrulandı, ama iki kalem **koddan değil yorumdan** geliyor (aşağıda "yorum").
 
@@ -28,15 +28,15 @@ Koordinatör sayımı doğrulandı, ama iki kalem **koddan değil yorumdan** gel
 
 | API | Sayı | Yer (dosya:satır) | v4 durumu | Karşılık |
 | --- | --- | --- | --- | --- |
-| `Phaser.Geom.Point` | 8 | `scenes/UIScene.ts:1581-1584`, `scenes/HeroIntroScene.ts:154-157` | Sınıf kalktı | `Phaser.Math.Vector2` (`fillPoints` Vector2 dizisi alır) |
-| `createGeometryMask` + `setMask` | 4 | `ui/scroll-area.ts:25` (kaydırma listesi kırpma), `scenes/UIScene.ts:1588` (boss VS büstü, eğik şerit altı), `scenes/HeroIntroScene.ts:161` (kahraman büstü, aynı şerit), `scenes/TitleScene.ts:404` (iki sütunda karakter şeridi kırpma) | WebGL'de **çalışmaz**: `setMask` yalnız `console.warn` basar, nesne kırpılmadan çizilir. GeometryMask yalnız Canvas'ta. | Bkz. §5 "Kaybedilecekler" |
-| `setTintFill` | 1 | `scenes/GameScene.ts:2628` (düşman/boss vuruş parlaması) | Kalktı (yalnız hata loglar) | `setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)` |
+| `Phaser.Geom.Point` | 8 | `scenes/UIScene.ts:1582-1585`, `scenes/HeroIntroScene.ts:154-157` | Sınıf kalktı | `Phaser.Math.Vector2` (`fillPoints` Vector2 dizisi alır) |
+| `createGeometryMask` + `setMask` | 4 | `ui/scroll-area.ts:25` (kaydırma listesi kırpma), `scenes/UIScene.ts:1589` (boss VS büstü, eğik şerit altı), `scenes/HeroIntroScene.ts:161` (kahraman büstü, aynı şerit), `scenes/TitleScene.ts:404` (iki sütunda karakter şeridi kırpma) | WebGL'de **çalışmaz**: `setMask` yalnız `console.warn` basar, nesne kırpılmadan çizilir. GeometryMask yalnız Canvas'ta. | Bkz. §5 "Kaybedilecekler" |
+| `setTintFill` | 1 | `scenes/GameScene.ts:2654` (düşman/boss vuruş parlaması) | Kalktı (yalnız hata loglar) | `setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)` |
 | Kamera `renderRoundPixels` + `preRender` sarması | 1 sistem | `systems/pixel-cam.ts:46-58` (FB7 + "kaskal" düzeltmesi); `scenes/GameScene.ts` kurar | Alan var ama **artık yuvarlamayı belirlemiyor**. v4'te köşe yuvarlama nesne başına (`GameObject#willRoundVertices`, varsayılan `safeAuto`): yalnız matris "sadece öteleme" ise ve `camera.roundPixels` açıksa. Kamera zoom'u matrise girdiği için zoom 4 dünyada ve `uiK()` zoom'lu arayüzde **hiçbir nesne yuvarlanmaz**. v4 kamera kaydırmayı da artık `Math.floor` etmiyor. | Bkz. §3 |
 | `roundPixels: true` (config) | 1 | `main.ts:102` | v4 varsayılanı `false`; `pixelArt: true` yine `true` yapar | Açık bırak (zararsız), asıl iş §3 |
 | `TimeStep._limitRate` (özel alan) | 1 | `platform/perf.ts:26-33` (pil tasarrufu 30 fps) | Alan hâlâ var, 4.2.0'da genel API geldi | `game.loop.setFPSLimit(lim)` (uyut/uyandır hilesi kalkar) |
-| `setTint` / `clearTint` / `isTinted` | 11 / 7 | `GameScene.ts:2629-2632`, `UIScene.ts:1158, 2070-2071`, `systems/bugs.ts:267-288`, `glow.ts:43`, `office.ts:185`, `weapons.ts:793`, `ulti-fx.ts:381`, `ServiceRecordScene.ts:275`, `keyart-view.ts:78`, `ulti-ready-view.ts:62` | API var; anlam değişti: `setTint` FILL kipinden **çıkarmaz** (v3 çıkarırdı); `clearTint` kipi de sıfırlar; `isTinted` artık kipi de sayar | Parlama yolu (`2628 → 2629 clearTint`) bugün doğru sırada; geçişte birim/kare testiyle sabitlenir |
-| TileSprite | 2 | `ui/rain.ts:27` (açılış yağmuru), `scenes/UIScene.ts:3850` (tarama çizgisi) | İç shader yeniden yazıldı (kenar sarma elle); kırpma desteği kalktı (bizde yok) | Görüntü karşılaştırması |
-| Graphics / Shape | 52 / 121 (117 `rectangle` + 4 diğer) | 21 + 18 dosya; HUD, kartlar, çerçeve yedeği | Yeni renderer; `roundPixels` Graphics'e hiç uygulanmaz (v3'te de WebGL'de uygulanmıyordu); `pathDetailThreshold` (varsayılan 1) yakın köşeleri birleştirir | Görüntü karşılaştırması; ince çizgide `pathDetailThreshold: 0` denenir |
+| `setTint` / `clearTint` / `isTinted` | 11 / 7 | `GameScene.ts:2655-2658`, `UIScene.ts:1159, 2071-2072`, `systems/bugs.ts:267-288`, `glow.ts:43`, `office.ts:185`, `weapons.ts:793`, `ulti-fx.ts:381`, `ServiceRecordScene.ts:275`, `keyart-view.ts:78`, `ulti-ready-view.ts:62` | API var; anlam değişti: `setTint` FILL kipinden **çıkarmaz** (v3 çıkarırdı); `clearTint` kipi de sıfırlar; `isTinted` artık kipi de sayar | Parlama yolu (`2654 → 2655 clearTint`) bugün doğru sırada; geçişte birim/kare testiyle sabitlenir |
+| TileSprite | 2 | `ui/rain.ts:27` (açılış yağmuru), `scenes/UIScene.ts:3852` (tarama çizgisi) | İç shader yeniden yazıldı (kenar sarma elle); kırpma desteği kalktı (bizde yok) | Görüntü karşılaştırması |
+| Graphics / Shape | 52 / 118 (114 `rectangle` + 4 diğer) | 21 + 18 dosya; HUD, kartlar, çerçeve yedeği | Yeni renderer; `roundPixels` Graphics'e hiç uygulanmaz (v3'te de WebGL'de uygulanmıyordu); `pathDetailThreshold` (varsayılan 1) yakın köşeleri birleştirir | Görüntü karşılaştırması; ince çizgide `pathDetailThreshold: 0` denenir |
 | Tipler | 31 `import Phaser`, 35 `import type Phaser` | tüm sahne ve UI | v4 tipleri pakette; kaldırılan üyeler typecheck'te kırmızı çıkar | `npm run game:typecheck` ilk süzgeç |
 
 ### 1b. Koordinatör sayımında olup kod olmayanlar
@@ -55,11 +55,11 @@ Koordinatör sayımı doğrulandı, ama iki kalem **koddan değil yorumdan** gel
 | Text + `resolution` (fabrika yaması) | `main.ts:79-88`, 86 `add.text` | `Text.js` `style.resolution` sürüyor |
 | NineSlice | `ui/frames.ts:82` | var; görüntü listesinde |
 | `textures.addCanvas` / `createCanvas` + `refresh()` | ~20 `addCanvas`, 4 `createCanvas`; her karede yenilenen: `CutScene.ts:483` (160×90), `CoverScene.ts:148-175` (~20 fps), `TitleScene.ts:352`, `keyart-view.ts:135` | API aynı; GL yönü (Y=0 altta) standart resimde otomatik. Her kare doku yükleme maliyeti FPS ölçümünde ayrıca izlenir |
-| `Graphics#generateTexture` | `ui/ulti-ready-view.ts:34`, `GameScene.ts:3561` | v4'te Canvas yoluyla çizer, aynı |
-| `BlendModes.ADD` | 4 (`UIScene.ts:354`, `ulti-ready-view.ts:63`, `office.ts:186`, `glow.ts:36`) | WebGL'in 4 yerel kipinden biri |
+| `Graphics#generateTexture` | `ui/ulti-ready-view.ts:34`, `GameScene.ts:3587` | v4'te Canvas yoluyla çizer, aynı |
+| `BlendModes.ADD` | 4 (`UIScene.ts:355`, `ulti-ready-view.ts:63`, `office.ts:186`, `glow.ts:36`) | WebGL'in 4 yerel kipinden biri |
 | `setCrop` (Image) | `ui/bust-face.ts:96` | yalnız TileSprite kırpması kalktı |
 | Kamera efektleri `flash`, `fadeIn` | `TitleScene.ts:148, 195` | var |
-| `setZoom`, `setOrigin` kamera | `GameScene.ts:1227`, `platform/screen.ts:25` | var |
+| `setZoom`, `setOrigin` kamera | `GameScene.ts:1246`, `platform/screen.ts:25` | var |
 | Tween: `tweens.add` 62, `tweens.chain` 2 (`TitleScene.ts:860, 892`), `killTweensOf` 2 | — | aynı (4.3'teki `TweenChain.remove` adı bizi etkilemez) |
 | Zaman: `time.delayedCall`/`addEvent` 42 | — | aynı |
 | Sahne yaşam döngüsü: 40 geçiş çağrısı (`start/launch/run/stop/sleep/restart…`), `sys.events` 11, `Phaser.Scenes.Events` | — | sahne modeli aynı (skill: "scene model shared") |
@@ -126,7 +126,7 @@ Cihazlar: **telefon** 402×874 DPR 3 dokunmatik (iPhone 17 sınıfı), **telefon
 | 5 | HeroIntro büst şeridi | **maske** + dönen kap (`setRotation(ANG)`), `Geom.Point` | `opening-shots.mjs` |
 | 6 | Oyun başı HUD | NineSlice çerçeve, Graphics, Text çözünürlüğü, arayüz zoom'u | `layout-shots.mjs` |
 | 7 | Kalabalık + vuruş parlaması | `setTintFill` → FILL, ölçekli sprite yuvarlama | `fc-shots.mjs` |
-| 8 | Boss VS girişi | **maske** `UIScene.ts:1588`, `Geom.Point`, göz parıltısı | `choices-shots.mjs` |
+| 8 | Boss VS girişi | **maske** `UIScene.ts:1589`, `Geom.Point`, göz parıltısı | `choices-shots.mjs` |
 | 9 | Boss dövüşü: renkli halka, ekran dışı ok, FB7 büyük boss | Graphics halka, `upScale` yuvarlama | `choices-shots.mjs`, `bubble-shots.mjs` |
 | 10 | Silah VFX (5 silah) + kritik sayı | ADD parıltı, `VfxImgPool`, dönen mermi | `fc-shots.mjs vfx` |
 | 11 | Ulti dolum / hazır | `generateTexture`, ADD, tint | `fc-shots.mjs ulti` |
@@ -136,7 +136,7 @@ Cihazlar: **telefon** 402×874 DPR 3 dokunmatik (iPhone 17 sınıfı), **telefon
 | 15 | Işıklar kapandı (R22) + boss renk kayması | karartma örtüsü, tint | `dark-shots.mjs` |
 | 16 | Dükkân, Sicil (kilitli kart tint, damga) | `setTint` kilitli, dönen damga | `daily-shots.mjs`, `goals-shots.mjs` |
 | 17 | Ara sahne (Cut) | 160×90 CanvasTexture her kare | `choices-shots.mjs` (müdür sahnesi) |
-| 18 | Gün sonu tutanağı, tarama çizgisi | TileSprite `UIScene.ts:3850` | `layout-shots.mjs` |
+| 18 | Gün sonu tutanağı, tarama çizgisi | TileSprite `UIScene.ts:3852` | `layout-shots.mjs` |
 | 19 | Yavaş yürüyüş şeridi (10 kare, iki zoom: telefon ve PC) | §3 titreme | yeni (`p4-shots.mjs`) |
 | 20 | Kahraman dış çizgisi | CanvasTexture + ikinci sprite hizası | `persona-looks.mjs` |
 
