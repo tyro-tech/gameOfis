@@ -152,6 +152,8 @@ function nose(p: Pix, dark: string) {
 /** Pınar'ın kapak görünümü: kulakta pembe telefon (varsayılan), pembe kafaüstü kulaklık, ekrana bakan telefon. */
 export type PinarLook = 'phone' | 'headphones' | 'screen';
 export interface PinarOpt {
+  /** yüz varyantı (önizleme); verilmezse `PINAR_FACE` */
+  face?: PinarFace;
   sip?: boolean;
   level?: number;
   look?: PinarLook;
@@ -342,32 +344,8 @@ function phoneScreen(p: Pix) {
   ]);
 }
 
-/**
- * Pınar. `sip`: latte ağzında (açılış ekranı animasyonu, tools/make-icons.mjs), `level`: bardaktaki kahve (0–1),
- * `look`: görünüm (varsayılan kafaüstü pembe kulaklık, Cenk 2026-12-02; 'phone' / 'screen' alternatif).
- */
-function pinar(o: PinarOpt = {}) {
-  const look = o.look ?? 'headphones';
-  const p = new Pix(HERO_W, HERO_H);
-  // uzun siyah saç arkada (omuzlara)
-  const back = p.region(HAIR);
-  p.ellipse(back, 32, 25, 16, 18);
-  p.rect(back, 16, 26, 6, 22);
-  p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
-  // oversize açık mavi çizgili gömlek, önü açık; altında beyaz tişört (uygulama ikonuyla aynı kıyafet, T27)
-  const shirt = torso(p, SHIRT_B);
-  p.stripes(shirt, SHIRT_B, 3, 1);
-  const tee = p.region(TOP);
-  p.poly(tee, [
-    [26, 49],
-    [38, 49],
-    [37, 72],
-    [27, 72],
-  ]);
-  shirtCollar(p);
-  p.dot(39, 68, '#ffffff'); // gömlek düğmesi
-  // mini çapraz çanta kayışı: sağ omuzdan sol kalçaya
-  p.line('#7a5636', 44, 50, 14, 70).line('#7a5636', 45, 51, 15, 71);
+/** FO1 ilk tur yüzü (Cenk beğenmedi: geniş/kare, kalın düz kaş); yalnız karşılaştırma için durur. */
+function faceV3(p: Pix, o: PinarOpt, look: PinarLook) {
   // yüz boyalı kapak görseline göre (kart FO1, Cenk 2026-12-03): geniş yüz + yumuşak çene, ortadan ayrık saç,
   // ağır yarı inik üst kapak, düz kısa kalın kaş, küçük burun, küçük düz ağız, iri pembe yanak, büyük topuz
   const neck = p.region(SKIN_P);
@@ -505,6 +483,208 @@ function pinar(o: PinarOpt = {}) {
       [33, 40],
     ]);
   }
+  return glint;
+}
+
+/**
+ * Pınar yüz varyantları (FO1 revizyon, Cenk 2026-12-03: "daha güzel yap"). Seçim gelene kadar üçü de durur;
+ * oyunda `PINAR_FACE` çizilir (önizleme araçları `globalThis.__pinarFace` ile değiştirir).
+ *  - a: yumuşak oval, badem göz (iki sıra), ışık noktası, yukarı kıvrık kirpik, ince kavisli kaş
+ *  - b: daha iri ve açık göz (üç sıra), kısa çene, küçük ağız: en "sevimli"
+ *  - c: dar yüz, ağır yarı inik kapak, uzun kirpik, dolgun dudak: boyalı kapağa en yakın ifade
+ */
+export type PinarFace = 'v3' | 'a' | 'b' | 'c';
+export const PINAR_FACE: PinarFace = 'a';
+function faceV2(p: Pix, v: 'a' | 'b' | 'c', o: PinarOpt, look: PinarLook) {
+  const S = SKIN_P,
+    rx = v === 'c' ? 11.6 : 12.4,
+    chin = v === 'b' ? 43 : 44.4;
+  const neck = p.region(S);
+  p.rect(neck, 28, 40, 8, 12);
+  const ears = p.region(S);
+  p.ellipse(ears, 19.5, 29, 2.5, 3.5).ellipse(ears, 44.5, 29, 2.5, 3.5);
+  // oval yüz, V'ye yakın yumuşak çene
+  const face = p.region(S, { flat: true });
+  p.ellipse(face, 32, 25.5, rx, 14);
+  p.poly(face, [
+    [32 - rx, 25.5],
+    [32 + rx, 25.5],
+    [32 + rx - 1.2, 34],
+    [32 + rx - 3.4, 38.8],
+    [37.9, chin - 1.8],
+    [34.6, chin],
+    [29.4, chin],
+    [26.1, chin - 1.8],
+    [32 - rx + 3.4, 38.8],
+    [32 - rx + 1.2, 34],
+  ]);
+  // ten: sol üst ışık, sağ yanak ve çene altı yumuşak gölge (3 ton); kenar pikseline dokunma (iç çizgi kalsın)
+  const at = (x: number, y: number) => p.reg[y * p.w + x];
+  for (let y = 10; y < 46; y++)
+    for (let x = 18; x < 46; x++) {
+      if (at(x, y) !== face || at(x - 1, y) !== face || at(x + 1, y) !== face || at(x, y + 1) !== face)
+        continue;
+      const dx = (x + 0.5 - 32) / rx,
+        dy = (y + 0.5 - 27) / 17;
+      if (dx > 0.72 - dy * 0.3 || dy > 0.9) p.dot(x, y, S[1]);
+      else if (((dx + 0.22) / 0.36) ** 2 + ((dy + 0.6) / 0.13) ** 2 < 1) p.dot(x, y, S[3]); // alında sol üst ışık
+    }
+  p.line(S[3], 31, 29, 31, 32); // burun sırtı ışığı
+  // saç: ortadan ayrık, iki perde şakaktan iner, yanak kenarında ince tutam yüzü çerçeveler; topuz
+  const bangs = p.region(HAIR);
+  for (const m of [-1, 1]) {
+    const X = (x: number) => 32 + m * (x - 32);
+    p.poly(bangs, [
+      [X(32.5), 8],
+      [X(25), 9],
+      [X(19.5), 13.5],
+      [X(17.6), 24],
+      [X(17.2), 40],
+      [X(19.4), 47],
+      [X(21), 38],
+      [X(20.8), 27],
+      [X(22.6), 19.5],
+      [X(26.5), 14.4],
+      [X(32.5), 10.8],
+    ]);
+  }
+  p.ellipse(bangs, 32, 4.6, 6.6, 4.8);
+  for (let y = 11; y < 22; y++)
+    for (let x = 21; x < 44; x++) if (at(x, y) === face && at(x, y - 1) === bangs) p.dot(x, y, S[1]); // saç dibi gölgesi
+  p.line('#4a4580', 25, 10, 20, 17).line('#4a4580', 26, 10, 21, 16).line('#2c2a44', 39, 11, 43, 17);
+  p.line('#4a4580', 18, 37, 19, 44).line('#4a4580', 28, 3, 31, 1).dot(27, 5, '#2c2a44');
+  p.dots('#1d1a22', [
+    [25, 0],
+    [39, 1],
+    [40, 0],
+  ]);
+  if (look !== 'headphones')
+    p.dots('#ff5d8f', [
+      [28, 9],
+      [29, 9],
+      [35, 9],
+      [36, 9],
+    ]);
+  const BROW = '#2a2430',
+    SCL = '#efe6dc',
+    IR = '#5a3220',
+    IR2 = '#8a5630',
+    PUP = '#1c0e08',
+    lidDown = look === 'screen' && !o.sip;
+  const glint: [number, number][] = [];
+  // sol göz ox'tan sağa, sağ göz ayna; `q(i)`: gözün iç köşesinden dışa doğru i. sütun
+  for (const m of [-1, 1]) {
+    const X = (x: number) => (m < 0 ? x : 64 - x);
+    if (v === 'a') {
+      // ince, hafif kavisli kaş (dış uç bir piksel aşağı)
+      p.dot(X(23), 23, BROW);
+      for (let x = 24; x <= 28; x++) p.dot(X(x), 22, BROW);
+      for (let x = 24; x <= 27; x++) p.dot(X(x), 25, S[1]); // kapak kıvrımı
+      for (let x = 23; x <= 28; x++) p.dot(X(x), 27, INK); // üst kirpik çizgisi
+      p.dot(X(22), 26, INK); // dışa, yukarı kıvrık kirpik
+      p.dot(X(24), 28, SCL).dot(X(28), 28, SCL).dot(X(24), 29, SCL).dot(X(28), 29, SCL);
+      p.dot(X(25), 28, IR).dot(X(26), 28, PUP).dot(X(27), 28, IR);
+      p.dot(X(25), 29, IR2).dot(X(26), 29, IR).dot(X(27), 29, IR2);
+      p.dot(X(23), 28, S[1]);
+      for (let x = 25; x <= 27; x++) p.dot(X(x), 30, S[1]);
+      p.dot(m < 0 ? 25 : 37, 28, '#ffffff'); // ışık noktası (iki gözde de sol üstte)
+      glint.push([m < 0 ? 25 : 37, 28]);
+      if (lidDown) for (let x = 24; x <= 28; x++) p.dot(X(x), 28, INK);
+    } else if (v === 'b') {
+      p.dot(X(23), 22, BROW);
+      for (let x = 24; x <= 27; x++) p.dot(X(x), 21, BROW);
+      for (let x = 24; x <= 27; x++) p.dot(X(x), 24, S[1]);
+      for (let x = 23; x <= 28; x++) p.dot(X(x), 26, INK);
+      p.dot(X(22), 25, INK).dot(X(23), 27, INK);
+      for (const y of [27, 28]) p.dot(X(24), y, SCL).dot(X(28), y, SCL);
+      p.dot(X(25), 27, IR).dot(X(26), 27, PUP).dot(X(27), 27, PUP);
+      p.dot(X(25), 28, IR).dot(X(26), 28, PUP).dot(X(27), 28, IR);
+      p.dot(X(25), 29, IR2).dot(X(26), 29, IR2).dot(X(27), 29, IR2);
+      p.dot(X(24), 29, S[1]).dot(X(28), 29, S[1]);
+      for (let x = 25; x <= 27; x++) p.dot(X(x), 30, S[1]);
+      p.dot(m < 0 ? 25 : 37, 27, '#ffffff');
+      glint.push([m < 0 ? 25 : 37, 27]);
+      if (lidDown) for (let x = 24; x <= 28; x++) p.dot(X(x), 27, INK);
+    } else {
+      for (let x = 24; x <= 28; x++) p.dot(X(x), 22, BROW); // ince, düz, kısa kaş
+      p.dot(X(23), 23, BROW);
+      for (let x = 24; x <= 28; x++) p.dot(X(x), 25, S[1]).dot(X(x), 26, S[1]); // ağır kapak
+      for (let x = 22; x <= 28; x++) p.dot(X(x), 27, INK); // uzun kirpik çizgisi
+      p.dot(X(21), 28, INK); // dışa sarkan kirpik ucu
+      p.dot(X(24), 28, SCL).dot(X(28), 28, SCL);
+      p.dot(X(25), 28, IR).dot(X(26), 28, PUP).dot(X(27), 28, IR);
+      p.dot(X(25), 29, IR2).dot(X(26), 29, IR).dot(X(27), 29, IR2);
+      p.dot(X(24), 29, S[1]).dot(X(28), 29, S[1]);
+      p.dot(m < 0 ? 25 : 37, 28, '#ffffff');
+      glint.push([m < 0 ? 25 : 37, 28]);
+      if (lidDown) for (let x = 24; x <= 28; x++) p.dot(X(x), 28, INK);
+    }
+  }
+  // burun: küçük, 1–2 px gölge
+  const ny = v === 'b' ? 33 : 34;
+  p.dot(33, ny - 1, S[1])
+    .dot(33, ny, S[1])
+    .dot(32, ny + 1, '#c68a62');
+  if (v === 'c')
+    p.dot(31, ny + 1, '#c68a62')
+      .dot(33, ny + 1, '#c68a62')
+      .dot(32, ny + 1, S[1]);
+  // yanak: hafif
+  const by = v === 'b' ? 32 : 33;
+  for (const bx of [22, 40]) {
+    p.dot(bx, by, '#f4a6a0')
+      .dot(bx + 1, by, '#f7b8aa')
+      .dot(bx + 2, by, '#f4a6a0');
+    if (v !== 'c')
+      p.dot(bx, by + 1, '#f4a6a0')
+        .dot(bx + 1, by + 1, '#f4a6a0')
+        .dot(bx + 2, by + 1, '#f7b8aa');
+  }
+  // dudak: üst koyu gül, alt açık pembe + parıltı
+  const my = v === 'b' ? 37 : 38;
+  if (o.sip)
+    p.dots('#9a4452', [
+      [30, 39],
+      [31, 39],
+    ]);
+  else {
+    const x0 = v === 'c' ? 30 : 31,
+      x1 = v === 'c' ? 34 : 33;
+    p.line('#b8506a', x0, my, x1, my);
+    p.line('#ee8aa2', 31, my + 1, 33, my + 1).dot(32, my + 1, '#f9b4c2');
+    if (v === 'b') p.dot(30, my - 1, S[1]).dot(34, my - 1, S[1]); // hafif gülümseme köşesi
+    p.line(S[1], 31, my + 2, 33, my + 2);
+  }
+  return glint;
+}
+/**
+ * Pınar. `sip`: latte ağzında (açılış ekranı animasyonu, tools/make-icons.mjs), `level`: bardaktaki kahve (0–1),
+ * `look`: görünüm (varsayılan kafaüstü pembe kulaklık, Cenk 2026-12-02; 'phone' / 'screen' alternatif).
+ */
+function pinar(o: PinarOpt = {}) {
+  const look = o.look ?? 'headphones';
+  const p = new Pix(HERO_W, HERO_H);
+  // uzun siyah saç arkada (omuzlara)
+  const back = p.region(HAIR);
+  p.ellipse(back, 32, 25, 16, 18);
+  p.rect(back, 16, 26, 6, 22);
+  p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
+  // oversize açık mavi çizgili gömlek, önü açık; altında beyaz tişört (uygulama ikonuyla aynı kıyafet, T27)
+  const shirt = torso(p, SHIRT_B);
+  p.stripes(shirt, SHIRT_B, 3, 1);
+  const tee = p.region(TOP);
+  p.poly(tee, [
+    [26, 49],
+    [38, 49],
+    [37, 72],
+    [27, 72],
+  ]);
+  shirtCollar(p);
+  p.dot(39, 68, '#ffffff'); // gömlek düğmesi
+  // mini çapraz çanta kayışı: sağ omuzdan sol kalçaya
+  p.line('#7a5636', 44, 50, 14, 70).line('#7a5636', 45, 51, 15, 71);
+  const fv = o.face ?? (globalThis as { __pinarFace?: PinarFace }).__pinarFace ?? PINAR_FACE;
+  const glint = fv === 'v3' ? faceV3(p, o, look) : faceV2(p, fv, o, look);
   if (look !== 'headphones')
     p.dots('#ffffff', [
       [17, 31],

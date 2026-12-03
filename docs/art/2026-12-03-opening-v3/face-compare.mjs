@@ -1,6 +1,6 @@
-// Pınar yüz karşılaştırması (kart FO1): boyalı ikon yüzü · eski pixel büst · yeni pixel büst · park figürü.
+// Pınar yüz karşılaştırması (kart FO1 revizyon): boyalı ikon · eski büst (main) · v3 · A · B · C (64×72, ×6).
 // Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/face-compare.mjs [eski heroArt.ts yolu]
-// Önce: node game/tools/opening-v3-preview.mjs (pinar-face-x8.png). Ses yok.
+// Ses yok.
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { existsSync, readFileSync } from 'node:fs';
@@ -30,9 +30,18 @@ const bust = async (entry) => {
   await page.addScriptTag({ content: await bundle(entry) });
   return page.evaluate(() => window.__bust());
 };
-const now = await bust(join(ROOT, 'game/src/ui/heroArt.ts'));
+const NEW = join(ROOT, 'game/src/ui/heroArt.ts');
+const variant = async (face) => {
+  await page.setContent('<body></body>');
+  await page.addScriptTag({ content: await bundle(NEW) });
+  return page.evaluate((face) => window.__bust({ face }), face);
+};
 const oldPath = process.argv[2];
 const old = oldPath && existsSync(oldPath) ? await bust(resolve(oldPath)) : null;
+const v3 = await variant('v3'),
+  A = await variant('a'),
+  B = await variant('b'),
+  C = await variant('c');
 const cell = (src, label, css = '') =>
   `<figure><div class="f"><img src="${src}" style="${css}"></div><figcaption>${label}</figcaption></figure>`;
 await page.setContent(`<style>
@@ -41,12 +50,14 @@ figure{margin:0} .f{width:340px;height:460px;background:#f6c63e;overflow:hidden;
 img{image-rendering:pixelated;position:absolute} figcaption{margin-top:10px}
 </style>
 ${cell(b64(join(HERE, '../2026-12-03-painted-icon/icon-1024.png')), 'boyalı ikon (hedef)', 'width:680px;left:-178px;top:-90px;image-rendering:auto')}
-${old ? cell(old, 'pixel büst: önce (64×72, ×6)', 'width:384px;left:-22px;top:20px') : ''}
-${cell(now, 'pixel büst: sonra (64×72, ×6)', 'width:384px;left:-22px;top:20px')}
-${cell(b64(join(HERE, 'pinar-face-x8.png')), 'park figürü yüzü (×8)', 'width:384px;left:-22px;top:38px')}`);
+${old ? cell(old, 'eski büst (main)', 'width:384px;left:-22px;top:20px') : ''}
+${cell(v3, 'v3 (beğenilmedi)', 'width:384px;left:-22px;top:20px')}
+${cell(A, 'A: yumuşak oval, badem göz', 'width:384px;left:-22px;top:20px')}
+${cell(B, 'B: iri açık göz, kısa çene', 'width:384px;left:-22px;top:20px')}
+${cell(C, 'C: dar yüz, yarı inik kapak', 'width:384px;left:-22px;top:20px')}`);
 await page.waitForTimeout(200);
 const w = await page.evaluate(() => document.body.scrollWidth);
 await page.setViewportSize({ width: Math.max(800, w), height: 540 });
-await page.screenshot({ path: join(HERE, 'pinar-face-compare.png') });
+await page.screenshot({ path: join(HERE, 'pinar-face-v2-compare.png') });
 await browser.close();
-console.log('yüz karşılaştırması →', join(HERE, 'pinar-face-compare.png'));
+console.log('yüz karşılaştırması →', join(HERE, 'pinar-face-v2-compare.png'));

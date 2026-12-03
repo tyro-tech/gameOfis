@@ -1,8 +1,8 @@
 // OF!İŞ yükleme (loading) ekranı önizlemesi, kart FO1: uygulama ikonunun boyalı Pınar'ı (kıyafet B) ekranı tam
 // kaplayan kapak olarak + oyunun adı + slogan + yükleme çubuğu. Figür ikonla birebir aynı çizim: ikonun kaynağı
 // (../2026-12-03-painted-icon/icon.svg) okunur, zemin ekrana göre uzar, figür alta sabitlenir.
-// Çıktı: loading.html (duyarlı referans sayfa; ?v=a|b başlık varyantı, ?p=0..100 ilerleme, ?ready=1 dokunuş bekler),
-// loading-figure.svg (saydam figür), loading-{phone,pc}-{a,b}.jpg (önizleme; JPEG: doku yüzünden PNG 4 MB). Ses yok.
+// Çıktı: loading.html (duyarlı referans sayfa; ?p=0..100 ilerleme, ?ready=1 dokunuş bekler),
+// loading-figure.svg (saydam figür), loading-{phone,pc}-b2.jpg (tek sürüm: B, küçük SURVIVORS kutusu), loading-b-vs-b2.jpg (önizleme; JPEG: doku yüzünden PNG 4 MB). Ses yok.
 // Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/loading-build.mjs
 import { chromium } from 'playwright';
 import { format, resolveConfig } from 'prettier';
@@ -71,8 +71,9 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta n
   #boot .head{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 6.5vh);width:min(90vw,46vh);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
   #boot .title{width:100%;display:block}
   #boot .rib{margin-top:-7%;background:${INK};color:#fffdf6;font-weight:800;letter-spacing:.04em;padding:.5em .9em .55em;border-radius:.35em;transform:rotate(-2deg);font-size:clamp(11px,3.6vw,22px);white-space:nowrap;box-shadow:.22em .26em 0 #c97f16}
-  #boot .rib.big{font-size:clamp(15px,5.6vw,34px);letter-spacing:.3em;padding-left:1.1em;font-weight:900}
-  #boot .slog{margin-top:.9em;font-weight:800;font-size:clamp(11px,3.4vw,20px);letter-spacing:.02em;color:#3a2c0c}
+  /* SURVIVORS kutusu küçük (Cenk 2026-12-03: eski B'nin ≈ %72'si); OF!İŞ balonu baskın */
+  #boot .rib.big{font-size:clamp(11px,4vw,24px);letter-spacing:.3em;padding-left:1.1em;font-weight:900}
+  #boot .slog{margin-top:.8em;font-weight:800;font-size:clamp(11px,3.4vw,20px);letter-spacing:.02em;color:#3a2c0c}
   /* yükleme çubuğu: mürekkep konturlu hap, krem yuva, kırmızı taramalı dolgu; altında sistem satırı */
   #boot .load{margin-top:1.5em;width:74%;height:clamp(12px,1.7vh,18px);border:3px solid ${INK};border-radius:99px;background:#fffdf6;box-shadow:3px 4px 0 ${INK};overflow:hidden;position:relative}
   #boot .load i{position:absolute;inset:0;width:var(--p,0%);background:repeating-linear-gradient(-52deg,#e3233d 0 7px,#c81c34 7px 11px);border-right:3px solid ${INK};transition:width .25s ease-out}
@@ -84,7 +85,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta n
   @media (min-aspect-ratio:1/1){
     #boot .fig{left:31%;height:94vh}
     #boot .head{left:69%;top:50%;width:min(46vw,78vh);transform:translate(-50%,-54%)}
-    #boot .rib{font-size:clamp(13px,1.9vw,26px)} #boot .rib.big{font-size:clamp(18px,2.9vw,40px)} #boot .slog{font-size:clamp(12px,1.6vw,22px)}
+    #boot .rib{font-size:clamp(13px,1.9vw,26px)} #boot .rib.big{font-size:clamp(13px,2.1vw,29px)} #boot .slog{font-size:clamp(12px,1.6vw,22px)}
     #boot small{font-size:13px}
   }
   @media (prefers-reduced-motion:reduce){#boot.ready small{animation:none}}
@@ -94,8 +95,8 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta n
   <div class="fig" role="img" aria-label="Ice Latte Pınar">${figureSvg}</div>
   <div class="head">
     <div class="title">${titleSvg}</div>
-    <div class="rib" id="rib"></div>
-    <div class="slog" id="slog"></div>
+    <div class="rib big">SURVIVORS</div>
+    <div class="slog">Beyaz yaka paça hayatta kal.</div>
     <div class="load"><i></i></div>
     <small id="line"></small>
   </div>
@@ -103,10 +104,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta n
 </div>
 <script>
   // önizleme parametreleri. Metinler onaylı: ad, slogan, opening.json boot[0] ve continue.touch
-  var q = new URLSearchParams(location.search), v = q.get('v') || 'a', boot = document.getElementById('boot');
-  var rib = document.getElementById('rib'), slog = document.getElementById('slog');
-  if (v === 'b') { rib.textContent = 'SURVIVORS'; rib.className = 'rib big'; slog.textContent = 'Beyaz yaka paça hayatta kal.'; }
-  else { rib.textContent = 'Beyaz yaka paça hayatta kal.'; slog.remove(); }
+  var q = new URLSearchParams(location.search), boot = document.getElementById('boot');
   boot.style.setProperty('--p', (q.get('p') || '62') + '%');
   if (q.get('ready')) { boot.classList.add('ready'); boot.style.setProperty('--p', '100%'); document.getElementById('line').textContent = 'Devam için dokun'; }
   else document.getElementById('line').textContent = "VPN'e bağlanılıyor…";
@@ -127,16 +125,30 @@ for (const dev of [
     viewport: { width: dev.w, height: dev.h },
     deviceScaleFactor: dev.dpr,
   });
-  for (const v of ['a', 'b']) {
-    await page.goto(`${url}?v=${v}`);
-    await page.waitForTimeout(350);
-    await page.screenshot({ path: join(HERE, `loading-${dev.id}-${v}.jpg`), type: 'jpeg', quality: 90 });
-  }
+  await page.goto(url);
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: join(HERE, `loading-${dev.id}-b2.jpg`), type: 'jpeg', quality: 90 });
   if (dev.id === 'phone') {
-    await page.goto(`${url}?v=a&ready=1`);
+    await page.goto(`${url}?ready=1`);
     await page.waitForTimeout(100);
     await page.screenshot({ path: join(HERE, 'loading-phone-ready.jpg'), type: 'jpeg', quality: 90 });
   }
+  await page.close();
+}
+// eski B ile yan yana (karar kaydı); eski kareler klasörde durur
+{
+  const b64 = (f) => 'data:image/jpeg;base64,' + readFileSync(join(HERE, f)).toString('base64');
+  const page = await browser.newPage({ viewport: { width: 1500, height: 760 }, deviceScaleFactor: 1 });
+  const cell = (f, label, h) =>
+    `<figure><img src="${b64(f)}" style="height:${h}px"><figcaption>${label}</figcaption></figure>`;
+  await page.setContent(`<style>body{margin:0;background:#1a1c24;color:#d5d7ea;font:600 15px -apple-system,sans-serif;padding:20px;display:flex;gap:18px;align-items:flex-start;width:max-content}
+figure{margin:0}img{display:block;border-radius:4px}figcaption{margin-top:8px}</style>
+${cell('loading-phone-b.jpg', 'eski B · telefon', 680)}${cell('loading-phone-b2.jpg', 'B2 · telefon (SURVIVORS kutusu küçük)', 680)}
+${cell('loading-pc-b.jpg', 'eski B · PC', 420)}${cell('loading-pc-b2.jpg', 'B2 · PC', 420)}`);
+  await page.waitForTimeout(300);
+  const box = await page.evaluate(() => [document.body.scrollWidth + 40, document.body.scrollHeight + 40]);
+  await page.setViewportSize({ width: box[0], height: box[1] });
+  await page.screenshot({ path: join(HERE, 'loading-b-vs-b2.jpg'), type: 'jpeg', quality: 88 });
   await page.close();
 }
 await browser.close();
