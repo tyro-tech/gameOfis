@@ -106,6 +106,8 @@ import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
 import { installCursorHide } from '../ui/cursor';
 import { layout, needsRebuild } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
+import { UltiReady } from '../ui/ulti-ready';
+import { ULTI_CYAN, ULTI_FILL, UltiReadyView } from '../ui/ulti-ready-view';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
 import { dailyOver, type DailyOverMsg } from '../ui/daily-ui';
@@ -160,6 +162,8 @@ const CARDS_OUT = 120;
 const CARDS_IN = 120;
 /** Öğle Arası kart zemini (UX R12: silah/pasif/özel/evrim renklerinden ayrı) */
 const LUNCH_COL = 0x9fe3c0;
+/** kritik hasar sayısının rengi (GameScene.hit): yanıp sönen kritik stili yalnız bunda */
+const CRIT_COL = '#ffd84d';
 /** Faz 2 onay kancası (`?faz2` yerel test) için adres sorgusu */
 const search = () => (typeof location !== 'undefined' ? location.search : '');
 /** Ekrandaki kart: terfi kartı ya da Öğle Arası kartı (Masa Sohbeti'nin pasif kartı içinde) */
@@ -248,7 +252,15 @@ export class UIScene extends Phaser.Scene {
     r: number;
     /** yerleştirildiği taraf (Ayarlar değişince yeniden yerleşir) */
     side: UltiSide | '';
+    /** Faz C hazır süsü: alev, kor, nabız, hale (ui/ulti-ready-view.ts) */
+    rd: UltiReadyView;
+    /** PC: halka altındaki ad ("HAZIR" olur) */
+    name?: Phaser.GameObjects.Text;
   };
+  /** Faz C ulti hazır durum makinesi (ui/ulti-ready.ts): hatırlatma 20 sn'de bir, en çok 3 */
+  private ultiRd = new UltiReady();
+  /** son karedeki simülasyon saati (GameScene.rt): hazır sayacı oyun saatiyle işler */
+  private ultiRt = 0;
   /**
    * İlk-kez ipuçları (R3, systems/hints.ts): tek yuva, tek kuyruk. Banner ya da kart/mola/ara sahne/tutanak/eğitim/
    * boss girişi açıkken bekler (görünüyorsa gizlenir), süre yalnız görünürken işler; bayrak 1 sn görününce yazılır.
@@ -854,6 +866,7 @@ export class UIScene extends Phaser.Scene {
           .setOrigin(0.5, 0);
       c.add([capR, capT, name]);
       c.setData('cap', [capR, capT]);
+      c.setData('name', name);
     } else if (!this.sys.game.device.input.touch) {
       // fare + şerit HUD (telefon boyutlu pencere): üst köşede küçük "E" kapağı
       const capR = this.add.rectangle(-30, -30, 16, 16, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
@@ -896,7 +909,22 @@ export class UIScene extends Phaser.Scene {
         tip = undefined;
       });
     }
-    this.ubtn = { c, ring, icon, key: '', shake: 0, x: u.cx, y: u.cy, half, r, side: '' as UltiSide | '' };
+    this.ultiRd = new UltiReady();
+    this.ultiRt = this.g.rt;
+    this.ubtn = {
+      c,
+      ring,
+      icon,
+      key: '',
+      shake: 0,
+      x: u.cx,
+      y: u.cy,
+      half,
+      r,
+      side: '' as UltiSide | '',
+      rd: new UltiReadyView(this, c, r, this.g.persona),
+      name: c.getData('name') as Phaser.GameObjects.Text | undefined,
+    };
     this.placeUltiButton(side);
     const onNo = () => {
       if (this.ubtn) this.ubtn.shake = 4;
@@ -1027,8 +1055,7 @@ export class UIScene extends Phaser.Scene {
       auto = g.autoUlti(),
       ready = U.ready,
       on = U.active > 0,
-      t = this.time.now,
-      pulse = 0.5 + 0.5 * Math.sin((t / 1000) * Math.PI * 2 * 1.2); // 1,2 Hz
+      t = this.time.now;
     const ub = this.ub;
     if (ub) {
       const target = U.shown,
@@ -1036,17 +1063,46 @@ export class UIScene extends Phaser.Scene {
       ub.k = on || target < ub.k ? target : ub.k + (target - ub.k) * 0.25;
       ub.fill.width = Math.round(ub.w * Math.min(1, ub.k));
       const gain = !on && ub.k > k0 + 0.002;
-      ub.fill.fillColor = ready && !auto && pulse > 0.5 ? 0xffffff : on ? 0xbcd4ff : COL.blue;
-      ub.glow.setAlpha(ready && !auto ? 0.3 + 0.5 * pulse : gain ? 0.35 : 0);
+      // Faz C §2.5: hazırken tam dolu cyan, etiket HAZIR (cyan); nabız yok (dikkat düğmede)
+      ub.fill.fillColor = ready && !auto ? ULTI_CYAN : on ? 0xbcd4ff : ULTI_FILL;
+      ub.glow.setAlpha(gain ? 0.35 : 0);
       const name = ultiText(g.persona).name,
         label = on ? name : auto ? 'OTO' : ready ? 'HAZIR' : name;
       if (ub.lbl.text !== label) ub.lbl.setText(label);
-      color(ub.lbl, auto && !on ? COL.muted : '#8fb8ff');
+      color(ub.lbl, auto && !on ? COL.muted : ready && !on ? '#4fd3ff' : '#8fb8ff');
     }
     const b = this.ubtn;
     if (!b) return;
     this.placeUltiButton(Access.ultiSide);
     const show = !auto && !g.over && !g.choosing && !g.cutting && !g.paused && !g.revealing && !g.tut;
+    // Faz C hazır durum makinesi: oyun saatiyle (overlay'de durur), boss girişi/ağır çekimde hatırlatma ertelenir
+    const overlay = g.over || g.choosing || g.cutting || g.paused || g.revealing || !!g.tut,
+      ev = this.ultiRd.update({
+        pct: U.shown * 100,
+        ready: ready && !on,
+        auto,
+        overlay,
+        bossIntro: g.slowmo > 0,
+        dt: overlay ? 0 : Math.max(0, g.rt - this.ultiRt), // simülasyon saati: kart/mola/hit-stop'ta durur
+      });
+    for (const e of ev)
+      if (e.k === 'ready') b.rd.onReady(t);
+      else {
+        b.rd.onRemind(t);
+        Haptic.light(); // ses yok, balon yok (K8)
+      }
+    this.ultiRt = g.rt;
+    const vis = this.ultiRd.visual;
+    b.rd.update(on ? 'fill' : vis, t, show && !on);
+    if (b.name) {
+      // PC: hazırken ad yerine "HAZIR" (cyan, harf aralığı 1,5)
+      const want = ready && !on ? 'HAZIR' : ultiText(g.persona).name;
+      if (b.name.text !== want) {
+        b.name.setLetterSpacing(want === 'HAZIR' ? 1.5 : 0);
+        b.name.setText(want);
+        color(b.name, want === 'HAZIR' ? '#4fd3ff' : '#8fb8ff');
+      }
+    }
     b.c.setVisible(show);
     if (b.c.input) b.c.input.enabled = show;
     g.ultiZone = show ? { x: b.x - b.half, y: b.y - b.half, w: b.half * 2, h: b.half * 2 } : null;
@@ -1055,14 +1111,16 @@ export class UIScene extends Phaser.Scene {
     const sx = b.shake > 0 ? (b.shake % 2 ? 3 : -3) : 0;
     if (b.shake > 0) b.shake--;
     b.c.setX(b.x + sx);
-    const ua = ready || on ? 1 : 0.55; // tuş kapağı ve ad (PC) soluklaşmaz
-    b.ring.setAlpha(ua);
-    b.icon.setAlpha(ua);
-    b.icon.setTint(ready || on ? 0xffffff : 0x8a8a96);
+    // ikon: dolarken %55 gri, ≥%75 %80, hazır/aktif tam (§2.2-3); halka hep tam (ilerleme okunur)
+    const near = vis === 'near';
+    b.ring.setAlpha(1);
+    b.icon.setAlpha(ready || on ? 1 : near ? 0.8 : 0.55);
+    b.icon.setTint(ready || on ? 0xffffff : near ? 0xc8c8d4 : 0x8a8a96);
     const k = Math.min(1, U.shown),
       red = b.shake > 2,
-      glowA = ready ? Math.round((0.35 + 0.65 * pulse) * 10) : 0,
-      key = `${Math.round(k * 100)}|${red}|${glowA}|${on}`;
+      flash = ready && b.rd.flashing(t),
+      glowA = ready ? 6 : 0, // dış halka sabit; nabız hale tween'inde (her karede Graphics yok)
+      key = `${Math.round(k * 100)}|${red}|${glowA}|${on}|${flash}|${k >= 0.75}`;
     if (key === b.key) return;
     b.key = key;
     const r = b.ring;
@@ -1070,10 +1128,14 @@ export class UIScene extends Phaser.Scene {
     // dış hazır halkası (alfa nabzı, ölçek yok), gövde, ilerleme halkası (12'den saat yönü)
     const R0 = b.r;
     if (ready) r.lineStyle(3, 0xdfe9ff, glowA / 10).strokeCircle(0, 0, R0 + 4);
-    r.fillStyle(0x15171c, 0.92).fillCircle(0, 0, R0);
+    // kapak diski #1b1a25 + 2 px #2c3e66 çerçeve (§2.2-1); hazır anında 120 ms %30 beyaz flaş
+    r.fillStyle(0x1b1a25, 0.94).fillCircle(0, 0, R0);
+    if (flash) r.fillStyle(0xffffff, 0.3).fillCircle(0, 0, R0);
     r.lineStyle(4, 0x2c3e66, 1).strokeCircle(0, 0, R0 - 4);
+    // %75 tiki: saat 9 yönünde 4×2 px (dolarken soluk, ≥%75 sarı)
+    r.fillStyle(k >= 0.75 ? 0xffd84d : 0x5a6a96, 1).fillRect(-R0 + 1, -1, 4, 2);
     if (k > 0.001) {
-      r.lineStyle(4, red ? 0xff5d73 : on ? 0xbcd4ff : COL.blue, 1);
+      r.lineStyle(4, red ? 0xff5d73 : on ? 0xbcd4ff : ready ? ULTI_CYAN : ULTI_FILL, 1);
       r.beginPath();
       r.arc(0, 0, R0 - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, false);
       r.strokePath();
@@ -1836,13 +1898,23 @@ export class UIScene extends Phaser.Scene {
             .setOrigin(0.5)
             .setDepth(-1);
         this.floatOf.set(f, t);
-        // renk + metin tek çizimde: önce stili ayarla, sonra bir kez yeniden çiz
-        if (t.style.color !== f.c || t.text !== f.v) {
-          t.style.color = f.c;
+        // renk + metin tek çizimde: önce stili ayarla, sonra bir kez yeniden çiz. Kritik (Faz C): beyaz gövde + kalın
+        // kontur; sarı/beyaz yanıp sönme tint ile (her karede metin yeniden çizilmez)
+        const blink = f.k === 'crit' && f.c === CRIT_COL,
+          col = blink ? '#ffffff' : f.c,
+          sw = blink ? 5 : 3;
+        if (t.style.color !== col || t.text !== f.v || t.style.strokeThickness !== sw) {
+          t.style.color = col;
+          t.style.strokeThickness = sw;
           if (t.text !== f.v) t.setText(f.v);
           else t.updateText();
         }
       }
+      if (f.k === 'crit' && f.c === CRIT_COL) {
+        // ilk 0,3 sn: 50 ms'de bir beyaz ↔ sarı, sonra sarı
+        const on = f.t > 0.4 && Math.floor((0.7 - f.t) / 0.05) % 2 === 1;
+        t.setTint(on ? 0xffffff : 0xffd84d);
+      } else if (t.isTinted) t.clearTint();
       // büyük sayılar büyük; ilk anda kısa "pop" (0,7 → 0,6 sn arası şişip oturur)
       const sc = (f.s ?? 1) * (1 + Math.max(0, f.t - 0.6) * 3);
       t.setVisible(true)
