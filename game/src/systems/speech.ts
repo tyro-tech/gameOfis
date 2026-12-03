@@ -19,10 +19,30 @@ export const MAIL_SHARE = 0.4;
 const MAIL_TYPES = new Set(['mail', 'sinek']);
 const MAIL_EVENTS = new Set(['ev_mail', 'ev_firtina']);
 
-/** Okuma süresi (sn): kelime başına 0,3 + 1,2 taban (altyazı normu), 1,8–4 arası. */
+/**
+ * Okuma normu (tek yer; D1, Cenk 2026-12-04: "karşılıklı konuşmalarda verdiğimiz süre okumaya yetmiyor"). Eski altyazı
+ * normu (kelime 0,3 + taban 1,2 sn, 1,8–4 sn, boss +0,4) ~%37 uzadı. Kullananlar: bütün balonlar (düşman, boss, kahraman,
+ * Murat), boss giriş kartı (`introHoldMs`), kahraman tanıtımı. `answer`: karşılıklı konuşmada cevap, ilk satırın okuma
+ * süresinin bu payı dolunca gelir (ilk balon hâlâ ekranda; eskiden sabit 0,9–1,4 sn).
+ */
+export const READ = {
+  word: 0.41,
+  base: 1.65,
+  min: 2.5,
+  max: 5.5,
+  boss: 0.55,
+  answer: 0.6,
+} as const;
+
+/** Okuma süresi (sn): kelime başına READ.word + READ.base taban, READ.min–READ.max arası; boss satırı + READ.boss. */
 export function readTime(text: string, boss = false) {
   const words = plain(text).trim().split(/\s+/).length; // vurgu işaretleri sayılmaz (systems/markup.ts)
-  return Math.min(4, Math.max(1.8, 1.2 + 0.3 * words)) + (boss ? 0.4 : 0);
+  return Math.min(READ.max, Math.max(READ.min, READ.base + READ.word * words)) + (boss ? READ.boss : 0);
+}
+
+/** Karşılıklı konuşmada cevabın gecikmesi (sn): ilk satırın okuma süresinin READ.answer payı. */
+export function answerDelay(first: string, boss = false) {
+  return READ.answer * readTime(first, boss);
 }
 
 /**
@@ -53,7 +73,8 @@ export function introHoldMs(line: string, tip = '') {
  *   bağlam etkinse etiketli havuz önce denenir, etiketli satır bağlamı dışında çıkmaz.
  * Etkileşimler (DIALOG, dialog.json):
  * - Kapanış: konuşan düşman 3 sn içinde ölürse kahraman o tipe özel satır söyleyebilir (%60).
- * - Düşmanlar arası laf: 7–11 sn'de bir, yakındaki a→b çifti; b 1,4 sn sonra cevap verir.
+ * - Düşmanlar arası laf: 7–11 sn'de bir, yakındaki a→b çifti; b, a okunurken cevap verir (`answerDelay`).
+ * - Kahramanın cevabı da duyduğu balonun okuma süresine göre gecikir (`replyDelay`; eskiden sabit 1,1 sn).
  * - Boss tepkisi: kahraman zorlanınca ya da terfi alınca sahadaki boss iğneler (12 sn bekleme).
  * - Düşman lafları tip başına tekrar hafızalı (havuzun yarısı); ekranda en çok bir ortam düşman balonu.
  */
@@ -80,6 +101,9 @@ export class Speech {
   private banterT = 8;
   private bossCd = 0;
   private enemyQ: { e: Enemy; txt: string; t: number } | null = null;
+  /** son duyulan düşman satırı: zamanı (rt) ve balon ömrü (sn; cevap gecikmesi, replyDelay) */
+  private heardAt = -1;
+  private heardLife = 0;
   /** önceki mesailerde söylenenler (satır kimliği → yaş; 0 en yeni) */
   private past: Map<string, number>;
   /** son gün içi olay (events.json `q`, `ev_` öneki atılmış; Murat'ın kendi olayı hariç): bağlam `last:x` */
@@ -177,7 +201,7 @@ export class Speech {
   replyNow(type: string, delay = 1.1) {
     const t = this.pend ? null : this.pickFor(REPLY[this.s.persona], type);
     if (!t) return;
-    this.pend = { t: this.s.rt + delay, txt: t };
+    this.pend = { t: this.s.rt + this.replyDelay(delay), txt: t };
     this.cd = this.s.rt + 6;
   }
   /**
@@ -198,7 +222,7 @@ export class Speech {
       return;
     const t = this.pickFor(R, type);
     if (!t) return;
-    this.pend = { t: this.s.rt + 1.1, txt: t };
+    this.pend = { t: this.s.rt + this.replyDelay(1.1), txt: t };
     this.cd = this.s.rt + 12;
   }
 
@@ -218,6 +242,17 @@ export class Speech {
   /** Bu düşman şimdi konuştu (kapanış satırı için). */
   heard(e: Enemy) {
     this.spoke.set(e, this.s.rt);
+    this.heardAt = this.s.rt;
+    this.heardLife = this.s.bubbles?.find((b) => b.e === e)?.life ?? 0;
+  }
+  /**
+   * Kahramanın cevap gecikmesi (D1): bu adımda duyulan satırın balonu varsa onun okuma süresinin READ.answer payı
+   * (en az `min`), yoksa `min`. Cevap ilk balon okunurken gelir, okunmadan değil.
+   */
+  private replyDelay(min: number) {
+    return this.heardAt === this.s.rt && this.heardLife > 0
+      ? Math.max(min, READ.answer * this.heardLife)
+      : min;
   }
   /** Ölen düşman az önce konuştuysa kahramanın kapanış satırı. */
   onKill(e: Enemy) {
@@ -277,7 +312,7 @@ export class Speech {
         if (!b) continue;
         s.say(a, pr.say, readTime(pr.say), 'enemy');
         this.heard(a);
-        this.enemyQ = { e: b, txt: pr.answer, t: s.rt + 1.4 };
+        this.enemyQ = { e: b, txt: pr.answer, t: s.rt + answerDelay(pr.say) };
         this.stats.banter++;
         return;
       }

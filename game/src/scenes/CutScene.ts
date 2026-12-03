@@ -51,6 +51,8 @@ export interface CutData {
 
 const CW = 160,
   CH = 90;
+/** dokunuş/tuş ilerlemesinde en kısa ara (ms): bir dokunuş bir ilerleme (D1) */
+export const TAP_GAP = 180;
 
 export class CutScene extends Phaser.Scene {
   private d!: CutData;
@@ -80,6 +82,8 @@ export class CutScene extends Phaser.Scene {
   private costQ: number[] = [];
   /** gerçek zaman (ms; seçim saati) */
   private clk = 0;
+  /** son kabul edilen dokunuş/tuş ilerlemesi (clk; TAP_GAP) */
+  private tapAt = -Infinity;
   /** dokunuş koruması (B2): resim, Devam, Geç ve seçim düğmeleri yalnız üstünde başlayan basışla, açılış kilidinden sonra */
   private guard!: TapGuard;
   /** diyalog seçimi (Kart T10): yalnız seçim sahnesi olan gün içi ara sahnede, özellik açıkken */
@@ -105,6 +109,7 @@ export class CutScene extends Phaser.Scene {
     this.t = 0;
     this.finished = false;
     this.clk = 0;
+    this.tapAt = -Infinity;
     this.chc = undefined;
     this.rb = this.rq = undefined; // önceki oturumun nesneleri sahneyle yok edildi
   }
@@ -119,8 +124,10 @@ export class CutScene extends Phaser.Scene {
         ? this.textures.get('cutCanvas')
         : this.textures.createCanvas('cutCanvas', CW, CH)
     ) as Phaser.Textures.CanvasTexture;
-    this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
+    const bg = this.add.rectangle(0, 0, W, H, 0x0e0c16, 0.97).setOrigin(0).setInteractive();
     this.guard = new TapGuard(this, () => this.clk);
+    // D1: konuşma ekranın her yerine dokununca ilerler (yazı alanı dahil); düğmeler üstte, kendi dokunuşlarını alır
+    this.guard.add(bg, () => this.tap());
     // ölçek cihaz pikselinde tam sayı (keskin), CSS'te kesirli olabilir: iPhone'da ×7/3 (eskiden ×2, panel ekranın
     // yarısındaydı; denetim 2026-11-30). Yazıya yer kalsın diye yükseklik %40 ile sınırlı.
     const sc = Math.max(1, Math.floor(Math.min(((W - 12) * uiK()) / CW, (H * 0.4 * uiK()) / CH))) / uiK(),
@@ -132,7 +139,7 @@ export class CutScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setScale(sc)
       .setInteractive({ useHandCursor: true });
-    this.guard.add(img, () => this.next());
+    this.guard.add(img, () => this.tap());
     // yazı sütunu resimden bağımsız: küçük ekranda resim küçülse de satırlar dar kalmasın
     const bw = Math.min(420, W - 32),
       left = W / 2 - bw / 2,
@@ -163,7 +170,7 @@ export class CutScene extends Phaser.Scene {
       Math.min(380, W - 32),
       50,
       'Devam',
-      () => this.next(),
+      () => this.tap(),
       true,
       undefined,
       this.guard,
@@ -306,7 +313,7 @@ export class CutScene extends Phaser.Scene {
     if (kb) {
       const h = (e: KeyboardEvent) => {
         if (!e.repeat && this.chc && this.i === this.chc.at && this.typing && this.chc.hold == null)
-          this.next();
+          this.tap();
       };
       kb.on('keydown-ENTER', h);
       kb.on('keydown-SPACE', h);
@@ -390,6 +397,16 @@ export class CutScene extends Phaser.Scene {
       c.ui.drawBar(c.clock.bar(now), left, now);
       if (c.clock.expired(now)) this.resolve(v2On() ? 'none' : 'listen'); // Faz E: süre dolunca otomatik seçim yok
     } else c.ui.drawBar(-1, 0, now);
+  }
+
+  /**
+   * Dokunuş / Enter / Space ile ilerleme (D1): tek girdi = tek ilerleme. TAP_GAP ms içindeki ikinci girdi (çift
+   * dokunuş, aynı anda iki dinleyici) yok sayılır: yazıyı tamamlayan dokunuş paneli de atlamasın.
+   */
+  private tap() {
+    if (this.clk - this.tapAt < TAP_GAP) return;
+    this.tapAt = this.clk;
+    this.next();
   }
 
   /** Daktilo sürüyorsa metni tamamla; değilse sonraki panel; sonuncuysa bitir. */

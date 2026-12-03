@@ -10,6 +10,8 @@
 //   çaysız yapar, sonraki ziyareti iptal eder
 // - B5: olay + bekleyen terfi aynı adımda: terfi kartı ara sahnenin ve boss giriş kartının arkasında açılmaz, sonra açılır
 // - B6: boss giriş kartı okuma normu kadar açık kalır (eski 3,8 sn)
+// - D1: ara sahne ekranın her yerine dokununca ilerler, çift dokunuş tek ilerleme; boss kartını önceden basılı parmak
+//   kapatmaz, kartta başlayan dokunuş kapatır
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -96,6 +98,11 @@ try {
     }, t);
   const cutOpen = () =>
     pg.waitForFunction(() => window.__ofis.scene.isActive('Cut'), null, { timeout: cutTimeout() });
+  /** n oyun karesi geçsin (girdi işlendi; yükte sabit bekleme yetmez) */
+  const frames = async (n) => {
+    const f0 = await pg.evaluate(() => window.__ofis.loop.frame);
+    await pg.waitForFunction((f) => window.__ofis.loop.frame >= f, f0 + n);
+  };
   const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1') || '{}'));
 
   // --- 1) B1 + B4 sırası: Murat önce görünür, sonra sahne; Lafı kes anlatıcı panelinde yok ---
@@ -257,6 +264,84 @@ try {
     'B2: B üstünde başlayan dokunuş B seçti',
   );
 
+  // --- D1: konuşma ekranın her yerine dokununca ilerler; tek dokunuş = tek ilerleme; boss kartı yalnız kendi dokunuşuyla ---
+  await fresh();
+  await start();
+  await jump(149.9);
+  await cutOpen();
+  await hookNext();
+  r = await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut');
+    for (let k = 0; k < 40; k++) C.update(0, 16); // açılış kilidi (500 ms) geçti
+    // sahne saati dondurulur (girdi yine işlenir): iki dokunuş aynı sahne anında
+    // Phaser sahne güncellemesini sys.sceneUpdate ile çağırır (C.update ezilse de); onu dondur
+    window.__cutUpd = C.sys.sceneUpdate;
+    C.sys.sceneUpdate = () => {};
+    return {
+      x: Math.round(C.body.x + 40),
+      y: Math.round(C.body.y + 12),
+      i: C.i,
+      typing: C.typing,
+      clk: C.clk,
+    };
+  });
+  await pg.mouse.click(r.x, r.y); // yazı alanı (düğme değil)
+  await pg.waitForFunction(() => window.__nexts > 0, null, { timeout: 15000 }).catch(() => {});
+  await pg.mouse.click(r.x, r.y); // hemen ikinci dokunuş: TAP_GAP içinde
+  await frames(4); // ikinci dokunuş işlendi (yükte duvar saatine güvenilmez)
+  const d1 = await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut');
+    const o = { nexts: window.__nexts, i: C.i, typing: C.typing, clk: C.clk };
+    C.sys.sceneUpdate = window.__cutUpd;
+    for (let k = 0; k < 15; k++) C.update(0, 16); // 240 ms: TAP_GAP geçti
+    return o;
+  });
+  ok(
+    d1.nexts === 1 && d1.i === r.i,
+    `D1: yazı alanına dokunuş ilerletti, çift dokunuş tek ilerleme (${JSON.stringify({ r, d1 })})`,
+  );
+  await pg.mouse.click(r.x, r.y);
+  await pg.waitForFunction(() => window.__nexts > 1, null, { timeout: 15000 }).catch(() => {});
+  ok((await pg.evaluate(() => window.__nexts)) === 2, 'D1: aradan sonraki dokunuş yine ilerletti');
+  await pg.evaluate(() => window.__ofis.scene.getScene('Cut').end());
+  await pg.waitForFunction(() => !window.__ofis.scene.getScene('Game').cutting);
+  // boss giriş kartı: önceden basılı (joystick) parmak kalkınca kapanmaz; kartta başlayan dokunuş kapatır
+  await pg.mouse.move(201, 600);
+  await pg.mouse.down();
+  await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    G.events.emit('bossintro', {
+      type: 'm55',
+      name: 'Test',
+      time: '09:00',
+      quote: 'Bir dakikanızı alacağım.',
+    });
+  });
+  // açılış kilidi (900 ms, kartın kendi saatiyle: yükte duvar saati uzar) geçti
+  await pg.waitForFunction(() => window.__ofis.scene.getScene('UI').intro?.getData('armed'));
+  await pg.mouse.up();
+  await frames(4);
+  const introState = () =>
+    pg.evaluate(() => {
+      const U = window.__ofis.scene.getScene('UI'),
+        G = window.__ofis.scene.getScene('Game'),
+        // kartın süre zamanlayıcısı (kart yok edilse de saatte kalır): süre mi doldu, dokunuş mu kapattı
+        ev = (window.__holdEv ??= U.intro?.getData('holdEv'));
+      return { open: !!U.intro?.active && G.revealing, timer: ev ? +ev.getProgress().toFixed(2) : null };
+    });
+  r = await introState();
+  ok(r.open && r.timer < 1, `D1: boss kartı önceden basılı parmak kalkınca kapanmadı (${JSON.stringify(r)})`);
+  await pg.mouse.click(201, 600);
+  await pg
+    .waitForFunction(() => !window.__ofis.scene.getScene('Game').revealing, null, { timeout: T_WAIT })
+    .catch(() => {});
+  r = await introState();
+  // kapanış başladı (dünya bırakıldı), kartın süresi dolmadan
+  ok(
+    !r.open && r.timer != null && r.timer < 1,
+    `D1: kartta başlayan dokunuş kartı kapattı (${JSON.stringify(r)})`,
+  );
+
   // --- Faz E: Dinle düğme, düğmede etki satırı + ilişki; süre dolunca nötr (otomatik seçim yok, ilişki yok) ---
   await fresh();
   await start();
@@ -330,7 +415,10 @@ try {
   ok(r.cutting && !r.choosing, `B5: ara sahne açıkken terfi kartı açılmadı (${JSON.stringify(r)})`);
   await pg.evaluate(() => window.__ofis.scene.getScene('Cut').end()); // Geç
   await pg.waitForFunction(() => window.__ov.introAt >= 0);
-  await pg.waitForFunction(() => window.__ov.cardsAt >= 0);
+  // kart kendi saatiyle (≤ INTRO_MAX) kapanır; yükte (2-4 kare/sn) duvar saati katlanır: tavan yükle ölçeklenir
+  await pg.waitForFunction(() => window.__ov.cardsAt >= 0, null, {
+    timeout: scaled(T_WAIT, 0, loadProbe.sample().scale('boss kartı')),
+  });
   r = await pg.evaluate(() => window.__ov);
   ok(!r.both, 'B5: terfi kartı ara sahne ya da boss giriş kartıyla aynı anda açık olmadı');
   ok(
