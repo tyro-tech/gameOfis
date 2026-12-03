@@ -504,87 +504,77 @@ function pinar(o: PinarOpt = {}) {
   if (look === 'headphones') headphones(p);
   else if (look === 'screen') phoneScreen(p);
   else phoneAtEar(p);
-  // ice latte (Cenk 2026-12-03, rev 5: "kapak fotosundaki gibi, parmaklarla"): sağ eli (bizim solumuz) bardağı
-  // soldan kavrar, dört parmak bardağın önünde yatay ve ayrı (aralarında 1 px koyu çizgi), başparmak üstte, pembe
-  // oje uçlarda. Bardak dik, kapak düz ve geniş, pipet yeşil-pembe çizgili, yukarı-sola kırılır.
-  // İçerken (sip) hepsi ağız hizasına kalkar, pipet dudağa uzanır; kahve seviyesi (level) üstten azalır.
-  const dx = o.sip ? 6 : 0,
+  // ice latte (Cenk 2026-12-03, rev 6: "oran orantı"): oranlar kapaktan ölçüldü (icon-1024, baş = kulaklık bandı
+  // tepesi–çene, H ≈ 35 px): kapak tepesi y 47 (1,15H), bardak 47–65 (0,53H), kapak 15 px (0,43H), gövde 13 px,
+  // el x 4–12, başparmak y 51, dört parmak 1 px kalın + 1 px ara (y 53–60), parmak boyu ≈ 6 px. Kavrayış: el soldan sarar, parmaklar
+  // önde, başparmak üstte, uçta pembe oje. İçerken (sip) bardak ağız hizasına kalkar, pipet dudağa uzanır;
+  // kahve seviyesi (level) üstten azalır.
+  const dx = o.sip ? 8 : 0,
     dy = o.sip ? -7 : 0,
     lv = Math.max(0, Math.min(1, o.level ?? 1));
   const P = (x: number, y: number): [number, number] => [x + dx, y + dy];
-  // kol: gömlek kolu soldan alttan bileğe
-  const sleeve = p.region(SHIRT_B);
-  p.poly(sleeve, [P(0, 61), P(5, 60), P(8, 66), P(7, 72 - dy), P(0, 72 - dy)]);
-  // pipet: bardağın içinden yukarı, sonra sola kırılır (sip: dudağa)
+  // pipet: bardağın içinden yukarı, sonra sola kırılır (kapak: yeşil-pembe çizgili)
   const strawPx: [number, number][] = [];
   if (o.sip)
-    for (let i = 0; i <= 6; i++) {
-      const x = 24 + i,
-        y = 41 - Math.round(i * 0.5);
-      strawPx.push([x, y], [x, y + 1]);
-    }
+    for (let i = 0; i <= 9; i++)
+      strawPx.push([20 + i, 40 - Math.round(i * 0.25)], [20 + i, 41 - Math.round(i * 0.25)]);
   else {
-    for (let y = 43; y <= 49; y++) strawPx.push([12, y], [13, y]);
-    for (let i = 1; i <= 6; i++) strawPx.push([12 - i, 43 - i], [13 - i, 43 - i]);
+    for (let y = 42; y <= 46; y++) strawPx.push([10, y], [11, y]);
+    for (let i = 1; i <= 3; i++) strawPx.push([10 - i, 42 - i], [11 - i, 42 - i]); // 45° yukarı-sola
   }
   const straw = p.region(['#2e8a55', '#3fbf74', '#5be08f', '#9af0bd'], { flat: true });
-  for (const [x, y] of strawPx) p.rect(straw, o.sip ? x : x + dx, o.sip ? y : y + dy, 1, 1);
-  strawPx.forEach(([x, y], i) => {
-    if ((i >> 1) % 3 === 1) p.dot(o.sip ? x : x + dx, o.sip ? y : y + dy, '#ff8fb1'); // pembe şerit
-  });
-  // bardak
+  const strawDot = (x: number, y: number, i: number) =>
+    p.dot(x, y, (i >> 1) % 3 === 1 ? '#ff8fb1' : '#3fbf74');
+  if (!o.sip) strawPx.forEach(([x, y]) => p.rect(straw, x, y, 1, 1));
+  if (!o.sip) strawPx.forEach(([x, y], i) => (i >> 1) % 3 === 1 && p.dot(x, y, '#ff8fb1'));
+  // bardak: hafif daralan şeffaf plastik
   const cup = p.region(PLASTIC, { flat: true });
-  p.poly(cup, [P(8, 52), P(24, 52), P(23, 71), P(9, 71)]);
+  p.poly(cup, [P(6, 49), P(19, 49), P(18.6, 66), P(7.4, 66)]);
   const lid = p.region(['#9aa7b4', '#d6dde5', '#f4f8ff', '#ffffff']);
-  p.rect(lid, 6 + dx, 49 + dy, 20, 3);
-  if (o.sip) strawPx.forEach(([x, y], i) => p.dot(x, y, (i >> 1) % 3 === 1 ? '#ff8fb1' : '#3fbf74')); // pipet kapağın önünden dudağa
+  p.rect(lid, 5 + dx, 47 + dy, 15, 2);
+  if (o.sip) strawPx.forEach(([x, y], i) => strawDot(x, y, i)); // pipet kapağın önünden dudağa
   // içerik: espresso (buzlu) / karamel geçiş / süt; seviye üstten azalır
-  const empty = 54 + Math.round((1 - lv) * 16);
-  for (let y = 53; y < 71; y++)
-    for (let x = 10; x < 23; x++) {
-      if (y < empty || (y === 70 && (x === 10 || x === 22))) continue;
-      const c = y < 59 ? '#5e3420' : y < 61 ? '#7e4a2a' : y < 64 ? '#b8835a' : '#efe1c8';
+  const empty = 50 + Math.round((1 - lv) * 15);
+  for (let y = 50; y < 66; y++)
+    for (let x = 8; x < 18; x++) {
+      if (y < empty || (y === 65 && (x === 8 || x === 17))) continue;
+      const c = y < 55 ? '#5e3420' : y < 56 ? '#7e4a2a' : y < 59 ? '#b8835a' : '#efe1c8';
       p.dot(x + dx, y + dy, c);
     }
   for (const [ix, iy] of [
-    [15, 53],
-    [19, 54],
+    [12, 50],
+    [15, 51],
   ] as const)
     if (iy >= empty)
-      for (let a = 0; a < 3; a++)
-        for (let b = 0; b < 3; b++)
-          p.dot(
-            ix + a + dx,
-            iy + b + dy,
-            a === 0 || b === 0 ? '#f4fbff' : b === 2 || a === 2 ? '#a9c6d8' : '#dff1fb',
-          ); // buz küpleri
-  for (let y = 53; y < 70; y++) p.dot(9 + dx, y + dy, '#ffffff'); // plastik parıltısı (sol)
-  for (let y = 53; y < 70; y++) p.dot(23 + dx, y + dy, '#9bb6cc'); // sağ kenar gölgesi
-  for (let x = 7; x < 25; x++) p.dot(x + dx, 51 + dy, '#b5c6d6'); // kapak alt gölgesi
-  // el: avuç bardağın arkasında solda, dört parmak önde. Ton elle (bölge yumuşak: bardakla sınırda koyulaşmaz)
+      p.dot(ix + dx, iy + dy, '#f4fbff')
+        .dot(ix + 1 + dx, iy + dy, '#dff1fb')
+        .dot(ix + dx, iy + 1 + dy, '#dff1fb')
+        .dot(ix + 1 + dx, iy + 1 + dy, '#a9c6d8'); // buz küpleri
+  for (let y = 50; y < 65; y++) p.dot(7 + dx, y + dy, '#ffffff'); // plastik parıltısı (sol)
+  for (let y = 50; y < 65; y++) p.dot(18 + dx, y + dy, '#9bb6cc'); // sağ kenar gölgesi
+  for (let x = 6; x < 19; x++) p.dot(x + dx, 49 + dy, '#b5c6d6'); // kapak alt gölgesi
+  // bilek + kol: elin altından aşağı, ince
+  const sleeve = p.region(SHIRT_B);
+  p.poly(sleeve, [P(4, 63), P(9, 63), P(10, 72 - dy), P(4, 72 - dy)]);
+  // el: avuç bardağın solunda, parmaklar önde (ton elle; bölge yumuşak, bardakla sınırda koyulaşmaz)
   const hand = p.region(SKIN_P, { flat: true, soft: true });
-  const tips = [17, 19, 18, 15]; // parmak uçları (x), üstten alta
-  p.ellipse(hand, 6 + dx, 62 + dy, 3, 6);
-  tips.forEach((tx, i) => p.rect(hand, 5 + dx, 57 + i * 3 + dy, tx - 4, 2));
-  p.poly(hand, [P(4, 54), P(9, 53), P(13, 54), P(13, 55), P(9, 56), P(4, 57)]); // başparmak: üstte, öne doğru
-  for (let y = 53; y < 69; y++) p.dot(3 + dx, y + dy, SKIN_P[3]); // elin sol kenarı ışıkta
-  // parmaklar: üst sıra açık, alt sıra gölge; aralarda 1 px koyu çizgi; uçta pembe oje, ojenin önü dış çizgi
-  for (let i = 0; i < 4; i++) {
-    const y = 57 + i * 3 + dy,
-      tx = tips[i] + dx;
-    p.line(SKIN_P[3], 9 + dx, y, tx - 1, y).line(SKIN_P[1], 9 + dx, y + 1, tx - 1, y + 1);
-    p.dot(8 + dx, y + 1, SKIN_P[0]); // eklem
-    p.line(INK, 9 + dx, y + 2, tx, y + 2); // parmak arası / alt kenar
-    p.dot(tx, y, '#ffb0c8')
-      .dot(tx, y + 1, NAIL)
-      .dot(tx + 1, y, INK)
-      .dot(tx + 1, y + 1, INK);
-  }
-  p.line(SKIN_P[3], 5 + dx, 54 + dy, 12 + dx, 54 + dy).line(INK, 9 + dx, 56 + dy, 14 + dx, 56 + dy);
-  p.dot(13 + dx, 54 + dy, '#ffb0c8')
-    .dot(13 + dx, 55 + dy, NAIL)
-    .dot(14 + dx, 54 + dy, INK)
-    .dot(14 + dx, 55 + dy, INK);
+  const tips = [11, 12, 12, 11]; // parmak uçları (x), üstten alta: hafif kavis
+  p.poly(hand, [P(5, 51), P(7, 50), P(8, 52), P(8, 61), P(9, 63), P(5, 63), P(4, 59), P(4, 53)]); // avuç + bilek
+  tips.forEach((tx, i) => p.rect(hand, 7 + dx, 53 + i * 2 + dy, tx - 6, 1));
+  p.rect(hand, 6 + dx, 51 + dy, 4, 1); // başparmak: üstte
+  for (let y = 53; y < 63; y++) p.dot(4 + dx, y + dy, SKIN_P[3]); // elin sol kenarı ışıkta
+  for (let y = 52; y < 63; y++) p.dot(7 + dx, y + dy, SKIN_P[1]); // avuç-parmak eklem gölgesi
+  const SEP = '#5a2f22';
+  p.line(SEP, 7 + dx, 52 + dy, 10 + dx, 52 + dy); // başparmak ile işaret parmağı arası
+  tips.forEach((tx, i) => {
+    const y = 53 + i * 2 + dy,
+      x = tx + dx;
+    p.line(SKIN_P[2], 8 + dx, y, x - 1, y);
+    p.dot(8 + dx, y, SKIN_P[3]); // boğum ışığı
+    p.dot(x, y, NAIL).dot(x + 1, y, INK); // pembe oje + uç çizgisi
+    p.line(i === 3 ? INK : SEP, 7 + dx, y + 1, x, y + 1); // parmak arası (en altta dış çizgi)
+  });
+  p.dot(10 + dx, 51 + dy, NAIL).dot(11 + dx, 51 + dy, INK);
   return { pix: p, glint };
 }
 
