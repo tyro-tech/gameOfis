@@ -88,7 +88,7 @@ describe('R18 Tadil verisi (wd.json)', () => {
     expect(WD.kartvizit.mods?.a.fx).toEqual({ aim: true, pierceAdd: 1 });
     expect(WD.kartvizit.mods?.b.fx).toEqual({ nMul: 2, dmgMul: 0.9 });
     expect(WD.legacy.mods?.a.fx).toEqual({ lifeMul: 1.8, rMul: 0.8, dmgMul: 0.7 });
-    expect(WD.legacy.mods?.b.fx).toEqual({ burst: 1.2, rMul: 2.8, dmgMul: 3 });
+    expect(WD.legacy.mods?.b.fx).toEqual({ burst: 0.8, rMul: 3.2, dmgMul: 5 }); // FD-B ayarı (character-kits §8)
     expect(WD.altinkv.mods).toBeUndefined();
     expect(WD.monolit.mods).toBeUndefined();
     const s = scene([], { kartvizit: 'b', legacy: 'a' });
