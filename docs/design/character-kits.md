@@ -292,3 +292,68 @@ ağırlığıyla. `sv5` = sv ≥ 5 silah + alınan evrim. Kapı `--full` kısa (
   4 → 4. Kazanma ölçütleri (3) ve yayılım sonraki tur imza ölçek bandında (Bedo).
 
 Ham veri: `$TMPDIR/fdt/` (`fdc_kisa`, `fdc_pin_*`, `fdc_ser_*`, `fdc_pt1..4`).
+
+## 9. FD-D persona güç farkı: kök neden ve sayı turu (2026-12-03, Bedo)
+
+**Yöntem.** Doğal oyun (imza zorlaması FD-C kuralıyla), orta profil (`K=1 FIGHT=1 VAC=3 DMGX=2`), Cum h1 (`DAY=4`), N 32
+(tohum 1–32), persona başına `npm run game:balance` (`P=<p> QUICK=1|0`); tam mesai aynı satır `QUICK=0`. Bot aynı
+tohumda belirlenimli: önce/sonra aynı 32 tohum. Gürültü (kitle için): %50 civarında N 32 ile ±%17 (2 SE). Taban
+`d536025`.
+
+**Kök neden ölçümleri (kısa, N 32, kazanma puan farkı).** Ölümlerin hemen hepsi 15:00 sonrası: boss teması ve
+kalabalık birlikte (koşu başı hasar kaynağı: Performans Müdürü %50–64, GM %17–34). Kaybedenler 17:00 civarı düşüyor.
+
+| Denenen kol (önce → sonra, aynı tohum) | Kazanma farkı (puan) |
+| --- | --- |
+| Can +%35 (alt yedi) / −%20 (üst dört) | Hüseyin, Nuri, Hale 0 … +3 · Pınar +12 · Serkan +16 · Erhan +19 · Timur +25 / −16 … −22 |
+| Alınan hasar ×0,5 (Pınar / Hüseyin) | +37 / +31: alt üçlüyü kaldıran tek kol etkin dayanıklılık |
+| İmza hasarı ×1,3–1,6 (alt yedi), ×0,75 (üst dört) | Erhan +28, Timur +25; Pınar, Nuri, Hüseyin, Hale −9 … +3; üst dört −3 … −9 |
+| Ulti kapalı (hepsi) | İbrahim −31 (Yedekten Dön iyileşmesi), diğerleri −16 … +13 |
+| Mahmut dirilme 0 / can 80 | −22 / −19 |
+| Faks itme + sersemletme yarı (can 100–160) | −6 … 0: Mahmut'un gücü kalabalık kontrolü değil |
+| Hız takası (alt üçlü 50–52, Mahmut 64) | −9 … +12 |
+| Baş belası / zaaf takası (dossier) | −16 … +6 |
+| Boss öncelikli hedef kapalı (geçici kod yaması, kayıtsız) | −3 … +9 |
+| Yakın silah havuzu Yaka Kartı + Ataş | Pınar, Nuri 0 · Hüseyin +22 · Mahmut (Post + Çay) −3 |
+| Stat basamağı anahtarı `hp` (alt üçlü), Mahmut `spd` | +3 … +6 |
+| Pınar `START=kopya` / Mehmet `START=latte` | +18 / −31: farkın yarısı imza silahında |
+
+- **Kök:** üstteki dört personanın kendine özgü bir sürdürme aracı var: Mahmut dirilme + can basamağı (+40 can),
+  İbrahim geri alma iyileşmesi (mesaide 7,7 ulti), Mehmet çevresinde vuran kopyalar (Murat'tan sonra en az alınan hasar),
+  Murat tepsi + çay ×2 + can basamağı. Pınar, Nuri ve Hüseyin'in kitinde yok; hasar, hız, dossier, stat anahtarı onları
+  kaldırmıyor (tek istisna: Hüseyin'in yakın havuzu Yaka Kartı + Ataş olunca +22; kit kararı, sayı değil). Sayı tarafında tek güçlü kol etkin dayanıklılık (can ÷ alınan hasar): alt üçlüde ×2–3 gerekiyor.
+- **Kimlik çatışması:** ×2–3 dayanıklılık (D turu, `OVR`: Pınar 190/0,65, Hüseyin 210/0,5, Nuri 185/0,55, Mahmut 85,
+  Mehmet 90, Murat 70) on bir personayı %44–75'e getirdi (fark 31), ama kartın "Can" çubuğunu tersine çeviriyor:
+  Mahmut en sağlam olmaktan çıkar (`unlocks.test.ts` "en sağlam Mahmut", GDD "Mahmut tank"), Pınar'ın −%10 hasar
+  metni ve testi değişir. Bu turda uygulanmadı; karar Cenk'te (açık kalanlar).
+
+**Uygulanan sayılar (kimlik çizgisi içinde: Mahmut çubukta en sağlam, metinler doğru kalır).**
+
+| Persona | Değişiklik | Kısa Cum h1 orta | Tam Cum h1 orta |
+| --- | --- | --- | --- |
+| Ice Latte Pınar | can 124 → 140 | 16 → 22 | 53 → 59 |
+| EYT Mahmut | XP +%20 → +%10, can basamağı +2/40 → +1/20, ulti dolumu 1,2 → 0,9 | 84 → 75 | 88 → 88 |
+| Demirbaş İbrahim | can 112 → 90, ulti dolumu 1,35 → 1 | 81 → 59 | 97 → 97 |
+| Hallederiz Serkan | can 118 → 140, alınan hasar 0,95 → 0,9 | 28 → 44 | 63 → 84 |
+| Neyse Hale | can 118 → 130, stat basamağı −%1/15 → −%1,5/25 | 28 → 34 | 38 → 59 |
+| Kurumsal Hüseyin | can 125 → 140, alınan hasar 0,95 → 0,9 | 9 → 9 | 44 → 41 |
+| Lodos Erhan | can 108 → 135, alınan hasar 0,95 → 0,9 | 28 → 50 | 88 → 97 |
+| Ajan Mehmet | can 118 → 95 | 81 → 66 | 97 → 97 |
+| Sensei Timur | can 122 → 135 | 44 → 63 | 97 → 97 |
+| Don Juan Nuri | can 108 → 140, alınan hasar 1 → 0,9 | 13 → 16 | 56 → 69 |
+| Murat Bey (gizli) | can 110 → 75, can basamağı +2/40 → +1/20, ulti iyileşme 0,25 → 0,12, Tepsi itme 6–9 → 3–5 (Çay Ocağı 10 → 6) | 97 → 63 | 97 → 94 |
+| **Fark (en yüksek − en düşük)** | | **88 → 66** | **59 → 56** |
+
+- Metin: Mahmut kartı "+%20 XP" → "+%10 XP" (sayı). Diğer değişiklikler metinde sayı taşımıyor (kart etiketleri
+  `persona-info.ts` veriden okur: Serkan/Hüseyin/Erhan "−%10 hasar", Nuri yeni "−%10 hasar").
+- Can çubuğu (`toughness`): Mahmut 160 en üstte kalır; yedi persona 150–156'ya yaklaştı, çubukları 5. Çubuk artık
+  "herkes yakın, Mahmut biraz önde" diyor; ölçümle tutarlı.
+- Tam mesaide üst beşli tavanda (%88–97): kısadaki sinirler tamda görünmüyor (tam mesai daha kolay; ayrı iş).
+- Kapı `--full` sonucu aşağıda.
+
+**Araç notu (Engineer):** `balance.mjs` `TUNE`, dev sunucusu açıkken JSON dosyası düzenlenince sessizce etkisiz kalıyor:
+oyun `wd.json?t=<hmr>&import`'u okuyor, `TUNE` `wd.json?import`'u eziyor (ayrı modül örneği). Bu turun B/C/D
+`TUNE` kısımları (silah, ulti) bu yüzden ya etkisiz ya şüpheli; sonuçlar dosya düzenlemesiyle yeniden ölçüldü.
+Öneri: `TUNE` nesneyi `/src/data/index.ts` dışa aktarımlarından (WD, ULTI, …) bulsun ya da eşleşmezse hata versin.
+
+Ham veri: `$TMPDIR/psp/` (`base`, `baseT`, `varC..G`, `GT`, `el*`, `x*`, `m*`, `n*`, `sp*`, `bt*`, `yk*`, `ks*`).
