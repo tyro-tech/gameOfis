@@ -426,7 +426,7 @@ function m55(): Bust {
 }
 
 /**
- * Yemekhane Kuyruğu'nun başı: Urfalı Hayro Şef (Cenk 2026-12-01; docs/design/boss-hayro.md). Şirket yemekhanesinin
+ * Yemekhane Kuyruğu'nun başı: Hayro Şef (Cenk 2026-12-01; docs/design/boss-hayro.md). Şirket yemekhanesinin
  * aşçıbaşısı: uzun pliseli şef şapkası, çift düğmeli beyaz aşçı ceketi, gri-mavi önlük, iri ve göbekli, kalın kaşlar,
  * gür bıyık, kısa siyah saç; büyük kepçe (içinde çorba). Yöresel giysi yok.
  * Tehdit dili (docs/art/boss-menace.md): aşağıdan bakış (geniş omuz/gıdı, burun delikleri görünür, şapka yukarıda
