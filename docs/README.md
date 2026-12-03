@@ -2,7 +2,7 @@
 title: Belge dizini
 owner: producer
 status: living
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # OF!İŞ belgeleri
@@ -42,6 +42,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-03-painted-icon.md](art/2026-12-03-painted-icon.md) | Çizim tarzı uygulama ikonu (Pınar, kıyafet B): kaynak + oyuna bağlanış | artist | approved |
 | [2026-12-03-opening-v3.md](art/2026-12-03-opening-v3.md) | Açılış v3 önizlemesi: boyalı loading kapağı, ayrıntılı park, kart okutma, fırtına, Pınar yüzü | artist | draft |
 | [2026-12-04-bust-pipeline-research.md](art/2026-12-04-bust-pipeline-research.md) | 128 px büst hattı araştırması: AI araçları (Retro Diffusion, PixelLab), skill/MCP, lisans, pilot (Pınar) | research-analyst | draft |
+| [2026-12-04-morning-package.md](art/2026-12-04-morning-package.md) | Sabah paketi: kapak, ikon, Pınar, normal son; canlı seçim + alternatifler + geçiş adımı | artist | draft |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
@@ -63,6 +64,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-03-faz-d.md](engineering/2026-12-03-faz-d.md) | Faz D uygulama notu: terfi ekranı redesign, karakter kiti (kareler klasörde) | engineer | living |
 | [2026-12-03-faz-e.md](engineering/2026-12-03-faz-e.md) | Faz E uygulama notu: etkili seçimler, öfkeli boss, boss zaafı, ilişki sayacı ve hediyeler (kareler klasörde) | engineer | living |
 | [2026-12-04-skills-survey.md](engineering/2026-12-04-skills-survey.md) | Skill ve araç taraması: kurulu 6 skill notu, başka kurulum yok, 3.90 kural önerileri, 3 proje skill taslağı | research-analyst | draft |
+| [2026-12-04-phaser4-migration.md](engineering/2026-12-04-phaser4-migration.md) | Phaser 3.90 → 4.2.1 geçiş planı: API envanteri, adımlar, piksel keskinliği riski, önce/sonra kare listesi, iPhone FPS ölçümü, geri dönüş | engineer | draft |
 | **Prodüksiyon** — `production/` | | | |
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
