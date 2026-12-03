@@ -168,6 +168,23 @@ const ROWS: Record<string, string[]> = {
     '.wwwwwwww...',
     '..wwwwww....',
   ],
+  // Murat Bey · Çay Molası: iki katlı çaydanlık, demlik buharlı (herkes durur)
+  murat: [
+    '...l..l.....',
+    '....l..l....',
+    '...l..l.....',
+    '.....dd.....',
+    '...gggggg...',
+    '..gwllllgg.d',
+    '..glllllggd.',
+    '...gggggggd.',
+    '.dddddddddd.',
+    'gwllllllllgg',
+    'gwlllllllllg',
+    'glllllllllgg',
+    '.gllllllllg.',
+    '..gggggggg..',
+  ],
 };
 
 function draw(rows: string[]) {
