@@ -2,7 +2,7 @@
 title: Repo yapısı ve adlandırma standardı
 owner: producer
 status: living
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Repo yapısı ve adlandırma standardı
@@ -116,6 +116,7 @@ The Game/
 | Geleneksel büyük harf | yalnız `README.md`, `CLAUDE.md`, `SKILL.md`, `SOURCES.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, `CHANGELOG.md` | |
 | Claude komutu | `.claude/commands/gameOffice-<english-verb>.md` | `gameOffice-check.md` |
 | Claude skill'i | `.claude/skills/gameOffice-<english-noun>/SKILL.md` | `gameOffice-dialogue/` |
+| Dış skill (skills.sh) | `npx skills add <kaynak> -s <ad> -a claude-code --copy` ile `.claude/skills/<kaynaktaki-ad>/`; kök `skills-lock.json` kaydı şart, adı değiştirilmez, içi elle düzenlenmez (`npx skills update`) | `game-feel/` |
 | Claude ajanı | `.claude/agents/<role>.md` (charter rol adı) | `qa-engineer.md` |
 | Remotion bileşeni / sahnesi | `promo/src/**/PascalCase.tsx`; yardımcı `promo/src/lib/kebab-case.ts(x)` | `ColdOpen.tsx`, `lib/beat.ts` |
 | Atlas karesi (dosya değil, anahtar) | `<karakter>_<anim>_<i>` / `<sprite>_<i>` | `pinar_walk_0` |
@@ -123,7 +124,7 @@ The Game/
 | Dal | `<rol>/<konu>` (oturum: `claude/<konu>`) | `engineer/repo-standard` |
 
 ### 3.3 Önekler
-- `gameOffice-`: projeye ait Claude komutu ve skill'i (genel komutlardan ayırır).
+- `gameOffice-`: projeye ait Claude komutu ve skill'i (genel komutlardan ayırır). Dış skill'ler (skills.sh, `skills-lock.json`) önek almaz.
 - `YYYY-MM-DD-`: zamana bağlı kayıt (playtest, onay, uygulama notu, Ar-Ge). Zamansız, güncel tutulan belge öneksiz.
 - `NNNN-`: yalnız ADR.
 - `before-` / `after-`: önce/sonra karesi (Türkçe `once-`/`sonra-` değil; eski kayıtlar olduğu gibi kalır).
