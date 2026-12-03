@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { F3_GOALS } from '../data';
 import { GOAL_CATS } from '../systems/goals';
-import { ICON_N, INK_DARK, INK_RED, OUTLINE, SEAL_IDS, SEAL_N, goalIconPx, sealPx } from './goalsArt';
+import { ICON_N, INK_DARK, INK_RED, OUTLINE, SEAL_IDS, SEAL_N, goalIconPx, sealPx } from './goals-art';
 
 describe('Yıllık Hedefler görselleri', () => {
   it('her kategorinin 12×12 simgesi var; dış kenar yalnız boş ya da #15171c', () => {

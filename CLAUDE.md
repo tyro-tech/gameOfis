@@ -7,36 +7,20 @@ Bu dosya Claude Code oturumları için proje hafızasıdır. Her oturumun başı
 **OF!İŞ** ("Of, iş!") — slogan: *Beyaz yaka paça hayatta kal.* Uluslararası/mağaza adı: *OF!İŞ: Survivors* (Cenk 2026-12-02, "şimdilik"; eskiden *Plaza Survivors*).
 Türk plaza hayatında (Ataşehir'de bir IT şirketi, 24. kat "Kartal Yuvası") geçen, Vampire Survivors tarzı, mobil öncelikli (iPhone dikey) bir roguelite. Tek parmakla sürükleyip yürürsün, saldırı otomatik, seviye atlayınca 3 karttan birini seçersin. Bir run = oyun içinde 09:00–18:00 mesai: varsayılan kısa mesai 5 dk, istenirse tam mesai 10 dk (2026-11-29 kararı; eskiden 15 dk). Ton: kara, kuru, İngiliz usulü, zeki ofis mizahı — ucuz/cıvık değil. Sahibi: Cenk (ürün sahibi, oyun tasarımı kararlarını o verir).
 
-## 2. Repo yapısı (harita)
+## 2. Repo yapısı ve adlandırma
 
-Tam harita, "nereye ne gider" tablosu ve adlandırma kuralları: **`docs/repo-structure.md`** (ADR 0011). Yeni dosya eklemeden önce oraya bak.
+**Tek doğru kaynak: `docs/repo-structure.md`** (harita, "nereye ne gider", adlandırma tablosu, önekler, belge kuralları; ADR 0011, 0015). Yeni dosya/klasör/belge eklemeden önce oraya bak. Platform: ADR 0014 (tek kod tabanı, PC = web tarayıcı, platform kodu yalnız `game/src/platform/`).
 
 ```
-The Game/
-├─ CLAUDE.md · README.md · package.json (npm workspace: game/)
-├─ .claude/        settings.json (+ ofis hook'ları), launch.json, agents/ (ekip: 10 rol), commands/ (/gameOffice-ceo · -check · -export · -port · -line), skills/gameOffice-dialogue/
-├─ .github/        workflows/pages.yml (main → GitHub Pages)      .githooks/  pre-commit
-├─ scripts/        repo geneli araçlar (legacy prototip test koşucusu)
-├─ game/           ÜRETİM OYUNU, tek kaynak: Phaser 3.90 + Vite 5 + TS 5 + Capacitor (kendi CLAUDE.md'si)
-│  └─ src/{scenes,systems,ui,art,data,codex,platform,assets}/ · public/ · tests/ · tools/ · ios/
-├─ studio/office/  SANAL OFİS: Kartal Yuvası canlı ekranı (npm run office → :4321), hook.mjs, say.mjs, roster.json
-├─ promo/          tanıtım videosu (Remotion; kendi package.json'ı, workspace değil)
-├─ legacy/         DONDURULMUŞ, değiştirilmez: prototype-v2/ (atlas kaynağı), sprite-engine/, shared/ (prototipin
-│                  ara sahne kopyası), prototype-v1/, style-study.html
-└─ docs/           stüdyo belgeleri (kendi CLAUDE.md'si: front matter + adlandırma)
-   ├─ README.md          belge dizini              repo-structure.md   harita + kurallar
-   ├─ decisions/         ADR'ler (NNNN-kebab-case.md)
-   ├─ design/            GDD, sistemler, denge, içerik planı           (game-designer)
-   ├─ narrative/         story-bible.md: dünya, karakter, yay        (narrative-designer)
-   ├─ art/               artist brief, grafik yol haritası, işçilik  (artist)
-   ├─ ux/                ekran tasarımları, playtests/                (ux-designer)
-   ├─ qa/                sürüm kontrol listeleri                      (qa-engineer)
-   ├─ engineering/       prensipler, teknik planlar                   (engineer)
-   ├─ production/        team-charter.md (roller), history/, approvals/ (gitignore)   (producer)
-   └─ generated/         araç çıktıları: catalog.html (gitignore)
+game/       üretim oyunu (tek kaynak; kendi CLAUDE.md)     docs/      belgeler, disipline göre (kendi CLAUDE.md)
+scripts/    repo araçları (check-naming.mjs)              studio/    sanal ofis      promo/   tanıtım videosu
+.claude/    agents/, commands/gameOffice-*, skills/       legacy/    DONDURULMUŞ, değiştirilmez
 ```
 
-**Adlandırma özeti:** dosya/klasör adları İngilizce kebab-case; içerik, kod yorumu ve oyun metni Türkçe. ADR `NNNN-kebab-case.md`, tarihli belge `YYYY-MM-DD-konu.md`, Phaser sahnesi `PascalCaseScene.ts`. `docs/` belgeleri front matter ile başlar (`title`, `owner`, `status`, `updated`).
+- Ad: İngilizce, ASCII, `kebab-case` (klasör, modül, araç, veri, belge); Phaser sahnesi `PascalCaseScene.ts`; test yanında `*.test.ts`; tarihli kayıt `YYYY-MM-DD-konu.md` + ekleri aynı adlı klasörde; ADR `NNNN-kebab-case.md`. İçerik Türkçe.
+- `docs/` belgesi: front matter + `docs/README.md` (ya da klasör README) satırı; `docs/` altında kod yok.
+- Denetim: `npm run repo:naming` (check ve pre-commit'te). Kırmızıysa adı düzelt; izin listesine (`scripts/naming-allowlist.json`) yeni dosya eklenmez.
+- Taşıma: `git mv` + `git grep <eski-ad>` ile tüm referanslar.
 
 **Roller (sanal stüdyo):** Cenk işi CEO'ya verir: `/gameOffice-ceo <iş>`. CEO (ana oturum) gerekirse toplantı yapar, işi `.claude/agents/` rollerine dağıtır (producer, game-designer, narrative-designer, artist, engineer, ux-designer, qa-engineer, release-engineer, marketing-lead, research-analyst), doğrular, raporlar. Ekip sanal ofiste canlı izlenir: `npm run office` → http://localhost:4321. Sahiplik: `docs/production/team-charter.md`.
 
@@ -52,10 +36,11 @@ Hepsi repo kökünden. Kök `package.json` npm workspace'tir (`game/`), tek `nod
 ```bash
 npm run setup          # bir kez: npm install + Playwright Chromium + pre-commit hook (.githooks)
 npm run office         # sanal ofis: http://localhost:4321 (ajanları canlı izle)
-npm run check          # TESLİM ÖNCESİ ŞART: lint + format + proto build/test + game unit + build + tam gün testi
+npm run check          # TESLİM ÖNCESİ ŞART: adlandırma + lint + format + proto build/test + game unit + build + tam gün testi
+npm run repo:naming    # adlandırma ve belge düzeni denetimi (docs/repo-structure.md; -- --all ikinci dalga dahil)
 npm run lint           # ESLint (game/, scripts/); legacy ve promo/ (kendi yapılandırması) hariç
 npm run format         # Prettier --write (legacy, md, üretilmiş dosyalar hariç)
-# pre-commit hook: değişen dosyalarda prettier + lint + typecheck (birkaç sn)
+# pre-commit hook: değişen dosyalarda adlandırma + prettier + lint + typecheck (birkaç sn)
 
 # Üretim oyunu
 npm run game:dev       # http://localhost:5173 (geliştirme; telefonda yavaş)

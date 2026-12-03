@@ -2,13 +2,13 @@ import Phaser from 'phaser';
 import { F3_GOALS, type GoalCat, type GoalDef } from '../data';
 import { goalTitle, goalsOf, gt, reqName, unlockName, type GoalView } from '../systems/goals';
 import type { SaveData } from '../systems/save';
-import { ICON_N, goalIconKey, sealKey } from './goalsArt';
+import { ICON_N, goalIconKey, sealKey } from './goals-art';
 import { FONT_BODY, FONT_PIX } from './theme';
 
 /**
  * Faz 3 R16 Yıllık Hedefler ekran parçaları (docs/ux/faz3-goals-screens.md; Sicil Hedefler sekmesi, terfi kilitli
  * şeridi + baloncuk, tutanak "HEDEF TAMAM" bloğu, başlıkta Sicil rozeti). Çizim burada, karar `systems/goals.ts`'te.
- * Kategori simgeleri 12×12, mühür damgaları 15×15 (`ui/goalsArt.ts`, tam sayı ölçek); ✓/kilit 8×8 glyph.
+ * Kategori simgeleri 12×12, mühür damgaları 15×15 (`ui/goals-art.ts`, tam sayı ölçek); ✓/kilit 8×8 glyph.
  * Metinler `gt()`: onaylı anahtar yoksa nötr yer tutucu.
  */
 export const INK = '#1b1724',

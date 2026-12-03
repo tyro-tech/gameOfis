@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-/* eslint-disable no-undef -- tarayıcı bağlamı ve console */
-// <id>.png kareleri + önce referansları -> contact-sheet.png. Önce: node render.mjs
-// Repo kökünden: node docs/ux/playtests/2026-12-03-faz-cd/contact-sheet.mjs
+// <id>.png kareleri + önce referansları -> contact-sheet.png. Önce: 2026-12-03-faz-cd-render.mjs
+// Repo kökünden: node game/tools/playtests/2026-12-03-faz-cd-contact-sheet.mjs
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
+// kayıt klasörü (mock.html, kareler): docs/ux/playtests/2026-12-03-faz-cd/
+const here = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../docs/ux/playtests/2026-12-03-faz-cd',
+);
 const B = '../2026-12-03-layout/';
 const fig = (src, w, h, cap, tag) =>
   `<figure style="margin:0;width:${w}px"><div style="position:relative"><img src="${src}" style="width:${w}px;height:${h}px;display:block;background:#222">${tag ? `<span style="position:absolute;left:6px;top:6px;background:${tag === 'ÖNCE' ? '#d63a52' : '#2f9e6b'};color:#fff;font:800 12px Rubik;padding:3px 6px">${tag}</span>` : ''}</div><figcaption style="color:#d8d2ea;font:700 13px/1.35 Rubik;padding:5px 2px">${cap}</figcaption></figure>`;

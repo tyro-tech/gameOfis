@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-/* eslint-disable no-undef -- tarayıcı bağlamı (page.evaluate) ve console */
 // "ÖNCE" kareleri: bugünkü oyundan gerçek ekran görüntüsü (FB1). Sessiz: ?test + of_mute=1 + --mute-audio.
-// Kullanım (dev sunucu açıkken): BASE=http://localhost:5199 node docs/ux/playtests/2026-12-03-layout/capture-before.mjs
+// Kullanım (dev sunucu açıkken): BASE=http://localhost:5199 node game/tools/playtests/2026-12-03-layout-capture-before.mjs
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
+// kayıt klasörü (mock.html, kareler): docs/ux/playtests/2026-12-03-layout/
+const here = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../docs/ux/playtests/2026-12-03-layout',
+);
 const BASE = process.env.BASE ?? 'http://localhost:5199';
 const SAVE = {
   seenTut: true,

@@ -1,0 +1,17 @@
+---
+title: Görsel inceleme kareleri
+owner: artist
+status: living
+updated: 2026-12-03
+---
+
+# Görsel inceleme kareleri
+
+Sanat işinin önce/sonra ve oyun içi kanıt kareleri. Her inceleme `YYYY-MM-DD-konu/` klasörü; uzun anlatım gerekiyorsa aynı adlı `.md` yanına. Yeni klasör açınca bu tabloya satır ekle. Üreten betik `game/tools/` altında (ör. `vfx-preview.mjs`), `docs/` altında kod yok. Oyuncu deneyimi playtest'leri: `ux/playtests/`.
+
+| Klasör | Ne | Üreten |
+| --- | --- | --- |
+| [2026-12-03-murat/](2026-12-03-murat/) | Murat Bey büstü, Tepsi Turu ve Çay Molası ikonları önce/sonra (FK4) | elle |
+| [2026-12-03-pinar-outfit/](2026-12-03-pinar-outfit/) | Pınar kıyafeti uygulama ikonuyla uyumlu: sprite, büst, HUD, açılış (T27) | elle |
+| [2026-12-03-pinar-scenes/](2026-12-03-pinar-scenes/) | Pınar yeni kıyafeti ara sahnelerde ve kapakta (T32 önce/sonra) | elle |
+| [2026-12-03-vfx/](2026-12-03-vfx/) | FC VFX kareleri: 5 silah kimliği, kritik yıldızı, ulti alevi | `game/tools/vfx-preview.mjs` |

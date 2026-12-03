@@ -1,5 +1,5 @@
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
-import { storyScenes } from '../../../game/src/art/storyScenes';
+import { storyScenes } from '../../../game/src/art/story-scenes';
 import { KA_SKY_TOP } from '../../../game/src/art/keyart';
 import MORNING from '../../../game/src/data/morning.json';
 import { useAtlas } from '../lib/atlas';

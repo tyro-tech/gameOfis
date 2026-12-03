@@ -5,13 +5,13 @@
     <title>FB1 Düzen sistemi: önizleme mock</title>
     <!--
   FB1 (Faz B, düzen sistemi) "SONRA" önizlemesi, UX 2026-12-03. Kod değil: HTML mock.
-  - Taban katman: gerçek oyundan HUD'sız dünya karesi (world-*.png, capture-world.mjs), önerilen dünya zoom'uyla.
+  - Taban katman: gerçek oyundan HUD'sız dünya karesi (world-*.png, game/tools/playtests/2026-12-03-layout-capture-world.mjs), önerilen dünya zoom'uyla.
   - Üst katman: oyunun gerçek fontları (Rubik, Pixelify Sans, OF Rakam, Tiny5 ₺) ve paletiyle HTML.
   - Yerleşim aşağıdaki `computeLayout` ile hesaplanır: bu fonksiyon docs/ux/layout-system.md §2-§5 kurallarının
     referans gerçeklemesidir (layout.ts bunu TS'e taşır). Mock'taki her sayı şartnamedeki sayıdır.
   - Metinler oyundaki mevcut gerçek metinlerdir (yeni metin yok). Terfi kartlarının görsel tasarımı Faz D'nindir:
     burada yalnız yer ve boyut gösterilir; kart yüzü bugünkü haliyle.
-  Çıktı: `node render.mjs` (aynı klasör, repo kökündeki Playwright ile).
+  Çıktı: `node game/tools/playtests/2026-12-03-layout-render.mjs` (repo kökünden).
 -->
     <link rel="stylesheet" href="fonts.css" />
     <style>

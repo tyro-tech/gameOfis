@@ -7,7 +7,7 @@
   Faz 3 R16/R19/R21 ekran önizlemesi (UX, 2026-12-02). Kod değil: oyunun gerçek fontu (Rubik, Pixelify Sans, OF Rakam,
   Tiny5 ₺) ve paletiyle çizilmiş HTML mock. Metinler NÖTR yer tutucudur (Pınar'ın metni değil). Yalnız mevcut oyun
   metinleri (terfi kartı adları, düğme etiketleri) gerçektir. Başlık ekranının üst/alt parçaları gerçek kareden
-  (base-title.png) alınır. Çıktı: `node render.mjs` (aynı klasör, repo kökündeki Playwright ile).
+  (base-title.png) alınır. Çıktı: `node game/tools/playtests/2026-12-02-faz3-goals-render.mjs` (repo kökünden).
 -->
     <style>
       /* ---- fontlar: oyundaki ile aynı dosyalar (main.ts) ---- */
@@ -78,13 +78,13 @@
       @font-face {
         font-family: 'OF Rakam';
         font-weight: 400;
-        src: url(../../../../game/src/assets/fonts/of-rakam.ttf);
+        src: url(../../../../game/src/assets/fonts/of-digits.ttf);
         unicode-range: U+0030-003A;
       }
       @font-face {
         font-family: 'OF Rakam';
         font-weight: 700;
-        src: url(../../../../game/src/assets/fonts/of-rakam.ttf);
+        src: url(../../../../game/src/assets/fonts/of-digits.ttf);
         unicode-range: U+0030-003A;
       }
       @font-face {

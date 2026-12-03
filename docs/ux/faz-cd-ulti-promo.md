@@ -7,7 +7,7 @@ updated: 2026-12-03
 
 # Faz C/D: ulti hazır göstergesi + terfi ekranı
 
-Kaynaklar: [çekirdek döngü planı](../production/2026-12-02-core-loop-plan.md) (Faz C, D), [düzen sistemi](layout-system.md) (bölgeler), [Ar-Ge raporu](../design/research/2026-12-02-core-loop-feel.md) (kart 2, 5), [ulti ve seçim UX'i](ulti-and-choices.md) (bugünkü ulti), Cenk'in PC terfi geri bildirimi. Önizleme: [playtests/2026-12-03-faz-cd/contact-sheet.png](playtests/2026-12-03-faz-cd/contact-sheet.png) (HTML mock: oyun fontu, palet, gerçek dünya katmanı; ikon ve alev yer tutucu; `mock.html` + `render.mjs` + `contact-sheet.mjs`). Kod yok. Ölçüler **mantıksal px** (PC'de uiScale 2: 1920×1080 = 960×540; telefon 402×874 = 402×874). Kartlardaki sayılar örnek; metinler wd/pd/perks/tags.json'daki gerçek metinlerdir.
+Kaynaklar: [çekirdek döngü planı](../production/2026-12-02-core-loop-plan.md) (Faz C, D), [düzen sistemi](layout-system.md) (bölgeler), [Ar-Ge raporu](../design/research/2026-12-02-core-loop-feel.md) (kart 2, 5), [ulti ve seçim UX'i](ulti-and-choices.md) (bugünkü ulti), Cenk'in PC terfi geri bildirimi. Önizleme: [playtests/2026-12-03-faz-cd/contact-sheet.png](playtests/2026-12-03-faz-cd/contact-sheet.png) (HTML mock: oyun fontu, palet, gerçek dünya katmanı; ikon ve alev yer tutucu; `mock.html`; üretim `game/tools/playtests/2026-12-03-faz-cd-render.mjs` + `-contact-sheet.mjs`). Kod yok. Ölçüler **mantıksal px** (PC'de uiScale 2: 1920×1080 = 960×540; telefon 402×874 = 402×874). Kartlardaki sayılar örnek; metinler wd/pd/perks/tags.json'daki gerçek metinlerdir.
 
 ## 0. Kararlar (CEO için: ana akışa dokunanlar işaretli, en iyi seçenek seçildi)
 

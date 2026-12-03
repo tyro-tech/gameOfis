@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-/* eslint-disable no-undef -- tarayıcı bağlamı (page.evaluate) ve console */
 // "SONRA" mock'larının taban katmanı: gerçek oyundan, HUD'sız dünya karesi (UI sahnesi gizli) + önerilen dünya zoom'u
 // (docs/ux/layout-system.md §9: görüş alanı ≈ 200k birim², tam sayı cihaz pikseli). Sessiz: ?test + of_mute=1.
-// Kullanım: BASE=http://localhost:5199 node docs/ux/playtests/2026-12-03-layout/capture-world.mjs
+// Kullanım: BASE=http://localhost:5199 node game/tools/playtests/2026-12-03-layout-capture-world.mjs
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
+// kayıt klasörü (mock.html, kareler): docs/ux/playtests/2026-12-03-layout/
+const here = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../docs/ux/playtests/2026-12-03-layout',
+);
 const BASE = process.env.BASE ?? 'http://localhost:5199';
 const SAVE = {
   seenTut: true,

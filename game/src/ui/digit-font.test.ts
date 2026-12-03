@@ -46,7 +46,7 @@ describe('OF Rakam rakamları (UX 2026-12-02 P1: 8/9/3 karışıyordu)', () => {
     expect(v.getUint16(sub)).toBe(4);
     expect(v.getUint16(sub + 14)).toBe(0x3a); // endCode[0]
     expect(v.getUint16(sub + 20)).toBe(0x30); // startCode[0]
-    const file = readFileSync(new URL('../assets/fonts/of-rakam.ttf', import.meta.url));
+    const file = readFileSync(new URL('../assets/fonts/of-digits.ttf', import.meta.url));
     expect(Buffer.from(b).equals(file)).toBe(true);
   });
 });

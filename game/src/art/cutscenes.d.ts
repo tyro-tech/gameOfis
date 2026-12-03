@@ -16,7 +16,7 @@ export interface SceneOpts {
   alarm?: number | boolean;
   clk?: string;
   walk?: number | boolean;
-  /** hava bindirmesi (game/src/art/commuteScenes.ts weather) */
+  /** hava bindirmesi (game/src/art/commute-scenes.ts weather) */
   wx?: string;
 }
 export type SceneFn = (g: CanvasRenderingContext2D, t: number, o: SceneOpts) => void;

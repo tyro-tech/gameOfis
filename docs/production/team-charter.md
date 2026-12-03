@@ -75,6 +75,11 @@ Aynı çalışma dizininde birden çok oturum çalışır; başkasının yarım 
 ### Kendine sor (varsayılan kontroller; kırmızı çizgi değil)
 Bu kontroller nasıl yapılacağını değil, neyin cevaplanması gerektiğini söyler. Liste işle büyür; gerekli soru eklenir. Cevabın "hayır" ise düzelt ya da gerekçeyle sap ve raporda tek cümleyle söyle. Örnekler (sayılar kanun değil): ~0,5 sn kilit, ~14 px, ~44 px, N=32.
 
+**Repo düzeni** (ADR 0015, `docs/repo-structure.md`)
+- Bu yeni dosyanın yeri ve adı `repo-structure.md` §2–§3'te var mı? Yoksa önce standardı (belge + `scripts/check-naming.mjs`) güncelle, sonra dosyayı ekle.
+- Bu belge dizinde (README satırı) ve front matter'ı tam mı? Kareleri tarihli klasörde ve bir belgeden linkli mi?
+- Platforma özel kod yazıyorsam `game/src/platform/` arkasında mı (ADR 0014)?
+
 **Test ve ölçüm**
 - Bu test makine yavaşken (1–4 fps) de aynı sonucu verir mi? (Sabit bekleme yerine koşul + üst sınır.)
 - Bu ölçüm başkasının yarım düzenlemesinden etkilenir mi? (Etkilenirse donmuş kopya: `git worktree add $TMPDIR/<ad> <sha>`.)

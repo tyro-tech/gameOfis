@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-/* eslint-disable no-undef -- tarayıcı bağlamı (page.evaluate) ve console */
-// mock.html -> 402x874 @2x PNG'ler (Playwright; repo kökünden: node docs/ux/playtests/2026-12-02-faz3-goals/render.mjs)
+// mock.html -> 402x874 @2x PNG'ler (Playwright; repo kökünden: node game/tools/playtests/2026-12-02-faz3-goals-render.mjs)
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
+// kayıt klasörü (mock.html, kareler): docs/ux/playtests/2026-12-02-faz3-goals/
+const here = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../docs/ux/playtests/2026-12-02-faz3-goals',
+);
 const b = await chromium.launch();
 const pg = await (
   await b.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2 })

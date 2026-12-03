@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-/* eslint-disable no-undef -- tarayıcı bağlamı (page.evaluate) ve console */
-// mock.html -> <id>.png (PC dsf 1, telefon dsf 2). Contact sheet: contact-sheet.mjs.
-// Repo kökünden: node docs/ux/playtests/2026-12-03-faz-cd/render.mjs
+// mock.html -> <id>.png (PC dsf 1, telefon dsf 2). Contact sheet: 2026-12-03-faz-cd-contact-sheet.mjs.
+// Repo kökünden: node game/tools/playtests/2026-12-03-faz-cd-render.mjs
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
+// kayıt klasörü (mock.html, kareler): docs/ux/playtests/2026-12-03-faz-cd/
+const here = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../docs/ux/playtests/2026-12-03-faz-cd',
+);
 const b = await chromium.launch();
 for (const dsf of [1, 2]) {
   const pg = await (

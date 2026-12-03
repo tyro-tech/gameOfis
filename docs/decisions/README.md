@@ -1,3 +1,10 @@
+---
+title: Karar kayıtları (ADR) dizini
+owner: producer
+status: living
+updated: 2026-12-03
+---
+
 # Karar kayıtları (ADR)
 
 Önemli teknik/ürün kararları burada, kısa ve değişmez biçimde tutulur. "Neden böyle?" sorusunun cevabı buradadır.
@@ -30,3 +37,6 @@
 | 0010 | Prototip donduruldu; JSON + Phaser tek kaynak | Kabul |
 | 0011 | Stüdyo tipi repo yapısı; dondurulmuş prototip kendi kopyasıyla | Kabul |
 | 0012 | GitHub'da public repo, oyun GitHub Pages'te | Kabul |
+| 0013 | Sanal stüdyo: ajan ekibi + Kartal Yuvası canlı ofisi | Kabul |
+| 0014 | Platform stratejisi: tek kod tabanı + ince platform katmanı; PC = web tarayıcı | Kabul |
+| 0015 | Repo standardı: adlandırma, belge düzeni ve otomatik denetim | Kabul |
