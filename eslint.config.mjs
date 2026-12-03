@@ -41,7 +41,7 @@ export default tseslint.config(
       'scripts/**/*.mjs',
       'game/tools/**/*.mjs',
       'studio/**/*.mjs',
-      'docs/**/*.mjs', // belge yanındaki üretim betikleri (ör. docs/art/2026-12-03-painted-icon/build.mjs)
+      'docs/art/**/*.mjs', // sanat belgesi yanındaki üretim betikleri (ör. docs/art/2026-12-03-painted-icon/build.mjs)
       '*.mjs',
       'game/vite.config.ts',
     ],

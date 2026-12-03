@@ -619,13 +619,30 @@ const figure =
 void sleeve;
 void handBack; // 6. tur: el sırtı ve kol ağzı kaldırıldı (Cenk), yalnız parmaklar
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+// zemin + grain her türevde tam taşar; `body` balon/figür (vb: viewBox, size: px)
+const wrap = (
+  body,
+  vb = '0 0 1024 1024',
+  size = 1024,
+) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${size}" height="${size}">
 <defs>${defs}</defs>
 ${bg}
-${bubble}
-<g filter="url(#rough)">${figure}</g>
+${body}
 <rect width="1024" height="1024" filter="url(#grain)" style="mix-blend-mode:multiply" opacity="0.5"/>
 </svg>`;
+const content = `${bubble}
+<g filter="url(#rough)">${figure}</g>`;
+const svg = wrap(content);
+// oyun ikonu türevleri (game/tools/make-icons.mjs okur):
+// maskable: zemin tam taşar; figür alt ortaya sabit ×0,8 (gövde alttan taşmaya devam eder), balon aynı ölçekte
+// içeri/aşağı kaydırılır: "OF !" güvenli daire (r = %40) içinde kalsın
+const MS = 0.8,
+  MB = [-56, 34];
+const svgMaskable = wrap(
+  `<g transform="translate(512 1024) scale(${MS}) translate(-512 -1024)"><g transform="translate(${MB[0] / MS} ${MB[1] / MS})">${bubble}</g>
+<g filter="url(#rough)">${figure}</g></g>`,
+);
+const svgFavicon = wrap(bubble, '627 0 380 380', 380);
 if (!process.env.OUTFIT) writeFileSync(join(HERE, 'icon.svg'), svg);
 mkdirSync(join(HERE, 'outfits'), { recursive: true });
 
@@ -640,6 +657,11 @@ if (process.env.OUTFIT) {
   process.exit(0);
 }
 await page.screenshot({ path: join(HERE, 'icon-1024.png'), omitBackground: false });
+await page.setContent(`<body style="margin:0;background:#f5c842">${svgMaskable}</body>`);
+await page.screenshot({ path: join(HERE, 'icon-maskable-1024.png') });
+await page.setViewportSize({ width: 380, height: 380 });
+await page.setContent(`<body style="margin:0;background:#f5c842">${svgFavicon}</body>`);
+await page.screenshot({ path: join(HERE, 'favicon-380.png') });
 const NEW = b64(join(HERE, 'icon-1024.png'));
 
 const ph = (c) =>
