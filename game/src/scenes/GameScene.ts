@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { NOTIFY } from '../systems/notify';
 import { DPR, shakeCss, uiK } from '../platform/screen';
 import { layout } from '../platform/layout-host';
 import { Haptic } from '../platform/haptics';
@@ -29,7 +30,7 @@ import {
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
-import { inkMul, modFx, weaponFn } from '../systems/weapons';
+import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
 import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
@@ -254,8 +255,8 @@ import {
  * - `render()` her karede bir kez: sprite konumları, efekt çizimi. Level-up açıkken step çağrılmaz, dünya donar.
  * - Fizik motoru yok: grid + itme (ADR 0002).
  */
-/** bildirim düşmanları (Neyse Hale'ye dokunamaz, Sessize Al iki kat vurur, Okundu Cevap Yok) */
-export const NOTIFY = new Set(['wa', 'mail', 'cal', 'dakika']);
+/** bildirim düşmanları (Neyse Hale'ye dokunamaz, Sessize Al iki kat vurur, Okundu Cevap Yok; `systems/notify.ts`) */
+export { NOTIFY };
 /** düşman tavanı: normal dalga / boss çağrıları dahil mutlak üst sınır */
 /** denge karşılaştırması: `?nomom` momentumu kapatır (tools/balance.mjs NOMOM=1) */
 const NOMOM = typeof location !== 'undefined' && /[?&]nomom\b/.test(location.search);
@@ -513,6 +514,18 @@ export class GameScene extends Phaser.Scene {
    * `same` Danışman'ın ikinci seçimi. `pickTag` başlık altı etiketi (DANIŞMAN / TOPLU TERFİ ×n).
    */
   pickPlanQ: ('new' | 'same')[] = ['new'];
+  /** Faz D Lodos m2 (Rüzgâr Koridoru): `tailUntil` (rt) dolana kadar hız × (1 + tailMul) */
+  tailUntil = 0;
+  tailMul = 0;
+  tailWind(mul: number, secs: number) {
+    if (!(mul > 0) || !(secs > 0)) return;
+    this.tailMul = mul;
+    this.tailUntil = Math.max(this.tailUntil, this.rt + secs);
+  }
+  /** Faz D stat basamağı: boss'a hasar, dururken hasar (çarpan), boss mermisinden kaçınma (ihtimal); recompute yazar */
+  kitBoss = 1;
+  kitStand = 1;
+  kitDodge = 0;
   /** Faz D karakter kiti (yoksa bugünkü havuz, stat basamağı yok) ve yer değiştirme sorusunda bekleyen değiştirici */
   kit: Kit | undefined = undefined;
   kitPend: ModOption | null = null;
@@ -1175,6 +1188,9 @@ export class GameScene extends Phaser.Scene {
       F = (this.morn ? MORN[this.morn]?.fx : undefined) ?? {};
     const Mo = moodOf(this.persona, this.mood)?.fx ?? {};
     const KS = (k: StatKey) => statMul(this.kit, k, p.level); // Faz D stat basamağı (terfi başına, tavanlı)
+    this.kitBoss = KS('bossDmg');
+    this.kitStand = KS('standDmg');
+    this.kitDodge = KS('dodge');
     p.cdMul =
       KS('cd') *
       pasMul('espresso', L('espresso')) *
@@ -1213,6 +1229,7 @@ export class GameScene extends Phaser.Scene {
       (Mo.magnet ?? 1) *
       tradeMul(this.pas, 'magnet');
     p.areaMul =
+      KS('area') *
       pasMul('monitor', L('monitor')) *
       (1 + 0.15 * K('zaman')) *
       (1 + 0.15 * K('kulaklik')) *
@@ -1232,6 +1249,7 @@ export class GameScene extends Phaser.Scene {
       tradeMul(this.pas, 'dmg') *
       this.cfx.wDmg; // R19 Proje Bazlı
     p.dtk =
+      KS('dtk') *
       (F.dtk ?? 1) *
       (Mo.dtk ?? 1) *
       P.dmgTaken *
@@ -1690,6 +1708,9 @@ export class GameScene extends Phaser.Scene {
     if (crit) d *= 2;
     d *= perkHit(this, e, wid);
     d *= f2HitMul(this, e, wid); // Faz 2 departman bonusu (R9); kapalıyken 1, RNG yok
+    // Faz D stat basamağı (Erhan boss'a, Timur dururken); kit yoksa 1
+    if (e.boss) d *= this.kitBoss;
+    if (!this.p.moving) d *= this.kitStand;
     const armor = ED[e.type].armor;
     if (armor && !(e.stun > 0)) {
       d *= armor;
@@ -2059,8 +2080,9 @@ export class GameScene extends Phaser.Scene {
         (this.kAura ? 0.7 : 1) *
         (this.persona === 'huseyin' ? 1 : this.bugSlow) *
         (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1);
-      p.x += ix * p.spd * sm * dt;
-      p.y += iy * p.spd * sm * dt;
+      const tw = this.rt < this.tailUntil ? 1 + this.tailMul : 1; // Lodos m2
+      p.x += ix * p.spd * sm * tw * dt;
+      p.y += iy * p.spd * sm * tw * dt;
       p.dx = ix / il;
       p.dy = iy / il;
       if (Math.abs(ix) > 0.1) p.face = ix < 0 ? -1 : 1;
@@ -2270,7 +2292,7 @@ export class GameScene extends Phaser.Scene {
             ty = t.y;
           }
         } else if (!e.follow && !D.collect && e.stolen === undefined) {
-          const q = decoyTarget(this, e);
+          const q = decoyTarget(this, e) ?? kopyaLure(this, e); // Mehmet ultisi / Kopyalar m3 Paravan
           if (q) {
             tx = q.x;
             ty = q.y;

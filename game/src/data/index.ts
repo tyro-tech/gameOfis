@@ -185,6 +185,44 @@ export interface ModFx {
   fuseMul?: number;
   boom?: boolean;
   conv?: number;
+  /**
+   * Faz D3 imza değiştiricileri. Sessize Al: `aura` (sürekli halka; sayı cdMul/dmgMul/rMul), `notifyStun` sn (bildirim
+   * düşmanlarını dondurur), `clearBul` (değdiği düşman mermisini siler). Gruba Yaz: `grow` (iletim başı hasar çarpanı,
+   * yoksa 1,15), `lastBoom` px + `lastMul` (son halka patlar), `ccSlow`/`ccT`/`ccR` (iletilen ve yanındaki yavaşlar).
+   * Lodos: `wall` (savrulan `wallR` px içindekine çarpar: ikisine hasar × oran), `tail`/`tailT` (oyuncuya hız),
+   * `reflect` (boss mermisini geri savurur). Kopyalar: `follow` (seni izler), `burnMul`/`burnR` (süre bitince patlar),
+   * `lure` sn (boss kopyayı hedefler); `nMul`/`lifeMul` (iki kopya, yarı süre). Avuç İçi: `triple`/`tripleMul` (aynı
+   * hedefe n darbe, sıçrama yok), `shove` px + `stunT` (sıçrama yok, itme + sersem), `stand`/`standMul` (dururken şok
+   * halkası). Gül: `conv` (büyülenen taraf değiştirir), `fan`/`fanArc` (yelpaze), `pull` px (isabette yakındakiler
+   * çekilir).
+   */
+  aura?: boolean;
+  notifyStun?: number;
+  clearBul?: boolean;
+  grow?: number;
+  lastBoom?: number;
+  lastMul?: number;
+  ccSlow?: number;
+  ccT?: number;
+  ccR?: number;
+  wall?: number;
+  wallR?: number;
+  tail?: number;
+  tailT?: number;
+  reflect?: boolean;
+  follow?: boolean;
+  burnMul?: number;
+  burnR?: number;
+  lure?: number;
+  triple?: number;
+  tripleMul?: number;
+  shove?: number;
+  stunT?: number;
+  stand?: number;
+  standMul?: number;
+  fan?: number;
+  fanArc?: number;
+  pull?: number;
 }
 export interface Passive {
   name: string;

@@ -65,8 +65,19 @@ describe('kits.json (Faz D, character-kits §2)', () => {
     expect(statLine(k, 5, off)).toBeNull();
     expect(kitBranches(k)).toEqual(['a', 'b', 'c', 'd']);
   });
-  it('Nuri m1/m3 kitte değil (D3); CEO yedek adları wd.json ile gelecek', () => {
-    expect(kitOf('nuri')).toBeUndefined();
+  it('D3: kalan 6 persona kitli; imza değiştirici sayısı tasarım tablosu (§3); Nuri m1/m3 CEO yedek adları', () => {
+    const want: Record<string, number> = { hale: 3, huseyin: 3, erhan: 3, mehmet: 4, timur: 3, nuri: 3 };
+    for (const [p, n] of Object.entries(want)) {
+      const k = kitOf(p)!;
+      expect(k, p).toBeTruthy();
+      expect(k.mods, p).toHaveLength(n);
+      expect(WD[k.imza].only, p).toBe(p);
+      for (const b of k.mods) expect(WD[k.imza].mods?.[b]?.name, `${p} ${b}`).toBeTruthy();
+      expect(k.stat?.text).toContain('{v}');
+    }
+    expect(WD.gul.mods?.a?.name).toBe('Göz Kamaştırıcı');
+    expect(WD.gul.mods?.c?.name).toBe('Fan Buluşması');
+    expect(Object.keys(KITS.kit)).toHaveLength(10);
   });
 });
 

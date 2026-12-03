@@ -67,8 +67,10 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   if (f.cdMul !== undefined && f.cdMul !== 1) (f.cdMul > 1 ? b : g).push(`Bekleme ${pct(f.cdMul - 1)}`);
   // Faz 3 R18 (Kartvizit, Legacy): nişan, kart sayısı, iz ömrü, alan, patlama
   if (f.aim) g.push('Hedefe atar');
-  if (f.nMul !== undefined && f.nMul !== 1) (f.nMul > 1 ? g : b).push(`Kart ${mul(f.nMul)}`);
-  if (f.lifeMul !== undefined && f.lifeMul !== 1) (f.lifeMul > 1 ? g : b).push(`İz ömrü ${mul(f.lifeMul)}`);
+  if (f.nMul !== undefined && f.nMul !== 1)
+    (f.nMul > 1 ? g : b).push(`${id === 'kopya' ? 'Kopya' : 'Kart'} ${mul(f.nMul)}`);
+  if (f.lifeMul !== undefined && f.lifeMul !== 1)
+    (f.lifeMul > 1 ? g : b).push(`${id === 'kopya' ? 'Süre' : 'İz ömrü'} ${mul(f.lifeMul)}`);
   if (f.rMul !== undefined && f.rMul !== 1)
     (f.rMul > 1 ? g : b).push(`${id === 'kart' && !f.ring ? 'Menzil' : 'Alan'} ${mul(f.rMul)}`);
   if (f.burst) {
@@ -95,6 +97,30 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   }
   if (f.boom) g.push('Geri döner');
   if (f.conv) g.push(`${num(f.conv)} sn taraf değiştirir`);
+  // Faz D3 (Hale, Hüseyin, Erhan, Mehmet, Timur, Nuri)
+  if (f.aura) g.push('Sürekli halka');
+  if (f.notifyStun) g.push(`Bildirim ${num(f.notifyStun)} sn donar`);
+  if (f.clearBul) g.push('Mermi siler');
+  if (f.grow === 1) b.push('Hasar büyümez');
+  if (f.lastBoom) g.push(`Son halka patlar ${mul(f.lastMul ?? 1)}`);
+  if (f.ccSlow) g.push(`İletilen %${Math.round(f.ccSlow * 100)} yavaş`);
+  if (f.wall) g.push(`Çarpışma ${mul(f.wall)}`);
+  if (f.tail) g.push(`Hız +%${Math.round(f.tail * 100)} / ${num(f.tailT ?? 2)} sn`);
+  if (f.reflect) g.push('Boss mermisi geri');
+  if (f.follow) g.push('Kopya seni izler');
+  if (f.burnMul) g.push(`Bitişte patlama ${mul(f.burnMul)}`);
+  if (f.lure) g.push(`Boss ${num(f.lure)} sn kopyada`);
+  if (f.triple) {
+    g.push(`${f.triple} darbe ${mul(f.tripleMul ?? 1)}`);
+    b.push('Sıçrama yok');
+  }
+  if (f.shove) {
+    g.push(`İtme + ${num(f.stunT ?? 0.8)} sn sersem`);
+    b.push('Sıçrama yok');
+  }
+  if (f.stand) g.push('Dururken şok halkası');
+  if (f.fan) g.push(`${f.fan} gül yelpaze`);
+  if (f.pull) g.push('Yakındakini çeker');
   return [...g.map((t) => ({ t, good: true })), ...b.map((t) => ({ t, good: false }))];
 }
 

@@ -552,7 +552,34 @@
     "dmg": [16, 19, 24, 29, 36],
     "cd": [1.8, 1.7, 1.6, 1.45, 1.3],
     "r": [52, 56, 62, 66, 72],
-    "slow": [0.55, 0.55, 0.5, 0.5, 0.45]
+    "slow": [0.55, 0.55, 0.5, 0.5, 0.45],
+    "mods": {
+      "a": {
+        "name": "Ruhen Yokum",
+        "desc": "Dalga yerine sürekli sessizlik halkası.",
+        "fx": {
+          "aura": true,
+          "cdMul": 0.3,
+          "dmgMul": 0.3,
+          "rMul": 0.75
+        }
+      },
+      "b": {
+        "name": "Görmezden Geldim",
+        "desc": "Dalga bildirimleri kısa süre dondurur.",
+        "fx": {
+          "notifyStun": 1
+        }
+      },
+      "c": {
+        "name": "Duymadım Say",
+        "desc": "Dalga değdiği mermiyi siler. Boss dahil.",
+        "fx": {
+          "clearBul": true,
+          "dmgMul": 0.85
+        }
+      }
+    }
   },
   "grup": {
     "name": "Gruba Yaz",
@@ -568,7 +595,34 @@
     ],
     "dmg": [10, 11, 14, 17, 20],
     "cd": [1.5, 1.45, 1.4, 1.25, 1.15],
-    "j": [3, 4, 4, 5, 7]
+    "j": [3, 4, 4, 5, 7],
+    "mods": {
+      "a": {
+        "name": "Geniş Katılımlı",
+        "desc": "Daha çok kişiye iletilir; hasar büyümez.",
+        "fx": {
+          "jAdd": 2,
+          "grow": 1
+        }
+      },
+      "b": {
+        "name": "Son Okuyan Sorumlu",
+        "desc": "Zincirin son halkası patlar. Usulen.",
+        "fx": {
+          "lastBoom": 32,
+          "lastMul": 1.6
+        }
+      },
+      "c": {
+        "name": "Bilginize Sunulur",
+        "desc": "İletilen yavaşlar, yanındaki de. Okuyor.",
+        "fx": {
+          "ccSlow": 0.4,
+          "ccT": 2,
+          "ccR": 26
+        }
+      }
+    }
   },
   "lodos": {
     "name": "Lodos",
@@ -585,7 +639,32 @@
     "dmg": [17, 21, 26, 32, 39],
     "cd": [1, 0.95, 0.88, 0.8, 0.72],
     "len": [80, 84, 96, 102, 114],
-    "w": [32, 34, 36, 38, 42]
+    "w": [32, 34, 36, 38, 42],
+    "mods": {
+      "a": {
+        "name": "Domino Etkisi",
+        "desc": "Savrulan çarparsa ikisi de hasar alır.",
+        "fx": {
+          "wall": 0.5,
+          "wallR": 16
+        }
+      },
+      "b": {
+        "name": "Rüzgâr Koridoru",
+        "desc": "Rüzgâr hattında kısa süre hızlanırsın.",
+        "fx": {
+          "tail": 0.25,
+          "tailT": 2
+        }
+      },
+      "c": {
+        "name": "Göndericiye İade",
+        "desc": "Rüzgâr boss mermilerini geri savurur.",
+        "fx": {
+          "reflect": true
+        }
+      }
+    }
   },
   "kopya": {
     "name": "Kopyalar",
@@ -602,7 +681,39 @@
     "dmg": [7, 9, 11, 13, 16],
     "cd": [3.2, 3, 2.8, 2.4, 2.2],
     "n": [1, 1, 2, 2, 3],
-    "r": [24, 26, 28, 30, 32]
+    "r": [24, 26, 28, 30, 32],
+    "mods": {
+      "a": {
+        "name": "Yakın Takip",
+        "desc": "Kopya durmaz, seni izler. Kayıt için.",
+        "fx": {
+          "follow": true
+        }
+      },
+      "b": {
+        "name": "Okuyunca İmha Et",
+        "desc": "Kopya süresi bitince patlar. İz kalmaz.",
+        "fx": {
+          "burnMul": 3,
+          "burnR": 1.6
+        }
+      },
+      "c": {
+        "name": "Paravan",
+        "desc": "Boss kısa süre kopyayı hedefler.",
+        "fx": {
+          "lure": 2
+        }
+      },
+      "d": {
+        "name": "Çift Ajan",
+        "desc": "İki kopya, yarı süre. Toner az.",
+        "fx": {
+          "nMul": 2,
+          "lifeMul": 0.5
+        }
+      }
+    }
   },
   "avuc": {
     "name": "Avuç İçi",
@@ -619,7 +730,34 @@
     "dmg": [22, 27, 32, 39, 47],
     "cd": [1.3, 1.25, 1.2, 1.05, 0.95],
     "n": [1, 1, 2, 2, 3],
-    "r": [18, 20, 22, 24, 26]
+    "r": [18, 20, 22, 24, 26],
+    "mods": {
+      "a": {
+        "name": "Üç Kere Anlatırım",
+        "desc": "Aynı hedefe üç hızlı darbe. Anlaşıldı.",
+        "fx": {
+          "triple": 3,
+          "tripleMul": 0.45
+        }
+      },
+      "b": {
+        "name": "Bir Adım Geri",
+        "desc": "Sıçramaz; hedef geri itilir, sersemler.",
+        "fx": {
+          "shove": 140,
+          "stunT": 0.8,
+          "dmgMul": 1.15
+        }
+      },
+      "c": {
+        "name": "Duran Kazanır",
+        "desc": "Dururken her darbe çevreye şok yayar.",
+        "fx": {
+          "stand": 2,
+          "standMul": 0.5
+        }
+      }
+    }
   },
   "gul": {
     "name": "Gül",
@@ -636,7 +774,32 @@
     "dmg": [7, 9, 12, 14, 17],
     "cd": [1.25, 1.15, 1.1, 1, 0.9],
     "n": [1, 1, 2, 2, 3],
-    "pierce": [1, 1, 1, 2, 2]
+    "pierce": [1, 1, 1, 2, 2],
+    "mods": {
+      "a": {
+        "name": "Göz Kamaştırıcı",
+        "desc": "Büyülenen kısa süre senin safına geçer.",
+        "fx": {
+          "conv": 1
+        }
+      },
+      "b": {
+        "name": "Herkese Birer Gül",
+        "desc": "Güller yelpaze gibi açılarak gider.",
+        "fx": {
+          "fan": 5,
+          "fanArc": 0.7,
+          "dmgMul": 0.6
+        }
+      },
+      "c": {
+        "name": "Fan Buluşması",
+        "desc": "Büyülenenler bir araya çekilir.",
+        "fx": {
+          "pull": 44
+        }
+      }
+    }
   },
   "venti": {
     "name": "VENTİ SOĞUK DEMLEME",

@@ -45,8 +45,10 @@ export interface Shot {
   sx?: number;
   /** Faz D Latte m3: kavis yok, düz mermi (sprite latte) */
   line?: boolean;
-  /** Faz D Kartvizit m4: isabette `conv` sn taraf değiştirme */
+  /** Faz D Kartvizit m4 / Gül m1: isabette `conv` sn taraf değiştirme */
   conv?: number;
+  /** Faz D Gül m3 (Fan Buluşması): isabette `pull` px içindeki sıradan düşmanlar isabet noktasına çekilir */
+  pull?: number;
 }
 export interface Beam {
   a: number;
@@ -157,6 +159,18 @@ export function updatePuddles(s: GameScene, dt: number) {
     });
   }
   s.puddles = s.puddles.filter((c) => c.t < c.life);
+}
+
+/** Gül m3: `R` px içindeki sıradan düşmanları (x, y)'ye çeker (itme kanalı; boss/hat/segment hariç) */
+function pullTo(s: GameScene, x: number, y: number, R: number, skip: Enemy) {
+  s.query(x, y, R, (o) => {
+    if (o === skip || o.boss || o.line || o.seg) return;
+    const dx = x - o.x,
+      dy = y - o.y,
+      L = Math.hypot(dx, dy) || 1;
+    o.kbx += (dx / L) * Math.min(80, L * 3);
+    o.kby += (dy / L) * Math.min(80, L * 3);
+  });
 }
 
 /**
@@ -279,6 +293,7 @@ export function updateShots(s: GameScene, dt: number) {
       sh.hit!.add(e);
       s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
       if (sh.conv) convert(s, e, sh.conv);
+      if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
       if (--sh.pierce! <= 0) sh.dead = true;
       else if (sh.bounce) bounceShot(s, sh, e);
     });
