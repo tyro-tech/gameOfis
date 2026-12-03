@@ -3,6 +3,7 @@ import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
 import { onTwinBought, type GradeSave, type Twin } from './faz3';
 import type { DaySecim, Tutum } from './choices';
 import type { OtSave } from './overtime';
+import { catchUpGifts } from './rel';
 
 export interface SaveData {
   seenTut: boolean;
@@ -140,11 +141,17 @@ const def = (): SaveData => ({
   friWins: 0,
 });
 
+/** Yüklenen kaydı bugünkü kurallara getir (FK2: kapalıyken geçilmiş hediye eşiği, ör. Murat +10 → `murat10`). */
+export function migrate(sv: SaveData): SaveData {
+  catchUpGifts(sv);
+  return sv;
+}
+
 export const Save = {
   data: ((): SaveData => {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s) return { ...def(), ...s };
+      if (s) return migrate({ ...def(), ...s });
     } catch {
       /* özel mod */
     }
@@ -154,7 +161,7 @@ export const Save = {
   /** Kayıt yedeğinden geri yükle (Ayarlar: Kaydı içe aktar; ui/access.ts importSave). */
   load(o: Record<string, unknown>) {
     held = null;
-    this.data = { ...def(), ...(o as Partial<SaveData>) };
+    this.data = migrate({ ...def(), ...(o as Partial<SaveData>) });
     this.write();
   },
   reset() {

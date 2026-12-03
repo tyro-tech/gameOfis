@@ -147,6 +147,20 @@
         "text": "Hız +%{v}"
       },
       "yasakText": "Excel: Tabloda kendi yansımasını göremiyor."
+    },
+    "murat": {
+      "imza": "tepsitur",
+      "yakin": ["cay", "kart"],
+      "yasak": ["post"],
+      "yasakP": ["tepsi"],
+      "mods": [],
+      "stat": {
+        "key": "hp",
+        "per": 2,
+        "cap": 40,
+        "text": "Can +{v}"
+      },
+      "yasakText": "Kariyer Postu: Murat Bey paylaşmaz. Fısıldar."
     }
   }
 }

@@ -14,7 +14,8 @@ import {
   v2On,
 } from './choices';
 import { hitap } from './cuts';
-import { activeGifts, giftFx, giftsOf, relOf, type GiftFx } from './rel';
+import { activeGifts, forPersona, giftFx, giftsOf, relOf, type GiftFx } from './rel';
+import { isSelfMurat } from './self-murat';
 import { Save } from './save';
 
 /**
@@ -62,7 +63,10 @@ export function nextBoss(g: GameScene) {
  */
 export function initChoiceRun(g: GameScene) {
   const on = v2On(CHOICES) && !g.tutorial && !g.daily && !g.otIn;
-  const gift = giftFx(on ? activeGifts(relOf(Save.data.rel), giftsOf(Save.data.gifts)) : []);
+  // Murat Bey oynanırken Murat ekseninin hediyeleri yok (kendine çay getiremez; systems/rel.ts forPersona)
+  const gift = giftFx(
+    on ? forPersona(activeGifts(relOf(Save.data.rel), giftsOf(Save.data.gifts)), g.persona) : [],
+  );
   const first = on
     ? (g.timeline?.peek(0, Infinity).find((e) => e.do === 'boss' && e.type)?.type ?? null)
     : null;
@@ -81,7 +85,7 @@ export function startChoiceRun(g: GameScene) {
     defs = V2()?.gifts ?? {};
   fresh.forEach((id, i) => {
     const d = defs[id];
-    if (!d?.name) return;
+    if (!d?.name || (d.axis === 'murat' && isSelfMurat(g.persona))) return; // Murat kendine toast yazmaz
     const toast = (d.toast ?? '').replace('{HITAP}', hitap(g.persona));
     g.timeline.add({
       t: 12 + i * 8,

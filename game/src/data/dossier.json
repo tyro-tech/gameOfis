@@ -365,5 +365,42 @@
         }
       }
     ]
+  },
+  "murat": {
+    "file": "",
+    "talk": 0.25,
+    "nemesis": "bot",
+    "weak": "dakika",
+    "mood": [
+      {
+        "id": "sabir",
+        "w": 3,
+        "ad": "Sabır",
+        "eff": "alınan hasar -%10.",
+        "fx": {
+          "dtk": 0.9
+        }
+      },
+      {
+        "id": "terasmolasi",
+        "w": 2,
+        "ad": "Teras molası",
+        "eff": "+0,3 can yenileme, hız -%5.",
+        "fx": {
+          "regen": 0.3,
+          "spd": 0.95
+        }
+      },
+      {
+        "id": "nobetci",
+        "w": 2,
+        "ad": "Nöbetçi",
+        "eff": "hasar +%10, can -%10.",
+        "fx": {
+          "dmg": 1.1,
+          "hp": 0.9
+        }
+      }
+    ]
   }
 }

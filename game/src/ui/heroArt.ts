@@ -30,6 +30,7 @@ export const HERO_COL: Record<PersonaId, string> = {
   mehmet: '#c9d1de',
   timur: '#e8d8a8',
   nuri: '#ff5d8f',
+  murat: '#ff9a7a',
 };
 
 const INK = '#15171c';
@@ -1379,6 +1380,72 @@ function nuri() {
   return { pix: p, glint: [[25, 28]] as [number, number][] };
 }
 
+/**
+ * Murat Bey (gizli persona, FK2; mühendis yer tutucu büstü, Artist rötuşu bekliyor): saha sprite'ı `murat_0..5` ile
+ * aynı dil: lacivert kazak, beyaz önlük, kısa siyah saç (şakakta kır, 45), gür kaş, bıyık; önünde iki ince belli
+ * çay bardaklı tepsi.
+ */
+function murat() {
+  const p = new Pix(HERO_W, HERO_H);
+  torso(p, NAVY);
+  const apron = p.region(TOP);
+  p.poly(apron, [
+    [24, 52],
+    [40, 52],
+    [42, 72],
+    [22, 72],
+  ]);
+  p.line('#a8a29a', 24, 52, 21, 49).line('#a8a29a', 40, 52, 43, 49); // önlük askısı
+  head(p, SKIN);
+  const hair = p.region(HAIR);
+  p.poly(hair, [
+    [19, 22],
+    [19, 13],
+    [24, 9],
+    [32, 8],
+    [40, 9],
+    [45, 13],
+    [45, 22],
+    [43, 15],
+    [32, 13],
+    [21, 15],
+  ]);
+  p.dots('#8a8690', [
+    [19, 19],
+    [19, 20],
+    [45, 19],
+    [45, 20],
+  ]);
+  const glint = eyes(p, '#2a1a14', '#1d1a22', false, true);
+  nose(p, '#a8604a');
+  // bıyık + ağız
+  p.line('#1d1a22', 28, 36, 36, 36).line('#1d1a22', 29, 37, 35, 37);
+  p.line('#8a4a3e', 30, 39, 34, 39);
+  // tepsi + iki ince belli çay
+  const tray = p.region(['#6a6e78', '#9aa0ab', '#c8ccd4', '#eceef2']);
+  p.poly(tray, [
+    [34, 62],
+    [62, 62],
+    [62, 65],
+    [34, 65],
+  ]);
+  for (const x of [41, 52]) {
+    const g = p.region(['#5a1a12', '#8e2a1a', '#c0442a', '#e8734f']);
+    p.poly(g, [
+      [x, 53],
+      [x + 6, 53],
+      [x + 5, 57],
+      [x + 6, 61],
+      [x, 61],
+      [x + 1, 57],
+    ]);
+    p.line('#f6f2ea', x, 53, x + 6, 53); // bardak ağzı
+  }
+  const hand = p.region(SKIN);
+  p.ellipse(hand, 36, 66, 3.5, 3);
+  return { pix: p, glint };
+}
+
 const MAKERS: Record<PersonaId, () => { pix: Pix; glint: [number, number][] }> = {
   pinar,
   serkan,
@@ -1390,6 +1457,7 @@ const MAKERS: Record<PersonaId, () => { pix: Pix; glint: [number, number][] }> =
   mehmet,
   timur,
   nuri,
+  murat,
 };
 
 /** Kahraman büstü: tuval + göz parıltı pikselleri. `opt` yalnız Pınar'da (latte içme kareleri, kapak görünümü). */

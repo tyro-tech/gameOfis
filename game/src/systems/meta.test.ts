@@ -1,3 +1,4 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { PERSONA, TWISTS, rideOf } from '../data';
 import { PACE, applyDayEnd, modeOf, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
@@ -65,7 +66,7 @@ describe('pickTwist', () => {
     expect(TWISTS.some((t) => t.who === 'mahmut')).toBe(true);
   });
   it('10 personanın her birinde en az 5 özel twist, seçilebilir havuz en az 9 (arabayla gelenler dahil)', () => {
-    for (const p of Object.keys(PERSONA)) {
+    for (const p of contentPersonas(Object.keys(PERSONA))) {
       const sc = rideOf(p).sc,
         ok = (t: (typeof TWISTS)[number]) => !t.rides || t.rides.includes(sc);
       expect(TWISTS.filter((t) => t.who === p && ok(t)).length, p).toBeGreaterThanOrEqual(5);

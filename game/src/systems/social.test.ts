@@ -1,3 +1,4 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { OVERTIME, QUIP, REPLY, SAY, SOCIAL } from '../data';
 import { patternGate, patternOf } from './social';
@@ -12,7 +13,7 @@ import type { GameScene } from '../scenes/GameScene';
  * satırlar havuzlarda, kota tutuyor, yeni bağlam anahtarları (`late@cum`, `start@cum`, `start@pzt`, `crowd@mail`)
  * seçilebiliyor, kalıp art arda gelmiyor, günler arası tazelik çalışıyor.
  */
-const PERSONAS = Object.keys(QUIP) as (keyof typeof QUIP)[];
+const PERSONAS = contentPersonas(Object.keys(QUIP) as (keyof typeof QUIP)[]); // gizli Murat: onaylı FK2 seti, sosyal pay yok
 const ALL = Object.values(SOCIAL.patterns).flatMap((p) => p.lines);
 const SET = new Set(ALL);
 

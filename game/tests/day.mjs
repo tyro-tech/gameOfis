@@ -1940,6 +1940,23 @@ try {
           G.step(dt);
         }
         r.after = G.ultiSlowOn() === false && G.ultiBar.active === 0 && G.ultiBar.v < 5;
+      } else if (persona === 'murat') {
+        // FK2 Çay Molası: dünya ≈ durur (Pınar yolu), süre boyunca can toplanır
+        const zs = ring(6, 150),
+          d0 = zs.map((e) => Math.hypot(e.x - p.x, e.y - p.y));
+        p.hp = Math.round(p.maxHp * 0.4);
+        const h0 = p.hp;
+        r.fired = G.ultiFire();
+        r.slowOn = G.ultiSlowOn();
+        for (let i = 0; i < 20; i++) G.step(dt);
+        r.enemyMove = Math.round(
+          zs.reduce((s, e, i) => s + Math.abs(d0[i] - Math.hypot(e.x - p.x, e.y - p.y)), 0),
+        );
+        for (let i = 0; i < 100; i++) G.step(dt);
+        // toplanan can (boss yakında ve ×0,5 hızda vurmaya devam eder; net değil ulti payı ölçülür)
+        r.healed = +((G.ultiSt.healed ?? 0) / p.maxHp).toFixed(2);
+        r.net = p.hp > h0;
+        r.after = G.ultiSlowOn() === false && G.ultiBar.active === 0;
       } else if (persona === 'mahmut') {
         const zs = ring(6, 40);
         r.fired = G.ultiFire();
@@ -2122,6 +2139,7 @@ try {
     'mehmet',
     'timur',
     'nuri',
+    'murat',
   ]) {
     const u = await ultiRun(persona);
     console.log('ulti', JSON.stringify(u));
@@ -2168,11 +2186,81 @@ try {
       ok(u.decoys === 3 && u.lured && u.ended, `mehmet: 3 kopya düşmanı çekti, bitişte patladı`);
     if (persona === 'timur')
       ok(u.clock <= 0.15 && u.cut, `timur: dururken saat ×${u.clock}, yürüyünce erken biter`);
+    if (persona === 'murat')
+      ok(
+        u.slowOn && u.enemyMove < 20 && u.healed >= 0.2 && u.net && u.after,
+        `murat: Çay Molası dünya durur (düşman ${u.enemyMove} px), can +${u.healed} maxHp, biter`,
+      );
     if (persona === 'nuri')
       ok(
         u.allies === 10 && u.noBan && u.weaponsSkip && u.left && u.noFill,
         `nuri: ${u.allies} düşman tarafa geçti (kıdemli/boss geçmez), silah vurmaz, bitişte gider, çubuk dolmaz`,
       );
+  }
+
+  // --- FK2 Murat Bey (gizli persona): ?murat ile açılır; kahraman kareleri, Tepsi Turu, çay ×2, kendine çay yok ---
+  {
+    await pg.goto(`http://localhost:${PORT}/?test&murat`);
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    await pg.evaluate(() => localStorage.clear());
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    const titleOpen = await pg.evaluate(() => {
+      const T = window.__ofis.scene.getScene('Title');
+      return T.pages.find((x) => x.id === 'murat')?.locked === false;
+    });
+    await pg.evaluate(() =>
+      window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'murat', seed: 21, manual: true }),
+    );
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    const m = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        p = G.p,
+        dt = 1 / 20,
+        r = {};
+      r.anims = ['murat_idle', 'murat_walk', 'murat_attack'].every((k) => G.anims.exists(k));
+      r.sprite = G.ps.anims.currentAnim?.key ?? null;
+      const ev = G.timeline.peek(0, Infinity);
+      r.noVisit = !ev.some((e) => e.do === 'murat');
+      r.selfTea = ev.filter((e) => e.do === 'banner' && e.sub === 'Ocak bugün boş. Çay kendinden.').length;
+      r.start = Object.keys(G.w).join(',');
+      G.spawnT = 1e9;
+      const zs = Array.from({ length: 6 }, (_, i) =>
+        G.spawn('zombie', p.x + Math.cos(i) * 30, p.y + 6 + Math.sin(i) * 30),
+      );
+      const hp0 = zs.map((e) => e.hp);
+      let frames = 0;
+      for (let i = 0; i < 40; i++) {
+        G.step(dt);
+        frames = Math.max(frames, G.orbit.filter((o) => o.f === 'cay_0').length);
+      }
+      G.render();
+      r.orbit = frames;
+      r.hit = zs.filter((e, i) => e.dead || e.hp < hp0[i]).length;
+      p.hp = 20;
+      G.dropPick('cay', p.x, p.y);
+      G.step(dt);
+      r.cay = Math.round(p.hp - 20);
+      for (let i = 0; i < 20 * 160 && !G.over; i++) {
+        p.hp = p.maxHp;
+        G.step(dt);
+      }
+      r.t = Math.round(G.t);
+      r.npc = G.npcs.length;
+      return r;
+    });
+    console.log('murat', JSON.stringify(m), titleOpen);
+    ok(titleOpen, 'Murat Bey: ?murat kancasıyla başlıkta açık');
+    ok(m.anims && m.sprite === 'murat_idle', `Murat Bey: kahraman kareleri takma adla (${m.sprite})`);
+    ok(
+      m.start === 'tepsitur' && m.orbit >= 2 && m.hit >= 3,
+      `Murat Bey: Tepsi Turu döner ve vurur (${m.orbit} bardak, ${m.hit}/6)`,
+    );
+    ok(m.cay >= 55, `Murat Bey: çay iki kat iyileştirir (+${m.cay})`);
+    ok(
+      m.noVisit && m.selfTea === 1 && m.npc === 0,
+      `Murat Bey: kendine çay getirmez, 10:30'da sistem satırı (t ${m.t}, NPC ${m.npc})`,
+    );
   }
 
   // --- Dilim 6: meta döngü ---

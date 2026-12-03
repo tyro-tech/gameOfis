@@ -1,3 +1,4 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { QUIP } from '../data';
 import { Rng } from './rng';
@@ -62,7 +63,7 @@ describe('bağlamlı kahraman replikleri', () => {
   it('ilk terfi satırı yalnız ilk terfide; dirilme durumu her personada var', () => {
     expect(lines('ibo', 'lvl', ['ilk'], {}).some((x) => QUIP.ibo['lvl@ilk'].includes(x))).toBe(true);
     expect(lines('ibo', 'lvl', [], {}).some((x) => QUIP.ibo['lvl@ilk'].includes(x))).toBe(false);
-    for (const p of Object.keys(QUIP))
+    for (const p of contentPersonas(Object.keys(QUIP)))
       if (p !== '_') expect(QUIP[p as keyof typeof QUIP].revive?.length).toBeGreaterThan(0);
   });
   it('ruh haline özel açılış repliği yalnız o ruh halinde', () => {

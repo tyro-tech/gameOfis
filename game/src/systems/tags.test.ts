@@ -10,8 +10,8 @@ const BASE = ALL.filter((id) => !raw(id).evo);
 
 describe('departman etiketleri: veri (R7)', () => {
   it('19 temel silah + 16 evrim; her girdide 1–2 etiket, tekrar yok', () => {
-    expect(BASE.length).toBe(19);
-    expect(ALL.length - BASE.length).toBe(16);
+    expect(BASE.length).toBe(20); // + Tepsi Turu (FK2)
+    expect(ALL.length - BASE.length).toBe(17); // + ÇAY OCAĞI
     for (const id of ALL) {
       const t = raw(id).tags;
       expect(Array.isArray(t), id).toBe(true);
@@ -35,7 +35,7 @@ describe('departman etiketleri: veri (R7)', () => {
   });
 
   it('evrim temel silahının etiketlerini taşır (evos.json eşleşmesi + base alanı)', () => {
-    expect(EVOS.length).toBe(16);
+    expect(EVOS.length).toBe(17);
     for (const e of EVOS) {
       expect(WD[e.to], e.to).toBeDefined();
       expect(tagsOf(e.to), `${e.w} → ${e.to}`).toEqual(tagsOf(e.w));

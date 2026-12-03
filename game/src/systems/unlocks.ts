@@ -2,7 +2,8 @@ import { PERSONA, type AnyPersonaId, type PersonaId } from '../data';
 import type { SaveData } from './save';
 
 /**
- * Persona kilitleri. Baştan 2 oynanabilir persona (Pınar, Serkan), 8 açılacak (2026-11-29, Cenk).
+ * Persona kilitleri. Baştan 2 oynanabilir persona (Pınar, Serkan), 8 açılacak (2026-11-29, Cenk) + gizli Murat Bey
+ * (FK2: Faz E hediyesi `murat10`; açılana kadar "???").
  * Tür pratiği: ilk açılmalar 1–3 mesaide gelir ve oyunu öğretir (kaybetmek, 18:00'e ulaşmak), sonrakiler
  * oyun stiline bağlanır (Cuma, tam mesai, tek mesaide çok etkisiz / prim); hiçbiri uzun tekrar istemez.
  * Koşullar kayıttaki sayaçlardan okunur (ayrı "açıldı" bayrağı yok; sayaçlar `applyDayEnd`'de güncellenir).
@@ -15,7 +16,14 @@ export interface Unlock {
   have: (sv: SaveData) => number;
   /** ilerleme biçimi (ör. "₺180/₺250"); yoksa "1/3" */
   fmt?: (n: number, sv: SaveData) => string;
+  /** gizli persona: açılana kadar başlıkta "???" (ad, rol, alıntı, koşul), ilerleme çubuğu yok */
+  hidden?: boolean;
 }
+/** Gizli slot yer tutucusu (sistem etiketi) */
+export const HIDDEN = '???';
+const search = () => (typeof location !== 'undefined' ? location.search : '');
+/** `?murat`: Murat Bey'i yerel testte açar (mevcut `?faz2` düzeni; kayda yazmaz). */
+export const MURAT_HOOK = (q = search()) => /[?&]murat\b/.test(q);
 const num = (n: number) => n.toLocaleString('tr-TR');
 
 /** Başlıktaki sıra: önce açıklar, sonra bu sırayla kilitliler (kolaydan zora). */
@@ -30,6 +38,7 @@ export const ORDER: AnyPersonaId[] = [
   'mehmet',
   'timur',
   'nuri',
+  'murat',
 ];
 
 export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
@@ -69,6 +78,13 @@ export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
     have: (sv) => sv.bestPay ?? 0,
     fmt: (n) => `₺${num(n)}/₺${num(200)}`,
   },
+  // gizli: Faz E ilişki sayacı Murat +10 → kalıcı hediye `murat10` (systems/rel.ts; Cenk 2026-12-03, FK2)
+  murat: {
+    hint: HIDDEN,
+    need: 1,
+    have: (sv) => ((sv.gifts ?? []).includes('murat10') || MURAT_HOOK() ? 1 : 0),
+    hidden: true,
+  },
 };
 
 /** Oynanabilir mi (sprite, silah ve pasifi var). Açılmış ama oynanamayan persona kartta "Yakında" der. */
@@ -79,10 +95,14 @@ export function isUnlocked(id: AnyPersonaId, sv: SaveData) {
   const u = UNLOCK[id];
   return !u || u.have(sv) >= u.need;
 }
+/** Gizli ve henüz açılmamış (başlıkta "???"). */
+export function isHidden(id: AnyPersonaId, sv: SaveData) {
+  return !!UNLOCK[id]?.hidden && !isUnlocked(id, sv);
+}
 /** "1/3", "812/1.500", "₺180/₺250"; tek adımlık koşulda boş. */
 export function progress(id: AnyPersonaId, sv: SaveData) {
   const u = UNLOCK[id];
-  if (!u || u.need <= 1) return '';
+  if (!u || u.need <= 1 || u.hidden) return '';
   const n = Math.min(u.have(sv), u.need);
   return u.fmt ? u.fmt(n, sv) : `${n}/${u.need}`;
 }

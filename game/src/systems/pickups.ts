@@ -1,3 +1,4 @@
+import { PERSONA } from '../data';
 import { teaHeal } from './choices-fx';
 import type Phaser from 'phaser';
 import { Audio } from './audio';
@@ -51,7 +52,14 @@ export function applyPick(s: GameScene, k: PickKind) {
     // Faz E: Çay Günü ×1,3 ve Demlik ilk çay +20 (systems/choices-fx.ts teaHeal; kapalıyken aynen)
     const h = s.dfx.regen0
       ? 0
-      : teaHeal(s, Math.round((s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30) * s.dfx.heal));
+      : teaHeal(
+          s,
+          Math.round(
+            (s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30) *
+              s.dfx.heal *
+              (PERSONA[s.persona]?.teaMul ?? 1), // Murat Bey: çay ona iki kat
+          ),
+        );
     p.hp = Math.min(p.maxHp, p.hp + h);
     s.floatText(p.x, p.y - 30, `+${h} çay`, '#ff9a7a');
     s.speech.quip('cay', 0.2, 0.5);

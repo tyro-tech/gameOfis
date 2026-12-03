@@ -15,6 +15,7 @@ import {
   MID,
 } from '../data';
 import { Save } from './save';
+import { commonLead, isSelfMurat } from './self-murat';
 
 /**
  * Ara sahne listeleri ve metinleri — prototipteki cutText(), morningShort(), buildEvening() ve skipCuts ayarı.
@@ -28,7 +29,9 @@ export const hitap = (persona: string) =>
 /** Panelin metni: persona sürümü (yoksa Pınar'ınki), Cuma sürümü (tFri), {GUN} → "pazartesiydi"… */
 export function cutText(c: CutPanel, persona: string, dayIdx = Save.dayIdx()): string {
   const raw = dayIdx === 4 && c.tFri ? c.tFri : c.t;
-  const t = typeof raw === 'string' ? raw : (raw[persona] ?? raw.pinar);
+  // Murat Bey'in sürümü yoksa Pınar'ınki değil, sürümlerin ortak (persona'sız) baş cümleleri (systems/self-murat.ts)
+  const t =
+    typeof raw === 'string' ? raw : (raw[persona] ?? (isSelfMurat(persona) ? commonLead(raw) : raw.pinar));
   return t.replace('{GUN}', GUNLUK[dayIdx]).replace('{HITAP}', hitap(persona));
 }
 /** Panelin alıntısı (varsa), personaya göre; Cuma'da qFri (varsa). */
@@ -41,7 +44,7 @@ export function cutQuote(
   const cq = dayIdx === 4 && c.qFri ? c.qFri : c.q;
   if (!cq) return '';
   if (typeof cq === 'string') return cq.replace('{HITAP}', hitap(persona));
-  const q = cq[persona] ?? cq.pinar ?? '';
+  const q = cq[persona] ?? (isSelfMurat(persona) ? '' : (cq.pinar ?? ''));
   // dizi: her gün bir sonraki (hafta içinde tekrar yok)
   return (Array.isArray(q) ? (q[day % q.length] ?? '') : q).replace('{HITAP}', hitap(persona));
 }
@@ -98,6 +101,16 @@ export function morningShort(persona = 'pinar'): CutPanel[] {
   // araçtan sonra tek panel (Cenk: "4 sayfa çok uzun; her seferinde farklı, karaktere özel"): çay ocağı,
   // turnike, lobide başka bir karakter ya da masan; karakterin dosyasındaki ağırlıklarla (systems/arrive.ts).
   // Bugünün kuralı ve sabahın etkisi oyunun ilk saniyelerinde gün başlığında (GameScene dayBanner).
+  // Murat Bey oynanırken varış paneli yok (çay ocağı muhabbeti ve diğer varışlar persona metni; self-murat.ts)
+  if (isSelfMurat(persona))
+    return [
+      {
+        sc: 'home',
+        meta: `05:40 · ${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}`,
+        ...(/^["“]/.test(r.line) ? { t: '', q: r.line.replace(/^["“]|["”]$/g, '') } : { t: r.line }),
+      },
+      { sc: ride.sc, wx: f.wx, meta: ride.meta, t: rideText(f.t, ride), ...(f.q ? { q: f.q } : {}) },
+    ];
   const recentA = recentOf(Save.data.hist, 'arrive', persona);
   const arr = arrivePanel(
     persona,
@@ -143,7 +156,8 @@ export function eveningList(friday: boolean, twist?: Twist | null, persona = 'pi
   // 4 panel (az oku, çok oyna): mail → dönüş (araç) → twist → yatak; ulaşım twist'i dönüşün yerini alırsa
   // turnike geri gelir
   // Pazartesi ve Çarşamba akşamı turnike yerine çay ocağında Murat Bey ("Yarın yine gel abim")
-  const exit = Save.dayIdx() % 2 === 0 ? EVE('cay') : EVE('turnike');
+  // Murat Bey oynanırken kendi çay ocağı yok: hep turnike
+  const exit = Save.dayIdx() % 2 === 0 && !isSelfMurat(persona) ? EVE('cay') : EVE('turnike');
   const mid: CutPanel[] = !twist
     ? [...exit, eve]
     : twist.rides

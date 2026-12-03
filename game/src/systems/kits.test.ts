@@ -77,7 +77,16 @@ describe('kits.json (Faz D, character-kits §2)', () => {
     }
     expect(WD.gul.mods?.a?.name).toBe('Göz Kamaştırıcı');
     expect(WD.gul.mods?.c?.name).toBe('Fan Buluşması');
-    expect(Object.keys(KITS.kit)).toHaveLength(10);
+    expect(Object.keys(KITS.kit)).toHaveLength(11);
+  });
+  it('FK2 Murat Bey kiti: imza Tepsi Turu (değiştiricisiz), Kariyer Postu ve kendi tepsisi pasifi yasak', () => {
+    const k = kitOf('murat')!;
+    expect(k.imza).toBe('tepsitur');
+    expect(k.mods).toEqual([]);
+    expect(k.yasak).toEqual(['post']);
+    expect(k.yasakP).toEqual(['tepsi']);
+    expect(WD.cayocagi.base).toBe('tepsitur');
+    expect(k.stat?.text).toContain('{v}');
   });
 });
 

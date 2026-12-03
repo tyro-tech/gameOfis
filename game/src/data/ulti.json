@@ -189,6 +189,20 @@
       "hitMul": 2,
       "autoNear": 8,
       "fill": 1.15
+    },
+    "murat": {
+      "name": "Çay Molası",
+      "desc": "Herkes 4 sn durur, sen can toplarsın.",
+      "say": [
+        "Çay geldi. Herkes oturuyor.",
+        "Mola. Kimse kimseyi vurmuyor.",
+        "Demlik ortada. Toplantı ertelendi."
+      ],
+      "ready": ["Demlik kaynadı. Bir işaretine bakar.", "Tepsi hazır. Bardaklar sayılı."],
+      "dur": 4,
+      "slow": 0.05,
+      "bossSlow": 0.5,
+      "heal": 0.25
     }
   }
 }

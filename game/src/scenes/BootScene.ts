@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { buildIcons } from '../ui/icons';
 import { buildFrames } from '../ui/frames';
+import { addFrameAliases } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
@@ -20,6 +21,7 @@ export class BootScene extends Phaser.Scene {
   }
   create() {
     Audio.attach(this.game);
+    addFrameAliases(this); // Murat Bey: NPC yürüyüşünden kahraman kareleri (ui/frame-alias.ts)
     const names = this.textures.get('sp').getFrameNames();
     const groups = new Map<string, string[]>();
     for (const n of names) {

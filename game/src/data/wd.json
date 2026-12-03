@@ -934,5 +934,41 @@
     "cd": [0.65],
     "n": [5],
     "pierce": [3]
+  },
+  "tepsitur": {
+    "name": "Tepsi Turu",
+    "icon": "🍵",
+    "tags": ["ikram"],
+    "only": "murat",
+    "spr": "cay_0",
+    "desc": [
+      "Tepsiyle çevresinde tur atar; değen savrulur. Bardak kırılmaz.",
+      "+1 bardak.",
+      "Daha hızlı döner.",
+      "+1 bardak.",
+      "+1 bardak, en yüksek hız."
+    ],
+    "dmg": [8, 10, 12, 15, 18],
+    "n": [2, 3, 3, 4, 5],
+    "r": [26, 28, 30, 32, 34],
+    "sp": [3, 3.2, 3.5, 3.8, 4.2],
+    "push": [6, 6, 7, 8, 9]
+  },
+  "cayocagi": {
+    "name": "ÇAY OCAĞI",
+    "icon": "♨️",
+    "tags": ["ikram"],
+    "evo": 1,
+    "base": "tepsitur",
+    "only": "murat",
+    "spr": "cay_0",
+    "desc": ["İki tepsi, çift tur. Ocak artık sahada; kimse çaysız kalmaz."],
+    "dmg": [22],
+    "n": [5],
+    "r": [34],
+    "sp": [4.4],
+    "push": [10],
+    "rings": 2,
+    "ringR": 1.6
   }
 }
