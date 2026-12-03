@@ -10,7 +10,7 @@
  * 0, ascent 7 / descent 2 piksel. Böylece FONT_PIX'in 16/24/32/48 boyları tam sayı ölçekte kalır ve satır yüksekliği
  * değişmez. Rakam adımı 5 piksel (Tiny5'te 4): saat 32 px'te ≈ 88 px geniş.
  *
- * Dosya: `npm run game:digits` → `game/src/assets/fonts/of-rakam.ttf` (main.ts `rakamUrl`). Glif değişirse yeniden
+ * Dosya: `npm run game:digits` → `game/src/assets/fonts/of-digits.ttf` (main.ts `rakamUrl`). Glif değişirse yeniden
  * üret; birim testi dosyanın bu kurucunun çıktısıyla bayt bayt aynı olduğunu denetler.
  */
 export const DIGIT_GLYPHS: Record<string, readonly string[]> = {

@@ -35,6 +35,8 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [polish-pass.md](art/polish-pass.md) | Pixel art ince işçilik turu | artist | living |
 | [hud-bitmap-font.md](art/hud-bitmap-font.md) | HUD BitmapText atlası + partikül dokuları (R14/R15) | artist | living |
 | [office-bugs.md](art/office-bugs.md) | Ofis böcekleri görünüm kanonu (Şahmeran Fitne, insansı böcekler) | artist | living |
+| [hayro-chef.md](art/hayro-chef.md) | Hayro Şef (boss `kuyruk`): sprite ve büst notu | artist | draft |
+| [reviews/](art/reviews/README.md) | Görsel inceleme kareleri (önce/sonra, oyun içi kanıt) dizini | artist | living |
 | [boss-menace.md](art/boss-menace.md) | Boss tehdit dili: duruş, göz, renk, anime giriş önerisi (pilot Hayro Şef) | artist | draft |
 | [2026-12-03-painted-icon.md](art/2026-12-03-painted-icon.md) | Çizim tarzı uygulama ikonu (Pınar, kıyafet B): kaynak + oyuna bağlanış | artist | approved |
 | **Oyuncu deneyimi** — `ux/` | | | |
@@ -46,12 +48,14 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [layout-system.md](ux/layout-system.md) | FB1 düzen sistemi şartnamesi: PHONE/TABLET/DESKTOP profilleri, uiScale + spacing/tip ölçeği, HUD bölgeleri, terfi/Title yerleşimi, dünya zoom kuralı, test matrisi, `layout.ts` devir notu (önce/sonra önizleme: ux/playtests/2026-12-03-layout/) | ux-designer | draft |
 | [faz-cd-ulti-promo.md](ux/faz-cd-ulti-promo.md) | Faz C/D şartnamesi: ulti hazır göstergesi (halka + alev + nabız + 20 sn hatırlatma), terfi ekranı redesign (nadirlik, departman rozeti, Tadil A/B ayrımı, Ortak Proje, ayrıntı, toplu terfi), Engineer/Artist/Narrative devri (önizleme: ux/playtests/2026-12-03-faz-cd/) | ux-designer | draft |
 | [2026-12-01-cenk-feedback.md](ux/2026-12-01-cenk-feedback.md) | Cenk geri bildirimi: etki rozetleri + kısa etki, terfi seçili hâli/ONAY, basılı tutarak seçme (varsayılan 0,8 sn), okunur font tablosu | ux-designer | draft |
+| [playtests/](ux/playtests/README.md) | Playtest ve önizleme kayıtları dizini (rapor + kare klasörleri) | qa-engineer | living |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
 | [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-engineer | living |
 | [2026-12-02-dialog-bugs.md](qa/2026-12-02-dialog-bugs.md) | Ara konuşma hataları (Lafı kes ilk panelde, dokunuş geçişi, Murat/boss) ve seçim etki tablosu | qa-engineer | draft |
 | **Mühendislik** — `engineering/` | | | |
 | [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
+| [platform-matrix.md](engineering/platform-matrix.md) | Platform test matrisi: form faktörü × giriş × çözünürlük kareleri, platform servisleri durumu (ADR 0014) | engineer | living |
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
 | [2026-12-03-faz-d.md](engineering/2026-12-03-faz-d.md) | Faz D uygulama notu: terfi ekranı redesign, karakter kiti (kareler klasörde) | engineer | living |
 | [2026-12-03-faz-e.md](engineering/2026-12-03-faz-e.md) | Faz E uygulama notu: etkili seçimler, öfkeli boss, boss zaafı, ilişki sayacı ve hediyeler (kareler klasörde) | engineer | living |

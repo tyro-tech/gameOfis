@@ -65,13 +65,13 @@
 @font-face {
   font-family: 'OF Rakam';
   font-weight: 400;
-  src: url(../../../../game/src/assets/fonts/of-rakam.ttf);
+  src: url(../../../../game/src/assets/fonts/of-digits.ttf);
   unicode-range: U+0030-003A;
 }
 @font-face {
   font-family: 'OF Rakam';
   font-weight: 700;
-  src: url(../../../../game/src/assets/fonts/of-rakam.ttf);
+  src: url(../../../../game/src/assets/fonts/of-digits.ttf);
   unicode-range: U+0030-003A;
 }
 @font-face {

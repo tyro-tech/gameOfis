@@ -5,7 +5,7 @@
 // Font: Tiny5 (@fontsource, OFL; "OF Rakam") kendi pixel ızgarasında, 8 px = 1 sanat pikseli (büyük harf 5 px).
 // Glif alfa ≥ 128 eşiğiyle ikili (yumuşatma yok), dolgu BEYAZ (renk setTint ile), 1 px `#15171c` kontur (8 komşu)
 // glife pişirilir: BitmapText stroke bilmez. ★ Tiny5'te yok: elle (5×5). Boy seçimi `docs/art/hud-bitmap-font.md`.
-// Partiküller `src/ui/particleArt.ts`'ten (tek kaynak) pişirilir.
+// Partiküller `src/ui/particle-art.ts`'ten (tek kaynak) pişirilir.
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -34,7 +34,7 @@ const HAND = {
 
 const { outputFiles } = await build({
   stdin: {
-    contents: `export { particleSheet } from './src/ui/particleArt.ts';`,
+    contents: `export { particleSheet } from './src/ui/particle-art.ts';`,
     resolveDir: GAME,
     loader: 'ts',
   },

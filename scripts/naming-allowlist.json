@@ -1,0 +1,9 @@
+{
+  "_": "İkinci dalga (ADR 0015): paralel dalların dokunduğu dosyalar. Dal birleşince yeniden adlandır, satırı sil. Yeni dosya buraya eklenmez.",
+  "game/src/ui/bossArt.ts": "→ boss-art.ts; içe aktaran UIScene.ts (engineer/pc-scale) ve heroArt.ts (artist/opening-v3)",
+  "game/src/ui/heroArt.ts": "→ hero-art.ts; artist/opening-v3 değiştiriyor, içe aktaranlar GameScene/UIScene/CoverScene (engineer/pc-scale)",
+  "game/src/ui/openingArt.ts": "→ opening-art.ts; içe aktaran CoverScene.ts ve art/opening.ts (engineer/pc-scale)",
+  "game/src/ui/rosterArt.ts": "→ roster-art.ts; içe aktaran heroArt.ts (artist/opening-v3)",
+  "game/src/data/evening_fri.json": "→ evening-friday.json; veri JSON adları toplu geçişte (design/persona-spread birleşince, data/index.ts)",
+  "docs/art/2026-12-03-painted-icon/build.mjs": "→ game/tools/make-painted-icon.mjs; ikon kıyafet denemesi sürüyor (izlenmeyen outfits/*.png)"
+}

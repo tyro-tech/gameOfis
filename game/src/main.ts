@@ -13,7 +13,7 @@ import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/600.css';
 import '@fontsource/rubik/800.css';
 import '@fontsource/vt323/400.css'; // VHS mola / sistem satırı (ui/theme.ts FONT_VHS); unicode-range: yalnız gereken alt küme iner
-import rakamUrl from './assets/fonts/of-rakam.ttf?url'; // elle çizilmiş 4×5 rakamlar (ui/digit-font.ts)
+import rakamUrl from './assets/fonts/of-digits.ttf?url'; // elle çizilmiş 4×5 rakamlar (ui/digit-font.ts)
 import rakamExtUrl from '@fontsource/tiny5/files/tiny5-latin-ext-400-normal.woff2?url';
 import pixUrl from '@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2?url';
 import { BootScene } from './scenes/BootScene';

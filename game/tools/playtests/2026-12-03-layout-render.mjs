@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-/* eslint-disable no-undef -- tarayıcı bağlamı (page.evaluate) ve console */
 // mock.html -> after-*.png (PC dsf 1, telefon/iPad dsf 2) + contact-sheet.png (önce | sonra).
-// Önce kareleri: capture-before.mjs (gerçek oyun). Dünya katmanı: capture-world.mjs.
-// Repo kökünden: node docs/ux/playtests/2026-12-03-layout/render.mjs
+// Önce kareleri: 2026-12-03-layout-capture-before.mjs (gerçek oyun). Dünya katmanı: 2026-12-03-layout-capture-world.mjs.
+// Repo kökünden: node game/tools/playtests/2026-12-03-layout-render.mjs
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
+// kayıt klasörü (mock.html, kareler): docs/ux/playtests/2026-12-03-layout/
+const here = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../docs/ux/playtests/2026-12-03-layout',
+);
 const b = await chromium.launch();
 const ids = [];
 for (const dsf of [1, 2]) {

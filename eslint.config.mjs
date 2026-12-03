@@ -41,7 +41,7 @@ export default tseslint.config(
       'scripts/**/*.mjs',
       'game/tools/**/*.mjs',
       'studio/**/*.mjs',
-      'docs/art/**/*.mjs', // sanat belgesi yanındaki üretim betikleri (ör. docs/art/2026-12-03-painted-icon/build.mjs)
+      'docs/art/**/*.mjs', // ikinci dalgaya kadar: docs/art/2026-12-03-painted-icon/build.mjs (ADR 0015: docs/ altında yeni kod yok)
       '*.mjs',
       'game/vite.config.ts',
     ],
@@ -49,8 +49,8 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   {
-    // docs/ altındaki önizleme/üretim script'leri (mock render, ikon build): Node + tarayıcı, tek seferlik araç
-    files: ['docs/**/*.mjs'],
+    // Node + tarayıcı bağlamlı tek seferlik araçlar (mock render, kare çekimi); docs/**: ikinci dalgaya kadar ikon build
+    files: ['docs/**/*.mjs', 'game/tools/playtests/**/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-unused-vars': 'warn' },
   },

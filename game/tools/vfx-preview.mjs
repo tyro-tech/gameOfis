@@ -1,6 +1,6 @@
 // FC VFX önizlemesi: game/src/art/vfx-art.ts karelerini ×4 büyütüp ofis zemini üstünde tek sayfaya dizer;
 // her satırın sonunda düşman sprite'ı ve vuruşun düşman üstündeki hali (ayrışıyor mu?), en altta ×1 gerçek boy.
-//   node game/tools/vfx-preview.mjs [çıkış klasörü]   (varsayılan docs/art/playtests/2026-12-03-vfx/)
+//   node game/tools/vfx-preview.mjs [çıkış klasörü]   (varsayılan docs/art/reviews/2026-12-03-vfx/)
 //   → vfx-preview.png (×4 sayfa), vfx-sheet.png (×1 doku, Phaser'daki `vfx`)
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = resolve(GAME, '..');
-const OUT = resolve(ROOT, process.argv[2] ?? 'docs/art/playtests/2026-12-03-vfx');
+const OUT = resolve(ROOT, process.argv[2] ?? 'docs/art/reviews/2026-12-03-vfx');
 mkdirSync(OUT, { recursive: true });
 
 const { outputFiles } = await build({

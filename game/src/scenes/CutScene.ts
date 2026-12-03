@@ -3,8 +3,8 @@ import { onBack } from '../ui/keys';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
-import { storyScenes } from '../art/storyScenes';
-import { commuteScenes, weather } from '../art/commuteScenes';
+import { storyScenes } from '../art/story-scenes';
+import { commuteScenes, weather } from '../art/commute-scenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
 import {

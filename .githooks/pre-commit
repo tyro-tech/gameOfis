@@ -1,7 +1,9 @@
 #!/bin/sh
-# Hızlı kontrol (birkaç saniye): lint + format + typecheck. Tam test için: npm run check
+# Hızlı kontrol (birkaç saniye): adlandırma (yalnız commit'e girenler) + lint + format + typecheck. Tam test için: npm run check
 # Atlamak gerekirse (önerilmez): git commit --no-verify
 set -e
+# Adlandırma ve belge düzeni (ADR 0015, docs/repo-structure.md): yalnız commit'e giren dosyaların ihlali
+node scripts/check-naming.mjs --staged
 staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(ts|mjs|js|json)$' | grep -vE '^legacy/|^game/src/art/cutscenes\.js$|package-lock\.json$|^game/src/data/' || true)
 if [ -n "$staged" ]; then
   echo "$staged" | xargs npx prettier --check

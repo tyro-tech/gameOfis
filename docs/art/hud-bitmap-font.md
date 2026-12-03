@@ -22,7 +22,7 @@ updated: 2026-12-01
 
 ## `fx` partikülleri (R15)
 
-- Kaynak çizim: `game/src/ui/particleArt.ts` (`PARTICLES`, `drawParticle`, `particleSheet`). Pişmiş atlas: `game/public/assets/fx.png` + `fx.json` (Phaser hash atlas).
+- Kaynak çizim: `game/src/ui/particle-art.ts` (`PARTICLES`, `drawParticle`, `particleSheet`). Pişmiş atlas: `game/public/assets/fx.png` + `fx.json` (Phaser hash atlas).
 - Yükleme: `this.load.atlas('fx', 'assets/fx.png', 'assets/fx.json')` ya da kodla `particleSheet()` → `textures.addCanvas` (yorumda örnek).
 - Kareler: `fx_paper_0..2` (8×8; düz/eğik/kıvrık A4, kontur `#15171c`; rastgele kare + dönme), `fx_spark_0` (8×8 küçük vuruş), `fx_spark_1` (12×12 kritik/boss; ikisi konturlu değil, ADD karışımına uygun), `fx_coffee_0` (8×8 damla), `fx_coffee_1` (8×8 sıçrama). Renkler `game/src/art/palette.json`'dan.
 - Kenney kullanılmadı (dış paket yok, SOURCES notu gerekmez). Yerdeki leke ayrı: `systems/debris.ts`.

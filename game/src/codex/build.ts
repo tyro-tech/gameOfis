@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 import { BUGTXT } from '../systems/bug-data';
 import { makeScenes } from '../art/cutscenes.js';
 import { atlasEnv } from '../scenes/CutScene';
-import { commuteScenes, weather } from '../art/commuteScenes';
-import { storyScenes } from '../art/storyScenes';
+import { commuteScenes, weather } from '../art/commute-scenes';
+import { storyScenes } from '../art/story-scenes';
 import {
   BOSSC,
   CAREER,

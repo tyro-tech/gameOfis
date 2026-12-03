@@ -2,7 +2,7 @@
 
 30 sn, 1080×1920 dikey (mağaza önizlemesi, Reels/Shorts), 30 fps. Tasarım: `docs/ux/opening-and-character-select.md` §8.
 Bütün çizimler oyunun kendi kodundan gelir (kapak `game/src/art/keyart.ts`, büstler `game/src/ui/heroArt.ts`,
-ara sahne `game/src/art/storyScenes.ts`, turnike/kart `game/src/art/turnstile.ts`); oyunda değişen görsel videoya da yansır.
+ara sahne `game/src/art/story-scenes.ts`, turnike/kart `game/src/art/turnstile.ts`); oyunda değişen görsel videoya da yansır.
 Kesmeler başlık müziğinin vuruş ızgarasında (`src/lib/beat.ts`).
 
 ```bash
