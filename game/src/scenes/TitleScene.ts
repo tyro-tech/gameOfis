@@ -8,6 +8,7 @@ import { Access } from '../ui/access';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
 import { layout } from '../platform/layout-host';
 import { uiK, uiCamera, view } from '../platform/screen';
+import { framePortrait } from '../ui/bust-face';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
 import { CHOICES, OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
@@ -272,7 +273,8 @@ export class TitleScene extends Phaser.Scene {
       noQuote = tight && vaka,
       BUBBLE = noQuote ? 0 : 54,
       INFO = 72, // silah + etkiler, ulti satırı, Can/Hız
-      THUMB = 32,
+      // kadro yüzü: iki sütunda yer varsa 36 (portre kuralı Retina'da kafa + omuz: 36 × 3 = 108 → 54 büst satırı)
+      THUMB = split && TL.kind === 'split' && TL.stage.w >= N * 36 + (N - 1) * 4 ? 36 : 32,
       midTop = top + 56,
       // künye satırı (panelin üstü) sayaçla çakışmasın: panel üstü en az midTop + CAP (büst kısa, yer darken;
       // 1280×800'de Vaka satırıyla görüldü). Büst yeterince taşıyorsa (çoğu ekran) etkisiz. İki sütunda künye altta.
@@ -619,21 +621,9 @@ export class TitleScene extends Phaser.Scene {
       this.tweens.add({ targets: info, alpha: 1, y: 0, duration: 140, ease: 'Cubic.Out' });
     };
 
-    // --- kadro şeridi: 10 yüz (büstten kırpılır), seçili sarı çerçeve, kilitli siluet ---
-    const thumbKey = (id: PersonaId, sil: boolean) => {
-      const key = `thumb_${id}${sil ? '_s' : ''}`;
-      if (!this.textures.exists(key)) {
-        const src = this.textures
-          .get(sil ? `herosil_${id}` : `herobust_${id}`)
-          .getSourceImage() as HTMLCanvasElement;
-        const cv = document.createElement('canvas');
-        cv.width = 32;
-        cv.height = 32;
-        cv.getContext('2d')!.drawImage(src, 16, 6, 32, 32, 0, 0, 32, 32);
-        this.textures.addCanvas(key, cv);
-      }
-      return key;
-    };
+    // --- kadro şeridi: büst portreleri (ui/bust-face.ts portre kuralı: kafa + omuz, tam sayı ölçek; FB4 Cenk
+    // 2026-12-03 "yüzlere bu kadar zoom yapma"), seçili sarı çerçeve, kilitli siluet ---
+    const thumbKey = (id: PersonaId, sil: boolean) => (sil ? `herosil_${id}` : `herobust_${id}`);
     if (split) counter.setY(thumbY - 22);
     const tgap = Math.max(2, Math.min(8, ((split ? TL.stage.w + 24 : W) - 24 - N * THUMB) / (N - 1))),
       tW = N * THUMB + (N - 1) * tgap,
@@ -645,10 +635,7 @@ export class TitleScene extends Phaser.Scene {
           .rectangle(x, thumbY, THUMB, THUMB, DARK.panel)
           .setOrigin(0)
           .setInteractive({ useHandCursor: true });
-        const im = this.add
-          .image(x, thumbY, key)
-          .setOrigin(0)
-          .setScale(THUMB / 32);
+        const im = framePortrait(this.add.image(0, 0, key), x, thumbY, THUMB, THUMB);
         const ring = this.add.rectangle(x - 1, thumbY - 1, THUMB + 2, THUMB + 2).setOrigin(0);
         bg.on('pointerup', () => goTo(i));
         return { bg, im, ring, id };
@@ -836,7 +823,8 @@ export class TitleScene extends Phaser.Scene {
         this.time.delayedCall(at, () => goTo(pg.i));
         this.time.delayedCall(at + 320, () => {
           this.tweens.add({ targets: pg.sil, alpha: 0, duration: 600 });
-          thumbs[pg.i].im.setTexture(thumbKey(id, false));
+          const t = thumbs[pg.i];
+          framePortrait(t.im.setTexture(thumbKey(id, false)), t.bg.x, t.bg.y, THUMB, THUMB);
         });
         // gizli persona (Murat Bey): onaylı açılış bandı (choices.json v2.unlock)
         const ub = CHOICES.v2?.unlock?.[id];

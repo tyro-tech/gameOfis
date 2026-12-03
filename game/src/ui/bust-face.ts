@@ -4,34 +4,97 @@ import { HERO_H, HERO_W, heroBust } from './heroArt';
 
 /**
  * Portre yuvaları büstten (Cenk 2026-12-02: "Pınar'ın yeni resmi … her yerde"): HUD sol üst, özel terfi kartının
- * ikonu, Sicil listesi. Eskiden saha sprite'ının başı kırpılıyordu; artık `ui/heroArt.ts heroBust` (64×72, on
- * persona aynı çizim dili; Pınar kulaklıklı) tam sayı ölçekle pencereden gösterilir. Saha sprite'ı değişmez.
- * Pencere: yuva genişliğinde ortalanır, üstten `BUST_TOP` px (topuz/tepe dışarıda, saç çizgisi içeride); yuva
- * yeterince uzunsa omuzlar da girer (Sicil 44×52 → kafa + omuz, HUD 36×36 → kafa).
+ * ikonu, Sicil listesi, başlıktaki kadro şeridi. Kaynak `ui/heroArt.ts heroBust` (64×72); saha sprite'ı değişmez.
  */
-export const BUST_TOP = 8;
+/**
+ * Portre çerçeve kuralı (FB4, Cenk 2026-12-03: "yüzlere bu kadar zoom yapma"): yuvada kafanın tamamı + omuz üstü
+ * görünür. Yüze kırpma yok; büst, yuvaya en az `PORTRAIT_NEED` büst pikseli sığacak en büyük TAM SAYI fiziksel ölçekle
+ * küçülür. Pencere kafanın tepesinin `HEAD_PAD` px üstünden başlar (tepe tuvale değiyorsa üstte boşluk kalır), yatayda
+ * ortalı; yuva büstten genişse kenarlar zemin rengiyle boş kalır. Başlık şeridi, HUD (telefon ve PC), terfi özel kartı
+ * ve Sicil aynı kuralı kullanır.
+ */
+export const PORTRAIT_NEED = 48,
+  HEAD_PAD = 3;
 
-export interface BustWin {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** tam sayı ölçek (≥ 1) */
-  s: number;
+export interface PortraitFrame {
+  /** büst kırpma penceresi (büst pikseli, tuval içinde) */
+  cx: number;
+  cy: number;
+  cw: number;
+  ch: number;
+  /** fiziksel ölçek (cihaz pikseli / büst pikseli, tam sayı ≥ 1) */
+  k: number;
+  /** görüntünün sol üst köşesi (mantıksal px, yuvaya göre; büstün 0,0 noktası) ve mantıksal ölçek k / uiK */
+  ox: number;
+  oy: number;
+  scale: number;
 }
 
-/** `w`×`h` (CSS px) yuvaya `scale` (tam sayıya yuvarlanır) ile sığan büst penceresi (büst pikseli) */
-export function bustWindow(w: number, h: number, scale = 1): BustWin {
-  const s = Math.max(1, Math.floor(Number.isFinite(scale) ? scale : 1)),
-    cw = Math.max(1, Math.min(HERO_W, Math.floor(w / s))),
-    ch = Math.max(1, Math.min(HERO_H, Math.floor(h / s)));
-  return {
-    x: Math.round((HERO_W - cw) / 2),
-    y: Math.max(0, Math.min(HERO_H - ch, BUST_TOP)),
-    w: cw,
-    h: ch,
-    s,
-  };
+/**
+ * `w`×`h` mantıksal px yuva, `k0` = uiK (cihaz pikseli / mantıksal px, tam sayı), `headTop` = büstte ilk dolu satır.
+ * Tüm konumlar cihaz pikseline oturur (bulanık yarım piksel yok).
+ */
+export function portraitFrame(w: number, h: number, k0: number, headTop: number): PortraitFrame {
+  const K0 = Number.isFinite(k0) && k0 > 0 ? k0 : 1,
+    pw = Math.max(1, Math.floor((Number.isFinite(w) ? w : 1) * K0)),
+    ph = Math.max(1, Math.floor((Number.isFinite(h) ? h : 1) * K0)),
+    k = Math.max(1, Math.floor(Math.min(pw, ph) / PORTRAIT_NEED)),
+    ht = Math.max(0, Math.min(HERO_H - 1, Math.round(Number.isFinite(headTop) ? headTop : 0))),
+    y0 = ht - HEAD_PAD, // negatif olabilir: tepe tuvalin üstüne değiyor, boşluk yuvada kalır
+    winW = Math.min(HERO_W, Math.floor(pw / k)),
+    winH = Math.floor(ph / k),
+    cx = Math.floor((HERO_W - winW) / 2),
+    cy = Math.max(0, y0),
+    ch = Math.max(1, Math.min(HERO_H - cy, winH - (cy - y0)));
+  // fiziksel px: büstün sol üstü = yuva + yatay ortalama − pencere başlangıcı
+  const px = Math.floor((pw - winW * k) / 2) - cx * k,
+    py = -y0 * k;
+  return { cx, cy, cw: winW, ch, k, ox: px / K0, oy: py / K0, scale: k / K0 };
+}
+
+/** Büstte ilk dolu satır (alfa > 0); boşsa 0. `a` RGBA dizisi. */
+export function headTopOf(a: ArrayLike<number>, w: number, h: number): number {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 0) return y;
+  return 0;
+}
+
+const TOPS = new Map<string, number>();
+/** dokunun kafa tepesi (önbellekli; doku yoksa 0) */
+export function headTop(scene: Phaser.Scene, key: string): number {
+  const hit = TOPS.get(key);
+  if (hit !== undefined) return hit;
+  let t = 0;
+  try {
+    const src = scene.textures.get(key).getSourceImage() as HTMLCanvasElement,
+      cx = src.getContext?.('2d');
+    if (cx) t = headTopOf(cx.getImageData(0, 0, src.width, src.height).data, src.width, src.height);
+  } catch {
+    t = 0;
+  }
+  TOPS.set(key, t);
+  return t;
+}
+
+/** Görüntüyü yuvaya portre kuralıyla oturt (doku değişince yeniden çağrılır). (x, y) yuvanın sol üstü. */
+export function framePortrait(
+  img: Phaser.GameObjects.Image,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  topKey?: string,
+) {
+  // arayüz sahnelerinde kamera zoom'u = uiK (platform/screen.ts uiCamera): cihaz pikseli / mantıksal px
+  const z = img.scene.cameras?.main?.zoom ?? 1,
+    k0 = Math.abs(z - Math.round(z)) < 1e-6 ? Math.round(z) : z,
+    f = portraitFrame(w, h, k0, headTop(img.scene, topKey ?? img.texture.key)),
+    X = Math.round(x * k0) / k0,
+    Y = Math.round(y * k0) / k0;
+  return img
+    .setOrigin(0)
+    .setScale(f.scale)
+    .setCrop(f.cx, f.cy, f.cw, f.ch)
+    .setPosition(X + f.ox, Y + f.oy);
 }
 
 /** büst dokusu (başlık ve kahraman girişiyle aynı anahtar: `herobust_<id>`) */
@@ -41,20 +104,7 @@ export function bustKey(scene: Phaser.Scene, id: PersonaId) {
   return key;
 }
 
-/** büst portresi: sol üst köşesi (x, y), `w`×`h` yuvayı doldurur (kırpılmış, tam sayı ölçek) */
-export function bustImage(
-  scene: Phaser.Scene,
-  id: PersonaId,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  scale = 1,
-) {
-  const b = bustWindow(w, h, scale);
-  return scene.add
-    .image(Math.round(x - b.x * b.s), Math.round(y - b.y * b.s), bustKey(scene, id))
-    .setOrigin(0)
-    .setCrop(b.x, b.y, b.w, b.h)
-    .setScale(b.s);
+/** büst portresi: sol üst köşesi (x, y), `w`×`h` yuva; portre kuralı (portraitFrame: kafa + omuz, tam sayı ölçek) */
+export function bustImage(scene: Phaser.Scene, id: PersonaId, x: number, y: number, w: number, h: number) {
+  return framePortrait(scene.add.image(0, 0, bustKey(scene, id)), x, y, w, h);
 }

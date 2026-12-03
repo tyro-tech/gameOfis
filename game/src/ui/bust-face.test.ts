@@ -1,27 +1,65 @@
 import { describe, expect, it } from 'vitest';
-import { BUST_TOP, bustWindow } from './bust-face';
+import { HEAD_PAD, PORTRAIT_NEED, headTopOf, portraitFrame } from './bust-face';
 import { HERO_H, HERO_W } from './heroArt';
 
-describe('büst portre penceresi', () => {
-  it('HUD 36×36: kafa, ortada, tam sayı ölçek 1', () => {
-    expect(bustWindow(36, 36)).toEqual({ x: 14, y: BUST_TOP, w: 36, h: 36, s: 1 });
+// FB4 portre kuralı (Cenk 2026-12-03 "yüzlere bu kadar zoom yapma"): kafa + omuz, tam sayı fiziksel ölçek
+describe('portre çerçevesi', () => {
+  const cases: [string, number, number, number][] = [
+    ['telefon HUD 40×40 @3', 40, 40, 3],
+    ['telefon başlık şeridi 32 @3', 32, 32, 3],
+    ['PC HUD 60 @2 (1080p)', 60, 60, 2],
+    ['PC HUD 60 @3 (Retina)', 60, 60, 3],
+    ['PC başlık şeridi 32 @2', 32, 32, 2],
+    ['Sicil 44×52 @3', 44, 52, 3],
+    ['terfi özel kart ikonu 32 @2', 32, 32, 2],
+  ];
+  for (const [name, w, h, k0] of cases)
+    it(`${name}: kafanın tepesi + ${HEAD_PAD} px boşluk görünür, en az ${PORTRAIT_NEED} satır, ölçek tam sayı`, () => {
+      for (const top of [0, 4, 8]) {
+        const f = portraitFrame(w, h, k0, top);
+        expect(Number.isInteger(f.k) && f.k >= 1).toBe(true);
+        // yuva yüksekliği (büst pikseli) ≥ PORTRAIT_NEED ya da büstün tamamı
+        expect(Math.floor((h * k0) / f.k)).toBeGreaterThanOrEqual(
+          Math.min(PORTRAIT_NEED, HERO_H - top + HEAD_PAD),
+        );
+        // kafa kesilmez: tepe satırı pencerede ve üstünde HEAD_PAD px yuva içi boşluk
+        expect(f.cy).toBeLessThanOrEqual(top);
+        expect(f.oy * k0 + top * f.k).toBe(HEAD_PAD * f.k);
+        // tuval dışına taşmaz, cihaz pikseline oturur
+        expect(f.cx).toBeGreaterThanOrEqual(0);
+        expect(f.cx + f.cw).toBeLessThanOrEqual(HERO_W);
+        expect(f.cy + f.ch).toBeLessThanOrEqual(HERO_H);
+        expect(Number.isInteger(f.ox * k0) && Number.isInteger(f.oy * k0)).toBe(true);
+        // görünen büst yuvadan taşmaz
+        expect(f.ox * k0 + (f.cx + f.cw) * f.k).toBeLessThanOrEqual(w * k0);
+        expect(f.oy * k0 + (f.cy + f.ch) * f.k).toBeLessThanOrEqual(h * k0 + 1e-9);
+      }
+    });
+
+  it('aynı yuvada her persona aynı ölçek (şerit tutarlı)', () => {
+    const ks = [0, 2, 5, 8].map((t) => portraitFrame(32, 32, 3, t).k);
+    expect(new Set(ks).size).toBe(1);
   });
 
-  it('Sicil 44×52: kafa + omuz (pencere büstün altına taşmaz)', () => {
-    const b = bustWindow(44, 52);
-    expect(b).toEqual({ x: 10, y: BUST_TOP, w: 44, h: 52, s: 1 });
-    expect(b.y + b.h).toBeLessThanOrEqual(HERO_H);
-  });
-
-  it('büyük yuva büstle sınırlanır, ölçek tam sayıya yuvarlanır', () => {
-    expect(bustWindow(400, 400, 2.7)).toEqual({ x: 0, y: 0, w: HERO_W, h: HERO_H, s: 2 });
-    expect(bustWindow(72, 72, 2)).toEqual({ x: 14, y: BUST_TOP, w: 36, h: 36, s: 2 });
+  it('eskisi gibi yüze yakınlaşmaz: telefon HUD ve PC HUD en çok 2–3 fiziksel px / büst pikseli', () => {
+    expect(portraitFrame(40, 40, 3, 0).k).toBe(2);
+    expect(portraitFrame(60, 60, 2, 0).k).toBe(2);
+    expect(portraitFrame(60, 60, 3, 0).k).toBe(3);
   });
 
   it('bozuk girdi çökmez', () => {
-    const b = bustWindow(0, -5, NaN);
-    expect(b.s).toBe(1);
-    expect(b.w).toBeGreaterThanOrEqual(1);
-    expect(b.h).toBeGreaterThanOrEqual(1);
+    const f = portraitFrame(NaN, -5, 0, NaN);
+    expect(f.k).toBe(1);
+    expect(f.cw).toBeGreaterThanOrEqual(1);
+    expect(f.ch).toBeGreaterThanOrEqual(1);
+  });
+
+  it('headTopOf: ilk dolu satır, boşsa 0', () => {
+    const w = 2,
+      h = 3,
+      a = new Uint8ClampedArray(w * h * 4);
+    expect(headTopOf(a, w, h)).toBe(0);
+    a[(2 * w + 1) * 4 + 3] = 255;
+    expect(headTopOf(a, w, h)).toBe(2);
   });
 });
