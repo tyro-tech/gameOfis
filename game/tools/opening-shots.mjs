@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Açılış v3 akış kareleri (kart FO2 → FO5 rev 2): #boot yükleniyor, #boot dolu, park fırtınada ilk yıldırım
-// makineye, makine çalışır + gökte büyük 09:00 girer, koşu sonu (09:00 yerinde, Pınar kamerada; sağ altta "Geç ›"),
-// karakter seçimi; telefon 402×874 (DPR 3, dokunmatik) ve PC 1440×900 (DPR 1).
+// Açılış v3 akış kareleri (kart FO2 → FO5 rev 2 → FO6): #boot yükleniyor, #boot dolu, güneşli broşür parkı (1400 ms,
+// latte yudumu; maske satırı yok, yalnız logo + "Geç ›"), ilk yıldırım makineye, makine çalışır + gökte büyük 09:00 girer, koşu
+// sonu (09:00 yerinde, Pınar kamerada; sağ altta "Geç ›"), karakter seçimi; telefon 402×874 (DPR 3, dokunmatik) ve PC 1440×900 (DPR 1).
 // Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Kullanım: node game/tools/opening-shots.mjs [klasör]
 // (varsayılan docs/art/2026-12-03-opening-v3, dosyalar flow-<cihaz>-<n>-<an>.png; #boot kareleri .jpg). Sahne `window.__coverHold` ile
-// istenen olay anında durur (CoverScene.hold: 'strike' | 'power' | 'clock' | 'end'), kare alınır, sürer.
+// istenen olay anında durur (CoverScene.hold: 'cloud' | 'strike' | 'power' | 'clock' | 'end'; güneşli kare çizelgenin 1400. ms'sinde
+// sayfa içinden duraklatılır), kare alınır, sürer.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -84,7 +85,26 @@ try {
     );
     await shot('full', true);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 20000 });
-    // 3) ilk yıldırım makineye, 4) makine çalışır + büyük 09:00 girer, 5) koşu sonu (09:00 yerinde, Pınar kamerada)
+    // 3) güneşli broşür (bulutlar gelirken), 4) ilk yıldırım makineye, 5) makine çalışır + büyük 09:00 girer,
+    // 6) koşu sonu (09:00 yerinde, Pınar kamerada)
+    // güneşli broşür: çizelge 1400 ms'ye gelince kare kare izleyen sayfa içi döngü sahneyi durdurur
+    await pg.evaluate(
+      () =>
+        new Promise((res) => {
+          const w = () => {
+            const g = window.__ofis;
+            if (g.scene.getScene('Cover').probe().tl >= 1400) {
+              g.scene.pause('Cover');
+              return res(true);
+            }
+            requestAnimationFrame(w);
+          };
+          requestAnimationFrame(w);
+        }),
+    );
+    await paused();
+    await shot('sunny');
+    await resume();
     await paused();
     await shot('strike');
     await hold('power');
@@ -97,7 +117,7 @@ try {
     await shot('run');
     await hold(null);
     await resume();
-    // 6) karakter seçimi (yağmursuz)
+    // 7) karakter seçimi (yağmursuz)
     await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.waitForTimeout(1200);
     await shot('select');

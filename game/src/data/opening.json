@@ -1,5 +1,5 @@
 {
-  "_": "Açılış metinleri (docs/ux/opening-and-character-select.md). boot/ticker/prompt/tickerHead/selectHead/lockedBtn Cenk onaylı (2026-12-01, approvals/2026-12-01-opening-lines.md). brochure/promptSub/maskDrop/badge/dragHint/tapHint/tapScan ekip onaylı (2026-12-02, CEO ikinci göz; approvals/2026-12-02-opening-lines.md). boot: yükleme ekranı sistem satırları; ticker: kapak duyuru bandı (karışık); brochure: vitrinde sırayla; maskDrop: kart okutulunca biri (ilk açılışta [0]).",
+  "_": "Açılış metinleri (docs/ux/opening-and-character-select.md). boot/ticker/prompt/tickerHead/selectHead/lockedBtn Cenk onaylı (2026-12-01, approvals/2026-12-01-opening-lines.md). brochure/promptSub/maskDrop/badge/dragHint/tapHint/tapScan ekip onaylı (2026-12-02, CEO ikinci göz; approvals/2026-12-02-opening-lines.md). boot: yükleme ekranı sistem satırları; ticker: kapak duyuru bandı (karışık); brochure: vitrinde sırayla; maskDrop: açılış parkında bulutlar gelince biri (ilk açılışta [0]); önek 08:59 (FO7, Cenk 2026-12-03: \"8:59 olsun çünkü birazdan 9 olup mesai olacak\"), bir dakika sonra gökte 09:00 yanar.",
   "_autoAdvance": "Cenk 2026-12-02: \"açılışta otomatik geçiyor, onu yapma şimdilik; ben kendim ilerleyeyim\". false: #boot → vitrin, vitrin → okutma, maske satırı → Personel Dosyası yalnız dokunuş/tıklama/Enter/Space ile geçer (kısa açılış dahil); animasyonlar kendi süresinde oynar. true: eski otomatik akış (8 sn kendiliğinden okut, maske satırından sonra kendiliğinden geç). continue: nötr UI etiketi (mizah değil).",
   "autoAdvance": false,
   "boot": [
@@ -40,9 +40,9 @@
     "Kapımız herkese açık."
   ],
   "maskDrop": [
-    "05:40 · Broşürdeki güneş öğlen çekilmiş.",
-    "05:40 · Broşür stüdyoda çekilmiş.",
-    "05:40 · Karanlık. Broşürde hep öğlendi."
+    "08:59 · Broşürdeki güneş öğlen çekilmiş.",
+    "08:59 · Broşür stüdyoda çekilmiş.",
+    "08:59 · Karanlık. Broşürde hep öğlendi."
   ],
   "badge": {
     "top": "KARTAL YUVASI · 24. KAT",

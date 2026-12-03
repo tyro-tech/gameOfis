@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Açılış testi v3 (kart FO2 → FO5 rev 2, Cenk 2026-12-03): #boot (boyalı kapak) → park fırtınada açılır (kart okutma
-// yok) → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
+// Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6, Cenk 2026-12-03): #boot (boyalı kapak) → park güneşli broşür hâliyle
+// açılır (kart okutma yok) → bulutlar, yağmur → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
 // Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // Koşul + üst sınır; sabit süre bütçesi yok. Süre eşikleri yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
 // makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Kasıtlı gerileme kanıtı:
@@ -8,9 +8,10 @@
 // Kabul: ilk açılış → oyun ≤ 30 sn, tekrar açılış → oyun ≤ 8 sn (huni `of_funnel`).
 // - ilk açılışta #boot en az 5 sn kalır, sonra dokunuşsuz parka geçer (FO4); tekrar açılışta #boot "Devam için dokun"
 // - park dokunuşsuz oynar: makine yıldırımla çalışır, koşan Pınar ara kareli büyür (figür pikseli başına tam sayı
-//   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (3,15 sn) kendiliğinden Personel Dosyası
+//   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (5,85 sn) kendiliğinden Personel Dosyası
+// - ilk açılış güneşli parkla başlar (probe().storm 0)
 // - test kipinde açılış sesi hiç kurulmaz
-// - tekrar açılış kısa (~2,85 sn); ilk 0,5 sn'de dokunuş atlamaz, "Geç ›" henüz yok
+// - tekrar açılış kısa (~2,95 sn, bulut geçişinin ortasından); ilk 0,5 sn'de dokunuş atlamaz, "Geç ›" henüz yok
 // - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar: tek tetik (sonraki girdiler yok sayılır), huni `skip`
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
@@ -163,8 +164,8 @@ try {
     await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: 20000 });
     return pg.evaluate(() => window.__titleAt);
   };
-  const END = 3150; // art/opening-v3.ts V3_T.end (FO5 rev 2: ilk yıldırım makineye, büyük 09:00, Pınar kameraya koşar)
-  const SHORT_END = 2850; // systems/opening-flow.ts parkEndMs(true): yıldırımdan 0,5 sn önce başlar
+  const END = 5850; // art/opening-v3.ts V3_T.end (FO6: güneşli park 2,5 sn → bulutlar → yıldırım makineye → koşu)
+  const SHORT_END = 2950; // systems/opening-flow.ts parkEndMs(true): bulut geçişinin ortasından (2900) başlar
   /** koşan Pınar'ın ekrandaki boyları (probe().m), sahne bitene kadar kare kare toplanır */
   const watchRun = () =>
     pg.evaluate(() => {
@@ -202,7 +203,14 @@ try {
   await waitState('play');
   await watchTitle();
   await watchRun();
-  ok(await pg.evaluate(() => !document.getElementById('boot')), '#boot kapakla birlikte kalkar');
+  // BootScene #boot'u 250 ms sönümden sonra kaldırır (setTimeout); 'play' hemen gelir, yük altında yarış olmasın
+  ok(
+    await pg
+      .waitForFunction(() => !document.getElementById('boot'), null, { timeout: 3000, polling: 50 })
+      .then(() => true)
+      .catch(() => false),
+    '#boot kapakla birlikte kalkar',
+  );
   let P = await probe();
   ok(P.short === false, 'ilk açılış tam sekans');
   ok(P.audio === false, 'test kipinde açılış sesi kurulmadı');
@@ -237,8 +245,8 @@ try {
   ok(F.run.title > F.run.cover, 'huni: kapak → Personel Dosyası → oyun');
   {
     const k = load.sample().scale('ilk açılış');
-    // sabit pay: #boot (ilk açılış en az 5 sn) + sekans (3,15 sn) + perde
-    const lim = scaled(30000, 9500, k);
+    // sabit pay: #boot (ilk açılış en az 5 sn) + sekans (5,85 sn) + perde
+    const lim = scaled(30000, 12500, k);
     ok(
       F.run.game != null && F.run.game <= lim,
       `ilk açılış → oyun ${F.run.game} ms (≤ ${lim} ms; 30 sn × yük payı)`,
@@ -286,7 +294,7 @@ try {
     const at = await titleAt();
     F = await funnel();
     const k = load.sample().scale('kısa kapak');
-    // kısa sekans ~2,85 sn + 260 ms karartma
+    // kısa sekans ~2,95 sn + 260 ms karartma
     const lim = scaled(SHORT_END + 1500, SHORT_END + 300, k);
     ok(
       at - F.run.cover >= SHORT_END && at - F.run.cover <= lim,
@@ -316,7 +324,16 @@ try {
     polling: 50,
     timeout: 15000,
   });
-  ok((await probe()).hint === true, '"Geç ›" ipucu atlama açılınca görünür');
+  {
+    const p = await probe();
+    ok(p.hint === true, '"Geç ›" ipucu atlama açılınca görünür');
+    if (p.ms < 2500)
+      ok(
+        p.storm === 0,
+        `ilk açılış güneşli broşür parkıyla başlar (${Math.round(p.ms)} ms'de gök ${p.storm})`,
+      );
+    else console.log(`     (güneş denetimi atlandı: probe ${Math.round(p.ms)} ms'de, makine yavaş)`);
+  }
   await watchTitle();
   const tapAt = await pg.evaluate(() => performance.now());
   await pg.mouse.click(402 - 30, 874 - 22); // sağ alttaki "Geç ›"

@@ -123,7 +123,8 @@ export const cardZoneTop = (L: OpeningLayout) => L.mat.y + L.mat.h + 2;
 // olmasın açılışta yıldırım şimşek sekansı başlasın ve yıldırım makine çaksın makine öyle çalışsın ve o çalıştı an
 // gökte gerilimle mesai başlangıç saati belirsin ve pınar o an kalkıp koşmaya başlasın". Rev 2: "yıldırım ilk
 // çakışında düşsün makineye. ve 9 yazısı daha gerilimli büyük gelsin süre başladı gibi"; ""Geç" ipucu olsun, ses ilk
-// dokunuşla başlasın". Sahne çizimi art/opening-v3.ts (Hale), akış scenes/CoverScene.ts.
+// dokunuşla başlasın". FO6: "açılışta parkta güneşli açılışı göremedim yada çok hızlı geçti": önce güneşli broşür
+// parkı (~2,5 sn), sonra bulutlar. Sahne çizimi art/opening-v3.ts (Hale), akış scenes/CoverScene.ts.
 
 /** Park sahnesi ölçüsü ve kare hızı. */
 export const PARK = {
@@ -134,8 +135,8 @@ export const PARK = {
   maxPx: 150_000,
   /** çizim aralığı, ms (~20 fps; şimşek ve makine anında hemen) */
   frameMs: 50,
-  /** kısa (tekrar) açılış: sekans yıldırımın makineye düşmesinden bu kadar önce başlar */
-  shortLead: 500,
+  /** kısa (tekrar) açılış: sekans bulutların gelişinden bu kadar sonra başlar (güneş solarken; ~2,95 sn, FO5 kadar kısa) */
+  shortFrom: 400,
   /** sekansın ilk bu kadar ms'sinde dokunuş atlamaz (#boot'u geçiren dokunuş sızmasın); sonra "Geç ›" ipucu belirir */
   skipAfterMs: 500,
   /** "Geç ›" ipucunun en küçük dokunma hedefi (UI pt; Apple HIG 44) */
@@ -162,8 +163,8 @@ export function parkFit(devW: number, devH: number, minW = V3_MIN_W, minH = V3_M
   return { k, w: W, h: H, ox: Math.floor((dw - W * k) / 2), oy: Math.floor((dh - H * k) / 2) };
 }
 
-/** Kısa (tekrar) açılış sekansın bu ms'sinden başlar; tam açılış 0'dan. */
-export const parkStart = (short: boolean) => (short ? V3_T.strike - PARK.shortLead : 0);
+/** Kısa (tekrar) açılış sekansın bu ms'sinden başlar (bulut geçişinin ortası); tam açılış 0'dan (güneşli park). */
+export const parkStart = (short: boolean) => (short ? V3_T.cloud + PARK.shortFrom : 0);
 /** Sekansın bittiği an (gerçek ms, sahne başından): tam açılışta `V3_T.end`, kısada başlangıç kadar erken. */
 export const parkEndMs = (short: boolean) => V3_T.end - parkStart(short);
 /** Sahne başından geçen gerçek süre → sahne çizelgesi (openingTimeline) ms; kısa açılış `parkStart`'tan başlar. */
@@ -172,9 +173,10 @@ export function parkClock(realMs: number, short: boolean): number {
   return parkStart(short) + r;
 }
 
-export type ParkCue = 'strike' | 'power' | 'clock' | 'end';
+export type ParkCue = 'cloud' | 'strike' | 'power' | 'clock' | 'end';
 /** olay anı → çizelge ms'si */
 export const PARK_CUE_AT: Record<ParkCue, number> = {
+  cloud: V3_T.cloud,
   strike: V3_T.strike,
   power: V3_T.power,
   clock: V3_T.clock,

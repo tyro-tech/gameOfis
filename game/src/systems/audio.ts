@@ -310,13 +310,14 @@ class AudioEngine {
   }
 
   /**
-   * Açılış parkının prosedürel sesi için bağlam ve kanal (systems/opening-audio.ts): rüzgâr/yağmur/gök gürültüsü
-   * efekt kanalından (Ayarlar düzeyi geçerli). Test/sessiz kipte, ses kapalıyken ya
+   * Açılış parkının prosedürel sesi için bağlam ve kanallar (systems/opening-audio.ts): rüzgâr/yağmur/gök gürültüsü
+   * efekt kanalından, güneşli parkın umut müziği müzik kanalından (Ayarlar düzeyleri geçerli). Test/sessiz kipte, ses kapalıyken ya
    * da bağlam henüz çalışmıyorken (ilk dokunuştan önce) null: hiç düğüm kurulmaz.
    */
-  ambient(): { ac: AudioContext; sfx: AudioNode } | null {
+  ambient(): { ac: AudioContext; mus: AudioNode; sfx: AudioNode } | null {
     if (this.silent || !this.ready() || !this.ac) return null;
-    return { ac: this.ac, sfx: this.sfxBus ?? this.master ?? this.ac.destination };
+    const out = this.master ?? this.ac.destination;
+    return { ac: this.ac, mus: this.musBus ?? out, sfx: this.sfxBus ?? out };
   }
 
   private tone(f: number, t0: number, d: number, type: OscillatorType, v: number, f2?: number) {

@@ -31,18 +31,19 @@ const DARK = 0x22262e;
 type State = 'play' | 'leave';
 
 /**
- * Kapak / açılış v3 (kart FO2 → FO5 rev 2, Cenk 2026-12-03; sahne Hale: art/opening-v3.ts; akış kuralları
- * systems/opening-flow.ts). #boot (boyalı kapak) → plaza parkı fırtınada açılır, kart okutma yok ("kart okuma olayı
- * olmasın"): yağmur, sert rüzgâr; ilk ve tek yıldırım 0,8 sn'de turnikeye düşer ("yıldırım ilk çakışında düşsün
- * makineye"); makine çalışır (ışık, kıvılcım, ekran, kol açılır), gökte "09:00" ekran genişliğine yakın büyük girip
+ * Kapak / açılış v3 (kart FO2 → FO5 rev 2 → FO6, Cenk 2026-12-03; sahne Hale: art/opening-v3.ts; akış kuralları
+ * systems/opening-flow.ts). #boot (boyalı kapak) → plaza parkı önce güneşli broşür hâliyle açılır (FO6: "güneşli
+ * açılışı göremedim"; Pınar bankta sakin, latte yudumu, ses açıksa umut müziği), 2,5 sn'de bulutlar gelir, ışık düşer,
+ * yağmur başlar, maske satırı belirir; kart okutma yok ("kart okuma olayı olmasın"); ilk ve tek yıldırım 3,5 sn'de
+ * turnikeye düşer ("yıldırım ilk çakışında düşsün makineye"); makine çalışır (ışık, kıvılcım, ekran, kol açılır), gökte "09:00" ekran genişliğine yakın büyük girip
  * tam sayı basamaklarla küçülerek yerine çarpar (sarsıntı + beyaz flaş + ark/kıvılcım: "süre başladı"), Pınar kalkıp
  * kameraya koşar (ara kareli ölçek: figür ayrı Phaser katmanında, figür pikseli başına tam sayı cihaz pikseli,
- * `v3StandPlace`; üstünde yağmur katmanı); `V3_T.end` (3,15 sn) sonra kendiliğinden Personel Dosyası (Title). Maske
- * satırı baştan (makine çalışınca söner, yerini gökteki saate bırakır).
+ * `v3StandPlace`; üstünde yağmur katmanı); `V3_T.end` (5,85 sn) sonra kendiliğinden Personel Dosyası (Title). Maske
+ * satırı bulutlarla (makine çalışınca söner, yerini gökteki saate bırakır).
  * Dokunuş / tıklama / Enter / Space ilk 0,5 sn'den sonra sekansı atlar (`parkSkip`, tek tetik; çıkarken girdi yok
  * sayılır); o an sağ altta "Geç ›" ipucu belirir (safe-area içinde, ≥ 44 pt hedef; ekranın kendisi de atlar). Ses
  * ilk açılışta oyuncunun ilk jestiyle başlar (systems/opening-audio.ts). Tekrar açılış kısa (`Save.data.seenOpening`):
- * sekans yıldırımdan 0,5 sn önce başlar (~2,85 sn). Sakin mod (sarsıntı kapalı / reduced-motion): parlama ve
+ * sekans bulut geçişinin ortasından başlar (güneş solarken, ~2,95 sn). Sakin mod (sarsıntı kapalı / reduced-motion): parlama ve
  * sarsıntı yok. Sahne `OpeningV3.render(state, true)` RGBA →
  * CanvasTexture (putImageData), tam sayı ölçek (`parkFit`), ~20 fps; ekranı tamamen kaplar. Üstünde pixel logo (kuleler
  * arası gök penceresi), fırtınada maske satırı, sağ üstte ses düğmesi. Ölçüm `systems/funnel.ts`; Ayarlar →
@@ -60,6 +61,7 @@ export class CoverScene extends Phaser.Scene {
   private on = false;
   private m = 0;
   private hint = false;
+  private storm = 0;
   private amb?: OpeningAudio;
   private fit = { k: 1, w: 0, h: 0, ox: 0, oy: 0 };
   constructor() {
@@ -88,6 +90,8 @@ export class CoverScene extends Phaser.Scene {
       m: this.m,
       /** "Geç ›" ipucu görünüyor mu */
       hint: this.hint,
+      /** gök: 0 güneşli broşür, 1 fırtına */
+      storm: this.storm,
       /** açılış sesi düğümleri kurulu mu (?test'te hep false) */
       audio: !!this.amb?.on,
       fit: { ...this.fit },
@@ -163,7 +167,7 @@ export class CoverScene extends Phaser.Scene {
       fxTex.refresh();
     };
 
-    // --- pixel logo: kuleler arasındaki gök penceresinde (fırtınada gri) ---
+    // --- pixel logo: kuleler arasındaki gök penceresinde (güneşte parlak sarı, fırtınada soluk) ---
     const logoTex = canvas('v3_logo', LOGO_W, LOGO_H);
     let logoT = -1;
     const paintLogo = (t: number) => {
@@ -175,12 +179,12 @@ export class CoverScene extends Phaser.Scene {
       g.drawImage(openingLogo(q), 0, 0);
       logoTex.refresh();
     };
-    paintLogo(1);
+    paintLogo(openingTimeline(parkStart(this.short)).storm ?? 0);
     const logoX = L.title.x + Math.round((L.title.w - LOGO_W) / 2),
       logoY = L.title.y + Math.round((L.title.h - LOGO_H) / 2);
     this.add.image(X(logoX), Y(logoY), 'v3_logo').setOrigin(0).setScale(s).setDepth(2);
 
-    // --- maske satırı (logonun altında): baştan (havuzdan); makine çalışınca söner ---
+    // --- maske satırı (logonun altında): bulutlar gelince (havuzdan); makine çalışınca söner ---
     const lineY = Math.max(Y(logoY + LOGO_H) + 8, sa.top + 8);
     const mask = this.add
       .text(cx, lineY, '', {
@@ -196,7 +200,10 @@ export class CoverScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(8)
       .setVisible(false);
-    mask.setText(maskLine(!this.replay && this.short, Math.random())).setVisible(true);
+    const showMask = () => {
+      if (mask.visible) return;
+      mask.setText(maskLine(!this.replay && this.short, Math.random())).setVisible(true);
+    };
 
     // --- "Geç ›" ipucu (sağ alt, safe-area içinde): atlama açılınca belirir; düz etiket, dokunma hedefi ≥ 44 pt.
     // Dokunuşu sahnenin genel girdisi işler (ekranın her yeri gibi atlar). ---
@@ -264,11 +271,12 @@ export class CoverScene extends Phaser.Scene {
     };
     const cueFx = (c: ParkCue) => {
       sound.cue(c);
-      if (c === 'strike') {
+      if (c === 'cloud') showMask();
+      else if (c === 'strike') {
         if (!this.calm) Haptic.heavy();
       } else if (c === 'power') {
         Haptic.medium();
-        // gökte 09:00 büyük girer: sabah satırı (05:40) yıldırımın parlamasında söner, saatin altında kalmaz
+        // gökte 09:00 büyük girer: 08:59 satırı yıldırımın parlamasında söner, saatin altında kalmaz
         mask.setVisible(false);
       } else if (c === 'clock' && !this.calm) {
         Haptic.heavy();
@@ -314,15 +322,20 @@ export class CoverScene extends Phaser.Scene {
       let at = ms;
       for (const c of parkCues(this.tl, ms)) {
         cueFx(c);
-        // önizleme duraklatması: kare tam olay anında çizilir (yavaş headless karede atlanmasın)
+        // önizleme duraklatması: sahne tam olay anında durur; yavaş headless karede sonraki olaylar atlanmasın diye
+        // çizelge de o ana geri alınır (sonrakiler devamda yeniden gelir)
         if (this.hold === c) {
           pause = true;
           at = PARK_CUE_AT[c];
+          this.t0 = clock() - (at - parkStart(this.short));
+          break;
         }
       }
-      this.tl = ms;
+      this.tl = at;
       const st = openingTimeline(at);
       st.flash = parkFlash(st.flash, this.calm);
+      this.storm = st.storm ?? 0;
+      paintLogo(this.storm);
       this.on = !!st.on;
       if (this.st === 'play' && real() >= parkEndMs(this.short) && !this.hold) leave();
       const sig = `${Math.floor(t / PARK.frameMs)}|${st.bolt ? 1 : 0}|${st.on ? 1 : 0}|${Math.round((st.flash ?? 0) * 4)}`;
@@ -366,7 +379,9 @@ export class CoverScene extends Phaser.Scene {
       });
     confirm();
 
-    // --- giriş: #boot'un sarısından açılır, sekans hemen oynar (kısa açılışta saat zaten geçtiyse sarsıntı yok) ---
+    // --- giriş: #boot'un sarısından açılır, sekans hemen oynar. Kısa açılış bulut geçişinin içinden başlar: önceki olay
+    // anları (bulut: maske satırı, sesin fırtına hâli) hemen ---
+    for (const c of parkCues(-1, this.tl)) cueFx(c);
     this.t0 = this.game.loop.time;
     draw({ t: 0, ...openingTimeline(parkStart(this.short)) });
     // önizleme duraklatması: dönünce çizelge kaldığı yerden

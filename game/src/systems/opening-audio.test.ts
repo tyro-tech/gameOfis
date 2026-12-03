@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Audio } from './audio';
 import { GESTURES } from './audio-wake';
-import { OpeningAudio } from './opening-audio';
+import { D_MAJOR, HOPE, OpeningAudio, hopeStep } from './opening-audio';
 
-const CUES = ['strike', 'power', 'clock', 'end'] as const;
+const CUES = ['cloud', 'strike', 'power', 'clock', 'end'] as const;
 
 /** en küçük sahte Web Audio bağlamı: düğüm kurulumu ve zamanlama çağrıları iz bırakmadan geçer */
-function fakeCtx() {
+function fakeCtx(count = { osc: 0 }) {
   const param = () => ({
     value: 0,
     setValueAtTime() {},
@@ -34,12 +34,61 @@ function fakeCtx() {
     createGain: node,
     createBufferSource: node,
     createBiquadFilter: node,
-    createOscillator: node,
+    createOscillator: () => (count.osc++, node()),
   } as unknown as AudioContext;
 }
 
-describe('açılış sesi (FO2, FO5 rev 2)', () => {
+describe('açılış sesi (FO2, FO5 rev 2, FO6)', () => {
   afterEach(() => vi.restoreAllMocks());
+  it('umut müziği: hep D majör, akor 8 adımda bir değişir, bas + ped akor başında, 4 akorda döner', () => {
+    for (let s = 0; s < 64; s++) {
+      const h = hopeStep(s);
+      for (const n of [h.arp, ...(h.bass ? [h.bass] : []), ...(h.pad ?? [])])
+        expect(D_MAJOR).toContain(((n % 12) + 12) % 12);
+      expect(!!h.bass).toBe(s % 8 === 0);
+      expect(!!h.pad).toBe(s % 8 === 0);
+    }
+    expect(hopeStep(0).bass).toBe(HOPE.chords[0][0]);
+    expect(hopeStep(8).bass).toBe(HOPE.chords[1][0]);
+    expect(hopeStep(32)).toEqual(hopeStep(0));
+    expect(hopeStep(-3)).toEqual(hopeStep(0));
+    expect(hopeStep(NaN)).toEqual(hopeStep(0));
+  });
+  it('güneşli parkta umut müziği çalar; bulutlar gelince (cloud) müzik planlanmaz', () => {
+    const count = { osc: 0 },
+      ctx = fakeCtx(count);
+    vi.spyOn(Audio, 'ambient').mockImplementation(() => ({
+      ac: ctx,
+      mus: ctx.createGain(),
+      sfx: ctx.createGain(),
+    }));
+    const a = new OpeningAudio();
+    a.tick();
+    expect(a.on).toBe(true);
+    expect(a.stormy).toBe(false);
+    expect(count.osc).toBeGreaterThan(0); // arpej + bas + ped
+    a.cue('cloud');
+    expect(a.stormy).toBe(true);
+    const was = count.osc;
+    (ctx as unknown as { currentTime: number }).currentTime = 5; // 0,4 sn ileri planlama penceresi geçti
+    a.tick();
+    expect(count.osc).toBe(was);
+  });
+  it('ilk jest bulutlardan sonra gelirse ses müziksiz fırtına hâliyle kurulur (kısa açılış da)', () => {
+    const count = { osc: 0 },
+      ctx = fakeCtx(count);
+    let gesture = false;
+    vi.spyOn(Audio, 'ambient').mockImplementation(() =>
+      gesture ? { ac: ctx, mus: ctx.createGain(), sfx: ctx.createGain() } : null,
+    );
+    const a = new OpeningAudio();
+    a.cue('cloud'); // düğüm yokken
+    gesture = true;
+    a.tick();
+    expect(a.on).toBe(true);
+    expect(a.stormy).toBe(true);
+    expect(count.osc).toBe(0);
+  });
   it('bağlam yokken (test / sessiz / ilk dokunuştan önce) hiç düğüm kurmaz, olaylar ve durdurma güvenli', () => {
     const a = new OpeningAudio();
     a.tick();
@@ -53,7 +102,7 @@ describe('açılış sesi (FO2, FO5 rev 2)', () => {
     const ctx = fakeCtx();
     let gesture = false;
     vi.spyOn(Audio, 'ambient').mockImplementation(() =>
-      gesture ? { ac: ctx, sfx: ctx.createGain() } : null,
+      gesture ? { ac: ctx, mus: ctx.createGain(), sfx: ctx.createGain() } : null,
     );
     const a = new OpeningAudio();
     for (let i = 0; i < 5; i++) a.tick(); // dokunuşsuz kareler: sessiz
@@ -66,7 +115,11 @@ describe('açılış sesi (FO2, FO5 rev 2)', () => {
   });
   it('dokunuş atlamaysa açılış sesi durur ve bir daha kurulmaz (sesi sonraki sahne çalar)', () => {
     const ctx = fakeCtx();
-    vi.spyOn(Audio, 'ambient').mockImplementation(() => ({ ac: ctx, sfx: ctx.createGain() }));
+    vi.spyOn(Audio, 'ambient').mockImplementation(() => ({
+      ac: ctx,
+      mus: ctx.createGain(),
+      sfx: ctx.createGain(),
+    }));
     const a = new OpeningAudio();
     a.stop(0.2); // atlama: CoverScene.leave
     a.tick();

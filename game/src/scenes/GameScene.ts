@@ -1968,8 +1968,10 @@ export class GameScene extends Phaser.Scene {
    * döner. Emilen playtest kaydına (`absorbed`).
    */
   private survHit(d: number) {
-    const left = survAbsorb(this, d);
-    if (left < d) this.ptlog?.absorbed(d - left);
+    const a0 = this.surv.abs,
+      left = survAbsorb(this, d);
+    // emilen = aracın sildiği (Hale'nin borca yazdığı emilmiş sayılmaz; silinen kısmı adımda sayılır)
+    if (this.surv.abs > a0) this.ptlog?.absorbed(this.surv.abs - a0);
     return left;
   }
   /** survival.ts `SurvHost`: kalkan kırılınca / tutanak işleyince replik (genel replik beklemesine bağlı) */
@@ -2200,12 +2202,19 @@ export class GameScene extends Phaser.Scene {
     if (p.hp <= 0) {
       if (p.revive > 0) {
         p.revive--;
-        p.hp = p.maxHp * 0.6;
+        p.hp = p.maxHp * (PERSONA[this.persona].reviveHp ?? 0.6); // persona.json (Mahmut düşük)
         this.speech.quip('revive', 0.3);
       } else return this.end(false);
     }
     perkStep(this, dt);
-    survStep(this, dt);
+    {
+      // Hale borcu adımda ödenir: candan düşen hasar ve silinen kısım playtest kaydına
+      const h0 = p.hp,
+        a0 = this.surv.abs;
+      survStep(this, dt);
+      if (p.hp < h0) this.ptlog?.hurt('borc', h0 - p.hp, p.maxHp);
+      if (this.surv.abs > a0) this.ptlog?.absorbed(this.surv.abs - a0);
+    }
     if (this.ot) {
       otStep(this, wdt, hp0); // Fazla Mesai: iş yükü, takviye, saatin boss'u, nefes
       if (this.over) return;
