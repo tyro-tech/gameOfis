@@ -20,16 +20,24 @@ const L = (cssW: number, cssH: number, dpr: number, input: InputMode = 'mouse', 
 // docs/ux/layout-system.md §2.3 tablosu: cihaz, profil, uiScale, mantıksal, kompakt, dünya zoom, görüş
 const TABLE: [string, number, number, number, InputMode, string, number, number, number, boolean, number][] =
   [
-    ['1080p', 1920, 1080, 1, 'mouse', 'DESKTOP', 2, 960, 540, false, 3],
-    ['1440p', 2560, 1440, 1, 'mouse', 'DESKTOP', 3, 853, 480, false, 4],
-    ['4K', 3840, 2160, 1, 'mouse', 'DESKTOP', 4, 960, 540, false, 6],
-    ['MacBook', 1440, 900, 2, 'mouse', 'DESKTOP', 1.5, 960, 600, false, 5],
-    ['1366', 1366, 768, 1, 'mouse', 'DESKTOP', 2, 683, 384, true, 2],
-    ['Deck', 1280, 800, 1, 'mouse', 'DESKTOP', 2, 640, 400, true, 2],
-    ['720p', 1280, 720, 1, 'mouse', 'DESKTOP', 2, 640, 360, true, 2],
-    ['1024', 1024, 768, 1, 'mouse', 'DESKTOP', 1, 1024, 768, false, 2],
-    ['ultrawide', 3440, 1440, 1, 'mouse', 'DESKTOP', 3, 1147, 480, false, 4],
-    ['iPad yatay', 1180, 820, 2, 'touch', 'DESKTOP', 1.5, 787, 547, false, 4],
+    // FB4 (2026-12-03): masaüstünde tek piksel kuralı k = ⌊kısa kenar cihaz px / 540 + 0,25⌋, dünya zoom'u = DPR × s
+    ['1080p', 1920, 1080, 1, 'mouse', 'DESKTOP', 2, 960, 540, false, 2],
+    ['1080p tarayıcı', 1920, 960, 1, 'mouse', 'DESKTOP', 2, 960, 480, false, 2],
+    ['1080p tarayıcı + bant', 1920, 865, 1, 'mouse', 'DESKTOP', 2, 960, 433, true, 2],
+    ['1440p', 2560, 1440, 1, 'mouse', 'DESKTOP', 2, 1280, 720, false, 2],
+    ['4K', 3840, 2160, 1, 'mouse', 'DESKTOP', 4, 960, 540, false, 4],
+    // Cenk'in cihazı (FB4 netleştirme): MacBook Pro 14" tam ekran / pencereli, MacBook 1440×900 pencereli
+    ['MacBook Pro 14', 1512, 982, 2, 'mouse', 'DESKTOP', 1.5, 1008, 655, false, 3],
+    ['MacBook Pro 14 pencere', 1512, 892, 2, 'mouse', 'DESKTOP', 1.5, 1008, 595, false, 3],
+    ['MacBook pencere', 1440, 810, 2, 'mouse', 'DESKTOP', 1.5, 960, 540, false, 3],
+    ['MacBook', 1440, 900, 2, 'mouse', 'DESKTOP', 1.5, 960, 600, false, 3],
+    ['MacBook Air (tarayıcı)', 1470, 830, 2, 'mouse', 'DESKTOP', 1.5, 980, 553, false, 3],
+    ['1366', 1366, 768, 1, 'mouse', 'DESKTOP', 1, 1366, 768, false, 1],
+    ['Deck', 1280, 800, 1, 'mouse', 'DESKTOP', 1, 1280, 800, false, 1],
+    ['720p', 1280, 720, 1, 'mouse', 'DESKTOP', 1, 1280, 720, false, 1],
+    ['1024', 1024, 768, 1, 'mouse', 'DESKTOP', 1, 1024, 768, false, 1],
+    ['ultrawide', 3440, 1440, 1, 'mouse', 'DESKTOP', 2, 1720, 720, false, 2],
+    ['iPad yatay', 1180, 820, 2, 'touch', 'DESKTOP', 1.5, 787, 547, false, 3],
     ['iPhone 17', 402, 874, 3, 'touch', 'PHONE', 1, 402, 874, false, 4],
     ['390', 390, 844, 3, 'touch', 'PHONE', 1, 390, 844, false, 4],
     ['Pro Max', 430, 932, 3, 'touch', 'PHONE', 1, 430, 932, false, 4],
@@ -52,26 +60,50 @@ describe('düzen: §2.3 tablosu', () => {
       expect(l.compact).toBe(compact);
       expect(l.world.zoom).toBe(zoom);
       // DPR × uiScale her zaman tam sayı
-      expect(Number.isInteger(l.dpr * l.s)).toBe(true);
+      expect(Math.abs(l.dpr * l.s - Math.round(l.dpr * l.s))).toBeLessThan(1e-9);
     });
-  it('görüş: PC ≈ 640×360, telefon iPhone 17 ≈ 302×656, alan ±%30', () => {
+  it('görüş: PC kısa kenar ≥ 432 (1080p 960×540; bantlı tarayıcı 433), telefon iPhone 17 ≈ 302×656 (değişmedi)', () => {
     const pc = L(1920, 1080, 1).world;
-    expect([pc.viewW, pc.viewH]).toEqual([640, 360]);
+    expect([pc.viewW, pc.viewH]).toEqual([960, 540]);
     const ph = L(402, 874, 3, 'touch').world;
     expect(Math.round(ph.viewW)).toBe(302);
     expect(Math.round(ph.viewH)).toBe(656);
-    for (const [, w, h, dpr, input] of TABLE) {
+    for (const [, w, h, dpr, input, profile] of TABLE) {
       const v = L(w, h, dpr, input).world;
-      const a = v.viewW * v.viewH;
-      expect(a).toBeGreaterThan(140_000);
-      expect(a).toBeLessThan(320_000);
+      if (profile === 'DESKTOP') {
+        expect(Math.min(v.viewW, v.viewH)).toBeGreaterThanOrEqual(432);
+        expect(Math.min(v.viewW, v.viewH)).toBeLessThan(1080);
+      } else {
+        const a = v.viewW * v.viewH;
+        expect(a).toBeGreaterThan(140_000);
+        expect(a).toBeLessThan(320_000);
+      }
     }
   });
-  it('tablo dışı DPR (Windows %125): yine tam sayı cihaz pikseli', () => {
-    const l = L(1536, 864, 1.25);
-    expect(Number.isInteger(l.dpr * l.s)).toBe(true);
-    expect(l.s).toBeCloseTo(1.6);
-    expect([l.W, l.H]).toEqual([960, 540]);
+  it('masaüstü tek kural: dünya pikseli = arayüz pikseli (zoom = DPR × s), tam sayı', () => {
+    for (const [, w, h, dpr, input, profile] of TABLE) {
+      if (profile !== 'DESKTOP') continue;
+      const l = L(w, h, dpr, input);
+      expect(l.world.zoom).toBeCloseTo(l.dpr * l.s, 9);
+    }
+  });
+  it('Windows %125/%150 ve tarayıcı yakınlaştırması: 1080p ile aynı görünüm, tam sayı cihaz pikseli', () => {
+    for (const [w, h, dpr] of [
+      [1536, 864, 1.25],
+      [1280, 720, 1.5],
+      [1745.4545, 981.8182, 1.1],
+      [1600, 900, 1.2],
+    ]) {
+      const l = L(w, h, dpr);
+      expect(Math.abs(l.dpr * l.s - Math.round(l.dpr * l.s))).toBeLessThan(1e-6);
+      expect([l.W, l.H]).toEqual([960, 540]);
+      expect(l.world.zoom).toBe(2);
+      expect([Math.round(l.world.viewW), Math.round(l.world.viewH)]).toEqual([960, 540]);
+    }
+  });
+  it('Retina küçük pencere: arayüz yarıya inmez (s ≥ 0,65)', () => {
+    const l = L(900, 620, 2);
+    expect(l.s).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -125,6 +157,7 @@ const ALL = (l: Layout): [string, Rect][] => {
       ['G', h.hint],
     ];
   if (h.keys) out.push(['H', h.keys]);
+  if (h.notice) out.push(['N', h.notice]);
   return out;
 };
 
@@ -140,6 +173,28 @@ describe('düzen: HUD bölgeleri', () => {
           expect(overlaps(rs[a][1], rs[b][1]), `${rs[a][0]} × ${rs[b][0]}`).toBe(false);
     });
   }
+  it('FB4 oyun alanı güvenli bölgesi: ortada %40 × %40; HUD, bildirim, çipler (4 satır), toast, ipucu dışında', () => {
+    for (const [name, w, h, dpr, input] of TABLE) {
+      const l = L(w, h, dpr, input),
+        hd = l.hud;
+      if (l.profile !== 'DESKTOP') {
+        expect(hd.safePlay, name).toBeNull();
+        continue;
+      }
+      const sp = hd.safePlay!;
+      expect(Math.abs(sp.x + sp.w / 2 - l.W / 2), name).toBeLessThanOrEqual(1);
+      expect(Math.abs(sp.y + sp.h / 2 - l.H / 2), name).toBeLessThanOrEqual(1);
+      expect(sp.w / l.W, name).toBeCloseTo(0.4, 2);
+      // çip yığını en çok 4 satır (3 + "+N etki"), satır 28 + 4; bildirim kartı 3 satır alt metinle ~130
+      const chips4 = { ...hd.chips, h: 4 * 32 },
+        notice = { ...hd.notice!, h: 130 };
+      for (const [k, r] of [...ALL(l), ['F4', chips4] as [string, Rect], ['N3', notice] as [string, Rect]])
+        expect(overlaps(r, sp), `${name}: ${k} ${JSON.stringify(r)} × güvenli ${JSON.stringify(sp)}`).toBe(
+          false,
+        );
+      expect(hd.notice!.w, name).toBeGreaterThanOrEqual(200);
+    }
+  });
   it('masaüstü simetri: sol ve sağ kenar boşluğu eşit (m)', () => {
     for (const [, w, h, dpr, input] of TABLE) {
       const l = L(w, h, dpr, input);
@@ -234,11 +289,12 @@ describe('düzen: terfi kartları', () => {
     // boşluk şikâyeti: 3 kart ekran genişliğinin %80+'ı
     expect((3 * 264 + 48) / 960).toBeGreaterThan(0.8);
   });
-  it('PC kompakt: 1366 (H<400) 236, tuş satırı yok; Deck 252 + tuş satırı', () => {
+  it('PC 1366 ve Deck (FB4: s 1, kompakt değil): tam kart 264×308 + tuş satırı', () => {
     const a = L(1366, 768, 1).cards(3);
-    expect([a.cardW, a.cardH, a.keys]).toEqual([200, 236, null]);
+    expect([a.cardW, a.cardH]).toEqual([264, 308]);
+    expect(a.keys).not.toBeNull();
     const d = L(1280, 800, 1).cards(3);
-    expect([d.cardW, d.cardH]).toEqual([192, 252]);
+    expect([d.cardW, d.cardH]).toEqual([264, 308]);
     expect(d.keys).not.toBeNull();
   });
   it('telefon 402×874: kartlar 116, 3 kart y=320–684, eylem 696–792', () => {
@@ -261,7 +317,7 @@ describe('düzen: terfi kartları', () => {
 describe('düzen: diğer', () => {
   it('ultrawide sahne ortalı, en çok H×2,33', () => {
     const l = L(3440, 1440, 1);
-    expect(l.stage.w).toBe(Math.round(480 * 2.33));
+    expect(l.stage.w).toBe(Math.round(720 * 2.33));
     expect(l.stage.x).toBe(Math.round((l.W - l.stage.w) / 2));
     expect(L(1920, 1080, 1).stage).toEqual({ x: 0, y: 0, w: 960, h: 540 });
   });
@@ -276,7 +332,7 @@ describe('düzen: diğer', () => {
     expect([t.stage.x, t.panel.x, t.panel.x + t.panel.w]).toEqual([24, 560, 936]);
     expect(t.heroK).toBe(3);
     const k = L(1366, 768, 1).title;
-    expect([k.stage.x, k.panel.x, k.heroK]).toEqual([16, 368, 2]);
+    expect([k.stage.x, k.panel.x, k.heroK]).toEqual([24, 560, 3]);
     expect(L(402, 874, 3, 'touch').title.kind).toBe('column');
   });
   it('layoutDiffers: aynı ölçü aynı düzen; ölçek/ölçü/girdi değişince farklı', () => {
@@ -313,10 +369,10 @@ describe('düzen: Özlük/Sicil ızgarası (§6.2)', () => {
     expect(g.keys).toEqual({ x: 120, y: 540 - 24 - 44 + 13, w: 352, h: 18 });
     expect(g.x - 0).toBe(960 - (g.x + g.w)); // simetri
   });
-  it('1366 kompakt: W − 2m, iki sütun ≥ 288; dokunmatikte tuş ipucu yok', () => {
+  it('1366 (FB4: 1366×768 mantıksal): 720 ortalı, iki sütun 352; dokunmatikte tuş ipucu yok', () => {
     const g = L(1366, 768, 1).sheet!;
-    expect([g.w, g.cols, g.colW]).toEqual([650, 2, 317]);
-    expect(Math.abs(g.x - (683 - (g.x + g.w)))).toBeLessThanOrEqual(1); // tek W: ±1 px
+    expect([g.w, g.cols, g.colW]).toEqual([720, 2, 352]);
+    expect(Math.abs(g.x - (1366 - (g.x + g.w)))).toBeLessThanOrEqual(1); // tek W: ±1 px
     expect(L(1180, 820, 2, 'touch').sheet!.keys).toBeNull();
   });
   it('her masaüstü satırında ızgara kenar çerçevesinde, sütunlar ≥ 288, kenarlar ızgaraya oturur', () => {

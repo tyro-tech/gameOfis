@@ -1,5 +1,5 @@
 import { OPENING, PERSONA, type PersonaId } from '../data';
-import { OP_MIN_H, OP_MIN_W, openingLayout, type OpeningLayout } from '../art/opening';
+import { OP_FEET_MIN, OP_MIN_H, OP_MIN_W, openingLayout, type OpeningLayout } from '../art/opening';
 
 /**
  * Açılış akışının saf kuralları (scenes/CoverScene.ts kullanır, Vitest'li). Cenk 2026-12-02: açılış = iş hayatının
@@ -160,9 +160,16 @@ export function badgeLines(persona: PersonaId | null) {
 /** Kapakta paspasın altında yaka kartı + komut için gereken yükseklik (CSS px). */
 export const CARD_ZONE = 140;
 /**
+ * Yatay ekranda (komut kartın solunda) paspasın altında gereken yükseklik: 4 + klips 12 + kart 88 + gölge/pay 12;
+ * logonun üstünde broşür satırı payı (CSS px).
+ */
+export const CARD_ZONE_WIDE = 116,
+  BROCHURE_ROOM = 40;
+/**
  * Kapak ölçeği: sanat pikseli başına tam sayı cihaz pikseli `k` (en büyüğü), sahne en az OP_MIN_W×OP_MIN_H ve
  * paspasın altında kart bölgesi (CARD_ZONE) kalacak biçimde. `bottom`: alttaki duyuru bandı + güvenli alan (CSS px).
- * Telefon 402×874 (DPR 3) → k 9 (3 CSS px), 134×270; PC 1280×800 → k 3, 427×257.
+ * Telefon 402×874 (DPR 3) → k 9 (3 CSS px), 134×270. Yatay ekranda ayaklar yukarı alınabilir (FB4): 1080p (960×540
+ * mantıksal, k 2 arayüz) → k 4, 480×255; 1280×800 (s 1) → k 3.
  */
 export function coverFit(W: number, H: number, dpr: number, bottom: number): { k: number; L: OpeningLayout } {
   const hAvail = Math.max(1, H - bottom);
@@ -170,6 +177,15 @@ export function coverFit(W: number, H: number, dpr: number, bottom: number): { k
     const w = Math.ceil((W * dpr) / k),
       h = Math.ceil((hAvail * dpr) / k);
     if (h < OP_MIN_H) continue;
+    // yatay ekran (PC, FB4 "park sahnesi çok uzak"): komut kartın solunda (CoverScene), kart bölgesi daha alçak
+    // (CARD_ZONE_WIDE); kompozisyon gerekirse yukarı alınır, altta çim uzar, logonun üstünde broşür satırına yer
+    // kalır. Böylece sahne küçülmeden (büyük k) sığar. Dikeyde (telefon) eski kural aynen.
+    if (W > H) {
+      const feetMax = Math.floor(h - 5 - (CARD_ZONE_WIDE * dpr) / k),
+        feetMin = OP_FEET_MIN + Math.ceil((BROCHURE_ROOM * dpr) / k);
+      if (feetMax < feetMin) continue;
+      return { k, L: openingLayout(w, h, feetMax, feetMin) };
+    }
     const L = openingLayout(w, h);
     if (((h - (L.mat.y + L.mat.h + 2)) * k) / dpr >= CARD_ZONE) return { k, L };
   }
