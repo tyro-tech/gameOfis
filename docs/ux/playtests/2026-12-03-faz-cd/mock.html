@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Faz C/D: ulti hazır + terfi ekranı mock</title>
+    <!--
+  Faz C/D (2026-12-03, UX): ulti hazır göstergesi + terfi ekranı redesign önizlemesi. Kod değil: HTML mock.
+  Taban: Faz B düzen sistemi (docs/ux/layout-system.md) HUD'ı + gerçek dünya katmanı (../2026-12-03-layout/world-*.png).
+  Oyunun fontları ve paleti. Metinler wd.json/pd.json/perks.json/tags.json'dan; sayılar örnek. Alev ve ikonlar
+  yer tutucudur (Hale'nin sanatı gelince değişir). Çıktı: node render.mjs
+-->
+    <link rel="stylesheet" href="../2026-12-03-layout/fonts.css" />
+    <style>
+      :root {
+        --bg: #29233a;
+        --ink: #f5f1ff;
+        --muted: #a79fbd;
+        --post: #ffd84d;
+        --paperInk: #1b1724;
+        --mint: #5be0a3;
+        --hp: #ff4d5e;
+        --blue: #8fb8ff;
+        --pc: #ff8fb1; /* Ice Latte Pınar karakter rengi */
+        --tan: #b08a62;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #111;
+        font-family: Rubik, system-ui, sans-serif;
+        color: var(--ink);
+      }
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+        padding: 24px;
+        width: max-content;
+      }
+      .scr {
+        position: relative;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      .scr > img.world {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
+      .ui {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      .ui > * {
+        position: absolute;
+      }
+      .abs {
+        position: absolute;
+      }
+      .px {
+        font-family: 'OF Rakam', 'Pixelify Sans', monospace;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .rb {
+        font-family: Rubik, system-ui, sans-serif;
+        font-weight: 800;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      .pn {
+        background: rgba(14, 12, 22, 0.86);
+        border: 2px solid rgba(255, 143, 177, 0.75);
+      }
+      .bar {
+        background: rgba(0, 0, 0, 0.7);
+        border: 1px solid #5a2430;
+        position: absolute;
+      }
+      .bar > i {
+        position: absolute;
+        left: 1px;
+        top: 1px;
+        bottom: 1px;
+        display: block;
+      }
+      .key {
+        position: absolute;
+        height: 20px;
+        min-width: 20px;
+        padding: 0 5px;
+        background: #2a2438;
+        border: 1px solid #8a83a3;
+        color: var(--ink);
+        font:
+          800 12px/18px Rubik,
+          sans-serif;
+        text-align: center;
+      }
+      .txtstroke {
+        text-shadow:
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000,
+          1px 1px 0 #000,
+          0 2px 0 #000;
+      }
+      .dim {
+        position: absolute;
+        left: 0;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(14, 12, 22, 0.88);
+      }
+      .card {
+        position: absolute;
+        color: var(--paperInk);
+        background: var(--tan);
+      }
+      .card.hot {
+        background: var(--post);
+      }
+      .chip {
+        position: absolute;
+        background: var(--paperInk);
+        color: var(--mint);
+        font:
+          800 13px/24px Rubik,
+          sans-serif;
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+      .btn {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font:
+          800 16px/1 Rubik,
+          sans-serif;
+        background: #2a2438;
+        color: var(--ink);
+        border: 2px solid #4a4260;
+        box-shadow: 0 3px 0 #15121f;
+      }
+      .btn.main {
+        background: var(--post);
+        color: var(--paperInk);
+        border-color: #ffe98f;
+        box-shadow: 0 3px 0 #b8941f;
+      }
+      .guide {
+        position: absolute;
+        border: 2px dashed;
+        font:
+          800 12px/1 Rubik,
+          sans-serif;
+      }
+      .guide b {
+        position: absolute;
+        left: 0;
+        top: -16px;
+        padding: 2px 4px;
+        color: #111;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="page"></div>
+    <script>
+      // ============ 1) layout hesabı (docs/ux/layout-system.md §2-§5 referans gerçeklemesi) ============
+      const SCALES = [1, 1.5, 2, 3, 4, 5, 6];
+      const intDev = (dpr, s) => Math.abs(dpr * s - Math.round(dpr * s)) < 1e-6;
+      function pickProfile(w, h) {
+        if (Math.min(w, h) < 600) return 'PHONE';
+        if (h > w && w <= 1100) return 'TABLET';
+        return 'DESKTOP';
+      }
+      function pickScale(profile, w, h, dpr) {
+        const ok = SCALES.filter((s) => intDev(dpr, s));
+        if (profile === 'PHONE') return 1;
+        if (profile === 'TABLET') {
+          const c = ok.filter((s) => w / s >= 480 && h / s >= 720);
+          return c.length ? Math.max(...c) : 1;
+        }
+        const c = ok.filter((s) => w / s >= 640 && h / s >= 360);
+        if (!c.length) return 1;
+        c.sort((a, b) => Math.abs(h / a - 540) - Math.abs(h / b - 540) || b - a);
+        return c[0];
+      }
+      function computeLayout({ w, h, dpr, touch, sa }) {
+        const profile = pickProfile(w, h),
+          s = pickScale(profile, w, h, dpr),
+          W = Math.round(w / s),
+          H = Math.round(h / s);
+        const sat = { t: sa[0] / s, b: sa[1] / s, l: (sa[2] || 0) / s, r: (sa[3] || 0) / s };
+        const compact = profile === 'DESKTOP' ? H < 480 : profile === 'PHONE' ? H < 700 : false;
+        const L = { profile, s, W, H, compact, touch, sat };
+        if (profile === 'DESKTOP') {
+          const m = compact ? 16 : 24;
+          const edge = { l: m + sat.l, r: m + sat.r, t: m + sat.t, b: m + sat.b };
+          const cl = compact
+            ? { w: 256, h: 64, pt: 48, pad: 8, hp: 16, xp: 14 }
+            : { w: 304, h: 80, pt: 64, pad: 8, hp: 20, xp: 20 };
+          const clock = compact ? { w: 104, h: 56 } : { w: 136, h: 56 };
+          const chip = compact ? { w: 72, h: 28 } : { w: 80, h: 32 };
+          const pause = 44;
+          const ring = touch ? 72 : compact ? 64 : 80;
+          Object.assign(L, {
+            m,
+            edge,
+            cluster: { x: edge.l, y: edge.t, ...cl },
+            clock: { x: Math.round(W / 2 - clock.w / 2), y: edge.t, ...clock },
+            pause: { x: W - edge.r - pause, y: edge.t, w: pause, h: pause },
+            ticket: {
+              x: W - edge.r - pause - 8 - chip.w,
+              y: edge.t + Math.round((pause - chip.h) / 2),
+              ...chip,
+            },
+            esc: { w: 32, h: 20, x: W - edge.r - pause / 2 - 16, y: edge.t + pause + 4 },
+            ulti: touch
+              ? { d: ring, hit: 88, cx: edge.l + ring / 2, cy: H - edge.b - ring / 2 }
+              : { d: ring, hit: ring + 16, cx: edge.l + ring / 2, cy: Math.round(H / 2) },
+            toast: { w: 480, y: edge.t + clock.h + 8 },
+            hint: { w: 480, h: 36, y: H - edge.b - 20 - 8 - 36 },
+            keys: { h: 20, y: H - edge.b - 20, right: W - edge.r },
+            chips: { x: edge.l, y: edge.t + cl.h + 8, w: cl.w },
+          });
+        } else {
+          const m = profile === 'TABLET' ? 16 : 12;
+          Object.assign(L, {
+            m,
+            strip: { h: sat.t + 112 },
+            ulti: {
+              d: profile === 'TABLET' ? 72 : 64,
+              hit: profile === 'TABLET' ? 88 : compact ? 72 : 80,
+              cx: 16 + (profile === 'TABLET' ? 36 : 32) + sat.l,
+              cy: Math.round(H - sat.b - 20 - (profile === 'TABLET' ? 36 : 32)),
+            },
+          });
+        }
+        return L;
+      }
+
+      // ============ 2) küçük bileşenler ============
+      const HEART = ['.##.##.', '#+####-', '######-', '.####-.', '..##-..', '...-...'];
+      const TICKET = ['#########', '#-------#', '.#+#+#+#.', '.#######.', '#-------#', '#########'];
+      function pix(arr, pal, sc, style = '') {
+        const rects = [];
+        arr.forEach((row, y) =>
+          [...row].forEach(
+            (c, x) =>
+              c !== '.' && rects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`),
+          ),
+        );
+        return `<svg style="position:absolute;${style}" width="${arr[0].length * sc}" height="${arr.length * sc}" viewBox="0 0 ${arr[0].length} ${arr.length}" shape-rendering="crispEdges">${rects.join('')}</svg>`;
+      }
+      const heart = (sc, st) => pix(HEART, { '#': '#ff4d5e', '+': '#ffb3bb', '-': '#8a1f2c' }, sc, st);
+      const ticket = (sc, st) => pix(TICKET, { '#': '#f4f0e6', '+': '#d63a52', '-': '#8a8070' }, sc, st);
+      const at = (x, y, w, h, extra = '') =>
+        `left:${x}px;top:${y}px;${w != null ? `width:${w}px;` : ''}${h != null ? `height:${h}px;` : ''}${extra}`;
+      const bar = (x, y, w, h, pct, fill, border = '#5a2430') =>
+        `<div class="bar" style="${at(x, y, w, h)}border-color:${border}"><i style="width:${Math.round((w - 2) * pct)}px;background:${fill}"></i></div>`;
+      const key = (txt, x, y, extra = '') =>
+        `<div class="key" style="left:${x}px;top:${y}px;${extra}">${txt}</div>`;
+      const kbd = (t) =>
+        `<span style="display:inline-block;height:18px;min-width:18px;padding:0 5px;margin-right:4px;background:#2a2438;border:1px solid #8a83a3;color:var(--ink);text-align:center;line-height:16px">${t}</span>`;
+      const ring = (cx, cy, d, pct) => `
+        <div class="abs" style="${at(cx - d / 2, cy - d / 2, d, d)}border-radius:50%;background:#1b1a25;border:2px solid #2c3e66"></div>
+        <div class="abs" style="${at(cx - d / 2 - 2, cy - d / 2 - 2, d + 4, d + 4)}border-radius:50%;background:conic-gradient(var(--blue) ${pct * 360}deg, transparent 0);-webkit-mask:radial-gradient(circle, transparent ${d / 2 - 2}px, #000 ${d / 2 - 1}px);mask:radial-gradient(circle, transparent ${d / 2 - 2}px, #000 ${d / 2 - 1}px)"></div>
+        <img class="abs" src="../2026-12-03-layout/assets/hourglass.png" style="${at(cx - d * 0.3, cy - d * 0.3, d * 0.6, d * 0.6)}image-rendering:pixelated">`;
+
+      // ============ 3) ekranlar ============
+      const NAME = 'ICE LATTE PINAR',
+        TITLE = 'Stajyer';
+
+      function hudDesktop(L, quiet) {
+        const c = L.cluster,
+          p = c.pad;
+        const stackX = p + c.pt + 12,
+          stackW = c.w - stackX - p;
+        const portrait = `<img class="abs" src="../2026-12-03-layout/assets/portrait.png" style="${at(p - 2, p - 2, c.pt, c.pt)}image-rendering:pixelated;border:2px solid var(--pc);background:#1e1a2b">`;
+        const rowY = L.compact ? [4, 22, 42] : [6, 26, 50];
+        const out = [];
+        out.push(`<div class="abs pn" style="${at(c.x, c.y, c.w, c.h)}">
+          ${portrait}
+          <div class="abs px" style="${at(stackX - 2, rowY[0])}font-size:16px;color:var(--pc)">${NAME}</div>
+          <div class="abs rb" style="${at(stackX, rowY[0] + 2, stackW - 2)}font-size:12px;color:var(--muted);text-align:right">${TITLE}</div>
+          ${heart(2, at(stackX + 4, rowY[1] + (c.hp - 12) / 2))}
+          ${bar(stackX + 24, rowY[1], stackW - 24, c.hp, 1, 'var(--hp)')}
+          <div class="abs px txtstroke" style="${at(stackX + stackW - 44, rowY[1] + (c.hp - 16) / 2)}font-size:16px;color:#fff;width:36px;text-align:right">118</div>
+          <div class="abs px" style="${at(stackX - 2, rowY[2], 40, c.xp)}background:var(--post);color:#1b1724;font-size:16px;text-align:center;line-height:${c.xp}px">SV 1</div>
+          ${bar(stackX + 42, rowY[2], stackW - 44, c.xp, 0.38, 'var(--post)', '#6b5a1a')}
+          <div class="abs rb txtstroke" style="${at(stackX + 50, rowY[2] + (c.xp - 12) / 2)}font-size:12px;color:#fff">TERFİ</div>
+        </div>`);
+        const k = L.clock;
+        out.push(`<div class="abs pn" style="${at(k.x, k.y, k.w, k.h)}">
+          <div class="abs px txtstroke" style="${at(0, 6, k.w - 4)}font-size:32px;color:var(--ink);text-align:center">10:30</div>
+          <div class="abs rb" style="${at(0, 41, k.w - 4)}font-size:12px;color:var(--muted);text-align:center">ÇAR · 24. KAT</div>
+        </div>`);
+        const t = L.ticket,
+          pz = L.pause;
+        out.push(`<div class="abs pn" style="${at(t.x, t.y, t.w, t.h)}">
+          ${ticket(2, at(8, (t.h - 12) / 2 - 2))}
+          <div class="abs px" style="${at(32, (t.h - 16) / 2 - 2)}font-size:16px;color:var(--ink)">128</div></div>
+          <div class="abs" style="${at(pz.x, pz.y, pz.w, pz.h)}background:#2a2438;border:1px solid #4a4260"></div>
+          <div class="abs px" style="${at(pz.x, pz.y + 14, pz.w)}font-size:16px;color:var(--ink);text-align:center">II</div>
+          ${key('Esc', L.esc.x, L.esc.y, 'width:32px')}`);
+        const u = L.ulti;
+        if (!quiet && !L.noUlti) out.push(ring(u.cx, u.cy, u.d, 0.4));
+        if (!L.touch && !quiet && !L.noUlti) {
+          out.push(key('E', u.cx - 10, u.cy + u.d / 2 + 8));
+          out.push(
+            `<div class="abs rb" style="${at(u.cx - 60, u.cy + u.d / 2 + 34, 120)}font-size:12px;color:var(--blue);text-align:center">Mesai Dışı</div>`,
+          );
+        }
+        if (!quiet)
+          out.push(
+            `<div class="abs rb" style="${at(L.chips.x, L.chips.y, null, 24)}background:rgba(14,12,22,.86);border:1px solid #4a4260;color:var(--mint);font-size:12px;line-height:22px;padding:0 8px">Latte Molası · 24 sn</div>`,
+          );
+        if (!quiet)
+          out.push(
+            `<div class="abs rb" style="${at(L.W / 2 - 150, L.hint.y + 2, 300, 32)}background:rgba(0,0,0,.67);color:var(--ink);font-size:14px;line-height:32px;text-align:center">Çubuk doldu. E'ye bas.</div>`,
+          );
+        if (!L.touch && !quiet) {
+          const ky = L.keys.y,
+            kr = L.keys.right;
+          out.push(`<div class="abs" style="${at(kr - 400, ky, 400, 20)}display:flex;justify-content:flex-end;gap:16px;font:700 12px/20px Rubik,sans-serif;color:var(--muted);white-space:nowrap">
+            <span>${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} Hareket</span><span>${kbd('E')} Ulti</span><span style="margin-right:0">${kbd('Esc')} Mola</span></div>`);
+        }
+        return out.join('');
+      }
+
+      function hudPhone(L, quiet) {
+        const m = L.m,
+          y0 = L.sat.t,
+          W = L.W;
+        const r1 = y0 + 8,
+          r2 = y0 + 56,
+          r3 = y0 + 76,
+          r4 = y0 + 100;
+        const o = [];
+        o.push(`<div class="abs" style="${at(0, 0, W, L.strip.h)}background:rgba(14,12,22,.95)"></div>
+                <div class="abs" style="${at(0, L.strip.h, W, 2)}background:var(--pc)"></div>`);
+        o.push(`<img class="abs" src="../2026-12-03-layout/assets/portrait.png" style="${at(m, r1, 44, 44)}image-rendering:pixelated;border:2px solid var(--pc);background:#1e1a2b">
+          <div class="abs px" style="${at(m + 52, r1 + 2)}font-size:16px;color:var(--pc)">${NAME}</div>
+          <div class="abs rb" style="${at(m + 52, r1 + 26)}font-size:12px;color:var(--muted)">${TITLE}</div>
+          <div class="abs px txtstroke" style="${at(W - m - 44 - 12 - 88, r1 - 2, 88)}font-size:32px;color:var(--ink);text-align:right">10:30</div>
+          <div class="abs rb" style="${at(W - m - 44 - 12 - 120, r1 + 34, 120)}font-size:12px;color:var(--muted);text-align:right">ÇAR · 24. KAT</div>
+          <div class="abs" style="${at(W - m - 44, r1, 44, 44)}background:#2a2438;border:1px solid #4a4260"></div>
+          <div class="abs px" style="${at(W - m - 44, r1 + 14, 44)}font-size:16px;text-align:center">II</div>`);
+        const hpW = Math.round(W * 0.56) - (m + 20);
+        o.push(`${heart(2, at(m + 1, r2 + 2))}${bar(m + 20, r2, hpW + 2, 16, 1, 'var(--hp)')}
+          <div class="abs px txtstroke" style="${at(m + 20 + hpW - 36, r2)}font-size:16px;color:#fff;width:36px;text-align:right">118</div>
+          ${ticket(2, at(W - m - 76, r2 + 2))}<div class="abs px" style="${at(W - m - 56, r2)}font-size:16px;color:var(--ink)">128</div>`);
+        o.push(`<div class="abs px" style="${at(m, r3, 46, 16)}background:var(--post);color:#1b1724;font-size:16px;text-align:center;line-height:16px">SV 1</div>
+          ${bar(m + 50, r3, W - m - (m + 50), 16, 0.38, 'var(--post)', '#6b5a1a')}
+          <div class="abs rb txtstroke" style="${at(m + 56, r3 + 2)}font-size:12px;color:#fff">TERFİ</div>`);
+        o.push(`<div class="abs rb txtstroke" style="${at(m, r4 - 4)}font-size:12px;color:var(--blue)">Mesai Dışı</div>
+          ${bar(m + 74, r4, W - m - (m + 74), 8, 0.4, 'var(--blue)', '#2c3e66')}`);
+        const u = L.ulti;
+        if (!quiet) o.push(ring(u.cx, u.cy, u.d, 0.4));
+        return o.join('');
+      }
+
+      // ============ FAZ C/D (2026-12-03): ulti hazır göstergesi + terfi ekranı ============
+      // Metinler oyundaki mevcut gerçek metinlerdir (wd.json / pd.json / perks.json / tags.json); sayılar örnektir.
+      // Yeni etiket yalnız nötr sistem dili: ŞU AN → SONRA, TADİL · DAL A, ORTAK PROJE, KİLİTLİ, DEPARTMAN, Ayrıntı.
+      const INK = '#1b1724',
+        PAPER = '#efe7d3',
+        PLATE = '#d8cdb0';
+      const RAR = [
+        { n: 'STANDART', c: '#c9d1de' },
+        { n: 'NADİR', c: '#8fb8ff' },
+        { n: 'DESTANSI', c: '#d6a6ff' },
+        { n: 'EFSANE', c: '#ffcf4d' },
+      ];
+      const FAM = {
+        kirtasiye: { n: 'Kırtasiye', c: '#e8d8a8', b: 'Zımbalı Dosya' },
+        dijital: { n: 'Dijital', c: '#5b8cff', b: 'Sunucu Odası' },
+        ikram: { n: 'İkram', c: '#b08a62', b: 'Çay Ocağı Rotası' },
+        ag: { n: 'Ağ', c: '#8f78a6', b: 'Referans Mektubu' },
+        idari: { n: 'İdari', c: '#c9d1de', b: 'Islak İmza' },
+      };
+      const BR = { A: { c: '#2ec4b6', r: '2px' }, B: { c: '#8a7bff', r: '50%' } };
+
+      // ---- ikon yer tutucuları (gerçek ikonlar mevcut oyundan; burada yalnız ayrışma göstermek için) ----
+      const P = {
+        o: '#15171c',
+        w: '#f4f0e6',
+        l: '#cfc8b8',
+        c: '#b08a62',
+        k: '#6a4a32',
+        s: '#2f9e6b',
+        r: '#ff9a3d',
+        y: '#ffd84d',
+        g: '#8a93a3',
+        d: '#4a4f5c',
+        b: '#5b8cff',
+        t: '#4fd3ff',
+        e: '#ff5d73',
+      };
+      const ICONS = {
+        latte: [
+          '....s.....',
+          '....s.....',
+          '.oooooooo.',
+          '.owwwwwwo.',
+          '.owkcckwo.',
+          '..owckcwo.',
+          '..owcckwo.',
+          '..owkckwo.',
+          '...owwwo..',
+          '...oooo...',
+        ],
+        cay: [
+          '..oooooo..',
+          '.orrrrrro.',
+          '.orllllro.',
+          '.orrrrrro.',
+          '..orrrro..',
+          '...orro...',
+          '...orro...',
+          '..oooooo..',
+        ],
+        faks: [
+          '...oooooo.',
+          '...owwwwo.',
+          '...owllwo.',
+          '.oooooooooo',
+          '.ogggggkggo',
+          '.ogggggggoo',
+          '.oooooooooo',
+        ],
+        kartvizit: [
+          'oooooooooo',
+          'owwwwwwwwo',
+          'owbbbwwwwo',
+          'owbbbwllwo',
+          'owwwwwwwwo',
+          'owlllllwwo',
+          'oooooooooo',
+        ],
+        espresso: [
+          '..........',
+          '.oooooooo.',
+          '.okkkkkko.',
+          '.owwwwwwoo',
+          '.owwwwwwoo',
+          '.owwwwwwo.',
+          '..owwwwo..',
+          '..oooooo..',
+        ],
+        monitor: [
+          'oooooooooo',
+          'obbbbbbbbo',
+          'obttttttbo',
+          'obttttttbo',
+          'obbbbbbbbo',
+          'oooooooooo',
+          '...oooo...',
+          '..oooooo..',
+        ],
+        semaver: [
+          '....oo....',
+          '...oyyo...',
+          '..oyyyyo..',
+          '.oyyllyyo.',
+          '.oyyllyyoo',
+          '.oyyyyyyo.',
+          '..oyyyyo..',
+          '..oooooo..',
+        ],
+      };
+      const icon = (id, sc, style = '') => pix(ICONS[id], P, sc, style);
+      const iconW = (id, sc) => ICONS[id][0].length * sc;
+      const iconH = (id, sc) => ICONS[id].length * sc;
+      // davranış glifi (Tadil dalı): 9×7 yer tutucu; gerçekleri Hale'den (devir listesi)
+      const GLYPH = {
+        puddle: ['....t....', '...tWt...', '..tWWWt..', '.tWWWWWt.', '.tWWWWWt.', '..tWWWt..', '...ttt...'],
+        hop: ['y..y.....', '.y..y....', '..y..y...', '...y..y..', '..y..y...', '.y..y....', 'y..y.....'],
+      };
+      const glyph = (id, sc, style) => pix(GLYPH[id], { ...P, W: '#c9f3ff' }, sc, style);
+      // departman piktogramı 7×7 (tek renk)
+      const FG = {
+        kirtasiye: ['..###..', '.#...#.', '.#.#.#.', '.#.#.#.', '.#.#.#.', '.#.#.#.', '..###..'],
+        dijital: ['#######', '#.....#', '#.....#', '#.....#', '#######', '..###..', '.#####.'],
+        ikram: ['.#####.', '.#...##', '.#...##', '.#...#.', '..#.#..', '..###..', '.#####.'],
+        ag: ['#.....#', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.', '#.....#'],
+        idari: ['..###..', '..###..', '..###..', '.#####.', '.#####.', '#######', '#######'],
+      };
+      const fam = (id, sc) => pix(FG[id], { '#': FAM[id].c }, sc, 'position:relative;display:block');
+      const lockIc = (sc, st = '', col = '#c9c0e6') =>
+        pix(
+          ['.#####.', '#.....#', '#.....#', '#######', '#######', '###.###', '#######'],
+          { '#': col },
+          sc,
+          st,
+        );
+      const linkIc = (a, b, sc) =>
+        `<span style="position:relative;display:inline-block;width:${11 * sc}px;height:${7 * sc}px;vertical-align:middle">${pix(['####', '#..#', '#..#', '####'], { '#': a }, sc, 'left:0;top:0')}${pix(['####', '#..#', '#..#', '####'], { '#': b }, sc, `left:${5 * sc}px;top:${3 * sc}px`)}</span>`;
+      // alev (deadline alevi): 6×10 + üstü 3 kare (A,B,C); kor 4×6 (Hale: aynı ad `ulti_flame_0..2`, `ulti_ember_0..1`)
+      const FL = [
+        ['..e...', '..ee..', '.eee..', '.eoee.', '.eooee', 'eeoyoe', 'eooyye', 'eooyye', '.eooye', '..eee.'],
+        ['...e..', '..ee..', '..eee.', '.eeoe.', 'eeooe.', 'eeoyoe', 'eooyye', 'eooyye', '.eooye', '..eee.'],
+        ['.e....', '.ee...', '.eee..', '.eoee.', '.eooee', 'eoyyoe', 'eooyye', 'eooyye', '.eooye', '..eee.'],
+      ];
+      const FLP = { e: '#ff5d73', o: '#ff8a3d', y: '#ffd84d' };
+      const EMB = [
+        ['.o..', '.oo.', 'ooyo', 'oyyo', '.oo.', '....'],
+        ['..o.', '.oo.', 'oyoo', 'oyyo', '.oo.', '....'],
+      ];
+      const flame = (f, sc, st) => pix(FL[f], FLP, sc, st);
+      const ember = (f, sc, st) => pix(EMB[f], { o: '#ff8a3d', y: '#ffd84d' }, sc, st);
+
+      // ============ ULTİ HAZIR GÖSTERGESİ ============
+      // durum: fill (doluyor) · near (≥%75) · ready0 (hazır, t=0 flaş) · ready (nabız) · calm (sakin hazır) · remind · fire
+      function ultiRing(cx, cy, d, st, opt = {}) {
+        const pct = st.pct ?? 1,
+          t = 4; // halka kalınlığı 4 mantıksal px
+        const fillCol = st.k === 'fill' || st.k === 'near' ? '#8fb8ff' : '#4fd3ff';
+        const iconA = { fill: 0.55, near: 0.8 }[st.k] ?? 1;
+        const o = [];
+        // nabız halkaları: 3 kare (Ø+8, +16, +24), alfa .9/.6/.3; ölçek yok, hazır doku (keskin)
+        (st.pulse ?? []).forEach((a, i) => {
+          const dd = d + 8 * (i + 1) + 4;
+          if (a > 0)
+            o.push(
+              `<div class="abs" style="${at(cx - dd / 2, cy - dd / 2, dd, dd)}border-radius:50%;border:2px solid rgba(79,211,255,${a})"></div>`,
+            );
+        });
+        // dış parlama (sakin hazır: alfa .55↔1)
+        if (st.glow)
+          o.push(
+            `<div class="abs" style="${at(cx - d / 2 - 6, cy - d / 2 - 6, d + 12, d + 12)}border-radius:50%;background:radial-gradient(circle, transparent ${d / 2 - 2}px, rgba(79,211,255,${st.glow}) ${d / 2 + 1}px, transparent ${d / 2 + 6}px)"></div>`,
+          );
+        o.push(
+          `<div class="abs" style="${at(cx - d / 2, cy - d / 2, d, d)}border-radius:50%;background:#1b1a25;border:2px solid #2c3e66"></div>`,
+        );
+        const R = d + 4;
+        o.push(
+          `<div class="abs" style="${at(cx - R / 2, cy - R / 2, R, R)}border-radius:50%;background:conic-gradient(${fillCol} ${pct * 360}deg, transparent 0);-webkit-mask:radial-gradient(circle, transparent ${R / 2 - t}px, #000 ${R / 2 - t + 1}px);mask:radial-gradient(circle, transparent ${R / 2 - t}px, #000 ${R / 2 - t + 1}px)"></div>`,
+        );
+        // %75 işareti (9 yönü): 4×2 tik; yalnız dolarken
+        if (st.k === 'fill' || st.k === 'near')
+          o.push(
+            `<div class="abs" style="${at(cx - R / 2 - 1, cy - 1, t + 3, 2)}background:${st.k === 'near' ? '#ffd84d' : '#5a6a96'}"></div>`,
+          );
+        if (st.flash)
+          o.push(
+            `<div class="abs" style="${at(cx - d / 2, cy - d / 2, d, d)}border-radius:50%;background:rgba(255,255,255,${st.flash})"></div>`,
+          );
+        const ic = d * 0.56;
+        o.push(
+          `<img class="abs" src="../2026-12-03-layout/assets/hourglass.png" style="${at(cx - ic / 2, cy - ic / 2, ic, ic)}image-rendering:pixelated;opacity:${iconA};${st.k === 'fill' ? 'filter:grayscale(.6)' : ''}">`,
+        );
+        // alev: tabanı halkanın üst kenarının 4 px içinde, ortalı; 6×10 × ölçek 2 = 12×20
+        if (st.fl != null)
+          o.push(
+            flame(
+              st.fl,
+              st.flScale ?? 2,
+              `left:${cx - 3 * (st.flScale ?? 2)}px;top:${cy - d / 2 - 10 * (st.flScale ?? 2) + 6}px`,
+            ),
+          );
+        if (st.em != null) o.push(ember(st.em, 2, `left:${cx - 4}px;top:${cy - d / 2 - 12 + 6}px`));
+        return o.join('');
+      }
+      const ULTI_STATES = {
+        fill: { k: 'fill', pct: 0.42 },
+        near: { k: 'near', pct: 0.78, em: 0 },
+        ready0: { k: 'ready', pct: 1, flash: 0.3, fl: 0, flScale: 2, pulse: [0.9, 0, 0] },
+        ready: { k: 'ready', pct: 1, fl: 1, pulse: [0.9, 0.6, 0.3], glow: 0.7 },
+        calm: { k: 'ready', pct: 1, fl: 2, glow: 0.5 },
+        remind: { k: 'ready', pct: 1, fl: 0, flScale: 3, pulse: [0.6, 0.9, 0.6], glow: 0.9 },
+      };
+      const ULTI_NAME = 'Mesai Dışı';
+      // PC: halkanın altında E kapağı + ad (hazırken "HAZIR"); telefon: yalnız halka (ad şeritte)
+      function ultiPcCaption(cx, cy, d, ready) {
+        return `${key('E', cx - 10, cy + d / 2 + 8, ready ? 'background:#16435a;border-color:#4fd3ff;color:#c9f3ff' : '')}
+          <div class="abs rb" style="${at(cx - 60, cy + d / 2 + 34, 120)}font-size:12px;color:${ready ? '#4fd3ff' : 'var(--blue)'};text-align:center;letter-spacing:${ready ? 1.5 : 0}px">${ready ? 'HAZIR' : ULTI_NAME}</div>`;
+      }
+      function hudDesktopU(L, k) {
+        L.noUlti = true;
+        const u = L.ulti;
+        return (
+          hudDesktop(L, false) +
+          ultiRing(u.cx, u.cy, u.d, ULTI_STATES[k]) +
+          ultiPcCaption(u.cx, u.cy, u.d, k !== 'fill' && k !== 'near')
+        );
+      }
+      function hudPhoneU(L, k) {
+        const u = L.ulti,
+          ready = k !== 'fill' && k !== 'near',
+          m = L.m,
+          y0 = L.sat.t,
+          W = L.W;
+        let s = hudPhone(L, true);
+        // şerit 4. satırı: hazırken çubuk dolu açık mavi + "HAZIR" etiketi
+        const r4 = y0 + 100;
+        s += `<div class="abs" style="${at(m, r4 - 6, W - 2 * m, 18)}background:#0e0c16"></div>
+          <div class="abs rb txtstroke" style="${at(m, r4 - 4)}font-size:12px;color:${ready ? '#4fd3ff' : 'var(--blue)'}">${ready ? 'HAZIR' : ULTI_NAME}</div>
+          ${bar(m + 74, r4, W - m - (m + 74), 8, ready ? 1 : ULTI_STATES[k].pct, ready ? '#4fd3ff' : 'var(--blue)', '#2c3e66')}`;
+        s += ultiRing(u.cx, u.cy, u.d, ULTI_STATES[k]);
+        if (k === 'ready' || k === 'calm')
+          s += `<div class="abs rb" style="${at(W / 2 - 150, u.cy - u.d / 2 - 96, 300, 32)}background:rgba(0,0,0,.67);color:var(--ink);font-size:14px;line-height:32px;text-align:center">Çubuk doldu. Düğmeye bas.</div>`;
+        return s;
+      }
+      // zaman çizelgesi + durum şeridi (bileşen anatomisi, 2× büyütülmüş, hem Ø64 hem Ø80)
+      function ultiSheet() {
+        const cell = (k, d, cap, ms) => {
+          const w = 152,
+            h = 200,
+            cx = w / 2,
+            cy = 78;
+          return `<div style="position:relative;width:${w}px;height:${h}px;background:#1f1b2d;border:1px solid #3b3552">
+            <div style="position:absolute;inset:0;transform:scale(1);transform-origin:0 0">${ultiRing(cx, cy, d, ULTI_STATES[k])}</div>
+            <div class="rb" style="position:absolute;left:8px;right:8px;top:132px;font-size:12px;color:#fff;white-space:normal;line-height:14px">${cap}</div>
+            <div class="rb" style="position:absolute;left:8px;top:178px;font-size:12px;color:#8d86a8">${ms}</div></div>`;
+        };
+        const row = (
+          d,
+          title,
+        ) => `<div style="margin-bottom:14px"><div class="rb" style="font-size:14px;color:var(--post);margin-bottom:8px">${title}</div>
+          <div style="display:flex;gap:10px">
+          ${cell('fill', d, 'DOLUYOR %0–74: halka mavi, ikon %55 soluk', 'alev yok')}
+          ${cell('near', d, 'YAKLAŞIYOR ≥%75: 9 yönünde tik sarı, kor titrer', 'kor 2 kare · 400 ms')}
+          ${cell('ready0', d, 'HAZIR t=0: halka beyaz flaş, alev doğar, ilk nabız', '0–120 ms · haptic + ding')}
+          ${cell('ready', d, 'HAZIR nabız: 3 kare halka (Ø+8/+16/+24), 3 darbe', '1 Hz · yalnız ilk 3 sn')}
+          ${cell('calm', d, 'SAKİN HAZIR: alev 3 kare, parlama .5↔.9', '2 sn periyot · sonsuz')}
+          ${cell('remind', d, 'HATIRLAT (20 sn): alev ×1,5 pop + 2 nabız', '1 sn · en çok 3 kez')}
+          </div></div>`;
+        return `<div style="padding:18px;width:100%;height:100%;background:#15131c">${row(80, 'PC · Ø80 (uiScale 2: 160 css px) — halka 4 · alev 12×20 mantıksal')}${row(64, 'Telefon · Ø64 — aynı bileşen, aynı alev, aynı zamanlama')}</div>`;
+      }
+
+      // ============ TERFİ KARTLARI ============
+      const MODELS = {
+        latte4: {
+          icon: 'latte',
+          tur: 'SİLAH · SV 3→4',
+          rar: 0,
+          name: 'Ice Latte',
+          etki: 'Sıçrama alanı büyür.',
+          rows: [
+            ['Hasar', '19', '24', '+%26', 1],
+            ['Alan', '17', '19', '+2', 1],
+          ],
+          fam: [{ t: 'ikram', have: 1, need: 2, add: 0 }],
+          full: 'En yakın düşmana latte fırlatır, buzlar etrafa saçılır. SV 4: sıçrama alanı büyür.',
+          more: [['Bekleme', '1,4 sn', '1,4 sn', '', 1]],
+        },
+        faks: {
+          icon: 'faks',
+          tur: 'YENİ SİLAH',
+          rar: 1,
+          name: 'Faks Makinesi',
+          etki: 'Cızırtılı faks sesi halka halka yayılır.',
+          rows: [
+            ['Hasar', 'yok', '14', '', 1],
+            ['Bekleme', 'yok', '2,4 sn', '', 1],
+          ],
+          fam: [{ t: 'idari', have: 0, need: 2, add: 1 }],
+          full: 'Cızırtılı faks sesi halka halka yayılır: yakar, geri iter, kısa sersemletir.',
+          more: [['Alan', 'yok', '60', '', 1]],
+        },
+        espresso: {
+          icon: 'espresso',
+          tur: 'GÜÇLENDİRME · YENİ',
+          rar: 1,
+          name: 'Çift Espresso',
+          etki: 'Tüm silahlar %8 daha sık çalışır.',
+          rows: [['Bekleme', '100%', '92%', '−%8', 1]],
+          fam: [],
+          full: 'Tüm silahlar %8 daha sık çalışır. (Excel ile evrimleşir)',
+          more: [],
+        },
+        modA: {
+          icon: 'latte',
+          branch: 'A',
+          glyph: 'puddle',
+          tur: 'TADİL · DAL A',
+          rar: 2,
+          name: 'Buzlu Zemin',
+          etki: 'Islak zemin: basan yavaşlar, hasar alır.',
+          rows: [['Zemin', 'yok', '%40 yavaş', '', 1]],
+          fam: [{ t: 'ikram', have: 1, need: 2, add: 0 }],
+          full: 'Islak zemin: basan yavaşlar, hasar alır. Bu silahın Tadil dalı; bir kez seçilir.',
+          more: [],
+        },
+        modB: {
+          icon: 'latte',
+          branch: 'B',
+          glyph: 'hop',
+          tur: 'TADİL · DAL B',
+          rar: 2,
+          name: 'Zincir Sipariş',
+          etki: 'İki iniş, tek bardak. İkinci küçük boy.',
+          rows: [['İniş', '1', '2. iniş ×0,6', '', 1]],
+          fam: [{ t: 'ikram', have: 1, need: 2, add: 0 }],
+          full: 'İki iniş, tek bardak. İkinci küçük boy. Bu silahın Tadil dalı; bir kez seçilir.',
+          more: [],
+        },
+        kartvizit: {
+          icon: 'kartvizit',
+          tur: 'YENİ SİLAH',
+          rar: 1,
+          name: 'Kartvizit',
+          etki: 'Rastgele yönlere kartvizit fırlatır.',
+          rows: [
+            ['Hasar', 'yok', '9', '', 1],
+            ['Kart', 'yok', '1', '', 1],
+          ],
+          fam: [
+            { t: 'kirtasiye', have: 1, need: 2, add: 1 },
+            { t: 'ag', have: 1, need: 2, add: 1 },
+          ],
+          ortak: true,
+          full: 'Rastgele yönlere kartvizit fırlatır, düşmanları deler.',
+          more: [['Delme', 'yok', '2', '', 1]],
+        },
+        cay: {
+          icon: 'cay',
+          tur: 'SİLAH · SV 1→2',
+          rar: 0,
+          name: 'İnce Belli Çay',
+          etki: 'Alan ve hasar büyür.',
+          rows: [
+            ['Alan', '46', '52', '+%13', 1],
+            ['Hasar', '6', '8', '+%33', 1],
+          ],
+          fam: [{ t: 'ikram', have: 2, need: 2, add: 0 }],
+          full: 'Etrafına sıcak çay saçar, yakındakileri haşlar. SV 2: alan ve hasar büyür.',
+          more: [],
+        },
+        prompt: {
+          icon: 'monitor',
+          tur: 'ÖZEL · SV 1/3',
+          rar: 2,
+          name: 'Prompt Mühendisi',
+          etki: 'Puanlar +%15.',
+          rows: [['Puan', '+%0', '+%15', '', 1]],
+          fam: [],
+          full: 'Puanlar +%15. İşi yapay zekâ yapar, terfiyi sen alırsın.',
+          more: [],
+        },
+        semaver: {
+          icon: 'semaver',
+          tur: 'EVRİM',
+          rar: 3,
+          name: 'SEMAVER',
+          etki: 'İnce Belli Çay + Murat Bey’in Tepsisi.',
+          rows: [
+            ['Hasar', '8', '21', '×2,6', 1],
+            ['Alan', '52', '80', '+%54', 1],
+          ],
+          fam: [{ t: 'ikram', have: 2, need: 2, add: 0 }],
+          full: 'Murat Bey’in tepsisi ve ince belli çay birleşti.',
+          more: [],
+        },
+      };
+      const pips = (n, c, sz = 8) =>
+        Array.from(
+          { length: 4 },
+          (_, i) =>
+            `<i style="display:inline-block;width:${sz}px;height:${sz}px;margin-left:3px;transform:rotate(45deg);background:${i < n ? c : 'transparent'};border:1.5px solid ${c}"></i>`,
+        ).join('');
+      // departman rozeti: piktogram + ad + 2 kutu (dolu = elindeki, çizgili = bu kart, boş = kalan)
+      const famChip = (f, small) => {
+        const F = FAM[f.t],
+          done = f.have + f.add >= f.need,
+          boxes = Array.from({ length: f.need }, (_, i) => {
+            const own = i < f.have,
+              nw = !own && i < f.have + f.add;
+            return `<i style="display:inline-block;width:8px;height:8px;margin-left:2px;border:1.5px solid ${F.c};background:${own ? F.c : nw ? `repeating-linear-gradient(135deg,${F.c} 0 2px,transparent 2px 4px)` : 'transparent'}"></i>`;
+          }).join('');
+        return `<span style="display:inline-flex;align-items:center;gap:5px;height:${small ? 20 : 22}px;padding:0 7px;background:${INK};${done && f.add ? 'outline:1.5px solid #5be0a3;' : ''}font:800 12px/1 Rubik,sans-serif;color:#f5f1ff;white-space:nowrap">${fam(f.t, 1.5)}${F.n}<span style="display:inline-flex;align-items:center;margin-left:1px">${boxes}</span>${done ? '<b style="color:#5be0a3;margin-left:2px">✓</b>' : ''}</span>`;
+      };
+      const rowsBlock = (rows, w, rowH = 24, hdr = true, minRows = 2) => {
+        const top0 = hdr ? 22 : 6,
+          n = Math.max(rows.length, minRows),
+          h = top0 + n * rowH + 8,
+          step = (n * rowH) / rows.length;
+        return `<div style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;background:${INK}">
+          ${hdr ? `<div class="rb" style="position:absolute;left:10px;top:5px;font-size:12px;color:#a79fbd;letter-spacing:.8px">ŞU AN → SONRA</div>` : ''}
+          ${rows
+            .map(
+              (
+                r,
+                i,
+              ) => `<div style="position:absolute;left:10px;right:10px;top:${top0 + i * step}px;height:${step}px;display:flex;align-items:center;font:700 14px/1 Rubik,sans-serif;white-space:nowrap">
+            <span style="color:#a79fbd;width:${w > 230 ? 64 : 56}px">${r[0]}</span>
+            <span style="color:#a79fbd">${r[1]}</span><span style="color:#fff;margin:0 5px">→</span>
+            <span style="color:${r[4] ? '#5be0a3' : '#ff6b7d'};font-weight:800">${r[2]}</span>
+            ${r[3] ? `<span style="margin-left:auto;color:${r[3].startsWith('−') ? '#ff6b7d' : '#5be0a3'};font-weight:800">${r[3]}</span>` : ''}</div>`,
+            )
+            .join('')}</div>`;
+      };
+      const branchBadge = (b, sz) =>
+        `<div style="position:absolute;width:${sz}px;height:${sz}px;background:${BR[b].c};border-radius:${BR[b].r};border:2px solid ${INK};display:flex;align-items:center;justify-content:center;font:800 ${Math.round(sz * 0.56)}px/1 Rubik,sans-serif;color:${INK}">${b}</div>`;
+      // ikon plakası: normal = açık kâğıt; Tadil = dal renginde 3 px çerçeve + tint + büyük dal rozeti + davranış glifi
+      function iconPlate(m, sz, sc, x, y) {
+        const br = m.branch ? BR[m.branch].c : null;
+        const iw = iconW(m.icon, sc),
+          ih = iconH(m.icon, sc);
+        return `<div style="position:absolute;left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${br ? br + '33' : PLATE};border:${br ? 3 : 2}px solid ${br || INK}">
+          ${icon(m.icon, sc, `left:${Math.round((sz - 6 - iw) / 2)}px;top:${Math.round((sz - 6 - ih) / 2)}px`)}
+          ${m.glyph ? `<div style="position:absolute;left:3px;top:3px;background:${INK};padding:2px">${glyph(m.glyph, 2, 'position:relative;display:block')}</div>` : ''}
+          ${m.branch ? branchBadge(m.branch, Math.round(sz * 0.44)).replace('position:absolute;', `position:absolute;right:-8px;bottom:-8px;`) : ''}</div>`;
+      }
+
+      function cardPC(m, x, y, cw, ch, o = {}) {
+        const R = RAR[m.rar],
+          num = o.num;
+        const fy = 256 - (m.rows.length < 2 ? 24 : 0); // footer y
+        let h = `<div style="position:absolute;left:${x}px;top:${y + (o.focus ? -4 : 0)}px;width:${cw}px;height:${ch}px;background:${PAPER};color:${INK};${o.focus ? 'outline:2px solid #fff;outline-offset:2px;' : ''}box-shadow:0 4px 0 rgba(0,0,0,.45);border:2px solid ${R.c}">`;
+        if (o.flip) {
+          return h + cardDetail(m, cw, ch) + `</div>`;
+        }
+        // üst bant: nadirlik rengi; solda tuş no + tür; sağda nadirlik elmasları
+        h += `<div style="position:absolute;left:0;top:0;right:0;height:26px;background:${R.c}">
+          ${num ? `<div class="key" style="left:4px;top:3px;height:20px;background:${INK};border-color:${INK}">${num}</div>` : ''}
+          <div class="rb" style="position:absolute;left:${num ? 32 : 8}px;top:7px;font-size:12px;letter-spacing:.4px;color:${INK}">${m.tur}</div>
+          <div style="position:absolute;right:8px;top:7px;height:12px;display:flex;align-items:center">${pips(m.rar + 1, INK, 7)}</div></div>`;
+        h += iconPlate(m, 64, 5, Math.round(cw / 2 - 32 - 2), 36);
+        h += `<div class="rb" style="position:absolute;left:6px;right:6px;top:108px;text-align:center;font-size:${m.name.length > 16 ? 17 : 20}px;white-space:nowrap">${m.name}</div>`;
+        h += `<div style="position:absolute;left:14px;right:14px;top:134px;height:36px;font:600 14px/18px Rubik,sans-serif;text-align:center;overflow:hidden">${m.etki}</div>`;
+        h += `<div style="position:absolute;left:10px;top:172px;width:${cw - 24}px">${rowsBlock(m.rows, cw - 24)}</div>`;
+        const by = 172 + 22 + 2 * 24 + 8;
+        if (m.fam.length) {
+          h += `<div style="position:absolute;left:10px;right:10px;top:${by}px;display:flex;gap:4px;flex-wrap:wrap">${m.fam.map((f) => famChip(f)).join('')}</div>`;
+          h += m.ortak
+            ? `<div style="position:absolute;left:10px;right:10px;top:${by + 26}px;height:22px;background:#3a2a5a;display:flex;align-items:center;gap:6px;padding:0 7px;font:800 12px/1 Rubik,sans-serif;color:#e8d0ff">${linkIc(FAM[m.fam[0].t].c, FAM[m.fam[1].t].c, 1.5)} ORTAK PROJE</div>`
+            : `<div class="rb" style="position:absolute;left:12px;right:10px;top:${by + 28}px;font-size:12px;color:#5b5368;font-weight:700">${FAM[m.fam[0].t].b}: ${m.fam[0].have >= m.fam[0].need ? 'aktif' : m.fam[0].have + m.fam[0].add >= m.fam[0].need ? 'açılır' : `${m.fam[0].have}/${m.fam[0].need} silah`}</div>`;
+        }
+        return h + `</div>`;
+      }
+      function cardDetail(m, cw, ch) {
+        const R = RAR[m.rar];
+        const rows = [...m.rows, ...m.more];
+        return `<div style="position:absolute;inset:0;background:${INK};color:#f5f1ff">
+          <div style="position:absolute;left:0;top:0;right:0;height:26px;background:${R.c};color:${INK}"><div class="rb" style="position:absolute;left:8px;top:7px;font-size:12px;letter-spacing:.4px">AYRINTI · ${R.n}</div><div style="position:absolute;right:8px;top:7px;height:12px;display:flex;align-items:center">${pips(m.rar + 1, INK, 7)}</div></div>
+          <div class="rb" style="position:absolute;left:12px;right:12px;top:36px;font-size:18px;white-space:nowrap">${m.name}</div>
+          <div style="position:absolute;left:12px;right:12px;top:62px;font:600 14px/18px Rubik,sans-serif;color:#d8d2ea;height:38px;overflow:hidden">${m.full}</div>
+          <div style="position:absolute;left:12px;top:106px;width:${cw - 28}px">${rowsBlock(rows, cw - 28, 22)}</div>
+          ${m.fam.length ? `<div class="rb" style="position:absolute;left:12px;right:12px;top:${106 + 22 + rows.length * 22 + 8 + 10}px;font-size:12px;line-height:16px;white-space:normal;color:#e8d0ff">${m.fam.map((f) => `<b style="color:${FAM[f.t].c}">${FAM[f.t].n} ${f.have}/${f.need}</b>${f.have + f.add >= f.need ? ` → ${FAM[f.t].b}` : ''}`).join(' · ')}<br><span style="color:#a79fbd">Aynı departmandan iki silah: küçük bonus.</span></div>` : ''}
+          <div class="rb" style="position:absolute;left:12px;bottom:10px;font-size:12px;color:#a79fbd">${kbd('I')} Kapat · ${kbd('Enter')} Seç</div></div>`;
+      }
+
+      function dock(x, y, w, h, txt, kcap, dis) {
+        return `<div class="btn" style="${at(x, y, w, h)}font-size:16px;${dis ? 'opacity:.45;' : ''}">${kcap ? `<span class="key" style="position:relative;display:inline-block;margin-right:8px;top:0">${kcap}</span>` : ''}${txt}</div>`;
+      }
+
+      function overlayPC(L, o) {
+        const { W, H } = L,
+          m = L.m;
+        const N = o.cards.length,
+          gap = 24,
+          cw = Math.min(264, Math.floor((W - 2 * m - (N - 1) * gap) / N)),
+          ch = 308;
+        const left = Math.round((W - (N * cw + (N - 1) * gap)) / 2),
+          top = 120;
+        const out = [`<div class="dim"></div>`];
+        out.push(`<div class="abs" style="${at(0, 22, W, 56)}display:flex;justify-content:center;align-items:center;gap:16px">
+          <span class="px" style="font-size:48px;color:${o.kmode ? '#ff6b7d' : 'var(--post)'}">${o.title ?? 'TERFİ!'}</span>
+          ${o.pill ? `<span class="px" style="font-size:24px;background:var(--post);color:${INK};padding:4px 10px">${o.pill}</span>` : ''}
+          </div>`);
+        if (o.tag)
+          out.push(
+            `<div class="abs rb" style="${at(0, 84, W)}font-size:12px;letter-spacing:1.5px;color:#c9c0e6;text-align:center">${o.tag}</div>`,
+          );
+        if (o.sub)
+          out.push(
+            `<div class="abs rb" style="${at(0, 88, W)}font-size:14px;color:#c9c0e6;text-align:center;font-weight:700">${o.sub}</div>`,
+          );
+        if (o.band) {
+          const bw = N * cw + (N - 1) * gap;
+          out.push(`<div class="abs" style="${at(left, 90, bw, 24)}border:1px solid #6b5a1a;background:${INK};font:800 12px/22px Rubik,sans-serif;color:#e7d58a;padding:0 10px;letter-spacing:.5px;white-space:nowrap">${o.band}
+            <span style="position:absolute;right:10px;top:0"><b style="color:${BR.A.c}">A</b> <span style="color:#a79fbd">/</span> <b style="color:${BR.B.c}">B</b></span></div>`);
+        }
+        o.cards.forEach((m2, i) =>
+          out.push(
+            cardPC(m2, left + i * (cw + gap), top, cw, ch, {
+              num: i + 1,
+              focus: o.focus === i,
+              flip: o.flip === i,
+            }),
+          ),
+        );
+        // eylem satırı: 3 düğme, 44 yüksek, ortalı
+        const ay = top + ch + 12,
+          bw = 264,
+          g2 = 12,
+          ax = Math.round((W - (3 * bw + 2 * g2)) / 2);
+        out.push(dock(ax, ay, bw, 44, 'Yeniden değerlendir (2)', 'R'));
+        out.push(dock(ax + bw + g2, ay, bw, 44, 'Atla (1)', 'S'));
+        out.push(dock(ax + 2 * (bw + g2), ay, bw, 44, 'Kapsam dışı (0)', 'X', true));
+        out.push(`<div class="abs" style="${at(0, H - m - 20, W)}display:flex;justify-content:center;gap:20px;font:700 12px/20px Rubik,sans-serif;color:var(--muted)">
+          <span>${kbd('←')}${kbd('→')} Gez</span><span>${kbd('1')}–${kbd(String(N))} Seç</span><span>${kbd('Enter')} Onayla</span><span>${kbd('I')} Ayrıntı</span><span>${kbd('Esc')} Mola</span></div>`);
+        return out.join('');
+      }
+
+      // ---- telefon ----
+      function cardPh(m, x, y, cw, ch, o = {}) {
+        const R = RAR[m.rar];
+        const ix = 10,
+          cx0 = 78;
+        let h = `<div style="position:absolute;left:${x}px;top:${y}px;width:${cw}px;height:${ch}px;background:${PAPER};color:${INK};border:2px solid ${R.c};box-shadow:0 3px 0 rgba(0,0,0,.45)">`;
+        h += `<div style="position:absolute;left:0;top:0;right:0;height:20px;background:${R.c}">
+          <div class="rb" style="position:absolute;left:8px;top:4px;font-size:12px;letter-spacing:.4px;color:${INK}">${m.tur}</div>
+          ${m.ortak ? `<div class="rb" style="position:absolute;right:62px;top:2px;height:16px;padding:0 6px;background:#3a2a5a;color:#e8d0ff;font-size:12px;line-height:16px">ORTAK PROJE</div>` : ''}
+          <div style="position:absolute;right:8px;top:4px;height:12px;display:flex;align-items:center">${pips(m.rar + 1, INK, 7)}</div></div>`;
+        h += iconPlate(m, 56, 4, ix, 30);
+        h += `<div class="rb" style="position:absolute;left:${cx0}px;right:8px;top:22px;font-size:18px;white-space:nowrap;overflow:hidden">${m.name}</div>`;
+        h += `<div style="position:absolute;left:${cx0}px;right:8px;top:44px;height:18px;font:600 14px/18px Rubik,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.etki}</div>`;
+        const chips = m.rows
+          .slice(0, 2)
+          .map(
+            (r) =>
+              `<span style="display:inline-block;background:${INK};padding:0 7px;font:800 12px/22px Rubik,sans-serif;color:${r[4] ? '#5be0a3' : '#ff6b7d'};white-space:nowrap"><span style="color:#a79fbd;font-weight:700">${r[0]}</span> ${r[1]} → ${r[2]}${r[3] ? ' ' + r[3] : ''}</span>`,
+          );
+        h += `<div style="position:absolute;left:${cx0}px;right:8px;top:64px;display:flex;gap:4px;white-space:nowrap">${chips.join('')}</div>`;
+        if (m.fam.length)
+          h += `<div style="position:absolute;left:${cx0}px;right:8px;top:89px;display:flex;gap:4px;align-items:center">${m.fam.map((f) => famChip(f, true)).join('')}</div>`;
+        return h + `</div>`;
+      }
+      function lockedStrip(x, y, cw, h) {
+        return `<div style="position:absolute;left:${x}px;top:${y}px;width:${cw}px;height:${h}px;background:${INK};border:2px dashed ${BR.B.c}">
+          <div style="position:absolute;left:12px;top:${(h - 28) / 2 - 2}px;width:28px;height:28px;border:2px dashed ${BR.B.c};border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 16px/1 Rubik,sans-serif;color:${BR.B.c}">B</div>
+          ${lockIc(2, `left:52px;top:${(h - 14) / 2 - 2}px`)}
+          <div class="rb" style="position:absolute;left:76px;top:9px;font-size:14px;color:#f5f1ff">KİLİTLİ · TADİL DAL B</div>
+          <div class="rb" style="position:absolute;left:76px;top:30px;font-size:12px;color:#a79fbd;font-weight:700">Hedef: 1/3 · bu terfide seçilemez</div></div>`;
+      }
+      function overlayPh(L, o) {
+        const { W, H, sat } = L,
+          mm = 16;
+        const cw = Math.min(W - 2 * mm, 480),
+          left = Math.round((W - cw) / 2),
+          ch = 116,
+          gap = 8;
+        const bottom = H - sat.b - 24;
+        const out = [`<div class="dim"></div>`];
+        // alt yığın: ipucu satırı, eylem satırları
+        const hintY = bottom - 16;
+        const rows = o.rows ?? 2;
+        const actH = rows * 44 + (rows - 1) * 8;
+        const actTop = hintY - 8 - actH;
+        out.push(
+          `<div class="abs rb" style="${at(0, hintY, W)}font-size:12px;color:var(--muted);text-align:center">Basılı tut: ayrıntı</div>`,
+        );
+        if (rows === 2) {
+          const hw = Math.floor((cw - 8) / 2);
+          out.push(
+            dock(left, actTop, hw, 44, 'Yeniden değerlendir (2)', null).replace(
+              'font-size:16px',
+              'font-size:14px',
+            ),
+          );
+          out.push(
+            dock(left + hw + 8, actTop, hw, 44, 'Atla (1)', null).replace('font-size:16px', 'font-size:14px'),
+          );
+          out.push(dock(left, actTop + 52, cw, 44, 'Kapsam dışı (0)', null, true));
+        }
+        // kart bloğu
+        let y = actTop - 12;
+        const items = [];
+        const N = o.cards.length;
+        let total = N * ch + (N - 1) * gap + (o.band ? 36 : 0) + (o.locked ? 56 + 4 : 0);
+        const blockTop = y - total;
+        let cy = blockTop;
+        if (o.band) {
+          out.push(
+            `<div class="abs" style="${at(left, cy, cw, 28)}border:1px solid #6b5a1a;background:${INK};font:800 12px/26px Rubik,sans-serif;color:#e7d58a;padding:0 10px;letter-spacing:.5px">${o.band}<span style="position:absolute;right:10px;top:0"><b style="color:${BR.A.c}">A</b> <span style="color:#a79fbd">/</span> ${o.locked ? `<b style="color:${BR.B.c}">B</b> <span style="color:#a79fbd">KİLİTLİ</span>` : `<b style="color:${BR.B.c}">B</b>`}</span></div>`,
+          );
+          cy += 36;
+        }
+        o.cards.forEach((m2, i) => {
+          out.push(cardPh(m2, left, cy, cw, ch, {}));
+          cy += ch + gap;
+          if (o.locked && i === 0) {
+            out.push(lockedStrip(left, cy, cw, 56));
+            cy += 56 + 4 + 8 - gap + gap; // 56 + boşluk 12
+            cy += 0;
+          }
+        });
+        // başlık
+        const tTop = blockTop - 12 - 48;
+        out.push(`<div class="abs" style="${at(0, tTop, W, 48)}display:flex;justify-content:center;align-items:center;gap:12px">
+          <span class="px" style="font-size:48px;color:var(--post)">${o.title ?? 'TERFİ!'}</span>
+          ${o.pill ? `<span class="px" style="font-size:24px;background:var(--post);color:${INK};padding:4px 10px">${o.pill}</span>` : ''}</div>`);
+        if (o.tag)
+          out.push(
+            `<div class="abs rb" style="${at(0, tTop - 22, W)}font-size:12px;color:#c9c0e6;text-align:center;letter-spacing:1px">${o.tag}</div>`,
+          );
+        return out.join('');
+      }
+      function sheetPh(L, m) {
+        const { W, H, sat } = L,
+          cw = W - 32,
+          left = 16;
+        const sh = 470,
+          top = H - sat.b - 16 - sh;
+        const R = RAR[m.rar];
+        const rows = [...m.rows, ...m.more];
+        let s = `<div class="dim"></div><div class="abs" style="${at(left, top, cw, sh)}background:${INK};border:2px solid ${R.c};box-shadow:0 -6px 0 rgba(0,0,0,.3)">
+          <div style="position:absolute;left:0;top:0;right:0;height:28px;background:${R.c};color:${INK}"><div class="rb" style="position:absolute;left:12px;top:8px;font-size:12px;letter-spacing:.4px">AYRINTI · ${R.n} · ${m.tur}</div><div style="position:absolute;right:12px;top:8px;height:12px;display:flex;align-items:center">${pips(m.rar + 1, INK, 7)}</div></div>`;
+        s += iconPlate(m, 64, 5, 16, 44);
+        s += `<div class="rb" style="position:absolute;left:96px;top:50px;font-size:22px;color:#f5f1ff">${m.name}</div>
+          <div style="position:absolute;left:96px;right:14px;top:80px;font:600 14px/18px Rubik,sans-serif;color:#d8d2ea;height:54px;overflow:hidden">${m.full}</div>
+          <div style="position:absolute;left:16px;top:122px;width:${cw - 36}px">${rowsBlock(rows, cw - 36, 26)}</div>`;
+        const fy = 122 + 26 + rows.length * 26 + 14;
+        s += `<div style="position:absolute;left:16px;right:16px;top:${fy}px;display:flex;flex-direction:column;gap:6px">${m.fam
+          .map(
+            (f) =>
+              `<div style="display:flex;align-items:center;gap:8px;font:600 13px/17px Rubik,sans-serif;color:#d8d2ea">${famChip(f)}<span>${FAM[f.t].b}: ${f.have + f.add >= f.need ? 'açılır' : `${f.have}/${f.need} silah`}</span></div>`,
+          )
+          .join(
+            '',
+          )}${m.ortak ? `<div class="rb" style="font-size:12px;color:#e8d0ff;background:#3a2a5a;padding:5px 8px;white-space:normal;line-height:16px">ORTAK PROJE: bu kart iki departmanı birden ilerletir.</div>` : ''}</div>`;
+        s += `${dock(16, sh - 16 - 48 - 52, cw - 32, 48, 'BUNU SEÇ', null).replace('class="btn"', 'class="btn main"')}${dock(16, sh - 16 - 44, cw - 32, 44, 'Geri', null)}</div>`;
+        return s;
+      }
+
+      // ============ kareler ============
+      const SA2 = { none: [0, 0], iphone: [47, 34] };
+      const pcF = (id, draw) => ({
+        id,
+        w: 1920,
+        h: 1080,
+        dpr: 1,
+        touch: false,
+        sa: SA2.none,
+        world: 'pc1920',
+        draw,
+      });
+      const phF = (id, draw) => ({
+        id,
+        w: 402,
+        h: 874,
+        dpr: 2,
+        touch: true,
+        sa: SA2.iphone,
+        world: 'phone390',
+        draw,
+      });
+      const M = MODELS;
+      const FRAMES2 = [
+        pcF('ulti-pc-fill', (L) => hudDesktopU(L, 'fill')),
+        pcF('ulti-pc-hazir', (L) => hudDesktopU(L, 'ready')),
+        phF('ulti-ph-fill', (L) => hudPhoneU(L, 'fill')),
+        phF('ulti-ph-hazir', (L) => hudPhoneU(L, 'ready')),
+        { id: 'ulti-sheet', w: 1000, h: 600, dpr: 1, touch: false, sa: [0, 0], world: null, raw: ultiSheet },
+        pcF(
+          'pc-terfi-normal',
+          (L) => hudDesktop(L, true) + overlayPC(L, { cards: [M.latte4, M.faks, M.espresso], focus: 0 }),
+        ),
+        pcF(
+          'pc-terfi-tadil',
+          (L) =>
+            hudDesktop(L, true) +
+            overlayPC(L, { cards: [M.modA, M.modB, M.latte4], band: 'ICE LATTE · TADİL ONAYI', focus: 1 }),
+        ),
+        pcF(
+          'pc-terfi-toplu',
+          (L) =>
+            hudDesktop(L, true) +
+            overlayPC(L, {
+              cards: [M.kartvizit, M.cay, M.prompt, M.semaver],
+              title: 'TERFİ!',
+              pill: '1/3',
+              tag: 'TOPLU TERFİ ×3',
+              focus: 0,
+            }),
+        ),
+        pcF(
+          'pc-terfi-ayrinti',
+          (L) =>
+            hudDesktop(L, true) +
+            overlayPC(L, { cards: [M.latte4, M.kartvizit, M.espresso], focus: 1, flip: 1 }),
+        ),
+        phF(
+          'ph-terfi-normal',
+          (L) => hudPhone(L, true) + overlayPh(L, { cards: [M.latte4, M.faks, M.espresso] }),
+        ),
+        phF(
+          'ph-terfi-tadil',
+          (L) =>
+            hudPhone(L, true) +
+            overlayPh(L, {
+              cards: [M.modA, M.faks, M.espresso],
+              band: 'ICE LATTE · TADİL ONAYI',
+              locked: true,
+            }),
+        ),
+        phF(
+          'ph-terfi-danisman',
+          (L) =>
+            hudPhone(L, true) +
+            overlayPh(L, { cards: [M.kartvizit, M.cay, M.prompt], pill: '1/2', tag: 'DANIŞMAN' }),
+        ),
+        phF(
+          'ph-terfi-ayrinti',
+          (L) =>
+            hudPhone(L, true) +
+            overlayPh(L, { cards: [M.latte4, M.kartvizit, M.espresso] }) +
+            sheetPh(L, M.kartvizit),
+        ),
+      ];
+      const page = document.getElementById('page');
+      for (const f of FRAMES2) {
+        const L = computeLayout(f);
+        const div = document.createElement('div');
+        div.className = 'scr';
+        div.id = f.id;
+        div.style.width = f.w + 'px';
+        div.style.height = f.h + 'px';
+        div.dataset.dpr = f.dpr;
+        div.dataset.info = `${L.profile} · uiScale ${L.s} · mantıksal ${L.W}×${L.H}`;
+        if (f.raw) {
+          div.innerHTML = f.raw();
+        } else {
+          div.innerHTML =
+            (f.world ? `<img class="world" src="../2026-12-03-layout/world-${f.world}.png">` : '') +
+            `<div class="ui" style="width:${L.W}px;height:${L.H}px;transform:scale(${L.s})">${f.draw(L)}</div>`;
+        }
+        page.appendChild(div);
+      }
+    </script>
+  </body>
+</html>

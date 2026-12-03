@@ -7,24 +7,27 @@
       "_scale": "oyun saati hızı: gerçek sn başına oyun sn (900 / scale = gerçek süre)",
       "scale": 3,
       "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz",
-      "xp": 6,
-      "_bossHp": "boss canı çarpanı (hafta, Not ve saat rampasından önce). Faz A: 0,6 / 0,9 → 0,8 / 2,1 (hafta boss rampası 0,2 → 0,05)",
-      "bossHp": 0.8,
+      "xp": 7.5,
+      "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2",
+      "bossHp": 2.3,
       "_waveDiv": "dalga büyüklüğü: her doğuşta 1 + floor(t / waveDiv) düşman (küçük = kalabalık daha hızlı büyür)",
       "waveDiv": 170,
       "_pay": "prim çarpanı",
       "pay": 0.5,
       "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts)",
-      "ultiFill": 1
+      "ultiFill": 1,
+      "_bossDmg": "boss saldırı hasarı çarpanı (tam mesaide aynı oyun saati iki kat gerçek süre: boss daha uzun ateş eder)",
+      "bossDmg": 1
     },
     "full": {
       "_": "Tam Mesai (10 dk); alanlar quick ile aynı anlamda",
       "scale": 1.5,
-      "xp": 4.6,
-      "bossHp": 2.1,
+      "xp": 5.8,
+      "bossHp": 4.2,
       "waveDiv": 140,
       "pay": 1,
-      "ultiFill": 1.45
+      "ultiFill": 1.45,
+      "bossDmg": 0.75
     }
   },
   "week": {
@@ -41,18 +44,30 @@
     },
     "_boss": "boss canı",
     "boss": {
-      "per": 0.05,
-      "cap": 2.2
+      "per": 0.13,
+      "cap": 2.5
     },
     "_pay": "prim (Hafta N zorluk primi)",
     "pay": {
       "per": 0.1,
       "cap": 1.8
     },
-    "_easeWeeks": "işe alışma dönemi (ease) bu kadar hafta sürer",
+    "_bossDmg": "boss saldırı hasarı (mermi, kepçe, temas)",
+    "bossDmg": {
+      "per": 0.06,
+      "cap": 1.8
+    },
     "easeWeeks": 1,
+    "_easeWeeks": "işe alışma dönemi (ease) bu kadar hafta sürer",
     "_peppersCap": "başlıktaki zorluk göstergesi (🌶️) en çok",
     "peppersCap": 4
+  },
+  "day": {
+    "_": "Gün eğrisi (Faz A ayar turu, Cenk: \"her gün boss'lar zorlaşıyor mu?\"). Haftanın günü d (Pzt 0 … Cum 4); her eksen hafta çarpanıyla çarpılır: × (1 + per × d). Pazartesi her hafta hafta tabanına döner (öğretici), Cuma en sert.",
+    "hp": 0.05,
+    "spawn": 0.03,
+    "boss": 0.09,
+    "bossDmg": 0.04
   },
   "ease": {
     "_": "İşe alışma dönemi (eski ease.json + GameScene doğma yumuşatması); yalnız easeWeeks içinde.",
@@ -128,6 +143,13 @@
       "_": "devrilen boss'un bıraktığı puan: n gem × v (toplama çarpanlarıyla). Faz A: 0, ödül ikramiye zarfı (bir terfi); eskiden 10 × 10 (sv 17'de eşiğin ~%60'ı, boss ölünce iki terfi)",
       "n": 10,
       "v": 0
+    },
+    "_dmgMul": "boss saldırı hasarı taban çarpanı (hafta ve gün çarpanından önce; Fazla Mesai hariç). Faz A ayar turu: boss can torbası olmasın",
+    "dmgMul": 1.25,
+    "_dmgW": "boss türü başına saldırı hasarı ağırlığı (yoksa 1). Performans Müdürü alınan hasarın %40–67'sini tek başına veriyordu; 0,55 zayıfı kolaylaştırdı (kazanma yükseldi), 0,85 orta yol",
+    "dmgW": {
+      "can": 0.85,
+      "gm": 0.85
     }
   },
   "xp": {
@@ -145,9 +167,9 @@
     },
     "_overflowKeep": "bekleyen terfi varken taşan puan bir sonraki eşiğin bu oranını geçmez (Faz A 0: bekleyen terfi varken toplanan puan birikmez; eskiden 0,5: kısa-uzun-kısa ritmi)",
     "overflowKeep": 0,
-    "_salary": "maaş: terfi beklenmiyorken bar gerçek sn başına frac × eşik / T dolar (devirmeden bağımsız pay; frac 0,6, T 30: tek başına 50 sn'de bir terfi). Puan ile birlikte doğal aralığı belirler, oyuncular arası farkı daraltır",
+    "_salary": "maaş: terfi beklenmiyorken bar gerçek sn başına frac × eşik / T dolar (frac 0,4, T 30: tek başına 75 sn'de bir terfi). Asıl kaynak düşman kesmek; maaş taban (Cenk 2026-12-03: 'kesmenin değeri artsın')",
     "salary": {
-      "frac": 0.6,
+      "frac": 0.4,
       "T": 30
     }
   },
@@ -162,8 +184,8 @@
     },
     "_perkChance": "karaktere özel kartın bir terfide gelme ihtimali",
     "perkChance": 0.5,
-    "_evoLv": "evrim için gereken silah seviyesi",
-    "evoLv": 4,
+    "_evoLv": "evrim için gereken silah seviyesi (Faz A ayar turu 4 → 3: terfi sayısı yarıya indi, kısa mesaide evrim 1,4 → 0,3'e düşmüştü)",
+    "evoLv": 3,
     "_evoOwnW": "eş pasifi eldeyse sahip olunan silahın kart ağırlığı çarpanı",
     "evoOwnW": 4,
     "_maxWeapons": "silah yuvası",
@@ -251,26 +273,31 @@
   },
   "targets": {
     "_": "Bot kapısı hedefleri (docs/design/balance-spec.md §4 ve §7; game/tools/balance-gate.mjs okur, oyun okumaz). Aralık [alt, üst], null = sınırsız. Süreler gerçek sn. Dönem saatleri oyun saati: am 09–12, noon 12–15, pm 15–18.",
-    "_profiles": "bot profilleri (balance.mjs ortam değişkenleri): zayıf yeni oyuncu, orta ortalama insan, güçlü iyi kurgu + toplama",
+    "_profiles": "bot profilleri (Faz A ayar turu, Cenk 2026-12-03: \"çok kolay\"): gerçek oyuncu eski güçlü profil kadar oynuyor. zayıf = yeni oyuncu (dövüşür, az toplar, hasarı ×2 alır, kurgusu rastgeleden zayıf: DMGX 0,8), orta = Cenk'in alt sınırı (eski güçlü: toplar + iyi kurgu vekili DMGX 2), güçlü = usta (DMGX 3). Ulti otomatik (ULTI=1). Playtest kaydı (T23) gelince profiller Cenk'in sayılarıyla eşlenir; ölçü adları aynı",
     "profiles": {
       "zayif": {
-        "K": "2.5"
+        "K": "2",
+        "FIGHT": "1",
+        "VAC": "1.5",
+        "DMGX": "0.8"
       },
       "orta": {
         "K": "1",
         "FIGHT": "1",
-        "VAC": "3"
+        "VAC": "3",
+        "DMGX": "2"
       },
       "guclu": {
         "K": "1",
         "FIGHT": "1",
         "VAC": "3",
-        "DMGX": "2"
+        "DMGX": "3"
       }
     },
-    "_days": "kayıt günü (DAY): 0 = 1. hafta Pazartesi, 14 = 3. hafta Cuma",
+    "_days": "kayıt günü (DAY): 0 = 1. hafta Pazartesi, 4 = 1. hafta Cuma (gün eğrisi), 14 = 3. hafta Cuma",
     "days": {
       "pzt1": 0,
+      "cum1": 4,
       "cum3": 14
     },
     "_quick": "hızlı kapı: N tohum × 4 persona, satırlar profil × tempo × gün",
@@ -371,34 +398,38 @@
       },
       "bossNoonMed": {
         "_": "12:00 boss ölüm süresi (doğuştan), medyan",
+        "orta": {
+          "quick": [12, 30],
+          "full": [15, 35]
+        },
         "guclu": {
-          "quick": [8, 20],
-          "full": [10, 25]
+          "quick": [10, 22],
+          "full": [12, 25]
         }
       },
       "bossNoonMin": {
         "_": "12:00 boss ölüm süresi, en kısa",
-        "guclu": {
+        "orta,guclu": {
           "quick": [6, null],
           "full": [6, null]
         }
       },
       "bossPmMed": {
-        "_": "öğleden sonra boss ölüm süresi, medyan",
-        "guclu": {
-          "quick": [12, 30],
-          "full": [15, 35]
-        },
+        "_": "öğleden sonra boss ölüm süresi, medyan (Cenk: 14 sn 'çok kolay')",
         "orta": {
-          "quick": [15, 45],
-          "full": [20, 60]
+          "quick": [18, 40],
+          "full": [22, 50]
+        },
+        "guclu": {
+          "quick": [15, 30],
+          "full": [18, 35]
         }
       },
       "bossPmMin": {
         "_": "öğleden sonra boss ölüm süresi, en kısa",
-        "guclu": {
-          "quick": [6, null],
-          "full": [6, null]
+        "orta,guclu": {
+          "quick": [8, null],
+          "full": [8, null]
         }
       },
       "bossPmKill": {
@@ -420,35 +451,47 @@
         }
       },
       "win": {
-        "_": "kazanma oranı (gün başına)",
+        "_": "kazanma oranı (gün başına). Pazartesi öğretir ama kolay geçmez (Cenk 2026-12-03: 'çok kolay'), Cuma belirgin zor, 3. hafta Cuma en sert",
         "zayif": {
           "pzt1": {
-            "quick": [0.35, 0.55],
-            "full": [0.1, 0.3]
+            "quick": [0.4, 0.65],
+            "full": [0.25, 0.5]
+          },
+          "cum1": {
+            "quick": [0.25, 0.45],
+            "full": [0.15, 0.35]
           },
           "cum3": {
-            "quick": [0.15, 0.35],
+            "quick": [0.1, 0.3],
             "full": [0.05, 0.2]
           }
         },
         "orta": {
           "pzt1": {
-            "quick": [0.85, 1],
-            "full": [0.8, 1]
+            "quick": [0.75, 0.95],
+            "full": [0.75, 0.95]
+          },
+          "cum1": {
+            "quick": [0.65, 0.9],
+            "full": [0.6, 0.85]
           },
           "cum3": {
-            "quick": [0.7, 0.95],
-            "full": [0.65, 0.9]
+            "quick": [0.5, 0.8],
+            "full": [0.45, 0.75]
           }
         },
         "guclu": {
           "pzt1": {
-            "quick": [0.95, 1],
-            "full": [0.9, 1]
+            "quick": [0.85, 1],
+            "full": [0.85, 1]
+          },
+          "cum1": {
+            "quick": [0.85, 1],
+            "full": [0.8, 1]
           },
           "cum3": {
-            "quick": [0.9, 1],
-            "full": [0.85, 1]
+            "quick": [0.75, 0.95],
+            "full": [0.7, 0.95]
           }
         }
       },

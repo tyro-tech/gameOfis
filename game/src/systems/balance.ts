@@ -13,6 +13,7 @@ export interface PaceCfg {
   waveDiv: number;
   pay: number;
   ultiFill: number;
+  bossDmg: number;
 }
 interface Ramp {
   per: number;
@@ -44,7 +45,16 @@ export interface ContractTune {
 }
 export interface Balance {
   pace: { quick: PaceCfg; full: PaceCfg };
-  week: { hp: Ramp; spawn: Ramp; boss: Ramp; pay: Ramp; easeWeeks: number; peppersCap: number };
+  week: {
+    hp: Ramp;
+    spawn: Ramp;
+    boss: Ramp;
+    bossDmg: Ramp;
+    pay: Ramp;
+    easeWeeks: number;
+    peppersCap: number;
+  };
+  day: { hp: number; spawn: number; boss: number; bossDmg: number };
   ease: { t: number; from: number; spawnFrom: number; spawnUp: number };
   enemy: {
     hpT: number;
@@ -60,6 +70,8 @@ export interface Balance {
   };
   boss: {
     gate: { t: number; keep: number; k: number };
+    dmgMul: number;
+    dmgW: Record<string, number>;
     ramp: { t0: number; T: number; max: number; w: Record<string, number> };
     leave: { next: number; skip: string[] };
     gems: { n: number; v: number };
@@ -179,8 +191,10 @@ export function balanceProblems(b: unknown): string[] {
     if (typeof v !== 'number' || !Number.isFinite(v)) out.push(path);
   };
   for (const q of ['quick', 'full'])
-    for (const k of ['scale', 'xp', 'bossHp', 'waveDiv', 'pay', 'ultiFill']) num(`pace.${q}.${k}`);
-  for (const k of ['hp', 'spawn', 'boss', 'pay']) for (const f of ['per', 'cap']) num(`week.${k}.${f}`);
+    for (const k of ['scale', 'xp', 'bossHp', 'waveDiv', 'pay', 'ultiFill', 'bossDmg']) num(`pace.${q}.${k}`);
+  for (const k of ['hp', 'spawn', 'boss', 'bossDmg', 'pay'])
+    for (const f of ['per', 'cap']) num(`week.${k}.${f}`);
+  for (const k of ['hp', 'spawn', 'boss', 'bossDmg']) num(`day.${k}`);
   for (const k of [
     'week.easeWeeks',
     'week.peppersCap',
@@ -212,6 +226,7 @@ export function balanceProblems(b: unknown): string[] {
     'boss.gate.t',
     'boss.gate.keep',
     'boss.gate.k',
+    'boss.dmgMul',
     'xp.need.base',
     'xp.need.lin',
     'xp.need.quad',
@@ -255,3 +270,7 @@ export function balanceProblems(b: unknown): string[] {
   if (!Array.isArray(steps) || !steps.length) out.push('grade.steps');
   return out;
 }
+
+/** Boss saldırı hasarı çarpanı (tür, tempo, hafta+gün `wsBossDmg`): taban × tür ağırlığı × tempo × hafta/gün. */
+export const bossDmgMul = (type: string, quick: boolean, wsBossDmg = 1, b: Balance = BAL) =>
+  b.boss.dmgMul * (b.boss.dmgW?.[type] ?? 1) * paceOf(quick, b).bossDmg * wsBossDmg;

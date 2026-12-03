@@ -135,6 +135,7 @@ import {
 } from '../systems/meta';
 import {
   BAL,
+  bossDmgMul,
   bossRampMul,
   enemyHpMul,
   gemMul,
@@ -177,6 +178,8 @@ import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx
 import { f3Gates, f3Run } from '../systems/faz3-items';
 import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
 import type { DailyPlan } from '../systems/daily';
+import { ptAttach, ptEnd } from '../systems/playtest-fx';
+import type { PtRecorder } from '../systems/playtest-log';
 import {
   DARK_RATE0,
   cueT,
@@ -490,6 +493,9 @@ export class GameScene extends Phaser.Scene {
   /** R21 Günün Vakası planı (yalnız Vaka koşusunda; systems/daily-fx.ts) ve bugünün ilk denemesi mi (prim) */
   daily: DailyPlan | null = null;
   dailyFirst = false;
+  /** T23 playtest kaydı (Ayarlar'da açıkken; systems/playtest-fx.ts) ve test zorlaması (`ptlog: true`) */
+  ptlog: PtRecorder | null = null;
+  private ptForce = false;
   /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
   dayDone: (() => void) | null = null;
   /** bugün hikâye fazla mesaisi yaşandı (GM 18:00'de ofiste): "Kal" kartı çıkmaz */
@@ -725,8 +731,11 @@ export class GameScene extends Phaser.Scene {
     bmod?: Record<string, string>;
     /** R21 Günün Vakası (başlık satırı, systems/daily-fx.ts goDaily): persona, tohum, gün, gündem, lanet plandan */
     daily?: DailyPlan;
+    /** test kancası: playtest kaydı test modunda da açık (systems/playtest-fx.ts) */
+    ptlog?: boolean;
   }) {
     this.otIn = d.ot ?? null;
+    this.ptForce = !!d.ptlog;
     this.bmodIn = d.bmod ?? null;
     this.ultiFull = !!d.ultiFull || FULL_HOOK;
     this.dayIn = { agenda: d.agenda, curse: d.curse };
@@ -853,7 +862,10 @@ export class GameScene extends Phaser.Scene {
       orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
       // R20: not ≥ 1 iken hafta rampası donar, notun eksenleri üstüne
-      ws: gradeWs(weekScale(this.tutorial ? 1 : gradeWeek(Save.weekNo(), this.grade)), this.gfx),
+      ws: gradeWs(
+        this.tutorial ? weekScale(1) : weekScale(gradeWeek(Save.weekNo(), this.grade), Save.dayIdx()), // hafta + gün eğrisi
+        this.gfx,
+      ),
       overtime: 0,
       ot: null,
       dayDone: null,
@@ -1060,6 +1072,7 @@ export class GameScene extends Phaser.Scene {
     if (import.meta.env.DEV || /[?&](test|ulti)\b/.test(location.search))
       (window as unknown as { G: GameScene }).G = this;
     Audio.loadMusic(this); // menüde yüklenmeye fırsat bulamadıysa
+    this.ptlog = ptAttach(this, this.ptForce); // T23: kapalıyken null, mesai içinde yalnız sayaç
     if (this.otIn) this.startOvertime(this.otIn);
   }
 
@@ -1767,11 +1780,13 @@ export class GameScene extends Phaser.Scene {
     if (src) this.killer = src;
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
     d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
+    if (src && ED[src]?.boss && !this.ot) d *= bossDmgMul(src, this.quick, this.ws.bossDmg ?? 1); // tür, tempo, hafta + gün (balance.json)
     Audio.sfx('hurt');
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= d * this.p.dtk;
+    this.ptlog?.hurt(src, d * this.p.dtk, this.p.maxHp);
     this.ultiBar?.onHurt(d * this.p.dtk);
     this.p.hurt = 0.15;
   }
@@ -1832,6 +1847,7 @@ export class GameScene extends Phaser.Scene {
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
     if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
+    this.ptlog?.tick(this, dt);
     const p = this.p,
       hp0 = p.hp,
       raw = dt;
@@ -2209,7 +2225,11 @@ export class GameScene extends Phaser.Scene {
         (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
       if (cd < e.r + 6 && e.dmg > 0 && !muted) {
         // zaaf (karakter dosyası): o düşmandan alınan hasar +%20
-        touch += e.dmg * (e.type === weak ? 1.2 : 1) * bugTouchMul(e);
+        touch +=
+          e.dmg *
+          (e.type === weak ? 1.2 : 1) *
+          bugTouchMul(e) *
+          (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg) : 1); // boss teması
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;
@@ -3008,6 +3028,7 @@ export class GameScene extends Phaser.Scene {
   }
   choose(o: CardOption) {
     if (!this.choosing || this.f2.lunchOffer) return;
+    this.ptlog?.pick(this, o);
     const r = applyChoice(f2Loadout(this), o);
     if (this.gl) goalPick(this.gl, this.w, this.t); // R16: ikinci silahın geldiği an
     if (r.evo) {
@@ -3075,6 +3096,7 @@ export class GameScene extends Phaser.Scene {
 
   end(win: boolean) {
     if (this.over) return;
+    if (!this.ot) ptEnd(this, win ? 'win' : 'dead'); // T23 (Fazla Mesai 'otOver' olayından)
     if (this.ot) {
       otFinish(this, win ? 'won' : 'dead'); // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
       return;
