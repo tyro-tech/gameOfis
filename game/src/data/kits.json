@@ -77,8 +77,8 @@
       "mods": ["a", "b", "c"],
       "stat": {
         "key": "dtk",
-        "per": 0.01,
-        "cap": 0.15,
+        "per": 0.015,
+        "cap": 0.25,
         "text": "Alınan hasar −%{v}"
       },
       "yasakText": "Yaka Kartı: Takınca kim olduğu anlaşılıyor."
@@ -156,8 +156,8 @@
       "mods": [],
       "stat": {
         "key": "hp",
-        "per": 2,
-        "cap": 40,
+        "per": 1,
+        "cap": 20,
         "text": "Can +{v}"
       },
       "yasakText": "Kariyer Postu: Murat Bey paylaşmaz. Fısıldar."
