@@ -4,6 +4,7 @@ import {
   LeadTalk,
   clockTag,
   leadN,
+  leadTune,
   leadTime,
   linePool,
   pickLine,
@@ -40,6 +41,13 @@ describe('BL1 boss lider: saf kurallar', () => {
     expect(leadTime({ timer: 10, timerMin: 60, timerMax: 90 })).toBe(60);
     expect(leadN(BOSS_LEAD)).toBeGreaterThanOrEqual(15);
     expect(leadTime(BOSS_LEAD)).toBeGreaterThanOrEqual(60);
+  });
+  it("boss'a özel ayar veriden: Son Dakika Müdürü süresiz, Fazla Mesai süresiz", () => {
+    expect(leadTune('m55', false).timed).toBe(false);
+    expect(leadTune('can', false)).toEqual({ n: leadN(BOSS_LEAD), T: leadTime(BOSS_LEAD), timed: true });
+    expect(leadTune('can', true).timed).toBe(BOSS_LEAD.ot.timer);
+    const d = { ...BOSS_LEAD, boss: { gm: { n: 99, timer: 30 } } };
+    expect(leadTune('gm', false, d)).toEqual({ n: d.nMax, T: d.timerMin, timed: true });
   });
   it('formasyon: boss önde, sıralar arkada ve ortalı; taşan son sıra genişliğiyle sürer', () => {
     expect(slotLocal(0, F)).toEqual({ back: 18, side: -16 });

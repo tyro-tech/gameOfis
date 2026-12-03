@@ -105,7 +105,7 @@ const OTM = process.env.MODE === 'overtime',
 /** fazla mesai gerçek süre üst sınırı (sn; stay'de günün süresi dahil) */
 const OT_LIMIT = 2400;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
-const LIMIT = 900;
+const LIMIT = +(process.env.LIMIT || 900); // BL=1 tam mesai: saat kilitleri koşuyu uzatır (LIMIT=1500)
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];

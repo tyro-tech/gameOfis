@@ -27,6 +27,19 @@ export const leadN = (d: Pick<BossLeadData, 'n' | 'nMin' | 'nMax'> = BOSS_LEAD) 
 export const leadTime = (d: Pick<BossLeadData, 'timer' | 'timerMin' | 'timerMax'> = BOSS_LEAD) =>
   clamp(fin(d.timer) ? d.timer : d.timerMax, d.timerMin, d.timerMax);
 
+/**
+ * Bir boss için lider ayarı (veriden): maiyet boyu, süre, süreli mi. `boss.<tür>` genel değerleri ezer (aralıklar
+ * yine kırpılır); Fazla Mesai'de `ot.timer` false ise süre yok.
+ */
+export function leadTune(type: string, ot: boolean, d: BossLeadData = BOSS_LEAD) {
+  const o = d.boss?.[type] ?? {};
+  return {
+    n: leadN({ ...d, n: o.n ?? d.n }),
+    T: leadTime({ ...d, timer: o.timer ?? d.timer }),
+    timed: (o.timed ?? true) && (!ot || d.ot.timer),
+  };
+}
+
 export interface Pt {
   x: number;
   y: number;

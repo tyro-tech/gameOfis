@@ -1151,6 +1151,8 @@ export interface BossLeadData {
   flee: { spd: number; maxT: number };
   formation: { rows: number[]; gap: number; back: number; lead: number; catchUp: number };
   talk: { order: ('join' | 'flee')[]; gap: [number, number]; hist: number };
+  /** boss'a özel ayar (yoksa genel): maiyet, süre, süreli mi */
+  boss?: Record<string, { n?: number; timer?: number; timed?: boolean }>;
   ot: { timer: boolean };
   /** ekip onaylı satırlar: `bossLead.join.<boss>`, `bossLead.flee`, `bossLead.flee.<boss>` */
   lines: Record<string, string[]>;

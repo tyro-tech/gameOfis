@@ -18,9 +18,8 @@ import {
   LeadClock,
   LeadTalk,
   clockTag,
-  leadN,
   leadOn,
-  leadTime,
+  leadTune,
   linePool,
   pickLine,
   slotWorld,
@@ -91,7 +90,8 @@ function eligible(e: Enemy) {
 function start(g: GameScene, L: BossLead, boss: Enemy) {
   const d = L.d;
   boss.led = true;
-  const { join, flee } = splitRetinue(boss, g.en.filter(eligible), leadN(d));
+  const tu = leadTune(boss.type, !!g.ot, d); // boss'a özel ayar veriden (boss-lead.json `boss`)
+  const { join, flee } = splitRetinue(boss, g.en.filter(eligible), tu.n);
   join.forEach((e, i) => {
     e.lead = 'f';
     e.slot = i;
@@ -106,9 +106,7 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
     m = Math.hypot(dx, dy) || 1;
   L.run = {
     boss,
-    // süre yok: Fazla Mesai (kendi saati XX:50'de durur, "Mesai uzadı" hızlanması var) ve Son Dakika Müdürü
-    // (kendi 35 sn çıkışı, bosses.ts M55_MAX)
-    clock: new LeadClock(leadTime(d), d.release, (!g.ot || d.ot.timer) && boss.type !== 'm55'),
+    clock: new LeadClock(tu.T, d.release, tu.timed),
     talk: new LeadTalk(d.talk.order, d.talk.gap, () => L.rng.next()),
     hx: dx / m,
     hy: dy / m,
@@ -221,7 +219,7 @@ export function leadStep(g: GameScene, dt: number) {
  */
 export function leadSteer(g: GameScene, e: Enemy): { x: number; y: number; k: number } | null {
   const L = g.lead;
-  if (!L || !e.lead) return null;
+  if (!L || !e.lead || e.ally) return null; // Nuri'nin tarafına geçen kendi hedefine gider
   if (e.lead === 'x') {
     const dx = e.x - g.p.x,
       dy = e.y - g.p.y,

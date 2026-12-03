@@ -31,6 +31,8 @@
     "gap": [0.9, 1.2],
     "hist": 8
   },
+  "_boss": "boss'a özel ayar (yoksa genel): n (maiyet), timer (sn), timed false = süre/öfke yok. Son Dakika Müdürü: kendi 35 sn çıkışı var (bosses.ts M55_MAX)",
+  "boss": { "m55": { "timed": false } },
   "_ot": "Fazla Mesai: maiyet + kaçış + balon aynı; süre/öfke yok (modun kendi saati XX:50'de durur, 'Mesai uzadı' hızlanması zaten var)",
   "ot": {
     "timer": false
