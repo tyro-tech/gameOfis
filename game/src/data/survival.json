@@ -1,0 +1,13 @@
+{
+  "_": "FS1 hayatta kalma aracı (docs/design/character-kits.md §10; kod systems/survival.ts). Alt üç personaya kendine özgü sürdürme: Pınar kalkan (buz), Nuri öldürünce iyileşme, Hüseyin darbe engeli (tutanak). on 0 → kapalı. approved false: araç adları ve kart/arayüz satırları Narrative'de (yalnız sayı burada; ekranda yalnız sayı ve ışık).",
+  "on": 1,
+  "approved": false,
+  "_shield": "shield: kalkan = cap × azami can; hasar önce kalkandan düşer; delay sn hasarsız kalınca saniyede regen × azami can dolar (sn = gerçek sn, perkStep dt)",
+  "_leech": "leech: her devirme per can; saniyede en çok capPs (kalabalıkta tavan, tek tük devirmede tam)",
+  "_ward": "ward: hazırken gelen ilk darbe (temas ya da mermi) tamamen işlemez + inv sn bağışıklık; sonra cd sn bekler",
+  "p": {
+    "pinar": { "k": "shield", "cap": 0.25, "delay": 3, "regen": 0.08, "c": "#9fe6ff" },
+    "nuri": { "k": "leech", "per": 0.6, "capPs": 5, "c": "#ff5d8f" },
+    "huseyin": { "k": "ward", "cd": 7, "inv": 1, "c": "#ffd84d" }
+  }
+}

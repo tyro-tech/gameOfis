@@ -127,6 +127,7 @@ import { layerRng, recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
+import { survAbsorb, survGlow, survInit, survKill, survStep, type SurvState } from '../systems/survival';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import {
   BugState,
@@ -613,6 +614,8 @@ export class GameScene extends Phaser.Scene {
   /** Don Juan Nuri: yalaka vuruş sayacı, saatlik fatura (oyun sn) */
   nuriT = 0;
   billT = 0;
+  /** FS1 hayatta kalma aracı (Pınar kalkan, Nuri devirme iyileşmesi, Hüseyin tutanak; systems/survival.ts) */
+  surv: SurvState = survInit();
   /** Sicil Dosyası: bu mesaide yenilen boss'lar ve süreleri (gerçek sn) */
   bossLog: { type: string; sec: number }[] = [];
   warned = new Set<unknown>();
@@ -905,6 +908,7 @@ export class GameScene extends Phaser.Scene {
       invulnT: 0,
       nuriT: 0,
       billT: 0,
+      surv: survInit(),
       bossLog: [],
       warned: new Set(),
       tazUsed: 0,
@@ -1834,6 +1838,7 @@ export class GameScene extends Phaser.Scene {
     if (this.gl) goalKill(this.gl, wid); // R16 kw:<silah>
     if (e.otb) this.ot?.run.onKill();
     perkKill(this);
+    survKill(this);
     // ulti: devirme xp'yle tartılır (kayan pencere tavanı), boss devrilince +15
     if (noCharge) {
       /* ulti kaynaklı: çubuk dolmaz */
@@ -1943,9 +1948,10 @@ export class GameScene extends Phaser.Scene {
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
-    this.p.hp -= d * this.p.dtk;
-    this.ptlog?.hurt(src, d * this.p.dtk, this.p.maxHp);
-    this.ultiBar?.onHurt(d * this.p.dtk);
+    const dd = survAbsorb(this, d * this.p.dtk); // FS1: kalkan / tutanak önce
+    this.p.hp -= dd;
+    this.ptlog?.hurt(src, dd, this.p.maxHp);
+    this.ultiBar?.onHurt(dd);
     this.p.hurt = 0.15;
   }
   addFx(f: Omit<Fx, 't' | 'img'>) {
@@ -2177,6 +2183,7 @@ export class GameScene extends Phaser.Scene {
       } else return this.end(false);
     }
     perkStep(this, dt);
+    survStep(this, dt);
     if (this.ot) {
       otStep(this, wdt, hp0); // Fazla Mesai: iş yükü, takviye, saatin boss'u, nefes
       if (this.over) return;
@@ -2425,7 +2432,7 @@ export class GameScene extends Phaser.Scene {
         perkCrowd(this) *
         decoyTouch(this) * // Mehmet: ×0,25
         (this.ot ? 1 : touchMul(this.t, this.ws.hp, this.quick)); // kalabalık saatle sertleşir (balance.json enemy.touchT)
-      p.hp -= d;
+      p.hp -= survAbsorb(this, d); // FS1: kalkan / tutanak önce
       this.ultiBar?.onTouch(d); // adım başı: tavan saniye başına
       Audio.sfx('hurt');
       Haptic.hurt();
@@ -2917,6 +2924,8 @@ export class GameScene extends Phaser.Scene {
       gu = this.glowUnder;
     gu.begin();
     gu.setDepth(p.y - 0.5);
+    const sg = survGlow(this); // FS1: kalkan doluluğu / tutanak hazır / iyileşme
+    if (sg) gu.add(p.x, p.y - 10, sg[0], sg[1], sg[2]);
     if (U && U.active > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(this.rt * 14);
       gu.add(p.x, p.y - 10, 70 + 14 * pulse, this.ultiShield > 0 ? 0xffd84d : 0x8fb8ff, 0.35 + 0.2 * pulse);
