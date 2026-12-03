@@ -1,6 +1,6 @@
 import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
-import { DOSSIER, OPENING, PERSONA } from '../data';
+import { DOSSIER, OPENING } from '../data';
 import { ORDER } from './unlocks';
 import { OP_FIG_H } from '../art/opening';
 import {
@@ -8,69 +8,29 @@ import {
   CARD_ZONE,
   FlashGate,
   OPEN,
-  badgeLines,
-  brochureAt,
   cardZoneTop,
   continueLabel,
   coverFit,
   CARD_ZONE_WIDE,
   BROCHURE_ROOM,
-  dragProgress,
-  idleAction,
   maskLine,
   maskPlan,
-  tapAction,
   PARK,
-  PARK_RAIN_MS,
   parkClock,
   parkCues,
   parkEndMs,
   parkFit,
   parkFlash,
-  parkTap,
+  parkSkip,
+  parkStart,
+  PARK_CUE_AT,
 } from './opening-flow';
 import { V3_MIN_H, V3_MIN_W, V3_T, openingTimeline } from '../art/opening-v3';
 
 describe('açılış akışı (kapak)', () => {
-  it('sürükleme oranı: başta 0, okuyucuda 1, uzaklaşınca 0; %70 eşiği', () => {
-    const s = { x: 200, y: 760 },
-      t = { x: 280, y: 580 };
-    expect(dragProgress(s, s, t)).toBe(0);
-    expect(dragProgress(s, t, t)).toBe(1);
-    expect(dragProgress(s, { x: 200, y: 900 }, t)).toBe(0);
-    const at = (f: number) => ({ x: s.x + (t.x - s.x) * f, y: s.y + (t.y - s.y) * f });
-    expect(dragProgress(s, at(0.69), t)).toBeLessThan(OPEN.readAt);
-    expect(dragProgress(s, at(0.71), t)).toBeGreaterThanOrEqual(OPEN.readAt);
-    expect(dragProgress(s, { x: NaN, y: 1 }, t)).toBe(0);
-    expect(dragProgress(t, t, t)).toBe(1); // sıfır mesafe: zaten okuyucuda
-  });
-  it('dokunuş: 400 ms kalkan, kartta tek dokunuş ayarı, boşlukta 3. sn sonra atla, kısa açılışta dokunuş okutur', () => {
-    const tap = (ms: number, onBadge: boolean, tapScan = false, short = false, auto = true) =>
-      tapAction({ ms, onBadge, tapScan, short, auto });
-    expect(tap(399, true, true)).toBe('ignore');
-    expect(tap(399, false, false, true)).toBe('ignore');
-    expect(tap(500, true)).toBe('hint');
-    expect(tap(500, true, true)).toBe('scan');
-    expect(tap(2999, false)).toBe('ignore');
-    expect(tap(3000, false)).toBe('skip');
-    expect(tap(500, true, false, true)).toBe('skip');
-    // kendiliğinden geçiş kapalı: kısa açılışta kart beklemez, dokunuş okutur (kalkan aynı)
-    expect(tap(500, false, false, true, false)).toBe('scan');
-    expect(tap(399, false, false, true, false)).toBe('ignore');
-    expect(tap(3000, false, false, false, false)).toBe('skip'); // tam sekansta atlama korunur
-  });
-  it('hareketsizlik: 4 sn ipucu; 8 sn kendiliğinden okut yalnız auto açıkken', () => {
-    expect(idleAction(3999, true)).toBe('none');
-    expect(idleAction(4000, true)).toBe('hint');
-    expect(idleAction(8000, true)).toBe('auto');
-    expect(idleAction(4000, false)).toBe('hint');
-    expect(idleAction(60000, false)).toBe('hint');
-  });
   it('Cenk 2026-12-02: açılışta kendiliğinden geçiş kapalı (data/opening.json autoAdvance)', () => {
     expect(OPENING.autoAdvance).toBe(false);
     expect(AUTO_ADVANCE).toBe(false);
-    expect(idleAction(60000)).toBe('hint');
-    expect(tapAction({ ms: 500, onBadge: false, tapScan: false, short: true })).toBe('scan');
     expect(continueLabel(true)).toBe(OPENING.continue.touch);
     expect(continueLabel(false)).toBe(OPENING.continue.pointer);
     for (const l of [OPENING.continue.touch, OPENING.continue.pointer]) expect(l.length).toBeGreaterThan(0);
@@ -93,26 +53,11 @@ describe('açılış akışı (kapak)', () => {
     }
     // kısa: giriş (150) + kart uçuşu (160) + çizelge + çıkış solması (160)
     expect(150 + 160 + maskPlan(true, false).leave + 160).toBeLessThanOrEqual(OPEN.shortMaxMs);
-    // tam: giriş (≤ 520) + 8 sn kendiliğinden okutma + uçuş (200) + çizelge + çıkış (260)
-    expect(520 + OPEN.autoMs + 200 + maskPlan(false, false).leave + 260).toBeLessThanOrEqual(OPEN.fullMaxMs);
   });
-  it('metinler: broşür sırayla döner, maske satırı ilk açılışta varsayılan, sonra havuzdan', () => {
-    expect(brochureAt(0)).toBe(OPENING.brochure[0]);
-    expect(brochureAt(OPEN.brochureMs)).toBe(OPENING.brochure[1]);
-    expect(brochureAt(OPEN.brochureMs * OPENING.brochure.length)).toBe(OPENING.brochure[0]);
+  it('metinler: maske satırı ilk açılışta varsayılan, sonra havuzdan', () => {
     expect(maskLine(false, 0.99)).toBe(OPENING.maskDrop[0]);
     expect(maskLine(true, 0.99)).toBe(OPENING.maskDrop[OPENING.maskDrop.length - 1]);
     for (const l of OPENING.maskDrop) expect(l.startsWith('05:40 · ')).toBe(true);
-  });
-  it('yaka kartı: persona yoksa YENİ PERSONEL; varsa lakap büyük harf + yaşsız unvan', () => {
-    expect(badgeLines(null)).toEqual(OPENING.badge);
-    const p = badgeLines('pinar');
-    expect(p.name).toBe('ICE LATTE PINAR');
-    expect(p.title).toBe('Unvan: yeni mezun');
-    expect(badgeLines('timur').name).toBe('SENSEI TİMUR');
-    expect(badgeLines('ibo').name).toBe('DEMİRBAŞ İBRAHİM');
-    for (const id of ORDER) expect(badgeLines(id as never).title).not.toMatch(/\(\d+\)/); // yaş yok
-    expect(Object.keys(PERSONA).length).toBeGreaterThan(0);
   });
   it('kapak ölçeği: tam sayı, sahne ≥ en az, kart bölgesi sığar (telefon, SE, PC)', () => {
     const cases: [number, number, number, number, number][] = [
@@ -195,31 +140,42 @@ describe('açılış v3: park (FO2)', () => {
     expect(parkFit(1179, 2556).k).toBe(6);
     expect(parkFit(NaN, 0).k).toBe(1);
   });
-  it('çizelge saati: tam açılış gerçek zaman; kısa açılış ilk şimşeğe kadar 2 kat, sonra gerçek, ikinci şimşekten önce biter', () => {
+  it('çizelge saati (FO6): tam açılış güneşli parktan; kısa açılış bulut geçişinin ortasından (güneş solarken)', () => {
     expect(parkClock(1234, false)).toBe(1234);
     expect(parkEndMs(false)).toBe(V3_T.end);
-    expect(parkClock(V3_T.bolt1 / 2, true)).toBe(V3_T.bolt1);
-    expect(parkClock(100, true)).toBe(200);
-    expect(parkClock(V3_T.bolt1 / 2 + 300, true)).toBe(V3_T.bolt1 + 300);
-    expect(parkClock(parkEndMs(true), true)).toBeLessThan(V3_T.bolt2);
-    expect(parkEndMs(true)).toBeLessThan(parkEndMs(false));
-    expect(parkClock(-5, true)).toBe(0);
+    expect(parkStart(false)).toBe(0);
+    expect(parkStart(true)).toBe(V3_T.cloud + PARK.shortFrom);
+    expect(parkStart(true)).toBeLessThan(V3_T.storm); // kısa açılış da güneşten fırtınaya geçişi görür
+    expect(parkClock(0, true)).toBe(parkStart(true));
+    expect(parkClock(parkEndMs(true), true)).toBe(V3_T.end);
+    expect(parkEndMs(true)).toBeLessThanOrEqual(3000); // tekrar açılış → oyun ≤ 8 sn (opening.mjs) için pay
+    expect(parkClock(-5, true)).toBe(parkStart(true));
     expect(parkClock(NaN, false)).toBe(0);
   });
-  it('olay anları: her biri bir kez, yavaş karede birlikte, sırayla', () => {
+  it('olay anları (FO6): bulut, yıldırım makineye, makine çalışır, saat çarpar, son; her biri bir kez, sırayla', () => {
     expect(parkCues(-1, 0)).toEqual([]);
-    expect(parkCues(0, V3_T.reach)).toEqual(['reach']);
-    expect(parkCues(V3_T.reach, V3_T.reach + 10)).toEqual([]);
-    expect(parkCues(0, V3_T.bolt1)).toEqual(['reach', 'ok', 'dark', 'rain', 'bolt1']);
-    expect(parkCues(V3_T.bolt1, V3_T.end + 1)).toEqual(['bolt2', 'end']);
+    expect(parkCues(-1, V3_T.cloud)).toEqual(['cloud']);
+    expect(parkCues(V3_T.cloud, V3_T.strike)).toEqual(['strike']);
+    expect(parkCues(V3_T.strike, V3_T.strike + 10)).toEqual([]);
+    expect(parkCues(0, V3_T.clock)).toEqual(['cloud', 'strike', 'power', 'clock']);
+    expect(parkCues(V3_T.clock, V3_T.end + 1)).toEqual(['end']);
     expect(parkCues(500, 400)).toEqual([]);
-    expect(PARK_RAIN_MS).toBeLessThan(V3_T.bolt1);
-    expect(PARK_RAIN_MS).toBeGreaterThan(V3_T.dark);
+    for (const [c, at] of Object.entries(PARK_CUE_AT)) expect(parkCues(at - 1, at)).toEqual([c]);
+    // kısa açılış: bulut anı başlangıçtan önce (CoverScene açılışta uygular), sonrası sırayla
+    expect(parkCues(-1, parkStart(true) - 1)).toEqual(['cloud']);
+    expect(parkCues(parkStart(true) - 1, V3_T.end)).toEqual(['strike', 'power', 'clock', 'end']);
   });
-  it('dokunuş: yalnız beklerken ve 400 ms kalkandan sonra okutur; okutmadan sonra girdi yok sayılır', () => {
-    expect(parkTap(OPEN.shieldMs - 1, 'wait')).toBe('ignore');
-    expect(parkTap(OPEN.shieldMs, 'wait')).toBe('scan');
-    for (const st of ['intro', 'scan', 'leave']) expect(parkTap(9999, st)).toBe('ignore');
+  it('atlama (FO5): sekans oynarken ilk 0,5 sn sonra tek tetik; önce ve çıkarken yok sayılır', () => {
+    expect(parkSkip(0, 'play')).toBe(false);
+    expect(parkSkip(PARK.skipAfterMs - 1, 'play')).toBe(false);
+    expect(parkSkip(PARK.skipAfterMs, 'play')).toBe(true);
+    expect(parkSkip(V3_T.end - 1, 'play')).toBe(true);
+    // giriş perdesi ve çıkış: atlama yok (ikinci dokunuş ikinci geçiş açmaz)
+    for (const st of ['intro', 'leave']) expect(parkSkip(9999, st)).toBe(false);
+    expect(parkSkip(NaN, 'play')).toBe(false);
+    // atlanabilir bölüm sekansın hepsi: yıldırımdan önce açılır ("Geç ›" ipucu da o an)
+    expect(PARK.skipAfterMs).toBeLessThan(V3_T.strike);
+    expect(PARK.hintPt).toBeGreaterThanOrEqual(44);
   });
   it('şimşek parlaması sakin modda yok, değer 0..1', () => {
     expect(parkFlash(1, true)).toBe(0);

@@ -2,15 +2,18 @@ import { Audio } from './audio';
 import type { ParkCue } from './opening-flow';
 
 /**
- * Açılış parkının sesi (kart FO2, Cenk 2026-12-03: "hafif rüzgar esintisi arkada müzik işe başlangıç umudu versin").
- * Dosya yok, hepsi Web Audio sentezi (Phaser'ın bağlamı, systems/audio.ts `Audio.ambient()` kanalları):
- * - rüzgâr: döngülü beyaz gürültü → bant geçiren süzgeç; esinti esinti açılıp kısılır (süzgeç + kazanç yavaş kayar)
- * - umut müziği: D majör I–V–vi–IV (D, A, Bm, G), 84 bpm sekizlik arpej + yumuşak ped + bas; kısık, sakin
- * - olay anları (scenes/CoverScene.ts, systems/opening-flow.ts `parkCues`): dokunuş kart hışırtısı, `reach` tarama
- *   bipleri, `ok` onay bip'i, `dark` müzik kesilir + rüzgâr sertleşir, `rain` yağmur (tiz süzgeçli gürültü),
- *   `bolt1`/`bolt2` gök gürültüsü (çatırtı + alçak gümbürtü)
+ * Açılış parkının sesi (kart FO2 → FO5 → FO6, Cenk 2026-12-03). Dosya yok, hepsi Web Audio sentezi (Phaser'ın
+ * bağlamı, systems/audio.ts `Audio.ambient()` müzik ve efekt kanalları):
+ * - güneşli broşür parkı (FO2: "hafif rüzgar esintisi arkada müzik işe başlangıç umudu versin"): umut müziği (D majör
+ *   I–V–vi–IV, 84 bpm sekizlik arpej + yumuşak ped + bas; kısık) + seyrek hafif esinti
+ * - olay anları (scenes/CoverScene.ts, systems/opening-flow.ts `parkCues`): `cloud` müzik söner, rüzgâr sertleşir,
+ *   yağmur girer; `strike` yıldırım makineye (sert çatırtı + alçak gümbürtü + elektrik cızırtısı), `power` makine açılır
+ *   (yükselen uğultu + iki onay bip'i), `clock` gökte 09:00 yerine çarpar (kısa elektrik çatırtısı + alçak "güm")
  * Test/sessiz kipte (`?test`, `?silent`) ve ses kapalıyken hiç düğüm kurulmaz (`Audio.ambient()` null). Ses kozmetik:
- * Math.random serbest. Bağlam ilk dokunuştan önce çalışmıyorsa her karede yeniden denenir (#boot dokunuşu uyandırır).
+ * Math.random serbest. İlk açılış dokunuşsuz gelir (tarayıcı bağlamı açmaz): ses, oyuncunun ilk dokunuşu / tıkı /
+ * tuşu bağlamı uyandırınca (systems/audio.ts `GESTURES` → `wake`) o andan başlar; `tick` her karede yeniden dener,
+ * bulutlar geçtiyse müziksiz fırtına hâliyle kurulur. O dokunuş atlamaysa bu nesne durmuştur (`stop`), sesi bir sonraki
+ * sahne (Personel Dosyası müziği) çalar.
  */
 
 /** umut müziği: [bas, üçlü...] MIDI; 8 adımda bir akor değişir */
@@ -56,10 +59,9 @@ interface Nodes {
 
 export class OpeningAudio {
   private n: Nodes | null = null;
-  /** müzik sustu mu (karanlık) */
-  private dark = false;
-  private rain = false;
   private stopped = false;
+  /** bulutlar geldi: müzik yok, rüzgâr sert, yağmur */
+  private dark = false;
   private step = 0;
   private next = 0;
   private gustAt = 0;
@@ -67,6 +69,11 @@ export class OpeningAudio {
   /** ses düğümleri kurulu ve çalıyor (test: ?test'te hep false) */
   get on() {
     return !!this.n;
+  }
+
+  /** fırtına hâlinde mi (bulutlar geçti; test) */
+  get stormy() {
+    return this.dark;
   }
 
   /** her kare: kurulum (bağlam hazırsa), esinti, müzik planlama (0,4 sn ileri) */
@@ -97,38 +104,50 @@ export class OpeningAudio {
     }
   }
 
-  /** olay anı (sahne çizelgesi) ya da 'tap' (kart okuyucuya uçar) */
-  cue(c: ParkCue | 'tap') {
-    if (c === 'dark') this.dark = true;
-    if (c === 'rain') this.rain = true;
+  /** olay anı (sahne çizelgesi) */
+  cue(c: ParkCue) {
+    if (c === 'cloud') this.dark = true; // düğüm yokken de: sonra kurulursa fırtına hâliyle
     const n = this.n;
     if (!n) return;
     const now = n.ac.currentTime;
     switch (c) {
-      case 'tap':
-        this.hiss(n.fx, now, 0.22, 900, 2600, 0.05);
-        break;
-      case 'reach':
-        for (let i = 0; i < 3; i++)
-          this.tone(n.fx, 1046 + i * 130, now + i * 0.13, 0.06, 'sine', 0.03, 0.004);
-        break;
-      case 'ok':
-        this.tone(n.fx, 1318, now, 0.09, 'sine', 0.07, 0.004);
-        this.tone(n.fx, 1760, now + 0.1, 0.16, 'sine', 0.07, 0.004);
-        break;
-      case 'dark':
-        // müzik kesilir (yumuşak), rüzgâr hemen sertleşir
+      case 'cloud':
+        // müzik yumuşakça söner, rüzgâr hemen sertleşir, yağmur girer
         n.mus.gain.cancelScheduledValues(now);
         n.mus.gain.setValueAtTime(n.mus.gain.value, now);
         n.mus.gain.linearRampToValueAtTime(0, now + 0.6);
+        n.rainG.gain.setTargetAtTime(0.06, now, 0.3);
         this.gustAt = now;
         break;
-      case 'rain':
-        n.rainG.gain.setTargetAtTime(0.06, now, 0.6);
+      case 'strike':
+        // çok yakın: sert çatırtı + elektrik cızırtısı
+        this.thunder(n, now, 1.25);
+        this.hiss(n.fx, now, 0.5, 5200, 1400, 0.12);
+        this.tone(n.fx, 120, now, 0.5, 'sawtooth', 0.05, 0.005);
         break;
-      case 'bolt1':
-      case 'bolt2':
-        this.thunder(n, now, c === 'bolt2' ? 0.8 : 1);
+      case 'power': {
+        // makine açılır: yükselen uğultu + iki onay bip'i
+        const ac = n.ac,
+          o = ac.createOscillator(),
+          g = ac.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(60, now);
+        o.frequency.exponentialRampToValueAtTime(240, now + 0.35);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.03, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+        o.connect(g).connect(n.fx);
+        o.start(now);
+        o.stop(now + 0.45);
+        this.tone(n.fx, 1318, now + 0.3, 0.09, 'sine', 0.07, 0.004);
+        this.tone(n.fx, 1760, now + 0.4, 0.16, 'sine', 0.07, 0.004);
+        break;
+      }
+      case 'clock':
+        // saat yerine çarpar: kısa elektrik çatırtısı + alçak "güm"
+        this.hiss(n.fx, now, 0.3, 7000, 2000, 0.1);
+        this.tone(n.fx, 70, now, 0.35, 'triangle', 0.14, 0.004);
+        this.tone(n.fx, 880, now + 0.02, 0.12, 'square', 0.025, 0.003);
         break;
     }
   }
@@ -175,7 +194,7 @@ export class OpeningAudio {
         fx = ac.createGain();
       mus.connect(a.mus);
       fx.connect(a.sfx);
-      // müzik yavaşça girer; karanlıkta kurulduysa hiç girmez
+      // müzik yavaşça girer; bulutlardan sonra kurulduysa hiç girmez
       const now = ac.currentTime;
       mus.gain.setValueAtTime(0, now);
       if (!this.dark) mus.gain.linearRampToValueAtTime(1, now + 1.2);
@@ -189,13 +208,14 @@ export class OpeningAudio {
       windF.Q.value = 0.7;
       const windG = ac.createGain();
       windG.gain.setValueAtTime(0, now);
-      windG.gain.linearRampToValueAtTime(this.dark ? 0.1 : 0.03, now + 1);
+      windG.gain.linearRampToValueAtTime(this.dark ? 0.1 : 0.03, now + 0.6);
       src.connect(windF).connect(windG).connect(fx);
       const rainF = ac.createBiquadFilter();
       rainF.type = 'highpass';
       rainF.frequency.value = 1800;
       const rainG = ac.createGain();
-      rainG.gain.value = this.rain ? 0.06 : 0;
+      rainG.gain.setValueAtTime(0, now);
+      if (this.dark) rainG.gain.linearRampToValueAtTime(0.06, now + 0.6);
       src.connect(rainF).connect(rainG).connect(fx);
       src.start(now, Math.random() * 1.5);
       this.n = { ac, mus, fx, noise, src, windF, windG, rainG };
@@ -229,7 +249,7 @@ export class OpeningAudio {
     o.stop(t0 + Math.max(d, attack + 0.02) + 0.05);
   }
 
-  /** süzgeci kayan kısa gürültü (kart hışırtısı) */
+  /** süzgeci kayan kısa gürültü (elektrik cızırtısı) */
   private hiss(out: AudioNode, t0: number, d: number, f0: number, f1: number, v: number) {
     const n = this.n!,
       s = n.ac.createBufferSource(),

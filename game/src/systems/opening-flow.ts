@@ -1,4 +1,4 @@
-import { OPENING, PERSONA, type PersonaId } from '../data';
+import { OPENING } from '../data';
 import { OP_FEET_MIN, OP_MIN_H, OP_MIN_W, openingLayout, type OpeningLayout } from '../art/opening';
 import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/opening-v3';
 
@@ -6,16 +6,14 @@ import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/opening-v3';
  * Açılış akışının saf kuralları (scenes/CoverScene.ts kullanır, Vitest'li). Cenk 2026-12-02: açılış = iş hayatının
  * parlak vitrini; yaka kartını turnike okuyucuya sürükleyince maske düşer, yağmurlu gri gerçek, sonra karakter seçimi.
  *
- * - İlk açılış tam sekans: 400 ms dokunuş kalkanı; 4 sn hareketsizlikte ipucu (+ kart yoklar);
- *   3. sn'den sonra kartın dışına dokunmak atlar (kart kısa yoldan okunur).
- * - Sonraki açılışlar kısa: tek şimşek, hızlı çizelge; dokunuş kartı hemen okutur.
- * - Şimşek: saniyede en çok 3, parlak kısmı ≤ 120 ms; "sarsıntı kapalı" ya da reduced-motion'da yumuşak solma.
+ * Açılış v3 (kart FO5, Cenk 2026-12-03): kart okutma yok; park fırtınada açılır, sekans kendisi oynar (yıldırım
+ * makineye düşer, gökte 09:00, Pınar kameraya koşar) ve Personel Dosyası'na geçer. İlk 0,5 sn'den sonra dokunuş /
+ * tıklama / Enter / Space atlar (`parkSkip`, tek tetik). Şimşek: saniyede en çok 3; sakin modda parlama yok.
  *
  * Kendiliğinden geçiş (`AUTO_ADVANCE`, data/opening.json `autoAdvance`): Cenk 2026-12-02 "açılışta otomatik geçiyor,
- * onu yapma şimdilik; ben kendim ilerleyeyim, çok hızlı geçiyor" → kapalı. Kapalıyken #boot → vitrin, vitrin → okutma
- * ve maske satırı → Personel Dosyası yalnız dokunuş/tıklama/Enter/Space ile geçer (kısa açılış dahil); animasyonlar
- * (şimşek, solma, yağmur) kendi süresinde oynar, dokunuşla atlama aynı kalır. Geri açmak: JSON'da `true` (o zaman
- * 8 sn'de kart kendisi okunur, kısa açılışta hemen; maske satırından sonra kendiliğinden geçer; tam ≤ 12 sn, kısa ≤ 1,5 sn).
+ * onu yapma şimdilik; ben kendim ilerleyeyim, çok hızlı geçiyor" → kapalı. Bugün yalnız tekrar açılışta #boot'un
+ * dokunuş beklemesini yönetir (BootScene; ilk açılış FO4 ile 5 sn sonra kendisi geçer). Park sekansı (FO5) kendi
+ * süresinde oynayıp geçer, dokunuş atlar.
  */
 export const AUTO_ADVANCE = OPENING.autoAdvance === true;
 
@@ -24,58 +22,11 @@ export function continueLabel(coarse: boolean): string {
   return coarse ? OPENING.continue.touch : OPENING.continue.pointer;
 }
 export const OPEN = {
-  shieldMs: 400,
-  skipAfterMs: 3000,
-  hintMs: 4000,
-  autoMs: 8000,
-  /** kart okuyucuya bu kadar yaklaşınca okunur (başlangıç mesafesine oranla) */
-  readAt: 0.7,
   flashMaxMs: 120,
   flashPerSec: 3,
   fullMaxMs: 12000,
   shortMaxMs: 1500,
-  /** broşür satırı değişimi */
-  brochureMs: 1800,
 } as const;
-
-interface Pt {
-  x: number;
-  y: number;
-}
-/** Kartın okuyucuya yaklaşma oranı: başlangıçta 0, okuyucunun üstünde 1 (uzaklaşınca 0'da kalır). */
-export function dragProgress(start: Pt, pos: Pt, target: Pt): number {
-  const d0 = Math.hypot(target.x - start.x, target.y - start.y);
-  if (!(d0 > 0)) return 1;
-  const d = Math.hypot(target.x - pos.x, target.y - pos.y);
-  const p = 1 - d / d0;
-  return Number.isFinite(p) ? Math.max(0, Math.min(1, p)) : 0;
-}
-
-export type TapAct = 'ignore' | 'scan' | 'skip' | 'hint';
-/**
- * Sürüklemeden kalkan dokunuş ne yapar. Kalkan (ilk 400 ms) her şeyi yutar. Kısa açılışta her dokunuş kartı okutur
- * (kendiliğinden geçiş açıkken kart zaten kendisi okunur, dokunuş atlar). Kartın üstünde: "Tek dokunuşla okut" açıksa
- * okutur, değilse sürükleme ipucunu gösterir. Kartın dışında: 3. sn'den sonra atlar, önce yok sayılır.
- */
-export function tapAction(o: {
-  ms: number;
-  onBadge: boolean;
-  tapScan: boolean;
-  short: boolean;
-  auto?: boolean;
-}): TapAct {
-  if (!(o.ms >= OPEN.shieldMs)) return 'ignore';
-  if (o.short) return (o.auto ?? AUTO_ADVANCE) ? 'skip' : 'scan';
-  if (o.onBadge) return o.tapScan ? 'scan' : 'hint';
-  return o.ms >= OPEN.skipAfterMs ? 'skip' : 'ignore';
-}
-
-/** Hareketsizlik (son etkileşimden beri): 4 sn ipucu; 8 sn'de kart kendiliğinden okunur (yalnız `auto` açıkken). */
-export function idleAction(idleMs: number, auto = AUTO_ADVANCE): 'none' | 'hint' | 'auto' {
-  if (auto && idleMs >= OPEN.autoMs) return 'auto';
-  if (idleMs >= OPEN.hintMs) return 'hint';
-  return 'none';
-}
 
 /** Şimşek kapısı: kayan 1 sn penceresinde en çok `OPEN.flashPerSec` flaş. */
 export class FlashGate {
@@ -130,34 +81,6 @@ export function maskLine(seen: boolean, rnd: number): string {
   return pool[Math.min(pool.length - 1, Math.max(0, Math.floor(rnd * pool.length)))];
 }
 
-/** Vitrindeki broşür satırı (sırayla döner). */
-export function brochureAt(ms: number): string {
-  const b = OPENING.brochure;
-  if (!b.length) return '';
-  return b[Math.floor(Math.max(0, ms) / OPEN.brochureMs) % b.length];
-}
-
-/** Yabancı kökenli lakap kelimeleri Türkçe büyük harfte "İ" almasın (ICE, SENSEI). */
-const FOREIGN = new Set(['Ice', 'Sensei']);
-const upper = (s: string) =>
-  s
-    .split(' ')
-    .map((w) => (FOREIGN.has(w) ? w.toUpperCase() : w.toLocaleUpperCase('tr')))
-    .join(' ');
-
-/**
- * Yaka kartı satırları: persona yoksa "YENİ PERSONEL / Unvan: Atanmadı"; varsa lakap büyük harf ve unvan
- * (`persona.name` içinde "·" sonrası, yaş olmadan: "yeni mezun").
- */
-export function badgeLines(persona: PersonaId | null) {
-  const b = OPENING.badge,
-    P = persona ? PERSONA[persona] : undefined;
-  if (!P) return { ...b };
-  const role = (P.name.split('·')[1] ?? '').replace(/\s*\(\d+\)\s*$/, '').trim();
-  const title = b.title.split(':')[0];
-  return { ...b, name: upper(P.lakap), title: role ? `${title}: ${role}` : b.title };
-}
-
 /** Kapakta paspasın altında yaka kartı + komut için gereken yükseklik (CSS px). */
 export const CARD_ZONE = 140;
 /**
@@ -195,10 +118,13 @@ export function coverFit(W: number, H: number, dpr: number, bottom: number): { k
 /** Paspasın altı (kart bölgesinin üstü), sanat pikseli. */
 export const cardZoneTop = (L: OpeningLayout) => L.mat.y + L.mat.h + 2;
 
-// ---------------------------------------------------------------- açılış v3: park (kart FO2, Cenk 2026-12-03)
-// "loadingi geçsin sonra parktaki pixel görünüme geç ... güzel hareketli bir sahne olsun hafif rüzgar esintisi ...
-// ben kartı okuttuğumda sahne otomatik ilerlesin ve karakter seçim ekranına gitsin ... karanlık geçişi net görelim
-// gökyüzünde yıldırım şimşekler çaksın". Sahne çizimi art/opening-v3.ts (Hale), akış scenes/CoverScene.ts.
+// ---------------------------------------------------------------- açılış v3: park (kart FO2 → FO5, Cenk 2026-12-03)
+// FO2: "loadingi geçsin sonra parktaki pixel görünüme geç ... güzel hareketli bir sahne olsun". FO5: "kart okuma olayı
+// olmasın açılışta yıldırım şimşek sekansı başlasın ve yıldırım makine çaksın makine öyle çalışsın ve o çalıştı an
+// gökte gerilimle mesai başlangıç saati belirsin ve pınar o an kalkıp koşmaya başlasın". Rev 2: "yıldırım ilk
+// çakışında düşsün makineye. ve 9 yazısı daha gerilimli büyük gelsin süre başladı gibi"; ""Geç" ipucu olsun, ses ilk
+// dokunuşla başlasın". FO6: "açılışta parkta güneşli açılışı göremedim yada çok hızlı geçti": önce güneşli broşür
+// parkı (~2,5 sn), sonra bulutlar. Sahne çizimi art/opening-v3.ts (Hale), akış scenes/CoverScene.ts.
 
 /** Park sahnesi ölçüsü ve kare hızı. */
 export const PARK = {
@@ -207,11 +133,14 @@ export const PARK = {
   wideH: 267,
   /** bir karede çizilen en çok sanat pikseli (iPhone'da kare ≤ ~20 ms) */
   maxPx: 150_000,
-  /** bekleme (rüzgâr) ve okutma sonrası çizim aralığı, ms */
-  idleMs: 83,
-  scanMs: 50,
-  /** kısa (tekrar) açılış: çizelge ilk şimşeğe kadar 2 kat hızlı, ilk şimşekten sonra bu kadar ms ile biter */
-  shortTail: 700,
+  /** çizim aralığı, ms (~20 fps; şimşek ve makine anında hemen) */
+  frameMs: 50,
+  /** kısa (tekrar) açılış: sekans bulutların gelişinden bu kadar sonra başlar (güneş solarken; ~2,95 sn, FO5 kadar kısa) */
+  shortFrom: 400,
+  /** sekansın ilk bu kadar ms'sinde dokunuş atlamaz (#boot'u geçiren dokunuş sızmasın); sonra "Geç ›" ipucu belirir */
+  skipAfterMs: 500,
+  /** "Geç ›" ipucunun en küçük dokunma hedefi (UI pt; Apple HIG 44) */
+  hintPt: 44,
 } as const;
 
 /**
@@ -234,31 +163,26 @@ export function parkFit(devW: number, devH: number, minW = V3_MIN_W, minH = V3_M
   return { k, w: W, h: H, ox: Math.floor((dw - W * k) / 2), oy: Math.floor((dh - H * k) / 2) };
 }
 
-/** Kısa açılışın bittiği an (gerçek ms) ve tam açılışınki. */
-export const parkEndMs = (short: boolean) => (short ? V3_T.bolt1 / 2 + PARK.shortTail : (V3_T.end as number));
-/**
- * Okutmadan beri geçen gerçek süre → sahne çizelgesi (openingTimeline) ms. Tam açılışta aynı; kısa açılışta ilk
- * şimşeğe kadar 2 kat hızlı, sonra gerçek hız (ikinci şimşeğe gelmeden biter: ≤ 3 flaş/sn kuralı hızlanmaz).
- */
+/** Kısa (tekrar) açılış sekansın bu ms'sinden başlar (bulut geçişinin ortası); tam açılış 0'dan (güneşli park). */
+export const parkStart = (short: boolean) => (short ? V3_T.cloud + PARK.shortFrom : 0);
+/** Sekansın bittiği an (gerçek ms, sahne başından): tam açılışta `V3_T.end`, kısada başlangıç kadar erken. */
+export const parkEndMs = (short: boolean) => V3_T.end - parkStart(short);
+/** Sahne başından geçen gerçek süre → sahne çizelgesi (openingTimeline) ms; kısa açılış `parkStart`'tan başlar. */
 export function parkClock(realMs: number, short: boolean): number {
   const r = Number.isFinite(realMs) ? Math.max(0, realMs) : 0;
-  if (!short) return r;
-  const knee = V3_T.bolt1 / 2;
-  return r < knee ? r * 2 : V3_T.bolt1 + (r - knee);
+  return parkStart(short) + r;
 }
 
-export type ParkCue = 'reach' | 'ok' | 'dark' | 'rain' | 'bolt1' | 'bolt2' | 'end';
-/** yağmurun başladığı an (openingTimeline: rain > 0) */
-export const PARK_RAIN_MS = V3_T.bolt1 - 300;
-const CUES: [ParkCue, number][] = [
-  ['reach', V3_T.reach],
-  ['ok', V3_T.ok],
-  ['dark', V3_T.dark],
-  ['rain', PARK_RAIN_MS],
-  ['bolt1', V3_T.bolt1],
-  ['bolt2', V3_T.bolt2],
-  ['end', V3_T.end],
-];
+export type ParkCue = 'cloud' | 'strike' | 'power' | 'clock' | 'end';
+/** olay anı → çizelge ms'si */
+export const PARK_CUE_AT: Record<ParkCue, number> = {
+  cloud: V3_T.cloud,
+  strike: V3_T.strike,
+  power: V3_T.power,
+  clock: V3_T.clock,
+  end: V3_T.end,
+};
+const CUES = Object.entries(PARK_CUE_AT) as [ParkCue, number][];
 /**
  * Çizelgede `prev`'den (hariç) `ms`'ye (dahil) geçilen olay anları, sırayla (ses + titreşim). Yavaş karede birden
  * fazlası aynı anda gelebilir; her biri bir kez (prev < at ≤ ms).
@@ -271,9 +195,10 @@ export function parkCues(prev: number, ms: number): ParkCue[] {
 export const parkFlash = (flash: number | undefined, calm: boolean) =>
   calm ? 0 : Math.max(0, Math.min(1, flash ?? 0));
 /**
- * Parkta dokunuş/Enter: yalnız beklerken ve kalkandan sonra (400 ms; #boot'u geçiren dokunuş sızmasın) okutur.
- * Okutmadan sonra her girdi yok sayılır (çift tetik yok); sahne kendisi karakter seçimine geçer.
+ * Parkta dokunuş / tıklama / Enter / Space: sekans oynarken (`play`) ilk `PARK.skipAfterMs`'den sonra atlar
+ * (Personel Dosyası'na geçiş); önce ve çıkarken (`leave`) yok sayılır: tek tetik, çift geçiş yok. `realMs`: sahne
+ * başından gerçek süre.
  */
-export function parkTap(ms: number, st: string): 'scan' | 'ignore' {
-  return st === 'wait' && ms >= OPEN.shieldMs ? 'scan' : 'ignore';
+export function parkSkip(realMs: number, st: string): boolean {
+  return st === 'play' && realMs >= PARK.skipAfterMs;
 }

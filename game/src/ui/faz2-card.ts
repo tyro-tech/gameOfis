@@ -3,6 +3,7 @@
  * Saf (Vitest): sahne bilmez. Metin yalnız sayı + kalıp sözcük (sistem dili; espri değil); işaret her zaman yazılı
  * (`+` / `−` U+2212, ×) ki renk körlüğünde de ayrışsın. UIScene `cardFace` çizer.
  */
+import { mulText } from '../systems/num-fmt';
 import { FAZ2, TRADE, WD, type Branch, type TagId, type TradeAxis } from '../data';
 import { TAGS, tagsOf } from '../systems/tags';
 import { tradeParts } from '../systems/faz2';
@@ -26,7 +27,7 @@ const AXIS: Record<TradeAxis, string> = {
 /** 0,15 → "%15" (tam sayı), işaretli: "+%15" / "−%8" */
 const pct = (v: number) => `${v < 0 ? '−' : '+'}%${Math.round(Math.abs(v) * 100)}`;
 /** 2.6 → "×2,6" */
-const mul = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString('tr-TR')}`;
+const mul = mulText;
 const num = (v: number) => (Math.round(v * 10) / 10).toLocaleString('tr-TR');
 
 /**

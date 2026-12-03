@@ -37,6 +37,8 @@ import { faz3On } from '../systems/faz3';
 import { deptHolders, tatliChip } from '../ui/faz2-card';
 import { iconImage } from '../ui/icons';
 import { RichText } from '../ui/rich-text';
+import { mulText } from '../systems/num-fmt';
+import { BUBBLE_FS, PLATE_FS, bossPlate, bubbleBox, worldFont } from '../ui/world-text';
 import { hasMarkup } from '../systems/markup';
 import { introHoldMs } from '../systems/speech';
 import { frame, vignetteTexture } from '../ui/frames';
@@ -142,6 +144,8 @@ const HUD_H = 96;
  * yeşil 5,0 · sarı 6,5 · kâğıt 7,4:1 (≥ 4,5:1). Ara sahne (koyu zemin, açık yazı) kendi varsayılanında.
  */
 const BUBBLE_FADE_A = 0.75;
+/** Bedo'nun "ÖĞRENDİ" etiketi son bağışık vuruştan bu kadar sn görünür (FB5) */
+const LEARN_TAG_S = 0.6;
 /** Bildirim bandının ekranda kalma süresi (ms): normal / fazla mesai (UX 2026-12-02 P2-3: 2 sn). */
 const BANNER_MS = 3400,
   BANNER_OT_MS = 2000;
@@ -201,8 +205,16 @@ export class UIScene extends Phaser.Scene {
   private bossG!: Phaser.GameObjects.Graphics;
   private bossUi = new Map<
     Enemy,
-    { name: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image; dist: Phaser.GameObjects.Text }
+    {
+      name: Phaser.GameObjects.Text;
+      /** durum etiketi ("ÖĞRENDİ"), adın yanında küçük */
+      tag: Phaser.GameObjects.Text;
+      icon: Phaser.GameObjects.Image;
+      dist: Phaser.GameObjects.Text;
+    }
   >();
+  /** bu karede ekranda görünen boss plakaları (balon yerleşimi engel sayar; FB5) */
+  private plates = new Map<Enemy, { x: number; y: number; w: number; h: number }>();
   private intro?: Phaser.GameObjects.Container;
   private pauseBox?: Phaser.GameObjects.Container;
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
@@ -275,6 +287,7 @@ export class UIScene extends Phaser.Scene {
     // önceki oturumun yok edilmiş nesnelerine dokunmamak için tüm referansları sıfırla.
     // (Eğitim → prolog → mesai geçişinde eski balon yazısına setText → hata → Phaser döngüsü durup oyun donuyordu.)
     this.bossUi = new Map();
+    this.plates = new Map();
     this.bubbleTexts = [];
     this.richOf = new Map();
     this.floatOf = new Map();
@@ -1303,8 +1316,9 @@ export class UIScene extends Phaser.Scene {
     // balonlar/boss okları kameranın BU karedeki konumuyla çizilsin: worldView normalde render'da güncellenir, burada
     // bir kare eski kalıyordu ve balon yürürken kahramana göre titriyordu (Cenk 2026-12-01). lerp 1: ikinci çağrı aynı sonuç.
     this.g.cameras.main.preRender();
-    this.drawOverlay();
+    // önce boss plakaları: balonlar plakayı ve boss'u engel sayar (FB5)
     this.drawBossUi();
+    this.drawOverlay();
     this.updateHud();
     this.otUpd?.();
     this.holdBanner();
@@ -1794,24 +1808,42 @@ export class UIScene extends Phaser.Scene {
       wv = cam.worldView,
       z = cam.zoom / uiK(),
       { width: W } = view(this),
-      o = this.ovG;
+      o = this.ovG,
+      // FB5: balon dünyayla ölçeklenir (telefon referansı), okunurluk tabanı 12 CSS px (ui/world-text.ts)
+      fpx = worldFont(parseFloat(Access.fs(BUBBLE_FS)), z, layout.current.s, uiK()),
+      fs = `${fpx}px`,
+      B = bubbleBox(fpx);
     o.clear();
     let bi = 0;
     // FB4: balonlar üst üste binmez (kalabalıkta iki laf iç içe okunmuyordu): önce kahraman/boss/NPC yerini alır,
-    // çakışan balon üstüne kayar (kuyruksuz); düşman balonu HUD'a dayanırsa gösterilmez
-    const placed: { x: number; y: number; w: number; h: number }[] = [],
-      order = [
-        ...g.bubbles.filter((b) => b.style !== 'enemy'),
-        ...g.bubbles.filter((b) => b.style === 'enemy'),
-      ];
+    // çakışan balon üstüne kayar (kuyruksuz); düşman balonu HUD'a dayanırsa gösterilmez. FB5: kahraman ve boss
+    // sprite'ı ile boss plakası da engel: balon onları örtmez, üstlerine kayar
+    // engelin sahibi (`own`): konuşanın kendi sprite'ı/plakası onun balonunu itmez
+    type Box = { x: number; y: number; w: number; h: number; own?: object };
+    const wr = (b: Phaser.Geom.Rectangle, own: object): Box => ({
+      x: (b.x - wv.x) * z,
+      y: (b.y - wv.y) * z,
+      w: b.width * z,
+      h: b.height * z,
+      own,
+    });
+    const placed: Box[] = [];
+    for (const [e, r] of this.plates) placed.push({ ...r, own: e });
+    if (this.g.ps?.active) placed.push(wr(this.g.ps.getBounds(), this.g.p));
+    for (const e of this.plates.keys()) if (e.spr?.active) placed.push(wr(e.spr.getBounds(), e));
+    const order = [
+      ...g.bubbles.filter((b) => b.style !== 'enemy'),
+      ...g.bubbles.filter((b) => b.style === 'enemy'),
+    ];
     for (const b of order) {
       const t =
         this.bubbleTexts[bi] ??
         (this.bubbleTexts[bi] = this.add
-          .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: Access.fs(13), fontStyle: '600' })
+          .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: fs, fontStyle: '600' })
           .setOrigin(0.5)
           .setDepth(-1));
       bi++;
+      if (t.style.fontSize !== fs) t.setFontSize(fs);
       const ink = b.style === 'hero' ? '#0e2a1d' : b.style === 'boss' ? '#120e1c' : '#1b1724',
         bg =
           b.style === 'hero'
@@ -1822,8 +1854,10 @@ export class UIScene extends Phaser.Scene {
                 ? parseInt((b.color ?? '#ff5d73').slice(1), 16)
                 : 0xf7f4ea;
       // sprite'lar tam dünya pikselinde çizilir (GameScene.render Math.round); balon da aynı yuvarlamayla
-      const x = Math.round((Math.round(b.e.x) - wv.x) * z),
-        yHead = Math.round((Math.round(b.e.y) - b.top - wv.y) * z) - 8;
+      // boss balonu plakasının üstünde (FB5: eskiden plakayla kafanın arasına biniyordu)
+      const plate = b.style === 'boss' ? this.plates.get(b.e as Enemy) : undefined,
+        x = Math.round((Math.round(b.e.x) - wv.x) * z),
+        yHead = plate ? plate.y - B.gap : Math.round((Math.round(b.e.y) - b.top - wv.y) * z) - B.gap;
       // HUD'un altında kalan düşman lafını gösterme (üst üste binip saati/HUD'u kapatıyordu);
       // kahraman, boss ve Murat Bey her zaman görünür, HUD'un hemen altına iner
       // vurgulu satır ({red}/{shake}/{fade}, sonda "—"): düz yazı gizli, parça parça RichText
@@ -1833,7 +1867,7 @@ export class UIScene extends Phaser.Scene {
           this,
           0,
           0,
-          { fontFamily: FONT_BODY, fontSize: Access.fs(13), fontStyle: '600', color: ink },
+          { fontFamily: FONT_BODY, fontSize: fs, fontStyle: '600', color: ink },
           Infinity,
           // açık balonda kontrast ≥ 4,5:1 (UX denetimi 2026-12-01 #2: yeşil balonda #c0182f 3,7:1 idi)
           b.style === 'boss' ? '#5a0010' : '#a50f26',
@@ -1854,17 +1888,34 @@ export class UIScene extends Phaser.Scene {
         if (t.text !== b.text) t.setText(b.text);
         color(t, ink).setVisible(true);
       }
-      const w = Math.round((rich ? rich.width : t.width) + 14),
-        h = 20,
-        bx = Math.max(4, Math.min(W - w - 4, x - w / 2)),
-        a = Math.min(1, b.t * 3);
-      let by = Math.max(this.hudBottom, yHead - h);
+      const w = Math.round((rich ? rich.width : t.width) + 2 * B.padX),
+        h = B.h,
+        a = Math.min(1, b.t * 3),
+        hit = (X: number, Y: number) =>
+          placed.find(
+            (q) =>
+              q.own !== b.e && X < q.x + q.w + 4 && q.x < X + w + 4 && Y < q.y + q.h + 2 && q.y < Y + h + 2,
+          );
+      let bx = Math.max(4, Math.min(W - w - 4, x - w / 2)),
+        by = Math.max(this.hudBottom, yHead - h);
       for (let k = 0; k < 6; k++) {
-        const r = placed.find(
-          (q) => bx < q.x + q.w + 4 && q.x < bx + w + 4 && by < q.y + q.h + 2 && q.y < by + h + 2,
-        );
+        const r = hit(bx, by);
         if (!r) break;
+        // FB5: önce yana kay (kuyruk konuşanın üstünde kalacak kadar), olmazsa engelin üstüne
+        const side = [r.x - w - 4, r.x + r.w + 4].find(
+          (X) => X >= 4 && X <= W - w - 4 && X + B.r <= x && x <= X + w - B.r && !hit(X, by),
+        );
+        if (side !== undefined) {
+          bx = Math.round(side);
+          break;
+        }
         by = r.y - h - 3;
+      }
+      // FB5: düşman lafı konuşandan çok uzağa kaydıysa (kalabalık, boss yanında) gösterilmez: sahipsiz balon karışık
+      if (b.style === 'enemy' && yHead - h - by > 3 * h) {
+        t.setVisible(false);
+        rich?.setVisible(false);
+        continue;
       }
       if (by < this.hudBottom) {
         if (b.style === 'enemy') {
@@ -1875,12 +1926,13 @@ export class UIScene extends Phaser.Scene {
         by = Math.max(this.hudBottom, yHead - h);
       }
       placed.push({ x: bx, y: by, w, h });
-      o.fillStyle(bg, a).fillRoundedRect(bx, by, w, h, 8);
-      const tx = Math.max(bx + 8, Math.min(bx + w - 8, x));
-      if (by === yHead - h) o.fillTriangle(tx - 5, by + h - 1, tx, by + h + 6, tx + 5, by + h - 1);
+      o.fillStyle(bg, a).fillRoundedRect(bx, by, w, h, B.r);
+      const tx = Math.max(bx + B.r, Math.min(bx + w - B.r, x));
+      if (by === yHead - h)
+        o.fillTriangle(tx - B.tailW, by + h - 1, tx, by + h + B.tailH, tx + B.tailW, by + h - 1);
       if (rich) {
         rich
-          .setPosition(Math.round(bx + 7), Math.round(by + h / 2 + 1 - rich.height / 2))
+          .setPosition(Math.round(bx + B.padX), Math.round(by + h / 2 + 1 - rich.height / 2))
           .setAlpha(a)
           .setVisible(true)
           .tick(this.game.loop.delta / 1000);
@@ -1966,6 +2018,11 @@ export class UIScene extends Phaser.Scene {
       mL = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'L' ? E.l + hd.ulti.hit + 24 : mS,
       mR = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'R' ? E.r + hd.ulti.hit + 24 : mS;
     g.clear();
+    this.plates.clear();
+    // FB5: ad plakası dünyayla ölçeklenir (telefon referansı, taban 12 CSS px; ui/world-text.ts)
+    const fpx = worldFont(PLATE_FS, z, layout.current.s, uiK()),
+      fs = `${fpx}px`,
+      sw = Math.max(2, Math.round(fpx * 0.22));
     const alive = new Set<Enemy>();
     for (const e of this.g.bosses) {
       if (e.dead || e.seg) continue;
@@ -1980,13 +2037,25 @@ export class UIScene extends Phaser.Scene {
             // Faz E: öfkeli boss adının yanında öfke işareti
             .text(0, 0, (e.name ?? '') + (e.rageOn ? ` · ${CH.v2?.icon.angry ?? ''}` : ''), {
               fontFamily: FONT_BODY,
-              fontSize: '13px',
+              fontSize: fs,
               fontStyle: '800',
               color: bc,
               stroke: '#0a0812',
-              strokeThickness: 3,
+              strokeThickness: sw,
             })
-            .setOrigin(0.5, 1)
+            .setOrigin(0, 0)
+            .setDepth(6),
+          // Bedo bağışık silahla vurulunca (GameScene.hit `immHit`): eskiden boss'un üstünde büyük uçan yazı
+          tag: this.add
+            .text(0, 0, 'ÖĞRENDİ', {
+              fontFamily: FONT_BODY,
+              fontSize: fs,
+              fontStyle: '800',
+              color: '#4fd3ff',
+              stroke: '#0a0812',
+              strokeThickness: sw,
+            })
+            .setOrigin(0, 0)
             .setDepth(6),
           icon: this.add.image(0, 0, 'sp', `${ED[e.type].spr}_0`).setDepth(6),
           dist: this.add
@@ -2005,18 +2074,34 @@ export class UIScene extends Phaser.Scene {
       const sx = (e.x - wv.x) * z,
         sy = (e.y - 14 * sc - wv.y) * z;
       const on = sx > mL && sx < W - mR && sy > mT * 0.6 && sy < H - mB * 0.6;
+      const learnOn = on && e.immHit != null && this.g.rt - e.immHit < LEARN_TAG_S;
       ui.name.setVisible(on);
+      ui.tag.setVisible(learnOn);
       ui.icon.setVisible(!on);
       ui.dist.setVisible(!on);
       if (on) {
-        // ad plakası HUD'un (fazla mesaide iş yükü çubuğunun) altında kalır: boss üste yaklaşınca çubuğa biniyordu
-        // (UX 2026-12-02 P2-5); plaka kutusu y − 16'dan başlar
-        const w = 70,
-          y = Math.max((e.y - 46 * sc - wv.y) * z, this.hudBottom + (this.g.ot ? OT_BAR_H : 0) + 4 + 16);
-        g.fillStyle(0x0a0812, 0.75).fillRoundedRect(sx - w / 2 - 4, y - 16, w + 8, 24, 6);
-        ui.name.setPosition(sx, y - 2);
-        g.fillStyle(0xffffff, 0.15).fillRect(sx - w / 2, y - 1, w, 4);
-        g.fillStyle(bcN, 1).fillRect(sx - w / 2, y - 1, w * Math.max(0, e.hp / e.maxhp), 4);
+        for (const t of [ui.name, ui.tag])
+          if (t.style.fontSize !== fs) t.setFontSize(fs).setStroke('#0a0812', sw);
+        // FB5: plaka sprite'ın ÜSTÜNDE (kutunun altı kafanın 2 px üstü), çubuk sprite genişliğiyle orantılı. HUD'un
+        // (fazla mesaide iş yükü çubuğunun) altında kalır: boss üste yaklaşınca çubuğa biniyordu (UX 2026-12-02 P2-5)
+        const spr = e.spr?.active ? e.spr : null,
+          top = spr ? spr.y - spr.displayHeight * spr.originY : e.y - 34 * sc,
+          P = bossPlate({
+            cx: sx,
+            top: (top - wv.y) * z,
+            sprW: (spr ? spr.displayWidth : 40 * sc) * z,
+            nameW: ui.name.width,
+            nameH: ui.name.height,
+            tagW: learnOn ? ui.tag.width : 0,
+            f: fpx,
+            minY: this.hudBottom + (this.g.ot ? OT_BAR_H : 0) + 4,
+          });
+        g.fillStyle(0x0a0812, 0.75).fillRoundedRect(P.x, P.y, P.w, P.h, P.r);
+        ui.name.setPosition(P.nameX, P.nameY);
+        ui.tag.setPosition(P.tagX, P.nameY);
+        g.fillStyle(0xffffff, 0.15).fillRect(P.barX, P.barY, P.barW, P.barH);
+        g.fillStyle(bcN, 1).fillRect(P.barX, P.barY, P.barW * Math.max(0, e.hp / e.maxhp), P.barH);
+        this.plates.set(e, { x: P.x, y: P.y, w: P.w, h: P.h });
       } else {
         const cx = W / 2,
           cy = H / 2,
@@ -2047,6 +2132,7 @@ export class UIScene extends Phaser.Scene {
     for (const [e, ui] of this.bossUi)
       if (!alive.has(e)) {
         ui.name.destroy();
+        ui.tag.destroy();
         ui.icon.destroy();
         ui.dist.destroy();
         this.bossUi.delete(e);
@@ -3994,7 +4080,7 @@ export class UIScene extends Phaser.Scene {
     y += 22;
     if (r.pay.why.length)
       put(
-        this.add.text(left, 0, `${r.pay.why.join(' · ')} (×${r.pay.mult})`, {
+        this.add.text(left, 0, `${r.pay.why.join(' · ')} (${mulText(r.pay.mult)})`, {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: 'italic',

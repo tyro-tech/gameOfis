@@ -73,7 +73,7 @@ export class BootScene extends Phaser.Scene {
           const boot = document.getElementById('boot');
           boot?.classList.add('out');
           setTimeout(() => boot?.remove(), 250);
-          // açılış: kapak (park, kartı okut, fırtına) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
+          // açılış: kapak (park, fırtına, yıldırım makineye, koşu) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
           this.scene.start(test && !cover ? 'Title' : 'Cover');
         });
     };

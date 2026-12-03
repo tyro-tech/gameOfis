@@ -372,7 +372,7 @@ export interface Opening {
   lockedBtn: string;
   /** vitrin (kapak, maske düşmeden): broşür satırları, sırayla */
   brochure: string[];
-  /** kart okutulunca maske düşer: biri (ilk açılışta [0]) */
+  /** park sekansında ilk şimşekte maske düşer: biri (ilk açılışta [0]) */
   maskDrop: string[];
   /** yaka kartı (sistem metni) */
   badge: { top: string; time: string; name: string; title: string };

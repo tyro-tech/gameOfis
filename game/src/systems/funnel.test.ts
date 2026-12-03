@@ -7,7 +7,7 @@ const mem = (init?: string): KV & { m: Map<string, string> } => {
 };
 
 describe('açılış hunisi (of_funnel)', () => {
-  it('bir açılış: işaretler bir kez, denemeler, okutma biçimi; kayda yazılır', () => {
+  it('bir açılış: işaretler bir kez; kayda yazılır', () => {
     let now = 0;
     const st = mem(),
       f = createFunnel(st, () => now);
@@ -16,11 +16,8 @@ describe('açılış hunisi (of_funnel)', () => {
     f.mark('cover');
     now = 2100;
     f.mark('touch');
-    f.attempt();
     now = 2600;
     f.mark('touch'); // ikinci dokunuş yok sayılır
-    f.scanned('drag');
-    f.scanned('auto'); // ikinci okutma yok sayılır
     now = 5200;
     f.mark('title');
     now = 9000;
@@ -28,21 +25,21 @@ describe('açılış hunisi (of_funnel)', () => {
     expect(f.run).toMatchObject({
       cover: 1500,
       touch: 2100,
-      scan: 2600,
-      tries: 2,
-      mode: 'drag',
       title: 5200,
       game: 9000,
     });
     const saved = JSON.parse(st.m.get(FUNNEL_KEY)!);
     expect(saved.opens).toBe(1);
     expect(saved.runs[0].game).toBe(9000);
+    expect(f.run.skip).toBeUndefined();
   });
-  it('atlama ve kendiliğinden okutma deneme saymaz; atla bayrağı', () => {
-    const f = createFunnel(mem(), () => 1);
+  it('atlama bayrağı (FO5: park sekansı dokunuşla atlandı)', () => {
+    const st = mem(),
+      f = createFunnel(st, () => 1);
     f.begin();
-    f.scanned('skip');
-    expect(f.run).toMatchObject({ tries: 0, skip: true, mode: 'skip' });
+    f.skipped();
+    expect(f.run.skip).toBe(true);
+    expect(JSON.parse(st.m.get(FUNNEL_KEY)!).runs[0].skip).toBe(true);
   });
   it('özet: ilk tam açılış ve son kısa açılışın oyuna varışı; en çok 10 koşu; bozuk kayıt sıfırdan', () => {
     let now = 0;

@@ -323,6 +323,8 @@ export interface Enemy {
   rushed?: boolean;
   /** kahramana yakınlık lafı zarı atıldı mı */
   nearSaid?: boolean;
+  /** Bedo: bağışık silahla son vuruş (rt); UIScene plakada küçük "ÖĞRENDİ" (FB5) */
+  immHit?: number;
   /**
    * Faz E seçim etkileri (systems/choices-fx.ts bossKick): öfkeli (devirince prim, ek zarf) ve öfkeli evreden başlar;
    * öfke eşiği (Bedo, varsayılan yarı can); giriş kalkanı yok; oyuncuya hasar çarpanı; bant hasarı çarpanı (sakin
@@ -1734,7 +1736,7 @@ export class GameScene extends Phaser.Scene {
       const imm = (e.imm ??= {}),
         learn = (e.learn ??= {});
       if ((imm[wid] ?? 0) > 0) {
-        if (this.rng.next() < 0.2) this.floatText(e.x, e.y - 34, 'ÖĞRENDİ', '#4fd3ff');
+        e.immHit = this.rt; // FB5: plakada küçük etiket (eskiden boss'un üstünde büyük uçan yazı, sprite'ı örtüyordu)
         return;
       }
       learn[wid] = (learn[wid] ?? 0) + 1;

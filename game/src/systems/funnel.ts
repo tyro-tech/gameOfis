@@ -1,20 +1,17 @@
 /**
- * Açılış hunisi: yerel ölçüm (`of_funnel`, hiçbir yere gönderilmez). Her uygulama açılışı bir koşu: kapak göründü,
- * ilk dokunuş, kart okutuldu (ms + deneme + nasıl), atlandı mı, kısa açılış mı, Personel Dosyası, oyun başladı.
+ * Açılış hunisi: yerel ölçüm (`of_funnel`, hiçbir yere gönderilmez). Her uygulama açılışı bir koşu: kapak (park
+ * sekansı) göründü, ilk dokunuş, sekans atlandı mı, kısa açılış mı, Personel Dosyası, oyun başladı (kart FO5: kart
+ * okutma adımı yok).
  * Süreler uygulama açılışından (sayfa yüklenişi) beri ms. Son 10 koşu tutulur. Kabul (2026-12-02): ilk açılış →
  * oyun ≤ 30 sn, tekrar ≤ 8 sn (`game/tests/opening.mjs`). `?test`'te `window.__funnel()` özet döner.
  */
-export type ScanMode = 'drag' | 'tap' | 'auto' | 'key' | 'skip';
-export type FunnelMark = 'cover' | 'touch' | 'scan' | 'title' | 'game';
+export type FunnelMark = 'cover' | 'touch' | 'title' | 'game';
 export interface FunnelRun {
   cover?: number;
   touch?: number;
-  scan?: number;
   title?: number;
   game?: number;
-  /** okutma denemesi (erken bırakılan sürüklemeler dahil, okunan son deneme de sayılır) */
-  tries: number;
-  mode?: ScanMode;
+  /** park sekansı dokunuşla atlandı */
   skip?: boolean;
   short?: boolean;
 }
@@ -42,7 +39,7 @@ function parse(s: string | null): FunnelData {
 
 export function createFunnel(store: KV, now: () => number) {
   const data = parse(store.get(FUNNEL_KEY));
-  let run: FunnelRun = { tries: 0 };
+  let run: FunnelRun = {};
   const save = () => {
     try {
       store.set(FUNNEL_KEY, JSON.stringify(data));
@@ -53,7 +50,7 @@ export function createFunnel(store: KV, now: () => number) {
   return {
     /** uygulama açıldı (main.ts, bir kez) */
     begin() {
-      run = { tries: 0 };
+      run = {};
       data.opens++;
       data.runs.unshift(run);
       data.runs.length = Math.min(data.runs.length, FUNNEL_KEEP);
@@ -65,16 +62,10 @@ export function createFunnel(store: KV, now: () => number) {
       run[k] = Math.round(now());
       save();
     },
-    attempt() {
-      run.tries++;
+    /** park sekansı atlandı (dokunuş / tıklama / Enter / Space) */
+    skipped() {
+      run.skip = true;
       save();
-    },
-    scanned(mode: ScanMode) {
-      if (run.scan != null) return;
-      if (mode !== 'skip' && mode !== 'auto') run.tries++;
-      run.mode = mode;
-      if (mode === 'skip') run.skip = true;
-      this.mark('scan');
     },
     short(v: boolean) {
       run.short = v;

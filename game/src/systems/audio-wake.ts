@@ -5,6 +5,12 @@
  * da 'interrupted' kalır; dokunuşsuz `resume()` reddedilir. Bazen durum 'running' görünür ama çıkış ölüdür: bu
  * yüzden görünür olunca ilk dokunuşta bağlam bir kez "tekmelenir" (suspend → resume + sessiz örnek).
  */
+/**
+ * Ses bağlamını uyandıran kullanıcı jestleri (belgeye bağlanır). Tuş da sayılır: PC'de ilk girdi Enter/Space
+ * olabilir; ilk açılış dokunuşsuz geldiği için ses o ilk jestle başlar (Cenk 2026-12-03: "ses ilk dokunuşla başlasın").
+ */
+export const GESTURES = ['pointerdown', 'touchend', 'keydown'] as const;
+
 export type CtxState = AudioContextState | 'interrupted';
 export type WakeAction = 'none' | 'resume' | 'kick';
 
