@@ -94,17 +94,17 @@ function head(p: Pix, skin: Ramp) {
   ]);
   return face;
 }
-/** omuzlar + gövde; `dy` < 0: omuz/yaka yukarı (Pınar'ın kısa yüzü, alt kenar sabit) */
-function torso(p: Pix, ramp: Ramp, dy = 0) {
+/** omuzlar + gövde */
+function torso(p: Pix, ramp: Ramp) {
   const t = p.region(ramp);
   p.poly(t, [
     [4, 72],
-    [6, 60 + dy],
-    [14, 52 + dy],
-    [26, 49 + dy],
-    [38, 49 + dy],
-    [50, 52 + dy],
-    [58, 60 + dy],
+    [6, 60],
+    [14, 52],
+    [26, 49],
+    [38, 49],
+    [50, 52],
+    [58, 60],
     [60, 72],
   ]);
   return t;
@@ -263,21 +263,21 @@ function headphones(p: Pix) {
   // eller serbest: kulaklık takılıyken ele gerek yok (Cenk 2026-12-02); bant kalın
   const band = p.region(PINK);
   p.shape(band, (x, y) => {
-    const d = ((x - 32) / 15.5) ** 2 + ((y - 25) / 17.5) ** 2;
+    const d = ((x - 32) / 16.5) ** 2 + ((y - 25) / 17.5) ** 2; // rev 7: baş kapaktaki gibi geniş (yastıklar 1 px dışarı)
     return d <= 1 && d >= 0.7 && y < 27;
   });
   p.line('#ffd0e2', 22, 11, 27, 9); // bant parıltısı (sol üst)
-  for (const cx of [17, 47]) {
+  for (const cx of [16, 48]) {
     const cup = p.region(PINK);
     p.ellipse(cup, cx, 29, 4, 6);
     const pad = p.region(['#5a2a3e', '#8e3a5a', '#b04a72', '#d26a90'], { flat: true });
-    p.rect(pad, cx + (cx < 32 ? 2 : -3), 25, 1, 9); // yastığın yüze bakan kenarı
+    p.rect(pad, cx + (cx < 32 ? 3 : -4), 25, 1, 9); // yastığın yüze bakan kenarı
   }
   p.dots('#ffd0e2', [
-    [15, 25],
-    [15, 26],
-    [45, 25],
-    [45, 26],
+    [14, 25],
+    [14, 26],
+    [46, 25],
+    [46, 26],
   ]); // yastık parıltısı
 }
 /** Telefona bakıyor: göğüs hizasında, ekran ona dönük; ekran ışığı çeneye vurur. */
@@ -482,7 +482,19 @@ function pinar(o: PinarOpt = {}) {
   p.rect(back, 16, 26, 6, 22);
   p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
   // oversize açık mavi çizgili gömlek, önü açık; altında beyaz tişört (uygulama ikonuyla aynı kıyafet, T27)
-  const shirt = torso(p, SHIRT_B, -2);
+  // gövde kapağa göre dar (rev 7, Cenk: "gövdeyi daraltsın"): omuz 2 px yukarıda (kısa yüz), her yandan 3 px içeride;
+  // alt kenar genişliği 50 px ≈ 1,3 × kulaklık genişliği (kapakta 1,3)
+  const shirt = p.region(SHIRT_B);
+  p.poly(shirt, [
+    [7, 72],
+    [9, 58],
+    [16, 50],
+    [26, 47],
+    [38, 47],
+    [48, 50],
+    [55, 58],
+    [57, 72],
+  ]);
   p.stripes(shirt, SHIRT_B, 3, 1);
   const tee = p.region(TOP);
   p.poly(tee, [
@@ -506,7 +518,7 @@ function pinar(o: PinarOpt = {}) {
   else phoneAtEar(p);
   // ice latte (Cenk 2026-12-03, rev 6: "oran orantı"): oranlar kapaktan ölçüldü (icon-1024, baş = kulaklık bandı
   // tepesi–çene, H ≈ 35 px): kapak tepesi y 47 (1,15H), bardak 47–65 (0,53H), kapak 15 px (0,43H), gövde 13 px,
-  // el x 4–12, başparmak y 51, dört parmak 1 px kalın + 1 px ara (y 53–60), parmak boyu ≈ 6 px. Kavrayış: el soldan sarar, parmaklar
+  // el x 6–13, üç parmak 2 px ten şeridi (y 54–59), parmak boyu ≈ 4 px. Kavrayış: el soldan sarar, parmaklar
   // önde, başparmak üstte, uçta pembe oje. İçerken (sip) bardak ağız hizasına kalkar, pipet dudağa uzanır;
   // kahve seviyesi (level) üstten azalır.
   const dx = o.sip ? 8 : 0,
@@ -555,26 +567,29 @@ function pinar(o: PinarOpt = {}) {
   for (let x = 6; x < 19; x++) p.dot(x + dx, 49 + dy, '#b5c6d6'); // kapak alt gölgesi
   // bilek + kol: elin altından aşağı, ince
   const sleeve = p.region(SHIRT_B);
-  p.poly(sleeve, [P(4, 63), P(9, 63), P(10, 72 - dy), P(4, 72 - dy)]);
-  // el: avuç bardağın solunda, parmaklar önde (ton elle; bölge yumuşak, bardakla sınırda koyulaşmaz)
+  p.poly(sleeve, [P(5, 62), P(9, 62), P(10, 72 - dy), P(5, 72 - dy)]);
+  // el (rev 8, Cenk: "kapaktaki gibi narin eller"): kapaktaki el bandı y 54–60 (0,17H). Dar avuç solda, başparmak
+  // avucun yanında; önde görünen üç parmak 2 px'lik ten şeridi (üst sıra açık, alt sıra bir ton koyu: ayrım bu),
+  // uçlar yuvarlak (alt sıra 1 px kısa), uçta 1 px pembe oje. Siyah çizgi yalnız elin dış kenarında.
   const hand = p.region(SKIN_P, { flat: true, soft: true });
-  const tips = [11, 12, 12, 11]; // parmak uçları (x), üstten alta: hafif kavis
-  p.poly(hand, [P(5, 51), P(7, 50), P(8, 52), P(8, 61), P(9, 63), P(5, 63), P(4, 59), P(4, 53)]); // avuç + bilek
-  tips.forEach((tx, i) => p.rect(hand, 7 + dx, 53 + i * 2 + dy, tx - 6, 1));
-  p.rect(hand, 6 + dx, 51 + dy, 4, 1); // başparmak: üstte
-  for (let y = 53; y < 63; y++) p.dot(4 + dx, y + dy, SKIN_P[3]); // elin sol kenarı ışıkta
-  for (let y = 52; y < 63; y++) p.dot(7 + dx, y + dy, SKIN_P[1]); // avuç-parmak eklem gölgesi
-  const SEP = '#5a2f22';
-  p.line(SEP, 7 + dx, 52 + dy, 10 + dx, 52 + dy); // başparmak ile işaret parmağı arası
+  const tips = [12, 13, 12]; // parmak uçları (x), üstten alta: hafif kavis
+  p.rect(hand, 6 + dx, 54 + dy, 2, 6); // avuç: dar, parmak bandı kadar (y 54–59)
+  p.rect(hand, 6 + dx, 60 + dy, 2, 2); // kısa ince bilek
+  tips.forEach((tx, i) => p.rect(hand, 8 + dx, 54 + i * 2 + dy, tx - 7, 2));
+  for (let y = 54; y < 60; y++) p.dot(6 + dx, y + dy, SKIN_P[3]).dot(7 + dx, y + dy, SKIN_P[2]); // avuç: sol ışık, eklem gölgesi
+  p.dot(7 + dx, 55 + dy, SKIN_P[1]); // başparmak: bandın üst kenarında, avucun yanında
+  p.dot(6 + dx, 60 + dy, SKIN_P[2])
+    .dot(7 + dx, 60 + dy, SKIN_P[1])
+    .dot(6 + dx, 61 + dy, SKIN_P[1])
+    .dot(7 + dx, 61 + dy, SKIN_P[1]);
   tips.forEach((tx, i) => {
-    const y = 53 + i * 2 + dy,
+    const y = 54 + i * 2 + dy,
       x = tx + dx;
-    p.line(SKIN_P[2], 8 + dx, y, x - 1, y);
-    p.dot(8 + dx, y, SKIN_P[3]); // boğum ışığı
-    p.dot(x, y, NAIL).dot(x + 1, y, INK); // pembe oje + uç çizgisi
-    p.line(i === 3 ? INK : SEP, 7 + dx, y + 1, x, y + 1); // parmak arası (en altta dış çizgi)
+    p.line(SKIN_P[3], 8 + dx, y, x - 1, y).line(SKIN_P[1], 8 + dx, y + 1, x - 1, y + 1);
+    p.dot(x, y, NAIL).dot(x + 1, y, INK); // oje + uç çizgisi
+    p.dot(x, y + 1, INK); // yuvarlak uç: alt sıra 1 px kısa
   });
-  p.dot(10 + dx, 51 + dy, NAIL).dot(11 + dx, 51 + dy, INK);
+  p.line(INK, 8 + dx, 60 + dy, 11 + dx, 60 + dy).line(INK, 6 + dx, 53 + dy, 12 + dx, 53 + dy); // elin alt ve üst dış kenarı
   return { pix: p, glint };
 }
 
