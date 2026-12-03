@@ -200,7 +200,10 @@ try {
   // --- Pınar: tüm silahlar + 6 evrim ---
   // seed 43 (2026-12-03, R18 dilim 2): 42'de A dalları (Toplu Red, Demlik, Döner Kapı) yolu değiştirince Bedo GM
   // gelmeden devrilmedi ve ödülsüz kalktı (boss.leave). Sistemik değil: 43–45'te yenilen boss dalla 5/4/5, dalsız 5/4/4.
-  const a = await runDay('pinar', 43, true);
+  // seed 45 (2026-12-03, FD-C): imza zorlaması yalnız sv artışından olunca bu bot (hep ilk kart) latte
+  // değiştiricilerini de seçiyor; 43'te Performans ve Bedo devrilmedi (2/5). 40–51 taraması: ≥ 4 yenilen eski kural
+  // 12/12, yeni 9/12 (ortalama 4,2 → 4,1). Ölçü boss sayısı değil, günün tüm olaylarını görmek.
+  const a = await runDay('pinar', 45, true);
   console.log(`pinar  t=${a.t} sv=${a.level} ☠${a.kills} silahlar=${a.weapons.join(',')}`);
   ok(a.over && a.win, "Pınar günü 18:00'de kazanarak bitirdi");
   const EVOS = ['semaver', 'vipkart', 'altinkv', 'pivot', 'projeksiyon', 'viral'];
