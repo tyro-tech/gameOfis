@@ -1,0 +1,272 @@
+import { describe, expect, it } from 'vitest';
+import {
+  TOUCH_MIN,
+  computeLayout,
+  layoutDiffers,
+  overlaps,
+  pickProfile,
+  pickScale,
+  worldZoom,
+  type InputMode,
+  type Insets,
+  type Layout,
+  type Rect,
+} from './layout';
+
+const NO: Insets = { t: 0, b: 0, l: 0, r: 0 };
+const L = (cssW: number, cssH: number, dpr: number, input: InputMode = 'mouse', safe: Insets = NO) =>
+  computeLayout({ cssW, cssH, dpr, safe, input });
+
+// docs/ux/layout-system.md §2.3 tablosu: cihaz, profil, uiScale, mantıksal, kompakt, dünya zoom, görüş
+const TABLE: [string, number, number, number, InputMode, string, number, number, number, boolean, number][] =
+  [
+    ['1080p', 1920, 1080, 1, 'mouse', 'DESKTOP', 2, 960, 540, false, 3],
+    ['1440p', 2560, 1440, 1, 'mouse', 'DESKTOP', 3, 853, 480, false, 4],
+    ['4K', 3840, 2160, 1, 'mouse', 'DESKTOP', 4, 960, 540, false, 6],
+    ['MacBook', 1440, 900, 2, 'mouse', 'DESKTOP', 1.5, 960, 600, false, 5],
+    ['1366', 1366, 768, 1, 'mouse', 'DESKTOP', 2, 683, 384, true, 2],
+    ['Deck', 1280, 800, 1, 'mouse', 'DESKTOP', 2, 640, 400, true, 2],
+    ['720p', 1280, 720, 1, 'mouse', 'DESKTOP', 2, 640, 360, true, 2],
+    ['1024', 1024, 768, 1, 'mouse', 'DESKTOP', 1, 1024, 768, false, 2],
+    ['ultrawide', 3440, 1440, 1, 'mouse', 'DESKTOP', 3, 1147, 480, false, 4],
+    ['iPad yatay', 1180, 820, 2, 'touch', 'DESKTOP', 1.5, 787, 547, false, 4],
+    ['iPhone 17', 402, 874, 3, 'touch', 'PHONE', 1, 402, 874, false, 4],
+    ['390', 390, 844, 3, 'touch', 'PHONE', 1, 390, 844, false, 4],
+    ['Pro Max', 430, 932, 3, 'touch', 'PHONE', 1, 430, 932, false, 4],
+    ['SE', 375, 667, 2, 'touch', 'PHONE', 1, 375, 667, true, 2],
+    ['Android', 360, 800, 3, 'touch', 'PHONE', 1, 360, 800, false, 4],
+    ['iPad', 820, 1180, 2, 'touch', 'TABLET', 1.5, 547, 787, false, 4],
+    ['iPad mini', 744, 1133, 2, 'touch', 'TABLET', 1.5, 496, 755, false, 4],
+  ];
+
+const inside = (r: Rect, W: number, H: number, e: Insets) =>
+  r.x >= e.l - 1e-6 && r.y >= e.t - 1e-6 && r.x + r.w <= W - e.r + 1e-6 && r.y + r.h <= H - e.b + 1e-6;
+
+describe('düzen: §2.3 tablosu', () => {
+  for (const [name, w, h, dpr, input, profile, s, W, H, compact, zoom] of TABLE)
+    it(`${name} ${w}×${h}@${dpr} → ${profile} s=${s} ${W}×${H} z=${zoom}`, () => {
+      const l = L(w, h, dpr, input);
+      expect(l.profile).toBe(profile);
+      expect(l.s).toBe(s);
+      expect([l.W, l.H]).toEqual([W, H]);
+      expect(l.compact).toBe(compact);
+      expect(l.world.zoom).toBe(zoom);
+      // DPR × uiScale her zaman tam sayı
+      expect(Number.isInteger(l.dpr * l.s)).toBe(true);
+    });
+  it('görüş: PC ≈ 640×360, telefon iPhone 17 ≈ 302×656, alan ±%30', () => {
+    const pc = L(1920, 1080, 1).world;
+    expect([pc.viewW, pc.viewH]).toEqual([640, 360]);
+    const ph = L(402, 874, 3, 'touch').world;
+    expect(Math.round(ph.viewW)).toBe(302);
+    expect(Math.round(ph.viewH)).toBe(656);
+    for (const [, w, h, dpr, input] of TABLE) {
+      const v = L(w, h, dpr, input).world;
+      const a = v.viewW * v.viewH;
+      expect(a).toBeGreaterThan(140_000);
+      expect(a).toBeLessThan(320_000);
+    }
+  });
+  it('tablo dışı DPR (Windows %125): yine tam sayı cihaz pikseli', () => {
+    const l = L(1536, 864, 1.25);
+    expect(Number.isInteger(l.dpr * l.s)).toBe(true);
+    expect(l.s).toBeCloseTo(1.6);
+    expect([l.W, l.H]).toEqual([960, 540]);
+  });
+});
+
+describe('düzen: histerezis', () => {
+  it('eşik çevresinde ±8 px dalgalanmada profil değişmez', () => {
+    // telefon ↔ masaüstü eşiği: kısa kenar 600
+    let p = pickProfile(1000, 610);
+    expect(p).toBe('DESKTOP');
+    for (const h of [602, 594, 598, 606, 592]) {
+      p = pickProfile(1000, h, p);
+      expect(p).toBe('DESKTOP');
+    }
+    // 32 px'ten fazla düşünce değişir
+    expect(pickProfile(1000, 560, 'DESKTOP')).toBe('PHONE');
+    // ve geri dönmek için 32 px aşmak gerekir
+    expect(pickProfile(1000, 620, 'PHONE')).toBe('PHONE');
+    expect(pickProfile(1000, 640, 'PHONE')).toBe('DESKTOP');
+  });
+  it('tablet ↔ masaüstü (genişlik 1100) eşiğinde de bant var', () => {
+    expect(pickProfile(1104, 1300, 'TABLET')).toBe('TABLET');
+    expect(pickProfile(1096, 1300, 'DESKTOP')).toBe('DESKTOP');
+    expect(pickProfile(1096, 1300)).toBe('TABLET');
+  });
+  it('dünya zoom histerezisi: alan %15 içindeyse mevcut z kalır', () => {
+    expect(worldZoom(1920, 1080, false)).toBe(3);
+    // 1600×1000: z 3 → 533×333 (178k), z 2 → 800×500 (400k); 3 seçilir
+    expect(worldZoom(1600, 1000, false)).toBe(3);
+    // geçersiz önceki (yükseklik < 320) korunmaz
+    expect(worldZoom(1280, 720, false, 3)).toBe(2);
+    // aday 4 iken önceki 5'in alanı %15'ten uzak: değişir
+    expect(worldZoom(1206, 2622, true, 5)).toBe(4);
+  });
+  it('pickScale: telefon hep 1, tablet ≥ 480×720 mantıksal', () => {
+    expect(pickScale('PHONE', 430, 932, 3)).toBe(1);
+    expect(pickScale('TABLET', 820, 1180, 2)).toBe(1.5);
+    expect(pickScale('DESKTOP', 600, 400, 1)).toBe(1); // alt sınırın altında: s=1
+  });
+});
+
+const ALL = (l: Layout): [string, Rect][] => {
+  const h = l.hud,
+    u = h.ulti,
+    out: [string, Rect][] = [
+      ['A', h.identity],
+      ['B', h.clock],
+      ['C1', h.ticket],
+      ['C2', h.pause],
+      ['D', { x: u.cx - u.d / 2, y: u.cy - u.d / 2, w: u.d, h: u.d }], // görsel halka; dokunma alanı kenar payına taşabilir
+      ['E', h.toast],
+      ['F', h.chips],
+      ['G', h.hint],
+    ];
+  if (h.keys) out.push(['H', h.keys]);
+  return out;
+};
+
+describe('düzen: HUD bölgeleri', () => {
+  for (const [name, w, h, dpr, input] of TABLE) {
+    const l = L(w, h, dpr, input);
+    if (l.profile !== 'DESKTOP') continue;
+    it(`${name}: bölgeler edge içinde ve kesişmiyor`, () => {
+      const rs = ALL(l);
+      for (const [k, r] of rs) expect(inside(r, l.W, l.H, l.edge), `${k} ${JSON.stringify(r)}`).toBe(true);
+      for (let a = 0; a < rs.length; a++)
+        for (let b = a + 1; b < rs.length; b++)
+          expect(overlaps(rs[a][1], rs[b][1]), `${rs[a][0]} × ${rs[b][0]}`).toBe(false);
+    });
+  }
+  it('masaüstü simetri: sol ve sağ kenar boşluğu eşit (m)', () => {
+    for (const [, w, h, dpr, input] of TABLE) {
+      const l = L(w, h, dpr, input);
+      if (l.profile !== 'DESKTOP') continue;
+      const hd = l.hud;
+      expect(hd.identity.x).toBe(l.edge.l);
+      expect(l.W - (hd.pause.x + hd.pause.w)).toBe(l.edge.r);
+      expect(hd.identity.y).toBe(hd.pause.y);
+      expect(l.edge.l).toBe(l.m);
+    }
+  });
+  it('1366 kompakt: saat ↔ kimlik ve saat ↔ ticket arası ≥ 8', () => {
+    const hd = L(1366, 768, 1).hud;
+    expect(hd.clock.x - (hd.identity.x + hd.identity.w)).toBeGreaterThanOrEqual(8);
+    expect(hd.ticket.x - (hd.clock.x + hd.clock.w)).toBeGreaterThanOrEqual(8);
+  });
+  it('ulti: PC fare sol orta Ø80, iPad yatay sol alt Ø72, telefon sol alt Ø64', () => {
+    const pc = L(1920, 1080, 1).hud.ulti;
+    expect([pc.d, pc.at, pc.cx, pc.cy, pc.key]).toEqual([80, 'middle', 24 + 40, 270, true]);
+    const ip = L(1180, 820, 2, 'touch').hud.ulti;
+    expect([ip.d, ip.at, ip.hit, ip.key]).toEqual([72, 'bottom', 88, false]);
+    const ph = L(402, 874, 3, 'touch', { t: 47, b: 34, l: 0, r: 0 }).hud.ulti;
+    expect([ph.d, ph.at, ph.cx, ph.cy, ph.hit]).toEqual([64, 'bottom', 48, 874 - 34 - 20 - 32, 80]);
+    expect(L(375, 667, 2, 'touch').hud.ulti.hit).toBe(72); // SE
+  });
+  it('dokunmatik profilde her basılabilir ≥ 44×44', () => {
+    for (const [, w, h, dpr, input] of TABLE) {
+      const l = L(w, h, dpr, input);
+      if (l.input !== 'touch') continue;
+      expect(l.hud.pause.w).toBeGreaterThanOrEqual(TOUCH_MIN);
+      expect(l.hud.pause.h).toBeGreaterThanOrEqual(TOUCH_MIN);
+      expect(l.hud.ulti.hit).toBeGreaterThanOrEqual(TOUCH_MIN);
+    }
+  });
+  it('telefon şeridi: güvenli alan üstünden, mola sağ üstte, şerit 112 + çentik', () => {
+    const l = L(402, 874, 3, 'touch', { t: 47, b: 34, l: 0, r: 0 }),
+      hd = l.hud;
+    expect(hd.kind).toBe('strip');
+    expect(hd.strip).toEqual({ h: 47 + 112, hNoUlti: 47 + 96 });
+    expect(hd.pause).toEqual({ x: 402 - 12 - 44, y: 47 + 8, w: 44, h: 44 });
+    expect(hd.keys).toBeNull();
+    expect(l.world.followOffsetY).toBe(-Math.round((47 + 112) / 2));
+    // eylem bölgeleri alt güvenli alanın 16 px üstünde biter
+    expect(hd.ulti.cy + hd.ulti.d / 2).toBeLessThanOrEqual(874 - 34 - 16);
+  });
+  it('tuş ipuçları yalnız fare modunda', () => {
+    expect(L(1920, 1080, 1, 'mouse').hud.keys).not.toBeNull();
+    expect(L(1920, 1080, 1, 'touch').hud.keys).toBeNull();
+  });
+});
+
+describe('düzen: terfi kartları', () => {
+  for (const [name, w, h, dpr, input] of TABLE) {
+    for (const n of [2, 3, 4]) {
+      it(`${name} ${n} kart sığıyor ve alt güvenli alanın üstünde`, () => {
+        const sa = input === 'touch' && h > w ? { t: 47, b: 34, l: 0, r: 0 } : NO;
+        const l = L(w, h, dpr, input, sa),
+          c = l.cards(n);
+        expect(c.cards).toHaveLength(n);
+        for (const r of c.cards) {
+          expect(r.x).toBeGreaterThanOrEqual(0);
+          expect(r.x + r.w).toBeLessThanOrEqual(l.W);
+          expect(r.y + r.h).toBeLessThanOrEqual(l.H - l.safe.b - 16);
+        }
+        expect(c.title.y).toBeGreaterThanOrEqual(0);
+        for (let a = 0; a < n - 1; a++) expect(overlaps(c.cards[a], c.cards[a + 1])).toBe(false);
+        if (l.profile === 'DESKTOP') expect(c.kind).toBe('row');
+        else expect(c.kind).toBe('stack');
+      });
+    }
+  }
+  it('PC 1920: 3 kart 232 geniş, 24 aralık, ortalı, y=152', () => {
+    const c = L(1920, 1080, 1).cards(3);
+    expect(c.cards.map((r) => [r.x, r.y, r.w, r.h])).toEqual([
+      [108, 152, 232, 300],
+      [364, 152, 232, 300],
+      [620, 152, 232, 300],
+    ]);
+    expect(c.keys).not.toBeNull();
+  });
+  it('telefon: kartlar alt %60 içinde (başparmak bölgesi)', () => {
+    const l = L(390, 844, 3, 'touch', { t: 47, b: 34, l: 0, r: 0 }),
+      c = l.cards(3);
+    expect(c.cards[0].y).toBeGreaterThan(l.H * 0.4);
+    expect(c.keys).toBeNull();
+  });
+});
+
+describe('düzen: diğer', () => {
+  it('ultrawide sahne ortalı, en çok H×2,33', () => {
+    const l = L(3440, 1440, 1);
+    expect(l.stage.w).toBe(Math.round(480 * 2.33));
+    expect(l.stage.x).toBe(Math.round((l.W - l.stage.w) / 2));
+    expect(L(1920, 1080, 1).stage).toEqual({ x: 0, y: 0, w: 960, h: 540 });
+  });
+  it('tek kolon: telefonda min(W − 2m, max), masaüstünde ortalı', () => {
+    expect(L(402, 874, 3, 'touch').column(440)).toEqual({ x: 12, y: 0, w: 378, h: 874 });
+    const c = L(1920, 1080, 1).column(480);
+    expect(c).toEqual({ x: 240, y: 0, w: 480, h: 540 });
+  });
+  it('Title: masaüstünde iki sütun (sahne + panel), telefonda tek kolon', () => {
+    const t = L(1920, 1080, 1).title;
+    expect(t.kind).toBe('split');
+    expect([t.stage.x, t.panel.x, t.panel.x + t.panel.w]).toEqual([24, 560, 936]);
+    expect(t.heroK).toBe(3);
+    const k = L(1366, 768, 1).title;
+    expect([k.stage.x, k.panel.x, k.heroK]).toEqual([16, 368, 2]);
+    expect(L(402, 874, 3, 'touch').title.kind).toBe('column');
+  });
+  it('layoutDiffers: aynı ölçü aynı düzen; ölçek/ölçü/girdi değişince farklı', () => {
+    const a = L(1920, 1080, 1);
+    expect(layoutDiffers(a, L(1920, 1080, 1))).toBe(false);
+    expect(layoutDiffers(a, L(1366, 768, 1))).toBe(true);
+    expect(layoutDiffers(a, L(1920, 1080, 1, 'touch'))).toBe(true);
+    expect(layoutDiffers(null, a)).toBe(true);
+  });
+});
+
+describe('düzen: yeniden kurulum', () => {
+  it('telefonda yalnız boyut oynaması sahneyi yeniden kurmaz; masaüstünde kurar', async () => {
+    const { needsRebuild } = await import('./layout');
+    const ph = L(402, 812, 3, 'touch'),
+      ph2 = L(402, 874, 3, 'touch');
+    expect(needsRebuild(ph, ph2)).toBe(false);
+    expect(needsRebuild(L(1920, 1080, 1), L(1366, 768, 1))).toBe(true);
+    expect(needsRebuild(L(1920, 1080, 1), L(1910, 1080, 1))).toBe(true);
+    expect(needsRebuild(L(1920, 1080, 1), L(1920, 1080, 1))).toBe(false);
+    expect(needsRebuild(ph, L(820, 1180, 2, 'touch'))).toBe(true); // telefon → tablet
+  });
+});

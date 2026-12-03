@@ -3,7 +3,7 @@ import { focusable, onBack } from '../ui/keys';
 import { iconImage } from '../ui/icons';
 import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { FAZ3, PD, UPG, UPG_F2, UPG_F3, UPG_ORDER, type PersonaId } from '../data';
 import {
   goalCtxOf,

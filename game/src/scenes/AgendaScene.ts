@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { uiCamera, view } from '../platform/screen';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { DAYRULE, DAYS, type CurseItem, type PersonaId } from '../data';
 import {
   CURSE_FROM_RUNS,

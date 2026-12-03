@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PERSONA, DAYS, clockStr } from '../data';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
 import { dailyText, dateLabel, type DailyEnd, type DailyPlan } from '../systems/daily';
 import { goDaily } from '../systems/daily-fx';

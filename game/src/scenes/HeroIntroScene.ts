@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { uiCamera, view, shakeCss } from '../platform/screen';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { PERSONA, WD, type PersonaId } from '../data';
 import { Audio } from '../systems/audio';

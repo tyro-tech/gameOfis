@@ -1,21 +1,29 @@
 import type Phaser from 'phaser';
 import { Access } from '../ui/access';
+import { DPR } from './dpr';
+import { layout } from './layout-host';
 
 /**
  * Ekran çözünürlüğü. Tuval cihazın gerçek pikseliyle (CSS × DPR) çizilir; iPhone'da DPR 3.
  * Böylece pixel art tam sayı *cihaz* pikseliyle büyür (prototipteki K) ve yazılar keskin olur.
- * Menü/HUD sahneleri kamerayı DPR ile yakınlaştırır: yerleşim kodu CSS pikseliyle yazılmaya devam eder.
+ * Menü/HUD sahneleri kamerayı `DPR × s` ile yakınlaştırır (`s` = arayüz ölçeği, ui/layout.ts; telefonda 1, PC 1080p'de
+ * 2): yerleşim kodu mantıksal pikselle (= CSS px / s) yazılır, `DPR × s` her zaman tam sayıdır.
  */
-export const DPR = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+export { DPR };
 
-/** Menü/HUD sahnesi: kamera DPR yakınlaştırmalı, sol üst köşe orijin. CSS boyutunu döner. */
+/** Arayüz sahnelerinin cihaz pikseli / mantıksal piksel oranı (`DPR × uiScale`). */
+export const uiK = () => DPR * layout.current.s;
+
+/** Menü/HUD sahnesi: kamera `DPR × s` yakınlaştırmalı, sol üst köşe orijin. Mantıksal boyutu döner. */
 export function uiCamera(scene: Phaser.Scene) {
-  scene.cameras.main.setZoom(DPR).setOrigin(0, 0);
+  layout.syncSafe();
+  scene.cameras.main.setZoom(uiK()).setOrigin(0, 0);
   return view(scene);
 }
-/** Sahnenin CSS piksel boyutu (yerleşim için). */
+/** Sahnenin mantıksal piksel boyutu (yerleşim için; telefonda CSS px). */
 export function view(scene: Phaser.Scene) {
-  return { width: scene.scale.width / DPR, height: scene.scale.height / DPR };
+  const k = uiK();
+  return { width: scene.scale.width / k, height: scene.scale.height / k };
 }
 
 /**
@@ -31,4 +39,13 @@ export function shakeCss(cam: Phaser.Cameras.Scene2D.Camera, ms: number, px: num
     x: d / Math.max(1, cam.width * cam.zoom),
     y: d / Math.max(1, cam.height * cam.zoom),
   } as Phaser.Math.Vector2);
+}
+
+/**
+ * Güvenli alan, arayüz (mantıksal) pikseliyle (`platform/safearea.ts insets()` CSS px / s). Arayüz sahneleri bunu
+ * kullanır; telefonda (s = 1) CSS ile aynı.
+ */
+export function uiInsets() {
+  const s = layout.current.safe;
+  return { top: s.t, bottom: s.b, left: s.l, right: s.r };
 }
