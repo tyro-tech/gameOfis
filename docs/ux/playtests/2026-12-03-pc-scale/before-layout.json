@@ -1,0 +1,182 @@
+{
+  "pc1920": {
+    "profile": "DESKTOP",
+    "s": 2,
+    "dpr": 1,
+    "W": 960,
+    "H": 540,
+    "world": {
+      "zoom": 3,
+      "viewW": 640,
+      "viewH": 360,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 3,
+      "vw": 640,
+      "vh": 360,
+      "viewR": 391.1511950137164,
+      "en": 9
+    }
+  },
+  "pc2560": {
+    "profile": "DESKTOP",
+    "s": 3,
+    "dpr": 1,
+    "W": 853,
+    "H": 480,
+    "world": {
+      "zoom": 4,
+      "viewW": 640,
+      "viewH": 360,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 4,
+      "vw": 640,
+      "vh": 360,
+      "viewR": 391.1511950137164,
+      "en": 9
+    }
+  },
+  "mac1440": {
+    "profile": "DESKTOP",
+    "s": 1.5,
+    "dpr": 2,
+    "W": 960,
+    "H": 600,
+    "world": {
+      "zoom": 5,
+      "viewW": 576,
+      "viewH": 360,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 5,
+      "vw": 576,
+      "vh": 360,
+      "viewR": 363.6233207540377,
+      "en": 9
+    }
+  },
+  "pc1366": {
+    "profile": "DESKTOP",
+    "s": 2,
+    "dpr": 1,
+    "W": 683,
+    "H": 384,
+    "world": {
+      "zoom": 2,
+      "viewW": 683,
+      "viewH": 384,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 2,
+      "vw": 683,
+      "vh": 384,
+      "viewR": 415.77321245843245,
+      "en": 9
+    }
+  },
+  "pc1280": {
+    "profile": "DESKTOP",
+    "s": 2,
+    "dpr": 1,
+    "W": 640,
+    "H": 360,
+    "world": {
+      "zoom": 2,
+      "viewW": 640,
+      "viewH": 360,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 2,
+      "vw": 640,
+      "vh": 360,
+      "viewR": 391.1511950137164,
+      "en": 9
+    }
+  },
+  "win125": {
+    "profile": "DESKTOP",
+    "s": 1.6,
+    "dpr": 1.25,
+    "W": 960,
+    "H": 540,
+    "world": {
+      "zoom": 3,
+      "viewW": 640,
+      "viewH": 360,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 3,
+      "vw": 640,
+      "vh": 360,
+      "viewR": 391.1511950137164,
+      "en": 9
+    }
+  },
+  "win150": {
+    "profile": "DESKTOP",
+    "s": 2,
+    "dpr": 1.5,
+    "W": 640,
+    "H": 360,
+    "world": {
+      "zoom": 3,
+      "viewW": 640,
+      "viewH": 360,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 3,
+      "vw": 640,
+      "vh": 360,
+      "viewR": 391.1511950137164,
+      "en": 9
+    }
+  },
+  "zoom110": {
+    "profile": "DESKTOP",
+    "s": 1.8181817787737895,
+    "dpr": 1.100000023841858,
+    "W": 960,
+    "H": 540,
+    "world": {
+      "zoom": 3,
+      "viewW": 639.8333472013474,
+      "viewH": 360.0666744709015,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 3,
+      "vw": 639.8333472013474,
+      "vh": 360.0666744709015,
+      "viewR": 391.09492037326464,
+      "en": 9
+    }
+  },
+  "phone402": {
+    "profile": "PHONE",
+    "s": 1,
+    "dpr": 3,
+    "W": 402,
+    "H": 874,
+    "world": {
+      "zoom": 4,
+      "viewW": 301.5,
+      "viewH": 655.5,
+      "followOffsetY": -80
+    },
+    "game": {
+      "zoom": 4,
+      "vw": 301.5,
+      "vh": 655.5,
+      "viewR": 384.7570165637808,
+      "en": 9
+    }
+  }
+}

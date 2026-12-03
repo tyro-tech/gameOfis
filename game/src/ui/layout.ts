@@ -48,6 +48,21 @@ export const STAGE_ASPECT = 2.33;
 /** dünya görüş alanı hedefi (birim², §8) ve histerezis payı */
 export const VIEW_AREA = 200_000,
   ZOOM_HYST = 0.15;
+/** FB4: masaüstü oyun alanı güvenli bölgesi, ekranın ortasında her eksenin bu oranı (%40 × %40) */
+export const SAFE_PLAY = 0.4;
+/** masaüstü bildirim kartı genişliği (sağ sütun): en çok / en az */
+export const NOTICE_MAX_W = 360,
+  NOTICE_MIN_W = 200;
+/**
+ * Masaüstü piksel ölçeği (FB4, Cenk 2026-12-03 "çok zoom, her şey birbirine yapışık"): `k = ⌊kısa kenar / DESK_UNIT
+ * + DESK_BIAS⌋` (cihaz px). Pay: tarayıcı çubuklarıyla 1080p görünür alan ~950 px; yine k 2 (görüş 960×475) olsun.
+ * Dünya görüşünün kısa kenarı böylece ≥ 472 (telefonda HUD şeridi altındaki görünür yükseklik ≈ 525). En küçük
+ * arayüz ölçeği DESK_S_MIN.
+ */
+export const DESK_UNIT = 540,
+  DESK_BIAS = 0.25,
+  DESK_K2 = 1.6,
+  DESK_S_MIN = 0.65;
 /** telefon/tablet HUD şeridi (çentik hariç): ultili / ultisiz */
 export const STRIP_H = 112,
   STRIP_H_NO_ULTI = 96;
@@ -97,6 +112,14 @@ export interface HudRegions {
   toast: Rect;
   hint: Rect;
   chips: Rect;
+  /**
+   * FB4 oyun alanı güvenli bölgesi (yalnız masaüstü köşe düzeni): oyuncu ekranın ortasında, çevresi görünmeli.
+   * Bildirim, ipucu, etki çipleri ve tuş satırı bu dikdörtgene girmez (kart/mola gibi modal ekranlar hariç).
+   * Telefonda null: dikey şerit düzeni kendi kuralıyla (üst şerit + alt başparmak) çalışır.
+   */
+  safePlay: Rect | null;
+  /** masaüstü: "OF!İŞ · BİLDİRİM" kartının yeri (sağ sütun, mola/Esc altı; y üst kenar). Telefonda null (HUD altı orta). */
+  notice: Rect | null;
   /** tuş ipuçları satırı (yalnız masaüstü + fare); sağa yaslı */
   keys: Rect | null;
   /** boss oku / ekran dışı işaret için yasak bölgeler */
@@ -234,6 +257,7 @@ export function pickScale(p: Profile, w: number, h: number, dpr: number): number
     c.sort((a, b) => Math.abs(h / a - 540) - Math.abs(h / b - 540) || b - a);
     return c[0];
   };
+  if (p === 'DESKTOP') return deskScale(w, h, dpr);
   const std = pick(SCALES.filter((s) => intDev(dpr, s)));
   if (std) return std;
   if (!intDev(dpr, 1)) {
@@ -246,9 +270,33 @@ export function pickScale(p: Profile, w: number, h: number, dpr: number): number
 }
 
 /**
+ * Masaüstü piksel ölçeği (FB4, Cenk 2026-12-03: "çok zoom, her şey yapışık", "ölçek tutarsız, düşük çözünürlükte
+ * açılmış gibi"): tek kural, cihaz pikseli / sanat pikseli `k = ⌊kısa kenar (cihaz px) / 540 + 0,25⌋` (en az 1).
+ * Dünya zoom'u da arayüz de (`DPR × s = k`) aynı `k`yı kullanır: bir ekranda dünya, HUD ve menü pikseli aynı boyda.
+ * 1080p 2 (tarayıcıda ~950 px de 2), 1440p 2, 4K 4, Retina 1440×900 3, 1366×768 ve 720p 1; Windows %125/%150 ve
+ * tarayıcı yakınlaştırması cihaz pikselinden hesaplandığı için 1080p ile aynı. 1 → 2 eşiği DESK_K2 (864 px): 1080p
+ * ekranda görev çubuğu + yer imi çubuğu + bilgi bandıyla da (~865–950 px) 2 kalır, arayüz yarıya inmez (mantıksal
+ * yükseklik ≥ 432). Cenk 2026-12-03: 1920 bir ölçek vizyonu, çözünürlük değil; keskinlik cihaz pikselinden (DPR).
+ */
+export function deskK(wd: number, hd: number): number {
+  const x = Math.min(wd, hd) / DESK_UNIT;
+  return x >= DESK_K2 - 1e-9 ? Math.max(2, Math.floor(x + DESK_BIAS + 1e-9)) : 1;
+}
+/**
+ * Masaüstü arayüz ölçeği: `s = k / DPR` (deskK). `s` en az DESK_S_MIN (Retina küçük pencerede arayüz yarıya inmez),
+ * mantıksal genişlik en az 640.
+ */
+function deskScale(w: number, h: number, dpr: number): number {
+  let k = deskK(w * dpr, h * dpr);
+  while (k > 1 && (w * dpr) / k < 640) k--;
+  while (k / dpr < DESK_S_MIN - 1e-9) k++;
+  return k / dpr;
+}
+
+/**
  * Dünya zoom'u (§8): görüş alanını hedefler. `wd/hd` cihaz pikseli. Geçerli: dikeyde dar kenar ≥ 240, yatayda
  * yükseklik ≥ 320, uzun kenar ≥ 360; seçim alanı 200 bin birim²'ye en yakın (log). `prev` geçerliyse ve alanı yeni
- * adayınkinin %15'i içindeyse kalır.
+ * adayınkinin %15'i içindeyse kalır. Masaüstünde bu kural yerine `deskK` (FB4; arayüzle aynı piksel).
  */
 export function worldZoom(wd: number, hd: number, portrait: boolean, prev?: number): number {
   const ok = (z: number) => {
@@ -317,6 +365,8 @@ function hudStrip(
     toast: R(rnd(W / 2 - hw / 2), stripH + 12, hw, 36),
     hint: R(rnd(W / 2 - hw / 2), rnd(H - safe.b - 140 - 18), hw, 36),
     chips: R(m, stripH + 6, W - 2 * m, 24),
+    safePlay: null,
+    notice: null,
     keys: null,
     forbidden: [R(0, 0, W, stripH + 2), R(ulti.cx - hit / 2, ulti.cy - hit / 2, hit, hit)],
   };
@@ -345,6 +395,17 @@ function hudCorners(W: number, H: number, edge: Insets, compact: boolean, input:
     : { d, hit: d + 16, cx: edge.l + d / 2, cy: rnd(H / 2), key: true, at: 'middle' };
   const clockR = R(rnd(W / 2 - clock.w / 2), edge.t, clock.w, clock.h),
     tw = Math.min(480, W - edge.l - edge.r);
+  // FB4: ortadaki güvenli bölge; bildirim sağ sütunda (güvenli bölgenin sağı), ipucu ve toast güvenli bölgenin altında
+  const sp = R(
+      rnd((W * (1 - SAFE_PLAY)) / 2),
+      rnd((H * (1 - SAFE_PLAY)) / 2),
+      rnd(W * SAFE_PLAY),
+      rnd(H * SAFE_PLAY),
+    ),
+    escB = touch ? edge.t + P : edge.t + P + 4 + 20,
+    nw = Math.max(NOTICE_MIN_W, Math.min(NOTICE_MAX_W, W - edge.r - (sp.x + sp.w) - 8)),
+    hintY = H - edge.b - 20 - 8 - 36,
+    toastY = Math.min(sp.y + sp.h + 8, hintY - 8 - 36);
   const keys = touch ? null : R(W - edge.r - 400, H - edge.b - 20, 400, 20);
   const uh = ulti.hit + (ulti.key ? 8 + 20 + 4 + 16 : 0);
   return {
@@ -358,10 +419,13 @@ function hudCorners(W: number, H: number, edge: Insets, compact: boolean, input:
     hp: R(stackX, A.y + cl.rows[1], stackW, cl.hp),
     xp: R(stackX, A.y + cl.rows[2], stackW, cl.xp),
     ulti,
-    // bildirim A + F bandının altında (şartnamedeki edge.t + 64, A kümesiyle kesişiyordu: §10 test 4)
-    toast: R(rnd(W / 2 - tw / 2), edge.t + cl.h + 8 + 24 + 8, tw, 36),
-    hint: R(rnd(W / 2 - tw / 2), H - edge.b - 20 - 8 - 36, tw, 36),
-    chips: R(edge.l, edge.t + cl.h + 8, cl.w, 24),
+    // FB4 (Cenk: bildirim ekranın ortasına geliyordu): ilk-kez ipucu güvenli bölgenin altında, alt ipucunun üstünde
+    toast: R(rnd(W / 2 - tw / 2), toastY, tw, 36),
+    hint: R(rnd(W / 2 - tw / 2), hintY, tw, 36),
+    // çipler sol sütunda: genişlik güvenli bölgenin soluna dek (taşan etki "…", tam metin dokununca/hover'da)
+    chips: R(edge.l, edge.t + cl.h + 8, Math.max(160, Math.min(cl.w, sp.x - 8 - edge.l)), 24),
+    safePlay: sp,
+    notice: R(W - edge.r - nw, escB + 8, nw, 96),
     keys,
     forbidden: [
       A,
@@ -508,7 +572,8 @@ export function computeLayout(i: LayoutInput): Layout {
 
   const wd = cssW * dpr,
     hd = cssH * dpr,
-    zoom = worldZoom(wd, hd, hd > wd, i.prev?.world.zoom);
+    // masaüstü (FB4): dünya pikseli = arayüz pikseli (deskK); telefon/tablet görüş alanı kuralı
+    zoom = desk ? deskK(wd, hd) : worldZoom(wd, hd, hd > wd, i.prev?.world.zoom);
   const world: WorldView = {
     zoom,
     viewW: wd / zoom,
