@@ -97,13 +97,13 @@ describe('persona kartı', () => {
     expect(effects(PERSONA.mahmut)).toContain('1 kez ölmez');
     expect(effects(PERSONA.serkan)).toContain('+%40 toplama menzili');
   });
-  it('can ve hız çubukları 2–5, en hızlı Serkan (FS3: Mahmut artık en sağlam değil, Cenk kararı)', () => {
+  it('can ve hız çubukları 2–5, en hızlı Serkan (FS3: Mahmut en sağlam değil, Cenk 2026-12-03 kabul)', () => {
     for (const P of Object.values(PERSONA)) {
       const b = bars(P);
       expect(b.hp).toBeGreaterThanOrEqual(2);
       expect(b.spd).toBeLessThanOrEqual(5);
     }
-    // FS3 denge (character-kits.md §11): Mahmut alınan hasar 1,35 → çubuk 3; "Mahmut tank" kimliği Cenk'e soru
+    // FS3 denge (character-kits.md §11): Mahmut alınan hasar 1,5 → çubuk 3; Cenk 2026-12-03 kabul: Mahmut artık en sağlam değil
     expect(bars(PERSONA.mahmut).hp).toBeGreaterThanOrEqual(3);
     expect(bars(PERSONA.serkan).spd).toBe(5);
   });

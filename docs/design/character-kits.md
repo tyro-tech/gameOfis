@@ -540,7 +540,8 @@ Tam mesai tarama (N 32, 5–7 persona): `bossDmg/touchT` 0,8/400 → %63–91 ·
   kolu tam mesaide (iki kat süre boss teması) daha sert vuruyor. Sıradaki tur önerisi: tam mesaiye özgü alt sınır
   (ör. %40–80) konursa `pace.full.bossDmg` 0,9 → 0,7 ve Mahmut'a tam mesaide etkisi düşük bir kol (Faks/ulti) ölçülür.
 - Hale kısa satırı metin onayı öncesi (yazı/replik kapalı) ölçüldü; onaylı metin yalnız replik/yazı ekler (sayı aynı).
-- **Kimlik çatışması (Cenk'e soru):** Mahmut'un kart "Can" çubuğu 5 → 3 (`toughness` = can ÷ alınan hasar × dirilme);
+- **Cenk kararı (2026-12-03): kabul.** Mahmut ×1,5 kalır; kart metni "Yavaş, sağlam." → "Yavaş." (CEO onaylı). Önceki not:
+  **Kimlik çatışması:** Mahmut'un kart "Can" çubuğu 5 → 3 (`toughness` = can ÷ alınan hasar × dirilme);
   en sağlam artık Serkan. "Yavaş, sağlam." kart metni ve GDD "Mahmut tank" ölçümle çelişiyor: Mahmut'un gücü
   dayanıklılıktan değil (can/dirilme kolları etkisiz), yalnız alınan hasar indiriyor. `unlocks.test.ts` "en sağlam
   Mahmut" → "Mahmut çubuğu ≥ 3" (yorumla). Seçenek: metni değiştirmek (Narrative) ya da Mahmut'u başka kolla (Faks/kit)

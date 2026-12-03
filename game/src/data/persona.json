@@ -21,7 +21,7 @@
     "xpMul": 1.1,
     "dmgTaken": 1.5,
     "revive": 1,
-    "txt": "Yavaş, sağlam. Başlangıç: Faks Makinesi. +%10 XP. Bir kez ölmez: \"Ben emekliyim, beni kim kovacak?\"",
+    "txt": "Yavaş. Başlangıç: Faks Makinesi. +%10 XP. Bir kez ölmez: \"Ben emekliyim, beni kim kovacak?\"",
     "q": "\"Bizim zamanımızda faks vardı. Daha iyiydi.\""
   },
   "ibo": {
