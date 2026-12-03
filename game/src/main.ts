@@ -33,15 +33,12 @@ import { cutText } from './systems/cuts';
 import { Audio } from './systems/audio';
 import { Crash } from './systems/crash';
 import { Funnel } from './systems/funnel';
-import { bootMinFor, bootProgress, setBootMin } from './platform/boot-progress';
-import { Save } from './systems/save';
+import { bootProgress } from './platform/boot-progress';
 
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
 // açılış hunisi (yerel, of_funnel): bu açılış bir koşu; #boot dolgusu modül yüklenince gerçek ilerlemeye geçer
 Funnel.begin();
-// ilk açılış en az 5 sn (kart FO4); açılışı görmüş oyuncu 1,2 sn (platform/boot-progress.ts)
-setBootMin(bootMinFor(!!Save.data.seenOpening));
 bootProgress(0.35);
 
 // "OF Rakam" (ui/theme.ts FONT_PIX'in ilk ailesi): rakamlar + ":" kendi 4×5 glif fontumuzdan (ui/digit-font.ts; Pixelify'da
@@ -69,9 +66,7 @@ for (const f of [
   let i = 0;
   el.textContent = lines[0];
   const t = setInterval(() => {
-    // yükleme bitip #boot dokunuş beklerken (.ready) satır "Devam için dokun"da kalır (platform/boot-progress.ts)
-    const box = document.getElementById('boot');
-    if (!box || box.classList.contains('ready')) return clearInterval(t);
+    if (!document.getElementById('boot')) return clearInterval(t);
     el.textContent = lines[++i % lines.length];
   }, 700);
 })();

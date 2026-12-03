@@ -1,9 +1,9 @@
 /**
  * Açılış hunisi: yerel ölçüm (`of_funnel`, hiçbir yere gönderilmez). Her uygulama açılışı bir koşu: kapak (park
- * sekansı) göründü, ilk dokunuş, sekans atlandı mı, kısa açılış mı, Personel Dosyası, oyun başladı (kart FO5: kart
- * okutma adımı yok).
- * Süreler uygulama açılışından (sayfa yüklenişi) beri ms. Son 10 koşu tutulur. Kabul (2026-12-02): ilk açılış →
- * oyun ≤ 30 sn, tekrar ≤ 8 sn (`game/tests/opening.mjs`). `?test`'te `window.__funnel()` özet döner.
+ * sekansı) göründü, ilk dokunuş, sekans atlandı mı, Personel Dosyası, oyun başladı (kart FO5: kart okutma adımı yok).
+ * Süreler uygulama açılışından (sayfa yüklenişi) beri ms. Son 10 koşu tutulur. Her açılış aynı tam sekans (kart FO8:
+ * kısa açılış yok); kabul: açılış → oyun ≤ 30 sn × yük payı (`game/tests/opening.mjs`). `?test`'te `window.__funnel()`
+ * özet döner.
  */
 export type FunnelMark = 'cover' | 'touch' | 'title' | 'game';
 export interface FunnelRun {
@@ -13,7 +13,6 @@ export interface FunnelRun {
   game?: number;
   /** park sekansı dokunuşla atlandı */
   skip?: boolean;
-  short?: boolean;
 }
 export interface FunnelData {
   opens: number;
@@ -67,25 +66,20 @@ export function createFunnel(store: KV, now: () => number) {
       run.skip = true;
       save();
     },
-    short(v: boolean) {
-      run.short = v;
-      save();
-    },
     get run(): Readonly<FunnelRun> {
       return run;
     },
     data(): Readonly<FunnelData> {
       return data;
     },
-    /** kısa özet: açılış sayısı, bu koşu, ilk (tam) ve son tekrar açılışın oyuna varış süresi */
+    /** kısa özet: açılış sayısı, bu koşu, tutulan en eski ve en yeni (ondan sonraki) açılışın oyuna varış süresi */
     summary() {
-      const full = data.runs.filter((r) => r.cover != null && !r.short && r.game != null);
-      const rep = data.runs.filter((r) => r.short && r.game != null);
+      const reached = data.runs.filter((r) => r.cover != null && r.game != null);
       return {
         opens: data.opens,
         run: { ...run },
-        firstToGame: full.length ? full[full.length - 1].game : undefined,
-        repeatToGame: rep.length ? rep[0].game : undefined,
+        firstToGame: reached.length ? reached[reached.length - 1].game : undefined,
+        repeatToGame: reached.length > 1 ? reached[0].game : undefined,
       };
     },
   };

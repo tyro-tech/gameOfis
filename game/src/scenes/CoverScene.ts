@@ -12,13 +12,12 @@ import {
   PARK,
   PARK_CUE_AT,
   maskLine,
+  PARK_END_MS,
   parkClock,
   parkCues,
-  parkEndMs,
   parkFit,
   parkFlash,
   parkSkip,
-  parkStart,
   type ParkCue,
 } from '../systems/opening-flow';
 import { FONT_BODY } from '../ui/theme';
@@ -42,8 +41,8 @@ type State = 'play' | 'leave';
  * satırı bulutlarla (makine çalışınca söner, yerini gökteki saate bırakır).
  * Dokunuş / tıklama / Enter / Space ilk 0,5 sn'den sonra sekansı atlar (`parkSkip`, tek tetik; çıkarken girdi yok
  * sayılır); o an sağ altta "Geç ›" ipucu belirir (safe-area içinde, ≥ 44 pt hedef; ekranın kendisi de atlar). Ses
- * ilk açılışta oyuncunun ilk jestiyle başlar (systems/opening-audio.ts). Tekrar açılış kısa (`Save.data.seenOpening`):
- * sekans bulut geçişinin ortasından başlar (güneş solarken, ~2,95 sn). Sakin mod (sarsıntı kapalı / reduced-motion): parlama ve
+ * oyuncunun ilk jestiyle başlar (systems/opening-audio.ts). Her açılış aynı, baştan (kart FO8, Cenk 2026-12-03: "ya
+ * atlamasın kardeşim önbellekte var ise"): kayda / önbelleğe göre kısaltma yok; yalnız oyuncunun "Geç ›"i. Sakin mod (sarsıntı kapalı / reduced-motion): parlama ve
  * sarsıntı yok. Sahne `OpeningV3.render(state, true)` RGBA →
  * CanvasTexture (putImageData), tam sayı ölçek (`parkFit`), ~20 fps; ekranı tamamen kaplar. Üstünde pixel logo (kuleler
  * arası gök penceresi), fırtınada maske satırı, sağ üstte ses düğmesi. Ölçüm `systems/funnel.ts`; Ayarlar →
@@ -53,7 +52,6 @@ export class CoverScene extends Phaser.Scene {
   private st: State = 'play';
   private t0 = 0;
   private tl = -1;
-  private short = false;
   private calm = false;
   private replay = false;
   private ignored = 0;
@@ -77,9 +75,8 @@ export class CoverScene extends Phaser.Scene {
   probe() {
     return {
       st: this.st,
-      short: this.short,
       ms: this.game.loop.time - this.t0,
-      /** sahne çizelgesi (ms; kısa açılışta `parkStart`'tan başlar) */
+      /** sahne çizelgesi (ms; her açılış 0'dan, güneşli park) */
       tl: this.tl,
       /** yok sayılan girdi (ilk 0,5 sn ya da çıkarken) ve atlama sayısı (en çok 1) */
       ignored: this.ignored,
@@ -111,14 +108,12 @@ export class CoverScene extends Phaser.Scene {
     this.m = 0;
     this.hint = false;
     this.replay = !!data?.replay;
-    this.short = !!Save.data.seenOpening && !this.replay;
-    this.tl = parkStart(this.short) - 1;
+    this.tl = -1;
     this.calm =
       !Access.shake ||
       (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (!this.replay) {
       Funnel.mark('cover');
-      Funnel.short(this.short);
     }
     this.cameras.main.setBackgroundColor(OUTLINE);
     const handlers: [string, (...a: never[]) => void][] = [];
@@ -179,7 +174,7 @@ export class CoverScene extends Phaser.Scene {
       g.drawImage(openingLogo(q), 0, 0);
       logoTex.refresh();
     };
-    paintLogo(openingTimeline(parkStart(this.short)).storm ?? 0);
+    paintLogo(openingTimeline(0).storm ?? 0);
     const logoX = L.title.x + Math.round((L.title.w - LOGO_W) / 2),
       logoY = L.title.y + Math.round((L.title.h - LOGO_H) / 2);
     this.add.image(X(logoX), Y(logoY), 'v3_logo').setOrigin(0).setScale(s).setDepth(2);
@@ -202,7 +197,7 @@ export class CoverScene extends Phaser.Scene {
       .setVisible(false);
     const showMask = () => {
       if (mask.visible) return;
-      mask.setText(maskLine(!this.replay && this.short, Math.random())).setVisible(true);
+      mask.setText(maskLine(!this.replay && !!Save.data.seenOpening, Math.random())).setVisible(true);
     };
 
     // --- "Geç ›" ipucu (sağ alt, safe-area içinde): atlama açılınca belirir; düz etiket, dokunma hedefi ≥ 44 pt.
@@ -258,7 +253,7 @@ export class CoverScene extends Phaser.Scene {
     // --- akış saati gerçek zaman (oyun döngüsünün saati; Phaser zamanlayıcısı odak dışında geri kalıyordu) ---
     const clock = () => this.game.loop.time;
     const real = () => clock() - this.t0;
-    const inMs = this.short ? 150 : 350;
+    const inMs = 350;
 
     // saat yerine çarpınca sarsıntı: kamera sanat pikseli adımlarıyla (cihazda tam sayı piksel) kayar
     let shakeAt = -1;
@@ -300,7 +295,7 @@ export class CoverScene extends Phaser.Scene {
       gone = false;
     const veilTick = () => {
       if (this.st !== 'leave') return void veil.setAlpha(Math.max(0, 1 - real() / inMs));
-      const a = Math.min(1, (clock() - leaveAt) / (this.short ? 260 : 420));
+      const a = Math.min(1, (clock() - leaveAt) / 420);
       veil.setAlpha(a);
       if (a >= 1 && !gone) {
         gone = true;
@@ -318,7 +313,7 @@ export class CoverScene extends Phaser.Scene {
       const t = now - this.t0;
       let pause = false;
       // atlanınca çizelge durur (kalan yıldırım ve gümbürtü çalmaz), perde kararır
-      const ms = this.st === 'leave' ? this.tl : parkClock(real(), this.short);
+      const ms = this.st === 'leave' ? this.tl : parkClock(real());
       let at = ms;
       for (const c of parkCues(this.tl, ms)) {
         cueFx(c);
@@ -327,7 +322,7 @@ export class CoverScene extends Phaser.Scene {
         if (this.hold === c) {
           pause = true;
           at = PARK_CUE_AT[c];
-          this.t0 = clock() - (at - parkStart(this.short));
+          this.t0 = clock() - at;
           break;
         }
       }
@@ -337,7 +332,7 @@ export class CoverScene extends Phaser.Scene {
       this.storm = st.storm ?? 0;
       paintLogo(this.storm);
       this.on = !!st.on;
-      if (this.st === 'play' && real() >= parkEndMs(this.short) && !this.hold) leave();
+      if (this.st === 'play' && real() >= PARK_END_MS && !this.hold) leave();
       const sig = `${Math.floor(t / PARK.frameMs)}|${st.bolt ? 1 : 0}|${st.on ? 1 : 0}|${Math.round((st.flash ?? 0) * 4)}`;
       if (sig !== drawn || pause) {
         drawn = sig;
@@ -379,11 +374,9 @@ export class CoverScene extends Phaser.Scene {
       });
     confirm();
 
-    // --- giriş: #boot'un sarısından açılır, sekans hemen oynar. Kısa açılış bulut geçişinin içinden başlar: önceki olay
-    // anları (bulut: maske satırı, sesin fırtına hâli) hemen ---
-    for (const c of parkCues(-1, this.tl)) cueFx(c);
+    // --- giriş: #boot'un sarısından açılır, sekans baştan (güneşli park) hemen oynar ---
     this.t0 = this.game.loop.time;
-    draw({ t: 0, ...openingTimeline(parkStart(this.short)) });
+    draw({ t: 0, ...openingTimeline(0) });
     // önizleme duraklatması: dönünce çizelge kaldığı yerden
     let pausedAt = 0;
     on('pause', () => (pausedAt = clock()));

@@ -1,17 +1,20 @@
 #!/usr/bin/env node
-// Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6, Cenk 2026-12-03): #boot (boyalı kapak) → park güneşli broşür hâliyle
+// Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6 → FO8, Cenk 2026-12-03): #boot (boyalı kapak) → park güneşli broşür hâliyle
 // açılır (kart okutma yok) → bulutlar, yağmur → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
 // Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // Koşul + üst sınır; sabit süre bütçesi yok. Süre eşikleri yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
 // makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Kasıtlı gerileme kanıtı:
 // OFIS_INJECT=delay:<ms> | spin:<ms> | cpu:<N> node game/tests/opening.mjs → KIRMIZI beklenir.
-// Kabul: ilk açılış → oyun ≤ 30 sn, tekrar açılış → oyun ≤ 8 sn (huni `of_funnel`).
-// - ilk açılışta #boot en az 5 sn kalır, sonra dokunuşsuz parka geçer (FO4); tekrar açılışta #boot "Devam için dokun"
+// Kabul: her açılış → oyun ≤ 30 sn × yük payı (huni `of_funnel`).
+// - FO8 ("ya atlamasın kardeşim önbellekte var ise"): her açılış aynı. #boot en az 5 sn kalır, sonra dokunuşsuz
+//   parka geçer (FO4), kayıt / önbellek / tekrar açılış fark etmez
 // - park dokunuşsuz oynar: makine yıldırımla çalışır, koşan Pınar ara kareli büyür (figür pikseli başına tam sayı
 //   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (5,85 sn) kendiliğinden Personel Dosyası
 // - ilk açılış güneşli parkla başlar (probe().storm 0)
 // - test kipinde açılış sesi hiç kurulmaz
-// - tekrar açılış kısa (~2,95 sn, bulut geçişinin ortasından); ilk 0,5 sn'de dokunuş atlamaz, "Geç ›" henüz yok
+// - tekrar açılış (kayıtta seenOpening) da tam sekans: çizelge 0'dan, bulut anına (2,5 sn) kadar gök güneşli
+//   (kare kare örnek + tests/opening-repeat-sunny.png), park → Personel Dosyası ≥ 5,85 sn; ilk 0,5 sn'de dokunuş
+//   atlamaz, "Geç ›" henüz yok
 // - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar: tek tetik (sonraki girdiler yok sayılır), huni `skip`
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
@@ -77,34 +80,9 @@ try {
     );
   const funnel = () => pg.evaluate(() => window.__funnel());
   const load = createLoadProbe();
-  /** #boot yükleme bitince dokunuş bekler (.ready); bekleme gerçek: bir süre kendiliğinden geçmez, dokununca kapak */
-  const bootTap = async (checkWait = false) => {
-    await pg.waitForFunction(() => document.getElementById('boot')?.classList.contains('ready'), null, {
-      timeout: 20000,
-    });
-    if (checkWait) {
-      const t = await pg.evaluate(() => performance.now());
-      await pg.waitForFunction((t) => performance.now() - t > 1500, t, { polling: 100 });
-      ok(
-        await pg.evaluate(() => !!document.getElementById('boot') && !window.__ofis?.scene.isActive('Cover')),
-        '#boot yükleme bitince dokunuş bekler (1,5 sn kendiliğinden geçmedi)',
-      );
-      ok(
-        /dokun|tıkla/i.test(await pg.evaluate(() => document.querySelector('#boot small').textContent)),
-        '#boot alt satırı "Devam için" etiketi',
-      );
-      ok(
-        await pg.evaluate(
-          () => getComputedStyle(document.getElementById('boot')).getPropertyValue('--p').trim() === '100%',
-        ),
-        '#boot çubuğu dolu (--p 100%)',
-      );
-    }
-    await pg.mouse.click(201, 437);
-  };
-  const BOOT_FIRST = 5000; // platform/boot-progress.ts BOOT_FIRST_MS
-  /** ilk açılış: #boot en az 5 sn kalır, sonra dokunuşsuz parka geçer (kart FO4). Döner: parkın açıldığı an (sayfa saati) */
-  const bootAuto = async (checkWait = false) => {
+  const BOOT_MIN = 5000; // platform/boot-progress.ts BOOT_MIN_MS
+  /** her açılış: #boot en az 5 sn kalır, sonra dokunuşsuz parka geçer (kart FO4, FO8). Döner: parkın açıldığı an (sayfa saati) */
+  const bootAuto = async (checkWait = false, label = 'ilk açılış') => {
     await pg.evaluate(() => {
       window.__coverAt = null;
       const w = () =>
@@ -116,13 +94,8 @@ try {
     if (checkWait) {
       await pg.waitForFunction(() => performance.now() > 3000, null, { polling: 100 });
       ok(
-        await pg.evaluate(
-          () =>
-            !!document.getElementById('boot') &&
-            !document.getElementById('boot').classList.contains('ready') &&
-            !window.__ofis?.scene.isActive('Cover'),
-        ),
-        "ilk açılış: #boot 3. sn'de hâlâ yükleniyor (en az 5 sn, dokunuş beklemez)",
+        await pg.evaluate(() => !!document.getElementById('boot') && !window.__ofis?.scene.isActive('Cover')),
+        `${label}: #boot 3. sn'de hâlâ yükleniyor (en az 5 sn, dokunuş beklemez)`,
       );
     }
     await pg.waitForFunction(() => window.__coverAt != null, null, { timeout: 30000, polling: 50 });
@@ -165,7 +138,7 @@ try {
     return pg.evaluate(() => window.__titleAt);
   };
   const END = 5850; // art/opening-v3.ts V3_T.end (FO6: güneşli park 2,5 sn → bulutlar → yıldırım makineye → koşu)
-  const SHORT_END = 2950; // systems/opening-flow.ts parkEndMs(true): bulut geçişinin ortasından (2900) başlar
+  const CLOUD = 2500; // art/opening-v3.ts V3_T.cloud: güneşli broşür parkı bu ana kadar
   /** koşan Pınar'ın ekrandaki boyları (probe().m), sahne bitene kadar kare kare toplanır */
   const watchRun = () =>
     pg.evaluate(() => {
@@ -194,10 +167,10 @@ try {
   {
     const at = await bootAuto(true);
     const k = load.sample().scale('ilk #boot');
-    const lim = scaled(BOOT_FIRST + 3000, BOOT_FIRST + 400, k);
+    const lim = scaled(BOOT_MIN + 3000, BOOT_MIN + 400, k);
     ok(
-      at >= BOOT_FIRST && at <= lim,
-      `ilk açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_FIRST}, ≤ ${lim})`,
+      at >= BOOT_MIN && at <= lim,
+      `ilk açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_MIN}, ≤ ${lim})`,
     );
   }
   await waitState('play');
@@ -212,7 +185,6 @@ try {
     '#boot kapakla birlikte kalkar',
   );
   let P = await probe();
-  ok(P.short === false, 'ilk açılış tam sekans');
   ok(P.audio === false, 'test kipinde açılış sesi kurulmadı');
   ok(
     Number.isInteger(P.fit.k) && P.fit.w * P.fit.k >= 804 && P.fit.h * P.fit.k >= 1748,
@@ -254,12 +226,15 @@ try {
   }
   console.log('     huni', JSON.stringify(F.run));
 
-  // --- 2) tekrar açılış: kısa; ilk 0,5 sn'de Enter atlamaz; kısa sekanstan sonra kendiliğinden geçer ---
+  // --- 2) tekrar açılış (kart FO8): kayıtta "gördüm" var ama sekans birebir aynı: #boot ≥ 5 sn kendiliğinden, park
+  // 0'dan güneşli, bulut, yıldırım, 09:00, koşu; ilk 0,5 sn'de Enter atlamaz ---
   load.reset();
   await pg.goto(URL);
-  // erken basış: sayfa içinde kare kare beklenir, park açılır açılmaz Enter (Playwright gidiş-dönüşü yok)
+  // erken basış + gök örnekleri: sayfa içinde kare kare (Playwright gidiş-dönüşü yok). Park açılır açılmaz Enter;
+  // sonra her karede çizelge (tl) ve gök (storm) kaydı; ~1,4 sn'de (güneşli broşür) ekran görüntüsü için işaret
   await pg.evaluate(() => {
     window.__early = null;
+    window.__sky = [];
     const w = () => {
       const g = window.__ofis;
       if (!g?.scene.isActive('Cover')) return requestAnimationFrame(w);
@@ -270,13 +245,28 @@ try {
       requestAnimationFrame(() =>
         requestAnimationFrame(() => (window.__early = { ms0, ms1: c.probe().ms, p: c.probe() })),
       );
+      const sky = () => {
+        if (!g.scene.isActive('Cover')) return;
+        const p = c.probe();
+        window.__sky.push([Math.round(p.tl), p.storm]);
+        requestAnimationFrame(sky);
+      };
+      requestAnimationFrame(sky);
     };
     requestAnimationFrame(w);
   });
-  await bootTap();
+  {
+    const at = await bootAuto(true, 'tekrar açılış');
+    const k = load.sample().scale('tekrar #boot');
+    const lim = scaled(BOOT_MIN + 3000, BOOT_MIN + 400, k);
+    ok(
+      at >= BOOT_MIN && at <= lim,
+      `tekrar açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_MIN}, ≤ ${lim}; ilk açılışla aynı)`,
+    );
+  }
   await waitState('play');
-  ok((await probe()).short === true, 'tekrar açılış kısa');
   await watchTitle();
+  await watchRun();
   {
     await pg.waitForFunction(() => window.__early != null, null, { timeout: 10000, polling: 20 });
     const r = await pg.evaluate(() => window.__early);
@@ -290,26 +280,55 @@ try {
         `     (erken basış denetimi atlandı: kare ${Math.round(r.ms1)} ms'de işlendi, makine yavaş)`,
       );
   }
+  // güneşli broşür karesi: çizelge 1,4 sn'yi geçince ekran görüntüsü (bulut 2,5 sn'de; yavaş makinede geç kalırsa atlanır)
+  await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().tl >= 1400, null, {
+    polling: 20,
+    timeout: 15000,
+  });
+  {
+    const p = await probe();
+    if (p.tl < CLOUD) {
+      await pg.screenshot({ path: path.join(here, 'opening-repeat-sunny.png') });
+      console.log(
+        `     ikinci açılış güneşli kare: tests/opening-repeat-sunny.png (çizelge ${Math.round(p.tl)} ms, gök ${p.storm})`,
+      );
+    }
+  }
   {
     const at = await titleAt();
     F = await funnel();
-    const k = load.sample().scale('kısa kapak');
-    // kısa sekans ~2,95 sn + 260 ms karartma
-    const lim = scaled(SHORT_END + 1500, SHORT_END + 300, k);
+    const k = load.sample().scale('tekrar sekans');
+    const lim = scaled(END + 1500, END + 420, k);
     ok(
-      at - F.run.cover >= SHORT_END && at - F.run.cover <= lim,
-      `kısa açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${SHORT_END}, ≤ ${lim} ms)`,
+      at - F.run.cover >= END && at - F.run.cover <= lim,
+      `tekrar açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; ilk açılışla aynı)`,
     );
+    const sky = await pg.evaluate(() => window.__sky);
+    const sunny = sky.filter(([tl]) => tl < CLOUD);
+    ok(
+      sky.length > 0 && sky[0][0] < 500,
+      `tekrar açılış çizelgesi baştan başlar (ilk kare ${sky[0]?.[0]} ms; kısa açılış 2900'den başlardı)`,
+    );
+    ok(
+      sunny.length >= 3 && sunny.every(([, st]) => st === 0) && sunny.at(-1)[0] >= 2000,
+      `tekrar açılışta güneşli park görünür: ${sunny.length} kare, çizelge ${sunny[0]?.[0]}..${sunny.at(-1)?.[0]} ms, gök hep 0`,
+    );
+    ok(
+      sky.some(([tl, st]) => tl >= CLOUD && st > 0),
+      'tekrar açılışta bulutlar ve fırtına da geldi',
+    );
+    const run = await pg.evaluate(() => ({ m: window.__runM, on: window.__machineOn }));
+    ok(run.on, 'tekrar açılışta yıldırım makineyi çalıştırdı');
   }
   await toGame();
   F = await funnel();
   {
     const k = load.sample().scale('tekrar açılış');
-    // sabit pay: #boot (~1,25 sn) + kısa sekans
-    const lim = scaled(8000, 4800, k);
+    // sabit pay ilk açılışla aynı: #boot (en az 5 sn) + tam sekans (5,85 sn) + perde
+    const lim = scaled(30000, 12500, k);
     ok(
       F.run.game != null && F.run.game <= lim,
-      `tekrar açılış → oyun ${F.run.game} ms (≤ ${lim} ms; 8 sn × yük payı)`,
+      `tekrar açılış → oyun ${F.run.game} ms (≤ ${lim} ms; ilk açılışla aynı pay)`,
     );
   }
   ok(F.opens === 2, `açılış sayısı ${F.opens}`);

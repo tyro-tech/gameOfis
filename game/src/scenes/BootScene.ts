@@ -5,9 +5,7 @@ import { addFrameAliases } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
-import { bootAutoFor, bootDone, bootProgress, bootWaitTap } from '../platform/boot-progress';
-import { Save } from '../systems/save';
-import { AUTO_ADVANCE, continueLabel } from '../systems/opening-flow';
+import { bootDone, bootProgress } from '../platform/boot-progress';
 import { prepareParkFor } from '../ui/park-host';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
@@ -54,28 +52,21 @@ export class BootScene extends Phaser.Scene {
       cover = /[?&]cover\b/.test(location.search);
     const go = () => {
       bootProgress(1);
-      // dolgu gerçek ilerlemeye bağlı ama en az 5 sn ilk açılışta, 1,2 sn sonrakilerde (platform/boot-progress.ts);
-      // ?test'te (kapaksız) bekleme yok. İlk açılış dolunca kendiliğinden parka geçer (kart FO4, Cenk 2026-12-03:
-      // "sonra otomatik devam etsin"); sonraki açılışlar "Devam için dokun" ile bekler (dokunuş/tıklama/Enter/Space).
+      // dolgu gerçek ilerlemeye bağlı ama en az 5 sn, her açılışta (platform/boot-progress.ts; kart FO8: kayda göre
+      // kısaltma yok); ?test'te (kapaksız) bekleme yok. Dolunca kendiliğinden parka geçer (kart FO4, Cenk 2026-12-03:
+      // "sonra otomatik devam etsin").
       const direct = test && !cover;
-      const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-      void (direct ? Promise.resolve() : bootDone())
-        .then(() => {
-          // açılış parkı (art/opening-v3.ts) çubuk dolunca, dokunuş beklemeden önce kurulur: kurulum iPhone'da
-          // birkaç yüz ms; dokunuştan sonra kapakta takılma olmasın (ui/park-host.ts)
-          if (!direct) prepareParkFor(this.scale.width, this.scale.height);
-          return direct || AUTO_ADVANCE || bootAutoFor(!!Save.data.seenOpening)
-            ? undefined
-            : bootWaitTap(continueLabel(coarse));
-        })
-        .then(() => {
-          // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
-          const boot = document.getElementById('boot');
-          boot?.classList.add('out');
-          setTimeout(() => boot?.remove(), 250);
-          // açılış: kapak (park, fırtına, yıldırım makineye, koşu) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
-          this.scene.start(test && !cover ? 'Title' : 'Cover');
-        });
+      void (direct ? Promise.resolve() : bootDone()).then(() => {
+        // açılış parkı (art/opening-v3.ts) çubuk dolunca kurulur: kurulum iPhone'da birkaç yüz ms; kapakta takılma
+        // olmasın (ui/park-host.ts)
+        if (!direct) prepareParkFor(this.scale.width, this.scale.height);
+        // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
+        const boot = document.getElementById('boot');
+        boot?.classList.add('out');
+        setTimeout(() => boot?.remove(), 250);
+        // açılış: kapak (park, fırtına, yıldırım makineye, koşu) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
+        this.scene.start(test && !cover ? 'Title' : 'Cover');
+      });
     };
     if (!fonts) return go();
     const want = [

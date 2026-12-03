@@ -101,16 +101,8 @@ for (const [name, w, h, dsf, touch, sa] of SHOTS) {
   if (ONLY.includes('cover')) {
     await pg.addInitScript(() => (window.__coverHold = 'end'));
     await pg.goto(`${BASE}/?test&cover&sa=${sa}`);
-    await pg.waitForFunction(
-      () =>
-        document.getElementById('boot')?.classList.contains('ready') ||
-        window.__ofis?.scene.isActive('Cover'),
-      null,
-      { timeout: 30000 },
-    );
-    await pg.waitForTimeout(300);
-    // tekrar açılışta #boot dokunuş bekler; park açıksa dokunuş sekansı atlar (kart FO5), o yüzden yalnız #boot'a
-    if (await pg.evaluate(() => !!document.getElementById('boot'))) await pg.mouse.click(w / 2, h / 2);
+    // #boot her açılışta en az 5 sn sonra kendiliğinden parka geçer (kart FO4, FO8); dokunuş sekansı atlardı
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 30000 });
     await pg
       .waitForFunction(() => window.__ofis?.scene.isPaused('Cover'), null, { timeout: 15000 })
       .catch(() => errs.push(name + ' cover hold yok'));
