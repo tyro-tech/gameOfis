@@ -48,6 +48,7 @@ import {
   artPx,
   bubbleBox,
   bubbleTone,
+  clampBox,
   fitArt,
   noLigature,
   paintBubble,
@@ -1916,7 +1917,8 @@ export class UIScene extends Phaser.Scene {
         this.bubbleWfs.set(b, fs);
       }
       // FB7: büyütülmüş balon güvenli alana sığmıyorsa (Büyük yazı + uzun satır) bu balonun pikseli küçülür
-      const u = fitArt(tone, fullW, u0, right - left, uMin),
+      // (ızgara yuvarlaması için 1 u0 pay: clampBox sığan kutuyu her zaman içeride tutar)
+      const u = fitArt(tone, fullW, u0, right - left - u0, uMin),
         fsB = `${(PIX_EM * u) / k}px`,
         th = tailH(u);
       fullW = (fullW * u) / u0;
@@ -1991,6 +1993,8 @@ export class UIScene extends Phaser.Scene {
           by = snap(Math.max(top, plate.y));
         }
       }
+      // FB7: son yerleşim ne olursa olsun (yana kayma, plaka yanı) balon güvenli alanın içinde
+      bx = clampBox(bx, w, left, right, u);
       placed.push({ x: bx, y: by, w, h });
       // kuyruk yalnız balon konuşanın hemen üstündeyse; ucu konuşanın x'ine kayar (kutu kenarında durur)
       const tail = by === snap(yHead - th - h) ? Math.max(3 * u, Math.min(w - 4 * u, X - bx)) : null,

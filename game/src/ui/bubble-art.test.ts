@@ -10,6 +10,7 @@ import {
   artPx,
   bubbleBox,
   bubbleTone,
+  clampBox,
   fitArt,
   noLigature,
   paintBubble,
@@ -82,6 +83,59 @@ describe('bubble-art: sanat pikseli (FB6 tabanı, FB7 bir basamak iri)', () => {
     expect(fitArt(tone, 5000, 6, 1100, 4)).toBe(4);
     expect(fitArt(tone, 5000, 6, 1100, 0)).toBe(1);
   });
+});
+
+describe('bubble-art: balon güvenli alanda kalır (FB7 regresyon: Büyük yazıda kenardan kesilme)', () => {
+  it('clampBox: sığan kutu her konumda [left, right] içinde ve u ızgarasında', () => {
+    for (const u of [2, 3, 4, 5, 6, 7])
+      for (const left of [0, 7, 24, 61])
+        for (const right of [400, 1117, 1170])
+          for (const w of [3 * u, 300, 700, right - left - u])
+            for (const x of [-500, -1, 0, left - 3, 333.3, right - w + 5, 5000, NaN]) {
+              if (w + u > right - left) continue;
+              const v = clampBox(x, w, left, right, u);
+              expect(v).toBeGreaterThanOrEqual(left);
+              expect(v + w).toBeLessThanOrEqual(right);
+              expect(v % u).toBe(0);
+            }
+  });
+
+  it.each([
+    ['phone390', 390, 844, 3],
+    ['se375', 375, 667, 2],
+    ['phone402', 402, 874, 3],
+  ] as const)(
+    '%s + Büyük yazı: en uzun satırlar bile ekranın içinde (fitArt + clampBox)',
+    (_n, cw, ch, dpr) => {
+      const z = zoomOf(cw, ch, dpr, 'touch'),
+        u0 = artPx(z, dpr, true),
+        uMin = artBase(z, dpr),
+        W = cw * dpr,
+        left = 2 * u0,
+        right = Math.floor(W / u0) * u0 - 2 * u0;
+      for (const kind of ['hero', 'enemy', 'boss', 'npc'] as BubbleStyle[]) {
+        const tone = bubbleTone(kind, 0x2fd0ff);
+        // yazı genişliği u0'da: 10–70 harf (Pixelify ~6 sanat pikseli / harf)
+        for (const chars of [10, 28, 40, 56, 70]) {
+          const textW = chars * 6 * u0,
+            u = fitArt(tone, textW, u0, right - left - u0, uMin),
+            { w } = bubbleBox(tone, (textW * u) / u0, u);
+          if (w > right - left) {
+            // tabanda bile sığmayan satır: tabanda, sola dayalı (bugünkü verilerde olmamalı; 70 harf)
+            expect(u).toBe(uMin);
+            continue;
+          }
+          for (const X of [0, W / 2, W]) {
+            const x = clampBox(X - w / 2, w, left, right, u);
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(x + w).toBeLessThanOrEqual(W);
+            expect(x).toBeGreaterThanOrEqual(left);
+            expect(x + w).toBeLessThanOrEqual(right);
+          }
+        }
+      }
+    },
+  );
 });
 
 describe('bubble-art: balon çizimi', () => {
