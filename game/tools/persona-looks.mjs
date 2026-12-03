@@ -219,6 +219,17 @@ export function patchLooks() {
   C.milkL = '#f1e6d0';
   C.ice = '#e6f6ff';
   C.strap = '#8a6a44';
+  // 2026-12-03 (T27, ikonla uyum): oversize açık mavi çizgili gömlek (önü açık) + beyaz tişört, mini çapraz çanta
+  C.pshirt = '#c6ddf3'; // gömlek zemini
+  C.pshirtH = '#e2eefa'; // sol üst ışık / yaka
+  C.pshirtS = '#9bb9da'; // gölge
+  C.pstripe = '#8eaed6'; // dikey çizgi (tek piksel ton farkı)
+  C.ptee = '#fbfaf6'; // beyaz tişört
+  C.pteeS = '#dcdcd8';
+  C.pbag = '#6e4a2e'; // mini çanta (kahve deri)
+  C.pbagH = '#9a6c46';
+  C.pjean = '#56719c'; // koyu kot: açık mavi gömlekten ayrışsın
+  C.pjeanS = '#425a80';
 
   /** Kalın, kürklü kışlık bot: kot paça, krem kürk kenar, koyu kahve gövde (burun öne), düz kalın taban. */
   function bootLeg(b, x, y, lift, jeans, boot, fur) {
@@ -256,8 +267,8 @@ export function patchLooks() {
   DEF.pinar.draw = function pinar(b, p) {
     const y = p.bob || 0,
       lean = p.lean || 0;
-    bootLeg(b, 13 + p.lb[0], 24, p.lb[1], C.jeansS, C.bootS, C.furS);
-    bootLeg(b, 16 + p.la[0], 24, p.la[1], C.jeans, C.boot, C.fur);
+    bootLeg(b, 13 + p.lb[0], 24, p.lb[1], C.pjeanS, C.bootS, C.furS);
+    bootLeg(b, 16 + p.la[0], 24, p.la[1], C.pjean, C.boot, C.fur);
     // arka kol gövdeye yakın, latte elde doğal duruşta; bardak kıyafete değmez (arada dış çizgi)
     const ba = p.back || 'hold';
     const sx = 12 + lean,
@@ -266,46 +277,53 @@ export function patchLooks() {
       // kol gövdeden açık (dirsek dışarı), el bel hizasında: bardak gövdenin önünde değil yanında, zeminle çevrili
       const hx = 7 + lean + (p.sw || 0),
         hy = 19 + y;
-      line(b, sx, sy, hx + 1, hy - 1, C.blazerS, 2);
+      line(b, sx, sy, hx + 1, hy - 1, C.pshirtS, 2);
       if (p.cup !== false) latte(b, hx - 4, hy - 3);
       b.r(hx, hy, 2, 2, C.skin);
     } else if (ba === 'wind') {
-      line(b, sx, sy, 9 + lean, 11 + y, C.blazerS, 2);
+      line(b, sx, sy, 9 + lean, 11 + y, C.pshirtS, 2);
       latte(b, 4 + lean, 6 + y);
       b.r(8 + lean, 9 + y, 2, 2, C.skin);
     } else if (ba === 'wind2') {
-      line(b, sx, sy, 8 + lean, 10 + y, C.blazerS, 2);
+      line(b, sx, sy, 8 + lean, 10 + y, C.pshirtS, 2);
       latte(b, 3 + lean, 5 + y);
       b.r(7 + lean, 8 + y, 2, 2, C.skin);
     } else if (ba === 'release') {
-      line(b, sx, sy, 21, 8 + y, C.blazerS, 2);
+      line(b, sx, sy, 21, 8 + y, C.pshirtS, 2);
       b.r(22, 7 + y, 2, 2, C.skin);
     } else if (ba === 'follow') {
-      line(b, sx, sy, 22, 17 + y, C.blazerS, 2);
+      line(b, sx, sy, 22, 17 + y, C.pshirtS, 2);
       b.r(23, 17 + y, 2, 2, C.skin);
     }
-    // gövde
-    b.r(12 + lean, 15 + y, 8, 9, C.blazer);
-    b.r(12 + lean, 15 + y, 1, 9, C.blazerS);
-    b.r(15 + lean, 15 + y, 2, 4, C.top);
-    b.s(15 + lean, 19 + y, C.top);
-    b.r(12 + lean, 23 + y, 8, 1, C.blazerS);
-    // omuz çantası: kayış arka omuzdan göğse çapraz, çanta ön kalçada (gövdenin dışına taşar)
-    line(b, 13 + lean, 15 + y, 18 + lean, 19 + y, C.strap, 1);
-    b.r(18 + lean, 19 + y, 5, 5, C.tote);
-    b.r(18 + lean, 19 + y, 5, 1, C.toteS);
-    b.r(18 + lean, 19 + y, 1, 5, C.toteS);
-    b.s(20 + lean, 21 + y, C.blue);
-    b.s(21 + lean, 22 + y, C.blue);
-    b.s(22 + lean, 21 + y, C.blue);
+    // gövde: oversize açık mavi gömlek, önü açık; ortada beyaz tişört; dikey çizgiler tek piksel ton farkı
+    const gx = 12 + lean,
+      gy = 15 + y;
+    b.r(gx, gy, 8, 9, C.pshirt);
+    b.r(gx, gy, 1, 9, C.pshirtS); // arka kenar gölgede
+    b.s(gx + 2, gy + 2, C.pstripe);
+    b.r(gx + 2, gy + 4, 1, 4, C.pstripe);
+    b.r(gx + 6, gy + 2, 1, 6, C.pstripe);
+    b.r(gx + 1, gy, 2, 1, C.pshirtH); // yaka (ışık sol üstten)
+    b.s(gx + 6, gy, C.pshirtH);
+    b.r(gx + 3, gy, 3, 8, C.ptee); // açık önden görünen tişört
+    b.s(gx + 3, gy, C.skin); // yaka açıklığı (boyun)
+    b.s(gx + 4, gy, C.skin);
+    b.r(gx + 5, gy + 1, 1, 7, C.pteeS);
+    b.s(gx + 2, gy + 1, C.pshirtH); // gömlek yaka ucu
+    b.r(gx, gy + 8, 8, 1, C.pshirtS); // etek
+    // mini çapraz çanta: kayış arka omuzdan göğse çapraz, küçük deri çanta ön kalçada
+    line(b, gx + 1, gy, gx + 6, gy + 5, C.strap, 1);
+    b.r(gx + 6, gy + 5, 4, 3, C.pbag);
+    b.r(gx + 6, gy + 5, 4, 1, C.pbagH);
+    b.s(gx + 8, gy + 6, C.strap);
     // ön kol: telefon yüzde
     if (p.front !== 'down') {
-      line(b, 18 + lean, 16 + y, 19 + lean, 18 + y, C.blazer, 2);
+      line(b, 18 + lean, 16 + y, 19 + lean, 18 + y, C.pshirt, 2);
       b.r(20 + lean, 16 + y, 2, 2, C.skin);
       b.r(21 + lean, 11 + y, 2, 6, C.heartH);
       b.s(22 + lean, 12 + y, C.dark);
     } else {
-      line(b, 18 + lean, 16 + y, 19 + lean, 21 + y, C.blazer, 2);
+      line(b, 18 + lean, 16 + y, 19 + lean, 21 + y, C.pshirt, 2);
       b.r(19 + lean, 22 + y, 2, 2, C.skin);
     }
     // baş
@@ -322,7 +340,7 @@ export function patchLooks() {
     b.r(hx + 6, hy + 2, 5, 2, C.hair);
     b.r(hx + 3, hy - 1, 4, 1, C.hairH);
     b.r(hx + 3, hy + 5, 2, 2, C.skinS);
-    b.s(hx + 3, hy + 7, C.pod);
+    b.s(hx + 3, hy + 7, C.skinS); // kulak (sprite'ta kulaklık yok; kulaklık yalnız büstte)
     const look = p.look ? 1 : 0;
     b.r(hx + 8, hy + 5 + look, 1, 2 - look, C.dark);
     b.s(hx + 9, hy + 4 + look, C.dark);
