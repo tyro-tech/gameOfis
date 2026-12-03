@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Açılış testi (2026-12-02): #boot → kapak (vitrin, yaka kartı) → okut → maske düşer → Personel Dosyası → mesai.
 // Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Koşul + üst sınır; sabit süre bütçesi yok.
+// Süre eşikleri yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19): makinenin aşırı yükü (yük ortalaması /
+// çekirdek) [1, 5] çarpan olur; boş makinede 1 (eşik aynı). Yük kırmızı vermez, gerçek gerileme verir; kanıt için
+// kasıtlı gerileme: OFIS_INJECT=delay:<ms> | spin:<ms> | cpu:<N> node game/tests/opening.mjs → KIRMIZI beklenir.
 // Cenk 2026-12-02: açılışta kendiliğinden geçiş yok (data/opening.json autoAdvance: false). Her geçiş oyuncunun
 // dokunuşunu bekler; test gerçek akışı oynar, dokunuşları simüle eder (ayar ezilmez).
 // Kabul: simüle dokunuşlarla ilk açılış → oyun ≤ 30 sn, tekrar açılış → oyun ≤ 8 sn (huni `of_funnel`, sayfa
@@ -16,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { applyInject, createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -49,7 +53,16 @@ const errs = [];
 const URL = `http://localhost:${PORT}/?test&cover`;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 try {
-  const pg = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+  const ctx = await b.newContext({
+    viewport: { width: 402, height: 874 },
+    deviceScaleFactor: 2,
+    // enjeksiyonda service worker yok: ağ gecikmesi enjeksiyonu SW önbelleğinden dönen isteğe işlemez
+    serviceWorkers: process.env.OFIS_INJECT ? 'block' : 'allow',
+  });
+  const pg = await ctx.newPage();
+  const injected = await applyInject(ctx, pg);
+  if (injected)
+    console.log(`     ENJEKSİYON: ${injected} (kasıtlı gerileme; bu koşunun KIRMIZI çıkması beklenir)`);
   pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
   pg.on('console', (m) => {
     if (m.type() === 'error') errs.push(m.text());
@@ -63,6 +76,7 @@ try {
       { timeout },
     );
   const funnel = () => pg.evaluate(() => window.__funnel());
+  const load = createLoadProbe();
   /** #boot yükleme bitince dokunuş bekler (.ready); bekleme gerçek: bir süre kendiliğinden geçmez, dokununca kapak */
   const bootTap = async (checkWait = false) => {
     await pg.waitForFunction(() => document.getElementById('boot')?.classList.contains('ready'), null, {
@@ -124,6 +138,7 @@ try {
   };
 
   // --- 1) ilk açılış: #boot → vitrin → erken bırak → sürükleyip okut → Title → mesai ---
+  load.reset();
   await clean();
   ok(await pg.evaluate(() => !!document.getElementById('boot')), '#boot görünür (kahraman + dolgu)');
   await bootTap(true);
@@ -172,10 +187,19 @@ try {
   await toGame();
   F = await funnel();
   ok(F.run.title > F.run.scan, 'huni: kapak → dokunuş → okutma → Personel Dosyası');
-  ok(F.run.game != null && F.run.game <= 30000, `ilk açılış → oyun ${F.run.game} ms (≤ 30 sn)`);
+  {
+    const k = load.sample().scale('ilk açılış');
+    // sabit pay: #boot + testin bilinçli beklemeleri (1,5 sn + 450 ms + 3 sn maske + sürükleme adımları)
+    const lim = scaled(30000, 8000, k);
+    ok(
+      F.run.game != null && F.run.game <= lim,
+      `ilk açılış → oyun ${F.run.game} ms (≤ ${lim} ms; 30 sn × yük payı)`,
+    );
+  }
   console.log('     huni', JSON.stringify(F.run));
 
   // --- 2) tekrar açılış: kısa; kart kendisi okunmaz, dokunuş okutur, satırdan sonra dokunuş geçirir ---
+  load.reset();
   await pg.goto(URL);
   await bootTap();
   await waitState('wait');
@@ -184,20 +208,45 @@ try {
     polling: 100,
   });
   ok((await probe()).st === 'wait', 'kısa açılışta kart kendiliğinden okunmadı (1,5 sn)');
+  // "Devam" hazır olma anı sayfada kare kare izlenir (Playwright gidiş-dönüş gecikmesi ölçüme girmez)
+  await pg.evaluate(() => {
+    window.__readyAt = null;
+    const w = () =>
+      window.__ofis.scene.getScene('Cover').probe().ready
+        ? (window.__readyAt = performance.now())
+        : requestAnimationFrame(w);
+    requestAnimationFrame(w);
+  });
   await pg.mouse.click(30, 120);
   await maskWait();
   F = await funnel();
   ok(F.run.mode === 'tap', `kısa açılışta dokunuş okuttu (${F.run.mode})`);
-  // kısa çizelge: okutma → etiket hazır (dokunuş beklemesi hariç)
-  const scanAt = F.run.scan;
-  ok((await pg.evaluate(() => performance.now())) - scanAt <= 1500, 'kısa açılış: okutma → "Devam" ≤ 1,5 sn');
+  // kısa çizelge: okutma → etiket hazır (dokunuş beklemesi hariç; tasarım süresi ~0,5 sn)
+  {
+    await pg.waitForFunction(() => window.__readyAt != null, null, { timeout: 10000 });
+    const readyAt = await pg.evaluate(() => window.__readyAt);
+    const k = load.sample().scale('kısa kapak');
+    const lim = scaled(1500, 0, k);
+    ok(
+      readyAt - F.run.scan <= lim,
+      `kısa açılış: okutma → "Devam" ${Math.round(readyAt - F.run.scan)} ms (≤ ${lim} ms; 1,5 sn × yük payı)`,
+    );
+  }
   await pg.keyboard.press('Enter');
   await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 10000 });
   F = await funnel();
   console.log('     kısa: kapak → Personel Dosyası', F.run.title - F.run.cover, 'ms (dokunuşlar dahil)');
   await toGame();
   F = await funnel();
-  ok(F.run.game != null && F.run.game <= 8000, `tekrar açılış → oyun ${F.run.game} ms (≤ 8 sn)`);
+  {
+    const k = load.sample().scale('tekrar açılış');
+    // sabit pay: #boot (~1,25 sn, yükten bağımsız ölçüldü) + testin 1,5 sn kendiliğinden okunmama beklemesi + maske tasarımı
+    const lim = scaled(8000, 3200, k);
+    ok(
+      F.run.game != null && F.run.game <= lim,
+      `tekrar açılış → oyun ${F.run.game} ms (≤ ${lim} ms; 8 sn × yük payı)`,
+    );
+  }
   ok(F.opens === 2, `açılış sayısı ${F.opens}`);
 
   // --- 3) hareketsizlik: 4 sn ipucu; kart kendisi okunmaz (eskiden 8. sn); Enter okutur ve geçirir ---

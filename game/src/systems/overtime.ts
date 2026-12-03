@@ -86,8 +86,10 @@ export function otScore(
 export interface OtSave {
   /** kilit: 1. hafta Cuma kazanıldı */
   open: boolean;
-  /** ilk giriş ipucu görüldü */
+  /** ilk giriş ipucu görüldü (oyun içi kural kartı; ilk koşu bitince yazılır) */
   seen: boolean;
+  /** başlıktaki 12+ uyarı kartı onaylandı (Cenk 2026-12-02: yalnız ilk girişte çıkar) */
+  warned?: boolean;
   /** genel rekor: ulaşılan dakika (18:00'den), puan, persona */
   best: { min: number; score: number; persona: string } | null;
   per: Record<string, { min: number; score: number }>;
@@ -113,8 +115,35 @@ export const emptyOt = (): OtSave => ({
 });
 export const otOf = (sv: SaveData): OtSave => (sv.ot = { ...emptyOt(), ...(sv.ot ?? {}) });
 
-/** Kilit açık mı: kayıtta bayrak ya da en az bir Cuma kazanılmış (1. hafta Cuma'sı ilk Cuma'dır). */
-export const otUnlocked = (sv: SaveData) => !!sv.ot?.open || (sv.friWins ?? 0) >= 1;
+/**
+ * Başlıkta Fazla Mesai seçilebilir mi. Cenk 2026-12-02: herkese baştan açık (`overtime.json` `openForAll`); bayrak
+ * kapalıysa eski kilit: kayıtta bayrak ya da en az bir Cuma kazanılmış (1. hafta Cuma'sı ilk Cuma'dır).
+ * Gün sonu "Kal?" kartı da aynı kapıyı kullanır (`stayOk`).
+ */
+export const otUnlocked = (sv: SaveData, data: { openForAll?: boolean } = OT) =>
+  !!data.openForAll || !!sv.ot?.open || (sv.friWins ?? 0) >= 1;
+/**
+ * Gün sonu "Kal?" kartı çıkar mı (saf; overtime-fx.ts stayOffer sahneden doldurur). Cenk 2026-12-02: `openForAll`
+ * açıkken her kazanılan günde; kapalıyken eski kilit (Cuma kazancı, `otUnlocked`). Hiçbir zaman: kaybedilen gün,
+ * 3. hafta finali, hikâyedeki GM fazla mesaisi, eğitim/yolculuk, zaten fazla mesaide, Vaka (R21 `daily`).
+ */
+export interface StayCtx {
+  win: boolean;
+  finale: boolean;
+  gmStory: boolean;
+  tutorial: boolean;
+  inOt: boolean;
+  /** Vaka (günlük meydan okuma, R21): o kol GameScene'e `daily` alanını ekleyince stayOffer bunu doldurur */
+  daily?: boolean;
+}
+export const stayOk = (c: StayCtx, sv: SaveData, data: { openForAll?: boolean } = OT) =>
+  c.win && !c.finale && !c.gmStory && !c.tutorial && !c.inOt && !c.daily && otUnlocked(sv, data);
+/** Başlıktan girişte 12+ uyarı kartı gerekir mi: yalnız ilk giriş (onaylanana kadar). */
+export const needsOtWarning = (sv: SaveData) => !sv.ot?.warned;
+/** 12+ uyarısı onaylandı (kart "Başla"). */
+export const markOtWarned = (sv: SaveData) => {
+  otOf(sv).warned = true;
+};
 /** Gün sonu (applyDayEnd'den sonra): Cuma kazanıldıysa bayrağı yaz. Yeni açıldıysa true. */
 export function markOtUnlock(sv: SaveData): boolean {
   if (sv.ot?.open || (sv.friWins ?? 0) < 1) return false;

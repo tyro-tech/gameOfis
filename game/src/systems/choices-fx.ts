@@ -28,16 +28,19 @@ export function nextBoss(g: GameScene) {
 export function applyChoice(g: GameScene, scene: ChoiceScene, ch: Choice, mid: string): boolean {
   const bossType = bossOfMid(mid),
     f = fxOf(scene, ch),
-    sv = Save.data;
+    sv = Save.data,
+    here = scene === 'murat' ? g.npcs?.find((n) => n.cue && !n.gone) : undefined;
   const extra =
     scene === 'boss'
       ? { bossType: bossType ?? undefined }
       : scene === 'mudur'
         ? { mudurType: bossType ?? undefined }
         : f.noTea
-          ? { muratAt: g.muratVisits }
+          ? // Murat bu ziyaret için zaten yoldaysa (sahne onu görünce açılır) sayaç onu da saydı: ziyaret öncesi sayı
+            { muratAt: g.muratVisits - (here ? 1 : 0) }
           : {};
   if (!record(sv, scene, ch, extra)) return false;
+  if (here && f.noTea) here.dry = true; // bu ziyaret çaysız, sessiz
   g.dfx = stackFx(g.dfx, f, bossType);
   g.recompute();
   if (f.bar && !f.firstHit) g.ultiBar?.add(f.bar); // boss'unki doğarken (bossKick)

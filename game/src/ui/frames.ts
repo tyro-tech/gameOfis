@@ -5,7 +5,7 @@ import Phaser from 'phaser';
  * bozulmaz. Doku kodla çizilir (sanat pikseli = 2 CSS px): 1 px dış çizgi, yuvarlatılmış piksel köşe, üstte ışık
  * satırı, altta 2 satır gölge (basılabilir his). NineSlice yalnız WebGL'de; Canvas'ta düz dikdörtgene düşer.
  */
-export type FrameKind = 'btn' | 'btn2' | 'paper' | 'dark';
+export type FrameKind = 'btn' | 'btn2' | 'paper' | 'dark' | 'danger';
 interface Spec {
   out: string;
   body: string;
@@ -19,6 +19,8 @@ const SPECS: Record<FrameKind, Spec> = {
   btn2: { out: '#4a4262', body: '#241f33', hi: '#3a3352', sh: '#141019' },
   paper: { out: '#15171c', body: '#f4f0e6', hi: '#ffffff', sh: '#d8cdb2', fold: '#d8cdb2' },
   dark: { out: '#3a3450', body: '#1e1a2b', hi: '#2c2640', sh: '#14111d' },
+  // Fazla Mesai başlat düğmesi (docs/ux/playtests/2026-12-02-mode-picker, kare C: koyu kırmızı)
+  danger: { out: '#d4344c', body: '#6e1a28', hi: '#8a2636', sh: '#3b0c15' },
 };
 const N = 12, // doku kenarı (sanat pikseli)
   S = 5, // dilim (sanat pikseli)

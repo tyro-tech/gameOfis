@@ -1,0 +1,552 @@
+{
+  "_": "Tek denge tablosu (docs/design/balance-spec.md §6; ADR yok, şartname yeterli). Zorluk, tempo ve ilerleme sayıları burada; kod yalnız `systems/balance.ts` (`BAL`) üzerinden okur. Sayılar Game Designer'ın; her değişiklik `npm run balance:gate` ile ölçülür. `_` ile başlayan alanlar açıklamadır, kod okumaz. Ayrı kalanlar: silah/pasif değerleri (wd.json, pd.json, evos.json), Fazla Mesai saat çarpanları (overtime.json tune), persona istatistikleri (persona.json).",
+  "pace": {
+    "_": "Mesai temposu (eski meta.ts PACE). Oyun saati hep 900 sn (09:00–18:00); gerçek süre scale ile kısalır, aynı ilerleme için XP artar, boss canı ve dalga büyümesi azalır.",
+    "quick": {
+      "_": "Kısa Mesai (5 dk)",
+      "_scale": "oyun saati hızı: gerçek sn başına oyun sn (900 / scale = gerçek süre)",
+      "scale": 3,
+      "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz",
+      "xp": 6,
+      "_bossHp": "boss canı çarpanı (hafta, Not ve saat rampasından önce). Faz A: 0,6 / 0,9 → 0,8 / 2,1 (hafta boss rampası 0,2 → 0,05)",
+      "bossHp": 0.8,
+      "_waveDiv": "dalga büyüklüğü: her doğuşta 1 + floor(t / waveDiv) düşman (küçük = kalabalık daha hızlı büyür)",
+      "waveDiv": 170,
+      "_pay": "prim çarpanı",
+      "pay": 0.5,
+      "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts)",
+      "ultiFill": 1
+    },
+    "full": {
+      "_": "Tam Mesai (10 dk); alanlar quick ile aynı anlamda",
+      "scale": 1.5,
+      "xp": 4.6,
+      "bossHp": 2.1,
+      "waveDiv": 140,
+      "pay": 1,
+      "ultiFill": 1.45
+    }
+  },
+  "week": {
+    "_": "Hafta zorluğu (eski meta.ts weekScale). k = hafta − 1; her eksen min(cap, 1 + per × k).",
+    "_hp": "sıradan düşman canı",
+    "hp": {
+      "per": 0.15,
+      "cap": 2
+    },
+    "_spawn": "doğma hızı (doğuş aralığı buna bölünür)",
+    "spawn": {
+      "per": 0.08,
+      "cap": 1.5
+    },
+    "_boss": "boss canı",
+    "boss": {
+      "per": 0.05,
+      "cap": 2.2
+    },
+    "_pay": "prim (Hafta N zorluk primi)",
+    "pay": {
+      "per": 0.1,
+      "cap": 1.8
+    },
+    "_easeWeeks": "işe alışma dönemi (ease) bu kadar hafta sürer",
+    "easeWeeks": 1,
+    "_peppersCap": "başlıktaki zorluk göstergesi (🌶️) en çok",
+    "peppersCap": 4
+  },
+  "ease": {
+    "_": "İşe alışma dönemi (eski ease.json + GameScene doğma yumuşatması); yalnız easeWeeks içinde.",
+    "_t": "süre (oyun sn): bu saatten sonra etki yok",
+    "t": 240,
+    "_from": "09:00'da temas hasarı çarpanı; t sonunda 1",
+    "from": 0.3,
+    "_spawnFrom": "09:00'da doğma sıklığı çarpanı (spawnFrom + spawnUp × min(1, saat / t)); ikisinin toplamı 1",
+    "spawnFrom": 0.7,
+    "spawnUp": 0.3
+  },
+  "enemy": {
+    "_": "Sıradan düşman ve doğuş (eski GameScene sabitleri).",
+    "_hpT": "düşman canı × (1 + t / hpT) (t oyun sn; 220: 18:00'de ×5,1)",
+    "hpT": 220,
+    "_gemT": "puan arzının saatle büyümesi: devirme puanı e.xp × (1 + t / gemT) / R(t) (gemNorm 1). R(t) = dalga büyüklüğü / doğuş aralığı, t = 0'da 1: kalabalık büyüdükçe puan kübik büyümesin (Faz A, balance-spec.md §5b). 300: 18:00'de arz ×4",
+    "gemT": 300,
+    "_gemNorm": "1: devirme puanı doğma hızının nominal büyümesine bölünür, yuvarlanmaz; 0: eski kural (e.xp × (1 + t / gemT), tam sayı)",
+    "gemNorm": 1,
+    "_waveBase": "dalga başına en az düşman (1 + floor(t / pace.waveDiv))",
+    "waveBase": 1,
+    "_spawn": "doğuş aralığı (sn) max(floor, base − t × perT), sonra hafta, gün, momentum ile bölünür",
+    "spawn": {
+      "base": 1,
+      "perT": 0.001,
+      "floor": 0.16
+    },
+    "_cap": "dalga tavanı: bu kadar düşman varken dalga doğmaz (WAVE_CAP; momentum kalabalık oranı da buna göre)",
+    "cap": 220,
+    "_enCap": "toplam düşman tavanı (olaylar, böcekler dahil; EN_CAP)",
+    "enCap": 260,
+    "_direktor": "from oyun sn'den sonra her rollü zombi p ihtimalle direktör",
+    "direktor": {
+      "from": 360,
+      "p": 0.03
+    },
+    "_touchT": "sıradan düşman temas hasarı × (1 + t / touchT) (0 = kapalı), tempo başına: tam mesaide aynı oyun saatinde iki kat gerçek süre temas var (Faz A D kolu)",
+    "touchT": {
+      "quick": 250,
+      "full": 450
+    },
+    "_touchWeek": "1: temas hasarına hafta çarpanı (week.hp) da işler; 0: işlemez (Faz A: 0, Cum h3 orta/güçlü kazanma hedefin altına düşüyordu)",
+    "touchWeek": 0
+  },
+  "boss": {
+    "_": "Boss çarpanları (boss canı pace.bossHp × week.boss × Not × saat rampası), giriş kalkanı, çekilme, ödül puanı.",
+    "gate": {
+      "_": "Giriş kalkanı (eski bossgate.json; docs/design/faz3-systems.md F5b). Boss doğduktan sonraki ilk t sn (gerçek sn, intro slow-mo dahil) canı maxhp × keep'in altına indiren hasar × k işler. Segmentler ve Herkes Davetli kopyaları hariç; Fazla Mesai boss'ları ve 09:00 GM dahil. Görünürlük zemin halkasında (systems/boss-gate.ts).",
+      "_t": "kalkan süresi (sn, doğuştan)",
+      "t": 6,
+      "_keep": "kalkanın koruduğu can oranı",
+      "keep": 0.5,
+      "_k": "eşiğin altına inen hasarın çarpanı",
+      "k": 0.1
+    },
+    "ramp": {
+      "_": "Saat rampası (Faz A B kolu): boss canı × (1 + w[tür] × (min(max, 1 + max(0, t − t0) / T) − 1)); t doğuş oyun sn'si. 12:00 (t0) ve öncesi değişmez; Fazla Mesai hariç.",
+      "t0": 300,
+      "T": 650,
+      "max": 3,
+      "_w": "tür ağırlığı (yoksa 1): günü kapatan GM ve Son Dakika Müdürü zayıf oyuncuya kilit olmasın",
+      "w": {
+        "gm": 0.25,
+        "m55": 0
+      }
+    },
+    "leave": {
+      "_": "Sıradaki toplantı (Faz A C kolu): kendisinden sonra doğan, başka türden en az next canlı boss varken ödülsüz çekilir (2: iki boss üst üste biner, üçüncü gelince en eski kalkar; 0 kapalı); skip çekilmez (günü kapatanlar). Fazla Mesai ve segment hariç.",
+      "next": 2,
+      "skip": ["gm", "m55"]
+    },
+    "gems": {
+      "_": "devrilen boss'un bıraktığı puan: n gem × v (toplama çarpanlarıyla). Faz A: 0, ödül ikramiye zarfı (bir terfi); eskiden 10 × 10 (sv 17'de eşiğin ~%60'ı, boss ölünce iki terfi)",
+      "n": 10,
+      "v": 0
+    }
+  },
+  "xp": {
+    "_": "Terfi eşiği: need(l) = round((base + lin × (l−1) + quad × (l−1)^pow) × erken indirim).",
+    "need": {
+      "base": 5,
+      "lin": 12,
+      "quad": 1,
+      "_early": "erken seviyeler ucuz: × min(1, from + per × (l−1)) (metrobüs eğitiminde yok)",
+      "pow": 2.3,
+      "early": {
+        "from": 0.55,
+        "per": 0.15
+      }
+    },
+    "_overflowKeep": "bekleyen terfi varken taşan puan bir sonraki eşiğin bu oranını geçmez (Faz A 0: bekleyen terfi varken toplanan puan birikmez; eskiden 0,5: kısa-uzun-kısa ritmi)",
+    "overflowKeep": 0,
+    "_salary": "maaş: terfi beklenmiyorken bar gerçek sn başına frac × eşik / T dolar (devirmeden bağımsız pay; frac 0,6, T 30: tek başına 50 sn'de bir terfi). Puan ile birlikte doğal aralığı belirler, oyuncular arası farkı daraltır",
+    "salary": {
+      "frac": 0.6,
+      "T": 30
+    }
+  },
+  "promo": {
+    "_": "Terfi kartları ve aralığı (eski progression.ts sabitleri + GameScene lvlReady).",
+    "_gap": "terfi ekranı kapanınca sonraki en erken (gerçek sn): max(min, min(max, (sv − from) × per)). Güvenlik ağı: doğal aralığı puan geliri belirler; taban yalnız ödül patlamalarında (zarf, toplu mail) devreye girer (hedef < %10)",
+    "gap": {
+      "min": 3,
+      "from": 3,
+      "per": 1.5,
+      "max": 12
+    },
+    "_perkChance": "karaktere özel kartın bir terfide gelme ihtimali",
+    "perkChance": 0.5,
+    "_evoLv": "evrim için gereken silah seviyesi",
+    "evoLv": 4,
+    "_evoOwnW": "eş pasifi eldeyse sahip olunan silahın kart ağırlığı çarpanı",
+    "evoOwnW": 4,
+    "_maxWeapons": "silah yuvası",
+    "maxWeapons": 6
+  },
+  "player": {
+    "_": "Oyuncu tabanı.",
+    "_dmgBase": "tüm karakterlere temel hasar çarpanı (Cenk 2026-11-30)",
+    "dmgBase": 1.12
+  },
+  "momentum": {
+    "_": "Mesai içi gerilim yönetmeni (eski momentum.ts MOM; docs/design/dynamic-variety.md). Doğma hızı çarpanı; ortalaması ≈ 1 (zorluk değil ritim).",
+    "_tau": "ısı yumuşatma (sn)",
+    "tau": 2.5,
+    "_hot": "ısı bunu geçince doruk",
+    "hot": 0.7,
+    "_cool": "doruk ısı bunun altına düşünce biter",
+    "cool": 0.45,
+    "_buildSecs": "birikme evresi buildFrom → buildTo bu kadar sn'de tırmanır",
+    "buildSecs": 20,
+    "buildFrom": 0.88,
+    "buildTo": 1.05,
+    "_peakMax": "doruk en çok (sn)",
+    "peakMax": 6,
+    "_relief": "nefes evresi (sn) ve çarpanı",
+    "relief": 6,
+    "reliefMul": 0.85,
+    "_min": "çarpan alt / üst sınırı",
+    "min": 0.85,
+    "max": 1.2,
+    "_dayBias": "üst üste kazanılan her gün (from'dan sonra) +per, en çok cap",
+    "dayBias": {
+      "from": 1,
+      "per": 0.03,
+      "cap": 0.09
+    }
+  },
+  "contract": {
+    "_": "R19 Sözleşme Tipi sayıları (kapı, tip listesi ve metin contract.json'da). tune: maxW yeni silah sınırı, wDmg silah hasarı, pW pasif kart ağırlığı, hp max can, xp kazanılan XP, xpNeed terfi eşiği, picks terfide seçilen kart, pay prim; yoksa 1.",
+    "tune": {
+      "belirsiz": {},
+      "proje": {
+        "maxW": 1,
+        "wDmg": 1.3,
+        "pW": 2.5
+      },
+      "yari": {
+        "hp": 0.7,
+        "xp": 1.35,
+        "pay": 0.85
+      },
+      "danisman": {
+        "xpNeed": 3.5,
+        "picks": 2,
+        "pay": 0.6
+      }
+    },
+    "_payFloor": "sözleşme × Not primi çarpanının alt sınırı (K15)",
+    "payFloor": 0.5
+  },
+  "grade": {
+    "_": "R20 Performans Notu sayıları (ad/açıklama grade.json'da, aynı sıra). steps[i] = Not i+1'in eklediği TEK eksen (birikimli): curse sabah laneti zorunlu, ehp düşman canı, boss boss canı (R13 açıksa yerine modAll: her boss'ta madde), spawn doğma hızı, revive 0 dirilme kapalı.",
+    "_freezeWeek": "not ≥ 1 iken hafta rampası bu haftada donar",
+    "freezeWeek": 3,
+    "_payPer": "not başına prim: ×(1 + payPer × N)",
+    "payPer": 0.1,
+    "steps": [
+      {
+        "curse": 1
+      },
+      {
+        "ehp": 1.15
+      },
+      {
+        "boss": 1.2,
+        "modAll": true
+      },
+      {
+        "spawn": 1.12
+      },
+      {
+        "revive": 0
+      }
+    ]
+  },
+  "targets": {
+    "_": "Bot kapısı hedefleri (docs/design/balance-spec.md §4 ve §7; game/tools/balance-gate.mjs okur, oyun okumaz). Aralık [alt, üst], null = sınırsız. Süreler gerçek sn. Dönem saatleri oyun saati: am 09–12, noon 12–15, pm 15–18.",
+    "_profiles": "bot profilleri (balance.mjs ortam değişkenleri): zayıf yeni oyuncu, orta ortalama insan, güçlü iyi kurgu + toplama",
+    "profiles": {
+      "zayif": {
+        "K": "2.5"
+      },
+      "orta": {
+        "K": "1",
+        "FIGHT": "1",
+        "VAC": "3"
+      },
+      "guclu": {
+        "K": "1",
+        "FIGHT": "1",
+        "VAC": "3",
+        "DMGX": "2"
+      }
+    },
+    "_days": "kayıt günü (DAY): 0 = 1. hafta Pazartesi, 14 = 3. hafta Cuma",
+    "days": {
+      "pzt1": 0,
+      "cum3": 14
+    },
+    "_quick": "hızlı kapı: N tohum × 4 persona, satırlar profil × tempo × gün",
+    "quick": {
+      "n": 2,
+      "s0": 1
+    },
+    "_full": "--full: N tohum + Fazla Mesai satırları (ot: profil, n)",
+    "full": {
+      "n": 8,
+      "s0": 1,
+      "ot": {
+        "profiles": ["orta", "guclu"],
+        "n": 3
+      }
+    },
+    "_tol": "aralık dışı ama sınırın bu oranı içinde → UYARI (KIRMIZI değil)",
+    "tol": 0.15,
+    "_hard": "hızlı kipte KIRMIZI verebilen sağlam ölçüler (diğerleri yalnız UYARI; --full'da hepsi)",
+    "hard": [
+      "gapAmMed",
+      "gapAmMin",
+      "gapNoonMed",
+      "gapNoonMin",
+      "gapPmMed",
+      "gapPmMin",
+      "sv",
+      "bossNoonMed",
+      "bossNoonMin",
+      "bossPmMed",
+      "bossPmMin",
+      "floorPm"
+    ],
+    "metrics": {
+      "gapAmMed": {
+        "_": "terfi aralığı sabah, medyan",
+        "orta,guclu": {
+          "quick": [8, 20],
+          "full": [12, 30]
+        }
+      },
+      "gapAmMin": {
+        "_": "terfi aralığı sabah, en kısa",
+        "orta,guclu": {
+          "quick": [3, null],
+          "full": [3, null]
+        }
+      },
+      "gapNoonMed": {
+        "_": "terfi aralığı öğle, medyan",
+        "orta,guclu": {
+          "quick": [12, 25],
+          "full": [12, 25]
+        }
+      },
+      "gapNoonMin": {
+        "_": "terfi aralığı öğle, en kısa",
+        "orta,guclu": {
+          "quick": [8, null],
+          "full": [8, null]
+        }
+      },
+      "gapPmMed": {
+        "_": "terfi aralığı öğleden sonra, medyan",
+        "orta,guclu": {
+          "quick": [18, 35],
+          "full": [18, 35]
+        }
+      },
+      "gapPmMin": {
+        "_": "terfi aralığı öğleden sonra, en kısa (taban promo.gap en çok 12 sn güvenceler; doğal aralık p10 ve floorPm ile izlenir)",
+        "orta,guclu": {
+          "quick": [12, null],
+          "full": [12, null]
+        }
+      },
+      "promoPm": {
+        "_": "öğleden sonra saat başı terfi ekranı (medyan)",
+        "orta,guclu": {
+          "quick": [null, 2],
+          "full": [null, 4]
+        }
+      },
+      "sv": {
+        "_": "18:00 (ya da ölüm) seviyesi, medyan",
+        "zayif": {
+          "quick": [8, null],
+          "full": [8, null]
+        },
+        "orta": {
+          "quick": [15, 25],
+          "full": [18, 30]
+        },
+        "guclu": {
+          "quick": [18, 30],
+          "full": [22, 35]
+        }
+      },
+      "bossNoonMed": {
+        "_": "12:00 boss ölüm süresi (doğuştan), medyan",
+        "guclu": {
+          "quick": [8, 20],
+          "full": [10, 25]
+        }
+      },
+      "bossNoonMin": {
+        "_": "12:00 boss ölüm süresi, en kısa",
+        "guclu": {
+          "quick": [6, null],
+          "full": [6, null]
+        }
+      },
+      "bossPmMed": {
+        "_": "öğleden sonra boss ölüm süresi, medyan",
+        "guclu": {
+          "quick": [12, 30],
+          "full": [15, 35]
+        },
+        "orta": {
+          "quick": [15, 45],
+          "full": [20, 60]
+        }
+      },
+      "bossPmMin": {
+        "_": "öğleden sonra boss ölüm süresi, en kısa",
+        "guclu": {
+          "quick": [6, null],
+          "full": [6, null]
+        }
+      },
+      "bossPmKill": {
+        "_": "öğleden sonra doğan boss'ların devrilme oranı",
+        "orta": {
+          "quick": [0.5, null],
+          "full": [0.5, null]
+        },
+        "guclu": {
+          "quick": [0.7, null],
+          "full": [0.7, null]
+        }
+      },
+      "lateLoss": {
+        "_": "kayıpların 17:55 sonrası payı (gün sonu kilidi)",
+        "zayif": {
+          "quick": [null, 0.25],
+          "full": [null, 0.25]
+        }
+      },
+      "win": {
+        "_": "kazanma oranı (gün başına)",
+        "zayif": {
+          "pzt1": {
+            "quick": [0.35, 0.55],
+            "full": [0.1, 0.3]
+          },
+          "cum3": {
+            "quick": [0.15, 0.35],
+            "full": [0.05, 0.2]
+          }
+        },
+        "orta": {
+          "pzt1": {
+            "quick": [0.85, 1],
+            "full": [0.8, 1]
+          },
+          "cum3": {
+            "quick": [0.7, 0.95],
+            "full": [0.65, 0.9]
+          }
+        },
+        "guclu": {
+          "pzt1": {
+            "quick": [0.95, 1],
+            "full": [0.9, 1]
+          },
+          "cum3": {
+            "quick": [0.9, 1],
+            "full": [0.85, 1]
+          }
+        }
+      },
+      "hurtPm": {
+        "_": "öğleden sonra saat başı alınan hasar (maxHp oranı), medyan",
+        "orta": {
+          "quick": [0.15, 0.4],
+          "full": [0.2, 0.45]
+        },
+        "guclu": {
+          "quick": [0.1, 0.3],
+          "full": [0.15, 0.35]
+        }
+      },
+      "minHpPm": {
+        "_": "öğleden sonra en düşük can oranı, p10. Cum h3'te kazanma hedefi %65–95 olduğundan koşuların ≥%10'u ölür, p10 = 0: Cum h3'te alt sınır yok",
+        "orta": {
+          "pzt1": {
+            "quick": [0.05, 0.4],
+            "full": [0.05, 0.4]
+          },
+          "cum3": {
+            "quick": [null, 0.4],
+            "full": [null, 0.4]
+          }
+        },
+        "guclu": {
+          "pzt1": {
+            "quick": [0.2, 0.6],
+            "full": [0.2, 0.6]
+          },
+          "cum3": {
+            "quick": [null, 0.6],
+            "full": [null, 0.6]
+          }
+        }
+      },
+      "bossShare": {
+        "_": "alınan hasarın tek boss türünden gelen en büyük payı",
+        "orta": {
+          "quick": [null, 0.5],
+          "full": [null, 0.5]
+        }
+      },
+      "enemyAm": {
+        "_": "canlı sıradan düşman ortalaması, sabah",
+        "zayif,orta,guclu": {
+          "quick": [10, 60],
+          "full": [10, 60]
+        }
+      },
+      "enemyNoon": {
+        "_": "canlı sıradan düşman ortalaması, öğle",
+        "zayif,orta,guclu": {
+          "quick": [100, 220],
+          "full": [100, 220]
+        }
+      },
+      "spread": {
+        "_": "aynı satırda personalar arası kazanma farkı (yalnız --full)",
+        "zayif,orta,guclu": {
+          "quick": [null, 0.15],
+          "full": [null, 0.15]
+        }
+      },
+      "gapOt": {
+        "_": "Fazla Mesai terfi aralığı medyanı (18:00 açılış paketi hariç; yalnız --full)",
+        "orta,guclu": {
+          "ot": [18, 35]
+        }
+      },
+      "gapOtMin": {
+        "_": "Fazla Mesai terfi aralığı en kısa (yalnız --full)",
+        "orta,guclu": {
+          "ot": [15, null]
+        }
+      },
+      "floorPm": {
+        "_": "öğleden sonra puan terfilerinin (zarf hariç) tabanda bekleme oranı: taban güvenlik ağı, çözüm değil",
+        "orta,guclu": {
+          "quick": [null, 0.1],
+          "full": [null, 0.1]
+        }
+      },
+      "ultiFill": {
+        "_": "ulti dolum süresi (gerçek sn, ateşlemeden hazır olana), medyan",
+        "orta,guclu": {
+          "quick": [45, 90],
+          "full": [45, 90]
+        }
+      },
+      "enemyPm": {
+        "_": "canlı sıradan düşman ortalaması, öğleden sonra (tavan 220)",
+        "zayif,orta,guclu": {
+          "quick": [150, 225],
+          "full": [150, 225]
+        }
+      }
+    }
+  }
+}

@@ -37,6 +37,14 @@
 // START=<silah>: personanın başlangıç silahı yerine bu silah (ikinci başlangıç silahı, ör. Hallederiz, kalır); Tadil
 // dal ölçümü (`START=kartvizit PICK=modA`). Çıktı: o silahın (+ evriminin) run başı hasarı medyanı ve Tadil satırı.
 // MODFX='{"kartvizit":{"b":{"nMul":2}}}': Tadil dal fx'ini kayıt etmeden dene (Vite geliştirme sunucusu; wd.json'u ezer).
+// F8 boss ölüm süresi / zorluk (docs/design/faz3-systems.md F8): DMGX=<k> oyuncu hasarı × k (güçlü oyuncu vekili; 2 ≈
+// sv 20–45). DAY=<n> kayıt günü (0 = 1. hafta Pazartesi, 14 = 3. hafta Cuma; hafta çarpanı + gün kuralı). Çıktı `ttk`:
+// boss ölüm süresi (gerçek sn, doğuştan) sabah (12:00 öncesi doğan, oyun t < 450) / öğleden sonra ayrı, medyan · en kısa.
+// VAC=<k>: bot mıknatısı × k (puanı iyi toplayan insan vekili; terfi sıklığı ölçümü). Profiller (balance-spec.md):
+// zayıf K=2.5 · orta K=1 FIGHT=1 · güçlü K=1 FIGHT=1 DMGX=2 VAC=3.
+// TUNE='{"balance":{"enemy":{"hpT":300}}}': data/<ad>.json alanlarını kayıt etmeden derin birleştirerek ez (Vite
+// geliştirme sunucusu; varyant ölçümü). Denge sayıları tek tabloda (data/balance.json, systems/balance.ts BAL).
+// TRACE=1: oyun saati başına (09–17) medyan sv, can oranı, canlı düşman, saatlik hasar ve kayıpların öldüğü saat.
 // KILL0=<sayı>: güç puanının kill terimi için taban (aynı START, PICK'siz satırın kill ortalaması). DUMP=<dosya>: koşular.
 // START_KEEP=1: personanın başlangıç silahı kalır, START yanına sv1 eklenir (yakın dövüş silahı tek başına kaçan botla
 // hiç devirmez: Çay, Yaka Kartı); PICK=modA|modB yalnız START silahının Tadil'ine uygulanır, diğer Tadil teklifleri
@@ -74,6 +82,11 @@ const GOAL_DATA = JSON.parse(
   readFileSync(new globalThis.URL('../src/data/goals.json', import.meta.url), 'utf8'),
 );
 const GOAL_IDS = GOAL_DATA.goals.map((g) => g.id);
+const DMGX = +(process.env.DMGX || 1),
+  DAY = process.env.DAY !== undefined ? +process.env.DAY : null,
+  VAC = +(process.env.VAC || 1),
+  TRACE = process.env.TRACE === '1';
+const TUNE = process.env.TUNE ? JSON.parse(process.env.TUNE) : null;
 const MODFX = process.env.MODFX ? JSON.parse(process.env.MODFX) : null;
 const F3 = process.env.F3 || null,
   START = process.env.START || null,
@@ -130,15 +143,24 @@ for (const K of STRESS)
             : {};
       if (!keep)
         await pg.evaluate(
-          ([q, stay, up, f3]) => {
+          ([q, stay, up, f3, day]) => {
             localStorage.clear();
             localStorage.setItem('of_mute', '1');
             if (q !== null) localStorage.setItem('of_quick', q);
             // Faz 2 Özlük kalemleri (KAPSAM, ATLA) ve Faz 3 (GRADE, ZIMMET, TWIN): kayıtta hazır
-            if (Object.keys(up).length || Object.keys(f3).length)
+            // DAY: kayıt günü (hafta = gün / 5 + 1); kazanılmış sayılır
+            if (Object.keys(up).length || Object.keys(f3).length || day !== null)
               localStorage.setItem(
                 'of_save_phaser_v1',
-                JSON.stringify({ seenTut: true, seenProlog: true, day: 1, runs: 1, up, ...f3 }),
+                JSON.stringify({
+                  seenTut: true,
+                  seenProlog: true,
+                  day: day ?? 1,
+                  runs: (day ?? 0) + 1,
+                  ...(day !== null ? { wins: day } : {}),
+                  up,
+                  ...f3,
+                }),
               );
             // ENTRY=stay: 1. hafta Cuma'sı, kilit açık (Kal kartı çıkar)
             if (stay)
@@ -165,6 +187,7 @@ for (const K of STRESS)
               ...(TWIN ? { [TWIN]: 5 } : {}),
             },
             { ...f3, ...g16, ...(CONTRACT ? { contract: CONTRACT } : {}) },
+            DAY,
           ],
         );
       await pg.reload();
@@ -179,6 +202,19 @@ for (const K of STRESS)
         [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null],
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+      // TUNE: veri JSON'unu kayıt etmeden dene (Vite geliştirme sunucusu; aynı modül örneği oyunun okuduğu nesne)
+      if (TUNE)
+        await pg.evaluate(async (T) => {
+          // derin birleştirme: iç nesneler yerinde kalır (oyun aynı nesneye referans tutar, ör. BAL.pace.quick)
+          const deep = (o, v) => {
+            for (const [k, x] of Object.entries(v))
+              if (x && typeof x === 'object' && !Array.isArray(x) && o[k] && typeof o[k] === 'object')
+                deep(o[k], x);
+              else o[k] = x;
+          };
+          for (const [k, v] of Object.entries(T))
+            deep((await import(`/src/data/${k}.json?import`)).default, v);
+        }, TUNE);
       // MODFX: dal fx denemesi (aynı modül örneği: oyun aynı wd.json nesnesini okur)
       if (MODFX)
         await pg.evaluate(async (M) => {
@@ -207,10 +243,62 @@ for (const K of STRESS)
           START_IDS,
           KEEP,
           START_LV,
+          DMGX,
+          VAC,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
             dt = 1 / 20;
+          // boss kaydına ölüm anının sv'si ve oyun saati (sabah / öğleden sonra ayrımı)
+          // saat anahtarı: mesaide oyun saati (9..17), Fazla Mesai'de 18 + saat (G.t orada sabit)
+          const hourKey = () => (G.ot ? 17 + (G.ot.run?.hour ?? 1) : 9 + Math.min(8, Math.floor(G.t / 100)));
+          // boss doğuş saati (oyun t) ve doğuştaki sv: spawn sarmalı
+          const os = G.spawn.bind(G),
+            bossAll = [];
+          G.spawn = (...a) => {
+            const e = os(...a);
+            if (e?.boss && !e.seg) {
+              bossAll.push(e);
+              e.__h = hourKey();
+              e.__lv0 = p.level;
+            }
+            return e;
+          };
+          {
+            const bl = G.bossLog;
+            bl.push = (x) => {
+              const b = G.bosses.find((b) => b.type === x.type && b.__h != null && !b.__log);
+              if (b) b.__log = 1;
+              return Array.prototype.push.call(bl, {
+                ...x,
+                lv: p.level,
+                lv0: b?.__lv0 ?? null,
+                h: b?.__h ?? null,
+                t: Math.round(G.t),
+              });
+            };
+          }
+          // saat başı kayıt (DUMP ile koşu başı; TRACE=1 özet): örnek sayısı, canlı düşman toplamı, en düşük can oranı,
+          // alınan hasar, terfi ekranı sayısı; terfi ekranı açılış anları (gerçek sn) ayrıca
+          const hr = {},
+            promo = [];
+          let stepped = true,
+            waited = false, // bu terfi taban (promo.gap, lvlReady) yüzünden bekledi mi
+            ulWas = false,
+            ulFrom = 0;
+          // ulti dolum süresi (gerçek sn): ateşlemeden (ya da mesai başından) hazır olana
+          const ulFill = [];
+          // hasar kaynağı (damagePlayer src: boss/mermi türü; temas ayrı): toplam can oranı
+          const src = {};
+          {
+            const od = G.damagePlayer.bind(G);
+            G.damagePlayer = (d, sr, ...a) => {
+              const h0 = p.hp;
+              od(d, sr, ...a);
+              if (p.hp < h0) src[sr ?? '?'] = (src[sr ?? '?'] ?? 0) + (h0 - p.hp) / p.maxHp;
+            };
+          }
+          const H = () => (hr[hourKey()] ??= { n: 0, en: 0, minHp: 1, hurt: 0, promo: 0, lv: 0 });
           const st = { lv: 1, evo: false, br: null, brT: null, brDmg: null };
           const startDmg = () => START_IDS.reduce((a, id) => a + (G.stats[id] ?? 0), 0);
           // START: başlangıç silahı zorla (ilk adımdan önce; ikinci başlangıç silahı kalır). KEEP: yanına ekle
@@ -251,6 +339,8 @@ for (const K of STRESS)
           G.recompute = () => {
             orig();
             G.p.dtk *= K;
+            if (DMGX !== 1) G.p.dmgMul *= DMGX;
+            if (VAC !== 1) G.p.magnet *= VAC;
           };
           G.recompute();
           // boss'a verilen hasar ve yenilen boss sayısı (Cenk: "Serkan'la hiçbir boss'u kesemedim")
@@ -341,6 +431,13 @@ for (const K of STRESS)
               if (f2.lunchAt < 0) f2.lunchAt = G.t;
               G.lunchChoose('skip'); // ekran dinleyicisi (UI) varken açılır; OGLE=0: bot inmez
               continue;
+            }
+            if (G.choosing && stepped) {
+              // yeni terfi ekranı (aynı ekrandaki 2/2 ve kuyruktaki terfiler adım atmadan seçilir: tek ekran)
+              stepped = false;
+              promo.push({ rt: +(f * dt).toFixed(2), h: hourKey(), lv: p.level, w: waited });
+              waited = false;
+              H().promo++;
             }
             if (G.choosing) {
               // KAPSAM: eldeki silahların etiketiyle ortak etiketi olmayan silah kartını çıkar (hak bitene kadar)
@@ -448,6 +545,27 @@ for (const K of STRESS)
               }
             }
             G.step(dt);
+            stepped = true;
+            if (G.pendingLv > 0 && !G.choosing && G.rt < G.lvlReady) waited = true;
+            {
+              const U = G.ultiBar;
+              if (U) {
+                const rd = U.ready;
+                if (rd && !ulWas) ulFill.push({ s: +(f * dt - ulFrom).toFixed(1), h: hourKey() });
+                if (!rd && ulWas) ulFrom = f * dt;
+                ulWas = rd;
+              }
+            }
+            {
+              const o = H();
+              if (f % 20 === 0) {
+                o.n++;
+                o.en += G.en.filter((e) => !e.dead && !e.boss).length;
+              }
+              o.minHp = Math.min(o.minHp, p.hp / p.maxHp);
+              o.lv = p.level;
+              if (p.hp < lastHp) o.hurt += lastHp - p.hp;
+            }
             if (p.hp < lastHp) hurt += lastHp - p.hp;
             lastHp = p.hp;
             minHp = Math.min(minHp, p.hp / p.maxHp);
@@ -511,6 +629,22 @@ for (const K of STRESS)
             ulti: G.ultiBar?.used ?? 0,
             f2,
             ttk: G.bossLog,
+            hr,
+            promo,
+            // ölmeden kalan boss'lar (sansürlü ölüm süresi): doğuş saati, yaşı, kalan can oranı
+            bossLeft: G.bosses
+              .filter((b) => !b.seg && !b.dead && b.__h != null)
+              .map((b) => ({
+                type: b.type,
+                h: b.__h,
+                age: +(G.rt - (b.born ?? G.rt)).toFixed(1),
+                hp: +(b.hp / b.maxhp).toFixed(2),
+              })),
+            maxHp: p.maxHp,
+            src,
+            ulFill,
+            // süresi dolup çekilen boss'lar (bossramp.json leave): doğuş saati
+            bossGone: bossAll.filter((b) => b.left).map((b) => ({ type: b.type, h: b.__h })),
             ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),
             cards,
             // START: silahın (+ evrim) toplam hasarı, Tadil dalı, son sv
@@ -539,6 +673,8 @@ for (const K of STRESS)
           START_IDS,
           START_KEEP,
           START_LV,
+          DMGX,
+          VAC,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler
@@ -897,4 +1033,93 @@ console.log(
     .map(([k, xs]) => `${k} ${med(xs).toFixed(1)} (${xs.length})`)
     .join(' · ') || '-',
 );
+// F8: sabah (oyun t < 450 ölen) / öğleden sonra boss ölüm süresi, medyan · en kısa · n (DMGX ve DAY satırı)
+{
+  const am = [],
+    pm = [];
+  for (const r of res) for (const b of r.ttk ?? []) (b.t < 450 ? am : pm).push(b.sec);
+  const f = (xs) =>
+    xs.length ? `med ${med(xs).toFixed(1)} · en kısa ${Math.min(...xs).toFixed(1)} · n ${xs.length}` : '-';
+  const w = res.filter((r) => r.win).length;
+  console.log(
+    'ttk',
+    `DMGX=${DMGX} DAY=${DAY ?? '-'} QUICK=${QUICK ?? '-'}`,
+    `sabah ${f(am)}`,
+    `| öğleden sonra ${f(pm)}`,
+    `| kazanma ${w}/${res.length} (%${Math.round((100 * w) / res.length)})`,
+  );
+}
+if (TRACE) {
+  // saat başı medyan: sv (saat sonu), terfi ekranı, canlı sıradan düşman (ortalama), en düşük can oranı, alınan hasar
+  // (maxHp oranı); terfi aralığı (gerçek sn, ardışık ekranlar); kayıpların öldüğü saat
+  const hours = [...new Set(res.flatMap((r) => Object.keys(r.hr ?? {}).map(Number)))].sort((a, b) => a - b);
+  const q = (xs, k) =>
+    xs.length ? [...xs].sort((x, y) => x - y)[Math.min(xs.length - 1, Math.floor(k * xs.length))] : NaN;
+  console.log(
+    'trace saat'.padEnd(12),
+    'n',
+    'sv',
+    'terfi',
+    'düşman',
+    'minCan(med/p10)',
+    'hasar%',
+    'aralık(med/p10/min)',
+  );
+  for (const h of hours) {
+    const rs = res.filter((r) => r.hr?.[h]?.n > 0),
+      o = rs.map((r) => r.hr[h]),
+      gaps = rs.flatMap((r) => {
+        const ps = r.promo ?? [],
+          out = [];
+        for (let i = 1; i < ps.length; i++) if (ps[i].h === h) out.push(ps[i].rt - ps[i - 1].rt);
+        return out;
+      });
+    console.log(
+      `trace ${h}:00`.padEnd(12),
+      rs.length,
+      q(
+        o.map((x) => x.lv),
+        0.5,
+      ),
+      q(
+        o.map((x) => x.promo),
+        0.5,
+      ),
+      Math.round(
+        q(
+          o.map((x) => x.en / x.n),
+          0.5,
+        ),
+      ),
+      `${q(
+        o.map((x) => x.minHp),
+        0.5,
+      ).toFixed(2)}/${q(
+        o.map((x) => x.minHp),
+        0.1,
+      ).toFixed(2)}`,
+      Math.round(
+        100 *
+          q(
+            rs.map((r) => r.hr[h].hurt / r.maxHp),
+            0.5,
+          ),
+      ),
+      gaps.length
+        ? `${q(gaps, 0.5).toFixed(1)}/${q(gaps, 0.1).toFixed(1)}/${Math.min(...gaps).toFixed(1)}`
+        : '-',
+    );
+  }
+  const dc = {};
+  for (const r of res.filter((r) => !r.win && !r.stuck && !r.ot)) {
+    const h = 9 + Math.floor(r.t / 100);
+    dc[h] = (dc[h] ?? 0) + 1;
+  }
+  console.log(
+    'trace ölüm saati',
+    Object.entries(dc)
+      .map(([h, n]) => `${h}:00 ${n}`)
+      .join(' · ') || '-',
+  );
+}
 console.log('ERR', errs);

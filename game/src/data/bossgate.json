@@ -1,6 +1,0 @@
-{
-  "_": "Boss giriş kalkanı (docs/design/faz3-systems.md F5b; sayılar Game Designer'ın). Boss doğduktan sonraki ilk t sn (gerçek sn, intro slow-mo dahil) canı maxhp × keep'in altına indiren hasar × k işler. Segmentler (kseg) ve Herkes Davetli kopyaları hariç; Fazla Mesai boss'ları ve 09:00 GM dahil. Metin yok; görünürlük zemin halkasında (systems/boss-gate.ts).",
-  "t": 6,
-  "keep": 0.5,
-  "k": 0.1
-}

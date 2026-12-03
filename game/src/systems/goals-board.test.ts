@@ -376,7 +376,8 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 'o_kapsam']);
     const all = nextGoals(sv, CTX, 99).map((v) => v.def.id);
     expect(all.some((id) => id.startsWith('s_'))).toBe(false);
-    expect(all).not.toContain('c_ot');
+    // Fazla Mesai herkese açık (Cenk 2026-12-02, overtime.json openForAll): 'ot' ön koşullu mühür baştan görünür
+    expect(all).toContain('c_ot');
     expect(
       goalView(
         sv,

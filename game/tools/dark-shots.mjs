@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Faz 3 R22 Işıklar kapandı önizleme kareleri: 3. hafta Cuma 17:29 (ışık açık) / 17:31 (Bedo karartması + VT323
-// sistem satırı + persona tepkisi), boss renk kayması %66 ve %33 (gündüz Bedo, karanlıkta GM). Kapı testi: kanca
-// yokken aynı kayıtla 17:31'de karanlık yok. Telefon 402×874 (DPR 2). Önce: npm run game:build. Sessiz (?test,
+// sistem satırı + persona tepkisi), boss renk kayması %66 ve %33 (gündüz Bedo, karanlıkta GM). R22 açık (Cenk onayı
+// 2026-12-02): kareler kancasız (`?f3` yok), sevkiyattaki kapıyla alınır. Gün testi: 3. hafta Perşembe 17:31'de
+// karanlık yok (renk kayması güne bağlı değil, açık). Kapalı kapı birim testte (systems/lights.test.ts). Telefon 402×874 (DPR 2). Önce: npm run game:build. Sessiz (?test,
 // --mute-audio, of_mute=1). Kullanım: node game/tools/dark-shots.mjs [çıktı klasörü]
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -62,14 +63,14 @@ try {
     await pg.screenshot({ path: path.join(out, `402-${name}.png`) });
   };
   const wait = (ms) => pg.waitForTimeout(ms);
-  const start = async (q) => {
+  const start = async (q, sv = SAVE) => {
     await pg.goto(`http://localhost:${PORT}/${q}`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
     await pg.evaluate((sv) => {
       localStorage.clear();
       localStorage.setItem('of_mute', '1');
       localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
-    }, SAVE);
+    }, sv);
     await pg.reload();
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
     await pg.evaluate(() =>
@@ -150,10 +151,10 @@ try {
       };
     });
 
-  // --- kanca açık: ?f3=dark ---
-  await start('?test&f3=dark');
+  // --- sevkiyat (kancasız): R22 açık ---
+  await start('?test');
   let s = await state();
-  ok(s.lightsOut && s.shift, `kanca açık: 3. hafta Cuma karartma + renk kayması (${JSON.stringify(s)})`);
+  ok(s.lightsOut && s.shift, `kancasız: 3. hafta Cuma karartma + renk kayması (${JSON.stringify(s)})`);
   // gündüz Bedo (t 750): %66 ve %33 renk kayması
   await runTo(752);
   await near('bedo', 0.6);
@@ -215,20 +216,16 @@ try {
     `18:00 GM anı devraldı, sıçrama yok (${JSON.stringify(s)})`,
   );
 
-  // --- kapı kapalı: aynı kayıt, kanca yok ---
-  await start('?test');
+  // --- başka gün: 3. hafta Perşembe (day 13), kancasız ---
+  await start('?test', { ...SAVE, day: 13, runs: 13, wins: 13 });
   s = await state();
-  ok(!s.lightsOut && !s.shift, `kapı kapalı: karartma ve kayma yok (${JSON.stringify(s)})`);
+  ok(!s.lightsOut && s.shift, `Perşembe: karartma yok, renk kayması açık (${JSON.stringify(s)})`);
   await runTo(853);
   await simSec(0.2);
   await wait(800);
   s = await state();
-  ok(s.dark === 0 && !s.lightsDone, `kapı kapalı: 17:31'de karanlık yok (${JSON.stringify(s)})`);
-  r = await near('gm', 0.3);
-  await simSec(0.3);
-  r = await near('gm', null);
-  ok(r && r.cs === null, `kapı kapalı: boss renk kayması yok (${JSON.stringify(r)})`);
-  await shot('7-kapi-kapali-1731');
+  ok(s.dark === 0 && !s.lightsDone, `Perşembe: 17:31'de karanlık yok (${JSON.stringify(s)})`);
+  await shot('7-persembe-1731');
 } finally {
   await b.close();
   server.kill();

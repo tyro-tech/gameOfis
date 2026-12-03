@@ -1,0 +1,257 @@
+/**
+ * Tek denge tablosu okuyucusu (docs/design/balance-spec.md §6, veri `data/balance.json`). Zorluk, tempo ve ilerleme
+ * sayıları yalnız buradan okunur; kodda sihirli denge sayısı kalmaz. Alanlar çağrı anında okunur (`BAL.enemy.hpT`),
+ * böylece bot `TUNE` kancası (geliştirme sunucusu, `game/tools/balance.mjs`) tabloyu kayıt etmeden ezebilir.
+ * `_` ile başlayan alanlar açıklamadır. Şema testi `balance.test.ts`: eksik/bozuk sayı build'e girmez.
+ */
+import BAL_ from '../data/balance.json';
+
+export interface PaceCfg {
+  scale: number;
+  xp: number;
+  bossHp: number;
+  waveDiv: number;
+  pay: number;
+  ultiFill: number;
+}
+interface Ramp {
+  per: number;
+  cap: number;
+}
+export interface GapCfg {
+  min: number;
+  from: number;
+  per: number;
+  max: number;
+}
+export interface GradeStepFx {
+  curse?: number;
+  ehp?: number;
+  boss?: number;
+  modAll?: boolean;
+  spawn?: number;
+  revive?: number;
+}
+export interface ContractTune {
+  maxW?: number;
+  wDmg?: number;
+  pW?: number;
+  hp?: number;
+  xp?: number;
+  xpNeed?: number;
+  picks?: number;
+  pay?: number;
+}
+export interface Balance {
+  pace: { quick: PaceCfg; full: PaceCfg };
+  week: { hp: Ramp; spawn: Ramp; boss: Ramp; pay: Ramp; easeWeeks: number; peppersCap: number };
+  ease: { t: number; from: number; spawnFrom: number; spawnUp: number };
+  enemy: {
+    hpT: number;
+    gemT: number;
+    gemNorm: number;
+    touchT: { quick: number; full: number };
+    touchWeek: number;
+    waveBase: number;
+    spawn: { base: number; perT: number; floor: number };
+    cap: number;
+    enCap: number;
+    direktor: { from: number; p: number };
+  };
+  boss: {
+    gate: { t: number; keep: number; k: number };
+    ramp: { t0: number; T: number; max: number; w: Record<string, number> };
+    leave: { next: number; skip: string[] };
+    gems: { n: number; v: number };
+  };
+  xp: {
+    need: { base: number; lin: number; quad: number; pow: number; early: { from: number; per: number } };
+    overflowKeep: number;
+    salary: { frac: number; T: number };
+  };
+  promo: { gap: GapCfg; perkChance: number; evoLv: number; evoOwnW: number; maxWeapons: number };
+  player: { dmgBase: number };
+  momentum: {
+    tau: number;
+    hot: number;
+    cool: number;
+    buildSecs: number;
+    buildFrom: number;
+    buildTo: number;
+    peakMax: number;
+    relief: number;
+    reliefMul: number;
+    min: number;
+    max: number;
+    dayBias: { from: number; per: number; cap: number };
+  };
+  contract: { tune: Record<string, ContractTune>; payFloor: number };
+  grade: { freezeWeek: number; payPer: number; steps: GradeStepFx[] };
+}
+
+export const BAL = BAL_ as unknown as Balance;
+
+/** Mesai temposu (kısa / tam). */
+export const paceOf = (quick: boolean, b: Balance = BAL): PaceCfg => (quick ? b.pace.quick : b.pace.full);
+
+/** Sıradan düşman canı çarpanı (oyun saati t; hafta/gün çarpanlarından önce). */
+export const enemyHpMul = (t: number, b: Balance = BAL) => 1 + t / b.enemy.hpT;
+
+/**
+ * Doğma hızının nominal büyümesi (t = 0'da 1): dalga büyüklüğü / doğuş aralığı (sürekli; hafta, gün, momentum hariç).
+ * Kalabalığı temizleyen oyuncunun devirme hızı bununla büyür.
+ */
+export const spawnGrowth = (t: number, quick: boolean, b: Balance = BAL) => {
+  const x = Math.max(0, t),
+    S = b.enemy.spawn;
+  const g0 = b.enemy.waveBase / Math.max(S.floor, S.base);
+  return (b.enemy.waveBase + x / paceOf(quick, b).waveDiv) / Math.max(S.floor, S.base - x * S.perT) / g0;
+};
+
+/**
+ * Devrilen sıradan düşmanın puan çarpanı (oyun saati t). gemNorm 1 (Faz A): (1 + t/gemT) / spawnGrowth: puan arzı
+ * kübik değil doğrusal büyür (docs/design/balance-spec.md §5b). gemNorm 0: eski kural 1 + t/gemT.
+ */
+export const gemMul = (t: number, quick = true, b: Balance = BAL) =>
+  b.enemy.gemNorm ? (1 + Math.max(0, t) / b.enemy.gemT) / spawnGrowth(t, quick, b) : 1 + t / b.enemy.gemT;
+
+/** Sıradan düşman temas hasarı çarpanı: (1 + t/touchT) × (touchWeek ? hafta canı çarpanı : 1). touchT 0 = kapalı. */
+export const touchMul = (t: number, weekHp = 1, quick = true, b: Balance = BAL) => {
+  const T = quick ? b.enemy.touchT.quick : b.enemy.touchT.full;
+  return (
+    (T > 0 ? 1 + Math.max(0, t) / T : 1) *
+    (b.enemy.touchWeek && Number.isFinite(weekHp) && weekHp > 0 ? weekHp : 1)
+  );
+};
+
+/** Boss canı saat rampası (doğuş oyun sn'si t, tür): 1 + w × (min(max, 1 + max(0, t − t0) / T) − 1). */
+export function bossRampMul(t: number, type: string, b: Balance = BAL): number {
+  const R = b.boss.ramp;
+  if (!Number.isFinite(t) || !(R.T > 0)) return 1;
+  const w = R.w?.[type] ?? 1;
+  return 1 + w * (Math.min(R.max, 1 + Math.max(0, t - R.t0) / R.T) - 1);
+}
+
+interface BossLike {
+  type: string;
+  born?: number;
+  dead?: boolean;
+  seg?: boolean;
+}
+/** Sıradaki toplantı: sonra doğan, başka türden en az `next` canlı boss varsa `e` ödülsüz çekilir (skip çekilmez; next 0 = kapalı). */
+export function bossLeaves(e: BossLike, bosses: readonly BossLike[], b: Balance = BAL): boolean {
+  const L = b.boss.leave;
+  if (!L?.next || L.skip.includes(e.type)) return false;
+  // next = kaç yeni boss gelince çekilir (1: sıradaki gelince; 2: bir boss'la üst üste biner, üçüncüde çekilir)
+  return (
+    bosses.filter((o) => o !== e && !o.dead && !o.seg && o.type !== e.type && (o.born ?? 0) > (e.born ?? 0))
+      .length >= L.next
+  );
+}
+
+/** Doğuş aralığı tabanı (sn; hafta, gün, momentum bölmeden önce). */
+export const spawnGap = (t: number, b: Balance = BAL) =>
+  Math.max(b.enemy.spawn.floor, b.enemy.spawn.base - t * b.enemy.spawn.perT);
+
+/** Dalga başına düşman sayısı. */
+export const waveSize = (t: number, quick: boolean, b: Balance = BAL) =>
+  b.enemy.waveBase + Math.floor(t / paceOf(quick, b).waveDiv);
+
+/** İşe alışma döneminde doğma sıklığı çarpanı (ease.spawnFrom → 1). */
+export const spawnEaseMul = (t: number, b: Balance = BAL) =>
+  b.ease.spawnFrom + b.ease.spawnUp * Math.min(1, t / b.ease.t);
+
+/**
+ * Seviye `lv`'den sonraki terfi için bekleme (gerçek sn): max(min, min(max, (sv − from) × per)). Bozuk girdide `min`.
+ * Bugün `per` 0: sabit 3 sn (eski `lvlReady = rt + 3`).
+ */
+export function promoGap(lv: number, cfg: GapCfg = BAL.promo.gap): number {
+  if (!Number.isFinite(lv)) return cfg.min;
+  const g = Math.max(cfg.min, Math.min(cfg.max, (lv - cfg.from) * cfg.per));
+  return Number.isFinite(g) ? g : cfg.min;
+}
+
+/** Şema denetimi: beklenen her sayı alanı sonlu mu (birim testi; `TUNE` sonrası hata ayıklama). Boş dizi = sağlam. */
+export function balanceProblems(b: unknown): string[] {
+  const out: string[] = [];
+  const num = (path: string) => {
+    const v = path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], b);
+    if (typeof v !== 'number' || !Number.isFinite(v)) out.push(path);
+  };
+  for (const q of ['quick', 'full'])
+    for (const k of ['scale', 'xp', 'bossHp', 'waveDiv', 'pay', 'ultiFill']) num(`pace.${q}.${k}`);
+  for (const k of ['hp', 'spawn', 'boss', 'pay']) for (const f of ['per', 'cap']) num(`week.${k}.${f}`);
+  for (const k of [
+    'week.easeWeeks',
+    'week.peppersCap',
+    'ease.t',
+    'ease.from',
+    'ease.spawnFrom',
+    'ease.spawnUp',
+    'enemy.hpT',
+    'enemy.gemT',
+    'enemy.gemNorm',
+    'enemy.touchT.quick',
+    'enemy.touchT.full',
+    'enemy.touchWeek',
+    'boss.ramp.t0',
+    'boss.ramp.T',
+    'boss.ramp.max',
+    'boss.leave.next',
+    'boss.gems.n',
+    'boss.gems.v',
+    'xp.need.pow',
+    'enemy.waveBase',
+    'enemy.spawn.base',
+    'enemy.spawn.perT',
+    'enemy.spawn.floor',
+    'enemy.cap',
+    'enemy.enCap',
+    'enemy.direktor.from',
+    'enemy.direktor.p',
+    'boss.gate.t',
+    'boss.gate.keep',
+    'boss.gate.k',
+    'xp.need.base',
+    'xp.need.lin',
+    'xp.need.quad',
+    'xp.need.early.from',
+    'xp.need.early.per',
+    'xp.overflowKeep',
+    'xp.salary.frac',
+    'xp.salary.T',
+    'promo.gap.min',
+    'promo.gap.from',
+    'promo.gap.per',
+    'promo.gap.max',
+    'promo.perkChance',
+    'promo.evoLv',
+    'promo.evoOwnW',
+    'promo.maxWeapons',
+    'player.dmgBase',
+    'momentum.dayBias.from',
+    'momentum.dayBias.per',
+    'momentum.dayBias.cap',
+    'contract.payFloor',
+    'grade.freezeWeek',
+    'grade.payPer',
+  ])
+    num(k);
+  for (const k of [
+    'tau',
+    'hot',
+    'cool',
+    'buildSecs',
+    'buildFrom',
+    'buildTo',
+    'peakMax',
+    'relief',
+    'reliefMul',
+  ])
+    num(`momentum.${k}`);
+  num('momentum.min');
+  num('momentum.max');
+  const steps = (b as Balance | undefined)?.grade?.steps;
+  if (!Array.isArray(steps) || !steps.length) out.push('grade.steps');
+  return out;
+}

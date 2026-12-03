@@ -1,4 +1,19 @@
 {
-  "_": "Faz 3 R21 Günün Vakası (Vaka modu) kapısı (docs/design/faz3-systems.md §7, K16; plan adım 0). approved false iken başlık menüsünde Vaka satırı yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts); ?f3=daily yerel test kancası açar. Kart akışının ayrı tohumu (GameScene.cardRng, plan adım 1) bu kapıdan bağımsız, her zaman açık.",
-  "approved": false
+  "_": "Faz 3 R21 Günün Vakası (Vaka modu) kapısı (docs/design/faz3-systems.md §7, K16; plan adım 0/7). approved true (Cenk onayı 2026-12-03): ilk mesaiden sonra başlıkta Vaka satırı; approved false iken satır yok, oyun bugünkü gibi (kapı testi systems/faz3-items.test.ts, systems/daily.test.ts); ?f3=daily yerel test kancası açar. Kart akışının ayrı tohumu (GameScene.cardRng, plan adım 1) bu kapıdan bağımsız, her zaman açık. Sistem systems/daily.ts (saf) + systems/daily-fx.ts (sahne). tune: pay prim çarpanı (K16 ×0,5, yalnız günün ilk denemesi), week Vaka'nın hafta zorluğu (herkese aynı; oyuncunun kendi haftası değil), personas tohumla seçilen 4 ana persona, score puan formülü (kill × devir + sec × oyun saniyesi (0..900) + level × terfi + win kazanınca). Sayılar Game Designer'ın; text düz etiketler (espri yok, Narrative sonra ekler). {n} sayı, {pay} prim çarpanı.",
+  "approved": true,
+  "tune": {
+    "pay": 0.5,
+    "week": 2,
+    "personas": ["pinar", "mahmut", "ibo", "serkan"],
+    "score": { "kill": 1, "sec": 1, "level": 20, "win": 300 }
+  },
+  "text": {
+    "daily.menu": "Günün Vakası",
+    "daily.rule": "Prim ×{pay} ilk denemede · hedef ilerlemez",
+    "daily.none": "henüz oynanmadı",
+    "daily.today": "bugün {n} puan",
+    "daily.streak": "Seri {n}",
+    "daily.end.best": "Bugünün yeni en iyisi",
+    "daily.end.same": "Bugünün en iyisi: {n}"
+  }
 }

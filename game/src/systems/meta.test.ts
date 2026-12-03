@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERSONA, TWISTS, rideOf } from '../data';
-import { applyDayEnd, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
+import { PACE, applyDayEnd, modeOf, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
 
@@ -134,9 +134,15 @@ describe('hafta zorluğu', () => {
     expect(weekScale(1)).toMatchObject({ hp: 1, spawn: 1, boss: 1, pay: 1, ease: true, peppers: 0 });
     const w2 = weekScale(2);
     expect(w2.hp).toBeCloseTo(1.15);
-    expect(w2.boss).toBeCloseTo(1.2);
+    expect(w2.boss).toBeCloseTo(1.05); // Faz A (balance.json week.boss.per 0,05)
     expect(w2.ease).toBe(false);
-    expect(weekScale(40)).toMatchObject({ hp: 2, spawn: 1.5, boss: 2.2, pay: 1.8, peppers: 4 });
+    expect(weekScale(40)).toMatchObject({
+      hp: 2,
+      spawn: 1.5,
+      boss: Math.min(2.2, 1 + 0.05 * 39),
+      pay: 1.8,
+      peppers: 4,
+    });
   });
   it('prim hafta katsayısıyla artar ve nedeni yazılır', () => {
     const w1 = payout(run({ week: 1 })),
@@ -219,5 +225,27 @@ describe('Sicil Dosyası (recordStats)', () => {
     delete s.stats;
     applyDayEnd(s, { ...run(), persona: 'pinar' }, payout(run()), null);
     expect(s.stats!.per.pinar.runs).toBe(1);
+  });
+});
+
+describe('mod seçici (T13)', () => {
+  it('kayıtlı Kısa/Tam aynen döner', () => {
+    expect(modeOf('quick', false, true)).toBe('quick');
+    expect(modeOf('full', true, false)).toBe('full');
+  });
+  it('kayıt yok ya da bozuk: tempodan türer (eski of_quick oyuncusu)', () => {
+    expect(modeOf(null, true, true)).toBe('quick');
+    expect(modeOf(null, false, true)).toBe('full');
+    expect(modeOf('xyz', false, true)).toBe('full');
+  });
+  it('Fazla Mesai yalnız açıkken; kapalıysa son tempoya düşer', () => {
+    expect(modeOf('ot', true, true)).toBe('ot');
+    expect(modeOf('ot', true, false)).toBe('quick');
+    expect(modeOf('ot', false, false)).toBe('full');
+  });
+  it('etiketlerde dakika yok; dakika ayrı alanda', () => {
+    expect(PACE.quick.label).toBe('Kısa Mesai');
+    expect(PACE.full.label).toBe('Tam Mesai');
+    expect([PACE.quick.min, PACE.full.min]).toEqual([5, 10]);
   });
 });

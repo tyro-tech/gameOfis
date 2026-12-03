@@ -4,6 +4,7 @@ import PERSONA_ from './persona.json';
 import ROSTER_ from './roster.json';
 import OPENING_ from './opening.json';
 import { freshPick } from '../systems/gen';
+import { BAL, type ContractTune, type GradeStepFx } from '../systems/balance';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
 import ED_ from './ed.json';
@@ -26,7 +27,6 @@ import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
 import BOSSMOD_ from './bossmod.json';
 import EVENTS_ from './events.json';
-import EASE_ from './ease.json';
 import MORNING_ from './morning.json';
 import EVENING_ from './evening.json';
 import EVENING_FRI_ from './evening_fri.json';
@@ -413,8 +413,11 @@ export interface BossModData {
 }
 export const BOSSMOD = BOSSMOD_ as unknown as BossModData;
 export const EVENTS = EVENTS_ as DayEvent[];
-/** İşe alışma dönemi: ilk EASE.t oyun saniyesinde temas hasarı ve doğma sıklığı EASE.from'dan 1'e çıkar. */
-export const EASE = EASE_ as { t: number; from: number };
+/**
+ * İşe alışma dönemi (`balance.json` ease): ilk EASE.t oyun saniyesinde temas hasarı EASE.from'dan, doğma sıklığı
+ * EASE.spawnFrom'dan 1'e çıkar.
+ */
+export const EASE = BAL.ease;
 export const MORNING = MORNING_ as CutPanel[];
 export const EVENING = EVENING_ as CutPanel[];
 export const EVENING_FRI = EVENING_FRI_ as CutPanel[];
@@ -430,8 +433,13 @@ export const clockStr = (t: number): string => {
  * Seviye için gereken puan. İlk seviyeler ucuz (Cenk: "insanları ilk dakikada yakala"): 1→3, 2→11, 3→24,
  * 4'ten sonra eğri (üs 2; denetim 2026-11-30: 2,25'te 3. dakikadan sonra terfi ~60 sn'ye düşüyordu). early=false (metrobüs eğitimi) eski eğri: TERFİ adımı yolcular bitince gelsin.
  */
-export const xpNeed = (l: number, early = true) =>
-  Math.round((5 + (l - 1) * 12 + Math.pow(l - 1, 2)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1));
+export const xpNeed = (l: number, early = true) => {
+  const N = BAL.xp.need;
+  return Math.round(
+    (N.base + (l - 1) * N.lin + N.quad * Math.pow(l - 1, N.pow)) *
+      (early ? Math.min(1, N.early.from + N.early.per * (l - 1)) : 1),
+  );
+};
 
 /** Kariyer basamakları: `at[i]` seviyesinde `CAREER[persona][i]` unvanı. */
 export const CAREER = CAREER_ as unknown as { at: number[] } & Record<string, string[]>;
@@ -761,14 +769,7 @@ export interface Faz3Data {
 }
 export const FAZ3 = FAZ3_ as Faz3Data;
 /** R20 Performans Notu kademesi: tek eksen (`grade.json`); ad/açıklama ekip onaylı */
-export interface GradeStep {
-  curse?: number;
-  ehp?: number;
-  boss?: number;
-  /** R13 boss maddesi açıksa `boss` yerine: her boss'ta madde */
-  modAll?: boolean;
-  spawn?: number;
-  revive?: number;
+export interface GradeStep extends GradeStepFx {
   name: string;
   desc: string;
   /** R13 açıkken açıklama (`modAll`) */
@@ -780,7 +781,13 @@ export interface GradeData {
   steps: GradeStep[];
   text: { badge: string; open: string };
 }
-export const GRADE = GRADE_ as GradeData;
+/** Sayılar `balance.json` grade (aynı sıra), metin `grade.json`. */
+export const GRADE: GradeData = {
+  ...GRADE_,
+  freezeWeek: BAL.grade.freezeWeek,
+  payPer: BAL.grade.payPer,
+  steps: GRADE_.steps.map((s, i) => ({ ...BAL.grade.steps[i], ...s })),
+};
 /**
  * Faz 3 madde kapısı (plan `docs/production/2026-12-02-faz3-plan.md` adım 0): her maddenin kendi JSON'u ve kendi
  * `approved` bayrağı (R16 `goals.json`, R18 `tadil.json`, R19 `contract.json`, R21 `daily.json`, R22 `dark.json`).
@@ -826,17 +833,8 @@ export interface GoalsData extends F3ItemData {
   text?: Record<string, string>;
 }
 /** R19 kapısı + tip id'leri (sayılar R19'da) */
-/** R19 tip etkisi (alan yoksa 1 / sınırsız; `systems/contract.ts`) */
-export interface ContractTune {
-  maxW?: number;
-  wDmg?: number;
-  pW?: number;
-  hp?: number;
-  xp?: number;
-  xpNeed?: number;
-  picks?: number;
-  pay?: number;
-}
+/** R19 tip etkisi (alan yoksa 1 / sınırsız; `systems/contract.ts`; sayılar `balance.json` contract) */
+export type { ContractTune };
 export interface ContractData extends F3ItemData {
   types: string[];
   tune: Record<string, ContractTune>;
@@ -847,8 +845,29 @@ export interface ContractData extends F3ItemData {
 }
 export const F3_GOALS = F3_GOALS_ as GoalsData;
 export const F3_TADIL = F3_TADIL_ as TadilData;
-export const F3_CONTRACT = F3_CONTRACT_ as ContractData;
-export const F3_DAILY = F3_DAILY_ as F3ItemData;
+/** Kapı, tip listesi ve metin `contract.json`; sayılar (tune, payFloor) `balance.json` contract. */
+export const F3_CONTRACT: ContractData = {
+  ...(F3_CONTRACT_ as Omit<ContractData, 'tune' | 'payFloor'>),
+  tune: BAL.contract.tune,
+  payFloor: BAL.contract.payFloor,
+};
+/**
+ * R21 Günün Vakası (`daily.json`): kapı + sayılar (Game Designer) + düz etiketler. Okuma `systems/daily.ts` üzerinden.
+ */
+export interface DailyData extends F3ItemData {
+  tune: {
+    /** prim çarpanı (K16: ×0,5, yalnız günün ilk denemesi) */
+    pay: number;
+    /** Vaka'nın hafta zorluğu (herkese aynı) */
+    week: number;
+    /** tohumla seçilen personalar (4 ana persona) */
+    personas: PersonaId[];
+    /** puan = kill × devir + sec × oyun sn + level × terfi + win */
+    score: { kill: number; sec: number; level: number; win: number };
+  };
+  text: Record<string, string>;
+}
+export const F3_DAILY = F3_DAILY_ as DailyData;
 /**
  * R22 Işıklar kapandı (`dark.json`): `approved` karartma kapısı, `shift.approved` boss renk kayması alt bayrağı.
  * Okuma `systems/lights.ts` üzerinden. `lines` onaylı metin (`dark.sys`, `dark.quip.<persona>`); anahtar yoksa sessiz.
@@ -930,6 +949,8 @@ export interface OvertimeTune {
 }
 export interface OvertimeData {
   approved: boolean;
+  /** Cenk 2026-12-02: başlıkta herkese baştan açık (kilit yok); false → 1. hafta Cuma kilidi */
+  openForAll?: boolean;
   tune: OvertimeTune;
   /** ekip onaylı satırlar: anahtar → havuz (docs/design/overtime-mode.md §11) */
   lines: Record<string, string[]>;

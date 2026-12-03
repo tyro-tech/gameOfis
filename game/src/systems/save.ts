@@ -91,9 +91,26 @@ export interface Stats {
   boss: Record<string, { kills: number; best: number }>;
   /** R19: sözleşme tipi → kaç mesai (yalnız madde açıkken; eski kayıtta yok) */
   contract?: Record<string, number>;
+  /**
+   * R21 Günün Vakası (systems/daily.ts; yalnız madde açıkken yazılır, eski kayıtta yok): son oynanan yerel tarih
+   * (`YYYY-MM-DD`), üst üste oynanan gün, o günün en iyi puanı.
+   */
+  daily?: DailyStats;
+}
+export interface DailyStats {
+  last: string;
+  streak: number;
+  best: number;
 }
 export const emptyStats = (): Stats => ({ secs: 0, streak: 0, bestStreak: 0, per: {}, boss: {} });
 const KEY = 'of_save_phaser_v1';
+/**
+ * R21 Günün Vakası: run boyunca kayıt tutulur (`Save.hold`). Tutulurken `write()` diske yazmaz; run içi yazımlar
+ * (geçmiş, ruh hali, seçimler, görülen boss…) yalnız bellekte kalır ve `release` anlık görüntüyü yerine koyar.
+ * Böylece Vaka asıl güne (gün, gündem, lanet, `dayPick`, `hist`, `secim`, hedef, Not) hiçbir şey yazmaz; sekme
+ * kapansa bile diskte Vaka öncesi kayıt kalır.
+ */
+let held: string | null = null;
 const def = (): SaveData => ({
   seenTut: false,
   day: 0,
@@ -127,10 +144,12 @@ export const Save = {
   /** Yeni oyun: kayıt baştan (ilk gün → prolog + metrobüs eğitimi), kahraman tanıtımları da tam hâliyle. */
   /** Kayıt yedeğinden geri yükle (Ayarlar: Kaydı içe aktar; ui/access.ts importSave). */
   load(o: Record<string, unknown>) {
+    held = null;
     this.data = { ...def(), ...(o as Partial<SaveData>) };
     this.write();
   },
   reset() {
+    held = null;
     this.data = def();
     try {
       localStorage.removeItem('of_hero_seen');
@@ -139,7 +158,31 @@ export const Save = {
     }
     this.write();
   },
+  /** Vaka başlarken: anlık görüntü al, `release`'e kadar diske yazma. Zaten tutuluyorsa önceki görüntü kalır. */
+  hold() {
+    held ??= JSON.stringify(this.data);
+  },
+  get held() {
+    return held !== null;
+  },
+  /**
+   * Vaka bitti ya da yarıda kaldı: kaydı anlık görüntüye geri döndür (aynı nesne, yerinde: sahnelerdeki
+   * `Save.data` başvuruları geçerli kalır), `fn` ile yalnız izin verilen alanları işle, diske yaz. Tutulmuyorsa
+   * (ör. run içinde kayıt içe aktarıldı) geri alma yok, `fn` yine çalışır.
+   */
+  release(fn?: (sv: SaveData) => void) {
+    if (held !== null) {
+      const snap = JSON.parse(held) as SaveData,
+        d = this.data as unknown as Record<string, unknown>;
+      held = null;
+      for (const k of Object.keys(d)) delete d[k];
+      Object.assign(d, def(), snap);
+    }
+    fn?.(this.data);
+    this.write();
+  },
   write() {
+    if (held !== null) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(this.data));
     } catch {

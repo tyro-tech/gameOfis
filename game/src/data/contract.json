@@ -1,14 +1,7 @@
 {
-  "_": "Faz 3 R19 Sözleşme Tipi kapısı (docs/design/faz3-systems.md §6, K15; plan adım 0). approved false iken sözleşme seçici ve etkileri oyunda yok, her mesai bugünkü gibi (Belirsiz Süreli; kapı testi systems/faz3-items.test.ts); ?f3=contract yerel test kancası açar. types: tip id'leri (§6 çalışma adları; belirsiz varsayılan ve hep açık, diğerleri R16 hedefleriyle açılır: goals.json unlock.contract). tune: tip etkileri (sistem systems/contract.ts; maxW yeni silah sınırı, wDmg silah hasarı, pW pasif kart ağırlığı, hp max can, xp kazanılan XP, xpNeed terfi eşiği, picks terfide seçilen kart, pay prim; yoksa 1). payFloor: sözleşme × Not primi çarpanının alt sınırı (K15). Seçim kayıtta contract (Özlük seçicisi); Vaka koşusunda belirsiz zorunlu. Tip sayıları Game Designer'ın, ad/açıklama (text) Narrative'in; ikisi de bu dosyaya gelir.",
+  "_": "Faz 3 R19 Sözleşme Tipi kapısı (docs/design/faz3-systems.md §6, K15; plan adım 0). approved false iken sözleşme seçici ve etkileri oyunda yok, her mesai bugünkü gibi (Belirsiz Süreli; kapı testi systems/faz3-items.test.ts); ?f3=contract yerel test kancası açar. types: tip id'leri (§6 çalışma adları; belirsiz varsayılan ve hep açık, diğerleri R16 hedefleriyle açılır: goals.json unlock.contract). Tip etkileri (tune) ve payFloor balance.json contract'ta (sistem systems/contract.ts). Seçim kayıtta contract (Özlük seçicisi); Vaka koşusunda belirsiz zorunlu. Tip sayıları Game Designer'ın (balance.json), ad/açıklama (text) Narrative'in (bu dosya).",
   "approved": true,
   "types": ["belirsiz", "proje", "yari", "danisman"],
-  "tune": {
-    "belirsiz": {},
-    "proje": { "maxW": 1, "wDmg": 1.3, "pW": 2.5 },
-    "yari": { "hp": 0.7, "xp": 1.35, "pay": 0.85 },
-    "danisman": { "xpNeed": 3.5, "picks": 2, "pay": 0.6 }
-  },
-  "payFloor": 0.5,
   "text": {
     "title": "Sözleşme Tipi",
     "row": "SÖZLEŞME",

@@ -1,5 +1,6 @@
 import { DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
+import { BAL } from './balance';
 import { choicePay } from './choices';
 import { contractName, contractPayMul } from './contract';
 import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
@@ -52,19 +53,21 @@ export interface Pay {
 }
 
 /**
- * Hafta zorluğu (docs/design/content-plan-v3.md §7.2): w = hafta no (1, 2, …). Her hafta düşman canı %15, doğma hızı %8,
- * boss canı %20, prim %10 artar (tavanlı); işe alışma dönemi (EASE) yalnız ilk hafta.
+ * Hafta zorluğu (docs/design/content-plan-v3.md §7.2; sayılar `balance.json` week): w = hafta no (1, 2, …). Her hafta
+ * düşman canı, doğma hızı, boss canı ve prim artar (tavanlı); işe alışma dönemi (EASE) yalnız ilk `easeWeeks` hafta.
  */
 export function weekScale(w: number) {
-  const k = Math.max(0, Math.floor(w) - 1);
+  const k = Math.max(0, Math.floor(w) - 1),
+    W = BAL.week,
+    r = (x: { per: number; cap: number }) => Math.min(x.cap, 1 + x.per * k);
   return {
-    hp: Math.min(2, 1 + 0.15 * k),
-    spawn: Math.min(1.5, 1 + 0.08 * k),
-    boss: Math.min(2.2, 1 + 0.2 * k),
-    pay: Math.min(1.8, 1 + 0.1 * k),
-    ease: k === 0,
+    hp: r(W.hp),
+    spawn: r(W.spawn),
+    boss: r(W.boss),
+    pay: r(W.pay),
+    ease: k < W.easeWeeks,
     /** başlıktaki zorluk göstergesi (🌶️ sayısı) */
-    peppers: Math.min(4, k),
+    peppers: Math.min(W.peppersCap, k),
   };
 }
 
@@ -242,29 +245,29 @@ const ls = {
  * Mesai hızı. Oyun saati hep 900 sn (09:00–18:00, olaylar ve boss'lar aynı saatte); gerçek süre hızla kısalır:
  * tam mesai ×1,5 = 10 dk, kısa mesai ×3 = 5 dk. Daha kısa sürede aynı ilerleme için XP artar, boss canı ve
  * düşman dalgasının büyümesi azalır. (Eskiden tam mesai ×1 = 15 dk idi; Cenk 2026-11-29: "kimse 15 dk oynamaz".)
- * `ultiFill`: ulti çubuğu dolum çarpanı (docs/design/ulti-and-choices.md §1; systems/ulti.ts).
+ * Sayılar `balance.json` pace (scale, xp, bossHp, waveDiv, pay, ultiFill); burada yalnız başlık seçicisi etiketi.
  */
 export const PACE = {
-  full: {
-    scale: 1.5,
-    xp: 1.55,
-    bossHp: 0.9,
-    waveDiv: 140,
-    pay: 1,
-    ultiFill: 1.45,
-    label: '⏱ Tam mesai · 10 dk',
-  },
-  quick: {
-    scale: 3,
-    xp: 3.2,
-    bossHp: 0.6,
-    waveDiv: 170,
-    pay: 0.5,
-    ultiFill: 1,
-    label: '⏱ Kısa mesai · 5 dk',
-  },
-} as const;
+  full: Object.assign(BAL.pace.full, {
+    /** başlık seçicisi: etiket + gerçek süre alt yazısı (dk) */
+    label: 'Tam Mesai',
+    min: 10,
+  } as const),
+  quick: Object.assign(BAL.pace.quick, { label: 'Kısa Mesai', min: 5 } as const),
+};
 export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
+
+/** Başlıktaki mod seçicisi: Kısa Mesai · Tam Mesai · Fazla Mesai (T13, Cenk 2026-12-02). */
+export type RunMode = 'quick' | 'full' | 'ot';
+/**
+ * Kayıtlı mod (`of_mode`) → geçerli mod. Kayıt yoksa ya da bozuksa tempodan (`of_quick`) türer; 'ot' yalnız Fazla
+ * Mesai açıkken geçerlidir (kapalıyken son tempoya düşer). Saf: birim testi meta.test.ts.
+ */
+export function modeOf(raw: string | null, quick: boolean, otOn: boolean): RunMode {
+  if (raw === 'quick' || raw === 'full') return raw;
+  if (raw === 'ot' && otOn) return 'ot';
+  return quick ? 'quick' : 'full';
+}
 
 export const MetaSettings = {
   /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. */
@@ -273,6 +276,14 @@ export const MetaSettings = {
   },
   set quick(v: boolean) {
     ls.set('of_quick', v ? '1' : '0');
+  },
+  /** Başlıkta seçili mod (`of_mode`). Fazla Mesai tempoyu değiştirmez: en son seçili Kısa/Tam temposunu kullanır. */
+  mode(otOn: boolean): RunMode {
+    return modeOf(ls.get('of_mode'), this.quick, otOn);
+  },
+  setMode(m: RunMode) {
+    ls.set('of_mode', m);
+    if (m !== 'ot') this.quick = m === 'quick';
   },
   /** En uzun dayanılan oyun saati (sn). Güncellenirse yeni değeri döner. */
   best(t: number): number {

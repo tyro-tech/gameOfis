@@ -10,11 +10,14 @@ import {
   enemyMul,
   hourQ,
   markOtUnlock,
+  markOtWarned,
+  needsOtWarning,
   mergeCurses,
   otLine,
   otLines,
   otScore,
   otUnlocked,
+  stayOk,
   payOt,
   recordOt,
   rushSpd,
@@ -40,19 +43,54 @@ function clearHorde(r: OtRun, dt = 0.1) {
 }
 
 describe('kilit (ölçüt 1)', () => {
-  it('Cuma kazanılmadan kapalı, bayrak yazılır', () => {
+  const LOCK = { openForAll: false };
+  it('Cenk 2026-12-02: veri bayrağıyla herkese baştan açık (yeni kayıt)', () => {
+    expect(OVERTIME.openForAll).toBe(true);
+    expect(otUnlocked(sv())).toBe(true);
+  });
+  it('bayrak kapalıyken eski kilit: Cuma kazanılmadan kapalı, bayrak yazılır', () => {
     const s = sv();
-    expect(otUnlocked(s)).toBe(false);
+    expect(otUnlocked(s, LOCK)).toBe(false);
     expect(markOtUnlock(s)).toBe(false);
     expect(s.ot?.open).toBeFalsy();
     s.friWins = 1;
-    expect(otUnlocked(s)).toBe(true);
+    expect(otUnlocked(s, LOCK)).toBe(true);
     expect(markOtUnlock(s)).toBe(true);
     expect(s.ot!.open).toBe(true);
     expect(markOtUnlock(s)).toBe(false); // ikinci kez yeni değil
   });
   it('bayrak tek başına yeter (eski kayıt friWins olmadan)', () => {
-    expect(otUnlocked(sv({ ot: { open: true } as SaveData['ot'] }))).toBe(true);
+    expect(otUnlocked(sv({ ot: { open: true } as SaveData['ot'] }), LOCK)).toBe(true);
+  });
+});
+
+describe('"Kal?" kartı (Cenk 2026-12-02: her kazanılan günde)', () => {
+  const day = { win: true, finale: false, gmStory: false, tutorial: false, inOt: false };
+  const LOCK = { openForAll: false };
+  it('openForAll açıkken temiz kayıtta (Cuma kazanılmadan) kazanılan gün sonunda çıkar', () => {
+    expect(stayOk(day, sv())).toBe(true);
+  });
+  it('kayıp, final, GM hikâyesi, eğitim, zaten fazla mesai, Vaka (daily): çıkmaz', () => {
+    for (const k of ['finale', 'gmStory', 'tutorial', 'inOt', 'daily'] as const)
+      expect(stayOk({ ...day, [k]: true }, sv()), k).toBe(false);
+    expect(stayOk({ ...day, win: false }, sv())).toBe(false);
+  });
+  it('bayrak kapalıyken eski davranış: Cuma kilidi açılana dek yok', () => {
+    const s = sv();
+    expect(stayOk(day, s, LOCK)).toBe(false);
+    s.friWins = 1;
+    markOtUnlock(s);
+    expect(stayOk(day, s, LOCK)).toBe(true);
+  });
+});
+
+describe('12+ uyarı kartı (Cenk 2026-12-02: yalnız ilk giriş)', () => {
+  it('yeni kayıtta gerekir, onaydan sonra gerekmez; oyun içi ipucu bayrağına (seen) dokunmaz', () => {
+    const s = sv();
+    expect(needsOtWarning(s)).toBe(true);
+    markOtWarned(s);
+    expect(needsOtWarning(s)).toBe(false);
+    expect(s.ot!.seen).toBe(false);
   });
 });
 

@@ -2,7 +2,7 @@
 title: Belge dizini
 owner: producer
 status: living
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # OF!İŞ belgeleri
@@ -22,7 +22,9 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [office-bugs.md](design/office-bugs.md) | Ofis böcekleri: 5 insansı yaratık, fitne mekaniği, doğuş günleri, replik tetikleri, metin anahtarları | game-designer | draft |
 | [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
+| [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
+| [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
 | **Sanat** — `art/` | | | |
@@ -38,10 +40,12 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [faz1-cards-hints-retry.md](ux/faz1-cards-hints-retry.md) | Faz 1 şartname: sayılı kart, evrim reçetesi, ilk-kez ipucu, envanter şeridi, tutanak hedefi, Aynı Gün Tekrar (R2-R4) | ux-designer | draft |
 | [faz2-screens.md](ux/faz2-screens.md) | Faz 2 şartname: takaslı pasif, departman, Tadil dalı, Özlük 10 kalem + Kapsam Dışı/Atla, Öğle Arası, boss gündem plakası, BitmapText HUD (R8-R14) | ux-designer | draft |
 | [faz3-goals-screens.md](ux/faz3-goals-screens.md) | Faz 3 şartname + önizleme: Sicil Hedefler sekmesi, kilitli terfi kartı, tutanak hedef satırı, sözleşme seçici, Günün Vakası satırı (R16, R19, R21) | ux-designer | draft |
+| [layout-system.md](ux/layout-system.md) | FB1 düzen sistemi şartnamesi: PHONE/TABLET/DESKTOP profilleri, uiScale + spacing/tip ölçeği, HUD bölgeleri, terfi/Title yerleşimi, dünya zoom kuralı, test matrisi, `layout.ts` devir notu (önce/sonra önizleme: ux/playtests/2026-12-03-layout/) | ux-designer | draft |
 | [2026-12-01-cenk-feedback.md](ux/2026-12-01-cenk-feedback.md) | Cenk geri bildirimi: etki rozetleri + kısa etki, terfi seçili hâli/ONAY, basılı tutarak seçme (varsayılan 0,8 sn), okunur font tablosu | ux-designer | draft |
 | [playtests/2026-11-30-revision-v1.md](ux/playtests/2026-11-30-revision-v1.md) | Baştan sona playtest + revizyon önerileri | qa-engineer | historical |
 | **Kalite** — `qa/` | | | |
 | [ios-release-checklist.md](qa/ios-release-checklist.md) | Her iOS paketinden önce kontrol listesi | qa-engineer | living |
+| [2026-12-02-dialog-bugs.md](qa/2026-12-02-dialog-bugs.md) | Ara konuşma hataları (Lafı kes ilk panelde, dokunuş geçişi, Murat/boss) ve seçim etki tablosu | qa-engineer | draft |
 | **Mühendislik** — `engineering/` | | | |
 | [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
@@ -49,6 +53,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |
 | [roadmap.md](production/roadmap.md) | Seviye atlatan işler: 28 iş, 4 faz, Cenk kararları (iki Ar-Ge/grafik raporundan) | producer | draft |
+| [2026-12-02-core-loop-plan.md](production/2026-12-02-core-loop-plan.md) | Çekirdek döngü ve his revizyonu: 8 madde, kök nedenler, fazlı plan | producer | draft |
 | [2026-12-02-faz3-plan.md](production/2026-12-02-faz3-plan.md) | Faz 3 kalan iş planı: 5N1K, sıra, dosya sınırları, Cenk kararları K14–K17 | producer | approved |
 | [store-plan-tr.md](production/store-plan-tr.md) | Türkiye App Store + Google Play konumlandırma ve mağaza planı (metin approvals'ta) | marketing-lead | draft |
 | [decision-guide.md](production/decision-guide.md) | Cenk için karar rehberi: hesap türü, vergi (20/B), gelir modeli, marka, oyun kararları önerileri | producer | draft |

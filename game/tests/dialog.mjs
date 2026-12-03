@@ -1,0 +1,364 @@
+#!/usr/bin/env node
+// Ara konuşma testi (T17, QA docs/qa/2026-12-02-dialog-bugs.md B1–B7). Önce: npm run game:build. Sessiz (?test,
+// --mute-audio, of_mute=1). Gerçek akış (manual yok: ara sahneler ve diyalog seçimi açık); ara sahne kendi saatiyle
+// (`CutScene.update(0, ms)`, sanal `clk`) tek evaluate içinde sürülür, duvar saatine ve fps'e güvenilmez. Murat'ın
+// yürüyüşü ve balonları `manual: true` + `step(1/30)` ile. Bekleme: koşul + üst sınır, sabit süre bütçesi yok.
+// - B1: Lafı kes anlatıcı panelinde görünmez ve basılamaz; açılış panelinde satır yazılırken çalışır
+// - B2: ara sahneden önce basılı kalan parmak kalkınca yazı atlamaz, A/B seçilmez; düğmede başlayan dokunuş çalışır
+// - B3: Murat'ın hitabı okuma süresi kadar kalır, fısıltı sonra gelir
+// - B4: Murat kaçan kahramana da IN_MAX içinde varır; 10:30 sahnesi Murat ekrana girmeden açılmaz; Lafı kes bu ziyareti
+//   çaysız yapar, sonraki ziyareti iptal eder
+// - B5: olay + bekleyen terfi aynı adımda: terfi kartı ara sahnenin ve boss giriş kartının arkasında açılmaz, sonra açılır
+// - B6: boss giriş kartı okuma normu kadar açık kalır (eski 3,8 sn)
+// Geçme şartı: tüm kontroller OK ve "ERR []".
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import net from 'node:net';
+import { chromium } from 'playwright';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameDir = path.resolve(here, '..');
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
+const stop = () => server.kill('SIGTERM');
+await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 30000);
+  server.stdout.on('data', (d) => {
+    if (String(d).includes(String(PORT))) {
+      clearTimeout(to);
+      res();
+    }
+  });
+  server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
+});
+
+const fails = [];
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
+  if (!cond) fails.push(msg);
+};
+const errs = [];
+// yük altında (paralel check) sayfa ve sahne geçişleri yavaşlayabilir: tavanlar cömert, bekleme koşullu
+const T_NAV = 120000,
+  T_WAIT = 90000;
+const b = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+try {
+  const pg = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+  pg.setDefaultNavigationTimeout(T_NAV);
+  pg.setDefaultTimeout(T_WAIT);
+  pg.on('pageerror', (e) => errs.push('PAGE ' + e.message));
+  pg.on('console', (m) => {
+    if (m.type() === 'error') errs.push(m.text());
+  });
+
+  const fresh = async () => {
+    await pg.goto(`http://localhost:${PORT}/?test`);
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'));
+    await pg.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('of_mute', '1');
+    });
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'));
+  };
+  /** gerçek mesai (ara sahneler açık) ya da headless (manual) */
+  const start = async (manual = false) => {
+    await pg.evaluate(
+      (manual) =>
+        window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 42, manual }),
+      manual,
+    );
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'));
+    if (!manual) await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').rt > 0.5);
+  };
+  /** saati olayın hemen öncesine al; aradaki olaylar çalışmadan düşer (bir adımda hepsi birden açılmasın) */
+  const jump = (t) =>
+    pg.evaluate((t) => {
+      const G = window.__ofis.scene.getScene('Game');
+      G.timeline.due(t - 0.05);
+      G.t = t;
+    }, t);
+  const cutOpen = () => pg.waitForFunction(() => window.__ofis.scene.isActive('Cut'));
+  const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1') || '{}'));
+
+  // --- 1) B1 + B4 sırası: Murat önce görünür, sonra sahne; Lafı kes anlatıcı panelinde yok ---
+  await fresh();
+  await start();
+  await jump(149.9);
+  await cutOpen();
+  let r = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    // dünya ara sahne açılırken dondu: sahne açıldığı andaki durum
+    return { npcs: G.npcs.length, onScr: G.npcs.some((n) => G.onScreen(n)), cue: G.npcs.some((n) => n.cue) };
+  });
+  ok(r.npcs === 1 && r.onScr && r.cue, `10:30 sahnesi Murat ekrana girince açıldı (${JSON.stringify(r)})`);
+  r = await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut'),
+      step = (n, ms = 16) => {
+        for (let k = 0; k < n; k++) C.update(0, ms);
+      };
+    const o = { at: C.chc?.at, i0: C.i };
+    step(40); // 640 ms: eski 300 ms eşiği geçti, anlatıcı paneli yazılıyor
+    o.typing0 = C.typing;
+    o.cutVis0 = !!C.chc.ui.cut.getData('on');
+    C.choose('cut'); // düğmenin ve K tuşunun yaptığı çağrı
+    o.hold0 = C.chc.hold != null;
+    // açılış paneline ilerle: her anlatıcı panelinde yazarken bak, yazıyı tamamla, Devam
+    const look = () => {
+      if (C.chc.ui.cut.getData('on')) o.cutOnNarr = true;
+    };
+    let g = 0;
+    while (C.i < C.chc.at && g++ < 20) {
+      for (let k = 0; k < 30 && C.typing; k++) (step(1), look());
+      if (C.typing) C.next();
+      step(1);
+      look();
+      C.next();
+    }
+    o.iOpen = C.i;
+    step(22); // 352 ms: açılış satırı yazılıyor, Lafı kes açık
+    o.typingOpen = C.typing;
+    o.cutVisOpen = !!C.chc.ui.cut.getData('on');
+    C.choose('cut');
+    o.holdOpen = C.chc.hold != null;
+    step(20); // cutHoldMs 200 → sonuç
+    o.done = C.chc.clock.done;
+    return o;
+  });
+  ok(
+    r.typing0 && !r.cutVis0 && !r.hold0,
+    `B1: anlatıcı panelinde Lafı kes görünmez ve basılamaz (${JSON.stringify({ i: r.i0, at: r.at, vis: r.cutVis0, hold: r.hold0 })})`,
+  );
+  ok(!r.cutOnNarr, 'B1: açılıştan önceki hiçbir panelde Lafı kes belirmedi');
+  ok(
+    r.iOpen === r.at && r.typingOpen && r.cutVisOpen && r.holdOpen && r.done === 'cut',
+    `B1: açılış panelinde satır yazılırken Lafı kes çalışır (${JSON.stringify(r)})`,
+  );
+  let sv = await save();
+  ok(
+    sv.secim?.murat === 'cut' && sv.secim?.muratAt === 0,
+    `B4: Lafı kes ziyaret öncesi sayıyla kaydedildi (${JSON.stringify(sv.secim)})`,
+  );
+  r = await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Game').npcs.map((n) => ({ dry: !!n.dry, st: n.st })),
+  );
+  ok(r.length === 1 && r[0].dry, `B4: yoldaki Murat bu ziyarette çaysız (${JSON.stringify(r)})`);
+  // sahneyi bitir: tepki paneli → Mesaiye dön
+  await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut');
+    for (let g = 0; g < 10 && window.__ofis.scene.isActive('Cut'); g++) {
+      for (let k = 0; k < 200 && C.typing; k++) C.update(0, 16);
+      C.next();
+    }
+  });
+  await pg.waitForFunction(() => !window.__ofis.scene.getScene('Game').cutting);
+  r = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    return { cue: G.npcs.some((n) => n.cue), visits: G.muratVisits };
+  });
+  ok(!r.cue && r.visits === 1, `sahne kapandı, olay tamamlandı (${JSON.stringify(r)})`);
+
+  // --- 2) B2: dokunuş geçişi (parmak ara sahneden önce oyun alanında basılı; kalkınca atlama/seçim yok) ---
+  // 402×874, alt pay 0: Devam merkezi y 804 (H − 70), B merkezi y 828 (H − 20 − 26); sahne açılınca doğrulanır
+  const hookNext = () =>
+    pg.evaluate(() => {
+      const C = window.__ofis.scene.getScene('Cut');
+      window.__nexts = 0;
+      const next = C.next.bind(C);
+      C.next = () => {
+        window.__nexts++;
+        next();
+      };
+    });
+  await fresh();
+  await start();
+  await pg.mouse.move(201, 804);
+  await pg.mouse.down(); // joystick parmağı, Devam'ın çıkacağı yerde
+  await jump(149.9);
+  await cutOpen();
+  await hookNext();
+  r = await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut');
+    for (let k = 0; k < 40; k++) C.update(0, 16); // açılış kilidi (500 ms) geçti
+    return { x: C.nextBtn.x, y: C.nextBtn.y, vis: C.nextBtn.visible };
+  });
+  ok(r.y === 804 && r.vis, `Devam beklenen yerde (${JSON.stringify(r)})`);
+  await pg.mouse.up();
+  await pg.waitForTimeout(300);
+  ok(
+    (await pg.evaluate(() => window.__nexts)) === 0,
+    'B2: önceden basılı parmak Devam üstünde kalkınca atlamadı',
+  );
+  await pg.mouse.click(r.x, r.y); // düğmede başlayan dokunuş çalışır (kontrol)
+  await pg.waitForFunction(() => window.__nexts > 0, null, { timeout: 15000 }).catch(() => {});
+  ok((await pg.evaluate(() => window.__nexts)) === 1, 'B2: Devam üstünde başlayan dokunuş ilerletti');
+
+  await fresh();
+  await start();
+  await pg.mouse.move(201, 828);
+  await pg.mouse.down(); // parmak B'nin çıkacağı yerde basılı
+  await jump(149.9);
+  await cutOpen();
+  r = await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut');
+    const o = { bx: C.chc.ui.b.x, by: C.chc.ui.b.y, abBefore: !!C.chc.ui.b.getData('on') };
+    let g = 0;
+    while (C.i < C.chc.at && g++ < 20) {
+      for (let k = 0; k < 300 && C.typing; k++) C.update(0, 16);
+      C.next();
+    }
+    for (let k = 0; k < 300 && C.typing; k++) C.update(0, 16);
+    for (let k = 0; k < 25; k++) C.update(0, 16); // 400 ms: kilit (250) geçti, süre içinde
+    return {
+      ...o,
+      open: C.i === C.chc.at,
+      ab: !!C.chc.ui.b.getData('on'),
+      canPick: C.chc.clock.canPick(C.clk),
+    };
+  });
+  await pg.mouse.up();
+  await pg.waitForTimeout(300);
+  const doneAfterLift = await pg.evaluate(() => window.__ofis.scene.getScene('Cut').chc.clock.done);
+  ok(
+    r.by === 828 && !r.abBefore && r.open && r.ab && r.canPick && doneAfterLift == null,
+    `B2: önceden basılı parmak B üstünde kalkınca seçmedi (${JSON.stringify({ ...r, done: doneAfterLift })})`,
+  );
+  // B üstünde başlayan dokunuş seçer (süre penceresi testin yavaşlığından bağımsız olsun diye yeniden açılır)
+  await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut');
+    C.chc.clock.doneAt = C.clk - 300;
+  });
+  await pg.mouse.click(r.bx, r.by);
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Cut').chc.clock.done != null, null, {
+      timeout: 15000,
+    })
+    .catch(() => {});
+  ok(
+    (await pg.evaluate(() => window.__ofis.scene.getScene('Cut').chc.clock.done)) === 'b',
+    'B2: B üstünde başlayan dokunuş B seçti',
+  );
+
+  // --- 3) B5 + B6: bekleyen terfi + boss öncesi sahne aynı adımda; boss kartı; terfi sonra ---
+  await fresh();
+  await start();
+  await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      U = window.__ofis.scene.getScene('UI'),
+      log = (window.__ov = { both: false, introAt: -1, introEnd: -1, cardsAt: -1 });
+    // giriş kartı: belirdiği an → kapanışı (dünya açılır, holdForReveal(false)); kart 280 ms'de söner
+    const tick = () => {
+      if (G.choosing && (G.cutting || G.revealing)) log.both = true;
+      if (log.introAt < 0 && U.intro?.active && G.revealing) {
+        log.introAt = U.time.now;
+        log.holdMs = U.intro.getData('holdMs');
+      }
+      if (log.introAt >= 0 && log.introEnd < 0 && !G.revealing) log.introEnd = U.time.now;
+      if (log.cardsAt < 0 && G.choosing) log.cardsAt = U.time.now;
+      if (!G.over) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    G.pendingLv = 1;
+    G.lvlReady = 0;
+    G.timeline.due(749.99);
+    G.t = 749.9999;
+  });
+  await cutOpen();
+  r = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    return { cutting: G.cutting, choosing: G.choosing };
+  });
+  ok(r.cutting && !r.choosing, `B5: ara sahne açıkken terfi kartı açılmadı (${JSON.stringify(r)})`);
+  await pg.evaluate(() => window.__ofis.scene.getScene('Cut').end()); // Geç
+  await pg.waitForFunction(() => window.__ov.introAt >= 0);
+  await pg.waitForFunction(() => window.__ov.cardsAt >= 0);
+  r = await pg.evaluate(() => window.__ov);
+  ok(!r.both, 'B5: terfi kartı ara sahne ya da boss giriş kartıyla aynı anda açık olmadı');
+  ok(
+    r.introEnd >= 0 && r.cardsAt >= r.introEnd,
+    `B5: terfi kartı boss kartı kapanınca açıldı (${JSON.stringify(r)})`,
+  );
+  // kartın kendi zamanlayıcısıyla (yük altında duvar saati uzar: Phaser zamanlayıcısı kare süresini kırpar)
+  ok(
+    r.holdMs >= 4800 && r.holdMs <= 5600,
+    `B6: boss giriş kartı ${r.holdMs} ms açık kalır (replik + ipucu; eski 3800)`,
+  );
+  ok(
+    r.introEnd - r.introAt >= r.holdMs - 50,
+    `B6: kart süresinden önce kapanmadı (${Math.round(r.introEnd - r.introAt)} ms)`,
+  );
+
+  // --- 4) B3 + B4: Murat yürüyüşü ve balonları (headless adım) ---
+  for (const mode of ['still', 'away']) {
+    await fresh();
+    await start(true);
+    r = await pg.evaluate((mode) => {
+      const G = window.__ofis.scene.getScene('Game');
+      G.timeline.due(149.85);
+      G.t = 149.9;
+      const dt = 1 / 30,
+        out = { mode, arriveT: null, first: null, firstShown: 0, firstRead: 0, next: null };
+      let n = null,
+        sim = 0,
+        cur = null;
+      for (let f = 0; f < 30 * 25 && !G.over; f++) {
+        if (mode === 'away' && n && n.st === 'in') {
+          const dx = G.p.x - n.x,
+            dy = G.p.y - n.y,
+            d = Math.hypot(dx, dy) || 1;
+          G.joy = { ox: 200, oy: 400, x: 200 + (dx / d) * 50, y: 400 + (dy / d) * 50 };
+        } else G.joy = null;
+        G.p.hp = G.p.maxHp;
+        G.step(dt);
+        sim += dt;
+        if (!n && G.npcs.length) {
+          n = G.npcs[0];
+          sim = 0;
+        }
+        if (!n) continue;
+        if (out.arriveT == null && n.st !== 'in') out.arriveT = +sim.toFixed(2);
+        const bub = G.bubbles.find((q) => q.e === n);
+        if (!out.first && bub) {
+          out.first = bub.text;
+          out.firstRead = +bub.t.toFixed(2);
+          cur = bub;
+        }
+        if (cur) {
+          if (bub === cur) out.firstShown += dt;
+          else {
+            out.next = bub ? bub.text : null;
+            cur = null;
+          }
+        }
+        if (n.gone || (out.first && !cur && out.arriveT != null && sim > out.arriveT + 6)) break;
+      }
+      out.firstShown = +out.firstShown.toFixed(2);
+      out.stuck = !!n && n.st === 'in';
+      return out;
+    }, mode);
+    ok(
+      r.arriveT != null && r.arriveT <= 7.1 && !r.stuck,
+      `B4 (${mode}): Murat ${r.arriveT} sn'de vardı (≤ 7 sn; eskiden kaçana hiç)`,
+    );
+    ok(
+      !!r.first && r.firstShown >= r.firstRead - 0.07,
+      `B3 (${mode}): hitap ${r.firstShown}/${r.firstRead} sn göründü, sonra: ${JSON.stringify(r.next)}`,
+    );
+  }
+} finally {
+  await b.close();
+  stop();
+}
+console.log('ERR', JSON.stringify(errs));
+if (fails.length || errs.length) {
+  console.log(`\n${fails.length} başarısız kontrol`);
+  process.exit(1);
+}

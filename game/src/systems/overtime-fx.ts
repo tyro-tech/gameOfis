@@ -7,6 +7,7 @@ import { spawnBug } from './bugs';
 import { dossierOf } from './dossier';
 import { EventTimeline } from './events';
 import { layerRng } from './gen';
+import { enemyHpMul } from './balance';
 import { pace, weekScale } from './meta';
 import {
   OT,
@@ -25,6 +26,7 @@ import {
   otScore,
   payOt,
   recordOt,
+  stayOk,
   type OtEnd,
   type OtEntry,
 } from './overtime';
@@ -108,9 +110,19 @@ const line = (g: GameScene, key: string) => (g.ot ? otLine(key, g.ot.txt, Save.d
 
 /** Mod adı (onaylı ilk satır ya da nötr). */
 export const otName = () => (OT.approved ? (OT.lines['ot.mode.name']?.[0] ?? 'Fazla Mesai') : 'Fazla Mesai');
-/** "Kal" kartı çıkar mı: kazanılan gün, kilit açık, final / hikâye fazla mesaisi / yolculuk değil. */
+/** "Kal" kartı çıkar mı (kural: overtime.ts stayOk). `daily`: Vaka (R21) koşusunda "Kal" yok. */
 export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: boolean) =>
-  win && !finale && !gmStory && !g.tutorial && !g.ot && !!Save.data.ot?.open;
+  stayOk(
+    {
+      win,
+      finale,
+      gmStory,
+      tutorial: g.tutorial,
+      inOt: !!g.ot,
+      daily: !!g.daily,
+    },
+    Save.data,
+  );
 
 /** Fazla mesaiyi başlat (sahne GameScene.startOvertime özel alanları ayarladıktan sonra çağırır). */
 export function startOt(g: GameScene, entry: OtEntry) {
@@ -197,7 +209,7 @@ export function otScale(g: GameScene, e: Enemy) {
   const m = enemyMul(o.run.hour),
     t = T(),
     hpT = o.entry === 'title' ? t.hpT.title : t.hpT.stay,
-    k = ((1 + hpT / 220) / (1 + g.t / 220)) * m.hp;
+    k = (enemyHpMul(hpT) / enemyHpMul(g.t)) * m.hp; // mesainin can eğrisi (balance.json enemy.hpT)
   e.hp *= k;
   e.maxhp *= k;
   e.spd *= m.spd;

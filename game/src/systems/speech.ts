@@ -26,6 +26,19 @@ export function readTime(text: string, boss = false) {
 }
 
 /**
+ * Boss giriş kartının kendiliğinden kapanma süresi (ms; QA B6): replik 0,82 sn'de yazılmaya başlar, okuma normu
+ * (`readTime`) replik + ipucu kadar ekranda kalır. En az eski 3,8 sn; en çok 5,6 sn (GameScene giriş kartı bekçisi
+ * 6 sn'de dünyayı kendisi açar). Dokunarak 0,9 sn'den sonra her an kapanır.
+ */
+export const INTRO_TYPE_AT = 820,
+  INTRO_MIN = 3800,
+  INTRO_MAX = 5600;
+export function introHoldMs(line: string, tip = '') {
+  const read = (line.trim() ? readTime(line) : 0) + (tip.trim() ? readTime(tip) : 0);
+  return Math.round(Math.min(INTRO_MAX, Math.max(INTRO_MIN, INTRO_TYPE_AT + read * 1000)));
+}
+
+/**
  * Kahraman replikleri — prototipteki quip()/quipC()/freshLine()/say() içindeki REPLY ve update() tetikleyicileri.
  * Ton ve satırlar prototipteki QUIP/REPLY tablolarından (persona sesine göre). Kurallar:
  * - Aynı anda tek replik beklemede; söylendikten sonra 8 sn (cevapta 12 sn) susar.

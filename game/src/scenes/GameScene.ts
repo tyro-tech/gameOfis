@@ -17,7 +17,6 @@ import {
   DAYS,
   NEXTFX,
   ease,
-  EASE,
   xpNeed,
   careerTitle,
   MORN,
@@ -134,6 +133,17 @@ import {
   type Pay,
 } from '../systems/meta';
 import {
+  BAL,
+  bossRampMul,
+  enemyHpMul,
+  gemMul,
+  promoGap,
+  spawnEaseMul,
+  spawnGap,
+  touchMul,
+  waveSize,
+} from '../systems/balance';
+import {
   bossAI,
   bossDeath,
   spawnBoss,
@@ -164,6 +174,8 @@ import { devicePixelCamera, snapDev } from '../systems/pixel-cam';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
+import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
+import type { DailyPlan } from '../systems/daily';
 import {
   DARK_RATE0,
   cueT,
@@ -232,8 +244,9 @@ const DARK_D = 1e6 + 1.5,
   TONE_D = 1e6 + 1.25,
   /** R22 persona tepkisi: sistem satırından en az bu kadar sonra (sn, rt; satır önce okunsun) */
   LIGHTS_QUIP_DELAY = 2.2;
-export const WAVE_CAP = 220,
-  EN_CAP = 260;
+/** dalga ve toplam düşman tavanı (`balance.json` enemy.cap / enCap) */
+export const WAVE_CAP = BAL.enemy.cap,
+  EN_CAP = BAL.enemy.enCap;
 export interface Enemy {
   type: string;
   /** çizim ölçeği (vuruş ezilmesinden dönmek için) */
@@ -335,6 +348,8 @@ export interface Enemy {
   path?: [number, number][];
   segs?: Enemy[];
   seg?: boolean;
+  /** sıradaki toplantı gelince ödülsüz çekildi (balance.json boss.leave; bot sayar) */
+  left?: boolean;
   head?: Enemy;
   // ---- ulti alanları (systems/ulti-fx.ts, B dalgası) ----
   /** Hüseyin: işaret bitişi (rt); işaretliyken aldığı hasar artar */
@@ -474,6 +489,9 @@ export class GameScene extends Phaser.Scene {
   ot: OtState | null = null;
   /** Fazla Mesai girişi (null = normal mesai) */
   otIn: OtEntry | null = null;
+  /** R21 Günün Vakası planı (yalnız Vaka koşusunda; systems/daily-fx.ts) ve bugünün ilk denemesi mi (prim) */
+  daily: DailyPlan | null = null;
+  dailyFirst = false;
   /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
   dayDone: (() => void) | null = null;
   /** bugün hikâye fazla mesaisi yaşandı (GM 18:00'de ofiste): "Kal" kartı çıkmaz */
@@ -569,6 +587,8 @@ export class GameScene extends Phaser.Scene {
   picked: Record<string, number> = {};
   npcs: Npc[] = [];
   muratVisits = 0;
+  /** Murat Bey'in ara sahnesi bekliyor: Murat ekrana girince açılır (QA B4: sahne Murat görünmeden oynuyordu) */
+  private muratCue: { n: Npc; list: CutPanel[]; ev: DayEvent } | null = null;
   /** Bugünün twist etkisi (prototipte S.mod = SV.next): 'murat' çayı ikiye katlar vb. Twist üretimi dilim 6. */
   mod: string | null = null;
   /** bugünün sabah durumu (data/commute.json; etkileri recompute'ta ve puan toplamada) */
@@ -705,6 +725,8 @@ export class GameScene extends Phaser.Scene {
     ot?: OtEntry;
     /** test kancası: Faz 2 boss gündem maddeleri (boss tipi → madde id; seçimi ezer) */
     bmod?: Record<string, string>;
+    /** R21 Günün Vakası (başlık satırı, systems/daily-fx.ts goDaily): persona, tohum, gün, gündem, lanet plandan */
+    daily?: DailyPlan;
   }) {
     this.otIn = d.ot ?? null;
     this.bmodIn = d.bmod ?? null;
@@ -716,7 +738,15 @@ export class GameScene extends Phaser.Scene {
     this.persona = d.persona ?? 'pinar';
     this.manual = !!d.manual;
     this.quick = d.quick ?? MetaSettings.quick;
-    this.rng = new Rng(d.seed ?? seedFromUrl());
+    // R21 Vaka: kayıt run boyunca tutulur (Save.hold), gün değerleri plandan; kısa mesai, tohum tarihten
+    this.daily = d.daily && !this.tutorial && !this.otIn ? d.daily : null;
+    this.dailyFirst = false;
+    if (this.daily) {
+      this.persona = this.daily.persona;
+      this.quick = true;
+      this.dailyFirst = dailyEnter(this.daily).first;
+    }
+    this.rng = new Rng(this.daily ? this.daily.seed : (d.seed ?? seedFromUrl()));
     this.cardRng = streamRng(this.rng.seed, 'card');
   }
 
@@ -726,16 +756,17 @@ export class GameScene extends Phaser.Scene {
       // Faz 3 (bayrak kapalıyken hepsi bugünkü gibi): Özlük v2 eğitim dışında, Performans Notu yalnız ana günde
       const q = typeof location !== 'undefined' ? location.search : '';
       this.f3 = !this.tutorial && faz3On(q);
-      this.grade = this.f3 && !this.otIn ? gradePick(Save.data) : 0;
+      this.grade = this.f3 && !this.otIn && !this.daily ? gradePick(Save.data) : 0; // Vaka: Not yok
       this.gfx = gradeFx(this.grade, faz2On(q));
       this.esnek = esnekP(Save.data, this.f3);
       this.kidemLv = kidemLv(Save.data, this.f3);
-      // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` verecek)
+      // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` → Belirsiz)
       const gates = f3Gates(q);
       this.contract =
         this.tutorial || this.otIn
           ? DEFAULT_CONTRACT
           : contractFor(Save.data, {
+              daily: !!this.daily, // R21: Vaka'da Belirsiz
               gate: gates.contract,
               open: (id) => !gates.goals || optionOpen(Save.data, { contract: id }),
             });
@@ -748,13 +779,13 @@ export class GameScene extends Phaser.Scene {
           dayIdx: Save.dayIdx(),
           finale: !!Save.data.finale,
           tutorial: this.tutorial,
-          ot: !!this.otIn,
+          ot: !!this.otIn || !!this.daily,
         });
       this.shift = shiftGate(q);
       // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
       this.gl = null;
       this.lockedB = null;
-      if (!this.tutorial && !this.otIn && goalsOn(q)) {
+      if (!this.tutorial && !this.otIn && !this.daily && goalsOn(q)) {
         syncGoals(Save.data, goalCtxOf(q));
         Save.write();
         this.gl = newRunGoals();
@@ -808,6 +839,7 @@ export class GameScene extends Phaser.Scene {
       picked: {},
       npcs: [],
       muratVisits: 0,
+      muratCue: null,
       mod: Save.data.next,
       morn: this.tut ? null : (Save.data.morn ?? null),
       mood: null,
@@ -853,7 +885,9 @@ export class GameScene extends Phaser.Scene {
       Save.data.hist = remember(Save.data.hist ?? {}, 'mood', this.persona, this.mood);
       Save.write();
     }
-    this.mom = new Momentum(this.tutorial ? 0 : dayBias(Save.data.stats?.streak ?? 0));
+    // Vaka: oyuncunun serisi gerilimi kaydırmasın (herkese aynı başlangıç)
+    this.mom = new Momentum(this.tutorial || this.daily ? 0 : dayBias(Save.data.stats?.streak ?? 0));
+    if (this.daily) this.events.once('shutdown', dailyAbort); // yarıda kaldıysa kayıt Vaka öncesine
     {
       const r = this.tutorial
         ? { agenda: null, curse: null }
@@ -1112,9 +1146,9 @@ export class GameScene extends Phaser.Scene {
       (1 + 0.15 * K('ruzgar')) *
       this.dfx.area *
       tradeMul(this.pas, 'area');
-    // 1.12: tüm karakterlere temel hasar artışı (Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
+    // temel hasar artışı (balance.json player.dmgBase; Cenk 2026-11-30: boss'un önüne düşman birikiyor, vuramıyorum)
     p.dmgMul =
-      1.12 *
+      BAL.player.dmgBase *
       pasMul('terfi', L('terfi')) *
       (1 + 0.06 * Save.up('prim')) *
       (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
@@ -1174,7 +1208,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- spawn ----------
   /** Zombi rolü: ağırlıklı rastgele; öğleden sonra %3 direktör; bazen rolsüz (beyaz yakalı ya da klasik gri). */
   pickRole(): string | undefined {
-    if (this.t >= 360 && this.rng.next() < 0.03) return 'direktor';
+    const D = BAL.enemy.direktor;
+    if (this.t >= D.from && this.rng.next() < D.p) return 'direktor';
     // twist: "stajyerler her yerde" → stajyer ağırlığı üç kat
     const pool = ROSTER.filter((r) => r.w > 0).map((r) => ({
         ...r,
@@ -1188,8 +1223,11 @@ export class GameScene extends Phaser.Scene {
   spawn(type: string, x: number, y: number): Enemy {
     const d = ED[type],
       hm = d.boss
-        ? pace(this.quick).bossHp * this.ws.boss * (this.dfx.boss[type]?.hp ?? 1)
-        : (1 + this.t / 220) * this.ws.hp * this.dfx.ehp;
+        ? pace(this.quick).bossHp *
+          this.ws.boss *
+          (this.dfx.boss[type]?.hp ?? 1) *
+          (this.ot ? 1 : bossRampMul(this.t, type)) // saat rampası (Fazla Mesai kendi çarpanıyla)
+        : enemyHpMul(this.t) * this.ws.hp * this.dfx.ehp;
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
     // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
@@ -1338,19 +1376,43 @@ export class GameScene extends Phaser.Scene {
     // haftaya / görülmüşlüğe göre sürüm (systems/cuts.ts midFor); headless testte görülme kaydedilmez
     const list = ev.mid ? midFor(ev.mid, !this.manual) : undefined;
     if (list && this.cutsOn()) {
-      this.cutting = true;
-      this.joy = null;
-      this.pendingCut = () => this.doEvent(ev);
-      this.scene.launch('Cut', {
-        list,
-        persona: this.persona,
-        last: 'Mesaiye dön',
-        onDone: () => this.finishCut(),
-      });
-      this.scene.bringToTop('Cut');
+      // Murat Bey önce görünür, sonra sahne (B4): yola çıkar, ekrana girince (cueMurat) sahne açılır; gelmiyorsa
+      // (Lafı kes'ten sonraki ziyaret) sahne eskisi gibi hemen
+      if (ev.do === 'murat') {
+        const n = spawnMurat(this);
+        if (n) {
+          n.cue = true;
+          this.muratCue = { n, list, ev };
+          return;
+        }
+      }
+      this.playCut(list, () => this.doEvent(ev, ev.do === 'murat'));
       return;
     }
     this.doEvent(ev);
+  }
+  private playCut(list: CutPanel[], after: () => void) {
+    this.cutting = true;
+    this.joy = null;
+    this.pendingCut = after;
+    this.scene.launch('Cut', {
+      list,
+      persona: this.persona,
+      last: 'Mesaiye dön',
+      onDone: () => this.finishCut(),
+    });
+    this.scene.bringToTop('Cut');
+  }
+  /** Bekleyen Murat sahnesi: Murat ekrana girdi (ya da vardı / gitti) → sahne; sonra olayın kalanı (banner, laf). */
+  private cueMurat() {
+    const q = this.muratCue;
+    // aynı adımda başka bir sahne açıldıysa (cutting) onun bitiş işini ezme: sonraki adımı bekle
+    if (!q || this.cutting || !(q.n.gone || q.n.st !== 'in' || this.onScreen(q.n, -8))) return;
+    this.muratCue = null;
+    this.playCut(q.list, () => {
+      q.n.cue = false;
+      this.doEvent(q.ev, true);
+    });
   }
   /**
    * Ara sahne bitti (ya da sahnesi çöktü, bekçi kaldırdı): kilidi ÖNCE kaldır, sonra olay eylemi. Eylem hata
@@ -1363,7 +1425,8 @@ export class GameScene extends Phaser.Scene {
     this.cutting = this.revealing;
     f();
   }
-  private doEvent(ev: DayEvent) {
+  /** `spawned`: Murat zaten yolda (ara sahneden önce doğdu), yalnız banner ve laf kalır. */
+  private doEvent(ev: DayEvent, spawned = false) {
     // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
     switch (ev.do) {
       case 'ring':
@@ -1396,7 +1459,7 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       case 'murat':
-        spawnMurat(this);
+        if (!spawned) spawnMurat(this);
         break;
       case 'boss':
         {
@@ -1624,7 +1687,9 @@ export class GameScene extends Phaser.Scene {
     bugDeath(this, e);
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
-      Math.max(1, Math.round(e.xp * (1 + this.t / 900) * f2KillXp(this, wid))) +
+      (BAL.enemy.gemNorm
+        ? e.xp * gemMul(this.t, this.quick) * f2KillXp(this, wid) // Faz A: yuvarlanmaz (geç saatte < 1)
+        : Math.max(1, Math.round(e.xp * gemMul(this.t, this.quick) * f2KillXp(this, wid)))) +
       (e.stolen ? Math.round(e.stolen * 1.5) : 0);
     this.addGem(e.x, e.y - 4, v);
     if (e.chain && --e.chain.left === 0) {
@@ -1642,8 +1707,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (e.boss) {
       this.dropPick('zarf', e.x, e.y);
-      for (let i = 0; i < 10; i++)
-        this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, 10);
+      const G = BAL.boss.gems; // Faz A: v 0, ödül zarf (bir terfi)
+      if (G.v > 0)
+        for (let i = 0; i < G.n; i++)
+          this.addGem(e.x + (this.rng.next() - 0.5) * 40, e.y + (this.rng.next() - 0.5) * 30, G.v);
       shakeCss(this.cameras.main, 300, 6);
       Audio.sfx('boss');
       Haptic.medium();
@@ -1828,7 +1895,7 @@ export class GameScene extends Phaser.Scene {
     // spawn
     this.spawnT -= wdt;
     if (this.spawnT <= 0 && !this.ot) {
-      const n = 1 + Math.floor(this.t / pace(this.quick).waveDiv);
+      const n = waveSize(this.t, this.quick);
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
         const ty = pickType(
@@ -1845,9 +1912,9 @@ export class GameScene extends Phaser.Scene {
       }
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
-      const spawnEase = this.ws.ease ? 0.7 + 0.3 * Math.min(1, this.t / EASE.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
+      const spawnEase = this.ws.ease ? spawnEaseMul(this.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
       this.spawnT =
-        Math.max(0.16, 1 - this.t * 0.001) /
+        spawnGap(this.t) /
         spawnEase /
         this.ws.spawn /
         this.dfx.spawn /
@@ -1903,8 +1970,13 @@ export class GameScene extends Phaser.Scene {
     otCapBullets(this); // Fazla Mesai: düşman mermisi tavanı
     this.updEnemies(wdt, bdt);
     this.updGems(dt);
+    // maaş (balance.json xp.salary): bar zamanla da dolar; terfi temposunun bir kısmı devirmeden bağımsız (oyuncular
+    // arası farkı daraltır, toplayamayan oyuncu da öğleden sonra terfi alır)
+    if (!this.tutorial && this.pendingLv === 0 && BAL.xp.salary.frac > 0)
+      this.p.xp += ((BAL.xp.salary.frac * this.p.xpNext) / BAL.xp.salary.T) * dt;
     updatePicks(this, dt);
     updateNpcs(this, wdt);
+    this.cueMurat();
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
     for (const f of this.fx) f.t += dt;
     for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
@@ -1956,7 +2028,8 @@ export class GameScene extends Phaser.Scene {
       // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
       if (!this.tut) this.title = careerTitle(this.persona, p.level);
     }
-    if (p.xp > p.xpNext * 0.5 && this.pendingLv > 0) p.xp = p.xpNext * 0.5;
+    const keep = BAL.xp.overflowKeep;
+    if (p.xp > p.xpNext * keep && this.pendingLv > 0) p.xp = p.xpNext * keep;
     if (!this.tut) this.openingBeats();
     // gün başlığı "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi): karaktere özel "MESAİ BAŞLADI"
     // okunduktan sonra (prototipte 1,6 sn'ydi, ikisi üst üste biniyordu)
@@ -1974,8 +2047,10 @@ export class GameScene extends Phaser.Scene {
         );
     }
     if (f2Lunch(this)) return; // Faz 2 Öğle Arası (R12): yalnız tam mesai + ekran dinleyicisi varken
-    // iki terfi ekranı arasında en az 3 sn oyun
-    if (this.pendingLv > 0 && !this.choosing && this.rt >= this.lvlReady) this.openLevelUp();
+    // iki terfi ekranı arasında en az promoGap sn oyun (balance.json promo.gap); ara sahne ya da boss giriş kartı açıkken bekler, kapanınca açılır
+    // (B5: aynı adımda olay + terfi kartı Cut'ın arkasında açılıyordu; Öğle Arası ve ulti gibi kapılı)
+    if (this.pendingLv > 0 && !this.choosing && !this.cutting && !this.revealing && this.rt >= this.lvlReady)
+      this.openLevelUp();
   }
 
   /** `wdt` dünya adımı (sıradan düşman, temas hasarı), `bdt` boss adımı (Pınar ultisinde boss daha az yavaşlar). */
@@ -2156,7 +2231,14 @@ export class GameScene extends Phaser.Scene {
     )
       touch = 0;
     if (touch > 0 && this.ultiShield <= 0 && this.pickGrace <= 0) {
-      const d = touch * dt * p.dtk * (this.ws.ease ? ease(this.t) : 1) * perkCrowd(this) * decoyTouch(this); // Mehmet: ×0,25
+      const d =
+        touch *
+        dt *
+        p.dtk *
+        (this.ws.ease ? ease(this.t) : 1) *
+        perkCrowd(this) *
+        decoyTouch(this) * // Mehmet: ×0,25
+        (this.ot ? 1 : touchMul(this.t, this.ws.hp, this.quick)); // kalabalık saatle sertleşir (balance.json enemy.touchT)
       p.hp -= d;
       this.ultiBar?.onTouch(d); // adım başı: tavan saniye başına
       Audio.sfx('hurt');
@@ -2959,7 +3041,7 @@ export class GameScene extends Phaser.Scene {
   /** Terfi ekranını kapat (seçim ya da Atla): bekleme, nefes, `chosen`. */
   private finishPick() {
     this.pendingLv--;
-    this.lvlReady = this.rt + 3;
+    this.lvlReady = this.rt + promoGap(this.p.level);
     this.choosing = false;
     this.options = [];
     this.pickSlow = PICK_SLOW;
@@ -2997,6 +3079,8 @@ export class GameScene extends Phaser.Scene {
       otFinish(this, win ? 'won' : 'dead'); // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
       return;
     }
+    // R21 Günün Vakası: asıl gün sonu (applyDayEnd) yok; yalnız stats.daily + ilk deneme primi
+    if (this.daily) return dailyEnd(this, this.daily, this.dailyFirst, win);
     this.over = true;
     this.joy = null;
     Audio.sfx(win ? 'win' : 'lose');
@@ -3073,8 +3157,8 @@ export class GameScene extends Phaser.Scene {
         this.scene.bringToTop('Cut');
       } else over();
     };
-    // Fazla Mesai (systems/overtime-fx.ts): 1. hafta Cuma'sı kilidi açar; kazanılan gün primi ödendikten sonra
-    // "Kal?" kartı (UIScene). Kal → aynı sahnede startOvertime('stay'); Eve git / mod bitince → akşam akışı.
+    // Fazla Mesai (systems/overtime-fx.ts): kazanılan gün primi ödendikten sonra "Kal?" kartı (UIScene); kural
+    // overtime.ts stayOk (openForAll iken her kazanılan gün, değilse 1. hafta Cuma kilidi). Kal → aynı sahnede startOvertime('stay'); Eve git / mod bitince → akşam akışı.
     if (win && markOtUnlock(sv)) Save.write();
     const ask = stayOffer(this, win, finale, this.gmStory);
     let dayDone = false;
