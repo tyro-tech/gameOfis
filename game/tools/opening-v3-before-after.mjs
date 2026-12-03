@@ -1,11 +1,12 @@
 // Park sahnesi önce/sonra (kart FO1): eski kareler docs/ux/playtests/2026-12-02-opening-park, yeniler bu klasörde.
-// Önce: node game/tools/opening-v3-preview.mjs. Çalıştır: node docs/art/2026-12-03-opening-v3/before-after.mjs
+// Önce: node game/tools/opening-v3-preview.mjs. Çalıştır: node game/tools/opening-v3-before-after.mjs
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+// çıktılar ve girdiler belge klasöründe kalır (ADR 0015: araç game/tools/'ta)
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '../../docs/art/2026-12-03-opening-v3');
 const OLD = join(HERE, '../../ux/playtests/2026-12-02-opening-park');
 const b64 = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
 const cell = (p, label, h) =>

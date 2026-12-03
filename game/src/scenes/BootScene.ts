@@ -60,7 +60,7 @@ export class BootScene extends Phaser.Scene {
       const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
       void (direct ? Promise.resolve() : bootDone())
         .then(() => {
-          // açılış parkı (art/openingV3.ts) çubuk dolunca, dokunuş beklemeden önce kurulur: kurulum iPhone'da
+          // açılış parkı (art/opening-v3.ts) çubuk dolunca, dokunuş beklemeden önce kurulur: kurulum iPhone'da
           // birkaç yüz ms; dokunuştan sonra kapakta takılma olmasın (ui/park-host.ts)
           if (!direct) prepareParkFor(this.scale.width, this.scale.height);
           return direct || AUTO_ADVANCE ? undefined : bootWaitTap(continueLabel(coarse));

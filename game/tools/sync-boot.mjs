@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Yükleme ekranını (#boot) Hale'nin referans sayfasından oyuna taşır (kart FO2, Cenk 2026-12-03: "app için yaptığımız
 // kapağı ilk giriş açılışta kullanalım ... ekranı tam kaplayan güzel bir loading ekranı"; başlık B2: küçük SURVIVORS).
-// Kaynak: docs/art/2026-12-03-opening-v3/loading.html (artist; loading-build.mjs üretir).
+// Kaynak: docs/art/2026-12-03-opening-v3/loading.html (artist; game/tools/opening-v3-loading-build.mjs üretir).
 // Referans sayfa zemini ve figürü SVG süzgeçleriyle (feTurbulence doku, feDisplacementMap pürüz) çizer: WebKit'te
 // (iPhone) tam ekran süzgeç kare başına yeniden hesaplanıyor, ölçümde 2 fps (yanıp sönen "Devam için dokun" bile
 // takılıyordu). Bu yüzden WebP'ye basılır: public/icons/boot-bg.webp (kare, kapla; dokusuz), boot-grain.webp (256 px

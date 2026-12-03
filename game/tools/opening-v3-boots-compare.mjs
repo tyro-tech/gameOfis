@@ -1,6 +1,6 @@
 // Bot / bacak yakın çekim önce·sonra ×8 (kart FO1b): güneşli + fırtına, eski sahne dosyası argümanla verilir.
-// Çalıştır (repo kökünden): git show <eski>:game/src/art/openingV3.ts > game/src/art/openingV3.prev.ts &&
-//   node docs/art/2026-12-03-opening-v3/boots-compare.mjs game/src/art/openingV3.prev.ts   (sonra .prev.ts'yi sil)
+// Çalıştır (repo kökünden): git show <eski>:game/src/art/opening-v3.ts > game/src/art/opening-v3.prev.ts &&
+//   node game/tools/opening-v3-boots-compare.mjs game/src/art/opening-v3.prev.ts   (sonra .prev.ts'yi sil)
 // Tarayıcı ve ses yok. Çıktı: pinar-boots-x8.png
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,9 +44,10 @@ function png(file, rgba, w, h) {
   );
 }
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+// çıktılar ve girdiler belge klasöründe kalır (ADR 0015: araç game/tools/'ta)
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '../../docs/art/2026-12-03-opening-v3');
 const ROOT = resolve(HERE, '../../..');
-const NOW = await import(pathToFileURL(join(ROOT, 'game/src/art/openingV3.ts')).href);
+const NOW = await import(pathToFileURL(join(ROOT, 'game/src/art/opening-v3.ts')).href);
 const OLD = process.argv[2] ? await import(pathToFileURL(resolve(process.argv[2])).href) : null;
 const K = 8,
   CW = 44,

@@ -137,7 +137,7 @@ try {
     await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: 20000 });
     return pg.evaluate(() => window.__titleAt);
   };
-  const END = 4600; // art/openingV3.ts V3_T.end
+  const END = 4600; // art/opening-v3.ts V3_T.end
 
   // --- 1) ilk açılış: #boot → park → tek dokunuş → (girdi yok sayılır) → kendiliğinden Title → mesai ---
   load.reset();

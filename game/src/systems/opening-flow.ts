@@ -1,6 +1,6 @@
 import { OPENING, PERSONA, type PersonaId } from '../data';
 import { OP_FEET_MIN, OP_MIN_H, OP_MIN_W, openingLayout, type OpeningLayout } from '../art/opening';
-import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/openingV3';
+import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/opening-v3';
 
 /**
  * Açılış akışının saf kuralları (scenes/CoverScene.ts kullanır, Vitest'li). Cenk 2026-12-02: açılış = iş hayatının
@@ -198,7 +198,7 @@ export const cardZoneTop = (L: OpeningLayout) => L.mat.y + L.mat.h + 2;
 // ---------------------------------------------------------------- açılış v3: park (kart FO2, Cenk 2026-12-03)
 // "loadingi geçsin sonra parktaki pixel görünüme geç ... güzel hareketli bir sahne olsun hafif rüzgar esintisi ...
 // ben kartı okuttuğumda sahne otomatik ilerlesin ve karakter seçim ekranına gitsin ... karanlık geçişi net görelim
-// gökyüzünde yıldırım şimşekler çaksın". Sahne çizimi art/openingV3.ts (Hale), akış scenes/CoverScene.ts.
+// gökyüzünde yıldırım şimşekler çaksın". Sahne çizimi art/opening-v3.ts (Hale), akış scenes/CoverScene.ts.
 
 /** Park sahnesi ölçüsü ve kare hızı. */
 export const PARK = {
@@ -218,7 +218,7 @@ export const PARK = {
  * Park ölçeği: sanat pikseli başına tam sayı cihaz pikseli `k` ve ekranı tamamen kaplayan sanat boyutu (`w×h`, taşan
  * yarım piksel ortalanıp kırpılır; `ox/oy` cihaz pikseli, ≤ 0). Dikeyde genişlik ≈ 200, yatayda yükseklik ≈ 267
  * sanat pikseli: telefon 402×874 (DPR 2) → k 4, 201×437; iPhone 393×852 (DPR 3) → k 6; PC 1280×800 → k 3, 427×267.
- * Sahne en az `minW×minH` (art/openingV3.ts V3_MIN_*) ve en çok `PARK.maxPx` sanat pikseli.
+ * Sahne en az `minW×minH` (art/opening-v3.ts V3_MIN_*) ve en çok `PARK.maxPx` sanat pikseli.
  */
 export function parkFit(devW: number, devH: number, minW = V3_MIN_W, minH = V3_MIN_H) {
   const dw = Math.max(1, Math.round(devW) || 1),

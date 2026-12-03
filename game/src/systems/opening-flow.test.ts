@@ -29,7 +29,7 @@ import {
   parkFlash,
   parkTap,
 } from './opening-flow';
-import { V3_MIN_H, V3_MIN_W, V3_T, openingTimeline } from '../art/openingV3';
+import { V3_MIN_H, V3_MIN_W, V3_T, openingTimeline } from '../art/opening-v3';
 
 describe('açılış akışı (kapak)', () => {
   it('sürükleme oranı: başta 0, okuyucuda 1, uzaklaşınca 0; %70 eşiği', () => {

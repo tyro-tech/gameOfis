@@ -1,7 +1,7 @@
 // Oran kontrolü (kart FO1b rev 6): boyalı kapak ile Pınar büstü aynı baş yüksekliğine ölçeklenir ve üst üste
 // bindirilir (büst %50 saydam). Baş H = kulaklık bandı tepesi–çene: kapakta y 252–710 (icon-1024), büstte y 7–41,6.
 // Kılavuz çizgiler: baş tepesi, çene, kapaktaki bardak kapağı tepesi ve el üst/alt.
-// Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/proportion-overlay.mjs [önceki heroArt.ts]. Ses yok.
+// Çalıştır (repo kökünden): node game/tools/opening-v3-proportion-overlay.mjs [önceki heroArt.ts]. Ses yok.
 // Önceki dosya verilirse "önce" bindirmesi de çizilir (önceki dosya game/src/ui/ içinde olmalı: göreli importlar).
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+// çıktılar ve girdiler belge klasöründe kalır (ADR 0015: araç game/tools/'ta)
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '../../docs/art/2026-12-03-opening-v3');
 const ROOT = resolve(HERE, '../../..');
 const K = 10, // büst ölçeği
   ICON = { top: 252, chin: 710, cx: 525 },

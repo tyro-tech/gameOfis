@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OpeningV3, V3_MIN_H, V3_MIN_W, V3_T, openingTimeline, v3Layout } from './openingV3';
+import { OpeningV3, V3_MIN_H, V3_MIN_W, V3_T, openingTimeline, v3Layout } from './opening-v3';
 
 describe('açılış v3 sahnesi', () => {
   it('yerleşim: figür, okuyucu ve başlık penceresi sahnenin içinde (telefon dikey + PC yatay)', () => {

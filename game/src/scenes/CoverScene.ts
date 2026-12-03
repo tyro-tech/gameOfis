@@ -3,7 +3,7 @@ import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
 import { OPENING } from '../data';
-import { openingTimeline, type V3State } from '../art/openingV3';
+import { openingTimeline, type V3State } from '../art/opening-v3';
 import { LOGO_H, LOGO_W, openingLogo } from '../ui/openingArt';
 import { Audio } from '../systems/audio';
 import { OpeningAudio } from '../systems/opening-audio';
@@ -32,7 +32,7 @@ const DARK = 0x22262e;
 type State = 'intro' | 'wait' | 'scan' | 'leave';
 
 /**
- * Kapak / açılış v3 (kart FO2, Cenk 2026-12-03; sahne Hale: art/openingV3.ts; akış kuralları systems/opening-flow.ts).
+ * Kapak / açılış v3 (kart FO2, Cenk 2026-12-03; sahne Hale: art/opening-v3.ts; akış kuralları systems/opening-flow.ts).
  * #boot (boyalı kapak, "Devam için dokun") → güneşli plaza parkı: Pınar bankta, hafif rüzgâr (ağaç, çim, saç, tente,
  * bulut, yaprak), arkada umut veren müzik (systems/opening-audio.ts, prosedürel). Tek dokunuş / tıklama / Enter:
  * yaka kartı turnikeye uçar, LED tarar, yeşil onay, kol açılır; gök kararır, müzik kesilir, rüzgâr sertleşir, iki

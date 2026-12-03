@@ -5,6 +5,5 @@
   "game/src/ui/openingArt.ts": "→ opening-art.ts; açılış sanatı artist/opening-v3 ile birlikte (CoverScene, art/opening.ts, index.html)",
   "game/src/ui/rosterArt.ts": "→ roster-art.ts; içe aktaran heroArt.ts (artist/opening-v3)",
   "game/src/data/evening_fri.json": "→ evening-friday.json; veri JSON adları toplu geçişte (design/persona-spread birleşince, data/index.ts)",
-  "docs/art/2026-12-03-painted-icon/build.mjs": "→ game/tools/make-painted-icon.mjs; ikon kıyafet denemesi sürüyor (izlenmeyen outfits/*.png)",
-  "docs/art/2026-12-03-opening-v3/": "belgesi (2026-12-03-opening-v3.md) artist/opening-v3 ile gelir; birleşince satırı sil. O dalın .mjs'leri game/tools/'a, openingV3.ts → opening-v3.ts"
+  "docs/art/2026-12-03-painted-icon/build.mjs": "→ game/tools/make-painted-icon.mjs; ikon kıyafet denemesi sürüyor (izlenmeyen outfits/*.png)"
 }

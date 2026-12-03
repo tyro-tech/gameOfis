@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Açılış v3 önizleme kareleri (kart FO1): park (güneşli / fırtına), rüzgâr döngüsü, kart okutma, karanlık + şimşek.
-// Sahne saf veri (game/src/art/openingV3.ts), burada PNG/GIF'e yazılır; tarayıcı ve ses yok.
+// Sahne saf veri (game/src/art/opening-v3.ts), burada PNG/GIF'e yazılır; tarayıcı ve ses yok.
 // Kullanım: node game/tools/opening-v3-preview.mjs [klasör] [yalnız: stills|gifs]   (Node ≥ 23.6: .ts doğrudan)
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OpeningV3, openingTimeline, v3Silhouette, V3_T } from '../src/art/openingV3.ts';
+import { OpeningV3, openingTimeline, v3Silhouette, V3_T } from '../src/art/opening-v3.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(process.argv[2] ?? path.join(here, '../../docs/art/2026-12-03-opening-v3'));

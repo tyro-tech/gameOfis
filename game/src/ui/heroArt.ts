@@ -344,7 +344,7 @@ function phoneScreen(p: Pix) {
 
 /**
  * Pınar'ın yüzü: park sahnesindeki figürün yüzünden büyütülür (Cenk 2026-12-03: "park yüzünden büst yap").
- * Kaynak `art/openingV3.ts` pinarSprite: geniş yumuşak yüz, kısa düz kaş, ağır kapak + kirpik çizgisi (dış uç dışa),
+ * Kaynak `art/opening-v3.ts` pinarSprite: geniş yumuşak yüz, kısa düz kaş, ağır kapak + kirpik çizgisi (dış uç dışa),
  * yarısı kapakta iri koyu iris, küçük burun (iki delik), küçük düz ağız (koyu üst çizgi, pembe alt dudak), iri allık.
  * Büst ölçeğinde eklenen: 3 ton ten (ışık sol üst), göz parıltısı, kapak kıvrımı, saç tutamları. Dönen: göz parıltıları.
  */

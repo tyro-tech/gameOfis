@@ -1,6 +1,6 @@
 // Pınar yüz karşılaştırması (kart FO1): boyalı ikon · park yüzü (×8) · yeni büst (×6) · eski büst (main).
 // Önce: node game/tools/opening-v3-preview.mjs (pinar-face-x8.png).
-// Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/face-compare.mjs [eski heroArt.ts yolu]
+// Çalıştır (repo kökünden): node game/tools/opening-v3-face-compare.mjs [eski heroArt.ts yolu]
 // Ses yok.
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
@@ -8,7 +8,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+// çıktılar ve girdiler belge klasöründe kalır (ADR 0015: araç game/tools/'ta)
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '../../docs/art/2026-12-03-opening-v3');
 const ROOT = resolve(HERE, '../../..');
 const bundle = async (entry) =>
   (

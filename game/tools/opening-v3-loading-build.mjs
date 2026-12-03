@@ -3,14 +3,15 @@
 // (../2026-12-03-painted-icon/icon.svg) okunur, zemin ekrana göre uzar, figür alta sabitlenir.
 // Çıktı: loading.html (duyarlı referans sayfa; ?p=0..100 ilerleme, ?ready=1 dokunuş bekler),
 // loading-figure.svg (saydam figür), loading-{phone,pc}-b2.jpg (tek sürüm: B, küçük SURVIVORS kutusu), loading-b-vs-b2.jpg (önizleme; JPEG: doku yüzünden PNG 4 MB). Ses yok.
-// Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/loading-build.mjs
+// Çalıştır (repo kökünden): node game/tools/opening-v3-loading-build.mjs
 import { chromium } from 'playwright';
 import { format, resolveConfig } from 'prettier';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+// çıktılar ve girdiler belge klasöründe kalır (ADR 0015: araç game/tools/'ta)
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '../../docs/art/2026-12-03-opening-v3');
 const INK = '#15171c';
 const icon = readFileSync(join(HERE, '../2026-12-03-painted-icon/icon.svg'), 'utf8');
 const defs = icon.slice(icon.indexOf('<defs>') + 6, icon.indexOf('</defs>'));

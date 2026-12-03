@@ -1,8 +1,8 @@
-import { OpeningV3, v3Layout } from '../art/openingV3';
+import { OpeningV3, v3Layout } from '../art/opening-v3';
 import { parkFit } from '../systems/opening-flow';
 
 /**
- * Açılış parkının (art/openingV3.ts, Hale) tek örneği. Kurulumu iPhone'da birkaç yüz ms sürer (gök, şehir, zemin iki
+ * Açılış parkının (art/opening-v3.ts, Hale) tek örneği. Kurulumu iPhone'da birkaç yüz ms sürer (gök, şehir, zemin iki
  * havada önceden çizilir): BootScene yükleme çubuğu dolunca, "Devam için dokun" beklerken kurar; CoverScene aynı
  * boyuttaysa hazırını alır. Kapak kapanınca bırakılır (birkaç MB tampon).
  */
