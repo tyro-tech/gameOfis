@@ -132,6 +132,38 @@ export interface TitleRegions {
   keys: Rect | null;
 }
 
+/**
+ * Özlük / Sicil masaüstü ızgarası (§6.2): içerik `min(W − 2m, 720)` ortalı, iki sütun (aralık 16, sütun ≥ 288; sığmazsa
+ * tek sütun). Altta düğme sağ sütunun altında (44), tuş ipuçları sol sütunda (yalnız fare). Telefon/tablette `null`:
+ * sahneler bugünkü tek kolonla çizer.
+ */
+export interface SheetGrid {
+  x: number;
+  w: number;
+  cols: 1 | 2;
+  colW: number;
+  gap: number;
+  /** üst kenar (m + güvenli alan) */
+  top: number;
+  /** alt satır: düğme ve tuş ipuçları */
+  btn: Rect;
+  keys: Rect | null;
+}
+export const SHEET_MAX = 720,
+  SHEET_GAP = 16,
+  SHEET_COL_MIN = 288;
+
+/** Ayarlar paneli iki sütunda en çok bu genişlik (mantıksal px) */
+export const SETTINGS_COLS2_W = 664;
+/**
+ * Ayarlar satır sütun sayısı (saf; `ui/settings-panel.ts`): tek sütunlu panel (başlık 52 + sekme 36 + 14 + satır × 54
+ * + alt 70) ekrana 8 px payla sığmıyorsa ve iki sütun (her biri ≥ 300) yan yana sığıyorsa 2. Telefon hep 1.
+ */
+export function settingsCols(W: number, H: number, maxRows: number): 1 | 2 {
+  const ph1 = 52 + 36 + 14 + maxRows * 54 + 70;
+  return ph1 > H - 16 && Math.min(SETTINGS_COLS2_W, W - 32) >= 2 * 300 + 32 && maxRows > 1 ? 2 : 1;
+}
+
 export interface WorldView {
   /** tam sayı cihaz pikseli / dünya birimi */
   zoom: number;
@@ -161,6 +193,8 @@ export interface Layout {
   cards: (n: number) => CardsLayout;
   title: TitleRegions;
   column: (max: number) => Rect;
+  /** Özlük/Sicil ızgarası (yalnız DESKTOP; aksi hâlde null) */
+  sheet: SheetGrid | null;
   world: WorldView;
 }
 
@@ -431,6 +465,26 @@ export function computeLayout(i: LayoutInput): Layout {
     return R(rnd(W / 2 - w / 2), 0, w, H);
   };
 
+  let sheet: SheetGrid | null = null;
+  if (desk) {
+    const sw = Math.min(stage.w - 2 * m, W - edge.l - edge.r, SHEET_MAX),
+      two = (sw - SHEET_GAP) / 2 >= SHEET_COL_MIN,
+      colW = two ? Math.floor((sw - SHEET_GAP) / 2) : sw,
+      w = two ? 2 * colW + SHEET_GAP : sw,
+      x = rnd(edge.l + (W - edge.l - edge.r) / 2 - w / 2),
+      by = H - edge.b - TOUCH_MIN;
+    sheet = {
+      x,
+      w,
+      cols: two ? 2 : 1,
+      colW,
+      gap: SHEET_GAP,
+      top: edge.t,
+      btn: two ? R(x + w - colW, by, colW, TOUCH_MIN) : R(x, by, w, TOUCH_MIN),
+      keys: two && input === 'mouse' ? R(x, by + (TOUCH_MIN - 18) / 2, colW, 18) : null,
+    };
+  }
+
   const wd = cssW * dpr,
     hd = cssH * dpr,
     zoom = worldZoom(wd, hd, hd > wd, i.prev?.world.zoom);
@@ -441,7 +495,25 @@ export function computeLayout(i: LayoutInput): Layout {
     followOffsetY: hud.kind === 'strip' && hud.strip ? -rnd(hud.strip.h / 2) : 0,
   };
 
-  return { profile, compact, input, s, dpr, W, H, safe, m, edge, stage, hud, cards, title, column, world };
+  return {
+    profile,
+    compact,
+    input,
+    s,
+    dpr,
+    W,
+    H,
+    safe,
+    m,
+    edge,
+    stage,
+    hud,
+    cards,
+    title,
+    column,
+    sheet,
+    world,
+  };
 }
 
 /**

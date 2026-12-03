@@ -10,6 +10,9 @@ import { Access, exportSave, importSave } from './access';
 import { Perf, applyFps } from '../platform/perf';
 import { sideLabel } from './ulti-place';
 import type { SettingRow } from './settings-panel';
+import { KEY_HINT_LABEL, stepKeyHintMode } from './key-hint-pref';
+import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
+import { layout } from '../platform/layout-host';
 
 /** Ses sekmesi: aç/kapa, müzik ve efekt düzeyi (5 adım), titreşim. Başlık Ayarlar'ı ve oyun içi mola paneli. */
 export function soundRows(): SettingRow[] {
@@ -85,8 +88,50 @@ export function ultiSideRow(tab: string): SettingRow {
 }
 
 /**
+ * Tuş ipuçları (docs/ux/layout-system.md §5): Hep / İlk 3 mesai (varsayılan) / Kapalı. Yalnız masaüstü düzeninde
+ * anlamlı (ipuçları dokunmatikte zaten çizilmez); "Kapalı" başlık, Özlük, Sicil ve terfi satırlarını da gizler.
+ * Oyun içi satır HUD yeniden kurulunca (sonraki mesai ya da düzen değişimi) güncellenir.
+ */
+export function keyHintRow(tab: string): SettingRow {
+  return {
+    tab,
+    label: 'Tuş ipuçları',
+    step: {
+      get: () => KEY_HINT_LABEL[Access.keyHints],
+      prev: () => (Access.keyHints = stepKeyHintMode(Access.keyHints, -1)),
+      next: () => (Access.keyHints = stepKeyHintMode(Access.keyHints, 1)),
+    },
+  };
+}
+
+/**
+ * Tam ekran anahtarı (§9; F, F11, Alt+Enter ile aynı): tarayıcı jest ister, dokunuşun içinden çağrılır. İstek
+ * eşzamansız olduğundan anahtar istenen hâli gösterir; tarayıcı reddederse sonraki açılışta gerçeğe döner.
+ */
+export function fullscreenRow(tab: string): SettingRow {
+  let want: boolean | null = null;
+  return {
+    tab,
+    label: 'Tam ekran',
+    hint: 'F11 ya da Alt+Enter',
+    on: () => want ?? isFullscreen(),
+    onTap: () => {
+      want = !(want ?? isFullscreen());
+      toggleFullscreen();
+    },
+  };
+}
+
+/** Oyun içi Ayarlar "Ekran" sekmesi: yalnız masaüstü düzeninde (telefonda sekme hiç yok, düzen bugünkü gibi). */
+export function screenRows(tab: string): SettingRow[] {
+  if (layout.current.profile !== 'DESKTOP') return [];
+  return [...(canFullscreen() ? [fullscreenRow(tab)] : []), keyHintRow(tab)];
+}
+
+/**
  * Başlıktaki Ayarlar paneli, dört sekme (Cenk 2026-12-01: "çok kalabalık"; ses düzeyleri ayrı sekmede):
- * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu
+ * - Oyun: gün içi ara sahneler, yolda oyna, otomatik ulti, ulti düğmesi (sol/sağ), pil tasarrufu, tuş ipuçları
+ *   (yalnız masaüstü)
  * - Ses: aç/kapa, müzik ve efekt düzeyi, titreşim
  * - Erişim: büyük yazı, ekran sarsıntısı, metrobüs eğitimi, prolog, tek dokunuşla okut, açılışı yeniden izle
  *   (kart seçimi tek dokunuş; eski `of_hold` yok sayılır)
@@ -122,6 +167,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
       ultiAutoRow('Oyun'),
       ultiSideRow('Oyun'),
       perfRow(scene, 'Oyun'),
+      ...(layout.current.profile === 'DESKTOP' ? [keyHintRow('Oyun')] : []),
       {
         tab: 'Erişim',
         label: 'Büyük yazı',

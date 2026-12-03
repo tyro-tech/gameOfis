@@ -100,7 +100,8 @@ import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
-import { perfRow, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
+import { perfRow, screenRows, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
+import { keyHintsShown } from '../ui/key-hint-pref';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
 import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
 import { installCursorHide } from '../ui/cursor';
@@ -127,8 +128,6 @@ const panelW = () => {
   const L = layout.current;
   return L.column(L.profile === 'DESKTOP' ? 480 : 440).w;
 };
-/** masaüstü tuş ipuçları satırı ilk bu kadar mesai görünür (docs/ux/layout-system.md §4.2) */
-const KEY_HINT_RUNS = 3;
 /** üst HUD şeridinin varsayılan yüksekliği (CSS px, çentik hariç); gerçek değer `ui/layout.ts` (STRIP_H 112 / 96). */
 const HUD_H = 96;
 /**
@@ -805,8 +804,8 @@ export class UIScene extends Phaser.Scene {
     // gündem rozeti: ticketın solunda, mola ile dikey ortalı
     this.agFixed = { x: T.x - 8 - 22, y: hd.pause.y + hd.pause.h / 2 - 2 };
     this.buildAgendaBadge(0);
-    // H) tuş ipuçları: ilk 3 mesai (docs/ux/layout-system.md §4.2 notlar)
-    if (hd.keys && (Save.data.runs ?? 0) < KEY_HINT_RUNS) {
+    // H) tuş ipuçları: Ayarlar "Tuş ipuçları" (varsayılan ilk 3 mesai; ui/key-hint-pref.ts)
+    if (hd.keys && keyHintsShown(Access.keyHints, 'hud', Save.data.runs ?? 0)) {
       const items: KeyItem[] = [[['W', 'A', 'S', 'D'], 'Hareket']];
       if (this.g.ultiBar) items.push([['E'], 'Ulti']);
       items.push([['Esc'], 'Mola']);
@@ -3294,7 +3293,7 @@ export class UIScene extends Phaser.Scene {
       c.add(its);
     }
     // PC tuş satırı (fare/klavye modunda, ekranın altında)
-    if (CL.keys) {
+    if (CL.keys && keyHintsShown(Access.keyHints, 'menu', 0)) {
       const n = items.length,
         keys: KeyItem[] = [
           [['←', '→'], 'Gez'],
@@ -3715,8 +3714,9 @@ export class UIScene extends Phaser.Scene {
               perfRow(this, 'Erişim'),
               ultiAutoRow('Erişim'),
               ultiSideRow('Erişim'),
+              ...screenRows('Ekran'), // masaüstü: tam ekran + tuş ipuçları (telefonda sekme yok)
             ],
-            ['Ses', 'Erişim'],
+            screenRows('Ekran').length ? ['Ses', 'Erişim', 'Ekran'] : ['Ses', 'Erişim'],
           );
         },
         false,

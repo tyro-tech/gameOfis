@@ -159,8 +159,8 @@ export function goalRow(
     fontSize: '14px',
     fontStyle: '800',
     color: v.locked ? MUTED2 : INK,
+    // satır sayısı sınırı yok: dar sütunda (PC 1366 ızgarası, iPhone SE) başlık kesilmez, satır uzar
     wordWrap: { width: tw - (v.done ? 50 : 0) },
-    maxLines: 2,
   });
   const sub = scene.add.text(
     tx,

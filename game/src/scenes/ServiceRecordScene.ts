@@ -44,6 +44,11 @@ import { faz3On, gradeBest, gradeMax, gradeOpen, gradeText } from '../systems/fa
 import { HERO_COL } from '../ui/heroArt';
 import { bustImage } from '../ui/bust-face';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { layout } from '../platform/layout-host';
+import type { SheetGrid } from '../ui/layout';
+import { Access } from '../ui/access';
+import { keyHintsShown } from '../ui/key-hint-pref';
+import { keyHints, type KeyItem } from '../ui/key-hints';
 
 /**
  * Sicil Dosyası (Cenk 2026-11-30: "istatistik sayfası kuralım"): İK evrakı gibi oyuncu karnesi.
@@ -79,10 +84,13 @@ export class ServiceRecordScene extends Phaser.Scene {
 
   create(d: SicilData = {}) {
     uiCamera(this);
+    // masaüstü (docs/ux/layout-system.md §6.2): sheet genişliğinde, altta iki sütun; telefon/tablet bugünkü tek kolon
+    const sg = layout.current.sheet,
+      G = sg && sg.cols === 2 ? sg : null;
     const { width: W, height: H } = view(this),
       sa = insets(),
-      cw = Math.min(420, W - 20),
-      left = W / 2 - cw / 2;
+      cw = G ? G.w : Math.min(420, W - 20),
+      left = G ? G.x : W / 2 - cw / 2;
     this.cameras.main.setBackgroundColor(COL.bg);
     const sv = Save.data,
       st = sv.stats ?? emptyStats();
@@ -92,7 +100,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       ctx = goalCtxOf(q),
       tab = gOn && d.tab === 'goals' ? 'goals' : 'karne';
     if (gOn && syncGoals(sv, ctx).length) Save.write();
-    const top = sa.top + 10,
+    const top = G ? G.top : sa.top + 10,
       tabH = gOn ? 44 : 22;
     if (gOn) this.tabs(left, top, cw, tab, d);
     else {
@@ -105,7 +113,13 @@ export class ServiceRecordScene extends Phaser.Scene {
         color: '#5a4a2e',
       });
     }
-    const area = new ScrollArea(this, left, top + tabH, cw, H - top - tabH - 70 - sa.bottom);
+    const area = new ScrollArea(
+      this,
+      left,
+      top + tabH,
+      cw,
+      G ? G.btn.y - 16 - top - tabH : H - top - tabH - 70 - sa.bottom,
+    );
     const c = area.content;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T) => {
       c.add(o);
@@ -114,15 +128,20 @@ export class ServiceRecordScene extends Phaser.Scene {
     const txt = (x: number, y: number, s: string, st: Phaser.Types.GameObjects.Text.TextStyle) =>
       add(this.add.text(x, y, s, { fontFamily: FONT_BODY, color: INK, ...st }));
     const P = 18; // kâğıt iç kenar boşluğu
-    let y = 0;
+    let y = 0,
+      colX = left + P,
+      colW = cw - P * 2;
     const bg = add(this.add.rectangle(left, 0, cw, 10, PAPER).setOrigin(0));
     const back = () => this.scene.start('Title');
     if (tab === 'goals') {
-      y = this.goals(area, left, cw, d, ctx);
+      y = this.goals(area, left, cw, d, ctx, G);
       bg.setSize(cw, y);
       area.setContentHeight(y);
-      button(this, W / 2, H - sa.bottom - 36, cw, 46, '‹ Geri', back, false);
-      onBack(this, back);
+      this.backRow(G, W, H, cw, back, [
+        [['↑', '↓', '←', '→'], 'Gez'],
+        [['Enter'], 'Seç'],
+        [['Esc'], 'Geri'],
+      ]);
       return;
     }
 
@@ -158,9 +177,9 @@ export class ServiceRecordScene extends Phaser.Scene {
       }).height + 14;
 
     const section = (title: string) => {
-      add(this.add.rectangle(left + P, y, cw - P * 2, 1, 0x1b1724, 0.25).setOrigin(0));
+      add(this.add.rectangle(colX, y, colW, 1, 0x1b1724, 0.25).setOrigin(0));
       y += 10;
-      txt(left + P, y, title.toLocaleUpperCase('tr'), {
+      txt(colX, y, title.toLocaleUpperCase('tr'), {
         fontSize: '12px',
         fontStyle: '900',
         color: MUTED,
@@ -198,15 +217,23 @@ export class ServiceRecordScene extends Phaser.Scene {
     const f3 = faz3On(location.search),
       gOpen = f3 ? gradeOpen(sv) : 0;
     if (gOpen) tiles.push(['Performans Notu', `${gOpen}/${gradeMax()}`]);
-    const tw = (cw - P * 2 - 8) / 2;
+    // masaüstünde (§6.2) kutucuklar tam genişlikte 4 sütun, telefonda 2
+    const tc = G ? 4 : 2,
+      tw = (colW - 8 * (tc - 1)) / tc;
     tiles.forEach(([k, v], i) => {
-      const x = left + P + (i % 2) * (tw + 8),
-        ty = y + Math.floor(i / 2) * 52;
+      const x = colX + (i % tc) * (tw + 8),
+        ty = y + Math.floor(i / tc) * 52;
       add(this.add.rectangle(x, ty, tw, 46, 0xe9e3d6).setOrigin(0));
       txt(x + 10, ty + 6, k, { fontSize: '12px', fontStyle: '800', color: MUTED });
       txt(x + 10, ty + 21, v, { fontFamily: FONT_PIX, fontSize: '16px' });
     });
-    y += Math.ceil(tiles.length / 2) * 52 + 12;
+    y += Math.ceil(tiles.length / tc) * 52 + 12;
+    // masaüstü: altta iki sütun; solda Karakterler, sağda Evrimler + Boss karnesi + dipnot
+    const colTop = y,
+      halfW = G ? Math.floor((colW - 16) / 2) : colW,
+      rightX = colX + halfW + 16;
+    if (G) colW = halfW;
+    let leftEnd = 0;
 
     // --- Karakterler: portre, en iyiler, en çok seçilen özel kart; kilitliye ilerleme
     section('Karakterler');
@@ -220,28 +247,28 @@ export class ServiceRecordScene extends Phaser.Scene {
         col = HERO_COL[id as PersonaId] ?? '#a79fbd',
         y0 = y;
       let rowH = 62;
-      const rowBg = add(this.add.rectangle(left + P, y, cw - P * 2, rowH, 0xe9e3d6).setOrigin(0)),
-        rowBar = add(this.add.rectangle(left + P, y, 4, rowH, parseInt(col.slice(1), 16)).setOrigin(0));
+      const rowBg = add(this.add.rectangle(colX, y, colW, rowH, 0xe9e3d6).setOrigin(0)),
+        rowBar = add(this.add.rectangle(colX, y, 4, rowH, parseInt(col.slice(1), 16)).setOrigin(0));
       if (playable) {
         // büst portresi (ui/bust-face.ts): kafa + omuz, tam sayı ölçek; kilitliyse siluet
-        const img = add(bustImage(this, id, left + P + 8, y + 5, 44, 52));
+        const img = add(bustImage(this, id, colX + 8, y + 5, 44, 52));
         if (!open) img.setTint(0x2a2438).setAlpha(0.7);
       }
-      const x = left + P + 60;
+      const x = colX + 60;
       txt(x, y + 6, open ? name : `${name} · 🔒`, { fontSize: '14px', fontStyle: '800' });
       if (open) {
         const line = ps
           ? `${ps.runs} mesai · ${ps.wins} kazanç · en iyi ${ps.bestKills} ticket · ${tl(ps.bestPay)}`
           : 'Henüz mesaiye çıkmadı.';
-        txt(x, y + 25, line, { fontSize: '12px', color: MUTED, wordWrap: { width: cw - P * 2 - 66 } });
+        const lt = txt(x, y + 25, line, { fontSize: '12px', color: MUTED, wordWrap: { width: colW - 66 } });
         if (ps) {
           const fav = Object.entries(ps.perks).sort((a, b) => b[1] - a[1])[0],
             pk = fav && PERKS[id]?.[fav[0]];
           // unvan ve en çok seçilen özel kart ayrı satırlarda (tek satırda taşıyordu); kutu içeriğe göre uzar
-          const t1 = txt(x, y + 41, `Unvan: ${careerTitle(id, ps.bestLv)}`, {
+          const t1 = txt(x, Math.max(y + 41, lt.y + lt.height), `Unvan: ${careerTitle(id, ps.bestLv)}`, {
             fontSize: '12px',
             fontStyle: '800',
-            wordWrap: { width: cw - P * 2 - 66 },
+            wordWrap: { width: colW - 66 },
           });
           let bottom = t1.y + t1.height;
           if (pk) {
@@ -249,7 +276,7 @@ export class ServiceRecordScene extends Phaser.Scene {
               fontSize: '12px',
               fontStyle: '800',
               color: MUTED,
-              wordWrap: { width: cw - P * 2 - 66 },
+              wordWrap: { width: colW - 66 },
             });
             bottom = t2.y + t2.height;
           }
@@ -264,7 +291,7 @@ export class ServiceRecordScene extends Phaser.Scene {
                 fontSize: '12px',
                 fontStyle: '800',
                 color: '#a0642a',
-                wordWrap: { width: cw - P * 2 - 66 },
+                wordWrap: { width: colW - 66 },
               },
             ).setName(`gradeBadge:${id}`);
             bottom = t3.y + t3.height;
@@ -276,10 +303,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         txt(x, y + 25, gt('karneLink'), { fontSize: '12px', fontStyle: '800', color: MUTED2 });
         const go = () => this.scene.restart({ tab: 'goals', open: 'persona' } satisfies SicilData);
         const z = add(
-          this.add
-            .zone(left + P, y, cw - P * 2, rowH)
-            .setOrigin(0)
-            .setInteractive({ useHandCursor: true }),
+          this.add.zone(colX, y, colW, rowH).setOrigin(0).setInteractive({ useHandCursor: true }),
         );
         z.on('pointerup', (p: Phaser.Input.Pointer) => area.tapOk(p) && go());
         focusable(this, z, go, { box: rowBg });
@@ -288,7 +312,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         const u = UNLOCK[id];
         const have = u ? Math.min(u.have(sv), u.need) : 0,
           need = u?.need ?? 1,
-          bw = cw - P * 2 - 70;
+          bw = colW - 70;
         txt(x, y + 25, u?.hint ?? '', { fontSize: '12px', color: MUTED });
         add(this.add.rectangle(x, y + 44, bw, 8, 0xd2cab8).setOrigin(0));
         add(this.add.rectangle(x, y + 44, Math.max(2, (bw * have) / need), 8, 0x5be0a3).setOrigin(0));
@@ -298,11 +322,16 @@ export class ServiceRecordScene extends Phaser.Scene {
           color: MUTED,
         }).setOrigin(1, 1);
       }
-      rowBg.setSize(cw - P * 2, rowH);
+      rowBg.setSize(colW, rowH);
       rowBar.setSize(4, rowH);
       y += rowH + 6;
     }
     y += 8;
+    if (G) {
+      leftEnd = y;
+      colX = rightX;
+      y = colTop;
+    }
 
     // --- Evrimler (R2.4): yalnız keşfedilenler (kayıt `evoSeen`; eski kayıtta boş); kalan tek kesik çizgili satır.
     // Bölüm adı ve kilitli satır onaylı metin (data/hints.json `sicilEvo`: "Onaylı Prosedürler"); onaysızken nötr.
@@ -311,18 +340,18 @@ export class ServiceRecordScene extends Phaser.Scene {
         sy = y,
         F1 = faz1Text();
       section(F1.sicilTitle);
-      txt(left + cw - P, sy + 10, `${found.length}/${EVOS.length}`, {
+      txt(colX + colW, sy + 10, `${found.length}/${EVOS.length}`, {
         fontSize: '12px',
         fontStyle: '900',
         color: RED,
       }).setOrigin(1, 0);
-      const iw = cw - P * 2;
+      const iw = colW;
       for (const v of found) {
-        add(this.add.rectangle(left + P, y, iw, 44, 0xe9e3d6).setOrigin(0));
-        const ic = recipeIcons(this, left + P + 8, y + 22, seenView(v), 24);
+        add(this.add.rectangle(colX, y, iw, 44, 0xe9e3d6).setOrigin(0));
+        const ic = recipeIcons(this, colX + 8, y + 22, seenView(v), 24);
         ic.objs.forEach((o) => add(o));
         const tx = ic.right + 10,
-          tw = left + P + iw - 8 - tx;
+          tw = colX + iw - 8 - tx;
         txt(tx, y + 5, WD[v.to]?.name ?? v.to, { fontSize: '12px', fontStyle: '800' });
         const d = txt(tx, y + 23, v.txt, { fontSize: '12px', color: MUTED });
         if (d.width > tw) {
@@ -333,14 +362,14 @@ export class ServiceRecordScene extends Phaser.Scene {
       }
       const rest = EVOS.length - found.length;
       if (rest > 0) {
-        add(dashRect(this.add.graphics(), left + P, y, iw, 30, 0x6b6478));
+        add(dashRect(this.add.graphics(), colX, y, iw, 30, 0x6b6478));
         if (F1.sicilLocked)
-          txt(left + P + iw - 12, y + 8, `+${rest}`, {
+          txt(colX + iw - 12, y + 8, `+${rest}`, {
             fontSize: '12px',
             fontStyle: '900',
             color: MUTED,
           }).setOrigin(1, 0);
-        txt(left + P + 12, y + 8, F1.sicilLocked ?? `+${rest} keşfedilmedi`, {
+        txt(colX + 12, y + 8, F1.sicilLocked ?? `+${rest} keşfedilmedi`, {
           fontSize: '12px',
           fontStyle: '800',
           color: MUTED,
@@ -355,20 +384,15 @@ export class ServiceRecordScene extends Phaser.Scene {
     for (const type of Object.keys(BOSSC)) {
       const b = st.boss[type],
         E = ED[type];
-      add(this.add.rectangle(left + P, y, cw - P * 2, 40, 0xe9e3d6).setOrigin(0));
-      add(this.add.rectangle(left + P, y, 4, 40, parseInt(BOSSC[type].slice(1), 16)).setOrigin(0));
-      txt(left + P + 12, y + 5, E.name ?? type, { fontSize: '12px', fontStyle: '900', color: INK });
-      txt(
-        left + P + 12,
-        y + 21,
-        b ? `${b.kills} kez yenildi · en hızlı ${fmtSec(b.best)}` : 'Henüz yenilmedi.',
-        {
-          fontSize: '12px',
-          color: MUTED,
-        },
-      );
+      add(this.add.rectangle(colX, y, colW, 40, 0xe9e3d6).setOrigin(0));
+      add(this.add.rectangle(colX, y, 4, 40, parseInt(BOSSC[type].slice(1), 16)).setOrigin(0));
+      txt(colX + 12, y + 5, E.name ?? type, { fontSize: '12px', fontStyle: '900', color: INK });
+      txt(colX + 12, y + 21, b ? `${b.kills} kez yenildi · en hızlı ${fmtSec(b.best)}` : 'Henüz yenilmedi.', {
+        fontSize: '12px',
+        color: MUTED,
+      });
       if (!b)
-        txt(left + cw - P - 10, y + 12, 'AÇIK DOSYA', {
+        txt(colX + colW - 10, y + 12, 'AÇIK DOSYA', {
           fontSize: '12px',
           fontStyle: '900',
           color: RED,
@@ -376,20 +400,39 @@ export class ServiceRecordScene extends Phaser.Scene {
       y += 46;
     }
     y += 6;
-    txt(left + P, y, 'Bu belge gizlidir. Fotokopisi çekilmişse muhtemelen Hüseyin çekmiştir.', {
+    txt(colX, y, 'Bu belge gizlidir. Fotokopisi çekilmişse muhtemelen Hüseyin çekmiştir.', {
       fontSize: '12px',
       fontStyle: '800',
       color: MUTED,
-      wordWrap: { width: cw - P * 2 },
+      wordWrap: { width: colW },
     });
     y += 40;
+    if (G) y = Math.max(y, leftEnd);
     bg.height = y;
     bg.setSize(cw, y);
     area.setContentHeight(y);
 
     // geri
-    button(this, W / 2, H - sa.bottom - 36, cw, 46, '‹ Geri', back, false);
+    this.backRow(G, W, H, cw, back, [
+      [['↑', '↓'], 'Kaydır'],
+      [['Tab'], 'Gez'],
+      [['Esc'], 'Geri'],
+    ]);
     area.bindKeys(); // PC: oklarla kaydır
+  }
+
+  /**
+   * Alt satır: telefonda tam genişlik "‹ Geri" (46); masaüstünde sağ sütunun altında 44 + solda tuş ipuçları (fare,
+   * Ayarlar "Tuş ipuçları" Kapalı değilse). Esc geri.
+   */
+  private backRow(G: SheetGrid | null, W: number, H: number, cw: number, back: () => void, keys: KeyItem[]) {
+    if (!G) button(this, W / 2, H - insets().bottom - 36, cw, 46, '‹ Geri', back, false);
+    else {
+      const b = G.btn;
+      button(this, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, '‹ Geri', back, false);
+      if (G.keys && keyHintsShown(Access.keyHints, 'menu', Save.data.runs ?? 0))
+        keyHints(this, keys, G.keys.x, G.keys.y, 'left');
+    }
     onBack(this, back); // PC: Esc
   }
 
@@ -442,7 +485,14 @@ export class ServiceRecordScene extends Phaser.Scene {
    * akordeonu (tek açık; başlık 44 px, ↑/↓ ile gezilir, Enter/dokunuş aç-kapa). Satır hâlleri `ui/goals-ui.ts goalRow`.
    * Sekmeye girince görülmemiş bitenler "YENİ" çipiyle bir kez görünür, sonra görülmüş sayılır (+N sıfırlanır).
    */
-  private goals(area: ScrollArea, left: number, cw: number, d: SicilData, ctx: GoalCtx) {
+  private goals(
+    area: ScrollArea,
+    left: number,
+    cw: number,
+    d: SicilData,
+    ctx: GoalCtx,
+    G: SheetGrid | null = null,
+  ) {
     const sv = Save.data,
       c = area.content,
       P = 18,
@@ -482,71 +532,96 @@ export class ServiceRecordScene extends Phaser.Scene {
     y += 40;
     y +=
       txt(left + P, y, gt('sub'), { fontSize: '12px', color: MUTED2, wordWrap: { width: iw } }).height + 12;
-    const label = (s: string) => {
-      txt(left + P, y, s.toLocaleUpperCase('tr'), {
+    const label = (s: string, x = left + P) => {
+      txt(x, y, s.toLocaleUpperCase('tr'), {
         fontSize: '12px',
         fontStyle: '900',
         color: MUTED2,
       }).setLetterSpacing(1.5);
       y += 20;
     };
+    // masaüstü (§6.2): solda Sıradaki + kategori listesi, sağda seçili kategorinin hedefleri (hep biri seçili)
+    const colW = G ? Math.floor((iw - 16) / 2) : iw,
+      lx = left + P,
+      rx = lx + colW + 16,
+      colTop = y;
+    const firstCat = GOAL_CATS.find((k) => views.some((v) => v.def.cat === k)) ?? null;
+    const open = d.open ?? (G ? (next[0]?.def.cat ?? firstCat) : null);
     if (next.length) {
       label(gt('next'));
       for (const v of next) {
-        const r = goalRow(this, left + P, y, iw, v, { near: false });
+        const r = goalRow(this, lx, y, colW, v, { near: false });
         r.objs.forEach((o) => add(o));
         y += r.h + 6;
       }
       y += 8;
     }
     label(gt('all'));
-    const open = d.open ?? null;
     let openY: [number, number] | null = null;
+    const rows = (vs: typeof views, x: number, w: number) => {
+      for (const v of vs) {
+        const r = goalRow(this, x, y, w, v, {
+          near: nearIds.has(v.def.id),
+          fresh: fresh.has(v.def.id),
+        });
+        r.objs.forEach((o) => add(o));
+        y += r.h + 6;
+      }
+    };
     for (const cat of GOAL_CATS) {
       const vs = views.filter((v) => v.def.cat === cat);
       if (!vs.length) continue;
       const on = open === cat,
         y0 = y,
-        hb = add(
-          this.add
-            .rectangle(left + P, y, iw, 44, 0xe9e3d6)
-            .setOrigin(0)
-            .setName(`acc:${cat}`),
-        );
+        hb = add(this.add.rectangle(lx, y, colW, 44, 0xe9e3d6).setOrigin(0).setName(`acc:${cat}`));
       if (on)
         add(
           this.add
-            .rectangle(left + P + 1, y + 1, iw - 2, 42)
+            .rectangle(lx + 1, y + 1, colW - 2, 42)
             .setOrigin(0)
             .setStrokeStyle(2, 0x1b1724),
         );
-      add(catBox(this, cat, left + P + 7, y + 7, 30));
-      txt(left + P + 46, y + 13, gt(`cat.${cat}` as GoalTextKey), { fontSize: '14px', fontStyle: '800' });
-      txt(left + P + iw - 30, y + 14, `${vs.filter((v) => v.done).length}/${vs.length}`, {
+      add(catBox(this, cat, lx + 7, y + 7, 30));
+      txt(lx + 46, y + 13, gt(`cat.${cat}` as GoalTextKey), { fontSize: '14px', fontStyle: '800' });
+      txt(lx + colW - 30, y + 14, `${vs.filter((v) => v.done).length}/${vs.length}`, {
         fontSize: '12px',
         fontStyle: '800',
       }).setOrigin(1, 0);
-      txt(left + P + iw - 12, y + 12, on ? '▾' : '▸', { fontSize: '14px', fontStyle: '900' }).setOrigin(1, 0);
-      const toggle = () =>
-        this.scene.restart({ tab: 'goals', open: on ? null : cat, fresh: [...fresh] } satisfies SicilData);
+      txt(lx + colW - 12, y + 12, on && !G ? '▾' : '▸', { fontSize: '14px', fontStyle: '900' }).setOrigin(
+        1,
+        0,
+      );
+      // telefon: akordeon aç/kapa; masaüstü: sağ sütunda göster (seçili olana basmak bir şey yapmaz)
+      const toggle = () => {
+        if (G && on) return;
+        this.scene.restart({
+          tab: 'goals',
+          open: on ? null : cat,
+          fresh: [...fresh],
+        } satisfies SicilData);
+      };
       hb.setInteractive({ useHandCursor: true }).on(
         'pointerup',
         (p: Phaser.Input.Pointer) => area.tapOk(p) && toggle(),
       );
       focusable(this, hb, toggle, { id: `acc:${cat}`, onFocus: () => area.reveal(y0, y0 + 44) });
       y += 48;
-      if (on) {
-        for (const v of vs) {
-          const r = goalRow(this, left + P + 8, y, iw - 8, v, {
-            near: nearIds.has(v.def.id),
-            fresh: fresh.has(v.def.id),
-          });
-          r.objs.forEach((o) => add(o));
-          y += r.h + 6;
-        }
+      if (on && !G) {
+        rows(vs, lx + 8, iw - 8);
         openY = [y0, y];
         y += 4;
       }
+    }
+    if (G && open) {
+      const leftEnd = y;
+      y = colTop;
+      label(gt(`cat.${open}` as GoalTextKey), rx);
+      rows(
+        views.filter((v) => v.def.cat === open),
+        rx,
+        colW,
+      );
+      y = Math.max(y, leftEnd);
     }
     y += 16;
     if (openY) {
