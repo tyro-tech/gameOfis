@@ -341,7 +341,7 @@ kalabalık birlikte (koşu başı hasar kaynağı: Performans Müdürü %50–64
 | Ajan Mehmet | can 118 → 95 | 81 → 66 | 97 → 97 |
 | Sensei Timur | can 122 → 135 | 44 → 63 | 97 → 97 |
 | Don Juan Nuri | can 108 → 140, alınan hasar 1 → 0,9 | 13 → 16 | 56 → 69 |
-| Murat Bey (gizli) | can 110 → 75, can basamağı +2/40 → +1/20, ulti iyileşme 0,25 → 0,12, Tepsi itme 6–9 → 3–5 (Çay Ocağı 10 → 6) | 97 → 63 | 97 → 94 |
+| Murat Bey (gizli) | can 110 → 75, can basamağı +2/40 → +1/20, Tepsi itme 6–9 → 3–5 (Çay Ocağı 10 → 6); ulti iyileşme 0,25 kalır (`day.mjs` ≥ 0,2) | 97 → 69 | 97 → 91 |
 | **Fark (en yüksek − en düşük)** | | **88 → 66** | **59 → 56** |
 
 - Metin: Mahmut kartı "+%20 XP" → "+%10 XP" (sayı). Diğer değişiklikler metinde sayı taşımıyor (kart etiketleri
