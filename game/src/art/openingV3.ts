@@ -914,49 +914,57 @@ function pinarSprite(storm: boolean, wind: number) {
   // --- arka saç (omuzların arkasına dökülür)
   s.ell(cx, 23, 14.5, 15, HAIRC[1]);
   s.rect(18, 24, 28, 22, HAIRC[1]);
-  // --- botlar: kürklü kahverengi
+  // --- botlar: kürklü kahverengi (baldırın tam altında, burunlar hafif dışa)
   for (const m of [-1, 1]) {
-    const x0 = m < 0 ? 19 : 34; // 11 px
-    s.rect(x0, 107, 11, 17, BOOT[2]);
+    const x0 = m < 0 ? 20 : 33; // 10 px
+    s.rect(x0, 107, 10, 17, BOOT[2]);
     s.rect(x0, 107, 3, 17, BOOT[3]);
-    s.rect(x0 + 8, 107, 3, 17, BOOT[1]);
-    s.rect(x0 - (m < 0 ? 1 : 0), 119, 12, 5, BOOT[2]); // burun hafif dışa
+    s.rect(x0 + 7, 107, 3, 17, BOOT[1]);
+    s.rect(x0 - (m < 0 ? 1 : 0), 119, 11, 5, BOOT[2]); // burun hafif dışa
     s.rect(x0 - (m < 0 ? 1 : 0), 119, 4, 2, BOOT[3]);
-    s.rect(x0 - (m < 0 ? 1 : 0), 124, 12, 2, 0x2a1c14); // taban
-    s.rect(x0 + 2, 112, 6, 1, BOOT[1]); // kırışık
-    s.rect(x0 + 3, 116, 5, 1, BOOT[1]);
+    s.rect(x0 - (m < 0 ? 1 : 0), 124, 11, 2, 0x2a1c14); // taban
+    s.rect(x0 + 2, 112, 5, 1, BOOT[1]); // kırışık
+    s.rect(x0 + 3, 116, 4, 1, BOOT[1]);
     // kürk yaka
-    s.rect(x0 - 1, 104, 13, 5, 0xf2e6cc);
-    for (let i = -1; i < 12; i++) {
+    s.rect(x0 - 1, 104, 12, 5, 0xf2e6cc);
+    for (let i = -1; i < 11; i++) {
       if (hash(i, m, 111) > 0.5) s.p(x0 + i, 108, 0xcdbb98);
       if (hash(i, m, 112) > 0.6) s.p(x0 + i, 105, 0xffffff);
       if (hash(i, m, 113) > 0.55) s.p(x0 + i, 109, 0xf2e6cc);
     }
-    s.rect(x0 + 9, 105, 3, 4, 0xcdbb98);
+    s.rect(x0 + 8, 105, 3, 4, 0xcdbb98);
   }
-  // --- baldırlar: diz altı ince, uyluğun gölgesinde
+  // --- baldırlar: dizden dik iner, ince (7 px), uyluğun gölgesinde
   for (const m of [-1, 1]) {
-    const x0 = m < 0 ? 21 : 35; // 8 px
-    s.rect(x0, 85, 8, 20, JEAN[1]);
-    s.rect(x0, 85, 8, 4, JEAN[0]); // diz altı gölge
-    s.rect(x0, 89, 2, 16, JEAN[2]);
-    s.rect(x0 + 6, 89, 2, 16, JEAN[0]);
-    s.p(x0 + 3, 94, JEAN[0]);
-    s.p(x0 + 4, 99, JEAN[0]); // kırışık
+    const x0 = m < 0 ? 22 : 34; // 7 px
+    s.rect(x0, 85, 7, 20, JEAN[1]);
+    s.rect(x0, 85, 7, 3, JEAN[0]); // diz altı gölge
+    s.rect(x0, 88, 2, 17, JEAN[2]); // sol kenar ışık
+    s.rect(x0 + 5, 88, 2, 17, JEAN[0]);
+    s.p(x0 + 3, 93, JEAN[0]);
+    s.p(x0 + 2, 98, JEAN[2]);
+    s.p(x0 + 4, 101, JEAN[0]); // kırışık
+    s.rect(x0 + 3, 89, 1, 14, JEAN[2]); // paça dikişi
   }
-  s.rect(29, 86, 6, 18, 0x10141f); // bacak arası (bank altı karanlık)
-  // --- kucak: uyluklar bize doğru (kısalmış), üst yüzey ışıkta, diz kapağı yuvarlak
+  s.rect(29, 86, 5, 18, 0x10141f); // bacak arası (bank altı karanlık)
+  // --- uyluklar: bize doğru kısalmış, dizden geniş değil (9 px); üstte açık şerit, altta koyu gölge çizgisi,
+  //     diz kapağı öne doğru yuvarlak ve parlak
   for (const m of [-1, 1]) {
-    const x0 = m < 0 ? 18 : 33; // 13 px
-    s.rect(x0, 71, 13, 13, JEAN[2]);
-    s.rect(x0 + 1, 84, 11, 1, JEAN[1]);
-    s.rect(x0, 71, 13, 4, JEAN[3]); // üst yüzey
-    s.rect(x0 + 2, 75, 8, 1, JEAN[3]);
-    s.rect(x0 + (m < 0 ? 0 : 11), 76, 2, 8, m < 0 ? JEAN[3] : JEAN[1]);
-    s.rect(x0 + 2, 81, 9, 2, JEAN[1]); // diz kapağının alt kıvrımı
-    s.rect(x0 + 3, 79, 6, 1, JEAN[3]); // diz parıltısı
+    const x0 = m < 0 ? 22 : 33; // 9 px
+    s.rect(x0, 72, 9, 12, JEAN[2]);
+    s.rect(x0 + 1, 84, 7, 1, JEAN[0]); // diz altı koyu çizgi
+    s.rect(x0, 72, 9, 2, JEAN[3]); // üst yüzey: açık şerit
+    s.rect(x0 + 1, 74, 6, 1, JEAN[3]);
+    s.rect(x0, 74, 1, 9, m < 0 ? JEAN[3] : JEAN[2]); // sol kenar ışık
+    s.rect(x0 + 8, 73, 1, 11, JEAN[1]); // sağ kenar gölge
+    s.rect(x0 + 2, 77, 4, 1, JEAN[1]); // kumaş kırışığı (kalçadan dize yön verir)
+    s.rect(x0 + 4, 76, 1, 1, JEAN[3]);
+    s.rect(x0 + 2, 79, 5, 3, JEAN[3]); // diz kapağı: öne dönük, ışıkta
+    s.rect(x0 + 3, 79, 3, 1, 0x7e99c8);
+    s.rect(x0 + 2, 82, 6, 1, JEAN[2]);
+    s.rect(x0 + 1, 83, 7, 1, JEAN[1]); // dizin alt kıvrımı
   }
-  s.rect(31, 72, 2, 13, JEAN[0]);
+  s.rect(31, 73, 2, 12, JEAN[0]); // iki uyluk arası
   // --- gövde: önü açık oversize çizgili gömlek + beyaz tişört
   const hem = wind > 0.6 ? 1 : 0;
   const shirtPoly: Pt[] = [
