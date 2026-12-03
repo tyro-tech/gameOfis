@@ -39,11 +39,11 @@ body{margin:0;background:#1a1c24;color:#d5d7ea;font:600 15px -apple-system,sans-
 .row{display:flex;gap:18px;align-items:flex-start} figure{margin:0} img{image-rendering:pixelated;display:block;border-radius:4px} figcaption{margin-top:8px}
 </style>
 <div class="row">
-${cell(join(HERE, 'pinar-seated-before-x5.png'), 'önce · güneşli (önden, ayakta gibi)', 640)}
-${cell(join(HERE, 'pinar-seated-x5.png'), 'sonra · güneşli (bacak bacak üstüne, 3/4)', 640)}
+${cell(join(HERE, 'pinar-seated-before-x5.png'), 'önce · rev 3 (botlar kırpık, diz yamuk)', 640)}
+${cell(join(HERE, 'pinar-seated-x5.png'), 'sonra · rev 4 (tam bot, düzgün diz)', 640)}
 ${cell(join(HERE, 'pinar-seated-silhouette-x5.png'), 'sonra · siluet testi', 640)}
-${cell(join(HERE, 'pinar-seated-storm-before-x5.png'), 'önce · fırtına', 640)}
-${cell(join(HERE, 'pinar-seated-storm-x5.png'), 'sonra · fırtına', 640)}
+${cell(join(HERE, 'pinar-seated-storm-before-x5.png'), 'önce · rev 3 fırtına', 640)}
+${cell(join(HERE, 'pinar-seated-storm-x5.png'), 'sonra · rev 4 fırtına', 640)}
 </div>`);
 await page.waitForTimeout(300);
 const box2 = await page.evaluate(() => [document.body.scrollWidth + 44, document.body.scrollHeight + 22]);

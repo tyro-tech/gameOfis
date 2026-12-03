@@ -917,100 +917,122 @@ function pinarSprite(storm: boolean, wind: number) {
   // --- bacaklar (Cenk 2026-12-03: "bacak bacak üstüne ve hafif yana"): gövde bize dönük, bacaklar 3/4 sağa.
   //     Uyluklar oturak hizasında yatay ve ince; alttaki bacağın dizi 90° kırık, baldırı dik, botu yerde;
   //     üstteki bacak dizden öne sarkar, botu havada. Siluette "oturuyor" okunur.
-  // alttaki bacak: bot yerde (burun sağa)
-  s.rect(46, 107, 9, 17, BOOT[2]);
-  s.rect(46, 107, 3, 17, BOOT[3]);
-  s.rect(52, 107, 3, 12, BOOT[1]);
-  s.rect(46, 119, 14, 5, BOOT[2]); // burun
-  s.rect(46, 119, 5, 2, BOOT[3]);
-  s.rect(55, 118, 4, 1, BOOT[2]);
-  s.rect(56, 119, 4, 1, BOOT[3]);
-  s.rect(46, 124, 15, 2, 0x2a1c14); // taban
-  s.rect(48, 112, 5, 1, BOOT[1]);
-  s.rect(49, 116, 4, 1, BOOT[1]);
-  s.rect(45, 104, 11, 5, 0xf2e6cc); // kürk yaka
-  for (let i = 0; i < 11; i++) {
-    if (hash(i, 1, 111) > 0.5) s.p(45 + i, 108, 0xcdbb98);
-    if (hash(i, 1, 112) > 0.6) s.p(45 + i, 105, 0xffffff);
-    if (hash(i, 1, 113) > 0.55) s.p(45 + i, 109, 0xf2e6cc);
-  }
-  s.rect(53, 105, 3, 4, 0xcdbb98);
-  // alttaki baldır: dizden dik iner, üst bacağın gölgesinde
-  s.rect(47, 86, 7, 19, JEAN[1]);
-  s.rect(47, 86, 7, 4, JEAN[0]);
-  s.rect(47, 90, 2, 15, JEAN[2]);
-  s.rect(52, 90, 2, 15, JEAN[0]);
-  s.p(50, 95, JEAN[0]);
-  s.p(49, 100, JEAN[2]);
+  // Kesişme (Cenk 2026-12-03, rev 4): üst uyluk alttaki dizin üstünden geçer, diz yuvarlak; üst baldır dizden dik
+  // sarkar (alt baldırın önünde, araları 1 px iç çizgi). İki bot da tam siluet: kürk yaka, gövde, burun, taban.
+  // Havadaki bot x ≤ 64 (turnike koluna değmez), yerdeki bot taban y = 124–125'te zemine basar.
+  const FUR = 0xf2e6cc,
+    FUR_D = 0xcdbb98,
+    SOLE = 0x2a1c14;
+  const fur = (x0: number, x1: number, y0: number, y1: number, seed: number) => {
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) s.p(x, y, x >= x1 - 2 ? FUR_D : FUR);
+    for (let x = x0; x <= x1; x++) {
+      if (hash(x, 1, seed) > 0.45) s.p(x, y1 + 1, x >= x1 - 2 ? FUR_D : FUR); // yakanın püskül alt kenarı
+      if (hash(x, 2, seed) > 0.6) s.p(x, y0, 0xffffff);
+      if (hash(x, 3, seed) > 0.6) s.p(x, y1, FUR_D);
+    }
+    s.p(x0, y0, FUR_D);
+  };
+  // alttaki bacak: bot yerde, burun sağa (3/4)
+  s.rect(44, 105, 9, 13, BOOT[2]); // konç
+  s.poly(
+    [
+      [44, 116],
+      [52, 116],
+      [55, 117],
+      [57, 119],
+      [58, 121],
+      [58, 123],
+      [44, 123],
+    ],
+    BOOT[2],
+  ); // ayak + yuvarlak burun
+  s.rect(44, 105, 3, 18, BOOT[3]);
+  s.rect(51, 105, 2, 11, BOOT[1]);
+  s.line(53, 117, 57, 120, BOOT[3]); // burnun üstü ışıkta
+  s.line(52, 117, 55, 118, BOOT[3]);
+  s.line(47, 110, 50, 110, BOOT[1]); // konçta kırışık
+  s.line(48, 114, 51, 114, BOOT[1]);
+  s.rect(44, 122, 15, 1, BOOT[1]);
+  s.rect(43, 124, 16, 2, SOLE); // taban
+  s.rect(44, 123, 15, 1, 0x6e4a2c); // taban dikişi
+  // alttaki baldır: dizden aşağı, hafif geriye; üst bacağın gölgesinde
+  s.poly(
+    [
+      [47, 85],
+      [54, 85],
+      [53, 103],
+      [45, 103],
+    ],
+    JEAN[1],
+  );
+  s.line(46, 92, 46, 102, JEAN[2]);
+  s.line(47, 86, 47, 92, JEAN[2]);
+  s.line(53, 88, 52, 102, JEAN[0]);
+  s.p(49, 96, JEAN[0]);
+  fur(43, 53, 101, 104, 111); // kürk yaka
   // alttaki uyluk: üsttekinin altından görünen koyu şerit + diz
   s.poly(
     [
       [24, 78],
       [49, 80],
-      [54, 82],
-      [55, 87],
+      [53, 82],
+      [54, 86],
       [47, 87],
       [24, 85],
     ],
     JEAN[1],
   );
-  s.line(25, 85, 47, 87, JEAN[0]);
-  s.rect(50, 83, 4, 2, JEAN[2]); // alt diz
-  // üstteki baldır: dizden öne/aşağı sarkar
+  s.line(25, 85, 46, 87, JEAN[0]);
+  s.rect(50, 83, 3, 2, JEAN[2]); // alt diz
+  // havadaki bot: burun aşağı-sağa, tabanın alt kenarı görünür
   s.poly(
     [
-      [54, 80],
-      [61, 79],
-      [64, 97],
-      [58, 98],
-    ],
-    JEAN[2],
-  );
-  s.line(55, 82, 59, 97, JEAN[3]);
-  s.line(61, 81, 64, 96, JEAN[1]);
-  s.line(60, 82, 63, 96, JEAN[1]);
-  s.p(59, 89, JEAN[1]);
-  s.p(60, 93, JEAN[3]);
-  // havadaki bot: burun aşağı ve sağa
-  s.poly(
-    [
-      [58, 99],
-      [65, 98],
-      [67, 106],
-      [67, 113],
-      [62, 115],
-      [59, 109],
+      [54, 100],
+      [62, 100],
+      [63, 104],
+      [64, 107],
+      [64, 111],
+      [62, 113],
+      [57, 113],
+      [54, 110],
     ],
     BOOT[2],
   );
-  s.line(59, 100, 60, 109, BOOT[3]);
-  s.line(60, 101, 61, 108, BOOT[3]);
-  s.line(66, 101, 67, 112, BOOT[1]);
-  s.line(62, 115, 67, 113, 0x2a1c14); // taban (alttan görünür)
-  s.line(62, 116, 67, 114, 0x2a1c14);
-  s.p(63, 106, BOOT[1]);
-  s.p(64, 110, BOOT[1]);
+  s.line(55, 100, 55, 110, BOOT[3]);
+  s.line(56, 100, 56, 111, BOOT[3]);
+  s.line(61, 100, 61, 104, BOOT[1]);
+  s.line(62, 104, 63, 106, BOOT[3]); // burun üstü
+  s.p(63, 108, BOOT[1]);
+  s.p(58, 104, BOOT[1]);
+  s.p(59, 107, BOOT[1]);
+  s.line(57, 113, 62, 113, SOLE); // taban
+  s.line(63, 112, 64, 111, SOLE);
+  s.line(54, 100, 54, 109, V3_OUTLINE); // yerdeki bacaktan ayıran iç çizgi
+  // üstteki baldır: dizden dik sarkar
   s.poly(
     [
-      [57, 96],
-      [65, 95],
-      [66, 100],
-      [58, 101],
+      [55, 82],
+      [62, 81],
+      [61, 96],
+      [55, 96],
     ],
-    0xf2e6cc,
+    JEAN[2],
   );
-  s.line(58, 101, 65, 100, 0xcdbb98);
-  s.p(59, 97, 0xffffff);
-  s.p(62, 96, 0xffffff);
-  s.p(65, 98, 0xcdbb98);
-  // üstteki uyluk: kalçadan dize ince bant; üstte açık şerit, altta gölge çizgisi, diz yuvarlak ve ışıkta
+  s.line(56, 83, 56, 96, JEAN[3]);
+  s.line(61, 83, 60, 96, JEAN[1]);
+  s.p(58, 89, JEAN[1]);
+  s.p(59, 93, JEAN[1]);
+  s.line(54, 84, 54, 99, V3_OUTLINE); // alt baldırla arası
+  fur(53, 63, 95, 99, 112); // kürk yaka
+  // üstteki uyluk: kalçadan dize; alttaki dizin üstünden geçer, diz yuvarlak ve ışıkta
   s.poly(
     [
       [22, 72],
       [40, 72],
       [56, 73],
-      [61, 75],
-      [63, 79],
+      [60, 74],
+      [62, 76],
+      [63, 80],
       [61, 83],
       [55, 83],
       [38, 81],
@@ -1021,13 +1043,14 @@ function pinarSprite(storm: boolean, wind: number) {
   s.line(23, 72, 55, 73, JEAN[3]);
   s.line(30, 73, 57, 74, JEAN[3]);
   s.line(23, 80, 38, 81, JEAN[1]);
-  s.line(38, 81, 55, 83, JEAN[1]);
+  s.line(38, 81, 54, 83, JEAN[1]);
   s.line(24, 79, 38, 80, JEAN[1]);
   s.line(33, 76, 39, 77, JEAN[1]); // kumaş kırışığı
-  s.line(49, 77, 53, 79, JEAN[1]);
+  s.line(48, 77, 52, 78, JEAN[1]);
   s.rect(57, 75, 4, 4, JEAN[3]); // diz kapağı
   s.rect(58, 75, 2, 2, 0x7e99c8);
-  s.line(61, 80, 59, 83, JEAN[1]);
+  s.line(62, 80, 61, 82, JEAN[1]);
+  s.line(40, 82, 53, 84, V3_OUTLINE); // üst uyluğun alt kenarı: alttaki dizin üstünden geçtiği çizgi
   // --- gövde: önü açık oversize çizgili gömlek + beyaz tişört
   const hem = wind > 0.6 ? 1 : 0;
   const shirtPoly: Pt[] = [
