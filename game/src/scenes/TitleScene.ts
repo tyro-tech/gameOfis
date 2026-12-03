@@ -22,7 +22,7 @@ import { Save } from '../systems/save';
 import { HIDDEN, ORDER, UNLOCK, freshUnlocks, isHidden, isUnlocked, progress } from '../systems/unlocks';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { HERO_COL, HERO_H, heroBust } from '../ui/heroArt';
-import { bars, effects, roleLine } from '../ui/persona-info';
+import { bars, effects, roleLine, toolLine } from '../ui/persona-info';
 import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
 import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
@@ -591,6 +591,30 @@ export class TitleScene extends Phaser.Scene {
           if (ut.y + ut.height + 2 + 14 > infoBot) ut.setText(`ULTİ: ${ud.name}`);
           info.add(ut);
           ly += ut.height + 2;
+        }
+        // hayatta kalma aracı (FS2, data/survival.json): "<ad> — <kart satırı>" aracın renginde; ulti satırıyla aynı
+        // sığdırma kuralı (kompaktta ve yer yoksa yalnız ad, hiç sığmazsa düşer: Can/Hız çubuğuna binmez)
+        const tl = toolLine(pg.id);
+        if (tl) {
+          const tt = this.add
+            .text(ix, ly - 8, `${tl.name} — ${tl.desc}`, {
+              fontFamily: FONT_BODY,
+              fontSize: '12px',
+              fontStyle: '800',
+              color: tl.c,
+              align: 'center',
+            })
+            .setOrigin(0.5, 0);
+          if (tight) tt.setText(tl.name);
+          else if (tt.width > IW - 24) tt.setText(`${tl.name}\n${tl.desc}`);
+          // telefonda alt sınır kadro şeridi (Can/Hız satırı ona binmesin)
+          const bot = split ? infoBot : thumbY - 6;
+          if (tt.y + tt.height + 2 + 14 > bot) tt.setText(tl.name);
+          if (tt.y + tt.height + 2 + 14 > bot) tt.destroy();
+          else {
+            info.add(tt);
+            ly += tt.height + 2;
+          }
         }
         // Can / Hız çubukları
         const b = bars(P),

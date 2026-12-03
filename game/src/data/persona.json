@@ -8,7 +8,7 @@
     "start": "latte",
     "xpMul": 1.1,
     "dmgTaken": 0.9,
-    "txt": "Hızlı. Başlangıç: Ice Latte. +%10 XP, hasarın %10'unu fark etmez.",
+    "txt": "Hızlı. Başlangıç: Ice Latte. +%10 XP, hasarın %10'unu fark etmez. Sınırı buzdan: kırılır, sonra toparlar.",
     "q": "\"Bu toplantı neden mail değil?\""
   },
   "mahmut": {
@@ -72,7 +72,7 @@
     "start": "grup",
     "xpMul": 1,
     "dmgTaken": 0.9,
-    "txt": "Orta hızlı. Başlangıç: Gruba Yaz. Her şeyi gördü: dondurma ve yavaşlatma ona işlemez.",
+    "txt": "Orta hızlı. Başlangıç: Gruba Yaz. Her şeyi gördü: dondurma ve yavaşlatma ona işlemez. Arada bir darbeyi tutanağa geçirip yok sayar.",
     "q": "\"Gruba attım. Bilginize.\""
   },
   "erhan": {
@@ -120,7 +120,7 @@
     "start": "gul",
     "xpMul": 1.1,
     "dmgTaken": 0.9,
-    "txt": "Hızlı. Başlangıç: Gül. Yalakalar ona dokunmaz, onun için savaşır. Saatlik fatura keser: mesai boyunca ek prim.",
+    "txt": "Hızlı. Başlangıç: Gül. Yalakalar ona dokunmaz, onun için savaşır. Saatlik fatura keser: mesai boyunca ek prim. Her devirme bir alkış; her alkış can.",
     "q": "\"Saatim 4.000 TL, bu cümle 2 dakika sürdü.\""
   },
   "murat": {

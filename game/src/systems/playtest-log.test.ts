@@ -108,6 +108,8 @@ describe('PtRecorder', () => {
     rec.pick(g, { kind: 'heal', amt: 30 } as never);
     g.p.hp = 40;
     rec.hurt('bedo', 60, 100);
+    rec.absorbed(20); // kalkan 20 can emdi (gelen 80, işleyen 60)
+    rec.absorbed(-3); // geçersiz: yok sayılır
     run(1);
     bar.ready = true;
     run(1);
@@ -146,6 +148,8 @@ describe('PtRecorder', () => {
     expect(r.bossLeft).toEqual([{ type: 'kuyruk', h: 16 }]);
     expect(r.src).toEqual({ bedo: 0.6 });
     expect(r.hurt).toBe(60);
+    expect(r.absorbed).toBe(20);
+    expect(e.m.absorb).toBe(0.25);
     expect(r.hr![15].minHp).toBe(0.4);
     expect(r.hr![15].hurt).toBe(60);
     expect(r.hr![9].n).toBe(10); // 1 sn'de bir örnek

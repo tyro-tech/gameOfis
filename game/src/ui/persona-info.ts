@@ -1,4 +1,5 @@
 import { PERSONA, type Persona } from '../data';
+import { survCard } from '../systems/survival';
 
 /** Persona kartının saf yardımcıları (Phaser'sız; birim testli). */
 
@@ -44,3 +45,8 @@ export function bars(P: Persona) {
     ),
   };
 }
+/**
+ * Hayatta kalma aracı satırı (FS2, `data/survival.json`; systems/survival.ts `survCard`): onaylı ad + kart satırı ve
+ * aracın rengi; aracı yoksa, araç kapalıysa ya da metin onaysızsa null.
+ */
+export const toolLine = (id: string) => survCard(id);

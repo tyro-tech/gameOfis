@@ -29,3 +29,4 @@ Her kayıt `YYYY-MM-DD-konu.md` (rapor) ve/veya aynı adlı `YYYY-MM-DD-konu/` k
 | [2026-12-03-faz-cd/](2026-12-03-faz-cd/) | Faz C/D ulti göstergesi + terfi redesign HTML mock (belge: `ux/faz-cd-ulti-promo.md`) | `game/tools/playtests/2026-12-03-faz-cd-*.mjs` |
 | [2026-12-03-fc/](2026-12-03-fc/) | FC kanıt kareleri: 5 silah vuruşu + kritik, ulti dolum/hazır/hatırlatma | `game/tools/fc-shots.mjs` |
 | [2026-12-03-pc-scale/](2026-12-03-pc-scale/) | FB4 PC ölçeği: tek piksel kuralı, oyun alanı güvenli bölgesi, metin çakışmaları önce/sonra | `game/tools/pc-scale-shots.mjs` |
+| [2026-12-03-survival/](2026-12-03-survival/) | FS2 hayatta kalma aracı önce/sonra: persona kartı araç satırı + HUD (Pınar kalkan şeridi, Hüseyin tutanak ikonu, Nuri "+N"); PC 1920/1366, telefon 402/375 | `game/tools/playtests/2026-12-03-survival-shots.mjs` |
