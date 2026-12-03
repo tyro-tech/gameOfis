@@ -6,7 +6,7 @@ import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OpeningV3, openingTimeline, V3_T } from '../src/art/openingV3.ts';
+import { OpeningV3, openingTimeline, v3Silhouette, V3_T } from '../src/art/openingV3.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(process.argv[2] ?? path.join(here, '../../docs/art/2026-12-03-opening-v3'));
@@ -245,6 +245,12 @@ if (only !== 'gifs') {
     120,
     140,
   ]);
+  {
+    // siluet testi: tek renk figür + gri bank ("oturuyor" okunmalı)
+    const sil = v3Silhouette(),
+      big = scale(sil.data, sil.w, sil.h, 5);
+    png(path.join(out, 'pinar-seated-silhouette-x5.png'), big.d, big.w, big.h);
+  }
   // kare dizileri (yan yana): kart okutma yakın plan ×4, karanlık geçiş ×2
   strip(
     'card-swipe-strip.png',

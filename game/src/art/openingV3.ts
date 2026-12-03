@@ -900,7 +900,7 @@ function benchSprite(storm: boolean) {
   return s;
 }
 
-export const V3_FIG = { w: 64, h: 128, ox: 32, feet: 126 };
+export const V3_FIG = { w: 72, h: 128, ox: 32, feet: 126 };
 /**
  * Bankta oturan Pınar, önden (64×128; ayak tabanı y = 126). Oran: baş ≈ 24 px, oturur boy ≈ 5 baş; uyluklar bize
  * doğru kısalmış (üstleri ışıkta), diz altı ince ve gölgede, ayaklar hafif açık. Yüz boyalı kapak görseline göre:
@@ -914,57 +914,120 @@ function pinarSprite(storm: boolean, wind: number) {
   // --- arka saç (omuzların arkasına dökülür)
   s.ell(cx, 23, 14.5, 15, HAIRC[1]);
   s.rect(18, 24, 28, 22, HAIRC[1]);
-  // --- botlar: kürklü kahverengi (baldırın tam altında, burunlar hafif dışa)
-  for (const m of [-1, 1]) {
-    const x0 = m < 0 ? 20 : 33; // 10 px
-    s.rect(x0, 107, 10, 17, BOOT[2]);
-    s.rect(x0, 107, 3, 17, BOOT[3]);
-    s.rect(x0 + 7, 107, 3, 17, BOOT[1]);
-    s.rect(x0 - (m < 0 ? 1 : 0), 119, 11, 5, BOOT[2]); // burun hafif dışa
-    s.rect(x0 - (m < 0 ? 1 : 0), 119, 4, 2, BOOT[3]);
-    s.rect(x0 - (m < 0 ? 1 : 0), 124, 11, 2, 0x2a1c14); // taban
-    s.rect(x0 + 2, 112, 5, 1, BOOT[1]); // kırışık
-    s.rect(x0 + 3, 116, 4, 1, BOOT[1]);
-    // kürk yaka
-    s.rect(x0 - 1, 104, 12, 5, 0xf2e6cc);
-    for (let i = -1; i < 11; i++) {
-      if (hash(i, m, 111) > 0.5) s.p(x0 + i, 108, 0xcdbb98);
-      if (hash(i, m, 112) > 0.6) s.p(x0 + i, 105, 0xffffff);
-      if (hash(i, m, 113) > 0.55) s.p(x0 + i, 109, 0xf2e6cc);
-    }
-    s.rect(x0 + 8, 105, 3, 4, 0xcdbb98);
+  // --- bacaklar (Cenk 2026-12-03: "bacak bacak üstüne ve hafif yana"): gövde bize dönük, bacaklar 3/4 sağa.
+  //     Uyluklar oturak hizasında yatay ve ince; alttaki bacağın dizi 90° kırık, baldırı dik, botu yerde;
+  //     üstteki bacak dizden öne sarkar, botu havada. Siluette "oturuyor" okunur.
+  // alttaki bacak: bot yerde (burun sağa)
+  s.rect(46, 107, 9, 17, BOOT[2]);
+  s.rect(46, 107, 3, 17, BOOT[3]);
+  s.rect(52, 107, 3, 12, BOOT[1]);
+  s.rect(46, 119, 14, 5, BOOT[2]); // burun
+  s.rect(46, 119, 5, 2, BOOT[3]);
+  s.rect(55, 118, 4, 1, BOOT[2]);
+  s.rect(56, 119, 4, 1, BOOT[3]);
+  s.rect(46, 124, 15, 2, 0x2a1c14); // taban
+  s.rect(48, 112, 5, 1, BOOT[1]);
+  s.rect(49, 116, 4, 1, BOOT[1]);
+  s.rect(45, 104, 11, 5, 0xf2e6cc); // kürk yaka
+  for (let i = 0; i < 11; i++) {
+    if (hash(i, 1, 111) > 0.5) s.p(45 + i, 108, 0xcdbb98);
+    if (hash(i, 1, 112) > 0.6) s.p(45 + i, 105, 0xffffff);
+    if (hash(i, 1, 113) > 0.55) s.p(45 + i, 109, 0xf2e6cc);
   }
-  // --- baldırlar: dizden dik iner, ince (7 px), uyluğun gölgesinde
-  for (const m of [-1, 1]) {
-    const x0 = m < 0 ? 22 : 34; // 7 px
-    s.rect(x0, 85, 7, 20, JEAN[1]);
-    s.rect(x0, 85, 7, 3, JEAN[0]); // diz altı gölge
-    s.rect(x0, 88, 2, 17, JEAN[2]); // sol kenar ışık
-    s.rect(x0 + 5, 88, 2, 17, JEAN[0]);
-    s.p(x0 + 3, 93, JEAN[0]);
-    s.p(x0 + 2, 98, JEAN[2]);
-    s.p(x0 + 4, 101, JEAN[0]); // kırışık
-    s.rect(x0 + 3, 89, 1, 14, JEAN[2]); // paça dikişi
-  }
-  s.rect(29, 86, 5, 18, 0x10141f); // bacak arası (bank altı karanlık)
-  // --- uyluklar: bize doğru kısalmış, dizden geniş değil (9 px); üstte açık şerit, altta koyu gölge çizgisi,
-  //     diz kapağı öne doğru yuvarlak ve parlak
-  for (const m of [-1, 1]) {
-    const x0 = m < 0 ? 22 : 33; // 9 px
-    s.rect(x0, 72, 9, 12, JEAN[2]);
-    s.rect(x0 + 1, 84, 7, 1, JEAN[0]); // diz altı koyu çizgi
-    s.rect(x0, 72, 9, 2, JEAN[3]); // üst yüzey: açık şerit
-    s.rect(x0 + 1, 74, 6, 1, JEAN[3]);
-    s.rect(x0, 74, 1, 9, m < 0 ? JEAN[3] : JEAN[2]); // sol kenar ışık
-    s.rect(x0 + 8, 73, 1, 11, JEAN[1]); // sağ kenar gölge
-    s.rect(x0 + 2, 77, 4, 1, JEAN[1]); // kumaş kırışığı (kalçadan dize yön verir)
-    s.rect(x0 + 4, 76, 1, 1, JEAN[3]);
-    s.rect(x0 + 2, 79, 5, 3, JEAN[3]); // diz kapağı: öne dönük, ışıkta
-    s.rect(x0 + 3, 79, 3, 1, 0x7e99c8);
-    s.rect(x0 + 2, 82, 6, 1, JEAN[2]);
-    s.rect(x0 + 1, 83, 7, 1, JEAN[1]); // dizin alt kıvrımı
-  }
-  s.rect(31, 73, 2, 12, JEAN[0]); // iki uyluk arası
+  s.rect(53, 105, 3, 4, 0xcdbb98);
+  // alttaki baldır: dizden dik iner, üst bacağın gölgesinde
+  s.rect(47, 86, 7, 19, JEAN[1]);
+  s.rect(47, 86, 7, 4, JEAN[0]);
+  s.rect(47, 90, 2, 15, JEAN[2]);
+  s.rect(52, 90, 2, 15, JEAN[0]);
+  s.p(50, 95, JEAN[0]);
+  s.p(49, 100, JEAN[2]);
+  // alttaki uyluk: üsttekinin altından görünen koyu şerit + diz
+  s.poly(
+    [
+      [24, 78],
+      [49, 80],
+      [54, 82],
+      [55, 87],
+      [47, 87],
+      [24, 85],
+    ],
+    JEAN[1],
+  );
+  s.line(25, 85, 47, 87, JEAN[0]);
+  s.rect(50, 83, 4, 2, JEAN[2]); // alt diz
+  // üstteki baldır: dizden öne/aşağı sarkar
+  s.poly(
+    [
+      [54, 80],
+      [61, 79],
+      [64, 97],
+      [58, 98],
+    ],
+    JEAN[2],
+  );
+  s.line(55, 82, 59, 97, JEAN[3]);
+  s.line(61, 81, 64, 96, JEAN[1]);
+  s.line(60, 82, 63, 96, JEAN[1]);
+  s.p(59, 89, JEAN[1]);
+  s.p(60, 93, JEAN[3]);
+  // havadaki bot: burun aşağı ve sağa
+  s.poly(
+    [
+      [58, 99],
+      [65, 98],
+      [67, 106],
+      [67, 113],
+      [62, 115],
+      [59, 109],
+    ],
+    BOOT[2],
+  );
+  s.line(59, 100, 60, 109, BOOT[3]);
+  s.line(60, 101, 61, 108, BOOT[3]);
+  s.line(66, 101, 67, 112, BOOT[1]);
+  s.line(62, 115, 67, 113, 0x2a1c14); // taban (alttan görünür)
+  s.line(62, 116, 67, 114, 0x2a1c14);
+  s.p(63, 106, BOOT[1]);
+  s.p(64, 110, BOOT[1]);
+  s.poly(
+    [
+      [57, 96],
+      [65, 95],
+      [66, 100],
+      [58, 101],
+    ],
+    0xf2e6cc,
+  );
+  s.line(58, 101, 65, 100, 0xcdbb98);
+  s.p(59, 97, 0xffffff);
+  s.p(62, 96, 0xffffff);
+  s.p(65, 98, 0xcdbb98);
+  // üstteki uyluk: kalçadan dize ince bant; üstte açık şerit, altta gölge çizgisi, diz yuvarlak ve ışıkta
+  s.poly(
+    [
+      [22, 72],
+      [40, 72],
+      [56, 73],
+      [61, 75],
+      [63, 79],
+      [61, 83],
+      [55, 83],
+      [38, 81],
+      [22, 80],
+    ],
+    JEAN[2],
+  );
+  s.line(23, 72, 55, 73, JEAN[3]);
+  s.line(30, 73, 57, 74, JEAN[3]);
+  s.line(23, 80, 38, 81, JEAN[1]);
+  s.line(38, 81, 55, 83, JEAN[1]);
+  s.line(24, 79, 38, 80, JEAN[1]);
+  s.line(33, 76, 39, 77, JEAN[1]); // kumaş kırışığı
+  s.line(49, 77, 53, 79, JEAN[1]);
+  s.rect(57, 75, 4, 4, JEAN[3]); // diz kapağı
+  s.rect(58, 75, 2, 2, 0x7e99c8);
+  s.line(61, 80, 59, 83, JEAN[1]);
   // --- gövde: önü açık oversize çizgili gömlek + beyaz tişört
   const hem = wind > 0.6 ? 1 : 0;
   const shirtPoly: Pt[] = [
@@ -1773,13 +1836,13 @@ export class OpeningV3 {
         if ((x + y) % 2 === 0 || y < 2) b.p(bx + x, L.feetY - 3 + y, mode ? 0x2a4a3a : 0x2f7a35);
     b.blit(S.bench, bx, by);
     b.blit(S.bag, L.cx - 36, by + 23);
-    b.rect(L.cx + 22, by + 33, 8, 1, V3_OUTLINE); // bankta pembe telefon
-    b.rect(L.cx + 22, by + 34, 8, 2, PINKC[2]);
-    b.rect(L.cx + 22, by + 34, 8, 1, PINKC[3]);
-    b.p(L.cx + 21, by + 34, V3_OUTLINE);
-    b.p(L.cx + 21, by + 35, V3_OUTLINE);
-    b.p(L.cx + 30, by + 34, V3_OUTLINE);
-    b.p(L.cx + 30, by + 35, V3_OUTLINE);
+    b.rect(L.cx + 36, by + 33, 8, 1, V3_OUTLINE); // bankta pembe telefon
+    b.rect(L.cx + 36, by + 34, 8, 2, PINKC[2]);
+    b.rect(L.cx + 36, by + 34, 8, 1, PINKC[3]);
+    b.p(L.cx + 35, by + 34, V3_OUTLINE);
+    b.p(L.cx + 35, by + 35, V3_OUTLINE);
+    b.p(L.cx + 44, by + 34, V3_OUTLINE);
+    b.p(L.cx + 44, by + 35, V3_OUTLINE);
     const wind = mode
       ? 0.9 + Math.sin(t * 0.006) * 0.6
       : Math.sin(t * 0.0025) * 0.5 + Math.sin(t * 0.0071) * 0.35 + 0.2;
@@ -1861,6 +1924,32 @@ export class OpeningV3 {
     }
     return this.out;
   }
+}
+
+/**
+ * Siluet testi (yalnız önizleme): bank gri, Pınar tek renk koyu; "oturuyor" okunuyor mu diye bakılır.
+ * Dönen: RGBA, V3_BENCH.w × (V3_FIG.feet + 4).
+ */
+export function v3Silhouette(): { w: number; h: number; data: Uint8ClampedArray } {
+  const w = V3_BENCH.w,
+    h = V3_FIG.feet + 4,
+    data = new Uint8ClampedArray(w * h * 4).fill(255);
+  const put = (s: Buf, ox: number, oy: number, r: number, g: number, bl: number) => {
+    for (let y = 0; y < s.h; y++)
+      for (let x = 0; x < s.w; x++) {
+        const X = x + ox,
+          Y = y + oy;
+        if (!(s.d[y * s.w + x] >>> 24) || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        const o = (Y * w + X) * 4;
+        data[o] = r;
+        data[o + 1] = g;
+        data[o + 2] = bl;
+      }
+  };
+  for (let i = 0; i < w * h; i++) data.set([0xe9, 0xe4, 0xd6, 255], i * 4);
+  put(benchSprite(false), 0, V3_FIG.feet - 76, 0xb9, 0xb2, 0xa2);
+  put(pinarSprite(false, 0), (w >> 1) - V3_FIG.ox, 0, 0x15, 0x17, 0x1c);
+  return { w, h, data };
 }
 
 /** Zaman çizelgesi (ms). Kart okutma: 0–1500; karanlık: `V3_T.dark`'tan itibaren; `V3_T.end`'de sahne durulur. */
