@@ -1,0 +1,36 @@
+// Park sahnesi önce/sonra (kart FO1): eski kareler docs/ux/playtests/2026-12-02-opening-park, yeniler bu klasörde.
+// Önce: node game/tools/opening-v3-preview.mjs. Çalıştır: node docs/art/2026-12-03-opening-v3/before-after.mjs
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OLD = join(HERE, '../../ux/playtests/2026-12-02-opening-park');
+const b64 = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
+const cell = (p, label, h) =>
+  `<figure><img src="${b64(p)}" style="height:${h}px"><figcaption>${label}</figcaption></figure>`;
+const browser = await chromium.launch({ args: ['--mute-audio'] });
+const page = await browser.newPage({ viewport: { width: 2200, height: 900 }, deviceScaleFactor: 1 });
+await page.setContent(`<style>
+body{margin:0;background:#1a1c24;color:#d5d7ea;font:600 15px -apple-system,sans-serif;padding:22px;width:max-content}
+.row{display:flex;gap:18px;align-items:flex-start;margin-bottom:22px} figure{margin:0} img{image-rendering:pixelated;display:block;border-radius:4px} figcaption{margin-top:8px}
+</style>
+<div class="row">
+${cell(join(OLD, 'phone-2-vitrin.png'), 'önce · telefon · güneşli', 760)}
+${cell(join(HERE, 'park-phone-sun.png'), 'sonra · telefon · güneşli (201×437, ×3)', 760)}
+${cell(join(OLD, 'phone-5-mask.png'), 'önce · karanlık', 760)}
+${cell(join(HERE, 'park-phone-storm.png'), 'sonra · fırtına', 760)}
+${cell(join(HERE, 'park-phone-flash.png'), 'sonra · şimşek anı', 760)}
+</div>
+<div class="row">
+${cell(join(OLD, 'pc-2-vitrin.png'), 'önce · PC 1280×800', 420)}
+${cell(join(HERE, 'park-pc-sun.png'), 'sonra · PC (427×267, ×3)', 420)}
+${cell(join(HERE, 'park-pc-flash.png'), 'sonra · PC şimşek anı', 420)}
+</div>`);
+await page.waitForTimeout(300);
+const box = await page.evaluate(() => [document.body.scrollWidth + 44, document.body.scrollHeight + 22]);
+await page.setViewportSize({ width: box[0], height: box[1] });
+await page.screenshot({ path: join(HERE, 'park-before-after.jpg'), type: 'jpeg', quality: 88 });
+await browser.close();
+console.log('önce/sonra →', join(HERE, 'park-before-after.jpg'));
