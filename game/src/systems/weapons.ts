@@ -1,5 +1,6 @@
 import { WD, type ModFx } from '../data';
 import { mergedFx } from './kits';
+import { NOTIFY } from './notify';
 import { Audio } from './audio';
 import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
@@ -69,8 +70,35 @@ const RINGS = new WeakMap<
 >();
 const CLONES = new WeakMap<
   GameScene,
-  { x: number; y: number; t: number; hit: number; img: Phaser.GameObjects.Image }[]
+  {
+    x: number;
+    y: number;
+    /** doğuş açısı (Yakın Takip: oyuncuya göre bu noktayı izler) */
+    ox: number;
+    oy: number;
+    t: number;
+    /** toplam süre; Paravan: ilk `lure` sn boss'u çeker */
+    T: number;
+    lure: number;
+    hit: number;
+    img: Phaser.GameObjects.Image;
+  }[]
 >();
+/** Faz D Kopyalar m3 Paravan: boss için en yakın yem kopya (doğuştan `lure` sn), yoksa null */
+export function kopyaLure(s: GameScene, e: Enemy): { x: number; y: number } | null {
+  if (!e.boss) return null;
+  let best: { x: number; y: number } | null = null,
+    bd = Infinity;
+  for (const c of CLONES.get(s) ?? []) {
+    if (!(c.lure > 0) || c.T - c.t > c.lure) continue;
+    const d = (c.x - e.x) ** 2 + (c.y - e.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = c;
+    }
+  }
+  return best;
+}
 export const WEAPONS: Record<string, WeaponFn> = {
   // Ice Latte: en yakın n düşmana kavisli bardak; inişte sıçrama hasarı
   latte(s, id, i) {
@@ -532,25 +560,34 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // Sessize Al (yalnızca Neyse Hale): etrafına mor sessize alma dalgası — hasar, yavaşlatma; bildirimlere ×2
   sessiz(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
-    const R = num(W.r, i) * p.areaMul;
+    // Faz D m1 Ruhen Yokum (aura): sık ve zayıf, dar halka (sayılar cdMul/dmgMul/rMul) · m2 bildirimleri dondurur ·
+    // m3 değdiği düşman mermisini siler (boss dahil)
+    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
+      dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
     let any = false;
     s.query(p.x, p.y - 8, R, (e) => {
       any = true;
-      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, id, true);
+      s.hit(e, dmg, e.x - p.x, e.y - p.y, id, true);
       if (!e.boss) e.slow = Math.max(e.slow, 1.4);
+      if (M?.notifyStun && !e.boss && NOTIFY.has(e.type)) e.stun = Math.max(e.stun || 0, M.notifyStun);
     });
-    s.addFx({ k: 'ring', x: p.x, y: p.y - 6, R, T: 0.45, c: 0xb48cff });
-    if (any) Audio.sfx('zap');
-    s.attackAnim();
-    s.wt[id] = num(W.cd, i) * p.cdMul;
+    if (M?.clearBul)
+      for (const b of s.ebul)
+        if (!b.dead && (b.x - p.x) ** 2 + (b.y - (p.y - 8)) ** 2 <= R * R) b.dead = true;
+    s.addFx({ k: 'ring', x: p.x, y: p.y - 6, R, T: M?.aura ? 0.2 : 0.45, c: 0xb48cff });
+    if (any && !M?.aura) Audio.sfx('zap');
+    if (!M?.aura) s.attackAnim();
+    s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 
   // Gruba Yaz (yalnızca Kurumsal Hüseyin): mesaj düşmandan düşmana iletilir, her iletilişte hasar %15 büyür
   grup(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     let cur: Enemy | null = s.nearest(p.x, p.y, 1, 140)[0] ?? null;
     if (!cur) {
@@ -559,13 +596,20 @@ export const WEAPONS: Record<string, WeaponFn> = {
     }
     const pts: [number, number][] = [[p.x, p.y - 12]],
       seen = new Set<Enemy>(),
-      hops = num(W.j, i) + (s.perks.etiketle ?? 0);
-    let dmg = num(W.dmg, i);
+      hops = num(W.j, i) + (s.perks.etiketle ?? 0) + (M?.jAdd ?? 0);
+    let dmg = num(W.dmg, i) * (M?.dmgMul ?? 1),
+      last: Enemy | null = null;
     for (let j = 0; j < hops && cur; j++) {
       seen.add(cur);
       pts.push([cur.x, cur.y - 8]);
       s.hit(cur, dmg, 0, 0, id);
-      dmg *= 1.15;
+      last = cur;
+      // Faz D m3 Bilginize Sunulur: iletilen ve yanındakiler yavaşlar
+      if (M?.ccSlow) {
+        const c0 = cur;
+        s.query(c0.x, c0.y, M.ccR ?? 26, (e) => slowBy(e, M.ccSlow!, M.ccT ?? 2));
+      }
+      dmg *= M?.grow ?? 1.15; // m1 Geniş Katılımlı: büyüme yok
       let nb: Enemy | null = null,
         bd = 80 * 80;
       for (const o of s.en) {
@@ -578,6 +622,13 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       cur = nb;
     }
+    // Faz D m2 Son Okuyan Sorumlu: zincirin son halkası patlar
+    if (M?.lastBoom && last) {
+      const L0 = last,
+        R = M.lastBoom * p.areaMul;
+      s.query(L0.x, L0.y - 4, R, (e) => s.hit(e, dmg * (M.lastMul ?? 1), e.x - L0.x, e.y - L0.y, id, true));
+      s.addFx({ k: 'ring', x: L0.x, y: L0.y - 4, R, T: 0.3, c: 0x8fb8ff });
+    }
     s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.3, pts });
     Audio.sfx('zap');
     s.attackAnim();
@@ -588,7 +639,8 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // (İlk sürüm baktığı yöne esiyordu; kaçarken rüzgâr hep boşa gidiyordu.)
   lodos(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     const L = num(W.len, i) * p.areaMul,
       Wd = num(W.w, i) * p.areaMul,
@@ -601,17 +653,46 @@ export const WEAPONS: Record<string, WeaponFn> = {
       ux = (t.x - p.x) / D,
       uy = (t.y - p.y) / D;
     let any = false;
-    for (const e of s.en) {
-      if (e.dead) continue;
-      const dx = e.x - p.x,
-        dy = e.y - p.y,
+    const inWind = (x: number, y: number, r: number) => {
+      const dx = x - p.x,
+        dy = y - p.y,
         along = dx * ux + dy * uy,
         side = Math.abs(-dx * uy + dy * ux);
-      if (along > -4 && along < L && side < Wd / 2 + e.r) {
-        any = true;
-        s.hit(e, num(W.dmg, i), ux * 3, uy * 3, id);
-      }
+      return along > -4 && along < L && side < Wd / 2 + r;
+    };
+    const hitList: Enemy[] = [];
+    for (const e of s.en) {
+      if (e.dead || !inWind(e.x, e.y, e.r)) continue;
+      any = true;
+      s.hit(e, num(W.dmg, i), ux * 3, uy * 3, id);
+      hitList.push(e);
     }
+    // Faz D m1 Domino Etkisi: savrulan, rüzgârın önündeki (wallR px) başka düşmana çarpar: ikisi de hasar alır
+    if (M?.wall)
+      for (const e of hitList) {
+        if (e.dead) continue;
+        const fx = e.x + ux * (M.wallR ?? 16),
+          fy = e.y + uy * (M.wallR ?? 16);
+        let o: Enemy | null = null;
+        s.query(fx, fy, M.wallR ?? 16, (q) => {
+          if (!o && q !== e && !hitList.includes(q)) o = q;
+        });
+        if (o) {
+          const d = num(W.dmg, i) * M.wall;
+          s.hit(o, d, ux * 3, uy * 3, id, true);
+          s.hit(e, d, 0, 0, id, true);
+        }
+      }
+    // m2 Rüzgâr Koridoru: kısa süre oyuncuya hız · m3 Göndericiye İade: rüzgârdaki düşman mermisi geri savrulur
+    if (M?.tail) s.tailWind(M.tail, M.tailT ?? 2);
+    if (M?.reflect)
+      for (const b of s.ebul)
+        if (!b.dead && inWind(b.x, b.y, 4)) {
+          b.home = false;
+          const sp = Math.hypot(b.vx, b.vy) || 120;
+          b.vx = ux * sp * 1.2;
+          b.vy = uy * sp * 1.2;
+        }
     s.addFx({
       k: 'arc',
       x: p.x + ux * L * 0.45,
@@ -629,10 +710,16 @@ export const WEAPONS: Record<string, WeaponFn> = {
   kopya(s, id, i, dt) {
     const W = WD[id],
       p = s.p,
+      M = modFx(s, id),
       st = (CLONES.get(s) ?? CLONES.set(s, []).get(s))!;
     for (const c of st) {
       c.t -= dt;
       c.hit -= dt;
+      // Faz D m1 Yakın Takip: kopya yerinde durmaz, oyuncuyu kendi açısıyla izler
+      if (M?.follow) {
+        c.x += (p.x + c.ox - c.x) * Math.min(1, dt * 6);
+        c.y += (p.y + c.oy - c.y) * Math.min(1, dt * 6);
+      }
       if (c.hit <= 0) {
         c.hit = 0.45;
         s.query(c.x, c.y - 8, num(W.r, i) * p.areaMul, (e) =>
@@ -641,19 +728,31 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       c.img.setPosition(Math.round(c.x), Math.round(c.y)).setAlpha(Math.min(0.65, c.t * 2));
     }
-    for (const c of st.filter((c) => c.t <= 0)) c.img.destroy();
+    for (const c of st.filter((c) => c.t <= 0)) {
+      // Faz D m2 Okuyunca İmha Et: süresi dolan kopya patlar
+      if (M?.burnMul) {
+        const R = num(W.r, i) * p.areaMul * (M.burnR ?? 1.6);
+        s.query(c.x, c.y - 8, R, (e) => s.hit(e, num(W.dmg, i) * M.burnMul!, e.x - c.x, e.y - c.y, id, true));
+        s.addFx({ k: 'ring', x: c.x, y: c.y - 8, R, T: 0.3, c: 0x9fb8ff });
+      }
+      c.img.destroy();
+    }
     CLONES.set(
       s,
       st.filter((c) => c.t > 0),
     );
     if (s.wt[id] > 0) return;
-    const n = num(W.n, i) + (s.perks.ekip ?? 0);
+    // Faz D m4 Çift Ajan: iki kat kopya, yarı süre · m3 Paravan: boss `lure` sn kopyayı hedefler
+    const n = Math.max(1, Math.round((num(W.n, i) + (s.perks.ekip ?? 0)) * (M?.nMul ?? 1))),
+      life = 4 * (M?.lifeMul ?? 1);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + s.rng.next(),
-        x = p.x + Math.cos(a) * 34,
-        y = p.y + Math.sin(a) * 26,
+        ox = Math.cos(a) * 34,
+        oy = Math.sin(a) * 26,
+        x = p.x + ox,
+        y = p.y + oy,
         img = s.add.image(x, y, 'sp', 'mehmet_idle_0').setAlpha(0.6).setTint(0x9fb8ff).setDepth(y);
-      CLONES.get(s)!.push({ x, y, t: 4, hit: 0, img });
+      CLONES.get(s)!.push({ x, y, ox, oy, t: life, T: life, lure: M?.lure ?? 0, hit: 0, img });
     }
     Audio.sfx('swing');
     s.attackAnim();
@@ -663,22 +762,47 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // Avuç İçi (yalnızca Sensei Timur): en yakın hedefe (boss önce) tek, sert darbe; çevresine sıçrar, sersemletir
   avuc(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.ustalik ?? 0), 130);
     if (!ts.length) {
       s.wt[id] = 0.2;
       return;
     }
+    const dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
     for (const t of ts) {
       const R = num(W.r, i) * p.areaMul,
         x = t.x,
         y = t.y - 8;
-      s.hit(t, num(W.dmg, i), t.x - p.x, t.y - p.y, id);
-      s.query(x, y, R, (e) => {
-        if (e !== t) s.hit(e, num(W.dmg, i) * 0.4, e.x - x, e.y - y, id, true);
-        if (!e.boss) e.stun = Math.max(e.stun, 0.3);
-      });
+      if (M?.triple) {
+        // Faz D m1 Üç Kere Anlatırım: aynı hedefe n hızlı darbe, sıçrama yok
+        for (let k = 0; k < M.triple && !t.dead; k++)
+          s.hit(t, dmg * (M.tripleMul ?? 0.45), t.x - p.x, t.y - p.y, id, k > 0);
+      } else if (M?.shove) {
+        // m2 Bir Adım Geri: sıçrama yok; hedef geri itilir ve sersemler (boss itilmez)
+        s.hit(t, dmg, t.x - p.x, t.y - p.y, id);
+        if (!t.boss && !t.line && !t.seg) {
+          const L = Math.hypot(t.x - p.x, t.y - p.y) || 1;
+          t.kbx += ((t.x - p.x) / L) * M.shove;
+          t.kby += ((t.y - p.y) / L) * M.shove;
+          t.stun = Math.max(t.stun, M.stunT ?? 0.8);
+        }
+      } else {
+        s.hit(t, dmg, t.x - p.x, t.y - p.y, id);
+        s.query(x, y, R, (e) => {
+          if (e !== t) s.hit(e, dmg * 0.4, e.x - x, e.y - y, id, true);
+          if (!e.boss) e.stun = Math.max(e.stun, 0.3);
+        });
+      }
+      // m3 Duran Kazanır: dururken her darbe çevreye şok halkası
+      if (M?.stand && !p.moving) {
+        const R2 = R * M.stand;
+        s.query(x, y, R2, (e) => {
+          if (e !== t) s.hit(e, dmg * (M.standMul ?? 0.5), e.x - x, e.y - y, id, true);
+        });
+        s.addFx({ k: 'ring', x, y, R: R2, T: 0.3, c: 0xffd84d });
+      }
       s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe8d8a8 });
     }
     Audio.sfx('hit');
@@ -689,29 +813,39 @@ export const WEAPONS: Record<string, WeaponFn> = {
   // Gül (yalnızca Don Juan Nuri): en yakınlara dönerek uçan gül; isabet edeni büyüler (perkHit: 0,8 sn sersem)
   gul(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     const ts = s.nearest(p.x, p.y, num(W.n, i) + (s.perks.capkin ?? 0), 150);
     if (!ts.length) {
       s.wt[id] = 0.2;
       return;
     }
+    // Faz D m2 Herkese Birer Gül: her hedefe `fan` gül yelpaze (açı `fanArc` rad) · m1 büyülenen taraf değiştirir ·
+    // m3 isabette `pull` px içindekiler isabet noktasına çekilir
+    const fan = Math.max(1, M?.fan ?? 1),
+      arc = M?.fanArc ?? 0;
     for (const t of ts) {
-      const a = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x);
-      addShot(s, {
-        k: 'gul',
-        w: id,
-        x: p.x,
-        y: p.y - 12,
-        vx: Math.cos(a) * 160,
-        vy: Math.sin(a) * 160,
-        life: 1,
-        dmg: num(W.dmg, i),
-        pierce: num(W.pierce, i),
-        hit: new Set(),
-        rot: a,
-        spin: true,
-      });
+      const a0 = Math.atan2(t.y - 8 - (p.y - 12), t.x - p.x);
+      for (let k = 0; k < fan; k++) {
+        const a = a0 + (fan > 1 ? (k / (fan - 1) - 0.5) * arc : 0);
+        addShot(s, {
+          k: 'gul',
+          w: id,
+          x: p.x,
+          y: p.y - 12,
+          vx: Math.cos(a) * 160,
+          vy: Math.sin(a) * 160,
+          life: 1,
+          dmg: num(W.dmg, i) * (M?.dmgMul ?? 1),
+          pierce: num(W.pierce, i),
+          hit: new Set(),
+          rot: a,
+          spin: true,
+          conv: M?.conv,
+          pull: M?.pull,
+        });
+      }
     }
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;

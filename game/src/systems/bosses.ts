@@ -613,6 +613,8 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t > b.life) b.dead = true;
     if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < 7) {
       b.dead = true;
+      // Faz D stat basamağı (Ajan Mehmet): boss mermisinden kaçınma ihtimali; kit yoksa RNG çağrılmaz
+      if (s.kitDodge > 0 && s.rng.next() < s.kitDodge) continue;
       s.damagePlayer(
         b.dmg,
         b.k === 'weekend' ? 'gm' : b.k === 'prompt' ? 'bedo' : b.k === 'tray' ? 'kuyruk' : 'can',
