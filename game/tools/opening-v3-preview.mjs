@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Açılış v3 önizleme kareleri (kart FO1): park (güneşli / fırtına), rüzgâr döngüsü, kart okutma, karanlık + şimşek.
+// Açılış v3 önizleme kareleri (kart FO1; FO5: kart okutma yok): park (güneşli / fırtına), rüzgâr döngüsü, fırtına sekansı.
 // Sahne saf veri (game/src/art/opening-v3.ts), burada PNG/GIF'e yazılır; tarayıcı ve ses yok.
 // Kullanım: node game/tools/opening-v3-preview.mjs [klasör] [yalnız: stills|gifs]   (Node ≥ 23.6: .ts doğrudan)
 import { deflateSync } from 'node:zlib';
@@ -223,14 +223,8 @@ const strip = (name, [W, H], states, k, cr) => {
   });
   png(path.join(out, name), o, tw, fh);
 };
-const STORM = { storm: 1, rain: 1, led: 'ok', gate: 1 };
+const STORM = { storm: 1, rain: 1, on: true, gate: 1 };
 const faceCrop = (L) => [L.cx - 24, L.feetY - 128, 48, 48];
-const readerCrop = (L) => [
-  Math.max(0, L.reader.x - 64),
-  L.reader.y - 22,
-  Math.min(L.W - Math.max(0, L.reader.x - 64), 112),
-  112,
-];
 
 if (main && only !== 'gifs') {
   still('park-phone-sun.png', PHONE, { t: 900 });
@@ -253,18 +247,11 @@ if (main && only !== 'gifs') {
       big = scale(sil.data, sil.w, sil.h, 5);
     png(path.join(out, 'pinar-seated-silhouette-x5.png'), big.d, big.w, big.h);
   }
-  // kare dizileri (yan yana): kart okutma yakın plan ×4, karanlık geçiş ×2
-  strip(
-    'card-swipe-strip.png',
-    PHONE,
-    [-200, 200, 480, 700, 900, 1060, 1300].map((ms) => ({ t: 2000 + ms, ...openingTimeline(ms) })),
-    4,
-    readerCrop,
-  );
+  // kare dizileri (yan yana): fırtına sekansı ×2
   strip(
     'storm-strip-phone.png',
     PHONE,
-    [1200, 1700, 2100, V3_T.bolt1 + 30, V3_T.bolt1 + 110, V3_T.bolt1 + 180, 3200, V3_T.bolt2 + 30, 4500].map(
+    [200, V3_T.strike + 30, V3_T.strike + 150, V3_T.power + 150, V3_T.clock + 40, V3_T.clock + 500].map(
       (ms) => ({ t: 2000 + ms, ...openingTimeline(ms) }),
     ),
     2,
@@ -272,7 +259,10 @@ if (main && only !== 'gifs') {
   strip(
     'storm-strip-pc.png',
     PC,
-    [1700, V3_T.bolt1 + 30, V3_T.bolt2 + 30, 4500].map((ms) => ({ t: 2000 + ms, ...openingTimeline(ms) })),
+    [V3_T.strike + 30, V3_T.power + 150, V3_T.clock + 500].map((ms) => ({
+      t: 2000 + ms,
+      ...openingTimeline(ms),
+    })),
     2,
   );
 }
@@ -294,14 +284,13 @@ if (main && only !== 'stills') {
     1,
     8,
   );
-  // kart okutma (yakın plan ×4) ve tam akış: okutma → karanlık → şimşek → yağmur
+  // tam akış: fırtına → yıldırım makineye → makine çalışır + büyük 09:00 (koşu birleşik kareyle: opening-v3-storm-react.mjs)
   const tl = (from, to) =>
     Array.from({ length: Math.ceil((to - from) / dt) }, (_, i) => ({
       t: 2000 + from + i * dt,
       ...openingTimeline(from + i * dt),
     }));
-  anim('card-swipe.gif', PHONE, tl(-400, V3_T.dark + 100), 4, 8, readerCrop);
-  anim('storm-transition-phone.gif', PHONE, tl(-300, V3_T.end), 2, 8);
-  anim('storm-transition-pc.gif', PC, tl(-300, V3_T.end), 1, 8);
+  anim('storm-transition-phone.gif', PHONE, tl(0, V3_T.run), 2, 8);
+  anim('storm-transition-pc.gif', PC, tl(0, V3_T.run), 1, 8);
 }
 if (main) console.log('açılış v3 önizleme →', out);

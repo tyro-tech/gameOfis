@@ -1,18 +1,17 @@
 #!/usr/bin/env node
-// Açılış testi v3 (kart FO2, Cenk 2026-12-03): #boot (boyalı kapak) → park → tek dokunuşla kart okutma → karanlık +
-// şimşek → kendiliğinden Personel Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
+// Açılış testi v3 (kart FO2 → FO5 rev 2, Cenk 2026-12-03): #boot (boyalı kapak) → park fırtınada açılır (kart okutma
+// yok) → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
+// Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // Koşul + üst sınır; sabit süre bütçesi yok. Süre eşikleri yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
 // makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Kasıtlı gerileme kanıtı:
 // OFIS_INJECT=delay:<ms> | spin:<ms> | cpu:<N> node game/tests/opening.mjs → KIRMIZI beklenir.
-// Kabul: simüle dokunuşlarla ilk açılış → oyun ≤ 30 sn, tekrar açılış → oyun ≤ 8 sn (huni `of_funnel`).
-// - ilk açılışta #boot en az 5 sn kalır (oyun daha hızlı yüklense de), sonra dokunuşsuz parka geçer (kart FO4,
-//   Cenk 2026-12-03: "5 saniye sürsün minimum", "sonra otomatik devam etsin"); tekrar açılışta #boot yükleme bitince
-//   "Devam için dokun" ile bekler (kendiliğinden geçmez); dokununca park, #boot kalkar, o dokunuş kartı okutmaz
-// - parkta tek dokunuş okutur; sonra girdi yok sayılır (çift tetik yok: deneme 1, mod değişmez); LED onaya geçer
-// - okutmadan sonra dokunuşsuz Personel Dosyası'na geçer, çizelgenin sonundan (6,4 sn: fırtına + Pınar kalkıp koşar) önce değil
+// Kabul: ilk açılış → oyun ≤ 30 sn, tekrar açılış → oyun ≤ 8 sn (huni `of_funnel`).
+// - ilk açılışta #boot en az 5 sn kalır, sonra dokunuşsuz parka geçer (FO4); tekrar açılışta #boot "Devam için dokun"
+// - park dokunuşsuz oynar: makine yıldırımla çalışır, koşan Pınar ara kareli büyür (figür pikseli başına tam sayı
+//   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (3,15 sn) kendiliğinden Personel Dosyası
 // - test kipinde açılış sesi hiç kurulmaz
-// - tekrar açılış kısa: kart kendisi okunmaz, Enter okutur, ~2 sn'de geçer
-// - hareketsiz park ipucu gösterir ama kendisi okunmaz
+// - tekrar açılış kısa (~2,85 sn); ilk 0,5 sn'de dokunuş atlamaz, "Geç ›" henüz yok
+// - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar: tek tetik (sonraki girdiler yok sayılır), huni `skip`
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -164,9 +163,25 @@ try {
     await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: 20000 });
     return pg.evaluate(() => window.__titleAt);
   };
-  const END = 6400; // art/opening-v3.ts V3_T.end (FO3: Pınar kalkar ve kameraya koşar)
+  const END = 3150; // art/opening-v3.ts V3_T.end (FO5 rev 2: ilk yıldırım makineye, büyük 09:00, Pınar kameraya koşar)
+  const SHORT_END = 2850; // systems/opening-flow.ts parkEndMs(true): yıldırımdan 0,5 sn önce başlar
+  /** koşan Pınar'ın ekrandaki boyları (probe().m), sahne bitene kadar kare kare toplanır */
+  const watchRun = () =>
+    pg.evaluate(() => {
+      window.__runM = [];
+      window.__machineOn = false;
+      const w = () => {
+        const g = window.__ofis;
+        if (!g.scene.isActive('Cover')) return;
+        const p = g.scene.getScene('Cover').probe();
+        if (p.m && !window.__runM.includes(p.m)) window.__runM.push(p.m);
+        if (p.on) window.__machineOn = true;
+        requestAnimationFrame(w);
+      };
+      requestAnimationFrame(w);
+    });
 
-  // --- 1) ilk açılış: #boot → park → tek dokunuş → (girdi yok sayılır) → kendiliğinden Title → mesai ---
+  // --- 1) ilk açılış: #boot → park (fırtına) → dokunuşsuz sekans → kendiliğinden Title → mesai ---
   load.reset();
   await clean();
   ok(
@@ -184,54 +199,46 @@ try {
       `ilk açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_FIRST}, ≤ ${lim})`,
     );
   }
-  await waitState('wait');
+  await waitState('play');
+  await watchTitle();
+  await watchRun();
   ok(await pg.evaluate(() => !document.getElementById('boot')), '#boot kapakla birlikte kalkar');
-  await pg.waitForTimeout(450); // dokunuş kalkanı (400 ms)
   let P = await probe();
   ok(P.short === false, 'ilk açılış tam sekans');
-  ok(P.st === 'wait' && P.tl === -1, 'park kendiliğinden açıldı, kart kendisi okunmadı');
   ok(P.audio === false, 'test kipinde açılış sesi kurulmadı');
   ok(
     Number.isInteger(P.fit.k) && P.fit.w * P.fit.k >= 804 && P.fit.h * P.fit.k >= 1748,
     `park ekranı kaplar, tam sayı ölçek (k ${P.fit.k}, ${P.fit.w}×${P.fit.h})`,
   );
-  await watchTitle();
-  await pg.mouse.click(201, 600);
-  await waitState('scan', 5000);
-  // okutmadan sonra: iki dokunuş + Enter yok sayılır
-  await pg.mouse.click(60, 200);
-  await pg.mouse.click(300, 700);
-  await pg.keyboard.press('Enter');
-  await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().tl >= 1300, null, {
-    timeout: 10000,
-    polling: 50,
-  });
-  P = await probe();
-  ok(P.led === 'ok', `kart okundu: LED onayda (${P.led}, ${Math.round(P.tl)} ms)`);
-  ok(P.ignored >= 3, `okutmadan sonra girdi yok sayıldı (${P.ignored})`);
   let F = await funnel();
-  ok(F.run.mode === 'tap' && F.run.tries === 1, `okutma: dokunuş, 1 deneme (${F.run.mode}, ${F.run.tries})`);
+  {
+    const at = await titleAt();
+    F = await funnel();
+    const k = load.sample().scale('sekans → seçim');
+    const lim = scaled(END + 1500, END + 420, k);
+    ok(
+      at - F.run.cover >= END && at - F.run.cover <= lim,
+      `park → Personel Dosyası dokunuşsuz ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim})`,
+    );
+    const run = await pg.evaluate(() => ({ m: window.__runM, on: window.__machineOn }));
+    ok(run.on, 'yıldırım makineyi çalıştırdı (probe.on)');
+    ok(
+      run.m.length >= 5 && run.m.every((m) => Number.isInteger(m) && m >= P.fit.k && m <= 3 * P.fit.k),
+      `koşu ara kareli: ${run.m.length} boy, figür pikseli başına cihaz pikseli [${run.m.join(', ')}] (tam sayı, ${P.fit.k}..${3 * P.fit.k})`,
+    );
+  }
+  ok(!F.run.skip, 'dokunuşsuz: atlama yok');
   ok(
     await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenOpening === true),
     '"gördüm" bayrağı kayıtta',
   );
-  {
-    const at = await titleAt();
-    F = await funnel();
-    const k = load.sample().scale('fırtına → seçim');
-    const lim = scaled(END + 1500, END + 420, k);
-    ok(
-      at - F.run.scan >= END && at - F.run.scan <= lim,
-      `okutma → Personel Dosyası dokunuşsuz ${Math.round(at - F.run.scan)} ms (≥ ${END}, ≤ ${lim})`,
-    );
-  }
   await toGame();
   F = await funnel();
-  ok(F.run.title > F.run.scan, 'huni: kapak → dokunuş → okutma → Personel Dosyası');
+  ok(F.run.title > F.run.cover, 'huni: kapak → Personel Dosyası → oyun');
   {
     const k = load.sample().scale('ilk açılış');
-    // sabit pay: #boot (ilk açılış en az 5 sn) + testin bilinçli beklemesi (450 ms) + fırtına + koşu çizelgesi (6,4 sn)
-    const lim = scaled(30000, 12300, k);
+    // sabit pay: #boot (ilk açılış en az 5 sn) + sekans (3,15 sn) + perde
+    const lim = scaled(30000, 9500, k);
     ok(
       F.run.game != null && F.run.game <= lim,
       `ilk açılış → oyun ${F.run.game} ms (≤ ${lim} ms; 30 sn × yük payı)`,
@@ -239,35 +246,58 @@ try {
   }
   console.log('     huni', JSON.stringify(F.run));
 
-  // --- 2) tekrar açılış: kısa; kart kendisi okunmaz, Enter okutur, kısa çizelgeden sonra kendiliğinden geçer ---
+  // --- 2) tekrar açılış: kısa; ilk 0,5 sn'de Enter atlamaz; kısa sekanstan sonra kendiliğinden geçer ---
   load.reset();
   await pg.goto(URL);
-  await bootTap();
-  await waitState('wait');
-  ok((await probe()).short === true, 'tekrar açılış kısa');
-  await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().ms > 1500, null, {
-    polling: 100,
+  // erken basış: sayfa içinde kare kare beklenir, park açılır açılmaz Enter (Playwright gidiş-dönüşü yok)
+  await pg.evaluate(() => {
+    window.__early = null;
+    const w = () => {
+      const g = window.__ofis;
+      if (!g?.scene.isActive('Cover')) return requestAnimationFrame(w);
+      const c = g.scene.getScene('Cover'),
+        ms0 = c.probe().ms;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13 }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13 }));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => (window.__early = { ms0, ms1: c.probe().ms, p: c.probe() })),
+      );
+    };
+    requestAnimationFrame(w);
   });
-  ok((await probe()).st === 'wait', 'kısa açılışta kart kendiliğinden okunmadı (1,5 sn)');
+  await bootTap();
+  await waitState('play');
+  ok((await probe()).short === true, 'tekrar açılış kısa');
   await watchTitle();
-  await pg.keyboard.press('Enter');
+  {
+    await pg.waitForFunction(() => window.__early != null, null, { timeout: 10000, polling: 20 });
+    const r = await pg.evaluate(() => window.__early);
+    if (r.ms1 < 500)
+      ok(
+        r.p.st === 'play' && r.p.ignored >= 1 && r.p.skips === 0 && !r.p.hint,
+        `ilk 0,5 sn'de Enter atlamadı, "Geç ›" henüz yok (${Math.round(r.ms0)} ms'de basıldı, yok sayılan ${r.p.ignored})`,
+      );
+    else
+      console.log(
+        `     (erken basış denetimi atlandı: kare ${Math.round(r.ms1)} ms'de işlendi, makine yavaş)`,
+      );
+  }
   {
     const at = await titleAt();
     F = await funnel();
-    ok(F.run.mode === 'key', `kısa açılışta Enter okuttu (${F.run.mode})`);
     const k = load.sample().scale('kısa kapak');
-    // kısa çizelge ~1,95 sn + 260 ms karartma
-    const lim = scaled(3500, 2200, k);
+    // kısa sekans ~2,85 sn + 260 ms karartma
+    const lim = scaled(SHORT_END + 1500, SHORT_END + 300, k);
     ok(
-      at - F.run.scan <= lim && at - F.run.scan < END,
-      `kısa açılış: okutma → Personel Dosyası ${Math.round(at - F.run.scan)} ms (≤ ${lim} ms)`,
+      at - F.run.cover >= SHORT_END && at - F.run.cover <= lim,
+      `kısa açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${SHORT_END}, ≤ ${lim} ms)`,
     );
   }
   await toGame();
   F = await funnel();
   {
     const k = load.sample().scale('tekrar açılış');
-    // sabit pay: #boot (~1,25 sn) + testin 1,5 sn kendiliğinden okunmama beklemesi + kısa çizelge
+    // sabit pay: #boot (~1,25 sn) + kısa sekans
     const lim = scaled(8000, 4800, k);
     ok(
       F.run.game != null && F.run.game <= lim,
@@ -276,19 +306,46 @@ try {
   }
   ok(F.opens === 2, `açılış sayısı ${F.opens}`);
 
-  // --- 3) hareketsizlik: 4 sn ipucu; kart kendisi okunmaz; dokunuş okutur ve geçer ---
+  // --- 3) atlama: ilk açılışta sekans oynarken "Geç ›" belirir; ona dokunuş atlar, sonraki dokunuş + Enter yok
+  // sayılır (tek tetik) ---
+  load.reset();
   await clean();
   await bootAuto(); // ilk açılış (kayıt temiz): #boot kendiliğinden geçer
-  await waitState('wait');
-  await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().ms > 5500, null, {
-    polling: 200,
-    timeout: 25000,
+  await waitState('play');
+  await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().ms > 800, null, {
+    polling: 50,
+    timeout: 15000,
   });
-  P = await probe();
-  ok(P.st === 'wait' && P.hinted, `hareketsiz: ipucu var, ${Math.round(P.ms)} ms'de kart kendisi okunmadı`);
+  ok((await probe()).hint === true, '"Geç ›" ipucu atlama açılınca görünür');
+  await watchTitle();
+  const tapAt = await pg.evaluate(() => performance.now());
+  await pg.mouse.click(402 - 30, 874 - 22); // sağ alttaki "Geç ›"
   await pg.mouse.click(201, 600);
-  await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 15000 });
-  ok((await funnel()).run.mode === 'tap', 'hareketsizlikten sonra dokunuş okuttu, seçime geçti');
+  await pg.mouse.click(60, 200);
+  await pg.keyboard.press('Enter');
+  {
+    const at = await titleAt();
+    P = await probe();
+    F = await funnel();
+    const k = load.sample().scale('atlama');
+    const lim = scaled(1500, 420, k);
+    ok(
+      at - tapAt <= lim,
+      `dokunuş sekansı atladı: ${Math.round(at - tapAt)} ms'de Personel Dosyası (≤ ${lim})`,
+    );
+    ok(at - F.run.cover < END, 'atlama sekansın sonunu beklemedi');
+    ok(P.skips === 1 && P.ignored >= 2, `tek tetik: atlama ${P.skips}, yok sayılan ${P.ignored}`);
+    ok(F.run.skip === true, 'huni: atlandı');
+    ok(
+      await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenOpening === true),
+      'atlayınca da "gördüm" bayrağı kayıtta',
+    );
+  }
+  await pg.waitForTimeout(600);
+  ok(
+    await pg.evaluate(() => window.__ofis.scene.isActive('Title') && !window.__ofis.scene.isActive('Cover')),
+    'tek geçiş: Title açık, kapak kapandı',
+  );
 } finally {
   await b.close();
   stop();

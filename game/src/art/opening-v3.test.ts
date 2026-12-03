@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { OpeningV3, V3_MIN_H, V3_MIN_W, V3_T, openingTimeline, pinarAct, v3Layout } from './opening-v3';
+import {
+  OpeningV3,
+  V3_CLOCK_GLYPHS,
+  V3_FX,
+  V3_MIN_H,
+  V3_MIN_W,
+  V3_RUN,
+  V3_STAND,
+  V3_T,
+  openingTimeline,
+  pinarAct,
+  V3_CLOCK,
+  V3_SHAKE,
+  v3ClockAt,
+  v3ClockBig,
+  v3ClockBox,
+  v3Layout,
+  v3Shake,
+  v3StandPlace,
+} from './opening-v3';
+import { DIGIT_GLYPHS } from '../ui/digit-font';
 
 describe('açılış v3 sahnesi', () => {
   it('yerleşim: figür, okuyucu ve başlık penceresi sahnenin içinde (telefon dikey + PC yatay)', () => {
@@ -15,7 +35,11 @@ describe('açılış v3 sahnesi', () => {
       expect(L.feetY).toBeLessThan(L.H);
       expect(L.feetY - 128).toBeGreaterThan(0);
       expect(L.title.y).toBeGreaterThanOrEqual(0);
-      expect(L.cardFrom.y).toBeLessThan(L.H);
+      const c = v3ClockBox(L);
+      expect(c.y).toBeGreaterThanOrEqual(L.title.y + L.title.h);
+      expect(c.y + c.h).toBeLessThan(L.gy);
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.x + c.w).toBeLessThanOrEqual(L.W);
     }
     expect(v3Layout(10, 10)).toMatchObject({ W: V3_MIN_W, H: V3_MIN_H });
   });
@@ -39,24 +63,48 @@ describe('açılış v3 sahnesi', () => {
       sum(sc.render({ t: 500, storm: 1, rain: 1, flash: 1, bolt: { seed: 5, dx: -34, age: 0.1 } })),
     ).toBeGreaterThan(storm);
   });
-  it('zaman çizelgesi: kart → tarama → yeşil onay → karanlık → şimşek → yağmur', () => {
-    expect(openingTimeline(-1)).toEqual({ led: 'idle' });
-    expect(openingTimeline(100)).toMatchObject({ led: 'idle', storm: 0 });
-    expect(openingTimeline(V3_T.reach + 100).led).toBe('scan');
-    const ok = openingTimeline(V3_T.ok + 300);
-    expect(ok.led).toBe('ok');
-    expect(ok.gate).toBe(1);
-    expect(ok.storm).toBe(0);
-    const b = openingTimeline(V3_T.bolt1 + 20);
-    expect(b.storm).toBe(1);
-    expect(b.flash).toBe(1);
-    expect(b.bolt).toBeTruthy();
-    const end = openingTimeline(V3_T.end);
-    expect(end).toMatchObject({ storm: 1, rain: 1, led: 'ok' });
-    expect(end.card).toBeUndefined();
+  it('zaman çizelgesi (FO5 rev 2): fırtına baştan → ilk yıldırım makineye → makine + büyük saat → saat çarpar → koşu', () => {
+    const T = V3_T;
+    // ilk ve tek çakım makineye düşer, erken (Cenk: "yıldırım ilk çakışında düşsün makineye")
+    expect(T.strike).toBeGreaterThanOrEqual(600);
+    expect(T.strike).toBeLessThanOrEqual(900);
+    expect(T.strike).toBeLessThan(T.power);
+    expect(T.power).toBeLessThan(T.run);
+    expect(T.run).toBeLessThan(T.end);
+    expect(T.clock).toBe(T.power + V3_FX.clockInMs);
+    expect(T.clock).toBeLessThan(T.end);
+    expect(T.end).toBeLessThan(3500);
+    // yıldırımdan önce hiç çakım yok
+    for (let ms = 0; ms < T.strike; ms += 20) {
+      expect(openingTimeline(ms).bolt).toBeUndefined();
+      expect(openingTimeline(ms).flash ?? 0).toBe(0);
+    }
+    const s0 = openingTimeline(0);
+    expect(s0).toMatchObject({ storm: 1, rain: 1, on: false, act: 0 });
+    expect(s0.bolt).toBeUndefined();
+    expect(s0.clock).toBeUndefined();
+    expect(openingTimeline(NaN).act).toBe(0);
+    // yıldırım makineye: vuran şimşek + parlama + kıvılcım, makine henüz ölü
+    const hit = openingTimeline(T.strike + 20);
+    expect(hit.bolt?.hit).toBe(true);
+    expect(hit.flash).toBe(1);
+    expect(hit.spark).toBeGreaterThanOrEqual(0);
+    expect(hit.on).toBe(false);
+    // makine çalışır: ışık + kol, gökte saat aynı anda
+    const pw = openingTimeline(T.power);
+    expect(pw).toMatchObject({ on: true, clock: 0 });
+    expect(openingTimeline(T.power - 1).clock).toBeUndefined();
+    expect(openingTimeline(T.power + 300).gate).toBe(1);
+    expect(openingTimeline(T.strike + V3_FX.sparkMs).spark).toBeUndefined();
+    // saat yerine çarpar: kısa beyaz flaş (yıldırım parlaması bitmiş olmalı: iki ayrı çakım)
+    expect(openingTimeline(T.clock - 1).flash ?? 0).toBe(0);
+    expect(openingTimeline(T.clock + 20).flash).toBeGreaterThan(0.5);
+    expect(openingTimeline(T.clock + 200).flash ?? 0).toBe(0);
+    const end = openingTimeline(T.end);
+    expect(end).toMatchObject({ storm: 1, rain: 1, on: true });
     expect(end.bolt).toBeUndefined();
   });
-  it('Pınar oyunculuğu (FO3): her vuruş ayrı poz; sonra kalkar ve kameraya koşar (ölçek 1 → 2 → 3)', () => {
+  it('Pınar oyunculuğu: fırtınaya tepki; yıldırımda makineye döner; makine çalışınca kalkar ve kameraya koşar', () => {
     const t = 500; // göz kırpma / nefes yok
     const at = (ms: number) => pinarAct(ms, t);
     expect(pinarAct(undefined, t).seat).toMatchObject({
@@ -65,30 +113,166 @@ describe('açılış v3 sahnesi', () => {
       hand: 'knee',
       legs: 'cross',
     });
-    expect(at(V3_T.ok + 150).seat).toMatchObject({ latte: 'sip', eyes: 'closed' });
-    expect(at(V3_T.dark + 600).seat).toMatchObject({ eyes: 'up', latte: 'mid', brows: 1 });
-    expect(at(V3_T.bolt1 - 150).seat).toMatchObject({ hand: 'visor', latte: 'chest', eyes: 'squint' });
-    const flinch = at(V3_T.bolt1 + 40);
-    expect(flinch.seat).toMatchObject({ eyes: 'wide', mouth: 'o', hand: 'head', rim: -1 });
-    expect(flinch.jolt).toBe(1);
-    expect(at(V3_T.bolt2 + 260).seat).toMatchObject({ eyes: 'half', brows: 3, mouth: 'tight', hand: 'knee' });
-    expect(at(V3_T.bolt2 + 650).seat).toMatchObject({ eyes: 'closed', mouth: 'sigh' });
-    expect(at(V3_T.stand + 40).seat?.legs).toBe('open');
-    expect(at(V3_T.stand + 150).stand).toBe('bend');
-    const ks = [V3_T.run + 50, V3_T.run + 1100, V3_T.end - 50].map((ms) => at(ms).k);
-    expect(ks).toEqual([1, 2, 3]);
+    expect(at(100).seat).toMatchObject({ eyes: 'up', latte: 'mid', brows: 1 });
+    expect(at(V3_T.strike - 150).seat).toMatchObject({ hand: 'visor', latte: 'chest', eyes: 'squint' });
+    // yıldırım makineye: irkilir, makineye (sağa) bakar, sağdan aydınlanır, sıçrar
+    const zap = at(V3_T.strike + 40);
+    expect(zap.seat).toMatchObject({ eyes: 'wide', look: 1, rim: 1, mouth: 'o', hand: 'head' });
+    expect(zap.jolt).toBe(1);
+    // makine çalıştığı an kalkar
+    expect(at(V3_T.power - 1).seat).toBeTruthy();
+    expect(at(V3_T.power + 40).seat?.legs).toBe('open');
+    expect(at(V3_T.power + 150).stand).toBe('bend');
+    expect(at(V3_T.run + 30).stand).toMatch(/^run/);
     expect(at(V3_T.run + 30).splash).toBeTruthy();
     // bekleme canlı: göz kırpar, nefes alır
     expect(pinarAct(undefined, 3700 * 3 + 50).seat?.eyes).toBe('closed');
     expect(pinarAct(undefined, 2000).seat?.head).toBe(1);
-    // çizelge toplam süresi: koşu dahil < 7 sn
-    expect(V3_T.end).toBeLessThan(7000);
-    expect(openingTimeline(V3_T.run).act).toBe(V3_T.run);
+  });
+  it('koşu ara kareli (FO5): ölçek 1 → 3 sürekli ve azalmaz; ekranda cihaz pikseli adımı, sıçrama yok', () => {
+    const L = v3Layout(201, 437);
+    let z0 = 0,
+      dy0 = -Infinity;
+    for (let ms = V3_T.run; ms <= V3_T.end; ms += 10) {
+      const a = pinarAct(ms, 500, L);
+      expect(a.z).toBeGreaterThanOrEqual(z0);
+      expect(a.dy).toBeGreaterThanOrEqual(dy0);
+      expect(a.front).toBe(ms - V3_T.run >= V3_RUN.behindMs);
+      if (!a.front) expect(a.z).toBe(1); // okuyucunun arkasında 1×, sanat tamponunda
+      z0 = a.z;
+      dy0 = a.dy;
+    }
+    expect(pinarAct(V3_T.run, 500, L).z).toBe(1);
+    expect(pinarAct(V3_T.end, 500, L).z).toBe(V3_RUN.zMax);
+    // cihaz pikseli başına figür pikseli: tam sayı, D..3D; 50 ms'lik karelerde en çok 1 adım; çok sayıda ara boy
+    for (const [D, need] of [
+      [2, 5],
+      [3, 7],
+      [4, 9],
+      [6, 13],
+    ]) {
+      const ms: number[] = [];
+      let prev = 0;
+      for (let m = V3_T.run; m <= V3_T.end; m += 50) {
+        const p = v3StandPlace(pinarAct(m, 500, L), L, D);
+        expect(Number.isInteger(p.m) && Number.isInteger(p.x) && Number.isInteger(p.y)).toBe(true);
+        expect(p.m).toBeGreaterThanOrEqual(D);
+        expect(p.m).toBeLessThanOrEqual(3 * D);
+        if (prev) expect(Math.abs(p.m - prev)).toBeLessThanOrEqual(1);
+        // ayak tabanının ortası sanat ızgarasında: figür büyürken yerinde kalır
+        expect(p.x + V3_STAND.ox * p.m - pinarAct(m, 500, L).sway * p.m).toBe(L.cx * D);
+        prev = p.m;
+        ms.push(p.m);
+      }
+      expect(new Set(ms).size).toBe(need);
+    }
+    expect(v3StandPlace(pinarAct(V3_T.run + 400, 500, L), L, NaN).m).toBeGreaterThanOrEqual(1);
+  });
+  it('ayrı katman: koşu yalnız öndeyken kalkar; birleşik kare tam opak, yağmur Pınarın önünde', () => {
+    const sc = new OpeningV3(201, 437),
+      at = (ms: number) => ({ t: 2000 + ms, ...openingTimeline(ms) });
+    sc.render(at(V3_T.power + 100), true);
+    expect(sc.lifted(4)).toBeNull();
+    sc.render(at(V3_T.run + 50), true);
+    expect(sc.lifted(4)).toBeNull(); // okuyucunun arkasında: sanat tamponunda
+    sc.render(at(V3_T.run + 1200), true);
+    const run = sc.lifted(4)!;
+    expect(run.w).toBe(V3_STAND.w);
+    expect(run.h).toBe(V3_STAND.h);
+    expect(run.m).toBeGreaterThan(4);
+    expect(sc.layer().some((v, i) => i % 4 === 3 && v === 255)).toBe(true);
+    // split olmadan aynı an tek tampona tam sayı ölçekle çizilir (eski yol)
+    sc.render(at(V3_T.run + 1200));
+    expect(sc.lifted(4)).toBeNull();
+    const c = sc.compose(at(V3_T.run + 1200), 2);
+    expect(c.w).toBe(sc.L.W * 2);
+    expect(c.h).toBe(sc.L.H * 2);
+    expect(c.m).toBeGreaterThan(2);
+    for (let i = 3; i < c.d.length; i += 4) if (c.d[i] !== 255) throw new Error('saydam piksel ' + i);
+  });
+  it('gökte 09:00: oyun saatinin fontu (OF Rakam); makine çalışınca belirir, titrer, sonra yanar', () => {
+    for (const k of Object.keys(V3_CLOCK_GLYPHS)) expect(V3_CLOCK_GLYPHS[k]).toEqual(DIGIT_GLYPHS[k]);
+    const sc = new OpeningV3(201, 437),
+      box = v3ClockBox(sc.L);
+    const crop = (ms: number, t = 2000) => {
+      const d = sc.render({ t, ...openingTimeline(ms) }),
+        o: number[] = [];
+      for (let y = box.y; y < box.y + box.h; y++)
+        for (let x = box.x; x < box.x + box.w; x++) {
+          const i = (y * sc.L.W + x) * 4;
+          o.push((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+        }
+      return o;
+    };
+    const bright = (a: number[]) => a.filter((v) => v === 0xd8f4ff).length; // rakam çekirdeği
+    expect(bright(crop(V3_T.strike - 100))).toBe(0); // önce yok (parlama olmayan an)
+    // sabit yanış: rakam pikselleri (buz mavisi çekirdek) görünür
+    expect(bright(crop(V3_T.power + 900, 2010))).toBeGreaterThan(40);
+    // PC'de koşan Pınar'ın başı saatin hizasına gelir: saat onun önünde okunur (logo gibi)
+    const pc = new OpeningV3(427, 267),
+      pb = v3ClockBox(pc.L),
+      c = pc.compose({ t: 2010, ...openingTimeline(V3_T.end) }, 1);
+    let core = 0;
+    for (let y = pb.y; y < pb.y + pb.h; y++)
+      for (let x = pb.x; x < pb.x + pb.w; x++) {
+        const i = (y * c.w + x) * 4;
+        if (c.d[i] === 0xd8 && c.d[i + 1] === 0xf4 && c.d[i + 2] === 0xff) core++;
+      }
+    expect(core).toBeGreaterThan(40);
+  });
+  it('09:00 büyük girer (rev 2): ekran genişliğine yakın, tam sayı basamaklarla küçülüp yerine çarpar', () => {
+    for (const [W, H] of [
+      [201, 437],
+      [427, 267],
+      [320, 200],
+    ]) {
+      const L = v3Layout(W, H),
+        fin = v3ClockBox(L),
+        big = v3ClockAt(L, 0);
+      expect(big.P).toBe(v3ClockBig(L));
+      expect(big.P).toBeGreaterThanOrEqual(2 * V3_CLOCK.px);
+      if (W < H) expect(big.w).toBeGreaterThanOrEqual(L.W * 0.75); // telefonda neredeyse ekran genişliği
+      let p0 = Infinity;
+      for (let age = 0; age <= V3_FX.clockInMs + 100; age += 10) {
+        const b = v3ClockAt(L, age);
+        expect(Number.isInteger(b.P)).toBe(true);
+        expect(b.P).toBeLessThanOrEqual(p0); // hep küçülür, geri büyümez
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w).toBeLessThanOrEqual(L.W);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.h).toBeLessThanOrEqual(L.gy); // gökte kalır (ufkun altına inmez)
+        p0 = b.P;
+      }
+      expect(v3ClockAt(L, V3_FX.clockInMs)).toEqual({ P: V3_CLOCK.px, ...fin });
+    }
+    // çizimde: girişte rakam çekirdeği yerine oturmuş hâlinin katları kadar
+    const sc = new OpeningV3(201, 437);
+    const core = (ms: number) => {
+      const d = sc.render({ t: 2010, ...openingTimeline(ms) });
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] === 0xd8 && d[i + 1] === 0xf4 && d[i + 2] === 0xff) n++;
+      return n;
+    };
+    expect(core(V3_T.power + 200)).toBeGreaterThan(4 * core(V3_T.clock + 900)); // +200: yıldırım parlaması bitti
+  });
+  it('saat çarpınca sarsıntı: tam sayı sanat pikseli, kısa, sönümlenir', () => {
+    const seen: number[] = [];
+    for (let age = -50; age < 1000; age += 5) {
+      const [dx, dy] = v3Shake(age);
+      expect(Number.isInteger(dx) && Number.isInteger(dy)).toBe(true);
+      expect(Math.abs(dx)).toBeLessThanOrEqual(2);
+      expect(Math.abs(dy)).toBeLessThanOrEqual(2);
+      if (dx || dy) seen.push(age);
+    }
+    expect(seen[0]).toBe(0);
+    expect(seen[seen.length - 1]).toBeLessThan(V3_SHAKE.steps.length * V3_SHAKE.stepMs);
+    expect(v3Shake(NaN)).toEqual([0, 0]);
+    expect(v3Shake(400)).toEqual([0, 0]);
   });
   it('koşu ve oyunculuk kareleri çizilir, kare önbelleği sınırlı kalır', () => {
     const sc = new OpeningV3(201, 437);
     for (let ms = 0; ms <= V3_T.end; ms += 50) {
-      const d = sc.render({ t: 2000 + ms, ...openingTimeline(ms) });
+      const d = sc.render({ t: 2000 + ms, ...openingTimeline(ms) }, ms % 100 === 0);
       expect(d[3]).toBe(255);
     }
     expect((sc as unknown as { figs: Map<string, unknown> }).figs.size).toBeLessThanOrEqual(48);

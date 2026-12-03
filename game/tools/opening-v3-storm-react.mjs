@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Açılış v3: Pınar'ın fırtına oyunculuğu + kalkıp kameraya koşması (kart FO3) önizlemesi. Sahne saf veri
-// (game/src/art/opening-v3.ts: openingTimeline + pinarAct), burada PNG/GIF'e yazılır; tarayıcı ve ses yok.
-// Çıktı: storm-react-strip.png (vuruşlar + yüz/el ×2 yakın plan + kalkış/koşu kareleri), storm-react-phone.gif,
-// storm-react-pc.gif. Kullanım (repo kökünden): node game/tools/opening-v3-storm-react.mjs [klasör]
+// Açılış v3 (kart FO3 + FO5 rev 2): fırtınada Pınar'ın oyunculuğu, ilk yıldırım makineye, gökte büyük 09:00 girip
+// yerine çarpar (sarsıntı + flaş), kalkıp kameraya ara kareli koşu. Sahne saf veri (game/src/art/opening-v3.ts:
+// openingTimeline + pinarAct + compose + v3Shake), burada PNG/GIF'e yazılır; tarayıcı ve ses yok. Çıktı:
+// storm-react-strip.png (vuruşlar + yüz/el yakın plan + makine/saat/koşu kareleri, koşuda ×m = figür pikseli başına
+// ekran pikseli), storm-react-phone.gif, storm-react-pc.gif (10 fps, repo için hafif; sağ altta "Geç ›" ipucu
+// CoverScene'deki yerinde, yaklaşık). Kullanım (repo kökünden): node game/tools/opening-v3-storm-react.mjs [klasör]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OpeningV3, openingTimeline, V3_T } from '../src/art/opening-v3.ts';
+import { OpeningV3, openingTimeline, v3Shake, V3_T } from '../src/art/opening-v3.ts';
 import { crop, gif, png, scale } from './opening-v3-preview.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +55,8 @@ const FONT = {
   ' ': '000000000000000',
   '×': '000101010101000',
   '·': '000000010000000',
+  Ç: '011100100100011',
+  '›': '000100010100000',
 };
 function text(img, x, y, str, k = 3, c = [233, 228, 214]) {
   for (const ch of str.toUpperCase()) {
@@ -66,6 +70,13 @@ function text(img, x, y, str, k = 3, c = [233, 228, 214]) {
             if (X < 0 || Y < 0 || X >= img.w || Y >= img.h) continue;
             img.d.set([...c, 255], (Y * img.w + X) * 4);
           }
+    if (ch === 'Ç')
+      for (let yy = 0; yy < k; yy++)
+        for (let xx = 0; xx < k; xx++) {
+          const X = x + k + xx,
+            Y = y + 5 * k + yy;
+          if (X >= 0 && Y >= 0 && X < img.w && Y < img.h) img.d.set([...c, 255], (Y * img.w + X) * 4);
+        }
     x += 4 * k;
   }
 }
@@ -85,37 +96,39 @@ const shot = (sc, st, k, box) => {
   return scale(crop(rgba, L.W, x, y, w, h), w, h, k);
 };
 
-// ---- vuruş şeridi (telefon dikey sahne)
+// ---- vuruş şeridi (telefon dikey sahne): oturan oyunculuk yakın plan + makine/saat + koşu (ekrandaki gibi, ×2)
 {
-  const sc = new OpeningV3(...PHONE),
-    L = sc.L;
+  const sc = new OpeningV3(...PHONE);
   const beats = [
-    ['bekler', -1],
-    ['ok yudum', V3_T.ok + 150],
-    ['dark gok', V3_T.dark + 600],
-    ['rain siper', V3_T.bolt1 - 150],
-    ['bolt1 irkil', V3_T.bolt1 + 40],
-    ['bolt1 sonra', V3_T.bolt1 + 320],
-    ['bolt2 ciddi', V3_T.bolt2 + 260],
-    ['bolt2 off', V3_T.bolt2 + 650],
-    ['bacak coz', V3_T.stand + 40],
+    ['gok', 100],
+    ['siper', V3_T.strike - 150],
+    ['yildirim', V3_T.strike + 40],
+    ['makineye', V3_T.strike + 200],
+    ['kalkar', V3_T.power + 40],
+    ['dogrulur', V3_T.power + 200],
   ];
   const fig = (L) => [L.cx - 50, L.feetY - 136, 100, 146], // oturan figür + bank ×3
     face = (L) => [L.cx - 25, L.feetY - 132, 50, 44], // yüz + siper eli ×6 (figürün ×2'si)
     hands = (L) => [L.cx - 25, L.feetY - 96, 50, 52]; // latte + serbest el ×6
   const cols = beats.map(([name, ms]) => {
-    const st = ms < 0 ? { t: T0 + 400 } : at(ms);
+    const st = at(ms);
     return { name, ms, a: shot(sc, st, 3, fig), b: shot(sc, st, 6, face), c: shot(sc, st, 6, hands) };
   });
-  // kalkış + koşu: tam sahne ×2
+  // yıldırım → makine + gökte saat → koşu: birleşik kare ×2 (D 2: figür pikseli 2..6 cihaz pikseli)
   const run = [
-    ['diz kirik', V3_T.stand + 150],
-    ['ayakta', V3_T.stand + 250],
-    ['kos 1', V3_T.run + 30],
-    ['kos 2', V3_T.run + 230],
-    ['kos yakin', V3_T.run + 1150],
-    ['kos dolar', V3_T.end - 150],
-  ].map(([name, ms]) => ({ name, ms, a: shot(sc, at(ms), 2) }));
+    ['yildirim', V3_T.strike + 30],
+    ['0900 buyuk', V3_T.power + 150],
+    ['kuculur', V3_T.power + 330],
+    ['carpar', V3_T.clock + 40],
+    ['saat yanar', V3_T.clock + 500],
+    ['kos', V3_T.run + 700],
+    ['kos', V3_T.run + 1100],
+    ['kos', V3_T.run + 1450],
+    ['dolar', V3_T.end - 50],
+  ].map(([name, ms]) => {
+    const c = sc.compose(at(ms), 2);
+    return { name: c.m ? `${name} ×${c.m}` : name, ms, a: c };
+  });
   const gap = 12,
     lab = 24,
     colW = Math.max(cols[0].a.w, cols[0].b.w),
@@ -125,7 +138,7 @@ const shot = (sc, st, k, box) => {
     img = canvas(Math.max(w1, w2), row1 + lab + run[0].a.h + gap * 2);
   cols.forEach((c, i) => {
     const x = gap + i * (colW + gap);
-    text(img, x, 6, `${c.name} ${c.ms < 0 ? '' : c.ms}`);
+    text(img, x, 6, `${c.name} ${c.ms}`);
     paste(img, c.a, x, lab);
     paste(img, c.b, x, lab + c.a.h + gap);
     paste(img, c.c, x, lab + c.a.h + gap + c.b.h + gap);
@@ -136,17 +149,59 @@ const shot = (sc, st, k, box) => {
     paste(img, c.a, x, row1 + lab);
   });
   png(path.join(out, 'storm-react-strip.png'), img.d, img.w, img.h);
-  void L;
 }
 
-// ---- tüm sekans: bekleme → okutma → fırtına → kalkış → koşu → karartma (Personel Dosyası'na geçiş)
-function sequence(file, size, k) {
+// ---- tüm sekans: fırtına → yıldırım makineye → büyük 09:00 + kalkış → saat çarpar (sarsıntı) → koşu → karartma
+// (Personel Dosyası). Kareler ekrandaki gibi birleşik (`compose`, D = 2): koşan Pınar cihaz pikseli adımlı ara ölçekle.
+// Sarsıntı: CoverScene'in kamera kayması (v3Shake × D), açılan kenar koyu. "Geç ›": atlama açılınca (0,5 sn) sağ altta.
+function shake(big, ms, D) {
+  const [dx, dy] = v3Shake(ms - V3_T.clock);
+  if (!dx && !dy) return big;
+  const o = canvas(big.w, big.h),
+    ox = dx * D,
+    oy = dy * D;
+  for (let y = 0; y < big.h; y++) {
+    const sy = y - oy;
+    if (sy < 0 || sy >= big.h) continue;
+    for (let x = 0; x < big.w; x++) {
+      const sx = x - ox;
+      if (sx < 0 || sx >= big.w) continue;
+      o.d.set(big.d.subarray((sy * big.w + sx) * 4, (sy * big.w + sx) * 4 + 4), (y * big.w + x) * 4);
+    }
+  }
+  return o;
+}
+function hint(img, tall) {
+  // CSS px ≈ gif pikseli (D = 2 ≈ telefon 402 pt genişlik); safe-area: telefonda alt 34, PC'de 0
+  const k = 3,
+    w = 4 * k * 5 - k,
+    x = img.w - 16 - w,
+    y = img.h - (tall ? 34 : 0) - 14 - 6 * k;
+  for (const [ox, oy] of [
+    [-2, 0],
+    [2, 0],
+    [0, -2],
+    [0, 2],
+    [-2, -2],
+    [2, 2],
+    [-2, 2],
+    [2, -2],
+  ])
+    text(img, x + ox, y + oy, 'Geç ›', k, [0x15, 0x17, 0x1c]);
+  text(img, x, y, 'Geç ›', k, [0xe8, 0xed, 0xf3]);
+}
+function sequence(file, size, D) {
   const sc = new OpeningV3(...size),
-    dt = 100, // 10 fps: koşu döngüsünün kare süresi
+    dt = 100, // 10 fps: repo için hafif (oyun ~20 fps çizer, PARK.frameMs)
     frames = [];
-  for (let ms = -800; ms <= V3_T.end + 420; ms += dt) {
-    const st = ms < 0 ? { t: T0 + ms } : at(Math.min(ms, V3_T.end));
-    const big = scale(sc.render(st), sc.L.W, sc.L.H, k);
+  let w = 0,
+    h = 0;
+  for (let ms = 0; ms <= V3_T.end + 400; ms += dt) {
+    const m = Math.min(ms, V3_T.end),
+      big = shake(sc.compose(at(m), D), m, D);
+    if (ms >= 500 && ms <= V3_T.end) hint(big, size[1] > size[0]);
+    w = big.w;
+    h = big.h;
     if (ms > V3_T.end) {
       // CoverScene'in karartma perdesi (420 ms) taklidi
       const a = Math.min(1, (ms - V3_T.end) / 420);
@@ -154,8 +209,8 @@ function sequence(file, size, k) {
     }
     frames.push(big.d);
   }
-  gif(path.join(out, file), frames, sc.L.W * k, sc.L.H * k, dt / 10);
+  gif(path.join(out, file), frames, w, h, dt / 10);
 }
 if (!process.env.NOGIF) sequence('storm-react-phone.gif', PHONE, 2);
-if (!process.env.NOGIF) sequence('storm-react-pc.gif', PC, 1);
+if (!process.env.NOGIF) sequence('storm-react-pc.gif', PC, 2);
 console.log('storm-react: yazıldı →', out);

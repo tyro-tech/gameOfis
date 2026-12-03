@@ -1,5 +1,13 @@
 import type Phaser from 'phaser';
-import { enqueue, fresh, sessionType, wakeAction, type CtxState, type WakeAction } from './audio-wake';
+import {
+  GESTURES,
+  enqueue,
+  fresh,
+  sessionType,
+  wakeAction,
+  type CtxState,
+  type WakeAction,
+} from './audio-wake';
 
 /**
  * Ses — prototipteki tone()/sfx()/musTick() birebir: dosya yok, her şey Web Audio osilatörü.
@@ -229,10 +237,9 @@ class AudioEngine {
       this.applyVol();
     }
     this.applySession();
-    // iOS sesi ancak bir kullanıcı dokunuşundan sonra açar: her dokunuşta (gerekirse) sesi uyandır
+    // tarayıcı (iOS) sesi ancak bir kullanıcı jestinden sonra açar: her dokunuşta / tuşta (gerekirse) sesi uyandır
     const touch = () => this.wake();
-    document.addEventListener('pointerdown', touch, { passive: true });
-    document.addEventListener('touchend', touch, { passive: true });
+    for (const ev of GESTURES) document.addEventListener(ev, touch, { passive: true });
     // uygulama arka plana geçince (ana ekran, kilit, başka uygulama) ses tamamen kesilsin; dönünce devam.
     // iOS dönüşte dokunuşsuz resume'u çoğu zaman reddeder ya da 'running' deyip sessiz kalır: ilk dokunuşta tekme.
     const away = () => {
@@ -303,14 +310,13 @@ class AudioEngine {
   }
 
   /**
-   * Açılış parkının prosedürel sesi için bağlam ve kanallar (systems/opening-audio.ts): rüzgâr/yağmur/gök gürültüsü
-   * efekt kanalından, umut müziği müzik kanalından (Ayarlar düzeyleri geçerli). Test/sessiz kipte, ses kapalıyken ya
+   * Açılış parkının prosedürel sesi için bağlam ve kanal (systems/opening-audio.ts): rüzgâr/yağmur/gök gürültüsü
+   * efekt kanalından (Ayarlar düzeyi geçerli). Test/sessiz kipte, ses kapalıyken ya
    * da bağlam henüz çalışmıyorken (ilk dokunuştan önce) null: hiç düğüm kurulmaz.
    */
-  ambient(): { ac: AudioContext; mus: AudioNode; sfx: AudioNode } | null {
+  ambient(): { ac: AudioContext; sfx: AudioNode } | null {
     if (this.silent || !this.ready() || !this.ac) return null;
-    const out = this.master ?? this.ac.destination;
-    return { ac: this.ac, mus: this.musBus ?? out, sfx: this.sfxBus ?? out };
+    return { ac: this.ac, sfx: this.sfxBus ?? this.master ?? this.ac.destination };
   }
 
   private tone(f: number, t0: number, d: number, type: OscillatorType, v: number, f2?: number) {

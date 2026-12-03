@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Açılış v3 akış kareleri (kart FO2): #boot yükleniyor, #boot "Devam için dokun", park (rüzgâr), kart onayı (LED
-// yeşil), ilk şimşek, fırtına sonu, karakter seçimi; telefon 402×874 (DPR 3, dokunmatik) ve PC 1440×900 (DPR 1).
+// Açılış v3 akış kareleri (kart FO2 → FO5 rev 2): #boot yükleniyor, #boot dolu, park fırtınada ilk yıldırım
+// makineye, makine çalışır + gökte büyük 09:00 girer, koşu sonu (09:00 yerinde, Pınar kamerada; sağ altta "Geç ›"),
+// karakter seçimi; telefon 402×874 (DPR 3, dokunmatik) ve PC 1440×900 (DPR 1).
 // Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Kullanım: node game/tools/opening-shots.mjs [klasör]
 // (varsayılan docs/art/2026-12-03-opening-v3, dosyalar flow-<cihaz>-<n>-<an>.png; #boot kareleri .jpg). Sahne `window.__coverHold` ile
-// istenen anda durur (CoverScene.hold: 'idle' ya da çizelge anı 'ok' | 'bolt1' | 'bolt2' | 'end'), kare alınır, sürer.
+// istenen olay anında durur (CoverScene.hold: 'strike' | 'power' | 'clock' | 'end'), kare alınır, sürer.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -55,8 +56,6 @@ try {
     const paused = () =>
       pg.waitForFunction(() => window.__ofis?.scene.isPaused('Cover'), null, { timeout: 15000 });
     const resume = () => pg.evaluate(() => window.__ofis.scene.resume('Cover'));
-    const tap = () =>
-      dev.touch ? pg.touchscreen.tap(dev.w / 2, dev.h / 2) : pg.mouse.click(dev.w / 2, dev.h / 2);
 
     // 1) #boot yükleniyor: modül yüklenmesin, çubuk ~%60
     await pg.route('**/assets/index-*.js', (r) => r.abort());
@@ -75,7 +74,7 @@ try {
       localStorage.clear();
       localStorage.setItem('of_mute', '1');
     });
-    await pg.addInitScript(() => (window.__coverHold = 'idle'));
+    await pg.addInitScript(() => (window.__coverHold = 'strike'));
     await pg.goto(URL);
     // 2) ilk açılış: çubuk 5 sn'de dolar, dokunuşsuz parka geçer (kart FO4); dolmak üzereyken kare
     await pg.waitForFunction(
@@ -85,27 +84,20 @@ try {
     );
     await shot('full', true);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 20000 });
-    // 3) park, rüzgâr (bekleme)
+    // 3) ilk yıldırım makineye, 4) makine çalışır + büyük 09:00 girer, 5) koşu sonu (09:00 yerinde, Pınar kamerada)
     await paused();
-    await shot('park');
-    // 4) kart onayı, 5) ilk şimşek, 6) fırtına sonu
-    await hold('ok');
-    await resume();
-    await pg.waitForTimeout(100);
-    await tap();
-    await paused();
-    await shot('ok');
-    await hold('bolt1');
+    await shot('strike');
+    await hold('power');
     await resume();
     await paused();
-    await shot('bolt');
+    await shot('clock');
     await hold('end');
     await resume();
     await paused();
-    await shot('storm');
+    await shot('run');
     await hold(null);
     await resume();
-    // 7) karakter seçimi (yağmursuz)
+    // 6) karakter seçimi (yağmursuz)
     await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.waitForTimeout(1200);
     await shot('select');

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
-import { MORNING, OPENING, type PersonaId } from '../data';
+import { MORNING, type PersonaId } from '../data';
 import { CutSettings } from '../systems/cuts';
 import { RideSettings } from '../systems/flow';
 import { Audio } from '../systems/audio';
@@ -201,15 +201,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
           }),
       },
       {
-        // kapak: yaka kartı sürüklemeden tek dokunuşla okunur (ekip onaylı metin, data/opening.json tapScan)
-        tab: 'Erişim',
-        label: OPENING.tapScan.label,
-        hint: OPENING.tapScan.hint,
-        on: () => Access.tapScan,
-        onTap: () => (Access.tapScan = !Access.tapScan),
-      },
-      {
-        // açılış (vitrin → kart → maske düşer) yalnız ilk kez tam oynar; buradan tam sürüm yeniden
+        // açılış (fırtına → yıldırım makineye → koşu, kart FO5) yalnız ilk kez tam oynar; buradan tam sürüm yeniden
         tab: 'Erişim',
         icon: 'folder',
         label: 'Açılışı yeniden izle',
