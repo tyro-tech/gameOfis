@@ -1,0 +1,47 @@
+{
+  "_": "Faz D karakter kiti (docs/design/character-kits.md; kod systems/kits.ts). on 0 → kit kapalı: havuz kuralı, stat basamağı ve imza değiştiricileri yok (bugünkü Tadil A/B). approved: m3/m4 kart metinleri, stat ve arayüz satırları ekip onaylı (approvals/2026-12-03-faz-d-kits.md, CEO ikinci göz 2026-12-03); false iken m3/m4 (c/d dalı) teklif edilmez, stat satırı yazılmaz. Dal anahtarları: a = m1, b = m2 (mevcut Tadil), c = m3, d = m4 (wd.json mods).",
+  "on": 1,
+  "approved": true,
+  "_nearW": "yakın silahların yeni silah teklif ağırlığı çarpanı",
+  "nearW": 3,
+  "_sharedOut": "başka personaların imza silahları: ortak havuzdan çıkar (yalnız sahibine gelir)",
+  "sharedOut": ["latte", "faks", "legacy", "kartvizit"],
+  "_mod": "imza değiştirici: imza sv ≥ fromLv'den teklif, aynı anda en çok max (fazlasında yer değiştirme), mesaide her biri bir kez; ailenin toplam teklif ağırlığı imza sv artışınınki × w (0,35: DESTANSI ekran başına ≈ 1/3, perk 0,3 ile birlikte)",
+  "mod": { "fromLv": 2, "max": 2, "w": 0.35 },
+  "ui": { "imza": "İMZA", "swap": "İki tadil yürürlükte. Hangisi çıksın?" },
+  "_stat": "terfi başına persona stat basamağı (her puan terfisi; zarf ve Fazla Mesai paketi saymaz), tavan cap; text şablonu {v} = per (yüzde anahtarlarında ×100)",
+  "kit": {
+    "pinar": {
+      "imza": "latte",
+      "yakin": ["cay", "post"],
+      "yasak": ["kase"],
+      "mods": ["a", "b", "c", "d"],
+      "stat": { "key": "spd", "per": 0.01, "cap": 0.2, "text": "Hız +%{v}" },
+      "yasakText": "Kaşe: Onay beklemek story'ye sığmıyor."
+    },
+    "mahmut": {
+      "imza": "faks",
+      "yakin": ["kase", "kart"],
+      "yasak": ["lazer"],
+      "mods": ["a", "b", "c", "d"],
+      "stat": { "key": "hp", "per": 2, "cap": 40, "text": "Can +{v}" },
+      "yasakText": "Sunum Lazeri: Kırmızı noktayı görünce işi bırakıyor."
+    },
+    "ibo": {
+      "imza": "legacy",
+      "yakin": ["excel", "postit"],
+      "yasak": ["post"],
+      "mods": ["a", "b", "c", "d"],
+      "stat": { "key": "cd", "per": 0.01, "cap": 0.2, "text": "Bekleme −%{v}" },
+      "yasakText": "Kariyer Postu: Paylaşırsa biri dokümantasyon ister."
+    },
+    "serkan": {
+      "imza": "kartvizit",
+      "yakin": ["post", "kart"],
+      "yasak": ["excel"],
+      "mods": ["a", "b", "c", "d"],
+      "stat": { "key": "magnet", "per": 0.02, "cap": 0.4, "text": "Toplama menzili +%{v}" },
+      "yasakText": "Excel: Formülü açarsa işi yapması gerekecek."
+    }
+  }
+}

@@ -10,6 +10,7 @@
  * `systems/faz2-fx.ts`, ekran `UIScene.showCards` (terfi + Öğle), `ShopScene` (Özlük 10 kalem).
  */
 import {
+  type Branch,
   FAZ2,
   PD,
   TRADE,
@@ -189,7 +190,13 @@ export class LunchClock {
 export interface Faz2Run {
   on: boolean;
   /** Tadil dalı: temel silah id → dal */
-  mod: Record<string, 'a' | 'b'>;
+  mod: Record<string, Branch>;
+  /**
+   * Faz D imza değiştiricileri (`systems/kits.ts`): yürürlükteki dallar (en çok `kits.json mod.max`) ve mesaide
+   * alınmışlar (yer değiştirmede çıkan da sayılır: her biri bir kez)
+   */
+  kmod: Record<string, Branch[]>;
+  kTaken: Record<string, Branch[]>;
   /** Tadil teklif sayısı (temel silah id → kaç terfide göründü) */
   modOff: Record<string, number>;
   /** alınan departman bonusları */
@@ -216,6 +223,8 @@ export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = 
   return {
     on,
     mod: {},
+    kmod: {},
+    kTaken: {},
     modOff: {},
     dept: {},
     deptShown: false,
@@ -259,7 +268,7 @@ export const slowMul = (e: Slowable) => ((e.dslT ?? 0) > 0 ? 1 - (e.dsl ?? 0) : 
 type CardLike =
   | { kind: 'evo' | 'w' | 'p' | 'perk'; id: string }
   | { kind: 'heal' }
-  | { kind: 'mod'; id: string; br: 'a' | 'b' }
+  | { kind: 'mod'; id: string; br: Branch }
   | { kind: 'dept'; id: TagId };
 /**
  * Faz 2 kartının adı/açıklaması (takaslı, Tadil dalı, departman). Cenk onaylı metin veride durur ama oyuncuya

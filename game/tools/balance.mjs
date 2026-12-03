@@ -19,7 +19,8 @@
 // Kart tablosu (R1): kart başı teklif (kaç terfide göründü) / seçim (bot seçti) / seçim oranı / run başı teklif;
 // sonunda K başına evrim görme (teklif edilen run) ve evrim alma oranı. Sayım bot tarafında (G.options), oyun kodu yok.
 // Faz 2 (docs/design/faz2-systems.md; onaysızken `?faz2` kancasıyla): FAZ2=1 takaslı/Tadil/departman kartları havuzda.
-// PICK=trade|modA|modB|dept: o tür teklif edilince hep onu al (güç farkı ölçümü). KAPSAM=n: Özlük Kapsam Dışı sv n;
+// PICK=trade|modA|modB|modC|modD|dept: o tür teklif edilince hep onu al (güç farkı ölçümü; Faz D imza değiştiricisi
+// m1..m4 = modA..modD). KAPSAM=n: Özlük Kapsam Dışı sv n;
 // bot, eldeki silahların etiketiyle ortak etiketi olmayan silah kartlarını çıkarır. ATLA=1: Atla alınmış (bot kullanmaz,
 // yalnız hak). OGLE=1: Öğle Arası açılır (yalnız tam mesai: QUICK=0), bot seed'li rastgele seçer; OGLE=0 açılmaz.
 // Çıktı: Faz 2 satırı (Tadil/departman/takaslı alma, Öğle seçimi, 3.–5. dk terfi), boss TTK (tür başına medyan sn).
@@ -366,15 +367,16 @@ for (const K of STRESS)
           const want = (x) =>
             PICK === 'trade'
               ? isTrade(x)
-              : PICK === 'modA'
-                ? x.kind === 'mod' && x.br === 'a' && (!KEEP || x.id === START)
-                : PICK === 'modB'
-                  ? x.kind === 'mod' && x.br === 'b' && (!KEEP || x.id === START)
-                  : PICK === 'dept'
-                    ? x.kind === 'dept'
-                    : PICK === 'noMod'
-                      ? x.kind !== 'mod'
-                      : false;
+              : /^mod[A-D]$/.test(PICK ?? '')
+                ? x.kind === 'mod' &&
+                  !x.swap &&
+                  x.br === PICK.slice(3).toLowerCase() &&
+                  (!KEEP || x.id === START)
+                : PICK === 'dept'
+                  ? x.kind === 'dept'
+                  : PICK === 'noMod'
+                    ? x.kind !== 'mod'
+                    : false;
           let evoOffer = 0,
             evoTaken = 0,
             evoAt = null,
@@ -475,8 +477,10 @@ for (const K of STRESS)
               if (START) {
                 st.lv = Math.max(st.lv, ...START_IDS.map((id) => G.w[id] ?? 0));
                 st.evo ||= START_IDS.slice(1).some((id) => G.w[id]);
-                if (st.br === null && G.f2?.mod?.[START]) {
-                  st.br = G.f2.mod[START];
+                // Faz D imza değiştiricisi (kmod) ya da Tadil dalı: ilk alınan dal
+                const kb = G.f2?.kTaken?.[START]?.[0] ?? G.f2?.mod?.[START];
+                if (st.br === null && kb) {
+                  st.br = kb;
                   st.brT = Math.round(G.t);
                   st.brDmg = Math.round(startDmg());
                 }
@@ -1029,7 +1033,11 @@ if (START) {
     `sv3+ %${Math.round((100 * res.filter((r) => r.start.lv >= 3).length) / n)}`,
     `evrim %${Math.round((100 * res.filter((r) => r.start.evo).length) / n)}`,
   );
-  console.log('start dal', `A: ${sub(br('a'))}`, `· B: ${sub(br('b'))}`, `· yok: ${sub(br(null))}`);
+  console.log(
+    'start dal',
+    ...['a', 'b', 'c', 'd'].map((b) => `${b.toUpperCase()}: ${sub(br(b))} ·`),
+    `yok: ${sub(br(null))}`,
+  );
 }
 // boss TTK (Sicil kaydı G.bossLog: doğuştan devrilene gerçek sn)
 const ttk = {};

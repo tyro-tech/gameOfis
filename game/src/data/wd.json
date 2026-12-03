@@ -32,6 +32,25 @@
           "hopR": 120,
           "hopDmg": 0.6
         }
+      },
+      "c": {
+        "name": "Sıra Beklemem",
+        "desc": "Bardak inmez, hattı delip geçer. Pardon.",
+        "fx": {
+          "line": true,
+          "linePierce": 6,
+          "lineSpd": 230,
+          "lineLen": 170,
+          "dmgMul": 0.75
+        }
+      },
+      "d": {
+        "name": "Etkileşim Odaklı",
+        "desc": "En yakına değil, en kalabalığa iner.",
+        "fx": {
+          "crowd": true,
+          "crowdR": 40
+        }
       }
     }
   },
@@ -70,6 +89,25 @@
           "dmgMul": 0.5,
           "pushMul": 0.5
         }
+      },
+      "c": {
+        "name": "Arşiv Taşması",
+        "desc": "Halka yere kâğıt döker; düşman takılır.",
+        "fx": {
+          "pile": 3,
+          "pileSlow": 0.6,
+          "pileR": 0.75,
+          "dmgMul": 0.85
+        }
+      },
+      "d": {
+        "name": "Bekleme Müziği",
+        "desc": "İtmez, uzun sersemletir. Hatta kalın.",
+        "fx": {
+          "pushMul": 0,
+          "stun": 1.1,
+          "dmgMul": 0.9
+        }
       }
     }
   },
@@ -106,6 +144,24 @@
           "burst": 1.2,
           "rMul": 2.8,
           "dmgMul": 3
+        }
+      },
+      "c": {
+        "name": "Her Şey Bağlı",
+        "desc": "Vuruş izdeki herkese yayılır. Özellik.",
+        "fx": {
+          "link": 0.3,
+          "linkCap": 4,
+          "dmgMul": 0.8
+        }
+      },
+      "d": {
+        "name": "Şimdilik Çalışıyor",
+        "desc": "İz önce susar, sonra patlar. Canlıda.",
+        "fx": {
+          "fuse": 3,
+          "fuseMul": 4.5,
+          "rMul": 1.2
         }
       }
     }
@@ -319,6 +375,22 @@
         "fx": {
           "nMul": 2,
           "dmgMul": 0.9
+        }
+      },
+      "c": {
+        "name": "Dönüş Yaparız",
+        "desc": "Kart gider, geri döner. Arayan olmaz.",
+        "fx": {
+          "boom": true,
+          "dmgMul": 0.8
+        }
+      },
+      "d": {
+        "name": "Bağlantı Kuruldu",
+        "desc": "Vurulan düşman kısa süre saf değiştirir.",
+        "fx": {
+          "conv": 2,
+          "dmgMul": 0.85
         }
       }
     }

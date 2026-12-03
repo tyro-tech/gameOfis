@@ -1,4 +1,5 @@
 import { WD, type ModFx } from '../data';
+import { mergedFx } from './kits';
 import { Audio } from './audio';
 import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
@@ -19,9 +20,31 @@ type WeaponFn = (s: GameScene, id: string, i: number, dt: number) => void;
  */
 export const modFx = (s: GameScene, id: string): ModFx | undefined => {
   const b = WD[id]?.base ?? id,
-    br = s.f2?.mod[b];
+    ks = s.f2?.kmod?.[b];
+  // Faz D imza değiştiricileri: yürürlükteki (en çok 2) dalın birleşik etkisi (systems/kits.ts mergedFx)
+  if (ks?.length) return mergedFx(b, ks);
+  const br = s.f2?.mod[b];
   return br ? WD[b]?.mods?.[br]?.fx : undefined;
 };
+
+/**
+ * Faz D Latte m4 (Etkileşim Odaklı): menzildeki en kalabalık `n` nokta (komşu sayısı `R` px içinde). Aday en yakın 12
+ * düşman; eşitlikte yakın olan. Saf seçim (RNG yok).
+ */
+function crowdTargets(s: GameScene, x: number, y: number, n: number, range: number, R: number): Enemy[] {
+  const cand = s.nearest(x, y, 12, range);
+  if (cand.length <= n) return cand;
+  const score = cand.map((e) => {
+    let k = 0;
+    for (const o of cand) if (o !== e && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= R * R) k++;
+    return k;
+  });
+  return cand
+    .map((e, i) => ({ e, k: score[i], i }))
+    .sort((a, b) => b.k - a.k || a.i - b.i)
+    .slice(0, n)
+    .map((q) => q.e);
+}
 
 /** Seviye dizisinden değer; dizi kısaysa son eleman. Tekil sayıyı da kabul eder (ör. vipkart.stun). */
 const num = (v: unknown, i: number): number =>
@@ -55,12 +78,37 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id);
     if (s.wt[id] > 0) return;
-    const ts = s.nearest(p.x, p.y, num(W.n, i), 140);
+    const ts = M?.crowd
+      ? crowdTargets(s, p.x, p.y, num(W.n, i), 140, M.crowdR ?? 40)
+      : s.nearest(p.x, p.y, num(W.n, i), 140);
     if (!ts.length) {
       s.wt[id] = 0.15;
       return;
     }
-    for (const t of ts)
+    const dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
+    for (const t of ts) {
+      if (M?.line) {
+        // Faz D m3 Sıra Beklemem: bardak inmez, hedefe doğru hat boyunca delerek uçar
+        const a = Math.atan2(t.y - 8 - (p.y - 14), t.x - p.x),
+          v = M.lineSpd ?? 230,
+          life = (M.lineLen ?? 170) / v;
+        addShot(s, {
+          k: 'latte',
+          line: true,
+          w: id,
+          x: p.x,
+          y: p.y - 14,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          life,
+          L: life,
+          dmg,
+          pierce: M.linePierce ?? 6,
+          hit: new Set(),
+          rot: 0,
+        });
+        continue;
+      }
       addShot(s, {
         k: 'latte',
         w: id,
@@ -71,7 +119,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         ty: t.y - 8,
         t: 0,
         T: Math.max(0.25, Math.hypot(t.x - p.x, t.y - p.y) / 130),
-        dmg: num(W.dmg, i),
+        dmg,
         r: num(W.r, i) * p.areaMul,
         // Tadil A Buzlu Zemin: inişte ıslak zemin · B Zincir Sipariş: bir kez başka hedefe sıçrar
         pud: M?.puddleR
@@ -79,6 +127,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
           : undefined,
         hop: M?.hopR ? { R: M.hopR, dmg: M.hopDmg ?? 1 } : undefined,
       });
+    }
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -111,6 +160,18 @@ export const WEAPONS: Record<string, WeaponFn> = {
       ]);
       faksRing(s, id, R * M.rings[0], dmg, push, stun);
     } else faksRing(s, id, R, dmg, push, stun);
+    // Faz D m3 Arşiv Taşması: halkanın alanında hasarsız kâğıt yığını (takılan yavaşlar)
+    if (M?.pile)
+      addPuddle(s, {
+        x: p.x,
+        y: p.y,
+        R: R * (M.pileR ?? 0.75),
+        life: M.pile,
+        dmg: 0,
+        w: id,
+        slow: M.pileSlow ?? 0.6,
+        paper: true,
+      });
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
@@ -137,9 +198,14 @@ export const WEAPONS: Record<string, WeaponFn> = {
         x: p.x + Math.cos(a) * off,
         y: p.y + Math.sin(a) * off * 0.6,
         R,
-        life: num(W.life, i) * (M?.lifeMul ?? 1),
+        life: M?.fuse ? M.fuse + 0.01 : num(W.life, i) * (M?.lifeMul ?? 1),
         dmg,
         w: id,
+        // Faz D m3 Her Şey Bağlı (paylaşılan hasar), m4 Şimdilik Çalışıyor (gecikmeli patlama)
+        link: M?.link,
+        linkCap: M?.linkCap,
+        fuse: M?.fuse,
+        fuseMul: M?.fuseMul,
       });
     }
     s.attackAnim();
@@ -315,7 +381,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       p = s.p,
       M = modFx(s, id);
     if (s.wt[id] > 0) return;
-    const boom = !!W.boom,
+    const boom = !!W.boom || !!M?.boom, // Faz D m3 Dönüş Yaparız: kart geri döner (Altın Kartvizit gibi)
       n = Math.max(1, Math.round(num(W.n, i) * (M?.nMul ?? 1)));
     const aim = (e: Enemy) => Math.atan2(e.y - (e.boss ? 12 : 8) - (p.y - 12), e.x - p.x);
     let dir: (k: number) => number;
@@ -338,7 +404,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     for (let k = 0; k < n; k++) {
       const a = dir(k);
       addShot(s, {
-        k: boom ? 'altinkv' : 'kv',
+        k: W.boom ? 'altinkv' : 'kv',
         w: id,
         x: p.x,
         y: p.y - 12,
@@ -352,6 +418,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         rot: a,
         spin: true,
         boom,
+        conv: M?.conv, // Faz D m4 Bağlantı Kuruldu
       });
     }
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);

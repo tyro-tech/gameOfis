@@ -57,6 +57,7 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   if (f.puddleR) g.push(f.slow ? `Zemin %${Math.round(f.slow * 100)} yavaş` : 'Islak zemin');
   if (f.hopDmg) g.push(`2. iniş ${mul(f.hopDmg)}`);
   if (f.pushMul !== undefined && f.pushMul < 0) g.push('Sana çeker');
+  if (f.pushMul === 0) b.push('İtme yok');
   if (f.stun === 0) b.push('Sersemletme yok');
   else if (f.stun) g.push(`${num(f.stun)} sn sersemletme`);
   if (f.rings?.length) g.push(`${f.rings.length} halka`);
@@ -83,6 +84,17 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   if (f.slow && !f.puddleR) g.push(`%${Math.round(f.slow * 100)} yavaşlatır`);
   if (f.ring) g.push('360° savuruş');
   if (f.stunFirst) g.push(`İlki ${num(f.stunFirst)} sn sersem`);
+  // Faz D imza değiştiricileri (m3/m4): davranış etiketi (sistem dili)
+  if (f.line) g.push(`Hat boyunca delme ${f.linePierce ?? ''}`.trim());
+  if (f.crowd) g.push('En kalabalığa');
+  if (f.pile) g.push(`Kâğıt yığını ${num(f.pile)} sn`);
+  if (f.link) g.push(`İzde düşman başına +%${Math.round(f.link * 100)}`);
+  if (f.fuse) {
+    g.push(`${num(f.fuse)} sn sonra patlama ${mul(f.fuseMul ?? 1)}`);
+    b.push('İz hasar vermez');
+  }
+  if (f.boom) g.push('Geri döner');
+  if (f.conv) g.push(`${num(f.conv)} sn taraf değiştirir`);
   return [...g.map((t) => ({ t, good: true })), ...b.map((t) => ({ t, good: false }))];
 }
 

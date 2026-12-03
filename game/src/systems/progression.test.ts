@@ -138,7 +138,7 @@ describe('karaktere özel terfi (ayrıcalık)', () => {
       for (const [id, n] of Object.entries(l.perks!)) expect(n).toBeLessThanOrEqual(P[id].max);
     }
   });
-  it('özel kart ~%50 terfide gelir (garanti değil)', () => {
+  it('özel kart ~%30 terfide gelir (garanti değil; Faz D perkChance 0,3)', () => {
     const r = new Rng(11);
     let n = 0;
     for (let i = 0; i < 400; i++)
@@ -146,8 +146,8 @@ describe('karaktere özel terfi (ayrıcalık)', () => {
         rollOptions({ w: { latte: 1 }, pas: {}, perks: {} }, r, ALL, 'pinar').some((x) => x.kind === 'perk')
       )
         n++;
-    expect(n).toBeGreaterThan(150);
-    expect(n).toBeLessThan(250);
+    expect(n).toBeGreaterThan(80);
+    expect(n).toBeLessThan(160);
   });
   it('unvan seviyeyle yükselir', () => {
     expect(careerTitle('pinar', 1)).toBe(CAREER.pinar[0]);

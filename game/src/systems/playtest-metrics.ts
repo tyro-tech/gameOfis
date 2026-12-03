@@ -49,6 +49,9 @@ export interface RunRec {
   /** ulti dolum süreleri (sn, ateşlemeden ya da mesai başından hazır olana) */
   ulFill?: { s: number; h: number }[];
   ot?: { min?: number } | null;
+  /** Faz D: alınan evrim sayısı ve mesai sonu silah → sv (`balance.mjs` `evo`, `wl`) */
+  evo?: number;
+  wl?: Record<string, number>;
 }
 export type Tempo = 'quick' | 'full' | 'ot';
 export type Metrics = Record<string, number | string | null>;
@@ -80,6 +83,11 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
   const m: Metrics = {};
   m.win = R.length ? R.filter((r) => r.win).length / R.length : null;
   m.sv = med(R.map((r) => r.lv));
+  // Faz D (character-kits §5): mesai başı evrim (ortalama) ve sv 5'e çıkmış silah sayısı (medyan); alan yoksa null
+  const withEvo = R.filter((r) => typeof r.evo === 'number');
+  m.evoRun = mean(withEvo.map((r) => r.evo!));
+  const withWl = R.filter((r) => r.wl && typeof r.wl === 'object');
+  m.sv5 = med(withWl.map((r) => Object.values(r.wl!).filter((v) => v >= 5).length));
   // terfi aralığı: ardışık terfi ekranları arası (sn), sonraki ekranın saatine göre
   const gaps: Record<Period | 'ot', number[]> = { am: [], noon: [], pm: [], ot: [] };
   for (const r of R) {

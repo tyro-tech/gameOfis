@@ -135,3 +135,22 @@ describe('playtest-metrics (bot ve oyuncu ortak ölçü)', () => {
     expect(fmtMetric('sv', null)).toBe('–');
   });
 });
+
+describe('Faz D ölçüleri: evoRun, sv5 (balance-gate + playtest kaydı ortak)', () => {
+  it('evrim ortalaması ve sv 5 silah medyanı; alan yoksa null', async () => {
+    const { measure } = await import('./playtest-metrics');
+    const base = { win: true, t: 900, lv: 20, maxHp: 100, hurt: 0 };
+    const m = measure(
+      [
+        { ...base, evo: 1, wl: { latte: 5, cay: 3 } },
+        { ...base, evo: 2, wl: { latte: 5, cay: 5, venti: 1 } },
+        { ...base, evo: 0, wl: { latte: 4 } },
+      ],
+      'quick',
+    );
+    expect(m.evoRun).toBeCloseTo(1);
+    expect(m.sv5).toBe(1);
+    const n = measure([base], 'quick');
+    expect([n.evoRun, n.sv5]).toEqual([null, null]);
+  });
+});
