@@ -34,6 +34,19 @@ const SAVE = {
   runs: 2,
   wins: 2,
   kills: 420,
+  seenUnlock: [
+    'pinar',
+    'serkan',
+    'mahmut',
+    'ibo',
+    'hale',
+    'huseyin',
+    'erhan',
+    'mehmet',
+    'timur',
+    'nuri',
+    'murat',
+  ], // açılma töreni carousel'i kaydırmasın
 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const errs = [];

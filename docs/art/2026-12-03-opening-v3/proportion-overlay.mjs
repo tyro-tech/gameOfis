@@ -1,7 +1,8 @@
 // Oran kontrolü (kart FO1b rev 6): boyalı kapak ile Pınar büstü aynı baş yüksekliğine ölçeklenir ve üst üste
 // bindirilir (büst %50 saydam). Baş H = kulaklık bandı tepesi–çene: kapakta y 252–710 (icon-1024), büstte y 7–41,6.
 // Kılavuz çizgiler: baş tepesi, çene, kapaktaki bardak kapağı tepesi ve el üst/alt.
-// Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/proportion-overlay.mjs. Ses yok.
+// Çalıştır (repo kökünden): node docs/art/2026-12-03-opening-v3/proportion-overlay.mjs [önceki heroArt.ts]. Ses yok.
+// Önceki dosya verilirse "önce" bindirmesi de çizilir (önceki dosya game/src/ui/ içinde olmalı: göreli importlar).
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
@@ -17,26 +18,31 @@ const s = ((BUST.chin - BUST.top) * K) / (ICON.chin - ICON.top),
   left = BUST.cx * K - ICON.cx * s,
   top = BUST.top * K - ICON.top * s;
 const iy = (y) => Math.round(top + y * s); // kapak y → kare y
-const js = (
-  await build({
-    stdin: {
-      contents: `import { heroBust } from './game/src/ui/heroArt.ts'; window.__b = () => heroBust('pinar').canvas.toDataURL();`,
-      resolveDir: ROOT,
-    },
-    bundle: true,
-    write: false,
-    format: 'iife',
-    loader: { '.json': 'json' },
-  })
-).outputFiles[0].text;
+const bundle = async (entry) =>
+  (
+    await build({
+      stdin: {
+        contents: `import { heroBust } from ${JSON.stringify(entry)}; window.__b = () => heroBust('pinar').canvas.toDataURL();`,
+        resolveDir: ROOT,
+      },
+      bundle: true,
+      write: false,
+      format: 'iife',
+      loader: { '.json': 'json' },
+    })
+  ).outputFiles[0].text;
 const icon =
   'data:image/png;base64,' +
   readFileSync(join(HERE, '../2026-12-03-painted-icon/icon-1024.png')).toString('base64');
 const browser = await chromium.launch({ args: ['--mute-audio'] });
-const page = await browser.newPage({ viewport: { width: 2040, height: 800 }, deviceScaleFactor: 1 });
-await page.setContent('<body></body>');
-await page.addScriptTag({ content: js });
-const bust = await page.evaluate(() => window.__b());
+const page = await browser.newPage({ viewport: { width: 2720, height: 800 }, deviceScaleFactor: 1 });
+const render = async (entry) => {
+  await page.setContent('<body></body>');
+  await page.addScriptTag({ content: await bundle(entry) });
+  return page.evaluate(() => window.__b());
+};
+const bust = await render(join(ROOT, 'game/src/ui/heroArt.ts'));
+const prev = process.argv[2] ? await render(resolve(process.argv[2])) : null;
 const lines = [
   [BUST.top * K, '#00e0ff', 'baş tepesi'],
   [BUST.chin * K, '#00e0ff', 'çene'],
@@ -50,8 +56,8 @@ const lines = [
   )
   .join('');
 const iconImg = `<img src="${icon}" style="position:absolute;width:${1024 * s}px;left:${left}px;top:${top}px">`;
-const bustImg = (op) =>
-  `<img src="${bust}" style="position:absolute;width:${64 * K}px;left:0;top:0;image-rendering:pixelated;opacity:${op}">`;
+const bustImg = (op, src = bust) =>
+  `<img src="${src}" style="position:absolute;width:${64 * K}px;left:0;top:0;image-rendering:pixelated;opacity:${op}">`;
 const cell = (inner, label) =>
   `<figure><div class="f">${inner}${lines}</div><figcaption>${label}</figcaption></figure>`;
 await page.setContent(`<style>
@@ -62,7 +68,8 @@ figcaption{margin-top:8px}
 </style>
 ${cell(iconImg, 'kapak (aynı baş yüksekliği)')}
 ${cell(bustImg(1), 'büst ×10')}
-${cell(iconImg + bustImg(0.5), 'üst üste: büst %50')}`);
+${prev ? cell(iconImg + bustImg(0.5, prev), 'önce: üst üste (büst %50)') : ''}
+${cell(iconImg + bustImg(0.5), prev ? 'sonra: üst üste (büst %50)' : 'üst üste: büst %50')}`);
 await page.waitForTimeout(250);
 await page.screenshot({ path: join(HERE, 'proportion-overlay.png') });
 await browser.close();

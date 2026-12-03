@@ -94,17 +94,17 @@ function head(p: Pix, skin: Ramp) {
   ]);
   return face;
 }
-/** omuzlar + gövde; `dy` < 0: omuz/yaka yukarı (Pınar'ın kısa yüzü, alt kenar sabit) */
-function torso(p: Pix, ramp: Ramp, dy = 0) {
+/** omuzlar + gövde */
+function torso(p: Pix, ramp: Ramp) {
   const t = p.region(ramp);
   p.poly(t, [
     [4, 72],
-    [6, 60 + dy],
-    [14, 52 + dy],
-    [26, 49 + dy],
-    [38, 49 + dy],
-    [50, 52 + dy],
-    [58, 60 + dy],
+    [6, 60],
+    [14, 52],
+    [26, 49],
+    [38, 49],
+    [50, 52],
+    [58, 60],
     [60, 72],
   ]);
   return t;
@@ -263,21 +263,21 @@ function headphones(p: Pix) {
   // eller serbest: kulaklık takılıyken ele gerek yok (Cenk 2026-12-02); bant kalın
   const band = p.region(PINK);
   p.shape(band, (x, y) => {
-    const d = ((x - 32) / 15.5) ** 2 + ((y - 25) / 17.5) ** 2;
+    const d = ((x - 32) / 16.5) ** 2 + ((y - 25) / 17.5) ** 2; // rev 7: baş kapaktaki gibi geniş (yastıklar 1 px dışarı)
     return d <= 1 && d >= 0.7 && y < 27;
   });
   p.line('#ffd0e2', 22, 11, 27, 9); // bant parıltısı (sol üst)
-  for (const cx of [17, 47]) {
+  for (const cx of [16, 48]) {
     const cup = p.region(PINK);
     p.ellipse(cup, cx, 29, 4, 6);
     const pad = p.region(['#5a2a3e', '#8e3a5a', '#b04a72', '#d26a90'], { flat: true });
-    p.rect(pad, cx + (cx < 32 ? 2 : -3), 25, 1, 9); // yastığın yüze bakan kenarı
+    p.rect(pad, cx + (cx < 32 ? 3 : -4), 25, 1, 9); // yastığın yüze bakan kenarı
   }
   p.dots('#ffd0e2', [
-    [15, 25],
-    [15, 26],
-    [45, 25],
-    [45, 26],
+    [14, 25],
+    [14, 26],
+    [46, 25],
+    [46, 26],
   ]); // yastık parıltısı
 }
 /** Telefona bakıyor: göğüs hizasında, ekran ona dönük; ekran ışığı çeneye vurur. */
@@ -482,7 +482,19 @@ function pinar(o: PinarOpt = {}) {
   p.rect(back, 16, 26, 6, 22);
   p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
   // oversize açık mavi çizgili gömlek, önü açık; altında beyaz tişört (uygulama ikonuyla aynı kıyafet, T27)
-  const shirt = torso(p, SHIRT_B, -2);
+  // gövde kapağa göre dar (rev 7, Cenk: "gövdeyi daraltsın"): omuz 2 px yukarıda (kısa yüz), her yandan 3 px içeride;
+  // alt kenar genişliği 50 px ≈ 1,3 × kulaklık genişliği (kapakta 1,3)
+  const shirt = p.region(SHIRT_B);
+  p.poly(shirt, [
+    [7, 72],
+    [9, 58],
+    [16, 50],
+    [26, 47],
+    [38, 47],
+    [48, 50],
+    [55, 58],
+    [57, 72],
+  ]);
   p.stripes(shirt, SHIRT_B, 3, 1);
   const tee = p.region(TOP);
   p.poly(tee, [
