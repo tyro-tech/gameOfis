@@ -1,3 +1,4 @@
+import { mulText } from './num-fmt';
 import { CHOICES, DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
 import { BAL } from './balance';
@@ -106,7 +107,7 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
     const cm = contractPayMul(r.contract, gp);
     if (cm !== 1) {
       mult *= cm;
-      why.push(`${contractName(r.contract)} ×${cm.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`);
+      why.push(`${contractName(r.contract)} ${mulText(cm)}`);
     }
   }
   if (r.win && r.rule === 'cum') {

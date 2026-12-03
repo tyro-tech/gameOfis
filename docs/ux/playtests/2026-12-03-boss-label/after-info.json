@@ -1,0 +1,56 @@
+{
+  "mac1512": {
+    "s": 1.5,
+    "dpr": 2,
+    "zoom": 3,
+    "nameBottom": 230,
+    "nameFont": "9px",
+    "spriteTop": 238,
+    "bubbleFont": "9px"
+  },
+  "pc1920": {
+    "s": 2,
+    "dpr": 1,
+    "zoom": 2,
+    "nameBottom": 203,
+    "nameFont": "9px",
+    "spriteTop": 211,
+    "bubbleFont": "9px"
+  },
+  "pc1366": {
+    "s": 1,
+    "dpr": 1,
+    "zoom": 1,
+    "nameBottom": 316,
+    "nameFont": "12px",
+    "spriteTop": 325,
+    "bubbleFont": "12px"
+  },
+  "pc2560": {
+    "s": 2,
+    "dpr": 1,
+    "zoom": 2,
+    "nameBottom": 293,
+    "nameFont": "9px",
+    "spriteTop": 301,
+    "bubbleFont": "9px"
+  },
+  "phone402": {
+    "s": 1,
+    "dpr": 3,
+    "zoom": 4,
+    "nameBottom": 430,
+    "nameFont": "12px",
+    "spriteTop": 439,
+    "bubbleFont": "12px"
+  },
+  "se375": {
+    "s": 1,
+    "dpr": 2,
+    "zoom": 2,
+    "nameBottom": 331,
+    "nameFont": "12px",
+    "spriteTop": 340,
+    "bubbleFont": "12px"
+  }
+}

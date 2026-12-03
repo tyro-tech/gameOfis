@@ -1,3 +1,4 @@
+import { mulText } from '../systems/num-fmt';
 import { PERSONA, type Persona } from '../data';
 import { survCard } from '../systems/survival';
 
@@ -20,7 +21,7 @@ export function effects(P: Persona) {
   if (P.dmgTaken < 1) out.push(`−%${pct(1 - P.dmgTaken)} hasar`);
   if (P.cdMul && P.cdMul < 1) out.push(`+%${pct(1 - P.cdMul)} atış hızı`);
   if (P.magnet && P.magnet > 1) out.push(`+%${pct(P.magnet - 1)} toplama menzili`);
-  if (P.teaMul && P.teaMul > 1) out.push(`çay ×${P.teaMul}`);
+  if (P.teaMul && P.teaMul > 1) out.push(`çay ${mulText(P.teaMul)}`);
   if (P.revive) out.push(P.revive > 1 ? `${P.revive} kez ölmez` : '1 kez ölmez');
   return out;
 }

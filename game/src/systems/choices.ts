@@ -1,3 +1,4 @@
+import { mulText } from './num-fmt';
 import {
   CHOICES,
   ED,
@@ -177,8 +178,8 @@ export function recordQuiet(sv: { secim?: DaySecim | null }, scene: ChoiceScene)
 export const sceneDone = (s: DaySecim | null | undefined, scene: ChoiceScene) =>
   !!s?.[scene] || !!s?.quiet?.includes(scene);
 
-/** Çarpan yazısı: 1.5 → "×1,5". */
-export const xs = (v: number) => `×${String(Math.round(v * 100) / 100).replace('.', ',')}`;
+/** Çarpan yazısı: 1.5 → "×1,5" (systems/num-fmt.ts). */
+export const xs = mulText;
 /** Boss adı (tutanak). */
 const bossName = (t: string) => ED[t]?.name ?? t;
 
