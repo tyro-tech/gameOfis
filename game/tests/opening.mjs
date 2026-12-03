@@ -267,12 +267,20 @@ try {
   await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 10000 });
 
   // --- 4) 3. sn'den sonra boşluğa dokunmak atlar; önce yok sayılır ---
-  await clean();
-  await bootTap();
-  await waitState('wait');
-  await pg.mouse.click(30, 120);
-  await pg.waitForTimeout(150);
-  ok((await probe()).st === 'wait', '3. sn öncesi boşluğa dokunuş yok sayıldı');
+  // Yük altında (FQ1, load 40) waitState ile tıklama arası kapak saatinde 3 sn'yi geçebiliyordu → "erken" ölçüm
+  // geçersiz kalıp yanlış kırmızı veriyordu. Ölçüm, tıklama ve probe 2,9 sn dolmadan olduysa geçerli; değilse taze
+  // açılışla tekrar (en çok 4; kare sayısına/duvar saatine eşik yok).
+  let early;
+  for (let n = 0; n < 4 && !early; n++) {
+    await clean();
+    await bootTap();
+    await waitState('wait');
+    await pg.mouse.click(30, 120);
+    await pg.waitForTimeout(150);
+    const q = await probe();
+    if (q.ms < 2900) early = q;
+  }
+  ok(early?.st === 'wait', '3. sn öncesi boşluğa dokunuş yok sayıldı');
   await pg.waitForFunction(
     () => window.__ofis.scene.getScene('Cover').time.now - window.__ofis.scene.getScene('Cover').t0 > 3100,
     null,
