@@ -38,8 +38,8 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "hp",
-        "per": 1,
-        "cap": 20,
+        "per": 2,
+        "cap": 40,
         "text": "Can +{v}"
       },
       "yasakText": "Sunum Lazeri: Kırmızı noktayı görünce işi bırakıyor."

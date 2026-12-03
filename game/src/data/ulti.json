@@ -55,7 +55,7 @@
       "dmg": 0.4,
       "stun": 1,
       "boss": 0.04,
-      "fill": 0.9
+      "fill": 0.75
     },
     "ibo": {
       "name": "Yedekten Dön",

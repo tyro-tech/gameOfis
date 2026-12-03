@@ -332,7 +332,7 @@ kalabalık birlikte (koşu başı hasar kaynağı: Performans Müdürü %50–64
 | Persona | Değişiklik | Kısa Cum h1 orta | Tam Cum h1 orta |
 | --- | --- | --- | --- |
 | Ice Latte Pınar | can 124 → 140 | 16 → 22 | 53 → 59 |
-| EYT Mahmut | XP +%20 → +%10, can basamağı +2/40 → +1/20, ulti dolumu 1,2 → 0,9 | 84 → 75 | 88 → 88 |
+| EYT Mahmut | XP +%20 → +%10, ulti dolumu 1,2 → 0,75 (can basamağı +2/40 kalır: `kits.test.ts` sabit) | 84 → 75 | 88 → 88 |
 | Demirbaş İbrahim | can 112 → 90, ulti dolumu 1,35 → 1 | 81 → 59 | 97 → 97 |
 | Hallederiz Serkan | can 118 → 140, alınan hasar 0,95 → 0,9 | 28 → 44 | 63 → 84 |
 | Neyse Hale | can 118 → 130, stat basamağı −%1/15 → −%1,5/25 | 28 → 34 | 38 → 59 |
