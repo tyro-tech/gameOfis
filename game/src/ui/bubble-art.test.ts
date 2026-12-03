@@ -9,7 +9,6 @@ import {
   artPx,
   bubbleBox,
   bubbleTone,
-  bubbleVariant,
   noLigature,
   paintBubble,
   paintPlate,
@@ -60,43 +59,32 @@ describe('bubble-art: yazı pikseli = sprite pikseli (FB6)', () => {
     expect(artPx(NaN, NaN)).toBe(2); // dpr 1 → taban 2
     expect(artPx(0, 1)).toBe(2);
   });
-
-  it('seçici: ?bubble=A|B|C, yoksa A', () => {
-    expect(bubbleVariant('?test&bubble=b')).toBe('B');
-    expect(bubbleVariant('?bubble=C')).toBe('C');
-    expect(bubbleVariant('?bubble=Z')).toBe('A');
-    expect(bubbleVariant('')).toBe('A');
-  });
 });
 
 describe('bubble-art: balon çizimi', () => {
   const u = 4;
-  it.each(['A', 'B', 'C'] as const)(
-    '%s: kutu u ızgarasında, çerçeve #15171c, kuyruk kutunun altında',
-    (v) => {
-      for (const kind of ['hero', 'enemy', 'boss', 'npc'] as BubbleStyle[]) {
-        const tone = bubbleTone(v, kind, 0x2fd0ff),
-          B = bubbleBox(v, tone, 437, u);
-        for (const n of [B.w, B.h, B.textX, B.baseY]) expect(n % u).toBe(0);
-        expect(B.w).toBeGreaterThanOrEqual(437 + 4 * u);
-        const cells = paintBubble(v, tone, B.w, B.h, u, 40);
-        for (const c of cells) for (const n of [c.x, c.y, c.w, c.h]) expect(Math.abs(n % u)).toBe(0);
-        expect(cells.some((c) => c.c === OUTLINE && c.y >= B.h)).toBe(true); // kuyruk ucu
-        expect(paintBubble(v, tone, B.w, B.h, u, null).every((c) => c.y <= B.h)).toBe(true); // kuyruksuz
-      }
-    },
-  );
+  it('kutu u ızgarasında, çerçeve #15171c, kuyruk kutunun altında', () => {
+    for (const kind of ['hero', 'enemy', 'boss', 'npc'] as BubbleStyle[]) {
+      const tone = bubbleTone(kind, 0x2fd0ff),
+        B = bubbleBox(tone, 437, u);
+      for (const n of [B.w, B.h, B.textX, B.baseY]) expect(n % u).toBe(0);
+      expect(B.w).toBeGreaterThanOrEqual(437 + 4 * u);
+      const cells = paintBubble(tone, B.w, B.h, u, 40);
+      for (const c of cells) for (const n of [c.x, c.y, c.w, c.h]) expect(Math.abs(n % u)).toBe(0);
+      expect(cells.some((c) => c.c === OUTLINE && c.y >= B.h)).toBe(true); // kuyruk ucu
+      expect(paintBubble(tone, B.w, B.h, u, null).every((c) => c.y <= B.h)).toBe(true); // kuyruksuz
+    }
+  });
 
   it('konuşana göre aksan: kahraman şeridi, boss halkası, düşman soluk', () => {
-    expect(bubbleTone('A', 'hero', 0xff7aa8).strip).toBe(0xff7aa8);
-    expect(bubbleTone('A', 'boss', 0x2fd0ff).ring).toBe(0x2fd0ff);
-    expect(bubbleTone('A', 'enemy', 0).strip).toBeUndefined();
-    expect(bubbleTone('A', 'enemy', 0).ink).not.toBe(bubbleTone('A', 'hero', 0).ink);
-    expect(bubbleTone('C', 'boss', 0x2fd0ff).tape).toBe(true);
+    expect(bubbleTone('hero', 0xff7aa8).strip).toBe(0xff7aa8);
+    expect(bubbleTone('boss', 0x2fd0ff).ring).toBe(0x2fd0ff);
+    expect(bubbleTone('enemy', 0).strip).toBeUndefined();
+    expect(bubbleTone('enemy', 0).ink).not.toBe(bubbleTone('hero', 0).ink);
   });
 
   it('balon telefonda 12 u yüksek (16 CSS px; eskiden 17)', () => {
-    const B = bubbleBox('A', bubbleTone('A', 'hero', 0), 300, 4);
+    const B = bubbleBox(bubbleTone('hero', 0), 300, 4);
     expect(B.h / 3).toBeLessThanOrEqual(16);
   });
 

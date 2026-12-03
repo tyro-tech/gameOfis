@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { glowTexture } from '../ui/frames';
+import { FONT_PIX } from '../ui/theme';
 
 /**
  * Ofis zemini ve dekoru — prototipteki drawFloor()/officeProps() ile aynı yerleşim (hash'e bağlı, deterministik).
@@ -85,18 +86,18 @@ export class Office {
   constructor(private scene: Phaser.Scene) {
     this.floor = scene.add.graphics().setDepth(-1e6);
     scene.add.image(SIGN.x, SIGN.y, 'sp', 'psign_0').setDepth(-9e5);
-    scene.add
-      .text(SIGN.x, SIGN.y + 5, 'ATAŞEHİR · 24. KAT · KARTAL YUVASI', {
-        fontFamily: 'Rubik',
-        fontSize: '5px',
-        fontStyle: '800',
-        color: '#e6b422',
-        stroke: '#121019',
-        strokeThickness: 1.5,
-        resolution: 8,
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(-9e5);
+    // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (Pixelify 8 px = 1 dünya pikseli,
+    // çözünürlük 1, yakın komşu ölçek), 1 px düşen gölge, levhanın ÜSTÜNDE iki satır: eskiden Rubik 5 px tek satır
+    // levhanın altındaydı, kahramanın kafasına ve balonuna biniyordu (doğuş noktası 0,0)
+    ['ATAŞEHİR · 24. KAT', 'KARTAL YUVASI'].forEach((line, i) => {
+      const t = scene.add
+        .text(0, 0, line, { fontFamily: FONT_PIX, fontSize: '8px', color: '#e6b422', resolution: 1 })
+        .setShadow(1, 1, '#121019', 0, false, true)
+        .setAlpha(0.85)
+        .setDepth(-9e5);
+      // tam dünya pikselinde, levhanın ortasına hizalı
+      t.setPosition(Math.round(SIGN.x - t.width / 2), Math.round(SIGN.y - 22 - 2 - t.height - (1 - i) * 9));
+    });
   }
 
   update(time: number) {

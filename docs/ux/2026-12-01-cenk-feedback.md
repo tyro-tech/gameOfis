@@ -2,7 +2,7 @@
 title: Cenk geri bildirimi şartnamesi — etki rozetleri, terfi seçili hâli, basılı tutarak seçme, okunur font
 owner: ux-designer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Cenk geri bildirimi (Faz 2'den önce)
@@ -56,12 +56,14 @@ Kod yok, şartname. Okunan kod: `UIScene.effectBadges/buildAgendaBadge/todaySecs
 | Bildirim üst satırı ("OF!İŞ · BİLDİRİM", saat) | Rubik 800 | 10 → **12** |
 | Diyalog seçenekleri (`choice-panel`) | Rubik 600 | 13 → **15** (44 px düğme) |
 | Menü/Özlük/Ayarlar açıklaması | Rubik 400 | 11–13 → **14** (etiket 12) |
-| Balonlar (düşman, kahraman, boss) | Rubik 600 | 11 → **13** (`Access.fs`) |
-| Boss adı (dünyada) | Rubik 800 + 3 px koyu kontur | pixel 10 → **13** |
+| Balonlar (düşman, kahraman, boss) | ~~Rubik 600~~ → **Pixelify** (istisna, aşağıda) | 11 → 13 → **yazı pikseli = dünya pikseli** (FB6) |
+| Boss adı (dünyada) | ~~Rubik 800 + kontur~~ → **Pixelify**, plakada kısa ad (istisna, aşağıda) | yazı pikseli = dünya pikseli (FB6) |
 | Gün etiketi "PZT · 24. KAT", TERFİ etiketi | Rubik 800 | pixel 10 → **12** |
 | HUD rakamları (saat, SV, HP, mesafe) | OF Rakam (Tiny5) | 10–15 → **16** (saat 32); HP çubuğu 12 → 16 px |
 | Karakter lakabı (HUD), ekran başlıkları, damga | Pixelify 700 | 15 → **16**; başlık 24 / 32 |
 **Sürüm kontrolü:** Rubik 700 yüklü değil (400/600/800); kodda `'700'` isteyen Rubik metinleri 800'e düşer, tutarlı olsun diye 800 yazılsın; `−` (U+2212) Rubik latin alt kümesindedir, ekran görüntüsünde doğrulansın.
+
+**İstisna (FB6, Cenk 2026-12-03, "A · Piksel balon" seçimiyle onay):** Dünya üstü konuşma balonu ve boss plakası: Pixelify, yazı pikseli = dünya pikseli (telefonda ~10,7 CSS px; taban 4/3 CSS px yazı pikseli, PC 1080p'de 16 CSS px), Büyük yazı ayarında +1 px (telefonda 13,3 CSS px). Ölçü ve çizim kuralı: `game/src/ui/bubble-art.ts` (`artPx`). Diğer metinlerde yukarıdaki kural geçerli.
 
 ## Önce/sonra ekran görüntüleri (uygulamadan sonra; `?test`, `of_mute=1`; 402×874 ve 1280×800)
 Klasör `docs/ux/playtests/2026-12-01-cenk-feedback/`; önceki hâli şimdiki `main`'den alın.

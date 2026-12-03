@@ -47,7 +47,6 @@ import {
   artPx,
   bubbleBox,
   bubbleTone,
-  bubbleVariant,
   noLigature,
   paintBubble,
   paintPlate,
@@ -167,8 +166,6 @@ const HUD_H = 96;
 const BUBBLE_FADE_A = 0.75;
 /** Bedo'nun "ÖĞRENDİ" etiketi son bağışık vuruştan bu kadar sn görünür (FB5) */
 const LEARN_TAG_S = 0.6;
-/** FB6 geçici stil seçici (`?bubble=A|B|C`); Cenk seçince tek stil kalır */
-const BUBBLE_V = bubbleVariant(typeof location === 'undefined' ? '' : location.search);
 /** Bildirim bandının ekranda kalma süresi (ms): normal / fazla mesai (UX 2026-12-02 P2-3: 2 sn). */
 const BANNER_MS = 3400,
   BANNER_OT_MS = 2000;
@@ -1879,7 +1876,7 @@ export class UIScene extends Phaser.Scene {
               : b.style === 'boss'
                 ? parseInt((b.color ?? '#ff5d73').slice(1), 16)
                 : 0,
-        tone = bubbleTone(BUBBLE_V, b.style, accent),
+        tone = bubbleTone(b.style, accent),
         age = (b.life ?? b.t) - b.t;
       // vurgulu satır ({red}/{shake}/{fade}, sonda "—"): düz yazı gizli, parça parça RichText
       let rich = this.richOf.get(b);
@@ -1916,7 +1913,7 @@ export class UIScene extends Phaser.Scene {
       const plate = b.style === 'boss' ? this.plates.get(b.e as Enemy) : undefined,
         X = Math.round((Math.round(b.e.x) - wv.x) * zd),
         yHead = plate ? plate.y - u : Math.round((Math.round(b.e.y) - b.top - wv.y) * zd) - u,
-        { w, h, textX, baseY } = bubbleBox(BUBBLE_V, tone, fullW, u);
+        { w, h, textX, baseY } = bubbleBox(tone, fullW, u);
       // HUD'un altında kalan ya da ekran dışındaki konuşanın düşman lafı gösterilmez (kenardaki konuşanın balonu
       // güvenli alana kenetlenir, kuyruk ona doğru kayar)
       if (b.style === 'enemy' && (yHead - h - th < top || X < 0 || X > W * k)) {
@@ -1965,7 +1962,7 @@ export class UIScene extends Phaser.Scene {
       // kuyruk yalnız balon konuşanın hemen üstündeyse; ucu konuşanın x'ine kayar (kutu kenarında durur)
       const tail = by === snap(yHead - th - h) ? Math.max(3 * u, Math.min(w - 4 * u, X - bx)) : null,
         dy = by + popOffset(age, u);
-      fill(paintBubble(BUBBLE_V, tone, w, h, u, tail), bx, dy, a);
+      fill(paintBubble(tone, w, h, u, tail), bx, dy, a);
       if (rich) {
         t.setVisible(false);
         rich

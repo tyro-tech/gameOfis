@@ -7,7 +7,8 @@
  * dünyanın piksel ızgarasında çizilir: bir sanat pikseli `u` = dünya zoom'u (cihaz px, tam sayı). Okunurluk tabanı:
  * yazı pikseli en az 4/3 CSS px (telefonda dünya pikseli; Pixelify büyük harf 6,7 CSS px). Çerçeve 1 u `#15171c`,
  * ışık sol üstten (üst iç satır açık, alt iç satır gölge, sağ-alt 1 u düşen gölge), köşe pikseli boş, kuyruk
- * basamaklı ve konuşanın üstüne kayar.
+ * basamaklı ve konuşanın üstüne kayar. Stil "Piksel balon" (Cenk 2026-12-03, A seçimi): kâğıt rengi, çentikli köşe,
+ * konuşana göre aksan (kahraman persona şeridi, boss halkası, düşman soluk).
  */
 import type { BubbleStyle } from '../scenes/GameScene';
 
@@ -19,19 +20,6 @@ export const MIN_PX_CSS = 4 / 3;
 /** Pixelify ölçüleri (yazı pikseli): taban çizgisinin üstü (aksanlı büyük harf dahil) ve altı */
 export const ASC = 7;
 export const DESC = 2;
-
-/**
- * Seçenekler (geçici seçici `?bubble=A|B|C`; Cenk seçince kalan tek stil olur):
- * A Piksel balon: kâğıt rengi, çentikli köşe, konuşana göre aksan şeridi.
- * B Dahili mesaj: koyu ofis bildirimi kartı, renkli konuşan sekmesi, açık yazı.
- * C Post-it: kare not kâğıdı, kıvrık köşe; boss notu bantlı.
- */
-export type BubbleVariant = 'A' | 'B' | 'C';
-export const BUBBLE_VARIANTS: readonly BubbleVariant[] = ['A', 'B', 'C'];
-export function bubbleVariant(search: string): BubbleVariant {
-  const v = new URLSearchParams(search).get('bubble')?.toUpperCase();
-  return BUBBLE_VARIANTS.includes(v as BubbleVariant) ? (v as BubbleVariant) : 'A';
-}
 
 /**
  * Sanat pikseli (cihaz px): dünya pikseli, okunurluk tabanının altına inmez. `zoomDev` dünya kamerasının zoom'u
@@ -71,32 +59,8 @@ export interface BubbleTone {
   hot: string;
   strip?: number;
   ring?: number;
-  tape?: boolean;
 }
-export function bubbleTone(v: BubbleVariant, kind: BubbleStyle, accent: number): BubbleTone {
-  if (v === 'B') {
-    const base = { fill: PANEL, hi: 0x3a3350, lo: 0x15121f, ink: '#f5f1ff', hot: '#ff8a9a' };
-    if (kind === 'enemy') return { ...base, ink: '#c9c2dc', strip: 0x6d6585 };
-    if (kind === 'boss') return { ...base, ring: accent, strip: accent };
-    return { ...base, strip: accent };
-  }
-  if (v === 'C') {
-    const note = (c: number, t: number) => lerp(c, PAPER, t);
-    if (kind === 'enemy') return { fill: 0xe9e4d8, hi: WHITE, lo: 0xcfc7b6, ink: '#3a3446', hot: '#a50f26' };
-    if (kind === 'boss') {
-      const f = note(accent, 0.45);
-      return {
-        fill: f,
-        hi: lerp(f, WHITE, 0.5),
-        lo: lerp(f, OUTLINE, 0.18),
-        ink: '#120e1c',
-        hot: '#5a0010',
-        tape: true,
-      };
-    }
-    const f = note(accent, 0.55);
-    return { fill: f, hi: lerp(f, WHITE, 0.5), lo: lerp(f, OUTLINE, 0.15), ink: '#1b1724', hot: '#a50f26' };
-  }
+export function bubbleTone(kind: BubbleStyle, accent: number): BubbleTone {
   const paper = { fill: PAPER, hi: WHITE, lo: 0xd9d2c3, ink: '#1b1724', hot: '#a50f26' };
   if (kind === 'enemy') return { fill: 0xe2dccd, hi: 0xf4f0e6, lo: 0xc7bfae, ink: '#3a3446', hot: '#a50f26' };
   if (kind === 'boss') return { ...paper, ring: accent, hot: '#5a0010' };
@@ -104,11 +68,11 @@ export function bubbleTone(v: BubbleVariant, kind: BubbleStyle, accent: number):
 }
 
 /** Balon kutusu ölçüsü (cihaz px): yazı genişliği `textW`, sanat pikseli `u`. */
-export function bubbleBox(v: BubbleVariant, tone: BubbleTone, textW: number, u: number) {
+export function bubbleBox(tone: BubbleTone, textW: number, u: number) {
   const lead = tone.strip !== undefined ? 3 : 0, // şerit 2 u + 1 u boşluk
     ring = tone.ring !== undefined ? 1 : 0,
     padX = 2 + ring,
-    w = Math.ceil(textW / u) * u + (2 + 2 * padX + lead) * u + (v === 'C' ? u : 0),
+    w = Math.ceil(textW / u) * u + (2 + 2 * padX + lead) * u,
     // satır: çerçeve, aksanlı büyük harf payı (ASC; aksan üst ışık satırına değer), alt uzantı, gölge satırı, çerçeve
     h = (2 + ASC + DESC + 1 + 2 * ring) * u;
   return {
@@ -127,26 +91,16 @@ export const tailH = (u: number) => 2 * u;
  * Balonun hücreleri (kutunun sol üstüne göre). `tail`: kuyruk ortası (kutu içinde x, cihaz px) ya da null (kuyruksuz,
  * yana kaymış balon). Sıra: düşen gölge, çerçeve, dolgu, ışık, aksan, kuyruk.
  */
-export function paintBubble(
-  v: BubbleVariant,
-  tone: BubbleTone,
-  w: number,
-  h: number,
-  u: number,
-  tail: number | null,
-) {
+export function paintBubble(tone: BubbleTone, w: number, h: number, u: number, tail: number | null) {
   const out: Cell[] = [],
     r = (x: number, y: number, ww: number, hh: number, c: number, a?: number) =>
       out.push(a === undefined ? { x, y, w: ww, h: hh, c } : { x, y, w: ww, h: hh, c, a });
-  const notch = v !== 'C';
   // düşen gölge (ışık sol üst): sağ ve alt 1 u
-  r(u, h, w - (notch ? 2 * u : u), u, OUTLINE, 0.45);
-  r(w, u, u, h - (notch ? u : 0), OUTLINE, 0.45);
-  // çerçeve: çentikli (köşe pikseli boş) ya da kare
-  if (notch) {
-    r(u, 0, w - 2 * u, h, OUTLINE);
-    r(0, u, w, h - 2 * u, OUTLINE);
-  } else r(0, 0, w, h, OUTLINE);
+  r(u, h, w - 2 * u, u, OUTLINE, 0.45);
+  r(w, u, u, h - u, OUTLINE, 0.45);
+  // çerçeve: çentikli (köşe pikseli boş)
+  r(u, 0, w - 2 * u, h, OUTLINE);
+  r(0, u, w, h - 2 * u, OUTLINE);
   // dolgu, üst iç ışık, alt iç gölge
   r(u, u, w - 2 * u, h - 2 * u, tone.fill);
   r(u, u, w - 2 * u, u, tone.hi);
@@ -162,22 +116,6 @@ export function paintBubble(
     const o = tone.ring !== undefined ? 2 * u : u;
     r(o, o, 2 * u, h - 2 * o, tone.strip);
     r(o, o, u, u, lerp(tone.strip, WHITE, 0.45)); // şeridin ışık pikseli
-  }
-  if (v === 'C') {
-    // kıvrık köşe (sağ alt, 3 u): kâğıt arkası gölgede, katlanma çizgisi çerçeve renginde
-    const F = 4;
-    for (let i = 0; i < F; i++) {
-      // köşeden dışarıda kalan üçgeni boşalt (zemin görünür): dolgu yerine şeffaf olamayız, çerçeve rengini sil diye
-      // dolguyu kıvrık kâğıt rengiyle örteriz
-      r(w - (F - i) * u, h - (i + 1) * u, (F - i) * u, u, lerp(tone.fill, OUTLINE, 0.28));
-      r(w - (F - i) * u - u, h - (i + 1) * u, u, u, OUTLINE);
-    }
-    if (tone.tape) {
-      // bant: üst ortada yarı saydam şerit
-      const tw = Math.min(12 * u, Math.floor(w / u / 3) * u);
-      r(Math.round((w - tw) / 2 / u) * u, -2 * u, tw, 4 * u, WHITE, 0.6);
-      r(Math.round((w - tw) / 2 / u) * u, 2 * u, tw, u, OUTLINE, 0.15);
-    }
   }
   if (tail !== null) {
     const c = Math.round(tail / u) * u;
