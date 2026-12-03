@@ -1381,68 +1381,134 @@ function nuri() {
 }
 
 /**
- * Murat Bey (gizli persona, FK2; mühendis yer tutucu büstü, Artist rötuşu bekliyor): saha sprite'ı `murat_0..5` ile
- * aynı dil: lacivert kazak, beyaz önlük, kısa siyah saç (şakakta kır, 45), gür kaş, bıyık; önünde iki ince belli
- * çay bardaklı tepsi.
+ * Murat Bey (gizli persona, FK2; Artist büstü FK4): saha sprite'ı `murat_0..5` ile aynı dil: lacivert kazak, beyaz
+ * önlük (cepli, boyun askılı), kısa siyah saç yana taranmış, şakaklarda kır (45), gür kaş, dolgun siyah bıyık, göz
+ * kenarında tek kırışık; bilmiş, yarım gülümseme. İmza eşya: sağ avuçta yuvarlak gümüş tepsi, üstünde tabaklı iki
+ * ince belli çay (biri buharlı).
  */
 function murat() {
   const p = new Pix(HERO_W, HERO_H);
   torso(p, NAVY);
+  // kazak yakası (ribanalı, açık lacivert)
+  p.line('#45598a', 25, 50, 39, 50).line('#2c3e66', 26, 51, 38, 51);
+  // beyaz önlük: göğüsten aşağı, boyun askısı, cep
   const apron = p.region(TOP);
   p.poly(apron, [
-    [24, 52],
-    [40, 52],
-    [42, 72],
-    [22, 72],
+    [22, 56],
+    [42, 56],
+    [44, 72],
+    [20, 72],
   ]);
-  p.line('#a8a29a', 24, 52, 21, 49).line('#a8a29a', 40, 52, 43, 49); // önlük askısı
-  head(p, SKIN);
+  p.line('#d8d2c8', 23, 55, 25, 50).line('#d8d2c8', 41, 55, 39, 50); // boyun askısı
+  p.line('#a8a29a', 26, 64, 33, 64).line('#a8a29a', 26, 64, 26, 68).line('#a8a29a', 33, 64, 33, 68); // cep
+  p.dots('#c0442a', [
+    [28, 63],
+    [28, 62],
+  ]); // cepteki kırmızı kalem (sipariş defteri)
+  const face = head(p, SKIN);
+  void face;
+  // kısa siyah saç, soldan yana ayrık; şakaklar kır
   const hair = p.region(HAIR);
   p.poly(hair, [
-    [19, 22],
+    [19, 23],
     [19, 13],
-    [24, 9],
-    [32, 8],
-    [40, 9],
-    [45, 13],
-    [45, 22],
-    [43, 15],
-    [32, 13],
-    [21, 15],
+    [23, 9],
+    [30, 7],
+    [38, 8],
+    [44, 11],
+    [46, 16],
+    [45, 23],
+    [43, 17],
+    [36, 15],
+    [27, 14],
+    [21, 17],
   ]);
-  p.dots('#8a8690', [
+  p.line('#4a4458', 25, 10, 30, 9); // ayrık çizgisi ışığı
+  p.line('#0c0a10', 27, 11, 26, 14); // ayrık
+  const KIR = '#a6a2ac';
+  p.dots(KIR, [
+    [19, 18],
     [19, 19],
     [19, 20],
+    [20, 19],
+    [19, 21],
+    [20, 20],
+    [20, 21],
+    [45, 18],
     [45, 19],
     [45, 20],
+    [44, 19],
+    [45, 21],
+    [44, 20],
+    [44, 21],
   ]);
-  const glint = eyes(p, '#2a1a14', '#1d1a22', false, true);
+  p.dots('#d6d2da', [
+    [19, 17],
+    [45, 17],
+    [32, 8],
+  ]);
+  // gözler: sıcak kahve, gür kaş; göz kenarı kırışığı (45)
+  const glint = eyes(p, '#3a2216', '#1d1a22', false, true);
+  p.dots('#c27a5c', [
+    [42, 30],
+    [21, 30],
+  ]);
   nose(p, '#a8604a');
-  // bıyık + ağız
-  p.line('#1d1a22', 28, 36, 36, 36).line('#1d1a22', 29, 37, 35, 37);
-  p.line('#8a4a3e', 30, 39, 34, 39);
-  // tepsi + iki ince belli çay
-  const tray = p.region(['#6a6e78', '#9aa0ab', '#c8ccd4', '#eceef2']);
-  p.poly(tray, [
-    [34, 62],
-    [62, 62],
-    [62, 65],
-    [34, 65],
+  p.dot(34, 34, '#a8604a');
+  // dolgun bıyık: üstte ışık, uçlar aşağı
+  p.line('#1d1a22', 27, 36, 37, 36).line('#1d1a22', 27, 37, 37, 37);
+  p.dots('#1d1a22', [
+    [26, 38],
+    [38, 38],
   ]);
-  for (const x of [41, 52]) {
-    const g = p.region(['#5a1a12', '#8e2a1a', '#c0442a', '#e8734f']);
-    p.poly(g, [
-      [x, 53],
-      [x + 6, 53],
-      [x + 5, 57],
-      [x + 6, 61],
-      [x, 61],
-      [x + 1, 57],
-    ]);
-    p.line('#f6f2ea', x, 53, x + 6, 53); // bardak ağzı
-  }
+  p.line('#4a4458', 28, 36, 31, 36); // sol üst ışık
+  p.dots('#8a8690', [
+    [35, 36],
+    [36, 37],
+  ]); // bıyıkta tek tük kır
+  // yarım gülümseme (sağa kalkık)
+  p.line('#8a4a3e', 30, 40, 34, 40).dot(35, 39, '#8a4a3e');
+  // sağ kol: dirsekten avuca, tepsiyi omuz hizasında taşır
+  const sleeve = p.region(NAVY);
+  p.poly(sleeve, [
+    [46, 72],
+    [60, 72],
+    [58, 58],
+    [50, 56],
+  ]);
   const hand = p.region(SKIN);
-  p.ellipse(hand, 36, 66, 3.5, 3);
+  p.ellipse(hand, 54, 55, 5, 2.5);
+  // yuvarlak gümüş tepsi (yandan elips), ince kenar
+  const tray = p.region(['#5c6270', '#9aa0ab', '#c8ccd4', '#eceef2']);
+  p.ellipse(tray, 50, 51, 13, 3);
+  p.line('#eceef2', 40, 50, 52, 49); // kenar parıltısı
+  p.line('#6a6e78', 39, 53, 61, 53); // alt kenar gölgesi
+  // tabaklı iki ince belli çay bardağı
+  const TEA: Ramp = ['#5a1a12', '#8e2a1a', '#b23a22', '#d8582f'];
+  for (const x of [41, 51]) {
+    const saucer = p.region(['#9aa0ab', '#d8d2c8', '#f6f2ea', '#ffffff'], { flat: true });
+    p.rect(saucer, x - 1, 48, 9, 2);
+    const g = p.region(TEA);
+    p.poly(g, [
+      [x, 37],
+      [x + 6, 37],
+      [x + 5, 42],
+      [x + 6, 47],
+      [x, 47],
+      [x + 1, 42],
+    ]);
+    p.line('#f6f2ea', x, 37, x + 6, 37); // bardak ağzı (cam)
+    p.line('#ffd3b8', x + 1, 39, x + 1, 40).line('#ffd3b8', x + 1, 44, x + 1, 45); // cam parıltısı (sol üst)
+    p.line('#5a1a12', x + 5, 44, x + 5, 46); // sağ alt gölge
+  }
+  // ikinci bardaktan buhar (yüzün dışında okunsun)
+  p.dots('#d8dde5', [
+    [54, 35],
+    [55, 34],
+    [54, 33],
+    [55, 32],
+    [54, 30],
+  ]);
   return { pix: p, glint };
 }
 

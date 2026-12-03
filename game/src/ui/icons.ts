@@ -327,6 +327,24 @@ export const ICONS: Record<string, Icon> = {
       '.......G......',
     ],
   },
+  // Murat Bey · Tepsi Turu: tabaklı iki çay, tepsinin çevresinde dönüş izi (pasif "tepsi"den ayrı okunsun)
+  tepsitur: {
+    rows: [
+      '.....llllll.....',
+      '...ll......ll...',
+      '..l..........l..',
+      '.l...www.www.lll',
+      'l....ooo.ooo..l.',
+      'l.....O...O.....',
+      'l....ooo.ooo....',
+      'l.gggggggggggg..',
+      '.l.dddddddddd...',
+      '..l.............',
+      '...ll...........',
+      '.....lll........',
+    ],
+    pal: { o: '#e05a2a', O: '#b8401c' },
+  },
   // --- pasifler
   espresso: {
     rows: [
