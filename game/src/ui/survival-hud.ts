@@ -4,6 +4,8 @@
  * - Hüseyin (ward): can çubuğunun sağında 16 px tutanak ikonu; beklerken soluk, alttan renklenerek dolar, hazırken tam
  *   renk ve hafif nabız.
  * - Nuri (leech): can çubuğunun sağında küçük pembe "+N" (saniyede bir, 1,2 sn; floatText yerine).
+ * - Hale (defer, FS3): bekleyen borç can çubuğunun içinde, kırmızı dolgunun sağ ucunda lavanta dilim (canın o kadarı
+ *   yavaşça düşecek; yarısı silinir); üstünde 1 px açık lavanta çizgi. Yuva istemez, çubuk kısalmaz.
  * Telefon/tablet şeridinde yuva can çubuğunun dışında (bilet sütununa dek boşluk var); masaüstü köşe kümesinde can
  * çubuğu `SLOT_W` kadar kısalır (`survSlotW`). Metin yok: yalnız şerit, ikon ve sayı (onaydan bağımsız).
  */
@@ -56,6 +58,23 @@ export function buildSurvHud(scene: Phaser.Scene, g: SurvHost, bar: Bar): (() =>
       last = v.f;
       fill.width = Math.round(bar.w * v.f);
       bg.setFillStyle(scene.time.now < flashUntil ? 0xffffff : 0x0b1a24, 0.9);
+    };
+  }
+  if (v0.k === 'defer') {
+    // iç dolgu: çerçeve 1 px (UIScene: hp dikdörtgeni x+1, y+1, w−2, h−2)
+    const ix = bar.x + 1,
+      iy = bar.y + 1,
+      iw = bar.w - 2,
+      ih = bar.h - 2,
+      dim = scene.add.rectangle(ix, iy, 0, ih, v0.c, 0.85).setOrigin(0),
+      top = scene.add.rectangle(ix, iy, 0, 1, 0xf2ecff, 0.9).setOrigin(0);
+    return () => {
+      const v = survView(g);
+      if (v?.k !== 'defer') return;
+      const w = Math.round(iw * Math.min(v.f, v.hp)),
+        x = ix + Math.round(iw * v.hp) - w;
+      dim.setPosition(x, iy).width = w;
+      top.setPosition(x, iy).width = w;
     };
   }
   if (v0.k === 'ward') {

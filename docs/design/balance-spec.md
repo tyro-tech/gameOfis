@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Denge şartnamesi
@@ -389,6 +389,13 @@ bu dal; kapı 45 → 62 KIRMIZI, çoğu yeni sertliğin kendisi: hasar ve en dü
 `killCap` 1,5, `base` 0,15): tam mesaide dolum orta 49–56, güçlü 45–51 sn; kısa mesai ölçümü (§5c) orta 58–96, güçlü
 47–64 sn. Kapı hedefleri yeni profillere çekildi: `hurtPm` orta 25–60/30–70, güçlü 20–50/25–60; `minHpPm` yalnız üst
 sınır; `enemyAm` 10–110; `enemyNoon` güçlü 60–220. Zayıf tam Cum h3 %69: bot vekili sınırı (§5d), T23 kaydı bekleniyor.
+
+### 5e. FS3 tam mesai sertleşmesi (2026-12-03, Bedo)
+
+Cenk: "kısa mesaide hepsi %50–60, tam mesai %90 altı". Tam mesai Cum h1 orta N 128 taban %62–100 (11 persona'dan 8'i
+≥ %88). Tempo kolu (persona başına değil): `pace.full.bossDmg` 0,5 → 0,9, `enemy.touchT.full` 600 → 350; kısa mesai
+değişmedi. Persona ayarları ve önce/sonra tablosu: `character-kits.md` §11. Hafta 2–3 tam mesai ve kapı `--full`
+bu turda ölçülmedi.
 
 ## 6. Tek ayar tablosu (öneri, Engineer taşır)
 

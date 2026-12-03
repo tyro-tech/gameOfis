@@ -27,7 +27,7 @@
       "waveDiv": 140,
       "pay": 1,
       "ultiFill": 1.45,
-      "bossDmg": 0.5
+      "bossDmg": 0.9
     }
   },
   "week": {
@@ -107,7 +107,7 @@
     "_touchT": "sıradan düşman temas hasarı × (1 + t / touchT) (0 = kapalı), tempo başına: tam mesaide aynı oyun saatinde iki kat gerçek süre temas var (Faz A D kolu)",
     "touchT": {
       "quick": 250,
-      "full": 600
+      "full": 350
     },
     "_touchWeek": "1: temas hasarına hafta çarpanı (week.hp) da işler; 0: işlemez (Faz A: 0, Cum h3 orta/güçlü kazanma hedefin altına düşüyordu)",
     "touchWeek": 0

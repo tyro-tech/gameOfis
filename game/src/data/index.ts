@@ -90,6 +90,8 @@ export interface Persona {
   /** çay (pickup) iyileştirme çarpanı (Murat Bey 2) */
   teaMul?: number;
   revive?: number;
+  /** dirilince azami canın bu oranıyla kalkar (yoksa 0,6; Mahmut, FS3 denge) */
+  reviveHp?: number;
   txt: string;
   q: string;
 }

@@ -459,3 +459,99 @@ Hüseyin: hazırken göğüste küçük altın mühür/klasör ikonu, engellerke
 uçan küçük pembe kalp pikseli. Prototipteki ışık + halka yer tutucudur.
 
 Ham veri: `$TMPDIR/sv/` (`base`, `baseT`, `v1..v3`, `fT`, `gate*.log`).
+
+## 11. FS3 Hale aracı ve persona bandı (2026-12-03, Bedo)
+
+**Karar (Cenk, 2026-12-03).** (1) Neyse Hale'ye de hayatta kalma aracı. (2) Yeni hedef: "kısa mesaide hepsi %50–60, tam
+mesaide hepsi %90 altı". Tam mesai için persona başına değil, tempo ayarı.
+
+### 11.1 Hale: `defer` "Yarına Kalsın"
+
+| Alan | Değer | Anlam |
+| --- | --- | --- |
+| `def` | 0,55 | gelen hasarın (dtk sonrası) %55'i hemen işlemez, borca yazılır; %45'i hemen candan |
+| `rate` / `min` | 0,35 / 1 | borç saniyede kendinin %35'i (en az 1 can/sn) ödenir |
+| `forgive` | 0,75 | ödenen her parçanın %75'i silinir, %25'i candan düşer (net: hasarın ~%41'i silinir) |
+| `big` | 0,15 | borç azami canın %15'ine çıkıp kapanınca lavanta halka + `hit` yazısı + QUIP `hale.defer` |
+
+- **Neden bu biçim:** Hale yavaş (56) ve Pınar/Hüseyin/Nuri'nin araçlarını kopyalamamalı: kalkan (hasarsız kalınca
+  dolan havuz), tutanak (darbe silme + bekleme), devirme iyileşmesi değil. "Neyse" kimliği: acıyı ertelemek, çoğunu
+  unutmak. Ani yüklenmeyi (boss teması + kalabalık) zamana yayar: yavaş persona kalabalıktan çıkmaya vakit bulur.
+  Ölüm borcu silmez: dolu borçla 0'a düşen ölür (dirilmede borç kalır, ödenmeye devam eder).
+- **Oyuncu ne görür:** can çubuğunun içinde, kırmızı dolgunun sağ ucunda lavanta dilim (önümüzdeki saniyelerde düşecek
+  can, çoğu silinecek), üstünde 1 px açık çizgi; borç varken kahramanın arkasında lavanta ışık. Yuva istemez, çubuk
+  kısalmaz (telefon + masaüstü aynı). Sayı çubuğun üstünde kalır (`bringToTop`).
+- **Kod:** `systems/survival.ts` (`defer`, `survView` → `{k:'defer', f, hp}`, persona metin kapısı `p.<id>.approved`),
+  `ui/survival-hud.ts`, `GameScene` (borçtan düşen can `ptlog.hurt('borc')`, silinen `absorbed`; borca yazılan emilmiş
+  sayılmaz). Birim test `survival.test.ts` (yazma, ödeme, silme, halka/yazı/replik, persona kapısı, ölüyken).
+- **Metin (Narrative yazdı, CEO onayı, `approvals/2026-12-03-hale-tool.md`):** ad "Yarına Kalsın", kart "Hasarın %55'i
+  ertelenir; çoğu silinir.", yazı "UNUTULDU", QUIP `hale.defer` 4 satır. `def` değişirse kart satırında yalnız sayı.
+
+**Hale ayar turu (kısa, Cum h1 orta):** `def/forgive` 0,5/0,5 → %31 (N 32) · 0,5/0,75 → %53 · 0,6/0,75 → %59 · 0,6/1 →
+%69 · 0,5/0,8 → %48 (N 64) · 0,6/0,8 → %59 (N 64) · 0,6/0,75 → %62 (N 128) · **0,55/0,75 → %59 (N 128)**.
+
+### 11.2 Persona bandı (kısa %50–60) ve tam mesai (< %90)
+
+**Yöntem.** §9/§10 ile aynı satır: orta profil `K=1 FIGHT=1 VAC=3 DMGX=2`, Cum h1 (`DAY=4`), dosya düzenlemesiyle ya da
+`OVR` ile. Ucuz tarama N 32–64, son tablo **N 128 (tohum 1–128)**, %95 aralık ≈ ±%8,5 (%50 civarı; %90'da ±%5). Taban
+`origin/main` `28935dc`, ayrı worktree + Vite. Not: bugünkü N 128 taban, §10'un N 32 tablosundan belirgin farklı
+(Pınar 59 → 72, Mehmet 66 → 55): N 32 karar için yetmiyordu.
+
+```bash
+P=<persona> N=128 K=1 FIGHT=1 VAC=3 DMGX=2 DAY=4 QUICK=1 npm run game:balance   # QUICK=0 tam mesai
+```
+
+**Değişiklikler.**
+
+| Persona / tablo | Önce → sonra | Neden |
+| --- | --- | --- |
+| Ice Latte Pınar | can 140 → 125; kalkan dolumu %8 → %3/sn (kapasite %25, 3 sn aynı: kart metni doğru kalır) | kısa %72 |
+| EYT Mahmut | alınan hasar 1 → 1,5 | kısa %73; can (70–115), dirilme (0–0,6 can), hız, XP, ulti dolumu, Faks hasarı ×0,8 ölçüldü: hiçbiri tek başına anlamlı indirmedi (−5'e kadar) |
+| Murat Bey | alınan hasar 1 → 1,35 | kısa %71; can 75 → 58 etkisiz (çay ×2) |
+| Demirbaş İbrahim | can 90 → 78 | kısa %65 |
+| Hallederiz Serkan | alınan hasar 0,9 → 0,72 (kartta "−%28 hasar") | kısa %42; can 143 etkisiz |
+| Lodos Erhan | alınan hasar 0,9 → 0,8 ("−%20 hasar") | kısa %44 |
+| Neyse Hale | araç `defer` (11.1) | kısa %39 |
+| `balance.json` `pace.full.bossDmg` | 0,5 → 0,9 | tam mesai: boss teması/mermisi; yalnız tam mesai |
+| `balance.json` `enemy.touchT.full` | 600 → 350 | tam mesai: kalabalık teması saatle daha hızlı sertleşir; yalnız tam mesai |
+| `persona.json` `reviveHp` (yeni, isteğe bağlı) | yoksa 0,6 | dirilme canı persona başına ayarlanabilir (Mahmut denemesi; değer girilmedi) |
+
+Tam mesai tarama (N 32, 5–7 persona): `bossDmg/touchT` 0,8/400 → %63–91 · 1,0/300 → %44–75 · **0,9/350 → %50–75**.
+
+**Önce → sonra (kazanma %, N 128, Cum h1 orta; aralık ±%95).**
+
+| Persona | Kısa önce | Kısa sonra | Tam önce | Tam sonra |
+| --- | --- | --- | --- | --- |
+| Ice Latte Pınar | 72 ±8 | **51 ±9** | 100 ±0 | **56 ±9** |
+| EYT Mahmut | 73 ±8 | **59 ±9** | 86 ±6 | **25 ±8** |
+| Demirbaş İbrahim | 65 ±8 | **53 ±9** | 96 ±3 | **58 ±9** |
+| Hallederiz Serkan | 42 ±9 | **52 ±9** | 79 ±7 | **42 ±9** |
+| Neyse Hale | 39 ±8 | **59 ±9** | 62 ±8 | **52 ±9** |
+| Kurumsal Hüseyin | 51 ±9 | **51 ±9** | 95 ±4 | **62 ±8** |
+| Lodos Erhan | 44 ±9 | **52 ±9** | 99 ±2 | **70 ±8** |
+| Ajan Mehmet | 55 ±9 | **55 ±9** | 88 ±6 | **59 ±9** |
+| Sensei Timur | 58 ±9 | **58 ±9** | 97 ±3 | **69 ±8** |
+| Don Juan Nuri | 59 ±9 | **59 ±9** | 99 ±2 | **74 ±8** |
+| Murat Bey (gizli) | 71 ±8 | **52 ±9** | 90 ±5 | **37 ±8** |
+| **Aralık** | 39–73 (fark 34) | **51–59 (fark 8)** | 62–100 (fark 38) | **25–74 (fark 49)** |
+
+- **Hedef:** kısa mesai 11 persona %51–59 (hedef %50–60, tuttu; aralık ±9 nedeniyle uçlar sınırda); tam mesai hepsi
+  < %90 (tuttu). **Yan etki:** tam mesaide yayılım büyüdü (25–74): Mahmut %25, Murat %37, Serkan %42. Alınan hasar
+  kolu tam mesaide (iki kat süre boss teması) daha sert vuruyor. Sıradaki tur önerisi: tam mesaiye özgü alt sınır
+  (ör. %40–80) konursa `pace.full.bossDmg` 0,9 → 0,7 ve Mahmut'a tam mesaide etkisi düşük bir kol (Faks/ulti) ölçülür.
+- Hale kısa satırı metin onayı öncesi (yazı/replik kapalı) ölçüldü; onaylı metin yalnız replik/yazı ekler (sayı aynı).
+- **Kimlik çatışması (Cenk'e soru):** Mahmut'un kart "Can" çubuğu 5 → 3 (`toughness` = can ÷ alınan hasar × dirilme);
+  en sağlam artık Serkan. "Yavaş, sağlam." kart metni ve GDD "Mahmut tank" ölçümle çelişiyor: Mahmut'un gücü
+  dayanıklılıktan değil (can/dirilme kolları etkisiz), yalnız alınan hasar indiriyor. `unlocks.test.ts` "en sağlam
+  Mahmut" → "Mahmut çubuğu ≥ 3" (yorumla). Seçenek: metni değiştirmek (Narrative) ya da Mahmut'u başka kolla (Faks/kit)
+  indirmek (ayrı tur).
+- Kart etiketleri veriden (`persona-info.ts`): Serkan "−%28 hasar", Erhan "−%20 hasar". Mahmut/Murat'ın fazla hasar
+  alması kartta görünmüyor (etiket yalnız < 1); UX/Narrative için "+%50 hasar alır" etiketi önerisi.
+- Tam mesai artık kısa mesaiden sert olabilir (bazı personalarda tam < kısa). Cenk'in hedefi yalnız üst sınır;
+  hafta 2–3 tam mesai (Cum h3) ölçülmedi, `balance:gate --full` ile bakılmalı.
+
+- Kapı (`balance:gate`, hızlı, 4 persona × N 2): FS1 KIRMIZI 10 · UYARI 35 → FS3 KIRMIZI 10 · UYARI 41. Kazanma
+  hedefleri (güçlü %85–100, orta %65–90) Cenk'in yeni %50–60 bandıyla çelişiyor: `balance.json` `targets` yeni banda
+  çekilmeli (ayrı iş). Tam Cum h3 orta %25 (hedef %45–75): 3. hafta tam mesai bu turda sert; hafta eğrisi ayrıca ölçülmeli.
+
+Ham veri: `$TMPDIR/hs/` (`base-q/f.log`, `new-q.log`, `new-f1/f2.log`, `r2*.txt`, `r3.txt`, `sw*.txt`, `f5.txt`).
