@@ -8,14 +8,17 @@ import { commuteScenes, weather } from '../art/commuteScenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
 import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
 import {
+  CH as CHD,
   ChoiceClock,
   T as CH_T,
   choiceLines,
   choicesOn,
+  sceneDone,
   sceneOfMid,
+  v2On,
   type ChoiceLines,
 } from '../systems/choices';
-import { applyChoice, bossOfMid, nextBoss } from '../systems/choices-fx';
+import { applyChoice, bossOfMid, nextBoss, quietChoice } from '../systems/choices-fx';
 import { ChoicePanel } from '../ui/choice-panel';
 import { TapGuard } from '../ui/tap-guard';
 import { Save } from '../systems/save';
@@ -285,7 +288,7 @@ export class CutScene extends Phaser.Scene {
     const g = this.scene.get('Game') as GameScene;
     if (g.manual || g.tutorial || !choicesOn(typeof location !== 'undefined' ? location.search : '')) return;
     const sc = sceneOfMid(key, Save.dayIdx());
-    if (!sc || Save.data.secim?.[sc]) return;
+    if (!sc || sceneDone(Save.data.secim, sc)) return;
     const lines = choiceLines(sc, bossOfMid(key), nextBoss(g)?.type),
       last = this.d.list[this.d.list.length - 1];
     this.d = { ...this.d, list: [...this.d.list, { sc: last.sc, meta: last.meta, t: lines.open }] };
@@ -343,21 +346,27 @@ export class CutScene extends Phaser.Scene {
       c.hold = this.clk + CH_T.cutHoldMs;
       return;
     }
-    if (ch === 'listen' || !c.clock.canPick(this.clk)) return;
+    // Faz E: Dinle de düğme; kapalıyken Dinle yalnız süre dolunca
+    if ((ch === 'listen' && !c.ui.listen) || !c.clock.canPick(this.clk)) return;
     this.resolve(ch);
   }
 
-  /** Sonuç (bir kez): etkiyi uygula, tepki panelini göster ("Mesaiye dön"). */
-  private resolve(ch: Choice) {
+  /**
+   * Sonuç (bir kez): etkiyi uygula, tepki panelini göster ("Mesaiye dön"). `none` (Faz E): süre doldu, nötr: etki ve
+   * ilişki yok, panelde "Cevap vermedin.".
+   */
+  private resolve(ch: Choice | 'none') {
     const c = this.chc;
     if (!c || !c.clock.take(ch)) return;
     c.hold = undefined;
     c.ui.hide();
-    applyChoice(c.game, c.scene, ch, c.mid);
-    const cur = this.panel();
+    if (ch === 'none') quietChoice(c.game, c.scene);
+    else applyChoice(c.game, c.scene, ch, c.mid);
+    const cur = this.panel(),
+      t = ch === 'none' ? (CHD.v2?.timeout ?? '') : c.lines.react[ch];
     this.d = {
       ...this.d,
-      list: [...this.d.list.slice(0, this.i + 1), { sc: cur.sc, meta: cur.meta, t: c.lines.react[ch] }],
+      list: [...this.d.list.slice(0, this.i + 1), { sc: cur.sc, meta: cur.meta, t }],
     };
     this.i++;
     this.showPanel();
@@ -379,7 +388,7 @@ export class CutScene extends Phaser.Scene {
       c.ui.showAnswers(true);
       const left = CH_T.lockMs + CH_T.answerMs - (now - c.clock.doneAt);
       c.ui.drawBar(c.clock.bar(now), left, now);
-      if (c.clock.expired(now)) this.resolve('listen');
+      if (c.clock.expired(now)) this.resolve(v2On() ? 'none' : 'listen'); // Faz E: süre dolunca otomatik seçim yok
     } else c.ui.drawBar(-1, 0, now);
   }
 

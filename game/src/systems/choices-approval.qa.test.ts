@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICES } from '../data';
 import raw from '../data/choices.json';
-import type { ChoiceText } from '../data';
-import { PLACEHOLDER, choiceLines, choicesOn } from './choices';
+import type { ChoiceData, ChoiceText } from '../data';
+import { PICKS, PLACEHOLDER, SCENES, choiceLines, choicesOn, live } from './choices';
 import { hitap } from './cuts';
 import { plain } from './markup';
 
@@ -86,16 +86,70 @@ describe('choices.json onay kapısı', () => {
     'onaylıyken özellik açık ve ekrandaki metin gerçek (yer tutucu değil); boss tipine göre, Murat fısıltısı',
     () => {
       expect(choicesOn('')).toBe(true);
-      const bedo = choiceLines('boss', 'bedo', null),
-        gm = choiceLines('boss', 'gm', null),
-        other = choiceLines('boss', 'yok', null);
+      // T10 kuralları (Faz E kapalı veriyle): boss tipine göre metin, bilinmeyen tip `default`, Murat fısıltısı
+      const V1 = live({ ...CHOICES, v2: { ...CHOICES.v2!, approved: false } } as ChoiceData);
+      const bedo = choiceLines('boss', 'bedo', null, V1),
+        gm = choiceLines('boss', 'gm', null, V1),
+        other = choiceLines('boss', 'yok', null, V1);
       expect(bedo.open).not.toBe(PLACEHOLDER.npc);
       expect(bedo.open).not.toBe(gm.open);
       expect(other.open).toBe((CHOICES.scenes.boss.text as Record<string, ChoiceText>).default.open);
-      const m = choiceLines('murat', null, 'kuyruk'),
-        m0 = choiceLines('murat', null, null);
+      const m = choiceLines('murat', null, 'kuyruk', V1),
+        m0 = choiceLines('murat', null, null, V1);
       expect(m.react.listen).not.toBe(m0.react.listen); // dinleyen günün ilk boss'una göre fısıltıyı duyar
       expect(m.open).toContain('{HITAP}'); // çağıran (CutScene → cutText) çözer
     },
   );
+
+  // --- Faz E (approvals/2026-12-03-faz-e-choices.md, CEO onaylı): yalnız onaylı satırlar; sınırlar ---
+  const V = CHOICES.v2;
+  it.runIf(!!V?.approved)(
+    'Faz E: düğmeler ≤ 34, tepki ≤ 90, dedikodu ≤ 75 (en uzun hitapla), marka yok',
+    () => {
+      const long = Math.max(...['pinar', 'timur', 'mahmut'].map((p) => hitap(p).length)),
+        n = (l: string) => [...plain(l).replace('{HITAP}', 'x'.repeat(long))].length;
+      for (const sc of SCENES)
+        for (const [k, t] of textsOf(V!.scenes[sc].text)) {
+          for (const lab of [t.listen.label ?? '', ...t.opts.map((o) => o.label), t.interrupt.label]) {
+            expect(lab.length, `${sc}${k}: Dinle düğmesi`).toBeGreaterThan(0);
+            expect(n(lab), `${sc}${k}: ${lab}`).toBeLessThanOrEqual(34);
+            expect(BRAND.test(lab), lab).toBe(false);
+          }
+          for (const l of [t.open, t.listen.react, t.interrupt.react, ...t.opts.map((o) => o.react)]) {
+            expect(n(l), `${sc}${k}: ${l}`).toBeLessThanOrEqual(90);
+            expect(BRAND.test(l), l).toBe(false);
+          }
+        }
+      for (const [b, l] of Object.entries(V!.gossip)) {
+        expect(n(l), `gossip.${b}`).toBeLessThanOrEqual(75);
+        expect(BRAND.test(l), l).toBe(false);
+      }
+      expect(Object.keys(V!.gossip).sort()).toEqual(['bedo', 'can', 'gm', 'kuyruk', 'm55']);
+      for (const l of Object.values(V!.angryLine)) expect(n(l)).toBeLessThanOrEqual(40);
+    },
+  );
+  it.runIf(!!V?.approved)(
+    'Faz E: her seçenekte etki satırı + kural kartı; hediye adı ≤ 18, açıklama ≤ 40',
+    () => {
+      for (const sc of SCENES)
+        for (const ch of PICKS) {
+          const sh = (V!.scenes[sc].show as Record<string, { fx: string; title: string; line: string }>)[ch];
+          expect(sh, `${sc}.${ch}`).toBeTruthy();
+          expect(sh.fx.length * sh.title.length * sh.line.length, `${sc}.${ch}`).toBeGreaterThan(0);
+          expect([...sh.line].length, `${sc}.${ch}`).toBeLessThanOrEqual(56);
+        }
+      for (const [id, g] of Object.entries(V!.gifts)) {
+        if (g.off) continue;
+        expect([...(g.name ?? '')].length, id).toBeGreaterThan(0);
+        expect([...(g.name ?? '')].length, id).toBeLessThanOrEqual(18);
+        expect([...(g.desc ?? '')].length, id).toBeLessThanOrEqual(40);
+        expect(BRAND.test(`${g.name} ${g.desc} ${g.toast}`), id).toBe(false);
+      }
+    },
+  );
+  it('Faz E: Murat +10 (gizli karakter) Cenk kararına kadar kapalı ve metinsiz', () => {
+    const g = V?.gifts.murat10;
+    expect(g?.off).toBe(true);
+    expect(g?.name ?? g?.desc ?? g?.toast).toBeUndefined();
+  });
 });

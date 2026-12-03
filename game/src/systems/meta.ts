@@ -1,7 +1,8 @@
-import { DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
+import { CHOICES, DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
 import { BAL } from './balance';
-import { choicePay } from './choices';
+import { choicePay, v2On } from './choices';
+import { AXES, activeGifts, addRel, giftFx, giftsOf, relLine, relOf, unlockGifts } from './rel';
 import { contractName, contractPayMul } from './contract';
 import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
 import { freshPick } from './gen';
@@ -50,6 +51,8 @@ export interface Pay {
   mult: number;
   total: number;
   why: string[];
+  /** Faz E tutanak satırları (seçim, öfkeli boss, ilişki, "Cevap vermedin."); yoksa yok */
+  log?: string[];
 }
 
 /**
@@ -183,9 +186,44 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   // diyalog seçimi primi (systems/choices.ts): payout'tan sonra burada; tutanak aynı `pay` nesnesini gösterir
   const cp = choicePay(sv.secim);
   if (cp.mul !== 1) {
+    const before = Math.round((pay.base * pay.mult * cp.mul) / cp.angryMul);
     pay.mult *= cp.mul;
     pay.total = Math.round(pay.base * pay.mult);
     pay.why.push(...cp.why);
+    // öfkeli boss satırına kazanç: "devrildi, prim ×1,5 (+₺X)"
+    if (cp.angryMul !== 1) {
+      const x = pay.total - before,
+        i = cp.log.findIndex((l) => l.includes('→ devrildi'));
+      if (i >= 0 && x > 0) cp.log[i] += ` (+₺${x})`;
+    }
+  }
+  if (v2On()) {
+    // Faz E: kalıcı hediye primi (Torpil), sonra ilişki değişikliği + eşik (docs/design/choices-v2.md §3)
+    const rel0 = relOf(sv.rel),
+      have = giftsOf(sv.gifts),
+      gp = giftFx(activeGifts(rel0, have)).pay;
+    if (gp !== 1) {
+      pay.mult *= gp;
+      pay.total = Math.round(pay.base * pay.mult);
+      pay.why.push(`Torpil +%${Math.round((gp - 1) * 100)}`);
+    }
+    const d = sv.secim?.rel,
+      rel1 = addRel(rel0, d),
+      opened = unlockGifts(rel1, have);
+    const log = [...cp.log];
+    for (const a of AXES) {
+      const dv = d?.[a];
+      if (typeof dv === 'number' && Number.isFinite(dv) && dv !== 0)
+        log.push(relLine(a, dv, rel1[a], opened));
+    }
+    // soğukluk (−3) kalıcı değil: eşiğe inince bir kez "YENİ" kartı, −2'ye çıkınca kendiliğinden kalkar
+    const chill = Object.entries(CHOICES.v2?.gifts ?? {})
+      .filter(([, g]) => g.cold && !g.off && rel0[g.axis] > g.at && rel1[g.axis] <= g.at)
+      .map(([id]) => id);
+    sv.rel = rel1;
+    if (opened.length) sv.gifts = [...have, ...opened];
+    if (opened.length || chill.length) sv.giftsNew = [...giftsOf(sv.giftsNew), ...opened, ...chill];
+    if (log.length) pay.log = log;
   }
   sv.gold += pay.total;
   sv.earned += pay.total;

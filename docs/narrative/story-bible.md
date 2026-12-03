@@ -35,12 +35,12 @@ Açılacak personalar: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet
 
 ## Yan karakterler
 
-- **Murat Bey** — mentor, gizli karakter, çaycı (45). "Abim" der, "evladım" demez. Serkan'la sevgi-nefret; kulağa dedikodu fısıldar. Hitabı: Pınar/Hale "ablacım", Timur "hocam", diğerleri "abim".
+- **Murat Bey** — mentor, gizli karakter, çaycı (45). "Abim" der, "evladım" demez. Serkan'la sevgi-nefret; kulağa dedikodu fısıldar. Hitabı: Pınar/Hale "ablacım", Timur "hocam", diğerleri "abim". Murat Bey ilişkisi +10'a ulaşınca oynanabilir gizli karakter olarak açılır (Cenk 2026-12-03; hediye `choices.json` `murat10`, metin taslağı `approvals/2026-12-03-murat-unlock.md`).
 - **AI Ajan Bedo** — korkulan yapay zekâ; insansı android (Cenk, 2026-12-01: "insana benzeyen robot, kafası robota benzesin"). İnsan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine: saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun. Yürür. Özgün tasarım; film/çizgi roman karakterine benzetilmez.
 
 ## Bosslar
 
-Yemekhane Kuyruğu, Performans Müdürü (eski Çan Eğrisi), AI Ajan Bedo, Genel Müdür, Son Dakika Müdürü (17:55; saati durdurur). Boss giriş sözleri `game/src/data/bossq.json`.
+Hayro Şef (12:00, yemekhanenin şefi; eski Yemekhane Kuyruğu, iç id `kuyruk`; bölge/yöre çağrışımı yok, Cenk 2026-12-03), Performans Müdürü (eski Çan Eğrisi), AI Ajan Bedo, Genel Müdür, Son Dakika Müdürü (17:55; saati durdurur). Boss giriş sözleri `game/src/data/bossq.json`.
 
 ### Bedo: ayrışma notu (kanon)
 

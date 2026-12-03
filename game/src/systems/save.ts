@@ -52,6 +52,15 @@ export interface SaveData {
   secim?: DaySecim | null;
   /** kalıcı tutum sayacı: sahne → seçim → kaç kez (Sicil Dosyası) */
   tutum?: Tutum;
+  /**
+   * Faz E ilişki sayacı (systems/rel.ts; docs/design/choices-v2.md §3): Murat Bey / Müdürler / Bedo, −5…+10. Eski
+   * kayıtta yok → 0 (okuma `relOf`, NaN korumalı); eski `tutum` çevrilmez.
+   */
+  rel?: { murat?: number; mudur?: number; bedo?: number };
+  /** açılan kalıcı hediyeler (eşik altına düşse de kalır; okuma `giftsOf`) */
+  gifts?: string[];
+  /** henüz "YENİ" kartı gösterilmemiş hediyeler (sonraki mesai başında) */
+  giftsNew?: string[];
   /** keşfedilen evrimler (evos.json `to`; R2/K1: keşfedilene kadar reçete sonucu "?"); eski kayıtta yok */
   evoSeen?: string[];
   /** açılış (kapak: vitrin → kart → maske düşer) bir kez tam izlendi; sonrakiler kısa (scenes/CoverScene.ts) */

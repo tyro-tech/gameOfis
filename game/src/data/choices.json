@@ -145,29 +145,6 @@
             "react": "Sözümü kestin. Tutanağa geçti."
           }
         },
-        "can": {
-          "open": "Notun hazır: 3. İtiraz edersen yeniden yazarım.",
-          "cut": "Notun hazır: 3. İtiraz—",
-          "listen": {
-            "react": "Kalemim bitmediği sürece. Yedeğini de unuttum."
-          },
-          "opts": [
-            {
-              "id": "a",
-              "label": "Teşekkürler, gelişirim.",
-              "react": "Gelişirsin. Notun yine 3."
-            },
-            {
-              "id": "b",
-              "label": "İtiraz ediyorum.",
-              "react": "Not edildi. İtirazın da 3."
-            }
-          ],
-          "interrupt": {
-            "label": "Formu yırt",
-            "react": "Bunun da formu var."
-          }
-        },
         "gm": {
           "open": "Arkadaşlar, kısa bir şey. Hafta sonu esnek düşünelim.",
           "cut": "Arkadaşlar, kısa bir şey. Hafta—",
@@ -213,54 +190,468 @@
             "label": "Sonra konuşuruz.",
             "react": "Kesinti kaydedildi. Hızımı artırdım."
           }
-        },
-        "m55": {
-          "open": "Çıkmadan önce kısa bir şey… Beş dakika sürer.",
-          "cut": "Çıkmadan önce kısa bir—",
+        }
+      }
+    }
+  },
+  "v2": {
+    "_": "Faz E etkili seçimler (docs/design/choices-v2.md; metin docs/production/approvals/2026-12-03-faz-e-choices.md, CEO onaylı 2026-12-03). approved:false → oyun eski (T10) kurallarıyla. fx: o günün kuralı (sayılar Bedo §2), rel: kalıcı ilişki ±1 (gün sonunda işlenir), gifts: eşik hediyeleri (§3; murat10 Cenk kararına kadar kapalı).",
+    "approved": true,
+    "answerMs": 5000,
+    "days": {
+      "mudur": [1, 3],
+      "boss": [0, 2, 4]
+    },
+    "scenes": {
+      "murat": {
+        "fx": {
           "listen": {
-            "react": "Ben ayakta kaldıkça saat de bekler. Oturursam biter."
-          },
-          "opts": [
-            {
-              "id": "a",
-              "label": "Yarın sabah bakarım.",
-              "react": "Sabah çok geç. Akşam tam zamanı."
-            },
-            {
-              "id": "b",
-              "label": "Beş dakika, saatle.",
-              "react": "Saat benim. Beşi ben sayarım."
+            "gossip": 10,
+            "rel": {
+              "murat": 1
             }
-          ],
-          "interrupt": {
-            "label": "Laptopu kapat",
-            "react": "Kapattın. Peki, kâğıt kalemle anlatırım."
+          },
+          "a": {
+            "teaVisit": 480,
+            "tea": 1.3,
+            "rel": {
+              "murat": 1
+            }
+          },
+          "b": {
+            "xp": 1.1
+          },
+          "cut": {
+            "noTea": true,
+            "bar": 30,
+            "spd": 1.1,
+            "spdUntil": 300,
+            "rel": {
+              "murat": -1
+            }
           }
         },
-        "kuyruk": {
-          "open": "Bugünkü menü: kuru fasulye, pilav, cacık. Seçim hakkı menüye dahil değil.",
-          "cut": "Bugünkü menü: kuru fasulye, pil—",
+        "show": {
           "listen": {
-            "react": "Şef çekilince kuyruk dağılır. Yirmi yıldır böyle."
+            "fx": "İlk boss'un zaafı bugün açık",
+            "title": "Dedikodu",
+            "line": "Murat Bey ilk boss'tan önce zaafını fısıldar."
+          },
+          "a": {
+            "fx": "Çay ×1,3 · +1 ziyaret",
+            "title": "Çay Günü",
+            "line": "Murat Bey bir kez fazla gelir; çay ×1,3 iyileştirir."
+          },
+          "b": {
+            "fx": "Puan ×1,1 · fısıltı yok",
+            "title": "İş Günü",
+            "line": "Puan ×1,1. Murat Bey çayı bırakır, fısıldamaz.",
+            "bad": [1]
+          },
+          "cut": {
+            "fx": "Çay yok · ulti +30 · hız ×1,1",
+            "title": "Küs",
+            "line": "Bugün çay yok. Ulti +30 şimdi; 12:00'ye kadar hız ×1,1.",
+            "bad": [0]
+          }
+        },
+        "text": {
+          "open": "Al çayını {HITAP}. Kulağına bir şey diyeceğim.",
+          "cut": "Al çayını {HITAP}. Kulağına bir—",
+          "listen": {
+            "label": "Anlat Murat Bey, dinliyorum.",
+            "react": "Vakti gelince fısıldarım {HITAP}. Kulağın açık olsun."
           },
           "opts": [
             {
               "id": "a",
-              "label": "Yarım porsiyon olur mu?",
-              "react": "Olur. Formu doldur, yarın gelir."
+              "label": "Eline sağlık Murat Bey.",
+              "react": "Afiyet olsun {HITAP}. Bir tane daha koydum."
             },
             {
               "id": "b",
-              "label": "Bu sıra kime göre?",
-              "react": "Tepsiye göre. Tepsin yok."
+              "label": "Çayı masama bırakır mısın?",
+              "react": "Bıraktım {HITAP}. Bugün sadece çay, haber yok."
             }
           ],
           "interrupt": {
-            "label": "Kuyruğun önüne geç",
-            "react": "Öne geçtin. Kepçe de hızlandı."
+            "label": "Sonra anlatırsın.",
+            "react": "Peki {HITAP}. Çay da yarın."
+          }
+        }
+      },
+      "mudur": {
+        "fx": {
+          "listen": {
+            "bossCalm": 0.5,
+            "pay": 0.9,
+            "rel": {
+              "mudur": 1
+            }
+          },
+          "a": {
+            "spawn": 1.2,
+            "pay": 1.25,
+            "rel": {
+              "mudur": 1
+            }
+          },
+          "b": {
+            "spawn": 0.85,
+            "angry": true,
+            "rel": {
+              "mudur": -1
+            }
+          },
+          "cut": {
+            "noShield": true,
+            "firstHit": 0.1,
+            "bar": 20,
+            "pay": 0.9,
+            "rel": {
+              "mudur": -1
+            }
+          }
+        },
+        "show": {
+          "listen": {
+            "fx": "Müdür bandı ½ · prim ×0,9",
+            "title": "Sakin Müdür",
+            "line": "Performans Müdürü'nün bandı yarıya iner; prim ×0,9.",
+            "bad": [1]
+          },
+          "a": {
+            "fx": "Kalabalık ×1,2 (15–18) · prim ×1,25",
+            "title": "Ek İş",
+            "line": "15:00–18:00 kalabalık ×1,2; prim ×1,25.",
+            "bad": [0]
+          },
+          "b": {
+            "fx": "Kalabalık ×0,85 · müdür öfkeli",
+            "title": "Hesap Sorulur",
+            "line": "Kalabalık ×0,85; Performans Müdürü öfkeli gelir.",
+            "bad": [1]
+          },
+          "cut": {
+            "fx": "Kalkan yok · ilk darbe %10 · ulti +20 · prim ×0,9",
+            "title": "Toplantı Kesildi",
+            "line": "Müdür kalkansız, ilk darbe %10; ulti +20; prim ×0,9.",
+            "bad": [3]
+          }
+        },
+        "text": {
+          "open": "Bir dakikan var mı? Dönem hedeflerine küçük bir ek yaptım. Akşama lazım.",
+          "cut": "Bir dakikan var mı? Dönem hedeflerine—",
+          "listen": {
+            "label": "Buyurun, dinliyorum.",
+            "react": "Dinledin. Bugün kalemi hafif bastırırım. Primi de."
+          },
+          "opts": [
+            {
+              "id": "a",
+              "label": "Tabii, bakarım.",
+              "react": "Harika. Ekibe duyurdum: işler artık sende."
+            },
+            {
+              "id": "b",
+              "label": "Bu benim işim değil.",
+              "react": "Haklısın. Görev tanımına ekletirim."
+            }
+          ],
+          "interrupt": {
+            "label": "Toplantıdayım.",
+            "react": "Toplantıda mısın? Ben de formsuz geldim."
+          }
+        }
+      },
+      "boss": {
+        "fx": {
+          "listen": {
+            "bossDmg": 0.85,
+            "rel": {
+              "boss": 1
+            }
+          },
+          "a": {
+            "bossHp": 0.9
+          },
+          "b": {
+            "angry": true,
+            "rel": {
+              "boss": -1
+            }
+          },
+          "cut": {
+            "noShield": true,
+            "firstHit": 0.08,
+            "bar": 25,
+            "bossSpd": 1.15,
+            "rel": {
+              "boss": -1
+            }
+          }
+        },
+        "show": {
+          "listen": {
+            "fx": "Boss hasarı ×0,85",
+            "title": "Sakin Toplantı",
+            "line": "Boss bugün ×0,85 hasar verir; canı aynı."
+          },
+          "a": {
+            "fx": "Boss canı ×0,9",
+            "title": "Pazarlık",
+            "line": "Boss canı ×0,9; prim aynı."
+          },
+          "b": {
+            "fx": "Boss öfkeli · devirirsen prim ×1,5",
+            "title": "Öfkeli Boss",
+            "line": "Can ×1,3, hasar ×1,2. Devirirsen prim ×1,5.",
+            "bad": [0]
+          },
+          "cut": {
+            "fx": "Kalkan yok · ilk darbe %8 · ulti +25 · boss hızı ×1,15",
+            "title": "Söz Kesildi",
+            "line": "Kalkan yok, ilk darbe %8, ulti +25; boss ×1,15 hızlı.",
+            "bad": [3]
+          }
+        },
+        "text": {
+          "bedo": {
+            "open": "Merhaba! Siz konuşun, ben not alayım.",
+            "cut": "Merhaba! Siz konuşun, ben—",
+            "listen": {
+              "label": "Buyur Bedo, dinliyorum.",
+              "react": "Dinlediniz. Size %15 nazik davranacağım."
+            },
+            "opts": [
+              {
+                "id": "a",
+                "label": "İşi bölüşelim Bedo.",
+                "react": "Anlaştık. %10 az çalışacağım. İnsan gibi."
+              },
+              {
+                "id": "b",
+                "label": "Kimse seni çağırmadı.",
+                "react": "Takviminizde varım. Kendimi davet ettim."
+              }
+            ],
+            "interrupt": {
+              "label": "Sonra konuşuruz.",
+              "react": "Kesinti kaydedildi. Hızımı artırdım."
+            }
+          },
+          "gm": {
+            "open": "Arkadaşlar, kısa bir şey. Hafta sonu esnek düşünelim.",
+            "cut": "Arkadaşlar, kısa bir şey. Hafta—",
+            "listen": {
+              "label": "Dinliyorum efendim.",
+              "react": "Ben 18:00'de çıkıyorum ama. Siz devam edin."
+            },
+            "opts": [
+              {
+                "id": "a",
+                "label": "Not aldım efendim.",
+                "react": "Güzel. Sunumu biraz kısa tutarım."
+              },
+              {
+                "id": "b",
+                "label": "Mesai ücreti var mı?",
+                "react": "Var. Aidiyet olarak."
+              }
+            ],
+            "interrupt": {
+              "label": "Asansöre koş",
+              "react": "Asansör benim. Merdiven sizin."
+            }
           }
         }
       }
+    },
+    "relAxis": {
+      "gm": "mudur",
+      "can": "mudur",
+      "m55": "mudur",
+      "bedo": "bedo"
+    },
+    "angry": {
+      "hp": 1.3,
+      "dmg": 1.2,
+      "pay": 1.5
+    },
+    "weak": {
+      "window": 1.5,
+      "mul": 1.6,
+      "m55Cal": 0.04
+    },
+    "rel": {
+      "min": -5,
+      "max": 10,
+      "names": {
+        "murat": "Murat Bey",
+        "mudur": "Müdürler",
+        "bedo": "Bedo"
+      }
+    },
+    "gifts": {
+      "murat3": {
+        "axis": "murat",
+        "at": 3,
+        "name": "Demlik",
+        "desc": "Mesainin ilk çayı +20 can. Demi tam.",
+        "toast": "Demliği sana göre koydum {HITAP}.",
+        "by": "Murat Bey",
+        "fx": {
+          "firstTea": 20
+        }
+      },
+      "murat6": {
+        "axis": "murat",
+        "at": 6,
+        "name": "Kulak Misafiri",
+        "desc": "İlk boss'un zaafı her gün açık. Duyduk.",
+        "toast": "Artık ne duyarsam sana {HITAP}.",
+        "by": "Murat Bey",
+        "fx": {
+          "weakFirst": true
+        }
+      },
+      "murat10": {
+        "axis": "murat",
+        "at": 10,
+        "off": true,
+        "fx": {}
+      },
+      "murat-3": {
+        "axis": "murat",
+        "at": -3,
+        "cold": true,
+        "name": "Soğuk Çay",
+        "desc": "Murat fısıldamaz; her sabah ulti +10.",
+        "toast": "Çay var {HITAP}. Laf yok.",
+        "by": "Murat Bey",
+        "fx": {
+          "noGossip": true,
+          "bar": 10
+        }
+      },
+      "mudur3": {
+        "axis": "mudur",
+        "at": 3,
+        "name": "Zamanında Çıkış",
+        "desc": "Son Dakika Müdürü en çok 25 sn tutar.",
+        "toast": "Kısa bir şey… Gerçekten kısa.",
+        "by": "Son Dakika Müdürü",
+        "fx": {
+          "m55Max": 25
+        }
+      },
+      "mudur6": {
+        "axis": "mudur",
+        "at": 6,
+        "name": "Torpil",
+        "desc": "Hafta primi +%10. Kimse sormaz.",
+        "toast": "Senin adın listede. Hangi liste, sorma.",
+        "by": "Performans Müdürü",
+        "fx": {
+          "pay": 1.1
+        }
+      },
+      "mudur10": {
+        "axis": "mudur",
+        "at": 10,
+        "name": "Kıdem",
+        "desc": "Cuma GM %50 değil, %25 güçlü. Tanışırız.",
+        "toast": "Adını öğrendim. Cuma seni yormam.",
+        "by": "Genel Müdür",
+        "fx": {
+          "gmFri": 1.25
+        }
+      },
+      "mudur-3": {
+        "axis": "mudur",
+        "at": -3,
+        "cold": true,
+        "name": "Mercek Altında",
+        "desc": "Müdür hep öfkeli; devirirsen prim ×1,2.",
+        "toast": "Seni yakın takibe aldım. Her gün.",
+        "by": "Performans Müdürü",
+        "fx": {
+          "angry": {
+            "type": "can",
+            "hp": 1.15,
+            "dmg": 1,
+            "pay": 1.2
+          }
+        }
+      },
+      "bedo3": {
+        "axis": "bedo",
+        "at": 3,
+        "name": "Erişim Anahtarı",
+        "desc": "Ulti %10 hızlı dolar. Paylaşmayın.",
+        "toast": "Anahtarınız hazır. Kimseye söylemeyin.",
+        "by": "Bedo",
+        "fx": {
+          "ultiFill": 1.1
+        }
+      },
+      "bedo6": {
+        "axis": "bedo",
+        "at": 6,
+        "name": "Erken Erişim",
+        "desc": "Bedo sakin başlar, %35'e kadar sabreder.",
+        "toast": "Beta listedesiniz. Sabrım güncellendi.",
+        "by": "Bedo",
+        "fx": {
+          "bedoRage": 0.35
+        }
+      },
+      "bedo10": {
+        "axis": "bedo",
+        "at": 10,
+        "name": "Kişisel Asistan",
+        "desc": "Günde bir kez terfi kartlarını yeniler.",
+        "toast": "Artık sizin için çalışıyorum. Şimdilik.",
+        "by": "Bedo",
+        "fx": {
+          "reroll": 1
+        }
+      },
+      "bedo-3": {
+        "axis": "bedo",
+        "at": -3,
+        "cold": true,
+        "name": "Öncelikli Hedef",
+        "desc": "Bedo öfkeli başlar; devirince iki zarf.",
+        "toast": "Sizi öncelikli hedef olarak işaretledim.",
+        "by": "Bedo",
+        "fx": {
+          "angry": {
+            "type": "bedo",
+            "hp": 1,
+            "dmg": 1,
+            "pay": 1,
+            "zarf": 1
+          }
+        }
+      }
+    },
+    "gossip": {
+      "kuyruk": "Hayro Şef kepçeyi savurunca bir nefes alır {HITAP}. O nefes senin.",
+      "can": "Performans Müdürü notları dağıtınca kalemini arar {HITAP}. Bulamaz.",
+      "bedo": "Bedo her işten sonra \"işleniyor\" der {HITAP}. İşlerken boştur.",
+      "gm": "Genel Müdür koşunca duvarda durur {HITAP}. Vizyonu orada biter.",
+      "m55": "Son Dakika Müdürü davetsiz duramaz {HITAP}. Her düşen takvim ondan gider."
+    },
+    "angryLine": {
+      "can": "Bugün not vermiyorum. Not düşüyorum.",
+      "bedo": "Nezaket modülünü kapattım. Teşekkürler.",
+      "gm": "Bu ailede böyle sorular sorulmaz."
+    },
+    "timeout": "Cevap vermedin.",
+    "icon": {
+      "angry": "ÖFKELİ",
+      "weak": "ZAAF"
     }
   }
 }

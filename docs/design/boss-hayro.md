@@ -1,13 +1,13 @@
 ---
-title: Urfalı Hayro Şef — 12:00 boss tasarımı (eski Yemekhane Kuyruğu)
+title: Hayro Şef — 12:00 boss tasarımı (eski Yemekhane Kuyruğu)
 owner: game-designer
 status: draft
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
-# Urfalı Hayro Şef
+# Hayro Şef
 
-Cenk: "Yemekhane Kuyruğu adlı boss olmaz, Urfalı Hayro Şef olsun. Kilolu olsun." 12:00 boss'u artık bir kişi: yemekhanenin şefi. Kuyruk onun arkasında, tabldot sırası olarak kalır.
+Cenk (2026-12-01): Yemekhane Kuyruğu adlı boss olmaz, yemekhanenin şefi olsun; kilolu olsun. Ad 2026-12-03'ten beri **Hayro Şef** (Cenk: bölge çağrışımı kalktı; her yerde yalnız "Hayro Şef"). 12:00 boss'u artık bir kişi: yemekhanenin şefi. Kuyruk onun arkasında, tabldot sırası olarak kalır.
 
 ## Karar: id `kuyruk` korunur (göç yok)
 
@@ -63,9 +63,9 @@ Kural aynı: kuyruk iki kat (24 segment). Ek kural yok (ölçülmeden zorluk ekl
 
 ## Narrative'e (Pınar) metin anahtarları
 
-Kural: mizah menü, porsiyon, sıra düzeni, tabldot bürokrasisi üzerine; Urfa'ya, kiloya, şivelere espri yok.
+Kural: mizah menü, porsiyon, sıra düzeni, tabldot bürokrasisi üzerine; yöreye, memlekete, kiloya, şiveye espri yok.
 
-- `ed.json` `kuyruk.name` → `URFALI HAYRO ŞEF` (ad Cenk'ten; yalnız yazım kontrolü)
+- `ed.json` `kuyruk.name` → `HAYRO ŞEF` (Cenk 2026-12-03; eski `URFALI HAYRO ŞEF`)
 - `bossq.json` `kuyruk.tip` + `lines` (11 satır, "usta/kebap/döner" → Hayro sesi)
 - `events.json` t 300 `quote`
 - `dialog.json` `kuyruk.low` / `kuyruk.lvl`
