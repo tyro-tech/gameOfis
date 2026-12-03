@@ -3,14 +3,16 @@
  * değil, çok belli aislop … boss isimleri o kadar uzun olmamalı … hem isim hem öğrendi aynı stilde … balonlar ve
  * yazılar çok büyük"). Saf: çizim hücre listesi (cihaz pikseli) döner, UIScene Graphics ile doldurur.
  *
- * Kural: **yazı pikseli = sprite pikseli.** Balon, kuyruk, plaka ve yazı (Pixelify Sans, 8 piksellik ızgara)
- * dünyanın piksel ızgarasında çizilir: bir sanat pikseli `u` = dünya zoom'u (cihaz px, tam sayı). Okunurluk tabanı:
- * yazı pikseli en az 4/3 CSS px (telefonda dünya pikseli; Pixelify büyük harf 6,7 CSS px). Çerçeve 1 u `#15171c`,
+ * Kural: balon, kuyruk, plaka ve yazı (Pixelify Sans, 8 piksellik ızgara) cihaz pikseli ızgarasında çizilir; bir
+ * sanat pikseli `u` tam sayı cihaz px. FB6'da `u` = dünya zoom'u (yazı pikseli = sprite pikseli); FB7'de bir basamak
+ * iri (`artPx`, telefonda 5 cihaz px = 1,67 CSS px, Pixelify büyük harf 8,3 CSS px). Okunurluk tabanı: yazı pikseli
+ * en az 4/3 CSS px. Çerçeve 1 u `#15171c`,
  * ışık sol üstten (üst iç satır açık, alt iç satır gölge, sağ-alt 1 u düşen gölge), köşe pikseli boş, kuyruk
  * basamaklı ve konuşanın üstüne kayar. Stil "Piksel balon" (Cenk 2026-12-03, A seçimi): kâğıt rengi, çentikli köşe,
  * konuşana göre aksan (kahraman persona şeridi, boss halkası, düşman soluk).
  */
 import type { BubbleStyle } from '../scenes/GameScene';
+import { stepUp } from '../systems/pixel-cam';
 
 export const OUTLINE = 0x15171c;
 /** Pixelify Sans tasarım ızgarası: 1 em = 8 piksel */
@@ -22,14 +24,21 @@ export const ASC = 7;
 export const DESC = 2;
 
 /**
- * Sanat pikseli (cihaz px): dünya pikseli, okunurluk tabanının altına inmez. `zoomDev` dünya kamerasının zoom'u
- * (dünya px → cihaz px), `dpr` cihaz px / CSS px, `big` büyük yazı (Access) bir piksel büyütür.
+ * Sanat pikseli (cihaz px): dünya pikseli, okunurluk tabanının altına inmez; FB7 (Cenk 2026-12-04: "konuşma
+ * balonları bir tık büyüt, çok küçük oldu") bunun bir basamak üstü (`stepUp`: telefonda 4 → 5 cihaz px, %25; PC
+ * 1080p 2 → 3, Retina 3 → 4). Yazı pikseli artık sprite pikselinden bir adım iri, yine bütün cihaz pikseli. `zoomDev`
+ * dünya kamerasının zoom'u (dünya px → cihaz px), `dpr` cihaz px / CSS px, `big` büyük yazı (Access) bir piksel
+ * daha büyütür (taşarsa `fitArt` geri çeker).
  */
 export function artPx(zoomDev: number, dpr: number, big = false): number {
+  return stepUp(artBase(zoomDev, dpr)) + (big ? 1 : 0);
+}
+/** FB6 tabanı: dünya pikseli ya da okunurluk tabanı (hangisi büyükse); `fitArt` bunun altına inmez. */
+export function artBase(zoomDev: number, dpr: number): number {
   const z = Number.isFinite(zoomDev) && zoomDev > 0 ? Math.round(zoomDev) : 1,
     d = Number.isFinite(dpr) && dpr > 0 ? dpr : 1,
     floor = Math.ceil(MIN_PX_CSS * d - 1e-6);
-  return Math.max(1, z, floor) + (big ? 1 : 0);
+  return Math.max(1, z, floor);
 }
 
 export interface Cell {
@@ -82,6 +91,17 @@ export function bubbleBox(tone: BubbleTone, textW: number, u: number) {
     textX: (1 + padX + lead) * u,
     baseY: (1 + ring + ASC) * u,
   };
+}
+
+/**
+ * Balon güvenli alana sığmıyorsa sanat pikselini küçült (FB7: Büyük yazı + uzun satır + dar telefon). `textW` yazının
+ * `u`'daki genişliği (pixel font: genişlik u ile doğru orantılı), `avail` güvenli alan genişliği (cihaz px). En küçük
+ * `min` (okunurluk tabanı); orada da sığmıyorsa `min` döner (kenetleme yine çalışır).
+ */
+export function fitArt(tone: BubbleTone, textW: number, u: number, avail: number, min = 1) {
+  let v = u;
+  while (v > Math.max(1, min) && bubbleBox(tone, (textW * v) / u, v).w > avail) v--;
+  return v;
 }
 
 /** Kuyruk boyu (kutunun altından, cihaz px) */

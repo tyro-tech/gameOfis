@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { camZoom, snapDev, snapScroll } from './pixel-cam';
+import { camZoom, snapDev, snapScroll, stepUp, upScale } from './pixel-cam';
 
 /**
  * Phaser'ın WebGL dörtgen hesabı (Camera.preRender + MultiPipeline.batchSprite + TransformMatrix.setQuad,
@@ -69,5 +69,28 @@ describe('cihaz pikseli kamera', () => {
     expect(camZoom({ cameras: { main: { zoom: 4 } } })).toBe(4);
     expect(camZoom({})).toBe(0);
     expect(snapDev(12.34, camZoom({}))).toBe(12.34);
+  });
+});
+
+describe('FB7 bir basamak iri (stepUp, upScale)', () => {
+  it('stepUp: bir sonraki tam sayı adım, en az +1, büyük ızgarada ~%25', () => {
+    expect([1, 2, 3, 4, 5, 6, 8].map(stepUp)).toEqual([2, 3, 4, 5, 6, 8, 10]);
+    expect(stepUp(NaN)).toBe(1);
+    expect(stepUp(0)).toBe(1);
+  });
+  it('upScale: büyümüş sanat pikseli bütün cihaz pikseli; zoom 1 değişmez, en çok 1,5', () => {
+    for (const z of [2, 3, 4, 5, 6, 8]) {
+      const s = upScale(z);
+      expect(Number.isInteger(s * z)).toBe(true);
+      expect(s).toBeGreaterThan(1);
+      expect(s).toBeLessThanOrEqual(1.5);
+      // tam sayı sprite ölçeği (kıvılcım sc 1–3) de tam cihaz pikseline düşer
+      for (const sc of [1, 2, 3]) expect(Number.isInteger(sc * s * z)).toBe(true);
+    }
+    expect(upScale(4)).toBe(1.25); // telefon
+    expect(upScale(1)).toBe(1);
+    expect(upScale(2.5)).toBe(1.25);
+    expect(upScale(0)).toBe(1);
+    expect(upScale(NaN)).toBe(1);
   });
 });

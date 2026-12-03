@@ -59,3 +59,30 @@ export function devicePixelCamera(cam: Phaser.Cameras.Scene2D.Camera) {
     this.scrollY = snapScroll(this.scrollY, this.height * this.originY, z);
   };
 }
+
+/**
+ * FB7 (Cenk 2026-12-04: "boss ve silahları, silah efektleri bir tık büyüsün"): bir basamak büyük sanat pikseli.
+ * `n` cihaz pikseli / sanat pikseli; dönüş bir sonraki temiz (tam sayı) adım: en az +1 px, büyük ızgarada ~%25
+ * (2→3, 3→4, 4→5, 6→8, 8→10). Bozuk girdi 1.
+ */
+export const STEP_UP = 1.25;
+export function stepUp(n: number) {
+  const m = Math.round(n);
+  if (!(m >= 1)) return 1;
+  return Math.max(m + 1, Math.round(m * STEP_UP));
+}
+/** tam sayı adımın ölçeği bu oranı geçerse (zoom 1'de 2×) büyütme yapılmaz: "bir tık", iki kat değil */
+export const UP_MAX = 1.5;
+
+/**
+ * Dünya üstü vurgu ölçeği (boss sprite'ı, silah mermisi, kıvılcım, efekt pikseli): `stepUp(zoom) / zoom`. Böylece
+ * büyütülmüş sanat pikseli yine bütün cihaz pikseline oturur (zoom 4 → 1,25; 3 → 1,33; 2 → 1,5). Zoom 1'de tam sayı
+ * adım 2× olur, büyütme yok (1). Zoom tam sayı değilse ızgara zaten yok: STEP_UP. Yalnız çizim; çarpışma, menzil ve
+ * hasar alanı bu ölçeği kullanmaz (simülasyon cihazdan bağımsız kalır).
+ */
+export function upScale(zoom: number) {
+  if (!(zoom > 0) || !Number.isFinite(zoom)) return 1;
+  if (!Number.isInteger(zoom)) return STEP_UP;
+  const s = stepUp(zoom) / zoom;
+  return s > UP_MAX + 1e-9 ? 1 : s;
+}

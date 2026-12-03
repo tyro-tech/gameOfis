@@ -199,7 +199,7 @@ import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { JOY, joyDrag, joySmooth, joyVec, type Joy, type Vec } from '../systems/joystick';
-import { devicePixelCamera, snapDev } from '../systems/pixel-cam';
+import { devicePixelCamera, snapDev, upScale } from '../systems/pixel-cam';
 import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
@@ -737,6 +737,13 @@ export class GameScene extends Phaser.Scene {
   private toneRect?: Phaser.GameObjects.Rectangle;
   /** son karenin gerçek süresi (sn); dünya donukken 0 (kozmetik efektler için) */
   private frameDt = 0;
+  /**
+   * FB7 (Cenk 2026-12-04: "boss ve silahları, silah efektleri bir tık büyüsün"): boss sprite'ı ve silah görselleri
+   * (mermi, kıvılcım, efekt pikseli, evrim patlaması) için çizim ölçeği; her karede `upScale(zoom)` (telefon 1,25,
+   * Retina 1,33, 1080p 1,5, zoom 1'de 1). Büyümüş sanat pikseli yine bütün cihaz pikseli. Yalnız çizim: çarpışma
+   * yarıçapı, menzil ve hasar alanı (ve onları gösteren halka/elips sınırları) değişmez.
+   */
+  fxUp = 1;
   grid = new Map<number, Enemy[]>();
   spawnT = 0.6;
   /** gerilim yönetmeni (systems/momentum.ts): doğma hızını birikme / doruk / nefes evreleriyle oynatır */
@@ -2597,6 +2604,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.p;
     if (!p) return;
     const z = this.cameras.main.zoom; // canlılar 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
+    this.fxUp = upScale(z);
     for (const e of this.en) {
       // Ölen düşman bu adımın süzgecinden sonra öldüyse (Sınır dalgası, Nuri'nin yalakaları, vuruş donması
       // sırasında) dizide kalır ama sprite'ı yok edilmiştir: anims undefined. Öfkeli Bedo'da currentAnim okuması
@@ -2615,8 +2623,8 @@ export class GameScene extends Phaser.Scene {
           cur = e.spr.anims.currentAnim?.key;
         if (cur !== want && this.anims.exists(want)) e.spr.play(want);
       }
-      // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek
-      const k0 = (e.sc0 ??= e.spr.scaleX);
+      // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek. FB7: boss bir basamak iri (yalnız çizim)
+      const k0 = (e.sc0 ??= e.spr.scaleX) * (e.boss && !e.seg ? this.fxUp : 1);
       if (e.flash > 0) e.spr.setTintFill(0xffffff).setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
       else if (e.tint0)
@@ -2638,6 +2646,7 @@ export class GameScene extends Phaser.Scene {
         const f = o.f ?? 'postit_0';
         if (s.frame.name !== f) s.setFrame(f);
         s.setPosition(Math.round(o.x), Math.round(o.y + 4));
+        if (s.scaleX !== this.fxUp) s.setScale(this.fxUp);
       }
     });
     // oyuncu
@@ -2679,10 +2688,11 @@ export class GameScene extends Phaser.Scene {
       gl = this.groundLayer;
     gl.clear();
     let g = gl;
+    const F = this.fxUp;
     // gölgeler (prototip): her karakterin ayağında yarı saydam elips; oyuncunun altında sarı halka
     for (const e of this.en) {
       if (e.dead || !this.onScreen(e, 40)) continue;
-      const sc = ED[e.type].sc ?? 1;
+      const sc = (ED[e.type].sc ?? 1) * (e.boss && !e.seg ? F : 1);
       gl.fillStyle(0x000000, 0.28).fillEllipse(e.x, e.y, (e.r || 6) * sc * 1.8, 5 * sc);
     }
     gl.fillStyle(0x000000, 0.28).fillEllipse(p.x, p.y, 12, 5);
@@ -2697,15 +2707,17 @@ export class GameScene extends Phaser.Scene {
       if (this.shift && !e.seg) {
         e.cs = shiftTick(e.cs, e.maxhp > 0 ? e.hp / e.maxhp : 1, this.rt);
         const fa = shiftVal(F3_DARK.shift.fill, e.cs.k, this.rt - e.cs.t);
-        if (fa > 0.001) gl.fillStyle(bc, fa).fillEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
+        if (fa > 0.001)
+          gl.fillStyle(bc, fa).fillEllipse(e.x, e.y, (24 + pu * 4) * 2 * F, (9 + pu * 1.5) * 2 * F);
       }
-      gl.lineStyle(1, bc, 0.45 + 0.4 * pu);
-      gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2, (7 + pu) * 2);
-      gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2, (9 + pu * 1.5) * 2);
-      if ((e.wind ?? 0) > 0) gl.lineStyle(1, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32, 14);
+      // FB7: zemin halkası iri sprite'la birlikte büyür (görsel; çarpışma halkası değil)
+      gl.lineStyle(F, bc, 0.45 + 0.4 * pu);
+      gl.strokeEllipse(e.x, e.y, (18 + pu * 3) * 2 * F, (7 + pu) * 2 * F);
+      gl.strokeEllipse(e.x, e.y, (24 + pu * 4) * 2 * F, (9 + pu * 1.5) * 2 * F);
+      if ((e.wind ?? 0) > 0) gl.lineStyle(F, 0xff5d73, 1).strokeEllipse(e.x, e.y, 32 * F, 14 * F);
       // Faz E zaaf penceresi: halka sarı yanıp söner (2 Hz, ≤ 3 Hz kuralı)
       if (e.weakUntil != null && this.rt < e.weakUntil && Math.floor(this.rt * 4) % 2 === 0)
-        gl.lineStyle(2, 0xffd84d, 1).strokeEllipse(e.x, e.y, (21 + pu * 3) * 2, (8 + pu) * 2);
+        gl.lineStyle(2 * F, 0xffd84d, 1).strokeEllipse(e.x, e.y, (21 + pu * 3) * 2 * F, (8 + pu) * 2 * F);
       drawGate(gl, e.x, e.y, gateAge(e, this.rt)); // giriş kalkanı: dönen kesik halka
     }
     drawBossTells(this, gl);
@@ -2747,17 +2759,17 @@ export class GameScene extends Phaser.Scene {
         g.fillStyle(k % 3 ? 0xc0392b : 0xff9a7a, 1).fillRect(
           Math.round(p.x + Math.cos(a) * R),
           Math.round(p.y - 8 + Math.sin(a) * R * 0.8),
-          1,
-          1,
+          F,
+          F,
         );
       }
-      g.lineStyle(1, 0xc0392b, 0.35).strokeEllipse(p.x, p.y - 8, R * 2, R * 1.6);
+      g.lineStyle(F, 0xc0392b, 0.35).strokeEllipse(p.x, p.y - 8, R * 2, R * 1.6);
     }
     // Legacy Kod birikintileri
     for (const c of this.puddles) {
       const a = Math.min(1, (c.life - c.t) / 0.6);
       g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
-      for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, 1, 1);
+      for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, F, F);
     }
     // yerde kalan kâğıt/leke (en altta), sonra ölen düşmanların pikselleri: saçılır, yere düşer, söner
     this.debris.draw(g, this.manual ? 1 / 60 : this.frameDt);
@@ -2801,16 +2813,16 @@ export class GameScene extends Phaser.Scene {
         ex = ox + Math.cos(b.a) * b.len,
         ey = oy + Math.sin(b.a) * b.len,
         al = 1 - b.t / b.T;
-      g.lineStyle(Math.max(1, b.w), b.big ? 0xffb3c0 : 0xff5d73, 0.35 * al + 0.2);
+      g.lineStyle(Math.max(1, b.w) * F, b.big ? 0xffb3c0 : 0xff5d73, 0.35 * al + 0.2);
       g.lineBetween(ox, oy, ex, ey);
-      g.lineStyle(1, 0xffffff, 1);
+      g.lineStyle(F, 0xffffff, 1);
       g.lineBetween(ox, oy, ex, ey);
-      g.fillStyle(0xff2d55, 1).fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);
+      g.fillStyle(0xff2d55, 1).fillRect(Math.round(ex) - 1.5 * F, Math.round(ey) - 1.5 * F, 3 * F, 3 * F);
     }
     // postlar: hedef halkası
     for (const q of this.posts) {
       const u = q.t / q.T;
-      g.lineStyle(1, 0x4ea3ff, 0.4 + 0.5 * u);
+      g.lineStyle(F, 0x4ea3ff, 0.4 + 0.5 * u);
       g.strokeEllipse(q.x, q.y, q.R * 2 * u, q.R * 1.4 * u);
       g.strokeEllipse(q.x, q.y, q.R * 2, q.R * 1.4);
     }
@@ -2818,18 +2830,18 @@ export class GameScene extends Phaser.Scene {
       const a = 1 - f.t / f.T,
         R = f.R ?? 0;
       if (f.k === 'arc') {
-        g.lineStyle(2, 0xffffff, a);
+        g.lineStyle(2 * F, 0xffffff, a);
         g.beginPath();
         g.arc(f.x, f.y, R * 0.8, f.dir! > 0 ? -1.2 : Math.PI - 1, f.dir! > 0 ? 1 : Math.PI + 1.2);
         g.strokePath();
       } else if (f.k === 'ring') {
-        g.lineStyle(1, f.c ?? 0xdff4ff, a);
+        g.lineStyle(F, f.c ?? 0xdff4ff, a);
         g.strokeEllipse(f.x, f.y, R * 2 * (0.3 + f.t / f.T), R * 1.4 * (0.3 + f.t / f.T));
       } else if (f.k === 'fring') {
         const u = Math.min(1, f.t / f.T);
         g.fillStyle(0x9fd8b0, (1 - u) * 0.25).fillEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
-        g.lineStyle(2, 0x9fd8b0, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
-        g.lineStyle(1, 0xe9f5ec, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u * 0.82, R * 1.6 * u * 0.82);
+        g.lineStyle(2 * F, 0x9fd8b0, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u, R * 1.6 * u);
+        g.lineStyle(F, 0xe9f5ec, 1 - u).strokeEllipse(f.x, f.y, R * 2 * u * 0.82, R * 1.6 * u * 0.82);
       } else if (f.k === 'pop') {
         // devirme patlaması: dışa saçılan pikseller (boss'ta daha çok, altın)
         const u = Math.min(1, f.t / f.T),
@@ -2840,8 +2852,8 @@ export class GameScene extends Phaser.Scene {
           g.fillStyle(R > 20 ? (k % 3 ? 0xffd84d : 0xffffff) : k % 3 ? 0xe9f5ec : 0xffd84d, 1 - u).fillRect(
             Math.round(f.x + Math.cos(ang) * rr),
             Math.round(f.y + Math.sin(ang) * rr * 0.8),
-            R > 20 ? 2 : 1,
-            R > 20 ? 2 : 1,
+            (R > 20 ? 2 : 1) * F,
+            (R > 20 ? 2 : 1) * F,
           );
         }
       } else if (f.k === 'stamp') {
@@ -2849,17 +2861,18 @@ export class GameScene extends Phaser.Scene {
         g.lineStyle(1, 0x7b4bd6, 0.5 * a);
         g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
       } else if (f.k === 'chain') {
-        g.lineStyle(1, 0x5be0a3, a);
+        g.lineStyle(F, 0x5be0a3, a);
         g.beginPath();
         f.pts!.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
         g.strokePath();
-        for (const [x, y] of f.pts!) g.fillStyle(0xbff7dc, a).fillRect(x - 1, y - 1, 3, 3);
+        for (const [x, y] of f.pts!)
+          g.fillStyle(0xbff7dc, a).fillRect(x - 1.5 * F, y - 1.5 * F, 3 * F, 3 * F);
       } else if (f.k === 'lash') {
         const u = f.t / f.T,
           ex = f.x + f.dir! * R * Math.min(1, u * 2.2);
-        g.lineStyle(f.spr === 'vip' ? 2 : 1, f.spr === 'vip' ? 0xe6b422 : 0x2f6bff, a);
+        g.lineStyle((f.spr === 'vip' ? 2 : 1) * F, f.spr === 'vip' ? 0xe6b422 : 0x2f6bff, a);
         g.lineBetween(f.x, f.y, ex, f.y);
-        f.img?.setPosition(Math.round(ex), Math.round(f.y)).setAlpha(a);
+        f.img?.setPosition(Math.round(ex), Math.round(f.y)).setAlpha(a).setScale(F);
       }
     }
     drawUlti(this, g); // Erhan'ın rüzgârı, Hüseyin'in işaretleri, Nuri'nin tarafı (aktif ultide)
@@ -2875,6 +2888,7 @@ export class GameScene extends Phaser.Scene {
       G = this.groundImg,
       S = this.sparkImg;
     if (!D || !G || !S) return;
+    const F = this.fxUp;
     D.begin();
     for (const f of this.fx) {
       const u = Math.min(1, f.t / f.T),
@@ -2882,13 +2896,13 @@ export class GameScene extends Phaser.Scene {
         R = f.R ?? 0;
       if (f.k === 'stamp') {
         // damga: alet 0–%35'te iner, iz ıslak → kuruyan (3 kare), son %30'da söner
-        const sc = intScale(R / 10);
+        const sc = intScale(R / 10) * F;
         D.add(`vfx_kase_stamp_${Math.min(2, Math.floor(u * 3))}`, f.x, f.y, sc, Math.min(1, a / 0.3));
         if (u < 0.35) D.add('vfx_kase_tool_0', f.x, f.y - 10 * sc * (1 - u / 0.35) - 6 * sc, sc, 1);
       } else if (f.k === 'chain' && f.spr === 'excel') {
         // Excel: her atlama noktasında seçili hücre bloğu
         for (const [x, y] of f.pts ?? [])
-          D.add(u < 0.5 ? 'vfx_excel_cell_1' : 'vfx_excel_cell_0', x, y, 1, a);
+          D.add(u < 0.5 ? 'vfx_excel_cell_1' : 'vfx_excel_cell_0', x, y, F, a);
       } else if (f.k === 'fring' && f.spr === 'faks') {
         // faks: halkanın çevresinde dalgalanan termal kâğıt şeritleri (6 parça, 3 kare döngü)
         const fr = Math.floor(f.t / 0.06) % 3;
@@ -2898,7 +2912,7 @@ export class GameScene extends Phaser.Scene {
             `vfx_faks_wave_${(fr + k) % 3}`,
             f.x + Math.cos(ang) * R * u,
             f.y + Math.sin(ang) * R * 0.8 * u,
-            1,
+            F,
             a,
           );
         }
@@ -2909,7 +2923,7 @@ export class GameScene extends Phaser.Scene {
     for (const b of this.beams) {
       const ex = p.x + Math.cos(b.a) * b.len,
         ey = p.y - 12 + Math.sin(b.a) * b.len;
-      D.add(`vfx_lazer_dot_${Math.floor(b.t / 0.08) % 3}`, ex, ey, 1, 1 - b.t / b.T);
+      D.add(`vfx_lazer_dot_${Math.floor(b.t / 0.08) % 3}`, ex, ey, F, 1 - b.t / b.T);
     }
     D.end();
     // Legacy birikintileri: zeminde koyu kod bloğu (birikinti başına bir; en çok 24)
@@ -2917,11 +2931,11 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < this.puddles.length; i++) {
       const c = this.puddles[i];
       if (c.ice || (c.w && (WD[c.w]?.base ?? c.w) !== 'legacy')) continue;
-      G.add(`vfx_legacy_block_${i % 3}`, c.x, c.y - 2, 1, 0.9 * Math.min(1, (c.life - c.t) / 0.6));
+      G.add(`vfx_legacy_block_${i % 3}`, c.x, c.y - 2, F, 0.9 * Math.min(1, (c.life - c.t) / 0.6));
     }
     G.end();
     S.begin();
-    for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc, 1, s.flip);
+    for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc * F, 1, s.flip);
     S.end();
   }
 
@@ -2934,6 +2948,7 @@ export class GameScene extends Phaser.Scene {
       gp = this.glow,
       d = this.dark;
     if (!gp) return;
+    const F = this.fxUp;
     // karanlık: dünya görüş alanını kaplayan koyu lacivert; ışıklar (havuz + monitörler) üstünde kalır
     if (d > 0.01) {
       const wv = this.cameras.main.worldView;
@@ -2954,7 +2969,7 @@ export class GameScene extends Phaser.Scene {
     if (d > 0.01)
       for (const e of this.bosses) {
         if (e.dead || e.seg) continue;
-        const sc = ED[e.type].sc ?? 1,
+        const sc = (ED[e.type].sc ?? 1) * F,
           c = parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
           mix = ((c >> 1) & 0x7f7f7f) + 0x808080; // her kanal c/2 + 128
         gp.add(e.x, e.y - 12 * sc, (56 + 34 * d) * sc, mix, 0.1 + 0.32 * d);
@@ -2979,12 +2994,12 @@ export class GameScene extends Phaser.Scene {
         R = f.R ?? 0;
       if (f.k === 'burst' && f.under) {
         // ulti: kahramanın arkasında, alfa ≤ 0,6 (silüet hep okunur)
-        gu.add(f.x, f.y, R * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 0.6 * a);
-        gu.add(f.x, f.y, R * 0.6 * (0.5 + u), 0xffe0a0, 0.35 * a);
+        gu.add(f.x, f.y, R * F * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 0.6 * a);
+        gu.add(f.x, f.y, R * F * 0.6 * (0.5 + u), 0xffe0a0, 0.35 * a);
       } else if (f.k === 'burst') {
         // evrim töreni: turuncu ışık patlaması, büyüyüp söner
-        gp.add(f.x, f.y, R * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 1.1 * a);
-        gp.add(f.x, f.y, R * 0.6 * (0.5 + u), 0xffe0a0, 0.9 * a);
+        gp.add(f.x, f.y, R * F * (0.4 + 1.6 * u), f.c ?? 0xff9a3c, 1.1 * a);
+        gp.add(f.x, f.y, R * F * 0.6 * (0.5 + u), 0xffe0a0, 0.9 * a);
       }
     }
     gu.end();
@@ -2997,20 +3012,26 @@ export class GameScene extends Phaser.Scene {
       else if (f.k === 'stamp')
         gp.add(f.x, f.y, R * 3, 0xb48cff, 0.35 * a); // Faz C: mor ıstampa
       else if (f.k === 'pop' && R > 20) gp.add(f.x, f.y, R * 3, 0xffd84d, 0.6 * a);
-      else if (f.k === 'chain') for (const [x, y] of f.pts ?? []) gp.add(x, y, 16, 0x5be0a3, 0.4 * a);
+      else if (f.k === 'chain') for (const [x, y] of f.pts ?? []) gp.add(x, y, 16 * F, 0x5be0a3, 0.4 * a);
     }
     // ışınlar (lazer/projeksiyon): uç ve namlu
     for (const b of this.beams) {
       const al = 1 - b.t / b.T,
         ox = p.x,
         oy = p.y - 12;
-      gp.add(ox + Math.cos(b.a) * b.len, oy + Math.sin(b.a) * b.len, b.big ? 30 : 20, 0xff5d73, 0.7 * al);
-      gp.add(ox, oy, 14, 0xff8a9a, 0.4 * al);
+      gp.add(
+        ox + Math.cos(b.a) * b.len,
+        oy + Math.sin(b.a) * b.len,
+        (b.big ? 30 : 20) * F,
+        0xff5d73,
+        0.7 * al,
+      );
+      gp.add(ox, oy, 14 * F, 0xff8a9a, 0.4 * al);
     }
     for (const q of this.posts) gp.add(q.x, q.y, q.R * 2 * (q.t / q.T), 0x4ea3ff, 0.3 * (q.t / q.T));
     // mermiler: küçük parıltı (havuz dolarsa bunlar düşer)
     for (const sh of this.shots)
-      if (sh.spr?.active) gp.add(sh.spr.x, sh.spr.y, 12, sh.k === 'latte' ? 0xffe3b0 : 0xfff3b0, 0.22);
+      if (sh.spr?.active) gp.add(sh.spr.x, sh.spr.y, 12 * F, sh.k === 'latte' ? 0xffe3b0 : 0xfff3b0, 0.22);
     gp.end();
   }
 

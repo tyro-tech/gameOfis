@@ -44,9 +44,11 @@ import {
   PIX_EM,
   TAG_ICON_W,
   TAG_INK,
+  artBase,
   artPx,
   bubbleBox,
   bubbleTone,
+  fitArt,
   noLigature,
   paintBubble,
   paintPlate,
@@ -245,6 +247,8 @@ export class UIScene extends Phaser.Scene {
   /** balonun tam satır genişliği (cihaz px) ve ölçüldüğü yazı boyu: hızlı yazımda kutu sabit kalır */
   private bubbleW = new WeakMap<object, number>();
   private bubbleWfs = new WeakMap<object, string>();
+  /** FB7: balonun RichText'i hangi sanat pikselinde (fitArt küçültürse yeniden kurulur) */
+  private richU = new WeakMap<object, number>();
   /** hasar sayıları: her sayı kendi yazısını korur (havuz sıra numarasıyla eşleşince her silinmede hepsi yeniden çiziliyordu) */
   private floatOf = new Map<FloatData, Phaser.GameObjects.Text>();
   private floatFree: Phaser.GameObjects.Text[] = [];
@@ -1835,14 +1839,14 @@ export class UIScene extends Phaser.Scene {
       z = zd / k, // dünya px → mantıksal px (uçan yazılar)
       { width: W } = view(this),
       o = this.ovG,
-      u = artPx(zd, layout.current.dpr, Access.big),
-      fs = `${(PIX_EM * u) / k}px`,
+      u0 = artPx(zd, layout.current.dpr, Access.big),
+      uMin = artBase(zd, layout.current.dpr),
+      fs = `${(PIX_EM * u0) / k}px`,
       E = layout.current.edge,
       // güvenli alan (cihaz px): çentik/kenar payı + 2 u
-      left = Math.ceil((E.l * k) / u) * u + 2 * u,
-      right = Math.floor(((W - E.r) * k) / u) * u - 2 * u,
-      top = Math.ceil((this.hudBottom * k) / u) * u,
-      th = tailH(u),
+      left = Math.ceil((E.l * k) / u0) * u0 + 2 * u0,
+      right = Math.floor(((W - E.r) * k) / u0) * u0 - 2 * u0,
+      top = Math.ceil((this.hudBottom * k) / u0) * u0,
       fill = (cs: Cell[], dx: number, dy: number, a: number) => {
         for (const c of cs)
           o.fillStyle(c.c, (c.a ?? 1) * a).fillRect((dx + c.x) / k, (dy + c.y) / k, c.w / k, c.h / k);
@@ -1869,7 +1873,6 @@ export class UIScene extends Phaser.Scene {
         this.bubbleTexts[bi] ??
         (this.bubbleTexts[bi] = this.add.text(0, 0, '', { fontFamily: FONT_PIX, fontSize: fs }).setDepth(-1));
       bi++;
-      if (t.style.fontSize !== fs) t.setFontSize(fs);
       const accent =
           b.style === 'hero'
             ? this.pcol
@@ -1881,33 +1884,47 @@ export class UIScene extends Phaser.Scene {
         tone = bubbleTone(b.style, accent),
         age = (b.life ?? b.t) - b.t;
       // vurgulu satır ({red}/{shake}/{fade}, sonda "—"): düz yazı gizli, parça parça RichText
-      let rich = this.richOf.get(b);
-      if (!rich && hasMarkup(b.text)) {
-        rich = new RichText(
+      const mkRich = (uu: number) => {
+        const r = new RichText(
           this,
           0,
           0,
-          { fontFamily: FONT_PIX, fontSize: fs, color: tone.ink },
+          { fontFamily: FONT_PIX, fontSize: `${(PIX_EM * uu) / k}px`, color: tone.ink },
           Infinity,
           tone.hot,
           BUBBLE_FADE_A,
         )
           .setText(noLigature(b.text))
           .setDepth(-1);
-        if (rich.parsed.cuts.length) rich.jolt(0.25); // lafı yarıda kesildi
-        this.richOf.set(b, rich);
-      }
-      // yazı genişliği tam satırdan (hızlı yazımda kutu sabit kalır)
+        if (r.parsed.cuts.length) r.jolt(0.25); // lafı yarıda kesildi
+        this.richOf.set(b, r);
+        this.richU.set(b, uu);
+        return r;
+      };
+      let rich = this.richOf.get(b);
+      if (!rich && hasMarkup(b.text)) rich = mkRich(u0);
+      // yazı genişliği tam satırdan, u0'da (hızlı yazımda kutu sabit kalır; pixel font genişliği u ile orantılı)
       let fullW = this.bubbleW.get(b);
       if (fullW === undefined || this.bubbleWfs.get(b) !== fs) {
-        if (rich) fullW = rich.width * k;
+        if (rich) fullW = (rich.width * k * u0) / (this.richU.get(b) ?? u0);
         else {
+          if (t.style.fontSize !== fs) t.setFontSize(fs);
           t.setText(noLigature(b.text));
           fullW = t.width * k;
         }
         this.bubbleW.set(b, fullW);
         this.bubbleWfs.set(b, fs);
       }
+      // FB7: büyütülmüş balon güvenli alana sığmıyorsa (Büyük yazı + uzun satır) bu balonun pikseli küçülür
+      const u = fitArt(tone, fullW, u0, right - left, uMin),
+        fsB = `${(PIX_EM * u) / k}px`,
+        th = tailH(u);
+      fullW = (fullW * u) / u0;
+      if (rich && this.richU.get(b) !== u) {
+        rich.destroy();
+        rich = mkRich(u);
+      }
+      if (!rich && t.style.fontSize !== fsB) t.setFontSize(fsB);
       const hide = () => {
         t.setVisible(false);
         rich?.setVisible(false);
@@ -1959,6 +1976,20 @@ export class UIScene extends Phaser.Scene {
           continue;
         }
         by = snap(Math.max(top, yHead - th - h));
+      }
+      // FB7: plaka HUD'a dayanıp boss balonu üstüne sığmadıysa (iri boss, ekranın üstü) balon plakanın yanına geçer;
+      // kendi plakasını örtmez (engel denetimi sahibin kendi kutularını atlar)
+      if (plate && by + h > plate.y - u) {
+        const R = snap(plate.x + plate.w + 2 * u),
+          L = snap(plate.x - w - 2 * u),
+          // önce ekranın ortasına doğru olan yan (sağ sütundaki bildirim kartının altına girmesin)
+          sx = (plate.x + plate.w / 2 > (left + right) / 2 ? [L, R] : [R, L]).find(
+            (x) => x >= left && x <= right - w,
+          );
+        if (sx !== undefined) {
+          bx = sx;
+          by = snap(Math.max(top, plate.y));
+        }
       }
       placed.push({ x: bx, y: by, w, h });
       // kuyruk yalnız balon konuşanın hemen üstündeyse; ucu konuşanın x'ine kayar (kutu kenarında durur)
