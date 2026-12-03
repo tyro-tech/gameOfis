@@ -89,7 +89,17 @@ Biçim anthropics/skills ile aynı: `.claude/skills/<ad>/SKILL.md`, YAML `name` 
   6. **Doğrulama:** `game:unit`, `game:test` (boss'u gün sonuna kadar simüle et, sabit süre yok), `balance:gate`, katalog (`game:catalog`) kodeks kaydı; Cenk telefonda oynar.
 - **Sahipler:** Game Designer (sayılar), Engineer (kod), Artist (sprite), Narrative (satır), QA (test).
 
-## 5. Açık sorular (Cenk)
+## 5. Ek bulgu: ortak kopyada izlenmeyen 6 skill (2026-12-04)
+
+Tarama sırasında ortak çalışma kopyasında, commit edilmemiş (`??`) altı klasör belirdi: `.claude/skills/{phaser-core, game-feel, game-ui-ux, dialogue-systems, roguelike, save-systems}`. Başlık ve yapı Lfan-ke/gamedev-skills [7] ile uyumlu (her biri `SKILL.md` + `references/`). Ben dokunmadım; yalnız okudum. Değerlendirme:
+
+- **Betik/kanca yok;** `npx`/`curl` çağrısı yalnız `phaser-core` doğrulama adımında öneri olarak: build/tsc ve gerekirse `npm i -D playwright` + `npx playwright install`. Bizde Playwright zaten kurulu (`npm run setup`); ajan bu adımı izlerse `package.json`'a gereksiz yazabilir. Bizim doğrulama `npm run check`.
+- **`phaser-core` 3.90'ı tanıyor:** sabitli 3.90 projesi kullanıcı istemedikçe 3.x'te kalır diyor; "kuralları sahnenin dışında tut", "run durumunu `init`'te sıfırla" ile §2 kurallarımızla örtüşüyor. Ama "yoğun menüler HTML overlay" önerisi bizim Phaser `UIScene` kararımızla çelişir; örnekler JS, bizim TS strict.
+- **`dialogue-systems`** Ink/Yarn/JSON grafik önerir; bizde koşullu havuz (`speech-ctx`, `gen.ts`) ve onay akışı var, Ink/Yarn'a geçiş önerilmez. **`game-feel`, `game-ui-ux`, `roguelike`, `save-systems`** genel kontrol listesi olarak yararlı; mevcut his paketi, FB2 düzen sistemi ve `save.ts migrate` ile çakışan öneriler bizim belgemize göre okunmalı.
+- **Lisans riski:** kaynak Apache-2.0 + NOTICE [7]. Klasörlerde LICENSE/NOTICE dosyası yok; repo public olduğundan commit edilirse dağıtım sayılır ve atıf yükü doğar. Commit etmeden önce ya NOTICE + kaynak commit'i eklenmeli ya da (önerim) yerel kalsın, kuralları özet olarak bizim dosyalarımıza alalım.
+- **Öneri:** CEO bu kurulumu kimin yaptığını ve Cenk onayını teyit etsin. Kalacaksa: commit'e sabitlenmiş kaynak notu, NOTICE, `gameOffice-` skill'leriyle tetik çakışması kontrolü (ör. `dialogue-systems` ↔ `gameOffice-dialogue` "barks" kelimesinde ikisi de tetiklenebilir).
+
+## 6. Açık sorular (Cenk)
 
 1. Üç proje skill'ini CEO yazsın mı, yoksa önce yalnız `gameOffice-boss-encounter` mı (en somut fayda)?
 2. §2 kuralları `game/CLAUDE.md`'ye mi (her oturum yüklenir, kısa olmalı) yoksa `principles.md`'ye mi girsin?
