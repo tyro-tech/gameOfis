@@ -102,6 +102,20 @@ export const TR_WORDS = new Set([
 ]);
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Dış (skills.sh) skill'ler: `npx skills add` ile kurulur, adları kaynaktaki gibi kalır (yeniden adlandırılırsa
+ * `skills update` bozulur). Yalnız kök `skills-lock.json` kaydı olanlar gameOffice- önekinden muaf; kebab-case şart.
+ */
+export const EXTERNAL_SKILLS = (() => {
+  const lock = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills-lock.json');
+  if (!existsSync(lock)) return new Set();
+  try {
+    return new Set(Object.keys(JSON.parse(readFileSync(lock, 'utf8')).skills ?? {}));
+  } catch {
+    return new Set();
+  }
+})();
 /** kebab taban + noktalı ekler: `vite.config.ts`, `agenda.qa.test.ts`, `cutscenes.d.ts`, `package-lock.json`. */
 const KEBAB_DOTTED = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 /** Araç çıktısı / ek dosyası (ekran görüntüsü): küçük harf ASCII, `_` ve `.` serbest. */
@@ -152,10 +166,11 @@ const isAttachment = (p) => p.startsWith('docs/') && !p.endsWith('.md');
 function dirError(parts, i) {
   const seg = parts[i];
   if (i === 0 && DOTFILE.test(seg)) return null; // .claude, .github, .githooks
-  if (parts[0] === '.claude' && (parts[1] === 'skills' || parts[1] === 'commands') && i === 2)
-    return /^gameOffice-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(seg)
-      ? null
-      : 'skill klasörü gameOffice-<kebab> olmalı';
+  if (parts[0] === '.claude' && (parts[1] === 'skills' || parts[1] === 'commands') && i === 2) {
+    if (/^gameOffice-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(seg)) return null;
+    if (parts[1] === 'skills' && EXTERNAL_SKILLS.has(seg) && KEBAB.test(seg)) return null;
+    return 'skill klasörü gameOffice-<kebab> olmalı (dış skill ise skills-lock.json kaydı gerekir)';
+  }
   if (!KEBAB.test(seg)) return 'klasör adı kebab-case olmalı';
   return null;
 }
