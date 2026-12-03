@@ -409,6 +409,8 @@ export class TitleScene extends Phaser.Scene {
       plateY = split
         ? top + 40 + Math.max(0, Math.round((btnY - START_H / 2 - 12 - (top + 40) - infoH) / 2))
         : panelBot + 10 + gapA;
+    // bilgi bloğunun alt sınırı: iki sütunda başlat düğmesinin üstü (telefonda sınırsız, düzen değişmez)
+    const infoBot = split ? btnY - START_H / 2 - 8 : Infinity;
     const buildInfo = () => {
       info.removeAll(true);
       const pg = this.page,
@@ -583,6 +585,8 @@ export class TitleScene extends Phaser.Scene {
           // kompakt masaüstünde yalnız ad (işlev oyun içinde halkanın balonunda)
           if (tight) ut.setText(`ULTİ: ${ud.name}`);
           else if (ut.width > IW - 24) ut.setText(`ULTİ: ${ud.name}\n${ud.desc}`);
+          // FB4: kısa masaüstünde (960×480) iki satır + Can/Hız başlat düğmesine biniyordu: yalnız ad
+          if (ut.y + ut.height + 2 + 14 > infoBot) ut.setText(`ULTİ: ${ud.name}`);
           info.add(ut);
           ly += ut.height + 2;
         }
@@ -600,13 +604,16 @@ export class TitleScene extends Phaser.Scene {
         const segW = 9,
           blockW = 30 + 5 * segW,
           x0 = ix - blockW - 10;
-        info.add([lab(x0, 'Can'), lab(ix + 10, 'Hız'), g]);
-        for (const [x, n] of [
-          [x0 + 30, b.hp],
-          [ix + 40, b.spd],
-        ] as const)
-          for (let i = 0; i < 5; i++)
-            g.fillStyle(i < n ? colNum(col) : 0x3a3352).fillRect(x + i * segW, by2 + 2, 7, 9);
+        // FB4: sığmıyorsa (kısa masaüstü) Can/Hız düşer; başlat düğmesine binmez
+        if (by2 + 12 <= infoBot) {
+          info.add([lab(x0, 'Can'), lab(ix + 10, 'Hız'), g]);
+          for (const [x, n] of [
+            [x0 + 30, b.hp],
+            [ix + 40, b.spd],
+          ] as const)
+            for (let i = 0; i < 5; i++)
+              g.fillStyle(i < n ? colNum(col) : 0x3a3352).fillRect(x + i * segW, by2 + 2, 7, 9);
+        } else g.destroy();
       }
       info.setAlpha(0).setY(6);
       this.tweens.add({ targets: info, alpha: 1, y: 0, duration: 140, ease: 'Cubic.Out' });

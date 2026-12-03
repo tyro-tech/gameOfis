@@ -1,0 +1,42 @@
+{
+  "chrome1920": {
+    "profile": "DESKTOP",
+    "s": 2,
+    "dpr": 1,
+    "W": 960,
+    "H": 480,
+    "world": {
+      "zoom": 3,
+      "viewW": 640,
+      "viewH": 320,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 3,
+      "vw": 640,
+      "vh": 320,
+      "viewR": 381.77087639996637,
+      "en": 9
+    }
+  },
+  "mba1470": {
+    "profile": "DESKTOP",
+    "s": 1.5,
+    "dpr": 2,
+    "W": 980,
+    "H": 553,
+    "world": {
+      "zoom": 5,
+      "viewW": 588,
+      "viewH": 332,
+      "followOffsetY": 0
+    },
+    "game": {
+      "zoom": 5,
+      "vw": 588,
+      "vh": 332,
+      "viewR": 361.6270131372785,
+      "en": 9
+    }
+  }
+}

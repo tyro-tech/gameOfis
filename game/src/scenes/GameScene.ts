@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { spawnDist } from '../systems/spawn-ring';
 import { NOTIFY } from '../systems/notify';
 import { DPR, shakeCss, uiK } from '../platform/screen';
 import { layout } from '../platform/layout-host';
@@ -1199,9 +1200,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Dünya zoom'u (docs/ux/layout-system.md §8, `ui/layout.ts worldZoom`): tam sayı cihaz pikseli, görüş alanı ≈ 200 bin
-   * birim² (telefon dikey ~300×650, PC ~640×360); arayüz ölçeğinden bağımsız. iPhone 17 → 4, SE → 2 (eski "dokunmatikte
-   * −1" kuralının telefon çıktısı aynı), 1080p → 3, 1366×768 → 2. Telefon/tablette kamera oyuncuyu HUD şeridinin
+   * Dünya zoom'u (docs/ux/layout-system.md §8, `ui/layout.ts`): tam sayı cihaz pikseli. Telefon/tablet `worldZoom`
+   * (görüş alanı ≈ 200 bin birim², iPhone 17 → 4, SE → 2). Masaüstü `deskK` (FB4, 2026-12-03): arayüzle aynı piksel,
+   * görüş kısa kenarı ≥ ~470 (1080p → 2, 960×540; eskiden 3, 640×360: "çok zoom"). Telefon/tablette kamera oyuncuyu HUD şeridinin
    * altındaki alanın ortasına alır (`followOffsetY`, yalnız görüntü; simülasyon `viewR`/`onScreen` ofsetten bağımsız).
    */
   fitZoom() {
@@ -1453,8 +1454,10 @@ export class GameScene extends Phaser.Scene {
     return this.en.length >= cap;
   }
   spawnRing(type: string) {
-    const R = this.viewR(),
-      a = this.rng.next() * TAU;
+    // dikeyde eski halka (viewR); yatay görüşte (PC) görüş kutusunun kenarı + pay (systems/spawn-ring.ts, FB4)
+    const v = this.view(),
+      a = this.rng.next() * TAU,
+      R = spawnDist(v.w, v.h, a);
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
   }
   /** Oyuncunun etrafına eşit aralıklı halka (Yalaka Halkası). */

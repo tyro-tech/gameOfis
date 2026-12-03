@@ -283,7 +283,15 @@ export class CoverScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setDepth(8);
-    const cardY = Math.round(Math.min(sub.y + sub.height + 10 + CARD_H / 2, tickY - 8 - CARD_H / 2));
+    let cardY = Math.round(Math.min(sub.y + sub.height + 10 + CARD_H / 2, tickY - 8 - CARD_H / 2));
+    if (W > H) {
+      // yatay ekran (FB4): komut kartın solunda, sağa yaslı; kart paspasın hemen altında (coverFit CARD_ZONE_WIDE)
+      cardY = Math.round(Math.min(promptY + 12 + CARD_H / 2, tickY - 8 - CARD_H / 2));
+      const px = cx - CARD_W / 2 - 20,
+        py = Math.round(cardY - (prompt.height + sub.height - 2) / 2);
+      prompt.setOrigin(1, 0).setPosition(px, py);
+      sub.setOrigin(1, 0).setPosition(px, py + prompt.height - 2);
+    }
     this.home = { x: cx, y: cardY };
     this.card = this.makeCard(cx, cardY);
 
@@ -347,7 +355,7 @@ export class CoverScene extends Phaser.Scene {
     // geçiş dokunuş beklerken nötr etiket (data/opening.json `continue`), alt satırın (sub) yerinde
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const cont = this.add
-      .text(cx, sub.y, continueLabel(coarse), {
+      .text(sub.x, sub.y, continueLabel(coarse), {
         fontFamily: FONT_BODY,
         fontSize: '13px',
         fontStyle: '700',
@@ -355,7 +363,7 @@ export class CoverScene extends Phaser.Scene {
         stroke: OUTLINE,
         strokeThickness: 4,
       })
-      .setOrigin(0.5, 0)
+      .setOrigin(sub.originX, 0)
       .setDepth(8)
       .setVisible(false);
 
