@@ -568,7 +568,8 @@
         "name": "Görmezden Geldim",
         "desc": "Dalga bildirimleri kısa süre dondurur.",
         "fx": {
-          "notifyStun": 1
+          "notifyStun": 0.4,
+          "dmgMul": 0.8
         }
       },
       "c": {
@@ -576,7 +577,7 @@
         "desc": "Dalga değdiği mermiyi siler. Boss dahil.",
         "fx": {
           "clearBul": true,
-          "dmgMul": 0.85
+          "dmgMul": 0.6
         }
       }
     }
@@ -653,8 +654,9 @@
         "name": "Rüzgâr Koridoru",
         "desc": "Rüzgâr hattında kısa süre hızlanırsın.",
         "fx": {
-          "tail": 0.25,
-          "tailT": 2
+          "tail": 0.3,
+          "tailT": 2,
+          "dmgMul": 1.15
         }
       },
       "c": {
