@@ -16,28 +16,11 @@ import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
 import { onConfirm } from '../ui/keys';
 
-const SEEN_KEY = 'of_hero_seen';
-function seenList(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') as string[];
-  } catch {
-    return [];
-  }
-}
-function markSeen(id: string) {
-  try {
-    const l = seenList();
-    if (!l.includes(id)) localStorage.setItem(SEEN_KEY, JSON.stringify([...l, id]));
-  } catch {
-    /* özel mod */
-  }
-}
-
 /**
  * Mesai başı kahraman cut-in'i (boss gelişiyle aynı dil: eğik şerit, hız çizgileri, önden büst, isim).
  * Her persona için ilk kez tam tanıtım (~2,6 sn: rol, silah + etkiler, alıntı balonu), sonraki günler kısa
  * (~1,3 sn: şerit + büst + lakap). Dokununca biter. Sonra `goMorning` (prolog / sabah sahnesi / mesai).
- * Görülenler `of_hero_seen` (localStorage). Pixel artist portresi atlas'ta `hero_<id>` olarak gelirse o kullanılır.
+ * Görülenler kayıtta `seen.hero`. Pixel artist portresi atlas'ta `hero_<id>` olarak gelirse o kullanılır.
  */
 export class HeroIntroScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
@@ -53,10 +36,10 @@ export class HeroIntroScene extends Phaser.Scene {
       P = PERSONA[id],
       { width: W, height: H } = view(this),
       sa = insets(),
-      full = !seenList().includes(id),
+      full = !Save.heroSeen(id), // görülenler kayıtta `seen.hero` (eski `of_hero_seen`)
       // günün giriş cümlesi: her mesai farklı (systems/intro-line.ts), seçim ekranındaki balonla aynı
       line = introLine(id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', id));
-    markSeen(id);
+    Save.markHero(id);
     const col = HERO_COL[id],
       colN = parseInt(col.slice(1), 16),
       dark = Phaser.Display.Color.IntegerToColor(colN).darken(62).color;

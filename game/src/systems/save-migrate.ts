@@ -1,0 +1,254 @@
+// Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
+// Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
+import type { SaveData } from './save';
+
+/** Ham kayıt: JSON.parse çıktısı, alanlar bilinmez. */
+export type RawSave = Record<string, unknown>;
+
+/**
+ * Göç zinciri: `MIGRATIONS[i]` kaydı şema `i + 1` → `i + 2` götürür. Saf, yerinde değiştirir ve aynı nesneyi döner;
+ * eksik alanı `??=` ile doldurur (iki kez koşmak zararsız). **Asla silinmez**: silinen adım o şemadaki her kaydı yolda
+ * bırakır. Yeni şema = sona yeni fonksiyon + yeni fixture (`tests/fixtures/saves/v<n>-*.json`), eskiler kalır.
+ */
+export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
+  // 1 → 2: kayıt dışındaki ilerleme anahtarları kayda (değerleri `absorbLegacy` taşır; burada yalnız yer açılır)
+  (d) => {
+    d.prefs ??= { mode: null, pace: 'quick', persona: null };
+    d.seen ??= { hero: [] };
+    d.best ??= 0;
+    return d;
+  },
+];
+/** Bu kodun yazdığı şema. */
+export const CURRENT = MIGRATIONS.length + 1;
+
+/** Eski sürümün kayıt dışında tuttuğu 5 ilerleme anahtarı (schema 2 ile kayda taşındı). */
+export const LEGACY_KEYS = ['of_quick', 'of_mode', 'of_best', 'of_persona', 'of_hero_seen'] as const;
+export type LegacyKey = (typeof LEGACY_KEYS)[number];
+export type Legacy = Partial<Record<LegacyKey, string | null>>;
+
+/** Kayıt dilimleri (ADR 0016 §3, `roguelike` §6). Bu adımda yalnız sınıflama; kod taşıması sonraki adımlarda. */
+export const SLICES = {
+  /** ölümle ve "yeni tur"la silinmez: açılan persona, prim, Özlük, istatistik, ilişki, hediyeler, görülenler, tercihler */
+  profile: [
+    'seenTut',
+    'gold',
+    'earned',
+    'up',
+    'runs',
+    'wins',
+    'fesih',
+    'kills',
+    'seenProlog',
+    'seenUnlock',
+    'bestKills',
+    'bestPay',
+    'fullWins',
+    'friWins',
+    'stats',
+    'lastMood',
+    'lastArrive',
+    'seenBoss',
+    'seenMid',
+    'tips',
+    'hist',
+    'tutum',
+    'rel',
+    'gifts',
+    'giftsNew',
+    'evoSeen',
+    'seenOpening',
+    'ot',
+    'grade',
+    'zimmet',
+    'twin',
+    'goals',
+    'contract',
+    'prefs',
+    'seen',
+    'best',
+  ],
+  /** Hikâye turu: "yeni tur" yalnız bunu sıfırlar (story { week, day, tries, … } şekli Faz 0 adım 5 göçünde) */
+  story: ['day', 'finale', 'next', 'lastTwist'],
+  /** bugünün durumu: gün sonunda temizlenir (`applyDayEnd`; ADR'de `applyResult`) */
+  today: ['morn', 'agenda', 'curse', 'dayPick', 'secim'],
+} as const satisfies Record<string, readonly (keyof SaveData)[]>;
+export type SliceKey = (typeof SLICES)[keyof typeof SLICES][number];
+/** Her kayıt alanı bir dilimde (yalnız `schema` dışarıda). Yeni alan eklenince typecheck burada kırılır. */
+type Unsliced = Exclude<keyof SaveData, SliceKey | 'schema'>;
+export const ALL_SLICED: [Unsliced] extends [never] ? true : Unsliced = true;
+
+/** Boş kayıt (bugünkü şema). Her çağrı yeni nesne. */
+export const defaults = (): SaveData => ({
+  schema: CURRENT,
+  seenTut: false,
+  day: 0,
+  gold: 0,
+  earned: 0,
+  up: {},
+  runs: 0,
+  wins: 0,
+  fesih: 0,
+  kills: 0,
+  seenProlog: false,
+  next: null,
+  lastTwist: null,
+  seenUnlock: [],
+  bestKills: 0,
+  bestPay: 0,
+  fullWins: 0,
+  friWins: 0,
+  prefs: { mode: null, pace: 'quick', persona: null },
+  seen: { hero: [] },
+  best: 0,
+});
+
+const isObj = (v: unknown): v is RawSave => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Doğrulama: kayıt düz bir nesne mi (dizi, sayı, null değil). Gerisini `normalize` onarır. */
+export const valid = (v: unknown): v is RawSave => isObj(v);
+
+/** Kaydın şeması: alan yok ya da pozitif tam sayı değilse 1 (ilk yayınlanan, sürümsüz kayıt). */
+export function schemaOf(d: RawSave): number {
+  const s = d.schema;
+  return typeof s === 'number' && Number.isInteger(s) && s >= 1 ? s : 1;
+}
+
+/** Ayrıştır: geçersiz JSON ya da düz nesne olmayan kayıt → null. */
+export function parse(text: string | null): RawSave | null {
+  if (text === null || text === '') return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    return valid(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Zinciri koş: şema < CURRENT ise adım adım. Şema > CURRENT ise dokunmaz (yazma kilidi `loadSave`'de). */
+export function runChain(d: RawSave): RawSave {
+  for (let s = schemaOf(d); s < CURRENT; s++) d = MIGRATIONS[s - 1](d);
+  if (schemaOf(d) < CURRENT) d.schema = CURRENT;
+  return d;
+}
+
+const NUMS = [
+  'day',
+  'gold',
+  'earned',
+  'runs',
+  'wins',
+  'fesih',
+  'kills',
+  'bestKills',
+  'bestPay',
+  'fullWins',
+  'friWins',
+  'best',
+] as const;
+const num = (v: unknown, dflt: number) => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : dflt;
+};
+const strOrNull = (v: unknown) => (typeof v === 'string' ? v : null);
+const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/**
+ * Temel alanların türünü onar: sayı NaN/boş/sayı olmayan string → varsayılan (sayı string'i sayıya), dizi değilse
+ * `[]`, nesne değilse varsayılan. Bilinmeyen alanlar ve isteğe bağlı alanlar (`stats`, `rel`, `ot`…) olduğu gibi kalır:
+ * onları kendi modülleri NaN korumalı okur. Geçerli kayıtta hiçbir şeyi değiştirmez.
+ */
+export function normalize(d: RawSave): SaveData {
+  const o = { ...defaults(), ...d } as unknown as RawSave,
+    base = defaults();
+  for (const k of NUMS) o[k] = num(o[k], base[k]);
+  for (const k of ['seenTut', 'seenProlog'] as const) o[k] = !!o[k];
+  for (const k of ['next', 'lastTwist'] as const) o[k] = strOrNull(o[k]);
+  if (!isObj(o.up)) o.up = {};
+  if (!Array.isArray(o.seenUnlock)) o.seenUnlock = [];
+  const p = isObj(o.prefs) ? o.prefs : {};
+  o.prefs = {
+    mode: strOrNull(p.mode),
+    pace: p.pace === 'full' ? 'full' : 'quick',
+    persona: strOrNull(p.persona),
+  };
+  const s = isObj(o.seen) ? o.seen : {};
+  o.seen = { ...s, hero: strList(s.hero) };
+  o.schema = schemaOf(d) > CURRENT ? schemaOf(d) : CURRENT;
+  return o as unknown as SaveData;
+}
+
+/**
+ * Eski anahtarları kayda kat. Anahtar varsa kayıttan yenidir (göçten sonra silinir; yine de varsa onu eski sürüm
+ * ya da bir araç yazmıştır): tempo/mod/persona üzerine yazılır, rekor büyüğü, görülen kahramanlar birleşir.
+ * Davranış eski okumayla aynı: `of_quick !== '0'` kısa, `+of_best || 0`, `of_hero_seen` JSON dizi.
+ * Döner: en az bir anahtar vardı mı.
+ */
+export function absorbLegacy(sv: SaveData, lg: Legacy): boolean {
+  let any = false;
+  const has = (k: LegacyKey) => {
+    const v = lg[k];
+    if (v === null || v === undefined) return null;
+    any = true;
+    return v;
+  };
+  const q = has('of_quick'),
+    m = has('of_mode'),
+    p = has('of_persona'),
+    b = has('of_best'),
+    h = has('of_hero_seen');
+  if (q !== null) sv.prefs.pace = q === '0' ? 'full' : 'quick';
+  if (m !== null) sv.prefs.mode = m;
+  if (p !== null) sv.prefs.persona = p;
+  if (b !== null) sv.best = Math.max(sv.best, +b || 0);
+  if (h !== null) {
+    let l: unknown = [];
+    try {
+      l = JSON.parse(h);
+    } catch {
+      /* bozuk liste: eski kod da boş sayardı */
+    }
+    for (const id of strList(l)) if (!sv.seen.hero.includes(id)) sv.seen.hero.push(id);
+  }
+  return any;
+}
+
+export interface Loaded {
+  data: SaveData;
+  /** nereden açıldı: ana kayıt, yedek (ana bozuk), yeni (ikisi de yok ya da bozuk) */
+  source: 'main' | 'bak' | 'new';
+  /** açılan ham kaydın şeması (yeni kayıtta CURRENT) */
+  from: number;
+  /** kayıt bu koddan yeni (şema > CURRENT): okunur, yazılmaz */
+  locked: boolean;
+  /** ayrıştırılamayan ana kayıt ham metni (`of_save_bad`'e konur; silinmez) */
+  bad: string | null;
+  /** bozuk yedek de vardı (iki kayıt da okunamadı) */
+  badBak: string | null;
+  /** eski anahtarlardan en az biri kayda katıldı */
+  legacy: boolean;
+  /** açılan ham metin (bir sonraki yazımda yedeğe gider) */
+  raw: string | null;
+}
+
+/**
+ * Açılış: ana kayıt → (bozuksa) yedek → yeni. Seçilen kayıt zincirden geçer, `normalize` edilir, eski anahtarlar
+ * katılır. Kural uyumu (hediye eşiği vb.) burada değil, `save.ts` `migrate`.
+ */
+export function loadSave(main: string | null, bak: string | null, legacy: Legacy = {}): Loaded {
+  const m = parse(main),
+    b = m ? null : parse(bak),
+    raw = m ?? b,
+    source = m ? 'main' : b ? 'bak' : 'new',
+    bad = !m && main !== null && main !== '' ? main : null,
+    badBak = !m && !b && bak !== null && bak !== '' ? bak : null;
+  if (!raw) {
+    const data = defaults(),
+      lg = absorbLegacy(data, legacy);
+    return { data, source, from: CURRENT, locked: false, bad, badBak, legacy: lg, raw: null };
+  }
+  const from = schemaOf(raw),
+    locked = from > CURRENT,
+    data = normalize(locked ? raw : runChain(raw)),
+    lg = absorbLegacy(data, legacy);
+  return { data, source, from, locked, bad, badBak, legacy: lg, raw: m ? main : bak };
+}

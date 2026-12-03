@@ -1,0 +1,80 @@
+{
+  "seenTut": true,
+  "day": 9,
+  "gold": 2210,
+  "earned": 6400,
+  "up": {
+    "hiz": 2,
+    "can": 1
+  },
+  "runs": 19,
+  "wins": 15,
+  "fesih": 4,
+  "kills": 1180,
+  "seenProlog": true,
+  "next": "tw_kahve",
+  "lastTwist": "tw_kahve",
+  "seenUnlock": ["mahmut", "ibo"],
+  "bestKills": 214,
+  "bestPay": 120,
+  "fullWins": 3,
+  "friWins": 3,
+  "stats": {
+    "secs": 1650,
+    "streak": 2,
+    "bestStreak": 2,
+    "per": {
+      "pinar": {
+        "runs": 5,
+        "wins": 4,
+        "bestKills": 402,
+        "bestPay": 180,
+        "bestLv": 14,
+        "perks": {}
+      }
+    },
+    "boss": {}
+  },
+  "seenBoss": ["hayro"],
+  "tips": ["terfi"],
+  "hist": {
+    "mood:pinar": ["yorgun"],
+    "intro:pinar": ["i3"]
+  },
+  "lastMood": "yorgun",
+  "lastArrive": "metrobus",
+  "seenOpening": true,
+  "evoSeen": [],
+  "morn": null,
+  "agenda": null,
+  "curse": null,
+  "dayPick": null,
+  "secim": null,
+  "tutum": {
+    "murat": {
+      "cut": 2,
+      "hug": 1
+    }
+  },
+  "rel": {
+    "murat": 10,
+    "mudur": 2,
+    "bedo": -2
+  },
+  "gifts": ["murat3", "murat6", "murat10"],
+  "giftsNew": ["murat10"],
+  "grade": {
+    "open": 3,
+    "pick": 2,
+    "best": {
+      "pinar": 3,
+      "mahmut": 2
+    }
+  },
+  "zimmet": "kidem",
+  "twin": {
+    "kidem": "kidem"
+  },
+  "seenMid": ["m1", "m4"],
+  "contract": "belirsiz"
+}

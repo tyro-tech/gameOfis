@@ -1,0 +1,220 @@
+// Kayıt şeması + göç zinciri (ADR 0016 §3). Eski kayıtlar game/tests/fixtures/saves/ altında DEĞİŞMEZ: bir fixture
+// düzenlenmez, silinmez; yeni şema yeni fixture ekler (v<şema>-<durum>.json). Bu test her şemanın en az bir fixture'ı
+// olduğunu da denetler.
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_SLICED,
+  CURRENT,
+  MIGRATIONS,
+  SLICES,
+  absorbLegacy,
+  defaults,
+  loadSave,
+  normalize,
+  parse,
+  runChain,
+  schemaOf,
+} from './save-migrate';
+import { migrate } from './save';
+import { isUnlocked } from './unlocks';
+
+const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
+const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
+const text = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
+const json = (f: string) => JSON.parse(text(f)) as Record<string, unknown>;
+const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
+
+/** sayı alanlarında NaN/Infinity yok (iç içe) */
+function finiteDeep(v: unknown, path = ''): string[] {
+  if (typeof v === 'number') return Number.isFinite(v) ? [] : [path];
+  if (Array.isArray(v)) return v.flatMap((x, i) => finiteDeep(x, `${path}[${i}]`));
+  if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => finiteDeep(x, `${path}.${k}`));
+  return [];
+}
+
+describe('şema ve zincir', () => {
+  it('CURRENT = göç sayısı + 1; bugün 2', () => {
+    expect(CURRENT).toBe(MIGRATIONS.length + 1);
+    expect(CURRENT).toBe(2);
+  });
+  it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
+    for (let s = 1; s <= CURRENT; s++)
+      expect(
+        files.some((f) => f.startsWith(`v${s}-`)),
+        `v${s}-*.json`,
+      ).toBe(true);
+  });
+  it('şema alanı yok ya da geçersiz → 1', () => {
+    expect(schemaOf({})).toBe(1);
+    expect(schemaOf({ schema: '2' })).toBe(1);
+    expect(schemaOf({ schema: 1.5 })).toBe(1);
+    expect(schemaOf({ schema: 0 })).toBe(1);
+    expect(schemaOf({ schema: 2 })).toBe(2);
+  });
+  it('göç adımı iki kez koşsa da aynı (idempotent)', () => {
+    const a = runChain(json('v1-first-day.json')),
+      b = MIGRATIONS[0](structuredClone(a));
+    expect(b).toEqual(a);
+  });
+  it('ayrıştırma: bozuk JSON, dizi, sayı, null → null', () => {
+    for (const t of ['{"day": 3, "go', '[]', '42', 'null', '', null]) expect(parse(t)).toBeNull();
+    expect(parse('{"day":1}')).toEqual({ day: 1 });
+  });
+});
+
+describe('v1 kayıtlar: göçten sonra aynı veriyle açılır', () => {
+  it.each(v1)('%s', (f) => {
+    const raw = json(f),
+      r = loadSave(text(f), null);
+    expect(r).toMatchObject({ source: 'main', from: 1, locked: false, bad: null, legacy: false });
+    expect(r.data.schema).toBe(CURRENT);
+    // her eski alan birebir (prim, Fesih, açılan persona, rel, gifts, Özlük, istatistik, Fazla Mesai…)
+    for (const [k, v] of Object.entries(raw)) expect(r.data[k as keyof typeof r.data], k).toEqual(v);
+    // yeni alanlar varsayılanla (eski anahtar yoksa eski okumanın varsayılanı: kısa mesai, persona yok, rekor 0)
+    expect(r.data.prefs).toEqual({ mode: null, pace: 'quick', persona: null });
+    expect(r.data.seen).toEqual({ hero: [] });
+    expect(r.data.best).toBe(0);
+    expect(finiteDeep(r.data)).toEqual([]);
+    // yükle → yaz → yükle: aynı
+    const again = loadSave(JSON.stringify(r.data), null);
+    expect(again.from).toBe(CURRENT);
+    expect(again.data).toEqual(r.data);
+  });
+  it('Murat +10: gizli persona açık kalır, hediyeler korunur', () => {
+    const sv = migrate(loadSave(text('v1-murat-plus10.json'), null).data);
+    expect(isUnlocked('murat', sv)).toBe(true);
+    expect(sv.rel).toEqual({ murat: 10, mudur: 2, bedo: -2 });
+    expect(sv.gifts).toContain('murat10');
+  });
+  it('3. hafta + finale istifa: gün ve finale olduğu gibi (H2 kırpması Faz 4 göçünde)', () => {
+    const sv = loadSave(text('v1-week3-finale-istifa.json'), null).data;
+    expect([sv.day, sv.finale, sv.gold, sv.fesih]).toEqual([15, 'istifa', 2210, 4]);
+    expect(sv.seenUnlock).toEqual(['mahmut', 'ibo']);
+  });
+  it('Fazla Mesai açık ve Vaka istatistiği korunur', () => {
+    expect(loadSave(text('v1-overtime-open.json'), null).data.ot?.open).toBe(true);
+    expect(loadSave(text('v1-daily-held.json'), null).data.stats?.daily).toEqual({
+      last: '2026-12-03',
+      streak: 2,
+      best: 4410,
+    });
+  });
+  it('bozuk alanlar onarılır, bilinmeyenler korunur', () => {
+    const r = loadSave(text('v1-broken-fields.json'), null),
+      d = r.data;
+    expect(r.source).toBe('main');
+    expect([d.day, d.gold, d.kills, d.earned, d.runs]).toEqual([3, 0, 0, 0, -2]);
+    expect(d.seenUnlock).toEqual([]);
+    expect(d.up).toEqual({});
+    expect(d.seenProlog).toBe(true);
+    expect([d.next, d.lastTwist]).toEqual([null, null]);
+    // isteğe bağlı alanlar kendi NaN korumalı okuyucularına kalır (stats null → emptyStats, rel → relOf)
+    expect(d.stats).toBeNull();
+    expect(d.rel).toEqual({ murat: 'NaN' });
+  });
+});
+
+describe('v2 ve gelecek şema', () => {
+  it('v2 kayıt zincirden geçmez, olduğu gibi açılır', () => {
+    const raw = json('v2-basic.json'),
+      r = loadSave(text('v2-basic.json'), null);
+    expect(r.from).toBe(2);
+    expect(r.data).toEqual({ ...defaults(), ...raw });
+  });
+  it('şema > CURRENT: okunur, kilitli, alanlar korunur', () => {
+    const r = loadSave(text('v99-future.json'), null);
+    expect(r.locked).toBe(true);
+    expect(r.data.schema).toBe(99);
+    expect((r.data as unknown as Record<string, unknown>).story).toEqual({ week: 2, day: 3, tries: 1 });
+    expect(r.data.prefs.persona).toBe('pinar');
+  });
+});
+
+describe('ana kayıt bozuk → yedek → yeni', () => {
+  const good = text('v1-first-day.json');
+  it('ana yarım yazılmış: yedekten açılır, bozuk metin döner', () => {
+    const r = loadSave('{"day": 3, "go', good);
+    expect(r.source).toBe('bak');
+    expect(r.data.gold).toBe(120);
+    expect(r.bad).toBe('{"day": 3, "go');
+    expect(r.raw).toBe(good);
+  });
+  it('ana yok, yedek var: yedekten açılır', () => {
+    expect(loadSave(null, good).source).toBe('bak');
+  });
+  it('ikisi de bozuk: yeni kayıt, iki bozuk metin de döner', () => {
+    const r = loadSave('[1,', 'xx');
+    expect(r.source).toBe('new');
+    expect(r.data).toEqual(defaults());
+    expect([r.bad, r.badBak]).toEqual(['[1,', 'xx']);
+  });
+  it('ilk açılış (ikisi de yok): yeni kayıt, bozuk yok', () => {
+    expect(loadSave(null, null)).toMatchObject({ source: 'new', bad: null, badBak: null, raw: null });
+  });
+  it('ana sağlam: yedeğe bakılmaz', () => {
+    expect(loadSave(good, 'xx')).toMatchObject({ source: 'main', badBak: null });
+  });
+});
+
+describe('eski 5 anahtar kayda taşınır (eski okumayla aynı anlam)', () => {
+  const lg = {
+    of_quick: '0',
+    of_mode: 'ot',
+    of_persona: 'mahmut',
+    of_best: '512.5',
+    of_hero_seen: '["pinar","ibo"]',
+  };
+  it('v1 + anahtarlar → prefs, best, seen.hero', () => {
+    const r = loadSave(text('v1-week1-friday.json'), null, lg);
+    expect(r.legacy).toBe(true);
+    expect(r.data.prefs).toEqual({ mode: 'ot', pace: 'full', persona: 'mahmut' });
+    expect(r.data.best).toBe(512.5);
+    expect(r.data.seen.hero).toEqual(['pinar', 'ibo']);
+  });
+  it('ilk açılış (kayıt yok) da anahtarları alır', () => {
+    expect(loadSave(null, null, { of_quick: '0' }).data.prefs.pace).toBe('full');
+  });
+  it("of_quick: yalnız '0' tam mesai (eski `!== '0'`)", () => {
+    for (const [q, pace] of [
+      ['1', 'quick'],
+      ['0', 'full'],
+      ['x', 'quick'],
+      ['', 'quick'],
+    ] as const)
+      expect(loadSave(null, null, { of_quick: q }).data.prefs.pace, q).toBe(pace);
+  });
+  it('bozuk değerler: rekor 0, görülen liste boş (eski okuma da böyle)', () => {
+    const d = loadSave(null, null, { of_best: 'abc', of_hero_seen: '{x' }).data;
+    expect(d.best).toBe(0);
+    expect(d.seen.hero).toEqual([]);
+  });
+  it('v2 kayıtta anahtar varsa (eski sürüm/araç yazdı): üstüne yazar, rekor büyüğü, görülenler birleşir', () => {
+    const d = loadSave(text('v2-basic.json'), null, {
+      of_mode: 'quick',
+      of_best: '100',
+      of_hero_seen: '["ibo"]',
+    }).data;
+    expect(d.prefs).toEqual({ mode: 'quick', pace: 'full', persona: 'pinar' });
+    expect(d.best).toBe(640);
+    expect(d.seen.hero).toEqual(['pinar', 'ibo']);
+  });
+  it('anahtar yoksa hiçbir şey değişmez', () => {
+    const d = defaults();
+    expect(absorbLegacy(d, { of_quick: null })).toBe(false);
+    expect(d).toEqual(defaults());
+  });
+});
+
+describe('normalize ve dilimler', () => {
+  it('geçerli kayıtta hiçbir şey değişmez', () => {
+    const d = loadSave(text('v1-week3-finale-istifa.json'), null).data;
+    expect(normalize(structuredClone(d) as unknown as Record<string, unknown>)).toEqual(d);
+  });
+  it('her kayıt alanı tek bir dilimde (profile / story / today)', () => {
+    expect(ALL_SLICED).toBe(true);
+    const all = Object.values(SLICES).flat();
+    expect(new Set(all).size).toBe(all.length);
+    for (const k of Object.keys(defaults())) if (k !== 'schema') expect(all, k).toContain(k);
+  });
+});

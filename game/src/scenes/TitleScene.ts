@@ -40,23 +40,14 @@ import { goDaily } from '../systems/daily-fx';
 import { dailyTitleRow } from '../ui/daily-ui';
 
 const OUTLINE = '#15171c';
-const LAST_KEY = 'of_persona';
 const SCW = 160,
   SCH = 90;
 
-const lastPick = () => {
-  try {
-    return localStorage.getItem(LAST_KEY);
-  } catch {
-    return null;
-  }
-};
+/** son seçilen persona: kayıtta `prefs.persona` (eski `of_persona`, schema 2 göçü taşır) */
+const lastPick = () => Save.prefs.persona;
 const savePick = (id: string) => {
-  try {
-    localStorage.setItem(LAST_KEY, id);
-  } catch {
-    /* özel mod */
-  }
+  Save.prefs.persona = id;
+  Save.write();
 };
 const colNum = (hex: string) => parseInt(hex.slice(1), 16);
 /**
@@ -119,7 +110,7 @@ interface Page {
  * kendi sabah yolu ara sahnesi (160×90, canlı), önde cut-in büstü (64×72, kafası çerçeveden taşar). Altta isim
  * plakası, alıntı balonu, silah + etkiler + Can/Hız (kilitliyse koşul + ilerleme), kadro şeridi (10 yüz), MESAİYE
  * BAŞLA, Kısa/Tam, Özlük | Sicil | Ayarlar. Sürükle / fiske / komşuya ya da şeride dokun / ←→. Son seçim
- * hatırlanır (`of_persona`). Yeni açılan persona: carousel ona kayar, siluet renge döner, "İK ONAYLADI" çakılır.
+ * hatırlanır (`prefs.persona`). Yeni açılan persona: carousel ona kayar, siluet renge döner, "İK ONAYLADI" çakılır.
  * Kapaktan (`from: 'cover'`) gelince kararmadan açılır. `?test`'te `start()` hemen `goMorning`'e geçer.
  */
 export class TitleScene extends Phaser.Scene {
@@ -921,7 +912,7 @@ export class TitleScene extends Phaser.Scene {
   /**
    * Mod seçici (run ayarı, başlat düğmesinin altında): Kısa Mesai · 5 dk | Tam Mesai · 10 dk | Fazla Mesai · 10–15 dk.
    * Her segment: etiket (14 px) + süre alt yazısı (11 px); dokunma alanı segmentin tamamı (yükseklik 44). Seçim
-   * `of_mode`'a yazılır; Fazla Mesai tempoyu değiştirmez (son Kısa/Tam). PC: `pace:<mod>` odakları, oklarla gezilir.
+   * `prefs.mode`'a yazılır; Fazla Mesai tempoyu değiştirmez (son Kısa/Tam). PC: `pace:<mod>` odakları, oklarla gezilir.
    */
   private paceSwitch(cx: number, cy: number, w: number, h: number, otOn: boolean, onPick: () => void) {
     const c = this.add.container(cx, cy);

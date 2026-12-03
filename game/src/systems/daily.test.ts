@@ -26,10 +26,12 @@ import { remember, streamRng } from './gen';
 import { applyDayEnd, payout, type Pay } from './meta';
 import { applyChoice, cardKey } from './progression';
 import { emptyStats, Save, type SaveData } from './save';
+import { defaults } from './save-migrate';
 
 const HOUR = 3600000;
 const pay = (total: number): Pay => ({ base: total, mult: 1, total, why: [] });
 const fresh = (o: Partial<SaveData> = {}): SaveData => ({
+  ...defaults(),
   seenTut: true,
   day: 7,
   gold: 100,

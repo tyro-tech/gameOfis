@@ -9,7 +9,7 @@ import { contractName, contractPayMul } from './contract';
 import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
 import { freshPick } from './gen';
 import type { Rng } from './rng';
-import { emptyStats, type SaveData } from './save';
+import { Save, emptyStats, type SaveData } from './save';
 
 /**
  * Meta döngü — prototipteki payout(), pickTwist(), endGame() kayıt kısmı ve mesai sonu metinleri.
@@ -270,23 +270,6 @@ export function overText(
   return head + (twist?.eff ? ' ' + twist.eff : '');
 }
 
-/** Kalıcı ayarlar (prototiple aynı anahtarlar): kısa mesai, en iyi çıkış saati. */
-const ls = {
-  get(k: string) {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set(k: string, v: string) {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-      /* özel mod */
-    }
-  },
-};
 /**
  * Mesai hızı. Oyun saati hep 900 sn (09:00–18:00, olaylar ve boss'lar aynı saatte); gerçek süre hızla kısalır:
  * tam mesai ×1,5 = 10 dk, kısa mesai ×3 = 5 dk. Daha kısa sürede aynı ilerleme için XP artar, boss canı ve
@@ -316,25 +299,28 @@ export function modeOf(raw: string | null, quick: boolean, otOn: boolean): RunMo
 }
 
 export const MetaSettings = {
-  /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. */
+  /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. Kayıtta `prefs.pace` (eski `of_quick`). */
   get quick() {
-    return ls.get('of_quick') !== '0';
+    return Save.prefs.pace !== 'full';
   },
   set quick(v: boolean) {
-    ls.set('of_quick', v ? '1' : '0');
+    Save.prefs.pace = v ? 'quick' : 'full';
+    Save.write();
   },
-  /** Başlıkta seçili mod (`of_mode`). Fazla Mesai tempoyu değiştirmez: en son seçili Kısa/Tam temposunu kullanır. */
+  /** Başlıkta seçili mod (`prefs.mode`, eski `of_mode`). Fazla Mesai tempoyu değiştirmez: son Kısa/Tam temposu. */
   mode(otOn: boolean): RunMode {
-    return modeOf(ls.get('of_mode'), this.quick, otOn);
+    return modeOf(Save.prefs.mode, this.quick, otOn);
   },
   setMode(m: RunMode) {
-    ls.set('of_mode', m);
-    if (m !== 'ot') this.quick = m === 'quick';
+    Save.prefs.mode = m;
+    if (m !== 'ot') Save.prefs.pace = m === 'quick' ? 'quick' : 'full';
+    Save.write();
   },
-  /** En uzun dayanılan oyun saati (sn). Güncellenirse yeni değeri döner. */
+  /** En uzun dayanılan oyun saati (sn; kayıtta `best`, eski `of_best`). Güncellenirse yeni değeri döner. */
   best(t: number): number {
-    const b = Math.max(+(ls.get('of_best') ?? 0) || 0, Math.min(t, T_END));
-    ls.set('of_best', String(b));
+    const b = Math.max(+Save.best || 0, Math.min(t, T_END));
+    Save.best = b;
+    Save.write();
     return b;
   },
 };

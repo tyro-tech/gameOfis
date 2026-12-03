@@ -1,11 +1,40 @@
-// Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemayla birebir (of_save_v1).
+// Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemadan doğdu (of_save_v1); ADR 0016 §3 ile sürümlü:
+// şema + göç zinciri + normalize `save-migrate.ts` (saf), burada disk (ana kayıt, yedek, bozuk kopya) ve yazma kilidi.
 import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
 import { onTwinBought, type GradeSave, type Twin } from './faz3';
 import type { DaySecim, Tutum } from './choices';
 import type { OtSave } from './overtime';
 import { catchUpGifts } from './rel';
+import {
+  CURRENT,
+  LEGACY_KEYS,
+  defaults,
+  loadSave,
+  schemaOf,
+  valid,
+  type Legacy,
+  type Loaded,
+} from './save-migrate';
+
+/** Tempo/mod/persona tercihi (schema 2; eskiden `of_quick`, `of_mode`, `of_persona`). */
+export interface Prefs {
+  /** başlıktaki mod seçicisi ham değeri (`meta.ts` modeOf yorumlar): 'quick' | 'full' | 'ot' | null */
+  mode: string | null;
+  /** son seçili Kısa/Tam (Fazla Mesai bunu değiştirmez) */
+  pace: 'quick' | 'full';
+  /** başlıkta son seçilen persona */
+  persona: string | null;
+}
 
 export interface SaveData {
+  /** kayıt şeması (ADR 0016 §3; yoksa 1). Okuma/yazma `save-migrate.ts`. */
+  schema: number;
+  /** schema 2: tercihler (eskiden ayrı anahtarlar) */
+  prefs: Prefs;
+  /** schema 2: tam tanıtımı görülmüş kahramanlar (eskiden `of_hero_seen`; "Yeni oyun" sıfırlar) */
+  seen: { hero: string[] };
+  /** schema 2: en uzun dayanılan oyun saati, sn (eskiden `of_best`; "Yeni oyun" silmez) */
+  best: number;
   seenTut: boolean;
   day: number;
   gold: number;
@@ -114,32 +143,88 @@ export interface DailyStats {
 }
 export const emptyStats = (): Stats => ({ secs: 0, streak: 0, bestStreak: 0, per: {}, boss: {} });
 const KEY = 'of_save_phaser_v1';
+/** son sağlam kayıt (her yazımda bir önceki); ana kayıt okunamazsa buradan açılır */
+const BAK = 'of_save_bak';
+/** okunamayan ham kayıt (destek için; silinmez, en son bozuk kopya) */
+const BAD = 'of_save_bad';
 /**
- * R21 Günün Vakası: run boyunca kayıt tutulur (`Save.hold`). Tutulurken `write()` diske yazmaz; run içi yazımlar
- * (geçmiş, ruh hali, seçimler, görülen boss…) yalnız bellekte kalır ve `release` anlık görüntüyü yerine koyar.
+ * R21 Günün Vakası: run boyunca kayıt tutulur (`Save.hold`). Tutulurken `write()` diske oyun kaydı yazmaz; run içi
+ * yazımlar (geçmiş, ruh hali, seçimler, görülen boss…) yalnız bellekte kalır ve `release` anlık görüntüyü yerine koyar.
  * Böylece Vaka asıl güne (gün, gündem, lanet, `dayPick`, `hist`, `secim`, hedef, Not) hiçbir şey yazmaz; sekme
- * kapansa bile diskte Vaka öncesi kayıt kalır.
+ * kapansa bile diskte Vaka öncesi kayıt kalır. İstisna `carry` alanları (tercih, rekor, görülen kahraman): eskiden
+ * kayıt dışındaydı ve Vaka'dan etkilenmezdi; şimdi de anlık görüntüye işlenir.
  */
 let held: string | null = null;
-const def = (): SaveData => ({
-  seenTut: false,
-  day: 0,
-  gold: 0,
-  earned: 0,
-  up: {},
-  runs: 0,
-  wins: 0,
-  fesih: 0,
-  kills: 0,
-  seenProlog: false,
-  next: null,
-  lastTwist: null,
-  seenUnlock: [],
-  bestKills: 0,
-  bestPay: 0,
-  fullWins: 0,
-  friWins: 0,
-});
+/** diskteki son geçerli kayıt metni (bir sonraki yazımda yedeğe gider) */
+let lastGood: string | null = null;
+/** kayıt bu koddan yeni (eski sürüm sekmesi / PWA önbelleği): okunur, hiç yazılmaz (yedek dahil) */
+let locked = false;
+const def = defaults;
+
+const ls = {
+  get(k: string) {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set(k: string, v: string) {
+    try {
+      localStorage.setItem(k, v);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  del(k: string) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* özel mod */
+    }
+  },
+};
+
+/** Vaka'nın geri almadığı alanlar (schema 2'de kayda taşınan cihaz/ilerleme anahtarları). */
+type Carry = Pick<SaveData, 'prefs' | 'best'> & { hero: string[] };
+const carryOf = (d: SaveData): Carry => ({ prefs: { ...d.prefs }, best: d.best, hero: [...d.seen.hero] });
+function putCarry(d: SaveData, c: Carry) {
+  d.prefs = { ...c.prefs };
+  d.best = c.best;
+  d.seen = { ...(d.seen ?? {}), hero: [...c.hero] };
+}
+
+/** Diske yaz: önceki geçerli kayıt yedeğe, yeni kayıt ana anahtara. Döner: ana yazım başarılı mı. */
+function persist(text: string): boolean {
+  if (lastGood !== null && lastGood !== text) ls.set(BAK, lastGood);
+  const ok = ls.set(KEY, text);
+  if (ok) lastGood = text;
+  return ok;
+}
+
+/** Açılıştaki durum (bildirim ve test için). */
+export const SaveBoot: { source: Loaded['source']; from: number; legacy: boolean } = {
+  source: 'new',
+  from: CURRENT,
+  legacy: false,
+};
+
+function boot(): SaveData {
+  const lg: Legacy = {};
+  for (const k of LEGACY_KEYS) lg[k] = ls.get(k);
+  const r = loadSave(ls.get(KEY), ls.get(BAK), lg);
+  locked = r.locked;
+  lastGood = r.raw;
+  Object.assign(SaveBoot, { source: r.source, from: r.from, legacy: r.legacy });
+  if (r.bad !== null) ls.set(BAD, r.bad);
+  else if (r.badBak !== null) ls.set(BAD, r.badBak);
+  const data = migrate(r.data);
+  // göç, yedekten dönüş ya da eski anahtar: hemen yaz; yazılınca eski anahtarlar silinir (artık kayıtta)
+  if (!locked && (r.from < CURRENT || r.source === 'bak' || r.legacy) && persist(JSON.stringify(data)))
+    for (const k of LEGACY_KEYS) ls.del(k);
+  return data;
+}
 
 /** Yüklenen kaydı bugünkü kurallara getir (FK2: kapalıyken geçilmiş hediye eşiği, ör. Murat +10 → `murat10`). */
 export function migrate(sv: SaveData): SaveData {
@@ -148,30 +233,30 @@ export function migrate(sv: SaveData): SaveData {
 }
 
 export const Save = {
-  data: ((): SaveData => {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s) return migrate({ ...def(), ...s });
-    } catch {
-      /* özel mod */
-    }
-    return def();
-  })(),
+  data: boot(),
   /** Yeni oyun: kayıt baştan (ilk gün → prolog + metrobüs eğitimi), kahraman tanıtımları da tam hâliyle. */
-  /** Kayıt yedeğinden geri yükle (Ayarlar: Kaydı içe aktar; ui/access.ts importSave). */
-  load(o: Record<string, unknown>) {
+  /**
+   * Kayıt yedeğinden geri yükle (Ayarlar: Kaydı içe aktar; ui/access.ts importSave). Zincirden geçer; schema 2 öncesi
+   * yedekte tercih/rekor/görülen kahraman yoktu: cihazdakiler kalır (eskiden de içe aktarma onlara dokunmazdı).
+   * Bu koddan yeni şemalı yedek ya da yazma kilidi: reddedilir, false.
+   */
+  load(o: Record<string, unknown>): boolean {
+    if (locked || !valid(o) || schemaOf(o) > CURRENT) return false;
+    const prev = carryOf(this.data),
+      r = loadSave(JSON.stringify(o), null);
+    if (r.from < 2) putCarry(r.data, prev);
     held = null;
-    this.data = migrate({ ...def(), ...(o as Partial<SaveData>) });
+    this.data = migrate(r.data);
     this.write();
+    return true;
   },
+  /** Yeni oyun: kayıt baştan (ilk gün → prolog + metrobüs eğitimi), kahraman tanıtımları da tam hâliyle; tempo, mod,
+   * son persona ve en iyi saat kalır (eskiden kayıt dışındaydı, "Yeni oyun" silmezdi). */
   reset() {
     held = null;
+    const keep = carryOf(this.data);
     this.data = def();
-    try {
-      localStorage.removeItem('of_hero_seen');
-    } catch {
-      /* özel mod */
-    }
+    putCarry(this.data, { ...keep, hero: [] });
     this.write();
   },
   /** Vaka başlarken: anlık görüntü al, `release`'e kadar diske yazma. Zaten tutuluyorsa önceki görüntü kalır. */
@@ -181,6 +266,30 @@ export const Save = {
   get held() {
     return held !== null;
   },
+  /** tercihler (tempo, mod, son persona); değiştiren `write()` çağırır */
+  get prefs(): Prefs {
+    return this.data.prefs;
+  },
+  /** en uzun dayanılan oyun saati, sn (MetaSettings.best yazar) */
+  get best(): number {
+    return this.data.best;
+  },
+  set best(v: number) {
+    this.data.best = v;
+  },
+  /** kahramanın tam tanıtımı görüldü mü (HeroIntroScene) */
+  heroSeen(id: string) {
+    return this.data.seen.hero.includes(id);
+  },
+  markHero(id: string) {
+    if (this.heroSeen(id)) return;
+    this.data.seen.hero.push(id);
+    this.write();
+  },
+  /** kayıt bu koddan yeni şemalı: yazma kapalı (T21 güncelleme bildirimi gösterilir; platform/update.ts) */
+  get locked() {
+    return locked;
+  },
   /**
    * Vaka bitti ya da yarıda kaldı: kaydı anlık görüntüye geri döndür (aynı nesne, yerinde: sahnelerdeki
    * `Save.data` başvuruları geçerli kalır), `fn` ile yalnız izin verilen alanları işle, diske yaz. Tutulmuyorsa
@@ -189,21 +298,30 @@ export const Save = {
   release(fn?: (sv: SaveData) => void) {
     if (held !== null) {
       const snap = JSON.parse(held) as SaveData,
+        c = carryOf(this.data),
         d = this.data as unknown as Record<string, unknown>;
       held = null;
       for (const k of Object.keys(d)) delete d[k];
       Object.assign(d, def(), snap);
+      putCarry(this.data, c);
     }
     fn?.(this.data);
     this.write();
   },
   write() {
-    if (held !== null) return;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(this.data));
-    } catch {
-      /* yoksay */
+    if (locked) return;
+    if (held !== null) {
+      // Vaka: diskte Vaka öncesi kayıt kalır; yalnız carry alanları (tercih, rekor, görülen kahraman) işlenir
+      const snap = JSON.parse(held) as SaveData;
+      putCarry(snap, carryOf(this.data));
+      const t = JSON.stringify(snap);
+      if (t !== held) {
+        held = t;
+        persist(t);
+      }
+      return;
     }
+    persist(JSON.stringify(this.data));
   },
   dayIdx() {
     return this.data.day % 5;

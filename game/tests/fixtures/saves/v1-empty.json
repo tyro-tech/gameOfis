@@ -1,0 +1,19 @@
+{
+  "seenTut": false,
+  "day": 0,
+  "gold": 0,
+  "earned": 0,
+  "up": {},
+  "runs": 0,
+  "wins": 0,
+  "fesih": 0,
+  "kills": 0,
+  "seenProlog": false,
+  "next": null,
+  "lastTwist": null,
+  "seenUnlock": [],
+  "bestKills": 0,
+  "bestPay": 0,
+  "fullWins": 0,
+  "friWins": 0
+}

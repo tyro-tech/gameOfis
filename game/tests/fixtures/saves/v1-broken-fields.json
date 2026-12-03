@@ -1,0 +1,23 @@
+{
+  "seenTut": false,
+  "day": "3",
+  "gold": null,
+  "earned": "",
+  "up": null,
+  "runs": -2,
+  "wins": 0,
+  "fesih": 0,
+  "kills": "abc",
+  "seenProlog": 1,
+  "next": 5,
+  "lastTwist": ["x"],
+  "seenUnlock": "mahmut",
+  "bestKills": 0,
+  "bestPay": 0,
+  "fullWins": 0,
+  "friWins": 0,
+  "stats": null,
+  "rel": {
+    "murat": "NaN"
+  }
+}
