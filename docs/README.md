@@ -34,6 +34,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [hud-bitmap-font.md](art/hud-bitmap-font.md) | HUD BitmapText atlası + partikül dokuları (R14/R15) | artist | living |
 | [office-bugs.md](art/office-bugs.md) | Ofis böcekleri görünüm kanonu (Şahmeran Fitne, insansı böcekler) | artist | living |
 | [boss-menace.md](art/boss-menace.md) | Boss tehdit dili: duruş, göz, renk, anime giriş önerisi (pilot Hayro Şef) | artist | draft |
+| [2026-12-03-painted-icon.md](art/2026-12-03-painted-icon.md) | Çizim tarzı uygulama ikonu (Pınar, kıyafet B): kaynak + oyuna bağlanış | artist | approved |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
