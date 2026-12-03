@@ -2680,7 +2680,7 @@ export class UIScene extends Phaser.Scene {
       kp = g.f2.on && Save.up('kapsam') > 0,
       rows = lunch || kmode ? 1 : row ? (rr || at || kp ? 1 : 0) : (rr || at ? 1 : 0) + (kp ? 1 : 0),
       act = rows ? 12 + rows * 44 + (rows - 1) * 8 : 0,
-      holdHint = touchDev && !lunch && !kmode && (Save.data.runs ?? 0) < KEY_HINT_RUNS,
+      holdHint = touchDev && !lunch && !kmode && keyHintsShown(Access.keyHints, 'hud', Save.data.runs ?? 0),
       hintH = row ? 0 : 24,
       keysY = CL.keys ? CL.keys.y - 4 : H - insets().bottom - (row ? 16 : 24);
     // kart yüzleri (Faz D şablonu): yan yana ortak yükseklik (CL.cardH, yer yoksa kısalır); yığında en az CL.cardH,
