@@ -54,6 +54,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
 | [2026-12-03-faz-d.md](engineering/2026-12-03-faz-d.md) | Faz D uygulama notu: terfi ekranı redesign, karakter kiti (kareler klasörde) | engineer | living |
+| [2026-12-03-faz-e.md](engineering/2026-12-03-faz-e.md) | Faz E uygulama notu: etkili seçimler, öfkeli boss, boss zaafı, ilişki sayacı ve hediyeler (kareler klasörde) | engineer | living |
 | **Prodüksiyon** — `production/` | | | |
 | [team-charter.md](production/team-charter.md) | Roller, sahiplik, devir akışı | producer | living |
 | [history/claude-code-kickoff.md](production/history/claude-code-kickoff.md) | İlk Claude Code oturumunun görev listesi | producer | historical |

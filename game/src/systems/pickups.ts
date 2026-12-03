@@ -1,3 +1,4 @@
+import { teaHeal } from './choices-fx';
 import type Phaser from 'phaser';
 import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
@@ -47,9 +48,10 @@ export function applyPick(s: GameScene, k: PickKind) {
   Audio.sfx('pickup');
   if (k === 'cay') {
     // twist: Murat Bey döndü / küs · gündem: iyileştirme çarpanı · lanet: Çaysız Mesai (0)
+    // Faz E: Çay Günü ×1,3 ve Demlik ilk çay +20 (systems/choices-fx.ts teaHeal; kapalıyken aynen)
     const h = s.dfx.regen0
       ? 0
-      : Math.round((s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30) * s.dfx.heal);
+      : teaHeal(s, Math.round((s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30) * s.dfx.heal));
     p.hp = Math.min(p.maxHp, p.hp + h);
     s.floatText(p.x, p.y - 30, `+${h} çay`, '#ff9a7a');
     s.speech.quip('cay', 0.2, 0.5);

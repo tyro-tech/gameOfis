@@ -176,7 +176,8 @@ try {
   ok(!r.cue && r.visits === 1, `sahne kapandı, olay tamamlandı (${JSON.stringify(r)})`);
 
   // --- 2) B2: dokunuş geçişi (parmak ara sahneden önce oyun alanında basılı; kalkınca atlama/seçim yok) ---
-  // 402×874, alt pay 0: Devam merkezi y 804 (H − 70), B merkezi y 828 (H − 20 − 26); sahne açılınca doğrulanır
+  // 402×874, alt pay 0: Devam merkezi y 804 (H − 70), B merkezi y 812 (Faz E: H − 20 − 14 − 28; T10'da 828);
+  // sahne açılınca doğrulanır
   const hookNext = () =>
     pg.evaluate(() => {
       const C = window.__ofis.scene.getScene('Cut');
@@ -212,7 +213,7 @@ try {
 
   await fresh();
   await start();
-  await pg.mouse.move(201, 828);
+  await pg.mouse.move(201, 812);
   await pg.mouse.down(); // parmak B'nin çıkacağı yerde basılı
   await jump(149.9);
   await cutOpen();
@@ -237,7 +238,7 @@ try {
   await pg.waitForTimeout(300);
   const doneAfterLift = await pg.evaluate(() => window.__ofis.scene.getScene('Cut').chc.clock.done);
   ok(
-    r.by === 828 && !r.abBefore && r.open && r.ab && r.canPick && doneAfterLift == null,
+    r.by === 812 && !r.abBefore && r.open && r.ab && r.canPick && doneAfterLift == null,
     `B2: önceden basılı parmak B üstünde kalkınca seçmedi (${JSON.stringify({ ...r, done: doneAfterLift })})`,
   );
   // B üstünde başlayan dokunuş seçer (süre penceresi testin yavaşlığından bağımsız olsun diye yeniden açılır)
@@ -255,6 +256,47 @@ try {
     (await pg.evaluate(() => window.__ofis.scene.getScene('Cut').chc.clock.done)) === 'b',
     'B2: B üstünde başlayan dokunuş B seçti',
   );
+
+  // --- Faz E: Dinle düğme, düğmede etki satırı + ilişki; süre dolunca nötr (otomatik seçim yok, ilişki yok) ---
+  await fresh();
+  await start();
+  await jump(149.9);
+  await cutOpen();
+  r = await pg.evaluate(() => {
+    const C = window.__ofis.scene.getScene('Cut'),
+      txt = (c) => c.list.filter((o) => typeof o.text === 'string').map((o) => o.text);
+    let g = 0;
+    while (C.i < C.chc.at && g++ < 20) {
+      for (let k = 0; k < 300 && C.typing; k++) C.update(0, 16);
+      C.next();
+    }
+    for (let k = 0; k < 300 && C.typing; k++) C.update(0, 16);
+    for (let k = 0; k < 25; k++) C.update(0, 16);
+    const o = {
+      listen: !!C.chc.ui.listen?.getData('on'),
+      a: txt(C.chc.ui.a),
+      l: txt(C.chc.ui.listen),
+      top: C.chc.ui.top,
+    };
+    for (let k = 0; k < 450 && !C.chc.clock.done; k++) C.update(0, 16); // 7,2 sn: 5 sn + kilit + coyote geçti
+    o.done = C.chc.clock.done;
+    o.panel = C.d.list[C.i]?.t;
+    return o;
+  });
+  {
+    const sv = await save();
+    ok(
+      r.listen && r.a.some((t) => t.includes('×1,3')) && r.l.some((t) => t === 'Murat Bey +1'),
+      `Faz E: Dinle düğme, düğmede etki satırı + ilişki (${JSON.stringify(r)})`,
+    );
+    ok(
+      r.done === 'none' &&
+        r.panel === 'Cevap vermedin.' &&
+        sv.secim?.quiet?.includes('murat') &&
+        !sv.secim?.murat,
+      `Faz E: süre dolunca nötr, otomatik seçim yok (${JSON.stringify({ done: r.done, secim: sv.secim })})`,
+    );
+  }
 
   // --- 3) B5 + B6: bekleyen terfi + boss öncesi sahne aynı adımda; boss kartı; terfi sonra ---
   await fresh();

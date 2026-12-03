@@ -19,7 +19,8 @@ import {
 } from '../data';
 import { Save, emptyStats } from '../systems/save';
 import { clockText, otLines } from '../systems/overtime';
-import { CHOICE_LABEL, topTutum } from '../systems/choices';
+import { CH, CHOICE_LABEL, topTutum, v2On } from '../systems/choices';
+import { AXES, activeGifts, giftsOf, nextAt, relOf, signed } from '../systems/rel';
 import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
 import {
@@ -202,8 +203,27 @@ export class ServiceRecordScene extends Phaser.Scene {
       ['En yüksek prim', tl(sv.bestPay ?? 0)],
     ];
     // diyalog seçimi (systems/choices.ts): en sık tutum tek satır; nötr ad (tutum cümlesi Narrative onayından sonra)
-    const tt = topTutum(sv.tutum);
-    if (tt) tiles.push(['Tutum', `${CHOICE_LABEL[tt.ch]} · ${tt.n}`]);
+    if (v2On()) {
+      // Faz E: Tutum yerine üç ilişki (−5…+10) ve son açılan hediye (systems/rel.ts)
+      const rel = relOf(sv.rel),
+        have = giftsOf(sv.gifts),
+        V = CH.v2!;
+      for (const a of AXES) {
+        const got = have
+            .map((id) => V.gifts[id])
+            .filter((g) => g.axis === a && g.name)
+            .sort((x, y) => y.at - x.at)[0],
+          cold = activeGifts(rel, have).find((g) => g.axis === a && g.cold),
+          nx = nextAt(a, rel[a]);
+        tiles.push([
+          V.rel.names[a],
+          `${signed(rel[a])}${nx != null ? `/${nx}` : ''}${cold?.name ? ` · ${cold.name}` : got?.name ? ` · ${got.name}` : ''}`,
+        ]);
+      }
+    } else {
+      const tt = topTutum(sv.tutum);
+      if (tt) tiles.push(['Tutum', `${CHOICE_LABEL[tt.ch]} · ${tt.n}`]);
+    }
     // Fazla Mesai genel rekoru (systems/overtime.ts recordOt): "23:12 · Pınar"
     const otB = sv.ot?.best;
     if (otB)

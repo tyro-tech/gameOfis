@@ -9,6 +9,7 @@ import {
   choicePay,
   choicesOn,
   fxOf,
+  live,
   midBase,
   record,
   sceneOfMid,
@@ -20,6 +21,9 @@ import {
 import { applyDayEnd, type Pay, type RunResult } from './meta';
 import { emptyStats, type SaveData } from './save';
 import { EventTimeline } from './events';
+
+/** T10 (Faz E kapalı) verisi: eski kurallar bu veriyle sınanır (bayrak kapalıyken oyun bugünkü gibi). */
+const V1 = live({ ...CHOICES, v2: { ...CHOICES.v2!, approved: false } } as ChoiceData);
 
 describe('zamanlama (ChoiceClock)', () => {
   it('Lafı kes 300 ms sonra ve yalnız satır yazılırken', () => {
@@ -70,8 +74,11 @@ describe('zamanlama (ChoiceClock)', () => {
     c.lineDone(900);
     expect(c.doneAt).toBe(100);
   });
-  it('tasarım sayıları (Bedo §3): 300 / 3500 / 250', () => {
-    expect([T.cutDelayMs, T.answerMs, T.coyoteMs, T.lockMs]).toEqual([300, 3500, 250, 250]);
+  it('tasarım sayıları (Bedo §3): 300 / 3500 / 250 (Faz E kapalı); Faz E cevap 5000', () => {
+    expect(V1.timing.answerMs).toBe(3500);
+    expect(T.answerMs).toBe(CHOICES.v2?.approved ? 5000 : 3500);
+    const t = V1.timing;
+    expect([t.cutDelayMs, t.answerMs, t.coyoteMs, t.lockMs]).toEqual([300, 3500, 250, 250]);
   });
 });
 
@@ -100,21 +107,21 @@ describe('sahne eşleme', () => {
 
 describe('etki hesabı', () => {
   it('Murat A: çay ×1,25 (30 → 37,5 → 38, pickups yuvarlar); NO_FX değişmez', () => {
-    const f = stackFx(NO_FX, fxOf('murat', 'a'));
+    const f = stackFx(NO_FX, fxOf('murat', 'a', V1));
     expect(Math.round(30 * f.heal)).toBe(38);
     expect(NO_FX.heal).toBe(1);
     expect(Object.isFrozen(NO_FX)).toBe(true);
   });
   it('gündemin üstüne çarpılır; boss canı sahnenin boss tipine, kaydırma korunur', () => {
     const base = { ...NO_FX, heal: 1.2, ew: {}, boss: { bedo: { at: 700, hp: 1.1 } } };
-    const f = stackFx(base, fxOf('boss', 'listen'), 'bedo');
+    const f = stackFx(base, fxOf('boss', 'listen', V1), 'bedo');
     expect(f.heal).toBe(1.2);
     expect(f.boss.bedo.hp).toBeCloseTo(1.1 * 0.92);
     expect(f.boss.bedo.at).toBe(700);
     expect(base.boss.bedo.hp).toBe(1.1); // girdi değişmez
-    const m = stackFx(NO_FX, fxOf('mudur', 'cut'), 'can');
+    const m = stackFx(NO_FX, fxOf('mudur', 'cut', V1), 'can');
     expect(m.boss.can.hp).toBeCloseTo(1.1);
-    const b = stackFx(NO_FX, fxOf('mudur', 'b'), 'can');
+    const b = stackFx(NO_FX, fxOf('mudur', 'b', V1), 'can');
     expect(b.spawn).toBeCloseTo(0.92);
   });
   it('hiçbir seçim boss canını ±%10 dışına taşımaz (tek sahne)', () => {
@@ -131,11 +138,12 @@ describe('etki hesabı', () => {
     expect(f.boss.bedo).toBeUndefined();
   });
   it('prim: seçimlerin çarpımı + tutanak satırı; seçim yoksa 1', () => {
-    expect(choicePay(null)).toEqual({ mul: 1, why: [] });
-    const p = choicePay({ mudur: 'a', boss: 'b' });
+    expect(choicePay(null, V1)).toMatchObject({ mul: 1, why: [], log: [] });
+    const p = choicePay({ mudur: 'a', boss: 'b' }, V1);
     expect(p.mul).toBeCloseTo(1.15 * 1.2);
     expect(p.why[0]).toMatch(/\+%38/);
-    expect(choicePay({ mudur: 'cut' }).why[0]).toMatch(/−%10/);
+    expect(p.log).toEqual([]); // kapalıyken tutanakta yeni satır yok
+    expect(choicePay({ mudur: 'cut' }, V1).why[0]).toMatch(/−%10/);
   });
 });
 
@@ -151,7 +159,7 @@ describe('Sicil kaydı', () => {
     expect(topTutum(sv.tutum)).toEqual({ ch: 'cut', n: 2 });
     expect(topTutum(undefined)).toBeNull();
   });
-  it('applyDayEnd: seçim primi işlenir, bugünkü seçim silinir, tutum kalır', () => {
+  it('applyDayEnd (Faz E): seçim primi işlenir, bugünkü seçim silinir, tutum kalır, ilişki işlenir', () => {
     const sv = {
       day: 0,
       gold: 0,
@@ -161,16 +169,18 @@ describe('Sicil kaydı', () => {
       fesih: 0,
       kills: 0,
       stats: emptyStats(),
-      secim: { mudur: 'a' },
+      secim: { mudur: 'a', rel: { mudur: 1 } },
       tutum: { mudur: { a: 3 } },
     } as unknown as SaveData;
     const pay: Pay = { base: 100, mult: 1, total: 100, why: [] };
     const run: RunResult = { win: true, kills: 0, level: 1, t: 900, rule: 'pzt', quick: true };
     applyDayEnd(sv, run, pay, null);
-    expect(pay.total).toBe(115);
-    expect(sv.gold).toBe(115);
-    expect(sv.bestPay).toBe(115);
+    expect(pay.total).toBe(125); // Ek İş prim ×1,25
+    expect(sv.gold).toBe(125);
+    expect(sv.bestPay).toBe(125);
     expect(pay.why.some((w) => /Diyalog/.test(w))).toBe(true);
+    expect(pay.log).toEqual(['Seçim: Ek İş · Kalabalık ×1,2 (15–18) · prim ×1,25', 'Müdürler +1 (1/3)']);
+    expect(sv.rel).toEqual({ murat: 0, mudur: 1, bedo: 0 });
     expect(sv.secim).toBeNull();
     expect(sv.tutum).toEqual({ mudur: { a: 3 } });
   });

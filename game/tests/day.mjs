@@ -699,6 +699,110 @@ try {
     `her boss için giriş kartı (${pr4.intros.join(',')})`,
   );
 
+  // --- Faz E (docs/design/choices-v2.md): seçim boss'u değiştirir (öfke, kalkan, sakin bant, zaaf), hediye etkisi ---
+  await freshTitle();
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 78, manual: true }),
+  );
+  await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const prE = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      C = window.__ofisChoices,
+      SV = C.Save,
+      p = G.p,
+      dt = 1 / 20,
+      r = {};
+    G.spawnT = 1e9;
+    G.step(dt);
+    const boss = (type) => {
+      G.runEvent({ t: G.t, do: 'boss', type, time: '00:00', quote: '' });
+      G.slowmo = 0;
+      return G.bosses.find((b) => b.type === type && !b.dead);
+    };
+    const gone = (e) => {
+      G.kill(e, true);
+      G.bosses = G.bosses.filter((b) => !b.dead);
+    };
+    const day = () => {
+      SV.data.secim = null;
+    };
+    // nötr Bedo (Pazartesi, seçimsiz)
+    day();
+    const b0 = boss('bedo'),
+      hp0 = b0.maxhp;
+    r.neutral = { rage: !!b0.rageOn, gate: !b0.noGate };
+    gone(b0);
+    // Karşı çık (B): öfkeli: can ×1,3, öfkeli evreden, devirince prim kaydı
+    day();
+    r.chose = C.botChoose(G, 'bedo', 'b', 0);
+    const b1 = boss('bedo');
+    r.angryHp = +(b1.maxhp / hp0).toFixed(2);
+    r.angry = { rage: !!b1.rageOn, phase: !!b1.angry, dmg: b1.dmgMul };
+    G.kill(b1);
+    r.angryDown = SV.data.secim.angryDown;
+    r.rel = SV.data.secim.rel;
+    // Lafı kes: kalkan yok, ilk darbe %8
+    day();
+    C.botChoose(G, 'bedo', 'cut', 0);
+    const b2 = boss('bedo');
+    r.cut = { noGate: !!b2.noGate, hpFrac: +(b2.hp / b2.maxhp).toFixed(2) };
+    gone(b2);
+    // Salı müdür Dinle: sakin bant (yarı hasar); Pazartesi müdür sahnesi seçim açmaz
+    day();
+    r.monMudur = C.botChoose(G, 'can', 'listen', 0);
+    r.tueMudur = C.botChoose(G, 'can', 'listen', 1);
+    const c = boss('can');
+    r.calm = c.calm;
+    gone(c);
+    // Murat Dinle: dedikodu → ilk boss'un zaafı; Hayro kepçe vuruşundan sonra pencere açılır
+    day();
+    G.t = 10;
+    C.botChoose(G, 'murat', 'listen', 0);
+    r.weakType = SV.data.secim.weak;
+    const k = boss('kuyruk');
+    r.weak = !!k.weak;
+    p.x = k.x + 20;
+    p.y = k.y;
+    let opened = false;
+    for (let i = 0; i < 3 / dt && !opened; i++) {
+      G.step(dt);
+      p.hp = p.maxHp;
+      opened = k.weakUntil != null && G.rt < k.weakUntil;
+    }
+    r.weakOpen = opened;
+    gone(k);
+    for (const e of G.en) G.kill(e, true);
+    // süre doldu (CH=none): nötr, sahne kapanır
+    day();
+    r.quiet =
+      C.botChoose(G, 'murat', 'none', 0) && !SV.data.secim.murat && SV.data.secim.quiet?.[0] === 'murat';
+    r.quietAgain = C.botChoose(G, 'murat', 'a', 0);
+    day();
+    return r;
+  });
+  ok(
+    prE.chose && prE.angryHp === 1.3 && prE.angry.rage && prE.angry.phase && prE.angry.dmg === 1.2,
+    `Faz E: Karşı çık → Bedo öfkeli (can ×1,3, öfkeli evre, hasar ×1,2) (${JSON.stringify({ n: prE.neutral, hp: prE.angryHp, a: prE.angry })})`,
+  );
+  ok(!prE.neutral.rage && prE.neutral.gate, 'Faz E: seçimsiz Bedo bugünkü gibi (öfkesiz, kalkanlı)');
+  ok(
+    prE.angryDown?.[0]?.pay === 1.5 && prE.rel?.bedo === -1,
+    `Faz E: öfkeli Bedo devrilince prim ×1,5 kaydı, Bedo −1 (${JSON.stringify({ d: prE.angryDown, rel: prE.rel })})`,
+  );
+  ok(
+    prE.cut.noGate && prE.cut.hpFrac === 0.92,
+    `Faz E: Lafı kes → kalkansız, ilk darbe %8 (${JSON.stringify(prE.cut)})`,
+  );
+  ok(
+    prE.monMudur === false && prE.tueMudur === true && prE.calm === 0.5,
+    `Faz E: müdür sahnesi yalnız Sal/Per; Dinle → bant yarı (${JSON.stringify({ mon: prE.monMudur, tue: prE.tueMudur, calm: prE.calm })})`,
+  );
+  ok(
+    prE.weakType === 'kuyruk' && prE.weak && prE.weakOpen,
+    `Faz E: Murat dedikodusu → Hayro zaafı, kepçeden sonra pencere (${JSON.stringify({ t: prE.weakType, w: prE.weak, o: prE.weakOpen })})`,
+  );
+  ok(prE.quiet && prE.quietAgain === false, 'Faz E: süre doldu → nötr, sahne o gün kapanır');
+
   // --- Cenk geri bildirimi (docs/ux/2026-12-01-cenk-feedback.md, 2026-12-01; terfi kartı 2026-12-02): açılış
   // kilidi, joystick parmağının kalkışı seçmez, tek dokunuşla ONAY mührü (basılı tutma yok; eski of_hold yok sayılır),
   // 16 px kayma iptali, seçim sonrası nefes (yavaşlama + kısa bağışıklık) ve parmak devri, kart metni kesilmez,

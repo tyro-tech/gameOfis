@@ -1,10 +1,14 @@
 import {
   CHOICES,
+  ED,
+  type AngryFx,
   type Choice,
   type ChoiceData,
   type ChoiceFx,
   type ChoiceScene,
+  type ChoiceShow,
   type ChoiceText,
+  type RelAxis,
 } from '../data';
 import { NO_FX, type DayFx } from './agenda';
 
@@ -19,33 +23,78 @@ import { NO_FX, type DayFx } from './agenda';
  *   yerel test kancası açar ve yalnız nötr yer tutucu gösterir (`PLACEHOLDER`).
  */
 
-export const CH = CHOICES;
-export const T = CHOICES.timing;
+/** Faz E katmanı açık mı (`choices.json` `v2.approved`; kapalıyken oyun T10 kurallarıyla). */
+export const v2On = (data: ChoiceData = CHOICES) => data.v2?.approved === true;
+
+/**
+ * Geçerli seçim verisi: Faz E açıksa sahnelerin etkisi, metni, günleri ve gösterimi `v2`'den, cevap penceresi
+ * `v2.answerMs`; kapalıyken veri aynen (bugünkü oyun). Saf.
+ */
+export function live(data: ChoiceData = CHOICES): ChoiceData {
+  const v = data.v2;
+  if (!v?.approved) return data;
+  const scenes = { ...data.scenes };
+  for (const s of ['murat', 'mudur', 'boss'] as const) {
+    const n = v.scenes[s];
+    if (!n) continue;
+    scenes[s] = {
+      ...data.scenes[s],
+      days: v.days[s],
+      fx: n.fx,
+      text: n.text,
+      show: n.show as Record<Choice, ChoiceShow>,
+    };
+  }
+  return { ...data, timing: { ...data.timing, answerMs: v.answerMs }, scenes };
+}
+
+export const CH = live(CHOICES);
+export const T = CH.timing;
 export const SCENES: readonly ChoiceScene[] = ['murat', 'mudur', 'boss'];
 export const PICKS: readonly Choice[] = ['listen', 'a', 'b', 'cut'];
 
 /** `?choices`: onaysız özelliği yerel testte açar (nötr metinle). */
 export const CHOICE_HOOK = (search: string) => /[?&]choices\b/.test(search);
 /** Özellik açık mı: Cenk onayı (`approved: true`) ya da yerel test kancası. */
-export const choicesOn = (search = '', data: ChoiceData = CHOICES) =>
+export const choicesOn = (search = '', data: ChoiceData = CH) =>
   data.approved === true || CHOICE_HOOK(search);
 
 /** MID anahtarının kökü: `bedo_w2`, `murat_again` → `bedo`, `murat`. */
 export const midBase = (key: string) => key.replace(/_(again|w\d+)$/, '');
 
 /** Bu gün içi sahne hangi seçimi açar (yoksa null). Cuma'da boss seçimi `friMids`'te. */
-export function sceneOfMid(mid: string, dayIdx: number, data: ChoiceData = CHOICES): ChoiceScene | null {
+export function sceneOfMid(mid: string, dayIdx: number, data: ChoiceData = CH): ChoiceScene | null {
   const base = midBase(mid);
   for (const s of SCENES) {
     const d = data.scenes[s];
     const mids = dayIdx === 4 && d.friMids ? d.friMids : d.mids;
+    // Faz E: öğleden sonra tek sahne (Pzt/Çar/Cum boss, Sal/Per müdür); öbürü seçimsiz ara sahne
+    if (d.days && !d.days.includes(((dayIdx % 5) + 5) % 5)) continue;
     if (mids.includes(base)) return s;
   }
   return null;
 }
 
-export const fxOf = (scene: ChoiceScene, ch: Choice, data: ChoiceData = CHOICES): ChoiceFx =>
+export const fxOf = (scene: ChoiceScene, ch: Choice, data: ChoiceData = CH): ChoiceFx =>
   data.scenes[scene].fx[ch] ?? {};
+
+/** Boss sahnesinde ilişki ekseni (GM → Müdürler, Bedo → Bedo); `boss` dışındaki eksen aynen. */
+export function relAxisOf(k: RelAxis | 'boss', bossType?: string | null, data: ChoiceData = CH): RelAxis {
+  if (k !== 'boss') return k;
+  return data.v2?.relAxis[bossType ?? ''] ?? 'bedo';
+}
+
+/** Seçeneğin ilişki etkisi, eksenine çözülmüş (Faz E; kapalıyken boş). */
+export function relOfFx(f: ChoiceFx, bossType?: string | null, data: ChoiceData = CH) {
+  const out: Partial<Record<RelAxis, number>> = {};
+  if (!v2On(data) || !f.rel) return out;
+  for (const [k, v] of Object.entries(f.rel) as [RelAxis | 'boss', number][]) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || !v) continue;
+    const a = relAxisOf(k, bossType, data);
+    out[a] = (out[a] ?? 0) + v;
+  }
+  return out;
+}
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
@@ -79,8 +128,20 @@ export interface DaySecim {
   mudurType?: string;
   /** Lafı kes anında Murat Bey'in ziyaret sayısı: bu ziyaret çaysız, sonrakiler iptal */
   muratAt?: number;
-  /** boss "ilk darbe" uygulandı */
+  /** boss "ilk darbe" uygulandı (boss sahnesi / müdür sahnesi) */
   kicked?: boolean;
+  kickedM?: boolean;
+  // --- Faz E ---
+  /** bugünkü ilişki değişikliği (gün sonunda `Save.data.rel`'e işlenir) */
+  rel?: Partial<Record<RelAxis, number>>;
+  /** süresi dolan (cevapsız) sahneler: etki yok, ilişki yok, tutanakta "Cevap vermedin." */
+  quiet?: ChoiceScene[];
+  /** Murat dedikodusunun boss'u (zaaf bugün açık) */
+  weak?: string;
+  /** devrilen öfkeli boss'lar (gün sonu primi) */
+  angryDown?: { type: string; pay: number }[];
+  /** öfkeli doğan boss'lar (tutanak: devrildi / devrilmedi) */
+  angryUp?: { type: string; pay: number }[];
 }
 /** Kalıcı tutum sayacı (Sicil): sahne → seçim → kaç kez. */
 export type Tutum = Partial<Record<ChoiceScene, Partial<Record<Choice, number>>>>;
@@ -93,7 +154,7 @@ export function record(
   extra: Partial<DaySecim> = {},
 ): boolean {
   const s = (sv.secim ??= {});
-  if (s[scene]) return false;
+  if (s[scene] || s.quiet?.includes(scene)) return false;
   s[scene] = ch;
   Object.assign(s, extra);
   const t = (sv.tutum ??= {}),
@@ -102,18 +163,113 @@ export function record(
   return true;
 }
 
-/** Bugünkü seçimlerin prim çarpanı ve tutanak satırı (gün sonunda; systems/meta.ts applyDayEnd). */
-export function choicePay(secim: DaySecim | null | undefined, data: ChoiceData = CHOICES) {
-  let mul = 1;
+/**
+ * Faz E: süre doldu (cevapsız). Etki yok, ilişki değişmez; sahne o gün yeniden açılmaz, tutanakta "Cevap vermedin.".
+ * Sahne zaten seçildiyse ya da susulduysa false.
+ */
+export function recordQuiet(sv: { secim?: DaySecim | null }, scene: ChoiceScene): boolean {
+  const s = (sv.secim ??= {});
+  if (s[scene] || s.quiet?.includes(scene)) return false;
+  (s.quiet ??= []).push(scene);
+  return true;
+}
+/** Bu sahne bugün kapandı mı (seçildi ya da süresi doldu). */
+export const sceneDone = (s: DaySecim | null | undefined, scene: ChoiceScene) =>
+  !!s?.[scene] || !!s?.quiet?.includes(scene);
+
+/** Çarpan yazısı: 1.5 → "×1,5". */
+export const xs = (v: number) => `×${String(Math.round(v * 100) / 100).replace('.', ',')}`;
+/** Boss adı (tutanak). */
+const bossName = (t: string) => ED[t]?.name ?? t;
+
+/**
+ * Bugünkü seçimlerin prim çarpanı ve tutanak satırları (gün sonunda; systems/meta.ts applyDayEnd).
+ * `mul`: sahne primleri × devrilen öfkeli boss primi; `angryMul`: yalnız öfkeli boss payı (tutanak "+₺X" için).
+ * `log` (Faz E): "Seçim: Çay Günü · Çay ×1,3 · +1 ziyaret", öfkeli boss sonucu, "Cevap vermedin.".
+ */
+export function choicePay(secim: DaySecim | null | undefined, data: ChoiceData = CH) {
+  let mul = 1,
+    angryMul = 1;
+  const log: string[] = [],
+    on = v2On(data);
   if (secim)
     for (const s of SCENES) {
       const ch = secim[s];
-      const v = ch ? data.scenes[s].fx[ch]?.pay : undefined;
+      if (!ch) {
+        if (on && secim.quiet?.includes(s)) log.push(data.v2!.timeout);
+        continue;
+      }
+      const f = data.scenes[s].fx[ch];
+      const v = f?.pay;
       if (fin(v)) mul *= v;
+      if (!on) continue;
+      const sh = data.scenes[s].show?.[ch];
+      if (f?.angry) {
+        const type = s === 'boss' ? secim.bossType : secim.mudurType;
+        if (type) {
+          const down = secim.angryDown?.find((d) => d.type === type);
+          log.push(
+            down
+              ? `Seçim: ${bossName(type)} öfkeli → devrildi, prim ${xs(down.pay)}`
+              : `Seçim: ${bossName(type)} öfkeli → devrilmedi, prim yok`,
+          );
+          continue;
+        }
+      }
+      if (sh) log.push(`Seçim: ${sh.title} · ${sh.fx}`);
     }
-  const why =
-    mul !== 1 ? [`Diyalog seçimi ${mul > 1 ? '+' : '−'}%${Math.round(Math.abs(mul - 1) * 100)}`] : [];
-  return { mul, why };
+  const sceneMul = mul;
+  for (const d of secim?.angryDown ?? [])
+    if (fin(d.pay)) {
+      mul *= d.pay;
+      angryMul *= d.pay;
+    }
+  const why: string[] = [];
+  if (sceneMul !== 1)
+    why.push(`Diyalog seçimi ${sceneMul > 1 ? '+' : '−'}%${Math.round(Math.abs(sceneMul - 1) * 100)}`);
+  if (angryMul !== 1) why.push(`Öfkeli boss ${xs(angryMul)}`);
+  return { mul, why, log, angryMul };
+}
+
+/** Öfkeli boss etkisi (Faz E §2.3): seçimden (sahnenin boss'u) ya da soğukluk hediyesinden. */
+export function angryOf(
+  secim: DaySecim | null | undefined,
+  type: string,
+  cold: readonly (AngryFx & { type: string })[] = [],
+  data: ChoiceData = CH,
+): AngryFx | null {
+  if (!v2On(data)) return null;
+  for (const s of ['mudur', 'boss'] as const) {
+    const ch = secim?.[s],
+      t = s === 'boss' ? secim?.bossType : secim?.mudurType;
+    if (ch && t === type && data.scenes[s].fx[ch]?.angry) return { ...data.v2!.angry };
+  }
+  const c = cold.find((a) => a.type === type);
+  return c ? { hp: c.hp, dmg: c.dmg, pay: c.pay, zarf: c.zarf } : null;
+}
+
+/**
+ * Seçimin etki satırı ve ilişki etiketi (düğmenin alt satırı; Faz E §4): "Boss öfkeli · devirirsen prim ×1,5",
+ * "Bedo −1". Kapalıyken null.
+ */
+export function showOf(
+  scene: ChoiceScene,
+  ch: Choice,
+  bossType?: string | null,
+  data: ChoiceData = CH,
+): { fx: string; bad: number[]; title: string; line: string; rel: { s: string; up: boolean } | null } | null {
+  if (!v2On(data)) return null;
+  const sh = data.scenes[scene].show?.[ch];
+  if (!sh) return null;
+  const r = relOfFx(data.scenes[scene].fx[ch] ?? {}, bossType, data),
+    e = Object.entries(r)[0] as [RelAxis, number] | undefined;
+  const rel = e
+    ? {
+        s: `${data.v2!.rel.names[e[0]] ?? e[0]} ${e[1] > 0 ? '+' : '−'}${Math.abs(e[1])}`,
+        up: e[1] > 0,
+      }
+    : null;
+  return { fx: sh.fx, bad: sh.bad ?? [], title: sh.title, line: sh.line, rel };
 }
 
 /** Sicil satırı için en sık tutum (toplam, sahneler üstü); yoksa null. Eşitlikte PICKS sırası. */
@@ -148,28 +304,44 @@ export interface ChoiceLines {
   a: string;
   b: string;
   cut: string;
+  /** Faz E: Dinle düğmesi yazısı */
+  listen: string;
   react: Record<Choice, string>;
+  /** Faz E: düğmenin etki satırı + ilişki etiketi (kapalıyken yok) */
+  show?: Record<Choice, NonNullable<ReturnType<typeof showOf>>>;
 }
 export function choiceLines(
   scene: ChoiceScene,
   bossType?: string | null,
   firstBoss?: string | null,
-  data: ChoiceData = CHOICES,
+  data: ChoiceData = CH,
 ): ChoiceLines {
   const raw = data.approved ? data.scenes[scene].text : undefined;
+  const byType = raw as Record<string, ChoiceText> | undefined;
   const tx: ChoiceText | undefined =
     raw && 'open' in raw
       ? (raw as ChoiceText)
-      : raw
-        ? ((raw as Record<string, ChoiceText>)[bossType ?? ''] ?? (raw as Record<string, ChoiceText>).default)
+      : byType
+        ? (byType[bossType ?? ''] ?? byType.default ?? Object.values(byType)[0])
         : undefined;
+  let show: ChoiceLines['show'];
+  if (v2On(data)) {
+    const m = {} as NonNullable<ChoiceLines['show']>;
+    for (const ch of PICKS) {
+      const s = showOf(scene, ch, bossType, data);
+      if (s) m[ch] = s;
+    }
+    if (Object.keys(m).length === PICKS.length) show = m;
+  }
   if (!tx)
     return {
       open: PLACEHOLDER.npc,
       a: PLACEHOLDER.a,
       b: PLACEHOLDER.b,
       cut: PLACEHOLDER.cut,
+      listen: PLACEHOLDER.listen,
       react: { listen: PLACEHOLDER.npc, a: PLACEHOLDER.npc, b: PLACEHOLDER.npc, cut: PLACEHOLDER.npc },
+      show,
     };
   const opt = (id: 'a' | 'b') => tx.opts.find((o) => o.id === id);
   return {
@@ -177,6 +349,8 @@ export function choiceLines(
     a: opt('a')?.label ?? PLACEHOLDER.a,
     b: opt('b')?.label ?? PLACEHOLDER.b,
     cut: tx.interrupt.label,
+    listen: tx.listen.label ?? PLACEHOLDER.listen,
+    show,
     react: {
       listen: (firstBoss && tx.hint?.[firstBoss]) || tx.listen.react,
       a: opt('a')?.react ?? '',
@@ -196,7 +370,8 @@ export class ChoiceClock {
   /** açılış paneli gösterildiği an; -1: henüz açılmadı */
   openAt = -1;
   doneAt = -1;
-  done: Choice | null = null;
+  /** sonuç; `none` (Faz E): süre doldu, nötr */
+  done: Choice | 'none' | null = null;
   constructor(private tm = T) {}
   open(now: number) {
     this.openAt = now;
@@ -229,7 +404,7 @@ export class ChoiceClock {
     return this.answering && now - this.doneAt > this.tm.lockMs + this.tm.answerMs + this.tm.coyoteMs;
   }
   /** Sonucu bir kez al; ikinci çağrı false. */
-  take(ch: Choice) {
+  take(ch: Choice | 'none') {
     if (this.done) return false;
     this.done = ch;
     return true;
