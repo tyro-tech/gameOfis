@@ -1227,7 +1227,16 @@
     "crowd@mail": ["FW'la beni. Herkes görsün."]
   },
   "murat": {
-    "start": ["Demlik ocakta. Ben sahadayım."],
+    "start": [
+      "Demlik ocakta. Ben sahadayım.",
+      "05:40'ta demledim. Siz yeni geldiniz.",
+      "Kim kiminle küs, öğrendim bile.",
+      "Kartal Yuvası'nda çay benden. Haber de."
+    ],
+    "start@pzt": ["Pazartesi. Demlik dolu, kulaklar açık."],
+    "start@tavsankani": ["Çay tavşan kanı. Bugün bana dokunmayın."],
+    "start@ocakbasi": ["Ocak başındayım. Acele eden soğuk içer."],
+    "start@kulak": ["Sabah bir şey duydum. Bugün tepsi sert."],
     "lvl": ["Terfi aldım. Tepsi aynı tepsi."],
     "hurt": ["Bardak kırıldı. Hesaba yazıyorum."],
     "low": ["Demim kaçtı abim. Tazelemem lazım."],
@@ -1236,6 +1245,7 @@
     "bossdown": ["Bardağını aldım abim. Masan boş."],
     "idle": ["Kimse çay istemiyor. Şüpheli."],
     "boss@kuyruk": ["Şef, kazan senin. Ocak benim."],
-    "boss@bedo": ["Önce bir tepsi taşı, sonra konuşuruz."]
+    "boss@bedo": ["Önce bir tepsi taşı, sonra konuşuruz."],
+    "revive": ["Bardak çatladı. Çay dökülmedi. Devam.", "Kalktım. Çaylar kendini taşımıyor."]
   }
 }
