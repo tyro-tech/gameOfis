@@ -377,6 +377,7 @@ for (const K of STRESS)
                       : false;
           let evoOffer = 0,
             evoTaken = 0,
+            evoAt = null,
             perkPick = 0,
             picks = 0;
           const cards = {}; // kart anahtarı → [teklif, seçim]
@@ -461,7 +462,10 @@ for (const K of STRESS)
               if (isTrade(o)) f2.trade++;
               if (G.t >= 270 && G.t <= 450) f2.mid++;
               if (G.options.some((x) => x.kind === 'evo')) evoOffer++;
-              if (o.kind === 'evo') evoTaken++;
+              if (o.kind === 'evo') {
+                evoTaken++;
+                evoAt ??= +G.t.toFixed(0); // ilk evrimin oyun saati (t; 09:00 = 0)
+              }
               if (o.kind === 'perk') perkPick++;
               for (const x of G.options) (cards[key(x)] ??= [0, 0])[0]++;
               cards[key(o)][1]++;
@@ -564,6 +568,7 @@ for (const K of STRESS)
               }
               o.minHp = Math.min(o.minHp, p.hp / p.maxHp);
               o.lv = p.level;
+              o.dmg = Object.values(G.stats ?? {}).reduce((a, x) => a + (+x || 0), 0); // toplam verilen hasar (kümülatif)
               if (p.hp < lastHp) o.hurt += lastHp - p.hp;
             }
             if (p.hp < lastHp) hurt += lastHp - p.hp;
@@ -624,6 +629,9 @@ for (const K of STRESS)
             minHp: +minHp.toFixed(2),
             revUsed: p.revive,
             evo: evoTaken,
+            evoAt,
+            // build tamamlanması: mesai sonu silah seviyeleri (evrim id'leri wd.json base ile analizde ayrılır)
+            wl: { ...(G.w ?? {}) },
             evoOffer: evoOffer > 0,
             perkShare: picks ? perkPick / picks : 0,
             ulti: G.ultiBar?.used ?? 0,

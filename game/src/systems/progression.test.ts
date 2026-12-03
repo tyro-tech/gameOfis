@@ -17,9 +17,9 @@ describe('rollOptions', () => {
       expect(o.filter((x) => x.kind === 'evo')).toHaveLength(1);
     }
   });
-  it('sv3 iken ya da pasif yoksa evrim yok', () => {
+  it('sv2 iken ya da pasif yoksa evrim yok (evoLv 3, Faz A ayar turu)', () => {
     expect(
-      rollOptions({ w: { kart: 3 }, pas: { terfi: 1 } }, new Rng(9), ALL).some((x) => x.kind === 'evo'),
+      rollOptions({ w: { kart: 2 }, pas: { terfi: 1 } }, new Rng(9), ALL).some((x) => x.kind === 'evo'),
     ).toBe(false);
     const o = rollOptions({ w: { kart: 5 }, pas: {} }, new Rng(9), ALL);
     expect(o.some((x) => x.kind === 'evo')).toBe(false);

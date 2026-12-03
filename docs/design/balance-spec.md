@@ -310,6 +310,78 @@ temas hasarı satırı (Fazla Mesai hariç). (3) Çekilen boss karneye işlenmez
 (4) Görünürlük: çekilmede başlık + alt satır (bugün Kısa Toplantı'nın onaylı alt satırı; başlık metni Narrative'e),
 terfi bekleme göstergesi (UX, Erhan: bar dolu + kısa geri sayım ya da nabız). (5) Bot: §7 hızlı kapı yeşil.
 
+### 5d. Faz A ayar turu (Cenk 2026-12-03: "çok kolay, Pazartesi'yi bitirdim, boss'lar da çok kolaydı")
+
+**Cenk'in sorusu: "Her gün ya da hafta geçtikçe boss'lar zorlaşıyor mu?"**
+
+| | Pzt → Cum (aynı hafta) | Hafta başına | 3. hafta Cuma (Pzt h1'e göre) |
+| --- | --- | --- | --- |
+| Önce (d77eb0a, canlı) | artmıyor (yalnız gün kuralları: Salı yavaş, Çarşamba kuyruk ×2, Perşembe davet ×2, Cuma 17:30 GM %50) | boss canı +%5, düşman canı +%15, kalabalık +%8, boss hasarı yok | boss canı ×1,1, düşman ×1,3, boss hasarı ×1 |
+| Sonra (bu dal) | gün başı boss canı +%9, boss hasarı +%4, düşman canı +%5, kalabalık +%3 (Cuma: boss ×1,36, düşman ×1,2) | boss canı +%13, boss hasarı +%6, düşman +%15, kalabalık +%8 | boss canı ×1,71, boss hasarı ×1,34, düşman ×1,56, kalabalık ×1,30 |
+
+Pazartesi her hafta hafta tabanına döner (öğretici), Cuma en sert. Veri: `balance.json` `day`, `week`
+(`systems/meta.ts weekScale(w, gün)`).
+
+**Bot profilleri yeniden (gerçek oyuncu eski güçlü kadar).** Cenk oyunu "çok kolay" buldu; bot orta Pazartesi'yi %81
+kazanıyordu. Gerçek oyuncu eski "güçlü" kadar oynuyor: puanı toplar, kurgusu rastgeleden iyi. Yeni profiller
+(`targets.profiles`; ölçü adları aynı, T23 playtest kaydı gelince Cenk'in sayılarıyla eşlenir):
+
+| Profil | Kip | Kim |
+| --- | --- | --- |
+| zayıf | `K=2 FIGHT=1 VAC=1.5 DMGX=0.8` | yeni oyuncu: dövüşür, az toplar, hasarı ×2, kurgusu zayıf |
+| orta | `K=1 FIGHT=1 VAC=3 DMGX=2` | Cenk'in alt sınırı (eski güçlü) |
+| güçlü | `K=1 FIGHT=1 VAC=3 DMGX=3` | Cenk'in üst sınırı, usta kurgu |
+
+Ulti her profilde otomatik (`ULTI=1`). Kapıya Cum h1 günü eklendi (gün eğrisi ayrı görünsün).
+
+**Sayılar:** `day` (yukarıda); `week.boss.per` 0,05 → 0,13, `week.bossDmg.per` 0,06 (yeni); boss tehdidi
+`boss.dmgMul` 1,25 (taban), `boss.dmgW` { can 0,85, gm 0,85 } (Performans Müdürü tek başına hasarın %40–67'si),
+`pace.full.bossDmg` 0,75 (tamda boss iki kat gerçek süre ateş eder); boss canı `pace.bossHp` 0,8 / 2,1 → 2,3 / 4,2;
+maaş `xp.salary.frac` 0,6 → 0,4 ve puan çarpanı `pace.xp` 6 / 4,6 → 7,5 / 5,8 (asıl kaynak kesmek); evrim
+`promo.evoLv` 4 → 3.
+
+**Önce / sonra** (`balance:gate --full`, yeni profiller, aynı tohumlar, N = 8 × 4; önce = d77eb0a sayıları, sonra =
+bu dal; kapı 45 → 62 KIRMIZI, çoğu yeni sertliğin kendisi: hasar ve en düşük can hedefleri eski profile göreydi):
+
+| Satır | Kazanma | sv | Terfi aralığı ös med / en kısa | Boss 12:00 / ös med (sn) | Evrim / mesai (≥1 alan) | İlk evrim | Ulti dolum (sn) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| kısa Pzt h1 zayıf | %53 → %44 | 14 → 13 | 47,4 / 12,1 → 67,3 / 12,1 | 31,3 / 33,9 → 43 / – | 0,1 (%9) → 0,3 (%19) | 17:59 → 13:23 | 129 → 137,5 |
+| kısa Pzt h1 orta | %100 → %75 | 21 → 21 | 23,8 / 12 → 20,2 / 12 | 16,8 / 13,8 → 22,3 / 17,6 | 0,4 (%31) → 0,8 (%56) | 15:29 → 15:16 | 75,3 → 77,7 |
+| kısa Pzt h1 güçlü | %97 → %84 | 20 → 22 | 19,5 / 12 → 18,7 / 12 | 10,1 / 11,7 → 15,8 / 13,7 | 0,4 (%34) → 0,9 (%59) | 15:14 → 14:35 | 77,5 → 68,1 |
+| kısa Cum h1 zayıf | %38 → %53 | 13 → 13 | 48,7 / 13,2 → 68,8 / 12 | 43,5 / 29,3 → 105,6 / – | 0,1 (%6) → 0,3 (%22) | 17:46 → 13:39 | 132 → 161,8 |
+| kısa Cum h1 orta | %78 → %59 | 20 → 20 | 27 / 12 → 25,6 / 12 | 12,7 / 16,1 → 24,7 / 22 | 0,3 (%31) → 0,8 (%56) | 16:35 → 15:37 | 84 → 84 |
+| kısa Cum h1 güçlü | %97 → %69 | 21 → 22 | 22,5 / 12 → 20 / 12 | 11,4 / 15,9 → 18,6 / 15,1 | 0,4 (%34) → 0,9 (%59) | 15:20 → 14:48 | 67,8 → 70,3 |
+| kısa Cum h3 zayıf | %38 → %44 | 12 → 12 | 49,9 / 32,1 → 74,8 / 12,1 | 121,4 / – → 83,4 / – | 0 (%3) → 0,2 (%13) | 17:14 → 15:21 | 153,7 → 180,3 |
+| kısa Cum h3 orta | %69 → %59 | 19 → 20 | 32,6 / 12 → 33,8 / 12 | 30,9 / 20,8 → 33,2 / 31,6 | 0,3 (%25) → 0,7 (%47) | 16:02 → 14:38 | 102,4 → 115,4 |
+| kısa Cum h3 güçlü | %81 → %53 | 21 → 21 | 25,8 / 12 → 19,9 / 12 | 11,9 / 16,3 → 22,3 / 22 | 0,4 (%38) → 0,9 (%59) | 15:12 → 14:39 | 72,9 → 80,9 |
+| tam Pzt h1 zayıf | %34 → %41 | 22 → 19 | 46,3 / 12 → 68,9 / 12,1 | 80,5 / 32,3 → 87,5 / 17,7 | 0,6 (%47) → 0,8 (%53) | 15:19 → 14:27 | 73,8 → 78,1 |
+| tam Pzt h1 orta | %94 → %78 | 28 → 28 | 26,2 / 12 → 25,8 / 12 | 19,3 / 12 → 26 / 16 | 1,2 (%78) → 1,8 (%91) | 15:04 → 13:32 | 40,8 → 44,2 |
+| tam Pzt h1 güçlü | %97 → %100 | 29 → 29 | 26,6 / 12 → 25,8 / 12 | 13,6 / 10,1 → 18,6 / 12,3 | 1,3 (%81) → 1,9 (%91) | 14:49 → 13:20 | 38 → 37 |
+| tam Cum h1 zayıf | %25 → %34 | 20 → 19 | 48,5 / 12,1 → 69,8 / 12,1 | 144,1 / 34,6 → 76,3 / 60 | 0,3 (%31) → 0,8 (%56) | 14:58 → 14:49 | 91,8 → 101,9 |
+| tam Cum h1 orta | %66 → %56 | 29 → 28 | 25,9 / 12 → 26,5 / 12 | 28 / 21 → 28,8 / 21,3 | 1,2 (%75) → 1,7 (%91) | 14:46 → 13:41 | 42,9 → 42,9 |
+| tam Cum h1 güçlü | %84 → %72 | 29 → 28 | 24,8 / 12 → 25,5 / 12 | 15,8 / 12,8 → 19,4 / 16,9 | 1,3 (%88) → 1,9 (%91) | 14:40 → 13:20 | 37,6 → 38,2 |
+| tam Cum h3 zayıf | %19 → %47 | 19 → 17 | 49,5 / 12,1 → 73,3 / 12,1 | 226,9 / – → 88,3 / 17,6 | 0,3 (%22) → 0,6 (%44) | 15:23 → 16:15 | 132 → 129,6 |
+| tam Cum h3 orta | %50 → %28 | 28 → 27 | 28,8 / 12 → 27,7 / 12 | 50,4 / 24,6 → 69,6 / 28,2 | 1,2 (%84) → 1,6 (%88) | 15:10 → 13:25 | 47,4 → 48,3 |
+| tam Cum h3 güçlü | %59 → %66 | 29 → 29 | 26,8 / 12 → 27,1 / 12 | 23,1 / 15,1 → 27,7 / 18,6 | 1,4 (%88) → 1,7 (%91) | 14:47 → 13:10 | 40,3 → 40 |
+
+- **Gün/hafta eğrisi tutuyor (orta, güçlü):** kısa mesaide orta Pzt %75 → Cum h1 %59 → Cum h3 %59, güçlü %84 → %69 →
+  %53; Pazartesi artık bedava değil (önce orta %100, güçlü %97). Boss öğleden sonra güçlüde 11,7 → 13,7 sn (Pzt),
+  22 sn (Cum h3); boss artık öldürüyor (öğleden sonra saat başı hasar %42–93, önce %15–30).
+- **Zayıf profil eğriye tepki vermiyor (%34–53 her gün):** zayıf bot boss'u kesemiyor, boss'lar sıradaki toplantıyla
+  çekiliyor; ölüm kalabalıktan. Bu bot vekilinin sınırı: T23 playtest kaydıyla yeniden kurulacak. Hedef bandı kırmızı.
+- **Tam mesai Cum h3 orta %28** (hedef 45–75): fazla sert. Sıradaki kol: `pace.full.bossDmg` 0,75 → 0,6 ya da
+  `week.bossDmg.per` 0,06 → 0,04.
+- **Evrim (madde 3):** `evoLv` 3 ile kısa mesaide evrim/mesai orta 0,4 → 0,8, güçlü 0,4 → 0,9; ilk evrim 15:15–15:30 →
+  14:35–15:15; tamda 1,2–1,4 → 1,6–1,9, ilk evrim 13:10–13:40. Kısa mesaide sv5 silah sayısı 1 (main'de 2–3).
+- **Kart başına güç (madde 4, ölçüm):** öğle (12) → 16:00 hasar hızı oranının o arada alınan puan terfisine kökü
+  (`ev.mjs`): main'de kart başı +%11–16, Faz A'da +%24–27 (kısa) / +%16–22 (tam). Terfi sayısı yarıya inince kart
+  başı etki kendiliğinden ~2 kat; ek düz güç gerekmiyor. Öneri (Faz B, Cenk'in 2. maddesi): her terfi personanın imza
+  stat'ına +%3 hasar eşdeğeri basamak (§8 (2)), kart değeri aynı kalır.
+- **Canlıdaki 3 kırmızı:** kısa Cum h3 güçlü `floorPm` %16 → %13 (sınırda); tam Pzt güçlü boss 11,1 → 12,3 sn (hedef ≥ 18:
+  `pace.full.bossHp` 4,2 → 5,5 adayı); tam Cum h3 güçlü 12:00 boss 28,8 → 27,7 sn (hedef 12–25: hafta boss rampası
+  12:00 boss'una da işliyor; `boss.ramp` t0 öncesi için hafta çarpanını yumuşatmak adayı). Ulti kısa mesaide 68–180 sn:
+  §5c ulti önerisi (killCap 1,5, base 0,15) hâlâ geçerli.
+
 ## 6. Tek ayar tablosu (öneri, Engineer taşır)
 
 Bugün zorluk sayıları sekiz yerde: `systems/meta.ts` (`PACE`, `weekScale`), `GameScene.ts` (düşman canı `1 + t/220`,
