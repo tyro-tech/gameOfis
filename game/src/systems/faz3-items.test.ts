@@ -142,10 +142,12 @@ describe.each(F3_ITEM_IDS)('kapı %s kapalıyken oyun bugünkü gibi', (id: F3It
 });
 
 describe('R18 Tadil izin listesi', () => {
-  const kartMods = WD.kart.mods;
+  // listede olmayan, mods'u olmayan silah (R18 dilimleri ilerledikçe hâlâ dışarıda kalan): Post-it
+  const X = 'postit',
+    xMods = WD[X].mods;
   afterEach(() => {
-    if (kartMods) WD.kart.mods = kartMods;
-    else delete WD.kart.mods;
+    if (xMods) WD[X].mods = xMods;
+    else delete WD[X].mods;
   });
   it("bugünkü 4 pilot silah izinli ve hepsinin mods'u var; kapalıyken liste = pilot", () => {
     expect([...MOD_PILOT].sort()).toEqual(['atas', 'excel', 'faks', 'latte']);
@@ -157,24 +159,24 @@ describe('R18 Tadil izin listesi', () => {
     expect(pendingMod({ ...l, modAllow: MOD_PILOT })).toBe('latte');
   });
   it("mods'u olup listede olmayan silaha Tadil gelmez; R18 açık ve listedeyse gelir", () => {
-    WD.kart.mods = WD.atas.mods; // R18 dilimi wd.json'a girmiş gibi
-    const l: Loadout = { w: { kart: FAZ2.mod.lv, latte: 1 }, pas: {}, mod: {}, modOff: {} };
+    WD[X].mods = WD.atas.mods; // R18 dilimi wd.json'a girmiş gibi
+    const l: Loadout = { w: { [X]: FAZ2.mod.lv, latte: 1 }, pas: {}, mod: {}, modOff: {} };
     expect(pendingMod({ ...l, ...f3Loadout(off()) })).toBeNull();
     expect(rollOptions(l, new Rng(4), ALL, 'pinar', { faz2: true }).some((o) => o.kind === 'mod')).toBe(
       false,
     );
     // madde açık ama silah listede değil: yine yok
     expect(pendingMod({ ...l, modAllow: modAllow({ tadil: true }) })).toBeNull();
-    const allow = modAllow({ tadil: true }, { ...F3_TADIL, weapons: ['kart'] });
-    expect(pendingMod({ ...l, modAllow: allow })).toBe('kart');
+    const allow = modAllow({ tadil: true }, { ...F3_TADIL, weapons: [X] });
+    expect(pendingMod({ ...l, modAllow: allow })).toBe(X);
     // listede ama madde kapalı: yok
-    expect(
-      pendingMod({ ...l, modAllow: modAllow({ tadil: false }, { ...F3_TADIL, weapons: ['kart'] }) }),
-    ).toBe(null);
+    expect(pendingMod({ ...l, modAllow: modAllow({ tadil: false }, { ...F3_TADIL, weapons: [X] }) })).toBe(
+      null,
+    );
     const o = rollOptions({ ...l, modAllow: allow }, new Rng(4), ALL, 'pinar', { faz2: true });
     expect(o.slice(0, 2)).toEqual([
-      { kind: 'mod', id: 'kart', br: 'a' },
-      { kind: 'mod', id: 'kart', br: 'b' },
+      { kind: 'mod', id: X, br: 'a' },
+      { kind: 'mod', id: X, br: 'b' },
     ]);
   });
 });

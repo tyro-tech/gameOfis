@@ -51,7 +51,7 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   const g: string[] = [],
     b: string[] = [];
   if (f.dmgMul !== undefined && f.dmgMul !== 1) (f.dmgMul > 1 ? g : b).push(`Hasar ${mul(f.dmgMul)}`);
-  if (f.n === 1) b.push('Tek mermi');
+  if (f.n === 1) b.push(id === 'kase' ? 'Tek damga' : 'Tek mermi');
   if (f.pierceAdd) g.push(`Delme +${f.pierceAdd}`);
   if (f.bounce) g.push('Sekme');
   if (f.puddleR) g.push(f.slow ? `Zemin %${Math.round(f.slow * 100)} yavaş` : 'Islak zemin');
@@ -68,11 +68,21 @@ export function modChips(id: string, br: Branch): ChipPart[] {
   if (f.aim) g.push('Hedefe atar');
   if (f.nMul !== undefined && f.nMul !== 1) (f.nMul > 1 ? g : b).push(`Kart ${mul(f.nMul)}`);
   if (f.lifeMul !== undefined && f.lifeMul !== 1) (f.lifeMul > 1 ? g : b).push(`İz ömrü ${mul(f.lifeMul)}`);
-  if (f.rMul !== undefined && f.rMul !== 1) (f.rMul > 1 ? g : b).push(`Alan ${mul(f.rMul)}`);
+  if (f.rMul !== undefined && f.rMul !== 1)
+    (f.rMul > 1 ? g : b).push(`${id === 'kart' && !f.ring ? 'Menzil' : 'Alan'} ${mul(f.rMul)}`);
   if (f.burst) {
     g.push(`Patlama / ${num(f.burst)} sn`);
     b.push('İz yok');
   }
+  // Faz 3 R18 (Kaşe, Çay, Yaka Kartı): sersemletme, ıslak imza, dalga, yavaşlatma, savuruş
+  if (f.stunAdd) g.push(`+${num(f.stunAdd)} sn sersemlik`);
+  if (f.mark) g.push(`Damgalı ${pct(f.mark)} hasar`);
+  if (f.markT) g.push(`Damga ${num(f.markT)} sn sürer`);
+  if (f.pulse) g.push(`Dalga / ${num(f.pulse)} sn`);
+  if (f.pulseMul) g.push(`Dalga hasarı ${mul(f.pulseMul)}`);
+  if (f.slow && !f.puddleR) g.push(`%${Math.round(f.slow * 100)} yavaşlatır`);
+  if (f.ring) g.push('360° savuruş');
+  if (f.stunFirst) g.push(`İlki ${num(f.stunFirst)} sn sersem`);
   return [...g.map((t) => ({ t, good: true })), ...b.map((t) => ({ t, good: false }))];
 }
 

@@ -46,6 +46,11 @@
 // geliştirme sunucusu; varyant ölçümü). Denge sayıları tek tabloda (data/balance.json, systems/balance.ts BAL).
 // TRACE=1: oyun saati başına (09–17) medyan sv, can oranı, canlı düşman, saatlik hasar ve kayıpların öldüğü saat.
 // KILL0=<sayı>: güç puanının kill terimi için taban (aynı START, PICK'siz satırın kill ortalaması). DUMP=<dosya>: koşular.
+// START_KEEP=1: personanın başlangıç silahı kalır, START yanına sv1 eklenir (yakın dövüş silahı tek başına kaçan botla
+// hiç devirmez: Çay, Yaka Kartı); PICK=modA|modB yalnız START silahının Tadil'ine uygulanır, diğer Tadil teklifleri
+// seed'li rastgele. Koşu başı `start.brT` (dal anı, oyun sn) ve `start.brDmg` (o andaki silah hasarı): dal sonrası hasar.
+// START_LV=<sv>: START silahı bu seviyeyle başlar (3: Tadil ilk terfide gelir; dal örneklemi her koşuda). PICK=noMod:
+// Tadil teklifinde dal alma (taban satırı).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const BASE_URL = process.env.OFIS_URL || 'http://localhost:5173';
@@ -84,7 +89,9 @@ const DMGX = +(process.env.DMGX || 1),
 const TUNE = process.env.TUNE ? JSON.parse(process.env.TUNE) : null;
 const MODFX = process.env.MODFX ? JSON.parse(process.env.MODFX) : null;
 const F3 = process.env.F3 || null,
-  START = process.env.START || null;
+  START = process.env.START || null,
+  START_KEEP = !!START && process.env.START_KEEP === '1',
+  START_LV = +(process.env.START_LV || 1);
 /** START silahı ve evrim(ler)i (wd.json `base`): silah hasarı toplamı */
 const WDJ = JSON.parse(readFileSync(new globalThis.URL('../src/data/wd.json', import.meta.url), 'utf8'));
 if (START && !WDJ[START]) throw new Error(`START: bilinmeyen silah ${START}`);
@@ -234,6 +241,8 @@ for (const K of STRESS)
           OGLE,
           START,
           START_IDS,
+          KEEP,
+          START_LV,
           DMGX,
           VAC,
         ]) => {
@@ -290,14 +299,16 @@ for (const K of STRESS)
             };
           }
           const H = () => (hr[hourKey()] ??= { n: 0, en: 0, minHp: 1, hurt: 0, promo: 0, lv: 0 });
-          const st = { lv: 1, evo: false, br: null };
-          // START: başlangıç silahı zorla (ilk adımdan önce; ikinci başlangıç silahı kalır)
+          const st = { lv: 1, evo: false, br: null, brT: null, brDmg: null };
+          const startDmg = () => START_IDS.reduce((a, id) => a + (G.stats[id] ?? 0), 0);
+          // START: başlangıç silahı zorla (ilk adımdan önce; ikinci başlangıç silahı kalır). KEEP: yanına ekle
           if (START) {
             const s0 = window.__ofisData.PERSONA[persona].start;
             if (s0 !== START) {
-              delete G.w[s0];
-              G.w[START] = 1;
+              if (!KEEP) delete G.w[s0];
             }
+            G.w[START] = START_LV;
+            st.lv = START_LV;
           }
           // Faz 2 sayaçları
           const f2 = {
@@ -356,12 +367,14 @@ for (const K of STRESS)
             PICK === 'trade'
               ? isTrade(x)
               : PICK === 'modA'
-                ? x.kind === 'mod' && x.br === 'a'
+                ? x.kind === 'mod' && x.br === 'a' && (!KEEP || x.id === START)
                 : PICK === 'modB'
-                  ? x.kind === 'mod' && x.br === 'b'
+                  ? x.kind === 'mod' && x.br === 'b' && (!KEEP || x.id === START)
                   : PICK === 'dept'
                     ? x.kind === 'dept'
-                    : false;
+                    : PICK === 'noMod'
+                      ? x.kind !== 'mod'
+                      : false;
           let evoOffer = 0,
             evoTaken = 0,
             evoAt = null,
@@ -439,7 +452,9 @@ for (const K of STRESS)
                   continue;
                 }
               }
-              const pref = PICK ? G.options.find(want) : null;
+              // noMod: yalnız (KEEP'te START'ın) Tadil teklifi varken dal dışı kart; diğer terfiler rastgele (eşli kalsın)
+              const modUp = G.options.some((x) => x.kind === 'mod' && (!KEEP || x.id === START));
+              const pref = PICK && (PICK !== 'noMod' || modUp) ? G.options.find(want) : null;
               const o = pref ?? G.options[Math.floor(rnd() * G.options.length)];
               if (G.options.some((x) => x.kind === 'dept')) f2.deptOff = true;
               if (o.kind === 'mod') f2.mod++;
@@ -460,7 +475,11 @@ for (const K of STRESS)
               if (START) {
                 st.lv = Math.max(st.lv, ...START_IDS.map((id) => G.w[id] ?? 0));
                 st.evo ||= START_IDS.slice(1).some((id) => G.w[id]);
-                st.br ??= G.f2?.mod?.[START] ?? null;
+                if (st.br === null && G.f2?.mod?.[START]) {
+                  st.br = G.f2.mod[START];
+                  st.brT = Math.round(G.t);
+                  st.brDmg = Math.round(startDmg());
+                }
               }
               continue;
             }
@@ -639,7 +658,7 @@ for (const K of STRESS)
             // START: silahın (+ evrim) toplam hasarı, Tadil dalı, son sv
             start: START
               ? {
-                  dmg: Math.round(START_IDS.reduce((a, id) => a + (G.stats[id] ?? 0), 0)),
+                  dmg: Math.round(startDmg()),
                   ...st,
                 }
               : null,
@@ -660,6 +679,8 @@ for (const K of STRESS)
           OGLE,
           START,
           START_IDS,
+          START_KEEP,
+          START_LV,
           DMGX,
           VAC,
         ],
