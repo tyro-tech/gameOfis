@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -47,8 +48,15 @@ const ok = (cond, msg) => {
 };
 const errs = [];
 // yük altında (paralel check) sayfa ve sahne geçişleri yavaşlayabilir: tavanlar cömert, bekleme koşullu
+// T29: sabit 90 sn tavan load 40-53'te yetmedi; tavanlar yük çarpanıyla ölçeklenir (load-scale.mjs). Boş makinede
+// çarpan 1 → ara sahne beklemesi 30 sn (gerçekte <1 sn), kasıtlı gecikme kırmızı verir; yükte ×5'e kadar gevşer.
+const loadProbe = createLoadProbe(() => {}).sample();
 const T_NAV = 120000,
-  T_WAIT = 90000;
+  T_WAIT = 90000,
+  CUT_BASE = 30000,
+  CUT_FIXED = 2000;
+/** ara sahne açılana kadar koşul beklemesi; tavan her çağrıda güncel yüke göre */
+const cutTimeout = () => scaled(CUT_BASE, CUT_FIXED, loadProbe.sample().scale('ara sahne'));
 const b = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 try {
   const pg = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
@@ -86,7 +94,8 @@ try {
       G.timeline.due(t - 0.05);
       G.t = t;
     }, t);
-  const cutOpen = () => pg.waitForFunction(() => window.__ofis.scene.isActive('Cut'));
+  const cutOpen = () =>
+    pg.waitForFunction(() => window.__ofis.scene.isActive('Cut'), null, { timeout: cutTimeout() });
   const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1') || '{}'));
 
   // --- 1) B1 + B4 sırası: Murat önce görünür, sonra sahne; Lafı kes anlatıcı panelinde yok ---

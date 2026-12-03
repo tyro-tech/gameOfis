@@ -1,0 +1,191 @@
+---
+title: Faz D karakter kiti (imza silah, yakın silahlar, imza değiştirici, stat basamağı, slot 4)
+owner: game-designer
+status: draft
+updated: 2026-12-03
+---
+
+# Faz D karakter kiti
+
+Cenk onayı (`docs/production/2026-12-02-core-loop-plan.md` Faz D): imza silahı + yakın silahlar · slot 6 → 4 · terfi
+kartlarının yarısı imza silahını değiştirir · her terfi persona stat'ına görünür bir basamak ekler. Kart yüzü ve
+nadirlik sunumu Erhan'ın `docs/ux/faz-cd-ulti-promo.md` (K1, K5, K9). Sayılar Bedo'nun; kart adları ve açıklama
+metni Pınar'ın (onay akışı, §6); kod İbrahim'in (§7). Ölçüm prototipi `design/faz-d` dalında (`data/kits.json`, yalnız
+havuz ve slot; değiştirici kartlar ve stat basamağı ölçülmedi, tasarım).
+
+## 1. 5N1K
+
+| | |
+| --- | --- |
+| Ne | Persona başına silah kimliği (imza + 2 yakın + 1 yasak), imza değiştirici kartlar, terfi başı stat basamağı, 4 silah yuvası |
+| Neden | sv 20'den sonra her persona aynı ortak çorbaya varıyordu; silah ölçek farkı persona yayılımını %25–75 yapıyordu (balance-spec §5c) |
+| Kim | Bedo (sayılar, ölçüm) · Pınar (ad, açıklama) · Erhan (kart yüzü, K9) · İbrahim (kod) · Cenk (önizleme onayı, kritik) |
+| Nerede | `wd.json` (imza değiştirici `mods`), yeni `kits.json` (kit + stat), `progression.ts` havuz, `GameScene.recompute` stat |
+| Ne zaman | Bu belge → Pınar metin taslağı → İbrahim dilim dilim (havuz+slot, stat, değiştirici) → kapı → Cenk önizleme |
+| Nasıl | Her dilim `balance:gate --full`; kabul §5 |
+
+## 2. Kit tablosu
+
+Kural: **imza** = başlangıç silahı, evrimi ve değiştiricileri yalnız o personada. **Yakın** = ortak havuzdan iki silah,
+yeni silah teklif ağırlığı ×3 (temaya ve etikete yakın). **Yasak** = ortak havuzdan bir silah, o persona'ya hiç gelmez
+(karakter çizgisi; mizahı Pınar yazar, kartta görünmez). Başka personaların imza silahları (Ice Latte, Faks, Legacy Kod,
+Kartvizit) ortak havuzdan çıkar. Ortak havuz bugün 12 + 7 persona'ya özel → **8 ortak** (Ataş, Çay, Post-it, Kaşe, Yaka
+Kartı, Excel, Sunum Lazeri, Kariyer Postu). Her persona'nın teklif havuzu: imza + 7 ortak (yakın ikisi ağır).
+
+| Persona | İmza (evrim) | Yakın | Yasak | Stat basamağı (terfi başına, tavan) |
+| --- | --- | --- | --- | --- |
+| Ice Latte Pınar | Ice Latte (Venti) | Çay, Kariyer Postu | Kaşe | hız +%1 (tavan +%20) |
+| EYT Mahmut | Faks (Telgraf) | Kaşe, Yaka Kartı | Sunum Lazeri | max can +2 (tavan +40) |
+| Demirbaş İbrahim | Legacy Kod (Monolit) | Excel, Post-it | Kariyer Postu | bekleme −%1 (tavan −%20) |
+| Hallederiz Serkan | Kartvizit (Altın Kartvizit) + Hallederiz | Kariyer Postu, Yaka Kartı | Excel | toplama menzili +%2 (tavan +%40) |
+| Neyse Hale | Sessize Al (Rahatsız Etmeyin) | Post-it, Çay | Yaka Kartı | alınan hasar −%1 (tavan −%15) |
+| Kurumsal Hüseyin | Gruba Yaz (Herkese Yanıtla) | Excel, Kaşe | Post-it | alan +%1,5 (tavan +%30) |
+| Lodos Erhan | Lodos (Poyraz) | Sunum Lazeri, Ataş | Kaşe | boss'a hasar +%1,5 (tavan +%30) |
+| Ajan Mehmet | Kopyalar (Ajans) | Yaka Kartı, Ataş | Kariyer Postu | boss mermisinden kaçınma +%0,5 (tavan +%10) |
+| Sensei Timur | Avuç İçi (Tek Ders) | Çay, Kaşe | Sunum Lazeri | dururken hasar +%1,5 (tavan +%30) |
+| Don Juan Nuri | Gül (Buket) | Kariyer Postu, Çay | Excel | hız +%1 (tavan +%20) |
+
+Stat basamağı: kart seçiminden bağımsız, her puan terfisinde (zarf hariç) bir basamak; terfi ekranında unvan satırının
+altında tek satır (`kit.<persona>.stat`, ör. "+1 can"). Faz A temposunda kısa mesai sonu sv ~20 → tavanın yaklaşık
+yarısı; tam mesaide ~28 → tavana yakın. Büyüklük: kart başına güç (balance-spec §5d, kart başı hasar hızı +%24–27)
+yanında küçük ama her terfide görünür; tavan, sv 40+ Fazla Mesai'de patlamasın diye.
+
+## 3. İmza değiştirici kartlar
+
+Kural: **davranış değiştirir, sayı artırmaz.** Persona başına 3–4 kart; her biri mesaide bir kez alınır, aynı anda en
+çok iki tanesi yürürlükte (üçüncüsü gelirse kart "biri yerine" sorar; İbrahim'in Tadil yer değiştirme akışı). Bugünkü
+Tadil dalları (A/B) imza silahında değiştiricinin ilk ikisi olur; Tadil'in "A ya da B" kilidi imzada kalkar (ikisi
+birlikte alınabilir), imza olmayan silahlarda Tadil bugünkü gibi. Teklif kuralı:
+
+- **Kartların yarısı imzayla ilgili** (Cenk): terfi ekranında en az bir kart imza ailesinden (imza sv artışı ya da
+  değiştirici); değiştirici, imza sv 2'den itibaren gelir, teklif ağırlığı imza sv artışıyla aynı.
+- Nadirlik **DESTANSI** (Erhan §3.3 ile aynı; aşağıda §4).
+
+Ad sütunu çalışma etiketi (işlev); kart adı ve açıklama metni Pınar'ın (§6). Mevcut onaylı Tadil adları korunur.
+
+| Persona | Kart | Davranış |
+| --- | --- | --- |
+| Pınar · Ice Latte | m1 (mevcut Tadil A "Buzlu Zemin") | iniş yerinde ıslak zemin: basan yavaşlar, hasar alır |
+| | m2 (mevcut Tadil B "Zincir Sipariş") | iki iniş, ikinci küçük |
+| | m3 düz hat | bardak inmez, hat boyunca delerek uçar (kalabalık koridoru açar) |
+| | m4 kalabalığa | hedef en yakın değil, en kalabalık nokta |
+| Mahmut · Faks | m1 (mevcut A "Toplu Çekim") | itmez, toplar |
+| | m2 (mevcut B "Hat Meşgul") | üç halka art arda |
+| | m3 kâğıt yığını | halkanın geçtiği yerde 3 sn kâğıt yığını: düşman takılır |
+| | m4 sersem halka | itme yok, sersemletme uzun (kontrol dalı) |
+| İbrahim · Legacy | m1 (mevcut A "Geçici Çözüm") | iz uzun yaşar, birikir |
+| | m2 (mevcut B "Gece Yaması") | iz yok, ayak dibinde patlama |
+| | m3 bağımlılık | aynı iz üstündeki düşmanlar hasarı paylaşır (birine vurulan hepsine yayılır) |
+| | m4 gecikmeli derleme | iz 3 sn sonra patlar |
+| Serkan · Kartvizit | m1 (mevcut A "Hedefli Network") | önce boss'a |
+| | m2 (mevcut B "Toplu Dağıtım") | iki kat kart |
+| | m3 bumerang | kart menzil sonunda geri döner (iki geçiş) |
+| | m4 bağlantı | isabet eden düşman 2 sn yanına geçer (Nuri yalakası gibi; boss hariç) |
+| Hale · Sessize Al | m1 kalıcı halka | dalga yerine çevresinde sürekli sessizlik halkası |
+| | m2 okundu | dalga bildirim düşmanlarını 1 sn dondurur |
+| | m3 mermi sustur | dalga değdiği düşman mermilerini siler (boss mermisi dahil) |
+| Hüseyin · Gruba Yaz | m1 geniş liste | zincir 3 → 5 kişi, büyüme yok (yayılma dalı) |
+| | m2 son okuyan | zincirin son halkası patlar |
+| | m3 cc | iletilen düşman 2 sn yavaşlar ve yanındakini de yavaşlatır |
+| Erhan · Lodos | m1 duvara | savrulan düşman başka düşmana çarpınca ikisi de hasar alır |
+| | m2 arka rüzgâr | rüzgârın geçtiği hat 2 sn oyuncuya hız verir |
+| | m3 ters akım | rüzgâr boss mermilerini geri savurur |
+| Mehmet · Kopyalar | m1 gölge | kopya yerinde durmaz, seni izler |
+| | m2 yakma | kopya süresi bitince patlar |
+| | m3 yem | boss kopyayı hedefler (2 sn) |
+| | m4 hücre | iki kopya, yarı süre |
+| Timur · Avuç İçi | m1 üçlü | tek darbe yerine aynı hedefe üç hızlı darbe |
+| | m2 itme | sıçrama yok, hedef geri itilir ve sersemler |
+| | m3 duruş | dururken darbe çevrede şok halkası çıkarır |
+| Nuri · Gül | m1 hayran | büyülenen düşman 1 sn senin tarafına geçer |
+| | m2 demet | koni atış (yelpaze) |
+| | m3 yapışık | büyülenenler birbirine çekilir (toplanır) |
+
+Denge kuralı (ölçüm §5): bir değiştirici kart, aynı silahın sv artışına göre güç puanında ±%15 içinde (Tadil'in R18
+ölçüsü: `START=<imza> PICK=modA|modB`); "daha güçlü" değil "farklı". Sayı (yarıçap, süre) Bedo verir, kart metni sayı
+taşımaz (Erhan "şu an → sonra" satırı gösterir).
+
+## 4. Nadirlik, DESTANSI, toplu terfi tavanı (Erhan'ın soruları)
+
+**Gerçek nadirlik verisi** (teklif payı, kapı `--full` orta + güçlü, 12 satır × 32 koşu, Faz A ayar turu `bd75b5a`):
+
+| Tür | Teklif payı | Seçim/teklif | K9 nadirliği |
+| --- | --- | --- | --- |
+| silah + pasif (yeni ve sv artışı birlikte) | %64,7 | %33 | STANDART / NADİR |
+| persona özel (perk) | %17,7 | %35 | DESTANSI |
+| takaslı | %6,5 | %34 | NADİR |
+| evrim | %6,3 | %28 | EFSANE |
+| departman | %3,5 | %36 | NADİR |
+| Tadil | %1,2 | %30 | DESTANSI |
+
+1. **K9 onaylı** (nadirlik sunumda türetilir), bir düzeltmeyle: DESTANSI bugün tekliflerin ~%19'u (perk şansı 0,5),
+   "destansı" için sık. `promo.perkChance` 0,5 → 0,3 ve imza değiştirici DESTANSI ile hedef: **DESTANSI ekran başına
+   ≤ 1/3 ihtimal, EFSANE ≤ 1/6.** Gerçek nadirlik (değer çarpanı, Hades usulü Standart/Kıdemli/Direktör ×1/×1,5/×2) Faz D
+   sonrası ayrı karar; o gelirse yalnız `rarityOf` değişir (Erhan K9).
+2. **İmza değiştirici = DESTANSI:** evet. EFSANE yalnız evrim.
+3. **Toplu terfi ×n tavanı: 3** (Danışman'ın 2 seçimi dahil). Faz A'da taban (`promo.gap`) ve taşan puan 0 ile kuyruk
+   en çok 1 bekleyen terfi + zarf; ×3 güvenlik ağı. Fazla Mesai saat sonu paketi de 3'te kesilir (bugün en kısa aralık
+   0,4 sn; balance-spec §5c).
+
+## 5. Slot 4 ve havuz: ölçüm
+
+Prototip (`design/faz-d`, `data/kits.json` `on 1`; yalnız havuz kuralı ve slot; değiştirici ve stat yok). Kapı `--full`,
+yeni profiller, 4 ana persona × 8 tohum = 32 koşu/satır; taban = origin/main `0d3c8b0`. Orta + güçlü, 12 satır:
+
+| Satır kümesi | Taban | Kit havuzu, slot 6 | Kit havuzu + slot 4 |
+| --- | --- | --- | --- |
+| Ortalama kazanma | %67 | %67 | %62 |
+| Evrim / mesai, kısa (orta–güçlü aralığı) | 0,66–0,91 | 0,59–0,88 | 0,56–1,06 |
+| Evrim / mesai, tam | 1,56–1,91 | 1,28–1,47 | 1,44–1,84 |
+| sv5 silah, kısa / tam | 0–1 / 2 | 0–1 / 1–2 | 0–1 / 2–3 |
+| Boss öğleden sonra medyan (sn) | 12–32 | | 14–37 (+1–5) |
+| Persona yayılımı (kazanma farkı) | %0–75 | %25–63 | %13–75 |
+
+- **Slot 4 güç frenidir, küçük:** ortalama kazanma −5 puan (gürültü ±4), boss süresi +1–5 sn. Kit havuzu tek başına
+  kazanmayı değiştirmiyor; evrimi tamda düşürüyor (havuz daralınca eş pasif daha az geliyor), slot 4 bunu geri getiriyor
+  (yuva az → aynı silahlar yükselir). Kabul (§5) tutuyor: evrim kısa ≥ 0,56 (hedef 0,8 orta: sınırda), tam ≥ 1,44.
+- **Persona yayılımı çözülmüyor:** satır başı persona kazanmaları ör. kısa Pzt orta Pınar %50 · Mahmut %88 · İbrahim %63
+  · Serkan %38. Kök imza silahın gücü (Faks ×3,9 evrim, Kartvizit ×10,7; balance-spec §3.3): havuz ve slot onu
+  değiştirmez. Çare değiştirici kartlar (§3) ve imza ölçek bandı: `wd.json` imza silahları sv1 → sv5 ×4–6, evrim
+  ×8–12 (Bedo, değiştirici dilimiyle birlikte ölçülür).
+- Kapı ham verisi: `$TMPDIR/f8/gdBase`, `gdKit6`, `gdKit` (bu oturum).
+
+**Kabul (İbrahim'in her dilimi, `npm run balance:gate -- --full`):**
+- Havuz + slot dilimi: evrim/mesai orta ≥ 0,8 (kısa) ve ≥ 1,6 (tam); sv5 silah ≥ 1; kazanma §5d bantlarından ±10 puan
+  içinde; persona yayılımı (`spread`) bugünden kötü değil.
+- Stat basamağı dilimi: kazanma değişimi ≤ +10 puan (tavan); kart ekranında satır görünür (Erhan ekran görüntüsü).
+- Değiştirici dilimi: kart başına ±%15 güç (Tadil ölçüsü, `START=<imza> PICK=…`); DESTANSI payı ≤ 1/3 ekran.
+- Bot: yeni kip `KIT=1` gerekmez (veri açıkken bot rastgele seçer); `PICK=mod` değiştirici ölçümünde kullanılır.
+
+**Kayıt göçü:** kayıtta silah listesi tutulmuyor (mesai içi); `goals` `maxW` sayacı (t_multitask need 4) slot 4 ile
+erişilebilir kalır (tam yuvada biter, kolaylaşır: need 4 → 4 kalabilir, hedef "tam kadro" anlamına gelir). Sözleşme
+Proje Bazlı `maxW 1` etkilenmez. Risk düşük; birim testi: eski kayıt yükleme + `maxW` 5–6 değerli eski sayaç bozmaz.
+
+## 6. Metin anahtarları (Pınar; onay akışı: approvals → CEO ikinci göz → Cenk'e rapor)
+
+| Anahtar | Adet | Not |
+| --- | --- | --- |
+| `kit.<persona>.m<n>.name` · `.desc` (yeni değiştiriciler) | 27 × 2 = 54 | Pınar 2, Mahmut 2, İbrahim 2, Serkan 2, Hale 3, Hüseyin 3, Erhan 3, Mehmet 4, Timur 3, Nuri 3; mevcut 8 Tadil adı kalır |
+| `kit.<persona>.stat` | 10 | stat satırı biçimi ("+1 can"), espri yok, işlev etiketi |
+| `kit.<persona>.yasak` (isteğe bağlı) | 10 | yasak silahın neden gelmediğine tek satır (Sicil/ansiklopedi; oyunda kartta görünmez) |
+| `kit.ui.imza` · `kit.ui.swap` | 2 | kart bandı "İMZA" etiketi, "üçüncü değiştirici: biri yerine" sorusu (işlev) |
+
+Sınır: kart adları mizah sayılır (deadpan, sistem/kurum hedefi, kimlik değil); yasak satırları gerçek marka/kişi içermez.
+
+## 7. Engineer iş listesi (İbrahim)
+
+1. `game/src/data/kits.json` (kesin biçim): persona → `imza`, `yakin[2]`, `yasak[1]`, `stat { key, per, cap }`;
+   `sharedOut`; `nearW` 3. Prototip `design/faz-d`'de (havuz kuralı `progression.basePool`).
+2. Havuz: yasak ve başkasının imzası teklif edilmez; yakın yeni silah ağırlığı × `nearW`; `promo.maxWeapons` 6 → 4
+   (çağrı anında oku; prototipte `BAL.promo.maxWeapons`).
+3. Teklif kuralı: ekranda en az bir imza ailesi kartı; değiştirici imza sv 2'den; mesaide bir kez; yürürlükte en çok 2
+   (üçüncüde yer değiştirme akışı, Tadil'inkini kullan).
+4. İmza değiştiriciler: `wd.json` imza silahlarının `mods`'u `m1..m4` olur (mevcut `a/b` → `m1/m2`, Tadil izin listesi
+   imzada A/B kilidi olmadan); 27 yeni davranış `weapons.ts`'te (dilim dilim; önce 4 ana persona).
+5. Stat basamağı: her puan terfisinde `kits.<p>.stat` +per (tavan); `recompute` içinde tek çarpan; terfi ekranı satırı
+   (Erhan).
+6. Nadirlik: `rarityOf` K9 + imza değiştirici DESTANSI; `promo.perkChance` 0,5 → 0,3.
+7. Toplu terfi tavanı 3 (Danışman dahil); Fazla Mesai saat sonu paketi de 3.
+8. Kapı: `targets.metrics`'e `evoRun` (evrim/mesai, orta ≥ 0,8 kısa / ≥ 1,6 tam) ve `sv5` (≥ 1) ölçüsü; hesap
+   `balance.mjs` `evo`, `wl` alanlarından (ölçü adı yeni: playtest kaydı koluna haber ver).
+9. Göç testi: eski kayıt + 6 silah dönemi `maxW` sayacı.
