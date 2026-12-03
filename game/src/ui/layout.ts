@@ -113,7 +113,10 @@ export interface CardsLayout {
   cards: Rect[];
   title: Rect;
   sub: Rect;
+  /** telefonda "Basılı tut: ayrıntı" satırı; PC'de eylem satırı yeri (eski renk anahtarı kalktı) */
   legend: Rect;
+  /** eylem satırı(ları): PC tek satır 3 düğme, telefon 2 satır */
+  actions: Rect;
   keys: Rect | null;
   /** yığında kart bloğunun inebileceği en alt y */
   bottom: number;
@@ -388,40 +391,57 @@ export function computeLayout(i: LayoutInput): Layout {
   const cards = (n: number): CardsLayout => {
     n = Math.max(1, n);
     if (desk) {
+      // docs/ux/faz-cd-ulti-promo.md §3.1, §3.8: 264×308 (4 kartta 210), aralık 24; kompakt 200×252 (H<400: 236), 16.
+      // Yükseklik eylem satırı (44) ve tuş satırı (H ≥ 400, fare) sığacak kadar kısalır.
       const gap = compact ? 16 : 24,
-        cardW = Math.min(compact ? 200 : 232, Math.floor((stage.w - 2 * m - (n - 1) * gap) / n)),
-        cardH = compact ? 216 : 300,
-        top = compact ? 92 : 152,
+        cardW = Math.min(compact ? 200 : 264, Math.floor((stage.w - 2 * m - (n - 1) * gap) / n)),
+        top = compact ? 56 : 120,
+        keys = input === 'mouse' && H >= 400 ? R(m, H - m - 20, W - 2 * m, 20) : null,
+        actGap = compact ? 8 : 12,
+        room = (keys ? keys.y - 4 : H - edge.b) - top - actGap - 44,
+        cardH = Math.min(compact ? (H < 400 ? 236 : 252) : 308, room),
         bw = n * cardW + (n - 1) * gap,
         left = rnd(W / 2 - bw / 2);
       const list = Array.from({ length: n }, (_, k) => R(left + k * (cardW + gap), top, cardW, cardH));
+      const aw = Math.min(W - 2 * m, bw, 816);
       return {
         kind: 'row',
         cardW,
         cardH,
         gap,
         cards: list,
-        title: R(0, compact ? 24 : 52, W, compact ? 32 : 48),
-        sub: R(rnd(W / 2 - Math.min(W - 2 * m, 720) / 2), compact ? 68 : 112, Math.min(W - 2 * m, 720), 20),
-        legend: R(left, top + cardH + (compact ? 12 : 20), bw, 16),
-        keys: input === 'mouse' ? R(m, H - m - 20, W - 2 * m, 20) : null,
+        title: R(0, compact ? 12 : 22, W, compact ? 32 : 48),
+        sub: R(rnd(W / 2 - Math.min(W - 2 * m, 720) / 2), compact ? 46 : 78, Math.min(W - 2 * m, 720), 20),
+        legend: R(left, top + cardH + actGap, bw, 16),
+        actions: R(rnd(W / 2 - aw / 2), top + cardH + actGap, aw, 44),
+        keys,
         bottom: H - edge.b,
         titleSize: compact ? TYPE.px32 : TYPE.px48,
         subSize: compact ? TYPE.cap : TYPE.body,
       };
     }
+    // telefon/tablet (§3.2): cw = min(W − 32, 480), 116 yüksek (kompakt SE 96), aralık 8; eylem satırları 2 × 44 + 8,
+    // altında "Basılı tut: ayrıntı" satırı (16), alt güvenli alan + 24
     const cardW = Math.min(W - 32, 480),
       left = rnd(W / 2 - cardW / 2),
       gap = 8,
       bottom = H - safe.b - 24,
-      legendY = bottom - 16;
-    let cardH = 92;
-    const fit = (ch: number) => legendY - 12 - (n * ch + (n - 1) * gap) - 40 - 12 - 36 - 8 - 48 >= safe.t + 8;
-    if (!fit(cardH)) cardH = 84;
-    const blockBottom = legendY - 12,
-      blockTop = blockBottom - (n * cardH + (n - 1) * gap),
-      subTop = blockTop - 12 - 36,
-      titleTop = subTop - 8 - 48;
+      hintY = bottom - 16,
+      actTop = hintY - 8 - (44 * 2 + 8);
+    let cardH = compact ? 96 : 116;
+    const fit = (ch: number) => actTop - 12 - (n * ch + (n - 1) * gap) - 12 - 36 - 8 - 48 >= safe.t + 8;
+    if (!fit(cardH)) cardH = 96;
+    const blockBottom = actTop - 12,
+      blockTop = blockBottom - (n * cardH + (n - 1) * gap);
+    // başlık sığmazsa px32 ve alt başlıksız (SE: 4 kart ya da Tadil + kilit)
+    let subH = 36,
+      tSize = 48;
+    if (blockTop - 12 - subH - 8 - tSize < safe.t + 4) {
+      tSize = 32;
+      if (blockTop - 12 - subH - 8 - tSize < safe.t + 4) subH = 0;
+    }
+    const subTop = blockTop - 12 - subH,
+      titleTop = Math.max(safe.t + 4, subTop - 8 - tSize);
     const list = Array.from({ length: n }, (_, k) => R(left, blockTop + k * (cardH + gap), cardW, cardH));
     return {
       kind: 'stack',
@@ -429,12 +449,13 @@ export function computeLayout(i: LayoutInput): Layout {
       cardH,
       gap,
       cards: list,
-      title: R(0, titleTop, W, 48),
-      sub: R(left, subTop, cardW, 36),
-      legend: R(left, legendY, cardW, 16),
+      title: R(0, titleTop, W, tSize),
+      sub: R(left, subTop, cardW, subH),
+      legend: R(left, hintY, cardW, 16),
+      actions: R(left, actTop, cardW, 44 * 2 + 8),
       keys: null,
       bottom: blockBottom,
-      titleSize: TYPE.px48,
+      titleSize: tSize === 48 ? TYPE.px48 : TYPE.px32,
       subSize: TYPE.body,
     };
   };

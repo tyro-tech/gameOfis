@@ -12,7 +12,9 @@
  */
 export const ARM_TOUCH = 500,
   ARM_PC = 350,
-  SLOP = 16;
+  SLOP = 16,
+  /** Faz D §3.9: telefonda basılı tut → ayrıntı alt sayfası (seçmez) */
+  HOLD_MS = 350;
 /** ONAY mührü: iniş (ms), toplam (iniş + çöküş + mürekkep; sonra seçim) */
 export const STAMP_DROP = 130,
   STAMP_MS = 350;
@@ -23,6 +25,8 @@ interface Press {
   card: number;
   x: number;
   y: number;
+  /** basış zamanı (ms) */
+  t: number;
 }
 
 export class TapPick {
@@ -44,7 +48,7 @@ export class TapPick {
   down(id: number, card: number, x: number, y: number, now: number, touch: boolean) {
     if (!this.armed(now, touch)) return false;
     if (this.cur && this.cur.id !== id) return false; // ikinci parmak
-    this.cur = { id, card, x, y };
+    this.cur = { id, card, x, y, t: now };
     return true;
   }
   /** karttan çıktı: iptal */
@@ -64,6 +68,14 @@ export class TapPick {
     if (!c || c.id !== id) return -1;
     this.cur = null;
     return c.card >= 0 && c.card === card ? c.card : -1;
+  }
+  /**
+   * Basılı tutma (Faz D §3.9): kart `HOLD_MS` boyunca kaymadan basılıysa kart, değilse -1. Çağıran ayrıntıyı açar ve
+   * `cancel()` der: parmak kalkınca seçim olmaz.
+   */
+  held(now: number) {
+    const c = this.cur;
+    return c && c.card >= 0 && now - c.t >= HOLD_MS ? c.card : -1;
   }
   /** tüm basışı bırak (katman kapandı, seçim yapıldı) */
   cancel() {

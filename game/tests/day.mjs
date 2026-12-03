@@ -761,6 +761,16 @@ try {
       lift(p9m, [bgs[1]]);
       await uiWait(100);
       r.slop = G.choosing && !U.cards?.getData('stamped');
+      // Faz D §3.9: basılı tut (350 ms) → ayrıntı alt sayfası; parmak kalkınca seçim olmaz
+      const p12 = ptr(12);
+      bgs[0].emit('pointerdown', p12);
+      await uiWait(480);
+      r.sheet = !!U.cards?.getData('sheet')?.active;
+      lift(p12, [bgs[0]]);
+      await uiWait(100);
+      r.holdNoPick = G.choosing && !U.cards?.getData('stamped');
+      U.cards?.getData('closeSheet')?.();
+      await uiWait(250);
       // terfi kartı açıkken bildirim bandı gizli, süresi durur (playtest 2026-12-02: "TERFİ!" başlığına biniyordu)
       r.bannerHeld = !U.bannerBox?.visible && !!U.bannerTimer?.paused;
       r.bannerLeft0 = U.bannerTimer?.getRemaining() ?? 0;
@@ -831,6 +841,7 @@ try {
     ok(fb.bannerBack, 'terfi kartı kapanınca bildirim bandı kalan süresiyle döner');
     ok(fb.lock, 'terfi kartı: joystick kalkışı ve açılış kilidindeki basış seçmez');
     ok(fb.slop, 'terfi kartı: 16 px kayan dokunuş seçmez');
+    ok(fb.sheet && fb.holdNoPick, 'terfi kartı: basılı tut → ayrıntı sayfası, bırakınca seçmez (Faz D)');
     ok(fb.stamped && fb.waitsStamp, 'terfi kartı: tek dokunuşla ONAY mührü iner, seçim mühürden sonra');
     ok(
       fb.picked && fb.closed && fb.stampMs >= 300,
@@ -926,10 +937,30 @@ try {
       r.ban = bi >= 0 && G.banCard(bi) && JSON.stringify(G.options[bi]) !== before && G.f2.kapsam === 0;
       r.banned = [...G.f2.banned];
       r.skip = G.skipCard() && G.f2.skips === 1 && !G.choosing;
+      // Faz D K5: toplu terfi tek overlay, tek sayaç (tavan 3), kartlar yerinde yenilenir
+      G.pendingLv = 4;
+      G.lvlReady = 0;
+      G.openLevelUp();
+      const tp = { n: G.pickN, tag: G.pickTag, cards: [] };
+      for (let k = 0; k < 3 && G.choosing; k++) {
+        tp.cards.push(!!U.cards?.active);
+        G.choose(G.options.find((o) => o.kind !== 'dept') ?? G.options[0]);
+      }
+      tp.closed = !G.choosing;
+      tp.left = G.pendingLv; // tavanı aşan terfi kuyrukta kalır
+      r.toplu = tp;
       return r;
     });
     console.log('faz2', JSON.stringify(f2));
     ok(f2.on, 'Faz 2 açık (faz2.json approved: true)');
+    ok(
+      f2.toplu.n === 3 &&
+        f2.toplu.tag === 'TOPLU TERFİ ×3' &&
+        f2.toplu.cards.every(Boolean) &&
+        f2.toplu.closed &&
+        f2.toplu.left === 1,
+      `toplu terfi: tek overlay, sayaç 1/3…3/3, tavanı aşan kuyrukta (${JSON.stringify(f2.toplu)})`,
+    );
     ok(
       f2.mod.join() === 'mod:atas:a,mod:atas:b' && /TADİL ONAYI/.test(f2.band ?? ''),
       `Tadil: A/B kartı + bant (${f2.mod} · ${f2.band})`,

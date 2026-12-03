@@ -78,3 +78,24 @@ describe('tek dokunuşla kart seçimi (ONAY mührü)', () => {
     expect(STAMP_MS).toBeLessThanOrEqual(400);
   });
 });
+
+describe('basılı tut: ayrıntı (Faz D §3.9)', () => {
+  it('HOLD_MS kaymadan basılı → kart; iptal edilince bırakmak seçmez', async () => {
+    const { HOLD_MS } = await import('./tap-pick');
+    const p = new TapPick(0),
+      t0 = ARM_TOUCH + 10;
+    expect(p.down(1, 2, 100, 100, t0, true)).toBe(true);
+    expect(p.held(t0 + HOLD_MS - 1)).toBe(-1);
+    expect(p.held(t0 + HOLD_MS)).toBe(2);
+    p.cancel(); // ayrıntı açıldı
+    expect(p.up(1, 2)).toBe(-1);
+  });
+  it('kayan parmak basılı tutma sayılmaz', async () => {
+    const { HOLD_MS } = await import('./tap-pick');
+    const p = new TapPick(0),
+      t0 = ARM_TOUCH + 10;
+    p.down(1, 0, 100, 100, t0, true);
+    p.move(1, 100 + SLOP + 1, 100);
+    expect(p.held(t0 + HOLD_MS + 50)).toBe(-1);
+  });
+});
