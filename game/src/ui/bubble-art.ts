@@ -104,6 +104,18 @@ export function fitArt(tone: BubbleTone, textW: number, u: number, avail: number
   return v;
 }
 
+/**
+ * Balonun sol kenarı (cihaz px, `u` ızgarasında) güvenli alan [left, right] içinde: kutu `w` sığıyorsa her durumda
+ * `left ≤ x` ve `x + w ≤ right` (FB7 CEO kontrolü: Büyük yazıda balon kenardan kesilmesin). Sığmıyorsa sola dayanır
+ * (`fitArt` önce küçültür).
+ */
+export function clampBox(x: number, w: number, left: number, right: number, u: number) {
+  const lo = Math.ceil(left / u) * u,
+    hi = Math.floor((right - w) / u) * u,
+    v = Number.isFinite(x) ? Math.round(x / u) * u : lo;
+  return hi < lo ? lo : Math.min(hi, Math.max(lo, v));
+}
+
 /** Kuyruk boyu (kutunun altından, cihaz px) */
 export const tailH = (u: number) => 2 * u;
 
