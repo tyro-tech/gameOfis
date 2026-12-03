@@ -45,6 +45,7 @@ import F3_CONTRACT_ from './contract.json';
 import F3_DAILY_ from './daily.json';
 import F3_DARK_ from './dark.json';
 import OVERTIME_ from './overtime.json';
+import BOSS_LEAD_ from './boss-lead.json';
 import SOCIAL_ from './social.json';
 
 export type PersonaId =
@@ -1134,3 +1135,24 @@ export interface OvertimeData {
   lines: Record<string, string[]>;
 }
 export const OVERTIME = OVERTIME_ as unknown as OvertimeData;
+
+/** BL1 Boss lider (boss-lead.json; systems/boss-lead.ts). `enabled: false` iken oyun bugünkü gibi. */
+export interface BossLeadData {
+  enabled: boolean;
+  n: number;
+  nMin: number;
+  nMax: number;
+  timer: number;
+  timerMin: number;
+  timerMax: number;
+  spawnMul: number;
+  enrage: { dmg: number; spd: number };
+  release: number;
+  flee: { spd: number; maxT: number };
+  formation: { rows: number[]; gap: number; back: number; lead: number; catchUp: number };
+  talk: { order: ('join' | 'flee')[]; gap: [number, number]; hist: number };
+  ot: { timer: boolean };
+  /** ekip onaylı satırlar: `bossLead.join.<boss>`, `bossLead.flee`, `bossLead.flee.<boss>` */
+  lines: Record<string, string[]>;
+}
+export const BOSS_LEAD = BOSS_LEAD_ as unknown as BossLeadData;

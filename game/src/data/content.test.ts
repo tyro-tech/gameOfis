@@ -21,6 +21,7 @@ import nextfxData from './nextfx.json';
 import personaData from './persona.json';
 import rosterData from './roster.json';
 import dayruleData from './dayrule.json';
+import bossLead from './boss-lead.json';
 
 /**
  * İçerik kuralları (docs/ux/playtests/2026-11-30-revision-v1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
@@ -48,6 +49,7 @@ const bubbles = [
   ...walk(reply, ['reply']),
   ...walk(say, ['say']),
   ...walk(dialog, ['dialog']),
+  ...walk(bossLead.lines, ['boss-lead']), // BL1 maiyet / kaçış balonları
 ];
 const META = new Set([
   'sc',
