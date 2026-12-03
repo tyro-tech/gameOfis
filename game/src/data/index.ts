@@ -114,6 +114,12 @@ export type Branch = 'a' | 'b';
  * Excel: `jAdd`, `decay` sıçrama başına (A) · `j`, `stun` sn, `dmgMul`, `cdMul` (B).
  * Faz 3 R18. Kartvizit: `aim` (kartlar en yakınlara, rastgele yön yok), `pierceAdd` (A) · `nMul`, `dmgMul`, `cdMul` (B).
  * Legacy: `lifeMul` (iz ömrü ×), `rMul`, `dmgMul` (A) · `burst` sn (iz yerine ayak dibinde patlama), `rMul`, `dmgMul` (B).
+ * Kaşe: `n` (damga sayısı sabit), `rMul`, `stunAdd` sn (boss hariç), `dmgMul`, `cdMul` (A) · `mark` (damgalı düşmanın
+ * aldığı ek hasar oranı, bütün silahlardan), `markT` sn (B).
+ * Çay: `pulse` sn'de bir dışa dalga (yarıçap × `pulseR`, hasar = temel hasar × `pulseMul`), `dmgMul` alan tikine (A) ·
+ * `rMul`, `dmgMul`, `slow` (alandaki oranlı yavaşlatma) (B). Semaver dalı taşır.
+ * Yaka Kartı: `ring` (hat yerine 360° savuruş, yarıçap = menzil × `rMul`), `dmgMul`, `cdMul` (A) · `rMul` (hat boyu),
+ * `stunFirst` sn (her yönde hattaki en yakın, boss hariç), `cdMul` (B).
  */
 export interface ModFx {
   n?: number;
@@ -140,6 +146,14 @@ export interface ModFx {
   lifeMul?: number;
   rMul?: number;
   burst?: number;
+  stunAdd?: number;
+  mark?: number;
+  markT?: number;
+  pulse?: number;
+  pulseMul?: number;
+  pulseR?: number;
+  ring?: boolean;
+  stunFirst?: number;
 }
 export interface Passive {
   name: string;

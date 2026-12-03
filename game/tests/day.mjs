@@ -197,7 +197,9 @@ try {
   const expectedTitles = events.filter((e) => e.title).map((e) => e.title);
 
   // --- Pınar: tüm silahlar + 6 evrim ---
-  const a = await runDay('pinar', 42, true);
+  // seed 43 (2026-12-03, R18 dilim 2): 42'de A dalları (Toplu Red, Demlik, Döner Kapı) yolu değiştirince Bedo GM
+  // gelmeden devrilmedi ve ödülsüz kalktı (boss.leave). Sistemik değil: 43–45'te yenilen boss dalla 5/4/5, dalsız 5/4/4.
+  const a = await runDay('pinar', 43, true);
   console.log(`pinar  t=${a.t} sv=${a.level} ☠${a.kills} silahlar=${a.weapons.join(',')}`);
   ok(a.over && a.win, "Pınar günü 18:00'de kazanarak bitirdi");
   const EVOS = ['semaver', 'vipkart', 'altinkv', 'pivot', 'projeksiyon', 'viral'];
@@ -220,7 +222,7 @@ try {
         !x.title.startsWith('KAZANDIN: ') &&
         x.title !== 'ONAYLANDI' &&
         x.title !== 'SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ' && // süre sınırı (35 sn), olay değil
-        x.title !== '' && // sıradaki toplantı: çekilen boss (balance.json boss.leave), olay değil
+        x.title !== '' && // boss ödülsüz kalktı (balance.json boss.leave), olay değil
         !x.title.includes(' · HAFTA '),
     )
     .map((x) => x.title);

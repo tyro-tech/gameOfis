@@ -3,14 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
 
 import { EVOS, F3_TADIL, FAZ2, PERKS, WD } from '../data';
+import { TAGS } from './tags';
 import type { GameScene } from '../scenes/GameScene';
 import { F3_ITEMS, f3Gates, f3Loadout } from './faz3-items';
 import { pendingMod, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
-import { WEAPONS, modFx, weaponFn } from './weapons';
+import { readFileSync } from 'node:fs';
+import { gateDmg } from './boss-gate';
+import { WEAPONS, inkMul, modFx, weaponFn } from './weapons';
 
 /**
- * Faz 3 R18 Tadil dilim 1 (docs/design/faz3-systems.md §5): Kartvizit ve Legacy dalları. Sahte GameScene (Phaser
+ * Faz 3 R18 Tadil dilim 1 (Kartvizit, Legacy) ve dilim 2 (Kaşe, Çay, Yaka Kartı) dalları (docs/design/faz3-systems.md §5). Sahte GameScene (Phaser
  * yok): `nearest`/`bossNear` GameScene.ts'tekiyle aynı sözleşme (ölü, müttefik, gizli hedef olmaz; boss önce);
  * `query` bilerek ölüleri de verir ki silahın kendi ölü hedef koruması sınansın.
  */
@@ -24,6 +27,12 @@ interface E {
   hidden?: boolean;
   boss?: boolean;
   seg?: boolean;
+  stun?: number;
+  slow?: number;
+  dsl?: number;
+  dslT?: number;
+  ink?: number;
+  inkT?: number;
 }
 const mk = (x: number, y: number, o: Partial<E> = {}): E => ({ x, y, r: 6, hp: 100, ...o });
 
@@ -31,6 +40,8 @@ function scene(en: E[] = [], mod: Record<string, 'a' | 'b'> = {}) {
   const d2 = (e: E, x: number, y: number) => (e.x - x) ** 2 + (e.y - y) ** 2;
   const s = {
     p: { x: 0, y: 0, areaMul: 1, cdMul: 1, face: 1 },
+    rt: 10,
+    onScreen: () => true,
     wt: {} as Record<string, number>,
     f2: { mod },
     rng: new Rng(7),
@@ -68,7 +79,7 @@ function scene(en: E[] = [], mod: Record<string, 'a' | 'b'> = {}) {
   return s;
 }
 type S = ReturnType<typeof scene>;
-const fire = (s: S, id: string, lv = 0) => weaponFn(id)!(s as unknown as GameScene, id, lv, 1 / 60);
+const fire = (s: S, id: string, lv = 0, dt = 1 / 60) => weaponFn(id)!(s as unknown as GameScene, id, lv, dt);
 const num = (v: unknown, i: number) => (v as number[])[i];
 const ang = (sh: Record<string, unknown>) => Math.atan2(sh.vy as number, sh.vx as number);
 
@@ -268,9 +279,259 @@ describe('Legacy Tadil', () => {
 describe('dal yokken diğer silahlar etkilenmez', () => {
   it('Kartvizit/Legacy dalı seçili olsa da pilot silahlar ve diğerleri kendi fx’ini okur', () => {
     const s = scene([], { kartvizit: 'a', legacy: 'b' });
-    for (const id of ['latte', 'atas', 'faks', 'excel', 'kart', 'kase'])
+    for (const id of ['latte', 'atas', 'faks', 'excel', 'kart', 'kase', 'cay', 'postit'])
       expect(modFx(s as unknown as GameScene, id), id).toBeUndefined();
     expect(Object.keys(WEAPONS)).toEqual(expect.arrayContaining(['kartvizit', 'legacy']));
+  });
+});
+
+describe('R18 Tadil dilim 2 verisi', () => {
+  it('Kaşe, Çay, Yaka Kartı dalları (tasarım §5, bot ölçümüyle ayarlı); Semaver çayın evrimi (base) ve dalı taşır', () => {
+    expect(WD.kase.mods?.a.fx).toEqual({ n: 1, rMul: 2.2, stunAdd: 0.5, dmgMul: 1.6, cdMul: 1 });
+    expect(WD.kase.mods?.b.fx).toEqual({ mark: 0.3, markT: 3 });
+    expect(WD.cay.mods?.a.fx).toEqual({ pulse: 3, pulseMul: 2.2, pulseR: 1.7, dmgMul: 0.5 });
+    expect(WD.cay.mods?.b.fx).toEqual({ rMul: 1, dmgMul: 2.2, slow: 0.4 });
+    expect(WD.kart.mods?.a.fx).toEqual({ ring: true, rMul: 1.05, dmgMul: 0.8, cdMul: 1.1 });
+    expect(WD.kart.mods?.b.fx).toEqual({ rMul: 1.6, stunFirst: 1, cdMul: 1.15 });
+    expect(WD.semaver.base).toBe('cay');
+    expect(weaponFn('semaver')).toBe(WEAPONS.cay);
+    for (const ev of ['semaver', 'vipkart']) expect(WD[ev].mods, ev).toBeUndefined();
+    const s = scene([], { cay: 'a', kart: 'b' }) as unknown as GameScene;
+    expect(modFx(s, 'semaver')).toBe(WD.cay.mods!.a.fx);
+    expect(modFx(s, 'vipkart')).toBe(WD.kart.mods!.b.fx);
+  });
+  it('dilim 2 izin listesinde; dal adları perk ve departman bonusu adlarıyla çakışmaz', () => {
+    expect(F3_TADIL.weapons).toEqual(expect.arrayContaining(['kase', 'cay', 'kart']));
+    const taken = new Set([
+      ...Object.values(PERKS)
+        .filter((v) => typeof v === 'object')
+        .flatMap((byId) => Object.values(byId).map((k) => k.name)),
+      ...Object.values(TAGS).map((t) => t.bonus?.name),
+    ]);
+    // onaylı dal adları (CEO ikinci göz, 2026-12-03)
+    expect(['kase', 'cay', 'kart'].flatMap((id) => [WD[id].mods!.a.name, WD[id].mods!.b.name])).toEqual([
+      'Toplu Red',
+      'Mürekkep İzi',
+      'Demlik',
+      'Koyu Dem',
+      'Döner Kapı',
+      'Turnike',
+    ]);
+    expect(taken.has('Islak İmza')).toBe(true); // İdari departman bonusu: Kaşe B'nin tasarım adı buna çarpıyordu
+    const all = Object.values(WD).flatMap((w) => (w.mods ? [w.mods.a.name, w.mods.b.name] : []));
+    expect(new Set(all).size).toBe(all.length);
+    for (const id of ['kase', 'cay', 'kart'])
+      for (const br of ['a', 'b'] as const) expect(taken.has(WD[id].mods![br].name!), id + br).toBe(false);
+    for (const id of ['kase', 'cay', 'kart']) {
+      const on = {
+        w: { [id]: FAZ2.mod.lv },
+        pas: {},
+        mod: {},
+        modOff: {},
+        ...f3Loadout(f3Gates('?f3=tadil')),
+      };
+      expect(pendingMod(on), id).toBe(id);
+      if (!F3_TADIL.approved) expect(pendingMod({ ...on, ...f3Loadout(f3Gates('')) }), id).toBeNull();
+    }
+  });
+});
+
+describe('Kaşe Tadil', () => {
+  const W = WD.kase,
+    A = W.mods!.a.fx,
+    B = W.mods!.b.fx;
+  it('dalsız: bugünkü gibi (n damga, hasar ve sersemletme veriden, işaret yok)', () => {
+    const e = mk(0, 0),
+      s = scene([e]);
+    fire(s, 'kase', 4);
+    expect(s.fx).toHaveLength(num(W.n, 4));
+    expect(s.hits.every((h) => h.dmg === num(W.dmg, 4) && h.w === 'kase')).toBe(true);
+    expect(e.stun).toBe(num(W.stun, 4));
+    expect(e.ink).toBeUndefined();
+    expect(s.wt.kase).toBeCloseTo(num(W.cd, 4));
+  });
+  it('A Toplu Red: tek damga, alan × rMul, hasar × dmgMul, sersemletme + stunAdd (boss’a ek yok), bekleme × cdMul', () => {
+    const e = mk(0, 0),
+      boss = mk(2, 0, { boss: true }),
+      s = scene([e, boss], { kase: 'a' });
+    fire(s, 'kase', 4); // sv5: normalde 3 damga
+    expect(s.fx).toEqual([
+      expect.objectContaining({ k: 'stamp', R: expect.closeTo(num(W.r, 4) * A.rMul!, 6) }),
+    ]);
+    expect(s.hits[0].dmg).toBeCloseTo(num(W.dmg, 4) * A.dmgMul!);
+    expect(e.stun).toBeCloseTo(num(W.stun, 4) + A.stunAdd!);
+    expect(boss.stun).toBeCloseTo(num(W.stun, 4));
+    expect(s.wt.kase).toBeCloseTo(num(W.cd, 4) * A.cdMul!);
+  });
+  it('B: damgalanan markT sn işaretli; ölü işaretlenmez; inkMul süre içinde 1 + mark, sonra 1', () => {
+    const e = mk(0, 0),
+      dead = mk(1, 0, { dead: true }),
+      s = scene([e, dead], { kase: 'b' });
+    fire(s, 'kase', 0);
+    expect(e.ink).toBe(B.mark);
+    expect(e.inkT).toBeCloseTo(s.rt + B.markT!);
+    expect(dead.ink).toBeUndefined();
+    expect(inkMul(e, s.rt + B.markT! - 0.01)).toBeCloseTo(1 + B.mark!);
+    expect(inkMul(e, s.rt + B.markT!)).toBe(1);
+    expect(inkMul({}, 0)).toBe(1);
+    expect(inkMul({ ink: 0.3 }, 0)).toBe(1); // bitişsiz bozuk kayıt: çarpan yok
+    // hasar ve bekleme dalsızla aynı (B yalnız işaret)
+    expect(s.hits[0].dmg).toBe(num(W.dmg, 0));
+    expect(s.wt.kase).toBeCloseTo(num(W.cd, 0));
+  });
+  it('B: işaret çarpanı boss kalkanından önce (GameScene.hit sırası); kalkan işaretli hasarı da kırpar', () => {
+    const src = readFileSync(new URL('../scenes/GameScene.ts', import.meta.url), 'utf8'),
+      body = src.slice(src.indexOf('  hit(e: Enemy'), src.indexOf('  floatText('));
+    expect(body.indexOf('inkMul(e, this.rt)')).toBeGreaterThan(0);
+    expect(body.indexOf('inkMul(e, this.rt)')).toBeLessThan(body.indexOf('gateDmg('));
+    // eşiğe 50 kala taze boss: işaretli 130 hasarın eşik altı kısmı kırpılır (50 + 80 × k); ters sıra
+    // (önce kalkan, sonra ×1,3) kırpılmış hasarı da büyütüp kalkanı delerdi
+    const k = (gateDmg(500, 1000, 10, 1) / 10) as number,
+      inked = gateDmg(550, 1000, 100 * inkMul({ ink: 0.3, inkT: 5 }, 1), 1);
+    expect(inked).toBeCloseTo(50 + 80 * k);
+    expect(inked).toBeLessThan(gateDmg(550, 1000, 100, 1) * 1.3);
+  });
+  it('ekranda kimse yokken damga yok, çökmez, kısa bekler', () => {
+    for (const br of [undefined, 'a', 'b'] as const) {
+      const s = scene([mk(0, 0, { dead: true })], br ? { kase: br } : {});
+      expect(() => fire(s, 'kase', 2)).not.toThrow();
+      expect(s.hits).toHaveLength(0);
+      expect(s.wt.kase).toBeCloseTo(0.3);
+    }
+  });
+});
+
+describe('Çay Tadil', () => {
+  const W = WD.cay,
+    A = W.mods!.a.fx,
+    B = W.mods!.b.fx;
+  it('dalsız: alan tiki (r, hasar veriden), 0,5 sn bekler, oranlı yavaşlatma yok', () => {
+    const e = mk(10, 0),
+      far = mk(num(W.r, 2) + 30, 0),
+      s = scene([e, far]);
+    fire(s, 'cay', 2);
+    expect(s.hits).toEqual([{ e, dmg: num(W.dmg, 2), w: 'cay' }]);
+    expect(e.dslT).toBeUndefined();
+    expect(s.wt.cay).toBeCloseTo(0.5);
+  });
+  it('A Demlik: tik × dmgMul; pulse sn’de bir dışa dalga (r × pulseR, temel hasar × pulseMul), arada dalga yok', () => {
+    const near = mk(10, 0),
+      mid = mk(num(W.r, 2) * 1.5, 0),
+      s = scene([near, mid], { cay: 'a' });
+    const dt = 0.25, // ikinin kuvveti: kayan nokta birikmesin
+      waves = () => s.hits.filter((h) => h.dmg === num(W.dmg, 2) * A.pulseMul!),
+      tick = () => {
+        s.rt += dt;
+        s.wt.cay = (s.wt.cay ?? 0) - dt;
+        fire(s, 'cay', 2, dt);
+      };
+    fire(s, 'cay', 2); // ilk çağrı: dalga bir `pulse` sonra
+    for (let k = 1; k < A.pulse! / dt; k++) tick();
+    expect(waves()).toHaveLength(0);
+    expect(s.hits.every((h) => h.e === near && h.dmg === num(W.dmg, 2) * A.dmgMul!)).toBe(true);
+    s.wt.cay = 1; // tik beklerken de dalga gelir
+    s.rt += dt;
+    fire(s, 'cay', 2, dt);
+    expect(waves().map((h) => h.e)).toEqual([near, mid]);
+    expect(s.fx).toEqual([
+      expect.objectContaining({ k: 'ring', R: expect.closeTo(num(W.r, 2) * A.pulseR!, 6) }),
+    ]);
+    tick();
+    expect(waves()).toHaveLength(2);
+    // yeni run (rt sıfırlandı): eski run'ın dalga anı taşınmaz, dalga yine bir `pulse` sonra
+    s.rt = 0;
+    fire(s, 'cay', 2);
+    for (let k = 1; k < A.pulse! / dt; k++) tick();
+    expect(waves()).toHaveLength(2);
+    tick();
+    expect(waves()).toHaveLength(4);
+  });
+  it('B Koyu Dem: alan × rMul, hasar × dmgMul, içindekini oranlı yavaşlatır; Semaver dalı taşır', () => {
+    const R = num(W.r, 3) * B.rMul!,
+      inR = mk(R - 8, 0),
+      out = mk(R + 12, 0),
+      s = scene([inR, out], { cay: 'b' });
+    fire(s, 'cay', 3);
+    expect(s.hits).toEqual([{ e: inR, dmg: expect.closeTo(num(W.dmg, 3) * B.dmgMul!, 6), w: 'cay' }]);
+    expect(inR.dsl).toBe(B.slow);
+    expect(inR.dslT).toBeGreaterThan(0.5);
+    expect(out.dslT).toBeUndefined();
+    const e = mk(10, 0),
+      g = scene([e], { cay: 'b' });
+    fire(g, 'semaver', 0);
+    expect(g.hits[0]).toMatchObject({
+      e,
+      dmg: expect.closeTo(num(WD.semaver.dmg, 0) * B.dmgMul!, 6),
+      w: 'semaver',
+    });
+    expect(e.slow).toBe(0.6); // Semaver'in kendi yavaşlatması da sürer
+    expect(e.dsl).toBe(B.slow);
+  });
+  it('kimse yokken çökmez (dalga dahil)', () => {
+    for (const br of [undefined, 'a', 'b'] as const) {
+      const s = scene([], br ? { cay: br } : {});
+      for (let k = 0; k < 80; k++) expect(() => fire(s, 'cay', 0, 0.05)).not.toThrow();
+      expect(s.hits).toHaveLength(0);
+    }
+  });
+});
+
+describe('Yaka Kartı Tadil', () => {
+  const W = WD.kart,
+    A = W.mods!.a.fx,
+    B = W.mods!.b.fx;
+  it('dalsız: yalnız önündeki hat (sv1), sersemletme yok', () => {
+    const front = mk(20, 0),
+      back = mk(-20, 0),
+      s = scene([front, back]);
+    fire(s, 'kart', 0);
+    expect(s.hits).toEqual([{ e: front, dmg: num(W.dmg, 0), w: 'kart' }]);
+    expect(front.stun).toBeUndefined();
+    expect(s.wt.kart).toBeCloseTo(num(W.cd, 0));
+  });
+  it('A Döner Kapı: her yöne (arka, üst) r × rMul içinde vurur, hasar × dmgMul, bekleme × cdMul; ölüye vurmaz', () => {
+    const R = num(W.r, 0) * A.rMul!,
+      front = mk(20, 0),
+      back = mk(-20, 0),
+      up = mk(0, -25),
+      far = mk(R + 30, 0),
+      dead = mk(5, 0, { dead: true }),
+      s = scene([front, back, up, far, dead], { kart: 'a' });
+    fire(s, 'kart', 0);
+    expect(s.hits.map((h) => h.e)).toEqual([front, back, up]);
+    expect(s.hits[0].dmg).toBeCloseTo(num(W.dmg, 0) * A.dmgMul!);
+    expect(s.wt.kart).toBeCloseTo(num(W.cd, 0) * A.cdMul!);
+    expect(s.fx.filter((f) => f.k === 'lash')).toHaveLength(2);
+  });
+  it('B Turnike: hat × rMul uzar; her yönde hattaki ilk (boss değil) stunFirst sn sersemler, diğerleri sersemlemez', () => {
+    const L = num(W.r, 2) * B.rMul!,
+      boss = mk(5, 0, { boss: true }),
+      first = mk(15, 0),
+      second = mk(30, 0),
+      far = mk(L - 5, 0),
+      behind = mk(-25, 0), // sv3: arkaya da savurur
+      s = scene([far, second, boss, first, behind], { kart: 'b' });
+    fire(s, 'kart', 2);
+    expect(new Set(s.hits.map((h) => h.e))).toEqual(new Set([far, second, boss, first, behind]));
+    expect(first.stun).toBe(B.stunFirst);
+    expect(behind.stun).toBe(B.stunFirst);
+    for (const e of [boss, second, far]) expect(e.stun).toBeUndefined();
+    expect(s.wt.kart).toBeCloseTo(num(W.cd, 2) * B.cdMul!);
+  });
+  it('B: Yönetici Kartı dalı taşır (evrimin kendi sersemletmesi kalır, ilki en az stunFirst)', () => {
+    const a = mk(10, 0),
+      b = mk(40, 0),
+      s = scene([a, b], { kart: 'b' });
+    fire(s, 'vipkart', 0);
+    expect(a.stun).toBe(Math.max(B.stunFirst!, WD.vipkart.stun as number));
+    expect(b.stun).toBe(WD.vipkart.stun);
+  });
+  it('kimse yokken çökmez', () => {
+    for (const br of [undefined, 'a', 'b'] as const) {
+      const s = scene([], br ? { kart: br } : {});
+      expect(() => fire(s, 'kart', 2)).not.toThrow();
+      expect(s.hits).toHaveLength(0);
+    }
   });
 });
 

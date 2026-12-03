@@ -28,7 +28,7 @@ import {
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
-import { weaponFn } from '../systems/weapons';
+import { inkMul, modFx, weaponFn } from '../systems/weapons';
 import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
@@ -357,6 +357,9 @@ export interface Enemy {
   // ---- ulti alanları (systems/ulti-fx.ts, B dalgası) ----
   /** Hüseyin: işaret bitişi (rt); işaretliyken aldığı hasar artar */
   mark?: number;
+  /** Faz 3 R18 Kaşe Tadil B (damga işareti): ek hasar oranı ve bitişi (rt); `systems/weapons.ts` `inkMul` */
+  ink?: number;
+  inkT?: number;
   /** Nuri: tarafa geçti (silahlar vurmaz, kahramana dokunmaz) ve yürüdüğü hedef */
   ally?: boolean;
   allyTo?: Enemy | null;
@@ -1628,6 +1631,7 @@ export class GameScene extends Phaser.Scene {
     // Hüseyin'in işareti: +%25; boss'ta ek pay ulti başına %8 tavanına sayılır (UltiBar.bossShare)
     const mb = markBonus(e.mark, this.rt, num(ultiDef('huseyin'), 'mark', 0.25));
     if (mb > 0) d += e.boss && !e.seg ? (this.ultiBar?.bossShare(e, e.maxhp, d * mb) ?? 0) : d * mb;
+    d *= inkMul(e, this.rt); // Kaşe Tadil B (R18): damga işareti çarpanı kalkandan önce
     // boss giriş kalkanı (F5b): ilk 6 sn canın yarısının altına inen hasar ×0,1; kırpılan sayı gri
     const raw = d;
     d = gateDmg(e.hp, e.maxhp, d, gateAge(e, this.rt));
@@ -2507,7 +2511,7 @@ export class GameScene extends Phaser.Scene {
     const aura = this.w.semaver ? 'semaver' : this.w.cay ? 'cay' : null;
     if (aura) {
       const r = WD[aura].r as number[],
-        R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul;
+        R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul * (modFx(this, aura)?.rMul ?? 1);
       g.fillStyle(0xc0392b, aura === 'semaver' ? 0.16 : 0.1);
       g.fillEllipse(p.x, p.y - 8, R * 2, R * 1.6);
       // halka kenarında dönen çay buharı (prototipteki gibi): alan silahı açıkça görünsün
@@ -2538,6 +2542,8 @@ export class GameScene extends Phaser.Scene {
     // düşman işaretleri: sersemleme yıldızı, torpil parıltısı, donmuş oyuncu
     for (const e of this.en) {
       if (e.dead) continue;
+      if (inkMul(e, this.rt) > 1)
+        g.fillStyle(0xd63a52, 1).fillRect(Math.round(e.x + 4), Math.round(e.y - 24), 2, 2); // damga işareti (Kaşe Tadil B)
       if (e.stun > 0)
         g.fillStyle(0xffd84d, 1).fillRect(
           Math.round(e.x - 3 + Math.sin(this.rt * 10) * 3),
