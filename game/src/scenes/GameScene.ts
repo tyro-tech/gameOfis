@@ -194,6 +194,14 @@ import {
   type UltiState,
 } from '../systems/ulti-fx';
 import { admitBubble } from '../ui/bubble-art';
+import {
+  leadHolds,
+  leadSpawnMul,
+  leadStep,
+  leadSteer,
+  makeLead,
+  type BossLead,
+} from '../systems/boss-lead-fx';
 import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
@@ -430,6 +438,11 @@ export interface Enemy {
   bmUsed?: boolean;
   /** "Herkes Davetli" kopyası: boss değil, yalnız temasla vurur */
   decoy?: boolean;
+  /** BL1 Boss lider (systems/boss-lead-fx.ts): boss lider oldu mu; düşman maiyette ('f', yuva `slot`) ya da kaçıyor ('x') */
+  led?: boolean;
+  lead?: 'f' | 'x';
+  slot?: number;
+  fleeT?: number;
 }
 export interface Player {
   x: number;
@@ -653,6 +666,8 @@ export class GameScene extends Phaser.Scene {
   pickGrace = 0;
   /** Son Dakika Müdürü ayaktayken saat durur */
   hold = false;
+  /** BL1 Boss lider durumu (systems/boss-lead-fx.ts); bayrak kapalıyken null */
+  lead: BossLead | null = null;
   gems: {
     x: number;
     y: number;
@@ -862,6 +877,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.rng = new Rng(this.daily ? this.daily.seed : (d.seed ?? seedFromUrl()));
     this.cardRng = streamRng(this.rng.seed, 'card');
+    // BL1 Boss lider: bayrak kapalıyken null (hiçbir kanca çalışmaz)
+    this.lead = this.tutorial
+      ? null
+      : makeLead(typeof location !== 'undefined' ? location.search : '', this.rng.seed);
   }
 
   create() {
@@ -2073,7 +2092,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pickGrace > 0) this.pickGrace -= raw;
     this.rt += dt;
-    this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead) || this.overtime > 0;
+    this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead) || this.overtime > 0 || leadHolds(this); // BL1
     if (this.leaveT > 0 && (this.leaveT -= wdt) <= 0) return this.endOvertime();
     if (this.overtime > 0) {
       const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
@@ -2107,7 +2126,7 @@ export class GameScene extends Phaser.Scene {
         this.bosses.some((b) => !b.dead && !b.seg),
       );
     // spawn
-    this.spawnT -= wdt;
+    this.spawnT -= this.lead ? wdt * leadSpawnMul(this) : wdt; // BL1: lider varken dalga durur (spawnMul)
     if (this.spawnT <= 0 && !this.ot) {
       const n = waveSize(this.t, this.quick);
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
@@ -2226,6 +2245,7 @@ export class GameScene extends Phaser.Scene {
       otStep(this, wdt, hp0); // Fazla Mesai: iş yükü, takviye, saatin boss'u, nefes
       if (this.over) return;
     }
+    if (this.lead) leadStep(this, raw); // BL1 Boss lider: maiyet, kaçış, süre/öfke, balon akışı
     // ulti: süre/etki (gerçek dt, ağır çekimde donar), çubuğun taban dolumu (oyun sn; saat durunca da dolar)
     if (this.ultiBar) {
       ultiStep(this, raw, raw * this.scale_, frozen);
@@ -2385,12 +2405,18 @@ export class GameScene extends Phaser.Scene {
             ty = q.y;
           }
         }
+        // BL1 Boss lider: maiyet yuvasına, kaçan oyuncudan uzağa (bayrak kapalıyken e.lead hiç yok)
+        const ls = e.lead ? leadSteer(this, e) : null;
+        if (ls) {
+          tx = ls.x;
+          ty = ls.y;
+        }
         let dx = tx - e.x,
           dy = ty - e.y;
         const d = Math.hypot(dx, dy) || 1;
         dx /= d;
         dy /= d;
-        const sp = e.spd * bugSpeed(e, e.slow > 0) * slowMul(e);
+        const sp = e.spd * bugSpeed(e, e.slow > 0) * slowMul(e) * (ls ? ls.k : 1);
         let [vx, vy] = bugSteer(e, dx, dy, [dx * sp, dy * sp]);
         if (e.boss) {
           const m = bossAI(this, e, dt);
@@ -2409,7 +2435,7 @@ export class GameScene extends Phaser.Scene {
         e.kbx -= e.kbx * dec;
         e.kby -= e.kby * dec;
         if (Math.abs(dx) > 0.15) e.face = dx < 0 ? -1 : 1;
-        if (!e.boss && !e.chain && !D.collect && Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5) {
+        if (!e.boss && !e.chain && !D.collect && !e.lead && Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5) {
           const a = Math.atan2(p.dy, p.dx) + (this.rng.next() - 0.5) * 2;
           e.x = p.x + Math.cos(a) * R;
           e.y = p.y + Math.sin(a) * R;
@@ -2426,7 +2452,7 @@ export class GameScene extends Phaser.Scene {
           this.enemySay(e, 'Biz bu işi böyle yapıyoruz.');
         }
       }
-      if (e.ally) continue; // Nuri'nin tarafında: dokunmaz, yapışmaz, dondurmaz
+      if (e.ally || e.lead === 'x') continue; // Nuri'nin tarafında / BL1 kaçan: dokunmaz, yapışmaz, dondurmaz
       if (cd < e.r + 6 && D.bug) bugTouch(this, e);
       // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
       const muted =

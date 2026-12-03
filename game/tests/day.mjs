@@ -2294,6 +2294,101 @@ try {
     );
   }
 
+  // --- BL1 Boss lider (bayrak arkasında): kapalıyken bugünkü gibi; ?bosslead=1 ile saat durur, maiyet + kaçış,
+  // süre dolunca öfke, öfkeden sonra saat akar; boss devrilince saat akar ---
+  for (const on of [false, true]) {
+    await pg.goto(`http://localhost:${PORT}/?test${on ? '&bosslead=1' : ''}`);
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    await pg.evaluate(() => localStorage.clear());
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
+    await pg.evaluate(() =>
+      window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 41, manual: true }),
+    );
+    await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+    const r = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        p = G.p,
+        dt = 1 / 20,
+        r = { lead: G.lead !== null };
+      const go = (n) => {
+        for (let i = 0; i < n && !G.over; i++) {
+          if (G.choosing) G.choose(G.options[0]);
+          if (G.revealing) G.holdForReveal(false);
+          p.hp = p.maxHp;
+          G.step(dt);
+        }
+      };
+      // 30 zombi: boss halkasında doğsun diye kahramandan uzak değil, ekranda
+      for (let i = 0; i < 30; i++)
+        G.spawn('zombie', p.x + Math.cos(i) * (40 + i * 3), p.y + Math.sin(i) * (40 + i * 3));
+      G.t = 299.9;
+      for (let i = 0; i < 40 && !G.bosses.some((b) => !b.dead && !b.seg); i++) go(1);
+      go(2);
+      const boss = G.bosses.find((b) => !b.dead && !b.seg);
+      r.boss = boss?.type ?? null;
+      r.joined = G.en.filter((e) => !e.dead && e.lead === 'f').length;
+      r.fled = G.lead?.n.fled ?? 0;
+      r.hold = G.hold;
+      const t0 = G.t;
+      go(20);
+      r.dt = +(G.t - t0).toFixed(3);
+      // boss devrilince saat akar (lider biter)
+      G.kill(boss);
+      go(4);
+      const t2 = G.t;
+      go(20);
+      r.after = +(G.t - t2).toFixed(3);
+      r.ended = !G.lead?.run;
+      // 15:00 Performans Müdürü: süre dolunca öfke, öfkeden `release` sn sonra saat akar (boss öfkeli kalır)
+      if (G.lead) {
+        G.t = 599.9;
+        for (let i = 0; i < 40 && !G.lead.run; i++) go(1);
+        const R = G.lead.run,
+          b2 = R?.boss;
+        r.b2 = b2?.type ?? null;
+        r.timed = !!R?.clock.timed;
+        if (R) {
+          R.clock.left = 0.04;
+          go(2);
+          r.rage = G.lead.n.rage === 1 && b2.rageOn === true && G.hold;
+          R.clock.rageT = R.clock.release - 0.04;
+          go(2);
+          const t1 = G.t;
+          go(20);
+          r.free = G.lead.n.free === 1 && !G.hold && G.t > t1 && G.lead.run === null && !b2.dead;
+          r.noLead = G.en.every((e) => e.dead || e.lead !== 'f');
+          G.kill(b2);
+        }
+      }
+      r.anyLead = G.en.some((e) => e.lead || e.led);
+      return r;
+    });
+    console.log('bosslead', on, JSON.stringify(r));
+    if (!on)
+      ok(
+        !r.lead && r.boss === 'kuyruk' && !r.hold && r.dt > 0 && r.after > 0 && !r.anyLead,
+        `BL1 kapalı: lider yok, 12:00 boss'unda saat akar, maiyet/kaçış yok (${JSON.stringify(r)})`,
+      );
+    else {
+      ok(
+        r.lead &&
+          r.boss === 'kuyruk' &&
+          r.hold &&
+          r.dt === 0 &&
+          r.joined >= 15 &&
+          r.joined <= 20 &&
+          r.fled > 0,
+        `BL1 açık: saat durur, maiyet ${r.joined}, kaçan ${r.fled}`,
+      );
+      ok(r.after > 0 && r.ended, 'BL1 açık: boss devrilince saat akar');
+      ok(
+        r.b2 === 'can' && r.timed && r.rage && r.free && r.noLead,
+        'BL1 açık: süre dolunca öfke, öfkeden sonra saat akar, maiyet dağılır',
+      );
+    }
+  }
+
   // --- Dilim 6: meta döngü ---
   await freshTitle();
   await pg.evaluate(() =>
