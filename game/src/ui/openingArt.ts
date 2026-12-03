@@ -24,7 +24,19 @@ import {
   type Rgba,
 } from '../art/opening';
 import { ptext } from '../art/cutscenes.js';
-import { BLAZER, HAIR, PINK, PLASTIC, SKIN_W, TOP, heroBust, HERO_H, HERO_W, type PinarOpt } from './heroArt';
+import {
+  HAIR,
+  NAIL,
+  PINK,
+  PLASTIC,
+  SHIRT_B,
+  SKIN_W,
+  TOP,
+  heroBust,
+  HERO_H,
+  HERO_W,
+  type PinarOpt,
+} from './heroArt';
 import { Pix, type Ramp } from './pixelkit';
 
 const OUT = '#15171c',
@@ -92,13 +104,13 @@ export function muteCanvas(src: HTMLCanvasElement, t: number) {
 }
 
 const JEANS: Ramp = ['#1f2840', '#2f3c5c', '#435684', '#5f74a6'],
-  /** kucak (uyluk üstü ışığa bakar): bir ton açık */
-  LAP: Ramp = ['#2f3c5c', '#56699a', '#7a90c4', '#a8bce6'],
+  /** kucak (uyluk üstü ışığa bakar): bir ton açık; açık mavi gömlekten ayrışsın diye koyu kot (T27) */
+  LAP: Ramp = ['#26304c', '#3e4f7c', '#56699a', '#7489bc'],
   BOOT: Ramp = ['#3e2414', '#5c3520', '#7a4a2a', '#9a6a44'],
   FUR: Ramp = ['#a8946e', '#cdb892', '#ecdcbc', '#fff4dc'],
   BAG: Ramp = ['#4a3420', '#6a4a2c', '#8a6a44', '#a88a60'],
   LID: Ramp = ['#9aa7b4', '#d6dde5', '#f4f8ff', '#ffffff'],
-  STRAP = '#8a6a44',
+  STRAP = '#7a5636',
   STRAW: Ramp = ['#2e8a55', '#3fbf74', '#5be08f', '#9af0bd'];
 
 /** Figür ekseni (sürekli koordinat): piksel 27 ↔ 28 aynalanır. */
@@ -172,7 +184,7 @@ function seatedPinar() {
   ]);
   // --- kollar (üst kol) gövdenin yanında, dirsek bel hizasında
   for (const side of [0, 1]) {
-    const arm = b.region(BLAZER);
+    const arm = b.region(SHIRT_B);
     const pts: [number, number][] = [
       [19, 27.5],
       [15, 29.5],
@@ -183,6 +195,7 @@ function seatedPinar() {
       [19.2, 37],
     ];
     b.poly(arm, side ? mir(pts) : pts);
+    p.stripes(arm, SHIRT_B, 3, side ? 2 : 0);
   }
   // --- gövde (ceket): dar omuz, belli bel, kalça; etek ucu oturağa yayılır
   const half: [number, number][] = [
@@ -196,15 +209,28 @@ function seatedPinar() {
     [15.6, 70.5],
     [AX, 70.5],
   ];
-  const body = b.region(BLAZER);
+  const body = b.region(SHIRT_B);
   b.poly(body, [...half, ...mir(half).reverse()]);
-  // beyaz üst: V yaka (kapaktaki gibi), ceket önü bele kadar kapanır; kemerin altında kot
+  p.stripes(body, SHIRT_B, 3, 1);
+  // önü açık gömlek: ortada beyaz tişört (yuvarlak yaka) kemere kadar; iki yanda yaka kanatları (ikondaki gibi)
   const top = b.region(TOP);
   b.poly(top, [
-    [22.6, 26.5],
-    [33.4, 26.5],
-    [28, 41],
+    [23.4, 26.5],
+    [32.6, 26.5],
+    [31.6, 56],
+    [24.4, 56],
   ]);
+  for (const side of [0, 1]) {
+    const collar = b.region(SHIRT_B);
+    const pts: [number, number][] = [
+      [19.6, 27],
+      [23.6, 26.5],
+      [25.4, 33],
+      [22.4, 34],
+    ];
+    b.poly(collar, side ? mir(pts) : pts);
+  }
+  b.dot(33, 50, '#ffffff'); // gömlek düğmesi
   const hips = b.region(JEANS);
   b.poly(hips, [
     [23.6, 56],
@@ -434,17 +460,18 @@ function seatedPinar() {
     ]);
   }
   // --- sağ kol: dirsekten sağ dizine iner, el dizin üstünde
-  const foreR = b.region(BLAZER);
+  const foreR = b.region(SHIRT_B);
   b.poly(foreR, [
     [42.8, 50],
     [37.6, 50],
     [36, 74],
     [41, 75],
   ]);
+  p.stripes(foreR, SHIRT_B, 3, 2);
   const handR = b.region(SKIN_W);
   b.ellipse(handR, 38.8, 76.4, 2.7, 2.2);
   // --- ice latte: sol el kucağın hemen üstünde tutar (pipet, kapak, buz, katmanlı kahve)
-  const foreL = b.region(BLAZER);
+  const foreL = b.region(SHIRT_B);
   b.poly(foreL, [
     [13.4, 50],
     [18.6, 50],
@@ -488,6 +515,7 @@ function seatedPinar() {
     [20, 58],
     [21, 58],
   ]); // parmaklar bardağın önünde
+  b.dot(22, 56, NAIL); // pembe oje
   return p.render();
 }
 

@@ -50,6 +50,28 @@ const LAP: Ramp = ['#4f5662', '#7d8594', '#aeb6c2', '#d8dde5'];
 const SAND: Ramp = ['#7a6c50', '#b2a383', '#d6c8a6', '#e8ddc2'];
 const LBROWN: Ramp = ['#5a4028', '#8a6a48', '#b08a62', '#c9a47a'];
 const LBLUE: Ramp = ['#7f9fc6', '#a9c6e8', '#bcd6f0', '#dbe8f6'];
+/** Pınar: oversize açık mavi çizgili gömlek (uygulama ikonu, T27); çizgi `Pix.stripes` ile bir ton koyu */
+export const SHIRT_B: Ramp = ['#6f8fba', '#a2bfe2', '#c6dcf3', '#e6f1fc'];
+/** Pınar: pembe oje (latte tutan elde) */
+export const NAIL = '#ff5d8f';
+
+/** Gömlek yakası: tişörtün iki yanında açık yaka kanatları (ışık sol üst: sol kanat açık, sağ kanat gölgede). */
+function shirtCollar(p: Pix) {
+  const l = p.region(SHIRT_B);
+  p.poly(l, [
+    [21, 51],
+    [27, 49],
+    [29, 57],
+    [25, 58],
+  ]);
+  const r = p.region(SHIRT_B);
+  p.poly(r, [
+    [43, 51],
+    [37, 49],
+    [35, 57],
+    [39, 58],
+  ]);
+}
 
 /** boyun, kulaklar, yüz (çene hattıyla) */
 function head(p: Pix, skin: Ramp) {
@@ -137,7 +159,7 @@ export interface PinarOpt {
  * yok). (dx, dy): bilek ucunun kayması (dirsek yerinde kalır).
  */
 function raisedArm(p: Pix, dx = 0, dy = 0) {
-  const arm = p.region(BLAZER, { soft: true });
+  const arm = p.region(SHIRT_B, { soft: true });
   p.poly(arm, [
     [50, 52],
     [58, 56],
@@ -153,7 +175,7 @@ function raisedArm(p: Pix, dx = 0, dy = 0) {
     [64, 64],
     [57, 61],
   ]); // ön kol (dirsek → bilek)
-  p.line('#b49e7c', 51 + dx, 42 + dy, 56, 58); // ön kolun iç gölgesi
+  p.line(SHIRT_B[1], 51 + dx, 42 + dy, 56, 58); // ön kolun iç gölgesi
   p.poly(p.region(TOP, { flat: true }), [
     [50 + dx, 38 + dy],
     [56 + dx, 36 + dy],
@@ -257,7 +279,7 @@ function headphones(p: Pix) {
 }
 /** Telefona bakıyor: göğüs hizasında, ekran ona dönük; ekran ışığı çeneye vurur. */
 function phoneScreen(p: Pix) {
-  const arm = p.region(BLAZER, { soft: true });
+  const arm = p.region(SHIRT_B, { soft: true });
   p.poly(arm, [
     [50, 52],
     [58, 56],
@@ -272,7 +294,7 @@ function phoneScreen(p: Pix) {
     [64, 70],
     [55, 66],
   ]); // ön kol (dirsekten göğse, kalın)
-  p.line('#b49e7c', 47, 61, 60, 66); // ön kolun alt gölgesi
+  p.line(SHIRT_B[1], 47, 61, 60, 66); // ön kolun alt gölgesi
   p.poly(p.region(TOP, { flat: true }), [
     [42, 58],
     [47, 52],
@@ -329,15 +351,20 @@ function pinar(o: PinarOpt = {}) {
   p.ellipse(back, 32, 25, 16, 18);
   p.rect(back, 16, 26, 6, 22);
   p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
-  torso(p, BLAZER);
-  const top = p.region(TOP);
-  p.poly(top, [
+  // oversize açık mavi çizgili gömlek, önü açık; altında beyaz tişört (uygulama ikonuyla aynı kıyafet, T27)
+  const shirt = torso(p, SHIRT_B);
+  p.stripes(shirt, SHIRT_B, 3, 1);
+  const tee = p.region(TOP);
+  p.poly(tee, [
     [26, 49],
     [38, 49],
-    [32, 61],
+    [37, 72],
+    [27, 72],
   ]);
-  // omuz çantası kayışı: sağ omuzdan sol kalçaya
-  p.line('#8a6a44', 44, 50, 14, 70).line('#8a6a44', 45, 51, 15, 71);
+  shirtCollar(p);
+  p.dot(39, 68, '#ffffff'); // gömlek düğmesi
+  // mini çapraz çanta kayışı: sağ omuzdan sol kalçaya
+  p.line('#7a5636', 44, 50, 14, 70).line('#7a5636', 45, 51, 15, 71);
   head(p, SKIN_W);
   // kâkül + topuz + pembe toka
   const bangs = p.region(HAIR);
@@ -450,6 +477,10 @@ function pinar(o: PinarOpt = {}) {
   ); // plastik parıltısı (sol üst)
   const lhand = p.region(SKIN_W);
   p.ellipse(lhand, 21 + dx, 62 + dy, 3.5, 4);
+  p.dots(NAIL, [
+    [18 + dx, 61 + dy],
+    [18 + dx, 63 + dy],
+  ]); // pembe oje: bardağı saran parmak uçları
   return { pix: p, glint };
 }
 
