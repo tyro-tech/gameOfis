@@ -23,6 +23,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
 | [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
+| [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
