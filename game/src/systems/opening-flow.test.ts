@@ -1,3 +1,4 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { DOSSIER, OPENING, PERSONA } from '../data';
 import { ORDER } from './unlocks';
@@ -116,7 +117,7 @@ describe('açılış akışı (kapak)', () => {
     }
   });
   it('ekip onaylı metinler yerinde: her personaya dosya satırı, satırlar kısa', () => {
-    for (const id of ORDER) {
+    for (const id of contentPersonas(ORDER)) {
       expect(DOSSIER[id]?.file, id).toBeTruthy();
       expect(DOSSIER[id].file.length).toBeLessThanOrEqual(42);
     }

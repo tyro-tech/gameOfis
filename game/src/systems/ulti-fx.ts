@@ -45,6 +45,8 @@ export interface UltiState {
   /** Nuri: tarafa geçenler ve vuruş sayacı */
   allies?: Enemy[];
   hitT?: number;
+  /** Murat: süre boyunca iyileşen toplam can (ondalıklı birikir) */
+  healed?: number;
 }
 interface Impl {
   /**
@@ -281,6 +283,28 @@ const IMPL: Partial<Record<PersonaId, Impl>> = {
         st.moved = (st.moved ?? 0) + dt;
         if (st.moved > num(u, 'moveMax', 0.5)) s.ultiBar?.cut();
       }
+    },
+  },
+  // Murat Bey (Çay Molası; FK2): Pınar'ın dünya yavaşlatmasıyla aynı yol (düşman ve mermisi ×`slow` ≈ durur, boss
+  // ×`bossSlow`), süre boyunca maxHp × `heal` kadar can (eşit dağılır). Kontrol boss'a tam işlemez (ortak kural).
+  murat: {
+    slow: (u) => ({ e: num(u, 'slow', 0.05), b: num(u, 'bossSlow', 0.5) }),
+    fire(s) {
+      s.ultiSt.healed = 0;
+      s.addFx({ k: 'ring', x: s.p.x, y: s.p.y - 8, R: 80, T: 0.8, c: 0xff9a7a });
+    },
+    step(s, u, dt) {
+      const p = s.p,
+        dur = Math.max(0.1, u.dur || 4),
+        h = Math.min(p.maxHp - p.hp, (p.maxHp * num(u, 'heal', 0.25) * dt) / dur);
+      if (h > 0 && Number.isFinite(h)) {
+        p.hp += h;
+        s.ultiSt.healed = (s.ultiSt.healed ?? 0) + h;
+      }
+    },
+    end(s) {
+      const n = Math.round(s.ultiSt.healed ?? 0);
+      if (n > 0) s.floatText(s.p.x, s.p.y - 34, '+' + n, '#5be0a3', 1.3);
     },
   },
   // Nuri (bir kahve içelim): `r` px içindeki en yüksek maxHp'li `n` sıradan düşman taraf değiştirir (boss, kuyruk

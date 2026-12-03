@@ -1225,5 +1225,17 @@
     "start@aynagunu": ["Aynaya baktım. Bugün tehlikeliyim."],
     "start@hayrangunu": ["Hayranlarım bugün çok aktif."],
     "crowd@mail": ["FW'la beni. Herkes görsün."]
+  },
+  "murat": {
+    "start": ["Demlik ocakta. Ben sahadayım."],
+    "lvl": ["Terfi aldım. Tepsi aynı tepsi."],
+    "hurt": ["Bardak kırıldı. Hesaba yazıyorum."],
+    "low": ["Demim kaçtı abim. Tazelemem lazım."],
+    "cay": ["Kendi çayımı ilk kez sıcak içiyorum."],
+    "boss": ["Gel abim. Senin şekerini de bilirim."],
+    "bossdown": ["Bardağını aldım abim. Masan boş."],
+    "idle": ["Kimse çay istemiyor. Şüpheli."],
+    "boss@kuyruk": ["Şef, kazan senin. Ocak benim."],
+    "boss@bedo": ["Önce bir tepsi taşı, sonra konuşuruz."]
   }
 }

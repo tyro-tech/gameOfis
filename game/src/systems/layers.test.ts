@@ -1,3 +1,4 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { PERSONA, pickMorning } from '../data';
 import { arrivePanel } from './arrive';
@@ -5,7 +6,7 @@ import { layerRng, recentOf, remember, type Hist } from './gen';
 import { pickTwist } from './meta';
 
 /** Dinamik üretim çekirdeğine bağlı katmanlar (docs/design/dynamic-variety.md): sabah durumu, varış, akşam twist'i. */
-const personas = Object.keys(PERSONA);
+const personas = contentPersonas(Object.keys(PERSONA)); // gizli Murat'a özel twist yok (FK2)
 
 describe('çekirdeğe bağlı katmanlar', () => {
   it('sabah durumu: 40 günde üst üste aynısı yok, en az 4 farklı durum', () => {

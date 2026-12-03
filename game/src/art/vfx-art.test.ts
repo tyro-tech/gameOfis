@@ -26,7 +26,7 @@ describe('vfx-art (FC VFX kareleri)', () => {
     for (const w of ['kase', 'excel', 'faks', 'legacy', 'lazer'])
       for (let i = 0; i < 4; i++) expect(VFX[`vfx_${w}_hit_${i}`], `${w} ${i}`).toBeDefined();
     for (let i = 0; i < 4; i++) expect(VFX[`vfx_crit_${i}`]).toBeDefined();
-    expect(FLAME_KEYS.length).toBe(40);
+    expect(FLAME_KEYS.length).toBe(44); // 11 persona × 4 (Murat Bey dahil, FK2)
     const f = vfxPixels('vfx_ulti_flame_pinar_0')!;
     expect([f.w, f.h]).toEqual([6, 10]);
     expect(f.px[3]).toBe('#ffffff'); // uç beyaz

@@ -802,5 +802,11 @@
       "Ticket'ı gülümseyerek kapattım.",
       "Deadline mı? Bana herkes bekler."
     ]
+  },
+  "murat": {
+    "dakika": ["Bir dakika mı? Demlik on beş ister."],
+    "yalaka": ["Abim, müdüre çayı ben götürürüm."],
+    "bot": ["Verimlilik mi? Demlik acele etmez."],
+    "wa": ["Grupta yazma abim. Kulağıma söyle."]
   }
 }

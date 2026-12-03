@@ -7,7 +7,8 @@ import { CHOICES, type ChoiceV2, type GiftDef, type RelAxis } from '../data';
  * - Pozitif hediye eşik geçilince açılır ve eşiğin altına düşse de kalır (`Save.data.gifts`). Soğukluk (`cold`,
  *   −3) kalıcı değil: sayaç eşikte ya da altındayken etkin, −2'ye çıkınca kalkar.
  * - Eski kayıtta `rel`/`gifts` yok → 0 ve []; eski `tutum` sayacı çevrilmez (eski seçimler etkisizdi).
- * - `off` hediye (Murat +10, Cenk kararı bekliyor) hiç açılmaz.
+ * - `off` hediye hiç açılmaz. Murat +10 (`murat10`, fx.unlock) Murat Bey'i oynanabilir yapar (FK2, systems/unlocks.ts).
+ * - Murat Bey oynanırken Murat ekseni sessizdir (`forPersona`): kendine çay getiremez, kendine hediye vermez.
  */
 export const AXES: readonly RelAxis[] = ['murat', 'mudur', 'bedo'];
 export type Rel = Record<RelAxis, number>;
@@ -136,4 +137,28 @@ export function relLine(
     tail = nx == null ? minus(after) : `${minus(after)}/${nx}`;
   }
   return `${name} ${signed(delta)} (${tail})`;
+}
+
+/** Oynanan personaya göre etkin hediyeler: Murat Bey oynanırken Murat ekseninin hediyeleri (çay, fısıltı) yok. */
+export function forPersona<T extends GiftDef>(gifts: readonly T[], persona: string): T[] {
+  return persona === 'murat' ? gifts.filter((g) => g.axis !== 'murat') : [...gifts];
+}
+
+/**
+ * Kayıt göçü (FK2): eşiği geçilmiş ama kapalıyken (`off`) açılmamış hediyeleri şimdi aç. `murat10` eskiden kapalıydı;
+ * Murat +10'a önceden ulaşmış oyuncu bir sonraki günü beklemesin. Faz E onaysızken dokunmaz. Açılanlar "YENİ"
+ * kartına da yazılır. Döner: açılan id'ler.
+ */
+export function catchUpGifts(
+  sv: { rel?: unknown; gifts?: string[]; giftsNew?: string[] },
+  v2: ChoiceV2 | undefined = V2(),
+): string[] {
+  if (!v2?.approved) return [];
+  const have = giftsOf(sv.gifts, v2.gifts),
+    opened = unlockGifts(relOf(sv.rel), have, v2.gifts);
+  if (opened.length) {
+    sv.gifts = [...have, ...opened];
+    sv.giftsNew = [...giftsOf(sv.giftsNew, v2.gifts), ...opened];
+  }
+  return opened;
 }

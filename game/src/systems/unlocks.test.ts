@@ -21,10 +21,10 @@ const sv = (o: Partial<SaveData> = {}) =>
 const unlocked = (s: SaveData) => ORDER.filter((id) => isUnlocked(id, s));
 
 describe('persona kilitleri', () => {
-  it('baştan yalnızca Pınar ve Serkan; 8 persona açılacak', () => {
+  it('baştan yalnızca Pınar ve Serkan; 8 persona + gizli Murat Bey açılacak', () => {
     expect(unlocked(sv())).toEqual(['pinar', 'serkan']);
-    expect(Object.keys(UNLOCK)).toHaveLength(8);
-    expect(ORDER).toHaveLength(10);
+    expect(Object.keys(UNLOCK)).toHaveLength(9);
+    expect(ORDER).toHaveLength(11);
   });
   it('her açılacak personanın kartı var (oynanabilir ya da ROSTER)', () => {
     for (const id of ORDER) expect(id in PERSONA || id in ROSTER).toBe(true);

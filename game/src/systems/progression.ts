@@ -176,6 +176,7 @@ function basePool(
     for (const id in PD) {
       if (id in TRADE) continue; // `?faz2` nötr kabuğu PD'ye ekler; takaslılar aşağıda kendi ağırlığıyla
       const lv = l.pas[id] ?? 0;
+      if (!lv && K?.yasakP?.includes(id)) continue; // Faz D / FK2: yasak pasif (elindeyse etkilenmez)
       if (lv < MAX_LV)
         pool.push({
           kind: 'p',

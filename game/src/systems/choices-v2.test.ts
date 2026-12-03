@@ -165,10 +165,11 @@ describe('ilişki sayacı (rel.ts)', () => {
     expect(giftsOf(['murat3', 'murat3', 'yok', 7])).toEqual(['murat3']);
     expect(giftsOf('murat3')).toEqual([]);
   });
-  it('eşikte hediye açılır, eşik altına düşse de kalır; Murat +10 hiç açılmaz', () => {
+  it('eşikte hediye açılır, eşik altına düşse de kalır; Murat +10 Murat Bey personasını açar (FK2)', () => {
     const r: Rel = { murat: 10, mudur: 3, bedo: 0 };
-    expect(unlockGifts(r, [], G)).toEqual(['murat3', 'mudur3', 'murat6']);
-    expect(unlockGifts(r, ['murat3', 'murat6', 'mudur3'], G)).toEqual([]);
+    expect(unlockGifts(r, [], G)).toEqual(['murat3', 'mudur3', 'murat6', 'murat10']);
+    expect(unlockGifts(r, ['murat3', 'murat6', 'mudur3', 'murat10'], G)).toEqual([]);
+    expect(unlockGifts({ ...r, murat: 9 }, [], G)).not.toContain('murat10');
     const act = activeGifts({ murat: 0, mudur: 0, bedo: 0 }, ['murat3'], G).map((g) => g.id);
     expect(act).toEqual(['murat3']);
   });

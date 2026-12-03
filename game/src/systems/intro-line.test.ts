@@ -1,9 +1,10 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { PERSONA, type PersonaId } from '../data';
 import { introLine, introPool, motto } from './intro-line';
 import { recentOf, remember, type Hist } from './gen';
 
-const IDS = Object.keys(PERSONA) as PersonaId[];
+const IDS = contentPersonas(Object.keys(PERSONA) as PersonaId[]); // Murat: 2 onaylı giriş cümlesi (FK2)
 
 describe('günün giriş cümlesi', () => {
   it('ilk mesai mottoyla açılır', () => {

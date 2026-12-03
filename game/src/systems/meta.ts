@@ -2,6 +2,7 @@ import { CHOICES, DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf }
 import { agendaPay } from './agenda';
 import { BAL } from './balance';
 import { choicePay, v2On } from './choices';
+import { selfTwistOk } from './self-murat';
 import { AXES, activeGifts, addRel, giftFx, giftsOf, relLine, relOf, unlockGifts } from './rel';
 import { contractName, contractPayMul } from './contract';
 import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
@@ -139,7 +140,8 @@ export function pickTwist(persona: string, recent: string | readonly string[] | 
   const sc = rideOf(persona).sc,
     R = typeof recent === 'string' ? [recent] : (recent ?? []),
     ok = (x: Twist) => !x.rides || x.rides.includes(sc),
-    pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x)),
+    // Murat Bey oynanırken adı geçen twist yok (systems/self-murat.ts)
+    pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x) && selfTwistOk(x, persona)),
     no = pool.filter((x) => x.who === persona).length,
     ng = pool.length - no,
     // karaktere özel twist payı ≈ %70 (eskiden "%60 önce kendi havuzu"): özel olanların ağırlığı buna göre

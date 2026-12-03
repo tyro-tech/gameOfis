@@ -147,9 +147,14 @@ describe('choices.json onay kapısı', () => {
       }
     },
   );
-  it('Faz E: Murat +10 (gizli karakter) Cenk kararına kadar kapalı ve metinsiz', () => {
+  it('Faz E: Murat +10 açık (FK2, Cenk 2026-12-03): onaylı metin, Murat Bey personasını açar', () => {
     const g = V?.gifts.murat10;
-    expect(g?.off).toBe(true);
-    expect(g?.name ?? g?.desc ?? g?.toast).toBeUndefined();
+    expect(g?.off).toBeUndefined();
+    expect(g?.fx.unlock).toBe('murat');
+    expect(g?.name).toBe('Murat Bey Sahada');
+    expect([...(g?.desc ?? '')].length).toBeLessThanOrEqual(40);
+    expect(BRAND.test(`${g?.name} ${g?.desc} ${g?.toast}`)).toBe(false);
+    expect(V?.unlock?.murat?.title).toBeTruthy();
+    expect(V?.selfTea).toBeTruthy();
   });
 });

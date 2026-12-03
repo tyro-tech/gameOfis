@@ -122,5 +122,18 @@
     "dmgTaken": 1,
     "txt": "Hızlı. Başlangıç: Gül. Yalakalar ona dokunmaz, onun için savaşır. Saatlik fatura keser: mesai boyunca ek prim.",
     "q": "\"Saatim 4.000 TL, bu cümle 2 dakika sürdü.\""
+  },
+  "murat": {
+    "lakap": "Murat Bey",
+    "name": "Murat Bey · çaycı, mentor (45)",
+    "spr": "murat",
+    "hp": 110,
+    "spd": 56,
+    "start": "tepsitur",
+    "xpMul": 1,
+    "dmgTaken": 1,
+    "teaMul": 2,
+    "txt": "Orta hızlı. Başlangıç: Tepsi Turu. Çay ona iki kat iyileştirir.",
+    "q": "\"Çay getiririm abim. Bir de duyarım.\""
   }
 }

@@ -1,10 +1,11 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { ED, PERSONA, QUIP } from '../data';
 import { dossierOf, pickMood, replyChance } from './dossier';
 import { pickType } from './spawner';
 import { Rng } from './rng';
 
-const personas = Object.keys(PERSONA);
+const personas = contentPersonas(Object.keys(PERSONA)); // Murat: ruh hali satırları genel (FK2)
 const WAVE = [
   'zombie',
   'yalaka',

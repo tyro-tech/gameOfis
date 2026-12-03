@@ -1,8 +1,10 @@
+import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { ARRIVE, PERSONA } from '../data';
 import { arrivePanel } from './arrive';
 
-const personas = Object.keys(PERSONA);
+// gizli Murat Bey'in varış paneli yok (cuts.ts morningShort atlar; self-murat.test.ts)
+const personas = contentPersonas(Object.keys(PERSONA));
 /** n günlük sabahları sırayla üret (dünkü tür bir sonrakine aktarılır). */
 function week(p: string, n: number, runs = 0) {
   let last: string | null = null;

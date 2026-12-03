@@ -48,7 +48,18 @@ import OVERTIME_ from './overtime.json';
 import SOCIAL_ from './social.json';
 
 export type PersonaId =
-  'pinar' | 'mahmut' | 'ibo' | 'serkan' | 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
+  | 'pinar'
+  | 'mahmut'
+  | 'ibo'
+  | 'serkan'
+  | 'hale'
+  | 'huseyin'
+  | 'erhan'
+  | 'mehmet'
+  | 'timur'
+  | 'nuri'
+  /** gizli persona (FK2, Cenk 2026-12-03): Faz E ilişki Murat +10 → hediye `murat10` açar (systems/unlocks.ts) */
+  | 'murat';
 /** Henüz oynanamayan, açılacak personalar (GDD "Açılan personalar"): yalnızca başlıktaki kart için. */
 export type RosterId = 'hale' | 'huseyin' | 'erhan' | 'mehmet' | 'timur' | 'nuri';
 /** başlıktaki tüm personalar (oynanabilir + açılacak) */
@@ -76,6 +87,8 @@ export interface Persona {
   /** puan toplama menzili çarpanı (Serkan 1.4) */
   magnet?: number;
   dmgTaken: number;
+  /** çay (pickup) iyileştirme çarpanı (Murat Bey 2) */
+  teaMul?: number;
   revive?: number;
   txt: string;
   q: string;
@@ -808,6 +821,8 @@ export interface GiftDef {
     ultiFill?: number;
     bedoRage?: number;
     reroll?: number;
+    /** gizli persona açar (murat10 → 'murat'; systems/unlocks.ts) */
+    unlock?: string;
   };
 }
 /** Faz E katmanı (`choices.json` `v2`): `approved: false` iken oyun eski (T10) seçim kurallarıyla. */
@@ -833,6 +848,10 @@ export interface ChoiceV2 {
   gossip: Record<string, string>;
   angryLine: Record<string, string>;
   timeout: string;
+  /** gizli persona açılış bandı (Title töreni) */
+  unlock?: Record<string, { title: string; line: string }>;
+  /** Murat Bey oynanırken 10:30 çay ziyaretinin yerine sistem satırı */
+  selfTea?: string;
   icon: { angry: string; weak: string };
 }
 /** Onaylı metin (onaydan sonra): açılış, kesilmiş hâli, tepkiler, düğmeler (≤ 28 karakter), Murat fısıltısı. */

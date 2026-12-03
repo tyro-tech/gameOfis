@@ -10,7 +10,7 @@ import { layout } from '../platform/layout-host';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
-import { OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
+import { CHOICES, OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
 import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/storyScenes';
 import { commuteScenes } from '../art/commuteScenes';
@@ -18,7 +18,7 @@ import { goMorning } from '../systems/flow';
 import { MetaSettings, pace, weekScale, type RunMode } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
-import { ORDER, UNLOCK, freshUnlocks, isUnlocked, progress } from '../systems/unlocks';
+import { HIDDEN, ORDER, UNLOCK, freshUnlocks, isHidden, isUnlocked, progress } from '../systems/unlocks';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { HERO_COL, HERO_H, heroBust } from '../ui/heroArt';
 import { bars, effects, roleLine } from '../ui/persona-info';
@@ -361,7 +361,7 @@ export class TitleScene extends Phaser.Scene {
       // künye: ara sahnenin üst bilgisi (ör. "07:05 · OTOBÜS 19K")
       // iki sütunda panelin altında (kafa paneli taşıyor, üstte künyeyi örtüyordu)
       const cap = this.add
-        .text(0, split ? panelBot + 6 : panelTop - 6, rideOf(id).meta, {
+        .text(0, split ? panelBot + 6 : panelTop - 6, isHidden(id, Save.data) ? HIDDEN : rideOf(id).meta, {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: '800',
@@ -413,9 +413,11 @@ export class TitleScene extends Phaser.Scene {
       info.removeAll(true);
       const pg = this.page,
         P = PERSONA[pg.id],
-        col = HERO_COL[pg.id];
+        col = HERO_COL[pg.id],
+        // gizli persona (Murat Bey, FK2): açılana kadar ad, rol, dosya satırı ve alıntı "???"
+        hid = isHidden(pg.id, Save.data);
       const lak = this.add
-        .text(ix, plateY, P.lakap, {
+        .text(ix, plateY, hid ? HIDDEN : P.lakap, {
           fontFamily: FONT_PIX,
           fontSize: tight ? '24px' : '32px',
           fontStyle: '700',
@@ -427,7 +429,7 @@ export class TitleScene extends Phaser.Scene {
       // pixel yazı yalnız ızgara boylarında (32 → 24 → 16)
       for (const f of [24, 16]) if (lak.width > IW - 24) lak.setFontSize(f);
       const role = this.add
-        .text(ix, plateY + lak.height - 2, roleLine(P), {
+        .text(ix, plateY + lak.height - 2, hid ? '' : roleLine(P), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
@@ -436,7 +438,7 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5, 0);
       // Personel Dosyası satırı (ekip onaylı, data/dossier.json `file`)
       const file = this.add
-        .text(ix, role.y + role.height + 1, dossierOf(pg.id).file, {
+        .text(ix, role.y + role.height + 1, hid ? '' : dossierOf(pg.id).file, {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           fontStyle: 'italic 700',
@@ -453,7 +455,9 @@ export class TitleScene extends Phaser.Scene {
         .text(
           ix,
           by + 9,
-          `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', pg.id))}"`,
+          hid
+            ? HIDDEN
+            : `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', pg.id))}"`,
           {
             fontFamily: FONT_BODY,
             fontSize: '14px',
@@ -497,7 +501,7 @@ export class TitleScene extends Phaser.Scene {
           })
           .setOrigin(0.5, 0);
         info.add(cond);
-        if (u) {
+        if (u && !u.hidden) {
           const f = Math.min(1, u.have(Save.data) / u.need),
             pw = 150,
             py = iy + cond.height + 8,
@@ -827,6 +831,9 @@ export class TitleScene extends Phaser.Scene {
           this.tweens.add({ targets: pg.sil, alpha: 0, duration: 600 });
           thumbs[pg.i].im.setTexture(thumbKey(id, false));
         });
+        // gizli persona (Murat Bey): onaylı açılış bandı (choices.json v2.unlock)
+        const ub = CHOICES.v2?.unlock?.[id];
+        if (ub) this.time.delayedCall(at + 900, () => this.unlockBand(ub.title, ub.line, cx, panelTop + 18));
         this.time.delayedCall(at + 900, () => {
           const s = this.stamp(['İK', 'ONAYLADI'], 0x1f7a45, PW / 2, panelTop + PH * 0.55, true);
           pg.c.add(s);
@@ -850,6 +857,26 @@ export class TitleScene extends Phaser.Scene {
         });
       });
     }
+  }
+
+  /** Gizli persona açılış bandı: koyu şerit, altın başlık + tek satır; 2,6 sn sonra söner (FK2). */
+  private unlockBand(title: string, line: string, x: number, y: number) {
+    const t1 = this.add
+        .text(0, -9, title, { fontFamily: FONT_PIX, fontSize: '16px', fontStyle: '700', color: DARK.gold })
+        .setOrigin(0.5),
+      t2 = this.add
+        .text(0, 11, line, { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: DARK.text })
+        .setOrigin(0.5),
+      w = Math.ceil(Math.max(t1.width, t2.width)) + 28,
+      bg = this.add.rectangle(0, 0, w, 48, 0x0b0a10, 0.92).setStrokeStyle(2, 0xffd84d),
+      c = this.add.container(x, y, [bg, t1, t2]).setDepth(50).setAlpha(0);
+    this.tweens.chain({
+      targets: c,
+      tweens: [
+        { alpha: 1, y: y + 6, duration: 220, ease: 'Cubic.Out' },
+        { alpha: 0, delay: 2600, duration: 400, onComplete: () => c.destroy() },
+      ],
+    });
   }
 
   /** Lastik damga (eğik, çerçeveli): kilitlide "İK ONAYI BEKLENİYOR", törende "İK ONAYLADI". */

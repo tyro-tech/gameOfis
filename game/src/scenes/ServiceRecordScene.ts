@@ -21,7 +21,7 @@ import { Save, emptyStats } from '../systems/save';
 import { clockText, otLines } from '../systems/overtime';
 import { CH, CHOICE_LABEL, topTutum, v2On } from '../systems/choices';
 import { AXES, activeGifts, giftsOf, nextAt, relOf, signed } from '../systems/rel';
-import { ORDER, UNLOCK, isPlayable, isUnlocked } from '../systems/unlocks';
+import { HIDDEN, ORDER, UNLOCK, isHidden, isPlayable, isUnlocked } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
 import {
   GOAL_CATS,
@@ -262,7 +262,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         playable = isPlayable(id),
         Pd = playable ? PERSONA[id as PersonaId] : undefined,
         R = ROSTER[id as keyof typeof ROSTER],
-        name = Pd?.lakap ?? R?.lakap ?? id,
+        name = isHidden(id, sv) ? HIDDEN : (Pd?.lakap ?? R?.lakap ?? id), // gizli persona (FK2)
         ps = st.per[id],
         col = HERO_COL[id as PersonaId] ?? '#a79fbd',
         y0 = y;
@@ -336,7 +336,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         txt(x, y + 25, u?.hint ?? '', { fontSize: '12px', color: MUTED });
         add(this.add.rectangle(x, y + 44, bw, 8, 0xd2cab8).setOrigin(0));
         add(this.add.rectangle(x, y + 44, Math.max(2, (bw * have) / need), 8, 0x5be0a3).setOrigin(0));
-        txt(x + bw, y + 40, u?.fmt ? u.fmt(have, sv) : `${have}/${need}`, {
+        txt(x + bw, y + 40, u?.hidden ? '' : u?.fmt ? u.fmt(have, sv) : `${have}/${need}`, {
           fontSize: '12px',
           fontStyle: '800',
           color: MUTED,
