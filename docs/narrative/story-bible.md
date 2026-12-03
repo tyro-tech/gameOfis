@@ -68,7 +68,7 @@ Aynı gün Cenk, Narrative'in önerilerini kanona aldı (CEO aktardı). Aşağı
 | Serkan'la sevgi-nefret, çay borcu ("Önce borç, sonra çay abim") | Murat neden bir danışmanın çay borcuyla uğraşsın? | Defter çay defteri değil, alacak defteri. Serkan'ın danışmanlık faturalarını onaylayan Murat'tır; Serkan bunu bilmez. Sevgi-nefret kalır: Serkan, Murat'ın bir şey sakladığını sezen tek kişidir ama yanlış şeyi (çay parası) sanır. |
 | İlişki +10'da açılan oynanabilir gizli Murat (Tepsi Turu, Çay Molası) | CEO'yu oynamak finali bozar mı? | Bozmaz, derinleştirir. +10 "güven" değil, "denetimden geçtin" demektir. Tepsi Turu = denetim turu; Çay Molası (ulti) = herkesin işini durdurabilen tek kişinin molası. Persona metni (`persona.json` `q`: "Bir de duyarım.") zaten uyumlu. **Öneri:** Murat oynanırken final seçimi yoktur; deneme süresi sonunda Murat kendi dosyasına "devam" yazar, ertesi sabah çay ocağı yine açıktır (döngü onda kırılmaz). |
 | GDD gizli finali: "Patronun Oğlu" (Londra'da MBA'li yeni CEO), boş CEO koltuğu | Asıl CEO Murat ise oğul kim, koltuk neden boş? | Oğul yanıltmacadır, koltuk boş değildir. Oğul, kâğıt üstündeki holding patronunun oğludur; o patron da Murat'ın paravanıdır (Cenk 2026-12-04: a). Oğlun Murat'ın oğlu olduğu seçenek (b) elendi. GDD'deki "hafta sonu bir bakabilir misiniz" vuruşu korunur, sahibi değişir. |
-| Murat Bey dilekçesini verir (`mid.json` `murat_w3`); final: "Karar senin" (`final.json` `intro`) | Patron neden istifa etsin? | Dilekçe roldür: çaycılıktan çekilme, perdenin önünden arkasına geçiş; İK'ya değil, üst kata gider. "Karar senin" de roldür: karar hiçbir zaman oyuncunun olmadı. "Dilekçe masanda" (`final.json` `memo`) dilekçeyi oraya koyanın Murat olduğunu ima eder. İmza sahnesinin hangi sona oturduğu: aşağıda Hikâye yayı. |
+| Murat Bey dilekçesini verir (`mid.json` `murat_w3`); final: "Karar senin" (`final.json` `intro`) | Patron neden istifa etsin? | Dilekçe roldür: çaycılıktan çekilme, perdenin önünden arkasına geçiş; İK'ya değil, üst kata gider. "Karar senin" de roldür: karar hiçbir zaman oyuncunun olmadı. "Dilekçe masanda" (`final.json` `memo`) dilekçeyi oraya koyanın Murat olduğunu ima eder. Normal sonun sahnesi (Defter): aşağıda Hikâye yayı. |
 | Twist "Murat Bey'in yerine Bedo'yu aldık" (`twists.json` `murat`); ertesi gün "İzindeydim abim" | Kimi kim aldı? | "Aldık"taki "biz" Murat'ın kendisidir: notu kendi yazdı, Bedo'yu kendi yerine kendi oturttu, kimsenin fark etmeyeceğini ölçtü. "İzin" bir yönetim kurulu toplantısıdır. |
 | Mahmut'un "Sen bilirsin Murat. Sen hep bilirsin." (`dialog.json`), sendika twist'inde "Murat çekimser" (`twists.json` `sendika`), dossier "Duyduğu: Her toplantı." | Çelişki yok | Hazır ipuçları; korunur. |
 
@@ -78,7 +78,7 @@ Mevcut hediyelerin (`choices.json` `gifts`) metni değişmez; reveal sonrası oy
 
 - **Demlik** (+3, ilk çay +20 can): seni sabahın ilk saatinde ölçen kişi.
 - **Kulak Misafiri** (+6, ilk boss'un zaafı): toplantıları duyuyor, çünkü toplantıları o yaptırıyor.
-- **Murat Bey Sahada** (+10, "Bir gün de çayı sen getir"): halef arayışı; tepsi bir devir teslimdir. Normal sonda bu teklif gerçekleşir.
+- **Murat Bey Sahada** (+10, "Bir gün de çayı sen getir"): halef arayışı. Normal sonda teklif gerçekleşir ama tepsi değil kalem devredilir (Defter, aşağıda Hikâye yayı): devir teslim çay değil, kayıttır.
 - **Soğuk Çay** (−3): denetimden kalmak. "Küs" seçimi bir performans notudur.
 
 ### İpucu tarifleri, hafta hafta (oyun metni değil)
@@ -113,7 +113,7 @@ Kanon (Cenk 2026-12-04): her karakterin bir isteği, bir korkusu ve Hikâye'de k
 | Ajan Mehmet | Her şeyin kaydı, gizlilik | Kayıtsız bir olay | Herkesin dosyasını tutar; kendi dosyasını çay ocağının dolabında bulur. Denetçi denetlenmiştir. |
 | Sensei Timur | Acele etmemek, sükûnet | Telaş | Murat'la sessiz çay (mevcut `sessizcay` twist'i). Timur bilir ve susar; usta ustayı tanır. Gerçek sonda tek cümlelik yardımı onundur. |
 | Don Juan Nuri | Hayranlık, iltifat, sahne | Fark edilmemek | Murat'ın onu hiç izlemediğini sanır; fazladan şeker (mevcut `ikram` twist'i) bir nottu ve en kalın dosya onunkidir. |
-| Murat Bey | Her şeyin ölçülmesi; düzenin sürmesi | Görülmek; ölçülemeyen bir şey | Final: normal sonun sahnesi (Hikâye yayı; imza sahnesi yeniden düşünülüyor). |
+| Murat Bey | Her şeyin ölçülmesi; düzenin sürmesi | Görülmek; ölçülemeyen bir şey | Final: normal sonun sahnesi, Defter (Hikâye yayı). |
 | AI Ajan Bedo | Verim; işin gece, sessizce bitmesi | Gereksiz bulunmak | Hafta 2'de Murat'a hitap ederken tek duraksaması; aletin sahibini tanıdığı an. |
 
 ## Bosslar
@@ -142,14 +142,60 @@ Rakip haritası (`../design/research/2026-12-01-office-humor-landscape.md` §5 r
 - **Hafta 2:** Bedo ekip yöneticisi olur ve her toplantıya girer; Murat çay ocağının kapanacağını fısıldar, sonra dilekçesini verir; maske incelir.
 - **Normal son (karanlık):** deneme süresi geçilir, Pınar kadroya alınır ve Murat'ın tarafına geçer. Savaştığı tarafa geçmiş olur.
 - **Gerçek son:** ilişki, ipucu ve tur şartlarıyla açılır; Pınar düzeni kırar. Bugünkü İstifa sonu (`final.json` `istifa`, persona kapanışları + jenerik) bu sonun zeminidir.
-- **Kanca:** yeni oyunda yeni bir junior gelir; Pınar artık boss'lardan biridir.
+- **Kanca:** yeni oyunda yeni bir junior gelir; Pınar artık boss'lardan biridir. v1 kapsamı aşağıda (İkinci tur).
 
-### Öneri: sonların sahnelenmesi (onaysız)
+### CEO kararları (gece yetkisi, Cenk sabah teyit; 2026-12-04)
 
-- **İmza sahnesi normal sona oturur** (öneri; Cenk 2026-12-04 yeniden düşünülmesini istedi, alternatifler onayda). Gerekçe: karanlığa geçişin somut anı bir imzadır ve imzayı atan reveal'ın kendisidir. Hafta 2 Cuma: kadro yazısı gelir; altındaki imza müdürün, GM'in ya da Bedo'nun değil, Murat'ındır. Murat tepsiyi Pınar'a uzatır (`murat10` "Bir gün de çayı sen getir" burada gerçekleşir). Kahraman kendi dilekçesini değil, birinin deneme süresi formunu doldurarak oyunu bitirir. Kuru, sakin, ödülsüz: kayıt var.
-- **Gerçek sonda imza yoktur.** Dilekçeyi Murat imzalarsa istifa bile onun onayıyla olur ve düzen kırılmaz. Pınar imzaya hiçbir şey sunmaz: iki haftada topladığı ipuçlarını (defter, tutanak, faks, kayıt) kendi bildiği tek dille, içerik olarak tüm şirkete "herkese yanıtla" gönderir; Murat ilk kez ölçemediği bir şeyle karşılaşır. Ardından bugünkü İstifa kapanışları (Pınar'ın kahve dükkânı vb.) ve jenerik. Hedef gözetim düzenidir; bir kişiyi teşhir etmek değil, kaydın kendisini görünür kılmak.
-- **Gerçek son şartları** (sayılar Game Designer'ın): ilişki = ekip arkadaşlarıyla ilişki eşikleri (Murat değil: Murat ilişkisi tek başına seni onun adayı yapar, normal sona iter); ipucu = iki haftada görülen ipucu sayısı (ipucu bir "Defter" sayfasına düşer, oyuncu neyi kaçırdığını görür); tur = tamamlanan mesai sayısı (bugünkü İstifa açılma şartının devamı).
-- **Kanca normal sona bağlıdır:** yeni junior'un deneme süresinde boss'lardan biri kadrolu Pınar'dır; silah ve seslerinin karanlık sürümü (ad ve mekanik Game Designer + Narrative, önizlemeyle Cenk onayı). Gerçek sondan sonra yeni oyunda Pınar boss değildir; yeni junior'un masasında yalnız bir ice latte halkası kalır.
+Cenk 2026-12-04 gecesi kararı CEO'ya bıraktı ("Vizyonumu anladın o vizyon doğrultusunda kararları ver ve uygula"). Bu bölüm o yetkiyle kanondur; Cenk sabah teyit eder. Seçenek dökümü (A İmza, B Defter, C Asansör): `docs/production/approvals/2026-12-04-normal-ending-options.md` (gitignore).
+
+#### Normal son: Defter
+
+- **Kurulum:** Hafta 2 Cuma 17:55, çay ocağı. Murat, iki hafta boyunca tezgâhta duran defteri (çay defteri sanılan alacak defteri) Pınar'ın önüne koyar. Son sayfa Pınar'dır: kaç şeker, kaçta çıktı, kime ne dedi.
+- **Vuruş:** Murat tepsiyi değil kalemi uzatır; defteri bundan sonra Pınar tutacaktır. Pınar kalemi alır. Kadro tek cümleyle ve kalemle gelir; imza yok, çünkü artık gerekmez. Savaştığı tarafa geçmek bir kâğıt değil, Pınar'ın kendi eylemidir.
+- **Son görüntü:** Pazartesi 08:55, yeni junior gelir; deftere ilk satırı Pınar yazar, kendi diliyle (onun "sınır"ı artık başkası için tutulan bir kayıttır). v1'de junior'un yüzü görünmez (yaka kartı, masa, sırt); kimliği v2'de.
+- **Jenerikten sonra tek kare (metinsiz):** asansör göstergesi 24'ü geçer. Hafta 2 ipucunun (Murat dilekçesini yukarı götürür) aynası; kabinde defteri tutan el görünür, yüz görünmez.
+- **İmza sahnesi düştü.** Gerekçe: Pınar edilgen kalıyordu, tepsi devri çaycılığı ceza gibi okutuyordu, Kadrolu Pınar'ın imza ekseni `onay` düşmanıyla çakışıyordu. Defterde tepsi Pınar'a geçmez; çaycılık hiçbir yerde ceza değildir.
+- **Ton:** sakin, ödülsüz; Murat "abim" der, kötü bir şey söylemez. Sahne ≤ 60 sn, dokununca geçer; son ekranında gerçek son ilerlemesi görünür. Panel ve Murat satırları ayrıca `/gameOffice-line` ile onaya gider; bu belgeye satır yazılmaz.
+
+#### Defterin iki haftada kurulması
+
+Defter ayrı bir ipucu değildir, ipuçlarının taşıyıcısıdır. Pano ipucu tablosu (`../design/vision.md` §3) aynen kalır; defter o günlerin sahnesine nesne olarak girer. Kural: her hafta en az iki görünüş, hiçbiri tek başına çözdürmez.
+
+| Gün | Pano ipucu (vision §3) | Defter nerede, nasıl |
+| --- | --- | --- |
+| H1 Pzt | 10:30 dedikodusu doğru çıkar | Çay ocağı tezgâhında ilk kez görünür; Murat bir şey yazar ve kapatır. Metinsiz nesne. |
+| H1 Çar | Fesih sayını bilir | Sayıyı söylemeden önce deftere bakar: defterle oyuncu arasındaki ilk bağ. |
+| H1 Cum | Patronun Oğlu metrobüste | Serkan deftere "çay defteri" der (mevcut çay borcu ekseni). Yanıltmanın ilk katı. |
+| H2 Pzt | İşe alım evrakında okunmaz imza | Evraktaki paraf, defterdeki el yazısıyla aynı (görsel, metinsiz; Artist). |
+| H2 Sal | "Murat Bey Yok" günü | Murat izinde, ama defter tezgâhta açık ve bugünün sayfası dolu. Dokununca yalnız tarih ve sayı sütunu görünür. |
+| H2 Per | Bedo her toplantıda; tek girmediği oda çay ocağı | Bedo'nun şarj köşesi defterin yanındadır; Bedo deftere dokunmaz. |
+| H2 Cum | Dilekçe; çay ocağının ışığı söner | Final: defter Pınar'ın önüne konur. |
+
+H2'de dedikodu panosunda defterden bir fotokopi sayfası belirir (pano görseli; Artist + Engineer). Defter sayfalarının metni ayrıca onaya gider.
+
+#### Kadrolu Pınar boss'u: "kayıt" ekseni (öneri; mekanik ve sayılar Game Designer'ın)
+
+Kadrolu Pınar, defteri tutan Pınar'dır: oyuncuyu yenmeye değil, kaydetmeye çalışır. Telefonu artık story değil kayıt cihazıdır. Ice latte buz alanı kalır (vision §4), ama nereye düşeceğini oyuncunun geçmişi belirler: birkaç saniye önce durduğun yer işaretlenir ve buz oraya düşer; aynı yolu iki kez yürüyen kendi kaydına basar. İkinci saldırı defter satırlarıdır: ekranı yatay şeritlerle tarayan telegraph, altında kalan "kayda geçer" (kısa yavaşlama, hasar değil). Mizah ekseni gözetimin kendisidir: Pınar'ın sınır ve story dili, başkasının sınırını ölçen kurum diline döner; artık kendini değil, başkasını içerik yapar. Kaçınılacaklar: imza/onay saldırısı (`onay` düşmanının alanı), Pınar'ı gaddar göstermek (Murat gibi sakin ve kibar kalır), kadın ya da yaş kimliği üzerinden espri, başka eserden "kötü ikiz" motifi (ayna, maske, renk değiştiren kostüm). Hedef: kayıt tutan düzenin kendini yeni bir elle sürdürmesi.
+
+#### İkinci tur (v1)
+
+- Hikâye 2. tur normal sondan sonra açılır. Oyuncu **yine Pınar'ı** oynar; aynı iki hafta "bilinen" sürümüyle döner (vision §4). Döngü kanonla uyumlu: Pınar sabah 05:40'ta yine metrobüstedir.
+- Bir boss yuvası (vision önerisi 12:00 ya da 15:00) **Kadrolu Pınar** olur: oyuncu, kazanırsa olacağı kişiyle karşılaşır.
+- **Yeni junior v2'ye kalır** (yeni persona, sprite, büst, kit, ses). v1'de junior yalnız normal sonun son karesinde, yüzsüz görünür.
+- Mesai Sözleşmesi (çalışma adı) 2. turda açıktır (vision §6); nihai ad onayda.
+
+#### Gerçek son şartı
+
+- (a) Hikâye en az bir kez normal sonla bitmiş (2. tur).
+- (b) Dedikodu panosunda **≥ 8/10 ipucu ve her haftadan en az 3**; tek hafta tekrarlanarak toplanamaz.
+- (c) En az 3 iş arkadaşıyla ilişki ≥ +3 (vision §4). Murat ilişkisi sayılmaz: tek başına seni onun adayı yapar, normal sona iter.
+- Üçü Sicil'de ilerleme çubuğu olarak görünür; gizli şart yok, sürpriz içerik var.
+- **Eşikler playtest'le ayarlanır** (N ≥ 5; hedef: 2. turu bitirenlerin %40–60'ı gerçek sona ulaşır). Sayılar Game Designer'ın.
+
+### Öneri: gerçek sonun sahnelenmesi (onaysız)
+
+- **Gerçek sonda imza da kalem de yoktur.** Normal sonun aynası, aynı defter: Pınar kalemi almaz. İki haftada topladığı ipuçlarını (defter sayfaları, tutanak, faks, kayıt) kendi bildiği tek dille, içerik olarak tüm şirkete "herkese yanıtla" gönderir; Murat ilk kez ölçemediği bir şeyle karşılaşır. Ardından bugünkü İstifa kapanışları (Pınar'ın kahve dükkânı vb.) ve jenerik. Hedef gözetim düzenidir; bir kişiyi teşhir etmek değil, kaydın kendisini görünür kılmak.
+- **Gerçek sondan sonra** yeni oyunda Pınar boss değildir; yeni junior'un masasında yalnız bir ice latte halkası kalır (v2).
 - **Diğer personalar:** aynı iki hafta "yeniden yapılanma deneme süresi" olarak okunur (kurum herkesi yeniden değerlendirir). Normal sonda her persona kendi biçimiyle düzene katılır, gerçek sonda bugünkü persona istifa kapanışları kullanılır.
 
 Sahne seçimi kodda: `game/src/systems/cuts.ts` (`midFor`).
