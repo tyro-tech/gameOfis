@@ -2,7 +2,7 @@
 title: Karar kayıtları (ADR) dizini
 owner: producer
 status: living
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Karar kayıtları (ADR)
@@ -40,3 +40,7 @@ updated: 2026-12-03
 | 0013 | Sanal stüdyo: ajan ekibi + Kartal Yuvası canlı ofisi | Kabul |
 | 0014 | Platform stratejisi: tek kod tabanı + ince platform katmanı; PC = web tarayıcı | Kabul |
 | 0015 | Repo standardı: adlandırma, belge düzeni ve otomatik denetim | Kabul |
+| 0016 | Oyun akışı ve mod mimarisi: tek akış durum makinesi, mod = yapılandırma, sürümlü kayıt + göç | Önerildi |
+| 0017 | Veri güdümlü diyalog motoru: tek satır şeması, tek seçici, tek konuşma kuyruğu | Önerildi |
+| 0018 | Boss karşılaşma çerçevesi: aşama makinesi, saldırı = veri, tek saat kilidi | Önerildi |
+| 0019 | Merkez sahnesi (çay ocağı): tek ekran, nesneler veriyle, saf görünüm + etki | Önerildi |
