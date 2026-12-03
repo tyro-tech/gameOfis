@@ -87,6 +87,62 @@ describe('Faz 2 kart çipleri (UX R8–R12)', () => {
         .join(' '),
     ).not.toMatch(/\d\.\d/);
   });
+  it('R18 Tadil dilim 2 (Kaşe, Çay, Yaka Kartı): çipler veriden, kazanç önce, ≤ 18 harf, ondalık virgül', () => {
+    const K = WD.kase.mods!,
+      C = WD.cay.mods!,
+      Y = WD.kart.mods!;
+    expect(modChips('kase', 'a')).toEqual([
+      { t: `Hasar ×${tr(K.a.fx.dmgMul!)}`, good: true },
+      { t: `Alan ×${tr(K.a.fx.rMul!)}`, good: true },
+      { t: `+${tr(K.a.fx.stunAdd!)} sn sersemlik`, good: true },
+      { t: 'Tek damga', good: false },
+      ...(K.a.fx.cdMul !== 1
+        ? [{ t: `Bekleme +%${Math.round((K.a.fx.cdMul! - 1) * 100)}`, good: false }]
+        : []),
+    ]);
+    expect(modChips('kase', 'b')).toEqual([
+      { t: 'Damgalı +%30 hasar', good: true },
+      { t: `Damga ${K.b.fx.markT} sn sürer`, good: true },
+    ]);
+    expect(modChips('cay', 'a')).toEqual([
+      { t: `Dalga / ${tr(C.a.fx.pulse!)} sn`, good: true },
+      { t: `Dalga hasarı ×${tr(C.a.fx.pulseMul!)}`, good: true },
+      { t: `Hasar ×${tr(C.a.fx.dmgMul!)}`, good: false },
+    ]);
+    expect(modChips('cay', 'b')).toEqual([
+      { t: `Hasar ×${tr(C.b.fx.dmgMul!)}`, good: true },
+      { t: `%${Math.round(C.b.fx.slow! * 100)} yavaşlatır`, good: true },
+      ...(C.b.fx.rMul !== 1 ? [{ t: `Alan ×${tr(C.b.fx.rMul!)}`, good: C.b.fx.rMul! > 1 }] : []),
+    ]);
+    expect(modChips('kart', 'a')).toEqual(
+      [
+        { t: `Alan ×${tr(Y.a.fx.rMul!)}`, good: Y.a.fx.rMul! > 1 },
+        { t: '360° savuruş', good: true },
+        { t: `Hasar ×${tr(Y.a.fx.dmgMul!)}`, good: false },
+        { t: 'Bekleme +%10', good: false },
+      ].sort((x, y) => +y.good - +x.good),
+    );
+    expect(modChips('kart', 'b')).toEqual([
+      { t: `Menzil ×${tr(Y.b.fx.rMul!)}`, good: true },
+      { t: `İlki ${Y.b.fx.stunFirst} sn sersem`, good: true },
+      { t: 'Bekleme +%15', good: false },
+    ]);
+    // Ataş'ın "Tek mermi" çipi değişmedi
+    expect(modChips('atas', 'a').map((c) => c.t)).toContain('Tek mermi');
+    for (const id of ['kase', 'cay', 'kart'])
+      for (const br of ['a', 'b'] as const) {
+        const c = modChips(id, br);
+        expect(
+          c.some((x) => x.good),
+          `${id} ${br}`,
+        ).toBe(true);
+        for (const x of c) {
+          expect(x.t.length, x.t).toBeLessThanOrEqual(18);
+          expect(x.t[0]).toBe(x.t[0].toLocaleUpperCase('tr'));
+          expect(x.t).not.toMatch(/\d\.\d/);
+        }
+      }
+  });
   it('departman: tek yeşil çip ≤ 28 harf; eldeki silahlar en çok 2 + "+n"', () => {
     expect(deptChips('kirtasiye')).toEqual([{ t: 'Hasar +%20 · %10 sersemletme', good: true }]);
     expect(deptChips('idari')[0].t).toBe('Hasar +%15 · Boss +%25');
