@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import { focusable, markModal } from './keys';
 import { iconImage } from './icons';
+import { playtestToggle } from './playtest-panel';
 
 export interface SettingRow {
   label: string;
@@ -64,6 +65,13 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
     .setPadding(12, 8, 12, 8)
     .setInteractive({ useHandCursor: true });
   root.add([shade, panel, title, xBtn]);
+  // T23 gizli anahtar: başlığa 5 dokunuş playtest kaydını açar; açıkken "Kayıt ›" çipi (ui/playtest-panel.ts)
+  playtestToggle(scene, root, title, {
+    chip: { x: left + PW - 96, y: top + 28 },
+    toast: { x: cx, y: top + HEAD + TAB / 2 },
+    W,
+    H,
+  });
 
   // --- sekmeler ---
   let cur = tabs[0];

@@ -1,0 +1,14 @@
+{
+  "_": "T21 yeni sürüm bildirimi (scenes/UpdateScene.ts, platform/update.ts). Nötr UI etiketleri; mizah yok. Esprili satır gelirse Narrative yazar, onaydan sonra `update.*` anahtarlarına girer. checkMin: sunucu kontrol aralığı (dk), focusGapSec: odak kazanınca en az bu kadar arayla kontrol (sn), firstDelaySec: açılıştan sonra ilk kontrol (sn).",
+  "checkMin": 5,
+  "focusGapSec": 30,
+  "firstDelaySec": 4,
+  "text": {
+    "title": "Yeni sürüm hazır",
+    "sub": "Kaydın güvende.",
+    "subPause": "Yenilersen bu mesai baştan başlar.",
+    "refresh": "Yenile",
+    "refreshing": "Yenileniyor…",
+    "keyHint": "R"
+  }
+}

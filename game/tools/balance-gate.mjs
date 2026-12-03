@@ -13,11 +13,13 @@
 // içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 import { spawn, execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, createWriteStream } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runLogged } from './run-logged.mjs';
+import { fmtMetric, measure } from '../src/systems/playtest-metrics.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   gameDir = path.resolve(here, '..'),
@@ -117,19 +119,15 @@ async function runRow(row, i) {
     log = path.join(tmp, `row${i}.log`),
     s = Date.now();
   console.log(`▶ ${row.name}`);
-  const code = await new Promise((res) => {
-    const ch = spawn(process.execPath, [path.join(here, 'balance.mjs')], {
-      cwd: root,
-      env: { ...process.env, ...row.env, OFIS_URL: url, DUMP: dump },
-    });
-    const out = createWriteStream(log);
-    ch.stdout.pipe(out);
-    ch.stderr.pipe(out);
-    ch.on('exit', res);
-  });
+  // runLogged: log diske tamamen boşaldıktan sonra döner (eskiden `exit`te hemen okunuyordu: sahte "ERR yok")
+  const { code, text: txt } = await runLogged(
+    process.execPath,
+    [path.join(here, 'balance.mjs')],
+    { cwd: root, env: { ...process.env, ...row.env, OFIS_URL: url, DUMP: dump } },
+    log,
+  );
   mine--;
   row.secs = Math.round((Date.now() - s) / 1000);
-  const txt = readFileSync(log, 'utf8');
   row.err =
     code !== 0
       ? `çıkış ${code}`
@@ -152,122 +150,8 @@ await Promise.all(
 stop();
 
 // ---------- ölçüler ----------
-const sorted = (xs) => [...xs].sort((a, b) => a - b);
-const med = (xs) => (xs.length ? sorted(xs)[Math.floor(xs.length / 2)] : null);
-const q = (xs, k) => (xs.length ? sorted(xs)[Math.min(xs.length - 1, Math.floor(k * xs.length))] : null);
-const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
-const min = (xs) => (xs.length ? Math.min(...xs) : null);
-const PER = { am: [9, 11], noon: [12, 14], pm: [15, 17] };
-const inP = (h, p) => h >= PER[p][0] && h <= PER[p][1];
-/** 17:55 (oyun t) */
-const LATE = 800 + (55 / 60) * 100;
-
-function measure(row) {
-  const R = row.runs,
-    m = {};
-  m.win = R.length ? R.filter((r) => r.win).length / R.length : null;
-  m.sv = med(R.map((r) => r.lv));
-  // terfi aralığı: ardışık terfi ekranları arası (gerçek sn), sonraki ekranın saatine göre
-  const gaps = { am: [], noon: [], pm: [], ot: [] };
-  for (const r of R) {
-    const ps = r.promo ?? [];
-    for (let i = 1; i < ps.length; i++) {
-      const g = ps[i].rt - ps[i - 1].rt,
-        h = ps[i].h;
-      if (row.tempo === 'ot') {
-        if (h >= 19) gaps.ot.push(g); // 18:00 açılış paketi hariç
-      } else for (const p of ['am', 'noon', 'pm']) if (inP(h, p)) gaps[p].push(g);
-    }
-  }
-  if (row.tempo === 'ot') {
-    m.gapOt = med(gaps.ot);
-    m.gapOtMin = min(gaps.ot);
-    m.otHour = med(R.map((r) => r.ot?.min ?? null).filter((x) => x != null));
-    return m;
-  }
-  m.gapAmMed = med(gaps.am);
-  m.gapAmMin = min(gaps.am);
-  m.gapNoonMed = med(gaps.noon);
-  m.gapNoonMin = min(gaps.noon);
-  m.gapPmMed = med(gaps.pm);
-  m.gapPmMin = min(gaps.pm);
-  const pmHours = (r) =>
-    Object.keys(r.hr ?? {})
-      .map(Number)
-      .filter((h) => inP(h, 'pm') && r.hr[h].n > 0);
-  m.promoPm = med(R.filter((r) => pmHours(r).length).map((r) => mean(pmHours(r).map((h) => r.hr[h].promo))));
-  // boss ölüm süresi (doğuş saati h): 12:00 ve öğleden sonra
-  const ttk = R.flatMap((r) => r.ttk ?? []),
-    noon = ttk.filter((b) => b.h === 12).map((b) => b.sec),
-    pm = ttk.filter((b) => b.h >= 15 && b.h <= 17).map((b) => b.sec);
-  m.bossNoonMed = med(noon);
-  m.bossNoonMin = min(noon);
-  m.bossPmMed = med(pm);
-  m.bossPmMin = min(pm);
-  const left = R.flatMap((r) => r.bossLeft ?? []).filter((b) => b.h >= 15 && b.h <= 17).length,
-    gone = R.flatMap((r) => r.bossGone ?? []).filter((b) => b.h >= 15 && b.h <= 17).length;
-  m.bossPmKill = pm.length + left + gone ? pm.length / (pm.length + left + gone) : null;
-  m.bossCount = `${noon.length}/${pm.length}/${left}/${gone}`;
-  const losses = R.filter((r) => !r.win && !r.stuck);
-  m.lateLoss = losses.length ? losses.filter((r) => r.t >= LATE).length / losses.length : null;
-  m.hurtPm = med(
-    R.filter((r) => pmHours(r).length).map((r) => mean(pmHours(r).map((h) => r.hr[h].hurt / r.maxHp))),
-  );
-  m.minHpPm = q(
-    R.filter((r) => pmHours(r).length).map((r) =>
-      Math.max(0, Math.min(...pmHours(r).map((h) => r.hr[h].minHp))),
-    ),
-    0.1,
-  );
-  // tek kaynağın alınan hasar payı (damagePlayer kaynağı: gm, bedo, kuyruk = Hayro, can = Performans Müdürü …;
-  // temas bu sayaçta yok, toplamda var)
-  const src = {};
-  let tot = 0;
-  for (const r of R) {
-    tot += (r.hurt ?? 0) / (r.maxHp || 1);
-    for (const [k, v] of Object.entries(r.src ?? {})) src[k] = (src[k] ?? 0) + v;
-  }
-  const top = Object.entries(src).sort((a, b) => b[1] - a[1])[0];
-  m.bossShare = top && tot > 0 ? top[1] / tot : null;
-  m.bossShareKey = top?.[0] ?? null;
-  const enemy = (p) =>
-    med(
-      R.map((r) =>
-        mean(
-          Object.keys(r.hr ?? {})
-            .map(Number)
-            .filter((h) => inP(h, p) && r.hr[h].n > 0)
-            .map((h) => r.hr[h].en / r.hr[h].n),
-        ),
-      ).filter((x) => x != null),
-    );
-  m.enemyAm = enemy('am');
-  m.enemyNoon = enemy('noon');
-  m.enemyPm = enemy('pm');
-  // taban (promo.gap) devreye girme: öğleden sonra puan terfilerinin (seviye artan ekran; zarf hariç) kaçı tabanda bekledi
-  {
-    let n = 0,
-      w = 0;
-    for (const r of R) {
-      const ps = r.promo ?? [];
-      for (let i = 1; i < ps.length; i++)
-        if (ps[i].lv !== ps[i - 1].lv && inP(ps[i].h, 'pm') && ps[i].w !== undefined) {
-          n++;
-          if (ps[i].w) w++;
-        }
-    }
-    m.floorPm = n ? w / n : null;
-  }
-  // ulti dolum süresi (gerçek sn, ateşlemeden hazır olana), medyan
-  m.ultiFill = med(R.flatMap((r) => (r.ulFill ?? []).map((x) => x.s)));
-  if (FULL) {
-    const byP = {};
-    for (const r of R) (byP[r.persona] ??= []).push(r.win ? 1 : 0);
-    const w = Object.values(byP).map(mean);
-    m.spread = w.length > 1 ? Math.max(...w) - Math.min(...w) : null;
-  }
-  return m;
-}
+// Ölçü kodu oyuncunun playtest kaydıyla ortak (T23): game/src/systems/playtest-metrics.ts (Node tip silme ile içe aktarılır)
+const measureRow = (row) => measure(row.runs, row.tempo, { spread: FULL });
 
 // ---------- hedef karşılaştırma ----------
 function rangeOf(id, row) {
@@ -288,23 +172,14 @@ function judge(id, v, rg) {
     (hi != null && v > hi && (v - hi) / Math.max(Math.abs(hi), 1e-9) <= TG.tol);
   return !near && (FULL || TG.hard.includes(id)) ? 'KIRMIZI' : 'UYARI';
 }
-const fmt = (id, v) =>
-  v == null || Number.isNaN(v)
-    ? '–'
-    : /^(win|bossPmKill|lateLoss|hurtPm|bossShare|spread|floorPm)$/.test(id)
-      ? `%${Math.round(v * 100)}`
-      : /^minHp/.test(id)
-        ? v.toFixed(2)
-        : Number.isInteger(v)
-          ? String(v)
-          : v.toFixed(1);
+const fmt = fmtMetric;
 const fmtR = (id, [lo, hi]) => `${lo == null ? '' : fmt(id, lo)}–${hi == null ? '' : fmt(id, hi)}`;
 
 const out = [];
 let reds = 0,
   warns = 0;
 for (const row of todo) {
-  row.m = measure(row);
+  row.m = measureRow(row);
   row.checks = [];
   for (const id of Object.keys(TG.metrics)) {
     if (id === 'spread' && !FULL) continue;
