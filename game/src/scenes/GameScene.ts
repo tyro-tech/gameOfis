@@ -1100,7 +1100,7 @@ export class GameScene extends Phaser.Scene {
    * Dünya zoom'u (docs/ux/layout-system.md §8, `ui/layout.ts worldZoom`): tam sayı cihaz pikseli, görüş alanı ≈ 200 bin
    * birim² (telefon dikey ~300×650, PC ~640×360); arayüz ölçeğinden bağımsız. iPhone 17 → 4, SE → 2 (eski "dokunmatikte
    * −1" kuralının telefon çıktısı aynı), 1080p → 3, 1366×768 → 2. Telefon/tablette kamera oyuncuyu HUD şeridinin
-   * altındaki alanın ortasına alır (`followOffsetY`); masaüstünde ofset yok. Doğuş halkası `viewR` bu ofseti de kapsar.
+   * altındaki alanın ortasına alır (`followOffsetY`, yalnız görüntü; simülasyon `viewR`/`onScreen` ofsetten bağımsız).
    */
   fitZoom() {
     const L = layout.current,
@@ -1209,16 +1209,20 @@ export class GameScene extends Phaser.Scene {
     const c = this.cameras.main;
     return { w: c.width / c.zoom, h: c.height / c.zoom };
   }
+  /**
+   * Doğuş halkası ve "ekranda mı" oyuncu merkezli görüş kutusundan (kameranın takip ofsetinden BAĞIMSIZ). Kök neden
+   * (2026-12-03, FB2 × Faz A): telefonda kamera oyuncuyu HUD şeridinin altına ortalıyor (`followOffsetY`); bunu
+   * simülasyona katmak doğuş mesafesini ve silah hedeflemesini değiştirip aynı tohumla tam gün sonucunu oynatıyordu
+   * (day.mjs boss/banner sayıları). Ofset kozmetik: şeridin altındaki görünür alan (oyuncudan ±(h/2 − ofset)) bu
+   * kutunun içinde kalır, halkada doğan düşman görünür alanda belirmez.
+   */
   viewR() {
-    const v = this.view(),
-      oy = Math.abs(this.cameras.main.followOffset.y);
-    return Math.hypot(v.w / 2, v.h / 2 + oy) + 24;
+    const v = this.view();
+    return Math.hypot(v.w, v.h) / 2 + 24;
   }
-  /** görünür alanda mı (kamera merkezi oyuncudan takip ofseti kadar kayık olabilir) */
   onScreen(e: { x: number; y: number }, m = 0) {
-    const v = this.view(),
-      cy = this.p.y - this.cameras.main.followOffset.y;
-    return Math.abs(e.x - this.p.x) < v.w / 2 + m && Math.abs(e.y - cy) < v.h / 2 + m;
+    const v = this.view();
+    return Math.abs(e.x - this.p.x) < v.w / 2 + m && Math.abs(e.y - this.p.y) < v.h / 2 + m;
   }
 
   // ---------- spawn ----------
