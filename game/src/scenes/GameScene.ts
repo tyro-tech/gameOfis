@@ -134,6 +134,7 @@ import {
 } from '../systems/meta';
 import {
   BAL,
+  bossDmgMul,
   bossRampMul,
   enemyHpMul,
   gemMul,
@@ -860,7 +861,10 @@ export class GameScene extends Phaser.Scene {
       orbitSpr: [],
       rule: DAYRULE[Save.dayIdx()].id,
       // R20: not ≥ 1 iken hafta rampası donar, notun eksenleri üstüne
-      ws: gradeWs(weekScale(this.tutorial ? 1 : gradeWeek(Save.weekNo(), this.grade)), this.gfx),
+      ws: gradeWs(
+        this.tutorial ? weekScale(1) : weekScale(gradeWeek(Save.weekNo(), this.grade), Save.dayIdx()), // hafta + gün eğrisi
+        this.gfx,
+      ),
       overtime: 0,
       ot: null,
       dayDone: null,
@@ -1770,6 +1774,7 @@ export class GameScene extends Phaser.Scene {
     if (src) this.killer = src;
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
     d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
+    if (src && ED[src]?.boss && !this.ot) d *= bossDmgMul(src, this.quick, this.ws.bossDmg ?? 1); // tür, tempo, hafta + gün (balance.json)
     Audio.sfx('hurt');
     Haptic.hurt();
     shakeCss(this.cameras.main, 90, 2);
@@ -2214,7 +2219,11 @@ export class GameScene extends Phaser.Scene {
         (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
       if (cd < e.r + 6 && e.dmg > 0 && !muted) {
         // zaaf (karakter dosyası): o düşmandan alınan hasar +%20
-        touch += e.dmg * (e.type === weak ? 1.2 : 1) * bugTouchMul(e);
+        touch +=
+          e.dmg *
+          (e.type === weak ? 1.2 : 1) *
+          bugTouchMul(e) *
+          (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg) : 1); // boss teması
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;

@@ -53,16 +53,16 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     // Faz A: puan çarpanı 3,2 / 1,55 → 6 / 4,6 (+ maaş) (devirme puanı doğma hızına bölünüyor; balance-spec.md §5b)
     expect(PACE.quick).toMatchObject({
       scale: 3,
-      xp: 6,
-      bossHp: 0.8,
+      xp: 7.5,
+      bossHp: 2.3,
       waveDiv: 170,
       pay: 0.5,
       ultiFill: 1,
     });
     expect(PACE.full).toMatchObject({
       scale: 1.5,
-      xp: 4.6,
-      bossHp: 2.1,
+      xp: 5.8,
+      bossHp: 4.2,
       waveDiv: 140,
       pay: 1,
       ultiFill: 1.45,
@@ -72,14 +72,17 @@ describe('taşıma: değerler eskisiyle aynı', () => {
   it('weekScale', () => {
     for (const w of [1, 2, 3, 5, 9, 40]) {
       const k = Math.max(0, w - 1);
-      expect(weekScale(w)).toEqual({
-        hp: Math.min(2, 1 + 0.15 * k),
-        spawn: Math.min(1.5, 1 + 0.08 * k),
-        boss: Math.min(2.2, 1 + 0.05 * k), // Faz A: 0,2 → 0,05 (boss saat rampası var)
-        pay: Math.min(1.8, 1 + 0.1 * k),
-        ease: k === 0,
-        peppers: Math.min(4, k),
-      });
+      // Faz A ayar turu: hafta boss +%13, boss hasarı +%6; gün eğrisi (Pzt 0 … Cum 4) çarpılır
+      for (const d of [0, 4])
+        expect(weekScale(w, d)).toEqual({
+          hp: Math.min(2, 1 + 0.15 * k) * (1 + 0.05 * d),
+          spawn: Math.min(1.5, 1 + 0.08 * k) * (1 + 0.03 * d),
+          boss: Math.min(2.5, 1 + 0.13 * k) * (1 + 0.09 * d),
+          bossDmg: Math.min(1.8, 1 + 0.06 * k) * (1 + 0.04 * d),
+          pay: Math.min(1.8, 1 + 0.1 * k),
+          ease: k === 0,
+          peppers: Math.min(4, k),
+        });
     }
   });
   it('düşman eğrileri ve doğuş', () => {
@@ -140,7 +143,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect([1, 4, 6, 10, 12, 30].map((lv) => promoGap(lv, g))).toEqual([3, 3, 6, 14, 18, 18]);
   });
   it('kart, momentum, kalkan, oyuncu', () => {
-    expect([MAX_WEAPONS, EVO_LV, EVO_OWN_W, PERK_CHANCE]).toEqual([6, 4, 4, 0.5]);
+    expect([MAX_WEAPONS, EVO_LV, EVO_OWN_W, PERK_CHANCE]).toEqual([6, 3, 4, 0.5]); // evoLv 4 → 3 (Faz A ayar turu)
     expect(MOM).toMatchObject({
       tau: 2.5,
       hot: 0.7,

@@ -56,14 +56,19 @@ export interface Pay {
  * Hafta zorluğu (docs/design/content-plan-v3.md §7.2; sayılar `balance.json` week): w = hafta no (1, 2, …). Her hafta
  * düşman canı, doğma hızı, boss canı ve prim artar (tavanlı); işe alışma dönemi (EASE) yalnız ilk `easeWeeks` hafta.
  */
-export function weekScale(w: number) {
+export function weekScale(w: number, d = 0) {
   const k = Math.max(0, Math.floor(w) - 1),
     W = BAL.week,
-    r = (x: { per: number; cap: number }) => Math.min(x.cap, 1 + x.per * k);
+    D = BAL.day,
+    dd = Math.max(0, Math.min(4, Math.floor(Number.isFinite(d) ? d : 0))),
+    r = (x: { per: number; cap: number }) => Math.min(x.cap, 1 + x.per * k),
+    g = (per: number) => 1 + per * dd; // gün eğrisi (Pzt 0 … Cum 4; Faz A ayar turu)
   return {
-    hp: r(W.hp),
-    spawn: r(W.spawn),
-    boss: r(W.boss),
+    hp: r(W.hp) * g(D.hp),
+    spawn: r(W.spawn) * g(D.spawn),
+    boss: r(W.boss) * g(D.boss),
+    /** boss saldırı hasarı çarpanı (GameScene.damagePlayer ve boss teması) */
+    bossDmg: r(W.bossDmg) * g(D.bossDmg),
     pay: r(W.pay),
     ease: k < W.easeWeeks,
     /** başlıktaki zorluk göstergesi (🌶️ sayısı) */
