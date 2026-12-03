@@ -2,6 +2,7 @@
 // Bot düşmandan kaçar, yakın puanı toplar, terfi kartını seed'li rastgele seçer; K = alınan hasar çarpanı.
 // Mesai gerçekten bitene kadar (G.over) koşar; 900 gerçek sn'de bitmeyen run "takılı" sayılır (denetim 2026-11-30:
 // eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu; 600 → 700 → 900: tam mesai K=1 ~705 sn, p90 732; Bedo §9.4). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
+// BL=1: BL1 Boss lider açık (`?bosslead=1`; data/boss-lead.json).
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
@@ -104,7 +105,7 @@ const OTM = process.env.MODE === 'overtime',
 /** fazla mesai gerçek süre üst sınırı (sn; stay'de günün süresi dahil) */
 const OT_LIMIT = 2400;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
-const LIMIT = 900;
+const LIMIT = +(process.env.LIMIT || 900); // BL=1 tam mesai: saat kilitleri koşuyu uzatır (LIMIT=1500)
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
 const errs = [];
@@ -113,6 +114,7 @@ await pg.goto(
   BASE_URL +
     '/?test' +
     (process.env.NOMOM ? '&nomom' : '') +
+    (process.env.BL === '1' ? '&bosslead=1' : '') + // BL1 Boss lider (bayrak arkasında)
     (FAZ2 ? '&faz2' : '') +
     (FAZ3 ? '&faz3' : '') +
     (GOALS || CONTRACT || F3
@@ -621,6 +623,7 @@ for (const K of STRESS)
                 }
               : { dayWin: ot.dayWin, min: -1 },
             bossDmg: Math.round(bossDmg),
+            lead: G.lead ? { ...G.lead.n } : null, // BL1 Boss lider sayaçları (BL=1)
             bossSeen,
             bossDead,
             win: G.over && G.t >= 900,
@@ -1055,6 +1058,16 @@ console.log(
     .map(([k, xs]) => `${k} ${med(xs).toFixed(1)} (${xs.length})`)
     .join(' · ') || '-',
 );
+// BL1 Boss lider (BL=1): run başı lider / öfke ("Toplantı uzadı") / serbest kalma, maiyet ve kaçan ortalaması
+if (res.some((r) => r.lead)) {
+  const L = res.filter((r) => r.lead),
+    avg = (k) => (L.reduce((a, r) => a + r.lead[k], 0) / L.length).toFixed(1);
+  console.log(
+    'bosslead',
+    `lider/run ${avg('leads')} · öfke/run ${avg('rage')} · serbest/run ${avg('free')} · maiyet/run ${avg('joined')}`,
+    `· kaçan/run ${avg('fled')} · balon/run ${avg('said')}`,
+  );
+}
 // F8: sabah (oyun t < 450 ölen) / öğleden sonra boss ölüm süresi, medyan · en kısa · n (DMGX ve DAY satırı)
 {
   const am = [],

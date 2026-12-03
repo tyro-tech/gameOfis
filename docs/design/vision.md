@@ -9,7 +9,9 @@ updated: 2026-12-04
 
 Cenk (2026-12-04): "Vampire Survivors ve Hades'i iyi yönlerinde birleştir; ana kahraman junior mezun kız; gerçek kötü adam çaycı Murat, hikâyenin sonunda asıl CEO; Story / Survivor / özel modlar; yanlışsam karşı çık." Ekip önerilerinden sonra Cenk: "Tüm önerilerini yapalım ama temiz ve sağlam, ince işçilik içeren iş çıkaralım. Çelik gibi sağlam temel kuralım."
 
-**Durum işaretleri.** **[ONAYLI]** = Cenk onaylı (2026-12-04). **[AYRINTI]** = onaylı maddenin ekip tarafından önerilen ayrıntısı (sayı, eşik); ölçümle ve Cenk'in telefon oyunuyla ayarlanır. **[AÇIK]** = §11'de karar bekler. Bu belgede oyun metni yok; ton örnekleri onaysızdır ve repoya girmez (`docs/production/approvals/2026-12-04-vision-murat-tone.md`, gitignore). Kanıt notu (Kurumsal Hüseyin): [`research/2026-12-04-hades-vs-lessons.md`](research/2026-12-04-hades-vs-lessons.md); aşağıda "kanıt §n" diye anılır. Yol haritası (Ajan Mehmet): `docs/production/2026-12-04-vision-roadmap.md`.
+**Durum işaretleri.** **[ONAYLI]** = Cenk onaylı (2026-12-04). **[AYRINTI]** = onaylı maddenin ekip tarafından önerilen ayrıntısı (sayı, eşik); ölçümle ve Cenk'in telefon oyunuyla ayarlanır. **[AÇIK]** = §11'de karar bekler. Bu belgede oyun metni yok; ton örnekleri onaysızdır ve repoya girmez (`docs/production/approvals/2026-12-04-vision-murat-tone.md`, gitignore). Kanıt notu (Kurumsal Hüseyin): [`research/2026-12-04-hades-vs-lessons.md`](research/2026-12-04-hades-vs-lessons.md); aşağıda "kanıt §n" diye anılır. Yol haritası (Ajan Mehmet): [`docs/production/2026-12-04-vision-roadmap.md`](../production/2026-12-04-vision-roadmap.md).
+
+**Kararlar (Cenk, 2026-12-04, koordinatör aktarımı).** ADR 0016–0019 ve yol haritasındaki faz sırası onaylandı. §10'daki dört öneri CEO kararıyla kabul edildi; Cenk bu kararı ekibe bıraktı (aşağıda "CEO kararı" diye işaretli, Cenk onayı diye değil). Normal sonun sahnelenmesi **[AÇIK]**: Cenk yeniden düşünülmesini istedi, Narrative alternatif hazırlıyor.
 
 ## 1. Vizyon (tek paragraf)
 
@@ -41,11 +43,11 @@ Kural: ilham alınır, kopya yapılmaz. Hades'in oda düzeni, portre kompozisyon
 
 ## 3. Murat Bey yayı ve ipucu dağılımı
 
-**[ONAYLI]** Murat Bey asıl kötü adam, gizli CEO; sakin ve sistemsel; kopya yok. **[ONAYLI]** Patronun Oğlu yanıltmacadır.
+**[ONAYLI]** Murat Bey asıl kötü adam, gizli CEO; sakin ve sistemsel; kopya yok. **[ONAYLI]** Patronun Oğlu yanıltmacadır. **[ONAYLI]** Murat kurgusal bir karakterdir; gerçek bir çalışana dayanmaz, yazılı onay gerekmez (Cenk 2026-12-04).
 
 - **Kötülük sistemden gelir.** Murat bağırmaz, tehdit etmez, monolog yapmaz. Ses değişmez: sakin, ev sahibi gibi, hesabı tutan biri. Vuruş, şefkat cümlesinin içinde duran bir ölçüm fiilidir. Narrative, Bedo'nun ayrışma notu gibi Murat'a "kaçınılacaklar" listesi yazar.
 - **Kopya yok.** Tanınır bir dizi/film/TV formatının sahnesi, motifi, numarası, maskesi, kurgusu kullanılmaz (Squid Game ve "gizli patron" TV formatı dahil).
-- **Patronun Oğlu yanıltmacası.** Herkes Londra MBA'li Patronun Oğlu'nu bekler. O vardır ama kukladır; CEO koltuğu boştur çünkü sahibi oraya hiç oturmaz. Ayrı harita ve boss yapılmaz: metin + tek sahne (GDD'deki Holding gizli finali bu rolle değişir).
+- **Patronun Oğlu yanıltmacası [ONAYLI, seçenek (a), 2026-12-04].** Herkes Londra MBA'li Patronun Oğlu'nu bekler. O, kâğıt üstündeki patronun oğludur; o patron da Murat'ın paravanıdır. Yani oğul gerçek bir varis değil, paravanın varisidir: kukladır, ipi iki el ötede. CEO koltuğu boştur çünkü gerçek sahibi oraya hiç oturmaz. Ayrı harita ve boss yapılmaz: metin + tek sahne (GDD'deki Holding gizli finali bu rolle değişir).
 - **Bedo'yu işe alan Murat'tır.** Bedo'nun "kurum kararı" diye sunduğu her şey geriye dönük Murat'ın kararıdır. Bedo kanonu bozulmaz, derinleşir.
 - **İlişki hediyeleri geriye dönük denetimdir.** Demlik (+3) seni ayakta tutar; Kulak (+6) her yöneticinin zaafını bilmektir. Mekanik değişmez, anlamı değişir: twist'ten sonra Sicil'de hediyenin ikinci açıklaması görünür.
 
@@ -68,24 +70,24 @@ Uzak ipucu unutulur (kanıt §3): ipucu tek sahne değil, **tekrar eden motif** 
 
 ## 4. Modlar, Hikâye yapısı ve sonlar
 
-**[ONAYLI]** Üç mod; Kısa/Tam mod değil, her modda süre parametresi. Ana menüde üç büyük düğme. Günün Vakası (R21) Survivor'un altında.
+**[ONAYLI]** Üç mod. **CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** Kısa/Tam mod değil, ayarlardan seçilen bir süre ayarı; her modda geçerli. Ana menüde üç büyük düğme. Günün Vakası (R21) Survivor'un altında.
 
 | Mod | Ne | Persona | Açılış | Süre |
 | --- | --- | --- | --- | --- |
 | **Hikâye** | 2 hafta deneme süresi (10 mesai + 1 hafta sonu dükkânı), ara sahne, çay ocağı merkezi, Murat yayı | yalnız Pınar **[ONAYLI]** | baştan | kısa / tam |
 | **Survivor** (Türkçe ad Narrative'den) | tek mesai; persona, gün kuralı, harita serbest; Vaka burada | açılan herkes, Murat dahil | ilk Hikâye mesaisi bitince (kazan ya da Fesih) | kısa / tam |
-| **Fazla Mesai** | 18:00–24:00, saat = horde + boss (`overtime-mode.md`) | açılan herkes | baştan açık (Cenk 2026-12-02) | süre bağımsız |
+| **Fazla Mesai** | 18:00–24:00, saat = horde + boss (`overtime-mode.md`) | açılan herkes | baştan açık (Cenk 2026-12-02; CEO kararıyla teyit, 2026-12-04) | süre bağımsız |
 
 **Sonlar [ONAYLI].**
 
-- **Normal son (karanlık):** H2 Cuma kazanılır, deneme süresi geçilir, Pınar kadroya alınır ve Murat'ın tarafına geçer. Kazanmak = savaştığın tarafa geçmek. Oyuncu bu sonu "kazandım" diye değil "kaybettim mi?" diye bitirmeli.
+- **Normal son (karanlık):** H2 Cuma kazanılır, deneme süresi geçilir, Pınar kadroya alınır ve Murat'ın tarafına geçer. Kazanmak = savaştığın tarafa geçmek. Oyuncu bu sonu "kazandım" diye değil "kaybettim mi?" diye bitirmeli. **[AÇIK] Sahnelenmesi:** Cenk yeniden düşünülmesini istedi (2026-12-04); Narrative alternatif hazırlıyor. Yukarıdaki anlam (kazanmak = karşı tarafa geçmek) değil, nasıl gösterildiği açık.
 - **Gerçek son:** şartlar sağlanırsa açılır; Pınar düzeni kırar. Zemini bugünkü İstifa sonu (`final.json` `istifa`). **[AYRINTI]** şartlar: (a) Hikâye en az bir kez normal sonla bitmiş (2. tur), (b) dedikodu panosunda H1–H2 ipuçlarının ≥ 8/10'u toplanmış, (c) en az 3 iş arkadaşıyla ilişki ≥ +3 (§5 gelen geçenler). Üçü de oyuncuya Sicil'de görünür ilerleme olarak gösterilir (gizli şart yok, sürpriz içerik var). Eşikler playtestle ayarlanır.
 - **Kanca:** yeni oyunda yeni bir junior gelir; Pınar artık boss'lardan biridir. **[AYRINTI]** v1: Hikâye 2. turunda bir boss yuvası (öneri 12:00 ya da 15:00) "Kadrolu Pınar" olur; sprite palet + yaka kartı farkı, saldırıları Pınar kitinden (ice latte buz alanı telegraph'lı). Yeni junior'un kimliği ve görünümü Narrative + Artist'e; ana kahraman 2. turda da Pınar mı yeni junior mı **[AÇIK]** §11.
 - **Hikâye 2. tur:** normal sondan sonra açılır; çay ocağı ve ipucu satırları "bilinen" sürümüyle, Mesai Sözleşmesi açık, gerçek son buradan kazanılır.
 
 **Her karakterin isteği, korkusu, kendi sahnesi [ONAYLI].** Hikâye'de diğer personalar iş arkadaşıdır. Her birinin dossier'de bir **istek** ve bir **korku** alanı olur; her biri Hikâye'de bir kez kendi sahnesini alır (10 gün, gün başına en çok bir sahne; çay ocağında "gelen geçen" olarak ya da gün içi ara sahne). Sahne ilişki sayacını oynatır ve gerçek son şartı (c)'yi besler. İstek/korku metni Narrative'in; sayısal alanlar (`dossier.json`: hangi gün, hangi ilişki eksenine kaç puan) Game Designer'ın.
 
-**Pınar'da tekrar riski.** 10 mesai tek persona: 1. hafta sonundan itibaren Pınar'ın imza + yakın silahları arasından başlangıç silahı seçilir (`character-kits.md`). Ölçüm: `card-metrics` evrim ve kart çeşitliliği H2'de H1'den düşmemeli.
+**Pınar'da tekrar riski.** 10 mesai tek persona. **CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** 1. hafta sonundan itibaren Pınar'ın imza + yakın silahları arasından başlangıç silahı seçilir (`character-kits.md`). Ölçüm: `card-metrics` evrim ve kart çeşitliliği H2'de H1'den düşmemeli.
 
 **Persona başı içerik Survivor'a taşınır, silinmez.** Persona twist'leri, sabah ulaşımı ve `final.json` persona kapanışları Survivor mesai sonunda kısa kapanış olur. Persona açılış sayaçları (ilk Fesih, ilk 18:00, bir Cuma…) Hikâye ve Survivor'da ortak sayılır; "bir Cuma" koşulu 2 haftalık yapıda da geçerli.
 
@@ -117,7 +119,7 @@ Uzak ipucu unutulur (kanıt §3): ipucu tek sahne değil, **tekrar eden motif** 
 
 **Satır hedefleri** (hikâye satırı; Narrative ile kesinleşir): ilk kez 6 · ölüm nedeni 6 × 2 hafta × 2 = 24 · ardışık Fesih 3 × 2 = 6 · ilişki eşiği 8 · Fesih eşiği 4 × 2 = 8 · gün/hafta 10 × 2 = 20 · toplam 72, 2. tur +36. Hafta 1 önce yazılır (ipuçları baştan ekili olmalı).
 
-**[AYRINTI] Murat'ın Torpili (god mode):** aynı günde her ardışık Fesih'te sonraki denemede alınan hasar −%5, tavan −%25; gün kazanılınca sıfırlanır; ayarlardan kapatılır; yalnız Hikâye. Anlamı twist'te döner: yardım bağımlılık üretir. Ölçüm: bot ardışık deneme kipi; 3. denemede kazanma oranı Hikâye bandının üst ucu.
+**Murat'ın Torpili (god mode). CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** her yenilgide (Fesih) sonraki denemede alınan hasar −%5, tavan −%25; yalnız Hikâye; varsayılan açık, ayarlardan kapanır. **[AYRINTI]** gün kazanılınca sıfırlanır. Anlamı twist'te döner: yardım bağımlılık üretir. Ölçüm: bot ardışık deneme kipi; 3. denemede kazanma oranı Hikâye bandının üst ucu.
 
 **Kabul ölçütleri (Engineer):**
 
@@ -140,7 +142,7 @@ Uzak ipucu unutulur (kanıt §3): ipucu tek sahne değil, **tekrar eden motif** 
 
 ## 7. Boss karşılaşması
 
-**[ONAYLI] Giriş (VS):** dikey ekranda çapraz bölme; boss sağ üstte, Pınar sol altta, her biri birer laf. Toplam ≤ 2,5 sn; aynı boss'la 2. karşılaşmadan sonra kısa sürüm (≤ 1 sn, laf yok ya da tek). Her boss'un büstü (§8). Mevcut kurallar sürer: slow-mo, renkli zemin halkası, ekran dışı ok + mesafe. Dokununca geçilir.
+**[ONAYLI] Giriş (VS):** dikey ekranda çapraz bölme; boss sağ üstte, Pınar sol altta; hem boss hem Pınar karşılıklı birer laf söyler (Cenk 2026-12-04). Hedef ≤ 2,5 sn; iki laf okunmuyorsa sınır uzar, pragmatik olunur (ölçüt okunurluk, saniye değil); aynı boss'la 2. karşılaşmadan sonra kısa sürüm (≤ 1 sn, laf yok ya da tek). Her boss'un büstü (§8). Mevcut kurallar sürer: slow-mo, renkli zemin halkası, ekran dışı ok + mesafe. Dokununca geçilir.
 
 **[ONAYLI] Saldırılar (Hades hissi, düzen kopyası değil):** her boss'a 2–3 telegraph'lı özel saldırı.
 
@@ -151,24 +153,23 @@ Uzak ipucu unutulur (kanıt §3): ipucu tek sahne değil, **tekrar eden motif** 
 
 ## 8. Görsel karşılıklar
 
-**[ONAYLI]** Hades boyalı portresinin karşılığı yüksek çözünürlüklü pixel büst. **[AYRINTI]** 128×128 pixel, tam sayı ölçek, 1 px outline `#15171c`, ışık sol üst (sanat yönü); diyalogda, boss girişinde ve çay ocağında aynı büst. İlk set: Pınar (3 ifade), Murat (3 ifade; twist sonrası 1 ek), 5 boss (1 ifade + öfkeli). Önce Hikâye'de görünenler. Yalnız ilham; Hades kompozisyonu, poz ve çerçevesi kopyalanmaz. Ayrıntı Artist'in brief'ine.
+**[ONAYLI]** Hades boyalı portresinin karşılığı yüksek çözünürlüklü pixel büst. **[ONAYLI]** Büstler AI aracıyla üretilir (Cenk 2026-12-04); stil kuralları aynen geçerli, Artist son düzeltmeyi yapar. **[AYRINTI]** 128×128 pixel, tam sayı ölçek, 1 px outline `#15171c`, ışık sol üst (sanat yönü); diyalogda, boss girişinde ve çay ocağında aynı büst. İlk set: Pınar (3 ifade), Murat (3 ifade; twist sonrası 1 ek), 5 boss (1 ifade + öfkeli). Önce Hikâye'de görünenler. Yalnız ilham; Hades kompozisyonu, poz ve çerçevesi kopyalanmaz. Ayrıntı Artist'in brief'ine.
 
 ## 9. Temel mimari
 
-Cenk: "Çelik gibi sağlam temel." Kararlar ADR'de (`docs/decisions/`, ayrı yazılıyor); bu belge yalnız neyi istediğini söyler.
+Cenk: "Çelik gibi sağlam temel." Kararlar ADR'de (`docs/decisions/`); **[ONAYLI]** ADR 0016–0019 ve faz sırası (Cenk 2026-12-04). Bu belge yalnız neyi istediğini söyler; uygulama sırası yol haritasında: [`2026-12-04-vision-roadmap.md`](../production/2026-12-04-vision-roadmap.md).
 
 | ADR | Konu | Bu belgeden beklenen |
 | --- | --- | --- |
-| 0016 | Oyun akışı / mod durum makinesi + sürümlü kayıt göçü | Hikâye / Survivor / Fazla Mesai ve 2. tur tek durum makinesinde; kayıt sürümlü (`of_save_phaser_v1` → v2), göç adım adım ve testli: eski `day`/hafta ilerlemesi Hikâye ilerlemesi olur (H3'teki kayıt H2 Cuma'ya kırpılır), açılan personalar, `rel`, `gifts`, Özlük, `fesih` aynen kalır; yeni `story { week, day, tries, done, tour }`, `clues`, `tea`, `rel.<persona>` |
-| 0017 | Veri güdümlü diyalog motoru | §5 koşullu/öncelikli satır seçimi, tekrar yasağı, `approved` bayrağı, dokununca ilerleme, büst + ifade; QUIP/REPLY/SAY ve ara sahne aynı motordan |
-| 0018 | Boss karşılaşma çerçevesi | §7 giriş (tam/kısa), 2–3 telegraph'lı saldırı veriden, Fazla Mesai ölçeği ve "Kadrolu Pınar" boss yuvası aynı çerçeveden |
-| 0019 | Merkez / çay ocağı sahnesi | §5 tek ekran, 5 nesne, dokunuş bütçesi, çay ve pano durumu |
+| [0016](../decisions/0016-game-flow-and-modes.md) | Oyun akışı / mod durum makinesi + sürümlü kayıt göçü | Hikâye / Survivor / Fazla Mesai ve 2. tur tek durum makinesinde; kayıt sürümlü (`of_save_phaser_v1` → v2), göç adım adım ve testli: eski `day`/hafta ilerlemesi Hikâye ilerlemesi olur (H3'teki kayıt H2 Cuma'ya kırpılır, **[ONAYLI]** Cenk 2026-12-04), açılan personalar, `rel`, `gifts`, Özlük, `fesih` aynen kalır; yeni `story { week, day, tries, done, tour }`, `clues`, `tea`, `rel.<persona>` |
+| [0017](../decisions/0017-data-driven-dialogue.md) | Veri güdümlü diyalog motoru | §5 koşullu/öncelikli satır seçimi, tekrar yasağı, `approved` bayrağı, dokununca ilerleme, büst + ifade; QUIP/REPLY/SAY ve ara sahne aynı motordan |
+| [0018](../decisions/0018-boss-encounter-framework.md) | Boss karşılaşma çerçevesi | §7 giriş (tam/kısa), 2–3 telegraph'lı saldırı veriden, Fazla Mesai ölçeği ve "Kadrolu Pınar" boss yuvası aynı çerçeveden |
+| [0019](../decisions/0019-hub-tea-room.md) | Merkez / çay ocağı sahnesi | §5 tek ekran, 5 nesne, dokunuş bütçesi, çay ve pano durumu |
 
-ADR'ler `docs/decisions/0016-…` – `0019-…` olarak yazılıyor; yayımlanınca bu tabloya bağlantı eklenir.
 
 ## 10. İtirazlar ve riskler
 
-**Kabul edilen itirazlar:** Kısa/Tam mod değil ayar · Fazla Mesai baştan açık kalır · "Gün ilerlemez" Torpil'le yumuşar · Pınar'a başlangıç silahı seçimi.
+**CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** Game Designer'ın dört önerisi kabul edildi: Kısa/Tam mod değil bir ayar · Fazla Mesai baştan açık kalır · "Gün ilerlemez" Torpil'le yumuşar (her yenilgide −%5, tavan −%25, Hikâye'de açık, ayardan kapanır) · 1. haftadan sonra Pınar'a başlangıç silahı seçimi.
 
 | Risk | Etki | Önlem |
 | --- | --- | --- |
@@ -176,7 +177,7 @@ ADR'ler `docs/decisions/0016-…` – `0019-…` olarak yazılıyor; yayımlanı
 | 3 → 2 hafta | `final.json` final 3. hafta Cuma; hafta 3 primi ve `days` hafta ölçeği | Final H2 Cuma'ya; hafta çarpanı ve `balance:gate` satırları 2 haftaya yeniden ölçülür (Game Designer) |
 | Oynanabilir gizli Murat (+10) | Kötü adam oynanabilir; ipucu sızar mı? | Kalır, yalnız Survivor/Fazla Mesai; +10 = en çok güvenen oyuncuya aletini vermek; twist sonrası persona kartı unvanı değişir. Kit sevimli okunur, sızmaz |
 | Kimlik / sınıf okuması | "Çaycı aslında gizli patron" hizmet işini aşağılar gibi okunabilir | Hedef sahibin rol yapması (gözetim), çaycılık değil; emek esprisi yok |
-| Gerçek kişi | Murat gerçek birinden esinlendiyse kötü adam rolü | Mağaza öncesi yazılı onay listesine Murat |
+| Gerçek kişi | Murat'ın kötü adam rolü | Kapandı: Murat kurgusal, yazılı onay gerekmez (Cenk 2026-12-04) |
 | Normal son "ceza" hissi | 2 hafta oynayıp karanlık son → hayal kırıklığı | Son ekranında gerçek son şartlarının ilerlemesi görünür; kanca açıkça "tekrar oyna" der |
 | Murat yorgunluğu | Sabah + 10:30 + çay + uyarı + merkez | 10:30 seçimi merkeze taşınır; gün içi tek satır |
 | Metin yükü | ~108 Murat satırı + 10 sahne + ipuçları + sonlar | Hafta 1 önce; havuz haftaya bölünür |
@@ -184,8 +185,11 @@ ADR'ler `docs/decisions/0016-…` – `0019-…` olarak yazılıyor; yayımlanı
 
 ## 11. Cenk'e kalan açık sorular
 
-1. **Kanca:** 2. turda kahraman yine Pınar mı (Kadrolu Pınar boss, Pınar 2. tur), yoksa yeni junior mu (yeni persona, yeni sprite)? Öneri: v1 Pınar 2. tur + Kadrolu Pınar boss; yeni junior v2.
-2. **Gerçek son şartları:** 2. tur + pano 8/10 + 3 iş arkadaşı +3 uygun mu? Öneri: evet, playtestle ayarla.
-3. **Heat nihai adı:** "Mesai Sözleşmesi" R19 ile çakışıyor. Öneri: Narrative'in önerisini Cenk seçsin.
-4. **Murat gerçek bir çalışandan esinlenmiş mi?** Öyleyse yazılı onay mağaza öncesi şart.
-5. **Torpil varsayılanı:** Hikâye'de açık mı başlasın? Öneri: açık, ayarlardan kapanır.
+Önerilerin hepsi Game Designer'ın; Cenk seçer.
+
+1. **Kanca:** 2. turda kahraman yine Pınar mı (Kadrolu Pınar boss, Pınar 2. tur), yoksa yeni junior mu (yeni persona, yeni sprite)? **Öneri:** v1'de Pınar 2. tur + bir boss yuvası "Kadrolu Pınar"; yeni junior v2'ye. Gerekçe: yeni junior yeni sprite seti, büst, kit ve ~70 satırlık ses demek; Kadrolu Pınar mevcut kit ve sprite'tan (palet + yaka kartı) çıkar, ADR 0018 çerçevesine tek veri satırı olarak girer. Ölçüm: Kadrolu Pınar boss'u diğer boss'larla aynı bant (`balance:gate`, kısa + tam).
+2. **Gerçek son şartları:** (a) 2. tur, (b) pano ≥ 8/10 ipucu, (c) ≥ 3 iş arkadaşıyla ilişki ≥ +3. **Öneri:** evet, tek ekle: (b) "≥ 8/10 ve her haftadan en az 3" olsun ki ipuçları tek haftayı tekrarlayarak toplanmasın. Üçü Sicil'de ilerleme çubuğu olarak görünür; eşik ilk playtestte (N ≥ 5) 2. turu bitirenlerin %40–60'ı gerçek sona ulaşacak şekilde ayarlanır.
+3. **Heat nihai adı:** "Mesai Sözleşmesi" Faz 3 R19 "Sözleşme Tipi" ile çakışıyor. **Öneri:** R19 "Sözleşme Tipi" adını korusun (oyuncu ona daha önce rastlar); Heat'e Narrative'den 3 aday istenir ve Cenk seçer. Çalışma adı o zamana kadar kalır. Ad metin olduğu için Narrative'de, bu belge yalnız çakışmayı işaretler.
+4. ~~**Murat gerçek bir çalışandan esinlenmiş mi?**~~ **Kapandı (Cenk 2026-12-04):** Murat kurgusal, yazılı onay gerekmez.
+5. ~~**Torpil varsayılanı.**~~ **Kapandı (CEO kararı, Cenk ekibe bıraktı, 2026-12-04):** Hikâye'de açık başlar, ayarlardan kapanır.
+6. **Normal sonun sahnelenmesi [AÇIK]:** Cenk yeniden düşünülmesini istedi; Narrative alternatif hazırlıyor. **Öneri:** alternatif hangisi olursa olsun iki şey sabit kalsın: son ekranında gerçek son ilerlemesi görünsün, sahne ≤ 60 sn ve dokununca geçilsin.
