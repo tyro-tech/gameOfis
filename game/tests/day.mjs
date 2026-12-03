@@ -966,11 +966,21 @@ try {
       bgs[0].emit('pointerdown', ptr);
       ptr.isDown = false;
       U.input.emit('pointerup', ptr, [bgs[0]]);
-      for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 8000;) await wait(16);
+      // mühür ve seçim sahne saatiyle (kare başı kırpılmış delta): duvar saati değil kare sayısı beklenir; yük altında
+      // (load avg 40+, 6 fps) 8 sn duvar saati yetmiyordu (yanlış kırmızı). 240 kare ≈ 4 sn oyun saati, tavan 90 sn.
+      const loop = window.__ofis.loop,
+        f0 = loop.frame;
+      for (const s0 = Date.now(); G.choosing && loop.frame - f0 < 240 && Date.now() - s0 < 90000;)
+        await wait(16);
       r.pick = G.f2.lunchPick;
       r.full = G.p.hp === G.p.maxHp && G.f2.hpMul > 1;
       r.relief = G.mom.phase === 'relief';
-      await wait(250);
+      // kapanış sönmesi (120 ms) de kare sayısıyla
+      for (
+        const f1 = loop.frame, s1 = Date.now();
+        U.cards && loop.frame - f1 < 60 && Date.now() - s1 < 30000;
+      )
+        await wait(16);
       r.closed = !U.cards;
       return r;
     });
