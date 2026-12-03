@@ -1,10 +1,20 @@
 /**
  * Yükleme ekranı (index.html #boot, boyalı kapak; kart FO2) çubuğu: `--p` yüzdesi, gerçek ilerlemeye bağlı ama en az
- * `BOOT_MIN_MS` sürer (çubuk ani zıplamasın). Gösterilen = min(gerçek, geçen / en az); yüzde tam sayı adımlarla.
- * index.html'deki küçük betik modül gelene kadar süreyle ilk dilimi doldurur; sonrasını bu modül sürer (BootScene
- * `bootDone` bekler).
+ * `bootMinFor(...)` sürer. Gösterilen = min(gerçek, geçen / en az); yüzde tam sayı adımlarla.
+ * index.html'deki küçük betik modül gelene kadar aynı hızla ilk dilimi doldurur (aynı kural, `window.__bootMin`);
+ * sonrasını bu modül sürer (BootScene `bootDone` bekler).
+ *
+ * İlk açılış (kayıtta `seenOpening` yok) en az `BOOT_FIRST_MS` sürer ve dokunuş beklemeden parka geçer (kart FO4,
+ * Cenk 2026-12-03: "5 saniye sürsün minimum", "sonra otomatik devam etsin"). Sonraki açılışlar eskisi gibi: en az
+ * `BOOT_MIN_MS`, sonra "Devam için dokun".
  */
 export const BOOT_MIN_MS = 1200;
+/** ilk açılışta yükleme ekranının en kısa süresi (oyun daha hızlı yüklense de) */
+export const BOOT_FIRST_MS = 5000;
+/** yükleme ekranının en kısa süresi: açılışı görmüş oyuncu kısa, ilk açılış uzun (index.html betiği aynı kuralı izler) */
+export const bootMinFor = (seenOpening: boolean) => (seenOpening ? BOOT_MIN_MS : BOOT_FIRST_MS);
+/** ilk açılışta yükleme bitince dokunuş beklenmez, kendiliğinden geçer */
+export const bootAutoFor = (seenOpening: boolean) => !seenOpening;
 /** çubuk adımı: yüzde (CSS `--p`) */
 export const BOOT_BAR_W = 100;
 
@@ -16,11 +26,17 @@ export function bootShown(real: number, elapsedMs: number, minMs = BOOT_MIN_MS):
 /** dolgu yüzdesi (tam sayı, 0..100) */
 export const bootFill = (shown: number, w = BOOT_BAR_W) => Math.floor(Math.max(0, Math.min(1, shown)) * w);
 
-type BootWin = Window & { __bootReal?: number; __bootTook?: boolean };
+type BootWin = Window & { __bootReal?: number; __bootTook?: boolean; __bootMin?: number };
 let real = 0.3,
+  minMs = BOOT_MIN_MS,
   raf: ReturnType<typeof setTimeout> | 0 = 0,
   waiters: (() => void)[] = [];
 
+/** en kısa süreyi ayarla (main.ts, kayıttan: `bootMinFor`); index.html betiğine de bildirilir */
+export function setBootMin(ms: number) {
+  minMs = Number.isFinite(ms) && ms >= 0 ? ms : BOOT_MIN_MS;
+  if (typeof window !== 'undefined') (window as BootWin).__bootMin = minMs;
+}
 /** gerçek ilerleme (0..1): main.ts modül yüklendi, BootScene atlas/yazı tipleri. Geri gitmez. */
 export function bootProgress(p: number) {
   real = Math.max(real, p);
@@ -32,7 +48,7 @@ export function bootProgress(p: number) {
 function tick() {
   raf = 0;
   const box = document.getElementById('boot');
-  const shown = bootShown(real, performance.now());
+  const shown = bootShown(real, performance.now(), minMs);
   box?.style.setProperty('--p', `${bootFill(shown)}%`);
   if (shown >= 1) {
     const ws = waiters;

@@ -5,7 +5,8 @@ import { addFrameAliases } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
-import { bootDone, bootProgress, bootWaitTap } from '../platform/boot-progress';
+import { bootAutoFor, bootDone, bootProgress, bootWaitTap } from '../platform/boot-progress';
+import { Save } from '../systems/save';
 import { AUTO_ADVANCE, continueLabel } from '../systems/opening-flow';
 import { prepareParkFor } from '../ui/park-host';
 
@@ -53,9 +54,9 @@ export class BootScene extends Phaser.Scene {
       cover = /[?&]cover\b/.test(location.search);
     const go = () => {
       bootProgress(1);
-      // dolgu gerçek ilerlemeye bağlı ama en az 1,2 sn (platform/boot-progress.ts); ?test'te (kapaksız) bekleme yok.
-      // Cenk 2026-12-02: açılışta kendiliğinden geçiş yok (AUTO_ADVANCE kapalı) → yükleme bitince "Devam için dokun"
-      // ile bekler, dokunuş/tıklama/Enter/Space vitrine geçirir.
+      // dolgu gerçek ilerlemeye bağlı ama en az 5 sn ilk açılışta, 1,2 sn sonrakilerde (platform/boot-progress.ts);
+      // ?test'te (kapaksız) bekleme yok. İlk açılış dolunca kendiliğinden parka geçer (kart FO4, Cenk 2026-12-03:
+      // "sonra otomatik devam etsin"); sonraki açılışlar "Devam için dokun" ile bekler (dokunuş/tıklama/Enter/Space).
       const direct = test && !cover;
       const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
       void (direct ? Promise.resolve() : bootDone())
@@ -63,7 +64,9 @@ export class BootScene extends Phaser.Scene {
           // açılış parkı (art/opening-v3.ts) çubuk dolunca, dokunuş beklemeden önce kurulur: kurulum iPhone'da
           // birkaç yüz ms; dokunuştan sonra kapakta takılma olmasın (ui/park-host.ts)
           if (!direct) prepareParkFor(this.scale.width, this.scale.height);
-          return direct || AUTO_ADVANCE ? undefined : bootWaitTap(continueLabel(coarse));
+          return direct || AUTO_ADVANCE || bootAutoFor(!!Save.data.seenOpening)
+            ? undefined
+            : bootWaitTap(continueLabel(coarse));
         })
         .then(() => {
           // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır

@@ -5,8 +5,9 @@
 // makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Kasıtlı gerileme kanıtı:
 // OFIS_INJECT=delay:<ms> | spin:<ms> | cpu:<N> node game/tests/opening.mjs → KIRMIZI beklenir.
 // Kabul: simüle dokunuşlarla ilk açılış → oyun ≤ 30 sn, tekrar açılış → oyun ≤ 8 sn (huni `of_funnel`).
-// - #boot yükleme bitince "Devam için dokun" ile bekler (kendiliğinden geçmez); dokununca park, #boot kalkar,
-//   #boot'u geçiren dokunuş kartı okutmaz
+// - ilk açılışta #boot en az 5 sn kalır (oyun daha hızlı yüklense de), sonra dokunuşsuz parka geçer (kart FO4,
+//   Cenk 2026-12-03: "5 saniye sürsün minimum", "sonra otomatik devam etsin"); tekrar açılışta #boot yükleme bitince
+//   "Devam için dokun" ile bekler (kendiliğinden geçmez); dokununca park, #boot kalkar, o dokunuş kartı okutmaz
 // - parkta tek dokunuş okutur; sonra girdi yok sayılır (çift tetik yok: deneme 1, mod değişmez); LED onaya geçer
 // - okutmadan sonra dokunuşsuz Personel Dosyası'na geçer, çizelgenin sonundan (4,6 sn) önce değil
 // - test kipinde açılış sesi hiç kurulmaz
@@ -101,6 +102,32 @@ try {
     }
     await pg.mouse.click(201, 437);
   };
+  const BOOT_FIRST = 5000; // platform/boot-progress.ts BOOT_FIRST_MS
+  /** ilk açılış: #boot en az 5 sn kalır, sonra dokunuşsuz parka geçer (kart FO4). Döner: parkın açıldığı an (sayfa saati) */
+  const bootAuto = async (checkWait = false) => {
+    await pg.evaluate(() => {
+      window.__coverAt = null;
+      const w = () =>
+        window.__ofis?.scene.isActive('Cover')
+          ? (window.__coverAt = performance.now())
+          : requestAnimationFrame(w);
+      requestAnimationFrame(w);
+    });
+    if (checkWait) {
+      await pg.waitForFunction(() => performance.now() > 3000, null, { polling: 100 });
+      ok(
+        await pg.evaluate(
+          () =>
+            !!document.getElementById('boot') &&
+            !document.getElementById('boot').classList.contains('ready') &&
+            !window.__ofis?.scene.isActive('Cover'),
+        ),
+        "ilk açılış: #boot 3. sn'de hâlâ yükleniyor (en az 5 sn, dokunuş beklemez)",
+      );
+    }
+    await pg.waitForFunction(() => window.__coverAt != null, null, { timeout: 30000, polling: 50 });
+    return pg.evaluate(() => window.__coverAt);
+  };
   /** Title → MESAİYE BAŞLA → (prolog/eğitim panelleri "Geç") → mesai */
   const toGame = async () => {
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
@@ -148,13 +175,21 @@ try {
     ),
     '#boot görünür (boyalı kapak + çubuk)',
   );
-  await bootTap(true);
+  {
+    const at = await bootAuto(true);
+    const k = load.sample().scale('ilk #boot');
+    const lim = scaled(BOOT_FIRST + 3000, BOOT_FIRST + 400, k);
+    ok(
+      at >= BOOT_FIRST && at <= lim,
+      `ilk açılış: #boot ${Math.round(at)} ms sonra dokunuşsuz parka geçti (≥ ${BOOT_FIRST}, ≤ ${lim})`,
+    );
+  }
   await waitState('wait');
   ok(await pg.evaluate(() => !document.getElementById('boot')), '#boot kapakla birlikte kalkar');
   await pg.waitForTimeout(450); // dokunuş kalkanı (400 ms)
   let P = await probe();
   ok(P.short === false, 'ilk açılış tam sekans');
-  ok(P.st === 'wait' && P.tl === -1, "#boot'u geçiren dokunuş kartı okutmadı");
+  ok(P.st === 'wait' && P.tl === -1, 'park kendiliğinden açıldı, kart kendisi okunmadı');
   ok(P.audio === false, 'test kipinde açılış sesi kurulmadı');
   ok(
     Number.isInteger(P.fit.k) && P.fit.w * P.fit.k >= 804 && P.fit.h * P.fit.k >= 1748,
@@ -195,8 +230,8 @@ try {
   ok(F.run.title > F.run.scan, 'huni: kapak → dokunuş → okutma → Personel Dosyası');
   {
     const k = load.sample().scale('ilk açılış');
-    // sabit pay: #boot + testin bilinçli beklemeleri (1,5 sn + 450 ms) + fırtına çizelgesi (4,6 sn)
-    const lim = scaled(30000, 8000, k);
+    // sabit pay: #boot (ilk açılış en az 5 sn) + testin bilinçli beklemesi (450 ms) + fırtına çizelgesi (4,6 sn)
+    const lim = scaled(30000, 10500, k);
     ok(
       F.run.game != null && F.run.game <= lim,
       `ilk açılış → oyun ${F.run.game} ms (≤ ${lim} ms; 30 sn × yük payı)`,
@@ -243,7 +278,7 @@ try {
 
   // --- 3) hareketsizlik: 4 sn ipucu; kart kendisi okunmaz; dokunuş okutur ve geçer ---
   await clean();
-  await bootTap();
+  await bootAuto(); // ilk açılış (kayıt temiz): #boot kendiliğinden geçer
   await waitState('wait');
   await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().ms > 5500, null, {
     polling: 200,
