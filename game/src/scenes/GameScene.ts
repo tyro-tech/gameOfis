@@ -179,6 +179,18 @@ import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
 import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
+import { addVfxTexture } from '../art/vfx-art';
+import {
+  NUM_CAP,
+  PHASE_STOP_MS,
+  SHAKE,
+  SPARK_CAP,
+  SparkPool,
+  VfxImgPool,
+  hitTier,
+  intScale,
+  sparkFamily,
+} from '../systems/vfx';
 import {
   DARK_RATE0,
   cueT,
@@ -242,6 +254,8 @@ const OVERTIME_HOOK = typeof location !== 'undefined' && /[?&]overtime\b/.test(l
 const EVO_SLOWMO = 0.5;
 /** Işık/karanlık katmanları (dünya derinliği): fxLayer 1e6, lash 1e6+1 → karanlık → ışıklar en üstte */
 const DARK_D = 1e6 + 1.5,
+  /** Faz C vuruş kıvılcımları: efektlerin ve lash'in üstünde, ton/karanlığın altında */
+  SPARK_D = 1e6 + 1.1,
   GLOW_D = 1e6 + 2,
   /** R22 ortam tonu: efektlerin üstünde, karanlığın altında */
   TONE_D = 1e6 + 1.25,
@@ -701,9 +715,21 @@ export class GameScene extends Phaser.Scene {
     t: number;
     c: string;
     s?: number;
+    /** hasar sayısı ('num') ya da kritik ('crit'): NUM_CAP'e sayılır */
+    k?: 'num' | 'crit';
   }[] = [];
-  /** vuruş donması (gerçek ms): boss devrilince, ağır darbede */
+  /** vuruş donması (gerçek ms): boss devrilince, boss evresinde, ultide, ağır darbede (hafif vuruşta yok) */
   hitStop = 0;
+  /** Faz C vuruş kıvılcımları (systems/vfx.ts): havuzlu, en çok SPARK_CAP; simülasyon saatiyle */
+  sparks = new SparkPool();
+  /** ekrandaki hasar sayısı (NUM_CAP sınırı) */
+  private numN = 0;
+  /** sessiz (alan/birikinti) hafif vuruş sayacı: üçte birine kıvılcım */
+  private quietN = 0;
+  private sparkImg?: VfxImgPool;
+  /** silah kimliği görselleri: dünyada (kaşe izi, Excel hücreleri, faks kâğıdı, lazer noktası) ve zeminde (Legacy) */
+  private decoImg?: VfxImgPool;
+  private groundImg?: VfxImgPool;
   bubbleT = 3;
   private orbitSpr: Phaser.GameObjects.Image[] = [];
 
@@ -999,6 +1025,12 @@ export class GameScene extends Phaser.Scene {
     }
     this.fxLayer = this.add.graphics().setDepth(1e6);
     this.groundLayer = this.add.graphics().setDepth(-8e5);
+    addVfxTexture(this);
+    this.sparks.clear();
+    this.numN = 0;
+    this.sparkImg = new VfxImgPool(this, SPARK_D, SPARK_CAP);
+    this.decoImg = new VfxImgPool(this, 1e6 + 0.5, 32);
+    this.groundImg = new VfxImgPool(this, -8e5 + 1, 24);
     this.glow = new GlowPool(this, GLOW_D);
     this.glowUnder = new GlowPool(this, 0, 4);
     this.darkOn = OVERTIME_HOOK;
@@ -1636,27 +1668,58 @@ export class GameScene extends Phaser.Scene {
     e.flash = 0.08;
     if (e.boss && !e.seg) this.ultiBar?.onBossHit(e, d / e.maxhp); // ulti: boss vuruşu doldurur (boss başına tavanlı)
     // boss evresi değişti (canın yarısı: Bedo öfkelenir, GM halka atar…): kısa renk flaşı (kozmetik)
-    if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
+    if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.bossPhase(e);
     if (!e.boss && !e.line && !e.seg && (kx || ky) && bugKnock(e)) {
       const L = Math.hypot(kx, ky) || 1;
       e.kbx += (kx / L) * 60;
       e.kby += (ky / L) * 60;
     }
+    const tier = hitTier(d, crit);
     if ((!quiet || this.rng.next() < 0.3) && !otQuietNums(this))
       this.floatText(
         e.x + (this.rng.next() - 0.5) * 6,
         e.y - (e.boss ? 36 : 20),
         crit ? Math.round(d) + '!' : String(Math.round(d)),
         d < raw ? GATE_NUM : crit ? '#ffd84d' : '#fff',
-        crit ? 1.45 : d >= 30 ? 1.25 : 1, // büyük vuruş büyük sayı
+        crit ? 1.45 : tier === 'heavy' ? 1.25 : 1, // büyük vuruş büyük sayı
+        crit ? 'crit' : 'num',
       );
+    this.hitFeel(e, tier, wid, quiet);
     this.stats[wid] = (this.stats[wid] || 0) + d;
     Audio.sfx('hit', { vary: 150 }); // ± yarım ton: art arda vuruşlar tek düze çalmasın
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e, false, false, wid);
   }
-  /** Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60. */
-  floatText(x: number, y: number, v: string, color = '#fff', s = 1) {
-    if (this.floats.length < 60) this.floats.push({ x, y, v, t: 0.7, c: color, s });
+  /**
+   * Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60, bunların en çok NUM_CAP'i
+   * hasar sayısı (`k`: 'num' / 'crit'; kritik UIScene'de kontur + beyaz-sarı yanıp sönme).
+   */
+  floatText(x: number, y: number, v: string, color = '#fff', s = 1, k?: 'num' | 'crit') {
+    if (this.floats.length >= 60) return;
+    if (k) {
+      if (this.numN >= NUM_CAP) return;
+      this.numN++;
+    }
+    this.floats.push({ x, y, v, t: 0.7, c: color, s, k });
+  }
+  /**
+   * Vuruş hissi (Faz C, üç katman; systems/vfx.ts): hafif = parlama (`e.flash`) + küçük kıvılcım, ağır/kritik =
+   * silaha özel tam kıvılcım + 1–2 px sarsıntı, kritikte sayının arkasında yıldız. Hit-stop burada YOK.
+   */
+  private hitFeel(e: Enemy, tier: ReturnType<typeof hitTier>, wid?: string, quiet?: boolean) {
+    if (quiet && tier === 'light' && this.quietN++ % 3) return; // birikinti/alan tikleri: üçte bir kıvılcım
+    if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) return;
+    const fam = sparkFamily(wid ? (WD[wid]?.base ?? wid) : undefined),
+      y = e.y - (e.boss ? 20 : 10);
+    this.sparks.hit(fam, tier, e.x, y);
+    if (tier === 'light') return;
+    if (tier === 'crit') this.sparks.star(e.x, e.y - (e.boss ? 36 : 20));
+    const S = SHAKE[tier];
+    if (!this.manual) shakeCss(this.cameras.main, S.ms, S.px); // sürmekte olan sarsıntıyı ezmez (Phaser)
+  }
+  /** Boss evresi değişti (canın yarısı): renk flaşı + kısa vuruş donması (headless'ta yok). */
+  private bossPhase(e: Enemy) {
+    this.flash(BOSSC[e.type] ?? '#ff5d73');
+    if (!this.manual) this.hitStop = Math.max(this.hitStop, PHASE_STOP_MS);
   }
   /**
    * silent: ödülsüz kaybolma (fırtına maili ekrandan çıktı vb.). noCharge: ödül (xp) var ama ulti çubuğu dolmaz
@@ -1991,6 +2054,7 @@ export class GameScene extends Phaser.Scene {
     this.cueMurat();
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
     for (const f of this.fx) f.t += dt;
+    this.sparks.tick(dt);
     for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
     this.fx = this.fx.filter((f) => f.t < f.T);
     if (p.hurt > 0) p.hurt -= dt;
@@ -2367,6 +2431,9 @@ export class GameScene extends Phaser.Scene {
       f.y -= 16 * dt;
     }
     this.floats = this.floats.filter((f) => f.t > 0);
+    let n = 0;
+    for (const f of this.floats) if (f.k) n++;
+    this.numN = n;
   }
 
   // ---------- çizim ----------
@@ -2614,7 +2681,8 @@ export class GameScene extends Phaser.Scene {
           );
         }
       } else if (f.k === 'stamp') {
-        g.lineStyle(2, 0xd63a52, a);
+        // Faz C: kaşe izi ve aleti vfx dokusundan (drawVfx); burada yalnız alanı gösteren ince mor çerçeve
+        g.lineStyle(1, 0x7b4bd6, 0.5 * a);
         g.strokeRect(f.x - R, f.y - R * 0.7, R * 2, R * 1.4);
       } else if (f.k === 'chain') {
         g.lineStyle(1, 0x5be0a3, a);
@@ -2631,6 +2699,66 @@ export class GameScene extends Phaser.Scene {
       }
     }
     drawUlti(this, g); // Erhan'ın rüzgârı, Hüseyin'in işaretleri, Nuri'nin tarafı (aktif ultide)
+    this.drawVfx();
+  }
+
+  /**
+   * Faz C silah kimliği ve kıvılcımlar (art/vfx-art.ts `vfx` dokusu, havuzlu Image, filter yok):
+   * kaşe izi + aleti, Excel hücreleri, faks kâğıt şeridi, lazer noktası, Legacy kod blokları (zeminde), kıvılcımlar.
+   */
+  private drawVfx() {
+    const D = this.decoImg,
+      G = this.groundImg,
+      S = this.sparkImg;
+    if (!D || !G || !S) return;
+    D.begin();
+    for (const f of this.fx) {
+      const u = Math.min(1, f.t / f.T),
+        a = 1 - u,
+        R = f.R ?? 0;
+      if (f.k === 'stamp') {
+        // damga: alet 0–%35'te iner, iz ıslak → kuruyan (3 kare), son %30'da söner
+        const sc = intScale(R / 10);
+        D.add(`vfx_kase_stamp_${Math.min(2, Math.floor(u * 3))}`, f.x, f.y, sc, Math.min(1, a / 0.3));
+        if (u < 0.35) D.add('vfx_kase_tool_0', f.x, f.y - 10 * sc * (1 - u / 0.35) - 6 * sc, sc, 1);
+      } else if (f.k === 'chain' && f.spr === 'excel') {
+        // Excel: her atlama noktasında seçili hücre bloğu
+        for (const [x, y] of f.pts ?? [])
+          D.add(u < 0.5 ? 'vfx_excel_cell_1' : 'vfx_excel_cell_0', x, y, 1, a);
+      } else if (f.k === 'fring' && f.spr === 'faks') {
+        // faks: halkanın çevresinde dalgalanan termal kâğıt şeritleri (6 parça, 3 kare döngü)
+        const fr = Math.floor(f.t / 0.06) % 3;
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2 + 0.3;
+          D.add(
+            `vfx_faks_wave_${(fr + k) % 3}`,
+            f.x + Math.cos(ang) * R * u,
+            f.y + Math.sin(ang) * R * 0.8 * u,
+            1,
+            a,
+          );
+        }
+      }
+    }
+    // lazer: ışının ucunda kırmızı nokta (3 kare nabız)
+    const p = this.p;
+    for (const b of this.beams) {
+      const ex = p.x + Math.cos(b.a) * b.len,
+        ey = p.y - 12 + Math.sin(b.a) * b.len;
+      D.add(`vfx_lazer_dot_${Math.floor(b.t / 0.08) % 3}`, ex, ey, 1, 1 - b.t / b.T);
+    }
+    D.end();
+    // Legacy birikintileri: zeminde koyu kod bloğu (birikinti başına bir; en çok 24)
+    G.begin();
+    for (let i = 0; i < this.puddles.length; i++) {
+      const c = this.puddles[i];
+      if (c.ice || (c.w && (WD[c.w]?.base ?? c.w) !== 'legacy')) continue;
+      G.add(`vfx_legacy_block_${i % 3}`, c.x, c.y - 2, 1, 0.9 * Math.min(1, (c.life - c.t) / 0.6));
+    }
+    G.end();
+    S.begin();
+    for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc, 1, s.flip);
+    S.end();
   }
 
   /**
@@ -2700,7 +2828,8 @@ export class GameScene extends Phaser.Scene {
         R = f.R ?? 0;
       if (f.k === 'ring') gp.add(f.x, f.y, R * 2.6, f.c ?? 0xdff4ff, 0.45 * a);
       else if (f.k === 'fring') gp.add(f.x, f.y, R * 2.4 * u, 0x9fd8b0, 0.4 * a);
-      else if (f.k === 'stamp') gp.add(f.x, f.y, R * 3, 0xff5d73, 0.35 * a);
+      else if (f.k === 'stamp')
+        gp.add(f.x, f.y, R * 3, 0xb48cff, 0.35 * a); // Faz C: mor ıstampa
       else if (f.k === 'pop' && R > 20) gp.add(f.x, f.y, R * 3, 0xffd84d, 0.6 * a);
       else if (f.k === 'chain') for (const [x, y] of f.pts ?? []) gp.add(x, y, 16, 0x5be0a3, 0.4 * a);
     }
@@ -2931,7 +3060,7 @@ export class GameScene extends Phaser.Scene {
     const T = ultiText(this.persona);
     if (!this.autoUlti()) {
       Audio.sfx('pickup');
-      Haptic.select();
+      Haptic.medium(); // Faz C §2.3: hazır = orta (hatırlatma = hafif, UIScene)
       if (T.approved && T.ready.length) {
         const line = T.ready[Math.floor(this.rng.next() * T.ready.length)];
         this.say(this.p, line, readTime(line), 'hero');
@@ -2952,13 +3081,14 @@ export class GameScene extends Phaser.Scene {
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.12;
-    if (boss && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.flash(BOSSC[e.type] ?? '#ff5d73');
+    if (boss && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.bossPhase(e);
     this.floatText(
       e.x,
       e.y - (e.boss ? 36 : 20),
       String(Math.round(d)),
       d < raw ? GATE_NUM : '#8fb8ff',
       boss ? 1.3 : 1.1,
+      'num',
     );
     if (e.hp <= 0 && !tryRevive(this, e)) this.kill(e);
   }

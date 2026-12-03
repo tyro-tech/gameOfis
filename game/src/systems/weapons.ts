@@ -347,7 +347,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
       }
       cur = nb;
     }
-    s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.25, pts });
+    s.addFx({ k: 'chain', x: p.x, y: p.y, T: 0.25, pts, spr: 'excel' }); // Faz C: hücre blokları
     Audio.sfx('zap');
     s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
@@ -639,6 +639,11 @@ function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {
     if (!e.dead) s.hit(e, dmg, e.x - x, e.y - y, id);
   });
   s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe9c46a });
+  // Faz C: halkanın çevresine kehribar kod kırıntıları (ağır vuruş kıvılcımı, havuzlu; RNG yok)
+  for (let k = 0; k < 4; k++) {
+    const ang = (k / 4) * Math.PI * 2 + 0.4;
+    s.sparks?.hit('legacy', 'heavy', x + Math.cos(ang) * R * 0.7, y + Math.sin(ang) * R * 0.55);
+  }
   Audio.sfx('boom');
   s.attackAnim();
 }
@@ -657,7 +662,7 @@ function faksRing(s: GameScene, id: string, R: number, dmg: number, push: number
       if (stun > 0) e.stun = Math.max(e.stun || 0, stun);
     }
   });
-  s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3 });
+  s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3, spr: 'faks' }); // Faz C: termal kâğıt şeritleri
   Audio.sfx('zap');
 }
 

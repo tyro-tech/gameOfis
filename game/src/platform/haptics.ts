@@ -31,6 +31,10 @@ export const Haptic = {
     lastHurt = now;
     safe(Haptics.impact({ style: ImpactStyle.Light }));
   },
+  /** ulti hatırlatması (hafif, tek darbe) */
+  light() {
+    if (this.on) safe(Haptics.impact({ style: ImpactStyle.Light }));
+  },
   /** terfi kartları (seçim) */
   select() {
     if (this.on) safe(Haptics.selectionChanged());
