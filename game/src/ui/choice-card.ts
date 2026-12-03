@@ -309,6 +309,11 @@ export interface FaceOut {
  * PC kartı (§3.1, mantıksal px): bant 26 · plaka 64 (kompakt 48) · ad 20 · etki 14/18 ≤ 2 satır · ŞU AN → SONRA
  * kutusu (2 satır) · departman rozetleri + bonus satırı (ya da ORTAK PROJE bandı) en altta. `ch` sabit yükseklik.
  */
+/**
+ * Yan yana kartın tam yüz için en az yüksekliği (64 plaka + ad + 2 satır etki + ŞU AN → SONRA + rozet); daha kısa
+ * kartta sıkı yüz (48 plaka, 1 satır etki) kullanılır (FB4: tarayıcıda 1080p'de kart 256, sayı kutusu düşüyordu).
+ */
+export const ROW_FULL_H = 300;
 export function rowFace(s: Phaser.Scene, f: FaceIn, cw: number, ch: number, compact: boolean): FaceOut {
   const out: Phaser.GameObjects.GameObject[] = [],
     x0 = -cw / 2,
@@ -513,11 +518,14 @@ export function detailBody(s: Phaser.Scene, f: FaceIn, w: number, maxH = Infinit
   const out: Phaser.GameObjects.GameObject[] = [],
     bh = 26;
   out.push(s.add.rectangle(0, 0, w, bh, RARITY_COL[f.rarity]).setOrigin(0, 0));
-  diamonds(s, w - 10, bh / 2, f.rarity, out);
+  const dx = diamonds(s, w - 10, bh / 2, f.rarity, out);
   const head = txt(s, 10, bh / 2, `AYRINTI · ${RARITY_NAME[f.rarity]} · ${f.type}`, 12, INK)
     .setOrigin(0, 0.5)
     .setLetterSpacing(0.4);
-  if (head.width > w - 70) head.setText(`AYRINTI · ${f.type}`);
+  // FB4 (Cenk 2.webp): bant yazısı elmaslara binmesin; sığana dek kısalt: nadirlik düşer, AYRINTI düşer, "…"
+  const hr = dx - 8 - head.x;
+  for (const t of [`AYRINTI · ${f.type}`, f.type]) if (head.width > hr) head.setText(t);
+  for (let t = f.type; head.width > hr && t.length > 1;) head.setText((t = t.slice(0, -1).trimEnd()) + '…');
   out.push(head);
   const ps = 56;
   // plaka (sol), ad + açıklama sağında

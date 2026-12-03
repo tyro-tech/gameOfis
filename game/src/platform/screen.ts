@@ -12,7 +12,12 @@ import { layout } from './layout-host';
 export { DPR };
 
 /** Arayüz sahnelerinin cihaz pikseli / mantıksal piksel oranı (`DPR × uiScale`). */
-export const uiK = () => DPR * layout.current.s;
+export const uiK = () => {
+  const k = DPR * layout.current.s,
+    r = Math.round(k);
+  // masaüstünde s = k / DPR (ui/layout.ts deskScale): kayan nokta artığı tam sayıya
+  return Math.abs(k - r) < 1e-6 ? r : k;
+};
 
 /** Menü/HUD sahnesi: kamera `DPR × s` yakınlaştırmalı, sol üst köşe orijin. Mantıksal boyutu döner. */
 export function uiCamera(scene: Phaser.Scene) {
