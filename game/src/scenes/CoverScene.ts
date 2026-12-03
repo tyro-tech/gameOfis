@@ -28,7 +28,7 @@ import { Access } from '../ui/access';
 import { dropPark, parkScene } from '../ui/park-host';
 
 const OUTLINE = '#15171c';
-const DARK = { r: 0x22, g: 0x26, b: 0x2e };
+const DARK = 0x22262e;
 type State = 'intro' | 'wait' | 'scan' | 'leave';
 
 /**
@@ -285,17 +285,29 @@ export class CoverScene extends Phaser.Scene {
       if (this.st === 'leave') return;
       this.st = 'leave';
       sound.stop(0.5);
-      const ms = this.short ? 260 : 420;
-      this.cameras.main.fadeOut(ms, DARK.r, DARK.g, DARK.b);
-      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
-        this.scene.start('Title', { from: 'cover' }),
-      );
+      leaveAt = clock();
+      veil.setFillStyle(DARK, 1).setAlpha(0);
+    };
+    // giriş (#boot'un sarısından) ve çıkış (koyuya) perdesi gerçek zamanla: kamera solması yumuşatılmış kare
+    // süresiyle ilerliyor, yavaş karede sahne saniyelerce sarı kalıyordu
+    const veil = this.add.rectangle(0, 0, W, H, 0xf6c63e, 1).setOrigin(0).setDepth(50);
+    let leaveAt = 0,
+      gone = false;
+    const veilTick = () => {
+      if (this.st !== 'leave') return void veil.setAlpha(Math.max(0, 1 - elapsed() / inMs));
+      const a = Math.min(1, (clock() - leaveAt) / (this.short ? 260 : 420));
+      veil.setAlpha(a);
+      if (a >= 1 && !gone) {
+        gone = true;
+        this.scene.start('Title', { from: 'cover' });
+      }
     };
 
     // --- her kare: ses, çizelge, çizim (~12 fps bekleme, ~20 fps okutma sonrası) ---
     let held = false;
     on('update', (now: number) => {
       sound.tick();
+      veilTick();
       const t = now - this.t0;
       let st: Omit<V3State, 't'> = { led: 'idle' };
       let pause = false;
@@ -372,7 +384,6 @@ export class CoverScene extends Phaser.Scene {
     this.t0 = this.game.loop.time;
     lastAct = this.t0;
     draw({ t: 0, led: 'idle' });
-    this.cameras.main.fadeIn(this.short ? 150 : 350, 0xf6, 0xc6, 0x3e);
     for (const o of bottomUi) {
       o.setAlpha(0);
       this.tweens.add({ targets: o, alpha: 1, duration: 260, delay: this.short ? 0 : 300 });

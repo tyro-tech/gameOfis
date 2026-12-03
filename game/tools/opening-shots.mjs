@@ -2,7 +2,7 @@
 // Açılış v3 akış kareleri (kart FO2): #boot yükleniyor, #boot "Devam için dokun", park (rüzgâr), kart onayı (LED
 // yeşil), ilk şimşek, fırtına sonu, karakter seçimi; telefon 402×874 (DPR 3, dokunmatik) ve PC 1440×900 (DPR 1).
 // Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1). Kullanım: node game/tools/opening-shots.mjs [klasör]
-// (varsayılan docs/art/2026-12-03-opening-v3, dosyalar flow-<cihaz>-<n>-<an>.png). Sahne `window.__coverHold` ile
+// (varsayılan docs/art/2026-12-03-opening-v3, dosyalar flow-<cihaz>-<n>-<an>.png; #boot kareleri .jpg). Sahne `window.__coverHold` ile
 // istenen anda durur (CoverScene.hold: 'idle' ya da çizelge anı 'ok' | 'bolt1' | 'bolt2' | 'end'), kare alınır, sürer.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -44,9 +44,10 @@ try {
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => errs.push(`${dev.id} PAGE ${e.message}`));
     let i = 0;
-    const shot = async (name) => {
-      const file = `flow-${dev.id}-${++i}-${name}.png`;
-      await pg.screenshot({ path: path.join(out, file) });
+    // boyalı #boot kareleri JPEG (doku yüzünden PNG ~4 MB), pixel sahne PNG
+    const shot = async (name, jpg = false) => {
+      const file = `flow-${dev.id}-${++i}-${name}.${jpg ? 'jpg' : 'png'}`;
+      await pg.screenshot({ path: path.join(out, file), ...(jpg ? { type: 'jpeg', quality: 82 } : {}) });
       n++;
       console.log('  ', file);
     };
@@ -67,7 +68,7 @@ try {
       document.querySelector('#boot small').textContent = "VPN'e bağlanılıyor…";
     });
     await pg.waitForTimeout(400);
-    await shot('loading');
+    await shot('loading', true);
     await pg.unroute('**/assets/index-*.js');
 
     await pg.evaluate(() => {
@@ -81,7 +82,7 @@ try {
       timeout: 20000,
     });
     await pg.waitForTimeout(300);
-    await shot('ready');
+    await shot('ready', true);
     await tap();
     // 3) park, rüzgâr (bekleme)
     await paused();
