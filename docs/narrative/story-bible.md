@@ -2,7 +2,7 @@
 title: Hikâye kitabı — dünya, karakterler, yay
 owner: narrative-designer
 status: living
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Hikâye kitabı (story bible)
@@ -24,7 +24,7 @@ Adlandırma: **lakap + isim** ("Ice Latte Pınar", "EYT Mahmut"; "Buzlu" değil)
 
 | Persona | Kim | Görünüm | Silah |
 | --- | --- | --- | --- |
-| **Ice Latte Pınar** | yeni mezun | siyah saç, pembe telefon, kahverengi kürklü bot, elinde belirgin ice latte | Ice Latte |
+| **Ice Latte Pınar** | yeni mezun | siyah uzun saç ve topuz, önü açık oversize açık mavi çizgili gömlek, altında beyaz tişört, koyu kot, kahverengi kürklü bot, çapraz kahve mini çanta kayışı, elinde belirgin ice latte; büstte (ikon/portre) pembe kafaüstü kulaklık ve pembe oje, saha sprite'ında kulaklık yok | Ice Latte |
 | **EYT Mahmut** | bilmiş, kaprisli; perdeleri inince kedi gibi; "evladım" demez | siyah saç, saç çizgisi önde, bıyık yok, kirli sakal, kilolu ve göbekli, ceket/yelek yok, uzun kollu gömlek, gazete (yalnız görünüm). **Yaşlı görünmemeli**: yaş esprisi yok, kıdem esprisi var | Faks Makinesi |
 | **Demirbaş İbrahim** (İbo) | şirketin demirbaşı yazılımcı, ~40 | kısa saç, gözlük yok, açık mavi gömlek + açık kahve ceket | Legacy Kod |
 | **Hallederiz Serkan** | kopil danışman, network/LinkedIn adamı | siyah saç, hafif sakal, gözlüklü | Kartvizit + kendine özel "Hallederiz" |
