@@ -10,7 +10,7 @@ describe('#boot dolgusu', () => {
     expect(bootShown(NaN, 5000)).toBe(0);
     expect(bootShown(2, 9999)).toBe(1);
   });
-  it('dolgu tam sanat pikseli adımlarla (100 px yuva)', () => {
+  it('çubuk yüzdesi tam sayı adımlarla (--p, 0..100)', () => {
     expect(bootFill(0)).toBe(0);
     expect(bootFill(0.555)).toBe(55);
     expect(bootFill(1)).toBe(100);

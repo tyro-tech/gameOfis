@@ -1,11 +1,11 @@
 /**
- * Yükleme ekranı (index.html #boot) dolgusu: Hale'nin kahraman karesindeki tezgâh yuvası (`BOOT_BAR`, sanat pikseli),
- * gerçek ilerlemeye bağlı ama en az `BOOT_MIN_MS` sürer (çubuk ani zıplamasın, logo "OF!" → "OF!İŞ" görünsün).
- * Gösterilen = min(gerçek, geçen / en az); dolgu tam sanat pikseli adımlarla büyür. index.html'deki küçük betik
- * modül gelene kadar süreyle ilk dilimi doldurur; sonrasını bu modül sürer (BootScene `bootDone` bekler).
+ * Yükleme ekranı (index.html #boot, boyalı kapak; kart FO2) çubuğu: `--p` yüzdesi, gerçek ilerlemeye bağlı ama en az
+ * `BOOT_MIN_MS` sürer (çubuk ani zıplamasın). Gösterilen = min(gerçek, geçen / en az); yüzde tam sayı adımlarla.
+ * index.html'deki küçük betik modül gelene kadar süreyle ilk dilimi doldurur; sonrasını bu modül sürer (BootScene
+ * `bootDone` bekler).
  */
 export const BOOT_MIN_MS = 1200;
-/** ui/openingArt.ts BOOT_BAR.w ile aynı (DOM'da sanatı yüklemeden) */
+/** çubuk adımı: yüzde (CSS `--p`) */
 export const BOOT_BAR_W = 100;
 
 export function bootShown(real: number, elapsedMs: number, minMs = BOOT_MIN_MS): number {
@@ -13,7 +13,7 @@ export function bootShown(real: number, elapsedMs: number, minMs = BOOT_MIN_MS):
     t = minMs > 0 ? elapsedMs / minMs : 1;
   return Math.max(0, Math.min(1, r, t));
 }
-/** dolgu genişliği (sanat pikseli, tam sayı) */
+/** dolgu yüzdesi (tam sayı, 0..100) */
 export const bootFill = (shown: number, w = BOOT_BAR_W) => Math.floor(Math.max(0, Math.min(1, shown)) * w);
 
 type BootWin = Window & { __bootReal?: number; __bootTook?: boolean };
@@ -31,13 +31,9 @@ export function bootProgress(p: number) {
 }
 function tick() {
   raf = 0;
-  const box = document.getElementById('boot'),
-    fill = document.getElementById('boot-fill');
+  const box = document.getElementById('boot');
   const shown = bootShown(real, performance.now());
-  if (fill && box) {
-    const s = Number(getComputedStyle(box).getPropertyValue('--s')) || 1;
-    fill.style.width = `${bootFill(shown) * s}px`;
-  }
+  box?.style.setProperty('--p', `${bootFill(shown)}%`);
   if (shown >= 1) {
     const ws = waiters;
     waiters = [];

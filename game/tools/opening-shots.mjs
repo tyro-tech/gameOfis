@@ -68,8 +68,7 @@ try {
     await pg.waitForTimeout(1300);
     await pg.evaluate(() => {
       window.__bootTook = true;
-      const s = +getComputedStyle(document.getElementById('boot')).getPropertyValue('--s') || 3;
-      document.getElementById('boot-fill').style.width = 60 * s + 'px';
+      document.getElementById('boot').style.setProperty('--p', '60%');
     });
     await shot('1-boot', '#boot');
     await pg.unroute('**/assets/index-*.js');
