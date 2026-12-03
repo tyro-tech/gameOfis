@@ -1,7 +1,7 @@
 # 0017. Veri güdümlü diyalog motoru: tek satır şeması, tek seçici, tek konuşma kuyruğu
 
-- Durum: Önerildi
-- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; onay bekliyor) · Yazan: Engineer
+- Durum: Kabul edildi (Cenk 2026-12-04)
+- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; koordinatör aktarımı, "evet onaylı") · Yazan: Engineer
 - İlgili: vizyon `docs/design/vision.md` §5 (Murat'ın koşullu satırları), §7; ADR 0016, 0018, 0019; metin onayı `docs/production/team-charter.md`
 - Dayanak (skill): `dialogue-systems` (satır kimliği ilk günden + dil tablosu, değişkenler UI dışında tek depoda, bedel geçişte, çizge doğrulama, yeni betik dili yok, `eval` yok)
 
