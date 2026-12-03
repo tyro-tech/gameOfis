@@ -1,24 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_LEAD } from '../data';
 import raw from '../data/boss-lead.json';
-import { LEAD_HOOK, leadOn } from './boss-lead';
+import { LEAD_HOOK, LEAD_OFF, leadOn, retinueMul } from './boss-lead';
 
 /**
- * BL1 kapı testi: bayrak kapalıyken (veri `enabled: false`, kanca yok) özellik kapalı; sahne `lead` nesnesi kurmaz
- * (`makeLead` → null), GameScene/UIScene kancaları `this.lead` / `e.lead` olmadan hiçbir şey yapmaz.
+ * BL1/BL2 kapı testi: veride varsayılan kapalı (BL2 ölçümü bantları tutturamadı, balance-spec §10); kapalıyken sahne
+ * `lead` nesnesi kurmaz (`makeLead` → null), GameScene/UIScene kancaları `this.lead` / `e.lead` olmadan hiçbir şey
+ * yapmaz. `?bosslead=1` açar, `?bosslead=0` (veri açılırsa da) kapatır.
  */
 describe('BL1 boss lider kapısı', () => {
-  it('veride varsayılan kapalı', () => {
+  it('veride varsayılan kapalı (BL2 kararı)', () => {
     expect(BOSS_LEAD.enabled).toBe(false);
+    for (const q of ['', '?test', '?test&seed=3']) expect(leadOn(q), q).toBe(false);
+    expect(leadOn('', { enabled: true })).toBe(true);
   });
-  it('yalnız ?bosslead=1 açar', () => {
-    for (const q of ['', '?test', '?bosslead', '?bosslead=0', '?bosslead=10', '?xbosslead=1', '?bossleadx=1'])
+  it('?bosslead=0 kapatır (veri açıkken de)', () => {
+    for (const q of ['?bosslead=0', '?test&bosslead=0', '?bosslead=0&seed=3']) {
+      expect(LEAD_OFF(q), q).toBe(true);
       expect(leadOn(q), q).toBe(false);
+      expect(leadOn(q, { enabled: true }), q).toBe(false);
+    }
+    for (const q of ['?bosslead=00', '?xbosslead=0', '?bossleadx=0']) expect(LEAD_OFF(q), q).toBe(false);
+  });
+  it('veri kapalıyken yalnız ?bosslead=1 açar', () => {
+    const off = { enabled: false };
+    for (const q of ['', '?test', '?bosslead', '?bosslead=0', '?bosslead=10', '?xbosslead=1', '?bossleadx=1'])
+      expect(leadOn(q, off), q).toBe(false);
     for (const q of ['?bosslead=1', '?test&bosslead=1', '?bosslead=1&seed=3']) {
       expect(LEAD_HOOK(q), q).toBe(true);
-      expect(leadOn(q), q).toBe(true);
+      expect(leadOn(q, off), q).toBe(true);
     }
-    expect(leadOn('', { enabled: true })).toBe(true);
+  });
+  it('maiyet çarpanı (BL2): veriden; bozuk/eksik veride 1', () => {
+    const m = retinueMul();
+    expect(m.hp).toBeGreaterThan(0);
+    expect(m.hp).toBeLessThanOrEqual(1);
+    expect(m.dmg).toBeGreaterThanOrEqual(0);
+    expect(m.dmg).toBeLessThanOrEqual(1);
+    expect(m.boss).toBeGreaterThan(0);
+    expect(m.boss).toBeLessThanOrEqual(1);
+    expect(retinueMul({})).toEqual({ hp: 1, dmg: 1, boss: 1 });
+    expect(retinueMul({ retinue: { hp: NaN, dmg: -1, boss: 0 } })).toEqual({ hp: 1, dmg: 1, boss: 1 });
   });
   it('satırlar: beş boss katılım havuzu + genel kaçış; onay/not alanı oyuna taşınmaz', () => {
     const L = BOSS_LEAD.lines;
