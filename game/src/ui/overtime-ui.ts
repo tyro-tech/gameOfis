@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { view } from '../platform/screen';
-import { insets } from '../platform/safearea';
+import { uiInsets as insets } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { OT, clockText, markOtWarned, needsOtWarning, otLines } from '../systems/overtime';

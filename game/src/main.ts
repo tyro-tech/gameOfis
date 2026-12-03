@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { DPR } from './platform/screen';
+import { DPR, uiK } from './platform/screen';
+import { layout, needsRebuild } from './platform/layout-host';
+import { installFullscreenKey } from './platform/fullscreen';
 import { applyFps } from './platform/perf';
 import { measure, watchViewport, type Size } from './platform/viewport';
 import { Capacitor } from '@capacitor/core';
@@ -73,7 +75,8 @@ for (const f of [
 
 // OF!İŞ: Survivors — Phaser 3 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
-// Yazılar cihaz çözünürlüğünde (DPR) üretilsin; aksi halde DPR yakınlaştırmalı kamerada bulanık/kırık görünür.
+// Yazılar cihaz çözünürlüğünde (DPR × arayüz ölçeği) üretilsin; aksi halde yakınlaştırmalı kamerada bulanık/kırık
+// görünür. Ölçek değişince arayüz sahneleri yeniden kurulur (platform/layout-host.ts), yeni yazılar yeni çözünürlükte.
 const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
 Phaser.GameObjects.GameObjectFactory.prototype.text = function (
   this: Phaser.GameObjects.GameObjectFactory,
@@ -82,14 +85,17 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
   t: string | string[],
   style?: Phaser.Types.GameObjects.Text.TextStyle,
 ) {
-  return addText.call(this, x, y, t, { resolution: DPR, ...style });
+  return addText.call(this, x, y, t, { resolution: uiK(), ...style });
 };
 
 const isTest = new URLSearchParams(location.search).has('test');
+/** düzen değişince yeniden kurulan menü sahneleri (HUD ve oyun hariç) */
+const MENU_SCENES = ['Cover', 'Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Agenda'];
 // T21: sunucuda yeni sürüm var mı (platform/update.ts); kapalıysa ağ isteği de yok
 const updates = Update.start();
 
 function boot(start: Size) {
+  layout.init(start); // düzen (ui/layout.ts): profil, arayüz ölçeği, bölgeler
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -134,8 +140,22 @@ function boot(start: Size) {
     ],
   });
   applyFps(game); // Ayarlar: pil tasarrufu (30 fps)
+  installFullscreenKey(); // F: tam ekran (PC)
+  // düzen değişince (ölçek, profil; masaüstünde her boyut) açık menü sahneleri aynı veriyle yeniden kurulur
+  // (docs/ux/layout-system.md §9). UI (HUD) kendi zamanında yeniden kurulur (UIScene), Game yalnız zoom'u günceller.
+  layout.subscribe((l, prev) => {
+    if (!needsRebuild(prev, l)) return;
+    for (const k of MENU_SCENES)
+      if (game.scene.isActive(k)) {
+        const sc = game.scene.getScene(k);
+        sc.scene.restart(sc.sys.settings.data as object | undefined);
+      }
+  });
   // boyut #game kutusundan; iOS PWA'da innerHeight açılışta kısa gelip resize gelmeyebiliyor (platform/viewport.ts)
-  watchViewport(gameEl, start, (s) => game.scale.resize(s.w * DPR, s.h * DPR));
+  watchViewport(gameEl, start, (s) => {
+    game.scale.resize(s.w * DPR, s.h * DPR);
+    layout.setSize(s); // sessizlik sonrası yayın: dünya zoom'u, HUD ve menüler yeniden kurulur
+  });
   // Headless test kancası: `?test` ile açılınca oyun nesnesi window.__ofis üzerinden erişilebilir (game/tests/).
   if (new URLSearchParams(location.search).has('test')) {
     const w = window as unknown as {
@@ -147,6 +167,7 @@ function boot(start: Size) {
     w.__funnel = () => Funnel.summary();
     (w as unknown as { __ofisUpdate: typeof Update }).__ofisUpdate = Update;
     w.__ofis = game;
+    (window as unknown as { __layout: typeof layout }).__layout = layout; // düzen (tests, tools/layout-shots.mjs)
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir
     w.__codex = () => import('./codex/build').then((m) => m.buildCodex(game));

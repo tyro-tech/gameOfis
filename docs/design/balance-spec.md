@@ -382,6 +382,14 @@ bu dal; kapı 45 → 62 KIRMIZI, çoğu yeni sertliğin kendisi: hasar ve en dü
   12:00 boss'una da işliyor; `boss.ramp` t0 öncesi için hafta çarpanını yumuşatmak adayı). Ulti kısa mesaide 68–180 sn:
   §5c ulti önerisi (killCap 1,5, base 0,15) hâlâ geçerli.
 
+**Ek tur (Cenk onayı, 2026-12-03):** tam mesai Cum h3 orta %28 fazla sertti. `pace.full.bossDmg` 0,75 → 0,5 ve
+`enemy.touchT.full` 450 → 600 ile (tam satırlar, N = 8 × 4): orta Pzt %88 · Cum h1 %63 · Cum h3 %63, güçlü %100 · %94 ·
+%78 (hedef bantlarında). `bossDmg` 0,6 + `bossHp` 5,5 ve `week.bossDmg` 0,04 + `bossHp` 5,5 denendi: Cum h3 orta %34 ve
+%22 (boss daha uzun yaşayınca daha çok vuruyor); `pace.full.bossHp` 4,2'de kaldı. Ulti önerisi uygulandı (`ulti.json bar`
+`killCap` 1,5, `base` 0,15): tam mesaide dolum orta 49–56, güçlü 45–51 sn; kısa mesai ölçümü (§5c) orta 58–96, güçlü
+47–64 sn. Kapı hedefleri yeni profillere çekildi: `hurtPm` orta 25–60/30–70, güçlü 20–50/25–60; `minHpPm` yalnız üst
+sınır; `enemyAm` 10–110; `enemyNoon` güçlü 60–220. Zayıf tam Cum h3 %69: bot vekili sınırı (§5d), T23 kaydı bekleniyor.
+
 ## 6. Tek ayar tablosu (öneri, Engineer taşır)
 
 Bugün zorluk sayıları sekiz yerde: `systems/meta.ts` (`PACE`, `weekScale`), `GameScene.ts` (düşman canı `1 + t/220`,

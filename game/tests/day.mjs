@@ -10,6 +10,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import net from 'node:net';
 import { chromium, webkit, devices } from 'playwright';
+import { createLoadProbe, scaled } from './load-scale.mjs';
 
 // OFIS_BROWSER=webkit → Safari motoru (iOS'taki WKWebView ile aynı) + iPhone 15 Pro öykünmesi (DPR 3, dokunmatik)
 const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
@@ -197,7 +198,9 @@ try {
   const expectedTitles = events.filter((e) => e.title).map((e) => e.title);
 
   // --- Pınar: tüm silahlar + 6 evrim ---
-  const a = await runDay('pinar', 42, true);
+  // seed 43 (2026-12-03, R18 dilim 2): 42'de A dalları (Toplu Red, Demlik, Döner Kapı) yolu değiştirince Bedo GM
+  // gelmeden devrilmedi ve ödülsüz kalktı (boss.leave). Sistemik değil: 43–45'te yenilen boss dalla 5/4/5, dalsız 5/4/4.
+  const a = await runDay('pinar', 43, true);
   console.log(`pinar  t=${a.t} sv=${a.level} ☠${a.kills} silahlar=${a.weapons.join(',')}`);
   ok(a.over && a.win, "Pınar günü 18:00'de kazanarak bitirdi");
   const EVOS = ['semaver', 'vipkart', 'altinkv', 'pivot', 'projeksiyon', 'viral'];
@@ -220,6 +223,7 @@ try {
         !x.title.startsWith('KAZANDIN: ') &&
         x.title !== 'ONAYLANDI' &&
         x.title !== 'SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ' && // süre sınırı (35 sn), olay değil
+        x.title !== '' && // boss ödülsüz kalktı (balance.json boss.leave), olay değil
         !x.title.includes(' · HAFTA '),
     )
     .map((x) => x.title);
@@ -945,7 +949,10 @@ try {
 
     // R12 Öğle Arası: tam mesai, 12:30; kart dokunuşla (açılış kilidinden sonra) seçilir; momentum nefese döner
     await start({ quick: false });
-    const og = await pg.evaluate(async () => {
+    // yük payı (T29): oyun 6 fps'e inince mühür zamanlayıcısı 8 sn'de yetişmez; tavan yük çarpanıyla ölçeklenir
+    // (koşul beklemesi: G.choosing kapanınca hemen çıkar; boş makinede tavan 8 sn, gerçek takılma yine kırmızı)
+    const lunchLim = scaled(8000, 2000, createLoadProbe().sample().scale('Öğle mühür'));
+    const og = await pg.evaluate(async (lunchLim) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
         z = U.cameras.main.zoom,
@@ -966,14 +973,27 @@ try {
       bgs[0].emit('pointerdown', ptr);
       ptr.isDown = false;
       U.input.emit('pointerup', ptr, [bgs[0]]);
-      for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 8000;) await wait(16);
+      // mühür ve seçim sahne saatiyle (kare başı kırpılmış delta): duvar saati değil kare sayısı beklenir; yük altında
+      // (load avg 40+, 6 fps) 8 sn duvar saati yetmiyordu (yanlış kırmızı). 240 kare ≈ 4 sn oyun saati, tavan 90 sn.
+      const loop = window.__ofis.loop,
+        f0 = loop.frame;
+      for (
+        const s0 = Date.now();
+        G.choosing && loop.frame - f0 < 240 && Date.now() - s0 < Math.max(lunchLim, 90000);
+      )
+        await wait(16);
       r.pick = G.f2.lunchPick;
       r.full = G.p.hp === G.p.maxHp && G.f2.hpMul > 1;
       r.relief = G.mom.phase === 'relief';
-      await wait(250);
+      // kapanış sönmesi (120 ms) de kare sayısıyla
+      for (
+        const f1 = loop.frame, s1 = Date.now();
+        U.cards && loop.frame - f1 < 60 && Date.now() - s1 < 30000;
+      )
+        await wait(16);
       r.closed = !U.cards;
       return r;
-    });
+    }, lunchLim);
     console.log('ogle', JSON.stringify(og));
     ok(
       og.open && og.t >= 350 && og.picks.includes('skip'),

@@ -23,6 +23,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [boss-hayro.md](design/boss-hayro.md) | Urfalı Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
 | [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
+| [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
@@ -34,6 +35,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [hud-bitmap-font.md](art/hud-bitmap-font.md) | HUD BitmapText atlası + partikül dokuları (R14/R15) | artist | living |
 | [office-bugs.md](art/office-bugs.md) | Ofis böcekleri görünüm kanonu (Şahmeran Fitne, insansı böcekler) | artist | living |
 | [boss-menace.md](art/boss-menace.md) | Boss tehdit dili: duruş, göz, renk, anime giriş önerisi (pilot Hayro Şef) | artist | draft |
+| [2026-12-03-painted-icon.md](art/2026-12-03-painted-icon.md) | Çizim tarzı uygulama ikonu (Pınar, kıyafet B): kaynak + oyuna bağlanış | artist | approved |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |

@@ -3,6 +3,7 @@ import { Audio } from './audio';
 import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
+import { slowBy } from './faz2';
 
 /**
  * Silah davranışları — prototipteki updWeapons() (v2-game.js 413–436) birebir.
@@ -28,9 +29,17 @@ const num = (v: unknown, i: number): number =>
 const TAU = Math.PI * 2;
 /** Kartvizit Tadil A: hedef sayısından fazla kartın yelpaze adımı (rad) */
 const AIM_FAN = 0.16;
+/** Çay Tadil B: alan tiki (0,5 sn) arasında yavaşlatma sürsün diye biraz uzun (sn) */
+const CAY_SLOW_T = 0.6;
+
+/** Kaşe Tadil B (damga işareti): işaret sürüyorsa hasar çarpanı (1 + oran), yoksa 1. Saf; `GameScene.hit` okur. */
+export const inkMul = (e: { ink?: number; inkT?: number }, rt: number) =>
+  e.ink && (e.inkT ?? -Infinity) > rt ? 1 + e.ink : 1;
 
 /** Ajan Mehmet'in kopyaları (sahne başına; sahne yeniden başlayınca WeakMap anahtarı değişir). */
 /** Faks Tadil B (Hat Meşgul): sırada bekleyen halkalar (sahne başına). */
+/** Çay Tadil A (Demlik): sonraki dalganın anı, `s.rt` (sahne başına; tohumlu run'da run başından bağımsız değil, rt ile sıfırlanır). */
+const PULSE = new WeakMap<GameScene, number>();
 const RINGS = new WeakMap<
   GameScene,
   { t: number; id: string; R: number; dmg: number; push: number; stun: number }[]
@@ -205,14 +214,28 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // İnce Belli Çay ve evrimi SEMAVER: etrafında sürekli haşlama alanı (semaver içindekileri yavaşlatır)
+  // Faz 3 R18 Tadil A Demlik: alan zayıf, `pulse` sn'de bir dışa dalga · B Koyu Dem: dar, sert, oranlı yavaşlatır
   cay(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
+    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1);
+    if (M?.pulse) {
+      // sonraki dalganın anı (rt); yoksa ya da önceki run'dan kalmışsa (rt sıfırlandı) bir `pulse` sonrası
+      let at = PULSE.get(s);
+      if (at === undefined || at - s.rt > M.pulse) at = s.rt + M.pulse;
+      if (s.rt >= at) {
+        cayWave(s, id, R * (M.pulseR ?? 1), num(W.dmg, i) * (M.pulseMul ?? 1));
+        at = s.rt + M.pulse;
+      }
+      PULSE.set(s, at);
+    }
     if (s.wt[id] > 0) return;
-    const R = num(W.r, i) * p.areaMul;
+    const dmg = num(W.dmg, i) * (M?.dmgMul ?? 1);
     s.query(p.x, p.y - 8, R, (e) => {
-      s.hit(e, num(W.dmg, i), e.x - p.x, e.y - p.y, id, true);
+      s.hit(e, dmg, e.x - p.x, e.y - p.y, id, true);
       if (id === 'semaver') e.slow = 0.6;
+      if (M?.slow) slowBy(e, M.slow, CAY_SLOW_T);
     });
     s.wt[id] = 0.5;
   },
@@ -239,28 +262,49 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Yaka Kartı Kırbacı (→ YÖNETİCİ KARTI): önündeki (sv3+ arkasındaki) hattı vurur; evrim sersemletir
+  // Faz 3 R18 Tadil A Döner Kapı: hat yerine 360° savuruş (kısa) · B Turnike: uzun hat, hattaki ilk kişi sersemler
   kart(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
-    const R = num(W.r, i) * p.areaMul,
+    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
+      dmg = num(W.dmg, i) * (M?.dmgMul ?? 1),
       dirs = [p.face],
       stun = typeof W.stun === 'number' ? W.stun : 0;
-    if (num(W.back, i)) dirs.push(-p.face);
-    for (const dir of dirs) {
-      for (const e of s.en) {
-        if (e.dead) continue;
-        const dx = (e.x - p.x) * dir;
-        if (dx > -4 && dx < R && Math.abs(e.y - p.y) < 14 + (e.r || 6)) {
-          s.hit(e, num(W.dmg, i), dir, 0, id);
-          if (stun) e.stun = Math.max(e.stun || 0, stun);
+    if (M?.ring) {
+      s.query(p.x, p.y - 8, R, (e) => {
+        if (e.dead) return;
+        s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
+        if (stun) e.stun = Math.max(e.stun || 0, stun);
+      });
+      for (const dir of [1, -1])
+        s.addFx({ k: 'lash', x: p.x, y: p.y - 12, R, T: 0.25, dir, spr: (W.spr as string) || 'yaka' });
+      s.addFx({ k: 'ring', x: p.x, y: p.y - 8, R, T: 0.25, c: 0x2f6bff });
+    } else {
+      if (num(W.back, i)) dirs.push(-p.face);
+      for (const dir of dirs) {
+        let first: Enemy | null = null,
+          fd = Infinity;
+        for (const e of s.en) {
+          if (e.dead) continue;
+          const dx = (e.x - p.x) * dir;
+          if (dx > -4 && dx < R && Math.abs(e.y - p.y) < 14 + (e.r || 6)) {
+            s.hit(e, dmg, dir, 0, id);
+            if (stun) e.stun = Math.max(e.stun || 0, stun);
+            if (dx < fd && !e.dead && !e.boss) {
+              first = e;
+              fd = dx;
+            }
+          }
         }
+        if (M?.stunFirst && first) first.stun = Math.max(first.stun || 0, M.stunFirst);
+        s.addFx({ k: 'lash', x: p.x, y: p.y - 12, R, T: 0.25, dir, spr: (W.spr as string) || 'yaka' });
       }
-      s.addFx({ k: 'lash', x: p.x, y: p.y - 12, R, T: 0.25, dir, spr: (W.spr as string) || 'yaka' });
     }
     Audio.sfx('swing');
     s.attackAnim();
-    s.wt[id] = num(W.cd, i) * p.cdMul;
+    s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 
   // Kartvizit (→ ALTIN KARTVİZİT): rastgele yönlere delen kartlar; evrim bumerang gibi döner
@@ -607,28 +651,46 @@ export const WEAPONS: Record<string, WeaponFn> = {
   },
 
   // Kaşe Damgası: ekrandaki rastgele düşmanlara RED damgası + sersemletme
+  // Faz 3 R18 Tadil A Toplu Red: tek dev damga, uzun sersemletme (boss'a ek yok) · B Mürekkep İzi: damgalı `markT` sn
+  // bütün silahlardan `mark` oranında fazla hasar alır (GameScene.hit, kalkandan önce)
   kase(s, id, i) {
     const W = WD[id],
-      p = s.p;
+      p = s.p,
+      M = modFx(s, id);
     if (s.wt[id] > 0) return;
     const c = s.en.filter((e) => !e.dead && s.onScreen(e, -10));
     if (!c.length) {
       s.wt[id] = 0.3;
       return;
     }
-    for (let k = 0; k < num(W.n, i); k++) {
-      const e = s.rng.pick(c),
-        R = num(W.r, i) * p.areaMul;
+    const R = num(W.r, i) * p.areaMul * (M?.rMul ?? 1),
+      dmg = num(W.dmg, i) * (M?.dmgMul ?? 1),
+      stun = num(W.stun, i);
+    for (let k = 0; k < (M?.n ?? num(W.n, i)); k++) {
+      const e = s.rng.pick(c);
       s.addFx({ k: 'stamp', x: e.x, y: e.y - 8, R, T: 0.5 });
       s.query(e.x, e.y - 8, R, (o) => {
-        s.hit(o, num(W.dmg, i), 0, 0, 'kase');
-        o.stun = num(W.stun, i);
+        s.hit(o, dmg, 0, 0, 'kase');
+        o.stun = stun + (o.boss ? 0 : (M?.stunAdd ?? 0));
+        if (M?.mark && !o.dead) {
+          o.ink = M.mark;
+          o.inkT = s.rt + (M.markT ?? 0);
+        }
       });
     }
     Audio.sfx('boom');
-    s.wt[id] = num(W.cd, i) * p.cdMul;
+    s.wt[id] = num(W.cd, i) * p.cdMul * (M?.cdMul ?? 1);
   },
 };
+
+/** Çay Tadil A (Demlik): dışa dalga; ölüye vurmaz, dışa iter (boss itilmez: `hit` kuralı). */
+function cayWave(s: GameScene, id: string, R: number, dmg: number) {
+  const p = s.p;
+  s.query(p.x, p.y - 8, R, (e) => {
+    if (!e.dead) s.hit(e, dmg, e.x - p.x, e.y - p.y, id);
+  });
+  s.addFx({ k: 'ring', x: p.x, y: p.y - 8, R, T: 0.35, c: 0xff9a7a });
+}
 
 /** Legacy Tadil B (Gece Yaması): ayak dibinde tek patlama; iz bırakmaz, yavaşlatmaz (yalnız ölü olmayana vurur). */
 function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {

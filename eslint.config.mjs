@@ -37,7 +37,14 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
-    files: ['scripts/**/*.mjs', 'game/tools/**/*.mjs', 'studio/**/*.mjs', '*.mjs', 'game/vite.config.ts'],
+    files: [
+      'scripts/**/*.mjs',
+      'game/tools/**/*.mjs',
+      'studio/**/*.mjs',
+      'docs/art/**/*.mjs', // sanat belgesi yanındaki üretim betikleri (ör. docs/art/2026-12-03-painted-icon/build.mjs)
+      '*.mjs',
+      'game/vite.config.ts',
+    ],
     extends: [...tseslint.configs.recommended],
     languageOptions: { globals: { ...globals.node } },
   },

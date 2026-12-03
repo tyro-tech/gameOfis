@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { DPR, shakeCss } from '../platform/screen';
+import { DPR, shakeCss, uiK } from '../platform/screen';
+import { layout } from '../platform/layout-host';
 import { Haptic } from '../platform/haptics';
 import { Crash, LockWatch, liveSpeaker, pruneDead } from '../systems/crash';
 import { Audio } from '../systems/audio';
@@ -28,7 +29,7 @@ import {
 import { Save } from '../systems/save';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
-import { weaponFn } from '../systems/weapons';
+import { inkMul, modFx, weaponFn } from '../systems/weapons';
 import { Rng, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
@@ -371,6 +372,9 @@ export interface Enemy {
   // ---- ulti alanları (systems/ulti-fx.ts, B dalgası) ----
   /** Hüseyin: işaret bitişi (rt); işaretliyken aldığı hasar artar */
   mark?: number;
+  /** Faz 3 R18 Kaşe Tadil B (damga işareti): ek hasar oranı ve bitişi (rt); `systems/weapons.ts` `inkMul` */
+  ink?: number;
+  inkT?: number;
   /** Nuri: tarafa geçti (silahlar vurmaz, kahramana dokunmaz) ve yürüdüğü hedef */
   ally?: boolean;
   allyTo?: Enemy | null;
@@ -1045,7 +1049,9 @@ export class GameScene extends Phaser.Scene {
     devicePixelCamera(this.cameras.main);
     this.cameras.main.startFollow(this.ps, false, 1, 1);
     this.fitZoom();
-    this.scale.on('resize', () => this.fitZoom());
+    // düzen değişince (pencere boyutu, tam ekran, profil) zoom + takip ofseti aynı karede (ui/layout.ts §8)
+    const offLayout = layout.subscribe(() => this.fitZoom());
+    this.events.once('shutdown', offLayout);
     // joystick CSS pikseliyle (ölü bölge, tam hız, merkez takibi: systems/joystick.ts `JOY`). Parmak kimliğine bağlı
     // (docs/ux/ulti-and-choices.md §2): ulti düğmesinin alanında başlayan parmak joystick olmaz, ikinci parmak
     // joystick'i ezmez, başka parmağın kalkışı yürümeyi bitirmez.
@@ -1053,8 +1059,9 @@ export class GameScene extends Phaser.Scene {
       if (this.choosing || this.joy) return;
       const x = e.x / DPR,
         y = e.y / DPR,
-        z = this.ultiZone;
-      if (z && x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return;
+        k = uiK(),
+        z = this.ultiZone; // arayüz (mantıksal) pikseli
+      if (z && e.x / k >= z.x && e.x / k <= z.x + z.w && e.y / k >= z.y && e.y / k <= z.y + z.h) return;
       this.joy = { id: e.id, ox: x, oy: y, x, y };
     });
     const mine = (e: Phaser.Input.Pointer) =>
@@ -1125,18 +1132,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Tam sayı cihaz pikseli ölçek. Yatay ekranda yükseklik ≈ 370 dünya birimi (prototipteki K); dikey telefonda dar
-   * kenar (genişlik) en az ≈ 240 birim görünsün (Cenk 2026-12-01, iPhone 17: zoom 7'de genişlik 172 birimdi, karakter
-   * 60 birim/sn yürüdüğü için yan kenar 1,4 sn ötedeydi; türde dar kenarda her yana 2–3 sn yürüme mesafesi görünür).
-   * iPhone 17 → 5 (241×524), iPhone SE → 3, masaüstü değişmez (5).
+   * Dünya zoom'u (docs/ux/layout-system.md §8, `ui/layout.ts worldZoom`): tam sayı cihaz pikseli, görüş alanı ≈ 200 bin
+   * birim² (telefon dikey ~300×650, PC ~640×360); arayüz ölçeğinden bağımsız. iPhone 17 → 4, SE → 2 (eski "dokunmatikte
+   * −1" kuralının telefon çıktısı aynı), 1080p → 3, 1366×768 → 2. Telefon/tablette kamera oyuncuyu HUD şeridinin
+   * altındaki alanın ortasına alır (`followOffsetY`, yalnız görüntü; simülasyon `viewR`/`onScreen` ofsetten bağımsız).
    */
   fitZoom() {
-    const { width: W, height: H } = this.scale;
-    const z = Math.max(2, Math.round(Math.min(H / 370, W / 240)));
-    // dokunmatikte bir kademe uzak (Cenk 2026-12-02: "mobilde bir tık daha uzak"): tuval cihaz pikselinde, zoom
-    // yine tam sayı (iPhone 402 px ×3: 5 → 4, görüş ~241 → ~301 sanat pikseli). Doğuş halkası viewR ile genişler.
-    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    this.cameras.main.setZoom(touch ? Math.max(2, z - 1) : z);
+    const L = layout.current,
+      cam = this.cameras.main;
+    cam.setZoom(L.world.zoom);
+    // ofset mantıksal px → dünya birimi (kamera merkezi = hedef − ofset; negatif followOffsetY = kamera yukarıda)
+    cam.setFollowOffset(0, (-L.world.followOffsetY * uiK()) / L.world.zoom);
   }
 
   recompute() {
@@ -1238,6 +1244,13 @@ export class GameScene extends Phaser.Scene {
     const c = this.cameras.main;
     return { w: c.width / c.zoom, h: c.height / c.zoom };
   }
+  /**
+   * Doğuş halkası ve "ekranda mı" oyuncu merkezli görüş kutusundan (kameranın takip ofsetinden BAĞIMSIZ). Kök neden
+   * (2026-12-03, FB2 × Faz A): telefonda kamera oyuncuyu HUD şeridinin altına ortalıyor (`followOffsetY`); bunu
+   * simülasyona katmak doğuş mesafesini ve silah hedeflemesini değiştirip aynı tohumla tam gün sonucunu oynatıyordu
+   * (day.mjs boss/banner sayıları). Ofset kozmetik: şeridin altındaki görünür alan (oyuncudan ±(h/2 − ofset)) bu
+   * kutunun içinde kalır, halkada doğan düşman görünür alanda belirmez.
+   */
   viewR() {
     const v = this.view();
     return Math.hypot(v.w, v.h) / 2 + 24;
@@ -1660,6 +1673,7 @@ export class GameScene extends Phaser.Scene {
     // Hüseyin'in işareti: +%25; boss'ta ek pay ulti başına %8 tavanına sayılır (UltiBar.bossShare)
     const mb = markBonus(e.mark, this.rt, num(ultiDef('huseyin'), 'mark', 0.25));
     if (mb > 0) d += e.boss && !e.seg ? (this.ultiBar?.bossShare(e, e.maxhp, d * mb) ?? 0) : d * mb;
+    d *= inkMul(e, this.rt); // Kaşe Tadil B (R18): damga işareti çarpanı kalkandan önce
     // boss giriş kalkanı (F5b): ilk 6 sn canın yarısının altına inen hasar ×0,1; kırpılan sayı gri
     const raw = d;
     d = gateDmg(e.hp, e.maxhp, d, gateAge(e, this.rt));
@@ -2574,7 +2588,7 @@ export class GameScene extends Phaser.Scene {
     const aura = this.w.semaver ? 'semaver' : this.w.cay ? 'cay' : null;
     if (aura) {
       const r = WD[aura].r as number[],
-        R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul;
+        R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul * (modFx(this, aura)?.rMul ?? 1);
       g.fillStyle(0xc0392b, aura === 'semaver' ? 0.16 : 0.1);
       g.fillEllipse(p.x, p.y - 8, R * 2, R * 1.6);
       // halka kenarında dönen çay buharı (prototipteki gibi): alan silahı açıkça görünsün
@@ -2605,6 +2619,8 @@ export class GameScene extends Phaser.Scene {
     // düşman işaretleri: sersemleme yıldızı, torpil parıltısı, donmuş oyuncu
     for (const e of this.en) {
       if (e.dead) continue;
+      if (inkMul(e, this.rt) > 1)
+        g.fillStyle(0xd63a52, 1).fillRect(Math.round(e.x + 4), Math.round(e.y - 24), 2, 2); // damga işareti (Kaşe Tadil B)
       if (e.stun > 0)
         g.fillStyle(0xffd84d, 1).fillRect(
           Math.round(e.x - 3 + Math.sin(this.rt * 10) * 3),
