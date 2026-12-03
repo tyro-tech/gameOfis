@@ -19,6 +19,22 @@ export const SPARK_CAP = 40;
 export const LIGHT_CAP = 24;
 /** ekrandaki en çok hasar sayısı */
 export const NUM_CAP = 40;
+/** uçan yazı yazı boyu (mantıksal px; Pixelify 8 piksellik em → yazı pikseli 2 mantıksal px) */
+export const FLOAT_PX = 16;
+/** FB8: hasar sayısı küçültmesinin üst sınırı (bir cihaz pikseli adımı en çok %20) */
+export const NUM_SHRINK_MAX = 0.2;
+/**
+ * FB8 (Cenk 2026-12-04: "damage sayılarını çok az küçült"): hasar sayısının yazı boyu (mantıksal px). Yazı pikseli
+ * bir cihaz pikseli küçülür (telefon/Retina `k` 3: 6 → 5 cihaz px, %17; `k` 4: 8 → 7); adım %20'yi aşarsa (`k` ≤ 2,
+ * PC 1080p 4 → 3 %25 olurdu) boy değişmez. Tam sayı yazı pikseli korunur. `k` = DPR × arayüz ölçeği (uiK).
+ */
+export function numFontPx(k: number) {
+  if (!(k > 0) || !Number.isFinite(k)) return FLOAT_PX;
+  const em = FLOAT_PX / 8,
+    dev = Math.round(em * k);
+  if (dev < 2 || 1 / dev > NUM_SHRINK_MAX + 1e-9) return FLOAT_PX;
+  return (8 * (dev - 1)) / k;
+}
 /** ağır vuruş eşiği (hasar sayısının büyüdüğü eşikle aynı: GameScene.hit 1,25×) */
 export const HEAVY_DMG = 30;
 /** boss evresi değişince (canın yarısı) vuruş donması, gerçek ms */

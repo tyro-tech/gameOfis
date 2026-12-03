@@ -38,6 +38,7 @@ import { deptHolders, tatliChip } from '../ui/faz2-card';
 import { iconImage } from '../ui/icons';
 import { RichText } from '../ui/rich-text';
 import { mulText } from '../systems/num-fmt';
+import { FLOAT_PX, numFontPx } from '../systems/vfx';
 import {
   ASC,
   BUBBLE_RANK,
@@ -2052,6 +2053,9 @@ export class UIScene extends Phaser.Scene {
             .setOrigin(0.5)
             .setDepth(-1);
         this.floatOf.set(f, t);
+        // FB8: hasar sayısı bir tık küçük (systems/vfx.ts numFontPx); diğer uçan yazılar 16
+        const fsz = `${f.k ? numFontPx(uiK()) : FLOAT_PX}px`;
+        if (t.style.fontSize !== fsz) t.setFontSize(fsz);
         // renk + metin tek çizimde: önce stili ayarla, sonra bir kez yeniden çiz. Kritik (Faz C): beyaz gövde + kalın
         // kontur; sarı/beyaz yanıp sönme tint ile (her karede metin yeniden çizilmez)
         const blink = f.k === 'crit' && f.c === CRIT_COL,

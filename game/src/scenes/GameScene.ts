@@ -2727,8 +2727,8 @@ export class GameScene extends Phaser.Scene {
       const u = Math.min(1, b.t / b.T);
       gl.fillStyle(0xff5d73, b.hit ? 0.55 : 0.1 + 0.22 * u).fillRect(b.x - b.w / 2, wv.y, b.w, wv.height);
       gl.fillStyle(0xff5d73, 1)
-        .fillRect(b.x - b.w / 2, wv.y, 1, wv.height)
-        .fillRect(b.x + b.w / 2 - 1, wv.y, 1, wv.height);
+        .fillRect(b.x - b.w / 2, wv.y, F, wv.height)
+        .fillRect(b.x + b.w / 2 - F, wv.y, F, wv.height);
     }
     // kıdemli alanı (kesikli halka, prototipteki gibi)
     for (const e of this.en)

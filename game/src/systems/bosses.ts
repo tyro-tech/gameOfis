@@ -70,7 +70,9 @@ export const TELL = 0.6;
  * yelpazesi nişan çizgileri, Bedo mermi halkası, GM "hafta sonu" maili işareti, destek çağırma halkaları.
  */
 export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
-  const pu = 0.5 + 0.5 * Math.sin(s.rt * 18);
+  const pu = 0.5 + 0.5 * Math.sin(s.rt * 18),
+    // FB8: uyarı çizgileri/noktaları bir basamak kalın; vuruş alanını gösteren şerit, yay, elips sınırları aynı
+    F = s.fxUp;
   for (const e of s.bosses) {
     if (e.dead || e.seg) continue;
     // GM: atılma şeridi (yön kilitli), dolarak koyulaşır; ucunda ok
@@ -93,7 +95,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
         ],
         true,
       );
-      g.lineStyle(1, 0xff3b4e, 0.6 + 0.4 * pu);
+      g.lineStyle(F, 0xff3b4e, 0.6 + 0.4 * pu);
       g.lineBetween(e.x + nx, e.y + ny, ex + nx, ey + ny).lineBetween(e.x - nx, e.y - ny, ex - nx, ey - ny);
       g.fillStyle(0xff3b4e, 0.7 + 0.3 * pu).fillTriangle(
         ex + ux * 10,
@@ -108,7 +110,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
     if (e.type === 'can' && (e.shotT ?? 9) < TELL) {
       const a0 = aimAt(s, e.x, e.y - 20),
         u = 1 - e.shotT! / TELL;
-      g.lineStyle(1, 0xb98cff, 0.25 + 0.55 * u);
+      g.lineStyle(F, 0xb98cff, 0.25 + 0.55 * u);
       for (let k = -2; k <= 2; k++) {
         const a = a0 + k * 0.22;
         g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 80, e.y - 20 + Math.sin(a) * 80);
@@ -123,8 +125,8 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
         g.fillStyle(0x2fd0ff, 0.5 + 0.5 * pu).fillRect(
           Math.round(e.x + Math.cos(a) * R),
           Math.round(e.y - 20 + Math.sin(a) * R),
-          2,
-          2,
+          2 * F,
+          2 * F,
         );
       }
     }
@@ -132,7 +134,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
     if (e.type === 'kuyruk' && (e.shotT ?? 9) < TELL) {
       const u = 1 - e.shotT! / TELL,
         a0 = aimAt(s, e.x, e.y - 18);
-      g.lineStyle(1, 0xffd84d, 0.25 + 0.55 * u);
+      g.lineStyle(F, 0xffd84d, 0.25 + 0.55 * u);
       for (const k of [-1, 0, 1]) {
         const a = a0 + k * 0.3;
         g.lineBetween(e.x, e.y - 18, e.x + Math.cos(a) * 70, e.y - 18 + Math.sin(a) * 70);
@@ -150,38 +152,38 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           pts.push({ x: e.x + Math.cos(a) * H.ladle.r, y: e.y - 6 + Math.sin(a) * H.ladle.r });
         }
         g.fillStyle(0xffd84d, 0.12 + 0.3 * u).fillPoints(pts, true);
-        g.lineStyle(1, 0xffd84d, 0.5 + 0.5 * pu).strokePoints(pts, true);
+        g.lineStyle(F, 0xffd84d, 0.5 + 0.5 * pu).strokePoints(pts, true);
       }
       const P = e.portion;
       if (P) {
         const u = Math.min(1, P.t / H.portion.T),
           R = H.portion.r;
         g.fillStyle(0xffd84d, 0.1 + 0.25 * u).fillEllipse(P.x, P.y, R * 2, R * 1.4);
-        g.lineStyle(1, 0xffd84d, 0.6 + 0.4 * pu).strokeEllipse(P.x, P.y, R * 2 * (2 - u), R * 1.4 * (2 - u));
+        g.lineStyle(F, 0xffd84d, 0.6 + 0.4 * pu).strokeEllipse(P.x, P.y, R * 2 * (2 - u), R * 1.4 * (2 - u));
       }
     }
     // Bedo (sakin): prompt dizisinden önce tek nişan çizgisi (camgöbeği)
     if (e.type === 'bedo' && !e.angry && (e.aimT ?? 9) < TELL) {
       const u = 1 - e.aimT! / TELL,
         a = aimAt(s, e.x, e.y - 20);
-      g.lineStyle(1, 0x2fd0ff, 0.3 + 0.6 * u);
+      g.lineStyle(F, 0x2fd0ff, 0.3 + 0.6 * u);
       g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 90, e.y - 20 + Math.sin(a) * 90);
     }
     // GM (yarı can): halkadan önce büyüyen kırmızı çember
     if (e.type === 'gm' && (e.rageOn || e.hp < e.maxhp * 0.5) && (e.ringT ?? 9) < TELL) {
       const u = 1 - e.ringT! / TELL;
-      g.lineStyle(2, 0xff3b4e, 0.3 + 0.6 * u);
+      g.lineStyle(2 * F, 0xff3b4e, 0.3 + 0.6 * u);
       g.strokeEllipse(e.x, e.y - 12, 20 + 40 * u, 14 + 28 * u);
     }
     // GM: "hafta sonu" maili gelmeden yanıp sönen işaret
     if (e.type === 'gm' && (e.shotT ?? 9) < TELL)
-      g.fillStyle(0xff3b4e, 0.4 + 0.6 * pu).fillCircle(e.x, e.y - 34, 3 + 2 * pu);
+      g.fillStyle(0xff3b4e, 0.4 + 0.6 * pu).fillCircle(e.x, e.y - 34, (3 + 2 * pu) * F);
     // destek çağırma (Bedo botları, GM yalakaları, Son Dakika davetleri): doğacakları yerde halkalar
     const n = e.type === 'bedo' ? 3 : e.type === 'gm' ? 6 : e.type === 'm55' ? 3 : 0;
     if (n && (e.st ?? 9) < TELL) {
       const rx = e.type === 'm55' ? 26 : 30,
         ry = e.type === 'gm' ? 24 : 20;
-      g.lineStyle(1, 0xffd84d, 0.4 + 0.5 * pu);
+      g.lineStyle(F, 0xffd84d, 0.4 + 0.5 * pu);
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
         g.strokeEllipse(e.x + Math.cos(a) * rx, e.y + Math.sin(a) * ry, 12, 6);
@@ -644,5 +646,9 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
 }
 
 export function syncBossProjectiles(s: GameScene) {
-  for (const b of s.ebul) b.spr.setPosition(Math.round(b.x), Math.round(b.y));
+  const F = s.fxUp; // FB8: boss mermisi görseli bir basamak iri (çarpışma yarıçapı değişmez)
+  for (const b of s.ebul) {
+    b.spr.setPosition(Math.round(b.x), Math.round(b.y));
+    if (b.spr.scaleX !== F) b.spr.setScale(F);
+  }
 }

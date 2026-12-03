@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { VFX } from '../art/vfx-art';
 import {
+  FLOAT_PX,
+  numFontPx,
   HEAVY_DMG,
   LIGHT_CAP,
   SPARK_CAP,
@@ -78,5 +80,22 @@ describe('vfx: SparkPool (iPhone bütçesi)', () => {
     p.tick(-1);
     p.tick(NaN);
     expect(p.used).toBe(1);
+  });
+});
+
+describe('FB8 hasar sayısı bir tık küçük (numFontPx)', () => {
+  it('yazı pikseli bir cihaz pikseli küçülür, tam sayı kalır; %20 üstü adımda değişmez', () => {
+    expect(numFontPx(3)).toBeCloseTo(40 / 3); // telefon DPR3: 6 → 5 cihaz px
+    expect(numFontPx(4)).toBe(14); // 8 → 7
+    expect(numFontPx(2)).toBe(FLOAT_PX); // 1080p: 4 → 3 %25 olurdu
+    expect(numFontPx(1)).toBe(FLOAT_PX);
+    expect(numFontPx(NaN)).toBe(FLOAT_PX);
+    for (const k of [1, 2, 3, 4, 5, 6]) {
+      const px = (numFontPx(k) / 8) * k; // yazı pikseli, cihaz px
+      expect(Number.isInteger(Math.round(px * 1e6) / 1e6)).toBe(true);
+      const shrink = 1 - numFontPx(k) / FLOAT_PX;
+      expect(shrink).toBeGreaterThanOrEqual(0);
+      expect(shrink).toBeLessThanOrEqual(0.2 + 1e-9);
+    }
   });
 });
