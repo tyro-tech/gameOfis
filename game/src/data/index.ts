@@ -1149,6 +1149,8 @@ export interface BossLeadData {
   enrage: { dmg: number; spd: number };
   release: number;
   flee: { spd: number; maxT: number };
+  /** BL2: maiyet canı × hp, temas hasarı × dmg; lider boss hasarı × boss (lider bitince hasar çarpanları geri alınır) */
+  retinue?: { hp: number; dmg: number; boss?: number };
   formation: { rows: number[]; gap: number; back: number; lead: number; catchUp: number };
   talk: { order: ('join' | 'flee')[]; gap: [number, number]; hist: number };
   /** boss'a özel ayar (yoksa genel): maiyet, süre, süreli mi */

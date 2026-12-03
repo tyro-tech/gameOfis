@@ -2294,10 +2294,10 @@ try {
     );
   }
 
-  // --- BL1 Boss lider (bayrak arkasında): kapalıyken bugünkü gibi; ?bosslead=1 ile saat durur, maiyet + kaçış,
-  // süre dolunca öfke, öfkeden sonra saat akar; boss devrilince saat akar ---
+  // --- BL1/BL2 Boss lider (veri bayrağından bağımsız: ?bosslead=0 / ?bosslead=1): kapalıyken bugünkü gibi; açıkken
+  // saat durur, maiyet + kaçış, süre dolunca öfke, öfkeden sonra saat akar; boss devrilince saat akar ---
   for (const on of [false, true]) {
-    await pg.goto(`http://localhost:${PORT}/?test${on ? '&bosslead=1' : ''}`);
+    await pg.goto(`http://localhost:${PORT}/?test&bosslead=${on ? 1 : 0}`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.evaluate(() => localStorage.clear());
     await pg.reload();
@@ -2368,7 +2368,7 @@ try {
     if (!on)
       ok(
         !r.lead && r.boss === 'kuyruk' && !r.hold && r.dt > 0 && r.after > 0 && !r.anyLead,
-        `BL1 kapalı: lider yok, 12:00 boss'unda saat akar, maiyet/kaçış yok (${JSON.stringify(r)})`,
+        `BL1 kapalı (?bosslead=0): lider yok, 12:00 boss'unda saat akar, maiyet/kaçış yok (${JSON.stringify(r)})`,
       );
     else {
       ok(
@@ -2379,7 +2379,7 @@ try {
           r.joined >= 15 &&
           r.joined <= 20 &&
           r.fled > 0,
-        `BL1 açık: saat durur, maiyet ${r.joined}, kaçan ${r.fled}`,
+        `BL1 açık (?bosslead=1): saat durur, maiyet ${r.joined}, kaçan ${r.fled}`,
       );
       ok(r.after > 0 && r.ended, 'BL1 açık: boss devrilince saat akar');
       ok(
