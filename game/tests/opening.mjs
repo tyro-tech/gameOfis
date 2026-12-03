@@ -305,12 +305,9 @@ try {
     );
     const sky = await pg.evaluate(() => window.__sky);
     const sunny = sky.filter(([tl]) => tl < CLOUD);
-    // ilk kaydedilen karenin çizelge anı: boşta < 500 ms; yükte kareler seyrekleşir (FO8 notu, T19 yük payı), eşik
-    // ölçeklenir ama 2400'ü geçmez: eski kısa açılış 2900'den başlıyordu, bulut 2500'de (gerileme yine yakalanır)
-    const firstLim = Math.min(scaled(500, 0, k), 2400);
     ok(
-      sky.length > 0 && sky[0][0] < firstLim,
-      `tekrar açılış çizelgesi baştan başlar (ilk kare ${sky[0]?.[0]} ms < ${firstLim}; kısa açılış 2900'den başlardı)`,
+      sky.length > 0 && sky[0][0] < 500,
+      `tekrar açılış çizelgesi baştan başlar (ilk kare ${sky[0]?.[0]} ms; kısa açılış 2900'den başlardı)`,
     );
     ok(
       sunny.length >= 3 && sunny.every(([, st]) => st === 0) && sunny.at(-1)[0] >= 2000,
