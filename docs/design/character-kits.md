@@ -270,3 +270,25 @@ uzakta; Hüseyin ve Nuri imza ölçek bandına ilk aday (sonraki tur, ayrı kart
 Ham veri (bu oturum): `$TMPDIR/fdt/` (`gate_f_base`, `gate_f_cur`, `gate_final`, `gk_*`, `m1_*`, `t*_*`). Komutlar:
 `npm run balance:gate -- --full` (son: KIRMIZI 52, D2 öncesi 49, `d67c677` 49; çoğu `spread` 17, `sv5` 12, `floorPm` 7);
 dal ölçümü `P=<p> START=<imza> START_LV=2 PICK=modX TUNE='{"kits":{"kit":{"<p>":{"mods":["x"]}}}}' N=32 DAY=4`.
+
+**FD-C sonucu (2026-12-03, Engineer; `progression.ts` `rollOptions`, `playtest-metrics.ts` `sv5`).** Zorlama artık
+yalnız imza sv artışından (ekranda imza ailesi yoksa); imza sv 5 ya da evrimleşmişse zorlama yok, değiştirici kendi
+ağırlığıyla. `sv5` = sv ≥ 5 silah + alınan evrim. Kapı `--full` kısa (aynı tohumlar, `gate_final` → `fdc_kisa`):
+
+| Ölçü (kısa) | Önce | Sonra | Ölçüt |
+| --- | --- | --- | --- |
+| Değiştirici (`mod`) teklifi / ekran | 0,50 | 0,14 | ≤ 0,25 tuttu |
+| DESTANSI (değiştirici + perk) / ekran | 0,78 | 0,46 | ≤ 0,5 tuttu |
+| Pınar kısa orta + güçlü (48 koşu) | %17 | %23 | ≥ %35 tutmadı |
+| Kısa orta + güçlü ortalaması (6 satır) | %56 | %57 | ≥ %60 tutmadı |
+| Mahmut / İbrahim / Serkan (48 koşu) | 71 / 79 / 58 | 85 / 92 / 29 | |
+| `sv5` (medyan) | 0 | 1–2 | ≥ 1 tuttu |
+
+- Kural birim testte: sv 5 / evrimde değiştirici ekran başına 1,0 → 0,15–0,2. Kalan Pınar açığı kural değil sayı:
+  hedefli N 32 (kısa Cum h1 orta) Pınar şimdiki %16, `mods []` %25; Serkan şimdiki %28, `mods []` %22 (fark gürültü
+  içinde). Serkan'ın eski %58'i zorla gelen değiştiriciden geliyordu.
+- Persona yayılımı (doğal oyun, kısa Cum h1 orta, N 24, önce → sonra): Mehmet 88 → 83 · Mahmut 63 → 83 · İbrahim
+  58 → 79 · Timur 75 → 50 · Erhan 42 → 33 · Serkan 38 → 29 · Hale 33 → 29 · Pınar 21 → 17 · Nuri 8 → 12 · Hüseyin
+  4 → 4. Kazanma ölçütleri (3) ve yayılım sonraki tur imza ölçek bandında (Bedo).
+
+Ham veri: `$TMPDIR/fdt/` (`fdc_kisa`, `fdc_pin_*`, `fdc_ser_*`, `fdc_pt1..4`).

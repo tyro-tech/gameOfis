@@ -41,7 +41,7 @@ export interface Loadout {
   pW?: number;
   /**
    * Faz D karakter kiti (`systems/kits.ts`; yoksa bugünkü havuz): yasak ve başkasının imzası gelmez, yakın silah ×
-   * `nearW`, imza değiştiricileri havuzda, ekranda en az bir imza ailesi kartı. `kmod` yürürlükteki, `kTaken` alınmış
+   * `nearW`, imza değiştiricileri havuzda, ekranda imza ailesi kartı (imza sv artışı varken). `kmod` yürürlükteki, `kTaken` alınmış
    * değiştiriciler (Faz2Run nesneleri).
    */
   kit?: Kit;
@@ -298,11 +298,12 @@ export function rollOptions(
   }
   const cap = 3 - (perk ? 1 : 0) - (dept ? 1 : 0);
   while (out.length < cap && pool.length) out.push(draw(pool, rng));
-  // Faz D (Cenk: "kartların yarısı imzayla ilgili"): ekranda en az bir imza ailesi kartı; yoksa son havuz kartı
-  // kalan aileden ağırlıklı biriyle değişir (aile yoksa dokunulmaz)
+  // Faz D (Cenk: "kartların yarısı imzayla ilgili"): ekranda imza ailesi kartı yoksa son havuz kartı imza sv
+  // artışıyla değişir. Zorlama yalnız sv artışından: imza sv 5 ya da evrimleşmişse aile yalnız değiştiricidir ve
+  // değiştirici havuzda kendi ağırlığıyla kalır (FD-C, character-kits §8: zorlama teklif payını 0,04 → 0,50 yapıyordu)
   const K = l.kit;
   if (K && out.length > fixed && !out.some((x) => imzaCard(K, x))) {
-    const fam = pool.filter((x) => imzaCard(K, x));
+    const fam = pool.filter((x) => x.kind === 'w' && isImza(K, x.id));
     if (fam.length) out[out.length - 1] = draw(fam, rng);
   }
   // sabit departman kartı ve karaktere özel kart rastgele bir sırada (hep en üstte olmasın; evrimin altında)

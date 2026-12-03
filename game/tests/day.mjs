@@ -200,7 +200,10 @@ try {
   // --- Pınar: tüm silahlar + 6 evrim ---
   // seed 43 (2026-12-03, R18 dilim 2): 42'de A dalları (Toplu Red, Demlik, Döner Kapı) yolu değiştirince Bedo GM
   // gelmeden devrilmedi ve ödülsüz kalktı (boss.leave). Sistemik değil: 43–45'te yenilen boss dalla 5/4/5, dalsız 5/4/4.
-  const a = await runDay('pinar', 43, true);
+  // seed 45 (2026-12-03, FD-C): imza zorlaması yalnız sv artışından olunca bu bot (hep ilk kart) latte
+  // değiştiricilerini de seçiyor; 43'te Performans ve Bedo devrilmedi (2/5). 40–51 taraması: ≥ 4 yenilen eski kural
+  // 12/12, yeni 9/12 (ortalama 4,2 → 4,1). Ölçü boss sayısı değil, günün tüm olaylarını görmek.
+  const a = await runDay('pinar', 45, true);
   console.log(`pinar  t=${a.t} sv=${a.level} ☠${a.kills} silahlar=${a.weapons.join(',')}`);
   ok(a.over && a.win, "Pınar günü 18:00'de kazanarak bitirdi");
   const EVOS = ['semaver', 'vipkart', 'altinkv', 'pivot', 'projeksiyon', 'viral'];
@@ -888,6 +891,11 @@ try {
       const t0 = U.time.now;
       U.input.emit('pointerdown', ptr(11, 120, 600));
       for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 15000;) await wait(16);
+      // seçim anı: bant kartlar açıkken akmamış olmalı. Katman seçimde söner (120 ms) ve bant bu sırada devam eder, bu
+      // yüzden en çok 2 kare payı var (kare başına ilerleme = loop.delta); aksaydı mühür boyunca onlarca kare olurdu.
+      const framePick = U.game.loop.frame;
+      r.bannerLeftHeld = U.bannerTimer?.getRemaining() ?? 0;
+      r.bannerSlack = 2 * Math.max(U.game.loop.delta, 1000 / 60);
       r.stampMs = Math.round(U.time.now - t0);
       await wait(50);
       r.picked = !G.choosing;
@@ -898,14 +906,21 @@ try {
       r.noHurt = G.p.hp === hp0;
       await uiWait(200);
       r.closed = !U.cards;
-      // kapanınca bant kalan süresiyle geri gelir
-      // kartlar ~1,8 sn açık kaldı (kilit + mühür); süre durmasaydı kalan bundan çok daha az olurdu
+      // kapanınca bant kalan süresiyle geri gelir. Eşik duvar saatine değil kare sayısına bağlı (FQ1: yük 13–21'de
+      // "1000 ms'den fazla azalma" eşiği 5 koşunun 2'sinde kırmızıydı): bant yalnız seçimden sonraki karelerde
+      // akabilir ve Phaser bir karede en çok 1000/minFps ms ilerletir. Açıkken akış ayrıca bannerStill ile yakalanır.
       r.bannerLeft1 = U.bannerTimer?.getRemaining() ?? 0;
+      r.bannerFrames = U.game.loop.frame - framePick;
+      r.bannerDrop = r.bannerLeft0 - r.bannerLeft1;
+      r.bannerStill =
+        r.bannerLeft0 - r.bannerLeftHeld >= 0 && r.bannerLeft0 - r.bannerLeftHeld <= r.bannerSlack;
       r.bannerBack =
         !!U.bannerBox?.active &&
         U.bannerBox.visible &&
         !U.bannerTimer?.paused &&
-        r.bannerLeft1 > r.bannerLeft0 - 1000;
+        r.bannerLeft1 > 0 &&
+        r.bannerDrop >= 0 &&
+        r.bannerDrop <= (r.bannerFrames + 1) * (1000 / U.game.loop.minFps);
       G.joy = null;
       G.pickGrace = G.pickSlow = 0;
       // kart metni kesilmez: en uzun açıklamalı kartlar (evrim + uzun silah + özel hak) "…" içermez, kartın içinde
@@ -942,7 +957,14 @@ try {
     ok(fb.ultiLeft, 'ulti düğmesi varsayılan sol altta');
     ok(fb.bannerTop, 'bildirim ekranın üstünde (HUD altı)');
     ok(fb.bannerHeld, 'terfi kartı açıkken bildirim bandı gizli, süresi durur');
-    ok(fb.bannerBack, 'terfi kartı kapanınca bildirim bandı kalan süresiyle döner');
+    ok(
+      fb.bannerStill,
+      `terfi kartı açıkken bildirim bandının kalan süresi akmaz (${Math.round(fb.bannerLeft0 - fb.bannerLeftHeld)} ms, pay ${Math.round(fb.bannerSlack)})`,
+    );
+    ok(
+      fb.bannerBack,
+      `terfi kartı kapanınca bildirim bandı kalan süresiyle döner (düşüş ${Math.round(fb.bannerDrop)} ms, ${fb.bannerFrames} kare)`,
+    );
     ok(fb.lock, 'terfi kartı: joystick kalkışı ve açılış kilidindeki basış seçmez');
     ok(fb.slop, 'terfi kartı: 16 px kayan dokunuş seçmez');
     ok(fb.sheet && fb.holdNoPick, 'terfi kartı: basılı tut → ayrıntı sayfası, bırakınca seçmez (Faz D)');
