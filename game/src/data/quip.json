@@ -708,7 +708,13 @@
     "start@neyse": ["Neyse."],
     "start@bugundegil": ["Bugün değil. Hiçbir şey bugün değil."],
     "start@sessizmod": ["Her şey sessizde. Ben de."],
-    "crowd@mail": ["FW: FW: Acil. Okunmadı yaptım. Neyse."]
+    "crowd@mail": ["FW: FW: Acil. Okunmadı yaptım. Neyse."],
+    "defer": [
+      "Sonra bakarım dedim. Bakmadım. Geçti.",
+      "Yarına bıraktım. Yarın da unuttu.",
+      "Erteledim. Kendi kendine çözüldü.",
+      "Acıyı taksite böldüm. Çoğu silindi."
+    ]
   },
   "huseyin": {
     "start": [

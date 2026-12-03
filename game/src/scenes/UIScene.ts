@@ -580,6 +580,7 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(1, 0.5);
     // hayatta kalma aracı: kalkan şeridi çubuğun üstünde, tutanak / "+N" sağında (bilet sütununa dek boşluk)
     this.survUpd = buildSurvHud(this, this.g, { x: M + 20, y: y2, w: this.hpW + 2, h: 16 });
+    this.children.bringToTop(this.hpTxt); // Hale borç dilimi sayının altında kalsın
     this.pixIcon(hd.ticket.x, y2 + 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
     this.kills = this.add
       .text(hd.ticket.x + 20, y2 + 8, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
@@ -749,6 +750,7 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(1, 0.5);
     this.survUpd = buildSurvHud(this, this.g, { x: bx, y: hp.y, w: this.hpW + 2, h: hp.h });
+    this.children.bringToTop(this.hpTxt); // Hale borç dilimi sayının altında kalsın
     // terfi: SV rozeti + sarı çubuk
     const xp = hd.xp,
       bw = 46;

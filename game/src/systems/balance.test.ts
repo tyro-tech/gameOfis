@@ -136,7 +136,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect(bossLeaves(gm, [gm, { type: 'm55', born: 120 }, { type: 'x', born: 130 }])).toBe(false);
     expect(touchMul(0)).toBe(1);
     expect(touchMul(500, 1.3)).toBeCloseTo(3);
-    expect(touchMul(600, 1, false)).toBeCloseTo(2); // tam mesai touchT 600 (Faz A tam Cum h3 ayarı)
+    expect(touchMul(350, 1, false)).toBeCloseTo(2); // tam mesai touchT 350 (FS3: tam mesai < %90; eskiden 600)
   });
   it('terfi aralığı formülü (Faz A için)', () => {
     const g = { min: 3, from: 3, per: 2, max: 18 };

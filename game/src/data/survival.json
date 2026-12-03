@@ -1,17 +1,18 @@
 {
-  "_": "Hayatta kalma aracı (FS1/FS2; docs/design/character-kits.md §10; kod systems/survival.ts, HUD ui/survival-hud.ts). Alt üç personaya kendine özgü sürdürme: Pınar kalkan (buz), Nuri devirince iyileşme, Hüseyin darbe engeli (tutanak). on 0 → kapalı. approved: name/desc/brk/hit ve QUIP brk/ward ekip onaylı (approvals/2026-12-03-survival-tools.md, CEO ikinci göz 2026-12-03); false iken kartta araç satırı, kırılma/engel yazısı ve replik yok (ışık, halka, HUD şeridi/ikonu ve sayı kalır). quip: replik olasılığı (genel replik beklemesine bağlı).",
+  "_": "Hayatta kalma aracı (FS1/FS2; docs/design/character-kits.md §10; kod systems/survival.ts, HUD ui/survival-hud.ts). Alt üç personaya kendine özgü sürdürme: Pınar kalkan (buz), Nuri devirince iyileşme, Hüseyin darbe engeli (tutanak); FS3 Hale hasar erteleme (borç; metin approvals/2026-12-03-hale-tool.md). on 0 → kapalı. approved: name/desc/brk/hit ve QUIP brk/ward ekip onaylı (approvals/2026-12-03-survival-tools.md, CEO ikinci göz 2026-12-03); false iken kartta araç satırı, kırılma/engel yazısı ve replik yok (ışık, halka, HUD şeridi/ikonu ve sayı kalır). quip: replik olasılığı (genel replik beklemesine bağlı).",
   "on": 1,
   "approved": true,
   "quip": 0.25,
   "_shield": "shield: kalkan = cap × azami can; hasar (dtk sonrası) önce kalkandan düşer; delay sn hasarsız kalınca saniyede regen × azami can dolar (sn = gerçek sn, step dt)",
   "_leech": "leech: her devirme per can; saniyede en çok capPs (kalabalıkta tavan, tek tük devirmede tam); HUD saniyede bir +N",
   "_ward": "ward: hazırken gelen ilk darbe (temas ya da mermi) tamamen işlemez + inv sn bağışıklık; sonra cd sn bekler",
+  "_defer": "defer (Hale, FS3): hasarın def kadarı borca yazılır; borç saniyede kendinin rate kadarı (en az min can/sn) ödenir, ödenenin forgive kadarı silinir, kalanı candan; borç en az big × azami cana çıkıp kapanınca halka (+ onaylıysa hit yazısı, QUIP defer). p.<persona>.approved false: o personanın metni taslak (yer tutucu boş), genel approved'dan bağımsız kapalı",
   "p": {
     "pinar": {
       "k": "shield",
       "cap": 0.25,
       "delay": 3,
-      "regen": 0.08,
+      "regen": 0.03,
       "c": "#9fe6ff",
       "name": "Buzlu Sınır",
       "desc": "Canın %25'i kalkan; 3 sn hasarsız dolar.",
@@ -33,6 +34,19 @@
       "name": "Tutanak",
       "desc": "7 sn'de bir darbeyi tutanakla yok sayar.",
       "hit": "TUTANAK"
+    },
+    "hale": {
+      "k": "defer",
+      "def": 0.55,
+      "rate": 0.35,
+      "min": 1,
+      "forgive": 0.75,
+      "big": 0.15,
+      "c": "#b9a7e6",
+      "approved": true,
+      "name": "Yarına Kalsın",
+      "desc": "Hasarın %55'i ertelenir; çoğu silinir.",
+      "hit": "UNUTULDU"
     }
   }
 }

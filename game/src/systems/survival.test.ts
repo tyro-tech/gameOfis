@@ -36,11 +36,24 @@ const SHUT: SurvData = { ...SURV, approved: false };
 const OFF: SurvData = { ...SURV, on: 0 };
 
 describe('hayatta kalma aracı (survival.json)', () => {
-  it('yalnız alt üçlüde; sayılar sayı, renk #rrggbb', () => {
-    expect(Object.keys(SURV.p).sort()).toEqual(['huseyin', 'nuri', 'pinar']);
+  it('alt dörtlüde; sayılar sayı, renk #rrggbb', () => {
+    expect(Object.keys(SURV.p).sort()).toEqual(['hale', 'huseyin', 'nuri', 'pinar']);
     for (const c of Object.values(SURV.p)) {
       expect(c.c).toMatch(/^#[0-9a-f]{6}$/);
-      for (const k of ['cap', 'delay', 'regen', 'per', 'capPs', 'cd', 'inv'] as const)
+      for (const k of [
+        'cap',
+        'delay',
+        'regen',
+        'per',
+        'capPs',
+        'cd',
+        'inv',
+        'def',
+        'rate',
+        'min',
+        'forgive',
+        'big',
+      ] as const)
         if (k in c) expect(typeof c[k], k).toBe('number');
     }
     expect(SURV.quip).toBeGreaterThan(0);
@@ -48,6 +61,7 @@ describe('hayatta kalma aracı (survival.json)', () => {
   });
   it('onaylı metin: ad ≤ 14, kart satırı ≤ 40, kısa yazı ≤ 14; replik havuzu 4', () => {
     for (const c of Object.values(SURV.p)) {
+      if (c.approved === false) continue; // persona kapısı kapalı: metin taslak
       expect(c.name!.length).toBeLessThanOrEqual(14);
       expect(c.desc!.length).toBeLessThanOrEqual(40);
       for (const s of [c.brk, c.hit]) if (s) expect(s.length).toBeLessThanOrEqual(14);
@@ -55,6 +69,7 @@ describe('hayatta kalma aracı (survival.json)', () => {
     const Q = QUIP as Record<string, Record<string, string[]>>;
     expect(Q.pinar.brk).toHaveLength(4);
     expect(Q.huseyin.ward).toHaveLength(4);
+    expect(Q.hale.defer).toHaveLength(4);
   });
   it('diğer personalarda nötr', () => {
     const h = host('mahmut');
@@ -154,7 +169,50 @@ describe('hayatta kalma aracı (survival.json)', () => {
     expect(survAbsorb(h, 30)).toBe(0);
   });
   it('kart satırı: onaylı ad + satır, aracın rengi', () => {
-    for (const id of ['pinar', 'nuri', 'huseyin'])
+    for (const id of ['pinar', 'nuri', 'huseyin', 'hale'])
       expect(toolLine(id)).toEqual({ name: SURV.p[id].name, desc: SURV.p[id].desc, c: SURV.p[id].c });
+  });
+  it('Hale: hasarın bir kısmı borca yazılır, borç yavaşça ödenir, ödenenin bir kısmı silinir', () => {
+    const c = SURV.p.hale,
+      h = host('hale', 100, 130);
+    expect(survAbsorb(h, 40)).toBeCloseTo(40 * (1 - c.def!));
+    expect(h.surv.debt).toBeCloseTo(40 * c.def!);
+    expect(h.surv.abs).toBe(0); // borç emilmiş sayılmaz
+    expect(survView(h)).toMatchObject({ k: 'defer', f: (40 * c.def!) / 130, hp: 100 / 130 });
+    expect(survGlow(h)).not.toBeNull();
+    const debt = h.surv.debt;
+    for (let i = 0; i < 600; i++) survStep(h, 0.05);
+    expect(h.surv.debt).toBe(0);
+    expect(h.surv.abs).toBeCloseTo(debt * c.forgive!); // silinen
+    expect(h.p.hp).toBeCloseTo(100 - debt * (1 - c.forgive!)); // kalanı candan
+    expect(survGlow(h)).toBeNull();
+  });
+  it('Hale: büyük borç kapanınca halka + yazı + replik; persona kapısı kapalıyken yalnız halka', () => {
+    const h = host('hale', 120, 130);
+    survAbsorb(h, 130); // borç azami canın yarısından fazla (≥ big)
+    for (let i = 0; i < 600; i++) survStep(h, 0.05);
+    expect(h.fx).toBe(1);
+    expect(h.txt).toEqual([SURV.p.hale.hit]);
+    expect(h.quips).toEqual(['defer']);
+    expect(toolLine('hale')).toEqual({ name: SURV.p.hale.name, desc: SURV.p.hale.desc, c: SURV.p.hale.c });
+    // persona kapısı (approved: false, genel kapı açık): yazı, replik ve kart satırı yok
+    const shut: SurvData = { ...SURV, p: { ...SURV.p, hale: { ...SURV.p.hale, approved: false } } };
+    const g = host('hale', 120, 130);
+    survAbsorb(g, 130, shut);
+    for (let i = 0; i < 600; i++) survStep(g, 0.05, shut);
+    expect(g.fx).toBe(1);
+    expect(g.txt).toEqual([]);
+    expect(g.quips).toEqual([]);
+    expect(survCard('hale', shut)).toBeNull();
+  });
+  it('Hale: küçük borç kapanınca sessiz; ölüyken borç candan düşmez', () => {
+    const h = host('hale', 120, 130);
+    survAbsorb(h, 4);
+    for (let i = 0; i < 600; i++) survStep(h, 0.05);
+    expect(h.fx).toBe(0);
+    const d = host('hale', 0, 130);
+    survAbsorb(d, 40);
+    survStep(d, 1);
+    expect(d.p.hp).toBe(0);
   });
 });
