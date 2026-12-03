@@ -63,24 +63,42 @@ describe('açılış v3 sahnesi', () => {
       sum(sc.render({ t: 500, storm: 1, rain: 1, flash: 1, bolt: { seed: 5, dx: -34, age: 0.1 } })),
     ).toBeGreaterThan(storm);
   });
-  it('zaman çizelgesi (FO5 rev 2): fırtına baştan → ilk yıldırım makineye → makine + büyük saat → saat çarpar → koşu', () => {
+  it('zaman çizelgesi (FO6): güneşli park → bulutlar → ilk yıldırım makineye → makine + büyük saat → çarpar → koşu', () => {
     const T = V3_T;
-    // ilk ve tek çakım makineye düşer, erken (Cenk: "yıldırım ilk çakışında düşsün makineye")
-    expect(T.strike).toBeGreaterThanOrEqual(600);
-    expect(T.strike).toBeLessThanOrEqual(900);
+    // güneşli broşür ~2,5 sn net görünür (Cenk: "güneşli açılışı göremedim"), geçiş ~0,8 sn
+    expect(T.cloud).toBeGreaterThanOrEqual(2000);
+    expect(T.storm - T.cloud).toBeGreaterThanOrEqual(600);
+    expect(T.storm - T.cloud).toBeLessThanOrEqual(1000);
+    for (let ms = 0; ms < T.cloud; ms += 50) {
+      const st = openingTimeline(ms);
+      expect(st.storm).toBe(0);
+      expect(st.rain).toBe(0);
+    }
+    // bulutlar: gök kararır (azalmaz), yağmur başlar; fırtına tam
+    let s0p = 0;
+    for (let ms = T.cloud; ms <= T.storm; ms += 25) {
+      const v = openingTimeline(ms).storm ?? 0;
+      expect(v).toBeGreaterThanOrEqual(s0p);
+      s0p = v;
+    }
+    expect(openingTimeline(T.storm)).toMatchObject({ storm: 1, rain: 1 });
+    // ilk ve tek çakım makineye düşer, fırtına kurulunca hemen (Cenk: "yıldırım ilk çakışında düşsün makineye")
+    expect(T.strike).toBeGreaterThanOrEqual(T.storm);
+    expect(T.strike - T.storm).toBeLessThanOrEqual(400);
     expect(T.strike).toBeLessThan(T.power);
     expect(T.power).toBeLessThan(T.run);
     expect(T.run).toBeLessThan(T.end);
     expect(T.clock).toBe(T.power + V3_FX.clockInMs);
     expect(T.clock).toBeLessThan(T.end);
-    expect(T.end).toBeLessThan(3500);
+    expect(T.end - T.cloud).toBeLessThan(3500); // fırtına kısmı FO5 rev 2 kadar kısa
+    expect(T.end).toBeLessThan(6500);
     // yıldırımdan önce hiç çakım yok
     for (let ms = 0; ms < T.strike; ms += 20) {
       expect(openingTimeline(ms).bolt).toBeUndefined();
       expect(openingTimeline(ms).flash ?? 0).toBe(0);
     }
     const s0 = openingTimeline(0);
-    expect(s0).toMatchObject({ storm: 1, rain: 1, on: false, act: 0 });
+    expect(s0).toMatchObject({ storm: 0, rain: 0, on: false, act: 0 });
     expect(s0.bolt).toBeUndefined();
     expect(s0.clock).toBeUndefined();
     expect(openingTimeline(NaN).act).toBe(0);
@@ -104,7 +122,7 @@ describe('açılış v3 sahnesi', () => {
     expect(end).toMatchObject({ storm: 1, rain: 1, on: true });
     expect(end.bolt).toBeUndefined();
   });
-  it('Pınar oyunculuğu: fırtınaya tepki; yıldırımda makineye döner; makine çalışınca kalkar ve kameraya koşar', () => {
+  it('Pınar oyunculuğu: güneşte sakin yudum; bulutlarda göğe bakar; yıldırımda makineye döner; kalkar, koşar', () => {
     const t = 500; // göz kırpma / nefes yok
     const at = (ms: number) => pinarAct(ms, t);
     expect(pinarAct(undefined, t).seat).toMatchObject({
@@ -113,7 +131,12 @@ describe('açılış v3 sahnesi', () => {
       hand: 'knee',
       legs: 'cross',
     });
-    expect(at(100).seat).toMatchObject({ eyes: 'up', latte: 'mid', brows: 1 });
+    // güneşli broşür: bankta sakin, latte yudumu (kaş düz, siper yok)
+    expect(at(100).seat).toMatchObject({ eyes: 'open', latte: 'rest', hand: 'knee', brows: 0 });
+    expect(at(1400).seat).toMatchObject({ latte: 'sip', hand: 'knee', brows: 0 });
+    expect(at(V3_T.cloud - 100).seat).toMatchObject({ latte: 'rest', brows: 0 });
+    // bulutlar gelir: göğe bakar
+    expect(at(V3_T.cloud + 100).seat).toMatchObject({ eyes: 'up', latte: 'mid', brows: 1 });
     expect(at(V3_T.strike - 150).seat).toMatchObject({ hand: 'visor', latte: 'chest', eyes: 'squint' });
     // yıldırım makineye: irkilir, makineye (sağa) bakar, sağdan aydınlanır, sıçrar
     const zap = at(V3_T.strike + 40);

@@ -251,7 +251,7 @@ if (main && only !== 'gifs') {
   strip(
     'storm-strip-phone.png',
     PHONE,
-    [200, V3_T.strike + 30, V3_T.strike + 150, V3_T.power + 150, V3_T.clock + 40, V3_T.clock + 500].map(
+    [200, V3_T.cloud + 400, V3_T.strike + 30, V3_T.power + 150, V3_T.clock + 40, V3_T.clock + 500].map(
       (ms) => ({ t: 2000 + ms, ...openingTimeline(ms) }),
     ),
     2,
@@ -259,7 +259,7 @@ if (main && only !== 'gifs') {
   strip(
     'storm-strip-pc.png',
     PC,
-    [V3_T.strike + 30, V3_T.power + 150, V3_T.clock + 500].map((ms) => ({
+    [200, V3_T.cloud + 400, V3_T.strike + 30, V3_T.clock + 500].map((ms) => ({
       t: 2000 + ms,
       ...openingTimeline(ms),
     })),
@@ -284,7 +284,7 @@ if (main && only !== 'stills') {
     1,
     8,
   );
-  // tam akış: fırtına → yıldırım makineye → makine çalışır + büyük 09:00 (koşu birleşik kareyle: opening-v3-storm-react.mjs)
+  // tam akış: güneşli park → bulutlar → yıldırım makineye → makine çalışır + büyük 09:00 (koşu birleşik kareyle: opening-v3-storm-react.mjs)
   const tl = (from, to) =>
     Array.from({ length: Math.ceil((to - from) / dt) }, (_, i) => ({
       t: 2000 + from + i * dt,

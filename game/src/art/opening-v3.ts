@@ -1,9 +1,9 @@
 /**
  * Açılış v3 (kart FO1, Cenk 2026-12-03): güneşli plaza parkı, daha ayrıntılı pixel art. Arkada iki gökdelen,
  * aralarında kahveci + hamburgerci, önde park; Pınar bankta tek başına oturur; sağ önde plaza turnikesi (kart
- * okuyucu). Kart FO5: sahne fırtınada açılır (yağmur, sert rüzgâr, şimşek); yıldırım turnikeye düşer, makine
- * çalışır (LED şerit + ekran yeşil, kıvılcım), gökte "09:00" elektrikle belirir, Pınar kalkıp kameraya koşar.
- * Güneşli hava (`storm` 0) önizleme ve testte durur.
+ * okuyucu). Kart FO5 + FO6: sahne güneşli broşür parkıyla açılır (`storm` 0), bulutlar gelir, yağmur başlar
+ * (`storm` → 1); yıldırım turnikeye düşer, makine çalışır (LED şerit + ekran yeşil, kıvılcım), gökte "09:00"
+ * elektrikle belirir, Pınar kalkıp kameraya koşar.
  *
  * Saf veri (DOM yok, Node'da da çalışır): `new OpeningV3(W, H).render(state)` → RGBA (W×H×4). Koordinatlar 1× sanat
  * pikseli; ölçek çağıranın işi (tam sayı, yumuşatma kapalı). Kompozisyon ortadan kurulur: genişlik/yükseklik değişir
@@ -1874,11 +1874,17 @@ export function pinarAct(ms: number | undefined, t: number, L?: V3Layout): Pinar
     return a;
   };
   if (ms === undefined || ms < 0) return seat({});
-  // fırtına baştan: göğe bakar, kaşlar kalkık, latte yarı yolda donar
-  if (ms < 300) return seat({ latte: 'mid', eyes: 'up', brows: 1 });
+  // güneşli broşür: bankta sakin, ice latte'den bir yudum
+  if (ms < T.cloud) {
+    if (ms < 700 || ms >= 2200) return seat({});
+    if (ms < 1000 || ms >= 1900) return seat({ latte: 'mid' });
+    return seat({ latte: 'sip', eyes: 'half' });
+  }
+  // bulutlar gelir: göğe bakar, kaşlar kalkık, latte yarı yolda donar
+  if (ms < T.cloud + 400) return seat({ latte: 'mid', eyes: 'up', brows: 1 });
   if (ms < T.strike) {
     // yağmur: büzülür, latte göğse, el alna siper, gözler kısık
-    const r = ms - 300;
+    const r = ms - T.cloud - 400;
     return seat(
       { latte: 'chest', hand: r < 80 ? 'knee' : 'visor', eyes: 'squint', brows: -1, head: 1 },
       false,
@@ -2845,23 +2851,28 @@ export function v3Silhouette(): { w: number; h: number; data: Uint8ClampedArray 
 }
 
 /**
- * Zaman çizelgesi (ms, sahne başından; kart FO5, Cenk 2026-12-03: "kart okuma olayı olmasın açılışta yıldırım şimşek
+ * Zaman çizelgesi (ms, sahne başından). Kart FO5, Cenk 2026-12-03: "kart okuma olayı olmasın açılışta yıldırım şimşek
  * sekansı başlasın ve yıldırım makine çaksın makine öyle çalışsın ve o çalıştı an gökte gerilimle mesai başlangıç saati
  * belirsin ve pınar o an kalkıp koşmaya başlasın"; rev 2: "yıldırım ilk çakışında düşsün makineye. ve 9 yazısı daha
- * gerilimli büyük gelsin süre başladı gibi"). Fırtına ve yağmur baştan; ilk ve tek yıldırım makineye düşer (`strike`),
- * makine çalışır + gökte büyük 09:00 girer + Pınar kalkar (`power`), saat yerine çarpar (`clock`: sarsıntı + flaş),
- * Pınar kameraya koşar (`run` → `end`).
+ * gerilimli büyük gelsin süre başladı gibi"; FO6: "açılışta parkta güneşli açılışı göremedim" (manipülatif vitrin:
+ * önce fazla parlak broşür parkı, sonra maske düşer). Güneşli park (Pınar sakin, latte yudumu) → bulutlar gelir,
+ * ışık düşer, yağmur başlar (`cloud` → `storm`) → ilk ve tek yıldırım makineye (`strike`) → makine çalışır + gökte
+ * büyük 09:00 + Pınar kalkar (`power`) → saat yerine çarpar (`clock`) → Pınar kameraya koşar (`run` → `end`).
  */
 export const V3_T = {
+  /** broşür hâli biter: bulutlar gelir, ışık düşer, yağmur başlar */
+  cloud: 2500,
+  /** fırtına tam (gök kararmış, yağmur tam) */
+  storm: 3300,
   /** yıldırım turnikeye düşer (kıvılcım) */
-  strike: 800,
+  strike: 3500,
   /** makine çalışır (ışık, ekran, kol açılır), gökte 09:00 büyük girer, Pınar kalkar */
-  power: 1050,
+  power: 3750,
   /** saat yerine oturur: beyaz flaş, sarsıntı, kıvılcım (`power` + `V3_FX.clockInMs`) */
-  clock: 1500,
+  clock: 4200,
   /** Pınar yoldan kameraya koşar (ölçek 1 → 3, ara kareli) */
-  run: 1350,
-  end: 3150,
+  run: 4050,
+  end: 5850,
 } as const;
 /** kıvılcım süresi (strike'tan), saatin büyük girişi ve oturuş gerilimi (ms) */
 export const V3_FX = { sparkMs: 900, clockInMs: 450, clockHitMs: 450 } as const;
@@ -2888,14 +2899,19 @@ export function v3Shake(age: number): [number, number] {
   return st ? [st[0], st[1]] : [0, 0];
 }
 /**
- * Sahne başından `ms` sonra durum (`t` hariç: sahne saatini çağıran verir). Gök baştan fırtınalı, yağmur yağar;
- * 800'de yıldırım makineye düşer (kıvılcım), 1050'de makine çalışır + gökte 09:00 büyük girer + Pınar kalkar, 1500'de
- * saat yerine çarpar (beyaz flaş), 1350–3150 Pınar kameraya koşar (`pinarAct`).
+ * Sahne başından `ms` sonra durum (`t` hariç: sahne saatini çağıran verir). 0–2500 güneşli broşür parkı; 2500–3300
+ * gök kararır (8 palet kademesi), yağmur başlar; 3500'de yıldırım makineye düşer (kıvılcım), 3750'de makine çalışır +
+ * gökte 09:00 büyük girer + Pınar kalkar, 4200'de saat yerine çarpar (beyaz flaş), 4050–5850 Pınar kameraya koşar
+ * (`pinarAct`).
  */
 export function openingTimeline(ms: number): Omit<V3State, 't'> {
   const T = V3_T,
     m = Number.isFinite(ms) ? Math.max(0, ms) : 0,
-    s: Omit<V3State, 't'> = { act: m, storm: 1, rain: 1 };
+    s: Omit<V3State, 't'> = {
+      act: m,
+      storm: ease((m - T.cloud) / (T.storm - T.cloud)),
+      rain: clamp((m - T.cloud - 200) / (T.storm - T.cloud - 200)),
+    };
   s.on = m >= T.power;
   s.gate = ease((m - T.power) / 260);
   if (m >= T.strike && m < T.strike + V3_FX.sparkMs) s.spark = (m - T.strike) / V3_FX.sparkMs;

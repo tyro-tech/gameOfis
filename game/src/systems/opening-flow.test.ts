@@ -23,6 +23,7 @@ import {
   parkFlash,
   parkSkip,
   parkStart,
+  PARK_CUE_AT,
 } from './opening-flow';
 import { V3_MIN_H, V3_MIN_W, V3_T, openingTimeline } from '../art/opening-v3';
 
@@ -139,26 +140,30 @@ describe('açılış v3: park (FO2)', () => {
     expect(parkFit(1179, 2556).k).toBe(6);
     expect(parkFit(NaN, 0).k).toBe(1);
   });
-  it('çizelge saati (FO5): tam açılış sıfırdan gerçek zaman; kısa açılış yıldırımdan 0,5 sn önce başlar', () => {
+  it('çizelge saati (FO6): tam açılış güneşli parktan; kısa açılış bulut geçişinin ortasından (güneş solarken)', () => {
     expect(parkClock(1234, false)).toBe(1234);
     expect(parkEndMs(false)).toBe(V3_T.end);
     expect(parkStart(false)).toBe(0);
-    expect(parkStart(true)).toBe(V3_T.strike - PARK.shortLead);
+    expect(parkStart(true)).toBe(V3_T.cloud + PARK.shortFrom);
+    expect(parkStart(true)).toBeLessThan(V3_T.storm); // kısa açılış da güneşten fırtınaya geçişi görür
     expect(parkClock(0, true)).toBe(parkStart(true));
     expect(parkClock(parkEndMs(true), true)).toBe(V3_T.end);
-    expect(parkEndMs(true)).toBeLessThan(3000);
+    expect(parkEndMs(true)).toBeLessThanOrEqual(3000); // tekrar açılış → oyun ≤ 8 sn (opening.mjs) için pay
     expect(parkClock(-5, true)).toBe(parkStart(true));
     expect(parkClock(NaN, false)).toBe(0);
   });
-  it('olay anları (rev 2): yıldırım makineye, makine çalışır, saat çarpar, son; her biri bir kez, sırayla', () => {
+  it('olay anları (FO6): bulut, yıldırım makineye, makine çalışır, saat çarpar, son; her biri bir kez, sırayla', () => {
     expect(parkCues(-1, 0)).toEqual([]);
-    expect(parkCues(0, V3_T.strike)).toEqual(['strike']);
+    expect(parkCues(-1, V3_T.cloud)).toEqual(['cloud']);
+    expect(parkCues(V3_T.cloud, V3_T.strike)).toEqual(['strike']);
     expect(parkCues(V3_T.strike, V3_T.strike + 10)).toEqual([]);
-    expect(parkCues(0, V3_T.clock)).toEqual(['strike', 'power', 'clock']);
+    expect(parkCues(0, V3_T.clock)).toEqual(['cloud', 'strike', 'power', 'clock']);
     expect(parkCues(V3_T.clock, V3_T.end + 1)).toEqual(['end']);
     expect(parkCues(500, 400)).toEqual([]);
-    // kısa açılış da yıldırımı, makineyi ve saati gösterir
-    expect(parkCues(parkStart(true), V3_T.end)).toEqual(['strike', 'power', 'clock', 'end']);
+    for (const [c, at] of Object.entries(PARK_CUE_AT)) expect(parkCues(at - 1, at)).toEqual([c]);
+    // kısa açılış: bulut anı başlangıçtan önce (CoverScene açılışta uygular), sonrası sırayla
+    expect(parkCues(-1, parkStart(true) - 1)).toEqual(['cloud']);
+    expect(parkCues(parkStart(true) - 1, V3_T.end)).toEqual(['strike', 'power', 'clock', 'end']);
   });
   it('atlama (FO5): sekans oynarken ilk 0,5 sn sonra tek tetik; önce ve çıkarken yok sayılır', () => {
     expect(parkSkip(0, 'play')).toBe(false);

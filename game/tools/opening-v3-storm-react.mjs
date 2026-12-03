@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Açılış v3 (kart FO3 + FO5 rev 2): fırtınada Pınar'ın oyunculuğu, ilk yıldırım makineye, gökte büyük 09:00 girip
+// Açılış v3 (kart FO3 + FO5 rev 2 + FO6): güneşli broşür parkı (Pınar sakin, latte yudumu), bulutlar ve yağmur,
+// fırtınada Pınar'ın oyunculuğu, ilk yıldırım makineye, gökte büyük 09:00 girip
 // yerine çarpar (sarsıntı + flaş), kalkıp kameraya ara kareli koşu. Sahne saf veri (game/src/art/opening-v3.ts:
 // openingTimeline + pinarAct + compose + v3Shake), burada PNG/GIF'e yazılır; tarayıcı ve ses yok. Çıktı:
 // storm-react-strip.png (vuruşlar + yüz/el yakın plan + makine/saat/koşu kareleri, koşuda ×m = figür pikseli başına
@@ -100,7 +101,9 @@ const shot = (sc, st, k, box) => {
 {
   const sc = new OpeningV3(...PHONE);
   const beats = [
-    ['gok', 100],
+    ['gunes', 100],
+    ['yudum', 1400],
+    ['gok', V3_T.cloud + 100],
     ['siper', V3_T.strike - 150],
     ['yildirim', V3_T.strike + 40],
     ['makineye', V3_T.strike + 200],
@@ -116,6 +119,8 @@ const shot = (sc, st, k, box) => {
   });
   // yıldırım → makine + gökte saat → koşu: birleşik kare ×2 (D 2: figür pikseli 2..6 cihaz pikseli)
   const run = [
+    ['gunes brosur', 1400],
+    ['bulut', V3_T.cloud + 400],
     ['yildirim', V3_T.strike + 30],
     ['0900 buyuk', V3_T.power + 150],
     ['kuculur', V3_T.power + 330],
@@ -151,7 +156,7 @@ const shot = (sc, st, k, box) => {
   png(path.join(out, 'storm-react-strip.png'), img.d, img.w, img.h);
 }
 
-// ---- tüm sekans: fırtına → yıldırım makineye → büyük 09:00 + kalkış → saat çarpar (sarsıntı) → koşu → karartma
+// ---- tüm sekans: güneşli park → bulutlar → yıldırım makineye → büyük 09:00 + kalkış → saat çarpar (sarsıntı) → koşu → karartma
 // (Personel Dosyası). Kareler ekrandaki gibi birleşik (`compose`, D = 2): koşan Pınar cihaz pikseli adımlı ara ölçekle.
 // Sarsıntı: CoverScene'in kamera kayması (v3Shake × D), açılan kenar koyu. "Geç ›": atlama açılınca (0,5 sn) sağ altta.
 function shake(big, ms, D) {
