@@ -189,3 +189,84 @@ Sınır: kart adları mizah sayılır (deadpan, sistem/kurum hedefi, kimlik değ
 8. Kapı: `targets.metrics`'e `evoRun` (evrim/mesai, orta ≥ 0,8 kısa / ≥ 1,6 tam) ve `sv5` (≥ 1) ölçüsü; hesap
    `balance.mjs` `evo`, `wl` alanlarından (ölçü adı yeni: playtest kaydı koluna haber ver).
 9. Göç testi: eski kayıt + 6 silah dönemi `maxW` sayacı.
+
+## 8. FD-B son ayar: imza değiştiricileri ve kısa mesai düşüşü (2026-12-03, Bedo)
+
+**Yöntem (temiz dal ölçümü).** Eski ölçüde taban `PICK=noMod` idi: bot değiştirici teklif edilince ilk dal dışı kartı
+alıyordu (rastgele değil), ölçülen dal yanında öbür dallar da rastgele alınıyordu. Yeni ölçü: taban `TUNE` ile
+`kit.<p>.mods = []` (hiç değiştirici yok), dal satırı `mods = [x]` + `PICK=modX` (yalnız o dal). Kısa mesai, orta
+profil (`K=1 FIGHT=1 VAC=3 DMGX=2`), `START=<imza> START_LV=2`, N 32, güç = (kazanma + kill / taban kill) / 2. Gün:
+Cum h1 (`DAY=4`); İbrahim Cum h3 (`DAY=14`), çünkü Pzt'de tabanı %100, Cum h1'de %91 kazanıyor (tavan: her dal eksi
+çıkıyordu, D2 notundaki şüphe doğru). Gürültü: taban %13–20 kazanan personada N 32 ile güç farkı ±%12–15 (2 SE).
+
+| Değiştirici | Önce (fark) | Sayı değişikliği (`wd.json` `mods.fx`) | Sonra |
+| --- | --- | --- | --- |
+| Pınar m1 Buzlu Zemin | +26 (taban %16) | `puddleDmg` 0,35 → 0,22 | +7 |
+| Pınar m2 / m3 / m4 | +4 / +19 / +4 | yok (m3 gürültü sınırında; Pınar en zayıf persona) | aynı |
+| İbrahim m1 / m4 | +1 / +14 (Cum h3) | yok | aynı |
+| İbrahim m2 Gece Yaması | −26 (Cum h3; Cum h1 −22) | `burst` 1,2 → 0,8 sn, `rMul` 2,8 → 3,2, `dmgMul` 3 → 5 | −3 |
+| İbrahim m3 Her Şey Bağlı | −8 (Cum h3; Cum h1 −18) | `dmgMul` 0,8 → 1,2 | −4 |
+| Serkan m1 Hedefli Network | −13 (eski Pzt ölçüsü +26) | yok | aynı |
+| Hale m1 Ruhen Yokum | +21 (taban %13) | `cdMul` 0,3 → 0,5, `rMul` 0,75 → 1 | −5 |
+| Hale m2 Görmezden Geldim | −4 | yok | aynı |
+| Hale m3 Duymadım Say | +58 | `cdMul` 1,6 eklendi (`dmgMul` 0,6 kaldı) | −3 |
+| Mehmet m4 Çift Ajan | −1 (eski +19…+24) | yok (`lifeMul` 0,5 metindeki "yarı süre") | aynı |
+
+- **Hale:** yarıçap küçültmek m1/m3'ü zayıflatmıyor, güçlendiriyor (m3 `rMul` 0,6 → %94 kazanma): güç hasardan değil
+  hayatta kalmaktan (sürekli yavaşlatma, mermi silme). Kol dalga sıklığı (`cdMul`). Doğal oyunda Hale %58 → %33 (N 24,
+  Cum h1 orta): değiştiricisiz tabanı %13–17, yani Sessize Al'ın kendisi zayıf; sonraki tur imza ölçek bandında.
+- Metinler değişmedi (sayı taşımıyorlar); Gece Yaması kart çipleri (`Patlama / 0,8 sn`) veriden okunur.
+
+**Kısa mesai düşüşü (Cum h1 orta 63 → 38): kök neden.** Hızlı kapı N 2 × 4: tek satırda ±25 puan gürültü. Tam kapıyla
+(N 8 × 4, aynı tohumlar) taban `fbd84f8` (D2 öncesi) → `d67c677`: kısa orta + güçlü 6 satırın ortalaması %64 → %55,
+Cum h1 orta %59 → %47. Ayrıştırma (kısa 9 satır, `TUNE`, aynı tohumlar; orta + güçlü ortalaması):
+
+| Varyant | Kazanma | Pınar (kısa 48 koşu) |
+| --- | --- | --- |
+| D2 öncesi (`fbd84f8`) | %64 | %58 |
+| `d67c677` | %55 | %21 |
+| slot 6 (`maxWeapons` 6) | %51 | %21 |
+| `perkChance` 0,5 (ayrı kopya, Cum h1 orta 32 koşu) | %34 (mevcut %47) | |
+| stat basamağı kapalı | %49 | %19 |
+| `mod.w` 0,20 | %52 | %35 |
+| havuz açık (`sharedOut` [], yasak yok, `nearW` 1) | %50–52 | %21–27 |
+| **değiştirici yok (`mods` [])** | **%61** | **%40** |
+| `xp.need.quad` 1,12 (floorPm denemesi) | %49 | %12 |
+| `pace.quick.bossHp` 2,1 (bu turun sayılarıyla; karşılığı %56) | %55 | %15 |
+
+- Slot 6 → 4, `perkChance` 0,3, stat basamağı ve havuz daralması suçsuz. Kök: **ekrana zorla gelen imza ailesi
+  kartı.** `rollOptions` her ekranda en az bir imza kartı ister; imza sv 5'e çıkınca ya da evrimleşince aile yalnız
+  değiştiricilerden oluşur, değiştirici her ekrana girer. Teklif payı ekran başına 0,04 → 0,50 (kısa ve tam). Rastgele
+  seçen bot terfilerin bir kısmını yan değiştiriciye ve yer değiştirmeye harcıyor (en çok 4 değiştirici, 2'si
+  yürürlükte: kalan 2 seçim net sıfır). Pınar en çok etkileniyor (Ice Latte erken evrimleşiyor, m3 düz hat m1/m2'nin
+  inişini iptal ediyor). `mod.w` bunu değiştirmiyor (0,20'de pay 0,45): zorlama kuralı ağırlığı aşıyor.
+- Bu turdan sonra (tam kapı `--full`, aynı tohumlar): kısa orta + güçlü %55 → %56, İbrahim %69 → %79, boss öğleden sonra
+  kısa güçlü Cum h1 32,7 → 29,7 sn, Cum h3 34,5 → 29,9 sn (hedef 15–30), tam Cum h3 orta 49,6 (hedef 22–50). Kalan açık
+  Pınar (%17): kural değişikliği (aşağıda) olmadan sayıyla kapanmıyor.
+- **`floorPm` (öğleden sonra terfi tabanda bekleme)** kısa satırlarda %6–12 → %12–23; değiştirici kapalıyken de %16–18,
+  `quad` 1,12 düşürmedi (kazanmayı düşürdü). Kaynak: imza zorlaması evrimi öne çekiyor (evrim/mesai kısa 0,7 → 1,0, kill
+  +%10), öğleden sonra puan geliri tabanı aşıyor. `overflowKeep` 0 olduğundan fazla puan yanıyor: güç sorunu değil, ritim
+  ölçüsü. Kural değişikliğinden sonra yeniden ölçülecek.
+- **`sv5` her satırda 0:** ölçü evrimleşen silahı saymıyor (sv 5 silah evrimleşince listeden çıkıyor). Kapıdaki 12
+  kırmızının kaynağı ölçü; `playtest-metrics.ts` evrim silahını sv 5 saymalı (Engineer).
+
+**DESTANSI payı ve `mod.w` kararı.** Ölçülen teklif (tam kapı, ekran başına kart): değiştirici 0,50 + perk 0,28 = 0,78
+DESTANSI kart/ekran (D2 öncesi perk 0,55 + Tadil 0,04). Hedef (ekran başına ≤ 1/3 ihtimal) `mod.w` ve `perkChance` ile
+tutmuyor: zorlama kuralı belirleyici. Karar: **`mod.w` 0,35 kalır** (kural değişince doğal teklif ağırlığı bu);
+`perkChance` 0,3 kalır. Kural değişikliği sonrası beklenen: değiştirici yalnız ağırlığıyla (imza sv artışı × 0,35) gelir.
+
+**Engineer kabul ölçütü (zorlama kuralı, `progression.ts` `rollOptions`):**
+1. Ekranda imza ailesi yoksa zorla eklenen kart, ailede imza sv artışı (ya da evrim) varken ondan seçilir; aile yalnız
+   değiştiricilerden oluşuyorsa zorlama yapılmaz (değiştirici havuzda kendi ağırlığıyla kalır).
+2. Kapı `--full` kısa satırlarında değiştirici teklif payı ekran başına ≤ 0,25; DESTANSI (perk + değiştirici) ≤ 0,5
+   kart/ekran.
+3. Pınar kısa (48 koşu) ≥ %35; kısa orta + güçlü ortalaması ≥ %60 (D2 öncesi %64).
+4. `sv5` ölçüsü evrim silahını sv 5 sayar; birim testi.
+
+**Persona yayılımı (bilgi, doğal oyun, kısa Cum h1 orta, N 24):** Mehmet %88 · Timur %75 · Mahmut %63 · İbrahim %58 ·
+Hale %58 (bu turdan sonra %33) · Erhan %42 · Serkan %38 · Pınar %21 · Nuri %8 · Hüseyin %4. Yayılım hedefi (≤ %15) çok
+uzakta; Hüseyin ve Nuri imza ölçek bandına ilk aday (sonraki tur, ayrı kart).
+
+Ham veri (bu oturum): `$TMPDIR/fdt/` (`gate_f_base`, `gate_f_cur`, `gate_final`, `gk_*`, `m1_*`, `t*_*`). Komutlar:
+`npm run balance:gate -- --full` (son: KIRMIZI 52, D2 öncesi 49, `d67c677` 49; çoğu `spread` 17, `sv5` 12, `floorPm` 7);
+dal ölçümü `P=<p> START=<imza> START_LV=2 PICK=modX TUNE='{"kits":{"kit":{"<p>":{"mods":["x"]}}}}' N=32 DAY=4`.
