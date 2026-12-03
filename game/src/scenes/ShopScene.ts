@@ -24,6 +24,11 @@ import { ScrollArea } from '../ui/scroll-area';
 import { goMorning, toTitle } from '../systems/flow';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { layout } from '../platform/layout-host';
+import type { SheetGrid } from '../ui/layout';
+import { Access } from '../ui/access';
+import { keyHintsShown } from '../ui/key-hint-pref';
+import { keyHints } from '../ui/key-hints';
 
 /**
  * Özlük Hakları (İK portalı) ve Hafta Sonu — prototipteki openShop()/renderShop().
@@ -39,6 +44,8 @@ export class ShopScene extends Phaser.Scene {
   private gold!: Phaser.GameObjects.Text;
   private cdText?: Phaser.GameObjects.Text;
   private cdMin = 0;
+  /** masaüstü iki sütun ızgarası (docs/ux/layout-system.md §6.2); telefon/tablette null: bugünkü tek kolon */
+  private grid: SheetGrid | null = null;
 
   constructor() {
     super('Shop');
@@ -50,6 +57,9 @@ export class ShopScene extends Phaser.Scene {
 
   create() {
     uiCamera(this); // CSS piksel yerleşim, cihaz çözünürlüğünde çizim
+    const sg = layout.current.sheet;
+    this.grid = sg && sg.cols === 2 ? sg : null;
+    if (this.grid) return this.createDesk(this.grid);
     const { width: W, height: H } = view(this),
       cw = Math.min(400, W - 24),
       left = W / 2 - cw / 2,
@@ -119,6 +129,103 @@ export class ShopScene extends Phaser.Scene {
     onBack(this, close); // PC: Esc
   }
 
+  /**
+   * Masaüstü (docs/ux/layout-system.md §6.2): içerik `sheet` genişliğinde ortalı. Üst: etiket + başlık solda, prim
+   * sağda; altında solda giriş metni (+ hafta sonu geri sayımı), sağda sözleşme seçicisi (madde kapalıysa giriş tam
+   * genişlik). Kalemler iki sütunlu ızgarada kayar. Alt satır: solda tuş ipuçları (fare), sağ sütunun altında düğme.
+   */
+  private createDesk(G: SheetGrid) {
+    const left = G.x,
+      cw = G.w,
+      rx = left + G.colW + G.gap,
+      top = G.top;
+    this.cameras.main.setBackgroundColor(COL.bg);
+    // kompakt (1366×768, 1280×720): üst etiket satırı düşer, kalemlere yer kalır
+    const eyebrow = !layout.current.compact,
+      ty = eyebrow ? top + 20 : top;
+    if (eyebrow)
+      this.add.text(left, top, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.muted,
+      });
+    this.add.text(left, ty, this.weekend ? 'Hafta sonu' : 'Özlük Hakları', {
+      fontFamily: FONT_PIX,
+      fontSize: '32px',
+      color: COL.ink,
+    });
+    this.gold = this.add
+      .text(left + cw, ty + 4, '', { fontFamily: FONT_PIX, fontSize: '24px', color: COL.postit })
+      .setOrigin(1, 0);
+    const q = typeof location !== 'undefined' ? location.search : '',
+      contract = itemOn('contract', q),
+      y1 = ty + 44,
+      introW = contract ? G.colW : cw;
+    const intro = this.add.text(
+      left,
+      y1,
+      this.weekend
+        ? 'Uyandın ve hemen telefona baktın. Kimse yazmamış. Bu daha da endişe verici. Biriktirdiğin primi özlük haklarına yatır; İK bunlara "yan haklar" diyor, çünkü asıl haklar yan odada.'
+        : 'İK portalı. Primlerini kalıcı haklara çevir. Her şey hak edilir; bazı şeyler sadece daha pahalıya hak edilir.',
+      {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        color: '#d9d3e6',
+        wordWrap: { width: introW },
+        lineSpacing: 2,
+      },
+    );
+    let leftBottom = y1 + intro.height;
+    if (this.weekend) {
+      this.cdMin = 30 * 60 + 40;
+      this.cdText = this.add.text(left, leftBottom + 8, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: COL.postit,
+      });
+      this.tickCountdown();
+      this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickCountdown() });
+      leftBottom += 8 + 16;
+    }
+    let rightBottom = y1;
+    if (contract) {
+      const u: ContractUi = {
+        goals: goalsOn(q),
+        ctx: goalCtxOf(q),
+        onChange: () => {
+          row.c.destroy();
+          row = contractRow(this, rx, y1, G.colW, u);
+        },
+      };
+      let row = contractRow(this, rx, y1, G.colW, u);
+      rightBottom = y1 + row.h;
+    }
+    const areaTop = Math.ceil(Math.max(leftBottom, rightBottom)) + 16,
+      areaBottom = G.btn.y - 16;
+    this.area = new ScrollArea(this, left - 4, areaTop, cw + 8, Math.max(60, areaBottom - areaTop)).fades(
+      COL.bg,
+    );
+    this.rows = this.area.content;
+    this.render();
+    const close = () => (this.weekend ? goMorning(this, this.persona) : toTitle(this)),
+      label = this.weekend ? "Pazartesi'ye dön" : 'Kapat';
+    button(this, G.btn.x + G.btn.w / 2, G.btn.y + G.btn.h / 2, G.btn.w, G.btn.h, label, close);
+    if (G.keys && keyHintsShown(Access.keyHints, 'menu', Save.data.runs ?? 0))
+      keyHints(
+        this,
+        [
+          [['↑', '↓', '←', '→'], 'Gez'],
+          [['Enter'], 'Al'],
+          [['Esc'], label],
+        ],
+        G.keys.x,
+        G.keys.y,
+        'left',
+      );
+    onBack(this, close); // PC: Esc
+  }
+
   /** 23 "dakika"/sn: Cumartesi 11:20'den Pazar 18:00'e. */
   private tickCountdown() {
     this.cdMin = Math.max(0, this.cdMin - 23);
@@ -141,8 +248,9 @@ export class ShopScene extends Phaser.Scene {
    */
   render() {
     const { width: W } = view(this),
-      cw = Math.min(400, W - 24),
-      left = W / 2 - cw / 2,
+      G = this.grid,
+      cw0 = G ? G.w : Math.min(400, W - 24),
+      left0 = G ? G.x : W / 2 - cw0 / 2,
       area = this.area;
     this.gold.setText(`₺${Save.data.gold.toLocaleString('tr')}`);
     this.rows.removeAll(true);
@@ -156,21 +264,54 @@ export class ShopScene extends Phaser.Scene {
       gctx = goalCtxOf(q);
     if (gOn && syncGoals(Save.data, gctx).length) Save.write();
     // satır yüksekliği alana göre (iPhone SE'de 8 satır düğmenin altında kalıyordu); 48'e sığmazsa 52 + kaydırma
+    const info = (id: string) => {
+      const lockDef = gOn && !optionOpen(Save.data, { upg: id }) ? goalFor({ upg: id }) : undefined,
+        lockV = lockDef ? goalView(Save.data, lockDef, gctx) : null,
+        f2 = UPG_F2[id] ? f2UpgText(id, q) : null,
+        u = { ...(UPG[id] ?? UPG_F2[id] ?? UPG_F3[id]), ...(f2 ?? {}) } as (typeof UPG)[string];
+      return { lockV, u, desc: lockV ? `${gt('req')} ${goalTitle(lockV.def)} · ${lockV.count}` : u.desc };
+    };
+    // telefon: satır yüksekliği alana göre (iPhone SE'de 8 satır düğmenin altında kalıyordu); 48'e sığmazsa 52 + kaydırma
     const n = base.length + ctl.length,
       fit = Math.floor((area.h - sep) / n),
       RH = fit >= 48 ? Math.min(60, fit) : 52,
       tight = RH < 54,
-      ny = tight ? 4 : 7,
-      dy = tight ? 21 : 25,
-      ly = tight ? 34 : 39,
+      bw = 78,
+      // masaüstü ızgarası (§6.2): açıklama tek satıra sığmıyorsa (12 px altına küçülmez) tüm hücreler iki satırlık
+      // "uzun" düzene geçer: seviye kutucukları ikonun altında. Hücre 56 / uzun 64, aralık 8 (4/8 ızgarası).
+      descW = G ? G.colW - 44 - (bw + 8 + 6) : 0,
+      tall =
+        !!G &&
+        (() => {
+          const m = this.add.text(0, 0, '', { fontFamily: FONT_BODY, fontSize: '12px' });
+          const r = [...base, ...ctl].some((id) => m.setText(info(id).desc).width > descW);
+          m.destroy();
+          return r;
+        })(),
+      FH = G ? (tall ? 64 : 56) : RH - 6,
+      STEP = G ? FH + 8 : RH,
+      ny = G ? (tall ? 6 : 8) : tight ? 4 : 7,
+      dy = G ? (tall ? 24 : 26) : tight ? 21 : 25,
+      ly = G ? 40 : tight ? 34 : 39,
+      // uzun hücrede kutucuklar ikonun altında, 6 px (5 kutu 34 px: çerçeveye ve metne değmez)
+      pip = tall ? 6 : 7,
+      pipStep = pip + (tall ? 1 : 2),
       // sürükleme dokunuş sayılmaz; işaretçisiz (programatik) çağrı geçer
       tap = (fn: () => void) => (p?: Phaser.Input.Pointer) => (!p || area.tapOk(p)) && fn();
-    let y = 0;
+    // telefon: `yy` sıradaki satırın üstü; ızgara: `secY` bölümün üstü, `ci` bölüm içi hücre sırası
+    let yy = 0,
+      secY = 0,
+      ci = 0;
     for (const id of [...base, ...ctl]) {
       if (id === ctl[0]) {
+        if (G) {
+          secY += Math.ceil(ci / 2) * STEP;
+          ci = 0;
+        }
+        const ty = G ? secY : yy;
         this.rows.add(
           this.add
-            .text(left + 2, y + 9, 'TERFİ EKRANINDA · her mesai yenilenir', {
+            .text(left0 + 2, ty + 9, 'TERFİ EKRANINDA · her mesai yenilenir', {
               fontFamily: FONT_BODY,
               fontSize: '10px',
               fontStyle: '800',
@@ -179,54 +320,52 @@ export class ShopScene extends Phaser.Scene {
             .setOrigin(0, 0.5)
             .setLetterSpacing(1),
         );
-        y += sep;
+        if (G) secY += sep;
+        else yy += sep;
       }
-      const lockDef = gOn && !optionOpen(Save.data, { upg: id }) ? goalFor({ upg: id }) : undefined,
-        lockV = lockDef ? goalView(Save.data, lockDef, gctx) : null;
-      const f2 = UPG_F2[id] ? f2UpgText(id, q) : null,
-        u = { ...(UPG[id] ?? UPG_F2[id] ?? UPG_F3[id]), ...(f2 ?? {}) } as (typeof UPG)[string],
+      const { lockV, u, desc } = info(id),
+        left = G ? left0 + (ci % 2) * (G.colW + G.gap) : left0,
+        cw = G ? G.colW : cw0,
+        y = G ? secY + Math.floor(ci / 2) * STEP : yy,
         lv = Save.up(id),
         max = lv >= u.max,
         cost = Save.cost(id),
         can = !lockV && !max && Save.data.gold >= cost,
         y0 = y;
-      const bg = frame(this, left + cw / 2, y + (RH - 6) / 2, cw, RH - 6, 'dark'); // pixel panel (ui/frames.ts)
-      const ic = iconImage(this, id, left + 24, y + (RH - 6) / 2, 36, u.icon); // pixel ikon (ui/icons.ts)
+      const bg = frame(this, left + cw / 2, y + FH / 2, cw, FH, 'dark'); // pixel panel (ui/frames.ts)
+      const ic = iconImage(this, id, left + 24, y + (tall ? 25 : FH / 2), 36, u.icon); // pixel ikon (ui/icons.ts)
       const nm = this.add.text(left + 44, y + ny, u.name, {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '800',
         color: COL.ink,
       });
-      const ds = this.add.text(
-        left + 44,
-        y + dy,
-        lockV ? `${gt('req')} ${goalTitle(lockV.def)} · ${lockV.count}` : u.desc,
-        {
-          fontFamily: FONT_BODY,
-          fontSize: '12px',
-          color: lockV ? '#c9c1f5' : COL.muted,
-        },
-      );
-      // seviye: çizilmiş kutucuklar (dolu sarı, boş koyu; 9 px "■□" karakterleri okunmuyordu)
-      const lvl = this.add.container(left + 44, y + ly + 4);
+      const ds = this.add.text(left + 44, y + dy, desc, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: lockV ? '#c9c1f5' : COL.muted,
+        ...(tall ? { wordWrap: { width: descW } } : {}),
+      });
+      // seviye: çizilmiş kutucuklar (dolu sarı, boş koyu; 9 px "■□" karakterleri okunmuyordu); uzun hücrede ikonun altında
+      const pipX = tall ? left + 24 - Math.round((u.max * pipStep - 1) / 2) : left + 44,
+        pipY = tall ? y + 50 : y + ly + 4;
+      const lvl = this.add.container(pipX, pipY);
       for (let k = 0; k < u.max; k++)
         lvl.add(
           this.add
-            .rectangle(k * 9, 0, 7, 7, k < lv ? COL.postitN : 0x2c2640)
+            .rectangle(k * pipStep, 0, pip, pip, k < lv ? COL.postitN : 0x2c2640)
             .setOrigin(0, 0.5)
             .setStrokeStyle(1, k < lv ? 0xc9a227 : 0x4a4262),
         );
-      const bw = 78,
-        bx = left + cw - bw / 2 - 8,
-        by = y + (RH - 6) / 2,
+      const bx = left + cw - bw / 2 - 8,
+        by = y + FH / 2,
         extra: Phaser.GameObjects.GameObject[] = [];
-      // açıklama düğmenin altına taşmasın (iPhone SE, "mesai başına"): 12 → 10 px küçülür
-      for (let f = 11; ds.width > bx - bw / 2 - 6 - (left + 44) && f >= 10; f--) ds.setFontSize(f);
+      // telefon: açıklama düğmenin altına taşmasın (iPhone SE, "mesai başına"): 12 → 10 px küçülür (ızgarada sarılır)
+      if (!G) for (let f = 11; ds.width > bx - bw / 2 - 6 - (left + 44) && f >= 10; f--) ds.setFontSize(f);
       // R17 Zimmet alınmış: düğme seçili pasif (ikon + ▸), dokununca sıradaki; seviye satırında pasifin adı
       const zim = f3 && id === 'zimmet' && lv > 0;
       const live = can || zim;
-      const bb = frame(this, bx, by, bw, Math.min(34, RH - 14), live ? 'btn' : 'btn2');
+      const bb = frame(this, bx, by, bw, Math.min(34, FH - 8), live ? 'btn' : 'btn2');
       let bt: Phaser.GameObjects.GameObject;
       if (zim) {
         const pid = zimmetId(Save.data);
@@ -236,12 +375,17 @@ export class ShopScene extends Phaser.Scene {
         extra.push(
           tri,
           this.add
-            .text(left + 44 + u.max * 9 + 6, y + ly + 4, PD[pid]?.name ?? pid, {
-              fontFamily: FONT_BODY,
-              fontSize: '11px',
-              fontStyle: '800',
-              color: COL.postit,
-            })
+            .text(
+              tall ? left + 44 + nm.width + 10 : left + 44 + u.max * 9 + 6,
+              tall ? y + ny + 9 : y + ly + 4,
+              PD[pid]?.name ?? pid,
+              {
+                fontFamily: FONT_BODY,
+                fontSize: '11px',
+                fontStyle: '800',
+                color: COL.postit,
+              },
+            )
             .setOrigin(0, 0.5),
         );
       } else if (lockV) bt = glyph(this, 'lock', bx, by, 0x8a82a3);
@@ -261,7 +405,7 @@ export class ShopScene extends Phaser.Scene {
             this.render();
           }
         : () => Save.buy(id) && this.render();
-      const reveal = () => area.reveal(y0, y0 + RH);
+      const reveal = () => area.reveal(y0, y0 + STEP);
       if (live) {
         // dokunma alanı düğmenin 8 px dışına taşar (≥44 px)
         bb.setInteractive({
@@ -304,7 +448,7 @@ export class ShopScene extends Phaser.Scene {
             }
           };
           const z = this.add
-            .zone(left, y, bx - bw / 2 - 8 - left, RH - 6)
+            .zone(left, y, bx - bw / 2 - 8 - left, FH)
             .setOrigin(0)
             .setInteractive({ useHandCursor: true })
             .on('pointerup', tap(sw));
@@ -314,8 +458,9 @@ export class ShopScene extends Phaser.Scene {
       }
       if (lockV) [ic, nm, lvl].forEach((o) => o.setAlpha(0.45));
       this.rows.add([bg, ic, nm, ds, lvl, bb, bt, ...extra]);
-      y += RH;
+      if (G) ci++;
+      else yy += RH;
     }
-    area.setContentHeight(y);
+    area.setContentHeight(G ? secY + Math.ceil(ci / 2) * STEP - 8 : yy);
   }
 }

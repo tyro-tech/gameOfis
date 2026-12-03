@@ -1,4 +1,5 @@
 import { ULTI_SIDE_DEFAULT, type UltiSide } from './ulti-place';
+import { parseKeyHintMode, type KeyHintMode } from './key-hint-pref';
 
 /**
  * Erişilebilirlik ve rahatlık ayarları (Ayarlar paneli; docs/ux/playtests/2026-11-30-revision-v1.md L1): ekran sarsıntısı açık/kapalı, yazı boyutu
@@ -54,6 +55,13 @@ export const Access = {
   set ultiSide(v: UltiSide) {
     ultiSideC = v;
     write('of_ultiside', v);
+  },
+  /** Tuş ipuçları (ui/key-hint-pref.ts): Hep / İlk 3 mesai (varsayılan) / Kapalı */
+  get keyHints(): KeyHintMode {
+    return parseKeyHintMode(read('of_keyhints'));
+  },
+  set keyHints(v: KeyHintMode) {
+    write('of_keyhints', v);
   },
   /** Kapak: yaka kartı tek dokunuşla okunur (sürükleme gerekmez). Varsayılan kapalı (sürükle). */
   get tapScan() {

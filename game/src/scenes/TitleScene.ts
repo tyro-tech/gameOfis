@@ -3,6 +3,8 @@ import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
 import { focusable, horizontalFallback } from '../ui/keys';
 import { keyCap, keyHints } from '../ui/key-hints';
+import { keyHintsShown } from '../ui/key-hint-pref';
+import { Access } from '../ui/access';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
 import { layout } from '../platform/layout-host';
 import { uiK, uiCamera, view } from '../platform/screen';
@@ -707,7 +709,7 @@ export class TitleScene extends Phaser.Scene {
       'gear',
     );
 
-    if (TL.keys && !tight)
+    if (TL.keys && !tight && keyHintsShown(Access.keyHints, 'menu', 0))
       keyHints(
         this,
         [

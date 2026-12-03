@@ -23,8 +23,8 @@ const SAVE = {
 // ad, genişlik, yükseklik, dsf, dokunmatik, ekranlar, güvenli alan (?sa=üst,alt)
 const ALL = [
   ['pc1920', 1920, 1080, 1, false, ['title', 'shop', 'sicil', 'game', 'cards', 'pause'], '0,0'],
-  ['pc1366', 1366, 768, 1, false, ['title', 'shop', 'game', 'cards'], '0,0'],
-  ['phone402', 402, 874, 3, true, ['title', 'game', 'cards', 'pause'], '47,34'],
+  ['pc1366', 1366, 768, 1, false, ['title', 'shop', 'sicil', 'game', 'cards'], '0,0'],
+  ['phone402', 402, 874, 3, true, ['title', 'shop', 'sicil', 'game', 'cards', 'pause'], '47,34'],
   ['se375', 375, 667, 2, true, ['title', 'game', 'cards'], '20,0'],
   ['ipad820', 820, 1180, 2, true, ['title', 'game', 'cards'], '24,20'],
   ['ipad1180', 1180, 820, 2, true, ['game', 'cards'], '0,0'],

@@ -3,6 +3,7 @@ import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import { focusable, markModal } from './keys';
 import { iconImage } from './icons';
 import { playtestToggle } from './playtest-panel';
+import { SETTINGS_COLS2_W as COLS2_W, settingsCols } from './layout';
 
 export interface SettingRow {
   label: string;
@@ -32,14 +33,19 @@ const STEPS = 5;
  * satırlar pixel anahtar, eylem satırları "›", geri alınamaz olan kırmızı. Panel yüksekliği en dolu sekmeye göre
  * sabit (sekme değişince zıplamaz). Zemine, ✕'e, "Kapat"a ya da Esc'e basınca kapanır.
  * PC: oklarla gezilir (sekme satırında Sol/Sağ sekme değiştirir), Enter seçer.
+ * Kısa geniş ekranda (PC 1366×768 → mantıksal 683×384) tek sütun sığmıyorsa satırlar iki sütuna dizilir
+ * (`settingsCols`; panel 664'e kadar genişler, sütun sırası yukarıdan aşağı); telefon hep tek sütun.
  */
 export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: SettingRow[], tabs: string[]) {
   const maxRows = Math.max(...tabs.map((t) => rows.filter((r) => r.tab === t).length)),
-    PW = Math.min(340, W - 32),
     ROW = 54,
     TAB = 36,
     HEAD = 52,
-    PH = HEAD + TAB + 14 + maxRows * ROW + 70,
+    cols = settingsCols(W, H, maxRows),
+    per = Math.ceil(maxRows / cols),
+    PW = cols === 2 ? Math.min(COLS2_W, W - 32) : Math.min(340, W - 32),
+    colW = (PW - 24 - 8 * (cols - 1)) / cols,
+    PH = HEAD + TAB + 14 + per * ROW + 70,
     cx = W / 2,
     cy = Math.max(PH / 2 + 12, H / 2),
     top = cy - PH / 2,
@@ -109,18 +115,24 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   // --- satırlar (sekme değişince yeniden kurulur) ---
   const body = scene.add.container(0, 0);
   root.add(body);
-  const rowTop = top + HEAD + TAB + 14;
+  const rowTop = top + HEAD + TAB + 14,
+    left0 = left;
   const drawRows = () => {
     body.removeAll(true);
     const tabRows = rows.filter((r) => r.tab === cur),
-      // sekmede ikonlu satır varsa ikonsuzlar da aynı hizada başlar (boş ikon yeri; UX denetimi 2026-12-01 #7)
-      anyIcon = tabRows.some((r) => r.icon);
+      // sütunda ikonlu satır varsa ikonsuzlar da aynı hizada başlar (boş ikon yeri; UX denetimi 2026-12-01 #7)
+      iconCol = (c: number) => tabRows.some((r, j) => r.icon && Math.floor(j / per) === c);
     tabRows.forEach((r, i) => {
-      const y = rowTop + i * ROW + ROW / 2;
+      // sütun: tek sütunda panelin kendisi; iki sütunda her sütun kendi "sol"u ve genişliğiyle aynı çizimi kullanır
+      const col = Math.floor(i / per),
+        left = left0 + col * (colW + 8),
+        PW = colW + 24,
+        cx = left + PW / 2;
+      const y = rowTop + (i % per) * ROW + ROW / 2;
       const hit = scene.add
         .rectangle(cx, y, PW - 24, ROW - 8, r.danger ? 0xf3d9d6 : 0xe9e3d6)
         .setInteractive({ useHandCursor: true });
-      const tx = left + (anyIcon ? 46 : 22);
+      const tx = left + (iconCol(col) ? 46 : 22);
       const parts: Phaser.GameObjects.GameObject[] = [hit];
       if (r.icon) parts.push(iconImage(scene, r.icon, left + 28, y, 18, ''));
       const lt = scene.add

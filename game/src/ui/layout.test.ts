@@ -270,3 +270,54 @@ describe('düzen: yeniden kurulum', () => {
     expect(needsRebuild(ph, L(820, 1180, 2, 'touch'))).toBe(true); // telefon → tablet
   });
 });
+
+describe('düzen: Özlük/Sicil ızgarası (§6.2)', () => {
+  it('telefon ve tablette yok (sahneler bugünkü tek kolonla)', () => {
+    expect(L(402, 874, 3, 'touch').sheet).toBeNull();
+    expect(L(820, 1180, 2, 'touch').sheet).toBeNull();
+  });
+  it('1080p: 720 genişlik ortalı, iki sütun 352 + 16, düğme sağ sütun altında, tuş ipucu solda', () => {
+    const g = L(1920, 1080, 1).sheet!;
+    expect([g.x, g.w, g.cols, g.colW, g.gap, g.top]).toEqual([120, 720, 2, 352, 16, 24]);
+    expect(g.btn).toEqual({ x: 488, y: 540 - 24 - 44, w: 352, h: 44 });
+    expect(g.keys).toEqual({ x: 120, y: 540 - 24 - 44 + 13, w: 352, h: 18 });
+    expect(g.x - 0).toBe(960 - (g.x + g.w)); // simetri
+  });
+  it('1366 kompakt: W − 2m, iki sütun ≥ 288; dokunmatikte tuş ipucu yok', () => {
+    const g = L(1366, 768, 1).sheet!;
+    expect([g.w, g.cols, g.colW]).toEqual([650, 2, 317]);
+    expect(Math.abs(g.x - (683 - (g.x + g.w)))).toBeLessThanOrEqual(1); // tek W: ±1 px
+    expect(L(1180, 820, 2, 'touch').sheet!.keys).toBeNull();
+  });
+  it('her masaüstü satırında ızgara kenar çerçevesinde, sütunlar ≥ 288, kenarlar ızgaraya oturur', () => {
+    for (const [name, w, h, dpr, inp, prof] of TABLE) {
+      if (prof !== 'DESKTOP') continue;
+      const l = L(w, h, dpr, inp),
+        g = l.sheet!;
+      expect(g, name).not.toBeNull();
+      expect(g.x, name).toBeGreaterThanOrEqual(l.edge.l);
+      expect(g.x + g.w, name).toBeLessThanOrEqual(l.W - l.edge.r + 1);
+      expect(g.btn.y + g.btn.h, name).toBeLessThanOrEqual(l.H - l.edge.b);
+      if (g.cols === 2) expect(g.colW, name).toBeGreaterThanOrEqual(288);
+      expect(g.btn.h).toBe(TOUCH_MIN);
+    }
+  });
+  it('yan güvenli alan (?sa=t,b,l,r) içe iter', () => {
+    const g = L(1180, 820, 2, 'touch', { t: 0, b: 0, l: 60, r: 0 }).sheet!,
+      l0 = L(1180, 820, 2, 'touch').sheet!;
+    expect(g.x).toBeGreaterThan(l0.x - 1);
+    expect(g.x).toBeGreaterThanOrEqual(24 + 40);
+  });
+});
+
+describe('Ayarlar paneli sütunları', () => {
+  it('telefon ve 1080p tek sütun; 1366 (683×384) iki sütun', async () => {
+    const { settingsCols } = await import('./layout');
+    expect(settingsCols(402, 874, 6)).toBe(1);
+    expect(settingsCols(375, 667, 6)).toBe(1);
+    expect(settingsCols(960, 540, 6)).toBe(1);
+    expect(settingsCols(683, 384, 6)).toBe(2);
+    expect(settingsCols(640, 360, 5)).toBe(1); // iki sütun da sığmıyor: tek sütun kalır (taşar ama dar)
+    expect(settingsCols(683, 384, 1)).toBe(1);
+  });
+});

@@ -1,7 +1,7 @@
 /**
  * Güvenli alan (çentik, Dynamic Island, home bar) — CSS env(safe-area-inset-*) değerleri.
  * index.html bunları --sat/--sab/--sal/--sar değişkenlerine yazar; burada piksel olarak okunur.
- * Test/önizleme için `?sa=47,34` (üst,alt) ile taklit edilebilir.
+ * Test/önizleme için `?sa=47,34` (üst,alt) ya da `?sa=0,21,47,47` (üst,alt,sol,sağ: yatay çentik) ile taklit edilebilir.
  */
 export interface Insets {
   top: number;
@@ -9,14 +9,14 @@ export interface Insets {
   left: number;
   right: number;
 }
-let fake: Insets | null = null;
-{
-  const v = new URLSearchParams(location.search).get('sa');
-  if (v) {
-    const [t, b] = v.split(',').map(Number);
-    fake = { top: t || 0, bottom: b || 0, left: 0, right: 0 };
-  }
+/** `?sa=` değeri → güvenli alan (CSS px): "üst,alt[,sol,sağ]"; eksik, negatif ya da sayı olmayan değer 0 */
+export function parseSa(v: string | null | undefined): Insets | null {
+  if (!v) return null;
+  const [t, b, l, r] = v.split(',').map((x) => Math.max(0, Number(x) || 0));
+  return { top: t ?? 0, bottom: b ?? 0, left: l ?? 0, right: r ?? 0 };
 }
+const fake: Insets | null =
+  typeof location !== 'undefined' ? parseSa(new URLSearchParams(location.search).get('sa')) : null;
 export function insets(): Insets {
   if (fake) return fake;
   const cs = getComputedStyle(document.documentElement),
