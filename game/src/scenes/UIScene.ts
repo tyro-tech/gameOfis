@@ -99,6 +99,7 @@ import { perfRow, screenRows, soundRows, ultiAutoRow, ultiSideRow } from '../ui/
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { ultiPlace, type UltiSide } from '../ui/ulti-place';
 import { keyCap, keyHints, type KeyItem } from '../ui/key-hints';
+import { CARD_KEYS, cardKey } from '../ui/card-keys';
 import { installCursorHide } from '../ui/cursor';
 import { layout, needsRebuild } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
@@ -3289,11 +3290,12 @@ export class UIScene extends Phaser.Scene {
       actBtn(W / 2, ay, aw, 'Vazgeç', () => this.setKapsam(false), true);
       esc(() => this.setKapsam(false));
     } else if (row) {
-      // PC tek satır (§3.1): R · S · X, her biri (aw − 24) / 3
+      // PC tek satır (§3.1): R · K · X (CARD_KEYS), her biri (aw − 24) / 3
       const list: [string, () => void, boolean, string, string?][] = [];
-      if (rr) list.push([`Yeniden değerlendir (${g.rerolls})`, reroll, g.rerolls > 0, 'R', 'reroll']);
-      if (at) list.push([`Atla (${skipLeft})`, skip, skipLeft > 0, 'S']);
-      if (kp) list.push([`Kapsam dışı (${g.f2.kapsam})`, kapsam, g.f2.kapsam > 0, 'X']);
+      if (rr)
+        list.push([`Yeniden değerlendir (${g.rerolls})`, reroll, g.rerolls > 0, CARD_KEYS.reroll, 'reroll']);
+      if (at) list.push([`Atla (${skipLeft})`, skip, skipLeft > 0, CARD_KEYS.skip]);
+      if (kp) list.push([`Kapsam dışı (${g.f2.kapsam})`, kapsam, g.f2.kapsam > 0, CARD_KEYS.kapsam]);
       const bw = Math.floor((aw - 24) / 3),
         x0 = W / 2 - (list.length * bw + (list.length - 1) * 12) / 2 + bw / 2;
       list.forEach(([label, fn, on, key, icon], k) =>
@@ -3313,7 +3315,7 @@ export class UIScene extends Phaser.Scene {
             reroll,
             g.rerolls > 0,
             'reroll',
-            'R',
+            CARD_KEYS.reroll,
           );
         if (at)
           actBtn(
@@ -3324,29 +3326,40 @@ export class UIScene extends Phaser.Scene {
             skip,
             skipLeft > 0,
             undefined,
-            'S',
+            CARD_KEYS.skip,
           );
         ay += 52;
       }
-      if (kp) actBtn(W / 2, ay, aw, `Kapsam dışı (${g.f2.kapsam})`, kapsam, g.f2.kapsam > 0, undefined, 'X');
+      if (kp)
+        actBtn(
+          W / 2,
+          ay,
+          aw,
+          `Kapsam dışı (${g.f2.kapsam})`,
+          kapsam,
+          g.f2.kapsam > 0,
+          undefined,
+          CARD_KEYS.kapsam,
+        );
     }
     c.setData('acts', acts); // test: eylem düğmeleri
-    // PC tuşları (K4): 1–N doğrudan seçer; R / S / X eylem; I ayrıntı (odaktaki kart). Açılış kilidi + mühür korur.
+    // PC tuşları (K4, ui/card-keys.ts): 1–N doğrudan seçer; R / K / X eylem (Atla K: S WASD'de yürür, FK2); I ayrıntı.
+    // Açılış kilidi + mühür korur.
     const kb = this.input.keyboard;
     if (kb) {
       const onKey = (e: KeyboardEvent) => {
         if (!c.active || e.repeat) return;
-        const i = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
-        if (i >= 0) {
-          if (items[i]) keyPick(i);
+        const ck = cardKey(e.key);
+        if (!ck) return;
+        if ('pick' in ck) {
+          if (items[ck.pick]) keyPick(ck.pick);
           return;
         }
-        const k = e.key.toLowerCase();
-        if (k === 'i' && !lunch) guard(() => setDetail(detailI >= 0 ? -1 : Math.max(0, sel)))();
+        if (ck.act === 'detail' && !lunch) guard(() => setDetail(detailI >= 0 ? -1 : Math.max(0, sel)))();
         if (lunch || kmode) return;
-        if (k === 'r' && rr) guard(reroll)();
-        else if (k === 's' && at) guard(skip)();
-        else if (k === 'x' && kp && g.f2.kapsam > 0) guard(kapsam)();
+        if (ck.act === 'reroll' && rr) guard(reroll)();
+        else if (ck.act === 'skip' && at) guard(skip)();
+        else if (ck.act === 'kapsam' && kp && g.f2.kapsam > 0) guard(kapsam)();
       };
       kb.on('keydown', onKey);
       c.once('destroy', () => kb.off('keydown', onKey));
