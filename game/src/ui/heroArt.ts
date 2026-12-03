@@ -59,20 +59,20 @@ export const SHIRT_B: Ramp = ['#6f8fba', '#a2bfe2', '#c6dcf3', '#e6f1fc'];
 export const NAIL = '#ff5d8f';
 
 /** Gömlek yakası: tişörtün iki yanında açık yaka kanatları (ışık sol üst: sol kanat açık, sağ kanat gölgede). */
-function shirtCollar(p: Pix) {
+function shirtCollar(p: Pix, dy = 0) {
   const l = p.region(SHIRT_B);
   p.poly(l, [
-    [21, 51],
-    [27, 49],
-    [29, 57],
-    [25, 58],
+    [21, 51 + dy],
+    [27, 49 + dy],
+    [29, 57 + dy],
+    [25, 58 + dy],
   ]);
   const r = p.region(SHIRT_B);
   p.poly(r, [
-    [43, 51],
-    [37, 49],
-    [35, 57],
-    [39, 58],
+    [43, 51 + dy],
+    [37, 49 + dy],
+    [35, 57 + dy],
+    [39, 58 + dy],
   ]);
 }
 
@@ -94,17 +94,17 @@ function head(p: Pix, skin: Ramp) {
   ]);
   return face;
 }
-/** omuzlar + gövde */
-function torso(p: Pix, ramp: Ramp) {
+/** omuzlar + gövde; `dy` < 0: omuz/yaka yukarı (Pınar'ın kısa yüzü, alt kenar sabit) */
+function torso(p: Pix, ramp: Ramp, dy = 0) {
   const t = p.region(ramp);
   p.poly(t, [
     [4, 72],
-    [6, 60],
-    [14, 52],
-    [26, 49],
-    [38, 49],
-    [50, 52],
-    [58, 60],
+    [6, 60 + dy],
+    [14, 52 + dy],
+    [26, 49 + dy],
+    [38, 49 + dy],
+    [50, 52 + dy],
+    [58, 60 + dy],
     [60, 72],
   ]);
   return t;
@@ -351,7 +351,7 @@ function phoneScreen(p: Pix) {
 function pinarFace(p: Pix, o: PinarOpt, look: PinarLook) {
   const S = SKIN_P,
     rx = 12.4,
-    chin = 43.4;
+    chin = 41.6; // rev 4 (Cenk: "çenesi kalmış"): yüz 2 px kısa, çene yukarıda, küçük oval
   const neck = p.region(S);
   p.rect(neck, 28, 40, 8, 12);
   const ears = p.region(S);
@@ -362,14 +362,14 @@ function pinarFace(p: Pix, o: PinarOpt, look: PinarLook) {
   p.poly(face, [
     [32 - rx, 25.5],
     [32 + rx, 25.5],
-    [32 + rx - 0.8, 33.5],
-    [32 + rx - 3, 38.6],
-    [38.6, chin - 1.6],
-    [35.4, chin],
-    [28.6, chin],
-    [25.4, chin - 1.6],
-    [32 - rx + 3, 38.6],
-    [32 - rx + 0.8, 33.5],
+    [32 + rx - 0.8, 32.6],
+    [32 + rx - 3.2, 37.2],
+    [38.2, chin - 1.6],
+    [34.6, chin],
+    [29.4, chin],
+    [25.8, chin - 1.6],
+    [32 - rx + 3.2, 37.2],
+    [32 - rx + 0.8, 32.6],
   ]);
   // ten: sol üst ışık, sağ yanak ve çene altı yumuşak gölge (3 ton); kenar pikseline dokunma (iç çizgi kalsın)
   const at = (x: number, y: number) => p.reg[y * p.w + x];
@@ -378,7 +378,7 @@ function pinarFace(p: Pix, o: PinarOpt, look: PinarLook) {
       if (at(x, y) !== face || at(x - 1, y) !== face || at(x + 1, y) !== face || at(x, y + 1) !== face)
         continue;
       const dx = (x + 0.5 - 32) / rx,
-        dy = (y + 0.5 - 27) / 17;
+        dy = (y + 0.5 - 27) / 16;
       if (dx > 0.74 - dy * 0.3 || dy > 0.9) p.dot(x, y, S[1]);
       else if (((dx + 0.2) / 0.3) ** 2 + ((dy + 0.5) / 0.1) ** 2 < 1) p.dot(x, y, S[3]); // alında sol üst ışık
     }
@@ -443,9 +443,9 @@ function pinarFace(p: Pix, o: PinarOpt, look: PinarLook) {
     if (lidDown) for (let x = 23; x <= 28; x++) p.dot(X(x), 29, INK);
   }
   // burun: sırtta ışık, sağ kenar gölgesi, iki delik
-  p.line(S[3], 31, 32, 31, 34);
-  p.dot(33, 33, S[1]).dot(33, 34, S[1]).dot(33, 35, S[1]);
-  p.dot(31, 36, S[0]).dot(32, 36, S[1]).dot(33, 36, S[0]);
+  p.line(S[3], 31, 32, 31, 33);
+  p.dot(33, 33, S[1]).dot(33, 34, S[1]);
+  p.dot(31, 35, S[0]).dot(32, 35, S[1]).dot(33, 35, S[0]);
   // allık: iri, gözün dış altında
   for (const bx of [20, 38]) {
     for (let x = 0; x < 6; x++) p.dot(bx + x, 33, '#f2a094').dot(bx + x, 34, '#f2a094');
@@ -453,16 +453,19 @@ function pinarFace(p: Pix, o: PinarOpt, look: PinarLook) {
       .dot(bx + 2, 33, '#f7b8aa')
       .dot(bx + 4, 34, '#f7b8aa');
   }
+  // çene altı gölgesi boyunda (çene boyundan ayrılır, yüz kısa okunur)
+  for (let x = 28; x < 36; x++)
+    for (const y of [42, 43]) if (at(x, y) === neck) p.dot(x, y, y === 42 ? S[0] : S[1]);
   // ağız: küçük, düz; üst dudak koyu çizgi, alt dudak pembe
   if (o.sip)
     p.dots('#9a4452', [
-      [30, 39],
-      [31, 39],
+      [30, 38],
+      [31, 38],
     ]);
   else {
-    p.line('#9a4452', 30, 39, 34, 39);
-    p.line('#e58a96', 31, 40, 33, 40).dot(32, 40, '#f2a6b0');
-    p.line(S[1], 31, 41, 33, 41);
+    p.line('#9a4452', 30, 38, 34, 38);
+    p.line('#e58a96', 31, 39, 33, 39).dot(32, 39, '#f2a6b0');
+    p.line(S[1], 31, 40, 33, 40);
   }
   return glint;
 }
@@ -479,19 +482,19 @@ function pinar(o: PinarOpt = {}) {
   p.rect(back, 16, 26, 6, 22);
   p.rect(back, 42, 26, 6, 32); // sağ da omzun arkasına iner, gövdenin altında kaybolur (Cenk: "vücudun arkasına gitmeli")
   // oversize açık mavi çizgili gömlek, önü açık; altında beyaz tişört (uygulama ikonuyla aynı kıyafet, T27)
-  const shirt = torso(p, SHIRT_B);
+  const shirt = torso(p, SHIRT_B, -2);
   p.stripes(shirt, SHIRT_B, 3, 1);
   const tee = p.region(TOP);
   p.poly(tee, [
-    [26, 49],
-    [38, 49],
+    [26, 47],
+    [38, 47],
     [37, 72],
     [27, 72],
   ]);
-  shirtCollar(p);
+  shirtCollar(p, -2);
   p.dot(39, 68, '#ffffff'); // gömlek düğmesi
   // mini çapraz çanta kayışı: sağ omuzdan sol kalçaya
-  p.line('#7a5636', 44, 50, 14, 70).line('#7a5636', 45, 51, 15, 71);
+  p.line('#7a5636', 44, 48, 14, 70).line('#7a5636', 45, 49, 15, 71);
   const glint = pinarFace(p, o, look);
   if (look !== 'headphones')
     p.dots('#ffffff', [
