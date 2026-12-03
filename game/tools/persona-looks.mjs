@@ -707,7 +707,7 @@ export function patchLooks() {
     hairH: '#8a5a3e',
     smile: 1,
   });
-  // --- Urfalı Hayro Şef (Yemekhane Kuyruğu'nun başı; Cenk 2026-12-01, docs/design/boss-hayro.md): şirket
+  // --- Hayro Şef (Yemekhane Kuyruğu'nun başı; Cenk 2026-12-01, docs/design/boss-hayro.md): şirket
   //     yemekhanesinin aşçıbaşısı. Uzun beyaz şef şapkası, çift düğmeli beyaz aşçı ceketi (kollar sıvalı),
   //     gri-mavi önlük, iri ve göbekli, kalın kaşlar, gür bıyık, kısa siyah saç, büyük kepçe (içinde mercimek
   //     çorbası). Yöresel giysi yok, yalnız aşçı kıyafeti. Sağa bakan 3/4 önden.

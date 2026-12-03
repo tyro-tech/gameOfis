@@ -15,7 +15,7 @@ import { shakeCss } from '../platform/screen';
  *
  * | Boss | Davranış |
  * | --- | --- |
- * | Urfalı Hayro Şef (12:00, id `kuyruk`; docs/design/boss-hayro.md) | tepsili sıra (`kseg`, 12; Çarşamba 24) şefin izinden gelir, şef ölünce dağılır; 4,5 sn'de 3'lü tepsi; yakına kepçe savurma (0,6 sn durur, 100° yay); can < %50 porsiyon alanı (0,8 sn sonra) |
+ * | Hayro Şef (12:00, id `kuyruk`; docs/design/boss-hayro.md) | tepsili sıra (`kseg`, 12; Çarşamba 24) şefin izinden gelir, şef ölünce dağılır; 4,5 sn'de 3'lü tepsi; yakına kepçe savurma (0,6 sn durur, 100° yay); can < %50 porsiyon alanı (0,8 sn sonra) |
  * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 17 hasar |
  * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
  * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
