@@ -20,6 +20,7 @@
     "start": "faks",
     "xpMul": 1.1,
     "dmgTaken": 1.5,
+    "dtkFull": 1,
     "revive": 1,
     "txt": "Yavaş. Başlangıç: Faks Makinesi. +%10 XP. Bir kez ölmez: \"Ben emekliyim, beni kim kovacak?\"",
     "q": "\"Bizim zamanımızda faks vardı. Daha iyiydi.\""
@@ -132,6 +133,7 @@
     "start": "tepsitur",
     "xpMul": 1,
     "dmgTaken": 1.35,
+    "dtkFull": 1.1,
     "teaMul": 2,
     "txt": "Orta hızlı. Başlangıç: Tepsi Turu. Çay ona iki kat iyileştirir.",
     "q": "\"Çay getiririm abim. Bir de duyarım.\""

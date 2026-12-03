@@ -556,3 +556,49 @@ Tam mesai tarama (N 32, 5–7 persona): `bossDmg/touchT` 0,8/400 → %63–91 ·
   çekilmeli (ayrı iş). Tam Cum h3 orta %25 (hedef %45–75): 3. hafta tam mesai bu turda sert; hafta eğrisi ayrıca ölçülmeli.
 
 Ham veri: `$TMPDIR/hs/` (`base-q/f.log`, `new-q.log`, `new-f1/f2.log`, `r2*.txt`, `r3.txt`, `sw*.txt`, `f5.txt`).
+
+## 12. FS4 tam mesai tabanı: hepsi %45–85 (2026-12-03, Bedo)
+
+**Karar (Cenk, 2026-12-03, "Evet, önerilerle").** Tam mesai hedefi tüm personalarda %45–85; kısa mesai %50–60
+korunur. FS3 sonrası tam mesai 25–74 (Mahmut 25, Murat 37, Serkan 42): §11'deki alınan hasar kolu (Mahmut ×1,5, Murat
+×1,35) tam mesaide iki kat süre boss temasıyla katlanıyor.
+
+**Değişiklikler (yalnız tam mesai; kısa mesai kod yolu değişmedi).**
+
+| Kol | Önce → sonra | Neden |
+| --- | --- | --- |
+| `balance.json` `pace.full.bossDmg` | 0,9 → 0,8 | genel taban; 0,7 ve 0,6'da Nuri/Erhan %89–91'e çıkıyor (tavan) |
+| `persona.json` `dtkFull` (yeni, isteğe bağlı) | Mahmut 1,5 → 1 · Murat 1,35 → 1,1 | dar kol: tam mesaide alınan hasar (yoksa `dmgTaken`); kartta görünmez, kart kısa mesai değerini gösterir |
+
+**Tarama (tam, N 64, Cum h1 orta).** `bossDmg` 0,7: Mahmut 41 · Murat 47 · Serkan 69 · Nuri 89 · Erhan 91. 0,6: 53 ·
+61 · 80 · 91 · 91. 0,8 + `dtkFull` 1,15/1,1: Mahmut 53 · Murat 50 · Serkan 52 · Nuri 81 · Erhan 83 · Pınar 64. 0,8 +
+`dtkFull` 1/1: Mahmut 53 · Murat 67 · Hale 50 · Timur 73 · İbrahim 56. Mahmut 1 ile 1,15 arasında fark gürültüde.
+
+**Son tablo (tam mesai, Cum h1 orta; Cenk: "32 koşu yap şimdilik").** N 32 ya da 64; aralık N 32'de ±%17, N 64'te
+±%12 (2 SE, %50 civarı). Kısa mesai ölçülmedi: iki kol da yalnız tam mesaide işler, kısa §11 tablosu geçerli (%51–59).
+
+| Persona | Tam önce (§11, N 128) | Tam sonra | N |
+| --- | --- | --- | --- |
+| Ice Latte Pınar | 56 | **64** | 64 |
+| EYT Mahmut (`dtkFull` 1) | 25 | **50** | 32 |
+| Demirbaş İbrahim | 58 | **56** | 64 |
+| Hallederiz Serkan | 42 | **52** | 64 |
+| Neyse Hale | 52 | **50** | 64 |
+| Kurumsal Hüseyin | 62 | **81** | 32 |
+| Lodos Erhan | 70 | **83** | 64 |
+| Ajan Mehmet | 59 | **81** | 32 |
+| Sensei Timur | 69 | **73** | 64 |
+| Don Juan Nuri | 74 | **81** | 64 |
+| Murat Bey (`dtkFull` 1,1) | 37 | **53** | 32 |
+| **Aralık** | 25–74 | **50–83** | |
+
+- Mahmut `dtkFull` 1,1 → %44 (N 32, sınırın 1 altı), 1 → %50: uygulanan 1 (tam mesaide eski değeri).
+- Üst uçta Erhan 83, Hüseyin/Mehmet/Nuri 81: tavana yakın, N 32–64 gürültüsü içinde. Cenk N 128 isterse önce bu dördü.
+- Pınar/İbrahim/Hale/Timur/Serkan/Nuri/Erhan satırları `dtkFull` 1,15 (Mahmut) / 1 denemelerinden: o personaların
+  sayıları değişmedi, yalnız `bossDmg` 0,8 ortak.
+
+- Kapı hedefleri (`balance.json` `targets.metrics.win`) yeni bantlara çekildi: orta Cum h1 kısa [0,5, 0,6], tam
+  [0,45, 0,85]; diğer satırlar aynı yönde kaydırıldı (orta Pzt kısa 0,6–0,85 / tam 0,6–0,9, Cum h3 0,3–0,55 /
+  0,25–0,7; güçlü Pzt 0,75–1 / 0,7–1, Cum h1 0,65–0,9 / 0,6–0,95, Cum h3 0,45–0,8 / 0,4–0,85; zayıf Pzt 0,3–0,6 /
+  0,15–0,5, Cum h1 0,15–0,4 / 0,1–0,35, Cum h3 0,05–0,3 / 0,03–0,2). Tam mesai persona yayılımı üst sınırı 0,15 → 0,4
+  (hedef bandının genişliği); kısa 0,15 kalır.

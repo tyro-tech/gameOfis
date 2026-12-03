@@ -1293,7 +1293,7 @@ export class GameScene extends Phaser.Scene {
       KS('dtk') *
       (F.dtk ?? 1) *
       (Mo.dtk ?? 1) *
-      P.dmgTaken *
+      (!this.quick && P.dtkFull != null ? P.dtkFull : P.dmgTaken) * // tam mesaide ayrı (FS4: Mahmut, Murat)
       (1 - 0.04 * this.kidemLv) * // R17: Esnek Kadro yürürlükteyse Kıdem işlemez
       (m === 'mecbur' ? 0.85 : 1) *
       tradeMul(this.pas, 'dtk');

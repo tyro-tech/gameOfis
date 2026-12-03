@@ -87,6 +87,8 @@ export interface Persona {
   /** puan toplama menzili çarpanı (Serkan 1.4) */
   magnet?: number;
   dmgTaken: number;
+  /** tam mesaide alınan hasar (yoksa dmgTaken). Kısa mesai sertliği tam mesaide iki kat süre boss temasıyla katlanıyor (FS4) */
+  dtkFull?: number;
   /** çay (pickup) iyileştirme çarpanı (Murat Bey 2) */
   teaMul?: number;
   revive?: number;

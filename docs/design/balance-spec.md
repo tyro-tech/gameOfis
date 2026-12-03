@@ -397,6 +397,12 @@ Cenk: "kısa mesaide hepsi %50–60, tam mesai %90 altı". Tam mesai Cum h1 orta
 değişmedi. Persona ayarları ve önce/sonra tablosu: `character-kits.md` §11. Hafta 2–3 tam mesai ve kapı `--full`
 bu turda ölçülmedi.
 
+### 5f. FS4 tam mesai tabanı (2026-12-03, Bedo)
+
+Hedef tam mesai %45–85 (tüm personalar). `pace.full.bossDmg` 0,9 → 0,8; `persona.json` `dtkFull` (tam mesaide alınan
+hasar) Mahmut 1, Murat 1,1. Tam Cum h1 orta 25–74 → 50–83 (N 32–64). Kapı `targets.metrics.win` yeni bantlara çekildi.
+Ayrıntı: `character-kits.md` §12.
+
 ## 6. Tek ayar tablosu (öneri, Engineer taşır)
 
 Bugün zorluk sayıları sekiz yerde: `systems/meta.ts` (`PACE`, `weekScale`), `GameScene.ts` (düşman canı `1 + t/220`,
