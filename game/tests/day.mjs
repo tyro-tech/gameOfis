@@ -10,6 +10,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import net from 'node:net';
 import { chromium, webkit, devices } from 'playwright';
+import { createLoadProbe, scaled } from './load-scale.mjs';
 
 // OFIS_BROWSER=webkit → Safari motoru (iOS'taki WKWebView ile aynı) + iPhone 15 Pro öykünmesi (DPR 3, dokunmatik)
 const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
@@ -945,7 +946,10 @@ try {
 
     // R12 Öğle Arası: tam mesai, 12:30; kart dokunuşla (açılış kilidinden sonra) seçilir; momentum nefese döner
     await start({ quick: false });
-    const og = await pg.evaluate(async () => {
+    // yük payı (T29): oyun 6 fps'e inince mühür zamanlayıcısı 8 sn'de yetişmez; tavan yük çarpanıyla ölçeklenir
+    // (koşul beklemesi: G.choosing kapanınca hemen çıkar; boş makinede tavan 8 sn, gerçek takılma yine kırmızı)
+    const lunchLim = scaled(8000, 2000, createLoadProbe().sample().scale('Öğle mühür'));
+    const og = await pg.evaluate(async (lunchLim) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
         z = U.cameras.main.zoom,
@@ -966,14 +970,14 @@ try {
       bgs[0].emit('pointerdown', ptr);
       ptr.isDown = false;
       U.input.emit('pointerup', ptr, [bgs[0]]);
-      for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 8000;) await wait(16);
+      for (const s0 = Date.now(); G.choosing && Date.now() - s0 < lunchLim;) await wait(16);
       r.pick = G.f2.lunchPick;
       r.full = G.p.hp === G.p.maxHp && G.f2.hpMul > 1;
       r.relief = G.mom.phase === 'relief';
       await wait(250);
       r.closed = !U.cards;
       return r;
-    });
+    }, lunchLim);
     console.log('ogle', JSON.stringify(og));
     ok(
       og.open && og.t >= 350 && og.picks.includes('skip'),
