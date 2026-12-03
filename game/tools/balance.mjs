@@ -630,6 +630,8 @@ for (const K of STRESS)
             kills: p.kills,
             lv: p.level,
             hurt: Math.round(hurt),
+            // hayatta kalma aracının emdiği hasar (systems/survival.ts; Pınar kalkan, Hüseyin tutanak)
+            absorbed: Math.round(G.surv?.abs ?? 0),
             minHp: +minHp.toFixed(2),
             revUsed: p.revive,
             evo: evoTaken,
@@ -820,6 +822,7 @@ for (const r of res) {
     kills: 0,
     lv: 0,
     hurt: 0,
+    abs: 0,
     minHp: 0,
     bd: 0,
     bs: 0,
@@ -844,6 +847,7 @@ for (const r of res) {
   a.kills += r.kills;
   a.lv += r.lv;
   a.hurt += r.hurt;
+  a.abs += r.absorbed ?? 0;
   a.minHp += r.minHp;
 }
 const pct = (xs, q) => [...xs].sort((x, y) => x - y)[Math.min(xs.length - 1, Math.floor(q * xs.length))];
@@ -864,6 +868,8 @@ for (const [k, a] of Object.entries(agg))
     (a.lv / a.n).toFixed(1),
     'hasar',
     Math.round(a.hurt / a.n),
+    'emilen',
+    Math.round(a.abs / a.n),
     'minCan',
     (a.minHp / a.n).toFixed(2),
     'boss',

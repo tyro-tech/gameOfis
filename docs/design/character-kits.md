@@ -360,3 +360,102 @@ oyun `wd.json?t=<hmr>&import`'u okuyor, `TUNE` `wd.json?import`'u eziyor (ayrı 
 Öneri: `TUNE` nesneyi `/src/data/index.ts` dışa aktarımlarından (WD, ULTI, …) bulsun ya da eşleşmezse hata versin.
 
 Ham veri: `$TMPDIR/psp/` (`base`, `baseT`, `varC..G`, `GT`, `el*`, `x*`, `m*`, `n*`, `sp*`, `bt*`, `yk*`, `ks*`).
+
+## 10. FS1 hayatta kalma aracı: alt üçlü (2026-12-03, Bedo)
+
+**Karar (Cenk, 2026-12-03).** Pınar, Nuri ve Hüseyin'e kendine özgü bir sürdürme aracı. Can/dayanıklılık ×2–3 (§9 D
+turu) reddedildi: kartın "Can" çubuğunu ters çevirir ("Mahmut tank" kimliği). Araç görünür olmalı, gizli stat değil.
+
+**Araçlar** (veri `data/survival.json`, kod `systems/survival.ts`; `on: 0` → kapalı; `approved: false`: dosyada metin
+yok, ekranda yalnız ışık + sayı):
+
+| Persona | Tür | Sayılar | Oyuncu ne görür | Neden bu persona |
+| --- | --- | --- | --- | --- |
+| Ice Latte Pınar | `shield` buz kalkanı | kalkan = azami canın %25'i (140 → 35); hasar önce kalkandan; 3 sn hasarsız kalınca saniyede azami canın %8'i dolar | Kahramanın arkasında buz mavisi ışık (doluluk kadar parlak); kırılınca buz mavisi halka | Hızlı persona: kalabalıktan sıyrılıp nefes alan ödüllenir. Buzlu latte = soğukkanlılık |
+| Don Juan Nuri | `leech` hayran iyileşmesi | her devirme +0,6 can, saniyede en çok +5 | Saniyede bir pembe "+N" sayısı, iyileşirken pembe ışık | Çok deviren, az dayanıklı persona: devirdikçe ayakta kalır |
+| Kurumsal Hüseyin | `ward` tutanak + yakın havuz | hazırken ilk darbe (temas ya da mermi) tamamen işlemez + 1 sn bağışıklık (Rollback'in `invulnT`'si); 7 sn bekleme. Yakın silahlar Excel + Kaşe → Yaka Kartı + Ataş (`kits.json`) | Hazırken altın ışık; engellediğinde altın halka | Prosedür adamı: her şey tutanakla; dondurulamaz kimliğiyle uyumlu |
+
+Kalkan/iyileşme `damagePlayer` ve temas hasarında `p.dtk` çarpanından sonra uygulanır (Pınar'ın −%10'u metinle tutarlı
+kalır). Süreler gerçek sn (`perkStep` dt; kısa ve tam mesaide aynı). Can çubuğu değişmedi: Mahmut 160 en üstte.
+
+**Yöntem.** §9 ile aynı: orta profil (`K=1 FIGHT=1 VAC=3 DMGX=2`), Cum h1 (`DAY=4`), N 32 (tohum 1–32), dosya
+düzenlemesiyle (`TUNE` yok), iki temiz worktree (`origin/main` `8235b78` taban, `design/survival-tools` deneme), her biri
+kendi Vite sunucusu. Taban bugün yeniden ölçüldü; §9 "sonra" sütunuyla tohum tohum aynı çıktı. Gürültü %50 civarında
+±%17 (2 SE).
+
+```bash
+P=pinar,nuri,huseyin N=32 K=1 FIGHT=1 VAC=3 DMGX=2 DAY=4 QUICK=1 npm run game:balance   # QUICK=0 tam mesai
+```
+
+**Sayı turu (kısa, N 32).**
+
+| Tur | Pınar kalkan | Hüseyin bekleme | Pınar | Nuri | Hüseyin |
+| --- | --- | --- | --- | --- | --- |
+| Taban | — | — | 22 | 16 | 9 |
+| v1 | %35 / 2,5 sn / %12 | 10 sn | 91 | 56 | 47 |
+| v2 | %25 / 3 sn / %8 | 8 sn | 59 | 56 | 50 |
+| **v3 (uygulanan)** | %25 / 3 sn / %8 | 7 sn | 59 | 56 | 56 |
+
+v1'de Pınar kalkanı üst grubu geçti (%91), kısıldı. Hüseyin'in yakın havuzu tek başına +22'ydi (§9); tutanak üstüne
+yaklaşık +25 ekledi.
+
+**Önce → sonra (kazanma %, N 32, Cum h1 orta).** Diğer sekiz personanın kodu/verisi değişmedi (araç yalnız üç
+personada), satırları taban ölçümü.
+
+| Persona | Kısa önce | Kısa sonra | Tam önce | Tam sonra |
+| --- | --- | --- | --- | --- |
+| Ice Latte Pınar | 22 | **59** | 59 | **97** |
+| Don Juan Nuri | 16 | **56** | 69 | **97** |
+| Kurumsal Hüseyin | 9 | **56** | 41 | **94** |
+| EYT Mahmut | 75 | 75 | 88 | 88 |
+| Murat Bey (gizli) | 69 | 69 | 91 | 91 |
+| Ajan Mehmet | 66 | 66 | 97 | 97 |
+| Sensei Timur | 63 | 63 | 97 | 97 |
+| Demirbaş İbrahim | 59 | 59 | 97 | 97 |
+| Lodos Erhan | 50 | 50 | 97 | 97 |
+| Hallederiz Serkan | 44 | 44 | 84 | 84 |
+| Neyse Hale | 34 | 34 | 59 | 59 |
+| **Fark (en yüksek − en düşük)** | **66** | **41** | **56** | **38** |
+
+- Hedef "alt üçlü kısa ≥ %45": tuttu (59/56/56). Üst grup aşağı çekilmedi (değişiklik yok).
+- Fark kısa 66 → 41: hedef ≤ 40'ı bir tohumla kaçırıyor; dipte artık Neyse Hale (11/32). Hale'ye can 130 → 140 denendi:
+  34 → 34 (§9 ile aynı ders, can kaldırmıyor), geri alındı. Hale'nin de sürdürme aracı yok (bildirim bağışıklığı hasar
+  kaçırma, iyileşme değil): aynı reçete için ayrı kart önerisi (Cenk kararı).
+- Tam mesaide alt üçlü tavana çıktı (94–97); tam mesai zaten kolay (§9: üst beşli tavanda). Tam mesai zorluğu ayrı iş.
+- Kapı (`npm run balance:gate`, hızlı, 4 persona × N 2, 36 satır; kapı yalnız Pınar/Mahmut/İbrahim/Serkan'ı ölçer, bu
+  işten yalnız Pınar etkilenir): taban `8235b78` KIRMIZI 10 · UYARI 38 → FS1 KIRMIZI 10 · UYARI 35. Kısa Cum h1 orta
+  kazanma %38 → %63 (hedef %65–90), Cum h3 orta %13 → %38, Cum h3 güçlü %38 → %50. Yeni UYARI: kısa Pzt h1 zayıf %75
+  (hedef %40–65) ve kısa Cum h3 zayıf %50 (hedef %10–30): zayıf profilde Pınar artık nefes alıyor; kalkan zayıf
+  oyuncuya da yarıyor (beklenen). KIRMIZI'lar aynı türde (öğleden sonra taban hasar payı `floorPm`, tam mesai boss
+  süresi), bu işten bağımsız. N 2 satır başına gürültülü; asıl ölçüm yukarıdaki N 32 tablosu.
+
+**Kabul ölçütleri (Engineer, temizlik).**
+1. HUD: Pınar'da can çubuğunun üstünde ince buz mavisi kalkan şeridi (`surv.sh / (cap × maxHp)`), Hüseyin'de tutanak
+   hazır/bekleme ikonu (dolum `1 − cd/7`), Nuri'de iyileşme sayısı (şu an `floatText`). Prototipte yalnız ışık + halka.
+2. Persona kartı (`persona-info.ts`) araç satırını `survival.json`'dan okur (onaydan sonra; `approved` kapısı kits gibi).
+3. Fazla Mesai ve Günlük'te araç açık (ölçülmedi): Fazla Mesai ölçümü `MODE=overtime` ile yapılmalı.
+4. `ultiBar.onHurt` artık emilmeyen hasarı alır: Pınar/Hüseyin'in "hasar alınca dolum"u biraz azalır (tasarım gereği).
+5. `ptlog.hurt` emilen hasarı saymıyor; playtest metriğine `absorbed` alanı eklenebilir.
+6. Birim testi: `systems/survival.test.ts` (nötr persona, kalkan dolum/kırılma, iyileşme tavanı, tutanak bekleme).
+
+**Metin anahtarları (Narrative, Pınar; onay akışı §6).** `survival.json` `p.<persona>` altına, onaydan sonra
+`approved: true`:
+
+| Anahtar | Taslak anlam (yazılacak satır değil) |
+| --- | --- |
+| `pinar.name` | Kalkanın adı (buzlu latte/soğukkanlılık; ör. yer tutucu "Buz Kalkanı") |
+| `pinar.desc` | Kart satırı: canın %25'i kadar kalkan, 3 sn hasar almazsan dolar |
+| `pinar.brk` | Kalkan kırılınca kahramanın üstünde kısa yazı (yer tutucu "BUZ ERİDİ") |
+| `nuri.name` | Aracın adı (hayranlar/iltifat; yer tutucu "Hayran Kalbi") |
+| `nuri.desc` | Kart satırı: her devirme +0,6 can, saniyede en çok +5 |
+| `huseyin.name` | Aracın adı (tutanak/prosedür; yer tutucu "Tutanak") |
+| `huseyin.desc` | Kart satırı: 7 sn'de bir gelen darbeyi tutanağa geçirip yok sayar |
+| `huseyin.hit` | Darbe engellenince kısa yazı (yer tutucu "TUTANAK") |
+| `persona.json` `txt` (3 persona) | Kart metnine aracın bir cümlesi (Pınar −%10 cümlesi kalır) |
+| QUIP (isteğe bağlı) | Kalkan kırılınca / tutanak işleyince persona sesiyle tek satır |
+
+**Görsel (Artist).** Pınar: kahramanın çevresinde yarı saydam buz kabuğu, kırılınca 4–6 piksellik buz kırıntısı;
+Hüseyin: hazırken göğüste küçük altın mühür/klasör ikonu, engellerken altın damga halkası; Nuri: devirmede kahramana
+uçan küçük pembe kalp pikseli. Prototipteki ışık + halka yer tutucudur.
+
+Ham veri: `$TMPDIR/sv/` (`base`, `baseT`, `v1..v3`, `fT`, `gate*.log`).

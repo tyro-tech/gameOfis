@@ -304,12 +304,19 @@
     </div>
     <script>
       // Modül gelene kadar çubuk süreyle ilk dilime (%30) ilerler; sonrasını platform/boot-progress.ts sürer (__bootTook).
+      // En kısa süre modülle aynı kural (bootMinFor): ilk açılış 5 sn, açılışı görmüş oyuncu 1,2 sn (kart FO4).
       (function () {
         var box = document.getElementById('boot'),
-          t0 = performance.now();
+          seen = false;
+        try {
+          seen = /"seenOpening":true/.test(localStorage.getItem('of_save_phaser_v1') || '');
+        } catch (e) {
+          /* özel mod */
+        }
+        window.__bootMin = seen ? 1200 : 5000;
         (function tick() {
           if (window.__bootTook || !document.getElementById('boot')) return;
-          var k = Math.min(0.3, (performance.now() - t0) / 1200);
+          var k = Math.min(0.3, performance.now() / window.__bootMin);
           box.style.setProperty('--p', Math.floor(k * 100) + '%');
           setTimeout(tick, 33);
         })();

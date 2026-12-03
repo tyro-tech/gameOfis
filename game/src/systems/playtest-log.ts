@@ -182,6 +182,8 @@ export class PtRecorder {
   private waited = false;
   private lastHp = 0;
   private hurtSum = 0;
+  /** hayatta kalma aracının emdiği hasar (can; kalkan, tutanak) */
+  private absSum = 0;
   private minHp = 1;
   private nextSample = 0;
   private src: Record<string, number> = {};
@@ -213,6 +215,7 @@ export class PtRecorder {
     this.waited = false;
     this.lastHp = g.p.hp;
     this.hurtSum = 0;
+    this.absSum = 0;
     this.minHp = 1;
     this.nextSample = 0;
     this.src = {};
@@ -316,6 +319,12 @@ export class PtRecorder {
     this.src[k] = (this.src[k] ?? 0) + amt / maxHp;
   }
 
+  /** Hayatta kalma aracı hasar emdi (systems/survival.ts; can birimi, dtk sonrası). */
+  absorbed(amt: number) {
+    if (this.done || !(amt > 0)) return;
+    this.absSum += amt;
+  }
+
   /** Mesai bitti: girdi (ağır iş burada, bir kez). */
   finish(g: PtGame, result: PtResult, now: Date): PtEntry | null {
     if (this.done) return null;
@@ -342,6 +351,7 @@ export class PtRecorder {
       lv: p.level,
       maxHp: Math.round(p.maxHp),
       hurt: Math.round(this.hurtSum),
+      absorbed: Math.round(this.absSum),
       persona: g.persona,
       promo: this.promo,
       hr: this.hr,
@@ -370,6 +380,9 @@ export class PtRecorder {
     };
     e.m = measure([run], tempoOf(this.mode));
     e.m.minHp = r2(this.minHp);
+    // aracın emdiği pay (emilen ÷ gelen); aracı olmayan personada 0
+    const inc = this.absSum + this.hurtSum;
+    e.m.absorb = inc > 0 ? r2(this.absSum / inc) : 0;
     return e;
   }
 }

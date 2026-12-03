@@ -77,13 +77,14 @@ try {
     });
     await pg.addInitScript(() => (window.__coverHold = 'idle'));
     await pg.goto(URL);
-    // 2) yükleme bitti: "Devam için dokun"
-    await pg.waitForFunction(() => document.getElementById('boot')?.classList.contains('ready'), null, {
-      timeout: 20000,
-    });
-    await pg.waitForTimeout(300);
-    await shot('ready', true);
-    await tap();
+    // 2) ilk açılış: çubuk 5 sn'de dolar, dokunuşsuz parka geçer (kart FO4); dolmak üzereyken kare
+    await pg.waitForFunction(
+      () => parseInt(getComputedStyle(document.getElementById('boot')).getPropertyValue('--p')) >= 90,
+      null,
+      { timeout: 20000, polling: 50 },
+    );
+    await shot('full', true);
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Cover'), null, { timeout: 20000 });
     // 3) park, rüzgâr (bekleme)
     await paused();
     await shot('park');

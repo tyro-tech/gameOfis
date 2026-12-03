@@ -38,6 +38,8 @@ export interface RunRec {
   lv: number;
   maxHp: number;
   hurt: number;
+  /** hayatta kalma aracının emdiği hasar (can; Pınar kalkan, Hüseyin tutanak), yoksa 0 / alan yok */
+  absorbed?: number;
   persona?: string;
   promo?: PromoRec[];
   hr?: Record<string, HourRec>;

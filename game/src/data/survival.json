@@ -1,0 +1,38 @@
+{
+  "_": "Hayatta kalma aracı (FS1/FS2; docs/design/character-kits.md §10; kod systems/survival.ts, HUD ui/survival-hud.ts). Alt üç personaya kendine özgü sürdürme: Pınar kalkan (buz), Nuri devirince iyileşme, Hüseyin darbe engeli (tutanak). on 0 → kapalı. approved: name/desc/brk/hit ve QUIP brk/ward ekip onaylı (approvals/2026-12-03-survival-tools.md, CEO ikinci göz 2026-12-03); false iken kartta araç satırı, kırılma/engel yazısı ve replik yok (ışık, halka, HUD şeridi/ikonu ve sayı kalır). quip: replik olasılığı (genel replik beklemesine bağlı).",
+  "on": 1,
+  "approved": true,
+  "quip": 0.25,
+  "_shield": "shield: kalkan = cap × azami can; hasar (dtk sonrası) önce kalkandan düşer; delay sn hasarsız kalınca saniyede regen × azami can dolar (sn = gerçek sn, step dt)",
+  "_leech": "leech: her devirme per can; saniyede en çok capPs (kalabalıkta tavan, tek tük devirmede tam); HUD saniyede bir +N",
+  "_ward": "ward: hazırken gelen ilk darbe (temas ya da mermi) tamamen işlemez + inv sn bağışıklık; sonra cd sn bekler",
+  "p": {
+    "pinar": {
+      "k": "shield",
+      "cap": 0.25,
+      "delay": 3,
+      "regen": 0.08,
+      "c": "#9fe6ff",
+      "name": "Buzlu Sınır",
+      "desc": "Canın %25'i kalkan; 3 sn hasarsız dolar.",
+      "brk": "BUZ KIRILDI"
+    },
+    "nuri": {
+      "k": "leech",
+      "per": 0.6,
+      "capPs": 5,
+      "c": "#ff5d8f",
+      "name": "Sahne Enerjisi",
+      "desc": "Her devirme +0,6 can. Saniyede en çok 5."
+    },
+    "huseyin": {
+      "k": "ward",
+      "cd": 7,
+      "inv": 1,
+      "c": "#ffd84d",
+      "name": "Tutanak",
+      "desc": "7 sn'de bir darbeyi tutanakla yok sayar.",
+      "hit": "TUTANAK"
+    }
+  }
+}

@@ -69,6 +69,7 @@ import {
 import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
+import { buildSurvHud, survSlotW } from '../ui/survival-hud';
 import { GOOD_FX, chipRows, chipsOf, type Chip } from '../ui/effect-chips';
 
 /** Boss giriş kartı olayı (`bosses.ts spawnBoss`); `mod` Faz 2 R13 gündem maddesi (onaylı ad + satır) */
@@ -170,6 +171,8 @@ export class UIScene extends Phaser.Scene {
   private lvl!: Phaser.GameObjects.Text;
   private kills!: Phaser.GameObjects.Text;
   private hpTxt!: Phaser.GameObjects.Text;
+  /** hayatta kalma aracı HUD'u (ui/survival-hud.ts): kalkan şeridi / tutanak ikonu / "+N"; araç yoksa null */
+  private survUpd: (() => void) | null = null;
   private xpLbl!: Phaser.GameObjects.Text;
   private xpGlow!: Phaser.GameObjects.Rectangle;
   private titleTxt!: Phaser.GameObjects.Text;
@@ -562,6 +565,8 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(1, 0.5);
+    // hayatta kalma aracı: kalkan şeridi çubuğun üstünde, tutanak / "+N" sağında (bilet sütununa dek boşluk)
+    this.survUpd = buildSurvHud(this, this.g, { x: M + 20, y: y2, w: this.hpW + 2, h: 16 });
     this.pixIcon(hd.ticket.x, y2 + 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
     this.kills = this.add
       .text(hd.ticket.x + 20, y2 + 8, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
@@ -714,7 +719,8 @@ export class UIScene extends Phaser.Scene {
     const hp = hd.hp;
     this.pixIcon(sx + 2, hp.y + (hp.h - 12) / 2, HEART, { r: 0xff4d5e, h: 0xffb3bb, d: 0x8a1f2c });
     const bx = sx + 20;
-    this.hpW = sr - bx - 2;
+    // tutanak ikonu / "+N" yuvası kümenin içinde: çubuk o kadar kısalır
+    this.hpW = sr - bx - 2 - survSlotW(this.g.persona);
     this.add
       .rectangle(bx, hp.y, this.hpW + 2, hp.h, 0x000000, 0.7)
       .setOrigin(0)
@@ -729,6 +735,7 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(1, 0.5);
+    this.survUpd = buildSurvHud(this, this.g, { x: bx, y: hp.y, w: this.hpW + 2, h: hp.h });
     // terfi: SV rozeti + sarı çubuk
     const xp = hd.xp,
       bw = 46;
@@ -1226,6 +1233,7 @@ export class UIScene extends Phaser.Scene {
     this.hp.width = this.hpW * hr;
     this.hp.fillColor = hr > 0.25 || Math.floor(this.time.now / 250) % 2 ? 0xff4d5e : 0xffb3bb; // az canda yanıp söner
     this.hpTxt.setText(String(Math.ceil(Math.max(0, p.hp))));
+    this.survUpd?.();
     this.kills.setText(String(p.kills)); // kapatılan ticket (her düşman bir ticket)
     this.lvl.setText('SV ' + p.level);
     if (this.titleTxt.text !== this.g.title) {

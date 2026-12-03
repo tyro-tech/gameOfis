@@ -157,7 +157,13 @@
     "hurt@mail": ["Reply-all bana çarptı. Sınır ihlali."],
     "start@yayinda": ["Yayın açık. Bugün içerik çıkar."],
     "start@mentalgun": ["Bugün sınırlarım net. Hızlıyım."],
-    "start@terfikokusu": ["Terfi kokusu alıyorum. Latte ikinci."]
+    "start@terfikokusu": ["Terfi kokusu alıyorum. Latte ikinci."],
+    "brk": [
+      "Buz kırıldı. Soğukkanlılığım duruyor.",
+      "Kalkanım şarjda. Lütfen 3 saniye.",
+      "Kalkan gitti. Mesafe lütfen. Sağ olun.",
+      "Buzum eridi. Latte hâlâ soğuk. Önemli."
+    ]
   },
   "mahmut": {
     "boss": ["Çok gördüm. Hepsi gitti, ben kaldım.", "Gelsin bakalım. Otuz yıl gördüm."],
@@ -811,7 +817,13 @@
     "start@tutanakgunu": ["Bugün her şey tutanağa geçecek."],
     "start@terasmolasi": ["Önce teras. Sonra toplantı."],
     "start@grupadmini": ["Bugün bütün gruplar bende."],
-    "crowd@mail": ["Bu son mail. (FW:FW:FW: Acil!1!)"]
+    "crowd@mail": ["Bu son mail. (FW:FW:FW: Acil!1!)"],
+    "ward": [
+      "Bu darbe usulsüz. İade ediyorum.",
+      "Darbe kayda geçti. İşleme alınmadı.",
+      "Son tutanağımda belirttiğim gibi: hayır.",
+      "Darbe tutanakta. Kendisi yok hükmünde."
+    ]
   },
   "erhan": {
     "start": [
