@@ -305,9 +305,12 @@ try {
     );
     const sky = await pg.evaluate(() => window.__sky);
     const sunny = sky.filter(([tl]) => tl < CLOUD);
+    // ilk örnek ilk rAF'ta: yüklü makinede geç gelir (yük 4,6 → 650–1250 ms). Eşik yükle ölçeklenir, 2900'ün (eski kısa
+    // açılış) altında kalır: gerilemeyi yine yakalar
+    const skyLim = Math.min(2000, scaled(500, 0, k));
     ok(
-      sky.length > 0 && sky[0][0] < 500,
-      `tekrar açılış çizelgesi baştan başlar (ilk kare ${sky[0]?.[0]} ms; kısa açılış 2900'den başlardı)`,
+      sky.length > 0 && sky[0][0] < skyLim,
+      `tekrar açılış çizelgesi baştan başlar (ilk kare ${sky[0]?.[0]} ms < ${skyLim}; kısa açılış 2900'den başlardı)`,
     );
     ok(
       sunny.length >= 3 && sunny.every(([, st]) => st === 0) && sunny.at(-1)[0] >= 2000,

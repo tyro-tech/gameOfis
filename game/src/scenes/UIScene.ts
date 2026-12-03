@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { leadTag } from '../systems/boss-lead-fx';
 import { DPR, uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
@@ -2109,17 +2110,17 @@ export class UIScene extends Phaser.Scene {
       const sc = ED[e.type].sc ?? 1,
         bc = BOSSC[e.type] ?? '#ff5d73',
         bcN = parseInt(bc.slice(1), 16);
+      // Faz E: öfkeli boss adının yanında öfke işareti; BL1 Boss lider: kalan süre ("· 1:15", bayrak kapalıyken boş)
+      const tag = leadTag(this.g, e),
+        nm =
+          plateName(e.type, e.name, ED[e.type].name) +
+          (e.rageOn ? ` · ${CH.v2?.icon.angry ?? ''}` : '') +
+          tag;
       let ui = this.bossUi.get(e);
       if (!ui) {
         ui = {
           name: this.add
-            // Faz E: öfkeli boss adının yanında öfke işareti
-            .text(
-              0,
-              0,
-              plateName(e.type, e.name, ED[e.type].name) + (e.rageOn ? ` · ${CH.v2?.icon.angry ?? ''}` : ''),
-              { fontFamily: FONT_PIX, fontSize: fs, color: bc },
-            )
+            .text(0, 0, nm, { fontFamily: FONT_PIX, fontSize: fs, color: bc })
             .setOrigin(0, 0)
             .setDepth(6),
           // Bedo bağışık silahla vurulunca (GameScene.hit `immHit`): eskiden boss'un üstünde büyük uçan yazı
@@ -2145,6 +2146,7 @@ export class UIScene extends Phaser.Scene {
         sy = (e.y - 14 * sc - wv.y) * z;
       const on = sx > mL && sx < W - mR && sy > mT * 0.6 && sy < H - mB * 0.6;
       const learnOn = on && e.immHit != null && this.g.rt - e.immHit < LEARN_TAG_S;
+      if (ui.name.text !== nm) ui.name.setText(nm);
       ui.name.setVisible(on);
       ui.tag.setVisible(learnOn);
       ui.icon.setVisible(!on);
@@ -2202,7 +2204,7 @@ export class UIScene extends Phaser.Scene {
         ui.icon.setPosition(ax, ay).setScale((r * 1.5) / Math.max(f.width, f.height));
         ui.dist
           .setPosition(ax, ay + r + 4)
-          .setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m`);
+          .setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`);
       }
     }
     for (const [e, ui] of this.bossUi)
