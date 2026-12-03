@@ -487,7 +487,7 @@ export class UIScene extends Phaser.Scene {
       pcN = parseInt(pc.slice(1), 16),
       M = L.m,
       pt = hd.portrait;
-    // 1) portre: kahraman büstünün kafası (ui/bust-face.ts, tam sayı ölçek 1), karakter renginde çerçeve
+    // 1) portre: kahraman büstü, kafa + omuz (ui/bust-face.ts portre kuralı), karakter renginde çerçeve
     this.add
       .rectangle(pt.x, pt.y - y0, pt.w, pt.h, 0x1e1a2b)
       .setOrigin(0)
@@ -683,8 +683,7 @@ export class UIScene extends Phaser.Scene {
     panel(A, pcN, 0.75);
     const pt = hd.portrait;
     this.add.rectangle(pt.x, pt.y, pt.w, pt.h, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
-    const big = pt.w >= 64;
-    bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4, big ? 2 : 1);
+    bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4);
     const sx = hd.hp.x,
       sr = hd.hp.x + hd.hp.w,
       ny = A.y + (hd.hp.y - A.y) / 2 - 1;
