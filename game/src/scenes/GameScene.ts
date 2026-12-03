@@ -193,6 +193,7 @@ import {
   ultiStep,
   type UltiState,
 } from '../systems/ulti-fx';
+import { admitBubble } from '../ui/bubble-art';
 import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
@@ -482,6 +483,8 @@ export type BubbleStyle = 'enemy' | 'hero' | 'npc' | 'boss';
 export interface Bubble {
   e: Speaker;
   t: number;
+  /** ilk ömür (sn): açılış ve hızlı yazım yaşı `life - t` (FB6) */
+  life?: number;
   text: string;
   style: BubbleStyle;
   /** konuşanın ayağından balon tabanına yükseklik (dünya birimi) */
@@ -2529,7 +2532,13 @@ export class GameScene extends Phaser.Scene {
     const en = e as Enemy;
     // ölmüş ya da sprite'ı yok edilmiş konuşmacıya balon açılmaz (yok edilen sprite'ta frame/anims güvenilmez)
     if (!liveSpeaker(en)) return;
-    this.bubbles = this.bubbles.filter((b) => b.e !== e);
+    // FB6: az ama seçkin balon (ui/bubble-art.ts admitBubble): boss > kahraman > NPC > düşman, toplam 3
+    const adm = admitBubble(
+      this.bubbles.filter((b) => b.e !== e),
+      style,
+    );
+    if (!adm.ok) return;
+    this.bubbles = adm.keep;
     // balonun ayaktan yüksekliği (prototip): kahraman/NPC 36, boss 52, küçük sprite 18, insan 34; ölçekle
     const sc = en.type ? (ED[en.type]?.sc ?? 1) : 1,
       small = en.spr && en.type ? (en.spr.frame?.height ?? 34) < 24 : false,
@@ -2537,6 +2546,7 @@ export class GameScene extends Phaser.Scene {
     this.bubbles.push({
       e,
       t,
+      life: t,
       text,
       style,
       top,

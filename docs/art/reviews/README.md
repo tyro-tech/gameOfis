@@ -14,4 +14,5 @@ Sanat işinin önce/sonra ve oyun içi kanıt kareleri. Her inceleme `YYYY-MM-DD
 | [2026-12-03-murat/](2026-12-03-murat/) | Murat Bey büstü, Tepsi Turu ve Çay Molası ikonları önce/sonra (FK4) | elle |
 | [2026-12-03-pinar-outfit/](2026-12-03-pinar-outfit/) | Pınar kıyafeti uygulama ikonuyla uyumlu: sprite, büst, HUD, açılış (T27) | elle |
 | [2026-12-03-pinar-scenes/](2026-12-03-pinar-scenes/) | Pınar yeni kıyafeti ara sahnelerde ve kapakta (T32 önce/sonra) | elle |
+| [2026-12-03-speech-bubbles/](2026-12-03-speech-bubbles/) | FB6 konuşma balonu ve boss plakası pixel dili: 3 stil (A/B/C) önce/sonra, telefon + PC, karşılaştırma şeridi | `game/tools/bubble-shots.mjs` |
 | [2026-12-03-vfx/](2026-12-03-vfx/) | FC VFX kareleri: 5 silah kimliği, kritik yıldızı, ulti alevi | `game/tools/vfx-preview.mjs` |
