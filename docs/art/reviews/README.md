@@ -2,7 +2,7 @@
 title: Görsel inceleme kareleri
 owner: artist
 status: living
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Görsel inceleme kareleri
@@ -16,3 +16,4 @@ Sanat işinin önce/sonra ve oyun içi kanıt kareleri. Her inceleme `YYYY-MM-DD
 | [2026-12-03-pinar-scenes/](2026-12-03-pinar-scenes/) | Pınar yeni kıyafeti ara sahnelerde ve kapakta (T32 önce/sonra) | elle |
 | [2026-12-03-speech-bubbles/](2026-12-03-speech-bubbles/) | FB6 konuşma balonu ve boss plakası pixel dili: 3 stil (A/B/C) önce/sonra, karşılaştırma şeridi; Cenk A seçti (`final-*`); Kartal Yuvası tabelası önce/sonra (`sign-*`) | `game/tools/bubble-shots.mjs` |
 | [2026-12-03-vfx/](2026-12-03-vfx/) | FC VFX kareleri: 5 silah kimliği, kritik yıldızı, ulti alevi | `game/tools/vfx-preview.mjs` |
+| [../2026-12-04-morning-package/](../2026-12-04-morning-package/) | Sabah paketi kareleri: kapak, ikon, Pınar, normal son storyboard (canlı + alternatifler; anlatım `../2026-12-04-morning-package.md`) | `game/tools/playtests/2026-12-04-morning-package-render.mjs` |

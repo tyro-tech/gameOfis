@@ -1,0 +1,114 @@
+{
+  "_": "BL1 Boss lider (Cenk 2026-12-04): boss gelince saat durur, en yakın n düşman boss'un maiyeti olur (formasyonla takip eder), kalanlar sahneden kaçar; süre dolunca 'Toplantı uzadı' öfkesi; boss devrilince saat akar. Bayrak: enabled false iken oyun bugünkü gibi; yerel deneme ?bosslead=1 (systems/boss-lead.ts).",
+  "enabled": false,
+  "_n": "maiyet: boss'a en yakın n düşman (nMin–nMax aralığına kırpılır)",
+  "n": 18,
+  "nMin": 15,
+  "nMax": 20,
+  "_timer": "boss süresi (simülasyon sn, terfi kartında durur; timerMin–timerMax aralığına kırpılır)",
+  "timer": 75,
+  "timerMin": 60,
+  "timerMax": 90,
+  "_spawnMul": "lider varken normal dalga hızı çarpanı (0: dalga durur; boss çağrıları sürer)",
+  "spawnMul": 0,
+  "_enrage": "süre dolunca 'Toplantı uzadı': boss öfkeli evreye geçer (rageOn), saldırı hasarı × dmg, hız × spd",
+  "enrage": {
+    "dmg": 1.25,
+    "spd": 1.2
+  },
+  "_release": "öfkeden bu kadar sn sonra saat yine akar (boss öfkeli kalır; sonsuz kilit yok, Son Dakika Müdürü emsali). 0: hiç",
+  "release": 45,
+  "_flee": "kaçanlar: hız çarpanı, ekrandan çıkınca ödülsüz gider; maxT sn sonra yine gider",
+  "flee": {
+    "spd": 1.6,
+    "maxT": 8
+  },
+  "_formation": "maiyet boss'un arkasında sıra sıra (rows: sıra genişlikleri), yan aralık gap, sıra aralığı back (px); geride kalan catchUp × hızla yetişir",
+  "formation": { "rows": [4, 5, 5, 4], "gap": 15, "back": 13, "lead": 12, "catchUp": 1.6 },
+  "_talk": "balon akışı (Pınar §6): sıra order (join/flee; kaçanlar önce, ekrandan çıkmadan), en çok bir balon; konuşan kaçan balonu bitene dek yavaş yürür ve gitmez; önceki balon bitince gap sn [en az, en çok] sonra sıradaki. İlk kaçan varsa bossLead.flee.<boss> havuzundan",
+  "talk": {
+    "order": ["flee", "join", "flee", "join", "flee"],
+    "gap": [0.9, 1.2],
+    "hist": 8
+  },
+  "_boss": "boss'a özel ayar (yoksa genel): n (maiyet), timer (sn), timed false = süre/öfke yok. Son Dakika Müdürü: kendi 35 sn çıkışı var (bosses.ts M55_MAX)",
+  "boss": { "m55": { "timed": false } },
+  "_ot": "Fazla Mesai: maiyet + kaçış + balon aynı; süre/öfke yok (modun kendi saati XX:50'de durur, 'Mesai uzadı' hızlanması zaten var)",
+  "ot": {
+    "timer": false
+  },
+  "lines": {
+    "bossLead.join.bedo": [
+      "Bedo Bey, beni de özetleyin. Kısa olsun.",
+      "Dijital dönüşüme ilk ben dönüştüm.",
+      "Robot demeyin. Dijital çalışan kendisi.",
+      "İşimi alacaksa çantasını ben taşırım.",
+      "Önce beni otomatikleştirin. Sıradayım.",
+      "Mesaimi size devrettim. Maaş bende."
+    ],
+    "bossLead.join.kuyruk": [
+      "Kepçe kimdeyse ben onun arkasındayım.",
+      "Tepsimi aldım, safımı seçtim.",
+      "Şefim, ben sıradayım. Hep sıradaydım.",
+      "Menüyü beğenmeyen sırayı terk etsin.",
+      "Ayranımı size bırakıyorum şefim.",
+      "Bir kepçe fazla şefim. Sadakat payı."
+    ],
+    "bossLead.join.can": [
+      "Notumu siz verin, gerekçeyi ben yazarım.",
+      "Ben ortalamayım müdürüm. Sorun çıkarmam.",
+      "Formumu doldurdum. Sizinkini de.",
+      "Kesilecek %20'ye yan masayı yazdım.",
+      "Hedefim artsın müdürüm. Maaşım kalsın.",
+      "Eğri sizden yana. Ben de eğildim."
+    ],
+    "bossLead.join.m55": [
+      "Ben de çıkmıyordum müdürüm. Hiç.",
+      "Kısa bir şeye ben varım. Uzun da olur.",
+      "Beş dakika dediniz, ben gece anladım.",
+      "Montumu çıkardım. Bir daha giymem.",
+      "Akşam planımı iptal ettim. Sizin için.",
+      "Yarına lazımsa bu gece buradayım."
+    ],
+    "bossLead.join.gm": [
+      "Aileyiz müdürüm. Ben harçlığa razıyım.",
+      "Vizyonunuzu ezberledim. Anlamadım.",
+      "Kapınız açıktı. Girdim, çıkmıyorum.",
+      "%140'ı ben getiririm. Kimden, bakarız.",
+      "Cumartesi geliyorum. Pazar da sizin.",
+      "Zam istemiyorum müdürüm. Bakarız yeter."
+    ],
+    "bossLead.flee": [
+      "Ben kaçmıyorum. Stratejik izindeyim.",
+      "Korkmadım. Takvimim çakıştı.",
+      "Tutmayın beni! Tutmuyorsunuz. Peki.",
+      "Seviyesine inmem. Asansörle inerim.",
+      "Kimseden korkum yok. Ondan var.",
+      "Ben dövüşürdüm. Başka biri olsam.",
+      "Bu işe bulaşmam. Sicilim temiz kalsın.",
+      "Gözüm kimseyi yemez. Bunu hiç yemez.",
+      "Mesele prensip. Prensip: yaşamak.",
+      "Kaçtı demeyin. \"Erken çıktı\" yazın.",
+      "Ben dışarıda aslanım. Burası 24. kat.",
+      "Dayım burada olsa kalırdım. Yok.",
+      "Gidiyorum! Haberin olsun, dönmem.",
+      "Mazeret izni aldım. Az önce. Koşarak."
+    ],
+    "bossLead.flee.bedo": [
+      "Bende yapay zekâ yok. Doğal zekâ: kaç.",
+      "Beni özetleyemez. Uzun hikâyeyim ben.",
+      "Makineyle kavga etmem. Fişini ararım."
+    ],
+    "bossLead.flee.kuyruk": [
+      "Kepçe menzilini bilirim. Burası değil.",
+      "Sıra bekleyecek adam değilim. Kaçarım."
+    ],
+    "bossLead.flee.can": ["Değerlendirilmeyen yenilmez. Ben yokum.", "3 alacaksam evde alırım."],
+    "bossLead.flee.m55": ["Kısa iş mi? Ben uzun yoldan giderim.", "Ben çoktan çıktım. Bu yansımam."],
+    "bossLead.flee.gm": [
+      "Aile mi? Kendimi evlatlıktan reddettim.",
+      "Kapısı açıkmış. Benimki de: çıkış.",
+      "Hafta sonu mu? Ben hafta içi de yokum."
+    ]
+  }
+}
