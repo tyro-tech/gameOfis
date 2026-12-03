@@ -1,7 +1,15 @@
 // scripts/check-naming.mjs birim testi (node:test; npm run repo:test). Kural değişirse bu tablo da değişir (ADR 0015).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowed, check, checkDocs, checkPath, frontMatter, tokens } from './check-naming.mjs';
+import {
+  EXTERNAL_SKILLS,
+  allowed,
+  check,
+  checkDocs,
+  checkPath,
+  frontMatter,
+  tokens,
+} from './check-naming.mjs';
 
 const rules = (p) => checkPath(p).map((v) => v.rule);
 const FM = (owner = 'engineer', status = 'living') =>
@@ -138,4 +146,11 @@ test('izin listesi: tam yol ve klasör öneki; check tekrar yazmaz', () => {
   assert.ok(!allowed({ path: 'game/src/ui/heroArt.ts' }, { 'game/src/ui/bossArt.ts': 'x' }));
   const v = check(['game/src/ui/bossArt.ts', 'game/src/ui/bossArt.ts'], () => null);
   assert.equal(v.length, 1);
+});
+
+test('dış skill: skills-lock.json kaydı varsa önek muaf, yoksa kırmızı', () => {
+  const lockOk = [...EXTERNAL_SKILLS][0];
+  if (lockOk) assert.equal(checkPath(`.claude/skills/${lockOk}/SKILL.md`).length, 0);
+  const bad = checkPath('.claude/skills/not-in-lock-xyz/SKILL.md').map((x) => x.rule);
+  assert.ok(bad.includes('dir-name'));
 });
