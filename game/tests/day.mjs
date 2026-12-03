@@ -889,13 +889,22 @@ try {
       r.stamped = !!U.cards?.getData('stamped');
       r.waitsStamp = G.choosing; // mühür inmeden seçim yok
       const t0 = U.time.now;
+      // seçim anı: bant kartlar açıkken akmamış olmalı. Kalan süre seçimin kendisinde okunur (G.choose sarılır):
+      // yoklama döngüsü yükte (yük 20–30) seçimden sonra birkaç kare geç uyanıp akan bandı "açıkken aktı" sayıyordu.
+      // Pay 2 kare (kare başına ilerleme = loop.delta); aksaydı mühür boyunca onlarca kare olurdu.
+      let framePick = -1;
+      const choose = G.choose;
+      G.choose = function (o) {
+        framePick = U.game.loop.frame;
+        r.bannerLeftHeld = U.bannerTimer?.getRemaining() ?? 0;
+        r.bannerSlack = 2 * Math.max(U.game.loop.delta, 1000 / 60);
+        G.choose = choose;
+        return choose.call(this, o);
+      };
       U.input.emit('pointerdown', ptr(11, 120, 600));
       for (const s0 = Date.now(); G.choosing && Date.now() - s0 < 15000;) await wait(16);
-      // seçim anı: bant kartlar açıkken akmamış olmalı. Katman seçimde söner (120 ms) ve bant bu sırada devam eder, bu
-      // yüzden en çok 2 kare payı var (kare başına ilerleme = loop.delta); aksaydı mühür boyunca onlarca kare olurdu.
-      const framePick = U.game.loop.frame;
-      r.bannerLeftHeld = U.bannerTimer?.getRemaining() ?? 0;
-      r.bannerSlack = 2 * Math.max(U.game.loop.delta, 1000 / 60);
+      G.choose = choose;
+      if (framePick < 0) framePick = U.game.loop.frame;
       r.stampMs = Math.round(U.time.now - t0);
       await wait(50);
       r.picked = !G.choosing;
