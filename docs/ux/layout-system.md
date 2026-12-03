@@ -176,6 +176,8 @@ Notlar:
 
 ## 5. Terfi ekranı yerleşimi (yalnız yer ve boyut; görsel Faz D)
 
+> **Güncel (2026-12-03):** kart yüzü, kart boyutları (PC 264×308 / 4 kartta 210, telefon 116), eylem satırı ve tuşlar [faz-cd-ulti-promo.md](faz-cd-ulti-promo.md) §3'te; `layout.ts cards(n)` oradaki tabloyu uygular. Aşağıdaki kart boyutu satırları o belgeyle değişir.
+
 Genel kurallar (tüm profiller):
 - Overlay tam ekran, `0x0e0c16` %88, dünya donuk, `backdrop-filter` yok.
 - **Açılış:** ilk 500 ms (dokunmatik) / 350 ms (PC) girdi yok sayılır (bugünkü `ui/tap-pick.ts` `ARM_TOUCH/ARM_PC`, değişmez), kartlar 120 ms'de saydamdan gelir, **boyut/konum animasyonu yok** (parmak hedefi kaymaz). İlk kart odaklı gelir (klavye), seçili gelmez.

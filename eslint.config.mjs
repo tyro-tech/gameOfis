@@ -41,5 +41,11 @@ export default tseslint.config(
     extends: [...tseslint.configs.recommended],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // docs/ altındaki önizleme/üretim script'leri (mock render, ikon build): Node + tarayıcı, tek seferlik araç
+    files: ['docs/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: { 'no-unused-vars': 'warn' },
+  },
   prettier,
 );
