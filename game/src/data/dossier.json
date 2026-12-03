@@ -367,24 +367,24 @@
     ]
   },
   "murat": {
-    "file": "",
+    "file": "Yetki: Ocak. Duyduğu: Her toplantı.",
     "talk": 0.25,
     "nemesis": "bot",
     "weak": "dakika",
     "mood": [
       {
-        "id": "sabir",
+        "id": "tavsankani",
         "w": 3,
-        "ad": "Sabır",
+        "ad": "Tavşan kanı",
         "eff": "alınan hasar -%10.",
         "fx": {
           "dtk": 0.9
         }
       },
       {
-        "id": "terasmolasi",
+        "id": "ocakbasi",
         "w": 2,
-        "ad": "Teras molası",
+        "ad": "Ocak başı",
         "eff": "+0,3 can yenileme, hız -%5.",
         "fx": {
           "regen": 0.3,
@@ -392,9 +392,9 @@
         }
       },
       {
-        "id": "nobetci",
+        "id": "kulak",
         "w": 2,
-        "ad": "Nöbetçi",
+        "ad": "Kulağıma geldi",
         "eff": "hasar +%10, can -%10.",
         "fx": {
           "dmg": 1.1,
