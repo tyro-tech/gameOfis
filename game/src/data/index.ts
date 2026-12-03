@@ -382,13 +382,6 @@ export interface Opening {
   tapHint: string;
   /** Ayarlar → Erişim: tek dokunuşla okut */
   tapScan: { label: string; hint: string };
-  /**
-   * Açılışta zamanla kendiliğinden geçiş (Cenk 2026-12-02: kapalı, oyuncu kendisi ilerler). false iken her geçiş
-   * dokunuş/tıklama/Enter/Space bekler. Kural: systems/opening-flow.ts `AUTO_ADVANCE`.
-   */
-  autoAdvance: boolean;
-  /** nötr UI etiketi: geçiş dokunuş beklerken (dokunmatik / fare + klavye) */
-  continue: { touch: string; pointer: string };
 }
 export const OPENING = OPENING_ as Opening;
 export const WD = WD_ as unknown as Record<string, Weapon>;

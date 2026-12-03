@@ -41,12 +41,11 @@ describe('açılış hunisi (of_funnel)', () => {
     expect(f.run.skip).toBe(true);
     expect(JSON.parse(st.m.get(FUNNEL_KEY)!).runs[0].skip).toBe(true);
   });
-  it('özet: ilk tam açılış ve son kısa açılışın oyuna varışı; en çok 10 koşu; bozuk kayıt sıfırdan', () => {
+  it('özet: tutulan en eski ve son açılışın oyuna varışı; en çok 10 koşu; bozuk kayıt sıfırdan', () => {
     let now = 0;
     const st = mem('{bozuk');
     const f = createFunnel(st, () => now);
     f.begin();
-    f.short(false);
     now = 1000;
     f.mark('cover');
     now = 20000;
@@ -54,7 +53,6 @@ describe('açılış hunisi (of_funnel)', () => {
     for (let i = 0; i < 12; i++) {
       const g = createFunnel(st, () => now);
       g.begin();
-      g.short(true);
       now = 1100;
       g.mark('cover');
       now = 4000 + i;
@@ -67,7 +65,7 @@ describe('açılış hunisi (of_funnel)', () => {
       }
     }
     const first = createFunnel(mem(st.m.get(FUNNEL_KEY)!), () => 0);
-    expect(first.summary().firstToGame).toBeUndefined(); // ilk (tam) koşu 10'un dışına düştü
+    expect(first.summary().firstToGame).toBe(4002); // ilk koşu 10'un dışına düştü: en eski tutulan
     expect(f.summary().firstToGame).toBe(20000);
   });
 });

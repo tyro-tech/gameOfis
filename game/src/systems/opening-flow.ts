@@ -10,22 +10,13 @@ import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/opening-v3';
  * makineye düşer, gökte 09:00, Pınar kameraya koşar) ve Personel Dosyası'na geçer. İlk 0,5 sn'den sonra dokunuş /
  * tıklama / Enter / Space atlar (`parkSkip`, tek tetik). Şimşek: saniyede en çok 3; sakin modda parlama yok.
  *
- * Kendiliğinden geçiş (`AUTO_ADVANCE`, data/opening.json `autoAdvance`): Cenk 2026-12-02 "açılışta otomatik geçiyor,
- * onu yapma şimdilik; ben kendim ilerleyeyim, çok hızlı geçiyor" → kapalı. Bugün yalnız tekrar açılışta #boot'un
- * dokunuş beklemesini yönetir (BootScene; ilk açılış FO4 ile 5 sn sonra kendisi geçer). Park sekansı (FO5) kendi
- * süresinde oynayıp geçer, dokunuş atlar.
+ * Her açılış aynı (kart FO8, Cenk 2026-12-03: "ya atlamasın kardeşim önbellekte var ise"): kayıt / önbellek / tekrar
+ * açılışa göre kısaltma yok; #boot en az 5 sn kendiliğinden geçer, park sekansı baştan (güneşli broşür) oynar. Yalnız
+ * oyuncunun kendi dokunuşu ("Geç ›") atlar.
  */
-export const AUTO_ADVANCE = OPENING.autoAdvance === true;
-
-/** Geçiş dokunuş beklerken alttaki nötr etiket: dokunmatikte "dokun", fare/klavyede "tıkla ya da Enter". */
-export function continueLabel(coarse: boolean): string {
-  return coarse ? OPENING.continue.touch : OPENING.continue.pointer;
-}
 export const OPEN = {
   flashMaxMs: 120,
   flashPerSec: 3,
-  fullMaxMs: 12000,
-  shortMaxMs: 1500,
 } as const;
 
 /** Şimşek kapısı: kayan 1 sn penceresinde en çok `OPEN.flashPerSec` flaş. */
@@ -37,41 +28,6 @@ export class FlashGate {
     this.at.push(now);
     return true;
   }
-}
-
-/** Okutma anından sonraki zaman çizelgesi (ms, okutma = 0). */
-export interface MaskPlan {
-  /** şimşek kareleri 0 öncü, 1 tam, 2 iz: başlama anları; `boltEnd` sonra gizlenir */
-  bolt: [number, number, number];
-  boltEnd: number;
-  /** tam ekran OP_FLASH: an ve süre (≤ 120 ms); sakin modda yok (yumuşak solma) */
-  flash: { at: number; ms: number } | null;
-  /** palet adımları (OP_STEPS: 1/3, 2/3, 1) */
-  steps: { at: number; t: number }[];
-  rain: number;
-  line: number;
-  /** kendiliğinden çıkış anı (yalnız `AUTO_ADVANCE`); kapalıyken satırdan sonra dokunuş beklenir */
-  leave: number;
-  /** "Devam için dokun" etiketinin göründüğü an (satırdan sonra) */
-  ready: number;
-}
-export function maskPlan(short: boolean, calm: boolean): MaskPlan {
-  const k = short ? 0.5 : 1;
-  const at = (ms: number) => Math.round(ms * k);
-  return {
-    bolt: [0, at(40), at(100)],
-    boltEnd: at(170),
-    flash: calm ? null : { at: at(40), ms: short ? 30 : 50 },
-    steps: [
-      { at: at(220), t: 1 / 3 },
-      { at: at(400), t: 2 / 3 },
-      { at: at(580), t: 1 },
-    ],
-    rain: at(400),
-    line: at(700),
-    leave: short ? 600 : 2600,
-    ready: at(700) + 300,
-  };
 }
 
 /** Maske satırı: ilk açılışta varsayılan ([0]), sonra havuzdan (rnd 0..1). */
@@ -135,8 +91,6 @@ export const PARK = {
   maxPx: 150_000,
   /** çizim aralığı, ms (~20 fps; şimşek ve makine anında hemen) */
   frameMs: 50,
-  /** kısa (tekrar) açılış: sekans bulutların gelişinden bu kadar sonra başlar (güneş solarken; ~2,95 sn, FO5 kadar kısa) */
-  shortFrom: 400,
   /** sekansın ilk bu kadar ms'sinde dokunuş atlamaz (#boot'u geçiren dokunuş sızmasın); sonra "Geç ›" ipucu belirir */
   skipAfterMs: 500,
   /** "Geç ›" ipucunun en küçük dokunma hedefi (UI pt; Apple HIG 44) */
@@ -163,14 +117,11 @@ export function parkFit(devW: number, devH: number, minW = V3_MIN_W, minH = V3_M
   return { k, w: W, h: H, ox: Math.floor((dw - W * k) / 2), oy: Math.floor((dh - H * k) / 2) };
 }
 
-/** Kısa (tekrar) açılış sekansın bu ms'sinden başlar (bulut geçişinin ortası); tam açılış 0'dan (güneşli park). */
-export const parkStart = (short: boolean) => (short ? V3_T.cloud + PARK.shortFrom : 0);
-/** Sekansın bittiği an (gerçek ms, sahne başından): tam açılışta `V3_T.end`, kısada başlangıç kadar erken. */
-export const parkEndMs = (short: boolean) => V3_T.end - parkStart(short);
-/** Sahne başından geçen gerçek süre → sahne çizelgesi (openingTimeline) ms; kısa açılış `parkStart`'tan başlar. */
-export function parkClock(realMs: number, short: boolean): number {
-  const r = Number.isFinite(realMs) ? Math.max(0, realMs) : 0;
-  return parkStart(short) + r;
+/** Sekansın bittiği an (gerçek ms, sahne başından): her açılışta `V3_T.end` (kart FO8: kısa açılış yok). */
+export const PARK_END_MS = V3_T.end;
+/** Sahne başından geçen gerçek süre → sahne çizelgesi (openingTimeline) ms; her açılış 0'dan (güneşli park). */
+export function parkClock(realMs: number): number {
+  return Number.isFinite(realMs) ? Math.max(0, realMs) : 0;
 }
 
 export type ParkCue = 'cloud' | 'strike' | 'power' | 'clock' | 'end';

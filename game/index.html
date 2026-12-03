@@ -51,8 +51,8 @@
          kullanalım ... ekranı tam kaplayan güzel bir loading ekranı"; başlık varyant B). Hale'nin boyalı kapağı
          (docs/art/2026-12-03-opening-v3/loading.html; game/tools/sync-boot.mjs taşır: zemin + figür WebP, başlık satır içi): sarı zemin
          ekrana taşar, figür alta sabit; dikeyde başlık üstte, yatayda figür solda / başlık sağda. Çubuk --p ile dolar
-         (platform/boot-progress.ts: gerçek ilerleme, en az 1,2 sn). Bitince alt satır "Devam için dokun" (.ready):
-         tek dokunuş kapağa geçer (tarayıcı ses izni için de ilk etkileşim). Yazı tipleri henüz yok: sistem yazısı. */
+         (platform/boot-progress.ts: gerçek ilerleme, en az 5 sn). Bitince dokunuş beklemeden parka geçer; her açılış
+         aynı (kart FO8). Yazı tipleri henüz yok: sistem yazısı. */
       #boot {
         position: fixed;
         top: 0;
@@ -170,21 +170,6 @@
         min-height: 1em;
         white-space: nowrap;
       }
-      /* yükleme bitti, dokunuş bekler (platform/boot-progress.ts bootWaitTap): #boot dokunuşa açılır, alt satır nötr
-         "Devam için dokun" etiketi olur ve yavaşça yanıp söner */
-      #boot.ready {
-        pointer-events: auto;
-        cursor: pointer;
-      }
-      #boot.ready small {
-        color: #15171c;
-        animation: boot-tap 1.2s ease-in-out infinite;
-      }
-      @keyframes boot-tap {
-        50% {
-          opacity: 0.35;
-        }
-      }
       @media (min-aspect-ratio: 1/1) {
         #boot .fig {
           left: 31%;
@@ -207,11 +192,6 @@
         }
         #boot small {
           font-size: 13px;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #boot.ready small {
-          animation: none;
         }
       }
     </style>
@@ -304,19 +284,12 @@
     </div>
     <script>
       // Modül gelene kadar çubuk süreyle ilk dilime (%30) ilerler; sonrasını platform/boot-progress.ts sürer (__bootTook).
-      // En kısa süre modülle aynı kural (bootMinFor): ilk açılış 5 sn, açılışı görmüş oyuncu 1,2 sn (kart FO4).
+      // En kısa süre modülle aynı (BOOT_MIN_MS): her açılış 5 sn (kart FO4, FO8: kayda göre kısaltma yok).
       (function () {
-        var box = document.getElementById('boot'),
-          seen = false;
-        try {
-          seen = /"seenOpening":true/.test(localStorage.getItem('of_save_phaser_v1') || '');
-        } catch (e) {
-          /* özel mod */
-        }
-        window.__bootMin = seen ? 1200 : 5000;
+        var box = document.getElementById('boot');
         (function tick() {
           if (window.__bootTook || !document.getElementById('boot')) return;
-          var k = Math.min(0.3, performance.now() / window.__bootMin);
+          var k = Math.min(0.3, performance.now() / 5000);
           box.style.setProperty('--p', Math.floor(k * 100) + '%');
           setTimeout(tick, 33);
         })();
