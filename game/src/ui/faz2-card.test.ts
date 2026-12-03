@@ -159,3 +159,16 @@ describe('Faz 2 kart çipleri (UX R8–R12)', () => {
     expect(tatliChip(100, 100)).toBeNull();
   });
 });
+
+describe('Faz D "ŞU AN → SONRA" satırları (card-model deltaRows) çiplerle aynı kaynak', () => {
+  it('Tadil, takaslı ve departman satırları çip metni ve rengiyle bire bir', async () => {
+    const { deltaRows } = await import('../systems/card-model');
+    const { modChips, tradeChips, deptChips } = await import('./faz2-card');
+    const same = (rows: { b: string; good: boolean }[], chips: { t: string; good: boolean }[]) =>
+      expect(rows.map((r) => [r.b, r.good])).toEqual(chips.map((c) => [c.t, c.good]));
+    same(deltaRows({ kind: 'mod', id: 'latte', br: 'a' }), modChips('latte', 'a'));
+    same(deltaRows({ kind: 'mod', id: 'excel', br: 'b' }), modChips('excel', 'b'));
+    same(deltaRows({ kind: 'p', id: 'mesai', lv: 0 }), tradeChips('mesai', 0));
+    same(deltaRows({ kind: 'dept', id: 'kirtasiye' }), deptChips('kirtasiye'));
+  });
+});

@@ -154,3 +154,19 @@ describe('karaktere özel terfi (ayrıcalık)', () => {
     expect(careerTitle('pinar', 99)).toBe(CAREER.pinar[CAREER.pinar.length - 1]);
   });
 });
+
+describe('pickPlan (Faz D K5: toplu terfi + Danışman tek sayaç, tavan 3)', () => {
+  it('tek terfi: tek seçim; Danışman: yeni + aynı set', async () => {
+    const { pickPlan } = await import('./progression');
+    expect(pickPlan(1, 1)).toEqual(['new']);
+    expect(pickPlan(1, 2)).toEqual(['new', 'same']);
+  });
+  it('Fazla Mesai paketi 3 terfi; tavan 3 (Danışman dahil)', async () => {
+    const { pickPlan, PICK_CAP } = await import('./progression');
+    expect(PICK_CAP).toBe(3);
+    expect(pickPlan(3, 1)).toEqual(['new', 'new', 'new']);
+    expect(pickPlan(5, 1)).toHaveLength(3);
+    expect(pickPlan(3, 2)).toEqual(['new', 'same', 'new']);
+    expect(pickPlan(0, 1)).toEqual(['new']);
+  });
+});

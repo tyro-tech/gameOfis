@@ -295,6 +295,22 @@ export function remainingAfter(opts: readonly CardOption[], o: CardOption, l: Lo
 }
 
 /**
+ * Faz D K5 toplu terfi / Danışman tek sayaç (Bedo character-kits §4.3): bir overlay'de en çok `PICK_CAP` seçim
+ * (Danışman'ın ikinci seçimi dahil; Fazla Mesai başlangıç ve saat sonu paketi de bu tavanla kesilir).
+ */
+export const PICK_CAP = 3;
+/**
+ * Seçim planı: her bekleyen terfi için ilk seçim yeni çekiş (`new`), Danışman'ın ek seçimleri aynı setten (`same`).
+ * Tavanı aşan terfiler kuyrukta kalır (sonraki overlay).
+ */
+export function pickPlan(levels: number, picks: number, cap = PICK_CAP): ('new' | 'same')[] {
+  const out: ('new' | 'same')[] = [];
+  for (let l = 0; l < Math.max(1, levels) && out.length < cap; l++)
+    for (let k = 0; k < Math.max(1, picks) && out.length < cap; k++) out.push(k ? 'same' : 'new');
+  return out;
+}
+
+/**
  * R16: terfide kilitli B şeridi gösterilecek temel silah (Tadil A kartı var, B kartı yok ve B kilitli); yoksa null.
  * Kart dizisinin dışında ayrı alan: seçilemez, sayı/kısayol/mühür almaz (docs/ux/faz3-goals-screens.md §2).
  */

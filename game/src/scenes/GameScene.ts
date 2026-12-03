@@ -44,7 +44,7 @@ import {
   shiftBosses,
   type DayFx,
 } from '../systems/agenda';
-import { applyChoice, remainingAfter, type CardOption, type Option } from '../systems/progression';
+import { applyChoice, pickPlan, remainingAfter, type CardOption, type Option } from '../systems/progression';
 import {
   faz2On,
   lunchXp,
@@ -221,6 +221,7 @@ import {
 import {
   otBossDmg,
   otCapBullets,
+  otAbsorb,
   otChosen,
   otContinue,
   otFinish,
@@ -498,6 +499,12 @@ export class GameScene extends Phaser.Scene {
   cfx: ContractFx = NO_CONTRACT;
   pickN = 1;
   pickI = 1;
+  /**
+   * Faz D K5: overlay'deki seçimlerin kaynağı (`systems/progression.ts pickPlan`): `new` yeni terfi (yeni çekiş),
+   * `same` Danışman'ın ikinci seçimi. `pickTag` başlık altı etiketi (DANIŞMAN / TOPLU TERFİ ×n).
+   */
+  pickPlanQ: ('new' | 'same')[] = ['new'];
+  pickTag = '';
   /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
   esnek = 0;
   kidemLv = 0;
@@ -2957,8 +2964,13 @@ export class GameScene extends Phaser.Scene {
   // ---------- level up ----------
   openLevelUp() {
     this.choosing = true;
-    this.pickN = this.cfx.picks; // R19 Danışman: aynı ekranda 2 seçim
+    // Faz D K5: Danışman (R19) ve toplu terfi (bekleyen terfiler, Fazla Mesai paketi) tek sayaç, tavan 3
+    otAbsorb(this);
+    this.pickPlanQ = pickPlan(this.pendingLv, this.cfx.picks);
+    this.pickN = this.pickPlanQ.length;
     this.pickI = 1;
+    const lv = this.pickPlanQ.filter((k) => k === 'new').length;
+    this.pickTag = lv > 1 ? `TOPLU TERFİ ×${lv}` : this.pickN > 1 ? 'DANIŞMAN' : '';
     this.joy = null;
     this.options = f2Roll(this, true);
     this.events.emit('levelup', this.options);
@@ -3187,15 +3199,32 @@ export class GameScene extends Phaser.Scene {
     if (o.kind !== 'evo' && (firstLvl || this.rng.next() < 0.3))
       this.speech.quip('lvl', 0.4, 1, firstLvl ? ['ilk'] : []);
     this.speech.bossReact('lvl');
-    // R19 Danışman: ikinci seçim aynı ekranda, kalan geçerli kartlarla ("2/2"); kart kalmadıysa terfi biter
-    if (this.pickI < this.pickN) {
-      const rest = remainingAfter(this.options, o, f2Loadout(this));
-      if (rest.length) {
-        this.pickI++;
-        this.options = rest;
-        this.events.emit('levelup', this.options);
-        return;
+    this.nextPick(o);
+  }
+  /**
+   * Overlay'deki sıradaki seçim (Faz D K5): Danışman (`same`) kalan geçerli kartlarla; toplu terfi (`new`) bir terfi
+   * harcanır ve kartlar yerinde yeniden çekilir. Plan bitti ya da kart kalmadıysa terfi ekranı kapanır. `o` null =
+   * Atla (Danışman'ın kalan seçimi de atlanır).
+   */
+  private nextPick(o: CardOption | null) {
+    while (this.pickI < this.pickN) {
+      const k = this.pickPlanQ[this.pickI];
+      if (k === 'same') {
+        const rest = o ? remainingAfter(this.options, o, f2Loadout(this)) : [];
+        if (rest.length) {
+          this.pickI++;
+          this.options = rest;
+          this.events.emit('levelup', this.options);
+          return;
+        }
+        this.pickI++; // kart kalmadı: Danışman seçimi düşer, sıradaki terfiye geç
+        continue;
       }
+      this.pendingLv--;
+      this.pickI++;
+      this.options = f2Roll(this, true);
+      this.events.emit('levelup', this.options);
+      return;
     }
     this.finishPick();
   }
@@ -3217,7 +3246,7 @@ export class GameScene extends Phaser.Scene {
   /** Faz 2 R11 Atla: kart almadan geç (run primi +%3, en çok 5; Özlük'te alınmışsa). */
   skipCard() {
     if (!f2Skip(this)) return false;
-    this.finishPick();
+    this.nextPick(null);
     return true;
   }
   /** Faz 2 R12 Öğle Arası seçimi ('skip' = yemekhaneye inme). */

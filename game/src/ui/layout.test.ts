@@ -206,24 +206,54 @@ describe('düzen: terfi kartları', () => {
         }
         expect(c.title.y).toBeGreaterThanOrEqual(0);
         for (let a = 0; a < n - 1; a++) expect(overlaps(c.cards[a], c.cards[a + 1])).toBe(false);
+        // eylem satırı kartların altında, ekranda, tuş satırıyla çakışmaz (Faz D §3.8)
+        const a = c.actions;
+        expect(a.y).toBeGreaterThanOrEqual(c.cards[0].y + c.cards[0].h);
+        expect(a.y + a.h).toBeLessThanOrEqual(l.H - l.safe.b);
+        expect(a.x).toBeGreaterThanOrEqual(0);
+        expect(a.x + a.w).toBeLessThanOrEqual(l.W);
+        if (c.keys) expect(a.y + a.h).toBeLessThanOrEqual(c.keys.y);
+        // hiçbir kart çok küçülmez (metin < 12 olmasın diye en az yükseklik)
+        expect(c.cards[0].h).toBeGreaterThanOrEqual(l.profile === 'DESKTOP' ? 236 : 96);
         if (l.profile === 'DESKTOP') expect(c.kind).toBe('row');
         else expect(c.kind).toBe('stack');
       });
     }
   }
-  it('PC 1920: 3 kart 232 geniş, 24 aralık, ortalı, y=152', () => {
+  it('PC 1920: 3 kart 264×308, 24 aralık, ortalı, y=120; 4 kart 210; eylem satırı y=440', () => {
     const c = L(1920, 1080, 1).cards(3);
     expect(c.cards.map((r) => [r.x, r.y, r.w, r.h])).toEqual([
-      [108, 152, 232, 300],
-      [364, 152, 232, 300],
-      [620, 152, 232, 300],
+      [60, 120, 264, 308],
+      [348, 120, 264, 308],
+      [636, 120, 264, 308],
     ]);
-    expect(c.keys).not.toBeNull();
+    expect(c.actions.y).toBe(440);
+    expect(c.actions.w).toBe(816);
+    expect(c.keys?.y).toBe(496);
+    expect(L(1920, 1080, 1).cards(4).cardW).toBe(210);
+    // boşluk şikâyeti: 3 kart ekran genişliğinin %80+'ı
+    expect((3 * 264 + 48) / 960).toBeGreaterThan(0.8);
   });
-  it('telefon: kartlar alt %60 içinde (başparmak bölgesi)', () => {
+  it('PC kompakt: 1366 (H<400) 236, tuş satırı yok; Deck 252 + tuş satırı', () => {
+    const a = L(1366, 768, 1).cards(3);
+    expect([a.cardW, a.cardH, a.keys]).toEqual([200, 236, null]);
+    const d = L(1280, 800, 1).cards(3);
+    expect([d.cardW, d.cardH]).toEqual([192, 252]);
+    expect(d.keys).not.toBeNull();
+  });
+  it('telefon 402×874: kartlar 116, 3 kart y=320–684, eylem 696–792', () => {
+    const c = L(402, 874, 3, 'touch', { t: 47, b: 34, l: 0, r: 0 }).cards(3);
+    expect(c.cardH).toBe(116);
+    expect(c.cards[0].y).toBe(320);
+    expect(c.cards[2].y + c.cards[2].h).toBe(684);
+    expect([c.actions.y, c.actions.y + c.actions.h]).toEqual([696, 792]);
+    expect(L(375, 667, 2, 'touch', { t: 20, b: 0, l: 0, r: 0 }).cards(3).cardH).toBe(96);
+  });
+  it('telefon: kart bloğu alta yaslı (başparmak bölgesi; eylem satırları altında)', () => {
     const l = L(390, 844, 3, 'touch', { t: 47, b: 34, l: 0, r: 0 }),
       c = l.cards(3);
-    expect(c.cards[0].y).toBeGreaterThan(l.H * 0.4);
+    expect(c.cards[0].y).toBeGreaterThan(l.H * 0.33);
+    expect(c.actions.y + c.actions.h).toBeGreaterThan(l.H * 0.85);
     expect(c.keys).toBeNull();
   });
 });

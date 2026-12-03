@@ -386,7 +386,20 @@ export function otContinue(g: GameScene, curse: string | null) {
   return true;
 }
 
-/** Terfi kartı seçildi: başlangıç paketinde sıradaki kart hemen. */
+/**
+ * Faz D K5: başlangıç paketi tek overlay'de (toplu terfi sayacı). Terfi açılırken kalan paket bekleyen terfiye
+ * eklenir; `otChosen` sonra bir şey yapmaz. Döner: eklenen terfi sayısı.
+ */
+export function otAbsorb(g: GameScene): number {
+  const o = g.ot;
+  if (!o || o.burst <= 1) return 0;
+  const n = o.burst - 1;
+  o.burst = 0;
+  g.pendingLv += n;
+  return n;
+}
+
+/** Terfi kartı seçildi: başlangıç paketinde sıradaki kart hemen (eski yol; `otAbsorb` sonrası boş). */
 export function otChosen(g: GameScene) {
   const o = g.ot;
   if (!o || o.burst <= 0) return;
