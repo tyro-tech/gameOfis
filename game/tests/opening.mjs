@@ -143,7 +143,9 @@ try {
   load.reset();
   await clean();
   ok(
-    await pg.evaluate(() => !!document.querySelector('#boot .fig svg')),
+    await pg.evaluate(
+      () => !!(document.querySelector('#boot img.fig') && document.querySelector('#boot .load i')),
+    ),
     '#boot görünür (boyalı kapak + çubuk)',
   );
   await bootTap(true);
