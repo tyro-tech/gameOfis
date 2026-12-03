@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { glowTexture } from '../ui/frames';
-import { FONT_PIX } from '../ui/theme';
+import { LABEL_FONT, labelFontReady, pixelLabelCanvas } from '../ui/pixel-label';
 
 /**
  * Ofis zemini ve dekoru — prototipteki drawFloor()/officeProps() ile aynı yerleşim (hash'e bağlı, deterministik).
@@ -74,6 +74,7 @@ export function officeProps(i: number, j: number): Prop[] {
 
 /** Kartal Yuvası tabelasının dünya konumu (spawn'un sol üstü). */
 export const SIGN = { x: -24, y: -46 };
+const SIGN_KEY = 'fx_sign_label';
 
 export class Office {
   private floor: Phaser.GameObjects.Graphics;
@@ -86,17 +87,20 @@ export class Office {
   constructor(private scene: Phaser.Scene) {
     this.floor = scene.add.graphics().setDepth(-1e6);
     scene.add.image(SIGN.x, SIGN.y, 'sp', 'psign_0').setDepth(-9e5);
-    // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (Pixelify 8 px = 1 dünya pikseli,
-    // çözünürlük 1, yakın komşu ölçek), 1 px düşen gölge, levhanın ÜSTÜNDE iki satır: eskiden Rubik 5 px tek satır
-    // levhanın altındaydı, kahramanın kafasına ve balonuna biniyordu (doğuş noktası 0,0)
-    ['ATAŞEHİR · 24. KAT', 'KARTAL YUVASI'].forEach((line, i) => {
-      const t = scene.add
-        .text(0, 0, line, { fontFamily: FONT_PIX, fontSize: '8px', color: '#e6b422', resolution: 1 })
-        .setShadow(1, 1, '#121019', 0, false, true)
-        .setAlpha(0.85)
-        .setDepth(-9e5);
-      // tam dünya pikselinde, levhanın ortasına hizalı
-      t.setPosition(Math.round(SIGN.x - t.width / 2), Math.round(SIGN.y - 22 - 2 - t.height - (1 - i) * 9));
+    // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (ui/pixel-label.ts: Tiny5 8 px = 1 dünya
+    // pikseli, ikili piksel, 1 px düşen gölge), levhanın hemen ÜSTÜNDE iki satır. Eskiden Rubik 5 px tek satır levhanın
+    // altındaydı, kahramanın kafasına ve balonuna biniyordu (doğuş noktası 0,0)
+    void labelFontReady().then(() => {
+      if (!scene.sys.isActive() && !scene.sys.isPaused()) return; // sahne bu arada kapandı
+      if (!scene.textures.exists(SIGN_KEY))
+        scene.textures.addCanvas(
+          SIGN_KEY,
+          pixelLabelCanvas(['ATAŞEHİR · 24. KAT', 'KARTAL YUVASI'], LABEL_FONT, 8, 0xe6b422, 0x121019),
+        );
+      const lab = scene.add.image(0, 0, SIGN_KEY).setOrigin(0, 0).setDepth(-9e5);
+      lab.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      // levhanın (40×22, alt orta çapa) üst kenarının hemen üstünde, ortasına hizalı, tam dünya pikselinde
+      lab.setPosition(Math.round(SIGN.x - lab.width / 2), SIGN.y - 22 - lab.height);
     });
   }
 
