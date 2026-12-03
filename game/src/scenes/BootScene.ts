@@ -7,6 +7,7 @@ import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
 import { bootDone, bootProgress, bootWaitTap } from '../platform/boot-progress';
 import { AUTO_ADVANCE, continueLabel } from '../systems/opening-flow';
+import { prepareParkFor } from '../ui/park-host';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -58,13 +59,18 @@ export class BootScene extends Phaser.Scene {
       const direct = test && !cover;
       const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
       void (direct ? Promise.resolve() : bootDone())
-        .then(() => (direct || AUTO_ADVANCE ? undefined : bootWaitTap(continueLabel(coarse))))
+        .then(() => {
+          // açılış parkı (art/openingV3.ts) çubuk dolunca, dokunuş beklemeden önce kurulur: kurulum iPhone'da
+          // birkaç yüz ms; dokunuştan sonra kapakta takılma olmasın (ui/park-host.ts)
+          if (!direct) prepareParkFor(this.scale.width, this.scale.height);
+          return direct || AUTO_ADVANCE ? undefined : bootWaitTap(continueLabel(coarse));
+        })
         .then(() => {
           // açılış ekranı yumuşakça söner (index.html #boot.out), sonra kaldırılır
           const boot = document.getElementById('boot');
           boot?.classList.add('out');
           setTimeout(() => boot?.remove(), 250);
-          // açılış: kapak (vitrin, kartı okut, maske düşer) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
+          // açılış: kapak (park, kartı okut, fırtına) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
           this.scene.start(test && !cover ? 'Title' : 'Cover');
         });
     };

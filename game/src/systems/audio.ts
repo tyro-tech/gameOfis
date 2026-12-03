@@ -302,6 +302,17 @@ class AudioEngine {
     return this.ac.state === 'running';
   }
 
+  /**
+   * Açılış parkının prosedürel sesi için bağlam ve kanallar (systems/opening-audio.ts): rüzgâr/yağmur/gök gürültüsü
+   * efekt kanalından, umut müziği müzik kanalından (Ayarlar düzeyleri geçerli). Test/sessiz kipte, ses kapalıyken ya
+   * da bağlam henüz çalışmıyorken (ilk dokunuştan önce) null: hiç düğüm kurulmaz.
+   */
+  ambient(): { ac: AudioContext; mus: AudioNode; sfx: AudioNode } | null {
+    if (this.silent || !this.ready() || !this.ac) return null;
+    const out = this.master ?? this.ac.destination;
+    return { ac: this.ac, mus: this.musBus ?? out, sfx: this.sfxBus ?? out };
+  }
+
   private tone(f: number, t0: number, d: number, type: OscillatorType, v: number, f2?: number) {
     const ac = this.ac!,
       o = ac.createOscillator(),

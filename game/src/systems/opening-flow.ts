@@ -1,5 +1,6 @@
 import { OPENING, PERSONA, type PersonaId } from '../data';
 import { OP_MIN_H, OP_MIN_W, openingLayout, type OpeningLayout } from '../art/opening';
+import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/openingV3';
 
 /**
  * Açılış akışının saf kuralları (scenes/CoverScene.ts kullanır, Vitest'li). Cenk 2026-12-02: açılış = iş hayatının
@@ -177,3 +178,86 @@ export function coverFit(W: number, H: number, dpr: number, bottom: number): { k
 }
 /** Paspasın altı (kart bölgesinin üstü), sanat pikseli. */
 export const cardZoneTop = (L: OpeningLayout) => L.mat.y + L.mat.h + 2;
+
+// ---------------------------------------------------------------- açılış v3: park (kart FO2, Cenk 2026-12-03)
+// "loadingi geçsin sonra parktaki pixel görünüme geç ... güzel hareketli bir sahne olsun hafif rüzgar esintisi ...
+// ben kartı okuttuğumda sahne otomatik ilerlesin ve karakter seçim ekranına gitsin ... karanlık geçişi net görelim
+// gökyüzünde yıldırım şimşekler çaksın". Sahne çizimi art/openingV3.ts (Hale), akış scenes/CoverScene.ts.
+
+/** Park sahnesi ölçüsü ve kare hızı. */
+export const PARK = {
+  /** dikey ekranda hedef sanat genişliği, yatayda hedef sanat yüksekliği (sanat pikseli; Hale'nin önizleme ölçüsü) */
+  tallW: 200,
+  wideH: 267,
+  /** bir karede çizilen en çok sanat pikseli (iPhone'da kare ≤ ~20 ms) */
+  maxPx: 150_000,
+  /** bekleme (rüzgâr) ve okutma sonrası çizim aralığı, ms */
+  idleMs: 83,
+  scanMs: 50,
+  /** kısa (tekrar) açılış: çizelge ilk şimşeğe kadar 2 kat hızlı, ilk şimşekten sonra bu kadar ms ile biter */
+  shortTail: 700,
+} as const;
+
+/**
+ * Park ölçeği: sanat pikseli başına tam sayı cihaz pikseli `k` ve ekranı tamamen kaplayan sanat boyutu (`w×h`, taşan
+ * yarım piksel ortalanıp kırpılır; `ox/oy` cihaz pikseli, ≤ 0). Dikeyde genişlik ≈ 200, yatayda yükseklik ≈ 267
+ * sanat pikseli: telefon 402×874 (DPR 2) → k 4, 201×437; iPhone 393×852 (DPR 3) → k 6; PC 1280×800 → k 3, 427×267.
+ * Sahne en az `minW×minH` (art/openingV3.ts V3_MIN_*) ve en çok `PARK.maxPx` sanat pikseli.
+ */
+export function parkFit(devW: number, devH: number, minW = V3_MIN_W, minH = V3_MIN_H) {
+  const dw = Math.max(1, Math.round(devW) || 1),
+    dh = Math.max(1, Math.round(devH) || 1);
+  const tall = dh > dw * 1.25;
+  let k = Math.max(1, Math.round(tall ? dw / PARK.tallW : dh / PARK.wideH));
+  const size = (kk: number) => ({ w: Math.ceil(dw / kk), h: Math.ceil(dh / kk) });
+  while (k > 1 && (size(k).w < minW || size(k).h < minH)) k--;
+  while (size(k).w * size(k).h > PARK.maxPx) k++;
+  const { w, h } = size(k);
+  const W = Math.max(minW, w),
+    H = Math.max(minH, h);
+  return { k, w: W, h: H, ox: Math.floor((dw - W * k) / 2), oy: Math.floor((dh - H * k) / 2) };
+}
+
+/** Kısa açılışın bittiği an (gerçek ms) ve tam açılışınki. */
+export const parkEndMs = (short: boolean) => (short ? V3_T.bolt1 / 2 + PARK.shortTail : (V3_T.end as number));
+/**
+ * Okutmadan beri geçen gerçek süre → sahne çizelgesi (openingTimeline) ms. Tam açılışta aynı; kısa açılışta ilk
+ * şimşeğe kadar 2 kat hızlı, sonra gerçek hız (ikinci şimşeğe gelmeden biter: ≤ 3 flaş/sn kuralı hızlanmaz).
+ */
+export function parkClock(realMs: number, short: boolean): number {
+  const r = Number.isFinite(realMs) ? Math.max(0, realMs) : 0;
+  if (!short) return r;
+  const knee = V3_T.bolt1 / 2;
+  return r < knee ? r * 2 : V3_T.bolt1 + (r - knee);
+}
+
+export type ParkCue = 'reach' | 'ok' | 'dark' | 'rain' | 'bolt1' | 'bolt2' | 'end';
+/** yağmurun başladığı an (openingTimeline: rain > 0) */
+export const PARK_RAIN_MS = V3_T.bolt1 - 300;
+const CUES: [ParkCue, number][] = [
+  ['reach', V3_T.reach],
+  ['ok', V3_T.ok],
+  ['dark', V3_T.dark],
+  ['rain', PARK_RAIN_MS],
+  ['bolt1', V3_T.bolt1],
+  ['bolt2', V3_T.bolt2],
+  ['end', V3_T.end],
+];
+/**
+ * Çizelgede `prev`'den (hariç) `ms`'ye (dahil) geçilen olay anları, sırayla (ses + titreşim). Yavaş karede birden
+ * fazlası aynı anda gelebilir; her biri bir kez (prev < at ≤ ms).
+ */
+export function parkCues(prev: number, ms: number): ParkCue[] {
+  if (!(ms > prev)) return [];
+  return CUES.filter(([, at]) => prev < at && at <= ms).map(([c]) => c);
+}
+/** Şimşek parlaması: sakin modda (sarsıntı kapalı / reduced-motion) yok; şimşek çizgisi ve karanlık kalır. */
+export const parkFlash = (flash: number | undefined, calm: boolean) =>
+  calm ? 0 : Math.max(0, Math.min(1, flash ?? 0));
+/**
+ * Parkta dokunuş/Enter: yalnız beklerken ve kalkandan sonra (400 ms; #boot'u geçiren dokunuş sızmasın) okutur.
+ * Okutmadan sonra her girdi yok sayılır (çift tetik yok); sahne kendisi karakter seçimine geçer.
+ */
+export function parkTap(ms: number, st: string): 'scan' | 'ignore' {
+  return st === 'wait' && ms >= OPEN.shieldMs ? 'scan' : 'ignore';
+}

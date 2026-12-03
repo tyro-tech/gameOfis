@@ -2,123 +2,85 @@ import Phaser from 'phaser';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
-import { OPENING, type PersonaId } from '../data';
-import {
-  BOLT_H,
-  BOLT_W,
-  OP_FLASH,
-  OP_LAYERS,
-  OP_FIG_H,
-  OP_FIG_W,
-  OP_RD,
-  drawOpening,
-  openingPalette,
-  type OpLayer,
-  type OpeningMaps,
-} from '../art/opening';
-import {
-  LOGO_H,
-  LOGO_W,
-  boltTexture,
-  openingLogo,
-  openingPinar,
-  paintMap,
-  readerArrow,
-  readerSprite,
-  steamFrames,
-} from '../ui/openingArt';
-import { heroBust } from '../ui/heroArt';
+import { OPENING } from '../data';
+import { openingTimeline, type V3State } from '../art/openingV3';
+import { LOGO_H, LOGO_W, openingLogo } from '../ui/openingArt';
 import { Audio } from '../systems/audio';
+import { OpeningAudio } from '../systems/opening-audio';
 import { Save } from '../systems/save';
 import { Funnel, type ScanMode } from '../systems/funnel';
 import {
-  AUTO_ADVANCE,
-  FlashGate,
-  OPEN,
-  badgeLines,
+  PARK,
   brochureAt,
-  cardZoneTop,
-  continueLabel,
-  coverFit,
-  dragProgress,
   idleAction,
   maskLine,
-  maskPlan,
-  tapAction,
-  type MaskPlan,
+  parkClock,
+  parkCues,
+  parkEndMs,
+  parkFit,
+  parkFlash,
+  parkTap,
+  type ParkCue,
 } from '../systems/opening-flow';
 import { COL, FONT_BODY, FONT_PIX } from '../ui/theme';
 import { onConfirm } from '../ui/keys';
 import { Access } from '../ui/access';
-import { addRain } from '../ui/rain';
-import { isUnlocked } from '../systems/unlocks';
+import { dropPark, parkScene } from '../ui/park-host';
 
 const OUTLINE = '#15171c';
-const SLATE = 0x22262e;
-const TICK = 30;
-/** yaka kartı (CSS px); vuruş alanı her yönde +10 (≥ 96×64) */
-export const CARD_W = 168,
-  CARD_H = 88;
-type State = 'intro' | 'wait' | 'scan' | 'mask' | 'leave';
+const DARK = { r: 0x22, g: 0x26, b: 0x2e };
+type State = 'intro' | 'wait' | 'scan' | 'leave';
 
 /**
- * Kapak / açılış (Cenk 2026-12-02; sanat Hale: art/opening.ts + ui/openingArt.ts; akış kuralları systems/opening-flow.ts).
- * Vitrin: güneşli plazalar arasında park, Pınar bankta; fazla parlak broşür (gök, kule, latte buharı), üstte broşür
- * satırları, altta duyuru bandı. Yaka kartı alt-ortada (başparmak bölgesi); kartı bankın sağındaki plaza girişi turnikesine sürükle (≥ %70 yaklaşınca okunur, erken bırakınca
- * yaylanıp döner; 4 sn hareketsizlikte ipucu). PC: fare sürükleme, Enter/Space.
- * Okutma anı aynı karede: turnike LED'i yeşil, kol iner, Haptic.heavy, şimşek; sonra aynı parkta 3 adımda gri palet, yağmur, maske
- * satırı + "Devam için dokun" → dokunuş/Enter → Title (yağmursuz).
- * İlk açılış tam (3. sn'den sonra karta değil boşluğa dokunmak atlar), sonrakiler kısa (dokunuş kartı hemen okutur).
- * Cenk 2026-12-02: kendiliğinden geçiş yok (`AUTO_ADVANCE`, data/opening.json `autoAdvance: false`): kart kendisi
- * okunmaz (kısa açılışta da), maske satırından sonra dokunuş beklenir. `true` yapınca eski akış (8 sn'de okut, satırdan
- * sonra kendiliğinden geç) geri gelir.
- * "Gördüm" bayrağı `Save.data.seenOpening`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ölçüm `systems/funnel.ts`.
- * Ses dosyaları burada yüklenmez (Title'da): açılış decode beklemez.
+ * Kapak / açılış v3 (kart FO2, Cenk 2026-12-03; sahne Hale: art/openingV3.ts; akış kuralları systems/opening-flow.ts).
+ * #boot (boyalı kapak, "Devam için dokun") → güneşli plaza parkı: Pınar bankta, hafif rüzgâr (ağaç, çim, saç, tente,
+ * bulut, yaprak), arkada umut veren müzik (systems/opening-audio.ts, prosedürel). Tek dokunuş / tıklama / Enter:
+ * yaka kartı turnikeye uçar, LED tarar, yeşil onay, kol açılır; gök kararır, müzik kesilir, rüzgâr sertleşir, iki
+ * şimşek, yağmur; `V3_T.end` (4,6 sn) sonra kendiliğinden karakter seçimine (Title, yağmursuz). Okutmadan sonra girdi
+ * yok sayılır (çift tetik yok). Tekrar açılış kısa (`Save.data.seenOpening`): dokunuş yine okutur, çizelge ilk şimşeğe
+ * kadar 2 kat hızlı, ikinci şimşek yok (~2 sn). Sakin mod (sarsıntı kapalı / reduced-motion): şimşek parlaması yok.
+ * Sahne `OpeningV3.render(state)` RGBA → CanvasTexture (putImageData), tam sayı ölçek (`parkFit`), ~12 fps
+ * (okutmadan sonra ~20 fps); ekranı tamamen kaplar. Üstünde Phaser katmanı: pixel logo (kuleler arası gök penceresi),
+ * broşür satırı (vitrin yalanı), altta "KARTINI OKUT" + ipucu, fırtınada maske satırı, sağ üstte ses düğmesi.
+ * Ölçüm `systems/funnel.ts`; Ayarlar → "Açılışı yeniden izle" (`replay`). Ses dosyası yüklenmez (Title'da).
  */
 export class CoverScene extends Phaser.Scene {
   private st: State = 'intro';
   private t0 = 0;
+  private scanAt = 0;
+  private tl = -1;
   private short = false;
   private calm = false;
   private replay = false;
-  private k = 1;
-  private ox = 0;
-  private card!: Phaser.GameObjects.Container;
-  private home = { x: 0, y: 0 };
-  private reader = { x: 0, y: 0 };
-  private readerImg?: Phaser.GameObjects.Image;
-  /** ipucu gösterildi (4 sn hareketsizlik ya da erken bırakma) */
   private hinted = false;
-  /** maske satırından sonra "Devam için dokun" göründü: dokunuş/Enter Personel Dosyası'na geçirir */
-  private ready = false;
+  private ignored = 0;
+  private led: V3State['led'] = 'idle';
+  private amb?: OpeningAudio;
+  private fit = { k: 1, w: 0, h: 0, ox: 0, oy: 0 };
   constructor() {
     super('Cover');
   }
 
-  /** önizleme kareleri (tools/opening-shots.mjs): o anda sahne durur ('card' | 'flash' | 'line') */
+  /** önizleme kareleri (tools/opening-shots.mjs): sahne o anda durur ('idle' ya da bir ParkCue: 'ok', 'bolt1'…) */
   private get hold() {
     return (window as unknown as { __coverHold?: string }).__coverHold;
   }
-  /** sanat pikseli → CSS */
-  private X(x: number) {
-    return this.ox + (x * this.k) / uiK();
-  }
-  private Y(y: number) {
-    return (y * this.k) / uiK();
-  }
 
-  /** test kancası (game/tests/opening.mjs, tools/opening-shots.mjs): kart, okuyucu, durum (CSS px) */
+  /** test kancası (game/tests/opening.mjs, tools/opening-shots.mjs) */
   probe() {
     return {
       st: this.st,
       short: this.short,
       ms: this.game.loop.time - this.t0,
+      /** okutmadan beri sahne çizelgesi (ms; okutmadan önce -1) */
+      tl: this.tl,
       hinted: this.hinted,
-      ready: this.ready,
-      card: { x: this.card?.x, y: this.card?.y },
-      home: { ...this.home },
-      reader: { ...this.reader },
-      led: this.readerImg?.texture.key,
+      /** okutmadan sonra yok sayılan girdi sayısı */
+      ignored: this.ignored,
+      led: this.led,
+      /** açılış sesi düğümleri kurulu mu (?test'te hep false) */
+      audio: !!this.amb?.on,
+      fit: { ...this.fit },
     };
   }
 
@@ -126,10 +88,13 @@ export class CoverScene extends Phaser.Scene {
     uiCamera(this);
     const { width: W, height: H } = view(this),
       sa = insets(),
-      cx = W / 2;
+      cx = W / 2,
+      ui = uiK();
     this.st = 'intro';
     this.hinted = false;
-    this.ready = false;
+    this.ignored = 0;
+    this.tl = -1;
+    this.led = 'idle';
     this.replay = !!data?.replay;
     this.short = !!Save.data.seenOpening && !this.replay;
     this.calm =
@@ -139,115 +104,56 @@ export class CoverScene extends Phaser.Scene {
       Funnel.mark('cover');
       Funnel.short(this.short);
     }
-    this.cameras.main.setBackgroundColor(SLATE);
+    this.cameras.main.setBackgroundColor(OUTLINE);
     const handlers: [string, (...a: never[]) => void][] = [];
     const on = (ev: string, fn: (...a: never[]) => void) => {
       this.events.on(ev, fn);
       handlers.push([ev, fn]);
     };
+    const sound = (this.amb = new OpeningAudio());
 
-    // --- ölçek: tam sayı cihaz pikseli; sahne duyuru bandının üstünde biter, paspasın altında kart bölgesi ---
-    const tickY = H - sa.bottom - TICK;
-    const { k, L } = coverFit(W, H, uiK(), TICK + sa.bottom);
-    this.k = k;
-    this.ox = Math.round(((W - (L.w * k) / uiK()) / 2) * uiK()) / uiK();
-    const s = k / uiK();
-    const maps: OpeningMaps = drawOpening(L);
-    const canvasTex = (key: string, w: number, h: number) => {
-      if (this.textures.exists(key)) this.textures.remove(key);
-      return this.textures.createCanvas(key, w, h)!;
+    // --- park: tam sayı ölçek, ekranı kaplar (taşan yarım piksel ortalanıp kırpılır) ---
+    const fit = (this.fit = parkFit(this.scale.width, this.scale.height));
+    const park = parkScene(fit.w, fit.h),
+      L = park.L;
+    const s = fit.k / ui;
+    const X = (x: number) => (fit.ox + x * fit.k) / ui,
+      Y = (y: number) => (fit.oy + y * fit.k) / ui;
+    if (this.textures.exists('v3_park')) this.textures.remove('v3_park');
+    const tex = this.textures.createCanvas('v3_park', L.W, L.H)!;
+    const ctx = tex.getContext();
+    this.add.image(X(0), Y(0), 'v3_park').setOrigin(0).setScale(s).setDepth(0);
+    let drawn = '';
+    const draw = (st: V3State) => {
+      const px = park.render(st) as Uint8ClampedArray<ArrayBuffer>;
+      ctx.putImageData(new ImageData(px, L.W, L.H), 0, 0);
+      tex.refresh();
     };
-    const tex = Object.fromEntries(OP_LAYERS.map((ly) => [ly, canvasTex(`op_${ly}`, L.w, L.h)])) as Record<
-      OpLayer,
-      Phaser.Textures.CanvasTexture
-    >;
-    const bustTex = canvasTex('op_bust', OP_FIG_W, OP_FIG_H),
-      logoTex = canvasTex('op_logo', LOGO_W, LOGO_H);
-    const paint = (t: number) => {
-      const pal = openingPalette(t);
-      for (const ly of OP_LAYERS) {
-        paintMap(maps[ly], L.w, L.h, pal, tex[ly].getSourceImage() as HTMLCanvasElement);
-        tex[ly].refresh();
-      }
-      // TileSprite dokuyu kendi kopyasına alır: yeniden boyanınca kopyayı tazele (yoksa bulutlar vitrinde kalır)
-      clouds.setFrame(clouds.frame.name);
-      const bg = bustTex.getContext();
-      bg.clearRect(0, 0, OP_FIG_W, OP_FIG_H);
-      bg.drawImage(openingPinar(t), 0, 0);
-      bustTex.refresh();
-      const lg = logoTex.getContext();
-      lg.clearRect(0, 0, LOGO_W, LOGO_H);
-      lg.drawImage(openingLogo(t), 0, 0);
+
+    // --- pixel logo: kuleler arasındaki gök penceresinde (fırtınada griye döner) ---
+    if (this.textures.exists('v3_logo')) this.textures.remove('v3_logo');
+    const logoTex = this.textures.createCanvas('v3_logo', LOGO_W, LOGO_H)!;
+    let logoT = -1;
+    const paintLogo = (t: number) => {
+      const q = Math.round(t * 3) / 3; // 4 adım
+      if (q === logoT) return;
+      logoT = q;
+      const g = logoTex.getContext();
+      g.clearRect(0, 0, LOGO_W, LOGO_H);
+      g.drawImage(openingLogo(q), 0, 0);
       logoTex.refresh();
     };
-    // katmanlar (arkadan öne): gök, bulutlar (kayar), uzak, kule, şimşek, park (bank, turnike), oturan Pınar + buhar, ön
-    const D = { sky: 0, clouds: 1, far: 2, tower: 3, bolt: 3.5, street: 4, bust: 5, steam: 5.1, front: 6 };
-    const img = (key: string, x: number, y: number, d: number) =>
-      this.add.image(this.X(x), this.Y(y), key).setOrigin(0).setScale(s).setDepth(d);
-    img('op_sky', 0, 0, D.sky);
-    const clouds = this.add
-      .tileSprite(this.ox, 0, L.w, L.h, 'op_clouds')
-      .setOrigin(0)
-      .setScale(s)
-      .setDepth(D.clouds);
-    paint(0);
-    for (const ly of ['far', 'tower', 'street', 'front'] as const) img(`op_${ly}`, 0, 0, D[ly]);
-    img('op_bust', L.bust.x, L.bust.y, D.bust);
-    img('op_logo', L.logo.x, L.logo.y, D.front + 0.1);
-    // vitrin yalanı: ice latte tütüyor (maske düşünce kaybolur)
-    steamFrames().forEach((c, i) => {
-      if (!this.textures.exists(`op_steam${i}`)) this.textures.addCanvas(`op_steam${i}`, c);
-    });
-    const steam = img('op_steam0', L.bust.x + L.steam.x, L.bust.y + L.steam.y, D.steam);
-    // kule ikaz lambası (yanıp söner)
-    const beacon = this.add
-      .rectangle(this.X(L.beacon.x), this.Y(L.beacon.y), s, s, 0xff3b5c)
-      .setOrigin(0)
-      .setDepth(D.tower + 0.1);
-    // sahnenin altı (duyuru bandının arkası)
-    this.add
-      .rectangle(0, this.Y(L.h) - 1, W, H, 0x15171c)
-      .setOrigin(0)
-      .setDepth(D.front - 0.5);
+    paintLogo(0);
+    const logoX = L.title.x + Math.round((L.title.w - LOGO_W) / 2),
+      logoY = L.title.y + Math.round((L.title.h - LOGO_H) / 2);
+    this.add.image(X(logoX), Y(logoY), 'v3_logo').setOrigin(0).setScale(s).setDepth(2);
 
-    // --- okuyucu: bankın sağında, parkın plaza girişi tarafında okuyuculu turnike (arkada Kartal Yuvası'nın kapısı).
-    // LED bekler kırmızı, kart yaklaşınca sarı, okununca yeşil ve kol iner. Üstünde zıplayan yazısız ok. Hedef okuyucu
-    // kafasının ortası ---
-    const { x: rx, y: ry } = L.reader;
-    for (const led of ['red', 'amber', 'green'] as const) {
-      const key = `op_reader_${led}`;
-      if (!this.textures.exists(key)) this.textures.addCanvas(key, readerSprite(led));
-    }
-    if (!this.textures.exists('op_reader_arrow')) this.textures.addCanvas('op_reader_arrow', readerArrow());
-    const reader = (this.readerImg = img('op_reader_red', rx, ry, D.front + 0.2));
-    this.reader = { x: this.X(rx + OP_RD.w / 2), y: this.Y(ry + OP_RD.head / 2) };
-    const arrow = img('op_reader_arrow', rx + (OP_RD.w - 9) / 2, ry - 11, D.front + 0.25);
-    const arrowBob = this.tweens.add({
-      targets: arrow,
-      y: `+=${2 * s}`,
-      duration: 380,
-      yoyo: true,
-      repeat: -1,
-    });
-    // okununca kartın durduğu yer: okuyucu kafasının soluna yaslanır, LED ve kol açıkta kalır
-    const dock = { x: this.reader.x - (OP_RD.w * s) / 2 - CARD_W * 0.24, y: this.reader.y + CARD_H * 0.08 };
-    const readerGlow = this.add
-      .ellipse(this.reader.x, this.reader.y, OP_RD.w * s * 2.2, OP_RD.head * s * 2.8, 0xff5d73, 0.2)
-      .setDepth(D.front + 0.15);
-    const glowPulse = this.tweens.add({
-      targets: readerGlow,
-      alpha: 0.04,
-      duration: 520,
-      yoyo: true,
-      repeat: -1,
-    });
-
-    // --- broşür satırı (göğün ortası, logonun üstü): parlak reklam yazısı, sırayla ---
-    const lineY = this.Y(L.logo.y) - 6;
+    // --- broşür satırı (vitrin yalanı, logonun altında); fırtınada aynı yerde maske satırı ---
+    const lineY = Math.max(Y(logoY + LOGO_H) + 8, sa.top + 8);
     const brochure = this.add
       .text(cx, lineY, brochureAt(0), {
         fontFamily: FONT_BODY,
-        fontSize: W >= 380 ? '18px' : '16px',
+        fontSize: W >= 380 ? '17px' : '15px',
         fontStyle: 'italic 800',
         color: '#ffffff',
         stroke: '#0b3d91',
@@ -255,46 +161,64 @@ export class CoverScene extends Phaser.Scene {
         align: 'center',
         wordWrap: { width: W - 32 },
       })
-      .setOrigin(0.5, 1)
+      .setOrigin(0.5, 0)
       .setDepth(8);
+    const mask = this.add
+      .text(cx, lineY, '', {
+        fontFamily: FONT_BODY,
+        fontSize: W >= 380 ? '16px' : '14px',
+        fontStyle: '800',
+        color: '#e8edf3',
+        stroke: OUTLINE,
+        strokeThickness: 5,
+        align: 'center',
+        wordWrap: { width: W - 32 },
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(8)
+      .setVisible(false);
 
-    // --- alt blok: komut + yaka kartı (paspasın altı, başparmak bölgesi) ---
-    const promptY = this.Y(cardZoneTop(L)) + 4;
+    // --- alt blok: komut + ipucu (güvenli alanın üstünde). Okutunca söner: kart buradan okuyucuya uçar ---
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const baseY = H - sa.bottom - 14;
+    // dokunmatikte onaylı ipucu satırı; fare/klavyede tuş etiketi (tuş adı)
+    const sub = coarse
+      ? this.add.text(cx, baseY, OPENING.tapHint, {
+          fontFamily: FONT_BODY,
+          fontSize: '14px',
+          fontStyle: '700',
+          color: '#ffffff',
+          stroke: OUTLINE,
+          strokeThickness: 4,
+        })
+      : this.add.text(cx, baseY, 'ENTER', {
+          fontFamily: FONT_PIX,
+          fontSize: '14px',
+          fontStyle: '700',
+          color: OUTLINE,
+          backgroundColor: '#f7f4ea',
+          padding: { x: 8, y: 3 },
+        });
+    sub.setOrigin(0.5, 1).setDepth(8);
     const prompt = this.add
-      .text(cx, promptY, OPENING.prompt, {
+      .text(cx, sub.y - sub.height - 6, OPENING.prompt, {
         fontFamily: FONT_PIX,
-        fontSize: '22px',
+        fontSize: '24px',
         fontStyle: '700',
         color: COL.postit,
         stroke: OUTLINE,
         strokeThickness: 5,
       })
-      .setOrigin(0.5, 0)
+      .setOrigin(0.5, 1)
       .setLetterSpacing(2)
       .setDepth(8);
-    const sub = this.add
-      .text(cx, promptY + prompt.height - 2, OPENING.promptSub, {
-        fontFamily: FONT_BODY,
-        fontSize: '13px',
-        fontStyle: '700',
-        color: '#ffffff',
-        stroke: OUTLINE,
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(8);
-    const cardY = Math.round(Math.min(sub.y + sub.height + 10 + CARD_H / 2, tickY - 8 - CARD_H / 2));
-    this.home = { x: cx, y: cardY };
-    this.card = this.makeCard(cx, cardY);
+    const bottomUi = [prompt, sub];
 
-    // --- duyuru bandı (LED pano): solda kırmızı etiket, metin sağdan sola akar ---
-    on('update', this.ticker(W, tickY, sa.bottom));
-
-    // --- ses (sağ üst) ---
+    // --- ses düğmesi (sağ üst) ---
     let sndTap = false;
     const snd = this.add
       .image(W - 22, sa.top + 16, 'ic_ses')
-      .setScale(Math.max(1, Math.round(1.5 * uiK())) / uiK())
+      .setScale(Math.max(1, Math.round(1.5 * ui)) / ui)
       .setDepth(20)
       .setAlpha(Audio.muted ? 0.35 : 0.9)
       .setInteractive({
@@ -310,462 +234,160 @@ export class CoverScene extends Phaser.Scene {
       Haptic.select();
     });
 
-    // --- şimşek + flaş + yağmur (gri hâl) ---
-    for (const f of [0, 1, 2] as const) {
-      const key = `op_bolt${f}`;
-      if (!this.textures.exists(key)) this.textures.addCanvas(key, boltTexture(f));
-    }
-    // şimşek ana kulenin önünde (yan yüzde), tepeden kule ortasına
-    const bolt = img(
-      'op_bolt0',
-      Math.min(L.w - BOLT_W, L.tower.fx - 12),
-      Math.max(0, L.tower.ty - BOLT_H + 80),
-      D.bolt,
-    ).setVisible(false);
-    const flash = this.add
-      .rectangle(0, 0, W, H, Phaser.Display.Color.HexStringToColor(OP_FLASH).color, 1)
-      .setOrigin(0)
-      .setDepth(30)
-      .setVisible(false);
-    const rain = addRain(this, W, this.Y(L.h), k, D.front + 0.5);
-    rain.setVisible(false);
-    const gate = new FlashGate();
-    const mask = this.add
-      .text(cx, lineY, '', {
-        fontFamily: FONT_BODY,
-        fontSize: W >= 380 ? '16px' : '14px',
-        fontStyle: '800',
-        color: '#e8edf3',
-        stroke: OUTLINE,
-        strokeThickness: 5,
-        align: 'center',
-        wordWrap: { width: W - 32 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(8)
-      .setAlpha(0);
-    // geçiş dokunuş beklerken nötr etiket (data/opening.json `continue`), alt satırın (sub) yerinde
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    const cont = this.add
-      .text(cx, sub.y, continueLabel(coarse), {
-        fontFamily: FONT_BODY,
-        fontSize: '13px',
-        fontStyle: '700',
-        color: '#ffffff',
-        stroke: OUTLINE,
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(8)
-      .setVisible(false);
-
-    // --- girdi durumu ---
-    let drag: { id: number; dx: number; dy: number } | null = null;
-    let down: { x: number; y: number; onCard: boolean } | null = null;
-    let lastAct = 0;
-    // Akış saati gerçek zaman (oyun döngüsünün saati): Phaser'ın zamanlayıcı/tween'i yumuşatılmış delta ile ilerler,
-    // sekme odakta değilken ya da kare yavaşken gerçek süreden geri kalır. Mantık adımları burada; tween yalnız görüntü.
+    // --- akış saati gerçek zaman (oyun döngüsünün saati; Phaser zamanlayıcısı odak dışında geri kalıyordu) ---
     const clock = () => this.game.loop.time;
     const elapsed = () => clock() - this.t0;
-    const due: { at: number; fn: () => void }[] = [];
-    const at = (ms: number, fn: () => void) => due.push({ at: clock() + ms, fn });
+    let lastAct = 0;
+    const inMs = this.short ? 150 : 350;
 
     const hint = () => {
       this.hinted = true;
-      // kısa açılışta sürükleme yok, her dokunuş okutur
-      sub.setText(Access.tapScan || this.short ? OPENING.tapHint : OPENING.dragHint).setColor(COL.postit);
-      if (this.tweens.isTweening(this.card)) return;
-      // kart okuyucuya doğru bir iki kez yoklar
+      if (this.calm) return;
       this.tweens.add({
-        targets: this.card,
-        x: this.home.x + (this.reader.x - this.home.x) * 0.22,
-        y: this.home.y + (this.reader.y - this.home.y) * 0.22,
-        duration: 320,
+        targets: prompt,
+        scale: 1.08,
+        duration: 260,
         yoyo: true,
-        repeat: 1,
+        repeat: 2,
         ease: 'Sine.InOut',
       });
     };
 
-    // --- okutma: aynı karede LED yeşil + kol iner, Haptic.heavy, şimşek; sonra maske düşer ---
+    // --- okutma: tek dokunuş / tıklama / Enter. Sonrası çizelge (openingTimeline) kendi akar, girdi yok sayılır ---
     const scan = (mode: ScanMode) => {
-      if (this.st !== 'wait' && this.st !== 'intro') return;
+      if (this.st !== 'wait') return;
       this.st = 'scan';
-      drag = null;
+      this.scanAt = clock();
+      this.tl = 0;
       if (!this.replay) Funnel.scanned(mode);
-      glowPulse.stop();
-      this.tweens.killTweensOf(this.card);
-      const plan = maskPlan(this.short || mode === 'skip', this.calm);
-      if (mode === 'drag') return hit(plan);
-      // kendiliğinden / tuş / dokunuş / atla: kart okuyucuya uçar
-      this.tweens.add({
-        targets: this.card,
-        x: dock.x,
-        y: dock.y,
-        scale: 0.6,
-        alpha: 1,
-        duration: this.short ? 160 : 200,
-        ease: 'Cubic.In',
-      });
-      at(this.short ? 160 : 200, () => hit(plan));
-    };
-    const hit = (plan: MaskPlan) => {
-      this.st = 'mask';
-      reader.setTexture('op_reader_green');
-      readerGlow.setFillStyle(0x5be0a3, 0.4).setAlpha(1);
-      arrowBob.stop();
-      arrow.setVisible(false);
-      Haptic.heavy();
-      Audio.sfx('pick');
-      prompt.setText('ONAYLANDI').setColor(COL.mint).setAlpha(1);
-      sub.setVisible(false);
       Save.data.seenOpening = true;
       Save.write();
-      this.tweens.add({ targets: this.card, alpha: 0, y: this.card.y + 18, duration: 260, delay: 140 });
-      // şimşek: öncü → tam (+ tek kare flaş) → iz. Sakin modda (sarsıntı kapalı / reduced-motion) yumuşak solma.
-      if (!this.calm) {
-        bolt.setTexture('op_bolt0').setVisible(true);
-        at(plan.bolt[1], () => bolt.setTexture('op_bolt1'));
-        at(plan.bolt[2], () => bolt.setTexture('op_bolt2'));
-        at(plan.boltEnd, () => bolt.setVisible(false));
+      Haptic.light();
+      sound.cue('tap');
+      this.tweens.killTweensOf(prompt);
+      this.tweens.add({ targets: bottomUi, alpha: 0, duration: 140 });
+      this.tweens.add({ targets: brochure, alpha: 0, duration: 300 });
+    };
+    const cueFx = (c: ParkCue) => {
+      sound.cue(c);
+      if (c === 'ok') Haptic.medium();
+      else if (c === 'bolt1' || c === 'bolt2') {
+        if (!this.calm) Haptic.heavy();
+        // maske düşer: fırtınada satır (ilk açılışta varsayılan, sonra havuzdan)
+        if (c === 'bolt1')
+          mask
+            .setText(maskLine(!this.replay && this.short, Math.random()))
+            .setVisible(true)
+            .setAlpha(1);
       }
-      if (plan.flash && gate.allow(clock())) {
-        const f = plan.flash;
-        at(f.at, () => flash.setVisible(true).setAlpha(1));
-        at(f.at + Math.min(f.ms, OPEN.flashMaxMs), () => {
-          flash.setVisible(false);
-          if (this.hold === 'flash') this.scene.pause(); // flaştan hemen sonraki kare: tam şimşek
-        });
-      } else {
-        flash.setVisible(true).setAlpha(0);
-        this.tweens.add({ targets: flash, alpha: 0.3, duration: 180, yoyo: true, hold: 80 });
-      }
-      at(plan.bolt[1] + 260, () => Audio.sfx('boom'));
-      for (const st of plan.steps)
-        at(st.at, () => {
-          paint(st.t);
-          if (st.t > 0.5) steam.setVisible(false);
-        });
-      at(plan.rain, () => {
-        rain.setVisible(true);
-        // yağmur gökgürültüsüyle hemen başlar (yarı saydam), sonra koyulaşır
-        rain.far.setAlpha(0.35);
-        rain.near.setAlpha(0.45);
-        this.tweens.add({ targets: rain.far, alpha: 0.75, duration: 260 });
-        this.tweens.add({ targets: rain.near, alpha: 0.9, duration: 260 });
-      });
-      at(plan.line, () => {
-        brochure.setVisible(false);
-        // satır anında görünür (okunma süresi kısa; solma tween'i yavaş karede gecikiyordu)
-        mask.setText(maskLine(!this.replay && this.short, Math.random())).setAlpha(1);
-        this.tweens.add({ targets: prompt, alpha: 0, duration: 300, delay: 300 });
-        if (AUTO_ADVANCE) {
-          if (this.hold === 'line') at(300, () => this.scene.pause());
-          return;
-        }
-        // Cenk 2026-12-02: kendiliğinden geçiş yok; satırdan sonra "Devam için dokun" (dokunuş/Enter → Title)
-        at(plan.ready - plan.line, () => {
-          this.ready = true;
-          cont.setVisible(true).setAlpha(1);
-          if (!this.calm)
-            this.tweens.add({ targets: cont, alpha: 0.45, duration: 600, yoyo: true, repeat: -1 });
-          if (this.hold === 'line') this.scene.pause();
-        });
-      });
-      if (AUTO_ADVANCE) at(plan.leave, leave);
     };
     const leave = () => {
       if (this.st === 'leave') return;
       this.st = 'leave';
-      const ms = this.short ? 160 : 260;
-      this.cameras.main.fadeOut(ms, 0x22, 0x26, 0x2e);
-      at(ms, () => this.scene.start('Title', { from: 'cover' }));
+      sound.stop(0.5);
+      const ms = this.short ? 260 : 420;
+      this.cameras.main.fadeOut(ms, DARK.r, DARK.g, DARK.b);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
+        this.scene.start('Title', { from: 'cover' }),
+      );
     };
 
-    // --- canlılık: bulut kayar, ikaz lambası, buhar, broşür satırı; hareketsizlik → ipucu / kendiliğinden okut ---
+    // --- her kare: ses, çizelge, çizim (~12 fps bekleme, ~20 fps okutma sonrası) ---
+    let held = false;
     on('update', (now: number) => {
-      for (const d of due.filter((x) => x.at <= clock())) {
-        due.splice(due.indexOf(d), 1);
-        d.fn();
-        if (!this.scene.isActive()) return; // durduruldu (önizleme) ya da sahne değişti
+      sound.tick();
+      const t = now - this.t0;
+      let st: Omit<V3State, 't'> = { led: 'idle' };
+      let pause = false;
+      if (this.st === 'intro' && elapsed() >= inMs) {
+        this.st = 'wait';
+        lastAct = clock();
       }
-      const ms = now - this.t0;
-      clouds.tilePositionX = Math.floor(ms / 1000);
-      beacon.setVisible(Math.floor(now / 600) % 2 === 0);
-      if (steam.visible) steam.setTexture(`op_steam${Math.floor(now / 180) % 3}`);
-      if (this.st === 'wait' || this.st === 'intro') {
-        const line = brochureAt(ms);
+      if (this.st === 'scan' || this.st === 'leave') {
+        const real = clock() - this.scanAt;
+        const ms = parkClock(real, this.short);
+        for (const c of parkCues(this.tl, ms)) {
+          cueFx(c);
+          if (this.hold === c) pause = true;
+        }
+        this.tl = ms;
+        st = openingTimeline(ms);
+        st.flash = parkFlash(st.flash, this.calm);
+        if (this.st === 'scan' && real >= parkEndMs(this.short) && !this.hold) leave();
+      } else {
+        const line = brochureAt(t);
         if (brochure.text !== line) brochure.setText(line);
+        if (this.st === 'wait') {
+          const act = idleAction(now - lastAct);
+          if (act === 'hint' && !this.hinted) hint();
+          else if (act === 'auto') scan('auto');
+          if (this.hold === 'idle' && !held && elapsed() > 2500) pause = held = true;
+        }
       }
-      if (this.st !== 'wait' || drag) return;
-      const act = idleAction(now - lastAct);
-      if (act === 'hint' && !this.hinted) hint();
-      else if (act === 'auto') scan('auto');
+      this.led = st.led ?? 'idle';
+      paintLogo(st.storm ?? 0);
+      // yeniden çizim: kare aralığı dolunca ya da görünür durum değişince (LED, şimşek, parlama) hemen
+      const gap = this.st === 'scan' || this.st === 'leave' ? PARK.scanMs : PARK.idleMs;
+      const sig = `${Math.floor(t / gap)}|${st.led}|${st.bolt ? 1 : 0}|${Math.round((st.flash ?? 0) * 4)}`;
+      if (sig !== drawn || pause) {
+        drawn = sig;
+        draw({ t, ...st });
+      }
+      if (pause) this.scene.pause();
     });
 
-    // --- girdi: sürükle (kart), dokun (kart / boşluk), Enter/Space ---
-    const onCard = (x: number, y: number) =>
-      Math.abs(x - this.card.x) <= CARD_W / 2 + 10 && Math.abs(y - this.card.y) <= CARD_H / 2 + 10;
+    // --- girdi: dokunuş/tıklama her yerde (ses düğmesi hariç), Enter/Space ---
+    let down: { x: number; y: number } | null = null;
+    const tap = (mode: ScanMode) => {
+      lastAct = clock();
+      if (this.st === 'scan' || this.st === 'leave') {
+        this.ignored++;
+        return;
+      }
+      if (parkTap(elapsed(), this.st) === 'scan') scan(mode);
+    };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (sndTap) return;
-      const x = p.x / uiK(),
-        y = p.y / uiK();
       if (!this.replay) Funnel.mark('touch');
       lastAct = clock();
-      down = { x, y, onCard: onCard(x, y) };
-      if (this.st === 'wait' && down.onCard && elapsed() >= OPEN.shieldMs && !this.short) {
-        this.tweens.killTweensOf(this.card);
-        drag = { id: p.id, dx: this.card.x - x, dy: this.card.y - y };
-        this.card.setScale(1.04);
-      }
-    });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!drag || p.id !== drag.id || !p.isDown || this.st !== 'wait') return;
-      lastAct = clock();
-      const x = Phaser.Math.Clamp(p.x / uiK() + drag.dx, CARD_W / 4, W - CARD_W / 4),
-        y = Phaser.Math.Clamp(p.y / uiK() + drag.dy, 0, H);
-      this.card.setPosition(x, y);
-      const pr = dragProgress(this.home, this.card, this.reader);
-      reader.setTexture(pr >= 0.4 ? 'op_reader_amber' : 'op_reader_red');
-      if (pr >= OPEN.readAt) {
-        this.card.setPosition(dock.x, dock.y).setScale(0.6);
-        scan('drag');
-      }
+      down = { x: p.x / ui, y: p.y / ui };
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       if (sndTap) return void (sndTap = false);
-      const x = p.x / uiK(),
-        y = p.y / uiK(),
-        d = down;
+      const d = down;
       down = null;
-      lastAct = clock();
-      if (drag && p.id === drag.id) {
-        drag = null;
-        const moved = Math.hypot(this.card.x - this.home.x, this.card.y - this.home.y);
-        if (moved > 8) {
-          // erken bırakıldı: yaylanıp döner, ipucu
-          if (!this.replay) Funnel.attempt();
-          reader.setTexture('op_reader_red');
-          this.tweens.add({
-            targets: this.card,
-            x: this.home.x,
-            y: this.home.y,
-            scale: 1,
-            duration: 300,
-            ease: 'Back.Out',
-          });
-          if (!this.hinted) hint();
-          return;
-        }
-        this.card.setScale(1);
-      }
-      if (!d || Math.hypot(x - d.x, y - d.y) > 12) return;
-      if (this.st === 'mask') return leave(); // maske düştükten sonra dokunuş kalanı atlar
-      if (this.st !== 'wait' && this.st !== 'intro') return;
-      const act = tapAction({
-        ms: elapsed(),
-        onBadge: d.onCard,
-        tapScan: Access.tapScan,
-        short: this.short,
-        auto: AUTO_ADVANCE,
-      });
-      if (act === 'scan') scan('tap');
-      else if (act === 'skip') scan('skip');
-      else if (act === 'hint') hint();
+      // bu sahnede başlamış, kaymamış dokunuş (#boot'u geçiren dokunuş buraya gelmez)
+      if (!d || Math.hypot(p.x / ui - d.x, p.y / ui - d.y) > 16) return;
+      tap('tap');
     });
-    // Enter/Space: vitrinde okutur, maske satırından sonra Personel Dosyası'na geçirir. onConfirm tek atımlık: her
-    // basışta yeniden kurulur (kalkan içindeki basış da dinleyiciyi tüketmesin)
+    // onConfirm tek atımlık: her basışta yeniden kurulur (kalkan içindeki basış da dinleyiciyi tüketmesin)
     const confirm = () =>
       onConfirm(this, () => {
         confirm();
-        if (this.st === 'mask') {
-          if (this.ready) leave();
-        } else if (elapsed() >= OPEN.shieldMs) scan('key');
+        tap('key');
       });
     confirm();
 
-    // --- giriş: #boot'un sarısından açılır; kısa açılışta kart kendiliğinden okunur (yalnız AUTO_ADVANCE) ---
-    // sahne saati ilk update'e kadar eski kalır (ilk açılışta 0): oyun döngüsünün o anki saatinden başla
+    // --- giriş: #boot'un sarısından açılır ---
     this.t0 = this.game.loop.time;
     lastAct = this.t0;
-    this.cameras.main.fadeIn(this.short ? 150 : 350, 0xff, 0xd8, 0x4d);
-    for (const o of [prompt, sub]) {
+    draw({ t: 0, led: 'idle' });
+    this.cameras.main.fadeIn(this.short ? 150 : 350, 0xf6, 0xc6, 0x3e);
+    for (const o of bottomUi) {
       o.setAlpha(0);
-      this.tweens.add({ targets: o, alpha: 1, duration: 260, delay: this.short ? 0 : 250 });
+      this.tweens.add({ targets: o, alpha: 1, duration: 260, delay: this.short ? 0 : 300 });
     }
-    this.card.y = this.home.y + 40;
-    this.card.setAlpha(0);
-    const inMs = this.short ? 140 : 520;
-    this.tweens.add({
-      targets: this.card,
-      y: this.home.y,
-      alpha: 1,
-      duration: this.short ? 140 : 320,
-      delay: this.short ? 0 : 200,
-      ease: 'Back.Out',
+    // önizleme duraklatması: dönünce hareketsizlik sayacı baştan, okutma çizelgesi kaldığı yerden
+    let pausedAt = 0;
+    on('pause', () => (pausedAt = clock()));
+    on('resume', () => {
+      lastAct = clock();
+      this.scanAt += clock() - pausedAt;
     });
-    at(inMs, () => {
-      if (this.st !== 'intro') return;
-      this.st = 'wait';
-      this.tweens.killTweensOf(this.card);
-      this.card.setPosition(this.home.x, this.home.y).setAlpha(1);
-      if (this.short && AUTO_ADVANCE) scan('auto');
-      else if (this.short)
-        sub.setText(OPENING.tapHint); // kısa açılış: dokunuş kartı okutur
-      else if (this.hold === 'card') at(1500, () => this.scene.pause());
+    this.events.once('shutdown', () => {
+      handlers.forEach(([ev, fn]) => this.events.off(ev, fn));
+      sound.stop(0.2);
+      if (this.st === 'leave') dropPark();
     });
-    // önizleme duraklatmasından dönünce hareketsizlik sayacı baştan
-    on('resume', () => (lastAct = clock()));
-    this.events.once('shutdown', () => handlers.forEach(([ev, fn]) => this.events.off(ev, fn)));
-  }
-
-  /**
-   * Yaka kartı (CSS px, sistem metni data/opening.json `badge`): lacivert başlık şeridi, fotoğraf (persona yoksa "?"),
-   * ad, unvan, giriş saati, barkod. Açılışı görmüş ve son seçtiği persona açıksa onun kartı.
-   */
-  private makeCard(x: number, y: number) {
-    const last = (() => {
-      try {
-        return localStorage.getItem('of_persona') as PersonaId | null;
-      } catch {
-        return null;
-      }
-    })();
-    const who = Save.data.seenOpening && last && isUnlocked(last, Save.data) ? last : null;
-    const b = badgeLines(who);
-    const w = CARD_W,
-      h = CARD_H,
-      L = -w / 2,
-      T = -h / 2;
-    const g = this.add.graphics();
-    g.fillStyle(0x15171c, 0.35).fillRect(L + 4, T + 5, w, h); // gölge
-    g.fillStyle(0x15171c).fillRect(L - 2, T - 2, w + 4, h + 4);
-    g.fillStyle(0xf7f4ea).fillRect(L, T, w, h);
-    g.fillStyle(0x1f2d4d).fillRect(L, T, w, 20);
-    g.fillStyle(0x45598a).fillRect(L, T, w, 2);
-    // klips
-    g.fillStyle(0x15171c).fillRect(-11, T - 12, 22, 12);
-    g.fillStyle(0xaeb7c8).fillRect(-9, T - 10, 18, 8);
-    g.fillStyle(0xdde3ec).fillRect(-9, T - 10, 18, 2);
-    // fotoğraf
-    const phX = L + 8,
-      phY = T + 26,
-      phW = 40,
-      phH = 48;
-    g.fillStyle(0x15171c).fillRect(phX - 2, phY - 2, phW + 4, phH + 4);
-    g.fillStyle(0x3a3352).fillRect(phX, phY, phW, phH);
-    // barkod
-    const bx = L + w - 58,
-      by = T + h - 14;
-    for (let i = 0; i < 25; i++) if ((i * 7) % 5 !== 1) g.fillStyle(0x1b1724).fillRect(bx + i * 2, by, 1, 9);
-    const parts: Phaser.GameObjects.GameObject[] = [g];
-    if (who) {
-      const key = `badge_face_${who}`;
-      if (!this.textures.exists(key)) {
-        const cv = document.createElement('canvas');
-        cv.width = 32;
-        cv.height = 36;
-        cv.getContext('2d')!.drawImage(heroBust(who).canvas, 16, 4, 32, 36, 0, 0, 32, 36);
-        this.textures.addCanvas(key, cv);
-      }
-      const fk = Math.max(1, Math.floor((phW * uiK()) / 32)) / uiK();
-      parts.push(
-        this.add
-          .image(phX + phW / 2, phY + phH, key)
-          .setOrigin(0.5, 1)
-          .setScale(fk),
-      );
-    } else
-      parts.push(
-        this.add
-          .text(phX + phW / 2, phY + phH / 2, '?', {
-            fontFamily: FONT_PIX,
-            fontSize: '32px',
-            fontStyle: '700',
-            color: '#7a7196',
-          })
-          .setOrigin(0.5),
-      );
-    const tx = phX + phW + 8,
-      tw = L + w - 8 - tx;
-    const t = (yy: number, str: string, size: number, color: string, weight = '800') => {
-      const o = this.add.text(tx, yy, str, {
-        fontFamily: FONT_BODY,
-        fontSize: `${size}px`,
-        fontStyle: weight,
-        color,
-      });
-      for (let f = size - 1; o.width > tw && f >= 9; f--) o.setFontSize(f);
-      return o;
-    };
-    const top = this.add
-      .text(0, T + 10, b.top, {
-        fontFamily: FONT_BODY,
-        fontSize: '10px',
-        fontStyle: '800',
-        color: COL.postit,
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(1);
-    parts.push(
-      top,
-      t(T + 26, b.name, 13, '#1b1724'),
-      t(T + 44, b.title, 11, '#4a4262', '600'),
-      t(T + 60, b.time, 10, '#c2384f'),
-    );
-    return this.add.container(x, y, parts).setDepth(12);
-  }
-
-  /** Duyuru bandı: solda kırmızı "DUYURU", onaylı satırlar sağdan sola akar (her satır ayrı yazı). Güncelleyici döner. */
-  private ticker(W: number, tickY: number, bottom: number) {
-    const tick = this.add.container(0, tickY).setDepth(15);
-    const lines = [...OPENING.ticker].sort(() => Math.random() - 0.5);
-    const SEP = 46;
-    const items = lines.map((l) =>
-      this.add
-        .text(0, TICK / 2, l, { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#ffb347' })
-        .setOrigin(0, 0.5),
-    );
-    const dots = lines.map(() => this.add.rectangle(0, TICK / 2, 4, 4, 0xc2384f));
-    let tx = W * 0.55;
-    items.forEach((it, i) => {
-      it.x = tx;
-      dots[i].x = tx + it.width + SEP / 2;
-      tx += it.width + SEP;
-    });
-    const head = this.add
-      .text(10, TICK / 2, OPENING.tickerHead, {
-        fontFamily: FONT_PIX,
-        fontSize: '16px',
-        fontStyle: '700',
-        color: '#ffffff',
-      })
-      .setOrigin(0, 0.5);
-    const headBg = this.add.rectangle(0, 0, head.width + 20, TICK, 0xc2384f).setOrigin(0);
-    tick.add([
-      this.add.rectangle(0, 0, W, TICK + bottom, 0x0b0a10).setOrigin(0),
-      this.add.rectangle(0, 0, W, 1, 0x3a3352).setOrigin(0),
-      ...items,
-      ...dots,
-      headBg,
-      head,
-    ]);
-    const V = 42; // px/sn
-    return (_t: number, dms: number) => {
-      const d = (V * Math.min(dms, 50)) / 1000;
-      let right = -Infinity;
-      items.forEach((it, i) => {
-        it.x -= d;
-        dots[i].x -= d;
-        right = Math.max(right, it.x + it.width + SEP);
-      });
-      items.forEach((it, i) => {
-        if (it.x + it.width + SEP < 0) {
-          it.x = Math.max(W, right);
-          dots[i].x = it.x + it.width + SEP / 2;
-          right = it.x + it.width + SEP;
-        }
-      });
-    };
   }
 }

@@ -17,7 +17,16 @@ import {
   maskLine,
   maskPlan,
   tapAction,
+  PARK,
+  PARK_RAIN_MS,
+  parkClock,
+  parkCues,
+  parkEndMs,
+  parkFit,
+  parkFlash,
+  parkTap,
 } from './opening-flow';
+import { V3_MIN_H, V3_MIN_W, V3_T, openingTimeline } from '../art/openingV3';
 
 describe('açılış akışı (kapak)', () => {
   it('sürükleme oranı: başta 0, okuyucuda 1, uzaklaşınca 0; %70 eşiği', () => {
@@ -133,5 +142,82 @@ describe('açılış akışı (kapak)', () => {
     ];
     for (const l of lines) expect(l.length, l).toBeLessThanOrEqual(42);
     expect(OPENING.brochure).toHaveLength(4);
+  });
+});
+
+describe('açılış v3: park (FO2)', () => {
+  it('ölçek: tam sayı k, sahne ekranı tamamen kaplar, ortalı; telefon ≈ 200 genişlik, PC ≈ 267 yükseklik', () => {
+    for (const [dw, dh] of [
+      [804, 1748], // 402×874 DPR 2
+      [1179, 2556], // iPhone 15 DPR 3
+      [1280, 800],
+      [2880, 1800], // MacBook DPR 2
+      [3840, 2160],
+      [1024, 1366], // iPad dikey
+      [700, 300], // kısa yatay pencere
+      [120, 90], // çok küçük
+    ]) {
+      const f = parkFit(dw, dh);
+      expect(Number.isInteger(f.k) && f.k >= 1).toBe(true);
+      // her zaman ekranı kaplar (en küçük sahneden küçük ekranda taşan kısım kırpılır)
+      expect(f.w * f.k).toBeGreaterThanOrEqual(dw);
+      expect(f.h * f.k).toBeGreaterThanOrEqual(dh);
+      expect(f.w).toBeGreaterThanOrEqual(V3_MIN_W);
+      expect(f.h).toBeGreaterThanOrEqual(V3_MIN_H);
+      expect(f.w * f.h).toBeLessThanOrEqual(PARK.maxPx + f.w + f.h);
+      expect(f.ox).toBeLessThanOrEqual(0);
+      expect(f.oy).toBeLessThanOrEqual(0);
+      // ortalı: taşma iki yana eşit (± 1 cihaz pikseli)
+      expect(Math.abs(dw - f.w * f.k - 2 * f.ox)).toBeLessThanOrEqual(1);
+      expect(Math.abs(dh - f.h * f.k - 2 * f.oy)).toBeLessThanOrEqual(1);
+    }
+    expect(parkFit(804, 1748)).toMatchObject({ k: 4, w: 201, h: 437 });
+    expect(parkFit(1280, 800)).toMatchObject({ k: 3, w: 427, h: 267 });
+    expect(parkFit(1179, 2556).k).toBe(6);
+    expect(parkFit(NaN, 0).k).toBe(1);
+  });
+  it('çizelge saati: tam açılış gerçek zaman; kısa açılış ilk şimşeğe kadar 2 kat, sonra gerçek, ikinci şimşekten önce biter', () => {
+    expect(parkClock(1234, false)).toBe(1234);
+    expect(parkEndMs(false)).toBe(V3_T.end);
+    expect(parkClock(V3_T.bolt1 / 2, true)).toBe(V3_T.bolt1);
+    expect(parkClock(100, true)).toBe(200);
+    expect(parkClock(V3_T.bolt1 / 2 + 300, true)).toBe(V3_T.bolt1 + 300);
+    expect(parkClock(parkEndMs(true), true)).toBeLessThan(V3_T.bolt2);
+    expect(parkEndMs(true)).toBeLessThan(parkEndMs(false));
+    expect(parkClock(-5, true)).toBe(0);
+    expect(parkClock(NaN, false)).toBe(0);
+  });
+  it('olay anları: her biri bir kez, yavaş karede birlikte, sırayla', () => {
+    expect(parkCues(-1, 0)).toEqual([]);
+    expect(parkCues(0, V3_T.reach)).toEqual(['reach']);
+    expect(parkCues(V3_T.reach, V3_T.reach + 10)).toEqual([]);
+    expect(parkCues(0, V3_T.bolt1)).toEqual(['reach', 'ok', 'dark', 'rain', 'bolt1']);
+    expect(parkCues(V3_T.bolt1, V3_T.end + 1)).toEqual(['bolt2', 'end']);
+    expect(parkCues(500, 400)).toEqual([]);
+    expect(PARK_RAIN_MS).toBeLessThan(V3_T.bolt1);
+    expect(PARK_RAIN_MS).toBeGreaterThan(V3_T.dark);
+  });
+  it('dokunuş: yalnız beklerken ve 400 ms kalkandan sonra okutur; okutmadan sonra girdi yok sayılır', () => {
+    expect(parkTap(OPEN.shieldMs - 1, 'wait')).toBe('ignore');
+    expect(parkTap(OPEN.shieldMs, 'wait')).toBe('scan');
+    for (const st of ['intro', 'scan', 'leave']) expect(parkTap(9999, st)).toBe('ignore');
+  });
+  it('şimşek parlaması sakin modda yok, değer 0..1', () => {
+    expect(parkFlash(1, true)).toBe(0);
+    expect(parkFlash(0.8, false)).toBe(0.8);
+    expect(parkFlash(undefined, false)).toBe(0);
+    expect(parkFlash(7, false)).toBe(1);
+  });
+  it('flaş sayısı: tam çizelgede kayan 1 sn penceresinde ≤ 3 parlama başlangıcı (≥ 0,6)', () => {
+    const onsets: number[] = [];
+    let was = false;
+    for (let ms = 0; ms <= V3_T.end; ms += 5) {
+      const on = (openingTimeline(ms).flash ?? 0) >= 0.6;
+      if (on && !was) onsets.push(ms);
+      was = on;
+    }
+    expect(onsets.length).toBeGreaterThan(0);
+    for (const a of onsets)
+      expect(onsets.filter((b) => b >= a && b < a + 1000).length).toBeLessThanOrEqual(3);
   });
 });
