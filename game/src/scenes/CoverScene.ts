@@ -36,7 +36,7 @@ type State = 'intro' | 'wait' | 'scan' | 'leave';
  * #boot (boyalı kapak, "Devam için dokun") → güneşli plaza parkı: Pınar bankta, hafif rüzgâr (ağaç, çim, saç, tente,
  * bulut, yaprak), arkada umut veren müzik (systems/opening-audio.ts, prosedürel). Tek dokunuş / tıklama / Enter:
  * yaka kartı turnikeye uçar, LED tarar, yeşil onay, kol açılır; gök kararır, müzik kesilir, rüzgâr sertleşir, iki
- * şimşek, yağmur; `V3_T.end` (4,6 sn) sonra kendiliğinden karakter seçimine (Title, yağmursuz). Okutmadan sonra girdi
+ * şimşek, yağmur; `V3_T.end` (6,4 sn; sonunda Pınar kalkıp kameraya koşar) sonra kendiliğinden karakter seçimine (Title, yağmursuz). Okutmadan sonra girdi
  * yok sayılır (çift tetik yok). Tekrar açılış kısa (`Save.data.seenOpening`): dokunuş yine okutur, çizelge ilk şimşeğe
  * kadar 2 kat hızlı, ikinci şimşek yok (~2 sn). Sakin mod (sarsıntı kapalı / reduced-motion): şimşek parlaması yok.
  * Sahne `OpeningV3.render(state)` RGBA → CanvasTexture (putImageData), tam sayı ölçek (`parkFit`), ~12 fps

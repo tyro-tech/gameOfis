@@ -8,7 +8,7 @@
 // - #boot yükleme bitince "Devam için dokun" ile bekler (kendiliğinden geçmez); dokununca park, #boot kalkar,
 //   #boot'u geçiren dokunuş kartı okutmaz
 // - parkta tek dokunuş okutur; sonra girdi yok sayılır (çift tetik yok: deneme 1, mod değişmez); LED onaya geçer
-// - okutmadan sonra dokunuşsuz Personel Dosyası'na geçer, çizelgenin sonundan (4,6 sn) önce değil
+// - okutmadan sonra dokunuşsuz Personel Dosyası'na geçer, çizelgenin sonundan (6,4 sn: fırtına + Pınar kalkıp koşar) önce değil
 // - test kipinde açılış sesi hiç kurulmaz
 // - tekrar açılış kısa: kart kendisi okunmaz, Enter okutur, ~2 sn'de geçer
 // - hareketsiz park ipucu gösterir ama kendisi okunmaz
@@ -137,7 +137,7 @@ try {
     await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: 20000 });
     return pg.evaluate(() => window.__titleAt);
   };
-  const END = 4600; // art/opening-v3.ts V3_T.end
+  const END = 6400; // art/opening-v3.ts V3_T.end (FO3: Pınar kalkar ve kameraya koşar)
 
   // --- 1) ilk açılış: #boot → park → tek dokunuş → (girdi yok sayılır) → kendiliğinden Title → mesai ---
   load.reset();
@@ -195,7 +195,7 @@ try {
   ok(F.run.title > F.run.scan, 'huni: kapak → dokunuş → okutma → Personel Dosyası');
   {
     const k = load.sample().scale('ilk açılış');
-    // sabit pay: #boot + testin bilinçli beklemeleri (1,5 sn + 450 ms) + fırtına çizelgesi (4,6 sn)
+    // sabit pay: #boot + testin bilinçli beklemeleri (1,5 sn + 450 ms) + fırtına + koşu çizelgesi (6,4 sn)
     const lim = scaled(30000, 8000, k);
     ok(
       F.run.game != null && F.run.game <= lim,

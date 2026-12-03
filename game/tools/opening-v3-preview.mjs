@@ -11,7 +11,9 @@ import { OpeningV3, openingTimeline, v3Silhouette, V3_T } from '../src/art/openi
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(process.argv[2] ?? path.join(here, '../../docs/art/2026-12-03-opening-v3'));
 const only = process.argv[3] ?? '';
-mkdirSync(out, { recursive: true });
+// başka araç png/gif/scale/crop için içe aktarırsa kare üretmez (yalnız doğrudan çalıştırılınca)
+const main = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (main) mkdirSync(out, { recursive: true });
 
 // ---- PNG
 const CRC = new Uint32Array(256).map((_, n) => {
@@ -230,7 +232,7 @@ const readerCrop = (L) => [
   112,
 ];
 
-if (only !== 'gifs') {
+if (main && only !== 'gifs') {
   still('park-phone-sun.png', PHONE, { t: 900 });
   still('park-pc-sun.png', PC, { t: 900 });
   still('park-phone-storm.png', PHONE, { t: 900, ...STORM });
@@ -274,7 +276,7 @@ if (only !== 'gifs') {
     2,
   );
 }
-if (only !== 'stills') {
+if (main && only !== 'stills') {
   const fps = 12,
     dt = 1000 / fps;
   // rüzgâr döngüsü: 3 sn
@@ -302,4 +304,4 @@ if (only !== 'stills') {
   anim('storm-transition-phone.gif', PHONE, tl(-300, V3_T.end), 2, 8);
   anim('storm-transition-pc.gif', PC, tl(-300, V3_T.end), 1, 8);
 }
-console.log('açılış v3 önizleme →', out);
+if (main) console.log('açılış v3 önizleme →', out);

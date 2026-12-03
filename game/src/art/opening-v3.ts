@@ -50,6 +50,8 @@ export interface V3State {
   scan?: number;
   /** turnike kolu 0 kapalı → 1 açık */
   gate?: number;
+  /** okutmadan beri ms (Pınar'ın oyunculuğu, `pinarAct`); tanımsız = beklerken (göz kırpma + nefes) */
+  act?: number;
 }
 
 // ---------------------------------------------------------------- yardımcılar
@@ -98,6 +100,9 @@ class Buf {
   mode = 0;
   /** true: ton uygulanmaz (ışık, LED, yanan pencere) */
   raw = false;
+  /** çizim kayması (tam sayı): parça çizimlerini (baş, kol) yerinden oynatmak için; outline/blit etkilenmez */
+  ox = 0;
+  oy = 0;
   constructor(w: number, h: number) {
     this.w = w;
     this.h = h;
@@ -107,16 +112,18 @@ class Buf {
     return pack(this.mode && !this.raw ? grade(c) : c);
   }
   p(x: number, y: number, c: number) {
-    x = Math.floor(x);
-    y = Math.floor(y);
+    x = Math.floor(x) + this.ox;
+    y = Math.floor(y) + this.oy;
     if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = this.col(c);
   }
   get(x: number, y: number) {
+    x += this.ox;
+    y += this.oy;
     return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : 0;
   }
   rect(x: number, y: number, w: number, h: number, c: number) {
-    x = Math.floor(x);
-    y = Math.floor(y);
+    x = Math.floor(x) + this.ox;
+    y = Math.floor(y) + this.oy;
     const k = this.col(c),
       x1 = Math.min(this.w, x + w),
       y1 = Math.min(this.h, y + h);
@@ -129,13 +136,14 @@ class Buf {
       this.p(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c);
   }
   fill(f: (x: number, y: number) => boolean, x0: number, y0: number, x1: number, y1: number, c: number) {
-    const k = this.col(c);
-    x0 = Math.max(0, Math.floor(x0));
-    y0 = Math.max(0, Math.floor(y0));
-    x1 = Math.min(this.w, Math.ceil(x1));
-    y1 = Math.min(this.h, Math.ceil(y1));
+    const k = this.col(c),
+      { ox, oy } = this;
+    x0 = Math.max(0, Math.floor(x0) + ox);
+    y0 = Math.max(0, Math.floor(y0) + oy);
+    x1 = Math.min(this.w, Math.ceil(x1) + ox);
+    y1 = Math.min(this.h, Math.ceil(y1) + oy);
     for (let y = y0; y < y1; y++)
-      for (let x = x0; x < x1; x++) if (f(x + 0.5, y + 0.5)) this.d[y * this.w + x] = k;
+      for (let x = x0; x < x1; x++) if (f(x - ox + 0.5, y - oy + 0.5)) this.d[y * this.w + x] = k;
   }
   ell(cx: number, cy: number, rx: number, ry: number, c: number) {
     this.fill(
@@ -147,30 +155,50 @@ class Buf {
       c,
     );
   }
+  /** çokgen (çift-tek kuralı, piksel merkezi): satır başına kesişimler bir kez hesaplanır (aynı sonuç, hızlı) */
   poly(pts: Pt[], c: number) {
-    const xs = pts.map((q) => q[0]),
-      ys = pts.map((q) => q[1]);
-    this.fill(
-      (x, y) => {
+    const n = pts.length,
+      k = this.col(c),
+      { ox, oy, w } = this;
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const q = pts[i];
+      if (q[0] < minX) minX = q[0];
+      if (q[0] > maxX) maxX = q[0];
+      if (q[1] < minY) minY = q[1];
+      if (q[1] > maxY) maxY = q[1];
+    }
+    const x0 = Math.max(0, Math.floor(minX) + ox),
+      y0 = Math.max(0, Math.floor(minY) + oy),
+      x1 = Math.min(w, Math.ceil(maxX + 1) + ox),
+      y1 = Math.min(this.h, Math.ceil(maxY + 1) + oy),
+      xs: number[] = [];
+    for (let Y = y0; Y < y1; Y++) {
+      const y = Y - oy + 0.5;
+      xs.length = 0;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = pts[i][0],
+          yi = pts[i][1],
+          xj = pts[j][0],
+          yj = pts[j][1];
+        if (yi > y !== yj > y) xs.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
+      }
+      if (!xs.length) continue;
+      for (let X = x0; X < x1; X++) {
+        const x = X - ox + 0.5;
         let inside = false;
-        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-          const [xi, yi] = pts[i],
-            [xj, yj] = pts[j];
-          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-        }
-        return inside;
-      },
-      Math.min(...xs),
-      Math.min(...ys),
-      Math.max(...xs) + 1,
-      Math.max(...ys) + 1,
-      c,
-    );
+        for (let m = 0; m < xs.length; m++) if (x < xs[m]) inside = !inside;
+        if (inside) this.d[Y * w + X] = k;
+      }
+    }
   }
   /** yalnız dolu piksellerin üstüne (gölge, doku) */
   over(x: number, y: number, c: number) {
-    x = Math.floor(x);
-    y = Math.floor(y);
+    x = Math.floor(x) + this.ox;
+    y = Math.floor(y) + this.oy;
     if (x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[y * this.w + x])
       this.d[y * this.w + x] = this.col(c);
   }
@@ -189,6 +217,21 @@ class Buf {
           (y < h - 1 && src[(y + 1) * w + x])
         )
           d[y * w + x] = k;
+      }
+  }
+  /** tam sayı ölçekle (en yakın komşu) kopya */
+  blitScaled(s: Buf, dx: number, dy: number, k: number) {
+    dx = Math.round(dx);
+    dy = Math.round(dy);
+    for (let y = 0; y < s.h; y++)
+      for (let x = 0; x < s.w; x++) {
+        const v = s.d[y * s.w + x];
+        if (!v) continue;
+        const X0 = Math.max(0, dx + x * k),
+          X1 = Math.min(this.w, dx + x * k + k),
+          Y0 = Math.max(0, dy + y * k),
+          Y1 = Math.min(this.h, dy + y * k + k);
+        for (let Y = Y0; Y < Y1; Y++) for (let X = X0; X < X1; X++) this.d[Y * this.w + X] = v;
       }
   }
   blit(s: Buf, dx: number, dy: number) {
@@ -901,60 +944,120 @@ function benchSprite(storm: boolean) {
 }
 
 export const V3_FIG = { w: 72, h: 128, ox: 32, feet: 126 };
+/** önbellekteki en çok Pınar karesi (≈ 37–45 KB/kare) */
+const FIG_CAP = 48;
+/** Ayakta / koşan Pınar (kart FO3): aynı baş ve gövde, uzun bacak; başın üstünde el için 12 px pay. */
+export const V3_STAND = { w: 72, h: 158, ox: 32, feet: 154, top: 12 };
+
 /**
- * Bankta oturan Pınar, önden (64×128; ayak tabanı y = 126). Oran: baş ≈ 24 px, oturur boy ≈ 5 baş; uyluklar bize
- * doğru kısalmış (üstleri ışıkta), diz altı ince ve gölgede, ayaklar hafif açık. Yüz boyalı kapak görseline göre:
- * geniş yüz, ortadan ayrık siyah saç + topuz, yarı inik ağır üst kapak, düz kısa kalın kaş, küçük burun, küçük düz
- * ağız, pembe yanak, pembe kulaklık. `wind` (-1..2): saç uçları ve gömlek eteği kayar.
+ * Pınar'ın oyunculuğu (kart FO3, Cenk 2026-12-03: "yağmur ve şimşek çaktığında ona göre tepki versin yüz, el ve
+ * vücut hareketleri ile cansız manken gibi durmasın"). Poz ayrık kare: yüz (göz, bakış, kaş, ağız), latte eli, serbest
+ * el, baş kayması (nefes / büzülme), şimşek kenar ışığı. Yumuşatma yok; her değişiklik tam piksel.
  */
-function pinarSprite(storm: boolean, wind: number) {
-  const s = new Buf(V3_FIG.w, V3_FIG.h);
-  s.mode = storm ? 1 : 0;
-  const cx = 32;
-  // --- arka saç (omuzların arkasına dökülür)
-  s.ell(cx, 23, 14.5, 15, HAIRC[1]);
+export interface PinarPose {
+  /** bacak: bacak bacak üstüne | iki ayak yerde (kalkarken) */
+  legs: 'cross' | 'open';
+  eyes: 'open' | 'up' | 'wide' | 'half' | 'squint' | 'closed';
+  /** iris yatay kayması (-1 sol, 1 sağ: okuyucuya bakar) */
+  look: -1 | 0 | 1;
+  /** kaş: -1 çatık, 0 düz, 1 kalkık, 2 çok kalkık (irkilme), 3 tek kaş (sağ) kalkık: "ciddi misin?" */
+  brows: -1 | 0 | 1 | 2 | 3;
+  mouth: 'flat' | 'o' | 'tight' | 'sigh';
+  /** latte: dizde | yarı yolda | ağızda (pipet) | göğse çekili */
+  latte: 'rest' | 'mid' | 'sip' | 'chest';
+  /** serbest el: dizde | alında siper | başın üstünde (irkilme, koşu) */
+  hand: 'knee' | 'visor' | 'head';
+  /** baş aşağı kayma (px): nefes verme 1, büzülme 1–2 */
+  head: number;
+  /** şimşek kenar ışığı: -1 soldan, 1 sağdan, 0 yok */
+  rim: -1 | 0 | 1;
+}
+export const PINAR_REST: PinarPose = {
+  legs: 'cross',
+  eyes: 'open',
+  look: 0,
+  brows: 0,
+  mouth: 'flat',
+  latte: 'rest',
+  hand: 'knee',
+  head: 0,
+  rim: 0,
+};
+const poseKey = (p: PinarPose) =>
+  `${p.legs[0]}${p.eyes}${p.look}${p.brows}${p.mouth}${p.latte}${p.hand}${p.head}${p.rim}`;
+
+const FUR = 0xf2e6cc,
+  FUR_D = 0xcdbb98,
+  SOLE = 0x2a1c14;
+function fur(s: Buf, x0: number, x1: number, y0: number, y1: number, seed: number) {
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) s.p(x, y, x >= x1 - 2 ? FUR_D : FUR);
+  for (let x = x0; x <= x1; x++) {
+    if (hash(x, 1, seed) > 0.45) s.p(x, y1 + 1, x >= x1 - 2 ? FUR_D : FUR); // yakanın püskül alt kenarı
+    if (hash(x, 2, seed) > 0.6) s.p(x, y0, 0xffffff);
+    if (hash(x, 3, seed) > 0.6) s.p(x, y1, FUR_D);
+  }
+  s.p(x0, y0, FUR_D);
+}
+
+/** arka saç (omuzların arkasına dökülür) */
+function pinarBackHair(s: Buf) {
+  s.ell(32, 23, 14.5, 15, HAIRC[1]);
   s.rect(18, 24, 28, 22, HAIRC[1]);
-  // --- bacaklar (Cenk 2026-12-03: "bacak bacak üstüne ve hafif yana"): gövde bize dönük, bacaklar 3/4 sağa.
-  //     Uyluklar oturak hizasında yatay ve ince; alttaki bacağın dizi 90° kırık, baldırı dik, botu yerde;
-  //     üstteki bacak dizden öne sarkar, botu havada. Siluette "oturuyor" okunur.
-  // Kesişme (Cenk 2026-12-03, rev 4): üst uyluk alttaki dizin üstünden geçer, diz yuvarlak; üst baldır dizden dik
-  // sarkar (alt baldırın önünde, araları 1 px iç çizgi). İki bot da tam siluet: kürk yaka, gövde, burun, taban.
-  // Havadaki bot x ≤ 64 (turnike koluna değmez), yerdeki bot taban y = 124–125'te zemine basar.
-  const FUR = 0xf2e6cc,
-    FUR_D = 0xcdbb98,
-    SOLE = 0x2a1c14;
-  const fur = (x0: number, x1: number, y0: number, y1: number, seed: number) => {
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) s.p(x, y, x >= x1 - 2 ? FUR_D : FUR);
-    for (let x = x0; x <= x1; x++) {
-      if (hash(x, 1, seed) > 0.45) s.p(x, y1 + 1, x >= x1 - 2 ? FUR_D : FUR); // yakanın püskül alt kenarı
-      if (hash(x, 2, seed) > 0.6) s.p(x, y0, 0xffffff);
-      if (hash(x, 3, seed) > 0.6) s.p(x, y1, FUR_D);
-    }
-    s.p(x0, y0, FUR_D);
-  };
-  // alttaki bacak: bot yerde, burun sağa (3/4)
-  s.rect(44, 105, 9, 13, BOOT[2]); // konç
+}
+
+/** yerdeki bot (3/4 sağa); `x` kaydırma: kalkarken üstteki bacağın botu da yere iner */
+function pinarGroundBoot(s: Buf, x: number) {
+  s.rect(44 + x, 105, 9, 13, BOOT[2]); // konç
   s.poly(
     [
-      [44, 116],
-      [52, 116],
-      [55, 117],
-      [57, 119],
-      [58, 121],
-      [58, 123],
-      [44, 123],
+      [44 + x, 116],
+      [52 + x, 116],
+      [55 + x, 117],
+      [57 + x, 119],
+      [58 + x, 121],
+      [58 + x, 123],
+      [44 + x, 123],
     ],
     BOOT[2],
   ); // ayak + yuvarlak burun
-  s.rect(44, 105, 3, 18, BOOT[3]);
-  s.rect(51, 105, 2, 11, BOOT[1]);
-  s.line(53, 117, 57, 120, BOOT[3]); // burnun üstü ışıkta
-  s.line(52, 117, 55, 118, BOOT[3]);
-  s.line(47, 110, 50, 110, BOOT[1]); // konçta kırışık
-  s.line(48, 114, 51, 114, BOOT[1]);
-  s.rect(44, 122, 15, 1, BOOT[1]);
-  s.rect(43, 124, 16, 2, SOLE); // taban
-  s.rect(44, 123, 15, 1, 0x6e4a2c); // taban dikişi
+  s.rect(44 + x, 105, 3, 18, BOOT[3]);
+  s.rect(51 + x, 105, 2, 11, BOOT[1]);
+  s.line(53 + x, 117, 57 + x, 120, BOOT[3]); // burnun üstü ışıkta
+  s.line(52 + x, 117, 55 + x, 118, BOOT[3]);
+  s.line(47 + x, 110, 50 + x, 110, BOOT[1]); // konçta kırışık
+  s.line(48 + x, 114, 51 + x, 114, BOOT[1]);
+  s.rect(44 + x, 122, 15, 1, BOOT[1]);
+  s.rect(43 + x, 124, 16, 2, SOLE); // taban
+  s.rect(44 + x, 123, 15, 1, 0x6e4a2c); // taban dikişi
+}
+
+/**
+ * Oturan bacaklar (Cenk 2026-12-03: "bacak bacak üstüne ve hafif yana"): gövde bize dönük, bacaklar 3/4 sağa.
+ * Uyluklar oturak hizasında yatay ve ince; alttaki bacağın dizi 90° kırık, baldırı dik, botu yerde; üstteki bacak
+ * dizden öne sarkar, botu havada (rev 4: üst uyluk alttaki dizin üstünden geçer). `open`: kalkmadan önce bacak
+ * çözülür, üstteki baldır dik iner, ikinci bot da yere basar.
+ */
+function pinarSeatLegs(s: Buf, open: boolean) {
+  if (open) {
+    // öndeki bacak: dizden dik iner, bot yerde (alttaki botun sağında, yarı önünde)
+    pinarGroundBoot(s, 0);
+    s.poly(
+      [
+        [55, 82],
+        [62, 81],
+        [62, 104],
+        [55, 104],
+      ],
+      JEAN[2],
+    );
+    s.line(56, 83, 56, 104, JEAN[3]);
+    s.line(61, 83, 61, 104, JEAN[1]);
+    s.p(58, 92, JEAN[1]);
+    s.line(54, 84, 54, 104, V3_OUTLINE);
+    pinarGroundBoot(s, 9);
+    s.line(52, 105, 52, 123, V3_OUTLINE); // iki botun arası
+    fur(s, 52, 63, 101, 104, 112);
+  } else pinarGroundBoot(s, 0);
   // alttaki baldır: dizden aşağı, hafif geriye; üst bacağın gölgesinde
   s.poly(
     [
@@ -969,7 +1072,7 @@ function pinarSprite(storm: boolean, wind: number) {
   s.line(47, 86, 47, 92, JEAN[2]);
   s.line(53, 88, 52, 102, JEAN[0]);
   s.p(49, 96, JEAN[0]);
-  fur(43, 53, 101, 104, 111); // kürk yaka
+  fur(s, 43, 53, 101, 104, 111); // kürk yaka
   // alttaki uyluk: üsttekinin altından görünen koyu şerit + diz
   s.poly(
     [
@@ -984,46 +1087,48 @@ function pinarSprite(storm: boolean, wind: number) {
   );
   s.line(25, 85, 46, 87, JEAN[0]);
   s.rect(50, 83, 3, 2, JEAN[2]); // alt diz
-  // havadaki bot: burun aşağı-sağa, tabanın alt kenarı görünür
-  s.poly(
-    [
-      [54, 100],
-      [62, 100],
-      [63, 104],
-      [64, 107],
-      [64, 111],
-      [62, 113],
-      [57, 113],
-      [54, 110],
-    ],
-    BOOT[2],
-  );
-  s.line(55, 100, 55, 110, BOOT[3]);
-  s.line(56, 100, 56, 111, BOOT[3]);
-  s.line(61, 100, 61, 104, BOOT[1]);
-  s.line(62, 104, 63, 106, BOOT[3]); // burun üstü
-  s.p(63, 108, BOOT[1]);
-  s.p(58, 104, BOOT[1]);
-  s.p(59, 107, BOOT[1]);
-  s.line(57, 113, 62, 113, SOLE); // taban
-  s.line(63, 112, 64, 111, SOLE);
-  s.line(54, 100, 54, 109, V3_OUTLINE); // yerdeki bacaktan ayıran iç çizgi
-  // üstteki baldır: dizden dik sarkar
-  s.poly(
-    [
-      [55, 82],
-      [62, 81],
-      [61, 96],
-      [55, 96],
-    ],
-    JEAN[2],
-  );
-  s.line(56, 83, 56, 96, JEAN[3]);
-  s.line(61, 83, 60, 96, JEAN[1]);
-  s.p(58, 89, JEAN[1]);
-  s.p(59, 93, JEAN[1]);
-  s.line(54, 84, 54, 99, V3_OUTLINE); // alt baldırla arası
-  fur(53, 63, 95, 99, 112); // kürk yaka
+  if (!open) {
+    // havadaki bot: burun aşağı-sağa, tabanın alt kenarı görünür
+    s.poly(
+      [
+        [54, 100],
+        [62, 100],
+        [63, 104],
+        [64, 107],
+        [64, 111],
+        [62, 113],
+        [57, 113],
+        [54, 110],
+      ],
+      BOOT[2],
+    );
+    s.line(55, 100, 55, 110, BOOT[3]);
+    s.line(56, 100, 56, 111, BOOT[3]);
+    s.line(61, 100, 61, 104, BOOT[1]);
+    s.line(62, 104, 63, 106, BOOT[3]); // burun üstü
+    s.p(63, 108, BOOT[1]);
+    s.p(58, 104, BOOT[1]);
+    s.p(59, 107, BOOT[1]);
+    s.line(57, 113, 62, 113, SOLE); // taban
+    s.line(63, 112, 64, 111, SOLE);
+    s.line(54, 100, 54, 109, V3_OUTLINE); // yerdeki bacaktan ayıran iç çizgi
+    // üstteki baldır: dizden dik sarkar
+    s.poly(
+      [
+        [55, 82],
+        [62, 81],
+        [61, 96],
+        [55, 96],
+      ],
+      JEAN[2],
+    );
+    s.line(56, 83, 56, 96, JEAN[3]);
+    s.line(61, 83, 60, 96, JEAN[1]);
+    s.p(58, 89, JEAN[1]);
+    s.p(59, 93, JEAN[1]);
+    s.line(54, 84, 54, 99, V3_OUTLINE); // alt baldırla arası
+    fur(s, 53, 63, 95, 99, 112); // kürk yaka
+  }
   // üstteki uyluk: kalçadan dize; alttaki dizin üstünden geçer, diz yuvarlak ve ışıkta
   s.poly(
     [
@@ -1051,7 +1156,10 @@ function pinarSprite(storm: boolean, wind: number) {
   s.rect(58, 75, 2, 2, 0x7e99c8);
   s.line(62, 80, 61, 82, JEAN[1]);
   s.line(40, 82, 53, 84, V3_OUTLINE); // üst uyluğun alt kenarı: alttaki dizin üstünden geçtiği çizgi
-  // --- gövde: önü açık oversize çizgili gömlek + beyaz tişört
+}
+
+/** gövde: önü açık oversize çizgili gömlek + beyaz tişört + çapraz çanta kayışı. `long`: ayakta etek kalçaya iner. */
+function pinarTorso(s: Buf, wind: number, long: boolean) {
   const hem = wind > 0.6 ? 1 : 0;
   const shirtPoly: Pt[] = [
     [15, 45],
@@ -1064,15 +1172,36 @@ function pinarSprite(storm: boolean, wind: number) {
     [14, 60],
   ];
   s.poly(shirtPoly, SHIRT[2]);
-  const base = s.col(SHIRT[2]);
-  for (let y = 40; y < 75; y++)
+  if (long) {
+    s.poly(
+      [
+        [14, 74],
+        [26, 74],
+        [25, 82],
+        [14, 81],
+      ],
+      SHIRT[2],
+    );
+    s.poly(
+      [
+        [38, 74],
+        [50, 74],
+        [50, 81],
+        [39, 82],
+      ],
+      SHIRT[2],
+    );
+  }
+  const base = s.col(SHIRT[2]),
+    yEnd = long ? 83 : 75;
+  for (let y = 40; y < yEnd; y++)
     for (let x = 13; x < 52; x++) {
       if (s.get(x, y) !== base) continue;
       const stripe = (x + 1) % 3 === 0;
       let c = stripe ? SHIRT[1] : SHIRT[2];
       if (x < 19 && y > 43) c = stripe ? SHIRT[1] : SHIRT[3];
       if (x > 44) c = stripe ? SHIRT[0] : SHIRT[1];
-      if (y > 71) c = stripe ? SHIRT[0] : SHIRT[1];
+      if (y > (long ? 79 : 71)) c = stripe ? SHIRT[0] : SHIRT[1];
       s.p(x, y, c);
     }
   // tişört (açıklık aşağı genişler)
@@ -1093,6 +1222,12 @@ function pinarSprite(storm: boolean, wind: number) {
   // gömleğin ön kenarları + yaka
   s.line(27, 42, 24, 73, SHIRT[0]);
   s.line(37, 42, 40, 73, SHIRT[0]);
+  if (long) {
+    s.rect(26, 73, 13, 2, JEAN[1]); // bel: kot, kemer gölgesi
+    s.rect(26, 73, 13, 1, JEAN[0]);
+    s.line(24, 73, 25, 81, SHIRT[0]);
+    s.line(40, 73, 39, 81, SHIRT[0]);
+  }
   s.poly(
     [
       [23, 39],
@@ -1116,14 +1251,19 @@ function pinarSprite(storm: boolean, wind: number) {
   s.p(41, 54, 0xffffff);
   s.p(41, 62, 0xffffff); // düğmeler
   if (hem) {
-    s.rect(50, 70, 2, 4, SHIRT[1]);
-    s.p(52, 72, SHIRT[0]);
+    s.rect(50, long ? 77 : 70, 2, 4, SHIRT[1]);
+    s.p(52, long ? 79 : 72, SHIRT[0]);
   }
   // çapraz çanta kayışı: sağ omuzdan sol kalçaya
   s.line(43, 41, 19, 70, 0x7a5636);
   s.line(44, 42, 20, 71, 0x5a3c24);
-  // --- kollar
-  // sol (ekranda sol): üst kol yanda, dirsek bükük, ön kol bardağa uzanır
+}
+
+/** latte duruşu → elin ve bardağın kayması (px) */
+const LATTE_AT = { rest: [0, 0], mid: [1, -5], sip: [3, -10], chest: [3, -4] } as const;
+/** sol kol (ekranda sol): üst kol yanda, ön kol bardağa uzanır; bardak + el `latte` duruşuna göre kayar */
+function pinarLatteArm(s: Buf, latte: PinarPose['latte'], drawCup = true) {
+  const [dx, dy] = LATTE_AT[latte];
   s.rect(12, 45, 7, 16, SHIRT[2]);
   s.rect(12, 45, 2, 16, SHIRT[3]);
   for (let y = 46; y < 61; y++) s.p(16, y, SHIRT[1]);
@@ -1131,63 +1271,138 @@ function pinarSprite(storm: boolean, wind: number) {
     [
       [12, 59],
       [19, 57],
-      [26, 63],
-      [24, 69],
+      [26 + dx, 63 + dy],
+      [24 + dx, 69 + dy],
       [13, 66],
     ],
     SHIRT[2],
   );
-  s.line(14, 63, 23, 66, SHIRT[1]);
-  s.line(13, 66, 24, 69, SHIRT[0]);
+  s.line(14, 63, 23 + dx, 66 + dy, SHIRT[1]);
+  s.line(13, 66, 24 + dx, 69 + dy, SHIRT[0]);
   s.line(12, 60, 12, 65, SHIRT[3]);
-  // sağ: ön kol uyluğa iner, el dizin üstünde
-  s.rect(45, 45, 7, 16, SHIRT[1]);
-  s.rect(45, 45, 2, 16, SHIRT[2]);
-  for (let y = 46; y < 61; y++) s.p(49, y, SHIRT[0]);
+  if (drawCup) pinarCup(s, latte);
+}
+/** ice latte: şeffaf bardak, kapak, yeşil pipet; sol el bardağı sarar */
+function pinarCup(s: Buf, latte: PinarPose['latte']) {
+  const [dx, dy] = LATTE_AT[latte];
+  const r = (x: number, y: number, w: number, h: number, c: number) => s.rect(x + dx, y + dy, w, h, c);
+  s.line(26 + dx, 50 + dy, 28 + dx, 42 + dy, 0x3fbf74);
+  s.line(27 + dx, 50 + dy, 29 + dx, 42 + dy, 0x2e8a55);
+  r(29, 41, 3, 1, 0x3fbf74);
+  r(20, 54, 11, 16, 0xd7ebf9);
+  r(21, 56, 9, 5, 0x7e4a2a); // espresso
+  r(21, 61, 9, 3, 0xb8835a);
+  r(21, 64, 9, 5, 0xf1e6d0); // süt
+  r(22, 58, 2, 2, 0xe6f6ff);
+  r(26, 62, 2, 2, 0xe6f6ff);
+  s.p(24 + dx, 66 + dy, 0xffffff); // buz
+  r(20, 55, 1, 13, 0xffffff);
+  r(30, 55, 1, 14, 0x9bb6cc);
+  r(19, 51, 13, 3, 0xf4f8ff); // kapak
+  r(19, 53, 13, 1, 0xb5c6d6);
+  r(21, 69, 9, 1, 0x9bb6cc);
+  r(23, 63, 8, 5, SKIN[2]);
+  r(23, 63, 8, 1, SKIN[3]);
+  r(24, 65, 7, 1, SKIN[1]);
+  r(24, 67, 7, 1, SKIN[1]);
+  s.p(23 + dx, 64 + dy, 0xff5d8f);
+  s.p(23 + dx, 66 + dy, 0xff5d8f);
+}
+
+/** sağ kol (serbest el): dizde | alında siper | başın üstünde */
+function pinarFreeArm(s: Buf, hand: PinarPose['hand']) {
+  if (hand === 'knee') {
+    s.rect(45, 45, 7, 16, SHIRT[1]);
+    s.rect(45, 45, 2, 16, SHIRT[2]);
+    for (let y = 46; y < 61; y++) s.p(49, y, SHIRT[0]);
+    s.poly(
+      [
+        [52, 59],
+        [45, 57],
+        [38, 70],
+        [43, 74],
+        [51, 66],
+      ],
+      SHIRT[1],
+    );
+    s.line(50, 62, 42, 71, SHIRT[0]);
+    s.line(51, 66, 43, 74, SHIRT[0]);
+    s.rect(37, 73, 6, 4, SKIN[2]); // sağ el dizde
+    s.rect(37, 73, 6, 1, SKIN[3]);
+    s.rect(38, 77, 5, 1, SKIN[1]);
+    s.p(37, 77, 0xff5d8f);
+    s.p(39, 78, 0xff5d8f);
+    s.p(41, 78, 0xff5d8f);
+    return;
+  }
+  // üst kol omuzdan dışa-yukarı kalkar, dirsek dışarıda; ön kol yüze/başa döner (kol gölgede: ışık sol üstte)
+  const up = hand === 'head' ? 1 : 0;
   s.poly(
     [
-      [52, 59],
-      [45, 57],
-      [38, 70],
-      [43, 74],
-      [51, 66],
+      [45, 46],
+      [52, 45],
+      [57, 38 - up * 3],
+      [57, 32 - up * 5],
+      [51, 32 - up * 5],
+      [46, 40],
     ],
     SHIRT[1],
   );
-  s.line(50, 62, 42, 71, SHIRT[0]);
-  s.line(51, 66, 43, 74, SHIRT[0]);
-  s.rect(37, 73, 6, 4, SKIN[2]); // sağ el dizde
-  s.rect(37, 73, 6, 1, SKIN[3]);
-  s.rect(38, 77, 5, 1, SKIN[1]);
-  s.p(37, 77, 0xff5d8f);
-  s.p(39, 78, 0xff5d8f);
-  s.p(41, 78, 0xff5d8f);
-  // --- ice latte: şeffaf bardak, kapak, yeşil pipet (sol el)
-  s.line(26, 50, 28, 42, 0x3fbf74);
-  s.line(27, 50, 29, 42, 0x2e8a55);
-  s.rect(29, 41, 3, 1, 0x3fbf74);
-  s.rect(20, 54, 11, 16, 0xd7ebf9);
-  s.rect(21, 56, 9, 5, 0x7e4a2a); // espresso
-  s.rect(21, 61, 9, 3, 0xb8835a);
-  s.rect(21, 64, 9, 5, 0xf1e6d0); // süt
-  s.rect(22, 58, 2, 2, 0xe6f6ff);
-  s.rect(26, 62, 2, 2, 0xe6f6ff);
-  s.p(24, 66, 0xffffff); // buz
-  s.rect(20, 55, 1, 13, 0xffffff);
-  s.rect(30, 55, 1, 14, 0x9bb6cc);
-  s.rect(19, 51, 13, 3, 0xf4f8ff); // kapak
-  s.rect(19, 53, 13, 1, 0xb5c6d6);
-  s.rect(21, 69, 9, 1, 0x9bb6cc);
-  // sol el bardağı sarar
-  s.rect(23, 63, 8, 5, SKIN[2]);
-  s.rect(23, 63, 8, 1, SKIN[3]);
-  s.rect(24, 65, 7, 1, SKIN[1]);
-  s.rect(24, 67, 7, 1, SKIN[1]);
-  s.p(23, 64, 0xff5d8f);
-  s.p(23, 66, 0xff5d8f);
-  // --- boyun
-  s.rect(29, 33, 6, 7, SKIN[1]);
-  s.rect(29, 37, 2, 3, SKIN[2]);
+  s.line(46, 45, 50, 34 - up * 5, SHIRT[2]);
+  s.line(52, 45, 57, 36 - up * 4, SHIRT[0]);
+  if (hand === 'visor') {
+    // ön kol dirsekten alna; el yatay, kaşın hemen üstünde siper (parmaklar sola)
+    s.poly(
+      [
+        [51, 33],
+        [57, 32],
+        [47, 18],
+        [43, 18],
+      ],
+      SHIRT[1],
+    );
+    s.line(52, 33, 44, 19, SHIRT[2]);
+    s.line(57, 32, 48, 19, SHIRT[0]);
+    s.rect(33, 16, 12, 3, SKIN[2]);
+    s.rect(33, 16, 12, 1, SKIN[3]);
+    s.rect(34, 18, 11, 1, SKIN[1]);
+    s.p(33, 18, SKIN[1]);
+    s.p(32, 17, SKIN[2]); // parmak ucu
+    s.p(32, 16, 0xff5d8f); // oje
+    s.rect(44, 15, 2, 4, SKIN[1]); // bilek
+  } else {
+    // ön kol başın üstüne; el topuzun önünde, parmaklar açık (yağmurdan / gökten korunur)
+    s.poly(
+      [
+        [51, 27],
+        [57, 27],
+        [44, 5],
+        [40, 6],
+      ],
+      SHIRT[1],
+    );
+    s.line(52, 27, 41, 7, SHIRT[2]);
+    s.line(57, 27, 45, 6, SHIRT[0]);
+    s.rect(28, 3, 13, 4, SKIN[2]);
+    s.rect(28, 3, 13, 1, SKIN[3]);
+    s.rect(29, 6, 12, 1, SKIN[1]);
+    for (const [fx, fy] of [
+      [27, 4],
+      [29, 2],
+      [32, 1],
+      [35, 2],
+    ]) {
+      s.p(fx, fy, SKIN[3]);
+      s.p(fx, fy + 1, SKIN[2]);
+    }
+    s.p(27, 4, 0xff5d8f);
+    s.p(32, 1, 0xff5d8f);
+  }
+}
+
+/** yüz, ön saç, topuz, kulaklık (boyalı kapak görseline göre); poz yüz ifadesini seçer */
+function pinarHead(s: Buf, p: PinarPose, wind: number) {
+  const cx = 32;
   // --- yüz: geniş, yumuşak çene
   s.ell(cx, 23, 10.8, 11.6, SKIN[2]);
   s.poly(
@@ -1209,26 +1424,89 @@ function pinarSprite(storm: boolean, wind: number) {
   s.rect(26, 15, 13, 2, SKIN[1]);
   s.rect(23, 22, 1, 5, SKIN[3]);
   s.rect(29, 34, 6, 1, SKIN[1]);
-  // kaşlar: düz, kısa, kalın; dış uç hafif aşağı
-  s.rect(25, 20, 5, 1, HAIRC[1]);
-  s.rect(35, 20, 5, 1, HAIRC[1]);
-  s.p(24, 21, HAIRC[1]);
-  s.p(40, 21, HAIRC[1]);
-  // gözler: ağır üst kapak (ten gölgesi) + kirpik çizgisi, altında iri koyu iris (yarısı kapakta)
-  for (const ex of [24, 35]) {
-    s.rect(ex, 22, 6, 1, SKIN[1]);
-    s.rect(ex, 23, 6, 1, V3_OUTLINE);
-    s.rect(ex + 1, 24, 4, 2, 0xf4f1e8);
-    s.rect(ex + 2, 24, 2, 2, 0x4a2816);
-    s.p(ex + 2, 24, 0x1c0e08);
-    s.p(ex + 3, 24, 0x1c0e08);
-    s.p(ex + 1, 25, 0xd9c8b4);
-    s.p(ex, 24, SKIN[1]);
-    s.p(ex + 5, 24, SKIN[1]);
-    s.rect(ex + 1, 26, 4, 1, SKIN[1]);
+  // kaşlar: düz, kısa, kalın; dış uç hafif aşağı. İfade: kalkık / çok kalkık / çatık / tek kaş
+  const by = (side: number) =>
+    p.brows === 2 ? 18 : p.brows === 1 ? 19 : p.brows === 3 && side > 0 ? 18 : 20;
+  for (const side of [-1, 1]) {
+    const y = by(side),
+      x0 = side < 0 ? 25 : 35;
+    if (p.brows === -1) {
+      // çatık: iç uçlar 1 px iner, dış uçlar düz
+      s.rect(x0, 20, 5, 1, HAIRC[1]);
+      s.p(side < 0 ? 29 : 35, 21, HAIRC[1]);
+      s.p(side < 0 ? 24 : 40, 20, HAIRC[1]);
+    } else {
+      s.rect(x0, y, 5, 1, HAIRC[1]);
+      s.p(side < 0 ? 24 : 40, y + 1, HAIRC[1]);
+    }
   }
-  s.p(23, 23, V3_OUTLINE); // dışa uzayan kirpik
-  s.p(41, 23, V3_OUTLINE);
+  // gözler: ağır üst kapak (ten gölgesi) + kirpik çizgisi, altında iri koyu iris
+  const W = 0xf4f1e8,
+    IR = 0x4a2816,
+    PU = 0x1c0e08;
+  for (const ex of [24, 35]) {
+    const ix = Math.min(ex + 3, Math.max(ex + 1, ex + 2 + p.look));
+    switch (p.eyes) {
+      case 'open':
+        s.rect(ex, 22, 6, 1, SKIN[1]);
+        s.rect(ex, 23, 6, 1, V3_OUTLINE);
+        s.rect(ex + 1, 24, 4, 2, W);
+        s.p(ex + 1, 25, 0xd9c8b4);
+        s.rect(ix, 24, 2, 2, IR);
+        s.p(ix, 24, PU);
+        s.p(ix + 1, 24, PU);
+        s.p(ex, 24, SKIN[1]);
+        s.p(ex + 5, 24, SKIN[1]);
+        s.rect(ex + 1, 26, 4, 1, SKIN[1]);
+        break;
+      case 'up':
+      case 'wide':
+        // kapak kalkar: kirpik 1 px yukarı, beyaz 3 sıra. Yukarı bakış: iris üstte; irkilme: iris ortada, üstünde beyaz
+        s.rect(ex, 21, 6, 1, SKIN[1]);
+        s.rect(ex, 22, 6, 1, V3_OUTLINE);
+        s.rect(ex + 1, 23, 4, 3, W);
+        s.p(ex + 1, 25, 0xd9c8b4);
+        if (p.eyes === 'up') {
+          s.rect(ix, 23, 2, 2, IR);
+          s.p(ix, 23, PU);
+          s.p(ix + 1, 23, PU);
+        } else {
+          s.rect(ix, 24, 2, 2, IR);
+          s.p(ix, 24, PU);
+        }
+        s.p(ex, 23, SKIN[1]);
+        s.p(ex + 5, 23, SKIN[1]);
+        s.rect(ex + 1, 26, 4, 1, SKIN[1]);
+        break;
+      case 'half':
+        // ağır kapak yarıya iner: düz, yorgun bakış (iris kapağın altında bir sıra)
+        s.rect(ex, 23, 6, 1, SKIN[1]);
+        s.rect(ex, 24, 6, 1, V3_OUTLINE);
+        s.rect(ex + 1, 25, 4, 1, W);
+        s.rect(ix, 25, 2, 1, PU);
+        s.p(ex + 5, 25, SKIN[1]);
+        s.rect(ex + 1, 26, 4, 1, SKIN[1]);
+        break;
+      case 'squint':
+        // kısık: kalın kirpik çizgisi, alt kapakta kırışık
+        s.rect(ex, 23, 6, 1, SKIN[1]);
+        s.rect(ex, 24, 6, 1, V3_OUTLINE);
+        s.rect(ex + 1, 25, 4, 1, PU);
+        s.rect(ex + 1, 26, 4, 1, SKIN[1]);
+        s.p(ex === 24 ? 23 : 41, 25, SKIN[1]);
+        break;
+      case 'closed':
+        // kapalı: aşağı kıvrık kirpik
+        s.rect(ex, 23, 6, 1, SKIN[1]);
+        s.p(ex, 24, V3_OUTLINE);
+        s.rect(ex + 1, 25, 4, 1, V3_OUTLINE);
+        s.p(ex + 5, 24, V3_OUTLINE);
+        break;
+    }
+  }
+  const lashY = p.eyes === 'up' || p.eyes === 'wide' ? 22 : p.eyes === 'open' ? 23 : 24;
+  s.p(23, lashY, V3_OUTLINE); // dışa uzayan kirpik
+  s.p(41, lashY, V3_OUTLINE);
   // burun: sağ kenar gölgesi + burun delikleri
   s.p(33, 27, SKIN[1]);
   s.p(33, 28, SKIN[1]);
@@ -1236,12 +1514,30 @@ function pinarSprite(storm: boolean, wind: number) {
   s.p(32, 29, SKIN[1]);
   s.p(33, 29, SKIN[0]);
   s.p(31, 27, SKIN[3]);
-  // ağız: küçük, düz; üst dudak koyu çizgi, alt dudak pembe
-  s.rect(30, 31, 5, 1, 0x9a4452);
-  s.rect(31, 32, 3, 1, 0xe58a96);
-  s.p(31, 33, SKIN[1]);
-  s.p(32, 33, SKIN[1]);
-  s.p(33, 33, SKIN[1]);
+  // ağız: küçük, düz; üst dudak koyu çizgi, alt dudak pembe. İfade: "o" (irkilme), sıkılı, "pöf" (iç çekiş)
+  if (p.mouth === 'o') {
+    s.rect(31, 31, 3, 2, 0x5e2430);
+    s.p(31, 31, 0x9a4452);
+    s.p(33, 31, 0x9a4452);
+    s.rect(31, 33, 3, 1, 0xe58a96);
+  } else if (p.mouth === 'sigh') {
+    s.rect(30, 31, 5, 1, 0x9a4452);
+    s.p(32, 32, 0x5e2430);
+    s.p(31, 32, 0xe58a96);
+    s.p(33, 32, 0xe58a96);
+    s.p(32, 33, SKIN[1]);
+  } else if (p.mouth === 'tight') {
+    s.rect(30, 31, 5, 1, 0x9a4452);
+    s.p(29, 32, SKIN[1]);
+    s.p(35, 32, SKIN[1]);
+    s.rect(31, 32, 3, 1, SKIN[1]);
+  } else {
+    s.rect(30, 31, 5, 1, 0x9a4452);
+    s.rect(31, 32, 3, 1, 0xe58a96);
+    s.p(31, 33, SKIN[1]);
+    s.p(32, 33, SKIN[1]);
+    s.p(33, 33, SKIN[1]);
+  }
   // yanak
   for (const bx of [23, 38]) {
     s.rect(bx, 27, 4, 2, 0xf2a094);
@@ -1275,6 +1571,12 @@ function pinarSprite(storm: boolean, wind: number) {
     for (let x = Math.ceil(cx - half - 0.5); x <= Math.floor(cx + half - 0.5); x++)
       s.p(x, y, y === 13 || x < cx - half + 1 || x > cx + half - 2 ? SKIN[1] : SKIN[2]);
   }
+  // kalkık kaşlar alnın saç gölgesinin üstünde kalır (alın sonradan çizildi)
+  if (p.brows >= 1)
+    for (const side of [-1, 1]) {
+      const y = by(side);
+      if (y < 20) s.rect(side < 0 ? 25 : 35, y, 5, 1, HAIRC[1]);
+    }
   s.p(32, 11, HAIRC[0]); // ayrım çizgisi
   s.p(32, 12, HAIRC[0]);
   s.p(32, 13, HAIRC[0]);
@@ -1335,8 +1637,298 @@ function pinarSprite(storm: boolean, wind: number) {
     s.rect(Math.floor(ccx + (m < 0 ? -2.6 : 0.6)), 21, 1, 5, m < 0 ? PINKC[3] : PINKC[1]);
     s.rect(Math.floor(ccx - 0.5), 17, 1, 2, 0xe8eef5); // metal sap
   }
+}
+
+/** şimşek kenar ışığı: çakan taraftaki dış çizginin hemen içindeki piksel soğuk beyaz (yalnız baş ve gövde) */
+function rimLight(s: Buf, side: number, y1: number) {
+  if (!side) return;
+  const o = s.col(V3_OUTLINE);
+  s.raw = true;
+  const k1 = s.col(0xe4eeff),
+    k2 = s.col(0xa9bde6);
+  s.raw = false;
+  for (let y = 0; y < Math.min(s.h, y1); y++) {
+    let x = side < 0 ? 0 : s.w - 1;
+    const step = side < 0 ? 1 : -1;
+    while (x >= 0 && x < s.w && !s.d[y * s.w + x]) x += step;
+    if (x < 0 || x >= s.w || s.d[y * s.w + x] !== o) continue;
+    const a = x + step,
+      b2 = x + 2 * step;
+    if (a >= 0 && a < s.w && s.d[y * s.w + a] && s.d[y * s.w + a] !== o) s.d[y * s.w + a] = k1;
+    if (b2 >= 0 && b2 < s.w && s.d[y * s.w + b2] && s.d[y * s.w + b2] !== o) s.d[y * s.w + b2] = k2;
+  }
+}
+
+/**
+ * Bankta oturan Pınar, önden (72×128; ayak tabanı y = 126). Oran: baş ≈ 24 px, oturur boy ≈ 5 baş. Yüz boyalı kapak
+ * görseline göre: geniş yüz, ortadan ayrık siyah saç + topuz, yarı inik ağır üst kapak, düz kısa kalın kaş, küçük
+ * burun, küçük düz ağız, pembe yanak, pembe kulaklık. `wind` (-1..2): saç uçları ve gömlek eteği kayar. `p`: oyunculuk
+ * pozu (varsayılan: onaylı rev 8 duruşu).
+ */
+function pinarSprite(storm: boolean, wind: number, p: PinarPose = PINAR_REST) {
+  const s = new Buf(V3_FIG.w, V3_FIG.h);
+  s.mode = storm ? 1 : 0;
+  s.oy = p.head;
+  pinarBackHair(s);
+  s.oy = 0;
+  pinarSeatLegs(s, p.legs === 'open');
+  pinarTorso(s, wind, false);
+  if (p.hand === 'knee') pinarFreeArm(s, 'knee');
+  else {
+    // kalkan kolun omuz altı: gömlek kolu yanda kalır (üst kol omuzdan kalkar)
+    s.rect(45, 45, 7, 8, SHIRT[1]);
+    s.rect(45, 45, 2, 8, SHIRT[2]);
+  }
+  pinarLatteArm(s, p.latte, p.latte !== 'sip');
+  // boyun
+  s.rect(29, 33, 6, 7, SKIN[1]);
+  s.rect(29, 37, 2, 3, SKIN[2]);
+  s.oy = p.head;
+  pinarHead(s, p, wind);
+  s.oy = 0;
+  if (p.latte === 'sip') pinarCup(s, 'sip'); // pipet ağızda: bardak çenenin önünde
+  if (p.hand !== 'knee') pinarFreeArm(s, p.hand);
+  s.outline(V3_OUTLINE);
+  rimLight(s, p.rim, 80);
+  return s;
+}
+
+/** ayakta / koşu kareleri */
+export type PinarStandFrame = 'bend' | 'up' | 'run0' | 'run1' | 'run2' | 'run3';
+/** ön görünüş bacak: kalçadan bota; `lift` ayak yerden kalkar (diz öne gelir, taban görünür) */
+function pinarStandLeg(s: Buf, x0: number, top: number, lift: number, seed: number) {
+  const ank = 120 - lift;
+  s.poly(
+    [
+      [x0, top],
+      [x0 + 11, top],
+      [x0 + 10, ank],
+      [x0 + 1, ank],
+    ],
+    JEAN[2],
+  );
+  s.line(x0 + 1, top, x0 + 2, ank, JEAN[3]);
+  s.line(x0 + 10, top, x0 + 9, ank, JEAN[1]);
+  const kn = Math.round(top + (ank - top) * 0.45);
+  s.rect(x0 + 3, kn, 5, lift > 4 ? 3 : 2, lift > 4 ? JEAN[3] : JEAN[1]); // diz (kalkınca ışıkta)
+  if (lift > 4) s.rect(x0 + 4, kn, 2, 1, 0x7e99c8);
+  s.line(x0 + 3, kn + 6, x0 + 7, kn + 7, JEAN[1]); // kırışık
+  // bot: kürk yaka, konç, öne bakan burun, taban
+  s.rect(x0, ank + 1, 11, 12, BOOT[2]);
+  s.rect(x0, ank + 1, 3, 12, BOOT[3]);
+  s.rect(x0 + 9, ank + 1, 2, 12, BOOT[1]);
+  s.line(x0 + 3, ank + 7, x0 + 7, ank + 7, BOOT[1]);
+  s.poly(
+    [
+      [x0, ank + 12],
+      [x0 + 11, ank + 12],
+      [x0 + 12, ank + 15],
+      [x0 + 12, ank + 19],
+      [x0 - 1, ank + 19],
+      [x0 - 1, ank + 15],
+    ],
+    BOOT[2],
+  );
+  s.rect(x0 + 1, ank + 13, 4, 2, BOOT[3]); // burun ışıkta
+  s.rect(x0 + 9, ank + 14, 3, 5, BOOT[1]);
+  s.rect(x0 - 1, ank + 19, 14, 1, 0x6e4a2c);
+  s.rect(x0 - 1, ank + 20, 14, lift > 6 ? 3 : 2, SOLE); // kalkan ayağın tabanı daha çok görünür
+  fur(s, x0 - 1, x0 + 11, ank - 3, ank, seed);
+}
+/** çapraz mini çanta, sol kalçada (ayakta: banktan alındı) */
+function pinarHipBag(s: Buf) {
+  s.rect(10, 70, 11, 9, 0x7a5636);
+  s.rect(10, 70, 11, 4, 0x9a7044);
+  s.rect(10, 70, 11, 1, 0xb88a58);
+  s.rect(10, 74, 11, 1, 0x5a3c24);
+  s.rect(18, 71, 3, 8, 0x5a3c24);
+  s.rect(14, 73, 2, 3, 0xe8c45a);
+}
+/**
+ * Ayakta / koşan Pınar, önden (72×158; ayak tabanı y = 154, üstte 12 px el payı). Latte göğüste, serbest el başın
+ * üstünde (yağmur). `bend`: kalkarken dizler kırık (gövde 10 px aşağıda); koşu: 4 kare (sol bas, geçiş, sağ bas,
+ * geçiş); geçişte gövde 2 px yükselir.
+ */
+function pinarStandSprite(storm: boolean, wind: number, f: PinarStandFrame) {
+  const s = new Buf(V3_STAND.w, V3_STAND.h);
+  s.mode = storm ? 1 : 0;
+  const T = V3_STAND.top,
+    up = f === 'run1' || f === 'run3' ? -2 : 0,
+    body = (f === 'bend' ? 10 : 0) + up,
+    p: PinarPose = {
+      ...PINAR_REST,
+      eyes: f === 'bend' || f === 'up' ? 'half' : 'squint',
+      brows: -1,
+      mouth: 'tight',
+      latte: 'chest',
+      hand: f === 'bend' ? 'knee' : 'head',
+    };
+  // bacak kaldırma (sol, sağ)
+  const lift: Record<PinarStandFrame, [number, number]> = {
+    bend: [0, 0],
+    up: [0, 0],
+    run0: [0, 11],
+    run1: [3, 5],
+    run2: [11, 0],
+    run3: [5, 3],
+  };
+  const [ll, rl] = lift[f];
+  s.oy = T + body;
+  pinarBackHair(s);
+  s.oy = T;
+  const hip = 76 + body;
+  s.rect(29, hip - 2, 7, 8, JEAN[1]); // ağ
+  // kalkan bacak (kameraya gelen) üstte çizilir
+  if (ll >= rl) {
+    pinarStandLeg(s, 33, hip - 2, rl, 121);
+    pinarStandLeg(s, 19, hip - 2, ll, 122);
+  } else {
+    pinarStandLeg(s, 19, hip - 2, ll, 122);
+    pinarStandLeg(s, 33, hip - 2, rl, 121);
+  }
+  s.oy = T + body;
+  pinarTorso(s, wind, true);
+  pinarHipBag(s);
+  if (p.hand === 'knee') {
+    // kalkarken el uyluktan iter: kol aşağıda, el kalçada
+    s.rect(45, 45, 7, 22, SHIRT[1]);
+    s.rect(45, 45, 2, 22, SHIRT[2]);
+    s.rect(45, 67, 6, 4, SKIN[2]);
+    s.rect(45, 67, 6, 1, SKIN[3]);
+  } else {
+    s.rect(45, 45, 7, 8, SHIRT[1]);
+    s.rect(45, 45, 2, 8, SHIRT[2]);
+  }
+  // latte kolu: koşarken 1 px pompalar
+  s.oy = T + body + (f === 'run0' ? 1 : f === 'run2' ? -1 : 0);
+  pinarLatteArm(s, 'chest');
+  s.oy = T + body;
+  s.rect(29, 33, 6, 7, SKIN[1]);
+  s.rect(29, 37, 2, 3, SKIN[2]);
+  pinarHead(s, p, wind);
+  if (p.hand !== 'knee') pinarFreeArm(s, p.hand);
+  s.oy = 0;
   s.outline(V3_OUTLINE);
   return s;
+}
+
+/** Pınar'ın o anki karesi: oturuyor (poz) ya da ayakta/koşuyor (kare + yer + ölçek) */
+export interface PinarAct {
+  seat?: PinarPose;
+  stand?: PinarStandFrame;
+  /** ayak tabanının bank hizasına göre aşağı kayması (sanat pikseli) ve yatay sallanma */
+  dy: number;
+  dx: number;
+  /** tam sayı ölçek (kameraya yaklaşır: 1 → 2 → 3) */
+  k: number;
+  /** basan ayağın sıçrattığı su: hangi ayak (-1 sol, 1 sağ) ve yaş 0..1 */
+  splash?: { foot: -1 | 1; age: number };
+  /** kart titremesi: irkilmede tüm figür 1 px yukarı */
+  jolt: number;
+}
+
+/**
+ * Oyunculuk çizelgesi (kart FO3). `ms`: okutmadan beri sahne ms'si (tanımsız: beklerken); `t`: sahne saati (göz
+ * kırpma, nefes). Vuruşlar: okuyucuya bakar → onayda bir yudum → kararınca göğe bakar, el yarı yolda kalır → yağmurda
+ * büzülür, latte göğse, el alna siper, gözler kısık → ilk şimşek: irkilir (gözler açılır, ağız "o", el başa, figür
+ * 1 px sıçrar, yüzü çakan taraftan aydınlanır) → ikinci şimşek: kısık, sonra "ciddi misin?" (yarı kapak, tek kaş,
+ * sıkılı ağız, el dizine düşer), göz kapatıp iç çeker → bacakları çözer, kalkar → kameraya koşar (ölçek 1 → 2 → 3).
+ */
+export function pinarAct(ms: number | undefined, t: number, L?: V3Layout): PinarAct {
+  const T = V3_T,
+    tt = Math.max(0, t),
+    blink = tt % 3700 < 110,
+    exhale = tt % 3200 >= 1800 ? 1 : 0;
+  const seat = (p: Partial<PinarPose>, live = true): PinarAct => {
+    const q: PinarPose = { ...PINAR_REST, ...p };
+    if (live) {
+      if (blink && (q.eyes === 'open' || q.eyes === 'up' || q.eyes === 'half')) q.eyes = 'closed';
+      q.head += exhale;
+    }
+    return { seat: q, dx: 0, dy: 0, k: 1, jolt: 0 };
+  };
+  if (ms === undefined || ms < 0) return seat({});
+  if (ms < 300) return seat({});
+  if (ms < T.ok) return seat({ look: 1 }); // kart okuyucuya giderken göz okuyucuda
+  if (ms < T.dark) {
+    // onay: "tamam" yudumu (gözler kapalı, keyifli)
+    const r = ms - T.ok;
+    if (r < 60 || r > 270) return seat({ latte: 'mid' }, false);
+    return seat({ latte: 'sip', eyes: 'closed' }, false);
+  }
+  if (ms < T.bolt1 - 300) {
+    // gök kararır: göğe bakar, kaşlar kalkar, latte yarı yolda donar
+    const r = ms - T.dark;
+    return seat({ latte: 'mid', eyes: r < 120 ? 'open' : 'up', brows: r < 120 ? 0 : 1 });
+  }
+  if (ms < T.bolt1) {
+    // yağmur: büzülür, latte göğse, el alna siper, gözler kısık
+    const r = ms - (T.bolt1 - 300);
+    return seat(
+      { latte: 'chest', hand: r < 80 ? 'knee' : 'visor', eyes: 'squint', brows: -1, head: 1 },
+      false,
+    );
+  }
+  if (ms < T.bolt1 + 500) {
+    // ilk şimşek: irkilme (2 kare sıçrama), yüz soldan aydınlanır
+    const r = ms - T.bolt1,
+      a = seat(
+        {
+          latte: 'chest',
+          hand: 'head',
+          eyes: 'wide',
+          brows: r < 260 ? 2 : 1,
+          mouth: r < 260 ? 'o' : 'flat',
+          head: r < 140 ? 0 : 1,
+          rim: r < 210 ? -1 : 0,
+        },
+        false,
+      );
+    a.jolt = r < 140 ? 1 : 0;
+    return a;
+  }
+  if (ms < T.bolt2) return seat({ latte: 'chest', hand: 'visor', eyes: 'squint', brows: -1, head: 1 });
+  if (ms < T.stand) {
+    const r = ms - T.bolt2;
+    // ikinci şimşek: kısılır, sonra "ciddi misin?" ve iç çekiş
+    if (r < 160)
+      return seat(
+        { latte: 'chest', hand: 'visor', eyes: 'squint', brows: -1, head: 1, rim: r < 210 ? 1 : 0 },
+        false,
+      );
+    if (r < 470) return seat({ latte: 'chest', eyes: 'half', brows: 3, mouth: 'tight' }, false);
+    return seat({ latte: 'chest', eyes: 'closed', mouth: 'sigh', head: 1 }, false);
+  }
+  if (ms < T.run) {
+    // kalkış: bacak çözülür → dizler kırık → ayakta
+    const r = ms - T.stand,
+      third = (T.run - T.stand) / 3;
+    if (r < third)
+      return seat({ legs: 'open', latte: 'chest', eyes: 'half', brows: -1, mouth: 'tight' }, false);
+    return { stand: r < third * 2 ? 'bend' : 'up', dx: 0, dy: 4, k: 1, jolt: 0 };
+  }
+  // koşu: 4 kare × 100 ms; ölçek 1 → 2 → 3 (kameraya gelir)
+  const r = ms - T.run,
+    i = Math.floor(r / 100) % 4,
+    f = (['run0', 'run1', 'run2', 'run3'] as const)[i],
+    sway = i === 0 ? -1 : i === 2 ? 1 : 0;
+  const span = T.end - T.run,
+    s1 = span * 0.5,
+    s2 = span * 0.8;
+  const room = L ? L.H - L.feetY : 60;
+  let k = 1,
+    dy: number;
+  if (r < s1) dy = 4 + Math.round(Math.min(40, room - 8) * (r / s1));
+  else if (r < s2) {
+    k = 2;
+    dy = Math.min(40, room - 8) + 50 + Math.round(30 * ((r - s1) / (s2 - s1)));
+  } else {
+    k = 3;
+    dy = room + 180;
+  }
+  const a: PinarAct = { stand: f, dx: sway * k, dy, k, jolt: 0 };
+  if (i === 0 || i === 2) a.splash = { foot: i === 0 ? -1 : 1, age: (r % 100) / 100 };
+  return a;
 }
 /** bankın üstünde, Pınar'ın yanında mini çapraz çanta (kahverengi) */
 function bagSprite(storm: boolean) {
@@ -1858,23 +2450,27 @@ export class OpeningV3 {
       for (let y = 0; y < 5; y++)
         if ((x + y) % 2 === 0 || y < 2) b.p(bx + x, L.feetY - 3 + y, mode ? 0x2a4a3a : 0x2f7a35);
     b.blit(S.bench, bx, by);
-    b.blit(S.bag, L.cx - 36, by + 23);
-    b.rect(L.cx + 36, by + 33, 8, 1, V3_OUTLINE); // bankta pembe telefon
-    b.rect(L.cx + 36, by + 34, 8, 2, PINKC[2]);
-    b.rect(L.cx + 36, by + 34, 8, 1, PINKC[3]);
-    b.p(L.cx + 35, by + 34, V3_OUTLINE);
-    b.p(L.cx + 35, by + 35, V3_OUTLINE);
-    b.p(L.cx + 44, by + 34, V3_OUTLINE);
-    b.p(L.cx + 44, by + 35, V3_OUTLINE);
+    const act = pinarAct(s.act, t, L);
+    if (act.seat) {
+      // çanta + telefon bankta; kalkınca yanında götürür
+      b.blit(S.bag, L.cx - 36, by + 23);
+      b.rect(L.cx + 36, by + 33, 8, 1, V3_OUTLINE); // bankta pembe telefon
+      b.rect(L.cx + 36, by + 34, 8, 2, PINKC[2]);
+      b.rect(L.cx + 36, by + 34, 8, 1, PINKC[3]);
+      b.p(L.cx + 35, by + 34, V3_OUTLINE);
+      b.p(L.cx + 35, by + 35, V3_OUTLINE);
+      b.p(L.cx + 44, by + 34, V3_OUTLINE);
+      b.p(L.cx + 44, by + 35, V3_OUTLINE);
+    }
     const wind = mode
       ? 0.9 + Math.sin(t * 0.006) * 0.6
       : Math.sin(t * 0.0025) * 0.5 + Math.sin(t * 0.0071) * 0.35 + 0.2;
     // figür üç rüzgâr durumundan biri (önbellekli)
-    const wk = wind > 0.9 ? 1 : wind > 0.6 ? 0.7 : wind > 0.35 ? 0.4 : 0,
-      fk = `${mode}:${wk}`;
-    let fig = this.figs.get(fk);
-    if (!fig) this.figs.set(fk, (fig = pinarSprite(!!mode, wk + 0.01)));
-    b.blit(fig, L.cx - V3_FIG.ox, L.feetY - V3_FIG.feet);
+    const wk = wind > 0.9 ? 1 : wind > 0.6 ? 0.7 : wind > 0.35 ? 0.4 : 0;
+    if (act.seat) b.blit(this.fig(mode, wk, act), L.cx - V3_FIG.ox, L.feetY - V3_FIG.feet - act.jolt);
+    // ayakta: okuyucunun arkasında başlar; kameraya gelince her şeyin önüne geçer (aşağıda)
+    const front = !act.seat && (act.k > 1 || L.feetY + act.dy > L.reader.y + 76);
+    if (act.stand && !front) this.drawStand(b, mode, wk, act);
     // okuyucu + zemine vuran LED yansıması (yatay çizgiler, hale yok)
     const R = L.reader,
       led = s.led ?? 'idle';
@@ -1898,8 +2494,51 @@ export class OpeningV3 {
         y = L.cardFrom.y + (L.tap.y - L.cardFrom.y) * e - Math.sin(e * Math.PI) * 14;
       b.blit(cardSprite(0), x - 13, y - 8);
     }
+    if (act.stand && front) this.drawStand(b, mode, wk, act);
     drawLeaves(b, L, t, gust);
     if (mode && (s.rain ?? 0) > 0) drawRain(b, L, t, s.rain ?? 0);
+  }
+
+  /** Pınar karesi (önbellekli; poz ayrık, sınırlı sayıda: en çok `FIG_CAP` kare tutulur) */
+  private fig(mode: 0 | 1, wk: number, act: PinarAct): Buf {
+    const key = act.seat ? `${mode}:${wk}:${poseKey(act.seat)}` : `${mode}:${wk}:${act.stand}`;
+    let f = this.figs.get(key);
+    if (f) {
+      this.figs.delete(key); // en son kullanılan sona
+      this.figs.set(key, f);
+      return f;
+    }
+    f = act.seat ? pinarSprite(!!mode, wk + 0.01, act.seat) : pinarStandSprite(!!mode, wk + 0.01, act.stand!);
+    this.figs.set(key, f);
+    if (this.figs.size > FIG_CAP) this.figs.delete(this.figs.keys().next().value!);
+    return f;
+  }
+  /** ayakta / koşan Pınar: tam sayı ölçek, ayak tabanı bank hizası + `dy`; basan ayakta su sıçrar */
+  private drawStand(b: Buf, mode: 0 | 1, wk: number, act: PinarAct) {
+    const L = this.L,
+      k = act.k,
+      f = this.fig(mode, wk, act),
+      x0 = L.cx - V3_STAND.ox * k + act.dx,
+      fy = L.feetY + act.dy,
+      y0 = fy - V3_STAND.feet * k;
+    if (k === 1) b.blit(f, x0, y0);
+    else b.blitScaled(f, x0, y0, k);
+    if (act.splash && mode) {
+      // su sıçraması: basan botun iki yanına yay çizen damlalar (soğuk açık mavi, ölçekle büyür)
+      const fx = x0 + (act.splash.foot < 0 ? 24 : 38) * k,
+        a = act.splash.age;
+      b.raw = true;
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 ? 1 : -1,
+          spread = 7 + (i >> 1) * 4,
+          px = fx + side * Math.round(spread * (0.5 + a) * k * 0.6),
+          py = fy - Math.round((1 - (2 * a - 1) ** 2) * (4 + (i >> 1) * 2) * k) - k;
+        b.rect(px, py, k, k, i < 2 ? 0xe0ecff : 0x9fb6d8);
+      }
+      // ayağın altında su halkası
+      for (let x = -7; x <= 7; x++) if ((x & 1) === 0) b.rect(fx + x * k, fy - k, k, k, 0x7f97bd);
+      b.raw = false;
+    }
   }
 
   /** bir kare çiz: RGBA (W×H×4). Dönen dizi sonraki çağrıda yeniden kullanılır. */
@@ -1976,15 +2615,28 @@ export function v3Silhouette(): { w: number; h: number; data: Uint8ClampedArray 
 }
 
 /** Zaman çizelgesi (ms). Kart okutma: 0–1500; karanlık: `V3_T.dark`'tan itibaren; `V3_T.end`'de sahne durulur. */
-export const V3_T = { reach: 520, ok: 980, dark: 1300, bolt1: 2500, bolt2: 3500, end: 4600 } as const;
+export const V3_T = {
+  reach: 520,
+  ok: 980,
+  dark: 1300,
+  bolt1: 2500,
+  bolt2: 3500,
+  /** Pınar kalkar (bacak çözülür, dizler kırık, ayakta) */
+  stand: 4300,
+  /** Pınar yoldan kameraya koşar (ölçek 1 → 2 → 3) */
+  run: 4600,
+  end: 6400,
+} as const;
 /**
  * Dokunuştan `ms` sonra sahne durumu (`t` hariç: sahne saatini çağıran verir). Sıra: kart okuyucuya uçar (0–520),
- * LED tarar (520–980), yeşil onay + kol açılır (980), gök kararır (1300–2500), ilk şimşek 2500, ikincisi 3500.
+ * LED tarar (520–980), yeşil onay + kol açılır (980), gök kararır (1300–2500), ilk şimşek 2500, ikincisi 3500,
+ * Pınar kalkar (4300) ve yoldan kameraya koşar (4600–6400; `pinarAct`).
  */
 export function openingTimeline(ms: number): Omit<V3State, 't'> {
   const T = V3_T,
     s: Omit<V3State, 't'> = {};
   if (ms < 0) return { led: 'idle' };
+  s.act = ms;
   // kart: okuyucuya uçar, onaydan sonra geri çekilir ve kaybolur
   if (ms < T.ok + 380) s.card = ms < T.reach ? ms / T.reach : 1 - 0.45 * ease((ms - T.ok - 120) / 260);
   s.led = ms < T.reach - 60 ? 'idle' : ms < T.ok ? 'scan' : 'ok';
