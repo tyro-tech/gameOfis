@@ -142,15 +142,24 @@ describe('Faz D ölçüleri: evoRun, sv5 (balance-gate + playtest kaydı ortak)'
     const base = { win: true, t: 900, lv: 20, maxHp: 100, hurt: 0 };
     const m = measure(
       [
-        { ...base, evo: 1, wl: { latte: 5, cay: 3 } },
-        { ...base, evo: 2, wl: { latte: 5, cay: 5, venti: 1 } },
+        { ...base, evo: 0, wl: { latte: 5, cay: 3 } },
+        { ...base, evo: 1, wl: { cay: 5, faks: 5, venti: 1 } },
         { ...base, evo: 0, wl: { latte: 4 } },
       ],
       'quick',
     );
-    expect(m.evoRun).toBeCloseTo(1);
-    expect(m.sv5).toBe(1);
+    expect(m.evoRun).toBeCloseTo(1 / 3);
+    expect(m.sv5).toBe(1); // [1, 3, 0]
     const n = measure([base], 'quick');
     expect([n.evoRun, n.sv5]).toEqual([null, null]);
+  });
+  it('evrimleşen silah sv 5 sayılır (character-kits §8: eskiden her satırda 0)', async () => {
+    const { measure } = await import('./playtest-metrics');
+    const base = { win: true, t: 900, lv: 20, maxHp: 100, hurt: 0 };
+    // latte sv 5 → venti: temel silah listeden çıkar, venti sv 1
+    expect(measure([{ ...base, evo: 1, wl: { venti: 1, cay: 3 } }], 'quick').sv5).toBe(1);
+    expect(measure([{ ...base, evo: 2, wl: { venti: 1, fax2: 1, cay: 5 } }], 'quick').sv5).toBe(3);
+    // evo alanı yoksa (eski kayıt) yalnız sv ≥ 5
+    expect(measure([{ ...base, wl: { venti: 1, cay: 5 } }], 'quick').sv5).toBe(1);
   });
 });

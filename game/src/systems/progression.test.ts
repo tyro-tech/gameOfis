@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CAREER, EVOS, PERKS, WD, careerTitle } from '../data';
 import { EVO_LV, EVO_OWN_W, applyChoice, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
+import { isImza, kitOf } from './kits';
+import { IMPLEMENTED } from './weapons';
 
 const ALL = new Set(Object.keys(WD));
 
@@ -168,5 +170,47 @@ describe('pickPlan (Faz D K5: toplu terfi + Danışman tek sayaç, tavan 3)', ()
     expect(pickPlan(5, 1)).toHaveLength(3);
     expect(pickPlan(3, 2)).toEqual(['new', 'same', 'new']);
     expect(pickPlan(0, 1)).toEqual(['new']);
+  });
+});
+
+describe('FD-C: imza ailesi zorlaması yalnız sv artışından (character-kits §8)', () => {
+  const kitLo = (w: Record<string, number>, pas: Record<string, number> = {}): Loadout => ({
+    w,
+    pas,
+    perks: {},
+    mod: {},
+    modOff: {},
+    dept: {},
+    kit: kitOf('pinar'),
+    kmod: {},
+    kTaken: {},
+  });
+  /** 400 ekran: ekran başına değiştirici kartı ve imza ailesi kartı olan ekran payı */
+  const stats = (l: Loadout) => {
+    let mod = 0,
+      fam = 0;
+    for (let s = 1; s <= 400; s++) {
+      const o = rollOptions(l, new Rng(s), IMPLEMENTED, 'pinar', { faz2: true, banned: new Set() });
+      mod += o.filter((x) => x.kind === 'mod').length;
+      if (o.some((x) => (x.kind === 'w' || x.kind === 'mod' || x.kind === 'evo') && isImza(l.kit, x.id)))
+        fam++;
+    }
+    return { mod: mod / 400, fam: fam / 400 };
+  };
+  it('imza sv artışı varken her ekranda imza ailesi; zorla gelen kart sv artışı, değiştirici değil', () => {
+    const st = stats(kitLo({ latte: 2, atas: 1, cay: 1 }, { espresso: 1 }));
+    expect(st.fam).toBe(1);
+    expect(st.mod).toBeLessThanOrEqual(0.25); // kabul ölçütü: değiştirici ≤ 0,25 / ekran
+  });
+  it('imza sv 5 ya da evrimleşmiş: aile yalnız değiştirici, zorlama yok (eskiden ekran başına 1,0)', () => {
+    for (const w of [
+      { latte: 5, atas: 1, cay: 2 } as Record<string, number>,
+      { venti: 1, atas: 1, cay: 2 },
+    ]) {
+      const st = stats(kitLo(w));
+      expect(st.mod, JSON.stringify(w)).toBeGreaterThan(0); // havuzda kendi ağırlığıyla kalır
+      expect(st.mod, JSON.stringify(w)).toBeLessThanOrEqual(0.25);
+      expect(st.fam, JSON.stringify(w)).toBeLessThan(0.5); // imza ailesisiz ekran olağan
+    }
   });
 });
