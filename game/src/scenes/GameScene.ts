@@ -34,7 +34,7 @@ import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
-import { Rng, seedFromUrl } from '../systems/rng';
+import { Rng, freshSeed, seedFromUrl } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
 import {
@@ -123,7 +123,7 @@ import {
   type ChoiceRun,
 } from '../systems/choices-fx';
 import { introLine } from '../systems/intro-line';
-import { layerRng, recentOf, remember, streamRng } from '../systems/gen';
+import { recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
 import { ClockLock } from '../systems/clock-lock';
@@ -151,16 +151,9 @@ import { GATE_NUM, drawGate, gateAge, gateDmg } from '../systems/boss-gate';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
-import {
-  MetaSettings,
-  applyDayEnd,
-  overText,
-  pace,
-  payout,
-  pickTwist,
-  weekScale,
-  type Pay,
-} from '../systems/meta';
+import { MetaSettings, overText, pace, weekScale, type RunResult } from '../systems/meta';
+import type { ResultRule } from '../systems/mode';
+import { applyResult, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
 import {
   BAL,
   bossDmgMul,
@@ -210,10 +203,11 @@ import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { JOY, joyDrag, joySmooth, joyVec, type Joy, type Vec } from '../systems/joystick';
 import { devicePixelCamera, snapDev, upScale } from '../systems/pixel-cam';
-import { OT_CAP, markOtUnlock, type OtEntry } from '../systems/overtime';
+import { OT_CAP, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
 import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
+import { toRunConfig, type LegacyRunData, type RunConfig } from '../systems/run-config';
 import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
@@ -244,7 +238,6 @@ import {
   type ShiftSt,
 } from '../systems/lights';
 import {
-  addRunGoals,
   goalCtxOf,
   goalKill,
   goalPick,
@@ -846,49 +839,36 @@ export class GameScene extends Phaser.Scene {
   constructor() {
     super('Game');
   }
-  init(d: {
-    persona?: PersonaId;
-    seed?: number;
-    manual?: boolean;
-    quick?: boolean;
-    tutorial?: boolean;
-    /** her günkü kısa yolculuk: araç türü (sabah yolu sahnesi) ve bitince oynanacak paneller */
-    ride?: string;
-    after?: CutPanel[];
-    /** test kancası: gündem / lanet id'si (öncelik: scene data > ?agenda=&curse= > kayıt; systems/agenda.ts resolveDay) */
-    agenda?: string | null;
-    curse?: string | null;
-    /** test kancası: ulti çubuğu dolu başlar (`?ulti=full` ile aynı) */
-    ultiFull?: boolean;
-    /** Fazla Mesai modu başlıktan (systems/overtime-fx.ts) */
-    ot?: OtEntry;
-    /** test kancası: Faz 2 boss gündem maddeleri (boss tipi → madde id; seçimi ezer) */
-    bmod?: Record<string, string>;
-    /** R21 Günün Vakası (başlık satırı, systems/daily-fx.ts goDaily): persona, tohum, gün, gündem, lanet plandan */
-    daily?: DailyPlan;
-    /** test kancası: playtest kaydı test modunda da açık (systems/playtest-fx.ts) */
-    ptlog?: boolean;
-  }) {
-    this.otIn = d.ot ?? null;
-    this.ptForce = !!d.ptlog;
-    this.bmodIn = d.bmod ?? null;
-    this.ultiFull = !!d.ultiFull || FULL_HOOK;
-    this.dayIn = { agenda: d.agenda, curse: d.curse };
-    this.ride = d.ride ?? null;
-    this.rideAfter = d.after ?? [];
-    this.tutorial = !!d.tutorial || !!d.ride;
-    this.persona = d.persona ?? 'pinar';
-    this.manual = !!d.manual;
-    this.quick = d.quick ?? MetaSettings.quick;
+  /** Bu run'ın değişmez girdisi (ADR 0016 §2; systems/run-config.ts). Mod bayrakları buradan türer. */
+  cfg!: RunConfig;
+  /**
+   * Run girişi: `RunConfig` ya da bugünkü sahne verisi (testler, denge botu; `toRunConfig` adaptörü çevirir). Run
+   * alanları yalnız burada kurulur (sahne örneği yeniden kullanılır; restart'ta sızıntı yok).
+   */
+  init(d: RunConfig | LegacyRunData) {
+    const cfg = toRunConfig(d, {
+      pace: MetaSettings.quick ? 'quick' : 'full',
+      seed: () => seedFromUrl() ?? freshSeed(),
+      day: Save.data.day,
+      tea: Save.data.tea ?? null,
+    });
+    this.cfg = cfg;
+    const dbg = cfg.debug;
+    this.otIn = cfg.mode === 'overtime' ? 'title' : null;
+    this.ptForce = dbg.ptlog;
+    this.bmodIn = dbg.bmod;
+    this.ultiFull = dbg.ultiFull || FULL_HOOK;
+    this.dayIn = { agenda: dbg.agenda, curse: dbg.curse };
+    this.ride = cfg.ride?.sc ?? null;
+    this.rideAfter = cfg.ride ? [...cfg.ride.after] : [];
+    this.tutorial = cfg.mode === 'tutorial';
+    this.persona = cfg.persona;
+    this.manual = dbg.manual;
+    this.quick = cfg.pace === 'quick';
     // R21 Vaka: kayıt run boyunca tutulur (Save.hold), gün değerleri plandan; kısa mesai, tohum tarihten
-    this.daily = d.daily && !this.tutorial && !this.otIn ? d.daily : null;
-    this.dailyFirst = false;
-    if (this.daily) {
-      this.persona = this.daily.persona;
-      this.quick = true;
-      this.dailyFirst = dailyEnter(this.daily).first;
-    }
-    this.rng = new Rng(this.daily ? this.daily.seed : (d.seed ?? seedFromUrl()));
+    this.daily = cfg.daily as DailyPlan | null;
+    this.dailyFirst = this.daily ? dailyEnter(this.daily).first : false;
+    this.rng = new Rng(cfg.seed);
     this.cardRng = streamRng(this.rng.seed, 'card');
     this.clk.clear(); // önceki run'ın saat kilidi (yarıda kalan giriş kartı) taşınmaz
     this.introReply = null;
@@ -902,21 +882,22 @@ export class GameScene extends Phaser.Scene {
     const P = PERSONA[this.persona];
     {
       // Faz 3 (bayrak kapalıyken hepsi bugünkü gibi): Özlük v2 eğitim dışında, Performans Notu yalnız ana günde
-      const q = typeof location !== 'undefined' ? location.search : '';
+      const q = typeof location !== 'undefined' ? location.search : '',
+        sv = Save.data;
       this.f3 = !this.tutorial && faz3On(q);
-      this.grade = this.f3 && !this.otIn && !this.daily ? gradePick(Save.data) : 0; // Vaka: Not yok
+      this.grade = this.f3 && !this.otIn && !this.daily ? gradePick(sv) : 0; // Vaka: Not yok
       this.gfx = gradeFx(this.grade, faz2On(q));
-      this.esnek = esnekP(Save.data, this.f3);
-      this.kidemLv = kidemLv(Save.data, this.f3);
+      this.esnek = esnekP(sv, this.f3);
+      this.kidemLv = kidemLv(sv, this.f3);
       // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` → Belirsiz)
       const gates = f3Gates(q);
       this.contract =
         this.tutorial || this.otIn
           ? DEFAULT_CONTRACT
-          : contractFor(Save.data, {
+          : contractFor(sv, {
               daily: !!this.daily, // R21: Vaka'da Belirsiz
               gate: gates.contract,
-              open: (id) => !gates.goals || optionOpen(Save.data, { contract: id }),
+              open: (id) => !gates.goals || optionOpen(sv, { contract: id }),
             });
       this.cfx = contractFx(this.contract);
       // R22: kapı kapalıyken ikisi de false, oyun bugünkü gibi (systems/lights.test.ts)
@@ -925,7 +906,7 @@ export class GameScene extends Phaser.Scene {
         lightsDay({
           week: Save.weekNo(),
           dayIdx: Save.dayIdx(),
-          finale: !!Save.data.finale,
+          finale: !!sv.finale,
           tutorial: this.tutorial,
           ot: !!this.otIn || !!this.daily,
         });
@@ -934,7 +915,7 @@ export class GameScene extends Phaser.Scene {
       this.gl = null;
       this.lockedB = null;
       if (!this.tutorial && !this.otIn && !this.daily && goalsOn(q)) {
-        syncGoals(Save.data, goalCtxOf(q));
+        syncGoals(sv, goalCtxOf(q));
         Save.write();
         this.gl = newRunGoals();
       }
@@ -3509,24 +3490,26 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
+  /**
+   * Mesai bitti (ADR 0016 §2): mod dalı yok. Run'ın kuralı (`ruleOf`: modun `result`'ı, "Kal" ile Fazla Mesai) olguları
+   * `ShiftResult`'a toplar, kayda etkisi `applyResult` (systems/run-result.ts), sahne yalnız etkiyi gösterir.
+   */
   end(win: boolean) {
     if (this.over) return;
-    if (!this.ot) ptEnd(this, win ? 'win' : 'dead'); // T23 (Fazla Mesai 'otOver' olayından)
-    if (this.ot) {
-      otFinish(this, win ? 'won' : 'dead'); // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
-      return;
-    }
-    // R21 Günün Vakası: asıl gün sonu (applyDayEnd) yok; yalnız stats.daily + ilk deneme primi
-    if (this.daily) return dailyEnd(this, this.daily, this.dailyFirst, win);
+    END_RULE[ruleOf(this.cfg, !!this.ot)](this, win);
+  }
+
+  /** Gün kuralı (Survivor, eğitim): tutanak, akşam kapanışı, "Kal?" kartı. */
+  endDay(win: boolean) {
+    ptEnd(this, win ? 'win' : 'dead'); // T23 (Fazla Mesai 'otOver' olayından)
     this.over = true;
     this.joy = null;
     Audio.sfx(win ? 'win' : 'lose');
     if (win) Haptic.win();
     else Haptic.lose();
     const p = this.p,
-      sv = Save.data,
       friday = Save.dayIdx() === 4,
-      run = {
+      run: RunResult = {
         win,
         kills: p.kills,
         level: p.level,
@@ -3548,24 +3531,15 @@ export class GameScene extends Phaser.Scene {
         grade: this.grade, // R20 (0 = yok)
         ...f3Run(f3Gates(location.search), this.contract), // R19 (kapalıyken boş)
       };
-    // final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma sahnesi + İstifa / Kal seçimi
-    const finale = win && friday && run.week >= 3 && !sv.finale;
-    // akşam twist'i: dinamik üretim çekirdeği (kendi katman tohumu + taze seçim; geçmiş Save.data.hist)
-    const recentTw = recentOf(sv.hist, 'twist', this.persona);
-    const twist = win
-      ? pickTwist(
-          this.persona,
-          recentTw.length ? recentTw : sv.lastTwist,
-          layerRng('twist', this.persona, sv.day, sv.runs),
-        )
-      : null;
-    if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', this.persona, twist.id);
-    const pay: Pay = payout(run, twist?.id);
-    const { weekEnd } = applyDayEnd(sv, run, pay, twist);
-    // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)
-    const goals = this.gl
-      ? addRunGoals(sv, this.gl, { t: this.t, w: this.w }, goalCtxOf(location.search))
-      : [];
+    const res: ShiftResult = {
+      rule: 'day',
+      run,
+      friday,
+      goals: this.gl ? { gl: this.gl, t: this.t, w: this.w, ctx: goalCtxOf(location.search) } : null,
+    };
+    const sv = Save.data,
+      fx = applyResult(sv, this.cfg, res) as Extract<ResultFx, { rule: 'day' }>,
+      { pay, twist, weekEnd, finale, goals } = fx;
     Save.write();
     const best = MetaSettings.best(this.t);
     const msg = {
@@ -3596,7 +3570,6 @@ export class GameScene extends Phaser.Scene {
     };
     // Fazla Mesai (systems/overtime-fx.ts): kazanılan gün primi ödendikten sonra "Kal?" kartı (UIScene); kural
     // overtime.ts stayOk (openForAll iken her kazanılan gün, değilse 1. hafta Cuma kilidi). Kal → aynı sahnede startOvertime('stay'); Eve git / mod bitince → akşam akışı.
-    if (win && markOtUnlock(sv)) Save.write();
     const ask = stayOffer(this, win, finale, this.gmStory);
     let dayDone = false;
     this.dayDone = () => {
@@ -3613,6 +3586,18 @@ export class GameScene extends Phaser.Scene {
     else over();
   }
 }
+
+/** Kural başına mesai sonu (gösterim; kayıt etkisi `applyResult`). */
+const END_RULE: Record<ResultRule, (g: GameScene, win: boolean) => void> = {
+  day: (g, win) => g.endDay(win),
+  // Fazla Mesai: ölüm günü geri almaz (gün zaten kazanıldı)
+  overtime: (g, win) => void otFinish(g, win ? 'won' : 'dead'),
+  // R21 Günün Vakası: asıl gün sonu (applyDayEnd) yok; yalnız stats.daily + ilk deneme primi
+  daily: (g, win) => {
+    ptEnd(g, win ? 'win' : 'dead');
+    if (g.daily) dailyEnd(g, g.daily, g.dailyFirst, win);
+  },
+};
 
 export type { Option };
 

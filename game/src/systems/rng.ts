@@ -25,6 +25,9 @@ export class Rng {
   }
 }
 
+/** Yeni rastgele tohum (`Rng` varsayılanıyla aynı); `RunConfig.seed` hep sayı olsun diye (tekrar için yazılabilir). */
+export const freshSeed = () => (Math.random() * 2 ** 32) >>> 0;
+
 /** `?seed=123` URL parametresi (test ve hata tekrarı için). */
 export function seedFromUrl(): number | undefined {
   const v = new URLSearchParams(location.search).get('seed');
