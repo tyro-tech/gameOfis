@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
-import { readTime } from './speech';
+import { answerDelay, readTime } from './speech';
 import { muratTea } from './choices-fx';
 import { muratTags, pickMurat } from './muhabbet';
 import { layerRng } from './gen';
@@ -53,7 +53,10 @@ const WALK_IN = 40,
 export const CATCH_T = 3,
   CATCH_K = 1.3,
   IN_MAX = 7;
-/** Hitaptan sonra fısıltı ile kahramanın cevabı arası (sn) ve cevaptan sonra bekleme. */
+/**
+ * Fısıltı ile kahramanın cevabı arası en az REPLY_GAP sn; uzun fısıltıda okuma normuna göre (speech.answerDelay, D1).
+ * Cevaptan sonra AFTER sn bekler.
+ */
 const REPLY_GAP = 1.3,
   AFTER = 2.1;
 
@@ -161,8 +164,9 @@ function talk(s: GameScene, n: Npc) {
   n.whisper = pk.item.say;
   n.reply = pk.reply;
   n.whisperAt = handT;
-  n.replyAt = handT + REPLY_GAP;
-  n.wait = handT + (pk.reply ? REPLY_GAP + AFTER : AFTER);
+  const gap = Math.max(REPLY_GAP, answerDelay(pk.item.say));
+  n.replyAt = handT + gap;
+  n.wait = handT + (pk.reply ? gap + AFTER : AFTER);
 }
 
 export function syncNpcs(s: GameScene) {

@@ -2,7 +2,7 @@ import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { QUIP } from '../data';
 import { Rng } from './rng';
-import { HERO_CAP, INTRO_MAX, INTRO_MIN, Speech, introHoldMs, readTime } from './speech';
+import { HERO_CAP, INTRO_MAX, INTRO_MIN, READ, Speech, answerDelay, introHoldMs, readTime } from './speech';
 import { lineId, recentOf, type Hist } from './gen';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -120,5 +120,52 @@ describe('boss giriş kartı süresi (QA B6)', () => {
     expect(introHoldMs('', '')).toBe(INTRO_MIN);
     expect(introHoldMs('a '.repeat(40), 'b '.repeat(40))).toBe(INTRO_MAX);
     expect(INTRO_MAX).toBeLessThan(6000);
+  });
+});
+
+describe('okuma normu (D1: karşılıklı konuşmalar okumaya yetsin)', () => {
+  /** eski norm (2026-12-04 öncesi): kelime 0,3 + 1,2 taban, 1,8–4 sn, boss +0,4 */
+  const old = (w: number, boss = false) => Math.min(4, Math.max(1.8, 1.2 + 0.3 * w)) + (boss ? 0.4 : 0);
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `k${i}`).join(' ');
+  it('kısa, orta, uzun satır ve boss eskisinden %35–40 uzun', () => {
+    for (const n of [1, 3, 6, 9, 14, 30])
+      for (const boss of [false, true]) {
+        const k = readTime(words(n), boss) / old(n, boss);
+        expect(k, `${n} kelime boss=${boss}`).toBeGreaterThanOrEqual(1.35);
+        expect(k, `${n} kelime boss=${boss}`).toBeLessThanOrEqual(1.4);
+      }
+  });
+  it('sınırlar READ sabitinden; vurgu işareti kelime sayılmaz', () => {
+    expect(readTime('Evet.')).toBe(READ.min);
+    expect(readTime(words(60))).toBe(READ.max);
+    expect(readTime(words(60), true)).toBeCloseTo(READ.max + READ.boss);
+    expect(readTime('{red}Bu{/red} toplantı bitmez')).toBeCloseTo(readTime('Bu toplantı bitmez'));
+  });
+  it('cevap ilk satır okunurken gelir: okuma süresinin READ.answer payı, ilk balon bitmeden', () => {
+    const a = 'Bu raporu dün akşam bekliyordum, sen nerelerdeydin acaba?';
+    expect(answerDelay(a)).toBeCloseTo(READ.answer * readTime(a));
+    expect(answerDelay(a)).toBeGreaterThan(1.4); // eski sabit gecikme
+    expect(answerDelay(a)).toBeLessThan(readTime(a));
+  });
+  it('kahramanın düşmana cevabı duyduğu balonun okuma süresine göre gecikir; balon yoksa eski 1,1 sn', () => {
+    const run = (bubbleLife: number | null) => {
+      const s = scene('serkan');
+      const e = { type: 'zombie' };
+      (s as unknown as { bubbles: unknown[] }).bubbles =
+        bubbleLife == null ? [] : [{ e, life: bubbleLife, t: bubbleLife }];
+      (s as unknown as { rng: { next: () => number; pick: <T>(l: T[]) => T } }).rng = {
+        next: () => 0,
+        pick: (l) => l[0],
+      };
+      (s as unknown as { rt: number }).rt = 10; // soğuma (cd) geçti
+      const sp = new Speech(s, {});
+      sp.heard(e as never);
+      sp.reply('zombie');
+      const t = (sp as unknown as { pend: { t: number } | null }).pend?.t;
+      return t == null ? t : t - 10;
+    };
+    expect(run(null)).toBeCloseTo(1.1);
+    expect(run(5)).toBeCloseTo(READ.answer * 5);
+    expect(run(1)).toBeCloseTo(1.1); // kısa balonda en az eski gecikme
   });
 });

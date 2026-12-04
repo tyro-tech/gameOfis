@@ -1785,12 +1785,14 @@ export class UIScene extends Phaser.Scene {
       g.holdForReveal(false);
     };
     this.time.delayedCall(900, () => {
-      dim.once('pointerup', close);
+      // D1 (QA B2 dersi): yalnız kart açıkken BAŞLAYAN dokunuş kapatır; önceden basılı joystick parmağı kalkınca değil
+      dim.once('pointerdown', () => dim.once('pointerup', close));
       if (!done) offKey = onConfirm(this, close); // PC: Enter / Space
+      c.setData('armed', true); // test
     });
     const holdMs = introHoldMs(line, tip); // B6: okuma normu (systems/speech.ts)
     c.setData('holdMs', holdMs); // test
-    this.time.delayedCall(holdMs, close);
+    c.setData('holdEv', this.time.delayedCall(holdMs, close)); // test: süre mi doldu, dokunuş mu kapattı
   }
 
   /** Gündem maddesi plakası: sol üst köşe orijinli container (genişlik `w`, yükseklik içeriğe göre, en az 58). */
