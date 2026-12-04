@@ -1,0 +1,110 @@
+import type { Twist } from '../data';
+import { applyDailyEnd, dailyScore, type DailyEnd, type DailyPlan } from './daily';
+import { layerRng, recentOf, remember } from './gen';
+import { addRunGoals, type GoalCtx, type RunGoals } from './goals';
+import { applyDayEnd, payout, pickTwist, type Pay, type RunResult } from './meta';
+import { modeDef, type ResultRule } from './mode';
+import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
+import type { RunConfig } from './run-config';
+import type { SaveData } from './save';
+
+/**
+ * Mesai sonucu (ADR 0016 §2): `GameScene.end()` mod dalı yazmaz; run durumundan saf bir `ShiftResult` (olgular) üretir,
+ * kayda etkisini `applyResult(sv, cfg, res)` modun kural tablosundan uygular (`modes.json` `result`). Saf: Phaser yok,
+ * `Save` yok; kayıt parametre, yazma/bırakma çağıranda (`saveScope`). Sahne yalnız dönen etkiyi (`ResultFx`) gösterir.
+ *
+ * Kurallar (bugünkü davranış birebir):
+ * - `day` (Survivor, eğitim; Hikâye Faz 4'te kendi satırıyla): final kararı, akşam twist'i (katman tohumu + taze seçim),
+ *   prim, `applyDayEnd` (kazanınca gün ilerler, kayıpta aynı gün), R16 hedef sayaçları, kazanınca Fazla Mesai kilidi.
+ * - `daily` (Vaka): `applyDayEnd` YOK; yalnız `stats.daily` + ilk deneme primi (`applyDailyEnd`).
+ * - `overtime`: rekor (`recordOt`), prim (`payOt`; ölüm %50), giriş kartı görüldü. Ana oyuna güç taşınmaz.
+ */
+export type ShiftResult =
+  | {
+      rule: 'day';
+      run: RunResult;
+      /** bitişteki gün Cuma mı (final ve akşam listesi) */
+      friday: boolean;
+      /** R16 run sayaçları (hedef sistemi kapalıyken null) */
+      goals: { gl: RunGoals; t: number; w: Record<string, number>; ctx: GoalCtx } | null;
+    }
+  | { rule: 'daily'; run: RunResult; plan: DailyPlan; first: boolean }
+  | {
+      rule: 'overtime';
+      how: OtEnd;
+      persona: string;
+      /** ulaşılan saat (dk) ve puan */
+      min: number;
+      score: number;
+      hoursDone: number;
+      pacePay: number;
+      week: number;
+    };
+
+export type ResultFx =
+  | { rule: 'day'; pay: Pay; twist: Twist | null; weekEnd: boolean; finale: boolean; goals: string[] }
+  | { rule: 'daily'; pay: Pay; daily: DailyEnd }
+  | { rule: 'overtime'; pay: number; capped: boolean; newBest: boolean; newPer: boolean };
+
+/** Run'ın geçerli kuralı: Fazla Mesai'ye "Kal" ile geçildiyse `overtime`, değilse modun kuralı. */
+export const ruleOf = (cfg: Pick<RunConfig, 'mode'>, inOt: boolean): ResultRule =>
+  inOt ? 'overtime' : modeDef(cfg.mode).result;
+
+/** Final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma + İstifa / Kal. */
+export const isFinale = (
+  sv: Pick<SaveData, 'finale'>,
+  run: Pick<RunResult, 'win' | 'week'>,
+  friday: boolean,
+) => run.win && friday && (run.week ?? 1) >= 3 && !sv.finale;
+
+const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rule: K }>) => ResultFx } = {
+  day(sv, { run, friday, goals }) {
+    const finale = isFinale(sv, run, friday);
+    // akşam twist'i: dinamik üretim çekirdeği (kendi katman tohumu + taze seçim; geçmiş sv.hist)
+    const persona = run.persona ?? 'pinar',
+      recentTw = recentOf(sv.hist, 'twist', persona);
+    const twist = run.win
+      ? pickTwist(
+          persona,
+          recentTw.length ? recentTw : sv.lastTwist,
+          layerRng('twist', persona, sv.day, sv.runs),
+        )
+      : null;
+    if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', persona, twist.id);
+    const pay = payout(run, twist?.id);
+    const { weekEnd } = applyDayEnd(sv, run, pay, twist);
+    // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)
+    const done = goals ? addRunGoals(sv, goals.gl, { t: goals.t, w: goals.w }, goals.ctx) : [];
+    if (run.win) markOtUnlock(sv); // Cuma kazanıldıysa Fazla Mesai açılır (kural overtime.ts)
+    return { rule: 'day', pay, twist, weekEnd, finale, goals: done };
+  },
+  daily(sv, { run, plan, first }) {
+    const pay = payout(run, null),
+      score = dailyScore({ kills: run.kills, t: run.t, level: run.level, win: run.win });
+    return {
+      rule: 'daily',
+      pay,
+      daily: applyDailyEnd(sv, { key: plan.key, score, kills: run.kills, pay, first }),
+    };
+  },
+  overtime(sv, r) {
+    const rec = recordOt(sv, r.persona, r.min, r.score, r.how === 'dawn'),
+      pay = payOt(sv, { hoursDone: r.hoursDone, how: r.how, pacePay: r.pacePay, week: r.week });
+    otOf(sv).seen = true;
+    return { rule: 'overtime', pay: pay.v, capped: pay.capped, ...rec };
+  },
+};
+
+/** Sonuç kuralı bu modda geçerli mi: modun kuralı ya da (gün kuralı olan modda "Kal" ile) Fazla Mesai. */
+export const ruleFits = (cfg: Pick<RunConfig, 'mode'>, rule: ResultRule) => {
+  const own = modeDef(cfg.mode).result;
+  return rule === own || (rule === 'overtime' && own === 'day');
+};
+
+/**
+ * Sonucu kayda uygula (bellekte; yazma çağıranda). Kural sonuçtan gelir (`ruleOf` ile seçilir, `ruleFits` testte
+ * korunur); hata atmaz: `update()` içinde yakalanmayan hata kare döngüsünü durdurur.
+ */
+export function applyResult(sv: SaveData, _cfg: Pick<RunConfig, 'mode'>, res: ShiftResult): ResultFx {
+  return (RULES[res.rule] as (sv: SaveData, r: ShiftResult) => ResultFx)(sv, res);
+}

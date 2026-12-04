@@ -24,13 +24,12 @@ import {
   otLines,
   otOf,
   otScore,
-  payOt,
-  recordOt,
   stayOk,
   type OtEnd,
   type OtEntry,
 } from './overtime';
 import type { Rng } from './rng';
+import { applyResult, type ResultFx } from './run-result';
 import { Save } from './save';
 import { pickType } from './spawner';
 
@@ -420,12 +419,19 @@ export function otFinish(g: GameScene, how: OtEnd) {
   const o = g.ot;
   if (!o || !o.run.end(how)) return false;
   const r = o.run,
-    sv = Save.data,
     min = r.clockMin(),
-    score = otScore({ hoursDone: r.hoursDone, kills: g.p.kills, clean: r.clean, curses: r.curses.length }),
-    rec = recordOt(sv, g.persona, min, score, how === 'dawn'),
-    pay = payOt(sv, { hoursDone: r.hoursDone, how, pacePay: pace(g.quick).pay, week: Save.weekNo() });
-  otOf(sv).seen = true;
+    score = otScore({ hoursDone: r.hoursDone, kills: g.p.kills, clean: r.clean, curses: r.curses.length });
+  // kayda etki modun kuralından (systems/run-result.ts `overtime`): rekor, prim (ölüm %50), giriş kartı görüldü
+  const fx = applyResult(Save.data, g.cfg, {
+    rule: 'overtime',
+    how,
+    persona: g.persona,
+    min,
+    score,
+    hoursDone: r.hoursDone,
+    pacePay: pace(g.quick).pay,
+    week: Save.weekNo(),
+  }) as Extract<ResultFx, { rule: 'overtime' }>;
   Save.write();
   g.over = true;
   g.joy = null;
@@ -438,10 +444,10 @@ export function otFinish(g: GameScene, how: OtEnd) {
     hours: r.hoursDone,
     kills: g.p.kills,
     score,
-    pay: pay.v,
-    capped: pay.capped,
-    newBest: rec.newBest,
-    newPer: rec.newPer,
+    pay: fx.pay,
+    capped: fx.capped,
+    newBest: fx.newBest,
+    newPer: fx.newPer,
     line: line(
       g,
       how === 'won'

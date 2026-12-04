@@ -1,6 +1,7 @@
 // Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
 import { lineIdOf } from './gen';
+import { MODE_IDS, type ModeId } from './mode';
 import type { SaveData } from './save';
 
 /** Ham kayıt: JSON.parse çıktısı, alanlar bilinmez. */
@@ -36,7 +37,24 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     mapLineHist(d.hist);
     return d;
   },
+  // 4 → 5 (F4, ADR 0016 §2): mod ve tempo ayrı. `prefs.mode` eskiden başlık seçicisinin ham değeriydi
+  // ('quick' | 'full' | 'ot'); artık mod kimliği ('survivor' | 'overtime'), Kısa/Tam yalnız `prefs.pace`. Tempo
+  // değişmez (run'lar eskiden de `prefs.pace` ile oynanırdı).
+  (d) => {
+    if (isObj(d.prefs)) d.prefs.mode = prefMode(d.prefs.mode);
+    return d;
+  },
 ];
+
+/**
+ * Kayıtlı mod kimliği (`prefs.mode`, schema 5): eski seçici değeri çevrilir ('quick' | 'full' → Survivor, tempo
+ * `prefs.pace`; 'ot' → Fazla Mesai), bilinen mod kimliği kalır (Hikâye Faz 4'te), bilinmeyen → null.
+ */
+export function prefMode(v: unknown): ModeId | null {
+  if (v === 'quick' || v === 'full') return 'survivor';
+  if (v === 'ot') return 'overtime';
+  return (MODE_IDS as readonly unknown[]).includes(v) ? (v as ModeId) : null;
+}
 
 /** Değerleri satır kimliği olan geçmiş katmanları (`hist` anahtarı `katman:…`; speech, muhabbet, overtime, boss-lead). */
 export const LINE_LAYERS = [
@@ -212,7 +230,7 @@ export function normalize(d: RawSave): SaveData {
   if (!Array.isArray(o.seenUnlock)) o.seenUnlock = [];
   const p = isObj(o.prefs) ? o.prefs : {};
   o.prefs = {
-    mode: strOrNull(p.mode),
+    mode: prefMode(p.mode),
     pace: p.pace === 'full' ? 'full' : 'quick',
     persona: strOrNull(p.persona),
     // schema 3: Murat'ın Torpili ayarı; yoksa açık (alan yazılmaz), yalnız boolean korunur
@@ -247,7 +265,7 @@ export function absorbLegacy(sv: SaveData, lg: Legacy): boolean {
     b = has('of_best'),
     h = has('of_hero_seen');
   if (q !== null) sv.prefs.pace = q === '0' ? 'full' : 'quick';
-  if (m !== null) sv.prefs.mode = m;
+  if (m !== null) sv.prefs.mode = prefMode(m);
   if (p !== null) sv.prefs.persona = p;
   if (b !== null) sv.best = Math.max(sv.best, +b || 0);
   if (h !== null) {

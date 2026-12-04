@@ -1,0 +1,111 @@
+import MODES_ from '../data/modes.json';
+import type { PersonaId } from '../data';
+
+/**
+ * Mod = yapılandırma (ADR 0016 §2). Saf: Phaser yok, `Save` yok. Yeni mod ya da kural = `data/modes.json` satırı +
+ * (gerekirse) `run-result.ts` kural tablosu satırı; sahne kodu mod adına dallanmaz.
+ * - `enabled: false` mod kodda ve veride durur, menüde/akışta görünmez (Hikâye, Faz 4).
+ * - `pace`: `param` = oyuncunun Kısa/Tam ayarı (`prefs.pace`), `quick`/`full` = sabit tempo (Vaka hep kısa).
+ *   Fazla Mesai bugün tempoyu okuyor (saat kotası, prim; systems/overtime.ts `hourQ`), o yüzden `param` (eşlik).
+ * - `result`: `applyResult` kural tablosunun anahtarı (systems/run-result.ts).
+ * - `saveScope`: run sonucunun kayda yazılma biçimi: `held` = run boyunca kayıt tutulur, sonuç bırakılırken uygulanır
+ *   (Vaka, `Save.hold/release`); diğerleri doğrudan yazılır.
+ */
+export const MODE_IDS = ['story', 'survivor', 'overtime', 'daily', 'tutorial'] as const;
+export type ModeId = (typeof MODE_IDS)[number];
+export type Pace = 'quick' | 'full';
+export type ResultRule = 'day' | 'overtime' | 'daily';
+
+export interface ModeDef {
+  id: ModeId;
+  enabled: boolean;
+  /** oynanabilir personalar: açılmış olanlar ya da sabit liste */
+  personas: 'unlocked' | PersonaId[];
+  /** `day` 09–18, `overtime` 18–24 */
+  clock: 'day' | 'overtime';
+  pace: 'param' | Pace;
+  /** takvim (hafta sayısı, kayıpta gün ilerler mi); yoksa takvimsiz */
+  calendar: { weeks: number; advanceOnLose: boolean } | null;
+  /** mesai sonrası merkez (çay ocağı, ADR 0019): `result → hub`, değilse `result → menu / ertesi sabah` */
+  hub: boolean;
+  cuts: { morning: boolean; evening: boolean; mid: boolean };
+  agenda: boolean;
+  curse: 'daily' | 'contract' | 'none';
+  bosses: 'day' | 'hourly';
+  ending: boolean;
+  saveScope: 'story' | 'profile' | 'held';
+  result: ResultRule;
+}
+
+const KEYS: (keyof ModeDef)[] = [
+  'id',
+  'enabled',
+  'personas',
+  'clock',
+  'pace',
+  'calendar',
+  'hub',
+  'cuts',
+  'agenda',
+  'curse',
+  'bosses',
+  'ending',
+  'saveScope',
+  'result',
+];
+const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
+  clock: ['day', 'overtime'],
+  pace: ['param', 'quick', 'full'],
+  curse: ['daily', 'contract', 'none'],
+  bosses: ['day', 'hourly'],
+  saveScope: ['story', 'profile', 'held'],
+  result: ['day', 'overtime', 'daily'],
+};
+
+/** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */
+export function validateModes(raw: unknown, personas: readonly string[]): string[] {
+  const err: string[] = [];
+  const list = (raw as { modes?: unknown })?.modes;
+  if (!Array.isArray(list)) return ['modes dizisi yok'];
+  const seen = new Set<string>();
+  for (const m of list as Record<string, unknown>[]) {
+    const id = String(m?.id);
+    if (!(MODE_IDS as readonly string[]).includes(id)) err.push(`bilinmeyen mod: ${id}`);
+    if (seen.has(id)) err.push(`çift mod: ${id}`);
+    seen.add(id);
+    for (const k of Object.keys(m))
+      if (!KEYS.includes(k as keyof ModeDef)) err.push(`${id}: bilinmeyen alan ${k}`);
+    for (const k of KEYS) if (!(k in m)) err.push(`${id}: eksik alan ${k}`);
+    for (const [k, vals] of Object.entries(ONE_OF))
+      if (k in m && !vals.includes(m[k])) err.push(`${id}.${k}: geçersiz ${JSON.stringify(m[k])}`);
+    if (typeof m.enabled !== 'boolean' || typeof m.hub !== 'boolean')
+      err.push(`${id}: enabled/hub boolean değil`);
+    const ps = m.personas;
+    if (ps !== 'unlocked') {
+      if (!Array.isArray(ps) || !ps.length) err.push(`${id}: persona listesi boş`);
+      else
+        for (const p of ps) if (!personas.includes(p as string)) err.push(`${id}: bilinmeyen persona ${p}`);
+    }
+    const c = m.calendar as ModeDef['calendar'];
+    if (c !== null && (typeof c !== 'object' || !(c.weeks >= 1) || typeof c.advanceOnLose !== 'boolean'))
+      err.push(`${id}: takvim geçersiz`);
+  }
+  for (const id of MODE_IDS) if (!seen.has(id)) err.push(`eksik mod: ${id}`);
+  return err;
+}
+
+export const MODES: Readonly<Record<ModeId, Readonly<ModeDef>>> = Object.freeze(
+  Object.fromEntries((MODES_.modes as ModeDef[]).map((m) => [m.id, Object.freeze(m)])) as Record<
+    ModeId,
+    ModeDef
+  >,
+);
+
+export const modeDef = (id: ModeId): Readonly<ModeDef> => MODES[id];
+/** Menüde/akışta görünen modlar (Hikâye Faz 4'e kadar kapalı). */
+export const enabledModes = () => MODE_IDS.filter((id) => MODES[id].enabled);
+/** Modun temposu: `param` iken oyuncunun ayarı, değilse sabit. */
+export const paceFor = (id: ModeId, pref: Pace): Pace => {
+  const p = MODES[id].pace;
+  return p === 'param' ? pref : p;
+};
