@@ -28,6 +28,8 @@ export interface StreamOpt {
   ban?: number;
   /** false: kayda yazılmaz, mesai bitince unutulur (varsayılan kalıcı) */
   persist?: boolean;
+  /** true: öncelik bantları yok, bütün adaylar eşit (pick.ts LineMem.flat) */
+  flat?: boolean;
 }
 
 /**
@@ -106,6 +108,7 @@ export class LineMemory {
       m: { -readonly [K in keyof LineMem]: LineMem[K] } = { recent: L, seen: this.seen(), at: this.at };
     if (o.block) m.block = new Set(L.slice(0, Math.min(n, o.block)));
     if (o.ban) m.ban = o.ban;
+    if (o.flat) m.flat = true;
     if (o.block && L.length > n) m.past = new Map(L.slice(n).map((id, i) => [id, i]));
     return m;
   }

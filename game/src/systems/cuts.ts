@@ -1,4 +1,4 @@
-import { recentOf, remember } from './gen';
+import { layerRng, recentOf, remember } from './gen';
 import { arrivePanel } from './arrive';
 import {
   DAYRULE,
@@ -11,12 +11,12 @@ import {
   rideOf,
   rideText,
   COMMUTE,
-  BOSSQ,
   MID,
 } from '../data';
 import { Save } from './save';
 import { commonLead, isSelfMurat } from './self-murat';
-import { LINES } from './lines/book';
+import { LINES, line, say } from './lines/book';
+import { STREAM } from './lines/memory';
 
 /**
  * Ara sahne listeleri ve metinleri — prototipteki cutText(), morningShort(), buildEvening() ve skipCuts ayarı.
@@ -70,23 +70,25 @@ export function midKeyOf(list: readonly CutPanel[]): string | null {
   return null;
 }
 
-/** Persona adından küçük, sabit bir kaydırma (aynı gün farklı karakterler farklı satır alsın). */
-const pHash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, 7);
 /**
- * Boss giriş repliği (Cenk 2026-11-30: "bosslar hep aynı replikleri atmasın"): havuzdan gün + persona ile seçilir.
- * Bedo ile ilk karşılaşmada tanışma cümlesi (`first`), Cuma'da GM'in Cuma sözü (`fri`). `"replik" ipucu` biçimi.
+ * Boss giriş repliği (Cenk 2026-11-30: "bosslar hep aynı replikleri atmasın"): satır motorundan (D2), kanal
+ * `bossIntro`: ilk karşılaşmada tanışma cümlesi (`ilk`, pri 2), Cuma'da GM'in Cuma sözü (`cum`, pri 1), yoksa günün
+ * satırı; katman tohumu (boss + persona + gün + mesai) ve akış `bossIntro:<boss>` (günler arası taze).
+ * `"replik" ipucu` biçimi; boss'un satırı yoksa fallback (timeline `quote`).
  */
 export function bossQuote(type: string, fallback: string, persona: string, opt: { first?: boolean } = {}) {
-  const B = BOSSQ[type];
-  if (!B) return fallback;
-  const day = Save.data.day ?? 0;
-  const line =
-    opt.first && B.first
-      ? B.first
-      : Save.dayIdx() === 4 && B.fri
-        ? B.fri
-        : B.lines[(day + pHash(persona)) % B.lines.length];
-  return `"${line}" ${B.tip}`;
+  const who = `boss:${type}`,
+    sv = Save.data,
+    tags = new Set<string>([...(opt.first ? ['ilk'] : []), ...(Save.dayIdx() === 4 ? ['cum'] : [])]),
+    l = say(
+      { ch: 'bossIntro', who, on: 'intro', persona, tags },
+      STREAM.bossIntro(type),
+      {},
+      layerRng(`bossq:${type}`, persona, sv.day ?? 0, sv.runs ?? 0).next(),
+    );
+  if (!l) return fallback;
+  const tip = line({ ch: 'bossIntro', who, on: 'tip' })?.text;
+  return tip ? `"${l.text}" ${tip}` : `"${l.text}"`;
 }
 
 /**

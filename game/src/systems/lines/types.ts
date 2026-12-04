@@ -157,6 +157,8 @@ export interface LineMem {
    * aynı satırı söyletmez).
    */
   past?: ReadonlyMap<string, number>;
+  /** öncelik bantlarını yok say: bütün adaylar tek bantta (günün giriş cümlesi; eski düz havuz, D2) */
+  flat?: boolean;
   /** aday süzgeci (kahraman/düşman: sosyal medya kalıbı tekrar etmesin, systems/social.ts); boş dönerse süzülmez */
   gate?: (c: readonly Line[]) => readonly Line[];
 }

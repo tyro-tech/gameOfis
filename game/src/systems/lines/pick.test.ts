@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { condOk, eligible, indexLines, pickLine, topBand } from './pick';
+import { bands, condOk, eligible, indexLines, pickLine } from './pick';
 import type { Line, PickCtx } from './types';
 
 const L = (id: string, extra: Partial<Line> = {}): Line => ({
@@ -28,8 +28,8 @@ describe('pickLine: bantlar', () => {
     expect(pickLine(indexLines([L('a', { when: { flag: ['x'] } })]), X, {}, 0.3)).toBeNull();
     expect(pickLine(indexLines([L('a')]), { ...X, on: 'yok' }, {}, 0.3)).toBeNull();
   });
-  it('topBand boş listede boş', () => {
-    expect(topBand([])).toEqual([]);
+  it('bands boş listede boş', () => {
+    expect(bands([])).toEqual([]);
   });
 });
 

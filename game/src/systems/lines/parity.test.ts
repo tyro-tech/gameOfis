@@ -1,21 +1,21 @@
-// Eşli karşılaştırma (ADR 0017 adım 2; F3 kabul ölçütü): adaptörden okunan satırlarla yeni seçici, bugünkü seçicilerle
-// aynı bağlamda aynı adayları verir; havuzu düz taze seçim olan seçicilerde aynı tohumla aynı satırı verir (adım adım,
-// geçmiş yazılarak). Oyun henüz yeni seçiciyi kullanmıyor: oyuncunun gördüğü davranış değişmez.
+// Eşli karşılaştırma (ADR 0017; F3 kabul ölçütü, D2 geçişi): oyun artık bütün seçicileri satır motorundan alır
+// (`book.ts`). Eski seçiciler silindi; burada her biri küçük bir kahin (eski kuralın ham JSON'dan bağımsız okuması)
+// olarak durur ve motorun aynı bağlamda aynı adayları, düz taze seçimlerde aynı tohumla aynı satırı verdiğini gösterir.
 //
 // Tam eşlik (aynı tohum → aynı satır): otLine, boss-lead konuşma sırası, Murat hitabı, bossReact, hayroSay/bossDeath,
-// düşman lafının ilk seçimi. Aday eşliği (aynı bağlam → aynı küme; seçim kuralı adım 4'te bantlara geçer): speech-ctx
-// pickCtx (QUIP/REPLY), Murat muhabbet havuzu, introLine havuzu, bossQuote, kapanış (callback).
+// düşman lafının ilk seçimi, günün giriş cümlesi. Dağılım eşliği: Murat muhabbet türü (±%10). Aday eşliği (aynı
+// bağlam → aynı küme): QUIP/REPLY (eski speech-ctx pools), Murat muhabbet havuzu, bossQuote bantları, kapanış.
 import { describe, expect, it } from 'vitest';
-import { BOSS_LEAD, BOSSQ, DIALOG, OVERTIME, QUIP, REPLY, SAY, type PersonaId } from '../../data';
+import { BOSS_LEAD, BOSSQ, DIALOG, OVERTIME, PERSONA, QUIP, REPLY, SAY, type PersonaId } from '../../data';
 import { freshPick, layerRng, lineId } from '../gen';
 import { POLICY, peek, say } from './book';
 import { LineMemory, STREAM } from './memory';
-import { introPool } from '../intro-line';
+import { introCtx, introPick } from '../intro-line';
 import { muratTags, pickMurat, sources, type MuratCtx } from '../muhabbet';
 import { Rng } from '../rng';
-import { DAY_TAGS, pools } from '../speech-ctx';
+import { DAY_TAGS } from '../speech-ctx';
 import { adaptLines } from './adapt';
-import { eligible, indexLines, pickLine, topBand } from './pick';
+import { bands, eligible, indexLines, pickLine } from './pick';
 import type { Line, PickCtx } from './types';
 
 const { lines } = adaptLines();
@@ -32,6 +32,25 @@ const push = (recent: string[], id: string, cap: number) => {
   recent.length = Math.min(recent.length, cap);
 };
 const PERSONAS = Object.keys(QUIP) as PersonaId[];
+
+/** Kahin (D2): eski speech-ctx `pools` (quip/reply `durum@etiket`): etiketli (bağlamda) ve genel + eşleşen olumsuz. */
+function startPools(
+  p: string,
+  tags: ReadonlySet<string>,
+  kind = 'start',
+  T: Record<string, Record<string, string[]>> = QUIP,
+) {
+  const P = T[p],
+    tagged: string[] = [],
+    plain: string[] = [...(P?.[kind] ?? [])];
+  for (const [k, L] of Object.entries(P ?? {})) {
+    if (!k.startsWith(kind + '@')) continue;
+    const tag = k.slice(kind.length + 1),
+      ok = tag.startsWith('!') ? !tags.has(tag.slice(1)) : tags.has(tag);
+    if (ok) (tag.startsWith('!') ? plain : tagged).push(...L);
+  }
+  return { tagged, plain };
+}
 
 /**
  * Kahin (D2): eski muhabbet.ts `entries` okuması, ham JSON'dan bağımsız (seçici motora geçti; adaptörün aynı satırları
@@ -281,7 +300,7 @@ const TAGS = [
 const randomTags = (rng: Rng, L: readonly string[], p: number) => new Set(L.filter(() => rng.next() < p));
 
 describe('aday eşliği: aynı bağlam → aynı küme', () => {
-  it('QUIP / REPLY (speech-ctx pools): etiketli ∪ genel; etiketli = pri 1 bandı', () => {
+  it('QUIP / REPLY (eski speech-ctx pools kahini): etiketli ∪ genel; etiketli = pri 1 bandı', () => {
     const rng = new Rng(2026);
     let n = 0;
     for (let i = 0; i < 400; i++) {
@@ -294,7 +313,12 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
         const P = T[persona],
           kinds = [...new Set(Object.keys(P ?? {}).map((k) => k.split('@')[0]))];
         for (const kind of kinds) {
-          const { tagged, plain } = pools(P, kind, tags),
+          const { tagged, plain } = startPools(
+              persona,
+              tags,
+              kind,
+              T as Record<string, Record<string, string[]>>,
+            ),
             E = eligible(ix, { ch: 'bark', who: persona, on: on(kind), tags });
           expect(sorted(texts(E)), `${persona}/${kind}`).toEqual(sorted([...tagged, ...plain]));
           expect(sorted(texts(E.filter((l) => l.pri === 1)))).toEqual(sorted(tagged));
@@ -341,13 +365,29 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
     }
   });
 
-  it('introLine havuzu: motto + günün start satırları', () => {
-    for (const p of PERSONAS)
-      for (let day = 0; day < 10; day++) {
-        const motto = eligible(ix, { ch: 'cut', who: p, on: 'motto' }),
-          start = eligible(ix, { ch: 'bark', who: p, on: 'start', tags: new Set([DAY_TAGS[day % 5]]) });
-        expect(uniq([...texts(motto), ...texts(start)]), `${p}/${day}`).toEqual(uniq(introPool(p, day)));
+  it('introLine: motto + günün start satırları, eski düz freshPick (kahin, 30 mesai; aday sırası motorun)', () => {
+    for (const p of PERSONAS) {
+      const recent: string[] = [],
+        mem = new LineMemory();
+      for (let runs = 1; runs <= 30; runs++) {
+        const day = runs * 3,
+          tags = new Set([DAY_TAGS[day % 5]]),
+          { tagged, plain } = startPools(p, tags),
+          L = [...new Set([PERSONA[p].q.replace(/^"|"$/g, ''), ...plain, ...tagged])],
+          old = freshPick(
+            L,
+            (t) => t,
+            () => 1,
+            recent,
+            layerRng('intro', p, day, runs).next(),
+          ),
+          neu = introPick(p, day, runs, mem)!;
+        expect(uniq(texts(eligible(ix, introCtx(p, day)))), `${p}/${day}`).toEqual(uniq(L));
+        expect(neu.text, `${p} mesai ${runs}`).toBe(old);
+        push(recent, old, 6);
+        mem.note(STREAM.intro(p), neu, { cap: 6 });
       }
+    }
   });
 
   it('bossQuote: ilk karşılaşma > Cuma > günün satırı (bantlar)', () => {
@@ -355,7 +395,7 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
       for (const first of [false, true])
         for (const fri of [false, true]) {
           const tags = new Set([...(first ? ['ilk'] : []), ...(fri ? ['cum'] : [])]),
-            band = texts(topBand(eligible(ix, { ch: 'bossIntro', who: `boss:${type}`, on: 'intro', tags }))),
+            band = texts(bands(eligible(ix, { ch: 'bossIntro', who: `boss:${type}`, on: 'intro', tags }))[0]),
             want = first && B.first ? [B.first] : fri && B.fri ? [B.fri] : B.lines;
           expect(sorted(band), `${type} ${first} ${fri}`).toEqual(sorted(want));
         }

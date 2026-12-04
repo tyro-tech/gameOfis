@@ -121,8 +121,8 @@ import {
   weakMul,
   type ChoiceRun,
 } from '../systems/choices-fx';
-import { introLine } from '../systems/intro-line';
-import { lineId, recentOf, remember, streamRng } from '../systems/gen';
+import { introPick, noteIntro } from '../systems/intro-line';
+import { recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
 import { ClockLock } from '../systems/clock-lock';
@@ -1117,16 +1117,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.speech = new Speech(this);
     // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)
     {
-      const line = introLine(
-        this.persona,
-        Save.data.day,
-        Save.data.runs,
-        recentOf(Save.data.hist, 'intro', this.persona),
-      );
-      this.speech.avoid(lineId(line));
-      // geçmişe yaz (systems/gen.ts): sonraki mesailer bu cümleyi bir süre getirmez; testlerde kayda dokunma
-      if (!this.manual && !this.tutorial) {
-        Save.data.hist = remember(Save.data.hist ?? {}, 'intro', this.persona, line);
+      const l = introPick(this.persona, Save.data.day, Save.data.runs);
+      if (l) this.speech.avoid(l.id);
+      // geçmişe yaz (tek satır hafızası): sonraki mesailer bu cümleyi bir süre getirmez; testlerde kayda dokunma
+      if (l && !this.manual && !this.tutorial) {
+        noteIntro(this.persona, l);
         Save.write();
       }
     }

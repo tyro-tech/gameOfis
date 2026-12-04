@@ -6,9 +6,8 @@ import type { Channel, Cond, GateInfo, Line } from './types';
 
 /**
  * Okuma adaptörü (ADR 0017 geçiş planı adım 2): bugünkü dağınık diyalog JSON'larını okuma anında tek şemaya
- * (`Line[]`) çevirir. Metin ve dosyalar değişmez; eski seçiciler (speech-ctx, muhabbet, otLine, boss-lead, bossQuote,
- * hayroSay, bossReact, introLine, midFor) aynı veriyi okumaya devam eder. Eşlik testi (`parity.test.ts`) yeni seçicinin
- * aynı bağlamda aynı adayları (ve basit havuzlarda aynı tohumla aynı satırı) verdiğini gösterir.
+ * (`Line[]`) çevirir. Metin ve dosyalar değişmez. D2'den beri oyundaki bütün seçiciler bu satırları `book.ts`
+ * üzerinden motorla seçer; eşlik testi (`parity.test.ts`) eski kuralları kahin olarak tutar.
  *
  * Eşleme (kaynak → kanal / konuşmacı / tetik):
  * - quip.json `durum[@etiket]` → bark, persona, `durum`; etiket `when.tags`, olumlu etiket `pri: 1` + `soft`

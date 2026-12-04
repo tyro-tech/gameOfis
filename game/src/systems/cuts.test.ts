@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL, MID } from '../data';
-import { cutQuote, cutText, hitap, midFor } from './cuts';
+import { BOSSQ, FINAL, MID } from '../data';
+import { bossQuote, cutQuote, cutText, hitap, midFor } from './cuts';
 import { Save } from './save';
 import { emptyLineSave } from './lines/memory';
 
@@ -49,5 +49,33 @@ describe('hikâye: gün içi sahne sürümleri (midFor)', () => {
       'nuri',
     ])
       expect(FINAL.istifa[p]?.t.length).toBeGreaterThan(10);
+  });
+});
+
+describe('boss giriş repliği (bossQuote → satır motoru, D2)', () => {
+  const text = (q: string) => q.slice(1, q.lastIndexOf('"'));
+  it('ilk karşılaşma tanışma cümlesi, Cuma GM Cuma sözü, satırı yoksa yedek', () => {
+    Save.data.lines = emptyLineSave();
+    Save.data.day = 1;
+    expect(text(bossQuote('bedo', 'X', 'pinar', { first: true }))).toBe(BOSSQ.bedo.first);
+    expect(bossQuote('bedo', 'X', 'pinar')).toContain(BOSSQ.bedo.tip);
+    Save.data.day = 4; // Cuma
+    expect(text(bossQuote('gm', 'X', 'pinar'))).toBe(BOSSQ.gm.fri);
+    expect(bossQuote('yok', 'YEDEK', 'pinar')).toBe('YEDEK');
+    Save.data.day = 0;
+  });
+  it('günler arası taze: aynı boss art arda günlerde aynı repliği söylemez, havuz dolaşılır', () => {
+    Save.data.lines = emptyLineSave();
+    const said: string[] = [];
+    for (let d = 0; d < 20; d++) {
+      Save.data.day = d * 5 + 1; // hep Salı: Cuma sözü karışmasın
+      Save.data.runs = d;
+      said.push(text(bossQuote('can', 'X', 'ibo')));
+    }
+    for (let i = 1; i < said.length; i++) expect(said[i]).not.toBe(said[i - 1]);
+    expect(new Set(said).size).toBeGreaterThanOrEqual(Math.min(8, BOSSQ.can.lines.length));
+    for (const t of said) expect(BOSSQ.can.lines).toContain(t);
+    Save.data.day = 0;
+    Save.data.runs = 0;
   });
 });

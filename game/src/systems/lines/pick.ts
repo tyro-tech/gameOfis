@@ -73,13 +73,6 @@ export function eligible(ix: LineIndex, x: PickCtx, mem: LineMem = {}): Line[] {
   return out;
 }
 
-/** En yüksek öncelik bandı (aday listesinden; boşsa boş). */
-export function topBand(c: readonly Line[]): Line[] {
-  if (!c.length) return [];
-  const top = Math.max(...c.map((l) => l.pri ?? 0));
-  return c.filter((l) => (l.pri ?? 0) === top);
-}
-
 /**
  * Hafıza yasakları: `block` hep; `ban` recent'in ilk n'i (0–1 ise aday sayısının payı), ama aday hiç kalmayacaksa
  * en eski söylenen aday kalır (akış birden çok havuzu paylaşabilir: Murat'ın türleri; D2).
@@ -121,7 +114,8 @@ function unpast(B: readonly Line[], past: ReadonlyMap<string, number> | undefine
 
 /** Satır seç; aday yoksa null (çağıran susar ya da kanalın nötr metnini kullanır). r: [0,1). */
 export function pickLine(ix: LineIndex, x: PickCtx, mem: LineMem, r: number): Line | null {
-  const B = bands(unbanned(eligible(ix, x, mem), mem));
+  const U = unbanned(eligible(ix, x, mem), mem),
+    B = mem.flat ? (U.length ? [U] : []) : bands(U);
   if (!B.length) return null;
   const fresh = (l: Line) => !mem.past?.has(l.id);
   let i = 0;
