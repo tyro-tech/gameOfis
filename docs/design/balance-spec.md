@@ -667,7 +667,8 @@ Phaser 4 geçişi boss süresini değiştirmedi (güçlü satırları `d28fd7d` 
   sonrakiyle (22–30 sn) aynı uzunlukta; "öğleden sonraki boss belirgin güçlü" kuralı süre açısından tutmuyor (tehdit
   açısından tutuyor: ös alınan hasar %55–90). Cenk'e soru (§9 madde 9).
 
-**Sonra:** hızlı kapı yeni bantlarla 0 KIRMIZI (aynı veri yeniden değerlendirildi; yeni koşu aşağıda). Aynı bantlar
+**Sonra:** hızlı kapı (origin/main F2 birleşmiş, yeni koşu) **YEŞİL · 0 KIRMIZI · 33 UYARI**, 144 koşu, 2 dk 05 sn.
+Aynı build'de kapı belirlenimci: F2 birleşmesinden önce ve sonra satır değerleri birebir aynı (gürültü tohumdan, koşudan değil). Aynı bantlar
 `bd75b5a` verisinde 7 KIRMIZI verir (ös boss fazla kısa): bantlar eski kolay hali hâlâ yakalıyor.
 
 **`--full`'da kalan 16 KIRMIZI (bu işin dışı, bilinen):** persona yayılımı `spread` 9 satır (§5c, §8 (1) kadro ve
