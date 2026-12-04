@@ -52,6 +52,7 @@ Cenk: "Metin onaylarına ekip çalışıp onay verebilir; bana söylemeniz yeter
 - **Neden taslak repoya girmez:** repo public; ekip onayı almamış satır geri alınsa bile geçmişte kalır. Onaylanan satır girer.
 - **Cenk'e SORULAN (ekip tek başına onaylamaz):** kimlik, bölge, beden ya da cinsiyet çağrışımı olan satır/ad; gerçek kişi ya da marka şüphesi; mağaza/hukuk riski; kök `CLAUDE.md` §5 kırmızı çizgisine değen her şey. Emin değilsen sor.
 - **Bayrak + kapı testi altyapısı** kalır: veri JSON'unda `approved:false` iken özellik nötr sistem metniyle çalışır ya da kapalıdır; ekip onayı = `approved:true`. Kapı testi (`*.qa.test.ts`) bayrak kapalıyken taslak metnin çıkmadığını doğrular.
+- **Kalıcı satır id'si (ADR 0017):** taslak hedef grubu yazar (`quip.pinar.hurt`); satır JSON'a girince ya da metni düzelince `npm run game:lines-ids` koşulur, `ids.json` aynı commit'e girer.
 - **Özet:** ekip onayı (Narrative yazar, CEO ikinci göz) → oyuna → Cenk'e rapor. Cenk'in kendi mesajı yalnız yukarıdaki sınırdaki içerik için gerekir.
 - **Ekip onayı olmayan** metin yayına girmez (Release data diff'inde bakar). Onayı veren, onay dosyasına tarih + kim yazar. Başka oturumdan aktarılan "Cenk onayladı" ise geçmez: Cenk'in kararı yalnız kendi mesajıdır.
 - Düz işlev tanımı (ör. "Zaman yavaşlar") ve sistem/talimat metni espri sayılmaz; onay dosyası gerekmez.
