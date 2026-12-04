@@ -1,6 +1,8 @@
 import { DIALOG } from '../data';
 import MUH_ from '../data/muhabbet.json';
-import { freshPick, recentOf, remember, lineId, type Hist } from './gen';
+import { LINES, POLICY, answerOf, canSay, peek, say, streamOpt } from './lines/book';
+import { STREAM, type LineMemory } from './lines/memory';
+import type { Line, PickCtx } from './lines/types';
 import { MUDUR, timeTag } from './speech-ctx';
 
 /**
@@ -11,26 +13,18 @@ import { MUDUR, timeTag } from './speech-ctx';
  * morn:x (sabah durumu), mood:x (ruh hali), boss:x (sahadaki/bugün yenilen/sıradaki; gm·can·m55 → boss:mudur),
  * time:sabah|ogle|aksam, last:x (son gün içi olay, events.json `q` → ev_ öneki atılmış), visit:N (kaçıncı ziyaret).
  *
- * Havuz anahtarları (dialog.json `murat` ve onaylı data/muhabbet.json `murat`):
+ * Havuz anahtarları (dialog.json `murat` ve onaylı data/muhabbet.json `murat`; satır motoruna `lines/adapt.ts` çevirir):
  *   whisper@etiket       string[]            kulağa fısıltı (dedikodu)
- *   talk@etiket          [Murat, kahraman][] karşılıklı muhabbet
+ *   talk@etiket          [Murat, kahraman][] karşılıklı muhabbet (kahraman cevabı `then`)
  *   serkan@etiket        string[]            Serkan'a laf (yalnız Serkan)
  *   hand@etiket          string[]            çay verirken hitap (hitabı satır kendisi taşır; persona:x ile kullan)
  * Etiket birleşimi `+` ile (hepsi gerekir: `whisper@curse:caysiz+day:cum`), `!` olumsuz (`whisper@!day:cum`).
- * Etiketli satır yalnız bağlamında çıkar; bağlam varsa TAG_P olasılıkla önce o denenir (daha özgül = daha ağır).
- *
- * Tazelik kalıcıdır (Save.data.hist, systems/gen.ts): Murat'ın son BAN satırı hiç gelmez (mesai başına 2–3 ziyaret
- * → son ~4 mesai), daha eskiler tazelikle toparlanır. Saf modül: rastgele sayı dışarıdan gelir.
+ * Etiketli satır yalnız bağlamında çıkar ve `pri: 1` bandındadır; bağlam varsa `policy.json soft.npc` (%80)
+ * olasılıkla önce o bant (özgüllük `w`), yoksa tür ağırlıkla seçilir (`policy.json kinds`: fısıltı > karşılıklı >
+ * sessiz) ve o türün genel satırı. Seçim ve tazelik tek satır motorunda (D2): akış `npc:murat` (son 12 satır hiç
+ * gelmez, 24 tutulur), hitap `npc:murat:hand:<persona>`, Serkan cevabı `npc:murat:serkanReply:<persona>`; kalıcı
+ * (`Save.lines`).
  */
-export type MuhKind = 'whisper' | 'talk' | 'serkan';
-export interface MuhItem {
-  kind: MuhKind;
-  say: string;
-  reply?: string;
-  /** bağlam özgüllüğü: eşleşen olumlu etiket sayısı (0 = genel satır) */
-  spec: number;
-  id: string;
-}
 export interface MuratCtx {
   persona: string;
   rule?: string;
@@ -47,16 +41,6 @@ export interface MuratCtx {
   visit?: number;
 }
 
-/** Konuşma türü ağırlıkları (fısıltı/dedikodu en sık; Cenk: "kulağa fısıldayarak dedikodu vermeli"). */
-export const KIND_W: Record<string, Record<MuhKind | 'none', number>> = {
-  base: { whisper: 0.55, talk: 0.35, serkan: 0, none: 0.1 },
-  serkan: { whisper: 0.4, talk: 0.1, serkan: 0.4, none: 0.1 },
-};
-export const TAG_P = 0.8;
-/** Hiç gelmeyecek son satır sayısı (havuz küçükse havuz - 1). */
-export const BAN = 12;
-/** Kalıcı hafıza boyu (muhabbet katmanı). */
-export const MURAT_CAP = 24;
 export const NAMESPACES = [
   'day',
   'week',
@@ -92,17 +76,6 @@ export function muratTags(c: MuratCtx): Set<string> {
   return s;
 }
 
-/** `a+b+!c` etiket ifadesi bağlamla eşleşirse özgüllüğü (olumlu etiket sayısı), değilse -1. */
-export function tagSpec(expr: string, tags: Set<string>): number {
-  let n = 0;
-  for (const t of expr.split('+')) {
-    if (t.startsWith('!')) {
-      if (tags.has(t.slice(1))) return -1;
-    } else if (tags.has(t)) n++;
-    else return -1;
-  }
-  return n;
-}
 /** Etiket ifadesi biçimce geçerli mi (içerik testi): bilinen ad alanı + boş olmayan değer. */
 export function validTagExpr(expr: string) {
   return expr.split('+').every((t) => {
@@ -123,125 +96,52 @@ export function sources(file: MuhFile = MUH): Src[] {
   return file.approved === true && file.murat ? [base, file.murat] : [base];
 }
 
-/** Bir türün (whisper/talk/serkan/hand) bağlamda geçerli satırları: genel + eşleşen etiketliler. */
-function entries(srcs: Src[], kind: string, persona: string, tags: Set<string>) {
-  const out: { say: string; reply?: string; spec: number }[] = [];
-  const add = (v: unknown, spec: number) => {
-    if (!Array.isArray(v)) return;
-    for (const x of v)
-      if (typeof x === 'string' && x.trim()) out.push({ say: x, spec });
-      else if (Array.isArray(x) && typeof x[0] === 'string' && x[0].trim())
-        out.push({ say: x[0], reply: typeof x[1] === 'string' && x[1].trim() ? x[1] : undefined, spec });
-  };
-  for (const S of srcs)
-    for (const [k, v] of Object.entries(S)) {
-      if (k === kind) {
-        // hand / talk persona sözlüğü, whisper / serkan düz liste
-        if (Array.isArray(v)) add(v, 0);
-        else if (v && typeof v === 'object') {
-          const P = v as Record<string, unknown>;
-          add(P[persona] ?? (kind === 'hand' ? P.pinar : undefined), 0);
-        }
-      } else if (k.startsWith(kind + '@')) {
-        const sp = tagSpec(k.slice(kind.length + 1), tags);
-        if (sp >= 0) add(v, sp);
-      }
-    }
-  return out;
-}
-
-/** Bağlamda Murat'ın söyleyebileceği tüm muhabbet satırları (türüyle). */
-export function muratPool(persona: string, tags: Set<string>, srcs = sources()): MuhItem[] {
-  const kinds: MuhKind[] = persona === 'serkan' ? ['serkan', 'whisper', 'talk'] : ['whisper', 'talk'];
-  const seen = new Set<string>(),
-    out: MuhItem[] = [];
-  for (const kind of kinds)
-    for (const e of entries(srcs, kind, persona, tags)) {
-      const id = lineId(e.say);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push({ kind, ...e, id });
-    }
-  return out;
-}
-
 export interface MuratPick {
-  hand: string | null;
-  item: MuhItem | null;
-  /** Serkan'a laf atıldıysa onun cevabı */
-  reply?: string;
+  hand: Line | null;
+  item: Line | null;
+  /** karşılıklıda kahramanın cevabı, Serkan'a lafta Serkan'ın cevabı */
+  reply: Line | null;
 }
+const KINDS = ['whisper', 'talk', 'serkan'] as const;
 
 /**
- * Murat'ın bu ziyaretteki satırları. hist: kalıcı geçmiş (değiştirilir: seçilenler yazılır). r: [0,1) üreteci.
- * 1) hitap: personanın hitap havuzu (+ eşleşen hand@), bir önceki gelmez.
- * 2) muhabbet: son BAN satır yasak; bağlamlı aday varsa TAG_P olasılıkla ondan (özgüllük × tür ağırlığı),
- *    yoksa türü ağırlıkla seç (fısıltı > karşılıklı > sessiz) ve o türün taze satırı.
+ * Murat'ın bu ziyaretteki satırları (seçilenler hafızaya yazılır). r: [0,1) üreteci (ziyaret katmanı).
+ * 1) hitap; 2) zar < soft ise bağlamlı bant (bütün türler, özgüllük ağırlığı); tutmazsa ya da bağlamlı satır yoksa
+ * tür ağırlıkla (sessiz dahil) ve o türün genel satırı (zar genel banda düşecek biçimde verilir); 3) cevap.
  */
 export function pickMurat(
   persona: string,
-  tags: Set<string>,
-  hist: Hist,
+  tags: ReadonlySet<string>,
   r: () => number,
-  srcs = sources(),
+  mem: LineMemory = LINES,
 ): MuratPick {
-  const handL = entries(srcs, 'hand', persona, tags);
-  const hand = handL.length
-    ? freshPick(
-        handL,
-        (e) => lineId(e.say),
-        (e) => 1 + 2 * e.spec,
-        recentOf(hist, 'murat-hand', persona),
-        r(),
-      ).say
-    : null;
-  if (hand) remember(hist, 'murat-hand', persona, lineId(hand));
-
-  const pool = muratPool(persona, tags, srcs);
-  const recent = recentOf(hist, 'murat', '*');
-  const banned = new Set(recent.slice(0, Math.min(BAN, Math.max(0, pool.length - 1))));
-  const avail = pool.filter((x) => !banned.has(x.id));
-  const W = KIND_W[persona === 'serkan' ? 'serkan' : 'base'];
-  let item: MuhItem | null = null;
-  const tagged = avail.filter((x) => x.spec > 0);
-  if (tagged.length && r() < TAG_P)
-    item = freshPick(
-      tagged,
-      (x) => x.id,
-      (x) => x.spec * Math.max(0.05, W[x.kind]),
-      recent,
-      r(),
+  const x = (on: string): PickCtx => ({ ch: 'npc', who: 'murat', on, persona, tags });
+  const hand = say(x('hand'), STREAM.hand(persona), streamOpt('hand'), r(), undefined, mem);
+  const W = POLICY.kinds[persona === 'serkan' ? 'serkan' : 'base'],
+    soft = POLICY.soft.npc,
+    o = streamOpt('murat'),
+    all = KINDS.filter((k) => (W[k] ?? 0) > 0),
+    r1 = r();
+  let item: Line | null = null;
+  if (r1 < soft && all.length) {
+    const l = peek(
+      { ...x(all[0]), also: all.slice(1).map((k) => ['npc', k] as const) },
+      STREAM.murat,
+      o,
+      r1,
+      mem,
     );
-  else {
-    const kinds = (['whisper', 'talk', 'serkan'] as const).filter(
-      (k) => W[k] > 0 && avail.some((x) => x.kind === k),
-    );
-    const tot = kinds.reduce((a, k) => a + W[k], W.none);
-    let x = r() * tot;
-    const kind = kinds.find((k) => (x -= W[k]) < 0);
-    if (kind)
-      item = freshPick(
-        avail.filter((y) => y.kind === kind),
-        (y) => y.id,
-        () => 1,
-        recent,
-        r(),
-      );
+    if (l?.pri) mem.note(STREAM.murat, (item = l), o);
   }
-  let reply = item?.reply;
-  if (item) remember(hist, 'murat', '*', item.id, MURAT_CAP);
-  if (item?.kind === 'serkan') {
-    const R = entries(srcs, 'serkanReply', persona, tags);
-    if (R.length) {
-      reply = freshPick(
-        R,
-        (e) => lineId(e.say),
-        (e) => 1 + 2 * e.spec,
-        recentOf(hist, 'murat-sr', persona),
-        r(),
-      ).say;
-      remember(hist, 'murat-sr', persona, lineId(reply));
-    }
+  if (!item) {
+    const kinds = all.filter((k) => canSay(x(k), STREAM.murat, o, mem));
+    let v = r() * kinds.reduce((a, k) => a + W[k], W.none ?? 0);
+    const kind = kinds.find((k) => (v -= W[k]) < 0);
+    if (kind) item = say(x(kind), STREAM.murat, o, soft + r() * (1 - soft), undefined, mem);
   }
+  const reply =
+    item?.on === 'serkan'
+      ? say(x('serkanReply'), STREAM.serkanReply(persona), streamOpt('serkanReply'), r(), undefined, mem)
+      : (answerOf(item) ?? null);
   return { hand, item, reply };
 }

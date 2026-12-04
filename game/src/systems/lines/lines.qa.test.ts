@@ -1,31 +1,37 @@
 // Tek ortak onay kapısı testi (ADR 0017 §4): satır okuyan her kaynakta `approved: false` iken oyuna o kaynaktan hiçbir
 // satır çıkmaz; seçici susar (null) ve çağıran kendi nötr metnini kullanır. Yeni onaylı kaynak = adaptörde `gate(...)`,
-// burada ayrı test yazılmaz. Bugünkü eski seçiciler de aynı kapıyı uygular (otLine, muhabbet `sources`).
+// burada ayrı test yazılmaz. Fazla Mesai metni motordan okunur (D2): kapı yalnız burada.
 import { describe, expect, it } from 'vitest';
-import { otLine } from '../overtime';
 import { sources } from '../muhabbet';
-import { Rng } from '../rng';
 import { LEGACY, adaptLines, type LegacySrc } from './adapt';
 import { indexLines, pickLine } from './pick';
 
 /** kaynak dosyası → adaptör girdisindeki alanı */
 const FIELD: Record<string, keyof LegacySrc> = { 'muhabbet.json': 'muhabbet', 'overtime.json': 'overtime' };
 const withApproved = (file: string, approved: boolean): LegacySrc => {
+  if (file in LEGACY.packs)
+    return { ...LEGACY, packs: { ...LEGACY.packs, [file]: { ...LEGACY.packs[file], approved } } };
   const f = FIELD[file];
   return { ...LEGACY, [f]: { ...(LEGACY[f] as object), approved } };
 };
+/** kapının adı: eski kaynakta alan, yeni biçim pakette dosya (`lines/…json`) */
+const gateKey = (src: string) => FIELD[src] ?? src;
 const { gates } = adaptLines(LEGACY, true);
 
 describe('onay kapısı (tek test, her kaynak)', () => {
   it('satır okuyan ve approved alanı olan her kaynak kapı olarak kayıtlı', () => {
-    const withFlag = Object.entries(LEGACY)
-      .filter(([, v]) => v && typeof v === 'object' && 'approved' in v)
-      .map(([k]) => k);
-    expect(gates.map((g) => FIELD[g.src]).sort()).toEqual(withFlag.sort());
+    const withFlag = [
+      ...Object.entries(LEGACY)
+        .filter(([, v]) => v && typeof v === 'object' && 'approved' in v)
+        .map(([k]) => k),
+      ...Object.keys(LEGACY.packs),
+    ];
+    expect(gates.map((g) => gateKey(g.src)).sort()).toEqual(withFlag.sort());
   });
 
   it.each(gates.map((g) => g.src))('%s: kapalıyken yalnız susar, açıkken satır var', (file) => {
     const groups = new Set(gates.find((g) => g.src === file)!.groups);
+    if (file in LEGACY.packs && !LEGACY.packs[file].lines.length) return; // boş paket: kapı kayıtlı, satır yok
     expect(groups.size).toBeGreaterThan(0);
     const on = adaptLines(withApproved(file, true)).lines.filter((l) => groups.has(l.group)),
       off = adaptLines(withApproved(file, false)).lines,
@@ -39,9 +45,7 @@ describe('onay kapısı (tek test, her kaynak)', () => {
     }
   });
 
-  it('eski seçiciler de aynı kapıda: otLine null, Murat yalnız temel havuz', () => {
-    const ot = { ...LEGACY.overtime, approved: false } as Parameters<typeof otLine>[3];
-    for (const key of Object.keys(LEGACY.overtime.lines)) expect(otLine(key, new Rng(1), {}, ot)).toBeNull();
+  it('eski seçiciler de aynı kapıda: Murat yalnız temel havuz', () => {
     expect(sources({ ...LEGACY.muhabbet, approved: false })).toHaveLength(1);
   });
 });

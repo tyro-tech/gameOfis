@@ -49,17 +49,20 @@ describe('açılış', () => {
     expect(store.get('of_mute')).toBe('1'); // cihaz ayarı kayıt dışında kalır
     expect(store.get(BAK)).toBe(v1);
   });
-  it('güncel şema (v5), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
-    const v5 = fx('v5-prefs-mode.json');
-    await boot({ [KEY]: v5 });
-    expect(store.get(KEY)).toBe(v5);
+  it('güncel şema (v6), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
+    const v6 = fx('v6-lines.json');
+    await boot({ [KEY]: v6 });
+    expect(store.get(KEY)).toBe(v6);
     expect(store.has(BAK)).toBe(false);
   });
   it('v2 kayıt, satır hafızasıyla: açılışta 4’e göçüp yazılır, eski metin yedekte, kalıcı kimlik', async () => {
     const v2 = fx('v2-line-hist.json');
     await boot({ [KEY]: v2 });
     expect(store.get(BAK)).toBe(v2);
-    expect(disk()).toMatchObject({ schema: CURRENT, hist: { 'ot:ot.quip.pinar': ['ot.quip.pinar.1'] } });
+    expect(disk()).toMatchObject({
+      schema: CURRENT,
+      lines: { hist: { 'ui:ot:ot.quip.pinar': ['ot.quip.pinar.1'] } },
+    });
   });
   it('v2 kayıt: güncel şemaya göçüp hemen yazılır, yedek = özgün v2, alanlar aynen', async () => {
     const v2 = fx('v2-basic.json');
@@ -73,6 +76,8 @@ describe('açılış', () => {
       clues: [],
       tries: 0,
       prefs: { ...raw.prefs, mode: 'survivor' }, // 4 → 5
+      hist: { 'mood:pinar': ['yorgun'] }, // 5 → 6: satır katmanı (intro) lines'a
+      lines: { hist: { 'cut:pinar:intro': [expect.any(String)] }, seen: [] },
     });
     expect(store.get(BAK)).toBe(v2);
     expect(Save.data.prefs.persona).toBe('pinar');

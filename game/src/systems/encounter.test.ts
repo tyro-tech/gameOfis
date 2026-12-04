@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { lineId } from './gen';
 import { INTRO_MAX, INTRO_MIN, INTRO_TYPE_AT, READ, introHoldMs, readTime } from './speech';
-import {
-  Encounter,
-  INTRO_REPLY_MAX,
-  TRAITS,
-  introPlan,
-  isBossKind,
-  pickedLine,
-  type EncIntent,
-} from './encounter';
+import { Encounter, INTRO_REPLY_MAX, TRAITS, introPlan, type EncIntent } from './encounter';
 
 const ks = (it: readonly EncIntent[]) => it.map((i) => ('src' in i ? `${i.k}:${i.src}` : i.k));
 const tune = { T: 60, release: 5, timed: true };
@@ -160,32 +151,5 @@ describe('encounter: giriş kartı zamanlaması (boss sözü + kahraman cevabı)
   });
   it('en az bugünkü taban (3,8 sn)', () => {
     expect(introPlan('', 'Tamam.', '').holdMs).toBeGreaterThanOrEqual(INTRO_MIN);
-  });
-});
-
-describe('encounter: kartta kahraman cevabı (seçilen satırı bul)', () => {
-  const pool = {
-    boss: ['Gelsin bakalım.', 'Toplantı mı? Yine mi?'],
-    'boss@kuyruk': ['Öğle arası: 45 dk. Kuyruk: 50 dk.'],
-    bossdown: ['Bitti.'],
-    first: ['Günaydın.'],
-  };
-  it('boss türleri: boss ve boss@… (bossdown değil)', () => {
-    expect(isBossKind('boss')).toBe(true);
-    expect(isBossKind('boss@kuyruk')).toBe(true);
-    expect(isBossKind('bossdown')).toBe(false);
-  });
-  it('geçmişin başı değiştiyse ve boss havuzundaysa metin', () => {
-    const t = 'Öğle arası: 45 dk. Kuyruk: 50 dk.';
-    expect(pickedLine(pool, 'x', lineId(t), lineId)).toBe(t);
-    expect(pickedLine(pool, undefined, lineId('Gelsin bakalım.'), lineId)).toBe('Gelsin bakalım.');
-  });
-  it('değişmediyse, boss dışı satırsa ya da havuz yoksa null (cevap sahada eskisi gibi)', () => {
-    const id = lineId('Gelsin bakalım.');
-    expect(pickedLine(pool, id, id, lineId)).toBe(null);
-    expect(pickedLine(pool, 'x', lineId('Bitti.'), lineId)).toBe(null);
-    expect(pickedLine(pool, 'x', lineId('Günaydın.'), lineId)).toBe(null);
-    expect(pickedLine(undefined, 'x', id, lineId)).toBe(null);
-    expect(pickedLine(pool, 'x', undefined, lineId)).toBe(null);
   });
 });

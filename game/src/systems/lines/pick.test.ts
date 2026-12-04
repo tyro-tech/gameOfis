@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { condOk, eligible, indexLines, pickLine, topBand } from './pick';
+import { bands, condOk, eligible, indexLines, pickLine } from './pick';
 import type { Line, PickCtx } from './types';
 
 const L = (id: string, extra: Partial<Line> = {}): Line => ({
@@ -28,8 +28,8 @@ describe('pickLine: bantlar', () => {
     expect(pickLine(indexLines([L('a', { when: { flag: ['x'] } })]), X, {}, 0.3)).toBeNull();
     expect(pickLine(indexLines([L('a')]), { ...X, on: 'yok' }, {}, 0.3)).toBeNull();
   });
-  it('topBand boş listede boş', () => {
-    expect(topBand([])).toEqual([]);
+  it('bands boş listede boş', () => {
+    expect(bands([])).toEqual([]);
   });
 });
 
@@ -138,5 +138,70 @@ describe('koşullar', () => {
     const ix = indexLines([L('any', { who: '*' }), L('own')]);
     expect(eligible(ix, X).map((l) => l.id)).toEqual(['own', 'any']);
     expect(eligible(ix, { ...X, who: 'baskasi' }).map((l) => l.id)).toEqual(['any']);
+  });
+});
+
+describe('pickLine: yumuşak bant ve hafıza yasakları (D2)', () => {
+  it('soft: etiketli bant zarla tercih edilir (r < soft), tutmazsa alt bant; alt bant yoksa yine üst', () => {
+    const ix = indexLines([L('a'), L('t', { pri: 1, soft: 0.75 })]);
+    expect(pickLine(ix, X, {}, 0.5)?.id).toBe('t');
+    expect(pickLine(ix, X, {}, 0.8)?.id).toBe('a');
+    const only = indexLines([L('t', { pri: 1, soft: 0.75 })]);
+    expect(pickLine(only, X, {}, 0.9)?.id).toBe('t');
+    // oran: 1000 eşit aralıklı zarda ≈ %75
+    let n = 0;
+    for (let i = 0; i < 1000; i++) if (pickLine(ix, X, {}, i / 1000)?.id === 't') n++;
+    expect(n).toBe(750);
+  });
+  it('block hep düşer (tükenirse susar); ban en az bir aday bırakır; 0–1 ban havuzun payı', () => {
+    const ix = indexLines([L('a'), L('b'), L('c'), L('d')]);
+    expect(pickLine(ix, X, { block: new Set(['a', 'b', 'c', 'd']) }, 0.3)).toBeNull();
+    for (let r = 0; r < 1; r += 0.1)
+      expect(pickLine(ix, X, { recent: ['a', 'b', 'c', 'd'], ban: 12 }, r)?.id).toBe('d');
+    for (let r = 0; r < 1; r += 0.1)
+      expect(['c', 'd']).toContain(pickLine(ix, X, { recent: ['a', 'b'], ban: 0.5 }, r)?.id);
+    // paylaşılan akış (Murat'ın türleri): recent başka havuzun satırlarını da taşır; yine en az bir aday, en eskisi
+    for (let r = 0; r < 1; r += 0.1)
+      expect(pickLine(ix, X, { recent: ['x', 'c', 'y', 'a', 'd', 'b'], ban: 12 }, r)?.id).toBe('b');
+    expect(pickLine(ix, X, { recent: ['x', 'y', 'a', 'b', 'c'], ban: 3 }, 0.99)?.id).toBe('d');
+  });
+  it('past: söylenmemiş önce, hepsi söylenmişse en eski; bandın hepsi söylenmişse alt banda iner', () => {
+    const ix = indexLines([L('a'), L('b'), L('t', { pri: 1, soft: 0.75 })]),
+      past = new Map([
+        ['t', 0],
+        ['a', 2],
+      ]);
+    for (let r = 0; r < 1; r += 0.05) expect(pickLine(ix, X, { past }, r)?.id).toBe('b');
+    const all = new Map([
+      ['t', 0],
+      ['a', 2],
+      ['b', 1],
+    ]);
+    // hepsi söylenmiş: üst bant (zarla) ya da alt bandın en eskisi
+    for (let r = 0.8; r < 1; r += 0.05) expect(pickLine(ix, X, { past: all }, r)?.id).toBe('a');
+  });
+  it('gate: süzgeç boş dönerse süzülmez', () => {
+    const ix = indexLines([L('a'), L('b')]);
+    for (let r = 0; r < 1; r += 0.1)
+      expect(pickLine(ix, X, { gate: (c) => c.filter((l) => l.id === 'b') }, r)?.id).toBe('b');
+    expect(pickLine(ix, X, { gate: () => [] }, 0.1)).not.toBeNull();
+  });
+  it('also: aynı konuşmacının ek (kanal, tetik) kaynakları', () => {
+    const ix = indexLines([L('m', { ch: 'cut', on: 'motto' }), L('s', { ch: 'bark', on: 'start' })]),
+      x: PickCtx = { ch: 'cut', who: 'murat', on: 'motto', also: [['bark', 'start']] };
+    expect(eligible(ix, x).map((l) => l.id)).toEqual(['m', 's']);
+  });
+});
+
+describe('koşul sözlüğü (D2): deneme, Fesih serisi', () => {
+  it('tries / deathStreak aralıkları; bağlamda yoksa koşullu satır çıkmaz', () => {
+    const c = { tries: { min: 2 }, deathStreak: { min: 2 } },
+      X = { ch: 'bark', who: 'pinar', on: 'boss' } as const;
+    expect(condOk(c, { ...X, tries: 2, deathStreak: 2 })).toBe(true);
+    expect(condOk(c, { ...X, tries: 1, deathStreak: 2 })).toBe(false);
+    expect(condOk(c, { ...X, tries: 3, deathStreak: 1 })).toBe(false);
+    expect(condOk(c, { ...X })).toBe(false);
+    expect(condOk({ lastDeath: ['can'] }, { ...X, lastDeath: 'can' })).toBe(true);
+    expect(condOk({ lastDeath: ['can'] }, { ...X, lastDeath: 'gm' })).toBe(false);
   });
 });

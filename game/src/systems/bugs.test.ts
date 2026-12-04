@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DIALOG, LOSE, SAY } from '../data';
-import { BED, BUG_IDS, BUGTXT, REPLY_FITNE } from './bug-data';
+import { BED, BUG_IDS, BUGTXT } from './bug-data';
+
+/** dialog.json böcek ekleri: laf yiyince kahramanın cevabı (persona → satırlar; motorda bark `fitne`) */
+const REPLY_FITNE = (DIALOG as unknown as { reply_fitne: Record<string, string[]> }).reply_fitne;
 import { BugTalk } from './bugs';
 import { Rng } from './rng';
 import { pickType } from './spawner';

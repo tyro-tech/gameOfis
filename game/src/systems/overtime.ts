@@ -1,6 +1,5 @@
 import { OVERTIME, type OvertimeTune } from '../data';
 import { CURSES, NO_FX, curseOf, mergeFx, type DayFx } from './agenda';
-import { freshPick, lineId, recentOf, remember, type Hist } from './gen';
 import type { Rng } from './rng';
 import type { SaveData } from './save';
 
@@ -235,15 +234,6 @@ export function otLines(key: string, data: { approved: boolean; lines: Record<st
   const L = data.lines[key]?.filter((s) => typeof s === 'string' && s.trim());
   return L?.length ? L : null;
 }
-/** Havuzdan taze satır (aynı satır kısa sürede tekrar etmez; geçmiş `hist` katmanı `ot`). */
-export function otLine(key: string, rng: Rng, hist?: Hist, data = OT): string | null {
-  const L = otLines(key, data);
-  if (!L) return null;
-  const pick = freshPick(L, lineId, () => 1, recentOf(hist, 'ot', key), rng.next());
-  if (hist) remember(hist, 'ot', key, lineId(pick), Math.min(L.length - 1, 6) || 1);
-  return pick;
-}
-
 /** Bir adımın sonucu: GameScene doğurur / duyurur. */
 export interface OtStepOut {
   /** doğacak bütçe düşmanı sayısı; ilk `strong` tanesi güçlü tür */

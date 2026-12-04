@@ -4,8 +4,9 @@ import { OVERTIME, QUIP, REPLY, SAY, SOCIAL } from '../data';
 import { patternGate, patternOf } from './social';
 import { Rng } from './rng';
 import { Speech } from './speech';
-import { lineId, recentOf, type Hist } from './gen';
-import { otLine } from './overtime';
+import { lineId } from './gen';
+import { say } from './lines/book';
+import { LineMemory, STREAM } from './lines/memory';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -21,6 +22,7 @@ function scene(persona: string, o: Partial<{ rule: string; t: number; seed: numb
   return {
     persona,
     rng: new Rng(o.seed ?? 7),
+    lineRng: new Rng(o.seed ?? 7),
     rt: 0,
     rule: o.rule ?? 'sal',
     t: o.t ?? 250,
@@ -39,7 +41,7 @@ const pendOf = (sp: Speech) => (sp as unknown as { pend: { txt: string } | null 
 function said(persona: string, kind: string, extra: string[], o: Parameters<typeof scene>[1] = {}, n = 60) {
   const out = new Set<string>();
   for (let i = 0; i < n; i++) {
-    const sp = new Speech(scene(persona, { ...o, seed: i + 1 }), {});
+    const sp = new Speech(scene(persona, { ...o, seed: i + 1 }), new LineMemory());
     sp.quip(kind, 0, 1, extra);
     const t = pendOf(sp);
     if (t) out.add(t);
@@ -95,7 +97,7 @@ describe('sosyal kalıp kotası: seçim', () => {
   });
   it('Pınar mesai başında iki "her gün her gün" satırını art arda söylemez', () => {
     for (let i = 0; i < 30; i++) {
-      const sp = new Speech(scene('pinar', { seed: i + 1 }), {});
+      const sp = new Speech(scene('pinar', { seed: i + 1 }), new LineMemory());
       const got: string[] = [];
       for (let k = 0; k < 6; k++) {
         (sp as unknown as { pend: null }).pend = null;
@@ -156,7 +158,7 @@ describe('yeni bağlam anahtarları seçilebilir', () => {
         rt: number;
       };
       for (let i = 0; i < 10; i++) s.en.push({ type: 'zombie', x: i, y: 0, dead: false });
-      const sp = new Speech(s as unknown as GameScene, {});
+      const sp = new Speech(s as unknown as GameScene, new LineMemory());
       s.rt = 1;
       if (storm) sp.quip('ev_firtina', 0, 0); // olay repliği susar (şans 0) ama mail anı başlar
       sp.step(1 / 60, 100);
@@ -172,19 +174,20 @@ describe('yeni bağlam anahtarları seçilebilir', () => {
 });
 
 describe('sosyal satırlar: günler arası tazelik', () => {
-  /** Bir mesai: aynı kalıcı hist, yeni Speech; Cuma akşamı late repliği. */
-  function friday(hist: Hist, persona: string, seed: number) {
-    const sp = new Speech(scene(persona, { rule: 'cum', t: 850, seed }), hist);
+  /** Bir mesai: aynı kalıcı hafıza (yeni mesai), yeni Speech; Cuma akşamı late repliği. */
+  function friday(mem: LineMemory, persona: string, seed: number) {
+    mem.beginRun();
+    const sp = new Speech(scene(persona, { rule: 'cum', t: 850, seed }), mem);
     sp.quip('late', 0, 1);
     return pendOf(sp);
   }
   it('iki satırlık late@cum havuzu üst üste iki Cuma aynı satırı söyletmez', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const hist: Hist = {};
+      const mem = new LineMemory();
       const L = QUIP.hale['late@cum'];
       const got: string[] = [];
       for (let d = 0; d < 6 && got.length < 2; d++) {
-        const t = friday(hist, 'hale', seed + d);
+        const t = friday(mem, 'hale', seed + d);
         if (t && L.includes(t)) got.push(t);
       }
       if (got.length === 2) expect(got[0]).not.toBe(got[1]);
@@ -193,12 +196,11 @@ describe('sosyal satırlar: günler arası tazelik', () => {
   it('tek satırlık etiketli havuz (crowd@mail) dün söylendiyse bugün genel havuza bırakır', () => {
     const p = 'huseyin',
       line = QUIP[p]['crowd@mail'][0];
-    const hist: Hist = {};
     // dün söylendi: kalıcı hafızada en yeni
-    hist[`hero:${p}`] = [lineId(line)];
-    expect(recentOf(hist, 'hero', p)).toContain(lineId(line));
+    const yesterday = () => ({ hist: { [STREAM.hero(p)]: [lineId(line)] }, seen: [] });
     for (let seed = 1; seed <= 30; seed++) {
-      const sp = new Speech(scene(p, { seed }), structuredClone(hist)); // her tohum ayrı "bugün"
+      const sv = yesterday();
+      const sp = new Speech(scene(p, { seed }), new LineMemory(() => sv)); // her tohum ayrı "bugün"
       sp.quip('crowd', 0, 1, ['mail']);
       expect(pendOf(sp)).not.toBe(line);
     }
@@ -210,10 +212,12 @@ describe('sosyal satırlar: günler arası tazelik', () => {
     expect(otSocial.length).toBeGreaterThan(0);
     for (const [k, L] of otSocial) {
       if (L.length < 2) continue;
-      const hist: Hist = {};
-      let prev = otLine(k, new Rng(1), hist);
+      const mem = new LineMemory(),
+        ot = (d: number) =>
+          say({ ch: 'ui', who: 'ot', on: k }, STREAM.ot(k), {}, new Rng(d).next(), undefined, mem)?.text;
+      let prev = ot(1);
       for (let d = 2; d < 12; d++) {
-        const t = otLine(k, new Rng(d), hist);
+        const t = ot(d);
         expect(t, k).not.toBe(prev);
         prev = t;
       }

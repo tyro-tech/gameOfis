@@ -13,7 +13,6 @@ import {
   markOtWarned,
   needsOtWarning,
   mergeCurses,
-  otLine,
   otLines,
   otScore,
   otUnlocked,
@@ -23,6 +22,8 @@ import {
   rushSpd,
 } from './overtime';
 import { Rng } from './rng';
+import { line, say } from './lines/book';
+import { LineMemory, STREAM } from './lines/memory';
 import type { SaveData } from './save';
 
 const T = OVERTIME.tune;
@@ -392,7 +393,7 @@ describe('rekor ve prim (ölçüt 8, 9)', () => {
 describe('metin anahtarları (ölçüt 13, onay kapısı)', () => {
   it('eksik anahtar → null, yer tutucu yok', () => {
     expect(otLines('ot.yok.boyle')).toBeNull();
-    expect(otLine('ot.yok.boyle', new Rng(1))).toBeNull();
+    expect(line({ ch: 'ui', who: 'ot', on: 'ot.yok.boyle' })).toBeNull();
     expect(otLines('ot.load.half', { approved: true, lines: { 'ot.load.half': ['', ' '] } })).toBeNull();
   });
   it('approved:false iken hiçbir satır çıkmaz', () => {
@@ -413,11 +414,18 @@ describe('metin anahtarları (ölçüt 13, onay kapısı)', () => {
       'ot.dawn.win',
     ])
       expect(otLines(k)?.length, k).toBeGreaterThan(0);
-    const hist = {},
+    const mem = new LineMemory(),
       rng = new Rng(3);
     let prev = '';
     for (let i = 0; i < 20; i++) {
-      const l = otLine('ot.death', rng, hist)!;
+      const l = say(
+        { ch: 'ui', who: 'ot', on: 'ot.death' },
+        STREAM.ot('ot.death'),
+        {},
+        rng.next(),
+        undefined,
+        mem,
+      )!.text;
       expect(l).not.toBe(prev);
       prev = l;
     }

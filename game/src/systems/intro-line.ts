@@ -1,34 +1,43 @@
-import { PERSONA, QUIP, type PersonaId } from '../data';
-import { DAY_TAGS, pools } from './speech-ctx';
-import { freshPick, layerRng } from './gen';
+import type { PersonaId } from '../data';
+import { layerRng } from './gen';
+import { LINES, line, peek, streamOpt } from './lines/book';
+import { STREAM, type LineMemory } from './lines/memory';
+import type { Line, PickCtx } from './lines/types';
+import { DAY_TAGS } from './speech-ctx';
 
 /**
  * Günün giriş cümlesi (Cenk 2026-12-01: "karakterler her gün aynı giriş cümlesiyle mesaiye başlamasın").
- * Seçim ekranındaki balon ve mesai başı cut-in'i aynı cümleyi kullanır. Havuz: personanın mottosu (`q`) +
- * onaylı `start` replikleri (quip.json; o günün etiketli satırları, ör. `start@pzt`, yalnız o gün). Yeni satır yok.
- * Saf fonksiyon (Math.random yok): aynı kayıt + geçmiş aynı cümleyi verir.
+ * Seçim ekranındaki balon ve mesai başı cut-in'i aynı cümleyi kullanır. Havuz: personanın mottosu (`cut motto`) +
+ * onaylı `start` replikleri (`bark start`; o günün etiketli satırları, ör. `start@pzt`, yalnız o gün). Yeni satır yok.
+ * Satır motorundan (D2): akış `cut:<persona>:intro` (policy.json `intro`: son 6, bant yok: hepsi eşit), katman tohumu
+ * (gün + mesai + persona). Aynı kayıt + geçmiş aynı cümleyi verir.
  */
-export const motto = (id: PersonaId) => PERSONA[id].q.replace(/^"|"$/g, '');
+const mottoCtx = (id: string): PickCtx => ({ ch: 'cut', who: id, on: 'motto' });
+export const motto = (id: PersonaId) => line(mottoCtx(id))?.text ?? '';
 
-export function introPool(id: PersonaId, day: number): string[] {
-  const tags = new Set<string>([DAY_TAGS[day % 5]]);
-  const { tagged, plain } = pools(QUIP[id], 'start', tags);
-  return [...new Set([motto(id), ...tagged, ...plain])];
-}
+/** Bugünün aday havuzu bağlamı: motto + günün start satırları. */
+export const introCtx = (id: string, day: number): PickCtx => ({
+  ...mottoCtx(id),
+  also: [['bark', 'start']],
+  tags: new Set([DAY_TAGS[day % 5]]),
+});
 
 /**
- * Günün cümlesi: ilk mesai motto; sonra çekirdekle (systems/gen.ts) taze seçim: katman tohumu (gün + mesai + persona)
- * ve geçmiş (son 6 cümle; bir önceki hiç gelmez, yakın geçmiş az gelir). Geçmiş mesai başında yazılır (GameScene),
- * böylece seçim ekranı, cut-in ve oyun aynı mesai için aynı cümleyi görür.
+ * Günün cümlesi (hafızaya yazmaz: seçim ekranı, cut-in ve oyun aynı mesai için aynı cümleyi görür; mesai başında
+ * `noteIntro`). İlk mesai motto.
  */
-export function introLine(id: PersonaId, day: number, runs: number, recent: readonly string[] = []): string {
-  const L = introPool(id, day);
-  if (runs <= 0) return L[0];
-  return freshPick(
-    L,
-    (t) => t,
-    () => 1,
-    recent,
+export function introPick(id: PersonaId, day: number, runs: number, mem: LineMemory = LINES): Line | null {
+  if (runs <= 0) return line(mottoCtx(id));
+  return peek(
+    introCtx(id, day),
+    STREAM.intro(id),
+    streamOpt('intro'),
     layerRng('intro', id, day, runs).next(),
+    mem,
   );
 }
+export const introLine = (id: PersonaId, day: number, runs: number, mem: LineMemory = LINES) =>
+  introPick(id, day, runs, mem)?.text ?? motto(id);
+/** Mesai başı: günün cümlesi geçmişe (sonraki mesailer bir süre getirmez). */
+export const noteIntro = (id: PersonaId, l: Line, mem: LineMemory = LINES) =>
+  mem.note(STREAM.intro(id), l, streamOpt('intro'));

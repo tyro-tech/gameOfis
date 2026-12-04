@@ -5,6 +5,7 @@ import { addRunGoals, type GoalCtx, type RunGoals } from './goals';
 import { applyDayEnd, payout, pickTwist, type Pay, type RunResult } from './meta';
 import { modeDef, type ResultRule } from './mode';
 import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
+import { noteShift } from './lines/memory';
 import type { RunConfig } from './run-config';
 import type { SaveData } from './save';
 
@@ -15,7 +16,8 @@ import type { SaveData } from './save';
  *
  * Kurallar (bugünkü davranış birebir):
  * - `day` (Survivor, eğitim; Hikâye Faz 4'te kendi satırıyla): final kararı, akşam twist'i (katman tohumu + taze seçim),
- *   prim, `applyDayEnd` (kazanınca gün ilerler, kayıpta aynı gün), R16 hedef sayaçları, kazanınca Fazla Mesai kilidi.
+ *   prim, `applyDayEnd` (kazanınca gün ilerler, kayıpta aynı gün), R16 hedef sayaçları, kazanınca Fazla Mesai kilidi,
+ *   Fesih geçmişi (`lines.fesih`: diyalog koşulları `tries`, `deathStreak`, `lastDeath`; D2).
  * - `daily` (Vaka): `applyDayEnd` YOK; yalnız `stats.daily` + ilk deneme primi (`applyDailyEnd`).
  * - `overtime`: rekor (`recordOt`), prim (`payOt`; ölüm %50), giriş kartı görüldü. Ana oyuna güç taşınmaz.
  */
@@ -76,6 +78,7 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
     // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)
     const done = goals ? addRunGoals(sv, goals.gl, { t: goals.t, w: goals.w }, goals.ctx) : [];
     if (run.win) markOtUnlock(sv); // Cuma kazanıldıysa Fazla Mesai açılır (kural overtime.ts)
+    if (sv.lines) noteShift(sv.lines, run.win, run.killer); // diyalog koşulları: bugünkü deneme, son Fesih nedeni
     return { rule: 'day', pay, twist, weekEnd, finale, goals: done };
   },
   daily(sv, { run, plan, first }) {

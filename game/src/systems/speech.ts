@@ -1,14 +1,24 @@
-import { DIALOG, QUIP, REPLY } from '../data';
+import { QUIP, REPLY } from '../data';
 import { plain } from './markup';
 import type { Enemy, GameScene } from '../scenes/GameScene';
-import { ctxTags, pickCtx } from './speech-ctx';
+import { ctxTags } from './speech-ctx';
 import { replyChance } from './dossier';
-import { lineId, recentOf, remember, type Hist } from './gen';
 import { Save } from './save';
 import { patternGate } from './social';
+import {
+  ALL_LINES,
+  LINES,
+  answerOf,
+  canSay,
+  line,
+  lineById,
+  runCtx,
+  say as sayLine,
+  streamOpt,
+} from './lines/book';
+import { STREAM, type LineMemory } from './lines/memory';
+import type { LineMem, PickCtx } from './lines/types';
 
-/** Kahraman satırlarının kalıcı hafızası (günler arası; Save.data.hist['hero:persona']): son HERO_CAP satır. */
-export const HERO_CAP = 48;
 /** Kalabalık repliği eşiği (yakındaki düşman); toplu mail anında daha düşük. */
 export const CROWD_N = 16;
 export const CROWD_MAIL_N = 10;
@@ -65,28 +75,55 @@ export function introHoldMs(line: string, tip = '') {
 
 /**
  * Kahraman replikleri — prototipteki quip()/quipC()/freshLine()/say() içindeki REPLY ve update() tetikleyicileri.
- * Ton ve satırlar prototipteki QUIP/REPLY tablolarından (persona sesine göre). Kurallar:
+ * D2 (ADR 0017): bu sınıf yalnız **tetikleyici** ("ne zaman konuşulur"); "ne söylenir" diyalog motorunda
+ * (`systems/lines/book.ts say` → `pickLine`, kanal `bark`), balonlar tek kuyruktan (`GameScene.say`). Kurallar:
  * - Aynı anda tek replik beklemede; söylendikten sonra 8 sn (cevapta 12 sn) susar.
- * - Son 24 replikten biri tekrar edilmez; liste tükendiyse susar.
- * - Sosyal medya kalıbı (systems/social.ts): son 24 replikte geçen kalıptan ikinci satır (başka aday varsa) gelmez.
- * - Günler arası tazelik: önceki mesailerde söylenen son HERO_CAP satır (kayıtta kimlik olarak) havuzda başka
- *   aday varsa gelmez; hepsi söylendiyse en eskileri serbest (susmaz). Böylece "dünkü satır bugün" dönmez.
+ * - Tek hafıza (`lines.hist`, akış `bark:<persona>`, policy.json `hero`): bu mesaide söylenen son 24 satır gelmez
+ *   (liste tükendiyse susar); önceki mesailerde söylenen son 48 satır havuzda başka aday varsa gelmez, hepsi
+ *   söylendiyse en eskiler serbest. Böylece "dünkü satır bugün" dönmez.
+ * - Sosyal medya kalıbı (systems/social.ts): bu mesaideki son satırlarda geçen kalıptan ikinci satır (başka aday varsa)
+ *   gelmez (motorun `gate` süzgeci).
+ * - Bağlam (systems/speech-ctx.ts ctxTags): satırın `when.tags` etiketi (gün, saat, vuran düşman, boss, kritik, ilk,
+ *   ad alanlı günün parametreleri); etiketli satırlar `pri: 1` bandı, bağlamı varsa %75 tercih edilir (`soft`, veriden;
+ *   CEO kararı, katı öncelik yok), bağlamı dışında hiç çıkmaz.
  * - Toplu mail anı (`crowd@mail`): REPLY-ALL olayı ya da CC sürüsünün "tümüne yanıtla"sından sonra MAIL_STORM sn
  *   kalabalık eşiği düşer ve kalabalık repliği `mail` etiketiyle seçilir; kalabalığın en az MAIL_SHARE'i mail/CC ise de.
  * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown, revive.
- * - Bağlam (systems/speech-ctx.ts): havuz anahtarı `durum@etiket` (gün, saat, vuran düşman, boss, kritik, ilk);
- *   bağlam etkinse etiketli havuz önce denenir, etiketli satır bağlamı dışında çıkmaz.
- * Etkileşimler (DIALOG, dialog.json):
- * - Kapanış: konuşan düşman 3 sn içinde ölürse kahraman o tipe özel satır söyleyebilir (%60).
- * - Düşmanlar arası laf: 7–11 sn'de bir, yakındaki a→b çifti; b, a okunurken cevap verir (`answerDelay`).
+ * - Rastgelelik: tetik zarları (şans) run akışında (`s.rng`), satır seçimi satır akışında (`s.lineRng`): diyalog
+ *   içeriği eklemek oyunun simülasyonunu kaydırmaz.
+ * Etkileşimler (dialog.json, motorda `bark`):
+ * - Kapanış: konuşan düşman 3 sn içinde ölürse kahraman o tipe özel satır söyleyebilir (%60; tetik `callback:<tip>`).
+ * - Düşmanlar arası laf: 7–11 sn'de bir, yakındaki a→b çifti (`banter:<b>`, cevap `then`); b, a okunurken cevap verir.
  * - Kahramanın cevabı da duyduğu balonun okuma süresine göre gecikir (`replyDelay`; eskiden sabit 1,1 sn).
  * - Boss tepkisi: kahraman zorlanınca ya da terfi alınca sahadaki boss iğneler (12 sn bekleme).
- * - Düşman lafları tip başına tekrar hafızalı (havuzun yarısı); ekranda en çok bir ortam düşman balonu.
+ * - Düşman lafları tip başına mesai içi hafızalı (havuzun yarısı gelmez); ekranda en çok bir ortam düşman balonu.
  */
+const HERO = streamOpt('hero'),
+  ENEMY = streamOpt('enemy');
+/** Banter çiftleri (motordan; kaynak sırası): a der, b cevap verir. */
+const BANTER = ALL_LINES.filter((l) => l.ch === 'bark' && l.on.startsWith('banter:')).map((l) => ({
+  a: l.who.slice('enemy:'.length),
+  b: l.on.slice('banter:'.length),
+  say: l.text,
+  answer: answerOf(l)?.text,
+}));
+/** Sosyal medya kalıbı süzgeci: yakın geçmişin (id) kalıbından ikinci satır gelmesin. */
+const patternOf = (ids: Iterable<string>): LineMem['gate'] => {
+  const recent = [...ids].flatMap((id) => lineById(id)?.text ?? []);
+  return (c) => {
+    const ok = new Set(
+      patternGate(
+        c.map((l) => l.text),
+        recent,
+      ),
+    );
+    return c.filter((l) => ok.has(l.text));
+  };
+};
+
 export class Speech {
   private pend: { t: number; txt: string } | null = null;
   private cd = 0;
-  private recent: string[] = [];
   private hurtAcc = 0;
   private hurtCd = 0;
   private crowdT = 0;
@@ -102,54 +139,33 @@ export class Speech {
   /** etkileşim sayaçları (test/istatistik) */
   stats = { callback: 0, banter: 0, boss: 0 };
   private spoke = new WeakMap<Enemy, number>();
-  private sayMem = new Map<string, string[]>();
   private banterT = 8;
   private bossCd = 0;
   private enemyQ: { e: Enemy; txt: string; t: number } | null = null;
   /** son duyulan düşman satırı: zamanı (rt) ve balon ömrü (sn; cevap gecikmesi, replyDelay) */
   private heardAt = -1;
   private heardLife = 0;
-  /** önceki mesailerde söylenenler (satır kimliği → yaş; 0 en yeni) */
-  private past: Map<string, number>;
   /** son gün içi olay (events.json `q`, `ev_` öneki atılmış; Murat'ın kendi olayı hariç): bağlam `last:x` */
   lastEvent: string | null = null;
+  private key: string;
 
-  /** hist: kalıcı geçmiş (varsayılan kayıt; test kendi nesnesini verir) */
+  /** mem: tek satır hafızası (varsayılan kayıt; test kendi `LineMemory`'sini verir) */
   constructor(
     private s: GameScene,
-    private hist: Hist = (Save.data.hist ??= {}),
+    private mem: LineMemory = LINES,
   ) {
-    this.past = new Map(recentOf(hist, 'hero', s.persona).map((id, i) => [id, i]));
+    this.key = STREAM.hero(s.persona);
   }
 
-  /** Taze adaylar: bu mesaide söylenmemiş; mümkünse önceki mesailerde de söylenmemiş (yoksa en eski söylenen). */
-  /** Önceki mesailerde söylendi mi (etiketli tek satırlık havuz her gün aynı satırı söyletmesin; speech-ctx pickCtx). */
-  private seen = (x: string) => this.past.has(lineId(x));
-  private freshOf = (L: string[]) => patternGate(this.freshLines(L), this.recent);
-  private freshLines(L: string[]) {
-    const c = L.filter((x) => !this.recent.includes(x));
-    if (c.length <= 1 || !this.past.size) return c;
-    const nv = c.filter((x) => !this.past.has(lineId(x)));
-    if (nv.length) return nv;
-    const age = (x: string) => this.past.get(lineId(x)) ?? 0,
-      oldest = Math.max(...c.map(age));
-    return c.filter((x) => age(x) === oldest);
+  /** Kahraman satırı seç (motor, kanal bark) ve hafızaya yaz. about: tetiğin konusu (`runCtx`). Taze satır yoksa null. */
+  private hero(on: string, tags?: ReadonlySet<string>, about?: string): string | null {
+    const x: PickCtx = { ch: 'bark', who: this.s.persona, on, tags, now: this.s.rt, ...runCtx(tags, about) },
+      gate = patternOf(this.mem.mem(this.key, HERO).block ?? []);
+    return sayLine(x, this.key, HERO, this.s.lineRng.next(), gate, this.mem)?.text ?? null;
   }
-  private remember(t: string) {
-    this.recent.push(t);
-    if (this.recent.length > 24) this.recent.shift();
-    remember(this.hist, 'hero', this.s.persona, lineId(t), HERO_CAP);
-  }
-  /** Bu satırı yakın zamanda söylenmiş say (ör. cut-in'deki günün cümlesi). */
-  avoid(t: string) {
-    this.remember(t);
-  }
-  private fresh(L: string[]): string | null {
-    const c = this.freshOf(L);
-    if (!c.length) return null;
-    const t = this.s.rng.pick(c);
-    this.remember(t);
-    return t;
+  /** Bu satırı yakın zamanda söylenmiş say (ör. cut-in'deki günün cümlesi; satır kimliği). */
+  avoid(id: string) {
+    this.mem.note(this.key, { id }, HERO);
   }
   /** O anki bağlam etiketleri (extra: olaya konu boss tipi, `ilk` gibi çağıranın bildiği etiketler). */
   private ctx(extra: string[] = []) {
@@ -170,24 +186,20 @@ export class Speech {
       last: this.lastEvent,
     });
   }
-  /** Bağlama göre taze satır seç (QUIP/REPLY havuzu). */
-  private pickFor(P: Record<string, string[]> | undefined, kind: string, extra: string[] = []) {
-    const t = pickCtx(P, kind, this.ctx(extra), () => this.s.rng.next(), this.freshOf, this.seen);
-    if (!t) return null;
-    this.remember(t);
-    return t;
-  }
 
-  /** Durum repliği (gecikmeli). chance < 1 ise bazen susar. */
-  quip(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
+  /**
+   * Durum repliği (gecikmeli). chance < 1 ise bazen susar. about: tetiğin konusu (boss girişi/düşüşü: o boss tipi;
+   * Fesih geçmişi koşulları yalnız ona bakar). Döner: seçilen satır (bekliyor) ya da null.
+   */
+  quip(kind: string, delay = 0.3, chance = 1, extra: string[] = [], about?: string): string | null {
     if (kind.startsWith('ev_') && kind !== 'ev_murat') this.lastEvent = kind.slice(3);
     if (MAIL_EVENTS.has(kind)) this.mailStorm();
-    const P = QUIP[this.s.persona];
-    if (!P || this.s.rng.next() > chance) return;
-    const t = this.pickFor(P, kind, extra);
-    if (!t) return;
+    if (!QUIP[this.s.persona] || this.s.rng.next() > chance) return null;
+    const t = this.hero(kind, this.ctx(extra), about);
+    if (!t) return null;
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 8;
+    return t;
   }
   /** Sık tetiklenen durumlar için: başka replik beklerken veya soğurken susar. */
   quipC(kind: string, delay = 0.3, chance = 1, extra: string[] = []) {
@@ -204,45 +216,63 @@ export class Speech {
   }
   /** Senaryolu cevap (soğuk açılış): şans ve soğuma yok, yalnız bekleyen replik varsa susar. */
   replyNow(type: string, delay = 1.1) {
-    const t = this.pend ? null : this.pickFor(REPLY[this.s.persona], type);
+    const t = this.pend ? null : this.hero(`reply:${type}`, this.ctx());
     if (!t) return;
     this.pend = { t: this.s.rt + this.replyDelay(delay), txt: t };
     this.cd = this.s.rt + 6;
   }
+  /** Bu tetikte söylenebilecek kahraman satırı var mı (tetik zarından önce; ör. Fitne lafına cevap). */
+  can(on: string) {
+    return canSay({ ch: 'bark', who: this.s.persona, on }, this.key, HERO, this.mem);
+  }
   /**
-   * Mekaniğe bağlı cevap (Fitne laf sokunca, systems/bugs.ts): şans çağıranda; bekleyen repliğin yerine geçer.
-   * Taze satır yoksa false (cevap verilmedi sayılır).
+   * Mekaniğe bağlı cevap (Fitne laf sokunca, systems/bugs.ts; tetik `fitne`): şans çağıranda; bekleyen repliğin
+   * yerine geçer. Taze satır yoksa false (cevap verilmedi sayılır).
    */
-  answer(L: string[], delay = 0.9) {
-    const t = this.fresh(L);
+  answer(on: string, delay = 0.9) {
+    const t = this.hero(on);
     if (!t) return false;
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 8;
     return true;
   }
+  /** Sabit metinli kahraman lafı (motor dışı onaylı tek satır, ör. ışıklar sönünce; systems/lights.ts). */
+  line(text: string, delay = 0.2) {
+    this.pend = { t: this.s.rt + delay, txt: text };
+    this.cd = this.s.rt + 8;
+  }
   /** Düşman lafına cevap: karakterin konuşkanlığıyla (dossier talk; baş belasına iki kat). */
   reply(type: string) {
-    const R = REPLY[this.s.persona];
-    if (!R || this.s.rng.next() >= replyChance(this.s.persona, type) || this.s.rt <= this.cd || this.pend)
+    if (
+      !REPLY[this.s.persona] ||
+      this.s.rng.next() >= replyChance(this.s.persona, type) ||
+      this.s.rt <= this.cd ||
+      this.pend
+    )
       return;
-    const t = this.pickFor(R, type);
+    const t = this.hero(`reply:${type}`, this.ctx());
     if (!t) return;
     this.pend = { t: this.s.rt + this.replyDelay(1.1), txt: t };
     this.cd = this.s.rt + 12;
   }
 
-  /** Düşman lafı seç: tip başına tekrar hafızası (havuzun yarısı kadar geriye bakar). */
-  enemyLine(type: string, L: string[]): string {
-    const mem = this.sayMem.get(type) ?? [],
-      c = patternGate(
-        L.filter((x) => !mem.includes(x)),
-        mem,
-      ),
-      t = this.s.rng.pick(c.length ? c : L);
-    mem.push(t);
-    if (mem.length > Math.max(1, Math.floor(L.length / 2))) mem.shift();
-    this.sayMem.set(type, mem);
-    return t;
+  /** Bu say.json anahtarının satırı var mı. */
+  hasEnemyLine(key: string) {
+    return !!line({ ch: 'bark', who: `enemy:${key}`, on: 'say' });
+  }
+  /** Düşman lafı seç (say.json anahtarı; tip başına mesai içi hafıza, havuzun yarısı gelmez). Satır yoksa null. */
+  enemyLine(key: string): string | null {
+    const k = STREAM.enemy(key);
+    return (
+      sayLine(
+        { ch: 'bark', who: `enemy:${key}`, on: 'say' },
+        k,
+        ENEMY,
+        this.s.lineRng.next(),
+        patternOf(this.mem.recent(k, false)),
+        this.mem,
+      )?.text ?? null
+    );
   }
   /** Bu düşman şimdi konuştu (kapanış satırı için). */
   heard(e: Enemy) {
@@ -263,9 +293,9 @@ export class Speech {
   onKill(e: Enemy) {
     const at = this.spoke.get(e);
     if (at === undefined || this.s.rt - at > 3) return;
-    const L = DIALOG.callback[this.s.persona]?.[e.type];
-    if (!L || this.pend || this.s.rt < this.cd - 4 || this.s.rng.next() > 0.6) return;
-    const t = this.fresh(L);
+    if (!this.can(`callback:${e.type}`) || this.pend || this.s.rt < this.cd - 4 || this.s.rng.next() > 0.6)
+      return;
+    const t = this.hero(`callback:${e.type}`);
     if (!t) return;
     this.pend = { t: this.s.rt + 0.35, txt: t };
     this.cd = this.s.rt + 8;
@@ -275,10 +305,14 @@ export class Speech {
   bossReact(kind: 'low' | 'lvl') {
     const s = this.s;
     if (s.rt < this.bossCd) return;
-    const b = s.bosses.find((x) => !x.dead && !x.seg && s.onScreen(x, 0) && DIALOG.boss[x.type]?.[kind]);
+    const x = (type: string): PickCtx => ({ ch: 'bark', who: `boss:${type}`, on: kind }),
+      o = streamOpt('react'),
+      b = s.bosses.find(
+        (y) => !y.dead && !y.seg && s.onScreen(y, 0) && canSay(x(y.type), STREAM.react(y.type, kind), o),
+      );
     if (!b) return;
     this.bossCd = s.rt + 12;
-    const t = s.rng.pick(DIALOG.boss[b.type][kind]!);
+    const t = sayLine(x(b.type), STREAM.react(b.type, kind), o, s.lineRng.next())!.text;
     s.say(b, t, readTime(t, true), 'boss');
     this.stats.boss++;
   }
@@ -302,7 +336,7 @@ export class Speech {
     if ((this.banterT -= dt) > 0) return;
     this.banterT = 7 + s.rng.next() * 4;
     if (!this.ambientFree()) return;
-    const pairs = [...DIALOG.banter].sort(() => s.rng.next() - 0.5);
+    const pairs = [...BANTER].sort(() => s.lineRng.next() - 0.5);
     for (const pr of pairs) {
       const as = s.en.filter((e) => e.type === pr.a && !e.dead && !e.seg && s.onScreen(e, -20));
       for (const a of as) {
@@ -317,7 +351,7 @@ export class Speech {
         if (!b) continue;
         s.say(a, pr.say, readTime(pr.say), 'enemy');
         this.heard(a);
-        this.enemyQ = { e: b, txt: pr.answer, t: s.rt + answerDelay(pr.say) };
+        if (pr.answer) this.enemyQ = { e: b, txt: pr.answer, t: s.rt + answerDelay(pr.say) };
         this.stats.banter++;
         return;
       }

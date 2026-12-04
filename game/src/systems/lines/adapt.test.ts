@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BOSS_LEAD, BOSSQ, DIALOG, ED, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } from '../../data';
 import MUH from '../../data/muhabbet.json';
 import DOSSIER from '../../data/dossier.json';
-import { adaptLines } from './adapt';
+import { LEGACY, adaptLines } from './adapt';
 import { indexLines } from './pick';
 import { CHANNELS } from './types';
 import { validateLines } from './validate';
@@ -40,7 +40,10 @@ const SOURCES: Record<string, string[]> = {
   bossLead: deep(BOSS_LEAD.lines),
   persona: Object.values(PERSONA).flatMap((p) => deep(p.q).map((q) => q.replace(/^"|"$/g, ''))),
   mid: Object.values(MID).flatMap((L) => L.flatMap((p) => deep([p.t, p.q, p.tFri, p.qFri]))),
+  packs: Object.values(LEGACY.packs).flatMap((P) => P.lines.map((l) => l.text)),
 };
+/** yeni biçim paketlerin grupları (grup adı eski kaynağın önekini taşıyabilir: `quip.pinar.start.retry`) */
+const PACK_GROUPS = new Set(Object.values(LEGACY.packs).flatMap((P) => P.lines.map((l) => l.group)));
 const SRC_OF: Record<string, string> = {
   quip: 'quip',
   reply: 'reply',
@@ -53,7 +56,7 @@ const SRC_OF: Record<string, string> = {
   persona: 'persona',
   mid: 'mid',
 };
-const srcOf = (group: string) => SRC_OF[group.split('.')[0]];
+const srcOf = (group: string) => (PACK_GROUPS.has(group) ? 'packs' : SRC_OF[group.split('.')[0]]);
 
 const { lines } = adaptLines(undefined, true);
 /** çıplak etiketler: düşman tipi + ruh hali id'si (content.test.ts ile aynı) */
@@ -75,7 +78,8 @@ describe('adaptör: eski her satır tam bir kez', () => {
     expect(lines.length).toBe(total);
     expect(lines.length).toBeGreaterThan(2800);
     const by = Object.fromEntries(CHANNELS.map((c) => [c, lines.filter((l) => l.ch === c).length]));
-    expect(by.hub).toBe(0); // çay ocağı adım 5 (ADR 0019)
+    // çay ocağı: yalnız yeni biçim paketin Hikâye satırları (mode story; seçici Faz 3–4)
+    expect(by.hub).toBe(lines.filter((l) => l.ch === 'hub' && l.when?.mode?.includes('story')).length);
     for (const c of ['bark', 'npc', 'bossLead', 'bossIntro', 'cut', 'ui'] as const)
       expect(by[c], c).toBeGreaterThan(0);
   });
@@ -111,5 +115,70 @@ describe('doğrulayıcı yakalar', () => {
       'once ve cd',
     ])
       expect(p).toContain(m);
+  });
+});
+
+describe('yeni biçim paket (data/lines/*.json, D2)', () => {
+  const pack = (approved: boolean) => ({
+    approved,
+    lines: [
+      {
+        id: 'bossq.x.again.1',
+        group: 'bossq.x.again',
+        ch: 'bossIntro',
+        who: 'boss:x',
+        on: 'intro',
+        text: 'TEST-A',
+        when: { tags: ['!ilk'], lastDeath: ['x'] },
+        pri: 3,
+        then: ['quip.pinar.boss.t.1'],
+      },
+      {
+        id: 'quip.pinar.boss.t.1',
+        group: 'quip.pinar.boss.t',
+        ch: 'bark',
+        who: 'pinar',
+        on: 'boss',
+        text: 'TEST-B',
+        when: { tries: { min: 2 } },
+        pri: 1,
+      },
+    ],
+  });
+  const of = (approved: boolean) =>
+    adaptLines({ ...LEGACY, packs: { 'lines/test.json': pack(approved) as never } }, false);
+  it('kapı: onaysız paket oyuna çıkmaz, grupları kapı listesinde', () => {
+    const { lines: L, gates } = of(false);
+    expect(L.some((l) => l.text.startsWith('TEST-'))).toBe(false);
+    expect(gates.find((g) => g.src === 'lines/test.json')?.groups).toEqual([
+      'bossq.x.again',
+      'quip.pinar.boss.t',
+    ]);
+  });
+  it('onaylı: satır olduğu gibi; then aynı paketteki satıra; bark bağlamlı satır yumuşak tercih alır', () => {
+    const L = of(true).lines,
+      a = L.find((l) => l.text === 'TEST-A')!,
+      b = L.find((l) => l.text === 'TEST-B')!;
+    expect(a).toMatchObject({ ch: 'bossIntro', pri: 3, when: { tags: ['!ilk'], lastDeath: ['x'] } });
+    expect(a.soft).toBeUndefined(); // bossIntro: katı bant
+    expect(a.then).toEqual([b.id]);
+    expect(b.soft).toBe(0.75);
+    expect(validateLines([a, b], new Set(['x']))).toEqual([]);
+  });
+});
+
+describe('onaylı koşullu paket (data/lines/conditional.json, Faz 1)', () => {
+  const packs = Object.values(LEGACY.packs).flatMap((P) => P.lines);
+  it('dosyadaki id = defterin verdiği kalıcı id; then hedefi aynı boss’un intikam satırı', () => {
+    const byText = new Map(lines.map((l) => [l.text, l]));
+    for (const p of packs) expect(byText.get(p.text)?.id, p.text).toBe(p.id);
+    for (const p of packs.filter((x) => x.then)) {
+      const t = lines.find((l) => l.id === p.then![0])!;
+      expect(t.who).toBe('pinar');
+      expect(t.when?.lastDeath).toEqual(p.when?.lastDeath);
+    }
+  });
+  it('hub satırları yalnız Hikâye (mode story)', () => {
+    for (const p of packs.filter((x) => x.ch === 'hub')) expect(p.when?.mode, p.id).toEqual(['story']);
   });
 });

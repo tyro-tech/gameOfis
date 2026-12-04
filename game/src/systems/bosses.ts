@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSSC, BOSSMOD, BOSSQ, ED, QUIP, type EnemyDef } from '../data';
+import { BOSSC, BOSSMOD, ED, type EnemyDef } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
@@ -9,8 +9,9 @@ import { bossLeaves } from './balance';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
 import { shakeCss } from '../platform/screen';
-import { Encounter, pickedLine } from './encounter';
-import { lineId, recentOf, type Hist } from './gen';
+import { Encounter } from './encounter';
+import type { Line } from './lines/types';
+import { line } from './lines/book';
 
 /**
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
@@ -37,7 +38,6 @@ interface HayroDef extends EnemyDef {
 }
 const HAYRO = () => ED.kuyruk as HayroDef;
 /** Hayro'nun saldırı ve ölüm balonları (bossq.json `kuyruk.atk`, `death`) */
-const BQ = BOSSQ as Record<string, { atk?: Record<string, string>; death?: string }>;
 
 export interface EnemyBullet {
   k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend' | 'tray';
@@ -211,13 +211,20 @@ function ringTip(s: GameScene, was: number, now: number) {
 /**
  * Olay zaman çizelgesinden: boss'u ekran kenarında doğur; karşılaşma makinesi (systems/encounter.ts) kurulur ve
  * niyetleri uygulanır: `intro` → giriş kartı + slow-mo (`bossIntro`). Saat kilidi niyeti (`lock`, Son Dakika Müdürü)
- * makinede tutulur; GameScene her adım `clock-lock`'a yansıtır. `hist`: kayıttaki satır geçmişi (kahramanın kart
- * cevabı için; yoksa cevap sahada söylenir, eskisi gibi).
+ * makinede tutulur; GameScene her adım `clock-lock`'a yansıtır. `card`: kahramanın boss repliği kartta cevap olur
+ * (yoksa cevap sahada söylenir, eskisi gibi).
  */
-export function spawnBoss(s: GameScene, type: string, time: string, quote: string, hist?: Hist) {
+export function spawnBoss(
+  s: GameScene,
+  type: string,
+  time: string,
+  quote: string,
+  card = false,
+  reply: Line | null = null,
+) {
   const e = s.spawnRing(type);
   e.enc = new Encounter(type);
-  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, hist);
+  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply);
   if (type === 'gm' && s.rule === 'cum') {
     const k = gmFriMul(s); // ×1,5; Faz E Kıdem hediyesi ×1,25
     e.hp *= k;
@@ -243,17 +250,24 @@ const REPLY_DELAY = 2.6;
 
 /**
  * `intro` niyeti: ağır çekim, boss renginde flaş, giriş kartı (UIScene), sarsıntı, ses. Kahramanın boss repliği
- * (`quip('boss')`, eskisi gibi aynı RNG çekimiyle seçilir) kartta boss sözüne cevap olur (Cenk 2026-12-04); sahada
+ * (`quip('boss')`, seçilen satırı döndürür) kartta boss sözüne cevap olur (Cenk 2026-12-04); sahada
  * ikinci kez balon açılmaz (`GameScene.introReply`). Headless adımda (`manual`: kart dünyayı durdurmaz) cevap
  * sahada da kalır: balon akışı ve simülasyon eskisiyle aynı (bot eşliği).
  */
-function bossIntro(s: GameScene, type: string, time: string, quote: string, hist?: Hist) {
+function bossIntro(
+  s: GameScene,
+  type: string,
+  time: string,
+  quote: string,
+  card: boolean,
+  then: Line | null,
+) {
   s.slowmo = 1.6;
   s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
-  const head = () => (hist ? recentOf(hist, 'hero', s.persona)[0] : undefined),
-    h0 = head();
-  s.speech.quip('boss', REPLY_DELAY, 1, [type]);
-  const reply = hist ? pickedLine(QUIP[s.persona], h0, head(), lineId) : null;
+  // giriş repliğinin kahraman cevabı varsa (`then`; ör. "Tepsin hâlâ bende." → Pınar'ın intikam satırı) kartta o
+  if (then) s.speech.avoid(then.id);
+  const picked = then ? then.text : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
+    reply = card ? picked : null;
   if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };
   s.events.emit('bossintro', {
     type,
@@ -610,9 +624,9 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   return 'walk';
 }
 
-/** Hayro Şef saldırı balonu (bossq.json `kuyruk.atk`): ana zamanlayıcının lafını da erteler. */
+/** Hayro Şef saldırı balonu (bossq.json `kuyruk.atk`; bark `atk:k`): ana zamanlayıcının lafını da erteler. */
 function hayroSay(s: GameScene, e: Enemy, k: string) {
-  const t = BQ[e.type]?.atk?.[k];
+  const t = line({ ch: 'bark', who: `boss:${e.type}`, on: `atk:${k}` })?.text;
   if (!t) return;
   s.say(e, t, readTime(t, true), 'boss');
   s.speech.heard(e);
@@ -621,7 +635,7 @@ function hayroSay(s: GameScene, e: Enemy, k: string) {
 
 /** Boss öldü: son sözü (bossq.json `death`; şimdilik Hayro) yerinde kalan hayalet konuşmacıyla. */
 export function bossDeath(s: GameScene, e: Enemy) {
-  const t = BQ[e.type]?.death;
+  const t = line({ ch: 'bark', who: `boss:${e.type}`, on: 'death' })?.text;
   if (!t || e.seg) return;
   const ghost = { x: e.x, y: e.y, type: e.type }; // balon rengi ve yüksekliği boss tipinden
   s.say(ghost, t, readTime(t, true), 'boss');

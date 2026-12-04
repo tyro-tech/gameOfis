@@ -10,7 +10,6 @@
  * kurmaz, hiçbir kanca çalışmaz, RNG çağrılmaz. Yerel açma `?bosslead=1`, kapatma `?bosslead=0` (veri açıkken de).
  */
 import { BOSS_LEAD, type BossLeadData } from '../data';
-import { freshPick } from './gen';
 
 export const LEAD_HOOK = (search: string) => /[?&]bosslead=1(?![\w])/.test(search);
 /** Yerel kapatma kancası: `?bosslead=0` (varsayılan açıkken eski davranış). */
@@ -216,27 +215,4 @@ export class LeadTalk {
     if (++this.tries >= 5) return this.skip();
     this.wait = 0.4;
   }
-}
-
-/** Satır havuzu: katılan `bossLead.join.<boss>`; ilk kaçan varsa `bossLead.flee.<boss>`, sonra genel `bossLead.flee`. */
-export function linePool(
-  kind: TalkKind,
-  boss: string,
-  firstFlee: boolean,
-  lines = BOSS_LEAD.lines,
-): readonly string[] {
-  if (kind === 'join') return lines[`bossLead.join.${boss}`] ?? [];
-  const own = lines[`bossLead.flee.${boss}`] ?? [];
-  if (firstFlee && own.length) return own;
-  return lines['bossLead.flee'] ?? [];
-}
-/** Taze seçim (son seçilenler `recent`, kimlik = metin kimliği). Boş havuzda null. */
-export function pickLine(
-  pool: readonly string[],
-  recent: readonly string[],
-  r: number,
-  id: (s: string) => string,
-) {
-  if (!pool.length) return null;
-  return freshPick(pool, id, () => 1, recent, r);
 }

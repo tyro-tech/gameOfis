@@ -5,7 +5,6 @@ import { Haptic } from '../platform/haptics';
 import { PERSONA, WD, type PersonaId } from '../data';
 import { Audio } from '../systems/audio';
 import { Flow } from '../systems/flow-director';
-import { recentOf } from '../systems/gen';
 import { introLine } from '../systems/intro-line';
 import { readTime } from '../systems/speech';
 import { Save } from '../systems/save';
@@ -39,7 +38,7 @@ export class HeroIntroScene extends Phaser.Scene {
       sa = insets(),
       full = !Save.heroSeen(id), // görülenler kayıtta `seen.hero` (eski `of_hero_seen`)
       // günün giriş cümlesi: her mesai farklı (systems/intro-line.ts), seçim ekranındaki balonla aynı
-      line = introLine(id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', id));
+      line = introLine(id, Save.data.day, Save.data.runs);
     Save.markHero(id);
     const col = HERO_COL[id],
       colN = parseInt(col.slice(1), 16),

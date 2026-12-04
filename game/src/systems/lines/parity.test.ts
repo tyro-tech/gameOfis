@@ -1,21 +1,21 @@
-// Eşli karşılaştırma (ADR 0017 adım 2; F3 kabul ölçütü): adaptörden okunan satırlarla yeni seçici, bugünkü seçicilerle
-// aynı bağlamda aynı adayları verir; havuzu düz taze seçim olan seçicilerde aynı tohumla aynı satırı verir (adım adım,
-// geçmiş yazılarak). Oyun henüz yeni seçiciyi kullanmıyor: oyuncunun gördüğü davranış değişmez.
+// Eşli karşılaştırma (ADR 0017; F3 kabul ölçütü, D2 geçişi): oyun artık bütün seçicileri satır motorundan alır
+// (`book.ts`). Eski seçiciler silindi; burada her biri küçük bir kahin (eski kuralın ham JSON'dan bağımsız okuması)
+// olarak durur ve motorun aynı bağlamda aynı adayları, düz taze seçimlerde aynı tohumla aynı satırı verdiğini gösterir.
 //
 // Tam eşlik (aynı tohum → aynı satır): otLine, boss-lead konuşma sırası, Murat hitabı, bossReact, hayroSay/bossDeath,
-// düşman lafının ilk seçimi. Aday eşliği (aynı bağlam → aynı küme; seçim kuralı adım 4'te bantlara geçer): speech-ctx
-// pickCtx (QUIP/REPLY), Murat muhabbet havuzu, introLine havuzu, bossQuote, kapanış (callback).
+// düşman lafının ilk seçimi, günün giriş cümlesi. Dağılım eşliği: Murat muhabbet türü (±%10). Aday eşliği (aynı
+// bağlam → aynı küme): QUIP/REPLY (eski speech-ctx pools), Murat muhabbet havuzu, bossQuote bantları, kapanış.
 import { describe, expect, it } from 'vitest';
-import { BOSS_LEAD, BOSSQ, DIALOG, OVERTIME, QUIP, REPLY, SAY, type PersonaId } from '../../data';
-import { linePool, pickLine as leadPick } from '../boss-lead';
-import { lineId, recentOf, remember, type Hist } from '../gen';
-import { introPool } from '../intro-line';
-import { muratPool, muratTags, pickMurat, type MuratCtx } from '../muhabbet';
-import { otLine } from '../overtime';
+import { BOSS_LEAD, BOSSQ, DIALOG, OVERTIME, PERSONA, QUIP, REPLY, SAY, type PersonaId } from '../../data';
+import { freshPick, layerRng, lineId } from '../gen';
+import { POLICY, peek, say } from './book';
+import { LineMemory, STREAM } from './memory';
+import { introCtx, introPick } from '../intro-line';
+import { muratTags, pickMurat, sources, type MuratCtx } from '../muhabbet';
 import { Rng } from '../rng';
-import { DAY_TAGS, pools } from '../speech-ctx';
+import { DAY_TAGS } from '../speech-ctx';
 import { adaptLines } from './adapt';
-import { eligible, indexLines, pickLine, topBand } from './pick';
+import { bands, eligible, indexLines, pickLine } from './pick';
 import type { Line, PickCtx } from './types';
 
 const { lines } = adaptLines();
@@ -33,8 +33,64 @@ const push = (recent: string[], id: string, cap: number) => {
 };
 const PERSONAS = Object.keys(QUIP) as PersonaId[];
 
+/** Kahin (D2): eski speech-ctx `pools` (quip/reply `durum@etiket`): etiketli (bağlamda) ve genel + eşleşen olumsuz. */
+function startPools(
+  p: string,
+  tags: ReadonlySet<string>,
+  kind = 'start',
+  T: Record<string, Record<string, string[]>> = QUIP,
+) {
+  const P = T[p],
+    tagged: string[] = [],
+    plain: string[] = [...(P?.[kind] ?? [])];
+  for (const [k, L] of Object.entries(P ?? {})) {
+    if (!k.startsWith(kind + '@')) continue;
+    const tag = k.slice(kind.length + 1),
+      ok = tag.startsWith('!') ? !tags.has(tag.slice(1)) : tags.has(tag);
+    if (ok) (tag.startsWith('!') ? plain : tagged).push(...L);
+  }
+  return { tagged, plain };
+}
+
+/**
+ * Kahin (D2): eski muhabbet.ts `entries` okuması, ham JSON'dan bağımsız (seçici motora geçti; adaptörün aynı satırları
+ * aynı bağlamda verdiğini bununla doğrularız). spec: eşleşen olumlu etiket sayısı (0 = genel).
+ */
+function rawMurat(kind: string, persona: string, tags: ReadonlySet<string>) {
+  const out: { say: string; reply?: string; spec: number }[] = [];
+  const spec = (expr: string) => {
+    let n = 0;
+    for (const t of expr.split('+'))
+      if (t.startsWith('!')) {
+        if (tags.has(t.slice(1))) return -1;
+      } else if (tags.has(t)) n++;
+      else return -1;
+    return n;
+  };
+  const add = (v: unknown, sp: number) => {
+    if (!Array.isArray(v)) return;
+    for (const x of v)
+      if (typeof x === 'string' && x.trim()) out.push({ say: x, spec: sp });
+      else if (Array.isArray(x) && typeof x[0] === 'string' && x[0].trim())
+        out.push({ say: x[0], reply: typeof x[1] === 'string' && x[1].trim() ? x[1] : undefined, spec: sp });
+  };
+  for (const S of sources())
+    for (const [k, v] of Object.entries(S))
+      if (k === kind) {
+        if (Array.isArray(v)) add(v, 0);
+        else if (v && typeof v === 'object') {
+          const P = v as Record<string, unknown>;
+          add(P[persona] ?? (kind === 'hand' ? P.pinar : undefined), 0);
+        }
+      } else if (k.startsWith(kind + '@')) {
+        const sp = spec(k.slice(kind.length + 1));
+        if (sp >= 0) add(v, sp);
+      }
+  return out;
+}
+
 describe('tam eşlik: aynı tohum → aynı satır', () => {
-  it('Fazla Mesai otLine (her anahtar, 30 seçim, geçmiş yazılarak)', () => {
+  it('Fazla Mesai metni (overtime-fx line → book.say; eski otLine = freshPick, havuz - 1 hafıza)', () => {
     let n = 0;
     for (const key of Object.keys(OVERTIME.lines)) {
       const L = OVERTIME.lines[key].filter((s) => typeof s === 'string' && s.trim()),
@@ -43,13 +99,13 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
       for (const seed of [1, 99]) {
         const a = new Rng(seed),
           b = new Rng(seed),
-          hist: Hist = {},
-          recent: string[] = [];
+          recent: string[] = [],
+          mem = new LineMemory();
         for (let i = 0; i < 30; i++) {
-          const old = otLine(key, a, hist),
-            neu = pickLine(ix, { ch: 'ui', who: 'ot', on: key }, { recent }, b.next());
+          const old = freshPick(L, lineId, () => 1, recent, a.next()),
+            neu = say({ ch: 'ui', who: 'ot', on: key }, STREAM.ot(key), {}, b.next(), undefined, mem);
           expect(neu?.text, `${key} #${i}`).toBe(old);
-          push(recent, neu!.id, cap);
+          push(recent, lineId(old), cap);
           n++;
         }
       }
@@ -57,16 +113,24 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
     expect(n).toBeGreaterThan(1000);
   });
 
-  it('boss-lead konuşma sırası (join / flee, ilk kaçış, 20 seçim)', () => {
-    const cap = BOSS_LEAD.talk.hist;
+  it('boss-lead konuşma sırası (join / flee, ilk kaçış, 20 seçim; eski linePool + freshPick)', () => {
+    const cap = BOSS_LEAD.talk.hist,
+      Ls = BOSS_LEAD.lines;
     for (const boss of Object.keys(BOSSQ).concat('hayro'))
       for (const kind of ['join', 'flee'] as const)
         for (const first of [true, false]) {
-          const pool = linePool(kind, boss, first),
+          const own = Ls[`bossLead.flee.${boss}`] ?? [],
+            pool =
+              kind === 'join'
+                ? (Ls[`bossLead.join.${boss}`] ?? [])
+                : first && own.length
+                  ? own
+                  : (Ls['bossLead.flee'] ?? []),
             a = new Rng(boss.length * 31 + (first ? 1 : 0)),
             b = new Rng(boss.length * 31 + (first ? 1 : 0)),
-            hist: Hist = {},
             recent: string[] = [],
+            mem = new LineMemory(),
+            key = STREAM.lead(boss, kind),
             x: PickCtx = {
               ch: 'bossLead',
               who: `retinue:${boss}`,
@@ -74,34 +138,121 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
               flags: new Set(first ? ['firstFlee'] : []),
             };
           for (let i = 0; i < 20; i++) {
-            const old = leadPick(pool, recentOf(hist, 'lead', boss), a.next(), lineId),
-              neu = pickLine(ix, x, { recent }, b.next());
+            const old = pool.length ? freshPick(pool, lineId, () => 1, recent, a.next()) : null,
+              neu = peek(x, key, { cap }, b.next(), mem);
             expect(neu?.text ?? null, `${boss}/${kind}/${first} #${i}`).toBe(old);
-            if (old) remember(hist, 'lead', boss, lineId(old), cap);
-            if (neu) push(recent, neu.id, cap);
+            if (old) push(recent, lineId(old), cap);
+            if (neu) mem.note(key, neu, { cap });
           }
         }
   });
 
-  it('Murat hitabı (persona × bağlam, 12 ziyaret, geçmiş yazılarak)', () => {
+  it('Murat hitabı (persona × bağlam, 12 ziyaret, geçmiş yazılarak; eski freshPick 1 + 2·özgüllük)', () => {
     for (const persona of PERSONAS)
       for (const seed of [3, 17]) {
         const c: MuratCtx = { persona, rule: DAY_TAGS[seed % 5], week: 1 + (seed % 3) },
           tags = muratTags(c),
-          histA: Hist = {},
+          H = rawMurat('hand', persona, tags),
           recent: string[] = [],
+          mem = new LineMemory(),
+          a = new Rng(seed),
           b = new Rng(seed);
-        let rs = seed;
         for (let i = 0; i < 12; i++) {
-          const a = new Rng(rs),
-            old = pickMurat(persona, tags, histA, () => a.next()).hand,
-            r0 = new Rng(rs).next(),
-            neu = pickLine(ix, { ch: 'npc', who: 'murat', on: 'hand', persona, tags }, { recent }, r0);
+          const old = H.length
+              ? freshPick(
+                  H,
+                  (e) => lineId(e.say),
+                  (e) => 1 + 2 * e.spec,
+                  recent,
+                  a.next(),
+                ).say
+              : null,
+            neu = say(
+              { ch: 'npc', who: 'murat', on: 'hand', persona, tags },
+              STREAM.hand(persona),
+              { cap: 6 },
+              b.next(),
+              undefined,
+              mem,
+            );
           expect(neu?.text ?? null, `${persona} #${i}`).toBe(old);
-          if (neu) push(recent, neu.id, 6);
-          rs = 1 + Math.floor(b.next() * 1e6);
+          if (old) push(recent, lineId(old), 6);
         }
       }
+  });
+
+  it('Murat muhabbet türü dağılımı (eski pickMurat kahini, 4 persona × 300 gün × 2 ziyaret): tür sayıları ±%10', () => {
+    const KINDS = ['whisper', 'talk', 'serkan'] as const;
+    /** eski seçim: son 12 yasak (havuz - 1), bağlamlı varsa %80 ondan (özgüllük × tür ağırlığı), yoksa tür ruleti */
+    const oldKind = (persona: string, tags: ReadonlySet<string>, recent: string[], r: () => number) => {
+      const W = POLICY.kinds[persona === 'serkan' ? 'serkan' : 'base'],
+        ks = persona === 'serkan' ? (['serkan', 'whisper', 'talk'] as const) : (['whisper', 'talk'] as const),
+        seen = new Set<string>(),
+        pool: { kind: string; id: string; spec: number }[] = [];
+      for (const kind of ks)
+        for (const e of rawMurat(kind, persona, tags)) {
+          const id = lineId(e.say);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          pool.push({ kind, id, spec: e.spec });
+        }
+      const ban = new Set(recent.slice(0, Math.min(12, Math.max(0, pool.length - 1)))),
+        avail = pool.filter((x) => !ban.has(x.id)),
+        tagged = avail.filter((x) => x.spec > 0);
+      let item: (typeof pool)[number] | null = null;
+      if (tagged.length && r() < POLICY.soft.npc)
+        item = freshPick(
+          tagged,
+          (x) => x.id,
+          (x) => x.spec * Math.max(0.05, W[x.kind]),
+          recent,
+          r(),
+        );
+      else {
+        const kinds = KINDS.filter((k) => W[k] > 0 && avail.some((x) => x.kind === k));
+        let v = r() * kinds.reduce((a, k) => a + W[k], W.none);
+        const kind = kinds.find((k) => (v -= W[k]) < 0);
+        if (kind)
+          item = freshPick(
+            avail.filter((y) => y.kind === kind),
+            (y) => y.id,
+            () => 1,
+            recent,
+            r(),
+          );
+      }
+      if (item) push(recent, item.id, 24);
+      return item?.kind ?? 'none';
+    };
+    for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+      const A: Record<string, number> = { whisper: 0, talk: 0, serkan: 0, none: 0 },
+        B = { ...A },
+        recent: string[] = [],
+        mem = new LineMemory();
+      for (let d = 0; d < 300; d++)
+        for (const visit of [1, 2]) {
+          const c: MuratCtx = {
+              persona,
+              rule: DAY_TAGS[d % 5],
+              week: 1 + (d % 3),
+              t: visit === 1 ? 150 : 300,
+              visit,
+              bosses: ['gm'],
+              curse: d % 4 ? null : 'caysiz',
+            },
+            tags = muratTags(c),
+            a = layerRng(`murat${visit}`, persona, d, d),
+            b = layerRng(`murat${visit}`, persona, d, d);
+          a.next(); // eski seçim önce hitabı çekiyordu
+          A[oldKind(persona, tags, recent, () => a.next())]++;
+          mem.beginRun();
+          B[pickMurat(persona, tags, () => b.next(), mem).item?.on ?? 'none']++;
+        }
+      for (const k of Object.keys(A))
+        expect(Math.abs(B[k] - A[k]), `${persona}/${k}: ${A[k]} → ${B[k]}`).toBeLessThanOrEqual(
+          Math.max(6, A[k] * 0.1),
+        );
+    }
   });
 
   it('bossReact (rng.pick) ve düşman lafının ilk seçimi: aynı indeks', () => {
@@ -149,7 +300,7 @@ const TAGS = [
 const randomTags = (rng: Rng, L: readonly string[], p: number) => new Set(L.filter(() => rng.next() < p));
 
 describe('aday eşliği: aynı bağlam → aynı küme', () => {
-  it('QUIP / REPLY (speech-ctx pools): etiketli ∪ genel; etiketli = pri 1 bandı', () => {
+  it('QUIP / REPLY (eski speech-ctx pools kahini): etiketli ∪ genel; etiketli = pri 1 bandı', () => {
     const rng = new Rng(2026);
     let n = 0;
     for (let i = 0; i < 400; i++) {
@@ -162,7 +313,12 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
         const P = T[persona],
           kinds = [...new Set(Object.keys(P ?? {}).map((k) => k.split('@')[0]))];
         for (const kind of kinds) {
-          const { tagged, plain } = pools(P, kind, tags),
+          const { tagged, plain } = startPools(
+              persona,
+              tags,
+              kind,
+              T as Record<string, Record<string, string[]>>,
+            ),
             E = eligible(ix, { ch: 'bark', who: persona, on: on(kind), tags });
           expect(sorted(texts(E)), `${persona}/${kind}`).toEqual(sorted([...tagged, ...plain]));
           expect(sorted(texts(E.filter((l) => l.pri === 1)))).toEqual(sorted(tagged));
@@ -194,8 +350,8 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
           visit: rng.int(3) || undefined,
         },
         tags = muratTags(c),
-        legacy = muratPool(persona, tags),
         kinds = persona === 'serkan' ? ['serkan', 'whisper', 'talk'] : ['whisper', 'talk'],
+        legacy = kinds.flatMap((k) => rawMurat(k, persona, tags)),
         E = kinds.flatMap((on) => eligible(ix, { ch: 'npc', who: 'murat', on, persona, tags }));
       expect(uniq(texts(E)), persona).toEqual(uniq(legacy.map((x) => x.say)));
       expect(uniq(texts(E.filter((l) => l.pri === 1)))).toEqual(
@@ -209,13 +365,29 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
     }
   });
 
-  it('introLine havuzu: motto + günün start satırları', () => {
-    for (const p of PERSONAS)
-      for (let day = 0; day < 10; day++) {
-        const motto = eligible(ix, { ch: 'cut', who: p, on: 'motto' }),
-          start = eligible(ix, { ch: 'bark', who: p, on: 'start', tags: new Set([DAY_TAGS[day % 5]]) });
-        expect(uniq([...texts(motto), ...texts(start)]), `${p}/${day}`).toEqual(uniq(introPool(p, day)));
+  it('introLine: motto + günün start satırları, eski düz freshPick (kahin, 30 mesai; aday sırası motorun)', () => {
+    for (const p of PERSONAS) {
+      const recent: string[] = [],
+        mem = new LineMemory();
+      for (let runs = 1; runs <= 30; runs++) {
+        const day = runs * 3,
+          tags = new Set([DAY_TAGS[day % 5]]),
+          { tagged, plain } = startPools(p, tags),
+          L = [...new Set([PERSONA[p].q.replace(/^"|"$/g, ''), ...plain, ...tagged])],
+          old = freshPick(
+            L,
+            (t) => t,
+            () => 1,
+            recent,
+            layerRng('intro', p, day, runs).next(),
+          ),
+          neu = introPick(p, day, runs, mem)!;
+        expect(uniq(texts(eligible(ix, introCtx(p, day)))), `${p}/${day}`).toEqual(uniq(L));
+        expect(neu.text, `${p} mesai ${runs}`).toBe(old);
+        push(recent, old, 6);
+        mem.note(STREAM.intro(p), neu, { cap: 6 });
       }
+    }
   });
 
   it('bossQuote: ilk karşılaşma > Cuma > günün satırı (bantlar)', () => {
@@ -223,7 +395,7 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
       for (const first of [false, true])
         for (const fri of [false, true]) {
           const tags = new Set([...(first ? ['ilk'] : []), ...(fri ? ['cum'] : [])]),
-            band = texts(topBand(eligible(ix, { ch: 'bossIntro', who: `boss:${type}`, on: 'intro', tags }))),
+            band = texts(bands(eligible(ix, { ch: 'bossIntro', who: `boss:${type}`, on: 'intro', tags }))[0]),
             want = first && B.first ? [B.first] : fri && B.fri ? [B.fri] : B.lines;
           expect(sorted(band), `${type} ${first} ${fri}`).toEqual(sorted(want));
         }

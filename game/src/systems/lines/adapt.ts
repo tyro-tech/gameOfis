@@ -1,16 +1,18 @@
 import { BOSS_LEAD, BOSSQ, DIALOG, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } from '../../data';
 import MUH from '../../data/muhabbet.json';
+import POLICY from '../../data/lines/policy.json';
+import COND_PACK from '../../data/lines/conditional.json';
 import { assignIds, type RawLine } from './ids';
 import type { Channel, Cond, GateInfo, Line } from './types';
 
 /**
  * Okuma adaptörü (ADR 0017 geçiş planı adım 2): bugünkü dağınık diyalog JSON'larını okuma anında tek şemaya
- * (`Line[]`) çevirir. Metin ve dosyalar değişmez; eski seçiciler (speech-ctx, muhabbet, otLine, boss-lead, bossQuote,
- * hayroSay, bossReact, introLine, midFor) aynı veriyi okumaya devam eder. Eşlik testi (`parity.test.ts`) yeni seçicinin
- * aynı bağlamda aynı adayları (ve basit havuzlarda aynı tohumla aynı satırı) verdiğini gösterir.
+ * (`Line[]`) çevirir. Metin ve dosyalar değişmez. D2'den beri oyundaki bütün seçiciler bu satırları `book.ts`
+ * üzerinden motorla seçer; eşlik testi (`parity.test.ts`) eski kuralları kahin olarak tutar.
  *
  * Eşleme (kaynak → kanal / konuşmacı / tetik):
- * - quip.json `durum[@etiket]` → bark, persona, `durum`; etiket `when.tags`, olumlu etiket `pri: 1`
+ * - quip.json `durum[@etiket]` → bark, persona, `durum`; etiket `when.tags`, olumlu etiket `pri: 1` + `soft`
+ *   (policy.json: bağlam varken %75 tercih; CEO kararı, katı bant değil)
  * - reply.json `tip[@etiket]` → bark, persona, `reply:tip`
  * - say.json `anahtar` → bark, `enemy:anahtar`, `say`
  * - dialog.json callback → bark `callback:tip`; banter → bark `enemy:a`, `banter:b`, cevap `then`; boss → bark
@@ -47,7 +49,15 @@ export interface LegacySrc {
   bossLead: Dict<unknown>;
   persona: Dict<{ q?: string }>;
   mid: Dict<readonly Panel[]>;
+  /** yeni biçim satır paketleri (data/lines/*.json; `Line` şeması, `then` id ile) */
+  packs: Dict<LinePack>;
 }
+/** Yeni biçim paket (ADR 0017 adım 6): satırlar şemada, onay bayrağı dosyada. */
+export interface LinePack {
+  approved: boolean;
+  lines: readonly PackLine[];
+}
+export type PackLine = Omit<Line, 'then'> & { then?: readonly string[] };
 export const LEGACY: LegacySrc = {
   quip: QUIP as unknown as Dict<Dict<unknown>>,
   reply: REPLY as unknown as Dict<Dict<unknown>>,
@@ -59,6 +69,7 @@ export const LEGACY: LegacySrc = {
   bossLead: BOSS_LEAD.lines,
   persona: PERSONA,
   mid: MID as unknown as Dict<readonly Panel[]>,
+  packs: { 'lines/conditional.json': COND_PACK as unknown as LinePack },
 };
 
 const isStr = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
@@ -101,7 +112,7 @@ function personaPools(o: Out, file: 'quip' | 'reply', src: Dict<Dict<unknown>>) 
       for (const t of strs(v))
         add(o, `${file}.${p}.${key}`, 'bark', p, on, t, {
           when: withTags({}, tag ? [tag] : undefined),
-          ...(pri ? { pri } : {}),
+          ...(pri ? { pri, soft: POLICY.soft.bark } : {}),
         });
     }
 }
@@ -113,8 +124,8 @@ function muratPools(o: Out, src: string, S: Dict<unknown>, personas: readonly st
       tags = expr ? expr.split('+') : undefined,
       spec = tags ? positive(tags) : 0,
       weighted = kind === 'hand' || kind === 'serkanReply',
-      band = weighted ? {} : spec > 0 ? { pri: 1 } : {},
-      w = weighted && spec > 0 ? { w: 1 + 2 * spec } : {},
+      band = weighted ? {} : spec > 0 ? { pri: 1, soft: POLICY.soft.npc } : {},
+      w = weighted ? (spec > 0 ? { w: 1 + 2 * spec } : {}) : spec > 1 ? { w: spec } : {},
       onlySerkan = kind === 'serkan' ? { persona: ['serkan'] } : {},
       personaTag = tags?.find((t) => t.startsWith('persona:'))?.slice(8);
     const emit = (list: unknown, group: string, when: Cond, replyWho: string) => {
@@ -251,6 +262,27 @@ export function adaptRaw(src: LegacySrc = LEGACY, all = false): Out {
         else for (const t of strs(v)) add(o, `mid.${key}`, 'cut', who, key, t, { when: { ...when } });
       }
   }
+
+  // yeni biçim paketler: satır olduğu gibi; bağlamlı (pri > 0) satır kanalın yumuşak tercihini alır (policy.json soft)
+  const SOFT = POLICY.soft as Dict<number>;
+  for (const [file, P] of Object.entries(src.packs))
+    gate(file, P.approved === true, () => {
+      const by = new Map<string, RawLine>();
+      for (const L of P.lines ?? []) {
+        if (!isStr(L.text)) continue;
+        const { id, then: _t, ...rest } = L,
+          soft =
+            rest.pri && rest.soft === undefined && SOFT[rest.ch] !== undefined ? { soft: SOFT[rest.ch] } : {},
+          r: RawLine = { ...rest, ...soft };
+        o.raw.push(r);
+        by.set(id, r);
+      }
+      for (const L of P.lines ?? []) {
+        const r = by.get(L.id),
+          T = (L.then ?? []).map((t) => by.get(t)).filter((x): x is RawLine => !!x);
+        if (r && T.length) r.then = T;
+      }
+    });
   return o;
 }
 

@@ -28,7 +28,6 @@ import { hasIcon } from '../ui/icons';
 import { rubber, snapTarget, startIndex, velocity } from '../ui/carousel';
 import { titleSettings } from '../ui/title-settings';
 import { atlasEnv } from './CutScene';
-import { recentOf } from '../systems/gen';
 import { introLine, motto } from '../systems/intro-line';
 import { otUnlocked } from '../systems/overtime';
 import { otName } from '../systems/overtime-fx';
@@ -452,9 +451,7 @@ export class TitleScene extends Phaser.Scene {
         .text(
           ix,
           by + 9,
-          hid
-            ? HIDDEN
-            : `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs, recentOf(Save.data.hist, 'intro', pg.id))}"`,
+          hid ? HIDDEN : `"${pg.locked ? motto(pg.id) : introLine(pg.id, Save.data.day, Save.data.runs)}"`,
           {
             fontFamily: FONT_BODY,
             fontSize: '14px',

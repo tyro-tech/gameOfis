@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import type { Enemy, GameScene } from '../scenes/GameScene';
-import { SAY } from '../data';
-import { BED as ED, BUGTXT, REPLY_FITNE, type BugText } from './bug-data';
+import { BED as ED, BUGTXT, type BugText } from './bug-data';
 import { readTime } from './speech';
 import { camZoom, snapDev } from './pixel-cam';
 
@@ -83,13 +82,13 @@ const bossTalking = (s: GameScene) => s.bubbles.some((b) => b.style === 'boss');
 
 /** Böcek satırı söyle (kapıdan geçerse). key: say.json anahtarı (yoksa tipin genel havuzu). */
 export function bugSay(s: GameScene, e: Enemy, trig: Trig, key = e.type, at?: { x: number; y: number }) {
-  const L = SAY[key];
-  if (!L?.length) return false;
+  if (!s.speech.hasEnemyLine(key)) return false;
   if (!s.bug.talk.can(s.rt, e.type, trig, s.rng.next(), bossTalking(s))) return false;
-  const t = s.speech.enemyLine(key, L),
-    dur = readTime(t);
+  const t = s.speech.enemyLine(key);
+  if (!t) return false;
+  const dur = readTime(t);
   // ölen böceğin son sözü: yerinde kalan hayalet konuşmacı (balon sprite'a değil konuma bağlı)
-  s.say(at ?? e, t, dur, 'enemy');
+  s.say(at ?? e, t, dur, 'enemy', 'bark', { bug: true });
   if (!at) s.speech.heard(e);
   s.bug.talk.did(s.rt, e.type, trig, dur);
   if (trig === 'near') s.speech.reply(e.type);
@@ -142,8 +141,7 @@ function laf(s: GameScene, f: Enemy) {
   s.bug.moraleT = L.t;
   s.floatText(p.x, p.y - 34, BUGTXT.float.laf, '#c48cff', 1.1);
   bugSay(s, f, 'laf', 'fitne_laf');
-  const R = REPLY_FITNE[s.persona];
-  if (R?.length && s.rng.next() < L.reply && s.speech.answer(R)) s.bug.moraleT = L.replyT;
+  if (s.speech.can('fitne') && s.rng.next() < L.reply && s.speech.answer('fitne')) s.bug.moraleT = L.replyT;
   else s.floatText(p.x, p.y - 26, BUGTXT.float.moral, '#9aa3b5');
 }
 

@@ -35,6 +35,13 @@ export interface Cond {
   day?: Range;
   fesih?: Range;
   fesihToday?: Range;
+  /** bugünün kaçıncı denemesi (ilk deneme 1; aynı gün Fesih'ten sonra 2, 3…) */
+  tries?: Range;
+  /**
+   * aynı nedenle ardışık Fesih; bağlamda yalnız neden şu anki tetiğin konusuysa (ör. boss girişinde o boss) dolu,
+   * değilse 0 (`book.ts runCtx`)
+   */
+  deathStreak?: Range;
   rel?: Record<string, Range>;
   lastDeath?: string[];
   lastBoss?: string[];
@@ -57,6 +64,8 @@ export const COND_KEYS = [
   'day',
   'fesih',
   'fesihToday',
+  'tries',
+  'deathStreak',
   'rel',
   'lastDeath',
   'lastBoss',
@@ -88,6 +97,11 @@ export interface Line {
   once?: boolean;
   /** bant içi ağırlık (varsayılan 1) */
   w?: number;
+  /**
+   * Yumuşak bant (D2, CEO kararı: katı öncelik yok): bu satırın bandı yalnız bu olasılıkla tercih edilir; zar tutmazsa
+   * bir alt banda bakılır (alt bant boşsa yine bu bant). Yoksa katı (1). Değer veriden (`data/lines/policy.json soft`).
+   */
+  soft?: number;
   /** tekrar beklemesi, kanal biriminde (bark: sn, hub: sabah) */
   cd?: number;
   /** karşılık satırlarının id'leri (REPLY, banter, Murat muhabbetinde kahraman cevabı) */
@@ -111,6 +125,8 @@ export interface PickCtx {
   ch: Channel;
   who: string;
   on: string;
+  /** aynı konuşmacının ek kaynakları (kanal, tetik): ör. günün cümlesi = motto (`cut`) + `start` replikleri (`bark`) */
+  also?: readonly (readonly [Channel, string])[];
   /** şimdi (kanal biriminde; `cd` için) */
   now?: number;
   mode?: string;
@@ -120,6 +136,8 @@ export interface PickCtx {
   day?: number;
   fesih?: number;
   fesihToday?: number;
+  tries?: number;
+  deathStreak?: number;
   rel?: Record<string, number>;
   lastDeath?: string;
   lastBoss?: string;
@@ -137,4 +155,21 @@ export interface LineMem {
   recent?: readonly string[];
   seen?: ReadonlySet<string>;
   at?: Readonly<Record<string, number>>;
+  /** hiç gelmez (tükenirse susar): bu mesaide söylenen son satırlar (kahraman) */
+  block?: ReadonlySet<string>;
+  /**
+   * `recent`'in ilk `ban` satırı gelmez, ama adayların en az biri kalır (Murat: 12; düşman lafı: havuzun yarısı).
+   * 0 < ban < 1: aday sayısının bu payı (en az 1).
+   */
+  ban?: number;
+  /**
+   * önceki mesailerde söylenenler (id → yaş, 0 en yeni). Bantta söylenmemiş varsa yalnız onlar, yoksa en eskiler;
+   * bandın hepsi söylenmişse ve alt bantta söylenmemiş varsa alt banda geçilir (tek satırlık etiketli havuz her gün
+   * aynı satırı söyletmez).
+   */
+  past?: ReadonlyMap<string, number>;
+  /** öncelik bantlarını yok say: bütün adaylar tek bantta (günün giriş cümlesi; eski düz havuz, D2) */
+  flat?: boolean;
+  /** aday süzgeci (kahraman/düşman: sosyal medya kalıbı tekrar etmesin, systems/social.ts); boş dönerse süzülmez */
+  gate?: (c: readonly Line[]) => readonly Line[];
 }

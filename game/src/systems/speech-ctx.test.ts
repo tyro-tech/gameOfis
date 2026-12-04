@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ctxTags, knownTag, pickCtx, pools, timeTag } from './speech-ctx';
-
-const all = (L: string[]) => L;
-/** sabit sıralı "rastgele" */
-const seq = (...xs: number[]) => {
-  let i = 0;
-  return () => xs[i++ % xs.length];
-};
+import { LEGACY, adaptRaw, type LegacySrc } from './lines/adapt';
+import { indexLines, pickLine } from './lines/pick';
+import { assignIds } from './lines/ids';
+import { ctxTags, knownTag, timeTag } from './speech-ctx';
 
 describe('bağlam etiketleri', () => {
   it('saat dilimleri', () => {
@@ -25,34 +21,43 @@ describe('bağlam etiketleri', () => {
   });
 });
 
-describe('havuz seçimi', () => {
+describe('etiketli havuz (quip.json `durum@etiket` → satır motoru)', () => {
+  // test havuzu (yer tutucu metin, oyuna girmez): adaptörden geçer, motorla seçilir
   const P = {
     late: ['genel'],
     'late@cum': ['cuma'],
     'late@!cum': ['cuma değil'],
     'late@pzt': ['pazartesi'],
   };
+  const src: LegacySrc = { ...LEGACY, quip: { pinar: P }, reply: {} };
+  const ix = indexLines(assignIds(adaptRaw(src).raw).filter((l) => l.who === 'pinar'));
+  const pick = (tags: string[], r: number) =>
+    pickLine(ix, { ch: 'bark', who: 'pinar', on: 'late', tags: new Set(tags) }, {}, r)?.text ?? null;
   it('etiketli havuz yalnız bağlamında; olumsuz etiket genel havuza katılır', () => {
-    const cuma = pools(P, 'late', new Set(['cum']));
-    expect(cuma.tagged).toEqual(['cuma']);
-    expect(cuma.plain).toEqual(['genel']);
-    const sali = pools(P, 'late', new Set(['sal']));
-    expect(sali.tagged).toEqual([]);
-    expect(sali.plain).toEqual(['genel', 'cuma değil']);
+    for (let r = 0; r < 1; r += 0.05) {
+      expect(['cuma', 'genel']).toContain(pick(['cum'], r));
+      expect(['genel', 'cuma değil']).toContain(pick(['sal'], r));
+    }
   });
-  it('bağlam varsa önce etiketli satır (TAG_P), yoksa genel', () => {
-    expect(pickCtx(P, 'late', new Set(['cum']), seq(0.1, 0), all)).toBe('cuma');
-    expect(pickCtx(P, 'late', new Set(['cum']), seq(0.9, 0), all)).toBe('genel');
-    expect(pickCtx(P, 'late', new Set(['sal']), seq(0.99), all)).toBe('cuma değil');
+  it('bağlam varsa önce etiketli satır (%75, policy.json soft.bark), yoksa genel', () => {
+    expect(pick(['cum'], 0.1)).toBe('cuma');
+    expect(pick(['cum'], 0.9)).toBe('genel');
+    let n = 0;
+    for (let i = 0; i < 1000; i++) if (pick(['cum'], i / 1000) === 'cuma') n++;
+    expect(n).toBe(750);
   });
   it('genel havuz tükenince etiketliye, hepsi tükenince null', () => {
-    const noPlain = (L: string[]) => L.filter((x) => x !== 'genel');
-    expect(pickCtx(P, 'late', new Set(['cum']), seq(0.9, 0), noPlain)).toBe('cuma');
-    expect(pickCtx(P, 'late', new Set(['cum']), seq(0.1, 0), () => [])).toBeNull();
-    expect(pickCtx(undefined, 'late', new Set(), seq(0), all)).toBeNull();
-  });
-  it('yalnız etiketli havuzu olan durum (ör. revive) bağlamsız da genel havuzdan çalar', () => {
-    expect(pickCtx({ revive: ['tamam'] }, 'revive', new Set(), seq(0, 0), all)).toBe('tamam');
+    const ban = new Set(['genel']);
+    const r = (tags: string[], x: number, gone: Set<string>) =>
+      pickLine(
+        ix,
+        { ch: 'bark', who: 'pinar', on: 'late', tags: new Set(tags) },
+        { block: new Set([...ix.id.values()].filter((l) => gone.has(l.text)).map((l) => l.id)) },
+        x,
+      )?.text ?? null;
+    expect(r(['cum'], 0.9, ban)).toBe('cuma');
+    expect(r(['cum'], 0.1, new Set(['genel', 'cuma']))).toBeNull();
+    expect(pickLine(ix, { ch: 'bark', who: 'pinar', on: 'yok', tags: new Set() }, {}, 0)).toBeNull();
   });
 });
 

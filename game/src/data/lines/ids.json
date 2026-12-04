@@ -1118,5 +1118,20 @@
   "mid.kuyruk_again": ["1xycin6","1hvhot4"],
   "mid.gm_again": ["1k93kfh","17i82ex"],
   "mid.murat_w2": ["fd6dl5","12zo48j"],
-  "mid.murat_w3": ["1bo8d8y","fsyag"]
+  "mid.murat_w3": ["1bo8d8y","fsyag"],
+  "quip.pinar.start.retry": ["12279ii","1jnd8m8","mzw7vq"],
+  "quip.pinar.low.retry": ["wkonqe"],
+  "quip.pinar.boss.revenge": ["132jb6l","1jxhtfz","mfnji3","1dfsyzq","3tk1be"],
+  "quip.pinar.boss.streak": ["1n52osh"],
+  "quip.pinar.crowd.retry": ["148h51n"],
+  "hub.murat.talk.first": ["1vhysxv"],
+  "hub.murat.talk.death": ["r4h2uf","ao51ju","1dczc6p","1fk6jwv","esu1dc"],
+  "hub.murat.talk.streak": ["185h2vg"],
+  "hub.murat.talk.rel": ["zzri1p"],
+  "hub.murat.talk.fesih": ["bi6qx4"],
+  "bossq.kuyruk.again": ["1jfojf7","8ftw2c"],
+  "bossq.can.again": ["eviw8v","h1ww57"],
+  "bossq.bedo.again": ["1mgqtnl","21thrf"],
+  "bossq.gm.again": ["1lukm91","1cjqs4"],
+  "bossq.m55.again": ["ylgope","1e5sn5q"]
 }

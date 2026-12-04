@@ -30,6 +30,8 @@ export interface RunResult {
   gmLeft?: boolean;
   /** Fatura Kes ayrıcalığıyla biriken ek prim (₺, çarpanlardan önce) */
   bonus?: number;
+  /** Fesih nedeni (son vuran düşman/boss tipi; kazanınca yok sayılır): diyalog koşulları `tries`/`lastDeath` (D2) */
+  killer?: string;
   /** Sicil Dosyası için: oynanan karakter, gerçek süre (sn), yenilen boss'lar (sn), seçilen özel kartlar */
   persona?: string;
   secs?: number;

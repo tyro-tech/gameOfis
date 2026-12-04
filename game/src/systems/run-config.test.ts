@@ -8,6 +8,7 @@ import { MODES, MODE_IDS, enabledModes, modeDef, paceFor, validateModes } from '
 import { layerRng, remember } from './gen';
 import { isRunConfig, legacyMode, makeRunConfig, toRunConfig, type RunCtx } from './run-config';
 import { applyResult, isFinale, ruleFits, ruleOf } from './run-result';
+import { noteShift } from './lines/memory';
 import type { SaveData } from './save';
 import { defaults } from './save-migrate';
 
@@ -151,6 +152,7 @@ describe('applyResult (mod kural tablosu)', () => {
       pay = payout(r, tw.id);
     ref.hist = remember(ref.hist ?? {}, 'twist', 'pinar', tw.id);
     const { weekEnd } = applyDayEnd(ref, r, pay, tw);
+    noteShift(ref.lines, true);
     expect(fx).toMatchObject({ rule: 'day', twist: tw, pay, weekEnd, finale: false, goals: [] });
     expect(sv.day).toBe(3);
     expect(sv).toEqual(ref);
@@ -165,6 +167,27 @@ describe('applyResult (mod kural tablosu)', () => {
     expect(fx).toMatchObject({ rule: 'day', twist: null, finale: false });
     expect(sv.day).toBe(2);
     expect(sv.runs).toBe(3);
+  });
+  it('gün: Fesih geçmişi (diyalog koşulları tries / lastDeath / deathStreak, D2); Vaka ve Fazla Mesai yazmaz', () => {
+    const sv = save({ day: 2, runs: 2 }),
+      lose = (killer: string) =>
+        applyResult(
+          sv,
+          { mode: 'survivor' },
+          { rule: 'day', run: run({ win: false, killer }), friday: false, goals: null },
+        );
+    lose('can');
+    lose('can');
+    expect(sv.lines.fesih).toEqual({ last: 'can', streak: 2, today: 2 });
+    applyResult(sv, { mode: 'survivor' }, { rule: 'day', run: run(), friday: false, goals: null });
+    expect(sv.lines.fesih).toEqual({ last: null, streak: 0, today: 0 });
+    const d = save();
+    applyResult(
+      d,
+      { mode: 'daily' },
+      { rule: 'daily', run: run({ win: false, killer: 'gm' }), plan: dailyPlan('2026-12-04'), first: true },
+    );
+    expect(d.lines.fesih).toBeUndefined();
   });
   it('gün: Cuma kazanınca Fazla Mesai açılır; final yalnız 3. hafta Cuma bir kez', () => {
     const sv = save({ day: 4, runs: 4, wins: 4 });

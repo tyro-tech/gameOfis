@@ -1,0 +1,459 @@
+{
+  "_": "Koşullu satır paketleri (ADR 0017 Line şeması; adım 6 biçimi). Satırlar onaylı paketten olduğu gibi girer (docs/production/approvals/; metin Narrative, onay CEO). approved:false iken oyuna çıkmaz (kapı). id = group + '.' + sıra (npm run game:lines-ids). Koşul sözlüğü: systems/lines/types.ts Cond; then: aynı paketteki cevap satırının id'si.",
+  "_faz1": "Faz 1 ilk koşullu paket (N4; CEO ikinci göz 2026-12-04, onay: docs/production/approvals/2026-12-04-faz1-conditional-lines.md): Pınar sahada 11 (bark), boss tekrar karşılaşması 10 (bossIntro; again.2 then → aynı boss'un Pınar intikam satırı), Murat çay ocağı 9 (hub, mode story: Hikâye modu gelene kadar görünmez).",
+  "approved": true,
+  "lines": [
+    {
+      "id": "quip.pinar.start.retry.1",
+      "group": "quip.pinar.start.retry",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "start",
+      "text": "Tekrar çekiyoruz. Işık daha iyi.",
+      "when": {
+        "tries": {
+          "min": 2
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.start.retry.2",
+      "group": "quip.pinar.start.retry",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "start",
+      "text": "Bu sahneyi ezberledim. Sahne beni değil.",
+      "when": {
+        "tries": {
+          "min": 3
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.start.retry.3",
+      "group": "quip.pinar.start.retry",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "start",
+      "text": "Bu güne alıştım. Gün bana alışmadı.",
+      "when": {
+        "tries": {
+          "min": 4
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.low.retry.1",
+      "group": "quip.pinar.low.retry",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "low",
+      "text": "Bu kısmı biliyorum. Burada kovuluyorum.",
+      "when": {
+        "tries": {
+          "min": 2
+        }
+      }
+    },
+    {
+      "id": "quip.pinar.boss.revenge.1",
+      "group": "quip.pinar.boss.revenge",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "boss",
+      "text": "Geçen sefer \"gelişmeli\" dedi. Geliştim.",
+      "when": {
+        "lastDeath": ["can"],
+        "tags": ["can"]
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.boss.revenge.2",
+      "group": "quip.pinar.boss.revenge",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "boss",
+      "text": "Şef, tepsimi geri istiyorum. Dolu.",
+      "when": {
+        "lastDeath": ["kuyruk"],
+        "tags": ["kuyruk"]
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.boss.revenge.3",
+      "group": "quip.pinar.boss.revenge",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "boss",
+      "text": "Yerime çalışmış. Story'mi de atmış mı?",
+      "when": {
+        "lastDeath": ["bedo"],
+        "tags": ["bedo"]
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.boss.revenge.4",
+      "group": "quip.pinar.boss.revenge",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "boss",
+      "text": "Hafta sonu baktım. Bu sefer bakmıyorum.",
+      "when": {
+        "lastDeath": ["gm"],
+        "tags": ["gm"]
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.boss.revenge.5",
+      "group": "quip.pinar.boss.revenge",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "boss",
+      "text": "03:00'ü gördüm. Işığı kötüydü.",
+      "when": {
+        "lastDeath": ["m55"],
+        "tags": ["m55"]
+      },
+      "pri": 1
+    },
+    {
+      "id": "quip.pinar.boss.streak.1",
+      "group": "quip.pinar.boss.streak",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "boss",
+      "text": "Aynı final, yine. Senarist değişmeli.",
+      "when": {
+        "deathStreak": {
+          "min": 2
+        }
+      },
+      "pri": 2
+    },
+    {
+      "id": "quip.pinar.crowd.retry.1",
+      "group": "quip.pinar.crowd.retry",
+      "ch": "bark",
+      "who": "pinar",
+      "on": "crowd",
+      "text": "Durum: geçen sefer bunlardan biriydim.",
+      "when": {
+        "lastDeath": ["zombie"]
+      },
+      "pri": 1,
+      "cd": 300
+    },
+    {
+      "id": "hub.murat.talk.first.1",
+      "group": "hub.murat.talk.first",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "İlk Fesih'in. Geçmiş olsun abim. Herkesin ilkini hatırlarım; tarihiyle.",
+      "when": {
+        "mode": ["story"],
+        "fesih": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "pri": 6,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.death.1",
+      "group": "hub.murat.talk.death",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Abim, %20 dilimi. Anlatma, çayını koydum. Şekerin iki, notun üç.",
+      "when": {
+        "mode": ["story"],
+        "week": {
+          "min": 1,
+          "max": 1
+        },
+        "lastDeath": ["can"]
+      },
+      "pri": 5,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.death.2",
+      "group": "hub.murat.talk.death",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Hayro tepsini almış. Gramaj onun, menü başkasının. Çayını iç.",
+      "when": {
+        "mode": ["story"],
+        "week": {
+          "min": 1,
+          "max": 1
+        },
+        "lastDeath": ["kuyruk"]
+      },
+      "pri": 5,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.death.3",
+      "group": "hub.murat.talk.death",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bedo yerine geçmiş. Ona kızma. Onu da biri işe aldı.",
+      "when": {
+        "mode": ["story"],
+        "week": {
+          "min": 1,
+          "max": 1
+        },
+        "lastDeath": ["bedo"]
+      },
+      "pri": 5,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.death.4",
+      "group": "hub.murat.talk.death",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Maili cumartesi 23:40'ta gitmiş. GM unutur, ben unutmam.",
+      "when": {
+        "mode": ["story"],
+        "week": {
+          "min": 1,
+          "max": 1
+        },
+        "lastDeath": ["gm"]
+      },
+      "pri": 5,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.death.5",
+      "group": "hub.murat.talk.death",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Turnike 03:12 yazmış. Ben okudum. Bugün erken çık.",
+      "when": {
+        "mode": ["story"],
+        "week": {
+          "min": 1,
+          "max": 1
+        },
+        "lastDeath": ["m55"]
+      },
+      "pri": 5,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.streak.1",
+      "group": "hub.murat.talk.streak",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bugün kaçıncı çay, saymıyorum abim. Deftere yazıyorum, o kadar.",
+      "when": {
+        "mode": ["story"],
+        "fesihToday": {
+          "min": 3
+        }
+      },
+      "pri": 4,
+      "cd": 3
+    },
+    {
+      "id": "hub.murat.talk.rel.1",
+      "group": "hub.murat.talk.rel",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Artık şekerini sormuyorum. Sormama gerek kalmadı.",
+      "when": {
+        "mode": ["story"],
+        "rel": {
+          "murat": {
+            "min": 3
+          }
+        }
+      },
+      "pri": 3,
+      "once": true
+    },
+    {
+      "id": "hub.murat.talk.fesih.1",
+      "group": "hub.murat.talk.fesih",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "On Fesih oldu abim. Üzülme, burada kimse kalıcı değil. Ben hariç.",
+      "when": {
+        "mode": ["story"],
+        "fesih": {
+          "min": 10
+        },
+        "week": {
+          "min": 2
+        }
+      },
+      "pri": 2,
+      "once": true
+    },
+    {
+      "id": "bossq.kuyruk.again.1",
+      "group": "bossq.kuyruk.again",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Sıra yine sende. Menü aynı.",
+      "when": {
+        "tags": ["!ilk"],
+        "tries": {
+          "min": 2
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "bossq.kuyruk.again.2",
+      "group": "bossq.kuyruk.again",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Tepsin hâlâ bende.",
+      "when": {
+        "tags": ["!ilk"],
+        "lastDeath": ["kuyruk"]
+      },
+      "pri": 3,
+      "then": ["quip.pinar.boss.revenge.2"]
+    },
+    {
+      "id": "bossq.can.again.1",
+      "group": "bossq.can.again",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "Tekrar değerlendirme. Aynı not.",
+      "when": {
+        "tags": ["!ilk"],
+        "tries": {
+          "min": 2
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "bossq.can.again.2",
+      "group": "bossq.can.again",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "%20'ye hoş geldin. Yine.",
+      "when": {
+        "tags": ["!ilk"],
+        "lastDeath": ["can"]
+      },
+      "pri": 3,
+      "then": ["quip.pinar.boss.revenge.1"]
+    },
+    {
+      "id": "bossq.bedo.again.1",
+      "group": "bossq.bedo.again",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Yine siz. Verimliliğiniz düşüyor.",
+      "when": {
+        "tags": ["!ilk"],
+        "tries": {
+          "min": 2
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "bossq.bedo.again.2",
+      "group": "bossq.bedo.again",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Yerinize alıştım. Siz de alışırsınız.",
+      "when": {
+        "tags": ["!ilk"],
+        "lastDeath": ["bedo"]
+      },
+      "pri": 3,
+      "then": ["quip.pinar.boss.revenge.3"]
+    },
+    {
+      "id": "bossq.gm.again.1",
+      "group": "bossq.gm.again",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Geri döndünüz. Hedefiniz de arttı.",
+      "when": {
+        "tags": ["!ilk"],
+        "tries": {
+          "min": 2
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "bossq.gm.again.2",
+      "group": "bossq.gm.again",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Hafta sonu nasıldı? Bu da öyle olacak.",
+      "when": {
+        "tags": ["!ilk"],
+        "lastDeath": ["gm"]
+      },
+      "pri": 3,
+      "then": ["quip.pinar.boss.revenge.4"]
+    },
+    {
+      "id": "bossq.m55.again.1",
+      "group": "bossq.m55.again",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Yine ben. Yine kısa bir şey.",
+      "when": {
+        "tags": ["!ilk"],
+        "tries": {
+          "min": 2
+        }
+      },
+      "pri": 1
+    },
+    {
+      "id": "bossq.m55.again.2",
+      "group": "bossq.m55.again",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Geçen sefer erken çıktın. 03:00.",
+      "when": {
+        "tags": ["!ilk"],
+        "lastDeath": ["m55"]
+      },
+      "pri": 3,
+      "then": ["quip.pinar.boss.revenge.5"]
+    }
+  ]
+}

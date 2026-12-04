@@ -19,7 +19,6 @@ import {
   darkLevel,
   enemyMul,
   mergeCurses,
-  otLine,
   rushSpd,
   otLines,
   otOf,
@@ -32,6 +31,8 @@ import type { Rng } from './rng';
 import { applyResult, type ResultFx } from './run-result';
 import { Save } from './save';
 import { pickType } from './spawner';
+import { say as sayLine } from './lines/book';
+import { STREAM } from './lines/memory';
 
 /**
  * Fazla Mesai sahne yapıştırıcısı (saf hesap `systems/overtime.ts`). GameScene yalnız ince kancalar taşır
@@ -105,7 +106,11 @@ export const NEUTRAL = {
 };
 
 const T = () => OT.tune;
-const line = (g: GameScene, key: string) => (g.ot ? otLine(key, g.ot.txt, Save.data.hist) : null);
+/** Fazla Mesai metni (onaylı `ot.*` havuzu, `ui` kanalı): taze seçim, aynı satır kısa sürede tekrar etmez (D2 motoru). */
+const line = (g: GameScene, key: string) =>
+  g.ot
+    ? (sayLine({ ch: 'ui', who: 'ot', on: key }, STREAM.ot(key), {}, g.ot.txt.next())?.text ?? null)
+    : null;
 
 /** Mod adı (onaylı ilk satır ya da nötr). */
 export const otName = () => (OT.approved ? (OT.lines['ot.mode.name']?.[0] ?? 'Fazla Mesai') : 'Fazla Mesai');
@@ -291,15 +296,15 @@ function bossIn(g: GameScene) {
     type = r.bossType,
     time = clockText(r.clockMin(), r.night);
   if (type === 'board') return boardIn(g, time);
-  const sv = Save.data; // hist: kahramanın kart cevabı (bosses.ts bossIntro)
+  const sv = Save.data;
   if (r.last) {
     g.banner(NEUTRAL.gm, NEUTRAL.gmSub, true);
-    spawnBoss(g, type, time, line(g, 'ot.dawn.gm.intro') ?? '', sv.hist);
+    spawnBoss(g, type, time, line(g, 'ot.dawn.gm.intro') ?? '', true);
     return;
   }
   const seen = (sv.seenBoss ??= []);
   if (!g.manual && !seen.includes(type)) seen.push(type);
-  spawnBoss(g, type, time, line(g, `ot.boss.intro.${type}`) ?? '', sv.hist);
+  spawnBoss(g, type, time, line(g, `ot.boss.intro.${type}`) ?? '', true);
 }
 
 /** Final: Yönetim Kurulu — 3 GM üyesi (Artist kareleri `gmk1..3`, yoksa GM + tint), toplam can GM × boardHp. */

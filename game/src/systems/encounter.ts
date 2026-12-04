@@ -165,26 +165,3 @@ export function introPlan(line: string, reply = '', tip = '') {
     holdMs = Math.min(INTRO_REPLY_MAX, Math.max(base, end));
   return { replyAt, holdMs, fits: end <= INTRO_MAX };
 }
-
-/** Kahraman havuzunda boss giriş türleri: `boss` ve bağlam etiketli `boss@…` (`bossdown` değil). */
-export const isBossKind = (k: string) => k === 'boss' || k.startsWith('boss@');
-
-/**
- * Kahramanın az önce seçilen boss repliği (kartta cevap): kahraman geçmişinin başı (`gen.recentOf … 'hero'`) seçimden
- * önce `before`, sonra `after`. Baş değiştiyse ve yeni kimlik bu personanın boss havuzlarındaki bir satırsa metni; yoksa
- * null (satır seçilmedi ya da aynı satır yeniden seçildi: cevap sahada eskisi gibi söylenir). `id` satır kimliği
- * (`gen.lineId`).
- */
-export function pickedLine(
-  pool: Readonly<Record<string, readonly string[]>> | undefined,
-  before: string | undefined,
-  after: string | undefined,
-  id: (t: string) => string,
-): string | null {
-  if (!pool || !after || after === before) return null;
-  for (const [k, L] of Object.entries(pool)) {
-    if (!isBossKind(k)) continue;
-    for (const t of L) if (id(t) === after) return t;
-  }
-  return null;
-}

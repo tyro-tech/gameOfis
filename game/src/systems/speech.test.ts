@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { QUIP } from '../data';
 import { Rng } from './rng';
 import {
-  HERO_CAP,
   INTRO_MAX,
   INTRO_MIN,
   INTRO_TYPE_AT,
@@ -15,7 +14,9 @@ import {
   readTime,
 } from './speech';
 import { LockWatch } from './crash';
-import { lineId, recentOf, type Hist } from './gen';
+import { lineId } from './gen';
+import { POLICY } from './lines/book';
+import { LineMemory, STREAM } from './lines/memory';
 import type { GameScene } from '../scenes/GameScene';
 
 /** Speech'in kullandığı kadar sahne: kişi, rng, gün kuralı, saat, son vuran, boss'lar, can. */
@@ -26,6 +27,7 @@ function scene(
   return {
     persona,
     rng: new Rng(7),
+    lineRng: new Rng(7),
     rt: 0,
     rule: o.rule ?? 'sal',
     t: o.t ?? 250,
@@ -40,8 +42,9 @@ function lines(persona: string, kind: string, extra: string[], o: Parameters<typ
   const out = new Set<string>();
   for (let i = 0; i < n; i++) {
     const s = scene(persona, o);
-    (s as unknown as { rng: Rng }).rng = new Rng(i + 1);
-    const sp = new Speech(s, {});
+    (s as unknown as { rng: Rng; lineRng: Rng }).rng = new Rng(i + 1);
+    (s as unknown as { rng: Rng; lineRng: Rng }).lineRng = new Rng(i + 1);
+    const sp = new Speech(s, new LineMemory());
     sp.quip(kind, 0, 1, extra);
     const pend = (sp as unknown as { pend: { txt: string } | null }).pend;
     if (pend) out.add(pend.txt);
@@ -85,11 +88,13 @@ describe('bağlamlı kahraman replikleri', () => {
 });
 
 describe('kahraman replikleri: günler arası tazelik', () => {
-  /** Bir "mesai": yeni Speech (aynı kalıcı hist), aynı tohum; kind durumunu n kez söylet. */
-  function run(hist: Hist, kind: string, n: number, seed = 3) {
+  /** Bir "mesai": yeni Speech (aynı kalıcı hafıza, yeni mesai), aynı tohum; kind durumunu n kez söylet. */
+  function run(mem: LineMemory, kind: string, n: number, seed = 3) {
     const s = scene('pinar');
-    (s as unknown as { rng: Rng }).rng = new Rng(seed);
-    const sp = new Speech(s, hist),
+    (s as unknown as { rng: Rng; lineRng: Rng }).rng = new Rng(seed);
+    (s as unknown as { rng: Rng; lineRng: Rng }).lineRng = new Rng(seed);
+    mem.beginRun();
+    const sp = new Speech(s, mem),
       out: string[] = [];
     for (let i = 0; i < n; i++) {
       sp.quip(kind, 0, 1);
@@ -102,21 +107,21 @@ describe('kahraman replikleri: günler arası tazelik', () => {
   it('dünkü satır bugün gelmez (havuzda başka aday varken), aynı tohumla bile', () => {
     const pool = QUIP.pinar.hurt;
     expect(pool.length).toBeGreaterThanOrEqual(2);
-    const hist: Hist = {};
-    const a = run(hist, 'hurt', 1),
-      b = run(hist, 'hurt', 1);
+    const mem = new LineMemory();
+    const a = run(mem, 'hurt', 1),
+      b = run(mem, 'hurt', 1);
     expect(b[0]).not.toBe(a[0]);
   });
   it('havuz tükenince susmaz: en eski söylenen geri gelir; hafıza kalıcı ve sınırlı', () => {
-    const hist: Hist = {},
+    const mem = new LineMemory(),
       n = QUIP.pinar.hurt.length;
     const said: string[] = [];
-    for (let d = 0; d < n + 2; d++) said.push(...run(hist, 'hurt', 1, d + 1));
+    for (let d = 0; d < n + 2; d++) said.push(...run(mem, 'hurt', 1, d + 1));
     expect(said).toHaveLength(n + 2);
     expect(new Set(said.slice(0, n)).size).toBe(n); // ilk n mesai: hepsi farklı
-    const H = recentOf(JSON.parse(JSON.stringify(hist)) as Hist, 'hero', 'pinar');
+    const H = mem.recent(STREAM.hero('pinar'));
     expect(H[0]).toBe(lineId(said[said.length - 1]));
-    expect(H.length).toBeLessThanOrEqual(HERO_CAP);
+    expect(H.length).toBeLessThanOrEqual(POLICY.streams.hero.cap!);
   });
 });
 
@@ -182,7 +187,7 @@ describe('okuma normu (D1: karşılıklı konuşmalar okumaya yetsin)', () => {
         pick: (l) => l[0],
       };
       (s as unknown as { rt: number }).rt = 10; // soğuma (cd) geçti
-      const sp = new Speech(s, {});
+      const sp = new Speech(s, new LineMemory());
       sp.heard(e as never);
       sp.reply('zombie');
       const t = (sp as unknown as { pend: { t: number } | null }).pend?.t;

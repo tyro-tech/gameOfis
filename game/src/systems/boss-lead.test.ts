@@ -6,9 +6,7 @@ import {
   leadN,
   leadTune,
   leadTime,
-  linePool,
   paceKey,
-  pickLine,
   retinueMul,
   shotPasses,
   slotLocal,
@@ -155,16 +153,5 @@ describe('BL1 boss lider: saf kurallar', () => {
     t.retry(); // 5. deneme: atla
     expect(t.done).toBe(true);
     expect(t.next(10, false)).toBe(null);
-  });
-  it("satır havuzu: ilk kaçan boss'a özel, sonra genel; boş havuzda null", () => {
-    const L = { 'bossLead.join.gm': ['j'], 'bossLead.flee': ['f'], 'bossLead.flee.gm': ['fg'] };
-    expect(linePool('join', 'gm', false, L)).toEqual(['j']);
-    expect(linePool('flee', 'gm', true, L)).toEqual(['fg']);
-    expect(linePool('flee', 'gm', false, L)).toEqual(['f']);
-    expect(linePool('flee', 'can', true, L)).toEqual(['f']);
-    expect(linePool('join', 'can', false, L)).toEqual([]);
-    expect(pickLine([], [], 0.3, (s) => s)).toBe(null);
-    // tekrar önleme: bir önceki satır başka aday varken gelmez
-    for (let r = 0; r < 1; r += 0.05) expect(pickLine(['a', 'b', 'c'], ['a'], r, (s) => s)).not.toBe('a');
   });
 });
