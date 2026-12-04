@@ -1,4 +1,12 @@
-import { AGENDA, clockStr, T_END, type AgendaItem, type CurseItem, type DayEvent } from '../data';
+import {
+  AGENDA,
+  clockStr,
+  T_END,
+  type AgendaFx,
+  type AgendaItem,
+  type CurseItem,
+  type DayEvent,
+} from '../data';
 import { freshPick, layerRng, recentOf, type Hist } from './gen';
 
 /**
@@ -100,7 +108,12 @@ export function pickCurses(c: AgendaCtx, day: number, runs: number, hist?: Hist,
 /** Lanet bu mesaide açık mı (eğitim / ilk gün yok). */
 export const curseOpen = (runs: number, firstDay = false) => !firstDay && runs >= CURSE_FROM_RUNS;
 
-/** Gündem + lanetin birleşik etkisi (GameScene uygular). Çarpanlar çarpılır, boss kaydı birleşir (lanet son söz). */
+/**
+ * Gündem + lanetin (+ ek kaynakların: çay ocağının çayı ve Murat'ın Torpili, systems/hub.ts) birleşik etkisi
+ * (GameScene uygular). Çarpanlar çarpılır, boss kaydı birleşir (lanet son söz).
+ * `dmg`/`spd`/`taken`/`regen`/`regenFor` yalnız ek kaynaktan gelir (F5, ADR 0019 §5); GameScene bağı Faz 3'te
+ * (o zamana kadar NO_FX değerleri etkisiz).
+ */
 export interface DayFx {
   espd: number;
   ehp: number;
@@ -110,6 +123,15 @@ export interface DayFx {
   area: number;
   xp: number;
   regen0: boolean;
+  /** oyuncunun verdiği hasar çarpanı */
+  dmg: number;
+  /** oyuncu hızı çarpanı */
+  spd: number;
+  /** oyuncunun aldığı hasar çarpanı */
+  taken: number;
+  /** ek can yenileme (/sn; toplanır), mesainin ilk `regenFor` sn'sinde (en uzunu) */
+  regen: number;
+  regenFor: number;
   ew: Record<string, number>;
   boss: Record<string, { at?: number; hp: number }>;
 }
@@ -122,22 +144,43 @@ export const NO_FX: DayFx = Object.freeze({
   area: 1,
   xp: 1,
   regen0: false,
+  dmg: 1,
+  spd: 1,
+  taken: 1,
+  regen: 0,
+  regenFor: 0,
   ew: {},
   boss: {},
 }) as DayFx;
 
+/** Ek etki kaynağı (çay, Torpil; systems/hub.ts `hubFx`): oyuncu eksenlerine de dokunur, `ew`/`boss` yok. */
+export interface FxSource {
+  fx?: AgendaFx;
+}
 /** Gündem yalnız dünya eksenlerine dokunur (veri hatasında oyuncu eksenleri yok sayılır). */
-const WORLD_ONLY = (k: string) => !['hp', 'area', 'xp', 'regen0'].includes(k);
-export function mergeFx(ag?: AgendaItem | null, cu?: CurseItem | null): DayFx {
+const PLAYER_AXES = ['hp', 'area', 'xp', 'regen0', 'dmg', 'spd', 'taken', 'regen', 'regenFor'];
+const WORLD_ONLY = (k: string) => !PLAYER_AXES.includes(k);
+const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export function mergeFx(
+  ag?: AgendaItem | null,
+  cu?: CurseItem | null,
+  ...more: readonly (FxSource | null | undefined)[]
+): DayFx {
   const o: DayFx = { ...NO_FX, ew: {}, boss: {} };
-  const add = (x: AgendaItem | CurseItem | null | undefined, player: boolean) => {
+  const add = (x: FxSource | null | undefined, player: boolean) => {
     if (!x) return;
     const f = x.fx ?? {};
-    for (const k of ['espd', 'ehp', 'spawn', 'heal', 'hp', 'area', 'xp'] as const) {
+    for (const k of ['espd', 'ehp', 'spawn', 'heal', 'hp', 'area', 'xp', 'dmg', 'spd', 'taken'] as const) {
       const v = f[k];
-      if (typeof v === 'number' && Number.isFinite(v) && (player || WORLD_ONLY(k))) o[k] *= v;
+      if (fin(v) && (player || WORLD_ONLY(k))) o[k] *= v;
     }
     if (player && f.regen0) o.regen0 = true;
+    if (player && fin(f.regen) && f.regen > 0) o.regen += f.regen;
+    if (player && fin(f.regenFor) && f.regenFor > 0) o.regenFor = Math.max(o.regenFor, f.regenFor);
+  };
+  /** düşman tipi ağırlığı ve boss kaydı yalnız gündem ve lanetten */
+  const world = (x: AgendaItem | CurseItem | null | undefined) => {
+    if (!x) return;
     for (const [k, v] of Object.entries(x.ew ?? {})) o.ew[k] = (o.ew[k] ?? 1) * v;
     for (const [k, v] of Object.entries(x.boss ?? {})) {
       const b = (o.boss[k] ??= { hp: 1 });
@@ -146,7 +189,10 @@ export function mergeFx(ag?: AgendaItem | null, cu?: CurseItem | null): DayFx {
     }
   };
   add(ag, false);
+  world(ag);
   add(cu, true);
+  world(cu);
+  for (const m of more) add(m, true);
   return o;
 }
 

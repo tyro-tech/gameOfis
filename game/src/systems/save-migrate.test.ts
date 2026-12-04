@@ -34,9 +34,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 2', () => {
+  it('CURRENT = göç sayısı + 1; bugün 3 (F5 çay ocağı)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(2);
+    expect(CURRENT).toBe(3);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -52,10 +52,9 @@ describe('şema ve zincir', () => {
     expect(schemaOf({ schema: 0 })).toBe(1);
     expect(schemaOf({ schema: 2 })).toBe(2);
   });
-  it('göç adımı iki kez koşsa da aynı (idempotent)', () => {
-    const a = runChain(json('v1-first-day.json')),
-      b = MIGRATIONS[0](structuredClone(a));
-    expect(b).toEqual(a);
+  it('her göç adımı iki kez koşsa da aynı (idempotent)', () => {
+    const a = runChain(json('v1-first-day.json'));
+    for (const m of MIGRATIONS) expect(m(structuredClone(a))).toEqual(a);
   });
   it('ayrıştırma: bozuk JSON, dizi, sayı, null → null', () => {
     for (const t of ['{"day": 3, "go', '[]', '42', 'null', '', null]) expect(parse(t)).toBeNull();
@@ -115,12 +114,46 @@ describe('v1 kayıtlar: göçten sonra aynı veriyle açılır', () => {
   });
 });
 
-describe('v2 ve gelecek şema', () => {
-  it('v2 kayıt zincirden geçmez, olduğu gibi açılır', () => {
+describe('v2, v3 ve gelecek şema', () => {
+  it('v2 kayıt yalnız 2 → 3 adımından geçer: eski alanlar aynen, çay ocağı alanları boş', () => {
     const raw = json('v2-basic.json'),
       r = loadSave(text('v2-basic.json'), null);
     expect(r.from).toBe(2);
+    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
+    expect([r.data.tea, r.data.clues, r.data.cluesNew, r.data.tries, r.data.visitDay]).toEqual([
+      null,
+      [],
+      [],
+      0,
+      -1,
+    ]);
+    expect(r.data.prefs.torpil).toBeUndefined(); // yoksa açık (systems/hub.ts torpilOn)
+  });
+  it('v3 kayıt zincirden geçmez, olduğu gibi açılır (çay, ipucu, Torpil ayarı, görülenler)', () => {
+    const raw = json('v3-hub-tea.json'),
+      r = loadSave(text('v3-hub-tea.json'), null);
+    expect(r.from).toBe(3);
     expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data.prefs.torpil).toBe(false);
+    expect(r.data.seen.enemy).toEqual(['zombie', 'yalaka']);
+    expect(r.data.rel).toEqual({ murat: 3, mudur: 0, bedo: -1, mahmut: 2 });
+    expect(loadSave(JSON.stringify(r.data), null).data).toEqual(r.data);
+  });
+  it('v3 bozuk çay ocağı alanları onarılır', () => {
+    const d = normalize(
+      runChain({
+        schema: 3,
+        tea: 7,
+        clues: ['h1-pzt', 3, 'h1-pzt'],
+        cluesNew: 'x',
+        tries: 'NaN',
+        visitDay: null,
+        prefs: { torpil: 'off' },
+      }),
+    );
+    expect([d.tea, d.clues, d.cluesNew, d.tries, d.visitDay]).toEqual([null, ['h1-pzt'], [], 0, -1]);
+    expect(d.prefs.torpil).toBeUndefined();
+    expect(normalize({ schema: 3, tries: -4 }).tries).toBe(0);
   });
   it('şema > CURRENT: okunur, kilitli, alanlar korunur', () => {
     const r = loadSave(text('v99-future.json'), null);
