@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Denge şartnamesi
@@ -510,3 +510,53 @@ Metin (departman adları, nadirlik adları, ikili kartlar) Narrative'in; ekran U
 8. **Maaş:** bar zamanla da dolar (terfi temposunun ~yarısı). Oyuncuya görünür mü (ör. barın ince ikinci rengi), yoksa
    sessiz mi? UX (Erhan) + Narrative ("maaş" metaforu).
 6. Telefonda his kontrolü: Cenk kısa ve tam mesaiyi prototip dalında oynar (`design/difficulty`).
+
+## 10. Boss lider (BL2, 2026-12-04, Bedo)
+
+**Soru:** BL1 boss lider (`data/boss-lead.json`; saat durur, en yakın n düşman maiyet olur, kalanlar kaçar, süre dolunca
+"Toplantı uzadı") varsayılan açılabilir mi? CEO şartı: bayrak açıkken her satır kapalı değerin N=16 gürültüsü içinde
+(+25 puana kadar kolay, en çok −15 puan zor), kapı bantları kırmızı değil, medyan süre kısa ≤ 480 sn, tam ≤ 800 sn.
+
+**Ölçüm:** `P=<p> N=16 K=<k> FIGHT=1 VAC=3 DMGX=2 DAY=4 QUICK=0|1 BL=0|1 LIMIT=1500 npm run game:balance` (S0=1,
+tohumlar eşli; kendi dev sunucusu). Kazanma /16; parantezde kapalıya göre puan farkı.
+
+| Profil | Tempo | Kapalı | BL1 ayarı | BL2 son | Süre med kapalı → BL2 |
+|---|---|---|---|---|---|
+| Pınar K=1 | kısa | 9 | 11 | 14 (+31) | 354 → 471 |
+| Pınar K=1 | tam | 11 | 14 | 16 (+31) | 675 → 811 |
+| Pınar K=2,5 | kısa | 0 | 0 | 1 (+6) | 243 → 267 |
+| Pınar K=2,5 | tam | 0 | 0 | 1 (+6) | 462 → 503 |
+| Mahmut K=1 | kısa | 12 | 6 | 9 (−19) | 407 → 494 |
+| Mahmut K=1 | tam | 10 | 14 | 15 (+31) | 649 → 824 |
+| Mahmut K=2,5 | kısa | 4 | 0 | 0 (−25) | 265 → 292 |
+| Mahmut K=2,5 | tam | 2 | 2 | 6 (+25) | 491 → 763 |
+
+Ek tohum (S0=17, N=16; havuz N=32): Mahmut K=1 kısa 21 → 15 /32 (−19), Mahmut K=2,5 kısa 5 → 0 /32 (−16). İki
+kısa Mahmut satırı gürültü değil. BL2 son: lider/run 2,1–5,0 · öfke/run 0–0,6 · kaçan/run 245–754 (Pınar K=1 run başı
+~75 maiyet).
+
+**Kök neden (TRACE, Mahmut K=1 kısa):** maiyet boss'u mermiden kalkanlıyor; boss ölüm süresi uzuyor (Kısa Toplantı
+34,5 → 48,5 sn, Performans Müdürü 31 → 43, GM 29 → 51), 15:00 saatinde alınan hasar maxHp'nin %49'u → %116'sı.
+Kaçanlar ödülsüz gitse de sv düşmüyor (17,9 → 19,5): sorun puan değil, boss teması süresi.
+
+**Ayar turları (TUNE, kayıtsız):** A maiyet can ×0,75 hasar ×0,6, timer 60, release 20 · B A'nın sertçesi + n 15 +
+`spawnMul` 0,4 (dalga sürerken: tüm satırlar daha kötü) · C can ×0,4 hasar ×0,5, release 10, n 15 · D C + lider boss
+hasarı ×0,75 (son) · E can ×0,5, boss ×0,6, öfke 1,15/1,1, n 18. Hiçbiri sekiz satırı birlikte tutmadı: lider boss'u
+yumuşatan her kol tam mesai ve Pınar'ı +31…+50 kolaylaştırıyor, kısa Mahmut satırları ise hiçbir varyantta kapalı
+değere dönmüyor (K=2,5 kısa tüm varyantlarda 0/16). Persona ve tempo asimetrisi: global kol yetmiyor.
+
+**Son ayar (veride, bayrak kapalı):** `n` 18 → 15, `timer` 75 → 60, `release` 45 → 10, yeni `retinue` { hp 0,4,
+dmg 0,5, boss 0,75 } (maiyet canı/temas hasarı; lider boss'un saldırı hasarı saat dururken, serbest kalınca geri alınır).
+`spawnMul` 0, öfke 1,25/1,2 aynı. Kod: `retinueMul` (`systems/boss-lead.ts`), `?bosslead=0` kapatma kancası.
+
+**Karar: `enabled: false` kalır.** Hedef tutmadı: kısa Mahmut −19/−16 (sınır −15), dört satır +31 (sınır +25), süre
+kısa 471–494 (Mahmut > 480), tam 811–824 (> 800).
+Kapı (`balance-gate.mjs` hızlı kip, 144 koşu, BL=0 / BL=1): main bugün de kırmızı (7 satır, 10 ölçü: bossNoonMed,
+floorPm, bossPmMed); BL2 açıkken 6 satır, 6 ölçü (hepsi bossNoonMed; yeni kırmızı: kısa Cum h3 orta 36,5, hedef
+12–30). Açıkken kazanma bandı yukarı kayıyor (tam Cum h1 orta %100, hedef %45–70; tam Cum h3 orta %38 → %88) ve
+enemyPm 150 altına iniyor (dalga duruyor): kapı da "daha kolay ve daha uzun" diyor.
+
+**Açılış için sıradaki kollar (Engineer + Game Designer):** (1) maiyet mermiyi boss'tan önce yememeli (hedefleme boss
+öncelikli ya da maiyete delip geçme): kök neden bu; (2) tempo başına ayar (`retinue` / `timer` kısa ve tam ayrı) ve
+kısa mesaide süre bütçesi; (3) persona eşli ölçüm (Faks Makinesi maiyete en çok takılan silah mı). Cenk telefonda
+`?bosslead=1` ile his kontrolü yapabilir (kısa mesai, Pınar).

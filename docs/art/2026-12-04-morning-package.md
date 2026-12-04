@@ -54,15 +54,17 @@ Ana persona Pınar (Cenk). Saha sprite 40×34 (×6: idle, walk, attack) + büst 
 
 | Kare | Ne | Neden |
 |---|---|---|
-| `persona-live.png` | **Canlı:** sahada pembe telefon kulakta, latte, çanta; büstte kulaklık | Kanonla birebir |
-| `persona-alt-a.png`, `persona-alt-a-closeup.png` (×10 önce/sonra) | **A (upgrade önerisi): saha gömleği çizgili.** Gömleğin açık mavi piksellerinde her 2. sütun bir ton koyu | Kanon "çizgili gömlek" diyor, sahada çizgi görünmüyordu; ikon ve kapakla bağ güçlenir, siluet değişmez |
+| `persona-alt-a.png`, `persona-alt-a-closeup.png` (×10 önce/sonra) | **Canlı: A, saha gömleği çizgili** (A2, 2026-12-04, CEO kararı). Gömleğin açık mavi piksellerinde her 2. sütun bir ton koyu | Kanon "çizgili gömlek" diyor, sahada çizgi görünmüyordu; ikon ve kapakla bağ güçlenir, siluet değişmez |
+| `persona-live.png` | Alternatif (eski canlı): sahada düz gömlek (pembe telefon kulakta, latte, çanta); büstte kulaklık | Çizgisiz, sade; 40 px'te gömlek tek ton okunur |
 | `persona-alt-b.png` | B: büstün varsayılan anı yudum (latte ağızda) | Seçim ekranında daha canlı; ama yüz yarı kapanır, ilk izlenimde göz teması kaybolur |
 
-Büstün `phone` / `screen` görünümleri pakete alınmadı: kanon büstte kulaklık der.
-**Öneri:** A'yı canlıya al (kanona yaklaştırır, risksiz); B kalsın alternatif.
-**Geçiş:** A: `game/tools/persona-looks.mjs` `DEF.pinar.draw` gömlek boyamasında her 2. sütun koyu ton (betikteki `striped()`
-ile aynı kural) → `npm run game:export` (Artist). B: `game/src/ui/heroArt.ts` Pınar büst çağrısında varsayılan
-`sip: true` (Artist; seçim ekranı ve HUD çağrıları Engineer'la kontrol).
+Büstün `phone` / `screen` görünümleri pakete alınmadı: kanon büstte kulaklık der. `persona-live.png` adı paketin
+ilk hâlinden kalır; artık canlı olan A'dır. Oyunda önce/sonra: `reviews/2026-12-04-pinar-a-live/`.
+**Canlıda:** A. `game/tools/persona-looks.mjs` `DEF.pinar.draw` sonunda gömlek pikselleri (betikteki `striped()` ile
+aynı kural) → `npm run game:export`. Atlas farkı yalnız `pinar_*` (26 kare; `pinar_hit_0` beyaz flaş, değişmez).
+**Geçiş (eski hâle dönmek):** `DEF.pinar.draw` sonundaki "çizgili gömlek" döngüsünü sil → `npm run game:export`
+(Artist). B: `game/src/ui/heroArt.ts` Pınar büst çağrısında varsayılan `sip: true` (Artist; seçim ekranı ve HUD
+çağrıları Engineer'la kontrol).
 
 ## 4. Normal son
 

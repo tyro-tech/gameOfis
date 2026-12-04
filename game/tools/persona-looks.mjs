@@ -349,6 +349,18 @@ export function patchLooks() {
     b.s(hx + 8, hy + 8, C.lip);
     b.s(hx + 10, hy + 6, C.skinS);
     if (p.mouthO) b.r(hx + 8, hy + 8, 2, 2, C.mouth);
+    // kanon "çizgili gömlek" (2026-12-04, sabah paketi A): gömleğin açık mavi piksellerinde (orta ton + gölge +
+    // çizgi; ışık ve tişört hariç) her 2. sütun bir ton koyu. Siluet değişmez; kare sütunu = atlas sütunu.
+    for (let i = 0; i < b.p.length; i++) {
+      const col = b.p[i];
+      if (!col || col.length !== 7 || (i % b.w) % 2 !== 0) continue;
+      const r = parseInt(col.slice(1, 3), 16),
+        g = parseInt(col.slice(3, 5), 16),
+        bl = parseInt(col.slice(5, 7), 16);
+      if (!(bl > 200 && bl - r > 28 && r > 140)) continue;
+      const hx2 = (v) => Math.round(v).toString(16).padStart(2, '0');
+      b.p[i] = '#' + hx2(r * 0.8) + hx2(g * 0.86) + hx2(bl * 0.94);
+    }
   };
 
   // --- EYT Mahmut: uzun kollu kum rengi gömlek (ceket/yelek yok), kilolu + göbek, kirli sakal (bıyık yok),
