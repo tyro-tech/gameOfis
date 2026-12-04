@@ -19,6 +19,7 @@ import {
   LeadTalk,
   clockTag,
   leadOn,
+  retinueMul,
   leadTune,
   linePool,
   pickLine,
@@ -92,9 +93,14 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
   boss.led = true;
   const tu = leadTune(boss.type, !!g.ot, d); // boss'a özel ayar veriden (boss-lead.json `boss`)
   const { join, flee } = splitRetinue(boss, g.en.filter(eligible), tu.n);
+  const rm = retinueMul(d); // BL2: maiyet canı/hasarı, lider boss hasarı
+  boss.dmgMul = (boss.dmgMul ?? 1) * rm.boss;
   join.forEach((e, i) => {
     e.lead = 'f';
     e.slot = i;
+    e.hp *= rm.hp;
+    e.maxhp *= rm.hp;
+    e.dmgMul = (e.dmgMul ?? 1) * rm.dmg;
   });
   for (const e of flee) {
     e.lead = 'x';
@@ -120,7 +126,12 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
 
 /** Lider biter: maiyet sıradan düşmana döner (kaçanlar kaçmaya devam eder). */
 function finish(L: BossLead) {
-  for (const e of L.run?.joined ?? []) if (!e.dead) e.lead = e.slot = undefined;
+  const rm = retinueMul(L.d);
+  for (const e of L.run?.joined ?? [])
+    if (!e.dead) {
+      e.lead = e.slot = undefined;
+      if (rm.dmg > 0) e.dmgMul = (e.dmgMul ?? 1) / rm.dmg; // hasar çarpanı geri (can kaldığı gibi)
+    }
   L.run = null;
 }
 
@@ -191,6 +202,7 @@ export function leadStep(g: GameScene, dt: number) {
   if (ev === 'rage') enrage(g, L, R.boss);
   if (ev === 'free') {
     L.n.free++;
+    R.boss.dmgMul = (R.boss.dmgMul ?? 1) / retinueMul(L.d).boss; // saat akınca lider indirimi biter
     finish(L);
     return;
   }

@@ -6,19 +6,34 @@
  * sahneden kaçar (ödülsüz gider). Süre dolunca "Toplantı uzadı" öfkesi; öfkeden `release` sn sonra saat yine akar
  * (sonsuz kilit yok). Boss devrilince (ya da çekilince) saat kaldığı yerden akar.
  *
- * Bayrak: `enabled: false` (varsayılan) iken sahne `lead` nesnesi kurmaz, hiçbir kanca çalışmaz, RNG çağrılmaz.
- * Yerel deneme: `?bosslead=1`.
+ * Bayrak: `enabled: false` (varsayılan; BL2 ölçümü bantları tutturamadı, balance-spec §10) iken sahne `lead` nesnesi
+ * kurmaz, hiçbir kanca çalışmaz, RNG çağrılmaz. Yerel açma `?bosslead=1`, kapatma `?bosslead=0` (veri açıkken de).
  */
 import { BOSS_LEAD, type BossLeadData } from '../data';
 import { freshPick } from './gen';
 
 export const LEAD_HOOK = (search: string) => /[?&]bosslead=1(?![\w])/.test(search);
-/** Özellik açık mı: veri bayrağı ya da yerel kanca. */
+/** Yerel kapatma kancası: `?bosslead=0` (varsayılan açıkken eski davranış). */
+export const LEAD_OFF = (search: string) => /[?&]bosslead=0(?![\w])/.test(search);
+/** Özellik açık mı: `?bosslead=0` kapatır; yoksa veri bayrağı ya da `?bosslead=1`. */
 export const leadOn = (search = '', d: Pick<BossLeadData, 'enabled'> = BOSS_LEAD) =>
-  d.enabled === true || LEAD_HOOK(search);
+  !LEAD_OFF(search) && (d.enabled === true || LEAD_HOOK(search));
 
 const fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/**
+ * Maiyet çarpanı (BL2): katılan düşmanın canı × hp, temas hasarı × dmg; lider boss'un hasarı × boss (saat dururken;
+ * serbest kalınca geri alınır). Bozuk/eksik veride 1.
+ */
+export const retinueMul = (d: Pick<BossLeadData, 'retinue'> = BOSS_LEAD) => {
+  const r = d.retinue;
+  return {
+    hp: fin(r?.hp) && r.hp > 0 ? r.hp : 1,
+    dmg: fin(r?.dmg) && r.dmg >= 0 ? r.dmg : 1,
+    boss: fin(r?.boss) && r.boss > 0 ? r.boss : 1,
+  };
+};
 
 /** Maiyet boyu: `n`, [nMin, nMax] aralığına kırpılır (bozuk veride nMin). */
 export const leadN = (d: Pick<BossLeadData, 'n' | 'nMin' | 'nMax'> = BOSS_LEAD) =>
