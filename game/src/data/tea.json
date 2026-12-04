@@ -1,0 +1,8 @@
+{
+  "approved": false,
+  "items": [
+    { "id": "demli", "label": "hub.tea.demli", "fx": { "dmg": 1.05 } },
+    { "id": "acik", "label": "hub.tea.acik", "fx": { "spd": 1.05 } },
+    { "id": "tavsan", "label": "hub.tea.tavsan", "fx": { "regen": 0.3, "regenFor": 180 } }
+  ]
+}
