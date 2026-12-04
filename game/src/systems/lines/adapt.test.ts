@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BOSS_LEAD, BOSSQ, DIALOG, ED, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } from '../../data';
 import MUH from '../../data/muhabbet.json';
 import DOSSIER from '../../data/dossier.json';
-import { adaptLines } from './adapt';
+import { LEGACY, adaptLines } from './adapt';
 import { indexLines } from './pick';
 import { CHANNELS } from './types';
 import { validateLines } from './validate';
@@ -111,5 +111,54 @@ describe('doğrulayıcı yakalar', () => {
       'once ve cd',
     ])
       expect(p).toContain(m);
+  });
+});
+
+describe('yeni biçim paket (data/lines/*.json, D2)', () => {
+  const pack = (approved: boolean) => ({
+    approved,
+    lines: [
+      {
+        id: 'bossq.x.again.1',
+        group: 'bossq.x.again',
+        ch: 'bossIntro',
+        who: 'boss:x',
+        on: 'intro',
+        text: 'TEST-A',
+        when: { tags: ['!ilk'], lastDeath: ['x'] },
+        pri: 3,
+        then: ['quip.pinar.boss.t.1'],
+      },
+      {
+        id: 'quip.pinar.boss.t.1',
+        group: 'quip.pinar.boss.t',
+        ch: 'bark',
+        who: 'pinar',
+        on: 'boss',
+        text: 'TEST-B',
+        when: { tries: { min: 2 } },
+        pri: 1,
+      },
+    ],
+  });
+  const of = (approved: boolean) =>
+    adaptLines({ ...LEGACY, packs: { 'lines/test.json': pack(approved) as never } }, false);
+  it('kapı: onaysız paket oyuna çıkmaz, grupları kapı listesinde', () => {
+    const { lines: L, gates } = of(false);
+    expect(L.some((l) => l.text.startsWith('TEST-'))).toBe(false);
+    expect(gates.find((g) => g.src === 'lines/test.json')?.groups).toEqual([
+      'bossq.x.again',
+      'quip.pinar.boss.t',
+    ]);
+  });
+  it('onaylı: satır olduğu gibi; then aynı paketteki satıra; bark bağlamlı satır yumuşak tercih alır', () => {
+    const L = of(true).lines,
+      a = L.find((l) => l.text === 'TEST-A')!,
+      b = L.find((l) => l.text === 'TEST-B')!;
+    expect(a).toMatchObject({ ch: 'bossIntro', pri: 3, when: { tags: ['!ilk'], lastDeath: ['x'] } });
+    expect(a.soft).toBeUndefined(); // bossIntro: katı bant
+    expect(a.then).toEqual([b.id]);
+    expect(b.soft).toBe(0.75);
+    expect(validateLines([a, b], new Set(['x']))).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { BOSS_LEAD, BOSSQ, DIALOG, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } from '../../data';
 import MUH from '../../data/muhabbet.json';
 import POLICY from '../../data/lines/policy.json';
+import COND_PACK from '../../data/lines/conditional.json';
 import { assignIds, type RawLine } from './ids';
 import type { Channel, Cond, GateInfo, Line } from './types';
 
@@ -48,7 +49,15 @@ export interface LegacySrc {
   bossLead: Dict<unknown>;
   persona: Dict<{ q?: string }>;
   mid: Dict<readonly Panel[]>;
+  /** yeni biçim satır paketleri (data/lines/*.json; `Line` şeması, `then` id ile) */
+  packs: Dict<LinePack>;
 }
+/** Yeni biçim paket (ADR 0017 adım 6): satırlar şemada, onay bayrağı dosyada. */
+export interface LinePack {
+  approved: boolean;
+  lines: readonly PackLine[];
+}
+export type PackLine = Omit<Line, 'then'> & { then?: readonly string[] };
 export const LEGACY: LegacySrc = {
   quip: QUIP as unknown as Dict<Dict<unknown>>,
   reply: REPLY as unknown as Dict<Dict<unknown>>,
@@ -60,6 +69,7 @@ export const LEGACY: LegacySrc = {
   bossLead: BOSS_LEAD.lines,
   persona: PERSONA,
   mid: MID as unknown as Dict<readonly Panel[]>,
+  packs: { 'lines/conditional.json': COND_PACK as unknown as LinePack },
 };
 
 const isStr = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
@@ -252,6 +262,27 @@ export function adaptRaw(src: LegacySrc = LEGACY, all = false): Out {
         else for (const t of strs(v)) add(o, `mid.${key}`, 'cut', who, key, t, { when: { ...when } });
       }
   }
+
+  // yeni biçim paketler: satır olduğu gibi; bağlamlı (pri > 0) satır kanalın yumuşak tercihini alır (policy.json soft)
+  const SOFT = POLICY.soft as Dict<number>;
+  for (const [file, P] of Object.entries(src.packs))
+    gate(file, P.approved === true, () => {
+      const by = new Map<string, RawLine>();
+      for (const L of P.lines ?? []) {
+        if (!isStr(L.text)) continue;
+        const { id, then: _t, ...rest } = L,
+          soft =
+            rest.pri && rest.soft === undefined && SOFT[rest.ch] !== undefined ? { soft: SOFT[rest.ch] } : {},
+          r: RawLine = { ...rest, ...soft };
+        o.raw.push(r);
+        by.set(id, r);
+      }
+      for (const L of P.lines ?? []) {
+        const r = by.get(L.id),
+          T = (L.then ?? []).map((t) => by.get(t)).filter((x): x is RawLine => !!x);
+        if (r && T.length) r.then = T;
+      }
+    });
   return o;
 }
 

@@ -57,11 +57,11 @@ describe('boss giriş repliği (bossQuote → satır motoru, D2)', () => {
   it('ilk karşılaşma tanışma cümlesi, Cuma GM Cuma sözü, satırı yoksa yedek', () => {
     Save.data.lines = emptyLineSave();
     Save.data.day = 1;
-    expect(text(bossQuote('bedo', 'X', 'pinar', { first: true }))).toBe(BOSSQ.bedo.first);
-    expect(bossQuote('bedo', 'X', 'pinar')).toContain(BOSSQ.bedo.tip);
+    expect(text(bossQuote('bedo', 'X', 'pinar', { first: true }).text)).toBe(BOSSQ.bedo.first);
+    expect(bossQuote('bedo', 'X', 'pinar').text).toContain(BOSSQ.bedo.tip);
     Save.data.day = 4; // Cuma
-    expect(text(bossQuote('gm', 'X', 'pinar'))).toBe(BOSSQ.gm.fri);
-    expect(bossQuote('yok', 'YEDEK', 'pinar')).toBe('YEDEK');
+    expect(text(bossQuote('gm', 'X', 'pinar').text)).toBe(BOSSQ.gm.fri);
+    expect(bossQuote('yok', 'YEDEK', 'pinar').text).toBe('YEDEK');
     Save.data.day = 0;
   });
   it('günler arası taze: aynı boss art arda günlerde aynı repliği söylemez, havuz dolaşılır', () => {
@@ -70,7 +70,7 @@ describe('boss giriş repliği (bossQuote → satır motoru, D2)', () => {
     for (let d = 0; d < 20; d++) {
       Save.data.day = d * 5 + 1; // hep Salı: Cuma sözü karışmasın
       Save.data.runs = d;
-      said.push(text(bossQuote('can', 'X', 'ibo')));
+      said.push(text(bossQuote('can', 'X', 'ibo').text));
     }
     for (let i = 1; i < said.length; i++) expect(said[i]).not.toBe(said[i - 1]);
     expect(new Set(said).size).toBeGreaterThanOrEqual(Math.min(8, BOSSQ.can.lines.length));

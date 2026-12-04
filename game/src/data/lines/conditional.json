@@ -1,0 +1,5 @@
+{
+  "_": "Koşullu satır paketleri (ADR 0017 Line şeması; adım 6 biçimi). Satırlar onaylı paketten olduğu gibi girer (docs/production/approvals/; metin Narrative, onay CEO). approved:false iken oyuna çıkmaz (kapı). id = group + '.' + sıra (npm run game:lines-ids). Koşul sözlüğü: systems/lines/types.ts Cond; then: aynı paketteki cevap satırının id'si.",
+  "approved": false,
+  "lines": []
+}

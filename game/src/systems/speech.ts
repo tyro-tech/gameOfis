@@ -5,7 +5,17 @@ import { ctxTags } from './speech-ctx';
 import { replyChance } from './dossier';
 import { Save } from './save';
 import { patternGate } from './social';
-import { ALL_LINES, LINES, answerOf, canSay, line, lineById, say as sayLine, streamOpt } from './lines/book';
+import {
+  ALL_LINES,
+  LINES,
+  answerOf,
+  canSay,
+  line,
+  lineById,
+  runCtx,
+  say as sayLine,
+  streamOpt,
+} from './lines/book';
 import { STREAM, type LineMemory } from './lines/memory';
 import type { LineMem, PickCtx } from './lines/types';
 
@@ -149,7 +159,7 @@ export class Speech {
 
   /** Kahraman satırı seç (motor, kanal bark) ve hafızaya yaz. Taze satır yoksa null. */
   private hero(on: string, tags?: ReadonlySet<string>): string | null {
-    const x: PickCtx = { ch: 'bark', who: this.s.persona, on, tags },
+    const x: PickCtx = { ch: 'bark', who: this.s.persona, on, tags, now: this.s.rt, ...runCtx(tags) },
       gate = patternOf(this.mem.mem(this.key, HERO).block ?? []);
     return sayLine(x, this.key, HERO, this.s.lineRng.next(), gate, this.mem)?.text ?? null;
   }

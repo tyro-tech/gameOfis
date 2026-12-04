@@ -16,8 +16,38 @@ export interface LineSave {
   hist: Record<string, string[]>;
   /** görülmüş satır id'leri (`once`, `seen`/`notSeen` koşulları) ve sahne işaretleri (`mid:<sahne>`) */
   seen: string[];
+  /** Fesih geçmişi (koşul sözlüğü: `tries`, `deathStreak`, `lastDeath`); gün kuralı mesai sonunda `noteShift` yazar */
+  fesih?: FesihLog;
+}
+export interface FesihLog {
+  /** son mesainin Fesih nedeni (düşman/boss tipi); son mesai kazanıldıysa null */
+  last: string | null;
+  /** aynı nedenle ardışık Fesih (kazanınca 0) */
+  streak: number;
+  /** bugünkü ardışık Fesih (kazanınca, yani gün ilerleyince 0) */
+  today: number;
 }
 export const emptyLineSave = (): LineSave => ({ hist: {}, seen: [] });
+
+const nat = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+/** Fesih geçmişi (eski/bozuk kayıtta sıfır; NaN korumalı). */
+export function fesihOf(L: Partial<LineSave> | null | undefined): FesihLog {
+  const f = L?.fesih;
+  return {
+    last: typeof f?.last === 'string' && f.last ? f.last : null,
+    streak: nat(f?.streak),
+    today: nat(f?.today),
+  };
+}
+/** Mesai sonucu (gün kuralı; `run-result.ts`): kazanınca seri ve gün sayacı sıfır, Fesih'te neden ve seri. */
+export function noteShift(L: LineSave, win: boolean, killer?: string | null) {
+  const f = fesihOf(L);
+  if (win) L.fesih = { last: null, streak: 0, today: 0 };
+  else {
+    const k = killer || 'zombie';
+    L.fesih = { last: k, streak: f.last === k ? f.streak + 1 : 1, today: f.today + 1 };
+  }
+}
 
 export interface StreamOpt {
   /** tutulan son satır; yoksa havuz - 1 (en az 1, en çok HIST_CAP) */

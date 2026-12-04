@@ -9,21 +9,29 @@ import { indexLines, pickLine } from './pick';
 /** kaynak dosyası → adaptör girdisindeki alanı */
 const FIELD: Record<string, keyof LegacySrc> = { 'muhabbet.json': 'muhabbet', 'overtime.json': 'overtime' };
 const withApproved = (file: string, approved: boolean): LegacySrc => {
+  if (file in LEGACY.packs)
+    return { ...LEGACY, packs: { ...LEGACY.packs, [file]: { ...LEGACY.packs[file], approved } } };
   const f = FIELD[file];
   return { ...LEGACY, [f]: { ...(LEGACY[f] as object), approved } };
 };
+/** kapının adı: eski kaynakta alan, yeni biçim pakette dosya (`lines/…json`) */
+const gateKey = (src: string) => FIELD[src] ?? src;
 const { gates } = adaptLines(LEGACY, true);
 
 describe('onay kapısı (tek test, her kaynak)', () => {
   it('satır okuyan ve approved alanı olan her kaynak kapı olarak kayıtlı', () => {
-    const withFlag = Object.entries(LEGACY)
-      .filter(([, v]) => v && typeof v === 'object' && 'approved' in v)
-      .map(([k]) => k);
-    expect(gates.map((g) => FIELD[g.src]).sort()).toEqual(withFlag.sort());
+    const withFlag = [
+      ...Object.entries(LEGACY)
+        .filter(([, v]) => v && typeof v === 'object' && 'approved' in v)
+        .map(([k]) => k),
+      ...Object.keys(LEGACY.packs),
+    ];
+    expect(gates.map((g) => gateKey(g.src)).sort()).toEqual(withFlag.sort());
   });
 
   it.each(gates.map((g) => g.src))('%s: kapalıyken yalnız susar, açıkken satır var', (file) => {
     const groups = new Set(gates.find((g) => g.src === file)!.groups);
+    if (file in LEGACY.packs && !LEGACY.packs[file].lines.length) return; // boş paket: kapı kayıtlı, satır yok
     expect(groups.size).toBeGreaterThan(0);
     const on = adaptLines(withApproved(file, true)).lines.filter((l) => groups.has(l.group)),
       off = adaptLines(withApproved(file, false)).lines,

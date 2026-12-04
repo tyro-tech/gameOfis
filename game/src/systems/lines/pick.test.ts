@@ -192,3 +192,16 @@ describe('pickLine: yumuşak bant ve hafıza yasakları (D2)', () => {
     expect(eligible(ix, x).map((l) => l.id)).toEqual(['m', 's']);
   });
 });
+
+describe('koşul sözlüğü (D2): deneme, Fesih serisi', () => {
+  it('tries / deathStreak aralıkları; bağlamda yoksa koşullu satır çıkmaz', () => {
+    const c = { tries: { min: 2 }, deathStreak: { min: 2 } },
+      X = { ch: 'bark', who: 'pinar', on: 'boss' } as const;
+    expect(condOk(c, { ...X, tries: 2, deathStreak: 2 })).toBe(true);
+    expect(condOk(c, { ...X, tries: 1, deathStreak: 2 })).toBe(false);
+    expect(condOk(c, { ...X, tries: 3, deathStreak: 1 })).toBe(false);
+    expect(condOk(c, { ...X })).toBe(false);
+    expect(condOk({ lastDeath: ['can'] }, { ...X, lastDeath: 'can' })).toBe(true);
+    expect(condOk({ lastDeath: ['can'] }, { ...X, lastDeath: 'gm' })).toBe(false);
+  });
+});

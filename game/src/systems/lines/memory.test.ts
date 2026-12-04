@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LineMemory, STREAM, emptyLineSave, poolCap } from './memory';
+import { LineMemory, STREAM, emptyLineSave, fesihOf, noteShift, poolCap } from './memory';
 
 describe('tek satır hafızası (D2)', () => {
   it('kalıcı akış kayda yazar, en yeni başta, tekrar yazılmaz, cap', () => {
@@ -47,5 +47,20 @@ describe('tek satır hafızası (D2)', () => {
     expect([poolCap(1), poolCap(2), poolCap(5), poolCap(40)]).toEqual([1, 1, 4, 6]);
     expect(STREAM.hero('pinar')).toBe('bark:pinar');
     expect(STREAM.lead('gm', 'flee')).toBe('bossLead:gm:flee');
+  });
+  it('Fesih geçmişi: bugünkü deneme, aynı nedenle seri, kazanınca sıfır; bozuk kayıt sıfır', () => {
+    const sv = emptyLineSave();
+    expect(fesihOf(sv)).toEqual({ last: null, streak: 0, today: 0 });
+    noteShift(sv, false, 'can');
+    noteShift(sv, false, 'can');
+    expect(sv.fesih).toEqual({ last: 'can', streak: 2, today: 2 });
+    noteShift(sv, false, 'gm');
+    expect(sv.fesih).toEqual({ last: 'gm', streak: 1, today: 3 });
+    noteShift(sv, false, '');
+    expect(sv.fesih?.last).toBe('zombie');
+    noteShift(sv, true);
+    expect(sv.fesih).toEqual({ last: null, streak: 0, today: 0 });
+    const bad = { hist: {}, seen: [], fesih: { last: 3, streak: NaN, today: -2 } } as unknown as typeof sv;
+    expect(fesihOf(bad)).toEqual({ last: null, streak: 0, today: 0 });
   });
 });

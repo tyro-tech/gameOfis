@@ -1,7 +1,7 @@
 import POLICY_ from '../../data/lines/policy.json';
 import { Save } from '../save';
 import { adaptLines } from './adapt';
-import { LineMemory, type StreamOpt } from './memory';
+import { LineMemory, fesihOf, type StreamOpt } from './memory';
 import { eligible, indexLines, pickLine } from './pick';
 import type { Line, LineMem, PickCtx } from './types';
 
@@ -27,6 +27,21 @@ export const answerOf = (l: Line | null | undefined) => lineById(l?.then?.[0]);
 
 /** Tek hafıza: kayıttaki `lines` (Vaka'da tutulan kayıt dahil; `Save.release` aynı nesneyi yeniler). */
 export const LINES = new LineMemory(() => Save.lines);
+
+/**
+ * Koşul sözlüğünün oyuncu durumu (ADR 0017 §2; D2): bugünün kaçıncı denemesi, son Fesih nedeni, aynı nedenle seri,
+ * hafta. tags: tetiğin bağlamı; seri yalnız neden bu bağlamdaysa (ör. boss girişinde o boss) sayılır.
+ */
+export function runCtx(tags?: ReadonlySet<string>): Partial<PickCtx> {
+  const f = fesihOf(Save.lines);
+  return {
+    week: Save.weekNo(),
+    tries: f.today + 1,
+    fesihToday: f.today,
+    ...(f.last ? { lastDeath: f.last } : {}),
+    deathStreak: f.last && tags?.has(f.last) ? f.streak : 0,
+  };
+}
 
 /** Akış politikası (`policy.json streams`; yoksa varsayılan). */
 export const streamOpt = (name: string, extra: StreamOpt = {}): StreamOpt => ({

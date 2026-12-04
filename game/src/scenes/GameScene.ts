@@ -1633,12 +1633,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             seen = (sv.seenBoss ??= []),
             first = !seen.includes(ev.type!);
           if (first && !this.manual) seen.push(ev.type!);
+          const q = bossQuote(ev.type!, ev.quote ?? '', this.persona, { first });
           spawnBoss(
             this,
             ev.type!,
             ev.time ?? '',
-            bossQuote(ev.type!, ev.quote ?? '', this.persona, { first }),
+            q.text,
             true, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
+            q.reply,
           );
         }
         break;
@@ -3534,6 +3536,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         gmLeft: this.gmLeft,
         bonus: this.bonusPay,
         persona: this.persona,
+        killer: this.killer,
         secs: this.rt,
         bosses: this.bossLog,
         perks: { ...this.perks },

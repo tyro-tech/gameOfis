@@ -35,6 +35,13 @@ export interface Cond {
   day?: Range;
   fesih?: Range;
   fesihToday?: Range;
+  /** bugünün kaçıncı denemesi (ilk deneme 1; aynı gün Fesih'ten sonra 2, 3…) */
+  tries?: Range;
+  /**
+   * aynı nedenle ardışık Fesih; bağlamda yalnız neden şu anki tetiğin konusuysa (ör. boss girişinde o boss) dolu,
+   * değilse 0 (`book.ts runCtx`)
+   */
+  deathStreak?: Range;
   rel?: Record<string, Range>;
   lastDeath?: string[];
   lastBoss?: string[];
@@ -57,6 +64,8 @@ export const COND_KEYS = [
   'day',
   'fesih',
   'fesihToday',
+  'tries',
+  'deathStreak',
   'rel',
   'lastDeath',
   'lastBoss',
@@ -127,6 +136,8 @@ export interface PickCtx {
   day?: number;
   fesih?: number;
   fesihToday?: number;
+  tries?: number;
+  deathStreak?: number;
   rel?: Record<string, number>;
   lastDeath?: string;
   lastBoss?: string;

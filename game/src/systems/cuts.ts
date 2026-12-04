@@ -15,7 +15,8 @@ import {
 } from '../data';
 import { Save } from './save';
 import { commonLead, isSelfMurat } from './self-murat';
-import { LINES, line, say } from './lines/book';
+import { LINES, answerOf, line, runCtx, say } from './lines/book';
+import type { Line } from './lines/types';
 import { STREAM } from './lines/memory';
 
 /**
@@ -73,22 +74,29 @@ export function midKeyOf(list: readonly CutPanel[]): string | null {
 /**
  * Boss giriş repliği (Cenk 2026-11-30: "bosslar hep aynı replikleri atmasın"): satır motorundan (D2), kanal
  * `bossIntro`: ilk karşılaşmada tanışma cümlesi (`ilk`, pri 2), Cuma'da GM'in Cuma sözü (`cum`, pri 1), yoksa günün
- * satırı; katman tohumu (boss + persona + gün + mesai) ve akış `bossIntro:<boss>` (günler arası taze).
- * `"replik" ipucu` biçimi; boss'un satırı yoksa fallback (timeline `quote`).
+ * satırı; koşullu satırlar oyuncu durumunu bilir (`runCtx`: aynı gün yeniden deneme, son Fesih bu boss'tan). Katman
+ * tohumu (boss + persona + gün + mesai) ve akış `bossIntro:<boss>` (günler arası taze). text: `"replik" ipucu`
+ * (satır yoksa fallback: timeline `quote`); reply: satırın kahraman cevabı (`then`, yalnız bu persona söylüyorsa).
  */
-export function bossQuote(type: string, fallback: string, persona: string, opt: { first?: boolean } = {}) {
+export function bossQuote(
+  type: string,
+  fallback: string,
+  persona: string,
+  opt: { first?: boolean } = {},
+): { text: string; reply: Line | null } {
   const who = `boss:${type}`,
     sv = Save.data,
     tags = new Set<string>([...(opt.first ? ['ilk'] : []), ...(Save.dayIdx() === 4 ? ['cum'] : [])]),
     l = say(
-      { ch: 'bossIntro', who, on: 'intro', persona, tags },
+      { ch: 'bossIntro', who, on: 'intro', persona, tags, ...runCtx(new Set([...tags, type])) },
       STREAM.bossIntro(type),
       {},
       layerRng(`bossq:${type}`, persona, sv.day ?? 0, sv.runs ?? 0).next(),
     );
-  if (!l) return fallback;
-  const tip = line({ ch: 'bossIntro', who, on: 'tip' })?.text;
-  return tip ? `"${l.text}" ${tip}` : `"${l.text}"`;
+  if (!l) return { text: fallback, reply: null };
+  const tip = line({ ch: 'bossIntro', who, on: 'tip' })?.text,
+    ans = answerOf(l);
+  return { text: tip ? `"${l.text}" ${tip}` : `"${l.text}"`, reply: ans?.who === persona ? ans : null };
 }
 
 /**

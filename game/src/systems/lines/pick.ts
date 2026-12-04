@@ -44,6 +44,7 @@ export function condOk(c: Cond | undefined, x: PickCtx, mem: LineMem = {}): bool
   if (!oneOf(x.mode, c.mode) || !oneOf(x.persona, c.persona)) return false;
   if (!inRange(x.tour, c.tour) || !inRange(x.week, c.week) || !inRange(x.day, c.day)) return false;
   if (!inRange(x.fesih, c.fesih) || !inRange(x.fesihToday, c.fesihToday)) return false;
+  if (!inRange(x.tries, c.tries) || !inRange(x.deathStreak, c.deathStreak)) return false;
   if (c.rel) for (const [k, r] of Object.entries(c.rel)) if (!inRange(x.rel?.[k], r)) return false;
   if (!oneOf(x.lastDeath, c.lastDeath) || !oneOf(x.lastBoss, c.lastBoss)) return false;
   if (c.seen?.some((id) => !mem.seen?.has(id))) return false;

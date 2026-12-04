@@ -10,6 +10,7 @@ import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
 import { shakeCss } from '../platform/screen';
 import { Encounter } from './encounter';
+import type { Line } from './lines/types';
 import { line } from './lines/book';
 
 /**
@@ -213,10 +214,17 @@ function ringTip(s: GameScene, was: number, now: number) {
  * makinede tutulur; GameScene her adım `clock-lock`'a yansıtır. `card`: kahramanın boss repliği kartta cevap olur
  * (yoksa cevap sahada söylenir, eskisi gibi).
  */
-export function spawnBoss(s: GameScene, type: string, time: string, quote: string, card = false) {
+export function spawnBoss(
+  s: GameScene,
+  type: string,
+  time: string,
+  quote: string,
+  card = false,
+  reply: Line | null = null,
+) {
   const e = s.spawnRing(type);
   e.enc = new Encounter(type);
-  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card);
+  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply);
   if (type === 'gm' && s.rule === 'cum') {
     const k = gmFriMul(s); // ×1,5; Faz E Kıdem hediyesi ×1,25
     e.hp *= k;
@@ -246,10 +254,19 @@ const REPLY_DELAY = 2.6;
  * ikinci kez balon açılmaz (`GameScene.introReply`). Headless adımda (`manual`: kart dünyayı durdurmaz) cevap
  * sahada da kalır: balon akışı ve simülasyon eskisiyle aynı (bot eşliği).
  */
-function bossIntro(s: GameScene, type: string, time: string, quote: string, card: boolean) {
+function bossIntro(
+  s: GameScene,
+  type: string,
+  time: string,
+  quote: string,
+  card: boolean,
+  then: Line | null,
+) {
   s.slowmo = 1.6;
   s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
-  const picked = s.speech.quip('boss', REPLY_DELAY, 1, [type]),
+  // giriş repliğinin kahraman cevabı varsa (`then`; ör. "Tepsin hâlâ bende." → Pınar'ın intikam satırı) kartta o
+  if (then) s.speech.avoid(then.id);
+  const picked = then ? then.text : s.speech.quip('boss', REPLY_DELAY, 1, [type]),
     reply = card ? picked : null;
   if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };
   s.events.emit('bossintro', {
