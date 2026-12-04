@@ -1,12 +1,12 @@
 {
   "seenTut": true,
-  "day": 1,
+  "day": 6,
   "gold": 120,
   "earned": 120,
   "up": {},
-  "runs": 1,
-  "wins": 1,
-  "fesih": 0,
+  "runs": 8,
+  "wins": 6,
+  "fesih": 2,
   "kills": 214,
   "seenProlog": true,
   "next": "tw_kahve",
@@ -36,13 +36,7 @@
   "tips": ["terfi"],
   "hist": {
     "mood:pinar": ["yorgun"],
-    "intro:pinar": ["i3"],
-    "hero:pinar": ["quip.pinar.hurt.2", "reply.pinar.zombie.1", "quip.pinar.low.1", "zzzz9"],
-    "murat:*": ["dialog.murat.whisper.3", "muhabbet.murat.whisper@day:cum.1"],
-    "murat-hand:pinar": ["dialog.murat.hand.pinar.1"],
-    "ot:ot.quip.pinar": ["ot.quip.pinar.1"],
-    "lead.join:bedo": ["bossLead.join.bedo.4"],
-    "arrive:pinar": ["metrobus"]
+    "intro:pinar": ["i3"]
   },
   "lastMood": "yorgun",
   "lastArrive": "metrobus",
@@ -52,10 +46,25 @@
   "prefs": {
     "mode": "full",
     "pace": "full",
-    "persona": "pinar"
+    "persona": "pinar",
+    "torpil": false
   },
   "seen": {
-    "hero": ["pinar"]
+    "hero": ["pinar"],
+    "enemy": ["zombie", "yalaka"],
+    "weapon": ["latte"]
   },
-  "best": 640
+  "best": 640,
+  "giftsNew": [],
+  "tea": "demli",
+  "clues": ["h1-pzt", "h1-sal", "h1-car", "h1-per", "h1-cum"],
+  "cluesNew": ["h1-cum"],
+  "tries": 1,
+  "visitDay": 5,
+  "rel": {
+    "murat": 3,
+    "mudur": 0,
+    "bedo": -1,
+    "mahmut": 2
+  }
 }

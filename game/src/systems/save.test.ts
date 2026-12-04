@@ -49,17 +49,25 @@ describe('açılış', () => {
     expect(store.get('of_mute')).toBe('1'); // cihaz ayarı kayıt dışında kalır
     expect(store.get(BAK)).toBe(v1);
   });
-  it('güncel şema (v3) kayıt, anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
-    const v3 = fx('v3-line-ids.json');
-    await boot({ [KEY]: v3 });
-    expect(store.get(KEY)).toBe(v3);
+  it('güncel şema (v4), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
+    const v4 = fx('v4-line-ids.json');
+    await boot({ [KEY]: v4 });
+    expect(store.get(KEY)).toBe(v4);
     expect(store.has(BAK)).toBe(false);
   });
-  it('v2 kayıt: açılışta 3’e göçüp yazılır, eski metin yedekte (satır hafızası kalıcı kimlikle)', async () => {
+  it('v2 kayıt, satır hafızasıyla: açılışta 4’e göçüp yazılır, eski metin yedekte, kalıcı kimlik', async () => {
     const v2 = fx('v2-line-hist.json');
     await boot({ [KEY]: v2 });
     expect(store.get(BAK)).toBe(v2);
     expect(disk()).toMatchObject({ schema: CURRENT, hist: { 'ot:ot.quip.pinar': ['ot.quip.pinar.1'] } });
+  });
+  it('v2 kayıt: 3 şemasına göçüp hemen yazılır, yedek = özgün v2, alanlar aynen', async () => {
+    const v2 = fx('v2-basic.json');
+    const { Save, SaveBoot } = await boot({ [KEY]: v2 });
+    expect(SaveBoot).toEqual({ source: 'main', from: 2, legacy: false });
+    expect(disk()).toMatchObject({ ...JSON.parse(v2), schema: CURRENT, tea: null, clues: [], tries: 0 });
+    expect(store.get(BAK)).toBe(v2);
+    expect(Save.data.prefs.persona).toBe('pinar');
   });
   it('ana kayıt yarım: yedekten açılır, bozuk metin of_save_bad, ana onarılır', async () => {
     const { Save, SaveBoot } = await boot({ [KEY]: '{"day": 3, "go', [BAK]: fx('v1-first-day.json') });

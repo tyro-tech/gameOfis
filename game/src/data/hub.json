@@ -1,0 +1,57 @@
+{
+  "approved": false,
+  "objects": [
+    {
+      "id": "counter",
+      "act": "talk",
+      "who": "murat",
+      "rect": [40, 96, 48, 40],
+      "label": "hub.obj.counter",
+      "badge": ["gift", "clue"]
+    },
+    {
+      "id": "tea",
+      "act": "tea",
+      "rect": [100, 100, 24, 28],
+      "label": "hub.obj.tea",
+      "badge": ["teaUnpicked"]
+    },
+    {
+      "id": "board",
+      "act": "board",
+      "rect": [8, 40, 40, 32],
+      "label": "hub.obj.board",
+      "badge": ["newClue"]
+    },
+    {
+      "id": "visitor",
+      "act": "coworker",
+      "rect": [128, 112, 24, 36],
+      "label": "hub.obj.visitor",
+      "when": { "visitorToday": true }
+    },
+    {
+      "id": "bedo",
+      "act": "bedo",
+      "rect": [132, 52, 20, 30],
+      "label": "hub.obj.bedo",
+      "frame": "hub_bedo_0",
+      "state": [{ "when": { "week": [2, 2] }, "frame": "hub_bedo_1" }]
+    }
+  ],
+  "torpil": { "on": false, "step": 0.05, "max": 0.25 },
+  "trueEnd": { "clues": 8, "perWeek": 3 },
+  "clues": [
+    { "id": "h1-pzt", "week": 1, "day": 0 },
+    { "id": "h1-sal", "week": 1, "day": 1 },
+    { "id": "h1-car", "week": 1, "day": 2 },
+    { "id": "h1-per", "week": 1, "day": 3 },
+    { "id": "h1-cum", "week": 1, "day": 4 },
+    { "id": "h2-pzt", "week": 2, "day": 0 },
+    { "id": "h2-sal", "week": 2, "day": 1 },
+    { "id": "h2-car", "week": 2, "day": 2 },
+    { "id": "h2-per", "week": 2, "day": 3 },
+    { "id": "h2-cum", "week": 2, "day": 4 }
+  ],
+  "visitors": []
+}

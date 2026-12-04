@@ -19,7 +19,18 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     d.best ??= 0;
     return d;
   },
-  // 2 → 3: satır hafızası eski kimlikten (metnin özeti) kalıcı kimliğe (F3, ADR 0017; eşleme = kimlik defteri
+  // 2 → 3 (F5, ADR 0019): çay ocağı. Seçilen çay (yalnız sonraki mesai), pano ipuçları, Torpil için bugünkü
+  // ardışık Fesih, iş arkadaşı ziyaretinin günü. Eski kayıtta hiçbiri yok: boş/sıfır. `prefs.torpil` ve
+  // `seen.enemy|weapon` isteğe bağlı (yoksa Torpil açık, görülen yok); `rel.<persona>` aynı `rel` nesnesinde.
+  (d) => {
+    d.tea ??= null;
+    d.clues ??= [];
+    d.cluesNew ??= [];
+    d.tries ??= 0;
+    d.visitDay ??= -1;
+    return d;
+  },
+  // 3 → 4 (F3, ADR 0017): satır hafızası eski kimlikten (metnin özeti) kalıcı kimliğe (eşleme = kimlik defteri
   // data/lines/ids.json). Sıra (yakın geçmiş) korunur; defterde olmayan kimlik olduğu gibi kalır.
   (d) => {
     mapLineHist(d.hist);
@@ -96,9 +107,9 @@ export const SLICES = {
     'best',
   ],
   /** Hikâye turu: "yeni tur" yalnız bunu sıfırlar (story { week, day, tries, … } şekli Faz 0 adım 5 göçünde) */
-  story: ['day', 'finale', 'next', 'lastTwist'],
-  /** bugünün durumu: gün sonunda temizlenir (`applyDayEnd`; ADR'de `applyResult`) */
-  today: ['morn', 'agenda', 'curse', 'dayPick', 'secim'],
+  story: ['day', 'finale', 'next', 'lastTwist', 'clues', 'cluesNew', 'tries'],
+  /** bugünün durumu: gün sonunda temizlenir (`applyDayEnd`; ADR'de `applyResult`; çay `hub.ts hubAfterShift`) */
+  today: ['morn', 'agenda', 'curse', 'dayPick', 'secim', 'tea', 'visitDay'],
 } as const satisfies Record<string, readonly (keyof SaveData)[]>;
 export type SliceKey = (typeof SLICES)[keyof typeof SLICES][number];
 /** Her kayıt alanı bir dilimde (yalnız `schema` dışarıda). Yeni alan eklenince typecheck burada kırılır. */
@@ -128,6 +139,11 @@ export const defaults = (): SaveData => ({
   prefs: { mode: null, pace: 'quick', persona: null },
   seen: { hero: [] },
   best: 0,
+  tea: null,
+  clues: [],
+  cluesNew: [],
+  tries: 0,
+  visitDay: -1,
 });
 
 const isObj = (v: unknown): v is RawSave => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -171,6 +187,8 @@ const NUMS = [
   'fullWins',
   'friWins',
   'best',
+  'tries',
+  'visitDay',
 ] as const;
 const num = (v: unknown, dflt: number) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
@@ -197,7 +215,12 @@ export function normalize(d: RawSave): SaveData {
     mode: strOrNull(p.mode),
     pace: p.pace === 'full' ? 'full' : 'quick',
     persona: strOrNull(p.persona),
+    // schema 3: Murat'ın Torpili ayarı; yoksa açık (alan yazılmaz), yalnız boolean korunur
+    ...(typeof p.torpil === 'boolean' ? { torpil: p.torpil } : {}),
   };
+  o.tea = strOrNull(o.tea);
+  for (const k of ['clues', 'cluesNew'] as const) o[k] = [...new Set(strList(o[k]))];
+  o.tries = Math.max(0, Math.floor(o.tries as number));
   const s = isObj(o.seen) ? o.seen : {};
   o.seen = { ...s, hero: strList(s.hero) };
   o.schema = schemaOf(d) > CURRENT ? schemaOf(d) : CURRENT;

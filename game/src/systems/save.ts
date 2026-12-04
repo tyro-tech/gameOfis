@@ -24,6 +24,8 @@ export interface Prefs {
   pace: 'quick' | 'full';
   /** başlıkta son seçilen persona */
   persona: string | null;
+  /** schema 3: Murat'ın Torpili (yalnız Hikâye; ADR 0019 §5). Yoksa açık; ayarlardan `false` */
+  torpil?: boolean;
 }
 
 export interface SaveData {
@@ -31,8 +33,11 @@ export interface SaveData {
   schema: number;
   /** schema 2: tercihler (eskiden ayrı anahtarlar) */
   prefs: Prefs;
-  /** schema 2: tam tanıtımı görülmüş kahramanlar (eskiden `of_hero_seen`; "Yeni oyun" sıfırlar) */
-  seen: { hero: string[] };
+  /**
+   * schema 2: tam tanıtımı görülmüş kahramanlar (eskiden `of_hero_seen`; "Yeni oyun" sıfırlar). schema 3 isteğe
+   * bağlı: dedikodu panosu için görülen düşman ve silahlar (systems/catalog.ts `seenOf`; yazan bağ Faz 3).
+   */
+  seen: { hero: string[]; enemy?: string[]; weapon?: string[] };
   /** schema 2: en uzun dayanılan oyun saati, sn (eskiden `of_best`; "Yeni oyun" silmez) */
   best: number;
   seenTut: boolean;
@@ -109,6 +114,15 @@ export interface SaveData {
   goals?: { v: number; c: Record<string, number>; done: string[]; seen: string[] };
   /** Faz 3 R19 Sözleşme Tipi (systems/contract.ts; Özlük seçicisi yazar). Eski kayıtta yok → Belirsiz Süreli */
   contract?: string;
+  /** schema 3 (F5, ADR 0019): çay ocağında seçilen çay; yalnız sonraki tek mesai (systems/hub.ts) */
+  tea: string | null;
+  /** schema 3: dedikodu panosundaki ipuçları (hub.json `clues` id'leri) ve henüz panoda okunmamışlar */
+  clues: string[];
+  cluesNew: string[];
+  /** schema 3: Hikâye'de bugünkü ardışık Fesih (Murat'ın Torpili); gün kazanılınca 0 */
+  tries: number;
+  /** schema 3: çay ocağında iş arkadaşıyla konuşulan gün (`day`); günde bir ziyaret, yoksa −1 */
+  visitDay: number;
 }
 export interface PersonaStats {
   runs: number;

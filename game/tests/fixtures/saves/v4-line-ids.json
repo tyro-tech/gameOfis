@@ -1,0 +1,66 @@
+{
+  "schema": 4,
+  "seenTut": true,
+  "day": 1,
+  "gold": 120,
+  "earned": 120,
+  "up": {},
+  "runs": 1,
+  "wins": 1,
+  "fesih": 0,
+  "kills": 214,
+  "seenProlog": true,
+  "next": "tw_kahve",
+  "lastTwist": "tw_kahve",
+  "seenUnlock": [],
+  "bestKills": 214,
+  "bestPay": 120,
+  "fullWins": 0,
+  "friWins": 0,
+  "prefs": {
+    "mode": "full",
+    "pace": "full",
+    "persona": "pinar"
+  },
+  "seen": {
+    "hero": ["pinar"]
+  },
+  "best": 640,
+  "tea": null,
+  "clues": [],
+  "cluesNew": [],
+  "tries": 0,
+  "visitDay": -1,
+  "stats": {
+    "secs": 310,
+    "streak": 1,
+    "bestStreak": 1,
+    "per": {
+      "pinar": {
+        "runs": 1,
+        "wins": 1,
+        "bestKills": 214,
+        "bestPay": 120,
+        "bestLv": 9,
+        "perks": {}
+      }
+    },
+    "boss": {}
+  },
+  "seenBoss": ["hayro"],
+  "tips": ["terfi"],
+  "hist": {
+    "mood:pinar": ["yorgun"],
+    "intro:pinar": ["i3"],
+    "hero:pinar": ["quip.pinar.hurt.2", "reply.pinar.zombie.1", "quip.pinar.low.1", "zzzz9"],
+    "murat:*": ["dialog.murat.whisper.3", "muhabbet.murat.whisper@day:cum.1"],
+    "murat-hand:pinar": ["dialog.murat.hand.pinar.1"],
+    "ot:ot.quip.pinar": ["ot.quip.pinar.1"],
+    "lead.join:bedo": ["bossLead.join.bedo.4"],
+    "arrive:pinar": ["metrobus"]
+  },
+  "lastMood": "yorgun",
+  "lastArrive": "metrobus",
+  "seenOpening": true,
+  "evoSeen": []
+}

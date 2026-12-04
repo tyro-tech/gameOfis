@@ -651,6 +651,15 @@ export interface AgendaFx {
   area?: number;
   xp?: number;
   regen0?: boolean;
+  /**
+   * Yalnız ek kaynak (çay ocağının çayı, Murat'ın Torpili; systems/hub.ts → `mergeFx(…, ...more)`): oyuncunun verdiği
+   * hasar, hızı, aldığı hasar çarpanı; ek can yenileme (/sn) mesainin ilk `regenFor` sn'sinde. Gündemde yok sayılır.
+   */
+  dmg?: number;
+  spd?: number;
+  taken?: number;
+  regen?: number;
+  regenFor?: number;
 }
 export interface AgendaNot {
   rule?: string[];
