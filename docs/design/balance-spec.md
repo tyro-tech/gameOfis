@@ -119,9 +119,9 @@ Gerekçe sütunu tek cümle; sayılar §2 tabanı ve §5 prototipinden. Ölçü 
 | Terfi aralığı, Fazla Mesai | hepsi | med 18–35 · en kısa ≥ 15 (18:00 açılış paketi hariç) | aynı | aynı kural |
 | Saat başı terfi, öğleden sonra | orta, güçlü | ≤ 2 | ≤ 4 | aralık kuralının sonucu (oyun saati kısada 33 sn) |
 | sv 18:00 | zayıf / orta / güçlü | ≥ 8 / 15–25 / 18–30 | ≥ 8 / 18–30 / 22–35 | güçlenme hissi kalır, 60 basamağın hepsi dolmaz |
-| Boss ölüm süresi 12:00 (med / en kısa) | güçlü | 8–20 / ≥ 6 | 10–25 / ≥ 6 | giriş kalkanı tabanı korunur |
-| Boss ölüm süresi öğleden sonra | güçlü | 12–30 / ≥ 6 | 15–35 / ≥ 6 | Cenk: öğleden sonraki boss sabahkinden belirgin güçlü |
-| Boss ölüm süresi öğleden sonra | orta | 15–45 | 20–60 | boss bir sahne, saniyelik olay değil |
+| Boss ölüm süresi 12:00 (med / en kısa) | orta / güçlü | 15–35 / 12–30 · ≥ 6 (Cum h3 15–40 / 15–35) | 18–40 / 15–32 · ≥ 6 (Cum h3 20–50 / 18–40) | giriş kalkanı tabanı korunur; G1 (§11): Faz D2 sonrası |
+| Boss ölüm süresi öğleden sonra | güçlü | 15–30 / ≥ 8 (Cum h3 15–40) | 18–35 / ≥ 8 (Cum h3 18–48) | Cenk: öğleden sonraki boss sabahkinden belirgin güçlü |
+| Boss ölüm süresi öğleden sonra | orta | 18–40 (Cum h3 20–50) | 22–50 (Cum h3 25–65) | boss bir sahne, saniyelik olay değil; Cum h3 boss canı ×1,71 |
 | Öğleden sonra boss devirme oranı | orta / güçlü | ≥ %50 / ≥ %70 | aynı | ödül çoğunlukla alınır; çekilen boss ödülsüz |
 | Gün sonu kilidi (kayıpların 17:55 sonrası payı) | zayıf | ≤ %25 | ≤ %25 | saat durunca ölüm haksız hisseder |
 | Kazanma Pzt h1 | zayıf / orta / güçlü | %35–55 / %85–100 / ≥ %95 | %10–30 / %80–100 / ≥ %90 | ilk hafta öğretir, zayıf yarı yarıya |
@@ -130,7 +130,7 @@ Gerekçe sütunu tek cümle; sayılar §2 tabanı ve §5 prototipinden. Ölçü 
 | Öğleden sonra en düşük can p10 | orta / güçlü | Pzt 0,05–0,40 / 0,20–0,60; Cum h3 alt sınır yok | aynı | en az bir "az kaldı" anı; Cum h3 kazanma hedefi < %95, p10 = 0 kaçınılmaz |
 | Hasar kaynağı: tek boss payı | orta | ≤ %50 | ≤ %50 | bugün Performans Müdürü %64–80; tehdit tek kaynaktan gelmesin |
 | Canlı sıradan düşman (ortalama) sabah / öğle / ös | hepsi | 10–60 / 100–220 / 150–225 | aynı | ekran boş kalmasın; tavan 220 tasarım (bugün güçlü ös 147–204: ekran boşalıyordu) |
-| Taban devrede (öğleden sonra puan terfilerinin tabanda bekleme oranı, zarf hariç) | orta, güçlü | ≤ %10 | ≤ %10 | taban güvenlik ağı; aralığı gelir belirler |
+| Taban devrede (öğleden sonra puan terfilerinin tabanda bekleme oranı, zarf hariç) | orta, güçlü | ≤ %20 | ≤ %15 | taban güvenlik ağı; aralığı gelir belirler (G1, §11: %10 Faz A ayar turundan beri tutmuyordu) |
 | Ulti dolum süresi (ateşlemeden hazır olana, medyan) | orta, güçlü | 45–90 sn | 45–90 sn | ulti bir sahne aracı: dakikada en çok bir |
 
 Persona yayılımı (aynı satırda personalar arası kazanma farkı) ≤ 15 puan; Fazla Mesai için `overtime-mode.md` §9
@@ -457,12 +457,12 @@ başı kayıt, terfi anları, boss doğuş saati) main'e girer. (2) `game/tools/
 
 | Kip | Satır | Koşu | Süre (4 paralel, bu makine) | Ne zaman |
 | --- | --- | --- | --- | --- |
-| `balance:gate` (hızlı) | 3 profil × 2 tempo × 2 gün = 12 | N=2 × 4 persona = 96 | ~12–15 dk | denge/veri değişikliği merge'ünden önce (CEO) |
-| `balance:gate --full` | aynı 12 + Fazla Mesai 2 | N=8 × 4 = 384 + 24 | ~60–75 dk | haftalık ya da büyük denge işinde |
+| `balance:gate` (hızlı) | 3 profil × 2 tempo × 3 gün = 18 | N=2 × 4 persona = 144 | ~2,5 dk (G1 ölçümü) | denge/veri değişikliği merge'ünden önce (CEO) |
+| `balance:gate --full` | aynı 18 + Fazla Mesai 2 | N=8 × 4 = 576 + 24 = 600 | ~9 dk (G1 ölçümü) | haftalık ya da büyük denge işinde |
 
 Hızlı kipte kazanma oranı gürültüsü ±30 puan: orada yalnız sağlam ölçüler kırmızı verir (terfi aralığı en kısa ve
 medyan, boss süresi en kısa ve medyan, sv); kazanma oranı yalnız uyarı. `--full`'da hepsi. **`npm run check`'e
-girmez:** check bugün birkaç dakika, kapı en az 12 dk ve tohum gürültüsü taşır; check'i kırmızıya boyayan gürültü
+girmez:** check bugün birkaç dakika, kapı ~2,5 dk ama tohum gürültüsü taşır; check'i kırmızıya boyayan gürültü
 herkesin işini durdurur. Kural: `data/` altındaki denge JSON'una ya da §6 kod yerlerine dokunan iş, merge'den önce
 hızlı kapıyı yeşil gösterir (raporda satır).
 
@@ -510,6 +510,8 @@ Metin (departman adları, nadirlik adları, ikili kartlar) Narrative'in; ekran U
 8. **Maaş:** bar zamanla da dolar (terfi temposunun ~yarısı). Oyuncuya görünür mü (ör. barın ince ikinci rengi), yoksa
    sessiz mi? UX (Erhan) + Narrative ("maaş" metaforu).
 6. Telefonda his kontrolü: Cenk kısa ve tam mesaiyi prototip dalında oynar (`design/difficulty`).
+9. **12:00 boss'u (G1, §11):** Faz D2'den beri güçlü oyuncu 12:00 boss'unu öğleden sonrakiyle aynı sürede (~25 sn)
+   deviriyor. Öğle boss'u daha kısa bir "kanca" mı olsun (12:00 boss canı −%25, FS5 yeniden ölçülür), yoksa böyle mi kalsın?
 
 ## 10. Boss lider (BL2, 2026-12-04, Bedo)
 
@@ -610,3 +612,75 @@ aynı). Bayrak kapalı (`enabled: false`), oyuncuya etkisi yok; §10.1'deki "Pı
 yaklaşabilir). Kapı: `boss-lead.test.ts` (timerMin 60, tam 60, kısa 90). Saat kilidi artık tek modülde
 (`systems/clock-lock.ts`, ADR 0018 §4), lider süresi boss karşılaşma makinesinde (`systems/encounter.ts`).
 
+## 11. Kapı neden kırmızıydı (G1, 2026-12-04, Bedo)
+
+**Soru:** `npm run balance:gate` main'de bayraktan bağımsız kırmızı (BL2 ölçümünde fark edildi). Kapı `check`'e girmediği
+için kimse görmedi. Hangi satır, ne zamandan beri, bant mı eskidi yoksa denge mi kaydı?
+
+**Ölçüm** (kendi worktree'si, `vite preview` derlenmiş sürüm, Phaser 4.2.1; S0=1, 4 persona):
+
+- Hızlı: `npm run balance:gate` → 18 satır, 144 koşu, 2 dk 15 sn. **KIRMIZI 11** (7 satır, 3 ölçü).
+- Tam: `node game/tools/balance-gate.mjs --full` → 600 koşu, 8 dk 34 sn. KIRMIZI 26 (bant tabanı için N=32/satır).
+- Tarihçe: aynı hızlı kapı eski commit'lerde (`bd75b5a`, `9128ac5`, `d28fd7d`; Phaser 3.90 ayrı `node_modules`),
+  yalnız güçlü satırları (48 koşu, ~30 sn).
+
+**Ne zamandan beri:** kapı bu bantlarla hiç yeşil olmadı. Bantlar Faz A ayar turunda (`bd75b5a`) kondu; o commit'te
+de 14 KIRMIZI vardı (o zaman boss öğleden sonra fazla **kısa**, `floorPm` yüksek). Faz D2 (`d28fd7d`, silah yuvası
+6 → 4, kit havuzu) boss süresini ikiye katladı ve kırmızıyı öğleden sonradan 12:00'ye taşıdı. FS3/FS4/FS5, BL2/BL3 ve
+Phaser 4 geçişi boss süresini değiştirmedi (güçlü satırları `d28fd7d` ile main aynı, gürültü içinde).
+
+| Güçlü, hızlı kapı (N=8) | `bd75b5a` | `9128ac5` | `d28fd7d` (D2) | main | main N=32 |
+| --- | --- | --- | --- | --- | --- |
+| kısa Pzt h1 · boss 12:00 / ös (sn) | 13,4 / 12,7 | 15,3 / 11,9 | 29,1 / 23,5 | 25,3 / 23,0 | 25,3 / 21,9 |
+| kısa Cum h3 · boss 12:00 / ös | 21,6 / 22,0 | 25,7 / 16,2 | 32,2 / 31,5 | 25,4 / 32,2 | 25,6 / 30,0 |
+| tam Pzt h1 · boss 12:00 / ös | 18,6 / 13,2 | 15,6 / 14,8 | 28,9 / 27,6 | 29,9 / 29,1 | 27,2 / 26,8 |
+| tam Cum h3 · boss 12:00 / ös | 24,4 / 25,7 | 24,3 / 25,0 | 40,3 / 43,0 | 34,7 / 46,3 | 29,3 / 39,1 |
+
+**Kırmızılar ve kararlar** (hızlı kapı main; "sonra" = aynı ölçüm yeni bantlarla ve yeniden koşu):
+
+| Satır · ölçü | Değer (N=8) | N=32 | Bant önce → sonra | Karar |
+| --- | --- | --- | --- | --- |
+| kısa Pzt h1 güçlü · bossNoonMed | 25,3 | 25,3 | 10–22 → 12–30 | (a) bant eskimiş |
+| kısa Cum h3 güçlü · bossNoonMed | 25,4 | 25,6 | 10–22 → 15–35 (cum3) | (a) |
+| tam Pzt h1 güçlü · bossNoonMed | 29,9 | 27,2 | 12–25 → 15–32 | (a) |
+| tam Cum h1 güçlü · bossNoonMed | 30,0 | 27,0 | 12–25 → 15–32 | (a) |
+| tam Cum h3 güçlü · bossNoonMed | 34,7 | 29,3 | 12–25 → 18–40 (cum3) | (a) |
+| tam Cum h3 orta · bossNoonMed | 47,3 | 36,7 | 15–35 → 20–50 (cum3) | (a) |
+| tam Cum h3 orta · bossPmMed | 62,4 | 47,9 | 22–50 → 25–65 (cum3) | (a) gün bandı |
+| tam Cum h3 güçlü · bossPmMed | 46,3 | 39,1 | 18–35 → 18–48 (cum3) | (a) gün bandı |
+| kısa Pzt h1 güçlü · floorPm | %12 | %13 | ≤ %10 → ≤ %20 | (a) |
+| kısa Cum h1 güçlü · floorPm | %15 | %14 | ≤ %10 → ≤ %20 | (a) |
+| tam Pzt h1 orta · floorPm | %13 | %9 | ≤ %10 → ≤ %15 | (a) |
+
+**Gerekçe.**
+- **Boss süresi (a):** Faz D2 silah yuvasını 6 → 4'e indirip imza silahını derinleştirdi; 12:00'de kurgu daha ince,
+  boss güçlüde 13–18 sn'den 25–29 sn'ye çıktı. Bu, Faz A'nın kendi niyeti ("boss'lar çok kolay", ös boss 14 sn) ile
+  aynı yönde: öğleden sonra boss'u D2'den önce bandın **altındaydı** (12–15 sn), şimdi bantta. Kazanma bantları (FS4/FS5)
+  bu boss süreleriyle kalibre edildi; boss'u kısaltmak FS5'i (tam 50–69, kısa 51–59) bozar. Bandı ölçüme çektim.
+- **Gün bandı (a):** boss canı 3. hafta Cuma'da Pzt h1'in ×1,71'i (hafta 1,26 × gün 1,36, §5d) ama bant tekti. Bant
+  yalnız `cum3` için açıldı (Cum h1 tolerans içinde). Kapı gün anahtarını zaten destekliyor (`rangeOf`).
+- **Taban (a):** `floorPm` %10 Faz A ayar turunda puan çarpanı bilerek 6 → 7,5'e çıktığından beri tutmadı (`bd75b5a`'da
+  %13–22). Terfi aralığı medyanı bantta (ös 19–31 sn), en kısa 12 sn taban; taban terfilerin 5'te 4'ünden fazlasına
+  dokunmuyor. Gerçek kol (`pace.quick.xp` öğleden sonra) kazanma bantlarını oynatır; T23 playtest kaydı "bekleme
+  hissediliyor" derse açılır.
+- **(b) gerçek kayma yok:** veri değişmedi. Tek denge kuşkusu tasarım niyeti: güçlüde 12:00 boss'u (25 sn) öğleden
+  sonrakiyle (22–30 sn) aynı uzunlukta; "öğleden sonraki boss belirgin güçlü" kuralı süre açısından tutmuyor (tehdit
+  açısından tutuyor: ös alınan hasar %55–90). Cenk'e soru (§9 madde 9).
+
+**Sonra:** hızlı kapı (origin/main F2 birleşmiş, yeni koşu) **YEŞİL · 0 KIRMIZI · 33 UYARI**, 144 koşu, 2 dk 05 sn.
+Aynı build'de kapı belirlenimci: F2 birleşmesinden önce ve sonra satır değerleri birebir aynı (gürültü tohumdan, koşudan değil). Aynı bantlar
+`bd75b5a` verisinde 7 KIRMIZI verir (ös boss fazla kısa): bantlar eski kolay hali hâlâ yakalıyor.
+
+**`--full`'da kalan 16 KIRMIZI (bu işin dışı, bilinen):** persona yayılımı `spread` 9 satır (§5c, §8 (1) kadro ve
+`wd.json` normalizasyonu); tam Cum h3 `hurtPm` orta %92 / güçlü %77 (3. hafta Cuma tam mesai boss hasarı; kazanma
+orta %25, bandın alt sınırı: sıradaki kol `week.bossDmg.per` tam mesaide, FS5'le birlikte ölçülmeli); Fazla Mesai
+`gapOtMin` 1,7–2,1 sn (saat sonu paketi, §5c); kısa Cum h3 orta `bossPmKill` %41 ve `ultiFill` 115 sn; kısa Pzt h1
+zayıf kazanma %25 (bant 30–60; zayıf bot vekili, T23).
+
+**Öneri: kapı `check`'e girsin mi?** Hayır, olduğu gibi değil: hızlı kapı 2,5 dk ve N=8'de boss süresi ±%30 oynar;
+`check` kırmızısı herkesi durdurur. Öneri iki katman:
+1. **Gece (ya da haftalık) tam kapı:** `balance:gate --full` (~9 dk) zamanlanmış iş olarak main'de koşar, raporu
+   `docs/generated/`'e yazar, KIRMIZI sayısı bir önceki geceden artarsa Producer/Designer'a satır. `check`'e girmez.
+2. **`check` içinde hafif nöbetçi (isteğe bağlı):** yalnız `hard` ölçüler, yalnız kısa mesai Pzt h1 orta + güçlü
+   (2 satır × 8 koşu, ~30 sn), KIRMIZI yalnız tolerans × 2 dışında. Amaç gürültüyü değil "kapı unutuldu" durumunu
+   yakalamak (bugünkü gibi kapı bantları konduğundan beri fark edilmeden kırmızı). Kurulum Engineer'ın (`balance-gate.mjs --sentinel`), eşik benim.
