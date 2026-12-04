@@ -16,6 +16,7 @@ import {
   runChain,
   schemaOf,
   mapLineHist,
+  prefMode,
 } from './save-migrate';
 import { migrate } from './save';
 import { lineId } from './gen';
@@ -36,9 +37,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 4 (F5 çay ocağı, F3 satır kimliği)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 5 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(4);
+    expect(CURRENT).toBe(5);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -117,11 +118,16 @@ describe('v1 kayıtlar: göçten sonra aynı veriyle açılır', () => {
 });
 
 describe('v2, v3 ve gelecek şema', () => {
-  it('v2 kayıt yalnız 2 → 3 adımından geçer: eski alanlar aynen, çay ocağı alanları boş', () => {
+  it('v2 kayıt 2 → 3 (satır hafızası yok, 3 → 4 dokunmaz) ve 4 → 5: eski alanlar aynen, çay ocağı alanları boş', () => {
     const raw = json('v2-basic.json'),
       r = loadSave(text('v2-basic.json'), null);
     expect(r.from).toBe(2);
-    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
+    expect(r.data).toEqual({
+      ...defaults(),
+      ...raw,
+      schema: CURRENT,
+      prefs: { ...(raw.prefs as object), mode: 'survivor' },
+    });
     expect([r.data.tea, r.data.clues, r.data.cluesNew, r.data.tries, r.data.visitDay]).toEqual([
       null,
       [],
@@ -131,11 +137,16 @@ describe('v2, v3 ve gelecek şema', () => {
     ]);
     expect(r.data.prefs.torpil).toBeUndefined(); // yoksa açık (systems/hub.ts torpilOn)
   });
-  it('v3 kayıt yalnız 3 → 4 adımından geçer (satır hafızası yok): alanlar olduğu gibi (çay, ipucu, Torpil, görülenler)', () => {
+  it('v3 kayıt 3 → 4 (satır hafızası yok) ve 4 → 5: alanlar olduğu gibi (çay, ipucu, Torpil, görülenler), mod kimliği', () => {
     const raw = json('v3-hub-tea.json'),
       r = loadSave(text('v3-hub-tea.json'), null);
     expect(r.from).toBe(3);
-    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
+    expect(r.data).toEqual({
+      ...defaults(),
+      ...raw,
+      schema: CURRENT,
+      prefs: { ...(raw.prefs as object), mode: 'survivor' },
+    });
     expect(r.data.prefs.torpil).toBe(false);
     expect(r.data.seen.enemy).toEqual(['zombie', 'yalaka']);
     expect(r.data.rel).toEqual({ murat: 3, mudur: 0, bedo: -1, mahmut: 2 });
@@ -203,7 +214,7 @@ describe('eski 5 anahtar kayda taşınır (eski okumayla aynı anlam)', () => {
   it('v1 + anahtarlar → prefs, best, seen.hero', () => {
     const r = loadSave(text('v1-week1-friday.json'), null, lg);
     expect(r.legacy).toBe(true);
-    expect(r.data.prefs).toEqual({ mode: 'ot', pace: 'full', persona: 'mahmut' });
+    expect(r.data.prefs).toEqual({ mode: 'overtime', pace: 'full', persona: 'mahmut' }); // schema 5: mod kimliği
     expect(r.data.best).toBe(512.5);
     expect(r.data.seen.hero).toEqual(['pinar', 'ibo']);
   });
@@ -230,7 +241,7 @@ describe('eski 5 anahtar kayda taşınır (eski okumayla aynı anlam)', () => {
       of_best: '100',
       of_hero_seen: '["ibo"]',
     }).data;
-    expect(d.prefs).toEqual({ mode: 'quick', pace: 'full', persona: 'pinar' });
+    expect(d.prefs).toEqual({ mode: 'survivor', pace: 'full', persona: 'pinar' }); // Kısa/Tam = Survivor, tempo ayrı
     expect(d.best).toBe(640);
     expect(d.seen.hero).toEqual(['pinar', 'ibo']);
   });
@@ -260,7 +271,7 @@ describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
     h = r.data.hist!;
   it('eski özet → defterdeki kalıcı id, sıra korunur; bilinmeyen kimlik ve satır dışı katman olduğu gibi', () => {
     expect(r.from).toBe(2);
-    expect(r.data.schema).toBe(4);
+    expect(r.data.schema).toBe(CURRENT);
     expect(h['hero:pinar']).toEqual([
       'quip.pinar.hurt.2',
       'reply.pinar.zombie.1',
@@ -282,7 +293,7 @@ describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
     expect(h['murat-hand:pinar'][0]).toBe(lineId('Ablacım, çayın!'));
     expect(h['lead.join:bedo'][0]).toBe(lineId('İşimi alacaksa çantasını ben taşırım.'));
   });
-  it('v4 fixture (zincirin beklenen çıktısı) ile birebir; v4 zincirden geçmez', () => {
+  it('v4 fixture (zincirin beklenen çıktısı) ile birebir; v4 yalnız 4 → 5 adımından geçer', () => {
     const v4 = loadSave(text('v4-line-ids.json'), null);
     expect(v4.from).toBe(4);
     expect(r.data).toEqual(v4.data);
@@ -294,7 +305,8 @@ describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
     expect(MIGRATIONS[2](structuredClone(r.data) as never)).toEqual(r.data);
     const raw = json(f);
     for (const [k, v] of Object.entries(raw))
-      if (k !== 'hist' && k !== 'schema') expect(r.data[k as never], k).toEqual(v);
+      if (k !== 'hist' && k !== 'schema' && k !== 'prefs') expect(r.data[k as never], k).toEqual(v);
+    expect(r.data.prefs).toEqual({ ...(raw.prefs as object), mode: 'survivor' }); // 4 → 5
   });
   it('bozuk hist güvenli (dizi değil, nesne değil)', () => {
     const d = { hist: { 'hero:pinar': 'x', 'murat:*': [1, '71by7w'] } };
@@ -302,5 +314,34 @@ describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
     expect(d.hist).toEqual({ 'hero:pinar': 'x', 'murat:*': [1, 'quip.pinar.hurt.2'] });
     expect(() => mapLineHist(null)).not.toThrow();
     expect(() => mapLineHist([])).not.toThrow();
+  });
+});
+
+describe('4 → 5: mod ve tempo ayrı (F4, ADR 0016 §2)', () => {
+  it('seçici ham değeri mod kimliğine; tempo değişmez', () => {
+    for (const [m, want] of [
+      ['quick', 'survivor'],
+      ['full', 'survivor'],
+      ['ot', 'overtime'],
+      [null, null],
+      ['xyz', null],
+      ['story', 'story'],
+    ] as const) {
+      const d = runChain({ schema: 4, prefs: { mode: m, pace: 'full', persona: 'ibo' } }) as {
+        prefs: { mode: unknown; pace: string };
+      };
+      expect(d.prefs.mode, String(m)).toBe(want);
+      expect(d.prefs.pace).toBe('full');
+    }
+    expect(prefMode(7)).toBeNull();
+    expect(runChain({ schema: 4 })).toEqual({ schema: 5 }); // prefs yoksa dokunmaz
+  });
+  it('v5 fixture olduğu gibi açılır, zincirden geçmez; iki kez koşmak zararsız', () => {
+    const raw = json('v5-prefs-mode.json'),
+      r = loadSave(text('v5-prefs-mode.json'), null);
+    expect(r.from).toBe(5);
+    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data.prefs.mode).toBe('overtime');
+    expect(MIGRATIONS[3](structuredClone(r.data) as never)).toEqual(r.data);
   });
 });

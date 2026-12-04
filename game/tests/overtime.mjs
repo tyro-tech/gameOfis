@@ -102,8 +102,9 @@ try {
         start: vis('MESAİYE BAŞLA'),
         ot: vis('FAZLA MESAİYE BAŞLA'),
         segs: conts.reduce((n, c) => n + c.list.filter((o) => /^\d.*dk$/.test(o.text ?? '')).length, 0),
-        // tercihler kayıtta (schema 2: eski of_mode / of_quick → prefs.mode / prefs.pace); eski biçimde raporlanır
-        mode: prefs?.mode ?? null,
+        // tercihler kayıtta (schema 5: mod `prefs.mode` survivor | overtime, tempo `prefs.pace`); seçici segmenti olarak
+        // raporlanır (Kısa/Tam = Survivor + tempo, Fazla Mesai = overtime)
+        mode: prefs?.mode === 'overtime' ? 'ot' : prefs?.mode ? prefs.pace : null,
         quick: prefs ? (prefs.pace === 'full' ? '0' : '1') : null,
       };
     }, what);

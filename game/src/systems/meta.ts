@@ -286,15 +286,17 @@ export const PACE = {
 };
 export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
 
-/** Başlıktaki mod seçicisi: Kısa Mesai · Tam Mesai · Fazla Mesai (T13, Cenk 2026-12-02). */
+/**
+ * Başlıktaki seçici: Kısa Mesai · Tam Mesai · Fazla Mesai (T13, Cenk 2026-12-02). Görünüm aynı; kayıtta iki ayrı ayar
+ * (schema 5, ADR 0016 §2): mod `prefs.mode` ('survivor' | 'overtime'), tempo `prefs.pace` (Kısa/Tam).
+ */
 export type RunMode = 'quick' | 'full' | 'ot';
 /**
- * Kayıtlı mod (`of_mode`) → geçerli mod. Kayıt yoksa ya da bozuksa tempodan (`of_quick`) türer; 'ot' yalnız Fazla
- * Mesai açıkken geçerlidir (kapalıyken son tempoya düşer). Saf: birim testi meta.test.ts.
+ * Kayıtlı mod + tempo → seçicinin segmenti. Fazla Mesai yalnız açıkken (kapalıyken son tempoya düşer); Survivor ya da
+ * mod yoksa tempo. Saf: birim testi meta.test.ts.
  */
 export function modeOf(raw: string | null, quick: boolean, otOn: boolean): RunMode {
-  if (raw === 'quick' || raw === 'full') return raw;
-  if (raw === 'ot' && otOn) return 'ot';
+  if ((raw === 'overtime' || raw === 'ot') && otOn) return 'ot';
   return quick ? 'quick' : 'full';
 }
 
@@ -312,8 +314,8 @@ export const MetaSettings = {
     return modeOf(Save.prefs.mode, this.quick, otOn);
   },
   setMode(m: RunMode) {
-    Save.prefs.mode = m;
-    if (m !== 'ot') Save.prefs.pace = m === 'quick' ? 'quick' : 'full';
+    Save.prefs.mode = m === 'ot' ? 'overtime' : 'survivor';
+    if (m !== 'ot') Save.prefs.pace = m;
     Save.write();
   },
   /** En uzun dayanılan oyun saati (sn; kayıtta `best`, eski `of_best`). Güncellenirse yeni değeri döner. */
