@@ -459,12 +459,54 @@ başı kayıt, terfi anları, boss doğuş saati) main'e girer. (2) `game/tools/
 | --- | --- | --- | --- | --- |
 | `balance:gate` (hızlı) | 3 profil × 2 tempo × 3 gün = 18 | N=2 × 4 persona = 144 | ~2,5 dk (G1 ölçümü) | denge/veri değişikliği merge'ünden önce (CEO) |
 | `balance:gate --full` | aynı 18 + Fazla Mesai 2 | N=8 × 4 = 576 + 24 = 600 | ~9 dk (G1 ölçümü) | haftalık ya da büyük denge işinde |
+| `balance:sentinel` (= `--sentinel`) | kısa Pzt h1 orta + güçlü = 2 | N=2 × 4 = 16 | ~20 sn boşta, ~30 sn yükte (G2) | **her `npm run check`** (`game:build`'den sonra) |
 
 Hızlı kipte kazanma oranı gürültüsü ±30 puan: orada yalnız sağlam ölçüler kırmızı verir (terfi aralığı en kısa ve
-medyan, boss süresi en kısa ve medyan, sv); kazanma oranı yalnız uyarı. `--full`'da hepsi. **`npm run check`'e
-girmez:** check bugün birkaç dakika, kapı ~2,5 dk ama tohum gürültüsü taşır; check'i kırmızıya boyayan gürültü
-herkesin işini durdurur. Kural: `data/` altındaki denge JSON'una ya da §6 kod yerlerine dokunan iş, merge'den önce
-hızlı kapıyı yeşil gösterir (raporda satır).
+medyan, boss süresi en kısa ve medyan, sv, taban); kazanma oranı yalnız uyarı. `--full`'da hepsi. **Hızlı ve tam kip
+`npm run check`'e girmez:** tohum gürültüsü taşır; check'i kırmızıya boyayan gürültü herkesin işini durdurur. Kural:
+`data/` altındaki denge JSON'una ya da §6 kod yerlerine dokunan iş, merge'den önce hızlı kapıyı yeşil gösterir
+(raporda satır).
+
+**Nöbetçi (G2, 2026-12-04, İbrahim): check'e giren tek parça.** Kapı aylarca kırmızı kaldı, kimse görmedi (§11).
+Nöbetçi gürültüyü değil "kapı unutuldu" durumunu yakalar: bant ya da denge büyük kaydığında check kırmızı.
+
+- **Kapsam** (Bedo'nun §11 önerisi): yalnız kısa mesai, 1. hafta Pazartesi, orta + güçlü; N=2 tohum (1–2) × 4 persona
+  = 16 koşu, iki satır paralel. Hedefler hızlı kapıyla aynı (`targets` `quick` bantları), ayrı bant yok.
+- **Eşik:** KIRMIZI yalnız tolerans × 2 (%30) dışında; bant dışı ama %30 içi UYARI (check'i durdurmaz). Ölçünün hiç
+  verisi yoksa (ör. 8 koşuda 12:00 boss'u hiç devrilmedi) ya da koşu eksik/hatalıysa da KIRMIZI.
+- **Ölçüler:** `targets.hard` eksi `floorPm`: gapAm/Noon/Pm Med ve Min, sv, bossNoon/Pm Med ve Min. Sağlamlık ölçümle
+  seçildi: kısa Pzt h1 orta ve güçlü N=16 (64 koşu/satır) koşuldu, ölçüler 8 ayrık tohum çiftinde (nöbetçinin
+  örneklemi, her biri 8 koşu) hesaplandı. Kod değişikliği tohum dizisini kaydırınca nöbetçi bu çiftlerden birine
+  benzer bir örnek görür; en kötü çift eşiğe ne kadar yakın?
+
+| Ölçü (bant, kısa) | orta: 8 çift min–max | güçlü: 8 çift min–max | × 2 eşik | Karar |
+| --- | --- | --- | --- | --- |
+| gapAmMed (8–20) | 11,0–13,1 | 11,0–12,6 | < 5,6 · > 26 | sağlam |
+| gapAmMin (≥ 3) | 3,0 (hep) | 3,0 (hep) | < 2,1 | sağlam (kod tabanı) |
+| gapNoonMed (12–25) | 12,7–15,6 | 12,7–15,4 | < 8,4 · > 32,5 | sağlam |
+| gapNoonMin (≥ 8) | 9,1–12,0 | 10,2–12,0 | < 5,6 | sağlam |
+| gapPmMed (18–35) | 16,1–23,3 | 17,1–21,5 | < 12,6 · > 45,5 | sağlam (alt uç UYARI görebilir) |
+| gapPmMin (≥ 12) | 12,0 (hep) | 12,0–12,1 | < 8,4 | sağlam (taban `promo.gap`) |
+| sv (orta 15–25, güçlü 18–30) | 19–21 | 21–22 | orta < 10,5 · > 32,5 | sağlam |
+| bossNoonMed (orta 15–35, güçlü 12–30) | 22,3–33,2 | 24,0–33,1 | orta > 45,5 · güçlü > 39 | sağlam (güçlü UYARI görebilir) |
+| bossNoonMin (≥ 6) | 12,6–22,8 | 11,8–21,5 | < 4,2 | sağlam |
+| bossPmMed (orta 18–40, güçlü 15–30) | 24,3–29,8 | 19,8–24,3 | güçlü > 39 | sağlam |
+| bossPmMin (≥ 8) | 10,9–15,8 | 8,5–13,3 | < 5,6 | sağlam |
+| floorPm (≤ %20) | %9–21 | %10–25 | > %26 | **hariç**: oran, payda 8 koşuda küçük; en kötü çift eşiğe 1 puan |
+
+- **Belirlenimci:** `balance.mjs` sabit adımla (`manual`, süre sınırı simülasyon sn) ve tohumla koşar; aynı build aynı
+  sonuç. Ölçüldü: boşta iki koşu ve 12 ek CPU yükü altında bir koşu, üç rapor (ölçüler + koşu kayıtları) birebir aynı;
+  yük yalnız süreyi uzatır (21 → 31 sn). Bugünkü değer: YEŞİL, UYARI 1 (güçlü `gapPmMed` 17,4, bant 18).
+- **Yük ve kilit:** kendi `vite preview`'ünü açar (boş port, yarışta 3 deneme; çıkışta kapatır). Başka oturumun
+  botlarını beklemez (hızlı/tam kip bekler): check kilit altında koşar, başka oturumun `--full` kapısı check'i rehin
+  almasın. Altyapı hatası (tarayıcı açılmadı, çıkış ≠ 0) bir kez tekrar denenir (`FLAKY` satırı); sayfa hatası
+  (`ERR [...]` dolu) tekrar edilmez. Rapor geçici klasöre yazılır, yeşilse silinir (`docs/generated/` ve
+  `playtest:compare`'in "en yeni" raporu kirlenmez).
+- **Kırmızı yanarsa:** `npm run balance:gate` (hızlı kapı) koş, §11'deki gibi ayır: bant mı eskidi (Designer bandı
+  ölçüme çeker, gerekçe yazar) yoksa denge mi kaydı (kök neden, düzeltme). Nöbetçiyi susturmak için eşik ya da ölçü
+  listesi değişmez; değişecekse Designer + Engineer birlikte, bu tabloya ölçümle.
+- Kod: `game/tools/balance-gate.mjs --sentinel`, kapsam ve yargı `game/tools/gate-judge.mjs` (birim testi
+  `gate-judge.test.mjs`: tolerans × 2, ölçüler `hard` altkümesi, satırlar `targets`'ta tanımlı).
 
 ## 8. Kimlik ve terfi: Cenk'in maddeleri (1), (2), (7) için öneri
 
@@ -684,3 +726,8 @@ zayıf kazanma %25 (bant 30–60; zayıf bot vekili, T23).
 2. **`check` içinde hafif nöbetçi (isteğe bağlı):** yalnız `hard` ölçüler, yalnız kısa mesai Pzt h1 orta + güçlü
    (2 satır × 8 koşu, ~30 sn), KIRMIZI yalnız tolerans × 2 dışında. Amaç gürültüyü değil "kapı unutuldu" durumunu
    yakalamak (bugünkü gibi kapı bantları konduğundan beri fark edilmeden kırmızı). Kurulum Engineer'ın (`balance-gate.mjs --sentinel`), eşik benim.
+
+**G2 (2026-12-04, İbrahim): nöbetçi kuruldu, check'te.** CEO kararıyla 2. madde uygulandı: `npm run balance:sentinel`
+check zincirinde `game:build`'den sonra, 16 koşu, ~20 sn (yükte ~30 sn). Satırlar ve tolerans × 2 bu öneriden;
+ölçü listesi `hard` eksi `floorPm` (8 koşuda tohum çiftine göre %9–25 oynuyor, × 2 eşiğe 1 puan; ölçüm ve tablo §7).
+Bugün YEŞİL, UYARI 1. 1. madde (gece tam kapı) açık: zamanlanmış iş Producer/Release kararı.
