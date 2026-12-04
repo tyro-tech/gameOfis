@@ -79,3 +79,25 @@ describe('boss giriş repliği (bossQuote → satır motoru, D2)', () => {
     Save.data.runs = 0;
   });
 });
+
+describe('boss tekrar karşılaşması (Faz 1 koşullu paket)', () => {
+  const text = (q: string) => q.slice(1, q.lastIndexOf('"'));
+  it('ilk deneme günün satırı; aynı gün yeniden deneme again.1; son Fesih bu boss’tan again.2 + Pınar cevabı', () => {
+    Save.data.lines = emptyLineSave();
+    Save.data.day = 1;
+    const isAgain = (t: string) => [...BOSSQ_AGAIN].includes(t);
+    expect(isAgain(text(bossQuote('kuyruk', 'X', 'pinar').text))).toBe(false);
+    Save.data.lines.fesih = { last: 'gm', streak: 1, today: 1 };
+    expect(text(bossQuote('kuyruk', 'X', 'pinar').text)).toBe('Sıra yine sende. Menü aynı.');
+    // ilk karşılaşmada tanışma cümlesi kalır (`!ilk`)
+    expect(text(bossQuote('bedo', 'X', 'pinar', { first: true }).text)).toBe(BOSSQ.bedo.first);
+    Save.data.lines.fesih = { last: 'kuyruk', streak: 1, today: 1 };
+    const q = bossQuote('kuyruk', 'X', 'pinar');
+    expect(text(q.text)).toBe('Tepsin hâlâ bende.');
+    expect(q.reply?.text).toBe('Şef, tepsimi geri istiyorum. Dolu.');
+    expect(bossQuote('kuyruk', 'X', 'mahmut').reply).toBeNull(); // cevap Pınar'ın: başka persona kendi repliğini söyler
+    Save.data.lines = emptyLineSave();
+    Save.data.day = 0;
+  });
+});
+const BOSSQ_AGAIN = new Set(['Sıra yine sende. Menü aynı.', 'Tepsin hâlâ bende.']);
