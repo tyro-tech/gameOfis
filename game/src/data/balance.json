@@ -397,14 +397,22 @@
         }
       },
       "bossNoonMed": {
-        "_": "12:00 boss ölüm süresi (doğuştan), medyan",
+        "_": "12:00 boss ölüm süresi (doğuştan), medyan. G1 (2026-12-04, balance-spec §11): Faz D2 (silah yuvası 6 → 4) 12:00 boss süresini güçlüde 13–18 → 25–29 sn'ye çıkardı, Faz A 'boss'lar çok kolay' niyetiyle uyumlu; bant eskiydi (güçlü 10–22 / 12–25). cum3: hafta × gün boss canı ×1,71",
         "orta": {
-          "quick": [12, 30],
-          "full": [15, 35]
+          "quick": [15, 35],
+          "full": [18, 40],
+          "cum3": {
+            "quick": [15, 40],
+            "full": [20, 50]
+          }
         },
         "guclu": {
-          "quick": [10, 22],
-          "full": [12, 25]
+          "quick": [12, 30],
+          "full": [15, 32],
+          "cum3": {
+            "quick": [15, 35],
+            "full": [18, 40]
+          }
         }
       },
       "bossNoonMin": {
@@ -415,14 +423,22 @@
         }
       },
       "bossPmMed": {
-        "_": "öğleden sonra boss ölüm süresi, medyan (Cenk: 14 sn 'çok kolay')",
+        "_": "öğleden sonra boss ölüm süresi, medyan (Cenk: 14 sn 'çok kolay'). G1: Pzt ve Cum h1 bandı aynı; cum3 bandı hafta × gün boss canı ×1,71 için ayrı (eskiden tek bant, 3. hafta Cuma doğal olarak dışarı taşıyordu)",
         "orta": {
           "quick": [18, 40],
-          "full": [22, 50]
+          "full": [22, 50],
+          "cum3": {
+            "quick": [20, 50],
+            "full": [25, 65]
+          }
         },
         "guclu": {
           "quick": [15, 30],
-          "full": [18, 35]
+          "full": [18, 35],
+          "cum3": {
+            "quick": [15, 40],
+            "full": [18, 48]
+          }
         }
       },
       "bossPmMin": {
@@ -562,10 +578,10 @@
         }
       },
       "floorPm": {
-        "_": "öğleden sonra puan terfilerinin (zarf hariç) tabanda bekleme oranı: taban güvenlik ağı, çözüm değil",
+        "_": "öğleden sonra puan terfilerinin (zarf hariç) tabanda bekleme oranı: taban güvenlik ağı, çözüm değil. G1: Faz A ayar turu puan çarpanını (pace.xp 6 → 7,5) bilerek artırdı; o günden beri kısa %11–17, tam %8–12 (N=32) ve terfi aralığı medyanı bantta (ös 19–31 sn). Bant %10 → kısa %20 / tam %15; taban terfilerin 5'te 4'ünden fazlasına dokunmuyor",
         "orta,guclu": {
-          "quick": [null, 0.1],
-          "full": [null, 0.1]
+          "quick": [null, 0.2],
+          "full": [null, 0.15]
         }
       },
       "ultiFill": {
