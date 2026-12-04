@@ -62,8 +62,12 @@ export class LineMemory {
   private seenSet: Set<string> | null = null;
   private seenSrc: string[] | null = null;
 
-  /** get: kalıcı kayıt (test kendi nesnesini verir) */
-  constructor(private get: () => LineSave = emptyLineSave) {}
+  private get: () => LineSave;
+  /** get: kalıcı kayıt (oyun `Save.lines`; verilmezse kendi bellek içi kaydı: test, araç) */
+  constructor(get?: () => LineSave) {
+    const own = emptyLineSave();
+    this.get = get ?? (() => own);
+  }
 
   /** Yeni mesai: mesai içi bilgiyi unut (kalıcı akışlar kayıtta kalır). */
   beginRun() {

@@ -7,11 +7,11 @@
 // pickCtx (QUIP/REPLY), Murat muhabbet havuzu, introLine havuzu, bossQuote, kapanış (callback).
 import { describe, expect, it } from 'vitest';
 import { BOSS_LEAD, BOSSQ, DIALOG, OVERTIME, QUIP, REPLY, SAY, type PersonaId } from '../../data';
-import { linePool, pickLine as leadPick } from '../boss-lead';
-import { lineId, recentOf, remember, type Hist } from '../gen';
+import { freshPick, lineId, type Hist } from '../gen';
+import { peek, say } from './book';
+import { LineMemory, STREAM } from './memory';
 import { introPool } from '../intro-line';
 import { muratPool, muratTags, pickMurat, type MuratCtx } from '../muhabbet';
-import { otLine } from '../overtime';
 import { Rng } from '../rng';
 import { DAY_TAGS, pools } from '../speech-ctx';
 import { adaptLines } from './adapt';
@@ -34,7 +34,7 @@ const push = (recent: string[], id: string, cap: number) => {
 const PERSONAS = Object.keys(QUIP) as PersonaId[];
 
 describe('tam eşlik: aynı tohum → aynı satır', () => {
-  it('Fazla Mesai otLine (her anahtar, 30 seçim, geçmiş yazılarak)', () => {
+  it('Fazla Mesai metni (overtime-fx line → book.say; eski otLine = freshPick, havuz - 1 hafıza)', () => {
     let n = 0;
     for (const key of Object.keys(OVERTIME.lines)) {
       const L = OVERTIME.lines[key].filter((s) => typeof s === 'string' && s.trim()),
@@ -43,13 +43,13 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
       for (const seed of [1, 99]) {
         const a = new Rng(seed),
           b = new Rng(seed),
-          hist: Hist = {},
-          recent: string[] = [];
+          recent: string[] = [],
+          mem = new LineMemory();
         for (let i = 0; i < 30; i++) {
-          const old = otLine(key, a, hist),
-            neu = pickLine(ix, { ch: 'ui', who: 'ot', on: key }, { recent }, b.next());
+          const old = freshPick(L, lineId, () => 1, recent, a.next()),
+            neu = say({ ch: 'ui', who: 'ot', on: key }, STREAM.ot(key), {}, b.next(), undefined, mem);
           expect(neu?.text, `${key} #${i}`).toBe(old);
-          push(recent, neu!.id, cap);
+          push(recent, lineId(old), cap);
           n++;
         }
       }
@@ -57,16 +57,24 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
     expect(n).toBeGreaterThan(1000);
   });
 
-  it('boss-lead konuşma sırası (join / flee, ilk kaçış, 20 seçim)', () => {
-    const cap = BOSS_LEAD.talk.hist;
+  it('boss-lead konuşma sırası (join / flee, ilk kaçış, 20 seçim; eski linePool + freshPick)', () => {
+    const cap = BOSS_LEAD.talk.hist,
+      Ls = BOSS_LEAD.lines;
     for (const boss of Object.keys(BOSSQ).concat('hayro'))
       for (const kind of ['join', 'flee'] as const)
         for (const first of [true, false]) {
-          const pool = linePool(kind, boss, first),
+          const own = Ls[`bossLead.flee.${boss}`] ?? [],
+            pool =
+              kind === 'join'
+                ? (Ls[`bossLead.join.${boss}`] ?? [])
+                : first && own.length
+                  ? own
+                  : (Ls['bossLead.flee'] ?? []),
             a = new Rng(boss.length * 31 + (first ? 1 : 0)),
             b = new Rng(boss.length * 31 + (first ? 1 : 0)),
-            hist: Hist = {},
             recent: string[] = [],
+            mem = new LineMemory(),
+            key = STREAM.lead(boss, kind),
             x: PickCtx = {
               ch: 'bossLead',
               who: `retinue:${boss}`,
@@ -74,11 +82,11 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
               flags: new Set(first ? ['firstFlee'] : []),
             };
           for (let i = 0; i < 20; i++) {
-            const old = leadPick(pool, recentOf(hist, 'lead', boss), a.next(), lineId),
-              neu = pickLine(ix, x, { recent }, b.next());
+            const old = pool.length ? freshPick(pool, lineId, () => 1, recent, a.next()) : null,
+              neu = peek(x, key, { cap }, b.next(), mem);
             expect(neu?.text ?? null, `${boss}/${kind}/${first} #${i}`).toBe(old);
-            if (old) remember(hist, 'lead', boss, lineId(old), cap);
-            if (neu) push(recent, neu.id, cap);
+            if (old) push(recent, lineId(old), cap);
+            if (neu) mem.note(key, neu, { cap });
           }
         }
   });

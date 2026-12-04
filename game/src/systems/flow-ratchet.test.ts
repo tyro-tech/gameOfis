@@ -23,14 +23,13 @@ const SAVE_DATA: Record<string, number> = {
   'src/scenes/ShopScene.ts': 10,
   'src/scenes/TitleScene.ts': 17,
   'src/scenes/UIScene.ts': 13,
-  'src/systems/boss-lead-fx.ts': 3,
   'src/systems/choices-fx.ts': 13,
   'src/systems/cuts.ts': 14,
   'src/systems/daily-fx.ts': 2,
   'src/systems/faz2-fx.ts': 3,
   'src/systems/flow.ts': 28,
   'src/systems/npcs.ts': 1,
-  'src/systems/overtime-fx.ts': 7,
+  'src/systems/overtime-fx.ts': 6,
   'src/systems/playtest-fx.ts': 1,
   'src/systems/speech.ts': 1,
   'src/ui/choice-panel.ts': 2,
@@ -124,6 +123,6 @@ describe('sayaç', () => {
   it('taban toplamı (rapor için)', () => {
     const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
     expect(sum(TRANSITIONS)).toBe(0);
-    expect(sum(SAVE_DATA)).toBe(170);
+    expect(sum(SAVE_DATA)).toBe(166);
   });
 });

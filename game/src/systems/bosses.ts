@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSSC, BOSSMOD, BOSSQ, ED, QUIP, type EnemyDef } from '../data';
+import { BOSSC, BOSSMOD, ED, QUIP, type EnemyDef } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
@@ -11,6 +11,7 @@ import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
 import { shakeCss } from '../platform/screen';
 import { Encounter, pickedLine } from './encounter';
 import { lineId, recentOf, type Hist } from './gen';
+import { line } from './lines/book';
 
 /**
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
@@ -37,7 +38,6 @@ interface HayroDef extends EnemyDef {
 }
 const HAYRO = () => ED.kuyruk as HayroDef;
 /** Hayro'nun saldırı ve ölüm balonları (bossq.json `kuyruk.atk`, `death`) */
-const BQ = BOSSQ as Record<string, { atk?: Record<string, string>; death?: string }>;
 
 export interface EnemyBullet {
   k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend' | 'tray';
@@ -610,9 +610,9 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   return 'walk';
 }
 
-/** Hayro Şef saldırı balonu (bossq.json `kuyruk.atk`): ana zamanlayıcının lafını da erteler. */
+/** Hayro Şef saldırı balonu (bossq.json `kuyruk.atk`; bark `atk:k`): ana zamanlayıcının lafını da erteler. */
 function hayroSay(s: GameScene, e: Enemy, k: string) {
-  const t = BQ[e.type]?.atk?.[k];
+  const t = line({ ch: 'bark', who: `boss:${e.type}`, on: `atk:${k}` })?.text;
   if (!t) return;
   s.say(e, t, readTime(t, true), 'boss');
   s.speech.heard(e);
@@ -621,7 +621,7 @@ function hayroSay(s: GameScene, e: Enemy, k: string) {
 
 /** Boss öldü: son sözü (bossq.json `death`; şimdilik Hayro) yerinde kalan hayalet konuşmacıyla. */
 export function bossDeath(s: GameScene, e: Enemy) {
-  const t = BQ[e.type]?.death;
+  const t = line({ ch: 'bark', who: `boss:${e.type}`, on: 'death' })?.text;
   if (!t || e.seg) return;
   const ghost = { x: e.x, y: e.y, type: e.type }; // balon rengi ve yüksekliği boss tipinden
   s.say(ghost, t, readTime(t, true), 'boss');

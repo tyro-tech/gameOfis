@@ -1,10 +1,8 @@
 // Tek ortak onay kapısı testi (ADR 0017 §4): satır okuyan her kaynakta `approved: false` iken oyuna o kaynaktan hiçbir
 // satır çıkmaz; seçici susar (null) ve çağıran kendi nötr metnini kullanır. Yeni onaylı kaynak = adaptörde `gate(...)`,
-// burada ayrı test yazılmaz. Bugünkü eski seçiciler de aynı kapıyı uygular (otLine, muhabbet `sources`).
+// burada ayrı test yazılmaz. Fazla Mesai metni motordan okunur (D2): kapı yalnız burada.
 import { describe, expect, it } from 'vitest';
-import { otLine } from '../overtime';
 import { sources } from '../muhabbet';
-import { Rng } from '../rng';
 import { LEGACY, adaptLines, type LegacySrc } from './adapt';
 import { indexLines, pickLine } from './pick';
 
@@ -39,9 +37,7 @@ describe('onay kapısı (tek test, her kaynak)', () => {
     }
   });
 
-  it('eski seçiciler de aynı kapıda: otLine null, Murat yalnız temel havuz', () => {
-    const ot = { ...LEGACY.overtime, approved: false } as Parameters<typeof otLine>[3];
-    for (const key of Object.keys(LEGACY.overtime.lines)) expect(otLine(key, new Rng(1), {}, ot)).toBeNull();
+  it('eski seçiciler de aynı kapıda: Murat yalnız temel havuz', () => {
     expect(sources({ ...LEGACY.muhabbet, approved: false })).toHaveLength(1);
   });
 });

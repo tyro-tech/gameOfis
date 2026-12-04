@@ -34,6 +34,13 @@ export const streamOpt = (name: string, extra: StreamOpt = {}): StreamOpt => ({
   ...extra,
 });
 
+/** Seç, hafızaya yazma (çağıran gösterebildiyse `LINES.note`; ör. boss-lead balon tavanı doluysa yeniden dener). */
+export function peek(x: PickCtx, key: string, o: StreamOpt, r: number, mem: LineMemory = LINES) {
+  return pickLine(BOOK, x, mem.mem(key, o), r);
+}
+/** Hafızasız seçim (tek satırlık havuzlar: boss saldırı lafı, son söz). */
+export const line = (x: PickCtx, r = 0) => pickLine(BOOK, x, {}, r);
+
 /**
  * Seç ve hafızaya yaz. key: akış (`memory.ts STREAM`), o: akış politikası, r: [0,1) (katman ya da run akışı).
  * gate: aday süzgeci (sosyal medya kalıbı). Aday yoksa null; hafızaya yazılmaz.

@@ -6,6 +6,9 @@ import { replyChance } from './dossier';
 import { lineId, recentOf, remember, type Hist } from './gen';
 import { Save } from './save';
 import { patternGate } from './social';
+import { canSay, say as sayLine, streamOpt } from './lines/book';
+import { STREAM } from './lines/memory';
+import type { PickCtx } from './lines/types';
 
 /** Kahraman satırlarının kalıcı hafızası (günler arası; Save.data.hist['hero:persona']): son HERO_CAP satır. */
 export const HERO_CAP = 48;
@@ -275,10 +278,14 @@ export class Speech {
   bossReact(kind: 'low' | 'lvl') {
     const s = this.s;
     if (s.rt < this.bossCd) return;
-    const b = s.bosses.find((x) => !x.dead && !x.seg && s.onScreen(x, 0) && DIALOG.boss[x.type]?.[kind]);
+    const x = (type: string): PickCtx => ({ ch: 'bark', who: `boss:${type}`, on: kind }),
+      o = streamOpt('react'),
+      b = s.bosses.find(
+        (y) => !y.dead && !y.seg && s.onScreen(y, 0) && canSay(x(y.type), STREAM.react(y.type, kind), o),
+      );
     if (!b) return;
     this.bossCd = s.rt + 12;
-    const t = s.rng.pick(DIALOG.boss[b.type][kind]!);
+    const t = sayLine(x(b.type), STREAM.react(b.type, kind), o, s.lineRng.next())!.text;
     s.say(b, t, readTime(t, true), 'boss');
     this.stats.boss++;
   }

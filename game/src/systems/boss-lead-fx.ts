@@ -11,8 +11,9 @@
  */
 import { BOSS_LEAD, ED, type BossLeadData } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
-import { Save } from './save';
-import { lineId, recentOf, remember, streamRng } from './gen';
+import { streamRng } from './gen';
+import { LINES, peek } from './lines/book';
+import { STREAM } from './lines/memory';
 import { readTime } from './speech';
 import { Audio } from './audio';
 import { shakeCss } from '../platform/screen';
@@ -25,8 +26,6 @@ import {
   leadOn,
   retinueMul,
   leadTune,
-  linePool,
-  pickLine,
   slotWorld,
   splitRetinue,
 } from './boss-lead';
@@ -176,22 +175,31 @@ const talking = (g: GameScene, L: BossLead) => !!L.spk && g.bubbles.some((b) => 
 function talkStep(g: GameScene, L: BossLead, R: LeadRun, dt: number) {
   const kind = R.talk.next(dt, talking(g, L));
   if (!kind) return;
-  const pool = linePool(kind, R.boss.type, kind === 'flee' && R.firstFlee, L.d.lines),
-    who = (kind === 'join' ? R.joined : L.fled).filter((e) => !e.dead && g.onScreen(e, -12));
-  if (!pool.length || !who.length) return R.talk.skip();
-  const layer = `lead.${kind}`,
-    recent = recentOf(Save.data.hist, layer, R.boss.type),
-    t = pickLine(pool, recent, L.rng.next(), lineId);
-  if (!t) return R.talk.skip();
+  const who = (kind === 'join' ? R.joined : L.fled).filter((e) => !e.dead && g.onScreen(e, -12));
+  if (!who.length) return R.talk.skip();
+  // satır: maiyet / kaçış havuzu (ilk kaçanın kendi satırı `firstFlee` bandında; ADR 0017 bossLead kanalı)
+  const key = STREAM.lead(R.boss.type, kind),
+    o = { cap: L.d.talk.hist },
+    l = peek(
+      {
+        ch: 'bossLead',
+        who: `retinue:${R.boss.type}`,
+        on: kind,
+        flags: new Set(kind === 'flee' && R.firstFlee ? ['firstFlee'] : []),
+      },
+      key,
+      o,
+      L.rng.next(),
+    );
+  if (!l) return R.talk.skip();
   const e = who[Math.floor(L.rng.next() * who.length) % who.length];
-  g.say(e, t, readTime(t), 'enemy');
-  if (!g.bubbles.some((b) => b.e === e && b.text === t)) return R.talk.retry(); // balon tavanı dolu
+  if (!g.say(e, l.text, readTime(l.text), 'enemy', 'bossLead')) return R.talk.retry(); // balon tavanı dolu
   g.speech.heard(e);
   R.talk.said();
   L.spk = e;
   L.n.said++;
   if (kind === 'flee') R.firstFlee = false;
-  Save.data.hist = remember(Save.data.hist ?? {}, layer, R.boss.type, lineId(t), L.d.talk.hist);
+  LINES.note(key, l, o);
 }
 
 /** Makinenin süre niyetleri: `rage` → öfke, `unlock` (lider kilidi) → serbest kalma. Döner: lider bitti. */

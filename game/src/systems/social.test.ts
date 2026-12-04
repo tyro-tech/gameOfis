@@ -5,7 +5,8 @@ import { patternGate, patternOf } from './social';
 import { Rng } from './rng';
 import { Speech } from './speech';
 import { lineId, recentOf, type Hist } from './gen';
-import { otLine } from './overtime';
+import { say } from './lines/book';
+import { LineMemory, STREAM } from './lines/memory';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -210,10 +211,12 @@ describe('sosyal satırlar: günler arası tazelik', () => {
     expect(otSocial.length).toBeGreaterThan(0);
     for (const [k, L] of otSocial) {
       if (L.length < 2) continue;
-      const hist: Hist = {};
-      let prev = otLine(k, new Rng(1), hist);
+      const mem = new LineMemory(),
+        ot = (d: number) =>
+          say({ ch: 'ui', who: 'ot', on: k }, STREAM.ot(k), {}, new Rng(d).next(), undefined, mem)?.text;
+      let prev = ot(1);
       for (let d = 2; d < 12; d++) {
-        const t = otLine(k, new Rng(d), hist);
+        const t = ot(d);
         expect(t, k).not.toBe(prev);
         prev = t;
       }
