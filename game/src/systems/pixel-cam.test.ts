@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { camZoom, snapDev, snapScroll, stepUp, upScale } from './pixel-cam';
+import { camZoom, isRotated, roundsVertices, snapDev, snapScroll, stepUp, upScale } from './pixel-cam';
 
 /**
- * Phaser'ın WebGL dörtgen hesabı (Camera.preRender + MultiPipeline.batchSprite + TransformMatrix.setQuad,
- * renderRoundPixels açık): sol kenarın cihaz pikseli.
+ * Phaser 4.2.1'in WebGL dörtgen hesabı (Camera.preRender görünüm matrisi `translate(o)·scale(z)·translate(-s-o)` +
+ * TransformerImage, köşe yuvarlama `Math.round`; installPixelRounding açık): sol kenarın cihaz pikseli.
  */
 function quadLeft(gx: number, localX: number, scroll: number, zoom: number, camW: number) {
-  const originX = camW * 0.5,
-    e = Math.floor(originX + 0.5) - originX * zoom;
-  return Math.floor(zoom * (gx - scroll + localX) + e + 0.5);
+  const originX = camW * 0.5;
+  return Math.round(originX + zoom * (gx + localX - scroll - originX));
 }
 
 describe('cihaz pikseli kamera', () => {
@@ -63,6 +62,24 @@ describe('cihaz pikseli kamera', () => {
       for (let i = 0; i < 100; i++) s = snapScroll(s, o, z);
       expect(s).toBeCloseTo(s0, 9);
     }
+  });
+
+  it('köşe yuvarlama (v4): roundPixels + tam sayı zoom; dönen nesne yuvarlanmaz', () => {
+    expect(roundsVertices(true, 4, 4, false, false)).toBe(true); // zoom'lu dünya/arayüz: v4 safeAuto burada false
+    expect(roundsVertices(true, 3, 3, false, true)).toBe(false); // dönen mermi/damga
+    expect(roundsVertices(true, 1, 1, true, true)).toBe(true); // yalnız öteleme: Phaser'ın kendi kuralı
+    expect(roundsVertices(true, 2.5, 2.5, false, false)).toBe(false); // tam sayı olmayan arayüz ölçeği
+    expect(roundsVertices(true, 4, 3, false, false)).toBe(false);
+    expect(roundsVertices(false, 4, 4, true, false)).toBe(false);
+    expect(isRotated({ vertexRoundMode: 'safeAuto', rotation: 0 })).toBe(false);
+    expect(isRotated({ vertexRoundMode: 'safeAuto', rotation: 0.1 })).toBe(true);
+    expect(
+      isRotated({
+        vertexRoundMode: 'safeAuto',
+        rotation: 0,
+        parentContainer: { parentContainer: { rotation: -0.2 } },
+      }),
+    ).toBe(true);
   });
 
   it('camZoom: kamerasız (test) sahnede 0, snapDev konumu değiştirmez', () => {

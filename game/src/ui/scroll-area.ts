@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
+import { clipRect } from './clip';
 
 /**
- * Dikey kaydırılan alan (CSS px): içerik bir container'da, görünür kısım geometri maskesiyle kırpılır.
+ * Dikey kaydırılan alan (CSS px): içerik bir container'da, görünür kısım dikdörtgenle kırpılır (`ui/clip.ts`).
  * Parmakla sürükle (6 px eşikten sonra; sürükleme dokunuş sayılmaz, bkz. `tapOk`), bırakınca hafif savrulma,
- * masaüstünde fare tekerleği. Maske Phaser girdisini kırpmaz: alan dışındaki dokunuşları `tapOk` reddeder.
+ * masaüstünde fare tekerleği. Kırpma Phaser girdisini kırpmaz: alan dışındaki dokunuşları `tapOk` reddeder.
  */
 export class ScrollArea {
   readonly content: Phaser.GameObjects.Container;
@@ -20,9 +21,7 @@ export class ScrollArea {
     readonly w: number,
     readonly h: number,
   ) {
-    this.content = scene.add.container(0, top);
-    const g = scene.make.graphics({}, false).fillStyle(0xffffff).fillRect(x, top, w, h);
-    this.content.setMask(g.createGeometryMask());
+    this.content = clipRect(scene.add.container(0, top), x, top, w, h);
     const inside = (p: Phaser.Input.Pointer) => this.contains(p);
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (!inside(p)) return;

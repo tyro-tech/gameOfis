@@ -21,14 +21,9 @@ export const Perf = {
   },
 };
 
-/** Kare sınırını çalışan oyuna uygula (TimeStep adım fonksiyonunu yeniden bağlamak için uyut-uyandır). */
+/** Kare sınırını çalışan oyuna uygula (Phaser 4.2 `TimeStep#setFPSLimit`: türetilmiş alanlar ve rAF yeniden bağlanır). */
 export function applyFps(game: Phaser.Game) {
-  const loop = game.loop as Phaser.Core.TimeStep & { _limitRate: number };
   const lim = Perf.saver ? 30 : 0;
-  if (loop.fpsLimit === lim) return;
-  loop.fpsLimit = lim;
-  loop.hasFpsLimit = lim > 0;
-  loop._limitRate = lim ? 1000 / lim : 0;
-  loop.sleep();
-  loop.wake();
+  if (game.loop.fpsLimit === lim) return;
+  game.loop.setFPSLimit(lim);
 }

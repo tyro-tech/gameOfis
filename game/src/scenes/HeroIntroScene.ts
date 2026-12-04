@@ -15,6 +15,7 @@ import { effects, roleLine } from '../ui/persona-info';
 import { ultiDesc } from '../systems/ulti';
 import { hasIcon } from '../ui/icons';
 import { onConfirm } from '../ui/keys';
+import { clipShape } from '../ui/clip';
 
 /**
  * Mesai başı kahraman cut-in'i (boss gelişiyle aynı dil: eğik şerit, hız çizgileri, önden büst, isim).
@@ -129,19 +130,17 @@ export class HeroIntroScene extends Phaser.Scene {
       .setScale(sc)
       .setOrigin(0.5)
       .setPosition(W + (bw * sc) / 2 + 20, by);
-    const maskG = this.make.graphics({}, false);
-    maskG
-      .fillStyle(0xffffff)
-      .fillPoints(
+    clipShape(img, (g) =>
+      g.fillPoints(
         [
-          new Phaser.Geom.Point(-W, -H),
-          new Phaser.Geom.Point(W * 2, -H),
-          new Phaser.Geom.Point(W * 2, bandBottom(W * 2)),
-          new Phaser.Geom.Point(-W, bandBottom(-W)),
+          new Phaser.Math.Vector2(-W, -H),
+          new Phaser.Math.Vector2(W * 2, -H),
+          new Phaser.Math.Vector2(W * 2, bandBottom(W * 2)),
+          new Phaser.Math.Vector2(-W, bandBottom(-W)),
         ],
         true,
-      );
-    img.setMask(maskG.createGeometryMask());
+      ),
+    );
 
     const below: Phaser.GameObjects.GameObject[] = [];
     let y = bandBottom(W / 2) + 26;

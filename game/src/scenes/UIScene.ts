@@ -144,6 +144,7 @@ import { ULTI_CYAN, ULTI_FILL, UltiReadyView } from '../ui/ulti-ready-view';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
 import { dailyOver, type DailyOverMsg } from '../ui/daily-ui';
+import { clipShape } from '../ui/clip';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
 /**
@@ -1575,19 +1576,17 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setPosition(W + (bw * sc) / 2 + 20, by);
     // büstün altını şeridin eğik alt kenarıyla kes (üstü serbest: kafa şeritten taşar)
-    const maskG = this.make.graphics({}, false);
-    maskG
-      .fillStyle(0xffffff)
-      .fillPoints(
+    clipShape(img, (g) =>
+      g.fillPoints(
         [
-          new Phaser.Geom.Point(-W, -H),
-          new Phaser.Geom.Point(W * 2, -H),
-          new Phaser.Geom.Point(W * 2, bandBottom(W * 2)),
-          new Phaser.Geom.Point(-W, bandBottom(-W)),
+          new Phaser.Math.Vector2(-W, -H),
+          new Phaser.Math.Vector2(W * 2, -H),
+          new Phaser.Math.Vector2(W * 2, bandBottom(W * 2)),
+          new Phaser.Math.Vector2(-W, bandBottom(-W)),
         ],
         true,
-      );
-    img.setMask(maskG.createGeometryMask());
+      ),
+    );
     // gözlerde parıltı: dört köşeli yıldız
     const glints = eyes.map(([ex, ey]) => {
       const gx = bx + (ex - bw / 2 + 0.5) * sc,
@@ -1777,7 +1776,6 @@ export class UIScene extends Phaser.Scene {
         delay: 60,
         onComplete: () => {
           ticker.remove();
-          maskG.destroy();
           c.destroy();
           if (this.intro === c) this.intro = undefined;
         },

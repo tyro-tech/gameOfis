@@ -2,7 +2,7 @@
   "name": "ofis-plaza-survivors",
   "private": true,
   "version": "0.1.0",
-  "description": "OF!İŞ: Survivors — Phaser 3 + Vite + TypeScript iskeleti",
+  "description": "OF!İŞ: Survivors — Phaser 4 + Vite + TypeScript iskeleti",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -24,7 +24,7 @@
     "@fontsource/rubik": "5.3.0",
     "@fontsource/tiny5": "5.3.0",
     "@fontsource/vt323": "5.3.0",
-    "phaser": "3.90.0"
+    "phaser": "4.2.1"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2",

@@ -6,8 +6,8 @@ import type Phaser from 'phaser';
  * adımla kayıyor, yavaş yürüyüşte tıkırdıyordu. Şimdi:
  *
  * - kaydırma ve kahraman 1/zoom ızgarasında (1 cihaz pikseli) ilerler, kahraman ekranda sabit kalır;
- * - her sprite dörtgeni yine bütün cihaz pikseline oturur (Phaser `renderRoundPixels`, köşe kayması korunur): tam
- *   sayı ölçek, yumuşatma yok, yarım piksel bulanıklığı yok.
+ * - her sprite dörtgeni yine bütün cihaz pikseline oturur (`installPixelRounding`, Phaser 4 nesne başına köşe
+ *   yuvarlaması): tam sayı ölçek, yumuşatma yok, yarım piksel bulanıklığı yok.
  *
  * Zoom tam sayı değilse Phaser'ın kendi davranışı (yuvarlama yok) sürer.
  */
@@ -20,7 +20,7 @@ export function snapDev(v: number, zoom: number) {
 
 /**
  * Izgaraya oturan nesnelerin köşeleri tam .5'e düşmesin diye kaydırmaya eklenen küçük pay (cihaz pikseli). Tek zoom
- * (3, 5) ve tek genişlikte köşe hesabı x,5 ± kayan nokta hatası çıkar; Phaser'ın floor(x + 0,5)'i kareden kareye
+ * (3, 5) ve tek genişlikte köşe hesabı x,5 ± kayan nokta hatası çıkar; Phaser'ın Math.round'u kareden kareye
  * bir aşağı bir yukarı yuvarlar (1 px titreme). Pay bu hatadan çok büyük, gözle görülmeyecek kadar küçük.
  */
 const BIAS = 1e-3;
@@ -41,22 +41,96 @@ export function camZoom(s: { cameras?: { main?: { zoom: number } } }) {
 
 type Cam = Phaser.Cameras.Scene2D.Camera & { __devSnap?: boolean };
 
-/** Ana kameraya kur (sahne her açılışta çağırabilir; aynı kameraya ikinci kez sarmaz). */
+/**
+ * Phaser 4 köşe yuvarlama kuralı (ADR 0020). v3'te kamera (`renderRoundPixels`) zoom tam sayıyken her dörtgeni cihaz
+ * pikseline otururdu; v4'te karar nesne başına (`GameObject#willRoundVertices`) ve varsayılan `safeAuto` yalnız
+ * ölçeksiz matriste yuvarlar: zoom'lu dünya ve arayüz kamerasında hiçbir şey yuvarlanmaz (titreme, yarım piksel).
+ * Bizim kural v3'ün davranışı: kamera `roundPixels` açık ve zoom tam sayı (iki eksende aynı) ise yuvarla; yalnız
+ * dönen nesne (ya da dönen kabın içindeki) yuvarlanmaz: köşeleri ayrı ayrı yuvarlanınca şekli titrer (PS1 görünümü).
+ */
+export function roundsVertices(
+  roundPixels: boolean,
+  zoomX: number,
+  zoomY: number,
+  onlyTranslated: boolean,
+  rotated: boolean,
+) {
+  if (!roundPixels) return false;
+  if (onlyTranslated) return true;
+  return !rotated && zoomX === zoomY && Number.isInteger(zoomX) && zoomX > 0;
+}
+
+type RoundObj = {
+  vertexRoundMode: string;
+  rotation?: number;
+  parentContainer?: { rotation?: number; parentContainer?: unknown } | null;
+};
+/** nesne ya da kaplarından biri dönmüş mü */
+export function isRotated(o: RoundObj) {
+  if (o.rotation) return true;
+  for (let p = o.parentContainer; p; p = p.parentContainer as RoundObj['parentContainer'])
+    if (p.rotation) return true;
+  return false;
+}
+
+/**
+ * Kuralı tüm oyun nesnelerine bir kez kur (main.ts, oyundan önce). Yalnız varsayılan kipteki (`safeAuto`) nesneler;
+ * elle `setVertexRoundMode` verilmiş nesne Phaser'ın kuralıyla kalır.
+ */
+export function installPixelRounding(proto: { willRoundVertices: (c: never, t: boolean) => boolean }) {
+  const orig = proto.willRoundVertices;
+  proto.willRoundVertices = function (
+    this: RoundObj,
+    camera: Phaser.Cameras.Scene2D.Camera,
+    onlyTranslated: boolean,
+  ) {
+    if (this.vertexRoundMode !== 'safeAuto') return orig.call(this, camera as never, onlyTranslated);
+    // cihaz pikseli kamerası (startFollow roundPixels'i false yapar) her zaman kurala girer
+    const rp = camera.roundPixels || !!(camera as Cam).__devSnap;
+    return roundsVertices(rp, camera.zoomX, camera.zoomY, onlyTranslated, isRotated(this));
+  };
+}
+
+/**
+ * Ana kameraya kur (sahne her açılışta çağırabilir; aynı kameraya ikinci kez sarmaz). v4'te kamera kaydırmayı
+ * yuvarlamaz (v3 `roundPixels` ile Math.floor ederdi); kaydırma burada 1/zoom ızgarasına oturur, köşeler
+ * `installPixelRounding` ile cihaz pikseline.
+ */
 export function devicePixelCamera(cam: Phaser.Cameras.Scene2D.Camera) {
   const c = cam as Cam;
-  c.setRoundPixels(false); // kaydırma ve sprite konumu tam dünya birimine kesilmesin
   if (c.__devSnap) return;
   c.__devSnap = true;
   const pre = c.preRender;
   c.preRender = function (this: Cam) {
     pre.call(this);
-    const z = this.zoomX,
-      int = Number.isInteger(z) && z === this.zoomY;
-    // sprite köşeleri cihaz pikseline (Phaser bunu yalnız roundPixels açıkken yapar)
-    (this as unknown as { renderRoundPixels: boolean }).renderRoundPixels = int;
-    if (!int) return;
-    this.scrollX = snapScroll(this.scrollX, this.width * this.originX, z);
-    this.scrollY = snapScroll(this.scrollY, this.height * this.originY, z);
+    const z = this.zoomX;
+    if (!(Number.isInteger(z) && z === this.zoomY)) return;
+    const ox = this.width * this.originX,
+      oy = this.height * this.originY,
+      sx = snapScroll(this.scrollX, ox, z),
+      sy = snapScroll(this.scrollY, oy, z);
+    if (sx === this.scrollX && sy === this.scrollY) return;
+    this.scrollX = sx;
+    this.scrollY = sy;
+    // v4 kaydırmayı görünüm matrisine preRender içinde gömer: ızgaradaki kaydırmayla matrisi yeniden kur
+    // (Camera.preRender'ın "Regular camera" dalı + sarsıntı ofseti; filtre kamerası bu yolu kullanmaz)
+    const self = this as unknown as {
+      matrix: Phaser.GameObjects.Components.TransformMatrix;
+      matrixExternal: Phaser.GameObjects.Components.TransformMatrix;
+      matrixCombined: Phaser.GameObjects.Components.TransformMatrix;
+      isObjectInversion?: boolean;
+      shakeEffect: { isRunning: boolean; _offsetX: number; _offsetY: number };
+    };
+    if (self.isObjectInversion) return;
+    const m = self.matrix;
+    m.applyITRS(ox, oy, (this as unknown as { rotation: number }).rotation, z, z);
+    m.translate(-sx - ox, -sy - oy);
+    if (self.shakeEffect.isRunning) m.translate(self.shakeEffect._offsetX, self.shakeEffect._offsetY);
+    self.matrixExternal.multiply(m, self.matrixCombined);
+    const w = this.width / z,
+      h = this.height / z;
+    this.midPoint.set(sx + this.width / 2, sy + this.height / 2);
+    this.worldView.setTo(this.midPoint.x - w / 2, this.midPoint.y - h / 2, w, h);
   };
 }
 
