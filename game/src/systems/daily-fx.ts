@@ -2,17 +2,10 @@ import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import type { GameScene } from '../scenes/GameScene';
 import { Audio } from './audio';
-import {
-  applyDailyEnd,
-  dailyBegin,
-  dailyPlan,
-  dailyScore,
-  todayKey,
-  type DailyEnd,
-  type DailyPlan,
-} from './daily';
+import { dailyBegin, dailyPlan, todayKey, type DailyPlan } from './daily';
 import { runPay } from './faz2';
-import { payout, type RunResult } from './meta';
+import type { RunResult } from './meta';
+import { applyResult, type ResultFx } from './run-result';
 import { Save } from './save';
 
 /**
@@ -87,12 +80,12 @@ export function dailyEnd(g: GameScene, plan: DailyPlan, first: boolean, win: boo
       f2lunch: g.f2.lunchPick === 'skip',
       bonus: g.bonusPay,
     };
-  const pay = payout(run, null),
-    score = dailyScore({ kills: p.kills, t: g.t, level: p.level, win });
-  let d!: DailyEnd;
+  // kayda etki modun kuralından (systems/run-result.ts `daily`): Vaka kaydı run boyunca tutuldu, bırakırken uygulanır
+  let fx!: Extract<ResultFx, { rule: 'daily' }>;
   Save.release((sv) => {
-    d = applyDailyEnd(sv, { key: plan.key, score, kills: p.kills, pay, first });
+    fx = applyResult(sv, g.cfg, { rule: 'daily', run, plan, first }) as typeof fx;
   });
+  const { pay, daily: d } = fx;
   const msg = {
     win,
     total: d.prim,

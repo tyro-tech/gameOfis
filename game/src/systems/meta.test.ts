@@ -232,9 +232,12 @@ describe('Sicil Dosyası (recordStats)', () => {
 });
 
 describe('mod seçici (T13)', () => {
-  it('kayıtlı Kısa/Tam aynen döner', () => {
-    expect(modeOf('quick', false, true)).toBe('quick');
-    expect(modeOf('full', true, false)).toBe('full');
+  it('Survivor (schema 5) ya da eski Kısa/Tam değeri: segment tempodan (prefs.pace)', () => {
+    expect(modeOf('survivor', false, true)).toBe('full');
+    expect(modeOf('survivor', true, true)).toBe('quick');
+    expect(modeOf('quick', false, true)).toBe('full'); // göç öncesi ham değer: tempo kazanır
+    expect(modeOf('overtime', true, true)).toBe('ot');
+    expect(modeOf('overtime', false, false)).toBe('full'); // Fazla Mesai kapalı
   });
   it('kayıt yok ya da bozuk: tempodan türer (eski of_quick oyuncusu)', () => {
     expect(modeOf(null, true, true)).toBe('quick');

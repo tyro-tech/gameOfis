@@ -4,6 +4,7 @@ import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
 import { onTwinBought, type GradeSave, type Twin } from './faz3';
 import type { DaySecim, Tutum } from './choices';
 import type { OtSave } from './overtime';
+import type { ModeId } from './mode';
 import { catchUpGifts } from './rel';
 import {
   CURRENT,
@@ -18,8 +19,8 @@ import {
 
 /** Tempo/mod/persona tercihi (schema 2; eskiden `of_quick`, `of_mode`, `of_persona`). */
 export interface Prefs {
-  /** başlıktaki mod seçicisi ham değeri (`meta.ts` modeOf yorumlar): 'quick' | 'full' | 'ot' | null */
-  mode: string | null;
+  /** schema 5: başlıkta seçili mod (`save-migrate.ts` prefMode; eskiden seçici ham değeri 'quick' | 'full' | 'ot') */
+  mode: ModeId | null;
   /** son seçili Kısa/Tam (Fazla Mesai bunu değiştirmez) */
   pace: 'quick' | 'full';
   /** başlıkta son seçilen persona */
