@@ -1,0 +1,140 @@
+/**
+ * Tek satır şeması (ADR 0017 §1). Her oyun içi konuşma satırı bu biçimde: kalıcı `id`, konuşmacı, kanal, koşullar,
+ * öncelik bandı, tekrar kuralları. Bugün satırlar eski JSON'lardan okuma anında çevrilir (`adapt.ts`, geçiş planı
+ * adım 2); kalıcı dönüşüm adım 6. Saf tipler: Phaser yok, kayıt yok.
+ */
+
+/**
+ * Kanal: satırın nerede ve nasıl gösterildiği (ADR 0017 §3 tablosu).
+ * - `bark` mesai içi balon (QUIP, REPLY, SAY, kapanış, banter, boss tepkisi), süreli, kabul edilmezse düşer
+ * - `npc` sahadaki Murat (hitap, fısıltı, muhabbet), süreli, ≤ 2 sn bekler
+ * - `bossLead` maiyet / kaçış lafları (ADR 0018), sıralı, en çok 1
+ * - `bossIntro` boss giriş kartı (boss lafı, ipucu), kart içi
+ * - `hub` çay ocağı (ADR 0019), dokununca ilerler
+ * - `cut` ara sahne metni, dokununca ilerler
+ * - `ui` sistem metni (Fazla Mesai kartı, bant, düğme): balon değil, yalnız taze seçim (ADR 0017 eki, F3)
+ */
+export const CHANNELS = ['bark', 'npc', 'bossLead', 'bossIntro', 'hub', 'cut', 'ui'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** Kapalı aralık; eksik uç sınırsız. */
+export interface Range {
+  min?: number;
+  max?: number;
+}
+
+/**
+ * Koşullar: hepsi (VE). Bağlamda karşılığı olmayan koşul sağlanmamış sayılır (bilinmeyen bağlamda susar).
+ * Metin ifadesi yok, `eval` yok: yalnız yapısal alanlar (ADR 0017 §1).
+ */
+export interface Cond {
+  mode?: string[];
+  persona?: string[];
+  tour?: Range;
+  week?: Range;
+  day?: Range;
+  fesih?: Range;
+  fesihToday?: Range;
+  rel?: Record<string, Range>;
+  lastDeath?: string[];
+  lastBoss?: string[];
+  /** bu satır id'lerinin hepsi görülmüş */
+  seen?: string[];
+  /** bu satır id'lerinin hiçbiri görülmemiş */
+  notSeen?: string[];
+  flag?: string[];
+  /**
+   * Bağlam etiketleri, hepsi gerekir; `!x` = x yokken. Kanalın kendi söz varlığı: bark `pzt`, `ogle`, `mudur`,
+   * `curse:kamera`; npc `day:cum`, `persona:pinar`, `mood:neyse` (bugünkü `speech-ctx` ve `muhabbet` etiketleri).
+   */
+  tags?: string[];
+}
+export const COND_KEYS = [
+  'mode',
+  'persona',
+  'tour',
+  'week',
+  'day',
+  'fesih',
+  'fesihToday',
+  'rel',
+  'lastDeath',
+  'lastBoss',
+  'seen',
+  'notSeen',
+  'flag',
+  'tags',
+] as const satisfies readonly (keyof Cond)[];
+
+/** Yalnız hub/cut: geçişte uygulanır (adım 5'te kullanılır; şimdilik şema). */
+export type Effect = { rel: string; d: number } | { hint: string } | { flag: string } | { gift: string };
+
+export interface Line {
+  /** kalıcı metin anahtarı (`quip.pinar.hurt@mail.2`); metin düzeltilince değişmez, i18n anahtarı da bu */
+  id: string;
+  ch: Channel;
+  /** konuşmacı: persona id, `boss:gm`, `enemy:zombie`, `murat`, `retinue:bedo`; `*` = kanalın her konuşmacısı */
+  who: string;
+  /**
+   * Tetik / durum (ADR 0017 eki): sistemin kuyruğa yolladığı sinyal (`hurt`, `reply:zombie`, `whisper`, `intro`).
+   * Yalnız `then` ile ulaşılan karşılık satırlarında `then`.
+   */
+  on: string;
+  text: string;
+  when?: Cond;
+  /** öncelik bandı, büyük önce (varsayılan 0) */
+  pri?: number;
+  /** görüldüyse bir daha gelmez */
+  once?: boolean;
+  /** bant içi ağırlık (varsayılan 1) */
+  w?: number;
+  /** tekrar beklemesi, kanal biriminde (bark: sn, hub: sabah) */
+  cd?: number;
+  /** karşılık satırlarının id'leri (REPLY, banter, Murat muhabbetinde kahraman cevabı) */
+  then?: string[];
+  fx?: Effect[];
+  /** kaynağın grup adı (kimlik defteri anahtarı; `id` = grup + '.' + sıra) */
+  group: string;
+}
+
+/** Onay kapısı olan kaynak grubu (ADR 0017 §4): `approved: false` iken satırları oyuna çıkmaz. */
+export interface GateInfo {
+  /** kaynak dosya (`muhabbet.json`) */
+  src: string;
+  approved: boolean;
+  /** bu kaynağın satır grupları */
+  groups: string[];
+}
+
+/** Seçicinin bağlamı: Cond alanlarının o anki değerleri. */
+export interface PickCtx {
+  ch: Channel;
+  who: string;
+  on: string;
+  /** şimdi (kanal biriminde; `cd` için) */
+  now?: number;
+  mode?: string;
+  persona?: string;
+  tour?: number;
+  week?: number;
+  day?: number;
+  fesih?: number;
+  fesihToday?: number;
+  rel?: Record<string, number>;
+  lastDeath?: string;
+  lastBoss?: string;
+  flags?: ReadonlySet<string>;
+  tags?: ReadonlySet<string>;
+}
+
+/**
+ * Seçicinin hafızası (çağıran verir; seçici değiştirmez).
+ * - `recent` bu (kanal, konuşmacı) akışının son seçimleri, en yeni başta (`gen.freshPick` tazeliği)
+ * - `seen` görülmüş satır id'leri (`once`, `seen`/`notSeen` koşulları)
+ * - `at` satırın en son söylendiği an (`cd`)
+ */
+export interface LineMem {
+  recent?: readonly string[];
+  seen?: ReadonlySet<string>;
+  at?: Readonly<Record<string, number>>;
+}
