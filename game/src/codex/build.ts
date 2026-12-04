@@ -1,11 +1,9 @@
 import type Phaser from 'phaser';
-import { BUGTXT } from '../systems/bug-data';
 import { makeScenes } from '../art/cutscenes.js';
 import { atlasEnv } from '../scenes/CutScene';
 import { commuteScenes, weather } from '../art/commute-scenes';
 import { storyScenes } from '../art/story-scenes';
 import {
-  BOSSC,
   CAREER,
   COMMUTE,
   rideOf,
@@ -13,11 +11,8 @@ import {
   DIALOG,
   ED,
   EVENING,
-  EVOS,
-  LOSE,
   MID,
   MORNING,
-  PD,
   PERKS,
   PERSONA,
   QUIP,
@@ -37,6 +32,7 @@ import { rosterBust } from '../ui/rosterArt';
 import { drawKeyArt, keyArtLayout, KA_H } from '../art/keyart';
 import { UNLOCK, ORDER } from '../systems/unlocks';
 import { toughness } from '../ui/persona-info';
+import { ENAME, QUIPN, catalogView } from '../systems/catalog';
 
 /**
  * Oyun kataloğu (game bible / codex): karakterler, NPC, düşmanlar, boss'lar, silahlar, terfiler —
@@ -45,42 +41,6 @@ import { toughness } from '../ui/persona-info';
  */
 const PCOL: Record<string, string> = HERO_COL;
 const PLAYABLE = Object.keys(PERSONA) as PersonaId[];
-/** düşman görünen adları (boss'lar ED.name'den) */
-const ENAME: Record<string, string> = {
-  zombie: 'Plaza Zombisi',
-  yalaka: 'Yalaka',
-  wa: 'Departman Grubu',
-  mail: 'Reply-All',
-  cal: 'Toplantı Daveti',
-  dakika: '"Bir Dakikan Var mı?"',
-  bot: 'Otomasyon Botu',
-  torpilli: 'Torpilli',
-  kidemli: 'Kıdemli',
-  fikir: 'Fikir Hırsızı',
-  onay: 'Onay Zinciri',
-  hediye: 'Hediye Parası',
-  kseg: 'Tepsi Sırası',
-  // ofis böcekleri: onaylı adlar data/bugs.json'dan (Kadrolu Hamdi, Fitne Fücur, Ticket Kenan, Onay Salih, CC Sinanlar)
-  ...BUGTXT.names,
-};
-const QUIPN: Record<string, string> = {
-  start: 'Mesai başı',
-  lvl: 'Terfi',
-  evo: 'Evrim',
-  hurt: 'Hasar',
-  low: 'Can az',
-  crowd: 'Kalabalık',
-  idle: 'Boşta',
-  streak: 'Seri',
-  boss: 'Boss geldi',
-  bossdown: 'Boss yenildi',
-  late: 'Mesai sonu',
-  cay: 'Çay',
-  simit: 'Simit',
-  mail: 'Toplu mail',
-  zarf: 'Zarf',
-};
-
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -312,26 +272,21 @@ export async function buildCodex(game: Phaser.Game): Promise<string> {
 <h4>Fısıltılar</h4>${lines(M?.whisper)}<h4>Serkan'a</h4>${lines(M?.serkan)}<h4>Serkan'ın cevabı</h4>${lines(M?.serkanReply)}
 ${MID.murat ? `<h4>Ara sahne</h4><div class="pans">${MID.murat.map((c) => `<figure class="pan">${img(panel('pinar', c, 3), c.meta)}<figcaption><span class="meta">${esc(c.meta)}</span>${esc(ptxt(c.t, 'pinar'))}</figcaption></figure>`).join('')}</div>` : ''}</section>`);
 
-  // ---------- düşmanlar ----------
-  const isBoss = (k: string) => k in BOSSC;
-  const enemyCard = (k: string) => {
-    const E = ED[k],
+  // ---------- düşmanlar ---------- (veri: systems/catalog.ts, dedikodu panosuyla ortak)
+  const CV = catalogView('all');
+  const enemyCard = (x: (typeof CV.enemies)[number]) => {
+    const k = x.id,
       key = T.exists(`bug_${k}`) ? `bug_${k}` : 'sp',
       names =
         key === 'sp'
-          ? seq('sp', `${E.spr}_walk`).length
-            ? seq('sp', `${E.spr}_walk`)
-            : seq('sp', E.spr)
+          ? seq('sp', `${x.spr}_walk`).length
+            ? seq('sp', `${x.spr}_walk`)
+            : seq('sp', x.spr)
           : seq(key, `${k}_walk`);
-    return `<div class="mini">${img(frames(key, names.slice(0, 2), 3), k)}<div><h3>${esc(ENAME[k] ?? E.name ?? k)}</h3>
-<p class="mut">can ${E.hp} · hız ${E.spd} · temas ${E.dmg} · puan ${E.xp}</p>${BUGTXT.codex[k] ? `<p><i>${esc(BUGTXT.codex[k].tur)}.</i> ${esc(BUGTXT.codex[k].line)}</p>` : ''}${lines(SAY[k])}${LOSE[k] ? `<p class="lose">☠ ${esc(LOSE[k])}</p>` : ''}</div></div>`;
+    return `<div class="mini">${img(frames(key, names.slice(0, 2), 3), k)}<div><h3>${esc(x.name)}</h3>
+<p class="mut">can ${x.hp} · hız ${x.spd} · temas ${x.dmg} · puan ${x.xp}</p>${x.bug ? `<p><i>${esc(x.bug.tur)}.</i> ${esc(x.bug.line)}</p>` : ''}${lines(x.says)}${x.lose ? `<p class="lose">☠ ${esc(x.lose)}</p>` : ''}</div></div>`;
   };
-  sec.push(
-    `<h2 id="dusmanlar">Düşmanlar</h2><div class="grid">${Object.keys(ED)
-      .filter((k) => !isBoss(k) && k !== 'kseg')
-      .map(enemyCard)
-      .join('')}</div>`,
-  );
+  sec.push(`<h2 id="dusmanlar">Düşmanlar</h2><div class="grid">${CV.enemies.map(enemyCard).join('')}</div>`);
   const roles = ROLES.map((r) => {
     const looks = r.looks
       .map((l) => img(frames(`zw_${l}`, seq(`zw_${l}`, `${l}_walk`).slice(0, 2), 3), l))
@@ -346,13 +301,13 @@ ${MID.murat ? `<h4>Ara sahne</h4><div class="pans">${MID.murat.map((c) => `<figu
   );
 
   // ---------- boss'lar ----------
-  const bosses = Object.keys(BOSSC)
-    .map((k) => {
-      const E = ED[k],
-        c = BOSSC[k],
+  const bosses = CV.bosses
+    .map((x) => {
+      const k = x.id,
+        c = x.color,
         b = bossBust(k),
         bust = b ? scaled(b.canvas, 5) : '',
-        spr = frames('sp', seq('sp', E.spr).slice(0, 4), 3),
+        spr = frames('sp', seq('sp', x.spr).slice(0, 4), 3),
         react = DIALOG.boss?.[k as keyof typeof DIALOG.boss] as Record<string, string[]> | undefined;
       const mid = (MID[k] ?? [])
         .map(
@@ -361,9 +316,9 @@ ${MID.murat ? `<h4>Ara sahne</h4><div class="pans">${MID.murat.map((c) => `<figu
         )
         .join('');
       return `<section class="card" id="b-${k}" style="--c:${c}"><header class="ch"><div class="bigpic">${img(bust, k)}</div><div>
-<h3 style="color:${c}">${esc(E.name ?? k)}</h3><p class="mut">can ${E.hp} · hız ${E.spd} · temas ${E.dmg}</p>
-<div class="row">${img(spr, k)}</div>${LOSE[k] ? `<p class="lose">☠ ${esc(LOSE[k])}</p>` : ''}</div></header>
-<h4>Sözleri</h4>${lines(SAY[k])}
+<h3 style="color:${c}">${esc(x.name)}</h3><p class="mut">can ${x.hp} · hız ${x.spd} · temas ${x.dmg}</p>
+<div class="row">${img(spr, k)}</div>${x.lose ? `<p class="lose">☠ ${esc(x.lose)}</p>` : ''}</div></header>
+<h4>Sözleri</h4>${lines(x.says)}
 ${
   react
     ? `<h4>Kahramana tepkileri</h4><div class="qs">${Object.entries(react)
@@ -393,22 +348,22 @@ ${mid ? `<h4>Gelişinden önceki ara sahne</h4><div class="pans">${mid}</div>` :
 <table class="tb">${morn}</table><h3 class="h3s">Ulaşım</h3><table class="tb">${rides}</table>`);
 
   // ---------- silahlar, evrimler, pasifler ----------
-  const evoOf = (id: string) => EVOS.find((v) => v.w === id);
-  const wrow = Object.entries(WD)
-    .filter(([, d]) => !d.evo)
-    .map(([id, d]) => {
-      const v = evoOf(id),
+  const wrow = CV.weapons
+    .map((d) => {
+      const v = d.evo,
         n = d.dmg.length;
-      return `<tr><td class="ic">${d.icon}</td><td><b>${esc(d.name)}</b>${d.only ? ` <span class="tag">yalnız ${esc(PERSONA[d.only as PersonaId]?.lakap ?? d.only)}</span>` : ''}<ol>${d.desc.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></td>
+      return `<tr><td class="ic">${d.icon}</td><td><b>${esc(d.name)}</b>${d.only ? ` <span class="tag">yalnız ${esc(d.only.name)}</span>` : ''}<ol>${d.desc.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></td>
 <td>hasar ${d.dmg.join(' / ')}${d.cd ? `<br>bekleme ${d.cd.join(' / ')} sn` : ''}<br><span class="mut">${n} seviye</span></td>
-<td>${v ? `+ ${PD[v.p].icon} ${esc(PD[v.p].name)} → <b>${WD[v.to].icon} ${esc(WD[v.to].name)}</b><br><span class="mut">${esc(v.txt)}</span>` : '—'}</td></tr>`;
+<td>${v ? `+ ${v.pIcon} ${esc(v.pName)} → <b>${v.toIcon} ${esc(v.toName)}</b><br><span class="mut">${esc(v.txt)}</span>` : '—'}</td></tr>`;
     })
     .join('');
-  const evo = EVOS.map(
-    (v) =>
-      `<tr><td class="ic">${WD[v.to].icon}</td><td><b>${esc(WD[v.to].name)}</b><br>${esc(WD[v.to].desc[0])}</td><td>${esc(WD[v.w].name)} SV${EVO_LV} + ${esc(PD[v.p].name)}</td></tr>`,
-  ).join('');
-  const pas = Object.values(PD)
+  const evo = CV.evos
+    .map(
+      (v) =>
+        `<tr><td class="ic">${v.icon}</td><td><b>${esc(v.name)}</b><br>${esc(v.desc)}</td><td>${esc(v.wName)} SV${EVO_LV} + ${esc(v.pName)}</td></tr>`,
+    )
+    .join('');
+  const pas = CV.passives
     .map((p) => `<tr><td class="ic">${p.icon}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.desc)}</td></tr>`)
     .join('');
   sec.push(`<h2 id="silahlar">Silahlar ve evrimler</h2><table class="tb"><tr><th></th><th>Silah</th><th>Değerler</th><th>Evrim</th></tr>${wrow}</table>
