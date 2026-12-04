@@ -1,3 +1,4 @@
+import LINE_IDS from '../data/lines/ids.json';
 import { Rng } from './rng';
 
 /**
@@ -80,5 +81,24 @@ export function remember(hist: Hist, layer: string, persona: string, id: string,
   hist[k] = [id, ...L.filter((x) => x !== id)].slice(0, cap);
   return hist;
 }
-/** Metin satırının kısa kimliği (kayıtta metin değil bu tutulur). */
-export const lineId = (text: string) => hash(text).toString(36);
+/** Eski satır kimliği: metnin özeti (F3 öncesi kayıtlar bunu tutar; kimlik defterinin anahtarı). */
+export const legacyLineId = (text: string) => hash(text).toString(36);
+
+let canon: Map<string, string> | null = null;
+/**
+ * Eski kimlik → kalıcı kimlik (satır kimlik defteri `data/lines/ids.json`, systems/lines/ids.ts). Aynı metin birden
+ * çok grupta varsa defterdeki ilk yer (eski kimlik de tekti). Defterde yoksa eski kimlik olduğu gibi.
+ */
+export function lineIdOf(legacy: string): string {
+  if (!canon) {
+    canon = new Map();
+    for (const [g, L] of Object.entries(LINE_IDS as Record<string, (string | null)[]>))
+      L.forEach((h, i) => h !== null && !canon!.has(h) && canon!.set(h, `${g}.${i + 1}`));
+  }
+  return canon.get(legacy) ?? legacy;
+}
+/**
+ * Metin satırının kalıcı kimliği (kayıtta metin değil bu tutulur): defterdeki satır → okunur id
+ * (`quip.pinar.hurt.3`; metin düzeltilince değişmez), defterde olmayan metin → metnin özeti.
+ */
+export const lineId = (text: string) => lineIdOf(legacyLineId(text));

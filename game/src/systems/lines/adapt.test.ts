@@ -1,0 +1,115 @@
+// Okuma adaptörü: bugünkü diyalog JSON'larındaki her satır tek şemada tam bir kez (ADR 0017 test kapsamı "İçerik").
+// Sayım adaptörden bağımsız bir yürüyüşle yapılır: adaptör bir satırı atlarsa ya da iki kez okursa kırmızı.
+import { describe, expect, it } from 'vitest';
+import { BOSS_LEAD, BOSSQ, DIALOG, ED, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } from '../../data';
+import MUH from '../../data/muhabbet.json';
+import DOSSIER from '../../data/dossier.json';
+import { adaptLines } from './adapt';
+import { indexLines } from './pick';
+import { CHANNELS } from './types';
+import { validateLines } from './validate';
+
+/** iç içe her dolu metin */
+const deep = (v: unknown): string[] =>
+  typeof v === 'string'
+    ? v.trim()
+      ? [v]
+      : []
+    : Array.isArray(v)
+      ? v.flatMap(deep)
+      : v && typeof v === 'object'
+        ? Object.values(v).flatMap(deep)
+        : [];
+const D = DIALOG as unknown as Record<string, unknown>;
+const SOURCES: Record<string, string[]> = {
+  quip: deep(QUIP),
+  reply: deep(REPLY),
+  say: deep(SAY),
+  dialog: [
+    ...deep(D.callback),
+    ...(D.banter as { say: string; answer: string }[]).flatMap((b) => deep([b.say, b.answer])),
+    ...deep(D.boss),
+    ...deep(D.murat),
+    ...deep(D.murat_fitne),
+    ...deep(D.murat_hint),
+    ...deep(D.reply_fitne),
+  ],
+  muhabbet: deep(MUH.murat),
+  bossq: deep(BOSSQ),
+  overtime: deep(OVERTIME.lines),
+  bossLead: deep(BOSS_LEAD.lines),
+  persona: Object.values(PERSONA).flatMap((p) => deep(p.q).map((q) => q.replace(/^"|"$/g, ''))),
+  mid: Object.values(MID).flatMap((L) => L.flatMap((p) => deep([p.t, p.q, p.tFri, p.qFri]))),
+};
+const SRC_OF: Record<string, string> = {
+  quip: 'quip',
+  reply: 'reply',
+  say: 'say',
+  dialog: 'dialog',
+  muhabbet: 'muhabbet',
+  bossq: 'bossq',
+  ot: 'overtime',
+  bossLead: 'bossLead',
+  persona: 'persona',
+  mid: 'mid',
+};
+const srcOf = (group: string) => SRC_OF[group.split('.')[0]];
+
+const { lines } = adaptLines(undefined, true);
+/** çıplak etiketler: düşman tipi + ruh hali id'si (content.test.ts ile aynı) */
+const BARE = new Set([
+  ...Object.keys(ED),
+  ...Object.entries(DOSSIER as Record<string, unknown>)
+    .filter(([k]) => k !== '_')
+    .flatMap(([, d]) => (d as { mood: { id: string }[] }).mood.map((m) => m.id)),
+]);
+
+describe('adaptör: eski her satır tam bir kez', () => {
+  it.each(Object.keys(SOURCES))('%s', (src) => {
+    const got = lines.filter((l) => srcOf(l.group) === src).map((l) => l.text);
+    expect(got.length, src).toBe(SOURCES[src].length);
+    expect([...got].sort()).toEqual([...SOURCES[src]].sort());
+  });
+  it('toplam ve kanal dağılımı', () => {
+    const total = Object.values(SOURCES).reduce((a, L) => a + L.length, 0);
+    expect(lines.length).toBe(total);
+    expect(lines.length).toBeGreaterThan(2800);
+    const by = Object.fromEntries(CHANNELS.map((c) => [c, lines.filter((l) => l.ch === c).length]));
+    expect(by.hub).toBe(0); // çay ocağı adım 5 (ADR 0019)
+    for (const c of ['bark', 'npc', 'bossLead', 'bossIntro', 'cut', 'ui'] as const)
+      expect(by[c], c).toBeGreaterThan(0);
+  });
+  it('doğrulayıcı temiz: id, then, ulaşılabilirlik, koşul, etiket, uzunluk', () => {
+    expect(validateLines(lines, BARE)).toEqual([]);
+  });
+  it('indeks her satırı bir kez tutar', () => {
+    const ix = indexLines(lines);
+    expect([...ix.by.values()].reduce((a, L) => a + L.length, 0)).toBe(lines.length);
+    expect(ix.id.size).toBe(lines.length);
+  });
+});
+
+describe('doğrulayıcı yakalar', () => {
+  const ok = lines[0];
+  it('id tekrarı, kayıp then hedefi, ulaşılamayan cevap, bilinmeyen koşul/etiket, once+cd', () => {
+    const bad = [
+      ok,
+      { ...ok },
+      { ...ok, id: 'x.1', then: ['yok.1'] },
+      { ...ok, id: 'x.2', on: 'then' },
+      { ...ok, id: 'x.3', when: { renk: ['mor'] } as never },
+      { ...ok, id: 'x.4', when: { tags: ['uydurma'] } },
+      { ...ok, id: 'x.5', once: true, cd: 3 },
+    ];
+    const p = validateLines(bad, BARE).join('\n');
+    for (const m of [
+      'id tekrar',
+      'then hedefi yok',
+      'ulaşılamaz',
+      'bilinmeyen koşul renk',
+      'bilinmeyen etiket uydurma',
+      'once ve cd',
+    ])
+      expect(p).toContain(m);
+  });
+});
