@@ -216,6 +216,23 @@ try {
   F = await funnel();
   ok(F.run.title > F.run.cover, 'huni: kapak → Personel Dosyası → oyun');
   {
+    // akış yönetmeni (ADR 0016 §1): sahne sırası tek yerden, bugünkü akışla aynı (ilk gün: prolog/eğitim → mesai)
+    const tr = await pg.evaluate(() => window.__flow?.trace ?? []);
+    const want = [
+      'boot:bootDone>cover',
+      'start:Cover',
+      'cover:coverDone>menu',
+      'start:Title',
+      'menu:pickMode>prep',
+    ];
+    ok(
+      want.every((x, i) => tr.indexOf(x) >= 0 && (i === 0 || tr.indexOf(x) > tr.indexOf(want[i - 1]))) &&
+        tr.includes('start:Game') &&
+        !tr.some((x) => x.includes('!')),
+      `akış izi: Boot → Kapak → Title → sabah → mesai, geçersiz olay yok (${tr.join(' · ')})`,
+    );
+  }
+  {
     const k = load.sample().scale('ilk açılış');
     // sabit pay: #boot (ilk açılış en az 5 sn) + sekans (5,85 sn) + perde
     const lim = scaled(30000, 12500, k);

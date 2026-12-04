@@ -29,6 +29,7 @@ import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { Access } from '../ui/access';
 import { RichText } from '../ui/rich-text';
 import { DASH, advance, charCosts, hasMarkup, plain } from '../systems/markup';
+import { Flow } from '../systems/flow-director';
 
 /**
  * Ara sahne oynatıcı — prototipteki playCut/renderCutText/cutNext/cutEnd/drawCut.
@@ -436,7 +437,7 @@ export class CutScene extends Phaser.Scene {
     const c = this.chc;
     if (c && c.hold != null && c.clock.take('cut')) applyChoice(c.game, c.scene, 'cut', c.mid);
     const { next, onDone } = this.d;
-    if (next) this.scene.start(next.scene, next.data);
+    if (next) Flow.send(this, { type: 'step', next });
     else {
       this.scene.stop();
       onDone?.();

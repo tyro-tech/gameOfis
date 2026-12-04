@@ -35,6 +35,7 @@ import { Crash } from './systems/crash';
 import { Funnel } from './systems/funnel';
 import { bootProgress } from './platform/boot-progress';
 import { installPixelRounding } from './systems/pixel-cam';
+import { Flow } from './systems/flow-director';
 
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
@@ -118,7 +119,7 @@ function boot(start: Size) {
       postBoot: (g) => {
         Crash.wrapStep(g);
         // T21 yeni sürüm bildirimi: test/sessiz kipte, geliştirmede ve uygulamada kapalı (sahne de başlamaz)
-        if (updates) g.scene.run('Update');
+        if (updates) Flow.update(g);
         // huni: oyunun (mesainin) ilk başladığı an; GameScene'e dokunmadan sahnenin create olayından
         // (postBoot READY'den sonra çağrılır: sahneler kurulu)
         g.scene.getScene('Game')?.sys.events.once(Phaser.Scenes.Events.CREATE, () => {
@@ -150,7 +151,7 @@ function boot(start: Size) {
     for (const k of MENU_SCENES)
       if (game.scene.isActive(k)) {
         const sc = game.scene.getScene(k);
-        sc.scene.restart(sc.sys.settings.data as object | undefined);
+        Flow.refresh(sc, sc.sys.settings.data as object | undefined);
       }
   });
   // boyut #game kutusundan; iOS PWA'da innerHeight açılışta kısa gelip resize gelmeyebiliyor (platform/viewport.ts)
@@ -169,6 +170,7 @@ function boot(start: Size) {
     w.__funnel = () => Funnel.summary();
     (w as unknown as { __ofisUpdate: typeof Update }).__ofisUpdate = Update;
     w.__ofis = game;
+    (window as unknown as { __flow: typeof Flow }).__flow = Flow; // akış izi (`__flow.trace`, `__flow.state`)
     (window as unknown as { __layout: typeof layout }).__layout = layout; // düzen (tests, tools/layout-shots.mjs)
     w.__ofisData = { MORNING, EVENING, EVENING_FRI, MID, PERSONA, ED, cutText, Audio };
     // oyun kataloğu (tools/codex.mjs): ayrı parça, yalnız testte yüklenir

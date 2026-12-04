@@ -4,7 +4,7 @@ import { uiInsets as insets } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { PERSONA, WD, type PersonaId } from '../data';
 import { Audio } from '../systems/audio';
-import { goMorning } from '../systems/flow';
+import { Flow } from '../systems/flow-director';
 import { recentOf } from '../systems/gen';
 import { introLine } from '../systems/intro-line';
 import { readTime } from '../systems/speech';
@@ -20,7 +20,7 @@ import { clipShape } from '../ui/clip';
 /**
  * Mesai başı kahraman cut-in'i (boss gelişiyle aynı dil: eğik şerit, hız çizgileri, önden büst, isim).
  * Her persona için ilk kez tam tanıtım (~2,6 sn: rol, silah + etkiler, alıntı balonu), sonraki günler kısa
- * (~1,3 sn: şerit + büst + lakap). Dokununca biter. Sonra `goMorning` (prolog / sabah sahnesi / mesai).
+ * (~1,3 sn: şerit + büst + lakap). Dokununca biter. Sonra akış `morning` (prolog / sabah sahnesi / mesai).
  * Görülenler kayıtta `seen.hero`. Pixel artist portresi atlas'ta `hero_<id>` olarak gelirse o kullanılır.
  */
 export class HeroIntroScene extends Phaser.Scene {
@@ -249,6 +249,6 @@ export class HeroIntroScene extends Phaser.Scene {
   private done() {
     if (this.finished) return;
     this.finished = true;
-    goMorning(this, this.persona);
+    Flow.send(this, { type: 'morning', persona: this.persona });
   }
 }

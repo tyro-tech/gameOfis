@@ -13,7 +13,7 @@ import { freshPick, layerRng, recentOf, type Hist } from './gen';
  * Günün gündemi + mesai lanetleri (revizyon B3). Gün kuralı (data/dayrule.json) aynen kalır; gündem onun üstünde
  * ayrı bir katmandır, lanet oyuncunun sabah seçtiği isteğe bağlı risk/ödül.
  * - Gündem: `layerRng('agenda', …)` + `freshPick` (dünkü gelmez); yalnız dünya eksenleri (espd, ehp, spawn, heal,
- *   pay, ew, boss). `flow.goMorning` seçer (ilk gün / eğitimde yok), `Save.data.agenda`.
+ *   pay, ew, boss). `flow.planMorning` seçer (ilk gün / eğitimde yok), `Save.data.agenda`.
  * - Lanet: sabah kartında (scenes/AgendaScene.ts) 2 aday + "Lanetsiz"; oyuncu eksenlerine de dokunur
  *   (hp, area, xp, regen0). Primi yalnız kazanınca. `CURSE_FROM_RUNS` mesaiden itibaren.
  * - Uygunluk: `not` listeleri sıfırlar; etkin ağırlık = w × days × week × who; Cuma'da risk > 1,1 gündem gelmez.

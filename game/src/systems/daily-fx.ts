@@ -1,8 +1,7 @@
-import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import type { GameScene } from '../scenes/GameScene';
 import { Audio } from './audio';
-import { dailyBegin, dailyPlan, todayKey, type DailyPlan } from './daily';
+import { dailyBegin, type DailyPlan } from './daily';
 import { runPay } from './faz2';
 import type { RunResult } from './meta';
 import { applyResult, type ResultFx } from './run-result';
@@ -10,19 +9,11 @@ import { Save } from './save';
 
 /**
  * R21 Günün Vakası sahne yapıştırıcısı (saf kurallar `systems/daily.ts`). Akış:
- * başlık satırı → `goDaily` → `GameScene.init` `dailyEnter` (deneme kaydı diske, sonra `Save.hold` + günün değerleri
+ * başlık satırı → akış `pickMode` (Tekrar: `retry`; systems/flow-director.ts) → `GameScene.init` `dailyEnter` (deneme kaydı diske, sonra `Save.hold` + günün değerleri
  * bellekte) → normal kısa mesai → `GameScene.end` → `dailyEnd` (`Save.release` + `applyDailyEnd`: yalnız
  * `stats.daily` + ilk deneme primi) → 18:00 kartı (kazanınca) → Vaka tutanağı (`ui/daily-ui.ts`).
  * Yarıda bırakılırsa (Ana menü, sekme kapanması) `dailyAbort` kaydı Vaka öncesine döndürür.
  */
-
-/** Vaka'yı başlat (başlık satırı, tutanaktaki "Tekrar dene"): açık oyun sahnelerini kapatır. */
-export function goDaily(scene: Phaser.Scene, plan: DailyPlan = dailyPlan(todayKey())) {
-  const sm = scene.scene;
-  for (const k of ['Game', 'UI', 'Cut', 'Shop', 'Agenda'])
-    if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
-  sm.start('Game', { persona: plan.persona, daily: plan });
-}
 
 /**
  * Run başı (`GameScene.init`): denemeyi kayda yaz (yarıda bırakılsa da ilk deneme harcanır), sonra kaydı tut ve

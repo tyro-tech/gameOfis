@@ -61,7 +61,7 @@ export interface SaveData {
   /** kazanılan tam mesai (10 dk) ve Cuma sayısı */
   fullWins: number;
   friWins: number;
-  /** bugünün sabah durumu (data/commute.json factors; goMorning seçer, GameScene uygular) */
+  /** bugünün sabah durumu (data/commute.json factors; flow.planMorning seçer, GameScene uygular) */
   morn?: string | null;
   /** Sicil Dosyası istatistikleri (systems/meta.ts applyDayEnd doldurur; eski kayıtta yoksa sıfırdan) */
   stats?: Stats;
@@ -79,12 +79,12 @@ export interface SaveData {
   tips?: string[];
   /** dinamik üretim geçmişi (systems/gen.ts): katman:persona → son seçimler, en yeni başta */
   hist?: Record<string, string[]>;
-  /** bugünün gündemi ve seçilen mesai laneti (systems/agenda.ts; goMorning / AgendaScene yazar, applyDayEnd siler) */
+  /** bugünün gündemi ve seçilen mesai laneti (systems/agenda.ts; flow.planMorning / AgendaScene yazar, applyDayEnd siler) */
   agenda?: string | null;
   curse?: string | null;
   /** bugünün gündem + lanet adayları seçimi (systems/agenda.ts rollDay); aynı gün yeniden girişte korunur */
   dayPick?: { key: string; agenda: string; curses: string[] } | null;
-  /** bugünün diyalog seçimleri (systems/choices.ts; goMorning ve applyDayEnd siler) */
+  /** bugünün diyalog seçimleri (systems/choices.ts; flow.planMorning ve applyDayEnd siler) */
   secim?: DaySecim | null;
   /** kalıcı tutum sayacı: sahne → seçim → kaç kez (Sicil Dosyası) */
   tutum?: Tutum;

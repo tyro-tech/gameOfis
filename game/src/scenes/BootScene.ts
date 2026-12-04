@@ -7,6 +7,7 @@ import { buildRoster } from '../art/roster';
 import { buildBugs } from '../art/bugs';
 import { bootDone, bootProgress } from '../platform/boot-progress';
 import { prepareParkFor } from '../ui/park-host';
+import { Flow } from '../systems/flow-director';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -65,7 +66,7 @@ export class BootScene extends Phaser.Scene {
         boot?.classList.add('out');
         setTimeout(() => boot?.remove(), 250);
         // açılış: kapak (park, fırtına, yıldırım makineye, koşu) → Personel Dosyası. Testler doğrudan Title'ı bekler (?cover ile kapak).
-        this.scene.start(test && !cover ? 'Title' : 'Cover');
+        Flow.send(this, { type: 'bootDone', cover: !(test && !cover) });
       });
     };
     if (!fonts) return go();
