@@ -1,5 +1,6 @@
 // Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
+import { lineIdOf } from './gen';
 import type { SaveData } from './save';
 
 /** Ham kayıt: JSON.parse çıktısı, alanlar bilinmez. */
@@ -18,7 +19,33 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     d.best ??= 0;
     return d;
   },
+  // 2 → 3: satır hafızası eski kimlikten (metnin özeti) kalıcı kimliğe (F3, ADR 0017; eşleme = kimlik defteri
+  // data/lines/ids.json). Sıra (yakın geçmiş) korunur; defterde olmayan kimlik olduğu gibi kalır.
+  (d) => {
+    mapLineHist(d.hist);
+    return d;
+  },
 ];
+
+/** Değerleri satır kimliği olan geçmiş katmanları (`hist` anahtarı `katman:…`; speech, muhabbet, overtime, boss-lead). */
+export const LINE_LAYERS = [
+  'hero',
+  'murat-hand',
+  'murat-sr',
+  'murat',
+  'ot',
+  'lead.join',
+  'lead.flee',
+] as const;
+/** Satır katmanlarındaki eski kimlikleri kalıcı kimliğe çevir (yerinde; iki kez koşmak zararsız). */
+export function mapLineHist(hist: unknown) {
+  if (!isObj(hist)) return;
+  for (const [k, v] of Object.entries(hist)) {
+    const layer = k.slice(0, k.indexOf(':'));
+    if (!(LINE_LAYERS as readonly string[]).includes(layer) || !Array.isArray(v)) continue;
+    hist[k] = [...new Set(v.map((x) => (typeof x === 'string' ? lineIdOf(x) : x)))];
+  }
+}
 /** Bu kodun yazdığı şema. */
 export const CURRENT = MIGRATIONS.length + 1;
 

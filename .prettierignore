@@ -4,6 +4,8 @@ package-lock.json
 *.md
 legacy/
 game/src/art/cutscenes.js
+# satır kimlik defteri: araçla üretilir (npm run game:lines-ids), grup başına tek satır
+game/src/data/lines/ids.json
 Claude outputs/
 game/public/
 game/ios/

@@ -15,8 +15,10 @@ import {
   parse,
   runChain,
   schemaOf,
+  mapLineHist,
 } from './save-migrate';
 import { migrate } from './save';
+import { lineId } from './gen';
 import { isUnlocked } from './unlocks';
 
 const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
@@ -34,9 +36,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 2', () => {
+  it('CURRENT = göç sayısı + 1; bugün 3', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(2);
+    expect(CURRENT).toBe(3);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -116,11 +118,11 @@ describe('v1 kayıtlar: göçten sonra aynı veriyle açılır', () => {
 });
 
 describe('v2 ve gelecek şema', () => {
-  it('v2 kayıt zincirden geçmez, olduğu gibi açılır', () => {
+  it('v2 kayıt (satır hafızası yok): 2 → 3 yalnız şemayı ilerletir, alanlar olduğu gibi', () => {
     const raw = json('v2-basic.json'),
       r = loadSave(text('v2-basic.json'), null);
     expect(r.from).toBe(2);
-    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
   });
   it('şema > CURRENT: okunur, kilitli, alanlar korunur', () => {
     const r = loadSave(text('v99-future.json'), null);
@@ -216,5 +218,54 @@ describe('normalize ve dilimler', () => {
     const all = Object.values(SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     for (const k of Object.keys(defaults())) if (k !== 'schema') expect(all, k).toContain(k);
+  });
+});
+
+describe('2 → 3: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
+  const f = 'v2-line-hist.json',
+    r = loadSave(text(f), null),
+    h = r.data.hist!;
+  it('eski özet → defterdeki kalıcı id, sıra korunur; bilinmeyen kimlik ve satır dışı katman olduğu gibi', () => {
+    expect(r.from).toBe(2);
+    expect(r.data.schema).toBe(3);
+    expect(h['hero:pinar']).toEqual([
+      'quip.pinar.hurt.2',
+      'reply.pinar.zombie.1',
+      'quip.pinar.low.1',
+      'zzzz9',
+    ]);
+    expect(h['murat:*']).toEqual(['dialog.murat.whisper.3', 'muhabbet.murat.whisper@day:cum.1']);
+    expect(h['murat-hand:pinar']).toEqual(['dialog.murat.hand.pinar.1']);
+    expect(h['ot:ot.quip.pinar']).toEqual(['ot.quip.pinar.1']);
+    expect(h['lead.join:bedo']).toEqual(['bossLead.join.bedo.4']);
+    expect(h['mood:pinar']).toEqual(['yorgun']);
+    expect(h['intro:pinar']).toEqual(['i3']);
+    expect(h['arrive:pinar']).toEqual(['metrobus']);
+  });
+  it('göç sonrası aynı satırlar "yakın geçmiş" sayılır (seçicilerin kimliği lineId ile aynı)', () => {
+    const raw = json(f) as { hist: Record<string, string[]> };
+    expect(raw.hist['hero:pinar'][0]).not.toBe(h['hero:pinar'][0]);
+    expect(h['hero:pinar'][0]).toBe(lineId('Mobbing değil, "yoğun dönem".'));
+    expect(h['murat-hand:pinar'][0]).toBe(lineId('Ablacım, çayın!'));
+    expect(h['lead.join:bedo'][0]).toBe(lineId('İşimi alacaksa çantasını ben taşırım.'));
+  });
+  it('v3 fixture (göçün beklenen çıktısı) ile birebir', () => {
+    expect(r.data).toEqual(loadSave(text('v3-line-ids.json'), null).data);
+  });
+  it('iki kez koşmak zararsız; diğer alanlar birebir', () => {
+    const again = structuredClone(r.data.hist);
+    mapLineHist(again);
+    expect(again).toEqual(r.data.hist);
+    expect(MIGRATIONS[1](structuredClone(r.data) as never)).toEqual(r.data);
+    const raw = json(f);
+    for (const [k, v] of Object.entries(raw))
+      if (k !== 'hist' && k !== 'schema') expect(r.data[k as never], k).toEqual(v);
+  });
+  it('bozuk hist güvenli (dizi değil, nesne değil)', () => {
+    const d = { hist: { 'hero:pinar': 'x', 'murat:*': [1, '71by7w'] } };
+    mapLineHist(d.hist);
+    expect(d.hist).toEqual({ 'hero:pinar': 'x', 'murat:*': [1, 'quip.pinar.hurt.2'] });
+    expect(() => mapLineHist(null)).not.toThrow();
+    expect(() => mapLineHist([])).not.toThrow();
   });
 });

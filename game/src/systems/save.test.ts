@@ -49,11 +49,17 @@ describe('açılış', () => {
     expect(store.get('of_mute')).toBe('1'); // cihaz ayarı kayıt dışında kalır
     expect(store.get(BAK)).toBe(v1);
   });
-  it('v2 kayıt, anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
-    const v2 = fx('v2-basic.json');
-    await boot({ [KEY]: v2 });
-    expect(store.get(KEY)).toBe(v2);
+  it('güncel şema (v3) kayıt, anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
+    const v3 = fx('v3-line-ids.json');
+    await boot({ [KEY]: v3 });
+    expect(store.get(KEY)).toBe(v3);
     expect(store.has(BAK)).toBe(false);
+  });
+  it('v2 kayıt: açılışta 3’e göçüp yazılır, eski metin yedekte (satır hafızası kalıcı kimlikle)', async () => {
+    const v2 = fx('v2-line-hist.json');
+    await boot({ [KEY]: v2 });
+    expect(store.get(BAK)).toBe(v2);
+    expect(disk()).toMatchObject({ schema: CURRENT, hist: { 'ot:ot.quip.pinar': ['ot.quip.pinar.1'] } });
   });
   it('ana kayıt yarım: yedekten açılır, bozuk metin of_save_bad, ana onarılır', async () => {
     const { Save, SaveBoot } = await boot({ [KEY]: '{"day": 3, "go', [BAK]: fx('v1-first-day.json') });

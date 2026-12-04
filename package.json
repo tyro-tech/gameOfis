@@ -45,6 +45,7 @@
     "playtest:compare": "node game/tools/playtest-compare.mjs",
     "game:catalog": "node game/tools/codex.mjs",
     "game:unit": "vitest run --root game",
+    "game:lines-ids": "LINES_IDS=write vitest run --root game src/systems/lines/ids.test.ts",
     "office": "node studio/office/server.mjs"
   },
   "devDependencies": {
