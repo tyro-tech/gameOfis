@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSSC, BOSSMOD, BOSSQ, ED, type EnemyDef } from '../data';
+import { BOSSC, BOSSMOD, BOSSQ, ED, QUIP, type EnemyDef } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
@@ -9,6 +9,8 @@ import { bossLeaves } from './balance';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
 import { shakeCss } from '../platform/screen';
+import { Encounter, pickedLine } from './encounter';
+import { lineId, recentOf, type Hist } from './gen';
 
 /**
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
@@ -206,22 +208,16 @@ function ringTip(s: GameScene, was: number, now: number) {
   if (was >= TELL && now < TELL) s.events?.emit('tip', 'bossRing');
 }
 
-/** Olay zaman çizelgesinden: boss'u ekran kenarında doğur, giriş kartı + slow-mo. */
-export function spawnBoss(s: GameScene, type: string, time: string, quote: string) {
+/**
+ * Olay zaman çizelgesinden: boss'u ekran kenarında doğur; karşılaşma makinesi (systems/encounter.ts) kurulur ve
+ * niyetleri uygulanır: `intro` → giriş kartı + slow-mo (`bossIntro`). Saat kilidi niyeti (`lock`, Son Dakika Müdürü)
+ * makinede tutulur; GameScene her adım `clock-lock`'a yansıtır. `hist`: kayıttaki satır geçmişi (kahramanın kart
+ * cevabı için; yoksa cevap sahada söylenir, eskisi gibi).
+ */
+export function spawnBoss(s: GameScene, type: string, time: string, quote: string, hist?: Hist) {
   const e = s.spawnRing(type);
-  s.slowmo = 1.6;
-  s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
-  s.events.emit('bossintro', {
-    type,
-    name: ED[type].name ?? type,
-    time,
-    quote,
-    mod: bossModText(s.bmod[type]),
-  });
-  shakeCss(s.cameras.main, 350, 4);
-  Audio.sfx('boss');
-  Haptic.heavy();
-  s.speech.quip('boss', 2.6, 1, [type]);
+  e.enc = new Encounter(type);
+  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, hist);
   if (type === 'gm' && s.rule === 'cum') {
     const k = gmFriMul(s); // ×1,5; Faz E Kıdem hediyesi ×1,25
     e.hp *= k;
@@ -242,6 +238,35 @@ export function spawnBoss(s: GameScene, type: string, time: string, quote: strin
   return e;
 }
 
+/** kahramanın boss repliği bekleme süresi (rt sn; kart açıkken dünya durur, sahadaki eski zamanlama) */
+const REPLY_DELAY = 2.6;
+
+/**
+ * `intro` niyeti: ağır çekim, boss renginde flaş, giriş kartı (UIScene), sarsıntı, ses. Kahramanın boss repliği
+ * (`quip('boss')`, eskisi gibi aynı RNG çekimiyle seçilir) kartta boss sözüne cevap olur (Cenk 2026-12-04); sahada
+ * ikinci kez balon açılmaz (`GameScene.introReply`). Headless adımda (`manual`: kart dünyayı durdurmaz) cevap
+ * sahada da kalır: balon akışı ve simülasyon eskisiyle aynı (bot eşliği).
+ */
+function bossIntro(s: GameScene, type: string, time: string, quote: string, hist?: Hist) {
+  s.slowmo = 1.6;
+  s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
+  const head = () => (hist ? recentOf(hist, 'hero', s.persona)[0] : undefined),
+    h0 = head();
+  s.speech.quip('boss', REPLY_DELAY, 1, [type]);
+  const reply = hist ? pickedLine(QUIP[s.persona], h0, head(), lineId) : null;
+  if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };
+  s.events.emit('bossintro', {
+    type,
+    name: ED[type].name ?? type,
+    time,
+    quote,
+    mod: bossModText(s.bmod[type]),
+    reply,
+  });
+  shakeCss(s.cameras.main, 350, 4);
+  Audio.sfx('boss');
+  Haptic.heavy();
+}
 /**
  * Faz 2 R13 gündem maddesi doğumda (systems/bossmod.ts; `s.bmod` yalnız Faz 2 açıkken dolu): can/hız çarpanı,
  * "Herkes Davetli" kopyaları (boss değil: yalnız temasla vurur, boss listesine girmez, halka/ok yok), boss üstünde

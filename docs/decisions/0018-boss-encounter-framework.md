@@ -94,6 +94,14 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
 5. **M** — VS girişi (bayraklı; Artist büst, Narrative satır; ADR 0017 `bossIntro`).
 6. **M/L (Faz 1+)** — boss başına yeni 2–3 saldırı: Designer belgesi (`boss-hayro.md` örneği) + `boss.v2` bayrağı + gate.
 
+## Uygulama durumu
+
+- **F2 (2026-12-04):** adım 1 (`systems/clock-lock.ts`: giriş kartı, m55, GM mesaisi, boss lider tek kilitte) ve
+  adım 2'nin makine kısmı (`systems/encounter.ts`; `boss-lead` lock/retinue/rage çekirdeği makineye bağlı, adım 4'ün
+  bağı) birleşti; davranış aynı (bot `DUMP` önce/sonra bayt bayt aynı, Pınar K=1 N=8 kısa/tam, BL=0 ve BL=1).
+  `bosses.ts` tür dalları ve saldırılar yerinde (adım 3, Faz 2). §6'nın "kartta karşılıklı laf" kısmı bugünkü kartta
+  (cevap `introPlan`, sığmazsa READ normuyla uzar); VS düzeni ve 2,5 sn hedefi adım 5'te.
+
 ## Kararlar (2026-12-04)
 
 - **Boss girişi iki laf:** boss + Pınar karşılıklı (Cenk). 2,5 sn hedef, gerekirse uzar (§6).

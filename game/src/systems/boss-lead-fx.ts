@@ -5,6 +5,9 @@
  *
  * Yeni boss (saat çizelgesi ya da Fazla Mesai saat başı) sahaya girdiğinde lider yoksa onu lider yapar; bir anda tek
  * lider. Lider ölünce / çekilince / süre + öfke sonrası serbest kalınca maiyet sıradan düşmana döner.
+ *
+ * F2: kararlar boss'un karşılaşma makinesinde (systems/encounter.ts `leadStart` → kilit + maiyet, `step` → öfke /
+ * kilit bırak, `resume`); burası niyetleri uygular. Saat kilidi kaynağı `lead` (systems/clock-lock.ts).
  */
 import { BOSS_LEAD, ED, type BossLeadData } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
@@ -14,8 +17,9 @@ import { readTime } from './speech';
 import { Audio } from './audio';
 import { shakeCss } from '../platform/screen';
 import type { Rng } from './rng';
+import { Encounter, type EncIntent } from './encounter';
 import {
-  LeadClock,
+  type LeadClock,
   LeadTalk,
   clockTag,
   leadOn,
@@ -29,6 +33,9 @@ import {
 
 export interface LeadRun {
   boss: Enemy;
+  /** boss'un karşılaşma makinesi (lock/retinue/rage çekirdeği; systems/encounter.ts) */
+  enc: Encounter;
+  /** süre çekirdeği (`enc.lead`; plaka ve testler okur) */
   clock: LeadClock;
   talk: LeadTalk;
   /** boss yönü (yumuşatılmış birim vektör): maiyet arkasında dizilir */
@@ -64,8 +71,8 @@ export function makeLead(search: string, seed: number, d: BossLeadData = BOSS_LE
   };
 }
 
-/** Saat durmalı mı (lider var, serbest kalmadı). */
-export const leadHolds = (g: GameScene) => !!g.lead?.run?.clock.holds;
+/** Saat durmalı mı (lider var, kilidi bırakmadı; saat kilidi kaynağı `lead`, systems/clock-lock.ts). */
+export const leadHolds = (g: GameScene) => !!g.lead?.run?.enc.holds.has('lead');
 /** Normal dalga hızı çarpanı (lider varken `spawnMul`, 0 = dalga yok). */
 export const leadSpawnMul = (g: GameScene) => (g.lead?.run ? Math.max(0, g.lead.d.spawnMul) : 1);
 
@@ -94,8 +101,32 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
   const d = L.d;
   boss.led = true;
   const tu = leadTune(boss.type, !!g.ot, d, !!g.quick); // boss'a özel > tempo (BL3 `pace`) > genel
-  const { join, flee } = splitRetinue(boss, g.en.filter(eligible), tu.n);
+  const enc = (boss.enc ??= new Encounter(boss.type)); // giriş kartı olmadan gelen boss da makineye girer
+  const it = enc.leadStart(tu); // makine kararı: kilit + maiyet niyeti; uygulama burada
+  if (!it.length) return; // bitmiş karşılaşma lider olmaz
+  let join: Enemy[] = [];
   const rm = retinueMul(d, !!g.quick); // BL2: maiyet canı/hasarı, lider boss hasarı (BL3: tempo başına)
+  for (const i of it) if (i.k === 'retinue') join = retinue(g, L, boss, tu.n, rm);
+  const dx = g.p.x - boss.x,
+    dy = g.p.y - boss.y,
+    m = Math.hypot(dx, dy) || 1;
+  L.run = {
+    boss,
+    enc,
+    clock: enc.lead!,
+    talk: new LeadTalk(d.talk.order, d.talk.gap, () => L.rng.next()),
+    hx: dx / m,
+    hy: dy / m,
+    joined: join,
+    firstFlee: true,
+    rm,
+  };
+  L.n.leads++;
+}
+
+/** `retinue` niyeti: boss'a en yakın n düşman çarpanlarla maiyete, kalanlar kaçar. Döner: maiyet. */
+function retinue(g: GameScene, L: BossLead, boss: Enemy, n: number, rm: LeadRun['rm']) {
+  const { join, flee } = splitRetinue(boss, g.en.filter(eligible), n);
   boss.dmgMul = (boss.dmgMul ?? 1) * rm.boss;
   join.forEach((e, i) => {
     e.lead = 'f';
@@ -109,22 +140,9 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
     e.fleeT = 0;
   }
   L.fled.push(...flee);
-  const dx = g.p.x - boss.x,
-    dy = g.p.y - boss.y,
-    m = Math.hypot(dx, dy) || 1;
-  L.run = {
-    boss,
-    clock: new LeadClock(tu.T, tu.release, tu.timed),
-    talk: new LeadTalk(d.talk.order, d.talk.gap, () => L.rng.next()),
-    hx: dx / m,
-    hy: dy / m,
-    joined: join,
-    firstFlee: true,
-    rm,
-  };
-  L.n.leads++;
   L.n.joined += join.length;
   L.n.fled += flee.length;
+  return join;
 }
 
 /** Lider biter: maiyet sıradan düşmana döner (kaçanlar kaçmaya devam eder). */
@@ -176,6 +194,20 @@ function talkStep(g: GameScene, L: BossLead, R: LeadRun, dt: number) {
   Save.data.hist = remember(Save.data.hist ?? {}, layer, R.boss.type, lineId(t), L.d.talk.hist);
 }
 
+/** Makinenin süre niyetleri: `rage` → öfke, `unlock` (lider kilidi) → serbest kalma. Döner: lider bitti. */
+function applyLead(g: GameScene, L: BossLead, R: LeadRun, it: readonly EncIntent[]) {
+  for (const i of it) {
+    if (i.k === 'rage') enrage(g, L, R.boss);
+    if (i.k === 'unlock' && i.src === 'lead') {
+      L.n.free++;
+      R.boss.dmgMul = (R.boss.dmgMul ?? 1) / R.rm.boss; // saat akınca lider indirimi biter
+      finish(L);
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Her simülasyon adımı (gerçek dt; terfi kartında adım yok → sayaç durur). */
 export function leadStep(g: GameScene, dt: number) {
   const L = g.lead;
@@ -192,6 +224,9 @@ export function leadStep(g: GameScene, dt: number) {
   }
   let R = L.run;
   if (R && R.boss.dead) {
+    // devrildi/çekildi (GameScene.kill karşılaşmayı bitirdi): lider kilidi şimdi kalkar (resume)
+    R.enc.end('leave'); // kill dışından ölen boss için (bitmişse boş)
+    R.enc.resume();
     finish(L);
     R = null;
   }
@@ -199,16 +234,10 @@ export function leadStep(g: GameScene, dt: number) {
     const b = g.bosses.find((x) => !x.dead && !x.seg && !x.decoy && !x.led);
     if (!b) return;
     start(g, L, b);
-    R = L.run!;
+    if (!L.run) return;
+    R = L.run;
   }
-  const ev = R.clock.step(dt);
-  if (ev === 'rage') enrage(g, L, R.boss);
-  if (ev === 'free') {
-    L.n.free++;
-    R.boss.dmgMul = (R.boss.dmgMul ?? 1) / R.rm.boss; // saat akınca lider indirimi biter
-    finish(L);
-    return;
-  }
+  if (applyLead(g, L, R, R.enc.step(dt))) return;
   // boss yönü: oyuncuya doğru, yumuşak (maiyet sağa sola savrulmasın)
   const b = R.boss,
     dx = g.p.x - b.x,

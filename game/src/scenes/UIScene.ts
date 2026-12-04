@@ -65,7 +65,8 @@ import {
   type Cell,
 } from '../ui/bubble-art';
 import { hasMarkup } from '../systems/markup';
-import { introHoldMs } from '../systems/speech';
+import { introPlan } from '../systems/encounter';
+import { plain } from '../systems/markup';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onBack, onConfirm } from '../ui/keys';
 import {
@@ -106,6 +107,8 @@ interface BossIntroMsg {
   time: string;
   quote: string;
   mod?: { name: string; line: string } | null;
+  /** kahramanın boss sözüne cevabı (systems/bosses.ts bossIntro; kartta ikinci balon). Yoksa yalnız boss sözü. */
+  reply?: string | null;
 }
 /** GameScene.end() → 'over' olayı. */
 export interface OverMsg {
@@ -1503,11 +1506,13 @@ export class UIScene extends Phaser.Scene {
     const bc = BOSSC[m.type] ?? '#ff5d73',
       bcN = parseInt(bc.slice(1), 16),
       dark = Phaser.Display.Color.IntegerToColor(bcN).darken(55).color;
-    g.holdForReveal(true);
-    // söz: tırnak içi = boss'un repliği, kalanı = oyuncuya ipucu
+    // söz: tırnak içi = boss'un repliği, kalanı = oyuncuya ipucu; kahramanın cevabı ayrı (m.reply)
     const qm = /^\s*"([^"]+)"\s*(.*)$/s.exec(m.quote),
       line = qm ? qm[1] : m.quote,
-      tip = qm ? qm[2] : '';
+      tip = qm ? qm[2] : '',
+      reply = plain(m.reply ?? '').trim(),
+      plan = introPlan(line, reply, tip); // B6 okuma normu + cevap (systems/encounter.ts)
+    g.holdForReveal(true, plan.holdMs); // dünya durur; bekçi kartın kendi süresinden sonra
     // --- yerleşim: şerit ekranın ~%40'ında, eğik ---
     const ANG = -0.16,
       bandY = Math.round(sa.top + (H - sa.top - sa.bottom) * 0.44),
@@ -1658,8 +1663,11 @@ export class UIScene extends Phaser.Scene {
     bub.fillStyle(0xffffff, 1).fillRoundedRect(W / 2 - bubW / 2, bubY, bubW, bubH, 10);
     bub.fillTriangle(W / 2 - 12, bubY + 1, W / 2 + 12, bubY + 1, W / 2 + 4, bubY - 14);
     bub.lineStyle(3, bcN, 1).strokeRoundedRect(W / 2 - bubW / 2, bubY, bubW, bubH, 10);
+    // kahramanın cevabı (Cenk 2026-12-04): boss balonunun altında, solda kahraman portresi, kuyruk portreye; balon
+    // kahraman renginde. Satır boss sözü okunurken gelir (`plan.replyAt`); yeri baştan ayrılır (ipucu kaymasın).
+    const hero = reply ? this.heroReplyRow(reply, W / 2 - bubW / 2, bubY + bubH + 12, bubW) : null;
     const tipT = this.add
-      .text(W / 2, bubY + bubH + 12, tip, {
+      .text(W / 2, (hero ? hero.bottom : bubY + bubH) + 12, tip, {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         color: '#cfc8e3',
@@ -1677,6 +1685,9 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setAlpha(0);
+    // dar ekran (PC yatay): içerik alttaki ipucu satırına taşarsa "Dokun" ipucu çıkmaz (kart kendisi de kapanır)
+    const hintTop = H - sa.bottom - 28 - 9;
+    if (tipT.y + (tip ? tipT.height : 0) > hintTop - 4) hint.setVisible(false);
     // Faz 2 R13 gündem maddesi plakası (docs/ux/faz2-screens.md R13): ipucunun altında, krem kâğıt + boss rengi
     // şerit; "GÜNDEM MADDESİ" + ad + tek satır etki (onaylı). Balondan sonra alttan kayar, intro süresi uzamaz.
     const plate = m.mod ? this.modPlate(m.mod, W / 2, bubW, bcN) : null;
@@ -1698,11 +1709,13 @@ export class UIScene extends Phaser.Scene {
       bub,
       say,
       ...(rich ? [rich.box] : []),
+      ...(hero ? hero.objs : []),
       tipT,
       ...(plate ? [plate] : []),
       hint,
       flash,
     ]);
+    c.setData('reply', reply || null).setData('t0', this.time.now); // test, kareler
     c.setData('plate', plate ? m.mod!.name : null); // test
 
     // --- zamanlama ---
@@ -1714,6 +1727,12 @@ export class UIScene extends Phaser.Scene {
       typeAt = this.time.now + 820;
     let n = 0,
       typing = chars.length > 0;
+    // cevap daktilosu: aynı yöntem (geçen süreden harf sayısı), `plan.replyAt`'ta başlar
+    const rChars = [...reply],
+      rPer = Math.max(14, Math.min(32, 500 / Math.max(1, rChars.length))),
+      rAt = this.time.now + plan.replyAt;
+    let rn = 0,
+      rTyping = !!hero && rChars.length > 0;
     const typeTo = (k: number) => {
       k = Math.min(chars.length, Math.max(0, k));
       if (k === n) return;
@@ -1729,6 +1748,11 @@ export class UIScene extends Phaser.Scene {
       callback: () => {
         const now = this.time.now;
         if (typing && now >= typeAt) typeTo(Math.floor((now - typeAt) / per) + 1);
+        if (rTyping && hero && now >= rAt) {
+          const k = Math.min(rChars.length, Math.floor((now - rAt) / rPer) + 1);
+          if (k !== rn) hero.text.setText(rChars.slice(0, (rn = k)).join(''));
+          if (rn >= rChars.length) rTyping = false;
+        }
         rich?.tick(Math.min(0.05, (now - last) / 1000));
         drawSpeed(Math.min(0.05, (now - last) / 1000));
         last = now;
@@ -1754,9 +1778,21 @@ export class UIScene extends Phaser.Scene {
     // kart başka bir boss girişiyle ya da sahneyle silinirse zamanlayıcılar silinmiş yazılara dokunmasın
     // (WebKit'te "this.data.drawImage" hatası ve döngü çökmesi: üst üste iki boss girişi)
     c.once('destroy', () => {
-      typing = false;
+      typing = rTyping = false;
       ticker.remove();
     });
+    if (hero) {
+      const at = Math.max(0, plan.replyAt - 160);
+      this.tweens.add({ targets: hero.objs, alpha: 1, duration: 160, delay: at });
+      hero.port.x -= 14; // portre soldan kayar (boss büstü sağdan girer)
+      this.tweens.add({
+        targets: hero.port,
+        x: hero.port.x + 14,
+        duration: 200,
+        delay: at,
+        ease: 'Cubic.Out',
+      });
+    }
     this.tweens.add({ targets: tipT, alpha: 1, duration: 260, delay: 1500 });
     this.tweens.add({ targets: hint, alpha: 1, duration: 200, delay: 1600 });
 
@@ -1766,11 +1802,21 @@ export class UIScene extends Phaser.Scene {
       if (done || !c.active) return;
       done = true;
       offKey();
-      typing = false;
+      typing = rTyping = false;
       this.tweens.add({ targets: img, x: -bw * sc, duration: 220, ease: 'Cubic.In' });
       this.tweens.add({ targets: band, scaleY: 0, duration: 200, delay: 80, ease: 'Cubic.In' });
       this.tweens.add({
-        targets: [dim, tag, name, bub, say, tipT, hint, ...(plate ? [plate] : [])],
+        targets: [
+          dim,
+          tag,
+          name,
+          bub,
+          say,
+          tipT,
+          hint,
+          ...(plate ? [plate] : []),
+          ...(hero ? hero.objs : []),
+        ],
         alpha: 0,
         duration: 220,
         delay: 60,
@@ -1788,11 +1834,50 @@ export class UIScene extends Phaser.Scene {
       if (!done) offKey = onConfirm(this, close); // PC: Enter / Space
       c.setData('armed', true); // test
     });
-    const holdMs = introHoldMs(line, tip); // B6: okuma normu (systems/speech.ts)
+    const holdMs = plan.holdMs; // B6 okuma normu + kahramanın cevabı (systems/encounter.ts introPlan)
     c.setData('holdMs', holdMs); // test
+    c.setData('replyAt', reply ? plan.replyAt : null); // test
     c.setData('holdEv', this.time.delayedCall(holdMs, close)); // test: süre mi doldu, dokunuş mu kapattı
   }
 
+  /**
+   * Boss kartında kahramanın cevap satırı: sol üst (x, y), genişlik `w`. Solda kahraman portresi (büst, portre kuralı),
+   * sağında kahraman renginde çerçeveli kâğıt balon, kuyruğu portreye. Metin boş başlar (daktilo çağıranda); hepsi
+   * görünmez (alpha 0) gelir. Döner: nesneler, metin, portre ve alt kenar.
+   */
+  private heroReplyRow(reply: string, x: number, y: number, w: number) {
+    const id = this.g.persona,
+      col = parseInt((HERO_COL[id] ?? '#ff8fb1').slice(1), 16),
+      PS = 44,
+      bx = Math.round(x + PS + 12),
+      bw = Math.round(w - PS - 12);
+    const text = this.add
+      .text(bx + 14, y + 11, reply, {
+        fontFamily: FONT_BODY,
+        fontSize: '16px',
+        fontStyle: '800',
+        color: '#120e1c',
+        wordWrap: { width: bw - 28 },
+        lineSpacing: 2,
+      })
+      .setOrigin(0, 0);
+    const bh = Math.max(PS, Math.round(text.height + 22));
+    text.setText('');
+    const bub = this.add.graphics();
+    bub.fillStyle(0xfff8ec, 1).fillRoundedRect(bx, y, bw, bh, 10);
+    // kuyruk: portreye (sola), balonun üst üçte birinde
+    bub.fillTriangle(bx + 1, y + 12, bx + 1, y + 26, bx - 11, y + 17);
+    bub.lineStyle(3, col, 1).strokeRoundedRect(bx, y, bw, bh, 10);
+    bub.lineBetween(bx - 11, y + 17, bx, y + 11).lineBetween(bx - 11, y + 17, bx, y + 27);
+    const frame = this.add.graphics();
+    frame.fillStyle(0x15171c, 1).fillRoundedRect(x, y, PS, PS, 6);
+    frame.lineStyle(3, col, 1).strokeRoundedRect(x, y, PS, PS, 6);
+    const face = bustImage(this, id, x + 2, y + 2, PS - 4, PS - 4);
+    const port = this.add.container(0, 0, [frame, face]);
+    const objs = [bub, text, port];
+    for (const o of objs) o.setAlpha(0);
+    return { objs, text, port, bottom: y + bh };
+  }
   /** Gündem maddesi plakası: sol üst köşe orijinli container (genişlik `w`, yükseklik içeriğe göre, en az 58). */
   private modPlate(mod: { name: string; line: string }, _cx: number, w: number, col: number) {
     const c = this.add.container(0, 0),
