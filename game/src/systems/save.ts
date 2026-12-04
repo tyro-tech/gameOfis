@@ -6,6 +6,7 @@ import type { DaySecim, Tutum } from './choices';
 import type { OtSave } from './overtime';
 import type { ModeId } from './mode';
 import { catchUpGifts } from './rel';
+import type { LineSave } from './lines/memory';
 import {
   CURRENT,
   LEGACY_KEYS,
@@ -71,14 +72,17 @@ export interface SaveData {
   lastArrive?: string | null;
   /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */
   seenBoss?: string[];
-  /** görülmüş gün içi ara sahneler (ikinci kez kısa sürüm; systems/cuts.ts midFor) */
-  seenMid?: string[];
   /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
   finale?: string;
   /** görülmüş tek seferlik ipuçları ('terfi', …) */
   tips?: string[];
-  /** dinamik üretim geçmişi (systems/gen.ts): katman:persona → son seçimler, en yeni başta */
+  /** dinamik üretim geçmişi (systems/gen.ts): katman:persona → son seçimler, en yeni başta (satırlar değil: `lines`) */
   hist?: Record<string, string[]>;
+  /**
+   * schema 6 (D2, ADR 0017): tek satır hafızası (systems/lines/memory.ts): akış → son satır id'leri, görülen satırlar ve
+   * sahne işaretleri (`mid:<sahne>`; eskiden `seenMid`)
+   */
+  lines: LineSave;
   /** bugünün gündemi ve seçilen mesai laneti (systems/agenda.ts; flow.planMorning / AgendaScene yazar, applyDayEnd siler) */
   agenda?: string | null;
   curse?: string | null;
@@ -291,6 +295,10 @@ export const Save = {
   },
   set best(v: number) {
     this.data.best = v;
+  },
+  /** tek satır hafızası (schema 6; systems/lines/book.ts LINES) */
+  get lines(): LineSave {
+    return this.data.lines;
   },
   /** kahramanın tam tanıtımı görüldü mü (HeroIntroScene) */
   heroSeen(id: string) {

@@ -188,7 +188,9 @@ import {
   ultiStep,
   type UltiState,
 } from '../systems/ulti-fx';
-import { admitBubble } from '../ui/bubble-art';
+import { SpeechQueue, type QueueView, type SayReq } from '../systems/lines/queue';
+import type { Channel } from '../systems/lines/types';
+import { LINES } from '../systems/lines/book';
 import {
   leadHolds,
   leadSpawnMul,
@@ -513,7 +515,7 @@ const TAU = Math.PI * 2;
 const CELL = 32;
 const gk = (a: number, b: number) => (a + 50000) * 100000 + (b + 50000);
 
-export class GameScene extends Phaser.Scene {
+export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble> {
   persona: PersonaId = 'pinar';
   rng!: Rng;
   /**
@@ -521,6 +523,10 @@ export class GameScene extends Phaser.Scene {
    * Kapsam Dışı) yalnız bundan. Tohum `rng.seed`'den türer; kozmetik `rng` çağrıları kart sırasını kaydırmaz.
    */
   cardRng!: Rng;
+  /** satır seçimi akışı (D2): diyalog run rng'sini tüketmez, aynı tohum → aynı satırlar */
+  lineRng!: Rng;
+  /** tek konuşma kuyruğu (ADR 0017 §3): bütün balonlar buradan; kabul kararı admitBubble */
+  talk = new SpeechQueue<Speaker>();
   private loop = new FixedStep();
   /** true: simülasyonu yalnızca dışarıdan step() ilerletir (headless test). Çizim yine her karede. */
   manual = false;
@@ -866,6 +872,9 @@ export class GameScene extends Phaser.Scene {
     this.dailyFirst = this.daily ? dailyEnter(this.daily).first : false;
     this.rng = new Rng(cfg.seed);
     this.cardRng = streamRng(this.rng.seed, 'card');
+    this.lineRng = streamRng(this.rng.seed, 'line');
+    this.talk = new SpeechQueue<Speaker>();
+    LINES.beginRun();
     this.clk.clear(); // önceki run'ın saat kilidi (yarıda kalan giriş kartı) taşınmaz
     this.introReply = null;
     // BL1 Boss lider: bayrak kapalıyken null (hiçbir kanca çalışmaz)
@@ -2229,6 +2238,7 @@ export class GameScene extends Phaser.Scene {
       if (this.over) return;
     }
     this.speech.step(dt, hp0);
+    if (this.talk.size) this.talk.step(this.rt, this); // kuyrukta bekleyen balon (npc ≤ 2 sn)
     // ölüm / seviye
     if (p.hp <= 0) {
       if (p.revive > 0) {
@@ -2574,33 +2584,46 @@ export class GameScene extends Phaser.Scene {
     this.gems = this.gems.filter((g) => !g.got);
   }
 
-  /** Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, boss rengi, düşman kâğıt. */
-  say(e: Speaker, text: string, t = 2.6, style: BubbleStyle = 'enemy') {
+  /**
+   * Konuşma balonu: aynı konuşanın önceki balonunu değiştirir. Renk: kahraman yeşil, NPC sarı, boss rengi, düşman kâğıt.
+   * Tek konuşma kuyruğundan geçer (`systems/lines/queue.ts`, kanal politikası); kabul kararı `admitBubble`. Döner:
+   * balon şimdi açıldı mı (npc kanalı kabul edilmezse kısa süre bekler, sonra kendiliğinden açılabilir).
+   */
+  say(
+    e: Speaker,
+    text: string,
+    t = 2.6,
+    style: BubbleStyle = 'enemy',
+    ch: Channel = 'bark',
+    o: { bug?: boolean; ambient?: boolean; id?: string } = {},
+  ): boolean {
     const en = e as Enemy;
     // ölmüş ya da sprite'ı yok edilmiş konuşmacıya balon açılmaz (yok edilen sprite'ta frame/anims güvenilmez)
-    if (!liveSpeaker(en)) return;
+    if (!liveSpeaker(en)) return false;
     // boss giriş kartında söylenen kahraman cevabı sahada tekrar balon olmaz (bekleyen replik burada tükenir)
     const ir = this.introReply;
     if (ir && (this.rt > ir.until || (style === 'hero' && text === ir.text))) {
       this.introReply = null;
-      if (this.rt <= ir.until) return;
+      if (this.rt <= ir.until) return false;
     }
-    // FB6: az ama seçkin balon (ui/bubble-art.ts admitBubble): boss > kahraman > NPC > düşman, toplam 3
-    const adm = admitBubble(
-      this.bubbles.filter((b) => b.e !== e),
-      style,
-    );
-    if (!adm.ok) return;
-    this.bubbles = adm.keep;
+    return this.talk.say({ ch, style, text, dur: t, who: e, ...o }, this.rt, this);
+  }
+  /** Kuyruk kabul etti (QueueView): `keep` ekranda kalanlar; balonu ekle (FB6 yükseklik/renk). */
+  showSay(r: SayReq<Speaker>, keep: Bubble[]) {
+    const e = r.who!,
+      en = e as Enemy,
+      style = r.style;
+    if (!liveSpeaker(en)) return; // kuyrukta beklerken ölen konuşmacı
+    this.bubbles = keep;
     // balonun ayaktan yüksekliği (prototip): kahraman/NPC 36, boss 52, küçük sprite 18, insan 34; ölçekle
     const sc = en.type ? (ED[en.type]?.sc ?? 1) : 1,
       small = en.spr && en.type ? (en.spr.frame?.height ?? 34) < 24 : false,
       top = (style === 'hero' || style === 'npc' ? 36 : style === 'boss' ? 52 : small ? 18 : 34) * sc;
     this.bubbles.push({
       e,
-      t,
-      life: t,
-      text,
+      t: r.dur,
+      life: r.dur,
+      text: r.text,
       style,
       top,
       color: style === 'boss' ? (BOSSC[en.type] ?? '#ff5d73') : undefined,

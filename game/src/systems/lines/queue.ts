@@ -3,7 +3,7 @@ import { admitBubble } from '../../ui/bubble-art';
 import type { Channel } from './types';
 
 /**
- * Tek konuşma kuyruğu (ADR 0017 §3; saf, henüz kullanan yok: geçiş planı adım 3–5). Seçilmiş satırı sahneye
+ * Tek konuşma kuyruğu (ADR 0017 §3; D2: oyundaki bütün balonlar `GameScene.say` → buradan). Seçilmiş satırı sahneye
  * "söyle" demeden önce **`admitBubble`'a sorar**; ekrandaki balonlara kabul otoritesi tek kalır (FB6: boss > kahraman >
  * NPC > düşman, toplam 3). Kanal politikası:
  *
@@ -11,7 +11,7 @@ import type { Channel } from './types';
  * | --------- | ----- | ---------------------- | ---------------------------- |
  * | bark      | evet  | düşer                  | —                            |
  * | npc       | evet  | ≤ NPC_WAIT sn bekler    | —                            |
- * | bossLead  | evet  | sırada bekler          | sıralı: öncekinin süresi dolmadan yenisi yok |
+ * | bossLead  | evet  | düşer (sırayı LeadTalk tutar, 0,4 sn sonra yeniden dener) | sıralı: öncekinin süresi dolmadan yenisi yok |
  * | bossIntro, hub, cut, ui | hayır (kendi katmanı) | — | dokunuşla ilerler (`tapStep`) |
  *
  * Bugünkü iki kural da burada: boss konuşurken böcek susar (`bug`), ekranda düşman balonu varken ortam lafı
@@ -30,7 +30,7 @@ interface Policy {
 export const POLICY: Record<Channel, Policy> = {
   bark: { bubble: true, wait: 0, serial: false },
   npc: { bubble: true, wait: NPC_WAIT, serial: false },
-  bossLead: { bubble: true, wait: Infinity, serial: true },
+  bossLead: { bubble: true, wait: 0, serial: true },
   bossIntro: { bubble: false, wait: 0, serial: false },
   hub: { bubble: false, wait: 0, serial: false },
   cut: { bubble: false, wait: 0, serial: false },
@@ -43,13 +43,27 @@ export interface SayReq<S = unknown> {
   text: string;
   /** balon ömrü (sn; `speech.readTime`) */
   dur: number;
-  /** konuşan (sahne nesnesi; kuyruk dokunmaz) */
+  /** konuşan (sahne nesnesi; kuyruk dokunmaz, yalnız "aynı konuşanın balonu yenilenir" için karşılaştırır) */
   who?: S;
   id?: string;
   /** böcek lafı: boss balonu varken susar */
   bug?: boolean;
   /** ortam düşman lafı: ekranda düşman balonu varken açılmaz */
   ambient?: boolean;
+}
+
+/** Ekrandaki balon (kuyruğun gördüğü kadarı). */
+export interface OnScreen<S = unknown> {
+  style: BubbleStyle;
+  e?: S;
+}
+/**
+ * Sahne tarafı (GameScene): ekrandaki balonlar ve gösterme. `showSay(r, keep)`: `admitBubble` kabul etti; `keep` ekranda kalacak
+ * balonlar (yer açmak için düşürülenler çıkmış), sahne bunları tutar ve yeni balonu ekler.
+ */
+export interface QueueView<S, B extends OnScreen<S> = OnScreen<S>> {
+  readonly bubbles: readonly B[];
+  showSay(r: SayReq<S>, keep: B[]): void;
 }
 
 export class SpeechQueue<S = unknown> {
@@ -70,19 +84,26 @@ export class SpeechQueue<S = unknown> {
     return this.q.length;
   }
 
+  /** Söyle: sıraya koy ve hemen dene (bekleyenler önce). Döner: bu istek şimdi gösterildi mi. */
+  say<B extends OnScreen<S>>(r: SayReq<S>, now: number, view: QueueView<S, B>): boolean {
+    this.offer(r, now);
+    return this.step(now, view).includes(r);
+  }
+
   /**
-   * Bu adımda gösterilecek istekler (sırayla). onScreen: ekrandaki balonlar (yalnız `style`; değiştirilmez).
-   * Kabul edilen her balon sonraki kararlarda ekranda sayılır.
+   * Bekleyenleri sırayla dene; gösterilenleri döndürür. Kabul kararı yalnız `admitBubble` (aynı konuşanın eski balonu
+   * sayılmaz: yenilenir); kabul edilen balon sonraki kararlarda ekranda sayılır (view.showSay sahneyi günceller).
    */
-  step(now: number, onScreen: readonly { style: BubbleStyle }[]): SayReq<S>[] {
-    let list: { style: BubbleStyle }[] = [...onScreen];
+  step<B extends OnScreen<S>>(now: number, view: QueueView<S, B>): SayReq<S>[] {
     const out: SayReq<S>[] = [],
       keep: typeof this.q = [];
     for (const it of this.q) {
       const { r } = it,
-        P = POLICY[r.ch];
+        P = POLICY[r.ch],
+        list = view.bubbles;
       if (!P.bubble) {
         out.push(r);
+        view.showSay(r, [...list]);
         continue;
       }
       if (r.bug && list.some((b) => b.style === 'boss')) {
@@ -94,10 +115,15 @@ export class SpeechQueue<S = unknown> {
         continue;
       }
       const waiting = P.serial && now < (this.busy[r.ch] ?? -Infinity),
-        a = waiting ? null : admitBubble(list, r.style);
+        a = waiting
+          ? null
+          : admitBubble(
+              list.filter((b) => r.who === undefined || b.e !== r.who),
+              r.style,
+            );
       if (a?.ok) {
-        list = [...a.keep, { style: r.style }];
         out.push(r);
+        view.showSay(r, a.keep);
         if (P.serial) this.busy[r.ch] = now + r.dur;
       } else if (now - it.at < P.wait) keep.push(it);
       else this.dropped++;
@@ -105,6 +131,17 @@ export class SpeechQueue<S = unknown> {
     this.q = keep;
     return out;
   }
+}
+
+/** Testler ve sahnesiz kullanım: düz dizi üstünde görünüm (gösterilen balon diziye eklenir). */
+export function arrayView<S>(bubbles: OnScreen<S>[] = []): QueueView<S> & { bubbles: OnScreen<S>[] } {
+  const v = {
+    bubbles,
+    showSay(r: SayReq<S>, keep: OnScreen<S>[]) {
+      v.bubbles = [...keep, { style: r.style, e: r.who }];
+    },
+  };
+  return v;
 }
 
 /**

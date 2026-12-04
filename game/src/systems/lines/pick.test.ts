@@ -140,3 +140,51 @@ describe('koşullar', () => {
     expect(eligible(ix, { ...X, who: 'baskasi' }).map((l) => l.id)).toEqual(['any']);
   });
 });
+
+describe('pickLine: yumuşak bant ve hafıza yasakları (D2)', () => {
+  it('soft: etiketli bant zarla tercih edilir (r < soft), tutmazsa alt bant; alt bant yoksa yine üst', () => {
+    const ix = indexLines([L('a'), L('t', { pri: 1, soft: 0.75 })]);
+    expect(pickLine(ix, X, {}, 0.5)?.id).toBe('t');
+    expect(pickLine(ix, X, {}, 0.8)?.id).toBe('a');
+    const only = indexLines([L('t', { pri: 1, soft: 0.75 })]);
+    expect(pickLine(only, X, {}, 0.9)?.id).toBe('t');
+    // oran: 1000 eşit aralıklı zarda ≈ %75
+    let n = 0;
+    for (let i = 0; i < 1000; i++) if (pickLine(ix, X, {}, i / 1000)?.id === 't') n++;
+    expect(n).toBe(750);
+  });
+  it('block hep düşer (tükenirse susar); ban en az bir aday bırakır; 0–1 ban havuzun payı', () => {
+    const ix = indexLines([L('a'), L('b'), L('c'), L('d')]);
+    expect(pickLine(ix, X, { block: new Set(['a', 'b', 'c', 'd']) }, 0.3)).toBeNull();
+    for (let r = 0; r < 1; r += 0.1)
+      expect(pickLine(ix, X, { recent: ['a', 'b', 'c', 'd'], ban: 12 }, r)?.id).toBe('d');
+    for (let r = 0; r < 1; r += 0.1)
+      expect(['c', 'd']).toContain(pickLine(ix, X, { recent: ['a', 'b'], ban: 0.5 }, r)?.id);
+  });
+  it('past: söylenmemiş önce, hepsi söylenmişse en eski; bandın hepsi söylenmişse alt banda iner', () => {
+    const ix = indexLines([L('a'), L('b'), L('t', { pri: 1, soft: 0.75 })]),
+      past = new Map([
+        ['t', 0],
+        ['a', 2],
+      ]);
+    for (let r = 0; r < 1; r += 0.05) expect(pickLine(ix, X, { past }, r)?.id).toBe('b');
+    const all = new Map([
+      ['t', 0],
+      ['a', 2],
+      ['b', 1],
+    ]);
+    // hepsi söylenmiş: üst bant (zarla) ya da alt bandın en eskisi
+    for (let r = 0.8; r < 1; r += 0.05) expect(pickLine(ix, X, { past: all }, r)?.id).toBe('a');
+  });
+  it('gate: süzgeç boş dönerse süzülmez', () => {
+    const ix = indexLines([L('a'), L('b')]);
+    for (let r = 0; r < 1; r += 0.1)
+      expect(pickLine(ix, X, { gate: (c) => c.filter((l) => l.id === 'b') }, r)?.id).toBe('b');
+    expect(pickLine(ix, X, { gate: () => [] }, 0.1)).not.toBeNull();
+  });
+  it('also: aynı konuşmacının ek (kanal, tetik) kaynakları', () => {
+    const ix = indexLines([L('m', { ch: 'cut', on: 'motto' }), L('s', { ch: 'bark', on: 'start' })]),
+      x: PickCtx = { ch: 'cut', who: 'murat', on: 'motto', also: [['bark', 'start']] };
+    expect(eligible(ix, x).map((l) => l.id)).toEqual(['m', 's']);
+  });
+});

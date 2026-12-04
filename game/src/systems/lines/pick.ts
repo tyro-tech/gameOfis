@@ -3,9 +3,11 @@ import type { Cond, Line, LineMem, PickCtx, Range } from './types';
 
 /**
  * Tek saf seçici (ADR 0017 §2). Sıra: kanal + konuşmacı + tetik (önceden indeksli) → `when` koşulları → `once` ve
- * `cd` → en yüksek `pri` bandı (boşsa bir alt bant) → bant içinde `freshPick` (ağırlık × tazelik, bir önceki gelmez).
- * Aynı girdi → aynı satır: rastgelelik tek sayı `r` ([0,1); çağıran katman tohumundan çeker). Math.random yok,
- * Phaser yok, kayıt yok; hafızayı çağıran verir ve yazar.
+ * `cd` → hafıza yasakları (`block`, `ban`) → en yüksek `pri` bandı (boşsa bir alt bant; `soft` bantta zarla, D2) →
+ * önceki mesailerde söylenmemişler (`past`) → süzgeç (`gate`) → bant içinde `freshPick` (ağırlık × tazelik, bir önceki
+ * gelmez). Aynı girdi → aynı satır: rastgelelik tek sayı `r` ([0,1); çağıran katman tohumundan çeker; yumuşak bant
+ * zarı da bu sayıdan bölünerek çıkar). Math.random yok, Phaser yok, kayıt yok; hafızayı çağıran verir ve yazar
+ * (`memory.ts`).
  */
 
 /** İndeks: `kanal|konuşmacı|tetik` → satırlar (kaynak sırası korunur; sıcak döngüde ayırma yok). */
@@ -53,10 +55,13 @@ export function condOk(c: Cond | undefined, x: PickCtx, mem: LineMem = {}): bool
 
 /** Aday satırlar: tetik eşleşen (konuşmacıya özel, sonra `*`), koşulu tutan, `once`/`cd` dışı. Kaynak sırasıyla. */
 export function eligible(ix: LineIndex, x: PickCtx, mem: LineMem = {}): Line[] {
-  const own = ix.by.get(indexKey(x.ch, x.who, x.on)) ?? [],
-    any = x.who === '*' ? [] : (ix.by.get(indexKey(x.ch, '*', x.on)) ?? []),
+  const src: (readonly Line[])[] = [],
     out: Line[] = [];
-  for (const L of [own, any])
+  for (const [ch, on] of [[x.ch, x.on] as const, ...(x.also ?? [])]) {
+    src.push(ix.by.get(indexKey(ch, x.who, on)) ?? []);
+    if (x.who !== '*') src.push(ix.by.get(indexKey(ch, '*', on)) ?? []);
+  }
+  for (const L of src)
     for (const l of L) {
       if (l.once && mem.seen?.has(l.id)) continue;
       if (l.cd !== undefined && x.now !== undefined) {
@@ -75,15 +80,62 @@ export function topBand(c: readonly Line[]): Line[] {
   return c.filter((l) => (l.pri ?? 0) === top);
 }
 
+/** Hafıza yasakları: `block` hep, `ban` (recent'in ilk n'i) en az bir aday kalacak kadar. */
+export function unbanned(c: readonly Line[], mem: LineMem): Line[] {
+  let out = mem.block?.size ? c.filter((l) => !mem.block!.has(l.id)) : [...c];
+  const b = mem.ban ?? 0;
+  if (b > 0 && out.length > 1 && mem.recent?.length) {
+    const n = Math.min(b < 1 ? Math.max(1, Math.floor(out.length * b)) : b, out.length - 1),
+      ban = new Set(mem.recent.slice(0, n));
+    out = out.filter((l) => !ban.has(l.id));
+  }
+  return out;
+}
+
+/** Bantlar: öncelik büyükten küçüğe. */
+export function bands(c: readonly Line[]): Line[][] {
+  const m = new Map<number, Line[]>();
+  for (const l of c) (m.get(l.pri ?? 0) ?? m.set(l.pri ?? 0, []).get(l.pri ?? 0)!).push(l);
+  return [...m.keys()].sort((a, b) => b - a).map((k) => m.get(k)!);
+}
+
+/** Önceki mesailerde söylenmemişler; hepsi söylenmişse en eskiler. */
+function unpast(B: readonly Line[], past: ReadonlyMap<string, number> | undefined): readonly Line[] {
+  if (!past?.size || B.length <= 1) return B;
+  const nv = B.filter((l) => !past.has(l.id));
+  if (nv.length) return nv;
+  const age = (l: Line) => past.get(l.id) ?? 0,
+    old = Math.max(...B.map(age));
+  return B.filter((l) => age(l) === old);
+}
+
 /** Satır seç; aday yoksa null (çağıran susar ya da kanalın nötr metnini kullanır). r: [0,1). */
 export function pickLine(ix: LineIndex, x: PickCtx, mem: LineMem, r: number): Line | null {
-  const band = topBand(eligible(ix, x, mem));
-  if (!band.length) return null;
+  const B = bands(unbanned(eligible(ix, x, mem), mem));
+  if (!B.length) return null;
+  const fresh = (l: Line) => !mem.past?.has(l.id);
+  let i = 0;
+  for (; i < B.length - 1; i++) {
+    // bandın hepsi önceki mesailerde söylenmiş, altta söylenmemiş var: alt bant
+    if (mem.past?.size && !B[i].some(fresh) && B.slice(i + 1).some((b) => b.some(fresh))) continue;
+    const soft = Math.max(...B[i].map((l) => l.soft ?? 1));
+    if (soft >= 1) break;
+    if (r < soft) {
+      r /= soft;
+      break;
+    }
+    r = (r - soft) / (1 - soft);
+  }
+  let c = unpast(B[i], mem.past);
+  if (mem.gate && c.length > 1) {
+    const g = mem.gate(c);
+    if (g.length) c = g;
+  }
   return freshPick(
-    band,
+    c,
     (l) => l.id,
     (l) => l.w ?? 1,
     mem.recent ?? [],
-    r,
+    Math.min(r, 1 - Number.EPSILON),
   );
 }

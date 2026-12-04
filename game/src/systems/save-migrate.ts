@@ -1,6 +1,7 @@
 // Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
-import { lineIdOf } from './gen';
+import { lineId, lineIdOf } from './gen';
+import { STREAM, emptyLineSave } from './lines/memory';
 import { MODE_IDS, type ModeId } from './mode';
 import type { SaveData } from './save';
 
@@ -44,6 +45,13 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     if (isObj(d.prefs)) d.prefs.mode = prefMode(d.prefs.mode);
     return d;
   },
+  // 5 → 6 (D2, ADR 0017): tek satır hafızası. `hist`'in satır katmanları `lines.hist` akışlarına (anahtar
+  // systems/lines/memory.ts STREAM); `intro` katmanı metin yerine kimlik tutar; gün içi sahnelerin görüldü listesi
+  // (`seenMid`) `lines.seen`'e `mid:<sahne>` işaretiyle. Satır olmayan katmanlar (mood, curse, agenda…) `hist`'te kalır.
+  (d) => {
+    moveLineHist(d);
+    return d;
+  },
 ];
 
 /**
@@ -75,6 +83,38 @@ export function mapLineHist(hist: unknown) {
     hist[k] = [...new Set(v.map((x) => (typeof x === 'string' ? lineIdOf(x) : x)))];
   }
 }
+/** Eski `hist` satır katmanı → akış anahtarı (schema 6). `intro` değerleri metindi: kimliğe çevrilir. */
+export const LAYER_STREAM: Record<string, (rest: string) => string> = {
+  hero: STREAM.hero,
+  murat: () => STREAM.murat,
+  'murat-hand': STREAM.hand,
+  'murat-sr': STREAM.serkanReply,
+  ot: STREAM.ot,
+  'lead.join': (b) => STREAM.lead(b, 'join'),
+  'lead.flee': (b) => STREAM.lead(b, 'flee'),
+  intro: STREAM.intro,
+};
+/** Satır katmanlarını `lines`'a taşı (yerinde; iki kez koşmak zararsız: taşınan katman `hist`'ten silinir). */
+export function moveLineHist(d: RawSave) {
+  const L = isObj(d.lines) ? d.lines : emptyLineSave(),
+    hist = isObj(L.hist) ? L.hist : {},
+    seen = Array.isArray(L.seen) ? L.seen.filter((x): x is string => typeof x === 'string') : [];
+  if (isObj(d.hist))
+    for (const [k, v] of Object.entries(d.hist)) {
+      const i = k.indexOf(':'),
+        to = i > 0 ? LAYER_STREAM[k.slice(0, i)] : undefined;
+      if (!to) continue;
+      delete d.hist[k];
+      if (!Array.isArray(v)) continue;
+      const ids = v.filter((x): x is string => typeof x === 'string'),
+        key = to(k.slice(i + 1));
+      hist[key] = [...new Set(k.startsWith('intro:') ? ids.map(lineId) : ids)];
+    }
+  if (Array.isArray(d.seenMid))
+    for (const m of d.seenMid) if (typeof m === 'string' && !seen.includes(`mid:${m}`)) seen.push(`mid:${m}`);
+  delete d.seenMid;
+  d.lines = { hist, seen };
+}
 /** Bu kodun yazdığı şema. */
 export const CURRENT = MIGRATIONS.length + 1;
 
@@ -105,9 +145,9 @@ export const SLICES = {
     'lastMood',
     'lastArrive',
     'seenBoss',
-    'seenMid',
     'tips',
     'hist',
+    'lines',
     'tutum',
     'rel',
     'gifts',
@@ -162,6 +202,7 @@ export const defaults = (): SaveData => ({
   cluesNew: [],
   tries: 0,
   visitDay: -1,
+  lines: emptyLineSave(),
 });
 
 const isObj = (v: unknown): v is RawSave => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -241,6 +282,13 @@ export function normalize(d: RawSave): SaveData {
   o.tries = Math.max(0, Math.floor(o.tries as number));
   const s = isObj(o.seen) ? o.seen : {};
   o.seen = { ...s, hero: strList(s.hero) };
+  const ln = isObj(o.lines) ? o.lines : {};
+  o.lines = {
+    hist: isObj(ln.hist)
+      ? Object.fromEntries(Object.entries(ln.hist).map(([k, v]) => [k, [...new Set(strList(v))]]))
+      : {},
+    seen: [...new Set(strList(ln.seen))],
+  };
   o.schema = schemaOf(d) > CURRENT ? schemaOf(d) : CURRENT;
   return o as unknown as SaveData;
 }

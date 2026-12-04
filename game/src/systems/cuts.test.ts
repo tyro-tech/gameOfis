@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { FINAL, MID } from '../data';
 import { cutQuote, cutText, hitap, midFor } from './cuts';
 import { Save } from './save';
+import { emptyLineSave } from './lines/memory';
 
 describe('hikâye: gün içi sahne sürümleri (midFor)', () => {
   it('1. hafta: ilk karşılaşma, sonra kısa tekrar; 2. ve 3. hafta haftaya özel', () => {
     Save.data.day = 0;
-    Save.data.seenMid = [];
+    Save.data.lines = emptyLineSave();
     expect(midFor('bedo')).toBe(MID.bedo);
     expect(midFor('bedo')).toBe(MID.bedo_again);
     Save.data.day = 5; // 2. hafta

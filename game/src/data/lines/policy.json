@@ -1,0 +1,18 @@
+{
+  "_": "Diyalog motoru politikası (ADR 0017, D2). Satır seçimi systems/lines/pick.ts, tek hafıza systems/lines/memory.ts, okuma systems/lines/book.ts.",
+  "_soft": "Etiketli satırın (bağlama özel bant, pri > 0) tercih olasılığı, kanal başına; zar tutmazsa genel bant (CEO 2026-12-04: bugünkü yumuşak tercih korunur, katı öncelik bandına geçilmez). bark: QUIP/REPLY (eski speech-ctx %75), npc: Murat muhabbeti (eski muhabbet %80).",
+  "soft": { "bark": 0.75, "npc": 0.8 },
+  "_streams": "Tazelik hafızası akışları (tek hafıza; kayıtta lines.hist). cap: tutulan son satır (yoksa havuz - 1, en çok 6); block: bu mesaide söylenen son n satır hiç gelmez (tükenirse susar); ban: son n satır gelmez ama en az bir aday kalır (0–1 arası: havuzun payı); persist false: yalnız bu mesai (kayda yazılmaz).",
+  "streams": {
+    "hero": { "cap": 48, "block": 24 },
+    "enemy": { "ban": 0.5, "persist": false },
+    "react": { "persist": false },
+    "murat": { "cap": 24, "ban": 12 },
+    "hand": { "cap": 6 }
+  },
+  "_kinds": "Murat'ın konuşma türü ağırlıkları (Cenk 2026-12-01: kulağa fısıltı en sık). none: o ziyarette muhabbet yok. Serkan'a laf yalnız Serkan oynanırken.",
+  "kinds": {
+    "base": { "whisper": 0.55, "talk": 0.35, "serkan": 0, "none": 0.1 },
+    "serkan": { "whisper": 0.4, "talk": 0.1, "serkan": 0.4, "none": 0.1 }
+  }
+}

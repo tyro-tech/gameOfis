@@ -16,6 +16,7 @@ import {
 } from '../data';
 import { Save } from './save';
 import { commonLead, isSelfMurat } from './self-murat';
+import { LINES } from './lines/book';
 
 /**
  * Ara sahne listeleri ve metinleri — prototipteki cutText(), morningShort(), buildEvening() ve skipCuts ayarı.
@@ -52,13 +53,14 @@ export function cutQuote(
 /**
  * Gün içi ara sahnenin hangi sürümü (Cenk 2026-12-01, hikâye): 2. ve 3. haftada haftaya özel sürüm varsa o
  * (`bedo_w2`: Bedo terfi aldı, `murat_w3`: Murat Bey dilekçesini verdi…), yoksa sahne daha önce görüldüyse kısa
- * "tekrar" sürümü (`bedo_again`), yoksa ilk karşılaşma. Görülenler `Save.data.seenMid`'e yazılır (`mark`).
+ * "tekrar" sürümü (`bedo_again`), yoksa ilk karşılaşma. Görülme tek satır hafızasında (`lines.seen`, `mid:<sahne>`;
+ * D2, eskiden `seenMid`); `mark` yazar.
  */
 export function midFor(id: string, mark = true): CutPanel[] | undefined {
   const w = Math.min(3, Save.weekNo()),
-    seen = (Save.data.seenMid ??= []),
-    list = (w >= 2 && MID[`${id}_w${w}`]) || (seen.includes(id) && MID[`${id}_again`]) || MID[id];
-  if (mark && list && !seen.includes(id)) seen.push(id);
+    mk = `mid:${id}`,
+    list = (w >= 2 && MID[`${id}_w${w}`]) || (LINES.seen().has(mk) && MID[`${id}_again`]) || MID[id];
+  if (mark && list) LINES.markSeen(mk);
   return list;
 }
 
