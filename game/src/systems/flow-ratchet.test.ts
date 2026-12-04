@@ -10,13 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /** sahne geçişi: scene.start / launch / restart / run / switch (takma adlar dahil) */
-const TRANSITIONS: Record<string, number> = {
-  'src/main.ts': 2,
-  'src/scenes/BootScene.ts': 1,
-  'src/scenes/CoverScene.ts': 1,
-  'src/scenes/ServiceRecordScene.ts': 4,
-  'src/ui/title-settings.ts': 5,
-};
+/** Hepsi yönetmende (F4, 2026-12-04): taban boş; yeni dağınık geçiş kırmızı. */
+const TRANSITIONS: Record<string, number> = {};
 /** doğrudan `Save.data` (okuma + yazma; `const sv = Save.data` bir sayılır) */
 const SAVE_DATA: Record<string, number> = {
   'src/scenes/AgendaScene.ts': 7,
@@ -128,7 +123,7 @@ describe('sayaç', () => {
   });
   it('taban toplamı (rapor için)', () => {
     const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
-    expect(sum(TRANSITIONS)).toBe(13);
+    expect(sum(TRANSITIONS)).toBe(0);
     expect(sum(SAVE_DATA)).toBe(171);
   });
 });

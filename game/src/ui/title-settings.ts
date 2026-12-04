@@ -13,6 +13,7 @@ import type { SettingRow } from './settings-panel';
 import { KEY_HINT_LABEL, stepKeyHintMode } from './key-hint-pref';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
 import { layout } from '../platform/layout-host';
+import { Flow } from '../systems/flow-director';
 
 /** Ses sekmesi: aç/kapa, müzik ve efekt düzeyi (5 adım), titreşim. Başlık Ayarlar'ı ve oyun içi mola paneli. */
 export function soundRows(): SettingRow[] {
@@ -186,7 +187,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         icon: 'yol',
         label: 'Metrobüs eğitimi',
         hint: 'kontrolleri baştan göster',
-        onTap: () => scene.scene.start('Game', { persona: persona(), tutorial: true }),
+        onTap: () => Flow.send(scene, { type: 'pickMode', mode: 'tutorial', persona: persona() }),
       },
       {
         // prolog yalnız ilk gün kendiliğinden oynar; buradan istenince baştan izlenir
@@ -194,10 +195,12 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         icon: 'folder',
         label: 'Prologu izle',
         onTap: () =>
-          scene.scene.start('Cut', {
-            list: MORNING,
-            persona: persona(),
-            next: { scene: 'Title', data: {} },
+          Flow.send(scene, {
+            type: 'step',
+            next: {
+              scene: 'Cut',
+              data: { list: MORNING, persona: persona(), next: { scene: 'Title', data: {} } },
+            },
           }),
       },
       {
@@ -205,7 +208,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         tab: 'Erişim',
         icon: 'folder',
         label: 'Açılışı yeniden izle',
-        onTap: () => scene.scene.start('Cover', { replay: true }),
+        onTap: () => Flow.send(scene, { type: 'replayCover' }),
       },
       {
         // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (docs/ux/playtests/2026-11-30-revision-v1.md K2)
@@ -235,7 +238,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
           // Save.load: bu sürümden yeni şemalı yedek (ya da yazma kilidi) reddedilir; aynı uyarı
           if (!o || !Save.load(o))
             return void window.alert('Kod okunamadı. Tamamını kopyaladığından emin ol.');
-          scene.scene.start('Title');
+          Flow.send(scene, { type: 'reload' });
         },
       },
       {
@@ -248,7 +251,7 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
         onTap: () => {
           if (!resetArmed) return void (resetArmed = true);
           Save.reset();
-          scene.scene.start('Title');
+          Flow.send(scene, { type: 'reload' });
         },
       },
     ],

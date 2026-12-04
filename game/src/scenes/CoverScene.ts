@@ -24,6 +24,7 @@ import { FONT_BODY } from '../ui/theme';
 import { onConfirm } from '../ui/keys';
 import { Access } from '../ui/access';
 import { dropPark, parkScene } from '../ui/park-host';
+import { Flow } from '../systems/flow-director';
 
 const OUTLINE = '#15171c';
 const DARK = 0x22262e;
@@ -299,7 +300,7 @@ export class CoverScene extends Phaser.Scene {
       veil.setAlpha(a);
       if (a >= 1 && !gone) {
         gone = true;
-        this.scene.start('Title', { from: 'cover' });
+        Flow.send(this, { type: 'coverDone' });
       }
     };
 
