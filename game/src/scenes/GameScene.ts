@@ -1925,7 +1925,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
       bossDown(this, e); // Faz E: öfkeli boss primi + ek zarf
-      this.speech.quip('bossdown', 0.8, 1, [e.type]);
+      this.speech.quip('bossdown', 0.8, 1, [e.type], e.type);
       bossDeath(this, e); // son söz (bossq.json death)
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
     } else rollDrop(this, e.x, e.y);

@@ -13,6 +13,11 @@ describe('koşul sözlüğünün oyuncu durumu (runCtx, D2)', () => {
     Save.data.lines.fesih = { last: 'kuyruk', streak: 2, today: 2 };
     expect(runCtx(new Set(['kuyruk']))).toMatchObject({ tries: 3, lastDeath: 'kuyruk', deathStreak: 2 });
     expect(runCtx(new Set(['gm']))).toMatchObject({ tries: 3, lastDeath: 'kuyruk', deathStreak: 0 });
+    // konu verilince (giriş kartı): geçmiş yalnız konu son Fesih nedeniyse görünür
+    expect(runCtx(new Set(['kuyruk']), 'kuyruk')).toMatchObject({ lastDeath: 'kuyruk', deathStreak: 2 });
+    const other = runCtx(new Set(['can', 'kuyruk']), 'can');
+    expect(other).toMatchObject({ tries: 3, deathStreak: 0 });
+    expect(other.lastDeath).toBeUndefined();
     Save.data.lines = keep;
   });
 });
@@ -39,6 +44,12 @@ describe('Faz 1 koşullu satırlar sahada (Pınar, bark)', () => {
     );
     expect(ids('boss', ['gm'])).not.toContain('quip.pinar.boss.streak.1'); // seri yalnız aynı boss
     expect(ids('boss', ['gm'])).not.toContain('quip.pinar.boss.revenge.1');
+    // sahada son Fesih boss'u varken başka boss'un giriş kartı: onun intikam/seri satırı o karta çıkmaz (about)
+    const T2 = new Set(['gm', 'can']),
+      card = eligible(BOOK, { ch: 'bark', who: 'pinar', on: 'boss', tags: T2, ...runCtx(T2, 'gm') }).map(
+        (l) => l.id,
+      );
+    expect(card.some((id) => id.includes('.revenge.') || id.includes('.streak.'))).toBe(false);
     // seri satırı (pri 2) yumuşak: çoğunlukla o, kalan zarda intikam ya da genel
     let n = 0;
     const T = new Set(['can']);

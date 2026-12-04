@@ -88,7 +88,7 @@ export function bossQuote(
     sv = Save.data,
     tags = new Set<string>([...(opt.first ? ['ilk'] : []), ...(Save.dayIdx() === 4 ? ['cum'] : [])]),
     l = say(
-      { ch: 'bossIntro', who, on: 'intro', persona, tags, ...runCtx(new Set([...tags, type])) },
+      { ch: 'bossIntro', who, on: 'intro', persona, tags, ...runCtx(new Set([...tags, type]), type) },
       STREAM.bossIntro(type),
       {},
       layerRng(`bossq:${type}`, persona, sv.day ?? 0, sv.runs ?? 0).next(),

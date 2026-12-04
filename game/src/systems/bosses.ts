@@ -266,7 +266,7 @@ function bossIntro(
   s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
   // giriş repliğinin kahraman cevabı varsa (`then`; ör. "Tepsin hâlâ bende." → Pınar'ın intikam satırı) kartta o
   if (then) s.speech.avoid(then.id);
-  const picked = then ? then.text : s.speech.quip('boss', REPLY_DELAY, 1, [type]),
+  const picked = then ? then.text : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
     reply = card ? picked : null;
   if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };
   s.events.emit('bossintro', {

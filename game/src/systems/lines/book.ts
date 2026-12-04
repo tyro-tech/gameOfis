@@ -30,16 +30,19 @@ export const LINES = new LineMemory(() => Save.lines);
 
 /**
  * Koşul sözlüğünün oyuncu durumu (ADR 0017 §2; D2): bugünün kaçıncı denemesi, son Fesih nedeni, aynı nedenle seri,
- * hafta. tags: tetiğin bağlamı; seri yalnız neden bu bağlamdaysa (ör. boss girişinde o boss) sayılır.
+ * hafta. tags: tetiğin bağlamı; seri yalnız neden bu bağlamdaysa sayılır. about: tetiğin konusu (ör. giriş kartındaki
+ * boss); verilirse son Fesih nedeni ve seri yalnız konu oysa görünür (sahada başka boss varken onun intikam satırı
+ * yanlış karta çıkmasın).
  */
-export function runCtx(tags?: ReadonlySet<string>): Partial<PickCtx> {
-  const f = fesihOf(Save.lines);
+export function runCtx(tags?: ReadonlySet<string>, about?: string): Partial<PickCtx> {
+  const f = fesihOf(Save.lines),
+    last = f.last && (about === undefined || about === f.last) ? f.last : null;
   return {
     week: Save.weekNo(),
     tries: f.today + 1,
     fesihToday: f.today,
-    ...(f.last ? { lastDeath: f.last } : {}),
-    deathStreak: f.last && tags?.has(f.last) ? f.streak : 0,
+    ...(last ? { lastDeath: last } : {}),
+    deathStreak: last && tags?.has(last) ? f.streak : 0,
   };
 }
 

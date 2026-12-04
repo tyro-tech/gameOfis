@@ -157,9 +157,9 @@ export class Speech {
     this.key = STREAM.hero(s.persona);
   }
 
-  /** Kahraman satırı seç (motor, kanal bark) ve hafızaya yaz. Taze satır yoksa null. */
-  private hero(on: string, tags?: ReadonlySet<string>): string | null {
-    const x: PickCtx = { ch: 'bark', who: this.s.persona, on, tags, now: this.s.rt, ...runCtx(tags) },
+  /** Kahraman satırı seç (motor, kanal bark) ve hafızaya yaz. about: tetiğin konusu (`runCtx`). Taze satır yoksa null. */
+  private hero(on: string, tags?: ReadonlySet<string>, about?: string): string | null {
+    const x: PickCtx = { ch: 'bark', who: this.s.persona, on, tags, now: this.s.rt, ...runCtx(tags, about) },
       gate = patternOf(this.mem.mem(this.key, HERO).block ?? []);
     return sayLine(x, this.key, HERO, this.s.lineRng.next(), gate, this.mem)?.text ?? null;
   }
@@ -187,12 +187,15 @@ export class Speech {
     });
   }
 
-  /** Durum repliği (gecikmeli). chance < 1 ise bazen susar. Döner: seçilen satır (bekliyor) ya da null. */
-  quip(kind: string, delay = 0.3, chance = 1, extra: string[] = []): string | null {
+  /**
+   * Durum repliği (gecikmeli). chance < 1 ise bazen susar. about: tetiğin konusu (boss girişi/düşüşü: o boss tipi;
+   * Fesih geçmişi koşulları yalnız ona bakar). Döner: seçilen satır (bekliyor) ya da null.
+   */
+  quip(kind: string, delay = 0.3, chance = 1, extra: string[] = [], about?: string): string | null {
     if (kind.startsWith('ev_') && kind !== 'ev_murat') this.lastEvent = kind.slice(3);
     if (MAIL_EVENTS.has(kind)) this.mailStorm();
     if (!QUIP[this.s.persona] || this.s.rng.next() > chance) return null;
-    const t = this.hero(kind, this.ctx(extra));
+    const t = this.hero(kind, this.ctx(extra), about);
     if (!t) return null;
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 8;
