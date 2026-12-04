@@ -331,8 +331,11 @@ try {
         G.otPick(G.ot.offer[0] ?? null);
         continue;
       }
-      if (R.phase === 'horde' && R.hour === 2 && r.clock25 === null && R.load() >= 0.5)
+      // ilk %50 anı; aynı adımda birden çok öldürme yükü %50'nin biraz üstüne atlatabilir (rng yoluna bağlı)
+      if (R.phase === 'horde' && R.hour === 2 && r.clock25 === null && R.load() >= 0.5) {
         r.clock25 = R.clockMin() - 60;
+        r.load50 = R.load();
+      }
       // yürü: düşmanlardan uzak, merkeze dön
       G.joy = { ox: 0, oy: 0, x: Math.cos(f / 90) * 44, y: Math.sin(f / 90) * 44 };
       G.step(dt);
@@ -386,7 +389,10 @@ try {
       run.metro === 12,
     `nefeste saat (XX+1):00, 05:40 duyurusu (${run.clocks})`,
   );
-  ok(run.clock25 === 25, `iş yükü %50'de saat XX:25 (${run.clock25})`);
+  ok(
+    run.clock25 === Math.floor(50 * run.load50) && run.clock25 >= 25 && run.clock25 <= 26,
+    `iş yükü %50'de saat XX:25 (${run.clock25}; yük ${run.load50?.toFixed(3)})`,
+  );
   ok(
     run.maxEn <= 190 && run.maxBul <= 80 && run.maxGem <= 150,
     `tavanlar: düşman ${run.maxEn}/190, mermi ${run.maxBul}/80, kâğıt ${run.maxGem}/150`,
