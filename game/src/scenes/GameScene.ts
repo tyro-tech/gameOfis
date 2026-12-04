@@ -126,6 +126,8 @@ import { introLine } from '../systems/intro-line';
 import { layerRng, recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
+import { ClockLock } from '../systems/clock-lock';
+import type { Encounter } from '../systems/encounter';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { survAbsorb, survGlow, survInit, survKill, survStep, type SurvState } from '../systems/survival';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
@@ -341,6 +343,8 @@ export interface Enemy {
    */
   rage?: { pay: number; zarf: number };
   rageOn?: boolean;
+  /** boss karşılaşma makinesi (systems/encounter.ts; `spawnBoss` kurar, lider olunca `boss-lead-fx`) */
+  enc?: Encounter;
   rageAt?: number;
   noGate?: boolean;
   dmgMul?: number;
@@ -528,13 +532,21 @@ export class GameScene extends Phaser.Scene {
   manual = false;
   /** ara sahne oynarken dünya durur */
   cutting = false;
-  /** boss giriş kartı açık (holdForReveal) */
-  revealing = false;
+  /**
+   * Tek saat kilidi (systems/clock-lock.ts, ADR 0018 §4): giriş kartı (`intro`, dünya donar, süreli bekçi), Son
+   * Dakika Müdürü (`m55`), Genel Müdür mesaisi (`gm`), boss lider (`lead`). `hold` her adımın başında bundan.
+   */
+  readonly clk = new ClockLock();
+  /** boss giriş kartı açık (holdForReveal; saat kilidi `intro`) */
+  get revealing() {
+    return this.clk.has('intro');
+  }
+  /** kartta söylenen kahraman cevabı: sahada ikinci kez balon olmasın (`say`); `until` (rt) sonra unutulur */
+  introReply: { text: string; until: number } | null = null;
   /** oynayan ara sahnenin bitiş işi (olay eylemi); ara sahne bitince ya da bekçi kaldırınca çalışır */
   private pendingCut: (() => void) | null = null;
-  /** kilit bekçileri: giriş kartı kendi tavanından (`INTRO_MAX`) 0,4 sn sonra, sahnesi ölmüş ara sahne 1,5 sn'de
-   * kendiliğinden kalkar (T2; BL3: sabit 6 sn D1'in uzun kartını 5,6 sn'de kesiyordu) */
-  private revealWatch = new LockWatch(INTRO_MAX / 1000 + INTRO_WATCH_PAD);
+  /** kilit bekçisi: sahnesi ölmüş ara sahne 1,5 sn'de kendiliğinden kalkar (T2). Giriş kartınınki saat kilidinde
+   * (`intro` süreli: kartın kendi süresi + `INTRO_WATCH_PAD`; BL3: sabit 6 sn D1'in uzun kartını kesiyordu). */
   private cutWatch = new LockWatch(1.5);
   /** hafta zorluğu (meta.weekScale) */
   ws = weekScale(1);
@@ -878,6 +890,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.rng = new Rng(this.daily ? this.daily.seed : (d.seed ?? seedFromUrl()));
     this.cardRng = streamRng(this.rng.seed, 'card');
+    this.clk.clear(); // önceki run'ın saat kilidi (yarıda kalan giriş kartı) taşınmaz
+    this.introReply = null;
     // BL1 Boss lider: bayrak kapalıyken null (hiçbir kanca çalışmaz)
     this.lead = this.tutorial
       ? null
@@ -1635,7 +1649,8 @@ export class GameScene extends Phaser.Scene {
       case 'boss':
         {
           // giriş repliği havuzdan (gün + persona); ilk karşılaşmada tanışma cümlesi (systems/cuts.ts bossQuote)
-          const seen = (Save.data.seenBoss ??= []),
+          const sv = Save.data,
+            seen = (sv.seenBoss ??= []),
             first = !seen.includes(ev.type!);
           if (first && !this.manual) seen.push(ev.type!);
           spawnBoss(
@@ -1643,6 +1658,7 @@ export class GameScene extends Phaser.Scene {
             ev.type!,
             ev.time ?? '',
             bossQuote(ev.type!, ev.quote ?? '', this.persona, { first }),
+            sv.hist, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
           );
         }
         break;
@@ -1863,6 +1879,7 @@ export class GameScene extends Phaser.Scene {
     if (e.dead) return;
     e.dead = true;
     if (silent) {
+      e.enc?.end('leave'); // ödülsüz çekilme (süre, gündem, sonraki toplantı, alan temizliği)
       e.spr.destroy();
       return;
     }
@@ -1913,7 +1930,8 @@ export class GameScene extends Phaser.Scene {
         );
       this.floatText(e.x, e.y - 30, 'Para iade!', '#5be0a3');
     }
-    if (e.boss) {
+    // karşılaşma makinesi (systems/encounter.ts): devrilen boss'un niyeti `reward`; makinesiz boss (Yönetim Kurulu) da ödül alır
+    if (e.boss && (e.enc?.end('reward') ?? [{ k: 'reward' }]).some((i) => i.k === 'reward')) {
       this.dropPick('zarf', e.x, e.y);
       const G = BAL.boss.gems; // Faz A: v 0, ödül zarf (bir terfi)
       if (G.v > 0)
@@ -2026,7 +2044,7 @@ export class GameScene extends Phaser.Scene {
   private frame(ms: number) {
     // kalıcı kilit güvencesi: giriş kartı ya da ara sahne kapanmadan öldüyse dünya sonsuza dek durmasın
     const sec = ms / 1000;
-    if (this.revealWatch.tick(this.revealing, sec)) this.holdForReveal(false);
+    if (this.clk.tick(sec).includes('intro')) this.holdForReveal(false); // kart kapanmadan öldüyse bekçi
     if (this.cutWatch.tick(!!this.pendingCut && !this.scene.isActive('Cut'), sec)) this.finishCut();
     this.syncJoy();
     if (this.hitStop > 0) {
@@ -2093,7 +2111,16 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pickGrace > 0) this.pickGrace -= raw;
     this.rt += dt;
-    this.hold = this.bosses.some((b) => b.type === 'm55' && !b.dead) || this.overtime > 0 || leadHolds(this); // BL1
+    if (this.introReply && this.rt > this.introReply.until) this.introReply = null; // kart cevabı unutulur
+    // saat kilidi (seviye kaynakları sahiplerinden): Son Dakika Müdürü karşılaşması (`clockHold`), GM mesaisi, lider
+    const C = this.clk;
+    C.set(
+      'm55',
+      this.bosses.some((b) => !b.dead && !!b.enc?.holds.has('m55')),
+    );
+    C.set('gm', this.overtime > 0);
+    C.set('lead', leadHolds(this)); // BL1
+    this.hold = C.held;
     if (this.leaveT > 0 && (this.leaveT -= wdt) <= 0) return this.endOvertime();
     if (this.overtime > 0) {
       const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
@@ -2575,6 +2602,12 @@ export class GameScene extends Phaser.Scene {
     const en = e as Enemy;
     // ölmüş ya da sprite'ı yok edilmiş konuşmacıya balon açılmaz (yok edilen sprite'ta frame/anims güvenilmez)
     if (!liveSpeaker(en)) return;
+    // boss giriş kartında söylenen kahraman cevabı sahada tekrar balon olmaz (bekleyen replik burada tükenir)
+    const ir = this.introReply;
+    if (ir && (this.rt > ir.until || (style === 'hero' && text === ir.text))) {
+      this.introReply = null;
+      if (this.rt <= ir.until) return;
+    }
     // FB6: az ama seçkin balon (ui/bubble-art.ts admitBubble): boss > kahraman > NPC > düşman, toplam 3
     const adm = admitBubble(
       this.bubbles.filter((b) => b.e !== e),
@@ -3344,9 +3377,9 @@ export class GameScene extends Phaser.Scene {
    * dışarıdan atıldığı için durdurulmaz. Kapanınca parmak yeniden basılmalı: o sırada ekrana dokunuş
    * joystick'i başlatmasın.
    */
-  holdForReveal(on: boolean) {
+  holdForReveal(on: boolean, ms = INTRO_MAX) {
     if (this.manual) return;
-    this.revealing = on;
+    this.clk.set('intro', on, ms / 1000 + INTRO_WATCH_PAD); // süreli: kart kapanmadan ölürse bekçi açar
     this.cutting = on || !!this.pendingCut;
     this.joy = null;
   }

@@ -396,7 +396,11 @@ try {
       if (log.introAt < 0 && U.intro?.active && G.revealing) {
         log.introAt = U.time.now;
         log.holdMs = U.intro.getData('holdMs');
+        log.reply = U.intro.getData('reply'); // F2: kahramanın cevabı kartta
+        log.replyAt = U.intro.getData('replyAt');
       }
+      // F2: kartta söylenen cevap sahada ikinci kez balon olmaz
+      if (log.reply && G.bubbles.some((b) => b.style === 'hero' && b.text === log.reply)) log.dup = true;
       if (log.introAt >= 0 && log.introEnd < 0 && !G.revealing) log.introEnd = U.time.now;
       if (log.cardsAt < 0 && G.choosing) log.cardsAt = U.time.now;
       if (!G.over) requestAnimationFrame(tick);
@@ -420,6 +424,26 @@ try {
     timeout: scaled(T_WAIT, 0, loadProbe.sample().scale('boss kartı')),
   });
   r = await pg.evaluate(() => window.__ov);
+  // F2: terfi kartını seç, dünya aksın; bekleyen boss repliği (kartta söylendi) tükenene dek sahada balon aranır
+  await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    window.__ov.armed = G.introReply?.text ?? null;
+  });
+  await pg
+    .waitForFunction(
+      () => {
+        const G = window.__ofis.scene.getScene('Game');
+        if (G.choosing && G.options?.length) G.choose(G.options[0]); // her terfi kartında ilk seçenek
+        return !G.introReply;
+      },
+      null,
+      { timeout: scaled(T_WAIT, 0, loadProbe.sample().scale('boss cevabı')), polling: 100 },
+    )
+    .catch(() => {});
+  r = await pg.evaluate(() => ({
+    ...window.__ov,
+    left: window.__ofis.scene.getScene('Game').introReply?.text ?? null,
+  }));
   ok(!r.both, 'B5: terfi kartı ara sahne ya da boss giriş kartıyla aynı anda açık olmadı');
   ok(
     r.introEnd >= 0 && r.cardsAt >= r.introEnd,
@@ -427,8 +451,14 @@ try {
   );
   // kartın kendi zamanlayıcısıyla (yük altında duvar saati uzar: Phaser zamanlayıcısı kare süresini kırpar)
   ok(
-    r.holdMs >= 4800 && r.holdMs <= 7400, // BL3: tavan INTRO_MAX 7400 (iki kısa laf; systems/speech.ts)
-    `B6: boss giriş kartı ${r.holdMs} ms açık kalır (replik + ipucu; eski 3800)`,
+    // tavan INTRO_MAX 7400 (iki kısa laf); kahramanın cevabı sığmazsa READ normuyla uzar (systems/encounter.ts
+    // INTRO_REPLY_MAX 9620)
+    r.holdMs >= 4800 && r.holdMs <= (r.reply ? 9620 : 7400),
+    `B6: boss giriş kartı ${r.holdMs} ms açık kalır (replik + ipucu + cevap; eski 3800)`,
+  );
+  ok(
+    !!r.reply && r.armed === r.reply && r.replyAt > 0 && r.replyAt < r.holdMs && !r.dup && !r.left,
+    `F2: kahramanın boss cevabı kartta, sahada tekrar yok (${JSON.stringify({ reply: r.reply, armed: r.armed, replyAt: r.replyAt, dup: !!r.dup, left: r.left })})`,
   );
   ok(
     r.introEnd - r.introAt >= r.holdMs - 50,

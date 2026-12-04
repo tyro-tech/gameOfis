@@ -602,3 +602,11 @@ boss hasarına ve öfkeye çok duyarlı: tempo kolları iki personayı birlikte 
 kısa mesaide lider sürerken uzak menzilli personaya baskı (ör. maiyet kaçanları sınırlamak, boss'un menzilli
 saldırısı). Tam tempo `timer` 35, BL1'in 60–90 sn aralığının dışında: Cenk/Designer onayı.
 
+### 10.2 F2 (2026-12-04, İbrahim): tam tempo süresi onaylı aralığa
+
+Tam tempo `pace.full.timer` 35 → **60**, `timerMin` 30 → **60** (Cenk'in onayladığı 60–90 sn aralığı; kısa tempo 90
+aynı). Bayrak kapalı (`enabled: false`), oyuncuya etkisi yok; §10.1'deki "Pınar/Mahmut tam" BL3 satırları 35 sn ile
+ölçüldü, bayrak açılmadan önce tam tempo 60 sn ile yeniden ölçülmeli (öfke daha geç: tam mesai süresi BL2'ye, 811 sn,
+yaklaşabilir). Kapı: `boss-lead.test.ts` (timerMin 60, tam 60, kısa 90). Saat kilidi artık tek modülde
+(`systems/clock-lock.ts`, ADR 0018 §4), lider süresi boss karşılaşma makinesinde (`systems/encounter.ts`).
+

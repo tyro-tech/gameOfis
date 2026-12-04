@@ -89,6 +89,11 @@ describe('BL1 boss lider: saf kurallar', () => {
       expect(t.T).toBeLessThanOrEqual(BOSS_LEAD.timerMax);
       expect(t.release).toBeGreaterThan(0);
     }
+    // F2: Cenk'in onayladığı lider süresi 60–90 sn; tam tempo 60 (BL3'ün 35'i aralık dışıydı)
+    expect(BOSS_LEAD.timerMin).toBe(60);
+    expect(BOSS_LEAD.timerMax).toBeLessThanOrEqual(90);
+    expect(leadTune('can', false, BOSS_LEAD, false).T).toBe(60);
+    expect(leadTune('can', false, BOSS_LEAD, true).T).toBe(90);
   });
   it('BL3 kök neden: maiyete çarpan mermi delip geçer; boss, kaçan ve sıradan düşman mermiyi yer', () => {
     expect(shotPasses({ lead: 'f' })).toBe(true);
