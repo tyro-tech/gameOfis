@@ -15,8 +15,10 @@ import {
   parse,
   runChain,
   schemaOf,
+  mapLineHist,
 } from './save-migrate';
 import { migrate } from './save';
+import { lineId } from './gen';
 import { isUnlocked } from './unlocks';
 
 const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
@@ -34,9 +36,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 3 (F5 çay ocağı)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 4 (F5 çay ocağı, F3 satır kimliği)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(3);
+    expect(CURRENT).toBe(4);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -129,11 +131,11 @@ describe('v2, v3 ve gelecek şema', () => {
     ]);
     expect(r.data.prefs.torpil).toBeUndefined(); // yoksa açık (systems/hub.ts torpilOn)
   });
-  it('v3 kayıt zincirden geçmez, olduğu gibi açılır (çay, ipucu, Torpil ayarı, görülenler)', () => {
+  it('v3 kayıt yalnız 3 → 4 adımından geçer (satır hafızası yok): alanlar olduğu gibi (çay, ipucu, Torpil, görülenler)', () => {
     const raw = json('v3-hub-tea.json'),
       r = loadSave(text('v3-hub-tea.json'), null);
     expect(r.from).toBe(3);
-    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
     expect(r.data.prefs.torpil).toBe(false);
     expect(r.data.seen.enemy).toEqual(['zombie', 'yalaka']);
     expect(r.data.rel).toEqual({ murat: 3, mudur: 0, bedo: -1, mahmut: 2 });
@@ -249,5 +251,56 @@ describe('normalize ve dilimler', () => {
     const all = Object.values(SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     for (const k of Object.keys(defaults())) if (k !== 'schema') expect(all, k).toContain(k);
+  });
+});
+
+describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
+  const f = 'v2-line-hist.json',
+    r = loadSave(text(f), null),
+    h = r.data.hist!;
+  it('eski özet → defterdeki kalıcı id, sıra korunur; bilinmeyen kimlik ve satır dışı katman olduğu gibi', () => {
+    expect(r.from).toBe(2);
+    expect(r.data.schema).toBe(4);
+    expect(h['hero:pinar']).toEqual([
+      'quip.pinar.hurt.2',
+      'reply.pinar.zombie.1',
+      'quip.pinar.low.1',
+      'zzzz9',
+    ]);
+    expect(h['murat:*']).toEqual(['dialog.murat.whisper.3', 'muhabbet.murat.whisper@day:cum.1']);
+    expect(h['murat-hand:pinar']).toEqual(['dialog.murat.hand.pinar.1']);
+    expect(h['ot:ot.quip.pinar']).toEqual(['ot.quip.pinar.1']);
+    expect(h['lead.join:bedo']).toEqual(['bossLead.join.bedo.4']);
+    expect(h['mood:pinar']).toEqual(['yorgun']);
+    expect(h['intro:pinar']).toEqual(['i3']);
+    expect(h['arrive:pinar']).toEqual(['metrobus']);
+  });
+  it('göç sonrası aynı satırlar "yakın geçmiş" sayılır (seçicilerin kimliği lineId ile aynı)', () => {
+    const raw = json(f) as { hist: Record<string, string[]> };
+    expect(raw.hist['hero:pinar'][0]).not.toBe(h['hero:pinar'][0]);
+    expect(h['hero:pinar'][0]).toBe(lineId('Mobbing değil, "yoğun dönem".'));
+    expect(h['murat-hand:pinar'][0]).toBe(lineId('Ablacım, çayın!'));
+    expect(h['lead.join:bedo'][0]).toBe(lineId('İşimi alacaksa çantasını ben taşırım.'));
+  });
+  it('v4 fixture (zincirin beklenen çıktısı) ile birebir; v4 zincirden geçmez', () => {
+    const v4 = loadSave(text('v4-line-ids.json'), null);
+    expect(v4.from).toBe(4);
+    expect(r.data).toEqual(v4.data);
+  });
+  it('iki kez koşmak zararsız; diğer alanlar birebir', () => {
+    const again = structuredClone(r.data.hist);
+    mapLineHist(again);
+    expect(again).toEqual(r.data.hist);
+    expect(MIGRATIONS[2](structuredClone(r.data) as never)).toEqual(r.data);
+    const raw = json(f);
+    for (const [k, v] of Object.entries(raw))
+      if (k !== 'hist' && k !== 'schema') expect(r.data[k as never], k).toEqual(v);
+  });
+  it('bozuk hist güvenli (dizi değil, nesne değil)', () => {
+    const d = { hist: { 'hero:pinar': 'x', 'murat:*': [1, '71by7w'] } };
+    mapLineHist(d.hist);
+    expect(d.hist).toEqual({ 'hero:pinar': 'x', 'murat:*': [1, 'quip.pinar.hurt.2'] });
+    expect(() => mapLineHist(null)).not.toThrow();
+    expect(() => mapLineHist([])).not.toThrow();
   });
 });

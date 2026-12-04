@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../rng';
+import { condOk, eligible, indexLines, pickLine, topBand } from './pick';
+import type { Line, PickCtx } from './types';
+
+const L = (id: string, extra: Partial<Line> = {}): Line => ({
+  id,
+  group: 'g',
+  ch: 'hub',
+  who: 'murat',
+  on: 'morning',
+  text: id,
+  ...extra,
+});
+const X: PickCtx = { ch: 'hub', who: 'murat', on: 'morning' };
+
+describe('pickLine: bantlar', () => {
+  it('en yüksek öncelik bandından seçer', () => {
+    const ix = indexLines([L('a'), L('b', { pri: 2 }), L('c', { pri: 1 })]);
+    for (let r = 0; r < 1; r += 0.1) expect(pickLine(ix, X, {}, r)?.id).toBe('b');
+  });
+  it('üst bandın koşulu tutmazsa alt banda düşer', () => {
+    const ix = indexLines([L('a'), L('b', { pri: 2, when: { fesih: { min: 3 } } })]);
+    expect(pickLine(ix, { ...X, fesih: 1 }, {}, 0.5)?.id).toBe('a');
+    expect(pickLine(ix, { ...X, fesih: 3 }, {}, 0.5)?.id).toBe('b');
+  });
+  it('aday yoksa null (susar)', () => {
+    expect(pickLine(indexLines([L('a', { when: { flag: ['x'] } })]), X, {}, 0.3)).toBeNull();
+    expect(pickLine(indexLines([L('a')]), { ...X, on: 'yok' }, {}, 0.3)).toBeNull();
+  });
+  it('topBand boş listede boş', () => {
+    expect(topBand([])).toEqual([]);
+  });
+});
+
+describe('pickLine: once, cd, tazelik', () => {
+  it('once: görülmüş satır bir daha gelmez', () => {
+    const ix = indexLines([L('a', { once: true, pri: 1 }), L('b')]);
+    expect(pickLine(ix, X, {}, 0.1)?.id).toBe('a');
+    expect(pickLine(ix, X, { seen: new Set(['a']) }, 0.1)?.id).toBe('b');
+  });
+  it('cd: bekleme dolmadan gelmez (hub: "3 sabah tekrar etmez")', () => {
+    const ix = indexLines([L('a', { cd: 3, pri: 1 }), L('b')]);
+    const at = { a: 10 };
+    expect(pickLine(ix, { ...X, now: 11 }, { at }, 0)?.id).toBe('b');
+    expect(pickLine(ix, { ...X, now: 12 }, { at }, 0)?.id).toBe('b');
+    expect(pickLine(ix, { ...X, now: 13 }, { at }, 0)?.id).toBe('a');
+  });
+  it('bir önceki seçim (recent[0]) başka aday varsa gelmez', () => {
+    const ix = indexLines([L('a'), L('b')]);
+    for (let r = 0; r < 1; r += 0.05) expect(pickLine(ix, X, { recent: ['a'] }, r)?.id).toBe('b');
+  });
+  it('ağırlık: w büyük olan daha sık', () => {
+    const ix = indexLines([L('a'), L('b', { w: 9 })]),
+      rng = new Rng(7);
+    let b = 0;
+    for (let i = 0; i < 1000; i++) if (pickLine(ix, X, {}, rng.next())?.id === 'b') b++;
+    expect(b).toBeGreaterThan(850);
+  });
+});
+
+describe('pickLine: determinizm', () => {
+  const lines = Array.from({ length: 12 }, (_, i) => L(`l${i}`, { w: 1 + (i % 3), pri: i % 2 }));
+  const run = (seed: number) => {
+    const ix = indexLines(lines),
+      rng = new Rng(seed),
+      recent: string[] = [],
+      out: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const l = pickLine(ix, X, { recent }, rng.next())!;
+      out.push(l.id);
+      recent.unshift(l.id);
+      recent.length = Math.min(recent.length, 6);
+    }
+    return out;
+  };
+  it('aynı tohum + aynı hafıza → aynı satır dizisi', () => {
+    expect(run(42)).toEqual(run(42));
+    expect(run(42)).not.toEqual(run(43));
+  });
+  it('kaynak sırası korunur (indeks ayırma yapmaz)', () => {
+    expect(eligible(indexLines(lines), X).map((l) => l.id)).toEqual(lines.map((l) => l.id));
+  });
+});
+
+describe('koşullar', () => {
+  it('aralık, liste, ilişki, bayrak, görülme, etiket', () => {
+    const mem = { seen: new Set(['s1']) };
+    const x: PickCtx = {
+      ...X,
+      mode: 'ot',
+      persona: 'pinar',
+      week: 2,
+      day: 3,
+      tour: 1,
+      fesih: 4,
+      fesihToday: 2,
+      rel: { murat: 6 },
+      lastDeath: 'zombie',
+      lastBoss: 'gm',
+      flags: new Set(['f']),
+      tags: new Set(['pzt', 'curse:kamera']),
+    };
+    expect(
+      condOk(
+        {
+          mode: ['ot'],
+          persona: ['pinar', 'ibo'],
+          week: { min: 2 },
+          day: { max: 3 },
+          tour: { min: 1, max: 1 },
+          fesih: { min: 4 },
+          fesihToday: { min: 1 },
+          rel: { murat: { min: 5 } },
+          lastDeath: ['zombie'],
+          lastBoss: ['gm'],
+          seen: ['s1'],
+          notSeen: ['s2'],
+          flag: ['f'],
+          tags: ['pzt', '!cum', 'curse:kamera'],
+        },
+        x,
+        mem,
+      ),
+    ).toBe(true);
+    expect(condOk({ rel: { murat: { min: 10 } } }, x, mem)).toBe(false);
+    expect(condOk({ notSeen: ['s1'] }, x, mem)).toBe(false);
+    expect(condOk({ tags: ['!pzt'] }, x, mem)).toBe(false);
+    expect(condOk({ persona: ['hale'] }, x, mem)).toBe(false);
+  });
+  it('bağlamda olmayan alan istenirse sağlanmaz; NaN güvenli', () => {
+    expect(condOk({ week: { min: 1 } }, X)).toBe(false);
+    expect(condOk({ week: { min: 1 } }, { ...X, week: NaN })).toBe(false);
+    expect(condOk({ mode: ['ot'] }, X)).toBe(false);
+    expect(condOk({ tags: ['!cum'] }, X)).toBe(true);
+  });
+  it('who `*`: kanalın her konuşmacısı için aday (konuşmacıya özel önce)', () => {
+    const ix = indexLines([L('any', { who: '*' }), L('own')]);
+    expect(eligible(ix, X).map((l) => l.id)).toEqual(['own', 'any']);
+    expect(eligible(ix, { ...X, who: 'baskasi' }).map((l) => l.id)).toEqual(['any']);
+  });
+});
