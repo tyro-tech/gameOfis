@@ -21,7 +21,7 @@ import { itemOn } from '../systems/faz3-items';
 import { f2UpgText, faz2On } from '../systems/faz2';
 import { cycleZimmet, faz3On, setTwin, twinOf, zimmetId, type Twin } from '../systems/faz3';
 import { ScrollArea } from '../ui/scroll-area';
-import { goMorning, toTitle } from '../systems/flow';
+import { Flow } from '../systems/flow-director';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { layout } from '../platform/layout-host';
@@ -124,7 +124,8 @@ export class ShopScene extends Phaser.Scene {
     this.area = new ScrollArea(this, left - 4, top, cw + 8, Math.max(60, btnTop - 8 - top)).fades(COL.bg);
     this.rows = this.area.content;
     this.render();
-    const close = () => (this.weekend ? goMorning(this, this.persona) : toTitle(this));
+    const close = () =>
+      Flow.send(this, this.weekend ? { type: 'morning', persona: this.persona } : { type: 'quit' });
     button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', close);
     onBack(this, close); // PC: Esc
   }
@@ -208,7 +209,8 @@ export class ShopScene extends Phaser.Scene {
     );
     this.rows = this.area.content;
     this.render();
-    const close = () => (this.weekend ? goMorning(this, this.persona) : toTitle(this)),
+    const close = () =>
+        Flow.send(this, this.weekend ? { type: 'morning', persona: this.persona } : { type: 'quit' }),
       label = this.weekend ? "Pazartesi'ye dön" : 'Kapat';
     button(this, G.btn.x + G.btn.w / 2, G.btn.y + G.btn.h / 2, G.btn.w, G.btn.h, label, close);
     if (G.keys && keyHintsShown(Access.keyHints, 'menu', Save.data.runs ?? 0))

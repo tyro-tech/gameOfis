@@ -12,17 +12,9 @@ import { describe, expect, it } from 'vitest';
 /** sahne geçişi: scene.start / launch / restart / run / switch (takma adlar dahil) */
 const TRANSITIONS: Record<string, number> = {
   'src/main.ts': 2,
-  'src/scenes/AgendaScene.ts': 2,
   'src/scenes/BootScene.ts': 1,
   'src/scenes/CoverScene.ts': 1,
-  'src/scenes/CutScene.ts': 1,
-  'src/scenes/GameScene.ts': 7,
   'src/scenes/ServiceRecordScene.ts': 4,
-  'src/scenes/TitleScene.ts': 4,
-  'src/scenes/UIScene.ts': 3,
-  'src/systems/daily-fx.ts': 1,
-  'src/systems/flow.ts': 5,
-  'src/ui/overtime-ui.ts': 1,
   'src/ui/title-settings.ts': 5,
 };
 /** doğrudan `Save.data` (okuma + yazma; `const sv = Save.data` bir sayılır) */
@@ -30,7 +22,7 @@ const SAVE_DATA: Record<string, number> = {
   'src/scenes/AgendaScene.ts': 7,
   'src/scenes/CoverScene.ts': 2,
   'src/scenes/CutScene.ts': 1,
-  'src/scenes/GameScene.ts': 31,
+  'src/scenes/GameScene.ts': 29,
   'src/scenes/HeroIntroScene.ts': 3,
   'src/scenes/ServiceRecordScene.ts': 4,
   'src/scenes/ShopScene.ts': 10,
@@ -52,7 +44,7 @@ const SAVE_DATA: Record<string, number> = {
   'src/ui/overtime-ui.ts': 3,
   'src/ui/title-settings.ts': 1,
 };
-/** yönetmen: geçişlerin tek yeri (henüz yok; ADR 0016 geçiş planı adım 4) */
+/** yönetmen: geçişlerin tek yeri (ADR 0016 §1; F4) */
 const DIRECTOR = 'src/systems/flow-director.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -136,7 +128,7 @@ describe('sayaç', () => {
   });
   it('taban toplamı (rapor için)', () => {
     const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
-    expect(sum(TRANSITIONS)).toBe(37);
-    expect(sum(SAVE_DATA)).toBe(173);
+    expect(sum(TRANSITIONS)).toBe(13);
+    expect(sum(SAVE_DATA)).toBe(171);
   });
 });

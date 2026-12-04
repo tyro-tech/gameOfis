@@ -13,7 +13,7 @@ import {
   type OtBreatherMsg,
   type OtResult,
 } from '../systems/overtime-fx';
-import { toTitle } from '../systems/flow';
+import { Flow } from '../systems/flow-director';
 import { Save } from '../systems/save';
 import type { GameScene } from '../scenes/GameScene';
 import { frame } from './frames';
@@ -389,9 +389,9 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
   } else {
     k.btn('Tekrar', () => {
       k.c.destroy();
-      g.scene.start('Game', { persona: g.persona, ot: 'title' });
+      Flow.send(g, { type: 'retry', data: { persona: g.persona, ot: 'title' } });
     });
-    k.btn('Ana menü', () => toTitle(g), false);
+    k.btn('Ana menü', () => Flow.send(g, { type: 'quit' }), false);
   }
   k.done();
 }

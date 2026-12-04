@@ -15,7 +15,7 @@ import { CHOICES, OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
 import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes } from '../art/commute-scenes';
-import { goMorning } from '../systems/flow';
+import { Flow } from '../systems/flow-director';
 import { MetaSettings, pace, weekScale, type RunMode } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
@@ -35,8 +35,7 @@ import { otName } from '../systems/overtime-fx';
 import { OT_MIN, otEntryCard } from '../ui/overtime-ui';
 import { dossierOf } from '../systems/dossier';
 import { Funnel } from '../systems/funnel';
-import { dailyRow, dailyVisible, todayKey } from '../systems/daily';
-import { goDaily } from '../systems/daily-fx';
+import { dailyPlan, dailyRow, dailyVisible, todayKey } from '../systems/daily';
 import { dailyTitleRow } from '../ui/daily-ui';
 import { clipRect } from '../ui/clip';
 
@@ -112,7 +111,7 @@ interface Page {
  * plakası, alıntı balonu, silah + etkiler + Can/Hız (kilitliyse koşul + ilerleme), kadro şeridi (10 yüz), MESAİYE
  * BAŞLA, Kısa/Tam, Özlük | Sicil | Ayarlar. Sürükle / fiske / komşuya ya da şeride dokun / ←→. Son seçim
  * hatırlanır (`prefs.persona`). Yeni açılan persona: carousel ona kayar, siluet renge döner, "İK ONAYLADI" çakılır.
- * Kapaktan (`from: 'cover'`) gelince kararmadan açılır. `?test`'te `start()` hemen `goMorning`'e geçer.
+ * Kapaktan (`from: 'cover'`) gelince kararmadan açılır. `?test`'te `start()` hemen sabaha geçer (akış `pickMode`).
  */
 export class TitleScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
@@ -128,7 +127,8 @@ export class TitleScene extends Phaser.Scene {
   /** MESAİYE BAŞLA: kahraman cut-in'i → ilk gün uzun prolog, sonraki günler kısa sabah; sonra mesai. */
   start() {
     const q = new URLSearchParams(location.search);
-    if (q.has('test') && !q.has('hero')) return goMorning(this, this.persona);
+    if (q.has('test') && !q.has('hero'))
+      return void Flow.send(this, { type: 'pickMode', mode: 'survivor', persona: this.persona });
     if (this.leaving) return;
     if (this.page?.locked) return this.nope?.();
     this.leaving = true;
@@ -138,7 +138,9 @@ export class TitleScene extends Phaser.Scene {
     Haptic.medium();
     this.tweens.add({ targets: this.page.bust, y: this.page.bust.y - 12, duration: 90, yoyo: true });
     this.cameras.main.flash(260, (n >> 16) & 255, (n >> 8) & 255, n & 255);
-    this.time.delayedCall(240, () => this.scene.start('HeroIntro', { persona: this.persona }));
+    this.time.delayedCall(240, () =>
+      Flow.send(this, { type: 'pickMode', mode: 'survivor', persona: this.persona, hero: true }),
+    );
   }
   private nope?: () => void;
   /**
@@ -150,7 +152,7 @@ export class TitleScene extends Phaser.Scene {
     otEntryCard(this, MetaSettings.quick, () => {
       this.leaving = true;
       savePick(this.persona);
-      this.scene.start('Game', { persona: this.persona, ot: 'title' });
+      Flow.send(this, { type: 'pickMode', mode: 'overtime', persona: this.persona });
     });
   }
 
@@ -159,7 +161,8 @@ export class TitleScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true;
     Haptic.medium();
-    goDaily(this);
+    const plan = dailyPlan(todayKey());
+    Flow.send(this, { type: 'pickMode', mode: 'daily', persona: plan.persona, plan });
   }
 
   create(data?: { from?: 'cover' }) {
@@ -695,11 +698,21 @@ export class TitleScene extends Phaser.Scene {
       third,
       ROWH,
       'Özlük',
-      () => this.scene.start('Shop', { weekend: false, persona: this.persona }),
+      () => Flow.send(this, { type: 'open', screen: 'shop', persona: this.persona }),
       false,
       'kidem',
     );
-    button(this, ix, rowY, third, ROWH, 'Sicil', () => this.scene.start('Sicil'), false, 'folder');
+    button(
+      this,
+      ix,
+      rowY,
+      third,
+      ROWH,
+      'Sicil',
+      () => Flow.send(this, { type: 'open', screen: 'record', persona: this.persona }),
+      false,
+      'folder',
+    );
     // R16: görülmemiş biten hedef sayısı Sicil düğmesinde kırmızı rozet (oyuncu nereye bakacağını bilir)
     {
       const q = location.search;

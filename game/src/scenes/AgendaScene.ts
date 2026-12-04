@@ -21,6 +21,7 @@ import { onBack } from '../ui/keys';
 import { Access } from '../ui/access';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { TONE, drawRadio, effRow, noteIcon, noteSize, toneMark, MARK_W } from '../ui/agenda-art';
+import { Flow } from '../systems/flow-director';
 
 /**
  * Mesai Kartı (revizyon B3): sabah sahnesinden sonra, mesaiden (ya da yolculuktan) önce. Üstte günün gündemi,
@@ -395,7 +396,7 @@ export class AgendaScene extends Phaser.Scene {
       n = setGradePick(sv, cur + dir);
     if (n === cur) return;
     Save.write();
-    this.scene.restart({ persona: this.persona, next: this.next, keep: this.opts[this.sel]?.id ?? null });
+    Flow.refresh(this, { persona: this.persona, next: this.next, keep: this.opts[this.sel]?.id ?? null });
   }
 
   /** Kartı seç (yalnız seçer, başlatmaz). */
@@ -417,7 +418,7 @@ export class AgendaScene extends Phaser.Scene {
     if (this.tips.length) (Save.data.tips ??= []).push(...this.tips.map(flagOf));
     if (c) Save.data.hist = remember(Save.data.hist ?? {}, 'curse', this.persona, c.id);
     Save.write();
-    this.scene.start(this.next.scene, this.next.data);
+    Flow.send(this, { type: 'step', next: this.next });
   }
 }
 
