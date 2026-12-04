@@ -80,14 +80,24 @@ export function topBand(c: readonly Line[]): Line[] {
   return c.filter((l) => (l.pri ?? 0) === top);
 }
 
-/** Hafıza yasakları: `block` hep, `ban` (recent'in ilk n'i) en az bir aday kalacak kadar. */
+/**
+ * Hafıza yasakları: `block` hep; `ban` recent'in ilk n'i (0–1 ise aday sayısının payı), ama aday hiç kalmayacaksa
+ * en eski söylenen aday kalır (akış birden çok havuzu paylaşabilir: Murat'ın türleri; D2).
+ */
 export function unbanned(c: readonly Line[], mem: LineMem): Line[] {
   let out = mem.block?.size ? c.filter((l) => !mem.block!.has(l.id)) : [...c];
-  const b = mem.ban ?? 0;
-  if (b > 0 && out.length > 1 && mem.recent?.length) {
-    const n = Math.min(b < 1 ? Math.max(1, Math.floor(out.length * b)) : b, out.length - 1),
-      ban = new Set(mem.recent.slice(0, n));
-    out = out.filter((l) => !ban.has(l.id));
+  const b = mem.ban ?? 0,
+    R = mem.recent;
+  if (b > 0 && out.length > 1 && R?.length) {
+    const n = b < 1 ? Math.max(1, Math.floor(out.length * b)) : b,
+      ban = new Set(R.slice(0, n)),
+      kept = out.filter((l) => !ban.has(l.id));
+    if (kept.length) out = kept;
+    else {
+      const age = (l: Line) => R.indexOf(l.id),
+        old = Math.max(...out.map(age));
+      out = out.filter((l) => age(l) === old);
+    }
   }
   return out;
 }

@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import raw from '../data/muhabbet.json';
 import { DIALOG } from '../data';
-import { layerRng, recentOf, type Hist } from './gen';
-import {
-  BAN,
-  MUH,
-  muratPool,
-  muratTags,
-  pickMurat,
-  sources,
-  tagSpec,
-  validTagExpr,
-  type MuratCtx,
-  type MuhFile,
-} from './muhabbet';
+import { layerRng } from './gen';
+import { BOOK } from './lines/book';
+import { LineMemory, STREAM, emptyLineSave, type LineSave } from './lines/memory';
+import { eligible } from './lines/pick';
+import { MUH, muratTags, pickMurat, sources, validTagExpr, type MuratCtx, type MuhFile } from './muhabbet';
 
 const ctx = (o: Partial<MuratCtx> = {}): MuratCtx => ({
   persona: 'pinar',
@@ -31,15 +23,19 @@ const ctx = (o: Partial<MuratCtx> = {}): MuratCtx => ({
   ...o,
 });
 /** Bir mesai: iki ziyaret (gerçek oyundaki gibi kendi katman tohumu), söylenen muhabbet satırları. */
-function day(hist: Hist, persona: string, d: number, srcs = sources(), o: Partial<MuratCtx> = {}) {
+function day(mem: LineMemory, persona: string, d: number, o: Partial<MuratCtx> = {}) {
   const out: string[] = [];
+  mem.beginRun();
   for (const visit of [1, 2]) {
     const rng = layerRng(`murat${visit}`, persona, d, d);
-    const pk = pickMurat(persona, muratTags(ctx({ persona, visit, ...o })), hist, () => rng.next(), srcs);
-    if (pk.item) out.push(pk.item.say);
+    const pk = pickMurat(persona, muratTags(ctx({ persona, visit, ...o })), () => rng.next(), mem);
+    if (pk.item) out.push(pk.item.text);
   }
   return out;
 }
+/** Bağlamda bir türün aday satırları (motor). */
+const pool = (persona: string, on: string, c = ctx({ persona })) =>
+  eligible(BOOK, { ch: 'npc', who: 'murat', on, persona, tags: muratTags(c) });
 
 describe('Murat muhabbeti: bağlam etiketleri', () => {
   it('gün, lanet, boss (müdür), saat, ziyaret ad alanlı', () => {
@@ -61,120 +57,110 @@ describe('Murat muhabbeti: bağlam etiketleri', () => {
     ])
       expect(t.has(x), x).toBe(true);
   });
-  it('etiket ifadesi: + hepsi, ! olumsuz, özgüllük', () => {
-    const t = muratTags(ctx());
-    expect(tagSpec('day:cum', t)).toBe(1);
-    expect(tagSpec('day:cum+curse:caysiz', t)).toBe(2);
-    expect(tagSpec('day:pzt', t)).toBe(-1);
-    expect(tagSpec('!day:cum', t)).toBe(-1);
-    expect(tagSpec('!day:pzt', t)).toBe(0);
+  it('etiket ifadesi biçimi', () => {
     expect(validTagExpr('curse:x+day:cum')).toBe(true);
     expect(validTagExpr('gun:cum')).toBe(false);
     expect(validTagExpr('day:')).toBe(false);
   });
 });
 
-describe('Murat muhabbeti: seçim', () => {
-  // test havuzu: genel fısıltılar + yalnız Cuma'ya özel iki fısıltı (metin yer tutucu, oyuna girmez)
-  const base = DIALOG.murat as unknown as Record<string, unknown>;
-  const srcs = [{ ...base, 'whisper@day:cum': ['CUMA-1', 'CUMA-2'], 'whisper@day:pzt': ['PZT-1'] }];
-
-  it('bağlam etiketli satır öncelikli seçilir, bağlamı dışında hiç çıkmaz', () => {
-    let fri = 0,
+describe('Murat muhabbeti: seçim (satır motoru, D2)', () => {
+  it('bağlamlı satır (pri 1) ~%80 öncelikli; bağlamı dışında hiç çıkmaz', () => {
+    let tagged = 0,
       n = 0;
-    for (let i = 0; i < 200; i++) {
-      const rng = layerRng('t', 'pinar', i, 0);
-      const pk = pickMurat('pinar', muratTags(ctx()), {}, () => rng.next(), srcs);
+    for (let i = 0; i < 300; i++) {
+      const rng = layerRng('t', 'pinar', i, 0),
+        tags = muratTags(ctx());
+      const pk = pickMurat('pinar', tags, () => rng.next(), new LineMemory());
       if (!pk.item) continue;
       n++;
-      if (pk.item.say.startsWith('CUMA')) fri++;
-      expect(pk.item.say).not.toBe('PZT-1');
+      if (pk.item.pri) tagged++;
+      for (const t of pk.item.when?.tags ?? [])
+        expect(t.startsWith('!') ? !tags.has(t.slice(1)) : tags.has(t)).toBe(true);
     }
-    expect(fri / n).toBeGreaterThan(0.6);
-    // Salı: Cuma ve Pazartesi satırı yok
+    expect(tagged / n).toBeGreaterThan(0.6);
+    // Salı: Cuma'ya özel satır yok
     for (let i = 0; i < 100; i++) {
       const rng = layerRng('t', 'pinar', i, 1);
-      const pk = pickMurat('pinar', muratTags(ctx({ rule: 'sal' })), {}, () => rng.next(), srcs);
-      expect(pk.item?.say ?? '').not.toMatch(/^(CUMA|PZT)/);
+      const pk = pickMurat('pinar', muratTags(ctx({ rule: 'sal' })), () => rng.next(), new LineMemory());
+      expect(pk.item?.when?.tags ?? []).not.toContain('day:cum');
     }
   });
 
   it('aynı bağlamda 5 ardışık gün: muhabbet tekrarı yok (her persona)', () => {
     for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan', 'hale', 'nuri']) {
-      const hist: Hist = {},
+      const mem = new LineMemory(),
         said: string[] = [];
-      for (let d = 0; d < 5; d++) said.push(...day(hist, persona, 10 + d));
+      for (let d = 0; d < 5; d++) said.push(...day(mem, persona, 10 + d));
       expect(said.length, persona).toBeGreaterThan(6);
       expect(new Set(said).size, `${persona}: ${said.join(' | ')}`).toBe(said.length);
     }
   });
 
   it('ardışık iki mesai aynı muhabbeti açmaz (tohum aynı olsa bile)', () => {
-    const hist: Hist = {};
-    const a = day(hist, 'pinar', 3),
-      b = day(hist, 'pinar', 3); // aynı gün tekrar: tohum aynı, geçmiş farklı
+    const mem = new LineMemory();
+    const a = day(mem, 'pinar', 3),
+      b = day(mem, 'pinar', 3); // aynı gün tekrar: tohum aynı, geçmiş farklı
     for (const x of b) expect(a).not.toContain(x);
   });
 
-  it('geçmiş kalıcı: kayıttaki hist güncellenir ve JSON gidiş-dönüşünde korunur', () => {
-    const hist: Hist = {};
-    const first = day(hist, 'mahmut', 0);
-    expect(recentOf(hist, 'murat', '*').length).toBe(first.length);
-    expect(recentOf(hist, 'murat-hand', 'mahmut').length).toBeGreaterThan(0);
-    const back = JSON.parse(JSON.stringify(hist)) as Hist;
-    const second = day(back, 'mahmut', 1);
+  it('geçmiş kalıcı: kayıttaki lines.hist güncellenir ve JSON gidiş-dönüşünde korunur', () => {
+    let sv: LineSave = emptyLineSave();
+    const first = day(new LineMemory(() => sv), 'mahmut', 0);
+    expect(sv.hist[STREAM.murat].length).toBe(first.length);
+    expect(sv.hist[STREAM.hand('mahmut')].length).toBeGreaterThan(0);
+    sv = JSON.parse(JSON.stringify(sv)) as LineSave;
+    const second = day(new LineMemory(() => sv), 'mahmut', 1);
     for (const x of second) expect(first).not.toContain(x);
   });
 
-  it('fısıltı (dedikodu) en sık konuşma türü', () => {
-    const n = { whisper: 0, talk: 0, serkan: 0, none: 0 };
+  it('fısıltı (dedikodu) en sık konuşma türü, sessiz ziyaret az', () => {
+    const n: Record<string, number> = { whisper: 0, talk: 0, serkan: 0, none: 0 };
     for (let i = 0; i < 400; i++) {
       const rng = layerRng('k', 'pinar', i, 0);
-      const pk = pickMurat('pinar', muratTags(ctx({ rule: 'sal' })), {}, () => rng.next());
-      n[pk.item?.kind ?? 'none']++;
+      const pk = pickMurat('pinar', muratTags(ctx({ rule: 'sal' })), () => rng.next(), new LineMemory());
+      n[pk.item?.on ?? 'none']++;
     }
     expect(n.whisper).toBeGreaterThan(n.talk);
     expect(n.whisper / 400).toBeGreaterThan(0.45);
     expect(n.none / 400).toBeLessThan(0.2);
   });
 
-  it('Serkan: laf sokulunca cevabı gelir; hitap her zaman var', () => {
-    let jab = 0;
-    // yalnız dialog.json havuzu: onaylı bağlamlı havuz (%80 etiketli öncelik) laf sıklığını düşürür, aşağıda ayrı ölçülür
-    const baseOnly = sources({ approved: false });
-    for (let i = 0; i < 100; i++) {
-      const rng = layerRng('s', 'serkan', i, 0);
-      const pk = pickMurat('serkan', muratTags(ctx({ persona: 'serkan' })), {}, () => rng.next(), baseOnly);
-      expect(pk.hand).toBeTruthy();
-      if (pk.item?.kind === 'serkan') {
-        jab++;
-        expect(DIALOG.murat.serkanReply).toContain(pk.reply);
+  it("karşılıklı muhabbette kahramanın cevabı gelir; Serkan'a laf sokulunca Serkan cevap verir; hitap hep var", () => {
+    let jab = 0,
+      talk = 0;
+    for (let i = 0; i < 300; i++) {
+      for (const persona of ['serkan', 'pinar']) {
+        const rng = layerRng('s', persona, i, 0);
+        const pk = pickMurat(persona, muratTags(ctx({ persona })), () => rng.next(), new LineMemory());
+        expect(pk.hand).toBeTruthy();
+        if (pk.item?.on === 'serkan') {
+          jab++;
+          expect(DIALOG.murat.serkanReply).toContain(pk.reply?.text);
+        }
+        if (pk.item?.on === 'talk' && pk.item.then) {
+          talk++;
+          expect(pk.reply?.id).toBe(pk.item.then[0]);
+        }
       }
     }
-    expect(jab).toBeGreaterThan(20);
+    expect(jab).toBeGreaterThan(10);
+    expect(talk).toBeGreaterThan(10);
   });
 
-  it('havuz küçükse yasak listesi havuzu boşaltmaz', () => {
-    const tiny = [{ hand: { pinar: ['H'] }, whisper: ['A', 'B'] }];
-    const hist: Hist = {};
-    let got = 0;
-    for (let d = 0; d < 6; d++) got += day(hist, 'pinar', d, tiny).length;
-    expect(got).toBeGreaterThan(6);
-    expect(BAN).toBeGreaterThanOrEqual(10);
-  });
-
-  it('pool: mevcut onaylı satırlar (persona muhabbeti + fısıltılar) havuzda', () => {
-    const P = muratPool('pinar', muratTags(ctx()), sources({ approved: false }));
-    expect(P.filter((x) => x.kind === 'whisper').length).toBe(DIALOG.murat.whisper.length);
-    expect(P.filter((x) => x.kind === 'talk').length).toBe(DIALOG.murat.talk!.pinar.length);
+  it('havuz: dialog.json genel fısıltılar ve persona muhabbeti motorda (genel bant)', () => {
+    expect(pool('pinar', 'whisper').filter((l) => !l.pri && l.group === 'dialog.murat.whisper').length).toBe(
+      DIALOG.murat.whisper.length,
+    );
+    expect(pool('pinar', 'talk').filter((l) => l.group === 'dialog.murat.talk.pinar').length).toBe(
+      DIALOG.murat.talk!.pinar.length,
+    );
   });
 
   it('"abim"li genel fısıltı Pınar, Hale ve Timur\'a gitmez; diğerlerine gider', () => {
     for (const persona of ['pinar', 'hale', 'timur'])
-      for (const x of muratPool(persona, muratTags(ctx({ persona }))))
-        if (x.kind === 'whisper') expect(x.say, persona).not.toMatch(/\babim\b/);
-    const M = muratPool('mahmut', muratTags(ctx({ persona: 'mahmut' })));
-    expect(M.some((x) => x.kind === 'whisper' && /\babim\b/.test(x.say))).toBe(true);
+      for (const l of pool(persona, 'whisper')) expect(l.text, persona).not.toMatch(/\babim\b/);
+    expect(pool('mahmut', 'whisper').some((l) => /\babim\b/.test(l.text))).toBe(true);
   });
 
   it('onaylı havuzda akşam satırları ikinci ziyarette (üçüncü ziyaret yok)', () => {

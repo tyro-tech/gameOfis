@@ -7,11 +7,11 @@
 // pickCtx (QUIP/REPLY), Murat muhabbet havuzu, introLine havuzu, bossQuote, kapanış (callback).
 import { describe, expect, it } from 'vitest';
 import { BOSS_LEAD, BOSSQ, DIALOG, OVERTIME, QUIP, REPLY, SAY, type PersonaId } from '../../data';
-import { freshPick, lineId, type Hist } from '../gen';
-import { peek, say } from './book';
+import { freshPick, layerRng, lineId } from '../gen';
+import { POLICY, peek, say } from './book';
 import { LineMemory, STREAM } from './memory';
 import { introPool } from '../intro-line';
-import { muratPool, muratTags, pickMurat, type MuratCtx } from '../muhabbet';
+import { muratTags, pickMurat, sources, type MuratCtx } from '../muhabbet';
 import { Rng } from '../rng';
 import { DAY_TAGS, pools } from '../speech-ctx';
 import { adaptLines } from './adapt';
@@ -32,6 +32,43 @@ const push = (recent: string[], id: string, cap: number) => {
   recent.length = Math.min(recent.length, cap);
 };
 const PERSONAS = Object.keys(QUIP) as PersonaId[];
+
+/**
+ * Kahin (D2): eski muhabbet.ts `entries` okuması, ham JSON'dan bağımsız (seçici motora geçti; adaptörün aynı satırları
+ * aynı bağlamda verdiğini bununla doğrularız). spec: eşleşen olumlu etiket sayısı (0 = genel).
+ */
+function rawMurat(kind: string, persona: string, tags: ReadonlySet<string>) {
+  const out: { say: string; reply?: string; spec: number }[] = [];
+  const spec = (expr: string) => {
+    let n = 0;
+    for (const t of expr.split('+'))
+      if (t.startsWith('!')) {
+        if (tags.has(t.slice(1))) return -1;
+      } else if (tags.has(t)) n++;
+      else return -1;
+    return n;
+  };
+  const add = (v: unknown, sp: number) => {
+    if (!Array.isArray(v)) return;
+    for (const x of v)
+      if (typeof x === 'string' && x.trim()) out.push({ say: x, spec: sp });
+      else if (Array.isArray(x) && typeof x[0] === 'string' && x[0].trim())
+        out.push({ say: x[0], reply: typeof x[1] === 'string' && x[1].trim() ? x[1] : undefined, spec: sp });
+  };
+  for (const S of sources())
+    for (const [k, v] of Object.entries(S))
+      if (k === kind) {
+        if (Array.isArray(v)) add(v, 0);
+        else if (v && typeof v === 'object') {
+          const P = v as Record<string, unknown>;
+          add(P[persona] ?? (kind === 'hand' ? P.pinar : undefined), 0);
+        }
+      } else if (k.startsWith(kind + '@')) {
+        const sp = spec(k.slice(kind.length + 1));
+        if (sp >= 0) add(v, sp);
+      }
+  return out;
+}
 
 describe('tam eşlik: aynı tohum → aynı satır', () => {
   it('Fazla Mesai metni (overtime-fx line → book.say; eski otLine = freshPick, havuz - 1 hafıza)', () => {
@@ -91,25 +128,112 @@ describe('tam eşlik: aynı tohum → aynı satır', () => {
         }
   });
 
-  it('Murat hitabı (persona × bağlam, 12 ziyaret, geçmiş yazılarak)', () => {
+  it('Murat hitabı (persona × bağlam, 12 ziyaret, geçmiş yazılarak; eski freshPick 1 + 2·özgüllük)', () => {
     for (const persona of PERSONAS)
       for (const seed of [3, 17]) {
         const c: MuratCtx = { persona, rule: DAY_TAGS[seed % 5], week: 1 + (seed % 3) },
           tags = muratTags(c),
-          histA: Hist = {},
+          H = rawMurat('hand', persona, tags),
           recent: string[] = [],
+          mem = new LineMemory(),
+          a = new Rng(seed),
           b = new Rng(seed);
-        let rs = seed;
         for (let i = 0; i < 12; i++) {
-          const a = new Rng(rs),
-            old = pickMurat(persona, tags, histA, () => a.next()).hand,
-            r0 = new Rng(rs).next(),
-            neu = pickLine(ix, { ch: 'npc', who: 'murat', on: 'hand', persona, tags }, { recent }, r0);
+          const old = H.length
+              ? freshPick(
+                  H,
+                  (e) => lineId(e.say),
+                  (e) => 1 + 2 * e.spec,
+                  recent,
+                  a.next(),
+                ).say
+              : null,
+            neu = say(
+              { ch: 'npc', who: 'murat', on: 'hand', persona, tags },
+              STREAM.hand(persona),
+              { cap: 6 },
+              b.next(),
+              undefined,
+              mem,
+            );
           expect(neu?.text ?? null, `${persona} #${i}`).toBe(old);
-          if (neu) push(recent, neu.id, 6);
-          rs = 1 + Math.floor(b.next() * 1e6);
+          if (old) push(recent, lineId(old), 6);
         }
       }
+  });
+
+  it('Murat muhabbet türü dağılımı (eski pickMurat kahini, 4 persona × 300 gün × 2 ziyaret): tür sayıları ±%10', () => {
+    const KINDS = ['whisper', 'talk', 'serkan'] as const;
+    /** eski seçim: son 12 yasak (havuz - 1), bağlamlı varsa %80 ondan (özgüllük × tür ağırlığı), yoksa tür ruleti */
+    const oldKind = (persona: string, tags: ReadonlySet<string>, recent: string[], r: () => number) => {
+      const W = POLICY.kinds[persona === 'serkan' ? 'serkan' : 'base'],
+        ks = persona === 'serkan' ? (['serkan', 'whisper', 'talk'] as const) : (['whisper', 'talk'] as const),
+        seen = new Set<string>(),
+        pool: { kind: string; id: string; spec: number }[] = [];
+      for (const kind of ks)
+        for (const e of rawMurat(kind, persona, tags)) {
+          const id = lineId(e.say);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          pool.push({ kind, id, spec: e.spec });
+        }
+      const ban = new Set(recent.slice(0, Math.min(12, Math.max(0, pool.length - 1)))),
+        avail = pool.filter((x) => !ban.has(x.id)),
+        tagged = avail.filter((x) => x.spec > 0);
+      let item: (typeof pool)[number] | null = null;
+      if (tagged.length && r() < POLICY.soft.npc)
+        item = freshPick(
+          tagged,
+          (x) => x.id,
+          (x) => x.spec * Math.max(0.05, W[x.kind]),
+          recent,
+          r(),
+        );
+      else {
+        const kinds = KINDS.filter((k) => W[k] > 0 && avail.some((x) => x.kind === k));
+        let v = r() * kinds.reduce((a, k) => a + W[k], W.none);
+        const kind = kinds.find((k) => (v -= W[k]) < 0);
+        if (kind)
+          item = freshPick(
+            avail.filter((y) => y.kind === kind),
+            (y) => y.id,
+            () => 1,
+            recent,
+            r(),
+          );
+      }
+      if (item) push(recent, item.id, 24);
+      return item?.kind ?? 'none';
+    };
+    for (const persona of ['pinar', 'mahmut', 'ibo', 'serkan']) {
+      const A: Record<string, number> = { whisper: 0, talk: 0, serkan: 0, none: 0 },
+        B = { ...A },
+        recent: string[] = [],
+        mem = new LineMemory();
+      for (let d = 0; d < 300; d++)
+        for (const visit of [1, 2]) {
+          const c: MuratCtx = {
+              persona,
+              rule: DAY_TAGS[d % 5],
+              week: 1 + (d % 3),
+              t: visit === 1 ? 150 : 300,
+              visit,
+              bosses: ['gm'],
+              curse: d % 4 ? null : 'caysiz',
+            },
+            tags = muratTags(c),
+            a = layerRng(`murat${visit}`, persona, d, d),
+            b = layerRng(`murat${visit}`, persona, d, d);
+          a.next(); // eski seçim önce hitabı çekiyordu
+          A[oldKind(persona, tags, recent, () => a.next())]++;
+          mem.beginRun();
+          B[pickMurat(persona, tags, () => b.next(), mem).item?.on ?? 'none']++;
+        }
+      for (const k of Object.keys(A))
+        expect(Math.abs(B[k] - A[k]), `${persona}/${k}: ${A[k]} → ${B[k]}`).toBeLessThanOrEqual(
+          Math.max(6, A[k] * 0.1),
+        );
+    }
   });
 
   it('bossReact (rng.pick) ve düşman lafının ilk seçimi: aynı indeks', () => {
@@ -202,8 +326,8 @@ describe('aday eşliği: aynı bağlam → aynı küme', () => {
           visit: rng.int(3) || undefined,
         },
         tags = muratTags(c),
-        legacy = muratPool(persona, tags),
         kinds = persona === 'serkan' ? ['serkan', 'whisper', 'talk'] : ['whisper', 'talk'],
+        legacy = kinds.flatMap((k) => rawMurat(k, persona, tags)),
         E = kinds.flatMap((on) => eligible(ix, { ch: 'npc', who: 'murat', on, persona, tags }));
       expect(uniq(texts(E)), persona).toEqual(uniq(legacy.map((x) => x.say)));
       expect(uniq(texts(E.filter((l) => l.pri === 1)))).toEqual(

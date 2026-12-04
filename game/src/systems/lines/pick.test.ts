@@ -160,6 +160,10 @@ describe('pickLine: yumuşak bant ve hafıza yasakları (D2)', () => {
       expect(pickLine(ix, X, { recent: ['a', 'b', 'c', 'd'], ban: 12 }, r)?.id).toBe('d');
     for (let r = 0; r < 1; r += 0.1)
       expect(['c', 'd']).toContain(pickLine(ix, X, { recent: ['a', 'b'], ban: 0.5 }, r)?.id);
+    // paylaşılan akış (Murat'ın türleri): recent başka havuzun satırlarını da taşır; yine en az bir aday, en eskisi
+    for (let r = 0; r < 1; r += 0.1)
+      expect(pickLine(ix, X, { recent: ['x', 'c', 'y', 'a', 'd', 'b'], ban: 12 }, r)?.id).toBe('b');
+    expect(pickLine(ix, X, { recent: ['x', 'y', 'a', 'b', 'c'], ban: 3 }, 0.99)?.id).toBe('d');
   });
   it('past: söylenmemiş önce, hepsi söylenmişse en eski; bandın hepsi söylenmişse alt banda iner', () => {
     const ix = indexLines([L('a'), L('b'), L('t', { pri: 1, soft: 0.75 })]),

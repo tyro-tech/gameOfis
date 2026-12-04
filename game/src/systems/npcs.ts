@@ -15,7 +15,8 @@ import { camZoom, snapDev } from './pixel-cam';
  * yarı yarıya kulağa eğilip dedikodu fısıldar (murat.whisper). Serkan'la sevgi-nefret: ona fısıltı yerine laf
  * sokar (murat.serkan), Serkan bozulup cevap verir (murat.serkanReply). Sonra uzaklaşır (44 px/sn).
  * Satır seçimi systems/muhabbet.ts: bağlamlı (gün, hafta, lanet, gündem, dünkü twist, sabah, ruh hali, boss, saat,
- * son olay, kaçıncı ziyaret) ve günler arası taze (Save.data.hist); kendi katman tohumu, run rng'sini tüketmez.
+ * son olay, kaçıncı ziyaret) ve günler arası taze (tek satır hafızası, Save.lines); kendi katman tohumu, run rng'sini
+ * tüketmez. Balonlar `npc` kanalından (kuyruk ≤ 2 sn bekletir).
  */
 export interface Npc {
   x: number;
@@ -107,11 +108,11 @@ export function updateNpcs(s: GameScene, dt: number) {
     } else if (n.st === 'drop') {
       // kulağa eğilip dedikodu (ya da Serkan'a laf), sonra Serkan'ın cevabı
       if (n.whisper && n.t > (n.whisperAt ?? 1.1)) {
-        s.say(n, n.whisper, readTime(n.whisper), 'npc');
+        s.say(n, n.whisper, readTime(n.whisper), 'npc', 'npc');
         n.whisper = undefined;
       }
       if (n.reply && n.t > (n.replyAt ?? 2.4)) {
-        s.say(s.p, n.reply, readTime(n.reply), 'hero');
+        s.say(s.p, n.reply, readTime(n.reply), 'hero', 'npc');
         n.reply = undefined;
       }
       if (n.t > (n.wait ?? WAIT)) n.st = 'out';
@@ -154,17 +155,18 @@ function talk(s: GameScene, n: Npc) {
   const sv = Save.data,
     visit = n.visit ?? s.muratVisits,
     rng = layerRng(`murat${visit}`, s.persona, sv.day, sv.runs);
-  const pk = pickMurat(s.persona, muratCtxTags(s, visit), (sv.hist ??= {}), () => rng.next());
+  const pk = pickMurat(s.persona, muratCtxTags(s, visit), () => rng.next());
   Save.write(); // günler arası tazelik: mesai yarıda kalsa da görülen satır kayıtta
   n.wait = WAIT;
   // hitap okunma süresi kadar ekranda kalır; fısıltı aynı balonu ancak ondan sonra değiştirir (B3)
-  const handT = pk.hand ? readTime(pk.hand) : 1.1;
-  if (pk.hand) s.say(n, pk.hand, handT, 'npc');
+  const hand = pk.hand?.text,
+    handT = hand ? readTime(hand) : 1.1;
+  if (hand) s.say(n, hand, handT, 'npc', 'npc');
   if (!pk.item) return;
-  n.whisper = pk.item.say;
-  n.reply = pk.reply;
+  n.whisper = pk.item.text;
+  n.reply = pk.reply?.text;
   n.whisperAt = handT;
-  const gap = Math.max(REPLY_GAP, answerDelay(pk.item.say));
+  const gap = Math.max(REPLY_GAP, answerDelay(pk.item.text));
   n.replyAt = handT + gap;
   n.wait = handT + (pk.reply ? gap + AFTER : AFTER);
 }

@@ -1,5 +1,6 @@
 import { BOSS_LEAD, BOSSQ, DIALOG, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } from '../../data';
 import MUH from '../../data/muhabbet.json';
+import POLICY from '../../data/lines/policy.json';
 import { assignIds, type RawLine } from './ids';
 import type { Channel, Cond, GateInfo, Line } from './types';
 
@@ -10,7 +11,8 @@ import type { Channel, Cond, GateInfo, Line } from './types';
  * aynı bağlamda aynı adayları (ve basit havuzlarda aynı tohumla aynı satırı) verdiğini gösterir.
  *
  * Eşleme (kaynak → kanal / konuşmacı / tetik):
- * - quip.json `durum[@etiket]` → bark, persona, `durum`; etiket `when.tags`, olumlu etiket `pri: 1`
+ * - quip.json `durum[@etiket]` → bark, persona, `durum`; etiket `when.tags`, olumlu etiket `pri: 1` + `soft`
+ *   (policy.json: bağlam varken %75 tercih; CEO kararı, katı bant değil)
  * - reply.json `tip[@etiket]` → bark, persona, `reply:tip`
  * - say.json `anahtar` → bark, `enemy:anahtar`, `say`
  * - dialog.json callback → bark `callback:tip`; banter → bark `enemy:a`, `banter:b`, cevap `then`; boss → bark
@@ -101,7 +103,7 @@ function personaPools(o: Out, file: 'quip' | 'reply', src: Dict<Dict<unknown>>) 
       for (const t of strs(v))
         add(o, `${file}.${p}.${key}`, 'bark', p, on, t, {
           when: withTags({}, tag ? [tag] : undefined),
-          ...(pri ? { pri } : {}),
+          ...(pri ? { pri, soft: POLICY.soft.bark } : {}),
         });
     }
 }
@@ -113,8 +115,8 @@ function muratPools(o: Out, src: string, S: Dict<unknown>, personas: readonly st
       tags = expr ? expr.split('+') : undefined,
       spec = tags ? positive(tags) : 0,
       weighted = kind === 'hand' || kind === 'serkanReply',
-      band = weighted ? {} : spec > 0 ? { pri: 1 } : {},
-      w = weighted && spec > 0 ? { w: 1 + 2 * spec } : {},
+      band = weighted ? {} : spec > 0 ? { pri: 1, soft: POLICY.soft.npc } : {},
+      w = weighted ? (spec > 0 ? { w: 1 + 2 * spec } : {}) : spec > 1 ? { w: spec } : {},
       onlySerkan = kind === 'serkan' ? { persona: ['serkan'] } : {},
       personaTag = tags?.find((t) => t.startsWith('persona:'))?.slice(8);
     const emit = (list: unknown, group: string, when: Cond, replyWho: string) => {
