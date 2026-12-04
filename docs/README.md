@@ -30,6 +30,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
+| [2026-12-04-line-volume-plan.md](narrative/2026-12-04-line-volume-plan.md) | Satır hacim planı: kanal ve persona başına hedef, iki katman (hikâye / dolgu), onay partisi, Faz 4 öncesi tavan | narrative-designer | draft |
 | **Sanat** — `art/` | | | |
 | [pixel-artist-brief.md](art/pixel-artist-brief.md) | Dış pixel artist'e brief | artist | living |
 | [graphics-roadmap.md](art/graphics-roadmap.md) | Premium pixel art yol haritası | artist | living |
