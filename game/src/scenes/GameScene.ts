@@ -34,7 +34,7 @@ import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
-import { Rng, freshSeed, seedFromUrl } from '../systems/rng';
+import { Rng } from '../systems/rng';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
 import {
@@ -207,7 +207,8 @@ import { OT_CAP, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
 import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
-import { toRunConfig, type LegacyRunData, type RunConfig } from '../systems/run-config';
+import type { LegacyRunData, RunConfig } from '../systems/run-config';
+import { Flow, runConfig } from '../systems/flow-director';
 import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
@@ -846,12 +847,7 @@ export class GameScene extends Phaser.Scene {
    * alanları yalnız burada kurulur (sahne örneği yeniden kullanılır; restart'ta sızıntı yok).
    */
   init(d: RunConfig | LegacyRunData) {
-    const cfg = toRunConfig(d, {
-      pace: MetaSettings.quick ? 'quick' : 'full',
-      seed: () => seedFromUrl() ?? freshSeed(),
-      day: Save.data.day,
-      tea: Save.data.tea ?? null,
-    });
+    const cfg = runConfig(d); // akış yönetmeni RunConfig yollar; testler/bot eski veriyi (adaptör)
     this.cfg = cfg;
     const dbg = cfg.debug;
     this.otIn = cfg.mode === 'overtime' ? 'title' : null;
@@ -1201,7 +1197,7 @@ export class GameScene extends Phaser.Scene {
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
     });
-    this.scene.launch('UI', { game: this });
+    Flow.overlay(this, 'UI', { game: this });
     // konsol kancası (geliştirme, ?test, ?ulti): G.ulti() durum, G.ultiFire() hemen patlat
     if (import.meta.env.DEV || /[?&](test|ulti)\b/.test(location.search))
       (window as unknown as { G: GameScene }).G = this;
@@ -1561,7 +1557,7 @@ export class GameScene extends Phaser.Scene {
     this.cutting = true;
     this.joy = null;
     this.pendingCut = after;
-    this.scene.launch('Cut', {
+    Flow.overlay(this, 'Cut', {
       list,
       persona: this.persona,
       last: 'Mesaiye dön',
@@ -3199,8 +3195,11 @@ export class GameScene extends Phaser.Scene {
         game = { scene: 'Game', data: { persona } };
       this.scene.stop('UI');
       if (!this.manual && this.rideAfter.length)
-        this.scene.start('Cut', { list: this.rideAfter, persona, next: game });
-      else this.scene.restart({ persona, manual: this.manual });
+        Flow.send(this, {
+          type: 'step',
+          next: { scene: 'Cut', data: { list: this.rideAfter, persona, next: game } },
+        });
+      else Flow.send(this, { type: 'startShift', data: { persona, manual: this.manual } });
       return;
     }
     Save.data.seenTut = true;
@@ -3210,12 +3209,14 @@ export class GameScene extends Phaser.Scene {
     this.scene.stop('UI');
     // prologun kalanı sabahın parçası: "Ara sahneler: kapalı" olsa da gelir ("Geç" ile atlanır)
     if (!this.manual)
-      this.scene.start('Cut', {
-        list: tutorialRest(reached),
-        persona,
-        next: { scene: 'Game', data: { persona } },
+      Flow.send(this, {
+        type: 'step',
+        next: {
+          scene: 'Cut',
+          data: { list: tutorialRest(reached), persona, next: { scene: 'Game', data: { persona } } },
+        },
       });
-    else this.scene.restart({ persona, manual: this.manual });
+    else Flow.send(this, { type: 'startShift', data: { persona, manual: this.manual } });
   }
   // ---------- ulti (systems/ulti.ts, systems/ulti-fx.ts; Kart T5) ----------
   /**
@@ -3559,7 +3560,7 @@ export class GameScene extends Phaser.Scene {
     // en son mesai sonu tutanağı. Oldu bittiye gelmesin diye net bir kapanış anı (Cenk 2026-11-29).
     const evening = () => {
       if (win && this.cutsOn()) {
-        this.scene.launch('Cut', {
+        Flow.overlay(this, 'Cut', {
           list: [...eveningList(friday, twist, this.persona), ...(finale ? FINAL.intro : [])],
           persona: this.persona,
           ev: true,

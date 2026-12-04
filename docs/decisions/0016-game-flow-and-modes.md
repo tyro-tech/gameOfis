@@ -78,6 +78,8 @@ Vizyon üç mod (Hikâye 2 hafta + 2. tur, Survivor, Fazla Mesai), mesailer aras
 5. **M** — schema 3 göçü (`story`, `clues`, `tea`, `rel.<persona>`; H3 → H2 Cuma kırpması burada, 2 haftalık takvimle birlikte, Faz 4), Hikâye takvimi `modes.json`'da 2 hafta (final H2 Cuma; `final.json` + hafta çarpanı Designer/Narrative ile), Hikâye `enabled: false` arkasında.
 6. **L (Faz 1)** — menüde üç mod, Hikâye akışı merkezle (ADR 0019), Survivor/Fazla Mesai `hub: false`.
 
+Durum (2026-12-04): 1–2 F1; 3–4 F4 (`modes.json`, `RunConfig`, `applyResult`, kayıt schema 5 = mod/tempo ayrı; `flow-machine.ts` + `flow-director.ts`, mandalda dağınık geçiş 0). Fazla Mesai bugün tempoyu okuyor (saat kotası, prim): `pace: param` (eşlik); "Fazla Mesai'de yok sayılır" Designer kararıyla ayrı iş.
+
 ## Kararlar (2026-12-04)
 
 - **H3'te kalmış kayıt H2 Cuma'ya kırpılır** (Cenk, evet). Göç Faz 4'te, 2 haftalık takvim gelince yazılır (geçiş adımı 5, schema 3); şimdi yazılmaz. Fixture `v1-week3-finale-istifa.json` bugünden durur.

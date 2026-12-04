@@ -118,7 +118,7 @@ export function stackFx(base: DayFx, f: ChoiceFx, bossType?: string | null): Day
 }
 export { NO_FX };
 
-/** Bugünün seçimleri (Save.data.secim): goMorning ve applyDayEnd siler. */
+/** Bugünün seçimleri (Save.data.secim): flow.planMorning ve applyDayEnd siler. */
 export interface DaySecim {
   murat?: Choice;
   mudur?: Choice;

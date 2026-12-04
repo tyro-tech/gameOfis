@@ -31,10 +31,10 @@ export function fastPath(o: FlowOpts): TapStep[] {
   const p: TapStep[] = [
     o.hub
       ? { screen: 'tutanak', taps: 1, at: 'UIScene showOver: birincil düğme → merkez' }
-      : { screen: 'tutanak', taps: 1, at: 'UIScene showOver: "ERTESİ SABAH" → flow.goMorning' },
+      : { screen: 'tutanak', taps: 1, at: 'UIScene showOver: "ERTESİ SABAH" → flow.planMorning' },
   ];
   if (o.hub) p.push({ screen: 'hub', taps: 1, at: 'HubScene: "Mesaiye dön ›" (ADR 0019 §4; Faz 3)' });
-  p.push({ screen: 'morning', taps: 1, at: 'CutScene: "Geç" (flow.goMorning morningShort)' });
+  p.push({ screen: 'morning', taps: 1, at: 'CutScene: "Geç" (flow.planMorning morningShort)' });
   if (o.card) p.push({ screen: 'card', taps: 1, at: 'AgendaScene: "Mesaiye başla"' });
   p.push({ screen: 'shift', taps: 0, at: 'GameScene: 09:00' });
   return p;

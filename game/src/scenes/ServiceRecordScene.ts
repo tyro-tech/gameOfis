@@ -50,6 +50,7 @@ import type { SheetGrid } from '../ui/layout';
 import { Access } from '../ui/access';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { keyHints, type KeyItem } from '../ui/key-hints';
+import { Flow } from '../systems/flow-director';
 
 /**
  * Sicil Dosyası (Cenk 2026-11-30: "istatistik sayfası kuralım"): İK evrakı gibi oyuncu karnesi.
@@ -133,7 +134,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       colX = left + P,
       colW = cw - P * 2;
     const bg = add(this.add.rectangle(left, 0, cw, 10, PAPER).setOrigin(0));
-    const back = () => this.scene.start('Title');
+    const back = () => Flow.send(this, { type: 'back' });
     if (tab === 'goals') {
       y = this.goals(area, left, cw, d, ctx, G);
       bg.setSize(cw, y);
@@ -321,7 +322,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       } else if (gOn && GOALS_PERSONA.has(id)) {
         // R16: koşul ve sayaç Hedefler'de (çift yazılmaz); satıra dokun → Hedefler, Persona akordeonu açık
         txt(x, y + 25, gt('karneLink'), { fontSize: '12px', fontStyle: '800', color: MUTED2 });
-        const go = () => this.scene.restart({ tab: 'goals', open: 'persona' } satisfies SicilData);
+        const go = () => Flow.refresh(this, { tab: 'goals', open: 'persona' } satisfies SicilData);
         const z = add(
           this.add.zone(colX, y, colW, rowH).setOrigin(0).setInteractive({ useHandCursor: true }),
         );
@@ -493,7 +494,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         extra?.setX(c.x + c.width + 4);
       }
       if (!on) {
-        const go = () => this.scene.restart({ tab: k, open: d.open ?? null } satisfies SicilData);
+        const go = () => Flow.refresh(this, { tab: k, open: d.open ?? null } satisfies SicilData);
         r.setInteractive({ useHandCursor: true }).on('pointerup', go);
         focusable(this, r, go);
       } else focusable(this, r, () => {});
@@ -614,7 +615,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       // telefon: akordeon aç/kapa; masaüstü: sağ sütunda göster (seçili olana basmak bir şey yapmaz)
       const toggle = () => {
         if (G && on) return;
-        this.scene.restart({
+        Flow.refresh(this, {
           tab: 'goals',
           open: on ? null : cat,
           fresh: [...fresh],

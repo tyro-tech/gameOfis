@@ -92,7 +92,7 @@ export function bossQuote(type: string, fallback: string, persona: string, opt: 
  * "prolog daha uzundu"): ev (günün sözü) → karakterin kendi ulaşımı + günün sabah durumu (hava, trafik,
  * uyanma…; ardından oynanabilir yolculuk) → Ataşehir'e varış → turnike → çay ocağında Murat Bey'le karaktere
  * özel muhabbet → 09:00 bugünün kuralı, dünkü twist'in ve sabahın etkisi. Varış/turnike/muhabbet güne göre
- * döner. Sabah durumu goMorning'de seçilip Save.data.morn'a yazılır.
+ * döner. Sabah durumu flow.planMorning'de seçilip Save.data.morn'a yazılır.
  */
 export function morningShort(persona = 'pinar'): CutPanel[] {
   const r = DAYRULE[Save.dayIdx()],

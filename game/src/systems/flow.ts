@@ -1,4 +1,3 @@
-import type Phaser from 'phaser';
 import { DAYRULE, MORNING, pickMorning, rideOf, type PersonaId } from '../data';
 import { rollDay } from './agenda';
 import { layerRng, recentOf, remember } from './gen';
@@ -6,15 +5,19 @@ import { morningShort } from './cuts';
 import { Save } from './save';
 import { TUT_AT } from './tutorial';
 
+/** Zincirdeki sahne adımı (Cut/Agenda `next` sözleşmesi; flow-machine.ts SceneStep). */
+export interface PrepStep {
+  scene: string;
+  data: object;
+}
+
 /**
- * Sahneler arası akış — prototipteki goMorning(): ilk gün uzun prolog, sonra kısa sabah, sonra mesai.
- * Sabah her mesaide gelir ve "Geç" ile atlanır; "Ara sahneler: kapalı" yalnız gün içi sahneleri kapatır
- * (Cenk 2026-11-30: "prolog her yeni mesaide olsun, isteyen geçsin"). Çağıran sahne kapanır.
+ * Sabah planı (prep; prototipteki goMorning): ilk gün uzun prolog, sonra kısa sabah, sonra mesai. Sabah her mesaide
+ * gelir ve "Geç" ile atlanır; "Ara sahneler: kapalı" yalnız gün içi sahneleri kapatır (Cenk 2026-11-30: "prolog her
+ * yeni mesaide olsun, isteyen geçsin"). Günün sabah durumu, gündem ve lanet adayları kayda yazılır; dönen ilk adımı
+ * (ve zincirini) yalnız akış yönetmeni (systems/flow-director.ts) oynatır. Sahne geçişi yapmaz.
  */
-export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
-  const sm = scene.scene;
-  for (const k of ['Game', 'UI', 'Cut', 'Shop', 'Agenda'])
-    if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
+export function planMorning(persona: PersonaId): PrepStep {
   const game = { scene: 'Game', data: { persona } };
   // ilk gün, eğitim görülmediyse: prologun metrobüse kadarki panelleri → oynanabilir metrobüs eğitimi
   if (!Save.data.seenTut && Save.data.day === 0) {
@@ -22,7 +25,10 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.data.morn = null;
     Save.write();
     const tut = { scene: 'Game', data: { persona, tutorial: true } };
-    return sm.start('Cut', { list: MORNING.slice(0, TUT_AT), persona, last: 'Metrobüse bin', next: tut });
+    return {
+      scene: 'Cut',
+      data: { list: MORNING.slice(0, TUT_AT), persona, last: 'Metrobüse bin', next: tut },
+    };
   }
   const first = !Save.data.seenProlog;
   // günün sabah durumu (ilk gün yok: uzun prolog): gün + run + persona ile tohumlu, kayda yazılır
@@ -65,7 +71,7 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
     Save.data.seenProlog = true;
     Save.write();
   }
-  if (first) return sm.start('Cut', { list: MORNING, persona, next: game });
+  if (first) return { scene: 'Cut', data: { list: MORNING, persona, next: game } };
   // Mesai Kartı (scenes/AgendaScene.ts): gündem + lanet seçimi; yolculuktan ÖNCE (Game açılırken lanet bilinmeli)
   const card = (next: { scene: string; data: object }) => ({ scene: 'Agenda', data: { persona, next } });
   const list = morningShort(persona);
@@ -75,25 +81,24 @@ export function goMorning(scene: Phaser.Scene, persona: PersonaId) {
   // kendi aracında kısa oynanabilir yolculuk (Cenk: "metrobüsteki gibi diğer araçlarda da"): ev + araç
   // panelinden sonra oyna, kalan panel (bugünün kuralı) sonra; araba (trafik) şimdilik yalnız panel
   if (RideSettings.on && rideAt >= 0 && PLAYABLE_RIDES.includes(sc))
-    return sm.start('Cut', {
-      list: list.slice(0, rideAt + 1),
-      persona,
-      last: 'Yola çık',
-      next: card({ scene: 'Game', data: { persona, ride: sc, after: list.slice(rideAt + 1) } }),
-    });
-  sm.start('Cut', { list, persona, next: card(game) });
+    return {
+      scene: 'Cut',
+      data: {
+        list: list.slice(0, rideAt + 1),
+        persona,
+        last: 'Yola çık',
+        next: card({ scene: 'Game', data: { persona, ride: sc, after: list.slice(rideAt + 1) } }),
+      },
+    };
+  return { scene: 'Cut', data: { list, persona, next: card(game) } };
 }
 
-/** Ana menüye dön (oyun sahnelerini kapat). */
-export function toTitle(scene: Phaser.Scene) {
-  const sm = scene.scene;
-  for (const k of ['Game', 'UI', 'Cut', 'Shop', 'Agenda'])
-    if (k !== scene.scene.key && sm.isActive(k)) sm.stop(k);
+/** Ana menüye dönerken: yarıda bırakılan mesainin seçimleri prime yazılmaz (kayıttan silinir). */
+export function quitRun() {
   if (Save.data.secim) {
-    Save.data.secim = null; // yarıda bırakılan mesainin seçimleri prime yazılmaz
+    Save.data.secim = null;
     Save.write();
   }
-  sm.start('Title');
 }
 
 /** Oynanabilir yolculuğu olan araçlar (systems/tutorial.ts VEH). */

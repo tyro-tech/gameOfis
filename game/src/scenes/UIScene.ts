@@ -30,7 +30,7 @@ import { agendaOf, curseOf, effParts } from '../systems/agenda';
 import type { BannerMsg, Enemy, GameScene } from './GameScene';
 import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
-import { goMorning, toTitle } from '../systems/flow';
+import { Flow } from '../systems/flow-director';
 import { EVO_LV, bannable, pendingMod, type CardOption, type ModOption } from '../systems/progression';
 import { f2Loadout } from '../systems/faz2-fx';
 import { f2CardText, isTrade, lunchText, type LunchOffer, type LunchPick } from '../systems/faz2';
@@ -1324,7 +1324,7 @@ export class UIScene extends Phaser.Scene {
         otCard
       )) {
         this.rebuild = false;
-        this.scene.restart({ game: g });
+        Flow.refresh(this, { game: g });
         return;
       }
     }
@@ -4138,11 +4138,21 @@ export class UIScene extends Phaser.Scene {
     const devam = button(this, 0, top + bh - 96, inner, 48, 'DEVAM ET', () => this.g.resume());
     c.add(devam);
     focusScope(this, c, devam);
-    const menu = button(this, 0, top + bh - 40, inner, 40, 'Ana menü', () => toTitle(this), false);
+    const menu = button(
+      this,
+      0,
+      top + bh - 40,
+      inner,
+      40,
+      'Ana menü',
+      () => Flow.send(this, { type: 'quit' }),
+      false,
+    );
     c.add(menu);
   }
 
   private showOver(r: OverMsg) {
+    Flow.send(this, { type: 'shiftEnd' }); // tutanak: akış `result`
     if (r.daily) {
       dailyOver(this, r.daily, r.win, this.g.t, this.g.p.level);
       return;
@@ -4442,14 +4452,11 @@ export class UIScene extends Phaser.Scene {
       const choose = (k: 'kal' | 'istifa') => {
         Save.data.finale = k;
         Save.write();
-        this.scene.stop('Game');
-        this.scene.start('Cut', {
-          list: k === 'kal' ? [FINAL.kal] : [FINAL.istifa[g.persona] ?? FINAL.istifa.pinar, FINAL.credits],
+        Flow.send(this, {
+          type: 'ending',
+          choice: k,
           persona: g.persona,
-          next:
-            k === 'kal'
-              ? { scene: 'Shop', data: { weekend: true, persona: g.persona } }
-              : { scene: 'Title', data: {} },
+          list: k === 'kal' ? [FINAL.kal] : [FINAL.istifa[g.persona] ?? FINAL.istifa.pinar, FINAL.credits],
         });
       };
       const kal = button(
@@ -4489,17 +4496,14 @@ export class UIScene extends Phaser.Scene {
         inner,
         52,
         again,
-        guard(() => {
-          if (r.weekEnd) {
-            this.scene.stop('Game');
-            this.scene.start('Shop', { weekend: true, persona: g.persona });
-          } else goMorning(this, g.persona);
-        }),
+        guard(() =>
+          Flow.send(this, { type: 'next', persona: g.persona, weekEnd: r.weekEnd, mode: g.cfg.mode }),
+        ),
         true,
         r.win ? undefined : 'reroll',
       );
       // kâğıt üstünde ikincil düğme: koyu pixel çerçeve, açık yazı (44 px dokunma hedefi)
-      const menu = guard(() => toTitle(this));
+      const menu = guard(() => Flow.send(this, { type: 'quit' }));
       c.add([main, button(this, 0, top + bh - 38, inner, 44, 'Ana menü', menu, false)]);
       onBack(this, menu); // PC: Esc = Ana menü
       arm(c, main);

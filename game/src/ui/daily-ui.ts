@@ -3,8 +3,7 @@ import { PERSONA, DAYS, clockStr } from '../data';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
 import { dailyText, dateLabel, type DailyEnd, type DailyPlan } from '../systems/daily';
-import { goDaily } from '../systems/daily-fx';
-import { toTitle } from '../systems/flow';
+import { Flow } from '../systems/flow-director';
 import { Save } from '../systems/save';
 import { frame } from './frames';
 import { focusScope, onBack } from './keys';
@@ -157,11 +156,11 @@ export function dailyOver(scene: Phaser.Scene, d: DailyOverMsg, win: boolean, t:
     inner,
     52,
     'TEKRAR DENE',
-    guard(() => goDaily(scene, d.plan)),
+    guard(() => Flow.send(scene, { type: 'retry', data: { persona: d.plan.persona, daily: d.plan } })),
     true,
     'reroll',
   ).setName('dailyAgain');
-  const menu = guard(() => toTitle(scene));
+  const menu = guard(() => Flow.send(scene, { type: 'quit' }));
   const back = button(scene, 0, top + bh - 38, inner, 44, 'Ana menü', menu, false);
   c.add([again, back]);
   onBack(scene, menu);
