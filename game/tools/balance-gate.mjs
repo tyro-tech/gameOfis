@@ -1,42 +1,57 @@
 #!/usr/bin/env node
 // Denge bot kapısı (docs/design/balance-spec.md §7): profil × tempo × gün satırlarını `balance.mjs` ile koşar, hedef
 // aralıklarla (data/balance.json `targets`, şartname §4) karşılaştırır. Satır başına OK / UYARI / KIRMIZI; bir KIRMIZI
-// varsa çıkış kodu 1. `npm run check`'e girmez (en az 12 dk, tohum gürültüsü taşır): denge JSON'una ya da denge kod
-// yerlerine dokunan iş merge'den önce hızlı kapıyı gösterir.
+// varsa çıkış kodu 1. Hızlı ve tam kip `npm run check`'e girmez (tohum gürültüsü taşır); denge JSON'una ya da denge
+// kod yerlerine dokunan iş merge'den önce hızlı kapıyı gösterir. Check'e yalnız nöbetçi girer (G2, spec §7).
 //
-//   npm run balance:gate              # build + hızlı kip: 3 profil × 2 tempo × 2 gün = 12 satır, N=2 × 4 persona
-//   npm run balance:gate -- --full    # N=8 + Fazla Mesai satırları (~60–75 dk); hızlı kipte yalnız sağlam ölçüler
-//                                     # (terfi aralığı, boss süresi, sv) KIRMIZI verir, --full'da hepsi
+//   npm run balance:gate              # build + hızlı kip: 3 profil × 2 tempo × 3 gün = 18 satır, N=2 × 4 persona (~2,5 dk)
+//   npm run balance:gate -- --full    # N=8 + Fazla Mesai satırları (~9 dk); hızlı kipte yalnız sağlam ölçüler
+//                                     # (terfi aralığı, boss süresi, sv, taban) KIRMIZI verir, --full'da hepsi
+//   npm run balance:sentinel          # = --sentinel, build'siz (check zincirinde game:build'den sonra; ~30 sn)
 //   node game/tools/balance-gate.mjs  # build'siz (mevcut game/dist)
+// Nöbetçi (--sentinel): yalnız kısa mesai Pzt h1 orta + güçlü (2 satır × N=2 × 4 persona = 16 koşu), yalnız
+// SENTINEL.metrics; KIRMIZI yalnız tolerans × 2 dışında (tolerans × 1–2 arası UYARI, check'i durdurmaz). Amaç gürültü
+// değil "kapı unutuldu": bant ya da denge büyük kaydığında check kırmızı. Kendi botları dışındakileri beklemez (check
+// kilit altında takılmasın); altyapı hatası (çıkış ≠ 0) bir kez tekrar denenir (FLAKY yazar). Rapor işletim sistemi
+// geçici klasörüne (docs/generated/'i ve playtest:compare'in "en yeni" raporunu kirletmez; GATE_OUT ile değişir).
 // Ortam: OFIS_URL=<sunucu> (verilmezse game/dist üstünde vite preview açılır) · GATE_PAR=4 (makinedeki toplam
 // balance.mjs sınırı; başka oturumun botları da sayılır, boş yer açılana kadar bekler) · GATE_ROWS=<süzgeç> (satır adı
 // içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
+// Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
+// yalnız süreyi uzatır.
 import { spawn, execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLogged } from './run-logged.mjs';
+import { judge as judgeRange, sentinelOf } from './gate-judge.mjs';
 import { fmtMetric, measure } from '../src/systems/playtest-metrics.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   gameDir = path.resolve(here, '..'),
   root = path.resolve(gameDir, '..');
 const FULL = process.argv.includes('--full');
-const PAR = Math.max(1, +(process.env.GATE_PAR || 4));
+const SENT = process.argv.includes('--sentinel');
+if (FULL && SENT) throw new Error('--full ve --sentinel birlikte olmaz');
 const BAL = JSON.parse(readFileSync(path.join(gameDir, 'src/data/balance.json'), 'utf8'));
 const TG = BAL.targets;
-const MODE = FULL ? TG.full : TG.quick;
+const SENTINEL = sentinelOf(TG);
+const MODE = FULL ? TG.full : SENT ? SENTINEL : TG.quick;
+const PAR = SENT ? SENTINEL.rows.length : Math.max(1, +(process.env.GATE_PAR || 4));
+const TOL = SENT ? TG.tol * SENTINEL.tolMul : TG.tol;
 const PROF_NAME = { zayif: 'zayıf', orta: 'orta', guclu: 'güçlü' };
 const DAY_NAME = { pzt1: 'Pzt h1', cum1: 'Cum h1', cum3: 'Cum h3' };
 
 // ---------- satırlar ----------
 const rows = [];
+const inSentinel = (quick, dk, pk) => quick && SENTINEL.rows.some(([p, d]) => p === pk && d === dk);
 for (const quick of [true, false])
   for (const [dk, day] of Object.entries(TG.days))
-    for (const [pk, env] of Object.entries(TG.profiles))
+    for (const [pk, env] of Object.entries(TG.profiles)) {
+      if (SENT && !inSentinel(quick, dk, pk)) continue;
       rows.push({
         name: `${quick ? 'kısa' : 'tam'} ${DAY_NAME[dk] ?? dk} ${PROF_NAME[pk] ?? pk}`,
         prof: pk,
@@ -44,6 +59,7 @@ for (const quick of [true, false])
         day: dk,
         env: { ...env, QUICK: quick ? '1' : '0', DAY: String(day), N: String(MODE.n), S0: String(MODE.s0) },
       });
+    }
 if (FULL && TG.full.ot)
   for (const pk of TG.full.ot.profiles)
     rows.push({
@@ -70,26 +86,45 @@ let server = null,
 if (!url) {
   if (!existsSync(path.join(gameDir, 'dist/index.html')))
     throw new Error('game/dist yok: önce npm run game:build');
-  const port = await new Promise((res) => {
-    const s = net.createServer().listen(0, () => {
-      const p = s.address().port;
-      s.close(() => res(p));
+  // boş port seçimi ile vite'ın bağlanması arasında başka süreç portu alabilir (paralel kapı/check): 3 deneme
+  const freePort = () =>
+    new Promise((res) => {
+      const s = net.createServer().listen(0, () => {
+        const p = s.address().port;
+        s.close(() => res(p));
+      });
     });
-  });
-  server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { cwd: gameDir });
-  await new Promise((res, rej) => {
-    const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 30000);
-    server.stdout.on('data', (d) => {
-      if (String(d).includes(String(port))) {
+  const startPreview = (port) =>
+    new Promise((res, rej) => {
+      const sv = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { cwd: gameDir });
+      const to = setTimeout(() => {
+        sv.kill('SIGTERM');
+        rej(new Error('vite preview başlamadı (60 sn)'));
+      }, 60000);
+      sv.stdout.on('data', (d) => {
+        if (String(d).includes(String(port))) {
+          clearTimeout(to);
+          res(sv);
+        }
+      });
+      sv.on('exit', (c) => {
         clearTimeout(to);
-        res();
-      }
+        rej(new Error('vite preview çıktı: ' + c));
+      });
     });
-    server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
-  });
-  url = `http://localhost:${port}`;
+  for (let a = 1; !server; a++) {
+    const port = await freePort();
+    try {
+      server = await startPreview(port);
+      url = `http://localhost:${port}`;
+    } catch (e) {
+      if (a >= 3) throw e;
+      console.log(`vite preview ${a}. deneme: ${e.message}; yeniden`);
+    }
+  }
 }
 const stop = () => server?.kill('SIGTERM');
+process.on('exit', stop); // hata ile çıkışta da vite preview'ü kapat (check zincirinde asılı sunucu kalmasın)
 process.on('SIGINT', () => {
   stop();
   process.exit(130);
@@ -112,20 +147,29 @@ const mmss = (ms) =>
   `${Math.floor(ms / 60000)} dk ${String(Math.round((ms % 60000) / 1000)).padStart(2, '0')} sn`;
 let mine = 0;
 async function runRow(row, i) {
-  // kendi işlerimiz PAR'ı geçmesin; başka oturumların botları da sayılır (ps), yer açılana kadar bekle
-  while (mine >= PAR || botsRunning() >= PAR) await wait(3000);
+  // kendi işlerimiz PAR'ı geçmesin; başka oturumların botları da sayılır (ps), yer açılana kadar bekle. Nöbetçi
+  // başkasını beklemez: check kilit altında koşar, başka oturumun --full kapısı (~9 dk) check'i rehin almasın
+  while (mine >= PAR || (!SENT && botsRunning() >= PAR)) await wait(3000);
   mine++;
   const dump = path.join(tmp, `row${i}.json`),
     log = path.join(tmp, `row${i}.log`),
     s = Date.now();
   console.log(`▶ ${row.name}`);
   // runLogged: log diske tamamen boşaldıktan sonra döner (eskiden `exit`te hemen okunuyordu: sahte "ERR yok")
-  const { code, text: txt } = await runLogged(
-    process.execPath,
-    [path.join(here, 'balance.mjs')],
-    { cwd: root, env: { ...process.env, ...row.env, OFIS_URL: url, DUMP: dump } },
-    log,
-  );
+  const once = () =>
+    runLogged(
+      process.execPath,
+      [path.join(here, 'balance.mjs')],
+      { cwd: root, env: { ...process.env, ...row.env, OFIS_URL: url, DUMP: dump } },
+      log,
+    );
+  let { code, text: txt } = await once();
+  // nöbetçi: altyapı hatası (tarayıcı açılmadı, sayfa zaman aşımı; çıkış ≠ 0) bir kez tekrar. Sayfa hatası
+  // (`ERR [...]` dolu, çıkış 0) tekrar edilmez: o gerçek hata
+  if (SENT && code !== 0) {
+    console.log(`FLAKY ${row.name}: çıkış ${code}, bir kez tekrar (log ${log})`);
+    ({ code, text: txt } = await once());
+  }
   mine--;
   row.secs = Math.round((Date.now() - s) / 1000);
   row.err =
@@ -163,15 +207,7 @@ function rangeOf(id, row) {
   if (row.day && v[row.day]) v = v[row.day];
   return v[row.tempo] ?? null;
 }
-function judge(id, v, rg) {
-  if (v == null || Number.isNaN(v)) return 'VERİ YOK';
-  const [lo, hi] = rg;
-  if ((lo == null || v >= lo) && (hi == null || v <= hi)) return 'OK';
-  const near =
-    (lo != null && v < lo && (lo - v) / Math.max(Math.abs(lo), 1e-9) <= TG.tol) ||
-    (hi != null && v > hi && (v - hi) / Math.max(Math.abs(hi), 1e-9) <= TG.tol);
-  return !near && (FULL || TG.hard.includes(id)) ? 'KIRMIZI' : 'UYARI';
-}
+const judge = (id, v, rg) => judgeRange(v, rg, { tol: TOL, red: FULL || TG.hard.includes(id) });
 const fmt = fmtMetric;
 const fmtR = (id, [lo, hi]) => `${lo == null ? '' : fmt(id, lo)}–${hi == null ? '' : fmt(id, hi)}`;
 
@@ -183,13 +219,18 @@ for (const row of todo) {
   row.checks = [];
   for (const id of Object.keys(TG.metrics)) {
     if (id === 'spread' && !FULL) continue;
+    if (SENT && !SENTINEL.metrics.includes(id)) continue;
     const rg = rangeOf(id, row);
     if (!rg) continue;
-    const st = judge(id, row.m[id], rg);
+    let st = judge(id, row.m[id], rg);
+    // nöbetçide ölçünün hiç verisi yoksa (ör. 8 koşunun hiçbirinde 12:00 boss'u devrilmedi) bu da büyük kayma
+    if (SENT && st === 'VERİ YOK') st = 'KIRMIZI';
     row.checks.push({ id, v: row.m[id], rg, st });
     if (st === 'KIRMIZI') reds++;
     if (st === 'UYARI') warns++;
   }
+  // nöbetçi: eksik koşu (DUMP yarım) = altyapı ya da oyun hatası
+  if (SENT && !row.err && row.runs.length !== MODE.n * 4) row.err = `${row.runs.length}/${MODE.n * 4} koşu`;
   if (row.err) reds++;
 }
 
@@ -221,16 +262,18 @@ out.push(
   '---',
   '',
 );
-out.push(`# Denge kapısı (${FULL ? '--full' : 'hızlı'})`, '');
+out.push(`# Denge kapısı (${FULL ? '--full' : SENT ? 'nöbetçi' : 'hızlı'})`, '');
 out.push(
   `Kod ${sha}${dirty} · ${todo.length} satır · ${runs} koşu (N=${MODE.n} tohum × 4 persona) · süre ${mmss(dur)} · ` +
-    `hedefler data/balance.json targets (balance-spec.md §4) · tolerans %${Math.round(TG.tol * 100)}.`,
+    `hedefler data/balance.json targets (balance-spec.md §4) · tolerans %${Math.round(TOL * 100)}.`,
   '',
 );
 out.push(
   FULL
     ? 'Gürültü: N=8 × 4 = 32 koşu/satır, kazanma ±12 puan. Aralık dışı her ölçü KIRMIZI (tolerans içi UYARI).'
-    : `Gürültü: N=${MODE.n} × 4 = ${MODE.n * 4} koşu/satır, kazanma oranı ±30 puan. KIRMIZI yalnız sağlam ölçülerde (${TG.hard.join(', ')}); diğerleri UYARI.`,
+    : SENT
+      ? `Nöbetçi (balance-spec.md §7): yalnız ${SENTINEL.metrics.join(', ')}; KIRMIZI tolerans × ${SENTINEL.tolMul} (%${Math.round(TOL * 100)}) dışında, içinde UYARI.`
+      : `Gürültü: N=${MODE.n} × 4 = ${MODE.n * 4} koşu/satır, kazanma oranı ±30 puan. KIRMIZI yalnız sağlam ölçülerde (${TG.hard.join(', ')}); diğerleri UYARI.`,
   '',
 );
 out.push(`**Sonuç: ${reds ? `KIRMIZI (${reds})` : 'YEŞİL'} · UYARI ${warns}**`, '');
@@ -258,7 +301,8 @@ if (bad.length) {
     );
   out.push('');
 }
-const outDir = process.env.GATE_OUT || path.join(root, 'docs/generated');
+// nöbetçi her check'te koşar: raporu geçici klasöre (docs/generated/ ve playtest:compare'in "en yeni"si kirlenmez)
+const outDir = process.env.GATE_OUT || (SENT ? tmp : path.join(root, 'docs/generated'));
 mkdirSync(outDir, { recursive: true });
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const md = path.join(outDir, `balance-gate-${stamp}.md`);
@@ -284,7 +328,14 @@ for (const row of todo) {
 }
 for (const { r, c } of bad)
   console.log(`  ${c.st.padEnd(7)} ${r.name} · ${c.id} ${fmt(c.id, c.v)} (hedef ${fmtR(c.id, c.rg)})`);
+const rel = path.relative(root, md);
 console.log(
-  `\nSonuç: ${reds ? `KIRMIZI (${reds})` : 'YEŞİL'} · UYARI ${warns} · ${runs} koşu · ${mmss(dur)} · rapor ${path.relative(root, md)}`,
+  `\n${SENT ? 'Nöbetçi' : 'Sonuç'}: ${reds ? `KIRMIZI (${reds})` : 'YEŞİL'} · UYARI ${warns} · ${runs} koşu · ${mmss(dur)} · rapor ${SENT && !reds && !process.env.GATE_OUT ? 'yok (yeşil)' : rel.startsWith('..') ? md : rel}`,
 );
+// nöbetçi yeşilse geçici klasörü sil (her check'te birikmesin); kırmızıda log ve rapor kalır
+if (SENT && !reds && !process.env.GATE_OUT) rmSync(tmp, { recursive: true, force: true });
+if (SENT && reds)
+  console.log(
+    'Denge bandı tolerans × 2 dışında (ya da koşu hatası). Hızlı kapıyı koş: npm run balance:gate; bant mı eskidi, denge mi kaydı: balance-spec.md §7, §11.',
+  );
 process.exit(reds ? 1 : 0);
