@@ -125,7 +125,7 @@ import {
 import { introLine } from '../systems/intro-line';
 import { layerRng, recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
-import { Speech, readTime } from '../systems/speech';
+import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { survAbsorb, survGlow, survInit, survKill, survStep, type SurvState } from '../systems/survival';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
@@ -532,8 +532,9 @@ export class GameScene extends Phaser.Scene {
   revealing = false;
   /** oynayan ara sahnenin bitiş işi (olay eylemi); ara sahne bitince ya da bekçi kaldırınca çalışır */
   private pendingCut: (() => void) | null = null;
-  /** kilit bekçileri: giriş kartı 6 sn'de, sahnesi ölmüş ara sahne 1,5 sn'de kendiliğinden kalkar (T2) */
-  private revealWatch = new LockWatch(6);
+  /** kilit bekçileri: giriş kartı kendi tavanından (`INTRO_MAX`) 0,4 sn sonra, sahnesi ölmüş ara sahne 1,5 sn'de
+   * kendiliğinden kalkar (T2; BL3: sabit 6 sn D1'in uzun kartını 5,6 sn'de kesiyordu) */
+  private revealWatch = new LockWatch(INTRO_MAX / 1000 + INTRO_WATCH_PAD);
   private cutWatch = new LockWatch(1.5);
   /** hafta zorluğu (meta.weekScale) */
   ws = weekScale(1);

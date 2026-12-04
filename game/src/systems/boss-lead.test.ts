@@ -7,7 +7,10 @@ import {
   leadTune,
   leadTime,
   linePool,
+  paceKey,
   pickLine,
+  retinueMul,
+  shotPasses,
   slotLocal,
   slotWorld,
   splitRetinue,
@@ -44,10 +47,53 @@ describe('BL1 boss lider: saf kurallar', () => {
   });
   it("boss'a özel ayar veriden: Son Dakika Müdürü süresiz, Fazla Mesai süresiz", () => {
     expect(leadTune('m55', false).timed).toBe(false);
-    expect(leadTune('can', false)).toEqual({ n: leadN(BOSS_LEAD), T: leadTime(BOSS_LEAD), timed: true });
+    expect(leadTune('can', false)).toEqual({
+      n: leadN(BOSS_LEAD),
+      T: leadTime(BOSS_LEAD),
+      release: BOSS_LEAD.release,
+      timed: true,
+    });
     expect(leadTune('can', true).timed).toBe(BOSS_LEAD.ot.timer);
-    const d = { ...BOSS_LEAD, boss: { gm: { n: 99, timer: 30 } } };
-    expect(leadTune('gm', false, d)).toEqual({ n: d.nMax, T: d.timerMin, timed: true });
+    const d = { ...BOSS_LEAD, boss: { gm: { n: 99, timer: 1 } } };
+    expect(leadTune('gm', false, d)).toEqual({ n: d.nMax, T: d.timerMin, release: d.release, timed: true });
+  });
+  it("BL3 tempo: boss'a özel > pace.<quick|full> > genel; süre aralığa kırpılır; quick verilmezse tempo yok", () => {
+    expect(paceKey(true)).toBe('quick');
+    expect(paceKey(false)).toBe('full');
+    const d = {
+      ...BOSS_LEAD,
+      timer: 80,
+      timerMin: 40,
+      timerMax: 90,
+      release: 10,
+      retinue: { hp: 0.5, dmg: 0.5, boss: 0.5 },
+      pace: {
+        quick: { timer: 45, release: 4, retinue: { hp: 0.6, dmg: 0.7, boss: 0.8 } },
+        full: { timer: 20 },
+      },
+      boss: { gm: { timer: 70 } },
+    };
+    expect(leadTune('can', false, d, true)).toMatchObject({ T: 45, release: 4 });
+    expect(leadTune('can', false, d, false)).toMatchObject({ T: 40, release: 10 }); // 20 → timerMin
+    expect(leadTune('can', false, d)).toMatchObject({ T: 80, release: 10 });
+    expect(leadTune('gm', false, d, true).T).toBe(70);
+    expect(retinueMul(d, true)).toEqual({ hp: 0.6, dmg: 0.7, boss: 0.8 });
+    expect(retinueMul(d, false)).toEqual({ hp: 0.5, dmg: 0.5, boss: 0.5 }); // full'de retinue yok: genel
+    expect(retinueMul(d)).toEqual({ hp: 0.5, dmg: 0.5, boss: 0.5 });
+    // bozuk serbest kalma: 0 (LeadClock'ta 0 = öfke sürer; negatif/NaN olmaz)
+    expect(leadTune('can', false, { ...d, pace: { quick: { release: NaN } } }, true).release).toBe(0);
+    // gerçek veri: iki tempo da aralıkta
+    for (const q of [true, false]) {
+      const t = leadTune('can', false, BOSS_LEAD, q);
+      expect(t.T).toBeGreaterThanOrEqual(BOSS_LEAD.timerMin);
+      expect(t.T).toBeLessThanOrEqual(BOSS_LEAD.timerMax);
+      expect(t.release).toBeGreaterThan(0);
+    }
+  });
+  it('BL3 kök neden: maiyete çarpan mermi delip geçer; boss, kaçan ve sıradan düşman mermiyi yer', () => {
+    expect(shotPasses({ lead: 'f' })).toBe(true);
+    expect(shotPasses({ lead: 'x' })).toBe(false);
+    expect(shotPasses({})).toBe(false);
   });
   it('formasyon: boss önde, sıralar arkada ve ortalı; taşan son sıra genişliğiyle sürer', () => {
     expect(slotLocal(0, F)).toEqual({ back: 18, side: -16 });

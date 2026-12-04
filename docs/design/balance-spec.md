@@ -560,3 +560,45 @@ enemyPm 150 altına iniyor (dalga duruyor): kapı da "daha kolay ve daha uzun" d
 öncelikli ya da maiyete delip geçme): kök neden bu; (2) tempo başına ayar (`retinue` / `timer` kısa ve tam ayrı) ve
 kısa mesaide süre bütçesi; (3) persona eşli ölçüm (Faks Makinesi maiyete en çok takılan silah mı). Cenk telefonda
 `?bosslead=1` ile his kontrolü yapabilir (kısa mesai, Pınar).
+
+### 10.1 BL3 (2026-12-04, İbrahim): kök neden yeniden ölçüldü, tempo başına ayar
+
+**Kök neden düzeltmesi.** BL2'nin "maiyet boss'u mermiden kalkanlıyor" teşhisi ölçümde küçük çıktı. Sonda (Mahmut K=1
+kısa, N=16, boss canlıyken hasar): maiyetin yediği hasar boss'unkinin %10–15'i, maiyet boss ile oyuncu arasında
+zamanın %11–20'si. Hedefleme zaten boss öncelikli (`GameScene.nearest`, 2026-11-30). Yine de "boss önde lead eder"
+tarifi için mermi maiyeti deler: maiyete çarpan düz mermi hasar verir ama tükenmez, sekmez, Hallederiz balonu
+patlamaz (`boss-lead.ts shotPasses`, `projectiles.ts`). Denge etkisi sıfıra yakın (aynı tohumla BL2 ile TTK aynı).
+
+**Asıl neden.** (1) Kapalıyken boss TTK kesik ölçülüyor: geç devrilen boss `boss.leave` ile ödülsüz kalkıyor ya da gün
+bitiyor, kayda yalnız hızlı ölümler giriyor (Mahmut kısa Hayro 7/16 kayıt). Lider açıkken saat durduğu için her boss
+devrilir, yavaşlar da kayda girer: "TTK uzadı" büyük ölçüde bu. Tam mesaide lider TTK'yı kısaltıyor (Mahmut Hayro
+117,8 → 50,7 sn). (2) Süre: saat boss devrilene dek durur, run'a boss başına ≈ TTK eklenir. (3) Kolaylık: lider
+sürerken dalga yok (`spawnMul` 0), maiyet zayıf; tam mesaide ~4 boss × 40 sn dalgasız geçiyor. Dalgayı açmak
+(`spawnMul` 0,5–1) iki personada da kötü (Mahmut kısa 3–5/16), denenip bırakıldı.
+
+**Tempo verisi** (`boss-lead.json pace`, `boss` > `pace` > genel): kısa `timer` 90, `release` 5, `retinue` 0,4/0,5/0,75;
+tam `timer` 35, `release` 5, `retinue` 0,7/0,8/1. Tam mesaide 35 sn sonra "Toplantı uzadı" ve 5 sn sonra saat akar:
+hem süreyi hem kolaylığı kesen tek kol. `timerMin` 60 → 30 (yalnız tam tempo kullanıyor; genel `timer` 60 aynı).
+
+**Ölçüm** (N=16, S0=1, eşli tohum, `FIGHT=1 VAC=3 DMGX=2 DAY=4`, kendi dev sunucusu; BL2 sütunu bugünkü main):
+
+| Profil | Tempo | Kapalı | BL2 (main) | BL3 | Süre med kapalı → BL2 → BL3 |
+|---|---|---|---|---|---|
+| Pınar K=1 | kısa | 9 | 14 (+31) | 14 (+31) | 356 → 465 → 465 |
+| Pınar K=1 | tam | 10 | 16 (+38) | 10 (0) | 677 → 822 → 793 |
+| Pınar K=2,5 | kısa | 0 | 1 (+6) | 1 (+6) | 244 → 269 → 269 |
+| Pınar K=2,5 | tam | 0 | 1 (+6) | 0 (0) | 460 → 492 → 486 |
+| Mahmut K=1 | kısa | 12 | 8 (−25) | 11 (−6) | 407 → 478 → 482 |
+| Mahmut K=1 | tam | 10 | 15 (+31) | 11 (+6) | 640 → 821 → 778 |
+| Mahmut K=2,5 | kısa | 2 | 0 (−12) | 0 (−12) | 259 → 295 → 307 |
+| Mahmut K=2,5 | tam | 3 | 8 (+31) | 1 (−12) | 526 → 774 → 504 |
+
+Kısa mesai denemeleri (yalnız K=1, Pınar / Mahmut): `timer` 30–40 (öfke sık) 10–13 / 3–6; lider boss hasarı 1,0
+11 / 4; 0,6 16 / 13; dalga açık 12–16 / 3–5. Kısa mesaide Pınar (uzaktan) her kolda kolaylaşıyor, Mahmut (yakın halka)
+boss hasarına ve öfkeye çok duyarlı: tempo kolları iki personayı birlikte banda sokmuyor.
+
+**Karar: `enabled: false` kalır.** Sekiz satırdan yedisi ±25 içinde, tam mesai süreleri ≤ 800; kalan: kısa Pınar K=1
++31 (bir kazanma fazla) ve kısa Mahmut K=1 süre 482 (> 480). Sıradaki kol persona ya da menzil başına ayar (Designer):
+kısa mesaide lider sürerken uzak menzilli personaya baskı (ör. maiyet kaçanları sınırlamak, boss'un menzilli
+saldırısı). Tam tempo `timer` 35, BL1'in 60–90 sn aralığının dışında: Cenk/Designer onayı.
+

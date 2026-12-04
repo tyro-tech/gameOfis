@@ -3,6 +3,7 @@ import { WD } from '../data';
 import { Audio } from './audio';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
+import { shotPasses } from './boss-lead';
 
 /**
  * Oyuncu mermileri, ışınlar ve postlar. Prototipteki updShots() (v2-game.js 437–450) birebir.
@@ -250,7 +251,7 @@ export function updateShots(s: GameScene, dt: number) {
         continue;
       }
       let touched = false;
-      s.query(sh.x, sh.y, 4, () => (touched = true));
+      s.query(sh.x, sh.y, 4, (e) => (touched ||= !shotPasses(e))); // BL3: maiyete değince patlamaz
       if (!touched) continue;
       sh.dead = true;
       // HALLETTİK (evrim): söz her zaman tutulur
@@ -294,6 +295,7 @@ export function updateShots(s: GameScene, dt: number) {
       s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
       if (sh.conv) convert(s, e, sh.conv);
       if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
+      if (shotPasses(e)) return; // BL3: maiyet mermiyi yemez (delip geçer), boss kalkansız
       if (--sh.pierce! <= 0) sh.dead = true;
       else if (sh.bounce) bounceShot(s, sh, e);
     });

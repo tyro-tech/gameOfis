@@ -36,6 +36,8 @@ export interface LeadRun {
   hy: number;
   joined: Enemy[];
   firstFlee: boolean;
+  /** başta uygulanan maiyet çarpanı (BL3: tempo verisinden); bitişte aynısı geri alınır */
+  rm: { hp: number; dmg: number; boss: number };
 }
 export interface BossLead {
   d: BossLeadData;
@@ -91,9 +93,9 @@ function eligible(e: Enemy) {
 function start(g: GameScene, L: BossLead, boss: Enemy) {
   const d = L.d;
   boss.led = true;
-  const tu = leadTune(boss.type, !!g.ot, d); // boss'a özel ayar veriden (boss-lead.json `boss`)
+  const tu = leadTune(boss.type, !!g.ot, d, !!g.quick); // boss'a özel > tempo (BL3 `pace`) > genel
   const { join, flee } = splitRetinue(boss, g.en.filter(eligible), tu.n);
-  const rm = retinueMul(d); // BL2: maiyet canı/hasarı, lider boss hasarı
+  const rm = retinueMul(d, !!g.quick); // BL2: maiyet canı/hasarı, lider boss hasarı (BL3: tempo başına)
   boss.dmgMul = (boss.dmgMul ?? 1) * rm.boss;
   join.forEach((e, i) => {
     e.lead = 'f';
@@ -112,12 +114,13 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
     m = Math.hypot(dx, dy) || 1;
   L.run = {
     boss,
-    clock: new LeadClock(tu.T, d.release, tu.timed),
+    clock: new LeadClock(tu.T, tu.release, tu.timed),
     talk: new LeadTalk(d.talk.order, d.talk.gap, () => L.rng.next()),
     hx: dx / m,
     hy: dy / m,
     joined: join,
     firstFlee: true,
+    rm,
   };
   L.n.leads++;
   L.n.joined += join.length;
@@ -126,7 +129,7 @@ function start(g: GameScene, L: BossLead, boss: Enemy) {
 
 /** Lider biter: maiyet sıradan düşmana döner (kaçanlar kaçmaya devam eder). */
 function finish(L: BossLead) {
-  const rm = retinueMul(L.d);
+  const rm = L.run?.rm ?? retinueMul(L.d);
   for (const e of L.run?.joined ?? [])
     if (!e.dead) {
       e.lead = e.slot = undefined;
@@ -202,7 +205,7 @@ export function leadStep(g: GameScene, dt: number) {
   if (ev === 'rage') enrage(g, L, R.boss);
   if (ev === 'free') {
     L.n.free++;
-    R.boss.dmgMul = (R.boss.dmgMul ?? 1) / retinueMul(L.d).boss; // saat akınca lider indirimi biter
+    R.boss.dmgMul = (R.boss.dmgMul ?? 1) / R.rm.boss; // saat akınca lider indirimi biter
     finish(L);
     return;
   }

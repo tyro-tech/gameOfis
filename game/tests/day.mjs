@@ -2330,6 +2330,32 @@ try {
       r.joined = G.en.filter((e) => !e.dead && e.lead === 'f').length;
       r.fled = G.lead?.n.fled ?? 0;
       r.hold = G.hold;
+      // BL3 kök neden: maiyete çarpan mermi delip geçer (hasar verir, tükenmez); maiyet dışı düşman mermiyi yer
+      const shotAt = (e) => {
+        const sh = {
+          k: 'atas',
+          w: 'atas',
+          x: e.x,
+          y: e.y - 6,
+          vx: 0.001,
+          vy: 0,
+          life: 1,
+          L: 1,
+          dmg: 1,
+          pierce: 1,
+          hit: new Set(),
+          rot: 0,
+          spr: G.add.sprite(e.x, e.y, 'sp', 'atas_0'),
+        };
+        G.shots.push(sh);
+        const hp0 = e.hp;
+        G.step(1 / 120);
+        return { hurt: e.hp < hp0 || e.dead, alive: G.shots.includes(sh) && !sh.dead };
+      };
+      const ret = G.en.find((e) => !e.dead && e.lead === 'f');
+      if (ret) r.pierce = shotAt(ret);
+      if (boss) r.block = shotAt(boss); // boss (ya da üstündeki tepsi sırası) mermiyi yer: delme yalnız maiyette
+      G.shots.forEach((sh) => (sh.dead = true));
       const t0 = G.t;
       go(20);
       r.dt = +(G.t - t0).toFixed(3);
@@ -2380,6 +2406,10 @@ try {
           r.joined <= 20 &&
           r.fled > 0,
         `BL1 açık (?bosslead=1): saat durur, maiyet ${r.joined}, kaçan ${r.fled}`,
+      );
+      ok(
+        r.pierce?.hurt && r.pierce.alive && r.block && !r.block.alive,
+        `BL3 açık: maiyete çarpan mermi hasar verir ve delip geçer, boss'ta tükenir (${JSON.stringify([r.pierce, r.block])})`,
       );
       ok(r.after > 0 && r.ended, 'BL1 açık: boss devrilince saat akar');
       ok(

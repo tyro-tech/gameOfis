@@ -427,7 +427,7 @@ try {
   );
   // kartın kendi zamanlayıcısıyla (yük altında duvar saati uzar: Phaser zamanlayıcısı kare süresini kırpar)
   ok(
-    r.holdMs >= 4800 && r.holdMs <= 5600,
+    r.holdMs >= 4800 && r.holdMs <= 7400, // BL3: tavan INTRO_MAX 7400 (iki kısa laf; systems/speech.ts)
     `B6: boss giriş kartı ${r.holdMs} ms açık kalır (replik + ipucu; eski 3800)`,
   );
   ok(
