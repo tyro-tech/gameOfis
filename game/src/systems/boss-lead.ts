@@ -22,12 +22,16 @@ export const leadOn = (search = '', d: Pick<BossLeadData, 'enabled'> = BOSS_LEAD
 const fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+/** BL3 tempo anahtarı: kısa mesai (`of_quick`) `quick`, tam mesai `full`. */
+export const paceKey = (quick: boolean) => (quick ? 'quick' : 'full');
+
 /**
  * Maiyet çarpanı (BL2): katılan düşmanın canı × hp, temas hasarı × dmg; lider boss'un hasarı × boss (saat dururken;
- * serbest kalınca geri alınır). Bozuk/eksik veride 1.
+ * serbest kalınca geri alınır). BL3: tempo verisi (`pace.<quick|full>.retinue`) genel değeri ezer. Bozuk/eksik
+ * veride 1.
  */
-export const retinueMul = (d: Pick<BossLeadData, 'retinue'> = BOSS_LEAD) => {
-  const r = d.retinue;
+export const retinueMul = (d: Pick<BossLeadData, 'retinue' | 'pace'> = BOSS_LEAD, quick?: boolean) => {
+  const r = (quick === undefined ? undefined : d.pace?.[paceKey(quick)]?.retinue) ?? d.retinue;
   return {
     hp: fin(r?.hp) && r.hp > 0 ? r.hp : 1,
     dmg: fin(r?.dmg) && r.dmg >= 0 ? r.dmg : 1,
@@ -43,17 +47,28 @@ export const leadTime = (d: Pick<BossLeadData, 'timer' | 'timerMin' | 'timerMax'
   clamp(fin(d.timer) ? d.timer : d.timerMax, d.timerMin, d.timerMax);
 
 /**
- * Bir boss için lider ayarı (veriden): maiyet boyu, süre, süreli mi. `boss.<tür>` genel değerleri ezer (aralıklar
- * yine kırpılır); Fazla Mesai'de `ot.timer` false ise süre yok.
+ * Bir boss için lider ayarı (veriden): maiyet boyu, süre, serbest kalma, süreli mi. Öncelik: `boss.<tür>` > tempo
+ * (`pace.<quick|full>`, BL3) > genel; süre yine [timerMin, timerMax] aralığına kırpılır. Fazla Mesai'de `ot.timer`
+ * false ise süre yok. `quick` verilmezse tempo verisi okunmaz.
  */
-export function leadTune(type: string, ot: boolean, d: BossLeadData = BOSS_LEAD) {
-  const o = d.boss?.[type] ?? {};
+export function leadTune(type: string, ot: boolean, d: BossLeadData = BOSS_LEAD, quick?: boolean) {
+  const o = d.boss?.[type] ?? {},
+    pc = quick === undefined ? undefined : d.pace?.[paceKey(quick)];
+  const rel = pc?.release ?? d.release;
   return {
     n: leadN({ ...d, n: o.n ?? d.n }),
-    T: leadTime({ ...d, timer: o.timer ?? d.timer }),
+    T: leadTime({ ...d, timer: o.timer ?? pc?.timer ?? d.timer }),
+    release: fin(rel) && rel >= 0 ? rel : 0,
     timed: (o.timed ?? true) && (!ot || d.ot.timer),
   };
 }
+
+/**
+ * BL3 (kök neden, balance-spec §10): maiyete çarpan oyuncu mermisi delip geçer; maiyete hasar verir ama tükenmez,
+ * sekmez, patlamaz. Boss önde lead eder, arkasındaki sıra onu mermiden kalkanlamaz. Hedefleme zaten boss öncelikli
+ * (`GameScene.nearest`). Lider yokken hiçbir düşmanda `lead` yok: davranış bugünkü gibi.
+ */
+export const shotPasses = (e: { lead?: 'f' | 'x' }) => e.lead === 'f';
 
 export interface Pt {
   x: number;

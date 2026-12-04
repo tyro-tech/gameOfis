@@ -1153,6 +1153,13 @@ export interface BossLeadData {
   retinue?: { hp: number; dmg: number; boss?: number };
   formation: { rows: number[]; gap: number; back: number; lead: number; catchUp: number };
   talk: { order: ('join' | 'flee')[]; gap: [number, number]; hist: number };
+  /** BL3 tempo başına ayar (kısa `quick`, tam `full`): süre, serbest kalma, maiyet çarpanı genel değeri ezer */
+  pace?: Partial<
+    Record<
+      'quick' | 'full',
+      { timer?: number; release?: number; retinue?: { hp: number; dmg: number; boss?: number } }
+    >
+  >;
   /** boss'a özel ayar (yoksa genel): maiyet, süre, süreli mi */
   boss?: Record<string, { n?: number; timer?: number; timed?: boolean }>;
   ot: { timer: boolean };

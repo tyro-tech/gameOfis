@@ -2,7 +2,19 @@ import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { QUIP } from '../data';
 import { Rng } from './rng';
-import { HERO_CAP, INTRO_MAX, INTRO_MIN, READ, Speech, answerDelay, introHoldMs, readTime } from './speech';
+import {
+  HERO_CAP,
+  INTRO_MAX,
+  INTRO_MIN,
+  INTRO_TYPE_AT,
+  INTRO_WATCH_PAD,
+  READ,
+  Speech,
+  answerDelay,
+  introHoldMs,
+  readTime,
+} from './speech';
+import { LockWatch } from './crash';
 import { lineId, recentOf, type Hist } from './gen';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -116,10 +128,22 @@ describe('boss giriş kartı süresi (QA B6)', () => {
     expect(ms).toBeGreaterThanOrEqual(Math.min(INTRO_MAX, (readTime(line) + readTime(tip)) * 1000));
     expect(ms).toBeGreaterThan(3800);
   });
-  it('sınırlar: boş metin en az eski süre, uzun metin giriş kartı bekçisinin (6 sn) altında', () => {
+  it('sınırlar: boş metin en az eski süre, uzun metin tavanda', () => {
     expect(introHoldMs('', '')).toBe(INTRO_MIN);
     expect(introHoldMs('a '.repeat(40), 'b '.repeat(40))).toBe(INTRO_MAX);
-    expect(INTRO_MAX).toBeLessThan(6000);
+  });
+  it('BL3: tavan iki kısa lafı READ normuyla okutur (~7,5 sn); bekçi kartı kendi tavanından önce kesmez', () => {
+    const four = 'bir iki üç dört';
+    expect(INTRO_MAX).toBe(INTRO_TYPE_AT + Math.round((readTime(four) + readTime(four)) * 1000));
+    expect(INTRO_MAX).toBeGreaterThanOrEqual(7000);
+    expect(INTRO_MAX).toBeLessThanOrEqual(8000);
+    // GameScene revealWatch = INTRO_MAX / 1000 + INTRO_WATCH_PAD: kartın kendi kapanışı her zaman önce
+    expect(INTRO_WATCH_PAD).toBeGreaterThan(0);
+    expect(INTRO_WATCH_PAD).toBeLessThanOrEqual(1);
+    const w = new LockWatch(INTRO_MAX / 1000 + INTRO_WATCH_PAD);
+    let fired = false;
+    for (let t = 0; t < INTRO_MAX / 1000; t += 1 / 60) fired ||= w.tick(true, 1 / 60);
+    expect(fired).toBe(false);
   });
 });
 

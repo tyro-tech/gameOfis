@@ -47,12 +47,17 @@ export function answerDelay(first: string, boss = false) {
 
 /**
  * Boss giriş kartının kendiliğinden kapanma süresi (ms; QA B6): replik 0,82 sn'de yazılmaya başlar, okuma normu
- * (`readTime`) replik + ipucu kadar ekranda kalır. En az eski 3,8 sn; en çok 5,6 sn (GameScene giriş kartı bekçisi
- * 6 sn'de dünyayı kendisi açar). Dokunarak 0,9 sn'den sonra her an kapanır.
+ * (`readTime`) replik + ipucu kadar ekranda kalır. En az eski 3,8 sn. En çok `INTRO_MAX`: iki kısa laf
+ * (`INTRO_WORDS` kelime, boss'un sözü ve karşı laf; Cenk 2026-12-04 "hem boss hem Pınar karşılıklı lafını söylesin,
+ * gerekirse süre uzasın") READ normuyla okunacak kadar, ≈ 7,4 sn (D1 öncesi 5,6). GameScene giriş kartı bekçisi
+ * (`revealWatch`) `INTRO_MAX + 0,4 sn`'de dünyayı kendisi açar. Dokunarak 0,9 sn'den sonra her an kapanır.
  */
 export const INTRO_TYPE_AT = 820,
   INTRO_MIN = 3800,
-  INTRO_MAX = 5600;
+  INTRO_WORDS = 4,
+  INTRO_MAX = INTRO_TYPE_AT + Math.round(2 * (READ.base + READ.word * INTRO_WORDS) * 1000);
+/** Giriş kartı bekçisinin payı (sn): kartın kendi kapanışı `INTRO_MAX`'ta, bekçi bundan sonra (GameScene). */
+export const INTRO_WATCH_PAD = 0.4;
 export function introHoldMs(line: string, tip = '') {
   const read = (line.trim() ? readTime(line) : 0) + (tip.trim() ? readTime(tip) : 0);
   return Math.round(Math.min(INTRO_MAX, Math.max(INTRO_MIN, INTRO_TYPE_AT + read * 1000)));
