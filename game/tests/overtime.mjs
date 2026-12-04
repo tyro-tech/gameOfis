@@ -4,7 +4,7 @@
 //   6 saat, boss sırası, lanet birikimi, nefes kartında dünya donuk, saat iş yüküne bağlı, §8 tavanları, rekor kaydı,
 //   ana oyuna güç taşınmaz.
 // - Başlık mod seçicisi (T13, Cenk 2026-12-02): Fazla Mesai herkese açık; seçilince başlat düğmesi kırmızı "FAZLA
-//   MESAİYE BAŞLA" olur, tempo (of_quick) değişmez; 12+ uyarı kartı yalnız ilk girişte.
+//   MESAİYE BAŞLA" olur, tempo (prefs.pace, eski of_quick) değişmez; 12+ uyarı kartı yalnız ilk girişte.
 // - Kal? kartı (Cenk 2026-12-02): temiz kayıtta da her kazanılan gün sonrası çıkar; eğitim gününde çıkmaz.
 // - "Kal": gün kazanılmış ve primi ödenmişken fazla mesai; ölüm günü geri almaz, prim yarı.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
@@ -97,12 +97,14 @@ try {
         const f = find(txt);
         return !!f && f.c.visible;
       };
+      const prefs = JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? '{}').prefs;
       return {
         start: vis('MESAİYE BAŞLA'),
         ot: vis('FAZLA MESAİYE BAŞLA'),
         segs: conts.reduce((n, c) => n + c.list.filter((o) => /^\d.*dk$/.test(o.text ?? '')).length, 0),
-        mode: localStorage.getItem('of_mode'),
-        quick: localStorage.getItem('of_quick'),
+        // tercihler kayıtta (schema 2: eski of_mode / of_quick → prefs.mode / prefs.pace); eski biçimde raporlanır
+        mode: prefs?.mode ?? null,
+        quick: prefs ? (prefs.pace === 'full' ? '0' : '1') : null,
       };
     }, what);
   const otCardUp = () =>

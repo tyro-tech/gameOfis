@@ -4,6 +4,7 @@ import { PERSONA, TWISTS, rideOf } from '../data';
 import { PACE, applyDayEnd, modeOf, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
+import { defaults } from './save-migrate';
 
 const run = (o: Partial<RunResult> = {}): RunResult => ({
   win: true,
@@ -15,6 +16,7 @@ const run = (o: Partial<RunResult> = {}): RunResult => ({
   ...o,
 });
 const save = (o: Partial<SaveData> = {}): SaveData => ({
+  ...defaults(),
   seenTut: true,
   day: 0,
   gold: 0,

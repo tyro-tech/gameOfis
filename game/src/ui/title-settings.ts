@@ -232,8 +232,9 @@ export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona
           const code = window.prompt('Yedek kodunu yapıştır (OFIS1:…):');
           if (!code) return;
           const o = importSave(code);
-          if (!o) return void window.alert('Kod okunamadı. Tamamını kopyaladığından emin ol.');
-          Save.load(o);
+          // Save.load: bu sürümden yeni şemalı yedek (ya da yazma kilidi) reddedilir; aynı uyarı
+          if (!o || !Save.load(o))
+            return void window.alert('Kod okunamadı. Tamamını kopyaladığından emin ol.');
           scene.scene.start('Title');
         },
       },

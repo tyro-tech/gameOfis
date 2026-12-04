@@ -51,7 +51,9 @@ export const Update = {
       native: Capacitor.isNativePlatform(),
     });
     if (!this.enabled) return false;
-    setTimeout(() => void this.check(), UPD.firstDelaySec * 1000);
+    // kayıt bu paketten yeni şemalı (Save.locked: yazma kapalı): bildirimi hemen ara, "bir daha sorma" geçersiz
+    if (Save.locked) this.dismissed = null;
+    setTimeout(() => void this.check(), Save.locked ? 0 : UPD.firstDelaySec * 1000);
     setInterval(() => void this.check(), UPD.checkMin * 60 * 1000);
     const onFocus = () => {
       if (document.visibilityState !== 'visible') return;

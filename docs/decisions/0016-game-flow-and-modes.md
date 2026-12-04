@@ -1,7 +1,7 @@
 # 0016. Oyun akışı ve mod mimarisi: tek akış durum makinesi, mod = yapılandırma, sürümlü kayıt
 
-- Durum: Önerildi
-- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; onay bekliyor) · Yazan: Engineer
+- Durum: Kabul edildi (Cenk 2026-12-04)
+- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; koordinatör aktarımı, "evet onaylı") · Yazan: Engineer
 - İlgili: vizyon `docs/design/vision.md` §4, §9; ADR 0014 (platform/storage), 0017, 0018, 0019
 - Dayanak (skill, `.claude/skills/`): `save-systems` (tam sayı sürüm, adım adım göç, yeni kaydı reddet, yedek, sürüm başına fixture), `roguelike` §3/§6 (run durumu ile profil durumu ayrı), `phaser-core` (kurallar sahne dışında; restart'ta durum sızıntısı)
 
@@ -39,7 +39,7 @@ Vizyon üç mod (Hikâye 2 hafta + 2. tur, Survivor, Fazla Mesai), mesailer aras
 - Kayıt `schema > CURRENT` ise (eski sürüm sekme/PWA önbelleği yeni kaydı açtı): kayıt olduğu gibi okunur, **yazma kapanır**, güncelleme bildirimi (T21) gösterilir. Yeni kaydı eski kod ezmez.
 - **Dilimler** (`roguelike` §6): `profile` (açılan persona, prim, Özlük, istatistik, `rel`, `gifts`, görülenler; ölümle silinmez), `story` (Hikâye turu; "yeni tur" yalnız bunu sıfırlar), `today` (gündem, lanet, `dayPick`, `secim`, `morn`, `tea`: gün sonunda `applyResult` temizler). **Mesai içi run durumu kayda yazılmaz**: yarıda kalan mesai baştan başlar (bugünkü davranış, T21 uyarısı da bunu söyler).
 - Yeni kod `Save.data` alanına doğrudan yazmaz; dilim başına saf `apply*` fonksiyonu (`(sv, …) => void`, birim testli). Eski 191 referans dokunuldukça taşınır.
-- İlk göç (schema 2): ilerleme anahtarları kayda (`prefs { mode, pace, persona }`, `seen.hero`, `best`); `story { week, day, tries, done, tour, ending }` eski `day` / `finale`'den türetilir; `clues: []`, `tea: null`, `rel` persona eksenleriyle genişler. Cihaz ayarları (`of_mute`, ses, `of_fps30`, `of_bigtext`, `of_shake`, `of_haptics`, `of_keyhints`, `of_skip`, `of_ride`, ulti ayarları) kayıt dışında kalır; tanılama (`of_funnel`, `of_ptlog*`, `of_upd_skip`, `of_lastErr`) da.
+- İlk göç (schema 2, geçiş adımı 1): ilerleme anahtarları kayda (`prefs { mode, pace, persona }`, `seen.hero`, `best`); eski anahtar açılışta kayda katılır ve silinir. Hikâye göçü (schema 3, adım 5): `story { week, day, tries, done, tour, ending }` eski `day` / `finale`'den türetilir (H3'teki kayıt H2 Cuma'ya kırpılır, aşağıda Kararlar); `clues: []`, `tea: null`, `rel` persona eksenleriyle genişler. Cihaz ayarları (`of_mute`, ses, `of_fps30`, `of_bigtext`, `of_shake`, `of_haptics`, `of_keyhints`, `of_skip`, `of_ride`, ulti ayarları) kayıt dışında kalır; tanılama (`of_funnel`, `of_ptlog*`, `of_upd_skip`, `of_lastErr`) da.
 
 **4. Geri kaymayı önleyen mandal (ratchet).** Vitest `flow-ratchet.test.ts` kaynakta sayar: director dışındaki `scene.start/launch/restart` ve `Save.data` yazımları testteki taban sayıyı aşamaz; sayı yalnız düşer, düşünce taban aynı commit'te güncellenir. Kural belgede değil testte yaşar (ADR 0015 deseni).
 
@@ -71,16 +71,24 @@ Vizyon üç mod (Hikâye 2 hafta + 2. tur, Survivor, Fazla Mesai), mesailer aras
 
 ## Geçiş planı (her adım ayrı dal, `npm run check` yeşil)
 
-1. **S** — `schema` alanı, göç iskeleti (1 → 1, no-op), `normalize`, yedek, gelecek şema kilidi, fixture'lar. Davranış aynı.
+1. **S** — `schema` alanı, göç zinciri, `normalize`, yedek (`of_save_bak`, bozuk ham metin `of_save_bad`), gelecek şema kilidi, değişmez v1 fixture'ları; schema 2 göçü (5 ayrı anahtar kayda). Dilimler (`profile / story / today`) yalnız tipte (`save-migrate.ts` `SLICES`). Davranış aynı.
 2. **S** — ratchet testi (bugünkü sayılar taban).
 3. **M** — `ModeDef` + `RunConfig`; `GameScene.init` adaptörle `RunConfig` alır, mod bayrakları `cfg.mode`'dan; `end()` → `RunResult` + `applyResult`. Aynı seed, aynı sonuç.
 4. **M** — akış makinesi + director, bugünkü akış birebir (Kapak → Title → HeroIntro → Cut → Agenda → Game → tutanak → Title/Shop); sahnelerdeki geçişler director'a; ratchet 0.
-5. **M** — schema 2 göçü (prefs, `story`, `clues`, `tea`, `rel.<persona>`), Hikâye takvimi `modes.json`'da 2 hafta (final H2 Cuma; `final.json` + hafta çarpanı Designer/Narrative ile), Hikâye `enabled: false` arkasında.
+5. **M** — schema 3 göçü (`story`, `clues`, `tea`, `rel.<persona>`; H3 → H2 Cuma kırpması burada, 2 haftalık takvimle birlikte, Faz 4), Hikâye takvimi `modes.json`'da 2 hafta (final H2 Cuma; `final.json` + hafta çarpanı Designer/Narrative ile), Hikâye `enabled: false` arkasında.
 6. **L (Faz 1)** — menüde üç mod, Hikâye akışı merkezle (ADR 0019), Survivor/Fazla Mesai `hub: false`.
+
+## Kararlar (2026-12-04)
+
+- **H3'te kalmış kayıt H2 Cuma'ya kırpılır** (Cenk, evet). Göç Faz 4'te, 2 haftalık takvim gelince yazılır (geçiş adımı 5, schema 3); şimdi yazılmaz. Fixture `v1-week3-finale-istifa.json` bugünden durur.
+- **Kısa/Tam mod değil, bir ayar** (`pace`; her modda geçerli, Fazla Mesai'de yok sayılır). CEO kararı (Cenk bıraktı).
+- **Fazla Mesai baştan açık** (`modes.json` kilitsiz). CEO kararı (Cenk bıraktı); Cenk 2026-12-02 kararının teyidi.
+- **1. haftadan sonra Pınar'a başlangıç silahı seçimi** (Hikâye; `RunConfig`'e silah alanı Faz 1'de). CEO kararı (Cenk bıraktı).
+- **Murat'ın Torpili** kabul (her yenilgide −%5, tavan −%25, Hikâye'de açık, ayarlardan kapanır; ayrıntı ADR 0019 §5). CEO kararı (Cenk bıraktı).
 
 ## Açık sorular
 
-1. H3'te kalmış kayıt: H2 Cuma'ya mı kırpılsın, yoksa "Hikâye bitti, 2. tur açık" mı sayılsın? (Öneri: `finale` seçilmişse bitti, değilse H2 Cuma.)
+1. ~~H3'te kalmış kayıt~~ Kapandı: H2 Cuma'ya kırpılır (Kararlar).
 2. Survivor'da gün kuralı ve hafta çarpanı oyuncu seçimi mi, sabit mi? (Vizyon "gün kuralı serbest" diyor; hafta zorluğu açık.)
 3. Prim/Özlük ekonomisi Hikâye ile Survivor arasında ortak mı? (Öneri: ortak; Hikâye yeni turu ekonomiyi silmez.)
 4. Birden çok kayıt yuvası gerekir mi? (Öneri: hayır; tek kayıt, dilim başına sıfırlama.)

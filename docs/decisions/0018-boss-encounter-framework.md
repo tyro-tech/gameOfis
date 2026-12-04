@@ -1,7 +1,7 @@
 # 0018. Boss karşılaşma çerçevesi: aşama makinesi, saldırı = veri, tek saat kilidi
 
-- Durum: Önerildi
-- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; onay bekliyor) · Yazan: Engineer
+- Durum: Kabul edildi (Cenk 2026-12-04)
+- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; koordinatör aktarımı, "evet onaylı") · Yazan: Engineer
 - İlgili: vizyon `docs/design/vision.md` §7; `docs/design/boss-hayro.md`, `overtime-mode.md`; ADR 0016, 0017
 - Dayanak (skill): `phaser-core` (kurallar Phaser'sız modülde, sahne çizer ve niyet uygular), `roguelike` (haksız ölüm hissi → büyük vuruş telegraph'lı, her hasar kaynağı kayıtta), `game-feel` (vuruş anı geri bildirimi; sarsıntı/flaş Sakin modda kısılır)
 
@@ -57,7 +57,7 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
 
 **5. Fazla Mesai ve yeni boss yuvaları aynı çerçeve.** Fazla Mesai boss'u = aynı `Encounter`, farkı yalnız ölçek (`bossMul(h)`) ve mod yapılandırması (`lead.timed: false`, giriş her zaman kısa). Kadrolu Pınar (2. tur) = yeni `ed.json` kaydı + Pınar kitinden şekillerle saldırılar.
 
-**6. Giriş (VS).** Çapraz bölme, boss sağ üst, kahraman sol alt, büst `boss.bust`; tam ≤ 2,5 sn, aynı boss'la 2. karşılaşmadan sonra ≤ 1 sn; dokununca geçer. Bugünkü `introHoldMs` (3,8–5,6 sn) yerini alır. 2,5 sn'ye iki satır sığmaz (`readTime` en az 1,8 sn): kartta boss lafı (≤ 6 kelime, doğrulayıcı), kahraman cevabı kart kapanınca sahada `bark` balonu olarak `readTime` kadar kalır (dünya akar).
+**6. Giriş (VS).** Çapraz bölme, boss sağ üst, kahraman sol alt, büst `boss.bust`; tam ≤ 2,5 sn, aynı boss'la 2. karşılaşmadan sonra ≤ 1 sn; dokununca geçer. Bugünkü `introHoldMs` (3,8–5,6 sn) yerini alır. **Kartta hem boss hem kahraman karşılıklı birer laf söyler** (Cenk 2026-12-04): boss lafı, ardından Pınar'ın cevabı, ikisi de kartta. İki laf 2,5 sn'ye sığmıyorsa (`readTime` en az 1,8 sn) sınır uzar; ölçüt saniye değil okunurluk (pragmatik): süre = iki lafın `readTime` toplamı, dokunuş ilerletir. Satırlar kısa tutulur (Narrative; doğrulayıcı uyarır, kırmaz). Kısa sürümde laf yok ya da tek.
 
 **7. Denge kapısı.** (a) Taşıma adımları davranış değiştirmez: aynı seed ile boss hasar günlüğü (`ptlog` boss satırları, `bossLog` süreleri) ve `balance:gate` çıktısı önce/sonra aynı; fark varsa birleşmez. (b) Yeni saldırı boss başına `boss.v2: false` bayrağı arkasında gelir; açılmadan önce `balance:gate --full` yeşil + bot ölçümü: telegraph'tan alınan hasar boss başına toplam hasarın ≤ %40'ı, boss süresi `balance.json targets` bandında. (c) Sayılar yalnız JSON'da, Designer'ın.
 
@@ -75,7 +75,7 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
 - `boss-lead` dalı çerçevenin `lock/retinue/rage` çekirdeği olur; `boss-lead.json` genel ayar olarak kalır, boss başına ayar `ed.json boss.lead`.
 - **Risk:** taşırken boss hissi kayar (zamanlama, hedefleme). Önlem: hasar günlüğü eşitliği + boss kareleri önce/sonra (`docs/ux/playtests/`).
 - **Risk:** iki boss üst üste (çekilme kuralı, Fazla Mesai). Önlem: makine boss başına; `clockLock` sayaçlı; "aynı anda en çok 2 alan" kuralı tüm boss'lar için ortak kuyruk.
-- **Risk:** VS girişi için 5 boss + kahraman büstü (Artist) ve satırlar (Narrative) yoksa: yer tutucu bugünkü `bossArt` büstü, satır yoksa fallback; giriş bayraklı.
+- **Risk:** VS girişi için 5 boss + kahraman büstü (AI aracıyla üretilir, Cenk 2026-12-04; Artist son düzeltme) ve satırlar (Narrative) yoksa: yer tutucu bugünkü `bossArt` büstü, satır yoksa fallback; giriş bayraklı.
 
 ## Test kapsamı
 
@@ -94,9 +94,15 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
 5. **M** — VS girişi (bayraklı; Artist büst, Narrative satır; ADR 0017 `bossIntro`).
 6. **M/L (Faz 1+)** — boss başına yeni 2–3 saldırı: Designer belgesi (`boss-hayro.md` örneği) + `boss.v2` bayrağı + gate.
 
+## Kararlar (2026-12-04)
+
+- **Boss girişi iki laf:** boss + Pınar karşılıklı (Cenk). 2,5 sn hedef, gerekirse uzar (§6).
+- **Büstler AI aracıyla** (Cenk); stil kuralları aynen, Artist son düzeltmeyi yapar.
+- **Boss lider (BL1) varsayılanı:** bayrak arkasında, varsayılan kapalı kalır; açma Cenk'in telefon önizlemesinden sonra ayrı karar (yol haritası ilke 5). CEO kararı (Cenk bıraktı).
+
 ## Açık sorular
 
-1. Boss lider (BL1) varsayılan açık mı olacak? (Bugün bayrak kapalı; Cenk telefonda oynayıp karar verir.)
+1. ~~Boss lider (BL1) varsayılan açık mı?~~ Kapandı: varsayılan kapalı, açma ayrı karar (Kararlar).
 2. Fazla Mesai'de giriş her zaman kısa mı, saatin ilk boss'unda tam mı?
 3. Boss lider saati zaten durduruyorsa Son Dakika Müdürü'nün farkı ne olsun? (Designer önerisi gerekli.)
 4. Uyarı süresi tabanı Kısa/Tam'a göre mi (vizyon: 0,6 / 0,7), yoksa erişilebilirlik ayarıyla uzatılabilir mi?

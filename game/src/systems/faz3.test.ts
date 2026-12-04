@@ -23,6 +23,7 @@ import {
 } from './faz3';
 import { applyDayEnd, payout, weekScale, type RunResult } from './meta';
 import { Save, type SaveData } from './save';
+import { defaults } from './save-migrate';
 
 const run = (o: Partial<RunResult> = {}): RunResult => ({
   win: true,
@@ -36,6 +37,7 @@ const run = (o: Partial<RunResult> = {}): RunResult => ({
   ...o,
 });
 const sv0 = (o: Partial<SaveData> = {}): SaveData => ({
+  ...defaults(),
   seenTut: true,
   day: 15,
   gold: 0,

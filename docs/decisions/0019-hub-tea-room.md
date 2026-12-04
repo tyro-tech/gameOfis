@@ -1,7 +1,7 @@
 # 0019. Merkez sahnesi (çay ocağı): tek ekran, nesneler veriyle, saf görünüm + saf etki
 
-- Durum: Önerildi
-- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; onay bekliyor) · Yazan: Engineer
+- Durum: Kabul edildi (Cenk 2026-12-04)
+- Tarih: 2026-12-04 · Karar veren: Cenk (Faz 0; koordinatör aktarımı, "evet onaylı") · Yazan: Engineer
 - İlgili: vizyon `docs/design/vision.md` §5; ADR 0016 (akış `hub` durumu), 0017 (`hub` kanalı)
 - Dayanak (skill): `game-ui-ux` (güvenli alan, ölçek, klavye/gamepad odağı, olayla güncellenen arayüz, erişilebilirlik tabanı), `save-systems` (güvenli sınırda otomatik kayıt), `phaser-core` (kurallar sahne dışında)
 
@@ -55,7 +55,7 @@ Bugün bu işlevler beş ayrı yere dağılmış:
 
 **4. Dokunuş bütçesi.** "Mesaiye dön ›" birincil düğme, her zaman aynı yerde (alt başparmak bölgesi). Murat'ın yüksek öncelikli satırı (ilk kez / ölüm nedeni bandı) varsa girişte kendiliğinden balonda söylenir; dokunmak zorunlu değil. Hızlı oyuncu: tutanak → (akşam twist'i "Geç") → merkez → "Mesaiye dön" → sabah ("Geç") → mesai. Bugünkü yol (tutanak → akşam → Title → MESAİYE BAŞLA → HeroIntro → sabah → Mesai Kartı) ile aynı ya da daha az; ölçüm testte (aşağıda).
 
-**5. Çay seçimi güç sistemine yeni yan yol açmaz.** `data/tea.json` (3 çay; sayılar Designer'ın) → `save.story.tea` → `RunConfig.tea` (ADR 0016) → GameScene'in bugünkü etki birleştiricisi (`mergeFx`/`DayFx`: gündem, lanet, hediye zaten oradan geçiyor). Çay yalnız sonraki tek mesai; `applyResult` sıfırlar. Murat'ın Torpili (ardışık Fesih'te hasar −%5, tavan −%25) aynı yoldan, yalnız Hikâye, ayar kapalıyken etkisiz.
+**5. Çay seçimi güç sistemine yeni yan yol açmaz.** `data/tea.json` (3 çay; sayılar Designer'ın) → `save.story.tea` → `RunConfig.tea` (ADR 0016) → GameScene'in bugünkü etki birleştiricisi (`mergeFx`/`DayFx`: gündem, lanet, hediye zaten oradan geçiyor). Çay yalnız sonraki tek mesai; `applyResult` sıfırlar. Murat'ın Torpili (her yenilgide alınan hasar −%5, tavan −%25; CEO kararı, Cenk bıraktı, 2026-12-04) aynı yoldan, yalnız Hikâye, varsayılan açık, ayarlardan kapanır; ayar kapalıyken etkisiz.
 
 **6. Dedikodu panosu = katalog.** `systems/catalog.ts` saf `catalogView(save)`: görülen düşman/boss/silah/evrim (`seenBoss`, `evoSeen`, yeni `seen.enemy`) + ipuçları (`save.clues`, metin `data/clues.json`, Narrative, `approved`). `npm run game:catalog` aracı aynı fonksiyonu "her şey görüldü" girdisiyle çağırır: pano ve katalog tek kaynak. Gerçek son şartı (b) (ipucu 8/10) burada görünür ilerleme olur.
 
@@ -82,7 +82,7 @@ Bugün bu işlevler beş ayrı yere dağılmış:
 - Hikâye'nin ilerleme okuması tek ekranda; ilişki, hediye, ipucu, çay tek saf yoldan yazılır.
 - 10:30 seçim sahnesi ve akşam çay ocağı paneli Hikâye'de emekliye ayrılır; Survivor'da bugünkü içerik kalır (vizyon: persona içeriği silinmez).
 - **Risk:** dokunuş bütçesi aşılır. Önlem: dokunuş sayacı testte, bugünkü değer taban.
-- **Risk:** sanat yükü (sahne + 5 nesne × durum + 128×128 büstler; Artist). Önlem: yer tutucu `pixelkit` çizimi, nesne verisi sanattan bağımsız; büst gelene kadar bugünkü `heroArt`/`bossArt` büstleri.
+- **Risk:** sanat yükü (sahne + 5 nesne × durum + 128×128 büstler; büstler AI aracıyla üretilir, Cenk 2026-12-04; Artist son düzeltme). Önlem: yer tutucu `pixelkit` çizimi, nesne verisi sanattan bağımsız; büst gelene kadar bugünkü `heroArt`/`bossArt` büstleri.
 - **Risk:** metin yükü (~72 Murat satırı + ipuçları; Narrative). Önlem: hafta 1 satırları önce; `approved: false` iken nötr metinle sahne yine çalışır.
 - **Risk:** Özlük merkezde düğme olunca 6. "nesne" gibi okunur. Önlem: üst çubuk ikincil stil; UX denetimi.
 

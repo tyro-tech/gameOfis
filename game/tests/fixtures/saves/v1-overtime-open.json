@@ -1,0 +1,88 @@
+{
+  "seenTut": true,
+  "day": 5,
+  "gold": 410,
+  "earned": 690,
+  "up": {
+    "hiz": 2,
+    "can": 1
+  },
+  "runs": 5,
+  "wins": 4,
+  "fesih": 1,
+  "kills": 1180,
+  "seenProlog": true,
+  "next": "tw_kahve",
+  "lastTwist": "tw_kahve",
+  "seenUnlock": [],
+  "bestKills": 214,
+  "bestPay": 120,
+  "fullWins": 0,
+  "friWins": 0,
+  "stats": {
+    "secs": 1650,
+    "streak": 2,
+    "bestStreak": 2,
+    "per": {
+      "pinar": {
+        "runs": 5,
+        "wins": 4,
+        "bestKills": 402,
+        "bestPay": 180,
+        "bestLv": 14,
+        "perks": {}
+      }
+    },
+    "boss": {}
+  },
+  "seenBoss": ["hayro"],
+  "tips": ["terfi"],
+  "hist": {
+    "mood:pinar": ["yorgun"],
+    "intro:pinar": ["i3"]
+  },
+  "lastMood": "yorgun",
+  "lastArrive": "metrobus",
+  "seenOpening": true,
+  "evoSeen": [],
+  "morn": null,
+  "agenda": null,
+  "curse": null,
+  "dayPick": null,
+  "secim": null,
+  "tutum": {
+    "murat": {
+      "cut": 2,
+      "hug": 1
+    }
+  },
+  "rel": {
+    "murat": 3,
+    "mudur": -1,
+    "bedo": 0
+  },
+  "gifts": ["murat3"],
+  "giftsNew": [],
+  "ot": {
+    "open": true,
+    "seen": true,
+    "warned": true,
+    "best": {
+      "min": 47,
+      "score": 3120,
+      "persona": "pinar"
+    },
+    "per": {
+      "pinar": {
+        "min": 47,
+        "score": 3120
+      }
+    },
+    "dawn": 0,
+    "dawnPer": {},
+    "week": 2,
+    "paid": 90,
+    "total": 90,
+    "runs": 2
+  }
+}
