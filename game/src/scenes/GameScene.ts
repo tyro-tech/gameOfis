@@ -13,7 +13,6 @@ import {
   FINAL,
   PERSONA,
   PD,
-  SAY,
   WD,
   DAYRULE,
   EVENTS,
@@ -123,7 +122,7 @@ import {
   type ChoiceRun,
 } from '../systems/choices-fx';
 import { introLine } from '../systems/intro-line';
-import { recentOf, remember, streamRng } from '../systems/gen';
+import { lineId, recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
 import { ClockLock } from '../systems/clock-lock';
@@ -1124,7 +1123,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         Save.data.runs,
         recentOf(Save.data.hist, 'intro', this.persona),
       );
-      this.speech.avoid(line);
+      this.speech.avoid(lineId(line));
       // geçmişe yaz (systems/gen.ts): sonraki mesailer bu cümleyi bir süre getirmez; testlerde kayda dokunma
       if (!this.manual && !this.tutorial) {
         Save.data.hist = remember(Save.data.hist ?? {}, 'intro', this.persona, line);
@@ -1644,7 +1643,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             ev.type!,
             ev.time ?? '',
             bossQuote(ev.type!, ev.quote ?? '', this.persona, { first }),
-            sv.hist, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
+            true, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
           );
         }
         break;
@@ -1674,8 +1673,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       }
       if (best || this.rt > 9) {
         this.openSaid = true;
-        if (best && SAY.open && !this.speech.busy()) {
-          const t = this.rng.pick(SAY.open);
+        const t = best && !this.speech.busy() ? this.speech.enemyLine('open') : null;
+        if (best && t) {
           this.say(best, t, readTime(t), 'enemy');
           this.speech.heard(best);
           this.speech.replyNow('zombie');
@@ -1956,15 +1955,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.gems.push({ x, y, v, o });
   }
   /** Düşman lafı (SAY) + kahramanın olası cevabı. */
-  enemySay(e: Enemy, text?: string) {
+  /** ambient: ortam lafı (kuyruk: ekranda düşman balonu varken açılmaz). */
+  enemySay(e: Enemy, text?: string, ambient = false) {
     if (!liveSpeaker(e)) return; // ölmüş / yok edilmiş konuşmacı konuşmaz
     // rol lafı (%60), yoksa tipin genel lafları
-    const RL = e.role ? SAY[`z_${e.role}`] : undefined,
-      useRole = !!RL && this.rng.next() < 0.6,
-      L = useRole ? RL : SAY[e.type];
-    if (!text && !L) return;
-    const t = text ?? this.speech.enemyLine(useRole ? `z_${e.role}` : e.type, L);
-    this.say(e, t, readTime(t, e.boss), e.boss ? 'boss' : 'enemy');
+    const role = e.role ? `z_${e.role}` : null,
+      useRole = !!role && this.speech.hasEnemyLine(role) && this.rng.next() < 0.6,
+      t = text ?? this.speech.enemyLine(useRole ? role! : e.type);
+    if (!t) return;
+    this.say(e, t, readTime(t, e.boss), e.boss ? 'boss' : 'enemy', 'bark', { ambient });
     this.speech.heard(e);
     this.speech.reply(e.type);
   }
@@ -2639,11 +2638,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const vis = this.en.filter(
         (e) => !e.line && !e.boss && !e.seg && !ED[e.type].bug && this.onScreen(e, -20),
       );
-      if (vis.length && this.speech.ambientFree()) {
-        const e = this.rng.pick(vis),
-          L = SAY[e.type];
-        if (L) this.enemySay(e);
-      }
+      if (vis.length && this.speech.ambientFree()) this.enemySay(this.rng.pick(vis), undefined, true);
     }
     for (const b of this.bubbles) b.t -= dt;
     this.bubbles = this.bubbles.filter((b) => b.t > 0 && !b.e.dead && !b.e.gone);
@@ -3172,7 +3167,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const q = this.lightsQ;
     if (q && this.rt >= q.t && !this.speech.busy()) {
       this.lightsQ = null;
-      this.speech.answer([q.line], 0.2);
+      this.speech.line(q.line, 0.2);
     }
   }
   /** Kısa tam ekran renk flaşı (boss girişi, boss evresi): UIScene çizer. Kozmetik. */

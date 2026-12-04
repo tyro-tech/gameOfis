@@ -296,15 +296,15 @@ function bossIn(g: GameScene) {
     type = r.bossType,
     time = clockText(r.clockMin(), r.night);
   if (type === 'board') return boardIn(g, time);
-  const sv = Save.data; // hist: kahramanın kart cevabı (bosses.ts bossIntro)
+  const sv = Save.data;
   if (r.last) {
     g.banner(NEUTRAL.gm, NEUTRAL.gmSub, true);
-    spawnBoss(g, type, time, line(g, 'ot.dawn.gm.intro') ?? '', sv.hist);
+    spawnBoss(g, type, time, line(g, 'ot.dawn.gm.intro') ?? '', true);
     return;
   }
   const seen = (sv.seenBoss ??= []);
   if (!g.manual && !seen.includes(type)) seen.push(type);
-  spawnBoss(g, type, time, line(g, `ot.boss.intro.${type}`) ?? '', sv.hist);
+  spawnBoss(g, type, time, line(g, `ot.boss.intro.${type}`) ?? '', true);
 }
 
 /** Final: Yönetim Kurulu — 3 GM üyesi (Artist kareleri `gmk1..3`, yoksa GM + tint), toplam can GM × boardHp. */

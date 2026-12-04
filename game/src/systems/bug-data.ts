@@ -1,4 +1,4 @@
-import { DIALOG, ED, type EnemyDef } from '../data';
+import { ED, type EnemyDef } from '../data';
 import BUGS_ from '../data/bugs.json';
 
 /**
@@ -36,8 +36,5 @@ export interface BugText {
 }
 export const BUGTXT = BUGS_ as unknown as BugText;
 
-/** dialog.json böcek ekleri: laf yiyince kahramanın cevabı (persona → satırlar) */
-export const REPLY_FITNE =
-  (DIALOG as unknown as { reply_fitne?: Record<string, string[]> }).reply_fitne ?? {};
 /** böcek tipleri (ed.json `bug` alanı olanlar) */
 export const BUG_IDS = Object.keys(ED).filter((k) => ED[k].bug);
