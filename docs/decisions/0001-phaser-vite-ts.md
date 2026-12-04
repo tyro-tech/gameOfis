@@ -1,5 +1,5 @@
 # 0001. Phaser 3 + Vite + TypeScript, mobil paket Capacitor
-- Durum: Kabul
+- Durum: Yerini aldı: 0020 (Phaser 4.2.1, 2026-12-04)
 - Tarih: 2026-11 · Karar veren: Cenk
 
 ## Bağlam

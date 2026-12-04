@@ -34,6 +34,7 @@ import { Audio } from './systems/audio';
 import { Crash } from './systems/crash';
 import { Funnel } from './systems/funnel';
 import { bootProgress } from './platform/boot-progress';
+import { installPixelRounding } from './systems/pixel-cam';
 
 // Hata kaydı (son hata localStorage.of_lastErr) + döngü koruması (systems/crash.ts). Oyundan önce kurulur.
 Crash.install();
@@ -71,7 +72,7 @@ for (const f of [
   }, 700);
 })();
 
-// OF!İŞ: Survivors — Phaser 3 girişi.
+// OF!İŞ: Survivors — Phaser 4 girişi.
 // pixelArt: true → tüm dokular en-yakın-komşu ile ölçeklenir; GameScene kamerası tam sayı zoom kullanır.
 // Yazılar cihaz çözünürlüğünde (DPR × arayüz ölçeği) üretilsin; aksi halde yakınlaştırmalı kamerada bulanık/kırık
 // görünür. Ölçek değişince arayüz sahneleri yeniden kurulur (platform/layout-host.ts), yeni yazılar yeni çözünürlükte.
@@ -85,6 +86,9 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (
 ) {
   return addText.call(this, x, y, t, { resolution: uiK(), ...style });
 };
+
+// Phaser 4 köşe yuvarlaması (ADR 0020): zoom tam sayıyken sprite/yazı köşeleri cihaz pikseline (v3 renderRoundPixels)
+installPixelRounding(Phaser.GameObjects.GameObject.prototype as never);
 
 const isTest = new URLSearchParams(location.search).has('test');
 /** düzen değişince yeniden kurulan menü sahneleri (HUD ve oyun hariç) */

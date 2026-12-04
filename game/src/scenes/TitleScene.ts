@@ -38,6 +38,7 @@ import { Funnel } from '../systems/funnel';
 import { dailyRow, dailyVisible, todayKey } from '../systems/daily';
 import { goDaily } from '../systems/daily-fx';
 import { dailyTitleRow } from '../ui/daily-ui';
+import { clipRect } from '../ui/clip';
 
 const OUTLINE = '#15171c';
 const SCW = 160,
@@ -390,9 +391,7 @@ export class TitleScene extends Phaser.Scene {
     ids.forEach((id, i) => this.pages.push(mkPage(id, i)));
     if (split) {
       // iki sütunda komşu sayfalar sağ panele taşmasın: şerit sol sütuna kırpılır (kafa payı dahil)
-      const mg = this.make.graphics({}, false);
-      mg.fillStyle(0xffffff).fillRect(Math.round(cx - PW / 2 - 4), 0, Math.round(PW + 8), thumbY - 26);
-      strip.setMask(mg.createGeometryMask());
+      clipRect(strip, Math.round(cx - PW / 2 - 4), 0, Math.round(PW + 8), thumbY - 26);
     }
 
     // --- alttaki ortak bilgi bloğu (sayfa değişince yeniden kurulur, hafifçe belirir) ---

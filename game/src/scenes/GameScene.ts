@@ -1427,7 +1427,7 @@ export class GameScene extends Phaser.Scene {
     if (anim)
       spr.play({
         key: anim,
-        startFrame: this.rng.int(Math.min(4, this.anims.get(anim).frames.length)),
+        startFrame: this.rng.int(Math.min(4, this.anims.get(anim)?.frames.length ?? 1)),
       });
     spr.setScale((d.sc || 1) * (R?.sc ?? 1));
     const e: Enemy = {
@@ -2652,10 +2652,15 @@ export class GameScene extends Phaser.Scene {
       }
       // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek. FB7: boss bir basamak iri (yalnız çizim)
       const k0 = (e.sc0 ??= e.spr.scaleX) * (e.boss && !e.seg ? this.fxUp : 1);
-      if (e.flash > 0) e.spr.setTintFill(0xffffff).setScale(k0 * 1.12, k0 * 0.88);
+      if (e.flash > 0)
+        e.spr
+          .setTint(0xffffff)
+          .setTintMode(Phaser.TintModes.FILL)
+          .setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
       else if (e.tint0)
-        e.spr.setTint(e.tint0); // Fazla Mesai kurul üyesi (Artist karesi yoksa)
+        // Fazla Mesai kurul üyesi (Artist karesi yoksa). v4: setTint FILL kipinden çıkarmaz, kip açıkça çarpım
+        e.spr.setTint(e.tint0).setTintMode(Phaser.TintModes.MULTIPLY);
       else e.spr.clearTint();
     }
     for (const g of this.gems) g.o.setPosition(g.x, g.y);

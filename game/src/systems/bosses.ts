@@ -92,7 +92,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           { x: ex + nx, y: ey + ny },
           { x: ex - nx, y: ey - ny },
           { x: e.x - nx, y: e.y - ny },
-        ],
+        ] as Phaser.Math.Vector2[], // fillPoints yalnız x, y okur
         true,
       );
       g.lineStyle(F, 0xff3b4e, 0.6 + 0.4 * pu);
@@ -151,8 +151,8 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           const a = e.ldir - half + (2 * half * k) / 10;
           pts.push({ x: e.x + Math.cos(a) * H.ladle.r, y: e.y - 6 + Math.sin(a) * H.ladle.r });
         }
-        g.fillStyle(0xffd84d, 0.12 + 0.3 * u).fillPoints(pts, true);
-        g.lineStyle(F, 0xffd84d, 0.5 + 0.5 * pu).strokePoints(pts, true);
+        g.fillStyle(0xffd84d, 0.12 + 0.3 * u).fillPoints(pts as Phaser.Math.Vector2[], true);
+        g.lineStyle(F, 0xffd84d, 0.5 + 0.5 * pu).strokePoints(pts as Phaser.Math.Vector2[], true);
       }
       const P = e.portion;
       if (P) {
