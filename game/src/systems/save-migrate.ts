@@ -1,7 +1,7 @@
 // Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
 import { lineId, lineIdOf } from './gen';
-import { STREAM, emptyLineSave } from './lines/memory';
+import { STREAM, emptyLineSave, fesihOf, type LineSave } from './lines/memory';
 import { MODE_IDS, type ModeId } from './mode';
 import type { SaveData } from './save';
 
@@ -288,6 +288,7 @@ export function normalize(d: RawSave): SaveData {
       ? Object.fromEntries(Object.entries(ln.hist).map(([k, v]) => [k, [...new Set(strList(v))]]))
       : {},
     seen: [...new Set(strList(ln.seen))],
+    ...(isObj(ln.fesih) ? { fesih: fesihOf(ln as Partial<LineSave>) } : {}),
   };
   o.schema = schemaOf(d) > CURRENT ? schemaOf(d) : CURRENT;
   return o as unknown as SaveData;

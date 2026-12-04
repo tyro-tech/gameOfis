@@ -393,4 +393,12 @@ describe('5 → 6: tek satır hafızası (D2, ADR 0017)', () => {
     expect(bad.lines).toEqual({ hist: { a: ['x'], b: [] }, seen: [] });
     expect(normalize({ schema: 6 }).lines).toEqual({ hist: {}, seen: [] });
   });
+  it('Fesih geçmişi (lines.fesih, koşul sözlüğü) normalize’de korunur, bozuk alan onarılır', () => {
+    const f = { last: 'kuyruk', streak: 2, today: 2 };
+    expect(normalize({ schema: 6, lines: { hist: {}, seen: [], fesih: f } }).lines.fesih).toEqual(f);
+    expect(
+      normalize({ schema: 6, lines: { hist: {}, seen: [], fesih: { last: 7, streak: 'x', today: 1.9 } } })
+        .lines.fesih,
+    ).toEqual({ last: null, streak: 0, today: 1 });
+  });
 });
