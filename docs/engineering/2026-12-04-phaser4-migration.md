@@ -1,13 +1,13 @@
 ---
-title: Phaser 3.90 → 4.2.1 geçiş planı (P4a)
+title: Phaser 3.90 → 4.2.1 geçiş planı (P4a) ve sonucu (P4b)
 owner: engineer
-status: draft
+status: living
 updated: 2026-12-04
 ---
 
 # Phaser 4 geçiş planı
 
-Karar: Cenk (2026-12-04, koordinatör aktarımı): "tamam geçelim ya 4 e, yeniye göre uyarlarız kaybettiklerimizi". Sıra (CEO): FB8, D1, BL1 ve F1 (kayıt şeması) main'e girdikten sonra geçiş ayrı dalda (`engineer/phaser4`) başlar. Bu belge yalnız plandır: kod ve paket değişikliği yok.
+Karar: Cenk (2026-12-04, koordinatör aktarımı): "tamam geçelim ya 4 e, yeniye göre uyarlarız kaybettiklerimizi". Sıra (CEO): FB8, D1, BL1 ve F1 (kayıt şeması) main'e girdikten sonra geçiş ayrı dalda (`engineer/phaser4`) başlar. Bu belge plandır (P4a); uygulama sonucu en altta "Sonuç (P4b)" bölümünde, karar ADR 0020.
 
 ## Kaynak ve sürüm
 
@@ -195,3 +195,13 @@ Alt sınır, A2'deki özel yuvarlama kipinin ilk denemede tutması ve maske filt
 1. Maske filtresi iPhone'da pahalı çıkarsa VS/HeroIntro büst kırpmasını CanvasTexture'da önceden kesmek görünümü aynı tutar; Hale ile birlikte karar.
 2. 4.3 (SDF Graphics, kare hızından bağımsız kamera lerp) yayımlanınca ayrı kart mı, bu geçişe mi eklensin? Önerim ayrı kart.
 3. Bench kipi (`?bench`) kalıcı kalsın mı? Önerim evet: sonraki performans işleri (Faz 2 boss telegraph) aynı ölçüyle karşılaştırılır.
+
+## Sonuç (P4b, 2026-12-04)
+
+Cenk: "karşılaştırmaya gerek yok yap işte phaserı akıcı şekilde phaser 4 ile". Önce/sonra FPS bir kapı değil; kalite çıtası (akıcılık, piksel keskinliği, 4 kırpma yeri) engineer'da. Karar ve ayrıntı: ADR 0020.
+
+- **Uygulanan**: A1 (paket + mekanik), A2 (`installPixelRounding` + `devicePixelCamera` matris yeniden kurulumu; v4'te kaydırma `preRender` içinde matrise gömülüyor, plan §3'teki "kaydırma aynen" varsayımı tek başına yetmiyordu), A3 (`ui/clip.ts`: dikdörtgen makas, eğik büst Mask filtresi), A4 (`setFPSLimit`, tint kipi; çökme koruması kod sırasıyla doğrulandı: `postBoot` → `loop.start(this.step.bind(this))`, Game.js 414/418).
+- **Kareler**: `docs/art/reviews/2026-12-04-phaser4/` (telefon + PC; Title, HeroIntro, VS, HUD, kalabalık, boss, terfi, mola, Özlük, Sicil, yürüyüş şeridi). Konsolda maske uyarısı 0, sayfa hatası 0.
+- **Headless ölçüm** (`game/tools/p4-bench.mjs`, Apple M5 Metal, telefon DPR 3, ~215 düşman + boss, 3 × 60 sn A/B): 3.90 ve 4.2.1 ikisi de ortalama 60,0 fps, p95 16,7 ms; > 33 ms kare 0. Adım işi ortalama 3,48 / 3,87 ms, p95 5,4 / 5,3 ms (gürültü içinde).
+- **Paket**: `index-*.js` 2,43 → 2,64 MB (%8,5, eşik %15'in altında).
+- **Açık**: iPhone (Safari + Capacitor WKWebView) FPS tablosu (§6) ve VS kartında Mask filtresi maliyeti cihazda; Capacitor derlemesinin kopyalandığı doğrulandı, Xcode ile cihaz açılışı Cenk'te.

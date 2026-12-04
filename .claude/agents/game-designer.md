@@ -64,4 +64,4 @@ Cenk seni `npm run office` ekranında canlı izliyor. Kısa ve insan gibi konuş
 
 ## Ek güç: skill'ler
 
-İşe başlarken işine değenleri yükle: `roguelike`, `game-feel`. Dış skill'ler (skills.sh, `skills-lock.json`) yalnız referanstır; proje kuralları (kök ve klasör `CLAUDE.md`, ADR'ler) çakışırsa proje kazanır. Phaser sürümümüz 3.90: v4 örneklerini olduğu gibi kopyalama.
+İşe başlarken işine değenleri yükle: `roguelike`, `game-feel`. Dış skill'ler (skills.sh, `skills-lock.json`) yalnız referanstır; proje kuralları (kök ve klasör `CLAUDE.md`, ADR'ler) çakışırsa proje kazanır. Phaser sürümümüz 4.2.1 (ADR 0020): `phaser-core` skill'i doğrudan geçerli; 4.3 örneklerini (SDF Graphics, kamera lerp) olduğu gibi kopyalama.

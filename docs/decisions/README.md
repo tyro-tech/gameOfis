@@ -25,7 +25,7 @@ updated: 2026-12-04
 
 | # | Karar | Durum |
 | --- | --- | --- |
-| 0001 | Phaser 3 + Vite + TypeScript, mobil paket Capacitor | Kabul |
+| 0001 | Phaser 3 + Vite + TypeScript, mobil paket Capacitor | Yerini aldı: 0020 |
 | 0002 | Fizik motoru yok: grid + itme | Kabul |
 | 0003 | Prototip içerik kaynağı, JSON export ile Phaser'a akış | Yerini aldı: 0010 |
 | 0004 | Görsel stil: pixel art | Kabul |
@@ -44,3 +44,4 @@ updated: 2026-12-04
 | 0017 | Veri güdümlü diyalog motoru: tek satır şeması, tek seçici, tek konuşma kuyruğu | Kabul edildi (Cenk 2026-12-04) |
 | 0018 | Boss karşılaşma çerçevesi: aşama makinesi, saldırı = veri, tek saat kilidi | Kabul edildi (Cenk 2026-12-04) |
 | 0019 | Merkez sahnesi (çay ocağı): tek ekran, nesneler veriyle, saf görünüm + etki | Kabul edildi (Cenk 2026-12-04) |
+| 0020 | Phaser 4.2.1 (tam sürüm sabit): piksel yuvarlama nesne başına, kırpma makas/filtre, geri dönüş tek merge revert | Kabul edildi (Cenk 2026-12-04) |
