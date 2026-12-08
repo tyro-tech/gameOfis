@@ -10,9 +10,23 @@
  * ışık sol üstten (üst iç satır açık, alt iç satır gölge, sağ-alt 1 u düşen gölge), köşe pikseli boş, kuyruk
  * basamaklı ve konuşanın üstüne kayar. Stil "Piksel balon" (Cenk 2026-12-03, A seçimi): kâğıt rengi, çentikli köşe,
  * konuşana göre aksan (kahraman persona şeridi, boss halkası, düşman soluk).
+ *
+ * Yer (H2, Cenk 2026-12-08: "yürürken konuşma baloncukları titremesin"): kutunun İÇİ `u` ızgarasında, kutunun
+ * ekrandaki YERİ 1 cihaz pikseli ızgarasında ve konuşanın çizildiği noktaya (`speakerScreen`) kilitli. Eskiden yer de
+ * `u`'ya yuvarlanıyor ve konuşan tam dünya birimine (Math.round) alınıyordu; sprite ise 1/zoom ızgarasında
+ * (`snapDev`) çizildiği için balon yürürken sahibine göre her iki karede bir `u` (telefonda 5 cihaz px) zıplıyordu.
  */
 import type { BubbleStyle } from '../scenes/GameScene';
-import { stepUp } from '../systems/pixel-cam';
+import { snapDev, stepUp } from '../systems/pixel-cam';
+
+/**
+ * Konuşanın ekrandaki noktası (bir eksen, cihaz px, tam sayı): sprite'ın çizildiği dünya konumu (`snapDev`,
+ * GameScene.render / npcs) eksi kamera görüş kutusu (`worldView`), dünya zoom'uyla. Balon ve plaka bundan konumlanır;
+ * kamera ve sprite aynı 1/zoom ızgarasında olduğu için kahraman yürürken bu değer sabit kalır.
+ */
+export function speakerScreen(world: number, view: number, zoom: number) {
+  return Math.round((snapDev(world, zoom) - view) * zoom);
+}
 
 export const OUTLINE = 0x15171c;
 /** Pixelify Sans tasarım ızgarası: 1 em = 8 piksel */
@@ -105,14 +119,14 @@ export function fitArt(tone: BubbleTone, textW: number, u: number, avail: number
 }
 
 /**
- * Balonun sol kenarı (cihaz px, `u` ızgarasında) güvenli alan [left, right] içinde: kutu `w` sığıyorsa her durumda
- * `left ≤ x` ve `x + w ≤ right` (FB7 CEO kontrolü: Büyük yazıda balon kenardan kesilmesin). Sığmıyorsa sola dayanır
- * (`fitArt` önce küçültür).
+ * Balonun sol kenarı (cihaz px, tam sayı; H2: sahibini 1 px adımla izler) güvenli alan [left, right] içinde: kutu
+ * `w` sığıyorsa her durumda `left ≤ x` ve `x + w ≤ right` (FB7 CEO kontrolü: Büyük yazıda balon kenardan
+ * kesilmesin). Sığmıyorsa sola dayanır (`fitArt` önce küçültür).
  */
 export function clampBox(x: number, w: number, left: number, right: number, u: number) {
   const lo = Math.ceil(left / u) * u,
     hi = Math.floor((right - w) / u) * u,
-    v = Number.isFinite(x) ? Math.round(x / u) * u : lo;
+    v = Number.isFinite(x) ? Math.round(x) : lo;
   return hi < lo ? lo : Math.min(hi, Math.max(lo, v));
 }
 
@@ -245,15 +259,18 @@ export interface PlateIn {
   /** durum rozeti ("ÖĞRENDİ") genişliği; 0 = yok */
   tagW: number;
 }
-/** Boss plakası yerleşimi (cihaz px; hepsi u'ya oturur): ad satırı + can çubuğu, sprite'ın üstünde. */
+/**
+ * Boss plakası yerleşimi (cihaz px): ad satırı + can çubuğu, sprite'ın üstünde. Ölçüler ve iç yerleşim `u`'ya oturur;
+ * plakanın ekrandaki yeri 1 cihaz px adımla boss'u izler (H2: `u` adımla zıplamaz).
+ */
 export function plateBox(i: PlateIn) {
   const u = i.u,
     snap = (n: number) => Math.round(n / u) * u,
     barW = Math.max(12 * u, snap(i.sprW * 0.9)),
     w = Math.max(barW + 4 * u, Math.ceil(i.nameW / u) * u + 6 * u),
     h = (1 + ASC + DESC + 2 + 1 + 1) * u,
-    x = snap(i.cx - w / 2),
-    y = snap(Math.max(i.minY, i.top - 2 * u - h));
+    x = Math.round(i.cx - w / 2),
+    y = Math.round(Math.max(i.minY, i.top - 2 * u - h));
   return {
     x,
     y,
