@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Save } from '../save';
-import { BOOK, runCtx } from './book';
+import { BOOK, answerIn, lineById, runCtx } from './book';
 import { eligible, pickLine } from './pick';
 import { emptyLineSave } from './memory';
 
@@ -60,6 +60,23 @@ describe('Faz 1 koşullu satırlar sahada (Pınar, bark)', () => {
       )
         n++;
     expect(n).toBe(75);
+    Save.data.lines = keep;
+  });
+});
+
+describe('kart cevabı bağlamda (answerIn, F1Z gece kararı 12)', () => {
+  it('again.2: seri < 2 intikam (bugünkü), aynı boss’tan seri ≥ 2 seri satırı; başka persona ilk hedef', () => {
+    const keep = Save.data.lines;
+    Save.data.lines = emptyLineSave();
+    const again = lineById('bossq.can.again.2'),
+      T = new Set(['can']),
+      ans = (who = 'pinar') =>
+        answerIn(again, { ch: 'bark', who, on: 'boss', tags: T, ...runCtx(T, 'can') })?.id;
+    Save.data.lines.fesih = { last: 'can', streak: 1, today: 1 };
+    expect(ans()).toBe('quip.pinar.boss.revenge.1');
+    Save.data.lines.fesih = { last: 'can', streak: 2, today: 2 };
+    expect(ans()).toBe('quip.pinar.boss.streak.1');
+    expect(ans('mahmut')).toBe('quip.pinar.boss.revenge.1'); // konuşmacı tutmaz → answerOf (kart cevabı yok)
     Save.data.lines = keep;
   });
 });

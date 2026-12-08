@@ -2,7 +2,7 @@ import POLICY_ from '../../data/lines/policy.json';
 import { Save } from '../save';
 import { adaptLines } from './adapt';
 import { LineMemory, fesihOf, type StreamOpt } from './memory';
-import { eligible, indexLines, pickLine } from './pick';
+import { condOk, eligible, indexLines, pickLine } from './pick';
 import type { Line, LineMem, PickCtx } from './types';
 
 /**
@@ -24,6 +24,20 @@ export const ALL_LINES: readonly Line[] = lines;
 export const lineById = (id: string | undefined) => (id === undefined ? undefined : BOOK.id.get(id));
 /** Satırın cevabı (`then` ilk hedefi). */
 export const answerOf = (l: Line | null | undefined) => lineById(l?.then?.[0]);
+/**
+ * Satırın bu bağlamdaki cevabı (F1Z, gece kararı 12): `then` adaylarından konuşmacısı `x.who` olan ve koşulu (`when`)
+ * tutanların en yüksek `pri`'lisi, eşitte liste sırası; zar yok. Hiçbiri tutmazsa ilk hedef (`answerOf`). Ör. boss
+ * kartı `again.2`: intikam satırı, aynı boss'tan seri ≥ 2 ise seri satırı (pri 2, `deathStreak`).
+ */
+export function answerIn(l: Line | null | undefined, x: PickCtx): Line | undefined {
+  let best: Line | undefined;
+  for (const id of l?.then ?? []) {
+    const a = lineById(id);
+    if (!a || (a.who !== x.who && a.who !== '*') || !condOk(a.when, x)) continue;
+    if (!best || (a.pri ?? 0) > (best.pri ?? 0)) best = a;
+  }
+  return best ?? answerOf(l);
+}
 
 /** Tek hafıza: kayıttaki `lines` (Vaka'da tutulan kayıt dahil; `Save.release` aynı nesneyi yeniler). */
 export const LINES = new LineMemory(() => Save.lines);

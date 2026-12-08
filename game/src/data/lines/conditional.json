@@ -1,6 +1,6 @@
 {
   "_": "Koşullu satır paketleri (ADR 0017 Line şeması; adım 6 biçimi). Satırlar onaylı paketten olduğu gibi girer (docs/production/approvals/; metin Narrative, onay CEO). approved:false iken oyuna çıkmaz (kapı). id = group + '.' + sıra (npm run game:lines-ids). Koşul sözlüğü: systems/lines/types.ts Cond; then: aynı paketteki cevap satırının id'si.",
-  "_faz1": "Faz 1 ilk koşullu paket (N4; CEO ikinci göz 2026-12-04, onay: docs/production/approvals/2026-12-04-faz1-conditional-lines.md): Pınar sahada 11 (bark), boss tekrar karşılaşması 10 (bossIntro; again.2 then → aynı boss'un Pınar intikam satırı), Murat çay ocağı 9 (hub, mode story: Hikâye modu gelene kadar görünmez).",
+  "_faz1": "Faz 1 ilk koşullu paket (N4; CEO ikinci göz 2026-12-04, onay: docs/production/approvals/2026-12-04-faz1-conditional-lines.md): Pınar sahada 11 (bark), boss tekrar karşılaşması 10 (bossIntro; again.2 then → aynı boss'un Pınar intikam satırı; aynı boss'tan seri ≥ 2 ise seri satırı, F1Z gece kararı 12), Murat çay ocağı 9 (hub, mode story: Hikâye modu gelene kadar görünmez).",
   "approved": true,
   "lines": [
     {
@@ -337,7 +337,7 @@
         "lastDeath": ["kuyruk"]
       },
       "pri": 3,
-      "then": ["quip.pinar.boss.revenge.2"]
+      "then": ["quip.pinar.boss.revenge.2", "quip.pinar.boss.streak.1"]
     },
     {
       "id": "bossq.can.again.1",
@@ -366,7 +366,7 @@
         "lastDeath": ["can"]
       },
       "pri": 3,
-      "then": ["quip.pinar.boss.revenge.1"]
+      "then": ["quip.pinar.boss.revenge.1", "quip.pinar.boss.streak.1"]
     },
     {
       "id": "bossq.bedo.again.1",
@@ -395,7 +395,7 @@
         "lastDeath": ["bedo"]
       },
       "pri": 3,
-      "then": ["quip.pinar.boss.revenge.3"]
+      "then": ["quip.pinar.boss.revenge.3", "quip.pinar.boss.streak.1"]
     },
     {
       "id": "bossq.gm.again.1",
@@ -424,7 +424,7 @@
         "lastDeath": ["gm"]
       },
       "pri": 3,
-      "then": ["quip.pinar.boss.revenge.4"]
+      "then": ["quip.pinar.boss.revenge.4", "quip.pinar.boss.streak.1"]
     },
     {
       "id": "bossq.m55.again.1",
@@ -453,7 +453,7 @@
         "lastDeath": ["m55"]
       },
       "pri": 3,
-      "then": ["quip.pinar.boss.revenge.5"]
+      "then": ["quip.pinar.boss.revenge.5", "quip.pinar.boss.streak.1"]
     }
   ]
 }
