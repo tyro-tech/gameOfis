@@ -118,7 +118,9 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect(promoGap(Number.NaN)).toBe(3);
   });
   it('K12: 12:00 boss kısa kanca (yalnız Hayro Şef hafif, öğleden sonra boss canı değişmez)', () => {
-    expect(bossHpW('kuyruk')).toBeLessThan(0.75);
+    expect(bossHpW('kuyruk')).toBeLessThan(1);
+    expect(BAL.boss.enter?.kuyruk).toBeDefined(); // görüş içinde girer (yaklaşma TTK'yı yemesin)
+    expect(BAL.boss.enter?.can).toBeUndefined();
     for (const t of ['can', 'bedo', 'gm', 'm55']) expect(bossHpW(t)).toBe(1);
     const b = { ...BAL, boss: { ...BAL.boss, hpW: { x: Number.NaN, y: 0 } } };
     expect(bossHpW('x', b)).toBe(1);
