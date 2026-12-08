@@ -93,7 +93,7 @@ try {
   const jump = (t) =>
     pg.evaluate((t) => {
       const G = window.__ofis.scene.getScene('Game');
-      G.timeline.due(t - 0.05);
+      [...G.timeline.due(t - 0.05)]; // üreteç: tüketilmezse olaylar düşmez (H3)
       G.t = t;
     }, t);
   const cutOpen = () =>
@@ -408,7 +408,7 @@ try {
     requestAnimationFrame(tick);
     G.pendingLv = 1;
     G.lvlReady = 0;
-    G.timeline.due(749.99);
+    [...G.timeline.due(749.99)];
     G.t = 749.9999;
   });
   await cutOpen();
@@ -471,7 +471,7 @@ try {
     await start(true);
     r = await pg.evaluate((mode) => {
       const G = window.__ofis.scene.getScene('Game');
-      G.timeline.due(149.85);
+      [...G.timeline.due(149.85)];
       G.t = 149.9;
       const dt = 1 / 30,
         out = { mode, arriveT: null, first: null, firstShown: 0, firstRead: 0, next: null };
