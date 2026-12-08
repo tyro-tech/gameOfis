@@ -121,13 +121,39 @@ describe('açılış v3: park (FO2)', () => {
     expect(parkFit(NaN, 0).k).toBe(1);
   });
   it('çizelge saati (FO6, FO8): her açılış güneşli parktan (0), sonu V3_T.end; kısa açılış yok', () => {
-    expect(parkClock(0)).toBe(0);
-    expect(parkClock(1234)).toBe(1234);
+    expect(parkClock(0, 0)).toBe(0);
+    expect(parkClock(1200, 34)).toBe(1234);
     expect(PARK_END_MS).toBe(V3_T.end);
-    expect(openingTimeline(parkClock(0)).storm ?? 0).toBe(0); // güneşli broşür
-    expect(parkClock(V3_T.cloud - 1)).toBeLessThan(V3_T.cloud); // 2,5 sn güneş her seferinde
-    expect(parkClock(-5)).toBe(0);
-    expect(parkClock(NaN)).toBe(0);
+    expect(openingTimeline(parkClock(0, 0)).storm ?? 0).toBe(0); // güneşli broşür
+    expect(parkClock(-5, 0)).toBe(0);
+    expect(parkClock(NaN, NaN)).toBe(0);
+    expect(parkClock(100, -40)).toBe(100); // geri gitmez
+    expect(parkClock(100, Infinity)).toBe(100);
+  });
+  it('sekans saati takılmayı yutmaz (H4): uzun kare en çok PARK.stepMaxMs sayılır, evre atlanmaz', () => {
+    // iPhone: kapak açılırken ilk kare 900 ms takılır; duvar saatiyle güneşli evrenin 0,9 sn'si hiç görünmezdi
+    expect(parkClock(0, 900)).toBe(PARK.stepMaxMs);
+    // 60 fps'de gerçek zamanlı: 2,5 sn güneş = ~150 kare
+    let ms = 0,
+      frames = 0;
+    while (ms < V3_T.cloud) {
+      ms = parkClock(ms, 1000 / 60);
+      frames++;
+    }
+    expect(frames).toBeGreaterThanOrEqual(149);
+    // her karesi 400 ms takılan cihazda bile her olay anı ayrı bir karede çizilir (yıldırım makineye, makine, koşu)
+    const seen: string[][] = [];
+    for (let prev = -1, t = 0; t < V3_T.end;) {
+      const next = parkClock(t, 400);
+      seen.push(parkCues(prev, next));
+      prev = next;
+      t = next;
+    }
+    expect(seen.every((c) => c.length <= 1)).toBe(true);
+    expect(seen.flat()).toEqual(['cloud', 'strike', 'power', 'clock', 'end']);
+    // olay anları birbirinden en az bir adım uzak (tek karede iki olay birden gelmez)
+    const at = Object.values(PARK_CUE_AT).sort((a, b) => a - b);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(PARK.stepMaxMs);
   });
   it('olay anları (FO6): bulut, yıldırım makineye, makine çalışır, saat çarpar, son; her biri bir kez, sırayla', () => {
     expect(parkCues(-1, 0)).toEqual([]);

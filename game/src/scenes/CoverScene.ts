@@ -52,11 +52,15 @@ type State = 'play' | 'leave';
 export class CoverScene extends Phaser.Scene {
   private st: State = 'play';
   private t0 = 0;
+  /** sekans saati (ms, `parkClock`: kare başına en çok PARK.stepMaxMs) ve son karenin döngü saati (-1: ilk kare) */
+  private seq = 0;
+  private last = -1;
   private tl = -1;
   private calm = false;
   private replay = false;
   private ignored = 0;
   private skips = 0;
+  private bolts = 0;
   private on = false;
   private m = 0;
   private hint = false;
@@ -76,12 +80,15 @@ export class CoverScene extends Phaser.Scene {
   probe() {
     return {
       st: this.st,
-      ms: this.game.loop.time - this.t0,
+      /** sekans saati: ekranda gösterilmiş süre (takılma en çok PARK.stepMaxMs sayılır) */
+      ms: this.seq,
       /** sahne çizelgesi (ms; her açılış 0'dan, güneşli park) */
       tl: this.tl,
       /** yok sayılan girdi (ilk 0,5 sn ya da çıkarken) ve atlama sayısı (en çok 1) */
       ignored: this.ignored,
       skips: this.skips,
+      /** yıldırımlı çizilen kare sayısı (H4: takılmada yıldırım atlanmasın) */
+      bolts: this.bolts,
       /** makine çalışıyor mu */
       on: this.on,
       /** koşan Pınar: figür pikseli başına cihaz pikseli (0: ayrı katmanda değil) */
@@ -105,11 +112,14 @@ export class CoverScene extends Phaser.Scene {
     this.st = 'play';
     this.ignored = 0;
     this.skips = 0;
+    this.bolts = 0;
     this.on = false;
     this.m = 0;
     this.hint = false;
     this.replay = !!data?.replay;
     this.tl = -1;
+    this.seq = 0;
+    this.last = -1;
     this.calm =
       !Access.shake ||
       (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -144,6 +154,7 @@ export class CoverScene extends Phaser.Scene {
     const fxTex = canvas('v3_fx', L.W, L.H),
       fxImg = this.add.image(X(0), Y(0), 'v3_fx').setOrigin(0).setScale(s).setDepth(1.5).setVisible(false);
     const draw = (st: V3State) => {
+      if (st.bolt) this.bolts++;
       const px = park.render(st, true) as Uint8ClampedArray<ArrayBuffer>;
       ctx.putImageData(new ImageData(px, L.W, L.H), 0, 0);
       tex.refresh();
@@ -251,9 +262,16 @@ export class CoverScene extends Phaser.Scene {
       Haptic.select();
     });
 
-    // --- akış saati gerçek zaman (oyun döngüsünün saati; Phaser zamanlayıcısı odak dışında geri kalıyordu) ---
+    // --- saatler: `clock` oyun döngüsünün gerçek saati (Phaser zamanlayıcısı odak dışında geri kalıyordu; perde çıkışı,
+    // sarsıntı); `seq` sekans saati (kart H4): her karede kare süresi kadar, en çok PARK.stepMaxMs ilerler. Duvar
+    // saatiyle iPhone'da kapak açılırken takılan ilk kareler güneşli evreyi, sekans ortasındaki takılma yıldırımı yiyordu.
     const clock = () => this.game.loop.time;
-    const real = () => clock() - this.t0;
+    const seq = () => this.seq;
+    const tickSeq = () => {
+      const now = clock();
+      this.seq = parkClock(this.seq, this.last < 0 ? 0 : now - this.last);
+      this.last = now;
+    };
     const inMs = 350;
 
     // saat yerine çarpınca sarsıntı: kamera sanat pikseli adımlarıyla (cihazda tam sayı piksel) kayar
@@ -295,7 +313,7 @@ export class CoverScene extends Phaser.Scene {
     let leaveAt = 0,
       gone = false;
     const veilTick = () => {
-      if (this.st !== 'leave') return void veil.setAlpha(Math.max(0, 1 - real() / inMs));
+      if (this.st !== 'leave') return void veil.setAlpha(Math.max(0, 1 - seq() / inMs));
       const a = Math.min(1, (clock() - leaveAt) / 420);
       veil.setAlpha(a);
       if (a >= 1 && !gone) {
@@ -307,14 +325,15 @@ export class CoverScene extends Phaser.Scene {
     // --- her kare: ses, çizelge, çizim (~20 fps; şimşek, makine ve parlama değişiminde hemen) ---
     let drawn = '';
     on('update', (now: number) => {
+      tickSeq();
       sound.tick();
       veilTick();
       shakeTick();
-      if (this.st === 'play' && parkSkip(real(), this.st)) showHint();
+      if (this.st === 'play' && parkSkip(seq(), this.st)) showHint();
       const t = now - this.t0;
       let pause = false;
       // atlanınca çizelge durur (kalan yıldırım ve gümbürtü çalmaz), perde kararır
-      const ms = this.st === 'leave' ? this.tl : parkClock(real());
+      const ms = this.st === 'leave' ? this.tl : seq();
       let at = ms;
       for (const c of parkCues(this.tl, ms)) {
         cueFx(c);
@@ -323,7 +342,7 @@ export class CoverScene extends Phaser.Scene {
         if (this.hold === c) {
           pause = true;
           at = PARK_CUE_AT[c];
-          this.t0 = clock() - at;
+          this.seq = at;
           break;
         }
       }
@@ -333,7 +352,7 @@ export class CoverScene extends Phaser.Scene {
       this.storm = st.storm ?? 0;
       paintLogo(this.storm);
       this.on = !!st.on;
-      if (this.st === 'play' && real() >= PARK_END_MS && !this.hold) leave();
+      if (this.st === 'play' && seq() >= PARK_END_MS && !this.hold) leave();
       const sig = `${Math.floor(t / PARK.frameMs)}|${st.bolt ? 1 : 0}|${st.on ? 1 : 0}|${Math.round((st.flash ?? 0) * 4)}`;
       if (sig !== drawn || pause) {
         drawn = sig;
@@ -345,7 +364,7 @@ export class CoverScene extends Phaser.Scene {
     // --- girdi: dokunuş/tıklama her yerde (ses düğmesi hariç), Enter/Space: sekansı atlar (tek tetik) ---
     let down: { x: number; y: number } | null = null;
     const skip = () => {
-      if (!parkSkip(real(), this.st)) {
+      if (!parkSkip(seq(), this.st)) {
         this.ignored++;
         return;
       }
@@ -375,7 +394,8 @@ export class CoverScene extends Phaser.Scene {
       });
     confirm();
 
-    // --- giriş: #boot'un sarısından açılır, sekans baştan (güneşli park) hemen oynar ---
+    // --- giriş: #boot'un sarısından açılır, sekans baştan (güneşli park) hemen oynar; sekans saati ilk karede 0'dan
+    // (kurulum süresi sayılmaz) ---
     this.t0 = this.game.loop.time;
     draw({ t: 0, ...openingTimeline(0) });
     // önizleme duraklatması: dönünce çizelge kaldığı yerden
@@ -383,6 +403,7 @@ export class CoverScene extends Phaser.Scene {
     on('pause', () => (pausedAt = clock()));
     on('resume', () => {
       this.t0 += clock() - pausedAt;
+      this.last = -1;
     });
     this.events.once('shutdown', () => {
       handlers.forEach(([ev, fn]) => this.events.off(ev, fn));

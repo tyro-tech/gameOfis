@@ -15,6 +15,9 @@
 // - tekrar açılış (kayıtta seenOpening) da tam sekans: çizelge 0'dan, bulut anına (2,5 sn) kadar gök güneşli
 //   (kare kare örnek + tests/opening-repeat-sunny.png), park → Personel Dosyası ≥ 5,85 sn; ilk 0,5 sn'de dokunuş
 //   atlamaz, "Geç ›" henüz yok
+// - H4 (Cenk: "güneşli park -> yıldırım -> koşma sekansı yok mu"): tekrar açılışta park açılır açılmaz ana iş parçacığı
+//   900 ms takılır (yavaş cihazda kapak açılışı; WebKit soğuk açılışta 750 ms ölçüldü). Sekans saati takılmayı yutmaz:
+//   güneşli gök ekranda yine ≥ 2 sn (duvar saatiyle ~1,5 sn kalırdı), yıldırım çizilir, koşu gelir
 // - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar: tek tetik (sonraki girdiler yok sayılır), huni `skip`
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
@@ -137,6 +140,8 @@ try {
     await pg.waitForFunction(() => window.__titleAt != null, null, { timeout: 20000 });
     return pg.evaluate(() => window.__titleAt);
   };
+  const STALL = 900; // H4: park açılınca ana iş parçacığı takılması (ms)
+  const SUN_MIN = 2000; // H4: takılmaya rağmen güneşli gök en az bu kadar görünür (bulut 2,5 sn; adım en çok 100 ms)
   const END = 5850; // art/opening-v3.ts V3_T.end (FO6: güneşli park 2,5 sn → bulutlar → yıldırım makineye → koşu)
   const CLOUD = 2500; // art/opening-v3.ts V3_T.cloud: güneşli broşür parkı bu ana kadar
   /** koşan Pınar'ın ekrandaki boyları (probe().m), sahne bitene kadar kare kare toplanır */
@@ -144,12 +149,14 @@ try {
     pg.evaluate(() => {
       window.__runM = [];
       window.__machineOn = false;
+      window.__bolts = 0;
       const w = () => {
         const g = window.__ofis;
         if (!g.scene.isActive('Cover')) return;
         const p = g.scene.getScene('Cover').probe();
         if (p.m && !window.__runM.includes(p.m)) window.__runM.push(p.m);
         if (p.on) window.__machineOn = true;
+        window.__bolts = p.bolts;
         requestAnimationFrame(w);
       };
       requestAnimationFrame(w);
@@ -200,8 +207,13 @@ try {
       at - F.run.cover >= END && at - F.run.cover <= lim,
       `park → Personel Dosyası dokunuşsuz ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim})`,
     );
-    const run = await pg.evaluate(() => ({ m: window.__runM, on: window.__machineOn }));
+    const run = await pg.evaluate(() => ({
+      m: window.__runM,
+      on: window.__machineOn,
+      bolts: window.__bolts,
+    }));
     ok(run.on, 'yıldırım makineyi çalıştırdı (probe.on)');
+    ok(run.bolts >= 1, `yıldırım ekrana çizildi (${run.bolts} kare)`);
     ok(
       run.m.length >= 5 && run.m.every((m) => Number.isInteger(m) && m >= P.fit.k && m <= 3 * P.fit.k),
       `koşu ara kareli: ${run.m.length} boy, figür pikseli başına cihaz pikseli [${run.m.join(', ')}] (tam sayı, ${P.fit.k}..${3 * P.fit.k})`,
@@ -249,7 +261,7 @@ try {
   await pg.goto(URL);
   // erken basış + gök örnekleri: sayfa içinde kare kare (Playwright gidiş-dönüşü yok). Park açılır açılmaz Enter;
   // sonra her karede çizelge (tl) ve gök (storm) kaydı; ~1,4 sn'de (güneşli broşür) ekran görüntüsü için işaret
-  await pg.evaluate(() => {
+  await pg.evaluate((STALL) => {
     window.__early = null;
     window.__sky = [];
     const w = () => {
@@ -259,19 +271,21 @@ try {
         ms0 = c.probe().ms;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13 }));
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13 }));
+      // H4: park açılır açılmaz ana iş parçacığı takılır (yavaş cihazda ilk kareler)
+      for (const end = performance.now() + STALL; performance.now() < end;);
       requestAnimationFrame(() =>
         requestAnimationFrame(() => (window.__early = { ms0, ms1: c.probe().ms, p: c.probe() })),
       );
       const sky = () => {
         if (!g.scene.isActive('Cover')) return;
         const p = c.probe();
-        window.__sky.push([Math.round(p.tl), p.storm]);
+        window.__sky.push([Math.round(p.tl), p.storm, performance.now()]);
         requestAnimationFrame(sky);
       };
       requestAnimationFrame(sky);
     };
     requestAnimationFrame(w);
-  });
+  }, STALL);
   {
     const at = await bootAuto(true, 'tekrar açılış');
     const k = load.sample().scale('tekrar #boot');
@@ -315,10 +329,11 @@ try {
     const at = await titleAt();
     F = await funnel();
     const k = load.sample().scale('tekrar sekans');
-    const lim = scaled(END + 1500, END + 420, k);
+    // takılma (STALL) sekansı yemez, geciktirir: üst sınıra eklenir
+    const lim = scaled(END + 1500, END + 420, k) + STALL;
     ok(
       at - F.run.cover >= END && at - F.run.cover <= lim,
-      `tekrar açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; ilk açılışla aynı)`,
+      `tekrar açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; ${STALL} ms takılma dahil)`,
     );
     const sky = await pg.evaluate(() => window.__sky);
     const sunny = sky.filter(([tl]) => tl < CLOUD);
@@ -337,8 +352,21 @@ try {
       sky.some(([tl, st]) => tl >= CLOUD && st > 0),
       'tekrar açılışta bulutlar ve fırtına da geldi',
     );
-    const run = await pg.evaluate(() => ({ m: window.__runM, on: window.__machineOn }));
+    const run = await pg.evaluate(() => ({
+      m: window.__runM,
+      on: window.__machineOn,
+      bolts: window.__bolts,
+    }));
     ok(run.on, 'tekrar açılışta yıldırım makineyi çalıştırdı');
+    // H4: takılmadan sonra güneşli gök ekranda kalma süresi (sayfa saati, kare kare)
+    const firstStorm = sky.find(([, st]) => st > 0);
+    const sunWall = firstStorm && sky.length ? Math.round(firstStorm[2] - sky[0][2]) : 0;
+    ok(
+      sunWall >= SUN_MIN,
+      `tekrar açılış, ${STALL} ms takılmaya rağmen güneşli park ekranda ${sunWall} ms (≥ ${SUN_MIN}; duvar saatiyle ~${2500 - STALL})`,
+    );
+    ok(run.bolts >= 1, `tekrar açılışta takılmaya rağmen yıldırım çizildi (${run.bolts} kare)`);
+    ok(run.m.length >= 5, `tekrar açılışta koşu ara kareli (${run.m.length} boy)`);
   }
   await toGame();
   F = await funnel();

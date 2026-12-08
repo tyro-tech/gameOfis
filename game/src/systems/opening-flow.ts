@@ -93,6 +93,12 @@ export const PARK = {
   frameMs: 50,
   /** sekansın ilk bu kadar ms'sinde dokunuş atlamaz (#boot'u geçiren dokunuş sızmasın); sonra "Geç ›" ipucu belirir */
   skipAfterMs: 500,
+  /**
+   * sekans saatinin bir karede en çok ilerlediği süre, ms (kart H4): iPhone'da kapak açılırken ana iş parçacığı
+   * takılınca (park kurulumu, ilk doku yüklemesi, JIT) duvar saati güneşli evreyi ve yıldırımı yiyordu; takılma artık
+   * en çok bu kadar sayılır. 10 fps'nin üstünde sekans gerçek zamanlı, olay anları (≥ 150 ms arayla) ayrı karede çizilir.
+   */
+  stepMaxMs: 100,
   /** "Geç ›" ipucunun en küçük dokunma hedefi (UI pt; Apple HIG 44) */
   hintPt: 44,
 } as const;
@@ -117,11 +123,17 @@ export function parkFit(devW: number, devH: number, minW = V3_MIN_W, minH = V3_M
   return { k, w: W, h: H, ox: Math.floor((dw - W * k) / 2), oy: Math.floor((dh - H * k) / 2) };
 }
 
-/** Sekansın bittiği an (gerçek ms, sahne başından): her açılışta `V3_T.end` (kart FO8: kısa açılış yok). */
+/** Sekansın bittiği an (sekans saati, `parkClock`): her açılışta `V3_T.end` (kart FO8: kısa açılış yok). */
 export const PARK_END_MS = V3_T.end;
-/** Sahne başından geçen gerçek süre → sahne çizelgesi (openingTimeline) ms; her açılış 0'dan (güneşli park). */
-export function parkClock(realMs: number): number {
-  return Number.isFinite(realMs) ? Math.max(0, realMs) : 0;
+/**
+ * Sekans saati (sahne çizelgesi, openingTimeline ms): her açılış 0'dan (güneşli park), her karede kare süresi kadar
+ * ilerler ama en çok `PARK.stepMaxMs` (kart H4). Duvar saati değil: kapak açılışındaki ya da sekans ortasındaki tek bir
+ * uzun kare (iPhone'da yüzlerce ms) evre atlatmaz, yalnız sekansı o kadar geciktirir. Geri gitmez; NaN / eksi süre 0.
+ */
+export function parkClock(prevMs: number, dtMs: number): number {
+  const p = Number.isFinite(prevMs) ? Math.max(0, prevMs) : 0,
+    d = Number.isFinite(dtMs) ? Math.min(PARK.stepMaxMs, Math.max(0, dtMs)) : 0;
+  return p + d;
 }
 
 export type ParkCue = 'cloud' | 'strike' | 'power' | 'clock' | 'end';
@@ -147,9 +159,9 @@ export const parkFlash = (flash: number | undefined, calm: boolean) =>
   calm ? 0 : Math.max(0, Math.min(1, flash ?? 0));
 /**
  * Parkta dokunuş / tıklama / Enter / Space: sekans oynarken (`play`) ilk `PARK.skipAfterMs`'den sonra atlar
- * (Personel Dosyası'na geçiş); önce ve çıkarken (`leave`) yok sayılır: tek tetik, çift geçiş yok. `realMs`: sahne
- * başından gerçek süre.
+ * (Personel Dosyası'na geçiş); önce ve çıkarken (`leave`) yok sayılır: tek tetik, çift geçiş yok. `ms`: sekans saati
+ * (`parkClock`; ekranda gösterilmiş süre, takılma sayılmaz).
  */
-export function parkSkip(realMs: number, st: string): boolean {
-  return st === 'play' && realMs >= PARK.skipAfterMs;
+export function parkSkip(ms: number, st: string): boolean {
+  return st === 'play' && ms >= PARK.skipAfterMs;
 }
