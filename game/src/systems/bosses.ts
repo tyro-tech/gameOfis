@@ -5,7 +5,7 @@ import { BOSSC, BOSSMOD, ED, type EnemyDef } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
-import { bossLeaves } from './balance';
+import { BAL, bossHpW, bossLeaves } from './balance';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
 import { shakeCss } from '../platform/screen';
@@ -18,7 +18,7 @@ import { line } from './lines/book';
  *
  * | Boss | Davranış |
  * | --- | --- |
- * | Hayro Şef (12:00, id `kuyruk`; docs/design/boss-hayro.md) | tepsili sıra (`kseg`, 12; Çarşamba 24) şefin izinden gelir, şef ölünce dağılır; 4,5 sn'de 3'lü tepsi; yakına kepçe savurma (0,6 sn durur, 100° yay); can < %50 porsiyon alanı (0,8 sn sonra) |
+ * | Hayro Şef (12:00, id `kuyruk`; docs/design/boss-hayro.md; K12 kısa kanca: görüş içinde girer, can × `boss.hpW`) | tepsili sıra (`kseg`, 12; Çarşamba 24) şefin izinden gelir, şef ölünce dağılır; 4,5 sn'de 3'lü tepsi; yakına kepçe savurma (0,6 sn durur, 100° yay); can < %50 porsiyon alanı (0,8 sn sonra) |
  * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 17 hasar |
  * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
  * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
@@ -223,7 +223,7 @@ export function spawnBoss(
   reply: Line | null = null,
   short = false,
 ) {
-  const e = s.spawnRing(type);
+  const e = s.spawnRing(type, s.ot ? undefined : BAL.boss.enter?.[type]); // K12: kanca boss'u görüş içinde girer
   e.enc = new Encounter(type);
   for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply, short);
   if (type === 'gm' && s.rule === 'cum') {
@@ -235,7 +235,7 @@ export function spawnBoss(
     const n = s.rule === 'car' ? 24 : 12;
     for (let i = 0; i < n; i++) {
       const sg = s.spawn('kseg', e.x, e.y);
-      sg.hp = sg.maxhp *= pace(s.quick).bossHp;
+      sg.hp = sg.maxhp *= pace(s.quick).bossHp * (s.ot ? 1 : bossHpW('kuyruk')); // K12: tepsili sıra da kanca boyu
       sg.seg = true;
       sg.head = e;
       e.segs!.push(sg);

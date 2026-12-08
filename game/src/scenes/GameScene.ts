@@ -157,6 +157,7 @@ import {
   BAL,
   bossDmgMul,
   bossRampMul,
+  bossHpW,
   enemyHpMul,
   gemMul,
   promoGap,
@@ -1396,7 +1397,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         ? pace(this.quick).bossHp *
           this.ws.boss *
           (this.dfx.boss[type]?.hp ?? 1) *
-          (this.ot ? 1 : bossRampMul(this.t, type)) // saat rampası (Fazla Mesai kendi çarpanıyla)
+          (this.ot ? 1 : bossRampMul(this.t, type) * bossHpW(type)) // saat rampası + tür ağırlığı (Fazla Mesai kendi çarpanıyla)
         : enemyHpMul(this.t) * this.ws.hp * this.dfx.ehp;
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
     // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
@@ -1490,11 +1491,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   full(cap = this.ot ? OT_CAP.en : EN_CAP) {
     return this.en.length >= cap;
   }
-  spawnRing(type: string) {
+  spawnRing(type: string, near?: { inset: number; vy: number }) {
     // dikeyde eski halka (viewR); yatay görüşte (PC) görüş kutusunun kenarı + pay (systems/spawn-ring.ts, FB4)
+    // near: görüş kutusunun İÇİNDE kenara yakın (K12 kanca boss'u; açılış seyreğiyle aynı ölçü, openDist)
     const v = this.view(),
       a = this.rng.next() * TAU,
-      R = spawnDist(v.w, v.h, a);
+      R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a);
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
   }
   /**

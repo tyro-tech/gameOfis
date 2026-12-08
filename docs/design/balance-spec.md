@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Denge şartnamesi
@@ -554,6 +554,8 @@ Metin (departman adları, nadirlik adları, ikili kartlar) Narrative'in; ekran U
 6. Telefonda his kontrolü: Cenk kısa ve tam mesaiyi prototip dalında oynar (`design/difficulty`).
 9. **12:00 boss'u (G1, §11):** Faz D2'den beri güçlü oyuncu 12:00 boss'unu öğleden sonrakiyle aynı sürede (~25 sn)
    deviriyor. Öğle boss'u daha kısa bir "kanca" mı olsun (12:00 boss canı −%25, FS5 yeniden ölçülür), yoksa böyle mi kalsın?
+   **Kapandı (Cenk 2026-12-09, K12):** kanca olsun. Çözüm ve ölçüm §13: Hayro Şef görüş içinde girer, can × 0,8;
+   12:00 TTK orta 27 → 12 sn, güçlü 24 → 10 sn (kısa Pzt h1), öğleden sonra boss'u değişmedi.
 
 ## 10. Boss lider (BL2, 2026-12-04, Bedo)
 
@@ -766,3 +768,58 @@ Nöbetçi (check) yeşil.
 **Kabul (Engineer/QA):** mesai başında 2 sn içinde ekranda en az 2 düşman; ilk 5 sn'de hiçbir düşman oyuncuya 100
 birimden yakın doğmaz; Sabah Toplantısı halkası telefonda tamamen görüş içinde ve temas ≥ 5 sn.
 
+## 13. 12:00 boss kısa kanca (K12, 2026-12-09, Bedo)
+
+**Karar (Cenk, §9/9):** 12:00 boss'u (Hayro Şef) günün ortasında kısa bir tat/tanıtım vuruşu; öğleden sonra boss'u
+asıl karşılaşma, değişmez. Karakter tam kalır: giriş kartı + slow-mo, söz, imza saldırıları (tepsi yelpazesi, kepçe;
+can %50 altında porsiyon), tepsili sıra. Tehlike, süre kısaldığı için kendiliğinden azalır.
+
+**Hedef (gerekçe):** orta oyuncuda 10–15 sn, güçlüde 8–12 sn. Alt sınırı giriş kalkanı koyar (`boss.gate` 6 sn,
+can %50'nin altı ×0,1): kalkan + 1–2 imza saldırısı görülsün diye kanca 6 sn'den kısa olmamalı; üst sınır öğleden sonra
+boss'unun (orta 25–35 sn) yarısından az olmalı ki iki karşılaşma süre olarak ayrışsın.
+
+**Kök bulgu:** eski 12:00 TTK'nın ~%75'i yaklaşmaydı, can değil. Boss ekran dışı halkada doğuyor (`spawnDist`), Hayro
+yavaş (17); ilk vuruş doğuştan 14–22 sn sonra (orta, kısa Pzt h1, bot izi). Can × 0,4 TTK'yı 27 → 23 sn, × 0,1 bile
+yalnız ~20 sn'ye indirdi. Bu yüzden asıl kol giriş yeri:
+
+- `balance.json boss.enter.kuyruk` { inset 30, vy 0,55 }: Hayro görüş kutusunun İÇİNDE, kenara yakın doğar (açılış
+  seyreğiyle aynı ölçü, `openDist`). Giriş görünür olur (boss her zaman fark edilir kuralına da yarar). Fazla Mesai hariç.
+- `balance.json boss.hpW.kuyruk` 0,8: boss canı tür ağırlığı; tepsili sıranın canı da aynı oranla (sıra ölçekli kalsın).
+  Fazla Mesai hariç. Öğleden sonra boss'larının ağırlığı yok (1).
+- Kod (küçük): `balance.ts bossHpW`, `GameScene.spawn` (hm), `GameScene.spawnRing(type, near?)`, `bosses.ts spawnBoss`
+  ve sıra canı. Birim testi `balance.test.ts` (K12).
+
+**Ödül:** zarf (bir terfi) kalır. Terfi ödülün en küçük birimi; günde bir 12:00 boss'u olduğundan terfi sayısı değişmez
+(öğle terfi aralığı medyanı satır başına ±1 sn). Kısa kancanın ödülü "kısa sürede bir terfi": öğle ortasında tempo
+vuruşu, ekonomi kayması değil.
+
+**Ölçüm** (`npm run balance:gate`, hızlı kip, 144 koşu, N=2 × 4 persona; önce = origin/main `3e08c04`):
+
+| Satır | 12:00 TTK medyan / min önce | sonra | ös boss medyan önce → sonra | kazanma önce → sonra |
+| --- | --- | --- | --- | --- |
+| kısa Pzt h1 orta | 27,4 / 19,3 | 11,8 / 7,0 | 24,1 → 26,8 | %88 → %88 |
+| kısa Pzt h1 güçlü | 24,0 / 20,5 | 10,2 / 7,0 | 25,8 → 24,5 | %88 → %63 |
+| kısa Cum h1 orta | 29,5 / 23,3 | 12,6 / 9,1 | 34,4 → 33,8 | %63 → %50 |
+| kısa Cum h1 güçlü | 26,3 / 22,7 | 11,3 / 7,6 | 23,9 → 25,9 | %63 → %75 |
+| kısa Cum h3 orta | 34,1 / 25,4 | 16,7 / 8,1 | 44,1 → 29,8 | %63 → %38 |
+| kısa Cum h3 güçlü | 27,4 / 21,5 | 12,4 / 10,8 | 28,5 → 27,0 | %63 → %38 |
+| tam Pzt h1 orta | 31,1 / 22,6 | 13,7 / 11,6 | 33,9 → 35,9 | %88 → %88 |
+| tam Pzt h1 güçlü | 26,0 / 20,2 | 11,9 / 9,1 | 26,8 → 28,6 | %88 → %100 |
+| tam Cum h1 orta | 37,1 / 28,2 | 21,1 / 11,3 | 47,3 → 43,3 | %38 → %63 |
+| tam Cum h1 güçlü | 29,5 / 24,0 | 14,2 / 8,2 | 37,9 → 35,8 | %75 → %88 |
+| tam Cum h3 orta | 50,1 / 28,5 | 25,3 / 11,7 | 58,9 → 60,1 | %25 → %38 |
+| tam Cum h3 güçlü | 32,7 / 21,8 | 14,6 / 8,6 | 45,6 → 31,7 | %38 → %63 |
+
+Kazanma (orta + güçlü 12 satır ortalaması) %64,6 → %65,6: kayma yok; tek satır oynamaları N=8'de %12,5 adımla iki
+yöne. Zayıf satırlarda 12:00 TTK 36 → 27 sn (kısa Pzt). Öğleden sonra boss'u gürültü içinde aynı.
+Kapı önce **YEŞİL · 0 KIRMIZI · UYARI 33**; sonra eski bantla **7 KIRMIZI, hepsi `bossNoonMed`** (bant bu kararla
+eskidi); yeni bantla **YEŞİL · 0 KIRMIZI · UYARI 26**.
+
+**Bant (balance.json `targets.metrics.bossNoonMed`):** orta kısa 15–35 → 8–20, tam 18–40 → 10–24, cum3 kısa 15–40 →
+10–25, tam 20–50 → 12–32; güçlü kısa 12–30 → 6–16, tam 15–32 → 8–18, cum3 kısa 15–35 → 8–20, tam 18–40 → 10–22.
+`bossNoonMin` (≥ 6 sn) aynı: kalkan tabanı. Ara deneme: can × 0,5 + görüş içi giriş güçlüde 7,9 sn (kalkana yapışık,
+kanca fazla kısa) → 0,8.
+
+**Kabul (Engineer/QA):** 12:00'de Hayro giriş kartı ve slow-mo'yla görüş içinde, kenara yakın belirir (oyuncuya kepçe
+menzilinden uzak); ilk tepsi yelpazesi ve kepçe kanca bitmeden görülebilir; öğleden sonra boss'ları eskisi gibi ekran
+dışından gelir; Fazla Mesai Hayro'su değişmez. Telefon hissi (T23): Cenk 12:00'ü "kısa ama Hayro'yu tanıdım" der mi.
