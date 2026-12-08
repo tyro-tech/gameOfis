@@ -1,4 +1,4 @@
-import { QUIP, REPLY } from '../data';
+import { BOSSC, QUIP, REPLY } from '../data';
 import { plain } from './markup';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { ctxTags } from './speech-ctx';
@@ -167,14 +167,22 @@ export class Speech {
   avoid(id: string) {
     this.mem.note(this.key, { id }, HERO);
   }
-  /** O anki bağlam etiketleri (extra: olaya konu boss tipi, `ilk` gibi çağıranın bildiği etiketler). */
-  private ctx(extra: string[] = []) {
-    const s = this.s;
+  /**
+   * O anki bağlam etiketleri (extra: olaya konu boss tipi, `ilk` gibi çağıranın bildiği etiketler). about: tetiğin
+   * konusu (boss girişi/düşüşü); verilince sahadaki diğer boss'lar (ve son vuran başka boss) bağlama girmez: Can'ın
+   * kartında kuyruk satırı çıkmasın (F1Z, D2).
+   */
+  private ctx(extra: string[] = [], about?: string) {
+    const s = this.s,
+      other = (t: string) => about !== undefined && t !== about && t in BOSSC;
     return ctxTags({
       rule: s.rule,
       t: s.t,
-      killer: s.killer,
-      bosses: [...extra, ...s.bosses.filter((b) => !b.dead && !b.seg).map((b) => b.type)],
+      killer: other(s.killer) ? undefined : s.killer,
+      bosses: [
+        ...extra,
+        ...(about === undefined ? s.bosses.filter((b) => !b.dead && !b.seg).map((b) => b.type) : []),
+      ],
       hpRatio: s.p.hp / s.p.maxHp,
       mood: s.mood,
       first: extra.includes('ilk'),
@@ -195,7 +203,7 @@ export class Speech {
     if (kind.startsWith('ev_') && kind !== 'ev_murat') this.lastEvent = kind.slice(3);
     if (MAIL_EVENTS.has(kind)) this.mailStorm();
     if (!QUIP[this.s.persona] || this.s.rng.next() > chance) return null;
-    const t = this.hero(kind, this.ctx(extra), about);
+    const t = this.hero(kind, this.ctx(extra, about), about);
     if (!t) return null;
     this.pend = { t: this.s.rt + delay, txt: t };
     this.cd = this.s.rt + 8;

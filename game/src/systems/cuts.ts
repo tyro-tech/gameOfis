@@ -15,7 +15,7 @@ import {
 } from '../data';
 import { Save } from './save';
 import { commonLead, isSelfMurat } from './self-murat';
-import { LINES, answerOf, line, runCtx, say } from './lines/book';
+import { LINES, answerIn, line, runCtx, say } from './lines/book';
 import type { Line } from './lines/types';
 import { STREAM } from './lines/memory';
 
@@ -76,7 +76,8 @@ export function midKeyOf(list: readonly CutPanel[]): string | null {
  * `bossIntro`: ilk karşılaşmada tanışma cümlesi (`ilk`, pri 2), Cuma'da GM'in Cuma sözü (`cum`, pri 1), yoksa günün
  * satırı; koşullu satırlar oyuncu durumunu bilir (`runCtx`: aynı gün yeniden deneme, son Fesih bu boss'tan). Katman
  * tohumu (boss + persona + gün + mesai) ve akış `bossIntro:<boss>` (günler arası taze). text: `"replik" ipucu`
- * (satır yoksa fallback: timeline `quote`); reply: satırın kahraman cevabı (`then`, yalnız bu persona söylüyorsa).
+ * (satır yoksa fallback: timeline `quote`); reply: satırın kahraman cevabı (`then` adaylarından bağlamda tutan,
+ * `answerIn`; yalnız bu persona söylüyorsa).
  */
 export function bossQuote(
   type: string,
@@ -87,15 +88,18 @@ export function bossQuote(
   const who = `boss:${type}`,
     sv = Save.data,
     tags = new Set<string>([...(opt.first ? ['ilk'] : []), ...(Save.dayIdx() === 4 ? ['cum'] : [])]),
+    about = new Set([...tags, type]),
+    run = runCtx(about, type),
     l = say(
-      { ch: 'bossIntro', who, on: 'intro', persona, tags, ...runCtx(new Set([...tags, type]), type) },
+      { ch: 'bossIntro', who, on: 'intro', persona, tags, ...run },
       STREAM.bossIntro(type),
       {},
       layerRng(`bossq:${type}`, persona, sv.day ?? 0, sv.runs ?? 0).next(),
     );
   if (!l) return { text: fallback, reply: null };
   const tip = line({ ch: 'bossIntro', who, on: 'tip' })?.text,
-    ans = answerOf(l);
+    // kahraman cevabı kart bağlamında: yalnız bu boss'un etiketi ve Fesih geçmişi (seri ≥ 2 → seri satırı)
+    ans = answerIn(l, { ch: 'bark', who: persona, on: 'boss', persona, tags: about, ...run });
   return { text: tip ? `"${l.text}" ${tip}` : `"${l.text}"`, reply: ans?.who === persona ? ans : null };
 }
 

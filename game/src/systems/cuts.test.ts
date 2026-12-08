@@ -96,6 +96,19 @@ describe('boss tekrar karşılaşması (Faz 1 koşullu paket)', () => {
     expect(text(q.text)).toBe('Tepsin hâlâ bende.');
     expect(q.reply?.text).toBe('Şef, tepsimi geri istiyorum. Dolu.');
     expect(bossQuote('kuyruk', 'X', 'mahmut').reply).toBeNull(); // cevap Pınar'ın: başka persona kendi repliğini söyler
+    // gece kararı 12 (F1Z): aynı boss'a üst üste ≥ 2 yenilgi → kart cevabı seri satırı; başka boss'un serisi saymaz
+    Save.data.lines.fesih = { last: 'kuyruk', streak: 2, today: 2 };
+    const q2 = bossQuote('kuyruk', 'X', 'pinar');
+    expect(text(q2.text)).toBe('Tepsin hâlâ bende.');
+    expect(q2.reply?.id).toBe('quip.pinar.boss.streak.1');
+    const revenge = { can: 1, kuyruk: 2, bedo: 3, gm: 4, m55: 5 };
+    for (const [b, n] of Object.entries(revenge)) {
+      Save.data.lines.fesih = { last: b, streak: 1, today: 1 };
+      expect(bossQuote(b, 'X', 'pinar').reply?.id, b).toBe(`quip.pinar.boss.revenge.${n}`);
+      Save.data.lines.fesih = { last: b, streak: 3, today: 3 };
+      expect(bossQuote(b, 'X', 'pinar').reply?.id, b).toBe('quip.pinar.boss.streak.1');
+    }
+    expect(bossQuote('m55', 'X', 'mahmut').reply).toBeNull();
     Save.data.lines = emptyLineSave();
     Save.data.day = 0;
   });

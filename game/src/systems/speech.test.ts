@@ -53,6 +53,28 @@ function lines(persona: string, kind: string, extra: string[], o: Parameters<typ
 }
 
 describe('bağlamlı kahraman replikleri', () => {
+  it('boss kartı cevabı yalnız kartın boss’unun etiketiyle (about): sahadaki diğer boss’lar girmez (F1Z)', () => {
+    const KUYRUK = QUIP.ibo['boss@kuyruk'][0],
+      said = (about?: string, killer = 'zombie') => {
+        const out = new Set<string>();
+        for (let i = 0; i < 60; i++) {
+          const s = scene('ibo', { killer });
+          Object.assign(s, { rng: new Rng(i + 1), lineRng: new Rng(i + 1) });
+          (s as unknown as { bosses: { type: string; dead: boolean }[] }).bosses = [
+            { type: 'kuyruk', dead: false },
+          ];
+          const sp = new Speech(s, new LineMemory());
+          sp.quip('boss', 0, 1, [about ?? 'can'], about);
+          const pend = (sp as unknown as { pend: { txt: string } | null }).pend;
+          if (pend) out.add(pend.txt);
+        }
+        return [...out];
+      };
+    expect(said()).toContain(KUYRUK); // konu yokken sahadaki boss bağlamda (bugünkü davranış)
+    expect(said('can')).not.toContain(KUYRUK);
+    expect(said('can', 'kuyruk')).not.toContain(KUYRUK); // son vuran başka boss da kart bağlamına girmez
+    expect(said('kuyruk')).toContain(KUYRUK);
+  });
   it('"Müdürüm…" boss girişi kuyruğa ve Bedo\'ya söylenmez, GM\'e söylenebilir', () => {
     for (const b of ['kuyruk', 'bedo'])
       expect(lines('nuri', 'boss', [b], {}).some((x) => x.startsWith('Müdürüm'))).toBe(false);
