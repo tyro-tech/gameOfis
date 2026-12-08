@@ -57,6 +57,7 @@ import {
   paintPlate,
   paintTag,
   plateBox,
+  speakerScreen,
   plateName,
   popOffset,
   revealCount,
@@ -242,6 +243,8 @@ export class UIScene extends Phaser.Scene {
       dist: Phaser.GameObjects.Text;
     }
   >();
+  /** dünya üstü katman bu kare kurulacak (H2: GameScene `postupdate`'te, dünya ilerleyip çizildikten sonra) */
+  private overlayDue = false;
   /** bu karede ekranda görünen boss plakaları (balon yerleşimi engel sayar; FB5) */
   private plates = new Map<Enemy, { x: number; y: number; w: number; h: number }>();
   private intro?: Phaser.GameObjects.Container;
@@ -370,6 +373,17 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('flash', onFlash);
       this.g.events.off('ceremony', onCeremony);
     });
+    // H2 (Cenk 2026-12-08: "yürürken konuşma baloncukları titremesin"): balon, boss plakası/oku ve hasar sayısı
+    // dünya bu karede ilerleyip sprite'lar yerine konduktan SONRA kurulur. Phaser sahneleri ters sırayla günceller
+    // (UI, Game'den önce): UI.update'te kurulan balon bir kare eski konuşan + kamerayla çiziliyordu, kameraya göre
+    // kayan konuşanın balonu sahibine göre 1 px gidip geliyordu (120 Hz ekranda adımsız karelerde daha çok).
+    const onWorldDrawn = () => {
+      if (!this.overlayDue) return;
+      this.overlayDue = false;
+      Crash.guard('UI.overlay', () => this.worldOverlay());
+    };
+    this.g.events.on('postupdate', onWorldDrawn);
+    this.events.once('shutdown', () => this.g.events.off('postupdate', onWorldDrawn));
     // düzen değişince (pencere boyutu, tam ekran, ölçek) HUD yeniden kurulur; terfi/tutanak/boss girişi açıkken
     // beklenir (seçenekler yeniden dağıtılmaz), mola açıksa yeniden kurulup panel yeniden açılır (§9)
     const offLayout = layout.subscribe((l, prev) => {
@@ -1347,12 +1361,13 @@ export class UIScene extends Phaser.Scene {
           ? '#ff5d73'
           : COL.ink,
     );
-    // balonlar/boss okları kameranın BU karedeki konumuyla çizilsin: worldView normalde render'da güncellenir, burada
-    // bir kare eski kalıyordu ve balon yürürken kahramana göre titriyordu (Cenk 2026-12-01). lerp 1: ikinci çağrı aynı sonuç.
-    this.g.cameras.main.preRender();
-    // önce boss plakaları: balonlar plakayı ve boss'u engel sayar (FB5)
-    this.drawBossUi();
-    this.drawOverlay();
+    // balonlar/boss okları dünya bu karede çizildikten sonra (create: GameScene postupdate, H2); Game güncellenmiyorsa
+    // hemen
+    this.overlayDue = true;
+    if (!this.g.sys.isActive()) {
+      this.overlayDue = false;
+      this.worldOverlay();
+    }
     this.updateHud();
     this.otUpd?.();
     this.holdBanner();
@@ -1918,6 +1933,15 @@ export class UIScene extends Phaser.Scene {
    * (ui/bubble-art.ts): yazı pikseli = sprite pikseli, çerçeve/kuyruk/yazı cihaz pikseli ızgarasında; ekran
    * kenarında güvenli alana kenetlenir, kuyruk konuşanın üstüne kayar.
    */
+  /** Dünya üstü katman: kamera bu karenin konumuna, önce boss plakaları (balonlar plakayı ve boss'u engel sayar; FB5). */
+  private worldOverlay() {
+    if (!this.g.p) return;
+    // worldView normalde render'da güncellenir; burada kurmazsak bir kare eski kalır (Cenk 2026-12-01). lerp 1: ikinci
+    // çağrı (render) aynı sonuç
+    this.g.cameras.main.preRender();
+    this.drawBossUi();
+    this.drawOverlay();
+  }
   private drawOverlay() {
     const g = this.g,
       cam = g.cameras.main,
@@ -2018,9 +2042,11 @@ export class UIScene extends Phaser.Scene {
         t.setVisible(false);
         rich?.setVisible(false);
       };
+      // H2: konuşanın sprite'ının çizildiği nokta (1/zoom ızgarası), tam dünya birimi değil: kahraman yürürken balon
+      // sahibine kilitli (eskiden her iki karede bir u zıplıyordu)
       const plate = b.style === 'boss' ? this.plates.get(b.e as Enemy) : undefined,
-        X = Math.round((Math.round(b.e.x) - wv.x) * zd),
-        yHead = plate ? plate.y - u : Math.round((Math.round(b.e.y) - b.top - wv.y) * zd) - u,
+        X = speakerScreen(b.e.x, wv.x, zd),
+        yHead = plate ? plate.y - u : speakerScreen(b.e.y, wv.y, zd) - Math.round(b.top * zd) - u,
         { w, h, textX, baseY } = bubbleBox(tone, fullW, u);
       // HUD'un altında kalan ya da ekran dışındaki konuşanın düşman lafı gösterilmez (kenardaki konuşanın balonu
       // güvenli alana kenetlenir, kuyruk ona doğru kayar)
@@ -2038,7 +2064,8 @@ export class UIScene extends Phaser.Scene {
               y < q.y + q.h + u &&
               q.y < y + h + u,
           ),
-        snap = (n: number) => Math.round(n / u) * u;
+        // H2: yer 1 cihaz px ızgarasında (kutunun içi u'da kalır); u'ya yuvarlanan yer sahibine göre u adımla zıplar
+        snap = (n: number) => Math.round(n);
       let bx = snap(Math.max(left, Math.min(right - w, X - w / 2))),
         by = snap(Math.max(top, yHead - th - h));
       for (let n = 0; n < 6; n++) {
@@ -2248,7 +2275,7 @@ export class UIScene extends Phaser.Scene {
           top = spr ? spr.y - spr.displayHeight * spr.originY : e.y - 34 * sc,
           tagTextW = ui.tag.width * k,
           P = plateBox({
-            cx: sx * k,
+            cx: speakerScreen(e.x, wv.x, cam.zoom), // H2: sprite'ın çizildiği nokta, 1 px adım
             top: (top - wv.y) * cam.zoom,
             sprW: (spr ? spr.displayWidth : 40 * sc) * cam.zoom,
             nameW: ui.name.width * k,

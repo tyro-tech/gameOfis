@@ -19,10 +19,11 @@ import {
   plateName,
   popOffset,
   revealCount,
+  speakerScreen,
   tagWidth,
 } from './bubble-art';
 import type { BubbleStyle } from '../scenes/GameScene';
-import { stepUp } from '../systems/pixel-cam';
+import { snapDev, snapScroll, stepUp } from '../systems/pixel-cam';
 import ED from '../data/ed.json';
 
 const NO = { t: 0, b: 0, l: 0, r: 0 };
@@ -86,7 +87,7 @@ describe('bubble-art: sanat pikseli (FB6 tabanı, FB7 bir basamak iri)', () => {
 });
 
 describe('bubble-art: balon güvenli alanda kalır (FB7 regresyon: Büyük yazıda kenardan kesilme)', () => {
-  it('clampBox: sığan kutu her konumda [left, right] içinde ve u ızgarasında', () => {
+  it('clampBox: sığan kutu her konumda [left, right] içinde, tam cihaz pikselinde; içerideyse yeri aynen izler', () => {
     for (const u of [2, 3, 4, 5, 6, 7])
       for (const left of [0, 7, 24, 61])
         for (const right of [400, 1117, 1170])
@@ -96,7 +97,10 @@ describe('bubble-art: balon güvenli alanda kalır (FB7 regresyon: Büyük yazı
               const v = clampBox(x, w, left, right, u);
               expect(v).toBeGreaterThanOrEqual(left);
               expect(v + w).toBeLessThanOrEqual(right);
-              expect(v % u).toBe(0);
+              expect(Number.isInteger(v)).toBe(true);
+              // H2: içerideki balon u'ya yuvarlanmaz (sahibini 1 px adımla izler)
+              if (Number.isFinite(x) && x >= Math.ceil(left / u) * u && x <= Math.floor((right - w) / u) * u)
+                expect(v).toBe(Math.round(x));
             }
   });
 
@@ -220,13 +224,14 @@ describe('bubble-art: boss plakası', () => {
     expect(plateName('gm', 'Kurul Üyesi', 'GENEL MÜDÜR')).toBe('Kurul Üyesi');
   });
 
-  it("plaka sprite'ın üstünde, u ızgarasında; rozet sağa iliştirilir, plaka yerinden oynamaz", () => {
+  it("plaka sprite'ın üstünde, iç yerleşimi u ızgarasında; rozet sağa iliştirilir, plaka yerinden oynamaz", () => {
     const u = 4,
       base = { cx: 600, top: 1200, sprW: 212, nameW: 112, u, minY: 300, tagW: 0 },
       P = plateBox(base),
       T = plateBox({ ...base, tagW: tagWidth(150, u) });
     expect(P.y + P.h).toBeLessThanOrEqual(1200 - 2 * u);
-    for (const n of [P.x, P.y, P.w, P.h, P.barX, P.barY, P.barW]) expect(n % u).toBe(0);
+    for (const n of [P.x, P.y]) expect(Number.isInteger(n)).toBe(true);
+    for (const n of [P.w, P.h, P.barX - P.x, P.barY - P.y, P.barW, P.nameX - P.x]) expect(n % u).toBe(0);
     expect(P.tag).toBeNull();
     expect([T.x, T.y, T.w]).toEqual([P.x, P.y, P.w]);
     expect(T.tag!.x).toBe(P.x + P.w - u);
@@ -242,5 +247,41 @@ describe('bubble-art: boss plakası', () => {
       )!;
     expect(half.w % u).toBe(0);
     expect(Math.abs(half.w - P.barW / 2)).toBeLessThanOrEqual(u);
+  });
+});
+
+describe('bubble-art: balon yürürken sahibine kilitli (H2, Cenk 2026-12-08: "baloncuklar titremesin")', () => {
+  // GameScene: sprite snapDev(x) ile çizilir, kamera onu izler (startFollow lerp 1) ve devicePixelCamera kaydırmayı
+  // snapScroll ile 1/zoom ızgarasına oturtur; worldView.x = scroll + genişlik/2 − genişlik/(2·zoom)
+  const walk = (z: number, W: number, v: number, x0: number) => {
+    const ox = W / 2,
+      out: { now: number; old: number }[] = [];
+    let x = x0;
+    for (let f = 0; f < 240; f++) {
+      x += v / 60;
+      const sx = snapScroll(snapDev(x, z) - ox, ox, z),
+        wv = sx + W / 2 - W / (2 * z);
+      out.push({ now: speakerScreen(x, wv, z), old: Math.round((Math.round(x) - wv) * z) });
+    }
+    return out;
+  };
+  it.each([3, 4, 5, 7])('zoom %i: kahramanın ekran noktası her karede aynı (alt-piksel hızlarda da)', (z) => {
+    for (const v of [11.3, 23.7, 41, 63.9])
+      for (const x0 of [0, 100.37, 1234.5]) {
+        const r = walk(z, 1206, v, x0);
+        expect(new Set(r.map((q) => q.now)).size).toBe(1);
+        // eski formül (tam dünya birimi): aynı yürüyüşte zıplıyordu (kök neden)
+        if (v * 4 > 60) expect(new Set(r.map((q) => q.old)).size).toBeGreaterThan(1);
+      }
+  });
+  it('sola yürürken ve tek genişlikte de sabit; sonlu olmayan girdi dokunulmadan döner', () => {
+    expect(new Set(walk(5, 1205, -37.3, 900).map((q) => q.now)).size).toBe(1);
+    expect(speakerScreen(NaN, 0, 4)).toBeNaN();
+  });
+  it('plaka boss ile 1 px adımla kayar, u adımla zıplamaz', () => {
+    const u = 5,
+      base = { top: 1200, sprW: 212, nameW: 112, u, minY: 300, tagW: 0 },
+      xs = [600, 601, 602, 603].map((cx) => plateBox({ ...base, cx }).x);
+    expect(xs.map((x) => x - xs[0])).toEqual([0, 1, 2, 3]);
   });
 });
