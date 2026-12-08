@@ -73,6 +73,8 @@ export interface Balance {
     gate: { t: number; keep: number; k: number };
     dmgMul: number;
     dmgW: Record<string, number>;
+    hpW?: Record<string, number>;
+    enter?: Record<string, { inset: number; vy: number }>;
     ramp: { t0: number; T: number; max: number; w: Record<string, number> };
     leave: { next: number; skip: string[] };
     gems: { n: number; v: number };
@@ -144,6 +146,12 @@ export function bossRampMul(t: number, type: string, b: Balance = BAL): number {
   const w = R.w?.[type] ?? 1;
   return 1 + w * (Math.min(R.max, 1 + Math.max(0, t - R.t0) / R.T) - 1);
 }
+
+/** Boss canı tür ağırlığı (yoksa 1; K12: 12:00 Hayro Şef kısa kanca). Fazla Mesai hariç (çağıran karar verir). */
+export const bossHpW = (type: string, b: Balance = BAL) => {
+  const w = b.boss.hpW?.[type];
+  return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : 1;
+};
 
 interface BossLike {
   type: string;

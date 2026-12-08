@@ -159,6 +159,14 @@
     "dmgW": {
       "can": 0.85,
       "gm": 0.85
+    },
+    "_hpW": "boss canı tür ağırlığı (yoksa 1; Fazla Mesai hariç). K12 (Cenk 2026-12-09, balance-spec §9/9): 12:00 Hayro Şef kısa kanca: giriş kartı, söz ve imza saldırısı tam, can kısa (hedef orta oyuncuda 10–15 sn); öğleden sonra boss'ları asıl karşılaşma, değişmez",
+    "hpW": {
+      "kuyruk": 0.8
+    },
+    "_enter": "boss görüş kutusunun İÇİNDE, kenara yakın doğar (yoksa ekran dışı halka; Fazla Mesai hariç). inset/vy enemy.opening ile aynı anlam. K12: 12:00 boss ölüm süresinin ~%75'i yaklaşmaydı (ilk vuruş doğuştan 14–22 sn sonra); kanca hemen başlasın",
+    "enter": {
+      "kuyruk": { "inset": 30, "vy": 0.55 }
     }
   },
   "xp": {
@@ -406,21 +414,21 @@
         }
       },
       "bossNoonMed": {
-        "_": "12:00 boss ölüm süresi (doğuştan), medyan. G1 (2026-12-04, balance-spec §11): Faz D2 (silah yuvası 6 → 4) 12:00 boss süresini güçlüde 13–18 → 25–29 sn'ye çıkardı, Faz A 'boss'lar çok kolay' niyetiyle uyumlu; bant eskiydi (güçlü 10–22 / 12–25). cum3: hafta × gün boss canı ×1,71",
+        "_": "12:00 boss ölüm süresi (doğuştan), medyan. K12 (Cenk 2026-12-09, balance-spec §9/9 ve §13): 12:00 Hayro Şef kısa kanca, görüş içinde girer (boss.enter), can × boss.hpW; hedef orta 10–15 sn, güçlü 8–12 sn; öğleden sonra boss'u asıl karşılaşma (bossPmMed değişmedi). Eski bant (G1, §11) yaklaşma süresini de sayıyordu (ilk vuruş doğuştan 14–22 sn). cum3: hafta × gün boss canı ×1,71",
         "orta": {
-          "quick": [15, 35],
-          "full": [18, 40],
+          "quick": [8, 20],
+          "full": [10, 24],
           "cum3": {
-            "quick": [15, 40],
-            "full": [20, 50]
+            "quick": [10, 25],
+            "full": [12, 32]
           }
         },
         "guclu": {
-          "quick": [12, 30],
-          "full": [15, 32],
+          "quick": [6, 16],
+          "full": [8, 18],
           "cum3": {
-            "quick": [15, 35],
-            "full": [18, 40]
+            "quick": [8, 20],
+            "full": [10, 22]
           }
         }
       },
