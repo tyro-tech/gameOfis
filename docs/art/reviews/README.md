@@ -2,7 +2,7 @@
 title: Görsel inceleme kareleri
 owner: artist
 status: living
-updated: 2026-12-04
+updated: 2026-12-09
 ---
 
 # Görsel inceleme kareleri
@@ -20,3 +20,4 @@ Sanat işinin önce/sonra ve oyun içi kanıt kareleri. Her inceleme `YYYY-MM-DD
 | [2026-12-04-phaser4/](2026-12-04-phaser4/) | Phaser 3.90 → 4.2.1 geçişi (P4b) önce/sonra, sol 3.90 sağ 4.2.1: telefon 402×874 DPR 3 + PC 1920×1080; Title (PC iki sütun kırpma), HeroIntro ve boss VS (eğik büst kırpması), HUD, kalabalık + 6 silah efekti, boss + vuruş parlaması, terfi, mola, Özlük ve Sicil (kaydırma kırpması, kaydırılmış hâli), yavaş yürüyüş şeridi (10 ardışık kare, 1:1), 1:1 kesitler (`phone-crop-*`). Tam ekran JPEG yarı boy | `game/tools/p4-shots.mjs` |
 | [2026-12-04-boss-card-reply/](2026-12-04-boss-card-reply/) | F2 boss giriş kartı: boss sözü + kahramanın cevabı (portre + kahraman renginde balon), cevap okunduktan sonra; telefon 402×874 DPR 3, PC 1920×1080 ve 1280×720; Pınar (Hayro, GM) ve Mahmut (Performans Müdürü), gerçek olay yolu, onaylı satırlar (`?test`, ses kapalı) | `game/tools/boss-card-shots.mjs` |
 | [../2026-12-04-morning-package/](../2026-12-04-morning-package/) | Sabah paketi kareleri: kapak, ikon, Pınar, normal son storyboard (canlı + alternatifler; anlatım `../2026-12-04-morning-package.md`) | `game/tools/playtests/2026-12-04-morning-package-render.mjs` |
+| [../2026-12-09-bust-pilot/](../2026-12-09-bust-pilot/) | B1 VS girişi büst pilotu: Pınar + Hayro büst kâğıdı, telefon 402×874 A/B, PC 1920×1080 (anlatım `../2026-12-09-bust-pilot.md`) | `game/tools/playtests/2026-12-09-bust-pilot.mjs` |

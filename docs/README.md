@@ -44,6 +44,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-03-opening-v3.md](art/2026-12-03-opening-v3.md) | Açılış v3 önizlemesi: boyalı loading kapağı, ayrıntılı park, kart okutma, fırtına, Pınar yüzü | artist | draft |
 | [2026-12-04-bust-pipeline-research.md](art/2026-12-04-bust-pipeline-research.md) | 128 px büst hattı araştırması: AI araçları (Retro Diffusion, PixelLab), skill/MCP, lisans, pilot (Pınar) | research-analyst | draft |
 | [2026-12-04-morning-package.md](art/2026-12-04-morning-package.md) | Sabah paketi: kapak, ikon, Pınar, normal son; canlı seçim + alternatifler + geçiş adımı | artist | draft |
+| [2026-12-09-bust-pilot.md](art/2026-12-09-bust-pilot.md) | VS girişi büst pilotu: ücretsiz kodlu hat, ölçü 64×72 (telefon ×4, PC ×6), Pınar + Hayro, telefon A/B ve PC maketi | artist | draft |
 | **Oyuncu deneyimi** — `ux/` | | | |
 | [opening-and-character-select.md](ux/opening-and-character-select.md) | Açılış, kapak, karakter seçimi | ux-designer | approved |
 | [ulti-and-choices.md](ux/ulti-and-choices.md) | Ulti düğmesi/çubuğu, otomatik ulti, diyalog seçimi, kart damgası | ux-designer | draft |
