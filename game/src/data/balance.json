@@ -104,6 +104,15 @@
       "from": 360,
       "p": 0.03
     },
+    "_opening": "Açılış seyreği (H3, Cenk 2026-12-08: \"mesai başında hiç düşman gözükmüyor, tek tük gözüksün\"). Mesai başında (dalgadan ayrı) n zombi görüş kutusunun İÇİNDE, kenara yakın belirir: at gerçek sn'de ilki, sonra gap'te bir. Uzaklık: yanda kenardan inset birim içeride, dikeyde yarı yüksekliğin vy katı (üst HUD şeridinin altında kalsın); hız × spd. Eğitim ve Fazla Mesai hariç; n 0 = kapalı.",
+    "opening": {
+      "n": 4,
+      "at": 0.3,
+      "gap": 0.4,
+      "inset": 22,
+      "vy": 0.6,
+      "spd": 0.7
+    },
     "_touchT": "sıradan düşman temas hasarı × (1 + t / touchT) (0 = kapalı), tempo başına: tam mesaide aynı oyun saatinde iki kat gerçek süre temas var (Faz A D kolu)",
     "touchT": {
       "quick": 250,

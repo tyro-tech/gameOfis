@@ -67,6 +67,7 @@ export interface Balance {
     cap: number;
     enCap: number;
     direktor: { from: number; p: number };
+    opening: { n: number; at: number; gap: number; inset: number; vy: number; spd: number };
   };
   boss: {
     gate: { t: number; keep: number; k: number };
@@ -223,6 +224,12 @@ export function balanceProblems(b: unknown): string[] {
     'enemy.enCap',
     'enemy.direktor.from',
     'enemy.direktor.p',
+    'enemy.opening.n',
+    'enemy.opening.at',
+    'enemy.opening.gap',
+    'enemy.opening.inset',
+    'enemy.opening.vy',
+    'enemy.opening.spd',
     'boss.gate.t',
     'boss.gate.keep',
     'boss.gate.k',

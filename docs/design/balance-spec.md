@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # Denge şartnamesi
@@ -731,3 +731,38 @@ zayıf kazanma %25 (bant 30–60; zayıf bot vekili, T23).
 check zincirinde `game:build`'den sonra, 16 koşu, ~20 sn (yükte ~30 sn). Satırlar ve tolerans × 2 bu öneriden;
 ölçü listesi `hard` eksi `floorPm` (8 koşuda tohum çiftine göre %9–25 oynuyor, × 2 eşiğe 1 puan; ölçüm ve tablo §7).
 Bugün YEŞİL, UYARI 1. 1. madde (gece tam kapı) açık: zamanlanmış iş Producer/Release kararı.
+
+## 12. Açılış seyreği ve ilk halka (H3, 2026-12-08, Bedo)
+
+Cenk: "ilk mesai başlangıçta hiç düşman gözükmüyor tek tük gözüksün en azından yakın olmasada ayrıca ilk gelen halka
+düşmanda biraz geniş olsun zaman versin bana".
+
+**Kök neden:** dalga düşmanı her zaman ekran DIŞINDA doğar (`spawnDist`: telefonda dikeyde kenardan ~57, yanda ~234
+birim dışarıda), zombi ~17 birim/sn. İlk doğuş 0,6 sn'de ama görünür alana girmesi 4–9 sn. Sabah Toplantısı halkası
+(`events.json` t 30, 8 zombi) R 85: telefonda (görüş 268×583) temas ~3,8 sn.
+
+**Değişiklik:** (1) `balance.json enemy.opening` { n 4, at 0,3, gap 0,4, inset 22, vy 0,6, spd 0,7 }: mesai başında
+dalgadan ayrı 4 zombi görüş kutusunun İÇİNDE, kenara yakın (yanda kenardan 22 birim içeride, dikeyde yarı yüksekliğin
+%60'ı: HUD şeridinin altı), eşit aralıklı açılarla 0,3–1,5 sn'de belirir, %70 hızla yürür. Oyuncuya en yakın ~112
+birim (~9 sn yürüme). Eğitim ve Fazla Mesai hariç. Kod: `spawn-ring.ts openDist` (saf, Vitest), `GameScene.spawnOpen`.
+(2) Sabah Toplantısı halkası R 85 → 110 (+%29; telefonda yine görüş içinde: yarı genişlik 134). Sonraki Yalaka
+Halkaları (90, 85) değişmedi: onlar kasıtlı sıkıştırma.
+
+**Ölçüm** (headless, `?test`, sessiz, tohum 42, 402×874 @2x, manual adım 1/60, bot hareketsiz):
+
+| | önce | sonra |
+| --- | --- | --- |
+| İlk düşmanın görünür alana girişi (gerçek sn) | Pınar/Mahmut kısa 7,8 · İbrahim tam 9,2 · Serkan tam 3,9 | hepsi 0,3 |
+| İlk 5 sn'de görünür düşman (en çok) | 0–1 | 3–4 |
+| İlk halka yarıçapı | 85 | 110 |
+| İlk halkanın temasa ulaşması (ölçülen, Pınar kısa / Serkan tam) | 3,8 / 4,6 sn | 5,6 / temas yok (silah eritti) |
+
+**Denge** (`npm run balance:gate`, hızlı kip, 144 koşu, aynı makinede önce = origin/main `b60d264`, sonra = bu dal):
+ikisi de **YEŞİL, 0 KIRMIZI** (UYARI 28 → 33, satırlar tohum gürültüsüyle yer değiştiriyor). 18 satırın kazanma
+ortalaması %52,9 → %54,3; sabah terfi aralığı medyanı satır başına ±1 sn. N=8'de kazanma %12,5 adımla oynar; tek satır
+oynamaları (kısa Pzt h1 zayıf %63 → %25, tam Cum h3 zayıf %12 → %38) iki yöne de gidiyor, sistematik kayma yok.
+Nöbetçi (check) yeşil.
+
+**Kabul (Engineer/QA):** mesai başında 2 sn içinde ekranda en az 2 düşman; ilk 5 sn'de hiçbir düşman oyuncuya 100
+birimden yakın doğmaz; Sabah Toplantısı halkası telefonda tamamen görüş içinde ve temas ≥ 5 sn.
+

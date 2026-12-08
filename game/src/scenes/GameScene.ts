@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { spawnDist } from '../systems/spawn-ring';
+import { openDist, spawnDist } from '../systems/spawn-ring';
 import { NOTIFY } from '../systems/notify';
 import { DPR, shakeCss, uiK } from '../platform/screen';
 import { layout } from '../platform/layout-host';
@@ -773,6 +773,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   fxUp = 1;
   grid = new Map<number, Enemy[]>();
   spawnT = 0.6;
+  /** açılış seyreği (H3; BAL.enemy.opening): kalan zombi, sıradakine kalan dünya sn'si, ilk açı */
+  openN = 0;
+  openT = 0;
+  openA = 0;
   /** gerilim yönetmeni (systems/momentum.ts): doğma hızını birikme / doruk / nefes evreleriyle oynatır */
   mom = new Momentum();
   rule = 'pzt';
@@ -968,6 +972,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       orbitA: 0,
       fx: [],
       spawnT: 0.6,
+      openN: BAL.enemy.opening.n,
+      openT: BAL.enemy.opening.at,
+      openA: 0,
       bubbles: [],
       picks: [],
       picked: {},
@@ -1489,6 +1496,20 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       a = this.rng.next() * TAU,
       R = spawnDist(v.w, v.h, a);
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+  }
+  /**
+   * Açılış seyreği (H3, Cenk: "mesai başında hiç düşman gözükmüyor, tek tük gözüksün"): sıradaki zombi görüş kutusunun
+   * içinde, kenara yakın; açılar eşit aralıklı (ilk açı rastgele), yavaş yürür. Baskı değil, "ofis canlı" hissi.
+   */
+  private spawnOpen() {
+    const O = BAL.enemy.opening,
+      v = this.view(),
+      i = O.n - this.openN;
+    if (i === 0) this.openA = this.rng.next() * TAU;
+    const a = this.openA + (i / Math.max(1, O.n)) * TAU,
+      R = openDist(v.w, v.h, a, O.inset, O.vy);
+    const e = this.spawn('zombie', this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+    e.spd *= O.spd;
   }
   /** Oyuncunun etrafına eşit aralıklı halka (Yalaka Halkası). */
   ring(type: string, n: number, R: number) {
@@ -2135,6 +2156,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.en.length / WAVE_CAP,
         this.bosses.some((b) => !b.dead && !b.seg),
       );
+    // açılış seyreği: dalgadan ayrı, görüş içinde tek tük (eğitim ve Fazla Mesai hariç)
+    if (this.openN > 0 && !this.ot && !this.tutorial && (this.openT -= wdt) <= 0) {
+      this.spawnOpen();
+      this.openN--;
+      this.openT = BAL.enemy.opening.gap;
+    }
     // spawn
     this.spawnT -= this.lead ? wdt * leadSpawnMul(this) : wdt; // BL1: lider varken dalga durur (spawnMul)
     if (this.spawnT <= 0 && !this.ot) {

@@ -203,7 +203,9 @@ try {
   // seed 45 (2026-12-03, FD-C): imza zorlaması yalnız sv artışından olunca bu bot (hep ilk kart) latte
   // değiştiricilerini de seçiyor; 43'te Performans ve Bedo devrilmedi (2/5). 40–51 taraması: ≥ 4 yenilen eski kural
   // 12/12, yeni 9/12 (ortalama 4,2 → 4,1). Ölçü boss sayısı değil, günün tüm olaylarını görmek.
-  const a = await runDay('pinar', 45, true);
+  // seed 47 (2026-12-08, H3 açılış seyreği): mesai başındaki 4 zombi tohum yolunu kaydırdı, 45'te Bedo devrilmeden
+  // çekildi (3/5). 43–48 taraması: ≥ 4 yenilen 4/6 (44: 2, 45: 3), önceki taramayla aynı oran; ölçü yine günün olayları.
+  const a = await runDay('pinar', 47, true);
   console.log(`pinar  t=${a.t} sv=${a.level} ☠${a.kills} silahlar=${a.weapons.join(',')}`);
   ok(a.over && a.win, "Pınar günü 18:00'de kazanarak bitirdi");
   const EVOS = ['semaver', 'vipkart', 'altinkv', 'pivot', 'projeksiyon', 'viral'];

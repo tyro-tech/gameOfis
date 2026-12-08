@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_PAD, spawnDist } from './spawn-ring';
+import { EDGE_PAD, openDist, spawnDist } from './spawn-ring';
+import { BAL } from './balance';
 
 describe('doğuş uzaklığı (FB4)', () => {
   it('dikey görüş: eski halka (köşegen/2 + 24), açıdan bağımsız', () => {
@@ -34,5 +35,29 @@ describe('doğuş uzaklığı (FB4)', () => {
     expect(pc / ph).toBeGreaterThan(0.95);
     expect(pc / ph).toBeLessThan(1.25);
     expect(pc).toBeLessThan(Math.hypot(960, 540) / 2 + 24 - 80);
+  });
+});
+
+describe('açılış seyreği (H3)', () => {
+  const O = BAL.enemy.opening;
+  it('telefon (268×583) ve PC (960×540): her açıda görüş kutusunun içinde, oyuncuya yakın değil', () => {
+    for (const [w, h] of [
+      [268, 583],
+      [960, 540],
+    ]) {
+      for (let i = 0; i < 360; i++) {
+        const a = (i / 360) * Math.PI * 2,
+          d = openDist(w, h, a, O.inset, O.vy),
+          x = Math.abs(Math.cos(a) * d),
+          y = Math.abs(Math.sin(a) * d);
+        expect(x).toBeLessThanOrEqual(w / 2 - O.inset + 1e-6);
+        expect(y).toBeLessThanOrEqual((h / 2) * O.vy + 1e-6);
+        expect(d).toBeGreaterThanOrEqual(100); // en az ~6 sn yürüme (zombi ~17 birim/sn × spd)
+      }
+    }
+  });
+  it('açık ve erken: ilk zombi mesainin ilk 2 sn içinde', () => {
+    expect(O.n).toBeGreaterThan(0);
+    expect(O.at).toBeLessThan(2);
   });
 });

@@ -15,3 +15,15 @@ export function spawnDist(w: number, h: number, a: number): number {
   // görüş kutusunu her yandan EDGE_PAD büyüt, ışının o kutuyu kestiği yer (köşede de pay tam EDGE_PAD)
   return Math.min(c > 1e-9 ? (w / 2 + EDGE_PAD) / c : Infinity, s > 1e-9 ? (h / 2 + EDGE_PAD) / s : Infinity);
 }
+
+/**
+ * Açılış seyreği (H3, 2026-12-08): `a` açısında, görüş kutusunun İÇİNDE kenara yakın uzaklık. Yanda kenardan `inset`
+ * birim içeride, dikeyde yarı yüksekliğin `vy` katı (üst HUD şeridinin altında, görünür alanda kalsın). Kamera
+ * ofsetinden bağımsız (simülasyon, `spawnDist` gibi). Kutu çok darsa 0'ın altına inmez.
+ */
+export function openDist(w: number, h: number, a: number, inset: number, vy: number): number {
+  const c = Math.abs(Math.cos(a)),
+    s = Math.abs(Math.sin(a));
+  const d = Math.min(c > 1e-9 ? (w / 2 - inset) / c : Infinity, s > 1e-9 ? ((h / 2) * vy) / s : Infinity);
+  return Number.isFinite(d) ? Math.max(0, d) : 0;
+}
