@@ -51,6 +51,8 @@ export interface Shot {
   /** Faz D Gül m3 (Fan Buluşması): isabette `pull` px içindeki sıradan düşmanlar isabet noktasına çekilir */
   pull?: number;
 }
+/** Kavisli atış mı: `t`/`T` ile uçan bardak. Faz D Latte m3 (Sıra Beklemem, `line`) düz mermidir, kavis yok. */
+export const isArc = (sh: Pick<Shot, 'k' | 'line'>) => sh.k === 'latte' && !sh.line;
 export interface Beam {
   a: number;
   len: number;
@@ -214,7 +216,7 @@ export function addPost(s: GameScene, q: Post) {
 export function updateShots(s: GameScene, dt: number) {
   const p = s.p;
   for (const sh of s.shots) {
-    if (sh.k === 'latte' && !sh.line) {
+    if (isArc(sh)) {
       sh.t! += dt;
       if (sh.t! >= sh.T!) {
         sh.dead = true;
@@ -406,25 +408,40 @@ export function updatePosts(s: GameScene, dt: number) {
   s.posts = s.posts.filter((q) => !q.done);
 }
 
+/** Çizim pozu (saf): ekran konumu, dönüş, aynalama. */
+export interface ShotPose {
+  x: number;
+  y: number;
+  rot: number;
+  flip: boolean;
+}
+/**
+ * Merminin çizim pozu (saf, Phaser yok). Kavisli latte prototip gibi x'te başlangıçtan değil oyuncunun o anki
+ * konumundan (`px`) hedefe ilerler; düz mermiler kendi konumunda, dönüş 45°'ye yuvarlı. Simülasyonla aynı ayrım
+ * (`isArc`): düz latte'ye kavis formülü uygulanırsa `t`/`T` yok → NaN konum → mermi görünmez (H1).
+ */
+export function shotPose(sh: Shot, px: number): ShotPose {
+  if (isArc(sh)) {
+    const u = sh.t! / sh.T!,
+      x0 = sh.sx ?? px,
+      x = x0 + (sh.tx! - x0) * u,
+      y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * 18;
+    return { x: Math.round(x), y: Math.round(y), rot: 0, flip: Math.floor(u * 8) % 2 === 0 };
+  }
+  const rot = sh.k === 'hbub' ? 0 : Math.round((sh.rot ?? 0) / (Math.PI / 4)) * (Math.PI / 4);
+  return { x: Math.round(sh.x), y: Math.round(sh.y), rot, flip: false };
+}
+
 /** Çizim: sprite konumları (simülasyondan sonra, her karede bir kez). */
 export function syncProjectiles(s: GameScene) {
   const p = s.p,
     F = s.fxUp; // FB7: mermi görseli bir basamak iri (isabet yarıçapı değişmez)
   for (const sh of s.shots) {
     if (sh.spr.scaleX !== F) sh.spr.setScale(F);
-    if (sh.k === 'latte') {
-      // Prototip gibi: x başlangıçtan değil oyuncunun o anki konumundan hedefe doğru ilerler.
-      const u = sh.t! / sh.T!,
-        x0 = sh.sx ?? p.x,
-        x = x0 + (sh.tx! - x0) * u,
-        y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * 18;
-      sh.spr.setPosition(Math.round(x), Math.round(y)).setFlipX(Math.floor(u * 8) % 2 === 0);
-    } else if (sh.k === 'hbub') sh.spr.setPosition(Math.round(sh.x), Math.round(sh.y));
-    else {
-      sh.spr
-        .setPosition(Math.round(sh.x), Math.round(sh.y))
-        .setRotation(Math.round(sh.rot! / (Math.PI / 4)) * (Math.PI / 4));
-    }
+    const q = shotPose(sh, p.x);
+    if (isArc(sh)) sh.spr.setPosition(q.x, q.y).setFlipX(q.flip);
+    else if (sh.k === 'hbub') sh.spr.setPosition(q.x, q.y);
+    else sh.spr.setPosition(q.x, q.y).setRotation(q.rot);
   }
   for (const q of s.posts)
     q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T))).setScale(F);
