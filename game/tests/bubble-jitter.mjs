@@ -6,7 +6,7 @@
 // sprite'ının ekran konumu arasındaki fark kaydedilir. Kahraman yürür (hızlı + yavaş, iki yön), bir düşman kameraya
 // göre salınır. Ölçü "titreme" = farkın kareden kareye değişimi (cihaz pikseli); balon sahibine kilitliyse 0. Kare
 // sayısına bağlı, duvar saatine değil (yavaş makinede yalnız daha uzun sürer).
-// OFIS_FRAMES=<klasör>: kahramanın çevresinden kare kare PNG (klip için), OFIS_VIEW=phone402|pc1920: tek görünüm,
+// OFIS_FRAMES=<klasör>: kahramanın çevresinden kare kare PNG (klip için; OFIS_FRAMES_N kare), OFIS_VIEW: tek görünüm,
 // OFIS_JSON=<dosya>: ham ölçüm.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -105,8 +105,8 @@ try {
         G.step(1 / 60);
         const z = G.spawn('zombie', p.x, p.y + 100);
         G.bubbles.length = 0;
-        G.say(p, HERO, 99, 'hero');
-        G.say(z, ENEMY, 99, 'enemy');
+        G.say(p, HERO, 999, 'hero');
+        G.say(z, ENEMY, 999, 'enemy');
         // yalnız bu iki balon (oyunun kendi lafları/kahraman tepkileri ölçümü bozmasın)
         const mine = G.bubbles.filter((b) => b.text === HERO || b.text === ENEMY);
         const plan = PLAN.flatMap(([n, dx, dy, k, ev]) =>
@@ -152,7 +152,6 @@ try {
           z.hp = z.maxhp = 1e9;
           if (go) z.x = p.x + 14 * Math.sin(st.f / 17);
           if (go) z.y = p.y + 100;
-          for (const b of mine) b.t = 99;
           G.bubbles = [...mine];
           st.f++;
           st.budget--;
@@ -170,7 +169,8 @@ try {
       // klip: kare kare (her kare tam bir step), kahramanın çevresi
       const dir = path.join(FRAMES, name);
       mkdirSync(dir, { recursive: true });
-      for (let i = 0; ; i++) {
+      const cap = +process.env.OFIS_FRAMES_N || Infinity;
+      for (let i = 0; i < cap; i++) {
         const done = await pg.evaluate(() => window.__jit.done);
         if (done) break;
         await pg.evaluate(() => (window.__jit.budget = 1));
