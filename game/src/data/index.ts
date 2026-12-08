@@ -5,6 +5,7 @@ import ROSTER_ from './roster.json';
 import OPENING_ from './opening.json';
 import { freshPick } from '../systems/gen';
 import { BAL, type ContractTune, type GradeStepFx } from '../systems/balance';
+import type { BossAtkData } from '../systems/boss-attacks';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
 import ED_ from './ed.json';
@@ -26,6 +27,7 @@ import TWISTS_ from './twists.json';
 import NEXTFX_ from './nextfx.json';
 import BOSSC_ from './bossc.json';
 import BOSSMOD_ from './bossmod.json';
+import BOSS_ATK_ from './boss-attacks.json';
 import EVENTS_ from './events.json';
 import MORNING_ from './morning.json';
 import EVENING_ from './evening.json';
@@ -492,6 +494,8 @@ export interface BossModData {
   mods: Record<string, BossMod>;
 }
 export const BOSSMOD = BOSSMOD_ as unknown as BossModData;
+/** Boss saldırıları (data/boss-attacks.json; şema ve geometri systems/boss-attacks.ts, ADR 0018 §3). */
+export const BOSS_ATK = BOSS_ATK_ as unknown as BossAtkData;
 export const EVENTS = EVENTS_ as DayEvent[];
 /**
  * İşe alışma dönemi (`balance.json` ease): ilk EASE.t oyun saniyesinde temas hasarı EASE.from'dan, doğma sıklığı

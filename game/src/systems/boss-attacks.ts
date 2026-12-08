@@ -1,0 +1,297 @@
+/**
+ * Boss saldırıları: veri şeması, saf geometri ve doğrulayıcı (ADR 0018 §3, F2B). Phaser yok; `bosses.ts` tek
+ * yürütücüsü (`runAttacks`) ve uyarı çizimi (`drawBossTells`) aynı geometri fonksiyonlarını kullanır: uyarı alanı =
+ * hasar alanı. Veri `data/boss-attacks.json` (sayılar Game Designer'ın).
+ *
+ * Şekiller (az sayıda primitive):
+ * | Şekil | Ne | Uyarı (tele) |
+ * | --- | --- | --- |
+ * | `fan` | oyuncuya nişanlı n'li mermi yelpazesi (`spread` rad) | atıştan önce nişan çizgileri |
+ * | `volley` | oyuncuya nişanlı, aynı doğrultuda arka arkaya n mermi (`gap` px) | tek nişan çizgisi |
+ * | `ring` | n'li mermi halkası (`spin`: açı boss animasyonuyla döner) | mermilerin çıkacağı noktalar |
+ * | `spray` | sabit hızlı mermiler (`vel`), `home` güdümlü dönüş (rad/sn) | çıkış işareti + yön çizgileri |
+ * | `cone` | boss durur, yön kilitlenir; bitişte koni içindeyse tek vuruş | dolan koni (aynı r, arc) |
+ * | `zone` | oyuncunun o anki yerine elips alan; `tele` sonra içindeyse tek vuruş | dolan elips (aynı r, ry) |
+ * | `band` | oyuncunun x'inde dikey şerit (`w`); `tele` sonra içindeyse tek vuruş | şerit (GameScene) |
+ * | `line` | boss hazırlanır (yön kilitli), sonra `dash` sn `mul` × hızla atılır; hasar gövde teması | şerit + ok |
+ * | `summon` | boss çevresine n destek düşmanı (hasar vermez) | doğacakları yerde halkalar |
+ */
+import type { Sfx } from './audio';
+
+export type AtkShape = 'fan' | 'volley' | 'ring' | 'spray' | 'cone' | 'zone' | 'band' | 'line' | 'summon';
+
+export interface AtkFx {
+  /** sarsıntı [ms, px] */
+  shake?: [number, number];
+  sfx?: Sfx;
+  haptic?: boolean;
+}
+
+export interface AtkDef {
+  id: string;
+  shape: AtkShape;
+  /** uyarı süresi (ms, tam sayı); cone/line/zone/band'da hazırlık/gecikme süresinin kendisi */
+  tele: number;
+  /** bekleme (sn); `cdRand` > 0 ise + rng × cdRand */
+  cd: number;
+  cdRand?: number;
+  /** ilk bekleme (sn) */
+  t0: number;
+  /** start: bekleme hazırlık sırasında da akar (kepçe) · end: saldırı bitince akmaya başlar (atılma; varsayılan) */
+  cdFrom?: 'start' | 'end';
+  /** sayaç doğumda değil koşul ilk sağlandığında `t0`'dan başlar (o zamana kadar Hale ertelemesi işlemez) */
+  lazy?: boolean;
+  /** Hale ultisinin ertelemesi (`delayAtk`) bu sayaca işlemez */
+  noDelay?: boolean;
+  when?: 'calm' | 'rage';
+  below?: number;
+  trig?: number;
+  dmg?: number;
+  /** hasar boss gövdesinin temasından (line) */
+  contact?: boolean;
+  oy?: number;
+  r?: number;
+  ry?: number;
+  arc?: number;
+  w?: number;
+  count?: number;
+  spread?: number;
+  gap?: number;
+  speed?: number;
+  life?: number;
+  vel?: [number, number][];
+  home?: number;
+  spin?: boolean;
+  spr?: string[];
+  rageExtra?: number;
+  spawn?: string;
+  rx?: number;
+  mul?: number;
+  dash?: number;
+  summonMod?: boolean;
+  bark?: string;
+  barkP?: number;
+  say?: boolean;
+  tip?: string;
+  weak?: boolean;
+  fx?: AtkFx;
+  color?: string;
+  tl?: number;
+  v2?: boolean;
+}
+
+export interface BossAtkData {
+  _?: string;
+  rules: { teleMin: number; hitR: number };
+  /** ADR 0018 §7b: `v2: true` saldırılar yalnız bu bayrak açıkken */
+  v2: boolean;
+  bosses: Record<string, AtkDef[]>;
+}
+
+/** Boss başına saldırı durumu (Enemy.atk): bekleme sayaçları, meşgul saldırı (cone/line), kilitli yön, açık alanlar. */
+export interface AtkState {
+  t: Record<string, number>;
+  busy?: string;
+  dir?: number;
+  zone: Record<string, { x: number; y: number; t: number }>;
+}
+
+export const TAU = Math.PI * 2;
+/** mermi şekilleri (`ebul` havuzu) */
+export const PROJ: ReadonlySet<AtkShape> = new Set(['fan', 'volley', 'ring', 'spray']);
+/** hazırlanırken boss'u meşgul eden şekiller (bu adım sonraki saldırılar işlenmez) */
+export const BUSY: ReadonlySet<AtkShape> = new Set(['cone', 'line']);
+
+/** Bu boss'un etkin saldırıları (veri sırası); `v2` saldırılar yalnız bayrak açıkken. */
+export function attacksOf(data: BossAtkData, type: string, v2 = data.v2): AtkDef[] {
+  return (data.bosses[type] ?? []).filter((d) => v2 || !d.v2);
+}
+
+/** Başlangıç durumu (doğumda; prototipteki `st 4`, `shotT 3`, `ct 3` vb. veride `t0`; `lazy` sayaçlar boş). */
+export function initAtk(defs: AtkDef[]): AtkState {
+  const t: Record<string, number> = {};
+  for (const d of defs) if (!d.lazy) t[d.id] = d.t0;
+  return { t, zone: {} };
+}
+
+/** Hale (uçak modu): boss'un başlamış saldırı sayaçları `sec` sn ertelenir (`noDelay` ve başlamamış `lazy` hariç). */
+export function delayAtk(st: AtkState, defs: AtkDef[], sec: number) {
+  for (const d of defs) if (!d.noDelay && typeof st.t[d.id] === 'number') st.t[d.id] += sec;
+}
+
+/** uyarı süresi (sn) */
+export const teleS = (d: AtkDef) => d.tele / 1000;
+
+/** n'li yelpaze açıları: a0 merkezde, `spread` aralıkla (eski `a0 + k × spread`, k = −(n−1)/2 … (n−1)/2). */
+export function fanAngles(a0: number, n: number, spread: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) out.push(a0 + (i - (n - 1) / 2) * spread);
+  return out;
+}
+
+/** n'li halka açıları (eşit aralık, `phase` kayması). */
+export function ringAngles(n: number, phase = 0): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) out.push((i / n) * TAU + phase);
+  return out;
+}
+
+/** açı farkını [−π, π] aralığına getirir */
+export function wrap(a: number) {
+  while (a > Math.PI) a -= TAU;
+  while (a < -Math.PI) a += TAU;
+  return a;
+}
+
+/** (px, py) noktası (ox, oy) tepeli, `dir` yönlü, r yarıçaplı, `arc` derece koninin içinde mi (sınır dahil). */
+export function inCone(px: number, py: number, ox: number, oy: number, dir: number, r: number, arc: number) {
+  const dx = px - ox,
+    dy = py - oy,
+    d = Math.hypot(dx, dy),
+    da = wrap(Math.atan2(dy, dx) - dir);
+  return d <= r && Math.abs(da) <= (arc / 2) * (Math.PI / 180);
+}
+
+/** Koni uyarısının köşeleri (tepe + yay üstünde seg+1 nokta): `inCone` ile aynı r ve arc. */
+export function conePoly(ox: number, oy: number, dir: number, r: number, arc: number, seg = 10) {
+  const half = (arc / 2) * (Math.PI / 180),
+    pts = [{ x: ox, y: oy }];
+  for (let k = 0; k <= seg; k++) {
+    const a = dir - half + (2 * half * k) / seg;
+    pts.push({ x: ox + Math.cos(a) * r, y: oy + Math.sin(a) * r });
+  }
+  return pts;
+}
+
+/** Elips alan (yarı eksenler r ve r × ry) içinde mi (sınır dahil). */
+export function inZone(px: number, py: number, zx: number, zy: number, r: number, ry: number) {
+  const dx = (px - zx) / r,
+    dy = (py - zy) / (r * ry);
+  return dx * dx + dy * dy <= 1;
+}
+
+/** Dikey şerit (merkez bx, genişlik w) içinde mi. */
+export const inBand = (px: number, bx: number, w: number) => Math.abs(px - bx) < w / 2;
+
+/** Atılma şeridi: (ox, oy)'dan (ux, uy) birim yönünde `len` boyunca, `w` genişlik; uyarı dikdörtgeni köşeleri. */
+export function lineRect(ox: number, oy: number, ux: number, uy: number, len: number, w: number) {
+  const nx = -uy * (w / 2),
+    ny = ux * (w / 2),
+    ex = ox + ux * len,
+    ey = oy + uy * len;
+  return [
+    { x: ox + nx, y: oy + ny },
+    { x: ex + nx, y: ey + ny },
+    { x: ex - nx, y: ey - ny },
+    { x: ox - nx, y: oy - ny },
+  ];
+}
+
+/** Atılma şeridi içinde mi (uzunluk boyunca izdüşüm 0…len, yanal ≤ w/2). */
+export function inLine(
+  px: number,
+  py: number,
+  ox: number,
+  oy: number,
+  ux: number,
+  uy: number,
+  len: number,
+  w: number,
+) {
+  const dx = px - ox,
+    dy = py - oy,
+    along = dx * ux + dy * uy,
+    side = Math.abs(-dx * uy + dy * ux);
+  return along >= 0 && along <= len && side <= w / 2;
+}
+
+/** Atılma uyarısının uzunluğu: atılma yolu (hız × mul × süre) + gövde erimi (w/2). */
+export const lineLen = (d: AtkDef, spd: number) => spd * (d.mul ?? 1) * (d.dash ?? 0) + (d.w ?? 0) / 2;
+
+/** Mermi hızı (px/sn): `speed` ya da `vel` vektörlerinin en hızlısı. */
+export function projSpeed(d: AtkDef) {
+  if (d.vel?.length) return Math.max(...d.vel.map(([x, y]) => Math.hypot(x, y)));
+  return d.speed ?? 0;
+}
+
+/**
+ * Kaçış mesafesi (px): alanın en kötü noktasındaki oyuncunun alandan çıkmak için yürümesi gereken en kısa yol.
+ * Koni: iç teğet çember yarıçapı r·sin α / (1 + sin α) (α yarım açı; α ≥ 90° → r/2). Elips: kısa yarı eksen (alan
+ * oyuncunun bulunduğu yere düşer, merkezden çıkış). Şerit/atılma: w/2 (oyuncu ortada). Mermi: çarpışma yarıçapı
+ * (`hitR`, nişan doğrultusundan yana adım). Çağırma: 0 (hasar vermez).
+ */
+export function escapeDist(d: AtkDef, hitR: number): number {
+  switch (d.shape) {
+    case 'cone': {
+      const r = d.r ?? 0,
+        a = Math.min(90, (d.arc ?? 0) / 2) * (Math.PI / 180);
+      return a >= Math.PI / 2 ? r / 2 : (r * Math.sin(a)) / (1 + Math.sin(a));
+    }
+    case 'zone':
+      return (d.r ?? 0) * Math.min(1, d.ry ?? 1);
+    case 'band':
+    case 'line':
+      return (d.w ?? 0) / 2;
+    case 'summon':
+      return 0;
+    default:
+      return hitR;
+  }
+}
+
+/** Hasar veren saldırı mı (çağırma değil). */
+export const damaging = (d: AtkDef) => d.shape !== 'summon';
+
+/**
+ * Veri doğrulayıcı: boş liste = geçerli. `spd` oyuncunun tipik (en yavaş persona) hızı; `bosses` ED'deki boss
+ * türleri; `enemies` ED türleri (çağırma hedefi); `contactReach` boss türü → gövde temas erimi (r + 6, GameScene).
+ * Kurallar: her boss ≥ 2 saldırı; id tekil; uyarı tam sayı ms ve ≥ teleMin; kaçılabilirlik spd × uyarı ≥ kaçış
+ * mesafesi; güdümlü mermi oyuncudan yavaş; şekle özgü alanlar dolu; atılma şeridi gövde eriminden dar değil.
+ */
+export function validateAttacks(
+  data: BossAtkData,
+  o: { spd: number; bosses: string[]; enemies: string[]; contactReach?: Record<string, number> },
+): string[] {
+  const bad: string[] = [],
+    { teleMin, hitR } = data.rules,
+    need: Record<AtkShape, (keyof AtkDef)[]> = {
+      fan: ['count', 'spread', 'speed', 'life', 'dmg', 'spr', 'tl'],
+      volley: ['count', 'gap', 'speed', 'life', 'dmg', 'spr', 'tl'],
+      ring: ['count', 'speed', 'life', 'dmg', 'spr'],
+      spray: ['vel', 'life', 'dmg', 'spr'],
+      cone: ['r', 'arc', 'dmg'],
+      zone: ['r', 'ry', 'dmg'],
+      band: ['w', 'dmg'],
+      line: ['w', 'mul', 'dash', 'contact'],
+      summon: ['spawn', 'count', 'rx', 'ry'],
+    };
+  for (const b of o.bosses) if (!data.bosses[b]) bad.push(`${b}: saldırı listesi yok`);
+  for (const [type, list] of Object.entries(data.bosses)) {
+    if (!o.bosses.includes(type)) bad.push(`${type}: ED'de boss değil`);
+    if (list.length < 2) bad.push(`${type}: ${list.length} saldırı (en az 2)`);
+    const ids = new Set<string>();
+    for (const d of list) {
+      const at = `${type}.${d.id}`;
+      if (ids.has(d.id)) bad.push(`${at}: id tekrar`);
+      ids.add(d.id);
+      if (!need[d.shape]) {
+        bad.push(`${at}: bilinmeyen şekil ${d.shape}`);
+        continue;
+      }
+      for (const k of need[d.shape]) if (d[k] === undefined) bad.push(`${at}: ${k} eksik`);
+      if (!Number.isInteger(d.tele) || d.tele < teleMin)
+        bad.push(`${at}: uyarı ${d.tele} ms (tam sayı, ≥ ${teleMin})`);
+      if (!(d.cd > 0) || !(d.t0 >= 0)) bad.push(`${at}: cd/t0 geçersiz`);
+      if (damaging(d) && !d.contact && !((d.dmg ?? 0) > 0)) bad.push(`${at}: hasar yok`);
+      const esc = escapeDist(d, hitR),
+        run = o.spd * teleS(d);
+      if (damaging(d) && run < esc)
+        bad.push(`${at}: kaçılamaz (${run.toFixed(1)} px < ${esc.toFixed(1)} px)`);
+      if (d.home && projSpeed(d) >= o.spd) bad.push(`${at}: güdümlü mermi oyuncudan hızlı (${projSpeed(d)})`);
+      if (d.spawn && !o.enemies.includes(d.spawn)) bad.push(`${at}: çağırma türü yok ${d.spawn}`);
+      if (d.shape === 'line' && o.contactReach?.[type] !== undefined && (d.w ?? 0) / 2 < o.contactReach[type])
+        bad.push(`${at}: şerit (${d.w}) gövde eriminden dar (${o.contactReach[type]})`);
+    }
+  }
+  return bad;
+}

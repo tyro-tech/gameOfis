@@ -259,13 +259,21 @@ describe('B dalgası saf yardımcılar', () => {
     expect(windTouches({ x: -150, y: 250 }, w, 0)).toBe(false); // yanda, ekran dışı
     expect(windTouches({ x: -260, y: 0 }, w, 200)).toBe(false); // arkada, ekran dışı
   });
-  it('Hale: boss sayaçları ertelenir, tanımsız olanlar dokunulmaz', () => {
-    const e: { st?: number; shotT?: number; aimT?: number; ringT?: number; ct?: number } = {
-      st: 2,
-      shotT: 0.5,
+  it('Hale: boss sayaçları ertelenir, başlamamış ve kepçe/porsiyon dokunulmaz', () => {
+    // GM: çağırma 2, mail 0,5, atılma 1; halka (lazy) henüz başlamadı
+    const gm = {
+      type: 'gm',
+      atk: { t: { yalaka: 2, mail: 0.5, dash: 1 } as Record<string, number>, zone: {} },
     };
-    bossDelay(e, 1);
-    expect(e).toEqual({ st: 3, shotT: 1.5 });
+    bossDelay(gm, 1);
+    expect(gm.atk.t).toEqual({ yalaka: 3, mail: 1.5, dash: 2 });
+    const hy = {
+      type: 'kuyruk',
+      atk: { t: { ladle: -1, portion: 2, tray: 0.5 } as Record<string, number>, zone: {} },
+    };
+    bossDelay(hy, 1);
+    expect(hy.atk.t).toEqual({ ladle: -1, portion: 2, tray: 1.5 });
+    bossDelay({ type: 'gm' }, 1); // durum yoksa sessiz
   });
   it('Hüseyin: işaret süresince +%25, sonra 0', () => {
     expect(markBonus(undefined, 10, 0.25)).toBe(0);

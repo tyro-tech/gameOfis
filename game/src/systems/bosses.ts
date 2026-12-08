@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSSC, BOSSMOD, ED, type EnemyDef } from '../data';
+import { BOSS_ATK, BOSSC, BOSSMOD, ED } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { pace } from './meta';
@@ -12,35 +12,48 @@ import { shakeCss } from '../platform/screen';
 import { Encounter } from './encounter';
 import type { Line } from './lines/types';
 import { line } from './lines/book';
+import {
+  attacksOf,
+  conePoly,
+  fanAngles,
+  inBand,
+  inCone,
+  inZone,
+  initAtk,
+  lineLen,
+  lineRect,
+  ringAngles,
+  TAU,
+  teleS,
+  type AtkDef,
+  type AtkFx,
+  type AtkState,
+} from './boss-attacks';
 
 /**
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
  *
- * | Boss | Davranış |
- * | --- | --- |
- * | Hayro Şef (12:00, id `kuyruk`; docs/design/boss-hayro.md; K12 kısa kanca: görüş içinde girer, can × `boss.hpW`) | tepsili sıra (`kseg`, 12; Çarşamba 24) şefin izinden gelir, şef ölünce dağılır; 4,5 sn'de 3'lü tepsi; yakına kepçe savurma (0,6 sn durur, 100° yay); can < %50 porsiyon alanı (0,8 sn sonra) |
- * | Performans Müdürü (15:00, eski Çan Eğrisi) | 2,8 sn'de bir 5'li not yelpazesi; 6,5 sn'de bir dikey kırmızı bant (yarı canda iki bant), bant 17 hasar |
- * | AI Ajan Bedo (16:30) | 6 sn'de bir 3 bot; aynı silahla 28 vuruştan sonra o silaha 12 sn bağışık; yarı canda öfke: 10'lu prompt halkası |
- * | Genel Müdür (17:30) | 5 sn'de bir 6 yalaka; 4 sn'de bir 2 güdümlü "hafta sonu" maili; 0,6 sn hazırlanıp atılma (Cuma ×1,5 can) |
- * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 5 sn'de bir 3 toplantı daveti |
+ * Saldırılar veride (`data/boss-attacks.json`, ADR 0018 §3, F2B): `runAttacks` tek yürütücü, şekil başına bir dal
+ * (fan, volley, ring, spray, cone, zone, band, line, summon); geometri ve doğrulayıcı `systems/boss-attacks.ts`.
+ * Boss'a özel kalan davranış yalnız trait: Hayro tepsi sırası (`kseg` izi), Bedo silah bağışıklığı (GameScene.hit),
+ * Son Dakika Müdürü süre sınırı ve saat kilidi.
  *
- * 2026-12-01 (denetim: Kuyruk, Bedo ve GM oyuncuya neredeyse hiç hasar vermiyordu; tehdidin %34–40'ı tek banttı):
- * Hayro Şef (eski Kuyruk başı) 4,5 sn'de bir oyuncuya 3'lü tepsi yelpazesi fırlatır (8 hasar); Bedo sakinken 4 sn'de
- * bir oyuncuya 3'lü prompt dizisi (7); GM yarı canın altında 6 sn'de bir 12'li hafta sonu maili halkası (8).
- * Hepsinin önünde 0,6 sn uyarı (drawBossTells).
+ * | Boss | Saldırılar (veri sırası) |
+ * | --- | --- |
+ * | Hayro Şef (12:00, id `kuyruk`; boss-hayro.md; K12 kısa kanca) | porsiyon alanı (can < %50), kepçe konisi (yakında, durur), 3'lü tepsi yelpazesi; tepsili sıra (`kseg`, 12; Çarşamba 24) |
+ * | Performans Müdürü (15:00) | 5'li not yelpazesi; dikey bant (öfkede iki bant) |
+ * | AI Ajan Bedo (16:30) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
+ * | Genel Müdür (17:30) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
+ * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; (v2) son dakika işi alanı |
+ *
+ * Her saldırının önünde veride `tele` ms (≥ 500) görünür uyarı; uyarı alanı vuruş testiyle aynı geometri.
  */
-const TAU = Math.PI * 2;
-
-/** Hayro Şef'in saldırı sayıları (ed.json `kuyruk.ladle` / `kuyruk.portion`). */
-interface HayroDef extends EnemyDef {
-  ladle: { trig: number; cd: number; wind: number; r: number; arc: number; dmg: number };
-  portion: { below: number; every: number; r: number; T: number; dmg: number };
-}
-const HAYRO = () => ED.kuyruk as HayroDef;
-/** Hayro'nun saldırı ve ölüm balonları (bossq.json `kuyruk.atk`, `death`) */
 
 export interface EnemyBullet {
-  k: 'prompt' | 'gradeC' | 'gradeD' | 'weekend' | 'tray';
+  /** sprite karesi (`<k>_0`) */
+  k: string;
+  /** hasar kaynağı (boss türü; ptlog / "beni ne öldürdü") */
+  src: string;
   x: number;
   y: number;
   vx: number;
@@ -49,6 +62,8 @@ export interface EnemyBullet {
   life: number;
   dmg: number;
   home?: boolean;
+  /** güdümlü dönüş hızı (rad/sn) */
+  turn?: number;
   dead?: boolean;
   spr: Phaser.GameObjects.Image;
 }
@@ -57,155 +72,146 @@ export interface Band {
   w: number;
   t: number;
   T: number;
+  dmg: number;
+  src: string;
+  fx?: AtkFx;
   hit?: boolean;
   /** Faz E sakin müdür: hasar çarpanı (yoksa 1) */
   k?: number;
 }
 
-/** GM'nin atılma hazırlığı (sn): yerde kırmızı şeritle uyarır (Cenk: boss saldırıları önceden belli olsun) */
-export const WIND = 0.8;
-/** Saldırıdan bu kadar önce uyarı çizilir (sn) */
-export const TELL = 0.6;
+/** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
+export const M55_MAX = 35;
+
+/** Bu boss'un etkin saldırıları (veri; `v2` bayrağı kapalıyken yeni saldırılar yok). */
+const defsOf = (type: string) => attacksOf(BOSS_ATK, type);
+/** Saldırı durumu (doğumda `GameScene.spawn` kurar; başka yoldan doğan boss için burada). */
+export function atkOf(e: Enemy): AtkState {
+  return (e.atk ??= initAtk(defsOf(e.type)));
+}
+/** Doğumda saldırı durumu (GameScene.spawn, boss). */
+export const bossAtk = (type: string) => initAtk(defsOf(type));
+/** Atılma hız çarpanı (line saldırısı; GameScene hareketi). */
+export const dashMul = (e: Enemy) => defsOf(e.type).find((d) => d.shape === 'line')?.mul ?? 1;
+
+/** öfke: Faz E öfkeli seçim / boss lider "Toplantı uzadı" ya da can < rageAt (Bedo Erken Erişim) ?? %50 */
+const rageNow = (e: Enemy) => !!e.rageOn || e.hp < e.maxhp * (e.rageAt ?? 0.5);
+/**
+ * Saldırı bu adım işler mi: `calm` öfkesizken (Bedo öfkesi kalıcı: `e.angry`), `rage` öfkeliyken (`mark`: öfkeyi
+ * işaretler; prototipte Bedo yarı canda öfkelenip sakin diziyi bırakır), `below` can oranı altında.
+ */
+function active(e: Enemy, d: AtkDef, mark = false) {
+  if (d.below !== undefined && !(e.hp < e.maxhp * d.below)) return false;
+  if (d.when === 'calm') return !e.angry;
+  if (d.when === 'rage') {
+    const r = rageNow(e);
+    if (r && mark) e.angry = true;
+    return r;
+  }
+  return true;
+}
+
+const colors: Record<string, number> = {};
+const col = (c = '#ffd84d') => (colors[c] ??= parseInt(c.slice(1), 16));
 
 /**
- * Boss saldırı uyarıları (zemine çizilir, GameScene.drawFx): GM atılma şeridi + ok, Performans Müdürü not
- * yelpazesi nişan çizgileri, Bedo mermi halkası, GM "hafta sonu" maili işareti, destek çağırma halkaları.
+ * Boss saldırı uyarıları (zemine çizilir, GameScene.drawFx): her saldırı kendi şeklinin uyarısını, vuruş testiyle
+ * aynı geometriyle çizer (koni `conePoly`, elips r × ry, atılma `lineRect`; mermi uyarısı ateş açılarında).
+ * Bant uyarısı GameScene'de (`s.bands`).
  */
 export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
   const pu = 0.5 + 0.5 * Math.sin(s.rt * 18),
     // FB8: uyarı çizgileri/noktaları bir basamak kalın; vuruş alanını gösteren şerit, yay, elips sınırları aynı
     F = s.fxUp;
   for (const e of s.bosses) {
-    if (e.dead || e.seg) continue;
-    // GM: atılma şeridi (yön kilitli), dolarak koyulaşır; ucunda ok
-    if (e.type === 'gm' && (e.wind ?? 0) > 0) {
-      const u = 1 - e.wind! / WIND,
-        L = e.spd * 4.5 * 0.6 + 26,
-        ux = e.ddx ?? 0,
-        uy = e.ddy ?? 0,
-        nx = -uy * 11,
-        ny = ux * 11,
-        ex = e.x + ux * L,
-        ey = e.y + uy * L;
-      g.fillStyle(0xff3b4e, 0.12 + 0.3 * u);
-      g.fillPoints(
-        [
-          { x: e.x + nx, y: e.y + ny },
-          { x: ex + nx, y: ey + ny },
-          { x: ex - nx, y: ey - ny },
-          { x: e.x - nx, y: e.y - ny },
-        ] as Phaser.Math.Vector2[], // fillPoints yalnız x, y okur
-        true,
-      );
-      g.lineStyle(F, 0xff3b4e, 0.6 + 0.4 * pu);
-      g.lineBetween(e.x + nx, e.y + ny, ex + nx, ey + ny).lineBetween(e.x - nx, e.y - ny, ex - nx, ey - ny);
-      g.fillStyle(0xff3b4e, 0.7 + 0.3 * pu).fillTriangle(
-        ex + ux * 10,
-        ey + uy * 10,
-        ex + nx * 0.9,
-        ey + ny * 0.9,
-        ex - nx * 0.9,
-        ey - ny * 0.9,
-      );
-    }
-    // Performans Müdürü: not yelpazesinin nişan çizgileri
-    if (e.type === 'can' && (e.shotT ?? 9) < TELL) {
-      const a0 = aimAt(s, e.x, e.y - 20),
-        u = 1 - e.shotT! / TELL;
-      g.lineStyle(F, 0xb98cff, 0.25 + 0.55 * u);
-      for (let k = -2; k <= 2; k++) {
-        const a = a0 + k * 0.22;
-        g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 80, e.y - 20 + Math.sin(a) * 80);
-      }
-    }
-    // Bedo (öfkeli): mermi halkasından önce dönen kesikli halka
-    if (e.type === 'bedo' && e.angry && (e.shotT ?? 9) < TELL) {
-      const u = 1 - e.shotT! / TELL,
-        R = 14 + 10 * u;
-      for (let k = 0; k < 20; k += 2) {
-        const a = (k / 20) * Math.PI * 2 + s.rt * 4;
-        g.fillStyle(0x2fd0ff, 0.5 + 0.5 * pu).fillRect(
-          Math.round(e.x + Math.cos(a) * R),
-          Math.round(e.y - 20 + Math.sin(a) * R),
-          2 * F,
-          2 * F,
-        );
-      }
-    }
-    // Kuyruk: tepsi yelpazesinden önce üç nişan çizgisi (sarı)
-    if (e.type === 'kuyruk' && (e.shotT ?? 9) < TELL) {
-      const u = 1 - e.shotT! / TELL,
-        a0 = aimAt(s, e.x, e.y - 18);
-      g.lineStyle(F, 0xffd84d, 0.25 + 0.55 * u);
-      for (const k of [-1, 0, 1]) {
-        const a = a0 + k * 0.3;
-        g.lineBetween(e.x, e.y - 18, e.x + Math.cos(a) * 70, e.y - 18 + Math.sin(a) * 70);
-      }
-    }
-    // Hayro Şef: kepçe yayı (durduğu sürece dolan sarı dilim) ve porsiyon alanı (daralan halka)
-    if (e.type === 'kuyruk') {
-      const H = HAYRO();
-      if ((e.wind ?? 0) > 0 && e.ldir !== undefined) {
-        const u = 1 - e.wind! / H.ladle.wind,
-          half = (H.ladle.arc / 2) * (Math.PI / 180),
-          pts = [{ x: e.x, y: e.y - 6 }];
-        for (let k = 0; k <= 10; k++) {
-          const a = e.ldir - half + (2 * half * k) / 10;
-          pts.push({ x: e.x + Math.cos(a) * H.ladle.r, y: e.y - 6 + Math.sin(a) * H.ladle.r });
+    if (e.dead || e.seg || !e.atk) continue;
+    const st = e.atk;
+    for (const d of defsOf(e.type)) {
+      const c = col(d.color),
+        oy = e.y + (d.oy ?? 0),
+        T = teleS(d);
+      if (d.shape === 'line' || d.shape === 'cone') {
+        if (st.busy !== d.id || (e.wind ?? 0) <= 0) continue;
+        const u = 1 - e.wind! / T;
+        if (d.shape === 'line') {
+          // atılma şeridi (yön kilitli), dolarak koyulaşır; genişlik = gövde erimi, uzunluk = atılma yolu + erim
+          const ux = e.ddx ?? 0,
+            uy = e.ddy ?? 0,
+            L = lineLen(d, e.spd),
+            pts = lineRect(e.x, oy, ux, uy, L, d.w!),
+            ex = e.x + ux * L,
+            ey = oy + uy * L,
+            nx = (-uy * d.w!) / 2,
+            ny = (ux * d.w!) / 2;
+          g.fillStyle(c, 0.12 + 0.3 * u).fillPoints(pts as Phaser.Math.Vector2[], true); // fillPoints yalnız x, y okur
+          g.lineStyle(F, c, 0.6 + 0.4 * pu);
+          g.lineBetween(pts[0].x, pts[0].y, pts[1].x, pts[1].y).lineBetween(
+            pts[3].x,
+            pts[3].y,
+            pts[2].x,
+            pts[2].y,
+          );
+          g.fillStyle(c, 0.7 + 0.3 * pu).fillTriangle(
+            ex + ux * 10,
+            ey + uy * 10,
+            ex + nx * 0.5,
+            ey + ny * 0.5,
+            ex - nx * 0.5,
+            ey - ny * 0.5,
+          );
+        } else {
+          // koni: durduğu sürece dolan dilim (vuruş testiyle aynı r ve arc)
+          const pts = conePoly(e.x, oy, st.dir ?? 0, d.r!, d.arc!);
+          g.fillStyle(c, 0.12 + 0.3 * u).fillPoints(pts as Phaser.Math.Vector2[], true);
+          g.lineStyle(F, c, 0.5 + 0.5 * pu).strokePoints(pts as Phaser.Math.Vector2[], true);
         }
-        g.fillStyle(0xffd84d, 0.12 + 0.3 * u).fillPoints(pts as Phaser.Math.Vector2[], true);
-        g.lineStyle(F, 0xffd84d, 0.5 + 0.5 * pu).strokePoints(pts as Phaser.Math.Vector2[], true);
+        continue;
       }
-      const P = e.portion;
-      if (P) {
-        const u = Math.min(1, P.t / H.portion.T),
-          R = H.portion.r;
-        g.fillStyle(0xffd84d, 0.1 + 0.25 * u).fillEllipse(P.x, P.y, R * 2, R * 1.4);
-        g.lineStyle(F, 0xffd84d, 0.6 + 0.4 * pu).strokeEllipse(P.x, P.y, R * 2 * (2 - u), R * 1.4 * (2 - u));
+      if (d.shape === 'zone') {
+        // alan: dolan elips (vuruş alanı) + üstüne kapanan halka
+        const z = st.zone[d.id];
+        if (!z) continue;
+        const u = Math.min(1, z.t / T),
+          R = d.r!,
+          Ry = R * d.ry!;
+        g.fillStyle(c, 0.1 + 0.25 * u).fillEllipse(z.x, z.y, R * 2, Ry * 2);
+        g.lineStyle(F, c, 0.6 + 0.4 * pu).strokeEllipse(z.x, z.y, R * 2 * (2 - u), Ry * 2 * (2 - u));
+        g.lineStyle(F, c, 0.5).strokeEllipse(z.x, z.y, R * 2, Ry * 2);
+        continue;
       }
-    }
-    // Bedo (sakin): prompt dizisinden önce tek nişan çizgisi (camgöbeği)
-    if (e.type === 'bedo' && !e.angry && (e.aimT ?? 9) < TELL) {
-      const u = 1 - e.aimT! / TELL,
-        a = aimAt(s, e.x, e.y - 20);
-      g.lineStyle(F, 0x2fd0ff, 0.3 + 0.6 * u);
-      g.lineBetween(e.x, e.y - 20, e.x + Math.cos(a) * 90, e.y - 20 + Math.sin(a) * 90);
-    }
-    // GM (yarı can): halkadan önce büyüyen kırmızı çember
-    if (e.type === 'gm' && (e.rageOn || e.hp < e.maxhp * 0.5) && (e.ringT ?? 9) < TELL) {
-      const u = 1 - e.ringT! / TELL;
-      g.lineStyle(2 * F, 0xff3b4e, 0.3 + 0.6 * u);
-      g.strokeEllipse(e.x, e.y - 12, 20 + 40 * u, 14 + 28 * u);
-    }
-    // GM: "hafta sonu" maili gelmeden yanıp sönen işaret
-    if (e.type === 'gm' && (e.shotT ?? 9) < TELL)
-      g.fillStyle(0xff3b4e, 0.4 + 0.6 * pu).fillCircle(e.x, e.y - 34, (3 + 2 * pu) * F);
-    // destek çağırma (Bedo botları, GM yalakaları, Son Dakika davetleri): doğacakları yerde halkalar
-    const n = e.type === 'bedo' ? 3 : e.type === 'gm' ? 6 : e.type === 'm55' ? 3 : 0;
-    if (n && (e.st ?? 9) < TELL) {
-      const rx = e.type === 'm55' ? 26 : 30,
-        ry = e.type === 'gm' ? 24 : 20;
-      g.lineStyle(F, 0xffd84d, 0.4 + 0.5 * pu);
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        g.strokeEllipse(e.x + Math.cos(a) * rx, e.y + Math.sin(a) * ry, 12, 6);
+      if (d.shape === 'band') continue; // GameScene çizer
+      const t = st.t[d.id] ?? 9;
+      if (t >= T || !active(e, d)) continue;
+      const u = 1 - t / T;
+      if (d.shape === 'fan' || d.shape === 'volley') {
+        // nişan çizgileri: ateş açılarının aynısı (aimAt)
+        const a0 = aimAt(s, e.x, oy),
+          as = d.shape === 'fan' ? fanAngles(a0, d.count!, d.spread!) : [a0];
+        g.lineStyle(F, c, 0.25 + 0.55 * u);
+        for (const a of as) g.lineBetween(e.x, oy, e.x + Math.cos(a) * d.tl!, oy + Math.sin(a) * d.tl!);
+      } else if (d.shape === 'ring') {
+        // halka: mermilerin çıkacağı açılarda büyüyen noktalar
+        const R = 14 + 10 * u;
+        g.fillStyle(c, 0.5 + 0.5 * pu);
+        for (const a of ringAngles(d.count!, d.spin ? e.anim : 0))
+          g.fillRect(Math.round(e.x + Math.cos(a) * R), Math.round(oy + Math.sin(a) * R), 2 * F, 2 * F);
+        g.lineStyle(F, c, 0.2 + 0.4 * u).strokeEllipse(e.x, oy, R * 2, R * 2);
+      } else if (d.shape === 'spray') {
+        // güdümlü mail: çıkışta yanıp sönen işaret + çıkış yönleri
+        g.fillStyle(c, 0.4 + 0.6 * pu).fillCircle(e.x, oy - 10, (3 + 2 * pu) * F);
+        g.lineStyle(F, c, 0.3 + 0.5 * u);
+        for (const [vx, vy] of d.vel!) {
+          const k = 16 / (Math.hypot(vx, vy) || 1);
+          g.lineBetween(e.x, oy, e.x + vx * k, oy + vy * k);
+        }
+      } else if (d.shape === 'summon') {
+        // çağırma: doğacakları yerde halkalar
+        g.lineStyle(F, c, 0.4 + 0.5 * pu);
+        for (const a of ringAngles(d.count!))
+          g.strokeEllipse(e.x + Math.cos(a) * d.rx!, e.y + Math.sin(a) * d.ry!, 12, 6);
       }
     }
   }
-}
-
-/** Performans Müdürü bandının hasarı (denetim 2026-11-30: 22'de alınan tüm hasarın %34–40'ı bu banttandı). */
-export const BAND_DMG = 17;
-
-/** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
-export const M55_MAX = 35;
-
-/**
- * İlk-kez ipucu `bossRing` (systems/hints.ts): büyüyen uyarı halkası (Bedo öfkeli mermi halkası, GM yarı can hafta
- * sonu maili halkası) çizilmeye başladığı adımda (sayaç `TELL` eşiğini geçince). UIScene görülmüşse yok sayar.
- */
-function ringTip(s: GameScene, was: number, now: number) {
-  if (was >= TELL && now < TELL) s.events?.emit('tip', 'bossRing');
 }
 
 /**
@@ -316,7 +322,7 @@ export function applyBossMod(s: GameScene, e: Enemy, id: string | undefined) {
 /**
  * Gündem maddesinin zamanlı etkileri (her adım, bossAI başında). Döner: true = boss çekildi (Kısa Toplantı), AI'ya
  * gerek yok. Kamera Kapalı: hedeflenemez penceresi (`e.hidden`; `GameScene.nearest/bossNear` atlar, alan vurur).
- * Toplantı Uzatıldı: yarı canın altında bir kez geri dolar. Ek Katılımcı: çağırma sayacı (`st`) daha hızlı akar.
+ * Toplantı Uzatıldı: yarı canın altında bir kez geri dolar. Ek Katılımcı: `summonMod` saldırılarının sayacı (çağırmalar, Performans Müdürü bandı) daha hızlı akar.
  */
 export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
   const m = e.bm ? BOSSMOD.mods[e.bm] : undefined;
@@ -330,7 +336,10 @@ export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
     e.hp = Math.min(e.maxhp, e.hp + g);
     s.floatText(e.x, e.y - 40, `+%${Math.round((f.regen?.[1] ?? 0) * 100)}`, '#5be0a3');
   }
-  if (f.summon && f.summon > 0 && f.summon < 1 && e.st !== undefined) e.st -= dt * (1 / f.summon - 1);
+  if (f.summon && f.summon > 0 && f.summon < 1) {
+    const st = atkOf(e);
+    for (const d of attacksOf(BOSS_ATK, e.type)) if (d.summonMod) st.t[d.id] -= dt * (1 / f.summon - 1);
+  }
   if (f.leave && age > f.leave) {
     // süre doldu: ödülsüz çekilir (boss karnesine işlenmez), Hayro'nun sırası da dağılır
     // başlık onaylı madde adı; alt satır ekip onaylı (approvals/2026-12-02-faz2-hints.md §2, boss adı başlıkta yok)
@@ -349,10 +358,190 @@ function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't'>) {
   s.ebul.push({ ...b, t: 0, spr });
 }
 
+/** Vuruş anı geri bildirimi (veri `fx`): sarsıntı, ses, titreşim. Simülasyonu değiştirmez. */
+function feel(s: GameScene, fx: AtkFx | undefined) {
+  if (!fx) return;
+  if (fx.shake) shakeCss(s.cameras.main, fx.shake[0], fx.shake[1]);
+  if (fx.sfx) Audio.sfx(fx.sfx);
+  if (fx.haptic) Haptic.heavy();
+}
+
+/** Saldırı söz/ipucu kancaları: balon (bossq.json `atk`; `barkP` olasılık, 1'de RNG çağrılmaz), havuz lafı. */
+function talk(s: GameScene, e: Enemy, d: AtkDef) {
+  if (d.say) s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
+  if (d.bark && (d.barkP === undefined || s.rng.next() < d.barkP)) bossBark(s, e, d.bark);
+}
+
+/** Anlık şekiller: ateş (mermi), bant, çağırma. */
+function fire(s: GameScene, e: Enemy, d: AtkDef) {
+  const p = s.p,
+    x = e.x,
+    y = e.y + (d.oy ?? 0),
+    spr = d.spr ?? [],
+    bullet = (i: number, vx: number, vy: number, bx = x, by = y) =>
+      shoot(s, { k: spr[i % spr.length], src: e.type, x: bx, y: by, vx, vy, life: d.life!, dmg: d.dmg! });
+  switch (d.shape) {
+    case 'fan':
+      fanAngles(aimAt(s, x, y), d.count!, d.spread!).forEach((a, i) =>
+        bullet(i, Math.cos(a) * d.speed!, Math.sin(a) * d.speed!),
+      );
+      break;
+    case 'volley': {
+      // aynı doğrultuda arka arkaya (öndeki önde)
+      const a = aimAt(s, x, y),
+        c = Math.cos(a),
+        sn = Math.sin(a);
+      for (let i = 0; i < d.count!; i++)
+        bullet(i, c * d.speed!, sn * d.speed!, x - c * i * d.gap!, y - sn * i * d.gap!);
+      break;
+    }
+    case 'ring':
+      ringAngles(d.count!, d.spin ? e.anim : 0).forEach((a, i) =>
+        bullet(i, Math.cos(a) * d.speed!, Math.sin(a) * d.speed!),
+      );
+      break;
+    case 'spray':
+      d.vel!.forEach(([vx, vy], i) =>
+        shoot(s, {
+          k: spr[i % spr.length],
+          src: e.type,
+          x,
+          y,
+          vx,
+          vy,
+          life: d.life!,
+          dmg: d.dmg!,
+          home: true,
+          turn: d.home,
+        }),
+      );
+      break;
+    case 'band': {
+      const xs = [p.x];
+      if (d.rageExtra && rageNow(e)) xs.push(p.x + (s.rng.next() < 0.5 ? -1 : 1) * d.rageExtra); // öfkeli: iki şerit
+      // Faz E sakin müdür: bant hasar çarpanı (k)
+      for (const bx of xs)
+        s.bands.push({ x: bx, w: d.w!, t: 0, T: teleS(d), k: e.calm, dmg: d.dmg!, src: e.type, fx: d.fx });
+      break;
+    }
+    case 'summon':
+      for (let i = 0; i < d.count!; i++) {
+        if (s.full()) break; // düşman tavanı (boss çağrıları 260)
+        const a = (i / d.count!) * TAU;
+        s.spawn(d.spawn!, e.x + Math.cos(a) * d.rx!, e.y + Math.sin(a) * d.ry!);
+      }
+      break;
+  }
+}
+
+/**
+ * Meşgul eden şekiller (cone, line): hazırlık (`e.wind`, uyarı = `tele`) → vuruş. Meşgulken hareket kipi döner ve
+ * sonraki saldırılar bu adım işlenmez (prototip: kepçe sırasında tepsi sayacı, atılma sırasında hiçbir şey).
+ */
+function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 'dash' | 'wind' | null {
+  const p = s.p,
+    oy = d.oy ?? 0;
+  st.t[d.id] ??= d.t0; // lazy: ilk işlendiği adımda başlar
+  if (d.cdFrom === 'start') st.t[d.id] -= dt; // kepçe: bekleme hazırlık sırasında da akar
+  if (st.busy === d.id) {
+    if (d.shape === 'line' && (e.dash ?? 0) > 0) {
+      e.dash! -= dt;
+      if (e.dash! <= 0) {
+        st.busy = undefined;
+        if (d.weak) openWeak(s, e); // Faz E zaafı: atılma şeridinin sonunda duvarda durur
+      }
+      return 'dash';
+    }
+    e.wind! -= dt;
+    if (e.wind! > 0) return 'wind';
+    e.wind = 0;
+    feel(s, d.fx);
+    if (d.shape === 'line') {
+      // yön hazırlık başında kilitlendi (yerdeki şerit): oyuncu kaçabilir; hasar gövde teması (GameScene)
+      e.dash = d.dash!;
+      return 'dash';
+    }
+    st.busy = undefined;
+    if (inCone(p.x, p.y, e.x, e.y + oy, st.dir!, d.r!, d.arc!)) s.damagePlayer(d.dmg!, e.type);
+    if (d.weak) openWeak(s, e); // Faz E zaafı: kepçe vuruşundan sonra nefes
+    return 'wind';
+  }
+  if (d.cdFrom !== 'start') st.t[d.id] -= dt;
+  if (st.busy || st.t[d.id] > 0 || !active(e, d, true)) return null;
+  if (d.trig !== undefined && Math.hypot(p.x - e.x, p.y - e.y) > d.trig) return null;
+  st.t[d.id] = d.cdRand ? d.cd + s.rng.next() * d.cdRand : d.cd;
+  st.busy = d.id;
+  e.wind = teleS(d);
+  if (d.shape === 'line') {
+    const dx = p.x - e.x,
+      dy = p.y - e.y,
+      dd = Math.hypot(dx, dy) || 1;
+    e.ddx = dx / dd;
+    e.ddy = dy / dd;
+  } else {
+    st.dir = Math.atan2(p.y - (e.y + oy), p.x - e.x);
+    e.face = p.x < e.x ? -1 : 1;
+  }
+  talk(s, e, d);
+  if (d.tip) s.events?.emit('tip', d.tip); // ilk-kez ipucu (görülmüşse UIScene yok sayar)
+  return null;
+}
+
+/** Gecikmeli alan (zone): oyuncunun o anki yerine düşer, `tele` sonra içindeyse bir kez; açıkken sayaç durur. */
+function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
+  const z = st.zone[d.id],
+    p = s.p;
+  if (z) {
+    z.t += dt;
+    if (z.t >= teleS(d)) {
+      if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) s.damagePlayer(d.dmg!, e.type);
+      feel(s, d.fx);
+      delete st.zone[d.id];
+    }
+    return;
+  }
+  if (!active(e, d, true)) return;
+  st.t[d.id] = (st.t[d.id] ?? d.t0) - dt; // lazy: koşul ilk sağlandığında başlar
+  if (st.t[d.id] > 0) return;
+  st.t[d.id] = d.cd;
+  st.zone[d.id] = { x: p.x, y: p.y, t: 0 };
+  talk(s, e, d);
+}
+
+/**
+ * Tek saldırı yürütücüsü: boss'un veri listesi sırayla. Sayaçlı şekiller `t0`'dan geri sayar, uyarı `tele` öncesi
+ * çizilir (`tip`: uyarı başladığı adımda ilk-kez ipucu), sıfırda ateşler ve `cd`'ye döner. Hareket kipi döner.
+ */
+export function runAttacks(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'wind' {
+  const st = atkOf(e);
+  for (const d of defsOf(e.type)) {
+    if (d.shape === 'zone') {
+      zoneStep(s, e, d, st, dt);
+      continue;
+    }
+    if (d.shape === 'cone' || d.shape === 'line') {
+      const m = busyStep(s, e, d, st, dt);
+      if (m) return m;
+      continue;
+    }
+    if (!active(e, d, true)) continue;
+    const was = st.t[d.id] ?? d.t0, // lazy: koşul ilk sağlandığında başlar
+      now = (st.t[d.id] = was - dt),
+      T = teleS(d);
+    // ilk-kez ipucu `bossRing` (systems/hints.ts): büyüyen uyarı halkası çizilmeye başladığı adımda
+    if (d.tip && was >= T && now < T) s.events?.emit('tip', d.tip);
+    if (now > 0) continue;
+    st.t[d.id] = d.cdRand ? d.cd + s.rng.next() * d.cdRand : d.cd;
+    fire(s, e, d);
+    if (d.weak) openWeak(s, e); // Faz E zaafı: saldırıyı bitirince nefes
+    talk(s, e, d);
+  }
+  return 'walk';
+}
+
 /** Boss davranışı; hareket kipi döner: 'walk' (oyuncuya yürü), 'dash' (atıl), 'wind' (hazırlan, dur). */
 export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'wind' {
-  const p = s.p,
-    rng = s.rng;
+  const rng = s.rng;
   if (bossModTick(s, e, dt)) return 'walk';
   // sıradaki toplantı (balance.json boss.leave): sonra gelen boss başladıysa ödülsüz kalkar; boss'lar üst üste binmez
   if (!s.ot && !e.seg && bossLeaves(e, s.bosses)) {
@@ -369,6 +558,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   }
   for (const k in e.imm!) e.imm![k] -= dt;
 
+  // trait: Hayro'nun tepsili sırası başın izinden gelir
   if (e.type === 'kuyruk') {
     const path = e.path!,
       last = path[path.length - 1];
@@ -384,248 +574,19 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
         sg.y = q[1];
       }
     });
-    const H = HAYRO();
-    // porsiyon alanı (can < %50; en çok 1 açık): oyuncunun o anki yerine, T sn sonra içindeyse bir kez hasar
-    if (e.portion) {
-      e.portion.t += dt;
-      if (e.portion.t >= H.portion.T) {
-        const P = e.portion,
-          dx = (p.x - P.x) / H.portion.r,
-          dy = (p.y - P.y) / (H.portion.r * 0.7);
-        if (dx * dx + dy * dy <= 1) s.damagePlayer(H.portion.dmg, 'kuyruk');
-        Audio.sfx('boom');
-        e.portion = undefined;
-      }
-    } else if (e.hp < e.maxhp * H.portion.below) {
-      e.portT = (e.portT ?? H.portion.every / 2) - dt;
-      if (e.portT <= 0) {
-        e.portT = H.portion.every;
-        e.portion = { x: p.x, y: p.y, t: 0 };
-        hayroSay(s, e, 'portion');
-      }
-    }
-    // kepçe savurma: oyuncu yakındaysa durur (wind), uyarı yayı dolar, bitişte yay içindeyse tek vuruş
-    e.ladleT = (e.ladleT ?? 0) - dt;
-    if ((e.wind ?? 0) > 0) {
-      e.wind! -= dt;
-      if (e.wind! <= 0) {
-        e.wind = 0;
-        const dx = p.x - e.x,
-          dy = p.y - (e.y - 6),
-          d = Math.hypot(dx, dy);
-        let da = Math.atan2(dy, dx) - e.ldir!;
-        while (da > Math.PI) da -= TAU;
-        while (da < -Math.PI) da += TAU;
-        if (d <= H.ladle.r + 6 && Math.abs(da) <= (H.ladle.arc / 2) * (Math.PI / 180))
-          s.damagePlayer(H.ladle.dmg, 'kuyruk');
-        shakeCss(s.cameras.main, 160, 2);
-        Audio.sfx('hit');
-        openWeak(s, e); // Faz E zaafı: kepçe vuruşundan sonra nefes
-      }
-      return 'wind';
-    }
-    if (e.ladleT <= 0 && Math.hypot(p.x - e.x, p.y - e.y) <= H.ladle.trig) {
-      e.ladleT = H.ladle.cd;
-      e.wind = H.ladle.wind;
-      e.ldir = Math.atan2(p.y - (e.y - 6), p.x - e.x);
-      e.face = p.x < e.x ? -1 : 1;
-      hayroSay(s, e, 'ladle');
-      s.events?.emit('tip', 'kepce'); // ilk-kez ipucu (görülmüşse UIScene yok sayar)
-    }
-    // Hayro Şef: oyuncuya 3'lü tepsi yelpazesi
-    e.shotT! -= dt;
-    if (e.shotT! <= 0) {
-      e.shotT = 4.5;
-      if (rng.next() < 0.3) hayroSay(s, e, 'tray');
-      const a0 = aimAt(s, e.x, e.y - 18);
-      for (const k of [-1, 0, 1]) {
-        const a = a0 + k * 0.3;
-        shoot(s, {
-          k: 'tray',
-          x: e.x,
-          y: e.y - 18,
-          vx: Math.cos(a) * 48,
-          vy: Math.sin(a) * 48,
-          life: 4,
-          dmg: 8,
-        });
-      }
-    }
+  }
+  // trait: Son Dakika Müdürü süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek
+  // sn sonra toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
+  if (e.type === 'm55' && s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
+    s.banner('SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.');
+    s.kill(e, true);
     return 'walk';
   }
-  if (e.type === 'bedo') {
-    e.st! -= dt;
-    if (e.st! <= 0) {
-      e.st = 6;
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * TAU;
-        if (s.full()) break;
-        s.spawn('bot', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 20).stolen = 0;
-      }
-    }
-    // sakin evre: oyuncuya 3'lü prompt dizisi (arka arkaya, aynı doğrultuda)
-    if (!e.angry) {
-      e.aimT = (e.aimT ?? 3) - dt;
-      if (e.aimT <= 0) {
-        e.aimT = 4;
-        const a = aimAt(s, e.x, e.y - 20),
-          c = Math.cos(a),
-          sn = Math.sin(a);
-        for (let i = 0; i < 3; i++)
-          shoot(s, {
-            k: 'prompt',
-            x: e.x - c * i * 9,
-            y: e.y - 20 - sn * i * 9,
-            vx: c * 60,
-            vy: sn * 60,
-            life: 4,
-            dmg: 7,
-          });
-        openWeak(s, e); // Faz E zaafı: prompt dizisini bitirince "işleniyor"
-      }
-    }
-    // öfke: yarı can (Faz E Erken Erişim %35; öfkeli seçimde baştan)
-    if (e.rageOn || e.hp < e.maxhp * (e.rageAt ?? 0.5)) {
-      e.angry = true;
-      ringTip(s, e.shotT!, (e.shotT! -= dt));
-      if (e.shotT! <= 0) {
-        e.shotT = 2.6;
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * TAU + e.anim;
-          shoot(s, {
-            k: 'prompt',
-            x: e.x,
-            y: e.y - 20,
-            vx: Math.cos(a) * 42,
-            vy: Math.sin(a) * 42,
-            life: 5,
-            dmg: 10,
-          });
-        }
-      }
-    }
-    return 'walk';
-  }
-  if (e.type === 'can') {
-    e.shotT! -= dt;
-    if (e.shotT! <= 0) {
-      e.shotT = 2.8;
-      const a0 = aimAt(s, e.x, e.y - 20); // eskiden ayaktan nişan: 10 px yukarıdan geçip ıskalıyordu
-      for (let k = -2; k <= 2; k++) {
-        const a = a0 + k * 0.22;
-        shoot(s, {
-          k: k % 2 ? 'gradeC' : 'gradeD',
-          x: e.x,
-          y: e.y - 20,
-          vx: Math.cos(a) * 55,
-          vy: Math.sin(a) * 55,
-          life: 4,
-          dmg: 9,
-        });
-      }
-      openWeak(s, e); // Faz E zaafı: not yelpazesini attıktan sonra kalemini arar
-    }
-    e.st! -= dt;
-    if (e.st! <= 0) {
-      e.st = 6.5;
-      const xs = [p.x];
-      if (e.rageOn || e.hp < e.maxhp * 0.5) xs.push(p.x + (rng.next() < 0.5 ? -1 : 1) * 58); // öfkeli: baştan iki şerit
-      for (const x of xs) s.bands.push({ x, w: 40, t: 0, T: 1.5, k: e.calm }); // Faz E sakin müdür: bant hasarı
-      s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
-    }
-    return 'walk';
-  }
-  if (e.type === 'm55') {
-    // süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek sn sonra
-    // toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
-    if (s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
-      s.banner('SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.');
-      s.kill(e, true);
-      return 'walk';
-    }
-    e.st! -= dt;
-    if (e.st! <= 0) {
-      e.st = 5;
-      for (let i = 0; i < 3; i++) {
-        if (s.full()) break;
-        const a = (i / 3) * TAU;
-        s.spawn('cal', e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 20);
-      }
-      s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
-    }
-    return 'walk';
-  }
-  if (e.type === 'gm') {
-    e.st! -= dt;
-    if (e.st! <= 0) {
-      e.st = 5;
-      for (let i = 0; i < 6; i++) {
-        if (s.full()) break;
-        const a = (i / 6) * TAU;
-        s.spawn('yalaka', e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 24);
-      }
-    }
-    // yarı canın altında (Faz E öfkeli: baştan): 12'li hafta sonu maili halkası (güdümsüz)
-    if (e.rageOn || e.hp < e.maxhp * 0.5) {
-      const was = e.ringT ?? 2;
-      ringTip(s, was, (e.ringT = was - dt));
-      if (e.ringT <= 0) {
-        e.ringT = 6;
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * TAU;
-          shoot(s, {
-            k: 'weekend',
-            x: e.x,
-            y: e.y - 20,
-            vx: Math.cos(a) * 38,
-            vy: Math.sin(a) * 38,
-            life: 5,
-            dmg: 8,
-          });
-        }
-      }
-    }
-    e.shotT! -= dt;
-    if (e.shotT! <= 0) {
-      e.shotT = 4;
-      for (const sx of [-1, 1])
-        shoot(s, { k: 'weekend', x: e.x, y: e.y - 24, vx: sx * 30, vy: -30, life: 7, dmg: 12, home: true });
-      s.enemySay(e); // havuzdan, tekrar etmeyen (data/say.json)
-    }
-    if (e.dash! > 0) {
-      e.dash! -= dt;
-      if (e.dash! <= 0) openWeak(s, e); // Faz E zaafı: atılma şeridinin sonunda duvarda durur
-      return 'dash';
-    }
-    if (e.wind! > 0) {
-      e.wind! -= dt;
-      if (e.wind! <= 0) {
-        // yön hazırlık başında kilitlendi (yerdeki kırmızı şerit): oyuncu kaçabilir
-        e.dash = 0.6;
-        shakeCss(s.cameras.main, 250, 3);
-        Audio.sfx('boss');
-        Haptic.heavy();
-        return 'dash';
-      }
-      return 'wind';
-    }
-    e.ct! -= dt;
-    if (e.ct! <= 0) {
-      e.ct = 4 + rng.next() * 1.5;
-      e.wind = WIND;
-      const dx = p.x - e.x,
-        dy = p.y - e.y,
-        d = Math.hypot(dx, dy) || 1;
-      e.ddx = dx / d;
-      e.ddy = dy / d;
-    }
-    return 'walk';
-  }
-  return 'walk';
+  return runAttacks(s, e, dt);
 }
 
-/** Hayro Şef saldırı balonu (bossq.json `kuyruk.atk`; bark `atk:k`): ana zamanlayıcının lafını da erteler. */
-function hayroSay(s: GameScene, e: Enemy, k: string) {
+/** Boss saldırı balonu (bossq.json `<tür>.atk`; bark `atk:k`): ana zamanlayıcının lafını da erteler. */
+function bossBark(s: GameScene, e: Enemy, k: string) {
   const t = line({ ch: 'bark', who: `boss:${e.type}`, on: `atk:${k}` })?.text;
   if (!t) return;
   s.say(e, t, readTime(t, true), 'boss');
@@ -641,18 +602,20 @@ export function bossDeath(s: GameScene, e: Enemy) {
   s.say(ghost, t, readTime(t, true), 'boss');
 }
 
-/** Düşman mermileri (GM'nin "hafta sonu" maili güdümlü) ve Performans Müdürü'nün not bantları. */
+/** Düşman mermileri (güdümlü olanlar `turn` rad/sn döner) ve gecikmeli bantlar. */
 export function updateBossProjectiles(s: GameScene, dt: number) {
-  const p = s.p;
+  const p = s.p,
+    hitR = BOSS_ATK.rules.hitR;
   for (const b of s.ebul) {
     b.t += dt;
     if (b.home) {
       const a = Math.atan2(p.y - 10 - b.y, p.x - b.x),
-        c = Math.atan2(b.vy, b.vx);
+        c = Math.atan2(b.vy, b.vx),
+        tr = b.turn ?? 0;
       let d = a - c;
       while (d > Math.PI) d -= TAU;
       while (d < -Math.PI) d += TAU;
-      const na = c + Math.max(-1.6 * dt, Math.min(1.6 * dt, d)),
+      const na = c + Math.max(-tr * dt, Math.min(tr * dt, d)),
         sp = Math.hypot(b.vx, b.vy);
       b.vx = Math.cos(na) * sp;
       b.vy = Math.sin(na) * sp;
@@ -660,14 +623,11 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     if (b.t > b.life) b.dead = true;
-    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < 7) {
+    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < hitR) {
       b.dead = true;
       // Faz D stat basamağı (Ajan Mehmet): boss mermisinden kaçınma ihtimali; kit yoksa RNG çağrılmaz
       if (s.kitDodge > 0 && s.rng.next() < s.kitDodge) continue;
-      s.damagePlayer(
-        b.dmg,
-        b.k === 'weekend' ? 'gm' : b.k === 'prompt' ? 'bedo' : b.k === 'tray' ? 'kuyruk' : 'can',
-      );
+      s.damagePlayer(b.dmg, b.src);
     }
   }
   for (const b of s.ebul) if (b.dead) b.spr.destroy();
@@ -676,9 +636,8 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     b.t += dt;
     if (b.t >= b.T && !b.hit) {
       b.hit = true;
-      shakeCss(s.cameras.main, 200, 3);
-      Audio.sfx('boom');
-      if (Math.abs(p.x - b.x) < b.w / 2) s.damagePlayer(BAND_DMG * (b.k ?? 1), 'can');
+      feel(s, b.fx);
+      if (inBand(p.x, b.x, b.w)) s.damagePlayer(b.dmg * (b.k ?? 1), b.src);
     }
   }
   s.bands = s.bands.filter((b) => b.t < b.T + 0.3);

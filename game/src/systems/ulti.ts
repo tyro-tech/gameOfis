@@ -1,4 +1,5 @@
-import { ULTI, type PersonaId, type UltiDef } from '../data';
+import { BOSS_ATK, ULTI, type PersonaId, type UltiDef } from '../data';
+import { attacksOf, delayAtk, type AtkState } from './boss-attacks';
 
 /**
  * Ulti çubuğu (Kart T5; sayılar docs/design/ulti-and-choices.md §1, veri data/ulti.json). Bu dosya saf: Phaser ve
@@ -193,9 +194,9 @@ export function windTouches(
     side = Math.abs(rx * -w.dy + ry * w.dx);
   return along <= front && along >= -w.R && side <= w.R;
 }
-/** Boss zamanlayıcıları (çağırma, atış, nişan, halka, atılma) `sec` sn ertelenir (Hale). Yalnız tanımlı olanlar. */
-export function bossDelay(e: Partial<Record<'st' | 'shotT' | 'aimT' | 'ringT' | 'ct', number>>, sec: number) {
-  for (const k of ['st', 'shotT', 'aimT', 'ringT', 'ct'] as const) if (typeof e[k] === 'number') e[k]! += sec;
+/** Boss saldırı sayaçları (çağırma, atış, nişan, halka, atılma) `sec` sn ertelenir (Hale). Yalnız başlamış olanlar. */
+export function bossDelay(e: { type: string; atk?: AtkState }, sec: number) {
+  if (e.atk) delayAtk(e.atk, attacksOf(BOSS_ATK, e.type), sec);
 }
 /** Hüseyin'in işareti: işaret sürüyorsa hasar çarpanı payı (`bonus`), yoksa 0. */
 export const markBonus = (mark: number | undefined, rt: number, bonus: number) =>

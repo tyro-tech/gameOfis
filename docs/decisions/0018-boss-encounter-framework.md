@@ -101,6 +101,12 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
   bağı) birleşti; davranış aynı (bot `DUMP` önce/sonra bayt bayt aynı, Pınar K=1 N=8 kısa/tam, BL=0 ve BL=1).
   `bosses.ts` tür dalları ve saldırılar yerinde (adım 3, Faz 2). §6'nın "kartta karşılıklı laf" kısmı bugünkü kartta
   (cevap `introPlan`, sığmazsa READ normuyla uzar); VS düzeni ve 2,5 sn hedefi adım 5'te.
+- **F2B (2026-12-09):** adım 3 bitti. Saldırılar ayrı dosyada (`data/boss-attacks.json`; `ed.json` içinde `boss`
+  bloğu yerine, saldırı listesi düşman tanımından bağımsız büyüyor), tek yürütücü `bosses.ts runAttacks` + biçim
+  başına uyarı çizimi (uyarı alanı = hasar alanı), saf geometri ve doğrulayıcı `systems/boss-attacks.ts`. Uyarı kuralı
+  birim testinde: ≥ 500 ms tam sayı, kaçılabilirlik `hız 50 × tele ≥ kaçış mesafesi`, boss başına ≥ 2 saldırı. Eşlik:
+  `balance:gate` quick döküm satırları önce/sonra aynı. m55 ikinci saldırısı (`rush`, alan, 900 ms) `v2` bayrağı
+  arkasında (§7b; açılış `--full` + uyarı payı ölçümü, Designer).
 
 ## Kararlar (2026-12-04)
 

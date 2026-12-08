@@ -168,6 +168,8 @@ import {
 } from '../systems/balance';
 import {
   bossAI,
+  bossAtk,
+  dashMul,
   bossDeath,
   spawnBoss,
   syncBossProjectiles,
@@ -176,6 +178,7 @@ import {
   type EnemyBullet,
   drawBossTells,
 } from '../systems/bosses';
+import type { AtkState } from '../systems/boss-attacks';
 import { FULL_HOOK, UltiBar, autoDecide, markBonus, num, ultiDef, ultiText } from '../systems/ulti';
 import {
   decoyTarget,
@@ -391,24 +394,15 @@ export interface Enemy {
   auT?: number;
   // ---- boss alanları (systems/bosses.ts) ----
   name?: string;
-  /** GM: atılma sayacı, hazırlanma ve atılma süreleri, atılma yönü */
-  ct?: number;
+  /** saldırı durumu (systems/boss-attacks.ts; veri data/boss-attacks.json): bekleme sayaçları, meşgul saldırı, alanlar */
+  atk?: AtkState;
+  /** hazırlık (cone/line uyarısı) ve atılma süreleri, atılma yönü (GameScene hareketi) */
   wind?: number;
   dash?: number;
   ddx?: number;
   ddy?: number;
-  /** genel zamanlayıcılar: çağırma (st), atış (shotT), laf (sayT) */
-  st?: number;
-  shotT?: number;
+  /** laf zamanlayıcısı */
   sayT?: number;
-  /** Bedo sakin evre nişanlı atış, GM yarı canda mail halkası (2026-12-01: boss'lar hasar vermiyordu) */
-  aimT?: number;
-  ringT?: number;
-  /** Hayro Şef: kepçe bekleme, kepçe yönü (wind boyunca kilitli), porsiyon zamanlayıcı + açık porsiyon alanı */
-  ladleT?: number;
-  ldir?: number;
-  portT?: number;
-  portion?: { x: number; y: number; t: number };
   /** Bedo: silah başına vuruş sayısı ve bağışıklık süresi; yarı canda öfke */
   learn?: Record<string, number>;
   imm?: Record<string, number>;
@@ -1465,16 +1459,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (e.boss)
       Object.assign(e, {
         name: d.name,
-        ct: 3,
+        atk: bossAtk(type),
         wind: 0,
         dash: 0,
-        st: 4,
         learn: {},
         imm: {},
         sayT: 2,
         path: [],
         segs: [],
-        shotT: 3,
       });
     if (this.ot) otScale(this, e); // Fazla Mesai: saat başına güç (can/hız/hasar), boss canı
     if (e.boss) {
@@ -2461,8 +2453,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         if (e.boss) {
           const m = bossAI(this, e, dt);
           if (m === 'dash') {
-            vx = e.ddx! * e.spd * 4.5;
-            vy = e.ddy! * e.spd * 4.5;
+            vx = e.ddx! * e.spd * dashMul(e);
+            vy = e.ddy! * e.spd * dashMul(e);
           } else if (m === 'wind') vx = vy = 0;
         } else if (e.wob) {
           const w = Math.sin(e.anim * 5 + e.ph) * 20;

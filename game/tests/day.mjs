@@ -579,7 +579,7 @@ try {
     hy.x = p.x + 150;
     hy.y = p.y;
     hy.spd = 0;
-    hy.shotT = 99;
+    hy.atk.t.tray = 99;
     run(2);
     r.ladleFar = (hy.wind ?? 0) > 0;
     hy.x = p.x + 30;
@@ -598,22 +598,22 @@ try {
       if ((hy.wind ?? 0) > 0) again++;
     }
     r.ladleAgain = again;
-    hy.ladleT = 0;
+    hy.atk.t.ladle = 0;
     G.step(dt);
     hy.x = p.x + 200;
     hp0 = p.hp = p.maxHp;
     for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
     r.ladleDodge = Math.round(hp0 - p.hp);
-    r.portionHigh = !!hy.portion;
+    r.portionHigh = !!hy.atk.zone.portion;
     hy.hp = hy.maxhp * 0.4;
-    hy.ladleT = 99;
-    hy.portT = 0;
+    hy.atk.t.ladle = 99;
+    hy.atk.t.portion = 0;
     G.step(dt);
-    r.portion = !!hy.portion;
+    r.portion = !!hy.atk.zone.portion;
     hp0 = p.hp = p.maxHp;
     for (let i = 0; i < 0.9 / dt; i++) G.step(dt);
     r.portionHit = Math.round(hp0 - p.hp);
-    r.portionGone = !hy.portion;
+    r.portionGone = !hy.atk.zone.portion;
     clear();
     // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
     const can = boss('can');
@@ -2023,11 +2023,11 @@ try {
         // B dalgası (T9): görüşteki bildirimler silinir (çubuk dolmaz), kalanlar susar, boss sayaçları ertelenir
         const ws = ring(6, 60, 'wa'),
           zs = ring(4, 70),
-          st0 = boss.st;
+          st0 = boss.atk.t.yalaka;
         r.fired = G.ultiFire();
         r.deleted = ws.every((e) => e.dead);
         r.muted = zs.every((e) => e.dead || e.stun > 2);
-        r.delayed = +(boss.st - st0).toFixed(2);
+        r.delayed = +(boss.atk.t.yalaka - st0).toFixed(2);
         r.noFill = G.ultiBar.v === 0;
         for (let i = 0; i < 60; i++) G.step(dt);
         r.ended = G.ultiBar.active === 0;
