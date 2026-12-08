@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INTRO_MAX, INTRO_MIN, INTRO_TYPE_AT, READ, introHoldMs, readTime } from './speech';
-import { Encounter, INTRO_REPLY_MAX, TRAITS, introPlan, type EncIntent } from './encounter';
+import { READ, readTime } from './speech';
+import { Encounter, INTRO_REPLY_MAX, TRAITS, VS, vsPlan, vsShort, type EncIntent } from './encounter';
 
 const ks = (it: readonly EncIntent[]) => it.map((i) => ('src' in i ? `${i.k}:${i.src}` : i.k));
 const tune = { T: 60, release: 5, timed: true };
@@ -125,31 +125,44 @@ describe('encounter: aşama makinesi (bugünkü akışın modeli)', () => {
   });
 });
 
-describe('encounter: giriş kartı zamanlaması (boss sözü + kahraman cevabı)', () => {
-  const line = 'Bugün kuru fasulye var!',
-    tip = 'Kuyruğu kes, şefi vur.';
-  it('cevap yoksa bugünkü süre', () => {
-    expect(introPlan(line, '', tip)).toEqual({ replyAt: 0, holdMs: introHoldMs(line, tip), fits: true });
-    expect(introPlan(line, '   ', tip).replyAt).toBe(0);
+describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevabı)', () => {
+  const line = 'Menüyü ben yazarım. Sırayı da.';
+  it('çizelge sırası: yarılar → büstler → VS damgası → boss sözü; parlama yok, tam sürüm hedefi 2,5 sn', () => {
+    expect(VS.inMs).toBeLessThanOrEqual(VS.bustAt);
+    expect(VS.bustAt).toBeLessThan(VS.stampAt);
+    expect(VS.stampAt).toBeLessThan(VS.sayAt);
+    expect(VS.full).toBe(2500);
   });
-  it('cevap, boss balonunun okuma süresinin READ.answer payında gelir; kart cevap okunana dek açık', () => {
-    const reply = 'Gelsin bakalım. Otuz yıl gördüm.',
-      p = introPlan(line, reply, tip);
-    expect(p.replyAt).toBe(INTRO_TYPE_AT + Math.round(READ.answer * readTime(line, true) * 1000));
-    expect(p.holdMs).toBe(Math.max(introHoldMs(line, tip), p.replyAt + Math.round(readTime(reply) * 1000)));
-    expect(p.fits).toBe(true);
-    expect(p.holdMs).toBeLessThanOrEqual(INTRO_MAX);
+  it('tek laf: boss sözü D1 normuyla okunur (READ.boss payı); 2,5 sn sığmazsa uzar', () => {
+    const p = vsPlan(line);
+    expect(p.replyAt).toBe(0);
+    expect(p.holdMs).toBe(Math.max(VS.full - VS.outMs, VS.sayAt + Math.round(readTime(line, true) * 1000)));
+    expect(p.fits).toBe(false); // readTime tabanı 2,5 sn + boss payı: tek laf bile 2,5 sn'ye sığmaz
+    expect(vsPlan(line, '   ').replyAt).toBe(0);
   });
-  it('sığmazsa READ normuyla uzar; tavan sonlu (INTRO_REPLY_MAX)', () => {
-    const long = 'Kotalar belli: yüzde on üstün, yüzde yetmiş ortalama, yüzde yirmi yolcu, itiraz yok.',
-      p = introPlan(long, 'Bu çan eğrisi benim boynumu eğiyor, haberiniz olsun efendim.', tip);
-    expect(p.fits).toBe(false);
-    expect(p.holdMs).toBeGreaterThan(INTRO_MAX);
-    expect(p.holdMs).toBeLessThanOrEqual(INTRO_REPLY_MAX);
+  it('cevap, boss sözünün okuma süresinin READ.answer payında gelir; kart cevap okunana dek açık', () => {
+    const reply = 'Ben kuyrukta beklemem, kuyruk beni bekler.',
+      p = vsPlan(line, reply);
+    expect(p.replyAt).toBe(VS.sayAt + Math.round(READ.answer * readTime(line, true) * 1000));
+    expect(p.holdMs).toBe(p.replyAt + Math.round(readTime(reply) * 1000));
+    expect(p.holdMs).toBeGreaterThan(VS.sayAt + readTime(line, true) * 1000 - 1);
+  });
+  it('tavan sonlu (INTRO_REPLY_MAX < 10 sn)', () => {
+    const long = 'Kotalar belli: yüzde on üstün, yüzde yetmiş ortalama, yüzde yirmi yolcu, itiraz yok.';
+    expect(vsPlan(long.repeat(9), long.repeat(9)).holdMs).toBeLessThanOrEqual(INTRO_REPLY_MAX);
     expect(INTRO_REPLY_MAX).toBeLessThan(10_000);
-    expect(introPlan(long.repeat(9), long.repeat(9), tip).holdMs).toBe(INTRO_REPLY_MAX);
   });
-  it('en az bugünkü taban (3,8 sn)', () => {
-    expect(introPlan('', 'Tamam.', '').holdMs).toBeGreaterThanOrEqual(INTRO_MIN);
+  it('kısa sürüm: çıkış dahil ≤ 1 sn, yalnız boss satırı (cevap yok), erken dokunuş', () => {
+    const p = vsPlan(line, 'Cevap.', true);
+    expect(p.short).toBe(true);
+    expect(p.replyAt).toBe(0);
+    expect(p.holdMs + p.outMs).toBeLessThanOrEqual(1000);
+    expect(p.sayAt).toBeLessThan(p.holdMs);
+    expect(p.arm).toBeLessThan(p.holdMs);
+  });
+  it("kısa sürüm koşulu: aynı boss'la 2. karşılaşmadan sonra (0, 1 → tam; 2+ → kısa); bozuk sayı tam", () => {
+    expect([0, 1, 2, 3, 9].map(vsShort)).toEqual([false, false, true, true, true]);
+    expect(vsShort(NaN)).toBe(false);
+    expect(vsShort(Infinity)).toBe(false);
   });
 });

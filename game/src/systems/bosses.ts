@@ -221,10 +221,11 @@ export function spawnBoss(
   quote: string,
   card = false,
   reply: Line | null = null,
+  short = false,
 ) {
   const e = s.spawnRing(type);
   e.enc = new Encounter(type);
-  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply);
+  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply, short);
   if (type === 'gm' && s.rule === 'cum') {
     const k = gmFriMul(s); // ×1,5; Faz E Kıdem hediyesi ×1,25
     e.hp *= k;
@@ -249,7 +250,7 @@ export function spawnBoss(
 const REPLY_DELAY = 2.6;
 
 /**
- * `intro` niyeti: ağır çekim, boss renginde flaş, giriş kartı (UIScene), sarsıntı, ses. Kahramanın boss repliği
+ * `intro` niyeti: ağır çekim, VS giriş kartı (UIScene, ui/vs-intro.ts; `short`: kısa sürüm), sarsıntı, ses. Kahramanın boss repliği
  * (`quip('boss')`, seçilen satırı döndürür) kartta boss sözüne cevap olur (Cenk 2026-12-04); sahada
  * ikinci kez balon açılmaz (`GameScene.introReply`). Headless adımda (`manual`: kart dünyayı durdurmaz) cevap
  * sahada da kalır: balon akışı ve simülasyon eskisiyle aynı (bot eşliği).
@@ -261,13 +262,15 @@ function bossIntro(
   quote: string,
   card: boolean,
   then: Line | null,
+  short = false,
 ) {
   s.slowmo = 1.6;
-  s.flash(BOSSC[type] ?? '#ff5d73'); // giriş: boss renginde kısa flaş (UIScene)
+  // VS girişi (F2A): parlama yok (vizyon §7, WCAG 2.3.1); kart kendi yarılarıyla girer
   // giriş repliğinin kahraman cevabı varsa (`then`; ör. "Tepsin hâlâ bende." → Pınar'ın intikam satırı) kartta o
   if (then) s.speech.avoid(then.id);
-  const picked = then ? then.text : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
-    reply = card ? picked : null;
+  // kısa VS (≤ 1 sn) yalnız boss satırı: kahramanın repliği kartta değil, sahada eskisi gibi söylenir
+  const picked = then ? (short ? null : then.text) : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
+    reply = card && !short ? picked : null;
   if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };
   s.events.emit('bossintro', {
     type,
@@ -276,6 +279,7 @@ function bossIntro(
     quote,
     mod: bossModText(s.bmod[type]),
     reply,
+    short,
   });
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');

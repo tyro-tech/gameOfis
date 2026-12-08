@@ -27,11 +27,15 @@ const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
 const text = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
 const json = (f: string) => JSON.parse(text(f)) as Record<string, unknown>;
-/** ham kaydın satır katmanları schema 6 düzeninde (3 → 4 kimlik + 5 → 6 taşıma; D2): eski alan karşılaştırmaları için */
+/**
+ * ham kaydın satır katmanları schema 6 düzeninde (3 → 4 kimlik + 5 → 6 taşıma; D2) ve schema 7 boss sayacı (`seenBoss`
+ * → `bossMet`, F2A): eski alan karşılaştırmaları için
+ */
 function six(raw: Record<string, unknown>) {
   const d = structuredClone(raw);
   mapLineHist(d.hist);
   moveLineHist(d);
+  MIGRATIONS[5](d);
   return d;
 }
 const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
@@ -45,9 +49,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 6 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 7 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(6);
+    expect(CURRENT).toBe(7);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -387,7 +391,7 @@ describe('5 → 6: tek satır hafızası (D2, ADR 0017)', () => {
     const raw = json('v6-lines.json'),
       v6 = loadSave(text('v6-lines.json'), null);
     expect(v6.from).toBe(6);
-    expect(v6.data).toEqual({ ...defaults(), ...raw });
+    expect(v6.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: { hayro: 1 } }); // 6 → 7: görülen boss 1
     expect(MIGRATIONS[4](structuredClone(v6.data) as never)).toEqual(v6.data);
     const bad = normalize({ schema: 6, lines: { hist: { a: ['x', 3, 'x'], b: 'y' }, seen: 'z' } });
     expect(bad.lines).toEqual({ hist: { a: ['x'], b: [] }, seen: [] });
@@ -400,5 +404,31 @@ describe('5 → 6: tek satır hafızası (D2, ADR 0017)', () => {
       normalize({ schema: 6, lines: { hist: {}, seen: [], fesih: { last: 7, streak: 'x', today: 1.9 } } })
         .lines.fesih,
     ).toEqual({ last: null, streak: 0, today: 1 });
+  });
+});
+
+describe('6 → 7: boss karşılaşma sayacı (F2A, VS girişi kısa sürümü)', () => {
+  it('görülen her boss 1 karşılaşma sayılır; v7 fixture ile aynı biçim; iki kez koşmak zararsız', () => {
+    const r = loadSave(text('v6-lines.json'), null);
+    expect(r.from).toBe(6);
+    expect(r.data.bossMet).toEqual({ hayro: 1 });
+    const d = runChain({ schema: 6, seenBoss: ['kuyruk', 3, 'can'] });
+    expect(d.bossMet).toEqual({ kuyruk: 1, can: 1 });
+    expect(MIGRATIONS[5](structuredClone(d))).toEqual(d);
+    expect(runChain({ schema: 6 }).bossMet).toEqual({});
+  });
+  it('v7 fixture olduğu gibi açılır (sayaç korunur); yükle → yaz → yükle aynı', () => {
+    const raw = json('v7-boss-met.json'),
+      v7 = loadSave(text('v7-boss-met.json'), null);
+    expect(v7.from).toBe(7);
+    expect(v7.data).toEqual({ ...defaults(), ...raw });
+    expect(v7.data.bossMet).toEqual({ hayro: 1, kuyruk: 3 });
+    expect(loadSave(JSON.stringify(v7.data), null).data).toEqual(v7.data);
+  });
+  it('bozuk sayaç onarılır: NaN/negatif/sayı olmayan düşer, sayı metni sayıya, kesir aşağı', () => {
+    const d = normalize({ schema: 7, bossMet: { a: 'NaN', b: -1, c: '2', d: 2.7, e: null, f: 0 } });
+    expect(d.bossMet).toEqual({ c: 2, d: 2 });
+    expect(normalize({ schema: 7, bossMet: [1, 2] }).bossMet).toEqual({});
+    expect(normalize({ schema: 7 }).bossMet).toEqual({});
   });
 });

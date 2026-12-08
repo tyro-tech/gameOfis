@@ -341,6 +341,38 @@ try {
     !r.open && r.timer != null && r.timer < 1,
     `D1: kartta başlayan dokunuş kartı kapattı (${JSON.stringify(r)})`,
   );
+  // F2A: VS girişi yerleşimi (boss sağ üst, kahraman sol alt) ve kısa sürüm (≤ 1 sn, yalnız boss satırı, kendiliğinden kapanır)
+  r = await pg.evaluate(async () => {
+    const G = window.__ofis.scene.getScene('Game'),
+      U = window.__ofis.scene.getScene('UI');
+    G.events.emit('bossintro', {
+      type: 'kuyruk',
+      name: 'Hayro Şef',
+      time: '12:00',
+      quote: '"Bugün kuru fasulye var!" Kuyruğu kes.',
+      reply: 'Cevap.',
+      short: true,
+    });
+    const I = U.intro,
+      L = I?.getData('layout'),
+      W = U.scale.width / U.cameras.main.zoom,
+      H = U.scale.height / U.cameras.main.zoom,
+      o = {
+        short: I?.getData('short'),
+        holdMs: I?.getData('holdMs'),
+        reply: I?.getData('reply'),
+        bossTR: !!L && L.boss.x + L.bw / 2 > W / 2 && L.boss.y + L.bh / 2 < H / 2,
+        heroBL: !!L && L.hero.x + L.bw / 2 < W / 2 && L.hero.y + L.bh / 2 > H / 2,
+        intK: !!L && Number.isInteger(L.kDev),
+      };
+    for (let i = 0; i < 300 && U.intro; i++) await new Promise((res) => setTimeout(res, 50));
+    o.closed = !U.intro && !G.revealing;
+    return o;
+  });
+  ok(
+    r.short && r.holdMs <= 1000 && r.reply === null && r.bossTR && r.heroBL && r.intK && r.closed,
+    `F2A: kısa VS ≤ 1 sn, yalnız boss satırı; boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
+  );
 
   // --- Faz E: Dinle düğme, düğmede etki satırı + ilişki; süre dolunca nötr (otomatik seçim yok, ilişki yok) ---
   await fresh();
