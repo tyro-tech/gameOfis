@@ -40,6 +40,16 @@ describe('mode-art', () => {
     expect(has('survivor', '#ffd84d')).toBe(true);
     expect(has('overtime', '#e0364f')).toBe(true);
   });
+  it('F5N Hikâye = plaza lobisi: "24" kat göstergesi var, çay ocağı (çay kırmızısı, çaydanlık buharı) yok', () => {
+    for (const [C, R, side] of [
+      [185, 79, 'left'],
+      [150, 108, 'bottom'],
+    ] as const) {
+      const px = modeArt('story', C, R, side);
+      expect(px.some((p) => p.c === '#ffb04a')).toBe(true);
+      expect(px.some((p) => ['#c13a1c', '#a02c16', '#f3e3cc', '#d6a84a'].includes(p.c))).toBe(false);
+    }
+  });
   it('boş/bozuk boy: boş liste, hata yok', () => {
     for (const m of MODES) {
       expect(modeArt(m, 0, 40, 'left')).toEqual([]);
