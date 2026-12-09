@@ -567,7 +567,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   const rng = s.rng;
   if (bossModTick(s, e, dt)) return 'walk';
   // sıradaki toplantı (balance.json boss.leave): sonra gelen boss başladıysa ödülsüz kalkar; boss'lar üst üste binmez
-  if (!s.ot && !e.seg && bossLeaves(e, s.bosses)) {
+  if (!s.ot && !e.seg && bossLeaves(e, s.bosses, BAL, s.ws.leaveNext)) {
     e.left = true;
     s.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.');
     for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);

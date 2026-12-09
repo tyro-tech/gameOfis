@@ -1,7 +1,7 @@
 import { mulText } from './num-fmt';
 import { CHOICES, DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
-import { BAL } from './balance';
+import { BAL, bossLeaveNext } from './balance';
 import { choicePay, v2On } from './choices';
 import { selfTwistOk } from './self-murat';
 import { AXES, activeGifts, addRel, giftFx, giftsOf, relLine, relOf, unlockGifts } from './rel';
@@ -80,6 +80,8 @@ export function weekScale(w: number, d = 0) {
     ease: k < W.easeWeeks,
     /** başlıktaki zorluk göstergesi (🌶️ sayısı) */
     peppers: Math.min(W.peppersCap, k),
+    /** boss.leave eşiği bu hafta (F2F: 3. haftadan 3) */
+    leaveNext: bossLeaveNext(Math.floor(w)),
   };
 }
 
