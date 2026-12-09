@@ -125,10 +125,11 @@
       }
       #boot .slog {
         margin-top: 0.8em;
-        font-weight: 800;
-        font-size: clamp(11px, 3.4vw, 20px);
+        font-size: clamp(14px, 4.4vw, 22px);
         letter-spacing: 0.02em;
-        color: #3a2c0c;
+        color: #15171c;
+        /* okunurluk (Cenk 2026-12-10): sarı zeminde mürekkep, kalın */
+        font-weight: 900;
       }
       /* yükleme çubuğu: mürekkep konturlu hap, krem yuva, kırmızı taramalı dolgu (--p); altında sistem satırı */
       #boot .load {
@@ -163,12 +164,22 @@
       #boot small {
         margin-top: 0.95em;
         font-weight: 700;
-        font-size: 12px;
+        font-size: 13px;
         letter-spacing: 0.06em;
-        color: #5a4410;
+        color: #15171c;
+        /* okunurluk (Cenk 2026-12-10: mobilde renk anlaşılmıyor): krem hap zemin, mürekkep kontur */
+        background: #fffdf6;
+        border: 2px solid #15171c;
+        border-radius: 99px;
+        padding: 3px 12px;
+        box-shadow: 2px 3px 0 #15171c;
         /* sistem satırı değişince yazı zıplamasın (main.ts döndürür) */
         min-height: 1em;
         white-space: nowrap;
+      }
+      /* sistem satırı boşken görünmez; doluyken krem hap içinde, figürün üstüne düşse de okunur (Cenk 2026-12-10) */
+      #boot small:empty {
+        visibility: hidden;
       }
       @media (min-aspect-ratio: 1/1) {
         #boot .fig {
@@ -188,7 +199,7 @@
           font-size: clamp(13px, 2.1vw, 29px);
         }
         #boot .slog {
-          font-size: clamp(12px, 1.6vw, 22px);
+          font-size: clamp(14px, 1.8vw, 24px);
         }
         #boot small {
           font-size: 13px;

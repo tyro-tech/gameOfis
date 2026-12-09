@@ -10,7 +10,7 @@
     "low": [
       "Şarjım %3, ruhum %1.",
       "Bir mental health day hakkım var mı?",
-      "Bugün kendime iyi davranamıyorum.",
+      "Pilim %4. Mesainin pili hâlâ %100.",
       "Pil tasarrufu modundayım.",
       "Yayını kapatıyorum. Şaka, açık kalsın.",
       "Gözümden ateş çıkaramıyorum. Şarj yok.",
@@ -25,7 +25,7 @@
       "Unvan değişti, maaş aynı.",
       "Junior'dan junior plus'a.",
       "Yeni unvan, eski kahve.",
-      "Story atmalık terfi.",
+      "Terfi aldım. Zam yolda. Konum atmıyor.",
       "Terfi dilekçemi yapay zekâ yazdı.",
       "Ana karakter enerjisi. Terfi geldi.",
       "Sınır koydum mu? Koydum. Geçtiler.",
@@ -74,6 +74,7 @@
       "Mobbing değil, \"yoğun dönem\".",
       "İK: \"Aileyiz.\" Kimse kimseyi seçmedi.",
       "Sınırlarım ihlal edildi.",
+      "Sınırımı çizdim. Üstüne imza istediler.",
       "Bunu terapistime anlatacağım.",
       "Ben bunun için okumadım. Aynen.",
       "Bir şey diycem ama story'de.",
@@ -92,7 +93,7 @@
     ],
     "idle": [
       "Çalışıyor gibi durmak da bir yetkinlik.",
-      "Durdum. Hayallerim de durdu.",
+      "18:00'i manifest ediyorum. Saat inatçı.",
       "Kendime beş dakika. Kariyerden.",
       "Molaya alındım. Sistem tarafından.",
       "Prompt yolladım. Buna iş deniyor.",
@@ -108,7 +109,8 @@
       "Son yarım saat. Müdür fikir üretmesin.",
       "Son yarım saat. Klip hazır, ben değilim.",
       "Bırakın beni! Evime gideceğim.",
-      "Durum: ice latte bitti, mesai bitmedi."
+      "Durum: ice latte bitti, mesai bitmedi.",
+      "17:45. Mental olarak çoktan çıktım."
     ],
     "bossdown": [
       "Bunu özgeçmişe \"liderlik\" diye yazarım.",
@@ -117,7 +119,8 @@
       "Bekle, sonu efsane. Sonu buydu.",
       "Beğenmeyi ve kaydetmeyi unutmayın.",
       "Flaş: buz eridi. Gelişmeler sürüyor.",
-      "Toplantı incelemesi: 1 yıldız. Uzun."
+      "Toplantı incelemesi: 1 yıldız. Uzun.",
+      "Boss'u yendim. Raporda: 'ekip başarısı'."
     ],
     "simit": ["Öğle yemeği bütçem: bu.", "Simit. Kariyerimin en istikrarlı öğesi."],
     "mail": [
