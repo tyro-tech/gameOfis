@@ -2,7 +2,7 @@
   "can": [
     {
       "sc": "perf",
-      "meta": "14:58 · TOPLANTI ODASI 3",
+      "meta": "13:18 · TOPLANTI ODASI 3",
       "t": "İK sonuçları yansıttı: %70 \"beklentiyi karşılıyor\", %20 \"geliştirilmeli\", %10 \"üstün\".",
       "q": "Üstün kotası, Genel Müdür'ün yeğenine ayrılmış."
     },
@@ -159,7 +159,7 @@
   "bedo": [
     {
       "sc": "bedoMail",
-      "meta": "16:25 · GELEN KUTUSU",
+      "meta": "14:35 · GELEN KUTUSU",
       "t": "İK'dan tüm şirkete: \"Yeni dijital çalışanımız Bedo'ya hoş geldin diyelim!\"",
       "q": "\"Bedo bugünden itibaren raporlarınızı, maillerinizi ve bazılarınızı devralacak.\""
     },
@@ -173,7 +173,7 @@
   "gm": [
     {
       "sc": "gmElev",
-      "meta": "17:29 · ASANSÖR",
+      "meta": "15:59 · ASANSÖR",
       "t": "Asansör 24. katta durdu, ışıklar titredi. Açık ofiste herkes aynı anda ekranına eğildi.",
       "q": "Meşgul görünmek de bir hayatta kalma becerisidir."
     },
@@ -181,7 +181,7 @@
       "sc": "gmRev",
       "meta": "16:00 · GENEL MÜDÜR",
       "tFri": "Kapılar açıldı. \"Kısa bir toplantı yapalım. Hafta sonu da bakarsınız.\" Bugün cumaydı.",
-      "t": "\"Cuma 17:30'da kısa bir toplantı. Hafta sonu da bakarsınız.\" Bugün {GUN}.",
+      "t": "\"Cuma 17:45'te kısa bir toplantı. Hafta sonu da bakarsınız.\" Bugün {GUN}.",
       "q": "Hafta sonu ise çoktan onundu.",
       "qFri": "Kimse şaşırmadı; şaşırmak mesai saatleri içinde yapılmaz."
     }
@@ -189,7 +189,7 @@
   "bedo_again": [
     {
       "sc": "bedoMail",
-      "meta": "16:25 · GELEN KUTUSU",
+      "meta": "14:35 · GELEN KUTUSU",
       "t": "Bedo'dan herkese: \"Dünkü işlerinizi gece tamamladım. Bugünküleri de başlattım.\""
     },
     {
@@ -202,7 +202,7 @@
   "bedo_w2": [
     {
       "sc": "bedoMail",
-      "meta": "16:25 · GELEN KUTUSU",
+      "meta": "14:35 · GELEN KUTUSU",
       "t": "İK'dan duyuru: \"Yeni ekip yöneticimiz Bedo'ya başarılar dileriz.\" Ekip: siz."
     },
     {
@@ -215,7 +215,7 @@
   "bedo_w3": [
     {
       "sc": "bedoMail",
-      "meta": "16:25 · GELEN KUTUSU",
+      "meta": "14:35 · GELEN KUTUSU",
       "t": "Bedo'dan: \"Yeniden yapılanma sunumu ektedir.\" 412 slayt. Hepsinde aynı kelime: verim."
     },
     {
