@@ -1,7 +1,7 @@
 {
   "approved": false,
   "room": {
-    "on": false,
+    "on": true,
     "art": [120, 184],
     "objects": [
       {

@@ -1,6 +1,6 @@
 {
-  "_": "BL1 Boss lider (Cenk 2026-12-04; F2C'den beri boss'un retinue saldırısı, data/boss-attacks.json): boss gelince saat durur, en yakın n düşman boss'un maiyeti olur (formasyonla takip eder), kalanlar sahneden kaçar; süre dolunca 'Toplantı uzadı' öfkesi; boss devrilince saat akar. Bayrak: enabled false iken oyun bugünkü gibi; yerel deneme ?bosslead=1 (systems/boss-lead.ts).",
-  "enabled": false,
+  "_": "BL1 Boss lider (Cenk 2026-12-04; F2C'den beri boss'un retinue saldırısı, data/boss-attacks.json): boss gelince saat durur, en yakın n düşman boss'un maiyeti olur (formasyonla takip eder), kalanlar sahneden kaçar; süre dolunca 'Toplantı uzadı' öfkesi; boss devrilince saat akar. Bayrak: enabled true (F5F, 2026-12-09; false iken lider yok); yerel kapatma ?bosslead=0, açma ?bosslead=1 (systems/boss-lead.ts).",
+  "enabled": true,
   "_n": "maiyet: boss'a en yakın n düşman (nMin–nMax aralığına kırpılır)",
   "n": 15,
   "nMin": 15,

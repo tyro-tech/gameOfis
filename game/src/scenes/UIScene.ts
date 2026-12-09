@@ -446,7 +446,16 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setVisible(false)
       .setDepth(8);
-    const onHint = (t: string | null) => hint.setText(t ?? '').setVisible(!!t);
+    const onHint = (t: string | null) => {
+      hint.setText(t ?? '').setVisible(!!t);
+      // F5F: HUD v2'de ipucu satırı "Eğitimi geç" düğmesinin hizasında; telefonda yatay çakışırsa düğmenin altına iner
+      const k = this.skipBox;
+      if (!t || !k) return;
+      hint.setY(hud.hint.y + hud.hint.h / 2);
+      const top = hint.y - hint.height / 2,
+        xOver = hint.x + hint.width / 2 > k.x && hint.x - hint.width / 2 < k.x + k.w;
+      if (xOver && top < k.y + k.h + 4) hint.setY(k.y + k.h + 4 + hint.height / 2);
+    };
     this.g.events.on('hint', onHint);
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
     // ilk-kez ipucu toast'ı (R3.1): sarı 1 px çerçeve, dokunulmaz. Cenk 2026-12-01: bildirimler ekranın üstünden
@@ -487,6 +496,7 @@ export class UIScene extends Phaser.Scene {
       if (this.g.agenda) this.offerHint('agenda');
     }
     this.skipBottom = 0;
+    this.skipBox = null;
     if (this.g.tutorial) {
       const skip = this.add
         .text(
@@ -506,6 +516,8 @@ export class UIScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.g.tutDone(false));
       this.skipBottom = skip.y + skip.height; // FB4: bildirim bunun altına
+      this.skipBox = { x: skip.x - skip.width, y: skip.y, w: skip.width, h: skip.height };
+      if (hint.visible) onHint(hint.text);
     }
     const onIntro = (m: BossIntroMsg) => this.showBossIntro(m);
     this.g.events.on('bossintro', onIntro);
@@ -1914,7 +1926,8 @@ export class UIScene extends Phaser.Scene {
       const on = sx > mL && sx < W - mR && sy > mT * 0.6 && sy < H - mB * 0.6;
       const learnOn = on && e.immHit != null && this.g.rt - e.immHit < LEARN_TAG_S;
       if (ui.name.text !== nm) ui.name.setText(nm);
-      ui.name.setVisible(on);
+      // F5F: HUD v2'de ad + can üst ortadaki büyük çubukta (ui/boss-bar.ts); baş üstü plaka çift olurdu, çizilmez
+      ui.name.setVisible(on && !hd.v2);
       ui.tag.setVisible(learnOn);
       ui.icon.setVisible(!on);
       ui.dist.setVisible(!on);
@@ -1929,7 +1942,7 @@ export class UIScene extends Phaser.Scene {
             cx: speakerScreen(e.x, wv.x, cam.zoom), // H2: sprite'ın çizildiği nokta, 1 px adım
             top: (top - wv.y) * cam.zoom,
             sprW: (spr ? spr.displayWidth : 40 * sc) * cam.zoom,
-            nameW: ui.name.width * k,
+            nameW: hd.v2 ? 0 : ui.name.width * k,
             u,
             minY: (this.hudBottom + (this.g.ot ? OT_BAR_H : 0) + 4) * k,
             tagW: learnOn ? tagWidth(tagTextW, u) : 0,
@@ -1938,15 +1951,30 @@ export class UIScene extends Phaser.Scene {
             for (const c of cs) g.fillStyle(c.c, c.a ?? 1).fillRect(c.x / k, c.y / k, c.w / k, c.h / k);
           },
           ascOf = (t: Phaser.GameObjects.Text) => t.getTextMetrics().ascent;
-        if (P.tag) fillC(paintTag(P.tag.x, P.tag.y, P.tag.w, P.tag.h, u));
-        fillC(paintPlate(P, u, bcN, e.hp / e.maxhp));
-        ui.name.setPosition(P.nameX / k, P.baseY / k - ascOf(ui.name));
-        if (P.tag)
-          ui.tag.setPosition(
-            (P.tag.x + (2 + TAG_ICON_W + 2) * u) / k,
-            (P.tag.y + (1 + ASC) * u) / k - ascOf(ui.tag),
-          );
-        this.plates.set(e, { x: P.x, y: P.y, w: P.w + (P.tag ? P.tag.w : 0), h: P.h });
+        if (hd.v2) {
+          // plaka yok: rozet ("ÖĞRENDİ") sprite'ın üstünde ortalı; balon kutusu rozet ya da baş hizası (yükseklik 0)
+          const T = P.tag
+            ? { ...P.tag, x: Math.round(P.x + (P.w - P.tag.w) / 2), y: P.y + P.h - P.tag.h }
+            : null;
+          if (T) {
+            fillC(paintTag(T.x, T.y, T.w, T.h, u));
+            ui.tag.setPosition(
+              (T.x + (2 + TAG_ICON_W + 2) * u) / k,
+              (T.y + (1 + ASC) * u) / k - ascOf(ui.tag),
+            );
+          }
+          this.plates.set(e, T ?? { x: P.x, y: P.y + P.h, w: P.w, h: 0 });
+        } else {
+          if (P.tag) fillC(paintTag(P.tag.x, P.tag.y, P.tag.w, P.tag.h, u));
+          fillC(paintPlate(P, u, bcN, e.hp / e.maxhp));
+          ui.name.setPosition(P.nameX / k, P.baseY / k - ascOf(ui.name));
+          if (P.tag)
+            ui.tag.setPosition(
+              (P.tag.x + (2 + TAG_ICON_W + 2) * u) / k,
+              (P.tag.y + (1 + ASC) * u) / k - ascOf(ui.tag),
+            );
+          this.plates.set(e, { x: P.x, y: P.y, w: P.w + (P.tag ? P.tag.w : 0), h: P.h });
+        }
       } else {
         const cx = W / 2,
           cy = H / 2,
@@ -2121,6 +2149,8 @@ export class UIScene extends Phaser.Scene {
    */
   /** eğitim/yolculuk "geç" düğmesinin alt kenarı (yoksa 0) */
   private skipBottom = 0;
+  /** "Eğitimi geç" düğmesinin kutusu (eğitimde; ipucu satırı çakışmasın), yoksa null */
+  private skipBox: { x: number; y: number; w: number; h: number } | null = null;
   private effectBadges() {
     const g = this.g;
     if (g.tut) return;

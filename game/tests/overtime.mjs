@@ -52,7 +52,7 @@ try {
   });
   /** temiz kayıt (isteğe bağlı başlangıç kaydı) → Title */
   const fresh = async (save) => {
-    await pg.goto(`http://localhost:${PORT}/?test`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.evaluate((save) => {
       localStorage.clear();
@@ -156,7 +156,7 @@ try {
   );
   ok(w1 === true, 'uyarı onayı kayda yazıldı (ot.warned)');
   // ikinci giriş: mod hatırlanır (kırmızı düğme), kart yok, doğrudan Game
-  await pg.goto(`http://localhost:${PORT}/?test`);
+  await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
   await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
   const m3 = await titleTap({});
   ok(m3.mode === 'ot' && m3.ot && !m3.start, `mod hatırlandı: Fazla Mesai seçili (${JSON.stringify(m3)})`);

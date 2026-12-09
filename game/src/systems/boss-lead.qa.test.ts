@@ -4,14 +4,15 @@ import raw from '../data/boss-lead.json';
 import { LEAD_HOOK, LEAD_OFF, leadOn, retinueMul } from './boss-lead';
 
 /**
- * BL1/BL2 kapı testi: veride varsayılan kapalı (BL2 ölçümü bantları tutturamadı, balance-spec §10); kapalıyken sahne
+ * BL1/BL2 kapı testi: veride varsayılan açık (F5F; önce BL2 ölçümü yüzünden kapalıydı, balance-spec §10); kapalıyken sahne
  * `lead` nesnesi kurmaz (`makeLead` → null), GameScene/UIScene kancaları `this.lead` / `e.lead` olmadan hiçbir şey
  * yapmaz. `?bosslead=1` açar, `?bosslead=0` (veri açılırsa da) kapatır.
  */
 describe('BL1 boss lider kapısı', () => {
-  it('veride varsayılan kapalı (BL2 kararı)', () => {
-    expect(BOSS_LEAD.enabled).toBe(false);
-    for (const q of ['', '?test', '?test&seed=3']) expect(leadOn(q), q).toBe(false);
+  it('veride varsayılan açık (F5F, Cenk 2026-12-09 "herşeyi canlıya alalım"); kapalı veride kanca yok → kapalı', () => {
+    expect(BOSS_LEAD.enabled).toBe(true);
+    for (const q of ['', '?test', '?test&seed=3']) expect(leadOn(q), q).toBe(true);
+    for (const q of ['', '?test', '?test&seed=3']) expect(leadOn(q, { enabled: false }), q).toBe(false);
     expect(leadOn('', { enabled: true })).toBe(true);
   });
   it('?bosslead=0 kapatır (veri açıkken de)', () => {

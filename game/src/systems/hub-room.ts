@@ -68,10 +68,14 @@ export const ROOM_LABEL: Readonly<Record<RoomAct, string>> = {
   bedo: 'Bedo',
 };
 
-/** `?ocak`: kapalı çay ocağını yerel testte açar. */
-export const HUB_HOOK = (search: string) => /[?&]ocak\b/.test(search);
-/** Çay ocağı sahnesi açık mı (bayrak ya da kanca). */
-export const roomOn = (search = '', d: RoomData = ROOM) => d.on === true || HUB_HOOK(search);
+/** `?ocak` açar, `?ocak=0` kapatır (veri açıkken yerel kapatma; testler/bot eski yolu böyle koşar); yoksa null. */
+export function HUB_HOOK(search: string): boolean | null {
+  const m = /[?&]ocak(?:=([^&]*))?(?:&|$)/.exec(search);
+  if (!m) return null;
+  return m[1] !== '0';
+}
+/** Çay ocağı sahnesi açık mı (kanca veriyi ezer). */
+export const roomOn = (search = '', d: RoomData = ROOM) => HUB_HOOK(search) ?? d.on === true;
 
 /** Bu mod mesai sonunda ocağa uğrar mı: `hub: true` mod (Hikâye) her zaman; bayrak açıkken takvimli modlar da. */
 export function hubAfter(mode: ModeId | undefined, search = '', d: RoomData = ROOM): boolean {

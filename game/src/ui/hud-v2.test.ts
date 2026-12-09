@@ -28,11 +28,13 @@ const print = (ls: Layout[]) =>
     .slice(0, 16);
 
 describe('HUD v2 bayrağı', () => {
-  it('veride kapalı; ?hud2 açar, ?hud2=0 kapatır', () => {
-    expect(HUD_DATA.v2).toBe(false);
-    expect(hud2On('')).toBe(false);
-    expect(hud2On('?test')).toBe(false);
-    expect(hud2On('?test&hud2')).toBe(true);
+  it('veride açık (F5F); ?hud2 açar, ?hud2=0 kapatır', () => {
+    expect(HUD_DATA.v2).toBe(true);
+    expect(hud2On('')).toBe(true);
+    expect(hud2On('?test')).toBe(true);
+    expect(hud2On('?test&hud2=0')).toBe(false);
+    expect(hud2On('?test', { v2: false })).toBe(false);
+    expect(hud2On('?test&hud2', { v2: false })).toBe(true);
     expect(hud2On('?hud2=1&test')).toBe(true);
     expect(hud2On('?test&hud2=0', { v2: true })).toBe(false);
     expect(hud2On('?test', { v2: true })).toBe(true);

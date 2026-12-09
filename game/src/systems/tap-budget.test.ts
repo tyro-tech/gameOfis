@@ -59,7 +59,7 @@ function walk(o: { flag: boolean; weekEnd: boolean; win: boolean; persona?: Pers
     taps = 1,
     ev: FlowEvent | null = shiftNext(
       { persona, weekEnd: o.weekEnd, win: o.win, mode: 'survivor' },
-      o.flag ? '?test&ocak' : '?test',
+      o.flag ? '?test' : '?test&ocak=0', // F5F: ocak varsayılan açık; kapalı yol ?ocak=0
     ).ev;
   for (let i = 0; ev && i < 20; i++) {
     const out = next(state, ev);
