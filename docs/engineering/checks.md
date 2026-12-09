@@ -11,9 +11,9 @@ updated: 2026-12-09
 
 | Ne değişti                                           | Yerelde                                                              | Sonra                             |
 | ---------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------- |
-| Küçük iş (metin, veri, küçük UI, tek sistem)         | `npm run check:fast -- <test adları>` (örn. `zones hud2`)            | Push sonrası CI tam check koşar.  |
-| Oyun akışı, saat, boss, kayıt, günlük döngü          | Tam `npm run check` (proto + game unit + build + denge nöbetçisi + tam gün testi) | Push sonrası CI tam check koşar.  |
-| Her push (`main`) ve PR                              | Gerekmez                                                             | `.github/workflows/ci.yml`: tam `npm run check` |
+| Küçük iş (metin, veri, küçük UI, tek sistem)         | `npm run check:fast -- <test adları>` (örn. `zones hud2`)            | —                                 |
+| Oyun akışı, saat, boss, kayıt, günlük döngü          | Tam `npm run check` (proto + game unit + build + denge nöbetçisi + tam gün testi) | Büyük işten sonra CI elle: `gh workflow run CI --repo tyro-tech/gameOfis` |
+| Büyük iş toplu kontrol (elle)                        | Gerekmez                                                             | `.github/workflows/ci.yml`: tam `npm run check` |
 
 ## `check:fast`
 
@@ -21,9 +21,9 @@ updated: 2026-12-09
 
 ## CI
 
-- Tetik: `main`'e push, PR, elle (`workflow_dispatch`). Yalnız `docs/**`, `*.md`, `studio/**`, `promo/**`, `legacy/**` değiştiyse koşmaz; `game/`, `scripts/`, `package*.json` ya da `.github/` değiştiyse koşar.
+- Tetik: yalnız elle (`workflow_dispatch`; Cenk 2026-12-10: "yalnız büyük işte"). Push ve PR'da koşmaz. Başlatma: `gh workflow run CI --repo tyro-tech/gameOfis` ya da GitHub Actions → CI → Run workflow.
 - ubuntu-latest, `.nvmrc` Node sürümü, `npm ci`, Playwright Chromium (`--with-deps`), python3 (proto build), ardından `npm run check`.
-- `concurrency`: PR'da eski koşu iptal edilir; `main`'de koşan iptal edilmez, yalnız bekleyen en yeni koşu kalır (tam check 25+ dk sürer, peş peşe push'ta iptal hiçbirini bitirmezdi). Zaman aşımı 60 dk. Hata olursa GitHub kendi e-postasını yollar; ek bildirim yok.
+- `concurrency`: aynı dalda koşan iptal edilmez. Tam check 25–35 dk sürer. Zaman aşımı 60 dk. Hata olursa GitHub kendi e-postasını yollar; ek bildirim yok.
 - Ses yok: testler `--mute-audio` / `?test` / `of_mute=1` ile koşar.
 - Yayın ayrıdır: `pages.yml` main'e push'ta CI'dan bağımsız deploy eder. CI kırmızı olsa da Pages çıkar; kırmızıyı hemen düzelt.
 - iOS/WebKit (`npm run game:test:ios`) CI'da yok; yayın öncesi yerelde ([qa/ios-release-checklist.md](../qa/ios-release-checklist.md)).
