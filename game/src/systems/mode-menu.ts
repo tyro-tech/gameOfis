@@ -41,6 +41,8 @@ export const MENU_LABEL: Readonly<Record<MenuMode, { name: string; sub: string }
   overtime: { name: 'Fazla Mesai', sub: '18:00–24:00' },
 };
 export const MENU_HEAD = 'Mod seç';
+/** F5B: menünün marka bloğu; onaylı slogan (kök CLAUDE.md §1, Cenk), yeni metin değil */
+export const MENU_TAGLINE = 'Beyaz yaka paça hayatta kal.';
 /** Personel Dosyası'ndaki geri düğmesi (menü açıkken) */
 export const BACK_LABEL = 'Modlar';
 
@@ -80,8 +82,13 @@ export interface Box {
 }
 export interface MenuLayout {
   landscape: boolean;
-  /** logo sol üst */
+  /** küçük logo sol üst (marka bloğu yoksa) */
   logo: { x: number; y: number };
+  /**
+   * F5B marka bloğu: büyük OF!İŞ (px `size`, üst-orta `y`) + slogan (`tagY`, üst-orta); yer yoksa null ve küçük logo
+   * kalır. Telefonda kartlar alta yaslı kalır (başparmak), boş üst alanı bu blok doldurur.
+   */
+  brand: { x: number; y: number; size: 48 | 32; tagY: number } | null;
   /** başlık ("Mod seç") merkezi */
   head: { x: number; y: number };
   /** üç mod kartı (MENU_MODES sırasıyla) */
@@ -102,6 +109,11 @@ const M = 16,
   /** dikey kart yüksekliği aralığı */
   CARD_MIN = 76,
   CARD_MAX = 140,
+  /** F5B: yatayda marka bloğu varken kart boyu aralığı (içerik: büst 72 + ad + alt satır) */
+  CARD_LAND_MIN = 120,
+  CARD_LAND_MAX = 172,
+  /** slogan satırı yüksekliği (13 px gövde yazısı) */
+  TAG_H = 18,
   /** yatay (PC) kart genişliği tavanı */
   CARD_WMAX = 264,
   COL_W = 380;
@@ -128,23 +140,45 @@ export function menuLayout(
     pace = { x: Math.round(cx - cw / 2), y: rowY - GAP - PACE_H, w: cw, h: PACE_H };
   const logo = { x: L, y: top },
     head = { x: cx, y: top + 52 },
-    areaTop = head.y + 20,
     areaBot = pace.y - GAP - (landscape ? 8 : 4);
+  /** marka bloğu yüksekliği: logo (px + kontur payı) + 6 + slogan satırı */
+  const brandH = (size: 48 | 32) => size + 8 + 6 + TAG_H;
+  let brand: MenuLayout['brand'] = null;
   const cards: Box[] = [],
     faces: Box[] = [];
   if (landscape) {
-    const w = Math.min(CARD_WMAX, Math.floor((R - L - 2 * GAP) / 3)),
-      h = Math.max(CARD_MIN, Math.min(220, areaBot - areaTop)),
-      x0 = Math.round(cx - (3 * w + 2 * GAP) / 2),
-      y = Math.round(areaTop + (areaBot - areaTop - h) / 2),
-      fs = Math.min(72, Math.max(32, h - 84));
+    // PC/yatay: marka bloğu ortada, başlık ve kartlar altında; kartlar içerik boyunda (büst + ad + alt satır)
+    const size: 48 | 32 = H >= 500 ? 48 : 32,
+      w = Math.min(CARD_WMAX, Math.floor((R - L - 2 * GAP) / 3)),
+      x0 = Math.round(cx - (3 * w + 2 * GAP) / 2);
+    let h: number, y: number;
+    const room = areaBot - (top + 4) - (brandH(size) + 18 + 20);
+    if (room >= CARD_LAND_MIN) {
+      // marka + başlık + kartlar + Kısa/Tam + Ayarlar tek yığın, dikeyde ortalı (PC'de başparmak kaygısı yok;
+      // yatay telefonda artan yer zaten ~0)
+      h = Math.min(CARD_LAND_MAX, room);
+      const slack = room - h,
+        up = Math.ceil(slack / 2);
+      pace.y -= up;
+      for (const r of row) r.y -= up;
+      const bTop = top + 4 + Math.floor(slack / 2);
+      brand = { x: cx, y: bTop, size, tagY: bTop + size + 8 + 6 };
+      head.y = bTop + brandH(size) + 18;
+      y = head.y + 20;
+    } else {
+      const areaTop = head.y + 20;
+      h = Math.max(CARD_MIN, Math.min(220, areaBot - areaTop));
+      y = Math.round(areaTop + (areaBot - areaTop - h) / 2);
+    }
+    const fs = Math.min(72, Math.max(32, h - 84));
     for (let i = 0; i < 3; i++) {
       const x = x0 + i * (w + GAP);
       cards.push({ x, y, w, h });
       faces.push({ x: Math.round(x + w / 2 - fs / 2), y: y + 12, w: fs, h: fs });
     }
   } else {
-    const avail = areaBot - areaTop,
+    const areaTop = head.y + 20,
+      avail = areaBot - areaTop,
       h = Math.max(CARD_MIN, Math.min(CARD_MAX, Math.floor((avail - 2 * GAP) / 3))),
       total = 3 * h + 2 * GAP,
       // kartlar kalan alanın altına yaslanır (başparmak); boşluk başlıkla kartlar arasında kalır
@@ -158,8 +192,17 @@ export function menuLayout(
     }
     // başlık kartların hemen üstünde (boşluk logo ile başlık arasında kalır)
     head.y = Math.max(head.y, y0 - 22);
+    // boşluk (hafta satırının altı → başlığın üstü) marka bloğuyla dolar: sığan en büyük boy, dikeyde ortalı
+    const gTop = top + 28,
+      gBot = head.y - 16;
+    for (const size of [48, 32] as const)
+      if (gBot - gTop >= brandH(size) + 24) {
+        const y = Math.round(gTop + (gBot - gTop - brandH(size)) / 2);
+        brand = { x: cx, y, size, tagY: y + size + 8 + 6 };
+        break;
+      }
   }
-  return { landscape, logo, head, cards, faces, pace, row };
+  return { landscape, logo, brand, head, cards, faces, pace, row };
 }
 
 /** Tüm dokunma hedefleri ekranda mı, ≥ 44 pt mi, çakışmıyor mu (test ve sahne denetimi). */

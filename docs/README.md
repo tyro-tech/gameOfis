@@ -26,6 +26,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |
 | [choices-v2.md](design/choices-v2.md) | Faz E etkili seçimler: sahne başına seçenek ve gün kuralı, boss zaafı, öfkeli boss, ilişki sayacı ve kalıcı hediyeler, gösterim, ölçüm, metin anahtarları | game-designer | draft |
 | [vision.md](design/vision.md) | Vizyon (Cenk onaylı 2026-12-04): VS × Hades, Murat Bey yayı ve ipuçları, 3 mod + süre, 2 haftalık Hikâye ve sonlar, çay ocağı merkezi, Mesai Sözleşmesi, boss karşılaşması, pixel büst, temel mimari (ADR 0016–0019) | game-designer | draft |
+| [2026-12-09-mesai-sozlesmesi.md](design/2026-12-09-mesai-sozlesmesi.md) | Mesai Sözleşmesi (Heat): 8 madde × 1–3 seviye, puan tavanı 18, modlar, açılma, ödül, lanet sertleştirme, boss evresi (ADR 0018), `heat.json` şeması, kod devri, ölçüm planı (F5C) | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |

@@ -436,6 +436,9 @@ function hudCorners(W: number, H: number, edge: Insets, compact: boolean, input:
   };
 }
 
+/** Title iki sütunu için en küçük iç genişlik (kompakt sol sütun 336 + ara 16 + panel ≥ 300) */
+export const TITLE_SPLIT_MIN_W = 336 + 16 + 280;
+
 /** Saf düzen hesabı: aynı girdi → aynı çıktı. */
 export function computeLayout(i: LayoutInput): Layout {
   const { cssW, cssH, dpr, input } = i;
@@ -525,19 +528,22 @@ export function computeLayout(i: LayoutInput): Layout {
   };
 
   let title: TitleRegions;
-  if (desk) {
+  // F5B: yatay telefon / küçük pencere (960×540 CSS → PHONE profili) tek kolonda yığılınca kadro şeridi alıntı balonuna
+  // ve silah satırına biniyordu: yatayda ve yer varsa masaüstünün kompakt iki sütunu (çentik payı dahil)
+  const wideTitle = !desk && W > H && W - 2 * m - safe.l - safe.r >= TITLE_SPLIT_MIN_W;
+  if (desk || wideTitle) {
     const leftW = compact ? 336 : 512,
       gap = compact ? 16 : 24,
-      x0 = stage.x + m,
+      x0 = stage.x + m + safe.l,
       st = R(x0, 0, leftW, H),
       px = x0 + leftW + gap,
-      pw = Math.min(stage.x + stage.w - m - px, 520);
+      pw = Math.min(stage.x + stage.w - m - safe.r - px, 520);
     title = {
       kind: 'split',
       stage: st,
       panel: R(px, 0, pw, H),
       heroK: compact ? 2 : 3,
-      keys: input === 'mouse' ? R(px, H - m - 20, pw, 20) : null,
+      keys: input === 'mouse' ? R(px, H - m - safe.b - 20, pw, 20) : null,
     };
   } else {
     const cw = profile === 'TABLET' ? Math.min(520, W - 2 * m) : W;

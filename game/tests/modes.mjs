@@ -126,6 +126,26 @@ for (const q of ['', '&modes=0']) {
   await ctx.close();
 }
 
+// --- F5B: Personel Dosyası yerleşimi (bayrak kapalı): kadro şeridi, bilgi bloğu (balon + silah satırı) ve başlat
+// düğmesi üst üste binmez, ekranda kalır. 960×540 CSS PHONE profiline düşüyordu (tek kolon, şerit balonu örtüyordu).
+const cut = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+for (const [name, vp] of [
+  ['pc 960×540', PC],
+  ['pc 1366×768', { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 }],
+  ['telefon 402×874', PHONE],
+  ['yatay telefon 874×402', { ...PHONE, viewport: { width: 874, height: 402 } }],
+  ['yatay SE 667×375', { ...PHONE, viewport: { width: 667, height: 375 }, deviceScaleFactor: 2 }],
+]) {
+  const { ctx, pg } = await open(`fit ${name}`, vp, '');
+  const p = await pg.evaluate(() => window.__ofis.scene.getScene('Title').probe);
+  const inside = (r) => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= p.W + 0.5 && r.y + r.h <= p.H + 0.5;
+  ok(!!p && !cut(p.strip, p.info), `${name}: kadro şeridi bilgi bloğuna binmez`);
+  ok(!!p && !cut(p.info, p.start) && !cut(p.strip, p.start), `${name}: başlat düğmesi serbest`);
+  ok(!!p && inside(p.strip) && inside(p.info), `${name}: şerit ve bilgi bloğu ekranda`);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5b-title-${name.split(' ').pop()}.png`) });
+  await ctx.close();
+}
+
 /** mod ekranı kutuları: ekranda, ≥ 44 pt (CSS px / s = mantıksal; telefonda s = 1 pt) */
 async function fit(name, pg) {
   const p = await pg.evaluate(() => ({
@@ -143,6 +163,11 @@ async function fit(name, pg) {
   );
   const min = Math.min(...boxes.flatMap((r) => [r.w, r.h]));
   ok(min >= 44, `${name}: en küçük dokunma hedefi ${min} pt ≥ 44`);
+  // F5B: büyük logo + slogan ekranda, hiçbir hedefe binmez
+  ok(
+    !!p.brand && p.brand.y >= 0 && boxes.every((r) => !cut(r, p.brand)),
+    `${name}: marka bloğu (logo + slogan) var ve kartlara binmez`,
+  );
   return p;
 }
 const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
