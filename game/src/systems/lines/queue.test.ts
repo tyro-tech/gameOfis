@@ -12,10 +12,10 @@ const R = (ch: SayReq['ch'], style: BubbleStyle, text: string, extra: Partial<Sa
 const B = (...s: BubbleStyle[]) => arrayView(s.map((style) => ({ style })));
 
 describe('konuşma kuyruğu: admitBubble tek otorite', () => {
-  it('toplam 3 balon: dördüncü düşman lafı düşer', () => {
+  it('toplam 2 balon (F5K): üçüncü düşman lafı düşer', () => {
     const q = new SpeechQueue();
     q.offer(R('bark', 'enemy', 'd'), 0);
-    expect(q.step(0, B('boss', 'hero', 'npc'))).toEqual([]);
+    expect(q.step(0, B('boss', 'hero'))).toEqual([]);
     expect(q.dropped).toBe(1);
   });
   it('aynı adımda kabul edilen balon sonraki kararda sayılır', () => {
@@ -24,18 +24,18 @@ describe('konuşma kuyruğu: admitBubble tek otorite', () => {
     q.offer(R('bark', 'enemy', 'e2'), 0);
     q.offer(R('bark', 'enemy', 'e3'), 0);
     // boss sahnedeyken düşman en çok 1: her yeni düşman balonu kendi sınıfının eskisini düşürür, hepsi "söylenir"
-    expect(q.step(0, B('boss', 'hero')).map((r) => r.text)).toEqual(['e1', 'e2', 'e3']);
+    expect(q.step(0, B('boss')).map((r) => r.text)).toEqual(['e1', 'e2', 'e3']);
   });
   it('kahraman balonu doluyken NPC: düşük öncelik yeri bulamazsa npc bekler, NPC_WAIT sonra düşer', () => {
     const q = new SpeechQueue(),
-      full = B('boss', 'hero', 'npc');
+      full = B('boss', 'npc');
     q.offer(R('npc', 'npc', 'murat'), 0);
     // npc kendi sınıfının eskisini düşürür → kabul
     expect(q.step(0, full).map((r) => r.text)).toEqual(['murat']);
     const q2 = new SpeechQueue();
     q2.offer(R('npc', 'npc', 'murat'), 0);
-    // ekran boss + 2 kahraman gibi yeri olmayan bir durum: ok=false
-    const blocked = B('boss', 'hero', 'hero');
+    // ekran boss + kahraman: NPC'ye yer yok, ok=false
+    const blocked = B('boss', 'hero');
     expect(q2.step(0.5, blocked)).toEqual([]);
     expect(q2.size).toBe(1);
     expect(q2.step(NPC_WAIT + 0.1, blocked)).toEqual([]);
@@ -49,9 +49,9 @@ describe('konuşma kuyruğu: admitBubble tek otorite', () => {
   });
   it('aynı konuşanın balonu yenilenir (sayılmaz); sahne görünümü kabul edileni ekler', () => {
     const q = new SpeechQueue<string>(),
-      v = arrayView<string>([{ style: 'boss' }, { style: 'hero', e: 'p' }, { style: 'npc' }]);
+      v = arrayView<string>([{ style: 'boss' }, { style: 'hero', e: 'p' }]);
     expect(q.say({ ch: 'bark', style: 'hero', text: 'x', dur: 2, who: 'p' }, 0, v)).toBe(true);
-    expect(v.bubbles.map((b) => b.style)).toEqual(['boss', 'npc', 'hero']);
+    expect(v.bubbles.map((b) => b.style)).toEqual(['boss', 'hero']);
   });
   it('böcek boss konuşurken susar; ortam lafı düşman balonu varken açılmaz', () => {
     const q = new SpeechQueue();

@@ -55,7 +55,7 @@ import {
   artPx,
   bubbleBox,
   bubbleTone,
-  clampBox,
+  LINE_PITCH,
   fitArt,
   noLigature,
   paintBubble,
@@ -71,6 +71,7 @@ import {
   type Cell,
 } from '../ui/bubble-art';
 import { hasMarkup } from '../systems/markup';
+import { BUBBLE_MAX_FRAC, KEEP_R, placeBubble, splitTwo } from '../ui/bubble-place';
 import { buildVsIntro } from '../ui/vs-intro';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onBack } from '../ui/keys';
@@ -282,6 +283,14 @@ export class UIScene extends Phaser.Scene {
   private bubbleWfs = new WeakMap<object, string>();
   /** FB7: balonun RichText'i hangi sanat pikselinde (fitArt küçültürse yeniden kurulur) */
   private richU = new WeakMap<object, number>();
+  /** F5K: balonun satır sayısı, ekrana basılan (gerekirse iki satıra kırılmış) metni, RichText sarma genişliği (cihaz
+   * px, u0'da) ve son seçilen yer adayı (titreme önleyici; ui/bubble-place.ts) */
+  private bubbleL = new WeakMap<object, number>();
+  private bubbleTxt = new WeakMap<object, string>();
+  private wrapOf = new WeakMap<object, number>();
+  private slotOf = new WeakMap<object, number>();
+  /** F5K test kancası: bu karede çizilen balon kutuları (cihaz px) */
+  bubbleRects: { x: number; y: number; w: number; h: number; style: string; text: string }[] = [];
   /** hasar sayıları: her sayı kendi yazısını korur (havuz sıra numarasıyla eşleşince her silinmede hepsi yeniden çiziliyordu) */
   private floatOf = new Map<FloatData, Phaser.GameObjects.Text>();
   private floatFree: Phaser.GameObjects.Text[] = [];
@@ -1655,7 +1664,7 @@ export class UIScene extends Phaser.Scene {
       k = uiK(),
       zd = cam.zoom, // dünya px → cihaz px
       z = zd / k, // dünya px → mantıksal px (uçan yazılar)
-      { width: W } = view(this),
+      { width: W, height: H } = view(this),
       o = this.ovG,
       u0 = artPx(zd, layout.current.dpr, Access.big),
       uMin = artBase(zd, layout.current.dpr),
@@ -1666,11 +1675,19 @@ export class UIScene extends Phaser.Scene {
       right = Math.floor(((W - E.r) * k) / u0) * u0 - 2 * u0,
       // F5G: bildirim şeridi görünürken balonlar onun altında kalır (şeridin üstüne binmez)
       top = Math.ceil((Math.max(this.hudBottom, this.stripBottom ? this.stripBottom + 4 : 0) * k) / u0) * u0,
+      bottom = Math.floor(((H - E.b) * k) / u0) * u0 - 2 * u0,
+      // F5K: balon en çok ekranın %60'ı; oyuncunun çevresi serbest alan (KEEP_R mantıksal px)
+      // (yatay ekranda kısa kenara göre ölçekli: 960×540'ta balon yarım ekranı kaplamaz)
+      maxBox = Math.min(right - left - u0, Math.floor(Math.min(W, 1.2 * H) * k * BUBBLE_MAX_FRAC)),
+      keep = g.p
+        ? { x: speakerScreen(g.p.x, wv.x, zd), y: speakerScreen(g.p.y, wv.y, zd), r: KEEP_R * k }
+        : null,
       fill = (cs: Cell[], dx: number, dy: number, a: number) => {
         for (const c of cs)
           o.fillStyle(c.c, (c.a ?? 1) * a).fillRect((dx + c.x) / k, (dy + c.y) / k, c.w / k, c.h / k);
       };
     o.clear();
+    this.bubbleRects = [];
     let bi = 0;
     // FB4/FB5: balonlar üst üste binmez; önce boss/kahraman/NPC yerini alır, çakışan balon yana ya da üste kayar
     // (kuyruksuz). Kahraman ve boss sprite'ı ile boss plakası da engel. Engelin sahibi (`own`) kendi balonunu itmez.
@@ -1696,6 +1713,15 @@ export class UIScene extends Phaser.Scene {
       });
     }
     for (const e of this.plates.keys()) if (e.spr?.active) placed.push(wr(e.spr.getBounds(), e));
+    // F5K: lanet/gündem çipleri de engel (PC'de sol sütun üst bandın altına iner)
+    for (const c of this.chipObjs)
+      if (c.active && c.visible)
+        placed.push({
+          x: c.x * k,
+          y: c.y * k,
+          w: (c.getData('w') as number) * k,
+          h: (c.getData('h') as number) * k,
+        });
     const order = [...g.bubbles].sort((a, b) => BUBBLE_RANK[a.style] - BUBBLE_RANK[b.style]);
     for (const b of order) {
       const t =
@@ -1732,27 +1758,48 @@ export class UIScene extends Phaser.Scene {
       };
       let rich = this.richOf.get(b);
       if (!rich && hasMarkup(b.text)) rich = mkRich(u0);
-      // yazı genişliği tam satırdan, u0'da (hızlı yazımda kutu sabit kalır; pixel font genişliği u ile orantılı)
-      let fullW = this.bubbleW.get(b);
+      // F5K: yazı genişliği tam satırdan, u0'da (hızlı yazımda kutu sabit kalır; pixel font genişliği u ile orantılı);
+      // balon ekranın %60'ını aşacaksa iki dengeli satıra kırılır (metin aynen)
+      const maxText = maxBox - bubbleBox(tone, 0, u0).w;
+      let fullW = this.bubbleW.get(b),
+        lines = this.bubbleL.get(b) ?? 1;
       if (fullW === undefined || this.bubbleWfs.get(b) !== fs) {
-        if (rich) fullW = (rich.width * k * u0) / (this.richU.get(b) ?? u0);
-        else {
+        if (rich) {
+          const r0 = this.richU.get(b) ?? u0;
+          rich.setWrap(Infinity);
+          fullW = (rich.width * k * u0) / r0;
+          let wrap = Infinity;
+          if (fullW > maxText) {
+            wrap = Math.min(maxText, Math.ceil(fullW * 0.55));
+            rich.setWrap((wrap * r0) / u0 / k);
+            if (rich.lines > 2) rich.setWrap(((wrap = maxText) * r0) / u0 / k);
+            fullW = (rich.width * k * u0) / r0;
+          }
+          lines = rich.lines;
+          this.wrapOf.set(b, wrap);
+        } else {
           if (t.style.fontSize !== fs) t.setFontSize(fs);
-          t.setText(noLigature(b.text));
-          fullW = t.width * k;
+          const meas = (s: string) => (t.setText(noLigature(s)), t.width * k),
+            L = splitTwo(b.text, meas, maxText);
+          fullW = Math.max(...L.map(meas));
+          lines = L.length;
+          this.bubbleTxt.set(b, L.map(noLigature).join('\n'));
         }
         this.bubbleW.set(b, fullW);
+        this.bubbleL.set(b, lines);
         this.bubbleWfs.set(b, fs);
       }
       // FB7: büyütülmüş balon güvenli alana sığmıyorsa (Büyük yazı + uzun satır) bu balonun pikseli küçülür
-      // (ızgara yuvarlaması için 1 u0 pay: clampBox sığan kutuyu her zaman içeride tutar)
-      const u = fitArt(tone, fullW, u0, right - left - u0, uMin),
+      // (ızgara yuvarlaması için 1 u0 pay)
+      const u = fitArt(tone, fullW, u0, maxBox, uMin, lines),
         fsB = `${(PIX_EM * u) / k}px`,
         th = tailH(u);
       fullW = (fullW * u) / u0;
       if (rich && this.richU.get(b) !== u) {
         rich.destroy();
         rich = mkRich(u);
+        const wr = this.wrapOf.get(b) ?? Infinity;
+        if (wr !== Infinity) rich.setWrap((wr * u) / u0 / k);
       }
       if (!rich && t.style.fontSize !== fsB) t.setFontSize(fsB);
       const hide = () => {
@@ -1763,73 +1810,52 @@ export class UIScene extends Phaser.Scene {
       // sahibine kilitli (eskiden her iki karede bir u zıplıyordu)
       const plate = b.style === 'boss' ? this.plates.get(b.e as Enemy) : undefined,
         X = speakerScreen(b.e.x, wv.x, zd),
-        yHead = plate ? plate.y - u : speakerScreen(b.e.y, wv.y, zd) - Math.round(b.top * zd) - u,
-        { w, h, textX, baseY } = bubbleBox(tone, fullW, u);
+        Y = speakerScreen(b.e.y, wv.y, zd),
+        yHead = plate ? plate.y - u : Y - Math.round(b.top * zd) - u,
+        yFoot = Y + Math.round((b.top * zd) / 2),
+        spr = b.e === g.p ? g.ps : (b.e as Enemy).spr,
+        half = Math.round(((spr?.displayWidth ?? 24) * zd) / 2),
+        { w, h, textX, baseY } = bubbleBox(tone, fullW, u, lines);
       // HUD'un altında kalan ya da ekran dışındaki konuşanın düşman lafı gösterilmez (kenardaki konuşanın balonu
       // güvenli alana kenetlenir, kuyruk ona doğru kayar)
-      if (b.style === 'enemy' && (yHead - h - th < top || X < 0 || X > W * k)) {
+      if (b.style === 'enemy' && (yHead < top || yFoot > bottom || X < 0 || X > W * k)) {
         hide();
         continue;
       }
+      // F5K: oyuncunun çevresi serbest alan; balon girecekse yana/alta kayar, düşman lafı yer yoksa gösterilmez
+      // (ui/bubble-place.ts). Engellere ve önceki balonlara binmez; son seçilen yer korunur (titreme yok).
+      const at = placeBubble({
+        X,
+        yHead,
+        yFoot,
+        half,
+        w,
+        h,
+        th,
+        u,
+        left,
+        right,
+        top,
+        bottom,
+        keep,
+        obstacles: placed,
+        own: b.e,
+        plate,
+        prefer: this.slotOf.get(b),
+        optional: b.style === 'enemy',
+      });
+      if (!at) {
+        hide();
+        continue;
+      }
+      this.slotOf.set(b, at.slot);
       const a = Math.min(1, b.t * 3),
-        hit = (x: number, y: number) =>
-          placed.find(
-            (q) =>
-              q.own !== b.e &&
-              x < q.x + q.w + 2 * u &&
-              q.x < x + w + 2 * u &&
-              y < q.y + q.h + u &&
-              q.y < y + h + u,
-          ),
-        // H2: yer 1 cihaz px ızgarasında (kutunun içi u'da kalır); u'ya yuvarlanan yer sahibine göre u adımla zıplar
-        snap = (n: number) => Math.round(n);
-      let bx = snap(Math.max(left, Math.min(right - w, X - w / 2))),
-        by = snap(Math.max(top, yHead - th - h));
-      for (let n = 0; n < 6; n++) {
-        const r = hit(bx, by);
-        if (!r) break;
-        // FB5: önce yana kay (kuyruk konuşanın üstünde kalacak kadar), olmazsa engelin üstüne
-        const side = [snap(r.x - w - 3 * u), snap(r.x + r.w + 3 * u)].find(
-          (x) => x >= left && x <= right - w && x + 3 * u <= X && X <= x + w - 3 * u && !hit(x, by),
-        );
-        if (side !== undefined) {
-          bx = side;
-          break;
-        }
-        by = snap(r.y - h - 2 * u);
-      }
-      // FB5: düşman lafı konuşandan çok uzağa kaydıysa (kalabalık, boss yanında) gösterilmez: sahipsiz balon karışık
-      if (b.style === 'enemy' && yHead - th - h - by > 3 * h) {
-        hide();
-        continue;
-      }
-      if (by < top) {
-        if (b.style === 'enemy') {
-          hide();
-          continue;
-        }
-        by = snap(Math.max(top, yHead - th - h));
-      }
-      // FB7: plaka HUD'a dayanıp boss balonu üstüne sığmadıysa (iri boss, ekranın üstü) balon plakanın yanına geçer;
-      // kendi plakasını örtmez (engel denetimi sahibin kendi kutularını atlar)
-      if (plate && by + h > plate.y - u) {
-        const R = snap(plate.x + plate.w + 2 * u),
-          L = snap(plate.x - w - 2 * u),
-          // önce ekranın ortasına doğru olan yan (sağ sütundaki bildirim kartının altına girmesin)
-          sx = (plate.x + plate.w / 2 > (left + right) / 2 ? [L, R] : [R, L]).find(
-            (x) => x >= left && x <= right - w,
-          );
-        if (sx !== undefined) {
-          bx = sx;
-          by = snap(Math.max(top, plate.y));
-        }
-      }
-      // FB7: son yerleşim ne olursa olsun (yana kayma, plaka yanı) balon güvenli alanın içinde
-      bx = clampBox(bx, w, left, right, u);
+        bx = at.x,
+        by = at.y,
+        tail = at.tail;
       placed.push({ x: bx, y: by, w, h });
-      // kuyruk yalnız balon konuşanın hemen üstündeyse; ucu konuşanın x'ine kayar (kutu kenarında durur)
-      const tail = by === snap(yHead - th - h) ? Math.max(3 * u, Math.min(w - 4 * u, X - bx)) : null,
-        dy = by + popOffset(age, u);
+      this.bubbleRects.push({ x: bx, y: by, w, h, style: b.style, text: b.text });
+      const dy = by + popOffset(age, u);
       fill(paintBubble(tone, w, h, u, tail), bx, dy, a);
       if (rich) {
         t.setVisible(false);
@@ -1839,10 +1865,15 @@ export class UIScene extends Phaser.Scene {
           .setVisible(true)
           .tick(this.game.loop.delta / 1000);
       } else {
-        const shown = noLigature(b.text.slice(0, revealCount(b.text.length, age)));
+        // F5K: iki satırlı balonda satır aralığı LINE_PITCH sanat pikseli (yazı pikseli ızgarasında)
+        const disp = this.bubbleTxt.get(b) ?? noLigature(b.text),
+          shown = disp.slice(0, revealCount(disp.length, age)),
+          m = t.getTextMetrics(),
+          ls = lines > 1 ? (LINE_PITCH * u) / k - (m.ascent + m.descent) : 0;
+        if (t.lineSpacing !== ls) t.setLineSpacing(ls);
         if (t.text !== shown) t.setText(shown);
         if (t.style.color !== tone.ink) color(t, tone.ink);
-        const asc = t.getTextMetrics().ascent;
+        const asc = m.ascent;
         t.setPosition((bx + textX) / k, (dy + baseY) / k - asc)
           .setAlpha(a)
           .setVisible(true);

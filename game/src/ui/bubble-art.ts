@@ -90,14 +90,16 @@ export function bubbleTone(kind: BubbleStyle, accent: number): BubbleTone {
   return { ...paper, strip: accent };
 }
 
-/** Balon kutusu ölçüsü (cihaz px): yazı genişliği `textW`, sanat pikseli `u`. */
-export function bubbleBox(tone: BubbleTone, textW: number, u: number) {
+/** F5K: iki satırlı balonda satır aralığı (sanat pikseli): harf yüksekliği + alt uzantı + 1 u boşluk */
+export const LINE_PITCH = ASC + DESC + 1;
+/** Balon kutusu ölçüsü (cihaz px): yazı genişliği `textW` (en uzun satır), sanat pikseli `u`, satır sayısı `lines`. */
+export function bubbleBox(tone: BubbleTone, textW: number, u: number, lines = 1) {
   const lead = tone.strip !== undefined ? 3 : 0, // şerit 2 u + 1 u boşluk
     ring = tone.ring !== undefined ? 1 : 0,
     padX = 2 + ring,
     w = Math.ceil(textW / u) * u + (2 + 2 * padX + lead) * u,
     // satır: çerçeve, aksanlı büyük harf payı (ASC; aksan üst ışık satırına değer), alt uzantı, gölge satırı, çerçeve
-    h = (2 + ASC + DESC + 1 + 2 * ring) * u;
+    h = (2 + ASC + DESC + 1 + 2 * ring + (Math.max(1, lines) - 1) * LINE_PITCH) * u;
   return {
     w,
     h,
@@ -112,9 +114,9 @@ export function bubbleBox(tone: BubbleTone, textW: number, u: number) {
  * `u`'daki genişliği (pixel font: genişlik u ile doğru orantılı), `avail` güvenli alan genişliği (cihaz px). En küçük
  * `min` (okunurluk tabanı); orada da sığmıyorsa `min` döner (kenetleme yine çalışır).
  */
-export function fitArt(tone: BubbleTone, textW: number, u: number, avail: number, min = 1) {
+export function fitArt(tone: BubbleTone, textW: number, u: number, avail: number, min = 1, lines = 1) {
   let v = u;
-  while (v > Math.max(1, min) && bubbleBox(tone, (textW * v) / u, v).w > avail) v--;
+  while (v > Math.max(1, min) && bubbleBox(tone, (textW * v) / u, v, lines).w > avail) v--;
   return v;
 }
 
@@ -197,10 +199,10 @@ export function revealCount(len: number, age: number) {
 
 /**
  * Az ama seçkin balon (FB6). Öncelik boss > kahraman > NPC > düşman. Ekranda en çok: boss 1, kahraman 1, NPC 1,
- * düşman 2 (sahada boss balonu varken 1), toplam 3. Yeni balon kendi sınıfının en eskisini düşürür (konuşma akar);
+ * düşman 2 (sahada boss balonu varken 1), toplam 2 (F5K: "balonlar birbirine binmez, en çok 2"). Yeni balon kendi sınıfının en eskisini düşürür (konuşma akar);
  * toplam doluysa en eski düşman balonu gider; düşüremiyorsa yeni düşman balonu açılmaz.
  */
-export const BUBBLE_CAP = { boss: 1, hero: 1, npc: 1, enemy: 2, enemyWithBoss: 1, total: 3 } as const;
+export const BUBBLE_CAP = { boss: 1, hero: 1, npc: 1, enemy: 2, enemyWithBoss: 1, total: 2 } as const;
 export const BUBBLE_RANK: Record<BubbleStyle, number> = { boss: 0, hero: 1, npc: 2, enemy: 3 };
 export function admitBubble<B extends { style: BubbleStyle }>(
   list: B[],

@@ -221,6 +221,7 @@ import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
+import { mergeNum, mergeTarget } from '../systems/float-merge';
 import {
   NUM_CAP,
   PHASE_STOP_MS,
@@ -489,6 +490,8 @@ export interface Speaker {
   dead?: boolean;
   gone?: boolean;
 }
+/** uçan yazının ömrü (sn) */
+const FLOAT_LIFE = 0.7;
 export type BubbleStyle = 'enemy' | 'hero' | 'npc' | 'boss';
 export interface Bubble {
   e: Speaker;
@@ -834,6 +837,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     s?: number;
     /** hasar sayısı ('num') ya da kritik ('crit'): NUM_CAP'e sayılır */
     k?: 'num' | 'crit';
+    /** hasar sayısının değeri (F5K birleştirme) */
+    n?: number;
   }[] = [];
   /** vuruş donması (gerçek ms): boss devrilince, boss evresinde, ultide, ağır darbede (hafif vuruşta yok) */
   hitStop = 0;
@@ -1866,11 +1871,18 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   floatText(x: number, y: number, v: string, color = '#fff', s = 1, k?: 'num' | 'crit') {
     if (this.floats.length >= 60) return;
+    const f = { x, y, v, t: FLOAT_LIFE, c: color, s, k, n: k ? parseFloat(v) : undefined };
+    // F5K: aynı yerde kısa pencerede çıkan hasar sayıları tek sayıda toplanır (kahramanın başında yığın olmaz)
+    const i = mergeTarget(this.floats, f, FLOAT_LIFE);
+    if (i >= 0) {
+      this.floats[i] = mergeNum(this.floats[i], f, FLOAT_LIFE);
+      return;
+    }
     if (k) {
       if (this.numN >= NUM_CAP) return;
       this.numN++;
     }
-    this.floats.push({ x, y, v, t: 0.7, c: color, s, k });
+    this.floats.push(f);
   }
   /**
    * Vuruş hissi (Faz C, üç katman; systems/vfx.ts): hafif = parlama (`e.flash`) + küçük kıvılcım, ağır/kritik =

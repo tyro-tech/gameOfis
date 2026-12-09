@@ -126,6 +126,10 @@ export class RichText {
   get parsed() {
     return this.p;
   }
+  /** satır sayısı (sarma sonrası) */
+  get lines() {
+    return this.L.lines;
+  }
   get width() {
     return Math.max(0, ...this.L.widths);
   }

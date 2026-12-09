@@ -195,17 +195,18 @@ describe('bubble-art: az ama seçkin balon', () => {
     expect(r.keep.map((b) => b.style)).toEqual(['boss']);
     expect(admitBubble(mk('enemy', 'enemy'), 'boss').keep.filter((b) => b.style === 'enemy')).toHaveLength(1);
   });
-  it('toplam 3: boss + kahraman + düşman doluyken yeni düşman eski düşmanın yerine geçer', () => {
-    const r = admitBubble(mk('boss', 'hero', 'enemy'), 'enemy');
+  it('toplam 2 (F5K): boss + düşman doluyken yeni düşman eski düşmanın yerine geçer', () => {
+    const r = admitBubble(mk('boss', 'enemy'), 'enemy');
     expect(r.ok).toBe(true);
-    expect(r.keep.map((b) => b.style)).toEqual(['boss', 'hero']);
+    expect(r.keep.map((b) => b.style)).toEqual(['boss']);
   });
-  it('boss + kahraman + NPC doluyken düşman açılmaz, boss NPC’yi düşürür', () => {
-    expect(admitBubble(mk('boss', 'hero', 'npc'), 'enemy').ok).toBe(false);
-    const r = admitBubble(mk('hero', 'npc', 'enemy'), 'boss');
+  it('boss + kahraman doluyken düşman ve NPC açılmaz, boss NPC’yi düşürür', () => {
+    expect(admitBubble(mk('boss', 'hero'), 'enemy').ok).toBe(false);
+    expect(admitBubble(mk('boss', 'hero'), 'npc').ok).toBe(false);
+    const r = admitBubble(mk('hero', 'npc'), 'boss');
     expect(r.ok).toBe(true);
-    expect(r.keep.map((b) => b.style)).toEqual(['hero', 'npc']);
-    expect(BUBBLE_CAP.total).toBe(3);
+    expect(r.keep.map((b) => b.style)).toEqual(['hero']);
+    expect(BUBBLE_CAP.total).toBe(2);
   });
 });
 

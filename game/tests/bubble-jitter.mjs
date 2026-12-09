@@ -117,7 +117,9 @@ try {
           st = { f: 0, rec: [], plan, budget: frames ? 0 : Infinity, done: false };
         window.__jit = st;
         const box = (txt, spr) => {
-          const t = U.bubbleTexts.find((o) => o.visible && o.text && txt.startsWith(o.text));
+          const t = U.bubbleTexts.find(
+            (o) => o.visible && o.text && txt.startsWith(o.text.replace(/\n/g, ' ')),
+          );
           if (!t || !spr?.active) return null;
           const cam = G.cameras.main,
             wv = cam.worldView,

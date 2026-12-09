@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { MERGE_AGE, mergeNum, mergeTarget, type NumFloat } from './float-merge';
+
+const N = (x: number, y: number, n: number, t = 0.7, k: 'num' | 'crit' = 'num', c = '#fff'): NumFloat => ({
+  x,
+  y,
+  v: String(n),
+  t,
+  c,
+  k,
+  n,
+});
+
+describe('float-merge: hasar sayısı yığılmaz', () => {
+  it('aynı yerde kısa pencerede çıkan sayılar tek sayıda toplanır', () => {
+    // kahramanın dibinde beş vuruş (14 15 15 13 14): ekranda tek sayı
+    const list: NumFloat[] = [];
+    for (const [i, n] of [14, 15, 15, 13, 14].entries()) {
+      const f = N(100 + (i % 3) * 3, 80 - i, n);
+      const j = mergeTarget(list, f, 0.7);
+      if (j >= 0) list[j] = mergeNum(list[j], f, 0.7);
+      else list.push(f);
+    }
+    expect(list).toHaveLength(1);
+    expect(list[0].v).toBe('71');
+    expect(list[0].t).toBe(0.7);
+  });
+  it('uzak, eski, başka tür ya da renkteki sayı birleşmez', () => {
+    const list = [N(100, 80, 10)];
+    expect(mergeTarget(list, N(160, 80, 5), 0.7)).toBe(-1);
+    expect(mergeTarget([N(100, 80, 10, 0.7 - MERGE_AGE - 0.05)], N(100, 80, 5), 0.7)).toBe(-1);
+    expect(mergeTarget(list, N(100, 80, 5, 0.7, 'crit'), 0.7)).toBe(-1);
+    expect(mergeTarget(list, N(100, 80, 5, 0.7, 'num', '#8fb8ff'), 0.7)).toBe(-1);
+    // bilgi yazısı ("+30 çay") hiç birleşmez
+    expect(mergeTarget(list, { x: 100, y: 80, v: '+30 çay', t: 0.7, c: '#fff' }, 0.7)).toBe(-1);
+  });
+  it('kritik toplamı ünlemli kalır', () => {
+    const a = N(0, 0, 20, 0.7, 'crit'),
+      b = N(2, 1, 22, 0.7, 'crit');
+    expect(mergeNum(a, b, 0.7).v).toBe('42!');
+  });
+});

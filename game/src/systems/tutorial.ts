@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { MORNING, rideOf, rideText, type CutPanel } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { camZoom, snapDev } from './pixel-cam';
+import { BUBBLE_CAP } from '../ui/bubble-art';
 
 /**
  * Oynanabilir yolculuk — prototipteki startTutorial()/tutStep()/tutDone()/drawBus(), araç türüne göre.
@@ -301,7 +302,7 @@ export function tutStep(s: GameScene, T: TutState, dt: number) {
   if (T.sayT <= 0) {
     T.sayT = 1.6 + s.rng.next() * 1.5;
     const near: { x: number; y: number }[] = [...T.crowd, ...T.cars].filter((c) => Math.abs(c.x - p.x) < 70);
-    if (near.length && s.bubbles.length < 3) s.say(s.rng.pick(near), s.rng.pick(V.say), 2.4);
+    if (near.length && s.bubbles.length < BUBBLE_CAP.total) s.say(s.rng.pick(near), s.rng.pick(V.say), 2.4);
   }
   if (T.ph === 0 && p.x > 140) {
     T.ph = 1;

@@ -6,7 +6,8 @@
 // + gün içi olay bildirimi. Denetim: üst bant öğeleri çakışmaz, kalıcı bant güvenli alanın %25'ini aşmaz, Köprü Günü
 // çipi görünür ve (dikeyde) canın hemen altında, bildirim oyuncuya ≥ 80 px, orta alanda kutu yok, alt %30 boş.
 // Görünümler: telefon 402×874 (çentik 59/34), 375×667, PC 960×540, 1366×768.
-// Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-{phone,phone-small,pc,pc-big}-{kopru,boss}.png
+// Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-{phone,phone-small,pc,pc-big}-{kopru,boss}.png,
+// F5K balon + hasar anı: f5k-sonra-{phone,phone-small,pc,pc-big}.png
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -254,6 +255,74 @@ try {
     ok(p1.boss, `${name}: boss çubuğu görünür`);
     check(`${name} boss + bildirim`, p1, true);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
+    // F5K balon + hasar anı (Cenk 2026-12-09: "karakterimi düşmanımı ve yazıları rahatça görebilmeliyim"): kahraman
+    // uzun satır söyler, dibindeki düşman konuşur, yanındaki düşmana art arda vuruş; balonlar oyuncunun serbest alanına
+    // (KEEP_R) girmez, ekranın %60'ından geniş değil, üst bant/bildirim altında; hasar sayıları tek sayıda toplanır
+    const bub = await pg.evaluate(
+      async ({ HERO, ENEMY }) => {
+        const G = window.__ofis.scene.getScene('Game'),
+          U = window.__ofis.scene.getScene('UI'),
+          p = G.p,
+          near = G.spawn('zombie', p.x + 6, p.y + 22),
+          side = G.spawn('zombie', p.x - 40, p.y + 4);
+        near.hp = near.maxhp = side.hp = side.maxhp = 1e9;
+        G.bubbles.length = 0;
+        G.say(p, HERO, 999, 'hero');
+        G.say(near, ENEMY, 999, 'enemy');
+        // aynı adımda (silah vuruşu araya girmeden) beş sayı: tek sayı kalır
+        G.floats.length = 0;
+        for (const n of [14, 15, 15, 13, 14])
+          G.floatText(near.x + (n % 3), near.y - 20, String(n), '#fff', 1, 'num');
+        const nums = G.floats.filter((f) => f.k).map((f) => f.v);
+        // hızlı yazım bitsin (kare için), kahraman sabit
+        await new Promise((r) => setTimeout(r, 900));
+        const cam = G.cameras.main,
+          k = U.cameras.main.zoom,
+          wv = cam.worldView,
+          zd = cam.zoom;
+        return {
+          k,
+          W: window.__layout.current.W * k,
+          H: window.__layout.current.H * k,
+          top: Math.max(U.hudBottom, U.stripBottom) * k,
+          keep: { x: (p.x - wv.x) * zd, y: (p.y - wv.y) * zd, r: 70 * k },
+          rects: U.bubbleRects,
+          chips: (U.chipObjs ?? [])
+            .filter((c) => c.active && c.visible)
+            .map((c) => ({ x: c.x * k, y: c.y * k, w: c.getData('w') * k, h: c.getData('h') * k })),
+          nums,
+        };
+      },
+      { HERO: 'Bu övgüler performans görüşmemde yoktu.', ENEMY: 'Kapak sayfası eksik. Memo gelmedi mi?' },
+    );
+    const inCircle = (r, c) => {
+      const nx = Math.max(r.x, Math.min(c.x, r.x + r.w)),
+        ny = Math.max(r.y, Math.min(c.y, r.y + r.h));
+      return (nx - c.x) ** 2 + (ny - c.y) ** 2 < (c.r - 2) ** 2;
+    };
+    ok(
+      bub.rects.some((r) => r.style === 'hero'),
+      `${name}: kahraman balonu görünür`,
+    );
+    for (const r of bub.rects) {
+      const t = `${name} ${r.style} balonu`;
+      ok(!inCircle(r, bub.keep), `${t}: oyuncunun serbest alanına girmez`);
+      ok(r.w <= bub.W * 0.6 + 1, `${t}: ekranın %60'ından dar (${Math.round(r.w / bub.k)} px)`);
+      ok(r.x >= 0 && r.x + r.w <= bub.W && r.y + r.h <= bub.H, `${t}: ekranda`);
+      ok(
+        r.y >= bub.top - 1,
+        `${t}: üst bant/bildirim altında (${Math.round(r.y / bub.k)} ≥ ${Math.round(bub.top / bub.k)})`,
+      );
+    }
+    for (let i = 0; i < bub.rects.length; i++)
+      for (let j = i + 1; j < bub.rects.length; j++)
+        ok(!hit(bub.rects[i], bub.rects[j]), `${name}: balonlar birbirine binmez`);
+    ok(bub.rects.length <= 2, `${name}: en çok 2 balon (${bub.rects.length})`);
+    ok(
+      bub.nums.length === 1 && +bub.nums[0] >= 71,
+      `${name}: hasar sayıları toplanır (${bub.nums.join(' ')})`,
+    );
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5k-sonra-${name}.png`) });
     await ctx.close();
   }
   ok(errs.length === 0, `sayfa hatası yok ${errs.join(' | ')}`);
