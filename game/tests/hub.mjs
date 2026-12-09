@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Çay ocağı F3A headless testi (ADR 0019 adım 3). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
-// - Bayrak KAPALI (`?test`): tutanak birincil düğmesi bugünkü etiket, dokununca sabah; ocak hiç açılmaz.
+// Çay ocağı F3A/F3C headless testi (ADR 0019 adım 3, §7). Önce: npm run game:build. Sessiz (?test, --mute-audio,
+// of_mute=1).
+// - Bayrak KAPALI (`?test`): tutanak birincil düğmesi bugünkü etiket → sabah "Geç ›" → Mesai Kartı "Mesaiye başla"
+//   → mesai; ocak hiç açılmaz. Birincil dokunuş sayılır (taban).
 // - Bayrak AÇIK (`?test&ocak`): tutanak "ÇAY OCAĞI" → ocak (tek dokunuş) → Özlük → Kapat → ocak → Sicil → Geri → ocak
-//   → Devam → sabah. Devam ≤ 10 sn'de açık, dokunma hedefleri ≥ 44 pt, Murat onaylı satır söyler.
+//   → Devam → KISA sabah (F3C: doğrudan Mesai Kartı) → "Mesaiye başla" → mesai. Birincil dokunuş ≤ taban (Özlük/Sicil
+//   gezintisi isteğe bağlı, sayılmaz). Devam ≤ 10 sn'de açık, dokunma hedefleri ≥ 44 pt, Murat onaylı satır söyler.
 // Gerçek dokunuş (telefon: touchscreen) ve fare (PC) koordinatla verilir; sahne kancası `Hub.probe`.
-// Kareler: node game/tests/hub.mjs --shots <klasör> → f3a-*.png (telefon 402×874 DPR3, PC 1920×1080).
+// Kareler: node game/tests/hub.mjs --shots <klasör> → f3c-*.png (telefon 402×874 DPR3, PC 1920×1080).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -34,6 +37,8 @@ await new Promise((res, rej) => {
 });
 
 const fails = [];
+/** bayrak kapalı yolun birincil dokunuşu (tutanak → mesai), açık yol bununla kıyaslanır */
+let baseTaps = null;
 const ok = (cond, msg) => {
   console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
   if (!cond) fails.push(msg);
@@ -96,8 +101,11 @@ async function run(name, vp, flag) {
     }
     throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
   };
-  const shot = (n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `f3a-${name}-${n}.png`) });
-  const url = `http://localhost:${PORT}/?test${flag ? '&ocak' : ''}`;
+  const shot = (n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `f3c-${name}-${n}.png`) });
+  /** birincil yol dokunuşu (tutanak → mesai); Özlük/Sicil/Murat gezintisi sayılmaz */
+  let taps = 0;
+  // `card`: Mesai Kartı `?test`'te kendini geçer; dokunuş sayımı için gösterilir (iki yolda da)
+  const url = `http://localhost:${PORT}/?test&card${flag ? '&ocak' : ''}`;
   await pg.goto(url);
   await active('Title');
   await pg.evaluate((sv) => {
@@ -124,6 +132,7 @@ async function run(name, vp, flag) {
   ok(true, `${name}: tutanak birincil "${label}"`);
   if (flag) await shot('tutanak');
   await tapText('UI', label, flag ? 'Hub' : 'Cut');
+  taps++;
 
   if (!flag) {
     const tr = await pg.evaluate(() => window.__flow.trace.join(' '));
@@ -132,6 +141,14 @@ async function run(name, vp, flag) {
       `${name}: ocak açılmadı`,
     );
     ok(/result:next>prep/.test(tr), `${name}: tutanak → sabah (bugünkü yol)`);
+    await wait(700); // ara sahne dokunuş kilidi
+    await tapText('Cut', 'Geç ›', 'Agenda');
+    taps++;
+    await wait(700);
+    await tapText('Agenda', 'Mesaiye başla', 'Game');
+    taps++;
+    baseTaps = taps;
+    ok(taps === 3, `${name}: tutanak → mesai ${taps} dokunuş (taban)`);
     await ctx.close();
     return;
   }
@@ -178,16 +195,25 @@ async function run(name, vp, flag) {
   await tap(at('murat'));
   await wait(300);
   await shot('murat');
-  // Devam (birincil) → sabah
+  // Devam (birincil) → kısa sabah: doğrudan Mesai Kartı (F3C, ADR 0019 §7)
   const tDev = Date.now();
   await tap({ x: (pr.btn.x + pr.btn.w / 2) * pr.s, y: (pr.btn.y + pr.btn.h / 2) * pr.s });
-  await active('Cut');
+  taps++;
+  await active('Agenda');
   const tr = await pg.evaluate(() => window.__flow.trace.join(' '));
   ok(
-    /hub:leaveHub>prep/.test(tr),
-    `${name}: Devam → sabah (${Math.round((tDev - t0) / 100) / 10} sn ocakta)`,
+    /hub:leaveHub>prep start:Agenda/.test(tr) &&
+      !(await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))),
+    `${name}: Devam → gün başı kartı, sabah paneli yok (${Math.round((tDev - t0) / 100) / 10} sn ocakta)`,
   );
-  ok(!/!>/.test(tr), `${name}: geçersiz akış olayı yok`);
+  await wait(700);
+  await shot('card');
+  await tapText('Agenda', 'Mesaiye başla', 'Game');
+  taps++;
+  ok(baseTaps !== null && taps <= baseTaps, `${name}: tutanak → mesai ${taps} dokunuş ≤ kapalı ${baseTaps}`);
+  await wait(400);
+  await shot('shift');
+  ok(!/!>/.test(await pg.evaluate(() => window.__flow.trace.join(' '))), `${name}: geçersiz akış olayı yok`);
   await ctx.close();
 }
 
@@ -221,7 +247,7 @@ try {
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('Hub'));
       await pg.waitForTimeout(900);
-      await pg.screenshot({ path: path.join(SHOTS, `f3a-${name}-hub-weekend.png`) });
+      await pg.screenshot({ path: path.join(SHOTS, `f3c-${name}-hub-weekend.png`) });
       await ctx.close();
     }
   }

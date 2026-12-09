@@ -91,6 +91,23 @@ export function roomEvent(act: RoomAct, e: HubEntry): FlowEvent | null {
   }
 }
 
+/**
+ * Özlük "Kapat" olayı (ShopScene): hafta sonu → Pazartesi sabahı (ocaktan geçildiyse kısa, F3C); ocaktan açıldıysa →
+ * ocak; menüden → ana menü. Bayrak kapalıyken `short` hiç gelmez: olay bugünküyle birebir.
+ */
+export function shopClose(o: {
+  weekend: boolean;
+  persona: PersonaId;
+  hub: HubEntry | null;
+  short?: boolean;
+}): FlowEvent {
+  if (o.weekend)
+    return o.short
+      ? { type: 'morning', persona: o.persona, short: true }
+      : { type: 'morning', persona: o.persona };
+  return o.hub ? { type: 'back', hub: o.hub } : { type: 'quit' };
+}
+
 /** Devam'ın gittiği yer (birincil düğme metni, tutanaktaki bugünkü etiketler). */
 export function leaveLabel(e: HubEntry, retry: string): string {
   if (e.weekEnd) return 'HAFTA SONU';
