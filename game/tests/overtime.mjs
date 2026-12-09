@@ -271,7 +271,9 @@ try {
     const texts = [];
     const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o.text));
     if (U.intro) walk(U.intro);
-    const full = texts.includes(q);
+    // F5M: vs-lines çifti varsa söz onun (bedo × mahmut); yoksa gelen quote
+    const line = U.intro?.getData('line') || q;
+    const full = texts.includes(line);
     // kart oyun saatiyle kapanır; yükte (load 35) 6 sn yetmedi → koşul + 30 sn üst sınır
     for (let i = 0; i < 300 && U.intro; i++) await new Promise((r) => setTimeout(r, 100));
     return { full, closed: !U.intro };

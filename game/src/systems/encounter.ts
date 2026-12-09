@@ -149,35 +149,52 @@ export const INTRO_REPLY_MAX =
   INTRO_TYPE_AT + Math.round(READ.answer * (READ.max + READ.boss) * 1000) + READ.max * 1000;
 
 /**
- * VS girişi (vizyon §7 [ONAYLI], ADR 0018 §6; kart F2A). Zaman çizelgesi (ms, kartın kendi saatiyle):
- * 0–`inMs` yarılar kayarak girer · `bustAt`–`stampAt` büstler kendi kenarından · `stampAt` VS damgası (1,4 → 1, hafif
- * sarsıntı; parlama ve hit-stop yok) · `sayAt` boss sözü · cevap (`replyAt`) · `holdMs`'de çıkış (`outMs`).
+ * VS girişi (vizyon §7 [ONAYLI], ADR 0018 §6; kart F2A, dövüş oyunu sahnesi F5M). Zaman çizelgesi (ms, kartın kendi
+ * saatiyle), sıra: zemin + şimşek kesiti soldan sağa çakar (`boltAt`, `boltMs`) · BOSS sağ üstten büyük ölçekten oturur
+ * (`bossAt`), hareketini yapar ve ad plakası çarpar (`bossPose`) · boss lafı balonda çarpar (`sayAt`) · KAHRAMAN sol
+ * alttan girer (`heroAt`), hareketi + plakası · kahramanın karşı lafı (`replyAt`) · VS damgası şimşeğin üstüne çakar
+ * (`stampAt`, halka dalgası) · `holdMs`'de çıkış (`outMs`).
  *
- * Tam sürüm hedefi `full` (2,5 sn, çıkış dahil). İki laf okunmuyorsa D1 okuma normuyla (speech `READ`) uzar: boss sözü
- * `readTime(line, true)` okunur; cevap, sözün okuma süresinin `READ.answer` payında gelir ve `readTime(reply)` okunur.
- * Tavan `INTRO_REPLY_MAX` (sonsuz değil). Kısa sürüm (aynı boss'la `shortAfter` karşılaşmadan sonra, `vsShort`):
- * çıkış dahil ≤ 1 sn, yalnız boss satırı, daktilo yok. `short` 900: kartın kurulduğu ilk kare (büst dokusu, yazı
- * ölçümü) ve kare aralığı için 100 ms pay; tarayıcıda ölçülen kapanış ~1,0 sn.
+ * Okuma normu F2A ile aynı (speech `READ`): boss sözü `readTime(line, true)` okunur; cevap, sözün okuma süresinin
+ * `READ.answer` payında gelir ve `readTime(reply)` okunur; tavan `INTRO_REPLY_MAX`. Kahraman cevabından `heroLead` önce
+ * girer (boss lafının daktilosu bitmeden değil: en erken `sayAt + heroMin`). Kısa sürüm (aynı boss'la `shortAfter`
+ * karşılaşmadan sonra, `vsShort`): çıkış dahil ≤ 1,2 sn, yalnız boss girişi + tek laf (daktilo yok, kahraman ve VS
+ * yok). `short` 1100: kartın kurulduğu ilk kare (büst dokusu, yazı ölçümü) için 100 ms pay.
  */
 export const VS = {
   full: 2500,
-  short: 900,
+  short: 1100,
   shortAfter: 2,
-  inMs: 250,
-  bustAt: 250,
-  stampAt: 600,
+  boltAt: 60,
+  boltMs: 150,
+  bossAt: 160,
+  bossInMs: 300,
+  bossPose: 470,
   sayAt: 800,
+  heroLead: 620,
+  heroMin: 900,
+  heroInMs: 300,
+  stampAfter: 420,
   outMs: 220,
   arm: 900,
-  s: { inMs: 150, bustAt: 100, stampAt: 300, sayAt: 250, outMs: 150, arm: 250 },
+  s: { boltAt: 0, bossAt: 0, bossInMs: 200, bossPose: 200, sayAt: 300, outMs: 150, arm: 250 },
 } as const;
 
 export interface VsPlan {
   short: boolean;
-  /** boss sözü balonu (ms); kısa sürümde tam metin, daktilo yok */
+  /** şimşek kesitinin çakmaya başladığı an (ms) */
+  boltAt: number;
+  /** boss büstünün girişi, hareketi + ad plakası (ms) */
+  bossAt: number;
+  bossPose: number;
+  /** boss lafı balonu (ms); kısa sürümde tam metin, daktilo yok */
   sayAt: number;
-  /** kahramanın cevabı (ms); cevap yoksa 0 */
+  /** kahraman büstünün girişi (ms); kısa sürümde null (kahraman sahnesi yok) */
+  heroAt: number | null;
+  /** kahramanın karşı lafı (ms); laf yoksa 0 */
   replyAt: number;
+  /** VS damgası (ms); kısa sürümde null */
+  stampAt: number | null;
   /** çıkışın başladığı an (ms); kartın toplam süresi `holdMs + outMs` */
   holdMs: number;
   outMs: number;
@@ -197,8 +214,13 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     const k = VS.s;
     return {
       short: true,
+      boltAt: k.boltAt,
+      bossAt: k.bossAt,
+      bossPose: k.bossPose,
       sayAt: k.sayAt,
+      heroAt: null,
       replyAt: 0,
+      stampAt: null,
       holdMs: VS.short - k.outMs,
       outMs: k.outMs,
       arm: k.arm,
@@ -209,14 +231,23 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     r = reply.trim(),
     lineRead = l ? readTime(l, true) : 0,
     lineEnd = VS.sayAt + Math.round(lineRead * 1000),
-    replyAt = r ? VS.sayAt + Math.round(READ.answer * lineRead * 1000) : 0,
+    // cevap (ya da cevapsız kartta kahramanın girişi) boss sözünün READ.answer payında
+    answerAt = VS.sayAt + Math.round(READ.answer * lineRead * 1000),
+    replyAt = r ? answerAt : 0,
+    heroAt = Math.max(VS.sayAt + VS.heroMin, (r ? replyAt : answerAt) - VS.heroLead),
+    stampAt = (r ? replyAt : heroAt + VS.heroInMs) + VS.stampAfter,
     end = r ? replyAt + Math.round(readTime(r) * 1000) : lineEnd,
-    need = Math.max(lineEnd, end),
+    need = Math.max(lineEnd, end, stampAt + 500),
     target = VS.full - VS.outMs;
   return {
     short: false,
+    boltAt: VS.boltAt,
+    bossAt: VS.bossAt,
+    bossPose: VS.bossPose,
     sayAt: VS.sayAt,
+    heroAt,
     replyAt,
+    stampAt,
     holdMs: Math.min(INTRO_REPLY_MAX, Math.max(target, need)),
     outMs: VS.outMs,
     arm: VS.arm,

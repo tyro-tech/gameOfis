@@ -276,7 +276,8 @@ const REPLY_DELAY = 2.6;
 
 /**
  * `intro` niyeti: ağır çekim, VS giriş kartı (UIScene, ui/vs-intro.ts; `short`: kısa sürüm), sarsıntı, ses. Kahramanın boss repliği
- * (`quip('boss')`, seçilen satırı döndürür) kartta boss sözüne cevap olur (Cenk 2026-12-04); sahada
+ * (`quip('boss')`, seçilen satırı döndürür) kartta boss sözüne cevap olur (Cenk 2026-12-04); boss × persona çifti
+ * varsa (`data/vs-lines.json`, F5M) kart çifti söyler, bu replik yalnız yedektir; her iki durumda sahada
  * ikinci kez balon açılmaz (`GameScene.introReply`). Headless adımda (`manual`: kart dünyayı durdurmaz) cevap
  * sahada da kalır: balon akışı ve simülasyon eskisiyle aynı (bot eşliği).
  */
@@ -293,7 +294,7 @@ function bossIntro(
   // VS girişi (F2A): parlama yok (vizyon §7, WCAG 2.3.1); kart kendi yarılarıyla girer
   // giriş repliğinin kahraman cevabı varsa (`then`; ör. "Tepsin hâlâ bende." → Pınar'ın intikam satırı) kartta o
   if (then) s.speech.avoid(then.id);
-  // kısa VS (≤ 1 sn) yalnız boss satırı: kahramanın repliği kartta değil, sahada eskisi gibi söylenir
+  // kısa VS (≤ 1,2 sn) yalnız boss satırı: kahramanın repliği kartta değil, sahada eskisi gibi söylenir
   const picked = then ? (short ? null : then.text) : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
     reply = card && !short ? picked : null;
   if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };

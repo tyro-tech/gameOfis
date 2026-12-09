@@ -1,123 +1,165 @@
 import { describe, expect, it } from 'vitest';
-import { VS_BH, VS_BW, inPoly, vsFrame, vsLayout, type VsIn, type VsLayout } from './vs-layout';
+import {
+  VS_BH,
+  VS_BW,
+  VS_CORE,
+  VS_PLATE_RESERVE,
+  VS_SPIKE,
+  boltY,
+  bubBox,
+  burstPoly,
+  inPoly,
+  overlap,
+  vsBolt,
+  vsLayout,
+  type Rect,
+  type VsIn,
+  type VsLayout,
+} from './vs-layout';
 
-const phone = (W = 402, H = 874, dpr = 3, top = 59, bottom = 34): VsIn => ({
-  W,
-  H,
-  s: 1,
+/** cihaz: CSS boyutu, arayüz ölçeği, DPR, güvenli alan (üst/alt) */
+const dev = (W: number, H: number, s: number, dpr: number, top = 0, bottom = 0): VsIn => ({
+  W: W / s,
+  H: H / s,
+  s,
   dpr,
   safe: { top, bottom, left: 0, right: 0 },
 });
-/** PC: CSS boyutu ve arayüz ölçeği (1080p'de 2) → mantıksal */
-const pc = (Wc: number, Hc: number, s: number, dpr = 1): VsIn => ({
-  W: Wc / s,
-  H: Hc / s,
-  s,
-  dpr,
-  safe: { top: 0, bottom: 0, left: 0, right: 0 },
-});
-const center = (p: { x: number; y: number }, L: VsLayout) => ({ x: p.x + L.bw / 2, y: p.y + L.bh / 2 });
-// tipik balonlar: iki satır boss sözü, iki satır cevap (17/16 px + iç boşluk)
-const BUB = 66;
-
-describe('VS yerleşimi: telefon (dikey)', () => {
-  const inp = phone(),
-    L = vsLayout(inp, BUB, BUB);
-  it('ölçek tam sayı: 402×874 DPR 3 → ×4 CSS (cihazda ×12), büst 256×288', () => {
-    expect(L.mode).toBe('phone');
-    expect(L.kCss).toBe(4);
-    expect(L.kDev).toBe(12);
-    expect(Number.isInteger(L.kDev)).toBe(true);
-    expect(L.bw).toBe(VS_BW * 4);
-    expect(L.bh).toBe(VS_BH * 4);
-  });
-  it('boss büstü sağ üst çeyrekte, kahraman sol alt çeyrekte (aynalama yok: ikisi de önden)', () => {
-    const b = center(L.boss, L),
-      h = center(L.hero, L);
-    expect(b.x).toBeGreaterThan(inp.W / 2);
-    expect(b.y).toBeLessThan(inp.H / 2);
-    expect(h.x).toBeLessThan(inp.W / 2);
-    expect(h.y).toBeGreaterThan(inp.H / 2);
-  });
-  it('her büst ve balon kendi yarısında; etiket boss yarısında', () => {
-    expect(inPoly(center(L.boss, L), L.bossPoly)).toBe(true);
-    expect(inPoly(center(L.hero, L), L.heroPoly)).toBe(true);
-    expect(inPoly({ x: L.bossBub.x + L.bossBub.w / 2, y: L.bossBub.y + BUB / 2 }, L.bossPoly)).toBe(true);
-    expect(inPoly({ x: L.heroBub.x + L.heroBub.w / 2, y: L.heroBub.y + BUB / 2 }, L.heroPoly)).toBe(true);
-    expect(inPoly(L.tag, L.bossPoly)).toBe(true);
-    expect(inPoly({ x: L.bossCol.x + 4, y: L.bossCol.y + 4 }, L.bossPoly)).toBe(true);
-    expect(inPoly({ x: L.heroCol.x + L.heroCol.w - 4, y: L.heroCol.y + 4 }, L.heroPoly)).toBe(true);
-  });
-  it('üstte büyük boşluk yok: etiket ve boss balonu güvenli alanın hemen altında, büst balonun altında', () => {
-    expect(L.tag.y - inp.safe.top).toBeLessThanOrEqual(12);
-    expect(L.bossBub.y - inp.safe.top).toBeLessThanOrEqual(40);
-    expect(L.boss.y - (L.bossBub.y + BUB)).toBeLessThanOrEqual(24);
-  });
-  it('balon kuyrukları büstün ağzına (boss aşağı, kahraman yukarı)', () => {
-    expect(L.bossBub.tail).toBe('down');
-    expect(L.heroBub.tail).toBe('up');
-    expect(L.bossBub.tailX).toBeGreaterThan(L.boss.x);
-    expect(L.bossBub.tailX).toBeLessThan(L.boss.x + L.bw);
-    expect(L.heroBub.tailX).toBeGreaterThan(L.hero.x);
-    expect(L.heroBub.tailX).toBeLessThan(L.hero.x + L.bw);
-  });
-  it('kahramanın balonu "Dokun" satırının üstünde biter; VS bölmenin ortasında', () => {
-    expect(L.heroBub.y + BUB).toBeLessThanOrEqual(L.hintTop);
-    expect(L.vs.x).toBe(inp.W / 2);
-    expect(L.vs.rot).toBeGreaterThan(0); // sağa doğru iner
-  });
-  it.each([
-    [375, 667, 2, 20, 0],
-    [390, 844, 3, 47, 34],
-    [430, 932, 3, 59, 34],
-    [360, 780, 2.625, 24, 0],
-    [320, 568, 2, 20, 0],
-  ])('%i×%i DPR %f: tam sayı cihaz ölçeği, ≥ ×3, büstler ekranda, yerleşim sonlu', (W, H, dpr, t, b) => {
-    const I = phone(W, H, dpr, t, b),
-      Q = vsLayout(I, BUB, BUB);
-    expect(Number.isInteger(Q.kDev)).toBe(true);
-    expect(Q.kCss).toBeGreaterThanOrEqual(3);
-    expect(Q.boss.x + Q.bw).toBeLessThanOrEqual(W);
-    expect(Q.hero.x).toBeGreaterThanOrEqual(0);
-    expect(center(Q.boss, Q).x).toBeGreaterThan(W / 2);
-    expect(center(Q.hero, Q).x).toBeLessThan(W / 2);
-    expect(center(Q.boss, Q).y).toBeLessThan(center(Q.hero, Q).y);
-    expect(JSON.stringify(Q)).not.toMatch(/null|NaN/);
-  });
-  it('uzun balon alta taşarsa dizi yukarı kayar (kahraman balonu yine ekranda)', () => {
-    const Q = vsLayout(inp, 150, 150);
-    expect(Q.heroBub.y + 150).toBeLessThanOrEqual(inp.H - inp.safe.bottom);
-  });
-  it('bozuk girdi (NaN boyut, 0 ölçek) sonlu yerleşim verir', () => {
-    const Q = vsLayout(
-      { W: NaN, H: 874, s: 0, dpr: NaN, safe: { top: NaN, bottom: 0, left: 0, right: 0 } },
-      NaN,
-      -5,
-    );
-    expect(JSON.stringify(Q)).not.toMatch(/null|NaN/);
-  });
+const SIZES: [string, VsIn][] = [
+  ['402×874 (iPhone, dikey)', dev(402, 874, 1, 3, 59, 34)],
+  ['375×667 (küçük telefon)', dev(375, 667, 1, 2, 20, 0)],
+  ['960×540 (PC pencere)', dev(960, 540, 1, 1)],
+  ['1366×768 (dizüstü)', dev(1366, 768, 1, 1)],
+];
+// tipik balonlar: iki satır söz (17 px + iç boşluk); uzun söz üç satır
+const BUB = 66,
+  BUB3 = 88;
+const mid = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+const bust = (p: { x: number; y: number }, L: VsLayout) => mid({ ...p, w: L.bw, h: L.bh });
+const corners = (r: Rect) => [
+  { x: r.x, y: r.y },
+  { x: r.x + r.w, y: r.y },
+  { x: r.x, y: r.y + r.h },
+  { x: r.x + r.w, y: r.y + r.h },
+];
+const onScreen = (r: Rect, inp: VsIn) =>
+  r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= inp.W + 0.5 && r.y + r.h <= inp.H + 0.5;
+/** VS damgası kutusu (eğik metin + kontur payı) */
+const vsBox = (L: VsLayout): Rect => ({
+  x: L.vs.x - L.vs.size * 0.75,
+  y: L.vs.y - L.vs.size * 0.55,
+  w: L.vs.size * 1.5,
+  h: L.vs.size * 1.1,
 });
 
-describe('VS yerleşimi: PC (yatay)', () => {
-  it('1920×1080 (arayüz ölçeği 2): ×6 CSS, sol yarı kahraman, sağ yarı boss, aynı hizada', () => {
-    const I = pc(1920, 1080, 2),
-      L = vsLayout(I, 50, 50);
-    expect(L.mode).toBe('pc');
-    expect(L.kCss).toBe(6);
-    expect(L.kDev).toBe(6);
-    expect(L.sc).toBe(3);
-    expect(center(L.hero, L).x).toBeLessThan(I.W / 2);
-    expect(center(L.boss, L).x).toBeGreaterThan(I.W / 2);
-    expect(L.hero.y).toBe(L.boss.y);
-    expect(inPoly(center(L.hero, L), L.heroPoly)).toBe(true);
-    expect(inPoly(center(L.boss, L), L.bossPoly)).toBe(true);
-    expect(L.bossBub.y).toBeGreaterThan(L.boss.y + L.bh);
-    expect(L.bossBub.y + 50).toBeLessThanOrEqual(L.hintTop);
+describe.each(SIZES)('VS yerleşimi (F5M çapraz): %s', (_n, inp) => {
+  for (const [label, h] of [
+    ['iki satır', BUB],
+    ['üç satır', BUB3],
+  ] as const) {
+    const L = vsLayout(inp, h, h);
+    it(`${label}: ölçek tam sayı (cihaz pikselinde), büst ≥ ×3`, () => {
+      expect(Number.isInteger(L.kDev)).toBe(true);
+      expect(L.kCss).toBeGreaterThanOrEqual(3);
+      expect(L.bw).toBeCloseTo(VS_BW * L.sc);
+      expect(L.bh).toBeCloseTo(VS_BH * L.sc);
+    });
+    it(`${label}: boss sağ üstte, kahraman sol altta (yan yana değil, çapraz)`, () => {
+      const b = bust(L.boss, L),
+        k = bust(L.hero, L);
+      expect(b.x).toBeGreaterThan(k.x + L.bw * 0.25);
+      expect(b.y).toBeLessThan(k.y - L.bh * 0.25);
+      expect(b.x).toBeGreaterThan(inp.W / 2);
+      expect(k.x).toBeLessThan(inp.W / 2);
+      expect(L.bossFrom.x).toBeGreaterThan(0); // sağ üstten girer
+      expect(L.bossFrom.y).toBeLessThan(0);
+      expect(L.heroFrom.x).toBeLessThan(0); // sol alttan girer
+      expect(L.heroFrom.y).toBeGreaterThan(0);
+    });
+    it(`${label}: yüzler, balonlar, ad sütunları ekranda`, () => {
+      for (const r of [L.bossFace, L.heroFace, bubBox(L.bossBub), bubBox(L.heroBub)])
+        expect(onScreen(r, inp)).toBe(true);
+      for (const c of [L.bossCol, L.heroCol]) {
+        expect(c.x).toBeGreaterThanOrEqual(0);
+        expect(c.x + c.w).toBeLessThanOrEqual(inp.W + 0.5);
+        expect(c.w).toBeGreaterThanOrEqual(60);
+      }
+    });
+    it(`${label}: balonlar birbirine ve yüzlere binmez; VS damgası yüzlere binmez`, () => {
+      const bb = bubBox(L.bossBub),
+        hb = bubBox(L.heroBub);
+      expect(overlap(bb, hb)).toBe(false);
+      for (const f of [L.bossFace, L.heroFace]) {
+        expect(overlap(bb, f)).toBe(false);
+        expect(overlap(hb, f)).toBe(false);
+        expect(overlap(vsBox(L), f)).toBe(false);
+      }
+    });
+    it(`${label}: şimşek kesiti iki yarıyı ayırır (boss yüzü üstte, kahraman yüzü altta)`, () => {
+      const xs = L.bolt.map((p) => p.x);
+      expect(xs.every((x, i) => i === 0 || x > xs[i - 1])).toBe(true); // soldan sağa tek değerli
+      expect(xs[0]).toBeLessThanOrEqual(0);
+      expect(xs[xs.length - 1]).toBeGreaterThanOrEqual(inp.W);
+      for (const p of corners(L.bossFace)) expect(p.y).toBeLessThan(boltY(L.bolt, p.x) - VS_CORE);
+      for (const p of corners(L.heroFace)) expect(p.y).toBeGreaterThan(boltY(L.bolt, p.x) + VS_CORE);
+      expect(inPoly(mid(L.bossFace), L.bossPoly)).toBe(true);
+      expect(inPoly(mid(L.heroFace), L.heroPoly)).toBe(true);
+      expect(inPoly(mid(L.bossFace), L.heroPoly)).toBe(false);
+      // balonlar kendi yarısında
+      for (const p of corners(bubBox(L.bossBub))) expect(p.y).toBeLessThan(boltY(L.bolt, p.x));
+      for (const p of corners(bubBox(L.heroBub))) expect(p.y).toBeGreaterThan(boltY(L.bolt, p.x));
+      // VS damgası kesitin üstünde (merkezi kesit çizgisinde)
+      expect(Math.abs(L.vs.y - boltY(L.bolt, L.vs.x))).toBeLessThanOrEqual(1);
+    });
+    it(`${label}: balon kuyrukları kendi karakterine bakar`, () => {
+      const b = bust(L.boss, L),
+        k = bust(L.hero, L),
+        reach = Math.max(L.bw, L.bh);
+      expect(Math.hypot(L.bossBub.tip.x - b.x, L.bossBub.tip.y - b.y)).toBeLessThan(reach);
+      expect(Math.hypot(L.heroBub.tip.x - k.x, L.heroBub.tip.y - k.y)).toBeLessThan(reach);
+    });
+  }
+});
+
+describe('VS yerleşimi: sınır durumları', () => {
+  it('telefonda uzun ekran boşluğu altta yığılmaz (kahraman balonu ile ipucu arası ≤ plaka payı + 80)', () => {
+    const L = vsLayout(dev(402, 874, 1, 3, 59, 34), BUB, BUB);
+    expect(L.hintTop - (L.heroBub.y + L.heroBub.h + VS_SPIKE)).toBeLessThanOrEqual(VS_PLATE_RESERVE + 80);
   });
-  it('1366×768 → ×4; 1280×720 → ×4; DPR 2 ekranda cihaz ölçeği iki katı', () => {
-    expect(vsFrame(pc(1366, 768, 1)).kCss).toBe(4);
-    expect(vsFrame(pc(1280, 720, 1)).kCss).toBe(4);
-    const r = vsFrame(pc(1920, 1080, 1, 2));
-    expect([r.kCss, r.kDev]).toEqual([6, 12]);
+  it('balonsuz (boş söz) ve NaN girdi: sonlu, NaN yok', () => {
+    for (const L of [
+      vsLayout(dev(402, 874, 1, 3), 0, 0),
+      vsLayout(
+        { W: NaN, H: NaN, s: NaN, dpr: NaN, safe: { top: NaN, bottom: NaN, left: NaN, right: NaN } },
+        NaN,
+        NaN,
+      ),
+    ]) {
+      const j = JSON.stringify(L);
+      expect(j.includes('null')).toBe(false); // JSON'da NaN/Infinity null olur
+      expect(Number.isFinite(L.kDev)).toBe(true);
+    }
+  });
+  it('patlama balonu dikdörtgeni diken payı kadar aşar, fazlası değil; tohum aynıysa aynı', () => {
+    const r = { x: 10, y: 20, w: 300, h: 70 },
+      p = burstPoly(r, VS_SPIKE, 3);
+    expect(p.length).toBeGreaterThanOrEqual(14);
+    for (const q of p) {
+      expect(q.x).toBeGreaterThanOrEqual(r.x - VS_SPIKE - 0.5);
+      expect(q.x).toBeLessThanOrEqual(r.x + r.w + VS_SPIKE + 0.5);
+      expect(q.y).toBeGreaterThanOrEqual(r.y - VS_SPIKE - 0.5);
+      expect(q.y).toBeLessThanOrEqual(r.y + r.h + VS_SPIKE + 0.5);
+    }
+    expect(burstPoly(r, VS_SPIKE, 3)).toEqual(p);
+  });
+  it('şimşek: zigzag (taban çizgisinin iki yanına geçer), 3 dal, deterministik', () => {
+    const base = { c: { x: 200, y: 400 }, m: 0.22 },
+      a = vsBolt(base, -30, 430),
+      b = vsBolt(base, -30, 430);
+    expect(a).toEqual(b);
+    expect(a.branches).toHaveLength(3);
+    const d = a.pts.map((p) => p.y - (400 + 0.22 * (p.x - 200))),
+      flips = d.slice(1).filter((v, i) => Math.sign(v) !== Math.sign(d[i])).length;
+    expect(flips).toBeGreaterThanOrEqual(a.pts.length / 2);
   });
 });

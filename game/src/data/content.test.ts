@@ -22,6 +22,7 @@ import personaData from './persona.json';
 import rosterData from './roster.json';
 import dayruleData from './dayrule.json';
 import bossLead from './boss-lead.json';
+import vsLines from './vs-lines.json';
 
 /**
  * İçerik kuralları (docs/ux/playtests/2026-11-30-revision-v1.md G2/G3/M1): balon ≤42, ara sahne paneli ≤90 karakter; marka adı yok;
@@ -163,6 +164,23 @@ describe('agenda.json (gündem + lanet)', () => {
       for (const k of Object.keys((x.days as object) ?? {})) expect(NOT.rule).toContain(k);
       for (const k of Object.keys((x.who as object) ?? {})) expect(PERS).toContain(k);
       for (const k of Object.keys((x.week as object) ?? {})) expect(['1', '2', '3']).toContain(k);
+    }
+  });
+});
+
+describe('VS lafları (data/vs-lines.json, F5M): boss × persona çiftleri', () => {
+  const PERS = [...Object.keys(personaData), ...Object.keys(rosterData)];
+  it('boss ve persona kimlikleri var; her çiftte iki satır, ≤ 42 karakter, işaretleme yok', () => {
+    for (const [boss, row] of Object.entries(vsLines)) {
+      expect(Object.keys(ed), `vs-lines boss ${boss}`).toContain(boss);
+      for (const [pid, pair] of Object.entries(row)) {
+        expect(PERS, `vs-lines ${boss}.${pid}`).toContain(pid);
+        for (const s of [pair.boss, pair.hero]) {
+          expect(typeof s === 'string' && s.trim().length > 0, `${boss}.${pid} boş`).toBe(true);
+          expect([...s].length, `${boss}.${pid}: ${s}`).toBeLessThanOrEqual(42);
+          expect(plain(s), `${boss}.${pid} işaretleme`).toBe(s);
+        }
+      }
     }
   });
 });

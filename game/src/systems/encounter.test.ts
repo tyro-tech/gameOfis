@@ -127,16 +127,27 @@ describe('encounter: aşama makinesi (bugünkü akışın modeli)', () => {
 
 describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevabı)', () => {
   const line = 'Menüyü ben yazarım. Sırayı da.';
-  it('çizelge sırası: yarılar → büstler → VS damgası → boss sözü; parlama yok, tam sürüm hedefi 2,5 sn', () => {
-    expect(VS.inMs).toBeLessThanOrEqual(VS.bustAt);
-    expect(VS.bustAt).toBeLessThan(VS.stampAt);
-    expect(VS.stampAt).toBeLessThan(VS.sayAt);
+  it('çizelge sırası (F5M): şimşek → boss girişi → hareket → boss lafı → kahraman → cevap → VS; hedef 2,5 sn', () => {
+    const p = vsPlan(line, 'Ben kuyrukta beklemem.');
+    const seq = [p.boltAt, p.bossAt, p.bossPose, p.sayAt, p.heroAt!, p.replyAt, p.stampAt!];
+    expect(seq.every((v, i) => i === 0 || v > seq[i - 1])).toBe(true);
+    expect(p.stampAt!).toBeLessThanOrEqual(p.holdMs);
+    expect(p.heroAt! - p.sayAt).toBeGreaterThanOrEqual(VS.heroMin); // boss lafı okunmadan kahraman gelmez
     expect(VS.full).toBe(2500);
+    expect(VS.boltMs).toBeLessThanOrEqual(150); // şimşek 0,15 sn'de çakar
+  });
+  it('cevapsız kartta da kahraman girer ve VS damgası iner (cevap yok, replyAt 0)', () => {
+    const p = vsPlan(line);
+    expect(p.heroAt).not.toBeNull();
+    expect(p.stampAt).toBe(p.heroAt! + VS.heroInMs + VS.stampAfter);
+    expect(p.stampAt! + 500).toBeLessThanOrEqual(p.holdMs);
   });
   it('tek laf: boss sözü D1 normuyla okunur (READ.boss payı); 2,5 sn sığmazsa uzar', () => {
     const p = vsPlan(line);
     expect(p.replyAt).toBe(0);
-    expect(p.holdMs).toBe(Math.max(VS.full - VS.outMs, VS.sayAt + Math.round(readTime(line, true) * 1000)));
+    expect(p.holdMs).toBe(
+      Math.max(VS.full - VS.outMs, VS.sayAt + Math.round(readTime(line, true) * 1000), p.stampAt! + 500),
+    );
     expect(p.fits).toBe(false); // readTime tabanı 2,5 sn + boss payı: tek laf bile 2,5 sn'ye sığmaz
     expect(vsPlan(line, '   ').replyAt).toBe(0);
   });
@@ -152,11 +163,14 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(vsPlan(long.repeat(9), long.repeat(9)).holdMs).toBeLessThanOrEqual(INTRO_REPLY_MAX);
     expect(INTRO_REPLY_MAX).toBeLessThan(10_000);
   });
-  it('kısa sürüm: çıkış dahil ≤ 1 sn, yalnız boss satırı (cevap yok), erken dokunuş', () => {
+  it('kısa sürüm: çıkış dahil ≤ 1,2 sn, yalnız boss girişi + tek laf (kahraman, cevap, VS yok), erken dokunuş', () => {
     const p = vsPlan(line, 'Cevap.', true);
     expect(p.short).toBe(true);
     expect(p.replyAt).toBe(0);
-    expect(p.holdMs + p.outMs).toBeLessThanOrEqual(1000);
+    expect(p.heroAt).toBeNull();
+    expect(p.stampAt).toBeNull();
+    expect(p.holdMs + p.outMs).toBeLessThanOrEqual(1200);
+    expect(p.bossAt).toBeLessThanOrEqual(p.sayAt);
     expect(p.sayAt).toBeLessThan(p.holdMs);
     expect(p.arm).toBeLessThan(p.holdMs);
   });

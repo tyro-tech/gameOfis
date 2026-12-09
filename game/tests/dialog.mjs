@@ -341,7 +341,7 @@ try {
     !r.open && r.timer != null && r.timer < 1,
     `D1: kartta başlayan dokunuş kartı kapattı (${JSON.stringify(r)})`,
   );
-  // F2A: VS girişi yerleşimi (boss sağ üst, kahraman sol alt) ve kısa sürüm (≤ 1 sn, yalnız boss satırı, kendiliğinden kapanır)
+  // F2A/F5M: VS girişi yerleşimi (boss sağ üst, kahraman sol alt) ve kısa sürüm (≤ 1,2 sn, yalnız boss girişi + tek laf)
   r = await pg.evaluate(async () => {
     const G = window.__ofis.scene.getScene('Game'),
       U = window.__ofis.scene.getScene('UI');
@@ -360,6 +360,8 @@ try {
       o = {
         short: I?.getData('short'),
         holdMs: I?.getData('holdMs'),
+        outMs: I?.getData('outMs'),
+        src: I?.getData('src'),
         reply: I?.getData('reply'),
         bossTR: !!L && L.boss.x + L.bw / 2 > W / 2 && L.boss.y + L.bh / 2 < H / 2,
         heroBL: !!L && L.hero.x + L.bw / 2 < W / 2 && L.hero.y + L.bh / 2 > H / 2,
@@ -370,8 +372,54 @@ try {
     return o;
   });
   ok(
-    r.short && r.holdMs <= 1000 && r.reply === null && r.bossTR && r.heroBL && r.intK && r.closed,
-    `F2A: kısa VS ≤ 1 sn, yalnız boss satırı; boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
+    r.short &&
+      r.holdMs + r.outMs <= 1200 &&
+      r.reply === null &&
+      r.src === 'pair' &&
+      r.bossTR &&
+      r.heroBL &&
+      r.intK &&
+      r.closed,
+    `F5M: kısa VS ≤ 1,2 sn, yalnız boss lafı (vs-lines); boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
+  );
+  // F5M: tam sürüm sırası boss → laf → kahraman → karşı laf → VS; laflar vs-lines çiftinden; Enter geçer
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Game').events.emit('bossintro', {
+      type: 'kuyruk',
+      name: 'Hayro Şef',
+      time: '12:00',
+      quote: '"Bugün kuru fasulye var!" Kuyruğu kes.',
+      reply: 'Yedek cevap.',
+    }),
+  );
+  await pg.waitForFunction(
+    () => window.__ofis.scene.getScene('UI').intro?.getData('events')?.includes('vs'),
+    null,
+    {
+      timeout: T_WAIT,
+    },
+  );
+  r = await pg.evaluate(() => {
+    const I = window.__ofis.scene.getScene('UI').intro;
+    return {
+      ev: I.getData('events'),
+      src: I.getData('src'),
+      line: I.getData('line'),
+      reply: I.getData('reply'),
+    };
+  });
+  await pg.keyboard.press('Enter');
+  await pg
+    .waitForFunction(() => !window.__ofis.scene.getScene('UI').intro, null, { timeout: T_WAIT })
+    .catch(() => {});
+  r.closed = await pg.evaluate(() => !window.__ofis.scene.getScene('UI').intro);
+  ok(
+    r.ev.join() === 'boss,bossLine,hero,heroLine,vs' &&
+      r.src === 'pair' &&
+      r.line === 'Yeni mezuna yarım porsiyon. Deneme süresi.' &&
+      r.reply === 'Yarım porsiyon. Fotoğrafı tam çıkar.' &&
+      r.closed,
+    `F5M: tam VS sırası boss → laf → kahraman → karşı laf → VS, Hayro × Pınar çifti; Enter kapattı (${JSON.stringify(r)})`,
   );
 
   // --- Faz E: Dinle düğme, düğmede etki satırı + ilişki; süre dolunca nötr (otomatik seçim yok, ilişki yok) ---
@@ -489,7 +537,8 @@ try {
     `B6: boss giriş kartı ${r.holdMs} ms açık kalır (replik + ipucu + cevap; eski 3800)`,
   );
   ok(
-    !!r.reply && r.armed === r.reply && r.replyAt > 0 && r.replyAt < r.holdMs && !r.dup && !r.left,
+    // F5M: kartın cevabı vs-lines çiftinden (yoksa seçilen replik); seçilen saha repliği kartla tükenir, sahada açılmaz
+    !!r.reply && !!r.armed && r.replyAt > 0 && r.replyAt < r.holdMs && !r.dup && !r.left,
     `F2: kahramanın boss cevabı kartta, sahada tekrar yok (${JSON.stringify({ reply: r.reply, armed: r.armed, replyAt: r.replyAt, dup: !!r.dup, left: r.left })})`,
   );
   ok(

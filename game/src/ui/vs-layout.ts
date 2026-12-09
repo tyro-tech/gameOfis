@@ -1,25 +1,40 @@
 /**
- * Boss VS girişi yerleşimi (vizyon §7 [ONAYLI], ADR 0018 §6, kart F2A; maket `docs/art/2026-12-09-bust-pilot.md`).
- * Saf: Phaser yok (Vitest `vs-layout.test.ts`). Tüm konumlar arayüz (mantıksal) pikseli; büst ölçeği cihaz pikselinde
- * TAM SAYI.
+ * Boss VS girişi yerleşimi (vizyon §7 [ONAYLI], ADR 0018 §6; kart F2A, dövüş oyunu sahnesi F5M). Saf: Phaser yok
+ * (Vitest `vs-layout.test.ts`). Tüm konumlar arayüz (mantıksal) pikseli; büst ölçeği cihaz pikselinde TAM SAYI.
  *
- * - **Telefon (dikey):** çapraz bölme sağa doğru iner; BOSS SAĞ ÜSTTE (üst yarı sağda geniş), KAHRAMAN SOL ALTTA (alt
- *   yarı solda geniş). Üstte boşluk yok: `⚠ BOSS · HH:MM` etiketi ve boss sözü balonu üst kenarda, hemen altında boss
- *   büstü (kuyruk ağza); boss adı + ipucu boss yarısının sol sütununda; kahraman adı alt yarının sağ sütununda,
- *   kahramanın cevabı büstünün altında (kuyruk ağza). Maket A'nın (Pınar üstte) dikey aynası; büstler aynalanmaz.
- * - **PC (yatay):** sol yarı kahraman, sağ yarı boss; ad büstün üstünde, balon altında (maket `vs-pc.png`).
+ * Telefonda da PC'de de aynı çapraz düzen (Cenk 2026-12-09: "sağ üstten boss, sol alttan bizim karakter, ikisi arasında
+ * çapraz yıldırım"): ekranı soldan sağa geçen zigzag ŞİMŞEK kesiti (`bolt`, sağa doğru iner) ikiye böler; BOSS üst
+ * yarıda SAĞ ÜSTTE, KAHRAMAN alt yarıda SOL ALTTA. Kesitten 3 ince dal çatallanır (`branches`).
  *
- * Büst ölçeği (belge kuralı, CSS px): telefon `floor(min(W·0,66/64, H·0,36/72))`, PC `floor(min(W·0,30/64,
- * H·0,45/72))`, en az ×3. Cihaz ölçeği = CSS ölçeği × DPR (DPR tam sayı değilse cihaz pikselinde taban).
+ * - **Telefon (dikey):** boss lafı balonu üst kenarda (kuyruk boss'un ağzına), altında boss büstü; boss ad plakası +
+ *   alt yazı + ipucu büstün solundaki sütunda. Kahraman büstü kesitin hemen altında (yüzü kesite değmez), ad plakası
+ *   sağ sütunda, karşı laf balonu büstün altında (taşarsa çeneye kadar çıkar; yine taşarsa büst ölçeği küçülür).
+ * - **PC (yatay):** boss büstü sağ üst köşede, solunda plaka + alt yazı + balon (kuyruk sağa, ağza); kahraman büstü
+ *   sol alt köşede (alt kenara oturur), sağında plaka + alt yazı + balon (kuyruk sola). Kesit iki yüzün arasından geçer.
+ *
+ * Büst ölçeği (CSS px): telefon `floor(min(W·0,66/64, H·0,36/72))`, PC `floor(min(W·0,36/64, H·0,62/72))`, en az ×3;
+ * sığmazsa bir basamak küçülür. Cihaz ölçeği = CSS ölçeği × DPR (DPR tam sayı değilse cihaz pikselinde taban).
  */
 export const VS_BW = 64,
   VS_BH = 72;
-/** telefonda bölme eğimi (sağa doğru px/px iniş; maket 88/402) */
+/** büstte yüz kutusu (büst pikseli; tüm büstler için tutucu: kaşlar–ağız). Balon, plaka, VS damgası buraya girmez. */
+export const VS_FACE = { x: 14, y: 12, w: 36, h: 36 } as const;
+/** ağız yüksekliği (büst pikseli; balon kuyruğu buraya bakar) */
+export const VS_MOUTH = 40;
+/** telefonda kesitin eğimi (sağa doğru px/px iniş) */
 export const VS_TILT = 0.22;
-/** PC'de bölme eğimi (aşağı doğru px/px sola kayma; maket 160/1080) */
-export const VS_TILT_PC = 0.15;
-/** bandın yarı kalınlığı (mantıksal px) */
-export const VS_BAND = 6;
+/** şimşek: zigzag genliği, beyaz çekirdeğin yarı kalınlığı, renkli parıltının kalınlığı (her yanda) */
+export const VS_AMP = 18,
+  VS_CORE = 4,
+  VS_GLOW = 9;
+/** telefonda kahraman balonunun altında gündem plakasına bırakılan pay */
+export const VS_PLATE_RESERVE = 56;
+/** balonun sivri kenar payı (dikdörtgenin dışına taşan diken boyu) */
+export const VS_SPIKE = 7;
+/** PC'de ad plakası bloğu (plaka 58 + alt yazı 22); alçak pencerede (< 640 mantıksal px) plaka 46 */
+export const VS_PLATE_PC = 58,
+  VS_PLATE_PC_LOW = 46,
+  VS_SUB = 22;
 
 export interface VsIn {
   /** mantıksal ekran */
@@ -41,49 +56,66 @@ export interface VsFrame {
   /** büst boyu (mantıksal) */
   bw: number;
   bh: number;
-  /** balon genişlikleri (metin ölçümü için) */
+  /** balon genişlikleri (metin ölçümü için; büst ölçeğinden bağımsız) */
   bossBubW: number;
   heroBubW: number;
+  /** PC ad plakası yüksekliği (yazı boyu buna göre seçilir; telefonda sütuna göre) */
+  plateH: number;
 }
 export interface Pt {
   x: number;
   y: number;
 }
-export interface Bub {
+export interface Rect {
   x: number;
   y: number;
   w: number;
-  /** kuyruk ucunun x'i ve yönü (balondan büste) */
-  tailX: number;
-  tail: 'up' | 'down';
+  h: number;
+}
+export interface Bub extends Rect {
+  /** kuyruk hangi kenardan çıkar ve ucu (ağza doğru) */
+  tail: 'up' | 'down' | 'left' | 'right';
+  tip: Pt;
+  /** eğik duruş (radyan; okunurluk için küçük) */
+  rot: number;
 }
 export interface Col {
   x: number;
   y: number;
   w: number;
-  /** sütunun alt sınırı (ad + ipucu buraya kadar) */
+  /** sütunun alt sınırı (plaka + alt yazı + ipucu buraya kadar) */
   bottom: number;
-  align: 'left' | 'right' | 'center';
-  /** PC: ad büstün üstünde, alt kenarı `y`'de (yukarı doğru dizilir) */
-  up?: boolean;
+  align: 'left' | 'right';
+}
+export interface Line {
+  c: Pt;
+  m: number;
 }
 export interface VsLayout extends VsFrame {
-  /** büstlerin sol üst köşesi */
+  /** büstlerin sol üst köşesi (64×72 büst; rim konturu 1 büst pikseli dışarı taşar) */
   hero: Pt;
   boss: Pt;
-  /** yarıların ve bandın çokgenleri (ekran) */
+  /** yüz kutuları (ekran) */
+  heroFace: Rect;
+  bossFace: Rect;
+  /** şimşek kesiti: soldan sağa x'te artan zigzag (ekranın iki yanından taşar); düz taban çizgisi `base` */
+  bolt: Pt[];
+  branches: Pt[][];
+  base: Line;
+  /** yarıların çokgenleri (kesitle sınırlı; içbükey olabilir) */
   heroPoly: Pt[];
   bossPoly: Pt[];
-  bandPoly: Pt[];
-  /** yarıların ve büstlerin giriş yönü (yatay kayma): +1 sağdan, −1 soldan */
-  heroFrom: -1 | 1;
-  bossFrom: -1 | 1;
+  /** radyal hız çizgilerinin kaynağı (boss: sağ üst köşe, kahraman: sol alt köşe) */
+  bossRay: Pt;
+  heroRay: Pt;
+  /** girişin geldiği yön (birim vektöre yakın; boss sağ üstten, kahraman sol alttan) */
+  bossFrom: Pt;
+  heroFrom: Pt;
   bossBub: Bub;
   heroBub: Bub;
-  /** boss adı + ipucu sütunu; kahraman adı sütunu */
+  /** ad plakası + alt yazı (+ boss'ta ipucu) sütunları */
   bossCol: Col;
   heroCol: Col;
-  tag: Pt & { align: 'left' | 'center' };
   vs: Pt & { rot: number; size: number };
   /** "Dokun · mesaiye dön" satırının merkezi; balonlar/plaka bunun üstüne taşarsa gizlenir (`hintTop`) */
   hint: Pt;
@@ -93,9 +125,11 @@ export interface VsLayout extends VsFrame {
 }
 
 const fin = (v: number, d: number) => (Number.isFinite(v) ? v : d);
+const r = (v: number) => Math.round(v);
+const r1 = (v: number) => Math.round(v * 10) / 10;
 
-/** Ekran yönü ve tam sayı büst ölçeği. */
-export function vsFrame(inp: VsIn): VsFrame {
+/** Ekran yönü, kural ölçeği ve balon genişlikleri. `k` verilirse o CSS ölçeği (küçültme denemesi). */
+export function vsFrame(inp: VsIn, k?: number): VsFrame {
   const W = Math.max(1, fin(inp.W, 1)),
     H = Math.max(1, fin(inp.H, 1)),
     s = fin(inp.s, 0) > 0 ? inp.s : 1,
@@ -106,27 +140,137 @@ export function vsFrame(inp: VsIn): VsFrame {
     rule =
       mode === 'phone'
         ? Math.min((Wc * 0.66) / VS_BW, (Hc * 0.36) / VS_BH)
-        : Math.min((Wc * 0.3) / VS_BW, (Hc * 0.45) / VS_BH),
-    kCss = Math.max(3, Math.floor(rule)),
-    kDev = Number.isInteger(dpr) ? kCss * dpr : Math.max(3, Math.floor(Math.max(3, rule) * dpr)),
+        : Math.min((Wc * 0.36) / VS_BW, (Hc * 0.62) / VS_BH),
+    kCss = Math.max(3, Math.floor(k ?? rule)),
+    kDev = Number.isInteger(dpr) ? kCss * dpr : Math.max(3, Math.floor(kCss * dpr)),
     sc = kDev / (dpr * s),
-    bw = VS_BW * sc,
-    bh = VS_BH * sc,
     L = fin(inp.safe.left, 0),
-    R = W - fin(inp.safe.right, 0),
-    half = (R - L) / 2;
-  const bub = mode === 'phone' ? R - L - 24 : Math.min(bw + 80, half - 32);
-  return { mode, kCss, kDev, sc, bw, bh, bossBubW: bub, heroBubW: bub };
+    R = W - fin(inp.safe.right, 0);
+  const bub = mode === 'phone' ? R - L - 28 : Math.max(220, Math.min(400, (R - L) * 0.42));
+  const plateH = mode === 'pc' && H < 640 ? VS_PLATE_PC_LOW : VS_PLATE_PC;
+  return { mode, kCss, kDev, sc, bw: VS_BW * sc, bh: VS_BH * sc, bossBubW: r(bub), heroBubW: r(bub), plateH };
+}
+
+/** Kozmetik sabit tohumlu sayı üreteci (yerleşim her açılışta aynı) */
+export function lcg(seed: number) {
+  let v = Math.max(1, Math.floor(seed) % 2147483647);
+  return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
 }
 
 /**
- * Tam yerleşim. `bossBubH` / `heroBubH`: ölçülen balon boyları (cevap yoksa 0). Telefonda boss balonu ve büstler
- * üstten dizilir; kahramanın balonu alt sınıra taşarsa dizi yukarı kayar (boss balonu büstün başına biner, balon üstte
- * çizilir), yine de taşarsa ipucu satırı gizlenir (`hintTop` karşılaştırması çağıranda).
+ * Zigzag şimşek: `base` doğrusu boyunca x0 → x1, düzensiz adımlarla ± `amp` sapan kırık çizgi + 3 ince dal (çeyrek,
+ * orta, üç çeyrek noktalarından; sırayla yukarı/aşağı). x'te kesin artan (yarılar `boltY` ile ayrılır).
+ */
+export function vsBolt(base: Line, x0: number, x1: number, amp = VS_AMP, seed = 7) {
+  const rnd = lcg(seed),
+    y = (x: number) => base.c.y + base.m * (x - base.c.x),
+    span = Math.max(1, x1 - x0),
+    n = Math.max(8, Math.round(span / 38)),
+    step = span / n,
+    pts: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const edge = i === 0 || i === n,
+      x = edge ? x0 + step * i : x0 + step * (i + (rnd() - 0.5) * 0.5),
+      sg = i % 2 ? 1 : -1,
+      // ara sıra büyük kırılma (şimşek düzenli testere dişi değil)
+      k = edge ? 0.3 : rnd() < 0.25 ? 1 : 0.35 + rnd() * 0.5;
+    pts.push({ x: r1(x), y: r1(y(x) + sg * amp * k) });
+  }
+  const branches: Pt[][] = [];
+  [0.22, 0.52, 0.8].forEach((fr, j) => {
+    const i = Math.min(n - 1, Math.max(1, Math.round(n * fr))),
+      o = pts[i],
+      up = j % 2 === 0 ? -1 : 1, // −1: boss yarısına (yukarı), +1: kahraman yarısına
+      len = Math.min(140, Math.max(60, span * 0.16)),
+      ang = Math.atan(base.m) + up * (0.5 + rnd() * 0.35),
+      br: Pt[] = [o];
+    for (let s = 1; s <= 4; s++) {
+      const d = (len * s) / 4,
+        jit = (rnd() - 0.5) * 24;
+      br.push({
+        x: r1(o.x + Math.cos(ang) * d - Math.sin(ang) * jit),
+        y: r1(o.y + Math.sin(ang) * d + Math.cos(ang) * jit),
+      });
+    }
+    branches.push(br);
+  });
+  return { pts, branches };
+}
+
+/** Kesitin x'teki yüksekliği (doğrusal ara değer; uçların dışında uç değeri) */
+export function boltY(pts: Pt[], x: number) {
+  if (!pts.length) return 0;
+  if (x <= pts[0].x) return pts[0].y;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1],
+      b = pts[i];
+    if (x <= b.x) return a.y + ((b.y - a.y) * (x - a.x)) / Math.max(1e-9, b.x - a.x);
+  }
+  return pts[pts.length - 1].y;
+}
+/** [x0, x1] aralığında kesitin en yüksek noktası (`lo`, en küçük y) ve en alçak noktası (`hi`, en büyük y) */
+export function boltSpan(pts: Pt[], x0: number, x1: number) {
+  let lo = Math.min(boltY(pts, x0), boltY(pts, x1)),
+    hi = Math.max(boltY(pts, x0), boltY(pts, x1));
+  for (const p of pts)
+    if (p.x > x0 && p.x < x1) {
+      lo = Math.min(lo, p.y);
+      hi = Math.max(hi, p.y);
+    }
+  return { lo, hi };
+}
+
+/** Işın `o + s·d` taban doğrusuna (± pay) değene dek kaç px (hız çizgileri kendi yarısında kalsın) */
+export function rayLen(o: Pt, d: Pt, base: Line, side: 'above' | 'below', pad: number, max: number) {
+  // g(s) = (o.y + s·d.y) − (c.y + m·(o.x + s·d.x − c.x)); above: g ≤ −pad, below: g ≥ pad
+  const g0 = o.y - (base.c.y + base.m * (o.x - base.c.x)),
+    gd = d.y - base.m * d.x,
+    lim = side === 'above' ? -pad : pad,
+    inside = (g: number) => (side === 'above' ? g <= lim : g >= lim);
+  if (!inside(g0)) return 0;
+  if (Math.abs(gd) < 1e-9) return max;
+  const s = (lim - g0) / gd;
+  return s > 0 ? Math.min(max, s) : max;
+}
+
+const face = (p: Pt, sc: number): Rect => ({
+  x: p.x + VS_FACE.x * sc,
+  y: p.y + VS_FACE.y * sc,
+  w: VS_FACE.w * sc,
+  h: VS_FACE.h * sc,
+});
+
+function polys(bolt: Pt[], W: number, H: number) {
+  const P = 40;
+  return {
+    bossPoly: [{ x: -P, y: -P }, { x: W + P, y: -P }, ...[...bolt].reverse()],
+    heroPoly: [...bolt, { x: W + P, y: H + P }, { x: -P, y: H + P }],
+  };
+}
+
+/**
+ * Tam yerleşim. `bossBubH` / `heroBubH`: ölçülen balon boyları (laf yoksa 0). Sığmazsa büst ölçeği bir basamak küçülür
+ * (en az ×3); yine de taşarsa en az taşan seçilir, ipucu satırı gizlenir (`hintTop` karşılaştırması çağıranda).
  */
 export function vsLayout(inp: VsIn, bossBubH: number, heroBubH: number): VsLayout {
-  const f = vsFrame(inp),
-    W = Math.max(1, fin(inp.W, 1)),
+  const f0 = vsFrame(inp);
+  let best: { L: VsLayout; over: number } | null = null;
+  for (let k = f0.kCss; k >= 3; k--) {
+    const t = place(inp, vsFrame(inp, k), bossBubH, heroBubH);
+    if (t.over <= 0) return t.L;
+    if (!best || t.over < best.over) best = t;
+  }
+  return (best ?? place(inp, f0, bossBubH, heroBubH)).L;
+}
+
+function place(
+  inp: VsIn,
+  f: VsFrame,
+  bossBubH: number,
+  heroBubH: number,
+  ex = { a: 0, b: 0 },
+): { L: VsLayout; over: number } {
+  const W = Math.max(1, fin(inp.W, 1)),
     H = Math.max(1, fin(inp.H, 1)),
     L = fin(inp.safe.left, 0),
     R = W - fin(inp.safe.right, 0),
@@ -134,138 +278,176 @@ export function vsLayout(inp: VsIn, bossBubH: number, heroBubH: number): VsLayou
     bot = H - fin(inp.safe.bottom, 0),
     bB = Math.max(0, fin(bossBubH, 0)),
     hB = Math.max(0, fin(heroBubH, 0)),
-    { bw, bh } = f,
-    e = 6,
-    hintY = Math.round(bot - 14),
-    hintTop = hintY - 10;
-  const r = (v: number) => Math.round(v);
+    { bw, bh, sc } = f,
+    hintY = r(bot - 14),
+    hintTop = hintY - 10,
+    clear = VS_CORE + VS_GLOW + 4; // kesitten güvenli uzaklık
   if (f.mode === 'phone') {
-    const mid = (L + R) / 2,
+    const e = 6,
+      mid = (L + R) / 2,
       bossX = r(R - e - bw),
       heroX = r(L + e),
-      bubX = r(L + 12),
-      bubY0 = r(top + 28);
-    // boss büstü balonun altında; alt kenarı bölmenin büstün altındaki en alçak noktasında (sağ uç)
-    let bossTop = bubY0 + (bB > 0 ? bB + 16 : 0);
-    const yc0 = (bt: number) => bt + bh - 2 - VS_TILT * (bossX + bw - mid),
-      heroTopOf = (yc: number) => yc + VS_TILT * (heroX + bw / 2 - mid) - 8,
-      heroBubBottom = (bt: number) => heroTopOf(yc0(bt)) + bh + (hB > 0 ? 16 + hB : 0);
-    const over = heroBubBottom(bossTop) - (hintTop - 4);
-    if (over > 0) bossTop -= Math.min(over, Math.max(0, bossTop - bubY0 - 24));
-    bossTop = r(bossTop);
-    const yc = yc0(bossTop),
-      diag = (x: number) => yc + VS_TILT * (x - mid),
-      heroTop = r(heroTopOf(yc)),
-      heroBubY = r(heroTop + bh + 16),
-      b = VS_BAND,
-      colX = r(L + e + 4),
-      hcolX = r(heroX + bw + 8);
-    return {
+      bubX = r(L + 14),
+      bubY0 = r(top + 12),
+      bossTop = r(bubY0 + (bB > 0 ? bB + VS_SPIKE + 16 : 0) + ex.a),
+      // taban: boss büstünün sağ alt köşesinin biraz üstünden sağa doğru iner (büstün alt kenarı kesitle kesilir)
+      base: Line = { c: { x: mid, y: bossTop + bh - 6 - VS_TILT * (bossX + bw - mid) }, m: VS_TILT },
+      { pts, branches } = vsBolt(base, L - 30, R + 30),
+      hfx = heroX + VS_FACE.x * sc,
+      // kahraman yüzü kesitin altında kalır (yüz kutusunun üstü ≥ kesitin o aralıktaki en alçak noktası + pay)
+      heroTop = r(boltSpan(pts, hfx - 4, hfx + VS_FACE.w * sc + 4).hi + clear - VS_FACE.y * sc + ex.b),
+      faceBot = heroTop + (VS_FACE.y + VS_FACE.h) * sc;
+    let heroBubY = r(heroTop + bh + VS_SPIKE + 16);
+    // balon "Dokun" satırına taşıyorsa çeneye kadar çıkar (göğsün üstüne biner, yüze değmez)
+    if (hB > 0 && heroBubY + hB + VS_SPIKE > hintTop - 4)
+      heroBubY = r(Math.max(faceBot + VS_SPIKE + 18, hintTop - 4 - hB - VS_SPIKE));
+    const over = hB > 0 ? heroBubY + hB + VS_SPIKE - (hintTop - 4) : 0;
+    // uzun ekranda boşluk altta yığılmasın: artan yüksekliğin bir kısmı boss büstünün üstüne ve kesitle kahraman
+    // arasına dağılır (altta gündem plakası için pay kalır)
+    const slack = hintTop - 4 - VS_PLATE_RESERVE - (hB > 0 ? heroBubY + hB + VS_SPIKE : heroTop + bh);
+    if (ex.a === 0 && ex.b === 0 && slack > 12)
+      return place(inp, f, bossBubH, heroBubH, {
+        a: r(Math.min(48, slack * 0.3)),
+        b: r(Math.min(64, slack * 0.4)),
+      });
+    const colX = r(L + 10),
+      hcolX = r(heroX + bw + 6),
+      bossFace = face({ x: bossX, y: bossTop }, sc),
+      heroFace = face({ x: heroX, y: heroTop }, sc),
+      // VS damgası: kesitin üstünde, kahraman yüzünün sağında (iki yüzün arasındaki boşluk)
+      vsX = r(Math.max(mid + 20, (heroFace.x + heroFace.w + R) / 2 - 6));
+    const Lo: VsLayout = {
       ...f,
       hero: { x: heroX, y: heroTop },
       boss: { x: bossX, y: bossTop },
-      bossPoly: [
-        { x: 0, y: 0 },
-        { x: W, y: 0 },
-        { x: W, y: diag(W) - b },
-        { x: 0, y: diag(0) - b },
-      ],
-      heroPoly: [
-        { x: 0, y: diag(0) + b },
-        { x: W, y: diag(W) + b },
-        { x: W, y: H },
-        { x: 0, y: H },
-      ],
-      bandPoly: [
-        { x: 0, y: diag(0) - b },
-        { x: W, y: diag(W) - b },
-        { x: W, y: diag(W) + b },
-        { x: 0, y: diag(0) + b },
-      ],
-      bossFrom: 1,
-      heroFrom: -1,
-      bossBub: { x: bubX, y: bubY0, w: f.bossBubW, tailX: r(bossX + bw * 0.5), tail: 'down' },
-      heroBub: { x: bubX, y: heroBubY, w: f.heroBubW, tailX: r(heroX + bw * 0.5), tail: 'up' },
+      heroFace,
+      bossFace,
+      bolt: pts,
+      branches,
+      base,
+      ...polys(pts, W, H),
+      bossRay: { x: R, y: top },
+      heroRay: { x: L, y: bot },
+      bossFrom: { x: 0.8, y: -0.6 },
+      heroFrom: { x: -0.8, y: 0.6 },
+      bossBub: {
+        x: bubX,
+        y: bubY0,
+        w: f.bossBubW,
+        h: bB,
+        tail: 'down',
+        tip: { x: r(bossX + bw * 0.4), y: r(bubY0 + bB + VS_SPIKE + 14) },
+        rot: -0.025,
+      },
+      heroBub: {
+        x: bubX,
+        y: heroBubY,
+        w: f.heroBubW,
+        h: hB,
+        tail: 'up',
+        tip: { x: r(heroX + bw * 0.58), y: r(heroBubY - VS_SPIKE - 14) },
+        rot: 0.02,
+      },
       bossCol: {
         x: colX,
-        y: r(bossTop + 8),
-        w: Math.max(40, bossX - colX - 8),
-        bottom: r(diag(colX) - b - 6),
+        y: r(bossTop + 4),
+        // plaka büstün yüzsüz sol kenarına biraz binebilir (yüz kutusuna değmez)
+        w: Math.max(60, r(bossFace.x - 6 - colX)),
+        bottom: r(boltSpan(pts, colX, bossX).lo - clear),
         align: 'left',
       },
       heroCol: {
-        x: hcolX,
-        y: r(diag(R) + b + 10),
-        w: Math.max(40, r(R - e - 4) - hcolX),
-        bottom: r(heroTop + bh),
+        x: Math.min(hcolX, r(heroFace.x + heroFace.w + 6)),
+        y: r(boltSpan(pts, hcolX, R).hi + clear + 4),
+        w: Math.max(60, r(R - 8) - Math.min(hcolX, r(heroFace.x + heroFace.w + 6))),
+        bottom: r(Math.min(heroTop + bh, heroBubY - VS_SPIKE - 6)),
         align: 'right',
       },
-      tag: { x: r(mid), y: r(top + 6), align: 'center' },
-      vs: { x: r(mid), y: r(diag(mid)), rot: Math.atan(VS_TILT), size: 64 },
+      vs: { x: vsX, y: r(boltY(pts, vsX)), rot: -0.16, size: 72 },
       hint: { x: r(mid), y: hintY },
       hintTop,
-      plate: { x: bubX, y: r(heroBubY + (hB > 0 ? hB + 10 : 0)), w: f.heroBubW },
+      plate: { x: bubX, y: r(heroBubY + (hB > 0 ? hB + VS_SPIKE + 8 : 0)), w: f.heroBubW },
     };
+    return { L: Lo, over };
   }
-  // PC: sol kahraman, sağ boss; bölme hafif eğik (üstte sağa yatık)
-  const midY = (top + bot) / 2,
-    xc = (L + R) / 2,
-    dx = (y: number) => xc - VS_TILT_PC * (y - midY),
-    heroCx = L + (R - L) * 0.245,
-    bossCx = L + (R - L) * 0.755,
-    nameRoom = 22 + 44 + 12,
-    colH = nameRoom + bh + 16 + Math.max(bB, hB, 40),
-    bustY = r(top + Math.max(8, (bot - 28 - top - colH) / 2) + nameRoom),
-    b = VS_BAND,
-    bubY = r(bustY + bh + 16);
-  return {
+  // PC: boss sağ üst köşe, kahraman sol alt köşe; kesit iki yüzün arasından geçer
+  const cx = (L + R) / 2,
+    cy = (top + bot) / 2,
+    m = Math.max(0.22, Math.min(0.42, (0.62 * (bot - top)) / (R - L))),
+    bossX = r(R - 10 - bw),
+    bossY = r(top + 10),
+    heroX = r(L + 22),
+    heroY = r(bot - bh),
+    bossFace = face({ x: bossX, y: bossY }, sc),
+    heroFace = face({ x: heroX, y: heroY }, sc),
+    yAt = (x: number) => cy + m * (x - cx),
+    // taban kayması: boss yüzünün sol altı kesitin üstünde, kahraman yüzünün sağ üstü altında kalsın
+    offMin = bossFace.y + bossFace.h + VS_AMP + clear - yAt(bossFace.x),
+    offMax = heroFace.y - VS_AMP - clear - yAt(heroFace.x + heroFace.w),
+    off = offMin > offMax ? (offMin + offMax) / 2 : 0 < offMin ? offMin : 0 > offMax ? offMax : 0,
+    base: Line = { c: { x: cx, y: cy + off }, m },
+    { pts, branches } = vsBolt(base, L - 30, R + 30, VS_AMP + 2, 11),
+    gap = 18,
+    bw2 = f.bossBubW,
+    // boss: plaka + alt yazı, altında balon; hepsi büstün solunda, kesitin üstünde
+    bRight = bossX - gap,
+    bubBX = r(bRight - bw2),
+    bubBY = r(bossY + 8 + f.plateH + VS_SUB + 12 + VS_SPIKE),
+    bossLim = boltSpan(pts, bubBX, bRight).lo - clear,
+    // kahraman: plaka + alt yazı kesitin altında, sonra balon; büstün sağında
+    hLeft = r(heroX + bw + gap),
+    heroPlateY = r(Math.max(boltSpan(pts, hLeft, hLeft + f.heroBubW).hi + clear, top)),
+    mouthH = heroY + VS_MOUTH * sc;
+  let bubHY = r(heroPlateY + f.plateH + VS_SUB + 12 + VS_SPIKE);
+  if (hB > 0) bubHY = r(Math.max(bubHY, Math.min(mouthH - hB / 2, hintTop - 4 - hB - VS_SPIKE)));
+  const over = Math.max(
+    bB > 0 ? bubBY + bB + VS_SPIKE - bossLim : 0,
+    hB > 0 ? bubHY + hB + VS_SPIKE - (hintTop - 4) : 0,
+  );
+  const mouthB = bossY + VS_MOUTH * sc,
+    hRight = hLeft + f.heroBubW,
+    plateW = r(Math.max(200, Math.min(320, R - 16 - (hRight + 24)))),
+    plateX = r(Math.min(R - 16 - plateW, hRight + 24));
+  const Lo: VsLayout = {
     ...f,
-    hero: { x: r(heroCx - bw / 2), y: bustY },
-    boss: { x: r(bossCx - bw / 2), y: bustY },
-    heroPoly: [
-      { x: 0, y: 0 },
-      { x: dx(0) - b, y: 0 },
-      { x: dx(H) - b, y: H },
-      { x: 0, y: H },
-    ],
-    bossPoly: [
-      { x: dx(0) + b, y: 0 },
-      { x: W, y: 0 },
-      { x: W, y: H },
-      { x: dx(H) + b, y: H },
-    ],
-    bandPoly: [
-      { x: dx(0) - b, y: 0 },
-      { x: dx(0) + b, y: 0 },
-      { x: dx(H) + b, y: H },
-      { x: dx(H) - b, y: H },
-    ],
-    heroFrom: -1,
-    bossFrom: 1,
-    bossBub: { x: r(bossCx - f.bossBubW / 2), y: bubY, w: f.bossBubW, tailX: r(bossCx), tail: 'up' },
-    heroBub: { x: r(heroCx - f.heroBubW / 2), y: bubY, w: f.heroBubW, tailX: r(heroCx), tail: 'up' },
-    bossCol: {
-      x: r(bossCx - f.bossBubW / 2),
-      y: r(bustY - 12),
-      w: f.bossBubW,
-      bottom: r(bustY - 12),
-      align: 'center',
-      up: true,
+    hero: { x: heroX, y: heroY },
+    boss: { x: bossX, y: bossY },
+    heroFace,
+    bossFace,
+    bolt: pts,
+    branches,
+    base,
+    ...polys(pts, W, H),
+    bossRay: { x: R, y: top },
+    heroRay: { x: L, y: bot },
+    bossFrom: { x: 0.85, y: -0.5 },
+    heroFrom: { x: -0.85, y: 0.5 },
+    bossBub: {
+      x: bubBX,
+      y: bubBY,
+      w: bw2,
+      h: bB,
+      tail: 'right',
+      tip: { x: r(bossX + 10 * sc), y: r(Math.max(bubBY + 14, Math.min(bubBY + bB + 20, mouthB))) },
+      rot: -0.025,
     },
-    heroCol: {
-      x: r(heroCx - f.heroBubW / 2),
-      y: r(bustY - 12),
+    heroBub: {
+      x: hLeft,
+      y: bubHY,
       w: f.heroBubW,
-      bottom: r(bustY - 12),
-      align: 'center',
-      up: true,
+      h: hB,
+      tail: 'left',
+      tip: { x: r(heroX + bw - 10 * sc), y: r(Math.max(bubHY - 20, Math.min(bubHY + hB - 6, mouthH))) },
+      rot: 0.02,
     },
-    tag: { x: r(bossCx), y: r(top + 10), align: 'center' },
-    vs: { x: r(dx(midY)), y: r(midY), rot: Math.atan(VS_TILT_PC), size: 64 },
-    hint: { x: r(bossCx), y: hintY },
+    bossCol: { x: bubBX, y: r(bossY + 8), w: bw2, bottom: r(bossLim), align: 'right' },
+    heroCol: { x: hLeft, y: heroPlateY, w: f.heroBubW, bottom: r(bubHY - 6), align: 'left' },
+    vs: { x: r(cx), y: r(boltY(pts, cx)), rot: -0.14, size: 104 },
+    hint: { x: r(R - 110), y: hintY },
     hintTop,
-    plate: { x: r(bossCx - f.bossBubW / 2), y: r(bubY + (bB > 0 ? bB + 10 : 0)), w: f.bossBubW },
+    plate: { x: plateX, y: r(Math.max(bubHY, boltY(pts, plateX + plateW) + clear)), w: plateW },
   };
+  return { L: Lo, over };
 }
 
 /** Nokta çokgenin içinde mi (test ve yerleşim denetimi; çift-tek kuralı) */
@@ -277,4 +459,45 @@ export function inPoly(p: Pt, poly: Pt[]) {
     if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
+}
+
+/** İki dikdörtgen kesişiyor mu (`pad` kadar yakınlık da sayılır) */
+export function overlap(a: Rect, b: Rect, pad = 0) {
+  return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+}
+
+/** Balonun dikenler dahil dış kutusu (eğik duruşun payı dahil) */
+export function bubBox(b: Bub): Rect {
+  const tilt = Math.abs(Math.sin(b.rot)) * b.w * 0.5 + 2;
+  return {
+    x: b.x - VS_SPIKE,
+    y: b.y - VS_SPIKE - tilt,
+    w: b.w + VS_SPIKE * 2,
+    h: b.h + VS_SPIKE * 2 + tilt * 2,
+  };
+}
+
+/**
+ * Manga balonu: dikdörtgenin çevresinde sivri/patlama kenarı (dikenler dışa en çok `spike`). Kuyruk ayrı çizilir.
+ * Saf (test: noktalar `spike` payının içinde, metin dikdörtgeni çokgenin içinde).
+ */
+export function burstPoly(b: Rect, spike = VS_SPIKE, seed = 3): Pt[] {
+  const rnd = lcg(seed),
+    out: Pt[] = [],
+    cx = b.x + b.w / 2,
+    cy = b.y + b.h / 2,
+    rx = b.w / 2,
+    ry = b.h / 2,
+    n = Math.max(14, Math.round((2 * (b.w + b.h)) / 26)),
+    p = 8; // süper elips üssü: köşeleri hafif yuvarlak dikdörtgen
+  for (let i = 0; i < n * 2; i++) {
+    const t = (i / (n * 2)) * Math.PI * 2,
+      c = Math.cos(t),
+      s = Math.sin(t),
+      ex = Math.sign(c) * Math.pow(Math.abs(c), 2 / p),
+      ey = Math.sign(s) * Math.pow(Math.abs(s), 2 / p),
+      k = i % 2 === 0 ? spike * (0.5 + rnd() * 0.5) : spike * 0.1;
+    out.push({ x: r1(cx + ex * (rx + k)), y: r1(cy + ey * (ry + k)) });
+  }
+  return out;
 }

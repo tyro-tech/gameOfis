@@ -1,7 +1,8 @@
 /**
  * Mod kartlarının küçük pixel sahneleri (F5H; yeni dış görsel yok, kodla). Saf: Phaser yok; çıktı sanat pikseli
  * cinsinden dikdörtgen listesi, sahne (`ModeScene`) bunu bir tuvale çizip tam sayı ölçekle (`ART_K`) kartın arkasına
- * koyar. Hikâye = sabah çay ocağı (sıcak), Survivor = ofis katı + düşman siluetleri (sarı vurgu), Fazla Mesai = gece,
+ * koyar. Hikâye = ilk sabah plaza lobisi (sıcak: cam cephe + gün doğumu, asansör + "24" kat göstergesi, turnike
+ * sırası; F5N: çay ocağı ima edilmez), Survivor = ofis katı + düşman siluetleri (sarı vurgu), Fazla Mesai = gece,
  * karanlık pencereler, şehir ışıkları (kırmızı). Metin tarafı kademeli karartılır (`shade`): yan düzende sol, sahne
  * düzeninde alt. Rastgelelik yok (sabit hash): aynı boyda her açılışta aynı kare. Birim testi mode-art.test.ts.
  */
@@ -59,96 +60,106 @@ export function hash01(i: number): number {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** 3×5 piksel rakam (kat göstergesi) */
+const DIGIT: Record<string, readonly string[]> = {
+  '2': ['111', '001', '111', '100', '111'],
+  '4': ['101', '101', '111', '001', '001'],
+};
+function digits(p: Canvas, x: number, y: number, txt: string, c: string) {
+  [...txt].forEach((d, i) =>
+    (DIGIT[d] ?? []).forEach((row, j) => {
+      for (let k = 0; k < 3; k++) if (row[k] === '1') p.r(x + i * 4 + k, y + j, 1, 1, c);
+    }),
+  );
+}
+
+/** Hikâye: plaza lobisi, ilk sabah (cam cephe + gün doğumu, asansör + "24" kat göstergesi, turnike sırası). */
 function story(p: Canvas) {
   const { C, R } = p,
-    ct = R - clamp(Math.round(R * 0.2), 8, 22); // tezgâh üstü
+    ct = R - clamp(Math.round(R * 0.2), 8, 22); // zemin çizgisi
   p.r(0, 0, C, R, '#3b2418');
-  p.r(0, 0, C, Math.round(R * 0.1), '#2c1a12');
-  // fayans (tezgâh arkası)
-  const ty = Math.round(R * 0.55);
-  p.r(0, ty, C, ct - ty, '#4a2e1e');
-  for (let x = 2; x < C; x += 7) p.r(x, ty, 1, ct - ty, '#3d2518');
-  for (let y = ty + 5; y < ct; y += 6) p.r(0, y, C, 1, '#3d2518');
-  // pencere: gün doğumu
-  const ww = clamp(Math.round(C * 0.3), 20, 64),
-    wx = Math.round(C * 0.56),
-    wy = Math.round(R * 0.13),
-    wh = clamp(Math.round(R * 0.34), 10, 48);
-  p.r(wx - 6, wy - 4, ww + 12, wh + 10, '#46291b');
-  p.r(wx - 2, wy - 2, ww + 4, wh + 4, '#21140e');
+  // tavan + gömme lambalar
+  const cy = Math.round(R * 0.1);
+  p.r(0, 0, C, cy, '#2c1a12');
+  for (let x = 6; x < C; x += 22) {
+    p.r(x, cy - 1, 8, 1, '#ffe2a0');
+    p.r(x + 1, cy, 6, 1, '#c98a3a');
+  }
+  // cam cephe (tavandan zemine): gün doğumu, karşı plazalar, kayıtlar, yansıma
+  const gx = Math.round(C * 0.5),
+    gy = cy + 2,
+    gw = C - gx,
+    gh = ct - gy;
+  p.r(gx - 2, gy - 2, gw + 2, gh + 2, '#21140e');
   const sky = ['#d9774a', '#e98a4f', '#f2a65a', '#f6bd6e', '#f9d58c', '#fbe3a8'];
-  sky.forEach((c, i) => p.r(wx, wy + Math.floor((wh * i) / sky.length), ww, Math.ceil(wh / sky.length), c));
-  p.disc(wx + ww * 0.68, wy + wh * 0.86, Math.max(3, Math.round(wh * 0.26)), '#fff1c4', [wx, wy, ww, wh]);
-  for (let x = wx, i = 0; x < wx + ww; i++) {
-    const bw = 3 + Math.floor(hash01(i + 11) * 5),
-      bh = 2 + Math.floor(hash01(i + 41) * wh * 0.35);
-    p.r(x, wy + wh - bh, Math.min(bw, wx + ww - x), bh, i % 2 ? '#a5583a' : '#b8673f');
+  sky.forEach((c, i) => p.r(gx, gy + Math.floor((gh * i) / sky.length), gw, Math.ceil(gh / sky.length), c));
+  p.disc(gx + gw * 0.3, gy + gh * 0.72, Math.max(3, Math.round(gh * 0.16)), '#fff1c4', [gx, gy, gw, gh]);
+  for (let x = gx, i = 0; x < gx + gw; i++) {
+    const bw = 4 + Math.floor(hash01(i + 11) * 6),
+      bh = Math.round(gh * (0.2 + hash01(i + 41) * 0.45));
+    p.r(x, gy + gh - bh, Math.min(bw, gx + gw - x), bh, i % 2 ? '#a5583a' : '#b8673f');
+    for (let yy = gy + gh - bh + 2; yy < gy + gh - 1; yy += 3)
+      if (x + 1 < gx + gw) p.r(x + 1, yy, Math.min(bw - 2, gx + gw - x - 1), 1, '#c87a4c');
     x += bw;
   }
-  p.r(wx + Math.floor(ww / 2), wy, 1, wh, '#21140e');
-  p.r(wx, wy + Math.floor(wh / 2), ww, 1, '#21140e');
-  p.r(wx - 3, wy + wh + 2, ww + 6, 2, '#6b4a30');
-  // sarkan lamba
-  const lx = Math.round(C * 0.2),
-    lh = Math.round(R * 0.16);
-  p.r(lx, 0, 1, lh, '#1c120c');
-  p.r(lx - 3, lh, 7, 3, '#c98a3a');
-  p.r(lx - 2, lh + 3, 5, 1, '#ffe2a0');
-  // raf + fincanlar
-  const sx = Math.round(C * 0.06),
-    sy = Math.round(R * 0.4),
-    sw = Math.round(C * 0.24);
-  p.r(sx, sy, sw, 2, '#6b4a30');
-  for (let x = sx + 2; x + 3 < sx + sw; x += 6) {
-    p.r(x, sy - 3, 3, 3, '#d9d2c3');
-    p.r(x + 3, sy - 2, 1, 1, '#d9d2c3');
+  for (let x = gx + 15; x < gx + gw; x += 16) p.r(x, gy, 1, gh, '#5a3a26');
+  p.r(gx, gy + Math.round(gh * 0.42), gw, 1, '#5a3a26');
+  for (let i = 0; i < gh; i++) {
+    const x = gx + Math.round(gw * 0.62) + Math.round(i * 0.5);
+    if (x < gx + gw) p.r(x, gy + gh - 1 - i, 2, 1, i % 3 ? '#fde9bd' : '#fbe3a8');
   }
-  // tezgâh
+  // asansör: pirinç kasa, çelik kapılar, üstte "24" kat göstergesi, çağırma düğmesi
+  const ew = 16,
+    eh = clamp(Math.round(R * 0.3), 14, 26),
+    ex = Math.round(C * 0.3),
+    ey = ct - eh;
+  p.r(ex - 2, ey - 2, ew + 4, eh + 2, '#9a7048');
+  p.r(ex, ey, ew, eh, '#a8acb8');
+  p.r(ex, ey, 1, eh, '#e4e6ee');
+  p.r(ex + ew / 2 - 1, ey, 1, eh, '#6d7180');
+  p.r(ex + ew / 2, ey, 1, eh, '#e4e6ee');
+  p.r(ex + ew - 2, ey, 2, eh, '#6d7180');
+  const iy = Math.max(cy + 1, ey - 9);
+  p.r(ex + 2, iy, 12, 7, '#15100c');
+  p.r(ex + 2, iy + 7, 12, 1, '#9a7048');
+  digits(p, ex + 4, iy + 1, '24', '#ffb04a');
+  p.r(ex + ew + 4, ey + Math.round(eh * 0.45), 3, 5, '#6b4a30');
+  p.r(ex + ew + 5, ey + Math.round(eh * 0.45) + 1, 1, 1, '#ffb04a');
+  p.r(ex + ew + 5, ey + Math.round(eh * 0.45) + 3, 1, 1, '#d9d2c3');
+  // zemin: cilalı taş, cam cepheden ışık yansıması
   p.r(0, ct, C, 2, '#9a7048');
   p.r(0, ct + 2, C, R - ct - 2, '#4a3222');
-  for (let x = 10; x < C; x += 16) p.r(x, ct + 3, 1, R - ct - 3, '#3a2719');
-  for (let x = 4; x < C; x += 16) p.r(x, ct + 5, 2, 1, '#9a7048');
-  // çaydanlık (iki katlı) + buhar
-  const kx = Math.round(C * 0.34),
-    bw = 12,
-    bh = 9,
-    by = ct - bh;
-  p.r(kx, by, bw, bh, '#a8acb8');
-  p.r(kx, by, 2, bh, '#e4e6ee');
-  p.r(kx + bw - 3, by, 3, bh, '#6d7180');
-  p.r(kx - 1, by, bw + 2, 1, '#c8ccd6');
-  p.r(kx - 2, by + 2, 1, 4, '#2a2a30');
-  p.r(kx + bw, by + 3, 2, 1, '#a8acb8');
-  p.r(kx + bw + 2, by + 2, 1, 1, '#a8acb8');
-  const ux = kx + 2,
-    uy = by - 6;
-  p.r(ux, uy, 8, 6, '#b4b8c4');
-  p.r(ux, uy, 1, 6, '#e4e6ee');
-  p.r(ux + 6, uy, 2, 6, '#6d7180');
-  p.r(ux + 3, uy - 1, 2, 1, '#2a2a30');
-  for (const [dx, dy, c] of [
-    [4, -4, '#f3e3cc'],
-    [3, -6, '#e6cfb0'],
-    [5, -8, '#f3e3cc'],
-    [4, -10, '#d9c3a6'],
-    [6, -12, '#e6cfb0'],
-  ] as const)
-    p.r(ux + dx, uy + dy, 1, 1, c);
-  // tepsi + ince belli bardaklar
-  const tx = kx + bw + 7;
-  p.r(tx, ct - 1, 24, 1, '#d6a84a');
-  for (let i = 0; i < 4; i++) {
-    const gx = tx + 2 + i * 6,
-      gy = ct - 7;
-    p.r(gx - 1, gy + 5, 5, 1, '#d0ccd4');
-    p.r(gx, gy, 3, 1, '#efe6da');
-    p.r(gx, gy + 1, 3, 1, '#c13a1c');
-    p.r(gx + 1, gy + 2, 1, 1, '#a02c16');
-    p.r(gx, gy + 3, 3, 2, '#c13a1c');
-    p.r(gx, gy + 1, 1, 1, '#e0602a');
+  for (let x = 12; x < C; x += 18) p.r(x, ct + 3, 1, R - ct - 3, '#3a2719');
+  for (let x = gx; x < C; x += 10) p.r(x + 2, ct + 3, 5, 1, '#c99a66');
+  // turnike sırası: dolap gövdesi, cam kanat, okuyucu ışığı (ilk geçit yeşil)
+  const tx0 = Math.round(C * 0.04),
+    tEnd = ex - 6,
+    th = clamp(Math.round(R * 0.16), 7, 12);
+  for (let x = tx0, i = 0; x + 4 <= tEnd; x += 10, i++) {
+    p.r(x, ct - th, 4, th, '#8a8e9a');
+    p.r(x, ct - th, 4, 1, '#d0d4de');
+    p.r(x + 3, ct - th + 1, 1, th - 1, '#5d6170');
+    p.r(x + 1, ct - th + 1, 2, 1, i === 0 ? '#5fd18a' : '#e0602a');
+    if (x + 10 <= tEnd + 4) {
+      p.r(x + 4, ct - th + 2, 5, Math.max(2, th - 5), '#7fa6b4');
+      p.r(x + 4, ct - th + 2, 5, 1, '#b8d8e2');
+    }
   }
-  // ışık süzmesi (tezgâh üstü)
-  p.r(kx - 6, ct, 44, 1, '#c99a66');
+  // sırada bekleyen biri: koyu siluet, boynunda giriş kartı (beyaz kart, kırmızı ip)
+  const px = tx0 + 12,
+    ph = clamp(Math.round(R * 0.34), 12, 26);
+  if (px + 6 < tEnd) {
+    const hd = Math.max(3, Math.round(ph * 0.24)),
+      bt = ct - ph + hd;
+    p.r(px + 1, ct - ph, hd, hd, '#24150e');
+    p.r(px, bt, hd + 2, Math.round(ph * 0.42), '#3d4658');
+    p.r(px + hd + 1, bt, 1, Math.round(ph * 0.42), '#5a6478');
+    p.r(px, bt + Math.round(ph * 0.42), 2, ct - bt - Math.round(ph * 0.42), '#24150e');
+    p.r(px + hd, bt + Math.round(ph * 0.42), 2, ct - bt - Math.round(ph * 0.42), '#24150e');
+    p.r(px + 1, bt, 1, 2, '#c13a3a');
+    p.r(px + hd, bt, 1, 2, '#c13a3a');
+    p.r(px + 1, bt + 2, hd, 2, '#f2efe8');
+  }
 }
 
 function survivor(p: Canvas) {
