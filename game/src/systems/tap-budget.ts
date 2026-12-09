@@ -3,12 +3,14 @@
  * sayısı bugünküyle aynı ya da az. Saf: Phaser yok.
  * - `fastPath(opts)`: hızlı oyuncunun yolu (ekran + o ekrandan çıkmak için gereken dokunuş), bugünkü koddan sayıldı.
  * - `TAP_BASE`: bugünkü yolun sayısı (taban; düşerse aynı commit'te düşür, artamaz).
- * - `TapLog`: headless sayaç (Faz 3: HubScene + `game/tests/hub.mjs`, `?test`'te `window.__taps`); sahne girişlerini ve
- *   dokunuşları kaydeder, iki ekran arasındaki dokunuşu sayar.
- * Birim testi tap-budget.test.ts.
+ * - `TapLog`: saf sayaç; sahne girişlerini ve dokunuşları kaydeder, iki ekran arasındaki dokunuşu sayar.
+ * - F3C (ADR 0019 §7): ocaktan gelen sabah kısa (varış panelleri yok, doğrudan Mesai Kartı): ocak sabah panelinin
+ *   yerini alır, toplam bayrak kapalı yolu aşmaz.
+ * Birim testi tap-budget.test.ts (model + gerçek akış makinesi/sabah planı yürüyüşü); headless game/tests/hub.mjs.
  */
 
-export type Screen = 'tutanak' | 'evening' | 'hub' | 'title' | 'heroIntro' | 'morning' | 'card' | 'shift';
+export type Screen =
+  'tutanak' | 'evening' | 'hub' | 'weekend' | 'title' | 'heroIntro' | 'morning' | 'card' | 'shift';
 export interface TapStep {
   screen: Screen;
   /** bu ekrandan bir sonrakine geçmek için en az dokunuş (otomatik geçen ekran 0) */
@@ -21,6 +23,8 @@ export interface FlowOpts {
   hub: boolean;
   /** Mesai Kartı (gündem + lanet; scenes/AgendaScene.ts) bu modda var mı */
   card: boolean;
+  /** Cuma kazancı: hafta sonu ekranı (Özlük, "Kapat" → Pazartesi) araya girer */
+  weekEnd?: boolean;
 }
 
 /**
@@ -33,15 +37,17 @@ export function fastPath(o: FlowOpts): TapStep[] {
       ? { screen: 'tutanak', taps: 1, at: 'UIScene showOver: birincil düğme → merkez' }
       : { screen: 'tutanak', taps: 1, at: 'UIScene showOver: "ERTESİ SABAH" → flow.planMorning' },
   ];
-  if (o.hub) p.push({ screen: 'hub', taps: 1, at: 'HubScene: "Mesaiye dön ›" (ADR 0019 §4; Faz 3)' });
-  p.push({ screen: 'morning', taps: 1, at: 'CutScene: "Geç" (flow.planMorning morningShort)' });
+  if (o.hub) p.push({ screen: 'hub', taps: 1, at: 'HubScene: kapı "Devam" (roomEvent leave)' });
+  if (o.weekEnd) p.push({ screen: 'weekend', taps: 1, at: 'ShopScene (hafta sonu): "Kapat" (shopClose)' });
+  // F3C: ocaktan gelince sabah kısa (flow.planMorning short): varış panelleri yok, doğrudan Mesai Kartı
+  if (!o.hub) p.push({ screen: 'morning', taps: 1, at: 'CutScene: "Geç" (flow.planMorning morningShort)' });
   if (o.card) p.push({ screen: 'card', taps: 1, at: 'AgendaScene: "Mesaiye başla"' });
   p.push({ screen: 'shift', taps: 0, at: 'GameScene: 09:00' });
   return p;
 }
 export const tapCount = (p: readonly TapStep[]) => p.reduce((n, s) => n + s.taps, 0);
 
-/** Bugünkü yol (merkez yok, Mesai Kartı var): tutanak 1 + sabah 1 + Mesai Kartı 1. */
+/** Bugünkü yol (merkez yok, Mesai Kartı var): tutanak 1 + sabah 1 + Mesai Kartı 1. Hafta sonu +1 (Özlük Kapat). */
 export const TAP_BASE = 3;
 
 /** Sayım olayı: ekrana giriş ya da dokunuş. */

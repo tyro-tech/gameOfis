@@ -48,7 +48,7 @@ function play(from: Phaser.Scene, s: FlowStep, trace: string[]) {
     case 'quitRun':
       return quitRun();
     case 'morning': {
-      const p = planMorning(s.persona);
+      const p = planMorning(s.persona, s.short);
       for (const k of RUN_SCENES) if (k !== from.scene.key && sm.isActive(k)) sm.stop(k);
       trace.push(`start:${p.scene}`);
       sm.start(p.scene, p.data);

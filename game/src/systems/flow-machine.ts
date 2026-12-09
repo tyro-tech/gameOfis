@@ -9,6 +9,8 @@ import type { LegacyRunData, RunConfig } from './run-config';
  * olay yollar. Ana akış: boot → cover → menu → (hub) → prep → shift → result → (hub | prep | shop | menu).
  * - F3A çay ocağı bayrağı (`systems/hub-room.ts`): tutanak `next` olayına `hub: true` ekler → `hub`; ocaktan
  *   Özlük/Sicil `open`+`hub` verisiyle açılır, `back` ocağa döner; Devam `leaveHub` → sabah (hafta sonu: Özlük).
+ * - F3C (ADR 0019 §7): ocaktan gelen sabah KISA (`short`): varış panelleri atlanır, doğrudan Mesai Kartı (merkez az
+ *   önce görüldü). Hafta sonunda bayrak Özlük'e geçer, Pazartesi sabahı da kısa. Dokunuş: tap-budget.ts.
  * - `prep` sabah adımlarıdır (kahraman cut-in'i, prolog/sabah ara sahnesi, oynanabilir yolculuk, Mesai Kartı);
  *   ara sahne bir durum değil adımdır. Sabah planı kayda bağlı: makine yalnız `morning` adımı verir, yönetmen
  *   `flow.ts planMorning` ile açar.
@@ -59,8 +61,11 @@ export type FlowEvent =
   | { type: 'replayCover' }
   /** menüden mod seçildi (MESAİYE BAŞLA, Fazla Mesai, Vaka, eğitim); `hero`: kahraman cut-in'i oynar */
   | { type: 'pickMode'; mode: ModeId; persona: PersonaId; hero?: boolean; plan?: DailyPlan }
-  /** sabah adımları (cut-in bitti, hafta sonundan Pazartesi'ye, merkezden çıkış) */
-  | { type: 'morning'; persona: PersonaId }
+  /**
+   * sabah adımları (cut-in bitti, hafta sonundan Pazartesi'ye, merkezden çıkış). `short`: ocaktan gelindi (F3C;
+   * bayrak kapalıyken alan hiç yok)
+   */
+  | { type: 'morning'; persona: PersonaId; short?: boolean }
   /** zincirdeki adım bitti (ara sahne, Mesai Kartı): sıradaki sahne */
   | { type: 'step'; next: SceneStep }
   /** doğrudan mesai (eğitim bitti → ilk mesai, yolculuk bitti) */
@@ -92,8 +97,8 @@ export type FlowStep =
   | { op: 'stopRun' }
   | { op: 'stop'; scene: SceneKey }
   | { op: 'start'; scene: string; data?: object }
-  /** sabah planı (kayda bağlı; yönetmen açar) */
-  | { op: 'morning'; persona: PersonaId }
+  /** sabah planı (kayda bağlı; yönetmen açar). `short`: ocaktan gelindi, varış panelleri yok (F3C) */
+  | { op: 'morning'; persona: PersonaId; short?: boolean }
   /** yarıda bırakılan mesainin seçimleri prime yazılmaz (kayıttan silinir) */
   | { op: 'quitRun' };
 
@@ -137,8 +142,12 @@ const start = (scene: string, data?: object): FlowStep =>
 /** `step` olayında hedef sahnenin durumu (bilinmeyen sahne: durum aynı) */
 const target = (cur: FlowState, scene: string): FlowState =>
   cur === 'ending' && (scene === 'Cut' || scene === 'Agenda') ? 'ending' : (stateOfScene(scene) ?? cur);
-/** hafta sonu ekranı (Özlük, hafta sonu kipi) */
-const weekendShop = (persona: PersonaId) => start('Shop', { weekend: true, persona });
+/** hafta sonu ekranı (Özlük, hafta sonu kipi); `short`: ocaktan geçildi, Pazartesi sabahı kısa (F3C) */
+const weekendShop = (persona: PersonaId, short = false) =>
+  start('Shop', short ? { weekend: true, persona, short } : { weekend: true, persona });
+/** sabah adımı; `short` yalnız ocaktan gelince yazılır (bayrak kapalıyken adım bugünküyle birebir) */
+const morning = (persona: PersonaId, short?: boolean): FlowStep =>
+  short ? { op: 'morning', persona, short } : { op: 'morning', persona };
 /** çay ocağına gir (bugünkü mesaiyi kapatarak) */
 const toHub = (e: HubEntry): FlowOut => go('hub', { op: 'stopRun' }, start('Hub', e));
 
@@ -172,7 +181,7 @@ const TABLE: Table = {
   },
   morning: (s, e) =>
     s === 'prep' || s === 'shop' || s === 'hub' || s === 'menu'
-      ? go('prep', { op: 'morning', persona: e.persona })
+      ? go('prep', morning(e.persona, e.short))
       : null,
   step: (s, e) =>
     s === 'boot' || s === 'cover' ? null : go(target(s, e.next.scene), start(e.next.scene, e.next.data)),
@@ -216,8 +225,8 @@ const TABLE: Table = {
     s !== 'hub'
       ? null
       : e.weekEnd
-        ? go('shop', weekendShop(e.persona))
-        : go('prep', { op: 'morning', persona: e.persona }),
+        ? go('shop', weekendShop(e.persona, true))
+        : go('prep', morning(e.persona, true)),
   quit: (s) => (s === 'boot' ? null : go('menu', { op: 'quitRun' }, { op: 'stopRun' }, start('Title'))),
   reload: (s) => (s === 'menu' ? go('menu', start('Title')) : null),
   back: (s, e) =>
