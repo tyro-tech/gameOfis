@@ -2583,17 +2583,29 @@ try {
     )
       await wait(20);
     const b = U.bannerBox.getBounds();
-    // CSS piksel karşılaştırması (tuval cihaz çözünürlüğünde, UI kamerası DPR yakınlaştırmalı).
-    // Cenk 2026-12-01: bildirim üstten gelir, HUD'un hemen altında (çentik payı dahil); altta parmak örtüyordu.
+    // Mantıksal piksel (UI kamerası DPR yakınlaştırmalı). Cenk 2026-12-01: bildirim üstten gelir, HUD'un hemen altında
+    // (çentik payı dahil); altta parmak örtüyordu. F5G (2026-12-09): şerit HUD genişliğinde, üstündeki HUD kutularının
+    // (A, saat, mola, bilet; eski HUD'da şerit) hemen altında; v2'de boss yuvası, HUD'un tamamının değil.
+    const h = window.__layout.current.hud,
+      rects =
+        h.kind === 'strip'
+          ? [{ x: 0, y: 0, w: 1e4, h: U.hudBottom - 6 }]
+          : [h.identity, h.clock, h.pause, h.ticket],
+      above = rects.filter((r) => r && r.x < b.right && b.left < r.x + r.w && r.y < b.top + 1),
+      hudBottom = Math.max(...above.map((r) => r.y + r.h));
     return {
       clockY: Math.round(U.clock.y),
       bannerTop: Math.round(b.top),
-      hudBottom: Math.round(U.hudBottom),
+      hudBottom: Math.round(hudBottom),
+      H: window.__layout.current.H,
     };
   });
   ok(
-    sa.clockY >= 3 + 47 && sa.bannerTop >= sa.hudBottom && sa.bannerTop <= sa.hudBottom + 12,
-    `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner üstte HUD'un hemen altında (${sa.bannerTop} ≥ ${sa.hudBottom})`,
+    sa.clockY >= 3 + 47 &&
+      sa.bannerTop >= sa.hudBottom &&
+      sa.bannerTop <= sa.hudBottom + 16 &&
+      sa.bannerTop < sa.H / 4,
+    `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner üstte HUD'un hemen altında (${sa.bannerTop} ≥ ${sa.hudBottom}, < ${Math.round(sa.H / 4)})`,
   );
 
   // Regresyon (T2 "Bedo donması"): adımın süzgecinden sonra ölen öfkeli Bedo bir sonraki çizimde

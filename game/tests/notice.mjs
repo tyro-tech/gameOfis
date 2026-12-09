@@ -1,0 +1,258 @@
+#!/usr/bin/env node
+// F5G bildirim şeridi headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
+// Oyun akarken çıkan kartlar (gün içi olay bildirimi, gündem/lanet kartı, ilk-kez ipucu, boss ayaktayken tehlike
+// bildirimi) HUD'un hemen altında tek şeritte: HUD ile çakışmaz, ekranın üst ~%25'inde başlar, oyuncunun ekrandaki
+// merkezine ≥ 80 px kalır, aynı anda tek kart (ikincisi kuyrukta, ilki bitince aynı yerde).
+// Görünümler: telefon 402×874 (HUD v2), PC 960×540 (HUD v2), telefon eski HUD (?hud2=0).
+// Kareler: node game/tests/notice.mjs --shots <klasör> → f5g-sonra-{phone,pc,phone-hud1}{,-boss,-ipucu}.png
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import { chromium } from 'playwright';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameDir = path.resolve(here, '..');
+const si = process.argv.indexOf('--shots');
+const SHOTS = si > 0 ? path.resolve(process.argv[si + 1]) : null;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+// metin veriden (yeni metin yok): bir gün içi olay bildirimi + gündem kartı (çipe dokununca açılan) + gündem ipucu
+const data = (f) => JSON.parse(readFileSync(path.join(gameDir, 'src/data', f), 'utf8'));
+const EV = data('events.json').find((e) => e.title === 'REPLY-ALL MAİLLERİ');
+const KOPRU = data('agenda.json').agenda.find((a) => a.id === 'kopru');
+const TIP = data('hints.json').text.agenda;
+if (!EV || !KOPRU || !TIP) throw new Error('test verisi bulunamadı (events/agenda/hints)');
+const NOTE = { title: EV.title, sub: EV.sub ?? '' },
+  CARD = { title: KOPRU.t.toLocaleUpperCase('tr'), sub: KOPRU.eff };
+
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
+await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
+  server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
+  server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
+});
+
+const fails = [];
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
+  if (!cond) fails.push(msg);
+};
+const errs = [];
+const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
+const b = await chromium.launch({ args: ['--mute-audio'] });
+const VIEWS = [
+  [
+    'phone',
+    '',
+    { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  ],
+  ['pc', '', { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 }],
+  [
+    'phone-hud1',
+    '&hud2=0',
+    { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  ],
+];
+
+/** sayfada: görünen şerit kartının ölçüsü + HUD dikdörtgenleri + oyuncunun ekrandaki y'si (mantıksal px) */
+const probe = () => {
+  const U = window.__ofis.scene.getScene('UI'),
+    G = window.__ofis.scene.getScene('Game'),
+    L = window.__layout.current,
+    h = L.hud,
+    cam = G.cameras.main,
+    k = U.cameras.main.zoom,
+    r = (o) => {
+      const q = o.getBounds();
+      return { x: q.x, y: q.y, w: q.width, h: q.height };
+    };
+  const banners = U.children.list.filter(
+    (o) => o.type === 'Container' && o.depth === 10 && o.visible && o.active,
+  );
+  const box = U.bannerBox?.active && U.bannerBox.visible ? U.bannerBox : null,
+    toast = U.toast?.t.visible ? U.toast.t : null,
+    el = box ?? toast;
+  const rects = [h.identity, h.clock, h.pause, h.ticket, h.esc, h.v2?.agenda].filter(Boolean);
+  if (U.bossBar?.visible) rects.push(U.bossBar.rect);
+  if (h.kind === 'strip') rects.push({ x: 0, y: 0, w: L.W, h: U.hudBottom - 4 });
+  return {
+    W: L.W,
+    H: L.H,
+    el: el ? r(el) : null,
+    title: box ? box.list[3].text : toast ? toast.text : null,
+    banners: banners.length,
+    queued: U.noticeQ.size,
+    rects,
+    span: { x: h.identity.x, r: h.pause.x + h.pause.w },
+    py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
+    chips: (U.chipObjs ?? []).filter((c) => c.active).map((c) => ({ ...r(c), vis: c.visible })),
+  };
+};
+const settle = (pg) =>
+  pg.waitForFunction(
+    () => {
+      const U = window.__ofis.scene.getScene('UI'),
+        bb = U.bannerBox;
+      return !bb?.active || (bb.alpha === 1 && U.tweens.getTweensOf(bb).length === 0);
+    },
+    null,
+    { timeout: 15000 },
+  );
+function check(tag, p) {
+  ok(!!p.el, `${tag}: kart görünür (${p.title})`);
+  if (!p.el) return;
+  const e = p.el,
+    over = p.rects.filter((r) => r.x < e.x + e.w && e.x < r.x + r.w && r.y < e.y + e.h && e.y < r.y + r.h);
+  ok(over.length === 0, `${tag}: HUD ile çakışmaz ${over.length ? JSON.stringify(over) : ''}`);
+  ok(e.y < p.H * 0.25, `${tag}: üst %25'te başlar (y ${Math.round(e.y)} < ${Math.round(p.H * 0.25)})`);
+  ok(
+    e.y + e.h <= p.py - 80,
+    `${tag}: oyuncuya ≥ 80 px (alt ${Math.round(e.y + e.h)} ≤ ${Math.round(p.py - 80)})`,
+  );
+  ok(
+    e.x >= p.span.x - 4 && e.x + e.w <= p.span.r + 4 && e.w <= 482,
+    `${tag}: HUD genişliğinde (${Math.round(e.x)}–${Math.round(e.x + e.w)})`,
+  );
+}
+
+try {
+  for (const [name, q, vp] of VIEWS) {
+    const ctx = await b.newContext(vp);
+    const pg = await ctx.newPage();
+    pg.setDefaultTimeout(60000);
+    pg.setDefaultNavigationTimeout(120000);
+    pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
+    pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0${q}`);
+    await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+    await pg.evaluate((sv) => {
+      localStorage.clear();
+      localStorage.setItem('of_mute', '1');
+      localStorage.setItem('of_ride', '0');
+      localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+    }, SAVE);
+    await pg.reload();
+    await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
+    // gündem Köprü Günü (çipi HUD altında), sahne verisiyle; kalabalık yok, ilk bant ("MESAİ BAŞLADI") temizlenir
+    await pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'pinar', seed: 7, manual: true, agenda: 'kopru', curse: 'none' }),
+    );
+    await pg.waitForFunction(
+      () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+      null,
+      { timeout: 20000 },
+    );
+    await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI');
+      G.t = 120;
+      G.spawnT = 1e9;
+      for (let i = 0; i < 30; i++) G.step(1 / 60);
+      U.clearNotices();
+    });
+    // 1) gün içi olay bildirimi; hemen ardından gündem kartı (çipe dokunuş) → kuyrukta, üst üste yığılmaz
+    await pg.evaluate((n) => window.__ofis.scene.getScene('Game').banner(n.title, n.sub), NOTE);
+    await settle(pg);
+    const p1 = await pg.evaluate(probe);
+    check(`${name} bildirim`, p1);
+    ok(p1.title === NOTE.title, `${name}: ilk kart olay bildirimi (${p1.title})`);
+    // etki çipi (Köprü Günü) şeridin altında kalıyorsa o sürede gizli (yarı saydam zeminden yazı karışmaz), değilse görünür
+    {
+      const e = p1.el,
+        bad = p1.chips.filter(
+          (c) => c.vis === (c.y < e.y + e.h && e.y < c.y + c.h && c.x < e.x + e.w && e.x < c.x + c.w),
+        );
+      ok(
+        p1.chips.length > 0 && bad.length === 0,
+        `${name}: etki çipi yalnız şeridin altında kalırsa gizli (${p1.chips.length} çip)`,
+      );
+    }
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}.png`) });
+    await pg.evaluate((c) => window.__ofis.scene.getScene('Game').banner(c.title, c.sub), CARD);
+    await pg.waitForTimeout(100);
+    const p2 = await pg.evaluate(probe);
+    ok(
+      p2.banners === 1 && p2.queued === 1,
+      `${name}: ikinci kart kuyrukta (ekranda ${p2.banners}, bekleyen ${p2.queued})`,
+    );
+    // ilk kart biter → gündem kartı aynı yuvada
+    await pg.evaluate(() => window.__ofis.scene.getScene('UI').bannerTimer.remove(true));
+    await pg.waitForFunction(
+      (t) => window.__ofis.scene.getScene('UI').bannerBox?.list?.[3]?.text === t,
+      CARD.title,
+      {
+        timeout: 15000,
+      },
+    );
+    await settle(pg);
+    const p3 = await pg.evaluate(probe);
+    check(`${name} gündem kartı`, p3);
+    ok(p3.queued === 0 && p3.banners === 1, `${name}: kuyruk boşaldı, tek kart`);
+    ok(
+      Math.abs(p3.el.y - p1.el.y) < 1,
+      `${name}: aynı yuvada (${Math.round(p1.el.y)} / ${Math.round(p3.el.y)})`,
+    );
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-gundem.png`) });
+    // 2) ilk-kez ipucu toast'ı (gündem ipucu): bant yokken aynı şeritte
+    await pg.evaluate((tip) => {
+      const U = window.__ofis.scene.getScene('UI');
+      U.clearNotices();
+      U.hq.push('agenda', tip);
+    }, TIP);
+    await pg.waitForFunction(() => window.__ofis.scene.getScene('UI').toast?.t.visible, null, {
+      timeout: 15000,
+    });
+    await pg.waitForTimeout(400);
+    const p4 = await pg.evaluate(probe);
+    check(`${name} ipucu`, p4);
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-ipucu.png`) });
+    // 3) boss ayakta (HUD v2: üstte boss çubuğu) + tehlike bildirimi: çubuğun altında
+    await pg.evaluate((n) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        p = G.p;
+      U.hq.drop('agenda');
+      G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '00:00', quote: '' });
+      U.intro?.destroy();
+      U.intro = undefined;
+      G.holdForReveal(false);
+      G.slowmo = 0;
+      const bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+      for (let i = 0; i < 30; i++) {
+        bo.x = p.x + 70;
+        bo.y = p.y - 50;
+        G.step(1 / 60);
+        p.hp = p.maxHp;
+      }
+      U.clearNotices();
+      G.banner(n.title, n.sub, true);
+    }, NOTE);
+    await settle(pg);
+    await pg.waitForTimeout(100);
+    const p5 = await pg.evaluate(probe);
+    check(`${name} boss + bildirim`, p5);
+    if (!q) {
+      const bar = await pg.evaluate(() => window.__ofis.scene.getScene('UI').bossBar?.rect);
+      ok(!!bar && p5.el && p5.el.y >= bar.y + bar.h, `${name}: şerit boss çubuğunun altında`);
+    }
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });
+    await ctx.close();
+  }
+} finally {
+  await b.close();
+  server.kill();
+}
+ok(errs.length === 0, `sayfa hatası yok ${errs.length ? JSON.stringify(errs.slice(0, 5)) : ''}`);
+console.log(fails.length ? `\nNOTICE FAIL (${fails.length})` : '\nNOTICE OK');
+process.exit(fails.length ? 1 : 0);

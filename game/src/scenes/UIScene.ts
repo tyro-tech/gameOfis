@@ -154,6 +154,16 @@ import { UltiReady } from '../ui/ulti-ready';
 import { ULTI_CYAN, ULTI_FILL, UltiReadyView } from '../ui/ulti-ready-view';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
+import {
+  NOTICE_ACCENT,
+  NOTICE_PAD,
+  NoticeQueue,
+  noticeBox,
+  noticeMs,
+  noticeY,
+  pickNoticeFont,
+  type NoticeBox,
+} from '../ui/notice-strip';
 import { dailyOver, type DailyOverMsg } from '../ui/daily-ui';
 
 /** HUD + terfi kartları + mesai sonu ekranı. Oyun sahnesinin üstünde, zoom'suz çalışır. */
@@ -184,7 +194,11 @@ const BUBBLE_FADE_A = 0.75;
 const LEARN_TAG_S = 0.6;
 /** Bildirim bandının ekranda kalma süresi (ms): normal / fazla mesai (UX 2026-12-02 P2-3: 2 sn). */
 const BANNER_MS = 3400,
-  BANNER_OT_MS = 2000;
+  BANNER_OT_MS = 2000,
+  /** Bedo sistem satırı (R22, ui/dark-ui.ts) */
+  SYS_MS = 3600;
+/** şerit kartı: bant (BannerMsg) ya da Bedo sistem satırı (`sys`: VT323, camgöbeği; saat yok) */
+type NoticeItem = BannerMsg & { sys?: boolean };
 /** Fazla mesai iş yükü çubuğunun yüksekliği + boşluk (CSS px; ui/overtime-ui.ts `installOt`, hudY + 4 … + 18). */
 const OT_BAR_H = 22;
 /** kart katmanının kapanış sönmesi (ms) */
@@ -321,6 +335,16 @@ export class UIScene extends Phaser.Scene {
   /** Faz 2 R11: terfi ekranı Kapsam Dışı kipinde mi */
   private kapsamMode = false;
   private bannerTimer?: Phaser.Time.TimerEvent;
+  /**
+   * F5G bildirim şeridi (ui/notice-strip.ts): ekrandaki kart (`bannerBox`) ve bekleyenler. Bant, ilk-kez ipucu
+   * toast'ı ve eğitim ipucu aynı yuvada; aynı anda tek kart.
+   */
+  private noticeQ = new NoticeQueue<NoticeItem>();
+  private bannerMsg?: NoticeItem;
+  /** eğitim ipucu satırı (yolculukta; şeridin boş anında görünür) */
+  private tutHint?: Phaser.GameObjects.Text;
+  /** görünen şerit kartının alt kenarı (yoksa 0): balonlar bunun altında kalır */
+  private stripBottom = 0;
   /** Fazla Mesai katmanı (ui/overtime-ui.ts): iş yükü çubuğu + kartlar; her kare güncelleme */
   private otUpd?: () => void;
   constructor() {
@@ -343,6 +367,9 @@ export class UIScene extends Phaser.Scene {
     this.hq = new HintQueue();
     this.toast = undefined;
     this.bannerTimer = undefined;
+    this.noticeQ = new NoticeQueue<NoticeItem>();
+    this.bannerMsg = this.tutHint = undefined;
+    this.stripBottom = 0;
     this.ub = this.ubtn = undefined;
     this.tatli = undefined;
     this.kapsamMode = false;
@@ -421,7 +448,8 @@ export class UIScene extends Phaser.Scene {
     }
     this.effectBadges();
     this.otUpd = installOt(this, this.g, this.hudBottom);
-    installDark(this, this.g); // R22 Işıklar kapandı: Bedo sistem satırı (bayrak kapalıyken olay gelmez)
+    // R22 Işıklar kapandı: Bedo sistem satırı (bayrak kapalıyken olay gelmez); F5G: bildirim şeridinde
+    installDark(this, this.g, (tag, line) => this.showBanner({ title: tag, sub: line, sys: true }));
     const onLevel = (opts: CardOption[]) => this.showCards(opts),
       onLunch = (off: LunchOffer<CardOption>) => this.showCards([], off),
       onOver = (r: OverMsg) => this.showOver(r),
@@ -432,38 +460,33 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('lunchDone', onChosen);
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
-    // ipucu (alt orta) ve eğitimi geç düğmesi
+    // F5G: eğitim ipucu, ilk-kez ipucu toast'ı ve bant tek bildirim şeridinde (ui/notice-strip.ts): HUD'un hemen
+    // altında, HUD genişliğinde; aynı anda tek kart. Yer her kare `placeNotice` ile (boss çubuğu gelince aşağı iner).
     const { width: W0 } = view(this);
     const hint = this.add
-      .text(W0 / 2, hud.hint.y + hud.hint.h / 2, '', {
+      .text(W0 / 2, hud.hint.y, '', {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         fontStyle: '800',
         color: COL.ink,
+        align: 'center',
         backgroundColor: '#000000aa',
         padding: { x: 12, y: 8 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setVisible(false)
       .setDepth(8);
+    this.tutHint = hint;
     const onHint = (t: string | null) => {
       hint.setText(t ?? '').setVisible(!!t);
-      // F5F: HUD v2'de ipucu satırı "Eğitimi geç" düğmesinin hizasında; telefonda yatay çakışırsa düğmenin altına iner
-      const k = this.skipBox;
-      if (!t || !k) return;
-      hint.setY(hud.hint.y + hud.hint.h / 2);
-      const top = hint.y - hint.height / 2,
-        xOver = hint.x + hint.width / 2 > k.x && hint.x - hint.width / 2 < k.x + k.w;
-      if (xOver && top < k.y + k.h + 4) hint.setY(k.y + k.h + 4 + hint.height / 2);
+      if (t) this.fitStripText(hint);
     };
     this.g.events.on('hint', onHint);
     this.events.once('shutdown', () => this.g.events.off('hint', onHint));
-    // ilk-kez ipucu toast'ı (R3.1): sarı 1 px çerçeve, dokunulmaz. Cenk 2026-12-01: bildirimler ekranın üstünden
-    // (HUD'un hemen altı, güvenli alan içinde); altta parmak örtüyordu
+    // ilk-kez ipucu toast'ı (R3.1): sarı 1 px çerçeve, dokunulmaz; bant ekrandayken bekler (HintQueue)
     {
-      const toastY = hud.kind === 'strip' ? this.hudH + 2 + 12 + sa.top : hud.toast.y;
       const t = this.add
-        .text(W0 / 2, toastY, '', {
+        .text(W0 / 2, hud.toast.y, '', {
           fontFamily: FONT_BODY,
           fontSize: '14px',
           fontStyle: '800',
@@ -472,7 +495,6 @@ export class UIScene extends Phaser.Scene {
           lineSpacing: 2,
           backgroundColor: '#000000aa',
           padding: { x: 12, y: 8 },
-          wordWrap: { width: hud.toast.w - 24 },
         })
         .setOrigin(0.5, 0)
         .setVisible(false)
@@ -495,7 +517,6 @@ export class UIScene extends Phaser.Scene {
       if (this.g.curse) this.offerHint('curse');
       if (this.g.agenda) this.offerHint('agenda');
     }
-    this.skipBottom = 0;
     this.skipBox = null;
     if (this.g.tutorial) {
       const skip = this.add
@@ -515,9 +536,7 @@ export class UIScene extends Phaser.Scene {
         .setOrigin(1, 0)
         .setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.g.tutDone(false));
-      this.skipBottom = skip.y + skip.height; // FB4: bildirim bunun altına
       this.skipBox = { x: skip.x - skip.width, y: skip.y, w: skip.width, h: skip.height };
-      if (hint.visible) onHint(hint.text);
     }
     const onIntro = (m: BossIntroMsg) => this.showBossIntro(m);
     this.g.events.on('bossintro', onIntro);
@@ -1137,7 +1156,11 @@ export class UIScene extends Phaser.Scene {
     }
     if (t.text !== f.text) {
       t.setText(f.text);
-      box.setSize(t.width + 2, t.height + 2).setOrigin(0.5, 0);
+      this.fitStripText(t);
+      box
+        .setPosition(t.x, t.y - 1)
+        .setSize(t.width + 2, t.height + 2)
+        .setOrigin(0.5, 0);
     }
     t.setVisible(true).setAlpha(f.alpha);
     box.setVisible(true).setAlpha(f.alpha);
@@ -1407,6 +1430,7 @@ export class UIScene extends Phaser.Scene {
     this.otUpd?.();
     this.holdBanner();
     this.tickHints();
+    this.placeNotice();
   }
   /**
    * Overlay (terfi / Öğle / Kapsam Dışı kartları, mola) açıkken bildirim bandı gizlenir ve süresi durur; kapanınca
@@ -1620,7 +1644,8 @@ export class UIScene extends Phaser.Scene {
       // güvenli alan (cihaz px): çentik/kenar payı + 2 u
       left = Math.ceil((E.l * k) / u0) * u0 + 2 * u0,
       right = Math.floor(((W - E.r) * k) / u0) * u0 - 2 * u0,
-      top = Math.ceil((this.hudBottom * k) / u0) * u0,
+      // F5G: bildirim şeridi görünürken balonlar onun altında kalır (şeridin üstüne binmez)
+      top = Math.ceil((Math.max(this.hudBottom, this.stripBottom ? this.stripBottom + 4 : 0) * k) / u0) * u0,
       fill = (cs: Cell[], dx: number, dy: number, a: number) => {
         for (const c of cs)
           o.fillStyle(c.c, (c.a ?? 1) * a).fillRect((dx + c.x) / k, (dy + c.y) / k, c.w / k, c.h / k);
@@ -2030,74 +2055,179 @@ export class UIScene extends Phaser.Scene {
   }
 
   /**
-   * Prototipteki #banner: üstte (HUD altı) kâğıt kutu, "OF!İŞ · BİLDİRİM" + saat, başlık, alt metin; 3,4 sn.
-   * Fazla mesaide (UX 2026-12-02 P2-3) 2 sn ve boss ayaktayken yalnız tehlike bandı çıkar: bant ekranın üst
-   * %15–20'sini kaplıyor, boss'u (ve Yönetim Kurulu'nu) örtüyordu.
+   * Prototipteki #banner, F5G'den beri bildirim şeridinde (ui/notice-strip.ts; Cenk 2026-12-09: "oyunun ortasına
+   * gelmiş, görüşü bozuyor"): HUD'un hemen altında, HUD genişliğinde, yarı saydam koyu kart; solda renk şeridi
+   * (mavi, tehlikede kırmızı), başlık + saat, altında metin (en çok 2 satır; uzunsa punto küçülür, metin kısalmaz).
+   * Ekranda kart varken gelen kart sıraya girer (üst üste yığılmaz). 3,4 sn; fazla mesaide 2 sn ve boss ayaktayken
+   * yalnız tehlike kartı (UX 2026-12-02 P2-3).
    */
-  private showBanner(m: BannerMsg) {
-    const { width: W } = view(this),
-      ot = !!this.g.ot;
-    if (ot && !m.danger && this.g.bosses.some((e) => !e.dead)) return;
-    this.bannerBox?.destroy();
-    this.bannerTimer?.remove();
-    // FB4: masaüstünde sağ sütunda (layout.hud.notice), oyuncunun çevresini (safePlay) kapatmaz
-    const nt = layout.current.hud.notice,
-      bw = nt ? nt.w : Math.min(380, W - 32),
-      pad = 13;
-    const sub = this.add.text(-bw / 2 + pad, 0, m.sub, {
-      fontFamily: FONT_BODY,
-      fontSize: '14px',
-      color: '#3c3650',
-      lineSpacing: 2,
-      wordWrap: { width: bw - pad * 2 },
-    });
-    const title = this.add.text(-bw / 2 + pad, 0, m.title, {
-      fontFamily: FONT_BODY,
-      fontSize: '16px',
-      fontStyle: '800',
-      color: COL.paperInk,
-      wordWrap: { width: bw - pad * 2 },
-    });
-    const appColor = m.danger ? '#d63a52' : '#3a66d6';
-    const app = this.add.text(-bw / 2 + pad, 0, 'OF!İŞ · BİLDİRİM', {
-      fontFamily: FONT_BODY,
-      fontSize: '12px',
-      fontStyle: '800',
-      color: appColor,
-    });
+  private showBanner(m: NoticeItem) {
+    const ot = !!this.g.ot;
+    if (ot && !m.sys && !m.danger && this.g.bosses.some((e) => !e.dead)) return;
+    if (this.bannerBox?.active) {
+      this.noticeQ.push(m, this.bannerMsg);
+      return;
+    }
+    const nb = this.noticeSlot(),
+      { x: bx, w: bw } = nb,
+      px = NOTICE_PAD.x + NOTICE_ACCENT,
+      py = NOTICE_PAD.y,
+      sys = !!m.sys,
+      appColor = sys ? '#2fd0ff' : m.danger ? COL.alarm : '#8fb8ff',
+      font = sys ? FONT_VHS : FONT_BODY;
     const clk = this.add
-      .text(bw / 2 - pad, 0, this.nowClock(), {
+      .text(bw - NOTICE_PAD.x, py, sys ? '' : this.nowClock(), {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
         color: appColor,
       })
       .setOrigin(1, 0);
-    const h = 9 + app.height + 2 + title.height + 1 + sub.height + 11;
-    let y = -h / 2 + 9;
-    app.setY(y);
-    clk.setY(y);
-    y += app.height + 2;
-    title.setY(y);
-    y += title.height + 1;
-    sub.setY(y);
-    const bg = this.add.rectangle(0, 0, bw, h, COL.paper).setStrokeStyle(1, 0x15171c);
-    // Cenk 2026-12-01: bildirim ekranın üstünden gelir (HUD'un hemen altı, güvenli alan içinde; altta parmak
-    // örtüyordu). Etki çiplerinin üstüne biner, 3,4 sn sonra yukarı kayıp söner.
-    const by = (nt ? Math.max(nt.y, this.skipBottom + 8) : this.hudBottom + 6) + h / 2;
-    const box = this.add.container(nt ? nt.x + bw / 2 : W / 2, by, [bg, app, clk, title, sub]).setDepth(10);
-    box.setAlpha(0).setY(box.y - 14);
-    this.tweens.add({ targets: box, alpha: 1, y: by, duration: 250 });
+    const title = this.add.text(px, py, m.title, {
+      fontFamily: font,
+      fontStyle: sys ? '400' : '800',
+      color: sys ? appColor : COL.ink,
+    });
+    const sub = this.add.text(px, py, m.sub, {
+      fontFamily: font,
+      color: sys ? '#e8f6ff' : '#d9d3ea',
+      lineSpacing: sys ? 0 : 1,
+    });
+    // satır yerleşimi: başlık saatin solunda; başlık yoksa metin ilk satırda (saatin solunda)
+    const lay = (f: { title: number; sub: number }) => {
+      const tw = bw - px - NOTICE_PAD.x - (clk.text ? clk.width + 8 : 0),
+        hasT = !!m.title,
+        hasS = !!m.sub;
+      title.setFontSize(f.title).setWordWrapWidth(tw).setVisible(hasT);
+      sub
+        .setFontSize(f.sub)
+        .setWordWrapWidth(hasT ? bw - px - NOTICE_PAD.x : tw)
+        .setVisible(hasS);
+      let y = py;
+      if (hasT) y += title.height + (hasS ? 1 : 0);
+      sub.setY(y);
+      if (hasS) y += sub.height;
+      return { h: Math.max(y, py + clk.height) + py, lines: hasS ? sub.getWrappedText(m.sub).length : 0 };
+    };
+    const pick = sys
+      ? { f: { title: 16, sub: 16 }, ...lay({ title: 16, sub: 16 }) }
+      : pickNoticeFont(Access.big, nb, lay);
+    const { h } = lay(pick.f);
+    const bg = this.add
+      .rectangle(0, 0, bw, h, sys ? 0x05070f : 0x0e0c16, 0.86)
+      .setOrigin(0)
+      .setStrokeStyle(1, parseInt(appColor.slice(1), 16), 0.45);
+    const accent = this.add.rectangle(0, 0, NOTICE_ACCENT, h, parseInt(appColor.slice(1), 16)).setOrigin(0);
+    // sıra testlerle sabit: [zemin, şerit, saat, başlık, metin] (tests/overtime.mjs list[2]/list[3])
+    const box = this.add
+      .container(bx, noticeY(nb, h, this.noticeAvoid()), [bg, accent, clk, title, sub])
+      .setDepth(10);
+    box.setData('h', h).setAlpha(0);
+    this.tweens.add({ targets: box, alpha: 1, duration: 200 });
     this.bannerBox = box;
-    this.bannerTimer = this.time.delayedCall(ot ? BANNER_OT_MS : BANNER_MS, () =>
+    this.bannerMsg = m;
+    const base = sys ? SYS_MS : ot ? BANNER_OT_MS : BANNER_MS;
+    this.bannerTimer = this.time.delayedCall(noticeMs(base, this.noticeQ.size), () =>
       this.tweens.add({
         targets: box,
         alpha: 0,
-        y: box.y - 14,
-        duration: 250,
-        onComplete: () => box.destroy(),
+        duration: 200,
+        onComplete: () => {
+          box.destroy();
+          if (this.bannerBox !== box) return;
+          this.bannerBox = this.bannerMsg = undefined;
+          const n = this.noticeQ.next();
+          if (n) this.showBanner(n);
+        },
       }),
     );
+  }
+  /** Şeridi boşalt: görünen kart (tween'i ve sayacıyla) ve kuyruk. Testler hızlı adımda sırayı beklemeden kullanır. */
+  clearNotices() {
+    this.noticeQ.clear();
+    this.bannerTimer?.remove();
+    this.bannerTimer = undefined;
+    if (this.bannerBox) {
+      this.tweens.killTweensOf(this.bannerBox);
+      this.bannerBox.destroy();
+    }
+    this.bannerBox = this.bannerMsg = undefined;
+  }
+  /** F5G şerit yuvası (bu karedeki boss çubuğu ve oyuncu konumuyla). */
+  private noticeSlot(): NoticeBox {
+    const { width: W, height: H } = view(this),
+      g = this.g,
+      cam = g.cameras?.main,
+      p = g.p,
+      py = cam && p ? ((p.y - cam.worldView.y) * cam.zoom) / uiK() : H / 2;
+    return noticeBox({
+      W,
+      H,
+      hud: layout.current.hud,
+      bossOn: !!this.bossBar?.visible,
+      hudBottom: this.hudBottom,
+      playerY: py,
+    });
+  }
+  /** şeridin altına indiği engeller: "Eğitimi geç" düğmesi, fazla mesai iş yükü çubuğu (görünürken) */
+  private noticeAvoid() {
+    const out: { x: number; y: number; w: number; h: number }[] = [];
+    if (this.skipBox) out.push(this.skipBox);
+    const o = this.g.ot;
+    if (o && !o.run.over) {
+      const W = view(this).width,
+        bw = Math.min(220, W - 120);
+      out.push({ x: W / 2 - bw / 2, y: this.hudBottom + 4, w: bw, h: OT_BAR_H - 8 });
+    }
+    return out;
+  }
+  /** ipucu yazısı (toast / eğitim) şerit genişliğinde; yeri `placeNotice`. */
+  private fitStripText(t: Phaser.GameObjects.Text) {
+    const nb = this.noticeSlot();
+    t.setFixedSize(nb.w, 0).setWordWrapWidth(nb.w - 24);
+    t.setPosition(nb.x + nb.w / 2, noticeY(nb, t.height, this.noticeAvoid()));
+  }
+  /**
+   * Her kare: şerit kartlarını yuvaya oturt (boss çubuğu gelip gidince yukarı/aşağı), eğitim ipucu kart varken
+   * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
+   */
+  private placeNotice() {
+    const nb = this.noticeSlot(),
+      avoid = this.noticeAvoid(),
+      box = this.bannerBox?.active ? this.bannerBox : undefined,
+      toast = this.toast?.t.visible ? this.toast : undefined,
+      hint = this.tutHint?.active ? this.tutHint : undefined;
+    let r: { y: number; h: number } | null = null;
+    if (box) {
+      const h = box.getData('h') as number,
+        y = noticeY(nb, h, avoid);
+      if (box.y !== y) box.setY(y);
+      if (box.visible) r = { y, h };
+    }
+    if (toast) {
+      const y = noticeY(nb, toast.t.height, avoid);
+      if (toast.t.y !== y) {
+        toast.t.setY(y);
+        toast.box.setY(y - 1);
+      }
+      r ??= { y, h: toast.t.height };
+    }
+    if (hint?.text) {
+      const show = !box?.visible && !toast;
+      if (hint.visible !== show) hint.setVisible(show);
+      if (show) {
+        const y = noticeY(nb, hint.height, avoid);
+        if (hint.y !== y) hint.setY(y);
+        r ??= { y, h: hint.height };
+      }
+    }
+    this.stripBottom = r ? r.y + r.h : 0;
+    for (const c of this.chipObjs) {
+      if (!c.active) continue;
+      const cb = c.getBounds(),
+        hide = !!r && cb.y < r.y + r.h && r.y < cb.bottom && cb.x < nb.x + nb.w && nb.x < cb.right;
+      if (c.visible === hide) c.setVisible(!hide);
+    }
   }
   /**
    * Bu kart evrimi hazır eder mi (silah EVO_LV'ye çıkar ve pasifi var / pasif, EVO_LV'deki silahın eksiği)?
@@ -2147,8 +2277,6 @@ export class UIScene extends Phaser.Scene {
    * dokununca mola). Çip: 28 px, Rubik 13, solda ▲/▼ işaret, ad açık + etki ton renginde; 6. sn'den sonra %72.
    * Dokun → bildirimde tam açıklama; PC hover → 120 ms sonra sağda 260 px balon. Eğitim/yolculukta yok.
    */
-  /** eğitim/yolculuk "geç" düğmesinin alt kenarı (yoksa 0) */
-  private skipBottom = 0;
   /** "Eğitimi geç" düğmesinin kutusu (eğitimde; ipucu satırı çakışmasın), yoksa null */
   private skipBox: { x: number; y: number; w: number; h: number } | null = null;
   private effectBadges() {
