@@ -15,6 +15,7 @@ import { noticeBox } from './notice-strip';
  *   saat/bilet/mola sağ üst.
  * - ORTA: yalnız oyun (karakter, düşman, mermi, hasar sayısı, karakter üstü balon). Oyun akarken kutu/kart/panel inmez.
  * - ALT %30 (başparmak): hareket; F5L ulti sol alt köşede (Cenk kararı, istisna; joystick ulti alanında başlamaz).
+ *   F5S yalnız dokunmatikte görünür joystick tabanı ulti'nin karşı alt köşesinde (`padPlace`).
  */
 
 /** çipler arası boşluk (mantıksal px) */
@@ -161,3 +162,47 @@ export function playZones(i: ZoneIn): Zones | null {
     mid = R(side, midTop, W - 2 * side, Math.max(0, v.thumb.y - midTop));
   return { chips, band, bandMax, notice, mid, thumb: v.thumb, top };
 }
+
+/**
+ * F5S görünür joystick (Cenk 2026-12-10: "sağ altta parmakla joystick gibi… premium yuvarlak"; yalnız dokunmatik).
+ * Mantıksal px: taban çapı `d` (32 sanat pikseli × `art`), topuz `knob`, topuzun en çok kayması `travel`, güvenli alan
+ * içindeki kenar payı `inset` (ulti ile aynı), `grab`: tabanın çevresinde dokunuşu yakalayan pay.
+ */
+export const PAD = { d: 128, knob: 56, travel: 36, inset: 16, grab: 12, art: 4 } as const;
+
+export interface PadPlace {
+  /** dinlenme merkezi */
+  cx: number;
+  cy: number;
+  /** taban yarıçapı */
+  r: number;
+  /** tabanın kutusu (çakışma denetimi) */
+  rect: Rect;
+  /** dokunuşu tabana bağlayan bölge: tabanın çevresi + ekran köşesine kadar ("sağ alt bölge") */
+  zone: Rect;
+}
+
+/**
+ * Joystick tabanının yeri: ulti'nin karşı alt köşesi (ulti solda → sağ alt; Ayarlar "Ulti: Sağ" → sol alt), güvenli
+ * alanın `inset` içinde. Saf (birim testli).
+ */
+export function padPlace(W: number, H: number, safe: Insets, ultiSide: 'L' | 'R'): PadPlace {
+  const r = PAD.d / 2,
+    right = ultiSide !== 'R',
+    cx = right ? Math.floor(W - safe.r - PAD.inset - r) : Math.ceil(safe.l + PAD.inset + r),
+    cy = Math.floor(H - safe.b - PAD.inset - r),
+    g = r + PAD.grab,
+    zx = right ? cx - g : 0,
+    zy = cy - g;
+  return {
+    cx,
+    cy,
+    r,
+    rect: R(cx - r, cy - r, PAD.d, PAD.d),
+    zone: R(zx, zy, right ? W - zx : cx + g, H - zy),
+  };
+}
+
+/** (x, y) tabanın bölgesinde mi (mantıksal px) */
+export const inPad = (p: Pick<PadPlace, 'zone'>, x: number, y: number) =>
+  x >= p.zone.x && x <= p.zone.x + p.zone.w && y >= p.zone.y && y <= p.zone.y + p.zone.h;

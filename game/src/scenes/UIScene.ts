@@ -166,6 +166,7 @@ import { UltiReady } from '../ui/ulti-ready';
 import { ULTI_CYAN, ULTI_FILL, UltiReadyView, reducedMotion } from '../ui/ulti-ready-view';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
+import { JoyPad } from '../ui/joy-pad';
 import {
   NOTICE_ACCENT,
   NOTICE_ANIM_MS,
@@ -327,6 +328,8 @@ export class UIScene extends Phaser.Scene {
     /** çizilen doluluk (hedefe lerp) */
     k: number;
   };
+  /** F5S görünür joystick (yalnız dokunmatik; ui/joy-pad.ts) */
+  private pad?: JoyPad;
   private ubtn?: {
     c: Phaser.GameObjects.Container;
     ring: Phaser.GameObjects.Graphics;
@@ -402,6 +405,7 @@ export class UIScene extends Phaser.Scene {
     this.bannerMsg = this.tutHint = undefined;
     this.stripBottom = 0;
     this.ub = this.ubtn = undefined;
+    this.pad = undefined;
     this.tatli = undefined;
     this.kapsamMode = false;
     this.agFixed = this.cornerName = this.keyRow = this.titleRow = undefined;
@@ -607,6 +611,10 @@ export class UIScene extends Phaser.Scene {
       );
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
+    this.pad = new JoyPad(this, this.g, () => {
+      const g = this.g;
+      return g.over || g.choosing || g.cutting || g.paused || g.revealing || !!this.intro || this.shiftBusy;
+    });
     // PC: klavyeyle oynarken fare durunca imleç gizlenir (katman açıkken hep görünür)
     installCursorHide(this, () => {
       const g = this.g;
@@ -1484,6 +1492,7 @@ export class UIScene extends Phaser.Scene {
       if (tt) this.tatli.setAlpha(this.g.f2.xpUntil - this.g.t <= 5 ? 0.55 : 1);
     }
     this.updateUlti();
+    this.pad?.update(this.time.now);
   }
   update() {
     Crash.guard('UI.update', () => this.frame());
@@ -1789,6 +1798,9 @@ export class UIScene extends Phaser.Scene {
     const placed: Box[] = [];
     for (const [e, r] of this.plates) placed.push({ ...r, own: e });
     if (this.g.ps?.active) placed.push(wr(this.g.ps.getBounds(), this.g.p));
+    // F5S: görünür joystick tabanı da engel
+    const pr = this.pad?.rect;
+    if (pr) placed.push({ x: pr.x * k, y: pr.y * k, w: pr.w * k, h: pr.h * k });
     // F5J: ulti düğmesi de engel (PC'de NPC balonu halkanın arkasına giriyordu)
     if (this.ubtn?.c.visible) {
       const ub = this.ubtn;

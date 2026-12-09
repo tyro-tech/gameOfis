@@ -211,7 +211,8 @@ import { Access } from '../ui/access';
 import { heroOutline } from '../ui/hero-outline';
 import { HERO_COL } from '../ui/heroArt';
 import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
-import { JOY, joyDrag, joySmooth, joyVec, type Joy, type Vec } from '../systems/joystick';
+import { JOY, joyDrag, joySmooth, joyVec, padJoy, type Joy, type Vec } from '../systems/joystick';
+import { inPad, PAD, type PadPlace } from '../ui/play-zones';
 import { devicePixelCamera, snapDev, upScale } from '../systems/pixel-cam';
 import { OT_CAP, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
@@ -227,7 +228,6 @@ import { mergeNum, mergeTarget } from '../systems/float-merge';
 import {
   NUM_CAP,
   PHASE_STOP_MS,
-  SHAKE,
   SPARK_CAP,
   SparkPool,
   VfxImgPool,
@@ -798,6 +798,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private joyV: Vec = { x: 0, y: 0 };
   /** UIScene ulti düğmesinin dokunma alanı (CSS px); orada başlayan parmak joystick olmaz. Düğme gizliyken null. */
   ultiZone: { x: number; y: number; w: number; h: number } | null = null;
+  /**
+   * F5S görünür joystick tabanı (ui/joy-pad.ts her kare yazar; mantıksal px). Bölgesinde başlayan parmak tabanın
+   * merkezine bağlanır (`padJoy`); null iken (fare/klavye, katman açık) parmağın altında başlayan joystick.
+   */
+  padZone: PadPlace | null = null;
   private ultiFull = false;
   /** ulti çubuğu (systems/ulti.ts); ulti tanımı olmayan personada ve yolculukta null */
   ultiBar: UltiBar | null = null;
@@ -1135,6 +1140,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.ultiAuto = null;
       this.ultiZone = null;
     }
+    this.padZone = null;
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this);
@@ -1185,7 +1191,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         k = uiK(),
         z = this.ultiZone; // arayüz (mantıksal) pikseli
       if (z && e.x / k >= z.x && e.x / k <= z.x + z.w && e.y / k >= z.y && e.y / k <= z.y + z.h) return;
-      this.joy = { id: e.id, ox: x, oy: y, x, y };
+      const pz = this.padZone,
+        l2c = k / DPR; // mantıksal → CSS px
+      this.joy =
+        pz && inPad(pz, e.x / k, e.y / k)
+          ? padJoy(e.id, x, y, { cx: pz.cx * l2c, cy: pz.cy * l2c, travel: PAD.travel * l2c })
+          : { id: e.id, ox: x, oy: y, x, y };
     });
     const mine = (e: Phaser.Input.Pointer) =>
       !!this.joy && (this.joy.id === undefined || this.joy.id === e.id);
@@ -1889,7 +1900,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   /**
    * Vuruş hissi (Faz C, üç katman; systems/vfx.ts): hafif = parlama (`e.flash`) + küçük kıvılcım, ağır/kritik =
-   * silaha özel tam kıvılcım + 1–2 px sarsıntı, kritikte sayının arkasında yıldız. Hit-stop burada YOK.
+   * silaha özel tam kıvılcım, kritikte sayının arkasında yıldız. Hit-stop ve sarsıntı burada YOK (F5S: latte'nin
+   * sıçrama vuruşları ağır eşiğini geçince her inişte kamera sarsılıyordu).
    */
   private hitFeel(e: Enemy, tier: ReturnType<typeof hitTier>, wid?: string, quiet?: boolean) {
     if (quiet && tier === 'light' && this.quietN++ % 3) return; // birikinti/alan tikleri: üçte bir kıvılcım
@@ -1899,8 +1911,6 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.sparks.hit(fam, tier, e.x, y);
     if (tier === 'light') return;
     if (tier === 'crit') this.sparks.star(e.x, e.y - (e.boss ? 36 : 20));
-    const S = SHAKE[tier];
-    if (!this.manual) shakeCss(this.cameras.main, S.ms, S.px); // sürmekte olan sarsıntıyı ezmez (Phaser)
   }
   /** Boss evresi değişti (canın yarısı): renk flaşı + kısa vuruş donması (headless'ta yok). */
   private bossPhase(e: Enemy) {

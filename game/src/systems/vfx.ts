@@ -3,8 +3,10 @@ import type Phaser from 'phaser';
 /**
  * Faz C vuruş hissi (toplantı kararı 2026-12-03, üç katman):
  * - hafif vuruş: düşman parlaması (`e.flash`, var) + küçük kıvılcım; hit-stop YOK;
- * - ağır vuruş ve kritik: silaha özel tam kıvılcım (`vfx_<silah>_hit_0..3`, art/vfx-art.ts) + 1–2 px sarsıntı;
- *   kritikte ayrıca sayının arkasında `vfx_crit` yıldızı;
+ * - ağır vuruş ve kritik: silaha özel tam kıvılcım (`vfx_<silah>_hit_0..3`, art/vfx-art.ts); kritikte ayrıca sayının
+ *   arkasında `vfx_crit` yıldızı. Sarsıntı YOK (F5S, Cenk 2026-12-10: "latteyi atarken ekran çok titriyor"): sıradan
+ *   atış ve isabet ekranı sarsmaz; sarsıntı yalnız büyük olayda (boss saldırısı/ölümü, oyuncu hasarı, ulti), denetim
+ *   `systems/shake-policy.test.ts`;
  * - boss evresi, boss ölümü, ulti: hit-stop (GameScene.hitStop).
  *
  * iPhone bütçesi: kıvılcımlar sabit kapasiteli havuz (`SPARK_CAP` = 40), hafif vuruşlar havuzun yalnız bir kısmını
@@ -39,8 +41,6 @@ export function numFontPx(k: number) {
 export const HEAVY_DMG = 30;
 /** boss evresi değişince (canın yarısı) vuruş donması, gerçek ms */
 export const PHASE_STOP_MS = 90;
-/** sarsıntı: ağır 1 px, kritik 2 px; süre ms */
-export const SHAKE = { heavy: { px: 1, ms: 60 }, crit: { px: 2, ms: 80 } } as const;
 
 export type HitTier = 'light' | 'heavy' | 'crit';
 export type SparkFamily = 'kase' | 'excel' | 'faks' | 'legacy' | 'lazer' | 'gen';
