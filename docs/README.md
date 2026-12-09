@@ -32,6 +32,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
 | [2026-12-04-line-volume-plan.md](narrative/2026-12-04-line-volume-plan.md) | Satır hacim planı: kanal ve persona başına hedef, iki katman (hikâye / dolgu), onay partisi, Faz 4 öncesi tavan | narrative-designer | draft |
 | [2026-12-09-story-week1.md](narrative/2026-12-09-story-week1.md) | Hikâye 1. hafta dikey dilim: gün vuruşları, ocak ziyaretçileri, ipucu eylemleri, koşul alanları, satır id'leri (F4A) | narrative-designer | draft |
+| [2026-12-09-story-week2.md](narrative/2026-12-09-story-week2.md) | Hikâye 2. hafta ve iki son: gün vuruşları, ziyaretçi takvimi, 5 ipucu, Murat tırmanışı, normal/gerçek son akışı, satır id'leri (F4D) | narrative-designer | draft |
 | **Sanat** — `art/` | | | |
 | [pixel-artist-brief.md](art/pixel-artist-brief.md) | Dış pixel artist'e brief | artist | living |
 | [graphics-roadmap.md](art/graphics-roadmap.md) | Premium pixel art yol haritası | artist | living |
