@@ -6,6 +6,7 @@ import {
   balanceProblems,
   bossLeaveNext,
   bossLeaves,
+  bossDmgMul,
   bossRampMul,
   bossHpW,
   enemyHpMul,
@@ -85,7 +86,21 @@ describe('taşıma: değerler eskisiyle aynı', () => {
           ease: k === 0,
           peppers: Math.min(4, k),
           leaveNext: w >= 3 ? 3 : 2, // F2F: 3. haftadan boss.leave eşiği 3
+          week: w,
         });
+    }
+  });
+  it('bossDmgMul: tempo-hafta çarpanı (F2H) yalnız tam mesai, from. haftadan', () => {
+    const wk = BAL.pace.full.bossDmgWk!;
+    expect(wk.from).toBe(3);
+    expect(BAL.pace.quick.bossDmgWk).toBeUndefined();
+    for (const t of ['gm', 'can', 'bedo']) {
+      const base = (q: boolean) => BAL.boss.dmgMul * (BAL.boss.dmgW[t] ?? 1) * paceOf(q).bossDmg * 1.2;
+      expect(bossDmgMul(t, false, 1.2, 2)).toBeCloseTo(base(false), 12);
+      expect(bossDmgMul(t, false, 1.2)).toBeCloseTo(base(false), 12);
+      expect(bossDmgMul(t, false, 1.2, 3)).toBeCloseTo(base(false) * wk.mul, 12);
+      expect(bossDmgMul(t, false, 1.2, 9)).toBeCloseTo(base(false) * wk.mul, 12);
+      expect(bossDmgMul(t, true, 1.2, 3)).toBeCloseTo(base(true), 12);
     }
   });
   it('düşman eğrileri ve doğuş', () => {
