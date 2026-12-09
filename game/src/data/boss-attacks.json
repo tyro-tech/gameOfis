@@ -226,7 +226,6 @@
       {
         "id": "rush",
         "shape": "zone",
-        "v2": true,
         "t0": 6,
         "cd": 7,
         "tele": 900,
