@@ -913,3 +913,31 @@ Tur 1 (ulti ×1,15, `week.bossDmg.per` 0,03, İbrahim 84, ölçüler): KIRMIZI 7
 
 **Kabul (Engineer/QA):** `npm run balance:gate -- --full` raporunda "Persona yayılımı (profil havuzu)" bölümü 3 satır;
 satır tablolarında `spread` yok. `playtest-metrics.test.ts` "saat sonu paketini saymaz" yeşil.
+
+### 15.1 F2F kapı kapanışı (2026-12-09, Bedo)
+
+Taban `origin/main` `ed6c2a5`, tek `npm run balance:gate -- --full` (600 koşu, aynı tohumlar). CEO kararları: güçlü
+`bossPmKill` için boss canı inmez, `boss.leave.next` yalnız 3. haftada 2 → 3; tam orta `hurtPm` için
+`enemy.touchT.full` 350 → 400 denenir; ayrı gevşek bant yok.
+
+**Uygulama.** `boss.leave.next` tüm haftalarda ortaktı; 3. haftaya sınırlamak için `boss.leave.wk` (`from` 3, `next` 3)
+eklendi: `weekScale(w).leaveNext` (not haftası, `gradeWeek` sonrası) → `bossLeaves(…, next)`. 1–2. hafta değişmedi
+(2. hafta Cuma boss akışı ve Pzt/Cum h1 satırları aynı kalır).
+
+| Ölçü (satır) | F2E | F2F | Sonuç |
+| --- | --- | --- | --- |
+| kısa Cum h3 güçlü `bossPmKill` (≥ 70) | %55 KIRMIZI | %60 UYARI | `leave.wk` kalır (orta %45 → %46) |
+| tam Cum h3 orta `hurtPm` (≤ 70) | %81 KIRMIZI | %81 KIRMIZI | `touchT.full` 400 oynatmadı (tam güçlü %68 → %68, tam Cum h1 orta %71 → %70): **geri alındı** |
+| kısa Cum h3 güçlü kazanma (45–80) | %38 KIRMIZI | %41 UYARI | (c) gürültü tuttu, bant altında kalır (N=32, ±%16) |
+
+Tam kazanma bantları (touchT 400 açıkken): tam Cum h1 orta %63 (45–70), tam Cum h3 orta %38 (25–70), güçlü %69
+(40–85), hepsi bantta. Sonuç: **KIRMIZI 1 · UYARI 8** (önce 3 · 6).
+
+**Kalan KIRMIZI: tam Cum h3 orta `hurtPm` %81.** `touchT.full` ±%14 (oyun sonu temas çarpanı −%7) ölçüyü
+oynatmadıysa (F2E'de `week.bossDmg.per` de oynatmadı) öğleden sonra hasarının kaynağı sıradan temas da boss vuruşu
+da tek başına değil; bir sonraki adım ölçüyü kaynağa ayırmak (temas / boss / mermi payı, `playtest-metrics.ts`,
+Engineer) ve sonra kolu seçmek. Kör sayı denemesi durduruldu.
+
+**Kabul (Engineer/QA):** `balance.test.ts` "sıradaki toplantı": `bossLeaveNext(1|2)` 2, `bossLeaveNext(3)` 3, 3. haftada
+iki yeni boss gelince eski boss kalır; `weekScale(w).leaveNext` 3. haftadan 3.
+

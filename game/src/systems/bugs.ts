@@ -250,6 +250,7 @@ export function bugsPre(s: GameScene, dt: number) {
   if (n && s.ultiShield <= 0) {
     const d = dps * dt * p.dtk;
     p.hp -= d;
+    s.hurtTap?.('kene', d); // hasar kaynağı dökümü (bot)
     s.ultiBar?.onTouch(d); // sürekli (adım başı): tavan saniye başına
     s.killer = 'kene';
   }

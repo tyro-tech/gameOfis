@@ -4,6 +4,7 @@ import { F3_CONTRACT, GRADE, xpNeed } from '../data';
 import {
   BAL,
   balanceProblems,
+  bossLeaveNext,
   bossLeaves,
   bossRampMul,
   bossHpW,
@@ -83,6 +84,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
           pay: Math.min(1.8, 1 + 0.1 * k),
           ease: k === 0,
           peppers: Math.min(4, k),
+          leaveNext: w >= 3 ? 3 : 2, // F2F: 3. haftadan boss.leave eşiği 3
         });
     }
   });
@@ -144,6 +146,11 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect(bossLeaves(bedo, [can, bedo, gm])).toBe(false);
     expect(bossLeaves(kuyruk, [kuyruk, can, { ...bedo, dead: true }])).toBe(false);
     expect(bossLeaves(gm, [gm, { type: 'm55', born: 120 }, { type: 'x', born: 130 }])).toBe(false);
+    // F2F: 3. haftadan eşik 3 (iki yeni boss gelse de kalır)
+    expect(bossLeaveNext(1)).toBe(2);
+    expect(bossLeaveNext(2)).toBe(2);
+    expect(bossLeaveNext(3)).toBe(3);
+    expect(bossLeaves(kuyruk, [kuyruk, can, bedo], BAL, bossLeaveNext(3))).toBe(false);
     expect(touchMul(0)).toBe(1);
     expect(touchMul(500, 1.3)).toBeCloseTo(3);
     expect(touchMul(350, 1, false)).toBeCloseTo(2); // tam mesai touchT 350 (FS3: tam mesai < %90; eskiden 600)

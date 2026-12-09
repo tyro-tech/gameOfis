@@ -76,7 +76,7 @@ export interface Balance {
     hpW?: Record<string, number>;
     enter?: Record<string, { inset: number; vy: number }>;
     ramp: { t0: number; T: number; max: number; w: Record<string, number> };
-    leave: { next: number; skip: string[] };
+    leave: { next: number; wk?: { from: number; next: number }; skip: string[] };
     gems: { n: number; v: number };
   };
   xp: {
@@ -160,14 +160,26 @@ interface BossLike {
   seg?: boolean;
 }
 /** Sıradaki toplantı: sonra doğan, başka türden en az `next` canlı boss varsa `e` ödülsüz çekilir (skip çekilmez; next 0 = kapalı). */
-export function bossLeaves(e: BossLike, bosses: readonly BossLike[], b: Balance = BAL): boolean {
+export function bossLeaves(
+  e: BossLike,
+  bosses: readonly BossLike[],
+  b: Balance = BAL,
+  next = b.boss.leave?.next,
+): boolean {
   const L = b.boss.leave;
-  if (!L?.next || L.skip.includes(e.type)) return false;
+  if (!next || L.skip.includes(e.type)) return false;
   // next = kaç yeni boss gelince çekilir (1: sıradaki gelince; 2: bir boss'la üst üste biner, üçüncüde çekilir)
   return (
     bosses.filter((o) => o !== e && !o.dead && !o.seg && o.type !== e.type && (o.born ?? 0) > (e.born ?? 0))
-      .length >= L.next
+      .length >= next
   );
+}
+
+/** Hafta (not haftası) için `boss.leave` eşiği: `wk.from`. haftadan itibaren `wk.next`, öncesi `next` (F2F). */
+export function bossLeaveNext(week: number, b: Balance = BAL): number {
+  const L = b.boss.leave,
+    W = L.wk;
+  return W && Number.isFinite(week) && week >= W.from ? W.next : L.next;
 }
 
 /** Doğuş aralığı tabanı (sn; hafta, gün, momentum bölmeden önce). */
@@ -221,6 +233,8 @@ export function balanceProblems(b: unknown): string[] {
     'boss.ramp.T',
     'boss.ramp.max',
     'boss.leave.next',
+    'boss.leave.wk.from',
+    'boss.leave.wk.next',
     'boss.gems.n',
     'boss.gems.v',
     'xp.need.pow',

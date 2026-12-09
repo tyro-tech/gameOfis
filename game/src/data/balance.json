@@ -146,6 +146,8 @@
     "leave": {
       "_": "Sıradaki toplantı (Faz A C kolu): kendisinden sonra doğan, başka türden en az next canlı boss varken ödülsüz çekilir (2: iki boss üst üste biner, üçüncü gelince en eski kalkar; 0 kapalı); skip çekilmez (günü kapatanlar). Fazla Mesai ve segment hariç.",
       "next": 2,
+      "_wk": "F2F: from. haftadan (not haftası) itibaren next yerine wk.next (3. hafta Cuma güçlü bossPmKill %55, balance-spec §15.1)",
+      "wk": { "from": 3, "next": 3 },
       "skip": ["gm", "m55"]
     },
     "gems": {

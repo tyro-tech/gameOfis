@@ -58,6 +58,8 @@ export interface EnemyBullet {
   k: string;
   /** hasar kaynağı (boss türü; ptlog / "beni ne öldürdü") */
   src: string;
+  /** saldırı id'si (boss-attacks.json; hasar kaynağı dökümü, `GameScene.hurtTap`) */
+  atk?: string;
   x: number;
   y: number;
   vx: number;
@@ -78,6 +80,8 @@ export interface Band {
   T: number;
   dmg: number;
   src: string;
+  /** saldırı id'si (boss-attacks.json; hasar kaynağı dökümü) */
+  atk?: string;
   fx?: AtkFx;
   hit?: boolean;
   /** Faz E sakin müdür: hasar çarpanı (yoksa 1) */
@@ -398,7 +402,17 @@ function fire(s: GameScene, e: Enemy, d: AtkDef) {
     y = e.y + (d.oy ?? 0),
     spr = d.spr ?? [],
     bullet = (i: number, vx: number, vy: number, bx = x, by = y) =>
-      shoot(s, { k: spr[i % spr.length], src: e.type, x: bx, y: by, vx, vy, life: d.life!, dmg: d.dmg! });
+      shoot(s, {
+        k: spr[i % spr.length],
+        src: e.type,
+        atk: d.id,
+        x: bx,
+        y: by,
+        vx,
+        vy,
+        life: d.life!,
+        dmg: d.dmg!,
+      });
   switch (d.shape) {
     case 'fan':
       fanAngles(aimAt(s, x, y), d.count!, d.spread!).forEach((a, i) =>
@@ -424,6 +438,7 @@ function fire(s: GameScene, e: Enemy, d: AtkDef) {
         shoot(s, {
           k: spr[i % spr.length],
           src: e.type,
+          atk: d.id,
           x,
           y,
           vx,
@@ -440,7 +455,17 @@ function fire(s: GameScene, e: Enemy, d: AtkDef) {
       if (d.rageExtra && rageNow(e)) xs.push(p.x + (s.rng.next() < 0.5 ? -1 : 1) * d.rageExtra); // öfkeli: iki şerit
       // Faz E sakin müdür: bant hasar çarpanı (k)
       for (const bx of xs)
-        s.bands.push({ x: bx, w: d.w!, t: 0, T: teleS(d), k: e.calm, dmg: d.dmg!, src: e.type, fx: d.fx });
+        s.bands.push({
+          x: bx,
+          w: d.w!,
+          t: 0,
+          T: teleS(d),
+          k: e.calm,
+          dmg: d.dmg!,
+          src: e.type,
+          atk: d.id,
+          fx: d.fx,
+        });
       break;
     }
     case 'summon':
@@ -484,7 +509,7 @@ function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 
       return 'dash';
     }
     st.busy = undefined;
-    if (inCone(p.x, p.y, e.x, e.y + oy, st.dir!, d.r!, d.arc!)) s.damagePlayer(d.dmg!, e.type);
+    if (inCone(p.x, p.y, e.x, e.y + oy, st.dir!, d.r!, d.arc!)) s.damagePlayer(d.dmg!, e.type, d.id);
     if (d.weak) openWeak(s, e); // Faz E zaafı: kepçe vuruşundan sonra nefes
     return 'wind';
   }
@@ -516,7 +541,7 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
   if (z) {
     z.t += dt;
     if (z.t >= teleS(d)) {
-      if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) s.damagePlayer(d.dmg!, e.type);
+      if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) s.damagePlayer(d.dmg!, e.type, d.id);
       feel(s, d.fx);
       delete st.zone[d.id];
     }
@@ -567,7 +592,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   const rng = s.rng;
   if (bossModTick(s, e, dt)) return 'walk';
   // sıradaki toplantı (balance.json boss.leave): sonra gelen boss başladıysa ödülsüz kalkar; boss'lar üst üste binmez
-  if (!s.ot && !e.seg && bossLeaves(e, s.bosses)) {
+  if (!s.ot && !e.seg && bossLeaves(e, s.bosses, BAL, s.ws.leaveNext)) {
     e.left = true;
     s.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.');
     for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
@@ -650,7 +675,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
       b.dead = true;
       // Faz D stat basamağı (Ajan Mehmet): boss mermisinden kaçınma ihtimali; kit yoksa RNG çağrılmaz
       if (s.kitDodge > 0 && s.rng.next() < s.kitDodge) continue;
-      s.damagePlayer(b.dmg, b.src);
+      s.damagePlayer(b.dmg, b.src, b.atk);
     }
   }
   for (const b of s.ebul) if (b.dead) b.spr.destroy();
@@ -660,7 +685,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t >= b.T && !b.hit) {
       b.hit = true;
       feel(s, b.fx);
-      if (inBand(p.x, b.x, b.w)) s.damagePlayer(b.dmg * (b.k ?? 1), b.src);
+      if (inBand(p.x, b.x, b.w)) s.damagePlayer(b.dmg * (b.k ?? 1), b.src, b.atk);
     }
   }
   s.bands = s.bands.filter((b) => b.t < b.T + 0.3);

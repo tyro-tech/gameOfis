@@ -22,6 +22,11 @@ export interface HourRec {
   hurt: number;
   promo: number;
   lv: number;
+  /**
+   * Hasar kaynağı dökümü (F2G; yalnız bot, `GameScene.hurtTap`): anahtar başına candan düşen (can, `hurt` ile aynı
+   * birim, toplamı `hurt`). Anahtarlar: `touch`, `btouch:<boss>`, `atk:<boss>:<saldırı id>`, `kene`, `borc`, `?` …
+   */
+  by?: Record<string, number>;
 }
 /** Devrilen boss: doğuştan ölüme sn, doğuş saati anahtarı, ölüm anının oyun saati (t) */
 export interface BossRec {
@@ -182,6 +187,79 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
     m.spread = w.length > 1 ? Math.max(...w) - Math.min(...w) : null;
   }
   return m;
+}
+
+/** Hasar kaynağı sınıfı (`hurtBreakdown`): sıradan temas, boss teması, boss saldırısı, boss mermisi, diğer. */
+export type HurtCat = 'temas' | 'bossTemas' | 'bossAtk' | 'mermi' | 'diger';
+export const HURT_CATS: readonly HurtCat[] = ['temas', 'bossTemas', 'bossAtk', 'mermi', 'diger'];
+/**
+ * Döküm anahtarının sınıfı. `shot`: mermi atan saldırılar (`<boss>:<id>`, boss-attacks.json şekli fan / volley /
+ * ring / spray); verilmezse tüm saldırılar `bossAtk`.
+ */
+export function hurtCat(k: string, shot?: ReadonlySet<string>): HurtCat {
+  if (k === 'touch') return 'temas';
+  if (k.startsWith('btouch:')) return 'bossTemas';
+  if (k.startsWith('atk:')) return shot?.has(k.slice(4)) ? 'mermi' : 'bossAtk';
+  return 'diger';
+}
+/** boss-attacks.json `bosses` → mermi atan saldırı anahtarları (`<boss>:<id>`) */
+export const SHOT_SHAPES = new Set(['fan', 'volley', 'ring', 'spray']);
+export function shotKeys(bosses: Record<string, { id: string; shape: string }[]>) {
+  const out = new Set<string>();
+  for (const [b, list] of Object.entries(bosses))
+    for (const a of list) if (SHOT_SHAPES.has(a.shape)) out.add(`${b}:${a.id}`);
+  return out;
+}
+export interface HurtRow {
+  k: string;
+  cat: HurtCat;
+  /** dönemdeki toplam alınan hasardaki pay (0–1; koşular havuzlu, maxHp oranıyla) */
+  share: number;
+  /** pay × `hurtPm` (saat başı max can oranı; toplamı hurtPm) */
+  pm: number | null;
+}
+/**
+ * `hurtPm`'in kaynağa dökümü (F2G, balance-spec §15.1). `hurtPm` değişmez: o koşu başı medyan; burada koşuların
+ * dönem saatlerindeki `by` sayaçları maxHp oranıyla havuzlanır, pay = anahtar / toplam, `pm` = pay × hurtPm. Döküm
+ * verisi yoksa (oyuncu kaydı, eski DUMP) null. `cats`: sınıf toplamları (HURT_CATS sırası).
+ */
+export function hurtBreakdown(
+  R: RunRec[],
+  shot?: ReadonlySet<string>,
+  p: Period = 'pm',
+  hurtPm?: number | null,
+): { rows: HurtRow[]; cats: HurtRow[] } | null {
+  const sum: Record<string, number> = {};
+  let tot = 0,
+    any = false;
+  for (const r of R)
+    for (const [hk, o] of Object.entries(r.hr ?? {})) {
+      if (!inPeriod(Number(hk), p) || !(o.n > 0) || !o.by) continue;
+      any = true;
+      for (const [k, v] of Object.entries(o.by)) {
+        const x = v / (r.maxHp || 1);
+        if (!Number.isFinite(x) || x <= 0) continue;
+        sum[k] = (sum[k] ?? 0) + x;
+        tot += x;
+      }
+    }
+  if (!any) return null;
+  const hp = hurtPm === undefined ? (measure(R, 'full').hurtPm as number | null) : hurtPm;
+  const row = (k: string, cat: HurtCat, v: number): HurtRow => {
+    const share = tot > 0 ? v / tot : 0;
+    return { k, cat, share, pm: hp == null ? null : share * hp };
+  };
+  const rows = Object.entries(sum)
+    .map(([k, v]) => row(k, hurtCat(k, shot), v))
+    .sort((a, b) => b.share - a.share);
+  const cats = HURT_CATS.map((c) =>
+    row(
+      c,
+      c,
+      rows.filter((x) => x.cat === c).reduce((a, x) => a + x.share * tot, 0),
+    ),
+  );
+  return { rows, cats };
 }
 
 /** Yüzde gösterilen ölçüler (oran 0–1) */
