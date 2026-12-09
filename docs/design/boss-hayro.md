@@ -2,7 +2,7 @@
 title: Hayro Şef — 12:00 boss tasarımı (eski Yemekhane Kuyruğu)
 owner: game-designer
 status: draft
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 # Hayro Şef
@@ -45,7 +45,19 @@ Kural aynı: kuyruk iki kat (24 segment). Ek kural yok (ölçülmeden zorluk ekl
 - Intro kartı: ad `URFALI HAYRO ŞEF` (Cenk onaylı ad), tip satırı önerisi "Kuyruğu kes, şefi vur. Kepçeye yaklaşma." (Narrative onaylar).
 - Oyuncu nerede öğrenir: intro tip satırı; her saldırının zemin uyarısı; ilk kepçe vuruşunda ilk-kez ipucu (`hints.json`, tek satır, ör. "Kepçe yakına savrulur. Mesafeni koru.").
 
-## Engineer'a uygulama notu
+## Güncel veri adresleri (F2B/F2D, 2026-12-09)
+
+Saldırılar artık veri: `game/src/data/boss-attacks.json` → `bosses.kuyruk` (ADR 0018 §3; şekil kodda, `systems/boss-attacks.ts`). Bu belgedeki eski `ed.json kuyruk.ladle/portion` adresleri ve aşağıdaki `bossAI` dalı tarihî; sayıların tek kaynağı JSON:
+
+| Saldırı | Adres (`boss-attacks.json`) | Bugünkü sayılar |
+| --- | --- | --- |
+| Porsiyon | `bosses.kuyruk[id=portion]` (shape `zone`) | `below` 0,5, `cd` 9 (eski `every`), `tele` 800, `r` 18, `ry` 0,7, `dmg` 8 |
+| Kepçe | `bosses.kuyruk[id=ladle]` (shape `cone`) | `trig` 46, `cd` 6, `tele` 600, `r` 48, `arc` 100, `dmg` 12, `weak` |
+| Tepsi | `bosses.kuyruk[id=tray]` (shape `fan`) | `cd` 4,5, `tele` 600, 3 × ±0,3 rad, hız 48, `dmg` 8 |
+
+Can, giriş yeri ve süre `ed.json`'da değil: **K12 kararı** (Cenk 2026-12-09, 12:00 boss'u kısa kanca) `balance.json boss.enter.kuyruk` (görüş içi giriş) ve `boss.hpW.kuyruk` 0,8 ile uygulandı; hedef orta 10–15 sn, güçlü 8–12 sn; gerekçe, ölçüm ve kapı bandı: `docs/design/balance-spec.md` §13. Hayro'nun sayısını değiştiren iş önce §13 bandını (`targets.metrics.bossNoonMed`) korur.
+
+## Engineer'a uygulama notu (tarihî, F2B'den önce)
 
 - `bosses.ts` `bossAI` `kuyruk` dalı: `e.ladleT` (6 sn bekleme), `e.windT` (0,6); oyuncu ≤ 46 px ve `ladleT ≤ 0` ise `'wind'` döndür, bitişte yay testi (açı farkı ≤ 50°, mesafe ≤ 42) → `s.hurt(12)` eşdeğeri. `e.portT` (7 sn) yalnız `hp < maxhp*0,5`; zemin alanı GM/Can bant dizisine benzer yeni kısa dizi ya da `Band` + `r` alanı.
 - `drawBossTells`: kepçe yayı (wind süresince) ve porsiyon halkası (0,8 sn), renk `BOSSC.kuyruk` `#ffd84d`.
@@ -103,7 +115,7 @@ FIGHT=1 (N=32) aynı yönde: Pınar Hayro hasarı 4,7 → 17,0, kazanma 11 → 7
 2. **Boss kaynaklı hasar +%0–40:** tüm boss kaynaklı hasar Pınar +%5, Mahmut −%4 (içinde). Hayro'nun kendi payı tek başına 3 → 16 HP (Pınar canı 124'ün ~%13'ü); taban çok düşük olduğu için yüzde anlamsız, mutlak hedef: Hayro ≤ ~10 HP/koşu.
 3. **Kazanma farkı gürültü içinde:** Mahmut içinde (−2 puan). Pınar izoleye göre −15 puan (2,5σ) **dışında**; main'e göre −9 puan (1,6σ) sınırda. Kayıplar 15:00–16:30'a kayıyor (izole 20 → Hayro 30): yarı canın altındaki Hayro 15:00'e kadar porsiyon atıyor, Pınar Can'a eksik canla giriyor.
 
-### Değer denemesi (Pınar, N=96, `ED.kuyruk.portion` ezilerek)
+### Değer denemesi (Pınar, N=96, o günkü `ED.kuyruk.portion` ezilerek; bugün `boss-attacks.json bosses.kuyruk[id=portion]`)
 
 | Deneme | Kazanma | Hayro hasarı | Hayro yenme |
 | --- | --- | --- | --- |
@@ -114,7 +126,7 @@ FIGHT=1 (N=32) aynı yönde: Pınar Hayro hasarı 4,7 → 17,0, kazanma 11 → 7
 
 Mahmut C: 43/96, Hayro hasarı 2,5 (yan etki yok). E ile Pınar izoleye göre −11 puan (1,7σ, gürültü içinde), main'e göre −5 puan; Hayro payı yarıya iner, saldırının okunurluğu (0,8 sn uyarı) değişmez.
 
-**Öneri (uygulanacak):** `ed.json kuyruk.portion.r = 18`, `kuyruk.portion.every = 9`, `kuyruk.portion.dmg = 8`. Kepçe 12 kalır (botla ölçülemez; Cenk telefonda kepçeye yaklaşıp dener, can kaybı kepçe başına belirgin ama ölümcül değilse kalır). Uygulandıktan sonra `P=pinar N=96 K=2.5` tekrar: kazanma ≥ %20, Hayro hasarı ≤ 10.
+**Öneri (uygulandı):** porsiyon `r = 18`, `cd = 9` (eski `every`), `dmg = 8`; bugünkü adres `boss-attacks.json bosses.kuyruk[id=portion]`. Kepçe 12 kalır (botla ölçülemez; Cenk telefonda kepçeye yaklaşıp dener, can kaybı kepçe başına belirgin ama ölümcül değilse kalır). Uygulandıktan sonra `P=pinar N=96 K=2.5` tekrar: kazanma ≥ %20, Hayro hasarı ≤ 10.
 
 ### Diğer 4 boss (sc 1 + büyüyen r)
 
