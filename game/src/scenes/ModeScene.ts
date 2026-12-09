@@ -4,7 +4,6 @@ import { Haptic } from '../platform/haptics';
 import { uiCamera, uiInsets as insets, view } from '../platform/screen';
 import { Audio } from '../systems/audio';
 import { Flow } from '../systems/flow-director';
-import { MetaSettings, pace } from '../systems/meta';
 import {
   MENU_HEAD,
   MENU_LABEL,
@@ -164,9 +163,6 @@ export class ModeScene extends Phaser.Scene {
       focusable(this, c.hit, pick(c.m), { id: `mode:${c.m}`, onFocus: () => setOn(c.m) });
       if (c.m === focus) first = c.hit;
     });
-
-    // --- Kısa/Tam (mevcut tempo ayarı, her modda geçerli) ---
-    this.paceSwitch(root, L.pace);
 
     // --- Ayarlar ---
     const r = L.row[0];
@@ -391,52 +387,5 @@ export class ModeScene extends Phaser.Scene {
         paint();
       },
     };
-  }
-
-  /** Kısa Mesai · 5 dk | Tam Mesai · 10 dk: `prefs.pace` (MetaSettings.quick); mod seçimini değiştirmez. */
-  private paceSwitch(root: Phaser.GameObjects.Container, b: Box) {
-    const c = this.add.container(b.x + b.w / 2, b.y + b.h / 2),
-      sides = [true, false],
-      sw = b.w / 2;
-    c.add(this.add.rectangle(0, 0, b.w, b.h).setStrokeStyle(2, 0x4a4262));
-    const segs = sides.map((quick, i) => {
-      const x = -b.w / 2 + sw * (i + 0.5),
-        p = pace(quick),
-        bg = this.add.rectangle(x, 0, sw - 4, b.h - 4, 0x000000, 0).setInteractive({ useHandCursor: true }),
-        t = this.add
-          .text(x, -7, p.label, {
-            fontFamily: FONT_BODY,
-            fontSize: '14px',
-            fontStyle: '800',
-            color: COL.muted,
-          })
-          .setOrigin(0.5),
-        st = this.add
-          .text(x, 9, `${p.min} dk`, {
-            fontFamily: FONT_BODY,
-            fontSize: '11px',
-            fontStyle: '700',
-            color: COL.muted,
-          })
-          .setOrigin(0.5);
-      const set = () => {
-        if (MetaSettings.quick !== quick) Haptic.select();
-        MetaSettings.quick = quick;
-        paint();
-      };
-      bg.on('pointerup', set);
-      focusable(this, bg, set, { id: `pace:${quick ? 'quick' : 'full'}` });
-      c.add([bg, t, st]);
-      return { quick, bg, t, st };
-    });
-    const paint = () =>
-      segs.forEach((s) => {
-        const on = s.quick === MetaSettings.quick;
-        s.bg.setFillStyle(on ? 0x3a3352 : 0x000000, on ? 1 : 0).setStrokeStyle(2, COL.postitN, on ? 1 : 0);
-        s.t.setColor(on ? COL.postit : COL.muted);
-        s.st.setColor(on ? COL.postit : COL.muted);
-      });
-    paint();
-    root.add(c);
   }
 }

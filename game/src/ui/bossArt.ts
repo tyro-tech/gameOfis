@@ -425,22 +425,8 @@ function m55(): Bust {
   };
 }
 
-/**
- * Yemekhane Kuyruğu'nun başı: Hayro Şef (Cenk 2026-12-01; docs/design/boss-hayro.md). Şirket yemekhanesinin
- * aşçıbaşısı: uzun pliseli şef şapkası, çift düğmeli beyaz aşçı ceketi, gri-mavi önlük, iri ve göbekli, kalın kaşlar,
- * gür bıyık, kısa siyah saç; büyük kepçe (içinde çorba). Yöresel giysi yok.
- * Tehdit dili (docs/art/boss-menace.md): aşağıdan bakış (geniş omuz/gıdı, burun delikleri görünür, şapka yukarıda
- * daralır), şapka siperinin gölgesinde göz çukuru + parlayan göz, çatık V kaş, sıkılı dişler, kepçe göğüs önünde
- * çapraz, iki elle silah gibi; çanaktan çorba damlar. Arkada tepsili sıra ona korkuyla bakar.
- */
-function kuyruk(): Bust {
-  const p = new Pix(BUST_W, BUST_H);
-  const APRON: Ramp = ['#1a2638', '#2c3f5a', '#3f5878', '#5a7498'];
-  const TRAY: Ramp = ['#3a2818', '#5a432c', '#76593c', '#96754f'];
-  const COAT: Ramp = ['#545866', '#8f949f', '#c9ccd4', '#eceef2'];
-  const HAT: Ramp = ['#7a7f8a', '#b2b6c1', '#e4e6eb', '#ffffff'];
-  const SHADE: Ramp = ['#2a1214', '#4a2220', '#6a3428', '#7e4232'];
-  // arkada kuyruk: tepsili çalışan siluetleri (şefe bakan küçük, korkmuş gözler)
+/** Hayro'nun arkasındaki tepsili kuyruk (siluetler, korkmuş gözler, tepsiler) */
+function backQueue(p: Pix, TRAY: Ramp) {
   const ppl = p.region(SHADOWPPL);
   for (const [x, y, r] of [
     [5, 38, 6],
@@ -462,6 +448,26 @@ function kuyruk(): Bust {
   ]);
   const tray = p.region(TRAY, { flat: true });
   p.rect(tray, 0, 52, 11, 2).rect(tray, 54, 54, 10, 2);
+}
+
+/**
+ * Yemekhane Kuyruğu'nun başı: Hayro Şef (Cenk 2026-12-01; docs/design/boss-hayro.md). Şirket yemekhanesinin
+ * aşçıbaşısı: uzun pliseli şef şapkası, çift düğmeli beyaz aşçı ceketi, gri-mavi önlük, iri ve göbekli, kalın kaşlar,
+ * gür bıyık, kısa siyah saç; büyük kepçe (içinde çorba). Yöresel giysi yok.
+ * Tehdit dili (docs/art/boss-menace.md): aşağıdan bakış (geniş omuz/gıdı, burun delikleri görünür, şapka yukarıda
+ * daralır), şapka siperinin gölgesinde göz çukuru + parlayan göz, çatık V kaş, sıkılı dişler, kepçe göğüs önünde
+ * çapraz, iki elle silah gibi; çanaktan çorba damlar. Arkada tepsili sıra ona korkuyla bakar.
+ */
+/** `bare`: arka plandaki kuyruk figürleri ve tepsiler yok (VS girişi: büst serbest durur, rim kontur kutu çizmez) */
+function kuyruk(bare = false): Bust {
+  const p = new Pix(BUST_W, BUST_H);
+  const APRON: Ramp = ['#1a2638', '#2c3f5a', '#3f5878', '#5a7498'];
+  const TRAY: Ramp = ['#3a2818', '#5a432c', '#76593c', '#96754f'];
+  const COAT: Ramp = ['#545866', '#8f949f', '#c9ccd4', '#eceef2'];
+  const HAT: Ramp = ['#7a7f8a', '#b2b6c1', '#e4e6eb', '#ffffff'];
+  const SHADE: Ramp = ['#2a1214', '#4a2220', '#6a3428', '#7e4232'];
+  // arkada kuyruk: tepsili çalışan siluetleri (şefe bakan küçük, korkmuş gözler)
+  if (!bare) backQueue(p, TRAY);
   // gövde: aşağıdan bakış, omuzlar kenara taşar, göbek önde
   const coat = p.region(COAT);
   p.poly(coat, [
@@ -904,10 +910,10 @@ function bedo(): Bust {
   return { canvas: p.render('#2fd0ff'), eyes };
 }
 
-const ART: Record<string, () => Bust> = {
+const ART: Record<string, (bare: boolean) => Bust> = {
   gm: () => gm(),
   m55,
-  kuyruk,
+  kuyruk: (bare) => kuyruk(bare),
   can,
   bedo,
   // Yönetim Kurulu (Fazla Mesai finali): GM varyantları; bağlantı Engineer'da
@@ -916,7 +922,7 @@ const ART: Record<string, () => Bust> = {
   gmk3: () => gm(KURUL[2]),
 };
 
-/** Boss büstü (yoksa null → UIScene eski portreye düşer). */
-export function bossBust(type: string): Bust | null {
-  return ART[type]?.() ?? null;
+/** Boss büstü (yoksa null → UIScene eski portreye düşer). `bare`: arka plan figürleri olmadan (VS girişi). */
+export function bossBust(type: string, bare = false): Bust | null {
+  return ART[type]?.(bare) ?? null;
 }

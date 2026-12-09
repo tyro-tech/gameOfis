@@ -80,6 +80,7 @@ export interface Balance {
     ramp: { t0: number; T: number; max: number; w: Record<string, number> };
     leave: { next: number; wk?: { from: number; next: number }; skip: string[] };
     gems: { n: number; v: number };
+    hold?: { quick: number; full: number };
   };
   xp: {
     need: { base: number; lin: number; quad: number; pow: number; early: { from: number; per: number } };
@@ -154,6 +155,23 @@ export const bossHpW = (type: string, b: Balance = BAL) => {
   const w = b.boss.hpW?.[type];
   return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : 1;
 };
+
+/**
+ * F5O (Cenk 2026-12-09: "her bossta zaman durmalı"): boss sahadayken (giriş kartından devrilene dek) oyun saati durur,
+ * mesai bitmez (saat kilidi `boss`, systems/clock-lock.ts). Sonsuz kilit yok: boss doğuştan `boss.hold[tempo]`
+ * simülasyon sn sonra saat yine akar (boss sahada kalır; Son Dakika Müdürü emsali). Segment, kopya ve çekilen sayılmaz.
+ * Bozuk ya da eksik ayar → kilit yok (eski davranış).
+ */
+export function bossHoldsClock(
+  bosses: readonly (BossLike & { decoy?: boolean })[],
+  rt: number,
+  quick: boolean,
+  b: Balance = BAL,
+): boolean {
+  const max = b.boss.hold?.[quick ? 'quick' : 'full'];
+  if (typeof max !== 'number' || !(max > 0) || !Number.isFinite(rt)) return false;
+  return bosses.some((e) => !e.dead && !e.seg && !e.decoy && rt - (e.born ?? rt) < max);
+}
 
 interface BossLike {
   type: string;

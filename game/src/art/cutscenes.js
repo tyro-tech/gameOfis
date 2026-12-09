@@ -458,7 +458,7 @@ export function makeScenes(env) {
       px(g, 68, 4, 24, 9, '#111');
       digits(g, '24', 73, 6, '#ff9a3c', 1);
       px(g, 128, 8, 26, 11, '#111');
-      digits(g, '17:29', 130, 11, '#ff5d73', 1);
+      digits(g, '15:59', 130, 11, '#ff5d73', 1);
       if (Math.random() < 0.25) px(g, 0, 0, 160, 90, 'rgba(0,0,0,.35)');
       g.drawImage(FR.zombie.idle[0].n, 4, 40);
       g.drawImage(FR.yalaka.idle[Math.floor(t * 6) % 4].n, 118, 40);
@@ -474,7 +474,7 @@ export function makeScenes(env) {
       const gm = SP.gm[Math.floor(t * 4) % 6];
       g.drawImage(t > 2.6 ? gm.n : gm.k, 52, -6);
       px(g, 128, 8, 26, 11, '#111');
-      digits(g, '17:30', 130, 11, '#ff5d73', 1);
+      digits(g, '16:00', 130, 11, '#ff5d73', 1);
       const yf = FR.yalaka.attack;
       g.drawImage(yf[Math.min(yf.length - 1, Math.floor(t * 6) % yf.length)].n, 2, 40);
       g.drawImage(yf[Math.floor(t * 6 + 3) % yf.length].n, 118, 40);

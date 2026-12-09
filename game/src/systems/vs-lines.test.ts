@@ -27,8 +27,8 @@ describe('vs-lines: boss × persona lafı, yoksa bugünkü satırlar (F5M)', () 
   });
   it('onaylı veri: Hayro × Pınar çifti (kareler bu çiftle alınır)', () => {
     expect(vsPair('kuyruk', 'pinar', VS_LINES)).toEqual({
-      boss: 'Yeni mezuna yarım porsiyon. Deneme süresi.',
-      hero: 'Yarım porsiyon. Fotoğrafı tam çıkar.',
+      boss: 'Çaylak! Deneme süresi. Yarım porsiyon.',
+      hero: 'Okdir. Yarım porsiyon, yarım mesai.',
     });
   });
 });

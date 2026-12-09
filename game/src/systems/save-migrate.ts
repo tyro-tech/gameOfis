@@ -74,6 +74,13 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     delete d.finaleBy;
     return d;
   },
+  // 8 → 9 (F5O): VS sayacı mod başına (`story:can`). Eski düz sayaç (`can: 3`) mod bilmiyordu ve çoğu F5M öncesi
+  // kartı saymıştı: düşer (her boss her modda bir kez daha tam girişle gelir; ilerleme kaybı yok, yalnız kart süresi).
+  (d) => {
+    if (isObj(d.bossMet))
+      d.bossMet = Object.fromEntries(Object.entries(d.bossMet).filter(([k]) => k.includes(':')));
+    return d;
+  },
 ];
 
 /** Eski tek takvimli kayıtta Hikâye oynanmış mı (8. şema göçü): Hikâye sonu, pano ipucu ya da tur izi. */

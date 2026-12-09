@@ -250,8 +250,7 @@ describe('mod seçici (T13)', () => {
     expect(modeOf('ot', false, false)).toBe('full');
   });
   it('etiketlerde dakika yok; dakika ayrı alanda', () => {
-    expect(PACE.quick.label).toBe('Kısa Mesai');
-    expect(PACE.full.label).toBe('Tam Mesai');
-    expect([PACE.quick.min, PACE.full.min]).toEqual([5, 10]);
+    expect(PACE.quick.label).toBe('Survivor');
+    expect(PACE.quick.min).toBe('5–6');
   });
 });

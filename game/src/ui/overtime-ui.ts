@@ -401,7 +401,7 @@ function resultCard(s: Phaser.Scene, g: GameScene, r: OtResult) {
  * Metin: onaylı ad + tagline; uyarı ve kural satırları düz sistem metni.
  * Cenk 2026-12-02: kart yalnız ilk girişte; "Başla" onayı kayda yazılır (`ot.warned`), sonrakilerde doğrudan başlar.
  */
-export function otEntryCard(s: Phaser.Scene, quick: boolean, onGo: () => void) {
+export function otEntryCard(s: Phaser.Scene, onGo: () => void) {
   if (!needsOtWarning(Save.data)) return onGo();
   const k = card(s, OT.tune.lock, 200);
   k.add(k.text(`12+ · ${otName().toLocaleUpperCase('tr')}`, 24, COL.paperInk, true), 4);
@@ -416,7 +416,7 @@ export function otEntryCard(s: Phaser.Scene, quick: boolean, onGo: () => void) {
   );
   k.add(
     k.text(
-      `${quick ? 'Kısa' : 'Tam'} tempo: Fazla Mesai ≈ ${quick ? OT_MIN.quick : OT_MIN.full} dk (6 saat). Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
+      `Fazla Mesai ≈ ${OT_MIN.quick} dk (6 saat). Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
       13,
       NOTE,
     ),

@@ -49,10 +49,10 @@ describe('açılış', () => {
     expect(store.get('of_mute')).toBe('1'); // cihaz ayarı kayıt dışında kalır
     expect(store.get(BAK)).toBe(v1);
   });
-  it('güncel şema (v8), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
-    const v8 = fx('v8-story-scope.json');
-    await boot({ [KEY]: v8 });
-    expect(store.get(KEY)).toBe(v8);
+  it('güncel şema (v9), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
+    const v9 = fx('v9-boss-met-mode.json');
+    await boot({ [KEY]: v9 });
+    expect(store.get(KEY)).toBe(v9);
     expect(store.has(BAK)).toBe(false);
   });
   it('v2 kayıt, satır hafızasıyla: açılışta 4’e göçüp yazılır, eski metin yedekte, kalıcı kimlik', async () => {
@@ -141,14 +141,15 @@ describe('tercihler (eski MetaSettings davranışı)', () => {
     expect(MetaSettings.mode(true)).toBe('quick');
     MetaSettings.setMode('full');
     MetaSettings.setMode('ot');
+    // F5X: tempo seçimi yok, eski prefs.pace yok sayılır: hep tek tempo
     expect([MetaSettings.quick, MetaSettings.mode(true), MetaSettings.mode(false)]).toEqual([
-      false,
+      true,
       'ot',
-      'full',
+      'quick',
     ]);
     expect(MetaSettings.best(300)).toBe(300);
     expect(MetaSettings.best(100)).toBe(300);
-    expect(disk()).toMatchObject({ prefs: { mode: 'overtime', pace: 'full' }, best: 300 }); // mod ve tempo ayrı
+    expect(disk()).toMatchObject({ prefs: { mode: 'overtime', pace: 'quick' }, best: 300 }); // F5X: tempo yazılmaz
   });
   it('kahraman tanıtımı bir kez tam', async () => {
     const { Save } = await boot({});

@@ -5,17 +5,22 @@ import {
   VS_CORE,
   VS_PLATE_RESERVE,
   VS_SPIKE,
+  VS_POSE,
+  balancedWidth,
   boltY,
   bubBox,
   burstPoly,
   inPoly,
   overlap,
+  poseOf,
   vsBolt,
   vsLayout,
   type Rect,
   type VsIn,
   type VsLayout,
 } from './vs-layout';
+
+const last = <T>(a: readonly T[]) => a[a.length - 1];
 
 /** cihaz: CSS boyutu, arayüz ölçeği, DPR, güvenli alan (üst/alt) */
 const dev = (W: number, H: number, s: number, dpr: number, top = 0, bottom = 0): VsIn => ({
@@ -161,5 +166,80 @@ describe('VS yerleşimi: sınır durumları', () => {
     const d = a.pts.map((p) => p.y - (400 + 0.22 * (p.x - 200))),
       flips = d.slice(1).filter((v, i) => Math.sign(v) !== Math.sign(d[i])).length;
     expect(flips).toBeGreaterThanOrEqual(a.pts.length / 2);
+  });
+});
+
+/** sabit genişlikli yazı tipiyle kelime kaydırma (ölçüm 7 px/harf): satır sayısı */
+function wrapN(text: string, w: number, ch = 7) {
+  let n = 1,
+    cur = 0;
+  for (const word of text.split(' ')) {
+    const len = word.length * ch;
+    if (cur === 0) cur = len;
+    else if (cur + ch + len <= w) cur += ch + len;
+    else {
+      n++;
+      cur = len;
+    }
+  }
+  return n;
+}
+function wrapLines(text: string, w: number, ch = 7) {
+  const out: string[] = [];
+  for (const word of text.split(' ')) {
+    const prev = last(out);
+    if (prev != null && (prev.length + 1 + word.length) * ch <= w) out[out.length - 1] = `${prev} ${word}`;
+    else out.push(word);
+  }
+  return out;
+}
+
+describe('dengeli satır kırma (F5O: balonda tek kelime alt satıra düşmez)', () => {
+  it('"… süresi." yetimi: satır sayısı aynı, son satır tek kelime değil', () => {
+    const t = 'Deneme süresindesin. Porsiyon da yarım ve gerekçe süresi.';
+    const maxW = 7 * 50; // ilk satıra 50 harf sığar → "süresi." tek kalır
+    expect(last(wrapLines(t, maxW))).toBe('süresi.');
+    const w = balancedWidth((x) => wrapN(t, x), maxW);
+    expect(wrapN(t, w)).toBe(wrapN(t, maxW));
+    expect(w).toBeLessThan(maxW);
+    expect(last(wrapLines(t, w))!.split(' ').length).toBeGreaterThan(1);
+  });
+  it('tek satır ve bozuk girdi: genişlik değişmez; hiçbir zaman maxW üstü değil', () => {
+    expect(balancedWidth((x) => wrapN('Kısa laf.', x), 300)).toBe(300);
+    expect(balancedWidth(() => 1, NaN)).toBeNaN();
+    expect(balancedWidth(() => 2, 0)).toBe(0);
+    for (const t of ['Bir iki üç dört beş altı yedi sekiz dokuz on', 'Verimliliğiniz %34. Düzeltiyorum.']) {
+      const w = balancedWidth((x) => wrapN(t, x), 160);
+      expect(w).toBeLessThanOrEqual(160);
+      expect(wrapN(t, w)).toBe(wrapN(t, 160));
+    }
+  });
+});
+
+describe('boss hareketleri (F5O: her boss kendine özgü)', () => {
+  it('5 boss ve GM varyantları kendi hareketi + efektiyle; renk boss renginden (Hayro çorbası hariç)', () => {
+    const want: Record<string, [string, string]> = {
+      kuyruk: ['drops', 'lunge'],
+      can: ['chart', 'stab'],
+      bedo: ['scan', 'tilt'],
+      gm: ['glint', 'adjust'],
+      m55: ['clock', 'tap'],
+    };
+    for (const [id, [fx, move]] of Object.entries(want)) {
+      expect([VS_POSE[id].fx, VS_POSE[id].move]).toEqual([fx, move]);
+      if (id !== 'kuyruk') expect(VS_POSE[id].col).toBe(''); // Hayro'nun çorbası turuncu kalır (F5M)
+    }
+    for (const id of ['gmk1', 'gmk2', 'gmk3']) expect(poseOf(id).fx).toBe('glint');
+    const bosses = Object.keys(want).map((k) => VS_POSE[k].fx);
+    expect(new Set(bosses).size).toBe(bosses.length);
+  });
+  it('efekt noktası büst içinde; bilinmeyen kimlik yıldız + atılma', () => {
+    for (const p of Object.values(VS_POSE)) {
+      expect(p.at[0]).toBeGreaterThanOrEqual(0);
+      expect(p.at[0]).toBeLessThanOrEqual(VS_BW);
+      expect(p.at[1]).toBeGreaterThanOrEqual(0);
+      expect(p.at[1]).toBeLessThanOrEqual(VS_BH);
+    }
+    expect(poseOf('yok')).toMatchObject({ fx: 'star', move: 'lunge' });
   });
 });

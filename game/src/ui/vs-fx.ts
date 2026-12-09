@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { lcg, VS_CORE, VS_GLOW, type Line, type Pt, type Rect } from './vs-layout';
+import { lcg, VS_CORE, VS_GLOW, type FxKind, type Line, type Pt, type Rect } from './vs-layout';
 
 /**
  * VS girişinin çizim parçaları (kart F5M; düzen `ui/vs-layout.ts`, akış `ui/vs-intro.ts`): yarı zeminleri (radyal
@@ -317,27 +317,7 @@ export function namePlate(
   return scene.add.container(0, 0, [g]);
 }
 
-export type FxKind = 'drops' | 'zap' | 'paper' | 'ice' | 'code' | 'cards' | 'star';
-/**
- * Karakterin "hareketi" sırasında imza efekti (büst pikselinde çıkış noktası, renk). Hayro kepçeden turuncu damla
- * sıçratır, Bedo gözünden kısa kıvılcım, müdürler kâğıt savurur; Pınar'ın latte'sinden buz, Mahmut'tan gazete
- * sayfası, İbrahim'den yeşil kod pikseli, Serkan'dan kartvizit. Listede olmayan: renkli yıldız patlaması.
- */
-export const VS_POSE: Record<string, { fx: FxKind; at: [number, number]; col: string }> = {
-  kuyruk: { fx: 'drops', at: [58, 8], col: '#ff9a3c' },
-  bedo: { fx: 'zap', at: [32, 26], col: '#2fd0ff' },
-  gm: { fx: 'paper', at: [32, 58], col: '#f4f1e8' },
-  gmk1: { fx: 'paper', at: [32, 58], col: '#f4f1e8' },
-  gmk2: { fx: 'paper', at: [32, 58], col: '#f4f1e8' },
-  gmk3: { fx: 'paper', at: [32, 58], col: '#f4f1e8' },
-  can: { fx: 'paper', at: [40, 58], col: '#e6dcff' },
-  m55: { fx: 'zap', at: [32, 20], col: '#ff9a3c' },
-  pinar: { fx: 'ice', at: [12, 54], col: '#bfe6ff' },
-  mahmut: { fx: 'paper', at: [32, 60], col: '#efe6cf' },
-  ibo: { fx: 'code', at: [32, 52], col: '#5be0a3' },
-  serkan: { fx: 'cards', at: [48, 56], col: '#ffffff' },
-  murat: { fx: 'drops', at: [32, 58], col: '#c0603a' },
-};
+export { VS_POSE, type FxKind } from './vs-layout';
 
 export interface Part {
   x: number;
@@ -351,8 +331,13 @@ export interface Part {
   col: number;
   rot: number;
   vr: number;
-  /** 0 kare, 1 dikdörtgen (kâğıt/kart), 2 yıldız (artı), 3 çarpma parlaması (dolu 4 köşeli yıldız, büyür) */
-  shape: 0 | 1 | 2 | 3;
+  /**
+   * 0 kare, 1 dikdörtgen (kâğıt/kart; `k` en/boy), 2 yıldız (artı), 3 çarpma parlaması (dolu 4 köşeli yıldız, büyür),
+   * 4 yatay ışın çizgisi (tarama; boy `s × k`)
+   */
+  shape: 0 | 1 | 2 | 3 | 4;
+  /** şekil oranı (1: dikdörtgen boy/en, 4: çizgi boy/kalınlık); yoksa 1,4 / 8 */
+  k?: number;
 }
 
 /** İmza efekti parçacıkları: (x, y) ekranda çıkış, `dir` saçılma yönü (karşı tarafa doğru) */
@@ -360,7 +345,66 @@ export function burstFx(kind: FxKind, x: number, y: number, col: number, dir: Pt
   const out: Part[] = [],
     add = (p: Partial<Part>) =>
       out.push({ x, y, vx: 0, vy: 0, g: 0, life: 0.6, t: 0, s: 4, col, rot: 0, vr: 0, shape: 0, ...p });
-  const n = kind === 'zap' ? 16 : kind === 'paper' || kind === 'cards' ? 10 : 22;
+  const hi = mix(col, 0xffffff, 0.55);
+  if (kind === 'clock') {
+    // kadran: 12 tik işareti dışa doğru (her 3'üncü kalın ve açık), ortada iki akrep-yelkovan çizgisi
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      add({
+        x: x + Math.cos(a) * 10,
+        y: y + Math.sin(a) * 10,
+        vx: Math.cos(a) * 230,
+        vy: Math.sin(a) * 230,
+        life: 0.5,
+        s: i % 3 ? 4 : 7,
+        shape: 1,
+        k: 2.2,
+        rot: a + Math.PI / 2,
+        col: i % 3 ? col : hi,
+      });
+    }
+    for (const [a, L] of [
+      [-Math.PI / 2, 26],
+      [-Math.PI / 6, 18],
+    ] as const)
+      add({
+        x: x + (Math.cos(a) * L) / 2,
+        y: y + (Math.sin(a) * L) / 2,
+        life: 0.55,
+        s: L,
+        k: 0.15,
+        shape: 4,
+        rot: a,
+        col: 0xffffff,
+      });
+    return out;
+  }
+  if (kind === 'scan') {
+    // göz yarığından iki yana yatay tarama ışını + ince kıvılcım
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1;
+      add({
+        x: x + side * (6 + rnd() * 8),
+        y: y + (rnd() - 0.5) * 6,
+        vx: side * (420 + rnd() * 360),
+        vy: (rnd() - 0.5) * 40,
+        life: 0.3 + rnd() * 0.15,
+        s: 3,
+        k: 8 + rnd() * 8,
+        shape: 4,
+        col: i % 3 ? col : 0xffffff,
+      });
+    }
+    return out;
+  }
+  const n =
+    kind === 'zap'
+      ? 16
+      : kind === 'paper' || kind === 'cards' || kind === 'chart'
+        ? 10
+        : kind === 'glint'
+          ? 12
+          : 22;
   for (let i = 0; i < n; i++) {
     const a = Math.atan2(dir.y, dir.x) + (rnd() - 0.5) * 1.8,
       sp = 160 + rnd() * 260;
@@ -404,6 +448,33 @@ export function burstFx(kind: FxKind, x: number, y: number, col: number, dir: Pt
         shape: i % 4 === 0 ? 2 : 1,
         col: i % 4 === 0 ? 0xffffff : col,
       });
+    else if (kind === 'chart')
+      // not grafiği: boyu artan çubuklar karşı tarafa saçılır (kalemin ucundan)
+      add({
+        vx: Math.cos(a) * sp * 0.8,
+        vy: Math.sin(a) * sp * 0.8 - 160,
+        g: 420,
+        life: 0.7 + rnd() * 0.3,
+        s: 5,
+        k: 1.4 + (i % 5) * 0.7,
+        shape: 1,
+        rot: 0,
+        vr: 0,
+        col: i % 3 === 2 ? hi : col,
+      });
+    else if (kind === 'glint')
+      // altın parıltı: kravattan yükselen küçük yıldızlar
+      add({
+        x: x + (rnd() - 0.5) * 18,
+        y: y + (rnd() - 0.5) * 22,
+        vx: (rnd() - 0.5) * 140 + Math.cos(a) * 60,
+        vy: -90 - rnd() * 160,
+        life: 0.5 + rnd() * 0.35,
+        s: i % 3 ? 4 : 10,
+        shape: i % 3 ? 2 : 3,
+        rot: rnd(),
+        col: i % 2 ? col : hi,
+      });
     else if (kind === 'code')
       add({
         vx: (rnd() - 0.5) * 120,
@@ -443,7 +514,19 @@ export function stepParts(g: Phaser.GameObjects.Graphics, parts: Part[], dt: num
       g.fillStyle(p.col, al * 0.9).fillPoints(VP(pts), true);
     } else if (p.shape === 0)
       g.fillStyle(p.col, al).fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
-    else if (p.shape === 2) {
+    else if (p.shape === 4) {
+      // ışın çizgisi: `rot` yönünde `s × k` boy (rot yoksa yatay), `s` kalınlık; scan'de boy `k`, kalınlık `s`
+      const L = p.k != null && p.k > 1 ? s * p.k : s,
+        th = p.k != null && p.k > 1 ? Math.max(2, s - 1) : Math.max(2, Math.round(s * (p.k ?? 0.15))),
+        c = Math.cos(p.rot),
+        sn = Math.sin(p.rot);
+      g.lineStyle(th, p.col, al).lineBetween(
+        p.x - (c * L) / 2,
+        p.y - (sn * L) / 2,
+        p.x + (c * L) / 2,
+        p.y + (sn * L) / 2,
+      );
+    } else if (p.shape === 2) {
       g.fillStyle(p.col, al);
       g.fillRect(Math.round(p.x - s * 1.5), Math.round(p.y - 1), s * 3, 2);
       g.fillRect(Math.round(p.x - 1), Math.round(p.y - s * 1.5), 2, s * 3);
@@ -451,7 +534,7 @@ export function stepParts(g: Phaser.GameObjects.Graphics, parts: Part[], dt: num
       const c = Math.cos(p.rot),
         sn = Math.sin(p.rot),
         hw = s * 0.5,
-        hh = s * 0.7,
+        hh = s * 0.5 * (p.k ?? 1.4),
         pt = (x: number, y: number) => ({ x: p.x + x * c - y * sn, y: p.y + x * sn + y * c }),
         poly = [pt(-hw, -hh), pt(hw, -hh), pt(hw, hh), pt(-hw, hh)];
       g.fillStyle(p.col, al).fillPoints(VP(poly), true);

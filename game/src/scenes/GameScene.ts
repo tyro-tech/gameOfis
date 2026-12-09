@@ -128,7 +128,8 @@ import { recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
 import { ClockLock } from '../systems/clock-lock';
-import { vsShort, type Encounter } from '../systems/encounter';
+import { bossMetKey, vsShort, type Encounter } from '../systems/encounter';
+import { evenBosses } from '../systems/boss-schedule';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { survAbsorb, survGlow, survInit, survKill, survStep, type SurvState } from '../systems/survival';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
@@ -161,6 +162,7 @@ import {
   bossDmgMul,
   bossRampMul,
   bossHpW,
+  bossHoldsClock,
   enemyHpMul,
   gemMul,
   promoGap,
@@ -1076,7 +1078,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // Faz 2 R13: boss gündem maddeleri ("Ertelendi" çizelgeyi kaydırır); kapalıyken çizelge aynı
       const plan = f2BossPlan(
         this,
-        this.tutorial ? [] : shiftBosses(scaleEvents(EVENTS, this.dfx.ew), this.dfx.boss),
+        this.tutorial ? [] : shiftBosses(scaleEvents(evenBosses(EVENTS), this.dfx.ew), this.dfx.boss),
       );
       this.bmod = plan.mods;
       // Murat Bey oynanırken 10:30 çay ziyareti yerine onaylı sistem satırı (systems/self-murat.ts)
@@ -1684,9 +1686,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             seen = (sv.seenBoss ??= []),
             first = !seen.includes(ev.type!),
             met = (sv.bossMet ??= {}),
-            n = met[ev.type!] ?? 0; // F2A: aynı boss'la kaçıncı karşılaşma (kayıt şeması 7)
+            key = bossMetKey(this.cfg.mode, ev.type!),
+            n = met[key] ?? 0; // F2A: aynı boss'la kaçıncı karşılaşma; F5O: mod başına (kayıt şeması 9)
           if (first && !this.manual) seen.push(ev.type!);
-          if (!this.manual) met[ev.type!] = n + 1;
+          if (!this.manual) met[key] = n + 1;
           const q = bossQuote(ev.type!, ev.quote ?? '', this.persona, { first });
           spawnBoss(
             this,
@@ -1695,7 +1698,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             q.text,
             true, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
             q.reply,
-            vsShort(n), // 2. karşılaşmadan sonra kısa VS (≤ 1 sn)
+            vsShort(n), // bu modda 2. karşılaşmadan sonra kısa VS (≤ 1,1 sn)
           );
         }
         break;
@@ -2164,6 +2167,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       'm55',
       this.bosses.some((b) => !b.dead && !!b.enc?.holds.has('m55')),
     );
+    C.set('boss', !this.ot && bossHoldsClock(this.bosses, this.rt, this.quick)); // F5O: her boss saati tutar
     C.set('gm', this.overtime > 0);
     C.set('lead', leadHolds(this)); // BL1
     this.hold = C.held;
@@ -3230,7 +3234,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.lightsQ = q ? { t: this.rt + LIGHTS_QUIP_DELAY, line: q } : null;
   }
   /**
-   * R22 adımı (yalnız `lightsOut`): 17:30'da GM de girer (events.json t 850); giriş kartı ya da ara sahne açıkken
+   * R22 adımı (yalnız `lightsOut`): 17:30'da (GM F5O'dan beri 16:00'da girer, sahada olabilir); giriş kartı ya da ara sahne açıkken
    * beklenir, ışık kart kapanınca söner (kart karanlığın arkasında kalmasın). Persona tepkisi bekleyen replik
    * (boss girişi) söylendikten sonra.
    */

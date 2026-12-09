@@ -70,7 +70,7 @@ export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
     fmt: (n) => `${num(n)}/${num(1500)}`,
   },
   // sabır: uzun mesaiyi seç ve bitir
-  timur: { hint: 'Tam mesaiyi (10 dk) bir kez kazan', need: 1, have: (sv) => sv.fullWins ?? 0 },
+  timur: { hint: 'Üç mesai kazan', need: 3, have: (sv) => sv.wins ?? 0 },
   // saatlik fatura: tek mesaide yüksek prim (Cuma çiftesi, tam mesai)
   nuri: {
     hint: 'Tek mesaide ₺200 prim (Cuma ya da tam mesai)',

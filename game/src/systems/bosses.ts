@@ -44,9 +44,9 @@ import {
  * | Boss | Saldırılar (veri sırası) |
  * | --- | --- |
  * | Hayro Şef (12:00, id `kuyruk`; boss-hayro.md; K12 kısa kanca) | porsiyon alanı (can < %50), kepçe konisi (yakında, durur), 3'lü tepsi yelpazesi; tepsili sıra (`kseg`, 12; Çarşamba 24) |
- * | Performans Müdürü (15:00) | 5'li not yelpazesi; dikey bant (öfkede iki bant) |
- * | AI Ajan Bedo (16:30) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
- * | Genel Müdür (17:30) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
+ * | Performans Müdürü (13:20; F5O eşit takvim, systems/boss-schedule.ts) | 5'li not yelpazesi; dikey bant (öfkede iki bant) |
+ * | AI Ajan Bedo (14:40) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
+ * | Genel Müdür (16:00) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
  * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; son dakika işi alanı (`rush`, F2D canlı) |
  * | (boss lider bayrağı) | pilot Hayro + Performans Müdürü: listenin başında `retinue` (uyarı halkası, sonra maiyet) |
  *

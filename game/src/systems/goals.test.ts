@@ -18,7 +18,7 @@ const sv = (o: Partial<SaveData> = {}) =>
     seenUnlock: [],
     ...o,
   }) as SaveData;
-const all = () => sv({ runs: 10, fesih: 3, wins: 1, friWins: 1, bestKills: 2000, fullWins: 1, bestPay: 300 });
+const all = () => sv({ runs: 10, fesih: 3, wins: 3, friWins: 1, bestKills: 2000, fullWins: 1, bestPay: 300 });
 const run = (w: Record<string, number> = {}, pas: Record<string, number> = {}, kills = 40) => ({
   persona: 'pinar' as const,
   w,

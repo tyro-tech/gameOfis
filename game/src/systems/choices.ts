@@ -17,7 +17,7 @@ import { NO_FX, type DayFx } from './agenda';
  * Diyalog seçimi (Kart T10; Katana Zero usulü "lafı kes / yanıt seç"). Saf modül: Phaser yok, Math.random yok
  * (birim testli: choices.test.ts). Sayılar `data/choices.json` (Bedo, docs/design/ulti-and-choices.md §3), ekran
  * `ui/choice-panel.ts` + `scenes/CutScene.ts`, sahneye uygulama `systems/choices-fx.ts`.
- * - Sahne: Murat Bey (10:30 `mid: murat`), müdür (15:00 `mid: can`), boss öncesi (16:30 `mid: bedo`, Cuma `gm`).
+ * - Sahne: Murat Bey (10:30 `mid: murat`), müdür (13:20 `mid: can`), boss öncesi (14:40 `mid: bedo`, Cuma 16:00 `gm`; F5O eşit takvim).
  * - Seçim: Dinle (süre dolunca), A, B, Lafı kes. Yalnız o günü etkiler (Cenk); tutum Sicil'e yazılır.
  * - Ara sahneler kapalı ya da sahne "Geç" ile geçildi: nötr (etkisiz, Sicil'e yazılmaz).
  * - METİN KURALI: onaysız mizah satırı repoya girmez. `approved: false` iken özellik oyunda kapalı; `?choices`

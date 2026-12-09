@@ -17,7 +17,7 @@ describe('clock-lock: tek saat kilidi', () => {
     c.set('intro', true, 7.8);
     expect(c.world).toBe(true);
     expect(LOCKS.intro.scope).toBe('world');
-    for (const s of ['m55', 'gm', 'lead'] as const) expect(LOCKS[s].scope).toBe('clock');
+    for (const s of ['boss', 'm55', 'gm', 'lead'] as const) expect(LOCKS[s].scope).toBe('clock'); // F5O: boss sahada
   });
 
   it('üst üste binme: biri kalkınca öteki sürer; sonuncu kalkınca saat akar', () => {

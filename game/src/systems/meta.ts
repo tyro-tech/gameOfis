@@ -324,7 +324,7 @@ export const PACE = {
     label: 'Tam Mesai',
     min: 10,
   } as const),
-  quick: Object.assign(BAL.pace.quick, { label: 'Kısa Mesai', min: 5 } as const),
+  quick: Object.assign(BAL.pace.quick, { label: 'Survivor', min: '5–6' } as const),
 };
 export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
 
@@ -344,12 +344,9 @@ export function modeOf(raw: string | null, quick: boolean, otOn: boolean): RunMo
 
 export const MetaSettings = {
   /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. Kayıtta `prefs.pace` (eski `of_quick`). */
+  /** F5X (Cenk 2026-12-10): tempo seçimi yok, tek gün süresi (boss hariç 3 dk). Eski `prefs.pace` yok sayılır. */
   get quick() {
-    return Save.prefs.pace !== 'full';
-  },
-  set quick(v: boolean) {
-    Save.prefs.pace = v ? 'quick' : 'full';
-    Save.write();
+    return true;
   },
   /** Başlıkta seçili mod (`prefs.mode`, eski `of_mode`). Fazla Mesai tempoyu değiştirmez: son Kısa/Tam temposu. */
   mode(otOn: boolean): RunMode {
@@ -357,7 +354,6 @@ export const MetaSettings = {
   },
   setMode(m: RunMode) {
     Save.prefs.mode = m === 'ot' ? 'overtime' : 'survivor';
-    if (m !== 'ot') Save.prefs.pace = m;
     Save.write();
   },
   /** En uzun dayanılan oyun saati (sn; kayıtta `best`, eski `of_best`). Güncellenirse yeni değeri döner. */

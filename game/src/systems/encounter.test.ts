@@ -173,11 +173,14 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(vsPlan(long.repeat(9), long.repeat(9)).holdMs).toBeLessThanOrEqual(INTRO_REPLY_MAX);
     expect(INTRO_REPLY_MAX).toBeLessThan(10_000);
   });
-  it('kısa sürüm: çıkış dahil ≤ 1,2 sn, yalnız boss girişi + tek laf (kahraman, cevap, VS yok), erken dokunuş', () => {
+  it('kısa sürüm: çıkış dahil ≤ 1,2 sn, boss girişi + tek laf; kahraman sessiz girer (cevap, VS yok), erken dokunuş', () => {
     const p = vsPlan(line, 'Cevap.', true);
     expect(p.short).toBe(true);
     expect(p.replyAt).toBe(0);
-    expect(p.heroAt).toBeNull();
+    // F5O: alt yarı boş kalmasın; kahraman boss lafından sonra girer, çıkıştan önce yerine oturur
+    expect(p.heroAt).toBe(VS.s.heroAt);
+    expect(p.heroAt!).toBeGreaterThan(p.sayAt);
+    expect(p.heroAt! + VS.s.heroInMs).toBeLessThan(p.holdMs);
     expect(p.stampAt).toBeNull();
     expect(p.holdMs + p.outMs).toBeLessThanOrEqual(1200);
     expect(p.bossAt).toBeLessThanOrEqual(p.sayAt);

@@ -121,6 +121,14 @@
     "q": "ev_firtina"
   },
   {
+    "t": 433.34,
+    "do": "boss",
+    "mid": "can",
+    "type": "can",
+    "time": "13:20",
+    "quote": "\"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu.\" Kırmızı banttan uzak dur."
+  },
+  {
     "t": 470,
     "do": "onay",
     "n": 7,
@@ -143,12 +151,12 @@
     "q": "ev_bot"
   },
   {
-    "t": 600,
+    "t": 566.67,
     "do": "boss",
-    "mid": "can",
-    "type": "can",
-    "time": "15:00",
-    "quote": "\"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu.\" Kırmızı banttan uzak dur."
+    "mid": "bedo",
+    "type": "bedo",
+    "time": "14:40",
+    "quote": "\"Merhaba! Ben Bedo, departmanın yeni dijital çalışanıyım.\" Aynı silahla vurursan öğrenir."
   },
   {
     "t": 640,
@@ -169,20 +177,12 @@
     "q": "ev_halka"
   },
   {
-    "t": 750,
-    "do": "boss",
-    "mid": "bedo",
-    "type": "bedo",
-    "time": "16:30",
-    "quote": "\"Merhaba! Ben Bedo, departmanın yeni dijital çalışanıyım.\" Aynı silahla vurursan öğrenir."
-  },
-  {
-    "t": 850,
+    "t": 700,
     "do": "boss",
     "mid": "gm",
     "type": "gm",
-    "time": "17:30",
-    "quote": "\"Cuma 17:30'da kısa bir toplantı yapalım.\" Hafta sonu mailleri seni takip eder."
+    "time": "16:00",
+    "quote": "\"Cuma 17:45'te kısa bir toplantı yapalım.\" Hafta sonu mailleri seni takip eder."
   },
   {
     "t": 891,
