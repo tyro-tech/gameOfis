@@ -3,7 +3,10 @@
 // - Bayrak KAPALI (`?test&hud2=0`; F5F'den beri veride açık): HUD bugünkü (telefon ve 960×540 şerit), boss çubuğu yok.
 // - Bayrak AÇIK (varsayılan `?test`): boss'lu bir an (Hayro Şef, %60 can): üst orta boss çubuğu görünür ve düzendeki yerinde,
 //   HUD alt %30'a (başparmak bölgesi) girmez, ulti sol alt köşede (F5L), çapı sınırda (F5P); boss devrilince çubuk gizlenir.
-// Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png
+// - F5V premium boss çubuğu: isim plakası, %50/%25 çentikleri, hasarda kayıp can izi (iz > dolgu, sonra erir), öfkede
+//   nabız (iki kademe), azaltılmış harekette iz/nabız yok; dikey telefonda SV + terfi + bilet tek şerit, can üstte.
+// Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png, f5v-<görünüm>.png
+// (boss hasar almış, iz görünür)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -42,6 +45,10 @@ const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs:
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const VIEWS = [
   ['phone', { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }],
+  [
+    'phone-small',
+    { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+  ],
   ['pc', { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 }],
 ];
 
@@ -156,6 +163,99 @@ try {
       if (SHOTS)
         await pg.screenshot({ path: path.join(SHOTS, `f5d-${on ? 'sonra' : 'once'}-${name}-boss.png`) });
       if (on) {
+        // F5V: plaka, çentikler, süre; hasar → kayıp can izi; öfke nabzı; azaltılmış hareket
+        const bar = () => window.__ofis.scene.getScene('UI').bossBar.probe;
+        // BL1 lider süresi ("· 1:30") bu sahnede yok: çubuğa sahte etiket (süre okunurluğu ve karede görünsün)
+        await pg.evaluate(() => {
+          const bb = window.__ofis.scene.getScene('UI').bossBar,
+            u = bb.update.bind(bb);
+          bb.update = (st) => u(st && { ...st, tag: ' · 1:30' });
+        });
+        await pg.waitForTimeout(100);
+        const p0 = await pg.evaluate(bar);
+        ok(p0.tag === '1:30', `${tag}: süre ayrı ve görünür (${p0.tag})`);
+        ok(/HAYRO/i.test(p0.name) && p0.plate.w > 20, `${tag}: isim plakası (${p0.name}, ${p0.plate.w} px)`);
+        ok(
+          p0.notches.length === 2 &&
+            p0.notches[0] === p0.well.x + Math.round(p0.well.w / 2) &&
+            p0.notches[1] === p0.well.x + Math.round(p0.well.w / 4),
+          `${tag}: %50 ve %25 çentikleri (${p0.notches.join(',')})`,
+        );
+        ok(
+          Number.isInteger(p0.well.x) && Number.isInteger(p0.well.w) && Number.isInteger(p0.px.fill),
+          `${tag}: çubuk tam sayı pikselde`,
+        );
+        ok(
+          p0.plate.x + p0.plate.w <= p0.well.x || p0.plate.y + p0.plate.h <= p0.well.y,
+          `${tag}: plaka çubuğu örtmez`,
+        );
+        // hasar: %60 → %40
+        await pg.evaluate(() => {
+          const G = window.__ofis.scene.getScene('Game'),
+            bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+          bo.hp = Math.round(bo.maxhp * 0.4);
+        });
+        await pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const p1 = await pg.evaluate(bar);
+        ok(p1.flash >= p1.fill && p1.flash <= p1.ghost, `${tag}: parlama dolgu ile iz arasında`);
+        await pg.waitForTimeout(200);
+        const p2 = await pg.evaluate(bar);
+        ok(
+          Math.abs(p2.fill - 0.4) < 0.01 && p2.ghost > p2.fill + 0.1 && p2.px.ghost > p2.px.fill,
+          `${tag}: kayıp can izi görünür (dolgu ${p2.fill.toFixed(2)}, iz ${p2.ghost.toFixed(2)})`,
+        );
+        if (SHOTS) {
+          // karede iz görünsün: ekran görüntüsü (3x) yavaş; çekim boyunca küçük isabetler sürer (iz dolgunun gerisinde)
+          await pg.evaluate(() => {
+            const G = window.__ofis.scene.getScene('Game'),
+              bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+            bo.hp = Math.round(bo.maxhp * 0.55);
+            window.__f5vHit = setInterval(
+              () => (bo.hp = Math.max(bo.maxhp * 0.3, bo.hp - bo.maxhp * 0.004)),
+              40,
+            );
+          });
+          await pg.waitForTimeout(500);
+          await pg.screenshot({ path: path.join(SHOTS, `f5v-${name}.png`) });
+          await pg.evaluate(() => clearInterval(window.__f5vHit));
+        }
+        await pg.waitForTimeout(1600);
+        const p3 = await pg.evaluate(bar);
+        ok(p3.ghost - p3.fill < 0.005, `${tag}: iz erir (${p3.ghost.toFixed(3)} → ${p3.fill.toFixed(3)})`);
+        // öfke: iki kademeli nabız (≈ 1,6/sn)
+        const lits = await pg.evaluate(async () => {
+          const G = window.__ofis.scene.getScene('Game'),
+            bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+          bo.rageOn = true;
+          const out = new Set();
+          for (let i = 0; i < 20; i++) {
+            await new Promise((r) => setTimeout(r, 60));
+            out.add(window.__ofis.scene.getScene('UI').bossBar.probe.lit);
+          }
+          return [...out];
+        });
+        ok(lits.length === 2, `${tag}: öfkede çubuk nabız atar (${lits.join('/')})`);
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5v-${name}-rage.png`) });
+        // azaltılmış hareket: iz ve nabız yok
+        await pg.emulateMedia({ reducedMotion: 'reduce' });
+        await pg.evaluate(() => {
+          const G = window.__ofis.scene.getScene('Game'),
+            bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+          bo.hp = Math.round(bo.maxhp * 0.3);
+        });
+        const calm = await pg.evaluate(async () => {
+          const out = [];
+          for (let i = 0; i < 8; i++) {
+            await new Promise((r) => setTimeout(r, 60));
+            out.push(window.__ofis.scene.getScene('UI').bossBar.probe);
+          }
+          return out;
+        });
+        ok(
+          calm.every((q) => q.ghost === q.fill && q.flash === q.fill && !q.lit),
+          `${tag}: azaltılmış harekette iz/parlama/nabız yok`,
+        );
+        await pg.emulateMedia({ reducedMotion: 'no-preference' });
         // boss devrilince çubuk gizlenir
         await pg.evaluate(() => {
           const G = window.__ofis.scene.getScene('Game');

@@ -304,16 +304,24 @@ export const BAND_ROW1 = 52,
   /** avatar kenarı (normal / kısa ekran) ve bilet rozeti */
   BAND_AVATAR = 44,
   BAND_AVATAR_COMPACT = 40,
-  BAND_TICKET_W = 60,
+  /** F5V birleşik şeritte bilet hücresi (ikon 18 + "8888" 16 px pixel yazı + iç boşluk) */
+  BAND_TICKET_W = 64,
   /** saat sütunu ("88:88" 32 px pixel yazı ≈ 88) */
   BAND_CLOCK_W = 88,
+  /** kısa ekranda saat 24 px ("88:88" ≈ 66, "ÇAR · 24. KAT" ≈ 72): sütun dar, can/terfi şeridine yer kalır */
+  BAND_CLOCK_W_COMPACT = 76,
+  /** F5V: saat ile oyuncu kümesi arası (bilet sağ kümeden çıktı, saat ferahladı) ve saat ile mola arası */
+  BAND_CLOCK_GAP = 12,
+  BAND_PAUSE_GAP = 10,
   /** ulti: güvenli alanın bu kadar içinde (görsel halka kenarı) */
   ULTI_INSET = 16;
 
 /**
  * F5L dikey telefon/tablet: tek parça kompakt üst bant, ekranın üstüne yapışık (Cenk 2026-12-09: "saat, ticket, can,
  * seviye, terfi, avatar, pause, boss life, bildirimler, lanetler, etkiler hepsini yukarıda düzgün tasarla; ulti sol alta").
- * 1. satır: [avatar][can / SV + terfi] … [bilet][saat + gün·kat][mola]; ortak koyu zemin. 2. satır: ince boss çubuğu
+ * F5V (Cenk 2026-12-10 "mobilde seviye terfi ve ticket'ı birleştir, onların üstüne de canı koy"): 1. satır
+ * [avatar][can (tam genişlik) / birleşik şerit: SV + terfi + bilet] … [saat + gün·kat][mola]; bilet kimlik kümesinin
+ * içinde (`ticket` = `xp`'nin hemen sağı, aynı satır). Ortak koyu zemin. 2. satır: ince boss çubuğu
  * (yalnız boss varken). 3. satır: çipler (yalnız çip varken; boss varken `chipShift` kadar aşağı). 4: bildirim şeridi.
  * Ad ve unvan dikey bantta yok (avatar kimliği taşır; unvan terfi kartında "Yeni unvan"). Ulti sol alt köşe.
  */
@@ -326,9 +334,9 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     rh = Math.round(ROW_FONT * (big ? BIG_K : 1)) + (compact ? BAND_ROW_PAD_COMPACT : BAND_ROW_PAD),
     y0 = edge.t;
   const pause = R(W - edge.r - P, y0 + rnd((h1 - P) / 2), P, P),
-    clock = R(pause.x - 8 - BAND_CLOCK_W, y0, BAND_CLOCK_W, h1),
-    ticket = R(clock.x - 6 - BAND_TICKET_W, y0 + rnd((h1 - 24) / 2), BAND_TICKET_W, 24),
-    A = R(edge.l, y0, ticket.x - 8 - edge.l, h1),
+    cw = compact ? BAND_CLOCK_W_COMPACT : BAND_CLOCK_W,
+    clock = R(pause.x - BAND_PAUSE_GAP - cw, y0, cw, h1),
+    A = R(edge.l, y0, clock.x - BAND_CLOCK_GAP - edge.l, h1),
     portrait = R(A.x, y0 + rnd((h1 - av) / 2), av, av),
     sx = portrait.x + av + 8,
     sw = A.x + A.w - sx,
@@ -336,7 +344,9 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     gap = h1 - 2 * barH > 24 ? 6 : 4,
     hpY = y0 + rnd((h1 - 2 * barH - gap) / 2),
     hp = R(sx, hpY, sw, barH),
-    xp = R(sx, hpY + barH + gap, sw, barH);
+    // birleşik şerit: [SV][terfi çubuğu] = xp, sağında bitişik bilet hücresi (toplam = can genişliği)
+    xp = R(sx, hpY + barH + gap, sw - BAND_TICKET_W, barH),
+    ticket = R(xp.x + xp.w, xp.y, BAND_TICKET_W, barH);
   const row1B = y0 + h1,
     base = row1B + BAND_GAP,
     full = W - edge.l - edge.r,

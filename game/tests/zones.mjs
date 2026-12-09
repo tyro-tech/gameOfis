@@ -130,11 +130,14 @@ const probe = () => {
     safe: L.safe,
     row: h.v2?.chipMode === 'row',
     identity: h.identity,
+    // F5V: dikey bantta bilet kimliğin içinde (SV + terfi + bilet birleşik şerit); ayrı öğe yalnız yatayda
+    merged: h.v2?.chipMode === 'row',
+    strip: { hp: h.hp, xp: h.xp, ticket: h.ticket, clock: h.clock, pause: h.pause },
     top: [
       ['kimlik', h.identity],
       ['saat', h.clock],
       ['mola', h.pause],
-      ['bilet', h.ticket],
+      ...(h.v2?.chipMode === 'row' ? [] : [['bilet', h.ticket]]),
       ...(h.esc ? [['esc', h.esc]] : []),
       ...chips.map((c, i) => [`çip${i}`, c]),
       ...(U.bossBar?.visible ? [['boss', U.bossBar.rect]] : []),
@@ -185,6 +188,26 @@ function check(tag, p, needNotice) {
     max = Math.floor(p.safe.t + frac * (p.H - p.safe.t - p.safe.b));
   ok(band <= max, `${tag}: kalıcı bant ≤ güvenli alanın %${frac * 100}'i (${Math.round(band)} ≤ ${max})`);
   if (p.row) ok(p.identity.y - p.safe.t <= 6, `${tag}: bant üste yapışık (${p.identity.y - p.safe.t} ≤ 6)`);
+  if (p.merged) {
+    // F5V (Cenk 2026-12-10 "seviye, terfi ve ticket'ı birleştir, üstüne canı koy"): can tam genişlik üstte; altında tek
+    // şerit [SV + terfi][bilet]; bilet sağ kümede değil, saat ile mola ferah
+    const s = p.strip;
+    ok(
+      s.ticket.y === s.xp.y && s.ticket.x === s.xp.x + s.xp.w && s.ticket.x + s.ticket.w === s.hp.x + s.hp.w,
+      `${tag}: SV + terfi + bilet tek şeritte, can üstte tam genişlikte`,
+    );
+    ok(bot(s.hp) <= s.xp.y, `${tag}: can şeridin üstünde`);
+    ok(
+      s.ticket.x + s.ticket.w + 12 <= s.clock.x && s.clock.x + s.clock.w + 8 <= s.pause.x,
+      `${tag}: saat ve mola ferah (bilet sağ kümede değil)`,
+    );
+    // şerit yazıları kendi hücresinde: bilet sayısı hücreden taşmaz, terfi yazısı bilete değmez
+    const kill = p.texts.find((t) => /^\d+$/.test(t.t) && t.y >= s.ticket.y - 4 && t.y < bot(s.ticket));
+    ok(
+      !!kill && kill.x >= s.ticket.x && kill.x + kill.w <= s.ticket.x + s.ticket.w,
+      `${tag}: bilet sayısı hücresinde (${kill && Math.round(kill.x)}+${kill && Math.round(kill.w)})`,
+    );
+  }
   if (needNotice) {
     ok(!!p.notice, `${tag}: bildirim görünür (${p.notice?.t})`);
     if (p.notice)

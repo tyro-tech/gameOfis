@@ -114,6 +114,9 @@ export interface Zones {
 }
 
 const bottom = (r: Rect) => r.y + r.h;
+/** a tümüyle b'nin içinde mi */
+export const inside = (a: Rect, b: Rect) =>
+  a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
 /** Bölge haritası (saf). Yalnız HUD v2 (`hud.v2`); eski HUD'da null. */
 export function playZones(i: ZoneIn): Zones | null {
@@ -130,8 +133,9 @@ export function playZones(i: ZoneIn): Zones | null {
     ['kimlik', hud.identity],
     ['saat', hud.clock],
     ['mola', hud.pause],
-    ['bilet', hud.ticket],
   ];
+  // F5V: dikey bantta bilet kimlik kümesinin içinde (SV + terfi ile birleşik şerit); ayrı öğe değil
+  if (!inside(hud.ticket, hud.identity)) top.push(['bilet', hud.ticket]);
   if (hud.esc) top.push(['esc', hud.esc]);
   chips.rects.forEach((r, k) => top.push([`çip${k}`, r]));
   if (chips.moreRect) top.push(['çip+', chips.moreRect]);

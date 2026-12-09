@@ -919,9 +919,21 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(1, 0.5);
     this.survUpd = buildSurvHud(this, this.g, { x: bx, y: hp.y, w: this.hpW + 2, h: hp.h });
     this.children.bringToTop(this.hpTxt); // Hale borç dilimi sayının altında kalsın
-    // terfi: SV rozeti + sarı çubuk
+    // terfi: SV rozeti + sarı çubuk. F5V dikey bantta bilet aynı satırda, terfinin hemen sağında: üçü tek kutu
     const xp = hd.xp,
-      bw = 46;
+      bw = 46,
+      xr = xp.x + xp.w,
+      merged = !!band && hd.ticket.y === xp.y && hd.ticket.x === xr;
+    if (merged) {
+      const T = hd.ticket;
+      // ortak kutu (1 px dış kontur + koyu zemin); bilet hücresi ince ayraçla ayrılır
+      this.add
+        .rectangle(sx - 1, xp.y - 1, T.x + T.w - sx + 2, xp.h + 2, 0x000000, 0.7)
+        .setOrigin(0)
+        .setStrokeStyle(1, 0x6b5a1a);
+      this.add.rectangle(T.x, T.y, T.w, T.h, 0x1e1a2b, 0.95).setOrigin(0);
+      this.add.rectangle(T.x, T.y, 1, T.h, 0x6b5a1a).setOrigin(0);
+    }
     this.add.rectangle(sx, xp.y, bw, xp.h, COL.postitN).setOrigin(0);
     this.lvl = this.add
       .text(sx + bw / 2, xp.y + xp.h / 2, 'SV 1', {
@@ -931,13 +943,17 @@ export class UIScene extends Phaser.Scene {
         color: '#1b1724',
       })
       .setOrigin(0.5);
-    const xb = sx + bw + 4;
-    this.xpW = sr - xb - 2;
-    this.xpGlow = this.add.rectangle(xb - 2, xp.y - 2, this.xpW + 6, xp.h + 4, COL.postitN, 0).setOrigin(0);
-    this.add
-      .rectangle(xb, xp.y, this.xpW + 2, xp.h, 0x000000, 0.7)
-      .setOrigin(0)
-      .setStrokeStyle(1, 0x6b5a1a);
+    const xb = sx + bw + (merged ? 2 : 4);
+    this.xpW = xr - xb - 2;
+    // birleşik şeritte parıltı kutunun içinde kalır (bilet hücresine taşmaz)
+    if (merged) this.xpGlow = this.add.rectangle(xb, xp.y, this.xpW + 2, xp.h, COL.postitN, 0).setOrigin(0);
+    else
+      this.xpGlow = this.add.rectangle(xb - 2, xp.y - 2, this.xpW + 6, xp.h + 4, COL.postitN, 0).setOrigin(0);
+    if (!merged)
+      this.add
+        .rectangle(xb, xp.y, this.xpW + 2, xp.h, 0x000000, 0.7)
+        .setOrigin(0)
+        .setStrokeStyle(1, 0x6b5a1a);
     this.xp = this.add.rectangle(xb + 1, xp.y + 1, 0, xp.h - 2, COL.postitN).setOrigin(0);
     this.xpLbl = this.add
       .text(xb + 6, xp.y + xp.h / 2, 'TERFİ', {
@@ -949,8 +965,10 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(0, 0.5);
+    this.xpLblRoom = merged ? this.xpW - 8 : 0;
+    if (merged) this.fitXpLbl('TERFİ');
     this.tatli = this.add
-      .text(sr - 3, xp.y + xp.h / 2, '', {
+      .text(xr - 3, xp.y + xp.h / 2, '', {
         fontFamily: FONT_BODY,
         fontSize: '10px',
         fontStyle: '800',
@@ -994,12 +1012,14 @@ export class UIScene extends Phaser.Scene {
       )
       .setOrigin(0.5, 1);
     // C1) ticket, C2) mola (+ Esc kapağı; F5L yatayda molanın kendi hücresinde altta)
-    if (band) this.add.rectangle(T.x, T.y, T.w, T.h, 0x1e1a2b, 0.9).setOrigin(0).setStrokeStyle(1, 0x4a4260);
-    else if (!right) panel(T);
-    const ti = band ? 6 : 8;
+    // F5V: dikey bantta bilet hücresi birleşik şeritte (zemin yukarıda, terfiyle birlikte çizildi)
+    if (!band && !right) panel(T);
+    // F5V birleşik şeritte hücre dar: ikon 5, sayı ikondan 4 px sonra ("8888" hücreye sığar)
+    const ti = band ? 5 : 8,
+      tn = band ? 22 : 24;
     this.pixIcon(T.x + ti, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
     this.kills = this.add
-      .text(T.x + ti + 24, T.y + T.h / 2, '0', {
+      .text(T.x + ti + tn, T.y + T.h / 2, '0', {
         fontFamily: FONT_PIX,
         fontSize: '16px',
         color: COL.ink,
@@ -1025,6 +1045,23 @@ export class UIScene extends Phaser.Scene {
       this.keyRow = hd.v2
         ? keyHints(this, items, hd.keys.x, hd.keys.y + 1, 'left')
         : keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
+    }
+  }
+  /** F5V birleşik şeritte terfi yazısının sığacağı genişlik (0: sığdırma yok) */
+  private xpLblRoom = 0;
+  /**
+   * F5V: terfi yazısını çubuğa sığdır (dar telefonda bilet hücresine taşmasın): 12 → 10 px; "TERFİ HAZIR" yine
+   * sığmazsa "TERFİ" (hazır hâli çubuğun dolu + parlaması zaten gösterir).
+   */
+  private fitXpLbl(lbl: string) {
+    const t = this.xpLbl,
+      room = this.xpLblRoom;
+    t.setData('t', lbl).setFontSize(12).setText(lbl);
+    if (!room) return;
+    for (let f = 11; t.width > room && f >= 10; f--) t.setFontSize(f);
+    if (t.width > room && lbl !== 'TERFİ') {
+      t.setFontSize(12).setText('TERFİ');
+      for (let f = 11; t.width > room && f >= 10; f--) t.setFontSize(f);
     }
   }
   /** F5L: unvanın kendi satırı (yatay küme); yoksa undefined */
@@ -1482,7 +1519,8 @@ export class UIScene extends Phaser.Scene {
       r = ready ? 1 : Math.min(1, p.xp / p.xpNext),
       pulse = 0.5 + 0.5 * Math.sin(this.time.now / 120);
     this.xp.width = this.xpW * r;
-    this.xpLbl.setText(ready ? 'TERFİ HAZIR' : 'TERFİ');
+    const lbl = ready ? 'TERFİ HAZIR' : 'TERFİ';
+    if (this.xpLbl.getData('t') !== lbl) this.fitXpLbl(lbl);
     // dolmak üzereyken (≥%85) ya da hazırken parlar
     this.xpGlow.setAlpha(ready ? 0.35 + 0.35 * pulse : r >= 0.85 ? 0.15 + 0.2 * pulse : 0);
     this.xp.fillColor = ready && pulse > 0.5 ? 0xfff3b0 : COL.postitN;

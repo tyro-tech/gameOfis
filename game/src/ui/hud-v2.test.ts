@@ -72,7 +72,8 @@ function items(L: Layout, side: 'L' | 'R' = 'L') {
       ['kimlik', h.identity],
       ['saat', h.clock],
       ['mola', h.pause],
-      ['bilet', h.ticket],
+      // F5V: dikey bantta bilet kimliğin içinde (birleşik şerit); ayrı öğe yalnız yatayda
+      ...(v.chipMode === 'row' ? [] : [['bilet', h.ticket] as [string, Rect]]),
       ['boss', v.boss],
       ['ulti', { x: u.cx - u.hit / 2, y: v.side.y, w: u.hit, h: v.side.h }],
       ['çipler', { ...h.chips, y: h.chips.y + v.chipShift }],
@@ -149,9 +150,18 @@ describe('HUD v2 yerleşimi', () => {
             expect(r.y).toBeGreaterThanOrEqual(h.identity.y);
             expect(r.y + r.h).toBeLessThanOrEqual(h.identity.y + h.identity.h);
           }
-          expect(h.ticket.x + h.ticket.w).toBeLessThanOrEqual(h.clock.x);
-          expect(h.identity.x + h.identity.w).toBeLessThanOrEqual(h.ticket.x);
-          expect(h.hp.w).toBeGreaterThanOrEqual(80);
+          // F5V (Cenk 2026-12-10): üstte tam genişlik can; altında tek şerit [SV + terfi][bilet], toplam can kadar
+          expect(h.ticket.y).toBe(h.xp.y);
+          expect(h.ticket.h).toBe(h.xp.h);
+          expect(h.ticket.x).toBe(h.xp.x + h.xp.w);
+          expect(h.ticket.x + h.ticket.w).toBe(h.hp.x + h.hp.w);
+          expect(h.xp.x).toBe(h.hp.x);
+          expect(h.hp.x + h.hp.w).toBe(h.identity.x + h.identity.w);
+          expect(h.identity.x + h.identity.w + 12).toBeLessThanOrEqual(h.clock.x);
+          expect(h.clock.x + h.clock.w + 8).toBeLessThanOrEqual(h.pause.x);
+          // terfi çubuğu (SV rozeti 46 + 4 sonrası) en dar telefonda da "TERFİ" sığacak kadar
+          expect(h.xp.w - 50).toBeGreaterThanOrEqual(34);
+          expect(h.hp.w).toBeGreaterThanOrEqual(140);
           expect(h.hp.y + h.hp.h).toBeLessThanOrEqual(h.xp.y);
           expect(v.band).toEqual({ x: 0, y: 0, w: L.W, h: h.identity.y + h.identity.h + 4 });
           expect(v.boss.y).toBe(h.identity.y + h.identity.h + 4);
