@@ -138,6 +138,7 @@ export interface OverMsg {
 }
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
+import { BossBar } from '../ui/boss-bar';
 import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
@@ -252,6 +253,8 @@ export class UIScene extends Phaser.Scene {
   private overlayDue = false;
   /** bu karede ekranda görünen boss plakaları (balon yerleşimi engel sayar; FB5) */
   private plates = new Map<Enemy, { x: number; y: number; w: number; h: number }>();
+  /** F5D HUD v2 üst orta boss çubuğu (bayrak kapalıyken yok) */
+  private bossBar?: BossBar;
   private intro?: Phaser.GameObjects.Container;
   private pauseBox?: Phaser.GameObjects.Container;
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
@@ -330,6 +333,7 @@ export class UIScene extends Phaser.Scene {
     // (Eğitim → prolog → mesai geçişinde eski balon yazısına setText → hata → Phaser döngüsü durup oyun donuyordu.)
     this.bossUi = new Map();
     this.plates = new Map();
+    this.bossBar = undefined;
     this.bubbleTexts = [];
     this.richOf = new Map();
     this.floatOf = new Map();
@@ -521,6 +525,7 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('shiftend', onShiftEnd);
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
+    if (hud.v2) this.bossBar = new BossBar(this, hud.v2.boss, hud.v2.bossFont, hud.v2.big);
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
     // PC: klavyeyle oynarken fare durunca imleç gizlenir (katman açıkken hep görünür)
@@ -758,7 +763,9 @@ export class UIScene extends Phaser.Scene {
     bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4);
     const sx = hd.hp.x,
       sr = hd.hp.x + hd.hp.w,
-      ny = A.y + (hd.hp.y - A.y) / 2 - 1;
+      tRow = hd.v2?.title,
+      // HUD v2 kompakt küme: ad üst satırda, unvan altında kendi satırında
+      ny = tRow ? A.y + 4 + 8 : A.y + (hd.hp.y - A.y) / 2 - 1;
     const name = this.add
       .text(sx, ny, P.lakap.toLocaleUpperCase('tr'), {
         fontFamily: FONT_PIX,
@@ -780,8 +787,13 @@ export class UIScene extends Phaser.Scene {
         color: COL.muted,
       })
       .setOrigin(1, 0.5);
-    this.cornerName = name;
-    this.fitCornerTitle();
+    if (tRow) {
+      this.titleTxt.setOrigin(0, 0.5).setPosition(sx, tRow.y + tRow.h / 2);
+      if (this.titleTxt.width > tRow.w) this.titleTxt.setFontSize(10);
+    } else {
+      this.cornerName = name;
+      this.fitCornerTitle();
+    }
     // can
     const hp = hd.hp;
     this.pixIcon(sx + 2, hp.y + (hp.h - 12) / 2, HEART, { r: 0xff4d5e, h: 0xffb3bb, d: 0x8a1f2c });
@@ -879,15 +891,21 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0, 0.5);
     this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w);
     if (hd.esc) keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
-    // gündem rozeti: ticketın solunda, mola ile dikey ortalı
-    this.agFixed = { x: T.x - 8 - 22, y: hd.pause.y + hd.pause.h / 2 - 2 };
+    // gündem rozeti: ticketın solunda, mola ile dikey ortalı (HUD v2: kendi 44×44 alanı, rozet kabı alanın +12/+10'unda)
+    const ag = hd.v2?.agenda;
+    this.agFixed = ag
+      ? { x: ag.x + 12, y: ag.y + 10 }
+      : { x: T.x - 8 - 22, y: hd.pause.y + hd.pause.h / 2 - 2 };
     this.buildAgendaBadge(0);
     // H) tuş ipuçları: Ayarlar "Tuş ipuçları" (varsayılan ilk 3 mesai; ui/key-hint-pref.ts)
     if (hd.keys && keyHintsShown(Access.keyHints, 'hud', Save.data.runs ?? 0)) {
       const items: KeyItem[] = [[['W', 'A', 'S', 'D'], 'Hareket']];
       if (this.g.ultiBar) items.push([['E'], 'Ulti']);
       items.push([['Esc'], 'Mola']);
-      this.keyRow = keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
+      // HUD v2: sol sütunda çiplerin altında, sola yaslı
+      this.keyRow = hd.v2
+        ? keyHints(this, items, hd.keys.x, hd.keys.y + 1, 'left')
+        : keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
     }
   }
   /** köşe HUD'unda unvan adın sağına sığmıyorsa gizlenir */
@@ -1841,7 +1859,8 @@ export class UIScene extends Phaser.Scene {
       // ok çerçevesi: şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C kümelerinin altı, ulti ve tuş satırının
       // dışı (docs/ux/layout-system.md §4.2 "yasak bölge")
       mT = corners ? hd.chips.y + 8 : 150 + sa.top,
-      mB = corners ? H - hd.hint.y : 110 + sa.bottom,
+      // HUD v2: ok başparmak bölgesine (alt %30) inmez
+      mB = hd.v2 ? H - hd.v2.thumb.y + 8 : corners ? H - hd.hint.y : 110 + sa.bottom,
       mS = corners ? E.l + 34 : 34,
       mL = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'L' ? E.l + hd.ulti.hit + 24 : mS,
       mR = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'R' ? E.r + hd.ulti.hit + 24 : mS;
@@ -1954,6 +1973,23 @@ export class UIScene extends Phaser.Scene {
           .setPosition(ax, ay + r + 4)
           .setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`);
       }
+    }
+    if (this.bossBar) {
+      // ilk ayaktaki boss (seg hariç); evre II = öfke
+      const e = [...alive][0];
+      this.bossBar.update(
+        e
+          ? {
+              name: e.name ?? ED[e.type].name ?? plateName(e.type, e.name, ED[e.type].name),
+              short: plateName(e.type, e.name, ED[e.type].name),
+              color: parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+              hp: e.hp,
+              maxhp: e.maxhp,
+              phase: e.rageOn ? 2 : 1,
+              tag: leadTag(this.g, e),
+            }
+          : null,
+      );
     }
     for (const [e, ui] of this.bossUi)
       if (!alive.has(e)) {

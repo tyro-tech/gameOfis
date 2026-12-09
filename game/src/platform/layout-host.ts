@@ -1,4 +1,6 @@
 import { computeLayout, layoutDiffers, needsRebuild, type InputMode, type Layout } from '../ui/layout';
+import { hud2On } from '../ui/hud-v2';
+import { Access } from '../ui/access';
 import { DPR } from './dpr';
 import { insets } from './safearea';
 import type { Size } from './viewport';
@@ -26,6 +28,8 @@ function firstInput(): InputMode {
 let size: Size =
   typeof window !== 'undefined' ? { w: window.innerWidth || 1, h: window.innerHeight || 1 } : { w: 1, h: 1 };
 let input: InputMode = typeof window !== 'undefined' ? firstInput() : 'mouse';
+/** F5D HUD v2 bayrağı (`hud.json v2`, yerel `?hud2`): oturum boyunca sabit */
+const HUD2 = hud2On(typeof location !== 'undefined' ? location.search : '');
 const compute = (prev?: Layout) => {
   const sa = insets();
   return computeLayout({
@@ -35,6 +39,8 @@ const compute = (prev?: Layout) => {
     safe: { t: sa.top, b: sa.bottom, l: sa.left, r: sa.right },
     input,
     prev,
+    hud2: HUD2,
+    big: HUD2 && Access.big,
   });
 };
 let cur: Layout = compute();
@@ -86,7 +92,10 @@ export const layout = {
     const sa = insets(),
       k = cur.s,
       c = cur.safe;
-    if (sa.top / k === c.t && sa.bottom / k === c.b && sa.left / k === c.l && sa.right / k === c.r) return;
+    // HUD v2 bölgeleri Büyük yazıyla büyür: ayar değiştiyse sonraki sahne kuruluşunda yeni düzen
+    const bigOk = !cur.hud.v2 || cur.hud.v2.big === Access.big;
+    if (bigOk && sa.top / k === c.t && sa.bottom / k === c.b && sa.left / k === c.l && sa.right / k === c.r)
+      return;
     cur = compute(cur);
   },
   setInput(m: InputMode) {

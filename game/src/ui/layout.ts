@@ -7,6 +7,7 @@
  *
  * Birimler: girdi CSS px; çıktı **mantıksal px** (= CSS px / s), dünya zoom'u ve görüş cihaz pikseli / dünya birimi.
  */
+import { hudV2, type HudV2Extra } from './hud-v2';
 
 export type Profile = 'PHONE' | 'TABLET' | 'DESKTOP';
 export type InputMode = 'touch' | 'mouse';
@@ -76,6 +77,10 @@ export interface LayoutInput {
   input: InputMode;
   /** histerezis için önceki düzen (profil, dünya zoom'u) */
   prev?: Pick<Layout, 'profile' | 'world'>;
+  /** F5D HUD v2 (`ui/hud-v2.ts`, bayrak `hud.json v2` / `?hud2`); yoksa ya da false → bugünkü HUD birebir */
+  hud2?: boolean;
+  /** Büyük yazı (yalnız HUD v2 bölgeleri onunla büyür) */
+  big?: boolean;
 }
 
 export interface UltiPlace {
@@ -124,6 +129,8 @@ export interface HudRegions {
   keys: Rect | null;
   /** boss oku / ekran dışı işaret için yasak bölgeler */
   forbidden: Rect[];
+  /** F5D HUD v2 ek bölgeleri (boss çubuğu, başparmak bölgesi, gündem rozeti, sol sütun); bayrak kapalıyken yok */
+  v2?: HudV2Extra;
 }
 
 export interface CardsLayout {
@@ -453,7 +460,11 @@ export function computeLayout(i: LayoutInput): Layout {
   const edge: Insets = { t: m + safe.t, b: m + safe.b, l: m + safe.l, r: m + safe.r };
   const sw = Math.min(W, rnd(H * STAGE_ASPECT)),
     stage = R(rnd((W - sw) / 2), 0, sw, H);
-  const hud = desk ? hudCorners(W, H, edge, compact, input) : hudStrip(W, H, m, safe, profile, compact);
+  const hud: HudRegions = i.hud2
+    ? hudV2({ W, H, edge, safe, profile, compact, input, big: !!i.big })
+    : desk
+      ? hudCorners(W, H, edge, compact, input)
+      : hudStrip(W, H, m, safe, profile, compact);
 
   const cards = (n: number): CardsLayout => {
     n = Math.max(1, n);
