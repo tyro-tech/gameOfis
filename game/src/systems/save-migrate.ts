@@ -133,6 +133,7 @@ export type Legacy = Partial<Record<LegacyKey, string | null>>;
 export const SLICES = {
   /** ölümle ve "yeni tur"la silinmez: açılan persona, prim, Özlük, istatistik, ilişki, hediyeler, görülenler, tercihler */
   profile: [
+    'tour',
     'seenTut',
     'gold',
     'earned',

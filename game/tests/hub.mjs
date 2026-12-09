@@ -10,7 +10,10 @@
 // - Hikâye 1. hafta dilimi (F4B, `?test&ocak`, Pınar): Pzt→Cuma her gün kazan → ocak → Murat (gün satırı + cevap) →
 //   ziyaretçi (takvim: Mahmut, Timur, Hale, Erhan, Serkan) → Devam → Mesai Kartı → mesai. Cuma kazancı sabit twist
 //   `patron` → Cuma satırı + h1-cum; pano ipuçları birikir.
-// Kareler: node game/tests/hub.mjs --shots <klasör> → f3c-*.png, f4b-*.png (telefon 402×874 DPR3, PC 1920×1080).
+// - Hikâye 2. hafta + iki son (F4E): H2 Pzt→Per (Hüseyin, İbo, Mehmet, Nuri; Salı Murat yok → defter, h2-sal tekil;
+//   Per Bedo h2-per) → Cuma final: İstifa kilitli + üç şart → Kal → normal son (kalem, son ekranı) → hafta sonu, tur 2.
+//   Şartlar tamken (kayıt kancası) İstifa açık → gerçek son → menü.
+// Kareler: node game/tests/hub.mjs --shots <klasör> → f3c-*, f4b-*, f4e-*.png (telefon 402×874 DPR3, PC 1920×1080).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -350,6 +353,244 @@ async function tour(name, vp) {
   await ctx.close();
 }
 
+/** F4E: kayıtla başlayan Hikâye oturumu (Pınar, `?ocak`); kazanç → tutanak ortak yardımcıları. */
+async function storySession(name, vp, sv) {
+  const ctx = await b.newContext(vp);
+  const pg = await ctx.newPage();
+  pg.setDefaultNavigationTimeout(120000);
+  pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
+  pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
+  const touch = !!vp.hasTouch;
+  const tap = async (p) => (touch ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y));
+  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 20000 });
+  const wait = (ms) => pg.waitForTimeout(ms);
+  const probe = () =>
+    pg.evaluate(() => ({ ...window.__ofis.scene.getScene('Hub').probe, s: window.__layout.current.s }));
+  const stable = async (scene, label) => {
+    let p = null;
+    for (let i = 0; i < 20; i++) {
+      const q = await textAt(pg, scene, label);
+      if (q && p && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) return q;
+      p = q;
+      await wait(100);
+    }
+    return p;
+  };
+  const tapText = async (scene, label, until) => {
+    const p = await stable(scene, label);
+    if (!p) throw new Error(`${name}: "${label}" yok`);
+    for (let i = 0; i < 2; i++) {
+      await tap(p);
+      const got = await pg
+        .waitForFunction((k) => window.__ofis.scene.isActive(k), until, { timeout: 4000 })
+        .then(() => true)
+        .catch(() => false);
+      if (got) return;
+    }
+    throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
+  };
+  /** kazan; akşam ara sahnesi ve Fazla Mesai teklifi geçilir; `label` tutanakta görünene kadar */
+  const winTo = async (label) => {
+    await active('UI');
+    await wait(300);
+    await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(true));
+    for (let i = 0; i < 80; i++) {
+      await wait(300);
+      if (await textAt(pg, 'UI', label)) return true;
+      if (await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))) {
+        const p =
+          (await textAt(pg, 'Cut', 'Yarına')) ??
+          (await textAt(pg, 'Cut', 'Geç ›')) ??
+          (await textAt(pg, 'Cut', 'Devam'));
+        if (p && i % 3 === 2) await tap(p);
+      } else {
+        const p = await textAt(pg, 'UI', 'Eve git');
+        if (p && i % 3 === 2) await tap(p);
+      }
+    }
+    return false;
+  };
+  const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
+  const shot = (n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `f4e-${name}-${n}.png`) });
+  await pg.goto(`http://localhost:${PORT}/?test&card&ocak`);
+  await active('Title');
+  await pg.evaluate((sv) => {
+    localStorage.clear();
+    localStorage.setItem('of_mute', '1');
+    localStorage.setItem('of_ride', '0');
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+  }, sv);
+  await pg.reload();
+  await active('Title');
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 7, manual: true }),
+  );
+  return { ctx, pg, tap, active, wait, probe, stable, tapText, winTo, save, shot };
+}
+const H1C = ['h1-pzt', 'h1-sal', 'h1-car', 'h1-per', 'h1-cum'];
+const base0 = { seenTut: true, seenProlog: true, gold: 0 };
+/** tutanakta adlı nesneler (Hikâye finali şart satırları, kilit) */
+const named = (pg, prefix) =>
+  pg.evaluate((prefix) => {
+    const out = [];
+    const walk = (list) => {
+      for (const o of list) {
+        if (o.name?.startsWith(prefix)) out.push(o.type === 'Text' ? `${o.name}=${o.text}` : o.name);
+        if (o.list) walk(o.list);
+      }
+    };
+    walk(window.__ofis.scene.getScene('UI').children.list);
+    return out;
+  }, prefix);
+/** ara sahneyi panel panel ilerlet (düğme yazısına dokun) ta ki `meta` görünene kadar; görüneni döndür */
+async function cutTo(S, metaText) {
+  for (let i = 0; i < 16; i++) {
+    await S.wait(800);
+    if (await textAt(S.pg, 'Cut', metaText)) return true;
+    const p = (await textAt(S.pg, 'Cut', 'Kalemi al')) ?? (await textAt(S.pg, 'Cut', 'Devam'));
+    if (!p) return false;
+    await S.tap(p);
+  }
+  return false;
+}
+
+/** F4E: Hikâye 2. hafta Pzt→Per ocak + Cuma finali (kilitli İstifa → Kal → normal son → hafta sonu). */
+async function tour2(name, vp) {
+  const S = await storySession(name, vp, { ...base0, day: 5, runs: 5, wins: 5, clues: H1C });
+  const { pg, tap, probe, wait } = S;
+  const DAYS = ['pzt', 'sal', 'car', 'per'],
+    WHO = ['huseyin', 'ibo', 'mehmet', 'nuri'],
+    MURAT = ['hub.murat.talk.day.7', 'hub.defter.talk.1', 'hub.murat.talk.day.9', 'hub.murat.talk.day.10'];
+  for (let d = 0; d < 4; d++) {
+    const ready = await S.winTo('ÇAY OCAĞI');
+    ok(ready, `${name} H2 ${DAYS[d]}: kazanç → tutanak "ÇAY OCAĞI"`);
+    if (!ready) break;
+    await wait(700);
+    await S.tapText('UI', 'ÇAY OCAĞI', 'Hub');
+    await wait(900);
+    let pr = await probe();
+    ok(pr.week === 2 && pr.day === d, `${name} H2 ${DAYS[d]}: ocak günü H${pr.week} g${pr.day}`);
+    ok(pr.visitor === WHO[d], `${name} H2 ${DAYS[d]}: ziyaretçi ${pr.visitor}`);
+    ok(
+      pr.away === (d === 1),
+      `${name} H2 ${DAYS[d]}: Murat ${pr.away ? 'yok (otomat + defter)' : 'yerinde'}`,
+    );
+    const at = (id) => {
+      const h = pr.objects.find((o) => o.id === id).hit;
+      return { x: (h.x + h.w / 2) * pr.s, y: (h.y + h.h / 2) * pr.s };
+    };
+    await tap(at('murat'));
+    await wait(350);
+    pr = await probe();
+    ok(pr.said.at(-1) === MURAT[d], `${name} H2 ${DAYS[d]}: tezgâh ${pr.said.at(-1)} (${pr.who})`);
+    if (d === 1 && SHOTS) await S.shot('h2-sal-defter');
+    await tap(at('visitor'));
+    await wait(350);
+    pr = await probe();
+    ok(
+      pr.said.at(-1) === `hub.${WHO[d]}.visit.1` && !!pr.reply,
+      `${name} H2 ${DAYS[d]}: ${WHO[d]} ilk sahne`,
+    );
+    if (d === 3) {
+      await tap(at('bedo'));
+      await wait(350);
+      pr = await probe();
+      ok(pr.said.at(-1) === 'hub.bedo.idle.4', `${name} H2 per: Bedo köşesi ${pr.said.at(-1)}`);
+    }
+    const have = pr.clues.filter((c) => c.have).map((c) => c.id);
+    ok(
+      ['h2-pzt', 'h2-sal', 'h2-car', 'h2-per'].slice(0, d + 1).every((c) => have.includes(c)),
+      `${name} H2 ${DAYS[d]}: pano ${have.join(',')}`,
+    );
+    if (d === 1) {
+      const sv = await S.save();
+      ok(sv.clues.filter((c) => c === 'h2-sal').length === 1, `${name} H2 sal: h2-sal iki kaynaktan tekil`);
+      if (SHOTS) await S.shot('h2-sal');
+    }
+    await tap({ x: (pr.btn.x + pr.btn.w / 2) * pr.s, y: (pr.btn.y + pr.btn.h / 2) * pr.s });
+    await S.active('Agenda');
+    await wait(700);
+    await S.tapText('Agenda', 'Mesaiye başla', 'Game');
+  }
+  // Cuma: final tutanağı (Kal + kilitli İstifa + üç şart)
+  const fin = await S.winTo('KAL');
+  ok(fin, `${name} H2 cum: final tutanağı "KAL"`);
+  if (fin) {
+    await wait(900);
+    const rows = await named(pg, 'trueEnd');
+    ok(
+      !!(await textAt(pg, 'UI', 'İSTİFA ET · KİLİTLİ')) && rows.length === 4,
+      `${name} H2 cum: İstifa kilitli, şartlar ${rows.slice(1).join(' | ')}`,
+    );
+    await S.shot('locked');
+    const lk = await S.stable('UI', 'İSTİFA ET · KİLİTLİ');
+    await tap(lk);
+    await wait(600);
+    ok(
+      !(await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))),
+      `${name} H2 cum: kilitliye dokunuş eylemsiz`,
+    );
+    await S.tapText('UI', 'KAL', 'Cut');
+    await wait(900);
+    ok(!!(await textAt(pg, 'Cut', 'Kalemi al')), `${name} normal son: ilk panel "Kalemi al"`);
+    await wait(SHOTS ? 3000 : 0); // daktilo bitsin (kare)
+    await S.shot('normal');
+    const end = await cutTo(S, 'HİKÂYE 2. TUR AÇILDI');
+    ok(end, `${name} normal son: son ekranı "HİKÂYE 2. TUR AÇILDI"`);
+    await wait(SHOTS ? 3000 : 0);
+    await S.shot('normal-end');
+    await S.tapText('Cut', 'Devam', 'Shop');
+    const sv = await S.save();
+    ok(
+      sv.finale === 'kal' && sv.tour === 2 && sv.day === 0,
+      `${name} normal son → hafta sonu; kayıt tur ${sv.tour}, gün ${sv.day}, ${sv.finale}`,
+    );
+  }
+  ok(
+    !/!>/.test(await pg.evaluate(() => window.__flow.trace.join(' '))),
+    `${name}: H2 boyunca geçersiz akış yok`,
+  );
+  await S.ctx.close();
+}
+
+/** F4E: şartlar tamken H2 Cuma → İstifa açık → gerçek son → menü. */
+async function trueEnd(name, vp) {
+  const S = await storySession(name, vp, {
+    ...base0,
+    day: 9,
+    runs: 9,
+    wins: 9,
+    tour: 2,
+    finale: 'kal',
+    clues: [...H1C, 'h2-pzt', 'h2-sal', 'h2-car', 'h2-per'],
+    rel: { mahmut: 3, timur: 3, hale: 3 },
+  });
+  const { pg, wait } = S;
+  const fin = await S.winTo('İSTİFA ET');
+  ok(fin, `${name} gerçek son: İstifa açık`);
+  if (fin) {
+    await wait(900);
+    await S.shot('istifa-open');
+    await S.tapText('UI', 'İSTİFA ET', 'Cut');
+    await wait(900);
+    await S.tap((await textAt(pg, 'Cut', 'Devam')) ?? { x: 10, y: 10 });
+    await wait(900);
+    await wait(SHOTS ? 3000 : 0);
+    await S.shot('gercek');
+    await S.tapText('Cut', 'Geç ›', 'Title');
+    const sv = await S.save();
+    ok(
+      sv.finale === 'istifa' && sv.tour === 2,
+      `${name} gerçek son → menü; kayıt ${sv.finale}, tur ${sv.tour}`,
+    );
+  }
+  ok(
+    !/!>/.test(await pg.evaluate(() => window.__flow.trace.join(' '))),
+    `${name}: gerçek son geçersiz akış yok`,
+  );
+  await S.ctx.close();
+}
+
 try {
   const phone = {
     viewport: { width: 402, height: 874 },
@@ -363,6 +604,12 @@ try {
   await run('pc', pc, true);
   await tour('phone', phone);
   if (SHOTS) await tour('pc', pc);
+  await tour2('phone', phone);
+  await trueEnd('phone', phone);
+  if (SHOTS) {
+    await tour2('pc', pc);
+    await trueEnd('pc', pc);
+  }
   if (SHOTS) {
     // kazanç girişi (ERTESİ SABAH) ve hafta sonu: doğrudan sahne (kare)
     for (const [name, vp] of [

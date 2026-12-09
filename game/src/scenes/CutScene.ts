@@ -262,7 +262,7 @@ export class CutScene extends Phaser.Scene {
     (
       this.nextBtn.list.find((o) => o instanceof Phaser.GameObjects.Text) as
         Phaser.GameObjects.Text | undefined
-    )?.setText(this.i === this.d.list.length - 1 ? lastLabel : 'Devam');
+    )?.setText(c.btn ?? (this.i === this.d.list.length - 1 ? lastLabel : 'Devam')); // F4E: panelin kendi düğmesi
     const { width: W } = view(this),
       n = this.d.list.length,
       gap = 12;

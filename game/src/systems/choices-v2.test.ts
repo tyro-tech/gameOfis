@@ -241,6 +241,18 @@ describe('gün sonu (applyDayEnd, Faz E açık)', () => {
     applyDayEnd(lose, { ...run, win: false }, { base: 50, mult: 1, total: 50, why: [] }, null);
     expect(lose.rel).toEqual({ murat: 0, mudur: 0, bedo: -1 });
   });
+  it.runIf(v2On())(
+    'iş arkadaşı ilişkisi (`rel.<persona>`, çay ocağı) gün sonunda silinmez (F4E kök neden)',
+    () => {
+      const sv = {
+        ...base(),
+        rel: { murat: 1, hale: 3, timur: 4 },
+        secim: { rel: { murat: 1 } },
+      } as unknown as SaveData;
+      applyDayEnd(sv, run, { base: 100, mult: 1, total: 100, why: [] }, null);
+      expect(sv.rel).toEqual({ murat: 2, mudur: 0, bedo: 0, hale: 3, timur: 4 });
+    },
+  );
   it.runIf(v2On())('Torpil prim +%10; öfkeli boss devrilince ×1,5 ve kazanç tutanakta', () => {
     const sv = {
       ...base(),

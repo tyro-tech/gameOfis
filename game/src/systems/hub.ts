@@ -50,16 +50,37 @@ export interface Visitor {
   who: string;
   week: number;
   day: number;
+  /** ilk sahnenin ilişki etkisi (Game Designer; yoksa ilişki değişmez) */
+  d?: number;
+}
+/** Hikâye dilimi yapısı (F4E): kaç hafta, gün içi sahne tablosu (`id` olay sahnesinin yerine `use`; `at` sabah olayı). */
+export interface StoryMid {
+  week: number;
+  day: number;
+  id?: string;
+  at?: number;
+  use: string;
+}
+export interface StoryDef {
+  weeks: number;
+  mid: StoryMid[];
+}
+/** Gerçek son şartları (story-bible): (a) tur, (b) pano, (c) ilişki ≥ `rel` olan `relN` iş arkadaşı. Sayılar Designer'ın. */
+export interface TrueEndGoal extends ClueGoal {
+  tour: number;
+  rel: number;
+  relN: number;
 }
 export interface HubData {
   approved: boolean;
   objects: HubObject[];
   /** Murat'ın Torpili: `on` kod bayrağı (Hikâye gelene kadar kapalı), her Fesih `step`, tavan `max` */
   torpil: { on: boolean; step: number; max: number };
-  /** gerçek son şartı (b) eşikleri */
-  trueEnd: ClueGoal;
+  /** gerçek son şartları (b eşikleri + a, c) */
+  trueEnd: TrueEndGoal;
   clues: ClueDef[];
   visitors: Visitor[];
+  story?: StoryDef;
 }
 export interface TeaDef {
   id: string;

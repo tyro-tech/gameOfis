@@ -34,6 +34,8 @@ import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
 import { Flow } from '../systems/flow-director';
 import { shiftNext } from '../systems/hub-room';
+import { END_LABEL, chooseEnd, trueEndOf, type EndKind } from '../systems/story-arc';
+import { STORY_FOOT, lockLook, lockNudge, storyFoot } from '../ui/story-end-ui';
 import { EVO_LV, bannable, pendingMod, type CardOption, type ModOption } from '../systems/progression';
 import { f2Loadout } from '../systems/faz2-fx';
 import { f2CardText, isTrade, lunchText, type LunchOffer, type LunchPick } from '../systems/faz2';
@@ -127,6 +129,8 @@ export interface OverMsg {
   text: string;
   /** 3. hafta Cuma finali: tutanakta İstifa / Kal seçimi */
   finale?: boolean;
+  /** Hikâye dilimi finali (F4E): Kal / kilitli İstifa + gerçek son şartları */
+  storyEnd?: boolean;
   /** Faz 3 R16: bu run'da biten hedefler (madde kapalıyken boş) */
   goals?: string[];
   /** Faz 3 R21: Günün Vakası sonucu (yalnız Vaka koşusunda; ayrı tutanak `ui/daily-ui.ts`) */
@@ -4081,6 +4085,9 @@ export class UIScene extends Phaser.Scene {
         8,
       );
     }
+    // F4E Hikâye finali: düğmelerin altında gerçek son şartları (ui/story-end-ui.ts); kâğıt o kadar uzar
+    const endP = r.finale && r.storyEnd ? STORY_FOOT : 0;
+    y += endP;
     // yerleşim (ui/result-fit.ts, F4C): sığmazsa kâğıt ekrana kısılır, içerik kayar; düğmeler hep görünür
     const sa0 = insets(),
       fit = resultFit(H, sa0.top, sa0.bottom, y),
@@ -4124,7 +4131,41 @@ export class UIScene extends Phaser.Scene {
       for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
       c.add(parts);
     }
-    if (r.finale) {
+    if (r.finale && r.storyEnd) {
+      // F4E Hikâye finali ("Defter + kilitli kapı", CEO kararı): Kal → normal son; İstifa yalnız gerçek son şartları
+      // tamsa (yoksa kilitli, altında üç şart); karar ve liste saf (systems/story-arc.ts chooseEnd)
+      const te = Save.apply((sv) => trueEndOf(sv, g.persona)),
+        by = top + bh - endP;
+      const pick = (k: EndKind) => {
+        const list = Save.apply((sv) => chooseEnd(sv, k, g.persona));
+        if (!list) return; // kilitli: kayıt değişmez
+        Save.write();
+        Flow.send(this, { type: 'ending', choice: k, persona: g.persona, list });
+      };
+      c.add(storyFoot(this, left, by, inner, te));
+      const kal = button(
+        this,
+        0,
+        by - 98,
+        inner,
+        52,
+        END_LABEL.kal,
+        guard(() => pick('kal')),
+      );
+      const ist = button(
+        this,
+        0,
+        by - 38,
+        inner,
+        44,
+        te.ok ? END_LABEL.istifa : END_LABEL.locked,
+        guard(() => (te.ok ? pick('istifa') : lockNudge(this, ist))),
+        false,
+      );
+      if (!te.ok) lockLook(this, ist, inner, 44);
+      c.add([kal, ist]);
+      arm(c, kal);
+    } else if (r.finale) {
       // final (3. hafta Cuma): kal → kısa panel → hafta sonu → Hafta 4; istifa → karaktere özel kapanış → son
       const choose = (k: 'kal' | 'istifa') => {
         Save.data.finale = k;

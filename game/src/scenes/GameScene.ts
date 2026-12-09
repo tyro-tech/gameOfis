@@ -151,6 +151,7 @@ import { GATE_NUM, drawGate, gateAge, gateDmg } from '../systems/boss-gate';
 import { Office } from '../systems/office';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
+import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, overText, pace, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
@@ -1066,7 +1067,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       );
       this.bmod = plan.mods;
       // Murat Bey oynanırken 10:30 çay ziyareti yerine onaylı sistem satırı (systems/self-murat.ts)
-      this.timeline = new EventTimeline(selfMuratEvents(plan.events, this.persona, CHOICES.v2?.selfTea));
+      // F4E E2: Hikâye diliminde sabah duyurusu (yalnız ara sahne olayı; kapalıyken çizelge aynı)
+      const evs = withStoryEvents(
+        plan.events,
+        !this.tutorial && this.sliceNow() ? storyEvents(Save.weekNo(), Save.dayIdx()) : [],
+      );
+      this.timeline = new EventTimeline(selfMuratEvents(evs, this.persona, CHOICES.v2?.selfTea));
     }
     this.loop.reset();
     this.p = {
@@ -1554,6 +1560,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
 
   // ---------- olaylar ----------
+  /** Hikâye dilimi açık mı (F4B `sliceOn`: ocak bayrağı + mod + persona). */
+  sliceNow() {
+    return sliceOn(this.cfg.mode, this.persona, location.search);
+  }
   /** Ara sahneler açık mı (headless testte ve "Ara sahneler: kapalı" ayarında hayır). */
   cutsOn() {
     return !this.manual && !CutSettings.skip;
@@ -1561,7 +1571,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Olay: önce varsa ara sahne (MID), sonra eylem. */
   runEvent(ev: DayEvent) {
     // haftaya / görülmüşlüğe göre sürüm (systems/cuts.ts midFor); headless testte görülme kaydedilmez
-    const list = ev.mid ? midFor(ev.mid, !this.manual) : undefined;
+    const list = ev.mid ? midFor(ev.mid, !this.manual, this.sliceNow()) : undefined;
     if (list && this.cutsOn()) {
       // Murat Bey önce görünür, sonra sahne (B4): yola çıkar, ekrana girince (cueMurat) sahne açılır; gelmiyorsa
       // (Lafı kes'ten sonraki ziyaret) sahne eskisi gibi hemen
@@ -3599,11 +3609,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       friday,
       goals: this.gl ? { gl: this.gl, t: this.t, w: this.w, ctx: goalCtxOf(location.search) } : null,
       // F4B: Hikâye dilimi (ocak bayrağı + Survivor/Hikâye + Pınar): Cuma sabit twist'i + pano
-      slice: sliceOn(this.cfg.mode, this.persona, location.search) ? this.cfg.mode : null,
+      slice: this.sliceNow() ? this.cfg.mode : null,
     };
     const sv = Save.data,
       fx = applyResult(sv, this.cfg, res) as Extract<ResultFx, { rule: 'day' }>,
-      { pay, twist, weekEnd, finale, goals } = fx;
+      { pay, twist, weekEnd, finale, storyEnd, goals } = fx;
     Save.write();
     const best = MetaSettings.best(this.t);
     const msg = {
@@ -3614,8 +3624,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       weekEnd,
       killer: this.killer,
       best,
-      text: finale ? FINAL.memo : overText(sv, win, weekEnd, twist, this.killer),
+      // F4E: Hikâye finalinde 3. hafta yeniden yapılanma metni ve ara sahnesi yok (son, karardan sonra oynar)
+      text: finale && !storyEnd ? FINAL.memo : overText(sv, win, weekEnd, twist, this.killer),
       finale,
+      storyEnd,
       goals,
     };
     const over = () => this.events.emit('over', msg);
@@ -3624,7 +3636,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const evening = () => {
       if (win && this.cutsOn()) {
         Flow.overlay(this, 'Cut', {
-          list: [...eveningList(friday, twist, this.persona), ...(finale ? FINAL.intro : [])],
+          list: [...eveningList(friday, twist, this.persona), ...(finale && !storyEnd ? FINAL.intro : [])],
           persona: this.persona,
           ev: true,
           onDone: over,

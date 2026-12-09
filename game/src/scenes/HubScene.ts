@@ -5,7 +5,16 @@ import { Flow } from '../systems/flow-director';
 import type { HubEntry } from '../systems/flow-machine';
 import { layerRng } from '../systems/gen';
 import { faz1Text } from '../systems/hints';
-import { applyLineFx, hubLastDay, readClue, storyAt, visitorOf, weekClues } from '../systems/hub';
+import {
+  HUB,
+  applyHub,
+  applyLineFx,
+  hubLastDay,
+  readClue,
+  storyAt,
+  visitorOf,
+  weekClues,
+} from '../systems/hub';
 import {
   HUB_ARM_MS,
   ROOM,
@@ -21,6 +30,7 @@ import {
   type RoomObj,
 } from '../systems/hub-room';
 import {
+  DEFTER,
   HUB_AUTO_PRI,
   clueText,
   hubCtx,
@@ -34,6 +44,7 @@ import { STREAM } from '../systems/lines/memory';
 import type { Line } from '../systems/lines/types';
 import { muratTags, pickMurat } from '../systems/muhabbet';
 import { Save } from '../systems/save';
+import { muratAway } from '../systems/story-arc';
 import { bustImage } from '../ui/bust-face';
 import { frame } from '../ui/frames';
 import { HUB_HERO, HUB_MURAT, HUB_STEAM, hubTextures } from '../ui/hub-art';
@@ -48,6 +59,8 @@ export interface HubProbe {
   btn: Box;
   menu: Box;
   line: string | null;
+  /** F4E E4: Murat yok (tezgâhta otomat + açık defter) */
+  away: boolean;
   /** aynı dokunuştaki cevap (Pınar, `then`) */
   reply: string | null;
   /** son konuşan (`murat`, ziyaretçi, `bedo`, pano notunda persona) */
@@ -87,6 +100,8 @@ export class HubScene extends Phaser.Scene {
   private base!: HubBase;
   private slice = false;
   private visitor: string | null = null;
+  /** F4E E4: Murat izinde (kazanılan günün sabit twist'i `away`): tezgâhta otomat + defter */
+  private away = false;
   private clueAt = -1;
   private stripDraw?: () => void;
   probe: HubProbe | null = null;
@@ -120,6 +135,7 @@ export class HubScene extends Phaser.Scene {
     this.slice = sliceOn(e.mode, e.persona, location.search);
     const last = this.base.lastDay;
     this.visitor = this.slice ? Save.apply((sv) => visitorOf(sv, undefined, last)) : null;
+    this.away = muratAway({ slice: this.slice, win: e.win, mode: e.mode, persona: e.persona, lastDay: last });
   }
 
   create() {
@@ -170,17 +186,31 @@ export class HubScene extends Phaser.Scene {
       const o = byId.get(id);
       if (o) draw(o);
     }
-    const here = muratHere(e.persona),
+    const here = muratHere(e.persona) && !this.away,
       murat = byId.get('murat');
     if (here && murat) {
       const p = A(HUB_MURAT[0], HUB_MURAT[1]);
       root.add(this.add.sprite(p.x, p.y, 'sp', 'murat_0').setOrigin(0).setScale(k));
     }
+    if (this.away) {
+      // F4E E4 yer tutucu (Artist sonra): Murat'ın yerinde otomat (atlas `pcoffee` ×2), tezgâhta açık defter (`postit`)
+      const p = A(HUB_MURAT[0] + 20, HUB_MURAT[1] + 32);
+      root.add(
+        this.add
+          .image(p.x, p.y, 'sp', 'pcoffee_0')
+          .setOrigin(0.5, 1)
+          .setScale(k * 2),
+      );
+    }
     if (murat) draw(murat); // tezgâh Murat'ın bacaklarını örter
+    if (this.away) {
+      const p = A(HUB_MURAT[0] + 26, HUB_MURAT[1] + 4);
+      root.add(this.add.image(p.x, p.y, 'sp', 'postit_0').setOrigin(0).setScale(k));
+    }
     this.steam(root, A(HUB_STEAM[0], HUB_STEAM[1]), k);
     // F4B: Hikâye dilimi nesneleri (yalnız söyleyecek sözü varsa): Bedo köşesi, gelen geçen, pano ipucu şeridi
     const shown = (o: RoomObj) => {
-      if (o.act === 'talk') return here;
+      if (o.act === 'talk') return here || this.away; // Murat yokken tezgâh = açık defter (E4)
       if (o.act === 'bedo') return this.slice && hubHas(hubCtx(this.base, 'bedo', 'idle'));
       if (o.act === 'visit') return !!this.visitor && hubHas(hubCtx(this.base, this.visitor, 'visit'));
       if (o.act === 'clues') return this.slice && this.weekClues().length > 0;
@@ -209,7 +239,7 @@ export class HubScene extends Phaser.Scene {
 
     // --- nesneler: dokunma kutusu ≥ 44 pt, etiket (düz işlev adı), klavye odağı ---
     const fire = (o: RoomObj) => () => {
-      if (o.act === 'talk') return this.talk();
+      if (o.act === 'talk') return this.away ? this.defter() : this.talk();
       if (o.act === 'leave') return leave();
       if (o.act === 'visit') return this.visit();
       if (o.act === 'bedo') return this.bedoTalk();
@@ -255,7 +285,7 @@ export class HubScene extends Phaser.Scene {
     focusScope(this, root, main, true); // PC: açılışta odak Devam'da
 
     this.cameras.main.fadeIn(160, 41, 35, 58);
-    if (here) this.time.delayedCall(260, () => this.talk(true));
+    if (here) this.time.delayedCall(260, () => this.talk(true)); // Murat yokken giriş sözü yok
     this.probe = {
       k,
       objects: objs,
@@ -265,6 +295,7 @@ export class HubScene extends Phaser.Scene {
       reply: null,
       who: null,
       said: [],
+      away: this.away,
       week: storyAt(this.base.lastDay).week,
       day: storyAt(this.base.lastDay).day,
       visitor: objs.some((o) => o.id === 'visitor') ? this.visitor : null,
@@ -324,7 +355,7 @@ export class HubScene extends Phaser.Scene {
    */
   private tag(o: RoomObj, L: ReturnType<typeof roomLayout>) {
     const t = this.add
-        .text(0, 0, o.act === 'visit' && this.visitor ? speakerName(this.visitor) : ROOM_LABEL[o.act], {
+        .text(0, 0, this.tagText(o), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
@@ -334,6 +365,13 @@ export class HubScene extends Phaser.Scene {
       b = tagBox(o, L, Math.ceil(t.width) + 14, 22, view(this).height - insets().bottom);
     const bg = this.add.rectangle(0, 0, b.w, b.h, 0x15171c, 0.88).setStrokeStyle(1, 0x5a5270);
     return this.add.container(b.x + b.w / 2, b.y + b.h / 2, [bg, t]);
+  }
+
+  /** Etiket: ziyaretçinin adı, Murat yokken tezgâh "Defter", yoksa düz işlev adı. */
+  private tagText(o: RoomObj) {
+    if (o.act === 'visit' && this.visitor) return speakerName(this.visitor);
+    if (o.act === 'talk' && this.away) return speakerName(DEFTER);
+    return ROOM_LABEL[o.act];
   }
 
   /** Söz kutusu (kâğıt): solda konuşanın büstü, sağda ad + satır, altında cevap (Pınar). İlk söze kadar gizli. */
@@ -378,7 +416,7 @@ export class HubScene extends Phaser.Scene {
     const { P, bust, by } = this.bustBox();
     this.capBust?.destroy();
     const img =
-      who === 'bedo'
+      who === 'bedo' || who === DEFTER
         ? (() => {
             const z = Math.max(1, Math.floor(bust / 56));
             return this.add
@@ -386,10 +424,10 @@ export class HubScene extends Phaser.Scene {
                 b.x + P + Math.round((bust - 56 * z) / 2),
                 by + Math.round((bust - 56 * z) / 2),
                 'sp',
-                'bedo_0',
+                who === DEFTER ? 'postit_0' : 'bedo_0',
               )
               .setOrigin(0)
-              .setScale(z);
+              .setScale(who === DEFTER ? z * 7 : z); // defter yer tutucu (8 px) büst yuvasına
           })()
         : bustImage(this, who as PersonaId, b.x + P, by, bust, bust);
     c.add(img);
@@ -429,12 +467,28 @@ export class HubScene extends Phaser.Scene {
     return layerRng(`${layer}${this.talks++}`, this.entry.persona, sk.day, sk.runs);
   }
 
-  /** Gelen geçen (F4B E3): ilk sahne (`once`) + Pınar'ın cevabı; aynı gün tekrarında kısa satır (`again`, `cd`). */
+  /**
+   * Gelen geçen (F4B E3): ilk sahne (`once`) + Pınar'ın cevabı; aynı gün tekrarında kısa satır (`again`, `cd`). İlk
+   * sahnenin ilişki etkisi takvimdeki `d` (Designer; yoksa ilişki değişmez), günde bir (`applyHub` idempotent).
+   */
   private visit() {
     const v = this.visitor;
     if (!v) return;
     const got = hubSay(hubCtx(this.base, v, 'visit'), this.rng('hubln').next());
-    if (got) this.said(v, got);
+    if (!got) return;
+    const at = storyAt(this.base.lastDay),
+      d = HUB.visitors.find((x) => x.who === v && x.week === at.week && x.day === at.day)?.d;
+    if (got.line.once && d !== undefined)
+      Save.apply((sv) =>
+        applyHub(sv, { act: 'coworker', who: v, d }, { story: this.slice, lastDay: this.base.lastDay }),
+      );
+    this.said(v, got);
+  }
+
+  /** Murat yokken tezgâh (F4E E4): açık defter satırı (`who: defter`) + Pınar'ın cevabı; ipucu `h2-sal` (E6). */
+  private defter() {
+    const got = hubSay(hubCtx(this.base, DEFTER, 'talk'), this.rng('hubln').next());
+    if (got) this.said(DEFTER, got);
   }
 
   /** Bedo köşesi: şarjda tek satır. */

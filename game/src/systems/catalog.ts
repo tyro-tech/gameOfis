@@ -257,6 +257,8 @@ export interface ClueDef {
   id: string;
   week: number;
   day: number;
+  /** Hikâye finaline girince (son haftanın Cuma kazancı) panoya eklenir (F4E `h2-cum`) */
+  final?: boolean;
 }
 /** Gerçek son şartı (b) eşikleri (Designer; data/hub.json `trueEnd`). */
 export interface ClueGoal {

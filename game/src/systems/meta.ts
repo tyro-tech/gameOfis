@@ -142,15 +142,22 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   return { base, mult, total: Math.round(base * mult), why };
 }
 
-/** Akşam twist'i: dünküyle aynı olmayan; %60 ihtimalle personaya özel olanlardan (her karaktere özel hikâye). */
-export function pickTwist(persona: string, recent: string | readonly string[] | null, rng: Rng): Twist {
+/**
+ * Akşam twist'i: dünküyle aynı olmayan; %60 ihtimalle personaya özel olanlardan (her karaktere özel hikâye). Sabit
+ * twist'ler havuzda yok; `fixed.pool` olan (F4E `murat`) yalnız Hikâye dilimi kapalıyken (`slice` null) havuzda kalır.
+ */
+export function pickTwist(
+  persona: string,
+  recent: string | readonly string[] | null,
+  rng: Rng,
+  slice: string | null = null,
+): Twist {
   const sc = rideOf(persona).sc,
     R = typeof recent === 'string' ? [recent] : (recent ?? []),
     ok = (x: Twist) => !x.rides || x.rides.includes(sc),
+    free = (x: Twist) => !x.fixed || (!!x.fixed.pool && !slice),
     // Murat Bey oynanırken adı geçen twist yok (systems/self-murat.ts)
-    pool = TWISTS.filter(
-      (x) => !x.fixed && (!x.who || x.who === persona) && ok(x) && selfTwistOk(x, persona),
-    ),
+    pool = TWISTS.filter((x) => free(x) && (!x.who || x.who === persona) && ok(x) && selfTwistOk(x, persona)),
     no = pool.filter((x) => x.who === persona).length,
     ng = pool.length - no,
     // karaktere özel twist payı ≈ %70 (eskiden "%60 önce kendi havuzu"): özel olanların ağırlığı buna göre
@@ -256,7 +263,9 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
     const chill = Object.entries(CHOICES.v2?.gifts ?? {})
       .filter(([, g]) => g.cold && !g.off && rel0[g.axis] > g.at && rel1[g.axis] <= g.at)
       .map(([id]) => id);
-    sv.rel = rel1;
+    // iş arkadaşı ilişkisi (`rel.<persona>`, çay ocağı gelen geçen) aynı nesnede: eksenler yazılırken korunur (F4E)
+    const keep = sv.rel && typeof sv.rel === 'object' ? sv.rel : {};
+    sv.rel = { ...keep, ...rel1 };
     if (opened.length) sv.gifts = [...have, ...opened];
     if (opened.length || chill.length) sv.giftsNew = [...giftsOf(sv.giftsNew), ...opened, ...chill];
     if (log.length) pay.log = log;

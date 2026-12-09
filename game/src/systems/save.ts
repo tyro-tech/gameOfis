@@ -79,6 +79,11 @@ export interface SaveData {
   bossMet: Record<string, number>;
   /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
   finale?: string;
+  /**
+   * Hikâye turu (F4E): normal sonla biten her tur +1; yoksa 1. Gerçek son şartı (a) "2. tur". Profilde (yeni tur
+   * sıfırlamaz); eski kayıtta yok, göç yok (okuma `tourOf`, NaN korumalı).
+   */
+  tour?: number;
   /** görülmüş tek seferlik ipuçları ('terfi', …) */
   tips?: string[];
   /** dinamik üretim geçmişi (systems/gen.ts): katman:persona → son seçimler, en yeni başta (satırlar değil: `lines`) */

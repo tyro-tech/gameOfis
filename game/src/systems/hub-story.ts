@@ -15,6 +15,9 @@ import { storyAt } from './hub';
  * anları burada tutulur (mesai başı `beginRun` silmesin; yeniden yüklemede sıfırlanır, tazelik `hist` kalıcı).
  */
 
+/** Murat yokken tezgâhtaki açık defter (F4E E4): satır konuşmacısı `who: defter`. */
+export const DEFTER = 'defter';
+
 /** Girişte kendiliğinden söylenen bant (F4A §1: ilk kez, ölüm nedeni). Gün satırları dokununca. */
 export const HUB_AUTO_PRI = 5;
 
@@ -82,5 +85,6 @@ const PERSONA = PERSONA_ as Record<string, { name?: string }>;
 export function speakerName(who: string): string {
   if (who === 'murat') return 'Murat Bey';
   if (who === 'bedo') return 'Bedo';
+  if (who === DEFTER) return 'Defter';
   return PERSONA[who]?.name?.split(' · ')[0] ?? who;
 }

@@ -327,13 +327,24 @@ export interface Twist {
    * Sabit twist (F4B, Hikâye dilimi): rastgele havuza girmez; bu mod + persona + hafta + günde (0 Pzt … 4 Cum)
    * kazanınca gelir, `clue` panoya eklenir, satır hafızasına `twists.<id>` görüldü yazılır.
    */
-  fixed?: { mode: string[]; persona: string[]; week: number; day: number; clue?: string };
+  fixed?: {
+    mode: string[];
+    persona: string[];
+    week: number;
+    day: number;
+    clue?: string;
+    /** dilim kapalıyken rastgele havuzda da kalır (F4E `murat`: bugünkü twist); yoksa yalnız sabit */
+    pool?: boolean;
+    /** ertesi ocakta Murat yok: tezgâhta otomat + açık defter (F4E E4) */
+    away?: boolean;
+  };
 }
 
 /** Gün içi olay (prototipteki EVENTS). Eylem yapılır, varsa ardından banner gösterilir; `mid` önce oynanacak ara sahne. */
 export interface DayEvent {
   t: number;
-  do: 'banner' | 'ring' | 'storm' | 'hediye' | 'onay' | 'boss' | 'murat' | 'end';
+  /** `cut`: yalnız ara sahne (`mid`), eylem yok (F4E Hikâye sabah duyurusu) */
+  do: 'banner' | 'ring' | 'storm' | 'hediye' | 'onay' | 'boss' | 'murat' | 'end' | 'cut';
   title?: string;
   sub?: string;
   mid?: string;
@@ -362,6 +373,8 @@ export interface CutPanel {
   tFri?: string;
   /** Cuma sürümünün alıntısı (varsa; yoksa q) */
   qFri?: string;
+  /** bu panelin ilerleme düğmesi yazısı (yoksa "Devam"; F4E kalem dokunuşu) */
+  btn?: string;
   alarm?: number;
   clk?: string;
   walk?: number;
@@ -423,6 +436,9 @@ export const FINAL = FINAL_ as unknown as {
   kal: CutPanel;
   /** final tutanağının metni (seçimden önce) */
   memo: string;
+  /** Hikâye normal sonu "Defter + kilitli kapı" ve gerçek son panelleri (F4E; sıralama systems/story-arc.ts) */
+  normal: CutPanel[];
+  gercek: CutPanel[];
 };
 /** Boss giriş repliği havuzları (data/bossq.json): `lines` gün ve personaya göre döner, `tip` sabit ipucu. */
 export const BOSSQ = BOSSQ_ as Record<string, { lines: string[]; tip: string; first?: string; fri?: string }>;

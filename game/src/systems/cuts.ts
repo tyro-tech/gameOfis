@@ -14,6 +14,7 @@ import {
   MID,
 } from '../data';
 import { Save } from './save';
+import { storyMidKey } from './story-arc';
 import { commonLead, isSelfMurat } from './self-murat';
 import { LINES, answerIn, line, runCtx, say } from './lines/book';
 import type { Line } from './lines/types';
@@ -55,12 +56,15 @@ export function cutQuote(
  * Gün içi ara sahnenin hangi sürümü (Cenk 2026-12-01, hikâye): 2. ve 3. haftada haftaya özel sürüm varsa o
  * (`bedo_w2`: Bedo terfi aldı, `murat_w3`: Murat Bey dilekçesini verdi…), yoksa sahne daha önce görüldüyse kısa
  * "tekrar" sürümü (`bedo_again`), yoksa ilk karşılaşma. Görülme tek satır hafızasında (`lines.seen`, `mid:<sahne>`;
- * D2, eskiden `seenMid`); `mark` yazar.
+ * D2, eskiden `seenMid`); `mark` yazar. `story` (Hikâye dilimi, F4E E2): sürüm haftaya değil güne göre (`storyMidKey`).
  */
-export function midFor(id: string, mark = true): CutPanel[] | undefined {
+export function midFor(id: string, mark = true, story = false): CutPanel[] | undefined {
   const w = Math.min(3, Save.weekNo()),
     mk = `mid:${id}`,
-    list = (w >= 2 && MID[`${id}_w${w}`]) || (LINES.seen().has(mk) && MID[`${id}_again`]) || MID[id];
+    // F4E E2: Hikâye diliminde 2. hafta güne göre (`hub.json story.mid`); tablo haftasında hafta sürümü yok
+    st = story ? storyMidKey(id, Save.weekNo(), Save.dayIdx()) : undefined,
+    wk = st === undefined ? w >= 2 && MID[`${id}_w${w}`] : st && MID[st],
+    list = wk || (LINES.seen().has(mk) && MID[`${id}_again`]) || MID[id];
   if (mark && list) LINES.markSeen(mk);
   return list;
 }

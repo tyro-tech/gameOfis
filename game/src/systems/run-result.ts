@@ -5,6 +5,7 @@ import { addRunGoals, type GoalCtx, type RunGoals } from './goals';
 import { addClue } from './hub';
 import { applyDayEnd, fixedTwist, payout, pickTwist, type Pay, type RunResult } from './meta';
 import { modeDef, type ResultRule } from './mode';
+import { finalClues, isStoryFinale } from './story-arc';
 import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
 import { noteShift } from './lines/memory';
 import type { RunConfig } from './run-config';
@@ -47,7 +48,16 @@ export type ShiftResult =
     };
 
 export type ResultFx =
-  | { rule: 'day'; pay: Pay; twist: Twist | null; weekEnd: boolean; finale: boolean; goals: string[] }
+  | {
+      rule: 'day';
+      pay: Pay;
+      twist: Twist | null;
+      weekEnd: boolean;
+      finale: boolean;
+      /** Hikâye dilimi finali (F4E): tutanakta Kal / kilitli İstifa + gerçek son ilerlemesi */
+      storyEnd: boolean;
+      goals: string[];
+    }
   | { rule: 'daily'; pay: Pay; daily: DailyEnd }
   | { rule: 'overtime'; pay: number; capped: boolean; newBest: boolean; newPer: boolean };
 
@@ -64,7 +74,9 @@ export const isFinale = (
 
 const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rule: K }>) => ResultFx } = {
   day(sv, { run, friday, goals, slice }) {
-    const finale = isFinale(sv, run, friday);
+    // F4E: Hikâye dilimi 2 hafta; son haftanın Cuma'sı her turda final (Kal → normal son, İstifa → gerçek son)
+    const storyEnd = !!slice && isStoryFinale(run, friday),
+      finale = storyEnd || isFinale(sv, run, friday);
     // akşam twist'i: dinamik üretim çekirdeği (kendi katman tohumu + taze seçim; geçmiş sv.hist)
     const persona = run.persona ?? 'pinar',
       recentTw = recentOf(sv.hist, 'twist', persona);
@@ -76,6 +88,7 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
             persona,
             recentTw.length ? recentTw : sv.lastTwist,
             layerRng('twist', persona, sv.day, sv.runs),
+            slice ?? null,
           )
         : null;
     if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', persona, twist.id);
@@ -85,13 +98,14 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
       if (sv.lines && !sv.lines.seen.includes(seen)) sv.lines.seen.push(seen);
       if (fixed.fixed?.clue) addClue(sv, fixed.fixed.clue);
     }
+    if (storyEnd) for (const id of finalClues()) addClue(sv, id); // h2-cum: Cuma'yı kazan (final girişi)
     const pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);
     // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)
     const done = goals ? addRunGoals(sv, goals.gl, { t: goals.t, w: goals.w }, goals.ctx) : [];
     if (run.win) markOtUnlock(sv); // Cuma kazanıldıysa Fazla Mesai açılır (kural overtime.ts)
     if (sv.lines) noteShift(sv.lines, run.win, run.killer); // diyalog koşulları: bugünkü deneme, son Fesih nedeni
-    return { rule: 'day', pay, twist, weekEnd, finale, goals: done };
+    return { rule: 'day', pay, twist, weekEnd, finale, storyEnd, goals: done };
   },
   daily(sv, { run, plan, first }) {
     const pay = payout(run, null),

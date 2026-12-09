@@ -61,7 +61,7 @@ describe('veri: hub.json ve tea.json', () => {
     expect(HUB.clues).toHaveLength(10);
     expect(new Set(HUB.clues.map((c) => c.id)).size).toBe(10);
     for (const w of [1, 2]) expect(HUB.clues.filter((c) => c.week === w)).toHaveLength(5);
-    expect(HUB.trueEnd).toEqual({ clues: 8, perWeek: 3 });
+    expect(HUB.trueEnd).toEqual({ clues: 8, perWeek: 3, tour: 2, rel: 3, relN: 3 }); // F4E: (a) tur, (c) ilişki
   });
 });
 

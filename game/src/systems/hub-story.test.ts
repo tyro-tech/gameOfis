@@ -75,9 +75,10 @@ describe('E1 ocak seçicisi: gün = son oynanan gün', () => {
     expect(hubSay(x, 0, HUB_AUTO_PRI, mem, at)).toBeNull();
     expect(hubSay(x, 0, -Infinity, mem, at)?.line.id).toBe('hub.murat.talk.day.1'); // hafızaya yazılmamıştı
   });
-  it('dilim yalnız Pınar ve 1. hafta; başka persona/hafta susar', () => {
+  it('dilim yalnız Pınar ve 1–2. hafta (F4E); başka persona/hafta susar', () => {
     expect(hubHas(hubCtx(base({ persona: 'mahmut' }), 'murat', 'talk'))).toBe(false);
-    expect(hubHas(hubCtx(base({ lastDay: 5 }), 'murat', 'talk'))).toBe(false);
+    expect(hubHas(hubCtx(base({ lastDay: 5 }), 'murat', 'talk'))).toBe(true); // H2 Pzt
+    expect(hubHas(hubCtx(base({ lastDay: 10 }), 'murat', 'talk'))).toBe(false); // 3. hafta dilimde yok
     expect(hubHas(hubCtx(base({ mode: 'daily' }), 'murat', 'talk'))).toBe(false);
   });
   it('`cd` sabah birimiyle: dolgu satırı 3 sabah içinde tekrar etmez', () => {
@@ -138,7 +139,8 @@ describe('E3 gelen geçen: son oynanan günün takvimi', () => {
     const who = [0, 1, 2, 3, 4].map((d) => visitorOf(save({ day: d + 1 }), HUB));
     expect(who).toEqual(['mahmut', 'timur', 'hale', 'erhan', 'serkan']);
     expect(visitorOf(save({ day: 2 }), HUB, 2)).toBe('hale'); // Fesih: gün aynı kalır
-    expect(visitorOf(save({ day: 6 }), HUB)).toBeNull(); // 2. hafta takvimde yok
+    expect(visitorOf(save({ day: 10 }), HUB)).toBeNull(); // H2 Cuma kimse yok (F4E)
+    expect(visitorOf(save({ day: 11 }), HUB)).toBeNull(); // 3. hafta takvimde yok
   });
   it('ilk sahne bir kez + cevap; ikinci dokunuşta kısa satır', () => {
     const { mem, at } = fresh(),

@@ -190,7 +190,9 @@ describe('onaylı koşullu paket (data/lines/conditional.json, Faz 1)', () => {
       expect(p.when?.mode, p.id).toEqual(f4b ? ['story', 'survivor'] : ['story']);
       if (f4b) {
         expect(p.when?.persona, p.id).toEqual(['pinar']);
-        expect(p.when?.week, p.id).toEqual({ min: 1, max: 1 }); // 1. hafta dilimi
+        // Hikâye dilimi 1–2. hafta (F4B, F4E): hafta aralığı bu iki haftanın içinde
+        expect(p.when?.week?.min, p.id).toBeGreaterThanOrEqual(1);
+        expect(p.when?.week?.max, p.id).toBeLessThanOrEqual(2);
       }
     }
   });
