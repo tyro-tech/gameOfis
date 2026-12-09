@@ -120,16 +120,11 @@ try {
   ok(await titleHasOt(), 'temiz kayıtta başlıkta Fazla Mesai segmenti var (herkese açık)');
   const m0 = await titleTap({});
   ok(
-    m0.segs === 3 && m0.start && !m0.ot,
-    `seçici 3 segment, varsayılan Kısa: sarı düğme (${JSON.stringify(m0)})`,
+    m0.segs === 2 && m0.start && !m0.ot,
+    `seçici 2 segment (Survivor, Fazla Mesai; F5X tempo yok), varsayılan Survivor: sarı düğme (${JSON.stringify(m0)})`,
   );
-  const m1 = await titleTap({ seg: 'Tam Mesai' });
-  ok(m1.mode === 'full' && m1.quick === '0' && m1.start && !m1.ot, `Tam seçildi (${JSON.stringify(m1)})`);
   const m2 = await titleTap({ seg: 'Fazla Mesai' });
-  ok(
-    m2.mode === 'ot' && m2.quick === '0' && !m2.start && m2.ot,
-    `Fazla Mesai seçildi: kırmızı düğme, tempo Tam kaldı (${JSON.stringify(m2)})`,
-  );
+  ok(m2.mode === 'ot' && !m2.start && m2.ot, `Fazla Mesai seçildi: kırmızı düğme (${JSON.stringify(m2)})`);
   await titleTap({ btn: 'FAZLA MESAİYE BAŞLA' });
   ok(await otCardUp(), 'ilk girişte 12+ uyarı kartı çıktı');
   // kart kilidi (tune.lock): düğmeler soluk başlar, kilit kalkınca tam görünür

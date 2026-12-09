@@ -153,7 +153,7 @@ export class TitleScene extends Phaser.Scene {
    */
   startOvertime() {
     if (this.leaving || this.page?.locked) return;
-    otEntryCard(this, MetaSettings.quick, () => {
+    otEntryCard(this, () => {
       this.leaving = true;
       savePick(this.persona);
       Flow.send(this, { type: 'pickMode', mode: 'overtime', persona: this.persona });
@@ -727,7 +727,8 @@ export class TitleScene extends Phaser.Scene {
       otBtn?.setVisible(!locked && ot);
       lockBtn.setVisible(locked);
     };
-    this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart, !!fixed);
+    // F5X: tempo seçimi yok; mod ekranda seçildiyse seçici hiç çizilmez
+    if (!fixed) this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart, false);
     if (vaka) {
       const key = todayKey();
       dailyTitleRow(this, ix, vakaY, cw, VAKAH, dailyRow(Save.data, key), key, () => this.startDaily());
@@ -979,7 +980,7 @@ export class TitleScene extends Phaser.Scene {
     paceOnly = false,
   ) {
     const c = this.add.container(cx, cy);
-    const modes: RunMode[] = otOn ? ['quick', 'full', 'ot'] : ['quick', 'full'],
+    const modes: RunMode[] = otOn ? ['quick', 'ot'] : ['quick'],
       n = modes.length,
       sw = w / n,
       OT_RED = { on: 0x2a1219, edge: 0xe0364f, text: '#ff8d9c', label: '#c9667a', sub: '#b46a76' };
@@ -994,8 +995,8 @@ export class TitleScene extends Phaser.Scene {
     });
     const sides = modes.map((mode, i) => {
       const x = -w / 2 + sw * (i + 0.5),
-        sub = mode === 'ot' ? `${OT_MIN.quick}–${OT_MIN.full} dk` : `${pace(mode === 'quick').min} dk`,
-        label = mode === 'ot' ? otName() : pace(mode === 'quick').label;
+        sub = mode === 'ot' ? `${OT_MIN.quick} dk` : `${pace(true).min} dk`,
+        label = mode === 'ot' ? otName() : pace(true).label;
       // çerçevenin içinde 2 px pay; dokunma alanı görsel alanın tamamı (h = 44)
       const bg = this.add.rectangle(x, 0, sw - 4, h - 4, 0x000000, 0).setInteractive({ useHandCursor: true });
       const t = this.add
@@ -1006,8 +1007,7 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5);
       const pick = () => {
         if (cur() !== mode) Haptic.select();
-        if (paceOnly) MetaSettings.quick = mode === 'quick';
-        else MetaSettings.setMode(mode);
+        if (!paceOnly) MetaSettings.setMode(mode);
         paint();
         onPick();
       };

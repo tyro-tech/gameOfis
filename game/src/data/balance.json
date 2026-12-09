@@ -3,13 +3,13 @@
   "pace": {
     "_": "Mesai temposu (eski meta.ts PACE). Oyun saati hep 900 sn (09:00–18:00); gerçek süre scale ile kısalır, aynı ilerleme için XP artar, boss canı ve dalga büyümesi azalır.",
     "quick": {
-      "_": "Kısa Mesai (5 dk)",
+      "_": "Tek tempo (F5X, Cenk 2026-12-10: tempo seçimi yok; boss hariç 3 dk, boss saati tutar, toplam ~5–6 dk). full yalnız test/bot kancası (QUICK=0), oyuncuya kapalı",
       "_scale": "oyun saati hızı: gerçek sn başına oyun sn (900 / scale = gerçek süre)",
-      "scale": 3,
+      "scale": 5,
       "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz",
-      "xp": 7.5,
+      "xp": 6.5,
       "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2",
-      "bossHp": 2.3,
+      "bossHp": 1.9,
       "_waveDiv": "dalga büyüklüğü: her doğuşta 1 + floor(t / waveDiv) düşman (küçük = kalabalık daha hızlı büyür)",
       "waveDiv": 170,
       "_pay": "prim çarpanı",
@@ -172,8 +172,8 @@
     "enter": {
       "kuyruk": { "inset": 30, "vy": 0.55 }
     },
-    "_hold": "F5O (Cenk 2026-12-09 'her bossta zaman durmalı'): boss sahadayken (devrilene dek) oyun saati durur, mesai bitmez. Sonsuz kilit olmasın: doğuştan bu kadar simülasyon sn sonra saat yine akar, boss sahada kalır (boss lider süresi + serbest kalma ile aynı: Kısa 90 + 5, Tam 60 + 5). Fazla Mesai hariç (kendi saati).",
-    "hold": { "quick": 95, "full": 65 }
+    "_hold": "F5O (Cenk 2026-12-09 'her bossta zaman durmalı'): boss sahadayken (devrilene dek) oyun saati durur, mesai bitmez. Sonsuz kilit olmasın: doğuştan bu kadar simülasyon sn sonra saat yine akar (F5X: 95 → 40, gün boss dahil ~5–6 dk), boss sahada kalır (boss lider süresi + serbest kalma ile aynı: Kısa 90 + 5, Tam 60 + 5). Fazla Mesai hariç (kendi saati).",
+    "hold": { "quick": 40, "full": 65 }
   },
   "xp": {
     "_": "Terfi eşiği: need(l) = round((base + lin × (l−1) + quad × (l−1)^pow) × erken indirim).",

@@ -260,13 +260,8 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(await isOn('Modes'), 'telefon: açılış mod ekranı');
   await fit('telefon', pg);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-modes.png') });
-  // Kısa/Tam: mevcut ayar (prefs.pace)
-  await tap(await textAt(pg, 'Modes', 'Tam Mesai'));
-  await pg.waitForTimeout(200);
-  ok((await saved(pg)).prefs.pace === 'full', 'telefon: Tam Mesai → prefs.pace full');
-  await tap(await textAt(pg, 'Modes', 'Kısa Mesai'));
-  await pg.waitForTimeout(200);
-  ok((await saved(pg)).prefs.pace === 'quick', 'telefon: Kısa Mesai → prefs.pace quick');
+  // F5X: tempo seçimi yok (tek gün süresi)
+  ok(!(await textAt(pg, 'Modes', 'Tam Mesai').catch(() => null)), 'telefon: mod ekranında tempo seçici yok');
   // Fazla Mesai → Personel Dosyası (Fazla Mesai başlat) → geri
   await tap(await card('overtime'));
   await active('Title');

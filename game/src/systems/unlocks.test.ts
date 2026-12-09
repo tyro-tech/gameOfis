@@ -51,7 +51,8 @@ describe('persona kilitleri', () => {
     expect(isUnlocked('erhan', sv({ friWins: 1 }))).toBe(true);
     expect(isUnlocked('mehmet', sv({ bestKills: 1499 }))).toBe(false);
     expect(isUnlocked('mehmet', sv({ bestKills: 1500 }))).toBe(true);
-    expect(isUnlocked('timur', sv({ fullWins: 1 }))).toBe(true);
+    expect(isUnlocked('timur', sv({ wins: 2 }))).toBe(false);
+    expect(isUnlocked('timur', sv({ wins: 3 }))).toBe(true);
     expect(isUnlocked('nuri', sv({ bestPay: 199 }))).toBe(false);
     expect(isUnlocked('nuri', sv({ bestPay: 200 }))).toBe(true);
   });

@@ -52,7 +52,8 @@ const DAY_NAME = { pzt1: 'Pzt h1', cum1: 'Cum h1', cum3: 'Cum h3' };
 // ---------- satırlar ----------
 const rows = [];
 const inSentinel = (quick, dk, pk) => quick && SENTINEL.rows.some(([p, d]) => p === pk && d === dk);
-for (const quick of [true, false])
+for (const quick of [true])
+  // F5X: tek tempo (tam mesai oyuncuya kapalı)
   for (const [dk, day] of Object.entries(TG.days))
     for (const [pk, env] of Object.entries(TG.profiles)) {
       if (SENT && !inSentinel(quick, dk, pk)) continue;

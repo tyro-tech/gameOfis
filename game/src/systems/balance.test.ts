@@ -56,9 +56,9 @@ describe('taşıma: değerler eskisiyle aynı', () => {
   it('PACE', () => {
     // Faz A: puan çarpanı 3,2 / 1,55 → 6 / 4,6 (+ maaş) (devirme puanı doğma hızına bölünüyor; balance-spec.md §5b)
     expect(PACE.quick).toMatchObject({
-      scale: 3,
-      xp: 7.5,
-      bossHp: 2.3,
+      scale: 5,
+      xp: 6.5,
+      bossHp: 1.9,
       waveDiv: 170,
       pay: 0.5,
       ultiFill: 1.15,

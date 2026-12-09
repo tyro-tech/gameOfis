@@ -373,7 +373,7 @@ describe('R16 run sayaçları ve sıradaki hedefler', () => {
     const sv = base({ runs: 2, wins: 2, bestKills: 150 });
     sv.goals = { v: F3_GOALS.v, c: {}, done: [], seen: [] };
     const n = nextGoals(sv, CTX, 3);
-    expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 'o_kapsam']);
+    expect(n.map((v) => v.def.id)).toEqual(['t_mesai', 'o_zimmet', 'u_timur']); // F5X: Timur üç kazançla (2/3)
     const all = nextGoals(sv, CTX, 99).map((v) => v.def.id);
     expect(all.some((id) => id.startsWith('s_'))).toBe(false);
     // Fazla Mesai herkese açık (Cenk 2026-12-02, overtime.json openForAll): 'ot' ön koşullu mühür baştan görünür
