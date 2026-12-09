@@ -303,6 +303,9 @@ try {
       if (!bb?.active || bb.list[3]?.text !== m.title) return; // boss ayaktayken bant çıkmaz
       r.stamps++;
       if (bb.list[2].text !== clk()) r.stampBad.push(`${m.title}: ${bb.list[2].text} ≠ ${clk()}`);
+      // F5G: şerit kartları sıraya alır; adımlar gerçek zamandan hızlı aktığından sıra boşalmaz. Bir sonraki bant
+      // hemen görünsün (damgası çıktığı anın saatiyle ölçülsün) diye şerit boşaltılır; sıra tests/notice.mjs'te.
+      U.clearNotices();
     });
     r.entry = G.ot.entry;
     r.dark = G.dark;
