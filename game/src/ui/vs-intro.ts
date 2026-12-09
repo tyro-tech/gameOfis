@@ -5,6 +5,8 @@ import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
 import { VS, vsPlan, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
+import { vsSay } from '../systems/vs-lines';
+import { Access } from './access';
 import { bossBust } from './bossArt';
 import { bustKey } from './bust-face';
 import { clipShape } from './clip';
@@ -13,15 +15,52 @@ import { onConfirm } from './keys';
 import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
-import { vsLayout, type Bub, type Col, type Pt, type VsLayout } from './vs-layout';
+import {
+  VP,
+  VS_POSE,
+  bgTexture,
+  burstFx,
+  cutLine,
+  drawBolt,
+  drawBranch,
+  drawRays,
+  hexN,
+  jitter,
+  makeRays,
+  mix,
+  namePlate,
+  rimTexture,
+  sparkAt,
+  stepParts,
+  vsReduced,
+  type Part,
+} from './vs-fx';
+import {
+  VS_AMP,
+  VS_CORE,
+  VS_GLOW,
+  VS_SPIKE,
+  burstPoly,
+  lcg,
+  rayLen,
+  vsFrame,
+  vsLayout,
+  type Bub,
+  type Col,
+  type Pt,
+  type VsLayout,
+} from './vs-layout';
 
 /**
- * Boss VS girişi (vizyon §7 [ONAYLI], ADR 0018 §6, kart F2A): dikey ekranda çapraz bölme, boss sağ üstte, oynanan
- * kahraman sol altta (PC: sol kahraman, sağ boss); büstler bugünkü kod hattından (`heroBust` / `bossBust`, atlas
- * değişmez), tam sayı ölçek (ui/vs-layout.ts). Önce boss sözü kendi yarısında balonla, sonra kahramanın cevabı kendi
- * yarısında (yalnız onaylı satırlar: bugünkü `bossQuote` + `answerIn`). Zaman çizelgesi `systems/encounter.ts vsPlan`:
- * yarılar kayar → büstler → VS damgası (1,4 → 1, hafif sarsıntı; parlama/hit-stop yok) → balonlar; iki laf okunmuyorsa
- * D1 okuma normuyla uzar. Kısa sürüm (aynı boss'la 2. karşılaşmadan sonra) ≤ 1 sn, yalnız boss satırı. Kartta başlayan
+ * Boss VS girişi, dövüş oyunu / anime sahnesi (vizyon §7 [ONAYLI], ADR 0018 §6; kart F2A, F5M; Cenk 2026-12-09:
+ * "sağ üstten çıksın hareketini yapan boss … laf soksun, sonra sol alttan bizim ana karakter … karşı laf, ikisi
+ * arasında çapraz yıldırım"). Telefon ve PC aynı çapraz düzen (ui/vs-layout.ts): zigzag şimşek kesiti soldan sağa
+ * çakar; boss sağ üstten büyük ölçekten oturur (hareket izi), hareketini yapar (imza efekti), ad plakası çarpar, lafı
+ * manga balonunda çarpar; sonra kahraman sol alttan aynı enerjiyle, karşı lafıyla; en sonda VS damgası şimşeğin üstüne
+ * çakar (halka dalgası). Laflar `data/vs-lines.json` (boss × persona, onaylı); çift yoksa bugünkü onaylı satırlar
+ * (`bossQuote` + `answerIn`). Zaman çizelgesi ve okuma normu `systems/encounter.ts vsPlan`. Kısa sürüm (aynı boss'la
+ * 2. karşılaşmadan sonra) ≤ 1,2 sn: yalnız boss girişi + tek laf. Parlama lokal (şimşek çevresi), tam ekran flaş yok;
+ * hareketi azalt (sarsıntı kapalı ya da `prefers-reduced-motion`): çakma, titreşim, iz, sarsıntı yok. Kartta başlayan
  * dokunuş (ya da Enter/Space) geçer. Dünya saati kilidi çağıranda (`hold`, clock-lock `intro`).
  */
 export interface VsIntroMsg {
@@ -33,6 +72,8 @@ export interface VsIntroMsg {
   reply?: string | null;
   /** aynı boss'la 2. karşılaşmadan sonra kısa sürüm (systems/encounter.ts vsShort) */
   short?: boolean;
+  /** yalnız verilen sözü kullan (vs-lines çifti aranmaz; Fazla Mesai finali kendi satırıyla gelir) */
+  fixed?: boolean;
 }
 export interface VsIntroOpts {
   persona: PersonaId;
@@ -46,379 +87,568 @@ export interface VsIntroOpts {
 
 /** {fade} parçasının alfası, açık zeminli balonda (UIScene ile aynı) */
 const FADE_A = 0.75;
-const BAND_COL = 0xf4f1e8;
+const INK = 0x15111c;
+const PADX = 18,
+  PADY = 12;
 
-/** `col`'u koyu zemine `k` oranında karıştır (yarı zemini; maketteki koyu pembe / koyu sarı) */
+/** `col`'u koyu zemine `k` oranında karıştır (eski yarı zemini; dış kullanım için korunur) */
 export function vsShade(col: number, k = 0.82, base = 0x15111c) {
-  const ch = (c: number, s: number) => (c >> s) & 255,
-    mix = (s: number) => Math.round(ch(col, s) * (1 - k) + ch(base, s) * k);
-  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+  return mix(col, base, k);
 }
 
 const V = (p: Pt) => new Phaser.Math.Vector2(p.x, p.y);
-const hex = (s: string | undefined, d: string) => parseInt((s ?? d).slice(1), 16);
-
-/** Doğru (p + s·d) ile dışbükey çokgenin kesişim aralığı [s0, s1]; kesişmiyorsa null */
-function chord(p: Pt, d: Pt, poly: Pt[]): [number, number] | null {
-  let lo = -Infinity,
-    hi = Infinity;
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i],
-      b = poly[(i + 1) % poly.length],
-      ex = b.x - a.x,
-      ey = b.y - a.y,
-      // içe bakan normal (çokgen saat yönünde ya da tersinde olabilir: merkezle sınanır)
-      nx = -ey,
-      ny = ex,
-      cx = poly.reduce((s, q) => s + q.x, 0) / poly.length,
-      cy = poly.reduce((s, q) => s + q.y, 0) / poly.length,
-      sg = Math.sign(nx * (cx - a.x) + ny * (cy - a.y)) || 1,
-      num = sg * (nx * (p.x - a.x) + ny * (p.y - a.y)),
-      den = sg * (nx * d.x + ny * d.y);
-    if (Math.abs(den) < 1e-9) {
-      if (num < 0) return null;
-      continue;
-    }
-    const s = -num / den;
-    if (den > 0) lo = Math.max(lo, s);
-    else hi = Math.min(hi, s);
-  }
-  return lo < hi ? [lo, hi] : null;
-}
 
 export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts) {
   const { width: W, height: H } = view(scene),
     sa = uiInsets(),
     bc = BOSSC[m.type] ?? '#ff5d73',
-    bcN = hex(bc, '#ff5d73'),
+    bcN = hexN(bc, '#ff5d73'),
     hcS = HERO_COL[o.persona] ?? '#ff8fb1',
-    hcN = hex(hcS, '#ff8fb1');
+    hcN = hexN(hcS, '#ff8fb1'),
+    reduce = vsReduced(Access.shake);
   // söz: tırnak içi = boss'un repliği, kalanı = oyuncuya ipucu; kahramanın cevabı ayrı (m.reply)
   const qm = /^\s*"([^"]+)"\s*(.*)$/s.exec(m.quote),
-    line = qm ? qm[1] : m.quote,
     tip = qm ? qm[2].trim() : '',
     short = !!m.short,
-    reply = short ? '' : plain(m.reply ?? '').trim(),
+    fb = { line: qm ? qm[1] : m.quote, reply: plain(m.reply ?? '').trim() },
+    said = m.fixed ? { ...fb, src: 'fallback' as const } : vsSay(m.type, o.persona, fb),
+    line = said.line,
+    reply = short ? '' : said.reply,
     plan: VsPlan = vsPlan(line, reply, short);
   o.hold(true, plan.holdMs + plan.outMs);
   const c = scene.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
+  const evts: string[] = [];
+  const mark = (k: string) => c.active && evts.push(k);
 
   // --- balon metinleri: önce ölç (yerleşim balon boyuna göre) ---
-  const inp = {
-    W,
-    H,
-    s: screenLayout.current.s || 1,
-    dpr: DPR,
-    safe: sa,
-  };
-  const pre = vsLayout(inp, 0, 0),
+  const inp = { W, H, s: screenLayout.current.s || 1, dpr: DPR, safe: sa },
+    pre = vsFrame(inp),
+    big = pre.mode === 'pc',
     sayStyle = {
       fontFamily: FONT_BODY,
-      fontSize: '17px',
+      fontSize: big ? '21px' : '17px',
       fontStyle: '800',
       color: '#120e1c',
       align: 'center',
       lineSpacing: 2,
     } as const,
-    say = scene.add.text(0, 0, '', { ...sayStyle, wordWrap: { width: pre.bossBubW - 28 } }).setOrigin(0.5, 0),
+    say = scene.add
+      .text(0, 0, '', { ...sayStyle, wordWrap: { width: pre.bossBubW - PADX * 2 } })
+      .setOrigin(0.5, 0),
     rich = hasMarkup(line)
-      ? new RichText(scene, 0, 0, { ...sayStyle }, pre.bossBubW - 28, '#a50f26', FADE_A)
+      ? new RichText(scene, 0, 0, { ...sayStyle }, pre.bossBubW - PADX * 2, '#a50f26', FADE_A)
       : null;
   if (rich) rich.setText(line).reveal(0);
   say.setText(rich ? '' : line);
-  const sayH = line.trim() ? Math.round((rich ? rich.height : say.height) + 24) : 0;
+  const sayH = line.trim() ? Math.round((rich ? rich.height : say.height) + PADY * 2) : 0;
   say.setText('');
   const rTxt = scene.add
-    .text(0, 0, reply, {
-      fontFamily: FONT_BODY,
-      fontSize: '16px',
-      fontStyle: '800',
-      color: '#120e1c',
-      align: 'center',
-      wordWrap: { width: pre.heroBubW - 28 },
-      lineSpacing: 2,
-    })
+    .text(0, 0, reply, { ...sayStyle, wordWrap: { width: pre.heroBubW - PADX * 2 } })
     .setOrigin(0.5, 0);
-  const repH = reply ? Math.round(rTxt.height + 22) : 0;
+  const repH = reply ? Math.round(rTxt.height + PADY * 2) : 0;
   rTxt.setText('');
-  const L: VsLayout = vsLayout(inp, sayH, repH);
+  const L: VsLayout = vsLayout(inp, sayH, repH),
+    phone = L.mode === 'phone';
 
-  // --- zemin: dokunuş yakalayan karartma, iki yarı (kayarak girer), band ---
-  const dim = scene.add.rectangle(0, 0, W, H, 0x050308, 0.92).setOrigin(0).setInteractive().setAlpha(0);
-  const half = (poly: Pt[], col: number, from: number, dir: Pt, seed: number) => {
-    const k = scene.add.container(from * W, 0),
-      g = scene.add.graphics();
-    g.fillStyle(col, 1).fillPoints(poly.map(V), true);
-    // hız çizgileri: bölmeye paralel (telefon) / yatay (PC); her biri kendi yarısına kırpılmış (kesişim aralığı)
-    const lines: { p: Pt; s0: number; s1: number; len: number; v: number; a: number; o: number }[] = [];
-    const n = L.mode === 'pc' ? 34 : 26,
-      span = Math.hypot(W, H);
-    let r = seed;
-    const rnd = () => ((r = (r * 16807) % 2147483647) - 1) / 2147483646; // kozmetik, sabit tohum
-    for (let i = 0; i < n; i++) {
-      const p = { x: rnd() * W, y: rnd() * H },
-        ch = chord(p, dir, poly);
-      if (!ch) continue;
-      lines.push({
-        p,
-        s0: Math.max(ch[0], -span),
-        s1: Math.min(ch[1], span),
-        len: 24 + rnd() * (L.mode === 'pc' ? 120 : 80),
-        v: (420 + rnd() * 380) * -from,
-        a: 0.08 + rnd() * 0.2,
-        o: rnd() * span,
-      });
-    }
-    const sp = scene.add.graphics();
-    const draw = (dt: number) => {
-      sp.clear();
-      for (const l of lines) {
-        const w = l.s1 - l.s0 + l.len;
-        if (!(w > 0)) continue;
-        l.o = (((l.o + l.v * dt) % w) + w) % w;
-        const a = Math.max(l.s0, l.s0 + l.o - l.len),
-          b = Math.min(l.s1, l.s0 + l.o);
-        if (b - a < 2) continue;
-        sp.lineStyle(2, 0xffffff, l.a).lineBetween(
-          l.p.x + dir.x * a,
-          l.p.y + dir.y * a,
-          l.p.x + dir.x * b,
-          l.p.y + dir.y * b,
-        );
-      }
-    };
-    k.add([g, sp]);
-    return { k, draw };
-  };
-  const dir = L.mode === 'pc' ? { x: 1, y: 0 } : { x: Math.cos(L.vs.rot), y: Math.sin(L.vs.rot) };
-  const hHalf = half(L.heroPoly, vsShade(hcN), L.heroFrom, dir, 7),
-    bHalf = half(L.bossPoly, vsShade(bcN), L.bossFrom, dir, 11);
-  const band = scene.add.graphics().setAlpha(0);
-  band.fillStyle(BAND_COL, 1).fillPoints(L.bandPoly.map(V), true);
+  // --- zemin: dokunuş yakalayan karartma, iki yarının gradyan zemini, radyal hız çizgileri ---
+  const dim = scene.add.rectangle(0, 0, W, H, 0x050308, 1).setOrigin(0).setInteractive().setAlpha(0);
+  const q = 1, // mantıksal çözünürlük: tram noktaları piksel sanat gibi; GPU yüklemesi (texImage2D) 4 kat küçük
+    bgKey = bgTexture(scene, W, H, q, [
+      { poly: L.bossPoly, at: L.bossRay, col: mix(bcN, 0x3a1206, 0.25) },
+      { poly: L.heroPoly, at: L.heroRay, col: hcN },
+    ]),
+    bg = bgKey
+      ? scene.add
+          .image(0, 0, bgKey)
+          .setOrigin(0)
+          .setScale(1 / q)
+          .setAlpha(0)
+      : null;
+  const span = Math.hypot(W, H),
+    pad = VS_AMP + VS_CORE + VS_GLOW + 4,
+    bossRays = makeRays(
+      Math.PI * 0.5,
+      Math.PI,
+      phone ? 30 : 40,
+      span,
+      (d) => rayLen(L.bossRay, d, L.base, 'above', pad, span),
+      5,
+    ),
+    heroRays = short
+      ? []
+      : makeRays(
+          -Math.PI * 0.5,
+          0,
+          phone ? 30 : 40,
+          span,
+          (d) => rayLen(L.heroRay, d, L.base, 'below', pad, span),
+          9,
+        ),
+    rayG = scene.add.graphics().setAlpha(0),
+    brG = scene.add.graphics(),
+    boltG = scene.add.graphics(),
+    fxG = scene.add.graphics();
 
-  // --- büstler: kahraman `herobust_<id>` (başlık ve girişle aynı doku), boss `bust_<type>` (ui/bossArt.ts) ---
-  const heroImg = scene.add.image(0, 0, bustKey(scene, o.persona)).setOrigin(0).setScale(L.sc);
-  const bossKey = `bust_${m.type}`;
-  if (!scene.textures.exists(bossKey)) {
+  // --- büstler: rim konturlu doku, hareket izi (renkli yarı saydam kopyalar), kendi yarısına kırpılmış kap ---
+  const bossKey0 = `bust_${m.type}`;
+  if (!scene.textures.exists(bossKey0)) {
     const b = bossBust(m.type);
-    if (b) scene.textures.addCanvas(bossKey, b.canvas);
+    if (b) scene.textures.addCanvas(bossKey0, b.canvas);
   }
-  let bossImg: Phaser.GameObjects.Image;
-  if (scene.textures.exists(bossKey)) bossImg = scene.add.image(0, 0, bossKey).setOrigin(0).setScale(L.sc);
-  else {
-    // büstü olmayan tür: eski portre (ui/portrait.ts), büst kutusuna sığar
-    const P = portraitFrame(scene, m.type, ED[m.type]?.spr ?? m.type, bc);
-    bossImg = scene.add.image(0, 0, P.key, P.frame).setOrigin(0);
-    bossImg.setScale(Math.max(1, Math.floor(Math.min(L.bw / bossImg.width, L.bh / bossImg.height))));
-  }
-  const slide = L.bw + 40;
-  heroImg.setPosition(L.hero.x + L.heroFrom * slide, L.hero.y);
-  bossImg.setPosition(L.boss.x + L.bossFrom * slide, L.boss.y);
-  // büst kendi yarısına kırpılır (maske ekranda sabit: büst kayarken yerinde kalır)
-  clipShape(heroImg, (g) => g.fillPoints(L.heroPoly.map(V), true));
-  clipShape(bossImg, (g) => g.fillPoints(L.bossPoly.map(V), true));
+  const side = (
+    src: string | null,
+    col: number,
+    p: Pt,
+    poly: Pt[],
+    frame?: { key: string; frame?: string | number },
+  ) => {
+    const cx = Math.round(p.x + L.bw / 2),
+      cy = Math.round(p.y + L.bh / 2),
+      key = src ? rimTexture(scene, src, col) : frame!.key,
+      fr = src ? undefined : frame!.frame,
+      sc0 = src ? L.sc : 0,
+      img = scene.add.image(cx, cy, key, fr).setOrigin(0.5);
+    const sc = sc0 || Math.max(1, Math.floor(Math.min(L.bw / img.width, L.bh / img.height)));
+    img.setScale(sc).setVisible(false);
+    const trails = reduce
+      ? []
+      : [0.16, 0.28, 0.45].map((a) =>
+          scene.add
+            .image(cx, cy, key, fr)
+            .setOrigin(0.5)
+            .setScale(sc)
+            .setTint(col)
+            .setAlpha(0)
+            .setData('a', a),
+        );
+    // ana büst kendi yarısına kırpılır (maske ekranda sabit; Container filtresi iç içe kapta çizmiyor, görüntüye
+    // uygulanır). İzler yalnız 0,3 sn girişte görünür ve kendi köşesinden gelir: kırpılmaz (ek framebuffer yok).
+    clipShape(img, (g) => g.fillPoints(poly.map(V), true));
+    const box = scene.add.container(0, 0, [...trails, img]);
+    return { img, trails, box, cx, cy, sc, hist: [] as { x: number; y: number; s: number }[], on: false };
+  };
+  const bossFrame = scene.textures.exists(bossKey0)
+    ? null
+    : (() => {
+        const P = portraitFrame(scene, m.type, ED[m.type]?.spr ?? m.type, bc);
+        return { key: P.key, frame: P.frame };
+      })();
+  const B = side(bossFrame ? null : bossKey0, bcN, L.boss, L.bossPoly, bossFrame ?? undefined),
+    Hh = side(bustKey(scene, o.persona), hcN, L.hero, L.heroPoly);
 
-  // --- adlar, etiket, ipucu ---
-  const nameStyle = (col: string, size: number) => ({
-    fontFamily: FONT_PIX,
-    fontSize: `${size}px`,
-    fontStyle: '700',
-    color: col,
-    stroke: '#000000',
-    strokeThickness: Math.max(4, size / 6),
-    lineSpacing: -2,
-  });
-  /** pixel yazı yalnız ızgara boylarında; sütuna sığan en büyük boy */
-  const fitName = (t: Phaser.GameObjects.Text, col: Col, sizes: number[]) => {
-    // kelime ortadan bölünmez ("PERFORMA / NS"): en uzun kelime sütuna sığana dek küçülür, sonra kelime kelime sarılır
-    const full = t.text,
-      words = full.split(/\s+/);
+  // --- ad plakaları (eğik şerit, kalın kontur, gölge) + alt yazı ---
+  const plateBlock = (label: string, sub: string, col: number, colR: Col, sizes: number[]) => {
+    const t = scene.add.text(0, 0, label, {
+        fontFamily: FONT_PIX,
+        fontSize: `${sizes[0]}px`,
+        fontStyle: '700',
+        color: '#ffffff',
+        stroke: '#15111c',
+        strokeThickness: 6,
+        align: 'center',
+        lineSpacing: -2,
+        shadow: { offsetX: 3, offsetY: 3, color: '#15111c', blur: 0, fill: true, stroke: true },
+      }),
+      words = label.split(/\s+/);
+    // kelime ortadan bölünmez: en uzun kelime sütuna sığana dek küçülür, sonra kelime kelime sarılır
     for (const s of sizes) {
       t.setFontSize(s)
-        .setStroke('#000000', Math.max(4, s / 6))
+        .setStroke('#15111c', Math.max(4, Math.round(s / 6)))
         .setWordWrapWidth(null);
-      const wMax = Math.max(...words.map((w) => (t.setText(w), t.width)));
-      t.setText(full);
-      if (wMax <= col.w + 2 || s === sizes[sizes.length - 1]) break;
+      const room = colR.w - Math.round(Math.round(s * 1.05 + 12) * 0.35) - 28,
+        wMax = Math.max(...words.map((w) => (t.setText(w), t.width)));
+      t.setText(label);
+      // tek satır sığıyorsa o; telefonda dar sütunda kelime kelime sarmak da olur, PC'de önce küçülür
+      if (t.width <= room) break;
+      if ((phone && wMax <= room) || s === sizes[sizes.length - 1]) {
+        t.setWordWrapWidth(room, false);
+        break;
+      }
     }
-    if (col.align !== 'center' || t.width > col.w + 2) t.setWordWrapWidth(col.w, false);
-    return t;
+    const hPl = Math.round(t.height + 10);
+    const w = Math.min(colR.w, Math.round(t.width + 28 + Math.round(hPl * 0.35))),
+      left = colR.align === 'left',
+      plate = namePlate(scene, w, hPl, col, colR.align),
+      x0 = left ? 0 : -w;
+    t.setOrigin(0.5, 0).setPosition(Math.round(x0 + w / 2), 5);
+    const st = scene.add
+      .text(left ? 6 : -6, hPl + 5, sub, {
+        fontFamily: FONT_BODY,
+        fontSize: big ? '15px' : '12px',
+        fontStyle: '800',
+        color: '#f1ecfb',
+        stroke: '#15111c',
+        strokeThickness: 3,
+      })
+      .setOrigin(left ? 0 : 1, 0);
+    plate.add([t, st]);
+    plate.setPosition(left ? colR.x : colR.x + colR.w, colR.y).setAlpha(0);
+    return { k: plate, h: hPl + 5 + st.height, x0: plate.x, y0: plate.y };
   };
-  const placeCol = (t: Phaser.GameObjects.Text, col: Col, y: number) => {
-    const x = col.align === 'left' ? col.x : col.align === 'right' ? col.x + col.w : col.x + col.w / 2;
-    t.setOrigin(col.align === 'left' ? 0 : col.align === 'right' ? 1 : 0.5, 0).setPosition(Math.round(x), y);
-    return t;
-  };
-  const phone = L.mode === 'phone';
-  const bossName = fitName(
-    scene.add.text(0, 0, m.name.toLocaleUpperCase('tr-TR'), {
-      ...nameStyle('#ffffff', 32),
-      align: phone ? 'left' : 'center',
-    }),
-    L.bossCol,
-    phone ? [32, 24, 16] : [48, 32, 24],
-  );
-  const heroLabel = (PERSONA[o.persona]?.lakap ?? o.persona).toLocaleUpperCase('tr-TR'),
-    heroName = fitName(
-      scene.add.text(0, 0, heroLabel, { ...nameStyle(hcS, 24), align: phone ? 'right' : 'center' }),
-      L.heroCol,
-      phone ? [24, 16] : [32, 24],
-    );
-  const tag = scene.add
-    .text(L.tag.x, L.tag.y, `⚠ BOSS · ${m.time}`, {
+  const bossName = m.name.toLocaleUpperCase('tr-TR'),
+    heroLabel = (PERSONA[o.persona]?.lakap ?? o.persona).toLocaleUpperCase('tr-TR'),
+    heroSub = (PERSONA[o.persona]?.name ?? '').replace(/\s*\(.*\)\s*$/, ''),
+    pcSizes = L.plateH >= 58 ? [40, 32, 24] : [32, 24, 20],
+    bP = plateBlock(bossName, `⚠ BOSS · ${m.time}`, bcN, L.bossCol, phone ? [28, 24, 20, 16] : pcSizes),
+    hP = plateBlock(heroLabel, heroSub, hcN, L.heroCol, phone ? [24, 20, 16] : pcSizes);
+  const tipT = scene.add
+    .text(0, 0, short ? '' : tip, {
       fontFamily: FONT_BODY,
-      fontSize: '13px',
-      fontStyle: '800',
-      color: bc,
+      fontSize: big ? '15px' : '13px',
+      color: '#e3dcf2',
+      stroke: '#15111c',
+      strokeThickness: 3,
+      wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
     })
-    .setOrigin(0.5, 0);
-  const tipT = scene.add.text(0, 0, short ? '' : tip, {
-    fontFamily: FONT_BODY,
-    fontSize: '13px',
-    color: '#cfc8e3',
-    align: phone ? 'left' : 'center',
-    wordWrap: { width: L.bossCol.w },
-  });
+    .setAlpha(0);
   if (phone) {
-    placeCol(bossName, L.bossCol, L.bossCol.y);
-    placeCol(tipT, L.bossCol, Math.round(bossName.y + bossName.height + 6));
-    // sütuna sığmayan ipucu küçülür, yine sığmazsa çıkmaz (balon ve ad öncelikli)
+    tipT.setPosition(L.bossCol.x, Math.round(bP.y0 + bP.h + 8));
     if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setFontSize(12);
     if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
-    placeCol(heroName, L.heroCol, L.heroCol.y);
   } else {
-    placeCol(bossName, L.bossCol, Math.round(L.bossCol.y - bossName.height));
-    placeCol(heroName, L.heroCol, Math.round(L.heroCol.y - heroName.height));
-    tag.setY(Math.round(bossName.y - 22));
+    tipT.setPosition(L.bossBub.x, L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0));
+    if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
   }
 
-  // --- balonlar ---
-  const bubble = (b: Bub, h: number, fill: number, stroke: number) => {
-    const g = scene.add.graphics().setAlpha(0),
-      tx = Math.max(b.x + 18, Math.min(b.x + b.w - 18, b.tailX));
-    g.fillStyle(fill, 1).fillRoundedRect(b.x, b.y, b.w, h, 10);
-    g.lineStyle(3, stroke, 1).strokeRoundedRect(b.x, b.y, b.w, h, 10);
-    // kuyruk: büstün ağzına doğru; dolgu kenar çizgisinin üstüne binip balonla birleşir
-    const up = b.tail === 'up',
-      y0 = up ? b.y + 2 : b.y + h - 2,
-      y1 = up ? b.y - 14 : b.y + h + 14;
-    g.fillStyle(stroke, 1).fillTriangle(tx - 13, y0, tx + 13, y0, tx + (up ? 3 : -3), y1);
-    g.fillStyle(fill, 1).fillTriangle(
-      tx - 8,
-      y0 + (up ? 2 : -2),
-      tx + 8,
-      y0 + (up ? 2 : -2),
-      tx,
-      y1 + (up ? 6 : -6),
-    );
-    return g;
+  // --- manga balonları: patlama kenarı, kalın kontur, karakter renginde gölge, eğik duruş ---
+  const balloon = (b: Bub, fill: number, col: number, seed: number, txt: Phaser.GameObjects.GameObject[]) => {
+    const cx = Math.round(b.x + b.w / 2),
+      cy = Math.round(b.y + b.h / 2),
+      k = scene.add.container(cx, cy).setRotation(b.rot).setAlpha(0),
+      g = scene.add.graphics(),
+      w2 = b.w / 2,
+      h2 = b.h / 2,
+      poly = burstPoly({ x: -w2, y: -h2, w: b.w, h: b.h }, VS_SPIKE, seed),
+      tp = { x: b.tip.x - cx, y: b.tip.y - cy },
+      cl = (v: number, a: number, z: number) => Math.max(a, Math.min(z, v));
+    let base: [Pt, Pt];
+    if (b.tail === 'down' || b.tail === 'up') {
+      const bx = cl(tp.x, -w2 + 30, w2 - 30),
+        y = b.tail === 'down' ? h2 - 2 : -h2 + 2;
+      base = [
+        { x: bx - 15, y },
+        { x: bx + 15, y },
+      ];
+    } else {
+      const by = cl(tp.y, -h2 + 16, h2 - 16),
+        x = b.tail === 'right' ? w2 - 2 : -w2 + 2;
+      base = [
+        { x, y: by - 13 },
+        { x, y: by + 13 },
+      ];
+    }
+    const shrink = (p: Pt, to: Pt, d: number) => {
+      const l = Math.hypot(to.x - p.x, to.y - p.y) || 1;
+      return { x: p.x + ((to.x - p.x) / l) * d, y: p.y + ((to.y - p.y) / l) * d };
+    };
+    const mid = { x: (base[0].x + base[1].x) / 2, y: (base[0].y + base[1].y) / 2 },
+      inner = [shrink(base[0], base[1], 5), shrink(base[1], base[0], 5), shrink(tp, mid, 7)],
+      off = (pts: Pt[], d: number) => pts.map((p) => ({ x: p.x + d, y: p.y + d }));
+    g.fillStyle(col, 1).fillPoints(VP(off(poly, 6)), true);
+    g.fillTriangle(base[0].x + 6, base[0].y + 6, base[1].x + 6, base[1].y + 6, tp.x + 6, tp.y + 6);
+    g.fillStyle(INK, 1).fillTriangle(base[0].x, base[0].y, base[1].x, base[1].y, tp.x, tp.y);
+    g.fillStyle(fill, 1).fillPoints(VP(poly), true);
+    g.lineStyle(4, INK, 1).strokePoints(VP(poly), true, true);
+    g.fillStyle(fill, 1).fillTriangle(inner[0].x, inner[0].y, inner[1].x, inner[1].y, inner[2].x, inner[2].y);
+    k.add([g, ...txt]);
+    return k;
   };
-  const bossBub = sayH ? bubble(L.bossBub, sayH, 0xffffff, bcN) : null,
-    heroBub = repH ? bubble(L.heroBub, repH, 0xfff8ec, hcN) : null;
-  say.setPosition(Math.round(L.bossBub.x + L.bossBub.w / 2), L.bossBub.y + 12);
-  rich?.setPosition(Math.round(L.bossBub.x + L.bossBub.w / 2 - rich.width / 2), L.bossBub.y + 12);
-  rTxt.setPosition(Math.round(L.heroBub.x + L.heroBub.w / 2), L.heroBub.y + 11);
-  if (!phone) {
-    // PC: ipucu boss balonunun altında
-    tipT
-      .setOrigin(0.5, 0)
-      .setPosition(Math.round(L.bossBub.x + L.bossBub.w / 2), L.bossBub.y + (sayH ? sayH + 10 : 0));
-    tipT.setWordWrapWidth(L.bossBub.w, true);
-  }
+  say.setPosition(0, -sayH / 2 + PADY);
+  rich?.setPosition(-Math.round((rich?.width ?? 0) / 2), -sayH / 2 + PADY);
+  rTxt.setPosition(0, -repH / 2 + PADY);
+  const bossBub = sayH ? balloon(L.bossBub, 0xffffff, bcN, 3, [say, ...(rich ? [rich.box] : [])]) : null,
+    heroBub = repH ? balloon(L.heroBub, 0xfff8ec, hcN, 5, [rTxt]) : null;
+  if (!bossBub) say.setVisible(false);
+  if (!heroBub) rTxt.setVisible(false);
 
-  // --- VS damgası, ipucu satırı, gündem maddesi plakası ---
-  const vs = scene.add
-    .text(L.vs.x, L.vs.y, 'VS', {
-      fontFamily: FONT_PIX,
-      fontSize: `${L.vs.size}px`,
-      fontStyle: '700',
-      color: '#ffffff',
-      stroke: '#15171c',
-      strokeThickness: 10,
-      shadow: { offsetX: 4, offsetY: 4, color: '#000000', blur: 0, fill: true, stroke: true },
-    })
-    .setOrigin(0.5)
-    .setRotation(L.vs.rot)
-    .setAlpha(0);
+  // --- VS damgası (kırmızı-sarı kontur, metalik dolgu, gölge, eğik) + halka dalgası ---
+  const vsStyle = (stroke: string, th: number) => ({
+    fontFamily: FONT_PIX,
+    fontSize: `${L.vs.size}px`,
+    fontStyle: '700',
+    color: '#ffffff',
+    stroke,
+    strokeThickness: th,
+  });
+  const vsBack = scene.add
+      .text(4, 6, 'VS', {
+        ...vsStyle('#15111c', 24),
+        shadow: { offsetX: 0, offsetY: 0, color: '#000000', blur: 0, fill: true, stroke: true },
+      })
+      .setOrigin(0.5),
+    vsMid = scene.add.text(0, 0, 'VS', vsStyle('#d7192f', 20)).setOrigin(0.5),
+    vsTop = scene.add.text(0, 0, 'VS', vsStyle('#ffd84d', 8)).setOrigin(0.5);
+  try {
+    const ctx = vsTop.context,
+      gr = ctx.createLinearGradient(0, 0, 0, vsTop.height);
+    gr.addColorStop(0, '#ffffff');
+    gr.addColorStop(0.45, '#dfe4ee');
+    gr.addColorStop(0.55, '#9aa3b5');
+    gr.addColorStop(1, '#eef1f7');
+    vsTop.setFill(gr as unknown as string);
+  } catch {
+    /* gradyan yoksa düz beyaz */
+  }
+  const vsK = scene.add.container(L.vs.x, L.vs.y, [vsBack, vsMid, vsTop]).setRotation(L.vs.rot).setAlpha(0),
+    ringG = scene.add.graphics();
   const hint = scene.add
     .text(L.hint.x, L.hint.y, 'Dokun · mesaiye dön', {
       fontFamily: FONT_BODY,
-      fontSize: '12px',
+      fontSize: big ? '14px' : '12px',
       fontStyle: '800',
       color: COL.muted,
+      stroke: '#15111c',
+      strokeThickness: 3,
     })
     .setOrigin(0.5)
     .setAlpha(0);
   const plate = m.mod ? (o.plate?.(L.plate.w) ?? null) : null;
-  let low = Math.max(heroBub ? L.heroBub.y + repH : 0, phone ? 0 : tipT.y + (tipT.text ? tipT.height : 0));
+  let low = heroBub ? L.heroBub.y + repH + VS_SPIKE : 0;
   if (plate) {
-    const py = Math.max(L.plate.y, low + 10);
+    const py = phone ? Math.max(L.plate.y, low + 10) : L.plate.y;
     plate.setPosition(L.plate.x, py + 12).setAlpha(0);
     plate.setData('y0', py);
-    low = py + plate.getBounds().height;
+    low = Math.max(low, py + plate.getBounds().height);
   }
   if (low > L.hintTop - 4 || short) hint.setVisible(false); // içerik ipucu satırına taşarsa (kart yine dokununca kapanır)
 
-  const names = [bossName, heroName, tag, ...(phone ? [tipT] : [])];
-  for (const t of names) t.setAlpha(0);
-  if (!phone) tipT.setAlpha(0);
   c.add([
     dim,
-    hHalf.k,
-    bHalf.k,
-    band,
-    heroImg,
-    bossImg,
-    bossName,
-    heroName,
-    tag,
+    ...(bg ? [bg] : []),
+    rayG,
+    brG,
+    B.box,
+    Hh.box,
+    boltG,
+    fxG,
+    bP.k,
+    hP.k,
     tipT,
     ...(bossBub ? [bossBub] : []),
-    say,
-    ...(rich ? [rich.box] : []),
-    ...(heroBub ? [heroBub, rTxt] : [rTxt]),
-    vs,
+    ...(heroBub ? [heroBub] : []),
+    vsK,
+    ringG,
     ...(plate ? [plate] : []),
     hint,
   ]);
+  if (!bossBub) c.add(say);
+  if (!heroBub) c.add(rTxt);
+  if (rich && !bossBub) c.add(rich.box);
   c.setData('reply', reply || null).setData('t0', scene.time.now); // test, kareler
+  c.setData('line', line || null).setData('src', said.src); // test (vs-lines çifti mi, yedek mi)
   c.setData('plate', plate ? m.mod!.name : null); // test
-  c.setData('short', short).setData('layout', L); // test (yerleşim, kısa sürüm)
+  c.setData('short', short).setData('layout', L).setData('plan', plan).setData('events', evts); // test
 
   // --- zaman çizelgesi ---
-  const T = short ? VS.s : VS;
-  const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg);
-  tw({ targets: dim, alpha: 1, duration: 100 });
-  tw({ targets: [hHalf.k, bHalf.k], x: 0, duration: T.inMs, ease: 'Cubic.Out' });
-  tw({ targets: band, alpha: 1, duration: 120, delay: Math.round(T.inMs * 0.6) });
-  const bustMs = Math.max(120, T.stampAt - T.bustAt);
-  tw({ targets: heroImg, x: L.hero.x, duration: bustMs, delay: T.bustAt, ease: 'Back.Out' });
-  tw({ targets: bossImg, x: L.boss.x, duration: bustMs, delay: T.bustAt, ease: 'Back.Out' });
-  tw({ targets: names, alpha: 1, duration: 160, delay: T.bustAt + Math.round(bustMs / 2) });
-  scene.time.delayedCall(T.stampAt, () => {
-    if (!c.active) return;
-    vs.setAlpha(1).setScale(1.4);
-    tw({ targets: vs, scale: 1, duration: short ? 120 : 180, ease: 'Back.Out' });
-    shakeCss(scene.cameras.main, short ? 120 : 200, short ? 2 : 3); // hafif; "sarsıntı" ayarı kapalıysa yok
+  const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg),
+    cues: { ms: number; fn: () => void }[] = [],
+    // zaman çizelgesi `time.now`'a bağlı (daktilo ve kareler gibi): yavaş karede Clock gecikmesi sırayı kaydırmasın
+    at = (ms: number, fn: () => void) => void cues.push({ ms, fn }),
+    shake = (ms: number, px: number) => !reduce && shakeCss(scene.cameras.main, ms, px),
+    rnd = lcg(31);
+  tw({ targets: [dim, ...(bg ? [bg] : [])], alpha: 1, duration: 110 });
+  tw({ targets: rayG, alpha: 1, duration: 220, delay: 60 });
+
+  // şimşek: soldan sağa akar, sonra titreşir; yeniden çakmalar (iniş, VS) — tam ekran değil, şerit çevresi
+  const boltMs = short ? 110 : VS.boltMs,
+    x0 = L.bolt[0].x,
+    x1 = L.bolt[L.bolt.length - 1].x,
+    strikes: number[] = [plan.boltAt + boltMs];
+  let shape = L.bolt,
+    strikeIx = -1;
+  const restrike = (ms: number) => strikes.push(ms);
+  const parts: Part[] = [];
+  const burst = (n: number) => {
+    if (reduce) return;
+    for (let i = 0; i < n; i++) {
+      const p = sparkAt(shape, rnd, [0xffffff, 0xfff3a8, bcN, hcN]);
+      if (p) parts.push(p);
+    }
+  };
+
+  // giriş: büyük ölçekten oturur (geri sekme), iz kopyaları; sonra hareket (geri çekil → atıl → otur) + imza efekti
+  const enter = (S: typeof B, from: Pt, inMs: number) => {
+    const dist = Math.max(W, H) * (reduce ? 0.25 : 0.55);
+    S.img
+      .setPosition(S.cx + from.x * dist, S.cy + from.y * dist)
+      .setScale(S.sc * (reduce ? 1 : 1.7))
+      .setVisible(true);
+    S.on = true;
+    tw({
+      targets: S.img,
+      x: S.cx,
+      y: S.cy,
+      scale: S.sc,
+      duration: inMs,
+      ease: reduce ? 'Cubic.Out' : 'Back.Out',
+      onComplete: () => {
+        S.on = false;
+        for (const tr of S.trails) tr.setAlpha(0);
+      },
+    });
+  };
+  const pose = (S: typeof B, toward: Pt, lean: number, fxId: string, fxDir: Pt) => {
+    const k = S.sc,
+      pf = VS_POSE[fxId] ?? { fx: 'star' as const, at: [32, 30] as [number, number], col: '' },
+      fxCol = pf.col ? hexN(pf.col, '#ffffff') : fxId === o.persona ? hcN : bcN,
+      fire = () => {
+        const fx0 = S.cx + (pf.at[0] - 32) * k + toward.x * L.bw * 0.15,
+          fy0 = S.cy + (pf.at[1] - 36) * k + toward.y * L.bw * 0.15;
+        parts.push(...burstFx(pf.fx, fx0, fy0, fxCol, fxDir, rnd));
+        // çarpma parlaması: imza noktasında kısa, büyük yıldız (lokal; ekran beyazlamaz)
+        parts.push({
+          x: fx0,
+          y: fy0,
+          vx: 0,
+          vy: 0,
+          g: 0,
+          life: 0.2,
+          t: 0,
+          s: 34,
+          col: 0xffffff,
+          rot: 0.3,
+          vr: 0,
+          shape: 3,
+        });
+        if (pf.fx !== 'star')
+          parts.push(
+            ...burstFx('star', S.cx + toward.x * 30, S.cy + toward.y * 30, 0xffffff, fxDir, rnd).slice(0, 6),
+          );
+      };
+    if (reduce) {
+      fire();
+      tw({ targets: S.img, scale: k * 1.05, duration: 90, yoyo: true, ease: 'Quad.Out' });
+      return;
+    }
+    // hareket büst boyuna oranlı (küçük ekranda da okunur): geri çekil → atıl (ezilip uzar, eğilir) → titre → otur
+    const u = L.bw,
+      back = u * 0.05,
+      lunge = u * 0.15;
+    scene.tweens.chain({
+      targets: S.img,
+      tweens: [
+        {
+          x: S.cx - toward.x * back,
+          y: S.cy - toward.y * back,
+          scaleX: k * 0.94,
+          scaleY: k * 1.06,
+          rotation: -lean * 0.4,
+          duration: 110,
+          ease: 'Quad.Out',
+        },
+        {
+          x: S.cx + toward.x * lunge,
+          y: S.cy + toward.y * lunge,
+          scaleX: k * 1.14,
+          scaleY: k * 0.9,
+          rotation: lean,
+          duration: 80,
+          ease: 'Quad.In',
+          onComplete: () => {
+            fire();
+            shake(200, 6);
+          },
+        },
+        { x: S.cx + toward.x * lunge * 0.8 + 3, duration: 40 },
+        { x: S.cx + toward.x * lunge * 0.8 - 3, duration: 40 },
+        { x: S.cx, y: S.cy, scaleX: k, scaleY: k, rotation: 0, duration: 300, ease: 'Back.Out' },
+      ],
+    });
+  };
+  const slamPlate = (P: typeof bP, dx: number) => {
+    P.k.setPosition(P.x0 + dx, P.y0).setScale(reduce ? 1 : 1.9);
+    tw({ targets: P.k, x: P.x0, scale: 1, alpha: 1, duration: 150, ease: 'Back.Out' });
+  };
+  const slamBub = (k: Phaser.GameObjects.Container) => {
+    k.setScale(reduce ? 1 : 1.3);
+    tw({ targets: k, scale: 1, alpha: 1, duration: 150, ease: 'Back.Out' });
+    shake(120, 2);
+  };
+
+  const toHero = { x: -0.8, y: 0.6 },
+    toBoss = { x: 0.8, y: -0.6 };
+  at(plan.bossAt, () => {
+    mark('boss');
+    enter(B, L.bossFrom, short ? VS.s.bossInMs : VS.bossInMs);
   });
-  if (bossBub) tw({ targets: bossBub, alpha: 1, duration: 100, delay: Math.max(0, plan.sayAt - 60) });
-  if (!phone && tipT.text) tw({ targets: tipT, alpha: 1, duration: 220, delay: plan.sayAt + 400 });
-  if (heroBub) tw({ targets: heroBub, alpha: 1, duration: 140, delay: Math.max(0, plan.replyAt - 140) });
-  tw({ targets: hint, alpha: 1, duration: 200, delay: plan.arm + 300 });
+  at(plan.bossPose, () => {
+    if (!short) {
+      pose(B, toHero, -0.07, m.type, toHero);
+      restrike(plan.bossPose + 170);
+    }
+  });
+  at(plan.bossPose + (short ? -60 : 60), () => {
+    slamPlate(bP, phone ? -40 : 40);
+    if (tipT.text) tw({ targets: tipT, alpha: 1, duration: 200, delay: phone ? 120 : 500 });
+  });
+  at(plan.sayAt, () => {
+    mark('bossLine');
+    if (bossBub) slamBub(bossBub);
+  });
+  if (plan.heroAt != null) {
+    const hAt = plan.heroAt;
+    at(hAt, () => {
+      mark('hero');
+      enter(Hh, L.heroFrom, VS.heroInMs);
+      restrike(hAt + VS.heroInMs);
+    });
+    at(hAt + VS.heroInMs, () => pose(Hh, toBoss, 0.06, o.persona, toBoss));
+    at(hAt + VS.heroInMs + 60, () => slamPlate(hP, phone ? 40 : -40));
+  }
+  if (heroBub)
+    at(plan.replyAt, () => {
+      mark('heroLine');
+      slamBub(heroBub);
+    });
+  if (plan.stampAt != null) {
+    const sAt = plan.stampAt;
+    at(sAt, () => {
+      mark('vs');
+      vsK.setAlpha(1).setScale(reduce ? 1 : 2.4);
+      tw({ targets: vsK, scale: 1, duration: 170, ease: 'Back.Out' });
+      shake(220, 4);
+      restrike(sAt + 60);
+      if (!reduce) {
+        const ring = { t: 0 };
+        tw({
+          targets: ring,
+          t: 1,
+          duration: 460,
+          delay: 90,
+          ease: 'Quad.Out',
+          onUpdate: () => {
+            const t = ring.t;
+            ringG.clear();
+            ringG
+              .lineStyle(8 * (1 - t) + 1, 0xffffff, 0.85 * (1 - t))
+              .strokeCircle(L.vs.x, L.vs.y, 34 + 170 * t);
+            const t2 = Math.max(0, t - 0.18) / 0.82;
+            if (t2 > 0)
+              ringG
+                .lineStyle(5 * (1 - t2) + 1, 0xffd84d, 0.7 * (1 - t2))
+                .strokeCircle(L.vs.x, L.vs.y, 30 + 140 * t2);
+          },
+          onComplete: () => ringG.clear(),
+        });
+      }
+    });
+  }
+  at(plan.arm + 300, () => tw({ targets: hint, alpha: 1, duration: 200 }));
   if (plate) {
-    const at = short ? plan.sayAt : plan.sayAt + 650;
-    tw({ targets: plate, y: plate.getData('y0'), alpha: 1, duration: 180, delay: at, ease: 'Quad.Out' });
-    scene.time.delayedCall(at, () => c.active && Audio.sfx('stamp'));
+    const pAt = short ? plan.sayAt : (plan.stampAt ?? plan.sayAt) + 250;
+    at(pAt, () => {
+      tw({ targets: plate, y: plate.getData('y0'), alpha: 1, duration: 180, ease: 'Quad.Out' });
+      Audio.sfx('stamp');
+    });
   }
 
   // daktilo: harf sayısı geçen süreden (yavaş karede de balon dolu; UX 2026-12-02 P2-9). Kısa sürümde daktilo yok.
   const chars = [...(rich ? rich.text : line)],
-    per = Math.max(14, Math.min(32, 600 / Math.max(1, chars.length))),
-    t0 = scene.time.now,
-    typeAt = t0 + plan.sayAt,
+    per = Math.max(12, Math.min(26, 520 / Math.max(1, chars.length))),
+    typeAt = plan.sayAt + 40,
     rChars = [...reply],
-    rPer = Math.max(14, Math.min(32, 500 / Math.max(1, rChars.length))),
-    rAt = t0 + plan.replyAt;
+    rPer = Math.max(12, Math.min(26, 460 / Math.max(1, rChars.length))),
+    rAt = plan.replyAt + 40;
   let n = 0,
     rn = 0,
     typing = chars.length > 0,
@@ -431,32 +661,109 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     else say.setText(chars.slice(0, n).join(''));
     if (n >= chars.length) typing = false;
   };
-  let last = t0;
-  const ticker = scene.time.addEvent({
-    delay: 16,
-    loop: true,
-    callback: () => {
-      const now = scene.time.now,
-        dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      if (typing && now >= typeAt) typeTo(short ? chars.length : Math.floor((now - typeAt) / per) + 1);
-      if (rTyping && now >= rAt) {
-        const k = Math.min(rChars.length, Math.floor((now - rAt) / rPer) + 1);
-        if (k !== rn) rTxt.setText(rChars.slice(0, (rn = k)).join(''));
-        if (rn >= rChars.length) rTyping = false;
+  // kartın kendi saati: sahne saatinin ölçekli karesi (Clock ve tween'lerle aynı tabanda; uzun karede sıra kaymaz,
+  // `time.timeScale` ile ağır çekim kare/GIF alınabilir)
+  let el = 0,
+    sparkAcc = 0;
+  const trailStep = (S: typeof B) => {
+    if (!S.on || !S.trails.length) return;
+    S.hist.push({ x: S.img.x, y: S.img.y, s: S.img.scaleX });
+    if (S.hist.length > 12) S.hist.shift();
+    S.trails.forEach((tr, i) => {
+      const h = S.hist[Math.max(0, S.hist.length - 1 - (S.trails.length - i) * 2)],
+        // iz kırpılmaz: büst durunca (iz üst üste binince) görünmez olur, yoksa kesitin altındaki kısmı belirir
+        d = Math.hypot(h.x - S.img.x, h.y - S.img.y);
+      tr.setPosition(h.x, h.y)
+        .setScale(h.s)
+        .setAlpha(tr.getData('a') * Math.min(1, Math.max(0, (d - 6) / 40)));
+    });
+  };
+  const frame = (dt: number) => {
+    // şimşek
+    // ara sıra kendiliğinden yeniden çakar (okuma sırasında sahne donmasın)
+    if (!reduce && !short && el - strikes[strikes.length - 1] > 1400) restrike(el);
+    const p = Math.min(1, Math.max(0, (el - plan.boltAt) / boltMs)),
+      cut = x0 + (x1 - x0) * p;
+    let k = 1,
+      halo = 0;
+    for (let i = strikes.length - 1; i >= 0; i--) {
+      const s = strikes[i];
+      if (el < s || el > s + 260) continue;
+      if (i !== strikeIx) {
+        strikeIx = i;
+        if (!reduce) {
+          shape = jitter(L.bolt, 4, rnd);
+          burst(i === 0 ? 10 : 16);
+        }
       }
-      rich?.tick(dt);
-      hHalf.draw(dt);
-      bHalf.draw(dt);
-    },
-  });
-  hHalf.draw(0);
-  bHalf.draw(0);
+      const e = el - s;
+      if (!reduce) {
+        halo = Math.max(0, 1 - e / 220);
+        k = e < 160 ? (Math.floor(e / 45) % 2 ? 0.45 : 1) : 1;
+      }
+      break;
+    }
+    boltG.clear();
+    brG.clear();
+    if (p > 0) {
+      drawBolt(boltG, cutLine(shape, cut), bcN, hcN, k, p < 1 && !reduce ? 1 : halo);
+      const since = strikeIx >= 0 ? el - strikes[strikeIx] : 0,
+        bk = reduce ? 0.7 : Math.max(0.3, 1 - since / 500) * k;
+      L.branches.forEach((br, j) => {
+        if (br[0].x > cut) return;
+        drawBranch(brG, br, j % 2 === 0 ? mix(bcN, 0xffffff, 0.25) : mix(hcN, 0xffffff, 0.25), bk);
+      });
+    }
+    // kıvılcımlar: çakarken yoğun, sonra seyrek
+    if (!reduce && p > 0) {
+      sparkAcc += dt * (p < 1 || el < plan.boltAt + boltMs + 400 ? 70 : 12);
+      const vis = cutLine(shape, cut);
+      while (sparkAcc >= 1) {
+        sparkAcc -= 1;
+        const sp = sparkAt(vis, rnd, [0xffffff, 0xfff3a8, bcN, hcN]);
+        if (sp) parts.push(sp);
+      }
+    }
+    rayG.clear();
+    drawRays(rayG, L.bossRay, bossRays, mix(bcN, 0xffffff, 0.6), reduce ? 0 : dt);
+    if (!short) drawRays(rayG, L.heroRay, heroRays, mix(hcN, 0xffffff, 0.6), reduce ? 0 : dt);
+    fxG.clear();
+    if (parts.length > 220) parts.splice(0, parts.length - 220);
+    stepParts(fxG, parts, dt);
+    trailStep(B);
+    trailStep(Hh);
+  };
+  const onUpdate = (_t: number, delta: number) => {
+    if (!c.active) return;
+    const d = Math.min(100, Math.max(0, delta)) * scene.time.timeScale,
+      dt = Math.min(0.05, d / 1000);
+    el += d;
+    c.setData('el', el); // test, kareler
+    if (cues.length) {
+      const due = cues.filter((q) => q.ms <= el);
+      if (due.length) {
+        for (let i = cues.length - 1; i >= 0; i--) if (cues[i].ms <= el) cues.splice(i, 1);
+        due.sort((a, b) => a.ms - b.ms).forEach((q) => c.active && q.fn());
+      }
+    }
+    if (typing && el >= typeAt) typeTo(short ? chars.length : Math.floor((el - typeAt) / per) + 1);
+    if (rTyping && el >= rAt) {
+      const kk = Math.min(rChars.length, Math.floor((el - rAt) / rPer) + 1);
+      if (kk !== rn) rTxt.setText(rChars.slice(0, (rn = kk)).join(''));
+      if (rn >= rChars.length) rTyping = false;
+    }
+    rich?.tick(dt);
+    frame(dt);
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, onUpdate);
+  const unhook = () => scene.events.off(Phaser.Scenes.Events.UPDATE, onUpdate);
+  frame(0);
   // kart başka bir boss girişiyle ya da sahneyle silinirse zamanlayıcılar silinmiş yazılara dokunmasın
   c.once('destroy', () => {
     typing = rTyping = false;
-    ticker.remove();
+    unhook();
     rich?.destroy();
+    if (bgKey) scene.time.delayedCall(0, () => scene.textures.exists(bgKey) && scene.textures.remove(bgKey));
   });
 
   let done = false,
@@ -466,15 +773,18 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     done = true;
     offKey();
     typing = rTyping = false;
-    const out = plan.outMs;
-    tw({ targets: heroImg, x: L.hero.x + L.heroFrom * slide, duration: out, ease: 'Cubic.In' });
-    tw({ targets: bossImg, x: L.boss.x + L.bossFrom * slide, duration: out, ease: 'Cubic.In' });
+    const out = plan.outMs,
+      dist = Math.max(W, H) * 0.5;
+    for (const [S, f] of [
+      [B, L.bossFrom],
+      [Hh, L.heroFrom],
+    ] as const)
+      tw({ targets: S.img, x: S.cx + f.x * dist, y: S.cy + f.y * dist, duration: out, ease: 'Cubic.In' });
     tw({
-      targets: c.list.filter((x) => x !== heroImg && x !== bossImg),
+      targets: c,
       alpha: 0,
       duration: out,
       onComplete: () => {
-        ticker.remove();
         c.destroy();
         o.done?.(c);
       },
@@ -487,7 +797,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     if (!done) offKey = onConfirm(scene, close); // PC: Enter / Space
     c.setData('armed', true); // test
   });
-  c.setData('holdMs', plan.holdMs); // test
+  c.setData('holdMs', plan.holdMs).setData('outMs', plan.outMs); // test
   c.setData('replyAt', reply ? plan.replyAt : null); // test
   c.setData('holdEv', scene.time.delayedCall(plan.holdMs, close)); // test: süre mi doldu, dokunuş mu kapattı
   return c;

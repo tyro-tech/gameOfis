@@ -1,0 +1,232 @@
+{
+  "kuyruk": {
+    "pinar": {
+      "boss": "Yeni mezuna yarım porsiyon. Deneme süresi.",
+      "hero": "Yarım porsiyon. Fotoğrafı tam çıkar."
+    },
+    "mahmut": {
+      "boss": "Kıdem sırayı değiştirmez. Arkaya geç.",
+      "hero": "Peki. Pilav bitince ben söylemiştim derim."
+    },
+    "ibo": {
+      "boss": "Menü yirmi yıldır aynı. Senin kod gibi.",
+      "hero": "Aynı ve çalışıyor. İkimiz de dokunmayalım."
+    },
+    "serkan": {
+      "boss": "Kartvizit tepsiye konmaz. Ekmeğini al.",
+      "hero": "Kartvizitim size şefim. Menüyü hallederiz."
+    },
+    "hale": {
+      "boss": "Tabağı boş bırakma. Benim emeğim o.",
+      "hero": "Boş bırakmıyorum. Hiç almıyorum. Neyse."
+    },
+    "huseyin": {
+      "boss": "Müdürler masası yok. Tepsi herkese bir.",
+      "hero": "Tepsi bir mi? Gruba attım. Bilginize."
+    },
+    "erhan": {
+      "boss": "Hava tahmini mi? Menüyü bil de görelim.",
+      "hero": "12:40'ta pilav biter. Kimse dinlemez."
+    },
+    "mehmet": {
+      "boss": "Tepsi kaydı istemiyorum. Ye, git.",
+      "hero": "Kaydı tuttum. Porsiyon 40 gram eksik."
+    },
+    "timur": {
+      "boss": "Sabır güzel. Pilav beklemez ama.",
+      "hero": "Acele eden ilk tabağı alır. Soğuk."
+    },
+    "nuri": {
+      "boss": "Gülünü al. Tepsiye süs koymayız.",
+      "hero": "Süs değil şefim. Alkış. Size."
+    },
+    "murat": {
+      "boss": "Ocak senin, kazan benim. Sınırı aşma.",
+      "hero": "Aşmam abim. Sınırları ben çizdim."
+    }
+  },
+  "can": {
+    "pinar": {
+      "boss": "Story'ni izledim. Performans notu: 3.",
+      "hero": "3 mü? Story'mi sizden gizledim."
+    },
+    "mahmut": {
+      "boss": "Emeklilikten dönüş: formda seçeneği yok.",
+      "hero": "Deftere yazdım: formunuz eksik."
+    },
+    "ibo": {
+      "boss": "Kodunu kimse anlamıyor. Not: 3.",
+      "hero": "Anlasalar beni çoktan çıkarırlardı. 5."
+    },
+    "serkan": {
+      "boss": "Kartvizitin 5, işin 3. Ortalaman 3.",
+      "hero": "Abi bu not değil, teklif. Pazarlık var."
+    },
+    "hale": {
+      "boss": "Hedeflerin eksik. Bir hedef koy.",
+      "hero": "Koydum: 18:00. Tutuyor."
+    },
+    "huseyin": {
+      "boss": "Notunu ben veririm. İtiraz formu yok.",
+      "hero": "Formu ben açtım. CC'de üç direktör var."
+    },
+    "erhan": {
+      "boss": "Grafiğin dalgalı. Açıklaman var mı?",
+      "hero": "Hava dalgalı. Grafik dürüst."
+    },
+    "mehmet": {
+      "boss": "Dosyan kalın. Not: 3.",
+      "hero": "Sizinki daha kalın. Not: gizli."
+    },
+    "timur": {
+      "boss": "Bu yıl hiç acele etmediniz. Not: 3.",
+      "hero": "Acele etsem de 3'tü. Sabır bedava."
+    },
+    "nuri": {
+      "boss": "Herkes seni beğeniyor. Kriter bu değil.",
+      "hero": "Değil, biliyorum. Alkışınızı duydum ama."
+    },
+    "murat": {
+      "boss": "Çay ocağı değerlendirme dışı. Sen de.",
+      "hero": "Dışarıda kalan her şeyi görür abim."
+    }
+  },
+  "bedo": {
+    "pinar": {
+      "boss": "Latte siparişinizi verdim. Sizin yerinize.",
+      "hero": "Sınırımı aştınız. Buzu da az koymuşsunuz."
+    },
+    "mahmut": {
+      "boss": "Faksı arşive kaldırdım. Sıradaki sizsiniz.",
+      "hero": "Arşivden bir kez döndüm. Yine dönerim."
+    },
+    "ibo": {
+      "boss": "Eski kodunuzu okudum. Öğrendim, sağ olun.",
+      "hero": "Neyi öğrendin? Ben de bilmiyorum."
+    },
+    "serkan": {
+      "boss": "Sunumunuzu üç saniyede yaptım. Faturasız.",
+      "hero": "Abi faturasız iş, iş değil. Öğrenirsin."
+    },
+    "hale": {
+      "boss": "Bildirimlerinizi açtım. Verim için.",
+      "hero": "Seni de sessize aldım. Verim için."
+    },
+    "huseyin": {
+      "boss": "Tutanaklarınızı özetledim: 'Gruba attım.'",
+      "hero": "Özeti de gruba attım. Bilginize."
+    },
+    "erhan": {
+      "boss": "Hava tahminini artık ben yapıyorum.",
+      "hero": "Bugün lodos. Soğutman var mı?"
+    },
+    "mehmet": {
+      "boss": "Dosyanızı açtım. Erişim izniniz yok.",
+      "hero": "Dosyamın da dosyası var. Onu açamazsın."
+    },
+    "timur": {
+      "boss": "Ben sizden daha hızlıyım.",
+      "hero": "Hız cevap değil. Sen soruyu bilmiyorsun."
+    },
+    "nuri": {
+      "boss": "Gülünüzü analiz ettim. Plastik.",
+      "hero": "Plastik değil, kalıcı. Benim gibi."
+    },
+    "murat": {
+      "boss": "Murat… Bey. Çayınızı ben getirebilirim.",
+      "hero": "Sen getirme abim. Kim içti, ben bilirim."
+    }
+  },
+  "gm": {
+    "pinar": {
+      "boss": "Story'de şirketi etiketle. Görünürlük.",
+      "hero": "Etiketledim. Konum: 'mesai dışı'."
+    },
+    "mahmut": {
+      "boss": "Emeklilikten döndün. Hedef de döndü: %140.",
+      "hero": "Peki. Bir kez daha emekli olurum."
+    },
+    "ibo": {
+      "boss": "Sen demirbaşsın. Demirbaşa zam olmaz.",
+      "hero": "Demirbaş bozulursa siz de durursunuz."
+    },
+    "serkan": {
+      "boss": "Danışman mı, çalışan mı? Bütçe bilmiyor.",
+      "hero": "Abi ikisi de. Faturası ayrı ayrı."
+    },
+    "hale": {
+      "boss": "Kapım açık, Hale Hanım. Uğra.",
+      "hero": "Biliyorum. O yüzden koridora çıkmıyorum."
+    },
+    "huseyin": {
+      "boss": "Hafta sonu ekibinle gel, Hüseyin.",
+      "hero": "Gruba attım. Herkes okudu. Kimse yok."
+    },
+    "erhan": {
+      "boss": "Güncellemeyi Cuma çıkıyoruz. Vizyon bu.",
+      "hero": "Vizyonunuz pazartesi geri alınır."
+    },
+    "mehmet": {
+      "boss": "Herkesin dosyası sende. Benimki hariç.",
+      "hero": "Sizinki en kalını. Arşivde ayrı rafta."
+    },
+    "timur": {
+      "boss": "Timur Bey, biraz daha hızlı lütfen.",
+      "hero": "Hızlı gelen hedef, hızlı gider."
+    },
+    "nuri": {
+      "boss": "Sahne benim, Nuri. Sen seyircisin.",
+      "hero": "Seyirciler beni izliyor. Siz de."
+    },
+    "murat": {
+      "boss": "Murat, toplantıya on çay. Bütçe yok.",
+      "hero": "Bütçeyi ben bilirim abim. Şekeri de."
+    }
+  },
+  "m55": {
+    "pinar": {
+      "boss": "Story'n bitti mi? İşin bitmedi.",
+      "hero": "Story 24 saat. Mesai 9 saat. Bitti."
+    },
+    "mahmut": {
+      "boss": "Kısa bir şey: şu faksı çeker misin?",
+      "hero": "Faks 17:00'de kapanır. Kural bizden kalma."
+    },
+    "ibo": {
+      "boss": "Kısa bir şey: canlı sisteme dokunur musun?",
+      "hero": "17:59'da dokunulan sistem pazartesi ölür."
+    },
+    "serkan": {
+      "boss": "Kısa bir şey: müşteriyi bir arar mısın?",
+      "hero": "Abi aradım, kapalı. Ben de kapandım."
+    },
+    "hale": {
+      "boss": "Hale Hanım, bir dakikan var mı?",
+      "hero": "Yok. Hiç olmadı. Neyse."
+    },
+    "huseyin": {
+      "boss": "Kısa bir şey, sözlü anlatayım.",
+      "hero": "Söz uçar. Ben de uçuyorum. 18:00."
+    },
+    "erhan": {
+      "boss": "Kısa bir güncelleme çıkalım. Akşam sakin.",
+      "hero": "Akşam sakin, gece fırtına. Çıkmam."
+    },
+    "mehmet": {
+      "boss": "Bu talebi kayda geçirme. Kısa.",
+      "hero": "Kısa olanın kaydı uzun olur."
+    },
+    "timur": {
+      "boss": "Timur Bey, acil bir konu var.",
+      "hero": "Acil mi? Önce otur. Sonra unut."
+    },
+    "nuri": {
+      "boss": "Akşama kalırsan sahne senin.",
+      "hero": "Sahnem 18:00'de kapanır. Perde iner."
+    },
+    "murat": {
+      "boss": "Murat, ocak açık kalsın. Kısa bir iş.",
+      "hero": "Ocağı kapatırım abim. Defteri açarım."
+    }
+  }
+}

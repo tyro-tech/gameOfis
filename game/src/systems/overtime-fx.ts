@@ -339,7 +339,7 @@ function boardIn(g: GameScene, time: string) {
   g.slowmo = 1.6;
   g.flash(BOSSC.gm ?? '#ff5d73');
   const name = OT.approved ? (OT.lines['ot.final.name']?.[0] ?? ED.gm.name!) : ED.gm.name!;
-  g.events.emit('bossintro', { type: 'gm', name, time, quote: line(g, 'ot.final.intro') ?? '' });
+  g.events.emit('bossintro', { type: 'gm', name, time, quote: line(g, 'ot.final.intro') ?? '', fixed: true });
   Audio.sfx('boss');
 }
 
