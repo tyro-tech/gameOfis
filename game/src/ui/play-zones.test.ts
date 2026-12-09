@@ -10,6 +10,9 @@ import {
   ROW_NAME_MAX,
   flowColumn,
   flowRow,
+  inPad,
+  PAD,
+  padPlace,
   playZones,
 } from './play-zones';
 import { ultiPlace } from './ulti-place';
@@ -134,4 +137,38 @@ describe('bölge haritası (F5J)', () => {
             expect(z.thumb.y).toBe(Math.floor(L.H * 0.7));
           });
         }
+});
+
+describe('F5S görünür joystick tabanı (padPlace)', () => {
+  const TOUCH: Case[] = [
+    [402, 874, 3, 'touch', 59, 34],
+    [402, 874, 3, 'touch', 0, 0],
+    [375, 667, 2, 'touch', 0, 0],
+    [320, 568, 2, 'touch', 20, 0],
+    [820, 1180, 2, 'touch', 24, 20],
+  ];
+  it('ulti karşı alt köşede, güvenli alanda, başparmak bölgesinde; ulti ve üst bantla çakışmaz', () => {
+    for (const c of TOUCH)
+      for (const side of ['L', 'R'] as const) {
+        const L = lay(c, false),
+          tag = `${c.join('×')} ulti ${side}`,
+          p = padPlace(L.W, L.H, L.safe, side),
+          u = ultiPlace(L, side),
+          uz: Rect = { x: u.cx - u.hit / 2, y: u.cy - u.hit / 2, w: u.hit, h: u.hit };
+        expect(p.r * 2, tag).toBe(PAD.d);
+        expect(PAD.d % PAD.art, 'tam sayı sanat pikseli').toBe(0);
+        expect(p.rect.x, tag).toBeGreaterThanOrEqual(L.safe.l + PAD.inset);
+        expect(p.rect.x + p.rect.w, tag).toBeLessThanOrEqual(L.W - L.safe.r - PAD.inset);
+        expect(p.rect.y + p.rect.h, tag).toBeLessThanOrEqual(L.H - L.safe.b - PAD.inset);
+        expect(p.rect.y, tag).toBeGreaterThanOrEqual(L.hud.v2!.thumb.y);
+        expect(side === 'L' ? p.cx > L.W / 2 : p.cx < L.W / 2, tag).toBe(true);
+        expect(overlaps(p.rect, uz), `${tag}: ulti`).toBe(false);
+        expect(overlaps(p.zone, uz), `${tag}: bölge ulti'ye taşmaz`).toBe(false);
+        for (const r of [L.hud.identity, L.hud.clock, L.hud.pause, L.hud.ticket])
+          expect(overlaps(p.rect, r), tag).toBe(false);
+        // bölge: taban + ekran köşesi; tabanın merkezi ve köşe içeride, ekran ortası dışarıda
+        expect(inPad(p, p.cx, p.cy) && inPad(p, side === 'L' ? L.W - 1 : 1, L.H - 1), tag).toBe(true);
+        expect(inPad(p, L.W / 2, L.H / 2), tag).toBe(false);
+      }
+  });
 });

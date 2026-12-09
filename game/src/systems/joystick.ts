@@ -15,14 +15,19 @@ export interface Joy {
   oy: number;
   x: number;
   y: number;
+  /**
+   * Merkez takibinin yarıçapı (CSS px). Yoksa `JOY.full` (parmağın altında başlayan joystick). F5S görünür tabanda
+   * başlayan parmakta tabanın topuz kayması: topuz parmağın altında kalır, ölü bölge ve hız eğrisi aynı (`joyVec`).
+   */
+  R?: number;
 }
 export interface Vec {
   x: number;
   y: number;
 }
 
-/** Parmak (x, y)'ye kaydı: konumu yaz, `full` yarıçapın dışındaysa merkezi parmağın arkasına çek. */
-export function joyDrag(j: Joy, x: number, y: number, full = JOY.full) {
+/** Parmak (x, y)'ye kaydı: konumu yaz, takip yarıçapının (`R`, yoksa `full`) dışındaysa merkezi parmağın arkasına çek. */
+export function joyDrag(j: Joy, x: number, y: number, full = j.R ?? JOY.full) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   j.x = x;
   j.y = y;
@@ -56,4 +61,34 @@ export function joySmooth(prev: Vec, target: Vec, dt: number, tau = JOY.tau): Ve
   if (!(pl > 1e-3) || !(tl > 1e-3) || !(dt > 0) || !(tau > 0)) return { x: target.x, y: target.y };
   const k = 1 - Math.exp(-dt / tau);
   return { x: prev.x + (target.x - prev.x) * k, y: prev.y + (target.y - prev.y) * k };
+}
+
+/**
+ * F5S görünür joystick tabanında (ya da sağ alt bölgesinde) başlayan parmak: merkez tabanın merkezi (`cx`, `cy`),
+ * takip yarıçapı topuzun kayması (`travel`); hepsi CSS px. Tabanın kenarına basmak doğrudan o yöne yürütür (ölü
+ * bölge ve tam hız `joyVec`'te aynı). Tabanın dışından başlarsa merkez parmağın arkasına çekilir.
+ */
+export function padJoy(
+  id: number | undefined,
+  x: number,
+  y: number,
+  pad: { cx: number; cy: number; travel: number },
+): Joy {
+  const j: Joy = { id, ox: pad.cx, oy: pad.cy, x: pad.cx, y: pad.cy, R: pad.travel };
+  joyDrag(j, x, y);
+  return j;
+}
+
+/**
+ * Topuzun tabana göre görsel kayması (aynı birimde, `travel` en çok): takip yarıçapının tamamı topuzun tam kaymasına
+ * denk; parmağın altında başlayan joystick'te (R = 22) topuz orantılı büyür, tabanda başlayanda (R = travel) 1:1.
+ */
+export function knobOffset(j: Joy, travel: number): Vec {
+  const dx = j.x - j.ox,
+    dy = j.y - j.oy,
+    L = Math.hypot(dx, dy),
+    R = j.R ?? JOY.full;
+  if (!(L > 1e-6) || !(R > 0) || !(travel > 0)) return { x: 0, y: 0 };
+  const m = (Math.min(L, R) / R) * travel;
+  return { x: (dx / L) * m, y: (dy / L) * m };
 }

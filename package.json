@@ -40,6 +40,7 @@
     "game:test:opening": "node game/tests/opening.mjs",
     "game:test:dialog": "node game/tests/dialog.mjs",
     "game:test:vs-drag": "node game/tests/vs-drag.mjs",
+    "game:test:joy": "node game/tests/joy-pad.mjs",
     "game:test:bubble": "node game/tests/bubble-jitter.mjs",
     "game:shots:opening": "node game/tools/opening-shots.mjs",
     "game:shots:goals": "node game/tools/goals-shots.mjs",

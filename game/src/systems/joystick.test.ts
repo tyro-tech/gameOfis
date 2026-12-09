@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JOY, joyDrag, joySmooth, joyVec, type Joy } from './joystick';
+import { JOY, joyDrag, joySmooth, joyVec, knobOffset, padJoy, type Joy } from './joystick';
 
 const at = (dx: number, dy: number): Joy => ({ ox: 100, oy: 200, x: 100 + dx, y: 200 + dy });
 const len = (v: { x: number; y: number }) => Math.hypot(v.x, v.y);
@@ -70,5 +70,33 @@ describe('joystick yumuşatma', () => {
   it('dt 0 / NaN hedefe doğrudan geçer', () => {
     expect(joySmooth({ x: 1, y: 0 }, { x: 0, y: 1 }, 0)).toEqual({ x: 0, y: 1 });
     expect(joySmooth({ x: NaN, y: 0 }, { x: 0, y: 1 }, dt)).toEqual({ x: 0, y: 1 });
+  });
+});
+
+describe('F5S görünür taban (padJoy, knobOffset)', () => {
+  const pad = { cx: 300, cy: 700, travel: 36 };
+  it('tabanın merkezine basmak durur, kenarına basmak o yöne tam hız', () => {
+    expect(joyVec(padJoy(1, 300, 700, pad))).toEqual({ x: 0, y: 0 });
+    const v = joyVec(padJoy(1, 330, 700, pad));
+    expect(v.x).toBeCloseTo(1);
+    expect(v.y).toBeCloseTo(0);
+    // ölü bölge ve hız eğrisi aynı: 13 px'te yarı hız
+    expect(len(joyVec(padJoy(1, 300, 713, pad)))).toBeCloseTo(0.5);
+  });
+  it('merkez tabanda kalır; parmak topuz kaymasını aşınca arkasından çekilir', () => {
+    const j = padJoy(7, 320, 700, pad);
+    expect([j.ox, j.oy, j.id, j.R]).toEqual([300, 700, 7, 36]);
+    joyDrag(j, 400, 700);
+    expect(j.ox).toBeCloseTo(364);
+    expect(j.oy).toBe(700);
+  });
+  it('topuz: tabanda 1:1, parmağın altında başlayanda orantılı; en çok travel', () => {
+    const j = padJoy(1, 318, 700, pad);
+    expect(knobOffset(j, 36).x).toBeCloseTo(18);
+    const f = at(11, 0); // R yok → JOY.full 22
+    expect(knobOffset(f, 36).x).toBeCloseTo(18);
+    expect(len(knobOffset(at(0, 90), 36))).toBeCloseTo(36);
+    expect(knobOffset(at(0, 0), 36)).toEqual({ x: 0, y: 0 });
+    expect(knobOffset(at(NaN, 0), 36)).toEqual({ x: 0, y: 0 });
   });
 });

@@ -9,7 +9,8 @@
 // 1366×768, 2000×400 (kısa geniş: tek satır HUD), 1920×1080, 1280×600 (ZONES_ONLY=pc-wide,... ile seçilir). F5L PC
 // turu: HUD yazıları birbirine binmez, çipler eşit genişlikte tek sütun ve kesiksiz, bildirim yığını (ön kart + 2 eski
 // kartın ucu). F5L dikey kompakt bant: kalıcı bant (1–3. satır) güvenli alan dışında ekranın ≤ %16'sı, ulti sol alt köşe
-// ve dokunuşu joystick başlatmaz.
+// ve dokunuşu joystick başlatmaz. F5S: görünür joystick tabanı (yalnız dokunmatik) ulti'nin karşı alt köşesinde, üst
+// bant/bildirim/ulti ile çakışmaz, başparmak bölgesinde; dokunuşu joystick'i tabana bağlar.
 // Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-<görünüm>-{kopru,boss}.png, F5K balon + hasar anı
 // f5k-sonra-<görünüm>.png, F5L boss + 3 çip + bildirim yığını f5l-sonra-<görünüm>.png (PWA karesinde sahte durum
 // çubuğu + ada)
@@ -155,6 +156,8 @@ const probe = () => {
     pf: U.hudBust?.getData('pf') ?? null,
     portrait: h.portrait,
     touch: L.input === 'touch',
+    // F5S görünür joystick tabanı (yalnız dokunmatik)
+    pad: U.pad?.rect ?? null,
     py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
   };
 };
@@ -239,6 +242,25 @@ function check(tag, p, needNotice) {
       p.ulti.d >= lo && p.ulti.d <= hi && p.ulti.h >= 48,
       `${tag}: ulti Ø${p.ulti.d} (${lo}–${hi}), dokunma ${p.ulti.h}`,
     );
+  }
+  // F5S: görünür joystick tabanı yalnız dokunmatikte; ulti'nin karşı alt köşesinde, başparmak bölgesinde (yatayda
+  // orta alanın dışında), üst bant öğeleri, bildirim ve ulti ile çakışmaz
+  ok(!!p.pad === p.touch, `${tag}: joystick tabanı ${p.touch ? 'görünür' : 'yok (fare)'}`);
+  if (p.pad) {
+    const pr = p.pad,
+      over = top.filter(([, r]) => hit(r, pr)).map(([n]) => n);
+    if (p.ulti && hit(p.ulti, pr)) over.push('ulti');
+    ok(over.length === 0, `${tag}: joystick tabanı çakışmaz ${over.join(' ')}`);
+    ok(
+      pr.y >= p.thumbY && bot(pr) <= p.H - p.safe.b && pr.x + pr.w <= p.W - p.safe.r && pr.x >= p.safe.l,
+      `${tag}: joystick tabanı başparmak bölgesinde, güvenli alanda (${pr.x},${pr.y} ${pr.w})`,
+    );
+    if (!p.row)
+      ok(
+        !hit(pr, { x: side, y: midTop, w: p.W - 2 * side, h: p.thumbY - midTop }),
+        `${tag}: taban orta alan dışında`,
+      );
+    ok(!p.ulti || pr.x > p.ulti.x, `${tag}: taban ulti'nin karşı tarafında`);
   }
   // F5L (Cenk kararı): ulti sol alt köşe, başparmak bölgesinde; HUD kutusuyla çakışmaz
   if (p.ulti)
@@ -444,6 +466,18 @@ try {
         offUlti = await touch(vp.viewport.width / 2, vp.viewport.height * 0.85);
       ok(!onUlti, `${name}: ulti dokunuşu joystick başlatmaz`);
       ok(offUlti, `${name}: ulti dışı alt bölge dokunuşu joystick başlatır`);
+      // F5S: tabana dokunuş joystick'i tabanın merkezine bağlar (R: topuz kayması)
+      if (p1.pad) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: (p1.pad.x + p1.pad.w / 2) * k, y: (p1.pad.y + p1.pad.h / 2) * k }],
+        });
+        await pg.waitForTimeout(80);
+        const pj = await pg.evaluate(() => window.__ofis.scene.getScene('Game').joy);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await pg.waitForTimeout(80);
+        ok(!!pj && pj.R > 0, `${name}: tabana dokunuş joystick'i tabana bağlar (R ${pj?.R})`);
+      }
     }
     // F5K balon + hasar anı (Cenk 2026-12-09: "karakterimi düşmanımı ve yazıları rahatça görebilmeliyim"): kahraman
     // uzun satır söyler, dibindeki düşman konuşur, yanındaki düşmana art arda vuruş; balonlar oyuncunun serbest alanına
