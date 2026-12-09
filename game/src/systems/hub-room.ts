@@ -149,6 +149,10 @@ const TOP = 56,
   MENU_W = 112,
   MENU_H = 44,
   CAP_H = 84,
+  /** dikey: söz kutusu artan payı yutar (sahne tam sayı ölçekte sabit), en çok bu kadar uzar */
+  CAP_MAX = 208,
+  /** dikey: söz kutusunun altında bırakılan en çok pay (~1 satır) */
+  LINE = 28,
   GAP = 12,
   ART_PAD = 4;
 
@@ -168,10 +172,13 @@ function doorBtn(art: Box, k: number, d: RoomData): Box {
 }
 
 /**
- * Yerleşim (mantıksal piksel). Dikey: başlık · sanat (tuval dikey, genişliği doldurur) · hemen altında söz; ikisi
- * birlikte başlık ile alt kenar arasında dikey ortalı. Yatay (PC): sanat solda, sağ sütunda söz (sanatın ortasına
- * hizalı; ikisi birlikte ortalı). Devam kapının etiketi (`doorBtn`). Sanat her zaman tam sayı ölçek, kaydırma yok.
+ * Yerleşim (mantıksal piksel). Dikey: başlık · sanat (tuval dikey, genişliği doldurur) · hemen altında söz; söz
+ * tam sayı ölçeğin bıraktığı dikey payı yutar, altta en çok ~1 satır kalır (F3D). Yatay (PC): sanat solda, sağ
+ * sütunda söz (sanatın ortasına hizalı; ikisi birlikte ortalı). Devam kapının etiketi (`doorBtn`). Sanat her zaman tam sayı ölçek, kaydırma yok.
  */
+/** Dikey yerleşim sabitleri (test): söz tavanı ve altta kalan en çok pay. */
+export const ROOM_FIT = { CAP_H, CAP_MAX, LINE, TOP, GAP } as const;
+
 export function roomLayout(
   W: number,
   H: number,
@@ -214,13 +221,18 @@ export function roomLayout(
     k = Math.max(1, Math.floor(Math.min((W - sa.left - sa.right - ART_PAD * 2) / aw, room / ah))),
     w = aw * k,
     h = ah * k,
+    // F3D: sahne başlığın hemen altında, söz sahneye bitişik ve tam sayı ölçeğin bıraktığı payı yutar (≤ CAP_MAX);
+    // altta en çok ~1 satır kalır. Söz tavana dayanınca kalan fazla (büyük ekran) blokla birlikte ortalanır.
+    rest = Math.max(CAP_H, b - top - h - GAP),
+    capH = Math.min(CAP_MAX, Math.max(CAP_H, rest - LINE)),
+    spare = Math.max(0, rest - capH - LINE),
     x = Math.round((W - w) / 2),
-    y = Math.round(top + Math.max(0, (b - top - (h + GAP + CAP_H)) / 2)),
+    y = Math.round(top + spare / 2),
     box = { x, y, w, h };
   return {
     k,
     art: box,
-    cap: { x: l, y: y + h + GAP, w: r - l, h: CAP_H },
+    cap: { x: l, y: y + h + GAP, w: r - l, h: capH },
     btn: doorBtn(box, k, d),
     menu,
     title,
