@@ -78,8 +78,10 @@ describe('adaptör: eski her satır tam bir kez', () => {
     expect(lines.length).toBe(total);
     expect(lines.length).toBeGreaterThan(2800);
     const by = Object.fromEntries(CHANNELS.map((c) => [c, lines.filter((l) => l.ch === c).length]));
-    // çay ocağı: yalnız yeni biçim paketin Hikâye satırları (mode story; seçici Faz 3–4)
-    expect(by.hub).toBe(lines.filter((l) => l.ch === 'hub' && l.when?.mode?.includes('story')).length);
+    // çay ocağı: yalnız yeni biçim paketin Hikâye satırları (mode story) ve onların cevapları (`then`, F4B)
+    expect(by.hub).toBe(
+      lines.filter((l) => l.ch === 'hub' && (l.when?.mode?.includes('story') || l.on === 'then')).length,
+    );
     for (const c of ['bark', 'npc', 'bossLead', 'bossIntro', 'cut', 'ui'] as const)
       expect(by[c], c).toBeGreaterThan(0);
   });
@@ -178,7 +180,18 @@ describe('onaylı koşullu paket (data/lines/conditional.json, Faz 1)', () => {
       expect(t.when?.lastDeath).toEqual(p.when?.lastDeath);
     }
   });
-  it('hub satırları yalnız Hikâye (mode story)', () => {
-    for (const p of packs.filter((x) => x.ch === 'hub')) expect(p.when?.mode, p.id).toEqual(['story']);
+  it('hub satırları yalnız Hikâye (mode story); F4B dilimi + bayraklı Survivor, yalnız Pınar; cevaplar koşulsuz', () => {
+    for (const p of packs.filter((x) => x.ch === 'hub')) {
+      if (p.on === 'then') {
+        expect(p.when, p.id).toBeUndefined(); // yalnız `then` ile ulaşılır
+        continue;
+      }
+      const f4b = p.when?.persona !== undefined;
+      expect(p.when?.mode, p.id).toEqual(f4b ? ['story', 'survivor'] : ['story']);
+      if (f4b) {
+        expect(p.when?.persona, p.id).toEqual(['pinar']);
+        expect(p.when?.week, p.id).toEqual({ min: 1, max: 1 }); // 1. hafta dilimi
+      }
+    }
   });
 });

@@ -2,7 +2,8 @@ import type { Twist } from '../data';
 import { applyDailyEnd, dailyScore, type DailyEnd, type DailyPlan } from './daily';
 import { layerRng, recentOf, remember } from './gen';
 import { addRunGoals, type GoalCtx, type RunGoals } from './goals';
-import { applyDayEnd, payout, pickTwist, type Pay, type RunResult } from './meta';
+import { addClue } from './hub';
+import { applyDayEnd, fixedTwist, payout, pickTwist, type Pay, type RunResult } from './meta';
 import { modeDef, type ResultRule } from './mode';
 import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
 import { noteShift } from './lines/memory';
@@ -29,6 +30,8 @@ export type ShiftResult =
       friday: boolean;
       /** R16 run sayaçları (hedef sistemi kapalıyken null) */
       goals: { gl: RunGoals; t: number; w: Record<string, number>; ctx: GoalCtx } | null;
+      /** Hikâye dilimi açıkken modun id'si (F4B `sliceOn`; sabit twist + pano), kapalıyken null/yok */
+      slice?: string | null;
     }
   | { rule: 'daily'; run: RunResult; plan: DailyPlan; first: boolean }
   | {
@@ -60,19 +63,28 @@ export const isFinale = (
 ) => run.win && friday && (run.week ?? 1) >= 3 && !sv.finale;
 
 const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rule: K }>) => ResultFx } = {
-  day(sv, { run, friday, goals }) {
+  day(sv, { run, friday, goals, slice }) {
     const finale = isFinale(sv, run, friday);
     // akşam twist'i: dinamik üretim çekirdeği (kendi katman tohumu + taze seçim; geçmiş sv.hist)
     const persona = run.persona ?? 'pinar',
       recentTw = recentOf(sv.hist, 'twist', persona);
-    const twist = run.win
-      ? pickTwist(
-          persona,
-          recentTw.length ? recentTw : sv.lastTwist,
-          layerRng('twist', persona, sv.day, sv.runs),
-        )
-      : null;
+    const fixed = run.win ? fixedTwist(slice ?? null, persona, sv.day) : null;
+    const twist = fixed
+      ? fixed
+      : run.win
+        ? pickTwist(
+            persona,
+            recentTw.length ? recentTw : sv.lastTwist,
+            layerRng('twist', persona, sv.day, sv.runs),
+          )
+        : null;
     if (twist) sv.hist = remember(sv.hist ?? {}, 'twist', persona, twist.id);
+    if (fixed) {
+      // satır koşulu `seen: twists.<id>` (ocakta Murat'ın Cuma satırı) + pano ipucu (Cuma'yı kazanmak)
+      const seen = `twists.${fixed.id}`;
+      if (sv.lines && !sv.lines.seen.includes(seen)) sv.lines.seen.push(seen);
+      if (fixed.fixed?.clue) addClue(sv, fixed.fixed.clue);
+    }
     const pay = payout(run, twist?.id);
     const { weekEnd } = applyDayEnd(sv, run, pay, twist);
     // R16: run sayaçları kayda, yeni biten hedefler tutanağa (kayıpta da; madde kapalıyken boş)

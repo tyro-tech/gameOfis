@@ -144,7 +144,9 @@ export function pickTwist(persona: string, recent: string | readonly string[] | 
     R = typeof recent === 'string' ? [recent] : (recent ?? []),
     ok = (x: Twist) => !x.rides || x.rides.includes(sc),
     // Murat Bey oynanırken adı geçen twist yok (systems/self-murat.ts)
-    pool = TWISTS.filter((x) => (!x.who || x.who === persona) && ok(x) && selfTwistOk(x, persona)),
+    pool = TWISTS.filter(
+      (x) => !x.fixed && (!x.who || x.who === persona) && ok(x) && selfTwistOk(x, persona),
+    ),
     no = pool.filter((x) => x.who === persona).length,
     ng = pool.length - no,
     // karaktere özel twist payı ≈ %70 (eskiden "%60 önce kendi havuzu"): özel olanların ağırlığı buna göre
@@ -156,6 +158,31 @@ export function pickTwist(persona: string, recent: string | readonly string[] | 
     (x) => (x.who === persona ? wOwn : 1),
     R,
     rng.next(),
+  );
+}
+
+/**
+ * Sabit twist (F4B E4): Hikâye diliminde (`slice` = mod, kapalıyken null) kazanılan günün (`day` mutlak, kazanmadan
+ * önceki) sabit twist'i; yoksa null (rastgele seçim). Veri: twists.json `fixed`.
+ */
+export function fixedTwist(
+  slice: string | null,
+  persona: string,
+  day: number,
+  list: readonly Twist[] = TWISTS,
+) {
+  if (!slice || !Number.isFinite(day) || day < 0) return null;
+  const week = Math.floor(day / 5) + 1,
+    d = day % 5;
+  return (
+    list.find(
+      (x) =>
+        x.fixed &&
+        x.fixed.mode.includes(slice) &&
+        x.fixed.persona.includes(persona) &&
+        x.fixed.week === week &&
+        x.fixed.day === d,
+    ) ?? null
   );
 }
 

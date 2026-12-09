@@ -17,17 +17,24 @@ import { ARM_TOUCH } from '../ui/tap-pick';
  * Metin: nesne etiketleri düz işlev adı (veride `label`); Murat Bey yalnız onaylı havuzdan konuşur (sahne seçer).
  */
 
-/** Nesne eylemi (kapalı küme): Murat (sahnede söz), Özlük (ShopScene), Sicil (ServiceRecordScene), Devam (çıkış). */
-export const ROOM_ACTS = ['talk', 'shop', 'record', 'leave'] as const;
+/**
+ * Nesne eylemi (kapalı küme): Murat (sahnede söz), Özlük (ShopScene), Sicil (ServiceRecordScene), Devam (çıkış);
+ * Hikâye dilimi (F4B, `sliceOn`): pano ipucu şeridi (`clues`), gelen geçen (`visit`), Bedo köşesi (`bedo`), hepsi
+ * sahnede söz.
+ */
+export const ROOM_ACTS = ['talk', 'shop', 'record', 'leave', 'clues', 'visit', 'bedo'] as const;
 export type RoomAct = (typeof ROOM_ACTS)[number];
 export interface RoomObj {
   id: string;
   act: RoomAct;
   /** sanat pikseli [x, y, w, h]; dokunma kutusu `hitRect` ile ≥ 44 pt */
   rect: [number, number, number, number];
-  /** etiket nesnenin altında mı üstünde mi */
-  tag: 'below' | 'above';
-  /** çizim dokusu (ui/hub-art.ts) ve sanat pikselinde sol üst köşesi (yoksa `rect` köşesi) */
+  /** etiket nesnenin altında mı üstünde mi (`none`: etiketsiz, ör. pano şeridi kendi kartlarını çizer) */
+  tag: 'below' | 'above' | 'none';
+  /**
+   * çizim dokusu (ui/hub-art.ts; `sp`: atlas karakteri, kare sahnede) ve sanat pikselinde konumu: sol üst köşe (yoksa
+   * `rect` köşesi); dilim karakterlerinde (ziyaretçi, Bedo; F4B) ayak noktası (alt orta)
+   */
   tex: string;
   at?: [number, number];
 }
@@ -36,6 +43,11 @@ export interface RoomData {
   /** sanat tuvali (piksel) */
   art: [number, number];
   objects: RoomObj[];
+  /**
+   * Hikâye dilimi kapısı (F4B): ocakta Hikâye satırları, ziyaretçi, Bedo, pano ipucu; 10:30 "Dinle" ipucu ve Cuma sabit
+   * twist'i. Ocağa uğrayan (`hubAfter`) bu modlarda ve personalarda açık. Hikâye modu gelene kadar Survivor + bayrak.
+   */
+  slice?: { mode: string[]; persona: string[] };
 }
 export const ROOM = (HUB_ as unknown as { room: RoomData }).room;
 /**
@@ -47,6 +59,9 @@ export const ROOM_LABEL: Readonly<Record<RoomAct, string>> = {
   shop: 'Özlük',
   record: 'Sicil',
   leave: 'Devam',
+  clues: '',
+  visit: '', // ziyaretçinin adı (sahne)
+  bedo: 'Bedo',
 };
 
 /** `?ocak`: kapalı çay ocağını yerel testte açar. */
@@ -59,6 +74,15 @@ export function hubAfter(mode: ModeId | undefined, search = '', d: RoomData = RO
   const m = mode ? MODES[mode] : undefined;
   if (!m) return false;
   return m.hub || (roomOn(search, d) && m.calendar !== null);
+}
+
+/**
+ * Hikâye dilimi açık mı (F4B): mod ocağa uğruyor (`hubAfter`: Hikâye her zaman, takvimli mod bayrakla) ve veri
+ * kapısında (`room.slice` mod + persona). Kapalıyken (bayrak yok) oyun birebir aynı: ipucu, sabit twist, ocak nesneleri yok.
+ */
+export function sliceOn(mode: ModeId | undefined, persona: string, search = '', d: RoomData = ROOM): boolean {
+  const s = d.slice;
+  return !!s && !!mode && s.mode.includes(mode) && s.persona.includes(persona) && hubAfter(mode, search, d);
 }
 
 /**
@@ -81,6 +105,9 @@ export const TUTANAK_LABEL = 'ÇAY OCAĞI';
 export function roomEvent(act: RoomAct, e: HubEntry): FlowEvent | null {
   switch (act) {
     case 'talk':
+    case 'clues':
+    case 'visit':
+    case 'bedo':
       return null;
     case 'shop':
       return { type: 'open', screen: 'shop', persona: e.persona, hub: e };
@@ -149,6 +176,8 @@ const TOP = 56,
   MENU_W = 112,
   MENU_H = 44,
   CAP_H = 84,
+  /** yatay (PC): söz + cevap kutusu */
+  CAP_LH = 176,
   /** dikey: söz kutusu artan payı yutar (sahne tam sayı ölçekte sabit), en çok bu kadar uzar */
   CAP_MAX = 208,
   /** dikey: söz kutusunun altında bırakılan en çok pay (~1 satır) */
@@ -209,7 +238,8 @@ export function roomLayout(
     return {
       k,
       art: box,
-      cap: { x: cx, y: Math.round(y + (h - CAP_H) / 2), w: cw, h: CAP_H },
+      // söz + cevap (F4B) iki blok: yatayda kutu sanat yüksekliğini aşmadan CAP_LH
+      cap: { x: cx, y: Math.round(y + (h - Math.min(CAP_LH, h)) / 2), w: cw, h: Math.min(CAP_LH, h) },
       btn: doorBtn(box, k, d),
       menu,
       title,

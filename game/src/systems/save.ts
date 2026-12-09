@@ -336,6 +336,13 @@ export const Save = {
     fn?.(this.data);
     this.write();
   },
+  /**
+   * Kayda saf fonksiyon uygula (ADR 0016 §4 mandalı: sahne `Save.data`'ya doğrudan dokunmaz; `(sv) => …` saf
+   * fonksiyon). Yazmaz; çağıran `write()` eder.
+   */
+  apply<T>(fn: (sv: SaveData) => T): T {
+    return fn(this.data);
+  },
   write() {
     if (locked) return;
     if (held !== null) {

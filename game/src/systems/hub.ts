@@ -4,6 +4,7 @@ import { CHOICES, type AgendaFx } from '../data';
 import type { FxSource } from './agenda';
 import { catalogView, clueProgress, seenOf, type ClueDef, type ClueGoal, type ClueProgress } from './catalog';
 import { AXES, giftsOf } from './rel';
+import type { Effect } from './lines/types';
 import type { SaveData } from './save';
 
 /**
@@ -29,7 +30,7 @@ export interface HubCond {
   visitorToday?: boolean;
 }
 /** Rozet nedenleri (biri doğruysa rozet yanar). */
-export type HubBadge = 'gift' | 'clue' | 'newClue' | 'teaUnpicked';
+export type HubBadge = 'gift' | 'newClue' | 'teaUnpicked';
 export interface HubObject {
   id: string;
   act: HubAct;
@@ -105,12 +106,24 @@ const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => ty
 const dayOf = (sv: HubSave) => (fin(sv.day) && sv.day >= 0 ? Math.floor(sv.day) : 0);
 /** Hikâye konumu: hafta 1.., gün 0..4 (Pzt..Cum); `Save.weekNo/dayIdx` ile aynı hesap. */
 export const storyAt = (day: number) => ({ week: Math.floor(day / 5) + 1, day: day % 5 });
-const absDay = (week: number, day: number) => (week - 1) * 5 + day;
 const inRange = (v: number, r?: Range) => !r || (v >= r[0] && v <= r[1]);
 
-/** Bugünün ziyaretçisi (takvimde bugüne ilk eşleşen; Murat ve ilişki eksenleri ziyaretçi olamaz). */
-export function visitorOf(sv: HubSave, hub = HUB): string | null {
-  const at = storyAt(dayOf(sv));
+/**
+ * Ocak günü = son oynanan mesai günü (F4A §1): kazanınca `sv.day` ocaktan önce ilerler (dün), Fesih'te ilerlemez
+ * (bugün). `lastDay` verilirse o (sahne `hubLastDay` ile hesaplar), yoksa `sv.day - 1` (en az 0).
+ */
+export const playedDay = (sv: HubSave, lastDay?: number) =>
+  fin(lastDay) && lastDay >= 0 ? Math.floor(lastDay) : Math.max(0, dayOf(sv) - 1);
+/** Sahnenin ocak günü: kazanç girişi dün, Fesih girişi bugün (`HubEntry.win`). */
+export const hubLastDay = (day: number, win: boolean) =>
+  Math.max(0, (fin(day) && day >= 0 ? Math.floor(day) : 0) - (win ? 1 : 0));
+
+/**
+ * Ocak gününün ziyaretçisi (takvimde son oynanan güne ilk eşleşen; Murat ve ilişki eksenleri ziyaretçi olamaz).
+ * lastDay: `playedDay` (yoksa `sv.day - 1`).
+ */
+export function visitorOf(sv: HubSave, hub = HUB, lastDay?: number): string | null {
+  const at = storyAt(playedDay(sv, lastDay));
   const v = hub.visitors.find(
     (x) => x.week === at.week && x.day === at.day && !(AXES as readonly string[]).includes(x.who),
   );
@@ -118,21 +131,47 @@ export function visitorOf(sv: HubSave, hub = HUB): string | null {
 }
 
 /** Koşul: hepsi (VE). */
-export function condOk(c: HubCond | undefined, sv: HubSave, hub = HUB): boolean {
+export function condOk(c: HubCond | undefined, sv: HubSave, hub = HUB, lastDay?: number): boolean {
   if (!c) return true;
   const at = storyAt(dayOf(sv));
   if (!inRange(at.week, c.week) || !inRange(at.day, c.day)) return false;
-  if (c.visitorToday !== undefined && (visitorOf(sv, hub) !== null) !== c.visitorToday) return false;
+  if (c.visitorToday !== undefined && (visitorOf(sv, hub, lastDay) !== null) !== c.visitorToday) return false;
   return true;
 }
 
-/** Talk ile açılabilecek ipuçları: oynanmış günlere (≤ `lastDay`) ait, henüz panoda olmayanlar, tanım sırasıyla. */
-export function claimableClues(sv: HubSave, ctx: HubCtx): string[] {
-  const hub = ctx.hub ?? HUB,
-    have = strs(sv.clues),
-    upTo = fin(ctx.lastDay) ? ctx.lastDay : dayOf(sv) - 1;
-  return hub.clues.filter((c) => absDay(c.week, c.day) <= upTo && !have.includes(c.id)).map((c) => c.id);
+/**
+ * Pano ipucu ekle (F4B E2): yalnız oyuncu eylemiyle (satırın `fx: hint`, seçimin `clue`, sabit twist); tanımlı
+ * (`hub.json clues`) ve panoda olmayan id. Eklendiyse true (okunmamışlara da girer). Saf, idempotent.
+ */
+export function addClue(sv: HubSave, id: string, hub = HUB): boolean {
+  if (!hub.clues.some((c) => c.id === id) || strs(sv.clues).includes(id)) return false;
+  sv.clues = [...strs(sv.clues), id];
+  sv.cluesNew = [...new Set([...strs(sv.cluesNew), id])];
+  return true;
 }
+/** Satır etkileri (ADR 0017 `Effect`; geçişte uygulanır): bugün yalnız `hint` (pano ipucu). Dönen: eklenen ipuçları. */
+export function applyLineFx(sv: HubSave, fx: readonly Effect[] | undefined, hub = HUB): string[] {
+  const out: string[] = [];
+  for (const f of fx ?? [])
+    if ('hint' in f && typeof f.hint === 'string' && addClue(sv, f.hint, hub)) out.push(f.hint);
+  return out;
+}
+/** Haftanın ipuçları (tanım sırası) ve panodakiler: ocak şeridi (F4B E2). */
+export function weekClues(sv: HubSave, week: number, hub = HUB) {
+  const have = strs(sv.clues),
+    fresh = strs(sv.cluesNew);
+  return hub.clues
+    .filter((c) => c.week === week)
+    .map((c) => ({ id: c.id, have: have.includes(c.id), fresh: fresh.includes(c.id) }));
+}
+/** İpucu okundu: okunmamışlardan çıkar. */
+export function readClue(sv: HubSave, id: string) {
+  const fresh = strs(sv.cluesNew);
+  if (fresh.includes(id)) sv.cluesNew = fresh.filter((x) => x !== id);
+}
+/** İpucu, bu haftanın tanımlı ipucu mu (seçimin `clue` etkisi yalnız kendi haftasında; F4B E5). */
+export const clueOfWeek = (id: string, week: number, hub = HUB) =>
+  hub.clues.some((c) => c.id === id && c.week === week);
 
 /** Murat'ın Torpili etkin mi: kod bayrağı (`hub.json torpil.on`) + yalnız Hikâye + ayar kapalı değil (varsayılan açık). */
 export const torpilOn = (sv: HubSave, ctx: HubCtx) =>
@@ -196,12 +235,11 @@ export function hubView(sv: HubSave, ctx: HubCtx): HubView {
     fresh = strs(sv.cluesNew),
     reason: Record<HubBadge, boolean> = {
       gift: giftsOf(sv.giftsNew).length > 0,
-      clue: claimableClues(sv, ctx).length > 0,
       newClue: fresh.length > 0,
       teaUnpicked: picked === null,
     };
   const objects = hub.objects
-    .filter((o) => (HUB_ACTS as readonly string[]).includes(o.act) && condOk(o.when, sv, hub))
+    .filter((o) => (HUB_ACTS as readonly string[]).includes(o.act) && condOk(o.when, sv, hub, ctx.lastDay))
     .map((o): HubObjView => {
       const frame = o.state?.find((s) => condOk(s.when, sv, hub))?.frame ?? o.frame;
       return {
@@ -220,7 +258,7 @@ export function hubView(sv: HubSave, ctx: HubCtx): HubView {
     week: at.week,
     day: at.day,
     objects,
-    visitor: visitorOf(sv, hub),
+    visitor: visitorOf(sv, hub, ctx.lastDay),
     speak: hub.approved ? { ch: 'hub', who: 'murat' } : null,
     tea: {
       picked,
@@ -265,12 +303,7 @@ export function applyHub(sv: HubSave, action: HubAction, ctx: HubCtx): HubEvent[
       // hediye teslimi: tezgâhta "YENİ" (Hikâye'de mesai başı kartı yerine)
       for (const id of giftsOf(sv.giftsNew)) ev.push({ t: 'gift', id });
       if (Array.isArray(sv.giftsNew) && sv.giftsNew.length) sv.giftsNew = [];
-      const add = claimableClues(sv, ctx);
-      if (add.length) {
-        sv.clues = [...strs(sv.clues), ...add];
-        sv.cluesNew = [...new Set([...strs(sv.cluesNew), ...add])];
-        for (const id of add) ev.push({ t: 'clue', id });
-      }
+      // ipucu artık kendiliğinden gelmez (F4B E2): satırın `fx: hint` etkisi (`applyLineFx`)
       break;
     }
     case 'tea': {
@@ -289,9 +322,9 @@ export function applyHub(sv: HubSave, action: HubAction, ctx: HubCtx): HubEvent[
       break;
     }
     case 'coworker': {
-      const today = dayOf(sv),
+      const today = playedDay(sv, ctx.lastDay),
         who = action.who;
-      if (visitorOf(sv, ctx.hub ?? HUB) !== who || sv.visitDay === today || !fin(action.d)) break;
+      if (visitorOf(sv, ctx.hub ?? HUB, today) !== who || sv.visitDay === today || !fin(action.d)) break;
       const lim = relLim(),
         rel = (sv.rel ?? {}) as Record<string, number>,
         cur = fin(rel[who]) ? rel[who] : 0,

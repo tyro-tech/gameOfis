@@ -7,7 +7,10 @@
 //   → Devam → KISA sabah (F3C: doğrudan Mesai Kartı) → "Mesaiye başla" → mesai. Birincil dokunuş ≤ taban (Özlük/Sicil
 //   gezintisi isteğe bağlı, sayılmaz). Devam ≤ 10 sn'de açık, dokunma hedefleri ≥ 44 pt, Murat onaylı satır söyler.
 // Gerçek dokunuş (telefon: touchscreen) ve fare (PC) koordinatla verilir; sahne kancası `Hub.probe`.
-// Kareler: node game/tests/hub.mjs --shots <klasör> → f3c-*.png (telefon 402×874 DPR3, PC 1920×1080).
+// - Hikâye 1. hafta dilimi (F4B, `?test&ocak`, Pınar): Pzt→Cuma her gün kazan → ocak → Murat (gün satırı + cevap) →
+//   ziyaretçi (takvim: Mahmut, Timur, Hale, Erhan, Serkan) → Devam → Mesai Kartı → mesai. Cuma kazancı sabit twist
+//   `patron` → Cuma satırı + h1-cum; pano ipuçları birikir.
+// Kareler: node game/tests/hub.mjs --shots <klasör> → f3c-*.png, f4b-*.png (telefon 402×874 DPR3, PC 1920×1080).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -162,7 +165,10 @@ async function run(name, vp, flag) {
   });
   ok(pr.state === 'hub', `${name}: akış durumu hub`);
   ok(Number.isInteger(pr.k) && pr.k >= 2, `${name}: sanat tam sayı ölçek ×${pr.k}`);
-  ok(pr.objects.length === 4, `${name}: 4 nesne (${pr.objects.map((o) => o.id).join(', ')})`);
+  // 4 ana nesne + Hikâye dilimi (Pınar, Survivor 1. hafta): pano, gelen geçen (Salı: Timur), Bedo
+  const ids = pr.objects.map((o) => o.id).join(', ');
+  ok(pr.objects.length === 7, `${name}: 7 nesne (${ids})`);
+  ok(pr.visitor === 'timur', `${name}: Salı ziyaretçisi Timur (${pr.visitor})`);
   const minPt = Math.min(...pr.objects.flatMap((o) => [o.hit.w, o.hit.h]), pr.btn.h, pr.menu.h) * pr.s;
   ok(minPt >= 44, `${name}: en küçük dokunma hedefi ${minPt} CSS px ≥ 44`);
   ok(
@@ -217,6 +223,133 @@ async function run(name, vp, flag) {
   await ctx.close();
 }
 
+/** F4B: Pzt→Cuma tur (kazanç → ocak → Murat + ziyaretçi → Devam → Mesai Kartı). */
+async function tour(name, vp) {
+  const ctx = await b.newContext(vp);
+  const pg = await ctx.newPage();
+  pg.setDefaultNavigationTimeout(120000);
+  pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
+  pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
+  const touch = !!vp.hasTouch;
+  const tap = async (p) => (touch ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y));
+  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 20000 });
+  const wait = (ms) => pg.waitForTimeout(ms);
+  const probe = () =>
+    pg.evaluate(() => {
+      const H = window.__ofis.scene.getScene('Hub');
+      return { ...H.probe, s: window.__layout.current.s };
+    });
+  const tapText = async (scene, label, until) => {
+    let p = null;
+    for (let i = 0; i < 20; i++) {
+      const q = await textAt(pg, scene, label);
+      if (q && p && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) break;
+      p = q;
+      await wait(100);
+    }
+    for (let i = 0; i < 2; i++) {
+      await tap(p);
+      const got = await pg
+        .waitForFunction((k) => window.__ofis.scene.isActive(k), until, { timeout: 4000 })
+        .then(() => true)
+        .catch(() => false);
+      if (got) return;
+    }
+    throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
+  };
+  await pg.goto(`http://localhost:${PORT}/?test&card&ocak`);
+  await active('Title');
+  await pg.evaluate(
+    (sv) => {
+      localStorage.clear();
+      localStorage.setItem('of_mute', '1');
+      localStorage.setItem('of_ride', '0');
+      localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+    },
+    { seenTut: true, seenProlog: true, day: 0, gold: 0, runs: 0, wins: 0 },
+  );
+  await pg.reload();
+  await active('Title');
+  await pg.evaluate(() =>
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 7, manual: true }),
+  );
+  const DAYS = ['pzt', 'sal', 'car', 'per', 'cum'],
+    WHO = ['mahmut', 'timur', 'hale', 'erhan', 'serkan'];
+  for (let d = 0; d < 5; d++) {
+    await active('UI');
+    await wait(300);
+    await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(true));
+    // kazanç: Fazla Mesai teklifi ("Eve git") ve akşam twist'i (ara sahne "Devam") geçilir, tutanak "ÇAY OCAĞI"
+    let ready = false;
+    for (let i = 0; i < 80 && !ready; i++) {
+      await wait(300);
+      if (await textAt(pg, 'UI', 'ÇAY OCAĞI')) ready = true;
+      else if (await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))) {
+        // akşam yolu ara sahnesi: "Geç ›" ya da son panel "Yarına"
+        const p =
+          (await textAt(pg, 'Cut', 'Yarına')) ??
+          (await textAt(pg, 'Cut', 'Geç ›')) ??
+          (await textAt(pg, 'Cut', 'Devam'));
+        if (p && i % 3 === 2) await tap(p);
+      } else {
+        const p = await textAt(pg, 'UI', 'Eve git');
+        if (p && i % 3 === 2) await tap(p);
+      }
+    }
+    ok(ready, `${name} ${DAYS[d]}: kazanç → tutanak "ÇAY OCAĞI"`);
+    if (!ready) break;
+    await wait(d === 4 ? 1500 : 700); // Cuma: hafta özeti girişi daha uzun
+    const cay = await textAt(pg, 'UI', 'ÇAY OCAĞI');
+    if (cay && cay.y > vp.viewport.height) {
+      // bilinen: 1080p Cuma tutanağı (3 yeni hedef) birincil düğmeyi ekran altına iter; klavye yolu (Enter) dener
+      console.log(`  ${name} ${DAYS[d]}: tutanak düğmesi ekran dışında (y ${Math.round(cay.y)}), Enter`);
+      await pg.keyboard.press('Enter');
+      await active('Hub');
+    } else await tapText('UI', 'ÇAY OCAĞI', 'Hub');
+    await wait(900);
+    let pr = await probe();
+    ok(pr.week === 1 && pr.day === d, `${name} ${DAYS[d]}: ocak günü H${pr.week} g${pr.day}`);
+    ok(pr.visitor === WHO[d], `${name} ${DAYS[d]}: ziyaretçi ${pr.visitor}`);
+    const at = (id) => {
+      const h = pr.objects.find((o) => o.id === id).hit;
+      return { x: (h.x + h.w / 2) * pr.s, y: (h.y + h.h / 2) * pr.s };
+    };
+    await tap(at('murat'));
+    await wait(350);
+    pr = await probe();
+    const said = pr.said.at(-1) ?? '';
+    const want = `hub.murat.talk.day.${[1, 2, 4, 5, 6][d]}`;
+    ok(said === want, `${name} ${DAYS[d]}: Murat gün satırı ${said} (${pr.reply ? 'cevaplı' : 'cevapsız'})`);
+    await tap(at('visitor'));
+    await wait(350);
+    pr = await probe();
+    ok(
+      pr.said.at(-1) === `hub.${WHO[d]}.visit.1` && pr.who === WHO[d] && !!pr.reply,
+      `${name} ${DAYS[d]}: ${WHO[d]} ilk sahne + Pınar cevabı`,
+    );
+    const have = pr.clues.filter((c) => c.have).map((c) => c.id);
+    const wantClues = { 0: [], 1: ['h1-sal'], 2: ['h1-sal', 'h1-car'], 3: ['h1-sal', 'h1-car', 'h1-per'] }[
+      d
+    ] ?? ['h1-sal', 'h1-car', 'h1-per', 'h1-cum'];
+    ok(
+      wantClues.every((c) => have.includes(c)),
+      `${name} ${DAYS[d]}: pano ${have.join(',') || '(boş)'}`,
+    );
+    if (d === 4) ok(pr.label === 'HAFTA SONU', `${name} cum: Devam "${pr.label}"`);
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f4b-${name}-${d + 1}-${DAYS[d]}.png`) });
+    if (d === 4) break;
+    await tap({ x: (pr.btn.x + pr.btn.w / 2) * pr.s, y: (pr.btn.y + pr.btn.h / 2) * pr.s });
+    await active('Agenda');
+    await wait(700);
+    await tapText('Agenda', 'Mesaiye başla', 'Game');
+  }
+  ok(
+    !/!>/.test(await pg.evaluate(() => window.__flow.trace.join(' '))),
+    `${name}: tur boyunca geçersiz akış yok`,
+  );
+  await ctx.close();
+}
+
 try {
   const phone = {
     viewport: { width: 402, height: 874 },
@@ -228,6 +361,8 @@ try {
   await run('phone-off', phone, false);
   await run('phone', phone, true);
   await run('pc', pc, true);
+  await tour('phone', phone);
+  if (SHOTS) await tour('pc', pc);
   if (SHOTS) {
     // kazanç girişi (ERTESİ SABAH) ve hafta sonu: doğrudan sahne (kare)
     for (const [name, vp] of [

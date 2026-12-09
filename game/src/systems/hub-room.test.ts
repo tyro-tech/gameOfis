@@ -92,11 +92,13 @@ describe('açıkken akış: her mesai sonu tek tıkla ocağa', () => {
 });
 
 describe('nesne → ekran eşlemesi', () => {
-  it('4 nesne, eylem kapalı kümede, her eylem bir kez (Murat, Özlük, Sicil, Devam)', () => {
+  it('nesneler: eylem kapalı kümede, her eylem bir kez (Murat, Özlük, Sicil, Devam + F4B pano, ziyaretçi, Bedo)', () => {
     expect(ROOM.objects.map((o) => o.act).sort()).toEqual([...ROOM_ACTS].sort());
-    expect(ROOM.objects.length).toBeGreaterThanOrEqual(4);
-    expect(ROOM.objects.length).toBeLessThanOrEqual(5);
-    expect(ROOM.objects.map((o) => ROOM_LABEL[o.act])).toEqual(['Murat Bey', 'Özlük', 'Sicil', 'Devam']);
+    expect(
+      ROOM.objects
+        .filter((o) => ['talk', 'shop', 'record', 'leave'].includes(o.act))
+        .map((o) => ROOM_LABEL[o.act]),
+    ).toEqual(['Murat Bey', 'Özlük', 'Sicil', 'Devam']);
   });
   it('Özlük → ShopScene (menü kipi), Sicil → ServiceRecordScene; ikisi de "Kapat" ile ocağa döner', () => {
     const shop = next('hub', roomEvent('shop', entry)!);

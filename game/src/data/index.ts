@@ -323,6 +323,11 @@ export interface Twist {
   next?: string;
   eff?: string;
   q?: string;
+  /**
+   * Sabit twist (F4B, Hikâye dilimi): rastgele havuza girmez; bu mod + persona + hafta + günde (0 Pzt … 4 Cum)
+   * kazanınca gelir, `clue` panoya eklenir, satır hafızasına `twists.<id>` görüldü yazılır.
+   */
+  fixed?: { mode: string[]; persona: string[]; week: number; day: number; clue?: string };
 }
 
 /** Gün içi olay (prototipteki EVENTS). Eylem yapılır, varsa ardından banner gösterilir; `mid` önce oynanacak ara sahne. */
@@ -772,6 +777,8 @@ export interface ChoiceFx {
   noTea?: boolean;
   /** günün ilk boss'u bu kadar gerçek sn önce sezilir (banner) */
   hint?: number;
+  /** pano ipucu (hub.json clues id; F4B E5): yalnız Hikâye diliminde ve ipucunun kendi haftasında (systems/choices-fx.ts) */
+  clue?: string;
   // --- Faz E (choices.json `v2`; docs/design/choices-v2.md §2, §7) ---
   /** Murat dedikodusu: günün sıradaki ilk boss'unun zaafı bugün açık; fısıltı boss'tan bu kadar gerçek sn önce */
   gossip?: number;

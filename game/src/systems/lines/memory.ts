@@ -81,6 +81,8 @@ export const STREAM = {
   lead: (boss: string, kind: string) => `bossLead:${boss}:${kind}`,
   intro: (persona: string) => `cut:${persona}:intro`,
   bossIntro: (boss: string) => `bossIntro:${boss}`,
+  /** çay ocağı (ADR 0019; F4B): konuşmacı başına (Murat, ziyaretçi, Bedo) */
+  hub: (who: string) => `hub:${who}`,
 } as const;
 
 /** Varsayılan tutma boyu: havuzun bir eksiği (tek satırlık havuzda 1), en çok HIST_CAP. */

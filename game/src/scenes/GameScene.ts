@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
+import { sliceOn } from '../systems/hub-room';
 import { NOTIFY } from '../systems/notify';
 import { DPR, shakeCss, uiK } from '../platform/screen';
 import { layout } from '../platform/layout-host';
@@ -3578,6 +3579,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       run,
       friday,
       goals: this.gl ? { gl: this.gl, t: this.t, w: this.w, ctx: goalCtxOf(location.search) } : null,
+      // F4B: Hikâye dilimi (ocak bayrağı + Survivor/Hikâye + Pınar): Cuma sabit twist'i + pano
+      slice: sliceOn(this.cfg.mode, this.persona, location.search) ? this.cfg.mode : null,
     };
     const sv = Save.data,
       fx = applyResult(sv, this.cfg, res) as Extract<ResultFx, { rule: 'day' }>,

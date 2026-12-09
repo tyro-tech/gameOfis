@@ -7,7 +7,6 @@ import {
   HUB_ACTS,
   TEA,
   applyHub,
-  claimableClues,
   hitRect,
   hubAfterShift,
   hubFx,
@@ -86,26 +85,28 @@ describe('hubView', () => {
     expect(v.objects.find((o) => o.id === 'counter')!.label).toBe('hub.obj.counter');
     expect(v.speak).toEqual({ ch: 'hub', who: 'murat' });
   });
-  it('rozetler: yeni hediye / açılacak ipucu tezgâhta, okunmamış ipucu panoda, çay seçilmediyse çayda', () => {
+  it('rozetler: yeni hediye tezgâhta, okunmamış ipucu panoda, çay seçilmediyse çayda', () => {
     const badge = (sv: HubSave, id: string) => hubView(sv, story).objects.find((o) => o.id === id)!.badge;
-    expect(badge(fresh({ day: 0 }), 'counter')).toBe(false); // ilk sabah: oynanmış gün yok
+    expect(badge(fresh({ day: 0 }), 'counter')).toBe(false); // ilk sabah: hediye yok
     expect(badge(fresh({ day: 0, giftsNew: ['murat3'] }), 'counter')).toBe(true);
     expect(badge(fresh({ day: 0, giftsNew: ['yok-boyle'] }), 'counter')).toBe(false); // bilinmeyen hediye
-    expect(badge(fresh({ day: 1 }), 'counter')).toBe(true); // Pzt oynandı → h1-pzt
-    expect(badge(fresh({ day: 1, clues: ['h1-pzt'] }), 'counter')).toBe(false);
+    expect(badge(fresh({ day: 1 }), 'counter')).toBe(false); // F4B: ipucu satır etkisiyle gelir, tezgâh vermez
     expect(badge(fresh({ cluesNew: [] }), 'board')).toBe(false);
     expect(badge(fresh({ cluesNew: ['h1-pzt'] }), 'board')).toBe(true);
     expect(badge(fresh({ tea: null }), 'tea')).toBe(true);
     expect(badge(fresh({ tea: 'demli' }), 'tea')).toBe(false);
   });
-  it('günde en çok bir ziyaretçi; yalnız takvimdeki gün; Murat ziyaretçi olamaz', () => {
+  it('günde en çok bir ziyaretçi; son OYNANAN günün takvimi; Murat ziyaretçi olamaz', () => {
+    // kazanç sonrası ocak: sv.day bir ileri, ziyaretçi az önce oynanan günün (F4B)
     const ids = (day: number) => hubView(fresh({ day }), story).objects.map((o) => o.id);
-    expect(ids(2)).toContain('visitor'); // H1 Çar: mahmut
-    expect(hubView(fresh({ day: 2 }), story).visitor).toBe('mahmut');
-    expect(ids(1)).not.toContain('visitor');
-    expect(visitorOf(fresh({ day: 3 }), H)).toBeNull(); // murat takvimde ama ilişki ekseni
+    expect(ids(3)).toContain('visitor'); // Çar oynandı: mahmut
+    expect(hubView(fresh({ day: 3 }), story).visitor).toBe('mahmut');
+    expect(ids(2)).not.toContain('visitor');
+    expect(hubView(fresh({ day: 2 }), { ...story, lastDay: 2 }).visitor).toBe('mahmut'); // Fesih: gün aynı
+    expect(visitorOf(fresh({ day: 4 }), H)).toBeNull(); // murat takvimde ama ilişki ekseni
     const twice: HubData = { ...H, visitors: [...H.visitors, { who: 'ibo', week: 1, day: 2 }] };
-    expect(visitorOf(fresh({ day: 2 }), twice)).toBe('mahmut'); // ilk eşleşen, tek
+    expect(visitorOf(fresh({ day: 3 }), twice)).toBe('mahmut'); // ilk eşleşen, tek
+    expect(visitorOf(fresh({ day: 0 }), twice, 2)).toBe('mahmut'); // lastDay açık verilirse o
   });
   it('Bedo görsel durumu haftaya göre kare seçer', () => {
     const frame = (day: number) => hubView(fresh({ day }), story).objects.find((o) => o.id === 'bedo')!.frame;
@@ -136,22 +137,14 @@ describe('applyHub: tek yazma yolu, idempotent', () => {
       expect(applyHub(sv, a, survivor)).toEqual([]);
     expect(sv).toEqual(snap);
   });
-  it('tezgâh: hediye bir kez teslim, oynanmış günlerin ipuçları bir kez eklenir', () => {
+  it('tezgâh: hediye bir kez teslim; ipucu VERMEZ (F4B: ipucu satır etkisi `fx: hint`)', () => {
     const sv = fresh({ day: 2, giftsNew: ['murat3'], gifts: ['murat3'] });
-    expect(applyHub(sv, { act: 'talk' }, story)).toEqual([
-      { t: 'gift', id: 'murat3' },
-      { t: 'clue', id: 'h1-pzt' },
-      { t: 'clue', id: 'h1-sal' },
-    ]);
-    expect([sv.giftsNew, sv.clues, sv.cluesNew]).toEqual([[], ['h1-pzt', 'h1-sal'], ['h1-pzt', 'h1-sal']]);
+    expect(applyHub(sv, { act: 'talk' }, story)).toEqual([{ t: 'gift', id: 'murat3' }]);
+    expect([sv.giftsNew, sv.clues, sv.cluesNew]).toEqual([[], [], []]);
     expect(sv.gifts).toEqual(['murat3']); // kalıcı hediye listesi değişmez
     const snap = structuredClone(sv);
     expect(applyHub(sv, { act: 'talk' }, story)).toEqual([]);
     expect(sv).toEqual(snap);
-  });
-  it('tezgâh: lastDay verilirse o gün dahil açar (Fesih: gün ilerlemez, hikâye ilerler)', () => {
-    expect(claimableClues(fresh({ day: 0 }), { ...story, lastDay: 0 })).toEqual(['h1-pzt']);
-    expect(claimableClues(fresh({ day: 0 }), story)).toEqual([]);
   });
   it('çay: geçerli id yazılır, aynı seçim olay üretmez, bilinmeyen reddedilir, null temizler', () => {
     const sv = fresh();
@@ -170,7 +163,7 @@ describe('applyHub: tek yazma yolu, idempotent', () => {
     expect(sv.clues).toEqual(['h1-pzt']);
   });
   it('iş arkadaşı: yalnız bugünün ziyaretçisi, günde bir, ilişki −5…+10', () => {
-    const sv = fresh({ day: 2, rel: { murat: 4 } });
+    const sv = fresh({ day: 3, rel: { murat: 4 } }); // Çar oynandı (mahmut)
     expect(applyHub(sv, { act: 'coworker', who: 'ibo', d: 1 }, story)).toEqual([]); // bugün gelen değil
     expect(applyHub(sv, { act: 'coworker', who: 'mahmut', d: 1 }, story)).toEqual([
       { t: 'rel', who: 'mahmut', v: 1 },
@@ -178,13 +171,13 @@ describe('applyHub: tek yazma yolu, idempotent', () => {
     expect(applyHub(sv, { act: 'coworker', who: 'mahmut', d: 1 }, story)).toEqual([]); // günde bir
     expect(sv.rel).toEqual({ murat: 4, mahmut: 1 });
     expect(sv.visitDay).toBe(2);
-    const hi = fresh({ day: 2, rel: { mahmut: 10 } as HubSave['rel'] });
+    const hi = fresh({ day: 3, rel: { mahmut: 10 } as HubSave['rel'] });
     applyHub(hi, { act: 'coworker', who: 'mahmut', d: 5 }, story);
     expect((hi.rel as Record<string, number>).mahmut).toBe(10);
-    const lo = fresh({ day: 2, rel: { mahmut: 'NaN' } as unknown as HubSave['rel'] });
+    const lo = fresh({ day: 3, rel: { mahmut: 'NaN' } as unknown as HubSave['rel'] });
     applyHub(lo, { act: 'coworker', who: 'mahmut', d: -9 }, story);
     expect((lo.rel as Record<string, number>).mahmut).toBe(-5);
-    expect(applyHub(fresh({ day: 2 }), { act: 'coworker', who: 'mahmut', d: NaN }, story)).toEqual([]);
+    expect(applyHub(fresh({ day: 3 }), { act: 'coworker', who: 'mahmut', d: NaN }, story)).toEqual([]);
   });
   it('Bedo: kayıt değişmez', () => {
     const sv = fresh(),

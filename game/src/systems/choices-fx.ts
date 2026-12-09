@@ -14,6 +14,9 @@ import {
   v2On,
 } from './choices';
 import { hitap } from './cuts';
+import { addClue, clueOfWeek } from './hub';
+import { sliceOn } from './hub-room';
+import type { ModeId } from './mode';
 import { activeGifts, forPersona, giftFx, giftsOf, relOf, type GiftFx } from './rel';
 import { isSelfMurat } from './self-murat';
 import { Save } from './save';
@@ -167,10 +170,30 @@ export function applyChoice(g: GameScene, scene: ChoiceScene, ch: Choice, mid: s
       } as DayEvent);
     }
   }
+  // F4B E5: "Dinle" pano ipucu (Hikâye dilimi, ipucunun haftası); bayrak kapalıyken yok
+  if (
+    choiceClue(
+      f.clue,
+      g.cfg?.mode,
+      g.persona,
+      typeof location !== 'undefined' ? location.search : '',
+      Save.weekNo(),
+    )
+  )
+    addClue(sv, f.clue);
   g.events?.emit('chips');
   Save.write();
   return true;
 }
+
+/** Seçim ipucu panoya girer mi (F4B E5): yalnız Hikâye dilimi (bayrak + mod + persona) ve ipucunun kendi haftası. */
+export const choiceClue = (
+  clue: string | undefined,
+  mode: ModeId | undefined,
+  persona: string,
+  search: string,
+  week: number,
+): clue is string => !!clue && sliceOn(mode, persona, search) && clueOfWeek(clue, week);
 
 /** Faz E: süre doldu (cevapsız): etki yok, ilişki yok; sahne bugün kapanır, tutanakta "Cevap vermedin.". */
 export function quietChoice(g: GameScene, scene: ChoiceScene): boolean {
