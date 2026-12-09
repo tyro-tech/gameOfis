@@ -6,6 +6,7 @@ import type { DaySecim, Tutum } from './choices';
 import type { OtSave } from './overtime';
 import type { ModeId } from './mode';
 import { catchUpGifts } from './rel';
+import { useScope, type ParkedCal, type StorySave } from './calendar';
 import type { LineSave } from './lines/memory';
 import {
   CURRENT,
@@ -77,10 +78,15 @@ export interface SaveData {
    * systems/encounter.ts vsShort). Göçte `seenBoss`'taki her tür 1 sayılır.
    */
   bossMet: Record<string, number>;
-  /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
+  /** Survivor finali (3. hafta Cuma): 'istifa' | 'kal'. Hikâye sonu buraya yazmaz (F4H: `story.done`). */
   finale?: string;
-  /** F4F: `finale`'yi yalnız Hikâye sonu yazdıysa 'story' (R20 Performans Notu açılmaz; Survivor finali yazmadıysa) */
-  finaleBy?: 'story';
+  /** schema 8 (F4H): Hikâye'ye özel ilerleme (son seçimi); Survivor'un `finale`'sinden ayrı */
+  story: StorySave;
+  /**
+   * schema 8 (F4H): o an oynanmayan takvim (`systems/calendar.ts`). Üst düzey `day/tries/next/lastTwist` oynanan
+   * kapsamındır; Hikâye dilimine girerken takvimler yer değiştirir, ana menüde ve açılışta Survivor'unki üsttedir.
+   */
+  cal: ParkedCal;
   /**
    * Hikâye turu (F4E): normal sonla biten her tur +1; yoksa 1. Gerçek son şartı (a) "2. tur". Profilde (yeni tur
    * sıfırlamaz); eski kayıtta yok, göç yok (okuma `tourOf`, NaN korumalı).
@@ -257,9 +263,13 @@ function boot(): SaveData {
   return data;
 }
 
-/** Yüklenen kaydı bugünkü kurallara getir (FK2: kapalıyken geçilmiş hediye eşiği, ör. Murat +10 → `murat10`). */
+/**
+ * Yüklenen kaydı bugünkü kurallara getir (FK2: kapalıyken geçilmiş hediye eşiği, ör. Murat +10 → `murat10`; F4H:
+ * takvim kapsamı Survivor).
+ */
 export function migrate(sv: SaveData): SaveData {
   catchUpGifts(sv);
+  useScope(sv, 'survivor'); // F4H: Hikâye oturumunda kapanmış kayıt: açılışta Survivor takvimi üstte
   return sv;
 }
 

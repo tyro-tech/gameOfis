@@ -80,6 +80,8 @@ Vizyon üç mod (Hikâye 2 hafta + 2. tur, Survivor, Fazla Mesai), mesailer aras
 
 Durum (2026-12-04): 1–2 F1; 3–4 F4 (`modes.json`, `RunConfig`, `applyResult`, kayıt schema 5 = mod/tempo ayrı; `flow-machine.ts` + `flow-director.ts`, mandalda dağınık geçiş 0). Fazla Mesai bugün tempoyu okuyor (saat kotası, prim): `pace: param` (eşlik); "Fazla Mesai'de yok sayılır" Designer kararıyla ayrı iş.
 
+Durum (2026-12-09, F4H): Hikâye ile Survivor takvimi ayrıldı (schema 8). Tam `story { week, day, tries, done, tour }` taşıması yerine en küçük ayrım: üst düzey `day/tries/next/lastTwist` oynanan kapsamın takvimi, öteki `cal`'da park eder (`systems/calendar.ts`; kapsam = Hikâye dilimi, yönetmen + `GameScene.init` kurar, açılış ve Ana menü Survivor). Gerekçe: ~40 okuyucu (sabah, ara sahne, twist, gündem, `Save.dayIdx/weekNo`) değişmeden doğru takvimi görür. Hikâye sonu `story.done`, Survivor finali `finale` (R20 yalnız ondan); `finaleBy` göçte kalkar (Hikâye sonu `story.done`'a taşınır, Hikâye izi olan eski kayıtta takvim Hikâye'ye de kopyalanır). `tour` üst düzeyde kalır (yalnız Hikâye yazar).
+
 ## Kararlar (2026-12-04)
 
 - **H3'te kalmış kayıt H2 Cuma'ya kırpılır** (Cenk, evet). Göç Faz 4'te, 2 haftalık takvim gelince yazılır (geçiş adımı 5, schema 3); şimdi yazılmaz. Fixture `v1-week3-finale-istifa.json` bugünden durur.

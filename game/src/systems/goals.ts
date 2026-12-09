@@ -24,6 +24,7 @@ import {
   type GoalsData,
   type PersonaId,
 } from '../data';
+import { calOf } from './calendar';
 import { itemOn } from './faz3-items';
 import { otUnlocked } from './overtime';
 import { EVO_LV } from './progression';
@@ -294,7 +295,7 @@ export const needOf = (d: GoalDef) =>
 export function reqMet(sv: SaveData, req: string | undefined, ctx: GoalCtx): boolean {
   if (!req) return true;
   if (req === 'item:contract') return ctx.contract;
-  if (req === 'week3') return sv.day >= 10 || !!sv.finale;
+  if (req === 'week3') return calOf(sv, 'survivor').day >= 10 || !!sv.finale; // Survivor takvimi (F4H)
   if (req === 'ot') return otUnlocked(sv);
   return false;
 }

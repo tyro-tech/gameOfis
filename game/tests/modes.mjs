@@ -6,6 +6,7 @@
 //   PC klavye: oklar + Enter → Survivor → Personel Dosyası (yalnız Kısa/Tam) → Esc → mod ekranı.
 //   Telefon: Fazla Mesai → Personel Dosyası (FAZLA MESAİYE BAŞLA) → "‹ Modlar" → mod ekranı; Hikâye → sabah (Pınar),
 //   gün mesaisi Hikâye modunda, kazanınca tutanak "ÇAY OCAĞI" (ocak bayrağı olmadan) → çay ocağı, Hikâye dilimi açık.
+//   F4H: Hikâye kendi takviminde (Pazartesi'den); Ana menüde Survivor'un günü yürümemiş.
 // Kareler: node game/tests/modes.mjs --shots <klasör> → f5a-phone-modes.png, f5a-pc-modes.png (+ Title, ocak).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -241,6 +242,12 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(st.story === true, 'telefon: Hikâye izi açık');
   ok(/menu:pickMode>prep start:HeroIntro/.test(st.tr), "telefon: Hikâye → kahraman cut-in'i (Pınar)");
   ok((await saved(pg)).prefs.mode === 'story', 'telefon: son mod kayıtta story');
+  // F4H: sabah Hikâye takvimi üste (Pazartesi), Survivor'un Salı'sı park
+  const sc = await saved(pg);
+  ok(
+    sc.day === 0 && sc.cal?.of === 'survivor' && sc.cal.day === 1,
+    `telefon: Hikâye sabahı kendi takviminde (gün ${sc.day}; Survivor gün ${sc.cal?.day} park)`,
+  );
   // gün mesaisi Hikâye modunda; kazanınca tutanak ocak (bayraksız)
   await pg.waitForTimeout(300);
   await pg.evaluate(() => {
@@ -282,6 +289,12 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await tap(await textAt(pg, 'Hub', 'Ana menü'));
   await active('Modes');
   ok((await pg.evaluate(() => window.__flow.story)) === false, 'telefon: Ana menü → mod ekranı, iz kapalı');
+  // F4H: menüde Survivor takvimi üstte ve yürümedi (Salı); Hikâye kazancı yalnız Hikâye takvimini ilerletti
+  const se = await saved(pg);
+  ok(
+    se.day === 1 && se.cal?.of === 'story' && se.cal.day === 1,
+    `telefon: Survivor gün ${se.day} (Salı, değişmedi), Hikâye gün ${se.cal?.day} park`,
+  );
   await ctx.close();
 }
 

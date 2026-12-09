@@ -23,18 +23,17 @@ export interface GradeSave {
 }
 interface GradeSv {
   finale?: string;
-  finaleBy?: 'story';
   grade?: GradeSave;
 }
 export const gradeMax = (d: GradeData = GRADE) => d.steps.length;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.floor(v) || 0));
 
 /**
- * Açık en yüksek not: kayıttaki, final görülmüşse en az 1 (eski kayıt göçsüz). Final yoksa 0. Yalnız Hikâye sonu
- * (`finaleBy: 'story'`, F4F) açmaz: R20 Survivor finalinin ödülü.
+ * Açık en yüksek not: kayıttaki, Survivor finali görülmüşse en az 1 (eski kayıt göçsüz). Final yoksa 0. Hikâye sonu
+ * `finale`'ye yazmaz (`story.done`, F4H): R20 Survivor finalinin ödülü.
  */
 export function gradeOpen(sv: GradeSv, d: GradeData = GRADE): number {
-  const base = sv.finale && sv.finaleBy !== 'story' ? 1 : 0;
+  const base = sv.finale ? 1 : 0;
   return clamp(Math.max(base, sv.grade?.open ?? 0), 0, gradeMax(d));
 }
 /** Seçili not: kayıtta yoksa en yüksek açık not (seçici orada açılır), açığın üstüne çıkamaz. */

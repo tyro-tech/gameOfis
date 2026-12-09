@@ -1,5 +1,6 @@
 import HUB_ from '../data/hub.json';
 import type { PersonaId } from '../data';
+import type { CalScope } from './calendar';
 import type { FlowEvent, HubEntry } from './flow-machine';
 import { hitRect } from './hub';
 import { MODES, type ModeId } from './mode';
@@ -87,6 +88,17 @@ export function sliceOn(mode: ModeId | undefined, persona: string, search = '', 
   const s = d.slice;
   return !!s && !!mode && s.mode.includes(mode) && s.persona.includes(persona) && hubAfter(mode, search, d);
 }
+
+/**
+ * Takvim kapsamı (F4H, systems/calendar.ts): Hikâye dilimi açık sabah Hikâye takvimiyle oynar, gerisi Survivor'unkiyle.
+ * Bayraklar kapalıyken (ocak, mod menüsü) her zaman Survivor: oyun bugünkü gibi tek takvim.
+ */
+export const calScope = (
+  mode: ModeId | undefined,
+  persona: string,
+  search = '',
+  d: RoomData = ROOM,
+): CalScope => (sliceOn(mode, persona, search, d) ? 'story' : 'survivor');
 
 /**
  * Tutanak birincil düğmesi: olay + etiket. Bayrak kapalıyken olay bugünküyle birebir aynı, etiket `null` (bugünkü
