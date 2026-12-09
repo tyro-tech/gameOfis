@@ -19,6 +19,7 @@ import {
   roomOn,
   shiftNext,
   shopClose,
+  tagBox,
   type RoomData,
 } from './hub-room';
 import { HUB_ART_H, HUB_ART_W } from '../ui/hub-art';
@@ -255,4 +256,42 @@ describe('çay ocağı telefonda dikey alanı doldurur (F3D)', () => {
       expect(L.btn.y + L.btn.h / 2).toBeGreaterThan(H / 2);
       expect(L.btn.y + L.btn.h).toBeLessThanOrEqual(H - bottom);
     });
+});
+
+describe('etiket yerleşimi (F4C okunurluk)', () => {
+  const visitor = ROOM.objects.find((o) => o.act === 'visit')!,
+    pano = ROOM.objects.find((o) => o.act === 'clues')!;
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // telefon 402×874 (çentik + ev çubuğu), PC 1920×1080 → mantıksal 960×540, küçük telefon 375×667
+  it.each([
+    [402, 874, 59, 34],
+    [960, 540, 0, 0],
+    [375, 667, 20, 0],
+  ])("%i×%i: ziyaretçi etiketi bacakları, Devam'ı ve söz kutusunu örtmez, ekranda", (W, H, top, bottom) => {
+    const L = roomLayout(W, H, { top, bottom, left: 0, right: 0 }),
+      [rx, ry, rw, rh] = visitor.rect,
+      legs = { x: L.art.x + rx * L.k, y: L.art.y + (ry + rh / 2) * L.k, w: rw * L.k, h: (rh / 2) * L.k },
+      b = tagBox(visitor, L, 72, 22, H - bottom);
+    expect(overlap(b, legs)).toBe(false);
+    expect(overlap(b, L.btn)).toBe(false);
+    expect(overlap(b, L.cap)).toBe(false);
+    expect(b.y).toBeGreaterThanOrEqual(top);
+    expect(b.y + b.h).toBeLessThanOrEqual(H - bottom);
+  });
+  it('pano şeridinin düz işlev etiketi var ("Pano", yeni mizah yok), dokunma hedefi ≥ 44 pt', () => {
+    expect(pano.tag).not.toBe('none');
+    expect(ROOM_LABEL.clues).toBe('Pano');
+    for (const [W, H] of [
+      [402, 874],
+      [960, 540],
+    ]) {
+      const L = roomLayout(W, H),
+        hb = objHit(pano, L),
+        b = tagBox(pano, L, 48, 22, H);
+      expect(Math.min(hb.w, hb.h)).toBeGreaterThanOrEqual(44);
+      expect(overlap(b, L.btn)).toBe(false);
+      expect(b.y).toBeGreaterThanOrEqual(L.art.y);
+    }
+  });
 });

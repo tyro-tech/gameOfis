@@ -16,6 +16,7 @@ import {
   roomEvent,
   roomLayout,
   sliceOn,
+  tagBox,
   type Box,
   type RoomObj,
 } from '../systems/hub-room';
@@ -317,11 +318,12 @@ export class HubScene extends Phaser.Scene {
     this.time.addEvent({ delay: 520, loop: true, callback: puff });
   }
 
-  /** Nesne etiketi: koyu pixel şerit, beyaz yazı; nesnenin altında ya da üstünde, sanat içinde kalır. */
+  /**
+   * Nesne etiketi: koyu pixel şerit, beyaz yazı; yeri `tagBox` (nesnenin altı/üstü; ziyaretçide başın üstü ya da
+   * sanatın altı, bacakları örtmez).
+   */
   private tag(o: RoomObj, L: ReturnType<typeof roomLayout>) {
-    const k = L.k,
-      cx = L.art.x + (o.rect[0] + o.rect[2] / 2) * k,
-      t = this.add
+    const t = this.add
         .text(0, 0, o.act === 'visit' && this.visitor ? speakerName(this.visitor) : ROOM_LABEL[o.act], {
           fontFamily: FONT_BODY,
           fontSize: '13px',
@@ -329,18 +331,9 @@ export class HubScene extends Phaser.Scene {
           color: COL.ink,
         })
         .setOrigin(0.5),
-      w = Math.ceil(t.width) + 14,
-      h = 22,
-      x = Phaser.Math.Clamp(Math.round(cx), L.art.x + w / 2 + 2, L.art.x + L.art.w - w / 2 - 2),
-      y =
-        o.tag === 'above'
-          ? Math.max(L.art.y + h / 2 + 2, Math.round(L.art.y + o.rect[1] * k - h / 2 - 2))
-          : Math.min(
-              L.art.y + L.art.h - h / 2 - 2,
-              Math.round(L.art.y + (o.rect[1] + o.rect[3]) * k + h / 2 + 2),
-            );
-    const bg = this.add.rectangle(0, 0, w, h, 0x15171c, 0.88).setStrokeStyle(1, 0x5a5270);
-    return this.add.container(x, y, [bg, t]);
+      b = tagBox(o, L, Math.ceil(t.width) + 14, 22, view(this).height - insets().bottom);
+    const bg = this.add.rectangle(0, 0, b.w, b.h, 0x15171c, 0.88).setStrokeStyle(1, 0x5a5270);
+    return this.add.container(b.x + b.w / 2, b.y + b.h / 2, [bg, t]);
   }
 
   /** Söz kutusu (kâğıt): solda konuşanın büstü, sağda ad + satır, altında cevap (Pınar). İlk söze kadar gizli. */

@@ -5,6 +5,8 @@ import { Haptic } from '../platform/haptics';
 import { Audio } from '../systems/audio';
 import { Crash } from '../systems/crash';
 import { uiInsets as insets } from '../platform/screen';
+import { ScrollArea } from '../ui/scroll-area';
+import { resultFit } from '../ui/result-fit';
 import {
   BOSSC,
   ED,
@@ -4079,8 +4081,10 @@ export class UIScene extends Phaser.Scene {
         8,
       );
     }
-    const bh = y + 132;
-    const top = Math.max(12 + insets().top, (H - bh) / 2);
+    // yerleşim (ui/result-fit.ts, F4C): sığmazsa kâğıt ekrana kısılır, içerik kayar; düğmeler hep görünür
+    const sa0 = insets(),
+      fit = resultFit(H, sa0.top, sa0.bottom, y),
+      { top, bh } = fit;
     const paper = frame(this, 0, top + bh / 2, cw, bh, 'paper'); // pixel kâğıt (ui/frames.ts)
     // damga
     const stamp = this.add
@@ -4097,9 +4101,29 @@ export class UIScene extends Phaser.Scene {
       .rectangle(stamp.x - sb.width / 2, stamp.y, sb.width + 4, sb.height + 2)
       .setStrokeStyle(2, r.win ? 0x1f8a4c : 0xd63a52)
       .setAngle(-12);
-    c.add([paper, stampBox, stamp]);
-    for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
-    c.add(parts);
+    c.add(paper);
+    if (fit.scroll > 0) {
+      // içerik penceresi: kâğıdın üstünden düğme bloğuna; fare tekerleği, sürükleme, PageUp/PageDown/Home/End
+      // (oklar düğme odağında kalır, ui/keys.ts)
+      const sa = new ScrollArea(this, W / 2 - cw / 2 + 4, top + 4, cw - 8, fit.view - 4);
+      sa.content.setX(W / 2).setDepth(30);
+      for (const o of [stampBox, stamp, ...parts])
+        (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y - top - 4);
+      sa.content.add([stampBox, stamp, ...parts]);
+      sa.setContentHeight(y - 4);
+      sa.fades(COL.paper, 30);
+      const kb = this.input.keyboard,
+        keys = (e: KeyboardEvent) => sa.key(e.key, false);
+      kb?.on('keydown', keys);
+      c.once('destroy', () => {
+        kb?.off('keydown', keys);
+        sa.destroy();
+      });
+    } else {
+      c.add([stampBox, stamp]);
+      for (const o of parts) (o as Phaser.GameObjects.Text).setY((o as Phaser.GameObjects.Text).y + top);
+      c.add(parts);
+    }
     if (r.finale) {
       // final (3. hafta Cuma): kal → kısa panel → hafta sonu → Hafta 4; istifa → karaktere özel kapanış → son
       const choose = (k: 'kal' | 'istifa') => {

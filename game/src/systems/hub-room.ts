@@ -29,8 +29,11 @@ export interface RoomObj {
   act: RoomAct;
   /** sanat pikseli [x, y, w, h]; dokunma kutusu `hitRect` ile ≥ 44 pt */
   rect: [number, number, number, number];
-  /** etiket nesnenin altında mı üstünde mi (`none`: etiketsiz, ör. pano şeridi kendi kartlarını çizer) */
-  tag: 'below' | 'above' | 'none';
+  /**
+   * etiket nesnenin altında mı üstünde mi (`none`: etiketsiz). `head`: ayakta duran karakter (ziyaretçi, F4C): etiket
+   * başın üstünde, sığmazsa sanatın altında ya da yanında; bacakları örtmez (`tagBox`).
+   */
+  tag: 'below' | 'above' | 'head' | 'none';
   /**
    * çizim dokusu (ui/hub-art.ts; `sp`: atlas karakteri, kare sahnede) ve sanat pikselinde konumu: sol üst köşe (yoksa
    * `rect` köşesi); dilim karakterlerinde (ziyaretçi, Bedo; F4B) ayak noktası (alt orta)
@@ -59,7 +62,7 @@ export const ROOM_LABEL: Readonly<Record<RoomAct, string>> = {
   shop: 'Özlük',
   record: 'Sicil',
   leave: 'Devam',
-  clues: '',
+  clues: 'Pano',
   visit: '', // ziyaretçinin adı (sahne)
   bedo: 'Bedo',
 };
@@ -268,6 +271,41 @@ export function roomLayout(
     title,
     landscape,
   };
+}
+
+const hits = (a: Box, b: Box, pad = 2) =>
+  a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+
+/**
+ * Nesne etiketinin kutusu (mantıksal piksel, sol üst + boyut); `w`×`h` etiket ölçüsü, `screenH` ekranın kullanılabilir
+ * alt sınırı. `above`/`below`: nesnenin üstü/altı, sanatın içinde. `head` (F4C): sırayla başın üstü → sanatın altı
+ * (ekran dışına ve söz kutusuna taşmadan) → sağ yan → sol yan (baş hizası); Devam düğmesi ve söz kutusuyla çakışan
+ * aday atlanır, hiçbiri olmazsa `below`.
+ */
+export function tagBox(o: RoomObj, L: RoomLayout, w: number, h: number, screenH = Infinity): Box {
+  const k = L.k,
+    [rx, ry, rw, rh] = o.rect,
+    A = L.art,
+    cx = Math.round(A.x + (rx + rw / 2) * k),
+    clampX = (x: number) => Math.max(A.x + 2, Math.min(x, A.x + A.w - w - 2)),
+    at = (x: number, y: number): Box => ({ x: Math.round(x), y: Math.round(y), w, h }),
+    above = at(clampX(cx - w / 2), Math.max(A.y + 2, A.y + ry * k - h - 2)),
+    below = at(clampX(cx - w / 2), Math.min(A.y + A.h - h - 2, A.y + (ry + rh) * k + 2));
+  if (o.tag === 'above') return above;
+  if (o.tag !== 'head') return below;
+  const top = A.y + ry * k,
+    free = (b: Box, inArt: boolean) =>
+      !hits(b, L.btn) &&
+      !hits(b, L.cap) &&
+      b.y + b.h <= screenH &&
+      (!inArt || (b.x >= A.x && b.x + b.w <= A.x + A.w && b.y >= A.y)),
+    cands: [Box, boolean][] = [
+      [at(clampX(cx - w / 2), top - h - 2), true],
+      [at(clampX(cx - w / 2), A.y + A.h + 4), false],
+      [at(A.x + (rx + rw) * k + 2, top), true],
+      [at(A.x + rx * k - w - 2, top), true],
+    ];
+  return cands.find(([b, inArt]) => free(b, inArt))?.[0] ?? below;
 }
 
 /** Nesnenin dokunma kutusu (mantıksal piksel): sanat `rect`i ≥ 44 pt'ye büyür, sanat alanına kırpılmaz. */

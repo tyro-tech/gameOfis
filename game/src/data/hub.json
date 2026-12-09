@@ -12,7 +12,7 @@
         "tex": "hub_counter",
         "at": [28, 76]
       },
-      { "id": "pano", "act": "clues", "rect": [90, 8, 26, 22], "tag": "none", "tex": "" },
+      { "id": "pano", "act": "clues", "rect": [90, 8, 26, 22], "tag": "below", "tex": "" },
       { "id": "ozluk", "act": "shop", "rect": [3, 16, 28, 24], "tag": "below", "tex": "hub_board" },
       { "id": "sicil", "act": "record", "rect": [4, 82, 20, 44], "tag": "below", "tex": "hub_cabinet" },
       { "id": "devam", "act": "leave", "rect": [94, 40, 22, 84], "tag": "below", "tex": "hub_door" },
@@ -20,7 +20,7 @@
         "id": "visitor",
         "act": "visit",
         "rect": [76, 152, 22, 32],
-        "tag": "below",
+        "tag": "head",
         "tex": "sp",
         "at": [87, 183]
       },

@@ -23,13 +23,13 @@ export class ScrollArea {
   ) {
     this.content = clipRect(scene.add.container(0, top), x, top, w, h);
     const inside = (p: Phaser.Input.Pointer) => this.contains(p);
-    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    this.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (!inside(p)) return;
       this.dragged = false;
       this.vel = 0;
       this.down = { py: p.y, y: this.y, t: p.time, last: p.y, lt: p.time };
     });
-    scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+    this.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.down || !p.isDown) return;
       const dy = (p.y - this.down.py) / this.zoom;
       if (!this.dragged && Math.abs(dy) < 6) return;
@@ -40,17 +40,35 @@ export class ScrollArea {
       this.down.lt = p.time;
       this.set(this.down.y - dy);
     });
-    scene.input.on('pointerup', () => {
+    this.on('pointerup', () => {
       this.down = null;
     });
-    scene.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+    this.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
       if (inside(p)) this.set(this.y + dy * 0.5);
     });
-    scene.events.on('update', () => {
-      if (this.down || Math.abs(this.vel) < 0.2) return;
-      this.set(this.y + this.vel);
-      this.vel *= 0.92;
-    });
+    scene.events.on('update', this.tick, this);
+  }
+  private offs: (() => void)[] = [];
+  private on(ev: string, fn: (...a: never[]) => void) {
+    this.scene.input.on(ev, fn);
+    this.offs.push(() => this.scene.input.off(ev, fn));
+  }
+  private tick() {
+    if (this.down || Math.abs(this.vel) < 0.2) return;
+    this.set(this.y + this.vel);
+    this.vel *= 0.92;
+  }
+  /**
+   * Uzun ömürlü sahnede (UIScene tutanağı) panel kapanınca dinleyicileri bırak: sahne kapanırken InputPlugin
+   * kendi dinleyicilerini temizler ama `update` dinleyicisi sahne olaylarında kalır.
+   */
+  destroy() {
+    this.offs.forEach((f) => f());
+    this.offs = [];
+    this.scene.events.off('update', this.tick, this);
+    this.fadeTop?.destroy();
+    this.fadeBot?.destroy();
+    if (this.content.active) this.content.destroy();
   }
   private get zoom() {
     return this.scene.cameras.main.zoom;
@@ -75,15 +93,21 @@ export class ScrollArea {
     const kb = this.scene.input.keyboard;
     if (!kb) return this;
     this.scene.data.set('scrollKeys', true);
-    const h = (e: KeyboardEvent) => {
-      const step = { ArrowDown: 48, ArrowUp: -48, PageDown: this.h * 0.85, PageUp: -this.h * 0.85 }[e.key];
-      if (step) this.set(this.y + step);
-      else if (e.key === 'Home') this.set(0);
-      else if (e.key === 'End') this.set(this.max);
-    };
+    const h = (e: KeyboardEvent) => this.key(e.key);
     kb.on('keydown', h);
     this.scene.events.once('shutdown', () => kb.off('keydown', h));
     return this;
+  }
+  /** Tuşla kaydır: PageUp/PageDown, Home/End; `arrows` açıkken Yukarı/Aşağı da (kapalıyken oklar odakta kalır). */
+  key(k: string, arrows = true) {
+    const step = {
+      ...(arrows ? { ArrowDown: 48, ArrowUp: -48 } : {}),
+      PageDown: this.h * 0.85,
+      PageUp: -this.h * 0.85,
+    }[k];
+    if (step) this.set(this.y + step);
+    else if (k === 'Home') this.set(0);
+    else if (k === 'End') this.set(this.max);
   }
   get scrollable() {
     return this.max > 0;
