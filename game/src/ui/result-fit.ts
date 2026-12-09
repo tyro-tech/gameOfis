@@ -27,13 +27,20 @@ export interface ResultFit {
   bottom: number;
 }
 
-export function resultFit(H: number, safeTop: number, safeBottom: number, content: number): ResultFit {
-  const avail = Math.max(RESULT_FOOT + RESULT_MIN_VIEW, H - safeTop - safeBottom - 2 * RESULT_MARGIN);
-  const bh = Math.min(content + RESULT_FOOT, avail);
+/** `foot`: düğme bloğu yüksekliği (varsayılan `RESULT_FOOT`; Hikâye finali şart satırlarıyla uzar, F4E). */
+export function resultFit(
+  H: number,
+  safeTop: number,
+  safeBottom: number,
+  content: number,
+  foot = RESULT_FOOT,
+): ResultFit {
+  const avail = Math.max(foot + RESULT_MIN_VIEW, H - safeTop - safeBottom - 2 * RESULT_MARGIN);
+  const bh = Math.min(content + foot, avail);
   const minTop = RESULT_MARGIN + safeTop,
     maxTop = Math.max(minTop, H - safeBottom - RESULT_MARGIN - bh);
   const top = Math.round(Math.min(maxTop, Math.max(minTop, (H - bh) / 2)));
-  const view = bh - RESULT_FOOT;
+  const view = bh - foot;
   return {
     top,
     bh,

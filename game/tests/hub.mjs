@@ -573,8 +573,7 @@ async function trueEnd(name, vp) {
     await S.shot('istifa-open');
     await S.tapText('UI', 'İSTİFA ET', 'Cut');
     await wait(900);
-    await S.tap((await textAt(pg, 'Cut', 'Devam')) ?? { x: 10, y: 10 });
-    await wait(900);
+    ok(await cutTo(S, '18:01 · TÜM ŞİRKETE'), `${name} gerçek son: pano maili paneli`);
     await wait(SHOTS ? 3000 : 0);
     await S.shot('gercek');
     await S.tapText('Cut', 'Geç ›', 'Title');

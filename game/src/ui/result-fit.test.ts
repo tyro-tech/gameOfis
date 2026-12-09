@@ -37,4 +37,10 @@ describe('resultFit (tutanak yerleşimi)', () => {
       expect(Number.isNaN(f.top)).toBe(false);
     }
   });
+  it('F4E: uzun düğme bloğu (Hikâye finali şartları) içerik penceresinden düşülür', () => {
+    const f = resultFit(540, 0, 0, 900, RESULT_FOOT + 96);
+    expect(f.view).toBe(f.bh - RESULT_FOOT - 96);
+    expect(f.scroll).toBe(900 - f.view);
+    expect(resultFit(540, 0, 0, 900)).toEqual(resultFit(540, 0, 0, 900, RESULT_FOOT));
+  });
 });

@@ -6,7 +6,7 @@ import { Audio } from '../systems/audio';
 import { Crash } from '../systems/crash';
 import { uiInsets as insets } from '../platform/screen';
 import { ScrollArea } from '../ui/scroll-area';
-import { resultFit } from '../ui/result-fit';
+import { RESULT_FOOT, resultFit } from '../ui/result-fit';
 import {
   BOSSC,
   ED,
@@ -4085,12 +4085,11 @@ export class UIScene extends Phaser.Scene {
         8,
       );
     }
-    // F4E Hikâye finali: düğmelerin altında gerçek son şartları (ui/story-end-ui.ts); kâğıt o kadar uzar
+    // F4E Hikâye finali: düğmelerin altında gerçek son şartları (ui/story-end-ui.ts); düğme bloğu o kadar uzar
     const endP = r.finale && r.storyEnd ? STORY_FOOT : 0;
-    y += endP;
     // yerleşim (ui/result-fit.ts, F4C): sığmazsa kâğıt ekrana kısılır, içerik kayar; düğmeler hep görünür
     const sa0 = insets(),
-      fit = resultFit(H, sa0.top, sa0.bottom, y),
+      fit = resultFit(H, sa0.top, sa0.bottom, y, RESULT_FOOT + endP),
       { top, bh } = fit;
     const paper = frame(this, 0, top + bh / 2, cw, bh, 'paper'); // pixel kâğıt (ui/frames.ts)
     // damga
