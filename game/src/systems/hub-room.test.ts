@@ -17,6 +17,7 @@ import {
   roomLayout,
   roomOn,
   shiftNext,
+  shopClose,
   type RoomData,
 } from './hub-room';
 import { HUB_ART_H, HUB_ART_W } from '../ui/hub-art';
@@ -124,17 +125,34 @@ describe('nesne → ekran eşlemesi', () => {
     // ocaktayken verisiz `open` geçersiz (ocağa dönüş yolu kaybolmasın)
     expect(next('hub', { type: 'open', screen: 'shop', persona: 'pinar' }).invalid).toBe(true);
   });
-  it("Devam: sabah; hafta sonunda Hafta sonu (Özlük, Pazartesi'ye dön); Murat sahnede kalır (olay yok)", () => {
+  it("Devam: kısa sabah (F3C); hafta sonunda Hafta sonu (Özlük, Pazartesi'ye kısa sabah); Murat sahnede kalır", () => {
     expect(roomEvent('talk', entry)).toBeNull();
     expect(next('hub', roomEvent('leave', entry)!)).toEqual({
       state: 'prep',
-      steps: [{ op: 'morning', persona: 'pinar' }],
+      steps: [{ op: 'morning', persona: 'pinar', short: true }],
     });
     const we = next('hub', roomEvent('leave', { ...entry, weekEnd: true })!);
     expect(we).toEqual({
       state: 'shop',
-      steps: [{ op: 'start', scene: 'Shop', data: { weekend: true, persona: 'pinar' } }],
+      steps: [{ op: 'start', scene: 'Shop', data: { weekend: true, persona: 'pinar', short: true } }],
     });
+    // Özlük (hafta sonu) Kapat → Pazartesi sabahı da kısa
+    const close = shopClose({ weekend: true, persona: 'pinar', hub: null, short: true });
+    expect(next('shop', close)).toEqual({
+      state: 'prep',
+      steps: [{ op: 'morning', persona: 'pinar', short: true }],
+    });
+  });
+  it('Özlük Kapat: bayrak kapalıyken olay bugünküyle birebir (short alanı yok)', () => {
+    expect(shopClose({ weekend: true, persona: 'ibo', hub: null })).toEqual({
+      type: 'morning',
+      persona: 'ibo',
+    });
+    expect(shopClose({ weekend: false, persona: 'ibo', hub: null })).toEqual({ type: 'quit' });
+    expect(shopClose({ weekend: false, persona: 'ibo', hub: entry })).toEqual({ type: 'back', hub: entry });
+    expect(next('shop', { type: 'morning', persona: 'ibo' }).steps).toEqual([
+      { op: 'morning', persona: 'ibo' },
+    ]);
   });
   it('Devam etiketi tutanaktaki hedef: ertesi sabah / aynı gün tekrar / hafta sonu', () => {
     expect(leaveLabel(entry, 'Aynı Gün Tekrar')).toBe('ERTESİ SABAH');

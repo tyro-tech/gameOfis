@@ -23,6 +23,7 @@ import { cycleZimmet, faz3On, setTwin, twinOf, zimmetId, type Twin } from '../sy
 import { ScrollArea } from '../ui/scroll-area';
 import { Flow } from '../systems/flow-director';
 import type { HubEntry } from '../systems/flow-machine';
+import { shopClose } from '../systems/hub-room';
 import { Save } from '../systems/save';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { layout } from '../platform/layout-host';
@@ -41,6 +42,8 @@ export class ShopScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
   /** çay ocağından açıldıysa (F3A) giriş verisi: Kapat ocağa döner */
   private hub: HubEntry | null = null;
+  /** hafta sonuna ocaktan geçildi (F3C): Pazartesi sabahı kısa */
+  private short = false;
   private rows!: Phaser.GameObjects.Container;
   /** satır alanı: sığmazsa kaydırılır (iPhone SE: 12 kalem) */
   private area!: ScrollArea;
@@ -53,20 +56,17 @@ export class ShopScene extends Phaser.Scene {
   constructor() {
     super('Shop');
   }
-  init(d: { weekend?: boolean; persona?: PersonaId; hub?: HubEntry }) {
+  init(d: { weekend?: boolean; persona?: PersonaId; hub?: HubEntry; short?: boolean }) {
     this.weekend = !!d.weekend;
     this.persona = d.persona ?? 'pinar';
     this.hub = d.hub ?? null;
+    this.short = !!d.short;
   }
-  /** Kapat: hafta sonu → Pazartesi; ocaktan açıldıysa → ocak; menüden → ana menü (bugünkü) */
+  /** Kapat: hafta sonu → Pazartesi; ocaktan açıldıysa → ocak; menüden → ana menü (systems/hub-room.ts shopClose) */
   private close() {
     Flow.send(
       this,
-      this.weekend
-        ? { type: 'morning', persona: this.persona }
-        : this.hub
-          ? { type: 'back', hub: this.hub }
-          : { type: 'quit' },
+      shopClose({ weekend: this.weekend, persona: this.persona, hub: this.hub, short: this.short }),
     );
   }
 

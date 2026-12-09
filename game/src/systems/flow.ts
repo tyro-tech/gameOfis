@@ -16,8 +16,13 @@ export interface PrepStep {
  * gelir ve "Geç" ile atlanır; "Ara sahneler: kapalı" yalnız gün içi sahneleri kapatır (Cenk 2026-11-30: "prolog her
  * yeni mesaide olsun, isteyen geçsin"). Günün sabah durumu, gündem ve lanet adayları kayda yazılır; dönen ilk adımı
  * (ve zincirini) yalnız akış yönetmeni (systems/flow-director.ts) oynatır. Sahne geçişi yapmaz.
+ *
+ * `short` (F3C, ADR 0019 §7): çay ocağından gelindi. Varış panelleri (ev, araç, çay ocağı/turnike) atlanır, ilk adım
+ * doğrudan Mesai Kartı: ocak az önce görüldü, dokunuş bütçesi bayrak kapalı yolu aşmaz (tap-budget.ts). Kayıt işleri
+ * (sabah durumu, gündem, lanet) aynen yapılır; günün kuralı ve sabahın etkisi oyunda gün başlığında. "Yolda oyna"
+ * açıksa yolculuk kalır, ardından panel yok. İlk gün (prolog/eğitim) kısalmaz.
  */
-export function planMorning(persona: PersonaId): PrepStep {
+export function planMorning(persona: PersonaId, short = false): PrepStep {
   const game = { scene: 'Game', data: { persona } };
   // ilk gün, eğitim görülmediyse: prologun metrobüse kadarki panelleri → oynanabilir metrobüs eğitimi
   if (!Save.data.seenTut && Save.data.day === 0) {
@@ -74,6 +79,14 @@ export function planMorning(persona: PersonaId): PrepStep {
   if (first) return { scene: 'Cut', data: { list: MORNING, persona, next: game } };
   // Mesai Kartı (scenes/AgendaScene.ts): gündem + lanet seçimi; yolculuktan ÖNCE (Game açılırken lanet bilinmeli)
   const card = (next: { scene: string; data: object }) => ({ scene: 'Agenda', data: { persona, next } });
+  if (short) {
+    const sc = rideOf(persona).sc;
+    return card(
+      RideSettings.on && PLAYABLE_RIDES.includes(sc)
+        ? { scene: 'Game', data: { persona, ride: sc, after: [] } }
+        : game,
+    );
+  }
   const list = morningShort(persona);
   Save.write(); // morningShort bugünün varış türünü yazar (yarın aynısı gelmesin)
   const sc = rideOf(persona).sc,

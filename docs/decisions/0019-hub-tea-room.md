@@ -69,6 +69,8 @@ Bugün bu işlevler beş ayrı yere dağılmış:
 | Akşam çay ocağı paneli (`cuts.ts`) | Hikâye'de merkez onun yerini alır; akşam twist'i kısa ara sahne olarak kalır. Survivor'da bugünkü kapanış.                                                       |
 | Sabah varış paneli (çay ocağı)     | Hikâye'de kısalır (merkez az önce görüldü); Survivor'da aynen.                                                                                                   |
 
+F3C (2026-12-09): çay ocağı bayrağı (`hub.json room.on`) açıkken Survivor da mesai sonu ocağa uğradığı için kısa sabah her moda uygulanır: ocaktan gelen oyuncunun sabahı varış panelleri olmadan doğrudan Mesai Kartı (`flow.planMorning short`; "Yolda oyna" açıksa yolculuk kalır, panel yok); hafta sonunda Özlük'ten Pazartesi'ye de kısa. İlk gün (prolog/eğitim) kısalmaz. Bayrak kapalıyken sabah aynen. Dokunuş: kapalı = açık (hafta içi 3, hafta sonu 4), `tap-budget.test.ts` gerçek akışı yürür, `tests/hub.mjs` headless sayar.
+
 ## Seçenekler
 
 | Seçenek                                      | Neden reddedildi                                                                                                                  |

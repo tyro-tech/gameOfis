@@ -146,10 +146,10 @@ describe('merkez ve Hikâye (Faz 3/4)', () => {
     for (const mode of ['survivor', 'tutorial'] as const)
       expect(next('result', { type: 'next', persona: 'pinar', weekEnd: false, mode }).state).toBe('prep');
   });
-  it('merkezden çıkış sabaha', () => {
+  it('merkezden çıkış kısa sabaha (F3C, ADR 0019 §7: merkez az önce görüldü)', () => {
     expect(next('hub', { type: 'leaveHub', persona: 'pinar' })).toEqual({
       state: 'prep',
-      steps: [{ op: 'morning', persona: 'pinar' }],
+      steps: [{ op: 'morning', persona: 'pinar', short: true }],
     });
   });
 });
