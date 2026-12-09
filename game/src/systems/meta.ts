@@ -76,6 +76,8 @@ export function weekScale(w: number, d = 0) {
     boss: r(W.boss) * g(D.boss),
     /** boss saldırı hasarı çarpanı (GameScene.damagePlayer ve boss teması) */
     bossDmg: r(W.bossDmg) * g(D.bossDmg),
+    /** hafta no (tempo-hafta boss hasarı, balance.ts bossDmgMul) */
+    week: Math.max(1, Math.floor(w)),
     pay: r(W.pay),
     ease: k < W.easeWeeks,
     /** başlıktaki zorluk göstergesi (🌶️ sayısı) */

@@ -2001,7 +2001,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (src) this.killer = src;
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
     d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
-    if (src && ED[src]?.boss && !this.ot) d *= bossDmgMul(src, this.quick, this.ws.bossDmg ?? 1); // tür, tempo, hafta + gün (balance.json)
+    if (src && ED[src]?.boss && !this.ot)
+      d *= bossDmgMul(src, this.quick, this.ws.bossDmg ?? 1, this.ws.week); // tür, tempo, hafta + gün (balance.json)
     d *= choiceDmgMul(this, src); // Faz E: sakin toplantı ×0,85, öfkeli boss ×1,2
     const dd = this.survHit(d * this.p.dtk);
     if (dd <= 0) {
@@ -2512,7 +2513,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           e.dmg *
           (e.type === weak ? 1.2 : 1) *
           bugTouchMul(e) *
-          (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg) : 1) * // boss teması
+          (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg, this.ws.week) : 1) * // boss teması
           (e.dmgMul ?? 1); // Faz E: sakin toplantı ×0,85, öfkeli ×1,2
         touch += td;
         if (this.hurtTap) {
