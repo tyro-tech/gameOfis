@@ -67,14 +67,13 @@ describe('seçim', () => {
     expect(menuFocus(null)).toBe('story');
     expect(menuFocus(NaN)).toBe('story');
   });
-  it('büstler: Hikâye Pınar, Survivor ≤ 3 (son seçilen önde), Fazla Mesai son seçilen', () => {
-    const un = ['pinar', 'mahmut', 'ibo', 'serkan'] as const;
-    expect(menuFaces('story', [...un], 'ibo')).toEqual(['pinar']);
-    expect(menuFaces('survivor', [...un], 'ibo')).toEqual(['ibo', 'pinar', 'mahmut']);
-    expect(menuFaces('survivor', ['pinar'], 'yok')).toEqual(['pinar']);
-    expect(menuFaces('overtime', [...un], 'serkan')).toEqual(['serkan']);
-    expect(menuFaces('overtime', [...un], null)).toEqual(['pinar']);
-    expect(menuFaces('overtime', [], null)).toEqual(['pinar']);
+  it('büstler: sabit vitrin (F5I): Hikâye Pınar, Survivor Erhan · Pınar · Serkan, Fazla Mesai Timur', () => {
+    expect(menuFaces('story')).toEqual(['pinar']);
+    expect(menuFaces('survivor')).toEqual(['erhan', 'pinar', 'serkan']);
+    expect(menuFaces('overtime')).toEqual(['timur']);
+    // kopya döner: çağıran diziyi bozsa da vitrin değişmez
+    menuFaces('survivor').pop();
+    expect(menuFaces('survivor')).toHaveLength(3);
   });
 });
 
