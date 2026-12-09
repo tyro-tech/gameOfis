@@ -1,5 +1,22 @@
 {
   "approved": false,
+  "room": {
+    "on": false,
+    "art": [128, 120],
+    "objects": [
+      {
+        "id": "murat",
+        "act": "talk",
+        "rect": [34, 42, 64, 56],
+        "tag": "above",
+        "tex": "hub_counter",
+        "at": [34, 64]
+      },
+      { "id": "ozluk", "act": "shop", "rect": [8, 12, 32, 24], "tag": "below", "tex": "hub_board" },
+      { "id": "sicil", "act": "record", "rect": [6, 50, 20, 40], "tag": "below", "tex": "hub_cabinet" },
+      { "id": "devam", "act": "leave", "rect": [100, 8, 24, 70], "tag": "below", "tex": "hub_door" }
+    ]
+  },
   "objects": [
     {
       "id": "counter",

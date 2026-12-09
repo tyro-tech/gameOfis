@@ -31,6 +31,7 @@ import type { BannerMsg, Enemy, GameScene } from './GameScene';
 import type { Pay } from '../systems/meta';
 import type { Twist } from '../data';
 import { Flow } from '../systems/flow-director';
+import { shiftNext } from '../systems/hub-room';
 import { EVO_LV, bannable, pendingMod, type CardOption, type ModOption } from '../systems/progression';
 import { f2Loadout } from '../systems/faz2-fx';
 import { f2CardText, isTrade, lunchText, type LunchOffer, type LunchPick } from '../systems/faz2';
@@ -4135,12 +4136,15 @@ export class UIScene extends Phaser.Scene {
       ]);
       arm(c, kal);
     } else {
-      // birincil 52 px (R4.1, K11): kayıpta "AYNI GÜN TEKRAR" (Cenk kararı), kazançta ertesi sabah / hafta sonu
-      const again = r.weekEnd
-        ? 'HAFTA SONU'
-        : r.win
-          ? 'ERTESİ SABAH'
-          : faz1Text().retry.toLocaleUpperCase('tr'); // onaylı "Aynı Gün Tekrar" (data/hints.json retry)
+      // birincil 52 px (R4.1, K11): kayıpta "AYNI GÜN TEKRAR" (Cenk kararı), kazançta ertesi sabah / hafta sonu.
+      // F3A çay ocağı bayrağı açıkken (systems/hub-room.ts): "ÇAY OCAĞI" → tek durak; kapalıyken olay bugünküyle aynı
+      const nx = shiftNext(
+        { persona: g.persona, weekEnd: r.weekEnd, win: r.win, mode: g.cfg.mode },
+        search(),
+      );
+      const again =
+        nx.label ??
+        (r.weekEnd ? 'HAFTA SONU' : r.win ? 'ERTESİ SABAH' : faz1Text().retry.toLocaleUpperCase('tr')); // onaylı "Aynı Gün Tekrar" (data/hints.json retry)
       const main = button(
         this,
         0,
@@ -4148,9 +4152,7 @@ export class UIScene extends Phaser.Scene {
         inner,
         52,
         again,
-        guard(() =>
-          Flow.send(this, { type: 'next', persona: g.persona, weekEnd: r.weekEnd, mode: g.cfg.mode }),
-        ),
+        guard(() => Flow.send(this, nx.ev)),
         true,
         r.win ? undefined : 'reroll',
       );

@@ -7,6 +7,8 @@ import type { LegacyRunData, RunConfig } from './run-config';
  * Oyun akışı durum makinesi (ADR 0016 §1). Saf: Phaser yok, `Save` yok. `next(state, event)` → yeni durum + oynanacak
  * adımlar; adımları yalnız `flow-director.ts` oynatır (sahne yöneticisine dokunan tek yer). Sahneler geçiş yapmaz,
  * olay yollar. Ana akış: boot → cover → menu → (hub) → prep → shift → result → (hub | prep | shop | menu).
+ * - F3A çay ocağı bayrağı (`systems/hub-room.ts`): tutanak `next` olayına `hub: true` ekler → `hub`; ocaktan
+ *   Özlük/Sicil `open`+`hub` verisiyle açılır, `back` ocağa döner; Devam `leaveHub` → sabah (hafta sonu: Özlük).
  * - `prep` sabah adımlarıdır (kahraman cut-in'i, prolog/sabah ara sahnesi, oynanabilir yolculuk, Mesai Kartı);
  *   ara sahne bir durum değil adımdır. Sabah planı kayda bağlı: makine yalnız `morning` adımı verir, yönetmen
  *   `flow.ts planMorning` ile açar.
@@ -36,6 +38,17 @@ export interface SceneStep {
   data?: object;
 }
 
+/**
+ * Çay ocağı girişi (F3A, `systems/hub-room.ts`): sahne verisi; Özlük/Sicil aynı veriyle açılır ve `back` ile ocağa
+ * döner. `win`/`weekEnd` Devam'ın gittiği yeri belirler.
+ */
+export interface HubEntry {
+  persona: PersonaId;
+  weekEnd: boolean;
+  win: boolean;
+  mode?: ModeId;
+}
+
 /** Mesai verisi: `RunConfig` ya da eski sahne verisi (yönetmen `toRunConfig` ile çevirir). */
 export type GameData = RunConfig | LegacyRunData;
 
@@ -54,20 +67,25 @@ export type FlowEvent =
   | { type: 'startShift'; data: GameData }
   /** tutanak açıldı */
   | { type: 'shiftEnd' }
-  /** tutanak birincil düğme: ertesi sabah / aynı gün tekrar / hafta sonu */
-  | { type: 'next'; persona: PersonaId; weekEnd: boolean; mode?: ModeId }
+  /**
+   * tutanak birincil düğme: ertesi sabah / aynı gün tekrar / hafta sonu. `hub`: çay ocağı bayrağı açık (F3A;
+   * kapalıyken alan yok, olay bugünküyle aynı); `win` ocağın Devam hedefi için.
+   */
+  | { type: 'next'; persona: PersonaId; weekEnd: boolean; mode?: ModeId; hub?: boolean; win?: boolean }
   /** Fazla Mesai / Vaka "Tekrar" */
   | { type: 'retry'; data: GameData }
   /** final kararı: kapanış ara sahnesi, sonra hafta sonu (Kal) ya da menü (İstifa) */
   | { type: 'ending'; choice: 'kal' | 'istifa'; persona: PersonaId; list: CutPanel[] }
-  | { type: 'open'; screen: 'shop' | 'record'; persona: PersonaId }
-  | { type: 'leaveHub'; persona: PersonaId }
+  /** menüden ya da (`hub` verisiyle) çay ocağından Özlük / Sicil */
+  | { type: 'open'; screen: 'shop' | 'record'; persona: PersonaId; hub?: HubEntry }
+  /** ocaktan Devam: sabah; `weekEnd` iken Hafta sonu (Özlük, hafta sonu) */
+  | { type: 'leaveHub'; persona: PersonaId; weekEnd?: boolean }
   /** ana menü (yarıda bırakılan mesai kapanır) */
   | { type: 'quit' }
   /** menü yeniden kurulur (yedek geri yüklendi, yeni oyun) */
   | { type: 'reload' }
-  /** Özlük / Sicil → menü */
-  | { type: 'back' };
+  /** Özlük / Sicil → menü; `hub` verisiyle açıldıysa ocağa döner */
+  | { type: 'back'; hub?: HubEntry };
 
 export type FlowStep =
   /** oyun sahnelerini kapat (Game, UI, Cut, Shop, Agenda; gönderen hariç) */
@@ -119,11 +137,10 @@ const start = (scene: string, data?: object): FlowStep =>
 /** `step` olayında hedef sahnenin durumu (bilinmeyen sahne: durum aynı) */
 const target = (cur: FlowState, scene: string): FlowState =>
   cur === 'ending' && (scene === 'Cut' || scene === 'Agenda') ? 'ending' : (stateOfScene(scene) ?? cur);
-/** mesai sonrası: merkez (modu `hub: true` ise) ya da sabah */
-const afterShift = (persona: PersonaId, mode: ModeId | undefined): FlowOut =>
-  mode && MODES[mode].hub
-    ? go('hub', { op: 'stopRun' }, start('Hub', { persona }))
-    : go('prep', { op: 'morning', persona });
+/** hafta sonu ekranı (Özlük, hafta sonu kipi) */
+const weekendShop = (persona: PersonaId) => start('Shop', { weekend: true, persona });
+/** çay ocağına gir (bugünkü mesaiyi kapatarak) */
+const toHub = (e: HubEntry): FlowOut => go('hub', { op: 'stopRun' }, start('Hub', e));
 
 type Handler<E> = (s: FlowState, e: E) => FlowOut | null;
 type Table = { [K in FlowEvent['type']]: Handler<Extract<FlowEvent, { type: K }>> };
@@ -163,9 +180,13 @@ const TABLE: Table = {
   shiftEnd: (s) => (s === 'shift' || s === 'result' ? go('result') : null),
   next(s, e) {
     if (!ANY_RUN.includes(s)) return null;
-    if (e.weekEnd)
-      return go('shop', { op: 'stop', scene: 'Game' }, start('Shop', { weekend: true, persona: e.persona }));
-    return afterShift(e.persona, e.mode);
+    // F3A bayrağı: her mesai sonu (hafta sonu dahil) tek durak çay ocağı; kapalıyken aşağıdaki bugünkü yol
+    if (e.hub)
+      return toHub({ persona: e.persona, weekEnd: e.weekEnd, win: e.win ?? e.weekEnd, mode: e.mode });
+    if (e.weekEnd) return go('shop', { op: 'stop', scene: 'Game' }, weekendShop(e.persona));
+    if (e.mode && MODES[e.mode].hub)
+      return toHub({ persona: e.persona, weekEnd: false, win: !!e.win, mode: e.mode });
+    return go('prep', { op: 'morning', persona: e.persona });
   },
   retry: (s, e) => (ANY_RUN.includes(s) ? go('shift', { op: 'stopRun' }, start('Game', e.data)) : null),
   ending: (s, e) =>
@@ -183,16 +204,28 @@ const TABLE: Table = {
           }),
         )
       : null,
-  open: (s, e) =>
-    s !== 'menu'
+  open(s, e) {
+    // menüden (bugünkü) ya da ocaktan (giriş verisi ekrana geçer, `back` onunla döner)
+    if (!(s === 'menu' || (s === 'hub' && e.hub))) return null;
+    const hub = e.hub ? { hub: e.hub } : {};
+    return e.screen === 'shop'
+      ? go('shop', start('Shop', { weekend: false, persona: e.persona, ...hub }))
+      : go('record', e.hub ? start('Sicil', hub) : start('Sicil'));
+  },
+  leaveHub: (s, e) =>
+    s !== 'hub'
       ? null
-      : e.screen === 'shop'
-        ? go('shop', start('Shop', { weekend: false, persona: e.persona }))
-        : go('record', start('Sicil')),
-  leaveHub: (s, e) => (s === 'hub' ? go('prep', { op: 'morning', persona: e.persona }) : null),
+      : e.weekEnd
+        ? go('shop', weekendShop(e.persona))
+        : go('prep', { op: 'morning', persona: e.persona }),
   quit: (s) => (s === 'boot' ? null : go('menu', { op: 'quitRun' }, { op: 'stopRun' }, start('Title'))),
   reload: (s) => (s === 'menu' ? go('menu', start('Title')) : null),
-  back: (s) => (s === 'shop' || s === 'record' ? go('menu', start('Title')) : null),
+  back: (s, e) =>
+    s !== 'shop' && s !== 'record'
+      ? null
+      : e.hub
+        ? go('hub', start('Hub', e.hub))
+        : go('menu', start('Title')),
 };
 
 /** Saf geçiş: geçersiz olay → aynı durum, adım yok, `invalid: true`. */

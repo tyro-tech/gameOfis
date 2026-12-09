@@ -51,6 +51,7 @@ import { Access } from '../ui/access';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { keyHints, type KeyItem } from '../ui/key-hints';
 import { Flow } from '../systems/flow-director';
+import type { HubEntry } from '../systems/flow-machine';
 
 /**
  * Sicil Dosyası (Cenk 2026-11-30: "istatistik sayfası kuralım"): İK evrakı gibi oyuncu karnesi.
@@ -77,6 +78,8 @@ export interface SicilData {
   tab?: 'karne' | 'goals';
   open?: GoalCat | null;
   fresh?: string[];
+  /** çay ocağından açıldıysa (F3A) giriş verisi: geri ocağa döner, yeniden çizimde korunur */
+  hub?: HubEntry;
 }
 
 export class ServiceRecordScene extends Phaser.Scene {
@@ -134,7 +137,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       colX = left + P,
       colW = cw - P * 2;
     const bg = add(this.add.rectangle(left, 0, cw, 10, PAPER).setOrigin(0));
-    const back = () => Flow.send(this, { type: 'back' });
+    const back = () => Flow.send(this, d.hub ? { type: 'back', hub: d.hub } : { type: 'back' });
     if (tab === 'goals') {
       y = this.goals(area, left, cw, d, ctx, G);
       bg.setSize(cw, y);
@@ -322,7 +325,8 @@ export class ServiceRecordScene extends Phaser.Scene {
       } else if (gOn && GOALS_PERSONA.has(id)) {
         // R16: koşul ve sayaç Hedefler'de (çift yazılmaz); satıra dokun → Hedefler, Persona akordeonu açık
         txt(x, y + 25, gt('karneLink'), { fontSize: '12px', fontStyle: '800', color: MUTED2 });
-        const go = () => Flow.refresh(this, { tab: 'goals', open: 'persona' } satisfies SicilData);
+        const go = () =>
+          Flow.refresh(this, { tab: 'goals', open: 'persona', hub: d.hub } satisfies SicilData);
         const z = add(
           this.add.zone(colX, y, colW, rowH).setOrigin(0).setInteractive({ useHandCursor: true }),
         );
@@ -494,7 +498,7 @@ export class ServiceRecordScene extends Phaser.Scene {
         extra?.setX(c.x + c.width + 4);
       }
       if (!on) {
-        const go = () => Flow.refresh(this, { tab: k, open: d.open ?? null } satisfies SicilData);
+        const go = () => Flow.refresh(this, { tab: k, open: d.open ?? null, hub: d.hub } satisfies SicilData);
         r.setInteractive({ useHandCursor: true }).on('pointerup', go);
         focusable(this, r, go);
       } else focusable(this, r, () => {});
@@ -619,6 +623,7 @@ export class ServiceRecordScene extends Phaser.Scene {
           tab: 'goals',
           open: on ? null : cat,
           fresh: [...fresh],
+          hub: d.hub,
         } satisfies SicilData);
       };
       hb.setInteractive({ useHandCursor: true }).on(

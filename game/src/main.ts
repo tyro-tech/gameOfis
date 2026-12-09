@@ -27,6 +27,7 @@ import { ServiceRecordScene } from './scenes/ServiceRecordScene';
 import { HeroIntroScene } from './scenes/HeroIntroScene';
 import { AgendaScene } from './scenes/AgendaScene';
 import { UpdateScene } from './scenes/UpdateScene';
+import { HubScene } from './scenes/HubScene';
 import { Update } from './platform/update';
 import { ED, EVENING, EVENING_FRI, MID, MORNING, OPENING, PERSONA } from './data';
 import { cutText } from './systems/cuts';
@@ -93,7 +94,7 @@ installPixelRounding(Phaser.GameObjects.GameObject.prototype as never);
 
 const isTest = new URLSearchParams(location.search).has('test');
 /** düzen değişince yeniden kurulan menü sahneleri (HUD ve oyun hariç) */
-const MENU_SCENES = ['Cover', 'Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Agenda'];
+const MENU_SCENES = ['Cover', 'Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Agenda', 'Hub'];
 // T21: sunucuda yeni sürüm var mı (platform/update.ts); kapalıysa ağ isteği de yok
 const updates = Update.start();
 
@@ -139,6 +140,7 @@ function boot(start: Size) {
       ServiceRecordScene,
       CutScene,
       AgendaScene,
+      HubScene, // çay ocağı (F3A, bayrak arkasında)
       UpdateScene, // en sonda: tüm sahnelerin üstünde çizilir
     ],
   });

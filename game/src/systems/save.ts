@@ -357,6 +357,10 @@ export const Save = {
   weekNo() {
     return Math.floor(this.data.day / 5) + 1;
   },
+  /** katman tohumu girdisi (`gen.layerRng`): gün + mesai sayısı; sahneler `Save.data`'ya dokunmadan okur */
+  seedKey(): { day: number; runs: number } {
+    return { day: this.data.day, runs: this.data.runs };
+  },
   dayName() {
     return DAYS[this.dayIdx()];
   },
