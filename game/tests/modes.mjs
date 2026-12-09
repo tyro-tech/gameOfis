@@ -149,7 +149,7 @@ for (const [name, vp] of [
 }
 
 /** mod ekranı kutuları: ekranda, ≥ 44 pt (CSS px / s = mantıksal; telefonda s = 1 pt) */
-async function fit(name, pg) {
+async function fit(name, pg, brand = true) {
   const p = await pg.evaluate(() => ({
     ...window.__ofis.scene.getScene('Modes').probe,
     s: window.__layout.current.s,
@@ -166,10 +166,12 @@ async function fit(name, pg) {
   const min = Math.min(...boxes.flatMap((r) => [r.w, r.h]));
   ok(min >= 44, `${name}: en küçük dokunma hedefi ${min} pt ≥ 44`);
   // F5B: büyük logo + slogan ekranda, hiçbir hedefe binmez
-  ok(
-    !!p.brand && p.brand.y >= 0 && boxes.every((r) => !cut(r, p.brand)),
-    `${name}: marka bloğu (logo + slogan) var ve kartlara binmez`,
-  );
+  // küçük ekranda (375×667) büyük marka bloğu yerine köşe logosu: tasarım gereği `brand` null
+  if (brand)
+    ok(
+      !!p.brand && p.brand.y >= 0 && boxes.every((r) => !cut(r, p.brand)),
+      `${name}: marka bloğu (logo + slogan) var ve kartlara binmez`,
+    );
   // F5H: kart içi: çizilen metin ve çipler kartın içinde, büstlere ve birbirine binmez
   p.cards.forEach((c, i) => {
     const q = p.inner[i],
@@ -231,6 +233,15 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.mouse.up();
   ok(down === 3 && up === 0, `pc: kart basınca iner (${down}), çıkınca geri (${up})`);
   ok(await pg.evaluate(() => window.__ofis.scene.isActive('Modes')), 'pc: dışarıda bırakınca seçim yok');
+  await ctx.close();
+}
+
+// --- F5N: küçük telefon 375×667: kart metni ve uzun çip ("2 haftalık deneme") kartın içinde ---
+{
+  const { ctx, pg, isOn } = await open('se', { ...PHONE, viewport: { width: 375, height: 667 } }, '&modes');
+  ok(await isOn('Modes'), 'SE: açılış mod ekranı');
+  await fit('SE 375×667', pg, false);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5n-se-modes.png') });
   await ctx.close();
 }
 

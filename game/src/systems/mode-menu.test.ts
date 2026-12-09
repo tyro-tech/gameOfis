@@ -196,8 +196,8 @@ describe('F5H kartlar: metin, iç yerleşim, ölü alan', () => {
   it('onaylı metin aynen; ad tek sabitten; Survivor alt satırı yok', () => {
     expect(MENU_LABEL.story).toEqual({
       name: MODE_NAME.story,
-      blurb: 'İki hafta. İki son. Çaycı hepsini bilir.',
-      chips: ['Çay ocağı', '2 hafta'],
+      blurb: 'Plazada ilk gün. İki haftalık deneme süresi.',
+      chips: ['Plaza', '2 haftalık deneme'],
       sub: 'Ice Latte Pınar',
     });
     expect(MENU_LABEL.survivor).toEqual({

@@ -54,8 +54,8 @@ export interface MenuLabel {
 export const MENU_LABEL: Readonly<Record<MenuMode, MenuLabel>> = {
   story: {
     name: MODE_NAME.story,
-    blurb: 'İki hafta. İki son. Çaycı hepsini bilir.',
-    chips: ['Çay ocağı', '2 hafta'],
+    blurb: 'Plazada ilk gün. İki haftalık deneme süresi.',
+    chips: ['Plaza', '2 haftalık deneme'],
     sub: 'Ice Latte Pınar',
   },
   survivor: {
