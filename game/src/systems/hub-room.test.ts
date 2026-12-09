@@ -178,10 +178,21 @@ describe('yerleşim: tam sayı ölçek, kaydırma yok, hedef ≥ 44 pt', () => {
     it(id, () => {
       const L = roomLayout(W, H, { top, bottom, left: 0, right: 0 });
       expect(Number.isInteger(L.k) && L.k >= 2, `${id} k=${L.k}`).toBe(true);
+      if (id === 'iphone-402') expect(L.k, 'telefon ×3').toBe(3); // dikey tuval ekranı doldurur
       for (const b of [L.art, L.cap, L.btn, L.menu])
         expect(inside(b, W, H), `${id} ${JSON.stringify(b)}`).toBe(true);
       expect(Number.isInteger(L.art.x) && Number.isInteger(L.art.y)).toBe(true);
-      expect(overlap(L.art, L.cap) || overlap(L.art, L.btn) || overlap(L.cap, L.btn)).toBe(false);
+      expect(overlap(L.art, L.cap) || overlap(L.cap, L.btn)).toBe(false);
+      // Devam = kapının etiketi: sanatın içinde, kapının altında; başka nesnenin kutusunu örtmez (tek birincil eylem)
+      const art = L.art,
+        bt = L.btn;
+      expect(
+        bt.x >= art.x && bt.y >= art.y && bt.x + bt.w <= art.x + art.w && bt.y + bt.h <= art.y + art.h,
+      ).toBe(true);
+      const door = ROOM.objects.find((o) => o.act === 'leave')!;
+      expect(bt.y).toBeGreaterThanOrEqual(art.y + (door.rect[1] + door.rect[3]) * L.k);
+      for (const o of ROOM.objects.filter((q) => q.act !== 'leave'))
+        expect(overlap(objHit(o, L), bt), `${id} ${o.id} × Devam`).toBe(false);
       expect(overlap(L.menu, L.art)).toBe(false);
       expect(L.btn.h).toBeGreaterThanOrEqual(44);
       expect(L.menu.h).toBeGreaterThanOrEqual(44);

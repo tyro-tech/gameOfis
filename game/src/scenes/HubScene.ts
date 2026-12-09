@@ -23,7 +23,7 @@ import { muratTags, pickMurat } from '../systems/muhabbet';
 import { Save } from '../systems/save';
 import { bustImage } from '../ui/bust-face';
 import { frame } from '../ui/frames';
-import { hubTextures } from '../ui/hub-art';
+import { HUB_HERO, HUB_MURAT, HUB_STEAM, hubTextures } from '../ui/hub-art';
 import { focusScope, focusable, onBack } from '../ui/keys';
 import { TapGuard } from '../ui/tap-guard';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
@@ -41,11 +41,12 @@ export interface HubProbe {
 }
 
 /**
- * Çay ocağı (F3A, ADR 0019 adım 3): mesai sonu tek durak. Yer tutucu `pixelkit` sanatı (ui/hub-art.ts), tam sayı
- * ölçek. Nesneler bugünkü ekranları açar: Murat Bey (onaylı çay/muhabbet satırı), Özlük (ShopScene), Sicil
- * (ServiceRecordScene; ikisi de "Kapat" ile buraya döner), kapı = Devam (sabah ya da hafta sonu). Devam alt başparmak
- * bölgesinde birincil düğme; açılıştan `HUB_ARM_MS` sonra dokunuşa açık (Enter/Space hemen). Esc = Ana menü.
- * Kayıt değişmez (şema aynı); yalnız satır hafızası (`Save.lines`) yazılır. Karar mantığı `systems/hub-room.ts`.
+ * Çay ocağı (F3A/F3B, ADR 0019 adım 3): mesai sonu tek durak. `pixelkit` sanatı (ui/hub-art.ts), tam sayı ölçek.
+ * Nesneler bugünkü ekranları açar: Murat Bey (onaylı çay/muhabbet satırı), Özlük (ShopScene), Sicil
+ * (ServiceRecordScene; ikisi de "Kapat" ile buraya döner), kapı = Devam (sabah ya da hafta sonu). Devam tek birincil
+ * eylem: kapının etiketi sarı düğme (kapının altında); açılıştan `HUB_ARM_MS` sonra dokunuşa açık (Enter/Space
+ * hemen). Esc = Ana menü. Kayıt değişmez (şema aynı); yalnız satır hafızası (`Save.lines`) yazılır. Karar mantığı
+ * `systems/hub-room.ts`.
  */
 export class HubScene extends Phaser.Scene {
   private entry: HubEntry = { persona: 'pinar', weekEnd: false, win: true };
@@ -121,22 +122,16 @@ export class HubScene extends Phaser.Scene {
     const here = muratHere(e.persona),
       murat = byId.get('murat');
     if (here && murat) {
-      const p = A(murat.rect[0] + 12, murat.rect[1] + 2);
+      const p = A(HUB_MURAT[0], HUB_MURAT[1]);
       root.add(this.add.sprite(p.x, p.y, 'sp', 'murat_0').setOrigin(0).setScale(k));
     }
     if (murat) draw(murat); // tezgâh Murat'ın bacaklarını örter
+    this.steam(root, A(HUB_STEAM[0], HUB_STEAM[1]), k);
     const heroAnim = this.anims.exists(`${e.persona}_idle`) ? `${e.persona}_idle` : null;
     if (heroAnim) {
-      // tezgâhın sağ önü, Murat'a dönük; merkez + ayak tabanı (aynalama merkez etrafında, kayma yok)
-      const p = A(90, 118);
-      root.add(
-        this.add
-          .sprite(p.x, p.y, 'sp', `${heroAnim}_0`)
-          .setOrigin(0.5, 1)
-          .setScale(k)
-          .setFlipX(true)
-          .play(heroAnim),
-      );
+      // ön zemin solu, tezgâha (sağa) dönük; merkez + ayak tabanı
+      const p = A(HUB_HERO[0], HUB_HERO[1]);
+      root.add(this.add.sprite(p.x, p.y, 'sp', `${heroAnim}_0`).setOrigin(0.5, 1).setScale(k).play(heroAnim));
     }
 
     // --- nesneler: dokunma kutusu ≥ 44 pt, etiket (düz işlev adı), klavye odağı ---
@@ -158,14 +153,15 @@ export class HubScene extends Phaser.Scene {
       root.add(z);
       guard.add(z, fire(o));
       focusable(this, z, fire(o), { id: `hub:${o.id}` });
-      root.add(this.tag(o, L));
+      if (o.act !== 'leave') root.add(this.tag(o, L)); // kapının etiketi = Devam düğmesi (aşağıda)
+      root.add(this.spark(o, L, objs.length));
       objs.push({ id: o.id, act: o.act, hit: hb });
     }
 
     // --- Murat'ın sözü (büst + satır; onaylı havuz, yoksa kutu çıkmaz) ---
     if (here) this.caption(L.cap, root);
 
-    // --- Devam: birincil, alt başparmak bölgesi; Enter/Space ---
+    // --- Devam: tek birincil eylem = kapının etiketi (kapının altında, sarı); Enter/Space ---
     const label = leaveLabel(e, faz1Text().retry);
     const main = button(
       this,
@@ -194,6 +190,49 @@ export class HubScene extends Phaser.Scene {
       created: this.time.now,
       armAt: this.time.now + HUB_ARM_MS,
     };
+  }
+
+  /**
+   * Tıklanabilirlik ipucu: nesnenin sağ üst köşesinde yanıp sönen küçük parıltı (sanat pikseli, tam sayı ölçek).
+   * Nesneler sırayla parlar (aynı anda değil); dekor değil, yalnız dokunulabilen nesnelerde.
+   */
+  private spark(o: RoomObj, L: ReturnType<typeof roomLayout>, i: number) {
+    const k = L.k,
+      [x, y, w] = o.rect,
+      s = this.add
+        .image(L.art.x + (x + w - 3) * k, L.art.y + (y - 1) * k, 'hub_spark')
+        .setScale(k)
+        .setAlpha(0);
+    this.tweens.add({
+      targets: s,
+      alpha: { from: 0, to: 0.95 },
+      duration: 420,
+      yoyo: true,
+      hold: 120,
+      delay: 600 + i * 700,
+      repeatDelay: 2200,
+      repeat: -1,
+    });
+    return s;
+  }
+
+  /** Semaver buharı: tek piksel (k×k) kareler yükselip söner; sıcak çay ocağı, oyunu etkilemez. */
+  private steam(root: Phaser.GameObjects.Container, at: { x: number; y: number }, k: number) {
+    const puff = () => {
+      const r = this.add
+        .rectangle(at.x + Phaser.Math.Between(-1, 1) * k, at.y, k, k, 0xf4ece0, 0.7)
+        .setOrigin(0);
+      root.add(r);
+      this.tweens.add({
+        targets: r,
+        y: at.y - 9 * k,
+        x: r.x + Phaser.Math.Between(-1, 1) * k,
+        alpha: 0,
+        duration: 1500,
+        onComplete: () => r.destroy(),
+      });
+    };
+    this.time.addEvent({ delay: 520, loop: true, callback: puff });
   }
 
   /** Nesne etiketi: koyu pixel şerit, beyaz yazı; nesnenin altında ya da üstünde, sanat içinde kalır. */

@@ -118,7 +118,7 @@ export interface RoomLayout {
   art: Box;
   /** Murat'ın sözü (büst + satır) */
   cap: Box;
-  /** Devam (birincil) */
+  /** Devam: tek birincil eylem, kapının etiketi (sanatın içinde, kapının hemen altında) */
   btn: Box;
   /** Ana menü (ikincil, üst sağ) */
   menu: Box;
@@ -127,7 +127,8 @@ export interface RoomLayout {
   landscape: boolean;
 }
 const TOP = 56,
-  BTN_H = 52,
+  BTN_H = 48,
+  BTN_W = 172,
   MENU_W = 112,
   MENU_H = 44,
   CAP_H = 84,
@@ -135,14 +136,31 @@ const TOP = 56,
   ART_PAD = 4;
 
 /**
- * Yerleşim (mantıksal piksel). Dikey: başlık · sanat · söz · Devam (alt başparmak bölgesi). Yatay (PC): sanat solda,
- * sağ sütunda söz + Devam (sanatın altına hizalı). Sanat her zaman tam sayı ölçek, kaydırma yok.
+ * Devam düğmesi = kapının etiketi (F3B): kapı nesnesinin hemen altında, sanatın içinde kırpılı. Ayrı alt düğme yok;
+ * kapı ve etiketi aynı işi yapan tek hedef. Dikey telefonda kapı tabanı ekranın alt yarısında (başparmak bölgesi).
+ */
+function doorBtn(art: Box, k: number, d: RoomData): Box {
+  const o = d.objects.find((q) => q.act === 'leave'),
+    w = Math.min(BTN_W, art.w - 8),
+    h = BTN_H,
+    cx = o ? art.x + (o.rect[0] + o.rect[2] / 2) * k : art.x + art.w / 2,
+    yb = o ? art.y + (o.rect[1] + o.rect[3]) * k + 4 : art.y + art.h - h - 4,
+    x = Math.max(art.x + 4, Math.min(Math.round(cx - w / 2), art.x + art.w - w - 4)),
+    y = Math.min(Math.round(yb), art.y + art.h - h - 4);
+  return { x, y, w, h };
+}
+
+/**
+ * Yerleşim (mantıksal piksel). Dikey: başlık · sanat (tuval dikey, genişliği doldurur) · hemen altında söz; ikisi
+ * birlikte başlık ile alt kenar arasında dikey ortalı. Yatay (PC): sanat solda, sağ sütunda söz (sanatın ortasına
+ * hizalı; ikisi birlikte ortalı). Devam kapının etiketi (`doorBtn`). Sanat her zaman tam sayı ölçek, kaydırma yok.
  */
 export function roomLayout(
   W: number,
   H: number,
   sa: { top: number; bottom: number; left: number; right: number } = { top: 0, bottom: 0, left: 0, right: 0 },
   art: [number, number] = ROOM.art,
+  d: RoomData = ROOM,
 ): RoomLayout {
   const [aw, ah] = art,
     l = sa.left + GAP,
@@ -158,34 +176,35 @@ export function roomLayout(
       k = Math.max(1, Math.floor(Math.min((r - l - colW - GAP * 2) / aw, (b - top) / ah))),
       w = aw * k,
       h = ah * k,
-      x = Math.round(l + (r - l - colW - GAP * 2 - w) / 2),
+      // sanat + söz sütunu birlikte yatay ortalı (sağda boş alan kalmasın)
+      x = Math.round(l + Math.max(0, (r - l - (w + GAP * 2 + colW)) / 2)),
       y = Math.round(top + (b - top - h) / 2),
       cx = x + w + GAP * 2,
-      cw = Math.min(colW, r - cx);
+      cw = Math.min(colW, r - cx),
+      box = { x, y, w, h };
     return {
       k,
-      art: { x, y, w, h },
-      cap: { x: cx, y, w: cw, h: CAP_H },
-      btn: { x: cx, y: y + h - BTN_H, w: cw, h: BTN_H },
+      art: box,
+      cap: { x: cx, y: Math.round(y + (h - CAP_H) / 2), w: cw, h: CAP_H },
+      btn: doorBtn(box, k, d),
       menu,
       title,
       landscape,
     };
   }
-  const btn = { x: l, y: b - BTN_H, w: r - l, h: BTN_H },
-    room = btn.y - GAP - CAP_H - GAP - top,
-    // sanat kenara daha yakın olabilir (ART_PAD): dikey telefonda ×3 sığsın (402 pt: 384)
+  const room = b - top - GAP - CAP_H,
+    // sanat kenara daha yakın olabilir (ART_PAD): dikey telefonda ×3 sığsın (402 pt: 360)
     k = Math.max(1, Math.floor(Math.min((W - sa.left - sa.right - ART_PAD * 2) / aw, room / ah))),
     w = aw * k,
     h = ah * k,
     x = Math.round((W - w) / 2),
-    // sanat + söz bloğu, başlık ile Devam arasında dikey ortalı
-    y = Math.round(top + Math.max(0, (room - h) / 2));
+    y = Math.round(top + Math.max(0, (b - top - (h + GAP + CAP_H)) / 2)),
+    box = { x, y, w, h };
   return {
     k,
-    art: { x, y, w, h },
+    art: box,
     cap: { x: l, y: y + h + GAP, w: r - l, h: CAP_H },
-    btn,
+    btn: doorBtn(box, k, d),
     menu,
     title,
     landscape,
