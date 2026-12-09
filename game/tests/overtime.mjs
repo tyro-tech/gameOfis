@@ -391,7 +391,8 @@ try {
     `nefeste saat (XX+1):00, 05:40 duyurusu (${run.clocks})`,
   );
   ok(
-    run.clock25 === Math.floor(50 * run.load50) && run.clock25 >= 25 && run.clock25 <= 26,
+    // örnekleme adımı yükü %50'nin biraz üstünde yakalayabilir (yük altında); kural saat = 50 × yük
+    run.clock25 === Math.floor(50 * run.load50) && run.clock25 >= 25 && run.clock25 <= 28,
     `iş yükü %50'de saat XX:25 (${run.clock25}; yük ${run.load50?.toFixed(3)})`,
   );
   ok(
