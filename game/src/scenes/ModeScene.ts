@@ -10,11 +10,14 @@ import {
   MENU_LABEL,
   MENU_TAGLINE,
   MENU_MODES,
+  chipsWidth,
   menuEvent,
   menuFaces,
   menuFocus,
   menuLayout,
+  menuProgress,
   type Box,
+  type CardInner,
   type MenuMode,
 } from '../systems/mode-menu';
 import { otName } from '../systems/overtime-fx';
@@ -22,6 +25,7 @@ import { Save } from '../systems/save';
 import { ORDER, isUnlocked } from '../systems/unlocks';
 import { bustImage } from '../ui/bust-face';
 import { focusScope, focusable } from '../ui/keys';
+import { ART_K, modeArt } from '../ui/mode-art';
 import { titleSettings } from '../ui/title-settings';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { DARK } from './TitleScene';
@@ -31,6 +35,12 @@ export interface ModeProbe {
   /** F5B marka bloğu (logo + slogan birleşik kutusu); yoksa null */
   brand: Box | null;
   cards: (Box & { mode: MenuMode })[];
+  /** F5H: kart içi yerleşim ve çizilen metin/çip kutuları (ölçülmüş) */
+  inner: CardInner[];
+  drawn: { text: Box; chips: Box }[];
+  /** vurgulu kart (klavye odağıyla değişir) ve basılı kartların iniş payı (px) */
+  on: MenuMode;
+  lift: number[];
   pace: Box;
   row: Box[];
   focus: MenuMode;
@@ -38,7 +48,13 @@ export interface ModeProbe {
   H: number;
 }
 
-const OT_RED = { edge: 0xe0364f, text: '#ff8d9c', sub: '#c9667a', fill: 0x2a1219 };
+/** F5H kart vurgusu: Hikâye sıcak, Survivor sarı, Fazla Mesai kırmızı */
+const ACCENT: Record<MenuMode, { edge: number; text: string; fill: number }> = {
+  story: { edge: 0xf0a35a, text: '#ffc58a', fill: 0x2b1d16 },
+  survivor: { edge: COL.postitN, text: COL.postit, fill: 0x232836 },
+  overtime: { edge: 0xe0364f, text: '#ff8d9c', fill: 0x2a1219 },
+};
+type CardState = { on: boolean; hover: boolean; down: boolean };
 
 /**
  * Mod menüsü (F5A; bayrak `modes.json menu.on`, yerel `?modes`): Hikâye · Survivor · Fazla Mesai, altta Kısa/Tam
@@ -56,11 +72,19 @@ export class ModeScene extends Phaser.Scene {
     uiCamera(this);
     this.leaving = false;
     const { width: W, height: H } = view(this),
-      L = menuLayout(W, H, insets()),
       root = this.add.container(0, 0),
       focus = menuFocus(Save.prefs.mode),
       last = Save.prefs.persona,
-      unlocked = Save.apply((sv) => (ORDER as PersonaId[]).filter((id) => isUnlocked(id, sv)));
+      unlocked = Save.apply((sv) => (ORDER as PersonaId[]).filter((id) => isUnlocked(id, sv))),
+      faces = MENU_MODES.map((m) => menuFaces(m, unlocked, last)),
+      L = menuLayout(
+        W,
+        H,
+        insets(),
+        faces.map((f) => f.length),
+        MENU_MODES.map((m) => chipsWidth(MENU_LABEL[m].chips)),
+      ),
+      progress = Save.apply((sv) => MENU_MODES.map((m) => menuProgress(m, sv)));
     this.cameras.main.setBackgroundColor(DARK.bg);
     if (data?.from === 'cover') this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
     Audio.loadMusic(this);
@@ -100,7 +124,7 @@ export class ModeScene extends Phaser.Scene {
     const gold = Save.apply((sv) => sv.gold);
     root.add(
       this.add
-        .text(W - L.logo.x, L.logo.y + 5, `Hafta ${Save.weekNo()} · ${Save.dayName()} · ₺${gold}`, {
+        .text(W - L.logo.x, L.logo.y + 5, `₺${gold}`, {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '800',
@@ -131,19 +155,16 @@ export class ModeScene extends Phaser.Scene {
       Flow.send(this, menuEvent(m));
     };
     let first: Phaser.GameObjects.GameObject | undefined;
-    MENU_MODES.forEach((m, i) => {
-      const hit = this.card(
-        root,
-        m,
-        L.cards[i],
-        L.faces[i],
-        L.landscape,
-        menuFaces(m, unlocked, last),
-        m === focus,
-      );
-      hit.on('pointerup', pick(m));
-      focusable(this, hit, pick(m), { id: `mode:${m}` });
-      if (m === focus) first = hit;
+    const cards = MENU_MODES.map((m, i) => this.card(root, m, L.cards[i], L.inner[i], faces[i], progress[i]));
+    const setOn = (m: MenuMode) => {
+      cards.forEach((c) => c.set({ on: c.m === m }));
+      if (this.probe) this.probe.on = m;
+    };
+    setOn(focus);
+    cards.forEach((c) => {
+      c.hit.on('pointerup', pick(c.m));
+      focusable(this, c.hit, pick(c.m), { id: `mode:${c.m}`, onFocus: () => setOn(c.m) });
+      if (c.m === focus) first = c.hit;
     });
 
     // --- Kısa/Tam (mevcut tempo ayarı, her modda geçerli) ---
@@ -179,6 +200,10 @@ export class ModeScene extends Phaser.Scene {
             }
           : null,
       cards: L.cards.map((b, i) => ({ ...b, mode: MENU_MODES[i] })),
+      inner: L.inner,
+      drawn: cards.map((c) => c.drawn),
+      on: focus,
+      lift: cards.map((c) => c.lift()),
       pace: L.pace,
       row: L.row,
       focus,
@@ -187,56 +212,187 @@ export class ModeScene extends Phaser.Scene {
     };
   }
 
-  /** Mod kartı: koyu panel, büst(ler), ad + tek satır olgu; dokunma alanı kartın tamamı. */
+  /** sahne dokusu (sanat pikseli; aynı boy tekrar üretilmez) */
+  private artKey(m: MenuMode, cols: number, rows: number, side: 'left' | 'bottom') {
+    const key = `modeart_${m}_${cols}x${rows}_${side}`;
+    if (!this.textures.exists(key)) {
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, cols);
+      cv.height = Math.max(1, rows);
+      const g = cv.getContext('2d');
+      if (g)
+        for (const p of modeArt(m, cols, rows, side)) {
+          g.fillStyle = p.c;
+          g.fillRect(p.x, p.y, p.w, p.h);
+        }
+      this.textures.addCanvas(key, cv);
+    }
+    return key;
+  }
+
+  /**
+   * Mod kartı (F5H): pixel sahne (karartılmış) + büstler önde; ad büyük, tanıtım orta, çipler küçük rozet, devam
+   * bilgisi varsa. Seçili kart kalın renkli çerçeve + hafif parıltı, diğerleri sakin. Basınca 3 px iner (tam sayı,
+   * büstler keskin kalır), fareyle üstüne gelince aydınlanır. Dokunma alanı kartın tamamı.
+   */
   private card(
     root: Phaser.GameObjects.Container,
     m: MenuMode,
     b: Box,
-    f: Box,
-    landscape: boolean,
+    q: CardInner,
     faces: PersonaId[],
-    on: boolean,
+    progress: string | null,
   ) {
-    const ot = m === 'overtime',
-      c = this.add.container(b.x + b.w / 2, b.y + b.h / 2),
-      bg = this.add
-        .rectangle(0, 0, b.w, b.h, ot ? OT_RED.fill : DARK.panel, 1)
-        .setStrokeStyle(2, on ? COL.postitN : ot ? OT_RED.edge : 0x4a4262, 1)
-        .setInteractive({ useHandCursor: true });
-    c.add(bg);
+    const A = ACCENT[m],
+      lbl = MENU_LABEL[m],
+      c = this.add.container(b.x, b.y),
+      cols = Math.floor(b.w / ART_K),
+      rows = Math.floor(b.h / ART_K);
+    const glow = this.add
+        .rectangle(-3, -3, b.w + 6, b.h + 6)
+        .setOrigin(0)
+        .setStrokeStyle(4, A.edge, 0.35),
+      bg = this.add.rectangle(0, 0, b.w, b.h, A.fill, 1).setOrigin(0).setInteractive({ useHandCursor: true }),
+      art = this.add
+        .image(0, 0, this.artKey(m, cols, rows, q.kind === 'side' ? 'left' : 'bottom'))
+        .setOrigin(0)
+        .setScale(ART_K),
+      dim = this.add.rectangle(0, 0, b.w, b.h, 0x0e0c14, 0).setOrigin(0),
+      edge = this.add.rectangle(0, 0, b.w, b.h).setOrigin(0);
+    c.add([glow, bg, art, dim, edge]);
     root.add(c);
-    // büstler (yan yana, aynı yuva boyu); sahne koordinatında, kartla birlikte bastırılmaz (tam sayı ölçek korunur)
-    const n = faces.length,
-      fw = f.w,
-      step = landscape ? Math.min(fw, Math.floor((b.w - 16) / Math.max(1, n))) : Math.round(fw * 0.62),
-      fx0 = landscape ? Math.round(b.x + b.w / 2 - ((n - 1) * step + fw) / 2) : f.x;
-    faces.forEach((id, k) => root.add(bustImage(this, id, fx0 + k * step, f.y, fw, f.h)));
-    const lbl = MENU_LABEL[m],
-      name = ot ? otName() : lbl.name,
-      tx = landscape ? 0 : fx0 + (n - 1) * step + fw + 14 - (b.x + b.w / 2),
-      ty = landscape ? f.y + f.h + 10 - (b.y + b.h / 2) : -11,
-      ox = landscape ? 0.5 : 0;
-    const t1 = this.add
-      .text(tx, ty, name, {
+    const pulse = this.tweens.add({
+      targets: glow,
+      alpha: { from: 0.55, to: 1 },
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+      paused: true,
+    });
+
+    // --- metin: ad (+ sönük alt satır) · tanıtım · devam ---
+    const X = q.text.x - b.x,
+      Y = q.text.y - b.y,
+      TW = q.text.w;
+    const name = this.add
+      .text(X, Y, m === 'overtime' ? otName() : lbl.name, {
         fontFamily: FONT_PIX,
         fontSize: '22px',
         fontStyle: '700',
-        color: ot ? OT_RED.text : on ? COL.postit : DARK.text,
+        color: DARK.text,
+        stroke: '#15171c',
+        strokeThickness: 4,
       })
-      .setOrigin(ox, landscape ? 0 : 0.5);
-    const t2 = this.add
-      .text(tx, ty + (landscape ? 30 : 22), lbl.sub, {
+      .setOrigin(0, 0);
+    c.add(name);
+    let y = Y + Math.round(name.height) + 2;
+    const subStyle = { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: DARK.dim };
+    let subLate = false;
+    if (lbl.sub) {
+      const sub = this.add.text(0, 0, lbl.sub, subStyle).setOrigin(0, 1);
+      if (name.width + 10 + sub.width <= TW)
+        sub.setPosition(X + Math.round(name.width) + 10, Y + name.height - 5);
+      else {
+        sub.destroy();
+        subLate = true;
+      }
+      if (!subLate) c.add(sub);
+    }
+    const blurb = this.add
+      .text(X, y, lbl.blurb, {
         fontFamily: FONT_BODY,
         fontSize: '13px',
-        fontStyle: '800',
-        color: ot ? OT_RED.sub : DARK.dim,
+        fontStyle: '700',
+        color: '#e6e3ee',
+        wordWrap: { width: TW, useAdvancedWrap: true },
+        lineSpacing: 1,
       })
-      .setOrigin(ox, landscape ? 0 : 0.5);
-    c.add([t1, t2]);
-    bg.on('pointerdown', () => c.setScale(0.98));
-    bg.on('pointerout', () => c.setScale(1));
-    bg.on('pointerup', () => c.setScale(1));
-    return bg;
+      .setShadow(1, 1, '#0e0c14', 0, false, true)
+      .setOrigin(0, 0);
+    c.add(blurb);
+    y += Math.round(blurb.height) + 3;
+    const tail = [subLate ? lbl.sub : null, progress].filter((t): t is string => !!t);
+    let tailT: Phaser.GameObjects.Text | null = null;
+    if (tail.length) {
+      tailT = this.add
+        .text(X, y, tail.join(' · '), { ...subStyle, fontSize: '11px', color: progress ? A.text : DARK.dim })
+        .setShadow(1, 1, '#0e0c14', 0, false, true)
+        .setOrigin(0, 0);
+      c.add(tailT);
+      y += Math.round(tailT.height);
+    }
+
+    // --- çipler (küçük rozet) ---
+    let cx = q.chips.x - b.x;
+    const cy = q.chips.y - b.y,
+      chipObjs: Phaser.GameObjects.GameObject[] = [];
+    for (const t of lbl.chips) {
+      const tt = this.add
+          .text(0, 0, t, { fontFamily: FONT_BODY, fontSize: '11px', fontStyle: '800', color: A.text })
+          .setOrigin(0, 0.5),
+        w = Math.ceil(tt.width) + 14;
+      const r = this.add
+        .rectangle(cx, cy, w, q.chips.h, A.edge, 0.16)
+        .setOrigin(0)
+        .setStrokeStyle(1, A.edge, 0.7);
+      tt.setPosition(cx + 7, cy + q.chips.h / 2);
+      chipObjs.push(r, tt);
+      cx += w + 6;
+    }
+    c.add(chipObjs);
+
+    // --- büstler: sahnenin önünde, sahne koordinatında (tam sayı ölçek) ---
+    const busts = faces.map((id, k) => {
+      const im = bustImage(this, id, q.faces.x + k * q.step, q.faces.y, q.fs, q.fs);
+      root.add(im);
+      return { im, y: im.y };
+    });
+
+    const st: CardState = { on: false, hover: false, down: false };
+    const paint = () => {
+      const lift = st.down ? 3 : 0;
+      c.y = b.y + lift;
+      if (this.probe) this.probe.lift[MENU_MODES.indexOf(m)] = lift;
+      for (const s of busts) s.im.y = s.y + lift;
+      glow.setVisible(st.on);
+      if (st.on) pulse.resume();
+      else pulse.pause();
+      dim.setFillStyle(0x0e0c14, st.on ? 0 : st.hover ? 0.12 : 0.3);
+      edge.setStrokeStyle(st.on ? 3 : 2, A.edge, st.on ? 1 : st.hover ? 0.75 : 0.45);
+      name.setColor(st.on ? A.text : DARK.text);
+    };
+    bg.on('pointerover', () => ((st.hover = true), paint()));
+    bg.on('pointerdown', () => ((st.down = true), paint()));
+    bg.on('pointerout', () => ((st.hover = false), (st.down = false), paint()));
+    bg.on('pointerup', () => ((st.down = false), paint()));
+    this.events.once('shutdown', () => pulse.remove());
+
+    const last = chipObjs[chipObjs.length - 2] as Phaser.GameObjects.Rectangle | undefined;
+    const drawn = {
+      text: {
+        x: q.text.x,
+        y: q.text.y,
+        w: Math.ceil(Math.max(name.width, blurb.width, tailT?.width ?? 0)),
+        h: y - Y,
+      },
+      chips: {
+        x: q.chips.x,
+        y: q.chips.y,
+        w: last ? Math.ceil(last.x + last.width) - (q.chips.x - b.x) : 0,
+        h: q.chips.h,
+      },
+    };
+    return {
+      m,
+      hit: bg,
+      drawn,
+      lift: () => c.y - b.y,
+      set: (o: Partial<CardState>) => {
+        Object.assign(st, o);
+        paint();
+      },
+    };
   }
 
   /** Kısa Mesai · 5 dk | Tam Mesai · 10 dk: `prefs.pace` (MetaSettings.quick); mod seçimini değiştirmez. */

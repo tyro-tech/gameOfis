@@ -7,6 +7,7 @@ import { spawnBug } from './bugs';
 import { dossierOf } from './dossier';
 import { EventTimeline } from './events';
 import { layerRng } from './gen';
+import { MODE_NAME } from './mode-menu';
 import { enemyHpMul } from './balance';
 import { pace, weekScale } from './meta';
 import {
@@ -113,7 +114,8 @@ const line = (g: GameScene, key: string) =>
     : null;
 
 /** Mod adı (onaylı ilk satır ya da nötr). */
-export const otName = () => (OT.approved ? (OT.lines['ot.mode.name']?.[0] ?? 'Fazla Mesai') : 'Fazla Mesai');
+export const otName = () =>
+  OT.approved ? (OT.lines['ot.mode.name']?.[0] ?? MODE_NAME.overtime) : MODE_NAME.overtime;
 /** "Kal" kartı çıkar mı (kural: overtime.ts stayOk). `daily`: Vaka (R21) koşusunda "Kal" yok. */
 export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: boolean) =>
   stayOk(

@@ -9,8 +9,13 @@ import {
   MENU_MODES,
   menuEvent,
   menuFaces,
+  chipsWidth,
+  innerFits,
+  MENU_LABEL,
   menuFits,
   menuFocus,
+  menuProgress,
+  MODE_NAME,
   menuHook,
   menuLayout,
   MENU_TAGLINE,
@@ -88,6 +93,7 @@ describe('yerleşim: sığar, ≥ 44 pt, çakışmaz', () => {
     it(n, () => {
       const L = menuLayout(W, H, sa);
       expect(menuFits(L, W, H)).toEqual([]);
+      if (W >= 375 && H >= 540) expect(innerFits(L)).toEqual([]);
       for (const b of [...L.cards, L.pace, ...L.row])
         expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(MIN_TAP);
       expect(L.cards[0].y).toBeGreaterThanOrEqual(sa.top);
@@ -184,5 +190,83 @@ describe('bayrak kapalı eşliği', () => {
       ev: { type: 'next', persona: 'pinar', weekEnd: false, mode: 'survivor' },
       label: null,
     });
+  });
+});
+
+describe('F5H kartlar: metin, iç yerleşim, ölü alan', () => {
+  it('onaylı metin aynen; ad tek sabitten; Survivor alt satırı yok', () => {
+    expect(MENU_LABEL.story).toEqual({
+      name: MODE_NAME.story,
+      blurb: 'İki hafta. İki son. Çaycı hepsini bilir.',
+      chips: ['Çay ocağı', '2 hafta'],
+      sub: 'Ice Latte Pınar',
+    });
+    expect(MENU_LABEL.survivor).toEqual({
+      name: MODE_NAME.survivor,
+      blurb: 'Personanı seç. Takvim seni çoktan seçti.',
+      chips: ['3 hafta', 'Boss + lanet'],
+      sub: null,
+    });
+    expect(MENU_LABEL.overtime).toEqual({
+      name: MODE_NAME.overtime,
+      blurb: 'Herkes çıktı. Sen ve saat başı bir boss.',
+      chips: ['Gece yarısı', 'Saatlik boss'],
+      sub: '18:00–24:00',
+    });
+    expect(Object.keys(MODE_NAME)).toEqual([...MENU_MODES]);
+  });
+  it('devam bilgisi: takvimde ilerleme varsa; Fazla Mesai ve bozuk gün yok', () => {
+    const cal = (of: 'story' | 'survivor', day: number) => ({
+      of,
+      day,
+      tries: 0,
+      next: null,
+      lastTwist: null,
+    });
+    const sv = (day: number, park: number) => ({
+      day,
+      tries: 0,
+      next: null,
+      lastTwist: null,
+      cal: cal('story', park),
+      story: { done: null },
+    });
+    expect(menuProgress('survivor', sv(1, 0))).toBe('Devam: Hafta 1 · Salı');
+    expect(menuProgress('story', sv(1, 0))).toBeNull();
+    expect(menuProgress('story', sv(1, 7))).toBe('Devam: Hafta 2 · Çarşamba');
+    expect(menuProgress('overtime', sv(9, 9))).toBeNull();
+    expect(menuProgress('survivor', sv(NaN, 0))).toBeNull();
+    expect(menuProgress('survivor', sv(-3, 0))).toBeNull();
+  });
+  it('telefonda kartlar büyür, marka bloğu başlığa yakın (ölü alan ≤ 48)', () => {
+    const L = menuLayout(402, 874, { top: 62, bottom: 34, left: 0, right: 0 });
+    expect(L.cards[0].h).toBeGreaterThanOrEqual(150);
+    const B = L.brand!;
+    expect(L.head.y - (B.tagY + 18)).toBeLessThanOrEqual(48);
+    expect(L.inner.every((q) => q.kind === 'side')).toBe(true);
+    expect(L.inner[1].fs).toBeGreaterThanOrEqual(56);
+  });
+  it('PC: sahne düzeni (büstler üstte), kartlar eskisinden büyük', () => {
+    for (const [W, H] of [
+      [960, 540],
+      [1366, 768],
+    ]) {
+      const L = menuLayout(W, H);
+      expect(L.inner.every((q) => q.kind === 'stage')).toBe(true);
+      expect(L.cards[0].h).toBeGreaterThan(172);
+      expect(innerFits(L)).toEqual([]);
+    }
+  });
+  it('çip satırı tahmini ve sınır durumları', () => {
+    expect(chipsWidth([])).toBe(0);
+    expect(chipsWidth(['ab'])).toBeGreaterThan(14);
+    // dar telefon: büstler küçülür ama çip satırı sığar
+    const L = menuLayout(320, 568, { top: 20, bottom: 0, left: 0, right: 0 });
+    expect(menuFits(L, 320, 568)).toEqual([]);
+    for (const [i, q] of L.inner.entries())
+      expect(q.chips.w).toBeGreaterThanOrEqual(chipsWidth(MENU_LABEL[MENU_MODES[i]].chips));
+    // 0 büst ya da çok büst: grup kartın içinde
+    const Z = menuLayout(402, 874, undefined, [0, 6, 1]);
+    expect(innerFits(Z)).toEqual([]);
   });
 });
