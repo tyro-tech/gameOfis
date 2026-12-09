@@ -170,6 +170,21 @@ async function fit(name, pg) {
     !!p.brand && p.brand.y >= 0 && boxes.every((r) => !cut(r, p.brand)),
     `${name}: marka bloğu (logo + slogan) var ve kartlara binmez`,
   );
+  // F5H: kart içi: çizilen metin ve çipler kartın içinde, büstlere ve birbirine binmez
+  p.cards.forEach((c, i) => {
+    const q = p.inner[i],
+      d = p.drawn[i],
+      inC = (r) => r.x >= c.x && r.y >= c.y && r.x + r.w <= c.x + c.w + 0.5 && r.y + r.h <= c.y + c.h + 0.5;
+    ok(
+      inC(d.text) &&
+        inC(d.chips) &&
+        inC(q.faces) &&
+        !cut(d.text, q.faces) &&
+        !cut(d.chips, q.faces) &&
+        !cut(d.text, d.chips),
+      `${name}: ${c.mode} kartı metin/çip/büst çakışmaz (${q.kind})`,
+    );
+  });
   return p;
 }
 const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
@@ -185,6 +200,8 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-pc-modes.png') });
   await pg.keyboard.press('ArrowLeft');
   await pg.waitForTimeout(120);
+  const on = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.on);
+  ok(on === 'story', `pc: vurgu klavye odağını izler (${on})`);
   await pg.keyboard.press('ArrowRight');
   await pg.waitForTimeout(120);
   await pg.keyboard.press('Enter');
@@ -201,6 +218,19 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.keyboard.press('Escape');
   await active('Modes');
   ok(true, 'pc: Esc → mod ekranı');
+  // F5H dokunma hissi: basılı kart 3 px iner, bırakınca/çıkınca geri
+  await pg.waitForTimeout(400);
+  const c0 = p.cards[2];
+  await pg.mouse.move(c0.x + c0.w / 2, c0.y + 20);
+  await pg.mouse.down();
+  await pg.waitForTimeout(80);
+  const down = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.lift[2]);
+  await pg.mouse.move(c0.x + c0.w / 2, c0.y - 30);
+  await pg.waitForTimeout(80);
+  const up = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.lift[2]);
+  await pg.mouse.up();
+  ok(down === 3 && up === 0, `pc: kart basınca iner (${down}), çıkınca geri (${up})`);
+  ok(await pg.evaluate(() => window.__ofis.scene.isActive('Modes')), 'pc: dışarıda bırakınca seçim yok');
   await ctx.close();
 }
 
