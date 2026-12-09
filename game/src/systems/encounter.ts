@@ -1,7 +1,7 @@
 /**
  * Boss karşılaşma makinesi (ADR 0018 §1, Faz 0 adım 7). Saf modül: Phaser yok, rastgelelik yok (Vitest
- * `encounter.test.ts`). Bugünkü boss akışının birebir modeli; saldırılar hâlâ `bosses.ts bossAI`'de (veriye taşıma
- * Faz 2'nin işi).
+ * `encounter.test.ts`). Saldırılar veride, tek yürütücü `bosses.ts runAttacks` (F2B); boss lider de bir saldırı
+ * (`retinue`, F2C): ateşlenince `boss-lead-fx.ts leadBegin` → `leadStart`.
  *
  *   intro → lock → retinue → fight → rage → (reward | leave) → resume → done
  *

@@ -3,8 +3,11 @@
  * `create` → `g.lead = makeLead(...)` (bayrak kapalıyken null); `step` → `leadStep` (saat kilidi `leadHolds`, dalga
  * çarpanı `leadSpawnMul`); `updEnemies` → `leadSteer` (maiyet yuvası, kaçış yönü). UIScene plakası `leadTag`.
  *
- * Yeni boss (saat çizelgesi ya da Fazla Mesai saat başı) sahaya girdiğinde lider yoksa onu lider yapar; bir anda tek
- * lider. Lider ölünce / çekilince / süre + öfke sonrası serbest kalınca maiyet sıradan düşmana döner.
+ * F2C: lider olmak bir saldırıdır. Boss'un `retinue` girdisi (data/boss-attacks.json; pilot Hayro + Performans
+ * Müdürü) tek yürütücü `bosses.ts runAttacks`'ta uyarısını (`tele`) verir ve ateşlenince `leadBegin` çağrılır; burada
+ * ayrı tetik / ayrı saldırı döngüsü yok. Bir anda tek lider (`leadReady`). Lider ölünce / çekilince / süre + öfke
+ * sonrası serbest kalınca maiyet sıradan düşmana döner. `leadStep` yalnız süren liderin bakımı: kaçanlar, süre
+ * niyetleri (öfke, kilit bırakma), yön, balon akışı.
  *
  * F2: kararlar boss'un karşılaşma makinesinde (systems/encounter.ts `leadStart` → kilit + maiyet, `step` → öfke /
  * kilit bırak, `resume`); burası niyetleri uygular. Saat kilidi kaynağı `lead` (systems/clock-lock.ts).
@@ -19,6 +22,7 @@ import { Audio } from './audio';
 import { shakeCss } from '../platform/screen';
 import type { Rng } from './rng';
 import { Encounter, type EncIntent } from './encounter';
+import type { AtkDef } from './boss-attacks';
 import {
   type LeadClock,
   LeadTalk,
@@ -96,10 +100,23 @@ function eligible(e: Enemy) {
   );
 }
 
-function start(g: GameScene, L: BossLead, boss: Enemy) {
+/**
+ * `retinue` saldırısı işleyebilir mi (runAttacks + uyarı çizimi): lider bayrağı açık, süren lider yok (bir anda tek
+ * lider), boss daha önce lider olmadı, gerçek boss (segment / kopya değil).
+ */
+export const leadReady = (g: GameScene, e: Enemy) =>
+  !!g.lead && !g.lead.run && !e.led && !e.dead && !e.seg && !e.decoy;
+
+/**
+ * `retinue` saldırısı ateşlendi (yalnız `bosses.ts runAttacks` çağırır): karşılaşma makinesi kilit + maiyet niyetini
+ * verir, burada uygulanır. Ayar boss'un saldırı girdisinden (`count`, `timer`, `timed`) > tempo > genel.
+ */
+export function leadBegin(g: GameScene, boss: Enemy, a: Pick<AtkDef, 'count' | 'timer' | 'timed'> = {}) {
+  const L = g.lead;
+  if (!L || !leadReady(g, boss)) return;
   const d = L.d;
   boss.led = true;
-  const tu = leadTune(boss.type, !!g.ot, d, !!g.quick); // boss'a özel > tempo (BL3 `pace`) > genel
+  const tu = leadTune(a, !!g.ot, d, !!g.quick); // boss'un retinue girdisi > tempo (BL3 `pace`) > genel
   const enc = (boss.enc ??= new Encounter(boss.type)); // giriş kartı olmadan gelen boss da makineye girer
   const it = enc.leadStart(tu); // makine kararı: kilit + maiyet niyeti; uygulama burada
   if (!it.length) return; // bitmiş karşılaşma lider olmaz
@@ -230,20 +247,14 @@ export function leadStep(g: GameScene, dt: number) {
     }
     L.fled = L.fled.filter((e) => !e.dead);
   }
-  let R = L.run;
-  if (R && R.boss.dead) {
+  const R = L.run;
+  if (!R) return; // lider yok: boss'un `retinue` saldırısı (runAttacks) başlatır
+  if (R.boss.dead) {
     // devrildi/çekildi (GameScene.kill karşılaşmayı bitirdi): lider kilidi şimdi kalkar (resume)
     R.enc.end('leave'); // kill dışından ölen boss için (bitmişse boş)
     R.enc.resume();
     finish(L);
-    R = null;
-  }
-  if (!R) {
-    const b = g.bosses.find((x) => !x.dead && !x.seg && !x.decoy && !x.led);
-    if (!b) return;
-    start(g, L, b);
-    if (!L.run) return;
-    R = L.run;
+    return;
   }
   if (applyLead(g, L, R, R.enc.step(dt))) return;
   // boss yönü: oyuncuya doğru, yumuşak (maiyet sağa sola savrulmasın)

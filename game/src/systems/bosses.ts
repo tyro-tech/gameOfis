@@ -12,6 +12,7 @@ import { shakeCss } from '../platform/screen';
 import { Encounter } from './encounter';
 import type { Line } from './lines/types';
 import { line } from './lines/book';
+import { leadBegin, leadReady } from './boss-lead-fx';
 import {
   attacksOf,
   conePoly,
@@ -34,7 +35,9 @@ import {
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
  *
  * Saldırılar veride (`data/boss-attacks.json`, ADR 0018 §3, F2B): `runAttacks` tek yürütücü, şekil başına bir dal
- * (fan, volley, ring, spray, cone, zone, band, line, summon); geometri ve doğrulayıcı `systems/boss-attacks.ts`.
+ * (fan, volley, ring, spray, cone, zone, band, line, summon, retinue); geometri ve doğrulayıcı `systems/boss-attacks.ts`.
+ * Boss lider (F2C) de bir saldırı: `retinue` girdisi yalnız lider bayrağı açıkken listede, ateşlenince
+ * `boss-lead-fx.ts leadBegin` (saat kilidi + maiyet/kaçış, süre/öfke encounter'da).
  * Boss'a özel kalan davranış yalnız trait: Hayro tepsi sırası (`kseg` izi), Bedo silah bağışıklığı (GameScene.hit),
  * Son Dakika Müdürü süre sınırı ve saat kilidi.
  *
@@ -45,6 +48,7 @@ import {
  * | AI Ajan Bedo (16:30) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
  * | Genel Müdür (17:30) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
  * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; (v2) son dakika işi alanı |
+ * | (boss lider bayrağı) | pilot Hayro + Performans Müdürü: listenin başında `retinue` (uyarı halkası, sonra maiyet) |
  *
  * Her saldırının önünde veride `tele` ms (≥ 500) görünür uyarı; uyarı alanı vuruş testiyle aynı geometri.
  */
@@ -83,8 +87,11 @@ export interface Band {
 /** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
 export const M55_MAX = 35;
 
-/** Bu boss'un etkin saldırıları (veri; `v2` bayrağı kapalıyken yeni saldırılar yok). */
-const defsOf = (type: string) => attacksOf(BOSS_ATK, type);
+/**
+ * Bu boss'un etkin saldırıları (veri; `v2` bayrağı kapalıyken yeni saldırılar yok; `lead` boss lider bayrağı açıkken
+ * `retinue` girdisi de listede: `s.lead`).
+ */
+const defsOf = (type: string, lead = false) => attacksOf(BOSS_ATK, type, BOSS_ATK.v2, lead);
 /** Saldırı durumu (doğumda `GameScene.spawn` kurar; başka yoldan doğan boss için burada). */
 export function atkOf(e: Enemy): AtkState {
   return (e.atk ??= initAtk(defsOf(e.type)));
@@ -126,7 +133,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
   for (const e of s.bosses) {
     if (e.dead || e.seg || !e.atk) continue;
     const st = e.atk;
-    for (const d of defsOf(e.type)) {
+    for (const d of defsOf(e.type, !!s.lead)) {
       const c = col(d.color),
         oy = e.y + (d.oy ?? 0),
         T = teleS(d);
@@ -180,9 +187,17 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
         continue;
       }
       if (d.shape === 'band') continue; // GameScene çizer
+      if (d.shape === 'retinue' && !leadReady(s, e)) continue;
       const t = st.t[d.id] ?? 9;
       if (t >= T || !active(e, d)) continue;
       const u = 1 - t / T;
+      if (d.shape === 'retinue') {
+        // maiyet: boss'a kapanan toplanma halkası (sahadakiler arkasına dizilecek)
+        const R = 64 - 40 * u;
+        g.lineStyle(F, c, 0.3 + 0.5 * pu).strokeEllipse(e.x, e.y, R * 2, R * 1.4);
+        g.lineStyle(F, c, 0.2 + 0.4 * u).strokeEllipse(e.x, e.y, 48, 34);
+        continue;
+      }
       if (d.shape === 'fan' || d.shape === 'volley') {
         // nişan çizgileri: ateş açılarının aynısı (aimAt)
         const a0 = aimAt(s, e.x, oy),
@@ -435,6 +450,9 @@ function fire(s: GameScene, e: Enemy, d: AtkDef) {
         s.spawn(d.spawn!, e.x + Math.cos(a) * d.rx!, e.y + Math.sin(a) * d.ry!);
       }
       break;
+    case 'retinue':
+      leadBegin(s, e, d); // boss lider: saat kilidi + maiyet/kaçış (encounter niyetleri, boss-lead-fx)
+      break;
   }
 }
 
@@ -518,7 +536,8 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
  */
 export function runAttacks(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'wind' {
   const st = atkOf(e);
-  for (const d of defsOf(e.type)) {
+  for (const d of defsOf(e.type, !!s.lead)) {
+    if (d.shape === 'retinue' && !leadReady(s, e)) continue; // tek sefer, bir anda tek lider
     if (d.shape === 'zone') {
       zoneStep(s, e, d, st, dt);
       continue;

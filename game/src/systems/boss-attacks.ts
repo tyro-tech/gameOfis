@@ -15,10 +15,12 @@
  * | `band` | oyuncunun x'inde dikey şerit (`w`); `tele` sonra içindeyse tek vuruş | şerit (GameScene) |
  * | `line` | boss hazırlanır (yön kilitli), sonra `dash` sn `mul` × hızla atılır; hasar gövde teması | şerit + ok |
  * | `summon` | boss çevresine n destek düşmanı (hasar vermez) | doğacakları yerde halkalar |
+ * | `retinue` | boss lider (BL1, F2C): sahadaki en yakın n düşman maiyet, kalanlar kaçar; saat kilidi + süre/öfke (hasar vermez; yalnız lider bayrağı açıkken, tek sefer) | boss'a kapanan toplanma halkası |
  */
 import type { Sfx } from './audio';
 
-export type AtkShape = 'fan' | 'volley' | 'ring' | 'spray' | 'cone' | 'zone' | 'band' | 'line' | 'summon';
+export type AtkShape =
+  'fan' | 'volley' | 'ring' | 'spray' | 'cone' | 'zone' | 'band' | 'line' | 'summon' | 'retinue';
 
 export interface AtkFx {
   /** sarsıntı [ms, px] */
@@ -78,6 +80,10 @@ export interface AtkDef {
   color?: string;
   tl?: number;
   v2?: boolean;
+  /** retinue (boss lider): süre sn (genel/tempo değerini ezer; `boss-lead.json` timerMin–timerMax aralığına kırpılır) */
+  timer?: number;
+  /** retinue: false = süre/öfke yok (saat boss sahada kaldıkça durur) */
+  timed?: boolean;
 }
 
 export interface BossAtkData {
@@ -102,9 +108,15 @@ export const PROJ: ReadonlySet<AtkShape> = new Set(['fan', 'volley', 'ring', 'sp
 /** hazırlanırken boss'u meşgul eden şekiller (bu adım sonraki saldırılar işlenmez) */
 export const BUSY: ReadonlySet<AtkShape> = new Set(['cone', 'line']);
 
-/** Bu boss'un etkin saldırıları (veri sırası); `v2` saldırılar yalnız bayrak açıkken. */
-export function attacksOf(data: BossAtkData, type: string, v2 = data.v2): AtkDef[] {
-  return (data.bosses[type] ?? []).filter((d) => v2 || !d.v2);
+/** Boss lider (BL1) saldırısı mı: yalnız lider bayrağı açıkken etkin (`boss-lead.json enabled`, `?bosslead=1`). */
+export const isLead = (d: AtkDef) => d.shape === 'retinue';
+
+/**
+ * Bu boss'un etkin saldırıları (veri sırası); `v2` saldırılar yalnız v2 bayrağı, `retinue` yalnız lider bayrağı
+ * açıkken (kapalıyken liste F2B ile aynı: bugünkü oyun).
+ */
+export function attacksOf(data: BossAtkData, type: string, v2 = data.v2, lead = false): AtkDef[] {
+  return (data.bosses[type] ?? []).filter((d) => (v2 || !d.v2) && (lead || !isLead(d)));
 }
 
 /** Başlangıç durumu (doğumda; prototipteki `st 4`, `shotT 3`, `ct 3` vb. veride `t0`; `lazy` sayaçlar boş). */
@@ -233,20 +245,22 @@ export function escapeDist(d: AtkDef, hitR: number): number {
     case 'line':
       return (d.w ?? 0) / 2;
     case 'summon':
+    case 'retinue':
       return 0;
     default:
       return hitR;
   }
 }
 
-/** Hasar veren saldırı mı (çağırma değil). */
-export const damaging = (d: AtkDef) => d.shape !== 'summon';
+/** Hasar veren saldırı mı (çağırma ve maiyet değil). */
+export const damaging = (d: AtkDef) => d.shape !== 'summon' && d.shape !== 'retinue';
 
 /**
  * Veri doğrulayıcı: boş liste = geçerli. `spd` oyuncunun tipik (en yavaş persona) hızı; `bosses` ED'deki boss
  * türleri; `enemies` ED türleri (çağırma hedefi); `contactReach` boss türü → gövde temas erimi (r + 6, GameScene).
- * Kurallar: her boss ≥ 2 saldırı; id tekil; uyarı tam sayı ms ve ≥ teleMin; kaçılabilirlik spd × uyarı ≥ kaçış
- * mesafesi; güdümlü mermi oyuncudan yavaş; şekle özgü alanlar dolu; atılma şeridi gövde eriminden dar değil.
+ * Kurallar: her boss ≥ 2 saldırı (maiyet sayılmaz); id tekil; uyarı tam sayı ms ve ≥ teleMin; kaçılabilirlik spd ×
+ * uyarı ≥ kaçış mesafesi; güdümlü mermi oyuncudan yavaş; şekle özgü alanlar dolu; atılma şeridi gövde eriminden dar
+ * değil; maiyet (`retinue`) boss başına en çok bir ve listenin başında (meşgul saldırı sayacını durdurmasın).
  */
 export function validateAttacks(
   data: BossAtkData,
@@ -264,11 +278,16 @@ export function validateAttacks(
       band: ['w', 'dmg'],
       line: ['w', 'mul', 'dash', 'contact'],
       summon: ['spawn', 'count', 'rx', 'ry'],
+      retinue: [],
     };
   for (const b of o.bosses) if (!data.bosses[b]) bad.push(`${b}: saldırı listesi yok`);
   for (const [type, list] of Object.entries(data.bosses)) {
     if (!o.bosses.includes(type)) bad.push(`${type}: ED'de boss değil`);
-    if (list.length < 2) bad.push(`${type}: ${list.length} saldırı (en az 2)`);
+    const fight = list.filter((d) => !isLead(d)).length,
+      leads = list.filter(isLead).length;
+    if (fight < 2) bad.push(`${type}: ${fight} saldırı (en az 2)`);
+    if (leads > 1) bad.push(`${type}: ${leads} maiyet (en çok 1)`);
+    if (leads && !isLead(list[0])) bad.push(`${type}: maiyet listenin başında değil`);
     const ids = new Set<string>();
     for (const d of list) {
       const at = `${type}.${d.id}`;
@@ -289,6 +308,8 @@ export function validateAttacks(
         bad.push(`${at}: kaçılamaz (${run.toFixed(1)} px < ${esc.toFixed(1)} px)`);
       if (d.home && projSpeed(d) >= o.spd) bad.push(`${at}: güdümlü mermi oyuncudan hızlı (${projSpeed(d)})`);
       if (d.spawn && !o.enemies.includes(d.spawn)) bad.push(`${at}: çağırma türü yok ${d.spawn}`);
+      if (isLead(d) && d.count !== undefined && !(Number.isInteger(d.count) && d.count >= 0))
+        bad.push(`${at}: maiyet sayısı ${d.count}`);
       if (d.shape === 'line' && o.contactReach?.[type] !== undefined && (d.w ?? 0) / 2 < o.contactReach[type])
         bad.push(`${at}: şerit (${d.w}) gövde eriminden dar (${o.contactReach[type]})`);
     }

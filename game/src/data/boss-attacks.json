@@ -1,9 +1,19 @@
 {
-  "_": "Boss saldırıları (ADR 0018 §3, F2B): saldırı = veri, şekil = kod (systems/boss-attacks.ts saf geometri + doğrulayıcı, systems/bosses.ts tek yürütücü). Sayılar Game Designer'ın. Liste sırası = işlenme sırası (meşgul saldırı, ör. kepçe/atılma, sonrakileri o adım durdurur). Alanlar: shape (fan|volley|ring|spray|cone|zone|band|line|summon), tele uyarı ms (tam sayı, ≥ rules.teleMin; cone/line/zone/band'da uyarı = hazırlık/gecikme süresi, simülasyonu da belirler), dmg, cd bekleme sn (cdRand + rng × cdRand), t0 ilk bekleme sn, cdFrom start = bekleme hazırlık sırasında da akar | end = saldırı bitince, lazy sayaç koşul ilk sağlanınca t0'dan başlar, noDelay Hale ultisi ertelemez, when calm (öfkesiz) | rage (öfkeli ya da can < rageAt ?? %50; Bedo öfkesi kalıcı), below can oranı altında, trig tetik mesafesi px, oy çıkış y kayması, r/arc/ry/w boyut (r cone/zone yarıçapı = vuruş testi, uyarı aynı alanı çizer), count/spread/gap/speed/life/vel/home (mermi; home dönüş rad/sn), spin halka açısı boss animasyonuyla döner, rageExtra öfkede ikinci bant uzaklığı, spawn/rx/ry çağırma, mul/dash atılma hızı çarpanı + süre, contact hasar boss gövdesinden (GameScene teması), summonMod Faz 2 'Ek Katılımcı' bu sayacı hızlandırır, bark bossq.json atk satırı (barkP olasılık), say havuz lafı, tip ilk-kez ipucu, weak Faz E zaaf penceresi, fx vuruş anı (sarsıntı ms/px, ses, titreşim), color uyarı rengi, tl uyarı çizgisi px, v2 yeni saldırı (yalnız v2: true iken; ADR 0018 §7b: açmadan önce balance:gate --full + telegraph payı ölçümü).",
+  "_": "Boss saldırıları (ADR 0018 §3, F2B): saldırı = veri, şekil = kod (systems/boss-attacks.ts saf geometri + doğrulayıcı, systems/bosses.ts tek yürütücü). Sayılar Game Designer'ın. Liste sırası = işlenme sırası (meşgul saldırı, ör. kepçe/atılma, sonrakileri o adım durdurur). Alanlar: shape (fan|volley|ring|spray|cone|zone|band|line|summon), tele uyarı ms (tam sayı, ≥ rules.teleMin; cone/line/zone/band'da uyarı = hazırlık/gecikme süresi, simülasyonu da belirler), dmg, cd bekleme sn (cdRand + rng × cdRand), t0 ilk bekleme sn, cdFrom start = bekleme hazırlık sırasında da akar | end = saldırı bitince, lazy sayaç koşul ilk sağlanınca t0'dan başlar, noDelay Hale ultisi ertelemez, when calm (öfkesiz) | rage (öfkeli ya da can < rageAt ?? %50; Bedo öfkesi kalıcı), below can oranı altında, trig tetik mesafesi px, oy çıkış y kayması, r/arc/ry/w boyut (r cone/zone yarıçapı = vuruş testi, uyarı aynı alanı çizer), count/spread/gap/speed/life/vel/home (mermi; home dönüş rad/sn), spin halka açısı boss animasyonuyla döner, rageExtra öfkede ikinci bant uzaklığı, spawn/rx/ry çağırma, mul/dash atılma hızı çarpanı + süre, contact hasar boss gövdesinden (GameScene teması), summonMod Faz 2 'Ek Katılımcı' bu sayacı hızlandırır, retinue boss lider (F2C; yalnız lider bayrağı açıkken, boss-lead.json enabled ya da ?bosslead=1): uyarı halkası tele ms, sonra saat durur, en yakın count düşman maiyet, kalanlar kaçar; tek sefer (cd kullanılmaz), listenin başında; count/timer/timed boss başına (yoksa boss-lead.json genel/tempo değeri; timed false = süre/öfke yok); pilot kuyruk + can, bark bossq.json atk satırı (barkP olasılık), say havuz lafı, tip ilk-kez ipucu, weak Faz E zaaf penceresi, fx vuruş anı (sarsıntı ms/px, ses, titreşim), color uyarı rengi, tl uyarı çizgisi px, v2 yeni saldırı (yalnız v2: true iken; ADR 0018 §7b: açmadan önce balance:gate --full + telegraph payı ölçümü).",
   "rules": { "teleMin": 500, "hitR": 7 },
   "v2": false,
   "bosses": {
     "kuyruk": [
+      {
+        "id": "lead",
+        "shape": "retinue",
+        "lazy": true,
+        "noDelay": true,
+        "t0": 0.6,
+        "cd": 1,
+        "tele": 600,
+        "color": "#ffd84d"
+      },
       {
         "id": "portion",
         "shape": "zone",
@@ -60,6 +70,16 @@
       }
     ],
     "can": [
+      {
+        "id": "lead",
+        "shape": "retinue",
+        "lazy": true,
+        "noDelay": true,
+        "t0": 0.6,
+        "cd": 1,
+        "tele": 600,
+        "color": "#b98cff"
+      },
       {
         "id": "grades",
         "shape": "fan",

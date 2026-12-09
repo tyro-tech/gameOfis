@@ -107,6 +107,14 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
   birim testinde: ≥ 500 ms tam sayı, kaçılabilirlik `hız 50 × tele ≥ kaçış mesafesi`, boss başına ≥ 2 saldırı. Eşlik:
   `balance:gate` quick döküm satırları önce/sonra aynı. m55 ikinci saldırısı (`rush`, alan, 900 ms) `v2` bayrağı
   arkasında (§7b; açılış `--full` + uyarı payı ölçümü, Designer).
+- **F2C (2026-12-09):** adım 4 bitti. Boss lider çerçevede bir saldırı: `boss-attacks.json` içinde boss'un
+  `retinue` girdisi (listenin başında, tek sefer, uyarı 600 ms toplanma halkası); tek yürütücü `runAttacks` ateşleyince
+  `boss-lead-fx.ts leadBegin` makineden `lock` + `retinue` niyetini alır ve uygular. `boss-lead-fx` içindeki ayrı
+  tetik (her adım "lider olmamış boss ara") silindi; `leadStep` yalnız süren liderin bakımı (kaçanlar, `rage`/`unlock`
+  niyetleri, yön, balon). Boss başına ayar (`count`, `timer`, `timed`) girdide; `boss-lead.json` genel/tempo
+  varsayılanı, `boss` bloğu kalktı. Girdi yalnız lider bayrağı açıkken etkin listede (`attacksOf(..., lead)`); bayrak
+  kapalıyken `balance:gate` quick döküm önce/sonra aynı. Pilot: Hayro (12:00) + Performans Müdürü (15:00); diğer üç
+  boss lider olmaz (girdi eklenince olur, Son Dakika Müdürü `timed: false`).
 
 ## Kararlar (2026-12-04)
 

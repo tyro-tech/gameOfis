@@ -2,7 +2,8 @@
  * BL1 Boss lider (Cenk 2026-12-04, bayrak arkasında; veri `data/boss-lead.json`). Saf modül: Phaser yok, Math.random
  * yok (Vitest `boss-lead.test.ts`, kapı testi `boss-lead.qa.test.ts`). Sahne yapıştırıcısı `boss-lead-fx.ts`.
  *
- * Boss gelince saat durur; boss'a en yakın n düşman maiyet olur (boss önde, maiyet arkasında sıra sıra), kalanlar
+ * Boss'un `retinue` saldırısı (data/boss-attacks.json, F2C; tek yürütücü `bosses.ts runAttacks`) ateşlenince saat durur;
+ * boss'a en yakın n düşman maiyet olur (boss önde, maiyet arkasında sıra sıra), kalanlar
  * sahneden kaçar (ödülsüz gider). Süre dolunca "Toplantı uzadı" öfkesi; öfkeden `release` sn sonra saat yine akar
  * (sonsuz kilit yok). Boss devrilince (ya da çekilince) saat kaldığı yerden akar.
  *
@@ -45,17 +46,23 @@ export const leadN = (d: Pick<BossLeadData, 'n' | 'nMin' | 'nMax'> = BOSS_LEAD) 
 export const leadTime = (d: Pick<BossLeadData, 'timer' | 'timerMin' | 'timerMax'> = BOSS_LEAD) =>
   clamp(fin(d.timer) ? d.timer : d.timerMax, d.timerMin, d.timerMax);
 
+/** Boss başına lider ayarı: `boss-attacks.json` içindeki boss'un `retinue` saldırısı (F2C; yoksa genel). */
+export interface LeadOver {
+  count?: number;
+  timer?: number;
+  timed?: boolean;
+}
+
 /**
- * Bir boss için lider ayarı (veriden): maiyet boyu, süre, serbest kalma, süreli mi. Öncelik: `boss.<tür>` > tempo
- * (`pace.<quick|full>`, BL3) > genel; süre yine [timerMin, timerMax] aralığına kırpılır. Fazla Mesai'de `ot.timer`
- * false ise süre yok. `quick` verilmezse tempo verisi okunmaz.
+ * Bir boss için lider ayarı (veriden): maiyet boyu, süre, serbest kalma, süreli mi. Öncelik: boss'un `retinue`
+ * saldırısı (`o`) > tempo (`pace.<quick|full>`, BL3) > genel; süre yine [timerMin, timerMax] aralığına kırpılır.
+ * Fazla Mesai'de `ot.timer` false ise süre yok. `quick` verilmezse tempo verisi okunmaz.
  */
-export function leadTune(type: string, ot: boolean, d: BossLeadData = BOSS_LEAD, quick?: boolean) {
-  const o = d.boss?.[type] ?? {},
-    pc = quick === undefined ? undefined : d.pace?.[paceKey(quick)];
+export function leadTune(o: LeadOver, ot: boolean, d: BossLeadData = BOSS_LEAD, quick?: boolean) {
+  const pc = quick === undefined ? undefined : d.pace?.[paceKey(quick)];
   const rel = pc?.release ?? d.release;
   return {
-    n: leadN({ ...d, n: o.n ?? d.n }),
+    n: leadN({ ...d, n: o.count ?? d.n }),
     T: leadTime({ ...d, timer: o.timer ?? pc?.timer ?? d.timer }),
     release: fin(rel) && rel >= 0 ? rel : 0,
     timed: (o.timed ?? true) && (!ot || d.ot.timer),

@@ -1173,8 +1173,6 @@ export interface BossLeadData {
       { timer?: number; release?: number; retinue?: { hp: number; dmg: number; boss?: number } }
     >
   >;
-  /** boss'a özel ayar (yoksa genel): maiyet, süre, süreli mi */
-  boss?: Record<string, { n?: number; timer?: number; timed?: boolean }>;
   ot: { timer: boolean };
   /** ekip onaylı satırlar: `bossLead.join.<boss>`, `bossLead.flee`, `bossLead.flee.<boss>` */
   lines: Record<string, string[]>;

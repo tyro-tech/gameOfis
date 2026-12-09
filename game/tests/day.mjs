@@ -2326,6 +2326,8 @@ try {
         G.spawn('zombie', p.x + Math.cos(i) * (40 + i * 3), p.y + Math.sin(i) * (40 + i * 3));
       G.t = 299.9;
       for (let i = 0; i < 40 && !G.bosses.some((b) => !b.dead && !b.seg); i++) go(1);
+      // F2C: lider olmak boss'un `retinue` saldırısı (uyarı `tele` sonra; ağır çekimde dünya yavaş akar)
+      for (let i = 0; i < 80 && G.lead && !G.lead.run; i++) go(1);
       go(2);
       const boss = G.bosses.find((b) => !b.dead && !b.seg);
       r.boss = boss?.type ?? null;
@@ -2371,7 +2373,7 @@ try {
       // 15:00 Performans Müdürü: süre dolunca öfke, öfkeden `release` sn sonra saat akar (boss öfkeli kalır)
       if (G.lead) {
         G.t = 599.9;
-        for (let i = 0; i < 40 && !G.lead.run; i++) go(1);
+        for (let i = 0; i < 120 && !G.lead.run; i++) go(1); // boss girer + retinue uyarısı
         const R = G.lead.run,
           b2 = R?.boss;
         r.b2 = b2?.type ?? null;
