@@ -160,7 +160,10 @@ try {
       G.p.hp = G.p.maxHp;
       return { t: G.t, rt: G.rt, holders: G.clk.holders() };
     });
-    await frames(45);
+    // sabit kare değil: simülasyon en az 1 sn ilerlesin (yükte kare başına adım azalır)
+    await pg.waitForFunction((rt) => window.__ofis.scene.getScene('Game').rt > rt + 1, h0.rt, {
+      timeout: T_WAIT,
+    });
     const h1 = await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game');
       return {
@@ -180,7 +183,7 @@ try {
       };
     });
     ok(
-      h1.alive && h1.t === h0.t && h1.rt > h0.rt + 0.3 && !h1.over && h0.holders.includes('boss'),
+      h1.alive && h1.t === h0.t && h1.rt > h0.rt + 1 && !h1.over && h0.holders.includes('boss'),
       `${type}: boss yaşarken saat ilerlemez (t ${h0.t} → ${h1.t}, rt +${(h1.rt - h0.rt).toFixed(2)}, kilit ${h0.holders.join('+')}, ${JSON.stringify(h1.dbg)})`,
     );
     if (type !== 'm55') {
