@@ -10,27 +10,35 @@
     "yalaka": [
       "Müdür burada değil, rahat ol.",
       "Bu kadar onay Excel'de bile yok.",
-      "Terfi istiyorum ama böyle değil."
+      "Terfi istiyorum ama böyle değil.",
+      "Sen övdükçe o terfi alıyor. Aynen."
     ],
     "wa": [
       "Grubu 2027'ye kadar sessize aldım.",
       "Gül emojisi enflasyona dahil mi?",
       "Günaydın'a günaydın yazan da siz."
     ],
-    "mail": ["Reply-all'a reply-all yapmayacağım.", "Spam klasörü sizi bekliyor.", "Beni CC'den çıkarın."],
+    "mail": [
+      "Reply-all'a reply-all yapmayacağım.",
+      "Spam klasörü sizi bekliyor.",
+      "Beni CC'den çıkarın.",
+      "Listeden çıkmak için 300 kişiye yazdın."
+    ],
     "cal": [
       "Takvimimde boşluk yok, ruhumda da.",
       "Kameram bozuk, sesim de.",
       "Bu bir mail olabilirdi.",
       "Sesimizi duyurun! Mikrofonum kapalı.",
-      "Toplantı mı? Her gün her gün mü? Aynen."
+      "Toplantı mı? Her gün her gün mü? Aynen.",
+      "Gündem yok mu? Red flag. Gelmiyorum."
     ],
     "dakika": [
       "Dakikam yok ama latte'm var.",
       "Toplantı daveti atın.",
       "Kulaklık taktım, duymuyorum.",
       "Merhaba, ben Pınar, 23. Aradığım: mola.",
-      "Röportaj mı? Dakikam yok, yorumum var."
+      "Röportaj mı? Dakikam yok, yorumum var.",
+      "Bir dakika mı? Yani bir saat. Hayır."
     ],
     "bot": [
       "O puanlar benim staj kredim!",
