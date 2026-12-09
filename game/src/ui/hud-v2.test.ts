@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { BIG_K, BOSS_MIN_W, HUD_DATA, LANE_W, hud2Hook, hud2On } from './hud-v2';
+import { BIG_K, BOSS_MIN_W, HUD_DATA, ID_AVATAR, LANE_W, hud2Hook, hud2On, ultiLabel } from './hud-v2';
 import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
 import { ultiPlace } from './ulti-place';
 
@@ -241,6 +241,69 @@ describe('HUD v2 yerleşimi', () => {
       const P = lay([W, H, 1, 'mouse', 0, 0], true);
       expect(P.hud.v2!.lane.w * P.s).toBeGreaterThanOrEqual(500);
       expect(P.hud.v2!.lane.w).toBeLessThanOrEqual(LANE_W);
+    }
+  });
+  // F5P (Cenk 2026-12-09 PC: "avatar ve kartı küçük; sağındaki kutucuklarla yüksekliği küçük olmamalı; ulti solda
+  // kocaman olmamalı")
+  it('F5P PC kimlik kartı: avatar 64–80, kart ≥ sağ küme, üst kenarlar hizalı; kısa pencere tek satır', () => {
+    for (const c of [
+      [1366, 768, 1, 'mouse', 0, 0],
+      [1920, 1080, 1, 'mouse', 0, 0],
+      [1440, 900, 2, 'mouse', 0, 0],
+      [2560, 1440, 1, 'mouse', 0, 0],
+      [1280, 600, 1, 'mouse', 0, 0],
+      [960, 540, 1, 'mouse', 0, 0],
+    ] as Case[]) {
+      const h = lay(c, true).hud,
+        v = h.v2!;
+      expect(v.short).toBe(false);
+      expect(h.portrait.w).toBe(ID_AVATAR);
+      expect(h.portrait.w).toBeGreaterThanOrEqual(64);
+      expect(h.portrait.w).toBeLessThanOrEqual(80);
+      expect(h.identity.h).toBeGreaterThanOrEqual(h.clock.h - 4);
+      expect(h.identity.h).toBeGreaterThanOrEqual(2 * 24 + 4); // ilk iki çip kadar
+      expect(h.identity.y).toBe(h.clock.y);
+      expect(h.ticket.y).toBe(h.clock.y);
+      if (v.bossRow === 'top') expect(v.boss.y).toBe(h.identity.y);
+      // ad, unvan, can, terfi satırları ayrı ve kartın içinde
+      expect(v.title!.y).toBeGreaterThanOrEqual(v.nameY! + 8);
+      expect(h.hp.y).toBeGreaterThanOrEqual(v.title!.y + v.title!.h);
+      expect(h.xp.y).toBeGreaterThanOrEqual(h.hp.y + h.hp.h + 4);
+      expect(h.xp.y + h.xp.h).toBeLessThanOrEqual(h.identity.y + h.identity.h - 4);
+    }
+    const s = lay([2000, 400, 1, 'mouse', 0, 0], true).hud;
+    expect(s.v2!.short).toBe(true);
+    expect(s.identity.h).toBe(48);
+  });
+  it('F5P ulti: PC farede Ø52–60, telefon Ø60–64, dokunma ≥ 48, sol alt köşe güvenli alanda; E + ad orantılı', () => {
+    for (const c of [
+      [1366, 768, 1, 'mouse', 0, 0],
+      [1920, 1080, 1, 'mouse', 0, 0],
+      [960, 540, 1, 'mouse', 0, 0],
+      [2000, 400, 1, 'mouse', 0, 0],
+    ] as Case[]) {
+      const L = lay(c, true),
+        u = L.hud.ulti,
+        v = L.hud.v2!;
+      expect(u.d).toBeGreaterThanOrEqual(52);
+      expect(u.d).toBeLessThanOrEqual(60);
+      expect(u.hit).toBeGreaterThanOrEqual(48);
+      expect(u.cx - u.d / 2).toBeGreaterThanOrEqual(L.safe.l);
+      expect(u.cx).toBeLessThan(L.W / 4);
+      expect(v.side.y + v.side.h).toBeLessThanOrEqual(L.H - L.safe.b);
+      if (u.key) expect(ultiLabel(u.d).cap).toBeLessThan(ultiLabel(80).cap);
+    }
+    for (const c of [
+      [402, 874, 3, 'touch', 59, 34],
+      [402, 874, 3, 'touch', 0, 0],
+      [375, 667, 2, 'touch', 20, 0],
+    ] as Case[]) {
+      const L = lay(c, true),
+        u = L.hud.ulti;
+      expect(u.d).toBeGreaterThanOrEqual(60);
+      expect(u.d).toBeLessThanOrEqual(64);
+      expect(u.hit).toBeGreaterThanOrEqual(48);
+      expect(u.cy + u.d / 2).toBeLessThanOrEqual(L.H - L.safe.b);
     }
   });
   it('F5L üst pay: Safari (çentiksiz) 6, PWA (ada) güvenli alan + 4; PC değişmez', () => {

@@ -34,13 +34,22 @@ export interface PortraitFrame {
  * `w`×`h` mantıksal px yuva, `k0` = uiK (cihaz pikseli / mantıksal px, tam sayı), `headTop` = büstte ilk dolu satır.
  * Tüm konumlar cihaz pikseline oturur (bulanık yarım piksel yok).
  */
-export function portraitFrame(w: number, h: number, k0: number, headTop: number): PortraitFrame {
+export function portraitFrame(
+  w: number,
+  h: number,
+  k0: number,
+  headTop: number,
+  full = false,
+): PortraitFrame {
   const K0 = Number.isFinite(k0) && k0 > 0 ? k0 : 1,
     pw = Math.max(1, Math.floor((Number.isFinite(w) ? w : 1) * K0)),
     ph = Math.max(1, Math.floor((Number.isFinite(h) ? h : 1) * K0)),
-    k = Math.max(1, Math.floor(Math.min(pw, ph) / PORTRAIT_NEED)),
     ht = Math.max(0, Math.min(HERO_H - 1, Math.round(Number.isFinite(headTop) ? headTop : 0))),
     y0 = ht - HEAD_PAD, // negatif olabilir: tepe tuvalin üstüne değiyor, boşluk yuvada kalır
+    // F5P tam büst kipi (PC kimlik kartı, Cenk 2026-12-09 "avatar tam çıkmalı"): tüm büst (genişlik × tepe payından
+    // alta) sığacak en büyük tam sayı ölçek; hiç sığmıyorsa (yuva büstten küçük) yüz kuralına düşer
+    kFull = full ? Math.floor(Math.min(pw / HERO_W, ph / (HERO_H - y0))) : 0,
+    k = kFull >= 1 ? kFull : Math.max(1, Math.floor(Math.min(pw, ph) / PORTRAIT_NEED)),
     winW = Math.min(HERO_W, Math.floor(pw / k)),
     winH = Math.floor(ph / k),
     cx = Math.floor((HERO_W - winW) / 2),
@@ -48,7 +57,8 @@ export function portraitFrame(w: number, h: number, k0: number, headTop: number)
     ch = Math.max(1, Math.min(HERO_H - cy, winH - (cy - y0)));
   // fiziksel px: büstün sol üstü = yuva + yatay ortalama − pencere başlangıcı
   const px = Math.floor((pw - winW * k) / 2) - cx * k,
-    py = -y0 * k;
+    // tam büstte artan yükseklik üstte ve altta eşit (büst yuvada dikey ortalı)
+    py = -y0 * k + (kFull >= 1 ? Math.floor((ph - (HERO_H - y0) * k) / 2) : 0);
   return { cx, cy, cw: winW, ch, k, ox: px / K0, oy: py / K0, scale: k / K0 };
 }
 
@@ -83,18 +93,20 @@ export function framePortrait(
   w: number,
   h: number,
   topKey?: string,
+  full = false,
 ) {
   // arayüz sahnelerinde kamera zoom'u = uiK (platform/screen.ts uiCamera): cihaz pikseli / mantıksal px
   const z = img.scene.cameras?.main?.zoom ?? 1,
     k0 = Math.abs(z - Math.round(z)) < 1e-6 ? Math.round(z) : z,
-    f = portraitFrame(w, h, k0, headTop(img.scene, topKey ?? img.texture.key)),
+    f = portraitFrame(w, h, k0, headTop(img.scene, topKey ?? img.texture.key), full),
     X = Math.round(x * k0) / k0,
     Y = Math.round(y * k0) / k0;
   return img
     .setOrigin(0)
     .setScale(f.scale)
     .setCrop(f.cx, f.cy, f.cw, f.ch)
-    .setPosition(X + f.ox, Y + f.oy);
+    .setPosition(X + f.ox, Y + f.oy)
+    .setData('pf', f);
 }
 
 /** büst dokusu (başlık ve kahraman girişiyle aynı anahtar: `herobust_<id>`) */
@@ -105,6 +117,14 @@ export function bustKey(scene: Phaser.Scene, id: PersonaId) {
 }
 
 /** büst portresi: sol üst köşesi (x, y), `w`×`h` yuva; portre kuralı (portraitFrame: kafa + omuz, tam sayı ölçek) */
-export function bustImage(scene: Phaser.Scene, id: PersonaId, x: number, y: number, w: number, h: number) {
-  return framePortrait(scene.add.image(0, 0, bustKey(scene, id)), x, y, w, h);
+export function bustImage(
+  scene: Phaser.Scene,
+  id: PersonaId,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  full = false,
+) {
+  return framePortrait(scene.add.image(0, 0, bustKey(scene, id)), x, y, w, h, undefined, full);
 }

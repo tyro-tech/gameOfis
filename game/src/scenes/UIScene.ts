@@ -103,6 +103,7 @@ import {
 import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
+import { ID_AVATAR, ultiLabel } from '../ui/hud-v2';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
 import { GOOD_FX, chipLead, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
 
@@ -845,7 +846,9 @@ export class UIScene extends Phaser.Scene {
     if (!band) panel(A, pcN, 0.75);
     const pt = hd.portrait;
     this.add.rectangle(pt.x, pt.y, pt.w, pt.h, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
-    bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4);
+    // F5P: geniş PC kartında (avatar 80) büst tam (baştan alta, kırpılmadan); dikey bant, kısa pencere ve dar kartta
+    // yüz kuralı (kafa + omuz)
+    this.hudBust = bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4, pt.w >= ID_AVATAR);
     const sx = hd.hp.x,
       sr = hd.hp.x + hd.hp.w,
       tRow = hd.v2?.title,
@@ -1017,6 +1020,8 @@ export class UIScene extends Phaser.Scene {
     }
   }
   /** F5L: unvanın kendi satırı (yatay küme); yoksa undefined */
+  /** F5P: HUD büst portresi (test: kırpma penceresi `pf`) */
+  hudBust?: Phaser.GameObjects.Image;
   private titleRow?: { x: number; y: number; w: number; h: number };
   /** unvan satırına sığdır: 12 → 11 px, yine sığmazsa "…" (adla ya da canla hiç çakışmaz; tamamı terfi kartında) */
   private fitTitle() {
@@ -1052,15 +1057,22 @@ export class UIScene extends Phaser.Scene {
       c = this.add.container(u.cx, u.cy, [ring, icon]).setDepth(8);
     if (u.key) {
       // masaüstü (fare): halkanın altında "E" tuş kapağı + ulti adı (çubuk satırı yok, ilerleme halkanın kendisi)
-      const ky = r + 8 + 10,
-        capR = this.add.rectangle(0, ky, 20, 20, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
+      // F5P: kapak ve ad ultinin çapıyla orantılı (Ø56'da kapak 16, ad 11 px; düzen `ultiLabel` ile aynı)
+      const lb = ultiLabel(u.d),
+        ky = r + lb.gap + lb.cap / 2,
+        capR = this.add.rectangle(0, ky, lb.cap, lb.cap, 0x2a2438).setStrokeStyle(1, 0x8a83a3),
         capT = this.add
-          .text(0, ky, 'E', { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.ink })
+          .text(0, ky, 'E', {
+            fontFamily: FONT_BODY,
+            fontSize: `${lb.font}px`,
+            fontStyle: '800',
+            color: COL.ink,
+          })
           .setOrigin(0.5),
         name = this.add
-          .text(0, ky + 10 + 4, ultiText(this.g.persona).name, {
+          .text(0, ky + lb.cap / 2 + lb.nameGap, ultiText(this.g.persona).name, {
             fontFamily: FONT_BODY,
-            fontSize: '12px',
+            fontSize: `${lb.font}px`,
             fontStyle: '800',
             color: '#8fb8ff',
             stroke: '#000',
