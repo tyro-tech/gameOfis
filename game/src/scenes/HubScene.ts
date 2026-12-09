@@ -265,20 +265,22 @@ export class HubScene extends Phaser.Scene {
   private caption(b: Box, root: Phaser.GameObjects.Container) {
     const c = this.add.container(0, 0).setVisible(false),
       P = 10,
-      bust = Math.min(64, b.h - P * 2);
+      // kutu dikey payı yuttukça (F3D) büst büyür (en çok 2×), büst + satır grubu kutuda dikey ortalı
+      bust = Math.min(b.h - P * 2, Math.max(64, Math.min(128, b.h - P * 2 - 24))),
+      by = b.y + Math.max(P, Math.round((b.h - bust) / 2));
     c.add(frame(this, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'paper'));
-    c.add(bustImage(this, 'murat', b.x + P, b.y + (b.h - bust) / 2, bust, bust));
+    c.add(bustImage(this, 'murat', b.x + P, by, bust, bust));
     const tx = b.x + P + bust + 10,
       tw = b.w - (tx - b.x) - P;
     c.add(
-      this.add.text(tx, b.y + P, 'Murat Bey', {
+      this.add.text(tx, by, 'Murat Bey', {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
         color: '#6a5a3e',
       }),
     );
-    this.capText = this.add.text(tx, b.y + P + 18, '', {
+    this.capText = this.add.text(tx, by + 18, '', {
       fontFamily: FONT_BODY,
       fontSize: '15px',
       color: COL.paperInk,

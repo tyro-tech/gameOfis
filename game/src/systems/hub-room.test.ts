@@ -15,6 +15,7 @@ import {
   objHit,
   roomEvent,
   roomLayout,
+  ROOM_FIT,
   roomOn,
   shiftNext,
   shopClose,
@@ -224,5 +225,32 @@ describe('yerleşim: tam sayı ölçek, kaydırma yok, hedef ≥ 44 pt', () => {
       const hits = ROOM.objects.filter((o) => o.act !== 'talk').map((o) => objHit(o, L));
       for (let i = 0; i < hits.length; i++)
         for (let j = i + 1; j < hits.length; j++) expect(overlap(hits[i], hits[j])).toBe(false);
+    });
+});
+
+describe('çay ocağı telefonda dikey alanı doldurur (F3D)', () => {
+  // 402×874 dikey: güvenli alan 0 (tarayıcı) ve iPhone çentik payı (59 üst / 34 alt)
+  for (const [id, top, bottom] of [
+    ['safe-0', 0, 0],
+    ['iphone-notch', 59, 34],
+  ] as const)
+    it(id, () => {
+      const W = 402,
+        H = 874,
+        L = roomLayout(W, H, { top, bottom, left: 0, right: 0 }),
+        t = top + ROOM_FIT.GAP,
+        b = H - bottom - ROOM_FIT.GAP;
+      expect(L.k).toBe(3); // tam sayı ölçek
+      expect(L.art.y - (t + ROOM_FIT.TOP), 'başlık–sahne boşluğu yok').toBe(0);
+      expect(L.cap.y, 'söz sahneye bitişik').toBe(L.art.y + L.art.h + ROOM_FIT.GAP);
+      const below = b - (L.cap.y + L.cap.h);
+      expect(below, `söz altı ${below}`).toBeGreaterThanOrEqual(0);
+      expect(below).toBeLessThanOrEqual(ROOM_FIT.LINE);
+      expect(L.cap.h).toBeGreaterThanOrEqual(ROOM_FIT.CAP_H);
+      expect(L.cap.h).toBeLessThanOrEqual(ROOM_FIT.CAP_MAX);
+      // Devam: ≥ 44 pt, güvenli alan içinde, ekranın alt yarısında (başparmak bölgesi)
+      expect(L.btn.h).toBeGreaterThanOrEqual(44);
+      expect(L.btn.y + L.btn.h / 2).toBeGreaterThan(H / 2);
+      expect(L.btn.y + L.btn.h).toBeLessThanOrEqual(H - bottom);
     });
 });
