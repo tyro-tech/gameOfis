@@ -176,8 +176,11 @@ export const VS = {
   heroInMs: 300,
   stampAfter: 420,
   outMs: 220,
+  /** PC tuşu (Enter/Space) kartı bu andan sonra kapatabilir (bilinçli basış) */
   arm: 900,
-  s: { boltAt: 0, bossAt: 0, bossInMs: 200, bossPose: 200, sayAt: 300, outMs: 150, arm: 250 },
+  /** dokunuş: VS damgası oturduktan bu kadar sonra (parmak sürüklemeye devam ederken sırayı kesmesin) */
+  armAfterStamp: 300,
+  s: { boltAt: 0, bossAt: 0, bossInMs: 200, bossPose: 200, sayAt: 300, outMs: 150, arm: 400 },
 } as const;
 
 export interface VsPlan {
@@ -198,8 +201,14 @@ export interface VsPlan {
   /** çıkışın başladığı an (ms); kartın toplam süresi `holdMs + outMs` */
   holdMs: number;
   outMs: number;
-  /** dokunuşun kartı kapatabildiği an (ms; kartta başlayan dokunuş kuralı) */
+  /**
+   * dokunuşun kartı kapatabildiği an (ms; kartta başlayan dokunuş kuralı). Tam sürümde VS damgasından sonra
+   * (F5O hata: 0,9 sn'de açılan geçiş, sürüklemeye devam eden parmağın yeni dokunuşuyla kartı boss lafından
+   * hemen sonra kesiyordu); kısa sürümde ilk 0,4 sn kapalı.
+   */
   arm: number;
+  /** PC tuşu (Enter/Space) geçişinin açıldığı an (ms) */
+  keyArm: number;
   /** iki laf 2,5 sn hedefe sığdı mı (sığmadıysa READ normuyla uzadı) */
   fits: boolean;
 }
@@ -224,6 +233,7 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       holdMs: VS.short - k.outMs,
       outMs: k.outMs,
       arm: k.arm,
+      keyArm: k.arm,
       fits: true,
     };
   }
@@ -250,7 +260,8 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     stampAt,
     holdMs: Math.min(INTRO_REPLY_MAX, Math.max(target, need)),
     outMs: VS.outMs,
-    arm: VS.arm,
+    arm: stampAt + VS.armAfterStamp,
+    keyArm: VS.arm,
     fits: need <= target,
   };
 }
