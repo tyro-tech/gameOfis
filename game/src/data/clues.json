@@ -1,11 +1,16 @@
 {
-  "_": "Pano ipucu kartları (Pınar'ın pano notu; çay ocağı, ADR 0019 §5). Anahtar = hub.json clues id. Metin Narrative, onay CEO (F4B: docs/production/approvals/2026-12-09-story-week1.md). approved:false iken pano metinsiz (yalnız kart sayısı).",
+  "_": "Pano ipucu kartları (Pınar'ın pano notu; çay ocağı, ADR 0019 §5). Anahtar = hub.json clues id. Metin Narrative, onay CEO (F4B: docs/production/approvals/2026-12-09-story-week1.md; F4E h2-*: 2026-12-09-story-week2.md). approved:false iken pano metinsiz (yalnız kart sayısı).",
   "approved": true,
   "text": {
     "h1-pzt": "Murat Bey'in fısıltısı tuttu. Kaynağını sormadım; kaynak çay.",
     "h1-sal": "Murat Bey'in işe giriş tarihi: kimse bilmiyor. Timur Bey bile.",
     "h1-car": "Murat Bey benim sayımı benden iyi biliyor. Defterine bakıp söyledi.",
     "h1-per": "Eğitim duyurusu dün çıktı. Çay siparişi iki gün önce gelmiş.",
-    "h1-cum": "Patronun oğluna adıyla seslendi. \"Bey\" demedi. Oğlan oturdu."
+    "h1-cum": "Patronun oğluna adıyla seslendi. \"Bey\" demedi. Oğlan oturdu.",
+    "h2-pzt": "Bedo'nun atama yazısında paraf okunmuyor. Defterdeki el yazısına benziyor.",
+    "h2-sal": "Murat Bey izindeydi. Defter yine de doldu. Benim saatim bile yazıyor.",
+    "h2-car": "Murat Bey \"yerine otomat\" dedi. İK duyurusu henüz yok. Not aldım; bekliyorum.",
+    "h2-per": "Bedo herkese \"siz\" der. Murat Bey'de bir an durdu. Yazılım duraksamaz.",
+    "h2-cum": "Dilekçeyi İK'ya götürmedi. Asansör 24'ü geçti. 24'ün üstü yok sanıyorduk."
   }
 }

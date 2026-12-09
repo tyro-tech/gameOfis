@@ -2,6 +2,7 @@
   "_": "Koşullu satır paketleri (ADR 0017 Line şeması; adım 6 biçimi). Satırlar onaylı paketten olduğu gibi girer (docs/production/approvals/; metin Narrative, onay CEO). approved:false iken oyuna çıkmaz (kapı). id = group + '.' + sıra (npm run game:lines-ids). Koşul sözlüğü: systems/lines/types.ts Cond; then: aynı paketteki cevap satırının id'si.",
   "_faz1": "Faz 1 ilk koşullu paket (N4; CEO ikinci göz 2026-12-04, onay: docs/production/approvals/2026-12-04-faz1-conditional-lines.md): Pınar sahada 11 (bark), boss tekrar karşılaşması 10 (bossIntro; again.2 then → aynı boss'un Pınar intikam satırı; aynı boss'tan seri ≥ 2 ise seri satırı, F1Z gece kararı 12), Murat çay ocağı 9 (hub, mode story: Hikâye modu gelene kadar görünmez).",
   "_f4b": "F4B (Hikâye 1. hafta dikey dilim; CEO ikinci göz 2026-12-09, onay: docs/production/approvals/2026-12-09-story-week1.md): çay ocağı 30 satır (Murat gün/dolgu, Pınar cevabı, gelen geçen, Bedo köşesi). mode story + survivor: Hikâye modu gelene kadar yalnız ocak bayrağı açıkken Survivor 1. haftada (ocak sahnesi yalnız bayrakla açılır); persona pinar (dilim yalnız Pınar).",
+  "_f4e": "F4E (Hikâye 2. hafta + iki son; CEO ikinci göz 2026-12-09, onay: docs/production/approvals/2026-12-09-story-week2.md): çay ocağı 26 satır (Murat gün/dolgu, Defter, Pınar cevabı, gelen geçen, Bedo köşesi), metin aynen. 1. haftanın dolgusu (fill.1–4) hafta 1–2. Kapı 1. haftayla aynı (mode story + survivor, persona pinar, ocak bayrağı).",
   "approved": true,
   "lines": [
     {
@@ -650,7 +651,7 @@
         "mode": ["story", "survivor"],
         "week": {
           "min": 1,
-          "max": 1
+          "max": 2
         },
         "persona": ["pinar"]
       },
@@ -667,7 +668,7 @@
         "mode": ["story", "survivor"],
         "week": {
           "min": 1,
-          "max": 1
+          "max": 2
         },
         "persona": ["pinar"]
       },
@@ -684,7 +685,7 @@
         "mode": ["story", "survivor"],
         "week": {
           "min": 1,
-          "max": 1
+          "max": 2
         },
         "persona": ["pinar"]
       },
@@ -701,7 +702,7 @@
         "mode": ["story", "survivor"],
         "week": {
           "min": 1,
-          "max": 1
+          "max": 2
         },
         "persona": ["pinar"]
       },
@@ -1006,6 +1007,482 @@
         "persona": ["pinar"]
       },
       "cd": 3
+    },
+    {
+      "id": "hub.murat.talk.day.7",
+      "group": "hub.murat.talk.day",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bedo'ya hayırlı olsun dedim ablacım. Masasını ben seçtim; prize yakın.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.then.4"]
+    },
+    {
+      "id": "hub.murat.talk.day.8",
+      "group": "hub.murat.talk.day",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Yarın izinliyim ablacım. Defteri açık bırakırım; boş kalmaz.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 1,
+          "max": 1
+        },
+        "notSeen": ["twists.murat"]
+      },
+      "pri": 1,
+      "once": true
+    },
+    {
+      "id": "hub.defter.talk.1",
+      "group": "hub.defter.talk",
+      "ch": "hub",
+      "who": "defter",
+      "on": "talk",
+      "text": "Murat Bey izinde. Defter tezgâhta, açık. Bugünün sayfası dolu: tarih, saat, sayı.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 1,
+          "max": 1
+        },
+        "seen": ["twists.murat"]
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.then.5"],
+      "fx": [
+        {
+          "hint": "h2-sal"
+        }
+      ]
+    },
+    {
+      "id": "hub.murat.talk.day.9",
+      "group": "hub.murat.talk.day",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "İzindeydim ablacım. Yarın bir duyuru çıkar; okurken üzülme. Ocak en son kapanır.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 2,
+          "max": 2
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.then.6"],
+      "fx": [
+        {
+          "hint": "h2-car"
+        }
+      ]
+    },
+    {
+      "id": "hub.murat.talk.day.10",
+      "group": "hub.murat.talk.day",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bedo bugün on dört toplantıya girmiş ablacım. Buraya girmedi. Terbiyeli.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.then.7"]
+    },
+    {
+      "id": "hub.murat.talk.day.11",
+      "group": "hub.murat.talk.day",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bugün olmadı ablacım. Dilekçem bekler. Ben de beklerim; acelem yok.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 4,
+          "max": 4
+        }
+      },
+      "pri": 1,
+      "once": true
+    },
+    {
+      "id": "hub.pinar.then.4",
+      "group": "hub.pinar.then",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Yeni yöneticim beni ölçüyor. Nihayet."
+    },
+    {
+      "id": "hub.pinar.then.5",
+      "group": "hub.pinar.then",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Sayfada saatim yazıyor. Ben bakmadan."
+    },
+    {
+      "id": "hub.pinar.then.6",
+      "group": "hub.pinar.then",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Ocak kapanırsa nereye döneceğim?"
+    },
+    {
+      "id": "hub.pinar.then.7",
+      "group": "hub.pinar.then",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Yarın kadro. Hazırım. Kayıtlar da hazır."
+    },
+    {
+      "id": "hub.murat.talk.fill.5",
+      "group": "hub.murat.talk.fill",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bardağın soğuk mu ablacım? Söyle, değiştiririm. Not da alırım.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"]
+      },
+      "cd": 3
+    },
+    {
+      "id": "hub.murat.talk.fill.6",
+      "group": "hub.murat.talk.fill",
+      "ch": "hub",
+      "who": "murat",
+      "on": "talk",
+      "text": "Bu hafta herkes yoruldu ablacım. Kim ne kadar, biliyorum. Sen az.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"]
+      },
+      "cd": 3
+    },
+    {
+      "id": "hub.huseyin.visit.1",
+      "group": "hub.huseyin.visit",
+      "ch": "hub",
+      "who": "huseyin",
+      "on": "visit",
+      "text": "Bedo'nun atama yazısı CC'me düştü. Son paraf benim değil. Okunmuyor da. Bilginize.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.visit.6"],
+      "fx": [
+        {
+          "hint": "h2-pzt"
+        }
+      ]
+    },
+    {
+      "id": "hub.pinar.visit.6",
+      "group": "hub.pinar.visit",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Paraf mı? Ben de imzamı çalışıyorum."
+    },
+    {
+      "id": "hub.huseyin.visit.again.1",
+      "group": "hub.huseyin.visit.again",
+      "ch": "hub",
+      "who": "huseyin",
+      "on": "visit",
+      "text": "Tutanağı tuttum. Kime gittiğini bilmiyorum. Bilgilendirilmedim.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "cd": 1
+    },
+    {
+      "id": "hub.ibo.visit.1",
+      "group": "hub.ibo.visit",
+      "ch": "hub",
+      "who": "ibo",
+      "on": "visit",
+      "text": "Dün gece ocaktaki eski bilgisayardan en yetkili hesapla giriş var. Kapatmadım. Sakladım.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.visit.7"],
+      "fx": [
+        {
+          "hint": "h2-sal"
+        }
+      ]
+    },
+    {
+      "id": "hub.pinar.visit.7",
+      "group": "hub.pinar.visit",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "O bilgisayar çalışıyor mu ki?"
+    },
+    {
+      "id": "hub.ibo.visit.again.1",
+      "group": "hub.ibo.visit.again",
+      "ch": "hub",
+      "who": "ibo",
+      "on": "visit",
+      "text": "Kayıt hâlâ duruyor. Ben de duruyorum. Kimse sormadı.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "cd": 1
+    },
+    {
+      "id": "hub.mehmet.visit.1",
+      "group": "hub.mehmet.visit",
+      "ch": "hub",
+      "who": "mehmet",
+      "on": "visit",
+      "text": "Ocağın dolabında dosyalar var. Herkesinki. Benimki de. Ben tutmuyormuşum.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 2,
+          "max": 2
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.visit.8"]
+    },
+    {
+      "id": "hub.pinar.visit.8",
+      "group": "hub.pinar.visit",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Dosyam varsa kadro yakın demektir."
+    },
+    {
+      "id": "hub.mehmet.visit.again.1",
+      "group": "hub.mehmet.visit.again",
+      "ch": "hub",
+      "who": "mehmet",
+      "on": "visit",
+      "text": "Dolabı kilitledim. Anahtar bende değil. Kayda geçti.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 2,
+          "max": 2
+        }
+      },
+      "cd": 1
+    },
+    {
+      "id": "hub.nuri.visit.1",
+      "group": "hub.nuri.visit",
+      "ch": "hub",
+      "who": "nuri",
+      "on": "visit",
+      "text": "Mehmet söyledi: en kalın dosya benimmiş. Hayranlarım arşiv tutuyor.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "pri": 1,
+      "once": true,
+      "then": ["hub.pinar.visit.9"]
+    },
+    {
+      "id": "hub.pinar.visit.9",
+      "group": "hub.pinar.visit",
+      "ch": "hub",
+      "who": "pinar",
+      "on": "then",
+      "text": "Benim dosyam ince mi? Etkileşim düşük."
+    },
+    {
+      "id": "hub.nuri.visit.again.1",
+      "group": "hub.nuri.visit.again",
+      "ch": "hub",
+      "who": "nuri",
+      "on": "visit",
+      "text": "Yine mi? Aynaya bakıyordum. Ayna da not alıyor sanki.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "cd": 1
+    },
+    {
+      "id": "hub.bedo.idle.3",
+      "group": "hub.bedo.idle",
+      "ch": "hub",
+      "who": "bedo",
+      "on": "idle",
+      "text": "Yüzde yüz. Bugün her toplantıdaydım. Burası toplantı değil.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"]
+      },
+      "cd": 3
+    },
+    {
+      "id": "hub.bedo.idle.4",
+      "group": "hub.bedo.idle",
+      "ch": "hub",
+      "who": "bedo",
+      "on": "idle",
+      "text": "Bugün on dört toplantıya girdim. Bu odaya girmem. Murat… Bey'in alanı.",
+      "when": {
+        "mode": ["story", "survivor"],
+        "week": {
+          "min": 2,
+          "max": 2
+        },
+        "persona": ["pinar"],
+        "day": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "pri": 2,
+      "once": true,
+      "fx": [
+        {
+          "hint": "h2-per"
+        }
+      ]
     }
   ]
 }

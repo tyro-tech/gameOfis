@@ -12,10 +12,34 @@
         "tex": "hub_counter",
         "at": [28, 76]
       },
-      { "id": "pano", "act": "clues", "rect": [90, 8, 26, 22], "tag": "below", "tex": "" },
-      { "id": "ozluk", "act": "shop", "rect": [3, 16, 28, 24], "tag": "below", "tex": "hub_board" },
-      { "id": "sicil", "act": "record", "rect": [4, 82, 20, 44], "tag": "below", "tex": "hub_cabinet" },
-      { "id": "devam", "act": "leave", "rect": [94, 40, 22, 84], "tag": "below", "tex": "hub_door" },
+      {
+        "id": "pano",
+        "act": "clues",
+        "rect": [90, 8, 26, 22],
+        "tag": "below",
+        "tex": ""
+      },
+      {
+        "id": "ozluk",
+        "act": "shop",
+        "rect": [3, 16, 28, 24],
+        "tag": "below",
+        "tex": "hub_board"
+      },
+      {
+        "id": "sicil",
+        "act": "record",
+        "rect": [4, 82, 20, 44],
+        "tag": "below",
+        "tex": "hub_cabinet"
+      },
+      {
+        "id": "devam",
+        "act": "leave",
+        "rect": [94, 40, 22, 84],
+        "tag": "below",
+        "tex": "hub_door"
+      },
       {
         "id": "visitor",
         "act": "visit",
@@ -24,7 +48,14 @@
         "tex": "sp",
         "at": [87, 183]
       },
-      { "id": "bedo", "act": "bedo", "rect": [0, 152, 36, 32], "tag": "below", "tex": "sp", "at": [20, 184] }
+      {
+        "id": "bedo",
+        "act": "bedo",
+        "rect": [0, 152, 36, 32],
+        "tag": "below",
+        "tex": "sp",
+        "at": [20, 184]
+      }
     ],
     "slice": {
       "mode": ["story", "survivor"],
@@ -86,7 +117,10 @@
   },
   "trueEnd": {
     "clues": 8,
-    "perWeek": 3
+    "perWeek": 3,
+    "tour": 2,
+    "rel": 3,
+    "relN": 3
   },
   "clues": [
     {
@@ -137,7 +171,8 @@
     {
       "id": "h2-cum",
       "week": 2,
-      "day": 4
+      "day": 4,
+      "final": true
     }
   ],
   "visitors": [
@@ -165,6 +200,61 @@
       "who": "serkan",
       "week": 1,
       "day": 4
+    },
+    {
+      "who": "huseyin",
+      "week": 2,
+      "day": 0
+    },
+    {
+      "who": "ibo",
+      "week": 2,
+      "day": 1
+    },
+    {
+      "who": "mehmet",
+      "week": 2,
+      "day": 2
+    },
+    {
+      "who": "nuri",
+      "week": 2,
+      "day": 3
     }
-  ]
+  ],
+  "story": {
+    "weeks": 2,
+    "mid": [
+      {
+        "week": 2,
+        "day": 0,
+        "id": "bedo",
+        "use": "bedo_w2"
+      },
+      {
+        "week": 2,
+        "day": 2,
+        "id": "murat",
+        "use": "murat_w2"
+      },
+      {
+        "week": 2,
+        "day": 3,
+        "id": "bedo",
+        "use": "bedo_w3"
+      },
+      {
+        "week": 2,
+        "day": 3,
+        "at": 2,
+        "use": "duyuru_h2"
+      },
+      {
+        "week": 2,
+        "day": 4,
+        "id": "murat",
+        "use": "murat_w3"
+      }
+    ]
+  }
 }

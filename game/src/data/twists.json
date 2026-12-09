@@ -32,7 +32,15 @@
     "t": "Murat Bey'in yerinde bir kahve otomatı duruyor. Üstünde not:",
     "q": "\"Murat Bey'in yerine Bedo'yu aldık.\"",
     "next": "murat",
-    "eff": "Yarın Murat Bey dönüyor (\"İzindeydim abim\"): çaylar iki kat iyileştiriyor."
+    "eff": "Yarın Murat Bey dönüyor (\"İzindeydim abim\"): çaylar iki kat iyileştiriyor.",
+    "fixed": {
+      "mode": ["story", "survivor"],
+      "persona": ["pinar"],
+      "week": 2,
+      "day": 1,
+      "pool": true,
+      "away": true
+    }
   },
   {
     "id": "uyku",

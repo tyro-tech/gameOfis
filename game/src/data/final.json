@@ -91,5 +91,53 @@
     "t": "Dilekçeyi yazdın, göndermedin. Alarmı 05:40'a kurdun. Hafta 4 başlıyor.",
     "q": "Kalmak da bir karardır. Pazartesi bunu hatırlatır."
   },
-  "memo": "Yeniden yapılanma: Bedo yönetimde, çay ocağı kapalı. Dilekçe masanda. Karar senin."
+  "memo": "Yeniden yapılanma: Bedo yönetimde, çay ocağı kapalı. Dilekçe masanda. Karar senin.",
+  "normal": [
+    {
+      "sc": "cay",
+      "meta": "17:58 · ÇAY OCAĞI",
+      "t": "Murat Bey defteri önüne koydu. Son sayfa sensin: kaç şeker, kaçta çıktın, kime ne dedin.",
+      "q": "Yarından itibaren sen yazarsın ablacım."
+    },
+    {
+      "sc": "cay",
+      "meta": "18:00 · ÇAY OCAĞI",
+      "t": "Kadro yazısı gelmedi. Gerek kalmadı. Kalem elinde."
+    },
+    {
+      "sc": "office",
+      "meta": "PAZARTESİ 08:55",
+      "t": "Yeni junior geldi. Yaka kartı, sırt çantası, elinde buzlu bir şey.",
+      "q": "Deftere ilk satır: \"Yeni. Hevesli. Sınırları var.\""
+    },
+    {
+      "sc": "black",
+      "meta": "SON",
+      "t": "OF!İŞ · Kartal Yuvası, 24. kat. Deneme süresi başarıyla tamamlandı.",
+      "q": "Döngü kırılmadı. El değiştirdi."
+    }
+  ],
+  "gercek": [
+    {
+      "sc": "cay",
+      "meta": "18:00 · ÇAY OCAĞI",
+      "t": "Kalemi almadın. Telefonu çıkardın. Konu: \"Plazada iki haftam.\" Ekler: pano."
+    },
+    {
+      "sc": "inbox",
+      "meta": "18:01 · TÜM ŞİRKETE",
+      "t": "Herkese yanıtla. 24. kat aynı anda okudu. Kim kaçta okudu, kimse saymadı.",
+      "q": "Bunu hangi sütuna yazacağımı bilmiyorum ablacım."
+    },
+    {
+      "sc": "inbox",
+      "meta": "18:03 · TÜM ŞİRKETE",
+      "t": "Timur Bey yıllardır ilk kez herkese yanıtladı. Tek kelime: \"Okudum.\""
+    },
+    {
+      "sc": "cay",
+      "meta": "ERTESİ SABAH",
+      "t": "Defter tezgâhta, açık. Bugünün sayfası boş."
+    }
+  ]
 }

@@ -264,5 +264,12 @@
       "t": "Murat Bey önlüğünü katladı: \"{fade}Dilekçemi verdim {HITAP}.{/fade} Demliği sana emanet ediyorum.\"",
       "q": "Bir binada son kapanan yer çay ocağıdır. İlk unutulan da."
     }
+  ],
+  "duyuru_h2": [
+    {
+      "sc": "inbox",
+      "meta": "09:00 · TÜM ŞİRKETE",
+      "t": "İK'dan tüm şirkete: \"Çay ocağı yeniden yapılandırılacaktır. Yerine otomat.\""
+    }
   ]
 }
