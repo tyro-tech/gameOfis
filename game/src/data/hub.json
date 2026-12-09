@@ -179,47 +179,56 @@
     {
       "who": "mahmut",
       "week": 1,
-      "day": 0
+      "day": 0,
+      "d": 2
     },
     {
       "who": "timur",
       "week": 1,
-      "day": 1
+      "day": 1,
+      "d": 2
     },
     {
       "who": "hale",
       "week": 1,
-      "day": 2
+      "day": 2,
+      "d": 3
     },
     {
       "who": "erhan",
       "week": 1,
-      "day": 3
+      "day": 3,
+      "d": 3
     },
     {
       "who": "serkan",
       "week": 1,
-      "day": 4
+      "day": 4,
+      "d": 1
     },
     {
       "who": "huseyin",
       "week": 2,
-      "day": 0
+      "day": 0,
+      "d": 2
     },
     {
       "who": "ibo",
       "week": 2,
-      "day": 1
+      "day": 1,
+      "d": 3
     },
     {
       "who": "mehmet",
       "week": 2,
-      "day": 2
+      "day": 2,
+      "d": 3
     },
     {
       "who": "nuri",
       "week": 2,
-      "day": 3
+      "day": 3,
+      "d": 1
     }
   ],
   "story": {

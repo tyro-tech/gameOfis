@@ -973,3 +973,56 @@ kolu (yalnız `gm:mail`/`can:grades` mermi hasarı, zayıfı daha az etkileyen k
 
 **Kabul (Engineer/QA):** `balance.test.ts` "bossDmgMul: tempo-hafta çarpanı": tam mesai 1–2. hafta çarpan yok, 3+ ×`mul`,
 kısa mesai hiç; `weekScale(w).week` = w.
+
+## 16. Gerçek son: ilişki şartı (F4G, 2026-12-09, Bedo)
+
+**Sorun.** Gerçek son şartı (c) "ilişki ≥ +3 olan ≥ 3 iş arkadaşı" (`hub.json trueEnd.rel/relN`) oyunda kaynaksızdı:
+iş arkadaşı ilişkisini yazan tek yol ziyaretin ilk sahnesi (`HubScene.visit` → `applyHub coworker`), takvimde `d` yoktu.
+Hediye, çay ve seçim yalnız eksenleri (Murat, Müdürler, Bedo) değiştirir; iş arkadaşına başka kaynak yok.
+
+**Kaynak (yalnız veri, `hub.json visitors[].d`).** İlk sahne `once` (kayıt boyunca bir kez, `lines.seen` turla
+sıfırlanmaz), yani her iş arkadaşı en fazla bir kez `d` verir. Tek dokunuşla +3'e varan dört "sıcak" ziyaret, gerisi
+tek başına eşiğe varmaz:
+
+| Gün | Ziyaretçi | `d` | Gerekçe (sahne, plan belgesi) |
+| --- | --- | --- | --- |
+| H1 Pzt | Mahmut | +2 | yakınma; Pınar'a değil Murat'a dönük |
+| H1 Sal | Timur | +2 | ipucu (`h1-sal`) zaten ödül |
+| H1 Çar | Hale | **+3** | "bir dakikan var mı": dinlenmek ister |
+| H1 Per | Erhan | **+3** | fazla iyi giden günü paylaşır |
+| H1 Cum | Serkan | +1 | "çay defteri" yanıltması |
+| H2 Pzt | Hüseyin | +2 | ipucu (`h2-pzt`) zaten ödül |
+| H2 Sal | İbrahim | **+3** | kaydı ilk kez kapatmaz: güven |
+| H2 Çar | Mehmet | **+3** | denetçi denetlenmiş: açılır |
+| H2 Per | Nuri | +1 | iltifat kendine |
+
+Tasarım niyeti: şart (b) pano zaten "ipucu veren"e dokunmayı ödüllendirir; (c) ayrı davranış ister, karşılıksız
+dinlemek. Yalnız ipucu avcısı (Timur, Hüseyin, İbrahim) 1/3'te kalır. Kaçırılan ilk sahne 2. turda aynı gün yine gelir:
+2. tur telafi turudur.
+
+**Eşik kararı: değişmedi (3 kişi / +3).** Aday dört, şart üç: bir ziyareti kaçırmak affedilir, ikisini kaçırıp telafi
+etmemek affedilmez. Eşiği 2 kişiye indirmek şartı dekor yapar (p=0,5'te %95); +2'ye indirmek yedi adayı açar, ayırt
+edici olmaz.
+
+**Hesap.** p = oyuncunun o günün ocağında ziyaretçiye dokunma olasılığı (Fesih ocakları dahil; tur başına). Bir sıcak
+ziyaret iki turda en az bir kez görülür: q = 1 − (1 − p)². Şart: dördün ≥ 3'ü.
+
+| Oyuncu | p | 1 turda (c) | 2 turda (c) | Beklenen +3 kişi |
+| --- | --- | --- | --- | --- |
+| En iyi (her nesneye dokunur) | 1,0 | %100 (4/3) | %100 | 4 |
+| Meraklı | 0,7 | %65 | %96 | 3,6 |
+| Tipik | 0,5 | %31 | %74 | 3,0 |
+| Aceleci | 0,3 | %8 | %33 | 2,0 |
+| En kötü (doğrudan kapıya) | 0 | %0 | %0 | 0 |
+
+Vizyon §11.2 hedefi "2. turu bitirenlerin %40–60'ı gerçek sona": (c) tipik oyuncuda %74, (b) pano ile çarpılınca
+hedef aralığa düşer (pano oranı ölçülmedi). 1 turda (c) tamamlanabilir ama (a) tur ≥ 2 kapıyı zaten tutar; 2 tur
+şartı (c) için "telafi" anlamına gelir.
+
+**Doğrulama.** `npx vitest run game/src/systems/story-arc.test.ts` ("F4G ilişki kaynağı": en iyi 1 turda 4/3 ama tur
+şartı kapalı, 2. turda açık; ilk sahne iki kez saymaz; iki kaçırma + telafi tamam, telafisiz eksik; ipucu avcısı 1/3;
+en kötü 0/3). p değerleri varsayım: ilk playtestte ocak telemetrisi (ziyaretçiye dokunma oranı) ile düzeltilir.
+
+**Öneri (kod, Engineer; Cenk/CEO onayı sonra).** (1) 2. turda "yine gelen" kısa satıra +1 (`visitors[].d2`): +2'lik
+üç kişi 2. turda eşiğe varır, şart gerçekten iki tura yayılır. (2) Ziyaretçi nesnesine ilk sahne görülmemişse rozet
+(`badge: visitNew`); p'yi yükseltir, gerekirse eşik 4 kişiye çıkar. İkisi de yeni metin istemez.

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINAL, MID, TWISTS } from '../data';
 import { layerRng } from './gen';
-import { HUB, addClue, applyLineFx, visitorOf } from './hub';
+import { HUB, addClue, applyHub, applyLineFx, storyAt, visitorOf } from './hub';
 import { hubCtx, hubSay, speakerName, DEFTER, type HubBase } from './hub-story';
 import { LineMemory } from './lines/memory';
 import { fixedTwist, pickTwist, type RunResult } from './meta';
@@ -284,5 +284,84 @@ describe('bayrak kapalı: eski final birebir', () => {
       { rule: 'day', run: run({ week: 3 }), friday: true, goals: null },
     );
     expect(fb.rule === 'day' && [fb.finale, fb.storyEnd]).toEqual([true, false]);
+  });
+});
+
+// F4G (Designer): iş arkadaşı ilişkisinin tek kaynağı ziyaretin ilk sahnesi (`once`, kayıt boyunca bir kez) ve takvimdeki
+// `d`. Sıcak dört ziyaret (Hale, Erhan, İbrahim, Mehmet) +3; gerisi +1/+2 (tek başına eşiğe varmaz). Kaçırılan ilk sahne
+// 2. turda aynı gün yine gelir (telafi). Hesap: docs/design/balance-spec.md "Gerçek son: ilişki şartı".
+describe('F4G ilişki kaynağı: ziyaret d, iki tur', () => {
+  /** HubScene.visit ile aynı yol: ilk sahne seçilirse takvimdeki `d` applyHub ile işlenir. */
+  const visit = (sv: SaveData, lastDay: number) => {
+    const v = visitorOf(sv, HUB, lastDay);
+    if (!v) return;
+    const got = hubSay(
+        hubCtx(base({ lastDay }), v, 'visit'),
+        0,
+        -Infinity,
+        new LineMemory(() => sv.lines),
+        {},
+      ),
+      at = storyAt(lastDay),
+      d = HUB.visitors.find((x) => x.who === v && x.week === at.week && x.day === at.day)?.d;
+    if (got?.line.once && d !== undefined)
+      applyHub(sv, { act: 'coworker', who: v, d }, { story: true, lastDay });
+  };
+  /** Bir tur: `who` listesindeki ziyaretçilere dokunur (gün 0..9). */
+  const tour = (sv: SaveData, who: readonly string[]) => {
+    for (let day = 0; day < 10; day++) if (who.includes(visitorOf(sv, HUB, day) ?? '')) visit(sv, day);
+  };
+  const rel = (sv: SaveData) => trueEndOf(sv).rows[2];
+  const ALL = HUB.visitors.map((v) => v.who);
+
+  it('her ziyaretçinin d değeri var; +3 olan tam dört kişi, eşik 3 kişi / +3', () => {
+    expect(HUB.visitors.every((v) => typeof v.d === 'number' && v.d >= 1 && v.d <= 3)).toBe(true);
+    expect(HUB.visitors.filter((v) => v.d! >= HUB.trueEnd.rel).map((v) => v.who)).toEqual([
+      'hale',
+      'erhan',
+      'ibo',
+      'mehmet',
+    ]);
+    expect([HUB.trueEnd.rel, HUB.trueEnd.relN]).toEqual([3, 3]);
+  });
+  it('en iyi oyuncu: 1. turda hepsine dokunur → ilişki 4/3 tamam ama 1 tur yetmez (tur şartı)', () => {
+    const sv = save();
+    tour(sv, ALL);
+    expect(trueEndOf(sv).rows[2].ok).toBe(true);
+    expect(sv.rel).toMatchObject({ hale: 3, erhan: 3, ibo: 3, mehmet: 3, mahmut: 2, serkan: 1 });
+    expect(trueEndOf({ ...sv, clues: [...H1, ...H2] }).ok).toBe(false); // tur 1
+    expect(trueEndOf({ ...sv, clues: [...H1, ...H2], tour: 2 }).ok).toBe(true);
+  });
+  it('ilk sahne kayıt boyunca bir kez: 2. turda aynı ziyaret ilişkiyi yeniden artırmaz', () => {
+    const sv = save();
+    tour(sv, ALL);
+    const snap = structuredClone(sv.rel);
+    sv.tour = 2;
+    tour(sv, ALL);
+    expect(sv.rel).toEqual(snap);
+  });
+  it('tipik: 1. turda iki sıcak ziyaret kaçar, 2. turda telafi → tamam; telafi yoksa eksik', () => {
+    const sv = save();
+    tour(sv, ['mahmut', 'hale', 'ibo', 'nuri']);
+    expect([rel(sv).have, rel(sv).ok]).toEqual([2, false]);
+    const no = structuredClone(sv);
+    no.tour = 2;
+    tour(no, ['serkan', 'huseyin']);
+    expect(rel(no).ok).toBe(false);
+    sv.tour = 2;
+    tour(sv, ['erhan']);
+    expect([rel(sv).have, rel(sv).ok]).toEqual([3, true]);
+  });
+  it('yalnız ipucu veren ziyaretçiler (Timur, Hüseyin, İbo) yetmez: ilişki şartı ayrı davranış ister', () => {
+    const sv = save();
+    tour(sv, ['timur', 'huseyin', 'ibo']);
+    sv.tour = 2;
+    tour(sv, ['timur', 'huseyin', 'ibo']);
+    expect([rel(sv).have, rel(sv).ok]).toEqual([1, false]);
+  });
+  it('en kötü: ziyarete hiç dokunmayan iki turda da 0/3', () => {
+    const sv = save({ tour: 2 });
+    tour(sv, []);
+    expect(rel(sv).have).toBe(0);
   });
 });
