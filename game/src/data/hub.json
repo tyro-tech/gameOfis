@@ -12,10 +12,24 @@
         "tex": "hub_counter",
         "at": [28, 76]
       },
+      { "id": "pano", "act": "clues", "rect": [90, 8, 26, 22], "tag": "none", "tex": "" },
       { "id": "ozluk", "act": "shop", "rect": [3, 16, 28, 24], "tag": "below", "tex": "hub_board" },
       { "id": "sicil", "act": "record", "rect": [4, 82, 20, 44], "tag": "below", "tex": "hub_cabinet" },
-      { "id": "devam", "act": "leave", "rect": [94, 40, 22, 84], "tag": "below", "tex": "hub_door" }
-    ]
+      { "id": "devam", "act": "leave", "rect": [94, 40, 22, 84], "tag": "below", "tex": "hub_door" },
+      {
+        "id": "visitor",
+        "act": "visit",
+        "rect": [76, 152, 22, 32],
+        "tag": "below",
+        "tex": "sp",
+        "at": [87, 183]
+      },
+      { "id": "bedo", "act": "bedo", "rect": [0, 152, 36, 32], "tag": "below", "tex": "sp", "at": [20, 184] }
+    ],
+    "slice": {
+      "mode": ["story", "survivor"],
+      "persona": ["pinar"]
+    }
   },
   "objects": [
     {
@@ -24,7 +38,7 @@
       "who": "murat",
       "rect": [40, 96, 48, 40],
       "label": "hub.obj.counter",
-      "badge": ["gift", "clue"]
+      "badge": ["gift"]
     },
     {
       "id": "tea",
@@ -45,7 +59,9 @@
       "act": "coworker",
       "rect": [128, 112, 24, 36],
       "label": "hub.obj.visitor",
-      "when": { "visitorToday": true }
+      "when": {
+        "visitorToday": true
+      }
     },
     {
       "id": "bedo",
@@ -53,22 +69,102 @@
       "rect": [132, 52, 20, 30],
       "label": "hub.obj.bedo",
       "frame": "hub_bedo_0",
-      "state": [{ "when": { "week": [2, 2] }, "frame": "hub_bedo_1" }]
+      "state": [
+        {
+          "when": {
+            "week": [2, 2]
+          },
+          "frame": "hub_bedo_1"
+        }
+      ]
     }
   ],
-  "torpil": { "on": false, "step": 0.05, "max": 0.25 },
-  "trueEnd": { "clues": 8, "perWeek": 3 },
+  "torpil": {
+    "on": false,
+    "step": 0.05,
+    "max": 0.25
+  },
+  "trueEnd": {
+    "clues": 8,
+    "perWeek": 3
+  },
   "clues": [
-    { "id": "h1-pzt", "week": 1, "day": 0 },
-    { "id": "h1-sal", "week": 1, "day": 1 },
-    { "id": "h1-car", "week": 1, "day": 2 },
-    { "id": "h1-per", "week": 1, "day": 3 },
-    { "id": "h1-cum", "week": 1, "day": 4 },
-    { "id": "h2-pzt", "week": 2, "day": 0 },
-    { "id": "h2-sal", "week": 2, "day": 1 },
-    { "id": "h2-car", "week": 2, "day": 2 },
-    { "id": "h2-per", "week": 2, "day": 3 },
-    { "id": "h2-cum", "week": 2, "day": 4 }
+    {
+      "id": "h1-pzt",
+      "week": 1,
+      "day": 0
+    },
+    {
+      "id": "h1-sal",
+      "week": 1,
+      "day": 1
+    },
+    {
+      "id": "h1-car",
+      "week": 1,
+      "day": 2
+    },
+    {
+      "id": "h1-per",
+      "week": 1,
+      "day": 3
+    },
+    {
+      "id": "h1-cum",
+      "week": 1,
+      "day": 4
+    },
+    {
+      "id": "h2-pzt",
+      "week": 2,
+      "day": 0
+    },
+    {
+      "id": "h2-sal",
+      "week": 2,
+      "day": 1
+    },
+    {
+      "id": "h2-car",
+      "week": 2,
+      "day": 2
+    },
+    {
+      "id": "h2-per",
+      "week": 2,
+      "day": 3
+    },
+    {
+      "id": "h2-cum",
+      "week": 2,
+      "day": 4
+    }
   ],
-  "visitors": []
+  "visitors": [
+    {
+      "who": "mahmut",
+      "week": 1,
+      "day": 0
+    },
+    {
+      "who": "timur",
+      "week": 1,
+      "day": 1
+    },
+    {
+      "who": "hale",
+      "week": 1,
+      "day": 2
+    },
+    {
+      "who": "erhan",
+      "week": 1,
+      "day": 3
+    },
+    {
+      "who": "serkan",
+      "week": 1,
+      "day": 4
+    }
+  ]
 }

@@ -563,5 +563,19 @@
     "q": "En kısa toplantı, en uzun hatırlananıdır.",
     "next": "mudur",
     "eff": "Yarın müdür seni tanıyor: yalakalar iki kat."
+  },
+  {
+    "id": "patron",
+    "sc": "metro",
+    "meta": "18:45 · METROBÜS",
+    "t": "Patronun oğlu ilk kez metrobüste: \"Bu servis mi?\" Murat Bey adıyla seslendi: \"Otur.\"",
+    "q": "Oturdu.",
+    "fixed": {
+      "mode": ["story", "survivor"],
+      "persona": ["pinar"],
+      "week": 1,
+      "day": 4,
+      "clue": "h1-cum"
+    }
   }
 ]

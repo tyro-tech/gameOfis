@@ -1133,5 +1133,20 @@
   "bossq.can.again": ["eviw8v","h1ww57"],
   "bossq.bedo.again": ["1mgqtnl","21thrf"],
   "bossq.gm.again": ["1lukm91","1cjqs4"],
-  "bossq.m55.again": ["ylgope","1e5sn5q"]
+  "bossq.m55.again": ["ylgope","1e5sn5q"],
+  "hub.murat.talk.day": ["qogl1x","119ev6z","y6qbd4","58fcct","1rqfkm2","14fn5kb"],
+  "hub.pinar.then": ["1hqze2u","4otkz4","140ijec"],
+  "hub.murat.talk.fill": ["fnilqp","1pg759o","1fmys6c","3s2dve"],
+  "hub.mahmut.visit": ["un07ic"],
+  "hub.pinar.visit": ["1mz19ik","1jagrr9","1gmfgue","16s48pg","myinwe"],
+  "hub.mahmut.visit.again": ["qul6x1"],
+  "hub.timur.visit": ["1nkwznr"],
+  "hub.timur.visit.again": ["6mj6iv"],
+  "hub.hale.visit": ["madk6y"],
+  "hub.hale.visit.again": ["jlf8af"],
+  "hub.erhan.visit": ["jt3ats"],
+  "hub.erhan.visit.again": ["1vo5247"],
+  "hub.serkan.visit": ["1clsqk"],
+  "hub.serkan.visit.again": ["1hjp73f"],
+  "hub.bedo.idle": ["t5ls4l","184bnqo"]
 }

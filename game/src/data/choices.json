@@ -209,7 +209,8 @@
             "gossip": 10,
             "rel": {
               "murat": 1
-            }
+            },
+            "clue": "h1-pzt"
           },
           "a": {
             "teaVisit": 480,

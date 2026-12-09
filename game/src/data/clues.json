@@ -1,0 +1,11 @@
+{
+  "_": "Pano ipucu kartları (Pınar'ın pano notu; çay ocağı, ADR 0019 §5). Anahtar = hub.json clues id. Metin Narrative, onay CEO (F4B: docs/production/approvals/2026-12-09-story-week1.md). approved:false iken pano metinsiz (yalnız kart sayısı).",
+  "approved": true,
+  "text": {
+    "h1-pzt": "Murat Bey'in fısıltısı tuttu. Kaynağını sormadım; kaynak çay.",
+    "h1-sal": "Murat Bey'in işe giriş tarihi: kimse bilmiyor. Timur Bey bile.",
+    "h1-car": "Murat Bey benim sayımı benden iyi biliyor. Defterine bakıp söyledi.",
+    "h1-per": "Eğitim duyurusu dün çıktı. Çay siparişi iki gün önce gelmiş.",
+    "h1-cum": "Patronun oğluna adıyla seslendi. \"Bey\" demedi. Oğlan oturdu."
+  }
+}
