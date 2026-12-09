@@ -121,6 +121,29 @@ describe('playtest-metrics (bot ve oyuncu ortak ölçü)', () => {
     expect(m.otHour).toBe(150);
   });
 
+  it('measure ot: en kısa aralık saat sonu paketini (seviye artmayan ekran) saymaz, medyan sayar', () => {
+    const m = measure(
+      [
+        {
+          win: false,
+          t: 0,
+          lv: 9,
+          maxHp: 100,
+          hurt: 0,
+          promo: [
+            { rt: 0, h: 19, lv: 4 },
+            { rt: 20, h: 19, lv: 5 },
+            { rt: 21, h: 20, lv: 5 },
+            { rt: 40, h: 20, lv: 6 },
+          ],
+        },
+      ],
+      'ot',
+    );
+    expect(m.gapOt).toBe(19);
+    expect(m.gapOtMin).toBe(19);
+  });
+
   it('distance: aynı ölçüler 0, ortak ölçü yoksa null, göreli fark', () => {
     const a = measure(runs, 'quick');
     expect(distance(a, a)).toBe(0);

@@ -93,7 +93,7 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
   const withWl = R.filter((r) => r.wl && typeof r.wl === 'object');
   m.sv5 = med(withWl.map((r) => Object.values(r.wl!).filter((v) => v >= 5).length + (r.evo ?? 0)));
   // terfi aralığı: ardışık terfi ekranları arası (sn), sonraki ekranın saatine göre
-  const gaps: Record<Period | 'ot', number[]> = { am: [], noon: [], pm: [], ot: [] };
+  const gaps: Record<Period | 'ot' | 'otLv', number[]> = { am: [], noon: [], pm: [], ot: [], otLv: [] };
   for (const r of R) {
     const ps = r.promo ?? [];
     for (let i = 1; i < ps.length; i++) {
@@ -101,12 +101,14 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
         h = ps[i].h;
       if (tempo === 'ot') {
         if (h >= 19) gaps.ot.push(g); // 18:00 açılış paketi hariç
+        // en kısa yalnız puan terfisinde (seviye artan ekran; F2E): saat sonu nefes kartının garanti terfisi tasarım
+        if (h >= 19 && ps[i].lv !== ps[i - 1].lv) gaps.otLv.push(g);
       } else for (const p of ['am', 'noon', 'pm'] as const) if (inPeriod(h, p)) gaps[p].push(g);
     }
   }
   if (tempo === 'ot') {
     m.gapOt = med(gaps.ot);
-    m.gapOtMin = min(gaps.ot);
+    m.gapOtMin = min(gaps.otLv);
     m.otHour = med(nn(R.map((r) => r.ot?.min ?? null)));
     m.ultiFill = med(R.flatMap((r) => (r.ulFill ?? []).map((x) => x.s)));
     return m;

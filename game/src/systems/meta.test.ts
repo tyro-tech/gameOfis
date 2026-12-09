@@ -137,7 +137,7 @@ describe('hafta zorluğu', () => {
     expect(weekScale(1)).toMatchObject({ hp: 1, spawn: 1, boss: 1, pay: 1, ease: true, peppers: 0 });
     const w2 = weekScale(2);
     expect(w2.hp).toBeCloseTo(1.15);
-    expect(w2.boss).toBeCloseTo(1.13); // Faz A ayar turu (balance.json week.boss.per 0,13)
+    expect(w2.boss).toBeCloseTo(1.08); // F2E (balance.json week.boss.per 0,13 → 0,08)
     expect(w2.ease).toBe(false);
     expect(weekScale(40)).toMatchObject({
       hp: 2,

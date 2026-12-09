@@ -881,3 +881,35 @@ Birim testi: `boss-attacks.test.ts` "m55 rush canlıda".
   önerilir; bu yeni mekanik (UX + Engineer) ve ayrı ölçüm ister, bu işe girmez.
 
 Ölçüt (kabul edilirse): `rules.teleMin` tek sayı kalır; ADR 0018 açık soru 4 "tek taban, tempo bağımsız" diye kapanır.
+
+## 15. Faz 2 kapanış kapısı (F2E, 2026-12-09, Bedo)
+
+Taban `origin/main` `03a24fd`, `npm run balance:gate -- --full` (600 koşu, aynı tohumlar; boss lider bayrağı kapalı).
+Önce F2D ölçümü (KIRMIZI 19 · UYARI 10), sonra iki tur. Faz 2 kabulü (yol haritası kural 6): orta Cum h1 kısa %50–60,
+tam %45–70 → **kısa %56, tam %56** (tuttu).
+
+**Sınıflandırma.** (a) gerçek denge · (b) eskimiş bant/ölçü · (c) gürültü.
+
+| Kırmızı (önce) | Sayı | Sınıf | Gerekçe | Sonuç |
+| --- | --- | --- | --- | --- |
+| `spread` satır başı | 10 | (b)+(c), içinde (a) | N=8/persona: oran 12,5 puan adımlı, ±%17; eşit güçte 4 personanın beklenen farkı ~%35, bant %15/25 ölçülemez. Persona eşitliği kararı FS3–FS5 (orta Cum h1, N=128). Havuzda (profilin 6 satırı, N=48) gerçek sinyal: zayıf İbrahim %8 / Mahmut %40, orta Mahmut %77 / İbrahim %54 | ölçü profil havuzuna taşındı (≤ %25, gürültü payı ±%15); (a) için İbrahim can 78 → 84, Mahmut `reviveHp` 0,6 → 0,35. Havuz farkı zayıf 32 → 25, orta 23 → 13, güçlü 4 → 10 (OK) |
+| `gapOtMin` Fazla Mesai | 2 | (b) | en kısa aralığı saat sonu nefes kartının garanti terfisi veriyordu (tasarım, overtime-mode §3; seviye artmayan ekran). Bant 15, ana gün öğleden sonra bandı 15 → 12 tabana çekilirken güncellenmemişti; 19:00'da sv 7–9 için `promo.gap` tabanı 6–9 sn | ölçü yalnız puan terfisi (`playtest-metrics.ts`), bant ≥ 6. Değer 7,8 / 6,5 sn (OK); medyan 27 / 25 sn değişmedi |
+| `ultiFill` kısa | 2 | (a) | kısa mesai medyanı 76–113 sn (hedef 45–90), tam 59–63 sn | `pace.quick.ultiFill` 1 → 1,15: kısa orta/güçlü 58–67 sn |
+| `bossPmKill` kısa Cum h3 | 2 | (a) | 3. hafta Cuma boss canı ×1,71; öğleden sonra boss'ların yarıdan çoğu kaldı/çekildi; güçlüde kazanma ve alınan hasar da dışarıda | `week.boss.per` 0,13 → 0,08 (×1,58): orta %39 → %45 (UYARI), güçlü %54 → %55 (KIRMIZI kalır) |
+| `hurtPm` Cum h3 | 3 | (a) tam mesai geneli | kısa güçlü %62 → %55 (UYARI), tam güçlü %74 → %68 (UYARI), tam orta %81 → %81 (KIRMIZI kalır; tam Cum h1 orta da %71 UYARI) | denendi, geri alındı: `week.bossDmg.per` 0,06 → 0,03 hurtPm'i oynatmadı (tam orta %81 → %84, gürültü), ölçülmüş etkisi olmayan değişiklik girmedi |
+
+Tur 1 (ulti ×1,15, `week.bossDmg.per` 0,03, İbrahim 84, ölçüler): KIRMIZI 7 · UYARI 7. Tur 2 (`week.bossDmg` geri,
+`week.boss.per` 0,08, Mahmut `reviveHp` 0,35): **KIRMIZI 3 · UYARI 6**.
+
+**Kalan 3 KIRMIZI.**
+1. **kısa Cum h3 güçlü kazanma %38 (bant 45–80):** (c) ağırlıklı. N=32'de ±%16; aynı satırda orta %47, güçlü havuzu
+   %79. Bant gevşetilmedi; sonraki gece kapısında tekrar ederse (a).
+2. **kısa Cum h3 güçlü `bossPmKill` %55 (≥ 70):** (a). Boss sayısı ~100/satır, gürültü değil. Canı daha fazla
+   indirmek Cenk'in "boss'lar çok kolay" geri bildirimine karşı (güçlü ös boss medyanı 31,5 sn). Sıradaki kol
+   `boss.leave.next` (3. haftada 2 → 3) ya da 3. hafta Cuma için ayrı bant (G1 `bossPmMed` cum3 emsali): karar CEO'da.
+3. **tam Cum h3 orta `hurtPm` %81 (≤ 70; kırmızı sınırı 80,5):** (a), tam mesai geneli (§5c: iki kat gerçek süre
+   temas). Kazanma %44 bantta (25–70). Sıradaki kol `enemy.touchT.full` 350 → 400, tam kazanma bantlarıyla birlikte
+   ölçülür.
+
+**Kabul (Engineer/QA):** `npm run balance:gate -- --full` raporunda "Persona yayılımı (profil havuzu)" bölümü 3 satır;
+satır tablolarında `spread` yok. `playtest-metrics.test.ts` "saat sonu paketini saymaz" yeşil.

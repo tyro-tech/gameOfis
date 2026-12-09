@@ -14,8 +14,8 @@
       "waveDiv": 170,
       "_pay": "prim çarpanı",
       "pay": 0.5,
-      "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts)",
-      "ultiFill": 1,
+      "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts). F2E: 1 → 1,15 (kısa mesai dolum medyanı 76–113 sn, hedef 45–90; balance-spec §15)",
+      "ultiFill": 1.15,
       "_bossDmg": "boss saldırı hasarı çarpanı (tam mesaide aynı oyun saati iki kat gerçek süre: boss daha uzun ateş eder)",
       "bossDmg": 1
     },
@@ -42,9 +42,9 @@
       "per": 0.08,
       "cap": 1.5
     },
-    "_boss": "boss canı",
+    "_boss": "boss canı. F2E: per 0,13 → 0,08 (3. hafta Cuma boss canı ×1,71 → ×1,58): kısa Cum h3 güçlü öğleden sonra devirme %54, kazanma %41, alınan hasar %62 üçü birden hedef dışıydı (balance-spec §15)",
     "boss": {
-      "per": 0.13,
+      "per": 0.08,
       "cap": 2.5
     },
     "_pay": "prim (Hafta N zorluk primi)",
@@ -576,10 +576,9 @@
         }
       },
       "spread": {
-        "_": "aynı satırda personalar arası kazanma farkı (yalnız --full)",
+        "_": "personalar arası kazanma farkı, profil havuzu (yalnız --full; kısa + tam, 3 gün, N=48/persona). F2E (balance-spec §15): satır başı N=8'de oran 12,5 puan adımlı, eşit güçte bile 4 personanın farkı ~%35; persona eşitliği kararı FS3–FS5 (orta Cum h1, N=128, fark ≤ %10); havuzda ±%15 gürültü payıyla ≤ %25",
         "zayif,orta,guclu": {
-          "quick": [null, 0.15],
-          "full": [null, 0.25]
+          "pool": [null, 0.25]
         }
       },
       "gapOt": {
@@ -589,9 +588,9 @@
         }
       },
       "gapOtMin": {
-        "_": "Fazla Mesai terfi aralığı en kısa (yalnız --full)",
+        "_": "Fazla Mesai terfi aralığı en kısa, yalnız puan terfisi (yalnız --full). F2E (balance-spec §15): saat sonu nefes kartının garanti terfisi tasarım (overtime-mode §3) ve sayılmaz; taban promo.gap 19:00'da sv 7–9 için 6–9 sn (ana gün ös bandı da 15 → 12 tabana çekilmişti)",
         "orta,guclu": {
-          "ot": [15, null]
+          "ot": [6, null]
         }
       },
       "floorPm": {

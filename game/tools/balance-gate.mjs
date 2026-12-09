@@ -233,6 +233,27 @@ for (const row of todo) {
   if (SENT && !row.err && row.runs.length !== MODE.n * 4) row.err = `${row.runs.length}/${MODE.n * 4} koşu`;
   if (row.err) reds++;
 }
+// persona yayılımı profil havuzunda (F2E, balance-spec §15): satır başı N=8/persona kazanma oranı 12,5 puan adımlı ve
+// ±%17 gürültülü, 4 personanın farkı eşit güçte bile ~%35 çıkar; yargı profilin tüm gün × tempo satırlarında (N=48)
+const pools = [];
+if (FULL)
+  for (const prof of Object.keys(TG.profiles)) {
+    const rg = rangeOf('spread', { prof, tempo: 'pool' });
+    const rs = todo.filter((r) => r.prof === prof && r.tempo !== 'ot');
+    if (!rg || !rs.length) continue;
+    const runsP = rs.flatMap((r) => r.runs);
+    const by = {};
+    for (const r of runsP) {
+      const c = (by[r.persona] ??= [0, 0]);
+      c[0] += r.win ? 1 : 0;
+      c[1]++;
+    }
+    const v = measure(runsP, 'quick', { spread: true }).spread;
+    const st = judge('spread', v, rg);
+    pools.push({ prof, n: runsP.length, by, v, rg, st });
+    if (st === 'KIRMIZI') reds++;
+    if (st === 'UYARI') warns++;
+  }
 
 // ---------- rapor ----------
 const sha = (() => {
@@ -290,9 +311,29 @@ for (const row of todo) {
     out.push(`| ${TG.metrics[c.id]._ ?? c.id} | ${fmt(c.id, c.v)} | ${fmtR(c.id, c.rg)} | ${c.st} |`);
   out.push('');
 }
-const bad = todo.flatMap((r) =>
-  r.checks.filter((c) => c.st !== 'OK' && c.st !== 'VERİ YOK').map((c) => ({ r, c })),
-);
+if (pools.length) {
+  out.push(`## Persona yayılımı (profil havuzu)`, '');
+  out.push(
+    '| Profil | Koşu | Persona kazanma | Fark | Hedef | Durum |',
+    '| --- | --- | --- | --- | --- | --- |',
+  );
+  for (const q of pools)
+    out.push(
+      `| ${PROF_NAME[q.prof] ?? q.prof} | ${q.n} | ${Object.entries(q.by)
+        .map(([k, [w, n]]) => `${k} ${w}/${n}`)
+        .join(' · ')} | ${fmt('spread', q.v)} | ${fmtR('spread', q.rg)} | ${q.st} |`,
+    );
+  out.push('');
+}
+const bad = [
+  ...todo.flatMap((r) => r.checks.filter((c) => c.st !== 'OK' && c.st !== 'VERİ YOK').map((c) => ({ r, c }))),
+  ...pools
+    .filter((q) => q.st !== 'OK' && q.st !== 'VERİ YOK')
+    .map((q) => ({
+      r: { name: `havuz ${PROF_NAME[q.prof] ?? q.prof}` },
+      c: { id: 'spread', v: q.v, rg: q.rg, st: q.st },
+    })),
+];
 if (bad.length) {
   out.push('## Aralık dışı', '');
   for (const { r, c } of bad)

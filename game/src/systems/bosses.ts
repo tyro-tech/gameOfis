@@ -47,7 +47,7 @@ import {
  * | Performans Müdürü (15:00) | 5'li not yelpazesi; dikey bant (öfkede iki bant) |
  * | AI Ajan Bedo (16:30) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
  * | Genel Müdür (17:30) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
- * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; (v2) son dakika işi alanı |
+ * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; son dakika işi alanı (`rush`, F2D canlı) |
  * | (boss lider bayrağı) | pilot Hayro + Performans Müdürü: listenin başında `retinue` (uyarı halkası, sonra maiyet) |
  *
  * Her saldırının önünde veride `tele` ms (≥ 500) görünür uyarı; uyarı alanı vuruş testiyle aynı geometri.

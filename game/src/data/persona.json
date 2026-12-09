@@ -22,6 +22,7 @@
     "dmgTaken": 1.5,
     "dtkFull": 1,
     "revive": 1,
+    "reviveHp": 0.35,
     "txt": "Yavaş. Başlangıç: Faks Makinesi. +%10 XP. Bir kez ölmez: \"Ben emekliyim, beni kim kovacak?\"",
     "q": "\"Bizim zamanımızda faks vardı. Daha iyiydi.\""
   },
@@ -29,7 +30,7 @@
     "lakap": "Demirbaş İbrahim",
     "name": "İbrahim · kıdemli yazılımcı (41)",
     "spr": "ibo",
-    "hp": 78,
+    "hp": 84,
     "spd": 54,
     "start": "legacy",
     "xpMul": 1,

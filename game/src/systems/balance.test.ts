@@ -58,7 +58,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
       bossHp: 2.3,
       waveDiv: 170,
       pay: 0.5,
-      ultiFill: 1,
+      ultiFill: 1.15,
     });
     expect(PACE.full).toMatchObject({
       scale: 1.5,
@@ -78,7 +78,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
         expect(weekScale(w, d)).toEqual({
           hp: Math.min(2, 1 + 0.15 * k) * (1 + 0.05 * d),
           spawn: Math.min(1.5, 1 + 0.08 * k) * (1 + 0.03 * d),
-          boss: Math.min(2.5, 1 + 0.13 * k) * (1 + 0.09 * d),
+          boss: Math.min(2.5, 1 + 0.08 * k) * (1 + 0.09 * d),
           bossDmg: Math.min(1.8, 1 + 0.06 * k) * (1 + 0.04 * d),
           pay: Math.min(1.8, 1 + 0.1 * k),
           ease: k === 0,

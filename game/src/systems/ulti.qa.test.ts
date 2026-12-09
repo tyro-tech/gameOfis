@@ -26,9 +26,9 @@ const none = { near: 0, boss: false, hp: 1, fullFor: 0, loss: 0 };
 const lcg = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 
 describe('dolum: PACE kısa/tam', () => {
-  it('yalnız taban: 450 oyun sn → BAR.base × 450 × tempo (Faz A: base 0,15 → kısa 67,5, tam 97,9)', () => {
+  it('yalnız taban: 450 oyun sn → BAR.base × 450 × tempo (Faz A: base 0,15; F2E kısa ×1,15 → 77,6, tam 97,9)', () => {
     for (const [pace, want] of [
-      [PACE.quick, BAR.base * 450],
+      [PACE.quick, BAR.base * 450 * 1.15],
       [PACE.full, BAR.base * 450 * 1.45],
     ] as const) {
       const b = new UltiBar(pace.ultiFill, 1, 0);
@@ -36,7 +36,7 @@ describe('dolum: PACE kısa/tam', () => {
       expect(b.v).toBeCloseTo(want, 3);
     }
   });
-  it('aynı olay dizisi: tam mesai kısa mesainin 1,45 katı (tavana dek)', () => {
+  it('aynı olay dizisi: tam/kısa oranı PACE oranı (1,45 / 1,15; tavana dek)', () => {
     const run = (mul: number) => {
       const b = new UltiBar(mul, 1, 0);
       b.onKill(4);
@@ -44,7 +44,7 @@ describe('dolum: PACE kısa/tam', () => {
       b.onHurt(8);
       return b.v;
     };
-    expect(run(PACE.full.ultiFill) / run(PACE.quick.ultiFill)).toBeCloseTo(1.45, 6);
+    expect(run(PACE.full.ultiFill) / run(PACE.quick.ultiFill)).toBeCloseTo(1.45 / 1.15, 6);
   });
   it('çarpan tavanları büyütmez: devirme penceresi çarpandan ÖNCE kırpılır', () => {
     const b = new UltiBar(1.45, 1, 0);
