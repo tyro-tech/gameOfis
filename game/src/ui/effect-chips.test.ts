@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { AGENDA, MORN, NEXTFX } from '../data';
-import { CHIP_MAX, chipRows, chipText, chipsOf, fitChip, fxParts, splitEff } from './effect-chips';
+import {
+  CHIP_MAX,
+  chipLead,
+  chipRows,
+  chipText,
+  chipTone,
+  chipsOf,
+  fitChip,
+  fxParts,
+  splitEff,
+} from './effect-chips';
 
 describe('etki çipleri', () => {
   it('her gündem, lanet, dünkü twist ve sabah durumu için çip ≤ 47 karakter, parça ≤ 2', () => {
@@ -64,5 +74,19 @@ describe('etki çipleri', () => {
     );
     expect(chipText(c).length).toBeLessThanOrEqual(20);
     expect(c.parts[0].s.endsWith('…')).toBe(true);
+  });
+
+  it('F5L: önce lanetler (kötü), sonra iyiler; çipte tek etki, yönüyle aynı tonda', () => {
+    const cs = chipsOf({ agenda: 'kopru', curse: 'caysiz', mod: 'kpss' });
+    const tones = cs.map(chipTone);
+    expect(tones).toEqual([...tones].sort((a, b) => (a === 'bad' ? 0 : 1) - (b === 'bad' ? 0 : 1)));
+    const cay = cs.find((c) => c.tag === 'LANET')!;
+    expect(chipTone(cay)).toBe('bad');
+    // Çaysız Gün: zarar (can yenileme yok) + ödül (prim) iki parça; çipte yalnız zarar
+    expect(chipLead(cay)).toEqual({ s: 'can yenileme yok', tone: 'bad' });
+    const kp = cs.find((c) => c.tag === 'DÜN')!;
+    expect(chipTone(kp)).toBe('good');
+    expect(chipLead(kp)?.tone).toBe('good');
+    expect(cs[0].tag).toBe('LANET');
   });
 });

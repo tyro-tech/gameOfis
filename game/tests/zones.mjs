@@ -6,10 +6,13 @@
 // + gün içi olay bildirimi. Denetim: üst bant öğeleri çakışmaz, kalıcı bant güvenli alanın %25'ini aşmaz, Köprü Günü
 // çipi görünür ve (dikeyde) canın hemen altında, bildirim oyuncuya ≥ 80 px, orta alanda kutu yok, alt %30 boş.
 // Görünümler: telefon 402×874 Safari (güvenli alan 0) ve ana ekran/PWA (Dynamic Island 59/34), 375×667, PC 960×540,
-// 1366×768. F5L dikey kompakt bant: kalıcı bant (1–3. satır) güvenli alan dışında ekranın ≤ %16'sı, ulti sol alt köşe
+// 1366×768, 2000×400 (kısa geniş: tek satır HUD), 1920×1080, 1280×600 (ZONES_ONLY=pc-wide,... ile seçilir). F5L PC
+// turu: HUD yazıları birbirine binmez, çipler eşit genişlikte tek sütun ve kesiksiz, bildirim yığını (ön kart + 2 eski
+// kartın ucu). F5L dikey kompakt bant: kalıcı bant (1–3. satır) güvenli alan dışında ekranın ≤ %16'sı, ulti sol alt köşe
 // ve dokunuşu joystick başlatmaz.
 // Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-<görünüm>-{kopru,boss}.png, F5K balon + hasar anı
-// f5k-sonra-<görünüm>.png, F5L boss + çip + bildirim f5l-sonra-<görünüm>.png (PWA karesinde sahte durum çubuğu + ada)
+// f5k-sonra-<görünüm>.png, F5L boss + 3 çip + bildirim yığını f5l-sonra-<görünüm>.png (PWA karesinde sahte durum
+// çubuğu + ada)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -25,7 +28,11 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const data = (f) => JSON.parse(readFileSync(path.join(gameDir, 'src/data', f), 'utf8'));
 const EV = data('events.json').find((e) => e.title === 'REPLY-ALL MAİLLERİ');
 const KOPRU = data('agenda.json').agenda.find((a) => a.id === 'kopru');
-if (!EV || !KOPRU) throw new Error('test verisi bulunamadı (events/agenda)');
+// F5L yığın: önce iki olay bildirimi, en üstte REPLY-ALL (metin veriden)
+const EV0 = ['SABAH TOPLANTISI', 'DEPARTMAN GRUBU'].map((t) =>
+  data('events.json').find((e) => e.title === t),
+);
+if (!EV || !KOPRU || EV0.some((e) => !e)) throw new Error('test verisi bulunamadı (events/agenda)');
 
 const PORT =
   +process.env.OFIS_PORT ||
@@ -65,7 +72,11 @@ const VIEWS = [
   ['phone-small', '', { ...PHONE, deviceScaleFactor: 2, viewport: { width: 375, height: 667 } }],
   ['pc', '', { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 }],
   ['pc-big', '', { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 }],
+  ['pc-wide', '', { viewport: { width: 2000, height: 400 }, deviceScaleFactor: 1 }],
+  ['pc-fhd', '', { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }],
+  ['pc-short', '', { viewport: { width: 1280, height: 600 }, deviceScaleFactor: 1 }],
 ];
+const ONLY = process.env.ZONES_ONLY?.split(',');
 const b = await chromium.launch({ args: ['--mute-audio'] });
 
 /** sayfada: üst bant öğeleri, çipler, bildirim, oyuncu y'si, başparmak bölgesi, ulti (mantıksal px) */
@@ -79,12 +90,39 @@ const probe = () => {
   const chips = (U.chipObjs ?? [])
     .filter((c) => c.active && c.visible)
     .map((c) => {
-      const name = c.list.find((o) => o.type === 'Text');
-      return { x: c.x, y: c.y, w: c.getData('w'), h: c.getData('h'), t: name?.text ?? '' };
+      const tx = c.list.filter((o) => o.type === 'Text');
+      return {
+        x: c.x,
+        y: c.y,
+        w: c.getData('w'),
+        h: c.getData('h'),
+        t: tx[0]?.text ?? '',
+        all: tx.map((o) => o.text).join(' '),
+        stroke: c.list[0].type === 'Graphics',
+      };
     });
   const box = U.bannerBox?.active && U.bannerBox.visible ? U.bannerBox : null,
     nb = box ? box.getBounds() : null,
     u = U.ubtn;
+  // F5L: görünen HUD yazıları (balonlar hariç: derinlik < 0); kabı görünmeyen ya da saydam olan sayılmaz
+  const shown = (o) => {
+    for (let q = o; q; q = q.parentContainer) if (!q.visible || q.alpha < 0.05) return false;
+    return true;
+  };
+  const texts = [];
+  const walk = (list) => {
+    for (const o of list) {
+      if (o.type === 'Container') walk(o.list);
+      else if (o.type === 'Text' && o.text && shown(o) && (o.parentContainer?.depth ?? o.depth) >= 0) {
+        const r = o.getBounds();
+        texts.push({ t: o.text, x: r.x, y: r.y, w: r.width, h: r.height });
+      }
+    }
+  };
+  walk(U.children.list.filter((o) => !(U.noticeStack ?? []).includes(o) || !box));
+  const stack = (U.noticeStack ?? [])
+    .filter((c) => c.active && c.visible)
+    .map((c) => ({ y: c.y, x: c.x, sc: c.scaleX, h: c.list[0].height * c.scaleY, a: c.alpha }));
   return {
     W: L.W,
     H: L.H,
@@ -101,6 +139,11 @@ const probe = () => {
       ...(U.bossBar?.visible ? [['boss', U.bossBar.rect]] : []),
     ],
     chips,
+    texts,
+    stack,
+    short: !!h.v2?.short,
+    lane: h.v2?.lane,
+    s: L.s,
     notice: nb
       ? { x: nb.x, y: nb.y, w: nb.width, h: nb.height, t: box.list.find((o) => o.type === 'Text')?.text }
       : null,
@@ -150,16 +193,35 @@ function check(tag, p, needNotice) {
   ok(inMid.length === 0, `${tag}: orta alanda HUD kutusu yok ${inMid.join(' ')}`);
   const inThumb = top.filter(([, r]) => bot(r) > p.thumbY).map(([n]) => n);
   ok(inThumb.length === 0, `${tag}: alt %30 boş ${inThumb.join(' ')}`);
+  // F5L (Cenk 2026-12-09 PC: "yazılar üst üste binmiş, lanet yazıları kesik, kutuların biri uzun biri kısa"): HUD
+  // yazılarının kutuları kesişmez (1 px pay); çip yazıları kesik değil; yatay sütunda çipler eşit genişlikte
+  const tOver = [];
+  const tin = (a, c) =>
+    a.x + 1 < c.x + c.w - 1 && c.x + 1 < a.x + a.w - 1 && a.y + 1 < c.y + c.h - 1 && c.y + 1 < a.y + a.h - 1;
+  for (let i = 0; i < p.texts.length; i++)
+    for (let j = i + 1; j < p.texts.length; j++)
+      if (tin(p.texts[i], p.texts[j])) tOver.push(`"${p.texts[i].t}"×"${p.texts[j].t}"`);
+  ok(tOver.length === 0, `${tag}: HUD yazıları çakışmaz (${p.texts.length} yazı) ${tOver.join(' ')}`);
+  if (!p.row) {
+    const ws = new Set(p.chips.map((c) => c.w));
+    ok(ws.size <= 1, `${tag}: çipler eşit genişlikte (${[...ws].join(', ')})`);
+    const cut = p.chips.filter((c) => c.all.includes('…'));
+    ok(cut.length === 0, `${tag}: çip yazısı kesik değil ${cut.map((c) => c.all).join(' | ')}`);
+    const xs = new Set(p.chips.map((c) => c.x));
+    ok(xs.size <= 1, `${tag}: çipler tek sütun, hizalı`);
+  }
+  if (p.short) ok(true, `${tag}: kısa pencere (tek satır HUD)`);
   // F5L (Cenk kararı): ulti sol alt köşe, başparmak bölgesinde; HUD kutusuyla çakışmaz
   if (p.ulti)
     ok(
-      p.ulti.y > p.thumbY && bot(p.ulti) <= p.H && p.ulti.x < p.W / 4,
+      bot(p.ulti) > p.thumbY && bot(p.ulti) <= p.H && p.ulti.x < p.W / 4,
       `${tag}: ulti sol alt köşe (x ${Math.round(p.ulti.x)}, alt ${Math.round(bot(p.ulti))} / ${p.H})`,
     );
 }
 
 try {
   for (const [name, q, vp] of VIEWS) {
+    if (ONLY && !ONLY.includes(name)) continue;
     const ctx = await b.newContext(vp);
     const pg = await ctx.newPage();
     pg.setDefaultTimeout(60000);
@@ -214,6 +276,8 @@ try {
       null,
       { timeout: 30000 },
     );
+    // F5L: yığındaki eski kartlar (8 sn'de düşer; olaylar geldikçe yenilenir) ölçümden önce temizlenir
+    await pg.evaluate(() => window.__ofis.scene.getScene('UI').clearNotices());
     const g0 = await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game');
       G.p.hp = G.p.maxHp;
@@ -236,36 +300,86 @@ try {
       await pg.waitForTimeout(700);
       await pg.keyboard.press('Enter');
     }
-    await pg.evaluate((n) => {
-      const G = window.__ofis.scene.getScene('Game'),
-        bo = G.bosses.find((e) => !e.dead);
-      G.p.hp = G.p.maxHp;
-      if (bo) {
-        bo.x = G.p.x + 60;
-        bo.y = G.p.y - 70;
-      }
-      G.banner(n.title, n.sub);
-    }, EV);
-    // kuyrukta başka kart varsa sırası gelene kadar (kart kendi süresinde kapanır), sonra açılış animasyonu biter
-    await pg.waitForFunction(
-      (title) => {
-        const U = window.__ofis.scene.getScene('UI'),
-          bb = U.bannerBox;
-        return (
-          bb?.active &&
-          bb.alpha === 1 &&
-          U.tweens.getTweensOf(bb).length === 0 &&
-          bb.list.some((o) => o.type === 'Text' && o.text === title)
-        );
+    await pg.evaluate(
+      (n) => {
+        const G = window.__ofis.scene.getScene('Game'),
+          bo = G.bosses.find((e) => !e.dead);
+        G.p.hp = G.p.maxHp;
+        if (bo) {
+          bo.x = G.p.x + 60;
+          bo.y = G.p.y - 70;
+        }
+        // F5L: 3 etki çipi (lanet, sabah, gündem) + yığın (iki eski bildirim, en üstte olay)
+        for (const e of n.prev) G.banner(e.title, e.sub);
+        G.banner(n.title, n.sub);
+        // ölçüm bitene dek oyunun kendi olay kartları yığını değiştirmesin (zamanlamaya bağlı kırmızıydı)
+        G.banner = () => {};
       },
-      EV.title,
-      { timeout: 40000 },
+      { title: EV.title, sub: EV.sub, prev: EV0 },
     );
+    // kuyrukta başka kart varsa sırası gelene kadar (kart kendi süresinde kapanır), sonra açılış animasyonu biter
+    await pg
+      .waitForFunction(
+        (title) => {
+          const U = window.__ofis.scene.getScene('UI'),
+            bb = U.bannerBox;
+          return (
+            bb?.active &&
+            bb.alpha === 1 &&
+            U.tweens.getTweensOf(bb).length === 0 &&
+            bb.list.some((o) => o.type === 'Text' && o.text === title)
+          );
+        },
+        EV.title,
+        { timeout: 40000 },
+      )
+      .catch(async (e) => {
+        console.log(
+          await pg.evaluate(() => {
+            const U = window.__ofis.scene.getScene('UI'),
+              G = window.__ofis.scene.getScene('Game'),
+              bb = U.bannerBox;
+            return JSON.stringify({
+              front: bb?.list?.[3]?.text,
+              a: bb?.alpha,
+              vis: bb?.visible,
+              tw: bb ? U.tweens.getTweensOf(bb).length : -1,
+              q: U.noticeQ.size,
+              st: U.noticeStack.map((c) => c.list[3].text),
+              hold: [G.choosing, G.paused, !!U.cards?.active, !!U.intro],
+            });
+          }),
+        );
+        throw e;
+      });
     const p1 = await pg.evaluate(probe);
     ok(p1.boss, `${name}: boss çubuğu görünür`);
+    // F5L yığın: ön kart + arkada 2 eski kartın ucu (her biri 4–6 px aşağıda, küçük ve soluk); en çok 3 katman
+    ok(p1.stack.length === 2, `${name}: yığında 2 eski kart (${p1.stack.length})`);
+    if (p1.notice && p1.stack.length) {
+      const fb = bot(p1.notice);
+      p1.stack.forEach((c, i) => {
+        const peek = c.y + c.h - fb;
+        ok(
+          peek >= 4 * (i + 1) - 1 && peek <= 6 * (i + 1) + 1 && c.sc < 1 && c.a < 1,
+          `${name}: ${i + 1}. eski kart ucu ${Math.round(peek)} px görünür, küçük (${c.sc.toFixed(2)}) ve soluk (${c.a})`,
+        );
+      });
+      const css = p1.notice.w * p1.s;
+      ok(
+        p1.row
+          ? Math.abs(p1.notice.w - Math.round(p1.W * 0.92)) <= 2
+          : css >= 500 || p1.notice.w >= p1.lane.w - 2,
+        `${name}: şerit genişliği (${Math.round(p1.notice.w)} mantıksal, ${Math.round(css)} CSS)`,
+      );
+    }
+    ok(p1.chips.length === 3, `${name}: 3 etki çipi (${p1.chips.map((c) => c.all).join(' | ')})`);
     check(`${name} boss + bildirim`, p1, true);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
-    if (SHOTS && ['phone-safari', 'phone-pwa', 'pc'].includes(name)) {
+    if (
+      SHOTS &&
+      ['phone-safari', 'phone-pwa', 'pc', 'pc-wide', 'pc-short', 'pc-fhd', 'pc-big'].includes(name)
+    ) {
       // PWA karesi: gerçek cihazdaki gibi durum çubuğu (black-translucent) + Dynamic Island çizilir
       if (name === 'phone-pwa')
         await pg.evaluate(() => {

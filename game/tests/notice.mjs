@@ -2,7 +2,8 @@
 // F5G bildirim şeridi headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // Oyun akarken çıkan kartlar (gün içi olay bildirimi, gündem/lanet kartı, ilk-kez ipucu, boss ayaktayken tehlike
 // bildirimi) HUD'un hemen altında tek şeritte: HUD ile çakışmaz, ekranın üst ~%25'inde başlar, oyuncunun ekrandaki
-// merkezine ≥ 80 px kalır, aynı anda tek kart (ikincisi kuyrukta, ilki bitince aynı yerde).
+// merkezine ≥ 80 px kalır. F5L yığın: ikinci kart öndekinin üstüne biner (aynı yuvada), eskisi arkada yığında; süresi
+// biten ön kart yığına düşer.
 // Görünümler: telefon 402×874 (HUD v2), PC 960×540 (HUD v2), telefon eski HUD (?hud2=0).
 // Kareler: node game/tests/notice.mjs --shots <klasör> → f5g-sonra-{phone,pc,phone-hud1}{,-boss,-ipucu}.png
 import { spawn } from 'node:child_process';
@@ -91,6 +92,7 @@ const probe = () => {
     title: box ? box.list[3].text : toast ? toast.text : null,
     banners: banners.length,
     queued: U.noticeQ.size,
+    stack: (U.noticeStack ?? []).filter((c) => c.active && c.visible).length,
     rects,
     span: { x: h.identity.x, r: h.pause.x + h.pause.w },
     py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
@@ -122,7 +124,7 @@ function check(tag, p) {
     `${tag}: oyuncuya ≥ 80 px (alt ${Math.round(e.y + e.h)} ≤ ${Math.round(p.py - 80)})`,
   );
   ok(
-    e.x >= p.span.x - 4 && e.x + e.w <= p.span.r + 4 && e.w <= 482,
+    e.x >= p.span.x - 4 && e.x + e.w <= p.span.r + 4 && e.w <= 522,
     `${tag}: HUD genişliğinde (${Math.round(e.x)}–${Math.round(e.x + e.w)})`,
   );
 }
@@ -183,29 +185,24 @@ try {
     }
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}.png`) });
     await pg.evaluate((c) => window.__ofis.scene.getScene('Game').banner(c.title, c.sub), CARD);
-    await pg.waitForTimeout(100);
-    const p2 = await pg.evaluate(probe);
-    ok(
-      p2.banners === 1 && p2.queued === 1,
-      `${name}: ikinci kart kuyrukta (ekranda ${p2.banners}, bekleyen ${p2.queued})`,
-    );
-    // ilk kart biter → gündem kartı aynı yuvada
-    await pg.evaluate(() => window.__ofis.scene.getScene('UI').bannerTimer.remove(true));
-    await pg.waitForFunction(
-      (t) => window.__ofis.scene.getScene('UI').bannerBox?.list?.[3]?.text === t,
-      CARD.title,
-      {
-        timeout: 15000,
-      },
-    );
     await settle(pg);
+    // F5L yığın: ikinci kart öndekinin üstüne biner (aynı yuvada), ilki arkasında yığında; sırada bekleyen yok
     const p3 = await pg.evaluate(probe);
     check(`${name} gündem kartı`, p3);
-    ok(p3.queued === 0 && p3.banners === 1, `${name}: kuyruk boşaldı, tek kart`);
+    ok(p3.title === CARD.title, `${name}: yeni kart önde (${p3.title})`);
+    ok(
+      p3.banners === 1 && p3.queued === 0 && p3.stack === 1,
+      `${name}: önde tek kart, eski kart yığında (ekranda ${p3.banners}, yığın ${p3.stack}, bekleyen ${p3.queued})`,
+    );
     ok(
       Math.abs(p3.el.y - p1.el.y) < 1,
       `${name}: aynı yuvada (${Math.round(p1.el.y)} / ${Math.round(p3.el.y)})`,
     );
+    // ön kartın süresi biter → yığına düşer (önde kart kalmaz, yığında 2)
+    await pg.evaluate(() => window.__ofis.scene.getScene('UI').bannerTimer.remove(true));
+    await pg.waitForTimeout(100);
+    const p3b = await pg.evaluate(probe);
+    ok(p3b.banners === 0 && p3b.stack === 2, `${name}: süresi biten kart yığına düştü (yığın ${p3b.stack})`);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-gundem.png`) });
     // 2) ilk-kez ipucu toast'ı (gündem ipucu): bant yokken aynı şeritte
     await pg.evaluate((tip) => {

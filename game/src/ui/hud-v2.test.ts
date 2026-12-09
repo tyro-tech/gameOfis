@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { BIG_K, BOSS_MIN_W, HUD_DATA, hud2Hook, hud2On } from './hud-v2';
+import { BIG_K, BOSS_MIN_W, HUD_DATA, LANE_W, hud2Hook, hud2On } from './hud-v2';
 import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
 import { ultiPlace } from './ulti-place';
 
@@ -116,7 +116,9 @@ describe('HUD v2 yerleşimi', () => {
                 );
         }
         expect(v.thumb.y).toBe(Math.floor(L.H * 0.7));
-        expect(Math.min(h.pause.w, h.pause.h)).toBeGreaterThanOrEqual(TOUCH_MIN);
+        // dokunmada ≥ 44; farede (F5L: Esc molanın hücresinde altta) en az 28 yükseklik
+        expect(h.pause.w).toBeGreaterThanOrEqual(TOUCH_MIN);
+        expect(h.pause.h).toBeGreaterThanOrEqual(c[3] === 'touch' ? TOUCH_MIN : 28);
         expect(h.ulti.hit).toBeGreaterThanOrEqual(TOUCH_MIN);
       });
       it(`${name(c, big)}: oyuncu sol üst, saat + bilet + mola sağ üst, boss + çipler, ulti sol alt`, () => {
@@ -172,7 +174,36 @@ describe('HUD v2 yerleşimi', () => {
           expect(v.boss.w).toBeGreaterThanOrEqual(Math.min(BOSS_MIN_W, L.W - L.edge.l - L.edge.r));
           expect(v.boss.x).toBeLessThan(L.W / 2);
           expect(v.boss.x + v.boss.w).toBeGreaterThan(L.W / 2);
-          expect(v.boss.y + v.boss.h).toBeLessThanOrEqual(h.chips.y);
+          if (v.short) {
+            // F5L kısa pencere: kimlik tek satır (ad/unvan yok), çip sütunu kimliğin sağında, boss onların sağında
+            expect(v.title).toBeNull();
+            expect(v.nameY).toBeNull();
+            expect(h.identity.y + h.identity.h).toBeLessThanOrEqual(L.H * 0.25);
+            if (h.chips.y === L.edge.t) {
+              expect(h.chips.x).toBeGreaterThanOrEqual(h.identity.x + h.identity.w);
+              expect(v.boss.x).toBeGreaterThanOrEqual(h.chips.x + h.chips.w);
+            } else expect(v.boss.y + v.boss.h).toBeLessThanOrEqual(h.chips.y);
+          } else {
+            expect(v.boss.y + v.boss.h).toBeLessThanOrEqual(h.chips.y);
+            // F5L: ad, unvan, can, terfi ayrı satırlar (unvan adın satırına girmez)
+            expect(v.title).not.toBeNull();
+            expect(v.nameY! + 10).toBeLessThanOrEqual(v.title!.y);
+            expect(v.title!.y + v.title!.h).toBeLessThanOrEqual(h.hp.y);
+            expect(h.hp.y + h.hp.h).toBeLessThanOrEqual(h.xp.y);
+          }
+          // F5L sağ küme: bilet, saat, mola bitişik, eşit yükseklik (Esc molanın hücresinde)
+          expect(h.ticket.x + h.ticket.w).toBe(h.clock.x);
+          expect(h.clock.x + h.clock.w).toBe(h.pause.x);
+          expect(h.ticket.h).toBe(h.clock.h);
+          expect(h.ticket.y).toBe(h.clock.y);
+          if (h.esc) {
+            expect(h.pause.h + h.esc.h + 2).toBe(h.clock.h);
+            expect(h.esc.x).toBeGreaterThanOrEqual(h.pause.x);
+            expect(h.esc.x + h.esc.w).toBeLessThanOrEqual(h.pause.x + h.pause.w);
+          } else expect(h.pause.h).toBe(h.clock.h);
+          // bildirim şeridi: PC ~520, ortalı
+          expect(v.lane.w).toBeLessThanOrEqual(LANE_W);
+          expect(Math.abs(v.lane.x + v.lane.w / 2 - L.W / 2)).toBeLessThanOrEqual(1);
           expect(h.hp.w).toBeGreaterThanOrEqual(96);
           expect(v.bossFont).toBe(Math.round(16 * (big ? BIG_K : 1)));
           // ulti sol alt (farede altında E + ad sığar)
@@ -187,6 +218,30 @@ describe('HUD v2 yerleşimi', () => {
     expect(b.v2!.boss.h).toBeGreaterThan(a.v2!.boss.h);
     expect(b.chips.h).toBeGreaterThan(a.chips.h);
     expect(b.v2!.chipShift).toBeGreaterThan(a.v2!.chipShift);
+  });
+  it('F5L kısa geniş PC penceresi (2000×400): HUD tek satır, ≤ %25; şerit 520', () => {
+    const L = lay([2000, 400, 1, 'mouse', 0, 0], true),
+      h = L.hud,
+      v = h.v2!;
+    expect(v.short).toBe(true);
+    const band = Math.max(
+      h.identity.y + h.identity.h,
+      h.clock.y + h.clock.h,
+      h.chips.y + 3 * (h.chips.h + 4) - 4,
+    );
+    expect(band).toBeLessThanOrEqual(L.H * 0.25);
+    expect(v.lane.w).toBe(LANE_W);
+    expect(h.chips.y).toBe(L.edge.t);
+    // CSS px'te ~520 (1920×1080 ölçek 2: 272 mantıksal = 544 CSS)
+    for (const [W, H] of [
+      [1366, 768],
+      [1920, 1080],
+      [1280, 600],
+    ]) {
+      const P = lay([W, H, 1, 'mouse', 0, 0], true);
+      expect(P.hud.v2!.lane.w * P.s).toBeGreaterThanOrEqual(500);
+      expect(P.hud.v2!.lane.w).toBeLessThanOrEqual(LANE_W);
+    }
   });
   it('F5L üst pay: Safari (çentiksiz) 6, PWA (ada) güvenli alan + 4; PC değişmez', () => {
     expect(lay([402, 874, 3, 'touch', 0, 0], true).edge.t).toBe(6);

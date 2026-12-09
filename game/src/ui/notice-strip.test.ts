@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, type InputMode, type Layout, type Rect } from './layout';
 import {
+  NOTICE_ANIM_MS,
+  NOTICE_FRESH_MS,
+  NOTICE_LAYERS,
+  NOTICE_PEEK,
+  NOTICE_SLIDE,
+  NOTICE_STACK_MS,
+  noticeStacks,
+  stackLook,
   NOTICE_GAP,
   NOTICE_MAX_W,
   NOTICE_PAD,
@@ -77,11 +85,12 @@ describe('bildirim şeridi yeri (F5G)', () => {
       expect(b.w, tag).toBeLessThanOrEqual(NOTICE_MAX_W);
       expect(b.x, tag).toBeGreaterThanOrEqual(L.hud.identity.x - 4);
       expect(b.x + b.w, tag).toBeLessThanOrEqual(L.hud.pause.x + L.hud.pause.w + 4);
-      if (L.hud.v2)
-        expect({ x: b.x, w: b.w }, tag).toEqual({
-          x: L.hud.v2.boss.x,
-          w: Math.min(NOTICE_MAX_W, L.hud.v2.boss.w),
-        });
+      // F5L: sabit genişlikli şerit (PC ~520, telefonda ekranın %92'si), ortalı
+      if (L.hud.v2) {
+        expect({ x: b.x, w: b.w }, tag).toEqual({ x: L.hud.v2.lane.x, w: L.hud.v2.lane.w });
+        expect(Math.abs(b.x + b.w / 2 - L.W / 2), tag).toBeLessThanOrEqual(1);
+        if (L.hud.v2.band) expect(b.w, tag).toBe(Math.round(L.W * 0.92));
+      }
     });
   });
   it('boss yoksa boss yuvasını kullanır (yer tutmaz), varsa çubuğun altına iner', () => {
@@ -245,5 +254,34 @@ describe('kuyruk', () => {
     expect(noticeMs(3400, 0)).toBe(3400);
     expect(noticeMs(3400, 2)).toBeLessThan(3400);
     expect(noticeMs(2000, 1)).toBe(2000);
+  });
+});
+
+describe('F5L bildirim yığını', () => {
+  it('katmanlar aşağı kayar, küçülür, solar; en çok NOTICE_LAYERS', () => {
+    const a = [0, 1, 2, 3].map(stackLook);
+    expect(a[0]).toEqual({ dy: 0, scale: 1, alpha: 1 });
+    expect(a[1].dy).toBe(NOTICE_PEEK);
+    expect(a[1].dy).toBeGreaterThanOrEqual(4);
+    expect(a[1].dy).toBeLessThanOrEqual(6);
+    expect(a[2].scale).toBeLessThan(a[1].scale);
+    expect(a[2].alpha).toBeLessThan(a[1].alpha);
+    expect(a[3]).toEqual(a[NOTICE_LAYERS - 1]);
+  });
+  it('yeni kart üste biner; önde tehlike varken normal kart bekler', () => {
+    const n = { title: 'A', sub: '' },
+      d = { title: 'B', sub: '', danger: true };
+    expect(noticeStacks(undefined, n)).toBe(true);
+    expect(noticeStacks(n, n)).toBe(true);
+    expect(noticeStacks(d, n)).toBe(false);
+    expect(noticeStacks(d, d)).toBe(true);
+    expect(noticeStacks(n, d)).toBe(true);
+  });
+  it('süreler: ön 4 sn, yığın 8 sn, animasyon ~180 ms, kayma 16–24 px', () => {
+    expect(NOTICE_FRESH_MS).toBe(4000);
+    expect(NOTICE_STACK_MS).toBe(8000);
+    expect(NOTICE_ANIM_MS).toBe(180);
+    expect(NOTICE_SLIDE).toBeGreaterThanOrEqual(16);
+    expect(NOTICE_SLIDE).toBeLessThanOrEqual(24);
   });
 });
