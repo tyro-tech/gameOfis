@@ -440,3 +440,4 @@ if (fails.length || errs.length) {
   console.log(`\n${fails.length} başarısız kontrol`);
   process.exit(1);
 }
+process.exit(0); // vite preview torunu (Linux/CI) tutamağı açık bırakır; çıkış açık olmazsa süreç asılı kalır
