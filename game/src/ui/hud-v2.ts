@@ -35,6 +35,17 @@ export const BOSS_NAME_H = 16,
   BOSS_MIN_W = 240;
 /** Büyük yazı katsayısı (docs/ux/layout-system.md §2.5) */
 export const BIG_K = 1.25;
+/** F5J dikey durum satırı: çip yazısı 13 px (Büyük yazıda ×1,25) + 10 iç boşluk; satır kimliğin 4 px altında */
+export const ROW_FONT = 13,
+  ROW_PAD = 10,
+  ROW_GAP = 4,
+  /** durum satırı ile boss çubuğu (ya da boşken bildirim şeridi) arası */
+  ROW_BELOW = 2;
+/** dikeyde boss çubuğu sıkı: iç boşluk ve çubuk (üst bant ekranın ~%25'ini aşmasın) */
+export const BOSS_PAD_TIGHT = 4,
+  BOSS_BAR_H_TIGHT = 8;
+/** satır yüksekliği (Büyük yazı dahil) */
+export const rowH = (big: boolean) => Math.round(ROW_FONT * (big ? BIG_K : 1)) + ROW_PAD;
 
 export interface HudV2Extra {
   /** boss canı çubuğu (yalnız boss ayaktayken çizilir; yeri hep ayrılı) */
@@ -47,8 +58,14 @@ export interface HudV2Extra {
   thumb: Rect;
   /** kompakt kümede unvan satırı (adın altında); geniş kümede null (ad satırında sağa yaslı) */
   title: Rect | null;
-  /** gündem rozetinin dokunma alanı (44×44), bileti solunda */
-  agenda: Rect;
+  /**
+   * F5J durum satırı düzeni: `row` dikeyde kimliğin hemen altında tek satır (küçük gün/lanet/gündem çipleri solda,
+   * bilet sağda; Cenk 2026-12-09 "Köprü Günü canların oraya gelsin"), `column` yatayda sol sütunda çip yığını.
+   */
+  chipMode: 'row' | 'column';
+  /** boss çubuğu iç ölçüsü (dikeyde sıkı) */
+  bossPad: number;
+  bossBarH: number;
   /** sol kenar sütunu: ulti (ve ileride yetenek yuvası) */
   side: Rect;
   big: boolean;
@@ -82,21 +99,19 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       : { w: 304, h: 80, pt: 64, pad: 8, hp: 20, xp: 20, rows: [6, 26, 50] },
     clock = { w: tight ? 96 : 136, h: 56 },
     chip = compact || profile !== 'DESKTOP' ? { w: 72, h: 28 } : { w: 80, h: 32 };
-  // sağ üst: [gündem][bilet][saat][mola] (yatay) ya da [saat][mola] / [gündem][bilet] (dikey, iki satır)
+  // sağ üst: [bilet][saat][mola] (yatay) ya da [saat][mola] / [bilet] (dikey; bilet saatin altında). F5J: gündem
+  // rozeti kalktı (çiplerle aynı bilgi, ikisi de molaya/karta açılıyordu: bilgi tekrarı)
   const pause = R(W - edge.r - P, edge.t, P, P),
-    clockR = R(pause.x - 8 - clock.w, edge.t, clock.w, clock.h);
-  let ticket: Rect, agenda: Rect;
-  if (wide) {
-    ticket = R(clockR.x - 8 - chip.w, edge.t + rnd((P - chip.h) / 2), chip.w, chip.h);
-    agenda = R(ticket.x - 4 - P, edge.t, P, P);
-  } else {
-    const y = edge.t + clock.h + 4;
-    ticket = R(W - edge.r - chip.w, y + rnd((P - chip.h) / 2), chip.w, chip.h);
-    agenda = R(ticket.x - 4 - P, y, P, P);
-  }
+    clockR = R(pause.x - 8 - clock.w, edge.t, clock.w, clock.h),
+    rh = rowH(big),
+    rowY = edge.t + cl.h + ROW_GAP;
+  // dikey: bilet saat sütununda saatin altında, durum satırının üstünde biter (satır tüm genişlik çiplere kalır)
+  const ticket = wide
+    ? R(clockR.x - 8 - chip.w, edge.t + rnd((P - chip.h) / 2), chip.w, chip.h)
+    : R(W - edge.r - chip.w, clockR.y + clockR.h + 4, chip.w, rowY - (clockR.y + clockR.h + 4));
   const esc = !touch && wide ? R(pause.x + P / 2 - 16, pause.y + P + 4, 32, 20) : null;
-  const rightL = wide ? agenda.x : clockR.x,
-    rightB = Math.max(clockR.y + clockR.h, agenda.y + agenda.h, esc ? esc.y + esc.h : 0);
+  const rightL = wide ? ticket.x : clockR.x,
+    rightB = Math.max(clockR.y + clockR.h, ticket.y + ticket.h, esc ? esc.y + esc.h : 0);
   // A: sağ gruba 8 px kalana dek daralır (dar telefonda ad kısalır, çubuklar kısalır)
   cl.w = Math.min(cl.w, rightL - 8 - edge.l);
   const A = R(edge.l, edge.t, cl.w, cl.h),
@@ -104,7 +119,9 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     stackW = A.x + A.w - cl.pad - stackX;
   // boss çubuğu: A ile sağ grup arasında yer varsa üst satır, ortalı; yoksa altında tam genişlik
   const bossFont = rnd(BOSS_NAME_H * (big ? BIG_K : 1)),
-    bossH = BOSS_PAD + bossFont + 4 + BOSS_BAR_H + BOSS_PAD,
+    bossPad = wide ? BOSS_PAD : BOSS_PAD_TIGHT,
+    bossBarH = wide ? BOSS_BAR_H : BOSS_BAR_H_TIGHT,
+    bossH = bossPad + bossFont + 4 + bossBarH + bossPad,
     lo = A.x + A.w + 16,
     hi = rightL - 16;
   let boss: Rect, bossRow: 'top' | 'below';
@@ -114,18 +131,19 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     boss = R(x, edge.t, w, bossH);
     bossRow = 'top';
   } else {
+    // dikey: durum satırının (çipler + bilet) 4 px altında; yatay dar: kümelerin altında
     const w = Math.min(wide ? BOSS_MAX_W : W, W - edge.l - edge.r);
-    boss = R(rnd(W / 2 - w / 2), Math.max(A.y + A.h, rightB) + 8, w, bossH);
+    boss = R(rnd(W / 2 - w / 2), wide ? Math.max(A.y + A.h, rightB) + 8 : rowY + rh + ROW_BELOW, w, bossH);
     bossRow = 'below';
   }
-  const topB = Math.max(A.y + A.h, bossRow === 'below' ? boss.y + boss.h : edge.t + bossH, wide ? 0 : rightB);
+  const topB = Math.max(A.y + A.h, bossRow === 'below' ? boss.y + boss.h : edge.t + bossH, rightB);
   // başparmak bölgesi (alt %30, güvenli alan dahil ekranın kendisi)
   const thumbY = Math.floor(H * (1 - THUMB)),
     thumb = R(0, thumbY, W, H - thumbY);
   // sol sütun: çipler A'nın (ve alttaki boss çubuğunun) altında, masaüstü + farede tuş ipuçları onların altında (sola
   // yaslı); sağ sütun (yalnız masaüstü yatay): bildirim kartı sağ grubun altında
   const desk = profile === 'DESKTOP',
-    chips = R(edge.l, topB + 8, Math.max(160, A.w), 24),
+    chips = wide ? R(edge.l, topB + 8, Math.max(160, A.w), 24) : R(edge.l, rowY, W - edge.l - edge.r, rh),
     keys = !touch && wide && desk ? R(edge.l, chips.y + chips.h + 8, 400, 20) : null,
     nw = Math.max(200, Math.min(360, rnd(W * 0.3))),
     notice = wide && desk ? R(W - edge.r - nw, Math.max(rightB, topB) + 8, nw, 96) : null;
@@ -148,7 +166,7 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   }
   const tw = Math.max(160, Math.min(480, 2 * Math.floor(half))),
     tx = rnd(W / 2 - tw / 2),
-    toastY = (beside ? topB : Math.max(chips.y + chips.h, keys ? keys.y + keys.h : 0)) + 8,
+    toastY = (beside ? topB : Math.max(topB, chips.y + chips.h, keys ? keys.y + keys.h : 0)) + 8,
     toast = R(tx, beside && keys ? Math.max(toastY, keys.y + keys.h + 8) : toastY, tw, 36),
     // ipucu yalnız eğitimde (systems/tutorial.ts), toast eğitimde hiç çıkmaz: aynı yuvayı paylaşırlar
     hint = R(tx, toast.y, tw, 36);
@@ -190,13 +208,15 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     safePlay: null,
     notice,
     keys,
-    forbidden: [A, clockR, pause, ticket, agenda, boss, R(ulti.cx - hit / 2, side.y, hit, uh)],
+    forbidden: [A, clockR, pause, ticket, boss, R(ulti.cx - hit / 2, side.y, hit, uh)],
     v2: {
       boss,
       bossRow,
       bossFont,
       thumb,
-      agenda,
+      chipMode: wide ? 'column' : 'row',
+      bossPad,
+      bossBarH,
       side,
       big,
       title: tight ? R(stackX, A.y + 22, stackW, 12) : null,

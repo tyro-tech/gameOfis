@@ -43,7 +43,9 @@ const hudRects = (L: Layout, bossOn: boolean): Rect[] => {
   const h = L.hud,
     out: Rect[] = [h.identity, h.clock, h.pause, h.ticket];
   if (h.esc) out.push(h.esc);
-  if (h.v2) out.push(h.v2.agenda, ...(bossOn ? [h.v2.boss] : []));
+  // F5J: dikeyde durum satırı (gün/lanet/gündem çipleri) HUD'un parçası
+  if (h.v2?.chipMode === 'row') out.push(h.chips);
+  if (h.v2 && bossOn) out.push(h.v2.boss);
   if (h.kind === 'strip') out.push({ x: 0, y: 0, w: L.W, h: h.strip!.h + 2 });
   return out;
 };

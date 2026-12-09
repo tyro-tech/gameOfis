@@ -1,0 +1,158 @@
+import { CHIP_ROWS } from './effect-chips';
+import type { HudRegions, Insets, Rect } from './layout';
+import { noticeBox } from './notice-strip';
+
+/**
+ * Oyun içi bölge haritası (kart F5J, Cenk 2026-12-09: "üstteki barlar, HUD ne nerede duracak; oynanışımı bozmamalı,
+ * ekranın ortasına düşmemeli, karakterimi, düşmanı ve yazıları rahatça görebilmeliyim"; docs/ux/layout-system.md
+ * "Oyun içi bölge haritası"). Saf: sahne bilmez (birim testli `play-zones.test.ts`); UIScene çip genişliklerini ölçüp
+ * buradan yer ister.
+ *
+ * Üç bölge (HUD v2):
+ * - ÜST BANT: oyuncu kümesi (can, SV, terfi) + saat/mola; dikeyde kimliğin hemen altında DURUM SATIRI (küçük
+ *   gün/lanet/gündem çipleri solda, bilet sağda), altında boss çubuğu (yalnız boss ayaktayken), altında bildirim
+ *   şeridi (geçici). Yatayda (PC) aynı mantık kenarlarda: kimlik + çip yığını sol sütun, boss + bildirim üst orta,
+ *   saat/bilet/mola sağ üst.
+ * - ORTA: yalnız oyun (karakter, düşman, mermi, hasar sayısı, karakter üstü balon). Oyun akarken kutu/kart/panel inmez.
+ * - ALT %30 (başparmak): boş; ulti sol kenarda bu bölgenin hemen üstünde.
+ */
+
+/** çipler arası boşluk (mantıksal px) */
+export const CHIP_GAP = 4;
+/** dikey durum satırında çip adının en geniş hâli; uzun ad "…" ile biter (tam metin dokununca şeritte) */
+export const ROW_NAME_MAX = 110;
+/** üst bandın (kalıcı: HUD + durum satırı + boss çubuğu) sınırı: güvenli alanın bu oranı */
+export const BAND_MAX = 0.25;
+/** dikeyde bildirim şeridinin (geçici) alt sınırı: ekranın bu oranı */
+export const NOTICE_BAND_MAX = 0.4;
+/** PC: orta bölgenin yatay payı (kenar sütunları dışarıda) */
+export const MID_SIDE = 0.3;
+
+export interface ChipFlow {
+  /** gösterilen çiplerin kutuları (sırayla) */
+  rects: Rect[];
+  /** gizlenen çip sayısı ("+N etki"); 0 ise yok */
+  more: number;
+  moreRect: Rect | null;
+}
+
+const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+
+/**
+ * Durum satırı (dikey): çipler soldan sağa tek satırda; sığmayanlar "+N" çipinde toplanır (dokununca mola). Her
+ * çipin genişliği satırı aşamaz (UIScene adı `ROW_NAME_MAX`'ta keser). Hiçbiri sığmazsa yalnız "+N".
+ */
+export function flowRow(row: Rect, widths: readonly number[], moreW: (n: number) => number): ChipFlow {
+  const n = widths.length,
+    w = widths.map((x) => Math.min(Math.max(0, x), row.w)),
+    sum = (k: number) => w.slice(0, k).reduce((a, b) => a + b, 0) + Math.max(0, k - 1) * CHIP_GAP;
+  let k = n;
+  while (k > 0 && sum(k) + (k < n ? CHIP_GAP + moreW(n - k) : 0) > row.w) k--;
+  const rects: Rect[] = [];
+  let x = row.x;
+  for (let i = 0; i < k; i++) {
+    rects.push(R(x, row.y, w[i], row.h));
+    x += w[i] + CHIP_GAP;
+  }
+  const more = n - k;
+  return {
+    rects,
+    more,
+    moreRect: more ? R(x, row.y, Math.min(moreW(more), row.x + row.w - x), row.h) : null,
+  };
+}
+
+/** Sol sütun (yatay/PC): yukarıdan aşağı en çok `CHIP_ROWS` satır; fazlası son satırda "+N". */
+export function flowColumn(
+  col: Rect,
+  widths: readonly number[],
+  h: number,
+  moreW: (n: number) => number,
+): ChipFlow {
+  const n = widths.length,
+    k = n <= CHIP_ROWS ? n : CHIP_ROWS - 1,
+    step = h + CHIP_GAP,
+    rects = widths.slice(0, k).map((w, i) => R(col.x, col.y + i * step, Math.min(w, col.w), h)),
+    more = n - k;
+  return { rects, more, moreRect: more ? R(col.x, col.y + k * step, Math.min(moreW(more), col.w), h) : null };
+}
+
+export interface ZoneIn {
+  W: number;
+  H: number;
+  hud: HudRegions;
+  safe: Insets;
+  /** çiplerin ölçülmüş genişlikleri (sırayla), satır/sütun yüksekliği ve "+N" çipinin genişliği */
+  chipW: readonly number[];
+  chipH: number;
+  moreW: (n: number) => number;
+  /** boss ayakta mı (boss çubuğu görünür) */
+  bossOn: boolean;
+  /** bildirim şeridinin yüksekliği (yoksa 0) */
+  noticeH?: number;
+  /** oyuncunun ekrandaki y'si (mantıksal px); bilinmiyorsa ekran ortası */
+  playerY?: number;
+}
+
+export interface Zones {
+  chips: ChipFlow;
+  /** kalıcı üst bandın alt kenarı (HUD, durum satırı/çip yığını, boss çubuğu görünürken) */
+  band: number;
+  /** bandın sınırı (güvenli alanın `BAND_MAX` oranı) */
+  bandMax: number;
+  /** bildirim şeridinin kutusu (noticeH > 0 ise) */
+  notice: Rect | null;
+  /** orta oyun alanı: HUD kutusu/kartı girmez (ulti sol kenar sütununda, istisna) */
+  mid: Rect;
+  /** başparmak bölgesi (alt %30) */
+  thumb: Rect;
+  /** üst bandın adlı öğeleri (çakışma denetimi) */
+  top: [string, Rect][];
+}
+
+const bottom = (r: Rect) => r.y + r.h;
+
+/** Bölge haritası (saf). Yalnız HUD v2 (`hud.v2`); eski HUD'da null. */
+export function playZones(i: ZoneIn): Zones | null {
+  const { W, H, hud, safe } = i,
+    v = hud.v2;
+  if (!v) return null;
+  const chips =
+    v.chipMode === 'row'
+      ? flowRow(hud.chips, i.chipW, i.moreW)
+      : flowColumn(hud.chips, i.chipW, i.chipH, i.moreW);
+  const top: [string, Rect][] = [
+    ['kimlik', hud.identity],
+    ['saat', hud.clock],
+    ['mola', hud.pause],
+    ['bilet', hud.ticket],
+  ];
+  if (hud.esc) top.push(['esc', hud.esc]);
+  chips.rects.forEach((r, k) => top.push([`çip${k}`, r]));
+  if (chips.moreRect) top.push(['çip+', chips.moreRect]);
+  if (i.bossOn) top.push(['boss', v.boss]);
+  const nh = i.noticeH ?? 0;
+  let notice: Rect | null = null;
+  if (nh > 0) {
+    const nb = noticeBox({
+      W,
+      H,
+      hud,
+      bossOn: i.bossOn,
+      hudBottom: bottom(hud.identity),
+      playerY: i.playerY ?? H / 2,
+    });
+    notice = R(nb.x, nb.y, nb.w, nh);
+    top.push(['bildirim', notice]);
+  }
+  // kalıcı bant: dikeyde tüm genişlik (kimlik, durum satırı, boss); yatayda orta sütundaki öğeler (boss) + üst
+  // kümeler; sol sütun çip yığını kenarda kalır (orta serbest)
+  const row = v.chipMode === 'row',
+    persist = top.filter(([n]) => n !== 'bildirim').map(([, r]) => r),
+    band = Math.max(...persist.filter((r) => row || r.y < bottom(hud.identity)).map(bottom)),
+    bandMax = Math.floor(safe.t + BAND_MAX * (H - safe.t - safe.b)),
+    midTop = Math.max(band, notice ? bottom(notice) : 0),
+    side = row ? 0 : Math.round(W * MID_SIDE),
+    mid = R(side, midTop, W - 2 * side, Math.max(0, v.thumb.y - midTop));
+  return { chips, band, bandMax, notice, mid, thumb: v.thumb, top };
+}
