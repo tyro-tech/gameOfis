@@ -26,7 +26,7 @@
       "w": 1,
       "t": "Yönetim Sunumu",
       "eff": "Bedo erken gelir, canı %15 az. Prim +%15.",
-      "q": "Sunum 16:30'daydı. Yönetim erken geldi; sunum hâlâ 16:30'da.",
+      "q": "Sunum 14:40'taydı. Yönetim erken geldi; sunum hâlâ 14:40'ta.",
       "fx": { "pay": 1.15 },
       "boss": { "bedo": { "at": 540, "hp": 0.85 } },
       "days": { "car": 2 },
