@@ -177,9 +177,9 @@
         min-height: 1em;
         white-space: nowrap;
       }
-      /* sistem satırı gösterilmez (Cenk 2026-12-10: "loading altındaki yazıyı kaldır") */
-      #boot small {
-        display: none;
+      /* sistem satırı boşken görünmez; doluyken krem hap içinde, figürün üstüne düşse de okunur (Cenk 2026-12-10) */
+      #boot small:empty {
+        visibility: hidden;
       }
       @media (min-aspect-ratio: 1/1) {
         #boot .fig {
