@@ -18,7 +18,7 @@
  */
 import { LeadClock } from './boss-lead';
 import type { LockSrc } from './clock-lock';
-import { INTRO_MAX, INTRO_TYPE_AT, READ, introHoldMs, readTime } from './speech';
+import { INTRO_TYPE_AT, READ, readTime } from './speech';
 
 export type EncPhase =
   'intro' | 'lock' | 'retinue' | 'fight' | 'rage' | 'reward' | 'leave' | 'resume' | 'done';
@@ -144,24 +144,82 @@ export class Encounter {
   }
 }
 
-/**
- * Giriş kartı zamanlaması (ADR 0018 §6; Cenk 2026-12-04 "boss girişinde hem boss hem Pınar karşılıklı lafını
- * söylesin, gerekirse süreyi uzat"). Boss sözü `INTRO_TYPE_AT`'ta yazılmaya başlar; kahramanın cevabı, boss
- * balonunun sahadaki okuma süresinin (`readTime(line, true)`) `READ.answer` payı dolunca gelir (D1 cevap normu).
- * Kart en az bugünkü süre (`introHoldMs`: söz + ipucu, 3,8–`INTRO_MAX` sn) ve cevap okunana dek açık kalır; cevap
- * `INTRO_MAX`'a sığmazsa READ normuyla uzar (tavan `INTRO_REPLY_MAX`, her satır `READ.max` ile sınırlı: sonsuz
- * değil). Cevap yoksa bugünkü süre.
- */
+/** Giriş kartının tavanı (ms): iki uzun laf READ normuyla (her satır `READ.max`), sonlu. */
 export const INTRO_REPLY_MAX =
   INTRO_TYPE_AT + Math.round(READ.answer * (READ.max + READ.boss) * 1000) + READ.max * 1000;
 
-export function introPlan(line: string, reply = '', tip = '') {
-  const base = introHoldMs(line, tip),
-    r = reply.trim();
-  if (!r) return { replyAt: 0, holdMs: base, fits: true };
-  const lineRead = line.trim() ? readTime(line, true) : 0,
-    replyAt = INTRO_TYPE_AT + Math.round(READ.answer * lineRead * 1000),
-    end = replyAt + Math.round(readTime(r) * 1000),
-    holdMs = Math.min(INTRO_REPLY_MAX, Math.max(base, end));
-  return { replyAt, holdMs, fits: end <= INTRO_MAX };
+/**
+ * VS girişi (vizyon §7 [ONAYLI], ADR 0018 §6; kart F2A). Zaman çizelgesi (ms, kartın kendi saatiyle):
+ * 0–`inMs` yarılar kayarak girer · `bustAt`–`stampAt` büstler kendi kenarından · `stampAt` VS damgası (1,4 → 1, hafif
+ * sarsıntı; parlama ve hit-stop yok) · `sayAt` boss sözü · cevap (`replyAt`) · `holdMs`'de çıkış (`outMs`).
+ *
+ * Tam sürüm hedefi `full` (2,5 sn, çıkış dahil). İki laf okunmuyorsa D1 okuma normuyla (speech `READ`) uzar: boss sözü
+ * `readTime(line, true)` okunur; cevap, sözün okuma süresinin `READ.answer` payında gelir ve `readTime(reply)` okunur.
+ * Tavan `INTRO_REPLY_MAX` (sonsuz değil). Kısa sürüm (aynı boss'la `shortAfter` karşılaşmadan sonra, `vsShort`):
+ * çıkış dahil ≤ 1 sn, yalnız boss satırı, daktilo yok. `short` 900: kartın kurulduğu ilk kare (büst dokusu, yazı
+ * ölçümü) ve kare aralığı için 100 ms pay; tarayıcıda ölçülen kapanış ~1,0 sn.
+ */
+export const VS = {
+  full: 2500,
+  short: 900,
+  shortAfter: 2,
+  inMs: 250,
+  bustAt: 250,
+  stampAt: 600,
+  sayAt: 800,
+  outMs: 220,
+  arm: 900,
+  s: { inMs: 150, bustAt: 100, stampAt: 300, sayAt: 250, outMs: 150, arm: 250 },
+} as const;
+
+export interface VsPlan {
+  short: boolean;
+  /** boss sözü balonu (ms); kısa sürümde tam metin, daktilo yok */
+  sayAt: number;
+  /** kahramanın cevabı (ms); cevap yoksa 0 */
+  replyAt: number;
+  /** çıkışın başladığı an (ms); kartın toplam süresi `holdMs + outMs` */
+  holdMs: number;
+  outMs: number;
+  /** dokunuşun kartı kapatabildiği an (ms; kartta başlayan dokunuş kuralı) */
+  arm: number;
+  /** iki laf 2,5 sn hedefe sığdı mı (sığmadıysa READ normuyla uzadı) */
+  fits: boolean;
+}
+
+/** Aynı boss'la daha önce `met` kez karşılaşıldıysa kısa sürüm mü (bozuk sayı → tam sürüm). */
+export function vsShort(met: number) {
+  return Number.isFinite(met) && met >= VS.shortAfter;
+}
+
+export function vsPlan(line: string, reply = '', short = false): VsPlan {
+  if (short) {
+    const k = VS.s;
+    return {
+      short: true,
+      sayAt: k.sayAt,
+      replyAt: 0,
+      holdMs: VS.short - k.outMs,
+      outMs: k.outMs,
+      arm: k.arm,
+      fits: true,
+    };
+  }
+  const l = line.trim(),
+    r = reply.trim(),
+    lineRead = l ? readTime(l, true) : 0,
+    lineEnd = VS.sayAt + Math.round(lineRead * 1000),
+    replyAt = r ? VS.sayAt + Math.round(READ.answer * lineRead * 1000) : 0,
+    end = r ? replyAt + Math.round(readTime(r) * 1000) : lineEnd,
+    need = Math.max(lineEnd, end),
+    target = VS.full - VS.outMs;
+  return {
+    short: false,
+    sayAt: VS.sayAt,
+    replyAt,
+    holdMs: Math.min(INTRO_REPLY_MAX, Math.max(target, need)),
+    outMs: VS.outMs,
+    arm: VS.arm,
+    fits: need <= target,
+  };
 }

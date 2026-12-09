@@ -126,7 +126,7 @@ import { recentOf, remember, streamRng } from '../systems/gen';
 import { Momentum, dayBias } from '../systems/momentum';
 import { INTRO_MAX, INTRO_WATCH_PAD, Speech, readTime } from '../systems/speech';
 import { ClockLock } from '../systems/clock-lock';
-import type { Encounter } from '../systems/encounter';
+import { vsShort, type Encounter } from '../systems/encounter';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
 import { survAbsorb, survGlow, survInit, survKill, survStep, type SurvState } from '../systems/survival';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
@@ -1646,8 +1646,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           // giriş repliği havuzdan (gün + persona); ilk karşılaşmada tanışma cümlesi (systems/cuts.ts bossQuote)
           const sv = Save.data,
             seen = (sv.seenBoss ??= []),
-            first = !seen.includes(ev.type!);
+            first = !seen.includes(ev.type!),
+            met = (sv.bossMet ??= {}),
+            n = met[ev.type!] ?? 0; // F2A: aynı boss'la kaçıncı karşılaşma (kayıt şeması 7)
           if (first && !this.manual) seen.push(ev.type!);
+          if (!this.manual) met[ev.type!] = n + 1;
           const q = bossQuote(ev.type!, ev.quote ?? '', this.persona, { first });
           spawnBoss(
             this,
@@ -1656,6 +1659,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             q.text,
             true, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
             q.reply,
+            vsShort(n), // 2. karşılaşmadan sonra kısa VS (≤ 1 sn)
           );
         }
         break;

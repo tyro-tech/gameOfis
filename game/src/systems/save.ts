@@ -72,6 +72,11 @@ export interface SaveData {
   lastArrive?: string | null;
   /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */
   seenBoss?: string[];
+  /**
+   * schema 7 (F2A, ADR 0018 §6): boss türü → kaç kez karşılaşıldı (VS girişi; 2. karşılaşmadan sonra kısa sürüm,
+   * systems/encounter.ts vsShort). Göçte `seenBoss`'taki her tür 1 sayılır.
+   */
+  bossMet: Record<string, number>;
   /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
   finale?: string;
   /** görülmüş tek seferlik ipuçları ('terfi', …) */

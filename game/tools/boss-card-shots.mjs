@@ -3,8 +3,10 @@
 // (`runEvent` → `spawnBoss` → kahramanın boss repliği), cevap okunduktan sonra kare. Telefon 402×874 DPR 3 dokunmatik,
 // PC 1920×1080 ve 1280×720 DPR 1. Sessiz: ?test, of_mute=1, --mute-audio. Dünya `manual: true` (kart dünyayı
 // durdurmaz; tohum sabit). Önce `npm run game:dev` (ya da OFIS_URL).
+// F2A (VS girişi): `short` durumu kısa sürümü (aynı boss'la 3. karşılaşma) olay yolundan değil doğrudan `bossintro`
+// ile açar; OFIS_GIF=1 telefon ilk durumunun ilk 9 sn'sini karelere döker (<ad>-seq/NNN.png + ms.json).
 // Kullanım: OFIS_URL=http://localhost:5173 node game/tools/boss-card-shots.mjs <çıktı-klasörü>
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
@@ -39,7 +41,17 @@ const CASES = [
     time: '15:00',
     quote: '"Kotalar belli: %10 üstün, %70 ortalama, %20 yolcu." Kırmızı banttan uzak dur.',
   },
+  {
+    persona: 'pinar',
+    t: 300,
+    type: 'kuyruk',
+    time: '12:00',
+    quote: '"Bugün kuru fasulye var!" Kuyruğu kes, şefi vur.',
+    short: true,
+  },
 ];
+const GIF = process.env.OFIS_GIF === '1';
+if (GIF) CASES.push({ ...CASES[0], seq: true });
 
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const errs = [];
@@ -72,8 +84,53 @@ for (const dev of DEVICES) {
     await pg.evaluate((c) => {
       const G = window.__ofis.scene.getScene('Game');
       G.t = c.t;
-      G.runEvent({ t: c.t, do: 'boss', type: c.type, time: c.time, quote: c.quote });
+      if (c.short)
+        G.events.emit('bossintro', {
+          type: c.type,
+          name: 'Hayro Şef',
+          time: c.time,
+          quote: c.quote,
+          short: true,
+        });
+      else G.runEvent({ t: c.t, do: 'boss', type: c.type, time: c.time, quote: c.quote });
     }, c);
+    const name = `${dev.id}-${c.persona}-${c.type}${c.short ? '-short' : ''}${c.seq ? '-seq' : ''}`;
+    if (c.seq) {
+      // kare dizisi (GIF): her karenin gerçek zamanı ms.json'da (ekran görüntüsü 100 ms'den yavaş olabilir)
+      if (dev.id !== 'phone') continue;
+      const dir = path.join(OUT, name),
+        ms = [],
+        t0 = Date.now();
+      mkdirSync(dir, { recursive: true });
+      for (let i = 0; i < 80 && Date.now() - t0 < 9000; i++) {
+        ms.push(Date.now() - t0);
+        await pg.screenshot({ path: path.join(dir, `${String(i).padStart(3, '0')}.png`), scale: 'css' });
+      }
+      writeFileSync(path.join(dir, 'ms.json'), JSON.stringify(ms));
+      continue;
+    }
+    if (c.short) {
+      // kısa sürüm: kapanmadan hemen önce (boss satırı tam) ve kapanış süresi
+      await pg
+        .waitForFunction(
+          () => {
+            const I = window.__ofis.scene.getScene('UI').intro;
+            return !I?.active || I.scene.time.now - I.getData('t0') > 650;
+          },
+          null,
+          { timeout: 5000, polling: 16 },
+        )
+        .catch(() => null);
+      const info = await pg.evaluate(() => {
+        const I = window.__ofis.scene.getScene('UI').intro;
+        return I?.active
+          ? { short: I.getData('short'), holdMs: I.getData('holdMs'), reply: I.getData('reply') }
+          : null;
+      });
+      await pg.screenshot({ path: path.join(OUT, `${name}.png`) });
+      out.push({ name, ...info });
+      continue;
+    }
     // cevap yazılıp bitene dek (kartın kendi saatiyle)
     const info = await pg
       .waitForFunction(
@@ -90,7 +147,6 @@ for (const dev of DEVICES) {
       )
       .then((h) => h.jsonValue())
       .catch(() => null);
-    const name = `${dev.id}-${c.persona}-${c.type}`;
     await pg.screenshot({ path: path.join(OUT, `${name}.png`) });
     out.push({ name, ...info });
   }

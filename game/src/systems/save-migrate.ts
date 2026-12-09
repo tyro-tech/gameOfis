@@ -52,6 +52,12 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     moveLineHist(d);
     return d;
   },
+  // 6 → 7 (F2A, ADR 0018 §6): boss karşılaşma sayacı (VS girişi; 2. karşılaşmadan sonra kısa sürüm). Eski kayıtta
+  // yalnız "görüldü" listesi (`seenBoss`) var: her görülen tür 1 karşılaşma sayılır (bir sonraki giriş yine tam).
+  (d) => {
+    if (!isObj(d.bossMet)) d.bossMet = Object.fromEntries(strList(d.seenBoss).map((t) => [t, 1]));
+    return d;
+  },
 ];
 
 /**
@@ -145,6 +151,7 @@ export const SLICES = {
     'lastMood',
     'lastArrive',
     'seenBoss',
+    'bossMet',
     'tips',
     'hist',
     'lines',
@@ -203,6 +210,7 @@ export const defaults = (): SaveData => ({
   tries: 0,
   visitDay: -1,
   lines: emptyLineSave(),
+  bossMet: {},
 });
 
 const isObj = (v: unknown): v is RawSave => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -290,6 +298,13 @@ export function normalize(d: RawSave): SaveData {
     seen: [...new Set(strList(ln.seen))],
     ...(isObj(ln.fesih) ? { fesih: fesihOf(ln as Partial<LineSave>) } : {}),
   };
+  // schema 7: boss karşılaşma sayacı; bozuk değer (NaN, negatif, sayı değil) düşer, kesir aşağı
+  const bm = isObj(o.bossMet) ? o.bossMet : {};
+  o.bossMet = Object.fromEntries(
+    Object.entries(bm)
+      .map(([k, v]) => [k, Math.floor(num(v, 0))] as const)
+      .filter(([, v]) => v > 0),
+  );
   o.schema = schemaOf(d) > CURRENT ? schemaOf(d) : CURRENT;
   return o as unknown as SaveData;
 }
