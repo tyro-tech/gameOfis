@@ -98,7 +98,8 @@ export function shiftNext(
   d: RoomData = ROOM,
 ): { ev: Extract<FlowEvent, { type: 'next' }>; label: string | null } {
   const base = { type: 'next' as const, persona: o.persona, weekEnd: o.weekEnd, mode: o.mode };
-  if (!roomOn(search, d) || !hubAfter(o.mode, search, d)) return { ev: base, label: null };
+  // Hikâye (`hub: true`, F5A mod menüsünden) bayraktan bağımsız ocağa uğrar; diğer modlar yalnız bayrak açıkken
+  if (!hubAfter(o.mode, search, d)) return { ev: base, label: null };
   return { ev: { ...base, hub: true, win: o.win }, label: TUTANAK_LABEL };
 }
 /** Bayrak açıkken tutanak birincil düğmesi (yer adı). */

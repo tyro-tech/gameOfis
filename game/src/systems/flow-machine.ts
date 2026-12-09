@@ -15,6 +15,10 @@ import type { LegacyRunData, RunConfig } from './run-config';
  *   ara sahne bir durum değil adımdır. Sabah planı kayda bağlı: makine yalnız `morning` adımı verir, yönetmen
  *   `flow.ts planMorning` ile açar.
  * - `hub` (çay ocağı, ADR 0019) yalnız `hub: true` modda (Hikâye, Faz 3/4); bugün hiçbir açık mod merkeze uğramaz.
+ * - F5A mod menüsü (`systems/mode-menu.ts`, bağlam `ctx.modes`): açıkken ana menü = mod ekranı (`Modes`); açılış ve
+ *   Ana menü oraya gider. `menu {mode}` Personel Dosyası'nı (Title) mod verisiyle açar, `menu`
+ *   (modsuz) mod ekranına döner (Özlük/Sicil Personel Dosyası'nda kalır, dönüşleri oraya). Hikâye yalnız bu bağlamda seçilir (`story.enabled: false`); seçince bugünkü sabah
+ *   yolu (kahraman cut-in'i → sabah), mesai sonu çay ocağı. Kapalıyken (`ctx` yok) her geçiş bugünküyle birebir.
  * - Geçersiz olay durumu değiştirmez, adım vermez (`invalid`); yönetmen uyarı yazar, oyun donmaz.
  */
 export type FlowState =
@@ -32,6 +36,7 @@ export type SceneKey =
   | 'Cut'
   | 'Agenda'
   | 'Hub'
+  | 'Modes'
   | 'Update';
 
 /** Zincirdeki sıradaki sahne (Cut/Agenda verisindeki `next`; bugünkü sözleşme). */
@@ -89,6 +94,11 @@ export type FlowEvent =
   | { type: 'quit' }
   /** menü yeniden kurulur (yedek geri yüklendi, yeni oyun) */
   | { type: 'reload' }
+  /**
+   * F5A (yalnız `ctx.modes`): mod ekranından Personel Dosyası'na (`mode`: Survivor / Fazla Mesai seçili) ya da
+   * (modsuz) Personel Dosyası'ndan mod ekranına
+   */
+  | { type: 'menu'; mode?: ModeId }
   /** Özlük / Sicil → menü; `hub` verisiyle açıldıysa ocağa döner */
   | { type: 'back'; hub?: HubEntry };
 
@@ -101,6 +111,12 @@ export type FlowStep =
   | { op: 'morning'; persona: PersonaId; short?: boolean }
   /** yarıda bırakılan mesainin seçimleri prime yazılmaz (kayıttan silinir) */
   | { op: 'quitRun' };
+
+/** Makinenin okuduğu oturum bağlamı (yönetmen doldurur). Yoksa bugünkü akış. */
+export interface FlowCtx {
+  /** F5A mod menüsü açık (`systems/mode-menu.ts menuOn`) */
+  modes?: boolean;
+}
 
 export interface FlowOut {
   state: FlowState;
@@ -121,6 +137,7 @@ const SCENE_STATE: Record<string, FlowState> = {
   Shop: 'shop',
   Sicil: 'record',
   Hub: 'hub',
+  Modes: 'menu',
 };
 export const stateOfScene = (key: string): FlowState | null => SCENE_STATE[key] ?? null;
 
@@ -151,19 +168,24 @@ const morning = (persona: PersonaId, short?: boolean): FlowStep =>
 /** çay ocağına gir (bugünkü mesaiyi kapatarak) */
 const toHub = (e: HubEntry): FlowOut => go('hub', { op: 'stopRun' }, start('Hub', e));
 
-type Handler<E> = (s: FlowState, e: E) => FlowOut | null;
+/** ana menü sahnesi: mod menüsü açıkken mod ekranı, değilse Personel Dosyası (bugünkü) */
+const menuScene = (c: FlowCtx, data?: object) => start(c.modes ? 'Modes' : 'Title', data);
+
+type Handler<E> = (s: FlowState, e: E, c: FlowCtx) => FlowOut | null;
 type Table = { [K in FlowEvent['type']]: Handler<Extract<FlowEvent, { type: K }>> };
 const ANY_RUN: FlowState[] = ['shift', 'result'];
 
 const TABLE: Table = {
-  bootDone: (s, e) =>
-    s !== 'boot' ? null : e.cover ? go('cover', start('Cover')) : go('menu', start('Title')),
-  coverDone: (s) => (s === 'cover' ? go('menu', start('Title', { from: 'cover' })) : null),
+  bootDone: (s, e, c) =>
+    s !== 'boot' ? null : e.cover ? go('cover', start('Cover')) : go('menu', menuScene(c)),
+  coverDone: (s, _e, c) => (s === 'cover' ? go('menu', menuScene(c, { from: 'cover' })) : null),
   replayCover: (s) => (s === 'menu' ? go('cover', start('Cover', { replay: true })) : null),
-  pickMode(s, e) {
+  pickMode(s, e, c) {
     const m = MODES[e.mode];
-    if (s !== 'menu' || !m?.enabled) return null;
-    if (m.hub) return go('hub', start('Hub', { persona: e.persona }));
+    // F5A: Hikâye (kapalı mod) yalnız mod menüsünden; bugünkü sabah yolu, merkez mesai sonunda
+    const story = e.mode === 'story' && !!c.modes;
+    if (s !== 'menu' || !m || !(m.enabled || story)) return null;
+    if (m.hub && !story) return go('hub', start('Hub', { persona: e.persona }));
     switch (e.mode) {
       case 'overtime':
         return go('shift', start('Game', { persona: e.persona, ot: 'title' }));
@@ -227,20 +249,29 @@ const TABLE: Table = {
       : e.weekEnd
         ? go('shop', weekendShop(e.persona, true))
         : go('prep', morning(e.persona, true)),
-  quit: (s) => (s === 'boot' ? null : go('menu', { op: 'quitRun' }, { op: 'stopRun' }, start('Title'))),
-  reload: (s) => (s === 'menu' ? go('menu', start('Title')) : null),
+  quit: (s, _e, c) => (s === 'boot' ? null : go('menu', { op: 'quitRun' }, { op: 'stopRun' }, menuScene(c))),
+  reload: (s, _e, c) => (s === 'menu' ? go('menu', menuScene(c)) : null),
+  // menüden açılan Özlük/Sicil Personel Dosyası'na döner (mod menüsünde Özlük/Sicil yok; F5A)
   back: (s, e) =>
     s !== 'shop' && s !== 'record'
       ? null
       : e.hub
         ? go('hub', start('Hub', e.hub))
         : go('menu', start('Title')),
+  menu: (s, e, c) =>
+    s !== 'menu' || !c.modes
+      ? null
+      : e.mode
+        ? e.mode === 'survivor' || e.mode === 'overtime'
+          ? go('menu', start('Title', { mode: e.mode }))
+          : null
+        : go('menu', start('Modes')),
 };
 
-/** Saf geçiş: geçersiz olay → aynı durum, adım yok, `invalid: true`. */
-export function next(state: FlowState, ev: FlowEvent): FlowOut {
+/** Saf geçiş: geçersiz olay → aynı durum, adım yok, `invalid: true`. `ctx` yoksa bugünkü akış. */
+export function next(state: FlowState, ev: FlowEvent, ctx: FlowCtx = {}): FlowOut {
   const h = TABLE[ev.type] as Handler<FlowEvent> | undefined;
-  return h?.(state, ev) ?? { state, steps: [], invalid: true };
+  return h?.(state, ev, ctx) ?? { state, steps: [], invalid: true };
 }
 
 export const FLOW_STATES: readonly FlowState[] = [

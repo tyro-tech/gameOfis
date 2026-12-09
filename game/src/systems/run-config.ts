@@ -61,6 +61,8 @@ export interface RunCtx {
   seed: () => number;
   day: number;
   tea: string | null;
+  /** F5A: oturumda Hikâye seçildi; gün mesaisi (Survivor) Hikâye modunda oynar (yalnız mod menüsü açıkken gelir) */
+  story?: boolean;
 }
 
 export const isRunConfig = (d: unknown): d is RunConfig =>
@@ -83,7 +85,8 @@ const freeze = <T extends object>(o: T): Readonly<T> => Object.freeze(o);
 export function toRunConfig(d: LegacyRunData | RunConfig | undefined, ctx: RunCtx): RunConfig {
   if (isRunConfig(d)) return d;
   const x = d ?? {},
-    mode = legacyMode(x),
+    lm = legacyMode(x),
+    mode: ModeId = lm === 'survivor' && ctx.story ? 'story' : lm,
     daily = mode === 'daily' ? (x.daily ?? null) : null,
     pref: Pace = x.quick === undefined ? ctx.pace : x.quick ? 'quick' : 'full';
   return makeRunConfig({

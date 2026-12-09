@@ -3,6 +3,7 @@ import { Crash } from './crash';
 import { next as flowNext, reconcile, type FlowEvent, type FlowState, type FlowStep } from './flow-machine';
 import { planMorning, quitRun } from './flow';
 import { MetaSettings } from './meta';
+import { menuOn } from './mode-menu';
 import { freshSeed, seedFromUrl } from './rng';
 import { toRunConfig, type LegacyRunData, type RunConfig, type RunCtx } from './run-config';
 import { Save } from './save';
@@ -17,6 +18,9 @@ import { Save } from './save';
  * - Geçersiz olay: durum değişmez, adım yok, `Crash.report` uyarısı (oyun donmaz).
  * Mesai içi kaplamalar (HUD, gün içi/akşam ara sahnesi) `overlay`, sahnenin kendini yeniden kurması (düzen,
  * sekme) `refresh`: akış durumu değişmez.
+ * - F5A mod menüsü: makineye bağlam `{ modes: menuOn(?modes) }` (kapalıyken boş bağlam: bugünkü akış). Hikâye
+ *   seçilince oturum izi `Flow.story` açılır: sabah zincirinden gelen gün mesaisi (eski veri, mod Survivor) `RunConfig`'e
+ *   `story` modu olarak çevrilir (tutanak → çay ocağı, Hikâye dilimi). Başka mod seçilince ya da Ana menüde kapanır.
  */
 
 /** oyun sahneleri: ana menüye ya da sabaha dönerken kapanır (gönderen hariç) */
@@ -31,6 +35,7 @@ export function runCtx(): RunCtx {
     seed: () => seedFromUrl() ?? freshSeed(),
     day: sv.day,
     tea: sv.tea ?? null,
+    ...(Flow.story ? { story: true } : {}),
   };
 }
 /** Mesai verisi → `RunConfig` (zaten config ise olduğu gibi). */
@@ -65,18 +70,22 @@ function play(from: Phaser.Scene, s: FlowStep, trace: string[]) {
 
 export const Flow = {
   state: 'boot' as FlowState,
+  /** F5A: bu oturumda Hikâye seçildi (yalnız mod menüsü açıkken; `runCtx`) */
+  story: false,
   /** olay ve sahne izi (test: `window.__flow.trace`; en çok TRACE_MAX) */
   trace: [] as string[],
   /** Olay yolla: makine yeni durumu ve adımları verir, yönetmen oynatır. */
   send(from: Phaser.Scene, ev: FlowEvent) {
     const cur = reconcile(this.state, from.scene.key),
-      out = flowNext(cur, ev);
+      out = flowNext(cur, ev, menuOn(location.search) ? { modes: true } : {});
     this.trace.push(`${cur}:${ev.type}${out.invalid ? '!' : ''}>${out.state}`);
     if (out.invalid) {
       Crash.report(new Error(`akış: ${cur} durumunda geçersiz olay ${ev.type}`), 'flow');
       this.state = cur;
     } else {
       this.state = out.state;
+      if (ev.type === 'pickMode') this.story = ev.mode === 'story';
+      else if (ev.type === 'quit') this.story = false;
       for (const s of out.steps) play(from, s, this.trace);
     }
     if (this.trace.length > TRACE_MAX) this.trace.splice(0, this.trace.length - TRACE_MAX);

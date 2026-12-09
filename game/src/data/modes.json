@@ -1,4 +1,5 @@
 {
+  "menu": { "on": false },
   "modes": [
     {
       "id": "story",

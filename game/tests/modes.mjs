@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+// F5A mod menüsü headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
+// - Bayrak KAPALI (`?test`, `?test&modes=0`): açılış bugünkü gibi Personel Dosyası; mod ekranı hiç açılmaz.
+// - Bayrak AÇIK (`?test&modes`), ilerlemesi olan eski kayıt: açılış mod ekranı (ilerleme kayıtta aynı), kutular
+//   ekranda ve ≥ 44 pt (telefon 402×874 DPR3 dokunma, PC 960×540 fare + klavye).
+//   PC klavye: oklar + Enter → Survivor → Personel Dosyası (yalnız Kısa/Tam) → Esc → mod ekranı.
+//   Telefon: Fazla Mesai → Personel Dosyası (FAZLA MESAİYE BAŞLA) → "‹ Modlar" → mod ekranı; Hikâye → sabah (Pınar),
+//   gün mesaisi Hikâye modunda, kazanınca tutanak "ÇAY OCAĞI" (ocak bayrağı olmadan) → çay ocağı, Hikâye dilimi açık.
+// Kareler: node game/tests/modes.mjs --shots <klasör> → f5a-phone-modes.png, f5a-pc-modes.png (+ Title, ocak).
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import { chromium } from 'playwright';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameDir = path.resolve(here, '..');
+const si = process.argv.indexOf('--shots');
+const SHOTS = si > 0 ? path.resolve(process.argv[si + 1]) : null;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
+await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
+  server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
+  server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
+});
+
+const fails = [];
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
+  if (!cond) fails.push(msg);
+};
+const errs = [];
+// eski oyuncu: eğitim/prolog görülmüş, Salı, ilerleme var, mod menüsünü hiç görmemiş (prefs.mode eski seçici değeri)
+const SAVE = {
+  seenTut: true,
+  seenProlog: true,
+  day: 1,
+  gold: 420,
+  runs: 1,
+  wins: 1,
+  prefs: { mode: 'survivor', pace: 'quick', persona: 'ibo' },
+};
+const b = await chromium.launch({ args: ['--mute-audio'] });
+
+const PHONE = { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+const PC = { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 };
+
+/** sahnedeki görünür metnin CSS merkezi */
+const textAt = (pg, scene, label) =>
+  pg.evaluate(
+    ([scene, label]) => {
+      const S = window.__ofis.scene.getScene(scene),
+        s = window.__layout.current.s;
+      const walk = (list) => {
+        for (const o of list) {
+          if (
+            o.type === 'Text' &&
+            o.text === label &&
+            o.visible &&
+            (!o.parentContainer || o.parentContainer.visible)
+          )
+            return o;
+          if (o.list) {
+            const f = walk(o.list);
+            if (f) return f;
+          }
+        }
+        return null;
+      };
+      const t = walk(S.children.list);
+      if (!t) return null;
+      const r = t.getBounds();
+      return { x: (r.x + r.width / 2) * s, y: (r.y + r.height / 2) * s };
+    },
+    [scene, label],
+  );
+
+async function open(name, vp, q) {
+  const ctx = await b.newContext(vp);
+  const pg = await ctx.newPage();
+  pg.setDefaultNavigationTimeout(120000);
+  pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
+  pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
+  await pg.goto(`http://localhost:${PORT}/?test${q}`);
+  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+  await pg.evaluate((sv) => {
+    localStorage.clear();
+    localStorage.setItem('of_mute', '1');
+    localStorage.setItem('of_ride', '0');
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+  }, SAVE);
+  await pg.reload();
+  await pg.waitForFunction(
+    () => window.__ofis?.scene.isActive('Title') || window.__ofis?.scene.isActive('Modes'),
+    null,
+    { timeout: 30000 },
+  );
+  await pg.waitForTimeout(600);
+  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 20000 });
+  const isOn = (k) => pg.evaluate((k) => window.__ofis.scene.isActive(k), k);
+  return { ctx, pg, active, isOn };
+}
+
+// --- bayrak kapalı: açılış bugünkü ---
+for (const q of ['', '&modes=0']) {
+  const { ctx, pg, isOn } = await open(`off${q}`, PC, q);
+  ok(await isOn('Title'), `kapalı${q}: açılış Personel Dosyası`);
+  ok(!(await isOn('Modes')), `kapalı${q}: mod ekranı yok`);
+  const tr = await pg.evaluate(() => window.__flow.trace.join(' '));
+  ok(!tr.includes('Modes'), `kapalı${q}: izde mod ekranı yok (${tr})`);
+  ok(
+    !(await textAt(pg, 'Title', '‹ Modlar')) && !!(await textAt(pg, 'Title', 'OF!İŞ')),
+    `kapalı${q}: Personel Dosyası logosu var, geri düğmesi yok`,
+  );
+  await ctx.close();
+}
+
+/** mod ekranı kutuları: ekranda, ≥ 44 pt (CSS px / s = mantıksal; telefonda s = 1 pt) */
+async function fit(name, pg) {
+  const p = await pg.evaluate(() => ({
+    ...window.__ofis.scene.getScene('Modes').probe,
+    s: window.__layout.current.s,
+    vw: innerWidth,
+    vh: innerHeight,
+  }));
+  const boxes = [...p.cards, p.pace, ...p.row];
+  ok(
+    boxes.every(
+      (r) => r.x >= 0 && r.y >= 0 && (r.x + r.w) * p.s <= p.vw + 0.5 && (r.y + r.h) * p.s <= p.vh + 0.5,
+    ),
+    `${name}: ${boxes.length} hedef ekranda (${p.W}×${p.H})`,
+  );
+  const min = Math.min(...boxes.flatMap((r) => [r.w, r.h]));
+  ok(min >= 44, `${name}: en küçük dokunma hedefi ${min} pt ≥ 44`);
+  return p;
+}
+const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
+
+// --- PC 960×540: klavye ---
+{
+  const { ctx, pg, active, isOn } = await open('pc', PC, '&modes');
+  ok(await isOn('Modes'), 'pc: eski oyuncu açılışta mod ekranına düşer');
+  const sv = await saved(pg);
+  ok(sv.day === 1 && sv.gold === 420 && sv.runs === 1, `pc: ilerleme korunur (gün ${sv.day}, ₺${sv.gold})`);
+  const p = await fit('pc', pg);
+  ok(p.focus === 'survivor', `pc: odak son mod (${p.focus})`);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-pc-modes.png') });
+  await pg.keyboard.press('ArrowLeft');
+  await pg.waitForTimeout(120);
+  await pg.keyboard.press('ArrowRight');
+  await pg.waitForTimeout(120);
+  await pg.keyboard.press('Enter');
+  await active('Title');
+  ok(
+    await pg.evaluate(() => window.__ofis.scene.getScene('Title').sys.settings.data?.mode === 'survivor'),
+    'pc: klavye Survivor → Personel Dosyası',
+  );
+  await pg.waitForTimeout(500);
+  ok(!!(await textAt(pg, 'Title', 'MESAİYE BAŞLA')), 'pc: Survivor başlat düğmesi');
+  ok(!(await textAt(pg, 'Title', 'Fazla Mesai')), 'pc: seçici yalnız Kısa/Tam (Fazla Mesai segmenti yok)');
+  ok(!!(await textAt(pg, 'Title', '‹ Modlar')), 'pc: "‹ Modlar" geri düğmesi');
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-pc-title.png') });
+  await pg.keyboard.press('Escape');
+  await active('Modes');
+  ok(true, 'pc: Esc → mod ekranı');
+  await ctx.close();
+}
+
+// --- telefon 402×874: dokunma ---
+{
+  const { ctx, pg, active, isOn } = await open('phone', PHONE, '&modes');
+  const tap = (p) => pg.touchscreen.tap(p.x, p.y);
+  const card = async (mode) => {
+    const p = await pg.evaluate(
+      (m) => ({ ...window.__ofis.scene.getScene('Modes').probe, s: window.__layout.current.s, m }),
+      mode,
+    );
+    const c = p.cards.find((q) => q.mode === mode);
+    return { x: (c.x + c.w / 2) * p.s, y: (c.y + c.h / 2) * p.s };
+  };
+  ok(await isOn('Modes'), 'telefon: açılış mod ekranı');
+  await fit('telefon', pg);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-modes.png') });
+  // Kısa/Tam: mevcut ayar (prefs.pace)
+  await tap(await textAt(pg, 'Modes', 'Tam Mesai'));
+  await pg.waitForTimeout(200);
+  ok((await saved(pg)).prefs.pace === 'full', 'telefon: Tam Mesai → prefs.pace full');
+  await tap(await textAt(pg, 'Modes', 'Kısa Mesai'));
+  await pg.waitForTimeout(200);
+  ok((await saved(pg)).prefs.pace === 'quick', 'telefon: Kısa Mesai → prefs.pace quick');
+  // Fazla Mesai → Personel Dosyası (Fazla Mesai başlat) → geri
+  await tap(await card('overtime'));
+  await active('Title');
+  await pg.waitForTimeout(500);
+  ok(!!(await textAt(pg, 'Title', 'FAZLA MESAİYE BAŞLA')), 'telefon: Fazla Mesai → FAZLA MESAİYE BAŞLA');
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-title-ot.png') });
+  await tap(await textAt(pg, 'Title', '‹ Modlar'));
+  await active('Modes');
+  ok(true, 'telefon: "‹ Modlar" → mod ekranı');
+  await pg.waitForTimeout(400);
+  // Hikâye → sabah (Pınar), Hikâye izi açık
+  await tap(await card('story'));
+  await pg.waitForFunction(() => window.__flow.state === 'prep', null, { timeout: 10000 });
+  const st = await pg.evaluate(() => ({ story: window.__flow.story, tr: window.__flow.trace.join(' ') }));
+  ok(st.story === true, 'telefon: Hikâye izi açık');
+  ok(/menu:pickMode>prep start:HeroIntro/.test(st.tr), "telefon: Hikâye → kahraman cut-in'i (Pınar)");
+  ok((await saved(pg)).prefs.mode === 'story', 'telefon: son mod kayıtta story');
+  // gün mesaisi Hikâye modunda; kazanınca tutanak ocak (bayraksız)
+  await pg.waitForTimeout(300);
+  await pg.evaluate(() => {
+    const k = window.__ofis.scene.getScenes(true)[0];
+    k.scene.start('Game', { persona: 'pinar', seed: 7, manual: true });
+  });
+  await active('UI');
+  const mode = await pg.evaluate(() => window.__ofis.scene.getScene('Game').cfg.mode);
+  ok(mode === 'story', `telefon: mesai modu ${mode}`);
+  await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(true));
+  // kazanç: Fazla Mesai teklifi ("Eve git") ve akşam ara sahnesi geçilir, tutanak "ÇAY OCAĞI" (hub.mjs ile aynı yol)
+  let ready = false;
+  for (let i = 0; i < 80 && !ready; i++) {
+    await pg.waitForTimeout(300);
+    if (await textAt(pg, 'UI', 'ÇAY OCAĞI')) ready = true;
+    else if (await isOn('Cut')) {
+      const p =
+        (await textAt(pg, 'Cut', 'Yarına')) ??
+        (await textAt(pg, 'Cut', 'Geç ›')) ??
+        (await textAt(pg, 'Cut', 'Devam'));
+      if (p && i % 3 === 2) await tap(p);
+    } else {
+      const p = await textAt(pg, 'UI', 'Eve git');
+      if (p && i % 3 === 2) await tap(p);
+    }
+  }
+  ok(ready, 'telefon: Hikâye kazancı → tutanak "ÇAY OCAĞI" (ocak bayrağı yok)');
+  await pg.waitForTimeout(800);
+  await tap(await textAt(pg, 'UI', 'ÇAY OCAĞI'));
+  await active('Hub');
+  await pg.waitForTimeout(900);
+  const hub = await pg.evaluate(() => window.__ofis.scene.getScene('Hub').probe);
+  ok(
+    hub.objects.some((o) => o.act === 'clues' || o.act === 'visit' || o.act === 'bedo'),
+    `telefon: Hikâye dilimi açık (${hub.objects.map((o) => o.id).join(', ')})`,
+  );
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-hub.png') });
+  // Ana menü → mod ekranı, Hikâye izi kapanır
+  await tap(await textAt(pg, 'Hub', 'Ana menü'));
+  await active('Modes');
+  ok((await pg.evaluate(() => window.__flow.story)) === false, 'telefon: Ana menü → mod ekranı, iz kapalı');
+  await ctx.close();
+}
+
+await b.close();
+server.kill();
+for (const e of errs) console.log('ERR', e);
+const bad = fails.length + errs.length;
+console.log(bad ? `MODES FAIL ${fails.length} + ${errs.length} hata` : 'MODES OK');
+process.exit(bad ? 1 : 0);

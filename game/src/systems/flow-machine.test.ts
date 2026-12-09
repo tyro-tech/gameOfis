@@ -22,6 +22,7 @@ const EVENTS: FlowEvent[] = [
   { type: 'quit' },
   { type: 'reload' },
   { type: 'back' },
+  { type: 'menu', mode: 'survivor' },
 ];
 /** her olayın geçerli olduğu durumlar (tablonun beklenen hâli) */
 const VALID: Record<FlowEvent['type'], FlowState[]> = {
@@ -41,6 +42,8 @@ const VALID: Record<FlowEvent['type'], FlowState[]> = {
   quit: ['cover', 'menu', 'hub', 'prep', 'shift', 'result', 'shop', 'record', 'ending'],
   reload: ['menu'],
   back: ['shop', 'record'],
+  /** F5A: yalnız mod menüsü bağlamında (aşağıda); bağlamsız hiçbir durumda geçerli değil */
+  menu: [],
 };
 const ops = (o: ReturnType<typeof next>) =>
   o.steps.map((s) => (s.op === 'start' ? `start:${s.scene}` : s.op === 'stop' ? `stop:${s.scene}` : s.op));
@@ -151,6 +154,62 @@ describe('merkez ve Hikâye (Faz 3/4)', () => {
       state: 'prep',
       steps: [{ op: 'morning', persona: 'pinar', short: true }],
     });
+  });
+});
+
+describe('F5A mod menüsü (ctx.modes)', () => {
+  const on = { modes: true };
+  it('bayrak kapalı (bağlam yok / modes false): her olay bugünküyle birebir', () => {
+    for (const ev of [...EVENTS, { type: 'pickMode', mode: 'story', persona: 'pinar' } as FlowEvent])
+      for (const s of FLOW_STATES) {
+        expect(next(s, ev, {}), `${s} + ${ev.type}`).toEqual(next(s, ev));
+        expect(next(s, ev, { modes: false }), `${s} + ${ev.type}`).toEqual(next(s, ev));
+      }
+  });
+  it('açılış, kapak, Ana menü ve yeniden kur mod ekranına', () => {
+    expect(ops(next('boot', { type: 'bootDone', cover: false }, on))).toEqual(['start:Modes']);
+    expect(ops(next('boot', { type: 'bootDone', cover: true }, on))).toEqual(['start:Cover']);
+    expect(next('cover', { type: 'coverDone' }, on)).toEqual({
+      state: 'menu',
+      steps: [{ op: 'start', scene: 'Modes', data: { from: 'cover' } }],
+    });
+    expect(ops(next('shift', { type: 'quit' }, on))).toEqual(['quitRun', 'stopRun', 'start:Modes']);
+    expect(ops(next('hub', { type: 'quit' }, on))).toEqual(['quitRun', 'stopRun', 'start:Modes']);
+    expect(ops(next('menu', { type: 'reload' }, on))).toEqual(['start:Modes']);
+    // Özlük/Sicil (Personel Dosyası'ndan) yine Personel Dosyası'na döner
+    expect(ops(next('shop', { type: 'back' }, on))).toEqual(['start:Title']);
+  });
+  it('Survivor / Fazla Mesai → Personel Dosyası mod verisiyle; geri → mod ekranı', () => {
+    expect(next('menu', { type: 'menu', mode: 'survivor' }, on)).toEqual({
+      state: 'menu',
+      steps: [{ op: 'start', scene: 'Title', data: { mode: 'survivor' } }],
+    });
+    expect(next('menu', { type: 'menu', mode: 'overtime' }, on).steps).toEqual([
+      { op: 'start', scene: 'Title', data: { mode: 'overtime' } },
+    ]);
+    expect(ops(next('menu', { type: 'menu' }, on))).toEqual(['start:Modes']);
+    expect(next('menu', { type: 'menu', mode: 'daily' }, on).invalid).toBe(true);
+    expect(next('shift', { type: 'menu' }, on).invalid).toBe(true);
+  });
+  it('Hikâye yalnız menü bağlamında: bugünkü sabah yolu (cut-in → sabah), merkez mesai sonunda', () => {
+    const o = next('menu', { type: 'pickMode', mode: 'story', persona: 'pinar', hero: true }, on);
+    expect(o).toEqual({
+      state: 'prep',
+      steps: [{ op: 'start', scene: 'HeroIntro', data: { persona: 'pinar' } }],
+    });
+    expect(
+      next('result', { type: 'next', persona: 'pinar', weekEnd: false, mode: 'story', win: true }, on),
+    ).toEqual({
+      state: 'hub',
+      steps: [
+        { op: 'stopRun' },
+        { op: 'start', scene: 'Hub', data: { persona: 'pinar', weekEnd: false, win: true, mode: 'story' } },
+      ],
+    });
+  });
+  it('mod ekranı menü durumudur', () => {
+    expect(stateOfScene('Modes')).toBe('menu');
+    expect(reconcile('shift', 'Modes')).toBe('menu');
   });
 });
 
