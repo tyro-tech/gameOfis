@@ -23,7 +23,7 @@ updated: 2026-12-09
 
 - Tetik: `main`'e push, PR, elle (`workflow_dispatch`). Yalnız `docs/**`, `*.md`, `studio/**`, `promo/**`, `legacy/**` değiştiyse koşmaz; `game/`, `scripts/`, `package*.json` ya da `.github/` değiştiyse koşar.
 - ubuntu-latest, `.nvmrc` Node sürümü, `npm ci`, Playwright Chromium (`--with-deps`), python3 (proto build), ardından `npm run check`.
-- Aynı dalda eski koşu iptal edilir (`concurrency`). Hata olursa GitHub kendi e-postasını yollar; ek bildirim yok.
+- `concurrency`: PR'da eski koşu iptal edilir; `main`'de koşan iptal edilmez, yalnız bekleyen en yeni koşu kalır (tam check 25+ dk sürer, peş peşe push'ta iptal hiçbirini bitirmezdi). Zaman aşımı 60 dk. Hata olursa GitHub kendi e-postasını yollar; ek bildirim yok.
 - Ses yok: testler `--mute-audio` / `?test` / `of_mute=1` ile koşar.
 - Yayın ayrıdır: `pages.yml` main'e push'ta CI'dan bağımsız deploy eder. CI kırmızı olsa da Pages çıkar; kırmızıyı hemen düzelt.
 - iOS/WebKit (`npm run game:test:ios`) CI'da yok; yayın öncesi yerelde ([qa/ios-release-checklist.md](../qa/ios-release-checklist.md)).

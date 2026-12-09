@@ -158,6 +158,16 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(p.holdMs).toBe(p.replyAt + Math.round(readTime(reply) * 1000));
     expect(p.holdMs).toBeGreaterThan(VS.sayAt + readTime(line, true) * 1000 - 1);
   });
+  it('dokunuş geçişi VS damgasından sonra açılır (F5O hata: sürükleyen parmak kartı boss lafından sonra kesiyordu)', () => {
+    for (const r of ['', 'Ben kuyrukta beklemem.', 'Ben kuyrukta beklemem, kuyruk beni bekler.']) {
+      const p = vsPlan(line, r);
+      expect(p.arm).toBe(p.stampAt! + VS.armAfterStamp);
+      expect(p.arm).toBeGreaterThan(Math.max(p.heroAt!, p.replyAt, p.stampAt!));
+      expect(p.arm).toBeLessThan(p.holdMs); // kart kendiliğinden kapanmadan geçilebilir
+      expect(p.keyArm).toBe(VS.arm); // PC tuşu bilinçli basış: erken açılır
+      expect(p.keyArm).toBeGreaterThanOrEqual(400);
+    }
+  });
   it('tavan sonlu (INTRO_REPLY_MAX < 10 sn)', () => {
     const long = 'Kotalar belli: yüzde on üstün, yüzde yetmiş ortalama, yüzde yirmi yolcu, itiraz yok.';
     expect(vsPlan(long.repeat(9), long.repeat(9)).holdMs).toBeLessThanOrEqual(INTRO_REPLY_MAX);
@@ -173,6 +183,7 @@ describe('encounter: VS girişi zamanlaması (F2A; boss sözü + kahraman cevab�
     expect(p.bossAt).toBeLessThanOrEqual(p.sayAt);
     expect(p.sayAt).toBeLessThan(p.holdMs);
     expect(p.arm).toBeLessThan(p.holdMs);
+    expect(p.arm).toBeGreaterThanOrEqual(400); // ilk 0,4 sn geçiş kapalı
   });
   it("kısa sürüm koşulu: aynı boss'la 2. karşılaşmadan sonra (0, 1 → tam; 2+ → kısa); bozuk sayı tam", () => {
     expect([0, 1, 2, 3, 9].map(vsShort)).toEqual([false, false, true, true, true]);
