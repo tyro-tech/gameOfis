@@ -81,7 +81,7 @@ const probe = () => {
   const box = U.bannerBox?.active && U.bannerBox.visible ? U.bannerBox : null,
     toast = U.toast?.t.visible ? U.toast.t : null,
     el = box ?? toast;
-  const rects = [h.identity, h.clock, h.pause, h.ticket, h.esc, h.v2?.agenda].filter(Boolean);
+  const rects = [h.identity, h.clock, h.pause, h.ticket, h.esc].filter(Boolean);
   if (U.bossBar?.visible) rects.push(U.bossBar.rect);
   if (h.kind === 'strip') rects.push({ x: 0, y: 0, w: L.W, h: U.hudBottom - 4 });
   return {
@@ -94,7 +94,10 @@ const probe = () => {
     rects,
     span: { x: h.identity.x, r: h.pause.x + h.pause.w },
     py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
-    chips: (U.chipObjs ?? []).filter((c) => c.active).map((c) => ({ ...r(c), vis: c.visible })),
+    // F5J: çipin kutusu (dokunma alanı kutudan taşar)
+    chips: (U.chipObjs ?? [])
+      .filter((c) => c.active)
+      .map((c) => ({ x: c.x, y: c.y, w: c.getData('w'), h: c.getData('h'), vis: c.visible })),
   };
 };
 const settle = (pg) =>

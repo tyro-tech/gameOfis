@@ -139,6 +139,7 @@ export interface OverMsg {
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { BossBar } from '../ui/boss-bar';
+import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
 import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec } from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
@@ -444,7 +445,8 @@ export class UIScene extends Phaser.Scene {
     } else {
       this.hudH = 0;
       this.buildCorners();
-      this.hudBottom = hud.chips.y - 6;
+      // F5J: dikey durum satırı HUD'un içinde; alt sınır boss çubuğu yuvasının altı (fazla mesai çubuğu, balon, plaka)
+      this.hudBottom = hud.v2?.chipMode === 'row' ? hud.v2.boss.y + hud.v2.boss.h + 2 : hud.chips.y - 6;
     }
     this.effectBadges();
     this.otUpd = installOt(this, this.g, this.hudBottom);
@@ -522,7 +524,11 @@ export class UIScene extends Phaser.Scene {
       const skip = this.add
         .text(
           hud.kind === 'strip' ? W0 - 14 : W0 - L.edge.r,
-          hud.kind === 'strip' ? this.hudH + 10 + sa.top : hud.chips.y,
+          hud.kind === 'strip'
+            ? this.hudH + 10 + sa.top
+            : hud.v2?.chipMode === 'row'
+              ? hud.v2.boss.y
+              : hud.chips.y,
           this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›',
           {
             fontFamily: FONT_BODY,
@@ -556,7 +562,15 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('shiftend', onShiftEnd);
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
-    if (hud.v2) this.bossBar = new BossBar(this, hud.v2.boss, hud.v2.bossFont, hud.v2.big);
+    if (hud.v2)
+      this.bossBar = new BossBar(
+        this,
+        hud.v2.boss,
+        hud.v2.bossFont,
+        hud.v2.big,
+        hud.v2.bossPad,
+        hud.v2.bossBarH,
+      );
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
     // PC: klavyeyle oynarken fare durunca imleç gizlenir (katman açıkken hep görünür)
@@ -923,11 +937,11 @@ export class UIScene extends Phaser.Scene {
     this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w);
     if (hd.esc) keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
     // gündem rozeti: ticketın solunda, mola ile dikey ortalı (HUD v2: kendi 44×44 alanı, rozet kabı alanın +12/+10'unda)
-    const ag = hd.v2?.agenda;
-    this.agFixed = ag
-      ? { x: ag.x + 12, y: ag.y + 10 }
-      : { x: T.x - 8 - 22, y: hd.pause.y + hd.pause.h / 2 - 2 };
-    this.buildAgendaBadge(0);
+    // F5J: HUD v2'de rozet yok (gün/lanet/gündem çipleri aynı bilgiyi taşır, dokununca şeritte açıklama)
+    if (!hd.v2) {
+      this.agFixed = { x: T.x - 8 - 22, y: hd.pause.y + hd.pause.h / 2 - 2 };
+      this.buildAgendaBadge(0);
+    }
     // H) tuş ipuçları: Ayarlar "Tuş ipuçları" (varsayılan ilk 3 mesai; ui/key-hint-pref.ts)
     if (hd.keys && keyHintsShown(Access.keyHints, 'hud', Save.data.runs ?? 0)) {
       const items: KeyItem[] = [[['W', 'A', 'S', 'D'], 'Hareket']];
@@ -1060,6 +1074,12 @@ export class UIScene extends Phaser.Scene {
     b.side = side;
     b.x = ultiPlace(layout.current, side).cx;
     b.c.setX(b.x);
+    if (b.name) {
+      // F5J: uzun ulti adı ekran kenarından taşmasın (PC 960'ta "Emekli Dilekçesi" sol kenarda kesiliyordu)
+      const E = layout.current.edge,
+        hw = b.name.width / 2;
+      b.name.setX(Math.round(Math.max(E.l + hw - b.x, Math.min(0, view(this).width - E.r - hw - b.x))));
+    }
     if (!b.c.getData('capSide')) return;
     const cap = b.c.getData('cap') as Phaser.GameObjects.Components.Transform[] | undefined;
     cap?.forEach((o) => o.setX(side === 'L' ? 30 : -30));
@@ -1665,6 +1685,16 @@ export class UIScene extends Phaser.Scene {
     const placed: Box[] = [];
     for (const [e, r] of this.plates) placed.push({ ...r, own: e });
     if (this.g.ps?.active) placed.push(wr(this.g.ps.getBounds(), this.g.p));
+    // F5J: ulti düğmesi de engel (PC'de NPC balonu halkanın arkasına giriyordu)
+    if (this.ubtn?.c.visible) {
+      const ub = this.ubtn;
+      placed.push({
+        x: (ub.x - ub.half) * k,
+        y: (ub.y - ub.half) * k,
+        w: 2 * ub.half * k,
+        h: 2 * ub.half * k,
+      });
+    }
     for (const e of this.plates.keys()) if (e.spr?.active) placed.push(wr(e.spr.getBounds(), e));
     const order = [...g.bubbles].sort((a, b) => BUBBLE_RANK[a.style] - BUBBLE_RANK[b.style]);
     for (const b of order) {
@@ -1895,7 +1925,8 @@ export class UIScene extends Phaser.Scene {
       E = layout.current.edge,
       // ok çerçevesi: şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C kümelerinin altı, ulti ve tuş satırının
       // dışı (docs/ux/layout-system.md §4.2 "yasak bölge")
-      mT = corners ? hd.chips.y + 8 : 150 + sa.top,
+      mT =
+        hd.v2?.chipMode === 'row' ? hd.v2.boss.y + hd.v2.boss.h + 8 : corners ? hd.chips.y + 8 : 150 + sa.top,
       // HUD v2: ok başparmak bölgesine (alt %30) inmez
       mB = hd.v2 ? H - hd.v2.thumb.y + 8 : corners ? H - hd.hint.y : 110 + sa.bottom,
       mS = corners ? E.l + 34 : 34,
@@ -2224,8 +2255,10 @@ export class UIScene extends Phaser.Scene {
     this.stripBottom = r ? r.y + r.h : 0;
     for (const c of this.chipObjs) {
       if (!c.active) continue;
-      const cb = c.getBounds(),
-        hide = !!r && cb.y < r.y + r.h && r.y < cb.bottom && cb.x < nb.x + nb.w && nb.x < cb.right;
+      // F5J: kutunun kendisi (dokunma alanı 32 px, kutudan taşar; komşu şeridi "örtüyor" sayılmasın)
+      const cw = c.getData('w') as number,
+        ch = c.getData('h') as number,
+        hide = !!r && c.y < r.y + r.h && r.y < c.y + ch && c.x < nb.x + nb.w && nb.x < c.x + cw;
       if (c.visible === hide) c.setVisible(!hide);
     }
   }
@@ -2282,82 +2315,101 @@ export class UIScene extends Phaser.Scene {
   private effectBadges() {
     const g = this.g;
     if (g.tut) return;
-    const { show, more } = chipRows(chipsOf(g, Save.data.secim));
-    this.chipCount = show.length + (more ? 1 : 0);
-    if (!show.length) return;
+    const hd = layout.current.hud,
+      v2 = hd.v2,
+      rowMode = v2?.chipMode === 'row',
+      list = chipsOf(g, Save.data.secim);
+    if (!list.length) return;
     const W = view(this).width,
       fs = parseFloat(Access.fs(13)),
-      chipH = Math.round(fs + 15),
-      step = chipH + 4,
-      hd = layout.current.hud,
+      // F5J: dikey durum satırında küçük çip (işaret + ad; etki dokununca şeritte), satır yüksekliği düzenden
+      chipH = rowMode ? hd.chips.h : Math.round(fs + 15),
       x0 = hd.kind === 'corners' ? hd.chips.x : 10,
-      maxW = hd.kind === 'corners' ? Math.min(W - 2 * x0, hd.chips.w) : W - 20, // FB4: sol sütun (safePlay dışı)
-      y0 = this.hudBottom + 6,
+      // FB4: sol sütun (safePlay dışı); F5J: yatayda orta bölgeye (ekranın %30'u) taşmaz
+      maxW = rowMode
+        ? hd.chips.w
+        : hd.kind === 'corners'
+          ? Math.min(W - 2 * x0, hd.chips.w, v2 ? Math.round(W * MID_SIDE) - x0 : Infinity)
+          : W - 20,
       all: Phaser.GameObjects.Container[] = [];
     this.chipObjs = all; // Faz E: seçimden sonra yeniden kurulur (refreshChips)
-    const chip = (y: number, c: Chip | null) => {
+    /** çip kabı (0,0'da; yerini akış verir) ve genişliği */
+    const build = (c: Chip | null, more: number) => {
       const objs: Phaser.GameObjects.GameObject[] = [],
         tone = c ? (c.parts[0]?.tone ?? 'none') : 'none',
         tc = TONE[tone],
         cy = Math.round(chipH / 2);
-      let x = 8;
+      let x = rowMode ? 6 : 8;
       if (c) {
         objs.push(toneMark(this, x, cy - 4, tone));
         x += MARK_W + 4;
       }
+      let nm = c ? c.name : `+${more} etki`;
       const name = this.add
-        .text(x, cy, c ? c.name : `+${more} etki`, {
+        .text(x, cy, nm, {
           fontFamily: FONT_BODY,
           fontSize: `${fs}px`,
           fontStyle: '800',
           color: c ? COL.ink : COL.muted,
         })
         .setOrigin(0, 0.5);
+      // dikey satır: uzun ad "…" ile biter (tam ad ve etki dokununca şeritte)
+      const nameMax = rowMode ? Math.min(ROW_NAME_MAX, maxW - x - 8) : Infinity;
+      while (nm.length > 1 && name.width > nameMax) name.setText((nm = nm.slice(0, -1)).trimEnd() + '…');
       objs.push(name);
       x += name.width + 6;
-      for (const [k, pt] of (c?.parts ?? []).entries()) {
-        // FB4: sonraki etkiye yer kalmadıysa (işaret + en az "x…") düşer; kutudan taşan yazı kalmaz
-        if (k && x + MARK_W + 6 + 28 > maxW) break;
-        if (k) {
-          objs.push(toneMark(this, x + 2, cy - 4, pt.tone));
-          x += MARK_W + 6;
+      if (!rowMode)
+        for (const [k, pt] of (c?.parts ?? []).entries()) {
+          // FB4: sonraki etkiye yer kalmadıysa (işaret + en az "x…") düşer; kutudan taşan yazı kalmaz
+          if (k && x + MARK_W + 6 + 28 > maxW) break;
+          if (k) {
+            objs.push(toneMark(this, x + 2, cy - 4, pt.tone));
+            x += MARK_W + 6;
+          }
+          let t = pt.s;
+          const tx = this.add
+            .text(x, cy, t, {
+              fontFamily: FONT_BODY,
+              fontSize: `${fs}px`,
+              fontStyle: '800',
+              color: TONE[pt.tone].hex,
+            })
+            .setOrigin(0, 0.5);
+          // ekrana sığmayan etki "…" ile biter
+          while (t.length > 1 && x + tx.width + 8 > maxW) tx.setText((t = t.slice(0, -1)).trimEnd() + '…');
+          objs.push(tx);
+          x += tx.width + 8;
         }
-        let t = pt.s;
-        const tx = this.add
-          .text(x, cy, t, {
-            fontFamily: FONT_BODY,
-            fontSize: `${fs}px`,
-            fontStyle: '800',
-            color: TONE[pt.tone].hex,
-          })
-          .setOrigin(0, 0.5);
-        // ekrana sığmayan etki "…" ile biter
-        while (t.length > 1 && x + tx.width + 8 > maxW) tx.setText((t = t.slice(0, -1)).trimEnd() + '…');
-        objs.push(tx);
-        x += tx.width + 8;
-      }
-      const w = Math.min(maxW, Math.ceil(x + 2)),
+      const w = Math.min(maxW, Math.ceil(x + (rowMode ? 0 : 2))),
         bg = this.add.graphics();
       bg.fillStyle(0x15171c, 1).fillRect(-1, -1, w + 2, chipH + 2);
       bg.fillStyle(0x0e0c16, 0.88).fillRect(0, 0, w, chipH);
       bg.lineStyle(1, c ? tc.n : 0x4a4262, c ? 0.9 : 1).strokeRect(0.5, 0.5, w - 1, chipH - 1);
-      const box = this.add.container(x0, y, [bg, ...objs]).setDepth(2);
+      const box = this.add
+        .container(0, 0, [bg, ...objs])
+        .setDepth(2)
+        .setData({ w, h: chipH });
+      return { box, w };
+    };
+    /** dokunma: ≥ 32 px yükseklik; çip → şeritte tam açıklama, "+N" → mola; PC hover → sağda balon */
+    const wire = (box: Phaser.GameObjects.Container, w: number, c: Chip | null) => {
       const hit = this.add
-        .zone(-6, (chipH - 32) / 2, w + 12, 32)
+        .zone(rowMode ? -2 : -6, (chipH - 32) / 2, w + (rowMode ? 4 : 12), 32)
         .setOrigin(0)
         .setInteractive({ useHandCursor: true });
       box.add(hit);
       if (!c) hit.on('pointerup', () => g.pause());
       else {
         hit.on('pointerup', () => g.banner(c.name.toLocaleUpperCase('tr'), c.full));
-        // PC: üstüne gelince 120 ms sonra sağda açıklama balonu
         let tip: Phaser.GameObjects.Container | undefined, ev: Phaser.Time.TimerEvent | undefined;
         hit.on('pointerover', (p: Phaser.Input.Pointer) => {
           if (p.wasTouch) return;
           ev?.remove();
           ev = this.time.delayedCall(120, () => {
             tip?.destroy();
-            tip = this.chipTip(Math.min(x0 + w + 8, W - 270), y, c);
+            tip = rowMode
+              ? this.chipTip(Math.max(4, Math.min(box.x, W - 264)), box.y + chipH + 4, c)
+              : this.chipTip(Math.min(box.x + w + 8, W - 270), box.y, c);
           });
         });
         hit.on('pointerout', () => {
@@ -2367,10 +2419,57 @@ export class UIScene extends Phaser.Scene {
         });
       }
       all.push(box);
-      return box;
     };
-    show.forEach((c, i) => chip(y0 + i * step, c));
-    if (more) chip(y0 + show.length * step, null).setAlpha(0.75);
+    if (v2) {
+      // F5J bölge haritası (ui/play-zones.ts): dikeyde durum satırı, yatayda sol sütun
+      const built = list.map((c) => build(c, 0)),
+        morePeek = new Map<number, ReturnType<typeof build>>(),
+        moreOf = (n: number) => {
+          if (!morePeek.has(n)) morePeek.set(n, build(null, n));
+          return morePeek.get(n)!;
+        },
+        z = playZones({
+          W,
+          H: view(this).height,
+          hud: hd,
+          safe: layout.current.safe,
+          chipW: built.map((b) => b.w),
+          chipH,
+          moreW: (n) => moreOf(n).w,
+          bossOn: false,
+        })!;
+      built.forEach((b, k) => {
+        const r = z.chips.rects[k];
+        if (!r) return b.box.destroy();
+        b.box.setPosition(r.x, r.y);
+        wire(b.box, r.w, list[k]);
+      });
+      for (const [n, m] of morePeek) {
+        const r = z.chips.moreRect;
+        if (!r || n !== z.chips.more) {
+          m.box.destroy();
+          continue;
+        }
+        m.box.setPosition(r.x, r.y).setAlpha(0.75);
+        wire(m.box, r.w, null);
+      }
+      this.chipCount = z.chips.rects.length + (z.chips.more ? 1 : 0);
+    } else {
+      const { show, more } = chipRows(list),
+        y0 = this.hudBottom + 6,
+        step = chipH + 4;
+      this.chipCount = show.length + (more ? 1 : 0);
+      show.forEach((c, i) => {
+        const b = build(c, 0);
+        b.box.setPosition(x0, y0 + i * step);
+        wire(b.box, b.w, c);
+      });
+      if (more) {
+        const b = build(null, more);
+        b.box.setPosition(x0, y0 + show.length * step).setAlpha(0.75);
+        wire(b.box, b.w, null);
+      }
+    }
     // 6. sn'den sonra yarı saydam (içerik kalır)
     this.time.delayedCall(6000, () =>
       all.forEach((b) => b.active && this.tweens.add({ targets: b, alpha: 0.72, duration: 400 })),

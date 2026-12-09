@@ -72,7 +72,6 @@ function items(L: Layout, side: 'L' | 'R' = 'L') {
       ['saat', h.clock],
       ['mola', h.pause],
       ['bilet', h.ticket],
-      ['gündem', v.agenda],
       ['boss', v.boss],
       ['ulti', { x: u.cx - u.hit / 2, y: v.side.y, w: u.hit, h: v.side.h }],
       ['çipler', h.chips],
@@ -115,8 +114,8 @@ describe('HUD v2 yerleşimi', () => {
                 );
         }
         expect(v.thumb.y).toBe(Math.floor(L.H * 0.7));
-        // dokunma hedefleri: mola, gündem rozeti, ulti
-        for (const r of [h.pause, v.agenda]) expect(Math.min(r.w, r.h)).toBeGreaterThanOrEqual(TOUCH_MIN);
+        // dokunma hedefleri: mola, ulti (F5J: gündem rozeti kalktı, çipler aynı bilgiyi taşır)
+        expect(Math.min(h.pause.w, h.pause.h)).toBeGreaterThanOrEqual(TOUCH_MIN);
         expect(h.ulti.hit).toBeGreaterThanOrEqual(TOUCH_MIN);
       });
       it(`${name(c, big)}: boss üst ortada geniş, oyuncu sol üst, saat + mola sağ üst, ulti sol kenar`, () => {
@@ -124,7 +123,16 @@ describe('HUD v2 yerleşimi', () => {
         expect(v.boss.w).toBeGreaterThanOrEqual(Math.min(BOSS_MIN_W, L.W - L.edge.l - L.edge.r));
         expect(v.boss.x).toBeLessThan(L.W / 2);
         expect(v.boss.x + v.boss.w).toBeGreaterThan(L.W / 2);
-        expect(v.boss.y + v.boss.h).toBeLessThanOrEqual(h.chips.y);
+        // F5J: dikeyde durum satırı (çipler + bilet) kimliğin hemen altında, boss onun altında; yatayda çipler sol
+        // sütunda boss'un altında
+        if (v.chipMode === 'row') {
+          expect(L.W).toBeLessThanOrEqual(L.H);
+          expect(h.chips.y).toBe(h.identity.y + h.identity.h + 4);
+          expect(h.ticket.y + h.ticket.h).toBeLessThanOrEqual(h.chips.y);
+          expect(h.ticket.y).toBe(h.clock.y + h.clock.h + 4);
+          expect(h.chips.w).toBe(L.W - L.edge.l - L.edge.r);
+          expect(h.chips.y + h.chips.h).toBeLessThanOrEqual(v.boss.y);
+        } else expect(v.boss.y + v.boss.h).toBeLessThanOrEqual(h.chips.y);
         // kimlik sol üst; can + terfi kümenin içinde
         expect(h.identity.x).toBe(L.edge.l);
         expect(h.identity.y).toBe(L.edge.t);
@@ -162,7 +170,9 @@ describe('HUD v2 yerleşimi', () => {
     const a = lay([402, 874, 3, 'touch', 59, 34], true, false).hud,
       b = lay([402, 874, 3, 'touch', 59, 34], true, true).hud;
     expect(b.v2!.boss.h).toBeGreaterThan(a.v2!.boss.h);
-    expect(b.chips.y).toBeGreaterThan(a.chips.y);
+    // F5J: durum satırı büyür, boss çubuğu aşağı kayar
+    expect(b.chips.h).toBeGreaterThan(a.chips.h);
+    expect(b.v2!.boss.y).toBeGreaterThan(a.v2!.boss.y);
   });
   it('dikey telefonda boss çubuğu kimliğin altında tam genişlik, PC ve yatayda üst satırda', () => {
     expect(lay([402, 874, 3, 'touch', 59, 34], true).hud.v2!.bossRow).toBe('below');

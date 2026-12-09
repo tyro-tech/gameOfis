@@ -2,7 +2,7 @@
 title: Düzen sistemi (FB1): profiller, ölçek, HUD bölgeleri, terfi/Title yerleşimi, dünya zoom'u
 owner: ux-designer
 status: draft
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 # Düzen sistemi (Faz B, madde 8)
@@ -173,6 +173,26 @@ Notlar:
 - **Mola:** fare/dokunuş düğmesi; tuş `Esc` ya da `P` (`GameScene.ts:1009`). Tuş kapağı yalnız `Esc` gösterir.
 - **Tuş ipuçları (H) politikası:** ilk 3 mesai her koşuda görünür, sonra kaybolur (4. mesai ve sonrası: yalnız `Ctrl`/`?` ile ya da Ayarlar'da "Tuş ipuçları: Hep / İlk 3 mesai / Kapalı", varsayılan "İlk 3 mesai"). İlk kez görülen eylem ikonunun yanındaki tuş kapakları (E, Esc) kalıcıdır.
 - **Ulti sol ortada:** parmakla değil fareyle/klavyeyle kullanılır; yürüme WASD/oklar olduğu için ulti `E`. Solak seçeneği PC'de "Sağ orta" olur (mirror).
+
+### 4.3 Oyun içi bölge haritası (F5J, 2026-12-09)
+
+Cenk: "Köprü Günü kutusu hâlâ mobilde aşağıda geliyor, canların HUD'un oraya gelse güzel olur … ekranın ortasına düşmemeli; karakterimi, düşmanımı ve yazıları rahatça görebilmeliyim." Kaynak: saf `game/src/ui/play-zones.ts` `playZones` (HUD v2 açıkken; `?hud2=0` eski düzen, değişmedi) + `hud-v2.ts` `hudV2`.
+
+**Bulgu (önce):** "Köprü Günü kutusu" = etki çipi yığını (LANET / GÜNDEM / SABAH, dikey sütun). Telefonda her zaman ayrılan boss yuvasının **altına** çiziliyordu: 402×874'te y ≈ 240–320 (ekranın %27–37'si, oyun alanı), 375×667'de 213–260. Bildirim şeridi açılınca üstteki çipler gizleniyor, alttaki ("Islak paça") boss'un yanında asılı kalıyordu. Gündem rozeti (44×44) aynı bilgiyi ikinci kez gösteriyordu. PC'de ulti adı sol kenarda kesiliyordu.
+
+| Bölge | Telefon (dikey, `chipMode: 'row'`) | PC / yatay (`chipMode: 'column'`) |
+| --- | --- | --- |
+| **Üst bant** | 1. satır: A (kimlik + can + terfi) sol, saat + mola sağ, bilet saatin altında. 2. satır **durum satırı**: canın 4 px altında tüm genişlikte küçük çipler (işaret + ad, ad ≤ 110 px, sığmayan "+N"). 3. satır: boss çubuğu (varsa; sıkı: iç boşluk 4, çubuk 8). Sonra bildirim şeridi. | A sol üst; çipler A'nın altında sol kenar sütunu (ad + etki, en çok 3, kenarın %30'unu geçmez). Boss çubuğu ve bildirim üst orta. Bilet + saat + mola sağ üst. |
+| **Bant sınırı** | Kalıcı bant (A + durum satırı + boss) ≤ güvenli alanın %25'i; bildirim dahil ≤ ekranın %40'ı ve oyuncuya ≥ 80 px | aynı (çip sütunu kenarda, bant ölçüsüne girmez) |
+| **Orta** | Yalnız oyun: kahraman, düşman, balon, hasar sayısı. HUD kutusu yok. | Orta %40 şerit HUD'suz |
+| **Alt %30** | Başparmak bölgesi, boş. Ulti sol kenarda hemen üstünde. | Ulti sol orta (fare) ya da sol alt (dokunmatik) |
+
+- **Lanet/gündem ayrıntısı:** oyunda kısa hâli (çip); çipe dokun/tıkla → bildirim şeridinde tam metin; "+N" → mola (tam liste mola menüsünde). PC'de üstüne gelince ipucu.
+- **Çift bilgi kaldırıldı:** v2'de gündem rozeti yok (çip aynı bilgi).
+- **Balonlar:** ulti düğmesi de balon engeli (PC'de NPC balonu halkanın arkasına girmez).
+- Punto küçülmez (çip 13, Büyük yazıda ×BIG_K); kutular yarı saydam; yeni metin, ses yok.
+
+Test: `play-zones.test.ts` (4 ekran × Büyük yazı × boss × lanet: çakışma yok, bant ≤ %25, orta ve alt %30 boş, Köprü Günü çipi canın altında) + headless `tests/zones.mjs` (gerçek akış: mod menüsü → Survivor; Köprü Günü + lanet + Hayro Şef + olay bildirimi aynı anda; `--shots <klasör>` kareler).
 
 ## 5. Terfi ekranı yerleşimi (yalnız yer ve boyut; görsel Faz D)
 

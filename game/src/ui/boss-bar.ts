@@ -40,13 +40,15 @@ export class BossBar {
     private r: Rect,
     font: number,
     big: boolean,
+    pad = BOSS_PAD,
+    barH = BOSS_BAR_H,
   ) {
     const { x, y, w, h } = r,
-      by = y + BOSS_PAD + font + 4;
+      by = y + pad + font + 4;
     this.barW = w - 16 - 2;
     this.panel = scene.add.rectangle(x, y, w, h, 0x0e0c16, 0.86).setOrigin(0).setStrokeStyle(2, 0xff5d73);
     this.name = scene.add
-      .text(x + 8, y + BOSS_PAD + font / 2, '', {
+      .text(x + 8, y + pad + font / 2, '', {
         fontFamily: big ? FONT_BODY : FONT_PIX,
         fontSize: `${font}px`,
         fontStyle: big ? '800' : '700',
@@ -57,15 +59,15 @@ export class BossBar {
       .setOrigin(0, 0.5);
     this.pips = [0, 1].map((k) =>
       scene.add
-        .rectangle(x + w - 8 - (2 - k) * PIP - (1 - k) * PIP_GAP, y + BOSS_PAD + (font - PIP) / 2, PIP, PIP)
+        .rectangle(x + w - 8 - (2 - k) * PIP - (1 - k) * PIP_GAP, y + pad + (font - PIP) / 2, PIP, PIP)
         .setOrigin(0),
     );
     const bg = scene.add
-      .rectangle(x + 8, by, w - 16, BOSS_BAR_H, 0x000000, 0.7)
+      .rectangle(x + 8, by, w - 16, barH, 0x000000, 0.7)
       .setOrigin(0)
       .setStrokeStyle(1, 0x5a2430);
-    this.trail = scene.add.rectangle(x + 9, by + 1, this.barW, BOSS_BAR_H - 2, 0xffe3e7).setOrigin(0);
-    this.fill = scene.add.rectangle(x + 9, by + 1, this.barW, BOSS_BAR_H - 2, 0xff5d73).setOrigin(0);
+    this.trail = scene.add.rectangle(x + 9, by + 1, this.barW, barH - 2, 0xffe3e7).setOrigin(0);
+    this.fill = scene.add.rectangle(x + 9, by + 1, this.barW, barH - 2, 0xff5d73).setOrigin(0);
     this.c = scene.add
       .container(0, 0, [this.panel, bg, this.trail, this.fill, this.name, ...this.pips])
       .setDepth(7)
