@@ -149,7 +149,12 @@ const probe = () => {
       : null,
     boss: !!U.bossBar?.visible,
     thumbY: h.v2.thumb.y,
-    ulti: u ? { x: u.x - u.half, y: u.y - u.half, h: 2 * u.half, cx: u.x, cy: u.y } : null,
+    ulti: u ? { x: u.x - u.half, y: u.y - u.half, h: 2 * u.half, cx: u.x, cy: u.y, d: h.ulti.d } : null,
+    // F5P: sağ küme (bilet + saat + mola) ve HUD büstünün kırpma penceresi (bust-face `pf`)
+    right: { y: h.clock.y, h: h.clock.h },
+    pf: U.hudBust?.getData('pf') ?? null,
+    portrait: h.portrait,
+    touch: L.input === 'touch',
     py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
   };
 };
@@ -211,6 +216,30 @@ function check(tag, p, needNotice) {
     ok(xs.size <= 1, `${tag}: çipler tek sütun, hizalı`);
   }
   if (p.short) ok(true, `${tag}: kısa pencere (tek satır HUD)`);
+  // F5P (Cenk 2026-12-09 PC: "avatar tam çıkmalı, kart sağındaki kutucuklardan küçük olmamalı, ulti kocaman
+  // olmamalı"): kart ≥ sağ küme (±4) ve üst kenar hizalı; büst kırpılmamış (PC tam, telefonda kafa + omuz); ulti çapı
+  if (!p.row && !p.short) {
+    ok(
+      p.identity.h >= p.right.h - 4 && p.identity.y === p.right.y,
+      `${tag}: kimlik kartı ≥ sağ küme, üst hizalı (${p.identity.h} ≥ ${p.right.h}, y ${p.identity.y}/${p.right.y})`,
+    );
+    ok(p.portrait.w >= 64 && p.portrait.w <= 80, `${tag}: avatar 64–80 (${p.portrait.w})`);
+    ok(
+      !!p.pf && p.pf.cx === 0 && p.pf.cw === 64 && p.pf.cy + p.pf.ch === 72 && p.pf.cy <= 2,
+      `${tag}: avatar dokusu kırpılmamış (${p.pf && [p.pf.cx, p.pf.cy, p.pf.cw, p.pf.ch, p.pf.k].join(',')})`,
+    );
+  } else
+    ok(
+      !!p.pf && p.pf.cy <= 2 && (p.short || p.pf.ch >= 48),
+      `${tag}: avatar kafanın tepesi kırpılmadan (${p.pf && [p.pf.cx, p.pf.cy, p.pf.cw, p.pf.ch, p.pf.k].join(',')})`,
+    );
+  if (p.ulti) {
+    const [lo, hi] = p.touch ? [60, 64] : [52, 60];
+    ok(
+      p.ulti.d >= lo && p.ulti.d <= hi && p.ulti.h >= 48,
+      `${tag}: ulti Ø${p.ulti.d} (${lo}–${hi}), dokunma ${p.ulti.h}`,
+    );
+  }
   // F5L (Cenk kararı): ulti sol alt köşe, başparmak bölgesinde; HUD kutusuyla çakışmaz
   if (p.ulti)
     ok(
@@ -394,6 +423,9 @@ try {
           document.body.appendChild(d);
         });
       await pg.screenshot({ path: path.join(SHOTS, `f5l-sonra-${name}.png`) });
+      // F5P kareleri (3 lanet + boss + yığın): PC 1366×768, 1920×1080, telefon Safari
+      const f5p = { 'pc-big': 'f5p-pc', 'pc-fhd': 'f5p-pc-fhd', 'phone-safari': 'f5p-phone' }[name];
+      if (f5p) await pg.screenshot({ path: path.join(SHOTS, `${f5p}.png`) });
       await pg.evaluate(() => document.getElementById('fake-sb')?.remove());
     }
     // F5L: ulti sol alt köşede; dokunuş joystick başlatmaz (parmak ulti alanında), ulti alanı dışı başlatır

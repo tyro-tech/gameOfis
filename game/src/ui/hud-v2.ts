@@ -98,6 +98,29 @@ export const SHORT_H = 480,
 export const CHIP_COL_MIN = 200,
   CHIP_COL_SHORT = 200;
 
+/** F5P geniş PC kimlik kartı (Cenk 2026-12-09 "avatar ve kartı küçük"): genişlik, yükseklik, avatar yuvası */
+export const ID_W = 312,
+  ID_H = 96,
+  ID_AVATAR = 80,
+  /** dar profilde (PHONE/kompakt yatay) geniş kartın en az mantıksal genişliği */
+  WIDE_CARD_MIN_W = 900,
+  /** F5P farede ulti çapı (eskiden 80) */
+  ULTI_D_PC = 56;
+
+/**
+ * Ulti altındaki "E" kapağı + ad satırı ölçüsü (farede), çapla orantılı: Ø ≥ 64'te kapak 20, ad 12 px; küçük ultide
+ * (Ø56) kapak 16, ad 11 px. `h` halkanın altından toplam yükseklik; UIScene aynı değerlerle çizer.
+ */
+export function ultiLabel(d: number) {
+  const big = d >= 64,
+    gap = big ? 8 : 6,
+    cap = big ? 20 : 16,
+    nameGap = big ? 4 : 3,
+    font = big ? 12 : 11,
+    nameH = big ? 16 : 14;
+  return { gap, cap, nameGap, font, nameH, h: gap + cap + nameGap + nameH };
+}
+
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const rnd = Math.round;
 
@@ -121,16 +144,19 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   if (!wide) return hudV2Portrait(i);
   // F5L (Cenk 2026-12-09 PC ekranı: "yazılar üst üste binmiş"): A kümesinde ad, unvan, can, terfi dört ayrı satır
   // (unvan hiçbir ölçüde adın satırına girmez). Kısa pencerede (H < SHORT_H) tek satır: küçük avatar, can + terfi;
-  // ad/unvan gizli (Cenk 2026-12-09 "HUD üstte %45 yiyor").
+  // ad/unvan gizli (Cenk 2026-12-09 "HUD üstte %45 yiyor"). F5P (Cenk 2026-12-09 PC: "avatar tam çıkmalı, kart küçük"):
+  // geniş PC kartı 312×96, avatar yuvası 80 (büst kırpılmadan tam sayı ölçekte; `bust-face.ts` tam büst kipi).
   const short = H < SHORT_H,
-    tight = profile !== 'DESKTOP' || compact,
+    tight0 = profile !== 'DESKTOP' || compact,
+    // F5P: dar profilde de (960×540 pencere, PHONE profili) yer varsa geniş kart (avatar 80, büst tam)
+    tight = tight0 && W < WIDE_CARD_MIN_W,
     cl = short
       ? { w: 220, h: 48, pt: 40, pad: 4, hp: 18, xp: 16, rows: [0, 5, 27] }
       : tight
         ? { w: 256, h: 80, pt: 48, pad: 8, hp: 16, xp: 16, rows: [11, 40, 60] }
-        : { w: 304, h: 80, pt: 64, pad: 8, hp: 16, xp: 16, rows: [11, 40, 60] },
-    clockW = short ? 96 : tight ? 104 : 136,
-    ticketW = tight || short ? 72 : 80;
+        : { w: ID_W, h: ID_H, pt: ID_AVATAR, pad: 8, hp: 18, xp: 18, rows: [14, 44, 68] },
+    clockW = short ? 96 : tight0 ? 104 : 136,
+    ticketW = tight0 || short ? 72 : 80;
   // sağ küme (F5L "bi ticket bi saat bir pause"): [bilet][saat][mola] eşit yükseklikte, bitişik, ortak zemin; farede
   // "Esc" molanın kendi hücresinde altta (taşmaz)
   const cH = short ? 48 : 56,
@@ -151,7 +177,8 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   // (yan yana yalnız boss çubuğu da üst satıra sığıyorsa; dar yatay telefonda çipler kimliğin altında)
   const beside0 = short && rightL - 16 - (A.x + A.w + 8 + CHIP_COL_SHORT + 16) >= BOSS_MIN_W,
     chipH = short ? rnd(ROW_FONT * (big ? BIG_K : 1)) + 7 : 24,
-    colW = beside0 ? CHIP_COL_SHORT : Math.max(CHIP_COL_MIN, A.w),
+    // F5P: sütun genişliği kartla büyümez (orta alan payı; eski kart genişliği 256/304)
+    colW = beside0 ? CHIP_COL_SHORT : Math.max(CHIP_COL_MIN, Math.min(A.w, tight0 ? 256 : 304)),
     chipsX = beside0 ? A.x + A.w + 8 : edge.l;
   // boss çubuğu + bildirim şeridi: sol küme (kısa pencerede çip sütunu dahil) ile sağ küme arasında ortalı
   const bossFont = rnd(BOSS_NAME_H * (big ? BIG_K : 1)),
@@ -189,7 +216,8 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     lw = beside ? Math.min(LANE_W, 2 * Math.floor(half)) : Math.min(LANE_W, W - edge.l - edge.r),
     lane = R(rnd(W / 2 - lw / 2), beside ? boss.y : topB + 8, lw, 0);
   // ulti ölçüsü ve iki olası sütunu (sol; Ayarlar "Sağ" aynası `ulti-place.ts`)
-  const d = profile === 'TABLET' ? 72 : touch || compact ? 64 : 80,
+  // F5P (Cenk 2026-12-09 "ulti solda kocaman olmamalı"): farede Ø56 (eskiden 80), dokunmada 64, tablet 72
+  const d = profile === 'TABLET' ? 72 : touch ? 64 : ULTI_D_PC,
     hit = touch ? (profile === 'TABLET' ? 88 : compact ? 72 : 80) : compact ? d : d + 16,
     cx = edge.l + d / 2,
     cxR = W - i.safe.r - (cx - i.safe.l),
@@ -213,7 +241,7 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     // ipucu yalnız eğitimde (systems/tutorial.ts), toast eğitimde hiç çıkmaz: aynı yuvayı paylaşırlar
     hint = R(tx, toast.y, tw, 36);
   // ulti sütunlarıyla kesişen üst öğelerin alt kenarı (farede "E" + ad sığmazsa köşede "E")
-  const LABEL = 8 + 20 + 4 + 16,
+  const LABEL = ultiLabel(d).h,
     stackB = Math.max(
       ...[R(chips.x, chips.y, chips.w, colB - chips.y), keys, notice, toast, hint]
         .filter((r): r is Rect => !!r && cols.some(([a, b]) => r.x < b && a < r.x + r.w))
@@ -256,7 +284,7 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       bossBarH,
       side,
       big,
-      title: short ? null : R(stackX, A.y + 22, stackW, 15),
+      title: short ? null : R(stackX, A.y + (tight ? 22 : 24), stackW, 15),
       band: null,
       chipShift: 0,
       bossInline: false,
@@ -321,7 +349,7 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     thumb = R(0, thumbY, W, H - thumbY);
   const d = profile === 'TABLET' ? 72 : 64,
     hit = touch ? (profile === 'TABLET' ? 88 : compact ? 72 : 80) : d + 16,
-    LABEL = 8 + 20 + 4 + 16,
+    LABEL = ultiLabel(d).h,
     key = !touch,
     cx = rnd(safe.l + ULTI_INSET + d / 2),
     cy = rnd(H - safe.b - ULTI_INSET - d / 2 - (key ? LABEL : 0)),

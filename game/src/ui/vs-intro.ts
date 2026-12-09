@@ -881,11 +881,17 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     });
     o.hold(false);
   };
-  scene.time.delayedCall(plan.arm, () => {
-    // D1 (QA B2 dersi): yalnız kart açıkken BAŞLAYAN dokunuş kapatır; önceden basılı joystick parmağı kalkınca değil
+  // D1 (QA B2 dersi): yalnız geçiş açıldıktan SONRA başlayan dokunuş kapatır; önceden basılı joystick parmağı kalkınca
+  // değil. F5O hata (Cenk: "boss lafı geliyor sonra kesiliyor"): dokunuş geçişi VS damgasından sonra açılır; oyuncu
+  // sürüklemeye devam etmek için parmağını kaldırıp yeniden basınca kart kahraman ve karşı laf gelmeden kapanıyordu.
+  // Kartın kendi saatiyle (`el`): Phaser zamanlayıcısı yükte yavaşlar, sıra ile geçiş aynı saatte kalsın.
+  at(plan.arm, () => {
+    if (done) return;
     dim.once('pointerdown', () => dim.once('pointerup', close));
-    if (!done) offKey = onConfirm(scene, close); // PC: Enter / Space
     c.setData('armed', true); // test
+  });
+  at(plan.keyArm, () => {
+    if (!done) offKey = onConfirm(scene, close); // PC: Enter / Space (bilinçli basış, erken açılır)
   });
   c.setData('holdMs', plan.holdMs).setData('outMs', plan.outMs); // test
   c.setData('replyAt', reply ? plan.replyAt : null); // test

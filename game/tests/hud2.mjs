@@ -2,7 +2,7 @@
 // F5D HUD v2 headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // - Bayrak KAPALI (`?test&hud2=0`; F5F'den beri veride açık): HUD bugünkü (telefon ve 960×540 şerit), boss çubuğu yok.
 // - Bayrak AÇIK (varsayılan `?test`): boss'lu bir an (Hayro Şef, %60 can): üst orta boss çubuğu görünür ve düzendeki yerinde,
-//   HUD alt %30'a (başparmak bölgesi) girmez, ulti sol alt köşede (F5L); boss devrilince çubuk gizlenir.
+//   HUD alt %30'a (başparmak bölgesi) girmez, ulti sol alt köşede (F5L), çapı sınırda (F5P); boss devrilince çubuk gizlenir.
 // Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -117,7 +117,8 @@ try {
           kind: L.hud.kind,
           v2: L.hud.v2 ?? null,
           bar: bb ? { visible: bb.visible, rect: bb.rect } : null,
-          ulti: ub ? { x: ub.x, y: ub.y, half: ub.half, vis: ub.c.visible } : null,
+          ulti: ub ? { x: ub.x, y: ub.y, half: ub.half, vis: ub.c.visible, d: L.hud.ulti.d } : null,
+          touch: L.input === 'touch',
           bosses: G.bosses.filter((e) => !e.dead && !e.seg).length,
           // F5F: baş üstü ad/can plakası (UIScene.drawBossUi); v2'de büyük çubukla çift olmasın diye çizilmez
           plate: [...U.bossUi.values()].some((u) => u.name.visible),
@@ -144,6 +145,12 @@ try {
         ok(
           !!pr.ulti && pr.ulti.y > v.thumb.y && pr.ulti.y + pr.ulti.half <= pr.H && pr.ulti.x < pr.W / 4,
           `${tag}: ulti sol alt köşe (F5L; alt ${pr.ulti && pr.ulti.y + pr.ulti.half} ≤ ${pr.H})`,
+        );
+        // F5P (Cenk 2026-12-09 "ulti solda kocaman olmamalı"): PC farede Ø52–60, telefon Ø60–64; dokunma ≥ 48
+        const [lo, hi] = pr.touch ? [60, 64] : [52, 60];
+        ok(
+          !!pr.ulti && pr.ulti.d >= lo && pr.ulti.d <= hi && 2 * pr.ulti.half >= 48,
+          `${tag}: ulti Ø${pr.ulti?.d} (${lo}–${hi}), dokunma ${pr.ulti && 2 * pr.ulti.half}`,
         );
       }
       if (SHOTS)

@@ -47,6 +47,29 @@ describe('portre çerçevesi', () => {
     expect(portraitFrame(60, 60, 3, 0).k).toBe(3);
   });
 
+  // F5P (Cenk 2026-12-09 PC: "avatar tam çıkmalı"): PC kimlik kartı yuvası 80 (iç 76), her masaüstü ölçeğinde büstün
+  // tamamı (64 genişlik, tepe payından alt satıra) kırpılmadan, tam sayı ölçekte, yuvanın içinde
+  it('tam büst kipi: 76×76 yuvada büst kırpılmaz (k0 1, 2, 3, 4)', () => {
+    for (const k0 of [1, 2, 3, 4])
+      for (const top of [0, 1, 2]) {
+        const f = portraitFrame(76, 76, k0, top, true);
+        expect(Number.isInteger(f.k) && f.k >= k0).toBe(true);
+        expect(f.cx).toBe(0);
+        expect(f.cw).toBe(HERO_W);
+        expect(f.cy).toBeLessThanOrEqual(top);
+        expect(f.cy + f.ch).toBe(HERO_H);
+        expect(f.ox * k0).toBeGreaterThanOrEqual(0);
+        expect(f.oy * k0 + top * f.k).toBeGreaterThanOrEqual(HEAD_PAD * f.k);
+        expect(f.ox * k0 + HERO_W * f.k).toBeLessThanOrEqual(76 * k0);
+        expect(f.oy * k0 + HERO_H * f.k).toBeLessThanOrEqual(76 * k0);
+        expect(Number.isInteger(f.ox * k0) && Number.isInteger(f.oy * k0)).toBe(true);
+      }
+  });
+  it('tam büst kipi: büst hiç sığmayan yuvada yüz kuralına düşer (PC kısa pencere 36 @1)', () => {
+    expect(portraitFrame(36, 36, 1, 0, true)).toEqual(portraitFrame(36, 36, 1, 0));
+    expect(portraitFrame(44, 44, 1, 2, true)).toEqual(portraitFrame(44, 44, 1, 2));
+  });
+
   it('bozuk girdi çökmez', () => {
     const f = portraitFrame(NaN, -5, 0, NaN);
     expect(f.k).toBe(1);
