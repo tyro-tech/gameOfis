@@ -22,7 +22,7 @@ const SAVE_DATA: Record<string, number> = {
   'src/scenes/ServiceRecordScene.ts': 4,
   'src/scenes/ShopScene.ts': 10,
   'src/scenes/TitleScene.ts': 16,
-  'src/scenes/UIScene.ts': 13,
+  'src/scenes/UIScene.ts': 12,
   'src/systems/choices-fx.ts': 13,
   'src/systems/cuts.ts': 14,
   'src/systems/daily-fx.ts': 2,
@@ -122,6 +122,6 @@ describe('sayaç', () => {
   it('taban toplamı (rapor için)', () => {
     const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
     expect(sum(TRANSITIONS)).toBe(0);
-    expect(sum(SAVE_DATA)).toBe(160);
+    expect(sum(SAVE_DATA)).toBe(159);
   });
 });

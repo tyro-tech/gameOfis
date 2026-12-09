@@ -4169,8 +4169,10 @@ export class UIScene extends Phaser.Scene {
     } else if (r.finale) {
       // final (3. hafta Cuma): kal → kısa panel → hafta sonu → Hafta 4; istifa → karaktere özel kapanış → son
       const choose = (k: 'kal' | 'istifa') => {
-        Save.data.finale = k;
-        delete Save.data.finaleBy; // Survivor finali: R20 açılır
+        Save.apply((sv) => {
+          sv.finale = k;
+          delete sv.finaleBy; // Survivor finali: R20 açılır
+        });
         Save.write();
         Flow.send(this, {
           type: 'ending',
