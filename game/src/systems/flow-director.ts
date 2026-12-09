@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
+import { useScope, type CalScope } from './calendar';
 import { Crash } from './crash';
 import { next as flowNext, reconcile, type FlowEvent, type FlowState, type FlowStep } from './flow-machine';
 import { planMorning, quitRun } from './flow';
 import { MetaSettings } from './meta';
+import { calScope } from './hub-room';
 import { menuOn } from './mode-menu';
 import { freshSeed, seedFromUrl } from './rng';
 import { toRunConfig, type LegacyRunData, type RunConfig, type RunCtx } from './run-config';
@@ -38,6 +40,15 @@ export function runCtx(): RunCtx {
     ...(Flow.story ? { story: true } : {}),
   };
 }
+/**
+ * F4H takvim kapsamı (hub-room.ts `calScope`): mod seçimi ve her sabah Hikâye dilimine (Hikâye modu ya da bayrakla
+ * Pınar) giriliyorsa Hikâye takvimi, değilse Survivor'unki üste gelir; Ana menü ve menüye dönüş Survivor'a döndürür.
+ * Değişince yazılır. (GameScene.init de run'ın dilimiyle aynısını yapar: doğrudan Game açan test/bot için.)
+ */
+function syncScope(s: CalScope) {
+  if (Save.apply((sv) => useScope(sv, s))) Save.write();
+}
+
 /** Mesai verisi → `RunConfig` (zaten config ise olduğu gibi). */
 export const runConfig = (d: RunConfig | LegacyRunData | undefined) => toRunConfig(d, runCtx());
 
@@ -53,6 +64,7 @@ function play(from: Phaser.Scene, s: FlowStep, trace: string[]) {
     case 'quitRun':
       return quitRun();
     case 'morning': {
+      syncScope(calScope(Flow.story ? 'story' : 'survivor', s.persona, location.search));
       const p = planMorning(s.persona, s.short);
       for (const k of RUN_SCENES) if (k !== from.scene.key && sm.isActive(k)) sm.stop(k);
       trace.push(`start:${p.scene}`);
@@ -86,6 +98,8 @@ export const Flow = {
       this.state = out.state;
       if (ev.type === 'pickMode') this.story = ev.mode === 'story';
       else if (ev.type === 'quit') this.story = false;
+      if (ev.type === 'pickMode') syncScope(calScope(ev.mode, ev.persona, location.search));
+      else if (ev.type === 'quit' || ev.type === 'menu') syncScope('survivor');
       for (const s of out.steps) play(from, s, this.trace);
     }
     if (this.trace.length > TRACE_MAX) this.trace.splice(0, this.trace.length - TRACE_MAX);

@@ -51,7 +51,17 @@ const ok = (cond, msg) => {
 };
 const errs = [];
 // eğitim ve prolog görülmüş, 2. gün (Salı): sabah kısa yol
-const SAVE = { seenTut: true, seenProlog: true, day: 1, gold: 420, runs: 1, wins: 1 };
+// F4H: Hikâye ile Survivor ayrı takvim (schema 8): ikisi de Salı (bayraklı yolda Pınar Hikâye takviminde oynar)
+const SAVE = {
+  schema: 8,
+  seenTut: true,
+  seenProlog: true,
+  day: 1,
+  gold: 420,
+  runs: 1,
+  wins: 1,
+  cal: { of: 'story', day: 1, tries: 0, next: null, lastTwist: null },
+};
 const b = await chromium.launch({ args: ['--mute-audio'] });
 
 /** Sahnedeki metin nesnesinin CSS merkezi (mantıksal × arayüz ölçeği). */
@@ -556,9 +566,16 @@ async function tour2(name, vp) {
     await S.shot('normal-end');
     await S.tapText('Cut', 'Devam', 'Shop');
     const sv = await S.save();
+    // F4H: Hikâye sonu `story.done` (Survivor finali `finale` boş: R20 açılmaz), yeni tur Hikâye takviminde gün 0;
+    // Survivor takvimi (oturum başındaki gün 5) park, Hikâye haftası onu yürütmedi
     ok(
-      sv.finale === 'kal' && sv.finaleBy === 'story' && sv.tour === 2 && sv.day === 0,
-      `${name} normal son → hafta sonu; kayıt tur ${sv.tour}, gün ${sv.day}, ${sv.finale} (${sv.finaleBy}: R20 açılmaz)`,
+      sv.story?.done === 'kal' &&
+        !sv.finale &&
+        sv.tour === 2 &&
+        sv.day === 0 &&
+        sv.cal?.of === 'survivor' &&
+        sv.cal.day === 5,
+      `${name} normal son → hafta sonu; kayıt tur ${sv.tour}, Hikâye gün ${sv.day}, son ${sv.story?.done}, Survivor finali ${sv.finale ?? 'yok'}, Survivor gün ${sv.cal?.day} (${sv.cal?.of})`,
     );
   }
   ok(
@@ -593,9 +610,10 @@ async function trueEnd(name, vp) {
     await S.shot('gercek');
     await S.tapText('Cut', 'Geç ›', 'Title');
     const sv = await S.save();
+    // F4H: gerçek son `story.done`; önceden görülmüş Survivor finali (`finale: 'kal'`) yerinde
     ok(
-      sv.finale === 'istifa' && sv.tour === 2,
-      `${name} gerçek son → menü; kayıt ${sv.finale}, tur ${sv.tour}`,
+      sv.story?.done === 'istifa' && sv.finale === 'kal' && sv.tour === 2,
+      `${name} gerçek son → menü; Hikâye sonu ${sv.story?.done}, Survivor finali ${sv.finale}, tur ${sv.tour}`,
     );
   }
   ok(

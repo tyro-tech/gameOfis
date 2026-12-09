@@ -72,7 +72,7 @@ export const dayText = (fx: { finale: boolean; storyEnd: boolean }, over: () => 
 export const ruleOf = (cfg: Pick<RunConfig, 'mode'>, inOt: boolean): ResultRule =>
   inOt ? 'overtime' : modeDef(cfg.mode).result;
 
-/** Final: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma + İstifa / Kal. */
+/** Survivor finali: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma + İstifa / Kal. */
 export const isFinale = (
   sv: Pick<SaveData, 'finale'>,
   run: Pick<RunResult, 'win' | 'week'>,
@@ -81,9 +81,10 @@ export const isFinale = (
 
 const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rule: K }>) => ResultFx } = {
   day(sv, { run, friday, goals, slice }) {
-    // F4E: Hikâye dilimi 2 hafta; son haftanın Cuma'sı her turda final (Kal → normal son, İstifa → gerçek son)
+    // F4E: Hikâye dilimi 2 hafta; son haftanın Cuma'sı her turda final (Kal → normal son, İstifa → gerçek son).
+    // F4H: Survivor finali (3. hafta) yalnız Survivor takviminde; Hikâye takvimi onu tetiklemez
     const storyEnd = !!slice && isStoryFinale(run, friday),
-      finale = storyEnd || isFinale(sv, run, friday);
+      finale = storyEnd || (!slice && isFinale(sv, run, friday));
     // akşam twist'i: dinamik üretim çekirdeği (kendi katman tohumu + taze seçim; geçmiş sv.hist)
     const persona = run.persona ?? 'pinar',
       recentTw = recentOf(sv.hist, 'twist', persona);

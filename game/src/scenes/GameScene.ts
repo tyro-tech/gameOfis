@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
 import { sliceOn } from '../systems/hub-room';
+import { finaleSeen, useScope } from '../systems/calendar';
 import { NOTIFY } from '../systems/notify';
 import { DPR, shakeCss, uiK } from '../platform/screen';
 import { layout } from '../platform/layout-host';
@@ -871,6 +872,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.rideAfter = cfg.ride ? [...cfg.ride.after] : [];
     this.tutorial = cfg.mode === 'tutorial';
     this.persona = cfg.persona;
+    // F4H: takvim kapsamı run'ın Hikâye diliminden (yönetmen sabah kurar; doğrudan Game açan test/bot için güvence)
+    Save.apply((sv) => useScope(sv, this.sliceNow() ? 'story' : 'survivor'));
     this.manual = dbg.manual;
     this.quick = cfg.pace === 'quick';
     // R21 Vaka: kayıt run boyunca tutulur (Save.hold), gün değerleri plandan; kısa mesai, tohum tarihten
@@ -917,7 +920,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         lightsDay({
           week: Save.weekNo(),
           dayIdx: Save.dayIdx(),
-          finale: !!sv.finale,
+          finale: finaleSeen(sv), // oynanan kapsamın finali (F4H)
           tutorial: this.tutorial,
           ot: !!this.otIn || !!this.daily,
         });

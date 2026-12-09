@@ -1,4 +1,5 @@
 import { FINAL, PERSONA, type CutPanel, type DayEvent } from '../data';
+import { calOf } from './calendar';
 import { clueProgress } from './catalog';
 import { HUB, type HubData } from './hub';
 import { fixedTwist } from './meta';
@@ -179,8 +180,9 @@ export function endingList(kind: EndKind, persona: string, after: TrueEnd, tour:
 }
 
 /**
- * Karar (saf, kayıt yerinde): Kal → `finale` 'kal', tur +1, yeni tur 1. haftanın Pazartesi'si (gün 0, Fesih 0);
- * İstifa yalnız şartlar tamsa (`finale` 'istifa'), kilitliyse null (kayıt değişmez). Dönen: oynatılacak liste.
+ * Karar (saf, kayıt yerinde): Kal → `story.done` 'kal', tur +1, yeni tur 1. haftanın Pazartesi'si (Hikâye takvimi gün
+ * 0, Fesih 0); İstifa yalnız şartlar tamsa (`story.done` 'istifa'), kilitliyse null (kayıt değişmez). Survivor
+ * finaline (`finale`) ve takvimine dokunmaz (F4H). Dönen: oynatılacak liste.
  */
 export function chooseEnd(
   sv: SaveData,
@@ -188,18 +190,15 @@ export function chooseEnd(
   persona: string,
   hub: HubData = HUB,
 ): CutPanel[] | null {
-  if (kind !== 'istifa' || trueEndOf(sv, persona, hub).ok) {
-    // F4F: Survivor finali daha önce yazmadıysa kaynak Hikâye (R20 Performans Notu Hikâye'de açılmaz)
-    if (!sv.finale || sv.finaleBy) sv.finaleBy = 'story';
-  }
   if (kind === 'istifa') {
     if (!trueEndOf(sv, persona, hub).ok) return null;
-    sv.finale = 'istifa';
+    sv.story = { ...sv.story, done: 'istifa' };
     return endingList('istifa', persona, trueEndOf(sv, persona, hub), tourOf(sv));
   }
-  sv.finale = 'kal';
+  sv.story = { ...sv.story, done: 'kal' };
   sv.tour = tourOf(sv) + 1;
-  sv.day = 0;
-  sv.tries = 0;
+  const c = calOf(sv, 'story');
+  c.day = 0;
+  c.tries = 0;
   return endingList('kal', persona, trueEndOf(sv, persona, hub), sv.tour);
 }

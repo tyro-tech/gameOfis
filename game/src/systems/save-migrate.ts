@@ -1,5 +1,6 @@
 // Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
+import { CAL_KEYS, emptyCal, emptyStory, type CalScope } from './calendar';
 import { lineId, lineIdOf } from './gen';
 import { STREAM, emptyLineSave, fesihOf, type LineSave } from './lines/memory';
 import { MODE_IDS, type ModeId } from './mode';
@@ -58,7 +59,27 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     if (!isObj(d.bossMet)) d.bossMet = Object.fromEntries(strList(d.seenBoss).map((t) => [t, 1]));
     return d;
   },
+  // 7 → 8 (F4H, ADR 0016 §3): Hikâye ile Survivor ayrı takvim. Eski kayıtta tek takvim vardı; üst düzey alanlar
+  // Survivor'un kalır. Hikâye oynanmış kayıtta (Hikâye sonu `finaleBy: 'story'`, panoda ipucu ya da tur) takvim
+  // Hikâye'ye de kopyalanır (iki kapsam da kaldığı yerden; ayırt edilemeyen ilerleme kaybolmaz), yoksa Hikâye
+  // Pazartesi'den. Hikâye sonu `finale`'den `story.done`'a taşınır: Survivor finali (R20) yeniden açılabilir.
+  (d) => {
+    if (!isObj(d.story)) d.story = { done: null };
+    if (!isObj(d.cal)) d.cal = storyStarted(d) ? { of: 'story', ...pick(d, CAL_KEYS) } : emptyCal();
+    if (d.finaleBy === 'story') {
+      if (isObj(d.story) && !d.story.done && (d.finale === 'kal' || d.finale === 'istifa'))
+        d.story.done = d.finale;
+      delete d.finale;
+    }
+    delete d.finaleBy;
+    return d;
+  },
 ];
+
+/** Eski tek takvimli kayıtta Hikâye oynanmış mı (8. şema göçü): Hikâye sonu, pano ipucu ya da tur izi. */
+const storyStarted = (d: RawSave) =>
+  d.finaleBy === 'story' || (Array.isArray(d.clues) && d.clues.length > 0) || d.tour !== undefined;
+const pick = (d: RawSave, keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, d[k]]));
 
 /**
  * Kayıtlı mod kimliği (`prefs.mode`, schema 5): eski seçici değeri çevrilir ('quick' | 'full' → Survivor, tempo
@@ -134,6 +155,7 @@ export const SLICES = {
   /** ölümle ve "yeni tur"la silinmez: açılan persona, prim, Özlük, istatistik, ilişki, hediyeler, görülenler, tercihler */
   profile: [
     'tour',
+    'finale',
     'seenTut',
     'gold',
     'earned',
@@ -172,8 +194,11 @@ export const SLICES = {
     'seen',
     'best',
   ],
-  /** Hikâye turu: "yeni tur" yalnız bunu sıfırlar (story { week, day, tries, … } şekli Faz 0 adım 5 göçünde) */
-  story: ['day', 'finale', 'finaleBy', 'next', 'lastTwist', 'clues', 'cluesNew', 'tries'],
+  /**
+   * Takvim ve Hikâye: üst düzey `day/next/lastTwist/tries` oynanan kapsamın takvimi, `cal` öteki (F4H,
+   * systems/calendar.ts), `story` Hikâye sonu; "yeni tur" yalnız Hikâye takvimini sıfırlar. `finale` Survivor'un (profil).
+   */
+  story: ['day', 'next', 'lastTwist', 'clues', 'cluesNew', 'tries', 'story', 'cal'],
   /** bugünün durumu: gün sonunda temizlenir (`applyDayEnd`; ADR'de `applyResult`; çay `hub.ts hubAfterShift`) */
   today: ['morn', 'agenda', 'curse', 'dayPick', 'secim', 'tea', 'visitDay'],
 } as const satisfies Record<string, readonly (keyof SaveData)[]>;
@@ -212,6 +237,8 @@ export const defaults = (): SaveData => ({
   visitDay: -1,
   lines: emptyLineSave(),
   bossMet: {},
+  story: emptyStory(),
+  cal: emptyCal(),
 });
 
 const isObj = (v: unknown): v is RawSave => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -306,6 +333,19 @@ export function normalize(d: RawSave): SaveData {
       .map(([k, v]) => [k, Math.floor(num(v, 0))] as const)
       .filter(([, v]) => v > 0),
   );
+  // schema 8: takvim kapsamı ve Hikâye sonu (F4H); bozuk park takvimi Hikâye Pazartesi'si, bilinmeyen son yok sayılır
+  // (geçerli `story` nesnesi olduğu gibi: gelecek şemanın alanları korunur)
+  const c = isObj(o.cal) ? o.cal : {},
+    st = isObj(o.story) ? o.story : {};
+  o.cal = {
+    of: (c.of === 'survivor' ? 'survivor' : 'story') satisfies CalScope,
+    day: Math.max(0, Math.floor(num(c.day, 0))),
+    tries: Math.max(0, Math.floor(num(c.tries, 0))),
+    next: strOrNull(c.next),
+    lastTwist: strOrNull(c.lastTwist),
+  };
+  const okDone = st.done === null || st.done === undefined || st.done === 'kal' || st.done === 'istifa';
+  o.story = isObj(o.story) && okDone ? o.story : { ...st, done: null };
   o.schema = schemaOf(d) > CURRENT ? schemaOf(d) : CURRENT;
   return o as unknown as SaveData;
 }

@@ -22,6 +22,7 @@ import {
 import { migrate } from './save';
 import { lineId } from './gen';
 import { isUnlocked } from './unlocks';
+import { gradeOpen } from './faz3';
 
 const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
@@ -36,6 +37,7 @@ function six(raw: Record<string, unknown>) {
   mapLineHist(d.hist);
   moveLineHist(d);
   MIGRATIONS[5](d);
+  MIGRATIONS[6](d); // 7 → 8 takvim kapsamı (F4H)
   return d;
 }
 const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
@@ -49,9 +51,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 7 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 8 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(7);
+    expect(CURRENT).toBe(8);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -421,7 +423,7 @@ describe('6 → 7: boss karşılaşma sayacı (F2A, VS girişi kısa sürümü)'
     const raw = json('v7-boss-met.json'),
       v7 = loadSave(text('v7-boss-met.json'), null);
     expect(v7.from).toBe(7);
-    expect(v7.data).toEqual({ ...defaults(), ...raw });
+    expect(v7.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
     expect(v7.data.bossMet).toEqual({ hayro: 1, kuyruk: 3 });
     expect(loadSave(JSON.stringify(v7.data), null).data).toEqual(v7.data);
   });
@@ -430,5 +432,57 @@ describe('6 → 7: boss karşılaşma sayacı (F2A, VS girişi kısa sürümü)'
     expect(d.bossMet).toEqual({ c: 2, d: 2 });
     expect(normalize({ schema: 7, bossMet: [1, 2] }).bossMet).toEqual({});
     expect(normalize({ schema: 7 }).bossMet).toEqual({});
+  });
+});
+
+describe('7 → 8: Hikâye ile Survivor ayrı takvim (F4H)', () => {
+  it('Hikâye oynanmamış kayıt: üst düzey takvim Survivor’un, Hikâye Pazartesi’den; Survivor finali yerinde', () => {
+    const r = loadSave(text('v1-week3-finale-istifa.json'), null);
+    expect(r.data.finale).toBe('istifa'); // işaretsiz final Survivor'un (R20 açık kalır)
+    expect(r.data.story).toEqual({ done: null });
+    expect(r.data.cal).toEqual({ of: 'story', day: 0, tries: 0, next: null, lastTwist: null });
+    expect(r.data.day).toBe(json('v1-week3-finale-istifa.json').day);
+  });
+  it('Hikâye sonu (finaleBy story): `finale` temizlenir, `story.done`’a taşınır; takvim Hikâye’ye de kopyalanır', () => {
+    const raw = json('v7-story-finale-kal.json'),
+      r = loadSave(text('v7-story-finale-kal.json'), null);
+    expect(r.from).toBe(7);
+    expect(r.data.finale).toBeUndefined();
+    expect('finaleBy' in r.data).toBe(false);
+    expect(r.data.story).toEqual({ done: 'kal' });
+    expect(r.data.cal).toEqual({ of: 'story', day: 0, tries: 0, next: null, lastTwist: null });
+    expect([r.data.day, r.data.tour, r.data.clues]).toEqual([raw.day, 2, raw.clues]);
+    expect(gradeOpen(r.data)).toBe(0); // Hikâye sonu R20 açmaz; Survivor finali henüz yok
+    expect(loadSave(JSON.stringify(r.data), null).data).toEqual(r.data);
+  });
+  it('panoda ipucu olan (Hikâye başlamış) kayıt: Hikâye takvimi kaldığı günden', () => {
+    const d = normalize(
+      runChain({ schema: 7, day: 7, tries: 2, next: 'murat', lastTwist: 'murat', clues: ['h1-pzt'] }),
+    );
+    expect(d.cal).toEqual({ of: 'story', day: 7, tries: 2, next: 'murat', lastTwist: 'murat' });
+    expect([d.day, d.tries]).toEqual([7, 2]);
+  });
+  it('iki kez koşmak zararsız; Hikâye sonu olmayan `finale` dokunulmaz', () => {
+    const a = runChain(json('v7-story-finale-kal.json'));
+    expect(MIGRATIONS[6](structuredClone(a))).toEqual(a);
+    expect(runChain({ schema: 7, finale: 'kal' }).finale).toBe('kal');
+  });
+  it('v8 fixture olduğu gibi açılır; bozuk takvim/son onarılır', () => {
+    const raw = json('v8-story-scope.json'),
+      r = loadSave(text('v8-story-scope.json'), null);
+    expect(r.from).toBe(8);
+    expect(r.data).toEqual({ ...defaults(), ...raw });
+    const b = normalize({
+      schema: 8,
+      cal: { of: 'x', day: 'NaN', tries: -2, next: 3 },
+      story: { done: 'evet' },
+    });
+    expect(b.cal).toEqual({ of: 'story', day: 0, tries: 0, next: null, lastTwist: null });
+    expect(b.story).toEqual({ done: null });
+  });
+  it('Hikâye oturumunda kapanmış kayıt (v8): açılışta Survivor takvimi üste gelir, Hikâye takvimi park', () => {
+    const r = loadSave(text('v8-story-session.json'), null),
+      sv = migrate(r.data);
+    expect([sv.day, sv.next, sv.cal.of, sv.cal.day, sv.cal.tries]).toEqual([12, 'tw_kahve', 'story', 6, 1]);
   });
 });

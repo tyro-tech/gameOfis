@@ -11,6 +11,7 @@ import { applyResult, dayText, isFinale } from './run-result';
 import { gradeOpen } from './faz3';
 import type { SaveData } from './save';
 import { SLICES, defaults } from './save-migrate';
+import { calOf, useScope } from './calendar';
 import {
   END_LABEL,
   chooseEnd,
@@ -227,13 +228,16 @@ describe('E5 final: Defter + kilitli kapı', () => {
     expect(tourOf(sv)).toBe(1);
     expect(trueEndOf(sv).ok).toBe(false);
   });
-  it('kilitli İstifa: kayıt değişmez; Kal: tur +1, yeni tur H1 Pzt; normal son listesi', () => {
-    const sv = save({ day: 10, tries: 2, clues: [...H1], runs: 10 }),
-      snap = structuredClone(sv);
+  it('kilitli İstifa: kayıt değişmez; Kal: tur +1, yeni tur H1 Pzt (Hikâye takvimi); normal son listesi', () => {
+    const sv = save({ day: 3, clues: [...H1], runs: 10 });
+    useScope(sv, 'story'); // Hikâye oturumu: Hikâye takvimi üstte, Survivor'unki (gün 3) park
+    Object.assign(sv, { day: 10, tries: 2 });
+    const snap = structuredClone(sv);
     expect(chooseEnd(sv, 'istifa', 'pinar')).toBeNull();
     expect(sv).toEqual(snap);
     const list = chooseEnd(sv, 'kal', 'pinar')!;
-    expect([sv.finale, sv.tour, sv.day, sv.tries]).toEqual(['kal', 2, 0, 0]);
+    expect([sv.story.done, sv.tour, sv.day, sv.tries, sv.finale]).toEqual(['kal', 2, 0, 0, undefined]);
+    expect(calOf(sv, 'survivor').day).toBe(3); // Survivor takvimi yerinde
     expect(sv.clues).toEqual(H1); // pano tur boyunca kalır
     expect(list[0]).toEqual({ ...FINAL.normal[0], btn: END_LABEL.pen }); // kalem dokunuşu
     expect(list.slice(1, 4)).toEqual(FINAL.normal.slice(1));
@@ -250,7 +254,7 @@ describe('E5 final: Defter + kilitli kapı', () => {
       rel: { mahmut: 3, timur: 3, hale: 3 } as SaveData['rel'],
     });
     const list = chooseEnd(sv, 'istifa', 'pinar')!;
-    expect(sv.finale).toBe('istifa');
+    expect([sv.story.done, sv.finale]).toEqual(['istifa', undefined]);
     expect(sv.tour).toBe(2); // tur değişmez
     const G = FINAL.gercek;
     expect(list).toEqual([
@@ -295,12 +299,12 @@ describe('F4F: Hikâye finali tutanağı ve R20', () => {
     expect(dayText({ finale: true, storyEnd: false }, over)).toBe(FINAL.memo);
     expect(dayText({ finale: false, storyEnd: false }, over)).toBe('SURVIVOR');
   });
-  it('Hikâye sonu R20 açmaz (Kal da, İstifa da); kilitli İstifa kaydı değiştirmez', () => {
+  it('Hikâye sonu R20 açmaz (Kal da, İstifa da): `finale` değil `story.done`; kilitli İstifa kaydı değiştirmez', () => {
     const sv = save({ day: 10, clues: [...H1] });
     expect(chooseEnd(sv, 'istifa', 'pinar')).toBeNull();
-    expect(sv.finaleBy).toBeUndefined();
+    expect(sv.story.done).toBeNull();
     chooseEnd(sv, 'kal', 'pinar');
-    expect([sv.finale, sv.finaleBy, gradeOpen(sv)]).toEqual(['kal', 'story', 0]);
+    expect([sv.finale, sv.story.done, gradeOpen(sv)]).toEqual([undefined, 'kal', 0]);
     const t = save({
       day: 10,
       tour: 2,
@@ -308,13 +312,13 @@ describe('F4F: Hikâye finali tutanağı ve R20', () => {
       rel: { mahmut: 3, timur: 3, hale: 3 } as never,
     });
     chooseEnd(t, 'istifa', 'pinar');
-    expect([t.finale, t.finaleBy, gradeOpen(t)]).toEqual(['istifa', 'story', 0]);
+    expect([t.finale, t.story.done, gradeOpen(t)]).toEqual([undefined, 'istifa', 0]);
   });
-  it('Survivor finali (eski kayıt, işaretsiz) R20 açık kalır; sonra Hikâye sonu onu kapatmaz', () => {
+  it('Survivor finali R20 açık kalır; sonra Hikâye sonu onu kapatmaz', () => {
     const sv = save({ finale: 'kal' });
     expect(gradeOpen(sv)).toBe(1);
     chooseEnd(sv, 'kal', 'pinar');
-    expect([sv.finaleBy, gradeOpen(sv)]).toEqual([undefined, 1]);
+    expect([sv.finale, sv.story.done, gradeOpen(sv)]).toEqual(['kal', 'kal', 1]);
   });
 });
 
