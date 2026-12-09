@@ -64,6 +64,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-02-dialog-bugs.md](qa/2026-12-02-dialog-bugs.md) | Ara konuşma hataları (Lafı kes ilk panelde, dokunuş geçişi, Murat/boss) ve seçim etki tablosu | qa-engineer | draft |
 | **Mühendislik** — `engineering/` | | | |
 | [principles.md](engineering/principles.md) | Mühendislik ve oyun geliştirme prensipleri | engineer | living |
+| [checks.md](engineering/checks.md) | Kontrol kademeleri: `check:fast` + ilgili test, tam `check`, her push CI (`ci.yml`) | release-engineer | living |
 | [platform-matrix.md](engineering/platform-matrix.md) | Platform test matrisi: form faktörü × giriş × çözünürlük kareleri, platform servisleri durumu (ADR 0014) | engineer | living |
 | [port-plan.md](engineering/port-plan.md) | Prototip → Phaser port planı (tamamlandı) | engineer | historical |
 | [2026-12-03-faz-d.md](engineering/2026-12-03-faz-d.md) | Faz D uygulama notu: terfi ekranı redesign, karakter kiti (kareler klasörde) | engineer | living |
