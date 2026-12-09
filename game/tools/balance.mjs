@@ -302,7 +302,13 @@ for (const K of STRESS)
               if (p.hp < h0) src[sr ?? '?'] = (src[sr ?? '?'] ?? 0) + (h0 - p.hp) / p.maxHp;
             };
           }
-          const H = () => (hr[hourKey()] ??= { n: 0, en: 0, minHp: 1, hurt: 0, promo: 0, lv: 0 });
+          // hasar kaynağı dökümü (F2G): adımda candan düşen parçalar anahtarıyla (GameScene.hurtTap); saat kaydında net
+          // düşüş (`hurt`) bu brüt parçalara oranla dağıtılır (`by`), yani by toplamı = hurt (iyileşme payı orantılı)
+          let tap = {};
+          G.hurtTap = (k, d) => {
+            if (d > 0) tap[k] = (tap[k] ?? 0) + d;
+          };
+          const H = () => (hr[hourKey()] ??= { n: 0, en: 0, minHp: 1, hurt: 0, promo: 0, lv: 0, by: {} });
           const st = { lv: 1, evo: false, br: null, brT: null, brDmg: null };
           const startDmg = () => START_IDS.reduce((a, id) => a + (G.stats[id] ?? 0), 0);
           // START: başlangıç silahı zorla (ilk adımdan önce; ikinci başlangıç silahı kalır). KEEP: yanına ekle
@@ -576,7 +582,14 @@ for (const K of STRESS)
               o.minHp = Math.min(o.minHp, p.hp / p.maxHp);
               o.lv = p.level;
               o.dmg = Object.values(G.stats ?? {}).reduce((a, x) => a + (+x || 0), 0); // toplam verilen hasar (kümülatif)
-              if (p.hp < lastHp) o.hurt += lastHp - p.hp;
+              if (p.hp < lastHp) {
+                const D = lastHp - p.hp;
+                o.hurt += D;
+                const g = Object.values(tap).reduce((a, x) => a + x, 0);
+                if (g > 0) for (const k in tap) o.by[k] = (o.by[k] ?? 0) + (D * tap[k]) / g;
+                else o.by['?'] = (o.by['?'] ?? 0) + D; // dökümde olmayan kaynak
+              }
+              tap = {};
             }
             if (p.hp < lastHp) hurt += lastHp - p.hp;
             lastHp = p.hp;

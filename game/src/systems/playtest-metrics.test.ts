@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { distance, fmtMetric, hourKey, measure, type RunRec } from './playtest-metrics';
+import {
+  distance,
+  fmtMetric,
+  hourKey,
+  hurtBreakdown,
+  hurtCat,
+  measure,
+  shotKeys,
+  type RunRec,
+} from './playtest-metrics';
 
 /** iki koşu: biri kazanır, biri 17:30'da (t 850) kaybeder */
 const runs: RunRec[] = [
@@ -184,5 +193,82 @@ describe('Faz D ölçüleri: evoRun, sv5 (balance-gate + playtest kaydı ortak)'
     expect(measure([{ ...base, evo: 2, wl: { venti: 1, fax2: 1, cay: 5 } }], 'quick').sv5).toBe(3);
     // evo alanı yoksa (eski kayıt) yalnız sv ≥ 5
     expect(measure([{ ...base, wl: { venti: 1, cay: 5 } }], 'quick').sv5).toBe(1);
+  });
+});
+
+describe('hurtBreakdown (F2G: hurtPm kaynağa dökümü)', () => {
+  const by = (o: Record<string, number>) => o;
+  const R: RunRec[] = [
+    {
+      win: true,
+      t: 900,
+      lv: 20,
+      maxHp: 100,
+      hurt: 0,
+      hr: {
+        10: { n: 5, en: 50, minHp: 0.9, hurt: 10, promo: 0, lv: 3, by: by({ touch: 10 }) }, // sabah: sayılmaz
+        15: {
+          n: 10,
+          en: 300,
+          minHp: 0.5,
+          hurt: 60,
+          promo: 1,
+          lv: 5,
+          by: by({ touch: 30, 'btouch:gm': 10, 'atk:gm:mail': 12, 'atk:kuyruk:ladle': 6, kene: 2 }),
+        },
+      },
+    },
+    {
+      win: false,
+      t: 850,
+      lv: 15,
+      maxHp: 50,
+      hurt: 0,
+      hr: { 16: { n: 10, en: 400, minHp: 0, hurt: 20, promo: 1, lv: 6, by: by({ touch: 15, borc: 5 }) } },
+    },
+  ];
+  const shot = shotKeys({
+    gm: [
+      { id: 'mail', shape: 'spray' },
+      { id: 'dash', shape: 'line' },
+    ],
+    kuyruk: [{ id: 'ladle', shape: 'cone' }],
+  });
+
+  it('anahtarları sınıflar', () => {
+    expect(hurtCat('touch')).toBe('temas');
+    expect(hurtCat('btouch:gm')).toBe('bossTemas');
+    expect(hurtCat('atk:gm:mail', shot)).toBe('mermi');
+    expect(hurtCat('atk:kuyruk:ladle', shot)).toBe('bossAtk');
+    expect(hurtCat('atk:gm:mail')).toBe('bossAtk'); // mermi listesi yoksa saldırı
+    expect(hurtCat('borc')).toBe('diger');
+    expect(hurtCat('?')).toBe('diger');
+  });
+
+  it('payları havuzlar (maxHp oranı), toplam 1, pm toplamı hurtPm', () => {
+    const b = hurtBreakdown(R, shot)!;
+    // pm saatleri: koşu 1 (maxHp 100) 0,30 / 0,10 / 0,12 / 0,06 / 0,02; koşu 2 (maxHp 50) 0,30 / 0,10 → toplam 1,0
+    const cat = Object.fromEntries(b.cats.map((c) => [c.k, c.share]));
+    expect(cat.temas).toBeCloseTo(0.6);
+    expect(cat.bossTemas).toBeCloseTo(0.1);
+    expect(cat.mermi).toBeCloseTo(0.12);
+    expect(cat.bossAtk).toBeCloseTo(0.06);
+    expect(cat.diger).toBeCloseTo(0.12);
+    expect(b.rows[0]).toMatchObject({ k: 'touch', cat: 'temas' });
+    const hp = measure(R, 'full').hurtPm as number;
+    expect(b.cats.reduce((a, c) => a + c.pm!, 0)).toBeCloseTo(hp);
+    expect(b.rows.reduce((a, c) => a + c.share, 0)).toBeCloseTo(1);
+  });
+
+  it('hurtPm değişmez: by alanı ölçüyü etkilemez', () => {
+    const plain = R.map((r) => ({
+      ...r,
+      hr: Object.fromEntries(Object.entries(r.hr!).map(([k, { by: _by, ...o }]) => [k, o])),
+    }));
+    expect(measure(R, 'full')).toEqual(measure(plain, 'full'));
+  });
+
+  it('döküm verisi yoksa null', () => {
+    expect(hurtBreakdown(runs)).toBeNull();
   });
 });
