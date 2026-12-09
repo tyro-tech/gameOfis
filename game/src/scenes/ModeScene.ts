@@ -22,7 +22,6 @@ import {
 } from '../systems/mode-menu';
 import { otName } from '../systems/overtime-fx';
 import { Save } from '../systems/save';
-import { ORDER, isUnlocked } from '../systems/unlocks';
 import { bustImage } from '../ui/bust-face';
 import { focusScope, focusable } from '../ui/keys';
 import { ART_K, modeArt } from '../ui/mode-art';
@@ -75,8 +74,7 @@ export class ModeScene extends Phaser.Scene {
       root = this.add.container(0, 0),
       focus = menuFocus(Save.prefs.mode),
       last = Save.prefs.persona,
-      unlocked = Save.apply((sv) => (ORDER as PersonaId[]).filter((id) => isUnlocked(id, sv))),
-      faces = MENU_MODES.map((m) => menuFaces(m, unlocked, last)),
+      faces = MENU_MODES.map((m) => menuFaces(m)),
       L = menuLayout(
         W,
         H,

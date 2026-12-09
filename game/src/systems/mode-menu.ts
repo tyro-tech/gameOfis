@@ -107,14 +107,16 @@ export function menuEvent(mode: MenuMode): FlowEvent {
     : { type: 'menu', mode };
 }
 
-/** Kartın büstleri: Hikâye Pınar; Survivor açılmışlardan en çok 3 (son seçilen önde); Fazla Mesai son seçilen. */
-export function menuFaces(mode: MenuMode, unlocked: readonly PersonaId[], last: string | null): PersonaId[] {
-  if (mode === 'story') return [STORY_PERSONA];
-  const l = last && unlocked.includes(last as PersonaId) ? (last as PersonaId) : null;
-  if (mode === 'overtime') return [l ?? unlocked[0] ?? STORY_PERSONA];
-  const rest = unlocked.filter((p) => p !== l);
-  return (l ? [l, ...rest] : rest).slice(0, 3);
-}
+/**
+ * Kartın büstleri: sabit vitrin (F5I, Cenk: kart görseli; açık persona listesinden ve son seçimden bağımsız).
+ * Hikâye Pınar; Survivor Erhan · Pınar · Serkan; Fazla Mesai Sensei Timur. Büst `ui/heroArt.ts heroBust`.
+ */
+export const MENU_FACES: Readonly<Record<MenuMode, readonly PersonaId[]>> = {
+  story: [STORY_PERSONA],
+  survivor: ['erhan', 'pinar', 'serkan'],
+  overtime: ['timur'],
+};
+export const menuFaces = (mode: MenuMode): PersonaId[] => [...MENU_FACES[mode]];
 
 /** Kutu (mantıksal piksel; sol üst köşe). */
 export interface Box {
