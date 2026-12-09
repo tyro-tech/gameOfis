@@ -141,7 +141,7 @@ describe('mergeFx', () => {
     expect(mergeFx(null, curseOf('caysiz')).regen0).toBe(true);
     expect(mergeFx(null, curseOf('toplanti')).hp).toBeCloseTo(0.8);
     const s = mergeFx(agendaOf('sunum'), null);
-    expect(s.boss.bedo).toEqual({ at: 705, hp: 0.85 });
+    expect(s.boss.bedo).toEqual({ at: 540, hp: 0.85 }); // F5O: eşit takvimde Bedo 14:40 → 14:24
   });
   it('etkisiz: gündem/lanet yoksa hepsi 1', () => {
     const f = mergeFx(null, null);
@@ -151,18 +151,18 @@ describe('mergeFx', () => {
 
 describe('shiftBosses', () => {
   const bosses = (ev: typeof EVENTS) => ev.filter((e) => e.do === 'boss');
-  it('Sunum Günü: Bedo 705 (16:03), sıra korunur, GM / m55 / bitiş yerinde', () => {
-    const ev = shiftBosses(EVENTS, { bedo: { at: 705, hp: 1 } });
+  it('Sunum Günü: Bedo 540 (14:24), sıra korunur, GM / m55 / bitiş yerinde', () => {
+    const ev = shiftBosses(EVENTS, { bedo: { at: 540, hp: 1 } });
     const b = bosses(ev);
     expect(b.map((e) => e.type)).toEqual(['kuyruk', 'can', 'bedo', 'gm', 'm55']);
     const bedo = b.find((e) => e.type === 'bedo')!;
-    expect(bedo.t).toBe(705);
-    expect(bedo.time).toBe(clockStr(705));
-    expect(b.find((e) => e.type === 'gm')!.t).toBe(850);
+    expect(bedo.t).toBe(540);
+    expect(bedo.time).toBe(clockStr(540));
+    expect(b.find((e) => e.type === 'gm')!.t).toBe(700);
     expect(b.find((e) => e.type === 'm55')!.t).toBe(891);
     expect(ev[ev.length - 1].do).toBe('end');
     // girdi değişmedi
-    expect(EVENTS.find((e) => e.type === 'bedo')!.t).toBe(750);
+    expect(EVENTS.find((e) => e.type === 'bedo')!.t).toBe(566.67);
   });
   it('sıra bozulamaz, komşuya ≥40 sn, t ≥ 60, m55 kaymaz', () => {
     const ev = shiftBosses(EVENTS, {
@@ -172,7 +172,7 @@ describe('shiftBosses', () => {
     });
     const b = bosses(ev);
     expect(b.map((e) => e.type)).toEqual(['kuyruk', 'can', 'bedo', 'gm', 'm55']);
-    expect(b.find((e) => e.type === 'bedo')!.t).toBe(640); // can 600 + 40
+    expect(b.find((e) => e.type === 'bedo')!.t).toBe(540); // can 433 + 40 Murat'a (500) değer → Murat + 40
     expect(b.find((e) => e.type === 'kuyruk')!.t).toBeGreaterThanOrEqual(60);
     expect(b.find((e) => e.type === 'm55')!.t).toBe(891);
     for (let i = 1; i < b.length - 1; i++) expect(b[i].t - b[i - 1].t).toBeGreaterThanOrEqual(40);

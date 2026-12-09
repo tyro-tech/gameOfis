@@ -158,8 +158,9 @@ export const INTRO_REPLY_MAX =
  * Okuma normu F2A ile aynı (speech `READ`): boss sözü `readTime(line, true)` okunur; cevap, sözün okuma süresinin
  * `READ.answer` payında gelir ve `readTime(reply)` okunur; tavan `INTRO_REPLY_MAX`. Kahraman cevabından `heroLead` önce
  * girer (boss lafının daktilosu bitmeden değil: en erken `sayAt + heroMin`). Kısa sürüm (aynı boss'la `shortAfter`
- * karşılaşmadan sonra, `vsShort`): çıkış dahil ≤ 1,2 sn, yalnız boss girişi + tek laf (daktilo yok, kahraman ve VS
- * yok). `short` 1100: kartın kurulduğu ilk kare (büst dokusu, yazı ölçümü) için 100 ms pay.
+ * karşılaşmadan sonra, `vsShort`; sayaç mod başına, F5O): çıkış dahil ≤ 1,2 sn, boss girişi + tek laf (daktilo yok),
+ * kahraman alt yarıya sessiz girer (`s.heroAt`, laf ve hareket yok; F5O: alt yarı boş kalmasın), VS damgası yok.
+ * `short` 1100: kartın kurulduğu ilk kare (büst dokusu, yazı ölçümü) için 100 ms pay.
  */
 export const VS = {
   full: 2500,
@@ -177,7 +178,17 @@ export const VS = {
   stampAfter: 420,
   outMs: 220,
   arm: 900,
-  s: { boltAt: 0, bossAt: 0, bossInMs: 200, bossPose: 200, sayAt: 300, outMs: 150, arm: 250 },
+  s: {
+    boltAt: 0,
+    bossAt: 0,
+    bossInMs: 200,
+    bossPose: 200,
+    sayAt: 300,
+    heroAt: 380,
+    heroInMs: 200,
+    outMs: 150,
+    arm: 250,
+  },
 } as const;
 
 export interface VsPlan {
@@ -189,7 +200,7 @@ export interface VsPlan {
   bossPose: number;
   /** boss lafı balonu (ms); kısa sürümde tam metin, daktilo yok */
   sayAt: number;
-  /** kahraman büstünün girişi (ms); kısa sürümde null (kahraman sahnesi yok) */
+  /** kahraman büstünün girişi (ms); kısa sürümde sessiz giriş (`VS.s.heroAt`, laf ve hareket yok) */
   heroAt: number | null;
   /** kahramanın karşı lafı (ms); laf yoksa 0 */
   replyAt: number;
@@ -202,6 +213,14 @@ export interface VsPlan {
   arm: number;
   /** iki laf 2,5 sn hedefe sığdı mı (sığmadıysa READ normuyla uzadı) */
   fits: boolean;
+}
+
+/**
+ * Karşılaşma sayacının anahtarı (F5O): sayaç mod başına (`story:can`, `survivor:can`). Survivor'da iki kez görülen
+ * boss Hikâye'de ilk kez görüldüğünde yine tam VS girişi alır. Mod yoksa `survivor`.
+ */
+export function bossMetKey(mode: string | null | undefined, type: string) {
+  return `${mode || 'survivor'}:${type}`;
 }
 
 /** Aynı boss'la daha önce `met` kez karşılaşıldıysa kısa sürüm mü (bozuk sayı → tam sürüm). */
@@ -218,7 +237,7 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       bossAt: k.bossAt,
       bossPose: k.bossPose,
       sayAt: k.sayAt,
-      heroAt: null,
+      heroAt: k.heroAt,
       replyAt: 0,
       stampAt: null,
       holdMs: VS.short - k.outMs,

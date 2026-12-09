@@ -8,7 +8,7 @@
     },
     {
       "sc": "perf",
-      "meta": "15:00 · PERFORMANS DÖNEMİ",
+      "meta": "13:20 · PERFORMANS DÖNEMİ",
       "t": "Performans Müdürü projeksiyonu kapattı ve kırmızı kalemini çıkardı.",
       "walk": 1,
       "q": "İstatistik yalan söylemez. İK'nın elinde susmayı öğrenir."
@@ -165,7 +165,7 @@
     },
     {
       "sc": "bedoArr",
-      "meta": "16:30 · AÇIK OFİS",
+      "meta": "14:40 · AÇIK OFİS",
       "t": "Bedo kimseye sormadan herkesin takvimine \"Bedo ile tanışın\" koydu.",
       "q": "Evrim milyonlarca yıl sürer. Dijital dönüşüm, bir pazartesi öğleden sonrası."
     }
@@ -179,7 +179,7 @@
     },
     {
       "sc": "gmRev",
-      "meta": "17:30 · GENEL MÜDÜR",
+      "meta": "16:00 · GENEL MÜDÜR",
       "tFri": "Kapılar açıldı. \"Kısa bir toplantı yapalım. Hafta sonu da bakarsınız.\" Bugün cumaydı.",
       "t": "\"Cuma 17:30'da kısa bir toplantı. Hafta sonu da bakarsınız.\" Bugün {GUN}.",
       "q": "Hafta sonu ise çoktan onundu.",
@@ -194,7 +194,7 @@
     },
     {
       "sc": "bedoArr",
-      "meta": "16:30 · AÇIK OFİS",
+      "meta": "14:40 · AÇIK OFİS",
       "t": "Bedo yine açık ofiste. Bu sefer kimseye tanışma daveti atmadı; herkesi zaten tanıyor.",
       "q": "Yeni çalışan ilk gün tanışır. Bedo ikinci gün devralır."
     }
@@ -207,7 +207,7 @@
     },
     {
       "sc": "bedoArr",
-      "meta": "16:30 · AÇIK OFİS",
+      "meta": "14:40 · AÇIK OFİS",
       "t": "Bedo yeni masasına geçti. Masa, Genel Müdür'ün odasına iki adım daha yakın.",
       "q": "Terfi bazen çalışana gelir. Bazen çalışanın yerini alana."
     }
@@ -220,7 +220,7 @@
     },
     {
       "sc": "bedoArr",
-      "meta": "16:30 · AÇIK OFİS",
+      "meta": "14:40 · AÇIK OFİS",
       "t": "Bedo artık her toplantıda. Aynı anda. Takvimler çakışmıyor; takvimleri o tutuyor.",
       "q": "Dijital dönüşüm bitmek üzere. Dönüştürülecek son şey sizsiniz."
     }
@@ -228,7 +228,7 @@
   "can_again": [
     {
       "sc": "perf",
-      "meta": "15:00 · PERFORMANS DÖNEMİ",
+      "meta": "13:20 · PERFORMANS DÖNEMİ",
       "t": "Performans Müdürü yine geldi. Geçen dönem itiraz eden tek kişi sendin. Not düşüldü.",
       "q": "Her dönem yeni bir dönemdir. Kota aynı kalır."
     }
@@ -244,7 +244,7 @@
   "gm_again": [
     {
       "sc": "gmRev",
-      "meta": "17:30 · GENEL MÜDÜR",
+      "meta": "16:00 · GENEL MÜDÜR",
       "t": "Asansör yine 24. katta açıldı. \"Arkadaşlar, kısa bir şey.\" Bugün {GUN}.",
       "q": "Kısa olmadı."
     }

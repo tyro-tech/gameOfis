@@ -74,8 +74,9 @@ export interface SaveData {
   /** girişi görülmüş boss'lar (ilk karşılaşma repliği için; eski kayıtta yok) */
   seenBoss?: string[];
   /**
-   * schema 7 (F2A, ADR 0018 §6): boss türü → kaç kez karşılaşıldı (VS girişi; 2. karşılaşmadan sonra kısa sürüm,
-   * systems/encounter.ts vsShort). Göçte `seenBoss`'taki her tür 1 sayılır.
+   * schema 7 (F2A, ADR 0018 §6): boss → kaç kez karşılaşıldı (VS girişi; 2. karşılaşmadan sonra kısa sürüm,
+   * systems/encounter.ts vsShort). Schema 9 (F5O): anahtar `<mod>:<tür>` (`story:can`; encounter.ts bossMetKey);
+   * her mod kendi sayacı, ilk karşılaşma her modda tam giriş.
    */
   bossMet: Record<string, number>;
   /** Survivor finali (3. hafta Cuma): 'istifa' | 'kal'. Hikâye sonu buraya yazmaz (F4H: `story.done`). */

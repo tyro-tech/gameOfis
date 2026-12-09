@@ -80,11 +80,13 @@ describe('R13 boss gündem maddesi (faz2-systems.md §6)', () => {
     expect(k1.time).not.toBe(k0.time);
     expect(a.mods).toEqual({ kuyruk: 'ertelendi', can: 'kamera' });
     expect(ev.find((e) => e.type === 'kuyruk')!.t).toBe(k0.t); // girdi değişmez
-    // GM 850'de; Bedo 750 → 780 (70 sn uzak) kalır; GM'yi geciktirmek m55'e çarpar → düşer
+    // F5O eşit takvim: Bedo 567 → 597 (Murat 500, GM 700 uzak) ve GM 700 → 730 (m55 891 uzak) kalır;
+    // Performans Müdürü 433 → 463 Murat Bey'e (500) 60 sn'den yakın → madde düşer, saat yerinde
     expect(delayBosses(ev, { bedo: 'ertelendi' }).mods.bedo).toBe('ertelendi');
-    const g = delayBosses(ev, { gm: 'ertelendi' });
-    expect(g.mods.gm).toBeUndefined();
-    expect(g.events.find((e) => e.type === 'gm')!.t).toBe(ev.find((e) => e.type === 'gm')!.t);
+    expect(delayBosses(ev, { gm: 'ertelendi' }).mods.gm).toBe('ertelendi');
+    const g = delayBosses(ev, { can: 'ertelendi' });
+    expect(g.mods.can).toBeUndefined();
+    expect(g.events.find((e) => e.type === 'can')!.t).toBe(ev.find((e) => e.type === 'can')!.t);
   });
   it("Kamera Kapalı: 10 sn'de bir 2 sn; Toplantı Uzatıldı: yarı canda bir kez %25", () => {
     expect(hiddenAt(1, [10, 2])).toBe(false);

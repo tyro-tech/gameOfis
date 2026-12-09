@@ -171,7 +171,9 @@
     "_enter": "boss görüş kutusunun İÇİNDE, kenara yakın doğar (yoksa ekran dışı halka; Fazla Mesai hariç). inset/vy enemy.opening ile aynı anlam. K12: 12:00 boss ölüm süresinin ~%75'i yaklaşmaydı (ilk vuruş doğuştan 14–22 sn sonra); kanca hemen başlasın",
     "enter": {
       "kuyruk": { "inset": 30, "vy": 0.55 }
-    }
+    },
+    "_hold": "F5O (Cenk 2026-12-09 'her bossta zaman durmalı'): boss sahadayken (devrilene dek) oyun saati durur, mesai bitmez. Sonsuz kilit olmasın: doğuştan bu kadar simülasyon sn sonra saat yine akar, boss sahada kalır (boss lider süresi + serbest kalma ile aynı: Kısa 90 + 5, Tam 60 + 5). Fazla Mesai hariç (kendi saati).",
+    "hold": { "quick": 95, "full": 65 }
   },
   "xp": {
     "_": "Terfi eşiği: need(l) = round((base + lin × (l−1) + quad × (l−1)^pow) × erken indirim).",

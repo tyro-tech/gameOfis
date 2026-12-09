@@ -1,8 +1,8 @@
 {
   "kuyruk": {
     "pinar": {
-      "boss": "Yeni mezuna yarım porsiyon. Deneme süresi.",
-      "hero": "Yarım porsiyon. Fotoğrafı tam çıkar."
+      "boss": "Çaylak! Deneme süresi. Yarım porsiyon.",
+      "hero": "Okdir. Yarım porsiyon, yarım mesai."
     },
     "mahmut": {
       "boss": "Kıdem sırayı değiştirmez. Arkaya geç.",
@@ -47,8 +47,8 @@
   },
   "can": {
     "pinar": {
-      "boss": "Story'ni izledim. Performans notu: 3.",
-      "hero": "3 mü? Story'mi sizden gizledim."
+      "boss": "Notun 3. Gerekçesini sonra yazacağım.",
+      "hero": "Ben de CV'mi güncelledim. Gerekçe sonra."
     },
     "mahmut": {
       "boss": "Emeklilikten dönüş: formda seçeneği yok.",
@@ -93,8 +93,8 @@
   },
   "bedo": {
     "pinar": {
-      "boss": "Latte siparişinizi verdim. Sizin yerinize.",
-      "hero": "Sınırımı aştınız. Buzu da az koymuşsunuz."
+      "boss": "Verimliliğiniz %34. Düzeltiyorum.",
+      "hero": "Napıyorsun? O %34 benim vibe'ım. Dokunma."
     },
     "mahmut": {
       "boss": "Faksı arşive kaldırdım. Sıradaki sizsiniz.",
@@ -139,8 +139,8 @@
   },
   "gm": {
     "pinar": {
-      "boss": "Story'de şirketi etiketle. Görünürlük.",
-      "hero": "Etiketledim. Konum: 'mesai dışı'."
+      "boss": "Biz aileyiz. Aile cumartesi de gelir.",
+      "hero": "Aileysek bayramdan bayrama görüşürüz."
     },
     "mahmut": {
       "boss": "Emeklilikten döndün. Hedef de döndü: %140.",
@@ -185,8 +185,8 @@
   },
   "m55": {
     "pinar": {
-      "boss": "Story'n bitti mi? İşin bitmedi.",
-      "hero": "Story 24 saat. Mesai 9 saat. Bitti."
+      "boss": "Kısa bir iş. Beş dakika sürmez.",
+      "hero": "Beş dakikaysa yarın da beş dakika."
     },
     "mahmut": {
       "boss": "Kısa bir şey: şu faksı çeker misin?",

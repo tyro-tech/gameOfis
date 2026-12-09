@@ -17,7 +17,6 @@ import { RichText } from './rich-text';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
 import {
   VP,
-  VS_POSE,
   bgTexture,
   burstFx,
   cutLine,
@@ -40,8 +39,10 @@ import {
   VS_CORE,
   VS_GLOW,
   VS_SPIKE,
+  balancedWidth,
   burstPoly,
   lcg,
+  poseOf,
   rayLen,
   vsFrame,
   vsLayout,
@@ -98,6 +99,14 @@ export function vsShade(col: number, k = 0.82, base = 0x15111c) {
 
 const V = (p: Pt) => new Phaser.Math.Vector2(p.x, p.y);
 
+/** Dengeli satır kırma: balonda tek kelime alt satıra düşmesin (F5O, CEO notu; ui/vs-layout.ts `balancedWidth`). */
+function fitWrap(t: Phaser.GameObjects.Text, maxW: number) {
+  const txt = t.text;
+  if (!txt.trim() || !(maxW > 0)) return;
+  const lines = (w: number) => (t.setWordWrapWidth(w, false), t.getWrappedText(txt).length);
+  t.setWordWrapWidth(balancedWidth(lines, maxW, maxW * 0.45), false);
+}
+
 export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts) {
   const { width: W, height: H } = view(scene),
     sa = uiInsets(),
@@ -140,11 +149,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       : null;
   if (rich) rich.setText(line).reveal(0);
   say.setText(rich ? '' : line);
+  if (!rich) fitWrap(say, pre.bossBubW - PADX * 2);
   const sayH = line.trim() ? Math.round((rich ? rich.height : say.height) + PADY * 2) : 0;
   say.setText('');
   const rTxt = scene.add
     .text(0, 0, reply, { ...sayStyle, wordWrap: { width: pre.heroBubW - PADX * 2 } })
     .setOrigin(0.5, 0);
+  fitWrap(rTxt, pre.heroBubW - PADX * 2);
   const repH = reply ? Math.round(rTxt.height + PADY * 2) : 0;
   rTxt.setText('');
   const L: VsLayout = vsLayout(inp, sayH, repH),
@@ -174,25 +185,23 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       (d) => rayLen(L.bossRay, d, L.base, 'above', pad, span),
       5,
     ),
-    heroRays = short
-      ? []
-      : makeRays(
-          -Math.PI * 0.5,
-          0,
-          phone ? 30 : 40,
-          span,
-          (d) => rayLen(L.heroRay, d, L.base, 'below', pad, span),
-          9,
-        ),
+    heroRays = makeRays(
+      -Math.PI * 0.5,
+      0,
+      phone ? 30 : 40,
+      span,
+      (d) => rayLen(L.heroRay, d, L.base, 'below', pad, span),
+      9,
+    ),
     rayG = scene.add.graphics().setAlpha(0),
     brG = scene.add.graphics(),
     boltG = scene.add.graphics(),
     fxG = scene.add.graphics();
 
   // --- büstler: rim konturlu doku, hareket izi (renkli yarı saydam kopyalar), kendi yarısına kırpılmış kap ---
-  const bossKey0 = `bust_${m.type}`;
+  const bossKey0 = `bust_vs_${m.type}`;
   if (!scene.textures.exists(bossKey0)) {
-    const b = bossBust(m.type);
+    const b = bossBust(m.type, true); // arka plan figürü yok: büst kahraman gibi serbest, kutu yok (F5O)
     if (b) scene.textures.addCanvas(bossKey0, b.canvas);
   }
   const side = (
@@ -301,6 +310,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
     })
     .setAlpha(0);
+  fitWrap(tipT, phone ? L.bossCol.w : L.bossBub.w); // ipucu da tek kelimeyle bitmesin ("eder.")
   if (phone) {
     tipT.setPosition(L.bossCol.x, Math.round(bP.y0 + bP.h + 8));
     if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setFontSize(12);
@@ -489,11 +499,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   };
   const pose = (S: typeof B, toward: Pt, lean: number, fxId: string, fxDir: Pt) => {
     const k = S.sc,
-      pf = VS_POSE[fxId] ?? { fx: 'star' as const, at: [32, 30] as [number, number], col: '' },
+      pf = poseOf(fxId),
       fxCol = pf.col ? hexN(pf.col, '#ffffff') : fxId === o.persona ? hcN : bcN,
-      fire = () => {
-        const fx0 = S.cx + (pf.at[0] - 32) * k + toward.x * L.bw * 0.15,
-          fy0 = S.cy + (pf.at[1] - 36) * k + toward.y * L.bw * 0.15;
+      fire = (dx = 0, dy = 0) => {
+        const fx0 = S.cx + (pf.at[0] - 32) * k + toward.x * L.bw * 0.15 * dx,
+          fy0 = S.cy + (pf.at[1] - 36) * k + toward.y * L.bw * 0.15 * dy;
         parts.push(...burstFx(pf.fx, fx0, fy0, fxCol, fxDir, rnd));
         // çarpma parlaması: imza noktasında kısa, büyük yıldız (lokal; ekran beyazlamaz)
         parts.push({
@@ -514,46 +524,119 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
           parts.push(
             ...burstFx('star', S.cx + toward.x * 30, S.cy + toward.y * 30, 0xffffff, fxDir, rnd).slice(0, 6),
           );
+        mark(`fx:${pf.fx}`);
       };
     if (reduce) {
       fire();
       tw({ targets: S.img, scale: k * 1.05, duration: 90, yoyo: true, ease: 'Quad.Out' });
       return;
     }
-    // hareket büst boyuna oranlı (küçük ekranda da okunur): geri çekil → atıl (ezilip uzar, eğilir) → titre → otur
+    // hareket büst boyuna oranlı (küçük ekranda da okunur); her hareket dinlenme değerine (konum, ölçek, açı) oturur
     const u = L.bw,
       back = u * 0.05,
-      lunge = u * 0.15;
-    scene.tweens.chain({
-      targets: S.img,
-      tweens: [
-        {
-          x: S.cx - toward.x * back,
-          y: S.cy - toward.y * back,
-          scaleX: k * 0.94,
-          scaleY: k * 1.06,
-          rotation: -lean * 0.4,
-          duration: 110,
-          ease: 'Quad.Out',
-        },
-        {
-          x: S.cx + toward.x * lunge,
-          y: S.cy + toward.y * lunge,
-          scaleX: k * 1.14,
-          scaleY: k * 0.9,
-          rotation: lean,
-          duration: 80,
-          ease: 'Quad.In',
-          onComplete: () => {
-            fire();
-            shake(200, 6);
-          },
-        },
-        { x: S.cx + toward.x * lunge * 0.8 + 3, duration: 40 },
-        { x: S.cx + toward.x * lunge * 0.8 - 3, duration: 40 },
-        { x: S.cx, y: S.cy, scaleX: k, scaleY: k, rotation: 0, duration: 300, ease: 'Back.Out' },
-      ],
-    });
+      lunge = u * 0.15,
+      rest = { x: S.cx, y: S.cy, scaleX: k, scaleY: k, rotation: 0, duration: 300, ease: 'Back.Out' };
+    const steps: Record<string, unknown>[] =
+      pf.move === 'tilt'
+        ? // makine: kesik kafa eğişi (adım adım), göz yarığından tarama, ters yöne bir tık, otur
+          [
+            { rotation: -0.12, duration: 70, ease: 'Stepped', easeParams: [2] },
+            { rotation: -0.12, scaleX: k * 1.04, scaleY: k * 1.04, duration: 110 },
+            {
+              rotation: 0.07,
+              duration: 60,
+              ease: 'Stepped',
+              easeParams: [2],
+              onComplete: () => (fire(), shake(160, 4)),
+            },
+            { x: S.cx + 2, duration: 30 },
+            { x: S.cx - 2, duration: 30 },
+            rest,
+          ]
+        : pf.move === 'adjust'
+          ? // kravat düzeltir gibi doğrulur (uzar), sonra parmakla öne atılır
+            [
+              { y: S.cy - u * 0.04, scaleX: k * 0.97, scaleY: k * 1.07, duration: 140, ease: 'Quad.Out' },
+              { y: S.cy, scaleX: k, scaleY: k, duration: 70, ease: 'Quad.In', onComplete: () => fire() },
+              {
+                x: S.cx + toward.x * lunge * 0.7,
+                y: S.cy + toward.y * lunge * 0.7,
+                scaleX: k * 1.1,
+                scaleY: k * 0.94,
+                rotation: lean,
+                duration: 90,
+                ease: 'Quad.In',
+                onComplete: () => shake(180, 5),
+              },
+              rest,
+            ]
+          : pf.move === 'tap'
+            ? // saate iki kez vurur: iki kısa sekme, ikincisinde kadran
+              [
+                { scaleX: k * 1.05, scaleY: k * 0.95, y: S.cy + u * 0.02, duration: 70, ease: 'Quad.Out' },
+                { scaleX: k, scaleY: k, y: S.cy, duration: 70 },
+                { scaleX: k * 1.08, scaleY: k * 0.92, y: S.cy + u * 0.03, duration: 70, ease: 'Quad.Out' },
+                {
+                  x: S.cx + toward.x * lunge * 0.5,
+                  y: S.cy + toward.y * lunge * 0.5,
+                  scaleX: k * 1.06,
+                  scaleY: k * 1.06,
+                  duration: 90,
+                  onComplete: () => (fire(), shake(160, 4)),
+                },
+                rest,
+              ]
+            : pf.move === 'stab'
+              ? // kalemi yukarı saplar: aşağı çömel, yukarı-öne atıl
+                [
+                  {
+                    y: S.cy + back,
+                    scaleX: k * 1.06,
+                    scaleY: k * 0.94,
+                    rotation: 0.05,
+                    duration: 110,
+                    ease: 'Quad.Out',
+                  },
+                  {
+                    x: S.cx + toward.x * lunge,
+                    y: S.cy - u * 0.08,
+                    scaleX: k * 0.92,
+                    scaleY: k * 1.12,
+                    rotation: lean,
+                    duration: 80,
+                    ease: 'Quad.In',
+                    onComplete: () => (fire(1, 0), shake(200, 6)),
+                  },
+                  { x: S.cx + toward.x * lunge * 0.8 + 3, duration: 40 },
+                  { x: S.cx + toward.x * lunge * 0.8 - 3, duration: 40 },
+                  rest,
+                ]
+              : // atıl: geri çekil → atıl (ezilip uzar, eğilir) → titre → otur
+                [
+                  {
+                    x: S.cx - toward.x * back,
+                    y: S.cy - toward.y * back,
+                    scaleX: k * 0.94,
+                    scaleY: k * 1.06,
+                    rotation: -lean * 0.4,
+                    duration: 110,
+                    ease: 'Quad.Out',
+                  },
+                  {
+                    x: S.cx + toward.x * lunge,
+                    y: S.cy + toward.y * lunge,
+                    scaleX: k * 1.14,
+                    scaleY: k * 0.9,
+                    rotation: lean,
+                    duration: 80,
+                    ease: 'Quad.In',
+                    onComplete: () => (fire(1, 1), shake(200, 6)),
+                  },
+                  { x: S.cx + toward.x * lunge * 0.8 + 3, duration: 40 },
+                  { x: S.cx + toward.x * lunge * 0.8 - 3, duration: 40 },
+                  rest,
+                ];
+    scene.tweens.chain({ targets: S.img, tweens: steps as Phaser.Types.Tweens.TweenBuilderConfig[] });
   };
   const slamPlate = (P: typeof bP, dx: number) => {
     P.k.setPosition(P.x0 + dx, P.y0).setScale(reduce ? 1 : 1.9);
@@ -586,14 +669,16 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     if (bossBub) slamBub(bossBub);
   });
   if (plan.heroAt != null) {
-    const hAt = plan.heroAt;
+    const hAt = plan.heroAt,
+      inMs = short ? VS.s.heroInMs : VS.heroInMs;
     at(hAt, () => {
       mark('hero');
-      enter(Hh, L.heroFrom, VS.heroInMs);
-      restrike(hAt + VS.heroInMs);
+      enter(Hh, L.heroFrom, inMs);
+      if (!short) restrike(hAt + inMs);
     });
-    at(hAt + VS.heroInMs, () => pose(Hh, toBoss, 0.06, o.persona, toBoss));
-    at(hAt + VS.heroInMs + 60, () => slamPlate(hP, phone ? 40 : -40));
+    // kısa sürümde kahraman sessiz: hareket yok, yalnız plaka (alt yarı boş kalmasın; F5O)
+    if (!short) at(hAt + inMs, () => pose(Hh, toBoss, 0.06, o.persona, toBoss));
+    at(hAt + inMs + 60, () => slamPlate(hP, phone ? 40 : -40));
   }
   if (heroBub)
     at(plan.replyAt, () => {
@@ -726,7 +811,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     }
     rayG.clear();
     drawRays(rayG, L.bossRay, bossRays, mix(bcN, 0xffffff, 0.6), reduce ? 0 : dt);
-    if (!short) drawRays(rayG, L.heroRay, heroRays, mix(hcN, 0xffffff, 0.6), reduce ? 0 : dt);
+    drawRays(rayG, L.heroRay, heroRays, mix(hcN, 0xffffff, 0.6), reduce ? 0 : dt);
     fxG.clear();
     if (parts.length > 220) parts.splice(0, parts.length - 220);
     stepParts(fxG, parts, dt);

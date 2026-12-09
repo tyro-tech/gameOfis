@@ -1306,7 +1306,8 @@ try {
     ok(bm.decoys === 2 && bm.decoyNotBoss, `Herkes Davetli: 2 kopya, boss değil (${bm.decoys})`);
     ok(bm.hidden, 'Kamera Kapalı: boss arada hedeflenemez (nearest atlar)');
     ok(bm.left, 'Kısa Toplantı: süre dolunca ödülsüz çekildi');
-    ok(bm.gmT === 850 && !bm.mods.gm, `Ertelendi: GM komşuya yakın, madde düştü (GM t ${bm.gmT})`);
+    // F5O eşit takvim: GM 16:00 (700), m55'ten uzak → Ertelendi tutar (+30); komşuya yakın düşme bossmod.test.ts'te
+    ok(bm.gmT === 730 && bm.mods.gm === 'ertelendi', `Ertelendi: GM 16:00 → +30 oyun-sn (GM t ${bm.gmT})`);
   }
 
   // --- Faz 3 (docs/design/faz3-systems.md R20 + R17; bayrak açık 2026-12-02, `?faz3` yerel kanca da açar): kapı (kancasız
@@ -1509,10 +1510,11 @@ try {
       G.spawnT = 1e9;
       [...G.timeline.due(895)]; // 895'e kadarki olaylar (Son Dakika Müdürü dahil) atlanır
       G.t = 895;
-      G.runEvent({ t: 850, do: 'boss', type: 'gm', time: '17:30', quote: '' });
+      G.runEvent({ t: 700, do: 'boss', type: 'gm', time: '16:00', quote: '' });
       G.slowmo = 0;
       const gm = G.bosses.find((b) => b.type === 'gm');
       gm.hp = gm.maxhp = 1e9;
+      gm.born = G.rt - 1e4; // 16:00'dan beri sahada: F5O boss kilidi (tavan) çoktan doldu, saat 18:00'e akar
       const r = {};
       const tick = () => {
         p.hp = p.maxHp;
@@ -1951,6 +1953,7 @@ try {
       // boss yakında (Pınar'da uzakta: yavaşlama ölçümü temas hasarıyla bozulmasın); spawn bosses'a ekler
       const boss = G.spawn('gm', p.x + (persona === 'pinar' ? 220 : 30), p.y + 10);
       const bossHp0 = boss.hp;
+      boss.born = G.rt - 1e4; // F5O boss saat kilidi bu ölçümde yok (saat yavaşlaması ultiden)
       if (persona === 'pinar') {
         const zs = ring(6, 150),
           d0 = zs.map((e) => Math.hypot(e.x - p.x, e.y - p.y)),
@@ -2375,15 +2378,17 @@ try {
       go(20);
       r.after = +(G.t - t2).toFixed(3);
       r.ended = !G.lead?.run;
-      // 15:00 Performans Müdürü: süre dolunca öfke, öfkeden `release` sn sonra saat akar (boss öfkeli kalır)
+      // 13:20 Performans Müdürü (F5O eşit takvim): süre dolunca öfke, öfkeden `release` sn sonra saat akar (boss
+      // öfkeli kalır; F5O boss kilidi ayrı ölçülür: tavanı doldurulur)
       if (G.lead) {
-        G.t = 599.9;
+        G.t = 433.3;
         for (let i = 0; i < 120 && !G.lead.run; i++) go(1); // boss girer + retinue uyarısı
         const R = G.lead.run,
           b2 = R?.boss;
         r.b2 = b2?.type ?? null;
         r.timed = !!R?.clock.timed;
         if (R) {
+          b2.born = G.rt - 1e4;
           R.clock.left = 0.04;
           go(2);
           r.rage = G.lead.n.rage === 1 && b2.rageOn === true && G.hold;
@@ -2402,8 +2407,8 @@ try {
     console.log('bosslead', on, JSON.stringify(r));
     if (!on)
       ok(
-        !r.lead && r.boss === 'kuyruk' && !r.hold && r.dt > 0 && r.after > 0 && !r.anyLead,
-        `BL1 kapalı (?bosslead=0): lider yok, 12:00 boss'unda saat akar, maiyet/kaçış yok (${JSON.stringify(r)})`,
+        !r.lead && r.boss === 'kuyruk' && r.hold && r.dt === 0 && r.after > 0 && !r.anyLead,
+        `BL1 kapalı (?bosslead=0): lider yok, maiyet/kaçış yok; F5O: saat yine boss kilidiyle durur, boss gidince akar (${JSON.stringify(r)})`,
       );
     else {
       ok(
@@ -2716,8 +2721,8 @@ try {
     `gündem + lanet sahneye geldi (scene data kancası; ${ag.agenda}/${ag.curse}, espd ${ag.espd})`,
   );
   ok(
-    ag.bedo?.[0] === 705 && ag.bedo?.[1] === '16:03' && ag.gm === 850 && ag.m55 === 891 && ag.end === 'end',
-    `${agT}: Bedo 16:03'e kaydı, GM 17:30 ve Son Dakika 17:55 yerinde (${JSON.stringify(ag.order)})`,
+    ag.bedo?.[0] === 540 && ag.bedo?.[1] === '14:24' && ag.gm === 700 && ag.m55 === 891 && ag.end === 'end',
+    `${agT}: Bedo 14:24'e kaydı (F5O eşit takvim 14:40), GM 16:00 ve Son Dakika 17:55 yerinde (${JSON.stringify(ag.order)})`,
   );
   ok(
     JSON.stringify(ag.order) === '["kuyruk","can","bedo","gm","m55"]' &&

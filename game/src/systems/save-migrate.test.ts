@@ -23,6 +23,7 @@ import { migrate } from './save';
 import { lineId } from './gen';
 import { isUnlocked } from './unlocks';
 import { gradeOpen } from './faz3';
+import { bossMetKey, vsShort } from './encounter';
 
 const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
@@ -30,7 +31,7 @@ const text = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
 const json = (f: string) => JSON.parse(text(f)) as Record<string, unknown>;
 /**
  * ham kaydın satır katmanları schema 6 düzeninde (3 → 4 kimlik + 5 → 6 taşıma; D2) ve schema 7 boss sayacı (`seenBoss`
- * → `bossMet`, F2A): eski alan karşılaştırmaları için
+ * → `bossMet`, F2A; 9'da mod başına anahtara geçer, F5O): eski alan karşılaştırmaları için
  */
 function six(raw: Record<string, unknown>) {
   const d = structuredClone(raw);
@@ -38,6 +39,7 @@ function six(raw: Record<string, unknown>) {
   moveLineHist(d);
   MIGRATIONS[5](d);
   MIGRATIONS[6](d); // 7 → 8 takvim kapsamı (F4H)
+  MIGRATIONS[7](d); // 8 → 9 mod başına VS sayacı (F5O): düz sayaç düşer
   return d;
 }
 const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
@@ -51,9 +53,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 8 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 9 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(8);
+    expect(CURRENT).toBe(9);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -393,7 +395,7 @@ describe('5 → 6: tek satır hafızası (D2, ADR 0017)', () => {
     const raw = json('v6-lines.json'),
       v6 = loadSave(text('v6-lines.json'), null);
     expect(v6.from).toBe(6);
-    expect(v6.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: { hayro: 1 } }); // 6 → 7: görülen boss 1
+    expect(v6.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} }); // 6 → 7 görülen boss 1; 8 → 9 düz sayaç düşer
     expect(MIGRATIONS[4](structuredClone(v6.data) as never)).toEqual(v6.data);
     const bad = normalize({ schema: 6, lines: { hist: { a: ['x', 3, 'x'], b: 'y' }, seen: 'z' } });
     expect(bad.lines).toEqual({ hist: { a: ['x'], b: [] }, seen: [] });
@@ -413,8 +415,8 @@ describe('6 → 7: boss karşılaşma sayacı (F2A, VS girişi kısa sürümü)'
   it('görülen her boss 1 karşılaşma sayılır; v7 fixture ile aynı biçim; iki kez koşmak zararsız', () => {
     const r = loadSave(text('v6-lines.json'), null);
     expect(r.from).toBe(6);
-    expect(r.data.bossMet).toEqual({ hayro: 1 });
-    const d = runChain({ schema: 6, seenBoss: ['kuyruk', 3, 'can'] });
+    expect(r.data.bossMet).toEqual({}); // 8 → 9 düz sayacı düşürür (F5O)
+    const d = MIGRATIONS[5]({ schema: 6, seenBoss: ['kuyruk', 3, 'can'] });
     expect(d.bossMet).toEqual({ kuyruk: 1, can: 1 });
     expect(MIGRATIONS[5](structuredClone(d))).toEqual(d);
     expect(runChain({ schema: 6 }).bossMet).toEqual({});
@@ -423,8 +425,8 @@ describe('6 → 7: boss karşılaşma sayacı (F2A, VS girişi kısa sürümü)'
     const raw = json('v7-boss-met.json'),
       v7 = loadSave(text('v7-boss-met.json'), null);
     expect(v7.from).toBe(7);
-    expect(v7.data).toEqual({ ...defaults(), ...raw, schema: CURRENT });
-    expect(v7.data.bossMet).toEqual({ hayro: 1, kuyruk: 3 });
+    expect(v7.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} });
+    expect(MIGRATIONS[6](MIGRATIONS[5](structuredClone(raw))).bossMet).toEqual({ hayro: 1, kuyruk: 3 }); // 8'e kadar korunur
     expect(loadSave(JSON.stringify(v7.data), null).data).toEqual(v7.data);
   });
   it('bozuk sayaç onarılır: NaN/negatif/sayı olmayan düşer, sayı metni sayıya, kesir aşağı', () => {
@@ -471,7 +473,7 @@ describe('7 → 8: Hikâye ile Survivor ayrı takvim (F4H)', () => {
     const raw = json('v8-story-scope.json'),
       r = loadSave(text('v8-story-scope.json'), null);
     expect(r.from).toBe(8);
-    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} }); // 8 → 9 düz sayaç düşer
     const b = normalize({
       schema: 8,
       cal: { of: 'x', day: 'NaN', tries: -2, next: 3 },
@@ -484,5 +486,34 @@ describe('7 → 8: Hikâye ile Survivor ayrı takvim (F4H)', () => {
     const r = loadSave(text('v8-story-session.json'), null),
       sv = migrate(r.data);
     expect([sv.day, sv.next, sv.cal.of, sv.cal.day, sv.cal.tries]).toEqual([12, 'tw_kahve', 'story', 6, 1]);
+  });
+});
+
+describe('8 → 9: VS sayacı mod başına (F5O)', () => {
+  it('düz sayaç düşer (mod bilmiyordu, F5M öncesi kartı saymıştı); mod anahtarlı olan korunur; iki kez zararsız', () => {
+    const d = runChain({ schema: 8, bossMet: { kuyruk: 3, can: 2, 'story:gm': 1 } });
+    expect(d.bossMet).toEqual({ 'story:gm': 1 });
+    expect(MIGRATIONS[7](structuredClone(d))).toEqual(d);
+    expect(normalize(runChain({ schema: 8 })).bossMet).toEqual({});
+    expect(normalize(runChain({ schema: 8, bossMet: 'x' })).bossMet).toEqual({});
+  });
+  it('v9 fixture olduğu gibi açılır (mod başına sayaç); yükle → yaz → yükle aynı', () => {
+    const raw = json('v9-boss-met-mode.json'),
+      r = loadSave(text('v9-boss-met-mode.json'), null);
+    expect(r.from).toBe(9);
+    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data.bossMet).toEqual({
+      'story:kuyruk': 1,
+      'survivor:kuyruk': 3,
+      'survivor:can': 2,
+      'overtime:gm': 1,
+    });
+    expect(loadSave(JSON.stringify(r.data), null).data).toEqual(r.data);
+  });
+  it('Survivor’da iki kez görülen boss Hikâye’de ilk kez: tam giriş (anahtar ayrı)', () => {
+    const met: Record<string, number> = { [bossMetKey('survivor', 'can')]: 2 };
+    expect(vsShort(met[bossMetKey('survivor', 'can')] ?? 0)).toBe(true);
+    expect(vsShort(met[bossMetKey('story', 'can')] ?? 0)).toBe(false);
+    expect(bossMetKey(null, 'gm')).toBe('survivor:gm');
   });
 });

@@ -18,14 +18,17 @@
  *   Müdürü `M55_MAX` sn sonra çekilir, Genel Müdür 60 sn, boss lider öfke + `release` sn (Fazla Mesai'de lider
  *   süresizdir ama modun kendi saati var).
  *
- * Seviye kaynakları (`m55`, `gm`, `lead`) her adımın başında sahibinin durumundan `set` edilir; böylece sahibi
+ * F5O: `boss` her boss sahadayken (devrilene dek, en çok `balance.json boss.hold` sn; balance.ts `bossHoldsClock`).
+ *
+ * Seviye kaynakları (`boss`, `m55`, `gm`, `lead`) her adımın başında sahibinin durumundan `set` edilir; böylece sahibi
  * ölse/silinse de kilit sızmaz.
  */
-export type LockSrc = 'intro' | 'm55' | 'gm' | 'lead';
+export type LockSrc = 'intro' | 'boss' | 'm55' | 'gm' | 'lead';
 export type LockScope = 'world' | 'clock';
 
 export const LOCKS: Readonly<Record<LockSrc, { scope: LockScope; why: string }>> = {
   intro: { scope: 'world', why: 'boss giriş kartı açık' },
+  boss: { scope: 'clock', why: 'boss sahada: mesai bekler' },
   m55: { scope: 'clock', why: 'Son Dakika Müdürü ayakta' },
   gm: { scope: 'clock', why: 'Genel Müdür hâlâ ofiste' },
   lead: { scope: 'clock', why: 'boss lider: toplantı sürüyor' },

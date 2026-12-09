@@ -402,7 +402,7 @@ try {
   r = await pg.evaluate(() => {
     const I = window.__ofis.scene.getScene('UI').intro;
     return {
-      ev: I.getData('events'),
+      ev: I.getData('events').filter((e) => !e.startsWith('fx:')), // F5O: imza efekti izleri ayrı (fx:<tür>)
       src: I.getData('src'),
       line: I.getData('line'),
       reply: I.getData('reply'),
@@ -416,8 +416,8 @@ try {
   ok(
     r.ev.join() === 'boss,bossLine,hero,heroLine,vs' &&
       r.src === 'pair' &&
-      r.line === 'Yeni mezuna yarım porsiyon. Deneme süresi.' &&
-      r.reply === 'Yarım porsiyon. Fotoğrafı tam çıkar.' &&
+      r.line === 'Çaylak! Deneme süresi. Yarım porsiyon.' &&
+      r.reply === 'Okdir. Yarım porsiyon, yarım mesai.' &&
       r.closed,
     `F5M: tam VS sırası boss → laf → kahraman → karşı laf → VS, Hayro × Pınar çifti; Enter kapattı (${JSON.stringify(r)})`,
   );
@@ -488,8 +488,8 @@ try {
     requestAnimationFrame(tick);
     G.pendingLv = 1;
     G.lvlReady = 0;
-    [...G.timeline.due(749.99)];
-    G.t = 749.9999;
+    [...G.timeline.due(566.66)]; // F5O: bedo 14:40 (t 566,67; eski 16:30 = 750)
+    G.t = 566.6699;
   });
   await cutOpen();
   r = await pg.evaluate(() => {

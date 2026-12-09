@@ -501,3 +501,66 @@ export function burstPoly(b: Rect, spike = VS_SPIKE, seed = 3): Pt[] {
   }
   return out;
 }
+
+/** imza efekti türü (ui/vs-fx.ts `burstFx`) */
+export type FxKind =
+  'drops' | 'zap' | 'paper' | 'ice' | 'code' | 'cards' | 'star' | 'chart' | 'scan' | 'glint' | 'clock';
+/**
+ * Hareket (büstün kısa koreografisi, ui/vs-intro.ts `pose`): `lunge` geri çekil → atıl → otur; `stab` kalemi yukarı
+ * saplar; `tilt` makine gibi kesik kafa eğişi (tarama); `adjust` kravatı düzeltir gibi doğrulur, sonra parmakla atılır;
+ * `tap` saate iki kez vurur gibi seker.
+ */
+export type PoseMove = 'lunge' | 'stab' | 'tilt' | 'adjust' | 'tap';
+export interface Pose {
+  fx: FxKind;
+  /** efektin çıkış noktası (büst pikseli 64×72) */
+  at: [number, number];
+  /** sabit renk; boş → karakterin rengi (boss: `bossc.json`, kahraman: HERO_COL) */
+  col: string;
+  move: PoseMove;
+}
+/**
+ * Karakterin "hareketi" (F5M; F5O: her boss kendine özgü, renk boss renginden). Hayro kepçeden çorba sıçratır;
+ * Performans Müdürü kırmızı kalemi saplar, not grafiği saçılır; Bedo'nun göz yarığından tarama ışını; Genel Müdür
+ * kravatını düzeltir, altın parıltı; Son Dakika Müdürü saatine vurur, kadran tik işaretleri. Kahramanlar: Pınar'ın
+ * latte'sinden buz, Mahmut'tan gazete sayfası, İbrahim'den yeşil kod pikseli, Serkan'dan kartvizit. Listede olmayan:
+ * renkli yıldız patlaması + atılma.
+ */
+export const VS_POSE: Readonly<Record<string, Pose>> = {
+  kuyruk: { fx: 'drops', at: [58, 8], col: '#ff9a3c', move: 'lunge' }, // çorba turuncusu (F5M, değişmedi)
+  can: { fx: 'chart', at: [10, 34], col: '', move: 'stab' },
+  bedo: { fx: 'scan', at: [32, 23], col: '', move: 'tilt' },
+  gm: { fx: 'glint', at: [32, 54], col: '', move: 'adjust' },
+  gmk1: { fx: 'glint', at: [32, 54], col: '', move: 'adjust' },
+  gmk2: { fx: 'glint', at: [32, 54], col: '', move: 'adjust' },
+  gmk3: { fx: 'glint', at: [32, 54], col: '', move: 'adjust' },
+  m55: { fx: 'clock', at: [13, 60], col: '', move: 'tap' },
+  pinar: { fx: 'ice', at: [12, 54], col: '#bfe6ff', move: 'lunge' },
+  mahmut: { fx: 'paper', at: [32, 60], col: '#efe6cf', move: 'lunge' },
+  ibo: { fx: 'code', at: [32, 52], col: '#5be0a3', move: 'lunge' },
+  serkan: { fx: 'cards', at: [48, 56], col: '#ffffff', move: 'lunge' },
+  murat: { fx: 'drops', at: [32, 58], col: '#c0603a', move: 'lunge' },
+};
+export const POSE_DEFAULT: Pose = { fx: 'star', at: [32, 30], col: '', move: 'lunge' };
+export const poseOf = (id: string): Pose => VS_POSE[id] ?? POSE_DEFAULT;
+
+/**
+ * Dengeli satır kırma (F5O, CEO notu: balonda tek kelime alt satıra düşmesin): `lines(w)` metnin `w` genişlikte kaç
+ * satıra kırıldığını söyler. `maxW`'deki satır sayısını koruyan en dar genişlik (≥ `minW`) aranır: satırlar eşite
+ * yakın olur ("Deneme / süresi." yerine iki dolu satır). Tek satırsa `maxW`. Bozuk girdi → `maxW`.
+ */
+export function balancedWidth(lines: (w: number) => number, maxW: number, minW = maxW * 0.5): number {
+  if (!(maxW > 0) || !Number.isFinite(maxW)) return maxW;
+  const n = lines(maxW);
+  if (!(n > 1)) return maxW;
+  let lo = Math.max(1, Math.floor(Math.min(minW, maxW))),
+    hi = Math.floor(maxW);
+  if (lines(lo) <= n) return lo;
+  // lines(lo) > n, lines(hi) = n: en küçük hi
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (lines(mid) <= n) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}

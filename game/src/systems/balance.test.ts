@@ -6,6 +6,7 @@ import {
   balanceProblems,
   bossLeaveNext,
   bossLeaves,
+  bossHoldsClock,
   bossDmgMul,
   bossRampMul,
   bossHpW,
@@ -209,5 +210,35 @@ describe('taşıma: değerler eskisiyle aynı', () => {
       yari: { hp: 0.7, xp: 1.35, pay: 0.85 },
       danisman: { xpNeed: 3.5, picks: 2, pay: 0.6 },
     });
+  });
+});
+
+describe('boss saati tutar (F5O)', () => {
+  const H = BAL.boss.hold!;
+  it('ayar: Kısa/Tam tavan sonlu ve pozitif (gün kilitlenmez)', () => {
+    expect(H.quick).toBeGreaterThan(0);
+    expect(H.full).toBeGreaterThan(0);
+    expect(H.quick).toBeLessThan(180);
+    expect(H.full).toBeLessThan(180);
+  });
+  it('canlı boss saati tutar; ölünce ya da tavan dolunca bırakır', () => {
+    const b = { type: 'can', born: 100 };
+    expect(bossHoldsClock([b], 101, true)).toBe(true);
+    expect(bossHoldsClock([b], 100 + H.quick - 0.01, true)).toBe(true);
+    expect(bossHoldsClock([b], 100 + H.quick, true)).toBe(false);
+    expect(bossHoldsClock([b], 100 + H.full, false)).toBe(false);
+    expect(bossHoldsClock([{ ...b, dead: true }], 101, true)).toBe(false);
+    expect(bossHoldsClock([], 101, true)).toBe(false);
+  });
+  it('segment, sahte (decoy) boss ve bozuk girdi saati tutmaz; biri bırakınca öteki sürer', () => {
+    expect(bossHoldsClock([{ type: 'kuyruk', born: 0, seg: true }], 1, true)).toBe(false);
+    expect(bossHoldsClock([{ type: 'kuyruk', born: 0, decoy: true }], 1, true)).toBe(false);
+    expect(bossHoldsClock([{ type: 'gm', born: 0 }], NaN, true)).toBe(false);
+    const old = { type: 'can', born: 0 },
+      fresh = { type: 'bedo', born: H.quick - 5 };
+    expect(bossHoldsClock([old, fresh], H.quick + 1, true)).toBe(true);
+    const off = structuredClone(BAL);
+    delete (off.boss as { hold?: unknown }).hold;
+    expect(bossHoldsClock([fresh], H.quick, true, off)).toBe(false);
   });
 });
