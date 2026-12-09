@@ -598,6 +598,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   dailyFirst = false;
   /** T23 playtest kaydı (Ayarlar'da açıkken; systems/playtest-fx.ts) ve test zorlaması (`ptlog: true`) */
   ptlog: PtRecorder | null = null;
+  /**
+   * Hasar kaynağı dökümü (yalnız denge botu kurar, `tools/balance.mjs`; oyunda null): candan düşen her parça
+   * anahtarıyla. `touch` sıradan temas, `btouch:<boss>` boss teması, `atk:<boss>:<saldırı id>` boss-attacks.json
+   * saldırısı, `kene`, `borc`, diğer damagePlayer kaynakları adıyla. Simülasyonu değiştirmez.
+   */
+  hurtTap: ((k: string, d: number) => void) | null = null;
   private ptForce = false;
   /** gün kazanıldı: "Kal?" kartından sonra akşam akışı (bir kez) */
   dayDone: (() => void) | null = null;
@@ -1983,7 +1989,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.speech.heard(e);
     this.speech.reply(e.type);
   }
-  damagePlayer(d: number, src?: string) {
+  /** `atk`: boss-attacks.json saldırı id'si (yalnız hasar kaynağı dökümü, `hurtTap`) */
+  damagePlayer(d: number, src?: string, atk?: string) {
     // Mahmut'un ultisi: dokunulmaz; terfi seçiminden hemen sonra kısa bağışıklık
     if (this.ultiShield > 0 || this.pickGrace > 0) return;
     // Ajan Mehmet: boss mermilerini eğilerek atlatır (%15 + Gizli Toplantı); Rollback bir darbeyi geri alır
@@ -2006,6 +2013,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= dd;
     this.ptlog?.hurt(src, dd, this.p.maxHp);
+    this.hurtTap?.(atk ? `atk:${src}:${atk}` : (src ?? '?'), dd);
     this.ultiBar?.onHurt(dd);
     this.p.hurt = 0.15;
   }
@@ -2274,7 +2282,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const h0 = p.hp,
         a0 = this.surv.abs;
       survStep(this, dt);
-      if (p.hp < h0) this.ptlog?.hurt('borc', h0 - p.hp, p.maxHp);
+      if (p.hp < h0) {
+        this.ptlog?.hurt('borc', h0 - p.hp, p.maxHp);
+        this.hurtTap?.('borc', h0 - p.hp);
+      }
       if (this.surv.abs > a0) this.ptlog?.absorbed(this.surv.abs - a0);
     }
     if (this.ot) {
@@ -2342,7 +2353,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       dt = wdt;
     let touch = 0,
       worst = 0,
-      kAura = false;
+      kAura = false,
+      touchBy: Record<string, number> | null = null; // hasar kaynağı dökümü (yalnız hurtTap varken)
     const weak = dossierOf(this.persona).weak;
     bugsPre(this, dt);
     for (const e of this.en) {
@@ -2495,12 +2507,17 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
       if (cd < e.r + 6 && e.dmg > 0 && !muted) {
         // zaaf (karakter dosyası): o düşmandan alınan hasar +%20
-        touch +=
+        const td =
           e.dmg *
           (e.type === weak ? 1.2 : 1) *
           bugTouchMul(e) *
           (e.boss && !this.ot ? bossDmgMul(e.type, this.quick, this.ws.bossDmg) : 1) * // boss teması
           (e.dmgMul ?? 1); // Faz E: sakin toplantı ×0,85, öfkeli ×1,2
+        touch += td;
+        if (this.hurtTap) {
+          const k = e.boss ? `btouch:${e.type}` : 'touch';
+          (touchBy ??= {})[k] = (touchBy[k] ?? 0) + td;
+        }
         if (e.dmg > worst) {
           worst = e.dmg;
           this.killer = e.type;
@@ -2535,6 +2552,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const dd = this.survHit(d); // kalkan / tutanak önce
       if (dd > 0) {
         p.hp -= dd;
+        if (this.hurtTap && touchBy) for (const k in touchBy) this.hurtTap(k, (dd * touchBy[k]) / touch);
         this.ultiBar?.onTouch(dd); // adım başı: tavan saniye başına
         Audio.sfx('hurt');
         Haptic.hurt();

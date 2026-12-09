@@ -28,7 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLogged } from './run-logged.mjs';
 import { judge as judgeRange, sentinelOf } from './gate-judge.mjs';
-import { fmtMetric, measure } from '../src/systems/playtest-metrics.ts';
+import { fmtMetric, hurtBreakdown, measure, shotKeys } from '../src/systems/playtest-metrics.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   gameDir = path.resolve(here, '..'),
@@ -38,6 +38,10 @@ const SENT = process.argv.includes('--sentinel');
 if (FULL && SENT) throw new Error('--full ve --sentinel birlikte olmaz');
 const BAL = JSON.parse(readFileSync(path.join(gameDir, 'src/data/balance.json'), 'utf8'));
 const TG = BAL.targets;
+// hasar kaynağı dökümü (F2G): mermi atan boss saldırıları
+const SHOT = shotKeys(
+  JSON.parse(readFileSync(path.join(gameDir, 'src/data/boss-attacks.json'), 'utf8')).bosses,
+);
 const SENTINEL = sentinelOf(TG);
 const MODE = FULL ? TG.full : SENT ? SENTINEL : TG.quick;
 const PAR = SENT ? SENTINEL.rows.length : Math.max(1, +(process.env.GATE_PAR || 4));
@@ -310,6 +314,22 @@ for (const row of todo) {
   for (const c of row.checks)
     out.push(`| ${TG.metrics[c.id]._ ?? c.id} | ${fmt(c.id, c.v)} | ${fmtR(c.id, c.rg)} | ${c.st} |`);
   out.push('');
+  // öğleden sonra alınan hasarın kaynağı (F2G; yalnız bilgi, yargı yok): sınıf ve ilk 8 anahtar
+  const hb = row.tempo === 'ot' ? null : hurtBreakdown(row.runs, SHOT, 'pm', row.m.hurtPm);
+  if (hb) {
+    const pc = (x) => `%${(x * 100).toFixed(1)}`;
+    out.push(
+      `Öğleden sonra hasar kaynağı (hurtPm ${fmt('hurtPm', row.m.hurtPm)}): ` +
+        hb.cats.map((c) => `${c.k} ${pc(c.share)}`).join(' · '),
+      '',
+      '| Kaynak | Sınıf | Pay | hurtPm payı |',
+      '| --- | --- | --- | --- |',
+      ...hb.rows
+        .slice(0, 8)
+        .map((x) => `| \`${x.k}\` | ${x.cat} | ${pc(x.share)} | ${x.pm == null ? '–' : pc(x.pm)} |`),
+      '',
+    );
+  }
 }
 if (pools.length) {
   out.push(`## Persona yayılımı (profil havuzu)`, '');
