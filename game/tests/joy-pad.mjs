@@ -264,3 +264,4 @@ if (fails.length) {
   process.exit(1);
 }
 console.log('\nJOY OK');
+process.exit(0); // vite preview torunu (Linux/CI) tutamağı açık bırakır; çıkış açık olmazsa süreç asılı kalır
