@@ -823,3 +823,61 @@ kanca fazla kısa) → 0,8.
 **Kabul (Engineer/QA):** 12:00'de Hayro giriş kartı ve slow-mo'yla görüş içinde, kenara yakın belirir (oyuncuya kepçe
 menzilinden uzak); ilk tepsi yelpazesi ve kepçe kanca bitmeden görülebilir; öğleden sonra boss'ları eskisi gibi ekran
 dışından gelir; Fazla Mesai Hayro'su değişmez. Telefon hissi (T23): Cenk 12:00'ü "kısa ama Hayro'yu tanıdım" der mi.
+
+## 14. Son Dakika Müdürü ikinci saldırı (F2D, 2026-12-09, Bedo)
+
+**Ne:** `boss-attacks.json bosses.m55[id=rush]` ("son dakika işi": zone, r 24, ry 0,7, dmg 8, tele 900 ms, cd 7,
+t0 6) `v2` bayrağından çıkarıldı; global `v2` kapalı kalır (ADR 0018 §7b). Böylece "her boss ≥ 2 saldırı" m55'te de
+canlıda sağlanır (önce yalnız `invites` çağırma; m55 oyuncuya kendisi hiç hasar vermiyordu). Sayılar değişmedi.
+
+**Ölçüm** (`npm run balance:gate -- --full`, birer kez, 600 koşu, N=8 × 4 persona; önce = origin/main `9a23f04`,
+sonra = aynı + rush açık). m55 sütunları kapı raporu JSON'undan (`ttk` tür = m55, `src.m55` × maxHp, `hr[17].hurt`):
+
+| Satır | kazanma önce → sonra | m55 TTK medyan önce → sonra | m55 hasar HP/koşu | 17:00 hasarındaki pay |
+| --- | --- | --- | --- | --- |
+| kısa Pzt h1 orta | %97 → %97 | 16,6 → 16,8 | 0 → 5,1 | %6 |
+| kısa Pzt h1 güçlü | %91 → %88 | 15,1 → 15,1 | 0 → 5,3 | %7 |
+| kısa Cum h1 orta | %53 → %53 | 20,5 → 20,5 | 0 → 4,6 | %4 |
+| kısa Cum h1 güçlü | %81 → %78 | 16,0 → 15,5 | 0 → 4,9 | %4 |
+| kısa Cum h3 orta | %34 → %34 | 23,8 → 23,8 | 0 → 3,1 | %3 |
+| kısa Cum h3 güçlü | %44 → %41 | 18,2 → 20,1 | 0 → 4,3 | %4 |
+| tam Pzt h1 orta | %94 → %94 | 19,1 → 19,1 | 0 → 4,6 | %6 |
+| tam Pzt h1 güçlü | %100 → %100 | 16,3 → 16,2 | 0 → 5,1 | %8 |
+| tam Cum h1 orta | %59 → %56 | 24,4 → 17,5 | 0 → 3,8 | %3 |
+| tam Cum h1 güçlü | %72 → %72 | 19,3 → 19,3 | 0 → 6,2 | %6 |
+| tam Cum h3 orta | %47 → %44 | 26,2 → 26,2 | 0 → 3,5 | %3 |
+| tam Cum h3 güçlü | %66 → %63 | 18,7 → 19,2 | 0 → 6,0 | %5 |
+
+Zayıf satırlar m55'e nadiren varır (0–3 karşılaşma); rush hasarı 0–2,8 HP. Kazanma farkları 0 ya da −1 koşu
+(N=32'de ±%16 gürültü içinde). m55 ölü/kaldı sayıları aynı (ör. kısa Cum h3 güçlü 9/11 → 8/12).
+
+**Kapı:** önce KIRMIZI 20 · UYARI 9, sonra KIRMIZI 19 · UYARI 10. Kırmızıların hepsi main'de de var (zayıf satır
+kazanma/spread, Fazla Mesai `gapOtMin`, Cum h3 `hurtPm`/`bossPmKill`); m55 kaynaklı yeni kırmızı yok. Tek yön
+değiştiren satır `tam Cum h3 güçlü hurtPm` %68 → %74 (UYARI → KIRMIZI); rush bu satırda 17:00 saatine ~6 HP ekler,
+öğleden sonra 3 saat ortalamasına etkisi ≈ +1,7 puan, geri kalanı tohum gürültüsü (aynı satırın spread kırmızısı
+kalktı). `bossPmMed` satır başına ±0,9 sn.
+
+**Telegraph payı (ADR 0018 §7b, ≤ %40):** rush'ın hasarı 17:00 saatinde alınan toplam hasarın %3–8'i. Rush tek vuruş,
+900 ms dolan elips; kaçılabilirlik doğrulayıcıda (`validateAttacks`) yeşil.
+
+**Karar:** açıldı, sayı ayarı gerekmedi. Kabul (QA): 17:55'te m55 3 davet çağırır, ~6 sn sonra oyuncunun yerinde turuncu
+(`#ff9f43`) elips 0,9 sn dolar, içinde kalan 8 × çarpan hasar alır, dışarı çıkan almaz; 7 sn'den sık değil.
+Birim testi: `boss-attacks.test.ts` "m55 rush canlıda".
+
+### 14.1 Uyarı tabanı Kısa/Tam'a göre değişsin mi? (ADR 0018 açık soru 4) — öneri, karar CEO'da
+
+**Öneri: tek taban 500 ms kalsın (`boss-attacks.json rules.teleMin`), tempoya bağlanmasın.**
+
+- Kısa/Tam mesai oyun saatini sıkıştırır, simülasyonu değil: iki tempoda da boss, mermi ve oyuncu aynı gerçek hızla
+  hareket eder (`PACE` yalnız saat ölçeği ve ritim sayıları). Oyuncunun tepki süresi tempo seçiminden bağımsızdır;
+  bu yüzden uyarı süresinin gerekçesi (insan tepkisi + kaçış mesafesi) iki tempoda aynı.
+- Kaçılabilirlik ölçütü (`spd × tele ≥ kaçış mesafesi`) zaten gerçek ms üzerinden; tempo ayrımı bu ölçüyü ikiye böler,
+  doğrulayıcı ve bot kapısı iki tabanı ayrı ayrı korumak zorunda kalır (bakım maliyeti, kazanç yok).
+- Zorluk farkı tempoda başka kollarla veriliyor (boss canı, rampa, saat başı yoğunluk; §10.1). Uyarıyı da tempoya
+  bağlamak iki kolu karıştırır ve ölçümü bulandırır.
+- Vizyondaki 0,6 / 0,7 sn değerleri tabanın üstünde zaten karşılanıyor: bugün en kısa saldırı uyarısı 600 ms, taban
+  yalnız alt güvence.
+- Erişilebilirlik ayrı soru: gerekiyorsa tempo yerine ayar olarak bir uyarı çarpanı (ör. ×1,0 / ×1,3, yalnız uzatır)
+  önerilir; bu yeni mekanik (UX + Engineer) ve ayrı ölçüm ister, bu işe girmez.
+
+Ölçüt (kabul edilirse): `rules.teleMin` tek sayı kalır; ADR 0018 açık soru 4 "tek taban, tempo bağımsız" diye kapanır.
