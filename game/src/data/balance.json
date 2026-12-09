@@ -27,7 +27,9 @@
       "waveDiv": 140,
       "pay": 1,
       "ultiFill": 1.45,
-      "bossDmg": 0.8
+      "bossDmg": 0.8,
+      "_bossDmgWk": "F2H: from. haftadan boss saldırı hasarı ek çarpanı (yalnız tam mesai). Tam Cum h3 orta hurtPm %81 (hedef ≤70; %70 mermi: gm:mail, can:grades, bedo; %21 can:band). 1–2. hafta ve kısa mesai değişmez",
+      "bossDmgWk": { "from": 3, "mul": 0.8 }
     }
   },
   "week": {

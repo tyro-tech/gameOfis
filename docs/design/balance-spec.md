@@ -941,3 +941,35 @@ Engineer) ve sonra kolu seçmek. Kör sayı denemesi durduruldu.
 **Kabul (Engineer/QA):** `balance.test.ts` "sıradaki toplantı": `bossLeaveNext(1|2)` 2, `bossLeaveNext(3)` 3, 3. haftada
 iki yeni boss gelince eski boss kalır; `weekScale(w).leaveNext` 3. haftadan 3.
 
+
+### 15.2 F2H tam mesai 3. hafta boss hasarı (2026-12-09, Bedo)
+
+Taban `origin/main` `ff5a536`. F2G dökümü (tam Cum h3 orta `hurtPm` %81): mermi %70 (`gm:mail` %26, `can:grades` %18,
+`bedo:ring` %14, `bedo:prompts` %11), `can:band` %21, temas %1. CEO kararı: kol boss saldırı hasarı, temas değil; boss
+canı ve telegraph süreleri değişmez; kısa mesai ve 1–2. hafta oynamasın.
+
+**Uygulama.** Veride tempo × hafta kolu yoktu (`week.bossDmg` iki tempoda ortak, `pace.full.bossDmg` tüm haftalarda).
+`pace.<tempo>.bossDmgWk` (`from`, `mul`) eklendi; yalnız `pace.full`: `{ from: 3, mul: 0.8 }`. `bossDmgMul(tür, quick,
+wsBossDmg, week)` çarpar; `week` = `weekScale(w).week` (not haftası, `gradeWeek` sonrası). Tüm boss saldırıları ve boss
+teması (saldırı başına ayar yerine tek çarpan: dört saldırı birlikte payın %91'i).
+
+Satır süzgeci (`GATE_ROWS="tam Cum h3" node game/tools/balance-gate.mjs --full`, N=8 × 4 persona):
+
+| `mul` | orta `hurtPm` (≤ 70) | orta kazanma (25–70) | zayıf kazanma (3–20) | güçlü kazanma (40–85) | Kapı |
+| --- | --- | --- | --- | --- | --- |
+| 1 (önce) | %81 KIRMIZI | %44 | %16 | %69 | KIRMIZI |
+| 0,8 | %74 UYARI | %59 | %22 UYARI | %72 | YEŞİL |
+| 0,75 | %67 | %69 | %25 KIRMIZI | %78 | KIRMIZI 2 (zayıf havuz farkı da) |
+| 0,7 | %64 | %72 UYARI | %22 UYARI | %81 | KIRMIZI 1 (güçlü havuz farkı) |
+
+Ödünleşim yapısal: boss hasarını indirmek orta `hurtPm`'i düşürürken zayıfın 3. hafta kazanmasını bandın üstüne iter
+(zayıf `hurtPm` %108–114, ölür ama kazananı çoğalır). 0,8 kırmızısız tek nokta; orta `hurtPm` UYARI'da kalır.
+
+Tam kapı (`npm run balance:gate -- --full`, 600 koşu): **KIRMIZI 0 · UYARI 9** (önce 1 · 8). Kısa mesai ve tam h1
+satırlarına çarpan girmez (`week` ≥ 3, yalnız `pace.full`); farkları tohum gürültüsü. Tam kazanma: Cum h1 orta %56 (45–70), Cum h3 orta %59 (25–70), güçlü %72 (40–85).
+
+**Açık:** tam Cum h3 orta `hurtPm` %74 ve zayıf kazanma %22 UYARI. Daha aşağısı zayıf profilin bandını bozar; ayrıntı
+kolu (yalnız `gm:mail`/`can:grades` mermi hasarı, zayıfı daha az etkileyen kaçınılabilir saldırılar) sonraki tur.
+
+**Kabul (Engineer/QA):** `balance.test.ts` "bossDmgMul: tempo-hafta çarpanı": tam mesai 1–2. hafta çarpan yok, 3+ ×`mul`,
+kısa mesai hiç; `weekScale(w).week` = w.

@@ -14,6 +14,8 @@ export interface PaceCfg {
   pay: number;
   ultiFill: number;
   bossDmg: number;
+  /** F2H: from. haftadan itibaren boss saldırı hasarı ek çarpanı (yalnız bu tempo; yoksa 1) */
+  bossDmgWk?: { from: number; mul: number };
 }
 interface Ramp {
   per: number;
@@ -300,6 +302,14 @@ export function balanceProblems(b: unknown): string[] {
   return out;
 }
 
-/** Boss saldırı hasarı çarpanı (tür, tempo, hafta+gün `wsBossDmg`): taban × tür ağırlığı × tempo × hafta/gün. */
-export const bossDmgMul = (type: string, quick: boolean, wsBossDmg = 1, b: Balance = BAL) =>
-  b.boss.dmgMul * (b.boss.dmgW?.[type] ?? 1) * paceOf(quick, b).bossDmg * wsBossDmg;
+/**
+ * Boss saldırı hasarı çarpanı (tür, tempo, hafta+gün `wsBossDmg`, hafta no `week`): taban × tür ağırlığı × tempo ×
+ * hafta/gün × tempo-hafta (`pace.<tempo>.bossDmgWk`, F2H).
+ */
+export const bossDmgMul = (type: string, quick: boolean, wsBossDmg = 1, week = 1, b: Balance = BAL) => {
+  const P = paceOf(quick, b),
+    wk = P.bossDmgWk;
+  return (
+    b.boss.dmgMul * (b.boss.dmgW?.[type] ?? 1) * P.bossDmg * wsBossDmg * (wk && week >= wk.from ? wk.mul : 1)
+  );
+};
