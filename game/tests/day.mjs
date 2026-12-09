@@ -2511,7 +2511,7 @@ try {
     G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '', quote: '' });
     const k = G.bosses.find((b) => b.type === 'kuyruk');
     // segment normal düşman gibi saatle güçlenir (×(1 + t/220)); kısa mesai ×2,3 (Faz A ayar turu pace.quick.bossHp)
-    // K12: 12:00 kanca, Hayro ve tepsili sıra × boss.hpW.kuyruk (0,8) → 920 can, segment ×1,84
+    // K12: 12:00 kanca, Hayro ve tepsili sıra × boss.hpW.kuyruk (0,8) → 760 can, segment ×1,52 (F5X: scale 5, bossHp 1,9)
     return {
       scale: +t1.toFixed(2),
       bossHp: k.maxhp,
@@ -2519,8 +2519,8 @@ try {
     };
   });
   ok(
-    q.scale === 3 && Math.abs(q.bossHp - 920) < 0.01 && q.segRatio === 1.84,
-    `kısa mesai: saat ×3, Kuyruk 920 can (×0,8 kanca), segment ×1,84 (${JSON.stringify(q)})`,
+    q.scale === 5 && Math.abs(q.bossHp - 760) < 0.01 && q.segRatio === 1.52,
+    `tek tempo: saat ×5, Kuyruk 760 can (×0,8 kanca), segment ×1,52 (${JSON.stringify(q)})`,
   );
 
   // Özlük Hakları dükkânı: satın al (fiyat base × 1,6^seviye), hafta sonu geri sayımı
