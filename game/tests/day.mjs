@@ -2586,11 +2586,13 @@ try {
     // Mantıksal piksel (UI kamerası DPR yakınlaştırmalı). Cenk 2026-12-01: bildirim üstten gelir, HUD'un hemen altında
     // (çentik payı dahil); altta parmak örtüyordu. F5G (2026-12-09): şerit HUD genişliğinde, üstündeki HUD kutularının
     // (A, saat, mola, bilet; eski HUD'da şerit) hemen altında; v2'de boss yuvası, HUD'un tamamının değil.
+    // Bant ve çizgi payı: getBounds kutunun kenar çizgisini de sayar.
     const h = window.__layout.current.hud,
       rects =
         h.kind === 'strip'
           ? [{ x: 0, y: 0, w: 1e4, h: U.hudBottom - 6 }]
-          : [h.identity, h.clock, h.pause, h.ticket],
+          : // F5J: dikeyde durum satırı (lanet/gündem çipleri) HUD'un parçası, şerit onun altında
+            [h.identity, h.clock, h.pause, h.ticket, h.v2?.chipMode === 'row' ? h.chips : null],
       above = rects.filter((r) => r && r.x < b.right && b.left < r.x + r.w && r.y < b.top + 1),
       hudBottom = Math.max(...above.map((r) => r.y + r.h));
     return {
