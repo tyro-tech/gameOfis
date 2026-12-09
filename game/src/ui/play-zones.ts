@@ -14,7 +14,7 @@ import { noticeBox } from './notice-strip';
  *   şeridi (geçici). Yatayda (PC) aynı mantık kenarlarda: kimlik + çip yığını sol sütun, boss + bildirim üst orta,
  *   saat/bilet/mola sağ üst.
  * - ORTA: yalnız oyun (karakter, düşman, mermi, hasar sayısı, karakter üstü balon). Oyun akarken kutu/kart/panel inmez.
- * - ALT %30 (başparmak): boş; ulti sol kenarda bu bölgenin hemen üstünde.
+ * - ALT %30 (başparmak): hareket; F5L ulti sol alt köşede (Cenk kararı, istisna; joystick ulti alanında başlamaz).
  */
 
 /** çipler arası boşluk (mantıksal px) */
@@ -23,6 +23,8 @@ export const CHIP_GAP = 4;
 export const ROW_NAME_MAX = 110;
 /** üst bandın (kalıcı: HUD + durum satırı + boss çubuğu) sınırı: güvenli alanın bu oranı */
 export const BAND_MAX = 0.25;
+/** F5L dikey telefon: kalıcı bant (1–3. satır) güvenli alan dışında ekranın bu oranını aşmaz */
+export const BAND_MAX_ROW = 0.16;
 /** dikeyde bildirim şeridinin (geçici) alt sınırı: ekranın bu oranı */
 export const NOTICE_BAND_MAX = 0.4;
 /** PC: orta bölgenin yatay payı (kenar sütunları dışarıda) */
@@ -117,10 +119,12 @@ export function playZones(i: ZoneIn): Zones | null {
   const { W, H, hud, safe } = i,
     v = hud.v2;
   if (!v) return null;
-  const chips =
-    v.chipMode === 'row'
-      ? flowRow(hud.chips, i.chipW, i.moreW)
-      : flowColumn(hud.chips, i.chipW, i.chipH, i.moreW);
+  // F5L dikey bant: boss ayaktayken çip satırı boss çubuğunun altına kayar
+  const dy = i.bossOn ? v.chipShift : 0,
+    chips =
+      v.chipMode === 'row'
+        ? flowRow({ ...hud.chips, y: hud.chips.y + dy }, i.chipW, i.moreW)
+        : flowColumn(hud.chips, i.chipW, i.chipH, i.moreW);
   const top: [string, Rect][] = [
     ['kimlik', hud.identity],
     ['saat', hud.clock],
@@ -139,6 +143,7 @@ export function playZones(i: ZoneIn): Zones | null {
       H,
       hud,
       bossOn: i.bossOn,
+      chipsOn: chips.rects.length + (chips.moreRect ? 1 : 0) > 0,
       hudBottom: bottom(hud.identity),
       playerY: i.playerY ?? H / 2,
     });
@@ -150,7 +155,7 @@ export function playZones(i: ZoneIn): Zones | null {
   const row = v.chipMode === 'row',
     persist = top.filter(([n]) => n !== 'bildirim').map(([, r]) => r),
     band = Math.max(...persist.filter((r) => row || r.y < bottom(hud.identity)).map(bottom)),
-    bandMax = Math.floor(safe.t + BAND_MAX * (H - safe.t - safe.b)),
+    bandMax = Math.floor(safe.t + (row ? BAND_MAX_ROW : BAND_MAX) * (H - safe.t - safe.b)),
     midTop = Math.max(band, notice ? bottom(notice) : 0),
     side = row ? 0 : Math.round(W * MID_SIDE),
     mid = R(side, midTop, W - 2 * side, Math.max(0, v.thumb.y - midTop));

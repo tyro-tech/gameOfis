@@ -158,6 +158,7 @@ import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
 import {
   NOTICE_ACCENT,
+  NOTICE_GAP,
   NOTICE_PAD,
   NoticeQueue,
   noticeBox,
@@ -455,7 +456,9 @@ export class UIScene extends Phaser.Scene {
       this.hudH = 0;
       this.buildCorners();
       // F5J: dikey durum satırı HUD'un içinde; alt sınır boss çubuğu yuvasının altı (fazla mesai çubuğu, balon, plaka)
-      this.hudBottom = hud.v2?.chipMode === 'row' ? hud.v2.boss.y + hud.v2.boss.h + 2 : hud.chips.y - 6;
+      // F5L: dikeyde en dolu hâli (boss + çip satırı); balonlar her kare gerçek bant altını kullanır (bandNow)
+      this.hudBottom =
+        hud.v2?.chipMode === 'row' ? hud.chips.y + hud.v2.chipShift + hud.chips.h + 2 : hud.chips.y - 6;
     }
     this.effectBadges();
     this.otUpd = installOt(this, this.g, this.hudBottom);
@@ -579,6 +582,7 @@ export class UIScene extends Phaser.Scene {
         hud.v2.big,
         hud.v2.bossPad,
         hud.v2.bossBarH,
+        hud.v2.bossInline,
       );
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
@@ -810,8 +814,15 @@ export class UIScene extends Phaser.Scene {
       pcN = parseInt(pc.slice(1), 16),
       panel = (r: { x: number; y: number; w: number; h: number }, stroke = 0x4a4260, a = 1) =>
         this.add.rectangle(r.x, r.y, r.w, r.h, 0x0e0c16, 0.86).setOrigin(0).setStrokeStyle(2, stroke, a);
+    // F5L dikey kompakt bant: 1. satırın ortak koyu zemini (ekranın üstünden), altında karakter renginde ince çizgi;
+    // kümeler ayrı panel almaz (tek parça bant)
+    const band = hd.v2?.band ?? null;
+    if (band) {
+      this.add.rectangle(band.x, band.y, band.w, band.h, 0x0e0c16, 0.88).setOrigin(0);
+      this.add.rectangle(band.x, band.y + band.h - 1, band.w, 1, pcN, 0.6).setOrigin(0);
+    }
     // A) kimlik + can + terfi
-    panel(A, pcN, 0.75);
+    if (!band) panel(A, pcN, 0.75);
     const pt = hd.portrait;
     this.add.rectangle(pt.x, pt.y, pt.w, pt.h, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
     bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4);
@@ -841,7 +852,11 @@ export class UIScene extends Phaser.Scene {
         color: COL.muted,
       })
       .setOrigin(1, 0.5);
-    if (tRow) {
+    if (band) {
+      // dikey bant: ad ve unvan yok (avatar kimliği taşır; unvan terfi kartında "Yeni unvan")
+      name.setVisible(false);
+      this.titleTxt.setVisible(false);
+    } else if (tRow) {
       this.titleTxt.setOrigin(0, 0.5).setPosition(sx, tRow.y + tRow.h / 2);
       if (this.titleTxt.width > tRow.w) this.titleTxt.setFontSize(10);
     } else {
@@ -913,9 +928,9 @@ export class UIScene extends Phaser.Scene {
       .setVisible(false);
     // B) saat + gün · kat
     const B = hd.clock;
-    panel(B);
+    if (!band) panel(B);
     this.clock = this.add
-      .text(B.x + B.w / 2, B.y + 4, '09:00', {
+      .text(B.x + B.w / 2, B.y + (band ? 1 : 4), '09:00', {
         fontFamily: FONT_PIX,
         fontSize: '32px',
         fontStyle: '700',
@@ -927,7 +942,7 @@ export class UIScene extends Phaser.Scene {
     this.add
       .text(
         B.x + B.w / 2,
-        B.y + B.h - 8,
+        B.y + B.h - (band ? 2 : 8),
         (this.g.ride
           ? 'YOLDA'
           : this.g.tutorial
@@ -938,10 +953,16 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0.5, 1);
     // C1) ticket, C2) mola (+ Esc kapağı)
     const T = hd.ticket;
-    panel(T);
-    this.pixIcon(T.x + 8, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
+    if (band) this.add.rectangle(T.x, T.y, T.w, T.h, 0x1e1a2b, 0.9).setOrigin(0).setStrokeStyle(1, 0x4a4260);
+    else panel(T);
+    const ti = band ? 6 : 8;
+    this.pixIcon(T.x + ti, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
     this.kills = this.add
-      .text(T.x + 32, T.y + T.h / 2, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+      .text(T.x + ti + 24, T.y + T.h / 2, '0', {
+        fontFamily: FONT_PIX,
+        fontSize: '16px',
+        color: COL.ink,
+      })
       .setOrigin(0, 0.5);
     this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w);
     if (hd.esc) keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
@@ -1674,7 +1695,7 @@ export class UIScene extends Phaser.Scene {
       left = Math.ceil((E.l * k) / u0) * u0 + 2 * u0,
       right = Math.floor(((W - E.r) * k) / u0) * u0 - 2 * u0,
       // F5G: bildirim şeridi görünürken balonlar onun altında kalır (şeridin üstüne binmez)
-      top = Math.ceil((Math.max(this.hudBottom, this.stripBottom ? this.stripBottom + 4 : 0) * k) / u0) * u0,
+      top = Math.ceil((Math.max(this.bandNow(), this.stripBottom ? this.stripBottom + 4 : 0) * k) / u0) * u0,
       bottom = Math.floor(((H - E.b) * k) / u0) * u0 - 2 * u0,
       // F5K: balon en çok ekranın %60'ı; oyuncunun çevresi serbest alan (KEEP_R mantıksal px)
       // (yatay ekranda kısa kenara göre ölçekli: 960×540'ta balon yarım ekranı kaplamaz)
@@ -1956,8 +1977,7 @@ export class UIScene extends Phaser.Scene {
       E = layout.current.edge,
       // ok çerçevesi: şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C kümelerinin altı, ulti ve tuş satırının
       // dışı (docs/ux/layout-system.md §4.2 "yasak bölge")
-      mT =
-        hd.v2?.chipMode === 'row' ? hd.v2.boss.y + hd.v2.boss.h + 8 : corners ? hd.chips.y + 8 : 150 + sa.top,
+      mT = hd.v2?.chipMode === 'row' ? this.hudBottom + 6 : corners ? hd.chips.y + 8 : 150 + sa.top,
       // HUD v2: ok başparmak bölgesine (alt %30) inmez
       mB = hd.v2 ? H - hd.v2.thumb.y + 8 : corners ? H - hd.hint.y : 110 + sa.bottom,
       mS = corners ? E.l + 34 : 34,
@@ -2215,6 +2235,15 @@ export class UIScene extends Phaser.Scene {
     }
     this.bannerBox = this.bannerMsg = undefined;
   }
+  /**
+   * Kalıcı üst bandın bu karedeki alt kenarı (balon sınırı). F5L dikey bant: boss/çip satırı yokken yer tutmaz;
+   * fazla mesai çubuğu varken onun altı. Diğer düzenlerde `hudBottom`.
+   */
+  private bandNow() {
+    if (layout.current.hud.v2?.chipMode !== 'row') return this.hudBottom;
+    const ot = this.g.ot && !this.g.ot.run.over ? this.hudBottom + OT_BAR_H : 0;
+    return Math.max(this.noticeSlot().y - NOTICE_GAP, ot);
+  }
   /** F5G şerit yuvası (bu karedeki boss çubuğu ve oyuncu konumuyla). */
   private noticeSlot(): NoticeBox {
     const { width: W, height: H } = view(this),
@@ -2227,6 +2256,7 @@ export class UIScene extends Phaser.Scene {
       H,
       hud: layout.current.hud,
       bossOn: !!this.bossBar?.visible,
+      chipsOn: this.chipCount > 0,
       hudBottom: this.hudBottom,
       playerY: py,
     });
@@ -2254,6 +2284,13 @@ export class UIScene extends Phaser.Scene {
    * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
    */
   private placeNotice() {
+    // F5L dikey bant: boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz)
+    const v2 = layout.current.hud.v2,
+      dy = v2?.chipShift && this.bossBar?.visible ? v2.chipShift : 0;
+    for (const c of this.chipObjs) {
+      const y0 = c.getData('y0') as number | undefined;
+      if (c.active && y0 !== undefined && c.y !== y0 + dy) c.setY(y0 + dy);
+    }
     const nb = this.noticeSlot(),
       avoid = this.noticeAvoid(),
       box = this.bannerBox?.active ? this.bannerBox : undefined,
@@ -2472,7 +2509,7 @@ export class UIScene extends Phaser.Scene {
       built.forEach((b, k) => {
         const r = z.chips.rects[k];
         if (!r) return b.box.destroy();
-        b.box.setPosition(r.x, r.y);
+        b.box.setPosition(r.x, r.y).setData('y0', r.y);
         wire(b.box, r.w, list[k]);
       });
       for (const [n, m] of morePeek) {
@@ -2481,7 +2518,7 @@ export class UIScene extends Phaser.Scene {
           m.box.destroy();
           continue;
         }
-        m.box.setPosition(r.x, r.y).setAlpha(0.75);
+        m.box.setPosition(r.x, r.y).setData('y0', r.y).setAlpha(0.75);
         wire(m.box, r.w, null);
       }
       this.chipCount = z.chips.rects.length + (z.chips.more ? 1 : 0);

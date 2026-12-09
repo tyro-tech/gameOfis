@@ -69,6 +69,15 @@ export interface HudV2Extra {
   /** sol kenar sütunu: ulti (ve ileride yetenek yuvası) */
   side: Rect;
   big: boolean;
+  /**
+   * F5L dikey kompakt bant (Cenk 2026-12-09 "hepsini yukarıda düzgün tasarla"): 1. satırın ortak koyu zemini (ekranın
+   * üstünden, güvenli alan dahil). Yatayda null (köşe kümeleri kendi panelleriyle).
+   */
+  band: Rect | null;
+  /** boss ayaktayken çip satırının aşağı kayması (2. satır boss, 3. satır çipler; boşken yer tutmaz). Yatayda 0. */
+  chipShift: number;
+  /** boss çubuğu tek satır (ad + süre + evre çubuğun içinde) */
+  bossInline: boolean;
 }
 
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
@@ -91,6 +100,7 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   const touch = input === 'touch',
     wide = W > H,
     P = 44;
+  if (!wide) return hudV2Portrait(i);
   // A kümesi: masaüstünde geniş ölçü (ad + unvan tek satır), telefon/tablette ve dar ekranda kompakt: ad, unvan, can,
   // terfi dört satır (dar kümede unvan adın yanına sığmıyordu; bugünkü şeritteki bilgi kaybolmaz)
   const tight = profile !== 'DESKTOP' || compact,
@@ -170,25 +180,20 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     toast = R(tx, beside && keys ? Math.max(toastY, keys.y + keys.h + 8) : toastY, tw, 36),
     // ipucu yalnız eğitimde (systems/tutorial.ts), toast eğitimde hiç çıkmaz: aynı yuvayı paylaşırlar
     hint = R(tx, toast.y, tw, 36);
-  // ulti: dokunmatikte başparmak bölgesinin hemen üstü (erişilir, hareket alanına girmez), farede sol orta + altında
-  // "E" kapağı ve ad. Ulti sütunlarıyla kesişen üst öğelerin altında; farede sığmazsa ad satırı düşer (köşede "E").
+  // ulti sütunlarıyla kesişen üst öğelerin alt kenarı (farede "E" + ad sığmazsa köşede "E")
   const LABEL = 8 + 20 + 4 + 16,
     stackB = Math.max(
       ...[chips, keys, notice, toast, hint]
         .filter((r): r is Rect => !!r && cols.some(([a, b]) => r.x < b && a < r.x + r.w))
         .map((r) => r.y + r.h),
       topB,
-    ),
-    cyMin = stackB + 8 + rnd(hit / 2),
-    at = (label: boolean) => {
-      const cyMax = thumbY - 8 - rnd(hit / 2) - (label ? LABEL : 0);
-      return { cyMax, cy: touch ? cyMax : Math.max(cyMin, Math.min(rnd(H / 2), cyMax)) };
-    };
-  let key = !touch,
-    pos = at(key);
-  if (key && pos.cy > pos.cyMax) pos = at((key = false));
-  const cy = Math.min(pos.cy, pos.cyMax),
-    ulti: UltiPlace = { d, hit, cx, cy, key, at: 'middle' };
+    );
+  // F5L (Cenk 2026-12-09 "ulti sol alta doğru olsun"): sol alt köşe; farede altında "E" + ad. Alt %30 kuralının
+  // Cenk kararıyla istisnası (joystick ulti alanında başlamaz: GameScene.ultiZone).
+  let key = !touch;
+  if (key && H - edge.b - LABEL - hit < stackB + 8) key = false;
+  const cy = rnd(H - edge.b - (key ? LABEL : 0) - hit / 2),
+    ulti: UltiPlace = { d, hit, cx, cy, key, at: 'bottom' };
   const uh = hit + (key ? LABEL : 0),
     side = R(Math.max(0, ulti.cx - hit / 2), cy - rnd(hit / 2), hit, uh);
   return {
@@ -220,6 +225,109 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       side,
       big,
       title: tight ? R(stackX, A.y + 22, stackW, 12) : null,
+      band: null,
+      chipShift: 0,
+      bossInline: false,
+    },
+  };
+}
+
+/** F5L dikey bant ölçüleri: 1. satır (normal / kısa ekran), 2–3. satır (boss, çipler) yazı + iç boşluk, satır arası */
+export const BAND_ROW1 = 52,
+  BAND_ROW1_COMPACT = 46,
+  BAND_ROW_PAD = 10,
+  BAND_ROW_PAD_COMPACT = 7,
+  BAND_GAP = 4,
+  /** avatar kenarı (normal / kısa ekran) ve bilet rozeti */
+  BAND_AVATAR = 44,
+  BAND_AVATAR_COMPACT = 40,
+  BAND_TICKET_W = 60,
+  /** saat sütunu ("88:88" 32 px pixel yazı ≈ 88) */
+  BAND_CLOCK_W = 88,
+  /** ulti: güvenli alanın bu kadar içinde (görsel halka kenarı) */
+  ULTI_INSET = 16;
+
+/**
+ * F5L dikey telefon/tablet: tek parça kompakt üst bant, ekranın üstüne yapışık (Cenk 2026-12-09: "saat, ticket, can,
+ * seviye, terfi, avatar, pause, boss life, bildirimler, lanetler, etkiler hepsini yukarıda düzgün tasarla; ulti sol alta").
+ * 1. satır: [avatar][can / SV + terfi] … [bilet][saat + gün·kat][mola]; ortak koyu zemin. 2. satır: ince boss çubuğu
+ * (yalnız boss varken). 3. satır: çipler (yalnız çip varken; boss varken `chipShift` kadar aşağı). 4: bildirim şeridi.
+ * Ad ve unvan dikey bantta yok (avatar kimliği taşır; unvan terfi kartında "Yeni unvan"). Ulti sol alt köşe.
+ */
+function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
+  const { W, H, edge, safe, profile, compact, input, big } = i;
+  const touch = input === 'touch',
+    P = 44,
+    h1 = compact ? BAND_ROW1_COMPACT : BAND_ROW1,
+    av = compact ? BAND_AVATAR_COMPACT : BAND_AVATAR,
+    rh = Math.round(ROW_FONT * (big ? BIG_K : 1)) + (compact ? BAND_ROW_PAD_COMPACT : BAND_ROW_PAD),
+    y0 = edge.t;
+  const pause = R(W - edge.r - P, y0 + rnd((h1 - P) / 2), P, P),
+    clock = R(pause.x - 8 - BAND_CLOCK_W, y0, BAND_CLOCK_W, h1),
+    ticket = R(clock.x - 6 - BAND_TICKET_W, y0 + rnd((h1 - 24) / 2), BAND_TICKET_W, 24),
+    A = R(edge.l, y0, ticket.x - 8 - edge.l, h1),
+    portrait = R(A.x, y0 + rnd((h1 - av) / 2), av, av),
+    sx = portrait.x + av + 8,
+    sw = A.x + A.w - sx,
+    barH = 16,
+    gap = h1 - 2 * barH > 24 ? 6 : 4,
+    hpY = y0 + rnd((h1 - 2 * barH - gap) / 2),
+    hp = R(sx, hpY, sw, barH),
+    xp = R(sx, hpY + barH + gap, sw, barH);
+  const row1B = y0 + h1,
+    base = row1B + BAND_GAP,
+    full = W - edge.l - edge.r,
+    boss = R(edge.l, base, full, rh),
+    chips = R(edge.l, base, full, rh),
+    chipShift = rh + BAND_GAP,
+    band = R(0, 0, W, row1B + BAND_GAP);
+  // başparmak bölgesi (alt %30): yalnız hareket; ulti sol alt köşe (Cenk kararı, istisna)
+  const thumbY = Math.floor(H * (1 - THUMB)),
+    thumb = R(0, thumbY, W, H - thumbY);
+  const d = profile === 'TABLET' ? 72 : 64,
+    hit = touch ? (profile === 'TABLET' ? 88 : compact ? 72 : 80) : d + 16,
+    LABEL = 8 + 20 + 4 + 16,
+    key = !touch,
+    cx = rnd(safe.l + ULTI_INSET + d / 2),
+    cy = rnd(H - safe.b - ULTI_INSET - d / 2 - (key ? LABEL : 0)),
+    ulti: UltiPlace = { d, hit, cx, cy, key, at: 'bottom' };
+  const uh = hit + (key ? LABEL : 0),
+    side = R(Math.max(0, cx - hit / 2), cy - rnd(hit / 2), hit, uh);
+  // toast/ipucu: bildirim şeridi yuvası (her kare `noticeBox` yeniden konumlar); burada en alt hâli
+  const toast = R(edge.l, base + 2 * chipShift, full, 36),
+    hint = R(edge.l, toast.y, full, 36);
+  return {
+    kind: 'corners',
+    identity: A,
+    portrait,
+    clock,
+    ticket,
+    pause,
+    esc: null,
+    hp,
+    xp,
+    ulti,
+    toast,
+    hint,
+    chips,
+    safePlay: null,
+    notice: null,
+    keys: null,
+    forbidden: [band, R(boss.x, boss.y, boss.w, chipShift + rh), R(cx - hit / 2, side.y, hit, uh)],
+    v2: {
+      boss,
+      bossRow: 'below',
+      bossFont: Math.round(ROW_FONT * (big ? BIG_K : 1)),
+      thumb,
+      chipMode: 'row',
+      bossPad: 0,
+      bossBarH: rh,
+      side,
+      big,
+      title: null,
+      band,
+      chipShift,
+      bossInline: true,
     },
   };
 }

@@ -5,9 +5,11 @@
 // Günü + Açık Kamera laneti (`?agenda=kopru&curse=kamera`). Aynı anda: lanet/gündem çipleri + Hayro Şef (boss çubuğu)
 // + gün içi olay bildirimi. Denetim: üst bant öğeleri çakışmaz, kalıcı bant güvenli alanın %25'ini aşmaz, Köprü Günü
 // çipi görünür ve (dikeyde) canın hemen altında, bildirim oyuncuya ≥ 80 px, orta alanda kutu yok, alt %30 boş.
-// Görünümler: telefon 402×874 (çentik 59/34), 375×667, PC 960×540, 1366×768.
-// Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-{phone,phone-small,pc,pc-big}-{kopru,boss}.png,
-// F5K balon + hasar anı: f5k-sonra-{phone,phone-small,pc,pc-big}.png
+// Görünümler: telefon 402×874 Safari (güvenli alan 0) ve ana ekran/PWA (Dynamic Island 59/34), 375×667, PC 960×540,
+// 1366×768. F5L dikey kompakt bant: kalıcı bant (1–3. satır) güvenli alan dışında ekranın ≤ %16'sı, ulti sol alt köşe
+// ve dokunuşu joystick başlatmaz.
+// Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-<görünüm>-{kopru,boss}.png, F5K balon + hasar anı
+// f5k-sonra-<görünüm>.png, F5L boss + çip + bildirim f5l-sonra-<görünüm>.png (PWA karesinde sahte durum çubuğu + ada)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -58,7 +60,8 @@ const SAVE = {
 };
 const PHONE = { deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 const VIEWS = [
-  ['phone', '&sa=59,34,0,0', { ...PHONE, viewport: { width: 402, height: 874 } }],
+  ['phone-safari', '', { ...PHONE, viewport: { width: 402, height: 874 } }],
+  ['phone-pwa', '&sa=59,34,0,0', { ...PHONE, viewport: { width: 402, height: 874 } }],
   ['phone-small', '', { ...PHONE, deviceScaleFactor: 2, viewport: { width: 375, height: 667 } }],
   ['pc', '', { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 }],
   ['pc-big', '', { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 }],
@@ -103,7 +106,7 @@ const probe = () => {
       : null,
     boss: !!U.bossBar?.visible,
     thumbY: h.v2.thumb.y,
-    ulti: u ? { y: u.y - u.half, h: 2 * u.half } : null,
+    ulti: u ? { x: u.x - u.half, y: u.y - u.half, h: 2 * u.half, cx: u.x, cy: u.y } : null,
     py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
   };
 };
@@ -113,11 +116,11 @@ const bot = (r) => r.y + r.h;
 function check(tag, p, needNotice) {
   const kopru = p.chips.find((c) => c.t === KOPRU.t || c.t.startsWith(KOPRU.t.slice(0, 5)));
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
-  if (kopru && p.row)
-    ok(
-      kopru.y === bot(p.identity) + 4,
-      `${tag}: Köprü Günü canın hemen altında (y ${kopru.y}, kimlik alt ${bot(p.identity)})`,
-    );
+  if (kopru && p.row) {
+    // F5L: 1. satırın hemen altında; boss ayaktayken boss çubuğunun altında
+    const want = p.boss ? bot(p.top.find(([n]) => n === 'boss')[1]) + 4 : bot(p.identity) + 4;
+    ok(kopru.y === want, `${tag}: Köprü Günü bandın içinde (y ${kopru.y}, beklenen ${want})`);
+  }
   const top = needNotice && p.notice ? [...p.top, ['bildirim', p.notice]] : p.top;
   const over = [];
   for (let i = 0; i < top.length; i++)
@@ -127,8 +130,10 @@ function check(tag, p, needNotice) {
   // kalıcı bant: dikeyde tüm öğeler, yatayda kimlik hizasındaki üst satır + boss (çip yığını sol kenarda)
   const persist = p.top.filter(([, r]) => p.row || r.y < bot(p.identity)).map(([, r]) => r),
     band = Math.max(...persist.map(bot)),
-    max = Math.floor(p.safe.t + 0.25 * (p.H - p.safe.t - p.safe.b));
-  ok(band <= max, `${tag}: kalıcı bant ≤ güvenli alanın %25'i (${Math.round(band)} ≤ ${max})`);
+    frac = p.row ? 0.16 : 0.25,
+    max = Math.floor(p.safe.t + frac * (p.H - p.safe.t - p.safe.b));
+  ok(band <= max, `${tag}: kalıcı bant ≤ güvenli alanın %${frac * 100}'i (${Math.round(band)} ≤ ${max})`);
+  if (p.row) ok(p.identity.y - p.safe.t <= 6, `${tag}: bant üste yapışık (${p.identity.y - p.safe.t} ≤ 6)`);
   if (needNotice) {
     ok(!!p.notice, `${tag}: bildirim görünür (${p.notice?.t})`);
     if (p.notice)
@@ -145,7 +150,12 @@ function check(tag, p, needNotice) {
   ok(inMid.length === 0, `${tag}: orta alanda HUD kutusu yok ${inMid.join(' ')}`);
   const inThumb = top.filter(([, r]) => bot(r) > p.thumbY).map(([n]) => n);
   ok(inThumb.length === 0, `${tag}: alt %30 boş ${inThumb.join(' ')}`);
-  if (p.ulti) ok(bot(p.ulti) <= p.thumbY, `${tag}: ulti başparmak bölgesinin üstünde`);
+  // F5L (Cenk kararı): ulti sol alt köşe, başparmak bölgesinde; HUD kutusuyla çakışmaz
+  if (p.ulti)
+    ok(
+      p.ulti.y > p.thumbY && bot(p.ulti) <= p.H && p.ulti.x < p.W / 4,
+      `${tag}: ulti sol alt köşe (x ${Math.round(p.ulti.x)}, alt ${Math.round(bot(p.ulti))} / ${p.H})`,
+    );
 }
 
 try {
@@ -255,6 +265,40 @@ try {
     ok(p1.boss, `${name}: boss çubuğu görünür`);
     check(`${name} boss + bildirim`, p1, true);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
+    if (SHOTS && ['phone-safari', 'phone-pwa', 'pc'].includes(name)) {
+      // PWA karesi: gerçek cihazdaki gibi durum çubuğu (black-translucent) + Dynamic Island çizilir
+      if (name === 'phone-pwa')
+        await pg.evaluate(() => {
+          const d = document.createElement('div');
+          d.id = 'fake-sb';
+          d.style.cssText =
+            'position:fixed;left:0;top:0;width:100%;height:59px;z-index:99;pointer-events:none;font:600 17px -apple-system,sans-serif;color:#fff';
+          d.innerHTML =
+            '<span style="position:absolute;left:52px;top:18px">9:41</span>' +
+            '<span style="position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:19px;background:#000"></span>' +
+            '<span style="position:absolute;right:40px;top:20px;width:26px;height:12px;border:1.5px solid #fff;border-radius:4px"></span>';
+          document.body.appendChild(d);
+        });
+      await pg.screenshot({ path: path.join(SHOTS, `f5l-sonra-${name}.png`) });
+      await pg.evaluate(() => document.getElementById('fake-sb')?.remove());
+    }
+    // F5L: ulti sol alt köşede; dokunuş joystick başlatmaz (parmak ulti alanında), ulti alanı dışı başlatır
+    if (vp.hasTouch && p1.ulti) {
+      const cdp = await ctx.newCDPSession(pg),
+        k = await pg.evaluate(() => window.__ofis.scene.getScene('UI').cameras.main.zoom / devicePixelRatio),
+        touch = async (x, y) => {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          await pg.waitForTimeout(80);
+          const joy = await pg.evaluate(() => !!window.__ofis.scene.getScene('Game').joy);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await pg.waitForTimeout(80);
+          return joy;
+        };
+      const onUlti = await touch(p1.ulti.cx * k, p1.ulti.cy * k),
+        offUlti = await touch(vp.viewport.width / 2, vp.viewport.height * 0.85);
+      ok(!onUlti, `${name}: ulti dokunuşu joystick başlatmaz`);
+      ok(offUlti, `${name}: ulti dışı alt bölge dokunuşu joystick başlatır`);
+    }
     // F5K balon + hasar anı (Cenk 2026-12-09: "karakterimi düşmanımı ve yazıları rahatça görebilmeliyim"): kahraman
     // uzun satır söyler, dibindeki düşman konuşur, yanındaki düşmana art arda vuruş; balonlar oyuncunun serbest alanına
     // (KEEP_R) girmez, ekranın %60'ından geniş değil, üst bant/bildirim altında; hasar sayıları tek sayıda toplanır
@@ -284,7 +328,7 @@ try {
           k,
           W: window.__layout.current.W * k,
           H: window.__layout.current.H * k,
-          top: Math.max(U.hudBottom, U.stripBottom) * k,
+          top: Math.max(U.bandNow(), U.stripBottom) * k,
           keep: { x: (p.x - wv.x) * zd, y: (p.y - wv.y) * zd, r: 70 * k },
           rects: U.bubbleRects,
           chips: (U.chipObjs ?? [])

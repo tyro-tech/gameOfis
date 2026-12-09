@@ -43,6 +43,8 @@ export interface NoticeIn {
   hud: HudRegions;
   /** HUD v2: boss çubuğu görünür mü */
   bossOn: boolean;
+  /** F5L dikey bant: çip satırı var mı (yoksa yer tutmaz) */
+  chipsOn?: boolean;
   /** eski telefon şeridinin alt kenarı (UIScene.hudBottom; çentik payı dahil) */
   hudBottom: number;
   /** oyuncunun ekrandaki y'si (mantıksal px); bilinmiyorsa H/2 */
@@ -66,7 +68,14 @@ const bottomOf = (r: Rect | null | undefined) => (r ? r.y + r.h : 0);
 export function noticeBox(i: NoticeIn): NoticeBox {
   const { W, H, hud } = i;
   let x: number, w: number, y: number;
-  if (hud.v2) {
+  if (hud.v2?.band) {
+    // F5L dikey bant: [1. satır][boss?][çipler?] altında, satırlar arası aynı boşluk; boşken satır yer tutmaz
+    const v = hud.v2,
+      c = hud.chips;
+    x = c.x;
+    w = c.w;
+    y = c.y + (i.bossOn ? v.chipShift : 0) + (i.chipsOn ? c.h + NOTICE_GAP : 0);
+  } else if (hud.v2) {
     const b = hud.v2.boss;
     x = b.x;
     w = b.w;

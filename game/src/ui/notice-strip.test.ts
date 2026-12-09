@@ -43,8 +43,8 @@ const hudRects = (L: Layout, bossOn: boolean): Rect[] => {
   const h = L.hud,
     out: Rect[] = [h.identity, h.clock, h.pause, h.ticket];
   if (h.esc) out.push(h.esc);
-  // F5J: dikeyde durum satırı (gün/lanet/gündem çipleri) HUD'un parçası
-  if (h.v2?.chipMode === 'row') out.push(h.chips);
+  // F5J/F5L: dikeyde çip satırı HUD'un parçası (boss ayaktayken boss çubuğunun altında)
+  if (h.v2?.chipMode === 'row') out.push({ ...h.chips, y: h.chips.y + (bossOn ? h.v2.chipShift : 0) });
   if (h.v2 && bossOn) out.push(h.v2.boss);
   if (h.kind === 'strip') out.push({ x: 0, y: 0, w: L.W, h: h.strip!.h + 2 });
   return out;
@@ -61,7 +61,7 @@ function all(cases: Case[], fn: (L: Layout, tag: string, bossOn: boolean, big: b
         }
 }
 const boxOf = (L: Layout, bossOn: boolean) =>
-  noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, hudBottom: hudBottom(L), playerY: L.H / 2 });
+  noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn: true, hudBottom: hudBottom(L), playerY: L.H / 2 });
 
 describe('bildirim şeridi yeri (F5G)', () => {
   it("HUD ile çakışmaz, HUD genişliğini aşmaz, HUD'un hemen altında", () => {
@@ -77,15 +77,29 @@ describe('bildirim şeridi yeri (F5G)', () => {
       expect(b.w, tag).toBeLessThanOrEqual(NOTICE_MAX_W);
       expect(b.x, tag).toBeGreaterThanOrEqual(L.hud.identity.x - 4);
       expect(b.x + b.w, tag).toBeLessThanOrEqual(L.hud.pause.x + L.hud.pause.w + 4);
-      if (L.hud.v2) expect({ x: b.x, w: b.w }, tag).toEqual({ x: L.hud.v2.boss.x, w: L.hud.v2.boss.w });
+      if (L.hud.v2)
+        expect({ x: b.x, w: b.w }, tag).toEqual({
+          x: L.hud.v2.boss.x,
+          w: Math.min(NOTICE_MAX_W, L.hud.v2.boss.w),
+        });
     });
   });
   it('boss yoksa boss yuvasını kullanır (yer tutmaz), varsa çubuğun altına iner', () => {
     for (const c of MAIN) {
       const L = lay(c, true, false),
         v = L.hud.v2!;
-      expect(boxOf(L, false).y).toBe(v.boss.y);
-      expect(boxOf(L, true).y).toBe(v.boss.y + v.boss.h + NOTICE_GAP);
+      const nb = (bossOn: boolean, chipsOn: boolean) =>
+        noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn, hudBottom: 0, playerY: L.H / 2 }).y;
+      if (v.band) {
+        // F5L dikey bant: boss ve çip satırı yokken yer tutmaz; satırlar arası aynı boşluk
+        expect(nb(false, false)).toBe(v.boss.y);
+        expect(nb(true, false)).toBe(v.boss.y + v.chipShift);
+        expect(nb(false, true)).toBe(L.hud.chips.y + L.hud.chips.h + NOTICE_GAP);
+        expect(nb(true, true)).toBe(L.hud.chips.y + v.chipShift + L.hud.chips.h + NOTICE_GAP);
+        continue;
+      }
+      expect(nb(false, false)).toBe(v.boss.y);
+      expect(nb(true, false)).toBe(v.boss.y + v.boss.h + NOTICE_GAP);
     }
   });
   it("ekranın üst %25'i: HUD izin verdikçe başlık + 1 satır %25 içinde", () => {
