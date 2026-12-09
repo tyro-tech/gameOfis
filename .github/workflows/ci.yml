@@ -1,0 +1,47 @@
+# CI: main'e her push'ta ve PR'larda tam `npm run check` (herkese açık repo: ücretsiz).
+# Yerelde küçük işlerde `npm run check:fast`; tam kapı burada arka planda koşar (docs/engineering/checks.md).
+# Yalnız belge/ofis/tanıtım/dondurulmuş legacy değiştiyse koşmaz. Hata e-postasını GitHub kendisi yollar.
+# Ses yok: testler --mute-audio / ?test / of_mute=1 kullanır; CI'da ses aygıtı zaten yok.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'studio/**'
+      - 'promo/**'
+      - 'legacy/**'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'studio/**'
+      - 'promo/**'
+      - 'legacy/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
