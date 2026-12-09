@@ -133,8 +133,10 @@ describe('bayraklar kapalı: tek takvim (bugünkü oyun)', () => {
         expect(calScope(m, p, ''), `${m}/${p}`).toBe('survivor');
     expect(calScope('story', 'pinar', '')).toBe('story'); // mod menüsünden Hikâye (bayrak `?modes`)
   });
-  it('bayrakla Hikâye dilimi (Pınar) Hikâye kapsamında; başka persona Survivor', () => {
-    expect(calScope('survivor', 'pinar', '?ocak')).toBe('story');
+  it('Hikâye dilimi yalnız Hikâye modunda (F4I): Survivor bayrakla da Survivor takviminde', () => {
+    expect(calScope('story', 'pinar', '?ocak&modes')).toBe('story');
+    expect(calScope('story', 'pinar', '')).toBe('story');
+    expect(calScope('survivor', 'pinar', '?ocak')).toBe('survivor');
     expect(calScope('survivor', 'mahmut', '?ocak')).toBe('survivor');
     expect(calScope('overtime', 'pinar', '?ocak')).toBe('survivor');
   });

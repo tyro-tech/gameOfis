@@ -220,7 +220,8 @@ const TABLE: Table = {
     return go('prep', { op: 'morning', persona: e.persona });
   },
   retry: (s, e) => (ANY_RUN.includes(s) ? go('shift', { op: 'stopRun' }, start('Game', e.data)) : null),
-  ending: (s, e) =>
+  // F4I: gerçek son (İstifa) ana menüye: mod menüsü açıkken mod ekranı (Hikâye oradan girilir), kapalıyken bugünkü başlık
+  ending: (s, e, c) =>
     ANY_RUN.includes(s)
       ? go(
           'ending',
@@ -231,7 +232,7 @@ const TABLE: Table = {
             next:
               e.choice === 'kal'
                 ? { scene: 'Shop', data: { weekend: true, persona: e.persona } }
-                : { scene: 'Title', data: {} },
+                : { scene: c.modes ? 'Modes' : 'Title', data: {} },
           }),
         )
       : null,

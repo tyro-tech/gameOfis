@@ -205,10 +205,14 @@ describe('E4 sabit twist: patron (1. hafta Cuma kazancı, dilim açıkken)', () 
 });
 
 describe('bayrak kapalı: oyun aynen', () => {
-  it('gerçek veri: ocak kapalı, dilim yalnız ?ocak ile', () => {
+  it('gerçek veri: ocak kapalı, dilim yalnız Hikâye modunda (F4I)', () => {
     expect(ROOM.on).toBe(false);
+    expect(ROOM.slice?.mode).toEqual(['story']);
     expect(sliceOn('survivor', 'pinar', '')).toBe(false);
-    expect(sliceOn('survivor', 'pinar', '?ocak')).toBe(true);
+    expect(sliceOn('survivor', 'pinar', '?ocak')).toBe(false); // ocak odası açık, dilim yok
+    expect(sliceOn('story', 'pinar', '?ocak&modes')).toBe(true);
+    expect(sliceOn('story', 'pinar', '')).toBe(true);
+    expect(sliceOn('story', 'mahmut', '?ocak')).toBe(false);
     expect(sliceOn('survivor', 'mahmut', '?ocak')).toBe(false);
     expect(sliceOn('daily', 'pinar', '?ocak')).toBe(false);
     expect(sliceOn(undefined, 'pinar', '?ocak')).toBe(false);
@@ -241,10 +245,11 @@ describe('E5 10:30 "Dinle": pano ipucu h1-pzt', () => {
     expect(CHOICES_JSON.v2.scenes.murat.fx.listen.clue).toBe('h1-pzt');
   });
   it('yalnız dilim açıkken ve ipucunun haftasında', () => {
-    expect(choiceClue('h1-pzt', 'survivor', 'pinar', '?test&ocak', 1)).toBe(true);
+    expect(choiceClue('h1-pzt', 'story', 'pinar', '?test&ocak&modes', 1)).toBe(true);
+    expect(choiceClue('h1-pzt', 'survivor', 'pinar', '?test&ocak', 1)).toBe(false); // F4I: Survivor'da dilim yok
     expect(choiceClue('h1-pzt', 'survivor', 'pinar', '?test', 1)).toBe(false); // bayrak kapalı
-    expect(choiceClue('h1-pzt', 'survivor', 'pinar', '?ocak', 2)).toBe(false); // 2. hafta
-    expect(choiceClue('h1-pzt', 'survivor', 'ibrahim', '?ocak', 1)).toBe(false);
-    expect(choiceClue(undefined, 'survivor', 'pinar', '?ocak', 1)).toBe(false);
+    expect(choiceClue('h1-pzt', 'story', 'pinar', '?ocak', 2)).toBe(false); // 2. hafta
+    expect(choiceClue('h1-pzt', 'story', 'ibrahim', '?ocak', 1)).toBe(false);
+    expect(choiceClue(undefined, 'story', 'pinar', '?ocak', 1)).toBe(false);
   });
 });

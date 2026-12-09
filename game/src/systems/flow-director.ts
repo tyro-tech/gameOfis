@@ -96,10 +96,12 @@ export const Flow = {
       this.state = cur;
     } else {
       this.state = out.state;
+      // F4I: kapanış zinciri ana menüye inince (gerçek son) de oturumun Hikâye'si kapanır, Survivor takvimi üste gelir
+      const home = ev.type === 'quit' || (ev.type === 'step' && out.state === 'menu');
       if (ev.type === 'pickMode') this.story = ev.mode === 'story';
-      else if (ev.type === 'quit') this.story = false;
+      else if (home) this.story = false;
       if (ev.type === 'pickMode') syncScope(calScope(ev.mode, ev.persona, location.search));
-      else if (ev.type === 'quit' || ev.type === 'menu') syncScope('survivor');
+      else if (home || ev.type === 'menu') syncScope('survivor');
       for (const s of out.steps) play(from, s, this.trace);
     }
     if (this.trace.length > TRACE_MAX) this.trace.splice(0, this.trace.length - TRACE_MAX);

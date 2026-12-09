@@ -181,9 +181,17 @@ export function endingList(kind: EndKind, persona: string, after: TrueEnd, tour:
 
 /**
  * Karar (saf, kayıt yerinde): Kal → `story.done` 'kal', tur +1, yeni tur 1. haftanın Pazartesi'si (Hikâye takvimi gün
- * 0, Fesih 0); İstifa yalnız şartlar tamsa (`story.done` 'istifa'), kilitliyse null (kayıt değişmez). Survivor
- * finaline (`finale`) ve takvimine dokunmaz (F4H). Dönen: oynatılacak liste.
+ * 0, Fesih 0); İstifa yalnız şartlar tamsa (`story.done` 'istifa'; F4I: Hikâye takvimi de H1 Pazartesi'ye döner, tur,
+ * pano ve ilişkiler kalır), kilitliyse null (kayıt değişmez). Survivor finaline (`finale`) ve takvimine dokunmaz (F4H).
+ * Dönen: oynatılacak liste.
  */
+/** Hikâye takvimini 1. haftanın Pazartesi'sine al (gün 0, Fesih 0); oynanan ya da park eden hangisiyse. */
+function restartStory(sv: SaveData) {
+  const c = calOf(sv, 'story');
+  c.day = 0;
+  c.tries = 0;
+}
+
 export function chooseEnd(
   sv: SaveData,
   kind: EndKind,
@@ -193,12 +201,11 @@ export function chooseEnd(
   if (kind === 'istifa') {
     if (!trueEndOf(sv, persona, hub).ok) return null;
     sv.story = { ...sv.story, done: 'istifa' };
+    restartStory(sv);
     return endingList('istifa', persona, trueEndOf(sv, persona, hub), tourOf(sv));
   }
   sv.story = { ...sv.story, done: 'kal' };
   sv.tour = tourOf(sv) + 1;
-  const c = calOf(sv, 'story');
-  c.day = 0;
-  c.tries = 0;
+  restartStory(sv);
   return endingList('kal', persona, trueEndOf(sv, persona, hub), sv.tour);
 }

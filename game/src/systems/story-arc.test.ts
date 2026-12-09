@@ -265,6 +265,23 @@ describe('E5 final: Defter + kilitli kapı', () => {
       { ...G[3], btn: END_LABEL.menu },
     ]);
   });
+  it('F4I: İstifa sonrası Hikâye takvimi H1 Pazartesi; story.done, tur, pano, ilişkiler ve Survivor yerinde', () => {
+    const rel = { mahmut: 3, timur: 3, hale: 3 } as SaveData['rel'];
+    const sv = save({ day: 6, tour: 2, clues: [...H1, ...H2], rel });
+    useScope(sv, 'story'); // Survivor (gün 6) park
+    Object.assign(sv, { day: 9, tries: 1 }); // Hikâye H2 Cuma
+    expect(chooseEnd(sv, 'istifa', 'pinar')).not.toBeNull();
+    expect([sv.story.done, sv.tour, sv.day, sv.tries]).toEqual(['istifa', 2, 0, 0]);
+    expect([sv.clues, sv.rel]).toEqual([[...H1, ...H2], rel]);
+    expect(calOf(sv, 'survivor').day).toBe(6);
+    // Hikâye takvimi park ederken de (kayıt Survivor kapsamında) aynı
+    const t = save({ day: 6, tour: 2, clues: [...H1, ...H2], rel });
+    useScope(t, 'story');
+    t.day = 9;
+    useScope(t, 'survivor');
+    chooseEnd(t, 'istifa', 'pinar');
+    expect([t.day, calOf(t, 'story').day, calOf(t, 'story').tries, t.tour]).toEqual([6, 0, 0, 2]);
+  });
   it('normal ve gerçek son panelleri onaylı veriden (4 + 4) ve sahneleri var', () => {
     expect(FINAL.normal).toHaveLength(4);
     expect(FINAL.gercek).toHaveLength(4);

@@ -176,6 +176,12 @@ describe('F5A mod menüsü (ctx.modes)', () => {
     expect(ops(next('shift', { type: 'quit' }, on))).toEqual(['quitRun', 'stopRun', 'start:Modes']);
     expect(ops(next('hub', { type: 'quit' }, on))).toEqual(['quitRun', 'stopRun', 'start:Modes']);
     expect(ops(next('menu', { type: 'reload' }, on))).toEqual(['start:Modes']);
+    // F4I: gerçek son (İstifa) mod ekranına; Kal yine hafta sonuna
+    const ist = next('result', { type: 'ending', choice: 'istifa', persona: 'pinar', list: [] }, on);
+    expect(ist.steps[1]).toMatchObject({ data: { next: { scene: 'Modes' } } });
+    expect(next('ending', { type: 'step', next: { scene: 'Modes' } }, on).state).toBe('menu');
+    const kal = next('result', { type: 'ending', choice: 'kal', persona: 'pinar', list: [] }, on);
+    expect(kal.steps[1]).toMatchObject({ data: { next: { scene: 'Shop' } } });
     // Özlük/Sicil (Personel Dosyası'ndan) yine Personel Dosyası'na döner
     expect(ops(next('shop', { type: 'back' }, on))).toEqual(['start:Title']);
   });

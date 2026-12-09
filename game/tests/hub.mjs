@@ -6,13 +6,14 @@
 // - Bayrak AÇIK (`?test&ocak`): tutanak "ÇAY OCAĞI" → ocak (tek dokunuş) → Özlük → Kapat → ocak → Sicil → Geri → ocak
 //   → Devam → KISA sabah (F3C: doğrudan Mesai Kartı) → "Mesaiye başla" → mesai. Birincil dokunuş ≤ taban (Özlük/Sicil
 //   gezintisi isteğe bağlı, sayılmaz). Devam ≤ 10 sn'de açık, dokunma hedefleri ≥ 44 pt, Murat onaylı satır söyler.
+//   F4I: Survivor'da (Pınar dahil) Hikâye dilimi yok: yalnız 4 ana nesne, ziyaretçi/pano/Bedo yok.
 // Gerçek dokunuş (telefon: touchscreen) ve fare (PC) koordinatla verilir; sahne kancası `Hub.probe`.
-// - Hikâye 1. hafta dilimi (F4B, `?test&ocak`, Pınar): Pzt→Cuma her gün kazan → ocak → Murat (gün satırı + cevap) →
+// - Hikâye 1. hafta dilimi (F4B; F4I: Hikâye modunda, `?test&ocak&modes`, Pınar): Pzt→Cuma her gün kazan → ocak → Murat (gün satırı + cevap) →
 //   ziyaretçi (takvim: Mahmut, Timur, Hale, Erhan, Serkan) → Devam → Mesai Kartı → mesai. Cuma kazancı sabit twist
 //   `patron` → Cuma satırı + h1-cum; pano ipuçları birikir.
 // - Hikâye 2. hafta + iki son (F4E): H2 Pzt→Per (Hüseyin, İbo, Mehmet, Nuri; Salı Murat yok → defter, h2-sal tekil;
 //   Per Bedo h2-per) → Cuma final: İstifa kilitli + üç şart → Kal → normal son (kalem, son ekranı) → hafta sonu, tur 2.
-//   Şartlar tamken (kayıt kancası) İstifa açık → gerçek son → menü.
+//   Şartlar tamken (kayıt kancası) İstifa açık → gerçek son → mod menüsü; Hikâye takvimi H1 Pazartesi (F4I).
 // Kareler: node game/tests/hub.mjs --shots <klasör> → f3c-*, f4b-*, f4e-*.png (telefon 402×874 DPR3, PC 1920×1080).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +52,7 @@ const ok = (cond, msg) => {
 };
 const errs = [];
 // eğitim ve prolog görülmüş, 2. gün (Salı): sabah kısa yol
-// F4H: Hikâye ile Survivor ayrı takvim (schema 8): ikisi de Salı (bayraklı yolda Pınar Hikâye takviminde oynar)
+// F4H: Hikâye ile Survivor ayrı takvim (schema 8): ikisi de Salı (F4I: bayraklı Survivor yolu Survivor takviminde)
 const SAVE = {
   schema: 8,
   seenTut: true,
@@ -178,10 +179,13 @@ async function run(name, vp, flag) {
   });
   ok(pr.state === 'hub', `${name}: akış durumu hub`);
   ok(Number.isInteger(pr.k) && pr.k >= 2, `${name}: sanat tam sayı ölçek ×${pr.k}`);
-  // 4 ana nesne + Hikâye dilimi (Pınar, Survivor 1. hafta): pano, gelen geçen (Salı: Timur), Bedo
+  // F4I: Survivor'da (Pınar da) Hikâye dilimi yok: yalnız 4 ana nesne; pano, gelen geçen, Bedo yok
   const ids = pr.objects.map((o) => o.id).join(', ');
-  ok(pr.objects.length === 7, `${name}: 7 nesne (${ids})`);
-  ok(pr.visitor === 'timur', `${name}: Salı ziyaretçisi Timur (${pr.visitor})`);
+  ok(pr.objects.length === 4, `${name}: 4 nesne, dilim yok (${ids})`);
+  ok(
+    pr.visitor === null && pr.clues.length === 0,
+    `${name}: ziyaretçi ${pr.visitor}, pano ${pr.clues.length}`,
+  );
   const minPt = Math.min(...pr.objects.flatMap((o) => [o.hit.w, o.hit.h]), pr.btn.h, pr.menu.h) * pr.s;
   ok(minPt >= 44, `${name}: en küçük dokunma hedefi ${minPt} CSS px ≥ 44`);
   ok(
@@ -236,6 +240,16 @@ async function run(name, vp, flag) {
   await ctx.close();
 }
 
+/**
+ * F4I: Hikâye dilimi yalnız Hikâye modunda. Mod menüsünden Hikâye seçilmiş oturum (`Flow.story`, `pickMode` ile aynı
+ * bayrak; sabah ara sahnesi atlanır): elle sürülen gün mesaisi `story` modunda, sonraki günler yönetmenden aynı modda.
+ */
+const startStory = (pg) =>
+  pg.evaluate(() => {
+    window.__flow.story = true;
+    window.__ofis.scene.getScene('Modes').scene.start('Game', { persona: 'pinar', seed: 7, manual: true });
+  });
+
 /** F4B: Pzt→Cuma tur (kazanç → ocak → Murat + ziyaretçi → Devam → Mesai Kartı). */
 async function tour(name, vp) {
   const ctx = await b.newContext(vp);
@@ -270,8 +284,8 @@ async function tour(name, vp) {
     }
     throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
   };
-  await pg.goto(`http://localhost:${PORT}/?test&card&ocak`);
-  await active('Title');
+  await pg.goto(`http://localhost:${PORT}/?test&card&ocak&modes`);
+  await active('Modes');
   await pg.evaluate(
     (sv) => {
       localStorage.clear();
@@ -282,10 +296,8 @@ async function tour(name, vp) {
     { seenTut: true, seenProlog: true, day: 0, gold: 0, runs: 0, wins: 0 },
   );
   await pg.reload();
-  await active('Title');
-  await pg.evaluate(() =>
-    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 7, manual: true }),
-  );
+  await active('Modes');
+  await startStory(pg);
   const DAYS = ['pzt', 'sal', 'car', 'per', 'cum'],
     WHO = ['mahmut', 'timur', 'hale', 'erhan', 'serkan'];
   for (let d = 0; d < 5; d++) {
@@ -363,7 +375,7 @@ async function tour(name, vp) {
   await ctx.close();
 }
 
-/** F4E: kayıtla başlayan Hikâye oturumu (Pınar, `?ocak`); kazanç → tutanak ortak yardımcıları. */
+/** F4E: kayıtla başlayan Hikâye oturumu (Pınar, F4I: Hikâye modu `?ocak&modes`); kazanç → tutanak ortak yardımcıları. */
 async function storySession(name, vp, sv) {
   const ctx = await b.newContext(vp);
   const pg = await ctx.newPage();
@@ -422,8 +434,8 @@ async function storySession(name, vp, sv) {
   };
   const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
   const shot = (n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `f4e-${name}-${n}.png`) });
-  await pg.goto(`http://localhost:${PORT}/?test&card&ocak`);
-  await active('Title');
+  await pg.goto(`http://localhost:${PORT}/?test&card&ocak&modes`);
+  await active('Modes');
   await pg.evaluate((sv) => {
     localStorage.clear();
     localStorage.setItem('of_mute', '1');
@@ -431,10 +443,8 @@ async function storySession(name, vp, sv) {
     localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
   }, sv);
   await pg.reload();
-  await active('Title');
-  await pg.evaluate(() =>
-    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 7, manual: true }),
-  );
+  await active('Modes');
+  await startStory(pg);
   return { ctx, pg, tap, active, wait, probe, stable, tapText, winTo, save, shot };
 }
 const H1C = ['h1-pzt', 'h1-sal', 'h1-car', 'h1-per', 'h1-cum'];
@@ -608,12 +618,14 @@ async function trueEnd(name, vp) {
     ok(await cutTo(S, '18:01 · TÜM ŞİRKETE'), `${name} gerçek son: pano maili paneli`);
     await wait(SHOTS ? 3000 : 0);
     await S.shot('gercek');
-    await S.tapText('Cut', 'Geç ›', 'Title');
+    await S.tapText('Cut', 'Geç ›', 'Modes');
     const sv = await S.save();
     // F4H: gerçek son `story.done`; önceden görülmüş Survivor finali (`finale: 'kal'`) yerinde
+    // F4I: Hikâye takvimi H1 Pazartesi (menüde park eder), Survivor takvimi (gün 9) üstte
+    const sday = sv.cal?.of === 'story' ? sv.cal.day : sv.day;
     ok(
-      sv.story?.done === 'istifa' && sv.finale === 'kal' && sv.tour === 2,
-      `${name} gerçek son → menü; Hikâye sonu ${sv.story?.done}, Survivor finali ${sv.finale}, tur ${sv.tour}`,
+      sv.story?.done === 'istifa' && sv.finale === 'kal' && sv.tour === 2 && sday === 0 && sv.day === 9,
+      `${name} gerçek son → menü; Hikâye sonu ${sv.story?.done}, Survivor finali ${sv.finale}, tur ${sv.tour}, Hikâye gün ${sday}, Survivor gün ${sv.day}`,
     );
   }
   ok(

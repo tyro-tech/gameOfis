@@ -58,7 +58,7 @@
       }
     ],
     "slice": {
-      "mode": ["story", "survivor"],
+      "mode": ["story"],
       "persona": ["pinar"]
     }
   },
