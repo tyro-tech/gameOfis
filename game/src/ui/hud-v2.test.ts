@@ -1,0 +1,170 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { BIG_K, BOSS_MIN_W, HUD_DATA, hud2Hook, hud2On } from './hud-v2';
+import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
+import { ultiPlace } from './ulti-place';
+
+type Case = [w: number, h: number, dpr: number, input: InputMode, top: number, bottom: number];
+
+// F5D: bayrak kapalıyken HUD birebir bugünkü. Parmak izi origin/main 9baa5d2'deki computeLayout çıktısından (hud +
+// world); bu dosya ya da hud-v2.ts değişse de kapalı yol aynı kalmalı.
+const BASE: Case[] = [
+  [402, 874, 3, 'touch', 59, 34],
+  [375, 667, 2, 'touch', 20, 0],
+  [960, 540, 1, 'mouse', 0, 0],
+  [1366, 768, 1, 'mouse', 0, 0],
+  [874, 402, 3, 'touch', 0, 21],
+  [1920, 1080, 1, 'mouse', 0, 0],
+  [820, 1180, 2, 'touch', 24, 20],
+];
+const BASE_PRINT = 'b3a261f43ac555ee';
+
+const lay = ([w, h, dpr, input, t, b]: Case, hud2?: boolean, big?: boolean) =>
+  computeLayout({ cssW: w, cssH: h, dpr, input, safe: { t, b, l: 0, r: 0 }, hud2, big });
+const print = (ls: Layout[]) =>
+  createHash('sha256')
+    .update(JSON.stringify(ls.map((L) => ({ hud: L.hud, world: L.world }))))
+    .digest('hex')
+    .slice(0, 16);
+
+describe('HUD v2 bayrağı', () => {
+  it('veride kapalı; ?hud2 açar, ?hud2=0 kapatır', () => {
+    expect(HUD_DATA.v2).toBe(false);
+    expect(hud2On('')).toBe(false);
+    expect(hud2On('?test')).toBe(false);
+    expect(hud2On('?test&hud2')).toBe(true);
+    expect(hud2On('?hud2=1&test')).toBe(true);
+    expect(hud2On('?test&hud2=0', { v2: true })).toBe(false);
+    expect(hud2On('?test', { v2: true })).toBe(true);
+    expect(hud2Hook('?test&hud20')).toBe(null);
+  });
+  it('kapalıyken HUD ve dünya birebir bugünkü (parmak izi)', () => {
+    expect(print(BASE.map((c) => lay(c)))).toBe(BASE_PRINT);
+    expect(print(BASE.map((c) => lay(c, false, true)))).toBe(BASE_PRINT);
+    for (const c of BASE) expect(lay(c).hud.v2).toBeUndefined();
+  });
+});
+
+// kabul: 402×874, 375×667, 960×540, 1366×768 (+ yatay telefon, iPad dikey), Büyük yazı açık/kapalı, çentikli ve çentiksiz
+const V2: Case[] = [
+  [402, 874, 3, 'touch', 59, 34],
+  [402, 874, 3, 'touch', 0, 0],
+  [375, 667, 2, 'touch', 20, 0],
+  [960, 540, 1, 'mouse', 0, 0],
+  [960, 540, 1, 'touch', 0, 0],
+  [1366, 768, 1, 'mouse', 0, 0],
+  [1366, 768, 1, 'touch', 0, 0],
+  [874, 402, 3, 'touch', 0, 21],
+  [667, 375, 2, 'mouse', 0, 0],
+  [820, 1180, 2, 'touch', 24, 20],
+  [1920, 1080, 1, 'mouse', 0, 0],
+];
+
+/** HUD öğeleri (ad → kutu); ulti sol sütunu (dokunma alanı + farede E kapağı ve ad) dahil */
+function items(L: Layout, side: 'L' | 'R' = 'L') {
+  const h = L.hud,
+    v = h.v2!,
+    u = ultiPlace(L, side),
+    out: [string, Rect][] = [
+      ['kimlik', h.identity],
+      ['saat', h.clock],
+      ['mola', h.pause],
+      ['bilet', h.ticket],
+      ['gündem', v.agenda],
+      ['boss', v.boss],
+      ['ulti', { x: u.cx - u.hit / 2, y: v.side.y, w: u.hit, h: v.side.h }],
+      ['çipler', h.chips],
+      ['toast', h.toast],
+      ['ipucu', h.hint],
+    ];
+  if (h.esc) out.push(['esc', h.esc]);
+  if (h.keys) out.push(['tuşlar', h.keys]);
+  if (h.notice) out.push(['bildirim', h.notice]);
+  return out;
+}
+const name = (c: Case, big: boolean) =>
+  `${c[0]}×${c[1]}@${c[2]} ${c[3]}${c[4] ? ' çentik' : ''}${big ? ' büyük' : ''}`;
+
+describe('HUD v2 yerleşimi', () => {
+  for (const c of V2)
+    for (const big of [false, true]) {
+      const L = lay(c, true, big),
+        h = L.hud,
+        v = h.v2!;
+      it(`${name(c, big)}: öğeler çakışmaz, ekranda, alt %30 boş, hedefler ≥ 44`, () => {
+        expect(h.kind).toBe('corners');
+        expect(v.big).toBe(big);
+        for (const side of ['L', 'R'] as const) {
+          const list = items(L, side);
+          for (const [n, r] of list) {
+            expect(r.x, `${n} sol`).toBeGreaterThanOrEqual(0);
+            expect(r.x + r.w, `${n} sağ`).toBeLessThanOrEqual(L.W);
+            expect(r.y, `${n} üst (çentik altı)`).toBeGreaterThanOrEqual(L.safe.t);
+            // başparmak bölgesi: ekranın alt %30'u
+            expect(r.y + r.h, `${n} alt %30'a girmez`).toBeLessThanOrEqual(v.thumb.y);
+          }
+          // toast ve ipucu aynı yuvada: ipucu yalnız eğitimde, toast eğitimde çıkmaz (UIScene.offerHint)
+          const pair = (x: string, y: string) => [x, y].sort().join() === ['ipucu', 'toast'].sort().join();
+          for (let a = 0; a < list.length; a++)
+            for (let b = a + 1; b < list.length; b++)
+              if (!pair(list[a][0], list[b][0]))
+                expect(overlaps(list[a][1], list[b][1]), `${list[a][0]} × ${list[b][0]} (${side})`).toBe(
+                  false,
+                );
+        }
+        expect(v.thumb.y).toBe(Math.floor(L.H * 0.7));
+        // dokunma hedefleri: mola, gündem rozeti, ulti
+        for (const r of [h.pause, v.agenda]) expect(Math.min(r.w, r.h)).toBeGreaterThanOrEqual(TOUCH_MIN);
+        expect(h.ulti.hit).toBeGreaterThanOrEqual(TOUCH_MIN);
+      });
+      it(`${name(c, big)}: boss üst ortada geniş, oyuncu sol üst, saat + mola sağ üst, ulti sol kenar`, () => {
+        // boss: en az BOSS_MIN_W, ekranın ortasını kapsar, HUD'un üst bandında
+        expect(v.boss.w).toBeGreaterThanOrEqual(Math.min(BOSS_MIN_W, L.W - L.edge.l - L.edge.r));
+        expect(v.boss.x).toBeLessThan(L.W / 2);
+        expect(v.boss.x + v.boss.w).toBeGreaterThan(L.W / 2);
+        expect(v.boss.y + v.boss.h).toBeLessThanOrEqual(h.chips.y);
+        // kimlik sol üst; can + terfi kümenin içinde
+        expect(h.identity.x).toBe(L.edge.l);
+        expect(h.identity.y).toBe(L.edge.t);
+        for (const r of [h.hp, h.xp, h.portrait]) {
+          expect(r.x).toBeGreaterThanOrEqual(h.identity.x);
+          expect(r.x + r.w).toBeLessThanOrEqual(h.identity.x + h.identity.w);
+          expect(r.y + r.h).toBeLessThanOrEqual(h.identity.y + h.identity.h);
+        }
+        expect(h.hp.w).toBeGreaterThanOrEqual(96);
+        // kompakt kümede unvan kendi satırında (adın altı, canın üstü)
+        if (v.title) {
+          expect(v.title.y).toBeGreaterThan(h.identity.y);
+          expect(v.title.y + v.title.h).toBeLessThanOrEqual(h.hp.y);
+        }
+        // saat ve mola sağ üst, mola en sağda
+        expect(h.pause.x + h.pause.w).toBe(L.W - L.edge.r);
+        expect(h.pause.y).toBe(L.edge.t);
+        expect(h.clock.y).toBe(L.edge.t);
+        expect(h.clock.x).toBeGreaterThan(L.W / 2);
+        // ulti sol kenarda, ekranın yarısının altında değilse fare (sol orta)
+        expect(h.ulti.cx - h.ulti.hit / 2).toBeGreaterThanOrEqual(0);
+        expect(h.ulti.cx).toBeLessThan(L.W / 4);
+        expect(h.ulti.cy).toBeGreaterThan(h.chips.y + h.chips.h);
+        if (c[3] === 'touch') expect(v.side.y + v.side.h).toBe(v.thumb.y - 8);
+        // farede altında "E" + ad (sığmazsa köşede E); PC boyutlarında hep sığar
+        if (c[3] === 'touch') expect(h.ulti.key).toBe(false);
+        if (c[3] === 'mouse' && c[0] >= 960) expect(h.ulti.key).toBe(true);
+        // Büyük yazı: boss ad satırı ×1,25
+        expect(v.bossFont).toBe(Math.round(16 * (big ? BIG_K : 1)));
+        // dünya: şerit yok, kamera ofseti yok
+        expect(L.world.followOffsetY).toBe(0);
+      });
+    }
+  it('Büyük yazıda boss çubuğu büyür, alttaki öğeler aşağı kayar (taşmadan)', () => {
+    const a = lay([402, 874, 3, 'touch', 59, 34], true, false).hud,
+      b = lay([402, 874, 3, 'touch', 59, 34], true, true).hud;
+    expect(b.v2!.boss.h).toBeGreaterThan(a.v2!.boss.h);
+    expect(b.chips.y).toBeGreaterThan(a.chips.y);
+  });
+  it('dikey telefonda boss çubuğu kimliğin altında tam genişlik, PC ve yatayda üst satırda', () => {
+    expect(lay([402, 874, 3, 'touch', 59, 34], true).hud.v2!.bossRow).toBe('below');
+    expect(lay([960, 540, 1, 'mouse', 0, 0], true).hud.v2!.bossRow).toBe('top');
+    expect(lay([1366, 768, 1, 'mouse', 0, 0], true).hud.v2!.bossRow).toBe('top');
+  });
+});
