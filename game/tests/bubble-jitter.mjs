@@ -79,7 +79,7 @@ try {
       if (m.type() === 'error') errs.push(`${name} ${m.text()}`);
     });
     const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 2, wins: 2 };
-    await pg.goto(`http://localhost:${PORT}/?test`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
     await pg.evaluate((sv) => {
       localStorage.clear();
       localStorage.setItem('of_mute', '1');

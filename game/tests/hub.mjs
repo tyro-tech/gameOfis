@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Çay ocağı F3A/F3C headless testi (ADR 0019 adım 3, §7). Önce: npm run game:build. Sessiz (?test, --mute-audio,
 // of_mute=1).
-// - Bayrak KAPALI (`?test`): tutanak birincil düğmesi bugünkü etiket → sabah "Geç ›" → Mesai Kartı "Mesaiye başla"
+// - Bayrak KAPALI (`?test&ocak=0`; F5F'den beri veride açık): tutanak birincil düğmesi bugünkü etiket → sabah "Geç ›" → Mesai Kartı "Mesaiye başla"
 //   → mesai; ocak hiç açılmaz. Birincil dokunuş sayılır (taban).
-// - Bayrak AÇIK (`?test&ocak`): tutanak "ÇAY OCAĞI" → ocak (tek dokunuş) → Özlük → Kapat → ocak → Sicil → Geri → ocak
+// - Bayrak AÇIK (varsayılan `?test`): tutanak "ÇAY OCAĞI" → ocak (tek dokunuş) → Özlük → Kapat → ocak → Sicil → Geri → ocak
 //   → Devam → KISA sabah (F3C: doğrudan Mesai Kartı) → "Mesaiye başla" → mesai. Birincil dokunuş ≤ taban (Özlük/Sicil
 //   gezintisi isteğe bağlı, sayılmaz). Devam ≤ 10 sn'de açık, dokunma hedefleri ≥ 44 pt, Murat onaylı satır söyler.
 //   F4I: Survivor'da (Pınar dahil) Hikâye dilimi yok: yalnız 4 ana nesne, ziyaretçi/pano/Bedo yok.
@@ -122,7 +122,8 @@ async function run(name, vp, flag) {
   /** birincil yol dokunuşu (tutanak → mesai); Özlük/Sicil/Murat gezintisi sayılmaz */
   let taps = 0;
   // `card`: Mesai Kartı `?test`'te kendini geçer; dokunuş sayımı için gösterilir (iki yolda da)
-  const url = `http://localhost:${PORT}/?test&card${flag ? '&ocak' : ''}`;
+  // F5F: ocak varsayılan açık (açık yol = varsayılan, kapalı yol `ocak=0`); Survivor Personel Dosyası'ndan (`modes=0`)
+  const url = `http://localhost:${PORT}/?test&card&modes=0${flag ? '' : '&ocak=0'}`;
   await pg.goto(url);
   await active('Title');
   await pg.evaluate((sv) => {
@@ -663,7 +664,7 @@ try {
       const ctx = await b.newContext(vp);
       const pg = await ctx.newPage();
       pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
-      await pg.goto(`http://localhost:${PORT}/?test&ocak`);
+      await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
       await pg.evaluate(() => localStorage.setItem('of_mute', '1'));
       await pg.evaluate(() =>

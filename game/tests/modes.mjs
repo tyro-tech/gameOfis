@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // F5A mod menüsü headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
-// - Bayrak KAPALI (`?test`, `?test&modes=0`): açılış bugünkü gibi Personel Dosyası; mod ekranı hiç açılmaz.
-// - Bayrak AÇIK (`?test&modes`), ilerlemesi olan eski kayıt: açılış mod ekranı (ilerleme kayıtta aynı), kutular
+// - Bayrak KAPALI (`?test&modes=0`; F5F'den beri veride açık): açılış bugünkü gibi Personel Dosyası; mod ekranı hiç açılmaz.
+// - Bayrak AÇIK (varsayılan `?test` PC'de, `?test&modes` telefonda), ilerlemesi olan eski kayıt: açılış mod ekranı (ilerleme kayıtta aynı), kutular
 //   ekranda ve ≥ 44 pt (telefon 402×874 DPR3 dokunma, PC 960×540 fare + klavye).
 //   PC klavye: oklar + Enter → Survivor → Personel Dosyası (yalnız Kısa/Tam) → Esc → mod ekranı.
 //   Telefon: Fazla Mesai → Personel Dosyası (FAZLA MESAİYE BAŞLA) → "‹ Modlar" → mod ekranı; Hikâye → sabah (Pınar),
@@ -114,7 +114,8 @@ async function open(name, vp, q) {
 }
 
 // --- bayrak kapalı: açılış bugünkü ---
-for (const q of ['', '&modes=0']) {
+// F5F: bayrak veride açık; kapalı yol yalnız `?modes=0` ile
+for (const q of ['&modes=0']) {
   const { ctx, pg, isOn } = await open(`off${q}`, PC, q);
   ok(await isOn('Title'), `kapalı${q}: açılış Personel Dosyası`);
   ok(!(await isOn('Modes')), `kapalı${q}: mod ekranı yok`);
@@ -137,7 +138,7 @@ for (const [name, vp] of [
   ['yatay telefon 874×402', { ...PHONE, viewport: { width: 874, height: 402 } }],
   ['yatay SE 667×375', { ...PHONE, viewport: { width: 667, height: 375 }, deviceScaleFactor: 2 }],
 ]) {
-  const { ctx, pg } = await open(`fit ${name}`, vp, '');
+  const { ctx, pg } = await open(`fit ${name}`, vp, '&modes=0');
   const p = await pg.evaluate(() => window.__ofis.scene.getScene('Title').probe);
   const inside = (r) => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= p.W + 0.5 && r.y + r.h <= p.H + 0.5;
   ok(!!p && !cut(p.strip, p.info), `${name}: kadro şeridi bilgi bloğuna binmez`);
@@ -175,7 +176,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
 
 // --- PC 960×540: klavye ---
 {
-  const { ctx, pg, active, isOn } = await open('pc', PC, '&modes');
+  const { ctx, pg, active, isOn } = await open('pc', PC, ''); // F5F: varsayılan = açık
   ok(await isOn('Modes'), 'pc: eski oyuncu açılışta mod ekranına düşer');
   const sv = await saved(pg);
   ok(sv.day === 1 && sv.gold === 420 && sv.runs === 1, `pc: ilerleme korunur (gün ${sv.day}, ₺${sv.gold})`);

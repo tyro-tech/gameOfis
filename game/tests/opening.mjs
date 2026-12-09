@@ -56,7 +56,8 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg);
 };
 const errs = [];
-const URL = `http://localhost:${PORT}/?test&cover`;
+// F5F: mod menüsü veride açık; açılış testi Personel Dosyası yolunu ölçer (mod ekranı: modes.mjs)
+const URL = `http://localhost:${PORT}/?test&cover&modes=0`;
 const b = await chromium.launch({ args: ['--mute-audio'] });
 try {
   const ctx = await b.newContext({

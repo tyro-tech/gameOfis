@@ -25,10 +25,12 @@ const fixtures = readdirSync(DIR).filter((f) => f.endsWith('.json') && !f.starts
 const ctx = (o: Partial<RunCtx> = {}): RunCtx => ({ pace: 'quick', seed: () => 7, day: 3, tea: null, ...o });
 
 describe('bayrak', () => {
-  it('varsayılan kapalı (veri); Hikâye modu kapalı kalır', () => {
-    expect(MENU.on).toBe(false);
-    expect(menuOn('')).toBe(false);
-    expect(menuOn('?test')).toBe(false);
+  it('varsayılan açık (veri, F5F); ?modes=0 kapatır; Hikâye modu veride kapalı (menü açar)', () => {
+    expect(MENU.on).toBe(true);
+    expect(menuOn('')).toBe(true);
+    expect(menuOn('?test')).toBe(true);
+    expect(menuOn('?test&modes=0')).toBe(false);
+    expect(menuOn('?test', { on: false })).toBe(false);
     expect(MODES.story.enabled).toBe(false);
   });
   it('?modes açar, ?modes=0 kapatır, benzer adlar açmaz', () => {
@@ -176,7 +178,9 @@ describe('bayrak kapalı eşliği', () => {
       hub: true,
       win: true,
     });
-    expect(shiftNext({ persona: 'pinar', weekEnd: false, win: true, mode: 'survivor' }, '?test')).toEqual({
+    expect(
+      shiftNext({ persona: 'pinar', weekEnd: false, win: true, mode: 'survivor' }, '?test&ocak=0'),
+    ).toEqual({
       ev: { type: 'next', persona: 'pinar', weekEnd: false, mode: 'survivor' },
       label: null,
     });

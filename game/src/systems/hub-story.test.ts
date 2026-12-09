@@ -206,8 +206,9 @@ describe('E4 sabit twist: patron (1. hafta Cuma kazancı, dilim açıkken)', () 
 
 describe('bayrak kapalı: oyun aynen', () => {
   it('gerçek veri: ocak kapalı, dilim yalnız Hikâye modunda (F4I)', () => {
-    expect(ROOM.on).toBe(false);
+    expect(ROOM.on).toBe(true); // F5F: ocak varsayılan açık; dilim yine yalnız Hikâye modunda
     expect(ROOM.slice?.mode).toEqual(['story']);
+    expect(sliceOn('survivor', 'pinar', '?ocak=0')).toBe(false);
     expect(sliceOn('survivor', 'pinar', '')).toBe(false);
     expect(sliceOn('survivor', 'pinar', '?ocak')).toBe(false); // ocak odası açık, dilim yok
     expect(sliceOn('story', 'pinar', '?ocak&modes')).toBe(true);

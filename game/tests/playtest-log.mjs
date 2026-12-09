@@ -57,7 +57,7 @@ try {
     if (m.type() === 'error') errs.push(m.text());
   });
   const title = async (q = '') => {
-    await pg.goto(`http://localhost:${PORT}/?test${q}`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0${q}`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
   };
   await title();

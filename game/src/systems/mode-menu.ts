@@ -7,7 +7,7 @@ import type { ModeId } from './mode';
  * Mod menüsü (F5A; vizyon §4, ADR 0016 §2): Hikâye · Survivor · Fazla Mesai, Kısa/Tam ayrı bir ayar (mevcut
  * `prefs.pace`). Saf modül (Phaser yok, `Save` yok); sahne `scenes/ModeScene.ts`. Birim testi mode-menu.test.ts.
  *
- * BAYRAK: `modes.json menu.on` (varsayılan `false`) ya da yerel test kancası `?modes` (`?modes=0` kapatır). Kapalıyken
+ * BAYRAK: `modes.json menu.on` (varsayılan `true`, F5F) ya da yerel test kancası `?modes` (`?modes=0` kapatır). Kapalıyken
  * akış birebir bugünkü: açılış → Personel Dosyası, Hikâye seçilemez (`story.enabled: false`).
  * Açıkken ana menü = mod ekranı: Hikâye (yalnız Pınar) doğrudan sabaha; Survivor ve Fazla Mesai Personel Dosyası'na
  * (persona seçimi) mod seçili olarak gider, oradan "Modlar" ile geri. Kilitli mod yok (Fazla Mesai baştan açık).

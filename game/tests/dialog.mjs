@@ -70,7 +70,7 @@ try {
   });
 
   const fresh = async () => {
-    await pg.goto(`http://localhost:${PORT}/?test`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'));
     await pg.evaluate(() => {
       localStorage.clear();

@@ -67,7 +67,7 @@ try {
   });
   // Her run temiz kayıtla (Pazartesi, 0 hak) ve taze sayfayla başlar → aynı seed aynı run.
   const freshTitle = async () => {
-    await pg.goto(`http://localhost:${PORT}/?test`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
     // önce yükleme bitsin: yarıda kalan indirmeleri WebKit hata olarak bildirir
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.evaluate(() => localStorage.clear());
@@ -381,8 +381,9 @@ try {
     a.intros.length === 5 && won.length >= 4,
     `5 boss geldi (${a.intros.join(',')}); yenilen: ${won.join(', ')}`,
   );
+  // F5F: boss lider varsayılan açık; boss gelince saat durur (BL1), son duruş Son Dakika Müdürü'nün 17:55'i
   ok(
-    a.held.length === 1 && a.held[0] === 891,
+    a.held.at(-1) === 891 && a.held.filter((t) => t >= 885).length === 1,
     `Son Dakika Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
   );
 
@@ -511,6 +512,9 @@ try {
       dt = 1 / 20,
       r = {},
       intros = [];
+    // F5F: boss lider varsayılan açık; burası tek tek saldırı formülünü ölçer (lider çarpanı ve saat kilidi
+    // kendi testinde: aşağıda `bosslead=0/1`), lider kancaları bu sondada kapalı
+    G.lead = null;
     G.w = {};
     G.spawnT = 1e9;
     G.events.on('bossintro', (m) => intros.push(m.type));
@@ -1324,7 +1328,7 @@ try {
       zimmet: 'tepsi',
     };
     const boot = async (q, save) => {
-      await pg.goto(`http://localhost:${PORT}/?test${q}`);
+      await pg.goto(`http://localhost:${PORT}/?test&modes=0${q}`);
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
       await pg.evaluate((sv) => {
         localStorage.clear();
@@ -2146,6 +2150,7 @@ try {
       // joystick parmak kimliği (docs/ux/ulti-and-choices.md §2)
       G.joy = null;
       G.choosing = false;
+      G.ultiZone = null; // F5F: HUD v2'de ulti düğmesi sol kenarda; ilk dokunuş bölge dışı olsun
       const ev = (t, id, x, y) => G.input.emit(t, { id, x: x * devicePixelRatio, y: y * devicePixelRatio });
       ev('pointerdown', 1, 100, 400);
       ev('pointerdown', 2, 300, 700);
@@ -2233,7 +2238,7 @@ try {
 
   // --- FK2 Murat Bey (gizli persona): ?murat ile açılır; kahraman kareleri, Tepsi Turu, çay ×2, kendine çay yok ---
   {
-    await pg.goto(`http://localhost:${PORT}/?test&murat`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0&murat`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.evaluate(() => localStorage.clear());
     await pg.reload();
@@ -2299,7 +2304,7 @@ try {
   // --- BL1/BL2 Boss lider (veri bayrağından bağımsız: ?bosslead=0 / ?bosslead=1): kapalıyken bugünkü gibi; açıkken
   // saat durur, maiyet + kaçış, süre dolunca öfke, öfkeden sonra saat akar; boss devrilince saat akar ---
   for (const on of [false, true]) {
-    await pg.goto(`http://localhost:${PORT}/?test&bosslead=${on ? 1 : 0}`);
+    await pg.goto(`http://localhost:${PORT}/?test&modes=0&bosslead=${on ? 1 : 0}`);
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.evaluate(() => localStorage.clear());
     await pg.reload();
@@ -2555,7 +2560,7 @@ try {
   ok(bought.countdown.startsWith('Pazar akşamı sendromuna'), `hafta sonu geri sayımı (${bought.countdown})`);
 
   // --- Dilim 8: güvenli alan (çentik 47 px, home bar 34 px taklidi) ---
-  await pg.goto(`http://localhost:${PORT}/?test&sa=47,34`);
+  await pg.goto(`http://localhost:${PORT}/?test&modes=0&sa=47,34`);
   await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
   await pg.evaluate(() => localStorage.clear());
   await pg.reload();
@@ -2587,7 +2592,7 @@ try {
     };
   });
   ok(
-    sa.clockY === 3 + 47 && sa.bannerTop >= sa.hudBottom && sa.bannerTop <= sa.hudBottom + 12,
+    sa.clockY >= 3 + 47 && sa.bannerTop >= sa.hudBottom && sa.bannerTop <= sa.hudBottom + 12,
     `güvenli alan: saat çentiğin altında (y=${sa.clockY}), banner üstte HUD'un hemen altında (${sa.bannerTop} ≥ ${sa.hudBottom})`,
   );
 
@@ -2742,7 +2747,8 @@ try {
     U.children.list.forEach(walk);
     const label = (s) =>
       all.find((o) => o.type === 'Container' && o.list?.some((x) => x.type === 'Text' && x.text === s));
-    const main = label('AYNI GÜN TEKRAR'),
+    // F5F: ocak varsayılan açık; birincil düğme ocağa ("ÇAY OCAĞI"), kapalıyken "AYNI GÜN TEKRAR"
+    const main = label('AYNI GÜN TEKRAR') ?? label('ÇAY OCAĞI'),
       menu = label('Ana menü'),
       goal = all.find((o) => o.name === 'goal');
     const r = {
@@ -2764,7 +2770,7 @@ try {
       !/Neyse Hale/.test(lose.goal ?? '') &&
       lose.alpha0 < 1 &&
       lose.alpha1 === 1,
-    `fesih tutanağı: hedef satırı ("${lose.goal}"), AYNI GÜN TEKRAR 450 ms soluk → etkin`,
+    `fesih tutanağı: hedef satırı ("${lose.goal}"), birincil düğme 450 ms soluk → etkin`,
   );
   ok(
     lose.mainH >= 52 && lose.menuH >= 44,
@@ -2792,7 +2798,7 @@ try {
       get: () => (window.__realH ? d.get.call(window) : 770),
     });
   });
-  await vp.goto(`http://localhost:${PORT}/?test`);
+  await vp.goto(`http://localhost:${PORT}/?test&modes=0`);
   await vp.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
   await vp.evaluate(() => {
     window.__rz = 0;
@@ -2837,7 +2843,7 @@ try {
     sp.on('pageerror', (e) => errs.push('PAGE(sa) ' + e.message));
     if (app)
       await sp.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
-    await sp.goto(`http://localhost:${PORT}/?test`);
+    await sp.goto(`http://localhost:${PORT}/?test&modes=0`);
     await sp.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 15000 });
     const s = await sp.evaluate(() => {
       const c = document.querySelector('#game canvas').getBoundingClientRect(),

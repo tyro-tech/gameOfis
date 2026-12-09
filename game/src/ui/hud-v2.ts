@@ -8,7 +8,7 @@ import type { HudRegions, InputMode, Insets, Profile, Rect, UltiPlace } from './
  * üst; ulti sol kenarda, başparmak bölgesinin hemen üstünde (fare: sol orta). Telefon, tablet ve PC aynı kural, kenar
  * boşluğu ve ölçek bugünkü düzenden (`computeLayout`).
  *
- * BAYRAK: `data/hud.json v2` (varsayılan `false`) ya da yerel kanca `?hud2` (`?hud2=0` kapatır). Kapalıyken
+ * BAYRAK: `data/hud.json v2` (varsayılan `true`, F5F) ya da yerel kanca `?hud2` (`?hud2=0` kapatır). Kapalıyken
  * `computeLayout` bu dosyayı çağırmaz: HUD birebir bugünkü (`hud-v2.test.ts` parmak izi).
  */
 export interface HudData {

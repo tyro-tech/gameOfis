@@ -105,7 +105,7 @@ try {
   // 1) test kipi: kontrol yok
   {
     const { pg, hits } = await open({ width: 402, height: 874 }, 2);
-    await pg.goto(BASE + '?test');
+    await pg.goto(BASE + '?test&modes=0');
     await title(pg);
     // ilk kontrol (açılıştan 4 sn) yapılmış olurdu: süre geçene kadar bekle (koşul; üst sınır 20 sn)
     await pg.waitForFunction(() => performance.now() > 7000, null, { timeout: 20000, polling: 250 });
@@ -120,7 +120,7 @@ try {
   // 2) telefon: başlık → mesai (beklemede) → mola → tutanak → kapat → yeniden yükle
   {
     const { pg, hits } = await open({ width: 402, height: 874 }, 2);
-    await pg.goto(BASE + '?test&updtest');
+    await pg.goto(BASE + '?test&modes=0&updtest');
     await title(pg);
     await pg.evaluate(() => localStorage.clear());
     await pg.reload();
@@ -216,7 +216,7 @@ try {
   // 3) PC: başlık + mola (yalnız ekran görüntüsü için de çıkar)
   {
     const { pg } = await open({ width: 1280, height: 800 }, 1);
-    await pg.goto(BASE + '?test&updtest');
+    await pg.goto(BASE + '?test&modes=0&updtest');
     await title(pg);
     await pg.evaluate(() => window.__ofisUpdate.check());
     await waitShown(pg, 'title');

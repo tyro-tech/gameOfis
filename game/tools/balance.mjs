@@ -114,6 +114,8 @@ pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(
   BASE_URL +
     '/?test' +
+    // F5F: mod menüsü ve ocak varsayılan açık; bot Survivor akışını eski yoldan koşar (Personel Dosyası, ocaksız)
+    '&modes=0&ocak=0' +
     (process.env.NOMOM ? '&nomom' : '') +
     (process.env.BL === '1' ? '&bosslead=1' : process.env.BL === '0' ? '&bosslead=0' : '') + // BL1/BL2 Boss lider
     (FAZ2 ? '&faz2' : '') +

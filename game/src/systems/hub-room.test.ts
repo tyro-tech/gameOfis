@@ -25,22 +25,28 @@ import {
 import { HUB_ART_H, HUB_ART_W } from '../ui/hub-art';
 
 const ON: RoomData = { ...ROOM, on: true };
+const OFF: RoomData = { ...ROOM, on: false };
 const entry: HubEntry = { persona: 'pinar', weekEnd: false, win: true, mode: 'survivor' };
 
 describe('bayrak', () => {
-  it('varsayılan KAPALI; `?ocak` kancası yerel testte açar', () => {
-    expect(ROOM.on).toBe(false);
-    expect(roomOn('')).toBe(false);
-    expect(roomOn('?test')).toBe(false);
-    expect(roomOn('?test&ocak')).toBe(true);
-    expect(HUB_HOOK('?ocakx')).toBe(false);
+  it('varsayılan AÇIK (F5F); `?ocak=0` kapatır, `?ocak` kapalı veride açar', () => {
+    expect(ROOM.on).toBe(true);
+    expect(roomOn('')).toBe(true);
+    expect(roomOn('?test')).toBe(true);
+    expect(roomOn('?test&ocak=0')).toBe(false);
+    expect(roomOn('?ocak=0&test')).toBe(false);
+    expect(roomOn('?test', OFF)).toBe(false);
+    expect(roomOn('?test&ocak', OFF)).toBe(true);
+    expect(roomOn('?ocak=1', OFF)).toBe(true);
+    expect(HUB_HOOK('?ocakx')).toBeNull();
+    expect(HUB_HOOK('?test')).toBeNull();
     expect(roomOn('', ON)).toBe(true);
   });
   it('kapalıyken tutanak olayı bugünküyle birebir aynı, etiket bugünkü (null)', () => {
     for (const mode of ['survivor', 'tutorial', 'overtime', 'daily', undefined] as const)
       for (const weekEnd of [false, true])
         for (const win of [false, true]) {
-          const n = shiftNext({ persona: 'ibo', weekEnd, win, mode }, '?test');
+          const n = shiftNext({ persona: 'ibo', weekEnd, win, mode }, '?test&ocak=0');
           expect(n.label).toBeNull();
           expect(n.ev).toEqual({ type: 'next', persona: 'ibo', weekEnd, mode });
           expect(Object.keys(n.ev).sort()).toEqual(['mode', 'persona', 'type', 'weekEnd']);
@@ -48,7 +54,7 @@ describe('bayrak', () => {
   });
   it('kapalıyken akış makinesi bugünkü yolu verir (sabah / hafta sonu Özlük)', () => {
     const off = (weekEnd: boolean, win: boolean) =>
-      next('result', shiftNext({ persona: 'pinar', weekEnd, win, mode: 'survivor' }).ev);
+      next('result', shiftNext({ persona: 'pinar', weekEnd, win, mode: 'survivor' }, '?ocak=0').ev);
     expect(off(false, true)).toEqual({ state: 'prep', steps: [{ op: 'morning', persona: 'pinar' }] });
     expect(off(false, false)).toEqual({ state: 'prep', steps: [{ op: 'morning', persona: 'pinar' }] });
     expect(off(true, true)).toEqual({

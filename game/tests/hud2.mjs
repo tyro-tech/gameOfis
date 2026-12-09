@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // F5D HUD v2 headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
-// - Bayrak KAPALI (`?test`): HUD bugünkü (telefon ve 960×540 şerit), boss çubuğu yok.
-// - Bayrak AÇIK (`?test&hud2`): boss'lu bir an (Hayro Şef, %60 can): üst orta boss çubuğu görünür ve düzendeki yerinde,
+// - Bayrak KAPALI (`?test&hud2=0`; F5F'den beri veride açık): HUD bugünkü (telefon ve 960×540 şerit), boss çubuğu yok.
+// - Bayrak AÇIK (varsayılan `?test`): boss'lu bir an (Hayro Şef, %60 can): üst orta boss çubuğu görünür ve düzendeki yerinde,
 //   ulti düğmesi ve HUD alt %30'a (başparmak bölgesi) girmez; boss devrilince çubuk gizlenir.
 // Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png
 import { spawn } from 'node:child_process';
@@ -55,7 +55,8 @@ try {
       pg.setDefaultNavigationTimeout(120000);
       pg.on('pageerror', (e) => errs.push(`${tag} PAGE ${e.message}`));
       pg.on('console', (m) => m.type() === 'error' && errs.push(`${tag} CONSOLE ${m.text()}`));
-      await pg.goto(`http://localhost:${PORT}/?test${on ? '&hud2' : ''}`);
+      // F5F: HUD v2 veride açık (açık = varsayılan); mod menüsü atlanır, Personel Dosyası'ndan girilir
+      await pg.goto(`http://localhost:${PORT}/?test&modes=0${on ? '' : '&hud2=0'}`);
       await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, {
         timeout: 30000,
       });
@@ -118,16 +119,20 @@ try {
           bar: bb ? { visible: bb.visible, rect: bb.rect } : null,
           ulti: ub ? { x: ub.x, y: ub.y, half: ub.half, vis: ub.c.visible } : null,
           bosses: G.bosses.filter((e) => !e.dead && !e.seg).length,
+          // F5F: baş üstü ad/can plakası (UIScene.drawBossUi); v2'de büyük çubukla çift olmasın diye çizilmez
+          plate: [...U.bossUi.values()].some((u) => u.name.visible),
         };
       });
       ok(pr.bosses === 1, `${tag}: boss ayakta`);
       if (!on) {
         ok(pr.kind === 'strip' && !pr.v2, `${tag}: HUD bugünkü şerit (${pr.kind})`);
         ok(!pr.bar, `${tag}: boss çubuğu yok`);
+        ok(pr.plate, `${tag}: baş üstü ad/can plakası görünür`);
       } else {
         const v = pr.v2;
         ok(pr.kind === 'corners' && !!v, `${tag}: HUD v2 köşe düzeni`);
         ok(!!pr.bar?.visible, `${tag}: boss çubuğu görünür`);
+        ok(!pr.plate, `${tag}: baş üstü ad/can plakası yok (çubukla çift olmaz)`);
         ok(
           !!pr.bar && JSON.stringify(pr.bar.rect) === JSON.stringify(v.boss),
           `${tag}: boss çubuğu düzendeki yerinde (${JSON.stringify(v?.boss)})`,
