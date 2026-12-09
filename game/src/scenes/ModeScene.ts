@@ -8,6 +8,7 @@ import { MetaSettings, pace } from '../systems/meta';
 import {
   MENU_HEAD,
   MENU_LABEL,
+  MENU_TAGLINE,
   MENU_MODES,
   menuEvent,
   menuFaces,
@@ -27,6 +28,8 @@ import { DARK } from './TitleScene';
 
 /** Test kancası (`?test`): kutular mantıksal pikselde, `s` = arayüz ölçeği (CSS px / mantıksal). */
 export interface ModeProbe {
+  /** F5B marka bloğu (logo + slogan birleşik kutusu); yoksa null */
+  brand: Box | null;
   cards: (Box & { mode: MenuMode })[];
   pace: Box;
   row: Box[];
@@ -67,19 +70,33 @@ export class ModeScene extends Phaser.Scene {
       Audio.stopMusic();
     });
 
-    // --- üst: logo | hafta · gün · ₺ (Personel Dosyası'yla aynı) ---
+    // --- üst: logo | hafta · gün · ₺ (Personel Dosyası'yla aynı); F5B: yer varsa büyük logo + slogan ortada ---
+    const B = L.brand;
     root.add(
       this.add
-        .text(L.logo.x, L.logo.y, 'OF!İŞ', {
+        .text(B ? B.x : L.logo.x, B ? B.y : L.logo.y, 'OF!İŞ', {
           fontFamily: FONT_PIX,
-          fontSize: '24px',
+          fontSize: `${B ? B.size : 24}px`,
           fontStyle: '700',
           color: DARK.gold,
           stroke: '#15171c',
-          strokeThickness: 5,
+          strokeThickness: B ? (B.size === 48 ? 8 : 6) : 5,
         })
-        .setOrigin(0, 0),
+        .setOrigin(B ? 0.5 : 0, 0)
+        .setName('logo'),
     );
+    if (B)
+      root.add(
+        this.add
+          .text(B.x, B.tagY, MENU_TAGLINE, {
+            fontFamily: FONT_BODY,
+            fontSize: '13px',
+            fontStyle: '800',
+            color: DARK.soft,
+          })
+          .setOrigin(0.5, 0)
+          .setName('tagline'),
+      );
     const gold = Save.apply((sv) => sv.gold);
     root.add(
       this.add
@@ -149,7 +166,18 @@ export class ModeScene extends Phaser.Scene {
     );
     focusScope(this, root, first, true);
 
+    const logoT = root.getByName('logo') as Phaser.GameObjects.Text,
+      tagT = root.getByName('tagline') as Phaser.GameObjects.Text | null;
     this.probe = {
+      brand:
+        B && tagT
+          ? {
+              x: Math.min(logoT.x - logoT.width / 2, tagT.x - tagT.width / 2),
+              y: logoT.y,
+              w: Math.max(logoT.width, tagT.width),
+              h: tagT.y + tagT.height - logoT.y,
+            }
+          : null,
       cards: L.cards.map((b, i) => ({ ...b, mode: MENU_MODES[i] })),
       pace: L.pace,
       row: L.row,

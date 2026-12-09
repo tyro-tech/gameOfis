@@ -13,6 +13,7 @@ import {
   menuFocus,
   menuHook,
   menuLayout,
+  MENU_TAGLINE,
   menuOn,
   MIN_TAP,
 } from './mode-menu';
@@ -99,6 +100,36 @@ describe('yerleşim: sığar, ≥ 44 pt, çakışmaz', () => {
     expect(D.landscape).toBe(true);
     expect(D.cards[1].x).toBeGreaterThan(D.cards[0].x);
     expect(D.cards[0].y).toBe(D.cards[2].y);
+  });
+});
+
+describe('F5B marka bloğu (büyük logo + onaylı slogan)', () => {
+  const cases: [string, number, number, { top: number; bottom: number; left: number; right: number }][] = [
+    ['telefon 402×874', 402, 874, { top: 62, bottom: 34, left: 0, right: 0 }],
+    ['PC 960×540', 960, 540, { top: 0, bottom: 0, left: 0, right: 0 }],
+    ['PC 1366×768', 1366, 768, { top: 0, bottom: 0, left: 0, right: 0 }],
+    ['yatay telefon 874×402', 874, 402, { top: 0, bottom: 21, left: 62, right: 62 }],
+  ];
+  for (const [n, W, H, sa] of cases)
+    it(n, () => {
+      const L = menuLayout(W, H, sa);
+      expect(menuFits(L, W, H)).toEqual([]);
+      const B = L.brand!;
+      expect(B).not.toBeNull();
+      // logo üstü güvenli alanda, slogan başlığın ve kartların üstünde biter
+      expect(B.y).toBeGreaterThanOrEqual(sa.top);
+      expect(B.tagY + 18).toBeLessThan(L.head.y - 6);
+      expect(L.head.y + 8).toBeLessThanOrEqual(Math.min(...L.cards.map((c) => c.y)));
+    });
+  it('telefonda kartlar yine alta yaslı (başparmak), marka boşluğun ortasında', () => {
+    const L = menuLayout(402, 874, { top: 62, bottom: 34, left: 0, right: 0 });
+    expect(L.cards[2].y + L.cards[2].h).toBeGreaterThan(874 - 34 - 140);
+    expect(L.brand!.y).toBeGreaterThan(62 + 28);
+    expect(L.brand!.size).toBe(48);
+    expect(MENU_TAGLINE).toBe('Beyaz yaka paça hayatta kal.');
+  });
+  it('yer yoksa marka düşer, küçük logo kalır', () => {
+    expect(menuLayout(375, 560).brand).toBeNull();
   });
 });
 

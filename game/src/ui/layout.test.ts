@@ -335,6 +335,19 @@ describe('düzen: diğer', () => {
     expect([k.stage.x, k.panel.x, k.heroK]).toEqual([24, 560, 3]);
     expect(L(402, 874, 3, 'touch').title.kind).toBe('column');
   });
+  it('Title (F5B): yatay telefon / 960×540 pencere iki sütun, çentik payı dışarıda; dar yatay tek kolon', () => {
+    const a = L(960, 540, 1);
+    expect(a.profile).toBe('PHONE');
+    expect(a.title.kind).toBe('split');
+    expect(a.title.panel.x + a.title.panel.w).toBeLessThanOrEqual(a.W - a.m);
+    const n = L(874, 402, 3, 'touch', { t: 0, b: 21, l: 59, r: 59 }).title;
+    expect(n.kind).toBe('split');
+    expect(n.stage.x).toBeGreaterThanOrEqual(12 + 59);
+    expect(n.panel.x + n.panel.w).toBeLessThanOrEqual(874 - 12 - 59);
+    expect(n.keys).toBeNull();
+    expect(L(667, 375, 2, 'touch').title.kind).toBe('split');
+    expect(L(568, 320, 2, 'touch').title.kind).toBe('column');
+  });
   it('layoutDiffers: aynı ölçü aynı düzen; ölçek/ölçü/girdi değişince farklı', () => {
     const a = L(1920, 1080, 1);
     expect(layoutDiffers(a, L(1920, 1080, 1))).toBe(false);

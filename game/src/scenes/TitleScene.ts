@@ -7,6 +7,7 @@ import { keyHintsShown } from '../ui/key-hint-pref';
 import { Access } from '../ui/access';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
 import { layout } from '../platform/layout-host';
+import type { Rect } from '../ui/layout';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { framePortrait } from '../ui/bust-face';
 import { Haptic } from '../platform/haptics';
@@ -144,6 +145,8 @@ export class TitleScene extends Phaser.Scene {
     );
   }
   private nope?: () => void;
+  /** test/denetim (F5B): kadro şeridi, bilgi bloğu (lakap…Can/Hız, balon dahil) ve başlat düğmesi; mantıksal px */
+  probe: { W: number; H: number; strip: Rect; info: Rect; start: Rect } | null = null;
   /**
    * Fazla Mesai: 12+ uyarı kartı (yalnız ilk girişte) → seçili persona ile doğrudan Game (sabah, gündem, kahraman
    * cut-in'i yok). Tempo: en son seçili Kısa/Tam (`MetaSettings.quick`).
@@ -187,7 +190,7 @@ export class TitleScene extends Phaser.Scene {
       /** bilgi bloğunun "ekran genişliği" (eski W - 24 / W - 32 / W - 40 sınırları bunun üstünden) */
       IW = split ? TL.panel.w + 24 : W,
       cw = split ? TL.panel.w : Math.min(380, W - 32),
-      M = split ? LT.m : 16,
+      M = split ? LT.m + Math.max(sa.left, sa.right) : 16,
       /** kompakt masaüstü (1366×768 vb.): dosya satırı düşer, lakap 24, başlat 44, tuş satırı yok (§6.1) */
       tight = split && LT.compact,
       START_H = tight ? 44 : 50;
@@ -207,7 +210,8 @@ export class TitleScene extends Phaser.Scene {
       fresh = freshUnlocks(Save.data) as PersonaId[];
 
     // --- üst şerit: logo | hafta · gün · ₺ ---
-    const top = split ? LT.m - 10 : sa.top + 8;
+    // iki sütun yatay telefonda da olabilir (F5B): üst/alt pay çentik ve ev çubuğunu da gözetir
+    const top = split && LT.profile === 'DESKTOP' ? LT.m - 10 : sa.top + 8;
     const toModes = () => {
       if (!this.leaving) Flow.send(this, { type: 'menu' });
     };
@@ -270,19 +274,25 @@ export class TitleScene extends Phaser.Scene {
       SEGH = 44,
       keysH = TL.keys && !tight ? 20 + 12 : 0,
       VAKAH = 44,
-      rowY = split ? H - LT.m - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
+      rowY = split ? H - Math.max(LT.m, sa.bottom + 10) - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
       vakaY = rowY - ROWH / 2 - 8 - VAKAH / 2,
       segY = (vaka ? vakaY - VAKAH / 2 : rowY - ROWH / 2) - 8 - SEGH / 2,
       btnY = segY - SEGH / 2 - 10 - START_H / 2;
 
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
     const PLATE = tight ? 44 : 66, // lakap + rol + dosya satırı
-      /** kompakt masaüstünde Vaka satırı varsa alıntı balonu düşer (yer yok) */
-      noQuote = tight && vaka,
-      BUBBLE = noQuote ? 0 : 54,
       INFO = 72, // silah + etkiler, ulti satırı, Can/Hız
+      /** kompakt iki sütunda Vaka satırı varsa ve başlıkla başlat arasına sığmıyorsa alıntı balonu düşer (yer yok) */
+      noQuote = tight && vaka && btnY - START_H / 2 - 12 - (top + 40) < PLATE + 8 + 54 + 8 + INFO,
+      BUBBLE = noQuote ? 0 : 54,
       // kadro yüzü: iki sütunda yer varsa 36 (portre kuralı Retina'da kafa + omuz: 36 × 3 = 108 → 54 büst satırı)
-      THUMB = split && TL.kind === 'split' && TL.stage.w >= N * 36 + (N - 1) * 4 ? 36 : 32,
+      // F5B: dar sol sütunda (kompakt, 336) 32'lik şerit taşıyordu: sığan en büyük boy (en az 24)
+      THUMB =
+        split && TL.stage.w >= N * 36 + (N - 1) * 4
+          ? 36
+          : !split || TL.stage.w >= N * 32 + (N - 1) * 2
+            ? 32
+            : Math.max(24, Math.floor((TL.stage.w - (N - 1) * 2) / N)),
       midTop = top + 56,
       // künye satırı (panelin üstü) sayaçla çakışmasın: panel üstü en az midTop + CAP (büst kısa, yer darken;
       // 1280×800'de Vaka satırıyla görüldü). Büst yeterince taşıyorsa (çoğu ekran) etkisiz. İki sütunda künye altta.
@@ -645,6 +655,25 @@ export class TitleScene extends Phaser.Scene {
               g.fillStyle(i < n ? colNum(col) : 0x3a3352).fillRect(x + i * segW, by2 + 2, 7, 9);
         } else g.destroy();
       }
+      // F5B denetimi: bilgi bloğunun kapladığı alan (Graphics hariç; balon dikdörtgeni ayrıca) şeritle kesişmemeli
+      info.setY(0);
+      const rs: Rect[] = noQuote ? [] : [{ x: ix - bw / 2, y: by - 7, w: bw, h: bh + 7 }];
+      for (const o of info.list)
+        if (!(o instanceof Phaser.GameObjects.Graphics) && (o as Phaser.GameObjects.Text).visible) {
+          const r = (o as Phaser.GameObjects.Text).getBounds();
+          rs.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+        }
+      const x0 = Math.min(...rs.map((r) => r.x)),
+        y0 = Math.min(...rs.map((r) => r.y)),
+        x1 = Math.max(...rs.map((r) => r.x + r.w)),
+        y1 = Math.max(...rs.map((r) => r.y + r.h));
+      this.probe = {
+        W,
+        H,
+        strip: { x: cx - tW / 2, y: thumbY, w: tW, h: THUMB },
+        info: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+        start: { x: ix - cw / 2, y: btnY - START_H / 2, w: cw, h: START_H },
+      };
       info.setAlpha(0).setY(6);
       this.tweens.add({ targets: info, alpha: 1, y: 0, duration: 140, ease: 'Cubic.Out' });
     };
