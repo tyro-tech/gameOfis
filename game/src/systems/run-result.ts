@@ -1,4 +1,4 @@
-import type { Twist } from '../data';
+import { FINAL, type Twist } from '../data';
 import { applyDailyEnd, dailyScore, type DailyEnd, type DailyPlan } from './daily';
 import { layerRng, recentOf, remember } from './gen';
 import { addRunGoals, type GoalCtx, type RunGoals } from './goals';
@@ -60,6 +60,13 @@ export type ResultFx =
     }
   | { rule: 'daily'; pay: Pay; daily: DailyEnd }
   | { rule: 'overtime'; pay: number; capped: boolean; newBest: boolean; newPer: boolean };
+
+/**
+ * Gün tutanağının gövde metni (F4F). Hikâye finali (`storyEnd`): boş (final anı; hafta sonu ve twist'in "yarın"ı
+ * Hikâye dilimine ait değil, onaylı final gövde satırı yok). Survivor finali: yeniden yapılanma notu. Değilse `over()`.
+ */
+export const dayText = (fx: { finale: boolean; storyEnd: boolean }, over: () => string): string =>
+  fx.storyEnd ? '' : fx.finale ? FINAL.memo : over();
 
 /** Run'ın geçerli kuralı: Fazla Mesai'ye "Kal" ile geçildiyse `overtime`, değilse modun kuralı. */
 export const ruleOf = (cfg: Pick<RunConfig, 'mode'>, inOt: boolean): ResultRule =>

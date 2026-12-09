@@ -7,7 +7,8 @@ import { HUB, addClue, applyLineFx, visitorOf } from './hub';
 import { hubCtx, hubSay, speakerName, DEFTER, type HubBase } from './hub-story';
 import { LineMemory } from './lines/memory';
 import { fixedTwist, pickTwist, type RunResult } from './meta';
-import { applyResult, isFinale } from './run-result';
+import { applyResult, dayText, isFinale } from './run-result';
+import { gradeOpen } from './faz3';
 import type { SaveData } from './save';
 import { SLICES, defaults } from './save-migrate';
 import {
@@ -284,5 +285,35 @@ describe('bayrak kapalı: eski final birebir', () => {
       { rule: 'day', run: run({ week: 3 }), friday: true, goals: null },
     );
     expect(fb.rule === 'day' && [fb.finale, fb.storyEnd]).toEqual([true, false]);
+  });
+});
+
+describe('F4F: Hikâye finali tutanağı ve R20', () => {
+  const over = () => 'SURVIVOR';
+  it('gövde: Hikâye finalinde boş; Survivor finali memo; değilse overText (bayrak kapalı birebir)', () => {
+    expect(dayText({ finale: true, storyEnd: true }, over)).toBe('');
+    expect(dayText({ finale: true, storyEnd: false }, over)).toBe(FINAL.memo);
+    expect(dayText({ finale: false, storyEnd: false }, over)).toBe('SURVIVOR');
+  });
+  it('Hikâye sonu R20 açmaz (Kal da, İstifa da); kilitli İstifa kaydı değiştirmez', () => {
+    const sv = save({ day: 10, clues: [...H1] });
+    expect(chooseEnd(sv, 'istifa', 'pinar')).toBeNull();
+    expect(sv.finaleBy).toBeUndefined();
+    chooseEnd(sv, 'kal', 'pinar');
+    expect([sv.finale, sv.finaleBy, gradeOpen(sv)]).toEqual(['kal', 'story', 0]);
+    const t = save({
+      day: 10,
+      tour: 2,
+      clues: [...H1, ...H2],
+      rel: { mahmut: 3, timur: 3, hale: 3 } as never,
+    });
+    chooseEnd(t, 'istifa', 'pinar');
+    expect([t.finale, t.finaleBy, gradeOpen(t)]).toEqual(['istifa', 'story', 0]);
+  });
+  it('Survivor finali (eski kayıt, işaretsiz) R20 açık kalır; sonra Hikâye sonu onu kapatmaz', () => {
+    const sv = save({ finale: 'kal' });
+    expect(gradeOpen(sv)).toBe(1);
+    chooseEnd(sv, 'kal', 'pinar');
+    expect([sv.finaleBy, gradeOpen(sv)]).toEqual([undefined, 1]);
   });
 });

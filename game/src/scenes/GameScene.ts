@@ -154,7 +154,7 @@ import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
 import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, overText, pace, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
-import { applyResult, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
+import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
 import {
   BAL,
   bossDmgMul,
@@ -3624,8 +3624,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       weekEnd,
       killer: this.killer,
       best,
-      // F4E: Hikâye finalinde 3. hafta yeniden yapılanma metni ve ara sahnesi yok (son, karardan sonra oynar)
-      text: finale && !storyEnd ? FINAL.memo : overText(sv, win, weekEnd, twist, this.killer),
+      // F4E/F4F: Hikâye finalinde gövde boş (yeniden yapılanma, hafta sonu, twist yok; son karardan sonra oynar)
+      text: dayText(fx, () => overText(sv, win, weekEnd, twist, this.killer)),
       finale,
       storyEnd,
       goals,

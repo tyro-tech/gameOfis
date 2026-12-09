@@ -3868,16 +3868,18 @@ export class UIScene extends Phaser.Scene {
       }),
       8,
     );
-    put(
-      this.add.text(left, 0, r.text, {
-        fontFamily: FONT_BODY,
-        fontSize: Access.fs(14),
-        color: '#3c3650',
-        lineSpacing: 2,
-        wordWrap: { width: inner },
-      }),
-      12,
-    );
+    // F4F: Hikâye finalinde gövde boş; boşluk bırakmaz
+    if (r.text)
+      put(
+        this.add.text(left, 0, r.text, {
+          fontFamily: FONT_BODY,
+          fontSize: Access.fs(14),
+          color: '#3c3650',
+          lineSpacing: 2,
+          wordWrap: { width: inner },
+        }),
+        12,
+      );
     // istatistikler: çıkış saati · seviye · etkisiz · en iyi
     // kazanınca "en iyi çıkış saati" anlamsızdı (hep 18:00): rekor ticket gösterilir (denetim 2026-11-30)
     const stats: [string, string][] = [
@@ -4068,8 +4070,8 @@ export class UIScene extends Phaser.Scene {
         cnt,
       );
       y += 16;
-    } else if (faz3On(search())) {
-      // R20: final Performans Notu'nu açar (öğrenme yeri: tutanakta tek satır, ekip onaylı `grade.open`)
+    } else if (faz3On(search()) && !r.storyEnd) {
+      // R20: Survivor finali Performans Notu'nu açar (Hikâye finalinde açılmaz, F4F) (öğrenme yeri: tutanakta tek satır, ekip onaylı `grade.open`)
       parts.push(this.add.rectangle(left, y, inner, 1, 0xcfc6ae).setOrigin(0));
       y += 8;
       put(
@@ -4168,6 +4170,7 @@ export class UIScene extends Phaser.Scene {
       // final (3. hafta Cuma): kal → kısa panel → hafta sonu → Hafta 4; istifa → karaktere özel kapanış → son
       const choose = (k: 'kal' | 'istifa') => {
         Save.data.finale = k;
+        delete Save.data.finaleBy; // Survivor finali: R20 açılır
         Save.write();
         Flow.send(this, {
           type: 'ending',

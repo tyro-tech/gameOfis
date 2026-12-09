@@ -173,7 +173,7 @@ export const SLICES = {
     'best',
   ],
   /** Hikâye turu: "yeni tur" yalnız bunu sıfırlar (story { week, day, tries, … } şekli Faz 0 adım 5 göçünde) */
-  story: ['day', 'finale', 'next', 'lastTwist', 'clues', 'cluesNew', 'tries'],
+  story: ['day', 'finale', 'finaleBy', 'next', 'lastTwist', 'clues', 'cluesNew', 'tries'],
   /** bugünün durumu: gün sonunda temizlenir (`applyDayEnd`; ADR'de `applyResult`; çay `hub.ts hubAfterShift`) */
   today: ['morn', 'agenda', 'curse', 'dayPick', 'secim', 'tea', 'visitDay'],
 } as const satisfies Record<string, readonly (keyof SaveData)[]>;

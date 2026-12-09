@@ -188,6 +188,10 @@ export function chooseEnd(
   persona: string,
   hub: HubData = HUB,
 ): CutPanel[] | null {
+  if (kind !== 'istifa' || trueEndOf(sv, persona, hub).ok) {
+    // F4F: Survivor finali daha önce yazmadıysa kaynak Hikâye (R20 Performans Notu Hikâye'de açılmaz)
+    if (!sv.finale || sv.finaleBy) sv.finaleBy = 'story';
+  }
   if (kind === 'istifa') {
     if (!trueEndOf(sv, persona, hub).ok) return null;
     sv.finale = 'istifa';

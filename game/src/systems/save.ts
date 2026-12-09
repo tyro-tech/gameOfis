@@ -79,6 +79,8 @@ export interface SaveData {
   bossMet: Record<string, number>;
   /** final seçimi (3. hafta Cuma): 'istifa' | 'kal' */
   finale?: string;
+  /** F4F: `finale`'yi yalnız Hikâye sonu yazdıysa 'story' (R20 Performans Notu açılmaz; Survivor finali yazmadıysa) */
+  finaleBy?: 'story';
   /**
    * Hikâye turu (F4E): normal sonla biten her tur +1; yoksa 1. Gerçek son şartı (a) "2. tur". Profilde (yeni tur
    * sıfırlamaz); eski kayıtta yok, göç yok (okuma `tourOf`, NaN korumalı).

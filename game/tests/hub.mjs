@@ -522,6 +522,21 @@ async function tour2(name, vp) {
       !!(await textAt(pg, 'UI', 'İSTİFA ET · KİLİTLİ')) && rows.length === 4,
       `${name} H2 cum: İstifa kilitli, şartlar ${rows.slice(1).join(' | ')}`,
     );
+    // F4F: Hikâye finalinde Survivor metni yok (hafta sonu gövdesi, twist'in yarını, R20 açılış satırı)
+    const leak = await pg.evaluate(() => {
+      const out = [];
+      const walk = (list) => {
+        for (const o of list) {
+          if (o.type === 'Text' && /Haftayı bitirdin|Hafta sonu seni|Performans Notu/.test(o.text))
+            out.push(o.text);
+          if (o.name === 'gradeOpen') out.push('gradeOpen');
+          if (o.list) walk(o.list);
+        }
+      };
+      walk(window.__ofis.scene.getScene('UI').children.list);
+      return out;
+    });
+    ok(!leak.length, `${name} H2 cum: Survivor gövdesi / R20 satırı yok ${leak.join(' | ')}`);
     await S.shot('locked');
     const lk = await S.stable('UI', 'İSTİFA ET · KİLİTLİ');
     await tap(lk);
@@ -542,8 +557,8 @@ async function tour2(name, vp) {
     await S.tapText('Cut', 'Devam', 'Shop');
     const sv = await S.save();
     ok(
-      sv.finale === 'kal' && sv.tour === 2 && sv.day === 0,
-      `${name} normal son → hafta sonu; kayıt tur ${sv.tour}, gün ${sv.day}, ${sv.finale}`,
+      sv.finale === 'kal' && sv.finaleBy === 'story' && sv.tour === 2 && sv.day === 0,
+      `${name} normal son → hafta sonu; kayıt tur ${sv.tour}, gün ${sv.day}, ${sv.finale} (${sv.finaleBy}: R20 açılmaz)`,
     );
   }
   ok(
