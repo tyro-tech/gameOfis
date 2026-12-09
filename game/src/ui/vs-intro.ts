@@ -733,9 +733,14 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     trailStep(B);
     trailStep(Hh);
   };
-  const onUpdate = (_t: number, delta: number) => {
+  // ham kare süresi (loop.time farkı): Phaser `delta`yı yumuşatır (yükte 16,7 ms'de kalır, kart 4 kat yavaşlar);
+  // sekme dönüşü sıçramasın diye 250 ms tavan
+  let last = -1;
+  const onUpdate = (time: number, delta: number) => {
     if (!c.active) return;
-    const d = Math.min(100, Math.max(0, delta)) * scene.time.timeScale,
+    const raw = last < 0 ? delta : time - last;
+    last = time;
+    const d = Math.min(250, Math.max(0, raw)) * scene.time.timeScale,
       dt = Math.min(0.05, d / 1000);
     el += d;
     c.setData('el', el); // test, kareler
