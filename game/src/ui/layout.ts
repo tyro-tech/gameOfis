@@ -64,6 +64,9 @@ export const DESK_UNIT = 540,
   DESK_BIAS = 0.25,
   DESK_K2 = 1.6,
   DESK_S_MIN = 0.65;
+/** F5L telefon/tablet üst kenar payı (mantıksal px): güvenli alan yokken / varken (safe.t üstüne) */
+export const TOP_PAD = 6,
+  TOP_PAD_SAFE = 4;
 /** telefon/tablet HUD şeridi (çentik hariç): ultili / ultisiz */
 export const STRIP_H = 112,
   STRIP_H_NO_ULTI = 96;
@@ -457,7 +460,11 @@ export function computeLayout(i: LayoutInput): Layout {
   const compact = profile === 'DESKTOP' ? H < 480 : profile === 'PHONE' ? H < 700 : false;
   const desk = profile === 'DESKTOP';
   const m = desk ? (compact ? 16 : 24) : profile === 'TABLET' ? 16 : 12;
-  const edge: Insets = { t: m + safe.t, b: m + safe.b, l: m + safe.l, r: m + safe.r };
+  // F5L (Cenk 2026-12-09 "hudu yukarı yapıştır"): dikey telefon/tablette üst bant ekranın üstüne yapışır; üst pay yan
+  // paydan (m) ayrı: güvenli alan varsa (çentik/ada zaten kendi boşluğunu bırakır) TOP_PAD_SAFE, yoksa TOP_PAD.
+  // Yatay ve masaüstü değişmez.
+  const mt = desk || W > H ? m : safe.t > 0 ? TOP_PAD_SAFE : TOP_PAD;
+  const edge: Insets = { t: mt + safe.t, b: m + safe.b, l: m + safe.l, r: m + safe.r };
   const sw = Math.min(W, rnd(H * STAGE_ASPECT)),
     stage = R(rnd((W - sw) / 2), 0, sw, H);
   const hud: HudRegions = i.hud2

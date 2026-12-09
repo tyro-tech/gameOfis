@@ -104,7 +104,7 @@ import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } fro
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
-import { GOOD_FX, chipRows, chipsOf, type Chip } from '../ui/effect-chips';
+import { GOOD_FX, chipLead, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
 
 /** Boss giriş kartı olayı (`bosses.ts spawnBoss`); `mod` Faz 2 R13 gündem maddesi (onaylı ad + satır) */
 interface BossIntroMsg {
@@ -141,7 +141,16 @@ import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { BossBar } from '../ui/boss-bar';
 import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
-import { MARK_W, TONE, curseDot, noteIcon, todayBlock, toneMark, type TodaySec } from '../ui/agenda-art';
+import {
+  MARK_W,
+  TONE,
+  curseDot,
+  noteIcon,
+  todayBlock,
+  toneMark,
+  type Tone,
+  type TodaySec,
+} from '../ui/agenda-art';
 import { Access } from '../ui/access';
 import { openSettings } from '../ui/settings-panel';
 import { perfRow, screenRows, soundRows, ultiAutoRow, ultiSideRow } from '../ui/title-settings';
@@ -153,13 +162,25 @@ import { installCursorHide } from '../ui/cursor';
 import { layout, needsRebuild } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
 import { UltiReady } from '../ui/ulti-ready';
-import { ULTI_CYAN, ULTI_FILL, UltiReadyView } from '../ui/ulti-ready-view';
+import { ULTI_CYAN, ULTI_FILL, UltiReadyView, reducedMotion } from '../ui/ulti-ready-view';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
 import {
   NOTICE_ACCENT,
+  NOTICE_ANIM_MS,
+  NOTICE_DANGER_MS,
+  NOTICE_BG,
+  NOTICE_BG_A,
+  NOTICE_FRESH_MS,
+  NOTICE_GAP,
+  NOTICE_INK,
+  NOTICE_LAYERS,
   NOTICE_PAD,
+  NOTICE_SLIDE,
+  NOTICE_STACK_MS,
   NoticeQueue,
+  noticeStacks,
+  stackLook,
   noticeBox,
   noticeMs,
   noticeY,
@@ -195,8 +216,7 @@ const BUBBLE_FADE_A = 0.75;
 /** Bedo'nun "ÖĞRENDİ" etiketi son bağışık vuruştan bu kadar sn görünür (FB5) */
 const LEARN_TAG_S = 0.6;
 /** Bildirim bandının ekranda kalma süresi (ms): normal / fazla mesai (UX 2026-12-02 P2-3: 2 sn). */
-const BANNER_MS = 3400,
-  BANNER_OT_MS = 2000,
+const BANNER_OT_MS = 2000,
   /** Bedo sistem satırı (R22, ui/dark-ui.ts) */
   SYS_MS = 3600;
 /** şerit kartı: bant (BannerMsg) ya da Bedo sistem satırı (`sys`: VT323, camgöbeği; saat yok) */
@@ -383,7 +403,8 @@ export class UIScene extends Phaser.Scene {
     this.ub = this.ubtn = undefined;
     this.tatli = undefined;
     this.kapsamMode = false;
-    this.agFixed = this.cornerName = this.keyRow = undefined;
+    this.agFixed = this.cornerName = this.keyRow = this.titleRow = undefined;
+    this.noticeStack = [];
     this.rebuild = this.shiftBusy = false;
   }
   create() {
@@ -455,7 +476,9 @@ export class UIScene extends Phaser.Scene {
       this.hudH = 0;
       this.buildCorners();
       // F5J: dikey durum satırı HUD'un içinde; alt sınır boss çubuğu yuvasının altı (fazla mesai çubuğu, balon, plaka)
-      this.hudBottom = hud.v2?.chipMode === 'row' ? hud.v2.boss.y + hud.v2.boss.h + 2 : hud.chips.y - 6;
+      // F5L: dikeyde en dolu hâli (boss + çip satırı); balonlar her kare gerçek bant altını kullanır (bandNow)
+      this.hudBottom =
+        hud.v2?.chipMode === 'row' ? hud.chips.y + hud.v2.chipShift + hud.chips.h + 2 : hud.chips.y - 6;
     }
     this.effectBadges();
     this.otUpd = installOt(this, this.g, this.hudBottom);
@@ -579,6 +602,7 @@ export class UIScene extends Phaser.Scene {
         hud.v2.big,
         hud.v2.bossPad,
         hud.v2.bossBarH,
+        hud.v2.bossInline,
       );
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
@@ -785,15 +809,15 @@ export class UIScene extends Phaser.Scene {
     }
   }
   /** Mola düğmesi: görsel = dokunma alanı (en az 44×44), "II". */
-  private pauseButton(x: number, y: number, size: number) {
+  private pauseButton(x: number, y: number, size: number, h = size) {
     this.add
-      .rectangle(x, y, size, size, 0x2a2438, 1)
+      .rectangle(x, y, size, h, 0x2a2438, 1)
       .setOrigin(0)
       .setStrokeStyle(1, 0x4a4260)
       .setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.g.pause());
     this.add
-      .text(x + size / 2, y + size / 2, 'II', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+      .text(x + size / 2, y + h / 2, 'II', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
       .setOrigin(0.5);
   }
   /**
@@ -810,16 +834,23 @@ export class UIScene extends Phaser.Scene {
       pcN = parseInt(pc.slice(1), 16),
       panel = (r: { x: number; y: number; w: number; h: number }, stroke = 0x4a4260, a = 1) =>
         this.add.rectangle(r.x, r.y, r.w, r.h, 0x0e0c16, 0.86).setOrigin(0).setStrokeStyle(2, stroke, a);
+    // F5L dikey kompakt bant: 1. satırın ortak koyu zemini (ekranın üstünden), altında karakter renginde ince çizgi;
+    // kümeler ayrı panel almaz (tek parça bant)
+    const band = hd.v2?.band ?? null;
+    if (band) {
+      this.add.rectangle(band.x, band.y, band.w, band.h, 0x0e0c16, 0.88).setOrigin(0);
+      this.add.rectangle(band.x, band.y + band.h - 1, band.w, 1, pcN, 0.6).setOrigin(0);
+    }
     // A) kimlik + can + terfi
-    panel(A, pcN, 0.75);
+    if (!band) panel(A, pcN, 0.75);
     const pt = hd.portrait;
     this.add.rectangle(pt.x, pt.y, pt.w, pt.h, 0x1e1a2b).setOrigin(0).setStrokeStyle(2, pcN);
     bustImage(this, this.g.persona, pt.x + 2, pt.y + 2, pt.w - 4, pt.h - 4);
     const sx = hd.hp.x,
       sr = hd.hp.x + hd.hp.w,
       tRow = hd.v2?.title,
-      // HUD v2 kompakt küme: ad üst satırda, unvan altında kendi satırında
-      ny = tRow ? A.y + 4 + 8 : A.y + (hd.hp.y - A.y) / 2 - 1;
+      // HUD v2 yatay küme (F5L): ad üst satırda, unvan altında kendi satırında (hiçbir ölçüde aynı satırda değil)
+      ny = hd.v2?.nameY ?? (tRow ? A.y + 4 + 8 : A.y + (hd.hp.y - A.y) / 2 - 1);
     const name = this.add
       .text(sx, ny, P.lakap.toLocaleUpperCase('tr'), {
         fontFamily: FONT_PIX,
@@ -831,6 +862,8 @@ export class UIScene extends Phaser.Scene {
     if (name.width > sr - sx) {
       name.setFontFamily(FONT_BODY).setFontStyle('800');
       for (let f = 15; name.width > sr - sx && f >= 12; f--) name.setFontSize(f);
+      for (let n = name.text; n.length > 1 && name.width > sr - sx;)
+        name.setText((n = n.slice(0, -1)).trimEnd() + '…');
     }
     // unvan aynı satırda sağa yaslı; sığmazsa gizli (updateHud)
     this.titleTxt = this.add
@@ -841,9 +874,14 @@ export class UIScene extends Phaser.Scene {
         color: COL.muted,
       })
       .setOrigin(1, 0.5);
-    if (tRow) {
+    if (band || hd.v2?.short) {
+      // dikey bant ve kısa yatay pencere: ad ve unvan yok (avatar kimliği taşır; unvan terfi kartında "Yeni unvan")
+      name.setVisible(false);
+      this.titleTxt.setVisible(false);
+    } else if (tRow) {
       this.titleTxt.setOrigin(0, 0.5).setPosition(sx, tRow.y + tRow.h / 2);
-      if (this.titleTxt.width > tRow.w) this.titleTxt.setFontSize(10);
+      this.titleRow = tRow;
+      this.fitTitle();
     } else {
       this.cornerName = name;
       this.fitCornerTitle();
@@ -911,13 +949,21 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(1, 0.5)
       .setVisible(false);
-    // B) saat + gün · kat
-    const B = hd.clock;
-    panel(B);
+    // B) saat + gün · kat. F5L yatay sağ küme: [bilet][saat][mola] tek ortak zemin, eşit yükseklik, ince ayraçlar
+    const B = hd.clock,
+      T = hd.ticket,
+      right = !!hd.v2 && !band;
+    if (right) {
+      const x1 = hd.pause.x + hd.pause.w + 1;
+      panel({ x: T.x, y: T.y, w: x1 - T.x, h: B.h });
+      for (const x of [B.x, hd.pause.x]) this.add.rectangle(x, B.y + 6, 1, B.h - 12, 0x4a4260).setOrigin(0);
+    } else if (!band) panel(B);
+    const lowClock = band || right;
     this.clock = this.add
-      .text(B.x + B.w / 2, B.y + 4, '09:00', {
+      .text(B.x + B.w / 2, B.y + (lowClock ? 1 : 4), '09:00', {
         fontFamily: FONT_PIX,
-        fontSize: '32px',
+        // kısa küme (kısa pencere 48): saat ile gün·kat satırı çakışmasın
+        fontSize: B.h < 52 ? '24px' : '32px',
         fontStyle: '700',
         color: COL.ink,
         stroke: '#000',
@@ -927,7 +973,7 @@ export class UIScene extends Phaser.Scene {
     this.add
       .text(
         B.x + B.w / 2,
-        B.y + B.h - 8,
+        B.y + B.h - (lowClock ? 2 : 8),
         (this.g.ride
           ? 'YOLDA'
           : this.g.tutorial
@@ -936,15 +982,23 @@ export class UIScene extends Phaser.Scene {
         { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.muted },
       )
       .setOrigin(0.5, 1);
-    // C1) ticket, C2) mola (+ Esc kapağı)
-    const T = hd.ticket;
-    panel(T);
-    this.pixIcon(T.x + 8, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
+    // C1) ticket, C2) mola (+ Esc kapağı; F5L yatayda molanın kendi hücresinde altta)
+    if (band) this.add.rectangle(T.x, T.y, T.w, T.h, 0x1e1a2b, 0.9).setOrigin(0).setStrokeStyle(1, 0x4a4260);
+    else if (!right) panel(T);
+    const ti = band ? 6 : 8;
+    this.pixIcon(T.x + ti, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
     this.kills = this.add
-      .text(T.x + 32, T.y + T.h / 2, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+      .text(T.x + ti + 24, T.y + T.h / 2, '0', {
+        fontFamily: FONT_PIX,
+        fontSize: '16px',
+        color: COL.ink,
+      })
       .setOrigin(0, 0.5);
-    this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w);
-    if (hd.esc) keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
+    this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w, hd.pause.h);
+    if (hd.esc) {
+      const cap = keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
+      if (right) cap.setX(hd.pause.x + hd.pause.w / 2);
+    }
     // gündem rozeti: ticketın solunda, mola ile dikey ortalı (HUD v2: kendi 44×44 alanı, rozet kabı alanın +12/+10'unda)
     // F5J: HUD v2'de rozet yok (gün/lanet/gündem çipleri aynı bilgiyi taşır, dokununca şeritte açıklama)
     if (!hd.v2) {
@@ -961,6 +1015,18 @@ export class UIScene extends Phaser.Scene {
         ? keyHints(this, items, hd.keys.x, hd.keys.y + 1, 'left')
         : keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
     }
+  }
+  /** F5L: unvanın kendi satırı (yatay küme); yoksa undefined */
+  private titleRow?: { x: number; y: number; w: number; h: number };
+  /** unvan satırına sığdır: 12 → 11 px, yine sığmazsa "…" (adla ya da canla hiç çakışmaz; tamamı terfi kartında) */
+  private fitTitle() {
+    const r = this.titleRow,
+      t = this.titleTxt;
+    if (!r) return;
+    let s = this.g.title;
+    t.setFontSize(12).setText(s);
+    if (t.width > r.w) t.setFontSize(11);
+    while (s.length > 1 && t.width > r.w) t.setText((s = s.slice(0, -1)).trimEnd() + '…');
   }
   /** köşe HUD'unda unvan adın sağına sığmıyorsa gizlenir */
   private fitCornerTitle() {
@@ -1386,8 +1452,10 @@ export class UIScene extends Phaser.Scene {
     this.survUpd?.();
     this.kills.setText(String(p.kills)); // kapatılan ticket (her düşman bir ticket)
     this.lvl.setText('SV ' + p.level);
-    if (this.titleTxt.text !== this.g.title) {
-      this.titleTxt.setText(this.g.title);
+    if (this.titleTxt.getData('t') !== this.g.title) {
+      this.titleTxt.setData('t', this.g.title).setText(this.g.title);
+      this.fitTitle();
+      this.fitCornerTitle();
       this.placeAgendaBadge();
     }
     const ready = this.g.pendingLv > 0,
@@ -1467,10 +1535,17 @@ export class UIScene extends Phaser.Scene {
    * zemininin arkasından "TERFİ!" başlığının üstüne biniyordu.
    */
   private holdBanner() {
-    const box = this.bannerBox;
-    if (!box?.active) return;
-    const g = this.g,
+    const box = this.bannerBox,
+      g = this.g,
       held = !!this.cards?.active || !!this.pauseBox?.active || g.choosing || g.paused;
+    // F5L yığın: arkadaki kartlar da gizlenir, sayaçları durur
+    for (const b of this.noticeStack)
+      if (b.active && b.visible === held) {
+        b.setVisible(!held);
+        const ev = b.getData('ev') as Phaser.Time.TimerEvent | undefined;
+        if (ev) ev.paused = held;
+      }
+    if (!box?.active) return;
     if (box.visible === !held) return;
     box.setVisible(!held);
     if (this.bannerTimer) this.bannerTimer.paused = held;
@@ -1674,7 +1749,7 @@ export class UIScene extends Phaser.Scene {
       left = Math.ceil((E.l * k) / u0) * u0 + 2 * u0,
       right = Math.floor(((W - E.r) * k) / u0) * u0 - 2 * u0,
       // F5G: bildirim şeridi görünürken balonlar onun altında kalır (şeridin üstüne binmez)
-      top = Math.ceil((Math.max(this.hudBottom, this.stripBottom ? this.stripBottom + 4 : 0) * k) / u0) * u0,
+      top = Math.ceil((Math.max(this.bandNow(), this.stripBottom ? this.stripBottom + 4 : 0) * k) / u0) * u0,
       bottom = Math.floor(((H - E.b) * k) / u0) * u0 - 2 * u0,
       // F5K: balon en çok ekranın %60'ı; oyuncunun çevresi serbest alan (KEEP_R mantıksal px)
       // (yatay ekranda kısa kenara göre ölçekli: 960×540'ta balon yarım ekranı kaplamaz)
@@ -1956,8 +2031,7 @@ export class UIScene extends Phaser.Scene {
       E = layout.current.edge,
       // ok çerçevesi: şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C kümelerinin altı, ulti ve tuş satırının
       // dışı (docs/ux/layout-system.md §4.2 "yasak bölge")
-      mT =
-        hd.v2?.chipMode === 'row' ? hd.v2.boss.y + hd.v2.boss.h + 8 : corners ? hd.chips.y + 8 : 150 + sa.top,
+      mT = hd.v2?.chipMode === 'row' ? this.hudBottom + 6 : corners ? hd.chips.y + 8 : 150 + sa.top,
       // HUD v2: ok başparmak bölgesine (alt %30) inmez
       mB = hd.v2 ? H - hd.v2.thumb.y + 8 : corners ? H - hd.hint.y : 110 + sa.bottom,
       mS = corners ? E.l + 34 : 34,
@@ -2120,29 +2194,36 @@ export class UIScene extends Phaser.Scene {
    * Prototipteki #banner, F5G'den beri bildirim şeridinde (ui/notice-strip.ts; Cenk 2026-12-09: "oyunun ortasına
    * gelmiş, görüşü bozuyor"): HUD'un hemen altında, HUD genişliğinde, yarı saydam koyu kart; solda renk şeridi
    * (mavi, tehlikede kırmızı), başlık + saat, altında metin (en çok 2 satır; uzunsa punto küçülür, metin kısalmaz).
-   * Ekranda kart varken gelen kart sıraya girer (üst üste yığılmaz). 3,4 sn; fazla mesaide 2 sn ve boss ayaktayken
-   * yalnız tehlike kartı (UX 2026-12-02 P2-3).
+   * F5L yığın (ui/notice-strip.ts `stackLook`): yeni kart aşağıdan kayarak öndekinin üstüne biner, eskisi arkada yığında
+   * (ucu görünür); ön kart 4 sn (tehlike 6 sn; o öndeyken normal kart sırada bekler), yığındaki 8 sn. Fazla mesaide
+   * 2 sn ve boss ayaktayken yalnız tehlike kartı (UX 2026-12-02 P2-3).
    */
   private showBanner(m: NoticeItem) {
     const ot = !!this.g.ot;
     if (ot && !m.sys && !m.danger && this.g.bosses.some((e) => !e.dead)) return;
     if (this.bannerBox?.active) {
-      this.noticeQ.push(m, this.bannerMsg);
-      return;
+      // F5L yığın: yeni kart öndekinin üstüne biner (öndeki yığına düşer); önde tehlike kartı varken normal kart ve
+      // ekrandaki kartın aynısı sırada bekler/düşer
+      const f = this.bannerMsg;
+      if (!noticeStacks(f, m) || (f && f.title === m.title && f.sub === m.sub)) {
+        this.noticeQ.push(m, f);
+        return;
+      }
+      this.dropFront(false);
     }
     const nb = this.noticeSlot(),
       { x: bx, w: bw } = nb,
       px = NOTICE_PAD.x + NOTICE_ACCENT,
       py = NOTICE_PAD.y,
       sys = !!m.sys,
-      appColor = sys ? '#2fd0ff' : m.danger ? COL.alarm : '#8fb8ff',
+      appColor = sys ? NOTICE_INK.sys : m.danger ? COL.alarm : NOTICE_INK.app,
       font = sys ? FONT_VHS : FONT_BODY;
     const clk = this.add
       .text(bw - NOTICE_PAD.x, py, sys ? '' : this.nowClock(), {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
-        color: appColor,
+        color: m.danger && !sys ? NOTICE_INK.danger : appColor,
       })
       .setOrigin(1, 0);
     const title = this.add.text(px, py, m.title, {
@@ -2152,7 +2233,7 @@ export class UIScene extends Phaser.Scene {
     });
     const sub = this.add.text(px, py, m.sub, {
       fontFamily: font,
-      color: sys ? '#e8f6ff' : '#d9d3ea',
+      color: sys ? NOTICE_INK.sysSub : NOTICE_INK.sub,
       lineSpacing: sys ? 0 : 1,
     });
     // satır yerleşimi: başlık saatin solunda; başlık yoksa metin ilk satırda (saatin solunda)
@@ -2176,33 +2257,93 @@ export class UIScene extends Phaser.Scene {
       : pickNoticeFont(Access.big, nb, lay);
     const { h } = lay(pick.f);
     const bg = this.add
-      .rectangle(0, 0, bw, h, sys ? 0x05070f : 0x0e0c16, 0.86)
+      .rectangle(0, 0, bw, h, sys ? 0x05070f : NOTICE_BG, NOTICE_BG_A)
       .setOrigin(0)
       .setStrokeStyle(1, parseInt(appColor.slice(1), 16), 0.45);
     const accent = this.add.rectangle(0, 0, NOTICE_ACCENT, h, parseInt(appColor.slice(1), 16)).setOrigin(0);
     // sıra testlerle sabit: [zemin, şerit, saat, başlık, metin] (tests/overtime.mjs list[2]/list[3])
+    const y = noticeY(nb, h, this.noticeAvoid()),
+      calm = reducedMotion();
     const box = this.add
-      .container(bx, noticeY(nb, h, this.noticeAvoid()), [bg, accent, clk, title, sub])
+      .container(bx, calm ? y : y + NOTICE_SLIDE, [bg, accent, clk, title, sub])
       .setDepth(10);
-    box.setData('h', h).setAlpha(0);
-    this.tweens.add({ targets: box, alpha: 1, duration: 200 });
+    box.setData({ h, w: bw, x0: bx, y0: y }).setAlpha(0);
+    // F5L: aşağıdan kayarak (azaltılmış harekette yalnız solarak) öndekinin üstüne
+    this.tweens.add({ targets: box, alpha: 1, y, duration: NOTICE_ANIM_MS, ease: 'Cubic.easeOut' });
     this.bannerBox = box;
     this.bannerMsg = m;
-    const base = sys ? SYS_MS : ot ? BANNER_OT_MS : BANNER_MS;
-    this.bannerTimer = this.time.delayedCall(noticeMs(base, this.noticeQ.size), () =>
-      this.tweens.add({
-        targets: box,
-        alpha: 0,
-        duration: 200,
-        onComplete: () => {
-          box.destroy();
-          if (this.bannerBox !== box) return;
-          this.bannerBox = this.bannerMsg = undefined;
-          const n = this.noticeQ.next();
-          if (n) this.showBanner(n);
-        },
-      }),
-    );
+    this.layoutStack();
+    const base = sys ? SYS_MS : ot ? BANNER_OT_MS : m.danger ? NOTICE_DANGER_MS : NOTICE_FRESH_MS;
+    this.bannerTimer = this.time.delayedCall(noticeMs(base, this.noticeQ.size), () => this.dropFront(true));
+  }
+  /** F5L yığın: öndeki kartlar (en yeni başta); her biri `NOTICE_STACK_MS` sonra solup gider */
+  private noticeStack: Phaser.GameObjects.Container[] = [];
+  /** Ön kart yığına düşer (`next`: sıradaki kart öne gelir). */
+  private dropFront(next: boolean) {
+    const box = this.bannerBox;
+    this.bannerTimer?.remove();
+    this.bannerTimer = undefined;
+    this.bannerBox = this.bannerMsg = undefined;
+    if (box?.active) {
+      this.tweens.killTweensOf(box);
+      box.setAlpha(1).setDepth(9);
+      this.noticeStack.unshift(box);
+      box.setData(
+        'ev',
+        this.time.delayedCall(NOTICE_STACK_MS, () => this.fadeStack(box)),
+      );
+      while (this.noticeStack.length > NOTICE_LAYERS - 1)
+        this.fadeStack(this.noticeStack[this.noticeStack.length - 1]);
+    }
+    const n = next ? this.noticeQ.next() : undefined;
+    if (n) this.showBanner(n);
+    else this.layoutStack();
+  }
+  private fadeStack(box: Phaser.GameObjects.Container) {
+    const i = this.noticeStack.indexOf(box);
+    if (i >= 0) this.noticeStack.splice(i, 1);
+    (box.getData('ev') as Phaser.Time.TimerEvent | undefined)?.remove();
+    if (box.active) {
+      this.tweens.killTweensOf(box);
+      this.tweens.add({ targets: box, alpha: 0, duration: NOTICE_ANIM_MS, onComplete: () => box.destroy() });
+    }
+    this.layoutStack();
+  }
+  /**
+   * Yığını yerleştir: ön kart yuvada; arkadakiler (ön kart varken) ön kartın boyunda, her biri `NOTICE_PEEK` aşağıda,
+   * küçük ve soluk, yazısız (yalnız ucu görünür). Ön kart yoksa en yeni eski kart kendi yazısıyla, soluk.
+   */
+  private layoutStack(anchor?: number) {
+    const front = this.bannerBox?.active ? this.bannerBox : undefined;
+    this.noticeStack = this.noticeStack.filter((b) => b.active);
+    const top = anchor ?? (front ?? this.noticeStack[0])?.getData('y0');
+    if (top === undefined) return;
+    const fh = front ? (front.getData('h') as number) : 0;
+    this.noticeStack.forEach((b, i) => {
+      const L = stackLook(i + 1),
+        w = b.getData('w') as number,
+        own = b.getData('h') as number,
+        hh = front ? fh : i === 0 ? own : (this.noticeStack[0].getData('h') as number),
+        [bg, accent, ...txt] = b.list as Phaser.GameObjects.Rectangle[];
+      if (bg.height !== hh) {
+        bg.setSize(w, hh);
+        accent.setSize(accent.width, hh);
+      }
+      // yazı yalnız en öndeki kartta (ön kart yoksa yığının en yenisinde)
+      for (const t of txt) t.setVisible(!front && i === 0);
+      b.setScale(L.scale)
+        .setDepth(9 - i)
+        .setPosition((b.getData('x0') as number) + (w * (1 - L.scale)) / 2, top + hh + L.dy - hh * L.scale);
+      if (!this.tweens.isTweening(b)) b.setAlpha(L.alpha);
+    });
+  }
+  /** yığının alt kenarı (ön kart + arkadakilerin ucu); boşsa 0 */
+  private stackBottom() {
+    let b = 0;
+    for (const c of this.noticeStack)
+      if (c.active && c.visible)
+        b = Math.max(b, c.y + (c.list[0] as Phaser.GameObjects.Rectangle).height * c.scaleY);
+    return b;
   }
   /** Şeridi boşalt: görünen kart (tween'i ve sayacıyla) ve kuyruk. Testler hızlı adımda sırayı beklemeden kullanır. */
   clearNotices() {
@@ -2214,6 +2355,21 @@ export class UIScene extends Phaser.Scene {
       this.bannerBox.destroy();
     }
     this.bannerBox = this.bannerMsg = undefined;
+    for (const b of this.noticeStack) {
+      (b.getData('ev') as Phaser.Time.TimerEvent | undefined)?.remove();
+      this.tweens.killTweensOf(b);
+      b.destroy();
+    }
+    this.noticeStack = [];
+  }
+  /**
+   * Kalıcı üst bandın bu karedeki alt kenarı (balon sınırı). F5L dikey bant: boss/çip satırı yokken yer tutmaz;
+   * fazla mesai çubuğu varken onun altı. Diğer düzenlerde `hudBottom`.
+   */
+  private bandNow() {
+    if (layout.current.hud.v2?.chipMode !== 'row') return this.hudBottom;
+    const ot = this.g.ot && !this.g.ot.run.over ? this.hudBottom + OT_BAR_H : 0;
+    return Math.max(this.noticeSlot().y - NOTICE_GAP, ot);
   }
   /** F5G şerit yuvası (bu karedeki boss çubuğu ve oyuncu konumuyla). */
   private noticeSlot(): NoticeBox {
@@ -2227,6 +2383,7 @@ export class UIScene extends Phaser.Scene {
       H,
       hud: layout.current.hud,
       bossOn: !!this.bossBar?.visible,
+      chipsOn: this.chipCount > 0,
       hudBottom: this.hudBottom,
       playerY: py,
     });
@@ -2254,6 +2411,13 @@ export class UIScene extends Phaser.Scene {
    * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
    */
   private placeNotice() {
+    // F5L dikey bant: boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz)
+    const v2 = layout.current.hud.v2,
+      dy = v2?.chipShift && this.bossBar?.visible ? v2.chipShift : 0;
+    for (const c of this.chipObjs) {
+      const y0 = c.getData('y0') as number | undefined;
+      if (c.active && y0 !== undefined && c.y !== y0 + dy) c.setY(y0 + dy);
+    }
     const nb = this.noticeSlot(),
       avoid = this.noticeAvoid(),
       box = this.bannerBox?.active ? this.bannerBox : undefined,
@@ -2263,8 +2427,19 @@ export class UIScene extends Phaser.Scene {
     if (box) {
       const h = box.getData('h') as number,
         y = noticeY(nb, h, avoid);
-      if (box.y !== y) box.setY(y);
+      box.setData('y0', y);
+      // giriş kayması sürerken yerine dokunulmaz (tween hedefi aynı yuva)
+      if (box.y !== y && !this.tweens.isTweening(box)) box.setY(y);
       if (box.visible) r = { y, h };
+    }
+    if (this.noticeStack.length) {
+      const sy = box
+        ? (box.getData('y0') as number)
+        : noticeY(nb, this.noticeStack[0].getData('h') as number, avoid);
+      this.layoutStack(sy);
+      const sb = this.stackBottom();
+      if (sb && this.noticeStack[0]?.visible)
+        r = r ? { y: r.y, h: Math.max(r.h, sb - r.y) } : { y: sy, h: sb - sy };
     }
     if (toast) {
       const y = noticeY(nb, toast.t.height, avoid);
@@ -2354,23 +2529,28 @@ export class UIScene extends Phaser.Scene {
     const W = view(this).width,
       fs = parseFloat(Access.fs(13)),
       // F5J: dikey durum satırında küçük çip (işaret + ad; etki dokununca şeritte), satır yüksekliği düzenden
-      chipH = rowMode ? hd.chips.h : Math.round(fs + 15),
+      chipH = rowMode || v2?.short ? hd.chips.h : Math.round(fs + 15),
       x0 = hd.kind === 'corners' ? hd.chips.x : 10,
       // FB4: sol sütun (safePlay dışı); F5J: yatayda orta bölgeye (ekranın %30'u) taşmaz
-      maxW = rowMode
-        ? hd.chips.w
-        : hd.kind === 'corners'
-          ? Math.min(W - 2 * x0, hd.chips.w, v2 ? Math.round(W * MID_SIDE) - x0 : Infinity)
-          : W - 20,
+      maxW =
+        rowMode || v2?.short
+          ? hd.chips.w
+          : hd.kind === 'corners'
+            ? Math.min(W - 2 * x0, hd.chips.w, v2 ? Math.round(W * MID_SIDE) - x0 : Infinity)
+            : W - 20,
       all: Phaser.GameObjects.Container[] = [];
     this.chipObjs = all; // Faz E: seçimden sonra yeniden kurulur (refreshChips)
-    /** çip kabı (0,0'da; yerini akış verir) ve genişliği */
+    // F5L (Cenk 2026-12-09 PC: "kutuların biri uzun biri kısa, yazılar kesik"): yatay sütunda her çip aynı genişlikte,
+    // yalnız ad + tek kısa etki (çipin yönünde; iki etki tek satırda birleşmez); kısa pencerede yalnız ad. Kötü çip
+    // kırmızı kenar + aşağı ok, iyi çip sarı kenar + yukarı ok (chipTone). Tamamı dokununca/hover'da.
+    const short = !!v2?.short;
+    /** çip kabı (0,0'da; yerini akış verir), doğal genişliği ve zemini çizen `paint(w)` */
     const build = (c: Chip | null, more: number) => {
       const objs: Phaser.GameObjects.GameObject[] = [],
-        tone = c ? (c.parts[0]?.tone ?? 'none') : 'none',
+        tone: Tone = c ? chipTone(c) : 'none',
         tc = TONE[tone],
         cy = Math.round(chipH / 2);
-      let x = rowMode ? 6 : 8;
+      let x = rowMode || short ? 6 : 8;
       if (c) {
         objs.push(toneMark(this, x, cy - 4, tone));
         x += MARK_W + 4;
@@ -2384,43 +2564,43 @@ export class UIScene extends Phaser.Scene {
           color: c ? COL.ink : COL.muted,
         })
         .setOrigin(0, 0.5);
-      // dikey satır: uzun ad "…" ile biter (tam ad ve etki dokununca şeritte)
-      const nameMax = rowMode ? Math.min(ROW_NAME_MAX, maxW - x - 8) : Infinity;
+      // sığmayan ad "…" ile biter (tam ad ve etki dokununca şeritte / hover'da)
+      const nameMax = rowMode ? Math.min(ROW_NAME_MAX, maxW - x - 8) : maxW - x - 8;
       while (nm.length > 1 && name.width > nameMax) name.setText((nm = nm.slice(0, -1)).trimEnd() + '…');
       objs.push(name);
       x += name.width + 6;
-      if (!rowMode)
-        for (const [k, pt] of (c?.parts ?? []).entries()) {
-          // FB4: sonraki etkiye yer kalmadıysa (işaret + en az "x…") düşer; kutudan taşan yazı kalmaz
-          if (k && x + MARK_W + 6 + 28 > maxW) break;
-          if (k) {
-            objs.push(toneMark(this, x + 2, cy - 4, pt.tone));
-            x += MARK_W + 6;
-          }
-          let t = pt.s;
-          const tx = this.add
-            .text(x, cy, t, {
-              fontFamily: FONT_BODY,
-              fontSize: `${fs}px`,
-              fontStyle: '800',
-              color: TONE[pt.tone].hex,
-            })
-            .setOrigin(0, 0.5);
-          // ekrana sığmayan etki "…" ile biter
-          while (t.length > 1 && x + tx.width + 8 > maxW) tx.setText((t = t.slice(0, -1)).trimEnd() + '…');
+      const lead = c && !rowMode && !short ? chipLead(c) : null;
+      if (lead) {
+        const tx = this.add
+          .text(x, cy, lead.s, {
+            fontFamily: FONT_BODY,
+            fontSize: `${fs}px`,
+            fontStyle: '800',
+            color: TONE[lead.tone].hex,
+          })
+          .setOrigin(0, 0.5);
+        // etki sığmıyorsa hiç yazılmaz (kesik yazı yok; tamamı dokununca/hover'da)
+        if (x + tx.width + 8 > maxW) tx.destroy();
+        else {
           objs.push(tx);
           x += tx.width + 8;
         }
-      const w = Math.min(maxW, Math.ceil(x + (rowMode ? 0 : 2))),
-        bg = this.add.graphics();
-      bg.fillStyle(0x15171c, 1).fillRect(-1, -1, w + 2, chipH + 2);
-      bg.fillStyle(0x0e0c16, 0.88).fillRect(0, 0, w, chipH);
-      bg.lineStyle(1, c ? tc.n : 0x4a4262, c ? 0.9 : 1).strokeRect(0.5, 0.5, w - 1, chipH - 1);
-      const box = this.add
-        .container(0, 0, [bg, ...objs])
-        .setDepth(2)
-        .setData({ w, h: chipH });
-      return { box, w };
+      }
+      const nat = Math.min(maxW, Math.ceil(x + (rowMode ? 0 : 2))),
+        bg = this.add.graphics(),
+        box = this.add
+          .container(0, 0, [bg, ...objs])
+          .setDepth(2)
+          .setData({ w: nat, h: chipH });
+      const paint = (w: number) => {
+        bg.clear();
+        bg.fillStyle(0x15171c, 1).fillRect(-1, -1, w + 2, chipH + 2);
+        bg.fillStyle(0x0e0c16, 0.88).fillRect(0, 0, w, chipH);
+        bg.lineStyle(1, c ? tc.n : 0x4a4262, c ? 0.9 : 1).strokeRect(0.5, 0.5, w - 1, chipH - 1);
+        box.setData('w', w);
+      };
+      paint(nat);
+      return { box, w: nat, paint };
     };
     /** dokunma: ≥ 32 px yükseklik; çip → şeritte tam açıklama, "+N" → mola; PC hover → sağda balon */
     const wire = (box: Phaser.GameObjects.Container, w: number, c: Chip | null) => {
@@ -2469,11 +2649,19 @@ export class UIScene extends Phaser.Scene {
           moreW: (n) => moreOf(n).w,
           bossOn: false,
         })!;
+      // F5L yatay sütun: hepsi aynı genişlikte (en genişi, sütunu aşmadan)
+      const uni = rowMode
+        ? 0
+        : Math.min(
+            hd.chips.w,
+            Math.max(...z.chips.rects.map((r) => r.w), z.chips.moreRect ? z.chips.moreRect.w : 0),
+          );
       built.forEach((b, k) => {
         const r = z.chips.rects[k];
         if (!r) return b.box.destroy();
-        b.box.setPosition(r.x, r.y);
-        wire(b.box, r.w, list[k]);
+        if (uni) b.paint(uni);
+        b.box.setPosition(r.x, r.y).setData('y0', r.y);
+        wire(b.box, uni || r.w, list[k]);
       });
       for (const [n, m] of morePeek) {
         const r = z.chips.moreRect;
@@ -2481,8 +2669,9 @@ export class UIScene extends Phaser.Scene {
           m.box.destroy();
           continue;
         }
-        m.box.setPosition(r.x, r.y).setAlpha(0.75);
-        wire(m.box, r.w, null);
+        if (uni) m.paint(uni);
+        m.box.setPosition(r.x, r.y).setData('y0', r.y).setAlpha(0.75);
+        wire(m.box, uni || r.w, null);
       }
       this.chipCount = z.chips.rects.length + (z.chips.more ? 1 : 0);
     } else {

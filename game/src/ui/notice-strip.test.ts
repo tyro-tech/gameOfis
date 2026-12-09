@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, type InputMode, type Layout, type Rect } from './layout';
 import {
+  NOTICE_ANIM_MS,
+  NOTICE_FRESH_MS,
+  NOTICE_LAYERS,
+  NOTICE_PEEK,
+  NOTICE_SLIDE,
+  NOTICE_STACK_MS,
+  noticeStacks,
+  stackLook,
   NOTICE_GAP,
   NOTICE_MAX_W,
   NOTICE_PAD,
@@ -43,8 +51,8 @@ const hudRects = (L: Layout, bossOn: boolean): Rect[] => {
   const h = L.hud,
     out: Rect[] = [h.identity, h.clock, h.pause, h.ticket];
   if (h.esc) out.push(h.esc);
-  // F5J: dikeyde durum satırı (gün/lanet/gündem çipleri) HUD'un parçası
-  if (h.v2?.chipMode === 'row') out.push(h.chips);
+  // F5J/F5L: dikeyde çip satırı HUD'un parçası (boss ayaktayken boss çubuğunun altında)
+  if (h.v2?.chipMode === 'row') out.push({ ...h.chips, y: h.chips.y + (bossOn ? h.v2.chipShift : 0) });
   if (h.v2 && bossOn) out.push(h.v2.boss);
   if (h.kind === 'strip') out.push({ x: 0, y: 0, w: L.W, h: h.strip!.h + 2 });
   return out;
@@ -61,7 +69,7 @@ function all(cases: Case[], fn: (L: Layout, tag: string, bossOn: boolean, big: b
         }
 }
 const boxOf = (L: Layout, bossOn: boolean) =>
-  noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, hudBottom: hudBottom(L), playerY: L.H / 2 });
+  noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn: true, hudBottom: hudBottom(L), playerY: L.H / 2 });
 
 describe('bildirim şeridi yeri (F5G)', () => {
   it("HUD ile çakışmaz, HUD genişliğini aşmaz, HUD'un hemen altında", () => {
@@ -77,15 +85,30 @@ describe('bildirim şeridi yeri (F5G)', () => {
       expect(b.w, tag).toBeLessThanOrEqual(NOTICE_MAX_W);
       expect(b.x, tag).toBeGreaterThanOrEqual(L.hud.identity.x - 4);
       expect(b.x + b.w, tag).toBeLessThanOrEqual(L.hud.pause.x + L.hud.pause.w + 4);
-      if (L.hud.v2) expect({ x: b.x, w: b.w }, tag).toEqual({ x: L.hud.v2.boss.x, w: L.hud.v2.boss.w });
+      // F5L: sabit genişlikli şerit (PC ~520, telefonda ekranın %92'si), ortalı
+      if (L.hud.v2) {
+        expect({ x: b.x, w: b.w }, tag).toEqual({ x: L.hud.v2.lane.x, w: L.hud.v2.lane.w });
+        expect(Math.abs(b.x + b.w / 2 - L.W / 2), tag).toBeLessThanOrEqual(1);
+        if (L.hud.v2.band) expect(b.w, tag).toBe(Math.round(L.W * 0.92));
+      }
     });
   });
   it('boss yoksa boss yuvasını kullanır (yer tutmaz), varsa çubuğun altına iner', () => {
     for (const c of MAIN) {
       const L = lay(c, true, false),
         v = L.hud.v2!;
-      expect(boxOf(L, false).y).toBe(v.boss.y);
-      expect(boxOf(L, true).y).toBe(v.boss.y + v.boss.h + NOTICE_GAP);
+      const nb = (bossOn: boolean, chipsOn: boolean) =>
+        noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn, hudBottom: 0, playerY: L.H / 2 }).y;
+      if (v.band) {
+        // F5L dikey bant: boss ve çip satırı yokken yer tutmaz; satırlar arası aynı boşluk
+        expect(nb(false, false)).toBe(v.boss.y);
+        expect(nb(true, false)).toBe(v.boss.y + v.chipShift);
+        expect(nb(false, true)).toBe(L.hud.chips.y + L.hud.chips.h + NOTICE_GAP);
+        expect(nb(true, true)).toBe(L.hud.chips.y + v.chipShift + L.hud.chips.h + NOTICE_GAP);
+        continue;
+      }
+      expect(nb(false, false)).toBe(v.boss.y);
+      expect(nb(true, false)).toBe(v.boss.y + v.boss.h + NOTICE_GAP);
     }
   });
   it("ekranın üst %25'i: HUD izin verdikçe başlık + 1 satır %25 içinde", () => {
@@ -231,5 +254,34 @@ describe('kuyruk', () => {
     expect(noticeMs(3400, 0)).toBe(3400);
     expect(noticeMs(3400, 2)).toBeLessThan(3400);
     expect(noticeMs(2000, 1)).toBe(2000);
+  });
+});
+
+describe('F5L bildirim yığını', () => {
+  it('katmanlar aşağı kayar, küçülür, solar; en çok NOTICE_LAYERS', () => {
+    const a = [0, 1, 2, 3].map(stackLook);
+    expect(a[0]).toEqual({ dy: 0, scale: 1, alpha: 1 });
+    expect(a[1].dy).toBe(NOTICE_PEEK);
+    expect(a[1].dy).toBeGreaterThanOrEqual(4);
+    expect(a[1].dy).toBeLessThanOrEqual(6);
+    expect(a[2].scale).toBeLessThan(a[1].scale);
+    expect(a[2].alpha).toBeLessThan(a[1].alpha);
+    expect(a[3]).toEqual(a[NOTICE_LAYERS - 1]);
+  });
+  it('yeni kart üste biner; önde tehlike varken normal kart bekler', () => {
+    const n = { title: 'A', sub: '' },
+      d = { title: 'B', sub: '', danger: true };
+    expect(noticeStacks(undefined, n)).toBe(true);
+    expect(noticeStacks(n, n)).toBe(true);
+    expect(noticeStacks(d, n)).toBe(false);
+    expect(noticeStacks(d, d)).toBe(true);
+    expect(noticeStacks(n, d)).toBe(true);
+  });
+  it('süreler: ön 4 sn, yığın 8 sn, animasyon ~180 ms, kayma 16–24 px', () => {
+    expect(NOTICE_FRESH_MS).toBe(4000);
+    expect(NOTICE_STACK_MS).toBe(8000);
+    expect(NOTICE_ANIM_MS).toBe(180);
+    expect(NOTICE_SLIDE).toBeGreaterThanOrEqual(16);
+    expect(NOTICE_SLIDE).toBeLessThanOrEqual(24);
   });
 });

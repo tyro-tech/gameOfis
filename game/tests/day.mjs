@@ -2597,7 +2597,14 @@ try {
         h.kind === 'strip'
           ? [{ x: 0, y: 0, w: 1e4, h: U.hudBottom - 6 }]
           : // F5J: dikeyde durum satırı (lanet/gündem çipleri) HUD'un parçası, şerit onun altında
-            [h.identity, h.clock, h.pause, h.ticket, h.v2?.chipMode === 'row' ? h.chips : null],
+            // F5L: çip satırı yalnız çip varken (yoksa şerit onun yerine çıkar)
+            [
+              h.identity,
+              h.clock,
+              h.pause,
+              h.ticket,
+              h.v2?.chipMode === 'row' && U.chipObjs?.length ? h.chips : null,
+            ],
       above = rects.filter((r) => r && r.x < b.right && b.left < r.x + r.w && r.y < b.top + 1),
       hudBottom = Math.max(...above.map((r) => r.y + r.h));
     return {

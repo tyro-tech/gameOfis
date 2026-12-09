@@ -24,11 +24,22 @@ export const NOTICE_TOP = 0.25;
 /** HUD / boss çubuğu ile şerit arası */
 export const NOTICE_GAP = 8;
 /** en geniş şerit; bundan dar yuvada (eski masaüstü, dar pencere) HUD kümelerinin altına iner */
-export const NOTICE_MAX_W = 480,
+export const NOTICE_MAX_W = 520,
   NOTICE_MIN_W = 240;
 /** iç boşluk ve sol renk şeridi */
 export const NOTICE_PAD = { x: 10, y: 6 },
   NOTICE_ACCENT = 3;
+/** kart renkleri (F5L okunurluk: koyu yarı saydam zeminde ≥ 4,5:1, `hud-contrast.test.ts`): uygulama/saat, alt satır,
+ * Bedo sistem satırı; zemin ve alfası */
+export const NOTICE_INK = {
+    app: '#8fb8ff',
+    danger: '#ff8f9c',
+    sub: '#d9d3ea',
+    sys: '#2fd0ff',
+    sysSub: '#e8f6ff',
+  } as const,
+  NOTICE_BG = 0x0e0c16,
+  NOTICE_BG_A = 0.86;
 /** yazı boyları (mantıksal px): başlık, alt satır; en küçük TYPE.cap (12). Büyük yazıda hepsi ×1,25. */
 export const NOTICE_FONT = { title: 14, sub: 13, min: 12 } as const;
 /** alt satır en çok bu kadar satıra sarar (daha uzunsa önce punto küçülür; metin kısaltılmaz) */
@@ -43,6 +54,8 @@ export interface NoticeIn {
   hud: HudRegions;
   /** HUD v2: boss çubuğu görünür mü */
   bossOn: boolean;
+  /** F5L dikey bant: çip satırı var mı (yoksa yer tutmaz) */
+  chipsOn?: boolean;
   /** eski telefon şeridinin alt kenarı (UIScene.hudBottom; çentik payı dahil) */
   hudBottom: number;
   /** oyuncunun ekrandaki y'si (mantıksal px); bilinmiyorsa H/2 */
@@ -66,11 +79,21 @@ const bottomOf = (r: Rect | null | undefined) => (r ? r.y + r.h : 0);
 export function noticeBox(i: NoticeIn): NoticeBox {
   const { W, H, hud } = i;
   let x: number, w: number, y: number;
-  if (hud.v2) {
-    const b = hud.v2.boss;
-    x = b.x;
-    w = b.w;
-    y = i.bossOn ? b.y + b.h + NOTICE_GAP : b.y;
+  if (hud.v2?.band) {
+    // F5L dikey bant: [1. satır][boss?][çipler?] altında, satırlar arası aynı boşluk; boşken satır yer tutmaz
+    // F5L yığın: ekranın %92'si, ortalı (`v2.lane`)
+    const v = hud.v2,
+      c = hud.chips;
+    x = v.lane.x;
+    w = v.lane.w;
+    y = c.y + (i.bossOn ? v.chipShift : 0) + (i.chipsOn ? c.h + NOTICE_GAP : 0);
+  } else if (hud.v2) {
+    // F5L: PC'de sabit genişlik (~520) üst ortada; boss ayaktaysa çubuğun altı
+    const b = hud.v2.boss,
+      ln = hud.v2.lane;
+    x = ln.x;
+    w = ln.w;
+    y = i.bossOn ? Math.max(ln.y, b.y + b.h + NOTICE_GAP) : ln.y;
   } else if (hud.kind === 'strip') {
     x = hud.toast.x;
     w = hud.toast.w;
@@ -90,7 +113,7 @@ export function noticeBox(i: NoticeIn): NoticeBox {
     }
     x = rnd(W / 2 - w / 2);
   }
-  w = Math.min(w, NOTICE_MAX_W);
+  if (!hud.v2) w = Math.min(w, NOTICE_MAX_W);
   const py = Number.isFinite(i.playerY) ? i.playerY : H / 2,
     sp = hud.safePlay,
     hard = Math.min(py - NOTICE_PLAYER_GAP, sp ? sp.y : Infinity);
@@ -190,3 +213,29 @@ export class NoticeQueue<T extends NoticeMsg> {
 /** kartın ekranda kalma süresi: bekleyen varsa `NOTICE_BUSY_MS` tavanı */
 export const noticeMs = (base: number, waiting: number) =>
   waiting > 0 ? Math.min(base, NOTICE_BUSY_MS) : base;
+
+/**
+ * F5L bildirim yığını (Cenk 2026-12-09: "bildirim biraz daha aşağıdan açılmalı ve üste doğru diğer bildirimlerin
+ * üstüne gelmeli; arkasında hafif ucundan diğer bildirimlerin biriktiği görülür"). Yeni kart `NOTICE_SLIDE` px aşağıdan
+ * `NOTICE_ANIM_MS` ms'de (ease-out) kayarak gelir ve öndeki kartın üstüne biner; eskiler arkasında, her biri
+ * `NOTICE_PEEK` px aşağıda, biraz küçük ve soluk, yalnız alt ucu görünür. Ön kart `NOTICE_FRESH_MS` sonra yığına düşer,
+ * yığındaki `NOTICE_STACK_MS` sonra kaybolur; en çok `NOTICE_LAYERS` katman. Tehlike kartı önde `NOTICE_DANGER_MS`
+ * kalır ve öncelikli: o öndeyken gelen normal kart sırada bekler. Azaltılmış harekette kayma yok, yalnız solma.
+ */
+export const NOTICE_FRESH_MS = 4000,
+  NOTICE_DANGER_MS = 6000,
+  NOTICE_STACK_MS = 8000,
+  NOTICE_LAYERS = 3,
+  NOTICE_PEEK = 5,
+  NOTICE_SLIDE = 20,
+  NOTICE_ANIM_MS = 180;
+
+/** yığında k. katmanın (1 = ön kartın hemen arkası) görünüşü: aşağı kayma, ölçek, alfa */
+export function stackLook(k: number) {
+  const n = Math.max(0, Math.min(NOTICE_LAYERS - 1, Math.floor(k)));
+  return { dy: NOTICE_PEEK * n, scale: 1 - 0.04 * n, alpha: [1, 0.7, 0.45][n] };
+}
+
+/** yeni kart öndekinin üstüne mi biner (yoksa sırada bekler): önde tehlike kartı varken normal kart bekler */
+export const noticeStacks = (front: NoticeMsg | undefined, m: NoticeMsg) =>
+  !front || !front.danger || !!m.danger;

@@ -2,7 +2,7 @@
 // F5D HUD v2 headless testi. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // - Bayrak KAPALI (`?test&hud2=0`; F5F'den beri veride açık): HUD bugünkü (telefon ve 960×540 şerit), boss çubuğu yok.
 // - Bayrak AÇIK (varsayılan `?test`): boss'lu bir an (Hayro Şef, %60 can): üst orta boss çubuğu görünür ve düzendeki yerinde,
-//   ulti düğmesi ve HUD alt %30'a (başparmak bölgesi) girmez; boss devrilince çubuk gizlenir.
+//   HUD alt %30'a (başparmak bölgesi) girmez, ulti sol alt köşede (F5L); boss devrilince çubuk gizlenir.
 // Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -142,8 +142,8 @@ try {
           `${tag}: boss çubuğu üst ortada`,
         );
         ok(
-          !!pr.ulti && pr.ulti.y + pr.ulti.half <= v.thumb.y && pr.ulti.x < pr.W / 4,
-          `${tag}: ulti sol kenarda, alt %30'un üstünde (alt ${pr.ulti && pr.ulti.y + pr.ulti.half} ≤ ${v?.thumb.y})`,
+          !!pr.ulti && pr.ulti.y > v.thumb.y && pr.ulti.y + pr.ulti.half <= pr.H && pr.ulti.x < pr.W / 4,
+          `${tag}: ulti sol alt köşe (F5L; alt ${pr.ulti && pr.ulti.y + pr.ulti.half} ≤ ${pr.H})`,
         );
       }
       if (SHOTS)

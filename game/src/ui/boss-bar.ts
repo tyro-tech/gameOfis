@@ -35,6 +35,7 @@ export class BossBar {
   private barW: number;
   private trailK = 1;
   private key = '';
+  private inline: boolean;
   constructor(
     scene: Phaser.Scene,
     private r: Rect,
@@ -42,32 +43,65 @@ export class BossBar {
     big: boolean,
     pad = BOSS_PAD,
     barH = BOSS_BAR_H,
+    /** F5L dikey bant: tek satır, ad + süre + evre kareleri çubuğun içinde (yükseklik `r.h`) */
+    inline = false,
   ) {
-    const { x, y, w, h } = r,
-      by = y + pad + font + 4;
-    this.barW = w - 16 - 2;
+    const { x, y, w, h } = r;
+    this.inline = inline;
     this.panel = scene.add.rectangle(x, y, w, h, 0x0e0c16, 0.86).setOrigin(0).setStrokeStyle(2, 0xff5d73);
-    this.name = scene.add
-      .text(x + 8, y + pad + font / 2, '', {
-        fontFamily: big ? FONT_BODY : FONT_PIX,
-        fontSize: `${font}px`,
-        fontStyle: big ? '800' : '700',
-        color: '#ff5d73',
-        stroke: '#000',
-        strokeThickness: 3,
-      })
-      .setOrigin(0, 0.5);
-    this.pips = [0, 1].map((k) =>
-      scene.add
-        .rectangle(x + w - 8 - (2 - k) * PIP - (1 - k) * PIP_GAP, y + pad + (font - PIP) / 2, PIP, PIP)
-        .setOrigin(0),
-    );
-    const bg = scene.add
-      .rectangle(x + 8, by, w - 16, barH, 0x000000, 0.7)
-      .setOrigin(0)
-      .setStrokeStyle(1, 0x5a2430);
-    this.trail = scene.add.rectangle(x + 9, by + 1, this.barW, barH - 2, 0xffe3e7).setOrigin(0);
-    this.fill = scene.add.rectangle(x + 9, by + 1, this.barW, barH - 2, 0xff5d73).setOrigin(0);
+    let bg: Phaser.GameObjects.Rectangle;
+    if (inline) {
+      // çubuk panelin içini doldurur; yazı çubuğun üstünde beyaz + siyah kontur (dolu ve boş kısımda okunur)
+      const bx = x + 3,
+        by = y + 3,
+        bh = h - 6;
+      this.barW = w - 6 - 2;
+      bg = scene.add
+        .rectangle(bx, by, w - 6, bh, 0x000000, 0.7)
+        .setOrigin(0)
+        .setStrokeStyle(1, 0x5a2430);
+      this.trail = scene.add.rectangle(bx + 1, by + 1, this.barW, bh - 2, 0xffe3e7, 0.45).setOrigin(0);
+      this.fill = scene.add.rectangle(bx + 1, by + 1, this.barW, bh - 2, 0xff5d73, 0.85).setOrigin(0);
+      this.name = scene.add
+        .text(x + 8, y + h / 2, '', {
+          fontFamily: FONT_BODY,
+          fontSize: `${font}px`,
+          fontStyle: '800',
+          color: '#ffffff',
+          stroke: '#000',
+          strokeThickness: 3,
+        })
+        .setOrigin(0, 0.5);
+      this.pips = [0, 1].map((k) =>
+        scene.add
+          .rectangle(x + w - 8 - (2 - k) * PIP - (1 - k) * PIP_GAP, y + (h - PIP) / 2, PIP, PIP)
+          .setOrigin(0),
+      );
+    } else {
+      const by = y + pad + font + 4;
+      this.barW = w - 16 - 2;
+      this.name = scene.add
+        .text(x + 8, y + pad + font / 2, '', {
+          fontFamily: big ? FONT_BODY : FONT_PIX,
+          fontSize: `${font}px`,
+          fontStyle: big ? '800' : '700',
+          color: '#ff5d73',
+          stroke: '#000',
+          strokeThickness: 3,
+        })
+        .setOrigin(0, 0.5);
+      this.pips = [0, 1].map((k) =>
+        scene.add
+          .rectangle(x + w - 8 - (2 - k) * PIP - (1 - k) * PIP_GAP, y + pad + (font - PIP) / 2, PIP, PIP)
+          .setOrigin(0),
+      );
+      bg = scene.add
+        .rectangle(x + 8, by, w - 16, barH, 0x000000, 0.7)
+        .setOrigin(0)
+        .setStrokeStyle(1, 0x5a2430);
+      this.trail = scene.add.rectangle(x + 9, by + 1, this.barW, barH - 2, 0xffe3e7).setOrigin(0);
+      this.fill = scene.add.rectangle(x + 9, by + 1, this.barW, barH - 2, 0xff5d73).setOrigin(0);
+    }
     this.c = scene.add
       .container(0, 0, [this.panel, bg, this.trail, this.fill, this.name, ...this.pips])
       .setDepth(7)
@@ -87,13 +121,19 @@ export class BossBar {
       this.key = key;
       const hex = `#${s.color.toString(16).padStart(6, '0')}`,
         room = this.r.w - 16 - 2 * PIP - PIP_GAP - 8;
-      this.name.setColor(hex).setText(s.name + s.tag);
+      if (!this.inline) this.name.setColor(hex);
+      this.name.setText(s.name + s.tag);
       if (this.name.width > room) this.name.setText(s.short + s.tag);
       this.panel.setStrokeStyle(2, s.color, 0.9);
-      this.fill.setFillStyle(s.color);
+      this.fill.setFillStyle(s.color, this.inline ? 0.85 : 1);
       this.pips.forEach((p, i) => {
         const on = i < s.phase;
-        p.setFillStyle(s.color, on ? 1 : 0).setStrokeStyle(1, s.color, 1);
+        // çubuğun içinde: kare beyaz kenarlı (boss rengi dolgunun üstünde de seçilsin)
+        p.setFillStyle(this.inline ? 0xffffff : s.color, on ? 1 : 0).setStrokeStyle(
+          1,
+          this.inline ? 0xffffff : s.color,
+          1,
+        );
       });
     }
     // geride kalan iz: canın üstündeyse yavaşça iner (kozmetik, kare başına)

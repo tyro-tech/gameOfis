@@ -162,8 +162,27 @@ export function chipsOf(g: ChipCtx, secim?: DaySecim | null): Chip[] {
       full: M.eff,
     });
   }
-  return out.map((c) => fitChip(c));
+  return orderChips(out.map((c) => fitChip(c)));
 }
+
+/**
+ * F5L iyi/kötü ayrımı (Cenk 2026-12-09 PC ekranı: "Kamu Hayali sarı, prim… aynı kutuda"): çipin tek yönü var. Lanet ve
+ * ilk etkisi zarar olan çip kötü (kırmızı kenar, aşağı ok); gerisi iyi (sarı kenar, yukarı ok).
+ */
+export const chipTone = (c: Chip): 'bad' | 'good' =>
+  c.tag === 'LANET' || c.parts[0]?.tone === 'bad' ? 'bad' : 'good';
+
+/** HUD'da çipte yazan tek etki: çipin yönündeki ilk parça (iki etki tek satırda birleşmez; tamamı dokununca/hover'da). */
+export const chipLead = (c: Chip): EffLine | null => {
+  const t = chipTone(c);
+  return c.parts.find((p) => p.tone === t) ?? c.parts[0] ?? null;
+};
+
+/** önce kötüler (lanetler), sonra iyiler; kendi içinde sıra korunur */
+export const orderChips = (list: Chip[]) => [
+  ...list.filter((c) => chipTone(c) === 'bad'),
+  ...list.filter((c) => chipTone(c) === 'good'),
+];
 
 /** HUD'da gösterilecekler: en çok CHIP_ROWS satır; fazlası varsa son satır "+N etki" (`more` = N) */
 export function chipRows(chips: Chip[], rows = CHIP_ROWS): { show: Chip[]; more: number } {

@@ -4,6 +4,7 @@ import { computeLayout, overlaps, type InputMode, type Layout, type Rect } from 
 import { NOTICE_PAD, NOTICE_PLAYER_GAP } from './notice-strip';
 import {
   BAND_MAX,
+  BAND_MAX_ROW,
   CHIP_GAP,
   NOTICE_BAND_MAX,
   ROW_NAME_MAX,
@@ -100,7 +101,8 @@ describe('bölge haritası (F5J)', () => {
             const gi = curse ? 1 : 0,
               g = z.chips.rects[gi];
             expect(g, 'gündem çipi gösterilir').toBeTruthy();
-            if (v.chipMode === 'row') expect(g.y).toBe(bottom(h.identity) + 4);
+            // F5L: dikeyde 1. satırın hemen altında; boss ayaktayken boss çubuğunun altında
+            if (v.chipMode === 'row') expect(g.y).toBe(bossOn ? bottom(v.boss) + 4 : bottom(h.identity) + 4);
             // üst bant: öğeler çakışmaz, ekranın içinde, çentiğin altında
             for (const [n, r] of z.top) {
               expect(r.x, `${n} sol`).toBeGreaterThanOrEqual(0);
@@ -112,7 +114,10 @@ describe('bölge haritası (F5J)', () => {
                 expect(overlaps(z.top[a][1], z.top[b][1]), `${z.top[a][0]} × ${z.top[b][0]}`).toBe(false);
             // kalıcı bant güvenli alanın %25'ini aşmaz; bildirim (geçici) dikeyde %36'yı
             expect(z.band, 'bant sınırı').toBeLessThanOrEqual(z.bandMax);
-            expect(z.bandMax).toBe(Math.floor(L.safe.t + BAND_MAX * (L.H - L.safe.t - L.safe.b)));
+            const row = v.chipMode === 'row';
+            expect(z.bandMax).toBe(
+              Math.floor(L.safe.t + (row ? BAND_MAX_ROW : BAND_MAX) * (L.H - L.safe.t - L.safe.b)),
+            );
             expect(bottom(z.notice!), 'bildirim üst bantta').toBeLessThanOrEqual(L.H * NOTICE_BAND_MAX);
             expect(bottom(z.notice!), 'bildirim oyuncuya uzak').toBeLessThanOrEqual(
               L.H / 2 - NOTICE_PLAYER_GAP,
@@ -121,10 +126,11 @@ describe('bölge haritası (F5J)', () => {
             for (const [n, r] of z.top) expect(overlaps(r, z.mid), `${n} orta alana girer`).toBe(false);
             expect(z.mid.y).toBeLessThan(L.H / 2 - 80);
             expect(bottom(z.mid)).toBe(v.thumb.y);
-            // alt %30 boş: üst bant ve ulti başparmak bölgesine girmez
+            // alt %30 boş: üst bant başparmak bölgesine girmez; F5L ulti sol alt köşede (Cenk kararı, istisna)
             for (const [n, r] of z.top) expect(bottom(r), `${n} alt %30`).toBeLessThanOrEqual(z.thumb.y);
             const u = ultiPlace(L, 'L');
-            expect(u.cy + u.hit / 2).toBeLessThanOrEqual(z.thumb.y);
+            expect(u.cy).toBeGreaterThan(z.thumb.y);
+            expect(u.cy + u.hit / 2).toBeLessThanOrEqual(L.H);
             expect(z.thumb.y).toBe(Math.floor(L.H * 0.7));
           });
         }

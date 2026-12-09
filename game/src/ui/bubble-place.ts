@@ -191,5 +191,6 @@ export function placeBubble(i: PlaceIn): PlaceOut | null {
       y = Math.max(top, Math.min(bottom - h, y0));
     if (!inKeep(x, y)) return { x, y, tail: null, slot: s };
   }
-  return { x: clampX(cand[0][1]), y: Math.max(top, above), tail: null, slot: 0 };
+  // F5L (Cenk 2026-12-09: alttaki balon ekranın kenarına yapışıktı): son çare de güvenli alanın içinde
+  return { x: clampX(cand[0][1]), y: Math.max(top, Math.min(bottom - h, above)), tail: null, slot: 0 };
 }

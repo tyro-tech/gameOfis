@@ -161,6 +161,21 @@ describe('bubble-place: yerleşim (telefon 402×874, 375×667, PC 960×540)', ()
       }
       // her yer dolu: düşman balonu yok
       expect(placeBubble({ ...base, obstacles: [{ x: 0, y: 0, w: W, h: H }] })).toBeNull();
+      // F5L: zorunlu balon her yer doluyken bile (son çare) güvenli alanın içinde, alt kenara yapışmaz
+      for (const yHead of [bottom + 40 * k, bottom - 2, top + 2]) {
+        const f = placeBubble({
+          ...base,
+          yHead,
+          yFoot: yHead + 30 * k,
+          keep: null,
+          optional: false,
+          obstacles: [{ x: 0, y: 0, w: W, h: H }],
+        })!;
+        expect(f.y).toBeGreaterThanOrEqual(top);
+        expect(f.y + B.h).toBeLessThanOrEqual(bottom);
+        expect(f.x).toBeGreaterThanOrEqual(left);
+        expect(f.x + B.w).toBeLessThanOrEqual(right);
+      }
     });
 
     it(`${name}: seçilen yer korunur (konuşan 1 px kıpırdayınca balon aday değiştirmez)`, () => {
