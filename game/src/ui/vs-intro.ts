@@ -3,12 +3,13 @@ import { BOSSC, ED, PERSONA, type PersonaId } from '../data';
 import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
-import { VS, vsPlan, type VsPlan } from '../systems/encounter';
+import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBust } from './bossArt';
 import { bustKey } from './bust-face';
+import { CHAT_STRIP, chatRuns, chatTagInk, chatTailAt, type ChatPaint, type ChatRun } from './chat-bubble';
 import { clipShape } from './clip';
 import { HERO_COL } from './heroArt';
 import { onConfirm } from './keys';
@@ -16,7 +17,6 @@ import { portraitFrame } from './portrait';
 import { RichText } from './rich-text';
 import { COL, FONT_BODY, FONT_PIX } from './theme';
 import {
-  VP,
   bgTexture,
   burstFx,
   cutLine,
@@ -40,7 +40,6 @@ import {
   VS_GLOW,
   VS_SPIKE,
   balancedWidth,
-  burstPoly,
   lcg,
   poseOf,
   rayLen,
@@ -88,7 +87,9 @@ export interface VsIntroOpts {
 
 /** {fade} parçasının alfası, açık zeminli balonda (UIScene ile aynı) */
 const FADE_A = 0.75;
-const INK = 0x15111c;
+/** balon konturu ve gölgesi (piksel sanat konturu, brief) ve kart kâğıdı */
+const CHAT_INK = 0x15171c,
+  CHAT_PAPER = 0xfbf8f2;
 const PADX = 18,
   PADY = 12;
 
@@ -126,13 +127,18 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     plan: VsPlan = vsPlan(line, reply, short);
   o.hold(true, plan.holdMs + plan.outMs);
   const c = scene.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
-  const evts: string[] = [];
-  const mark = (k: string) => c.active && evts.push(k);
+  const evts: string[] = [],
+    evAt: Record<string, number> = {}; // test: olayın kartın kendi saatindeki anı (ms)
+  const mark = (k: string) => c.active && ((evAt[k] = el), evts.push(k));
 
   // --- balon metinleri: önce ölç (yerleşim balon boyuna göre) ---
   const inp = { W, H, s: screenLayout.current.s || 1, dpr: DPR, safe: sa },
     pre = vsFrame(inp),
     big = pre.mode === 'pc',
+    // balon piksel ızgarası (F6P B): 1 mantıksal piksel = PX; metin payı şerit + kontur + yuvarlama kadar
+    PX = big ? 4 : 3,
+    STRIP_W = (CHAT_STRIP + 1) * PX,
+    WRAP_PAD = PADX * 2 + STRIP_W + PX * 2,
     sayStyle = {
       fontFamily: FONT_BODY,
       fontSize: big ? '21px' : '17px',
@@ -142,21 +148,23 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       lineSpacing: 2,
     } as const,
     say = scene.add
-      .text(0, 0, '', { ...sayStyle, wordWrap: { width: pre.bossBubW - PADX * 2 } })
+      .text(0, 0, '', { ...sayStyle, wordWrap: { width: pre.bossBubW - WRAP_PAD } })
       .setOrigin(0.5, 0),
     rich = hasMarkup(line)
-      ? new RichText(scene, 0, 0, { ...sayStyle }, pre.bossBubW - PADX * 2, '#a50f26', FADE_A)
+      ? new RichText(scene, 0, 0, { ...sayStyle }, pre.bossBubW - WRAP_PAD, '#a50f26', FADE_A)
       : null;
   if (rich) rich.setText(line).reveal(0);
   say.setText(rich ? '' : line);
-  if (!rich) fitWrap(say, pre.bossBubW - PADX * 2);
-  const sayH = line.trim() ? Math.round((rich ? rich.height : say.height) + PADY * 2) : 0;
+  if (!rich) fitWrap(say, pre.bossBubW - WRAP_PAD);
+  const sayH = line.trim() ? Math.round((rich ? rich.height : say.height) + PADY * 2) : 0,
+    sayW = line.trim() ? Math.ceil(rich ? rich.width : say.width) : 0;
   say.setText('');
   const rTxt = scene.add
-    .text(0, 0, reply, { ...sayStyle, wordWrap: { width: pre.heroBubW - PADX * 2 } })
+    .text(0, 0, reply, { ...sayStyle, wordWrap: { width: pre.heroBubW - WRAP_PAD } })
     .setOrigin(0.5, 0);
-  fitWrap(rTxt, pre.heroBubW - PADX * 2);
-  const repH = reply ? Math.round(rTxt.height + PADY * 2) : 0;
+  fitWrap(rTxt, pre.heroBubW - WRAP_PAD);
+  const repH = reply ? Math.round(rTxt.height + PADY * 2) : 0,
+    repW = reply ? Math.ceil(rTxt.width) : 0;
   rTxt.setText('');
   const L: VsLayout = vsLayout(inp, sayH, repH),
     phone = L.mode === 'phone';
@@ -320,54 +328,83 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
   }
 
-  // --- manga balonları: patlama kenarı, kalın kontur, karakter renginde gölge, eğik duruş ---
-  const balloon = (b: Bub, fill: number, col: number, seed: number, txt: Phaser.GameObjects.GameObject[]) => {
+  // --- konuşma balonları, "kurumsal sohbet" (F6P varyant B, Cenk seçti): mesaj kartı, konuşanın renginde sol şerit +
+  // ad etiketi, köşeli küçük kuyruk. Piksel ızgara (1 mantıksal piksel = PX birim, tam sayı), 1 px #15171c kontur,
+  // kırık köşe, 1 px sert gölge (ui/chat-bubble.ts). Kart metne göre ölçülür; eğik duruş yok (okunurluk).
+  const tagSize = big ? 16 : 13;
+  const paintCol = (p: ChatPaint, col: number, fill: number) =>
+    p === 'ink' || p === 'shadow' ? CHAT_INK : p === 'strip' ? col : fill;
+  const drawRuns = (
+    g: Phaser.GameObjects.Graphics,
+    runs: ChatRun[],
+    ox: number,
+    oy: number,
+    col: number,
+    fill: number,
+  ) => {
+    for (const r of runs)
+      g.fillStyle(paintCol(r.paint, col, fill), r.paint === 'shadow' ? 0.6 : 1).fillRect(
+        ox + r.x * PX,
+        oy + r.y * PX,
+        r.w * PX,
+        PX,
+      );
+  };
+  const balloon = (
+    b: Bub,
+    col: number,
+    txt: Phaser.GameObjects.GameObject[],
+    textW: number,
+    h: number,
+    label: string,
+  ) => {
+    // ad etiketi önce ölçülür: kart en az etiket kadar geniş
+    const tagT = scene.add
+        .text(0, 0, label, {
+          fontFamily: FONT_PIX,
+          fontSize: `${tagSize}px`,
+          fontStyle: '700',
+          color: chatTagInk(col) ? '#15171c' : '#ffffff',
+        })
+        .setOrigin(0.5),
+      tw = Math.ceil((tagT.width + 10) / PX),
+      th = Math.ceil((tagT.height + 2) / PX);
     const cx = Math.round(b.x + b.w / 2),
       cy = Math.round(b.y + b.h / 2),
-      k = scene.add.container(cx, cy).setRotation(b.rot).setAlpha(0),
+      k = scene.add.container(cx, cy).setAlpha(0),
       g = scene.add.graphics(),
-      w2 = b.w / 2,
-      h2 = b.h / 2,
-      poly = burstPoly({ x: -w2, y: -h2, w: b.w, h: b.h }, VS_SPIKE, seed),
-      tp = { x: b.tip.x - cx, y: b.tip.y - cy },
-      cl = (v: number, a: number, z: number) => Math.max(a, Math.min(z, v));
-    let base: [Pt, Pt];
-    if (b.tail === 'down' || b.tail === 'up') {
-      const bx = cl(tp.x, -w2 + 30, w2 - 30),
-        y = b.tail === 'down' ? h2 - 2 : -h2 + 2;
-      base = [
-        { x: bx - 15, y },
-        { x: bx + 15, y },
-      ];
-    } else {
-      const by = cl(tp.y, -h2 + 16, h2 - 16),
-        x = b.tail === 'right' ? w2 - 2 : -w2 + 2;
-      base = [
-        { x, y: by - 13 },
-        { x, y: by + 13 },
-      ];
-    }
-    const shrink = (p: Pt, to: Pt, d: number) => {
-      const l = Math.hypot(to.x - p.x, to.y - p.y) || 1;
-      return { x: p.x + ((to.x - p.x) / l) * d, y: p.y + ((to.y - p.y) / l) * d };
-    };
-    const mid = { x: (base[0].x + base[1].x) / 2, y: (base[0].y + base[1].y) / 2 },
-      inner = [shrink(base[0], base[1], 5), shrink(base[1], base[0], 5), shrink(tp, mid, 7)],
-      off = (pts: Pt[], d: number) => pts.map((p) => ({ x: p.x + d, y: p.y + d }));
-    g.fillStyle(col, 1).fillPoints(VP(off(poly, 6)), true);
-    g.fillTriangle(base[0].x + 6, base[0].y + 6, base[1].x + 6, base[1].y + 6, tp.x + 6, tp.y + 6);
-    g.fillStyle(INK, 1).fillTriangle(base[0].x, base[0].y, base[1].x, base[1].y, tp.x, tp.y);
-    g.fillStyle(fill, 1).fillPoints(VP(poly), true);
-    g.lineStyle(4, INK, 1).strokePoints(VP(poly), true, true);
-    g.fillStyle(fill, 1).fillTriangle(inner[0].x, inner[0].y, inner[1].x, inner[1].y, inner[2].x, inner[2].y);
-    k.add([g, ...txt]);
+      wL = Math.max(tw + 8, Math.ceil((textW + PADX * 2 + STRIP_W) / PX)),
+      hL = Math.ceil(h / PX),
+      ox = -Math.round(wL / 2) * PX,
+      oy = -Math.round(hL / 2) * PX,
+      card = { w: wL, h: hL, tail: b.tail, at: 0, strip: true };
+    card.at = chatTailAt(card, { x: (b.tip.x - cx - ox) / PX, y: (b.tip.y - cy - oy) / PX });
+    drawRuns(g, chatRuns(card), ox, oy, col, CHAT_PAPER);
+    // metin şeridin payı kadar sağa (kart metne göre ölçüldü)
+    for (const t of txt) (t as unknown as { x: number }).x += Math.round(STRIP_W / 2);
+    // ad etiketi: kartın üst kenarına oturan sekme (ekranın üstüne taşarsa alt kenara)
+    const tg = scene.add.graphics(),
+      tx = ox + 4 * PX;
+    let ty = oy - Math.round(th * 0.6) * PX;
+    if (cy + ty < sa.top + 2) ty = oy + (hL - Math.round(th * 0.4)) * PX;
+    drawRuns(tg, chatRuns({ w: tw, h: th, tail: null, at: 0, strip: false }), tx, ty, col, col);
+    tagT.setPosition(tx + Math.round((tw * PX) / 2), ty + Math.round((th * PX) / 2));
+    k.add([g, ...txt, tg, tagT]).setData('card', {
+      x: ox,
+      y: Math.min(oy, ty),
+      w: wL * PX,
+      h: Math.max(oy + hL * PX, ty + th * PX) - Math.min(oy, ty),
+    }); // test: sığma taraması (F6P)
     return k;
   };
   say.setPosition(0, -sayH / 2 + PADY);
   rich?.setPosition(-Math.round((rich?.width ?? 0) / 2), -sayH / 2 + PADY);
   rTxt.setPosition(0, -repH / 2 + PADY);
-  const bossBub = sayH ? balloon(L.bossBub, 0xffffff, bcN, 3, [say, ...(rich ? [rich.box] : [])]) : null,
-    heroBub = repH ? balloon(L.heroBub, 0xfff8ec, hcN, 5, [rTxt]) : null;
+  const tagName = (s: string) => s.toLocaleUpperCase('tr-TR'),
+    bossBub = sayH ? balloon(L.bossBub, bcN, [say, ...(rich ? [rich.box] : [])], sayW, sayH, bossName) : null,
+    heroBub = repH
+      ? balloon(L.heroBub, hcN, [rTxt], repW, repH, tagName(heroSub.split(/[·•]/)[0].trim() || heroLabel))
+      : null;
   if (!bossBub) say.setVisible(false);
   if (!heroBub) rTxt.setVisible(false);
 
@@ -447,7 +484,12 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   c.setData('reply', reply || null).setData('t0', scene.time.now); // test, kareler
   c.setData('line', line || null).setData('src', said.src); // test (vs-lines çifti mi, yedek mi)
   c.setData('plate', plate ? m.mod!.name : null); // test
-  c.setData('short', short).setData('layout', L).setData('plan', plan).setData('events', evts); // test
+  c.setData('short', short)
+    .setData('layout', L)
+    .setData('plan', plan)
+    .setData('events', evts)
+    .setData('evAt', evAt); // test
+  c.setData('bubs', { boss: bossBub, hero: heroBub, bc: bcN, hc: hcN }); // test: balon önizlemesi (F6P)
 
   // --- zaman çizelgesi ---
   const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg),
@@ -728,12 +770,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   }
 
   // daktilo: harf sayısı geçen süreden (yavaş karede de balon dolu; UX 2026-12-02 P2-9). Kısa sürümde daktilo yok.
+  // Hız `vsPlan` ile aynı kaynaktan (`vsTypePer`): kahraman boss lafının daktilosu bitince girer (F6P).
   const chars = [...(rich ? rich.text : line)],
-    per = Math.max(12, Math.min(26, 520 / Math.max(1, chars.length))),
-    typeAt = plan.sayAt + 40,
+    per = vsTypePer(chars.length, VS.sayTypeMs),
+    typeAt = plan.sayAt + VS.typeLead,
     rChars = [...reply],
-    rPer = Math.max(12, Math.min(26, 460 / Math.max(1, rChars.length))),
-    rAt = plan.replyAt + 40;
+    rPer = vsTypePer(rChars.length, VS.replyTypeMs),
+    rAt = plan.replyAt + VS.typeLead;
   let n = 0,
     rn = 0,
     typing = chars.length > 0,
@@ -744,7 +787,10 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     n = k;
     if (rich) rich.reveal(n);
     else say.setText(chars.slice(0, n).join(''));
-    if (n >= chars.length) typing = false;
+    if (n >= chars.length) {
+      typing = false;
+      evAt.typed = el; // test: boss lafının daktilosu bitti (F6P: kahraman bundan ≤ 250 ms sonra)
+    }
   };
   // kartın kendi saati: sahne saatinin ölçekli karesi (Clock ve tween'lerle aynı tabanda; uzun karede sıra kaymaz,
   // `time.timeScale` ile ağır çekim kare/GIF alınabilir)
