@@ -6,7 +6,9 @@
 //   sırası boss → laf → kahraman → karşı laf → VS (Survivor'da çok kez görülmüş olsa da; sayaç mod başına)
 // - kart açıkken saat ve dünya donuk (düşman yerinde, `cutting`)
 // - kart kapandıktan sonra boss yaşarken saat ilerlemez ve mesai bitmez; boss ölünce saat yeniden akar
-// - sayaç `story:<tür>` anahtarıyla yazılır; aynı boss Hikâye'de 3. kez: kısa sürüm, kahraman sessiz girer
+// - F6V: kahramanın balonu tam metinle en az okuma süresi kadar ekranda; erken Enter kartı cevap okunmadan kapatmaz
+// - sayaç `story:<tür>` anahtarıyla yazılır; aynı boss Hikâye'de 3. kez: kısa sürüm; F6V: kahraman girince cevabını
+//   tam metinle söyler ve kart cevap okunana dek açık (eskiden sessiz girip ~1 sn'de kapanıyordu: "sözü gelmeden kesildi")
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +47,8 @@ const ok = (cond, msg) => {
 const errs = [];
 const T_NAV = 120000,
   T_WAIT = 90000;
+/** READ.min (systems/speech.ts): en kısa cevabın bile okuma süresi (ms) */
+const READ_MIN = 2500;
 const BOSSES = [
   ['kuyruk', 300, '12:00'],
   ['can', 433.34, '13:20'],
@@ -148,11 +152,30 @@ try {
       card.t === before.t && still && card.cutting && card.world,
       `${type}: kart açıkken saat ve dünya donuk (t ${before.t} → ${card.t}, düşman yerinde ${still})`,
     );
+    // F6V: kart kapanana dek izle; damgadan hemen sonra Enter cevabı kesmemeli (cevap okununca tuş açılır)
+    await pg.evaluate(() => {
+      const I = window.__ofis.scene.getScene('UI').intro,
+        w = (window.__rd = { at: I.getData('evAt'), read: I.getData('replyRead'), by: null });
+      const tick = () => {
+        if (!I.active) return;
+        w.by = I.getData('closeBy') ?? w.by;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await pg.keyboard.press('Enter');
     await pg.waitForFunction(
       () => !window.__ofis.scene.getScene('UI').intro && !window.__ofis.scene.getScene('Game').revealing,
       null,
       { timeout: T_WAIT },
+    );
+    const rd = await pg.evaluate(() => window.__rd);
+    ok(
+      rd.at.replyTyped != null &&
+        rd.at.close - rd.at.replyTyped >= READ_MIN &&
+        rd.at.close >= rd.read - 1 &&
+        rd.by === 'timer',
+      `${type}: Pınar'ın balonu tam metinle ≥ okuma süresi ekranda, erken Enter kesmedi (yazıldı ${Math.round(rd.at.replyTyped)} → kapandı ${Math.round(rd.at.close)} ms, plan ${rd.read}, ${rd.by})`,
     );
     // kart kapandı, boss sahada: saat bekler (boss kilidi), mesai bitmez
     const h0 = await pg.evaluate(() => {
@@ -231,7 +254,8 @@ try {
     `sayaç mod başına: story:<tür> 1, Survivor'unki dokunulmadı (${JSON.stringify(met)})`,
   );
 
-  // aynı boss Hikâye'de 3. kez: kısa sürüm (≤ 1,2 sn), kahraman sessiz girer (alt yarı boş değil), VS damgası yok
+  // aynı boss Hikâye'de 3. kez: kısa sürüm, VS damgası yok; F6V: kahraman girer ve cevabını tam metinle söyler, kart
+  // cevap okunana dek açık (Cenk canlıda: "pınarın kendisi geliyor ama sözü gelmeden kesilip hemen oyuna geçiyor")
   await startStory({ ...SAVE, bossMet: { ...met0, 'story:can': 2 } }, 7);
   const short = await pg.evaluate(async () => {
     const S = window.__ofis.scene,
@@ -241,10 +265,17 @@ try {
     const U = S.getScene('UI');
     for (let i = 0; i < 200 && !U.intro; i++) await new Promise((r) => setTimeout(r, 20));
     const I = U.intro,
-      o = { short: I?.getData('short'), holdMs: I?.getData('holdMs'), outMs: I?.getData('outMs') };
+      o = {
+        short: I?.getData('short'),
+        holdMs: I?.getData('holdMs'),
+        reply: I?.getData('reply'),
+        read: I?.getData('replyRead'),
+        at: I?.getData('evAt'),
+      };
     let ev = [];
-    for (let i = 0; i < 300 && U.intro; i++) {
+    for (let i = 0; i < 600 && U.intro; i++) {
       ev = [...(U.intro.getData('events') ?? [])]; // kapanınca kart yok edilir: son hâli
+      o.by = U.intro.getData('closeBy') ?? o.by;
       await new Promise((r) => setTimeout(r, 20));
     }
     o.ev = ev.filter((e) => !e.startsWith('fx:'));
@@ -253,10 +284,14 @@ try {
   });
   ok(
     short.short &&
-      short.holdMs + short.outMs <= 1200 &&
-      short.ev.join() === 'boss,bossLine,hero' &&
+      short.ev.join() === 'boss,bossLine,hero,heroLine' &&
+      !!short.reply &&
+      short.at.replyTyped != null &&
+      short.at.close - short.at.replyTyped >= READ_MIN &&
+      short.at.close >= short.read - 1 &&
+      short.holdMs < 6000 &&
       short.closed,
-    `Hikâye'de 3. karşılaşma: kısa VS, kahraman sessiz girer, VS damgası yok (${JSON.stringify(short)})`,
+    `Hikâye'de 3. karşılaşma: kısa VS (damga yok), kahraman cevabını tam metinle ≥ okuma süresi söyler (${JSON.stringify(short)})`,
   );
 } catch (e) {
   fails.push('HATA ' + (e?.stack || e));
