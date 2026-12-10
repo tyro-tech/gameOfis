@@ -6,7 +6,9 @@
 //   1) sürekli basılı sürüklerken boss gelir: tam sıra boss → laf → kahraman → karşı laf → VS bitmeden kart kapanmaz
 //   2) kart açılmadan basılan parmak kart açıkken kalkar ve hemen yeniden basar (sürüklemeye devam refleksi):
 //      kart kapanmaz
-//   3) VS'den sonra yeni dokunuş kartı kapatır (geç çalışır)
+//   3) VS'den ve kahramanın cevabı okunduktan sonra yeni dokunuş kartı kapatır (geç çalışır)
+// F6V (Cenk 2026-12-11: "pınarın kendisi geliyor ama sözü gelmeden kesilip hemen oyuna geçiyor"): basılı/sürükleyen
+// parmak kartı hiç kapatmaz (süre kapatır); kahramanın balonu tam metinle en az okuma süresi kadar ekranda kalır.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +48,8 @@ const errs = [];
 const T_NAV = 120000,
   T_WAIT = 90000;
 const FULL = 'boss,bossLine,hero,heroLine,vs';
+/** READ.min (systems/speech.ts): en kısa cevabın bile okuma süresi (ms) */
+const READ_MIN = 2500;
 const b = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 try {
   for (const touch of [false, true]) {
@@ -117,6 +121,9 @@ try {
             w.timer = I.getData('holdEv')?.getProgress?.() ?? null;
             w.short = I.getData('short');
             w.armed = !!I.getData('armed');
+            w.replyRead = I.getData('replyRead');
+            w.at = { ...I.getData('evAt') };
+            w.by = I.getData('closeBy') ?? null;
           } else if (w.seen) {
             w.closed = true;
             return;
@@ -137,8 +144,8 @@ try {
         },
         [type, t, time],
       );
+    // F6V: cevaplı kartı tuş cevap okunmadan kapatmaz; süre kapatır (erken Enter arkadaki HUD düğmesine düşmesin)
     const closeAll = async () => {
-      await pg.keyboard.press('Enter').catch(() => {});
       await pg.waitForFunction(
         () => !window.__ofis.scene.getScene('UI').intro && !window.__ofis.scene.getScene('Game').revealing,
       );
@@ -164,6 +171,31 @@ try {
     w = await pg.evaluate(() => window.__vsw);
     ok(!w.closed, `${tag} 1: önceden basılı parmağın kalkması kartı kapatmaz`);
     await closeAll();
+    /** kahramanın balonu tam metinle ≥ okuma süresi ekranda, kart cevap okunmadan kapanmadı (F6V) */
+    const readOk = (w) =>
+      w.at.replyTyped != null &&
+      w.at.close != null &&
+      w.at.close - w.at.replyTyped >= READ_MIN &&
+      w.at.close >= w.replyRead - 1;
+
+    // 1b) F6V: basılı joystick kart sonuna dek: sürükleyen parmak kartı kapatmaz, süre kapatır; cevap okunur
+    await down(201, 600);
+    await frames(3);
+    await watch();
+    await boss('bedo', 566.67, '14:40');
+    await pg.waitForFunction(() => window.__vsw.seen);
+    for (let i = 0; !(await pg.evaluate(() => window.__vsw.closed || !!window.__vsw.by)); i++) {
+      await move(150 + (i % 10) * 10, 560 + (i % 7) * 12);
+      await frames(1);
+    }
+    await pg.waitForFunction(() => window.__vsw.closed);
+    w = await pg.evaluate(() => window.__vsw);
+    ok(
+      w.by === 'timer' && w.ev.join() === FULL && readOk(w),
+      `${tag} 1b: basılı joystick kartı kapatmaz; Pınar'ın balonu tam metinle ≥ okuma süresi (yazıldı ${Math.round(w.at.replyTyped)} → kapandı ${Math.round(w.at.close)} ms, plan ${w.replyRead}; ${w.by})`,
+    );
+    await up();
+    await closeAll();
 
     // 2) kart açılmadan basılı parmak, kart açılınca kalkar ve hemen yeniden basar (refleks): kart kapanmaz
     await down(201, 600);
@@ -172,40 +204,48 @@ try {
     await boss('can', 433.34, '13:20');
     await pg.waitForFunction(() => window.__vsw.seen);
     const lifts = [];
-    // geçiş açılana dek (VS damgasından sonra) yeni dokunuşlar kartı kapatmamalı
-    for (let i = 0; i < 6 && !(await pg.evaluate(() => window.__vsw.closed || window.__vsw.armed)); i++) {
+    // geçiş açılana dek (VS damgası ve cevap okunduktan sonra) yeni dokunuşlar kartı kapatmamalı; F6V: refleks
+    // cevap yazılıp bittikten sonra da sürer (eskiden damga + 0,3 sn'de açılıyor, Pınar'ın sözü okunmadan kesiliyordu)
+    for (let i = 0; i < 80 && !(await pg.evaluate(() => window.__vsw.closed || window.__vsw.armed)); i++) {
       // kart açıkken kaldır-bas: sürüklemeye devam refleksi (her biri birkaç kare)
       await up();
       await frames(2);
       // yalnız geçiş kapalıyken yeniden bas (açıldıktan sonra başlayan dokunuş kapatır: senaryo 3)
       if (await pg.evaluate(() => window.__ofis.scene.getScene('UI').intro?.getData('armed'))) break;
-      await down(190 + i * 6, 610);
+      await down(190 + (i % 8) * 6, 610);
       await frames(4);
-      await move(200 + i * 6, 590);
+      await move(200 + (i % 8) * 6, 590);
       lifts.push(await pg.evaluate(() => window.__vsw.el));
     }
     await up().catch(() => {});
     await pg.waitForFunction(() => window.__vsw.closed || window.__vsw.ev.includes('vs'));
     w = await pg.evaluate(() => window.__vsw);
+    // cevaplı kartta geçiş cevap okununca açılır, süre de o an dolabilir: kapandıysa yalnız süre, cevap okunduktan sonra
     ok(
-      !w.closed && w.ev.join() === FULL,
+      (!w.closed || (w.by === 'timer' && readOk(w))) && w.ev.join() === FULL && w.at.replyTyped != null,
       `${tag} 2: kart açıkken kaldır-bas refleksi tam sırayı kesmez (dokunuşlar el ${lifts.map(Math.round).join('/')} ms; ${JSON.stringify(w)})`,
     );
 
     // 3) VS'den sonra (geçiş açıldı) yeni dokunuş kartı kapatır
     await pg.waitForFunction(() => window.__vsw.closed || window.__vsw.armed);
-    await down(201, 650);
-    await frames(2);
-    await up();
+    if (!(await pg.evaluate(() => window.__vsw.closed))) {
+      await down(201, 650);
+      await frames(2);
+      await up();
+    }
     await pg.waitForFunction(() => window.__vsw.closed, null, { timeout: 15000 }).catch(() => {});
     w = await pg.evaluate(() => window.__vsw);
+    // cevaplı kartta geçiş cevap okununca açılır, süre de çoğu zaman o an dolar: dokunuş ya da süre kapatır
     ok(
-      w.closed && w.timer !== null && w.timer < 1,
-      `${tag} 3: VS'den sonra dokunuş kartı kapatır (${JSON.stringify(w)})`,
+      w.closed && (w.by === 'tap' || w.by === 'timer') && readOk(w),
+      `${tag} 3: VS ve cevap okunduktan sonra dokunuş kartı kapatır (${JSON.stringify(w)})`,
     );
     await pg.waitForFunction(() => !window.__ofis.scene.getScene('Game').revealing);
     await ctx.close();
   }
+} catch (e) {
+  fails.push('HATA ' + (e?.stack || e));
+  console.log('FAIL', e?.stack || e);
 } finally {
   await b.close();
   stop();

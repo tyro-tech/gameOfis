@@ -123,7 +123,8 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     fb = { line: qm ? qm[1] : m.quote, reply: plain(m.reply ?? '').trim() },
     said = m.fixed ? { ...fb, src: 'fallback' as const } : vsSay(m.type, o.persona, fb),
     line = said.line,
-    reply = short ? '' : said.reply,
+    // F6V: kısa sürümde de kahraman girdiyse sözünü söyler (eskiden sessizdi: söz kesilmiş görünüyordu)
+    reply = said.reply,
     plan: VsPlan = vsPlan(line, reply, short);
   o.hold(true, plan.holdMs + plan.outMs);
   const c = scene.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
@@ -884,9 +885,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     }
     if (typing && el >= typeAt) typeTo(short ? chars.length : Math.floor((el - typeAt) / per) + 1);
     if (rTyping && el >= rAt) {
-      const kk = Math.min(rChars.length, Math.floor((el - rAt) / rPer) + 1);
+      // kısa sürümde daktilo yok: cevap tam metinle çarpar (boss lafı gibi)
+      const kk = short ? rChars.length : Math.min(rChars.length, Math.floor((el - rAt) / rPer) + 1);
       if (kk !== rn) rTxt.setText(rChars.slice(0, (rn = kk)).join(''));
-      if (rn >= rChars.length) rTyping = false;
+      if (rn >= rChars.length) {
+        rTyping = false;
+        evAt.replyTyped = el; // test: cevap balonu tam metinle ekranda (F6V)
+      }
     }
     rich?.tick(dt);
     frame(dt);
@@ -904,9 +909,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
 
   let done = false,
     offKey = () => {};
-  const close = () => {
+  const close = (by: 'timer' | 'tap' | 'key') => {
     if (done || !c.active) return;
     done = true;
+    evAt.close = el; // test: kapanışın kartın saatindeki anı ve nedeni (F6V)
+    c.setData('closeBy', by);
     offKey();
     typing = rTyping = false;
     const out = plan.outMs,
@@ -931,16 +938,28 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   // değil. F5O hata (Cenk: "boss lafı geliyor sonra kesiliyor"): dokunuş geçişi VS damgasından sonra açılır; oyuncu
   // sürüklemeye devam etmek için parmağını kaldırıp yeniden basınca kart kahraman ve karşı laf gelmeden kapanıyordu.
   // Kartın kendi saatiyle (`el`): Phaser zamanlayıcısı yükte yavaşlar, sıra ile geçiş aynı saatte kalsın.
+  // F6V: geçiş kahramanın cevabı tam yazılıp okunduktan sonra (`plan.replyRead`); kapatan, kartta başlayan AYNI
+  // dokunuşun kalkışı (basılı kalan joystick parmağı, ikinci parmak inerken kalkarsa kartı kapatmaz).
   at(plan.arm, () => {
     if (done) return;
-    dim.once('pointerdown', () => dim.once('pointerup', close));
+    let id = -1;
+    const onDown = (p: Phaser.Input.Pointer) => {
+      id = p.id;
+    };
+    const onUp = (p: Phaser.Input.Pointer) => {
+      if (id >= 0 && p.id === id) close('tap');
+    };
+    dim.on('pointerdown', onDown).on('pointerup', onUp); // dim kartın çocuğu: kartla birlikte silinir
     c.setData('armed', true); // test
   });
   at(plan.keyArm, () => {
-    if (!done) offKey = onConfirm(scene, close); // PC: Enter / Space (bilinçli basış, erken açılır)
+    if (!done) offKey = onConfirm(scene, () => close('key')); // PC: Enter / Space (cevap okunduktan sonra)
   });
   c.setData('holdMs', plan.holdMs).setData('outMs', plan.outMs); // test
   c.setData('replyAt', reply ? plan.replyAt : null); // test
-  c.setData('holdEv', scene.time.delayedCall(plan.holdMs, close)); // test: süre mi doldu, dokunuş mu kapattı
+  c.setData('replyRead', reply ? plan.replyRead : null); // test (F6V)
+  // süre Phaser saatiyle (yük bekçisi); kartın kendi saati (daktilo) gerideyse cevap okunmadan kapanmasın (F6V)
+  const timeUp = () => (el >= plan.replyRead ? close('timer') : at(plan.replyRead, () => close('timer')));
+  c.setData('holdEv', scene.time.delayedCall(plan.holdMs, timeUp)); // test: süre mi doldu, dokunuş mu kapattı
   return c;
 }

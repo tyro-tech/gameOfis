@@ -93,8 +93,7 @@ describe('yerleşim: sığar, ≥ 44 pt, çakışmaz', () => {
       const L = menuLayout(W, H, sa);
       expect(menuFits(L, W, H)).toEqual([]);
       if (W >= 375 && H >= 540) expect(innerFits(L)).toEqual([]);
-      for (const b of [...L.cards, L.pace, ...L.row])
-        expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(MIN_TAP);
+      for (const b of [...L.cards, ...L.row]) expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(MIN_TAP);
       expect(L.cards[0].y).toBeGreaterThanOrEqual(sa.top);
       expect(L.row[0].y + L.row[0].h).toBeLessThanOrEqual(H - sa.bottom);
     });
@@ -108,6 +107,23 @@ describe('yerleşim: sığar, ≥ 44 pt, çakışmaz', () => {
     expect(D.cards[1].x).toBeGreaterThan(D.cards[0].x);
     expect(D.cards[0].y).toBe(D.cards[2].y);
   });
+});
+
+describe('F6T: eski Kısa/Tam yeri kapandı', () => {
+  const cases: [string, number, number, { top: number; bottom: number; left: number; right: number }][] = [
+    ['telefon 402×874 (çentik)', 402, 874, { top: 62, bottom: 34, left: 0, right: 0 }],
+    ['iPhone SE 375×667', 375, 667, { top: 20, bottom: 0, left: 0, right: 0 }],
+    ['PC 1366×768', 1366, 768, { top: 0, bottom: 0, left: 0, right: 0 }],
+  ];
+  for (const [n, W, H, sa] of cases)
+    it(`${n}: kartlar Ayarlar satırının hemen üstünde biter (araya 44'lük boş kutu girmez)`, () => {
+      const L = menuLayout(W, H, sa);
+      expect('pace' in L).toBe(false);
+      const cardsBot = Math.max(...L.cards.map((c) => c.y + c.h)),
+        gap = L.row[0].y - cardsBot;
+      expect(gap).toBeGreaterThanOrEqual(12);
+      expect(gap).toBeLessThanOrEqual(20);
+    });
 });
 
 describe('F5B marka bloğu (büyük logo + onaylı slogan)', () => {
