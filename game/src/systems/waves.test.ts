@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { BAL, paceOf, spawnEaseMul, spawnGap, waveSize } from './balance';
 import { STEP } from './loop';
 import { ED } from '../data';
-import { formOf, gateAngles, groupsOn, warnIcon, WaveDirector, wavesCfg, type WaveWarn } from './waves';
+import {
+  formOf,
+  gateAngles,
+  groupsOn,
+  memberXp,
+  warnIcon,
+  WaveDirector,
+  wavesCfg,
+  type WaveWarn,
+} from './waves';
 import { ZONE_ICON_FRAMES } from '../art/office-art';
 import { Rng } from './rng';
 
@@ -358,5 +367,15 @@ describe('grup uyarısı (E2)', () => {
       expect(w.door).toEqual({ x: w.gate * 100, y: -50, zone: 'storage' });
       expect(w.label).toBeNull();
     }
+  });
+});
+
+describe('memberXp (G1)', () => {
+  it('veri çarpanını döndürür, eksikse 1, negatifse 0', () => {
+    expect(memberXp(W)).toBe(W.xpMul);
+    expect(memberXp({ ...W, xpMul: 0.7 })).toBe(0.7);
+    expect(memberXp({ ...W, xpMul: -1 })).toBe(0);
+    const { xpMul: _x, ...rest } = W;
+    expect(memberXp(rest as typeof W)).toBe(1);
   });
 });

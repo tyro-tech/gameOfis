@@ -2,7 +2,7 @@ import { ED } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { spawnBug } from './bugs';
 import { spawnDist } from './spawn-ring';
-import { groupsOn, WaveDirector, type WaveWin } from './waves';
+import { groupsOn, memberXp, WaveDirector, type WaveWin } from './waves';
 
 /**
  * Grup doğuşunun sahne yapıştırıcısı (F6L; saf hesap `systems/waves.ts`). GameScene yalnız çağırır: run başında
@@ -90,7 +90,8 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
         continue;
       }
       const ty = g.rng.next() < C.mono || C.filler.includes(own) ? lead : own;
-      g.spawnGate(ty, memberAngle(g, wv, w), r);
+      const e = g.spawnGate(ty, memberAngle(g, wv, w), r);
+      e.xp *= memberXp(C); // G1: grup üyesinin puanı (küme hızlı ölünce terfi sıkışmasın)
     }
   }
 }

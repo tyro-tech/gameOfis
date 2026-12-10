@@ -111,8 +111,8 @@
     "touchWeek": 0
   },
   "waves": {
-    "_": "Grup doğuşu (F6L, plan F6K E1; systems/waves.ts): dalga bütçesi aynı birikir (enemy.spawn, waveSize), share kadarı tek kapıdan (aynı yön) grup hâlinde, kalanı dağınık gezgin. Grubun biçimi ana tipine göre (form → forms): pack sıkı küme, spread gevşek cephe, stream tek noktadan akış; filler tipleri (ufak, hızlı) grup bütçesinden değil gezgin payından gelir, açık grubun arasına ve yanına serpiştirilir. Saat başında rest gerçek sn mola, sonra perHour grup; boss canlıyken ve boss'tan preBoss gerçek sn önce grup yok (pay gezgine). Bayrak on: 0 (F6L A/B: gruplar öğleden sonra puanı hızlandırıyor, floorPm ↑ → varsayılan kapalı, G1 ayarlar); ?groups=1 açar, ?groups=0 kapatır; bot GROUPS=1. Eğitim ve Fazla Mesai'de kapalı.",
-    "on": 0,
+    "_": "Grup doğuşu (F6L, plan F6K E1; systems/waves.ts): dalga bütçesi aynı birikir (enemy.spawn, waveSize), share kadarı tek kapıdan (aynı yön) grup hâlinde, kalanı dağınık gezgin. Grubun biçimi ana tipine göre (form → forms): pack sıkı küme, spread gevşek cephe, stream tek noktadan akış; filler tipleri (ufak, hızlı) grup bütçesinden değil gezgin payından gelir, açık grubun arasına ve yanına serpiştirilir. Saat başında rest gerçek sn mola, sonra perHour grup; boss canlıyken ve boss'tan preBoss gerçek sn önce grup yok (pay gezgine). Bayrak on: 1 (G1, 2026-12-10: varsayılan açık; A/B N=12 kalan kırmızılar Pzt h1 terfi aralığı ve floorPm, sonraki denge kartı; xpMul 0,75 ve perHour [3, 4] denendi, daha kötü); ?groups=1 açar, ?groups=0 kapatır; bot GROUPS=1. Eğitim ve Fazla Mesai'de kapalı.",
+    "on": 1,
     "_share": "bütçenin grup payı (kalanı gezgin)",
     "share": 0.6,
     "_gates": "run başına sanal kapı sayısı [en az, en çok] (oyuncuya göre yön; tohumdan)",
@@ -155,6 +155,8 @@
     "fillArc": 40,
     "_mono": "üyenin grup tipinde olma ihtimali (kalanı kendi tipi, dolgu tipi çıkarsa grup tipi)",
     "mono": 0.6,
+    "_xpMul": "grup üyesinin (kapıdan dökülen, dolgu hariç) puan çarpanı (G1): küme hızlı ölünce terfi sıkışmasın; gezgin ve dolgu tam puan",
+    "xpMul": 1,
     "_carry": "grup kasası tavanı (saatlik grup bütçesi cinsinden; taşan gezgine)",
     "carry": 1.5,
     "_warn": "E2 uyarı rozeti: grup dökülmeden warn gerçek sn önce kapı yönünde ikon + tahmini sayı (ekrandaysa kapıda rozet, değilse kenarda sarı küçük ok); boss canlıyken yok; aynı anda en çok warnMax rozet",
