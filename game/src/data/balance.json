@@ -111,7 +111,7 @@
     "touchWeek": 0
   },
   "waves": {
-    "_": "Grup doğuşu (F6L, plan F6K E1; systems/waves.ts): dalga bütçesi aynı birikir (enemy.spawn, waveSize), share kadarı tek kapıdan küme hâlinde, kalanı dağınık gezgin. Saat başında rest gerçek sn mola, sonra perHour grup; boss canlıyken grup yok (pay gezgine), boss'tan preBoss gerçek sn önce mola. Bayrak on: 0 (F6L A/B, N=12: gruplar öğleden sonra puanı hızlandırıyor, floorPm ↑ / gapPmMed ↓ → varsayılan kapalı, G1 ayarlar); ?groups=1 açar, ?groups=0 kapatır; bot GROUPS=1. Eğitim ve Fazla Mesai'de kapalı.",
+    "_": "Grup doğuşu (F6L, plan F6K E1; systems/waves.ts): dalga bütçesi aynı birikir (enemy.spawn, waveSize), share kadarı tek kapıdan (aynı yön) grup hâlinde, kalanı dağınık gezgin. Grubun biçimi ana tipine göre (form → forms): pack sıkı küme, spread gevşek cephe, stream tek noktadan akış; filler tipleri (ufak, hızlı) grup bütçesinden değil gezgin payından gelir, açık grubun arasına ve yanına serpiştirilir. Saat başında rest gerçek sn mola, sonra perHour grup; boss canlıyken ve boss'tan preBoss gerçek sn önce grup yok (pay gezgine). Bayrak on: 0 (F6L A/B: gruplar öğleden sonra puanı hızlandırıyor, floorPm ↑ → varsayılan kapalı, G1 ayarlar); ?groups=1 açar, ?groups=0 kapatır; bot GROUPS=1. Eğitim ve Fazla Mesai'de kapalı.",
     "on": 0,
     "_share": "bütçenin grup payı (kalanı gezgin)",
     "share": 0.6,
@@ -127,17 +127,33 @@
     "rest": 6,
     "_preBoss": "boss'tan önce grup yok (gerçek sn)",
     "preBoss": 6,
-    "_flow": "grubun kapıdan dökülme süresi (gerçek sn) = beklenen grup büyüklüğü × per, [min, max]",
-    "flow": {
-      "min": 2,
-      "max": 4,
-      "per": 0.12
+    "_per": "dökülme süresi = beklenen grup büyüklüğü × per gerçek sn, biçimin flow [en az, en çok] aralığında",
+    "per": 0.12,
+    "_forms": "doğuş biçimleri: arc kapı açısından ± derece (spread'de üyeler bu yaya aralıklı dizilir), r halkadan dışa derinlik (dünya birimi; içeri değil, ekranda belirmez), flow dökülme süresi [en az, en çok] gerçek sn",
+    "forms": {
+      "_pack": "sıkı küme: dar yay, küçük derinlik, neredeyse aynı anda (sürü tipler)",
+      "pack": { "arc": 6, "r": 12, "flow": [0.3, 0.8] },
+      "_spread": "gevşek cephe: aynı taraftan ~50° yay, aralıklı, 1–2 sn'de peş peşe",
+      "spread": { "arc": 25, "r": 28, "flow": [1, 2] },
+      "_stream": "akış: tek noktadan 2–4 sn boyunca tek tek (kuyruk)",
+      "stream": { "arc": 2, "r": 4, "flow": [2, 4] }
     },
-    "_arc": "kapı açısı sapması (± derece)",
-    "arc": 15,
-    "_r": "küme derinliği: halkadan dışa doğru 0–r dünya birimi (içeri değil, ekranda belirmez)",
-    "r": 24,
-    "_mono": "üyenin grup tipinde olma ihtimali (kalanı kendi tipi; beklenen karışım aynı)",
+    "_form": "grubun ana tipi → biçim (listede olmayan formDef)",
+    "form": {
+      "zombie": "stream",
+      "yalaka": "pack",
+      "wa": "pack",
+      "cal": "spread",
+      "dakika": "spread",
+      "torpilli": "spread",
+      "kidemli": "spread"
+    },
+    "formDef": "spread",
+    "_filler": "dolgu tipleri (ufak, hızlı): grubun ana tipi olmaz, grup bütçesinden doğmaz; gezgin payından doğarken açık bir grup varsa onun kapısında fillArc yayına serpiştirilir. Ofis böcekleri (kene, sinek, salyangoz…) kendi doğuş kuralıyla gelir.",
+    "filler": ["mail", "bot", "fikir"],
+    "_fillArc": "dolgunun kapı açısından ± derece yayı (grubun arası ve yanı)",
+    "fillArc": 40,
+    "_mono": "üyenin grup tipinde olma ihtimali (kalanı kendi tipi, dolgu tipi çıkarsa grup tipi)",
     "mono": 0.6,
     "_carry": "grup kasası tavanı (saatlik grup bütçesi cinsinden; taşan gezgine)",
     "carry": 1.5
