@@ -4,6 +4,7 @@
 // eski t<890 sınırı Son Dakika Müdürü kilidini görmüyordu; 600 → 700 → 900: tam mesai K=1 ~705 sn, p90 732; Bedo §9.4). Önce `npm run game:dev` (ya da OFIS_URL). Örnek: P=pinar,mahmut N=32 K=2.5 npm run game:balance
 // BL=1 / BL=0: BL1 Boss lider zorla açık (`?bosslead=1`) / kapalı (`?bosslead=0`); yoksa veri bayrağı
 // (data/boss-lead.json `enabled`).
+// GROUPS=1 / GROUPS=0: F6L grup doğuşu zorla açık (`?groups=1`) / kapalı (`?groups=0`); yoksa veri (balance.json waves.on).
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
@@ -115,6 +116,7 @@ await pg.goto(
     '&modes=0&ocak=0' +
     (process.env.NOMOM ? '&nomom' : '') +
     (process.env.BL === '1' ? '&bosslead=1' : process.env.BL === '0' ? '&bosslead=0' : '') + // BL1/BL2 Boss lider
+    (process.env.GROUPS === '1' ? '&groups=1' : process.env.GROUPS === '0' ? '&groups=0' : '') + // F6L grup doğuşu
     (FAZ2 ? '&faz2' : '') +
     (FAZ3 ? '&faz3' : '') +
     (GOALS || CONTRACT || F3

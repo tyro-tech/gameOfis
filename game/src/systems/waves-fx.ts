@@ -1,0 +1,95 @@
+import { ED } from '../data';
+import type { GameScene } from '../scenes/GameScene';
+import { spawnBug } from './bugs';
+import { groupsOn, WaveDirector, type WaveWin } from './waves';
+
+/**
+ * Grup doğuşunun sahne yapıştırıcısı (F6L; saf hesap `systems/waves.ts`). GameScene yalnız çağırır: run başında
+ * `makeWaves`, eski dalga sayacı dolunca `WaveDirector.feed` (gezgin sayısı), her adımda `wavesStep` (dökülen grup).
+ * Kapalıyken (`?groups=0`, eğitim, Fazla Mesai) yönetmen null: RNG çağrılmaz, doğuş bugünkü gibi.
+ */
+export function makeWaves(seed: number, tutorial: boolean, ot: boolean): WaveDirector | null {
+  if (tutorial || ot) return null;
+  return groupsOn(typeof location !== 'undefined' ? location.search : '') ? new WaveDirector(seed) : null;
+}
+
+/** Çizelgede `preBoss` gerçek sn içinde boss var mı (boss öncesi mola). */
+const bossSoon = (g: GameScene, wv: WaveDirector) =>
+  g.timeline.peek(g.t, g.t + wv.cfg.preBoss * wv.scale).some((e) => e.do === 'boss');
+
+/**
+ * Eski dalga sayacı doldu: `n` düşmanlık bütçe yönetmene. Dönüş: şimdi dağınık doğacak gezgin. Boss canlıyken ya
+ * da boss öncesi molada grup payı da gezgine (kasa boss sonrasında büyük bir gruba yığılmasın).
+ */
+export function wavesFeed(g: GameScene, wv: WaveDirector, n: number, bossOn: boolean) {
+  return wv.feed(n, bossOn || bossSoon(g, wv), g.t);
+}
+
+const DEG = Math.PI / 180;
+/** altın oran adımı: cephede üyeler peş peşe gelse de yaya aralıklı dağılır */
+const PHI = 0.6180339887;
+
+/** Grubun ana tipi: pencere açılınca bir kez `pickType`; böcek ya da dolgu çıkarsa en çok 3 kez yeniden, olmazsa zombi. */
+function leadOf(g: GameScene, wv: WaveDirector, bossOn: boolean) {
+  for (let i = 0; i < 3; i++) {
+    const ty = g.waveType(bossOn);
+    if (!ED[ty]?.bug && !wv.cfg.filler.includes(ty)) return ty;
+  }
+  return 'zombie';
+}
+
+/** Pencerenin `k`'ıncı üyesinin açısı: spread yaya aralıklı (altın oran + az sapma), pack/stream yayda rastgele. */
+function memberAngle(g: GameScene, wv: WaveDirector, w: WaveWin) {
+  const F = wv.cfg.forms[w.form],
+    a = wv.gates[w.gate],
+    arc = F.arc * DEG,
+    k = w.k++;
+  if (w.form === 'spread') {
+    const u = (k * PHI + w.i * 0.37) % 1;
+    return a + (2 * u - 1) * arc + (g.rng.next() - 0.5) * 0.15 * arc;
+  }
+  return a + (g.rng.next() * 2 - 1) * arc;
+}
+
+/**
+ * Gezgin doğarken: dolgu tipiyse (`waves.filler`) ve bir grup dökülüyorsa onun kapısına, `fillArc` yayına
+ * serpiştir (grubun arası ve yanı). Bütçe gezgin payından; grup sayısını değiştirmez. Doğduysa true.
+ */
+export function wavesFill(g: GameScene, wv: WaveDirector, ty: string): boolean {
+  if (!wv.cfg.filler.includes(ty)) return false;
+  const w = wv.active(g.t);
+  if (!w) return false;
+  const F = wv.cfg.forms[w.form];
+  g.spawnGate(ty, wv.gates[w.gate] + (g.rng.next() * 2 - 1) * wv.cfg.fillArc * DEG, F.r);
+  return true;
+}
+
+/**
+ * Bu adımın grup dökümü: tek kapıdan, ana tipin biçimiyle (pack / spread / stream). Üye tipi: `mono` ihtimalle
+ * ana tip, değilse kendi `pickType`'ı; böcekse böcek kuralıyla doğar, dolgu tipi çıkarsa ana tip olur (dolgu
+ * gezgin payından gelir). Dalga tavanı doluysa kalan atılır (eski kip de atıyordu).
+ */
+export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
+  const bossOn = g.bosses.some((b) => !b.dead && !b.seg);
+  const pours = wv.step(g.t, {
+    bossOn,
+    bossIn: (t0, t1) => g.timeline.peek(t0, t1).some((e) => e.do === 'boss'),
+    lead: () => leadOf(g, wv, bossOn),
+  });
+  if (!pours.length) return;
+  const C = wv.cfg;
+  for (const p of pours) {
+    const w = p.win,
+      lead = w.lead ?? 'zombie',
+      r = C.forms[w.form].r;
+    for (let i = 0; i < p.n && !g.full(cap); i++) {
+      const own = g.waveType(bossOn);
+      if (ED[own]?.bug) {
+        if (!spawnBug(g, own)) g.spawnRing(own);
+        continue;
+      }
+      const ty = g.rng.next() < C.mono || C.filler.includes(own) ? lead : own;
+      g.spawnGate(ty, memberAngle(g, wv, w), r);
+    }
+  }
+}
