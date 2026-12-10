@@ -1,6 +1,7 @@
 import { ED } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { spawnBug } from './bugs';
+import { spawnDist } from './spawn-ring';
 import { groupsOn, WaveDirector, type WaveWin } from './waves';
 
 /**
@@ -92,4 +93,40 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
       g.spawnGate(ty, memberAngle(g, wv, w), r);
     }
   }
+}
+
+/** E2: çizilecek grup uyarısı (dünya noktası; ekrana çevirme ve yerleşim arayüzde, `ui/wave-warn`). */
+export interface WarnSrc {
+  x: number;
+  y: number;
+  n: number;
+  icon: string;
+  label: string | null;
+  /** uyarının yaşı (gerçek sn) */
+  age: number;
+}
+
+/**
+ * Bu karenin grup uyarıları (E2). Kaynak: F6M kapısı (`wv.door`) varsa gerçek nokta, yoksa sanal kapı: oyuncudan
+ * kapı açısında doğuş halkası (`spawnDist`, `spawnGate` ile aynı; grup tam oradan belirir). Boss canlıyken boş.
+ */
+export function wavesWarnings(g: GameScene, wv: WaveDirector): WarnSrc[] {
+  const p = g.p,
+    cam = g.cameras?.main;
+  if (!p || !cam || !(cam.zoom > 0)) return [];
+  const bossOn = g.bosses.some((b) => !b.dead && !b.seg),
+    vw = cam.width / cam.zoom,
+    vh = cam.height / cam.zoom;
+  return wv.warnings(g.t, bossOn).map((w) => {
+    const R = spawnDist(vw, vh, w.ang),
+      src = w.door ?? { x: p.x + Math.cos(w.ang) * R, y: p.y + Math.sin(w.ang) * R };
+    return {
+      x: src.x,
+      y: src.y,
+      n: w.n,
+      icon: w.icon,
+      label: w.label,
+      age: w.age / Math.max(1e-6, wv.scale),
+    };
+  });
 }

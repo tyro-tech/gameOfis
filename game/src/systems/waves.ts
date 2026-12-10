@@ -16,6 +16,9 @@
  * - Boss: sahnede canlı boss varken ya da `preBoss` gerçek sn içinde boss geliyorsa pencere dökmez ve grup payı
  *   gezgine gider (boss dövüşünde doğuş eskisiyle aynı); molaya girerken kasada kalan boss sonrası ilk pencereye.
  * - Kasa tavanı `carry` saatlik grup bütçesi; taşan gezgine (saat kilitli uzun beklemede yığılmasın).
+ * - Uyarı (E2): pencere `warn` gerçek sn erken açılır (kapı ve tip o an belli); dökülmeden tam `warn` gerçek sn önce
+ *   `warnings` rozeti verir (ikon `icon[lead]`, yoksa `iconDef`; F6M gelince kapının bölgesi `door`). Dökülme anı
+ *   (`ps`) değişmez. Boss canlıyken uyarı yok.
  */
 import { BAL, paceOf, spawnGap, waveSize, type Balance } from './balance';
 import { streamRng } from './gen';
@@ -71,7 +74,43 @@ export interface WaveWin {
   k: number;
   /** boss yüzünden atlandı (kasa taşındı) */
   skip: boolean;
+  /** uyarıdaki tahmini üye sayısı (uyarı ilk görününce bir kez; -1 = henüz) */
+  nEst: number;
 }
+
+/**
+ * F6M arayüzü: kapı sırası → gerçek kaynak (dünya noktası, bölge anahtarı `zone_<zone>_0`). Kat planı gelene dek
+ * yok (null): kaynak sanal kapı (oyuncudan kapı açısında doğuş halkası), ikon grubun ana tipinden.
+ */
+export interface GateDoor {
+  x: number;
+  y: number;
+  zone?: string;
+}
+
+/** Grup uyarısı (E2): dökülmeden `warn` gerçek sn önce görünür. */
+export interface WaveWarn {
+  gate: number;
+  /** kapı açısı (radyan; oyuncuya göre yön) */
+  ang: number;
+  /** tahmini üye sayısı ("×8") */
+  n: number;
+  /** bölge ikonu anahtarı (`office` dokusunda `zone_<icon>_0`) */
+  icon: string;
+  /** temalı grup etiketi (Narrative, onay akışından; şimdilik hep null, yer ayrılı) */
+  label: string | null;
+  /** dökülmeye kalan (oyun sn) */
+  left: number;
+  /** uyarının başından beri geçen (oyun sn) */
+  age: number;
+  /** F6M kapısı varsa gerçek kaynak */
+  door: GateDoor | null;
+  win: WaveWin;
+}
+
+/** Uyarı ikonu: F6M kapı bölgesi, yoksa ana tipin eşlemesi (`icon`), yoksa `iconDef`. */
+export const warnIcon = (lead: string | null, cfg: WavesCfg = wavesCfg(), zone?: string | null) =>
+  zone || (lead !== null && cfg.icon[lead]) || cfg.iconDef;
 
 /** `step` çıktısı: bu adımda `gate` kapısından dökülecek düşman sayısı. */
 export interface Pour {
@@ -112,6 +151,8 @@ export class WaveDirector {
   /** sayaçlar: dağınık / grup olarak doğması istenen */
   nWander = 0;
   nGroup = 0;
+  /** F6M: kapı sırası → gerçek kapı (dünya noktası + bölge); null = sanal kapı */
+  door: ((gate: number) => GateDoor | null) | null = null;
 
   constructor(
     seed: number,
@@ -163,7 +204,7 @@ export class WaveDirector {
     for (let i = 0; i < k; i++) {
       const e = h0 + restG + (i + 1) * L,
         s = e - Math.min(dMax, L);
-      out.push({ i, s, e, gate: -1, lead: null, form: C.formDef, ps: s, nHat, k: 0, skip: false });
+      out.push({ i, s, e, gate: -1, lead: null, form: C.formDef, ps: s, nHat, k: 0, skip: false, nEst: -1 });
     }
     return out;
   }
@@ -207,6 +248,47 @@ export class WaveDirector {
     return out;
   }
 
+  /** uyarı ön süresi (oyun sn): pencere bu kadar erken açılır, rozet dökülmeden bu kadar önce görünür */
+  get warnT() {
+    return Math.max(0, this.cfg.warn) * this.scale;
+  }
+
+  /**
+   * `t` anındaki grup uyarıları (E2; çizim sahnede `waves-fx` + `ui/wave-warn`): açık, atlanmamış, dökülmesine
+   * `warnT` ya da daha az kalmış pencereler; boss canlıyken yok. En çok `warnMax`. Saf okuma: tahmini sayı ilk
+   * görünüşte bir kez yazılır (`nEst`), simülasyonu değiştirmez.
+   */
+  warnings(t: number, bossOn: boolean): WaveWarn[] {
+    const out: WaveWarn[] = [];
+    if (bossOn || !Number.isFinite(t)) return out;
+    const W = this.warnT,
+      max = Math.max(0, Math.floor(this.cfg.warnMax));
+    for (const w of this.wins) {
+      if (out.length >= max) break;
+      if (w.gate < 0 || w.skip || t < w.ps - W || t >= w.ps) continue;
+      if (w.nEst < 0)
+        w.nEst = Math.max(1, Math.round(this.fund + this.owed + this.inflow(t) * Math.max(0, w.e - t)));
+      const door = this.door?.(w.gate) ?? null;
+      out.push({
+        gate: w.gate,
+        ang: this.gates[w.gate],
+        n: w.nEst,
+        icon: warnIcon(w.lead, this.cfg, door?.zone),
+        label: null,
+        left: w.ps - t,
+        age: t - (w.ps - W),
+        door,
+        win: w,
+      });
+    }
+    return out;
+  }
+
+  /** grup kasasına giriş hızı tahmini (düşman / oyun sn; eski kip hızı × pay) */
+  private inflow(t: number) {
+    return (nominalRate(t, this.bal) * this.cfg.share) / this.scale;
+  }
+
   /** `t` anında döken pencere (dolgu serpiştirmesi için; yoksa null). */
   active(t: number): WaveWin | null {
     for (const w of this.wins) if (w.gate >= 0 && !w.skip && t >= w.ps && t <= w.e) return w;
@@ -219,7 +301,7 @@ export class WaveDirector {
     for (const w of this.wins) {
       if (w.e <= t0 && w.gate >= 0) continue; // önceki adımlarda kapandı
       if (w.skip) continue;
-      if (t1 < w.s) break; // henüz açılmadı (sıralı)
+      if (t1 < w.s - this.warnT) break; // henüz açılmadı (sıralı; E2: uyarı payı kadar erken açılır)
       if (w.gate < 0) {
         if (quietAt(w)) {
           w.skip = true; // boss: pencere atlanır, kasa sonraki pencereye

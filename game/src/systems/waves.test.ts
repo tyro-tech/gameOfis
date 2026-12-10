@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BAL, paceOf, spawnEaseMul, spawnGap, waveSize } from './balance';
 import { STEP } from './loop';
 import { ED } from '../data';
-import { formOf, gateAngles, groupsOn, WaveDirector, wavesCfg } from './waves';
+import { formOf, gateAngles, groupsOn, warnIcon, WaveDirector, wavesCfg, type WaveWarn } from './waves';
+import { ZONE_ICON_FRAMES } from '../art/office-art';
 import { Rng } from './rng';
 
 const W = wavesCfg(),
@@ -19,6 +20,10 @@ interface SimOpts {
   ease?: boolean;
   /** pencere açılırken ana tip (sahnede pickType); yoksa biçim formDef */
   lead?: () => string;
+  /** E2: her adımda dökümden sonra (uyarı denetimi) */
+  each?: (d: WaveDirector, t: number, rt: number, bossOn: boolean) => void;
+  /** veri yerine (E2: uyarısız karşılaştırma) */
+  cfg?: typeof W;
 }
 
 /**
@@ -26,14 +31,14 @@ interface SimOpts {
  * legacy = eski kipte doğan; wander + group = grup kipinde doğan. Tavan yok (220 sahnede iki kipte de aynı keser).
  */
 function sim(o: SimOpts) {
-  const d = new WaveDirector(o.seed ?? 1);
+  const d = new WaveDirector(o.seed ?? 1, o.cfg);
   let t = 0,
     rt = 0,
     spawnT = 0.6,
     legacy = 0,
     wander = 0,
     group = 0;
-  const pours: { rt: number; t: number; n: number; gate: number; form: string }[] = [];
+  const pours: { rt: number; t: number; n: number; gate: number; form: string; win: object }[] = [];
   const steps = Math.round(o.secs / STEP);
   for (let i = 0; i < steps; i++) {
     rt += STEP;
@@ -54,8 +59,9 @@ function sim(o: SimOpts) {
       lead: o.lead,
     })) {
       group += p.n;
-      pours.push({ rt, t, n: p.n, gate: p.gate, form: p.win.form });
+      pours.push({ rt, t, n: p.n, gate: p.gate, form: p.win.form, win: p.win });
     }
+    o.each?.(d, t, rt, bossOn);
   }
   return { d, legacy, wander, group, total: wander + group, pours };
 }
@@ -241,5 +247,116 @@ describe('grup doğuşu: tohum', () => {
     expect(d.feed(0, false, 0)).toBe(0);
     expect(d.feed(NaN, false, 0)).toBe(0);
     expect(d.step(NaN, { bossOn: false })).toEqual([]);
+  });
+});
+
+describe('grup uyarısı (E2)', () => {
+  const WT = W.warn * SC;
+  /** her pencere: ilk uyarı anı, ilk döküm anı (oyun sn) */
+  function track(o: Omit<SimOpts, 'each'>) {
+    const first = new Map<object, { warnT: number; rt: number; w: WaveWarn }>();
+    let maxN = 0;
+    const r = sim({
+      ...o,
+      each: (d, t, rt, bossOn) => {
+        const ws = d.warnings(t, bossOn);
+        maxN = Math.max(maxN, ws.length);
+        for (const w of ws) if (!first.has(w.win)) first.set(w.win, { warnT: t, rt, w });
+      },
+    });
+    return { r, first, maxN };
+  }
+
+  it('veri: warn 1,2 gerçek sn, en çok 3 rozet', () => {
+    expect(W.warn).toBe(1.2);
+    expect(W.warnMax).toBe(3);
+  });
+  it('uyarı dökülmeden 1,2 gerçek sn önce görünür (her pencere, bir adım payı)', () => {
+    for (const seed of [1, 4, 9]) {
+      const { r, first } = track({ secs: 180, seed, lead: cycle() });
+      expect(first.size, `tohum ${seed}`).toBeGreaterThanOrEqual(2 * 9 - 1);
+      for (const [win, f] of first) {
+        const ps = (win as { ps: number }).ps;
+        expect(ps - f.warnT, `tohum ${seed}`).toBeGreaterThanOrEqual(WT - STEP * SC - 1e-6);
+        expect(ps - f.warnT, `tohum ${seed}`).toBeLessThanOrEqual(WT + 1e-6);
+        expect(f.w.left).toBeCloseTo(ps - f.warnT, 6);
+        expect(f.w.age).toBeCloseTo(WT - f.w.left, 6);
+        expect(f.w.n).toBeGreaterThanOrEqual(1);
+        // bu grubun ilk dökümü uyarıdan sonra, `ps`'de (rozet doğuştan önce; önceki grup o sırada dökülüyor olabilir)
+        const own = r.pours.filter((p) => p.win === win);
+        if (own.length) expect(own[0].t).toBeGreaterThanOrEqual(ps - 1e-9);
+        if (own.length) expect(own[0].t - f.warnT).toBeGreaterThanOrEqual(WT - STEP * SC - 1e-6);
+      }
+    }
+  });
+  it('döküm akışı değişmez: uyarı açık ve kapalı (warn 0) aynı dökümler', () => {
+    for (const seed of [1, 6]) {
+      const a = sim({ secs: 180, seed, lead: cycle() }),
+        b = sim({ secs: 180, seed, lead: cycle(), cfg: { ...W, warn: 0 } });
+      expect(a.pours).toEqual(b.pours);
+      expect(a.d.order).toEqual(b.d.order);
+    }
+  });
+  it("boss canlıyken ve boss'tan preBoss gerçek sn önce uyarı yok", () => {
+    let left = 15 / STEP;
+    const B = 300,
+      seenAt: number[] = [],
+      inBoss: number[] = [];
+    sim({
+      secs: 115,
+      seed: 5,
+      lead: cycle(),
+      bossT: [B],
+      bossAt: (t) => t >= B && left-- > 0,
+      each: (d, t, _rt, bossOn) => {
+        const n = d.warnings(t, bossOn).length;
+        if (n) seenAt.push(t);
+        if (bossOn && n) inBoss.push(t);
+      },
+    });
+    expect(seenAt.length).toBeGreaterThan(0);
+    expect(inBoss).toEqual([]);
+    expect(seenAt.filter((t) => t > B - W.preBoss * SC && t <= B)).toEqual([]);
+    expect(new WaveDirector(5).warnings(50, true)).toEqual([]);
+  });
+  it('aynı anda en çok warnMax rozet', () => {
+    const { maxN } = track({ secs: 180, seed: 2, lead: cycle() });
+    expect(maxN).toBeGreaterThanOrEqual(1);
+    expect(maxN).toBeLessThanOrEqual(W.warnMax);
+  });
+  it('ikon eşlemesi: yalaka/cal toplantı, wa mutfak, zombi asansör, bot sunucu, varsayılan asansör', () => {
+    expect(warnIcon('yalaka')).toBe('meeting');
+    expect(warnIcon('cal')).toBe('meeting');
+    expect(warnIcon('wa')).toBe('kitchen');
+    expect(warnIcon('zombie')).toBe('elevator');
+    expect(warnIcon('bot')).toBe('server');
+    expect(warnIcon('bilinmeyen')).toBe('elevator');
+    expect(warnIcon(null)).toBe(W.iconDef);
+    // F6M: kapının bölgesi tip eşlemesinin önüne geçer
+    expect(warnIcon('yalaka', W, 'print')).toBe('print');
+    expect(warnIcon('yalaka', W, null)).toBe('meeting');
+  });
+  it('eşlemedeki her ikonun office dokusunda karesi var (zone_<ikon>_0)', () => {
+    for (const ic of [...Object.values(W.icon), W.iconDef])
+      expect(ZONE_ICON_FRAMES).toContain(`zone_${ic}_0`);
+    for (const ty of Object.keys(W.icon)) expect(ED[ty], ty).toBeDefined();
+  });
+  it('F6M kapı arayüzü: door kapı noktası ve bölgeyi verir; etiket alanı şimdilik boş', () => {
+    const got: WaveWarn[] = [];
+    sim({
+      secs: 60,
+      seed: 3,
+      lead: () => 'yalaka',
+      each: (d, t, _rt, bossOn) => {
+        d.door = (g) => ({ x: g * 100, y: -50, zone: 'storage' });
+        got.push(...d.warnings(t, bossOn));
+      },
+    });
+    expect(got.length).toBeGreaterThan(0);
+    for (const w of got) {
+      expect(w.icon).toBe('storage');
+      expect(w.door).toEqual({ x: w.gate * 100, y: -50, zone: 'storage' });
+      expect(w.label).toBeNull();
+    }
   });
 });

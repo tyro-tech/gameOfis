@@ -237,6 +237,61 @@ const probe = () => {
 const hit = (a, c) => a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h;
 const bot = (r) => r.y + r.h;
 
+/**
+ * E2 grup uyarı rozeti: zorla uyarı (UIScene `warnForce`, boss'u yok sayar). `specs`: [fx, fy, sayı, ikon] oyuncuya
+ * göre görüş kesri (|f| > 0,5 ekran dışı). Dönüş: çizilen rozetler (UI `warnProbe`, mantıksal px).
+ */
+async function forceWarn(pg, specs) {
+  await pg.evaluate((sp) => {
+    const U = window.__ofis.scene.getScene('UI'),
+      G = window.__ofis.scene.getScene('Game'),
+      cam = G.cameras.main,
+      vw = cam.width / cam.zoom,
+      vh = cam.height / cam.zoom;
+    U.warnForce = sp.map(([fx, fy, n, icon]) => ({
+      x: G.p.x + fx * vw,
+      y: G.p.y + fy * vh,
+      n,
+      icon,
+      label: null,
+      age: 1,
+    }));
+  }, specs);
+  await pg.waitForTimeout(200);
+  return pg.evaluate(() =>
+    window.__ofis.scene
+      .getScene('UI')
+      .warnProbe.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, ax: r.ax, ay: r.ay })),
+  );
+}
+const clearWarn = (pg) =>
+  pg.evaluate(() => {
+    window.__ofis.scene.getScene('UI').warnForce = null;
+  });
+
+/** E2: rozet oyuncuyu, boss çubuğunu, bildirimi ve HUD bantlarını (F6O 2. satır dahil) örtmez; ekranda, başparmak üstünde. */
+function checkWarn(tag, p, w, want) {
+  ok(w.length >= 1 && w.length <= 3, `${tag}: rozet sayısı 1–3 (${w.length})`);
+  if (want)
+    ok(
+      want.every((k) => w.some((r) => r.kind === k)),
+      `${tag}: ${want.join(' + ')} rozet (${w.map((r) => r.kind)})`,
+    );
+  for (const r of w) {
+    const at = `${r.kind} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}×${Math.round(r.h)}`;
+    ok(!hit(r, p.player), `${tag}: rozet oyuncuyu örtmez (${at})`);
+    if (p.bossBar) ok(!hit(r, p.bossBar), `${tag}: rozet boss çubuğunu örtmez (${at})`);
+    if (p.notice) ok(!hit(r, p.notice), `${tag}: rozet bildirimi örtmez (${at})`);
+    const on = p.top.filter(([, q]) => q && hit(r, q)).map(([n]) => n);
+    ok(on.length === 0, `${tag}: rozet HUD bantlarına değmez ${on.join(' ')} (${at})`);
+    if (p.stat) ok(r.y >= p.stat.y + p.stat.h, `${tag}: rozet telefon 2. satırının altında (${at})`);
+    ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= p.W && r.y + r.h <= p.H, `${tag}: rozet ekranda (${at})`);
+    ok(r.y + r.h <= p.thumbY + 8, `${tag}: rozet başparmak bölgesine inmez (${at})`);
+  }
+  for (let i = 0; i < w.length; i++)
+    for (let j = i + 1; j < w.length; j++) ok(!hit(w[i], w[j]), `${tag}: rozetler birbirine binmez`);
+}
+
 function check(tag, p, needNotice) {
   const kopru = p.chips.find((c) => c.t === KOPRU.t || c.t.startsWith(KOPRU.t.slice(0, 5)));
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
@@ -488,6 +543,24 @@ try {
     const p0 = await pg.evaluate(probe);
     check(`${name} köprü`, p0, false);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-kopru.png`) });
+    // E2 grup uyarısı: kaynak ekranda (kapıda rozet) ve ekran dışında (kenarda sarı ok); boss yok
+    const E2 = { 'phone-safari': 'phone', 'pc-big': 'pc' }[name];
+    {
+      const w = await forceWarn(pg, [
+        [0.22, 0.06, 8, 'meeting'],
+        [3, 0.2, 12, 'kitchen'],
+      ]);
+      checkWarn(`${name} E2 ekranda + kenar`, await pg.evaluate(probe), w, ['on', 'edge']);
+      if (SHOTS && E2) await pg.screenshot({ path: path.join(SHOTS, `e2-${E2}-on.png`) });
+      const w2 = await forceWarn(pg, [
+        [0, -3, 8, 'elevator'],
+        [-3, 0.3, 6, 'server'],
+        [2, 2, 10, 'meeting'],
+      ]);
+      checkWarn(`${name} E2 ekran dışı (3 yön)`, await pg.evaluate(probe), w2, ['edge']);
+      if (SHOTS && E2) await pg.screenshot({ path: path.join(SHOTS, `e2-${E2}-edge.png`) });
+      await clearWarn(pg);
+    }
     // boss + bildirim: Hayro Şef olayı (giriş kartı kendi süresinde kapanır), ardından gün içi olay bildirimi
     await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game');
@@ -682,6 +755,17 @@ try {
     }
     ok(p1.chips.length === 3, `${name}: 3 etki çipi (${p1.chips.map((c) => c.all).join(' | ')})`);
     check(`${name} boss + bildirim`, p1, true);
+    // E2: boss çubuğu + bildirim yığını açıkken zorla uyarı (oyunda boss canlıyken uyarı yok; yerleşim yine de
+    // çubuğu, bildirimi ve oyuncuyu örtmemeli): yukarı (bildirim/çubuk yönü), boss'un üstü (ekranda), sol
+    {
+      const w = await forceWarn(pg, [
+        [0, -3, 9, 'elevator'],
+        [0.15, -0.16, 7, 'meeting'],
+        [-3, -0.3, 5, 'kitchen'],
+      ]);
+      checkWarn(`${name} E2 boss + bildirim`, await pg.evaluate(probe), w);
+      await clearWarn(pg);
+    }
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
     if (SHOTS && F6I[name]) await pg.screenshot({ path: path.join(SHOTS, `f6i-sonra-${F6I[name]}-2s.png`) });
     if (

@@ -156,7 +156,19 @@
     "_mono": "üyenin grup tipinde olma ihtimali (kalanı kendi tipi, dolgu tipi çıkarsa grup tipi)",
     "mono": 0.6,
     "_carry": "grup kasası tavanı (saatlik grup bütçesi cinsinden; taşan gezgine)",
-    "carry": 1.5
+    "carry": 1.5,
+    "_warn": "E2 uyarı rozeti: grup dökülmeden warn gerçek sn önce kapı yönünde ikon + tahmini sayı (ekrandaysa kapıda rozet, değilse kenarda sarı küçük ok); boss canlıyken yok; aynı anda en çok warnMax rozet",
+    "warn": 1.2,
+    "warnMax": 3,
+    "_icon": "grubun ana tipi → uyarı ikonu (office dokusunda zone_<ikon>_0: elevator, meeting, kitchen, manager, print, server, storage, stairs); listede olmayan iconDef. F6M kat planı gelince kapının bölgesi bunun önüne geçer",
+    "icon": {
+      "yalaka": "meeting",
+      "cal": "meeting",
+      "wa": "kitchen",
+      "zombie": "elevator",
+      "bot": "server"
+    },
+    "iconDef": "elevator"
   },
   "boss": {
     "_": "Boss çarpanları (boss canı pace.bossHp × week.boss × Not × saat rampası), giriş kalkanı, çekilme, ödül puanı.",
