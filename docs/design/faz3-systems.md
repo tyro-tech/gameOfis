@@ -2,10 +2,12 @@
 title: Faz 3 sistem tasarımı (R16–R23)
 owner: game-designer
 status: draft
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # Faz 3 sistem tasarımı (R16–R23)
+
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi kalktı; gün tek tempoda, boss hariç 3 dk; modlar Hikâye, Survivor, Fazla Mesai. Öğle Arası oyunda yok. Bu belgede "kısa/tam mesai" ve `QUICK` geçen ölçüm tabloları o dönemin kaydıdır (tarihî); güncel kural için `gdd.md` "Mesai yapısı".
 
 Kaynak: `roadmap.md` §3, `faz2-systems.md` (+§9). Cenk ("önerilerle git"): **K2** eski stat kalemleri kalır · **K3**
 Hedefler seçenek + kozmetik + karakter açar · **K5** önce Performans Notu · **K7** ışıklar yalnız hikâye anında · **K8**
@@ -14,7 +16,7 @@ VT323 var. Adlar çalışma adı (metin Pınar'ın, Cenk onaylar); JSON'a yalnı
 
 5N1K: **Ne** uzun vade meta · **Kim** final sonrası (R20, R21) ve her oyuncu (R16, R17) · **Nerede** Sicil, Özlük,
 tutanak; run içine yalnız R18 dalı ve R22 ışığı · **Ne zaman** bu gece R20 → R17 → R23 · **Neden** "bir run daha"
-sebebi run dışında dursun, 5 dk uzamasın · **Nasıl** veri ağırlıklı, bayrak kapalı (`approved: false` + `?faz3`).
+sebebi run dışında dursun, run uzamasın · **Nasıl** veri ağırlıklı, bayrak kapalı (`approved: false` + `?faz3`).
 
 ## 0. Bu gece / Cenk kararı ayrımı ve sıra
 
@@ -103,7 +105,7 @@ Yeni `game/src/data/goals.json` (yalnız sayı; `t` Pınar'ın): `{ "approved": 
 | Takaslı | 5 | `t_mesai` 1 mesai kazan (toplam; F5b) · `t_kosu` bir mesaide 300 devir · `t_odak` lanetli mesai kazan · `t_multitask` bir mesaide 4 silah taşı · `t_acikkapi` departman kartı al | o takaslı pasif |
 | Tadil B | 11 | `m_<silah>`: o silahla toplam N devir; N = 1,5 × bot medyanı (silah başı devir/run), ölçülene kadar 250 | o silahın B dalı (A dalı açık) |
 | Özlük | 4 | `o_kapsam` 3 mesai bitir · `o_atla` bir mesaide 8 terfi · `o_zimmet` 2 mesai bitir (F5b) · `o_esnek` Kıdem sv3 | Özlük kalemi |
-| Sözleşme | 3 | `s_proje` yalnız başlangıç silahıyla 12:00'ye ulaş · `s_yari` 5 kısa mesai kazan · `s_danisman` 4 farklı evrim keşfet | sözleşme tipi (R19) |
+| Sözleşme | 3 | `s_proje` yalnız başlangıç silahıyla 12:00'ye ulaş · `s_yari` 5 mesai kazan (adı eski "kısa mesai"den kaldı; artık tüm kazançlar sayılır) · `s_danisman` 4 farklı evrim keşfet | sözleşme tipi (R19) |
 | Mühür | 5 | `c_boss` 5 boss'u da yen · `c_seri` 5 gün üst üste kazan · `c_evo` 8 evrim keşfet · `c_final` final · `c_ot` Fazla Mesai'de sabahla | Sicil kapak mührü (kozmetik) |
 
 - **Sayaçlar:** `SaveData.goals?: { c: Record<string, number>; done: string[] }`. Yeni sayaç yalnız `kw:<silah>`
@@ -162,7 +164,7 @@ Kapsam: roadmap'teki 11 silahın kalan 7'si. `lazer` ve `post` (sonradan eklenen
 | Alan | Değer |
 | --- | --- |
 | Tohum | yerel tarih `YYYY-MM-DD` → `hash32` (cihaz saati; çevrimdışı) |
-| Sabit | persona (4 ana personadan tohumla), gündem, lanet, kısa mesai, sözleşme `belirsiz`, Özlük statları oyuncunun kendi |
+| Sabit | persona (4 ana personadan tohumla), gündem, lanet, tek tempo, sözleşme `belirsiz`, Özlük statları oyuncunun kendi |
 | Skor | puan + devir; günün en iyisi, `Stats.daily = { last, streak, best }`; liderlik tablosu yok |
 | Giriş | başlık menüsünde tek satır; run içi UI yok |
 

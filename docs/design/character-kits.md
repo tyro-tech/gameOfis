@@ -2,10 +2,12 @@
 title: Faz D karakter kiti (imza silah, yakın silahlar, imza değiştirici, stat basamağı, slot 4)
 owner: game-designer
 status: draft
-updated: 2026-12-03
+updated: 2026-12-11
 ---
 
 # Faz D karakter kiti
+
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi kalktı; gün tek tempoda (boss hariç 3 dk), tam mesai kodda yok (`dtkFull`, `pace.full` silindi, F6B). §8–§13'teki "kısa mesai" ölçümleri bugünkü tek tempoyu, "tam mesai" hedef ve tabloları tarihî kaydı anlatır; uygulanmaz.
 
 Cenk onayı (`docs/production/2026-12-02-core-loop-plan.md` Faz D): imza silahı + yakın silahlar · slot 6 → 4 · terfi
 kartlarının yarısı imza silahını değiştirir · her terfi persona stat'ına görünür bir basamak ekler. Kart yüzü ve
@@ -46,8 +48,8 @@ Kartı, Excel, Sunum Lazeri, Kariyer Postu). Her persona'nın teklif havuzu: imz
 | Don Juan Nuri | Gül (Buket) | Kariyer Postu, Çay | Excel | hız +%1 (tavan +%20) |
 
 Stat basamağı: kart seçiminden bağımsız, her puan terfisinde (zarf hariç) bir basamak; terfi ekranında unvan satırının
-altında tek satır (`kit.<persona>.stat`, ör. "+1 can"). Faz A temposunda kısa mesai sonu sv ~20 → tavanın yaklaşık
-yarısı; tam mesaide ~28 → tavana yakın. Büyüklük: kart başına güç (balance-spec §5d, kart başı hasar hızı +%24–27)
+altında tek satır (`kit.<persona>.stat`, ör. "+1 can"). Faz A temposunda (kısa mesai, bugünkü tek tempo) gün sonu sv ~20 → tavanın yaklaşık
+yarısı; eski tam mesaide ~28 → tavana yakındı (tarihî). Büyüklük: kart başına güç (balance-spec §5d, kart başı hasar hızı +%24–27)
 yanında küçük ama her terfide görünür; tavan, sv 40+ Fazla Mesai'de patlamasın diye.
 
 ## 3. İmza değiştirici kartlar

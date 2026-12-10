@@ -2,7 +2,7 @@
 title: OF!İŞ GDD
 owner: game-designer
 status: living
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # OF!İŞ GDD
@@ -11,7 +11,9 @@ Nov 29, 2026 · @Cenk Şayli
 
 ## Özet ve core loop
 
-OF!İŞ ("Ofis" kelimesinin "Of, iş!" diye bir iç çekişine bölünmüş hali), Türk iş dünyasında geçen, mobil öncelikli bir roguelite survival oyunu. Bir oturum varsayılan 5 dakika (kısa mesai), istenirse 10 dakika (tam mesai) sürüyor; oyun içinde bu süre 09:00–18:00 arası bir mesai olarak akıyor.
+OF!İŞ ("Ofis" kelimesinin "Of, iş!" diye bir iç çekişine bölünmüş hali), Türk iş dünyasında geçen, mobil öncelikli bir roguelite survival oyunu. Bir gün (oturum) tek tempoda akıyor: boss'lar hariç yaklaşık 3 dakika; oyun içinde bu süre 09:00–18:00 arası bir mesai olarak akıyor. Kısa/Tam mesai seçimi yok (aşağıda "Mesai yapısı").
+
+**Mesai yapısı (Cenk, 2026-12-10):** Üç mod var: **Hikâye**, **Survivor**, **Fazla Mesai**. Tempo seçimi kalktı; gün boss hariç 3 dk sürer. Boss takvimi 12:00, 13:20, 14:40, 16:00 ve 17:55; boss sırasında oyun saati durur (bu yüzden gerçek süre 3 dk'nın üstüne çıkar). Öğle Arası olayı tam mesaiye bağlıydı, tam mesai kalkınca oyundan çıktı. **Geçmiş:** 2026-11-29 – 2026-12-09 arası varsayılan 5 dk "kısa mesai", istenirse 10 dk "tam mesai" vardı (eskiden 15 dk); bu belgedeki tarihli ölçüm notlarında geçen kısa/tam sayıları o döneme aittir.
 
 - **Fantezi:** Yeni işe başlamış parlak bir çalışan, kariyerini engelleyen tiplere ve sistemlere karşı mesaiyi tamamlıyor.
 - **Kontrol:** Tek parmak. Ekranın herhangi bir yerine dokunup sürükleyerek yürüyorsun, ateş otomatik.
@@ -83,7 +85,7 @@ Oyuncu dört personadan birini seçiyor: yeni mezun Pınar, EYT'li Mahmut Abi, �
 | Bedo Terfi Aldı (Bedo yenildiyse) | 18:00 Gelen kutusu | "Yeni ekip yöneticimiz Bedo'ya başarılar dileriz." | Ertesi gün Bedo müdürün olarak mini-boss dönüyor |
 | Patronun Oğlu Metrobüste (nadir) | 20:15 Metrobüs | Hayatında ilk kez metrobüse binmiş: "Bu servis mi?" | Gizli final için ilk ipucu |
 | Uyuyakaldın | 20:15 Metrobüs | Son duraktan geri dönen sefere kadar uyuyorsun, eve 22:10'da varıyorsun | Ertesi gün -%10 maksimum can (uykusuzluk) |
-| Arife (sezonluk) | 17:59 Açık ofis | Bayram öncesi gün mesai 13:00'te bitiyor: kapanış öğlen başlıyor, sokakta güneş var | Run 7,5 dakika sürüyor, prim 2 kat |
+| Arife (sezonluk) | 17:59 Açık ofis | Bayram öncesi gün mesai 13:00'te bitiyor: kapanış öğlen başlıyor, sokakta güneş var | Gün 13:00'te yarıda bitiyor, prim 2 kat |
 
 **Personaya özel twistler**
 
@@ -120,7 +122,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 
 **Sabah yolu (2026-11-30):** İlk gün uzun prolog + metrobüs eğitimi; sonraki her mesai başı "Geç" ile atlanabilir uzun sabah: ev (günün sözü) → karakterin kendi ulaşımı + kısa oynanabilir yolculuk → Ataşehir'e varış → turnike → çay ocağında Murat Bey'le karaktere özel muhabbet → 09:00 bugünün kuralı (varış/turnike/muhabbet güne göre döner; "kart evde" sabahı turnike de ona göre). Ulaşım (Pınar 19K otobüsü, Serkan metrobüs, Mahmut dolmuş, İbrahim şirket servisi; açılacaklar: yöneticiler kendi arabasıyla E-5 trafiğinde, Erhan metrobüs, Hale metro, Nuri scooter) + günün rastgele sabah durumu → bugünün kuralı ve sabahın etkisi. Sabah durumları (`data/commute.json`): sıradan (en sık), yağmur (hız -%8), güneş (hız +%8), trafik (puan -%10), boş koltuk (+0,5 can/sn), uyuyakaldın (can -%10), dinç (can +%10), yolda kahve (silahlar %7 sık), tıklım tıklım (hasar +%8), erken vardın (puan +%10), kart evde (hasar -%8). Koltuk/kalabalık yalnız toplu taşımada. Etki gün başlığında da yazar. Ev ve araç panelinden sonra kendi aracında kısa oynanabilir yolculuk (metrobüs eğitiminin günlük hâli, terfi yok): otobüs (kırmızı koltuk, "Şoför bey, inecek var!"), metrobüs/metro, dolmuş (dar, "Parayı uzatır mısınız?"), şirket servisi; "tıklım tıklım" sabahı kalabalık ×1,6, "boş koltuk" ×0,6. "Yolu geç ›" ya da Ayarlar → "🚌 Yolda oyna: kapalı". Araba/scooter ile gelenler (Hüseyin, Mehmet, Timur, Nuri): E-5 kilit, araç kenarda kalır; üç şerit duran arabanın arasından plazaya yürünür (arabalar engel, kornalar, sürücü lafları), "öfkeli sürücüler" iner, otopark bariyeri kalkınca biter. Akşam dönüşü de kendi aracında (mail → dönüş → twist → yatak); "müdürle aynı kapı" ve "uyuyakaldın" twist'leri karakterin aracında geçer, arabalılara gelmez.
 
-**Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (kısa mesai ×0,6, tam ×0,9, hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
+**Boss'a karşı güç (2026-11-30):** Hedefli silahlar menzilde boss varsa önce onu hedefler (boss önceliği; tek parmakla nişan alınamıyor, kalabalıkta boss hiç "en yakın" olmuyordu). Boss canları gün ortası donanımıyla (~20–40 hasar/sn) boss'a giren oyuncunun ~20–40 sn'de keseceği şekilde: Performans Müdürü 700, Bedo 900, Genel Müdür 1.400, Son Dakika Müdürü 700, Kuyruk 500 (2026-11-30 ölçümünde tempo çarpanları vardı; tempo kalktı, güncel çarpanlar `balance.json`; hafta başına +%20). Serkan'ın Kartvizit'inin ilk kartı boss'a (yoksa en yakına) gider.
 
 **Güç dengesi (2026-11-30, 10 karakter):** Her karakterin toplam gücü eşit, yetenekleri farklı. Ölçü `npm run game:balance`: düşmandan kaçan, puan toplayan, kartları rastgele seçen bot; ×2,5 hasarda 24–32 mesai. Güç puanı = hayatta kalma oranı + devrilen düşman. Son ölçüm: Pınar 0,75 · Mahmut 0,78 · İbrahim 0,79 · Serkan 0,76 · Hale 0,76 · Hüseyin 0,75 · Erhan 0,77 · Mehmet 0,76 · Timur 0,74 · Nuri 0,79. Mahmut tank; Serkan en hızlı terfi; Hale bildirimlere bağışık ama yavaş; Hüseyin dondurulamaz; Erhan boss'ları sezer; Mehmet mermi atlatır; Timur dururken güçlü; Nuri az dayanır ama çok devirir. **Gündem/lanet (2026-12-01):** dört karakter, K=2,5 Pazartesi tabanı ham hayatta kalma 0,33 (N=36); Çaysız Mesai −9 puan, diğer lanetler botta ceza üretmiyor; Mahmut + Kapalı Oda bedava (16→21/36). Ayrıntı: "Günün gündemi ve mesai lanetleri". **FD-D (2026-12-03, kısa Cum h1 orta, N 32):** fark 88 → 66 puan; alt üçlü (Pınar, Nuri, Hüseyin) sayıyla kalkmıyor, kökü sürdürme aracı eksikliği. Ayrıntı ve tablo: `character-kits.md` §9. **FS1 (2026-12-03, aynı ölçüm):** alt üçlüye hayatta kalma aracı (Pınar buz kalkanı, Nuri devirme iyileşmesi, Hüseyin tutanak + Yaka Kartı/Ataş havuzu): kısa Pınar 22 → 59, Nuri 16 → 56, Hüseyin 9 → 56; fark 66 → 41 (dipte Hale 34). Ayrıntı: `character-kits.md` §10. **FS3 (2026-12-03, aynı satır, N 128):** Hale'ye `defer` aracı ("Yarına Kalsın": hasarın %55'i ertelenir, çoğu silinir); Cenk hedefi kısa %50–60 / tam < %90: kısa 11 persona %51–59 (önce %39–73), tam mesai tempo kolu (`pace.full.bossDmg` 0,9, `touchT.full` 350). Mahmut artık kartta en sağlam değil (Cenk'e soru). Ayrıntı: `character-kits.md` §11. **FS4 (2026-12-03, N 32–64):** tam mesai tabanı: `pace.full.bossDmg` 0,8 + tam mesaiye özgü alınan hasar (`dtkFull`: Mahmut 1, Murat 1,1): tam 25–74 → 50–83 (hedef %45–85). Ayrıntı: §12. **F2E (2026-12-09, `balance:gate --full`, N 48/persona havuz):** İbrahim can 78 → 84, Mahmut dirilme canı 0,6 → 0,35, kısa ulti dolumu ×1,15, hafta boss canı 0,13 → 0,08; persona farkı havuzda zayıf %31 → %25, orta %23 → %13, güçlü %4 → %10; kapı KIRMIZI 19 → 3. Ayrıntı: `balance-spec.md` §15. **G1 (2026-12-10, `balance:gate` hızlı, N 12 × 4 persona, aynı tohum, `GROUPS=0/1`):** grup doğuşu (F6L) varsayılan açık (`waves.on` 1). Kapalı 8 / açık 9 KIRMIZI; yeni olanlar Pzt h1 orta `gapNoonMin` 7,6 → 6,1 ve `floorPm` %21 → %27, Pzt h1 güçlü `gapNoonMin` 7,6 → 6,1; Cum h1/h3 orta `gapNoonMin` düzeldi. Denenen: grup üyesi puanı `waves.xpMul` 0,75 (11 KIRMIZI; daha düşük seviyede `xpNeed` de düşüyor, terfi sıkışması kalıyor) ve `perHour` [3, 4] (9 KIRMIZI, 5 yeni). `xpMul` alanı 1'de duruyor; kalanlar sonraki denge kartında.
 
@@ -179,7 +181,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Pasif:** Boss mermilerinin %15'ini eğilerek atlatır, hasarın %10'unu almaz. 118 can.
 - **Özel kartlar:** Ekip Kurdum (+kopya), Hafta Sonu Mesaisi (hasar), Gizli Toplantı (atlatma + temas). Ulaşım: kendi arabası (panel).
 
-**Sensei Timur · Direktör (58)** (2026-11-30'da oynanabilir; tam mesaiyi (10 dk) bir kez kazanınca açılır)
+**Sensei Timur · Direktör (58)** (2026-11-30'da oynanabilir; üç mesai kazanınca açılır; eskiden tam mesaiyi bir kez kazanmaktı)
 
 - **Görünüm:** Krem keten kruvaze ceket ve kuşak, koyu bol pantolon, beyaz saç + tepede topuz, göğse inen uzun beyaz sakal, sakin yarı kapalı gözler.
 - **Silah:** Avuç İçi (yalnız onda): en yakın hedefe (boss önce) tek, sert, altın darbe; çevresine sıçrar, kısa sersemletir.
@@ -582,7 +584,7 @@ Prototip v2.4 meta döngüyü, yeni içerik dalgasını ve oynanabilir eğitimi 
 
 | Alan | Prototipte olan | Not |
 | --- | --- | --- |
-| Meta döngü | Pazartesi–Cuma kuralları, prim (₺), kayıt (of\_save\_v1), Özlük Hakları dükkânı (8 hak), Hafta Sonu ekranı + Pazar akşamı sendromu sayacı, 7 kapanış twisti (ertesi güne etki), sabah özeti, kart yenileme | Ekonomi: tam mesai kazanılan gün ≈ ₺200; tüm haklar ≈ 6 hafta |
+| Meta döngü | Pazartesi–Cuma kuralları, prim (₺), kayıt (of\_save\_v1), Özlük Hakları dükkânı (8 hak), Hafta Sonu ekranı + Pazar akşamı sendromu sayacı, 7 kapanış twisti (ertesi güne etki), sabah özeti, kart yenileme | Ekonomi: kazanılan gün ≈ ₺200 (tek tempo öncesi tam mesai ölçümüdür; yeniden ölçülmeli); tüm haklar ≈ 6 hafta |
 | Yeni düşmanlar | Torpilli (zırhlı, kaşeyle düşer), Kıdemli (yavaşlatma alanı), Fikir Hırsızı, Hediye Parası Toplayan (puanın %25'i), Onay Zinciri (7'li konga, bitince zarf) | — |
 | Yeni bosslar | Çan Eğrisi (2026-11-29'da insansı **Performans Müdürü** oldu) 15:00 (not mermileri + "zorunlu dağılım" bandı), Son Dakika Müdürü (ayakta kaldıkça saat durur) | Çan Eğrisi'ne ara sahne eklendi |
 | Yeni silahlar | Yaka Kartı Kırbacı, Kartvizit, Excel Makrosu, Sunum Lazeri, Kariyer Postu | 6 evrim: Semaver, Yönetici Kartı, Altın Kartvizit, Pivot Tablo, Projeksiyon, Viral Post |
@@ -605,7 +607,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - (2026-11-29) Yeni personalar **Demirbaş İbrahim** ve **Hallederiz Serkan**, şimdilik baştan seçilebilir. Katlanmış Gazete silah değil; Mahmut Faks Makinesi ile başlıyor.
 - (2026-11-29) **Başlangıç personaları Ice Latte Pınar ve Hallederiz Serkan.** EYT Mahmut ilk Fesih Bildirimi'nde, Demirbaş İbrahim ilk kez 18:00'e ulaşınca açılır (erken ve tematik; tür pratiği: ilk açılma 1–3 run içinde). İlk ekranda yalnızca açık personalar (Pınar, Serkan) büyük kartla; kilitliler "İK onayı bekleyenler" başlığının altında, aşağı kaydırınca (siluet + "İK ONAYI BEKLENİYOR" + koşul). Açılan persona üst bölüme geçer, başlıkta bir kez "İK ONAYLADI". Persona kartı şablonlu: lakap, rol · yaş, silah + etkiler (veriden), Can/Hız çubukları, alıntı. Başlıktaki ayarlar ⚙️ paneline taşındı; mesai süresi başlat düğmesinin altında.
 - (2026-11-29) **Mesai başı kahraman cut-in'i:** seçilen kahraman boss gelişi gibi tanıtılır (eğik şerit, önden büst, lakap, rol, silah, alıntı); her persona ilk kez tam, sonraki günler kısa, dokununca geçilir. Kahraman sprite'larında ince işçilik turu: imza eşyası büyük ve kıyafetten 1 px ayrı (Pınar'ın ice latte'si, Mahmut'un gazetesi, Serkan'ın telefonu, İbo'nun laptop/kulaklığı), ayakkabılar karaktere özel (Pınar kürklü kışlık bot, Mahmut loafer, İbo sneaker).
-- (2026-11-29, 7. faz) **8 açılacak persona, sırayla:** EYT Mahmut (ilk Fesih), Demirbaş İbrahim (ilk 18:00), Neyse Hale (3 Fesih), Kurumsal Hüseyin (8 mesai), Lodos Erhan (bir Cuma), Ajan Mehmet (tek mesaide 1.500 etkisiz), Sensei Timur (tam mesai kazancı), Don Juan Nuri (tek mesaide ₺250). Tür pratiği: ilkler 1–3 mesaide ve öğretici, sonrakiler oyun stiline bağlı, hiçbiri grind değil. Açılan ama henüz oynanamayan persona (silah/sprite yok) kartta "YAKINDA" der, seçilmez. Nuri'nin unvanından "Latin" çıkarıldı (kimlik esprisi yok).
+- (2026-11-29, 7. faz) **8 açılacak persona, sırayla:** EYT Mahmut (ilk Fesih), Demirbaş İbrahim (ilk 18:00), Neyse Hale (3 Fesih), Kurumsal Hüseyin (8 mesai), Lodos Erhan (bir Cuma), Ajan Mehmet (tek mesaide 1.500 etkisiz), Sensei Timur (üç mesai kazancı; ilk kuralda tam mesai kazancıydı, tempo seçimi 2026-12-10'da kalktı), Don Juan Nuri (tek mesaide ₺250). Tür pratiği: ilkler 1–3 mesaide ve öğretici, sonrakiler oyun stiline bağlı, hiçbiri grind değil. Açılan ama henüz oynanamayan persona (silah/sprite yok) kartta "YAKINDA" der, seçilmez. Nuri'nin unvanından "Latin" çıkarıldı (kimlik esprisi yok).
 - (2026-11-29) **İşe alışma dönemi:** 09:00–11:24 (ilk 240 oyun saniyesi) temas hasarı %40'tan %100'e, düşman doğma sıklığı da aynı oranda doğrusal artar (`EASE`). Ölçüm (karışık oyun, 11:00'de ortalama can): Pınar %70→81, İbo %50→76, Serkan %32→78; yürüyen İbo ölümleri 4/6→0/6. 11:24'ten sonrası değişmedi. Tamamen hareketsiz kalan kırılgan personalar (Pınar, Serkan) hâlâ 6'da 2 ölebiliyor: tür gereği hareket şart.
 - (2026-11-29) Kahraman duruma göre anlık, persona sesine uygun kara ofis/IT mizahı yapıyor (bkz. "Ana karakter cevap veriyor").
 
@@ -618,7 +620,7 @@ Pixel artist için ayrı brief: [OF!İŞ — Pixel Artist Brief](https://claude.
 - [ ] Gerçek şirket ve marka adları kullanılmayacak; hiciv dozunun sınırı (örnek: EYT, torpil gibi gündem konuları) netleşmeli.
 - [ ] Kaybedince aynı gün tekrar mı (şu anki), yoksa gün ilerleyip prim mi kesilsin?
 - [ ] Hafta 2+ zorluk: düşman HP/yoğunluğu haftayla artsın mı?
-- [x] Kilitli personaların açılma koşulları sayaçlara bağlandı (2026-11-29, 7. faz): hepsi kayıttaki sayaçlardan (`systems/unlocks.ts`); hava, hareketsizlik ve düşman tipi sayacı yerine Cuma, tam mesai, tek mesaide etkisiz/prim. Eşikler (1.500 etkisiz, ₺250) Cenk oynadıkça ayarlanacak
+- [x] Kilitli personaların açılma koşulları sayaçlara bağlandı (2026-11-29, 7. faz): hepsi kayıttaki sayaçlardan (`systems/unlocks.ts`); hava, hareketsizlik ve düşman tipi sayacı yerine Cuma, üç mesai kazancı, tek mesaide etkisiz/prim. Eşikler (1.500 etkisiz, ₺250) Cenk oynadıkça ayarlanacak
 - [ ] Phaser'a geçiş zamanı: prototip içeriği donunca mı, paralel mi?
 - [x] İbo ve Serkan baştan mı açık kalsın? → Pınar + Serkan açık, Mahmut ve İbo koşulla (2026-11-29). Açık kalan: İbo ile "Lodos Erhan (yazılımcı)" ve yedek "Can (IT'ci)" örtüşüyor; birleştirilsin mi?
 - [ ] İbo ve Serkan gerçek iş arkadaşlarından esinlendiyse mağaza öncesi yazılı onay.

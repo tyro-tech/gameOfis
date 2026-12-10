@@ -2,10 +2,12 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Denge şartnamesi
+
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi kalktı; tek tempo, gün boss hariç 3 dk (F5X: `pace.quick` sayıları tek tempo olarak kaldı, `full` dalı F6B'de silindi). Boss takvimi 12:00, 13:20, 14:40, 16:00, 17:55; boss sırasında saat durur. Öğle Arası yok. Bu belgede "Kısa mesai" sütunu/satırı bugünkü tek tempodur; "Tam mesai" sütunları, `pace.full`, `dtkFull`, `touchT.full` ve Öğle Arası geçen ölçüm kayıtları tarihîdir, uygulanmaz. Denge kapısı yalnız tek tempo satırlarını koşar.
 
 Cenk (2026-12-02): "oyun biraz kolay, silahlar güçlenince boss'ları bir vuruşta öldürdüm" · "öğleden sonra 2–3 saniyede
 bir terfi düşüyor, oynayamıyorsun" · "dengeli, öz ama kaliteli bir sistem; zırt pırt saniye başı boss ölmesi, düşman
@@ -25,12 +27,11 @@ sonra main'e girer; prototip `design/difficulty` dalında.
 | Ne zaman | Önce bu belge + prototip ölçümü; Cenk onayı; sonra Engineer taşıması (§6) ve kapı (§7) |
 | Nasıl | Bot profilleri × tempo × gün, saat başı kayıt; her değişiklik aynı tohumlarla önce/sonra |
 
-## 2. Ölçüm (bugün, origin/main `7af8a95`)
+## 2. Ölçüm (2026-12-02 tabanı, origin/main `7af8a95`; tarihî)
 
 Bot `game/tools/balance.mjs` (dalda yeni kipler: `DMGX`, `DAY`, `VAC`, `TUNE`, `TRACE`, koşu başı saat kaydı). Kısa ve
 tam mesai, Pzt h1 (`DAY=0`) ve Cum h3 (`DAY=14`), N = 8 tohum × 4 ana persona = 32 koşu/satır (gürültü: kazanma ±12
-puan, iki satır farkı ±16). Sabah 09–12, öğle 12–15 (12:00 Hayro), öğleden sonra 15–18 (15:00, 16:30, 17:30, 17:55
-boss'ları). Süreler gerçek sn (kısa mesaide oyun saati 33 sn, tamda 67 sn).
+puan, iki satır farkı ±16). Sabah 09–12, öğle 12–15 (12:00 Hayro), öğleden sonra 15–18 (o dönemin boss'ları 15:00, 16:30, 17:30, 17:55; güncel takvim 12:00, 13:20, 14:40, 16:00, 17:55). Süreler gerçek sn (ölçüm dönemi: kısa mesaide oyun saati 33 sn, tamda 67 sn; tek tempoya geçince saat başı ~20 sn, boss hariç gün 3 dk).
 
 **Profiller.** Rastgele kart seçen bot insanın kart seçimini yapamaz; iki eksen ayrı vekillenir: puan toplama
 (`VAC` = mıknatıs ×k) ve kurgu kalitesi (`DMGX` = hasar ×k).
@@ -107,7 +108,7 @@ Ek ölçümler (aynı tohumlar, kısa Pzt h1):
 
 ## 4. Hedef aralıklar
 
-Kural: hedef profil × tempo × gün için; dışında kalırsa §7 kapısı uyarır. "Öğleden sonra" 15:00–18:00.
+Kural (tek tempoya geçince "Kısa mesai" sütunu geçerli, "Tam mesai" tarihî): hedef profil × gün için; dışında kalırsa §7 kapısı uyarır. "Öğleden sonra" 15:00–18:00.
 
 Gerekçe sütunu tek cümle; sayılar §2 tabanı ve §5 prototipinden. Ölçü birimi gerçek sn (oyuncunun hissettiği).
 
