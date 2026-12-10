@@ -72,6 +72,22 @@ export interface Balance {
     direktor: { from: number; p: number };
     opening: { n: number; at: number; gap: number; inset: number; vy: number; spd: number };
   };
+  /** F6L grup doğuşu (systems/waves.ts) */
+  waves: {
+    on: number;
+    share: number;
+    gates: [number, number];
+    jit: number;
+    perHour: [number, number];
+    hourT: number;
+    rest: number;
+    preBoss: number;
+    flow: { min: number; max: number; per: number };
+    arc: number;
+    r: number;
+    mono: number;
+    carry: number;
+  };
   boss: {
     gate: { t: number; keep: number; k: number };
     dmgMul: number;
@@ -269,6 +285,23 @@ export function balanceProblems(b: unknown): string[] {
     'enemy.opening.inset',
     'enemy.opening.vy',
     'enemy.opening.spd',
+    'waves.on',
+    'waves.share',
+    'waves.gates.0',
+    'waves.gates.1',
+    'waves.jit',
+    'waves.perHour.0',
+    'waves.perHour.1',
+    'waves.hourT',
+    'waves.rest',
+    'waves.preBoss',
+    'waves.flow.min',
+    'waves.flow.max',
+    'waves.flow.per',
+    'waves.arc',
+    'waves.r',
+    'waves.mono',
+    'waves.carry',
     'boss.gate.t',
     'boss.gate.keep',
     'boss.gate.k',
