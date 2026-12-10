@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import {
+  BLOCK,
+  FLOOR,
+  LOBBY,
+  ROOM,
+  allVariants,
+  blockOf,
+  expandVariant,
+  fillRatio,
+  hasPocket,
+  planBlock,
+  zoneAt,
+} from './floor-plan';
+
+const SEEDS = Array.from({ length: 500 }, (_, k) => (k * 2654435761 + 12345) >>> 0);
+const R = 6; // her tohumda (−6..6)² = 169 blok
+
+describe('kat planı (F6M)', () => {
+  it('aynı tohum aynı katı verir, farklı tohum farklı', () => {
+    const a = JSON.stringify(planBlock(3, -2, 42)),
+      b = JSON.stringify(planBlock(3, -2, 42));
+    expect(a).toBe(b);
+    const grid = (s: number) =>
+      Array.from({ length: 81 }, (_, k) => {
+        const p = planBlock((k % 9) - 4, Math.floor(k / 9) - 4, s);
+        return `${p.zone}/${p.variant}/${p.mirror}`;
+      }).join(',');
+    expect(grid(7)).toBe(grid(7));
+    expect(grid(7)).not.toBe(grid(8));
+  });
+
+  it('merkez blok her run lobi, doğuş noktası (0,0) lobinin içinde', () => {
+    for (const s of SEEDS.slice(0, 50)) {
+      const p = planBlock(0, 0, s);
+      expect(p.zone).toBe(LOBBY);
+      expect(p.variant).toBe('lobby');
+      expect(p.mirror).toBe(false);
+    }
+    expect(blockOf(0)).toBe(0);
+    expect(blockOf(-160)).toBe(0);
+    expect(blockOf(159.9)).toBe(0);
+    expect(blockOf(160)).toBe(1);
+    const p = planBlock(0, 0, 1);
+    expect(p.room.x).toBeLessThan(0);
+    expect(p.room.x + p.room.w).toBeGreaterThan(0);
+    expect(p.doors.filter((d) => d.kind === 'elevator')).toHaveLength(3);
+  });
+
+  it(`${SEEDS.length} tohumda kural ihlali 0: aynı tip yan yana yok, 3×3'te ≤ 1 mutfak / sunucu`, () => {
+    let bad = 0;
+    for (const s of SEEDS) {
+      const z = new Map<string, string>();
+      for (let i = -R - 1; i <= R + 1; i++)
+        for (let j = -R - 1; j <= R + 1; j++) z.set(`${i},${j}`, zoneAt(i, j, s));
+      const at = (i: number, j: number) => z.get(`${i},${j}`)!;
+      for (let i = -R; i <= R; i++)
+        for (let j = -R; j <= R; j++) {
+          if (at(i, j) === at(i + 1, j) || at(i, j) === at(i, j + 1)) bad++;
+          for (const k of ['kitchen', 'server']) {
+            let n = 0;
+            for (let di = -1; di <= 1; di++)
+              for (let dj = -1; dj <= 1; dj++) if (at(i + di, j + dj) === k) n++;
+            if (n > 1) bad++;
+          }
+        }
+    }
+    expect(bad).toBe(0);
+  });
+
+  it('her tip görülür, dağılım makul (açık ofis en sık, mutfak seyrek ama var)', () => {
+    const n: Record<string, number> = {};
+    let tot = 0;
+    for (const s of SEEDS.slice(0, 100))
+      for (let i = -R; i <= R; i++)
+        for (let j = -R; j <= R; j++) {
+          const z = zoneAt(i, j, s);
+          n[z] = (n[z] ?? 0) + 1;
+          tot++;
+        }
+    for (const id of [...Object.keys(FLOOR.zones), LOBBY]) expect(n[id] ?? 0, id).toBeGreaterThan(0);
+    const share = (id: string) => n[id] / tot;
+    expect(share('open')).toBeGreaterThan(0.15);
+    for (const id of Object.keys(FLOOR.zones))
+      if (id !== 'open') expect(share(id), id).toBeLessThan(share('open'));
+    expect(share('kitchen')).toBeGreaterThan(0.02);
+    expect(share('kitchen')).toBeLessThan(0.08);
+  });
+
+  it('her tipin 3–4 varyantı var; her varyant ve aynası: doluluk ≤ %35, 64×64 boş cep, eşya odada', () => {
+    for (const [id, z] of Object.entries(FLOOR.zones)) {
+      expect(z.variants.length, id).toBeGreaterThanOrEqual(3);
+      expect(z.variants.length, id).toBeLessThanOrEqual(4);
+    }
+    const ids = new Set<string>();
+    for (const { v } of allVariants()) {
+      expect(ids.has(v.id), `yinelenen varyant ${v.id}`).toBe(false);
+      ids.add(v.id);
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v, mirror);
+        const p = {
+          ...planBlock(0, 0, 1),
+          ...loc,
+          room: { x: 0, y: 0, w: ROOM, h: ROOM },
+        };
+        expect(fillRatio(p), `${v.id} ${mirror}`).toBeLessThanOrEqual(FLOOR.fillMax);
+        expect(hasPocket(p), `${v.id} ${mirror} cep`).toBe(true);
+        for (const it of loc.items) {
+          expect(it.x, `${v.id} ${it.key}`).toBeGreaterThanOrEqual(0);
+          expect(it.x, `${v.id} ${it.key}`).toBeLessThanOrEqual(ROOM);
+          expect(it.y, `${v.id} ${it.key}`).toBeGreaterThanOrEqual(0);
+          expect(it.y, `${v.id} ${it.key}`).toBeLessThanOrEqual(ROOM);
+        }
+        for (const pd of loc.pads) expect(FLOOR.styles[pd.style], `${v.id} ${pd.style}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('ayna x → 288 − x; kapı yönü e↔w döner', () => {
+    const v = FLOOR.zones.meeting.variants.find((x) => x.id === 'meeting-c')!;
+    const a = expandVariant(v, false),
+      b = expandVariant(v, true);
+    expect(b.items[0].x).toBe(ROOM - a.items[0].x);
+    expect(a.doors[0].dir).toBe('e');
+    expect(b.doors[0].dir).toBe('w');
+    expect(b.doors[0].x).toBe(ROOM - a.doors[0].x);
+  });
+
+  it('odalı varyantlarda kapı noktası var, kapı boşluğunda duvar yok', () => {
+    for (const { v } of allVariants()) {
+      if (!v.rooms?.length) continue;
+      const { doors, walls } = expandVariant(v, false);
+      expect(doors.length, v.id).toBeGreaterThanOrEqual(v.rooms.length);
+      for (const d of doors) {
+        const blocked = walls.some(
+          (w) => d.x > w.x && d.x < w.x + w.w && d.y > w.y - 1 && d.y < w.y + w.h + 1,
+        );
+        expect(blocked, `${v.id} kapı ${d.x},${d.y}`).toBe(false);
+      }
+    }
+  });
+
+  it('sprite anahtarları atlasta, boyları atlasla aynı', () => {
+    const raw = JSON.parse(
+      readFileSync(new URL('../../public/assets/sprites.json', import.meta.url), 'utf8'),
+    );
+    const fr = raw.frames ?? raw.textures?.[0]?.frames;
+    const list: { filename: string; frame: { w: number; h: number } }[] = Array.isArray(fr)
+      ? fr
+      : Object.entries(fr).map(([filename, v]) => ({
+          filename,
+          ...(v as { frame: { w: number; h: number } }),
+        }));
+    const atlas = new Map(list.map((f) => [f.filename, f.frame]));
+    const keys = new Set<string>();
+    for (const { v } of allVariants()) for (const it of expandVariant(v, false).items) keys.add(it.key);
+    for (const k of keys) {
+      const f = atlas.get(`${k}_0`);
+      expect(f, k).toBeTruthy();
+      expect(FLOOR.sizes[k], k).toEqual([f!.w, f!.h]);
+    }
+  });
+
+  it('blok ızgarası: blok 320, oda 288, komşu odalar arası 32 koridor', () => {
+    const a = planBlock(0, 0, 3),
+      b = planBlock(1, 0, 3);
+    expect(BLOCK).toBe(320);
+    expect(b.room.x - (a.room.x + a.room.w)).toBe(32);
+    expect(b.block.x).toBe(a.block.x + BLOCK);
+  });
+});

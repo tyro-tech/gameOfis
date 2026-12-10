@@ -1,0 +1,719 @@
+{
+  "_doc": "Kat planı (F6M, plan F6K §1): dünya 320 birimlik bloklar = 288 oda + 32 koridor. Koordinatlar oda içi (0..288, sol üst). items: [atlas anahtarı (kare `<anahtar>_0`) ya da @grup, x, y] sprite merkezi. pads: zemin parçası (styles). rooms: duvar/cam oda + kapı boşlukları (side n/s/e/w, at 0..1). doors: elle işaretli kaynak noktası [x, y, yön, tür]. Ayna x → 288 − x. Sayılar ve kurallar systems/floor-plan.ts, test floor-plan.test.ts.",
+  "block": 320,
+  "room": 288,
+  "period": 4,
+  "fillMax": 0.35,
+  "pocket": 64,
+  "doorW": 24,
+  "corridor": { "pattern": "carpet", "a": "#35304a", "b": "#38334d" },
+  "sizes": {
+    "pdesk": [36, 24],
+    "pchair": [12, 14],
+    "pplant": [12, 20],
+    "prack": [14, 28],
+    "pboard": [30, 22],
+    "pcooler": [10, 24],
+    "pcoffee": [12, 16],
+    "pprinter": [18, 16],
+    "pbean": [16, 11]
+  },
+  "groups": {
+    "island6": [
+      ["pchair", -36, -14],
+      ["pchair", 0, -14],
+      ["pchair", 36, -14],
+      ["pdesk", -36, 0],
+      ["pdesk", 0, 0],
+      ["pdesk", 36, 0],
+      ["pdesk", -36, 24],
+      ["pdesk", 0, 24],
+      ["pdesk", 36, 24],
+      ["pchair", -36, 38],
+      ["pchair", 0, 38],
+      ["pchair", 36, 38]
+    ],
+    "island4": [
+      ["pchair", -18, -14],
+      ["pchair", 18, -14],
+      ["pdesk", -18, 0],
+      ["pdesk", 18, 0],
+      ["pdesk", -18, 24],
+      ["pdesk", 18, 24],
+      ["pchair", -18, 38],
+      ["pchair", 18, 38]
+    ]
+  },
+  "styles": {
+    "table": { "fill": "#6b4a33", "hi": "#8a6243", "line": "#15171c", "solid": true },
+    "counter": { "fill": "#5d6470", "hi": "#8a93a0", "line": "#15171c", "solid": true },
+    "elevator": { "fill": "#7c8594", "hi": "#aab3c0", "line": "#15171c", "solid": true },
+    "shelf": { "fill": "#5a4632", "hi": "#7a5f44", "line": "#15171c", "solid": true },
+    "boxes": { "fill": "#a07a4a", "hi": "#c49a62", "line": "#15171c", "solid": true },
+    "raised": { "fill": "#3a3f4b", "hi": "#444a57", "line": "#2e323c", "solid": false },
+    "rug": { "fill": "#3f2f4a", "hi": "#4d3a5a", "line": "#2a2033", "solid": false },
+    "mat": { "fill": "#2f3a36", "hi": "#3a4742", "line": "#232b28", "solid": false },
+    "tile": { "fill": "#4a5058", "hi": "#555c65", "line": "#3e434a", "solid": false },
+    "stairs": { "fill": "#4a4f5a", "hi": "#626875", "line": "#2a2e36", "solid": false }
+  },
+  "walls": {
+    "wall": { "t": 4, "fill": "#15171c", "hi": "#4a4560" },
+    "glass": { "t": 2, "fill": "#7fdbe6", "hi": "#15171c", "alpha": 0.75 },
+    "sill": "#4a4560"
+  },
+  "lobby": {
+    "floor": { "pattern": "parquet", "a": "#3a3029", "b": "#3e342c" },
+    "variant": {
+      "id": "lobby",
+      "pads": [
+        { "x": 64, "y": 20, "w": 40, "h": 44, "style": "elevator" },
+        { "x": 124, "y": 20, "w": 40, "h": 44, "style": "elevator" },
+        { "x": 184, "y": 20, "w": 40, "h": 44, "style": "elevator" },
+        { "x": 104, "y": 204, "w": 80, "h": 16, "style": "counter" },
+        { "x": 20, "y": 212, "w": 72, "h": 56, "style": "rug" }
+      ],
+      "items": [
+        ["pplant", 40, 40],
+        ["pplant", 248, 40],
+        ["pcooler", 264, 120],
+        ["pbean", 40, 236],
+        ["pbean", 66, 244],
+        ["pplant", 264, 256],
+        ["pchair", 132, 196],
+        ["pchair", 156, 196]
+      ],
+      "doors": [
+        [84, 64, "s", "elevator"],
+        [144, 64, "s", "elevator"],
+        [204, 64, "s", "elevator"]
+      ]
+    }
+  },
+  "rare": {
+    "kitchen": { "chance": 0.85, "shift": 0 },
+    "server": { "chance": 0.8, "shift": 2 }
+  },
+  "zones": {
+    "open": {
+      "weight": 40,
+      "floor": { "pattern": "carpet", "a": "#2b2739", "b": "#2f2a3e" },
+      "variants": [
+        {
+          "id": "open-a",
+          "items": [
+            ["@island6", 80, 70],
+            ["@island6", 208, 70],
+            ["@island4", 144, 196],
+            ["pplant", 20, 24],
+            ["pplant", 268, 24],
+            ["pcooler", 268, 200]
+          ]
+        },
+        {
+          "id": "open-b",
+          "items": [
+            ["@island6", 144, 56],
+            ["@island6", 144, 196],
+            ["pboard", 36, 140],
+            ["pplant", 252, 140],
+            ["pplant", 20, 268]
+          ]
+        },
+        {
+          "id": "open-c",
+          "items": [
+            ["@island4", 76, 72],
+            ["@island4", 212, 72],
+            ["@island4", 76, 212],
+            ["pplant", 144, 40],
+            ["pbean", 212, 220],
+            ["pbean", 234, 214]
+          ]
+        },
+        {
+          "id": "open-d",
+          "items": [
+            ["@island6", 96, 96],
+            ["pboard", 232, 48],
+            ["@island4", 212, 212],
+            ["pcoffee", 36, 248],
+            ["pplant", 56, 248],
+            ["pplant", 268, 120]
+          ]
+        }
+      ]
+    },
+    "meeting": {
+      "weight": 12,
+      "floor": { "pattern": "carpet", "a": "#24343d", "b": "#273941" },
+      "variants": [
+        {
+          "id": "meeting-a",
+          "rooms": [
+            { "x": 24, "y": 20, "w": 240, "h": 156, "wall": "glass", "doors": [{ "side": "s", "at": 0.5 }] }
+          ],
+          "pads": [{ "x": 84, "y": 76, "w": 120, "h": 36, "style": "table" }],
+          "items": [
+            ["pboard", 144, 38],
+            ["pchair", 96, 66],
+            ["pchair", 120, 66],
+            ["pchair", 144, 66],
+            ["pchair", 168, 66],
+            ["pchair", 192, 66],
+            ["pchair", 96, 122],
+            ["pchair", 120, 122],
+            ["pchair", 144, 122],
+            ["pchair", 168, 122],
+            ["pchair", 192, 122],
+            ["pplant", 40, 158],
+            ["pplant", 248, 158],
+            ["pplant", 24, 260],
+            ["pcooler", 264, 240]
+          ]
+        },
+        {
+          "id": "meeting-b",
+          "rooms": [
+            { "x": 16, "y": 16, "w": 124, "h": 124, "wall": "glass", "doors": [{ "side": "s", "at": 0.5 }] },
+            { "x": 148, "y": 16, "w": 124, "h": 124, "wall": "glass", "doors": [{ "side": "s", "at": 0.5 }] }
+          ],
+          "pads": [
+            { "x": 48, "y": 62, "w": 60, "h": 30, "style": "table" },
+            { "x": 180, "y": 62, "w": 60, "h": 30, "style": "table" }
+          ],
+          "items": [
+            ["pboard", 78, 32],
+            ["pboard", 210, 32],
+            ["pchair", 62, 54],
+            ["pchair", 94, 54],
+            ["pchair", 62, 100],
+            ["pchair", 94, 100],
+            ["pchair", 194, 54],
+            ["pchair", 226, 54],
+            ["pchair", 194, 100],
+            ["pchair", 226, 100],
+            ["pplant", 144, 200],
+            ["pbean", 60, 240],
+            ["pbean", 82, 248],
+            ["pplant", 260, 260]
+          ]
+        },
+        {
+          "id": "meeting-c",
+          "rooms": [
+            { "x": 20, "y": 28, "w": 140, "h": 232, "wall": "glass", "doors": [{ "side": "e", "at": 0.5 }] }
+          ],
+          "pads": [{ "x": 66, "y": 70, "w": 48, "h": 148, "style": "table" }],
+          "items": [
+            ["pboard", 90, 44],
+            ["pchair", 56, 88],
+            ["pchair", 56, 120],
+            ["pchair", 56, 152],
+            ["pchair", 56, 184],
+            ["pchair", 124, 88],
+            ["pchair", 124, 120],
+            ["pchair", 124, 152],
+            ["pchair", 124, 184],
+            ["pplant", 200, 40],
+            ["pcooler", 260, 40],
+            ["pbean", 230, 230],
+            ["pbean", 252, 238]
+          ]
+        }
+      ]
+    },
+    "kitchen": {
+      "weight": 0,
+      "floor": { "pattern": "tile", "a": "#3a3843", "b": "#3e3c47" },
+      "variants": [
+        {
+          "id": "kitchen-a",
+          "rooms": [
+            { "x": 16, "y": 16, "w": 184, "h": 148, "wall": "wall", "doors": [{ "side": "s", "at": 0.7 }] }
+          ],
+          "pads": [
+            { "x": 24, "y": 22, "w": 168, "h": 18, "style": "counter" },
+            { "x": 72, "y": 90, "w": 48, "h": 28, "style": "table" }
+          ],
+          "items": [
+            ["pcoffee", 44, 30],
+            ["pcoffee", 64, 30],
+            ["pcooler", 184, 60],
+            ["pchair", 84, 82],
+            ["pchair", 108, 82],
+            ["pchair", 84, 126],
+            ["pchair", 108, 126],
+            ["pbean", 232, 216],
+            ["pbean", 256, 224],
+            ["pplant", 270, 180]
+          ]
+        },
+        {
+          "id": "kitchen-b",
+          "pads": [
+            { "x": 16, "y": 40, "w": 20, "h": 208, "style": "counter" },
+            { "x": 120, "y": 96, "w": 48, "h": 28, "style": "table" },
+            { "x": 120, "y": 180, "w": 48, "h": 28, "style": "table" }
+          ],
+          "items": [
+            ["pcoffee", 26, 64],
+            ["pcoffee", 26, 96],
+            ["pcooler", 48, 232],
+            ["pchair", 132, 88],
+            ["pchair", 156, 88],
+            ["pchair", 132, 132],
+            ["pchair", 156, 132],
+            ["pchair", 132, 172],
+            ["pchair", 156, 172],
+            ["pchair", 132, 216],
+            ["pchair", 156, 216],
+            ["pplant", 260, 30]
+          ],
+          "doors": [[44, 144, "e", "kitchen"]]
+        },
+        {
+          "id": "kitchen-c",
+          "rooms": [
+            { "x": 88, "y": 128, "w": 184, "h": 144, "wall": "wall", "doors": [{ "side": "n", "at": 0.3 }] }
+          ],
+          "pads": [
+            { "x": 96, "y": 246, "w": 168, "h": 18, "style": "counter" },
+            { "x": 152, "y": 172, "w": 56, "h": 28, "style": "table" }
+          ],
+          "items": [
+            ["pcoffee", 120, 246],
+            ["pcoffee", 140, 246],
+            ["pcooler", 254, 150],
+            ["pchair", 166, 164],
+            ["pchair", 194, 164],
+            ["pchair", 166, 208],
+            ["pchair", 194, 208],
+            ["pplant", 30, 30],
+            ["pbean", 40, 90],
+            ["pbean", 62, 98]
+          ]
+        }
+      ]
+    },
+    "server": {
+      "weight": 0,
+      "floor": { "pattern": "tile", "a": "#2f333d", "b": "#333742" },
+      "variants": [
+        {
+          "id": "server-a",
+          "rooms": [
+            { "x": 40, "y": 40, "w": 208, "h": 168, "wall": "wall", "doors": [{ "side": "s", "at": 0.5 }] }
+          ],
+          "pads": [{ "x": 44, "y": 44, "w": 200, "h": 160, "style": "raised" }],
+          "items": [
+            ["prack", 68, 92],
+            ["prack", 84, 92],
+            ["prack", 100, 92],
+            ["prack", 116, 92],
+            ["prack", 172, 92],
+            ["prack", 188, 92],
+            ["prack", 204, 92],
+            ["prack", 220, 92],
+            ["prack", 68, 150],
+            ["prack", 84, 150],
+            ["prack", 100, 150],
+            ["prack", 116, 150],
+            ["prack", 172, 150],
+            ["prack", 188, 150],
+            ["prack", 204, 150],
+            ["prack", 220, 150],
+            ["pplant", 20, 250]
+          ]
+        },
+        {
+          "id": "server-b",
+          "rooms": [
+            { "x": 16, "y": 96, "w": 256, "h": 128, "wall": "wall", "doors": [{ "side": "n", "at": 0.2 }] }
+          ],
+          "pads": [{ "x": 20, "y": 100, "w": 248, "h": 120, "style": "raised" }],
+          "items": [
+            ["prack", 88, 140],
+            ["prack", 104, 140],
+            ["prack", 120, 140],
+            ["prack", 136, 140],
+            ["prack", 152, 140],
+            ["prack", 168, 140],
+            ["prack", 184, 140],
+            ["prack", 200, 140],
+            ["prack", 56, 194],
+            ["prack", 72, 194],
+            ["prack", 88, 194],
+            ["prack", 104, 194],
+            ["prack", 184, 194],
+            ["prack", 200, 194],
+            ["prack", 216, 194],
+            ["prack", 232, 194],
+            ["pplant", 270, 24],
+            ["pcooler", 24, 40]
+          ]
+        },
+        {
+          "id": "server-c",
+          "rooms": [
+            { "x": 132, "y": 20, "w": 140, "h": 248, "wall": "wall", "doors": [{ "side": "w", "at": 0.5 }] }
+          ],
+          "pads": [{ "x": 136, "y": 24, "w": 132, "h": 240, "style": "raised" }],
+          "items": [
+            ["prack", 170, 56],
+            ["prack", 186, 56],
+            ["prack", 230, 56],
+            ["prack", 246, 56],
+            ["prack", 170, 96],
+            ["prack", 186, 96],
+            ["prack", 230, 96],
+            ["prack", 246, 96],
+            ["prack", 170, 196],
+            ["prack", 186, 196],
+            ["prack", 230, 196],
+            ["prack", 246, 196],
+            ["prack", 170, 236],
+            ["prack", 186, 236],
+            ["prack", 230, 236],
+            ["prack", 246, 236],
+            ["pplant", 40, 40],
+            ["pboard", 64, 200]
+          ]
+        }
+      ]
+    },
+    "exec": {
+      "weight": 7,
+      "floor": { "pattern": "carpet", "a": "#33242f", "b": "#372833" },
+      "variants": [
+        {
+          "id": "exec-a",
+          "rooms": [
+            { "x": 16, "y": 16, "w": 80, "h": 112, "wall": "wall", "doors": [{ "side": "s", "at": 0.5 }] },
+            { "x": 104, "y": 16, "w": 80, "h": 112, "wall": "wall", "doors": [{ "side": "s", "at": 0.5 }] },
+            { "x": 192, "y": 16, "w": 80, "h": 112, "wall": "wall", "doors": [{ "side": "s", "at": 0.5 }] }
+          ],
+          "items": [
+            ["pchair", 56, 44],
+            ["pdesk", 56, 60],
+            ["pplant", 30, 106],
+            ["pchair", 144, 44],
+            ["pdesk", 144, 60],
+            ["pplant", 118, 106],
+            ["pchair", 232, 44],
+            ["pdesk", 232, 60],
+            ["pplant", 206, 106],
+            ["pchair", 100, 196],
+            ["pchair", 116, 196],
+            ["pchair", 132, 196],
+            ["pplant", 152, 194],
+            ["pcooler", 260, 210]
+          ]
+        },
+        {
+          "id": "exec-b",
+          "rooms": [
+            { "x": 24, "y": 24, "w": 112, "h": 128, "wall": "wall", "doors": [{ "side": "s", "at": 0.3 }] },
+            { "x": 152, "y": 24, "w": 112, "h": 128, "wall": "wall", "doors": [{ "side": "s", "at": 0.7 }] }
+          ],
+          "items": [
+            ["pboard", 80, 40],
+            ["pchair", 80, 60],
+            ["pdesk", 80, 76],
+            ["pplant", 120, 136],
+            ["pboard", 208, 40],
+            ["pchair", 208, 60],
+            ["pdesk", 208, 76],
+            ["pplant", 168, 136],
+            ["pchair", 128, 220],
+            ["pchair", 144, 220],
+            ["pchair", 160, 220],
+            ["pplant", 24, 260],
+            ["pcooler", 264, 250]
+          ]
+        },
+        {
+          "id": "exec-c",
+          "rooms": [
+            { "x": 16, "y": 16, "w": 112, "h": 124, "wall": "wall", "doors": [{ "side": "e", "at": 0.5 }] },
+            { "x": 16, "y": 148, "w": 112, "h": 124, "wall": "wall", "doors": [{ "side": "e", "at": 0.5 }] }
+          ],
+          "items": [
+            ["pchair", 68, 48],
+            ["pdesk", 68, 64],
+            ["pplant", 32, 124],
+            ["pchair", 68, 180],
+            ["pdesk", 68, 196],
+            ["pplant", 32, 256],
+            ["pchair", 200, 130],
+            ["pchair", 216, 130],
+            ["pchair", 232, 130],
+            ["pplant", 256, 128],
+            ["pboard", 220, 40]
+          ]
+        }
+      ]
+    },
+    "print": {
+      "weight": 8,
+      "floor": { "pattern": "carpet", "a": "#2b3029", "b": "#2f342c" },
+      "variants": [
+        {
+          "id": "print-a",
+          "rooms": [
+            { "x": 196, "y": 16, "w": 76, "h": 84, "wall": "wall", "doors": [{ "side": "w", "at": 0.5 }] }
+          ],
+          "items": [
+            ["pprinter", 222, 40],
+            ["pprinter", 250, 40],
+            ["pplant", 256, 84],
+            ["@island4", 96, 180],
+            ["pplant", 24, 24]
+          ]
+        },
+        {
+          "id": "print-b",
+          "pads": [{ "x": 24, "y": 200, "w": 124, "h": 52, "style": "mat" }],
+          "items": [
+            ["pprinter", 48, 222],
+            ["pprinter", 76, 222],
+            ["pprinter", 104, 222],
+            ["pcooler", 134, 220],
+            ["pboard", 200, 60],
+            ["pplant", 250, 250]
+          ],
+          "doors": [[86, 196, "n", "print"]]
+        },
+        {
+          "id": "print-c",
+          "rooms": [
+            { "x": 16, "y": 176, "w": 96, "h": 96, "wall": "wall", "doors": [{ "side": "n", "at": 0.5 }] }
+          ],
+          "items": [
+            ["pprinter", 40, 222],
+            ["pprinter", 70, 222],
+            ["pplant", 96, 254],
+            ["pboard", 180, 40],
+            ["pplant", 210, 38],
+            ["pchair", 160, 140],
+            ["pchair", 176, 140]
+          ]
+        }
+      ]
+    },
+    "storage": {
+      "weight": 4,
+      "floor": { "pattern": "carpet", "a": "#302a26", "b": "#342e29" },
+      "variants": [
+        {
+          "id": "storage-a",
+          "rooms": [
+            { "x": 24, "y": 152, "w": 148, "h": 120, "wall": "wall", "doors": [{ "side": "e", "at": 0.5 }] }
+          ],
+          "pads": [
+            { "x": 32, "y": 162, "w": 124, "h": 14, "style": "shelf" },
+            { "x": 32, "y": 202, "w": 124, "h": 14, "style": "shelf" },
+            { "x": 32, "y": 242, "w": 96, "h": 14, "style": "shelf" },
+            { "x": 136, "y": 240, "w": 20, "h": 18, "style": "boxes" }
+          ],
+          "items": [["pplant", 250, 40]]
+        },
+        {
+          "id": "storage-b",
+          "rooms": [
+            { "x": 148, "y": 16, "w": 124, "h": 148, "wall": "wall", "doors": [{ "side": "s", "at": 0.3 }] }
+          ],
+          "pads": [
+            { "x": 184, "y": 24, "w": 14, "h": 120, "style": "shelf" },
+            { "x": 216, "y": 24, "w": 14, "h": 120, "style": "shelf" },
+            { "x": 248, "y": 24, "w": 14, "h": 120, "style": "shelf" },
+            { "x": 156, "y": 24, "w": 20, "h": 18, "style": "boxes" }
+          ],
+          "items": [
+            ["pplant", 40, 240],
+            ["pchair", 60, 60]
+          ]
+        },
+        {
+          "id": "storage-c",
+          "rooms": [
+            { "x": 16, "y": 16, "w": 120, "h": 120, "wall": "wall", "doors": [{ "side": "s", "at": 0.6 }] }
+          ],
+          "pads": [
+            { "x": 24, "y": 24, "w": 104, "h": 14, "style": "shelf" },
+            { "x": 24, "y": 60, "w": 104, "h": 14, "style": "shelf" },
+            { "x": 32, "y": 100, "w": 24, "h": 20, "style": "boxes" },
+            { "x": 64, "y": 104, "w": 18, "h": 16, "style": "boxes" }
+          ],
+          "items": [
+            ["pcooler", 250, 250],
+            ["pplant", 264, 40]
+          ]
+        }
+      ]
+    },
+    "lounge": {
+      "weight": 8,
+      "floor": { "pattern": "carpet", "a": "#36283a", "b": "#3a2c3e" },
+      "variants": [
+        {
+          "id": "lounge-a",
+          "pads": [{ "x": 120, "y": 140, "w": 140, "h": 100, "style": "rug" }],
+          "items": [
+            ["pbean", 150, 170],
+            ["pbean", 182, 176],
+            ["pbean", 214, 168],
+            ["pbean", 168, 212],
+            ["pplant", 130, 150],
+            ["pcooler", 260, 40],
+            ["pplant", 24, 24]
+          ]
+        },
+        {
+          "id": "lounge-b",
+          "pads": [{ "x": 24, "y": 24, "w": 120, "h": 96, "style": "rug" }],
+          "items": [
+            ["pboard", 84, 36],
+            ["pbean", 50, 66],
+            ["pbean", 82, 72],
+            ["pbean", 114, 64],
+            ["pcoffee", 160, 40],
+            ["pplant", 260, 260]
+          ]
+        },
+        {
+          "id": "lounge-c",
+          "pads": [
+            { "x": 40, "y": 180, "w": 96, "h": 80, "style": "rug" },
+            { "x": 170, "y": 40, "w": 96, "h": 80, "style": "rug" }
+          ],
+          "items": [
+            ["pbean", 66, 210],
+            ["pbean", 98, 222],
+            ["pbean", 196, 70],
+            ["pbean", 228, 82],
+            ["pplant", 144, 144],
+            ["pcoffee", 30, 30]
+          ]
+        }
+      ]
+    },
+    "wc": {
+      "weight": 7,
+      "floor": { "pattern": "tile", "a": "#353a44", "b": "#393e48" },
+      "variants": [
+        {
+          "id": "wc-a",
+          "rooms": [
+            {
+              "x": 16,
+              "y": 156,
+              "w": 124,
+              "h": 116,
+              "wall": "wall",
+              "doors": [{ "side": "e", "at": 0.5, "kind": "wc" }]
+            },
+            {
+              "x": 172,
+              "y": 176,
+              "w": 100,
+              "h": 96,
+              "wall": "wall",
+              "doors": [{ "side": "w", "at": 0.5, "kind": "stair" }]
+            }
+          ],
+          "pads": [
+            { "x": 20, "y": 160, "w": 116, "h": 108, "style": "tile" },
+            { "x": 176, "y": 180, "w": 92, "h": 88, "style": "stairs" }
+          ],
+          "items": [["pplant", 40, 40]]
+        },
+        {
+          "id": "wc-b",
+          "rooms": [
+            {
+              "x": 16,
+              "y": 16,
+              "w": 100,
+              "h": 120,
+              "wall": "wall",
+              "doors": [{ "side": "s", "at": 0.5, "kind": "wc" }]
+            },
+            {
+              "x": 172,
+              "y": 16,
+              "w": 100,
+              "h": 120,
+              "wall": "wall",
+              "doors": [{ "side": "s", "at": 0.5, "kind": "stair" }]
+            }
+          ],
+          "pads": [
+            { "x": 20, "y": 20, "w": 92, "h": 112, "style": "tile" },
+            { "x": 176, "y": 20, "w": 92, "h": 112, "style": "stairs" }
+          ],
+          "items": [
+            ["pcooler", 144, 200],
+            ["pplant", 260, 260]
+          ]
+        },
+        {
+          "id": "wc-c",
+          "rooms": [
+            {
+              "x": 148,
+              "y": 140,
+              "w": 124,
+              "h": 132,
+              "wall": "wall",
+              "doors": [{ "side": "w", "at": 0.5, "kind": "wc" }]
+            },
+            {
+              "x": 16,
+              "y": 16,
+              "w": 96,
+              "h": 96,
+              "wall": "wall",
+              "doors": [{ "side": "s", "at": 0.5, "kind": "stair" }]
+            }
+          ],
+          "pads": [
+            { "x": 152, "y": 144, "w": 116, "h": 124, "style": "tile" },
+            { "x": 20, "y": 20, "w": 88, "h": 88, "style": "stairs" }
+          ],
+          "items": [
+            ["pplant", 260, 30],
+            ["pplant", 30, 250]
+          ]
+        }
+      ]
+    },
+    "empty": {
+      "weight": 3,
+      "floor": { "pattern": "carpet", "a": "#2a2637", "b": "#2d2a3a" },
+      "variants": [
+        {
+          "id": "empty-a",
+          "items": [
+            ["pplant", 24, 24],
+            ["pplant", 264, 264]
+          ]
+        },
+        {
+          "id": "empty-b",
+          "items": [
+            ["pplant", 144, 144],
+            ["pcooler", 30, 260]
+          ]
+        },
+        {
+          "id": "empty-c",
+          "items": [
+            ["pbean", 60, 220],
+            ["pbean", 82, 228],
+            ["pplant", 250, 30]
+          ]
+        }
+      ]
+    }
+  }
+}
