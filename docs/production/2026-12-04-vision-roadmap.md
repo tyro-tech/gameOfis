@@ -2,7 +2,7 @@
 title: Vizyon yol haritası (3 mod, merkez, boss çerçevesi)
 owner: producer
 status: draft
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # Vizyon yol haritası
@@ -14,7 +14,7 @@ Girdiler: `docs/design/research/2026-12-04-hades-vs-lessons.md`, story-bible, AD
 
 | | |
 | --- | --- |
-| **Ne** | Hikâye (2 hafta, yalnız Pınar, iki son) + Survivor (Kısa/Tam) + Fazla Mesai modları; çay ocağı merkezi; koşullu diyalog motoru; boss çerçevesi (VS girişi, telegraph, boss lider); Mesai Sözleşmesi; yeni HUD; büstler. |
+| **Ne** | Hikâye (2 hafta, yalnız Pınar, iki son) + Survivor (tek tempo; Kısa/Tam 2026-12-10'da kalktı) + Fazla Mesai modları; çay ocağı merkezi; koşullu diyalog motoru; boss çerçevesi (VS girişi, telegraph, boss lider); Mesai Sözleşmesi; yeni HUD; büstler. |
 | **Neden** | Ölüm ve hikâye bağı (Hades dersi), modlarla tekrar oynama, boss'u olay yapmak. Cenk'in şartı: bir kez sağlam kurulsun, üstüne yama gelmesin. |
 | **Kim** | Kod İbrahim; tasarım ve ölçüm Bedo; metin Pınar (onay akışı); ekranlar Erhan; görsel Hale; test Serkan; yayın Mahmut; Ar-Ge Hüseyin (yalnız soru çıkarsa). |
 | **Nerede** | Yeni modüller `game/src/systems/` + sahneye ince bağ; veri `game/src/data/*.json`; ADR `docs/decisions/`. |

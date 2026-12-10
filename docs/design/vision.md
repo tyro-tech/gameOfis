@@ -2,7 +2,7 @@
 title: Vizyon — VS × Hades, Murat Bey yayı, mod yapısı, temel mimari
 owner: game-designer
 status: draft
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # Vizyon
@@ -24,7 +24,7 @@ OF!İŞ, Vampire Survivors'ın tek parmakla güç fantezisini (oto saldırı, ka
 | VS | Tek parmak, oto saldırı, güç fantezisi | **Al** | Var (çekirdek) |
 | VS | Kart, evrim, gizli açılım, persona kilitleri | **Al** | Var (`wd`, `evos`, `unlocks.ts`) |
 | VS | Boss girişi: kısa, okunur, iki yüz karşı karşıya | **Al, uyarla** | Var (intro kartı + slow-mo) → §7 çapraz bölme |
-| VS | Kısa oturum | **Al** | Var (kısa mesai 5 dk) |
+| VS | Kısa oturum | **Al** | Var (gün boss hariç 3 dk; tempo seçimi 2026-12-10'da kalktı) |
 | VS | Hikâyesizlik; 30 dk sonsuz harita | **Alma** | Ara sahne ve replik çekirdek; mobil 5–10 dk |
 | Hades | Ölüm hikâyeyi ilerletir (dönüş merkezi) | **Al: en büyük eksik** (kanıt §1) | Yok → §5 çay ocağı |
 | Hades | Merkezdeki karakter geçmişini bilir | **Al** | `sv.fesih` var, kullanılmıyor → §5 koşullu satır |
@@ -70,7 +70,7 @@ Uzak ipucu unutulur (kanıt §3): ipucu tek sahne değil, **tekrar eden motif** 
 
 ## 4. Modlar, Hikâye yapısı ve sonlar
 
-**[ONAYLI]** Üç mod. **CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** Kısa/Tam mod değil, ayarlardan seçilen bir süre ayarı; her modda geçerli. Ana menüde üç büyük düğme. Günün Vakası (R21) Survivor'un altında.
+**[ONAYLI]** Üç mod. **CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** Kısa/Tam mod değil, ayarlardan seçilen bir süre ayarı; her modda geçerli (sonradan 2026-12-10'da süre ayarı da kalktı: tek tempo). Ana menüde üç büyük düğme. Günün Vakası (R21) Survivor'un altında.
 
 | Mod | Ne | Persona | Açılış | Süre |
 | --- | --- | --- | --- | --- |
@@ -169,7 +169,7 @@ Cenk: "Çelik gibi sağlam temel." Kararlar ADR'de (`docs/decisions/`); **[ONAYL
 
 ## 10. İtirazlar ve riskler
 
-**CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** Game Designer'ın dört önerisi kabul edildi: Kısa/Tam mod değil bir ayar · Fazla Mesai baştan açık kalır · "Gün ilerlemez" Torpil'le yumuşar (her yenilgide −%5, tavan −%25, Hikâye'de açık, ayardan kapanır) · 1. haftadan sonra Pınar'a başlangıç silahı seçimi.
+**CEO kararı (Cenk ekibe bıraktı, 2026-12-04):** Game Designer'ın dört önerisi kabul edildi: Kısa/Tam mod değil bir ayar (sonradan kalktı, tek tempo) · Fazla Mesai baştan açık kalır · "Gün ilerlemez" Torpil'le yumuşar (her yenilgide −%5, tavan −%25, Hikâye'de açık, ayardan kapanır) · 1. haftadan sonra Pınar'a başlangıç silahı seçimi.
 
 | Risk | Etki | Önlem |
 | --- | --- | --- |
