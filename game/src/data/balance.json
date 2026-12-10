@@ -310,9 +310,9 @@
       "cum1": 4,
       "cum3": 14
     },
-    "_quick": "hızlı kapı: N tohum × 4 persona, satırlar profil × tempo × gün",
+    "_quick": "hızlı kapı: N tohum × 4 persona, satırlar profil × gün; N=4 (N=2 boss medyanını 6 örnekle ölçüyordu, tohum gürültüsü; F6C)",
     "quick": {
-      "n": 2,
+      "n": 4,
       "s0": 1
     },
     "_full": "--full: N tohum + Fazla Mesai satırları (ot: profil, n)",
