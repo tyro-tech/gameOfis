@@ -72,6 +72,25 @@ export interface Balance {
     direktor: { from: number; p: number };
     opening: { n: number; at: number; gap: number; inset: number; vy: number; spd: number };
   };
+  /** F6L grup doğuşu (systems/waves.ts) */
+  waves: {
+    on: number;
+    share: number;
+    gates: [number, number];
+    jit: number;
+    perHour: [number, number];
+    hourT: number;
+    rest: number;
+    preBoss: number;
+    per: number;
+    forms: Record<string, { arc: number; r: number; flow: [number, number] }>;
+    form: Record<string, string>;
+    formDef: string;
+    filler: string[];
+    fillArc: number;
+    mono: number;
+    carry: number;
+  };
   boss: {
     gate: { t: number; keep: number; k: number };
     dmgMul: number;
@@ -234,6 +253,15 @@ export function balanceProblems(b: unknown): string[] {
   for (const k of ['hp', 'spawn', 'boss', 'bossDmg', 'pay'])
     for (const f of ['per', 'cap']) num(`week.${k}.${f}`);
   for (const k of ['hp', 'spawn', 'boss', 'bossDmg']) num(`day.${k}`);
+  // F6L doğuş biçimleri: her biçimde arc, r, flow; eşlemedeki biçim adları tanımlı olmalı
+  const W = (b as { waves?: Partial<Balance['waves']> } | null)?.waves;
+  const forms = W?.forms ?? {};
+  for (const f of Object.keys(forms).filter((k) => !k.startsWith('_')))
+    for (const k of ['arc', 'r', 'flow.0', 'flow.1']) num(`waves.forms.${f}.${k}`);
+  for (const [ty, f] of Object.entries(W?.form ?? {}))
+    if (!ty.startsWith('_') && !(f in forms)) out.push(`waves.form.${ty}`);
+  if (!W?.formDef || !(W.formDef in forms)) out.push('waves.formDef');
+  if (!Array.isArray(W?.filler)) out.push('waves.filler');
   for (const k of [
     'week.easeWeeks',
     'week.peppersCap',
@@ -269,6 +297,20 @@ export function balanceProblems(b: unknown): string[] {
     'enemy.opening.inset',
     'enemy.opening.vy',
     'enemy.opening.spd',
+    'waves.on',
+    'waves.share',
+    'waves.gates.0',
+    'waves.gates.1',
+    'waves.jit',
+    'waves.perHour.0',
+    'waves.perHour.1',
+    'waves.hourT',
+    'waves.rest',
+    'waves.preBoss',
+    'waves.per',
+    'waves.fillArc',
+    'waves.mono',
+    'waves.carry',
     'boss.gate.t',
     'boss.gate.keep',
     'boss.gate.k',

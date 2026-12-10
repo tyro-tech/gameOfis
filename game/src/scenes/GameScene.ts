@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
+import { makeWaves, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
+import type { WaveDirector } from '../systems/waves';
 import { sliceOn } from '../systems/hub-room';
 import { finaleSeen, useScope } from '../systems/calendar';
 import { NOTIFY } from '../systems/notify';
@@ -775,6 +777,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   openA = 0;
   /** gerilim yönetmeni (systems/momentum.ts): doğma hızını birikme / doruk / nefes evreleriyle oynatır */
   mom = new Momentum();
+  /** F6L grup doğuşu (systems/waves.ts); kapalıyken (`?groups=0`, eğitim, Fazla Mesai) null */
+  waves: WaveDirector | null = null;
   rule = 'pzt';
   /**
    * Sürükle-yürü joystick'i (CSS px). `id`: onu başlatan parmak (Phaser pointer id); yalnız o parmağın hareketi ve
@@ -880,6 +884,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.rng = new Rng(cfg.seed);
     this.cardRng = streamRng(this.rng.seed, 'card');
     this.lineRng = streamRng(this.rng.seed, 'line');
+    this.waves = makeWaves(this.rng.seed, this.tutorial, cfg.mode === 'overtime');
     this.talk = new SpeechQueue<Speaker>();
     LINES.beginRun();
     this.clk.clear(); // önceki run'ın saat kilidi (yarıda kalan giriş kartı) taşınmaz
@@ -1509,6 +1514,28 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       a = this.rng.next() * TAU,
       R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a);
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
+  }
+  /**
+   * F6L grup üyesi: açı `b` (radyan; yayı `waves-fx` seçer), uzaklık halka kuralı (spawnDist, FB4) + dışa doğru
+   * 0–`r` (derinlik; içeri değil, ekranda belirmesin).
+   */
+  spawnGate(type: string, b: number, r: number) {
+    const v = this.view(),
+      R = spawnDist(v.w, v.h, b) + this.rng.next() * r;
+    return this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
+  }
+  /** Dalga düşmanı tipi (saat, gün kuralı, gündem, nemesis; boss varken böcek yok). */
+  waveType(bossOn: boolean) {
+    return pickType(
+      this.t,
+      this.rule,
+      this.rng,
+      this.mod,
+      Save.weekNo(),
+      dossierOf(this.persona).nemesis,
+      this.dfx.ew,
+      bossOn,
+    );
   }
   /**
    * Açılış seyreği (H3, Cenk: "mesai başında hiç düşman gözükmüyor, tek tük gözüksün"): sıradaki zombi görüş kutusunun
@@ -2196,20 +2223,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // spawn
     this.spawnT -= this.lead ? wdt * leadSpawnMul(this) : wdt; // BL1: lider varken dalga durur (spawnMul)
     if (this.spawnT <= 0 && !this.ot) {
-      const n = waveSize(this.t);
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
+      // F6L: grup kipinde bütçenin `waves.share`'ı kasaya (aşağıda kapıdan dökülür), kalanı şimdi gezgin
+      const n = this.waves ? wavesFeed(this, this.waves, waveSize(this.t), bossOn) : waveSize(this.t);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
-        const ty = pickType(
-          this.t,
-          this.rule,
-          this.rng,
-          this.mod,
-          Save.weekNo(),
-          dossierOf(this.persona).nemesis,
-          this.dfx.ew,
-          bossOn,
-        );
-        if (!spawnBug(this, ty)) this.spawnRing(ty);
+        const ty = this.waveType(bossOn);
+        // F6L: dolgu tipi (ufak, hızlı) açık grubun kapısına serpiştirilir; kapalıyken çağrı yok, RNG aynı
+        if (!spawnBug(this, ty) && !(this.waves && wavesFill(this, this.waves, ty))) this.spawnRing(ty);
       }
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
@@ -2221,6 +2241,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.dfx.spawn /
         (this.tutorial ? 1 : this.mom.spawnMul);
     }
+    if (this.waves && !this.ot) wavesStep(this, this.waves, WAVE_CAP); // F6L: kapıdan grup dökümü
     // input
     this.joyV = joySmooth(this.joyV, joyVec(this.joy), dt, JOY.tau);
     let ix = this.joyV.x,
