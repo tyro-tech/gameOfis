@@ -160,14 +160,18 @@ export const INTRO_REPLY_MAX =
  * (`sayEnd` = daktilo bitti; çok kısa lafta balon en az `sayMin` açık) kahraman `heroGap` ms içinde girer, balonu
  * `replyAfter` ms sonra çarpar ve yazılmaya başlar. Eskiden cevap boss sözünün okuma süresinin
  * `READ.answer` payını bekliyordu (Hayro Şef × Pınar: daktilo 1360 ms'de bitiyor, Pınar 2730 ms'de giriyordu).
- * Okuma normu korunur: iki balon kart kapanana dek ekranda; kart boss sözünün `readTime(line, true)` ve cevabın
- * `readTime(reply)` (cevap balonundan sayılır) okunmasını bekler, her laf tam yazılı en az `lineMin`; tavan
- * `INTRO_REPLY_MAX`.
+ * Okuma normu korunur: iki balon kart kapanana dek ekranda; kart boss sözünün `readTime(line, true)` okunmasını,
+ * cevap TAM YAZILDIKTAN sonra da `readTime(reply)` kadar (`replyRead`) bekler, her laf tam yazılı en az `lineMin`;
+ * tavan `INTRO_REPLY_MAX`.
  *
- * Kısa sürüm (aynı boss'la `shortAfter` karşılaşmadan sonra, `vsShort`; sayaç mod başına, F5O): çıkış dahil ≤ 1,2 sn,
- * boss girişi + tek laf (daktilo yok),
- * kahraman alt yarıya sessiz girer (`s.heroAt`, laf ve hareket yok; F5O: alt yarı boş kalmasın), VS damgası yok.
- * `short` 1100: kartın kurulduğu ilk kare (büst dokusu, yazı ölçümü) için 100 ms pay.
+ * Geçiş (F6V, Cenk 2026-12-11: "pınarın kendisi geliyor ama sözü gelmeden kesilip hemen oyuna geçiyor"): dokunuş ve
+ * PC tuşu, kahramanın cevabı okunmadan (`replyRead`) kartı kapatamaz; dokunuş ayrıca VS damgasından sonra açılır.
+ *
+ * Kısa sürüm (aynı boss'la `shortAfter` karşılaşmadan sonra, `vsShort`; sayaç mod başına, F5O): boss girişi + tek laf
+ * (daktilo yok), kahraman alt yarıya girer (`s.heroAt`, hareket yok; F5O: alt yarı boş kalmasın), VS damgası yok.
+ * Cevapsız çıkış dahil ≤ 1,2 sn (`short` 1100: kartın kurulduğu ilk kare için 100 ms pay). F6V: kahraman girip
+ * sessiz kalınca söz kesilmiş görünüyordu (cevap ne kartta ne sahada); cevap varsa kahraman yerine oturunca
+ * (`s.replyAfter`) tam metinle söyler, kart cevap okunana dek (`replyRead`) açık.
  */
 export const VS = {
   full: 2500,
@@ -208,6 +212,8 @@ export const VS = {
     sayAt: 300,
     heroAt: 380,
     heroInMs: 200,
+    /** kahraman girişi → cevap balonu (tam metin; büst yerine oturdu) */
+    replyAfter: 200,
     outMs: 150,
     arm: 400,
   },
@@ -228,6 +234,11 @@ export interface VsPlan {
   heroAt: number | null;
   /** kahramanın karşı lafı (ms); laf yoksa 0 */
   replyAt: number;
+  /**
+   * kahramanın cevabı tam yazıldı ve kendi okuma süresi (`readTime(reply)`, en az `lineMin`) geçti (ms); laf yoksa 0.
+   * Kart bundan önce kapanmaz: süre, dokunuş ve tuş (F6V).
+   */
+  replyRead: number;
   /** VS damgası (ms); kısa sürümde null */
   stampAt: number | null;
   /** çıkışın başladığı an (ms); kartın toplam süresi `holdMs + outMs` */
@@ -269,9 +280,19 @@ export function vsTypeMs(text: string, budget: number = VS.sayTypeMs) {
   return n ? VS.typeLead + Math.ceil(n * vsTypePer(n, budget)) : 0;
 }
 
+/** Cevap tam yazıldıktan sonra ekranda kalacağı süre (ms): READ normu, en az `lineMin`. */
+function readMs(reply: string) {
+  return Math.max(Math.round(readTime(reply) * 1000), VS.lineMin);
+}
+
 export function vsPlan(line: string, reply = '', short = false): VsPlan {
   if (short) {
-    const k = VS.s;
+    const k = VS.s,
+      r = reply.trim(),
+      replyAt = r ? k.heroAt + k.replyAfter : 0,
+      // kısa sürümde daktilo yok: balon tam metinle çarpar
+      replyRead = r ? replyAt + readMs(r) : 0,
+      holdMs = Math.min(INTRO_REPLY_MAX, Math.max(VS.short - k.outMs, replyRead));
     return {
       short: true,
       boltAt: k.boltAt,
@@ -280,13 +301,14 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       sayAt: k.sayAt,
       sayEnd: k.sayAt,
       heroAt: k.heroAt,
-      replyAt: 0,
+      replyAt,
+      replyRead,
       stampAt: null,
-      holdMs: VS.short - k.outMs,
+      holdMs,
       outMs: k.outMs,
-      arm: k.arm,
-      keyArm: k.arm,
-      fits: true,
+      arm: Math.max(k.arm, replyRead),
+      keyArm: Math.max(k.arm, replyRead),
+      fits: !r,
     };
   }
   const l = line.trim(),
@@ -299,11 +321,9 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     heroAt = sayEnd + VS.heroGap,
     replyAt = r ? heroAt + VS.replyAfter : 0,
     stampAt = (r ? replyAt : heroAt + VS.heroInMs) + VS.stampAfter,
-    // her laf kendi okuma normuyla (≥ `lineMin`, daktilo bittikten sonra) kart kapanmadan ekranda
-    end = r
-      ? replyAt + Math.max(Math.round(readTime(r) * 1000), vsTypeMs(r, VS.replyTypeMs) + VS.lineMin)
-      : lineEnd,
-    need = Math.max(lineEnd, end, stampAt + 500),
+    // cevap tam yazıldıktan SONRA kendi okuma normuyla (≥ `lineMin`) ekranda (F6V)
+    replyRead = r ? replyAt + vsTypeMs(r, VS.replyTypeMs) + readMs(r) : 0,
+    need = Math.max(lineEnd, replyRead, stampAt + 500),
     target = VS.full - VS.outMs;
   return {
     short: false,
@@ -314,11 +334,12 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     sayEnd,
     heroAt,
     replyAt,
+    replyRead,
     stampAt,
     holdMs: Math.min(INTRO_REPLY_MAX, Math.max(target, need)),
     outMs: VS.outMs,
-    arm: stampAt + VS.armAfterStamp,
-    keyArm: VS.arm,
+    arm: Math.max(stampAt + VS.armAfterStamp, replyRead),
+    keyArm: Math.max(VS.arm, replyRead),
     fits: need <= target,
   };
 }

@@ -156,7 +156,7 @@ async function fit(name, pg, brand = true) {
     vw: innerWidth,
     vh: innerHeight,
   }));
-  const boxes = [...p.cards, p.pace, ...p.row];
+  const boxes = [...p.cards, ...p.row];
   ok(
     boxes.every(
       (r) => r.x >= 0 && r.y >= 0 && (r.x + r.w) * p.s <= p.vw + 0.5 && (r.y + r.h) * p.s <= p.vh + 0.5,

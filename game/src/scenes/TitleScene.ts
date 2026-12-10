@@ -47,6 +47,19 @@ const SCW = 160,
 
 /** son seçilen persona: kayıtta `prefs.persona` (eski `of_persona`, schema 2 göçü taşır) */
 const lastPick = () => Save.prefs.persona;
+/** F6T: kadro şeridinde yeni açılan personanın "YENİ" rozeti (kırmızı hap, beyaz yazı; küçük resmin üst kenarında) */
+function newTag(scene: Phaser.Scene, x: number, y: number) {
+  const t = scene.add
+      .text(0, 0, 'YENİ', { fontFamily: FONT_BODY, fontSize: '10px', fontStyle: '900', color: '#ffffff' })
+      .setOrigin(0.5, 0.52),
+    c = scene.add.container(x, y, [
+      scene.add.rectangle(0, 0, Math.ceil(t.width) + 8, 14, 0xd63a52).setStrokeStyle(2, 0x15171c),
+      t,
+    ]);
+  c.setDepth(5).setScale(0);
+  scene.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.Out' });
+  return c;
+}
 const savePick = (id: string) => {
   Save.prefs.persona = id;
   Save.write();
@@ -147,6 +160,8 @@ export class TitleScene extends Phaser.Scene {
   private nope?: () => void;
   /** test/denetim (F5B): kadro şeridi, bilgi bloğu (lakap…Can/Hız, balon dahil) ve başlat düğmesi; mantıksal px */
   probe: { W: number; H: number; strip: Rect; info: Rect; start: Rect } | null = null;
+  /** test (F6T): açılma töreni: yeni açılanlar, şeridi renge dönen, görünür "YENİ" rozeti, damgası çakılan sayısı */
+  unlockProbe: { fresh: string[]; revealed: number; tags: number; stamped: number } | null = null;
   /**
    * Fazla Mesai: 12+ uyarı kartı (yalnız ilk girişte) → seçili persona ile doğrudan Game (sabah, gündem, kahraman
    * cut-in'i yok). Tempo tek (F6B).
@@ -173,7 +188,7 @@ export class TitleScene extends Phaser.Scene {
     uiCamera(this);
     this.leaving = false;
     this.pages = [];
-    // F5A mod menüsü açıkken (`?modes`): mod ekranda seçildi (Survivor / Fazla Mesai); seçici yalnız Kısa/Tam, sol üstte
+    // F5A mod menüsü açıkken (`?modes`): mod ekranda seçildi (Survivor / Fazla Mesai); seçici yok (F6B tek tempo), sol üstte
     // "Modlar" geri düğmesi (Esc). Kapalıyken (ya da mod verisi yoksa) ekran bugünküyle birebir.
     const menu = menuOn(location.search),
       fixed: 'survivor' | 'overtime' | null =
@@ -270,13 +285,15 @@ export class TitleScene extends Phaser.Scene {
     // --- alt blok (aşağıdan yukarı): Özlük | Sicil | Ayarlar, [Günün Vakası], mod seçici (44: etiket + süre), başlat ---
     // R21: Vaka satırı yalnız madde açıkken ve ilk mesai bitince (UX karar 6); yoksa düzen bugünkü
     const vaka = dailyVisible(Save.data, location.search);
+    // F6T: mod ekranda seçildiyse (`fixed`) seçici çizilmez; yeri de kalmaz (başlat düğmesi Vaka/düğme satırına iner)
     const ROWH = 44,
-      SEGH = 44,
+      SEGH = fixed ? 0 : 44,
+      SEGGAP = fixed ? 0 : 8,
       keysH = TL.keys && !tight ? 20 + 12 : 0,
       VAKAH = 44,
       rowY = split ? H - Math.max(LT.m, sa.bottom + 10) - keysH - ROWH / 2 : H - sa.bottom - 10 - ROWH / 2,
       vakaY = rowY - ROWH / 2 - 8 - VAKAH / 2,
-      segY = (vaka ? vakaY - VAKAH / 2 : rowY - ROWH / 2) - 8 - SEGH / 2,
+      segY = (vaka ? vakaY - VAKAH / 2 : rowY - ROWH / 2) - SEGGAP - SEGH / 2,
       btnY = segY - SEGH / 2 - 10 - START_H / 2;
 
     // --- yerleşim: sahne (panel + taşan büst), plaka, balon, künye, şerit ---
@@ -296,7 +313,8 @@ export class TitleScene extends Phaser.Scene {
       midTop = top + 56,
       // künye satırı (panelin üstü) sayaçla çakışmasın: panel üstü en az midTop + CAP (büst kısa, yer darken;
       // 1280×800'de Vaka satırıyla görüldü). Büst yeterince taşıyorsa (çoğu ekran) etkisiz. İki sütunda künye altta.
-      CAP = split ? 0 : 14,
+      // F6T: menüde sayaç 6 px aşağıda (Modlar düğmesi); künye (12 px + 6) sayacın altına sığsın (375×667'de görüldü)
+      CAP = split ? 0 : menu ? 22 : 14,
       // masaüstü: kadro şeridi sol sütunun altında, düğme satırıyla aynı hizada biter
       thumbY = split ? rowY + ROWH / 2 - THUMB : btnY - 25 - 14 - THUMB,
       budget = split
@@ -699,10 +717,10 @@ export class TitleScene extends Phaser.Scene {
       });
 
     // --- düğmeler ---
-    // Mod seçici (T13, docs/ux/playtests/2026-12-02-mode-picker B/C): Kısa | Tam | Fazla Mesai. Başlat düğmesi tek ve
+    // Mod seçici (T13, docs/ux/playtests/2026-12-02-mode-picker B/C; F6B tek tempo): Survivor | Fazla Mesai. Başlat düğmesi tek ve
     // tam genişlik; Fazla Mesai seçiliyse koyu kırmızı "FAZLA MESAİYE BAŞLA" → startOvertime. Cenk 2026-12-02: Fazla
     // Mesai herkese açık (overtime.json openForAll); bayrak kapalı ve kilitliyse seçici iki segmente döner.
-    // F5A: mod ekranda seçildiyse seçici yalnız tempo (Fazla Mesai segmenti yok), başlat düğmesi moda göre
+    // F5A: mod ekranda seçildiyse seçici yok (F6T: yeri de kalmaz), başlat düğmesi moda göre
     const otOn = !fixed && otUnlocked(Save.data);
     const btn = button(this, ix, btnY, cw, START_H, 'MESAİYE BAŞLA', () => this.start());
     const otBtn =
@@ -790,6 +808,8 @@ export class TitleScene extends Phaser.Scene {
       );
 
     // --- sayfa değişimi ---
+    /** F6T: yeni açılan sayfaya ilk gelişte (damga + rozet kalkar); tören doldurur */
+    const arrive = new Map<number, () => void>();
     const select = (hop: boolean) => {
       const pg = this.page;
       this.persona = pg.id;
@@ -801,6 +821,7 @@ export class TitleScene extends Phaser.Scene {
         t.im.setAlpha(on ? 1 : 0.6);
       });
       buildInfo();
+      arrive.get(this.cur)?.();
       if (hop && !pg.locked) {
         pg.bust.y = panelBot + 8;
         this.tweens.add({ targets: pg.bust, y: panelBot, duration: 220, ease: 'Back.Out' });
@@ -883,23 +904,80 @@ export class TitleScene extends Phaser.Scene {
     this.events.on('update', onUpdate);
     this.events.once('shutdown', () => this.events.off('update', onUpdate));
 
-    // --- açılma töreni: carousel yeni açılana kayar, siluet renge döner, "İK ONAYLADI" çakılır (bir kez) ---
+    // --- açılma töreni (F6T): seçim DEĞİŞMEZ; Enter/dokunuş hep seçili personayla başlar (eskiden carousel yeni
+    // açılana kayıyordu, Enter'a basmak üzere olan oyuncu istemeden onunla giriyordu). Yeni açılan: şeritte siluet renge
+    // döner + parlama + "YENİ" rozeti (sayfasına gelene kadar), carousel o yöne kısa dürtülür; sayfasına ilk gelişte
+    // "İK ONAYLADI" çakılır. Tören bir kez (`seenUnlock`).
+    this.unlockProbe = { fresh: [...fresh], revealed: 0, tags: 0, stamped: 0 };
     if (fresh.length) {
       Save.data.seenUnlock.push(...fresh);
       Save.write();
       fresh.forEach((id, k) => {
-        const pg = this.pages.find((p) => p.id === id)!;
-        const at = (data?.from === 'cover' ? 650 : 400) + k * 1600;
-        this.time.delayedCall(at, () => goTo(pg.i));
-        this.time.delayedCall(at + 320, () => {
+        const pg = this.pages.find((p) => p.id === id);
+        if (!pg) return;
+        const t = thumbs[pg.i],
+          at = (data?.from === 'cover' ? 650 : 400) + k * 900;
+        let revealed = false,
+          tag: Phaser.GameObjects.Container | null = null,
+          glow: Phaser.GameObjects.Rectangle | null = null;
+        const untag = () => {
+          if (!tag) return;
+          tag.destroy();
+          glow?.destroy();
+          tag = glow = null;
+          if (this.unlockProbe) this.unlockProbe.tags--;
+        };
+        const reveal = () => {
+          if (revealed) return;
+          revealed = true;
+          if (this.unlockProbe) this.unlockProbe.revealed++;
           this.tweens.add({ targets: pg.sil, alpha: 0, duration: 600 });
-          const t = thumbs[pg.i];
           framePortrait(t.im.setTexture(thumbKey(id, false)), t.bg.x, t.bg.y, THUMB, THUMB);
-        });
-        // gizli persona (Murat Bey): onaylı açılış bandı (choices.json v2.unlock)
-        const ub = CHOICES.v2?.unlock?.[id];
-        if (ub) this.time.delayedCall(at + 900, () => this.unlockBand(ub.title, ub.line, cx, panelTop + 18));
-        this.time.delayedCall(at + 900, () => {
+          // parlama: kısa beyaz örtü söner; altın çerçeve rozet kalkana dek nabız atar
+          const fl = this.add.rectangle(t.bg.x, t.bg.y, THUMB, THUMB, 0xffffff, 0.9).setOrigin(0);
+          this.tweens.add({
+            targets: fl,
+            alpha: 0,
+            duration: 520,
+            ease: 'Cubic.Out',
+            onComplete: () => fl.destroy(),
+          });
+          if (pg.i === this.cur) return void arrive.get(pg.i)?.();
+          glow = this.add
+            .rectangle(t.bg.x - 2, t.bg.y - 2, THUMB + 4, THUMB + 4)
+            .setOrigin(0)
+            .setStrokeStyle(2, 0xffd84d, 1);
+          this.tweens.add({
+            targets: glow,
+            alpha: 0.35,
+            duration: 700,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.InOut',
+          });
+          tag = newTag(this, t.bg.x + THUMB / 2, t.bg.y);
+          if (this.unlockProbe) this.unlockProbe.tags++;
+          Haptic.medium();
+          Audio.sfx('lvl');
+          // dürtme: şerit yeni açılanın yönüne 16 px gidip döner (seçim aynı; sürükleme/kayma sürüyorsa yok)
+          if (!drag && !slide?.isPlaying()) {
+            const x0 = baseX(this.cur);
+            strip.x = x0;
+            slide = this.tweens.add({
+              targets: strip,
+              x: x0 + (pg.i > this.cur ? -16 : 16),
+              duration: 170,
+              yoyo: true,
+              ease: 'Sine.Out',
+              onComplete: () => (strip.x = baseX(this.cur)),
+            });
+          }
+        };
+        arrive.set(pg.i, () => {
+          arrive.delete(pg.i);
+          reveal();
+          untag();
+          if (this.unlockProbe) this.unlockProbe.stamped++;
           const s = this.stamp(['İK', 'ONAYLADI'], 0x1f7a45, PW / 2, panelTop + PH * 0.55, true);
           pg.c.add(s);
           s.setScale(2.4).setAlpha(0);
@@ -916,10 +994,14 @@ export class TitleScene extends Phaser.Scene {
                   Audio.sfx('lvl');
                 },
               },
-              { alpha: 0, delay: 1400, duration: 400 },
+              { alpha: 0, delay: 1400, duration: 400, onComplete: () => s.destroy() },
             ],
           });
         });
+        this.time.delayedCall(at, reveal);
+        // gizli persona (Murat Bey): onaylı açılış bandı (choices.json v2.unlock)
+        const ub = CHOICES.v2?.unlock?.[id];
+        if (ub) this.time.delayedCall(at + 900, () => this.unlockBand(ub.title, ub.line, cx, panelTop + 18));
       });
     }
   }

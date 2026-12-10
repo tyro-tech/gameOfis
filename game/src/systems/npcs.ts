@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { DayEvent } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
 import { answerDelay, readTime } from './speech';
@@ -60,6 +61,19 @@ export const CATCH_T = 3,
  */
 const REPLY_GAP = 1.3,
   AFTER = 2.1;
+
+/**
+ * Gün içi olayın bannerı ve kahraman lafı (events.json `title`, `sub`/`subBy`, `q`). Murat ziyareti ("MURAT BEY ÇAY
+ * GETİRDİ" + `ev_murat`) yalnız çay geldiyse: Lafı kes'ten sonra çaysız uğrayan ya da hiç gelmeyen ziyaret ne banner ne
+ * "Çay mı?" lafı gösterir (F6U). `came`: bu ziyaretin Murat'ı (gelmediyse null).
+ */
+export function eventBeat(ev: DayEvent, persona: string, came?: Pick<Npc, 'dry'> | null) {
+  if (ev.do === 'murat' && (!came || came.dry)) return { banner: null, q: null };
+  return {
+    banner: ev.title ? { title: ev.title, sub: ev.subBy?.[persona] ?? ev.sub ?? '' } : null,
+    q: ev.q ?? null,
+  };
+}
 
 export function spawnMurat(s: GameScene): Npc | null {
   // diyalog seçimi: Murat Bey'in lafı kesildiyse o ziyaret çaysız, sonrakiler gelmez

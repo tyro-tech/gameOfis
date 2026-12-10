@@ -4,7 +4,8 @@ import type { DayEvent, Twist } from '../data';
  * Murat Bey oynanırken (gizli persona, FK2; Cenk 2026-12-03) Murat'ın kendi sesi ve ziyaretleri kapanır: kendine çay
  * getiremez. Saf kurallar (Vitest: self-murat.test.ts); sahne kancaları GameScene, cuts.ts, meta.ts, choices-fx.ts.
  * - 10:30 çay ziyareti (`do: 'murat'`, ara sahne + seçim + NPC) yerine tek banner: onaylı sistem satırı (choices.json
- *   `v2.selfTea`); öğleden sonraki ikinci ziyaret düşer. Çay sahadan (pickup) gelir, ona iki kat iyileştirir.
+ *   `v2.selfTea`) + olayın kahraman lafı (`q`); öğleden sonraki ikinci ziyaret düşer. Çay sahadan (pickup) gelir,
+ *   ona iki kat iyileştirir.
  * - Sabah varış panelinde çay ocağı (Murat muhabbeti) yok; akşam çay ocağı paneli yerine turnike.
  * - Murat'ın adının geçtiği twist'ler ve "Murat döndü / küs" ertesi gün etkileri yok.
  * - Persona sürümü olmayan ara sahne metninde Pınar'ın sürümü yerine sürümlerin ortak (persona'sız) baş cümleleri.
@@ -34,7 +35,8 @@ export function selfMuratEvents(
       out.push(e);
       continue;
     }
-    if (first && line) out.push({ t: e.t, do: 'banner', title, sub: line });
+    // ziyaretin kahraman lafı (`q`: ev_murat) banner'la gelir: Murat'ın kendi onaylı ev_murat satırları (F6D, F6U)
+    if (first && line) out.push({ t: e.t, do: 'banner', title, sub: line, ...(e.q ? { q: e.q } : {}) });
     first = false;
   }
   return out;

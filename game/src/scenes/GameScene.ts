@@ -101,7 +101,7 @@ import {
   type Puddle,
 } from '../systems/projectiles';
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
-import { spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
+import { eventBeat, spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import {
   bossDown,
   calWeak,
@@ -1619,7 +1619,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           return;
         }
       }
-      this.playCut(list, () => this.doEvent(ev, ev.do === 'murat'));
+      // Murat gelmiyorsa (spawnMurat null) ziyaret yok: banner ve laf da yok (eventBeat)
+      this.playCut(list, () => this.doEvent(ev, ev.do === 'murat' ? null : undefined));
       return;
     }
     this.doEvent(ev);
@@ -1644,7 +1645,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.muratCue = null;
     this.playCut(q.list, () => {
       q.n.cue = false;
-      this.doEvent(q.ev, true);
+      this.doEvent(q.ev, q.n);
     });
   }
   /**
@@ -1658,9 +1659,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.cutting = this.revealing;
     f();
   }
-  /** `spawned`: Murat zaten yolda (ara sahneden önce doğdu), yalnız banner ve laf kalır. */
-  private doEvent(ev: DayEvent, spawned = false) {
-    // TODO(dilim 5): ev.mid → önce CutScene, sonra eylem.
+  /**
+   * `came` (Murat olayı): undefined → Murat burada yola çıkar; Npc → ara sahneden önce doğdu, yalnız banner ve laf
+   * kalır; null → bu ziyaret yok (Lafı kes'ten sonra). Banner ve laf yalnız çay geldiyse (systems/npcs.ts eventBeat).
+   */
+  private doEvent(ev: DayEvent, came?: Npc | null) {
     switch (ev.do) {
       case 'ring':
         this.ring(ev.type!, ev.n!, ev.R!);
@@ -1692,7 +1695,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         return;
       }
       case 'murat':
-        if (!spawned && !isSelfMurat(this.persona)) spawnMurat(this);
+        if (came === undefined && !isSelfMurat(this.persona)) came = spawnMurat(this);
         break;
       case 'boss':
         {
@@ -1720,8 +1723,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       default:
         break;
     }
-    if (ev.title) this.banner(ev.title, ev.subBy?.[this.persona] ?? ev.sub ?? '');
-    if (ev.q) this.speech.quip(ev.q, 1.6, 0.85);
+    const beat = eventBeat(ev, this.persona, came);
+    if (beat.banner) this.banner(beat.banner.title, beat.banner.sub);
+    if (beat.q) this.speech.quip(beat.q, 1.6, 0.85);
   }
   /**
    * Açılışın ilk 10 saniyesi (mesai başı kancası): 0,2 sn karaktere özel "MESAİ BAŞLADI", ~1,8 sn kahramanın
