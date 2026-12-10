@@ -123,8 +123,10 @@
         padding-left: 1.1em;
         font-weight: 900;
       }
+      /* Cenk 2026-12-10: slogan balonun üstünde, sistem satırı sloganın eski yerinde (SURVIVORS altı, çubuğun üstü); sıra CSS order ile (sync-boot işaretlemesi aynı) */
       #boot .slog {
-        margin-top: 0.8em;
+        order: -2;
+        margin: 0 0 0.6em;
         font-size: clamp(14px, 4.4vw, 22px);
         letter-spacing: 0.02em;
         color: #15171c;
@@ -162,25 +164,25 @@
         background: #ff8d86;
       }
       #boot small {
-        margin-top: 0.95em;
-        font-weight: 700;
+        order: 0;
+        margin-top: 0.8em;
+        font-weight: 800;
         font-size: 13px;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.04em;
         color: #15171c;
-        /* okunurluk (Cenk 2026-12-10: mobilde renk anlaşılmıyor): krem hap zemin, mürekkep kontur */
-        background: #fffdf6;
-        border: 2px solid #15171c;
-        border-radius: 99px;
-        padding: 3px 12px;
-        box-shadow: 2px 3px 0 #15171c;
         /* sistem satırı değişince yazı zıplamasın (main.ts döndürür) */
-        min-height: 1em;
+        min-height: 1.3em;
         white-space: nowrap;
       }
-      /* sistem satırı boşken görünmez; doluyken krem hap içinde, figürün üstüne düşse de okunur (Cenk 2026-12-10) */
-      #boot small:empty {
-        visibility: hidden;
+      #boot .title,
+      #boot .rib {
+        order: -1;
       }
+      #boot .load {
+        order: 1;
+      }
+      /* sistem satırı boşken görünmez; doluyken krem hap içinde, figürün üstüne düşse de okunur (Cenk 2026-12-10) */
+
       @media (min-aspect-ratio: 1/1) {
         #boot .fig {
           left: 31%;
@@ -202,7 +204,7 @@
           font-size: clamp(14px, 1.8vw, 24px);
         }
         #boot small {
-          font-size: 13px;
+          font-size: clamp(14px, 1.15vw, 17px);
         }
       }
     </style>
