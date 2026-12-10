@@ -29,6 +29,16 @@ const si = process.argv.indexOf('--shots');
 const SHOTS = si > 0 ? path.resolve(process.argv[si + 1]) : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const data = (f) => JSON.parse(readFileSync(path.join(gameDir, 'src/data', f), 'utf8'));
+/** F6O: boss tam adları (ed.json) ve kısa adları (ui/bubble-art.ts BOSS_SHORT) */
+const BOSS_NAMES = (() => {
+  const ed = data('ed.json'),
+    src = readFileSync(path.join(gameDir, 'src/ui/bubble-art.ts'), 'utf8'),
+    block = src.slice(src.indexOf('BOSS_SHORT'), src.indexOf('};', src.indexOf('BOSS_SHORT'))),
+    short = Object.fromEntries([...block.matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
+  return Object.entries(ed.ED ?? ed)
+    .filter(([, v]) => v?.boss)
+    .map(([k, v]) => [k, v.name, short[k] ?? v.name]);
+})();
 const EV = data('events.json').find((e) => e.title === 'REPLY-ALL MAİLLERİ');
 /** F6I kareleri: görünüm → ad (f6i-sonra-<ad>-{drop,2s}.png; telefonda basılı tutma -hold, PC'de balon -tip) */
 const F6I = { 'pc-big': 'pc', 'pc-fhd': 'pc-fhd', 'phone-safari': 'phone' };
@@ -85,6 +95,14 @@ const VIEWS = [
   ['phone-safari', '', { ...PHONE, viewport: { width: 402, height: 874 } }],
   ['phone-pwa', '&sa=59,34,0,0', { ...PHONE, viewport: { width: 402, height: 874 } }],
   ['phone-small', '', { ...PHONE, deviceScaleFactor: 2, viewport: { width: 375, height: 667 } }],
+  // F6O: telefon 2. satırı (SV + terfi + bilet) Büyük yazıda da sığar
+  ['phone-big', '', { ...PHONE, viewport: { width: 402, height: 874 } }, { of_bigtext: '1' }],
+  [
+    'phone-small-big',
+    '',
+    { ...PHONE, deviceScaleFactor: 2, viewport: { width: 375, height: 667 } },
+    { of_bigtext: '1' },
+  ],
   // F6B Ayarlar "Joystick: Sol": taban sol altta, ulti karşı (sağ alt) köşede
   ['phone-joyleft', '', { ...PHONE, viewport: { width: 402, height: 874 } }, { of_ultiside: 'R' }],
   ['pc', '', { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 }],
@@ -145,15 +163,20 @@ const probe = () => {
     H: L.H,
     safe: L.safe,
     row: h.v2?.chipMode === 'row',
+    big: !!h.v2?.big,
+    inline: !!h.v2?.bossInline,
     identity: h.identity,
     // F5V: dikey bantta bilet kimliğin içinde (SV + terfi + bilet birleşik şerit); ayrı öğe yalnız yatayda
     merged: h.v2?.chipMode === 'row',
     strip: { hp: h.hp, xp: h.xp, ticket: h.ticket, clock: h.clock, pause: h.pause },
+    // F6O telefon 2. satırı (tam genişlik SV + terfi + bilet şeridi); diğer düzenlerde null
+    stat: h.v2?.stat ?? null,
     top: [
       ['kimlik', h.identity],
       ['saat', h.clock],
       ['mola', h.pause],
       ...(h.v2?.chipMode === 'row' ? [] : [['bilet', h.ticket]]),
+      ...(h.v2?.stat ? [['şerit', h.v2.stat]] : []),
       ...(h.esc ? [['esc', h.esc]] : []),
       ...chips.map((c, i) => [`çip${i}`, c]),
     ],
@@ -170,6 +193,7 @@ const probe = () => {
     boss: !!U.bossBar?.visible,
     // F6I: boss çubuğu dünyada (boss'un üstünde); boss sprite'ının ekrandaki kutusu, düzenin eski üst yuvası
     bossBar: U.bossBar?.visible ? U.bossBar.rect : null,
+    bossPinned: !!U.bossPinned,
     bossScr: (() => {
       const e = G.bosses.find((b) => !b.dead && !b.seg),
         r = e?.spr?.active ? e.spr.getBounds() : null;
@@ -218,7 +242,7 @@ function check(tag, p, needNotice) {
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
   if (kopru && p.row) {
     // F5L: 1. satırın hemen altında (F6I: boss çubuğu dünyada, satır kaymaz)
-    const want = bot(p.identity) + 4;
+    const want = bot(p.stat ?? p.identity) + 4;
     ok(kopru.y === want, `${tag}: Köprü Günü bandın içinde (y ${kopru.y}, beklenen ${want})`);
   }
   const top = needNotice && p.notice ? [...p.top, ['bildirim', p.notice]] : p.top;
@@ -230,7 +254,8 @@ function check(tag, p, needNotice) {
   // kalıcı bant: dikeyde tüm öğeler, yatayda kimlik hizasındaki üst satır + boss (çip yığını sol kenarda)
   const persist = p.top.filter(([, r]) => p.row || r.y < bot(p.identity)).map(([, r]) => r),
     band = Math.max(...persist.map(bot)),
-    frac = p.row ? 0.16 : 0.25,
+    // F6O: telefon 2. satırıyla bant ~24 px uzun (play-zones BAND_MAX_STAT)
+    frac = p.stat ? 0.2 : p.row ? 0.16 : 0.25,
     max = Math.floor(p.safe.t + frac * (p.H - p.safe.t - p.safe.b));
   ok(band <= max, `${tag}: kalıcı bant ≤ güvenli alanın %${frac * 100}'i (${Math.round(band)} ≤ ${max})`);
   if (p.row) ok(p.identity.y - p.safe.t <= 6, `${tag}: bant üste yapışık (${p.identity.y - p.safe.t} ≤ 6)`);
@@ -238,15 +263,51 @@ function check(tag, p, needNotice) {
     // F5V (Cenk 2026-12-10 "seviye, terfi ve ticket'ı birleştir, üstüne canı koy"): can tam genişlik üstte; altında tek
     // şerit [SV + terfi][bilet]; bilet sağ kümede değil, saat ile mola ferah
     const s = p.strip;
-    ok(
-      s.ticket.y === s.xp.y && s.ticket.x === s.xp.x + s.xp.w && s.ticket.x + s.ticket.w === s.hp.x + s.hp.w,
-      `${tag}: SV + terfi + bilet tek şeritte, can üstte tam genişlikte`,
-    );
+    if (p.stat) {
+      // F6O (Cenk 2026-12-10 "mobilde seviye terfi ve ticket barları ayrı bir satır olsun"): 2. satır tam genişlik,
+      // avatarın sol kenarından molanın sağ kenarına; terfi çubuğu ≥ ekranın %45'i; yazılar kesik değil, hücresinde
+      const st = p.stat;
+      ok(
+        st.x === p.identity.x && st.x + st.w === s.pause.x + s.pause.w && st.y >= bot(s.clock),
+        `${tag}: şerit tam genişlik, 1. satırın altında (${st.x}..${st.x + st.w}, y ${st.y})`,
+      );
+      ok(st.h >= 20 && st.h <= 24, `${tag}: şerit yüksekliği 20–24 (${st.h})`);
+      ok(
+        s.xp.x === st.x && s.ticket.x === s.xp.x + s.xp.w && s.ticket.x + s.ticket.w === st.x + st.w,
+        `${tag}: [SV + terfi][bilet] şeridi doldurur`,
+      );
+      ok(s.xp.w - 48 >= p.W * 0.45, `${tag}: terfi çubuğu ≥ %45 (${s.xp.w - 48} / ${p.W})`);
+      const cut = p.texts.filter((t) => t.t.includes('…'));
+      ok(cut.length === 0, `${tag}: HUD'da kesik yazı yok ${cut.map((t) => t.t).join(' | ')}`);
+      const inRow = p.texts.filter((t) => t.y + t.h / 2 >= st.y && t.y + t.h / 2 <= bot(st)),
+        sv = inRow.find((t) => /^SV \d+$/.test(t.t)),
+        lbl = inRow.find((t) => t.t.startsWith('TERFİ'));
+      ok(
+        !!sv && sv.x >= st.x && sv.x + sv.w <= st.x + 46 && sv.y >= st.y - 1 && bot(sv) <= bot(st) + 1,
+        `${tag}: SV rozeti şeridin solunda, sığar (${sv && [sv.t, Math.round(sv.x), Math.round(sv.w)]})`,
+      );
+      ok(
+        !!lbl && lbl.x + lbl.w <= s.ticket.x && lbl.y >= st.y - 1 && bot(lbl) <= bot(st) + 1,
+        `${tag}: TERFİ yazısı çubukta, bilete değmez (${lbl && Math.round(lbl.x + lbl.w)} ≤ ${s.ticket.x})`,
+      );
+      ok(
+        s.hp.y + s.hp.h <= bot(p.identity) &&
+          Math.abs(s.hp.y - p.identity.y - (bot(p.identity) - bot(s.hp))) <= 1,
+        `${tag}: can 1. satırda dikeyde ortalı (${s.hp.y}+${s.hp.h})`,
+      );
+    } else {
+      ok(
+        s.ticket.y === s.xp.y &&
+          s.ticket.x === s.xp.x + s.xp.w &&
+          s.ticket.x + s.ticket.w === s.hp.x + s.hp.w,
+        `${tag}: SV + terfi + bilet tek şeritte, can üstte tam genişlikte`,
+      );
+      ok(
+        s.ticket.x + s.ticket.w + 12 <= s.clock.x && s.clock.x + s.clock.w + 8 <= s.pause.x,
+        `${tag}: saat ve mola ferah (bilet sağ kümede değil)`,
+      );
+    }
     ok(bot(s.hp) <= s.xp.y, `${tag}: can şeridin üstünde`);
-    ok(
-      s.ticket.x + s.ticket.w + 12 <= s.clock.x && s.clock.x + s.clock.w + 8 <= s.pause.x,
-      `${tag}: saat ve mola ferah (bilet sağ kümede değil)`,
-    );
     // şerit yazıları kendi hücresinde: bilet sayısı hücreden taşmaz, terfi yazısı bilete değmez
     const kill = p.texts.find((t) => /^\d+$/.test(t.t) && t.y >= s.ticket.y - 4 && t.y < bot(s.ticket));
     ok(
@@ -537,7 +598,31 @@ try {
       const b = p1.bossBar,
         e = p1.bossScr,
         dx = Math.abs(b.x + b.w / 2 - (e.x + e.w / 2));
-      ok(b.w <= 240, `${name}: boss çubuğu kompakt (${b.w} ≤ 240), geniş bant yok`);
+      // F6O (Cenk "bossun can cubuğu çok büyük boss üstünde bir tık küçült"): PC ≤ 176 (Büyük yazı 208), telefon
+      // ≤ 160 (Büyük yazı 184); yükseklik PC ≤ 38, dikey ≤ 22
+      const wMax = p1.inline ? (p1.big ? 184 : 160) : p1.big ? 208 : 176,
+        hMax = p1.inline ? 22 : 38;
+      ok(b.w <= wMax && b.h <= hMax, `${name}: boss çubuğu kompakt (${b.w}×${b.h} ≤ ${wMax}×${hMax})`);
+      // çubuk boss'un üstünde: yer varken alt kenarı sprite'ın tepesinin üstünde ve ortalı (kıstırılınca başına biner)
+      if (!p1.bossPinned)
+        ok(
+          bot(b) <= e.y + 2 && bot(b) >= e.y - 24 && (dx <= 3 || b.x <= 17 || b.x + b.w >= p1.W - 17),
+          `${name}: çubuk boss'un üstünde (alt ${Math.round(bot(b))}, boss tepesi ${Math.round(e.y)}, dx ${Math.round(dx)})`,
+        );
+      // bütün boss adları (tam ya da kısa ad) süre etiketiyle "…" olmadan sığar; Hayro Şef tam adıyla
+      const fit = await pg.evaluate((names) => {
+        const bb = window.__ofis.scene.getScene('UI').bossBar,
+          out = {};
+        for (const [k, nm, sh] of names) {
+          bb.layoutName({ name: nm, short: sh, tag: '· 1:30' });
+          out[k] = bb.probe.name;
+        }
+        bb.key = '';
+        return out;
+      }, BOSS_NAMES);
+      const cut = Object.entries(fit).filter(([, t]) => t.includes('…'));
+      ok(!cut.length, `${name}: boss adları kesilmeden sığar (${Object.values(fit).join(' / ')})`);
+      ok(fit.kuyruk === 'HAYRO ŞEF', `${name}: "HAYRO ŞEF" tam adıyla (${fit.kuyruk})`);
       ok(
         (dx <= 3 || b.x <= 17 || b.x + b.w >= p1.W - 17) && (bot(b) <= e.y + 2 || b.y < e.y + e.h / 2),
         `${name}: boss çubuğu boss'un üstünde ya da başında (çubuk ${Math.round(b.x)},${Math.round(b.y)} boss ${Math.round(e.x)},${Math.round(e.y)})`,
@@ -688,6 +773,36 @@ try {
           `${name}: çipe basılı tutunca bilgi balonu (${held?.text?.split('\n')[0]})`,
         );
         ok(!after, `${name}: parmak kalkınca balon kapanır`);
+        if (p1.stat) {
+          // F6O: 2. satırdaki SV rozeti, terfi çubuğu ve bilete basılı tutunca da balon açılır
+          const s = p1.strip,
+            cells = [
+              ['SV', s.xp.x + 20, /SV \d+/],
+              ['TERFİ', s.xp.x + s.xp.w / 2, /Terfi/],
+              ['bilet', s.ticket.x + s.ticket.w / 2, /Ticket/],
+            ];
+          for (const [cell, x, re] of cells) {
+            const y = (s.xp.y + s.xp.h / 2) * k;
+            await cdp.send('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [{ x: x * k, y }],
+            });
+            // yavaş makinede de: balonu ~2 sn'ye kadar bekle (eşik ~400 ms oyun saati), sonra kapanmasını bekle
+            await pg
+              .waitForFunction(() => window.__ofis.scene.getScene('UI').tips.probe, null, { timeout: 2000 })
+              .catch(() => {});
+            const t = await tipNow();
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await pg
+              .waitForFunction(() => !window.__ofis.scene.getScene('UI').tips.probe, null, { timeout: 2000 })
+              .catch(() => {});
+            await pg.waitForTimeout(100);
+            ok(
+              !!t && t.hold && re.test(t.text),
+              `${name}: ${cell} hücresine basılı tutunca balon (${t?.text?.split('\n')[0]})`,
+            );
+          }
+        }
         if (p1.pad) {
           const px = (p1.pad.x + p1.pad.w / 2) * k,
             py = (p1.pad.y + p1.pad.h / 2) * k;

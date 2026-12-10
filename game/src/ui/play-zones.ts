@@ -25,6 +25,11 @@ export const ROW_NAME_MAX = 110;
 export const BAND_MAX = 0.25;
 /** F5L dikey telefon: kalıcı bant (1–3. satır) güvenli alan dışında ekranın bu oranını aşmaz */
 export const BAND_MAX_ROW = 0.16;
+/**
+ * F6O telefon 2. satırı (SV + terfi + bilet şeridi, Cenk 2026-12-10 onayı) bandı ~24 px uzatır: en dolu hâli (iki
+ * satır çip, Büyük yazı, 375×667) %16'yı aşar; telefonda sınır bu oran.
+ */
+export const BAND_MAX_STAT = 0.2;
 /** dikeyde bildirim şeridinin (geçici) alt sınırı: ekranın bu oranı */
 export const NOTICE_BAND_MAX = 0.4;
 /** PC: orta bölgenin yatay payı (kenar sütunları dışarıda) */
@@ -155,6 +160,8 @@ export function playZones(i: ZoneIn): Zones | null {
   ];
   // F5V: dikey bantta bilet kimlik kümesinin içinde (SV + terfi ile birleşik şerit); ayrı öğe değil
   if (!inside(hud.ticket, hud.identity)) top.push(['bilet', hud.ticket]);
+  // F6O: telefonda SV + terfi 2. satırda (kimliğin altında, tam genişlik)
+  if (!inside(hud.xp, hud.identity)) top.push(['terfi', hud.xp]);
   if (hud.esc) top.push(['esc', hud.esc]);
   chips.rects.forEach((r, k) => top.push([`çip${k}`, r]));
   if (chips.moreRect) top.push(['çip+', chips.moreRect]);
@@ -179,7 +186,9 @@ export function playZones(i: ZoneIn): Zones | null {
   const row = v.chipMode === 'row',
     persist = top.filter(([n]) => n !== 'bildirim').map(([, r]) => r),
     band = Math.max(...persist.filter((r) => row || r.y < bottom(hud.identity)).map(bottom)),
-    bandMax = Math.floor(safe.t + (row ? BAND_MAX_ROW : BAND_MAX) * (H - safe.t - safe.b)),
+    bandMax = Math.floor(
+      safe.t + (v.stat ? BAND_MAX_STAT : row ? BAND_MAX_ROW : BAND_MAX) * (H - safe.t - safe.b),
+    ),
     midTop = Math.max(band, notice ? bottom(notice) : 0),
     side = row ? 0 : Math.round(W * MID_SIDE),
     mid = R(side, midTop, W - 2 * side, Math.max(0, v.thumb.y - midTop));
