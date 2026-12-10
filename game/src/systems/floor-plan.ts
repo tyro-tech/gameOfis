@@ -10,7 +10,7 @@
  * - Mutfak ve sunucu seyrek kafeste: `period` × `period` süper hücrede en çok bir tane, yalnız iç 2×2'de → iki mutfak
  *   arası Chebyshev ≥ 3, yani her 3×3 komşulukta en çok 1 mutfak (sunucu da). İki kafes çakışmaz (`shift`).
  * - Eşya alanı (atlas boyu + katı zemin parçası) bloğun ≤ `fillMax`'ı; her blokta en az `pocket`×`pocket` boş halı.
- * Kapı noktaları (`doors`) veride işaretli; doğuşa bağlama sonraki kartın (F6L/E5) işi.
+ * Kapı noktaları (`doors`) veride işaretli; grup doğuşu bunlardan seçer (F6S, `gate-door.ts`).
  */
 import RAW from '../data/office-rooms.json';
 
@@ -74,8 +74,17 @@ interface RawFloor {
   styles: Record<string, { fill: string; hi: string; line: string; solid: boolean }>;
   /** duvar türü → kapı karesi öneki (`<önek>_h_0` yatay, `_v_0` dikey) */
   walls: Record<string, string>;
-  /** grup uyarısı (E2) sanal doğuş noktasına bu kadar yakın kapıya oturur */
-  doorSnap: number;
+  /** F6S grup kapısı (`gate-door.ts`; alan açıklamaları veride `_doorSpawn`) */
+  doorSpawn: {
+    snap: number;
+    pad: number;
+    lat: number;
+    keep: number;
+    depth: number;
+    fan: number;
+    fanR: number;
+    open: [number, number];
+  };
   /** kapı türü → uyarı ikonu (`office` dokusunda `zone_<ikon>_0`); listede olmayan ikon vermez */
   doorIcon: Record<string, string>;
   lobby: { floor: FloorStyle; variant: RawVariant };
@@ -320,6 +329,18 @@ export function planBlock(bi: number, bj: number, seed: number): BlockPlan {
   };
 }
 
+/**
+ * Kapı noktasının duvar hücresi (F6S açık kapı karesi): oda kapısı noktası hücrenin kenar ortasında; noktayı içeren
+ * (kenar dahil) kapı hücresi. İşaretli kaynakta (duvarsız) ya da bozuk girdide null.
+ */
+export function doorCell(p: BlockPlan, x: number, y: number): PlanWall | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return p.walls.find((w) => w.door && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h) ?? null;
+}
+
+/** Açık kapı karesi adı (`door_h_0` → `door_h_1`). */
+export const openKey = (key: string) => key.replace(/_0$/, '_1');
+
 /** Kapı türünün uyarı ikonu (`zone_<ikon>_0`), yoksa undefined (uyarı grubun tipinin ikonuna düşer). */
 export const doorIcon = (kind: string): string | undefined => FLOOR.doorIcon[kind];
 
@@ -333,6 +354,17 @@ function planCached(bi: number, bj: number, seed: number) {
     planCache.set(id, (p = planBlock(bi, bj, seed)));
   }
   return p;
+}
+
+/** (x, y)'ye `maxD` içindeki kapılar (dünya; oda kapısı ve işaretli kaynak). Saf, tohumlu; bozuk girdi boş. */
+export function doorsNear(x: number, y: number, seed: number, maxD: number): PlanDoor[] {
+  const out: PlanDoor[] = [];
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !(maxD > 0)) return out;
+  const m2 = maxD * maxD;
+  for (let i = blockOf(x - maxD); i <= blockOf(x + maxD); i++)
+    for (let j = blockOf(y - maxD); j <= blockOf(y + maxD); j++)
+      for (const d of planCached(i, j, seed).doors) if ((d.x - x) ** 2 + (d.y - y) ** 2 <= m2) out.push(d);
+  return out;
 }
 
 /** (x, y)'ye `maxD` içindeki en yakın kapı (dünya; oda kapısı ve işaretli kaynak), yoksa null. Saf, tohumlu. */

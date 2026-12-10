@@ -17,8 +17,10 @@
  *   gezgine gider (boss dövüşünde doğuş eskisiyle aynı); molaya girerken kasada kalan boss sonrası ilk pencereye.
  * - Kasa tavanı `carry` saatlik grup bütçesi; taşan gezgine (saat kilitli uzun beklemede yığılmasın).
  * - Uyarı (E2): pencere `warn` gerçek sn erken açılır (kapı ve tip o an belli); dökülmeden tam `warn` gerçek sn önce
- *   `warnings` rozeti verir (ikon `icon[lead]`, yoksa `iconDef`; F6M gelince kapının bölgesi `door`). Dökülme anı
+ *   `warnings` rozeti verir (ikon `icon[lead]`, yoksa `iconDef`; kat kapısı varsa onun bölgesi). Dökülme anı
  *   (`ps`) değişmez. Boss canlıyken uyarı yok.
+ * - Kapı (F6S): sahne `door` bağlarsa uyarıdaki ve dökülen pencerenin gerçek kat kapısı her adımda `aim` ile seçilir
+ *   (`gate-door.ts`), pencerede durur: rozet ve grup aynı kapıyı okur; kapı yoksa sanal kapı (halka).
  */
 import { BAL, paceOf, spawnGap, waveSize, type Balance } from './balance';
 import { streamRng } from './gen';
@@ -76,16 +78,22 @@ export interface WaveWin {
   skip: boolean;
   /** uyarıdaki tahmini üye sayısı (uyarı ilk görününce bir kez; -1 = henüz) */
   nEst: number;
+  /** F6S: grubun gerçek kapısı (uyarı ve doğuş aynı; `aim` her adımda günceller); null = sanal kapı (halka) */
+  door: GateDoor | null;
 }
 
 /**
- * F6M arayüzü: kapı sırası → gerçek kaynak (dünya noktası, bölge anahtarı `zone_<zone>_0`). Kat planı gelene dek
- * yok (null): kaynak sanal kapı (oyuncudan kapı açısında doğuş halkası), ikon grubun ana tipinden.
+ * F6M/F6S arayüzü: kapı sırası → gerçek kaynak (dünya noktası, bölge anahtarı `zone_<zone>_0`, dışarı yönü, oda
+ * kapısı mı). Yoksa (null) kaynak sanal kapı (oyuncudan kapı açısında doğuş halkası), ikon grubun ana tipinden.
  */
 export interface GateDoor {
   x: number;
   y: number;
   zone?: string;
+  /** dışarı bakan yön (grup bu yöne çıkar); yoksa kuzey */
+  dir?: 'n' | 's' | 'e' | 'w';
+  /** duvardaki kapı (açık kapı karesi çizilir); işaretli kaynakta false */
+  room?: boolean;
 }
 
 /** Grup uyarısı (E2): dökülmeden `warn` gerçek sn önce görünür. */
@@ -103,7 +111,7 @@ export interface WaveWarn {
   left: number;
   /** uyarının başından beri geçen (oyun sn) */
   age: number;
-  /** F6M kapısı varsa gerçek kaynak */
+  /** F6M/F6S kapısı varsa gerçek kaynak (grubun çıktığı kapı) */
   door: GateDoor | null;
   win: WaveWin;
 }
@@ -147,6 +155,8 @@ export class WaveDirector {
   private wFund = 0;
   private hour = -1;
   private wins: WaveWin[] = [];
+  /** önceki saatin pencereleri (F6S: saat sonunda kapanan grubun kapısı `post` boyunca açık kalsın) */
+  private prev: WaveWin[] = [];
   private lastT = 0;
   private lastGate = -1;
   /** açılan kapı sırası (test ve tanı: aynı tohum aynı sıra) */
@@ -154,8 +164,13 @@ export class WaveDirector {
   /** sayaçlar: dağınık / grup olarak doğması istenen */
   nWander = 0;
   nGroup = 0;
-  /** F6M: kapı sırası → gerçek kapı (dünya noktası + bölge); null = sanal kapı */
-  door: ((gate: number) => GateDoor | null) | null = null;
+  /** F6S: gerçek kapıdan doğan grup üyesi (sahne sayar; ölçüm) */
+  nDoor = 0;
+  /**
+   * F6S: kapı sırası + pencerenin şimdiki kapısı → gerçek kapı (dünya noktası + bölge); null = sanal kapı. Sahne
+   * bağlar (`gate-door.ts pickDoor`); `step` sonunda canlı pencereler için çağrılır (`aim`), sonuç pencerede durur.
+   */
+  door: ((gate: number, prev: GateDoor | null) => GateDoor | null) | null = null;
 
   constructor(
     seed: number,
@@ -207,7 +222,20 @@ export class WaveDirector {
     for (let i = 0; i < k; i++) {
       const e = h0 + restG + (i + 1) * L,
         s = e - Math.min(dMax, L);
-      out.push({ i, s, e, gate: -1, lead: null, form: C.formDef, ps: s, nHat, k: 0, skip: false, nEst: -1 });
+      out.push({
+        i,
+        s,
+        e,
+        gate: -1,
+        lead: null,
+        form: C.formDef,
+        ps: s,
+        nHat,
+        k: 0,
+        skip: false,
+        nEst: -1,
+        door: null,
+      });
     }
     return out;
   }
@@ -245,9 +273,37 @@ export class WaveDirector {
     while (h > this.hour) {
       this.run(t0, Infinity, ctx, out); // biten saatin kalan pencereleri (son pencere saat sonunda kapanır)
       this.hour++;
+      this.prev = this.wins;
       this.wins = this.plan(this.hour);
     }
     this.run(t0, t, ctx, out);
+    if (!ctx.bossOn) this.aim(t);
+    return out;
+  }
+
+  /**
+   * F6S: uyarıdaki ve dökülen pencerelerin kapısını güncelle (`door` bağlıysa). Simülasyonda, dökümden önce: uyarı
+   * rozeti ve grup aynı kapıyı okur (`WaveWin.door`). Kapanan pencerenin kapısı son haliyle kalır.
+   */
+  private aim(t: number) {
+    if (!this.door) return;
+    for (const w of this.wins) if (this.live(w, t)) w.door = this.door(w.gate, w.door);
+  }
+
+  /** uyarı payından dökülme sonuna kadar (açık, atlanmamış) */
+  private live(w: WaveWin, t: number) {
+    return w.gate >= 0 && !w.skip && t >= w.ps - this.warnT && t <= w.e;
+  }
+
+  /**
+   * F6S açık kapı karesi (çizim, `office.ts`): dökülmesine `pre` oyun sn kalmış ya da bitişinin üstünden `post` oyun
+   * sn geçmemiş pencerelerin oda kapıları. Saf okuma.
+   */
+  openDoors(t: number, pre: number, post: number): GateDoor[] {
+    const out: GateDoor[] = [];
+    if (!Number.isFinite(t)) return out;
+    for (const w of [...this.prev, ...this.wins])
+      if (w.door?.room && !w.skip && w.gate >= 0 && t >= w.ps - pre && t <= w.e + post) out.push(w.door);
     return out;
   }
 
@@ -271,7 +327,7 @@ export class WaveDirector {
       if (w.gate < 0 || w.skip || t < w.ps - W || t >= w.ps) continue;
       if (w.nEst < 0)
         w.nEst = Math.max(1, Math.round(this.fund + this.owed + this.inflow(t) * Math.max(0, w.e - t)));
-      const door = this.door?.(w.gate) ?? null;
+      const door = w.door;
       out.push({
         gate: w.gate,
         ang: this.gates[w.gate],

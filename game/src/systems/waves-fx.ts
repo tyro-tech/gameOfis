@@ -1,6 +1,7 @@
 import { ED } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { spawnBug } from './bugs';
+import { atDoor, clampOut, DOOR_SPAWN, pickDoor, type Eye } from './gate-door';
 import { spawnDist } from './spawn-ring';
 import { groupsOn, memberXp, WaveDirector, type WaveWin } from './waves';
 
@@ -13,6 +14,18 @@ export function makeWaves(seed: number, tutorial: boolean, ot: boolean): WaveDir
   if (tutorial || ot) return null;
   return groupsOn(typeof location !== 'undefined' ? location.search : '') ? new WaveDirector(seed) : null;
 }
+
+/**
+ * F6S: grup kapısını kat planına bağla (simülasyon; aynı tohum aynı kapı). `eye` oyuncu + görüş kutusu
+ * (`GameScene.view`); oyuncu yoksa sanal kapı.
+ */
+export function bindDoors(wv: WaveDirector, seed: number, eye: () => Eye | null) {
+  wv.door = (gate, prev) => pickDoor(wv.gates[gate], eye(), seed, prev);
+}
+
+/** F6S açık kapı karesi: dökülmeden biraz önce ve bittikten biraz sonra açık duran oda kapıları (çizim). */
+export const openDoors = (g: GameScene, wv: WaveDirector) =>
+  wv.openDoors(g.t, DOOR_SPAWN.open[0] * wv.scale, DOOR_SPAWN.open[1] * wv.scale);
 
 /** Çizelgede `preBoss` gerçek sn içinde boss var mı (boss öncesi mola). */
 const bossSoon = (g: GameScene, wv: WaveDirector) =>
@@ -65,8 +78,20 @@ export function wavesFill(g: GameScene, wv: WaveDirector, ty: string): boolean {
   return true;
 }
 
+/** Kapıdan üye (F6S): kapının ardında biçimin noktası; halkanın içine düşerse dışa itilir (eski asgari mesafe). */
+function spawnAtDoor(g: GameScene, wv: WaveDirector, w: WaveWin, ty: string) {
+  const v = g.view(),
+    eye = { x: g.p.x, y: g.p.y, w: v.w, h: v.h },
+    k = w.k++,
+    u1 = g.rng.next(),
+    u2 = g.rng.next(),
+    q = clampOut(eye, atDoor(w.door!, w.form, k, u1, u2, wv.cfg.forms[w.form].r, w.i));
+  return g.spawn(ty, q.x, q.y);
+}
+
 /**
- * Bu adımın grup dökümü: tek kapıdan, ana tipin biçimiyle (pack / spread / stream). Üye tipi: `mono` ihtimalle
+ * Bu adımın grup dökümü: tek kapıdan, ana tipin biçimiyle (pack / spread / stream). F6S: pencerenin gerçek kat
+ * kapısı varsa (`WaveWin.door`, rozetle aynı) üyeler kapının ardından çıkar, yoksa eski halkadan. Üye tipi: `mono` ihtimalle
  * ana tip, değilse kendi `pickType`'ı; böcekse böcek kuralıyla doğar, dolgu tipi çıkarsa ana tip olur (dolgu
  * gezgin payından gelir). Dalga tavanı doluysa kalan atılır (eski kip de atıyordu).
  */
@@ -90,7 +115,8 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
         continue;
       }
       const ty = g.rng.next() < C.mono || C.filler.includes(own) ? lead : own;
-      const e = g.spawnGate(ty, memberAngle(g, wv, w), r);
+      const e = w.door ? spawnAtDoor(g, wv, w, ty) : g.spawnGate(ty, memberAngle(g, wv, w), r);
+      if (w.door) wv.nDoor++;
       e.xp *= memberXp(C); // G1: grup üyesinin puanı (küme hızlı ölünce terfi sıkışmasın)
     }
   }
@@ -108,8 +134,9 @@ export interface WarnSrc {
 }
 
 /**
- * Bu karenin grup uyarıları (E2). Kaynak: F6M kapısı (`wv.door`) varsa gerçek nokta, yoksa sanal kapı: oyuncudan
- * kapı açısında doğuş halkası (`spawnDist`, `spawnGate` ile aynı; grup tam oradan belirir). Boss canlıyken boş.
+ * Bu karenin grup uyarıları (E2). Kaynak: pencerenin kat kapısı (`WaveWin.door`, F6S: grup tam oradan çıkar) varsa
+ * gerçek nokta, yoksa sanal kapı: oyuncudan kapı açısında doğuş halkası (`spawnDist`, `spawnGate` ile aynı). Boss
+ * canlıyken boş.
  */
 export function wavesWarnings(g: GameScene, wv: WaveDirector): WarnSrc[] {
   const p = g.p,

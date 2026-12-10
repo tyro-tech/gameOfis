@@ -7,14 +7,13 @@ import {
   LOBBY,
   blockOf,
   col,
-  doorIcon,
-  nearestDoor,
+  doorCell,
+  openKey,
   planBlock,
   type BlockPlan,
   type PlanRect,
 } from './floor-plan';
-import { spawnDist } from './spawn-ring';
-import type { GateDoor, WaveDirector } from './waves';
+import type { GateDoor } from './waves';
 
 /**
  * Ofis zemini ve dekoru (F6M kat planı): dünya 320 birimlik bloklar, her blok `floor-plan.ts planBlock` ile run
@@ -44,6 +43,8 @@ interface BlockView {
   /** zemin parçaları + gölgeler */
   top: Phaser.GameObjects.Graphics;
   imgs: Phaser.GameObjects.Image[];
+  /** duvardaki kapı kareleri, hücre sol üstü `x,y` → Image (F6S: grup çıkarken `_1` açık kare) */
+  doors: Map<string, Phaser.GameObjects.Image>;
 }
 
 /** renk karışımı (0 → a, 1 → b) */
@@ -67,6 +68,8 @@ export class Office {
   private pending: [number, number][] = [];
   /** fazla mesai karanlığı (GameScene.setOvertimeDark): monitör ışıkları karanlık katmanın üstüne çıkar */
   private night: { depth: number } | null = null;
+  /** F6S: şu an açık çizilen kapı kareleri */
+  private opened = new Set<Phaser.GameObjects.Image>();
   /** ölçüm (F6M rapor): kurulan blok sayısı ve toplam kurma süresi (ms) */
   readonly perf = { built: 0, buildMs: 0 };
 
@@ -94,7 +97,8 @@ export class Office {
     });
   }
 
-  update(time: number) {
+  /** `open`: grup çıkan oda kapıları (F6S, `waves-fx openDoors`); o kapıların karesi açık (`_1`) çizilir. */
+  update(time: number, open: GateDoor[] | null = null) {
     const v = this.scene.cameras.main.worldView;
     const r = (m: number) => [
       blockOf(v.x - m),
@@ -122,6 +126,7 @@ export class Office {
       });
       this.anims = [...this.blocks.values()].flatMap((b) => b.imgs).filter((m) => m.getData('k'));
     }
+    this.openDoors(open);
     const f = Math.floor(time / 400);
     this.anims.forEach((m, n) => {
       const k = m.getData('k') as string;
@@ -130,32 +135,32 @@ export class Office {
   }
 
   /**
-   * Grup uyarısını (E2) gerçek kapıya bağlar: kapının sanal doğuş noktasına (oyuncu + kapı açısı × doğuş halkası,
-   * `waves-fx` ile aynı) `doorSnap` içindeki en yakın kat kapısı; kapı o noktadan çok uzaklaşmadıkça aynı kalır
-   * (rozet titremesin). Kapı yoksa null (sanal kapı). Doğuşun kendisi henüz halkada (sonraki kart kapıya taşır).
+   * Açık kapı karesi (F6S, F6N `door_*_1`): grup çıkan kapının duvar hücresi (kapı noktası hücrenin kenar ortası)
+   * açık kareye geçer, liste dışına düşen kapanır. Karesi olmayan kapı (işaretli kaynak) atlanır. Yalnız çizim.
    */
-  bindWaves(wv: WaveDirector, hero: () => { x: number; y: number } | null | undefined) {
-    const stick = new Map<number, GateDoor>(),
-      snap = FLOOR.doorSnap;
-    wv.door = (gate) => {
-      const p = hero(),
-        cam = this.scene.cameras?.main,
-        a = wv.gates[gate];
-      if (!p || !cam || !(cam.zoom > 0) || a === undefined) return null;
-      const R = spawnDist(cam.width / cam.zoom, cam.height / cam.zoom, a),
-        x = p.x + Math.cos(a) * R,
-        y = p.y + Math.sin(a) * R,
-        old = stick.get(gate);
-      if (old && Math.hypot(old.x - x, old.y - y) <= snap * 1.5) return old;
-      const d = nearestDoor(x, y, this.seed, snap),
-        out = d ? { x: d.x, y: d.y, zone: doorIcon(d.kind) } : null;
-      if (out) stick.set(gate, out);
-      else stick.delete(gate);
-      return out;
-    };
+  private openDoors(open: GateDoor[] | null) {
+    if (!open?.length && !this.opened.size) return;
+    const want = new Set<Phaser.GameObjects.Image>();
+    for (const d of open ?? []) {
+      const b = this.blocks.get(`${blockOf(d.x)},${blockOf(d.y)}`),
+        c = b && doorCell(b.plan, d.x, d.y),
+        m = c && b.doors.get(`${c.x},${c.y}`);
+      if (m) want.add(m);
+    }
+    for (const m of this.opened)
+      if (!want.has(m)) {
+        if (m.active) m.setFrame(m.getData('door'));
+        this.opened.delete(m);
+      }
+    for (const m of want)
+      if (!this.opened.has(m)) {
+        const k = openKey(m.getData('door') as string);
+        if (m.texture.has(k)) m.setFrame(k);
+        this.opened.add(m);
+      }
   }
 
-  /** Kurulu blokların planı (sonraki kart: kapı noktaları → doğuş kaynağı). */
+  /** Kurulu blokların planı (test ve ölçüm). */
   plans(): BlockPlan[] {
     return [...this.blocks.values()].map((b) => b.plan);
   }
@@ -180,7 +185,10 @@ export class Office {
         b.gfx.destroy();
         b.top.destroy();
         b.tile?.destroy();
-        b.imgs.forEach((m) => m.destroy());
+        b.imgs.forEach((m) => {
+          this.opened.delete(m);
+          m.destroy();
+        });
         this.blocks.delete(id);
       }
     this.anims = [...this.blocks.values()].flatMap((b) => b.imgs).filter((m) => m.getData('k'));
@@ -225,16 +233,18 @@ export class Office {
     }
     if (plan.zone === LOBBY) top.fillEllipse(SIGN.x, SIGN.y + 10, 36, 4);
 
-    const imgs: Phaser.GameObjects.Image[] = [];
+    const imgs: Phaser.GameObjects.Image[] = [],
+      doors = new Map<string, Phaser.GameObjects.Image>();
     // duvar / cam / kapı (F6N): 16'lık hücre, kare 16×22 sol üstten, derinlik hücre alt kenarı
     for (const w of plan.walls)
-      if (of.has(w.key))
-        imgs.push(
-          scene.add
-            .image(w.x, w.y, 'office', w.key)
-            .setOrigin(0, 0)
-            .setDepth(-9e5 + (w.y + w.h) * 0.01),
-        );
+      if (of.has(w.key)) {
+        const m = scene.add
+          .image(w.x, w.y, 'office', w.key)
+          .setOrigin(0, 0)
+          .setDepth(-9e5 + (w.y + w.h) * 0.01);
+        imgs.push(m);
+        if (w.door) doors.set(`${w.x},${w.y}`, m.setData('door', w.key));
+      }
     for (const it of plan.items) {
       const s = src(it.key);
       if (!s) continue; // anahtar iki dokuda da yok: sessizce atla (Artist aynı adla ekleyince görünür)
@@ -262,7 +272,7 @@ export class Office {
     }
     this.perf.built++;
     this.perf.buildMs += performance.now() - t0;
-    return { plan, gfx: g, tile, top, imgs };
+    return { plan, gfx: g, tile, top, imgs, doors };
   }
 
   /** F6N zemin karesinden döşenebilir tek doku (TileSprite kendi dokusuyla döşer, atlas karesiyle değil). */

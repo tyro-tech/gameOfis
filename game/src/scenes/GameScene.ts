@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
-import { makeWaves, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
+import { bindDoors, makeWaves, openDoors, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
 import type { WaveDirector } from '../systems/waves';
 import { sliceOn } from '../systems/hub-room';
 import { finaleSeen, useScope } from '../systems/calendar';
@@ -1135,7 +1135,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed); // F6M: kat planı run tohumundan
-    if (this.waves) this.office?.bindWaves(this.waves, () => this.p); // F6M: grup uyarısı gerçek kapıda
+    // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
+    if (this.waves)
+      bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() });
     this.tut = null;
     this.speech = new Speech(this);
     // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)
@@ -1375,7 +1377,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
 
   // ---------- görüş ----------
   /** Kameranın dünya birimindeki genişlik/yüksekliği (prototipteki LW/LH). */
-  private view() {
+  view() {
     const c = this.cameras.main;
     return { w: c.width / c.zoom, h: c.height / c.zoom };
   }
@@ -2824,7 +2826,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.drawFx();
     this.drawLights();
     if (this.tut) drawBus(this, this.tut);
-    else this.office?.update(this.time.now);
+    else this.office?.update(this.time.now, this.waves ? openDoors(this, this.waves) : null);
   }
 
   /** Silah efektleri tek bir Graphics katmanına çizilir. */
