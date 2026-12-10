@@ -34,6 +34,8 @@ interface Bar {
   y: number;
   w: number;
   h: number;
+  /** kalkan şeridinin üst kenarı (F6Q telefon: `hpBlock`); yoksa çubuğun 4 px üstü */
+  lineY?: number;
 }
 
 /**
@@ -46,7 +48,7 @@ export function buildSurvHud(scene: Phaser.Scene, g: SurvHost, bar: Bar): (() =>
   const sx = bar.x + bar.w + 6,
     cy = bar.y + bar.h / 2;
   if (v0.k === 'shield') {
-    const y = bar.y - 4,
+    const y = bar.lineY ?? bar.y - 4,
       bg = scene.add.rectangle(bar.x, y, bar.w, 3, 0x0b1a24, 0.9).setOrigin(0),
       fill = scene.add.rectangle(bar.x, y, 0, 3, v0.c).setOrigin(0);
     let last = v0.f,
