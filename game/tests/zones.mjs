@@ -271,9 +271,13 @@ async function forceWarn(pg, specs) {
       moving = () =>
         [U.bannerBox, ...U.noticeStack].some((b) => b?.active && U.tweens.getTweensOf(b).length > 0);
     const t0 = performance.now();
+    // F6M yaması (zones-stable-wait): rozetler art arda kareler boyunca aynı kalmalı (yerleşim kare kare güncellenir)
+    let prev = '';
     for (let quiet = 0; quiet < 4 && performance.now() - t0 < 30000;) {
       await frame();
-      quiet = moving() ? 0 : quiet + 1;
+      const k = JSON.stringify(U.warnProbe.map((r) => [r.x, r.y, r.w, r.h]));
+      quiet = moving() || !U.warnProbe.length || k !== prev ? 0 : quiet + 1;
+      prev = k;
     }
     return {
       w: U.warnProbe.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, ax: r.ax, ay: r.ay })),
