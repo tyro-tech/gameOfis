@@ -6,7 +6,7 @@ import type { ModeId } from './mode';
 
 /**
  * Mod menüsü (F5A; vizyon §4, ADR 0016 §2): Hikâye · Survivor · Fazla Mesai (F6B: tek tempo, `prefs.pace` yok;
- * eski Kısa/Tam yeri `pace` kutusu olarak boş kalır, yerleşim değişmesin). Saf modül (Phaser yok, `Save` yok); sahne `scenes/ModeScene.ts`. Birim testi mode-menu.test.ts.
+ * F6T: eski Kısa/Tam yeri kalktı, kartlar Ayarlar satırına iner). Saf modül (Phaser yok, `Save` yok); sahne `scenes/ModeScene.ts`. Birim testi mode-menu.test.ts.
  *
  * BAYRAK: `modes.json menu.on` (varsayılan `true`, F5F) ya da yerel test kancası `?modes` (`?modes=0` kapatır). Kapalıyken
  * akış birebir bugünkü: açılış → Personel Dosyası, Hikâye seçilemez (`story.enabled: false`).
@@ -155,8 +155,6 @@ export interface MenuLayout {
   cards: Box[];
   /** kart içi yerleşim (MENU_MODES sırasıyla) */
   inner: CardInner[];
-  /** Kısa/Tam anahtarı */
-  pace: Box;
   /** Ayarlar (Özlük/Sicil Personel Dosyası'nda ve çay ocağında) */
   row: Box[];
 }
@@ -165,7 +163,6 @@ export const MIN_TAP = 44;
 const M = 16,
   GAP = 12,
   ROW_H = 44,
-  PACE_H = 44,
   /** dikey kart yüksekliği aralığı (marka yoksa alt sınır) */
   CARD_MIN = 76,
   CARD_MAX = 172,
@@ -238,7 +235,7 @@ export function cardInner(b: Box, landscape: boolean, n: number, need: number): 
 }
 
 /**
- * Yerleşim (saf): dikey telefonda kartlar alt alta (başparmak bölgesi alt yarı), altta Kısa/Tam ve Ayarlar; yatay
+ * Yerleşim (saf): dikey telefonda kartlar alt alta (başparmak bölgesi alt yarı), altta Ayarlar; yatay
  * (PC) kartlar yan yana. Her hedef ≥ 44 pt; hepsi güvenli alanın içinde. `n`: kart başına büst sayısı; `need`: kart
  * başına çip satırı genişliği (varsayılan: MENU_LABEL çiplerinin tahmini).
  */
@@ -256,14 +253,13 @@ export function menuLayout(
     bottom = H - sa.bottom - 10,
     cw = Math.min(COL_W, R - L),
     cx = Math.round((L + R) / 2);
-  // alttan yukarı: düğme satırı, eski Kısa/Tam yeri (F6B: boş, yerleşim sabit)
+  // alttan yukarı: düğme satırı (Ayarlar), hemen üstünde kartlar (F6T: eski Kısa/Tam yeri kalktı, boşluk kapandı)
   const rowY = bottom - ROW_H,
     third = Math.floor((cw - 2 * 8) / 3),
-    row = [{ x: Math.round(cx - third / 2), y: rowY, w: third, h: ROW_H }],
-    pace = { x: Math.round(cx - cw / 2), y: rowY - GAP - PACE_H, w: cw, h: PACE_H };
+    row = [{ x: Math.round(cx - third / 2), y: rowY, w: third, h: ROW_H }];
   const logo = { x: L, y: top },
     head = { x: cx, y: top + 52 },
-    areaBot = pace.y - GAP - (landscape ? 8 : 4);
+    areaBot = rowY - GAP - (landscape ? 8 : 4);
   /** marka bloğu yüksekliği: logo (px + kontur payı) + 6 + slogan satırı */
   const brandH = (size: 48 | 32) => size + 8 + 6 + TAG_H;
   let brand: MenuLayout['brand'] = null;
@@ -276,11 +272,10 @@ export function menuLayout(
     let h: number, y: number;
     const room = areaBot - (top + 4) - (brandH(size) + 18 + 20);
     if (room >= CARD_LAND_MIN) {
-      // marka + başlık + kartlar + Kısa/Tam + Ayarlar tek yığın, dikeyde ortalı
+      // marka + başlık + kartlar + Ayarlar tek yığın, dikeyde ortalı
       h = Math.min(CARD_LAND_MAX, room);
       const slack = room - h,
         up = Math.ceil(slack / 2);
-      pace.y -= up;
       for (const r of row) r.y -= up;
       const bTop = top + 4 + Math.floor(slack / 2);
       brand = { x: cx, y: bTop, size, tagY: bTop + size + 8 + 6 };
@@ -318,7 +313,7 @@ export function menuLayout(
     for (let i = 0; i < 3; i++) cards.push({ x, y: y0 + i * (h + GAP), w: cw, h });
   }
   const inner = cards.map((b, i) => cardInner(b, landscape, n[i] ?? 1, need[i] ?? 0));
-  return { landscape, logo, brand, head, cards, inner, pace, row };
+  return { landscape, logo, brand, head, cards, inner, row };
 }
 
 /** Kart içi kutular kartın içinde mi, birbirine biniyor mu (test ve sahne denetimi). */
@@ -351,7 +346,6 @@ export function menuFits(Lo: MenuLayout, W: number, H: number): string[] {
   const err: string[] = [];
   const all: [string, Box][] = [
     ...Lo.cards.map((b, i) => [`kart${i}`, b] as [string, Box]),
-    ['tempo', Lo.pace],
     ...Lo.row.map((b, i) => [`satır${i}`, b] as [string, Box]),
   ];
   for (const [n, b] of all) {

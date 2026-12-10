@@ -39,7 +39,6 @@ export interface ModeProbe {
   /** vurgulu kart (klavye odağıyla değişir) ve basılı kartların iniş payı (px) */
   on: MenuMode;
   lift: number[];
-  pace: Box;
   row: Box[];
   focus: MenuMode;
   W: number;
@@ -198,7 +197,6 @@ export class ModeScene extends Phaser.Scene {
       drawn: cards.map((c) => c.drawn),
       on: focus,
       lift: cards.map((c) => c.lift()),
-      pace: L.pace,
       row: L.row,
       focus,
       W,
