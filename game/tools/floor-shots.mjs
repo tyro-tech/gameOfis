@@ -154,6 +154,7 @@ async function capture(dist, port, dev) {
   // 2 dk: oyun içi 120 sn (kalan adımlar), aynı yöne yürüyüş
   await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
+    G.timeline.q = []; // boss/olay kartı kareyi kapatmasın (yalnız zemin görüntüsü)
     for (let i = 1200; i < 7200; i++) {
       G.joy = { ox: 200, oy: 400, x: 240, y: 430 };
       G.p.hp = G.p.maxHp;

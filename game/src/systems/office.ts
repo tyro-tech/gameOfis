@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addOfficeArtTexture, drawOfficeArt, officeArtPixels } from '../art/office-art';
 import { glowTexture } from '../ui/frames';
 import { LABEL_FONT, labelFontReady, pixelLabelCanvas } from '../ui/pixel-label';
 import { FLOOR, LOBBY, blockOf, col, planBlock, type BlockPlan, type PlanRect } from './floor-plan';
@@ -7,10 +8,13 @@ import { FLOOR, LOBBY, blockOf, col, planBlock, type BlockPlan, type PlanRect } 
  * Ofis zemini ve dekoru (F6M kat planı): dünya 320 birimlik bloklar, her blok `floor-plan.ts planBlock` ile run
  * tohumundan (bölge tipi + el yapımı varyant + ayna; şablonlar `data/office-rooms.json`). IT şirketi, Ataşehir 24. kat
  * "Kartal Yuvası"; merkez blok her run asansör lobisi + resepsiyon + tabela.
- * Blok görüşe (+ MARGIN) girince bir kez kurulur: zemin + duvar + zemin parçaları + gölgeler tek Graphics, mobilyalar
- * Image (anahtar veriden, atlasta yoksa atlanır: Artist yeni kareyi aynı adla ekleyince görünür). Görüşten
- * 2 × MARGIN uzaklaşınca silinir. Eskiden 96'lık hücre deseniydi ve kamera her 64 birimde bütün zemini yeniden
- * çiziyordu. Çarpışma yok (Cenk, F6M): herkes mobilyanın içinden geçer.
+ * Blok görüşe (+ MARGIN) girince bir kez kurulur, görüşten 2 × MARGIN uzaklaşınca silinir:
+ * - oda zemini F6N karesinden döşenen tek TileSprite (karesi olmayan bölgede kodla desen), koridor + zemin parçası
+ *   (halı, paspas, seramik, merdiven) + gölgeler Graphics;
+ * - duvar/cam/kapı F6N `office` karesi (16'lık ızgara, kollar `floor-plan` hesaplar), eşyalar Image: anahtar
+ *   veriden, önce `office` dokusu (alt orta çapa), yoksa `sp` atlası; ikisinde de yoksa atlanır.
+ * Eskiden 96'lık hücre deseniydi ve kamera her 64 birimde bütün zemini yeniden çiziyordu.
+ * Çarpışma yok (Cenk, F6M): herkes mobilyanın içinden geçer.
  */
 const T = 16,
   MARGIN = 96;
@@ -21,7 +25,12 @@ const SIGN_KEY = 'fx_sign_label';
 
 interface BlockView {
   plan: BlockPlan;
+  /** zemin: koridor (+ karesiz bölgede oda deseni) */
   gfx: Phaser.GameObjects.Graphics;
+  /** döşenen oda zemini (F6N karesi) */
+  tile: Phaser.GameObjects.TileSprite | null;
+  /** zemin parçaları + gölgeler */
+  top: Phaser.GameObjects.Graphics;
   imgs: Phaser.GameObjects.Image[];
 }
 
@@ -35,11 +44,15 @@ const tileHash = (i: number, j: number) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (h ^ (h >>> 16)) >>> 0;
 };
+const mod48 = (n: number) => ((n % 48) + 48) % 48;
 
 export class Office {
   private blocks = new Map<string, BlockView>();
-  private racks: Phaser.GameObjects.Image[] = [];
+  /** çok kareli eşyalar (sunucu ışıkları, çay ocağı buharı): `anim` verisiyle döner */
+  private anims: Phaser.GameObjects.Image[] = [];
   private key = '';
+  /** kurulacak bloklar: görünür olan hemen, yalnız paydaki kare başına bir tane (telefonda takılma olmasın) */
+  private pending: [number, number][] = [];
   /** fazla mesai karanlığı (GameScene.setOvertimeDark): monitör ışıkları karanlık katmanın üstüne çıkar */
   private night: { depth: number } | null = null;
   /** ölçüm (F6M rapor): kurulan blok sayısı ve toplam kurma süresi (ms) */
@@ -49,6 +62,9 @@ export class Office {
     private scene: Phaser.Scene,
     private seed = 0,
   ) {
+    addOfficeArtTexture(scene); // F6N `office` dokusu (duvar, kapı, asansör, bölge eşyaları, zemin)
+    for (const z of [FLOOR.lobby, ...Object.values(FLOOR.zones)])
+      if (z.floor.tile) this.floorTexture(z.floor.tile);
     scene.add.image(SIGN.x, SIGN.y, 'sp', 'psign_0').setDepth(-9e5);
     // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (ui/pixel-label.ts: Tiny5 8 px = 1 dünya
     // pikseli, ikili piksel, 1 px düşen gölge), levhanın hemen ÜSTÜNDE iki satır.
@@ -80,46 +96,63 @@ export class Office {
       this.key = key;
       this.sync(want, r(MARGIN * 2));
     }
+    if (this.pending.length) {
+      const [a0, a1, b0, b1] = r(0);
+      let budget = 1;
+      this.pending = this.pending.filter(([i, j]) => {
+        const id = `${i},${j}`;
+        if (this.blocks.has(id)) return false;
+        const seen = i >= a0 && i <= a1 && j >= b0 && j <= b1;
+        if (!seen && budget <= 0) return true;
+        if (!seen) budget--;
+        this.blocks.set(id, this.build(i, j));
+        return false;
+      });
+      this.anims = [...this.blocks.values()].flatMap((b) => b.imgs).filter((m) => m.getData('k'));
+    }
     const f = Math.floor(time / 400);
-    this.racks.forEach((m, n) => m.setFrame(`prack_${(f + n) % 2}`));
+    this.anims.forEach((m, n) => {
+      const k = m.getData('k') as string;
+      m.setFrame(`${k}_${(f + n) % FLOOR.anim[k]}`);
+    });
   }
 
   /** Kurulu blokların planı (sonraki kart: kapı noktaları → doğuş kaynağı). */
   plans(): BlockPlan[] {
     return [...this.blocks.values()].map((b) => b.plan);
   }
-  /** Ölçüm: kurulu blok, nesne (Image + Graphics) ve Graphics komut sayısı. */
+  /** Ölçüm: kurulu blok, nesne (Image + Graphics + TileSprite) ve Graphics komut sayısı. */
   stats() {
     let objects = 0,
       cmds = 0;
     for (const b of this.blocks.values()) {
-      objects += b.imgs.length + 1;
-      cmds += (b.gfx as unknown as { commandBuffer: unknown[] }).commandBuffer.length;
+      objects += b.imgs.length + 2 + (b.tile ? 1 : 0);
+      for (const g of [b.gfx, b.top])
+        cmds += (g as unknown as { commandBuffer: unknown[] }).commandBuffer.length;
     }
     return { blocks: this.blocks.size, objects, cmds, ...this.perf };
   }
 
   private sync([i0, i1, j0, j1]: number[], [k0, k1, l0, l1]: number[]) {
+    this.pending = [];
     for (let i = i0; i <= i1; i++)
-      for (let j = j0; j <= j1; j++) {
-        const id = `${i},${j}`;
-        if (!this.blocks.has(id)) this.blocks.set(id, this.build(i, j));
-      }
+      for (let j = j0; j <= j1; j++) if (!this.blocks.has(`${i},${j}`)) this.pending.push([i, j]);
     for (const [id, b] of this.blocks)
       if (b.plan.bi < k0 || b.plan.bi > k1 || b.plan.bj < l0 || b.plan.bj > l1) {
         b.gfx.destroy();
+        b.top.destroy();
+        b.tile?.destroy();
         b.imgs.forEach((m) => m.destroy());
         this.blocks.delete(id);
       }
-    this.racks = [...this.blocks.values()]
-      .flatMap((b) => b.imgs)
-      .filter((m) => m.frame.name.startsWith('prack'));
+    this.anims = [...this.blocks.values()].flatMap((b) => b.imgs).filter((m) => m.getData('k'));
   }
 
   private build(bi: number, bj: number): BlockView {
     const t0 = performance.now();
     const plan = planBlock(bi, bj, this.seed),
-      g = this.scene.add.graphics().setDepth(-1e6);
+      scene = this.scene,
+      g = scene.add.graphics().setDepth(-1e6);
     // zemin: koridor şeritleri + oda (bölge tonu)
     const B = plan.block,
       Rm = plan.room,
@@ -131,31 +164,56 @@ export class Office {
       { x: Rm.x + Rm.w, y: Rm.y, w: c, h: Rm.h },
     ])
       this.pattern(g, r, FLOOR.corridor.pattern, col(FLOOR.corridor.a), col(FLOOR.corridor.b));
-    this.pattern(g, Rm, plan.floor.pattern, col(plan.floor.a), col(plan.floor.b));
-    for (const p of plan.pads) this.pad(g, p, p.style);
-    this.walls(g, plan);
-    // mobilya gölgeleri (alt kenarda)
-    const tex = this.scene.textures.get('sp'),
-      has = (k: string) => tex.has(`${k}_0`);
-    g.fillStyle(0x000000, 0.25);
+    const tileKey = plan.floor.tile ? this.floorTexture(plan.floor.tile) : null;
+    const tile = tileKey
+      ? scene.add
+          .tileSprite(Rm.x, Rm.y, Rm.w, Rm.h, tileKey)
+          .setOrigin(0, 0)
+          .setDepth(-1e6 + 1)
+      : null;
+    if (!tile) this.pattern(g, Rm, plan.floor.pattern, col(plan.floor.a), col(plan.floor.b));
+    // halı, paspas, seramik, merdiven ve gölgeler: döşeme karesinin üstünde ayrı Graphics
+    const top = scene.add.graphics().setDepth(-1e6 + 2);
+    for (const p of plan.pads) this.pad(top, p, p.style);
+    const sp = scene.textures.get('sp'),
+      of = scene.textures.get('office'),
+      src = (k: string) => (of.has(`${k}_0`) ? 'office' : sp.has(`${k}_0`) ? 'sp' : null);
+    top.fillStyle(0x000000, 0.25);
     for (const it of plan.items) {
-      if (!has(it.key)) continue;
-      const f = tex.get(`${it.key}_0`);
-      g.fillEllipse(it.x, it.y + f.height / 2 - 1, f.width * 0.9, 4);
+      const s = src(it.key);
+      if (!s) continue;
+      const f = scene.textures.getFrame(s, `${it.key}_0`);
+      top.fillEllipse(it.x, it.y + f.height / 2 - 1, f.width * 0.9, 4);
     }
-    if (plan.zone === LOBBY) g.fillEllipse(SIGN.x, SIGN.y + 10, 36, 4);
+    if (plan.zone === LOBBY) top.fillEllipse(SIGN.x, SIGN.y + 10, 36, 4);
 
     const imgs: Phaser.GameObjects.Image[] = [];
+    // duvar / cam / kapı (F6N): 16'lık hücre, kare 16×22 sol üstten, derinlik hücre alt kenarı
+    for (const w of plan.walls)
+      if (of.has(w.key))
+        imgs.push(
+          scene.add
+            .image(w.x, w.y, 'office', w.key)
+            .setOrigin(0, 0)
+            .setDepth(-9e5 + (w.y + w.h) * 0.01),
+        );
     for (const it of plan.items) {
-      if (!has(it.key)) continue; // anahtar henüz atlasta yok (Artist): sessizce atla
-      imgs.push(this.scene.add.image(it.x, it.y, 'sp', `${it.key}_0`).setDepth(-9e5 + it.y * 0.01));
+      const s = src(it.key);
+      if (!s) continue; // anahtar iki dokuda da yok: sessizce atla (Artist aynı adla ekleyince görünür)
+      const m = scene.add.image(it.x, it.y, s, `${it.key}_0`);
+      // `office` eşyaları alt orta çapalı (F6N kuralı): veri merkez verir, ayak = merkez + yarım boy
+      if (s === 'office') m.setOrigin(0.5, 1).setY(it.y + m.height / 2);
+      m.setDepth(-9e5 + it.y * 0.01);
+      if ((FLOOR.anim[it.key] ?? 1) > 1) m.setData('k', it.key);
+      imgs.push(m);
       // ışık (G4, Katana Zero yaklaşımı): masadaki monitörlerin yumuşak mavi parıltısı, additive; masayla
       // birlikte kurulur/silinir. Tek doku, shader yok.
-      if (it.key === 'pdesk')
+      const gy = FLOOR.glow[it.key];
+      if (gy !== undefined)
         imgs.push(
           this.light(
-            this.scene.add
-              .image(it.x, it.y - 17, glowTexture(this.scene))
+            scene.add
+              .image(it.x, it.y + gy, glowTexture(scene))
               .setDisplaySize(64, 34)
               .setTint(0x4fd3ff)
               .setBlendMode(Phaser.BlendModes.ADD)
@@ -166,7 +224,23 @@ export class Office {
     }
     this.perf.built++;
     this.perf.buildMs += performance.now() - t0;
-    return { plan, gfx: g, imgs };
+    return { plan, gfx: g, tile, top, imgs };
+  }
+
+  /** F6N zemin karesinden döşenebilir tek doku (TileSprite kendi dokusuyla döşer, atlas karesiyle değil). */
+  private floorTexture(tile: string): string | null {
+    const key = `ofl_${tile}`;
+    if (this.scene.textures.exists(key)) return key;
+    const px = officeArtPixels(`${tile}_0`);
+    if (!px) return null;
+    const cv = document.createElement('canvas');
+    cv.width = px.w;
+    cv.height = px.h;
+    const g = cv.getContext('2d')!;
+    g.imageSmoothingEnabled = false;
+    drawOfficeArt(g, `${tile}_0`, 0, 0);
+    this.scene.textures.addCanvas(key, cv)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return key;
   }
 
   /** Zemin deseni dünya ızgarasına hizalı (bloklar arası dikiş yok). */
@@ -223,7 +297,7 @@ export class Office {
     for (let y = Math.ceil(r.y / step) * step; y < y1; y += step) g.fillRect(r.x, y, r.w, 1);
   }
 
-  /** Zemin parçası (masa, tezgâh, asansör, raf, halı, yükseltilmiş taban…); renkler veriden. */
+  /** Zemin parçası (halı, paspas, seramik, merdiven); renkler veriden. Katı eşyalar F6N karesi. */
   private pad(g: Phaser.GameObjects.Graphics, p: PlanRect, style: string) {
     const st = FLOOR.styles[style];
     if (!st) return;
@@ -231,71 +305,19 @@ export class Office {
       hi = col(st.hi),
       line = col(st.line),
       { x, y, w, h } = p;
-    if (st.solid) g.fillStyle(0x000000, 0.25).fillRect(x + 1, y + h, w, 2); // düşen gölge
     g.fillStyle(fill).fillRect(x, y, w, h);
-    switch (style) {
-      case 'raised':
-      case 'tile':
-        g.fillStyle(line);
-        for (let q = 0; q < w; q += 8) g.fillRect(x + q, y, 1, h);
-        for (let q = 0; q < h; q += 8) g.fillRect(x, y + q, w, 1);
-        return;
-      case 'stairs':
-        for (let q = 0; q < h; q += 8) {
-          g.fillStyle(hi).fillRect(x, y + q, w, 2);
-          g.fillStyle(line).fillRect(x, y + q + 6, w, 1);
-        }
-        return;
-      case 'rug':
-      case 'mat':
-        g.lineStyle(1, line).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-        g.lineStyle(1, hi).strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
-        return;
-      case 'elevator':
-        // çerçeve, iki kanat, orta derz, üstte kat göstergesi
-        g.fillStyle(hi).fillRect(x + 3, y + 6, w - 6, h - 8);
-        g.fillStyle(fill).fillRect(x + 5, y + 8, w / 2 - 6, h - 10);
-        g.fillStyle(fill).fillRect(x + w / 2 + 1, y + 8, w / 2 - 6, h - 10);
-        g.fillStyle(line).fillRect(x + w / 2 - 0.5, y + 8, 1, h - 10);
-        g.fillStyle(0xe6b422).fillRect(x + w / 2 - 3, y + 2, 6, 2);
-        break;
-      case 'shelf':
-        g.fillStyle(hi);
-        if (w >= h) for (let q = 2; q < w - 2; q += 10) g.fillRect(x + q, y + 2, 6, h - 4);
-        else for (let q = 2; q < h - 2; q += 10) g.fillRect(x + 2, y + q, w - 4, 6);
-        break;
-      case 'boxes':
-        g.fillStyle(hi).fillRect(x, y, w, 2);
-        g.fillStyle(line, 0.5).fillRect(x + w / 2 - 0.5, y, 1, h);
-        break;
-      default:
-        g.fillStyle(hi).fillRect(x, y, w, 2); // masa / tezgâh üst ışığı (sol üst)
-    }
-    g.lineStyle(1, line).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  }
-
-  /** İnce duvar (koyu, üstte bir piksel ışık) ve cam bölme (açık camgöbeği, 24'te bir dikme); kapıda eşik. */
-  private walls(g: Phaser.GameObjects.Graphics, plan: BlockPlan) {
-    const W = FLOOR.walls;
-    for (const w of plan.walls) {
-      if (w.kind === 'glass') {
-        g.fillStyle(col(W.glass.fill), W.glass.alpha).fillRect(w.x, w.y, w.w, w.h);
-        g.fillStyle(col(W.glass.hi));
-        if (w.w >= w.h) for (let q = 0; q <= w.w - 2; q += 24) g.fillRect(w.x + q, w.y, 2, w.h);
-        else for (let q = 0; q <= w.h - 2; q += 24) g.fillRect(w.x, w.y + q, w.w, 2);
-      } else {
-        g.fillStyle(col(W.wall.fill)).fillRect(w.x, w.y, w.w, w.h);
-        g.fillStyle(col(W.wall.hi));
-        if (w.w >= w.h) g.fillRect(w.x, w.y + 1, w.w, 1);
-        else g.fillRect(w.x + 1, w.y, 1, w.h);
+    if (style === 'tile') {
+      g.fillStyle(line);
+      for (let q = 0; q < w; q += 8) g.fillRect(x + q, y, 1, h);
+      for (let q = 0; q < h; q += 8) g.fillRect(x, y + q, w, 1);
+    } else if (style === 'stairs') {
+      for (let q = 0; q < h; q += 8) {
+        g.fillStyle(hi).fillRect(x, y + q, w, 2);
+        g.fillStyle(line).fillRect(x, y + q + 6, w, 1);
       }
-    }
-    g.fillStyle(col(W.sill));
-    const half = FLOOR.doorW / 2 - 1;
-    for (const d of plan.doors) {
-      if (!d.room) continue;
-      if (d.dir === 'n' || d.dir === 's') g.fillRect(d.x - half, d.y - (d.dir === 's' ? 2 : 0), half * 2, 2);
-      else g.fillRect(d.x - (d.dir === 'e' ? 2 : 0), d.y - half, 2, half * 2);
+    } else {
+      g.lineStyle(1, line).strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      g.lineStyle(1, hi).strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
     }
   }
 
@@ -312,5 +334,3 @@ export class Office {
     for (const b of this.blocks.values()) for (const m of b.imgs) if (m.name === 'light') this.light(m);
   }
 }
-
-const mod48 = (n: number) => ((n % 48) + 48) % 48;

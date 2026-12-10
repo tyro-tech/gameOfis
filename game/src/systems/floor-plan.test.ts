@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { officeArtPixels } from '../art/office-art';
 import {
   BLOCK,
   FLOOR,
@@ -127,21 +128,30 @@ describe('kat planı (F6M)', () => {
     expect(b.doors[0].x).toBe(ROOM - a.doors[0].x);
   });
 
-  it('odalı varyantlarda kapı noktası var, kapı boşluğunda duvar yok', () => {
+  it('odalı varyantlarda her odanın kapısı var; kapı noktasında kapı karesi, duvarlar 16 ızgarasında', () => {
     for (const { v } of allVariants()) {
-      if (!v.rooms?.length) continue;
-      const { doors, walls } = expandVariant(v, false);
-      expect(doors.length, v.id).toBeGreaterThanOrEqual(v.rooms.length);
-      for (const d of doors) {
-        const blocked = walls.some(
-          (w) => d.x > w.x && d.x < w.x + w.w && d.y > w.y - 1 && d.y < w.y + w.h + 1,
-        );
-        expect(blocked, `${v.id} kapı ${d.x},${d.y}`).toBe(false);
+      for (const mirror of [false, true]) {
+        const { doors, walls } = expandVariant(v, mirror);
+        const want = (v.rooms ?? []).reduce((n, r) => n + (r.doors?.length ?? 0), 0);
+        expect(doors.filter((d) => d.room).length, v.id).toBe(want);
+        for (const w of walls) {
+          expect(w.x % 16, `${v.id} ${w.key}`).toBe(0);
+          expect(w.y % 16, `${v.id} ${w.key}`).toBe(0);
+        }
+        for (const d of doors.filter((d) => d.room)) {
+          // kapı noktası kapı hücresinin dış kenarının ortası
+          const cx = d.dir === 'e' ? d.x - 8 : d.dir === 'w' ? d.x + 8 : d.x,
+            cy = d.dir === 's' ? d.y - 8 : d.dir === 'n' ? d.y + 8 : d.y;
+          const cell = walls.find((w) => cx > w.x && cx < w.x + w.w && cy > w.y && cy < w.y + w.h);
+          expect(cell?.door, `${v.id} ${mirror} kapı ${d.x},${d.y}`).toBe(true);
+          const pre = cell?.kind === 'glass' ? 'glassdoor' : 'door';
+          expect(cell?.key, v.id).toBe(`${pre}_${d.dir === 'n' || d.dir === 's' ? 'h' : 'v'}_0`);
+        }
       }
     }
   });
 
-  it('sprite anahtarları atlasta, boyları atlasla aynı', () => {
+  it('sprite anahtarları atlasta (`sp`) ya da F6N `office` dokusunda, boyları veriyle aynı', () => {
     const raw = JSON.parse(
       readFileSync(new URL('../../public/assets/sprites.json', import.meta.url), 'utf8'),
     );
@@ -153,13 +163,27 @@ describe('kat planı (F6M)', () => {
           ...(v as { frame: { w: number; h: number } }),
         }));
     const atlas = new Map(list.map((f) => [f.filename, f.frame]));
-    const keys = new Set<string>();
-    for (const { v } of allVariants()) for (const it of expandVariant(v, false).items) keys.add(it.key);
+    const size = (name: string) => {
+      const o = officeArtPixels(name);
+      return o ? { w: o.w, h: o.h } : atlas.get(name);
+    };
+    const keys = new Set<string>(),
+      tiles = new Set<string>();
+    for (const { v } of allVariants())
+      for (const m of [false, true]) {
+        const e = expandVariant(v, m);
+        for (const it of e.items) keys.add(it.key);
+        for (const w of e.walls) tiles.add(w.key);
+      }
     for (const k of keys) {
-      const f = atlas.get(`${k}_0`);
+      const f = size(`${k}_0`);
       expect(f, k).toBeTruthy();
       expect(FLOOR.sizes[k], k).toEqual([f!.w, f!.h]);
+      for (let n = 1; n < (FLOOR.anim[k] ?? 1); n++) expect(size(`${k}_${n}`), `${k}_${n}`).toBeTruthy();
     }
+    for (const t of tiles) expect(officeArtPixels(t), t).toBeTruthy();
+    for (const z of [FLOOR.lobby, ...Object.values(FLOOR.zones)])
+      if (z.floor.tile) expect(officeArtPixels(`${z.floor.tile}_0`), z.floor.tile).toBeTruthy();
   });
 
   it('blok ızgarası: blok 320, oda 288, komşu odalar arası 32 koridor', () => {

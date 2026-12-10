@@ -19,7 +19,6 @@ type RawItem = [key: string, x: number, y: number];
 interface RawDoorSpec {
   side: Dir;
   at: number;
-  w?: number;
   kind?: string;
 }
 interface RawRoom {
@@ -42,9 +41,13 @@ interface RawVariant {
   items?: RawItem[];
   pads?: RawPad[];
   rooms?: RawRoom[];
+  /** dolu duvar şeridi (tek hücre kalın dikdörtgen, kapısız) */
+  lines?: RawRoom[];
   doors?: [x: number, y: number, dir: Dir, kind: string][];
 }
 export interface FloorStyle {
+  /** döşenen zemin karesi (`office` dokusu, F6N); yoksa `pattern` + a/b kodla */
+  tile?: string;
   pattern: string;
   a: string;
   b: string;
@@ -60,16 +63,17 @@ interface RawFloor {
   period: number;
   fillMax: number;
   pocket: number;
-  doorW: number;
+  cell: number;
   corridor: FloorStyle;
   sizes: Record<string, [number, number]>;
+  /** çok kareli anahtar → kare sayısı (`<anahtar>_0..n-1` döner) */
+  anim: Record<string, number>;
+  /** monitör ışığı alan anahtar → ışığın merkeze göre y kayması */
+  glow: Record<string, number>;
   groups: Record<string, RawItem[]>;
   styles: Record<string, { fill: string; hi: string; line: string; solid: boolean }>;
-  walls: {
-    wall: { t: number; fill: string; hi: string };
-    glass: { t: number; fill: string; hi: string; alpha: number };
-    sill: string;
-  };
+  /** duvar türü → kapı karesi öneki (`<önek>_h_0` yatay, `_v_0` dikey) */
+  walls: Record<string, string>;
   lobby: { floor: FloorStyle; variant: RawVariant };
   rare: Record<'kitchen' | 'server', { chance: number; shift: number }>;
   zones: Record<string, RawZone>;
@@ -163,8 +167,11 @@ export interface PlanRect {
 export interface PlanPad extends PlanRect {
   style: string;
 }
+/** Duvar ızgarası hücresi (16×16, sol üst); `key` kare adı (`wall_es_0`, `glassdoor_h_0`…). */
 export interface PlanWall extends PlanRect {
-  kind: 'wall' | 'glass';
+  kind: string;
+  key: string;
+  door: boolean;
 }
 export interface PlanDoor {
   x: number;
@@ -200,6 +207,7 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
     fx = (x: number) => (mirror ? R - x : x),
     fr = <T extends PlanRect>(r: T): T => (mirror ? { ...r, x: R - r.x - r.w } : { ...r });
   const items: PlanItem[] = [];
+  const walls: PlanWall[] = [];
   for (const [key, x, y] of v.items ?? []) {
     if (key.startsWith('@')) {
       for (const [k2, dx, dy] of FLOOR.groups[key.slice(1)] ?? [])
@@ -207,7 +215,6 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
     } else items.push({ key, x: fx(x), y });
   }
   const pads = (v.pads ?? []).map((p) => fr({ x: p.x, y: p.y, w: p.w, h: p.h, style: p.style }));
-  const walls: PlanWall[] = [];
   const doors: PlanDoor[] = (v.doors ?? []).map(([x, y, dir, kind]) => ({
     x: fx(x),
     y,
@@ -215,54 +222,61 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
     kind,
     room: false,
   }));
-  const zoneKind = v.id.split('-')[0];
-  for (const rm of v.rooms ?? []) {
-    const kind = rm.wall === 'glass' ? 'glass' : 'wall',
-      t = FLOOR.walls[kind].t;
-    const r = fr({ x: rm.x, y: rm.y, w: rm.w, h: rm.h });
-    const specs = (rm.doors ?? []).map((d) => ({
-      ...d,
-      side: mirror ? MIRROR_DIR[d.side] : d.side,
-      at: mirror && (d.side === 'n' || d.side === 's') ? 1 - d.at : d.at,
-    }));
-    for (const side of ['n', 's', 'w', 'e'] as Dir[]) {
-      const horiz = side === 'n' || side === 's',
-        len = horiz ? r.w : r.h,
-        gaps = specs
-          .filter((d) => d.side === side)
-          .map((d) => {
-            const w = d.w ?? FLOOR.doorW,
-              c = Math.round(d.at * len);
-            const along = horiz ? r.x + c : r.y + c;
-            doors.push({
-              x: horiz ? along : side === 'w' ? r.x : r.x + r.w,
-              y: horiz ? (side === 'n' ? r.y : r.y + r.h) : along,
-              dir: side,
-              kind: d.kind ?? zoneKind,
-              room: true,
-            });
-            return [c - w / 2, c + w / 2] as const;
-          })
-          .sort((a, b) => a[0] - b[0]);
-      let s = 0;
-      for (const [g0, g1] of [...gaps, [len, len] as const]) {
-        if (g0 > s) {
-          const a = s,
-            l = g0 - s;
-          walls.push(
-            side === 'n'
-              ? { x: r.x + a, y: r.y, w: l, h: t, kind }
-              : side === 's'
-                ? { x: r.x + a, y: r.y + r.h - t, w: l, h: t, kind }
-                : side === 'w'
-                  ? { x: r.x, y: r.y + a, w: t, h: l, kind }
-                  : { x: r.x + r.w - t, y: r.y + a, w: t, h: l, kind },
-          );
-        }
-        s = Math.max(s, g1);
-      }
+  const zoneKind = v.id.split('-')[0],
+    C = FLOOR.cell,
+    cells = new Map<string, { gx: number; gy: number; kind: string; door: '' | 'h' | 'v' }>(),
+    put = (gx: number, gy: number, kind: string, door: '' | 'h' | 'v' = '') => {
+      const id = `${gx},${gy}`,
+        old = cells.get(id);
+      if (!old || door) cells.set(id, { gx, gy, kind, door: door || (old?.door ?? '') });
+    },
+    clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+  // odalar ve şeritler 16'lık ızgarada: dikdörtgenin çevre hücreleri duvar, kapı çevrede bir hücre
+  for (const [rm, solid] of [
+    ...(v.rooms ?? []).map((r) => [r, false] as const),
+    ...(v.lines ?? []).map((r) => [r, true] as const),
+  ]) {
+    const kind = rm.wall,
+      r = fr({ x: rm.x, y: rm.y, w: rm.w, h: rm.h }),
+      x0 = Math.round(r.x / C),
+      y0 = Math.round(r.y / C),
+      x1 = Math.round((r.x + r.w) / C) - 1,
+      y1 = Math.round((r.y + r.h) / C) - 1;
+    for (let gx = x0; gx <= x1; gx++)
+      for (let gy = y0; gy <= y1; gy++)
+        if (solid || gx === x0 || gx === x1 || gy === y0 || gy === y1) put(gx, gy, kind);
+    for (const d0 of rm.doors ?? []) {
+      const side = mirror ? MIRROR_DIR[d0.side] : d0.side,
+        at = mirror && (side === 'n' || side === 's') ? 1 - d0.at : d0.at,
+        horiz = side === 'n' || side === 's',
+        g = horiz
+          ? clamp(Math.floor((r.x + at * r.w) / C), x0 + 1, x1 - 1)
+          : clamp(Math.floor((r.y + at * r.h) / C), y0 + 1, y1 - 1),
+        gx = horiz ? g : side === 'w' ? x0 : x1,
+        gy = horiz ? (side === 'n' ? y0 : y1) : g;
+      put(gx, gy, kind, horiz ? 'h' : 'v');
+      doors.push({
+        x: horiz ? gx * C + C / 2 : side === 'w' ? gx * C : gx * C + C,
+        y: horiz ? (side === 'n' ? gy * C : gy * C + C) : gy * C + C / 2,
+        dir: side,
+        kind: d0.kind ?? zoneKind,
+        room: true,
+      });
     }
   }
+  // kollar: komşu hücre de duvar/kapıysa o yöne kol (n e s w sırası), kare `<tür>_<kollar>_0`
+  for (const c of cells.values()) {
+    const arms = (['n', 'e', 's', 'w'] as const)
+      .filter((d) =>
+        cells.has(
+          `${c.gx + (d === 'e' ? 1 : d === 'w' ? -1 : 0)},${c.gy + (d === 's' ? 1 : d === 'n' ? -1 : 0)}`,
+        ),
+      )
+      .join('');
+    const key = c.door ? `${FLOOR.walls[c.kind] ?? 'door'}_${c.door}_0` : `${c.kind}_${arms || 'ew'}_0`;
+    walls.push({ x: c.gx * C, y: c.gy * C, w: C, h: C, kind: c.kind, key, door: !!c.door });
+  }
+  walls.sort((a, b) => a.y - b.y || a.x - b.x);
   return { items, pads, walls, doors };
 }
 
