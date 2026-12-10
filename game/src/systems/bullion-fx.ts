@@ -144,7 +144,8 @@ function collect(g: GameScene, st: BullionSt, it: GoldItem) {
   // aynı anda iki espri yok: kahraman konuşuyorsa (bekleyen ya da balondaki laf) ya da bir espri hâlâ ekrandaysa
   // (art arda toplama) yalnız gövde; laf çıkarsa toplama yazısının esprisi gizlenir
   if (st.jokeT > 0 || g.speech.busy() || g.bubbles.some((b) => b.e === p)) return;
-  const said = g.speech.can('pick_gold') ? g.speech.quip('pick_gold', 0.25, GOLD.quip) : null;
+  // şans altının kendi akışından, satır `answer` ile (speech.quip ana RNG'yi çeker: bot simülasyonu kaymasın)
+  const said = g.speech.can('pick_gold') && st.rng.next() < GOLD.quip && g.speech.answer('pick_gold', 0.25);
   if (said) {
     st.jokeT = Q_LIFE;
     return;
