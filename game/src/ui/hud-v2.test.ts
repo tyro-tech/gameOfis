@@ -11,7 +11,16 @@ import {
   hud2On,
   ultiLabel,
 } from './hud-v2';
-import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
+import {
+  TOUCH_MIN,
+  computeLayout,
+  layoutDiffers,
+  needsRebuild,
+  overlaps,
+  type InputMode,
+  type Layout,
+  type Rect,
+} from './layout';
 import { ultiPlace } from './ulti-place';
 
 type Case = [w: number, h: number, dpr: number, input: InputMode, top: number, bottom: number];
@@ -82,8 +91,9 @@ function items(L: Layout, side: 'L' | 'R' = 'L') {
       ['kimlik', h.identity],
       ['saat', h.clock],
       ['mola', h.pause],
-      // F5V: dikey bantta bilet kimliğin içinde (birleşik şerit); ayrı öğe yalnız yatayda
+      // F5V: dikey bantta bilet kimliğin içinde (birleşik şerit); ayrı öğe yalnız yatayda. F6O telefonda şerit 2. satır
       ...(v.chipMode === 'row' ? [] : [['bilet', h.ticket] as [string, Rect]]),
+      ...(v.stat ? [['şerit', v.stat] as [string, Rect]] : []),
       ['boss', v.boss],
       ['ulti', { x: u.cx - u.hit / 2, y: v.side.y, w: u.hit, h: v.side.h }],
       ['çipler', { ...h.chips, y: h.chips.y + v.chipShift }],
@@ -97,6 +107,54 @@ function items(L: Layout, side: 'L' | 'R' = 'L') {
 }
 const name = (c: Case, big: boolean) =>
   `${c[0]}×${c[1]}@${c[2]} ${c[3]}${c[4] ? ' çentik' : ''}${big ? ' büyük' : ''}`;
+
+// F6O: telefon 2. satırı yalnız dokunmatik + PHONE + dikey; tablet, PC, yatay telefon ve dar PC penceresi (fare,
+// PHONE profili) birebir F6I (parmak izi origin/main 5875440'tan; yeni `stat` alanı hariç).
+const KEEP: Case[] = [
+  [960, 540, 1, 'mouse', 0, 0],
+  [960, 540, 1, 'touch', 0, 0],
+  [1366, 768, 1, 'mouse', 0, 0],
+  [1366, 768, 1, 'touch', 0, 0],
+  [874, 402, 3, 'touch', 0, 21],
+  [667, 375, 2, 'mouse', 0, 0],
+  [820, 1180, 2, 'touch', 24, 20],
+  [1920, 1080, 1, 'mouse', 0, 0],
+  [402, 874, 1, 'mouse', 0, 0],
+  [375, 667, 1, 'mouse', 0, 0],
+  [768, 1024, 2, 'touch', 20, 20],
+  [2000, 400, 1, 'mouse', 0, 0],
+];
+describe('F6O telefon şeridi', () => {
+  it('tablet, PC, yatay ve fareli düzen değişmez (parmak izi), şerit yok', () => {
+    const ls = KEEP.flatMap((c) => [false, true].map((big) => lay(c, true, big)));
+    for (const L of ls) expect(L.hud.v2!.stat).toBeNull();
+    const j = JSON.stringify(
+      ls.map((L) => ({ hud: L.hud, world: L.world, p: L.profile })),
+      (k, v: unknown) => (k === 'stat' ? undefined : v),
+    );
+    expect(createHash('sha256').update(j).digest('hex').slice(0, 16)).toBe('b91686ddc6cd35b4');
+  });
+  it('klavye ↔ dokunma geçişi abonelere yayınlanır (UIScene HUD yeniden), menüler yeniden kurulmaz', () => {
+    const t = lay([402, 874, 3, 'touch', 59, 34], true),
+      m = lay([402, 874, 3, 'mouse', 59, 34], true);
+    expect(t.hud.v2!.stat).not.toBeNull();
+    expect(m.hud.v2!.stat).toBeNull();
+    expect(layoutDiffers(m, t)).toBe(true);
+    expect(layoutDiffers(t, m)).toBe(true);
+    expect(needsRebuild(m, t)).toBe(false);
+    // tablet girdiye bakmaz (F5V birleşik şerit)
+    expect(
+      layoutDiffers(lay([820, 1180, 2, 'touch', 24, 20], true), lay([820, 1180, 2, 'mouse', 24, 20], true)),
+    ).toBe(false);
+  });
+  it('dokunmatik dikey telefonda şerit var; Büyük yazıda 2 px yüksek', () => {
+    for (const c of [[402, 874, 3, 'touch', 59, 34] as Case, [375, 667, 2, 'touch', 20, 0] as Case]) {
+      const a = lay(c, true, false).hud.v2!.stat!,
+        b = lay(c, true, true).hud.v2!.stat!;
+      expect(b.h).toBe(a.h + 2);
+    }
+  });
+});
 
 describe('HUD v2 yerleşimi', () => {
   for (const c of V2)
@@ -136,7 +194,7 @@ describe('HUD v2 yerleşimi', () => {
         // kimlik sol üst; avatar, can + terfi kümenin içinde
         expect(h.identity.x).toBe(L.edge.l);
         expect(h.identity.y).toBe(L.edge.t);
-        for (const r of [h.hp, h.xp, h.portrait]) {
+        for (const r of v.stat ? [h.hp, h.portrait] : [h.hp, h.xp, h.portrait]) {
           expect(r.x).toBeGreaterThanOrEqual(h.identity.x);
           expect(r.x + r.w).toBeLessThanOrEqual(h.identity.x + h.identity.w);
           expect(r.y).toBeGreaterThanOrEqual(h.identity.y);
@@ -156,25 +214,52 @@ describe('HUD v2 yerleşimi', () => {
           expect(L.W).toBeLessThanOrEqual(L.H);
           expect(L.edge.t - L.safe.t).toBeLessThanOrEqual(6);
           expect(L.edge.t - L.safe.t).toBeGreaterThanOrEqual(4);
-          for (const r of [h.clock, h.pause, h.ticket]) {
+          for (const r of v.stat ? [h.clock, h.pause] : [h.clock, h.pause, h.ticket]) {
             expect(r.y).toBeGreaterThanOrEqual(h.identity.y);
             expect(r.y + r.h).toBeLessThanOrEqual(h.identity.y + h.identity.h);
           }
-          // F5V (Cenk 2026-12-10): üstte tam genişlik can; altında tek şerit [SV + terfi][bilet], toplam can kadar
+          // F5V (Cenk 2026-12-10): üstte tam genişlik can; altında tek şerit [SV + terfi][bilet]
           expect(h.ticket.y).toBe(h.xp.y);
           expect(h.ticket.h).toBe(h.xp.h);
           expect(h.ticket.x).toBe(h.xp.x + h.xp.w);
-          expect(h.ticket.x + h.ticket.w).toBe(h.hp.x + h.hp.w);
-          expect(h.xp.x).toBe(h.hp.x);
           expect(h.hp.x + h.hp.w).toBe(h.identity.x + h.identity.w);
           expect(h.identity.x + h.identity.w + 12).toBeLessThanOrEqual(h.clock.x);
           expect(h.clock.x + h.clock.w + 8).toBeLessThanOrEqual(h.pause.x);
-          // terfi çubuğu (SV rozeti 46 + 4 sonrası) en dar telefonda da "TERFİ" sığacak kadar
-          expect(h.xp.w - 50).toBeGreaterThanOrEqual(34);
           expect(h.hp.w).toBeGreaterThanOrEqual(140);
           expect(h.hp.y + h.hp.h).toBeLessThanOrEqual(h.xp.y);
-          expect(v.band).toEqual({ x: 0, y: 0, w: L.W, h: h.identity.y + h.identity.h + 4 });
-          expect(v.boss.y).toBe(h.identity.y + h.identity.h + 4);
+          // 2. satır (F6O telefonda şerit) ya da 1. satırın altı: bant, boss ve çip satırı buradan
+          const rowsB = v.stat ? v.stat.y + v.stat.h : h.identity.y + h.identity.h;
+          if (v.stat) {
+            // F6O (Cenk 2026-12-10 "mobilde seviye terfi ve ticket barları ayrı bir satır olsun"): telefonda 1. satır
+            // avatar + can + saat + mola; can dikeyde ortalı ve kalın. 2. satır tam genişlik (avatarın solundan molanın
+            // sağına), 20–24 yüksek: [SV][terfi ≥ ekranın %45'i][bilet]
+            const s = v.stat;
+            expect(c[3]).toBe('touch');
+            expect(L.profile).toBe('PHONE');
+            expect(s.x).toBe(h.portrait.x);
+            expect(s.x + s.w).toBe(h.pause.x + h.pause.w);
+            expect(s.y).toBe(h.identity.y + h.identity.h + 4);
+            expect(s.h).toBeGreaterThanOrEqual(20);
+            expect(s.h).toBeLessThanOrEqual(24);
+            expect(h.xp).toEqual({ x: s.x, y: s.y, w: s.w - h.ticket.w, h: s.h });
+            expect(h.ticket.x + h.ticket.w).toBe(s.x + s.w);
+            expect(h.ticket.w).toBeGreaterThanOrEqual(64);
+            // terfi çubuğu (SV rozeti 46 + 2 sonrası)
+            expect(h.xp.w - 48).toBeGreaterThanOrEqual(L.W * 0.45);
+            expect(h.hp.h).toBeGreaterThanOrEqual(18);
+            const above = h.hp.y - h.identity.y,
+              below = h.identity.y + h.identity.h - (h.hp.y + h.hp.h);
+            expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+          } else {
+            // F5V birleşik şerit (tablet dikey, dar PC penceresi): toplam can kadar, canın altında
+            expect(h.ticket.x + h.ticket.w).toBe(h.hp.x + h.hp.w);
+            expect(h.xp.x).toBe(h.hp.x);
+            // terfi çubuğu (SV rozeti 46 + 4 sonrası) en dar telefonda da "TERFİ" sığacak kadar
+            expect(h.xp.w - 50).toBeGreaterThanOrEqual(34);
+            expect(L.profile === 'PHONE' && c[3] === 'touch').toBe(false);
+          }
+          expect(v.band).toEqual({ x: 0, y: 0, w: L.W, h: rowsB + 4 });
+          expect(v.boss.y).toBe(rowsB + 4);
           expect(h.chips.y).toBe(v.boss.y);
           expect(v.chipShift).toBe(v.boss.h + 4);
           expect(h.chips.h).toBe(v.boss.h);

@@ -5,6 +5,7 @@ import { NOTICE_PAD, NOTICE_PLAYER_GAP } from './notice-strip';
 import {
   BAND_MAX,
   BAND_MAX_ROW,
+  BAND_MAX_STAT,
   CHIP_GAP,
   NOTICE_BAND_MAX,
   ROW_NAME_MAX,
@@ -110,8 +111,9 @@ describe('bölge haritası (F5J)', () => {
           const gi = curse ? 1 : 0,
             g = z.chips.rects[gi];
           expect(g, 'gündem çipi gösterilir').toBeTruthy();
-          // F5L: dikeyde 1. satırın hemen altında (F6I: boss çubuğu dünyada, satır kaymaz)
-          if (v.chipMode === 'row') expect(g.y).toBe(bottom(h.identity) + 4);
+          // F5L: dikeyde 1. satırın hemen altında (F6I: boss çubuğu dünyada, satır kaymaz); F6O telefonda 2. satırın
+          // (SV + terfi + bilet şeridi) altında
+          if (v.chipMode === 'row') expect(g.y).toBe(bottom(v.stat ?? h.identity) + 4);
           // üst bant: öğeler çakışmaz, ekranın içinde, çentiğin altında
           for (const [n, r] of z.top) {
             expect(r.x, `${n} sol`).toBeGreaterThanOrEqual(0);
@@ -125,7 +127,10 @@ describe('bölge haritası (F5J)', () => {
           expect(z.band, 'bant sınırı').toBeLessThanOrEqual(z.bandMax);
           const row = v.chipMode === 'row';
           expect(z.bandMax).toBe(
-            Math.floor(L.safe.t + (row ? BAND_MAX_ROW : BAND_MAX) * (L.H - L.safe.t - L.safe.b)),
+            Math.floor(
+              L.safe.t +
+                (v.stat ? BAND_MAX_STAT : row ? BAND_MAX_ROW : BAND_MAX) * (L.H - L.safe.t - L.safe.b),
+            ),
           );
           expect(bottom(z.notice!), 'bildirim üst bantta').toBeLessThanOrEqual(L.H * NOTICE_BAND_MAX);
           expect(bottom(z.notice!), 'bildirim oyuncuya uzak').toBeLessThanOrEqual(
