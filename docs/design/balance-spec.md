@@ -657,6 +657,55 @@ aynı). Bayrak kapalı (`enabled: false`), oyuncuya etkisi yok; §10.1'deki "Pı
 yaklaşabilir). Kapı: `boss-lead.test.ts` (timerMin 60, tam 60, kısa 90). Saat kilidi artık tek modülde
 (`systems/clock-lock.ts`, ADR 0018 §4), lider süresi boss karşılaşma makinesinde (`systems/encounter.ts`).
 
+### 10.3 G3 (2026-12-11, Bedo): her boss Hayro kadar kalabalık
+
+**Soru (Cenk):** "Boss geldiğinde yanındaki düşmanlar çok az olmasın, Hayro'daki gibi." Yalnız Hayro ve Performans
+Müdürü lider (F2C pilotu); Bedo, GM ve Son Dakika Müdürü maiyetsiz geliyordu. Fazla Mesai'de çevrede düşman az: Hayro
+bile 6–8 kişiyle giriyordu.
+
+**Tasarım.** (1) Beş boss da lider (`boss-attacks.json` retinue girdisi; Son Dakika Müdürü `timed: false`, kendi
+kilidi var). (2) Tema eşliği `kind`: Hayro zombi (kuyruk), Performans Müdürü onay + torpilli, Bedo bot, GM yalaka,
+Son Dakika Müdürü takvim + dakika. (3) Giriş tabanı: yakında `escort.min` (12) düşman yoksa eksik kadar tema düşmanı
+ekran dışında, boss'un ötesinde formasyon yerinde doğar ve yuvasına yürür. (4) Takviye: lider sürerken 6 sn'de bir canlı
+maiyet 8'in altındaysa 4 kişi (maiyet boyu `n` 15'i aşmaz, düşman tavanı doluysa gelmez). (5) Lider varken dalga
+çarpanı boss başına (`spawnMul`): Hayro ve Performans Müdürü 0 (öğle aynı), öğleden sonra üç boss 0,3. BL2 maiyet
+çarpanı (can 0,4 / hasar 0,5 / lider boss 0,75) aynı. Kod: `boss-lead.ts escortTune / escortAt / refillNeed`,
+`boss-lead-fx.ts escort`.
+
+**Ölçüm** (`systems/boss-lead*` dışında oyun kodu aynı; `balance.mjs` kopyası + boss başına örnekleyici, 20 Hz adım;
+orta profil Cum h1 `P=pinar,mahmut,ibo,serkan N=4 K=1 FIGHT=1 VAC=3 DMGX=2 DAY=4`, Fazla Mesai `MODE=overtime
+P=pinar,mahmut N=3 K=1 FIGHT=1 DMGX=2 VAC=3`). Maiyet = boss'un arkasındaki canlı lider maiyeti; giriş medyan, boss
+boyunca ortalama.
+
+| Boss | Gün giriş önce → sonra | Gün ort. önce → sonra | FM giriş önce → sonra | FM ort. önce → sonra |
+| --- | --- | --- | --- | --- |
+| 12:00 Hayro (referans, + 9 kuyruk halkası) | 15 → 15 | 9,0 → 9,7 | 8 → 12 | 5,5 → 9,5 |
+| 13:20 Performans Müdürü | 15 → 15 | 9,2 → 11,1 | 8 → 12 | 5,2 → 9,1 |
+| 14:40 Bedo | 0 → 15 | 0 → 10,4 | 0 → 12 | 0 → 6,3 |
+| 16:00 GM (FM: Yönetim Kurulu dahil) | 0 → 15 | 0 → 10,3 | 0 → 12 | 0 → 3,7 |
+| 17:55 Son Dakika Müdürü | 0 → 15 | 0 → 10,7 | 0 → 12 | 0 → 7,4 |
+
+Önce Bedo/GM/Son Dakika girişten 5 sn sonra 90 px içinde 3–4 düşman; sonra 11–14. Boss ömrü (orta, medyan sn) Bedo
+59 → 46, GM 47 → 33, Son Dakika 18 → 16 (maiyet mermiyi kalkanlamıyor, lider boss hasarı × 0,75). Fazla Mesai 24:00
+0/6 → 2/6 (N küçük), Yönetim Kurulu saati 241 sn (önce o saate kimse varmadı).
+
+**Kapı** (`npm run balance:gate`, hızlı kip, 144 koşu; main `origin/main` aynı makinede):
+
+| Ayar | KIRMIZI | Not |
+| --- | --- | --- |
+| main | 6 | gapNoonMin × 3, floorPm × 2 (Pzt orta %30, Pzt güçlü %27), gapPmMed Cum h1 güçlü |
+| beş lider, dalga 0 | 6 | yeni: güçlü sv 15 × 3 (dalgasız süre uzadı, terfi azaldı) |
+| genel dalga 0,5 | 4 | yeni: gapNoonMin Cum h1 orta 6,4 (Hayro'da da dalga) |
+| öğleden sonra 0,5 | 5 | yeni: floorPm Cum h3 güçlü %24 |
+| **öğleden sonra 0,3 (son)** | **4** | gapNoonMin × 3 (main ile aynı değer), floorPm Pzt orta %23 (main %30) |
+
+Son ayarda yeni kırmızı yok; kalan dördü main'de de kırmızı ve değerleri aynı ya da daha iyi. Cuma h3 `bossPmMed`
+orta 27,9 → 27,2, güçlü 22,7 → 22,7 (kötüleşmedi); sv güçlü 17/18/16 → 16/16/17 (UYARI, bant 18–30). Nesne bütçesi:
+maiyet en çok 15 canlı, takviye düşman tavanına (`enCap` 260, FM 190) takılır.
+
+**Kabul (Engineer/QA):** her boss girişinden 5 sn sonra arkasında ≥ 12 maiyet; maiyet 8'in altına inince 6 sn içinde
+takviye ekran dışından gelir; `?bosslead=0` eski davranış (lider yok). Birim: `boss-lead.test.ts`, `boss-lead-attack.test.ts`.
+
 ## 11. Kapı neden kırmızıydı (G1, 2026-12-04, Bedo)
 
 **Soru:** `npm run balance:gate` main'de bayraktan bağımsız kırmızı (BL2 ölçümünde fark edildi). Kapı `check`'e girmediği

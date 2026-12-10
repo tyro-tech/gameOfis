@@ -48,6 +48,71 @@ export interface LeadOver {
   count?: number;
   timer?: number;
   timed?: boolean;
+  /** G3 eşlik: boss'un tema düşmanları (ED türleri; yakında yetmezse ekran dışından gelir) */
+  kind?: string[];
+  /** G3 eşlik: girişte maiyet tabanı (genel `escort.min`'i ezer) */
+  min?: number;
+}
+
+/**
+ * G3 eşlik (Cenk 2026-12-11 "boss gelince yanındaki düşman çok az olmasın, Hayro'daki gibi"): girişte maiyet
+ * `min`'in altındaysa eksik kadar tema düşmanı (`kind`) ekran dışından formasyonla gelir; boss boyunca `every` sn'de
+ * bir canlı maiyet `below` altındaysa `add` kadar takviye (maiyet boyu `n`'i aşmaz). `kind` yoksa eşlik yok.
+ */
+export function escortTune(o: LeadOver, n: number, d: Pick<BossLeadData, 'escort'> = BOSS_LEAD) {
+  const e = d.escort,
+    kinds = (o.kind ?? []).filter((k) => typeof k === 'string' && k.length > 0),
+    num = (x: unknown, lo: number) => (fin(x) && x >= lo ? x : lo);
+  return {
+    kinds,
+    min: kinds.length ? Math.min(n, Math.round(num(o.min ?? e?.min, 0))) : 0,
+    every: num(e?.every, 0),
+    below: kinds.length ? Math.min(n, Math.round(num(e?.below, 0))) : 0,
+    add: Math.round(num(e?.add, 0)),
+    n,
+  };
+}
+export type EscortTune = ReturnType<typeof escortTune>;
+
+/** Girişte ekran dışından gelecek eşlik sayısı: maiyet `min`'e tamamlanır. */
+export const escortNeed = (joined: number, t: Pick<EscortTune, 'min'>) =>
+  Math.max(0, t.min - Math.max(0, joined));
+/** Takviye sayısı: canlı maiyet `below` altındaysa `add` (maiyet boyu `n`'i aşmaz), değilse 0. */
+export const refillNeed = (alive: number, t: Pick<EscortTune, 'below' | 'add' | 'n'>) =>
+  alive < t.below ? Math.max(0, Math.min(t.add, t.n - alive)) : 0;
+/** Boş yuvalar: kullanılanlar dışında en küçük `k` yuva sırası (formasyon önden dolar). */
+export function freeSlots(used: Iterable<number>, k: number): number[] {
+  const u = new Set(used),
+    out: number[] = [];
+  for (let i = 0; out.length < k; i++) if (!u.has(i)) out.push(i);
+  return out;
+}
+/**
+ * Eşlik doğuş yeri: oyuncudan boss yönünde en az `R` (ekran dışı halka) ve boss'un ötesinde; yuvanın arkası/yanı
+ * korunur, düşman formasyon hâlinde ekran dışından yürüyerek gelir. Boss oyuncunun üstündeyse yön (hx, hy).
+ */
+export function escortAt(
+  p: Pt,
+  boss: Pt,
+  slot: number,
+  R: number,
+  hx: number,
+  hy: number,
+  f: BossLeadData['formation'] = BOSS_LEAD.formation,
+): Pt {
+  let ux = boss.x - p.x,
+    uy = boss.y - p.y;
+  const m = Math.hypot(ux, uy);
+  if (m > 1) {
+    ux /= m;
+    uy /= m;
+  } else {
+    ux = -hx;
+    uy = -hy;
+  }
+  const { back, side } = slotLocal(slot, f),
+    D = Math.max(R, m + f.lead) + back;
+  return { x: p.x + ux * D - uy * side, y: p.y + uy * D + ux * side };
 }
 
 /**

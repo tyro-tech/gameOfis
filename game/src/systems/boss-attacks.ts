@@ -84,6 +84,12 @@ export interface AtkDef {
   timer?: number;
   /** retinue: false = süre/öfke yok (saat boss sahada kaldıkça durur) */
   timed?: boolean;
+  /** retinue (G3 eşlik): tema düşmanları; yakında az düşman varsa ekran dışından gelir, boss boyunca takviye */
+  kind?: string[];
+  /** retinue (G3 eşlik): girişte maiyet tabanı (yoksa `boss-lead.json escort.min`) */
+  min?: number;
+  /** retinue (G3): bu boss lider iken dalga hızı çarpanı (yoksa `boss-lead.json spawnMul`) */
+  spawnMul?: number;
 }
 
 export interface BossAtkData {
@@ -298,6 +304,7 @@ export function validateAttacks(
         continue;
       }
       for (const k of need[d.shape]) if (d[k] === undefined) bad.push(`${at}: ${k} eksik`);
+      for (const k of d.kind ?? []) if (!o.enemies.includes(k)) bad.push(`${at}: eşlik türü ${k} ED'de yok`);
       if (!Number.isInteger(d.tele) || d.tele < teleMin)
         bad.push(`${at}: uyarı ${d.tele} ms (tam sayı, ≥ ${teleMin})`);
       if (!(d.cd > 0) || !(d.t0 >= 0)) bad.push(`${at}: cd/t0 geçersiz`);

@@ -27,7 +27,13 @@ import {
   type LeadClock,
   LeadTalk,
   clockTag,
+  escortAt,
+  escortNeed,
+  escortTune,
+  freeSlots,
   leadOn,
+  refillNeed,
+  type EscortTune,
   retinueMul,
   leadTune,
   slotWorld,
@@ -48,6 +54,12 @@ export interface LeadRun {
   firstFlee: boolean;
   /** başta uygulanan maiyet çarpanı (BL3: tempo verisinden); bitişte aynısı geri alınır */
   rm: { hp: number; dmg: number; boss: number };
+  /** G3 eşlik: tema düşmanı, giriş tabanı, takviye (boss-lead.ts escortTune) */
+  esc: EscortTune;
+  /** G3: sıradaki takviye denetimine kalan sn */
+  refT: number;
+  /** G3: bu liderde dalga hızı çarpanı (boss'un retinue girdisi `spawnMul` > genel) */
+  wave: number;
 }
 export interface BossLead {
   d: BossLeadData;
@@ -58,7 +70,15 @@ export interface BossLead {
   /** bu akışın son konuşmacısı (aynı anda en çok bir balon) */
   spk: Enemy | null;
   /** test/rapor: başlayan lider sayısı, öfke, serbest kalma */
-  n: { leads: number; rage: number; free: number; joined: number; fled: number; said: number };
+  n: {
+    leads: number;
+    rage: number;
+    free: number;
+    joined: number;
+    fled: number;
+    said: number;
+    escort: number;
+  };
 }
 
 /** Bayrak açıksa run başı lider durumu; kapalıyken null (hiçbir kanca çalışmaz, RNG akışı açılmaz). */
@@ -70,14 +90,14 @@ export function makeLead(search: string, seed: number, d: BossLeadData = BOSS_LE
     run: null,
     fled: [],
     spk: null,
-    n: { leads: 0, rage: 0, free: 0, joined: 0, fled: 0, said: 0 },
+    n: { leads: 0, rage: 0, free: 0, joined: 0, fled: 0, said: 0, escort: 0 },
   };
 }
 
 /** Saat durmalı mı (lider var, kilidi bırakmadı; saat kilidi kaynağı `lead`, systems/clock-lock.ts). */
 export const leadHolds = (g: GameScene) => !!g.lead?.run?.enc.holds.has('lead');
 /** Normal dalga hızı çarpanı (lider varken `spawnMul`, 0 = dalga yok). */
-export const leadSpawnMul = (g: GameScene) => (g.lead?.run ? Math.max(0, g.lead.d.spawnMul) : 1);
+export const leadSpawnMul = (g: GameScene) => (g.lead?.run ? Math.max(0, g.lead.run.wave) : 1);
 
 /** Maiyete/kaçışa girebilecek sıradan düşman (boss, segment, kopya, böcek, zincir, hediye, hırsız, mail hattı hariç). */
 function eligible(e: Enemy) {
@@ -111,7 +131,11 @@ export const leadReady = (g: GameScene, e: Enemy) =>
  * `retinue` saldırısı ateşlendi (yalnız `bosses.ts runAttacks` çağırır): karşılaşma makinesi kilit + maiyet niyetini
  * verir, burada uygulanır. Ayar boss'un saldırı girdisinden (`count`, `timer`, `timed`) > tempo > genel.
  */
-export function leadBegin(g: GameScene, boss: Enemy, a: Pick<AtkDef, 'count' | 'timer' | 'timed'> = {}) {
+export function leadBegin(
+  g: GameScene,
+  boss: Enemy,
+  a: Pick<AtkDef, 'count' | 'timer' | 'timed' | 'kind' | 'min' | 'spawnMul'> = {},
+) {
   const L = g.lead;
   if (!L || !leadReady(g, boss)) return;
   const d = L.d;
@@ -136,8 +160,42 @@ export function leadBegin(g: GameScene, boss: Enemy, a: Pick<AtkDef, 'count' | '
     joined: join,
     firstFlee: true,
     rm,
+    esc: escortTune(a, tu.n, d),
+    refT: 0,
+    wave: typeof a.spawnMul === 'number' && Number.isFinite(a.spawnMul) ? a.spawnMul : d.spawnMul,
   };
+  L.run.refT = L.run.esc.every;
   L.n.leads++;
+  escort(g, L, L.run, escortNeed(join.length, L.run.esc)); // G3: yakında az düşman varsa tema maiyeti dışarıdan
+}
+
+/**
+ * G3 eşlik: `k` tema düşmanı (`esc.kinds`, lider akışının RNG'si) boş yuvalara; ekran dışında, boss'un ötesinde
+ * formasyon yerinde doğar ve yuvasına yürür (`leadSteer` catchUp). Maiyet çarpanı katılanlarla aynı. Düşman tavanı
+ * doluysa durur. Döner: gelen sayı.
+ */
+function escort(g: GameScene, L: BossLead, R: LeadRun, k: number) {
+  const ks = R.esc.kinds;
+  if (!ks.length || k <= 0) return 0;
+  const used = R.joined.filter((e) => !e.dead && e.slot !== undefined).map((e) => e.slot!),
+    ring = g.viewR();
+  let n = 0;
+  for (const slot of freeSlots(used, k)) {
+    if (g.full()) break;
+    const kind = ks[Math.floor(L.rng.next() * ks.length) % ks.length],
+      at = escortAt(g.p, R.boss, slot, ring, R.hx, R.hy, L.d.formation),
+      e = g.spawn(kind, at.x, at.y);
+    e.lead = 'f';
+    e.slot = slot;
+    e.hp *= R.rm.hp;
+    e.maxhp *= R.rm.hp;
+    e.dmgMul = (e.dmgMul ?? 1) * R.rm.dmg;
+    R.joined.push(e);
+    n++;
+  }
+  L.n.escort += n;
+  L.n.joined += n;
+  return n;
 }
 
 /** `retinue` niyeti: boss'a en yakın n düşman çarpanlarla maiyete, kalanlar kaçar. Döner: maiyet. */
@@ -273,6 +331,11 @@ export function leadStep(g: GameScene, dt: number) {
     R.hy = hy;
   }
   R.joined = R.joined.filter((e) => !e.dead);
+  // G3 takviye: maiyet azaldıkça boss yanına tema düşmanı çağırır (Hayro'nun kuyruğu gibi kalabalık kalsın)
+  if (R.esc.kinds.length && R.esc.every > 0 && (R.refT -= dt) <= 0) {
+    R.refT = R.esc.every;
+    escort(g, L, R, refillNeed(R.joined.length, R.esc));
+  }
   talkStep(g, L, R, dt);
 }
 

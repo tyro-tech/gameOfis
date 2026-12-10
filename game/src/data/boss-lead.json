@@ -9,7 +9,7 @@
   "timer": 60,
   "timerMin": 60,
   "timerMax": 90,
-  "_spawnMul": "lider varken normal dalga hızı çarpanı (0: dalga durur; boss çağrıları sürer)",
+  "_spawnMul": "lider varken normal dalga hızı çarpanı (0: dalga durur; boss çağrıları sürer). Boss'un retinue girdisindeki spawnMul önde: G3 (2026-12-11) Bedo, GM, Son Dakika Müdürü 0,5 (beş boss da lider olunca dalgasız süre uzadı, güçlü sv 17 → 15; 0,5 ile 17), Hayro ve Performans Müdürü 0 (öğle terfi aralığı bozulmasın; balance-spec §10.3)",
   "spawnMul": 0,
   "_enrage": "süre dolunca 'Toplantı uzadı': boss öfkeli evreye geçer (rageOn), saldırı hasarı × dmg, hız × spd",
   "enrage": {
@@ -24,6 +24,8 @@
   "pace": {
     "quick": { "timer": 90, "release": 5, "retinue": { "hp": 0.4, "dmg": 0.5, "boss": 0.75 } }
   },
+  "_escort": "G3 eşlik (Cenk 2026-12-11 'boss gelince yanındaki düşmanlar çok az olmasın, Hayro'daki gibi'): girişte maiyet min'in altındaysa eksik kadar tema düşmanı (boss-attacks.json retinue kind) ekran dışından formasyonla gelir; boss boyunca every sn'de bir canlı maiyet below altındaysa add kadar takviye (maiyet boyu n'i aşmaz, düşman tavanı dolunca durur). Boss başına min boss-attacks.json'da ezilebilir",
+  "escort": { "min": 12, "every": 6, "below": 8, "add": 4 },
   "_flee": "kaçanlar: hız çarpanı, ekrandan çıkınca ödülsüz gider; maxT sn sonra yine gider",
   "flee": {
     "spd": 1.6,
@@ -37,7 +39,7 @@
     "gap": [0.9, 1.2],
     "hist": 8
   },
-  "_boss": "F2C: hangi boss lider olur ve boss'a özel ayar (count maiyet, timer sn, timed false = süre/öfke yok) data/boss-attacks.json içindeki boss'un retinue girdisinde (pilot kuyruk + can). Buradaki değerler genel/tempo varsayılanı. Son Dakika Müdürü açılırsa: timed false (kendi 35 sn çıkışı var, bosses.ts M55_MAX)",
+  "_boss": "F2C: hangi boss lider olur ve boss'a özel ayar (count maiyet, timer sn, timed false = süre/öfke yok) data/boss-attacks.json içindeki boss'un retinue girdisinde (pilot kuyruk + can). Buradaki değerler genel/tempo varsayılanı. G3 (2026-12-11): beş boss da lider; Son Dakika Müdürü timed false (kendi 35 sn çıkışı var, bosses.ts M55_MAX)",
   "_ot": "Fazla Mesai: maiyet + kaçış + balon aynı; süre/öfke yok (modun kendi saati XX:50'de durur, 'Mesai uzadı' hızlanması zaten var)",
   "ot": {
     "timer": false

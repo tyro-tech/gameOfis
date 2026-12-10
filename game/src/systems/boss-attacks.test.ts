@@ -79,7 +79,10 @@ describe('boss saldırı verisi (data/boss-attacks.json)', () => {
   });
 
   it('v2 saldırıları bayrak kapalıyken etkin listede yok', () => {
-    const fake: BossAtkData = { ...ATK, bosses: { m55: [{ ...ATK.bosses.m55[1], v2: true }] } };
+    const fake: BossAtkData = {
+      ...ATK,
+      bosses: { m55: [{ ...ATK.bosses.m55.find((d) => d.id === 'rush')!, v2: true }] },
+    };
     expect(attacksOf(fake, 'm55', false).map((d) => d.id)).not.toContain('rush');
     expect(attacksOf(fake, 'm55', true).map((d) => d.id)).toContain('rush');
     expect(ATK.v2).toBe(false); // ADR 0018 §7b: açmadan önce balance:gate --full + telegraph payı
