@@ -141,6 +141,8 @@ export interface OverMsg {
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { BossBar } from '../ui/boss-bar';
+import { bossWorldRect, bossWorldW } from '../ui/boss-world';
+import { HoverTips, type TipText } from '../ui/hover-tip';
 import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
 import {
   MARK_W,
@@ -175,15 +177,18 @@ import {
   NOTICE_BG_A,
   NOTICE_FRESH_MS,
   NOTICE_GAP,
+  NOTICE_HERO_MS,
   NOTICE_INK,
   NOTICE_LAYERS,
   NOTICE_PAD,
+  NOTICE_RISE_MS,
   NOTICE_SLIDE,
   NOTICE_STACK_MS,
   NoticeQueue,
   noticeStacks,
   stackLook,
   noticeBox,
+  noticeHeroY,
   noticeMs,
   noticeY,
   pickNoticeFont,
@@ -217,6 +222,13 @@ const HUD_H = 96;
 const BUBBLE_FADE_A = 0.75;
 /** Bedo'nun "ÖĞRENDİ" etiketi son bağışık vuruştan bu kadar sn görünür (FB5) */
 const LEARN_TAG_S = 0.6;
+/** F6I bilgi balonu dayanağı: nesnenin sahnedeki kutusu (kapların içindekiler dahil; mantıksal px) */
+const boundsOf = (o: Phaser.GameObjects.GameObject) => {
+  const b = (o as unknown as Phaser.GameObjects.Components.GetBounds).getBounds();
+  return { x: b.x, y: b.y, w: b.width, h: b.height };
+};
+/** F6I: ilk konum yuvadan bu kadar aşağıda değilse yok (kart zaten okunur yerde) */
+const HERO_MIN_DY = 12;
 /** Bildirim bandının ekranda kalma süresi (ms): normal / fazla mesai (UX 2026-12-02 P2-3: 2 sn). */
 const BANNER_OT_MS = 2000,
   /** Bedo sistem satırı (R22, ui/dark-ui.ts) */
@@ -373,6 +385,10 @@ export class UIScene extends Phaser.Scene {
   private tutHint?: Phaser.GameObjects.Text;
   /** görünen şerit kartının alt kenarı (yoksa 0): balonlar bunun altında kalır */
   private stripBottom = 0;
+  /** F6I bilgi balonu: PC'de hover, dokunmada basılı tutma (ui/hover-tip.ts) */
+  tips!: HoverTips;
+  /** F6I dikey durum satırının satır sayısı (sarınca 2) */
+  private chipLines = 1;
   /** Fazla Mesai katmanı (ui/overtime-ui.ts): iş yükü çubuğu + kartlar; her kare güncelleme */
   private otUpd?: () => void;
   constructor() {
@@ -411,6 +427,11 @@ export class UIScene extends Phaser.Scene {
       sa = insets();
     this.shownTitle = this.g.title;
     this.pcol = parseInt((PCOL[this.g.persona] ?? '#ffd84d').slice(1), 16);
+    this.tips = new HoverTips(
+      this,
+      () => layout.current.input,
+      () => view(this),
+    );
     // ışık ve atmosfer (G4, Katana Zero yaklaşımı): günün saatine göre renk tonu + kenar kararması.
     // Tek iki görüntü, shader yok (mobilde ucuz); dünyanın üstünde, arayüzün altında.
     this.mood = this.add.rectangle(0, 0, W, view(this).height, 0x4d65b4, 0).setOrigin(0).setDepth(-20);
@@ -590,9 +611,15 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
     if (hud.v2)
+      // F6I: çubuk dünyada boss'un üstünde (drawBossUi → moveTo); kompakt genişlik, yükseklik düzenin boss yuvası
       this.bossBar = new BossBar(
         this,
-        hud.v2.boss,
+        {
+          x: 0,
+          y: 0,
+          w: bossWorldW(hud.v2.bossInline, W, layout.current.edge.l, layout.current.edge.r),
+          h: hud.v2.boss.h,
+        },
         hud.v2.bossFont,
         hud.v2.big,
         hud.v2.bossPad,
@@ -794,16 +821,23 @@ export class UIScene extends Phaser.Scene {
     }
   }
   /** Mola düğmesi: görsel = dokunma alanı (en az 44×44), "II". */
-  private pauseButton(x: number, y: number, size: number, h = size) {
-    this.add
-      .rectangle(x, y, size, h, 0x2a2438, 1)
+  /**
+   * Mola düğmesi. F6I sağ kümede (`cell`): hücre zemini zaten çizili, düğme yalnız "II" + tıklama alanı (zeminsiz);
+   * Esc ipucu aynı hücrenin alt satırında küçük yazı (buildCorners).
+   */
+  private pauseButton(x: number, y: number, size: number, h = size, cell = false) {
+    const hit = this.add
+      .rectangle(x, y, size, h, 0x2a2438, cell ? 0 : 1)
       .setOrigin(0)
-      .setStrokeStyle(1, 0x4a4260)
       .setInteractive({ useHandCursor: true })
-      .on('pointerup', () => this.g.pause());
+      .on('pointerup', () => {
+        if (!this.tips.swallow(hit)) this.g.pause();
+      });
+    if (!cell) hit.setStrokeStyle(1, 0x4a4260);
     this.add
       .text(x + size / 2, y + h / 2, 'II', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
       .setOrigin(0.5);
+    return hit;
   }
   /**
    * Masaüstü HUD (docs/ux/layout-system.md §4.2): şerit yok, dünya tam ekran; köşe kümeleri `edge` çerçevesinde.
@@ -948,9 +982,10 @@ export class UIScene extends Phaser.Scene {
       T = hd.ticket,
       right = !!hd.v2 && !band;
     if (right) {
-      const x1 = hd.pause.x + hd.pause.w + 1;
-      panel({ x: T.x, y: T.y, w: x1 - T.x, h: B.h });
-      for (const x of [B.x, hd.pause.x]) this.add.rectangle(x, B.y + 6, 1, B.h - 12, 0x4a4260).setOrigin(0);
+      // F6I: üç ayrı hücre, eşit aralık ve yükseklik (bilet ve mola aynı genişlikte, saat ortada)
+      panel(T);
+      panel(B);
+      panel({ x: hd.pause.x, y: B.y, w: hd.pause.w, h: B.h });
     } else if (!band) panel(B);
     const lowClock = band || right;
     this.clock = this.add
@@ -980,21 +1015,53 @@ export class UIScene extends Phaser.Scene {
     // F5V: dikey bantta bilet hücresi birleşik şeritte (zemin yukarıda, terfiyle birlikte çizildi)
     if (!band && !right) panel(T);
     // F5V birleşik şeritte hücre dar: ikon 5, sayı ikondan 4 px sonra ("8888" hücreye sığar)
-    const ti = band ? 5 : 8,
-      tn = band ? 22 : 24;
-    this.pixIcon(T.x + ti, T.y + (T.h - 12) / 2, TICKET, { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 });
-    this.kills = this.add
-      .text(T.x + ti + tn, T.y + T.h / 2, '0', {
-        fontFamily: FONT_PIX,
-        fontSize: '16px',
-        color: COL.ink,
-      })
-      .setOrigin(0, 0.5);
-    this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w, hd.pause.h);
-    if (hd.esc) {
-      const cap = keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
-      if (right) cap.setX(hd.pause.x + hd.pause.w / 2);
+    const tkCol = { r: 0xf4f0e6, h: 0xd63a52, d: 0x8a8070 };
+    if (right) {
+      // F6I (Cenk 2026-12-10 "Ticket yaz ikonla, altına sayı yaz"): üst satır ikon + TICKET, alt satır sayı; satır
+      // merkezleri saat ve molayla aynı (üst: hücrenin Esc satırı hariç ortası, alt: gün · kat satırı)
+      const topC = B.y + Math.round((B.h - (hd.esc ? hd.esc.h + 2 : 0)) / 2),
+        lbl = this.add
+          .text(0, topC, 'TICKET', {
+            fontFamily: FONT_BODY,
+            fontSize: '11px',
+            fontStyle: '800',
+            color: COL.muted,
+          })
+          .setOrigin(0, 0.5)
+          .setLetterSpacing(1),
+        gx = Math.round(T.x + (T.w - (18 + 4 + lbl.width)) / 2);
+      this.pixIcon(gx, topC - 6, TICKET, tkCol);
+      lbl.setX(gx + 22);
+      this.kills = this.add
+        .text(T.x + T.w / 2, B.y + B.h - 3, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
+        .setOrigin(0.5, 1);
+    } else {
+      const ti = band ? 5 : 8,
+        tn = band ? 22 : 24;
+      this.pixIcon(T.x + ti, T.y + (T.h - 12) / 2, TICKET, tkCol);
+      this.kills = this.add
+        .text(T.x + ti + tn, T.y + T.h / 2, '0', {
+          fontFamily: FONT_PIX,
+          fontSize: '16px',
+          color: COL.ink,
+        })
+        .setOrigin(0, 0.5);
     }
+    const pauseHit = this.pauseButton(hd.pause.x, hd.pause.y, hd.pause.w, hd.pause.h, right);
+    if (hd.esc) {
+      if (right)
+        // F6I: Esc molanın hücresinde alt satırda küçük yazı (kutusuz; "ÇAR · 24. KAT" ile aynı satır ve stil)
+        this.add
+          .text(hd.pause.x + hd.pause.w / 2, B.y + B.h - 2, 'Esc', {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            fontStyle: '800',
+            color: COL.muted,
+          })
+          .setOrigin(0.5, 1);
+      else keyCap(this, hd.esc.x, hd.esc.y, 'Esc', hd.esc.h);
+    }
+    this.bindHudTips(pauseHit);
     // gündem rozeti: ticketın solunda, mola ile dikey ortalı (HUD v2: kendi 44×44 alanı, rozet kabı alanın +12/+10'unda)
     // F5J: HUD v2'de rozet yok (gün/lanet/gündem çipleri aynı bilgiyi taşır, dokununca şeritte açıklama)
     if (!hd.v2) {
@@ -1011,6 +1078,35 @@ export class UIScene extends Phaser.Scene {
         ? keyHints(this, items, hd.keys.x, hd.keys.y + 1, 'left')
         : keyHints(this, items, hd.keys.x + hd.keys.w, hd.keys.y + 1, 'right');
     }
+  }
+  /**
+   * F6I bilgi balonları (HUD): kimlik, can, terfi, bilet, saat, mola. PC'de üstüne gelince, dokunmada basılı tutunca
+   * (ui/hover-tip.ts). Metin ekrandaki veriden (ad, unvan, sayılar); yeni mizah satırı yok.
+   */
+  private bindHudTips(pauseHit: Phaser.GameObjects.GameObject) {
+    const hd = layout.current.hud,
+      g = this.g,
+      P = PERSONA[g.persona],
+      zone = (r: { x: number; y: number; w: number; h: number }) =>
+        this.add.zone(r.x, r.y, r.w, r.h).setOrigin(0),
+      tip = (r: { x: number; y: number; w: number; h: number }, text: () => TipText | null) =>
+        this.tips.bind(zone(r), { anchor: () => r, text });
+    tip(hd.portrait, () => ({ title: P.lakap, body: g.title }));
+    tip(hd.hp, () => ({ title: 'Can', body: `${Math.ceil(Math.max(0, g.p.hp))} / ${Math.ceil(g.p.maxHp)}` }));
+    tip(hd.xp, () => ({
+      title: `SV ${g.p.level} · Terfi`,
+      body:
+        g.pendingLv > 0
+          ? 'TERFİ HAZIR'
+          : `%${Math.floor(Math.min(1, g.p.xp / Math.max(1, g.p.xpNext)) * 100)}`,
+    }));
+    tip(hd.ticket, () => ({ title: 'Ticket', body: `Kapatılan: ${g.p.kills}` }));
+    tip(hd.clock, () => ({ title: 'Mesai saati', body: `${this.clock.text} · 09:00–18:00` }));
+    const pr = { ...hd.pause, h: hd.clock.h };
+    this.tips.bind(pauseHit, {
+      anchor: () => pr,
+      text: () => ({ title: 'Mola', body: hd.esc ? 'Esc · Ses · Ayarlar' : 'Ses · Ayarlar' }),
+    });
   }
   /** F5V birleşik şeritte terfi yazısının sığacağı genişlik (0: sığdırma yok) */
   private xpLblRoom = 0;
@@ -1109,29 +1205,18 @@ export class UIScene extends Phaser.Scene {
     });
     c.on('pointerdown', () => this.g.pressUlti());
     if (u.key) {
-      // masaüstü: çubuk satırı yok; halkanın üstüne gelince ad + işlev balonu (şeritteki ultiBarHelp'in karşılığı)
-      let tip: Phaser.GameObjects.Container | undefined, ev: Phaser.Time.TimerEvent | undefined;
-      c.on('pointerover', (p: Phaser.Input.Pointer) => {
-        if (p.wasTouch) return;
-        ev?.remove();
-        ev = this.time.delayedCall(120, () => {
-          tip?.destroy();
-          const b = this.ubtn;
-          if (!b) return;
-          const right = b.side !== 'R',
-            x = right ? b.x + half + 8 : b.x - half - 8 - 260;
-          tip = this.chipTip(x, b.y - half, {
-            tag: 'GÜNDEM',
-            name: ultiText(this.g.persona).name,
-            parts: [],
-            full: this.ultiDesc() ?? this.ultiNeutral(),
-          });
-        });
-      });
-      c.on('pointerout', () => {
-        ev?.remove();
-        tip?.destroy();
-        tip = undefined;
+      // masaüstü: çubuk satırı yok; halkanın üstüne gelince ad + işlev balonu (şeritteki ultiBarHelp'in karşılığı).
+      // F6I ortak balon (ui/hover-tip.ts); ulti dokunmada basılı tutmayla açılmaz (basış ultiyi tetikler)
+      this.tips.bind(c, {
+        anchor: () => {
+          const b = this.ubtn,
+            bx = b?.x ?? u.cx,
+            by = b?.y ?? u.cy;
+          return { x: bx - half, y: by - half, w: half * 2, h: half * 2 };
+        },
+        text: () => ({ title: ultiText(this.g.persona).name, body: this.ultiDesc() ?? this.ultiNeutral() }),
+        side: 'right',
+        hold: false,
       });
     }
     this.ultiRd = new UltiReady();
@@ -1223,25 +1308,13 @@ export class UIScene extends Phaser.Scene {
     const g = this.g,
       body = () => this.ultiDesc() ?? this.ultiNeutral(),
       hit = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
-    hit.on('pointerup', () => g.banner(ultiText(g.persona).name, body()));
-    let tip: Phaser.GameObjects.Container | undefined, ev: Phaser.Time.TimerEvent | undefined;
-    hit.on('pointerover', (p: Phaser.Input.Pointer) => {
-      if (p.wasTouch) return;
-      ev?.remove();
-      ev = this.time.delayedCall(120, () => {
-        tip?.destroy();
-        tip = this.chipTip(Math.min(x + 8, view(this).width - 270), y + h + insets().top, {
-          tag: 'GÜNDEM',
-          name: ultiText(g.persona).name,
-          parts: [],
-          full: body(),
-        });
-      });
+    hit.on('pointerup', () => {
+      if (!this.tips.swallow(hit)) g.banner(ultiText(g.persona).name, body());
     });
-    hit.on('pointerout', () => {
-      ev?.remove();
-      tip?.destroy();
-      tip = undefined;
+    // F6I ortak balon: PC'de üstüne gelince, dokunmada basılı tutunca
+    this.tips.bind(hit, {
+      anchor: () => ({ x, y: y + insets().top, w, h }),
+      text: () => ({ title: ultiText(g.persona).name, body: body() }),
     });
     return hit;
   }
@@ -1568,6 +1641,7 @@ export class UIScene extends Phaser.Scene {
     if (box.visible === !held) return;
     box.setVisible(!held);
     if (this.bannerTimer) this.bannerTimer.paused = held;
+    if (this.heroEv) this.heroEv.paused = held;
   }
   /**
    * Seçim yapıldı ('chosen'): damgalı katman 120 ms'de söner (girdi hemen kapanır), damgasız (test `G.choose`,
@@ -1749,8 +1823,37 @@ export class UIScene extends Phaser.Scene {
     // çağrı (render) aynı sonuç
     this.g.cameras.main.preRender();
     this.drawBossUi();
+    this.heroGuard();
     this.drawOverlay();
   }
+  /** F6I: ilk konumdaki kart sonradan boss çubuğuna ya da oyuncuya binerse (ikisi de hareket eder) beklemeden yuvaya
+   * kayar; aksiyon ve boss canı örtülmez */
+  private heroGuard() {
+    const b = this.bannerBox;
+    if (!b?.active || !b.getData('hero')) return;
+    const w = b.getData('w') as number,
+      h = b.getData('h') as number,
+      over = (o: { x: number; y: number; w: number; h: number }) =>
+        o.x < b.x + w && o.x + o.w > b.x && o.y < b.y + h && o.y + o.h > b.y,
+      cam = this.g.cameras.main,
+      k = uiK(),
+      p = this.g.p,
+      pr = p
+        ? {
+            x: ((p.x - cam.worldView.x) * cam.zoom) / k - 16,
+            y: ((p.y - cam.worldView.y) * cam.zoom) / k - 40,
+            w: 32,
+            h: 56,
+          }
+        : null;
+    if ((this.bossBar?.visible && over(this.bossBar.rect)) || (pr && over(pr))) {
+      this.heroEv?.remove();
+      this.heroCut = true;
+      this.heroRise(b);
+    }
+  }
+  /** F6I: son kart ilk konumdan erken kaydı (boss çubuğu/oyuncu geldi; testler okur) */
+  heroCut = false;
   private drawOverlay() {
     const g = this.g,
       cam = g.cameras.main,
@@ -2065,7 +2168,14 @@ export class UIScene extends Phaser.Scene {
     const k = uiK(),
       u = artPx(cam.zoom, layout.current.dpr, Access.big),
       fs = `${(PIX_EM * u) / k}px`;
-    const alive = new Set<Enemy>();
+    const alive = new Set<Enemy>(),
+      // F6I: dünyadaki boss çubuğu ilk ayaktaki boss'un üstünde (seg hariç)
+      lead = this.bossBar ? this.g.bosses.find((e) => !e.dead && !e.seg) : undefined,
+      barTop =
+        hd.v2?.chipMode === 'row'
+          ? this.bandNow() + 4
+          : Math.max(hd.identity.y + hd.identity.h, hd.clock.y + hd.clock.h) + 4 + (this.g.ot ? OT_BAR_H : 0);
+    let leadOn = false;
     for (const e of this.g.bosses) {
       if (e.dead || e.seg) continue;
       alive.add(e);
@@ -2098,6 +2208,7 @@ export class UIScene extends Phaser.Scene {
               color: bc,
               stroke: '#0a0812',
               strokeThickness: 3,
+              align: 'center',
             })
             .setOrigin(0.5, 0)
             .setDepth(6),
@@ -2135,9 +2246,33 @@ export class UIScene extends Phaser.Scene {
           },
           ascOf = (t: Phaser.GameObjects.Text) => t.getTextMetrics().ascent;
         if (hd.v2) {
-          // plaka yok: rozet ("ÖĞRENDİ") sprite'ın üstünde ortalı; balon kutusu rozet ya da baş hizası (yükseklik 0)
+          // F6I (Cenk 2026-12-10 "bossun canı boss'un üstüne koy eskisi gibi"): F5V çubuğu boss'un üstünde (dünyada,
+          // ui/boss-world.ts); HUD'a sığmazsa bandın altına kıstırılır (başına biner). Rozet ("ÖĞRENDİ") çubuğun üstünde
+          // ortalı; çubuk kıstırılmışsa altında.
+          let bar: { x: number; y: number; w: number; h: number; pinned: boolean } | null = null;
+          if (e === lead && this.bossBar) {
+            const br = this.bossBar.rect;
+            bar = bossWorldRect({
+              cx: speakerScreen(e.x, wv.x, cam.zoom) / k,
+              top: ((top - wv.y) * cam.zoom) / k,
+              w: br.w,
+              h: br.h,
+              W,
+              edgeL: E.l,
+              edgeR: E.r,
+              minY: barTop,
+            });
+            this.bossBar.moveTo(bar.x, bar.y);
+            leadOn = true;
+          }
           const T = P.tag
-            ? { ...P.tag, x: Math.round(P.x + (P.w - P.tag.w) / 2), y: P.y + P.h - P.tag.h }
+            ? bar
+              ? {
+                  ...P.tag,
+                  x: Math.round((bar.x + bar.w / 2) * k - P.tag.w / 2),
+                  y: bar.pinned ? Math.round((bar.y + bar.h) * k) + 2 : Math.round(bar.y * k) - P.tag.h - 2,
+                }
+              : { ...P.tag, x: Math.round(P.x + (P.w - P.tag.w) / 2), y: P.y + P.h - P.tag.h }
             : null;
           if (T) {
             fillC(paintTag(T.x, T.y, T.w, T.h, u));
@@ -2146,7 +2281,19 @@ export class UIScene extends Phaser.Scene {
               (T.y + (1 + ASC) * u) / k - ascOf(ui.tag),
             );
           }
-          this.plates.set(e, T ?? { x: P.x, y: P.y + P.h, w: P.w, h: 0 });
+          // balon engeli: çubuk (ve rozet) cihaz px'te; çubuk yoksa baş hizası (yükseklik 0)
+          const B = bar && { x: bar.x * k, y: bar.y * k, w: bar.w * k, h: bar.h * k };
+          this.plates.set(
+            e,
+            B && T
+              ? {
+                  x: Math.min(B.x, T.x),
+                  y: T.y,
+                  w: Math.max(B.x + B.w, T.x + T.w) - Math.min(B.x, T.x),
+                  h: B.y + B.h - T.y,
+                }
+              : (B ?? T ?? { x: P.x, y: P.y + P.h, w: P.w, h: 0 }),
+          );
         } else {
           if (P.tag) fillC(paintTag(P.tag.x, P.tag.y, P.tag.w, P.tag.h, u));
           fillC(paintPlate(P, u, bcN, e.hp / e.maxhp));
@@ -2180,9 +2327,12 @@ export class UIScene extends Phaser.Scene {
         g.lineStyle(3, bcN, 1).strokeCircle(ax, ay, r);
         const f = ui.icon.frame;
         ui.icon.setPosition(ax, ay).setScale((r * 1.5) / Math.max(f.width, f.height));
-        ui.dist
-          .setPosition(ax, ay + r + 4)
-          .setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`);
+        // F6I: ekran dışında boss'un adı da okta (çubuk dünyada, görünmüyor); yazı ekranda kalır
+        ui.dist.setText(
+          `${hd.v2 ? `${plateName(e.type, e.name, ED[e.type].name)}\n` : ''}${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`,
+        );
+        const dw = ui.dist.width / 2 + 4;
+        ui.dist.setPosition(Math.max(dw, Math.min(W - dw, ax)), ay + r + 4);
       }
     }
     if (this.bossBar) {
@@ -2200,6 +2350,7 @@ export class UIScene extends Phaser.Scene {
               tag: leadTag(this.g, e),
             }
           : null,
+        leadOn,
       );
     }
     for (const [e, ui] of this.bossUi)
@@ -2285,18 +2436,72 @@ export class UIScene extends Phaser.Scene {
     const accent = this.add.rectangle(0, 0, NOTICE_ACCENT, h, parseInt(appColor.slice(1), 16)).setOrigin(0);
     // sıra testlerle sabit: [zemin, şerit, saat, başlık, metin] (tests/overtime.mjs list[2]/list[3])
     const y = noticeY(nb, h, this.noticeAvoid()),
-      calm = reducedMotion();
+      calm = reducedMotion(),
+      // F6I: önce ortada (PC'de etki çiplerinin hizasında) okunur, sonra yığının yuvasına kayar
+      hy = ot ? y : this.heroY(y, h),
+      hero = hy - y >= HERO_MIN_DY;
+    const y1 = hero ? hy : y;
     const box = this.add
-      .container(bx, calm ? y : y + NOTICE_SLIDE, [bg, accent, clk, title, sub])
+      .container(bx, calm ? y1 : y1 + NOTICE_SLIDE, [bg, accent, clk, title, sub])
       .setDepth(10);
-    box.setData({ h, w: bw, x0: bx, y0: y }).setAlpha(0);
+    box.setData({ h, w: bw, x0: bx, y0: y, hero }).setAlpha(0);
+    this.heroCut = false;
     // F5L: aşağıdan kayarak (azaltılmış harekette yalnız solarak) öndekinin üstüne
-    this.tweens.add({ targets: box, alpha: 1, y, duration: NOTICE_ANIM_MS, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: box, alpha: 1, y: y1, duration: NOTICE_ANIM_MS, ease: 'Cubic.easeOut' });
     this.bannerBox = box;
     this.bannerMsg = m;
+    this.heroEv?.remove();
+    this.heroEv = hero ? this.time.delayedCall(NOTICE_HERO_MS, () => this.heroRise(box)) : undefined;
     this.layoutStack();
     const base = sys ? SYS_MS : ot ? BANNER_OT_MS : m.danger ? NOTICE_DANGER_MS : NOTICE_FRESH_MS;
-    this.bannerTimer = this.time.delayedCall(noticeMs(base, this.noticeQ.size), () => this.dropFront(true));
+    this.bannerTimer = this.time.delayedCall(
+      noticeMs(base, this.noticeQ.size) + (hero ? NOTICE_HERO_MS : 0),
+      () => this.dropFront(true),
+    );
+  }
+  /** F6I ilk konum zamanlayıcısı (ön kart ortadayken) */
+  private heroEv?: Phaser.Time.TimerEvent;
+  /** F6I: ön kart şu an ilk konumunda mı (ortada; yığın yuvasına kaymadı). Testler bekler. */
+  get heroOn() {
+    return !!this.bannerBox?.active && !!this.bannerBox.getData('hero');
+  }
+  /** F6I ilk konum (ui/notice-strip.ts `noticeHeroY`): yalnız HUD v2 */
+  private heroY(slotY: number, h: number) {
+    const hd = layout.current.hud;
+    if (!hd.v2) return slotY;
+    const H = view(this).height,
+      cam = this.g.cameras?.main,
+      p = this.g.p,
+      py = cam && p ? ((p.y - cam.worldView.y) * cam.zoom) / uiK() : H / 2,
+      row = hd.v2.chipMode === 'row';
+    const at = {
+        slotY,
+        h,
+        H,
+        portrait: row,
+        chipsY: !row && this.chipCount > 0 ? hd.chips.y : null,
+        hudBottom: this.hudBottom,
+        playerY: py,
+        bossBarY: this.bossBar?.visible ? this.bossBar.rect.y : null,
+      },
+      y = noticeHeroY(at);
+    // oyuncu ya da boss çubuğu yüzünden yukarı itildi mi (testler hizayı yalnız serbestken arar)
+    this.heroFree = y === noticeHeroY({ ...at, playerY: 1e6, bossBarY: null });
+    return y;
+  }
+  /** F6I: son ilk konum oyuncu/boss çubuğu yüzünden yukarı itilmedi (testler okur) */
+  heroFree = true;
+  /** F6I: ilk konumdan yığının yuvasına kay (arkadaki kartlar o an uca çekilir) */
+  private heroRise(box: Phaser.GameObjects.Container) {
+    this.heroEv = undefined;
+    if (!box.active || this.bannerBox !== box) return;
+    box.setData('hero', false);
+    this.tweens.killTweensOf(box);
+    box.setAlpha(1);
+    const y = box.getData('y0') as number;
+    if (reducedMotion()) box.setY(y);
+    else this.tweens.add({ targets: box, y, duration: NOTICE_RISE_MS, ease: 'Cubic.easeInOut' });
+    this.layoutStack();
   }
   /** F5L yığın: öndeki kartlar (en yeni başta); her biri `NOTICE_STACK_MS` sonra solup gider */
   private noticeStack: Phaser.GameObjects.Container[] = [];
@@ -2305,10 +2510,12 @@ export class UIScene extends Phaser.Scene {
     const box = this.bannerBox;
     this.bannerTimer?.remove();
     this.bannerTimer = undefined;
+    this.heroEv?.remove();
+    this.heroEv = undefined;
     this.bannerBox = this.bannerMsg = undefined;
     if (box?.active) {
       this.tweens.killTweensOf(box);
-      box.setAlpha(1).setDepth(9);
+      box.setAlpha(1).setDepth(9).setData('hero', false);
       this.noticeStack.unshift(box);
       box.setData(
         'ev',
@@ -2336,7 +2543,8 @@ export class UIScene extends Phaser.Scene {
    * küçük ve soluk, yazısız (yalnız ucu görünür). Ön kart yoksa en yeni eski kart kendi yazısıyla, soluk.
    */
   private layoutStack(anchor?: number) {
-    const front = this.bannerBox?.active ? this.bannerBox : undefined;
+    // F6I: ilk konumdaki (ortadaki) ön kart yığının önünde sayılmaz; yığının en yenisi yuvada yazısıyla okunur
+    const front = this.bannerBox?.active && !this.bannerBox.getData('hero') ? this.bannerBox : undefined;
     this.noticeStack = this.noticeStack.filter((b) => b.active);
     const top = anchor ?? (front ?? this.noticeStack[0])?.getData('y0');
     if (top === undefined) return;
@@ -2372,6 +2580,8 @@ export class UIScene extends Phaser.Scene {
     this.noticeQ.clear();
     this.bannerTimer?.remove();
     this.bannerTimer = undefined;
+    this.heroEv?.remove();
+    this.heroEv = undefined;
     if (this.bannerBox) {
       this.tweens.killTweensOf(this.bannerBox);
       this.bannerBox.destroy();
@@ -2404,8 +2614,9 @@ export class UIScene extends Phaser.Scene {
       W,
       H,
       hud: layout.current.hud,
-      bossOn: !!this.bossBar?.visible,
+      bossOn: false, // F6I: boss çubuğu dünyada; üst bantta yer tutmaz
       chipsOn: this.chipCount > 0,
+      chipLines: this.chipLines,
       hudBottom: this.hudBottom,
       playerY: py,
     });
@@ -2433,26 +2644,24 @@ export class UIScene extends Phaser.Scene {
    * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
    */
   private placeNotice() {
-    // F5L dikey bant: boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz)
-    const v2 = layout.current.hud.v2,
-      dy = v2?.chipShift && this.bossBar?.visible ? v2.chipShift : 0;
-    for (const c of this.chipObjs) {
-      const y0 = c.getData('y0') as number | undefined;
-      if (c.active && y0 !== undefined && c.y !== y0 + dy) c.setY(y0 + dy);
-    }
     const nb = this.noticeSlot(),
       avoid = this.noticeAvoid(),
       box = this.bannerBox?.active ? this.bannerBox : undefined,
       toast = this.toast?.t.visible ? this.toast : undefined,
       hint = this.tutHint?.active ? this.tutHint : undefined;
-    let r: { y: number; h: number } | null = null;
+    let r: { y: number; h: number } | null = null,
+      heroR: { y: number; h: number } | null = null;
     if (box) {
       const h = box.getData('h') as number,
         y = noticeY(nb, h, avoid);
       box.setData('y0', y);
-      // giriş kayması sürerken yerine dokunulmaz (tween hedefi aynı yuva)
-      if (box.y !== y && !this.tweens.isTweening(box)) box.setY(y);
-      if (box.visible) r = { y, h };
+      // giriş kayması sürerken yerine dokunulmaz (tween hedefi aynı yuva); F6I ilk konumda ortada kalır
+      if (box.getData('hero')) {
+        if (box.visible) heroR = { y: box.y, h };
+      } else {
+        if (box.y !== y && !this.tweens.isTweening(box)) box.setY(y);
+        if (box.visible) r = { y, h };
+      }
     }
     if (this.noticeStack.length) {
       const sy = box
@@ -2481,12 +2690,14 @@ export class UIScene extends Phaser.Scene {
       }
     }
     this.stripBottom = r ? r.y + r.h : 0;
+    const over = (q: { y: number; h: number } | null, y: number, h: number) =>
+      !!q && y < q.y + q.h && q.y < y + h;
     for (const c of this.chipObjs) {
       if (!c.active) continue;
       // F5J: kutunun kendisi (dokunma alanı 32 px, kutudan taşar; komşu şeridi "örtüyor" sayılmasın)
       const cw = c.getData('w') as number,
         ch = c.getData('h') as number,
-        hide = !!r && c.y < r.y + r.h && r.y < c.y + ch && c.x < nb.x + nb.w && nb.x < c.x + cw;
+        hide = (over(r, c.y, ch) || over(heroR, c.y, ch)) && c.x < nb.x + nb.w && nb.x < c.x + cw;
       if (c.visible === hide) c.setVisible(!hide);
     }
   }
@@ -2550,9 +2761,11 @@ export class UIScene extends Phaser.Scene {
       list = chipsOf(g, Save.data.secim);
     if (!list.length) return;
     const W = view(this).width,
-      fs = parseFloat(Access.fs(13)),
+      // F6I (Cenk 2026-12-10 "etki kutularını daha küçük yap hepsi sığsın"): PC sütununda 12 px yazı, 21 px çip
+      col = !!v2 && !rowMode && !v2.short,
+      fs = parseFloat(Access.fs(col ? 12 : 13)),
       // F5J: dikey durum satırında küçük çip (işaret + ad; etki dokununca şeritte), satır yüksekliği düzenden
-      chipH = rowMode || v2?.short ? hd.chips.h : Math.round(fs + 15),
+      chipH = rowMode || v2?.short ? hd.chips.h : Math.round(fs + (col ? 9 : 15)),
       x0 = hd.kind === 'corners' ? hd.chips.x : 10,
       // FB4: sol sütun (safePlay dışı); F5J: yatayda orta bölgeye (ekranın %30'u) taşmaz
       maxW =
@@ -2577,7 +2790,7 @@ export class UIScene extends Phaser.Scene {
         tone: Tone = c ? chipTone(c) : 'none',
         tc = TONE[tone],
         cy = Math.round(chipH / 2);
-      let x = rowMode || short ? 6 : 8;
+      let x = rowMode || short || col ? 6 : 8;
       if (c) {
         objs.push(toneMark(this, x, cy - 4, tone));
         x += MARK_W + 4;
@@ -2629,31 +2842,27 @@ export class UIScene extends Phaser.Scene {
       paint(nat);
       return { box, w: nat, paint };
     };
-    /** dokunma: ≥ 32 px yükseklik; çip → şeritte tam açıklama, "+N" → mola; PC hover → sağda balon */
+    /**
+     * dokunma: ≥ 32 px yükseklik (PC sütununda çip arası boşluğu aşmaz); çip → şeritte tam açıklama, "+N" → mola.
+     * F6I bilgi balonu (ui/hover-tip.ts): PC'de üstüne gelince, dokunmada basılı tutunca ad + tam etki; basılı tutup
+     * balon açıldıysa bırakış kısa dokunuş sayılmaz.
+     */
     const wire = (box: Phaser.GameObjects.Container, w: number, c: Chip | null) => {
-      const hit = this.add
-        .zone(rowMode ? -2 : -6, (chipH - 32) / 2, w + (rowMode ? 4 : 12), 32)
-        .setOrigin(0)
-        .setInteractive({ useHandCursor: true });
+      const hh = col ? chipH + 4 : 32,
+        hit = this.add
+          .zone(rowMode ? -2 : -6, (chipH - hh) / 2, w + (rowMode ? 4 : 12), hh)
+          .setOrigin(0)
+          .setInteractive({ useHandCursor: true });
       box.add(hit);
       if (!c) hit.on('pointerup', () => g.pause());
       else {
-        hit.on('pointerup', () => g.banner(c.name.toLocaleUpperCase('tr'), c.full));
-        let tip: Phaser.GameObjects.Container | undefined, ev: Phaser.Time.TimerEvent | undefined;
-        hit.on('pointerover', (p: Phaser.Input.Pointer) => {
-          if (p.wasTouch) return;
-          ev?.remove();
-          ev = this.time.delayedCall(120, () => {
-            tip?.destroy();
-            tip = rowMode
-              ? this.chipTip(Math.max(4, Math.min(box.x, W - 264)), box.y + chipH + 4, c)
-              : this.chipTip(Math.min(box.x + w + 8, W - 270), box.y, c);
-          });
+        hit.on('pointerup', () => {
+          if (!this.tips.swallow(hit)) g.banner(c.name.toLocaleUpperCase('tr'), c.full);
         });
-        hit.on('pointerout', () => {
-          ev?.remove();
-          tip?.destroy();
-          tip = undefined;
+        this.tips.bind(hit, {
+          anchor: () => ({ x: box.x, y: box.y, w: (box.getData('w') as number) ?? w, h: chipH }),
+          text: () => ({ title: c.name, body: c.full }),
+          side: rowMode ? 'below' : 'right',
         });
       }
       all.push(box);
@@ -2674,7 +2883,6 @@ export class UIScene extends Phaser.Scene {
           chipW: built.map((b) => b.w),
           chipH,
           moreW: (n) => moreOf(n).w,
-          bossOn: false,
         })!;
       // F5L yatay sütun: hepsi aynı genişlikte (en genişi, sütunu aşmadan)
       const uni = rowMode
@@ -2701,6 +2909,10 @@ export class UIScene extends Phaser.Scene {
         wire(m.box, uni || r.w, null);
       }
       this.chipCount = z.chips.rects.length + (z.chips.more ? 1 : 0);
+      this.chipLines = rowMode ? Math.max(1, z.chips.lines) : 1;
+      // F6I: PC tuş satırı son çipin altına (çip sayısı 3'ü aşınca üstüne binmesin)
+      const last = z.chips.rects[z.chips.rects.length - 1];
+      if (this.keyRow && hd.keys && !rowMode) this.keyRow.setY((last ? last.y + last.h + 8 : hd.keys.y) + 1);
     } else {
       const { show, more } = chipRows(list),
         y0 = this.hudBottom + 6,
@@ -2729,23 +2941,6 @@ export class UIScene extends Phaser.Scene {
     this.chipObjs = [];
     this.chipCount = 0;
     this.effectBadges();
-  }
-  /** PC hover balonu: 260 px, ad + tam açıklama (Rubik 13/1,4), çipin sağında. */
-  private chipTip(x: number, y: number, c: Chip) {
-    const fs = parseFloat(Access.fs(13)),
-      t = this.add.text(10, 8, `${c.name}\n${c.full}`, {
-        fontFamily: FONT_BODY,
-        fontSize: `${fs}px`,
-        fontStyle: '600',
-        color: COL.ink,
-        lineSpacing: Math.round(fs * 0.4),
-        wordWrap: { width: 240 },
-      }),
-      bg = this.add
-        .rectangle(0, 0, 260, t.height + 16, 0x1e1a2b, 0.97)
-        .setOrigin(0)
-        .setStrokeStyle(1, 0x4a4262);
-    return this.add.container(x, y, [bg, t]).setDepth(12);
   }
   private mood?: Phaser.GameObjects.Rectangle;
   private rideBar?: { fill: Phaser.GameObjects.Rectangle; w: number };
@@ -3937,6 +4132,15 @@ export class UIScene extends Phaser.Scene {
    * Silah ve pasif envanteri: pixel ikon (×2) + seviye rozeti (evrim ★), satıra sığmazsa alt satıra.
    * Denetim 2026-11-30: emoji dizisi etiketsizdi ("📠★ ne demek?").
    */
+  /** F6I mola envanteri balonu: silah/pasif adı + seviye + açıklama (kart verisi; Faz 2 adları onaylıysa) */
+  private kitTip(id: string): TipText | null {
+    const g = this.g,
+      w = id in g.w,
+      lv = (w ? g.w[id] : g.pas[id]) ?? 1,
+      i = this.cardInfo({ kind: w ? 'w' : 'p', id, lv: Math.max(0, lv - 1) } as CardOption),
+      desc = w && !i.desc ? (WD[id]?.desc[0] ?? '') : i.desc;
+    return { title: `${i.name} · ${w && WD[id]?.evo ? 'EVRİM' : `SV ${lv}`}`, body: desc || undefined };
+  }
   private kitGrid(x: number, inner: number) {
     const g = this.g,
       items: [string, string, string][] = [
@@ -3957,8 +4161,11 @@ export class UIScene extends Phaser.Scene {
     items.forEach(([id, emoji, lv], i) => {
       const cx = (i % per) * T + 18,
         cy = Math.floor(i / per) * T + 18;
-      c.add(this.add.rectangle(cx, cy, 38, 38, 0x29233a).setStrokeStyle(1, 0x4a4262));
+      const cell = this.add.rectangle(cx, cy, 38, 38, 0x29233a).setStrokeStyle(1, 0x4a4262);
+      c.add(cell);
       c.add(iconImage(this, id, cx, cy, 36, emoji));
+      // F6I bilgi balonu: ad + bu seviyenin açıklaması (kart verisi, `cardInfo`)
+      this.tips.bind(cell, { anchor: () => boundsOf(cell), text: () => this.kitTip(id) });
       // Faz 2 R10: seçilmiş Tadil dalı sol üstte 12×12 koyu harf; bekleyen Tadil sağ üstte beyaz elmas
       const br = g.f2.mod[(WD[id]?.base as string | undefined) ?? id];
       if (br && id in g.w) {
@@ -4109,6 +4316,9 @@ export class UIScene extends Phaser.Scene {
       );
       tx.setX(x + 14);
       c.add(tx);
+      // F6I bilgi balonu: departman bonusunun onaylı açıklaması (yoksa balon yok)
+      const bd = f2CardText({ kind: 'dept', id: t }, search())?.desc;
+      if (bd) this.tips.bind(tx, { anchor: () => boundsOf(tx), text: () => ({ title: name, body: bd }) });
       x += 14 + tx.width + 12;
     }
     return c.setSize(inner, y + 12);
@@ -4260,6 +4470,17 @@ export class UIScene extends Phaser.Scene {
         false,
         'gear',
       );
+    // F6I: Ayarlar düğmesinde sekmeler balonda (PC hover / dokunmada basılı tutma)
+    const titHit = tit.list.find((o) => o.input);
+    if (titHit)
+      this.tips.bind(titHit, {
+        anchor: () => boundsOf(tit),
+        text: () => ({
+          title: 'Ayarlar',
+          body: (screenRows('Ekran').length ? ['Ses', 'Erişim', 'Ekran'] : ['Ses', 'Erişim']).join(' · '),
+        }),
+        hold: false, // dokunmada basış düğmenin kendi işi (panel açılır)
+      });
     const toggles = this.add.container(0, y, [ses, tit]).setSize(inner, 44);
     parts.push(toggles);
     y += 54;

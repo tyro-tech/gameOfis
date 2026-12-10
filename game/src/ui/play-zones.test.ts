@@ -51,92 +51,98 @@ const noticeH = (big: boolean) => Math.round((2 * NOTICE_PAD.y + 3 * 17 + 1) * (
 const bottom = (r: Rect) => r.y + r.h;
 
 describe('çip akışı', () => {
-  it('satır: sığan çipler yan yana, sığmayanlar "+N"', () => {
+  it('satır: sığan çipler yan yana, sığmayan alt satıra sarar (F6I: "+N" yok, iki satır)', () => {
     const row = { x: 12, y: 96, w: 300, h: 23 };
     const all = flowRow(row, [100, 100, 90], moreW);
     expect(all.rects.map((r) => r.x)).toEqual([12, 12 + 100 + CHIP_GAP, 12 + 2 * (100 + CHIP_GAP)]);
     expect(all.more).toBe(0);
-    const cut = flowRow(row, [110, 110, 90], moreW);
-    expect(cut.rects.length).toBe(2);
-    expect(cut.more).toBe(1);
-    expect(bottom(cut.moreRect!)).toBe(bottom(row));
+    expect(all.lines).toBe(1);
+    const wrap = flowRow(row, [110, 110, 90], moreW);
+    expect(wrap.rects.length).toBe(3);
+    expect(wrap.more).toBe(0);
+    expect(wrap.lines).toBe(2);
+    expect(wrap.rects[2]).toEqual({ x: 12, y: 96 + 23 + CHIP_GAP, w: 90, h: 23 });
+    // iki satıra da sığmayan (pratikte yok) son satırda "+N"
+    const cut = flowRow(row, [140, 140, 140, 140, 140], moreW);
+    expect(cut.lines).toBe(2);
+    expect(cut.more).toBeGreaterThan(0);
+    expect(cut.rects.length + cut.more).toBe(5);
+    expect(bottom(cut.moreRect!)).toBe(96 + 2 * 23 + CHIP_GAP);
     expect(cut.moreRect!.x + cut.moreRect!.w).toBeLessThanOrEqual(row.x + row.w);
     // tek çip satırdan genişse satıra kırpılır (ad UIScene'de "…")
     expect(flowRow(row, [999], moreW).rects[0].w).toBe(300);
-    expect(flowRow(row, [], moreW)).toEqual({ rects: [], more: 0, moreRect: null });
+    expect(flowRow(row, [], moreW)).toEqual({ rects: [], more: 0, moreRect: null, lines: 0 });
   });
-  it('sütun: en çok 3 satır, fazlası son satırda "+N"', () => {
+  it('sütun: hepsi alt alta, "+N" yok (F6I)', () => {
     const col = { x: 12, y: 100, w: 300, h: 24 };
-    expect(flowColumn(col, [1, 2, 3], 28, moreW).more).toBe(0);
-    const f = flowColumn(col, [1, 2, 3, 4], 28, moreW);
-    expect(f.rects.length).toBe(2);
-    expect(f.more).toBe(2);
-    expect(f.moreRect!.y).toBe(100 + 2 * 32);
+    const f = flowColumn(col, [1, 2, 3, 4, 5, 6], 21);
+    expect(f.rects.length).toBe(6);
+    expect(f.more).toBe(0);
+    expect(f.moreRect).toBeNull();
+    expect(f.rects[5].y).toBe(100 + 5 * (21 + CHIP_GAP));
   });
 });
 
 describe('bölge haritası (F5J)', () => {
   for (const c of CASES)
     for (const big of [false, true])
-      for (const bossOn of [false, true])
-        for (const curse of [false, true]) {
-          const tag = `${c[0]}×${c[1]}${c[4] ? ' çentik' : ''}${big ? ' büyük' : ''}${bossOn ? ' boss' : ''}${curse ? ' lanet' : ''}`;
-          it(tag, () => {
-            const L = lay(c, big),
-              h = L.hud,
-              v = h.v2!,
-              ws = chipsOf(L, curse, big),
-              z = playZones({
-                W: L.W,
-                H: L.H,
-                hud: h,
-                safe: L.safe,
-                chipW: ws,
-                chipH: v.chipMode === 'row' ? h.chips.h : Math.round(13 * (big ? BIG_K : 1) + 15),
-                moreW,
-                bossOn,
-                noticeH: noticeH(big),
-                playerY: L.H / 2,
-              })!;
-            // dikey telefonda durum satırı, PC'de sol sütun
-            expect(v.chipMode).toBe(L.W > L.H ? 'column' : 'row');
-            // Köprü Günü (gündem) çipi görünür; dikeyde kimliğin hemen altında (canın altı)
-            const gi = curse ? 1 : 0,
-              g = z.chips.rects[gi];
-            expect(g, 'gündem çipi gösterilir').toBeTruthy();
-            // F5L: dikeyde 1. satırın hemen altında; boss ayaktayken boss çubuğunun altında
-            if (v.chipMode === 'row') expect(g.y).toBe(bossOn ? bottom(v.boss) + 4 : bottom(h.identity) + 4);
-            // üst bant: öğeler çakışmaz, ekranın içinde, çentiğin altında
-            for (const [n, r] of z.top) {
-              expect(r.x, `${n} sol`).toBeGreaterThanOrEqual(0);
-              expect(r.x + r.w, `${n} sağ`).toBeLessThanOrEqual(L.W);
-              expect(r.y, `${n} çentik`).toBeGreaterThanOrEqual(L.safe.t);
-            }
-            for (let a = 0; a < z.top.length; a++)
-              for (let b = a + 1; b < z.top.length; b++)
-                expect(overlaps(z.top[a][1], z.top[b][1]), `${z.top[a][0]} × ${z.top[b][0]}`).toBe(false);
-            // kalıcı bant güvenli alanın %25'ini aşmaz; bildirim (geçici) dikeyde %36'yı
-            expect(z.band, 'bant sınırı').toBeLessThanOrEqual(z.bandMax);
-            const row = v.chipMode === 'row';
-            expect(z.bandMax).toBe(
-              Math.floor(L.safe.t + (row ? BAND_MAX_ROW : BAND_MAX) * (L.H - L.safe.t - L.safe.b)),
-            );
-            expect(bottom(z.notice!), 'bildirim üst bantta').toBeLessThanOrEqual(L.H * NOTICE_BAND_MAX);
-            expect(bottom(z.notice!), 'bildirim oyuncuya uzak').toBeLessThanOrEqual(
-              L.H / 2 - NOTICE_PLAYER_GAP,
-            );
-            // orta alan: hiçbir HUD kutusu/kartı girmez; oyuncu orta alanda
-            for (const [n, r] of z.top) expect(overlaps(r, z.mid), `${n} orta alana girer`).toBe(false);
-            expect(z.mid.y).toBeLessThan(L.H / 2 - 80);
-            expect(bottom(z.mid)).toBe(v.thumb.y);
-            // alt %30 boş: üst bant başparmak bölgesine girmez; F5L ulti sol alt köşede (Cenk kararı, istisna)
-            for (const [n, r] of z.top) expect(bottom(r), `${n} alt %30`).toBeLessThanOrEqual(z.thumb.y);
-            const u = ultiPlace(L, 'L');
-            expect(u.cy).toBeGreaterThan(z.thumb.y);
-            expect(u.cy + u.hit / 2).toBeLessThanOrEqual(L.H);
-            expect(z.thumb.y).toBe(Math.floor(L.H * 0.7));
-          });
-        }
+      for (const curse of [false, true]) {
+        const tag = `${c[0]}×${c[1]}${c[4] ? ' çentik' : ''}${big ? ' büyük' : ''}${curse ? ' lanet' : ''}`;
+        it(tag, () => {
+          const L = lay(c, big),
+            h = L.hud,
+            v = h.v2!,
+            ws = chipsOf(L, curse, big),
+            z = playZones({
+              W: L.W,
+              H: L.H,
+              hud: h,
+              safe: L.safe,
+              chipW: ws,
+              chipH: v.chipMode === 'row' ? h.chips.h : Math.round(12 * (big ? BIG_K : 1) + 9),
+              moreW,
+              noticeH: noticeH(big),
+              playerY: L.H / 2,
+            })!;
+          // dikey telefonda durum satırı, PC'de sol sütun
+          expect(v.chipMode).toBe(L.W > L.H ? 'column' : 'row');
+          // Köprü Günü (gündem) çipi görünür; dikeyde kimliğin hemen altında (canın altı)
+          const gi = curse ? 1 : 0,
+            g = z.chips.rects[gi];
+          expect(g, 'gündem çipi gösterilir').toBeTruthy();
+          // F5L: dikeyde 1. satırın hemen altında (F6I: boss çubuğu dünyada, satır kaymaz)
+          if (v.chipMode === 'row') expect(g.y).toBe(bottom(h.identity) + 4);
+          // üst bant: öğeler çakışmaz, ekranın içinde, çentiğin altında
+          for (const [n, r] of z.top) {
+            expect(r.x, `${n} sol`).toBeGreaterThanOrEqual(0);
+            expect(r.x + r.w, `${n} sağ`).toBeLessThanOrEqual(L.W);
+            expect(r.y, `${n} çentik`).toBeGreaterThanOrEqual(L.safe.t);
+          }
+          for (let a = 0; a < z.top.length; a++)
+            for (let b = a + 1; b < z.top.length; b++)
+              expect(overlaps(z.top[a][1], z.top[b][1]), `${z.top[a][0]} × ${z.top[b][0]}`).toBe(false);
+          // kalıcı bant güvenli alanın %25'ini aşmaz; bildirim (geçici) dikeyde %36'yı
+          expect(z.band, 'bant sınırı').toBeLessThanOrEqual(z.bandMax);
+          const row = v.chipMode === 'row';
+          expect(z.bandMax).toBe(
+            Math.floor(L.safe.t + (row ? BAND_MAX_ROW : BAND_MAX) * (L.H - L.safe.t - L.safe.b)),
+          );
+          expect(bottom(z.notice!), 'bildirim üst bantta').toBeLessThanOrEqual(L.H * NOTICE_BAND_MAX);
+          expect(bottom(z.notice!), 'bildirim oyuncuya uzak').toBeLessThanOrEqual(
+            L.H / 2 - NOTICE_PLAYER_GAP,
+          );
+          // orta alan: hiçbir HUD kutusu/kartı girmez; oyuncu orta alanda
+          for (const [n, r] of z.top) expect(overlaps(r, z.mid), `${n} orta alana girer`).toBe(false);
+          expect(z.mid.y).toBeLessThan(L.H / 2 - 80);
+          expect(bottom(z.mid)).toBe(v.thumb.y);
+          // alt %30 boş: üst bant başparmak bölgesine girmez; F5L ulti sol alt köşede (Cenk kararı, istisna)
+          for (const [n, r] of z.top) expect(bottom(r), `${n} alt %30`).toBeLessThanOrEqual(z.thumb.y);
+          const u = ultiPlace(L, 'L');
+          expect(u.cy).toBeGreaterThan(z.thumb.y);
+          expect(u.cy + u.hit / 2).toBeLessThanOrEqual(L.H);
+          expect(z.thumb.y).toBe(Math.floor(L.H * 0.7));
+        });
+      }
 });
 
 describe('F5S görünür joystick tabanı (padPlace)', () => {

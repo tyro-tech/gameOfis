@@ -30,6 +30,8 @@ const SHOTS = si > 0 ? path.resolve(process.argv[si + 1]) : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const data = (f) => JSON.parse(readFileSync(path.join(gameDir, 'src/data', f), 'utf8'));
 const EV = data('events.json').find((e) => e.title === 'REPLY-ALL MAİLLERİ');
+/** F6I kareleri: görünüm → ad (f6i-sonra-<ad>-{drop,2s}.png; telefonda basılı tutma -hold, PC'de balon -tip) */
+const F6I = { 'pc-big': 'pc', 'pc-fhd': 'pc-fhd', 'phone-safari': 'phone' };
 const KOPRU = data('agenda.json').agenda.find((a) => a.id === 'kopru');
 // F5L yığın: önce iki olay bildirimi, en üstte REPLY-ALL (metin veriden)
 const EV0 = ['SABAH TOPLANTISI', 'DEPARTMAN GRUBU'].map((t) =>
@@ -154,7 +156,6 @@ const probe = () => {
       ...(h.v2?.chipMode === 'row' ? [] : [['bilet', h.ticket]]),
       ...(h.esc ? [['esc', h.esc]] : []),
       ...chips.map((c, i) => [`çip${i}`, c]),
-      ...(U.bossBar?.visible ? [['boss', U.bossBar.rect]] : []),
     ],
     chips,
     texts,
@@ -167,6 +168,34 @@ const probe = () => {
       ? { x: nb.x, y: nb.y, w: nb.width, h: nb.height, t: box.list.find((o) => o.type === 'Text')?.text }
       : null,
     boss: !!U.bossBar?.visible,
+    // F6I: boss çubuğu dünyada (boss'un üstünde); boss sprite'ının ekrandaki kutusu, düzenin eski üst yuvası
+    bossBar: U.bossBar?.visible ? U.bossBar.rect : null,
+    bossScr: (() => {
+      const e = G.bosses.find((b) => !b.dead && !b.seg),
+        r = e?.spr?.active ? e.spr.getBounds() : null;
+      return r
+        ? {
+            x: ((r.x - cam.worldView.x) * cam.zoom) / k,
+            y: ((r.y - cam.worldView.y) * cam.zoom) / k,
+            w: (r.width * cam.zoom) / k,
+            h: (r.height * cam.zoom) / k,
+          }
+        : null;
+    })(),
+    slot: h.v2?.boss ?? null,
+    hero: !!U.heroOn,
+    heroFree: U.heroFree,
+    heroCut: U.heroCut,
+    // oyuncu sprite'ının ekrandaki kutusu (bildirimin ilk konumu bunu örtmez)
+    player: (() => {
+      const r = G.ps.getBounds();
+      return {
+        x: ((r.x - cam.worldView.x) * cam.zoom) / k,
+        y: ((r.y - cam.worldView.y) * cam.zoom) / k,
+        w: (r.width * cam.zoom) / k,
+        h: (r.height * cam.zoom) / k,
+      };
+    })(),
     thumbY: h.v2.thumb.y,
     ulti: u ? { x: u.x - u.half, y: u.y - u.half, h: 2 * u.half, cx: u.x, cy: u.y, d: h.ulti.d } : null,
     // F5P: sağ küme (bilet + saat + mola) ve HUD büstünün kırpma penceresi (bust-face `pf`)
@@ -188,8 +217,8 @@ function check(tag, p, needNotice) {
   const kopru = p.chips.find((c) => c.t === KOPRU.t || c.t.startsWith(KOPRU.t.slice(0, 5)));
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
   if (kopru && p.row) {
-    // F5L: 1. satırın hemen altında; boss ayaktayken boss çubuğunun altında
-    const want = p.boss ? bot(p.top.find(([n]) => n === 'boss')[1]) + 4 : bot(p.identity) + 4;
+    // F5L: 1. satırın hemen altında (F6I: boss çubuğu dünyada, satır kaymaz)
+    const want = bot(p.identity) + 4;
     ok(kopru.y === want, `${tag}: Köprü Günü bandın içinde (y ${kopru.y}, beklenen ${want})`);
   }
   const top = needNotice && p.notice ? [...p.top, ['bildirim', p.notice]] : p.top;
@@ -460,8 +489,65 @@ try {
         );
         throw e;
       });
+    // F6I ilk konum (Cenk 2026-12-10 "etkileri hizasında ortaya düşsün, sonra yukarı kaysın"): kart ortada okunur,
+    // oyuncuyu örtmez; PC'de etki çiplerinin hizasında. Sonra yığının yuvasına kayar (aşağıdaki ölçüm).
+    const p0h = await pg.evaluate(probe);
+    if (['pc', 'pc-big', 'pc-fhd'].includes(name))
+      // ilk konumda; boss çubuğu ya da oyuncu karta gelirse erken yuvaya kaymış olabilir (UIScene.heroGuard)
+      ok(p0h.hero || p0h.heroCut, `${name}: bildirim önce ilk konumda (ortada)`);
+    if (p0h.notice) {
+      ok(
+        !hit(p0h.notice, p0h.player) && bot(p0h.notice) <= p0h.py - 80,
+        `${name}: bildirim ilk konumda oyuncuyu örtmez (alt ${Math.round(bot(p0h.notice))}, oyuncu üstü ${Math.round(p0h.player.y)})`,
+      );
+      const cx = p0h.notice.x + p0h.notice.w / 2;
+      ok(
+        Math.abs(cx - p0h.W / 2) <= 2,
+        `${name}: ilk konum yatayda ortalı (${Math.round(cx)} / ${p0h.W / 2})`,
+      );
+      const c0 = Math.min(...p0h.chips.map((c) => c.y));
+      // oyuncu ya da boss çubuğu çiplerin hizasına yaklaşırsa kart onların üstünde kalır; hiza yalnız serbestken
+      // aranır (karar düştüğü an verilir: UIScene.heroFree)
+      if (p0h.hero && p0h.bossBar)
+        ok(!hit(p0h.notice, p0h.bossBar), `${name}: bildirim ilk konumda boss çubuğunu örtmez`);
+      if (p0h.hero && !p0h.row && p0h.heroFree) {
+        ok(
+          Math.abs(p0h.notice.y - c0) <= 2,
+          `${name}: PC ilk konum etki çiplerinin hizasında (${Math.round(p0h.notice.y)} / ${c0})`,
+        );
+      }
+    }
+    if (SHOTS && F6I[name])
+      await pg.screenshot({ path: path.join(SHOTS, `f6i-sonra-${F6I[name]}-drop.png`) });
+    await pg.waitForFunction(
+      () => {
+        const U = window.__ofis.scene.getScene('UI'),
+          bb = U.bannerBox;
+        return !U.heroOn && bb?.active && U.tweens.getTweensOf(bb).length === 0;
+      },
+      null,
+      { timeout: 10000 },
+    );
     const p1 = await pg.evaluate(probe);
     ok(p1.boss, `${name}: boss çubuğu görünür`);
+    // F6I (Cenk "bossun canı boss'un üstüne koy eskisi gibi"): çubuk boss'un üstünde (yer yoksa bandın altına kıstırılıp
+    // başına biner; ayakların altına inmez),
+    // kompakt; üst ortada geniş bant yok; HUD kümelerine değmez
+    if (p1.bossBar && p1.bossScr) {
+      const b = p1.bossBar,
+        e = p1.bossScr,
+        dx = Math.abs(b.x + b.w / 2 - (e.x + e.w / 2));
+      ok(b.w <= 240, `${name}: boss çubuğu kompakt (${b.w} ≤ 240), geniş bant yok`);
+      ok(
+        (dx <= 3 || b.x <= 17 || b.x + b.w >= p1.W - 17) && (bot(b) <= e.y + 2 || b.y < e.y + e.h / 2),
+        `${name}: boss çubuğu boss'un üstünde ya da başında (çubuk ${Math.round(b.x)},${Math.round(b.y)} boss ${Math.round(e.x)},${Math.round(e.y)})`,
+      );
+      if (!p1.row && p1.slot)
+        ok(!(b.y === p1.slot.y && b.x === p1.slot.x), `${name}: PC üst ortadaki eski boss yuvası boş`);
+      const hud = p1.top.filter(([n]) => /^(kimlik|saat|mola|bilet|esc)$/.test(n)).map(([n, r]) => [n, r]);
+      const on = hud.filter(([, r]) => hit(r, b)).map(([n]) => n);
+      ok(on.length === 0, `${name}: boss çubuğu HUD kümelerine değmez ${on.join(' ')}`);
+    }
     if (p1.phone) {
       // F6B: bütün telefon çip adları (veriden) normal ve Büyük yazıda çipe sığar: UIScene ad sınırı
       // min(ROW_NAME_MAX × punto / 13, satır − iç boşluk) (kesik yazı yok)
@@ -512,6 +598,7 @@ try {
     ok(p1.chips.length === 3, `${name}: 3 etki çipi (${p1.chips.map((c) => c.all).join(' | ')})`);
     check(`${name} boss + bildirim`, p1, true);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
+    if (SHOTS && F6I[name]) await pg.screenshot({ path: path.join(SHOTS, `f6i-sonra-${F6I[name]}-2s.png`) });
     if (
       SHOTS &&
       [
@@ -571,6 +658,74 @@ try {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await pg.waitForTimeout(80);
         ok(!!pj && pj.R > 0, `${name}: tabana dokunuş joystick'i tabana bağlar (R ${pj?.R})`);
+      }
+    }
+    // F6I bilgi balonu (Cenk 2026-12-10): PC'de fare çipin / biletin üstüne gelince; telefonda çipe ~400 ms basılı
+    // tutunca açılır, parmak kalkınca kapanır; joystick bölgesinde basılı tutmak balon açmaz (hareket önceliklidir)
+    {
+      const k = await pg.evaluate(
+          () => window.__ofis.scene.getScene('UI').cameras.main.zoom / devicePixelRatio,
+        ),
+        tipNow = () => pg.evaluate(() => window.__ofis.scene.getScene('UI').tips.probe),
+        c0 = p1.chips[0],
+        cx = (c0.x + Math.min(c0.w, 60) / 2) * k,
+        cy = (c0.y + c0.h / 2) * k;
+      if (vp.hasTouch) {
+        const cdp = await ctx.newCDPSession(pg);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
+        await pg.waitForTimeout(150);
+        const early = await tipNow();
+        await pg.waitForTimeout(550);
+        const held = await tipNow();
+        if (SHOTS && F6I[name])
+          await pg.screenshot({ path: path.join(SHOTS, `f6i-sonra-${F6I[name]}-hold.png`) });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await pg.waitForTimeout(120);
+        const after = await tipNow();
+        ok(!early, `${name}: kısa basışta balon yok`);
+        ok(
+          !!held && held.hold && held.text.includes(c0.t.replace('…', '').slice(0, 3)),
+          `${name}: çipe basılı tutunca bilgi balonu (${held?.text?.split('\n')[0]})`,
+        );
+        ok(!after, `${name}: parmak kalkınca balon kapanır`);
+        if (p1.pad) {
+          const px = (p1.pad.x + p1.pad.w / 2) * k,
+            py = (p1.pad.y + p1.pad.h / 2) * k;
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py }] });
+          await pg.waitForTimeout(650);
+          const joyTip = await tipNow();
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await pg.waitForTimeout(80);
+          ok(!joyTip, `${name}: joystick bölgesinde basılı tutmak balon açmaz`);
+        }
+      } else {
+        await pg.mouse.move(cx, cy);
+        await pg.waitForTimeout(450);
+        const tip = await tipNow();
+        ok(
+          !!tip && !tip.hold && tip.text.includes(c0.t.replace('…', '').slice(0, 3)),
+          `${name}: fare çipin üstünde: bilgi balonu (${tip?.text?.split('\n')[0]})`,
+        );
+        if (tip)
+          ok(
+            tip.x >= 0 && tip.y >= 0 && tip.x + tip.w <= p1.W && tip.y + tip.h <= p1.H,
+            `${name}: balon ekranda`,
+          );
+        if (SHOTS && F6I[name])
+          await pg.screenshot({ path: path.join(SHOTS, `f6i-sonra-${F6I[name]}-tip.png`) });
+        const t = p1.top.find(([n]) => n === 'bilet')?.[1];
+        if (t) {
+          await pg.mouse.move((t.x + t.w / 2) * k, (t.y + t.h / 2) * k);
+          await pg.waitForTimeout(450);
+          const tt = await tipNow();
+          ok(
+            !!tt && /Ticket/.test(tt.text),
+            `${name}: fare biletin üstünde: balon (${tt?.text?.split('\n')[0]})`,
+          );
+        }
+        await pg.mouse.move(p1.W * k * 0.5, p1.H * k * 0.6);
+        await pg.waitForTimeout(150);
+        ok(!(await tipNow()), `${name}: fare çekilince balon kapanır`);
       }
     }
     // F5K balon + hasar anı (Cenk 2026-12-09: "karakterimi düşmanımı ve yazıları rahatça görebilmeliyim"): kahraman
