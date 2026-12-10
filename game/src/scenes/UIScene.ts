@@ -141,6 +141,9 @@ export interface OverMsg {
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { BossBar } from '../ui/boss-bar';
+import { WaveWarnView } from '../ui/wave-warn';
+import type { Rect, WarnOut } from '../ui/wave-warn-place';
+import { wavesWarnings, type WarnSrc } from '../systems/waves-fx';
 import { bossWorldRect, bossWorldSize } from '../ui/boss-world';
 import { HoverTips, type TipText } from '../ui/hover-tip';
 import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
@@ -293,6 +296,12 @@ export class UIScene extends Phaser.Scene {
       dist: Phaser.GameObjects.Text;
     }
   >();
+  /** E2 grup uyarı rozetleri */
+  private warnV?: WaveWarnView;
+  /** headless denetim: zorla uyarı (dünya noktası); null = oyunun kendi uyarıları */
+  warnForce: WarnSrc[] | null = null;
+  /** son karede çizilen uyarı rozetleri (headless denetim) */
+  warnProbe: WarnOut[] = [];
   /** dünya üstü katman bu kare kurulacak (H2: GameScene `postupdate`'te, dünya ilerleyip çizildikten sonra) */
   private overlayDue = false;
   /** bu karede ekranda görünen boss plakaları (balon yerleşimi engel sayar; FB5) */
@@ -404,6 +413,9 @@ export class UIScene extends Phaser.Scene {
     this.bossUi = new Map();
     this.plates = new Map();
     this.bossBar = undefined;
+    this.warnV = undefined;
+    this.warnForce = null;
+    this.warnProbe = [];
     this.bubbleTexts = [];
     this.richOf = new Map();
     this.floatOf = new Map();
@@ -613,6 +625,7 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('shiftend', onShiftEnd);
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
+    this.warnV = new WaveWarnView(this, 5); // E2 grup uyarı rozeti (boss okuyla aynı katman)
     if (hud.v2) {
       // F6I: çubuk dünyada boss'un üstünde (drawBossUi → moveTo); F6O: kompakt ölçü (boss-world.ts bossWorldSize)
       const bw = bossWorldSize(hud.v2, W, layout.current.edge.l, layout.current.edge.r);
@@ -1827,6 +1840,7 @@ export class UIScene extends Phaser.Scene {
     this.g.cameras.main.preRender();
     this.drawBossUi();
     this.heroGuard();
+    this.drawWaveWarn();
     this.drawOverlay();
   }
   /** F6I: ilk konumdaki kart sonradan boss çubuğuna ya da oyuncuya binerse (ikisi de hareket eder) beklemeden yuvaya
@@ -1901,6 +1915,8 @@ export class UIScene extends Phaser.Scene {
     });
     const placed: Box[] = [];
     for (const [e, r] of this.plates) placed.push({ ...r, own: e });
+    // E2: grup uyarı rozetleri de engel (balon rozetin üstüne binmez)
+    for (const r of this.warnProbe) placed.push({ x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k });
     if (this.g.ps?.active) placed.push(wr(this.g.ps.getBounds(), this.g.p));
     // F5S: görünür joystick tabanı da engel
     const pr = this.pad?.rect;
@@ -2146,6 +2162,83 @@ export class UIScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Ekran dışı ok çerçevesi (kenar payları, mantıksal px): şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C
+   * kümelerinin altı, ulti ve tuş satırının dışı (docs/ux/layout-system.md §4.2 "yasak bölge"). Boss oku ve E2 grup
+   * uyarısı aynı çerçeveyi kullanır.
+   */
+  private arrowFrame() {
+    const { height: H } = view(this),
+      sa = insets(),
+      hd = layout.current.hud,
+      corners = hd.kind === 'corners',
+      E = layout.current.edge,
+      mT = hd.v2?.chipMode === 'row' ? this.hudBottom + 6 : corners ? hd.chips.y + 8 : 150 + sa.top,
+      // HUD v2: ok başparmak bölgesine (alt %30) inmez
+      mB = hd.v2 ? H - hd.v2.thumb.y + 8 : corners ? H - hd.hint.y : 110 + sa.bottom,
+      mS = corners ? E.l + 34 : 34,
+      mL = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'L' ? E.l + hd.ulti.hit + 24 : mS,
+      mR = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'R' ? E.r + hd.ulti.hit + 24 : mS;
+    return { mT, mB, mL, mR };
+  }
+
+  /**
+   * E2 grup uyarı rozetleri (systems/waves-fx `wavesWarnings`, çizim ui/wave-warn): boss okuyla aynı çerçevede;
+   * oyuncu, boss çubuğu, bildirim, boss plakası ve F6O telefon 2. satırı örtülmez. Gruplar kapalıyken (`waves` null:
+   * `?groups=0`, eğitim, Fazla Mesai) hiç çizilmez. `warnForce` yalnız headless denetim içindir (boss'u yok sayar).
+   */
+  private drawWaveWarn() {
+    const v = this.warnV,
+      G = this.g;
+    if (!v) return;
+    const src = this.warnForce ?? (G.waves && !G.ot ? wavesWarnings(G, G.waves) : []);
+    if (!src.length) {
+      this.warnProbe = [];
+      return v.clear();
+    }
+    const cam = G.cameras.main,
+      k = uiK(),
+      z = cam.zoom / k,
+      wv = cam.worldView,
+      { width: W, height: H } = view(this),
+      { mT, mB, mL, mR } = this.arrowFrame(),
+      st = layout.current.hud.v2?.stat,
+      top = Math.max(mT, st ? st.y + st.h + 6 : 0),
+      scr = (r: { x: number; y: number; width: number; height: number }, m = 0) => ({
+        x: (r.x - wv.x) * z - m,
+        y: (r.y - wv.y) * z - m,
+        w: r.width * z + 2 * m,
+        h: r.height * z + 2 * m,
+      });
+    const avoid: Rect[] = [];
+    if (G.ps?.active) avoid.push(scr(G.ps.getBounds(), 6));
+    if (this.bossBar?.visible) avoid.push(this.bossBar.rect);
+    for (const b of [this.bannerBox, ...this.noticeStack])
+      if (b?.active && b.visible) {
+        const r = b.getBounds();
+        avoid.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+      }
+    for (const r of this.plates.values())
+      avoid.push({ x: r.x / k, y: r.y / k, w: r.w / k, h: Math.max(1, r.h) / k });
+    v.draw(
+      src.map((s) => ({
+        sx: (s.x - wv.x) * z,
+        sy: (s.y - wv.y) * z,
+        n: s.n,
+        icon: s.icon,
+        label: s.label,
+        age: s.age,
+      })),
+      { top, bottom: H - mB, left: mL, right: W - mR },
+      { x: (G.p.x - wv.x) * z, y: (G.p.y - wv.y) * z },
+      avoid,
+      artPx(cam.zoom, layout.current.dpr, Access.big),
+      k,
+      reducedMotion(),
+    );
+    this.warnProbe = v.last;
+  }
+
   /** Boss ekrandaysa adı + can çubuğu; ekran dışındaysa kenarda boss renginde ok, ikon ve mesafe. */
   private drawBossUi() {
     const g = this.bossG,
@@ -2153,18 +2246,9 @@ export class UIScene extends Phaser.Scene {
       wv = cam.worldView,
       z = cam.zoom / uiK(), // dünya → arayüz (mantıksal) pikseli
       { width: W, height: H } = view(this),
-      sa = insets(),
       hd = layout.current.hud,
-      corners = hd.kind === 'corners',
       E = layout.current.edge,
-      // ok çerçevesi: şeritte HUD altı / ulti üstü; köşe HUD'unda A/B/C kümelerinin altı, ulti ve tuş satırının
-      // dışı (docs/ux/layout-system.md §4.2 "yasak bölge")
-      mT = hd.v2?.chipMode === 'row' ? this.hudBottom + 6 : corners ? hd.chips.y + 8 : 150 + sa.top,
-      // HUD v2: ok başparmak bölgesine (alt %30) inmez
-      mB = hd.v2 ? H - hd.v2.thumb.y + 8 : corners ? H - hd.hint.y : 110 + sa.bottom,
-      mS = corners ? E.l + 34 : 34,
-      mL = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'L' ? E.l + hd.ulti.hit + 24 : mS,
-      mR = corners && hd.ulti.at === 'middle' && Access.ultiSide === 'R' ? E.r + hd.ulti.hit + 24 : mS;
+      { mT, mB, mL, mR } = this.arrowFrame();
     g.clear();
     this.plates.clear();
     // FB6: plaka balonla aynı pixel dilinde (ui/bubble-art.ts): yazı pikseli = dünya pikseli, cihaz px ızgarası
