@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
-import { makeWaves, wavesFeed, wavesStep } from '../systems/waves-fx';
+import { makeWaves, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
 import type { WaveDirector } from '../systems/waves';
 import { sliceOn } from '../systems/hub-room';
 import { finaleSeen, useScope } from '../systems/calendar';
@@ -1516,12 +1516,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
   }
   /**
-   * F6L grup üyesi: kapı açısı `a` (± `arc` derece), uzaklık halka kuralı (spawnDist, FB4) + dışa doğru 0–`r`
-   * (küme derinliği; içeri değil, ekranda belirmesin).
+   * F6L grup üyesi: açı `b` (radyan; yayı `waves-fx` seçer), uzaklık halka kuralı (spawnDist, FB4) + dışa doğru
+   * 0–`r` (derinlik; içeri değil, ekranda belirmesin).
    */
-  spawnGate(type: string, a: number, arc: number, r: number) {
+  spawnGate(type: string, b: number, r: number) {
     const v = this.view(),
-      b = a + ((this.rng.next() - 0.5) * 2 * (arc * Math.PI)) / 180,
       R = spawnDist(v.w, v.h, b) + this.rng.next() * r;
     return this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
   }
@@ -2229,7 +2228,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const n = this.waves ? wavesFeed(this, this.waves, waveSize(this.t), bossOn) : waveSize(this.t);
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
         const ty = this.waveType(bossOn);
-        if (!spawnBug(this, ty)) this.spawnRing(ty);
+        // F6L: dolgu tipi (ufak, hızlı) açık grubun kapısına serpiştirilir; kapalıyken çağrı yok, RNG aynı
+        if (!spawnBug(this, ty) && !(this.waves && wavesFill(this, this.waves, ty))) this.spawnRing(ty);
       }
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar

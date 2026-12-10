@@ -82,9 +82,12 @@ export interface Balance {
     hourT: number;
     rest: number;
     preBoss: number;
-    flow: { min: number; max: number; per: number };
-    arc: number;
-    r: number;
+    per: number;
+    forms: Record<string, { arc: number; r: number; flow: [number, number] }>;
+    form: Record<string, string>;
+    formDef: string;
+    filler: string[];
+    fillArc: number;
     mono: number;
     carry: number;
   };
@@ -250,6 +253,15 @@ export function balanceProblems(b: unknown): string[] {
   for (const k of ['hp', 'spawn', 'boss', 'bossDmg', 'pay'])
     for (const f of ['per', 'cap']) num(`week.${k}.${f}`);
   for (const k of ['hp', 'spawn', 'boss', 'bossDmg']) num(`day.${k}`);
+  // F6L doğuş biçimleri: her biçimde arc, r, flow; eşlemedeki biçim adları tanımlı olmalı
+  const W = (b as { waves?: Partial<Balance['waves']> } | null)?.waves;
+  const forms = W?.forms ?? {};
+  for (const f of Object.keys(forms).filter((k) => !k.startsWith('_')))
+    for (const k of ['arc', 'r', 'flow.0', 'flow.1']) num(`waves.forms.${f}.${k}`);
+  for (const [ty, f] of Object.entries(W?.form ?? {}))
+    if (!ty.startsWith('_') && !(f in forms)) out.push(`waves.form.${ty}`);
+  if (!W?.formDef || !(W.formDef in forms)) out.push('waves.formDef');
+  if (!Array.isArray(W?.filler)) out.push('waves.filler');
   for (const k of [
     'week.easeWeeks',
     'week.peppersCap',
@@ -295,11 +307,8 @@ export function balanceProblems(b: unknown): string[] {
     'waves.hourT',
     'waves.rest',
     'waves.preBoss',
-    'waves.flow.min',
-    'waves.flow.max',
-    'waves.flow.per',
-    'waves.arc',
-    'waves.r',
+    'waves.per',
+    'waves.fillArc',
     'waves.mono',
     'waves.carry',
     'boss.gate.t',

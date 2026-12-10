@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BAL, paceOf, spawnEaseMul, spawnGap, waveSize } from './balance';
 import { STEP } from './loop';
-import { gateAngles, groupsOn, WaveDirector, wavesCfg } from './waves';
+import { ED } from '../data';
+import { formOf, gateAngles, groupsOn, WaveDirector, wavesCfg } from './waves';
 import { Rng } from './rng';
 
 const W = wavesCfg(),
@@ -16,6 +17,8 @@ interface SimOpts {
   bossT?: number[];
   /** işe alışma çarpanı (sahnedeki gibi doğma aralığını böler) */
   ease?: boolean;
+  /** pencere açılırken ana tip (sahnede pickType); yoksa biçim formDef */
+  lead?: () => string;
 }
 
 /**
@@ -30,7 +33,7 @@ function sim(o: SimOpts) {
     legacy = 0,
     wander = 0,
     group = 0;
-  const pours: { rt: number; t: number; n: number; gate: number }[] = [];
+  const pours: { rt: number; t: number; n: number; gate: number; form: string }[] = [];
   const steps = Math.round(o.secs / STEP);
   for (let i = 0; i < steps; i++) {
     rt += STEP;
@@ -48,13 +51,54 @@ function sim(o: SimOpts) {
     for (const p of d.step(t, {
       bossOn,
       bossIn: (a, b) => (o.bossT ?? []).some((x) => x > a && x <= b),
+      lead: o.lead,
     })) {
       group += p.n;
-      pours.push({ rt, t, n: p.n, gate: p.gate });
+      pours.push({ rt, t, n: p.n, gate: p.gate, form: p.win.form });
     }
   }
   return { d, legacy, wander, group, total: wander + group, pours };
 }
+
+/** sırayla pack, stream, spread ana tipi (sahnede pickType seçer) */
+function cycle() {
+  const ts = ['yalaka', 'zombie', 'cal'];
+  let i = 0;
+  return () => ts[i++ % ts.length];
+}
+
+describe('grup doğuşu: biçim eşlemesi', () => {
+  it('her biçim tanımlı, eşlemedeki adlar geçerli, dolgu ana tip olmaz', () => {
+    for (const f of ['pack', 'spread', 'stream']) {
+      const F = W.forms[f];
+      expect(F.arc).toBeGreaterThan(0);
+      expect(F.r).toBeGreaterThan(0);
+      expect(F.flow[0]).toBeLessThanOrEqual(F.flow[1]);
+    }
+    expect(W.forms.pack.arc).toBeLessThan(W.forms.spread.arc);
+    expect(W.forms.stream.flow[0]).toBeGreaterThanOrEqual(W.forms.spread.flow[1]);
+    for (const [ty, f] of Object.entries(W.form)) {
+      expect(W.forms[f], ty).toBeDefined();
+      expect(ED[ty], ty).toBeDefined();
+      expect(W.filler).not.toContain(ty);
+    }
+    for (const ty of W.filler) expect(ED[ty], ty).toBeDefined();
+    expect(W.forms[W.formDef]).toBeDefined();
+  });
+  it('tip → biçim: yalaka pack, zombi stream, takvim spread, eşlemesiz formDef', () => {
+    expect(formOf('yalaka')).toBe('pack');
+    expect(formOf('zombie')).toBe('stream');
+    expect(formOf('cal')).toBe('spread');
+    expect(formOf('bilinmeyen')).toBe(W.formDef);
+    expect(formOf(null)).toBe(W.formDef);
+  });
+  it('aynı tohum + aynı tip sırası: aynı kaynak, biçim ve döküm sırası', () => {
+    const a = sim({ secs: 180, seed: 9, lead: cycle() }),
+      b = sim({ secs: 180, seed: 9, lead: cycle() });
+    expect(a.d.order).toEqual(b.d.order);
+    expect(a.pours).toEqual(b.pours);
+  });
+});
 
 describe('grup doğuşu: bayrak', () => {
   it('?groups=0 kapatır, ?groups=1 açar, yoksa veri', () => {
@@ -137,18 +181,33 @@ describe('grup doğuşu: ritim', () => {
     expect(q.pours.filter((p) => p.t > pre && p.t <= B)).toEqual([]);
     expect(q.d.fund).toBeGreaterThan(1); // atlanan pencerenin bütçesi boss sonrasına taşınır
   });
-  it('dökülme süresi flow [min, max] içinde (bir pencerenin ilk ve son dökümü)', () => {
-    let start = r.pours[0],
-      last = r.pours[0];
-    const spans: number[] = [];
-    for (const p of r.pours.slice(1)) {
+  it('dökülme süresi biçimin flow üst sınırını aşmaz (bir pencerenin ilk ve son dökümü)', () => {
+    const q = sim({ secs: 180, seed: 5, lead: cycle() });
+    let start = q.pours[0],
+      last = q.pours[0];
+    const spans: { s: number; form: string }[] = [];
+    for (const p of q.pours.slice(1)) {
       if (p.gate !== last.gate || p.rt - last.rt > 1) {
-        spans.push(last.rt - start.rt);
+        spans.push({ s: last.rt - start.rt, form: last.form });
         start = p;
       }
       last = p;
     }
-    for (const s of spans) expect(s).toBeLessThanOrEqual(W.flow.max + 0.1);
+    expect(new Set(spans.map((x) => x.form)).size).toBe(3);
+    for (const x of spans) expect(x.s).toBeLessThanOrEqual(W.forms[x.form].flow[1] + 0.1);
+    // stream pack'ten uzun sürer (ortalama)
+    const avg = (f: string) => {
+      const a = spans.filter((x) => x.form === f).map((x) => x.s);
+      return a.reduce((u, v) => u + v, 0) / a.length;
+    };
+    expect(avg('stream')).toBeGreaterThan(avg('pack'));
+  });
+  it('biçimli gruplarla da doğan sayı eski kiple ±%2 (60 sn ve 180 sn)', () => {
+    for (const secs of [60, 180])
+      for (const seed of [1, 2, 3]) {
+        const q = sim({ secs, seed, lead: cycle() });
+        expect(Math.abs(q.total - q.legacy) / q.legacy).toBeLessThanOrEqual(0.02);
+      }
   });
 });
 
