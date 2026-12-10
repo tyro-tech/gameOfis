@@ -50,8 +50,8 @@ const PIP = 6,
   PIP_GAP = 3,
   /** plaka yazısının yatay iç boşluğu */
   PLATE_PAD = 6,
-  /** dikeyde çubuğun en az payı (plaka bunu yiyemez; yoksa kısa ad) */
-  WELL_MIN = 0.5,
+  /** dikeyde çubuğun en az payı (plaka bunu yiyemez; yoksa kısa ad). F6O: süre etiketi de ayrıca ayrılır */
+  WELL_MIN = 0.38,
   /** boş evre karesi ve boşluktaki çentik */
   DIM = 0x4a4260;
 
@@ -116,14 +116,16 @@ export class BossBar {
     this.sh = add(W.x, W.y + W.h - band, 0, band, 0x000000, 0.3);
     this.notches = [0, 1].map(() => add(W.x, W.y, 1, W.h, INK));
     // isim plakası: boss renginde, mürekkep yazı
-    const plateH = inline ? h - 6 : font + 4,
+    const pix = !inline && !big && font % 8 === 0,
+      plateH = inline ? h - 6 : font + 4,
       plateY = inline ? y + 3 : y + pad - 2;
     this.plate = add(inline ? x + 3 : x + 8, plateY, 10, plateH, this.color);
     this.name = scene.add
       .text(this.plate.x + PLATE_PAD, plateY + plateH / 2, '', {
-        fontFamily: inline || big ? FONT_BODY : FONT_PIX,
+        // pixel yazı yalnız tam sayı ızgarada (8'in katı); F6O kompakt çubuk 11–16 px Rubik
+        fontFamily: pix ? FONT_PIX : FONT_BODY,
         fontSize: `${font}px`,
-        fontStyle: inline || big ? '800' : '700',
+        fontStyle: pix ? '700' : '800',
         color: '#15171c',
       })
       .setOrigin(0, 0.5);
@@ -136,11 +138,13 @@ export class BossBar {
     );
     this.tag = scene.add
       .text(right - pipsW - 6, rowY, '', {
-        fontFamily: FONT_PIX,
-        fontSize: '16px',
+        // F6O: süre ad yazısıyla aynı boyda (kompakt çubukta 16 px pixel yazı adın yerini yiyordu)
+        fontFamily: pix ? FONT_PIX : FONT_BODY,
+        fontSize: pix ? '16px' : `${font}px`,
+        fontStyle: pix ? '' : '800',
         color: '#ffffff',
         stroke: '#15171c',
-        strokeThickness: 4,
+        strokeThickness: pix ? 4 : 3,
       })
       .setOrigin(1, 0.5);
     const parts: Phaser.GameObjects.GameObject[] = [ink, this.accent, panel];
@@ -161,9 +165,14 @@ export class BossBar {
   }
   /** ad plakası: tam ad sığmazsa kısa ad; dikeyde çubuk plakanın sağından başlar */
   private layoutName(s: BossBarState) {
-    const tg = tagText(s.tag),
-      maxPlate = this.inline ? Math.floor(this.r.w * (1 - WELL_MIN)) : this.r.w - 16 - 2 * PIP - 60;
+    const tg = tagText(s.tag);
     this.tag.setText(tg).setVisible(!!tg);
+    // F6O: plaka süre etiketine ve evre karelerine değmez (ölçülen genişlikle; eskiden sabit 60 px payı)
+    const pipsW = 2 * PIP + PIP_GAP,
+      tagW = tg ? Math.ceil(this.tag.width) + 6 : 0,
+      maxPlate = this.inline
+        ? Math.min(Math.floor(this.r.w * (1 - WELL_MIN)), this.r.w - 7 - (5 + pipsW + tagW + 4))
+        : this.r.w - 8 - 9 - pipsW - tagW - 6;
     this.name.setText(s.name);
     if (this.name.width + 2 * PLATE_PAD > maxPlate) this.name.setText(s.short);
     // yine sığmıyorsa harf harf "…" (plaka hiçbir ölçüde çubuğu yutmaz)

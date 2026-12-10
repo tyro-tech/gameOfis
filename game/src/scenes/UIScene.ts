@@ -141,7 +141,7 @@ export interface OverMsg {
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
 import { BossBar } from '../ui/boss-bar';
-import { bossWorldRect, bossWorldW } from '../ui/boss-world';
+import { bossWorldRect, bossWorldSize } from '../ui/boss-world';
 import { HoverTips, type TipText } from '../ui/hover-tip';
 import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
 import {
@@ -299,6 +299,8 @@ export class UIScene extends Phaser.Scene {
   private plates = new Map<Enemy, { x: number; y: number; w: number; h: number }>();
   /** F5D HUD v2 üst orta boss çubuğu (bayrak kapalıyken yok) */
   private bossBar?: BossBar;
+  /** test/denetim: dünya çubuğu bandın altına kıstırıldı mı (boss ekranın üstüne yakın) */
+  bossPinned = false;
   private intro?: Phaser.GameObjects.Container;
   private pauseBox?: Phaser.GameObjects.Container;
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
@@ -473,7 +475,8 @@ export class UIScene extends Phaser.Scene {
     // düzen değişince (pencere boyutu, tam ekran, ölçek) HUD yeniden kurulur; terfi/tutanak/boss girişi açıkken
     // beklenir (seçenekler yeniden dağıtılmaz), mola açıksa yeniden kurulup panel yeniden açılır (§9)
     const offLayout = layout.subscribe((l, prev) => {
-      if (needsRebuild(prev, l)) this.rebuild = true;
+      // F6O: telefonda 2. satır (SV + terfi + bilet) girdiye bağlı (dokunma); klavye ↔ dokunma geçişinde HUD yeniden
+      if (needsRebuild(prev, l) || !!prev.hud.v2?.stat !== !!l.hud.v2?.stat) this.rebuild = true;
     });
     this.events.once('shutdown', offLayout);
     // HUD (docs/ux/layout-system.md §4): telefon/tablette üst şerit, masaüstünde köşe kümeleri (ui/layout.ts)
@@ -610,22 +613,19 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('shiftend', onShiftEnd);
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
-    if (hud.v2)
-      // F6I: çubuk dünyada boss'un üstünde (drawBossUi → moveTo); kompakt genişlik, yükseklik düzenin boss yuvası
+    if (hud.v2) {
+      // F6I: çubuk dünyada boss'un üstünde (drawBossUi → moveTo); F6O: kompakt ölçü (boss-world.ts bossWorldSize)
+      const bw = bossWorldSize(hud.v2, W, layout.current.edge.l, layout.current.edge.r);
       this.bossBar = new BossBar(
         this,
-        {
-          x: 0,
-          y: 0,
-          w: bossWorldW(hud.v2.bossInline, W, layout.current.edge.l, layout.current.edge.r),
-          h: hud.v2.boss.h,
-        },
-        hud.v2.bossFont,
+        { x: 0, y: 0, w: bw.w, h: bw.h },
+        bw.font,
         hud.v2.big,
-        hud.v2.bossPad,
-        hud.v2.bossBarH,
+        bw.pad,
+        bw.barH,
         hud.v2.bossInline,
       );
+    }
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
     this.pad = new JoyPad(this, this.g, () => {
@@ -930,6 +930,7 @@ export class UIScene extends Phaser.Scene {
     this.survUpd = buildSurvHud(this, this.g, { x: bx, y: hp.y, w: this.hpW + 2, h: hp.h });
     this.children.bringToTop(this.hpTxt); // Hale borç dilimi sayının altında kalsın
     // terfi: SV rozeti + sarı çubuk. F5V dikey bantta bilet aynı satırda, terfinin hemen sağında: üçü tek kutu
+    // (F6O telefonda bu şerit 2. satırda tam genişlik: `xp.x` canın değil avatarın sol kenarı)
     const xp = hd.xp,
       bw = 46,
       xr = xp.x + xp.w,
@@ -938,22 +939,22 @@ export class UIScene extends Phaser.Scene {
       const T = hd.ticket;
       // ortak kutu (1 px dış kontur + koyu zemin); bilet hücresi ince ayraçla ayrılır
       this.add
-        .rectangle(sx - 1, xp.y - 1, T.x + T.w - sx + 2, xp.h + 2, 0x000000, 0.7)
+        .rectangle(xp.x - 1, xp.y - 1, T.x + T.w - xp.x + 2, xp.h + 2, 0x000000, 0.7)
         .setOrigin(0)
         .setStrokeStyle(1, 0x6b5a1a);
       this.add.rectangle(T.x, T.y, T.w, T.h, 0x1e1a2b, 0.95).setOrigin(0);
       this.add.rectangle(T.x, T.y, 1, T.h, 0x6b5a1a).setOrigin(0);
     }
-    this.add.rectangle(sx, xp.y, bw, xp.h, COL.postitN).setOrigin(0);
+    this.add.rectangle(xp.x, xp.y, bw, xp.h, COL.postitN).setOrigin(0);
     this.lvl = this.add
-      .text(sx + bw / 2, xp.y + xp.h / 2, 'SV 1', {
+      .text(xp.x + bw / 2, xp.y + xp.h / 2, 'SV 1', {
         fontFamily: FONT_PIX,
         fontSize: '16px',
         fontStyle: '700',
         color: '#1b1724',
       })
       .setOrigin(0.5);
-    const xb = sx + bw + (merged ? 2 : 4);
+    const xb = xp.x + bw + (merged ? 2 : 4);
     this.xpW = xr - xb - 2;
     // birleşik şeritte parıltı kutunun içinde kalır (bilet hücresine taşmaz)
     if (merged) this.xpGlow = this.add.rectangle(xb, xp.y, this.xpW + 2, xp.h, COL.postitN, 0).setOrigin(0);
@@ -1036,8 +1037,10 @@ export class UIScene extends Phaser.Scene {
         .text(T.x + T.w / 2, B.y + B.h - 3, '0', { fontFamily: FONT_PIX, fontSize: '16px', color: COL.ink })
         .setOrigin(0.5, 1);
     } else {
-      const ti = band ? 5 : 8,
-        tn = band ? 22 : 24;
+      // F6O telefon şeridinde hücre geniş (72): ikon 8, sayı ikondan 6 px sonra
+      const stat = !!hd.v2?.stat,
+        ti = band && !stat ? 5 : 8,
+        tn = band && !stat ? 22 : 24;
       this.pixIcon(T.x + ti, T.y + (T.h - 12) / 2, TICKET, tkCol);
       this.kills = this.add
         .text(T.x + ti + tn, T.y + T.h / 2, '0', {
@@ -2263,6 +2266,7 @@ export class UIScene extends Phaser.Scene {
               minY: barTop,
             });
             this.bossBar.moveTo(bar.x, bar.y);
+            this.bossPinned = bar.pinned;
             leadOn = true;
           }
           const T = P.tag

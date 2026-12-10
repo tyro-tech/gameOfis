@@ -5,6 +5,7 @@
 //   HUD alt %30'a (başparmak bölgesi) girmez, ulti sol alt köşede (F5L), çapı sınırda (F5P); boss devrilince çubuk gizlenir.
 // - F5V premium boss çubuğu: isim plakası, %50/%25 çentikleri, hasarda kayıp can izi (iz > dolgu, sonra erir), öfkede
 //   nabız (iki kademe), azaltılmış harekette iz/nabız yok; dikey telefonda SV + terfi + bilet tek şerit, can üstte.
+// - F6O: dokunmatik telefonda şerit 2. satırda tam genişlik; boss çubuğu üst bandın altında.
 // Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png, f5v-<görünüm>.png
 // (boss hasar almış, iz görünür)
 import { spawn } from 'node:child_process';
@@ -171,6 +172,18 @@ try {
           `${tag}: boss çubuğu boss'un üstünde ortalı (çubuk ${b && [b.x, b.y, b.w, b.h].map(Math.round)}; boss ${e && [e.x, e.y, e.w, e.h].map(Math.round)}; W ${pr.W})`,
         );
         ok(!!b && JSON.stringify(b) !== JSON.stringify(v.boss), `${tag}: üst ortadaki eski yuvada değil`);
+        if (pr.touch && pr.W < pr.H) {
+          // F6O: telefonda SV + terfi + bilet 2. satırda tam genişlik; dünyadaki boss çubuğu üst banda (1–2. satır) girmez
+          const st = v.stat;
+          ok(
+            !!st && st.w >= pr.W - 32 && st.h >= 20 && st.h <= 24,
+            `${tag}: 2. satır şeridi (${st && st.w}×${st?.h})`,
+          );
+          ok(
+            !!b && !!v.band && b.y >= v.band.y + v.band.h,
+            `${tag}: boss çubuğu üst bandın altında (${b?.y} ≥ ${v.band?.h})`,
+          );
+        }
         ok(
           !!pr.ulti && pr.ulti.y > v.thumb.y && pr.ulti.y + pr.ulti.half <= pr.H && pr.ulti.x < pr.W / 4,
           `${tag}: ulti sol alt köşe (F5L; alt ${pr.ulti && pr.ulti.y + pr.ulti.half} ≤ ${pr.H})`,

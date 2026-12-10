@@ -628,7 +628,7 @@ export function computeLayout(i: LayoutInput): Layout {
 
 /**
  * İki düzen sahnelerin yeniden kurulmasını gerektirecek kadar farklı mı (ölçü, ölçek, profil, güvenli alan; girdi modu
- * yalnız masaüstü düzeninde: telefon/tablet şeridi girdiye bakmaz).
+ * masaüstü düzeninde ve F6O telefon şeridinin varlığında: tablet şeridi girdiye bakmaz).
  */
 export function layoutDiffers(a: Layout | null | undefined, b: Layout) {
   if (!a) return true;
@@ -641,6 +641,8 @@ export function layoutDiffers(a: Layout | null | undefined, b: Layout) {
     a.H !== b.H ||
     a.compact !== b.compact ||
     (a.input !== b.input && (a.profile === 'DESKTOP' || b.profile === 'DESKTOP')) ||
+    // F6O: telefonda 2. satır (SV + terfi + bilet) yalnız dokunmada; girdi değişince HUD (UIScene) yeniden kurulur
+    !!a.hud.v2?.stat !== !!b.hud.v2?.stat ||
     sa.t !== sb.t ||
     sa.b !== sb.b ||
     sa.l !== sb.l ||

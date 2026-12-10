@@ -86,6 +86,11 @@ export interface HudV2Extra {
   lane: Rect;
   /** F5L kısa yatay pencere (H < `SHORT_H`): kimlik tek satır (ad/unvan yok), çip sütunu kimliğin sağında */
   short: boolean;
+  /**
+   * F6O telefon (dokunma + PHONE profili, dikey) 2. satırı: tam genişlik şerit [SV + terfi (`xp`)][bilet (`ticket`)],
+   * avatarın sol kenarından molanın sağ kenarına. Diğer düzenlerde null (tablet ve PC değişmez).
+   */
+  stat: Rect | null;
   /** adın satır merkezi (yatay kümede); dikey bantta ve kısa pencerede null (ad yok) */
   nameY: number | null;
 }
@@ -297,6 +302,7 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       lane,
       short,
       nameY: short ? null : A.y + cl.rows[0],
+      stat: null,
     },
   };
 }
@@ -320,7 +326,16 @@ export const BAND_ROW1 = 52,
   BAND_CLOCK_GAP = 12,
   BAND_PAUSE_GAP = 10,
   /** ulti: güvenli alanın bu kadar içinde (görsel halka kenarı) */
-  ULTI_INSET = 16;
+  ULTI_INSET = 16,
+  /**
+   * F6O telefon 2. satırı (Cenk 2026-12-10 "mobilde seviye terfi ve ticket barları ayrı bir satır olsun"): şerit
+   * yüksekliği (normal / kısa ekran; Büyük yazıda +2), bilet hücresi, 1. satırda yalnız kalan can çubuğunun kalınlığı
+   */
+  STAT_H = 22,
+  STAT_H_COMPACT = 20,
+  STAT_TICKET_W = 72,
+  STAT_HP_H = 20,
+  STAT_HP_H_COMPACT = 18;
 
 /**
  * F5L dikey telefon/tablet: tek parça kompakt üst bant, ekranın üstüne yapışık (Cenk 2026-12-09: "saat, ticket, can,
@@ -330,6 +345,9 @@ export const BAND_ROW1 = 52,
  * içinde (`ticket` = `xp`'nin hemen sağı, aynı satır). Ortak koyu zemin. 2. satır: ince boss çubuğu
  * (yalnız boss varken). 3. satır: çipler (yalnız çip varken; boss varken `chipShift` kadar aşağı). 4: bildirim şeridi.
  * Ad ve unvan dikey bantta yok (avatar kimliği taşır; unvan terfi kartında "Yeni unvan"). Ulti sol alt köşe.
+ * F6O (Cenk 2026-12-10 "mobilde seviye terfi ve ticket barları ayrı bir satır olsun"): dokunmatik telefonda 1. satır
+ * [avatar][can (ortalı, kalın)] … [saat][mola]; 2. satır tam genişlik şerit `v2.stat` = [SV + terfi][bilet]; çipler,
+ * boss satırı ve bildirim şeridi onun altından. Tablet ve fareli dar pencere F5V birleşik şeridiyle kalır.
  */
 function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   const { W, H, edge, safe, profile, compact, input, big } = i;
@@ -349,17 +367,33 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
     barH = 16,
     gap = h1 - 2 * barH > 24 ? 6 : 4,
     hpY = y0 + rnd((h1 - 2 * barH - gap) / 2),
-    hp = R(sx, hpY, sw, barH),
+    hp0 = R(sx, hpY, sw, barH),
     // birleşik şerit: [SV][terfi çubuğu] = xp, sağında bitişik bilet hücresi (toplam = can genişliği)
-    xp = R(sx, hpY + barH + gap, sw - BAND_TICKET_W, barH),
-    ticket = R(xp.x + xp.w, xp.y, BAND_TICKET_W, barH);
-  const row1B = y0 + h1,
-    base = row1B + BAND_GAP,
+    xp0 = R(sx, hpY + barH + gap, sw - BAND_TICKET_W, barH),
+    ticket0 = R(xp0.x + xp0.w, xp0.y, BAND_TICKET_W, barH);
+  // F6O: telefonda (dokunma + PHONE) can 1. satırda tek başına (ortalı, kalın); SV + terfi + bilet 2. satırda tam
+  // genişlik şerit. Tablet dikey ve dar PC penceresi F5V birleşik şeridiyle kalır.
+  const phone = profile === 'PHONE' && touch,
     full = W - edge.l - edge.r,
+    row1B = y0 + h1;
+  let hp = hp0,
+    xp = xp0,
+    ticket = ticket0,
+    stat: Rect | null = null;
+  if (phone) {
+    const hh = compact ? STAT_HP_H_COMPACT : STAT_HP_H,
+      sh = (compact ? STAT_H_COMPACT : STAT_H) + (big ? 2 : 0);
+    hp = R(sx, y0 + rnd((h1 - hh) / 2), sw, hh);
+    stat = R(edge.l, row1B + BAND_GAP, full, sh);
+    xp = R(stat.x, stat.y, full - STAT_TICKET_W, sh);
+    ticket = R(xp.x + xp.w, stat.y, STAT_TICKET_W, sh);
+  }
+  const rowsB = stat ? stat.y + stat.h : row1B,
+    base = rowsB + BAND_GAP,
     boss = R(edge.l, base, full, rh),
     chips = R(edge.l, base, full, rh),
     chipShift = rh + BAND_GAP,
-    band = R(0, 0, W, row1B + BAND_GAP);
+    band = R(0, 0, W, rowsB + BAND_GAP);
   // başparmak bölgesi (alt %30): yalnız hareket; ulti sol alt köşe (Cenk kararı, istisna)
   const thumbY = Math.floor(H * (1 - THUMB)),
     thumb = R(0, thumbY, W, H - thumbY);
@@ -410,6 +444,7 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       lane: R(rnd((W - rnd(W * LANE_PORTRAIT)) / 2), base, rnd(W * LANE_PORTRAIT), 0),
       short: false,
       nameY: null,
+      stat,
     },
   };
 }
