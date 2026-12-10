@@ -94,6 +94,9 @@ export interface StepCtx {
 export const formOf = (lead: string | null, cfg: WavesCfg = wavesCfg()) =>
   (lead !== null && cfg.form[lead]) || cfg.formDef;
 
+/** Grup üyesinin puan çarpanı (G1, `waves.xpMul`; yoksa 1, negatif olmaz). Gezgin ve dolgu tam puan. */
+export const memberXp = (cfg: WavesCfg = wavesCfg()) => Math.max(0, cfg.xpMul ?? 1);
+
 export class WaveDirector {
   readonly gates: number[];
   readonly rng: Rng;
