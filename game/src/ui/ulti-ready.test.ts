@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ULTI_READY, UltiReady, type UltiEvent, type UltiReadyIn } from './ulti-ready';
+import {
+  ULTI_AUTO_ALPHA,
+  ULTI_READY,
+  UltiReady,
+  ultiButtonLook,
+  type UltiEvent,
+  type UltiReadyIn,
+} from './ulti-ready';
 
 const base: UltiReadyIn = { pct: 100, ready: true, auto: false, overlay: false, bossIntro: false, dt: 0.1 };
 /** `sec` oyun saniyesi boyunca 0,1 sn adımla sür; olayları topla */
@@ -79,5 +86,40 @@ describe('ulti-ready: hatırlatma (20 sn, en çok 3)', () => {
     expect(u.visual).toBe('fill');
     const ev = run(u, 21);
     expect(ev.map((e) => e.k)).toEqual(['ready', 'remind']);
+  });
+});
+
+describe('ulti düğmesi görünüşü (F6R: otomatikte gizlenmez)', () => {
+  const b = { auto: false, ready: false, on: false, overlay: false };
+  it('otomatik ulti açıkken düğme görünür, soluk, "OTO", süssüz', () => {
+    for (const ready of [false, true]) {
+      const l = ultiButtonLook({ ...b, auto: true, ready });
+      expect(l.show).toBe(true);
+      expect(l.alpha).toBe(ULTI_AUTO_ALPHA);
+      expect(l.alpha).toBeLessThan(1);
+      expect(l.alpha).toBeGreaterThan(0.3);
+      expect(l.label).toBe('OTO');
+      expect(l.lit).toBe(false);
+    }
+  });
+  it('elle modda: doluyor = ad, hazır = HAZIR + süs, tam opak', () => {
+    expect(ultiButtonLook(b)).toEqual({ show: true, alpha: 1, label: 'name', lit: false });
+    expect(ultiButtonLook({ ...b, ready: true })).toEqual({
+      show: true,
+      alpha: 1,
+      label: 'HAZIR',
+      lit: true,
+    });
+  });
+  it('ulti etkinken (otomatik dahil) tam opak, ad yazar', () => {
+    expect(ultiButtonLook({ ...b, auto: true, on: true })).toEqual({
+      show: true,
+      alpha: 1,
+      label: 'name',
+      lit: false,
+    });
+  });
+  it('overlay (kart/mola/ara sahne/eğitim) her modda gizler', () => {
+    for (const auto of [false, true]) expect(ultiButtonLook({ ...b, auto, overlay: true }).show).toBe(false);
   });
 });
