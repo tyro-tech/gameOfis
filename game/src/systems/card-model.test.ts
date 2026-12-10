@@ -12,7 +12,6 @@ describe('rarityOf (K9)', () => {
     expect(rarityOf({ kind: 'p', id: 'espresso', lv: 0 })).toBe(1);
     expect(rarityOf({ kind: 'p', id: 'espresso', lv: 1 })).toBe(0);
     expect(rarityOf({ kind: 'heal', amt: 40 })).toBe(0);
-    expect(rarityOf({ kind: 'lunch', pick: 'tatli', masa: null })).toBe(0);
   });
 });
 

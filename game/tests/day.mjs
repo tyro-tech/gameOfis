@@ -10,7 +10,6 @@ import path from 'node:path';
 import fs from 'node:fs';
 import net from 'node:net';
 import { chromium, webkit, devices } from 'playwright';
-import { createLoadProbe, scaled } from './load-scale.mjs';
 
 // OFIS_BROWSER=webkit → Safari motoru (iOS'taki WKWebView ile aynı) + iPhone 15 Pro öykünmesi (DPR 3, dokunmatik)
 const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
@@ -998,7 +997,7 @@ try {
 
   // --- Faz 2 (docs/design/faz2-systems.md R8–R13, UX docs/ux/faz2-screens.md; Cenk onaylı, bayrak açık): Tadil A/B
   // bandı ve seçimi, takaslı çarpan, departman ilk uygun terfide sabit, Atla + Kapsam Dışı (Özlük alınmış kayıt),
-  // Öğle Arası (tam mesai: 12:30 açılır, kart dokunuşla seçilir, 13:30'da boss ayaktayken de açılır), boss gündem
+  // Öğle Arası yok (F6B: 12:00–14:00 arası Öğle kartı açılmaz), boss gündem
   // maddesi (intro plakası, Kamera Kapalı hedeflenemez, Herkes Davetli kopyaları, Kısa Toplantı ödülsüz çekilir).
   {
     await freshTitle();
@@ -1026,7 +1025,7 @@ try {
         },
       );
     };
-    await start({ quick: true });
+    await start({});
     const f2 = await pg.evaluate(async () => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
@@ -1156,96 +1155,39 @@ try {
     ok(f2.ban && f2.banned.length === 1, `Kapsam dışı: kart yenisiyle değişti, hak düştü (${f2.banned})`);
     ok(f2.skip, 'Atla: kart almadan kapandı, sayaç 1');
 
-    // R12 Öğle Arası: tam mesai, 12:30; kart dokunuşla (açılış kilidinden sonra) seçilir; momentum nefese döner
-    await start({ quick: false });
-    // yük payı (T29): oyun 6 fps'e inince mühür zamanlayıcısı 8 sn'de yetişmez; tavan yük çarpanıyla ölçeklenir
-    // (koşul beklemesi: G.choosing kapanınca hemen çıkar; boş makinede tavan 8 sn, gerçek takılma yine kırmızı)
-    const lunchLim = scaled(8000, 2000, createLoadProbe().sample().scale('Öğle mühür'));
-    const og = await pg.evaluate(async (lunchLim) => {
+    // F6B: Öğle Arası tamamen kalktı: 12:00–14:00 arası yalnız terfi kartı açılır, Öğle kartı/olayı yok
+    await start({});
+    const og = await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
-        z = U.cameras.main.zoom,
         dt = 1 / 20,
-        wait = (ms) => new Promise((res) => setTimeout(res, ms)),
-        r = {};
+        r = { lunchEv: 0, lunchCard: 0, picks: 0 };
+      G.events.on('lunch', () => r.lunchEv++);
       G.spawnT = 1e9;
-      [...G.timeline.due(345)];
-      G.t = 345;
-      for (let i = 0; i < 400 && !G.f2.lunchOffer; i++) G.step(dt);
-      r.open = !!G.f2.lunchOffer && G.choosing && U.cards?.getData('mode') === 'lunch';
+      G.p.hp = G.p.maxHp = 1e9;
+      [...G.timeline.due(480)]; // pencere olaysız (boss saati tutmasın); eskiden Öğle saati ayrı sayaçtı
+      G.t = 330;
+      for (let i = 0; i < 4000 && G.t < 470 && !G.over; i++) {
+        G.step(dt);
+        if (U.cards?.getData('mode') === 'lunch') r.lunchCard++;
+        if (G.choosing && G.options?.length) {
+          G.choose(G.options[0]);
+          r.picks++;
+        }
+      }
       r.t = Math.round(G.t);
-      r.picks = G.f2.lunchOffer?.picks ?? [];
-      const bgs = U.cards.getData('bgs'),
-        ptr = { id: 3, x: 200 * z, y: 400 * z, wasTouch: true, isDown: true };
-      const t0 = U.time.now;
-      while (U.time.now - t0 < 650) await wait(16);
-      bgs[0].emit('pointerdown', ptr);
-      ptr.isDown = false;
-      U.input.emit('pointerup', ptr, [bgs[0]]);
-      // mühür ve seçim sahne saatiyle (kare başı kırpılmış delta): duvar saati değil kare sayısı beklenir; yük altında
-      // (load avg 40+, 6 fps) 8 sn duvar saati yetmiyordu (yanlış kırmızı). 240 kare ≈ 4 sn oyun saati, tavan 90 sn.
-      const loop = window.__ofis.loop,
-        f0 = loop.frame;
-      for (
-        const s0 = Date.now();
-        G.choosing && loop.frame - f0 < 240 && Date.now() - s0 < Math.max(lunchLim, 90000);
-      )
-        await wait(16);
-      r.pick = G.f2.lunchPick;
-      r.full = G.p.hp === G.p.maxHp && G.f2.hpMul > 1;
-      r.relief = G.mom.phase === 'relief';
-      // kapanış sönmesi (120 ms) de kare sayısıyla
-      for (
-        const f1 = loop.frame, s1 = Date.now();
-        U.cards && loop.frame - f1 < 60 && Date.now() - s1 < 30000;
-      )
-        await wait(16);
-      r.closed = !U.cards;
+      r.api = ['lunchChoose', 'f2Lunch'].filter((k) => typeof G[k] === 'function');
+      r.f2 = ['lunch', 'lunchOffer', 'lunchPick', 'hpMul'].filter((k) => G.f2 && k in G.f2);
       return r;
-    }, lunchLim);
+    });
     console.log('ogle', JSON.stringify(og));
     ok(
-      og.open && og.t >= 350 && og.picks.includes('skip'),
-      `Öğle Arası 12:30'da açıldı (t ${og.t}, ${og.picks})`,
-    );
-    ok(
-      og.pick === 'tabldot' && og.full && og.relief && og.closed,
-      'Öğle: Tabldot dokunuşla seçildi, can doldu, nefes',
-    );
-    // 13:30: Hayro ayaktayken de açılır
-    await start({ quick: false });
-    const og2 = await pg.evaluate(() => {
-      const G = window.__ofis.scene.getScene('Game'),
-        dt = 1 / 20;
-      G.spawnT = 1e9;
-      [...G.timeline.due(340)];
-      G.t = 340;
-      G.runEvent({ t: 300, do: 'boss', type: 'kuyruk', time: '12:00', quote: '' });
-      const U = window.__ofis.scene.getScene('UI');
-      U.intro?.destroy();
-      U.intro = undefined;
-      G.holdForReveal(false);
-      const hay = G.bosses.find((b) => b.type === 'kuyruk');
-      hay.hp = hay.maxhp = 1e9;
-      G.p.hp = G.p.maxHp = 1e9;
-      let at = -1;
-      for (let i = 0; i < 6000 && at < 0; i++) {
-        G.step(dt);
-        if (G.f2.lunchOffer) at = G.t;
-        if (G.choosing && !G.f2.lunchOffer) G.choose(G.options[0]);
-      }
-      const alive = !hay.dead;
-      if (G.f2.lunchOffer) G.lunchChoose('skip');
-      return { at: Math.round(at), alive, pick: G.f2.lunchPick };
-    });
-    console.log('ogle2', JSON.stringify(og2));
-    ok(
-      og2.at >= 450 && og2.alive && og2.pick === 'skip',
-      `Öğle 13:30 sonrası Hayro ayaktayken açıldı (t ${og2.at})`,
+      og.t >= 460 && !og.lunchEv && !og.lunchCard && !og.api.length && !og.f2.length,
+      `Öğle Arası yok: 12:00–14:00 arası Öğle olayı/kartı/alanı yok (${JSON.stringify(og)})`,
     );
 
     // R13 boss gündem maddesi (test kancası `bmod`)
-    await start({ quick: false, bmod: { kuyruk: 'liste', can: 'kamera', bedo: 'kisa', gm: 'ertelendi' } });
+    await start({ bmod: { kuyruk: 'liste', can: 'kamera', bedo: 'kisa', gm: 'ertelendi' } });
     const bm = await pg.evaluate(async () => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
@@ -2499,9 +2441,7 @@ try {
   // kısa mesai: saat ×3, boss canı ×0,6
   await freshTitle();
   await pg.evaluate(() =>
-    window.__ofis.scene
-      .getScene('Title')
-      .scene.start('Game', { persona: 'mahmut', seed: 32, manual: true, quick: true }),
+    window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 32, manual: true }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
   const q = await pg.evaluate(() => {

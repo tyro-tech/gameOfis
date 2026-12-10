@@ -55,8 +55,8 @@ const ACCENT: Record<MenuMode, { edge: number; text: string; fill: number }> = {
 type CardState = { on: boolean; hover: boolean; down: boolean };
 
 /**
- * Mod menüsü (F5A; bayrak `modes.json menu.on`, yerel `?modes`): Hikâye · Survivor · Fazla Mesai, altta Kısa/Tam
- * (mevcut tempo ayarı) ve Ayarlar. Karar ve yerleşim saf modülde (`systems/mode-menu.ts`); sahne yalnız çizer ve
+ * Mod menüsü (F5A; bayrak `modes.json menu.on`, yerel `?modes`): Hikâye · Survivor · Fazla Mesai, altta Ayarlar
+ * (F6B: tek tempo). Karar ve yerleşim saf modülde (`systems/mode-menu.ts`); sahne yalnız çizer ve
  * olay yollar (`Flow.send`). Dokunma ≥ 44 pt; PC: oklarla gezilir, Enter seçer (açılışta odak son seçilen modda).
  */
 export class ModeScene extends Phaser.Scene {

@@ -28,11 +28,8 @@ import { COL, FONT_BODY, FONT_PIX, button } from './theme';
  */
 /** Kart alt notu rengi: kâğıt üstünde ≈ 6:1 (UX 2026-12-02 P2-6; eski #6b6480 12 px AA sınırındaydı). */
 const NOTE = '#5a5373';
-/**
- * Mod süresi (dk), tempoya göre: tasarım hedefi 6 saat ≈ 10 dk kısa / 15 dk tam (`docs/design/overtime-mode.md` §1).
- * Başlıktaki "Kısa · 5 dk" normal mesainin süresi; kart hangi tempoda olduğunu yazar (UX 2026-12-02 P2-8).
- */
-export const OT_MIN = { quick: 10, full: 15 };
+/** Mod süresi (dk): tasarım hedefi 6 saat ≈ 10 dk (`docs/design/overtime-mode.md` §1; F6B tek tempo). */
+export const OT_MIN = 10;
 const one = (k: string, fb: string) => otLines(k)?.[0] ?? fb;
 const pick = (k: string) => {
   const L = otLines(k);
@@ -416,7 +413,7 @@ export function otEntryCard(s: Phaser.Scene, onGo: () => void) {
   );
   k.add(
     k.text(
-      `Fazla Mesai ≈ ${OT_MIN.quick} dk (6 saat). Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
+      `Fazla Mesai ≈ ${OT_MIN} dk (6 saat). Terfiler ana oyuna taşınmaz; prim haftada en çok bir günlük.`,
       13,
       NOTE,
     ),

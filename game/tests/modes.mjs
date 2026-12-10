@@ -50,7 +50,7 @@ const SAVE = {
   gold: 420,
   runs: 1,
   wins: 1,
-  prefs: { mode: 'survivor', pace: 'quick', persona: 'ibo' },
+  prefs: { mode: 'survivor', persona: 'ibo' },
 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
 

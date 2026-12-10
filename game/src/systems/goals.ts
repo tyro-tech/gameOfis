@@ -256,9 +256,9 @@ function statRaw(sv: SaveData, c: Record<string, number>, stat: string): number 
       return sv.finale ? 1 : 0;
     case 'dawn':
       return sv.ot?.dawn ?? 0;
-    // kısa mesai kazancı: her kazanç kısa ya da tam (fullWins) → eski kayıttan da kesin
+    // F6B: tek tempo; eski "kısa mesai kazancı" artık her kazanç (tam mesai sayacı `fullWins` schema 10'da silindi)
     case 'quickWins':
-      return sv.wins - (sv.fullWins ?? 0);
+      return sv.wins;
     case 'maxW':
     case 'soloNoon':
       return c[stat] ?? 0;
@@ -511,7 +511,7 @@ export function goalTitle(def: GoalDef, sv?: SaveData, d: GoalsData = F3_GOALS):
     case 'soloNoon':
       return "Yalnız başlangıç silahıyla 12:00'ye ulaş";
     case 'quickWins':
-      return `${n} kısa mesai kazan`;
+      return `${n} mesai kazan`;
     case 'evos':
       return `${n} farklı evrim keşfet`;
     case 'bossTypes':

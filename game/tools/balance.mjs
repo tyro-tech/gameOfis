@@ -9,7 +9,6 @@
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
 // Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
-// QUICK=0|1: koşu başında of_quick yazar (0 = tam mesai 10 dk, 1 = kısa 5 dk); yoksa oyunun varsayılanı (kısa).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
@@ -24,8 +23,8 @@
 // PICK=trade|modA|modB|modC|modD|dept: o tür teklif edilince hep onu al (güç farkı ölçümü; Faz D imza değiştiricisi
 // m1..m4 = modA..modD). KAPSAM=n: Özlük Kapsam Dışı sv n;
 // bot, eldeki silahların etiketiyle ortak etiketi olmayan silah kartlarını çıkarır. ATLA=1: Atla alınmış (bot kullanmaz,
-// yalnız hak). OGLE=1: Öğle Arası açılır (yalnız tam mesai: QUICK=0), bot seed'li rastgele seçer; OGLE=0 açılmaz.
-// Çıktı: Faz 2 satırı (Tadil/departman/takaslı alma, Öğle seçimi, 3.–5. dk terfi), boss TTK (tür başına medyan sn).
+// yalnız hak).
+// Çıktı: Faz 2 satırı (Tadil/departman/takaslı alma, 3.–5. dk terfi), boss TTK (tür başına medyan sn).
 // Faz 3 (docs/design/faz3-systems.md §9; onaysızken `?faz3` kancasıyla, kayıtta final görülmüş): GRADE=0..5 Performans
 // Notu (Not ≥ 1 lanet zorunlu: oyun günün ilk adayını alır); ZIMMET=es (başlangıç silahının eş pasifi) | 0 | <pasif id>
 // Başlangıç Zimmeti; TWIN=esnek Esnek Kadro sv5 yürürlükte (TWIN=kidem: Kıdem sv5). Kayıt 1. hafta (rampa yok).
@@ -71,8 +70,7 @@ const CH = process.env.CH || null;
 const FAZ2 = process.env.FAZ2 === '1',
   PICK = process.env.PICK || null,
   KAPSAM = +(process.env.KAPSAM || 0),
-  ATLA = process.env.ATLA === '1',
-  OGLE = process.env.OGLE === '1';
+  ATLA = process.env.ATLA === '1';
 const GRADE = process.env.GRADE !== undefined ? +process.env.GRADE : null,
   ZIMMET = process.env.ZIMMET || null,
   TWIN = process.env.TWIN || null,
@@ -99,7 +97,6 @@ const F3 = process.env.F3 || null,
 const WDJ = JSON.parse(readFileSync(new globalThis.URL('../src/data/wd.json', import.meta.url), 'utf8'));
 if (START && !WDJ[START]) throw new Error(`START: bilinmeyen silah ${START}`);
 const START_IDS = START ? [START, ...Object.keys(WDJ).filter((id) => WDJ[id].base === START)] : [];
-const QUICK = process.env.QUICK === '0' || process.env.QUICK === '1' ? process.env.QUICK : null;
 const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
 const OTM = process.env.MODE === 'overtime',
   ENTRY = process.env.ENTRY === 'stay' ? 'stay' : 'title';
@@ -149,10 +146,9 @@ for (const K of STRESS)
             : {};
       if (!keep)
         await pg.evaluate(
-          ([q, stay, up, f3, day]) => {
+          ([stay, up, f3, day]) => {
             localStorage.clear();
             localStorage.setItem('of_mute', '1');
-            if (q !== null) localStorage.setItem('of_quick', q);
             // Faz 2 Özlük kalemleri (KAPSAM, ATLA) ve Faz 3 (GRADE, ZIMMET, TWIN): kayıtta hazır
             // DAY: kayıt günü (hafta = gün / 5 + 1); kazanılmış sayılır
             if (Object.keys(up).length || Object.keys(f3).length || day !== null)
@@ -184,7 +180,6 @@ for (const K of STRESS)
               );
           },
           [
-            QUICK,
             OTM && ENTRY === 'stay',
             {
               ...(KAPSAM ? { kapsam: KAPSAM } : {}),
@@ -244,7 +239,6 @@ for (const K of STRESS)
           ENTRY,
           NIGHT,
           PICK,
-          OGLE,
           START,
           START_IDS,
           KEEP,
@@ -328,11 +322,8 @@ for (const K of STRESS)
             dept: 0,
             trade: 0,
             ban: 0,
-            lunch: null,
             mid: 0,
             deptOff: false,
-            lunchAt: -1,
-            alive450: false,
           };
           // diyalog seçimi: ara sahne (mid) anında, olay eyleminden önce (systems/choices-fx.ts botChoose)
           if (CH && window.__ofisChoices) {
@@ -365,14 +356,6 @@ for (const K of STRESS)
           };
           let s = seed * 9301 + 49297;
           const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-          // Öğle Arası: ekran dinleyicisi (yoksa oyun Öğle'yi hiç açmaz); seed'li rastgele seçim
-          if (OGLE)
-            G.events.on('lunch', (off) => {
-              f2.lunchAt = G.t;
-              const pk = off.picks[Math.floor(rnd() * off.picks.length)];
-              f2.lunch = pk;
-              G.lunchChoose(pk);
-            });
           const isTrade = (x) =>
             x.kind === 'p' && G.f2.on && ['mesai', 'acikkapi', 'multitask', 'odak', 'kosu'].includes(x.id);
           const want = (x) =>
@@ -439,12 +422,6 @@ for (const K of STRESS)
               if (R.phase === 'boss' && ot.bossAt[R.hour] == null) ot.bossAt[R.hour] = f * dt;
               if (R.phase !== 'boss' && ot.bossAt[R.hour] != null && ot.bossSecs[R.hour] == null)
                 ot.bossSecs[R.hour] = Math.round(f * dt - ot.bossAt[R.hour]);
-            }
-            if (G.t >= 450 && !G.over) f2.alive450 = true;
-            if (G.choosing && G.f2?.lunchOffer) {
-              if (f2.lunchAt < 0) f2.lunchAt = G.t;
-              G.lunchChoose('skip'); // ekran dinleyicisi (UI) varken açılır; OGLE=0: bot inmez
-              continue;
             }
             if (G.choosing && stepped) {
               // yeni terfi ekranı (aynı ekrandaki 2/2 ve kuyruktaki terfiler adım atmadan seçilir: tek ekran)
@@ -701,7 +678,6 @@ for (const K of STRESS)
           ENTRY,
           NIGHT,
           PICK,
-          OGLE,
           START,
           START_IDS,
           START_KEEP,
@@ -956,11 +932,9 @@ if (FAZ3) {
     `evrim gördü ${ev}/${n} (%${Math.round((100 * ev) / n)})`,
   );
 }
-if (FAZ2 || OGLE || KAPSAM) {
+if (FAZ2 || KAPSAM) {
   const n = res.length,
-    sum = (f) => res.reduce((a, r) => a + f(r), 0),
-    lp = {};
-  for (const r of res) if (r.f2.lunch) lp[r.f2.lunch] = (lp[r.f2.lunch] ?? 0) + 1;
+    sum = (f) => res.reduce((a, r) => a + f(r), 0);
   console.log(
     'faz2',
     `Tadil aldı run% %${Math.round((100 * res.filter((r) => r.f2.mod).length) / n)}`,
@@ -969,16 +943,6 @@ if (FAZ2 || OGLE || KAPSAM) {
     `ban/run ${(sum((r) => r.f2.ban) / n).toFixed(2)}`,
     `3.–5.dk terfi/run ${(sum((r) => r.f2.mid) / n).toFixed(2)}`,
     `departman teklif run% %${Math.round((100 * res.filter((r) => r.f2.deptOff).length) / n)}`,
-    `öğle açıldı/13:30 sağ ${res.filter((r) => r.f2.lunchAt >= 0).length}/${res.filter((r) => r.f2.alive450).length}`,
-    `öğle t med ${(() => {
-      const xs = res
-        .filter((r) => r.f2.lunchAt >= 0)
-        .map((r) => r.f2.lunchAt)
-        .sort((a, b) => a - b);
-      return xs.length ? Math.round(xs[Math.floor(xs.length / 2)]) : '-';
-    })()}`,
-    'öğle',
-    JSON.stringify(lp),
   );
 }
 if (CONTRACT) {
@@ -1094,7 +1058,7 @@ if (res.some((r) => r.lead)) {
   const w = res.filter((r) => r.win).length;
   console.log(
     'ttk',
-    `DMGX=${DMGX} DAY=${DAY ?? '-'} QUICK=${QUICK ?? '-'}`,
+    `DMGX=${DMGX} DAY=${DAY ?? '-'}`,
     `sabah ${f(am)}`,
     `| öğleden sonra ${f(pm)}`,
     `| kazanma ${w}/${res.length} (%${Math.round((100 * w) / res.length)})`,

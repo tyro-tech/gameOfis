@@ -3,7 +3,6 @@ import { useScope, type CalScope } from './calendar';
 import { Crash } from './crash';
 import { next as flowNext, reconcile, type FlowEvent, type FlowState, type FlowStep } from './flow-machine';
 import { planMorning, quitRun } from './flow';
-import { MetaSettings } from './meta';
 import { calScope } from './hub-room';
 import { menuOn } from './mode-menu';
 import { freshSeed, seedFromUrl } from './rng';
@@ -33,7 +32,6 @@ const TRACE_MAX = 200;
 export function runCtx(): RunCtx {
   const sv = Save.data;
   return {
-    pace: MetaSettings.quick ? 'quick' : 'full',
     seed: () => seedFromUrl() ?? freshSeed(),
     day: sv.day,
     tea: sv.tea ?? null,

@@ -78,7 +78,6 @@ export interface PtGame {
   t: number;
   rt: number;
   persona: string;
-  quick: boolean;
   choosing: boolean;
   pendingLv: number;
   lvlReady: number;
@@ -99,7 +98,8 @@ export interface PtGame {
   daily?: unknown;
 }
 
-export type PtMode = 'kisa' | 'tam' | 'ot' | 'vaka';
+/** koşu kipi (F6B: tam mesai 'tam' silindi; eski kayıtta kalan 'tam' satırı ham adıyla görünür) */
+export type PtMode = 'kisa' | 'ot' | 'vaka';
 export type PtResult = 'win' | 'dead' | 'quit' | 'won' | 'home' | 'dawn';
 /** Koşu başı bağlam (kayıttan: gün, hafta; kişisel veri yok) */
 export interface PtMeta {
@@ -154,9 +154,8 @@ export interface PtExport {
   runs: PtEntry[];
 }
 
-export const tempoOf = (mode: PtMode): Tempo => (mode === 'ot' ? 'ot' : mode === 'tam' ? 'full' : 'quick');
-export const modeOf = (g: Pick<PtGame, 'ot' | 'quick' | 'daily'>): PtMode =>
-  g.ot ? 'ot' : g.daily ? 'vaka' : g.quick ? 'kisa' : 'tam';
+export const tempoOf = (mode: PtMode): Tempo => (mode === 'ot' ? 'ot' : 'quick');
+export const modeOf = (g: Pick<PtGame, 'ot' | 'daily'>): PtMode => (g.ot ? 'ot' : g.daily ? 'vaka' : 'kisa');
 
 /** yerel saatle "YYYY-MM-DDTHH:MM" (oyuncunun gününe göre; saat dilimi yazılmaz) */
 export const localStamp = (d: Date) => {
@@ -425,7 +424,7 @@ export const exportName = (now: Date) => `ofis-playtest-${localStamp(now).slice(
 
 // ---------- özet tablo (Ayarlar → Playtest kaydı) ----------
 
-const MODE_TXT: Record<PtMode, string> = { kisa: 'kısa', tam: 'tam', ot: 'FM', vaka: 'vaka' };
+const MODE_TXT: Record<PtMode, string> = { kisa: 'kısa', ot: 'FM', vaka: 'vaka' };
 const RES_TXT: Record<PtResult, string> = {
   win: 'kazandı',
   dead: 'kaybetti',

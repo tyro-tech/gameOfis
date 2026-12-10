@@ -5,7 +5,7 @@
 //
 //   npm run playtest:compare -- cenk.json                       # bot: docs/generated/ altındaki en yeni balance-gate-*.json
 //   npm run playtest:compare -- cenk.json gate.json dump.json    # gate raporu (satırlar) ya da balance.mjs DUMP (koşular)
-//   seçenekler: --day pzt1|cum1|cum3|<gün no> (oyuncu ve bot aynı gün) · --persona pinar · --tempo quick|full|ot
+//   seçenekler: --day pzt1|cum1|cum3|<gün no> (oyuncu ve bot aynı gün) · --persona pinar · --tempo quick|ot
 // Profiller (zayıf/orta/güçlü) ve günler gate raporunun kendisinden okunur (satır ortamı K/FIGHT/VAC/DMGX; gün anahtarı
 // balance.json days ya da adından: cum1 = 1. hafta Cuma). Varsayılan: önce aynı gün (oyuncunun o günkü mesaileri ↔ o
 // günün profil satırları), oyuncu birden çok günde oynadıysa sonra tüm günler.
@@ -56,7 +56,8 @@ const dayNo = opt.day == null ? null : (dayNoOfKey(opt.day) ?? +opt.day);
 const P = JSON.parse(readFileSync(files[0], 'utf8'));
 if (P.kind !== 'ofis-playtest' || !Array.isArray(P.runs))
   throw new Error(`${files[0]}: playtest kaydı değil (kind: ${P.kind})`);
-const TEMPO = { kisa: 'quick', vaka: 'quick', tam: 'full', ot: 'ot' };
+// F6B: tek tempo; eski kayıtlardaki 'tam' (tam mesai) koşuları karşılaştırmaya girmez
+const TEMPO = { kisa: 'quick', vaka: 'quick', ot: 'ot' };
 /** oyuncu girdisi → ölçü koşusu (+ araç ekleri: ulti kullanımı, ilk evrim saati) */
 const asRun = (e) => ({ ...e.run, persona: e.persona, ulti: e.ulti?.used ?? 0, evoAt: e.evoAt ?? null });
 const mine = P.runs.filter(
@@ -144,7 +145,7 @@ function metrics(runs, tempo) {
 }
 const cell = (id, v) => (id === 'ilkEvrim' ? clock(v) : fmtMetric(id, v));
 
-const TEMPO_TXT = { quick: 'kısa mesai (+ Vaka)', full: 'tam mesai', ot: 'Fazla Mesai' };
+const TEMPO_TXT = { quick: 'mesai (+ Vaka)', ot: 'Fazla Mesai' };
 /** Bir karşılaştırma bloğu: oyuncunun koşuları ↔ bot satırları (sütun), ölçü tablosu, en yakın profil. */
 function block(title, mineT, rows, tempo) {
   const me = metrics(mineT.map(asRun), tempo);
@@ -194,7 +195,7 @@ function block(title, mineT, rows, tempo) {
   for (const b of bots) if (b.env && !seen.has(b.prof)) seen.set(b.prof, b.env);
   if (seen.size) console.log('profiller: ' + [...seen].map(([p, e]) => `${p} ${e}`).join(' · '));
 }
-for (const tempo of ['quick', 'full', 'ot']) {
+for (const tempo of ['quick', 'ot']) {
   const mineT = mine.filter((e) => TEMPO[e.mode] === tempo);
   if (!mineT.length) continue;
   const rowsT = bots.filter((b) => b.tempo === tempo && (dayNo == null || b.day == null || b.day === dayNo));

@@ -41,11 +41,6 @@ export class Momentum {
     this.boss = boss;
   }
   private boss = false;
-  /** Öğle Arası (Faz 2 R12) kapanınca: nefes evresi baştan (`MOM.relief` sn ×0,85), ısı sıfır. */
-  rest() {
-    this.heat = 0;
-    this.go('relief');
-  }
   private go(ph: Phase) {
     if (ph === 'peak') this.peaks++;
     this.phase = ph;

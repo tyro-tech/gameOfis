@@ -20,11 +20,11 @@ export const HINT_IDS = [
   'kepce',
 ] as const;
 /**
- * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, Öğle Arası, boss maddesi, Kapsam Dışı). Metin
+ * Faz 2 ilk-kez ipuçları (R8–R13: takaslı, departman, Tadil, boss maddesi, Kapsam Dışı; Öğle Arası F6B'de silindi). Metin
  * `hints.json text.<id>` (ekip onaylı 2026-12-02, approvals/2026-12-02-faz2-hints.md); veri onaysız ya da boşsa
  * `F2_NEUTRAL` nötr sistem metni yedektir. Onay kapısı testi yalnız `HINT_IDS`'i zorlar; bunlar `f2Hint` ile okunur.
  */
-export const F2_HINT_IDS = ['trade', 'dept', 'tadil', 'ogle', 'bossmod', 'kapsam'] as const;
+export const F2_HINT_IDS = ['trade', 'dept', 'tadil', 'bossmod', 'kapsam'] as const;
 export type F2HintId = (typeof F2_HINT_IDS)[number];
 export type HintId = (typeof HINT_IDS)[number] | F2HintId;
 /** nötr sistem metni (≤ 40 karakter, espri yok) */
@@ -32,7 +32,6 @@ export const F2_NEUTRAL: Record<F2HintId, string> = {
   trade: 'Takas: yeşil kazanç, kırmızı bedel.',
   dept: 'Aynı departmandan iki silah: bonus.',
   tadil: 'Silah SV3: iki daldan birini seç.',
-  ogle: 'Öğle arası: zaman durdu, birini seç.',
   bossmod: 'Gündem maddesi: bu boss bugün farklı.',
   kapsam: 'Çıkarılan kart bu mesai bir daha gelmez.',
 };

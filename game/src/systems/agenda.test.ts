@@ -191,7 +191,7 @@ describe('shiftBosses', () => {
 });
 
 describe('prim', () => {
-  const run = { kills: 240, level: 10, t: 900, rule: 'sal', quick: false };
+  const run = { kills: 240, level: 10, t: 900, rule: 'sal' };
   it('gündem primi kazanınca da kaybedince de, lanetinki yalnız kazanınca', () => {
     const base = payout({ ...run, win: true }),
       ag = payout({ ...run, win: true, agenda: 'denetim' }),

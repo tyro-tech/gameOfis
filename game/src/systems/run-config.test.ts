@@ -4,7 +4,7 @@ import MODES_JSON from '../data/modes.json';
 import { PERSONA } from '../data';
 import { dailyPlan } from './daily';
 import { applyDayEnd, payout, pickTwist, type RunResult } from './meta';
-import { MODES, MODE_IDS, enabledModes, modeDef, paceFor, validateModes } from './mode';
+import { MODES, MODE_IDS, enabledModes, modeDef, validateModes } from './mode';
 import { layerRng, remember } from './gen';
 import { isRunConfig, legacyMode, makeRunConfig, toRunConfig, type RunCtx } from './run-config';
 import { applyResult, isFinale, ruleFits, ruleOf } from './run-result';
@@ -14,7 +14,6 @@ import { defaults } from './save-migrate';
 
 const PERSONAS = Object.keys(PERSONA);
 const ctx = (o: Partial<RunCtx> = {}): RunCtx => ({
-  pace: 'quick',
   seed: () => 4242,
   day: 3,
   tea: null,
@@ -32,7 +31,6 @@ const run = (o: Partial<RunResult> = {}): RunResult => ({
   level: 20,
   t: 900,
   rule: 'pzt',
-  quick: true,
   week: 1,
   persona: 'pinar',
   ...o,
@@ -61,14 +59,12 @@ describe('modes.json (ModeDef)', () => {
     expect(e).toContain('story: bilinmeyen alan extra');
     expect(e).toContain('survivor: bilinmeyen persona yok');
     expect(e).toContain('çift mod: survivor');
-    expect(e.some((x) => x.startsWith('survivor.pace'))).toBe(true);
+    expect(e).toContain('survivor: bilinmeyen alan pace'); // F6B: tempo alanı silindi
     expect(e).toContain('eksik mod: overtime');
     expect(validateModes({}, PERSONAS)).toEqual(['modes dizisi yok']);
   });
-  it('tempo: param oyuncunun ayarı, Vaka sabit kısa', () => {
-    expect(paceFor('survivor', 'full')).toBe('full');
-    expect(paceFor('overtime', 'full')).toBe('full'); // bugün OT tempoyu okuyor (eşlik)
-    expect(paceFor('daily', 'full')).toBe('quick');
+  it('tempo alanı yok (F6B tek tempo)', () => {
+    for (const id of MODE_IDS) expect('pace' in MODES[id], id).toBe(false);
   });
   it('veri değişmez (dondurulmuş)', () => {
     expect(Object.isFrozen(MODES.survivor)).toBe(true);
@@ -84,12 +80,11 @@ describe('RunConfig adaptörü (eski sahne verisi → config)', () => {
     expect(legacyMode({ ot: 'title', daily: plan })).toBe('overtime');
     expect(legacyMode({ daily: plan })).toBe('daily');
   });
-  it('gün: tempo ayardan, tohum verilenden ya da URL/yeni', () => {
-    const c = toRunConfig({ persona: 'mahmut', seed: 7, manual: true }, ctx({ pace: 'full' }));
+  it('gün: tohum verilenden ya da URL/yeni; eski `quick` yok sayılır (F6B)', () => {
+    const c = toRunConfig({ persona: 'mahmut', seed: 7, manual: true }, ctx());
     expect(c).toMatchObject({
       mode: 'survivor',
       persona: 'mahmut',
-      pace: 'full',
       seed: 7,
       day: 3,
       daily: null,
@@ -97,17 +92,16 @@ describe('RunConfig adaptörü (eski sahne verisi → config)', () => {
     expect(c.debug).toMatchObject({ manual: true, ultiFull: false, bmod: null, ptlog: false });
     expect(toRunConfig({}, ctx()).seed).toBe(4242);
     expect(toRunConfig(undefined, ctx()).persona).toBe('pinar');
-    expect(toRunConfig({ quick: false }, ctx({ pace: 'quick' })).pace).toBe('full');
+    expect('pace' in toRunConfig({ quick: false } as never, ctx())).toBe(false);
   });
-  it('Vaka: persona, tohum, gün plandan; tempo hep kısa', () => {
+  it('Vaka: persona, tohum, gün plandan', () => {
     const plan = dailyPlan('2026-12-04');
-    const c = toRunConfig({ persona: 'serkan', seed: 1, quick: false, daily: plan }, ctx({ pace: 'full' }));
+    const c = toRunConfig({ persona: 'serkan', seed: 1, daily: plan }, ctx());
     expect(c).toMatchObject({
       mode: 'daily',
       persona: plan.persona,
       seed: plan.seed,
       day: plan.day,
-      pace: 'quick',
     });
   });
   it('yolculuk: araç + paneller; test kancaları debug altında', () => {
@@ -123,11 +117,11 @@ describe('RunConfig adaptörü (eski sahne verisi → config)', () => {
     const c = toRunConfig({ persona: 'pinar' }, ctx());
     expect(Object.isFrozen(c) && Object.isFrozen(c.debug)).toBe(true);
     expect(() => {
-      (c as { pace: string }).pace = 'full';
+      (c as { persona: string }).persona = 'ibo';
     }).toThrow();
     expect(isRunConfig(c)).toBe(true);
     expect(isRunConfig({ persona: 'pinar' })).toBe(false);
-    expect(toRunConfig(c, ctx({ pace: 'full' }))).toBe(c);
+    expect(toRunConfig(c, ctx({ day: 9 }))).toBe(c);
     expect(makeRunConfig(c)).toEqual(c);
   });
 });

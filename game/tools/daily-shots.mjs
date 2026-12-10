@@ -138,7 +138,6 @@ const gstate = (pg) =>
       daily: g.daily,
       first: g.dailyFirst,
       persona: g.persona,
-      quick: g.quick,
       rule: g.rule,
       agenda: g.agenda,
       curse: g.curse,
@@ -178,8 +177,8 @@ try {
   await pg.waitForTimeout(800);
   let g = await gstate(pg);
   ok(
-    !!g.daily && g.first && g.persona === g.daily.persona && g.quick && g.rule === g.daily.rule,
-    `Vaka run: plan persona/kısa mesai/gün kuralı (${g.daily?.key} ${g.persona} ${g.rule})`,
+    !!g.daily && g.first && g.persona === g.daily.persona && g.rule === g.daily.rule,
+    `Vaka run: plan persona/gün kuralı (${g.daily?.key} ${g.persona} ${g.rule})`,
   );
   ok(
     g.agenda === g.daily.agenda && g.curse === g.daily.curse,

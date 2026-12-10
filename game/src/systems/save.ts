@@ -19,12 +19,10 @@ import {
   type Loaded,
 } from './save-migrate';
 
-/** Tempo/mod/persona tercihi (schema 2; eskiden `of_quick`, `of_mode`, `of_persona`). */
+/** Mod/persona tercihi (schema 2; eskiden `of_mode`, `of_persona`; tempo `pace` schema 10'da silindi, F6B). */
 export interface Prefs {
   /** schema 5: başlıkta seçili mod (`save-migrate.ts` prefMode; eskiden seçici ham değeri 'quick' | 'full' | 'ot') */
   mode: ModeId | null;
-  /** son seçili Kısa/Tam (Fazla Mesai bunu değiştirmez) */
-  pace: 'quick' | 'full';
   /** başlıkta son seçilen persona */
   persona: string | null;
   /** schema 3: Murat'ın Torpili (yalnız Hikâye; ADR 0019 §5). Yoksa açık; ayarlardan `false` */
@@ -60,8 +58,7 @@ export interface SaveData {
   /** persona açılma sayaçları (applyDayEnd): tek mesaide en çok etkisiz, en yüksek prim */
   bestKills: number;
   bestPay: number;
-  /** kazanılan tam mesai (10 dk) ve Cuma sayısı */
-  fullWins: number;
+  /** kazanılan Cuma sayısı (tam mesai sayacı `fullWins` schema 10'da silindi, F6B) */
   friWins: number;
   /** bugünün sabah durumu (data/commute.json factors; flow.planMorning seçer, GameScene uygular) */
   morn?: string | null;

@@ -4,7 +4,7 @@ import { Audio } from './audio';
 import { BOSS_ATK, BOSSC, BOSSMOD, ED } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
-import { pace } from './meta';
+import { PACE } from './meta';
 import { BAL, bossHpW, bossLeaves } from './balance';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { bossKick, gmFriMul, m55Max, openWeak } from './choices-fx';
@@ -260,7 +260,7 @@ export function spawnBoss(
     const n = s.rule === 'car' ? 24 : 12;
     for (let i = 0; i < n; i++) {
       const sg = s.spawn('kseg', e.x, e.y);
-      sg.hp = sg.maxhp *= pace(s.quick).bossHp * (s.ot ? 1 : bossHpW('kuyruk')); // K12: tepsili sıra da kanca boyu
+      sg.hp = sg.maxhp *= PACE.bossHp * (s.ot ? 1 : bossHpW('kuyruk')); // K12: tepsili sıra da kanca boyu
       sg.seg = true;
       sg.head = e;
       e.segs!.push(sg);

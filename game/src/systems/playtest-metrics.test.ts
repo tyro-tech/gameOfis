@@ -95,7 +95,7 @@ describe('playtest-metrics (bot ve oyuncu ortak ölçü)', () => {
   });
 
   it('measure: veri yoksa null (boş liste, eksik alanlar)', () => {
-    const m = measure([], 'full');
+    const m = measure([], 'quick');
     expect(m.win).toBeNull();
     expect(m.gapPmMed).toBeNull();
     expect(m.minHpPm).toBeNull();
@@ -255,7 +255,7 @@ describe('hurtBreakdown (F2G: hurtPm kaynağa dökümü)', () => {
     expect(cat.bossAtk).toBeCloseTo(0.06);
     expect(cat.diger).toBeCloseTo(0.12);
     expect(b.rows[0]).toMatchObject({ k: 'touch', cat: 'temas' });
-    const hp = measure(R, 'full').hurtPm as number;
+    const hp = measure(R, 'quick').hurtPm as number;
     expect(b.cats.reduce((a, c) => a + c.pm!, 0)).toBeCloseTo(hp);
     expect(b.rows.reduce((a, c) => a + c.share, 0)).toBeCloseTo(1);
   });
@@ -265,7 +265,7 @@ describe('hurtBreakdown (F2G: hurtPm kaynağa dökümü)', () => {
       ...r,
       hr: Object.fromEntries(Object.entries(r.hr!).map(([k, { by: _by, ...o }]) => [k, o])),
     }));
-    expect(measure(R, 'full')).toEqual(measure(plain, 'full'));
+    expect(measure(R, 'quick')).toEqual(measure(plain, 'quick'));
   });
 
   it('döküm verisi yoksa null', () => {

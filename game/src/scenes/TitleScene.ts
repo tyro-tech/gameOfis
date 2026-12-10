@@ -17,7 +17,7 @@ import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes } from '../art/commute-scenes';
 import { Flow } from '../systems/flow-director';
-import { MetaSettings, pace, weekScale, type RunMode } from '../systems/meta';
+import { MetaSettings, PACE, weekScale, type RunMode } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
 import { HIDDEN, ORDER, UNLOCK, freshUnlocks, isHidden, isUnlocked, progress } from '../systems/unlocks';
@@ -149,7 +149,7 @@ export class TitleScene extends Phaser.Scene {
   probe: { W: number; H: number; strip: Rect; info: Rect; start: Rect } | null = null;
   /**
    * Fazla Mesai: 12+ uyarı kartı (yalnız ilk girişte) → seçili persona ile doğrudan Game (sabah, gündem, kahraman
-   * cut-in'i yok). Tempo: en son seçili Kısa/Tam (`MetaSettings.quick`).
+   * cut-in'i yok). Tempo tek (F6B).
    */
   startOvertime() {
     if (this.leaving || this.page?.locked) return;
@@ -728,7 +728,7 @@ export class TitleScene extends Phaser.Scene {
       lockBtn.setVisible(locked);
     };
     // F5X: tempo seçimi yok; mod ekranda seçildiyse seçici hiç çizilmez
-    if (!fixed) this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart, false);
+    if (!fixed) this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart);
     if (vaka) {
       const key = todayKey();
       dailyTitleRow(this, ix, vakaY, cw, VAKAH, dailyRow(Save.data, key), key, () => this.startDaily());
@@ -965,26 +965,17 @@ export class TitleScene extends Phaser.Scene {
   }
 
   /**
-   * Mod seçici (run ayarı, başlat düğmesinin altında): Kısa Mesai · 5 dk | Tam Mesai · 10 dk | Fazla Mesai · 10–15 dk.
+   * Mod seçici (run ayarı, başlat düğmesinin altında): Survivor · 5–6 dk | Fazla Mesai · 10 dk (F6B tek tempo).
    * Her segment: etiket (14 px) + süre alt yazısı (11 px); dokunma alanı segmentin tamamı (yükseklik 44). Seçim
-   * `prefs.mode`'a yazılır; Fazla Mesai tempoyu değiştirmez (son Kısa/Tam). PC: `pace:<mod>` odakları, oklarla gezilir.
+   * `prefs.mode`'a yazılır. PC: `pace:<mod>` odakları (ad tarihî), oklarla gezilir.
    */
-  private paceSwitch(
-    cx: number,
-    cy: number,
-    w: number,
-    h: number,
-    otOn: boolean,
-    onPick: () => void,
-    /** F5A: mod ekranda seçildi; seçici yalnız tempo (`prefs.pace`), `prefs.mode`'a yazmaz */
-    paceOnly = false,
-  ) {
+  private paceSwitch(cx: number, cy: number, w: number, h: number, otOn: boolean, onPick: () => void) {
     const c = this.add.container(cx, cy);
     const modes: RunMode[] = otOn ? ['quick', 'ot'] : ['quick'],
       n = modes.length,
       sw = w / n,
       OT_RED = { on: 0x2a1219, edge: 0xe0364f, text: '#ff8d9c', label: '#c9667a', sub: '#b46a76' };
-    const cur = (): RunMode => (paceOnly ? (MetaSettings.quick ? 'quick' : 'full') : MetaSettings.mode(otOn));
+    const cur = (): RunMode => MetaSettings.mode(otOn);
     const frame = this.add.rectangle(0, 0, w, h).setStrokeStyle(2, 0x4a4262);
     c.add(frame);
     // ayraçlar: segment sınırlarında; seçili segmente değen gizlenir
@@ -995,8 +986,8 @@ export class TitleScene extends Phaser.Scene {
     });
     const sides = modes.map((mode, i) => {
       const x = -w / 2 + sw * (i + 0.5),
-        sub = mode === 'ot' ? `${OT_MIN.quick} dk` : `${pace(true).min} dk`,
-        label = mode === 'ot' ? otName() : pace(true).label;
+        sub = mode === 'ot' ? `${OT_MIN} dk` : `${PACE.min} dk`,
+        label = mode === 'ot' ? otName() : PACE.label;
       // çerçevenin içinde 2 px pay; dokunma alanı görsel alanın tamamı (h = 44)
       const bg = this.add.rectangle(x, 0, sw - 4, h - 4, 0x000000, 0).setInteractive({ useHandCursor: true });
       const t = this.add
@@ -1007,7 +998,7 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5);
       const pick = () => {
         if (cur() !== mode) Haptic.select();
-        if (!paceOnly) MetaSettings.setMode(mode);
+        MetaSettings.setMode(mode);
         paint();
         onPick();
       };

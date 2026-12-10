@@ -97,7 +97,7 @@ describe('12+ uyarı kartı (Cenk 2026-12-02: yalnız ilk giriş)', () => {
 
 describe('saat ilerlemesi iş yüküne bağlı (ölçüt 2)', () => {
   it('%0 → XX:00, %50 → XX:25, boss ayaktayken XX:50, boss ölünce (XX+1):00', () => {
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     expect(clockText(r.clockMin())).toBe('18:00');
     for (let i = 0; i < 40; i++) r.step(0.1, 0, OT_CAP.wave); // intro biter
     expect(r.phase).toBe('horde');
@@ -122,7 +122,7 @@ describe('saat ilerlemesi iş yüküne bağlı (ölçüt 2)', () => {
 
 describe('bütçe ve takviye (ölçüt 3, 4)', () => {
   it('takviyesiz saatte doğan = Q', () => {
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     let n = 0,
       alive = 0;
     for (let i = 0; i < 5000 && r.phase !== 'boss'; i++) {
@@ -135,11 +135,11 @@ describe('bütçe ve takviye (ölçüt 3, 4)', () => {
       alive -= k;
     }
     expect(r.stalls).toBe(0);
-    expect(n).toBe(hourQ(1, true));
+    expect(n).toBe(hourQ(1));
     expect(r.phase).toBe('boss');
   });
   it('eşik aşılınca stallEvery sn arayla takviye; doğan = Q + takviye', () => {
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     let n = 0,
       strong = 0,
       t = 0;
@@ -150,13 +150,13 @@ describe('bütçe ve takviye (ölçüt 3, 4)', () => {
       strong += o.strong;
     }
     expect(r.stalls).toBe(4); // eşikte 1 + 3 aralık
-    expect(r.q).toBe(hourQ(1, true) + 4 * T.stallPack);
+    expect(r.q).toBe(hourQ(1) + 4 * T.stallPack);
     expect(n).toBe(r.q);
     expect(strong).toBe(4);
     expect(r.phase).toBe('horde');
   });
   it('stallBoss takviyeden sonra boss kalanlar varken de girer (sonsuz kaçma yok)', () => {
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     let n = 0;
     for (let i = 0; i < 100000 && (r.phase === 'intro' || r.phase === 'horde'); i++)
       n += r.step(0.1, n, OT_CAP.wave).spawn;
@@ -166,7 +166,7 @@ describe('bütçe ve takviye (ölçüt 3, 4)', () => {
   it('takviye sayacı saat başı sıfırlanır: stallBoss ile biten saatten sonraki saat önce horde oynar', () => {
     // kök neden (2026-12-02, kart akışı ayrılınca tests/overtime.mjs'de çıktı): sayaç koşu boyu tutuluyordu, 1. saat
     // stallBoss'la bitince sonraki her saat horde'suz (iş yükü 0) doğrudan boss'a geçiyordu
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     let n = 0;
     for (let i = 0; i < 100000 && (r.phase === 'intro' || r.phase === 'horde'); i++)
       n += r.step(0.1, n, OT_CAP.wave).spawn;
@@ -182,18 +182,8 @@ describe('bütçe ve takviye (ölçüt 3, 4)', () => {
     expect(spawned).toBeGreaterThan(0);
     expect(r.stalls).toBe(T.stallBoss); // koşu toplamı korunur
   });
-  it('tam tempoda eşik daha geç', () => {
-    const q = new OtRun(true, 'title'),
-      f = new OtRun(false, 'title');
-    for (let t = 0; t < T.intro + T.stallAfter.quick + 1; t += 0.1) {
-      q.step(0.1, 999, OT_CAP.wave);
-      f.step(0.1, 999, OT_CAP.wave);
-    }
-    expect(q.stalls).toBe(1);
-    expect(f.stalls).toBe(0);
-  });
   it('tavan doluysa doğmaz, NaN dt düşürmez', () => {
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     for (let i = 0; i < 40; i++) r.step(0.1, 0, 0);
     expect(r.spawned).toBe(0);
     expect(() => r.step(NaN, 0, NaN)).not.toThrow();
@@ -212,7 +202,7 @@ describe('boss evresinde kaçma önlemi (T7)', () => {
     return n;
   }
   it('boss `after` sn içinde düşmezse her `every` sn hızlanma; öncesinde yok', () => {
-    const r = new OtRun(true, 'title'),
+    const r = new OtRun('title'),
       n = toBoss(r);
     let rush = 0;
     for (let t = 0; t < R.after.quick - 0.5; t += 0.1) if (r.step(0.1, n, OT_CAP.wave).rush) rush++;
@@ -223,14 +213,10 @@ describe('boss evresinde kaçma önlemi (T7)', () => {
     expect(r.phase).toBe('boss');
     expect(r.clockMin()).toBe(50); // saat XX:50'de durur, hızlanma saati ilerletmez
   });
-  it('tam tempoda eşik daha geç; sonraki boss sayacı sıfırdan başlar', () => {
-    const f = new OtRun(false, 'title'),
+  it('sonraki boss sayacı sıfırdan başlar', () => {
+    const f = new OtRun('title'),
       n = toBoss(f);
-    let rush = 0;
-    for (let t = 0; t < R.after.quick + 1; t += 0.1) if (f.step(0.1, n, OT_CAP.wave).rush) rush++;
-    expect(R.after.full).toBeGreaterThan(R.after.quick + 1);
-    expect(rush).toBe(0);
-    for (let t = 0; t < R.after.full; t += 0.1) f.step(0.1, n, OT_CAP.wave);
+    for (let t = 0; t < R.after.quick + 1; t += 0.1) f.step(0.1, n, OT_CAP.wave);
     expect(f.bossRush).toBeGreaterThan(0);
     f.bossDown();
     for (let i = 0; i < 1000 && f.phase === 'calm'; i++) f.step(0.1, 0, OT_CAP.wave);
@@ -240,7 +226,7 @@ describe('boss evresinde kaçma önlemi (T7)', () => {
     expect(f.rushes).toBeGreaterThan(0); // koşu toplamı korunur
   });
   it('09:00 GM hızlanmaz (kendi dawn.hold süresi var)', () => {
-    const r = new OtRun(true, 'title');
+    const r = new OtRun('title');
     r.hour = T.dawn.finalHour;
     r.q = 0;
     let rush = 0;
@@ -271,7 +257,7 @@ describe('boss evresinde kaçma önlemi (T7)', () => {
 
 describe('boss sırası ve ölçek (ölçüt 5)', () => {
   it('§1 tablosu: kuyruk, can, bedo, gm, m55, final', () => {
-    const r = new OtRun(true, 'title'),
+    const r = new OtRun('title'),
       seen: string[] = [];
     for (let h = 1; h <= 6; h++) {
       seen.push(r.bossType);
@@ -291,7 +277,7 @@ describe('boss sırası ve ölçek (ölçüt 5)', () => {
     expect(r.hoursDone).toBe(6);
   });
   it('Sabahla: 00:00–09:00 tavanlı; boss sırası başa sarar, 05:00 sonrası sert, 09:00 GM ile biter', () => {
-    const r = new OtRun(true, 'title'),
+    const r = new OtRun('title'),
       D = T.dawn;
     for (let h = 1; h < D.finalHour; h++) {
       clearHorde(r);
@@ -309,7 +295,7 @@ describe('boss sırası ve ölçek (ölçüt 5)', () => {
     expect(r.bossType).toBe(D.finalBoss);
     expect(r.q).toBe(0);
     expect(clockText(r.clockMin(), r.night)).toBe('09:00');
-    expect(hourQ(D.hardFrom, true)).toBeGreaterThan(hourQ(D.hardFrom - 1, true) * 1.2); // sert dalga
+    expect(hourQ(D.hardFrom)).toBeGreaterThan(hourQ(D.hardFrom - 1) * 1.2); // sert dalga
     expect(enemyMul(D.hardFrom).hp).toBeGreaterThan(enemyMul(D.hardFrom - 1).hp * 1.2);
     clearHorde(r); // q = 0: GM hemen girer
     expect(r.phase).toBe('boss');
@@ -335,8 +321,8 @@ describe('boss sırası ve ölçek (ölçüt 5)', () => {
     expect(enemyMul(6).hp).toBeCloseTo(2.5);
     expect(enemyMul(6).spd).toBeCloseTo(1.2); // tavan +%20
     expect(enemyMul(6).dmg).toBeCloseTo(1.5);
-    expect(hourQ(1, true)).toBe(T.q1.quick);
-    expect(hourQ(6, false)).toBe(Math.round(T.q1.full * 2.25));
+    expect(hourQ(1)).toBe(T.q1.quick);
+    expect(hourQ(6)).toBe(Math.round(T.q1.quick * 2.25));
     expect(darkLevel(1)).toBeCloseTo(T.dark[0]);
     expect(darkLevel(6)).toBeCloseTo(T.dark[1]);
   });

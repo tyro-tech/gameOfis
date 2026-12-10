@@ -1,0 +1,86 @@
+{
+  "schema": 10,
+  "seenTut": true,
+  "day": 12,
+  "gold": 120,
+  "earned": 120,
+  "up": {},
+  "runs": 6,
+  "wins": 5,
+  "fesih": 1,
+  "kills": 214,
+  "seenProlog": true,
+  "next": "tw_kahve",
+  "lastTwist": "tw_kahve",
+  "seenUnlock": [],
+  "bestKills": 214,
+  "bestPay": 120,
+  "friWins": 1,
+  "prefs": {
+    "mode": "survivor",
+    "persona": "ibo"
+  },
+  "seen": {
+    "hero": ["pinar"]
+  },
+  "best": 640,
+  "tea": null,
+  "clues": ["h1-pzt", "h1-sal"],
+  "cluesNew": [],
+  "tries": 0,
+  "visitDay": -1,
+  "lines": {
+    "hist": {
+      "cut:pinar:intro": ["13gmcb9"],
+      "bark:pinar": ["quip.pinar.hurt.2", "reply.pinar.zombie.1", "quip.pinar.low.1", "zzzz9"],
+      "npc:murat": ["dialog.murat.whisper.3", "muhabbet.murat.whisper@day:cum.1"],
+      "npc:murat:hand:pinar": ["dialog.murat.hand.pinar.1"],
+      "ui:ot:ot.quip.pinar": ["ot.quip.pinar.1"],
+      "bossLead:bedo:join": ["bossLead.join.bedo.4"]
+    },
+    "seen": []
+  },
+  "stats": {
+    "secs": 310,
+    "streak": 1,
+    "bestStreak": 1,
+    "per": {
+      "pinar": {
+        "runs": 1,
+        "wins": 1,
+        "bestKills": 214,
+        "bestPay": 120,
+        "bestLv": 9,
+        "perks": {}
+      }
+    },
+    "boss": {}
+  },
+  "seenBoss": ["hayro", "kuyruk"],
+  "tips": ["terfi", "kapsam", "tadil"],
+  "hist": {
+    "mood:pinar": ["yorgun"],
+    "arrive:pinar": ["metrobus"]
+  },
+  "lastMood": "yorgun",
+  "lastArrive": "metrobus",
+  "seenOpening": true,
+  "evoSeen": [],
+  "bossMet": {
+    "story:kuyruk": 1,
+    "survivor:kuyruk": 3,
+    "survivor:can": 2,
+    "overtime:gm": 1
+  },
+  "tour": 2,
+  "story": {
+    "done": "kal"
+  },
+  "cal": {
+    "of": "story",
+    "day": 6,
+    "tries": 1,
+    "next": null,
+    "lastTwist": "murat"
+  }
+}

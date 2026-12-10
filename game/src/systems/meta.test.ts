@@ -12,7 +12,6 @@ const run = (o: Partial<RunResult> = {}): RunResult => ({
   level: 20,
   t: 900,
   rule: 'pzt',
-  quick: false,
   ...o,
 });
 const save = (o: Partial<SaveData> = {}): SaveData => ({
@@ -32,24 +31,23 @@ const save = (o: Partial<SaveData> = {}): SaveData => ({
   seenUnlock: [],
   bestKills: 0,
   bestPay: 0,
-  fullWins: 0,
   friWins: 0,
   ...o,
 });
 
 describe('payout', () => {
-  it('formül: etkisiz/24 + sv×1,5 + saat×45 + kazanç 45', () => {
-    expect(payout(run()).total).toBe(Math.round(10 + 30 + 45 + 45));
+  it('formül: (etkisiz/24 + sv×1,5 + saat×45 + kazanç 45) × tempo payı (F6B tek tempo: yarı)', () => {
+    expect(payout(run()).total).toBe(Math.round((10 + 30 + 45 + 45) * PACE.pay));
   });
-  it('kısa mesaide yarı, Cuma kazancı ×2, "Maaş yattı" ×2', () => {
-    expect(payout(run({ quick: true })).base).toBe(65);
+  it('tempo payı, Cuma kazancı ×2, "Maaş yattı" ×2', () => {
+    expect(payout(run()).base).toBe(65);
     const fri = payout(run({ rule: 'cum' }), 'maas');
     expect(fri.mult).toBe(4);
     expect(fri.why).toEqual(['Cuma çifte prim', 'Maaş yattı']);
   });
   it('Fatura Kes ek primi tabana eklenir ve nedeni yazılır', () => {
     const r = payout(run({ bonus: 12 }));
-    expect(r.base).toBe(Math.round(10 + 30 + 45 + 45 + 12));
+    expect(r.base).toBe(Math.round((10 + 30 + 45 + 45) * PACE.pay) + 12); // ek prim tempo payından muaf
     expect(r.why[0]).toContain('+₺12');
   });
   it('Cuma kaybı ×2 almaz', () => {
@@ -111,17 +109,13 @@ describe('applyDayEnd', () => {
     applyDayEnd(sv, run({ win: false }), { base: 5, mult: 1, total: 5, why: [] }, null);
     expect(sv).toMatchObject({ day: 2, fesih: 1, next: null, gold: 5 });
   });
-  it('persona sayaçları: en çok etkisiz / prim, tam mesai ve Cuma kazancı', () => {
+  it('persona sayaçları: en çok etkisiz / prim ve Cuma kazancı (F6B: tam mesai sayacı yok)', () => {
     const sv = save({ day: 4, bestKills: 900 });
-    applyDayEnd(sv, run({ kills: 700, quick: false }), { base: 80, mult: 2, total: 160, why: [] }, null);
-    expect(sv).toMatchObject({ bestKills: 900, bestPay: 160, fullWins: 1, friWins: 1 });
-    applyDayEnd(
-      sv,
-      run({ kills: 1600, quick: true, win: false }),
-      { base: 9, mult: 1, total: 9, why: [] },
-      null,
-    );
-    expect(sv).toMatchObject({ bestKills: 1600, bestPay: 160, fullWins: 1, friWins: 1 });
+    applyDayEnd(sv, run({ kills: 700 }), { base: 80, mult: 2, total: 160, why: [] }, null);
+    expect(sv).toMatchObject({ bestKills: 900, bestPay: 160, friWins: 1 });
+    expect('fullWins' in sv).toBe(false);
+    applyDayEnd(sv, run({ kills: 1600, win: false }), { base: 9, mult: 1, total: 9, why: [] }, null);
+    expect(sv).toMatchObject({ bestKills: 1600, bestPay: 160, friWins: 1 });
   });
 });
 
@@ -232,25 +226,23 @@ describe('Sicil Dosyası (recordStats)', () => {
 });
 
 describe('mod seçici (T13)', () => {
-  it('Survivor (schema 5) ya da eski Kısa/Tam değeri: segment tempodan (prefs.pace)', () => {
-    expect(modeOf('survivor', false, true)).toBe('full');
-    expect(modeOf('survivor', true, true)).toBe('quick');
-    expect(modeOf('quick', false, true)).toBe('full'); // göç öncesi ham değer: tempo kazanır
-    expect(modeOf('overtime', true, true)).toBe('ot');
-    expect(modeOf('overtime', false, false)).toBe('full'); // Fazla Mesai kapalı
+  it('Survivor (schema 5) ya da eski Kısa/Tam değeri: Survivor (F6B tek tempo)', () => {
+    expect(modeOf('survivor', true)).toBe('quick');
+    expect(modeOf('quick', true)).toBe('quick'); // göç öncesi ham değer
+    expect(modeOf('full', true)).toBe('quick'); // eski tam mesai seçimi de Survivor
+    expect(modeOf('overtime', true)).toBe('ot');
+    expect(modeOf('overtime', false)).toBe('quick'); // Fazla Mesai kapalı
   });
-  it('kayıt yok ya da bozuk: tempodan türer (eski of_quick oyuncusu)', () => {
-    expect(modeOf(null, true, true)).toBe('quick');
-    expect(modeOf(null, false, true)).toBe('full');
-    expect(modeOf('xyz', false, true)).toBe('full');
+  it('kayıt yok ya da bozuk: Survivor', () => {
+    expect(modeOf(null, true)).toBe('quick');
+    expect(modeOf('xyz', true)).toBe('quick');
   });
-  it('Fazla Mesai yalnız açıkken; kapalıysa son tempoya düşer', () => {
-    expect(modeOf('ot', true, true)).toBe('ot');
-    expect(modeOf('ot', true, false)).toBe('quick');
-    expect(modeOf('ot', false, false)).toBe('full');
+  it('Fazla Mesai yalnız açıkken; kapalıysa Survivor', () => {
+    expect(modeOf('ot', true)).toBe('ot');
+    expect(modeOf('ot', false)).toBe('quick');
   });
   it('etiketlerde dakika yok; dakika ayrı alanda', () => {
-    expect(PACE.quick.label).toBe('Survivor');
-    expect(PACE.quick.min).toBe('5–6');
+    expect(PACE.label).toBe('Survivor');
+    expect(PACE.min).toBe('5–6');
   });
 });

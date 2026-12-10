@@ -6,7 +6,6 @@ import {
   leadN,
   leadTune,
   leadTime,
-  paceKey,
   retinueMul,
   shotPasses,
   slotLocal,
@@ -60,9 +59,7 @@ describe('BL1 boss lider: saf kurallar', () => {
       timed: true,
     });
   });
-  it('BL3 tempo: retinue girdisi > pace.<quick|full> > genel; süre aralığa kırpılır; quick verilmezse tempo yok', () => {
-    expect(paceKey(true)).toBe('quick');
-    expect(paceKey(false)).toBe('full');
+  it('BL3 tempo: retinue girdisi > pace.quick > genel; süre aralığa kırpılır; paced değilse tempo yok', () => {
     const d = {
       ...BOSS_LEAD,
       timer: 80,
@@ -72,29 +69,26 @@ describe('BL1 boss lider: saf kurallar', () => {
       retinue: { hp: 0.5, dmg: 0.5, boss: 0.5 },
       pace: {
         quick: { timer: 45, release: 4, retinue: { hp: 0.6, dmg: 0.7, boss: 0.8 } },
-        full: { timer: 20 },
       },
     };
     expect(leadTune({}, false, d, true)).toMatchObject({ T: 45, release: 4 });
-    expect(leadTune({}, false, d, false)).toMatchObject({ T: 40, release: 10 }); // 20 → timerMin
     expect(leadTune({}, false, d)).toMatchObject({ T: 80, release: 10 });
     expect(leadTune({ timer: 70 }, false, d, true).T).toBe(70);
     expect(retinueMul(d, true)).toEqual({ hp: 0.6, dmg: 0.7, boss: 0.8 });
-    expect(retinueMul(d, false)).toEqual({ hp: 0.5, dmg: 0.5, boss: 0.5 }); // full'de retinue yok: genel
+    expect(retinueMul(d, false)).toEqual({ hp: 0.5, dmg: 0.5, boss: 0.5 }); // tempo okunmaz: genel
     expect(retinueMul(d)).toEqual({ hp: 0.5, dmg: 0.5, boss: 0.5 });
     // bozuk serbest kalma: 0 (LeadClock'ta 0 = öfke sürer; negatif/NaN olmaz)
     expect(leadTune({}, false, { ...d, pace: { quick: { release: NaN } } }, true).release).toBe(0);
-    // gerçek veri: iki tempo da aralıkta
+    // gerçek veri: tempolu ve temposuz aralıkta
     for (const q of [true, false]) {
       const t = leadTune({}, false, BOSS_LEAD, q);
       expect(t.T).toBeGreaterThanOrEqual(BOSS_LEAD.timerMin);
       expect(t.T).toBeLessThanOrEqual(BOSS_LEAD.timerMax);
       expect(t.release).toBeGreaterThan(0);
     }
-    // F2: Cenk'in onayladığı lider süresi 60–90 sn; tam tempo 60 (BL3'ün 35'i aralık dışıydı)
+    // F2: Cenk'in onayladığı lider süresi 60–90 sn (F6B: tam tempo dalı silindi)
     expect(BOSS_LEAD.timerMin).toBe(60);
     expect(BOSS_LEAD.timerMax).toBeLessThanOrEqual(90);
-    expect(leadTune({}, false, BOSS_LEAD, false).T).toBe(60);
     expect(leadTune({}, false, BOSS_LEAD, true).T).toBe(90);
   });
   it('BL3 kök neden: maiyete çarpan mermi delip geçer; boss, kaçan ve sıradan düşman mermiyi yer', () => {

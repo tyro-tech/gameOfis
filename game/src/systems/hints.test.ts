@@ -95,11 +95,11 @@ describe('HintQueue', () => {
 });
 
 describe('Faz 2 ipuçları (ekip onaylı, approvals/2026-12-02-faz2-hints.md)', () => {
-  it('veriden okunur (nötr yedek değil), ≤ 40 harf; Öğle ≤ 38 (önüne saat eklenir)', () => {
+  it('veriden okunur (nötr yedek değil), ≤ 40 harf', () => {
     for (const id of F2_HINT_IDS) {
       const t = f2Hint(id);
       expect(t, id).not.toBe(F2_NEUTRAL[id]);
-      expect([...t].length, `${id}: ${t}`).toBeLessThanOrEqual(id === 'ogle' ? 38 : 40);
+      expect([...t].length, `${id}: ${t}`).toBeLessThanOrEqual(40);
     }
     expect(f2Hint('trade')).toBe('Takaslı kart: yeşili al, kırmızıyı öde.');
   });

@@ -46,7 +46,8 @@ export interface ContractTune {
   pay?: number;
 }
 export interface Balance {
-  pace: { quick: PaceCfg; full: PaceCfg };
+  /** F6B: tek tempo (tam mesai kalktı); anahtar `quick` veri uyumu için kaldı */
+  pace: { quick: PaceCfg };
   week: {
     hp: Ramp;
     spawn: Ramp;
@@ -62,7 +63,7 @@ export interface Balance {
     hpT: number;
     gemT: number;
     gemNorm: number;
-    touchT: { quick: number; full: number };
+    touchT: { quick: number };
     touchWeek: number;
     waveBase: number;
     spawn: { base: number; perT: number; floor: number };
@@ -80,7 +81,7 @@ export interface Balance {
     ramp: { t0: number; T: number; max: number; w: Record<string, number> };
     leave: { next: number; wk?: { from: number; next: number }; skip: string[] };
     gems: { n: number; v: number };
-    hold?: { quick: number; full: number };
+    hold?: { quick: number };
   };
   xp: {
     need: { base: number; lin: number; quad: number; pow: number; early: { from: number; per: number } };
@@ -109,8 +110,8 @@ export interface Balance {
 
 export const BAL = BAL_ as unknown as Balance;
 
-/** Mesai temposu (kısa / tam). */
-export const paceOf = (quick: boolean, b: Balance = BAL): PaceCfg => (quick ? b.pace.quick : b.pace.full);
+/** Mesai temposu (F6B: tek tempo; tam mesai kalktı). */
+export const paceOf = (b: Balance = BAL): PaceCfg => b.pace.quick;
 
 /** Sıradan düşman canı çarpanı (oyun saati t; hafta/gün çarpanlarından önce). */
 export const enemyHpMul = (t: number, b: Balance = BAL) => 1 + t / b.enemy.hpT;
@@ -119,23 +120,23 @@ export const enemyHpMul = (t: number, b: Balance = BAL) => 1 + t / b.enemy.hpT;
  * Doğma hızının nominal büyümesi (t = 0'da 1): dalga büyüklüğü / doğuş aralığı (sürekli; hafta, gün, momentum hariç).
  * Kalabalığı temizleyen oyuncunun devirme hızı bununla büyür.
  */
-export const spawnGrowth = (t: number, quick: boolean, b: Balance = BAL) => {
+export const spawnGrowth = (t: number, b: Balance = BAL) => {
   const x = Math.max(0, t),
     S = b.enemy.spawn;
   const g0 = b.enemy.waveBase / Math.max(S.floor, S.base);
-  return (b.enemy.waveBase + x / paceOf(quick, b).waveDiv) / Math.max(S.floor, S.base - x * S.perT) / g0;
+  return (b.enemy.waveBase + x / paceOf(b).waveDiv) / Math.max(S.floor, S.base - x * S.perT) / g0;
 };
 
 /**
  * Devrilen sıradan düşmanın puan çarpanı (oyun saati t). gemNorm 1 (Faz A): (1 + t/gemT) / spawnGrowth: puan arzı
  * kübik değil doğrusal büyür (docs/design/balance-spec.md §5b). gemNorm 0: eski kural 1 + t/gemT.
  */
-export const gemMul = (t: number, quick = true, b: Balance = BAL) =>
-  b.enemy.gemNorm ? (1 + Math.max(0, t) / b.enemy.gemT) / spawnGrowth(t, quick, b) : 1 + t / b.enemy.gemT;
+export const gemMul = (t: number, b: Balance = BAL) =>
+  b.enemy.gemNorm ? (1 + Math.max(0, t) / b.enemy.gemT) / spawnGrowth(t, b) : 1 + t / b.enemy.gemT;
 
 /** Sıradan düşman temas hasarı çarpanı: (1 + t/touchT) × (touchWeek ? hafta canı çarpanı : 1). touchT 0 = kapalı. */
-export const touchMul = (t: number, weekHp = 1, quick = true, b: Balance = BAL) => {
-  const T = quick ? b.enemy.touchT.quick : b.enemy.touchT.full;
+export const touchMul = (t: number, weekHp = 1, b: Balance = BAL) => {
+  const T = b.enemy.touchT.quick;
   return (
     (T > 0 ? 1 + Math.max(0, t) / T : 1) *
     (b.enemy.touchWeek && Number.isFinite(weekHp) && weekHp > 0 ? weekHp : 1)
@@ -158,17 +159,16 @@ export const bossHpW = (type: string, b: Balance = BAL) => {
 
 /**
  * F5O (Cenk 2026-12-09: "her bossta zaman durmalı"): boss sahadayken (giriş kartından devrilene dek) oyun saati durur,
- * mesai bitmez (saat kilidi `boss`, systems/clock-lock.ts). Sonsuz kilit yok: boss doğuştan `boss.hold[tempo]`
+ * mesai bitmez (saat kilidi `boss`, systems/clock-lock.ts). Sonsuz kilit yok: boss doğuştan `boss.hold.quick`
  * simülasyon sn sonra saat yine akar (boss sahada kalır; Son Dakika Müdürü emsali). Segment, kopya ve çekilen sayılmaz.
  * Bozuk ya da eksik ayar → kilit yok (eski davranış).
  */
 export function bossHoldsClock(
   bosses: readonly (BossLike & { decoy?: boolean })[],
   rt: number,
-  quick: boolean,
   b: Balance = BAL,
 ): boolean {
-  const max = b.boss.hold?.[quick ? 'quick' : 'full'];
+  const max = b.boss.hold?.quick;
   if (typeof max !== 'number' || !(max > 0) || !Number.isFinite(rt)) return false;
   return bosses.some((e) => !e.dead && !e.seg && !e.decoy && rt - (e.born ?? rt) < max);
 }
@@ -207,8 +207,7 @@ export const spawnGap = (t: number, b: Balance = BAL) =>
   Math.max(b.enemy.spawn.floor, b.enemy.spawn.base - t * b.enemy.spawn.perT);
 
 /** Dalga başına düşman sayısı. */
-export const waveSize = (t: number, quick: boolean, b: Balance = BAL) =>
-  b.enemy.waveBase + Math.floor(t / paceOf(quick, b).waveDiv);
+export const waveSize = (t: number, b: Balance = BAL) => b.enemy.waveBase + Math.floor(t / paceOf(b).waveDiv);
 
 /** İşe alışma döneminde doğma sıklığı çarpanı (ease.spawnFrom → 1). */
 export const spawnEaseMul = (t: number, b: Balance = BAL) =>
@@ -231,8 +230,7 @@ export function balanceProblems(b: unknown): string[] {
     const v = path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], b);
     if (typeof v !== 'number' || !Number.isFinite(v)) out.push(path);
   };
-  for (const q of ['quick', 'full'])
-    for (const k of ['scale', 'xp', 'bossHp', 'waveDiv', 'pay', 'ultiFill', 'bossDmg']) num(`pace.${q}.${k}`);
+  for (const k of ['scale', 'xp', 'bossHp', 'waveDiv', 'pay', 'ultiFill', 'bossDmg']) num(`pace.quick.${k}`);
   for (const k of ['hp', 'spawn', 'boss', 'bossDmg', 'pay'])
     for (const f of ['per', 'cap']) num(`week.${k}.${f}`);
   for (const k of ['hp', 'spawn', 'boss', 'bossDmg']) num(`day.${k}`);
@@ -247,7 +245,6 @@ export function balanceProblems(b: unknown): string[] {
     'enemy.gemT',
     'enemy.gemNorm',
     'enemy.touchT.quick',
-    'enemy.touchT.full',
     'enemy.touchWeek',
     'boss.ramp.t0',
     'boss.ramp.T',
@@ -321,11 +318,11 @@ export function balanceProblems(b: unknown): string[] {
 }
 
 /**
- * Boss saldırı hasarı çarpanı (tür, tempo, hafta+gün `wsBossDmg`, hafta no `week`): taban × tür ağırlığı × tempo ×
- * hafta/gün × tempo-hafta (`pace.<tempo>.bossDmgWk`, F2H).
+ * Boss saldırı hasarı çarpanı (tür, hafta+gün `wsBossDmg`, hafta no `week`): taban × tür ağırlığı × tempo ×
+ * hafta/gün × tempo-hafta (`pace.quick.bossDmgWk`, F2H).
  */
-export const bossDmgMul = (type: string, quick: boolean, wsBossDmg = 1, week = 1, b: Balance = BAL) => {
-  const P = paceOf(quick, b),
+export const bossDmgMul = (type: string, wsBossDmg = 1, week = 1, b: Balance = BAL) => {
+  const P = paceOf(b),
     wk = P.bossDmgWk;
   return (
     b.boss.dmgMul * (b.boss.dmgW?.[type] ?? 1) * P.bossDmg * wsBossDmg * (wk && week >= wk.from ? wk.mul : 1)

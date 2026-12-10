@@ -38,7 +38,6 @@ const fakeGame = () => {
     t: 0,
     rt: 0,
     persona: 'pinar',
-    quick: true,
     choosing: false,
     pendingLv: 0,
     lvlReady: 0,
@@ -161,10 +160,9 @@ describe('PtRecorder', () => {
     expect(e.secs).toBe(21);
   });
 
-  it('mod: Fazla Mesai / Vaka / tam / kısa; Fazla Mesai başlangıcı sayaçları sıfırlar', () => {
-    expect(modeOf({ ot: null, quick: true })).toBe('kisa');
-    expect(modeOf({ ot: null, quick: false })).toBe('tam');
-    expect(modeOf({ ot: null, quick: true, daily: {} })).toBe('vaka');
+  it('mod: Fazla Mesai / Vaka / kısa (F6B: tam yok); Fazla Mesai başlangıcı sayaçları sıfırlar', () => {
+    expect(modeOf({ ot: null })).toBe('kisa');
+    expect(modeOf({ ot: null, daily: {} })).toBe('vaka');
     const { g } = fakeGame();
     const rec = new PtRecorder(meta, g);
     for (let i = 0; i < 120; i++) rec.tick(g, 1 / 60);

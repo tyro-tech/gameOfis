@@ -14,6 +14,7 @@ import {
   normalize,
   parse,
   runChain,
+  type RawSave,
   schemaOf,
   mapLineHist,
   moveLineHist,
@@ -40,8 +41,11 @@ function six(raw: Record<string, unknown>) {
   MIGRATIONS[5](d);
   MIGRATIONS[6](d); // 7 → 8 takvim kapsamı (F4H)
   MIGRATIONS[7](d); // 8 → 9 mod başına VS sayacı (F5O): düz sayaç düşer
+  MIGRATIONS[8](d); // 9 → 10 tek tempo (F6B): prefs.pace, fullWins, tips 'ogle' düşer
   return d;
 }
+/** 9 → 10 (F6B) beklenen nesneye: tempo ve tam mesai sayacı düşer */
+const ten = <T extends object>(o: T): T => MIGRATIONS[8](structuredClone(o) as RawSave) as T;
 const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
 
 /** sayı alanlarında NaN/Infinity yok (iç içe) */
@@ -53,9 +57,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 9 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 10 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(9);
+    expect(CURRENT).toBe(10);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -89,8 +93,9 @@ describe('v1 kayıtlar: göçten sonra aynı veriyle açılır', () => {
     expect(r.data.schema).toBe(CURRENT);
     // her eski alan birebir (prim, Fesih, açılan persona, rel, gifts, Özlük, istatistik, Fazla Mesai…)
     for (const [k, v] of Object.entries(six(raw))) expect(r.data[k as keyof typeof r.data], k).toEqual(v);
-    // yeni alanlar varsayılanla (eski anahtar yoksa eski okumanın varsayılanı: kısa mesai, persona yok, rekor 0)
-    expect(r.data.prefs).toEqual({ mode: null, pace: 'quick', persona: null });
+    // yeni alanlar varsayılanla (eski anahtar yoksa: mod yok, persona yok, rekor 0; F6B: tempo alanı yok)
+    expect(r.data.prefs).toEqual({ mode: null, persona: null });
+    expect('fullWins' in r.data).toBe(false);
     expect(r.data.seen).toEqual({ hero: [] });
     expect(r.data.best).toBe(0);
     expect(finiteDeep(r.data)).toEqual([]);
@@ -138,12 +143,14 @@ describe('v2, v3 ve gelecek şema', () => {
     const raw = json('v2-basic.json'),
       r = loadSave(text('v2-basic.json'), null);
     expect(r.from).toBe(2);
-    expect(r.data).toEqual({
-      ...defaults(),
-      ...six(raw),
-      schema: CURRENT,
-      prefs: { ...(raw.prefs as object), mode: 'survivor' },
-    });
+    expect(r.data).toEqual(
+      ten({
+        ...defaults(),
+        ...six(raw),
+        schema: CURRENT,
+        prefs: { ...(raw.prefs as object), mode: 'survivor' },
+      }),
+    );
     expect([r.data.tea, r.data.clues, r.data.cluesNew, r.data.tries, r.data.visitDay]).toEqual([
       null,
       [],
@@ -157,12 +164,14 @@ describe('v2, v3 ve gelecek şema', () => {
     const raw = json('v3-hub-tea.json'),
       r = loadSave(text('v3-hub-tea.json'), null);
     expect(r.from).toBe(3);
-    expect(r.data).toEqual({
-      ...defaults(),
-      ...six(raw),
-      schema: CURRENT,
-      prefs: { ...(raw.prefs as object), mode: 'survivor' },
-    });
+    expect(r.data).toEqual(
+      ten({
+        ...defaults(),
+        ...six(raw),
+        schema: CURRENT,
+        prefs: { ...(raw.prefs as object), mode: 'survivor' },
+      }),
+    );
     expect(r.data.prefs.torpil).toBe(false);
     expect(r.data.seen.enemy).toEqual(['zombie', 'yalaka']);
     expect(r.data.rel).toEqual({ murat: 3, mudur: 0, bedo: -1, mahmut: 2 });
@@ -230,21 +239,19 @@ describe('eski 5 anahtar kayda taşınır (eski okumayla aynı anlam)', () => {
   it('v1 + anahtarlar → prefs, best, seen.hero', () => {
     const r = loadSave(text('v1-week1-friday.json'), null, lg);
     expect(r.legacy).toBe(true);
-    expect(r.data.prefs).toEqual({ mode: 'overtime', pace: 'full', persona: 'mahmut' }); // schema 5: mod kimliği
+    expect(r.data.prefs).toEqual({ mode: 'overtime', persona: 'mahmut' }); // schema 5: mod kimliği; F6B: of_quick yok sayılır
     expect(r.data.best).toBe(512.5);
     expect(r.data.seen.hero).toEqual(['pinar', 'ibo']);
   });
   it('ilk açılış (kayıt yok) da anahtarları alır', () => {
-    expect(loadSave(null, null, { of_quick: '0' }).data.prefs.pace).toBe('full');
+    expect(loadSave(null, null, { of_persona: 'ibo' }).data.prefs.persona).toBe('ibo');
   });
-  it("of_quick: yalnız '0' tam mesai (eski `!== '0'`)", () => {
-    for (const [q, pace] of [
-      ['1', 'quick'],
-      ['0', 'full'],
-      ['x', 'quick'],
-      ['', 'quick'],
-    ] as const)
-      expect(loadSave(null, null, { of_quick: q }).data.prefs.pace, q).toBe(pace);
+  it('of_quick (F6B: tek tempo) yok sayılır ama "eski anahtar vardı" sayılır (açılışta silinsin)', () => {
+    for (const q of ['1', '0', 'x', '']) {
+      const r = loadSave(null, null, { of_quick: q });
+      expect(r.legacy, q).toBe(true);
+      expect(r.data.prefs, q).toEqual({ mode: null, persona: null });
+    }
   });
   it('bozuk değerler: rekor 0, görülen liste boş (eski okuma da böyle)', () => {
     const d = loadSave(null, null, { of_best: 'abc', of_hero_seen: '{x' }).data;
@@ -257,7 +264,7 @@ describe('eski 5 anahtar kayda taşınır (eski okumayla aynı anlam)', () => {
       of_best: '100',
       of_hero_seen: '["ibo"]',
     }).data;
-    expect(d.prefs).toEqual({ mode: 'survivor', pace: 'full', persona: 'pinar' }); // Kısa/Tam = Survivor, tempo ayrı
+    expect(d.prefs).toEqual({ mode: 'survivor', persona: 'pinar' }); // Kısa/Tam = Survivor (F6B: tempo silindi)
     expect(d.best).toBe(640);
     expect(d.seen.hero).toEqual(['pinar', 'ibo']);
   });
@@ -322,8 +329,10 @@ describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
     expect(MIGRATIONS[2](structuredClone(r.data) as never)).toEqual(r.data);
     const raw = json(f);
     for (const [k, v] of Object.entries(raw))
-      if (k !== 'hist' && k !== 'schema' && k !== 'prefs') expect(r.data[k as never], k).toEqual(v);
-    expect(r.data.prefs).toEqual({ ...(raw.prefs as object), mode: 'survivor' }); // 4 → 5
+      if (k !== 'hist' && k !== 'schema' && k !== 'prefs' && k !== 'fullWins')
+        expect(r.data[k as never], k).toEqual(v);
+    expect('fullWins' in r.data).toBe(false); // 9 → 10 (F6B)
+    expect(r.data.prefs).toEqual(ten({ prefs: { ...(raw.prefs as object), mode: 'survivor' } }).prefs); // 4 → 5
   });
   it('bozuk hist güvenli (dizi değil, nesne değil)', () => {
     const d = { hist: { 'hero:pinar': 'x', 'murat:*': [1, '71by7w'] } };
@@ -344,11 +353,11 @@ describe('4 → 5: mod ve tempo ayrı (F4, ADR 0016 §2)', () => {
       ['xyz', null],
       ['story', 'story'],
     ] as const) {
-      const d = runChain({ schema: 4, prefs: { mode: m, pace: 'full', persona: 'ibo' } }) as {
-        prefs: { mode: unknown; pace: string };
-      };
+      const d4 = { schema: 4, prefs: { mode: m, pace: 'full', persona: 'ibo' } },
+        d = MIGRATIONS[3](structuredClone(d4)) as { prefs: { mode: unknown; pace?: string } };
       expect(d.prefs.mode, String(m)).toBe(want);
-      expect(d.prefs.pace).toBe('full');
+      expect(d.prefs.pace).toBe('full'); // 4 → 5 tempoya dokunmaz
+      expect('pace' in (runChain(structuredClone(d4)) as { prefs: object }).prefs).toBe(false); // 9 → 10 siler (F6B)
     }
     expect(prefMode(7)).toBeNull();
     expect(MIGRATIONS[3]({ schema: 4 })).toEqual({ schema: 4 }); // prefs yoksa dokunmaz
@@ -395,7 +404,7 @@ describe('5 → 6: tek satır hafızası (D2, ADR 0017)', () => {
     const raw = json('v6-lines.json'),
       v6 = loadSave(text('v6-lines.json'), null);
     expect(v6.from).toBe(6);
-    expect(v6.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} }); // 6 → 7 görülen boss 1; 8 → 9 düz sayaç düşer
+    expect(v6.data).toEqual(ten({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} })); // 6 → 7 görülen boss 1; 8 → 9 düz sayaç düşer
     expect(MIGRATIONS[4](structuredClone(v6.data) as never)).toEqual(v6.data);
     const bad = normalize({ schema: 6, lines: { hist: { a: ['x', 3, 'x'], b: 'y' }, seen: 'z' } });
     expect(bad.lines).toEqual({ hist: { a: ['x'], b: [] }, seen: [] });
@@ -425,7 +434,7 @@ describe('6 → 7: boss karşılaşma sayacı (F2A, VS girişi kısa sürümü)'
     const raw = json('v7-boss-met.json'),
       v7 = loadSave(text('v7-boss-met.json'), null);
     expect(v7.from).toBe(7);
-    expect(v7.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} });
+    expect(v7.data).toEqual(ten({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} }));
     expect(MIGRATIONS[6](MIGRATIONS[5](structuredClone(raw))).bossMet).toEqual({ hayro: 1, kuyruk: 3 }); // 8'e kadar korunur
     expect(loadSave(JSON.stringify(v7.data), null).data).toEqual(v7.data);
   });
@@ -473,7 +482,7 @@ describe('7 → 8: Hikâye ile Survivor ayrı takvim (F4H)', () => {
     const raw = json('v8-story-scope.json'),
       r = loadSave(text('v8-story-scope.json'), null);
     expect(r.from).toBe(8);
-    expect(r.data).toEqual({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} }); // 8 → 9 düz sayaç düşer
+    expect(r.data).toEqual(ten({ ...defaults(), ...raw, schema: CURRENT, bossMet: {} })); // 8 → 9 düz sayaç düşer
     const b = normalize({
       schema: 8,
       cal: { of: 'x', day: 'NaN', tries: -2, next: 3 },
@@ -501,7 +510,7 @@ describe('8 → 9: VS sayacı mod başına (F5O)', () => {
     const raw = json('v9-boss-met-mode.json'),
       r = loadSave(text('v9-boss-met-mode.json'), null);
     expect(r.from).toBe(9);
-    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data).toEqual(ten({ ...defaults(), ...raw, schema: CURRENT }));
     expect(r.data.bossMet).toEqual({
       'story:kuyruk': 1,
       'survivor:kuyruk': 3,
@@ -515,5 +524,34 @@ describe('8 → 9: VS sayacı mod başına (F5O)', () => {
     expect(vsShort(met[bossMetKey('survivor', 'can')] ?? 0)).toBe(true);
     expect(vsShort(met[bossMetKey('story', 'can')] ?? 0)).toBe(false);
     expect(bossMetKey(null, 'gm')).toBe('survivor:gm');
+  });
+});
+
+describe('9 → 10: tek tempo, Öğle Arası yok (F6B)', () => {
+  it('prefs.pace, fullWins ve Öğle ipucu bayrağı düşer; kazanç sayısı ve diğer ilerleme aynen; v10 fixture ile birebir', () => {
+    const raw = json('v9-full-pace-lunch.json'),
+      r = loadSave(text('v9-full-pace-lunch.json'), null);
+    expect(r).toMatchObject({ from: 9, locked: false, bad: null });
+    expect(r.data.prefs).toEqual({ mode: 'survivor', persona: 'ibo' });
+    expect('fullWins' in r.data).toBe(false);
+    expect(r.data.tips).toEqual(['terfi', 'kapsam', 'tadil']);
+    expect([r.data.wins, r.data.friWins, r.data.runs]).toEqual([raw.wins, raw.friWins, raw.runs]);
+    expect(r.data).toEqual({ ...defaults(), ...json('v10-single-pace.json') });
+  });
+  it('v10 fixture olduğu gibi açılır; iki kez koşmak zararsız; prefs/tips yoksa ya da bozuksa dokunmaz', () => {
+    const r = loadSave(text('v10-single-pace.json'), null);
+    expect(r.from).toBe(10);
+    expect(r.data).toEqual({ ...defaults(), ...json('v10-single-pace.json') });
+    expect(MIGRATIONS[8](structuredClone(r.data) as never)).toEqual(r.data);
+    expect(MIGRATIONS[8]({ schema: 9 })).toEqual({ schema: 9 });
+    expect(MIGRATIONS[8]({ schema: 9, prefs: 'x', tips: 'y', fullWins: 'z' })).toEqual({
+      schema: 9,
+      prefs: 'x',
+      tips: 'y',
+    });
+  });
+  it('şema 10 kayıtta araç pace yazmışsa normalize düşürür', () => {
+    const d = normalize({ ...defaults(), prefs: { mode: null, pace: 'full', persona: null } });
+    expect(d.prefs).toEqual({ mode: null, persona: null });
   });
 });

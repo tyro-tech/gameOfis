@@ -103,10 +103,6 @@ try {
       f = 0;
     for (; f < 1200 / dt && !G.over; f++) {
       if (G.choosing) {
-        if (G.f2?.lunchOffer) {
-          G.lunchChoose('skip');
-          continue;
-        }
         if (G.pickI === 1) screens++;
         G.choose(G.options[0]);
         picks++;

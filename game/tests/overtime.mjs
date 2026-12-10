@@ -4,7 +4,7 @@
 //   6 saat, boss sırası, lanet birikimi, nefes kartında dünya donuk, saat iş yüküne bağlı, §8 tavanları, rekor kaydı,
 //   ana oyuna güç taşınmaz.
 // - Başlık mod seçicisi (T13, Cenk 2026-12-02): Fazla Mesai herkese açık; seçilince başlat düğmesi kırmızı "FAZLA
-//   MESAİYE BAŞLA" olur, tempo (prefs.pace, eski of_quick) değişmez; 12+ uyarı kartı yalnız ilk girişte.
+//   MESAİYE BAŞLA" olur (F6B: tempo yok); 12+ uyarı kartı yalnız ilk girişte.
 // - Kal? kartı (Cenk 2026-12-02): temiz kayıtta da her kazanılan gün sonrası çıkar; eğitim gününde çıkmaz.
 // - "Kal": gün kazanılmış ve primi ödenmişken fazla mesai; ölüm günü geri almaz, prim yarı.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
@@ -102,10 +102,9 @@ try {
         start: vis('MESAİYE BAŞLA'),
         ot: vis('FAZLA MESAİYE BAŞLA'),
         segs: conts.reduce((n, c) => n + c.list.filter((o) => /^\d.*dk$/.test(o.text ?? '')).length, 0),
-        // tercihler kayıtta (schema 5: mod `prefs.mode` survivor | overtime, tempo `prefs.pace`); seçici segmenti olarak
-        // raporlanır (Kısa/Tam = Survivor + tempo, Fazla Mesai = overtime)
-        mode: prefs?.mode === 'overtime' ? 'ot' : prefs?.mode ? prefs.pace : null,
-        quick: prefs ? (prefs.pace === 'full' ? '0' : '1') : null,
+        // tercihler kayıtta (schema 5: mod `prefs.mode` survivor | overtime; F6B: tempo alanı yok)
+        mode: prefs?.mode === 'overtime' ? 'ot' : prefs?.mode ? 'quick' : null,
+        pace: prefs ? 'pace' in prefs : null,
       };
     }, what);
   const otCardUp = () =>

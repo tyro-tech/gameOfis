@@ -9,7 +9,7 @@ import { EventTimeline } from './events';
 import { layerRng } from './gen';
 import { MODE_NAME } from './mode-menu';
 import { enemyHpMul } from './balance';
-import { pace, weekScale } from './meta';
+import { PACE, weekScale } from './meta';
 import {
   OT,
   OT_CAP,
@@ -132,7 +132,7 @@ export const stayOffer = (g: GameScene, win: boolean, finale: boolean, gmStory: 
 
 /** Fazla mesaiyi başlat (sahne GameScene.startOvertime özel alanları ayarladıktan sonra çağırır). */
 export function startOt(g: GameScene, entry: OtEntry) {
-  const run = new OtRun(g.quick, entry),
+  const run = new OtRun(entry),
     sv = Save.data;
   g.ot = {
     run,
@@ -436,7 +436,7 @@ export function otFinish(g: GameScene, how: OtEnd) {
     min,
     score,
     hoursDone: r.hoursDone,
-    pacePay: pace(g.quick).pay,
+    pacePay: PACE.pay,
     week: Save.weekNo(),
   }) as Extract<ResultFx, { rule: 'overtime' }>;
   Save.write();

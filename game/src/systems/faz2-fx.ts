@@ -3,9 +3,8 @@
  * Saf kurallar `systems/faz2.ts` + `systems/progression.ts`'te; burada yalnız sahne durumu okunur/yazılır.
  * `g.f2.on` false iken (onaysız, `?faz2` yok) her fonksiyon bugünkü davranışı döner ve RNG tüketmez.
  *
- * UI kartı için olaylar: `levelup` (CardOption[]; Kapsam Dışı sonrası yeniden), `lunch` (LunchOffer; açılması için
- * dinleyici gerekir: ekran yokken Öğle Arası hiç açılmaz), `lunchDone` (seçim). Eylemler: `GameScene.banCard(i)`,
- * `skipCard()`, `lunchChoose(pick)`.
+ * UI kartı için olay: `levelup` (CardOption[]; Kapsam Dışı sonrası yeniden). Eylemler: `GameScene.banCard(i)`,
+ * `skipCard()`. (R12 Öğle Arası F6B'de silindi, Cenk 2026-12-10.)
  */
 import { AGENDA, BOSSMOD, DAYRULE, FAZ2, type DayEvent } from '../data';
 import { delayBosses, pickBossMods } from './bossmod';
@@ -16,16 +15,12 @@ import {
   deptHit,
   deptKill,
   faz2On,
-  lunchPicks,
   neutralize,
   newRun,
   slowBy,
   type Faz2Run,
-  type LunchOffer,
-  type LunchPick,
 } from './faz2';
 import {
-  applyChoice,
   bannable,
   cardKey,
   lockedB,
@@ -43,11 +38,11 @@ import { IMPLEMENTED } from './weapons';
 
 const search = () => (typeof location !== 'undefined' ? location.search : '');
 
-/** Run başı: Faz 2 açık mı (onay ya da `?faz2`; eğitim/yolculukta hiç), Kapsam Dışı hakkı, Öğle (yalnız tam mesai). */
-export function f2Start(o: { tutorial: boolean; quick: boolean; ot: boolean }): Faz2Run {
+/** Run başı: Faz 2 açık mı (onay ya da `?faz2`; eğitim/yolculukta hiç), Kapsam Dışı hakkı. */
+export function f2Start(o: { tutorial: boolean }): Faz2Run {
   const on = !o.tutorial && faz2On(search());
   if (on) neutralize();
-  return newRun(on, { kapsam: Save.up('kapsam'), lunch: !o.quick && !o.ot });
+  return newRun(on, { kapsam: Save.up('kapsam') });
 }
 
 /**
@@ -118,54 +113,11 @@ export function f2KillXp(g: GameScene, wid: string | undefined): number {
   return k.xp;
 }
 
-/**
- * R12 Öğle Arası saati (her adım). Açılırsa dünya `choosing` ile durur, `lunch` olayı gider; true döner.
- * Dinleyici yoksa (UI kartı henüz yok) açılmaz: oyun bugünkü gibi sürer.
- */
-export function f2Lunch(g: GameScene): boolean {
-  const r = g.f2;
-  if (r.lunch.done) return false;
-  const boss = g.bosses.some((b) => !b.dead && !b.seg),
-    blocked = g.choosing || g.cutting || g.revealing || g.pendingLv > 0 || g.over;
-  if (!r.lunch.tick(g.t, g.rt, boss, blocked)) return false;
-  if (!g.events.listenerCount('lunch')) return false;
-  const masa =
-    rollOptions(f2Loadout(g), g.cardRng, IMPLEMENTED, g.persona, { ...opts(g), only: 'p', n: 1 })[0] ?? null;
-  const off: LunchOffer<CardOption> = { picks: lunchPicks(!!masa), masa };
-  r.lunchOffer = off;
-  g.choosing = true;
-  g.joy = null;
-  g.events.emit('lunch', off);
-  return true;
-}
-
-/** Öğle seçimi uygula; teklif yoksa ya da kart teklifte değilse false. */
-export function f2LunchChoose(g: GameScene, pick: LunchPick): boolean {
-  const r = g.f2,
-    off = r.lunchOffer as LunchOffer<CardOption> | null;
-  if (!off || !off.picks.includes(pick)) return false;
-  r.lunchOffer = null;
-  r.lunchPick = pick;
-  if (pick === 'tabldot') {
-    r.hpMul = FAZ2.lunch.hpMul;
-    g.recompute();
-    g.p.hp = g.p.maxHp;
-  } else if (pick === 'masa' && off.masa) {
-    applyChoice(f2Loadout(g), off.masa);
-    g.recompute();
-  } else if (pick === 'tatli') r.xpUntil = g.t + FAZ2.lunch.xpT;
-  g.mom.rest();
-  g.choosing = false;
-  g.lvlReady = Math.max(g.lvlReady, g.rt + 1);
-  g.events.emit('lunchDone', pick);
-  return true;
-}
-
 /** R11 Kapsam Dışı: `i`. kartı run boyu çıkarır, yerine yenisi gelir (`levelup` yeniden). */
 export function f2Ban(g: GameScene, i: number): boolean {
   const r = g.f2,
     o = g.options[i];
-  if (!g.choosing || r.lunchOffer || !r.on || r.kapsam <= 0 || !o || !bannable(o)) return false;
+  if (!g.choosing || !r.on || r.kapsam <= 0 || !o || !bannable(o)) return false;
   r.banned.add(cardKey(o));
   const next = [...g.options];
   replaceCard(f2Loadout(g), g.cardRng, IMPLEMENTED, g.persona, opts(g), next, i);
@@ -178,7 +130,7 @@ export function f2Ban(g: GameScene, i: number): boolean {
 /** R11 Atla: kart almadan kapat (run primi +%3, en çok 5). */
 export function f2Skip(g: GameScene): boolean {
   const r = g.f2;
-  if (!g.choosing || r.lunchOffer || !canSkip(r, Save.up('atla'))) return false;
+  if (!g.choosing || !canSkip(r, Save.up('atla'))) return false;
   r.skips++;
   return true;
 }

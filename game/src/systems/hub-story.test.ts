@@ -27,7 +27,6 @@ const run = (o: Partial<RunResult> = {}): RunResult => ({
   level: 20,
   t: 900,
   rule: 'pzt',
-  quick: true,
   week: 1,
   persona: 'pinar',
   ...o,

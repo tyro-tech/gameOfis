@@ -25,18 +25,13 @@ const none = { near: 0, boss: false, hp: 1, fullFor: 0, loss: 0 };
 /** küçük deterministik üreteç (sim RNG'sine bağlı değil) */
 const lcg = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 
-describe('dolum: PACE kısa/tam', () => {
-  it('yalnız taban: 450 oyun sn → BAR.base × 450 × tempo (Faz A: base 0,15; F2E kısa ×1,15 → 77,6, tam 97,9)', () => {
-    for (const [pace, want] of [
-      [PACE.quick, BAR.base * 450 * 1.15],
-      [PACE.full, BAR.base * 450 * 1.45],
-    ] as const) {
-      const b = new UltiBar(pace.ultiFill, 1, 0);
-      for (let i = 0; i < 4500; i++) b.tick(0.1, 0.1);
-      expect(b.v).toBeCloseTo(want, 3);
-    }
+describe('dolum: PACE (F6B tek tempo)', () => {
+  it('yalnız taban: 450 oyun sn → BAR.base × 450 × tempo (Faz A: base 0,15; F2E ×1,15 → 77,6)', () => {
+    const b = new UltiBar(PACE.ultiFill, 1, 0);
+    for (let i = 0; i < 4500; i++) b.tick(0.1, 0.1);
+    expect(b.v).toBeCloseTo(BAR.base * 450 * PACE.ultiFill, 3);
   });
-  it('aynı olay dizisi: tam/kısa oranı PACE oranı (1,45 / 1,15; tavana dek)', () => {
+  it('aynı olay dizisi: dolum oranı çarpan oranı (1,45 / 1,15; tavana dek)', () => {
     const run = (mul: number) => {
       const b = new UltiBar(mul, 1, 0);
       b.onKill(4);
@@ -44,7 +39,7 @@ describe('dolum: PACE kısa/tam', () => {
       b.onHurt(8);
       return b.v;
     };
-    expect(run(PACE.full.ultiFill) / run(PACE.quick.ultiFill)).toBeCloseTo(1.45 / 1.15, 6);
+    expect(run(1.45) / run(1.15)).toBeCloseTo(1.45 / 1.15, 6);
   });
   it('çarpan tavanları büyütmez: devirme penceresi çarpandan ÖNCE kırpılır', () => {
     const b = new UltiBar(1.45, 1, 0);
@@ -353,8 +348,7 @@ describe('ulti.json sayı sağlığı', () => {
         if (typeof u[k] === 'number') expect(u[k] as number, `${id}.${k}`).toBeLessThanOrEqual(1);
     }
   });
-  it('PACE.ultiFill her iki modda tanımlı ve pozitif', () => {
-    expect(PACE.quick.ultiFill).toBeGreaterThan(0);
-    expect(PACE.full.ultiFill).toBeGreaterThan(PACE.quick.ultiFill);
+  it('PACE.ultiFill tanımlı ve pozitif', () => {
+    expect(PACE.ultiFill).toBeGreaterThan(0);
   });
 });

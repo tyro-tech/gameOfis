@@ -42,17 +42,17 @@ describe('açılış', () => {
       of_mute: '1',
     });
     expect(SaveBoot).toEqual({ source: 'main', from: 1, legacy: true });
-    expect(Save.data.prefs).toEqual({ mode: 'survivor', pace: 'full', persona: 'ibo' }); // schema 5: mod kimliği
+    expect(Save.data.prefs).toEqual({ mode: 'survivor', persona: 'ibo' }); // schema 5: mod kimliği; F6B tempo yok
     expect(disk()).toMatchObject({ schema: CURRENT, gold: 410, best: 700, seen: { hero: ['pinar'] } });
     for (const k of ['of_quick', 'of_mode', 'of_persona', 'of_best', 'of_hero_seen'])
       expect(store.has(k), k).toBe(false);
     expect(store.get('of_mute')).toBe('1'); // cihaz ayarı kayıt dışında kalır
     expect(store.get(BAK)).toBe(v1);
   });
-  it('güncel şema (v9), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
-    const v9 = fx('v9-boss-met-mode.json');
-    await boot({ [KEY]: v9 });
-    expect(store.get(KEY)).toBe(v9);
+  it('güncel şema (v10), anahtar yok: açılışta yazılmaz (bugünkü gibi)', async () => {
+    const v10 = fx('v10-single-pace.json');
+    await boot({ [KEY]: v10 });
+    expect(store.get(KEY)).toBe(v10);
     expect(store.has(BAK)).toBe(false);
   });
   it('v2 kayıt, satır hafızasıyla: açılışta 4’e göçüp yazılır, eski metin yedekte, kalıcı kimlik', async () => {
@@ -68,14 +68,16 @@ describe('açılış', () => {
     const v2 = fx('v2-basic.json');
     const { Save, SaveBoot } = await boot({ [KEY]: v2 });
     expect(SaveBoot).toEqual({ source: 'main', from: 2, legacy: false });
-    const raw = JSON.parse(v2);
+    const { fullWins: _fw, ...raw } = JSON.parse(v2) as Record<string, unknown> & { prefs: object };
+    expect('fullWins' in disk()!).toBe(false); // 9 → 10 (F6B)
+    expect('pace' in (disk()!.prefs as object)).toBe(false);
     expect(disk()).toMatchObject({
       ...raw,
       schema: CURRENT,
       tea: null,
       clues: [],
       tries: 0,
-      prefs: { ...raw.prefs, mode: 'survivor' }, // 4 → 5
+      prefs: { persona: (raw.prefs as { persona: unknown }).persona, mode: 'survivor' }, // 4 → 5
       hist: { 'mood:pinar': ['yorgun'] }, // 5 → 6: satır katmanı (intro) lines'a
       lines: { hist: { 'cut:pinar:intro': [expect.any(String)] }, seen: [] },
     });
@@ -135,21 +137,15 @@ describe('yazma kilidi: kayıt bu koddan yeni', () => {
 });
 
 describe('tercihler (eski MetaSettings davranışı)', () => {
-  it('varsayılan kısa mesai; Tam seçilir; Fazla Mesai tempoyu değiştirmez; rekor yalnız büyür', async () => {
+  it('varsayılan Survivor; Fazla Mesai seçilir (kapalıyken Survivor); rekor yalnız büyür', async () => {
     const { MetaSettings } = await boot({});
-    expect(MetaSettings.quick).toBe(true);
     expect(MetaSettings.mode(true)).toBe('quick');
-    MetaSettings.setMode('full');
     MetaSettings.setMode('ot');
-    // F5X: tempo seçimi yok, eski prefs.pace yok sayılır: hep tek tempo
-    expect([MetaSettings.quick, MetaSettings.mode(true), MetaSettings.mode(false)]).toEqual([
-      true,
-      'ot',
-      'quick',
-    ]);
+    expect([MetaSettings.mode(true), MetaSettings.mode(false)]).toEqual(['ot', 'quick']);
     expect(MetaSettings.best(300)).toBe(300);
     expect(MetaSettings.best(100)).toBe(300);
-    expect(disk()).toMatchObject({ prefs: { mode: 'overtime', pace: 'quick' }, best: 300 }); // F5X: tempo yazılmaz
+    expect(disk()).toMatchObject({ prefs: { mode: 'overtime' }, best: 300 });
+    expect('pace' in (disk()!.prefs as object)).toBe(false); // F6B: tempo alanı yazılmaz
   });
   it('kahraman tanıtımı bir kez tam', async () => {
     const { Save } = await boot({});
@@ -161,13 +157,13 @@ describe('tercihler (eski MetaSettings davranışı)', () => {
 });
 
 describe('Yeni oyun ve içe aktarma: eski anahtarlardaki gibi', () => {
-  it('reset: ilerleme ve görülen kahramanlar silinir; tempo, mod, persona, rekor kalır', async () => {
+  it('reset: ilerleme ve görülen kahramanlar silinir; mod, persona, rekor kalır', async () => {
     const { Save } = await boot({ [KEY]: fx('v2-basic.json') });
     Save.reset();
     expect(disk()).toMatchObject({
       day: 0,
       gold: 0,
-      prefs: { mode: 'survivor', pace: 'full', persona: 'pinar' },
+      prefs: { mode: 'survivor', persona: 'pinar' },
       best: 640,
       seen: { hero: [] },
     });
@@ -178,7 +174,7 @@ describe('Yeni oyun ve içe aktarma: eski anahtarlardaki gibi', () => {
     expect(disk()).toMatchObject({
       schema: CURRENT,
       gold: 410,
-      prefs: { persona: 'pinar', pace: 'full' },
+      prefs: { persona: 'pinar' },
       best: 640,
     });
     const v2 = {
@@ -187,7 +183,7 @@ describe('Yeni oyun ve içe aktarma: eski anahtarlardaki gibi', () => {
       best: 1,
     };
     expect(Save.load(v2)).toBe(true);
-    expect(disk()).toMatchObject({ prefs: { persona: 'ibo', pace: 'quick' }, best: 1 });
+    expect(disk()).toMatchObject({ prefs: { persona: 'ibo' }, best: 1 });
   });
 });
 

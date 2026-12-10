@@ -18,7 +18,7 @@ const SAVE = {
   runs: 9,
   gold: 0,
   up: { reroll: 2, atla: 1, kapsam: 1 },
-  tips: ['terfi', 'evoCandidate', 'tadil', 'dept', 'trade', 'ogle', 'kapsam'],
+  tips: ['terfi', 'evoCandidate', 'tadil', 'dept', 'trade', 'kapsam'],
 };
 // ad, genişlik, yükseklik, dsf, dokunmatik, güvenli alan
 const ALL = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WD } from '../data';
-import { deptChips, deptHolders, lunchChips, modChips, tatliChip, tradeChips } from './faz2-card';
+import { deptChips, deptHolders, modChips, tradeChips } from './faz2-card';
 
 /** 0.7 → "0,7" (çip sayı biçimi) */
 const tr = (v: number) => v.toLocaleString('tr-TR');
@@ -151,12 +151,6 @@ describe('Faz 2 kart çipleri (UX R8–R12)', () => {
     expect(deptHolders('kirtasiye', { atas: 1, postit: 1, latte: 1 })).toBe(
       'Ataş Tabancası · Post-it Yörüngesi',
     );
-  });
-  it('Öğle ve Tatlı sayacı', () => {
-    expect(lunchChips('tabldot')[0].t).toBe('Can tam · maks +%10');
-    expect(lunchChips('tatli')[0].t).toBe('60 sn XP ×1,4');
-    expect(tatliChip(100, 58)).toBe('×1,4 · 42');
-    expect(tatliChip(100, 100)).toBeNull();
   });
 });
 

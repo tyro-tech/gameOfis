@@ -173,7 +173,7 @@ describe('Sicil kaydı', () => {
       tutum: { mudur: { a: 3 } },
     } as unknown as SaveData;
     const pay: Pay = { base: 100, mult: 1, total: 100, why: [] };
-    const run: RunResult = { win: true, kills: 0, level: 1, t: 900, rule: 'pzt', quick: true };
+    const run: RunResult = { win: true, kills: 0, level: 1, t: 900, rule: 'pzt' };
     applyDayEnd(sv, run, pay, null);
     expect(pay.total).toBe(125); // Ek İş prim ×1,25
     expect(sv.gold).toBe(125);
@@ -196,7 +196,7 @@ describe('Sicil kaydı', () => {
       stats: emptyStats(),
     } as unknown as SaveData;
     const pay: Pay = { base: 100, mult: 1, total: 100, why: [] };
-    applyDayEnd(sv, { win: true, kills: 0, level: 1, t: 900, rule: 'pzt', quick: true }, pay, null);
+    applyDayEnd(sv, { win: true, kills: 0, level: 1, t: 900, rule: 'pzt' }, pay, null);
     expect(pay.total).toBe(100);
     expect(sv.tutum).toBeUndefined();
   });

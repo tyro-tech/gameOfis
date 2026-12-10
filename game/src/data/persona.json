@@ -20,7 +20,6 @@
     "start": "faks",
     "xpMul": 1.1,
     "dmgTaken": 1.5,
-    "dtkFull": 1,
     "revive": 1,
     "reviveHp": 0.35,
     "txt": "Yavaş. Başlangıç: Faks Makinesi. +%10 XP. Bir kez ölmez: \"Ben emekliyim, beni kim kovacak?\"",
@@ -74,7 +73,6 @@
     "start": "grup",
     "xpMul": 1,
     "dmgTaken": 0.9,
-    "dtkFull": 1.25,
     "txt": "Orta hızlı. Başlangıç: Gruba Yaz. Her şeyi gördü: dondurma ve yavaşlatma ona işlemez. Arada bir darbeyi tutanağa geçirip yok sayar.",
     "q": "\"Gruba attım. Bilginize.\""
   },
@@ -87,7 +85,6 @@
     "start": "lodos",
     "xpMul": 1.05,
     "dmgTaken": 0.8,
-    "dtkFull": 1.15,
     "txt": "Hızlı. Başlangıç: Lodos. Boss'ları ve olayları 10 sn önce sezer, boss'lara %20 fazla vurur.",
     "q": "\"Cuma günü deploy edilmez.\""
   },
@@ -100,7 +97,6 @@
     "start": "kopya",
     "xpMul": 1,
     "dmgTaken": 0.9,
-    "dtkFull": 1.25,
     "txt": "Orta hızlı. Başlangıç: Kopyalar. Boss mermilerinin %15'ini eğilerek atlatır, hasarın %10'unu almaz.",
     "q": "\"Kaçınılmaz olan, hafta sonu mesaisidir.\""
   },
@@ -113,7 +109,6 @@
     "start": "avuc",
     "xpMul": 1,
     "dmgTaken": 0.9,
-    "dtkFull": 1.4,
     "txt": "Yavaş. Başlangıç: Avuç İçi. Dururken hasarı +%40: acele etmez.",
     "q": "\"Evlat, maile cevap vermemeyi öğren.\""
   },
@@ -126,7 +121,6 @@
     "start": "gul",
     "xpMul": 1.1,
     "dmgTaken": 0.9,
-    "dtkFull": 1,
     "txt": "Hızlı. Başlangıç: Gül. Yalakalar ona dokunmaz, onun için savaşır. Sahneden inmez: mesai boyunca ek prim. Her devirme bir alkış; her alkış can.",
     "q": "\"Benim KPI'ım tek: alkış.\""
   },
@@ -139,7 +133,6 @@
     "start": "tepsitur",
     "xpMul": 1,
     "dmgTaken": 1.35,
-    "dtkFull": 1.1,
     "teaMul": 2,
     "txt": "Orta hızlı. Başlangıç: Tepsi Turu. Çay ona iki kat iyileştirir.",
     "q": "\"Çay getiririm abim. Bir de duyarım.\""

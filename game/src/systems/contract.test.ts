@@ -88,7 +88,6 @@ describe('R19 seçim ve kayıt', () => {
       level: 5,
       t: 900,
       rule: 'sal',
-      quick: true,
       contract: 'proje',
     };
     const pay = payout(run);
@@ -100,7 +99,7 @@ describe('R19 seçim ve kayıt', () => {
 });
 
 describe('R19 prim (K15)', () => {
-  const run: RunResult = { win: true, kills: 240, level: 10, t: 900, rule: 'sal', quick: false, week: 2 };
+  const run: RunResult = { win: true, kills: 240, level: 10, t: 900, rule: 'sal', week: 2 };
   it('Danışman ×0,6, Yarı Zamanlı ×0,85, Belirsiz/Proje prim aynı; döküm satırı onaylı adla', () => {
     const b = payout(run);
     expect(payout({ ...run, contract: 'belirsiz' })).toEqual(b);

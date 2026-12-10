@@ -9,16 +9,12 @@ import {
   f2CardText,
   f2UpgText,
   faz2On,
-  LunchClock,
-  lunchPicks,
-  lunchText,
   newRun,
   runPay,
   slowBy,
   slowMul,
   tradeMul,
 } from './faz2';
-import { Momentum } from './momentum';
 import {
   applyChoice,
   cardKey,
@@ -56,7 +52,6 @@ describe('Faz 2 kapı (metin kuralı)', () => {
     expect(f2CardText({ kind: 'p', id: 'mesai' }, '', off)).toBeNull();
     expect(f2CardText({ kind: 'mod', id: 'atas', br: 'a' }, '?test', off)).toBeNull();
     expect(f2UpgText('kapsam', '', off)).toBeNull();
-    expect(lunchText('', off)).toBeNull();
   });
   it('approved false iken oyunda teklif yok: bugünkü rollOptions hiç Faz 2 kartı vermez', () => {
     // Tadil bekleyen (Ataş sv3), departman eşi (Ataş + Post-it: Kırtasiye), takaslı havuzu açık olsa gelecek durum
@@ -78,7 +73,6 @@ describe('Faz 2 kapı (metin kuralı)', () => {
       expect(f2CardText(tr)).toBeNull();
       expect(f2CardText(md, '?test')).toBeNull();
       expect(f2UpgText('kapsam')).toBeNull();
-      expect(lunchText()).toBeNull();
     }
     const on = { ...FAZ2, approved: true };
     expect(f2CardText(tr, '', on)?.name).toBe('Mesai Uzatma');
@@ -86,7 +80,6 @@ describe('Faz 2 kapı (metin kuralı)', () => {
     expect(f2CardText(dp, '', on)?.name).toBe('Islak İmza');
     expect(f2CardText({ kind: 'p', id: 'terfi' }, '', on)).toBeNull();
     expect(f2UpgText('atla', '', on)?.name).toBe('Atla');
-    expect(lunchText('', on)?.opts.skip.name).toBe('Masada Yerim');
   });
   it('onaylı metin veride ve sınırda: ad ≤ 18, açıklama ≤ 40', () => {
     const all: { name?: string; desc?: string }[] = [
@@ -96,14 +89,13 @@ describe('Faz 2 kapı (metin kuralı)', () => {
       ...Object.values(TAGS_ as Record<string, { bonus?: { name?: string; desc?: string } }>).map(
         (t) => t.bonus!,
       ),
-      ...Object.values(FAZ2.text.lunch.opts),
     ];
     // Tadil: pilot 4 silah (Cenk onaylı) + Faz 3 R18 dilimleri (nötr çalışma adı, `tadil.json` kapısı arkasında)
     const modded = F3_TADIL.pilot.length + F3_TADIL.weapons.length,
       // Faz D imza değiştiricileri m3/m4 (kits.json; ekip onaylı, approvals/2026-12-03-faz-d-kits.md)
       // + D3 imza silahlarının (Tadil listesinde değil) bütün dalları
       kitMods = Object.values(WD).reduce((a, w) => a + Object.keys(w.mods ?? {}).length, 0) - 2 * modded;
-    expect(all).toHaveLength(5 + 2 + 2 * modded + kitMods + 5 + 4);
+    expect(all).toHaveLength(5 + 2 + 2 * modded + kitMods + 5);
     for (const t of all) {
       expect(t.name?.length ?? 0).toBeGreaterThan(0);
       expect(t.name!.length).toBeLessThanOrEqual(18);
@@ -175,43 +167,11 @@ describe('R10 Tadil bekleyeni', () => {
   });
 });
 
-describe('R12 Öğle Arası saati', () => {
-  it('12:30 bir kez; kapalıyken hiç', () => {
-    expect(new LunchClock(false).tick(400, 1, false, false)).toBe(false);
-    const c = new LunchClock(true);
-    expect(c.tick(349, 1, false, false)).toBe(false);
-    expect(c.tick(351, 1, false, true)).toBe(false);
-    expect(c.tick(352, 2, false, false)).toBe(true);
-    expect(c.tick(353, 3, false, false)).toBe(false);
-  });
-  it('boss varken bekler, devrilince 2 sn sonra (Bedo §9.5: 12:40 ölür → +2 sn)', () => {
-    const c = new LunchClock(true);
-    expect(c.tick(360, 10, true, false)).toBe(false);
-    expect(c.tick(370, 20, false, false)).toBe(false);
-    expect(c.tick(371, 22.1, false, false)).toBe(true);
-  });
-  it('13:30 (until 450) sonrası boss beklenmez: boss canlıyken de ilk bloksuz adımda açılır', () => {
-    const d = new LunchClock(true);
-    for (let t = 350; t <= 450; t += 5) expect(d.tick(t, t / 2, true, false)).toBe(false);
-    expect(d.tick(451, 300, true, true)).toBe(false); // terfi ekranı açık: bekler
-    expect(d.done).toBe(false);
-    expect(d.tick(452, 301, true, false)).toBe(true);
-    expect(d.done).toBe(true);
-    expect(d.tick(453, 302, false, false)).toBe(false);
-    // hiç boss görmeden 13:30 sonrası: yine açılır (bir kez)
-    const e = new LunchClock(true);
-    expect(e.tick(460, 1, false, false)).toBe(true);
-    // boss öldükten sonraki 2 sn içinde 13:30 geçerse beklemez
-    const f = new LunchClock(true);
-    expect(f.tick(440, 10, true, false)).toBe(false);
-    expect(f.tick(449, 11, false, false)).toBe(false);
-    expect(f.tick(451, 11.5, false, false)).toBe(true);
-  });
-  it('prim payı: 2 atlama + inme = %21', () => {
+describe('prim payı', () => {
+  it('2 atlama = %10 (F6B: Öğle Arası yok)', () => {
     const r = newRun(true);
     r.skips = 2;
-    r.lunchPick = 'skip';
-    expect(runPay(r)).toBeCloseTo(0.21);
+    expect(runPay(r)).toBeCloseTo(2 * FAZ2.atla.pay);
     expect(runPay(newRun(false))).toBe(0);
   });
 });
@@ -337,18 +297,12 @@ describe('Faz 2 küçük kurallar', () => {
     slowBy(e, 0.1, 1);
     expect(slowMul(e)).toBeCloseTo(0.9);
   });
-  it('Atla: Özlük alınmış ve 5 hakkı var; Öğle kartları; momentum nefese döner', () => {
+  it('Atla: Özlük alınmış ve 5 hakkı var', () => {
     const r = newRun(true);
     expect(canSkip(r, 0)).toBe(false);
     expect(canSkip(r, 1)).toBe(true);
     r.skips = FAZ2.atla.max;
     expect(canSkip(r, 1)).toBe(false);
     expect(canSkip(newRun(false), 1)).toBe(false);
-    expect(lunchPicks(false)).toEqual(['tabldot', 'tatli', 'skip']);
-    const m = new Momentum();
-    for (let i = 0; i < 200; i++) m.update(0.05, 0.2, 1, false);
-    m.rest();
-    expect(m.phase).toBe('relief');
-    expect(m.heat).toBe(0);
   });
 });

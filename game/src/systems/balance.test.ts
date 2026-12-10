@@ -55,7 +55,7 @@ describe('balance.json şeması', () => {
 describe('taşıma: değerler eskisiyle aynı', () => {
   it('PACE', () => {
     // Faz A: puan çarpanı 3,2 / 1,55 → 6 / 4,6 (+ maaş) (devirme puanı doğma hızına bölünüyor; balance-spec.md §5b)
-    expect(PACE.quick).toMatchObject({
+    expect(PACE).toMatchObject({
       scale: 5,
       xp: 6.5,
       bossHp: 1.9,
@@ -63,15 +63,8 @@ describe('taşıma: değerler eskisiyle aynı', () => {
       pay: 0.5,
       ultiFill: 1.15,
     });
-    expect(PACE.full).toMatchObject({
-      scale: 1.5,
-      xp: 5.8,
-      bossHp: 4.2,
-      waveDiv: 140,
-      pay: 1,
-      ultiFill: 1.45,
-    });
-    expect(paceOf(true)).toBe(PACE.quick);
+    expect(paceOf()).toBe(PACE);
+    expect('full' in BAL.pace).toBe(false); // F6B: tam mesai dalı silindi
   });
   it('weekScale', () => {
     for (const w of [1, 2, 3, 5, 9, 40]) {
@@ -91,29 +84,28 @@ describe('taşıma: değerler eskisiyle aynı', () => {
         });
     }
   });
-  it('bossDmgMul: tempo-hafta çarpanı (F2H) yalnız tam mesai, from. haftadan', () => {
-    const wk = BAL.pace.full.bossDmgWk!;
-    expect(wk.from).toBe(3);
+  it('bossDmgMul: tempo-hafta çarpanı (F2H) veride varsa from. haftadan; bugün yok (hafta bağımsız)', () => {
     expect(BAL.pace.quick.bossDmgWk).toBeUndefined();
+    const wk = { from: 3, mul: 0.8 },
+      b = { ...BAL, pace: { quick: { ...BAL.pace.quick, bossDmgWk: wk } } };
     for (const t of ['gm', 'can', 'bedo']) {
-      const base = (q: boolean) => BAL.boss.dmgMul * (BAL.boss.dmgW[t] ?? 1) * paceOf(q).bossDmg * 1.2;
-      expect(bossDmgMul(t, false, 1.2, 2)).toBeCloseTo(base(false), 12);
-      expect(bossDmgMul(t, false, 1.2)).toBeCloseTo(base(false), 12);
-      expect(bossDmgMul(t, false, 1.2, 3)).toBeCloseTo(base(false) * wk.mul, 12);
-      expect(bossDmgMul(t, false, 1.2, 9)).toBeCloseTo(base(false) * wk.mul, 12);
-      expect(bossDmgMul(t, true, 1.2, 3)).toBeCloseTo(base(true), 12);
+      const base = BAL.boss.dmgMul * (BAL.boss.dmgW[t] ?? 1) * paceOf().bossDmg * 1.2;
+      expect(bossDmgMul(t, 1.2, 2)).toBeCloseTo(base, 12);
+      expect(bossDmgMul(t, 1.2)).toBeCloseTo(base, 12);
+      expect(bossDmgMul(t, 1.2, 9)).toBeCloseTo(base, 12);
+      expect(bossDmgMul(t, 1.2, 2, b)).toBeCloseTo(base, 12);
+      expect(bossDmgMul(t, 1.2, 3, b)).toBeCloseTo(base * wk.mul, 12);
     }
   });
   it('düşman eğrileri ve doğuş', () => {
     for (const t of [0, 1, 99.5, 240, 360, 450, 600, 840, 899.9, 900, 1500]) {
       expect(enemyHpMul(t)).toBe(1 + t / 220);
       // Faz A: puan arzı (devirme puanı × doğma büyümesi) doğrusal 1 + t/300; eski kural gemNorm 0
-      expect(gemMul(t, true) * spawnGrowth(t, true)).toBeCloseTo(1 + t / 300, 9);
-      expect(gemMul(t, true, { ...BAL, enemy: { ...BAL.enemy, gemNorm: 0, gemT: 900 } })).toBe(1 + t / 900);
+      expect(gemMul(t) * spawnGrowth(t)).toBeCloseTo(1 + t / 300, 9);
+      expect(gemMul(t, { ...BAL, enemy: { ...BAL.enemy, gemNorm: 0, gemT: 900 } })).toBe(1 + t / 900);
       expect(spawnGap(t)).toBe(Math.max(0.16, 1 - t * 0.001));
       expect(spawnEaseMul(t)).toBe(0.7 + 0.3 * Math.min(1, t / 240));
-      expect(waveSize(t, true)).toBe(1 + Math.floor(t / 170));
-      expect(waveSize(t, false)).toBe(1 + Math.floor(t / 140));
+      expect(waveSize(t)).toBe(1 + Math.floor(t / 170));
     }
     expect([BAL.enemy.cap, BAL.enemy.enCap, BAL.enemy.direktor.from, BAL.enemy.direktor.p]).toEqual([
       220, 260, 360, 0.03,
@@ -169,7 +161,6 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect(bossLeaves(kuyruk, [kuyruk, can, bedo], BAL, bossLeaveNext(3))).toBe(false);
     expect(touchMul(0)).toBe(1);
     expect(touchMul(500, 1.3)).toBeCloseTo(3);
-    expect(touchMul(350, 1, false)).toBeCloseTo(2); // tam mesai touchT 350 (FS3: tam mesai < %90; eskiden 600)
   });
   it('terfi aralığı formülü (Faz A için)', () => {
     const g = { min: 3, from: 3, per: 2, max: 18 };
@@ -215,30 +206,27 @@ describe('taşıma: değerler eskisiyle aynı', () => {
 
 describe('boss saati tutar (F5O)', () => {
   const H = BAL.boss.hold!;
-  it('ayar: Kısa/Tam tavan sonlu ve pozitif (gün kilitlenmez)', () => {
+  it('ayar: tavan sonlu ve pozitif (gün kilitlenmez)', () => {
     expect(H.quick).toBeGreaterThan(0);
-    expect(H.full).toBeGreaterThan(0);
     expect(H.quick).toBeLessThan(180);
-    expect(H.full).toBeLessThan(180);
   });
   it('canlı boss saati tutar; ölünce ya da tavan dolunca bırakır', () => {
     const b = { type: 'can', born: 100 };
-    expect(bossHoldsClock([b], 101, true)).toBe(true);
-    expect(bossHoldsClock([b], 100 + H.quick - 0.01, true)).toBe(true);
-    expect(bossHoldsClock([b], 100 + H.quick, true)).toBe(false);
-    expect(bossHoldsClock([b], 100 + H.full, false)).toBe(false);
-    expect(bossHoldsClock([{ ...b, dead: true }], 101, true)).toBe(false);
-    expect(bossHoldsClock([], 101, true)).toBe(false);
+    expect(bossHoldsClock([b], 101)).toBe(true);
+    expect(bossHoldsClock([b], 100 + H.quick - 0.01)).toBe(true);
+    expect(bossHoldsClock([b], 100 + H.quick)).toBe(false);
+    expect(bossHoldsClock([{ ...b, dead: true }], 101)).toBe(false);
+    expect(bossHoldsClock([], 101)).toBe(false);
   });
   it('segment, sahte (decoy) boss ve bozuk girdi saati tutmaz; biri bırakınca öteki sürer', () => {
-    expect(bossHoldsClock([{ type: 'kuyruk', born: 0, seg: true }], 1, true)).toBe(false);
-    expect(bossHoldsClock([{ type: 'kuyruk', born: 0, decoy: true }], 1, true)).toBe(false);
-    expect(bossHoldsClock([{ type: 'gm', born: 0 }], NaN, true)).toBe(false);
+    expect(bossHoldsClock([{ type: 'kuyruk', born: 0, seg: true }], 1)).toBe(false);
+    expect(bossHoldsClock([{ type: 'kuyruk', born: 0, decoy: true }], 1)).toBe(false);
+    expect(bossHoldsClock([{ type: 'gm', born: 0 }], NaN)).toBe(false);
     const old = { type: 'can', born: 0 },
       fresh = { type: 'bedo', born: H.quick - 5 };
-    expect(bossHoldsClock([old, fresh], H.quick + 1, true)).toBe(true);
+    expect(bossHoldsClock([old, fresh], H.quick + 1)).toBe(true);
     const off = structuredClone(BAL);
     delete (off.boss as { hold?: unknown }).hold;
-    expect(bossHoldsClock([fresh], H.quick, true, off)).toBe(false);
+    expect(bossHoldsClock([fresh], H.quick, off)).toBe(false);
   });
 });

@@ -4,7 +4,7 @@
  * (`+` / `−` U+2212, ×) ki renk körlüğünde de ayrışsın. UIScene `cardFace` çizer.
  */
 import { mulText } from '../systems/num-fmt';
-import { FAZ2, TRADE, WD, type Branch, type TagId, type TradeAxis } from '../data';
+import { TRADE, WD, type Branch, type TagId, type TradeAxis } from '../data';
 import { TAGS, tagsOf } from '../systems/tags';
 import { tradeParts } from '../systems/faz2';
 
@@ -144,18 +144,4 @@ export function deptHolders(tag: TagId, w: Record<string, number>): string {
   const ids = Object.keys(w).filter((id) => tagsOf(id).includes(tag)),
     names = ids.slice(0, 2).map((id) => WD[id]?.name ?? id);
   return names.join(' · ') + (ids.length > 2 ? ` +${ids.length - 2}` : '');
-}
-
-/** R12 Öğle Arası sabit kart çipleri (`faz2.json lunch`) */
-export function lunchChips(pick: 'tabldot' | 'tatli'): ChipPart[] {
-  const L = FAZ2.lunch;
-  return pick === 'tabldot'
-    ? [{ t: `Can tam · maks ${pct(L.hpMul - 1)}`, good: true }]
-    : [{ t: `${L.xpT} sn XP ${mul(L.xpMul)}`, good: true }];
-}
-
-/** HUD Tatlı çipi: "×1,4 · 42" (kalan oyun-sn); bittiyse null */
-export function tatliChip(xpUntil: number, t: number): string | null {
-  const left = Math.ceil(xpUntil - t);
-  return left > 0 ? `${mul(FAZ2.lunch.xpMul)} · ${left}` : null;
 }

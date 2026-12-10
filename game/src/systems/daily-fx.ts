@@ -60,7 +60,6 @@ export function dailyEnd(g: GameScene, plan: DailyPlan, first: boolean, win: boo
       level: p.level,
       t: g.t,
       rule: plan.rule,
-      quick: true,
       week: plan.week,
       persona: g.persona,
       secs: g.rt,
@@ -68,7 +67,6 @@ export function dailyEnd(g: GameScene, plan: DailyPlan, first: boolean, win: boo
       curse: g.curse,
       f2pay: runPay(g.f2),
       f2skips: g.f2.skips,
-      f2lunch: g.f2.lunchPick === 'skip',
       bonus: g.bonusPay,
     };
   // kayda etki modun kuralından (systems/run-result.ts `daily`): Vaka kaydı run boyunca tutuldu, bırakırken uygulanır

@@ -23,7 +23,6 @@ export interface RunResult {
   t: number;
   /** günün kuralı id'si: pzt/sal/car/per/cum */
   rule: string;
-  quick: boolean;
   /** hafta no (1..); prim katsayısı için */
   week?: number;
   /** GM fazla mesaide yenilmeden çıktı: ertesi gün "Müdür seni tanıyor" */
@@ -40,11 +39,10 @@ export interface RunResult {
   /** günün gündemi ve mesai laneti (systems/agenda.ts): prime ek pay (lanetinki yalnız kazanınca) */
   agenda?: string | null;
   curse?: string | null;
-  /** Faz 2 (R11 Atla, R12 Öğle Arası "inme"): run primine toplamsal ek pay (0,03 × atlama + 0,15); yoksa yok */
+  /** Faz 2 (R11 Atla): run primine toplamsal ek pay (0,03 × atlama); yoksa yok */
   f2pay?: number;
-  /** Faz 2 tutanak dökümü: Atla sayısı ve Öğle'de inmeme */
+  /** Faz 2 tutanak dökümü: Atla sayısı */
   f2skips?: number;
-  f2lunch?: boolean;
   /** Faz 3 R20 Performans Notu (0/yok = bugünkü oyun): hafta rampası donar, prim ×(1 + 0,1 × not) */
   grade?: number;
   /** Faz 3 R19 Sözleşme Tipi (yalnız madde açıkken; `faz3-items f3Run`): prim çarpanı, Sicil kullanım sayacı */
@@ -87,11 +85,10 @@ export function weekScale(w: number, d = 0) {
   };
 }
 
-/** Prim: etkisiz/24 + seviye×1,5 + saat payı×45 + kazanınca 45 (kısa mesaide yarısı). Cuma kazancı ve "Maaş yattı" ×2. */
+/** Prim: (etkisiz/24 + seviye×1,5 + saat payı×45 + kazanınca 45) × tempo `pay`. Cuma kazancı ve "Maaş yattı" ×2. */
 export function payout(r: RunResult, twistId?: string | null): Pay {
   const base = Math.round(
-    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * pace(r.quick).pay +
-      (r.bonus ?? 0),
+    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * PACE.pay + (r.bonus ?? 0),
   );
   let mult = 1;
   const why: string[] = [];
@@ -132,12 +129,11 @@ export function payout(r: RunResult, twistId?: string | null): Pay {
   const ag = agendaPay(r.agenda, r.curse, r.win);
   if (ag.extra) mult *= 1 + ag.extra;
   why.push(...ag.why);
-  // Faz 2: Atla + Öğle Arası "inme" payı; tutanakta döküm satırı (ad onaylı veriden)
+  // Faz 2: Atla payı; tutanakta döküm satırı
   if (r.f2pay && r.f2pay > 0) {
     mult *= 1 + r.f2pay;
     const pc = (x: number) => `+%${Math.round(x * 100)}`;
     if (r.f2skips) why.push(`Atla (${r.f2skips}×) ${pc(r.f2skips * FAZ2.atla.pay)}`);
-    if (r.f2lunch) why.push(`${FAZ2.text.lunch.opts.skip.name} ${pc(FAZ2.lunch.pay)}`);
   }
   return { base, mult, total: Math.round(base * mult), why };
 }
@@ -283,7 +279,6 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.curse = null;
   if (r.win) {
     sv.wins++;
-    if (!r.quick) sv.fullWins = (sv.fullWins ?? 0) + 1;
     if (friday) sv.friWins = (sv.friWins ?? 0) + 1;
     sv.next = r.gmLeft ? 'mudur' : (twist?.next ?? null);
     sv.lastTwist = twist?.id ?? null;
@@ -313,44 +308,26 @@ export function overText(
 }
 
 /**
- * Mesai hızı. Oyun saati hep 900 sn (09:00–18:00, olaylar ve boss'lar aynı saatte); gerçek süre hızla kısalır:
- * tam mesai ×1,5 = 10 dk, kısa mesai ×3 = 5 dk. Daha kısa sürede aynı ilerleme için XP artar, boss canı ve
- * düşman dalgasının büyümesi azalır. (Eskiden tam mesai ×1 = 15 dk idi; Cenk 2026-11-29: "kimse 15 dk oynamaz".)
- * Sayılar `balance.json` pace (scale, xp, bossHp, waveDiv, pay, ultiFill); burada yalnız başlık seçicisi etiketi.
+ * Mesai hızı (F6B: tek tempo; F5X Cenk 2026-12-10 tempo seçimi kalktı, tam mesai silindi). Oyun saati hep 900 sn
+ * (09:00–18:00, olaylar ve boss'lar aynı saatte); gerçek süre `scale` ile kısalır, aynı ilerleme için XP artar, boss canı
+ * ve düşman dalgasının büyümesi azalır. Sayılar `balance.json` pace.quick (scale, xp, bossHp, waveDiv, pay, ultiFill);
+ * burada yalnız başlık seçicisi etiketi.
  */
-export const PACE = {
-  full: Object.assign(BAL.pace.full, {
-    /** başlık seçicisi: etiket + gerçek süre alt yazısı (dk) */
-    label: 'Tam Mesai',
-    min: 10,
-  } as const),
-  quick: Object.assign(BAL.pace.quick, { label: 'Survivor', min: '5–6' } as const),
-};
-export const pace = (quick: boolean) => (quick ? PACE.quick : PACE.full);
+export const PACE = Object.assign(BAL.pace.quick, { label: 'Survivor', min: '5–6' } as const);
 
 /**
- * Başlıktaki seçici: Kısa Mesai · Tam Mesai · Fazla Mesai (T13, Cenk 2026-12-02). Görünüm aynı; kayıtta iki ayrı ayar
- * (schema 5, ADR 0016 §2): mod `prefs.mode` ('survivor' | 'overtime'), tempo `prefs.pace` (Kısa/Tam).
+ * Başlıktaki seçici: Survivor · Fazla Mesai (mod menüsü kapalıyken). Kayıtta mod `prefs.mode` ('survivor' | 'overtime').
  */
-export type RunMode = 'quick' | 'full' | 'ot';
-/**
- * Kayıtlı mod + tempo → seçicinin segmenti. Fazla Mesai yalnız açıkken (kapalıyken son tempoya düşer); Survivor ya da
- * mod yoksa tempo. Saf: birim testi meta.test.ts.
- */
-export function modeOf(raw: string | null, quick: boolean, otOn: boolean): RunMode {
-  if ((raw === 'overtime' || raw === 'ot') && otOn) return 'ot';
-  return quick ? 'quick' : 'full';
+export type RunMode = 'quick' | 'ot';
+/** Kayıtlı mod → seçicinin segmenti. Fazla Mesai yalnız açıkken; değilse Survivor. Saf: birim testi meta.test.ts. */
+export function modeOf(raw: string | null, otOn: boolean): RunMode {
+  return (raw === 'overtime' || raw === 'ot') && otOn ? 'ot' : 'quick';
 }
 
 export const MetaSettings = {
-  /** Kısa mesai (5 dk) varsayılan; oyuncu başlıkta tam mesaiye (10 dk) geçebilir. Kayıtta `prefs.pace` (eski `of_quick`). */
-  /** F5X (Cenk 2026-12-10): tempo seçimi yok, tek gün süresi (boss hariç 3 dk). Eski `prefs.pace` yok sayılır. */
-  get quick() {
-    return true;
-  },
-  /** Başlıkta seçili mod (`prefs.mode`, eski `of_mode`). Fazla Mesai tempoyu değiştirmez: son Kısa/Tam temposu. */
+  /** Başlıkta seçili mod (`prefs.mode`, eski `of_mode`). */
   mode(otOn: boolean): RunMode {
-    return modeOf(Save.prefs.mode, this.quick, otOn);
+    return modeOf(Save.prefs.mode, otOn);
   },
   setMode(m: RunMode) {
     Save.prefs.mode = m === 'ot' ? 'overtime' : 'survivor';

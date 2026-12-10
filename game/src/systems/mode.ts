@@ -5,15 +5,13 @@ import type { PersonaId } from '../data';
  * Mod = yapılandırma (ADR 0016 §2). Saf: Phaser yok, `Save` yok. Yeni mod ya da kural = `data/modes.json` satırı +
  * (gerekirse) `run-result.ts` kural tablosu satırı; sahne kodu mod adına dallanmaz.
  * - `enabled: false` mod kodda ve veride durur, menüde/akışta görünmez (Hikâye, Faz 4).
- * - `pace`: `param` = oyuncunun Kısa/Tam ayarı (`prefs.pace`), `quick`/`full` = sabit tempo (Vaka hep kısa).
- *   Fazla Mesai bugün tempoyu okuyor (saat kotası, prim; systems/overtime.ts `hourQ`), o yüzden `param` (eşlik).
+ * - Tempo tek (F6B: tam mesai ve `pace` alanı silindi; her mod `balance.json` pace.quick ile oynar).
  * - `result`: `applyResult` kural tablosunun anahtarı (systems/run-result.ts).
  * - `saveScope`: run sonucunun kayda yazılma biçimi: `held` = run boyunca kayıt tutulur, sonuç bırakılırken uygulanır
  *   (Vaka, `Save.hold/release`); diğerleri doğrudan yazılır.
  */
 export const MODE_IDS = ['story', 'survivor', 'overtime', 'daily', 'tutorial'] as const;
 export type ModeId = (typeof MODE_IDS)[number];
-export type Pace = 'quick' | 'full';
 export type ResultRule = 'day' | 'overtime' | 'daily';
 
 export interface ModeDef {
@@ -23,7 +21,6 @@ export interface ModeDef {
   personas: 'unlocked' | PersonaId[];
   /** `day` 09–18, `overtime` 18–24 */
   clock: 'day' | 'overtime';
-  pace: 'param' | Pace;
   /** takvim (hafta sayısı, kayıpta gün ilerler mi); yoksa takvimsiz */
   calendar: { weeks: number; advanceOnLose: boolean } | null;
   /** mesai sonrası merkez (çay ocağı, ADR 0019): `result → hub`, değilse `result → menu / ertesi sabah` */
@@ -42,7 +39,6 @@ const KEYS: (keyof ModeDef)[] = [
   'enabled',
   'personas',
   'clock',
-  'pace',
   'calendar',
   'hub',
   'cuts',
@@ -55,7 +51,6 @@ const KEYS: (keyof ModeDef)[] = [
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
-  pace: ['param', 'quick', 'full'],
   curse: ['daily', 'contract', 'none'],
   bosses: ['day', 'hourly'],
   saveScope: ['story', 'profile', 'held'],
@@ -104,8 +99,3 @@ export const MODES: Readonly<Record<ModeId, Readonly<ModeDef>>> = Object.freeze(
 export const modeDef = (id: ModeId): Readonly<ModeDef> => MODES[id];
 /** Menüde/akışta görünen modlar (Hikâye Faz 4'e kadar kapalı). */
 export const enabledModes = () => MODE_IDS.filter((id) => MODES[id].enabled);
-/** Modun temposu: `param` iken oyuncunun ayarı, değilse sabit. */
-export const paceFor = (id: ModeId, pref: Pace): Pace => {
-  const p = MODES[id].pace;
-  return p === 'param' ? pref : p;
-};

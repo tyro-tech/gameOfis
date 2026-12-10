@@ -13,7 +13,6 @@ const sv = (o: Partial<SaveData> = {}) =>
     earned: 0,
     bestKills: 0,
     bestPay: 0,
-    fullWins: 0,
     friWins: 0,
     seenUnlock: [],
     ...o,

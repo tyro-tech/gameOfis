@@ -1,10 +1,10 @@
 import type { CutPanel, PersonaId } from '../data';
 import type { DailyPlan } from './daily';
-import { MODES, paceFor, type ModeId, type Pace } from './mode';
+import { MODES, type ModeId } from './mode';
 
 /**
  * Run girişi (ADR 0016 §2): mesai tek, değişmez bir `RunConfig` alır. Saf: Phaser yok, `Save` yok (bağlam `ctx`).
- * Bugünkü sahne verisi (`{ persona, quick, tutorial, ride, ot, daily, … }`, testler ve denge botu hâlâ bunu yollar)
+ * Bugünkü sahne verisi (`{ persona, tutorial, ride, ot, daily, … }`, testler ve denge botu hâlâ bunu yollar)
  * `toRunConfig` adaptörüyle çevrilir; `GameScene.init` her ikisini kabul eder. Test kancaları `debug` altında.
  */
 export interface RunDebug {
@@ -24,7 +24,6 @@ export interface RunDebug {
 export interface RunConfig {
   readonly mode: ModeId;
   readonly persona: PersonaId;
-  readonly pace: Pace;
   readonly seed: number;
   /** başlangıçtaki kayıt günü (Vaka'da planın günü) */
   readonly day: number;
@@ -42,7 +41,6 @@ export interface LegacyRunData {
   persona?: PersonaId;
   seed?: number;
   manual?: boolean;
-  quick?: boolean;
   tutorial?: boolean;
   ride?: string;
   after?: CutPanel[];
@@ -55,9 +53,8 @@ export interface LegacyRunData {
   ptlog?: boolean;
 }
 
-/** Adaptörün okuduğu oturum bağlamı (sahne doldurur): oyuncunun tempo ayarı, URL tohumu, kayıt günü, çay. */
+/** Adaptörün okuduğu oturum bağlamı (sahne doldurur): URL tohumu, kayıt günü, çay. (F6B: tempo yok; eski `quick` yok sayılır.) */
 export interface RunCtx {
-  pace: Pace;
   seed: () => number;
   day: number;
   tea: string | null;
@@ -80,19 +77,17 @@ const freeze = <T extends object>(o: T): Readonly<T> => Object.freeze(o);
 
 /**
  * Sahne verisi → `RunConfig` (zaten config ise olduğu gibi). Bugünkü `GameScene.init` kurallarıyla birebir:
- * tempo `quick ?? ayar` (Vaka hep kısa), tohum Vaka'da plandan, yoksa `seed ?? ?seed=`; Vaka personası plandan.
+ * tohum Vaka'da plandan, yoksa `seed ?? ?seed=`; Vaka personası plandan.
  */
 export function toRunConfig(d: LegacyRunData | RunConfig | undefined, ctx: RunCtx): RunConfig {
   if (isRunConfig(d)) return d;
   const x = d ?? {},
     lm = legacyMode(x),
     mode: ModeId = lm === 'survivor' && ctx.story ? 'story' : lm,
-    daily = mode === 'daily' ? (x.daily ?? null) : null,
-    pref: Pace = x.quick === undefined ? ctx.pace : x.quick ? 'quick' : 'full';
+    daily = mode === 'daily' ? (x.daily ?? null) : null;
   return makeRunConfig({
     mode,
     persona: daily ? daily.persona : (x.persona ?? 'pinar'),
-    pace: paceFor(mode, pref),
     seed: daily ? daily.seed : (x.seed ?? ctx.seed()),
     day: daily ? daily.day : ctx.day,
     tea: ctx.tea,

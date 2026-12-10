@@ -49,7 +49,6 @@ const base = (o: Partial<SaveData> = {}): SaveData =>
     seenUnlock: [],
     bestKills: 0,
     bestPay: 0,
-    fullWins: 0,
     friWins: 0,
     ...o,
   }) as SaveData;
@@ -247,7 +246,6 @@ describe("R16 eski kayıt fixture'ları yüklenir, hak korunur", () => {
       seenUnlock: ['mahmut', 'ibo', 'hale', 'huseyin', 'erhan'],
       bestKills: 610,
       bestPay: 140,
-      fullWins: 0,
       friWins: 1,
       stats: {
         secs: 5000,
@@ -271,7 +269,6 @@ describe("R16 eski kayıt fixture'ları yüklenir, hak korunur", () => {
       seenUnlock: [],
       bestKills: 1600,
       bestPay: 260,
-      fullWins: 2,
       friWins: 3,
       finale: 'kal',
       grade: { open: 2, pick: 1, best: { pinar: 1 } },
@@ -293,7 +290,6 @@ describe("R16 eski kayıt fixture'ları yüklenir, hak korunur", () => {
       seenUnlock: [],
       bestKills: 420,
       bestPay: 120,
-      fullWins: 0,
       friWins: 1,
       ot: {
         open: true,
@@ -459,7 +455,7 @@ describe('R16 kapı: madde kapalıyken terfi kabuğuna kilit alanı girmez', () 
       w: { atas: 3 },
       pas: {},
       perks: {},
-      f2: newRun(true, { kapsam: 0, lunch: false }),
+      f2: newRun(true, { kapsam: 0 }),
       cardRng: new Rng(3),
       persona: 'pinar' as const,
       lockedB: 'x' as string | null,

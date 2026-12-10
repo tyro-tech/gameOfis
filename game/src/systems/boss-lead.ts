@@ -22,16 +22,13 @@ export const leadOn = (search = '', d: Pick<BossLeadData, 'enabled'> = BOSS_LEAD
 const fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** BL3 tempo anahtarı: kısa mesai (`of_quick`) `quick`, tam mesai `full`. */
-export const paceKey = (quick: boolean) => (quick ? 'quick' : 'full');
-
 /**
  * Maiyet çarpanı (BL2): katılan düşmanın canı × hp, temas hasarı × dmg; lider boss'un hasarı × boss (saat dururken;
- * serbest kalınca geri alınır). BL3: tempo verisi (`pace.<quick|full>.retinue`) genel değeri ezer. Bozuk/eksik
- * veride 1.
+ * serbest kalınca geri alınır). BL3: `paced` iken tempo verisi (`pace.quick.retinue`; F6B tek tempo) genel değeri
+ * ezer. Bozuk/eksik veride 1.
  */
-export const retinueMul = (d: Pick<BossLeadData, 'retinue' | 'pace'> = BOSS_LEAD, quick?: boolean) => {
-  const r = (quick === undefined ? undefined : d.pace?.[paceKey(quick)]?.retinue) ?? d.retinue;
+export const retinueMul = (d: Pick<BossLeadData, 'retinue' | 'pace'> = BOSS_LEAD, paced = false) => {
+  const r = (paced ? d.pace?.quick?.retinue : undefined) ?? d.retinue;
   return {
     hp: fin(r?.hp) && r.hp > 0 ? r.hp : 1,
     dmg: fin(r?.dmg) && r.dmg >= 0 ? r.dmg : 1,
@@ -55,11 +52,11 @@ export interface LeadOver {
 
 /**
  * Bir boss için lider ayarı (veriden): maiyet boyu, süre, serbest kalma, süreli mi. Öncelik: boss'un `retinue`
- * saldırısı (`o`) > tempo (`pace.<quick|full>`, BL3) > genel; süre yine [timerMin, timerMax] aralığına kırpılır.
- * Fazla Mesai'de `ot.timer` false ise süre yok. `quick` verilmezse tempo verisi okunmaz.
+ * saldırısı (`o`) > tempo (`pace.quick`, BL3; F6B tek tempo) > genel; süre yine [timerMin, timerMax] aralığına
+ * kırpılır. Fazla Mesai'de `ot.timer` false ise süre yok. `paced` false ise tempo verisi okunmaz.
  */
-export function leadTune(o: LeadOver, ot: boolean, d: BossLeadData = BOSS_LEAD, quick?: boolean) {
-  const pc = quick === undefined ? undefined : d.pace?.[paceKey(quick)];
+export function leadTune(o: LeadOver, ot: boolean, d: BossLeadData = BOSS_LEAD, paced = false) {
+  const pc = paced ? d.pace?.quick : undefined;
   const rel = pc?.release ?? d.release;
   return {
     n: leadN({ ...d, n: o.count ?? d.n }),

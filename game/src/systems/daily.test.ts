@@ -47,7 +47,6 @@ const fresh = (o: Partial<SaveData> = {}): SaveData => ({
   seenUnlock: ['mahmut'],
   bestKills: 600,
   bestPay: 210,
-  fullWins: 1,
   friWins: 1,
   ...o,
 });
@@ -210,8 +209,8 @@ describe('R21 puan ve kayıt: yalnız stats.daily + ilk deneme primi', () => {
     const day = structuredClone(base);
     applyDayEnd(
       day,
-      { win: true, kills: 90, level: 5, t: 900, rule: 'car', quick: true },
-      payout({ win: true, kills: 90, level: 5, t: 900, rule: 'car', quick: true }),
+      { win: true, kills: 90, level: 5, t: 900, rule: 'car' },
+      payout({ win: true, kills: 90, level: 5, t: 900, rule: 'car' }),
       null,
     );
     expect(day.day).toBe(base.day + 1);

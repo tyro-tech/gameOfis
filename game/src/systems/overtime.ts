@@ -33,10 +33,10 @@ export function clockText(min: number, night = false) {
 }
 
 /** Saat h'nin iş yükü (h 1..6). */
-export const hourQ = (h: number, quick: boolean, t: OvertimeTune = OT.tune) =>
+export const hourQ = (h: number, t: OvertimeTune = OT.tune) =>
   h >= t.dawn.finalHour
     ? 0 // 09:00: yalnız Genel Müdür
-    : Math.round((quick ? t.q1.quick : t.q1.full) * (1 + t.qStep * (h - 1)) * hard(h, t));
+    : Math.round(t.q1.quick * (1 + t.qStep * (h - 1)) * hard(h, t));
 /** 05:40 sonrası sert dalgalar: `dawn.hardFrom` saatinden itibaren ek çarpan */
 const hard = (h: number, t: OvertimeTune) => (h >= t.dawn.hardFrom ? t.dawn.hardMul : 1);
 
@@ -285,11 +285,10 @@ export class OtRun {
   /** ilk giriş ipucu kartı açık (dünya donuk) */
   card = false;
   constructor(
-    readonly quick: boolean,
     readonly entry: OtEntry,
     readonly tune: OvertimeTune = OT.tune,
   ) {
-    this.q = hourQ(1, quick, tune);
+    this.q = hourQ(1, tune);
   }
   /** dünya donuk mu (nefes kartı ya da ipucu kartı) */
   get hold() {
@@ -370,7 +369,7 @@ export class OtRun {
     if (this.phase === 'horde') {
       this.hordeT += dt;
       // kaçarak oyalanma önlemi: eşik aşılınca her stallEvery sn'de 1 güçlü + (pack−1) normal, iş yüküne eklenir
-      if (this.hordeT >= (this.quick ? t.stallAfter.quick : t.stallAfter.full)) {
+      if (this.hordeT >= t.stallAfter.quick) {
         this.stallT -= dt;
         if (this.stallT <= 0) {
           this.stallT = t.stallEvery;
@@ -408,7 +407,7 @@ export class OtRun {
     // `every` sn'de boss hızlanır, kaçan oyuncuya yetişir (ya yener ya ölür; saat sonsuza dek durmaz). 09:00 hariç.
     if (this.phase === 'boss' && !this.last) {
       const R = t.bossRush;
-      if (this.phaseT >= (this.quick ? R.after.quick : R.after.full)) {
+      if (this.phaseT >= R.after.quick) {
         this.rushT -= dt;
         if (this.rushT <= 0) {
           this.rushT = R.every;
@@ -446,7 +445,7 @@ export class OtRun {
     if (this.phase !== 'breather') return false;
     if (curse && !this.curses.includes(curse)) this.curses.push(curse);
     this.hour++;
-    this.q = hourQ(this.hour, this.quick, this.tune);
+    this.q = hourQ(this.hour, this.tune);
     this.spawned = this.killed = 0;
     this.hordeT = this.stallT = 0;
     this.hourStalls = 0; // önceki saatin takviyeleri bu saatin boss'unu erken çağırmaz

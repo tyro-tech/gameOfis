@@ -3,7 +3,7 @@
   "pace": {
     "_": "Mesai temposu (eski meta.ts PACE). Oyun saati hep 900 sn (09:00–18:00); gerçek süre scale ile kısalır, aynı ilerleme için XP artar, boss canı ve dalga büyümesi azalır.",
     "quick": {
-      "_": "Tek tempo (F5X, Cenk 2026-12-10: tempo seçimi yok; boss hariç 3 dk, boss saati tutar, toplam ~5–6 dk). full yalnız test/bot kancası (QUICK=0), oyuncuya kapalı",
+      "_": "Tek tempo (F5X, Cenk 2026-12-10: tempo seçimi yok; boss hariç 3 dk, boss saati tutar, toplam ~5–6 dk). F6B: tam mesai (full) dalı silindi",
       "_scale": "oyun saati hızı: gerçek sn başına oyun sn (900 / scale = gerçek süre)",
       "scale": 5,
       "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz",
@@ -16,20 +16,8 @@
       "pay": 0.5,
       "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts). F2E: 1 → 1,15 (kısa mesai dolum medyanı 76–113 sn, hedef 45–90; balance-spec §15)",
       "ultiFill": 1.15,
-      "_bossDmg": "boss saldırı hasarı çarpanı (tam mesaide aynı oyun saati iki kat gerçek süre: boss daha uzun ateş eder)",
+      "_bossDmg": "boss saldırı hasarı çarpanı",
       "bossDmg": 1
-    },
-    "full": {
-      "_": "Tam Mesai (10 dk); alanlar quick ile aynı anlamda",
-      "scale": 1.5,
-      "xp": 5.8,
-      "bossHp": 4.2,
-      "waveDiv": 140,
-      "pay": 1,
-      "ultiFill": 1.45,
-      "bossDmg": 0.8,
-      "_bossDmgWk": "F2H: from. haftadan boss saldırı hasarı ek çarpanı (yalnız tam mesai). Tam Cum h3 orta hurtPm %81 (hedef ≤70; %70 mermi: gm:mail, can:grades, bedo; %21 can:band). 1–2. hafta ve kısa mesai değişmez",
-      "bossDmgWk": { "from": 3, "mul": 0.8 }
     }
   },
   "week": {
@@ -115,10 +103,9 @@
       "vy": 0.6,
       "spd": 0.7
     },
-    "_touchT": "sıradan düşman temas hasarı × (1 + t / touchT) (0 = kapalı), tempo başına: tam mesaide aynı oyun saatinde iki kat gerçek süre temas var (Faz A D kolu)",
+    "_touchT": "sıradan düşman temas hasarı × (1 + t / touchT) (0 = kapalı) (Faz A D kolu; F6B tek tempo)",
     "touchT": {
-      "quick": 250,
-      "full": 350
+      "quick": 250
     },
     "_touchWeek": "1: temas hasarına hafta çarpanı (week.hp) da işler; 0: işlemez (Faz A: 0, Cum h3 orta/güçlü kazanma hedefin altına düşüyordu)",
     "touchWeek": 0
@@ -172,8 +159,8 @@
     "enter": {
       "kuyruk": { "inset": 30, "vy": 0.55 }
     },
-    "_hold": "F5O (Cenk 2026-12-09 'her bossta zaman durmalı'): boss sahadayken (devrilene dek) oyun saati durur, mesai bitmez. Sonsuz kilit olmasın: doğuştan bu kadar simülasyon sn sonra saat yine akar (F5X: 95 → 40, gün boss dahil ~5–6 dk), boss sahada kalır (boss lider süresi + serbest kalma ile aynı: Kısa 90 + 5, Tam 60 + 5). Fazla Mesai hariç (kendi saati).",
-    "hold": { "quick": 40, "full": 65 }
+    "_hold": "F5O (Cenk 2026-12-09 'her bossta zaman durmalı'): boss sahadayken (devrilene dek) oyun saati durur, mesai bitmez. Sonsuz kilit olmasın: doğuştan bu kadar simülasyon sn sonra saat yine akar (F5X: 95 → 40, gün boss dahil ~5–6 dk), boss sahada kalır (boss lider süresi + serbest kalma ile aynı: 90 + 5). Fazla Mesai hariç (kendi saati).",
+    "hold": { "quick": 40 }
   },
   "xp": {
     "_": "Terfi eşiği: need(l) = round((base + lin × (l−1) + quad × (l−1)^pow) × erken indirim).",
@@ -358,227 +345,187 @@
       "gapAmMed": {
         "_": "terfi aralığı sabah, medyan",
         "orta,guclu": {
-          "quick": [8, 20],
-          "full": [12, 30]
+          "quick": [8, 20]
         }
       },
       "gapAmMin": {
         "_": "terfi aralığı sabah, en kısa",
         "orta,guclu": {
-          "quick": [3, null],
-          "full": [3, null]
+          "quick": [3, null]
         }
       },
       "gapNoonMed": {
         "_": "terfi aralığı öğle, medyan",
         "orta,guclu": {
-          "quick": [12, 25],
-          "full": [12, 25]
+          "quick": [12, 25]
         }
       },
       "gapNoonMin": {
         "_": "terfi aralığı öğle, en kısa",
         "orta,guclu": {
-          "quick": [8, null],
-          "full": [8, null]
+          "quick": [8, null]
         }
       },
       "gapPmMed": {
         "_": "terfi aralığı öğleden sonra, medyan",
         "orta,guclu": {
-          "quick": [18, 35],
-          "full": [18, 35]
+          "quick": [18, 35]
         }
       },
       "gapPmMin": {
         "_": "terfi aralığı öğleden sonra, en kısa (taban promo.gap en çok 12 sn güvenceler; doğal aralık p10 ve floorPm ile izlenir)",
         "orta,guclu": {
-          "quick": [12, null],
-          "full": [12, null]
+          "quick": [12, null]
         }
       },
       "promoPm": {
         "_": "öğleden sonra saat başı terfi ekranı (medyan)",
         "orta,guclu": {
-          "quick": [null, 2],
-          "full": [null, 4]
+          "quick": [null, 2]
         }
       },
       "sv": {
         "_": "18:00 (ya da ölüm) seviyesi, medyan",
         "zayif": {
-          "quick": [8, null],
-          "full": [8, null]
+          "quick": [8, null]
         },
         "orta": {
-          "quick": [15, 25],
-          "full": [18, 30]
+          "quick": [15, 25]
         },
         "guclu": {
-          "quick": [18, 30],
-          "full": [22, 35]
+          "quick": [18, 30]
         }
       },
       "bossNoonMed": {
         "_": "12:00 boss ölüm süresi (doğuştan), medyan. K12 (Cenk 2026-12-09, balance-spec §9/9 ve §13): 12:00 Hayro Şef kısa kanca, görüş içinde girer (boss.enter), can × boss.hpW; hedef orta 10–15 sn, güçlü 8–12 sn; öğleden sonra boss'u asıl karşılaşma (bossPmMed değişmedi). Eski bant (G1, §11) yaklaşma süresini de sayıyordu (ilk vuruş doğuştan 14–22 sn). cum3: hafta × gün boss canı ×1,71",
         "orta": {
           "quick": [8, 20],
-          "full": [10, 24],
           "cum3": {
-            "quick": [10, 25],
-            "full": [12, 32]
+            "quick": [10, 25]
           }
         },
         "guclu": {
           "quick": [6, 16],
-          "full": [8, 18],
           "cum3": {
-            "quick": [8, 20],
-            "full": [10, 22]
+            "quick": [8, 20]
           }
         }
       },
       "bossNoonMin": {
         "_": "12:00 boss ölüm süresi, en kısa",
         "orta,guclu": {
-          "quick": [6, null],
-          "full": [6, null]
+          "quick": [6, null]
         }
       },
       "bossPmMed": {
         "_": "öğleden sonra boss ölüm süresi, medyan (Cenk: 14 sn 'çok kolay'). G1: Pzt ve Cum h1 bandı aynı; cum3 bandı hafta × gün boss canı ×1,71 için ayrı (eskiden tek bant, 3. hafta Cuma doğal olarak dışarı taşıyordu)",
         "orta": {
           "quick": [18, 40],
-          "full": [22, 50],
           "cum3": {
-            "quick": [20, 50],
-            "full": [25, 65]
+            "quick": [20, 50]
           }
         },
         "guclu": {
           "quick": [15, 30],
-          "full": [18, 35],
           "cum3": {
-            "quick": [15, 40],
-            "full": [18, 48]
+            "quick": [15, 40]
           }
         }
       },
       "bossPmMin": {
         "_": "öğleden sonra boss ölüm süresi, en kısa",
         "orta,guclu": {
-          "quick": [8, null],
-          "full": [8, null]
+          "quick": [8, null]
         }
       },
       "bossPmKill": {
         "_": "öğleden sonra doğan boss'ların devrilme oranı",
         "orta": {
-          "quick": [0.5, null],
-          "full": [0.5, null]
+          "quick": [0.5, null]
         },
         "guclu": {
-          "quick": [0.7, null],
-          "full": [0.7, null]
+          "quick": [0.7, null]
         }
       },
       "lateLoss": {
         "_": "kayıpların 17:55 sonrası payı (gün sonu kilidi)",
         "zayif": {
-          "quick": [null, 0.25],
-          "full": [null, 0.25]
+          "quick": [null, 0.25]
         }
       },
       "win": {
         "_": "kazanma oranı (gün başına). FS3/FS4 (Cenk 2026-12-03): orta Cum h1 kısa %50–60 (tüm personalar), tam %45–85 → FS5 %45–70; diğer satırlar aynı oranla kaydırıldı (character-kits §11–12)",
         "zayif": {
           "pzt1": {
-            "quick": [0.3, 0.6],
-            "full": [0.15, 0.5]
+            "quick": [0.3, 0.6]
           },
           "cum1": {
-            "quick": [0.15, 0.4],
-            "full": [0.1, 0.35]
+            "quick": [0.15, 0.4]
           },
           "cum3": {
-            "quick": [0.05, 0.3],
-            "full": [0.03, 0.2]
+            "quick": [0.05, 0.3]
           }
         },
         "orta": {
           "pzt1": {
-            "quick": [0.6, 0.85],
-            "full": [0.6, 0.9]
+            "quick": [0.6, 0.85]
           },
           "cum1": {
-            "quick": [0.5, 0.6],
-            "full": [0.45, 0.7]
+            "quick": [0.5, 0.6]
           },
           "cum3": {
-            "quick": [0.3, 0.55],
-            "full": [0.25, 0.7]
+            "quick": [0.3, 0.55]
           }
         },
         "guclu": {
           "pzt1": {
-            "quick": [0.75, 1],
-            "full": [0.7, 1]
+            "quick": [0.75, 1]
           },
           "cum1": {
-            "quick": [0.65, 0.9],
-            "full": [0.6, 0.95]
+            "quick": [0.65, 0.9]
           },
           "cum3": {
-            "quick": [0.45, 0.8],
-            "full": [0.4, 0.85]
+            "quick": [0.45, 0.8]
           }
         }
       },
       "hurtPm": {
         "_": "öğleden sonra saat başı alınan hasar (maxHp oranı), medyan. Yeni profillere göre (Faz A ayar turu: boss öldürebilsin): orta için tehdit, güçlü için uyarı",
         "orta": {
-          "quick": [0.25, 0.6],
-          "full": [0.3, 0.7]
+          "quick": [0.25, 0.6]
         },
         "guclu": {
-          "quick": [0.2, 0.5],
-          "full": [0.25, 0.6]
+          "quick": [0.2, 0.5]
         }
       },
       "minHpPm": {
         "_": "öğleden sonra en düşük can oranı, p10: üst sınır en az bir 'az kaldı' anını sınar. Kazanma hedefi < %100 olan satırlarda p10 = 0 doğal, alt sınır yok",
         "orta": {
-          "quick": [null, 0.35],
-          "full": [null, 0.35]
+          "quick": [null, 0.35]
         },
         "guclu": {
-          "quick": [null, 0.5],
-          "full": [null, 0.5]
+          "quick": [null, 0.5]
         }
       },
       "bossShare": {
         "_": "alınan hasarın tek boss türünden gelen en büyük payı",
         "orta": {
-          "quick": [null, 0.5],
-          "full": [null, 0.5]
+          "quick": [null, 0.5]
         }
       },
       "enemyAm": {
         "_": "canlı sıradan düşman ortalaması, sabah (hafta ve gün kalabalık çarpanı Cum h3'te ×1,3)",
         "zayif,orta,guclu": {
-          "quick": [10, 110],
-          "full": [10, 110]
+          "quick": [10, 110]
         }
       },
       "enemyNoon": {
         "_": "canlı sıradan düşman ortalaması, öğle (güçlü kalabalığı hızlı temizler)",
         "zayif,orta": {
-          "quick": [100, 220],
-          "full": [100, 220]
+          "quick": [100, 220]
         },
         "guclu": {
-          "quick": [60, 220],
-          "full": [60, 220]
+          "quick": [60, 220]
         }
       },
       "spread": {
@@ -602,36 +549,31 @@
       "floorPm": {
         "_": "öğleden sonra puan terfilerinin (zarf hariç) tabanda bekleme oranı: taban güvenlik ağı, çözüm değil. G1: Faz A ayar turu puan çarpanını (pace.xp 6 → 7,5) bilerek artırdı; o günden beri kısa %11–17, tam %8–12 (N=32) ve terfi aralığı medyanı bantta (ös 19–31 sn). Bant %10 → kısa %20 / tam %15; taban terfilerin 5'te 4'ünden fazlasına dokunmuyor",
         "orta,guclu": {
-          "quick": [null, 0.2],
-          "full": [null, 0.15]
+          "quick": [null, 0.2]
         }
       },
       "ultiFill": {
         "_": "ulti dolum süresi (gerçek sn, ateşlemeden hazır olana), medyan",
         "orta,guclu": {
-          "quick": [45, 90],
-          "full": [45, 90]
+          "quick": [45, 90]
         }
       },
       "enemyPm": {
         "_": "canlı sıradan düşman ortalaması, öğleden sonra (tavan 220)",
         "zayif,orta,guclu": {
-          "quick": [150, 225],
-          "full": [150, 225]
+          "quick": [150, 225]
         }
       },
       "evoRun": {
         "_": "mesai başı evrim (ortalama; Faz D slot 4 + kit havuzu kabulü, character-kits §5)",
         "orta": {
-          "quick": [0.8, null],
-          "full": [1.6, null]
+          "quick": [0.8, null]
         }
       },
       "sv5": {
         "_": "mesai sonu sv 5 silah sayısı (medyan; Faz D kabulü ≥ 1)",
         "orta,guclu": {
-          "quick": [1, null],
-          "full": [1, null]
+          "quick": [1, null]
         }
       }
     }

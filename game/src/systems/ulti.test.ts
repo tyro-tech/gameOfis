@@ -37,10 +37,9 @@ describe('ulti çubuğu', () => {
     expect(b.v).toBe(100);
     expect(b.ready).toBe(true);
   });
-  it('PACE.ultiFill: kısa 1,15 · tam 1,45; çarpan dolumu ölçekler', () => {
-    expect(PACE.quick.ultiFill).toBe(1.15);
-    expect(PACE.full.ultiFill).toBe(1.45);
-    const b = new UltiBar(PACE.full.ultiFill, 1, 0);
+  it('PACE.ultiFill 1,15; çarpan dolumu ölçekler', () => {
+    expect(PACE.ultiFill).toBe(1.15);
+    const b = new UltiBar(1.45, 1, 0);
     b.tick(1, 100);
     expect(b.v).toBeCloseTo(BAR.base * 100 * 1.45);
   });

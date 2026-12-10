@@ -28,7 +28,6 @@ function scene(lead: boolean, boss: Enemy, others: Enemy[]) {
     en: [boss, ...others],
     bosses: [boss],
     ot: 0,
-    quick: true,
     rng: { next: () => 0.5 },
     events: { emit: (k: string) => ev.push(k) },
     enemySay: () => {},

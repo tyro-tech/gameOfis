@@ -1,13 +1,14 @@
 /**
- * Faz 2 mantığı (docs/design/faz2-systems.md R8–R12): bayrak, takaslı pasif çarpanları, departman bonusu, Öğle Arası.
+ * Faz 2 mantığı (docs/design/faz2-systems.md R8–R11): bayrak, takaslı pasif çarpanları, departman bonusu. (R12 Öğle
+ * Arası F6B'de silindi, Cenk 2026-12-10: "tamamen kalksın".)
  * Saf modül (sahne bilmez; Vitest). Kart teklifi `systems/progression.ts`, Tadil dalları `systems/weapons.ts`.
  *
  * METİN KURALI: ad/açıklama Cenk onaylı (2026-12-01) ve veride; oyuncuya yalnız `approved: true` iken çıkar
- * (`f2CardText`, `f2UpgText`, `lunchText`). Cenk 2026-12-02: "Faz 2'yi yaptır, canlıya aldır" → `approved: true`.
- * `false` yapılırsa yeni kartlar, kalemler, Öğle Arası ve boss maddesi oyunda hiç teklif edilmez (kapı testi
+ * (`f2CardText`, `f2UpgText`). Cenk 2026-12-02: "Faz 2'yi yaptır, canlıya aldır" → `approved: true`.
+ * `false` yapılırsa yeni kartlar, kalemler ve boss maddesi oyunda hiç teklif edilmez (kapı testi
  * `faz2.test.ts`); `?faz2` yerel test kancası açar. `neutralize()` takaslıları `PD`'ye ekler (envanter/mola ikonu
  * okusun diye); kart yüzü ve Özlük onaylı metni `f2CardText`/`f2UpgText`'ten okur. Sahne yapıştırıcısı
- * `systems/faz2-fx.ts`, ekran `UIScene.showCards` (terfi + Öğle), `ShopScene` (Özlük 10 kalem).
+ * `systems/faz2-fx.ts`, ekran `UIScene.showCards` (terfi), `ShopScene` (Özlük 10 kalem).
  */
 import {
   type Branch,
@@ -147,45 +148,6 @@ export function capHeal(st: { sec: number; got: number }, rt: number, amt: numbe
   return g;
 }
 
-// ---------- R12 Öğle Arası ----------
-export type LunchPick = 'tabldot' | 'masa' | 'tatli' | 'skip';
-/**
- * Öğle Arası saati: 12:30'da (`t` ≥ `lunch.t`) bir kez açılır. Boss (12:00 Hayro) sahnedeyse beklenir, devrilince
- * `bossDelay` sn (gerçek) sonra açılır; 13:30'da (`lunch.until`) boss hâlâ ayaktaysa beklemek biter, Öğle yine açılır
- * (Bedo §9.1: "Hayro devrilince; en geç 13:30"; boss sahnede kalır, mola bitince dövüş sürer). Terfi / ara sahne
- * açıksa (`blocked`) her zaman kapanınca.
- */
-export class LunchClock {
-  done = false;
-  private wait = -1;
-  private sawBoss = false;
-  constructor(
-    readonly on: boolean,
-    private cfg = FAZ2.lunch,
-  ) {
-    if (!on) this.done = true;
-  }
-  /** true = şimdi aç (bir kez) */
-  tick(t: number, rt: number, bossAlive: boolean, blocked: boolean): boolean {
-    if (this.done || t < this.cfg.t) return false;
-    if (t > this.cfg.until) {
-      // beklemeyi bırakma saati: boss'u ve boss sonrası payı beklemez, yalnız açık ekranı bekler
-      if (blocked) return false;
-      this.done = true;
-      return true;
-    }
-    if (bossAlive) {
-      this.sawBoss = true;
-      this.wait = -1;
-      return false;
-    }
-    if (this.sawBoss && this.wait < 0) this.wait = rt + this.cfg.bossDelay;
-    if (rt < this.wait || blocked) return false;
-    this.done = true;
-    return true;
-  }
-}
-
 /** Faz 2 run durumu (GameScene tutar; `Loadout`'a aynı nesneler girer). */
 export interface Faz2Run {
   on: boolean;
@@ -208,18 +170,10 @@ export interface Faz2Run {
   kapsam: number;
   /** Atla: bu run'da kaç kez */
   skips: number;
-  /** Öğle Arası */
-  lunch: LunchClock;
-  lunchPick: LunchPick | null;
-  /** Tabldot: max can çarpanı; Tatlı: XP çarpanı `xpUntil` oyun saatine kadar */
-  hpMul: number;
-  xpUntil: number;
   /** İkram can kovası */
   heal: { sec: number; got: number };
-  /** açık Öğle Arası teklifi (ekran açıkken; seçilince null) */
-  lunchOffer: LunchOffer | null;
 }
-export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = {}): Faz2Run {
+export function newRun(on: boolean, opt: { kapsam?: number } = {}): Faz2Run {
   return {
     on,
     mod: {},
@@ -231,20 +185,13 @@ export function newRun(on: boolean, opt: { kapsam?: number; lunch?: boolean } = 
     banned: new Set(),
     kapsam: on ? (opt.kapsam ?? 0) : 0,
     skips: 0,
-    lunch: new LunchClock(on && !!opt.lunch),
-    lunchPick: null,
-    hpMul: 1,
-    xpUntil: 0,
     heal: { sec: -1, got: 0 },
-    lunchOffer: null,
   };
 }
-/** Run primine toplamsal ek pay (Atla × `atla.pay` + Öğle'de inmeme `lunch.pay`); yoksa 0. */
+/** Run primine toplamsal ek pay (Atla × `atla.pay`); yoksa 0. */
 export function runPay(r: Faz2Run) {
-  return r.skips * FAZ2.atla.pay + (r.lunchPick === 'skip' ? FAZ2.lunch.pay : 0);
+  return r.skips * FAZ2.atla.pay;
 }
-/** Tatlı aktif mi: XP çarpanı */
-export const lunchXp = (r: Faz2Run, t: number) => (t < r.xpUntil ? FAZ2.lunch.xpMul : 1);
 /** Atla (R11) şu an kullanılabilir mi: Faz 2 açık, Özlük'te alınmış (sv ≥ 1), run hakkı (`atla.max`) bitmemiş */
 export const canSkip = (r: Faz2Run, atlaLv: number) => r.on && atlaLv > 0 && r.skips < FAZ2.atla.max;
 
@@ -292,16 +239,3 @@ export function f2UpgText(id: string, search = '', data: Faz2Data = FAZ2) {
   const u = UPG_F2[id];
   return faz2On(search, data) && u?.name ? { name: u.name, desc: u.desc ?? '' } : null;
 }
-/** Öğle Arası başlığı + kart metinleri; kapalıyken null */
-export const lunchText = (search = '', data: Faz2Data = FAZ2) =>
-  faz2On(search, data) ? data.text.lunch : null;
-
-/** Öğle Arası teklifi (R12): sabit kartlar + Masa Sohbeti'nin pasif kartı (yoksa o kart gelmez) */
-export interface LunchOffer<C = unknown> {
-  picks: LunchPick[];
-  /** Masa Sohbeti: `rollOptions(..., { only: 'p', n: 1 })` */
-  masa: C | null;
-}
-/** Öğle kartları: Masa Sohbeti yalnız pasif kartı varken; "inme" (`skip`) her zaman (düğme) */
-export const lunchPicks = (hasMasa: boolean): LunchPick[] =>
-  hasMasa ? ['tabldot', 'masa', 'tatli', 'skip'] : ['tabldot', 'tatli', 'skip'];

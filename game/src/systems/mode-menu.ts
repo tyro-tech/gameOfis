@@ -5,14 +5,14 @@ import type { FlowEvent } from './flow-machine';
 import type { ModeId } from './mode';
 
 /**
- * Mod menüsü (F5A; vizyon §4, ADR 0016 §2): Hikâye · Survivor · Fazla Mesai, Kısa/Tam ayrı bir ayar (mevcut
- * `prefs.pace`). Saf modül (Phaser yok, `Save` yok); sahne `scenes/ModeScene.ts`. Birim testi mode-menu.test.ts.
+ * Mod menüsü (F5A; vizyon §4, ADR 0016 §2): Hikâye · Survivor · Fazla Mesai (F6B: tek tempo, `prefs.pace` yok;
+ * eski Kısa/Tam yeri `pace` kutusu olarak boş kalır, yerleşim değişmesin). Saf modül (Phaser yok, `Save` yok); sahne `scenes/ModeScene.ts`. Birim testi mode-menu.test.ts.
  *
  * BAYRAK: `modes.json menu.on` (varsayılan `true`, F5F) ya da yerel test kancası `?modes` (`?modes=0` kapatır). Kapalıyken
  * akış birebir bugünkü: açılış → Personel Dosyası, Hikâye seçilemez (`story.enabled: false`).
  * Açıkken ana menü = mod ekranı: Hikâye (yalnız Pınar) doğrudan sabaha; Survivor ve Fazla Mesai Personel Dosyası'na
  * (persona seçimi) mod seçili olarak gider, oradan "Modlar" ile geri. Kilitli mod yok (Fazla Mesai baştan açık).
- * Kayıt şeması değişmez: son mod `prefs.mode` (zaten `story` kabul eder), tempo `prefs.pace`.
+ * Kayıt: son mod `prefs.mode` (zaten `story` kabul eder).
  */
 export interface MenuData {
   on: boolean;
@@ -256,7 +256,7 @@ export function menuLayout(
     bottom = H - sa.bottom - 10,
     cw = Math.min(COL_W, R - L),
     cx = Math.round((L + R) / 2);
-  // alttan yukarı: düğme satırı, Kısa/Tam
+  // alttan yukarı: düğme satırı, eski Kısa/Tam yeri (F6B: boş, yerleşim sabit)
   const rowY = bottom - ROW_H,
     third = Math.floor((cw - 2 * 8) / 3),
     row = [{ x: Math.round(cx - third / 2), y: rowY, w: third, h: ROW_H }],

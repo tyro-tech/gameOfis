@@ -224,7 +224,7 @@ describe('gün sonu (applyDayEnd, Faz E açık)', () => {
       kills: 0,
       stats: emptyStats(),
     }) as unknown as SaveData;
-  const run: RunResult = { win: true, kills: 0, level: 1, t: 900, rule: 'pzt', quick: true };
+  const run: RunResult = { win: true, kills: 0, level: 1, t: 900, rule: 'pzt' };
   it.runIf(v2On())('eski kayıt (rel/gifts yok) yüklenir; eşik geçince hediye + YENİ kartı', () => {
     const sv = { ...base(), rel: { murat: 2 }, secim: { murat: 'listen', rel: { murat: 1 } } } as SaveData;
     const pay: Pay = { base: 100, mult: 1, total: 100, why: [] };

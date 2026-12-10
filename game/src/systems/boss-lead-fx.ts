@@ -116,12 +116,12 @@ export function leadBegin(g: GameScene, boss: Enemy, a: Pick<AtkDef, 'count' | '
   if (!L || !leadReady(g, boss)) return;
   const d = L.d;
   boss.led = true;
-  const tu = leadTune(a, !!g.ot, d, !!g.quick); // boss'un retinue girdisi > tempo (BL3 `pace`) > genel
+  const tu = leadTune(a, !!g.ot, d, true); // boss'un retinue girdisi > tempo (BL3 `pace.quick`) > genel
   const enc = (boss.enc ??= new Encounter(boss.type)); // giriş kartı olmadan gelen boss da makineye girer
   const it = enc.leadStart(tu); // makine kararı: kilit + maiyet niyeti; uygulama burada
   if (!it.length) return; // bitmiş karşılaşma lider olmaz
   let join: Enemy[] = [];
-  const rm = retinueMul(d, !!g.quick); // BL2: maiyet canı/hasarı, lider boss hasarı (BL3: tempo başına)
+  const rm = retinueMul(d, true); // BL2: maiyet canı/hasarı, lider boss hasarı (BL3: tempo başına)
   for (const i of it) if (i.k === 'retinue') join = retinue(g, L, boss, tu.n, rm);
   const dx = g.p.x - boss.x,
     dy = g.p.y - boss.y,

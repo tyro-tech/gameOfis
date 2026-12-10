@@ -11,7 +11,7 @@ import { EVOS, PD, WD, type TagId } from '../data';
 import type { CardOption } from './progression';
 import { TAGS, tagsOf } from './tags';
 import { isTrade } from './faz2';
-import { deptChips, lunchChips, modChips, tradeChips, type ChipPart } from '../ui/faz2-card';
+import { deptChips, modChips, tradeChips, type ChipPart } from '../ui/faz2-card';
 
 /** STANDART · NADİR · DESTANSI · EFSANE */
 export type Rarity = 0 | 1 | 2 | 3;
@@ -19,9 +19,8 @@ export const RARITY_NAME = ['STANDART', 'NADİR', 'DESTANSI', 'EFSANE'] as const
 /** bant rengi (ink `#1b1724` üstünde ≥ 8:1) */
 export const RARITY_COL = [0xc9d1de, 0x8fb8ff, 0xd6a6ff, 0xffcf4d] as const;
 
-/** Sunumdaki kart (terfi kartı + Öğle Arası kartı) */
-export type ModelCard =
-  CardOption | { kind: 'lunch'; pick: 'tabldot' | 'masa' | 'tatli'; masa: CardOption | null };
+/** Sunumdaki kart (terfi kartı; Öğle Arası kartı F6B'de silindi) */
+export type ModelCard = CardOption;
 
 /** İmza değiştirici (Faz D kiti): Tadil dalı ama imza silahında; DESTANSI (Bedo §4.2) */
 export function rarityOf(o: ModelCard): Rarity {
@@ -38,7 +37,7 @@ export function rarityOf(o: ModelCard): Rarity {
     case 'p':
       return o.lv && !isTrade(o.id) ? 0 : 1;
     default:
-      return 0; // can, Öğle Arası
+      return 0; // can
   }
 }
 
@@ -127,7 +126,7 @@ const fromChips = (p: ChipPart[]): DeltaRow[] => p.map((c) => ({ k: '', b: c.t, 
 /**
  * Kartın sayısal satırları (kazanç önce, bedel sonra). `w` şu anki silahlar (evrimde temel silahın seviyesi).
  * Silah: Hasar a → b (+%x), Alan a → b (+n); yeni silah: Hasar yok → b. Pasif: Etki toplam a → b (fark tek SV).
- * Takaslı/Tadil/departman/Öğle: veriden çip metni (ad sütunu boş). Perk, can: [] / tek satır.
+ * Takaslı/Tadil/departman: veriden çip metni (ad sütunu boş). Perk, can: [] / tek satır.
  */
 export function deltaRows(o: ModelCard, w: Record<string, number> = {}): DeltaRow[] {
   switch (o.kind) {
@@ -189,9 +188,6 @@ export function deltaRows(o: ModelCard, w: Record<string, number> = {}): DeltaRo
       return fromChips(deptChips(o.id));
     case 'heal':
       return [{ k: 'Can', b: o.amt > 100 ? 'tam' : `+${o.amt}`, good: true }];
-    case 'lunch':
-      if (o.pick === 'masa') return o.masa ? deltaRows(o.masa, w) : [];
-      return fromChips(lunchChips(o.pick));
     default:
       return [];
   }

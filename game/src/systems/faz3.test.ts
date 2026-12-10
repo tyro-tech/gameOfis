@@ -31,7 +31,6 @@ const run = (o: Partial<RunResult> = {}): RunResult => ({
   level: 10,
   t: 900,
   rule: 'sal',
-  quick: false,
   week: 4,
   persona: 'pinar',
   ...o,
@@ -53,7 +52,6 @@ const sv0 = (o: Partial<SaveData> = {}): SaveData => ({
   seenUnlock: [],
   bestKills: 0,
   bestPay: 0,
-  fullWins: 0,
   friWins: 0,
   ...o,
 });

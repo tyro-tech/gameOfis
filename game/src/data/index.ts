@@ -90,8 +90,6 @@ export interface Persona {
   /** puan toplama menzili çarpanı (Serkan 1.4) */
   magnet?: number;
   dmgTaken: number;
-  /** tam mesaide alınan hasar (yoksa dmgTaken). Kısa mesai sertliği tam mesaide iki kat süre boss temasıyla katlanıyor (FS4) */
-  dtkFull?: number;
   /** çay (pickup) iyileştirme çarpanı (Murat Bey 2) */
   teaMul?: number;
   revive?: number;
@@ -945,7 +943,7 @@ export interface DeptFx {
   /** devirince XP +oran */
   xp?: number;
 }
-/** Faz 2 (R8–R12) bayrak + sayılar (`faz2.json`); metin yok. `approved: false` iken özellik oyunda kapalı. */
+/** Faz 2 (R8–R11; R12 Öğle Arası F6B'de silindi) bayrak + sayılar (`faz2.json`); metin yok. `approved: false` iken özellik oyunda kapalı. */
 export interface Faz2Data {
   approved: boolean;
   trade: { newW: number; ownW: number; maxDistinct: number };
@@ -953,26 +951,6 @@ export interface Faz2Data {
   /** R9: `first` run'daki ilk uygun terfide departman kartı sabit (Bedo §9.2), sonra havuzda ağırlık `w` */
   dept: { first?: boolean; w: number; healCap: number };
   atla: { pay: number; max: number };
-  lunch: {
-    t: number;
-    until: number;
-    bossDelay: number;
-    hpMul: number;
-    xpMul: number;
-    xpT: number;
-    pay: number;
-  };
-  /**
-   * Faz 2 ekran metni (Cenk onaylı 2026-12-01, `approvals/2026-12-01-faz2-lines.md`): Öğle Arası başlığı ve kartları
-   * (`skip` = yemekhaneye inme düğmesi). Kart/kalem adları kendi verisinde (`pd.json`, `tags.json`, `wd.json mods`,
-   * `upg.json`). Hepsi yalnız `approved: true` iken oyuncuya çıkar (`systems/faz2.ts` `f2CardText`/`lunchText`).
-   */
-  text: {
-    lunch: {
-      title: string;
-      opts: Record<'tabldot' | 'masa' | 'tatli' | 'skip', { name: string; desc: string }>;
-    };
-  };
 }
 export const FAZ2 = FAZ2_ as Faz2Data;
 /** Faz 3 bayrağı + R17 sayıları (`faz3.json`; docs/design/faz3-systems.md §0, §2) */
@@ -1100,13 +1078,13 @@ export interface OvertimeTune {
   /** saat başına kapanış boss'u; `board` = final (Yönetim Kurulu: 3 GM üyesi) */
   bosses: string[];
   /** saat 1 iş yükü (öldürülecek düşman); saat h = q1 × (1 + qStep·(h−1)) */
-  q1: { quick: number; full: number };
+  q1: { quick: number };
   qStep: number;
   /** düşman havuzu ve puan değeri için sabit oyun saati (800 = 17:00) */
   baseT: number;
   /** düşman canı büyümesi için oyun saati (girişe göre; can = (1 + hpT/220) × …) */
   hpT: { title: number; stay: number };
-  stallAfter: { quick: number; full: number };
+  stallAfter: { quick: number };
   stallEvery: number;
   /** "Mesai uzadı" takviyesi: 1 güçlü + (stallPack − 1) normal, iş yüküne eklenir */
   stallPack: number;
@@ -1116,7 +1094,7 @@ export interface OvertimeTune {
    * Boss evresinde kaçma önlemi (T7, 2026-12-02): boss `after` sn içinde düşmediyse her `every` sn'de boss hızı
    * × (1 + mul), tavan oyuncu hızı × over (yetişir, sonsuz kiting yok). Saat 09:00 GM'si hariç (kendi `dawn.hold`'u).
    */
-  bossRush: { after: { quick: number; full: number }; every: number; mul: number; over: number };
+  bossRush: { after: { quick: number }; every: number; mul: number; over: number };
   strong: string[];
   strongStep: number;
   bugs: string[];
@@ -1189,13 +1167,10 @@ export interface BossLeadData {
   retinue?: { hp: number; dmg: number; boss?: number };
   formation: { rows: number[]; gap: number; back: number; lead: number; catchUp: number };
   talk: { order: ('join' | 'flee')[]; gap: [number, number]; hist: number };
-  /** BL3 tempo başına ayar (kısa `quick`, tam `full`): süre, serbest kalma, maiyet çarpanı genel değeri ezer */
-  pace?: Partial<
-    Record<
-      'quick' | 'full',
-      { timer?: number; release?: number; retinue?: { hp: number; dmg: number; boss?: number } }
-    >
-  >;
+  /** BL3 tempo ayarı (F6B: tek tempo `quick`): süre, serbest kalma, maiyet çarpanı genel değeri ezer */
+  pace?: {
+    quick?: { timer?: number; release?: number; retinue?: { hp: number; dmg: number; boss?: number } };
+  };
   ot: { timer: boolean };
   /** ekip onaylı satırlar: `bossLead.join.<boss>`, `bossLead.flee`, `bossLead.flee.<boss>` */
   lines: Record<string, string[]>;

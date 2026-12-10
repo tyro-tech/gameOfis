@@ -60,7 +60,8 @@ export interface RunRec {
   evo?: number;
   wl?: Record<string, number>;
 }
-export type Tempo = 'quick' | 'full' | 'ot';
+/** ölçü kipi: mesai (`quick`; F6B tek tempo) ya da Fazla Mesai */
+export type Tempo = 'quick' | 'ot';
 export type Metrics = Record<string, number | string | null>;
 
 /** Oyun saati dönemleri (dahil): sabah 09–11, öğle 12–14, öğleden sonra 15–17 */
@@ -244,7 +245,7 @@ export function hurtBreakdown(
       }
     }
   if (!any) return null;
-  const hp = hurtPm === undefined ? (measure(R, 'full').hurtPm as number | null) : hurtPm;
+  const hp = hurtPm === undefined ? (measure(R, 'quick').hurtPm as number | null) : hurtPm;
   const row = (k: string, cat: HurtCat, v: number): HurtRow => {
     const share = tot > 0 ? v / tot : 0;
     return { k, cat, share, pm: hp == null ? null : share * hp };

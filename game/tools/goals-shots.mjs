@@ -48,7 +48,6 @@ const SAVE = {
   seenUnlock: ['ibo'],
   bestKills: 212,
   bestPay: 90,
-  fullWins: 0,
   friWins: 0,
   evoSeen: ['venti'],
   stats: {

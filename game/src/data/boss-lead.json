@@ -20,10 +20,9 @@
   "release": 10,
   "_retinue": "BL2 (Bedo 2026-12-04, balance-spec §10): maiyet canı × hp, temas hasarı × dmg; lider boss'un saldırı hasarı × boss (saat dururken; serbest kalınca geri alınır). Maiyet boss'u mermiden kalkanlıyordu (TTK 31 → 48 sn)",
   "retinue": { "hp": 0.4, "dmg": 0.5, "boss": 0.75 },
-  "_pace": "BL3 (2026-12-04, balance-spec §10): tempo başına ayar, genel timer/release/retinue değerini ezer (boss'a özel `boss` yine önde). Kısa: maiyet boss'u kalkanlamıyor (mermi maiyeti deler), saat boss devrilene dek durur (90 sn neredeyse hiç dolmaz). Tam: 60 sn sonra 'Toplantı uzadı', 5 sn sonra saat akar (F2: BL3'ün 35 sn'si Cenk'in onayladığı 60–90 sn aralığına çekildi, timerMin yine 60; bayrak kapalı)",
+  "_pace": "BL3 (2026-12-04, balance-spec §10): tempo başına ayar, genel timer/release/retinue değerini ezer (boss'a özel `boss` yine önde). Maiyet boss'u kalkanlamıyor (mermi maiyeti deler), saat boss devrilene dek durur (90 sn neredeyse hiç dolmaz). F6B: tek tempo (quick); tam mesai dalı silindi",
   "pace": {
-    "quick": { "timer": 90, "release": 5, "retinue": { "hp": 0.4, "dmg": 0.5, "boss": 0.75 } },
-    "full": { "timer": 60, "release": 5, "retinue": { "hp": 0.7, "dmg": 0.8, "boss": 1 } }
+    "quick": { "timer": 90, "release": 5, "retinue": { "hp": 0.4, "dmg": 0.5, "boss": 0.75 } }
   },
   "_flee": "kaçanlar: hız çarpanı, ekrandan çıkınca ödülsüz gider; maxT sn sonra yine gider",
   "flee": {

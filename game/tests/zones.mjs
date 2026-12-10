@@ -64,7 +64,7 @@ const SAVE = {
   gold: 420,
   runs: 4,
   wins: 2,
-  prefs: { mode: 'survivor', pace: 'quick', persona: 'pinar' },
+  prefs: { mode: 'survivor', persona: 'pinar' },
 };
 const PHONE = { deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 const VIEWS = [

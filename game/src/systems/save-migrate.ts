@@ -81,6 +81,16 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
       d.bossMet = Object.fromEntries(Object.entries(d.bossMet).filter(([k]) => k.includes(':')));
     return d;
   },
+  // 9 → 10 (F6B, Cenk 2026-12-10): tek tempo; tam mesai ve Öğle Arası oyundan silindi. Tempo tercihi `prefs.pace`
+  // (Kısa/Tam) ve tam mesai kazanç sayacı `fullWins` düşer: her kazanç zaten `wins`'te (kısa mesai hedefi artık
+  // `wins` sayar, eski tam mesai kazançları da dahil). Öğle Arası'nın ilk-kez ipucu bayrağı (`tips` 'ogle') düşer.
+  // Başka ilerleme etkilenmez.
+  (d) => {
+    if (isObj(d.prefs)) delete d.prefs.pace;
+    delete d.fullWins;
+    if (Array.isArray(d.tips)) d.tips = d.tips.filter((x) => x !== 'ogle');
+    return d;
+  },
 ];
 
 /** Eski tek takvimli kayıtta Hikâye oynanmış mı (8. şema göçü): Hikâye sonu, pano ipucu ya da tur izi. */
@@ -175,7 +185,6 @@ export const SLICES = {
     'seenUnlock',
     'bestKills',
     'bestPay',
-    'fullWins',
     'friWins',
     'stats',
     'lastMood',
@@ -232,9 +241,8 @@ export const defaults = (): SaveData => ({
   seenUnlock: [],
   bestKills: 0,
   bestPay: 0,
-  fullWins: 0,
   friWins: 0,
-  prefs: { mode: null, pace: 'quick', persona: null },
+  prefs: { mode: null, persona: null },
   seen: { hero: [] },
   best: 0,
   tea: null,
@@ -286,7 +294,6 @@ const NUMS = [
   'kills',
   'bestKills',
   'bestPay',
-  'fullWins',
   'friWins',
   'best',
   'tries',
@@ -315,7 +322,6 @@ export function normalize(d: RawSave): SaveData {
   const p = isObj(o.prefs) ? o.prefs : {};
   o.prefs = {
     mode: prefMode(p.mode),
-    pace: p.pace === 'full' ? 'full' : 'quick',
     persona: strOrNull(p.persona),
     // schema 3: Murat'ın Torpili ayarı; yoksa açık (alan yazılmaz), yalnız boolean korunur
     ...(typeof p.torpil === 'boolean' ? { torpil: p.torpil } : {}),
@@ -359,8 +365,8 @@ export function normalize(d: RawSave): SaveData {
 
 /**
  * Eski anahtarları kayda kat. Anahtar varsa kayıttan yenidir (göçten sonra silinir; yine de varsa onu eski sürüm
- * ya da bir araç yazmıştır): tempo/mod/persona üzerine yazılır, rekor büyüğü, görülen kahramanlar birleşir.
- * Davranış eski okumayla aynı: `of_quick !== '0'` kısa, `+of_best || 0`, `of_hero_seen` JSON dizi.
+ * ya da bir araç yazmıştır): mod/persona üzerine yazılır, rekor büyüğü, görülen kahramanlar birleşir. `of_quick`
+ * (tempo) yalnız silinmek için okunur (F6B: tek tempo). `+of_best || 0`, `of_hero_seen` JSON dizi.
  * Döner: en az bir anahtar vardı mı.
  */
 export function absorbLegacy(sv: SaveData, lg: Legacy): boolean {
@@ -371,12 +377,11 @@ export function absorbLegacy(sv: SaveData, lg: Legacy): boolean {
     any = true;
     return v;
   };
-  const q = has('of_quick'),
-    m = has('of_mode'),
+  has('of_quick'); // F6B: tempo yok; anahtar yalnız "vardı" sayılır (açılışta silinir)
+  const m = has('of_mode'),
     p = has('of_persona'),
     b = has('of_best'),
     h = has('of_hero_seen');
-  if (q !== null) sv.prefs.pace = q === '0' ? 'full' : 'quick';
   if (m !== null) sv.prefs.mode = prefMode(m);
   if (p !== null) sv.prefs.persona = p;
   if (b !== null) sv.best = Math.max(sv.best, +b || 0);

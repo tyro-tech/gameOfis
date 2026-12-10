@@ -98,16 +98,15 @@ function roll(l: Loadout, seed: number, persona: string, o: RollOpts | undefined
   return { c, next: r.next() };
 }
 const RUNS: RunResult[] = [
-  { win: true, kills: 240, level: 10, t: 900, rule: 'sal', quick: false, week: 2, persona: 'pinar' },
-  { win: false, kills: 90, level: 5, t: 410, rule: 'cum', quick: true, week: 1, persona: 'ibo' },
-  { win: true, kills: 300, level: 12, t: 900, rule: 'cum', quick: true, week: 4, grade: 2, f2pay: 0.06 },
+  { win: true, kills: 240, level: 10, t: 900, rule: 'sal', week: 2, persona: 'pinar' },
+  { win: false, kills: 90, level: 5, t: 410, rule: 'cum', week: 1, persona: 'ibo' },
+  { win: true, kills: 300, level: 12, t: 900, rule: 'cum', week: 4, grade: 2, f2pay: 0.06 },
   {
     win: true,
     kills: 200,
     level: 9,
     t: 900,
     rule: 'per',
-    quick: false,
     agenda: 'sakin',
     curse: null,
     bonus: 12,

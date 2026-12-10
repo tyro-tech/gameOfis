@@ -27,7 +27,7 @@ import { toRunConfig, type RunCtx } from './run-config';
 
 const DIR = new URL('../../tests/fixtures/saves/', import.meta.url);
 const fixtures = readdirSync(DIR).filter((f) => f.endsWith('.json') && !f.startsWith('v99'));
-const ctx = (o: Partial<RunCtx> = {}): RunCtx => ({ pace: 'quick', seed: () => 7, day: 3, tea: null, ...o });
+const ctx = (o: Partial<RunCtx> = {}): RunCtx => ({ seed: () => 7, day: 3, tea: null, ...o });
 
 describe('bayrak', () => {
   it('varsayılan açık (veri, F5F); ?modes=0 kapatır; Hikâye modu veride kapalı (menü açar)', () => {
@@ -171,8 +171,6 @@ describe('bayrak kapalı eşliği', () => {
     // eğitim, Fazla Mesai ("Kal") Hikâye izinden etkilenmez
     expect(toRunConfig({ ...d, tutorial: true }, ctx({ story: true })).mode).toBe('tutorial');
     expect(toRunConfig({ ...d, ot: 'stay' }, ctx({ story: true })).mode).toBe('overtime');
-    expect(toRunConfig(d, ctx({ story: true })).pace).toBe('quick');
-    expect(toRunConfig(d, ctx({ story: true, pace: 'full' })).pace).toBe('full');
   });
   it('tutanak: Hikâye bayraksız ocağa (kazanç bilgisiyle); Survivor bayraksız bugünkü olay', () => {
     expect(shiftNext({ persona: 'pinar', weekEnd: false, win: true, mode: 'story' }, '?test').ev).toEqual({

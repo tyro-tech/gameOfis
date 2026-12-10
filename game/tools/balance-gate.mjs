@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Denge bot kapısı (docs/design/balance-spec.md §7): profil × tempo × gün satırlarını `balance.mjs` ile koşar, hedef
+// Denge bot kapısı (docs/design/balance-spec.md §7): profil × gün satırlarını (F6B: tek tempo) `balance.mjs` ile koşar, hedef
 // aralıklarla (data/balance.json `targets`, şartname §4) karşılaştırır. Satır başına OK / UYARI / KIRMIZI; bir KIRMIZI
 // varsa çıkış kodu 1. Hızlı ve tam kip `npm run check`'e girmez (tohum gürültüsü taşır); denge JSON'una ya da denge
 // kod yerlerine dokunan iş merge'den önce hızlı kapıyı gösterir. Check'e yalnız nöbetçi girer (G2, spec §7).
 //
-//   npm run balance:gate              # build + hızlı kip: 3 profil × 2 tempo × 3 gün = 18 satır, N=2 × 4 persona (~2,5 dk)
+//   npm run balance:gate              # build + hızlı kip: 3 profil × 3 gün = 9 satır, N=2 × 4 persona (~2,5 dk)
 //   npm run balance:gate -- --full    # N=8 + Fazla Mesai satırları (~9 dk); hızlı kipte yalnız sağlam ölçüler
 //                                     # (terfi aralığı, boss süresi, sv, taban) KIRMIZI verir, --full'da hepsi
 //   npm run balance:sentinel          # = --sentinel, build'siz (check zincirinde game:build'den sonra; ~30 sn)
@@ -51,20 +51,19 @@ const DAY_NAME = { pzt1: 'Pzt h1', cum1: 'Cum h1', cum3: 'Cum h3' };
 
 // ---------- satırlar ----------
 const rows = [];
-const inSentinel = (quick, dk, pk) => quick && SENTINEL.rows.some(([p, d]) => p === pk && d === dk);
-for (const quick of [true])
-  // F5X: tek tempo (tam mesai oyuncuya kapalı)
-  for (const [dk, day] of Object.entries(TG.days))
-    for (const [pk, env] of Object.entries(TG.profiles)) {
-      if (SENT && !inSentinel(quick, dk, pk)) continue;
-      rows.push({
-        name: `${quick ? 'kısa' : 'tam'} ${DAY_NAME[dk] ?? dk} ${PROF_NAME[pk] ?? pk}`,
-        prof: pk,
-        tempo: quick ? 'quick' : 'full',
-        day: dk,
-        env: { ...env, QUICK: quick ? '1' : '0', DAY: String(day), N: String(MODE.n), S0: String(MODE.s0) },
-      });
-    }
+const inSentinel = (dk, pk) => SENTINEL.rows.some(([p, d]) => p === pk && d === dk);
+// F6B: tek tempo (ölçü kipi `quick`); satır adı önekleri ("kısa …") GATE_ROWS süzgeçleri bozulmasın diye kalır
+for (const [dk, day] of Object.entries(TG.days))
+  for (const [pk, env] of Object.entries(TG.profiles)) {
+    if (SENT && !inSentinel(dk, pk)) continue;
+    rows.push({
+      name: `kısa ${DAY_NAME[dk] ?? dk} ${PROF_NAME[pk] ?? pk}`,
+      prof: pk,
+      tempo: 'quick',
+      day: dk,
+      env: { ...env, DAY: String(day), N: String(MODE.n), S0: String(MODE.s0) },
+    });
+  }
 if (FULL && TG.full.ot)
   for (const pk of TG.full.ot.profiles)
     rows.push({
@@ -76,7 +75,6 @@ if (FULL && TG.full.ot)
         ...TG.profiles[pk],
         MODE: 'overtime',
         ENTRY: 'title',
-        QUICK: '1',
         N: String(TG.full.ot.n),
         S0: '1',
       },

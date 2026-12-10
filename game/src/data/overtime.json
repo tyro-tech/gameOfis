@@ -7,8 +7,7 @@
     "hours": 6,
     "bosses": ["kuyruk", "can", "bedo", "gm", "m55", "board"],
     "q1": {
-      "quick": 110,
-      "full": 180
+      "quick": 110
     },
     "qStep": 0.25,
     "baseT": 800,
@@ -17,16 +16,14 @@
       "stay": 800
     },
     "stallAfter": {
-      "quick": 90,
-      "full": 150
+      "quick": 90
     },
     "stallEvery": 20,
     "stallPack": 7,
     "stallBoss": 6,
     "bossRush": {
       "after": {
-        "quick": 60,
-        "full": 90
+        "quick": 60
       },
       "every": 20,
       "mul": 0.25,

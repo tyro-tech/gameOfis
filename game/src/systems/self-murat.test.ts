@@ -23,7 +23,6 @@ const sv = (o: Partial<SaveData> = {}) =>
     earned: 0,
     bestKills: 0,
     bestPay: 0,
-    fullWins: 0,
     friWins: 0,
     seenUnlock: [],
     ...o,
@@ -51,7 +50,7 @@ describe('FK2 Murat Bey: gizli persona açılışı', () => {
     expect(freshUnlocks({ ...s, seenUnlock: ['murat'] })).not.toContain('murat');
   });
   it('gizli persona "sonraki hedef" olarak gösterilmez', () => {
-    const all = sv({ runs: 99, wins: 9, fesih: 9, friWins: 1, fullWins: 1, bestKills: 9999, bestPay: 9999 });
+    const all = sv({ runs: 99, wins: 9, fesih: 9, friWins: 1, bestKills: 9999, bestPay: 9999 });
     expect(nextGoal(all, { w: {}, pas: {}, lv: 1 } as never).kind).not.toBe('unlock');
   });
   it('test kancası ?murat (mevcut ?faz2 düzeni)', () => {
