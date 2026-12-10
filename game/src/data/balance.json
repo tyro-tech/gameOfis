@@ -110,6 +110,38 @@
     "_touchWeek": "1: temas hasarına hafta çarpanı (week.hp) da işler; 0: işlemez (Faz A: 0, Cum h3 orta/güçlü kazanma hedefin altına düşüyordu)",
     "touchWeek": 0
   },
+  "waves": {
+    "_": "Grup doğuşu (F6L, plan F6K E1; systems/waves.ts): dalga bütçesi aynı birikir (enemy.spawn, waveSize), share kadarı tek kapıdan küme hâlinde, kalanı dağınık gezgin. Saat başında rest gerçek sn mola, sonra perHour grup; boss canlıyken grup yok (pay gezgine), boss'tan preBoss gerçek sn önce mola. Bayrak on: 0 (F6L A/B, N=12: gruplar öğleden sonra puanı hızlandırıyor, floorPm ↑ / gapPmMed ↓ → varsayılan kapalı, G1 ayarlar); ?groups=1 açar, ?groups=0 kapatır; bot GROUPS=1. Eğitim ve Fazla Mesai'de kapalı.",
+    "on": 0,
+    "_share": "bütçenin grup payı (kalanı gezgin)",
+    "share": 0.6,
+    "_gates": "run başına sanal kapı sayısı [en az, en çok] (oyuncuya göre yön; tohumdan)",
+    "gates": [3, 4],
+    "_jit": "kapı açısının eşit aralıktan sapması (aralığın kesri)",
+    "jit": 0.4,
+    "_perHour": "oyun saati başına grup [en az, en çok]",
+    "perHour": [2, 3],
+    "_hourT": "oyun saati uzunluğu (oyun sn; 900 / 9)",
+    "hourT": 100,
+    "_rest": "saat başı mola (gerçek sn; grup yok, yalnız gezgin)",
+    "rest": 6,
+    "_preBoss": "boss'tan önce grup yok (gerçek sn)",
+    "preBoss": 6,
+    "_flow": "grubun kapıdan dökülme süresi (gerçek sn) = beklenen grup büyüklüğü × per, [min, max]",
+    "flow": {
+      "min": 2,
+      "max": 4,
+      "per": 0.12
+    },
+    "_arc": "kapı açısı sapması (± derece)",
+    "arc": 15,
+    "_r": "küme derinliği: halkadan dışa doğru 0–r dünya birimi (içeri değil, ekranda belirmez)",
+    "r": 24,
+    "_mono": "üyenin grup tipinde olma ihtimali (kalanı kendi tipi; beklenen karışım aynı)",
+    "mono": 0.6,
+    "_carry": "grup kasası tavanı (saatlik grup bütçesi cinsinden; taşan gezgine)",
+    "carry": 1.5
+  },
   "boss": {
     "_": "Boss çarpanları (boss canı pace.bossHp × week.boss × Not × saat rampası), giriş kalkanı, çekilme, ödül puanı.",
     "gate": {
