@@ -258,7 +258,14 @@ export function showOf(
   ch: Choice,
   bossType?: string | null,
   data: ChoiceData = CH,
-): { fx: string; bad: number[]; title: string; line: string; rel: { s: string; up: boolean } | null } | null {
+): {
+  fx: string;
+  bad: number[];
+  title: string;
+  short?: string;
+  line: string;
+  rel: { s: string; up: boolean } | null;
+} | null {
   if (!v2On(data)) return null;
   const sh = data.scenes[scene].show?.[ch];
   if (!sh) return null;
@@ -270,7 +277,7 @@ export function showOf(
         up: e[1] > 0,
       }
     : null;
-  return { fx: sh.fx, bad: sh.bad ?? [], title: sh.title, line: sh.line, rel };
+  return { fx: sh.fx, bad: sh.bad ?? [], title: sh.title, short: sh.short, line: sh.line, rel };
 }
 
 /** Sicil satırı için en sık tutum (toplam, sahneler üstü); yoksa null. Eşitlikte PICKS sırası. */

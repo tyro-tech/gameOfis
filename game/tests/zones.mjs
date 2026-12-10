@@ -10,7 +10,9 @@
 // turu: HUD yazıları birbirine binmez, çipler eşit genişlikte tek sütun ve kesiksiz, bildirim yığını (ön kart + 2 eski
 // kartın ucu). F5L dikey kompakt bant: kalıcı bant (1–3. satır) güvenli alan dışında ekranın ≤ %16'sı, ulti sol alt köşe
 // ve dokunuşu joystick başlatmaz. F5S: görünür joystick tabanı (yalnız dokunmatik) ulti'nin karşı alt köşesinde, üst
-// bant/bildirim/ulti ile çakışmaz, başparmak bölgesinde; dokunuşu joystick'i tabana bağlar.
+// bant/bildirim/ulti ile çakışmaz, başparmak bölgesinde; dokunuşu joystick'i tabana bağlar. F6B: telefonda çiplerde
+// kısa ad, hiçbir çipte "…" yok, veri setindeki tüm telefon adları (normal + Büyük yazı) sığar; `phone-joyleft`
+// (Ayarlar "Joystick: Sol") taban sol altta, ulti sağ altta.
 // Kareler: node game/tests/zones.mjs --shots <klasör> → f5j-sonra-<görünüm>-{kopru,boss}.png, F5K balon + hasar anı
 // f5k-sonra-<görünüm>.png, F5L boss + 3 çip + bildirim yığını f5l-sonra-<görünüm>.png (PWA karesinde sahte durum
 // çubuğu + ada)
@@ -34,6 +36,16 @@ const EV0 = ['SABAH TOPLANTISI', 'DEPARTMAN GRUBU'].map((t) =>
   data('events.json').find((e) => e.title === t),
 );
 if (!EV || !KOPRU || EV0.some((e) => !e)) throw new Error('test verisi bulunamadı (events/agenda)');
+// F6B: telefonda çipte yazan ad (kısa ad, yoksa tam ad) — lanet, gündem, dün, sabah, seçim; hepsi sığmalı (kesik yok)
+const nameOf = (eff) => (eff.includes(':') ? eff.slice(0, eff.indexOf(':')).trim() : eff);
+const PHONE_NAMES = [
+  ...[...data('agenda.json').agenda, ...data('agenda.json').curse].map((x) => x.short ?? x.t),
+  ...Object.entries(data('nextfx.json')).map(([id, e]) => data('nextfx-short.json')[id] ?? nameOf(e)),
+  ...data('commute.json').factors.map((f) => f.short ?? nameOf(f.eff)),
+  ...Object.values(data('choices.json').scenes).flatMap((sc) =>
+    Object.values(sc.show ?? {}).map((sh) => sh.short ?? sh.title),
+  ),
+];
 
 const PORT =
   +process.env.OFIS_PORT ||
@@ -71,6 +83,8 @@ const VIEWS = [
   ['phone-safari', '', { ...PHONE, viewport: { width: 402, height: 874 } }],
   ['phone-pwa', '&sa=59,34,0,0', { ...PHONE, viewport: { width: 402, height: 874 } }],
   ['phone-small', '', { ...PHONE, deviceScaleFactor: 2, viewport: { width: 375, height: 667 } }],
+  // F6B Ayarlar "Joystick: Sol": taban sol altta, ulti karşı (sağ alt) köşede
+  ['phone-joyleft', '', { ...PHONE, viewport: { width: 402, height: 874 } }, { of_ultiside: 'R' }],
   ['pc', '', { viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 }],
   ['pc-big', '', { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 }],
   ['pc-wide', '', { viewport: { width: 2000, height: 400 }, deviceScaleFactor: 1 }],
@@ -146,6 +160,7 @@ const probe = () => {
     texts,
     stack,
     short: !!h.v2?.short,
+    phone: L.profile === 'PHONE' && L.input === 'touch',
     lane: h.v2?.lane,
     s: L.s,
     notice: nb
@@ -161,6 +176,8 @@ const probe = () => {
     touch: L.input === 'touch',
     // F5S görünür joystick tabanı (yalnız dokunmatik)
     pad: U.pad?.rect ?? null,
+    // ulti tarafı (Ayarlar; dokunmatikte "Joystick" satırı tersini yazar)
+    uside: localStorage.getItem('of_ultiside') === 'R' ? 'R' : 'L',
     py: ((G.p.y - cam.worldView.y) * cam.zoom) / k,
   };
 };
@@ -241,6 +258,14 @@ function check(tag, p, needNotice) {
     const xs = new Set(p.chips.map((c) => c.x));
     ok(xs.size <= 1, `${tag}: çipler tek sütun, hizalı`);
   }
+  if (p.phone) {
+    // F6B: telefonda çipte kısa ad; hiçbir çipte "…" yok
+    const cut = p.chips.filter((c) => c.all.includes('…'));
+    ok(
+      cut.length === 0,
+      `${tag}: telefonda çip yazısı kesik değil (${p.chips.map((c) => c.all).join(' | ')})`,
+    );
+  }
   if (p.short) ok(true, `${tag}: kısa pencere (tek satır HUD)`);
   // F5P (Cenk 2026-12-09 PC: "avatar tam çıkmalı, kart sağındaki kutucuklardan küçük olmamalı, ulti kocaman
   // olmamalı"): kart ≥ sağ küme (±4) ve üst kenar hizalı; büst kırpılmamış (PC tam, telefonda kafa + omuz); ulti çapı
@@ -283,18 +308,23 @@ function check(tag, p, needNotice) {
         !hit(pr, { x: side, y: midTop, w: p.W - 2 * side, h: p.thumbY - midTop }),
         `${tag}: taban orta alan dışında`,
       );
-    ok(!p.ulti || pr.x > p.ulti.x, `${tag}: taban ulti'nin karşı tarafında`);
+    ok(
+      !p.ulti || (p.uside === 'R' ? pr.x < p.ulti.x : pr.x > p.ulti.x),
+      `${tag}: taban ulti'nin karşı tarafında (joystick ${p.uside === 'R' ? 'sol' : 'sağ'})`,
+    );
   }
-  // F5L (Cenk kararı): ulti sol alt köşe, başparmak bölgesinde; HUD kutusuyla çakışmaz
+  // F5L (Cenk kararı): ulti sol alt köşe, başparmak bölgesinde; HUD kutusuyla çakışmaz (F6B: Joystick Sol → sağ alt)
   if (p.ulti)
     ok(
-      bot(p.ulti) > p.thumbY && bot(p.ulti) <= p.H && p.ulti.x < p.W / 4,
-      `${tag}: ulti sol alt köşe (x ${Math.round(p.ulti.x)}, alt ${Math.round(bot(p.ulti))} / ${p.H})`,
+      bot(p.ulti) > p.thumbY &&
+        bot(p.ulti) <= p.H &&
+        (p.uside === 'R' ? p.ulti.cx > (p.W * 3) / 4 : p.ulti.x < p.W / 4),
+      `${tag}: ulti ${p.uside === 'R' ? 'sağ' : 'sol'} alt köşe (x ${Math.round(p.ulti.x)}, alt ${Math.round(bot(p.ulti))} / ${p.H})`,
     );
 }
 
 try {
-  for (const [name, q, vp] of VIEWS) {
+  for (const [name, q, vp, ls = {}] of VIEWS) {
     if (ONLY && !ONLY.includes(name)) continue;
     const ctx = await b.newContext(vp);
     const pg = await ctx.newPage();
@@ -304,12 +334,16 @@ try {
     pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
     await pg.goto(`http://localhost:${PORT}/?test&modes&agenda=kopru&curse=kamera${q}`);
     await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
-    await pg.evaluate((sv) => {
-      localStorage.clear();
-      localStorage.setItem('of_mute', '1');
-      localStorage.setItem('of_ride', '0');
-      localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
-    }, SAVE);
+    await pg.evaluate(
+      ([sv, ls]) => {
+        localStorage.clear();
+        localStorage.setItem('of_mute', '1');
+        localStorage.setItem('of_ride', '0');
+        localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+        for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, v);
+      },
+      [SAVE, ls],
+    );
     await pg.reload();
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Modes'), null, { timeout: 30000 });
     await pg.waitForTimeout(600);
@@ -428,6 +462,34 @@ try {
       });
     const p1 = await pg.evaluate(probe);
     ok(p1.boss, `${name}: boss çubuğu görünür`);
+    if (p1.phone) {
+      // F6B: bütün telefon çip adları (veriden) normal ve Büyük yazıda çipe sığar: UIScene ad sınırı
+      // min(ROW_NAME_MAX × punto / 13, satır − iç boşluk) (kesik yazı yok)
+      const wide = await pg.evaluate((names) => {
+        const U = window.__ofis.scene.getScene('UI'),
+          h = window.__layout.current.hud,
+          c0 = (U.chipObjs ?? []).find((c) => c.active && c.list.some((o) => o.type === 'Text'));
+        const nm = c0.list.find((o) => o.type === 'Text'),
+          fs = parseFloat(nm.style.fontSize),
+          out = [];
+        for (const k of [1, 1.25]) {
+          const f = Math.round(fs * k * 10) / 10,
+            lim = Math.min(Math.round((110 * f) / 13), h.chips.w - nm.x - 8),
+            t = U.add.text(-999, -999, '', {
+              fontFamily: nm.style.fontFamily,
+              fontSize: `${f}px`,
+              fontStyle: '800',
+            });
+          for (const n of names) {
+            t.setText(n);
+            if (t.width > lim) out.push(`${n} ${Math.round(t.width)}>${Math.round(lim)} (×${k})`);
+          }
+          t.destroy();
+        }
+        return out;
+      }, PHONE_NAMES);
+      ok(wide.length === 0, `${name}: ${PHONE_NAMES.length} telefon çip adı sığar (F6B) ${wide.join(' | ')}`);
+    }
     // F5L yığın: ön kart + arkada 2 eski kartın ucu (her biri 4–6 px aşağıda, küçük ve soluk); en çok 3 katman
     ok(p1.stack.length === 2, `${name}: yığında 2 eski kart (${p1.stack.length})`);
     if (p1.notice && p1.stack.length) {
@@ -452,7 +514,16 @@ try {
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
     if (
       SHOTS &&
-      ['phone-safari', 'phone-pwa', 'pc', 'pc-wide', 'pc-short', 'pc-fhd', 'pc-big'].includes(name)
+      [
+        'phone-safari',
+        'phone-pwa',
+        'phone-joyleft',
+        'pc',
+        'pc-wide',
+        'pc-short',
+        'pc-fhd',
+        'pc-big',
+      ].includes(name)
     ) {
       // PWA karesi: gerçek cihazdaki gibi durum çubuğu (black-translucent) + Dynamic Island çizilir
       if (name === 'phone-pwa')

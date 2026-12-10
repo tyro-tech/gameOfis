@@ -68,6 +68,7 @@
       "w": 3,
       "t": "{ARAC} her zamanki gibi. Ne iyi ne kötü. Buna da şükür.",
       "eff": "Sıradan sabah: etkisi yok.",
+      "short": "Sıradan",
       "fx": {}
     },
     {
@@ -77,6 +78,7 @@
       "t": "Yağmur başladı. Şemsiye ofiste kaldı, sen {ICINDE}.",
       "q": "Islak paçanın kariyere katkısı henüz ölçülmedi.",
       "eff": "Islak paça: hız -%8.",
+      "short": "Islak paça",
       "fx": {
         "spd": 0.92
       }
@@ -88,6 +90,7 @@
       "wx": "sun",
       "t": "Güneş açtı. Plazalar bir saniyeliğine güzel göründü.",
       "eff": "Güneşli sabah: hız +%8.",
+      "short": "Güneşli",
       "fx": {
         "spd": 1.08
       }
@@ -97,6 +100,7 @@
       "w": 1,
       "t": "{ARAC} kırk dakikada iki durak gitti. Müdür saate baktı, sonra sana.",
       "eff": "Geç kaldın: puanlar -%10.",
+      "short": "Geç kaldın",
       "fx": {
         "xp": 0.9
       }
@@ -108,6 +112,7 @@
       "rides": ["bus", "metro", "dolmus", "servis"],
       "t": "{ICINDE} boş koltuk buldun. Kimse inanmadı. Sen de.",
       "eff": "Dinlenmiş bacaklar: saniyede +0,5 can.",
+      "short": "Dinlenmiş",
       "fx": {
         "regen": 0.5
       }
@@ -117,6 +122,7 @@
       "w": 1,
       "t": "Alarmı erteledin. Alarm da seni erteledi. Yüzünü yolda yıkadın.",
       "eff": "Uykusuz: en fazla can -%10.",
+      "short": "Uykusuz",
       "fx": {
         "hp": 0.9
       }
@@ -127,6 +133,7 @@
       "good": 1,
       "t": "Alarmdan önce uyandın. Tuhaf bir huzur var. Şüphelisin.",
       "eff": "Dinç: en fazla can +%10.",
+      "short": "Dinç",
       "fx": {
         "hp": 1.1
       }
@@ -138,6 +145,7 @@
       "t": "Yolda kahve aldın. Barista adını doğru yazdı.",
       "q": "Bazı günler küçük zaferlerle başlar. Sonra mesai başlar.",
       "eff": "Kafein: silahlar %7 daha sık.",
+      "short": "Kafein",
       "fx": {
         "cd": 0.93
       }
@@ -148,6 +156,7 @@
       "rides": ["bus", "metro", "dolmus", "servis"],
       "t": "{ICINDE} nefes alacak yer yok. Biri çantasına, sen ona yaslandın.",
       "eff": "Ezilmiş: alınan hasar +%8.",
+      "short": "Ezilmiş",
       "fx": {
         "dtk": 1.08
       }
@@ -158,6 +167,7 @@
       "good": 1,
       "t": "Sekize çeyrek var, ofistesin. Güvenlik bile şaşırdı.",
       "eff": "Erken kuş: puanlar +%10.",
+      "short": "Erken kuş",
       "fx": {
         "xp": 1.1
       }
@@ -167,6 +177,7 @@
       "w": 1,
       "t": "Personel kartı evde kaldı. Turnikede İK'yı yarım saat bekledin.",
       "eff": "Moral bozuk: hasar -%8.",
+      "short": "Moral bozuk",
       "fx": {
         "dmg": 0.92
       }

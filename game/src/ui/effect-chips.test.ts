@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { AGENDA, MORN, NEXTFX } from '../data';
+import { AGENDA, CHOICES as CH, MORN, NEXTFX, NEXTFX_SHORT } from '../data';
 import {
   CHIP_MAX,
+  SHORT_MAX,
   chipLead,
+  chipName,
   chipRows,
   chipText,
   chipTone,
@@ -88,5 +90,58 @@ describe('etki çipleri', () => {
     expect(chipTone(kp)).toBe('good');
     expect(chipLead(kp)?.tone).toBe('good');
     expect(cs[0].tag).toBe('LANET');
+  });
+});
+
+describe('F6B telefon kısa adları', () => {
+  const words = (s: string) => s.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean);
+  /** kısa ad tam adın kısaltması: her sözcüğü tam adın bir sözcüğünün başı (yeni espri yok) */
+  const abbrev = (short: string, full: string) =>
+    words(short).every((w) => words(full).some((f) => f.startsWith(w)));
+  const all: [string, string, string | undefined][] = [
+    ...AGENDA.curse.map((x) => [`lanet ${x.id}`, x.t, x.short] as [string, string, string]),
+    ...AGENDA.agenda.map((x) => [`gündem ${x.id}`, x.t, x.short] as [string, string, string]),
+    ...Object.entries(NEXTFX).map(
+      ([id, e]) => [`dün ${id}`, splitEff(e).name, NEXTFX_SHORT[id]] as [string, string, string],
+    ),
+    ...Object.entries(MORN).map(
+      ([id, m]) => [`sabah ${id}`, splitEff(m.eff).name, m.short] as [string, string, string],
+    ),
+    ...Object.values(CH.scenes).flatMap((sc) =>
+      Object.entries(sc.show ?? {}).map(
+        ([k, sh]) => [`seçim ${k} ${sh.title}`, sh.title, sh.short] as [string, string, string | undefined],
+      ),
+    ),
+  ];
+  it('her lanet, gündem, dün ve sabah etkisinde kısa ad var', () => {
+    for (const x of AGENDA.curse) expect(x.short, x.id).toBeTruthy();
+    for (const x of AGENDA.agenda) expect(x.short, x.id).toBeTruthy();
+    for (const id of Object.keys(NEXTFX)) expect(NEXTFX_SHORT[id], id).toBeTruthy();
+    for (const [id, m] of Object.entries(MORN)) expect(m.short, id).toBeTruthy();
+    expect(Object.keys(NEXTFX_SHORT).sort()).toEqual(Object.keys(NEXTFX).sort());
+  });
+  it('telefon adı ≤ 12 karakter ve tam adın kısaltması', () => {
+    for (const [k, full, short] of all) {
+      const nm = chipName({ name: full, short }, true);
+      expect([...nm].length, `${k}: ${nm}`).toBeLessThanOrEqual(SHORT_MAX);
+      expect([...nm].length, k).toBeGreaterThan(0);
+      if (short) expect(abbrev(short, full), `${k}: ${short} ← ${full}`).toBe(true);
+    }
+  });
+  it('PC tam ad, telefon kısa ad; çipte kısa ad taşınır', () => {
+    expect(chipName({ name: 'Açık Kamera Politikası', short: 'Kamera' }, false)).toBe(
+      'Açık Kamera Politikası',
+    );
+    expect(chipName({ name: 'Açık Kamera Politikası', short: 'Kamera' }, true)).toBe('Kamera');
+    expect(chipName({ name: 'Kapalı Oda' }, true)).toBe('Kapalı Oda');
+    const c = chipsOf({ curse: 'kamera', agenda: 'sunum', mod: 'stajyer', morn: 'koltuk' });
+    expect(c.map((x) => [x.tag, x.short])).toEqual(
+      expect.arrayContaining([
+        ['LANET', 'Kamera'],
+        ['GÜNDEM', 'Sunum'],
+        ['DÜN', 'Stajyerler'],
+        ['SABAH', 'Dinlenmiş'],
+      ]),
+    );
   });
 });

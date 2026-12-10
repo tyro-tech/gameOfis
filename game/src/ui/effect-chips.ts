@@ -1,4 +1,4 @@
-import { MORN, NEXTFX, type AgendaItem, type CurseItem } from '../data';
+import { MORN, NEXTFX, NEXTFX_SHORT, type AgendaItem, type CurseItem } from '../data';
 import { agendaOf, curseOf, effParts } from '../systems/agenda';
 import { SCENES, showOf, v2On, type DaySecim } from '../systems/choices';
 import type { EffLine, Tone } from './agenda-art';
@@ -14,11 +14,18 @@ export interface Chip {
   tag: ChipTag;
   /** ad (kalın, açık) */
   name: string;
+  /** F6B telefon adı (≤ SHORT_MAX; adın kısaltması); yoksa ad zaten kısa */
+  short?: string;
   /** etki parçaları (ton rengi + işaret) */
   parts: EffLine[];
   /** dokununca bildirimde: başlık + tam açıklama */
   full: string;
 }
+/** F6B telefon çipinde adın en çok karakteri (PC'de tam ad; telefonda `short ?? name`, kesik yazı yok) */
+export const SHORT_MAX = 12;
+/** çipte görünen ad: telefonda kısa ad (varsa), PC/tablette tam ad */
+export const chipName = (c: Pick<Chip, 'name' | 'short'>, phone: boolean) =>
+  phone && c.short ? c.short : c.name;
 /** çip metni karakter sınırı (ad + boşluk + parçalar); aşan son parça "…" ile biter */
 export const CHIP_MAX = 47;
 /** HUD'da en çok satır; fazlası son satırda "+N etki" */
@@ -125,7 +132,7 @@ export function choiceChips(secim: DaySecim | null | undefined): Chip[] {
     const parts: EffLine[] = sh.fx
       .split(' · ')
       .map((p, i) => ({ s: tidy(p), tone: sh.bad.includes(i) ? 'bad' : 'good' }));
-    out.push({ tag: 'SEÇİM', name: sh.title, parts, full: sh.line });
+    out.push({ tag: 'SEÇİM', name: sh.title, short: sh.short, parts, full: sh.line });
   }
   return out;
 }
@@ -140,17 +147,24 @@ export function chipsOf(g: ChipCtx, secim?: DaySecim | null): Chip[] {
     ag = agendaOf(g.agenda);
   if (cu) {
     const parts = itemParts(cu, true);
-    if (parts.length) out.push({ tag: 'LANET', name: cu.t, parts, full: `${cu.risk} ${cu.odul}` });
+    if (parts.length)
+      out.push({ tag: 'LANET', name: cu.t, short: cu.short, parts, full: `${cu.risk} ${cu.odul}` });
   }
   if (ag) {
     const parts = itemParts(ag, false);
-    if (parts.length) out.push({ tag: 'GÜNDEM', name: ag.t, parts, full: ag.eff });
+    if (parts.length) out.push({ tag: 'GÜNDEM', name: ag.t, short: ag.short, parts, full: ag.eff });
   }
   const N = g.mod ? NEXTFX[g.mod] : undefined;
   if (N) {
     const s = splitEff(N),
       tone: Tone = GOOD_FX.has(g.mod!) ? 'good' : 'bad';
-    out.push({ tag: 'DÜN', name: s.name, parts: s.eff ? [{ s: s.eff, tone }] : [], full: N });
+    out.push({
+      tag: 'DÜN',
+      name: s.name,
+      short: NEXTFX_SHORT[g.mod!],
+      parts: s.eff ? [{ s: s.eff, tone }] : [],
+      full: N,
+    });
   }
   const M = g.morn && g.morn !== 'sakin' ? MORN[g.morn] : undefined;
   if (M) {
@@ -158,6 +172,7 @@ export function chipsOf(g: ChipCtx, secim?: DaySecim | null): Chip[] {
     out.push({
       tag: 'SABAH',
       name: s.name,
+      short: M.short,
       parts: s.eff ? [{ s: s.eff, tone: M.good ? 'good' : 'bad' }] : [],
       full: M.eff,
     });

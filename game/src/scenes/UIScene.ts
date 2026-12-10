@@ -105,7 +105,7 @@ import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
 import { ID_AVATAR, ultiLabel } from '../ui/hud-v2';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
-import { GOOD_FX, chipLead, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
+import { GOOD_FX, chipLead, chipName, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
 
 /** Boss giriş kartı olayı (`bosses.ts spawnBoss`); `mod` Faz 2 R13 gündem maddesi (onaylı ad + satır) */
 interface BossIntroMsg {
@@ -2566,7 +2566,11 @@ export class UIScene extends Phaser.Scene {
     // F5L (Cenk 2026-12-09 PC: "kutuların biri uzun biri kısa, yazılar kesik"): yatay sütunda her çip aynı genişlikte,
     // yalnız ad + tek kısa etki (çipin yönünde; iki etki tek satırda birleşmez); kısa pencerede yalnız ad. Kötü çip
     // kırmızı kenar + aşağı ok, iyi çip sarı kenar + yukarı ok (chipTone). Tamamı dokununca/hover'da.
-    const short = !!v2?.short;
+    const short = !!v2?.short,
+      // F6B: telefonda çip kısa adı (≤ 12; "Açık Kamera Politikası" → "Kamera"), PC/tablette tam ad. Profil PHONE
+      // fareli küçük PC penceresinde de çıkar: dokunmatik şartı; dar pencerenin durum satırında (row) kesik yerine kısa ad
+      phone = (layout.current.profile === 'PHONE' && layout.current.input === 'touch') || rowMode,
+      rowNameMax = Math.round((ROW_NAME_MAX * fs) / 13);
     /** çip kabı (0,0'da; yerini akış verir), doğal genişliği ve zemini çizen `paint(w)` */
     const build = (c: Chip | null, more: number) => {
       const objs: Phaser.GameObjects.GameObject[] = [],
@@ -2578,7 +2582,7 @@ export class UIScene extends Phaser.Scene {
         objs.push(toneMark(this, x, cy - 4, tone));
         x += MARK_W + 4;
       }
-      let nm = c ? c.name : `+${more} etki`;
+      let nm = c ? chipName(c, phone) : `+${more} etki`;
       const name = this.add
         .text(x, cy, nm, {
           fontFamily: FONT_BODY,
@@ -2587,8 +2591,8 @@ export class UIScene extends Phaser.Scene {
           color: c ? COL.ink : COL.muted,
         })
         .setOrigin(0, 0.5);
-      // sığmayan ad "…" ile biter (tam ad ve etki dokununca şeritte / hover'da)
-      const nameMax = rowMode ? Math.min(ROW_NAME_MAX, maxW - x - 8) : maxW - x - 8;
+      // sığmayan ad "…" ile biter (tam ad ve etki dokununca şeritte / hover'da); telefonda kısa ad sığar (zones.mjs)
+      const nameMax = rowMode ? Math.min(rowNameMax, maxW - x - 8) : maxW - x - 8;
       while (nm.length > 1 && name.width > nameMax) name.setText((nm = nm.slice(0, -1)).trimEnd() + '…');
       objs.push(name);
       x += name.width + 6;

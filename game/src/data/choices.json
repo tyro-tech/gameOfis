@@ -330,12 +330,14 @@
           "b": {
             "fx": "Kalabalık ×0,85 · müdür öfkeli",
             "title": "Hesap Sorulur",
+            "short": "Hesap",
             "line": "Kalabalık ×0,85; Performans Müdürü öfkeli gelir.",
             "bad": [1]
           },
           "cut": {
             "fx": "Kalkan yok · ilk darbe %10 · ulti +20 · prim ×0,9",
             "title": "Toplantı Kesildi",
+            "short": "Toplantı",
             "line": "Müdür kalkansız, ilk darbe %10; ulti +20; prim ×0,9.",
             "bad": [3]
           }
@@ -396,6 +398,7 @@
           "listen": {
             "fx": "Boss hasarı ×0,85",
             "title": "Sakin Toplantı",
+            "short": "Sakin",
             "line": "Boss bugün ×0,85 hasar verir; canı aynı."
           },
           "a": {

@@ -8,7 +8,7 @@ import { Save } from '../systems/save';
 import { openSettings } from './settings-panel';
 import { Access, exportSave, importSave } from './access';
 import { Perf, applyFps } from '../platform/perf';
-import { sideLabel } from './ulti-place';
+import { sideSetting } from './ulti-place';
 import type { SettingRow } from './settings-panel';
 import { KEY_HINT_LABEL, stepKeyHintMode } from './key-hint-pref';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../platform/fullscreen';
@@ -78,13 +78,19 @@ export function ultiAutoRow(tab: string): SettingRow {
   };
 }
 
-/** Ulti düğmesi tarafı (Cenk 2026-12-01): Sol (varsayılan, sol başparmak) / Sağ (solaklar). Anında etkili. */
-export function ultiSideRow(tab: string): SettingRow {
-  const flip = () => (Access.ultiSide = Access.ultiSide === 'L' ? 'R' : 'L');
+/**
+ * Taraf satırı. Dokunmatikte (F6B, Cenk 2026-12-10) "Joystick: Sağ / Sol": joystick tabanı seçilen alt köşede, ulti
+ * otomatik karşı köşede (aynı `Access.ultiSide` kaydı, ters okunur: varsayılan joystick Sağ, ulti Sol). Fareyle
+ * oynarken joystick yok: "Ulti düğmesi: Sol / Sağ" (Cenk 2026-12-01, solaklar). Anında etkili.
+ */
+export function ultiSideRow(tab: string, touch = layout.current.input === 'touch'): SettingRow {
+  const flip = () => (Access.ultiSide = Access.ultiSide === 'L' ? 'R' : 'L'),
+    s = sideSetting(touch);
   return {
     tab,
-    label: 'Ulti düğmesi',
-    step: { get: () => sideLabel(Access.ultiSide), prev: flip, next: flip },
+    label: s.label,
+    ...(s.hint ? { hint: s.hint } : {}),
+    step: { get: () => s.show(Access.ultiSide), prev: flip, next: flip },
   };
 }
 

@@ -25,6 +25,7 @@ import DAYS_ from './days.json';
 import UPG_ from './upg.json';
 import TWISTS_ from './twists.json';
 import NEXTFX_ from './nextfx.json';
+import NEXTFX_SHORT_ from './nextfx-short.json';
 import BOSSC_ from './bossc.json';
 import BOSSMOD_ from './bossmod.json';
 import BOSS_ATK_ from './boss-attacks.json';
@@ -477,6 +478,8 @@ export const UPG_F3 = Object.fromEntries(
 export const UPG_ORDER = Object.keys(UPG_ as object);
 export const TWISTS = TWISTS_ as Twist[];
 export const NEXTFX = NEXTFX_ as Record<string, string>;
+/** F6B ertesi gün etkisinin telefon çipi adı (≤12; "Ad: etki." adının kısaltması) */
+export const NEXTFX_SHORT = NEXTFX_SHORT_ as Record<string, string>;
 export const BOSSC = BOSSC_ as Record<string, string>;
 /** Faz 2 R13 boss gündem maddesi etkisi (`bossmod.json`; sayılar Game Designer'ın) */
 export interface BossModFx {
@@ -589,6 +592,8 @@ export interface MornFactor {
   t: string;
   q?: string;
   eff: string;
+  /** F6B telefon çipi adı (≤12; `eff` adının kısaltması) */
+  short: string;
   fx: MornFx;
 }
 export const COMMUTE = COMMUTE_ as unknown as {
@@ -695,6 +700,8 @@ interface AgendaBase {
   w: number;
   /** başlık (≤22 karakter) */
   t: string;
+  /** F6B telefon çipi adı (≤12, başlığın kısaltması; `ui/effect-chips.ts` SHORT_MAX) */
+  short: string;
   /** kuru mekanik etki satırı */
   eff: string;
   /** deadpan satır (Cenk onayı bekliyor; boş olabilir) */
@@ -821,6 +828,8 @@ export interface ChoiceShow {
   fx: string;
   bad?: number[];
   title: string;
+  /** F6B telefon çipi adı (başlık > 12 karakterse; başlığın kısaltması) */
+  short?: string;
   line: string;
 }
 /** Öfkeli boss: can, hasar, devirince prim, devirince ek zarf */
