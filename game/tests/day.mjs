@@ -2523,7 +2523,13 @@ try {
     // (155 ≥ 161). Oturmuş hal: alpha 1 ve bantta tween yok. Takılırsa 15 sn sonra yine kırmızı.
     const t0 = performance.now();
     while (
-      !(U.bannerBox?.active && U.bannerBox.alpha === 1 && U.tweens.getTweensOf(U.bannerBox).length === 0) &&
+      // F6I: yeni kart önce ilk konumda (ortada) durur, sonra yuvaya kayar; ölçüm yuvada
+      !(
+        U.bannerBox?.active &&
+        !U.heroOn &&
+        U.bannerBox.alpha === 1 &&
+        U.tweens.getTweensOf(U.bannerBox).length === 0
+      ) &&
       performance.now() - t0 < 15000
     )
       await wait(20);

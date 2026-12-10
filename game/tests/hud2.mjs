@@ -124,6 +124,21 @@ try {
           kind: L.hud.kind,
           v2: L.hud.v2 ?? null,
           bar: bb ? { visible: bb.visible, rect: bb.rect } : null,
+          // F6I: boss sprite'ının ekrandaki kutusu (mantıksal px)
+          bossScr: (() => {
+            const e = G.bosses.find((b) => !b.dead && !b.seg),
+              r = e?.spr?.active ? e.spr.getBounds() : null,
+              cam = G.cameras.main,
+              k = U.cameras.main.zoom;
+            return r
+              ? {
+                  x: ((r.x - cam.worldView.x) * cam.zoom) / k,
+                  y: ((r.y - cam.worldView.y) * cam.zoom) / k,
+                  w: (r.width * cam.zoom) / k,
+                  h: (r.height * cam.zoom) / k,
+                }
+              : null;
+          })(),
           ulti: ub ? { x: ub.x, y: ub.y, half: ub.half, vis: ub.c.visible, d: L.hud.ulti.d } : null,
           touch: L.input === 'touch',
           bosses: G.bosses.filter((e) => !e.dead && !e.seg).length,
@@ -141,14 +156,21 @@ try {
         ok(pr.kind === 'corners' && !!v, `${tag}: HUD v2 köşe düzeni`);
         ok(!!pr.bar?.visible, `${tag}: boss çubuğu görünür`);
         ok(!pr.plate, `${tag}: baş üstü ad/can plakası yok (çubukla çift olmaz)`);
+        // F6I (Cenk 2026-12-10 "bossun canı boss'un üstüne koy eskisi gibi"): çubuk dünyada, boss'un üstünde ortalı,
+        // kompakt (üst ortada geniş bant yok)
+        const b = pr.bar?.rect,
+          e = pr.bossScr;
+        ok(!!b && b.w <= 240, `${tag}: boss çubuğu kompakt (${b?.w} ≤ 240)`);
         ok(
-          !!pr.bar && JSON.stringify(pr.bar.rect) === JSON.stringify(v.boss),
-          `${tag}: boss çubuğu düzendeki yerinde (${JSON.stringify(v?.boss)})`,
+          !!b &&
+            !!e &&
+            // ortalı ya da ekran kenarına kıstırılmış (boss kenara yakınken çubuk ekranda kalır)
+            (Math.abs(b.x + b.w / 2 - (e.x + e.w / 2)) <= 3 || b.x <= 24 || b.x + b.w >= pr.W - 24) &&
+            // üstünde; üst banda yaklaşınca bandın altına kıstırılıp başına biner (ayakların altına inmez)
+            (b.y + b.h <= e.y + 2 || b.y < e.y + e.h / 2),
+          `${tag}: boss çubuğu boss'un üstünde ortalı (çubuk ${b && [b.x, b.y, b.w, b.h].map(Math.round)}; boss ${e && [e.x, e.y, e.w, e.h].map(Math.round)}; W ${pr.W})`,
         );
-        ok(
-          !!v && v.boss.x < pr.W / 2 && v.boss.x + v.boss.w > pr.W / 2 && v.boss.y < pr.H * 0.3,
-          `${tag}: boss çubuğu üst ortada`,
-        );
+        ok(!!b && JSON.stringify(b) !== JSON.stringify(v.boss), `${tag}: üst ortadaki eski yuvada değil`);
         ok(
           !!pr.ulti && pr.ulti.y > v.thumb.y && pr.ulti.y + pr.ulti.half <= pr.H && pr.ulti.x < pr.W / 4,
           `${tag}: ulti sol alt köşe (F5L; alt ${pr.ulti && pr.ulti.y + pr.ulti.half} ≤ ${pr.H})`,

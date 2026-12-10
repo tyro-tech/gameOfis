@@ -90,6 +90,8 @@ export interface HudV2Extra {
   nameY: number | null;
 }
 
+/** F6I sağ küme hücreleri arası boşluk (bilet · saat · mola) */
+export const RIGHT_GAP = 6;
 /** F5L: kısa yatay pencere sınırı (mantıksal px); PC bildirim şeridi genişliği; dikeyde ekran oranı */
 export const SHORT_H = 480,
   LANE_W = 520,
@@ -157,14 +159,18 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
         : { w: ID_W, h: ID_H, pt: ID_AVATAR, pad: 8, hp: 18, xp: 18, rows: [14, 44, 68] },
     clockW = short ? 96 : tight0 ? 104 : 136,
     ticketW = tight0 || short ? 72 : 80;
-  // sağ küme (F5L "bi ticket bi saat bir pause"): [bilet][saat][mola] eşit yükseklikte, bitişik, ortak zemin; farede
-  // "Esc" molanın kendi hücresinde altta (taşmaz)
+  // sağ küme (F6I, Cenk 2026-12-10 "ticket, saat ve pause'u güzel hizalı simetrik dağıt"): [bilet] [saat] [mola] ayrı
+  // hücreler, eşit aralık (`RIGHT_GAP`), eşit yükseklik; bilet ve mola aynı genişlikte (saat ortada). Her hücre iki satır:
+  // üstte asıl (TICKET + ikon / saat / II), altta küçük satır (sayı / gün · kat / Esc). Farede `pause` molanın üst kısmı
+  // (tıklama), `esc` aynı hücrenin alt satırı (kutusuz küçük yazı).
   const cH = short ? 48 : 56,
-    escH = touch ? 0 : 16,
-    pause = R(W - edge.r - P, edge.t, P, cH - (escH ? escH + 2 : 0)),
-    clockR = R(pause.x - clockW, edge.t, clockW, cH),
-    ticket = R(clockR.x - ticketW, edge.t, ticketW, cH),
-    esc = escH ? R(pause.x + P / 2 - 16, edge.t + cH - escH - 1, 32, escH) : null,
+    escH = touch ? 0 : 14,
+    sideW = Math.max(P, ticketW),
+    cell = R(W - edge.r - sideW, edge.t, sideW, cH),
+    pause = R(cell.x, edge.t, sideW, cH - (escH ? escH + 2 : 0)),
+    clockR = R(cell.x - RIGHT_GAP - clockW, edge.t, clockW, cH),
+    ticket = R(clockR.x - RIGHT_GAP - sideW, edge.t, sideW, cH),
+    esc = escH ? R(cell.x + 4, edge.t + cH - escH - 2, sideW - 8, escH) : null,
     rightL = ticket.x,
     rightB = edge.t + cH;
   // A: sağ gruba 8 px kalana dek daralır (dar pencerede çubuklar kısalır)
