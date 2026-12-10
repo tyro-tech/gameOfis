@@ -174,6 +174,11 @@
       "Kalkanım şarjda. Lütfen 3 saniye.",
       "Kalkan gitti. Mesafe lütfen. Sağ olun.",
       "Buzum eridi. Latte hâlâ soğuk. Önemli."
+    ],
+    "pick_gold": [
+      "Gram aldım. Yatırım tavsiyesi değildir.",
+      "Red flag: bordro. Green flag: gram.",
+      "Kariyer hedefi güncellendi: yastık altı."
     ]
   },
   "mahmut": {
@@ -316,7 +321,12 @@
     "hurt@bot": ["Makine çarptı. Eskiden kâğıttı."],
     "start@guneste": ["Cama güneş vurmuş. Bugün iyiyim."],
     "start@soylemistim": ["Bugün ben söylemiştim günü."],
-    "start@kaprisli": ["Bana dokunmayın. Çay da açık olmasın."]
+    "start@kaprisli": ["Bana dokunmayın. Çay da açık olmasın."],
+    "pick_gold": [
+      "Maaş erir, altın erimez. Bilirim.",
+      "Bizim zamanımızda ikramiye çeyrekti.",
+      "Altını faksla teyit ettim. Gerçek."
+    ]
   },
   "ibo": {
     "boss": [
@@ -453,7 +463,12 @@
     "hurt@kidemli": ["Legacy bana çarptı. Kim yazdı? Ben."],
     "start@akista": ["Kulaklık takılı. Akıştayım. Konuşmayın."],
     "start@nobetci": ["Bu hafta nöbet bende. Pager açık."],
-    "start@legacygunu": ["Bugün legacy günü. Ağır ama sağlam."]
+    "start@legacygunu": ["Bugün legacy günü. Ağır ama sağlam."],
+    "pick_gold": [
+      "Gram altın: tek stabil sürüm.",
+      "Değerini koruyan iki şey: altın, kodum.",
+      "Altın: dokümantasyon istemiyor. Sevdim."
+    ]
   },
   "serkan": {
     "boss": [
@@ -618,7 +633,12 @@
     "start@networkgunu": ["Bugün herkesle kahve içeceğim abi."],
     "start@faturagunu": ["Ay sonu abi. Faturalar kesilecek."],
     "start@kolpa": ["Kolpa günü abi. Hızlı gir, hızlı çık."],
-    "crowd@mail": ["FW: Hallederiz. Abi, sen hallet."]
+    "crowd@mail": ["FW: Hallederiz. Abi, sen hallet."],
+    "pick_gold": [
+      "Danışmanlık ücretim gram. Peşin abi.",
+      "Altın gününde sıra bende. Ayarladım abi.",
+      "Hallederiz abi. Gram gram hallederiz."
+    ]
   },
   "hale": {
     "start": ["09:00. Neyse.", "Geldim. Fiziksel olarak.", "Kulaklık takılı. Gün başlayabilir."],
@@ -741,6 +761,10 @@
       "Yarına bıraktım. Yarın da unuttu.",
       "Erteledim. Kendi kendine çözüldü.",
       "Acıyı taksite böldüm. Çoğu silindi."
+    ],
+    "pick_gold": [
+      "Altın. Sevinmedim. Neyse.",
+      "Altın günü grubu sessizde. Sıra geldi."
     ]
   },
   "huseyin": {
@@ -860,6 +884,10 @@
       "Darbe kayda geçti. İşleme alınmadı.",
       "Son tutanağımda belirttiğim gibi: hayır.",
       "Darbe tutanakta. Kendisi yok hükmünde."
+    ],
+    "pick_gold": [
+      "Gram tutanağa işlendi. Bilginize.",
+      "Gram geldi. İK'yı CC'ye ekledim."
     ]
   },
   "erhan": {
@@ -973,7 +1001,11 @@
     "start@durgunhava": ["Hava durgun. Sistem de. Şüpheli."],
     "start@firtinaoncesi": ["Basınç düşüyor. Hızlı olmalıyım."],
     "start@cum": ["Duyurulur: Cuma günü güncelleme yok."],
-    "crowd@mail": ["FW: Acil!1! Barometre kıpırdamadı."]
+    "crowd@mail": ["FW: Acil!1! Barometre kıpırdamadı."],
+    "pick_gold": [
+      "Barometre düştü, altın çıktı. Normal.",
+      "Altın geldi. Rollback yok."
+    ]
   },
   "mehmet": {
     "start": ["09:00. Kaçınılmaz.", "Merkez, içerideyim.", "Gözlük takılı. Mesai başladı."],
@@ -1076,7 +1108,11 @@
     "start@gizligorev": ["Bugün görevdeyim. Kimse bilmiyor."],
     "start@denetimgunu": ["Denetim günü. Herkesin dosyası açık."],
     "start@fotokopigunu": ["Fotokopi makinesi çalışıyor. İyi işaret."],
-    "crowd@mail": ["Zinciri çözdüm. Suçlu ilk mailde."]
+    "crowd@mail": ["Zinciri çözdüm. Suçlu ilk mailde."],
+    "pick_gold": [
+      "Kaynağı belirsiz altın. Dosyalandı.",
+      "Kayıt dışı gram. Kayda aldım."
+    ]
   },
   "timur": {
     "start": [
@@ -1181,7 +1217,11 @@
     "start@sabir": ["Bugün sabır günü. Her gün olduğu gibi."],
     "start@dersgunu": ["Bugün öğretilecek çok şey var."],
     "start@durgunsu": ["Su durgun. Ben de."],
-    "crowd@mail": ["İleten çok. Okuyan yok. Hep böyle."]
+    "crowd@mail": ["İleten çok. Okuyan yok. Hep böyle."],
+    "pick_gold": [
+      "Damlaya damlaya gram olur.",
+      "Sabreden derviş gramına erer."
+    ]
   },
   "nuri": {
     "start": [
@@ -1289,7 +1329,11 @@
     "start@parlakgun": ["Bugün parlıyorum. Herkes görecek."],
     "start@aynagunu": ["Aynaya baktım. Bugün tehlikeliyim."],
     "start@hayrangunu": ["Hayranlarım bugün çok aktif."],
-    "crowd@mail": ["FW'la beni. Herkes görsün."]
+    "crowd@mail": ["FW'la beni. Herkes görsün."],
+    "pick_gold": [
+      "Altın mı? Hayranlarımdan. Yine.",
+      "Altın bana yakışıyor. Aynaya sordum."
+    ]
   },
   "murat": {
     "start": [
@@ -1333,6 +1377,11 @@
     "ev_hediye": ["Doğum günü mü? Bu ay ikinci. Aynı kişi.", "Kişi başı 200 mü? Kim vermedi, yazdım."],
     "ev_kidemli": ["Böyle mi yapıyoruz? Onu ben başlattım.", "Kıdemliler mi? Hepsi benden sonra geldi."],
     "ev_onay": ["Yedi imza mı? Sekizincisi bende abim.", "Onay zinciri mi? Her halkaya bir çay."],
-    "ev_bot": ["Bot mu? Çay demleyemez. Şimdilik.", "Otomasyon mu? Dedikodu otomatik olmaz."]
+    "ev_bot": ["Bot mu? Çay demleyemez. Şimdilik.", "Otomasyon mu? Dedikodu otomatik olmaz."],
+    "pick_gold": [
+      "Yastık altı mı? Ocak altı daha güvenli.",
+      "Gram mı? Serkan'ın sırasıydı. Bilmiyor.",
+      "Zam oranını duydum abim. Bu daha iyi."
+    ]
   }
 }

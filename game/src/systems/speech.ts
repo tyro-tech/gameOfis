@@ -88,7 +88,8 @@ export function introHoldMs(line: string, tip = '') {
  *   CEO kararı, katı öncelik yok), bağlamı dışında hiç çıkmaz.
  * - Toplu mail anı (`crowd@mail`): REPLY-ALL olayı ya da CC sürüsünün "tümüne yanıtla"sından sonra MAIL_STORM sn
  *   kalabalık eşiği düşer ve kalabalık repliği `mail` etiketiyle seçilir; kalabalığın en az MAIL_SHARE'i mail/CC ise de.
- * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, streak, bossdown, revive.
+ * - Durumlar: start/olay (ev_*), low, hurt, crowd, idle, late, lvl, evo, cay, simit, mail, zarf, pick_gold (F6W altın), streak,
+ * bossdown, revive.
  * - Rastgelelik: tetik zarları (şans) run akışında (`s.rng`), satır seçimi satır akışında (`s.lineRng`): diyalog
  *   içeriği eklemek oyunun simülasyonunu kaydırmaz.
  * Etkileşimler (dialog.json, motorda `bark`):

@@ -49,6 +49,7 @@ import F3_DAILY_ from './daily.json';
 import F3_DARK_ from './dark.json';
 import OVERTIME_ from './overtime.json';
 import BOSS_LEAD_ from './boss-lead.json';
+import GOLD_ from './gold.json';
 import SOCIAL_ from './social.json';
 
 export type PersonaId =
@@ -1185,3 +1186,28 @@ export interface BossLeadData {
   lines: Record<string, string[]>;
 }
 export const BOSS_LEAD = BOSS_LEAD_ as unknown as BossLeadData;
+
+/** F6W gram altın (gold.json; systems/bullion.ts). Çeşit: gram (taban), çeyrek ve tam (nadir, kendi şansı). */
+export type GoldKind = 'gram' | 'ceyrek' | 'tam';
+export interface GoldKindDef {
+  /** değer çarpanı (gram × mul) */
+  mul: number;
+  /** nadir çeşidin devirme başına şansı (gramda yok) */
+  chance?: number;
+  /** toplama yazısının gövdesi */
+  label: string;
+  /** espri havuzu (CEO onaylı) */
+  q: string[];
+}
+export interface GoldData {
+  on: boolean;
+  chance: { norm: number; group: number };
+  mini: { types: string[]; n: number };
+  boss: { n: number };
+  /** bir gramın değeri (₺) */
+  lira: number;
+  kinds: Record<GoldKind, GoldKindDef>;
+  maxGround: number;
+  quip: number;
+}
+export const GOLD = GOLD_ as unknown as GoldData;

@@ -101,6 +101,14 @@ import {
   type Puddle,
 } from '../systems/projectiles';
 import { addPick, rollDrop, updatePicks, syncPicks, type Pick, type PickKind } from '../systems/pickups';
+import {
+  bullionBag,
+  bullionKill,
+  bullionStep,
+  bullionSync,
+  makeBullion,
+  type BullionSt,
+} from '../systems/bullion-fx';
 import { eventBeat, spawnMurat, updateNpcs, syncNpcs, type Npc } from '../systems/npcs';
 import {
   bossDown,
@@ -307,6 +315,8 @@ export interface Enemy {
   born?: number;
   /** IT kadrosu rolü (zombi çeşitleri; art/roster.ts) */
   role?: string;
+  /** F6W: F6L grup penceresinin ana tipi olarak doğdu (gram altın şansı yüksek; systems/bullion.ts) */
+  grp?: boolean;
   /** çizim anahtarı (rol varsa rol, yoksa ED.spr) */
   skin?: string;
   /** R22 boss renk kayması: evre ve değiştiği an (kozmetik, `systems/lights.ts` shiftTick) */
@@ -698,6 +708,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   stats: Record<string, number> = {};
   /** yerdeki eşyalar ve toplananların sayısı (test/istatistik) */
   picks: Pick[] = [];
+  /** F6W gram altın (systems/bullion-fx.ts); kapalıyken (Fazla Mesai, eğitim, Vaka, `?gold=0`) null */
+  bullion: BullionSt | null = null;
   picked: Record<string, number> = {};
   npcs: Npc[] = [];
   muratVisits = 0;
@@ -837,6 +849,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     k?: 'num' | 'crit';
     /** hasar sayısının değeri (F5K birleştirme) */
     n?: number;
+    /** ömür (sn; yoksa FLOAT_LIFE): okunacak uzun yazı (F6W altın esprisi) daha uzun kalır */
+    L?: number;
   }[] = [];
   /** vuruş donması (gerçek ms): boss devrilince, boss evresinde, ultide, ağır darbede (hafif vuruşta yok) */
   hitStop = 0;
@@ -885,6 +899,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.cardRng = streamRng(this.rng.seed, 'card');
     this.lineRng = streamRng(this.rng.seed, 'line');
     this.waves = makeWaves(this.rng.seed, this.tutorial, cfg.mode === 'overtime');
+    this.bullion = makeBullion(typeof location !== 'undefined' ? location.search : '', this.rng.seed, {
+      rule: ruleOf(cfg, false),
+      tutorial: this.tutorial,
+    });
     this.talk = new SpeechQueue<Speaker>();
     LINES.beginRun();
     this.clk.clear(); // önceki run'ın saat kilidi (yarıda kalan giriş kartı) taşınmaz
@@ -1522,8 +1540,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   spawnGate(type: string, b: number, r: number) {
     const v = this.view(),
-      R = spawnDist(v.w, v.h, b) + this.rng.next() * r;
-    return this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
+      R = spawnDist(v.w, v.h, b) + this.rng.next() * r,
+      e = this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
+    if (this.waves?.active(this.t)?.lead === type) e.grp = true; // F6W: grubun ana tipi (altın şansı)
+    return e;
   }
   /** Dalga düşmanı tipi (saat, gün kuralı, gündem, nemesis; boss varken böcek yok). */
   waveType(bossOn: boolean) {
@@ -1900,9 +1920,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * Uçan yazı (hasar sayısı, "+30 çay"…): 0,7 sn, yukarı süzülür; ekranda en çok 60, bunların en çok NUM_CAP'i
    * hasar sayısı (`k`: 'num' / 'crit'; kritik UIScene'de kontur + beyaz-sarı yanıp sönme).
    */
-  floatText(x: number, y: number, v: string, color = '#fff', s = 1, k?: 'num' | 'crit') {
+  floatText(x: number, y: number, v: string, color = '#fff', s = 1, k?: 'num' | 'crit', life?: number) {
     if (this.floats.length >= 60) return;
-    const f = { x, y, v, t: FLOAT_LIFE, c: color, s, k, n: k ? parseFloat(v) : undefined };
+    const L = life && life > 0 ? life : undefined,
+      f = { x, y, v, t: L ?? FLOAT_LIFE, c: color, s, k, n: k ? parseFloat(v) : undefined, L };
     // F5K: aynı yerde kısa pencerede çıkan hasar sayıları tek sayıda toplanır (kahramanın başında yığın olmaz)
     const i = mergeTarget(this.floats, f, FLOAT_LIFE);
     if (i >= 0) {
@@ -2008,8 +2029,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bossDown(this, e); // Faz E: öfkeli boss primi + ek zarf
       this.speech.quip('bossdown', 0.8, 1, [e.type], e.type);
       bossDeath(this, e); // son söz (bossq.json death)
+      bullionKill(this, e, true); // F6W: ödüllü boss kesin altın
       if (e.type === 'kuyruk') for (const sg of e.segs!) if (!sg.dead) this.kill(sg);
-    } else rollDrop(this, e.x, e.y);
+    } else {
+      rollDrop(this, e.x, e.y);
+      bullionKill(this, e, false); // F6W: şansa bağlı gram altın (kendi zarı; ana RNG çekilmez)
+    }
     if (this.gems.length > 300) {
       const g = this.gems.shift()!;
       this.bank += g.v;
@@ -2304,6 +2329,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (!this.tutorial && this.pendingLv === 0 && BAL.xp.salary.frac > 0)
       this.p.xp += ((BAL.xp.salary.frac * this.p.xpNext) / BAL.xp.salary.T) * dt;
     updatePicks(this, dt);
+    bullionStep(this, dt);
     updateNpcs(this, wdt);
     this.cueMurat();
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
@@ -2784,6 +2810,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     syncProjectiles(this);
     syncBossProjectiles(this);
     syncPicks(this);
+    bullionSync(this, this.frameDt);
     syncNpcs(this);
     // post-it yörüngesi: sprite havuzu
     while (this.orbitSpr.length < this.orbit.length)
@@ -3633,6 +3660,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         f2skips: this.f2.skips,
         grade: this.grade, // R20 (0 = yok)
         ...f3Run(f3Gates(location.search), this.contract), // R19 (kapalıyken boş)
+        bullion: bullionBag(this), // F6W gram altın (kapalıyken / hiç yoksa yok)
       };
     const res: ShiftResult = {
       rule: 'day',

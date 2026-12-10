@@ -13,7 +13,7 @@ import events from './events.json';
 import lose from './lose.json';
 import ed from './ed.json';
 import dossier from './dossier.json';
-import { knownTag } from '../systems/speech-ctx';
+import { knownState, knownTag } from '../systems/speech-ctx';
 import { plain } from '../systems/markup';
 import final from './final.json';
 import agendaData from './agenda.json';
@@ -110,6 +110,15 @@ describe('içerik kuralları', () => {
             bad.push(`${name}/${p}/${k}`);
         }
     expect(bad).toEqual([]);
+  });
+  it('quip.json durumları bilinen listede (speech-ctx QUIP_STATES; F6W pick_gold dahil)', () => {
+    const bad: string[] = [];
+    for (const [p, P] of Object.entries(quip as Record<string, Record<string, string[]>>))
+      for (const k of Object.keys(P)) if (k !== '_' && !knownState(k)) bad.push(`${p}/${k}`);
+    expect(bad).toEqual([]);
+    // F6W: her persona gram altın lafına sahip (N1, CEO onaylı)
+    for (const [p, P] of Object.entries(quip as Record<string, Record<string, string[]>>))
+      expect(P.pick_gold?.length ?? 0, p).toBeGreaterThan(0);
   });
   it('aynı persona QUIP ile REPLY satırını paylaşmaz (bilinen tekrarlar hariç)', () => {
     const dups: string[] = [];
