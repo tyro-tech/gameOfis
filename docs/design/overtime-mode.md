@@ -2,10 +2,12 @@
 title: Fazla Mesai — ayrı mod (saat = horde + boss)
 owner: game-designer
 status: draft
-updated: 2026-12-03
+updated: 2026-12-11
 ---
 
 # Fazla Mesai
+
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi kalktı; modlar Hikâye, Survivor, Fazla Mesai. Fazla Mesai tek tempoda koşar ve eski "kısa tempo" değerlerini kullanır (kod doğrulandı: `overtime.json` `tune.q1.quick` 110, `stallAfter.quick` 90, `bossRush.after.quick` 60, `hours` 6; `full` dalları F6B'de silindi). Süre hedefi: 6 saat × 1:20–2:00 ≈ 10 dk gerçek süre (tasarım hedefi; ölçülen saat süreleri medyanda 110 → 48 sn). Aşağıdaki "tam tempo", "15 dk" ve Kısa/Tam geçen yerler tarihîdir.
 
 Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir boss; fazla mesai bitene kadar o gün devam eder, süre bağımsız." Mizah bu modda ofansif kara mizah (Narrative'in işi; CLAUDE.md §5 sınırları aynen geçerli: hedef sistem, kimlik değil). Kaynak: Ar-Ge raporu `research/2026-12-01-waves-and-modes.md` (öneri B). Bu belge sayı, yapı ve kabul ölçütüdür; kod yok, metin yok. Sayılar ilk öneri, `[ölç]` = bot ölçümüyle ayarlanacak.
 
@@ -30,10 +32,10 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 | 6 | 23:00–24:00 | Q1 × 2,25 | Final: moda özel (§3) |
 
 - **Saat duvar saati değil, ilerlemedir.** Her saatin bir **iş yükü** (öldürülecek düşman sayısı, Q) vardır. HUD saati iş yüküne bağlı akar: iş yükü %0 → XX:00, %100 → XX:50; boss ölünce (XX+1):00. Boss ayaktayken saat XX:50'de kalır (bütün boss'lar fazla mesaide Son Dakika Müdürü gibi davranır; kural tutarlı).
-- **Q1:** kısa (5 dk tempo) 110, tam (10 dk tempo) 180 `[ölç]`. Hedef: bir saat (horde + boss + nefes) kısa tempoda 1:20–2:00, tamda 2:00–3:00 gerçek süre. 6 saat ≈ 10 dk (kısa) / 15 dk (tam).
+- **Q1:** 110 (tek tempo; eskiden kısa 110 / tam 180). Hedef: bir saat (horde + boss + nefes) 1:20–2:00 gerçek süre; 6 saat ≈ 10 dk. (Eski tam tempo hedefi 2:00–3:00 / 15 dk kalktı.)
 - **Bitiş:** 24:00 (final boss ölür → "Gece yarısı" zaferi) ya da ölüm ya da nefeste "Eve git" (§4). Sonsuz devam (24:00 sonrası "Sabahlama") ilk sürümde yok; 24:00'e ulaşma oranı bot ve cihazda %15'i geçerse açılır (P3).
-- **Kaçarak oyalanma önlemi (süre bağımsız ama sonsuz kiting yok):** horde 90 sn (kısa) / 150 sn (tam) içinde bitmediyse her 20 sn bir "Mesai uzadı" takviyesi: 1 güçlü düşman + 6 normal, iş yüküne sayılır. Yani yavaş oynayan cezalanmaz, kaçan oynayan zorlanır.
-- **Boss evresi kuralı (`overtime.json` `tune.bossRush`, 2026-12-02):** boss ayaktayken saat XX:50'de durur; boss evresi 60 sn (kısa) / 90 sn (tam) sürdüyse her 20 sn'de boss hızlanır: hız × 1,25 (`mul` 0,25, birikir), tavan oyuncu hızı × 1,25 (`over`). Boss kaçan oyuncuya sonunda yetişir: ya yenersin ya ölürsün, saat sonsuza dek durmaz. 09:00 (Sabahla) finali hariç. Doğuş takviyesi yok (FPS); yalnız hız. Ölçüm: takılı koşu 16/128 → 0/128; hızlanma yalnız düşük hasarlı personada tetiklenir (koşu başına İbrahim 4,7, Mahmut 3,0, Pınar ve Serkan 0). `mul` 0,15 denendi: takılı koşu geri geldi (3/128); `over` 1,10 sonucu değiştirmedi. Değerler kalır.
+- **Kaçarak oyalanma önlemi (süre bağımsız ama sonsuz kiting yok):** horde 90 sn içinde bitmediyse her 20 sn bir "Mesai uzadı" takviyesi: 1 güçlü düşman + 6 normal, iş yüküne sayılır. Yani yavaş oynayan cezalanmaz, kaçan oynayan zorlanır.
+- **Boss evresi kuralı (`overtime.json` `tune.bossRush`, 2026-12-02):** boss ayaktayken saat XX:50'de durur; boss evresi 60 sn sürdüyse her 20 sn'de boss hızlanır: hız × 1,25 (`mul` 0,25, birikir), tavan oyuncu hızı × 1,25 (`over`). Boss kaçan oyuncuya sonunda yetişir: ya yenersin ya ölürsün, saat sonsuza dek durmaz. 09:00 (Sabahla) finali hariç. Doğuş takviyesi yok (FPS); yalnız hız. Ölçüm: takılı koşu 16/128 → 0/128; hızlanma yalnız düşük hasarlı personada tetiklenir (koşu başına İbrahim 4,7, Mahmut 3,0, Pınar ve Serkan 0). `mul` 0,15 denendi: takılı koşu geri geldi (3/128); `over` 1,10 sonucu değiştirmedi. Değerler kalır.
 - **Doğuş:** iş yükü canlı düşmanla değil bütçeyle akar: kalan bütçe > 0 iken canlı sayı tavanın altındaysa spawner doldurur. Bütçe biter, canlı ≤ 8 kalırsa kalanlar boss'la birlikte kalır, boss girer.
 
 ## 2. Horde içeriği ve tırmanış
@@ -80,16 +82,16 @@ Kart 0,5 sn giriş kilidi (yanlış dokunma), sonraki saatin ilk 3 sn'si doğuş
 ## 6. Giriş yolları ve kilit
 
 - **Kilit yok (Cenk 2026-12-02):** mod herkese baştan açık (`overtime.json` `openForAll: true`). Bayrak `false` olursa eski kilit döner: 1. haftanın Cuma'sı kazanılınca açılır (kayıtta `ot.open`).
-- **Başlıktan (mod seçici):** başlıkta Kısa / Tam / Fazla Mesai seçilir; Fazla Mesai seçilince başlat düğmesi "FAZLA MESAİYE BAŞLA" olur. Açık bir persona; Özlük Hakları (`upg.json`) uygulanır; kariyer unvanı etkisi yok. Başlangıç paketi: arka arkaya 3 terfi kartı (Lv 1'in yavaş açılışını atlar). Gün kuralı, gündem, olay yok.
+- **Başlıktan (mod seçici):** başlıkta mod seçilir (Hikâye / Survivor / Fazla Mesai; Kısa/Tam seçimi kalktı); Fazla Mesai seçilince başlat düğmesi "FAZLA MESAİYE BAŞLA" olur. Açık bir persona; Özlük Hakları (`upg.json`) uygulanır; kariyer unvanı etkisi yok. Başlangıç paketi: arka arkaya 3 terfi kartı (Lv 1'in yavaş açılışını atlar). Gün kuralı, gündem, olay yok.
   - **12+ uyarı kartı yalnız ilk girişte** (onaylanınca kayda `ot.warned`); sonraki girişler doğrudan başlar.
 - **"Kal?" (18:00, her kazanılan günde):** gün önce **kazanılmış sayılır ve primi ödenir**, sonra soru kartı: "Kal / Eve git". Kal → aynı build, aynı can, saat 1 başlar. Fazla mesaide ölmek günü geri almaz. Kural tek yerde: `systems/overtime.ts` `stayOk`.
   - "Kal?" kartı çıkmaz: kaybedilen gün, eğitim/yolculuk günü, 3. hafta Cuma finali, hikâyedeki fazla mesai anı (GM çıkmadı → karanlık; o an modun ilk tanıtımı olarak kalır), Vaka (R21, `daily`), `openForAll: false` iken kilit açık değilse.
-- **Ses/menü:** mod seçimi ve süre etiketi UX'in (başlık düğmesinde süre: "≈ 10 dk" / "≈ 15 dk").
+- **Ses/menü:** mod seçimi ve süre etiketi UX'in (başlık düğmesinde süre: "≈ 10 dk").
 
 ## 7. Ana oyunla ilişki
 
 - **Güç taşımaz:** fazla mesaide alınan terfi, evrim, unvan, Özlük ana hikâyeye geçmez. Tek geçiş tavanlı prim (§5).
-- Ana günün tempo seçimi (kısa/tam) fazla mesaiye taşınır (Q1, `pace`).
+- Tempo seçimi yok: fazla mesai tek tempo (Q1 110) ile koşar; eskiden ana günün kısa/tam seçimi taşınırdı.
 - Kodeks/katalog: fazla mesaide ilk kez görülen içerik (final boss) kataloğa yazılır; ilerleme sayılmaz.
 - Kart ölçümü (R1 botu, `card-metrics.md`) fazla mesai koşularını ayrı etiketler; ana denge raporunu kirletmez.
 
@@ -194,5 +196,5 @@ Toplam ≈ 125 satır. Öncelik: mod adı, ipucu, `stay`, saat bantları, boss i
 
 1. Prim ana ekonomiye aksın mı (öneri: saat başına günlük primin %10'u, haftalık tavan 1 gün), yoksa yalnız skor mu?
 2. Final boss: A (Yönetim Kurulu, palet varyantı, ucuz) ile mi başlayalım?
-3. 6 saat (24:00) doğru tavan mı, yoksa 5 saat (23:00) daha mobil dostu mu? Öneri 6; tam tempo 15 dk'yı aşarsa 5'e ineriz.
+3. 6 saat (24:00) doğru tavan mı, yoksa 5 saat (23:00) daha mobil dostu mu? Öneri 6; süre 10 dk'yı belirgin aşarsa 5'e ineriz (eski "tam tempo 15 dk" ölçütü kalktı).
 4. 24:00 sonrası "Sabahlama" (sonsuz) ölçüte bağlı sonra mı?

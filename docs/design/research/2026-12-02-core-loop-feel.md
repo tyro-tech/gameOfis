@@ -5,6 +5,8 @@ status: draft
 updated: 2026-12-02
 ---
 
+Not: tempo seçimi (kısa/tam mesai) 2026-12-10'da kaldırıldı; gün tek tempo, boss hariç 3 dk. Bu rapor tarihî kayıttır.
+
 # Çekirdek döngü ve his revizyonu
 
 Hazırlayan: Ar-Ge & Pazar Analisti (Kurumsal Hüseyin). Toplantı girdisi: Cenk'in yedi maddesi (karakter başı silah/güç, terfinin karakteri etkilemesi, pixel efekt, ulti kaçırılmasın, iki kitleye hitap eden terfi ekranı, seçimlerin oyunu etkilemesi, Hades ilhamı) ve iki şikâyet (boss saniyede ölüyor, terfi barı saniye başı doluyor).
