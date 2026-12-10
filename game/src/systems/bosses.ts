@@ -294,9 +294,10 @@ function bossIntro(
   // VS girişi (F2A): parlama yok (vizyon §7, WCAG 2.3.1); kart kendi yarılarıyla girer
   // giriş repliğinin kahraman cevabı varsa (`then`; ör. "Tepsin hâlâ bende." → Pınar'ın intikam satırı) kartta o
   if (then) s.speech.avoid(then.id);
-  // kısa VS (≤ 1,2 sn) yalnız boss satırı: kahramanın repliği kartta değil, sahada eskisi gibi söylenir
-  const picked = then ? (short ? null : then.text) : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
-    reply = card && !short ? picked : null;
+  // F6V: kısa VS'de de kahraman kartta cevap verir (eskiden kısa VS'de sessiz girer, `then` cevabı hiç söylenmezdi:
+  // Cenk "pınarın kendisi geliyor ama sözü gelmeden kesiliyor"); kart cevap okunana dek açık (encounter.ts vsPlan)
+  const picked = then ? then.text : s.speech.quip('boss', REPLY_DELAY, 1, [type], type),
+    reply = card ? picked : null;
   if (reply && !s.manual) s.introReply = { text: reply, until: s.rt + REPLY_DELAY + 1 };
   s.events.emit('bossintro', {
     type,

@@ -315,6 +315,7 @@ try {
       name: 'Test',
       time: '09:00',
       quote: 'Bir dakikanızı alacağım.',
+      fixed: true, // cevapsız kart: dokunuş geçişi süreden önce açılır (cevaplıda cevap okununca, F6V)
     });
   });
   // açılış kilidi (900 ms, kartın kendi saatiyle: yükte duvar saati uzar) geçti
@@ -341,7 +342,8 @@ try {
     !r.open && r.timer != null && r.timer < 1,
     `D1: kartta başlayan dokunuş kartı kapattı (${JSON.stringify(r)})`,
   );
-  // F2A/F5M: VS girişi yerleşimi (boss sağ üst, kahraman sol alt) ve kısa sürüm (≤ 1,2 sn, yalnız boss girişi + tek laf)
+  // F2A/F5M: VS girişi yerleşimi (boss sağ üst, kahraman sol alt) ve kısa sürüm (boss girişi + tek laf, damga yok);
+  // F6V: kısa sürümde de kahraman cevabını söyler, kart cevap okunana dek açık
   r = await pg.evaluate(async () => {
     const G = window.__ofis.scene.getScene('Game'),
       U = window.__ofis.scene.getScene('UI');
@@ -373,14 +375,14 @@ try {
   });
   ok(
     r.short &&
-      r.holdMs + r.outMs <= 1200 &&
-      r.reply === null &&
+      r.holdMs < 6000 &&
+      r.reply === 'Okdir. Yarım porsiyon, yarım mesai.' &&
       r.src === 'pair' &&
       r.bossTR &&
       r.heroBL &&
       r.intK &&
       r.closed,
-    `F5M: kısa VS ≤ 1,2 sn, yalnız boss lafı (vs-lines); boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
+    `F5M: kısa VS, laflar vs-lines çiftinden (F6V: kahraman cevaplı); boss sağ üst, kahraman sol alt, tam sayı ölçek; kapandı (${JSON.stringify(r)})`,
   );
   // F5M: tam sürüm sırası boss → laf → kahraman → karşı laf → VS; laflar vs-lines çiftinden; Enter geçer
   await pg.evaluate(() =>
@@ -419,7 +421,7 @@ try {
       r.line === 'Çaylak! Deneme süresi. Yarım porsiyon.' &&
       r.reply === 'Okdir. Yarım porsiyon, yarım mesai.' &&
       r.closed,
-    `F5M: tam VS sırası boss → laf → kahraman → karşı laf → VS, Hayro × Pınar çifti; Enter kapattı (${JSON.stringify(r)})`,
+    `F5M: tam VS sırası boss → laf → kahraman → karşı laf → VS, Hayro × Pınar çifti; kapandı (Enter cevap okununca) (${JSON.stringify(r)})`,
   );
 
   // --- Faz E: Dinle düğme, düğmede etki satırı + ilişki; süre dolunca nötr (otomatik seçim yok, ilişki yok) ---
