@@ -80,11 +80,14 @@
         background-blend-mode: multiply, normal;
       }
       /* figür alta sabit, gövde alt kenardan taşar; dikeyde ortada, yatayda solda */
+      #boot {
+        --fh: min(60vh, 124vw);
+      }
       #boot .fig {
         position: absolute;
         bottom: 0;
         left: 50%;
-        height: min(60vh, 124vw);
+        height: var(--fh);
         aspect-ratio: 780/904;
         transform: translateX(-50%);
         display: block;
@@ -92,7 +95,11 @@
       #boot .head {
         position: absolute;
         left: 50%;
-        top: calc(var(--sat) + 4.5vh);
+        /* dikeyde başlık bloğu topuza yaslanır: çubuk topuzun ~15-25px üstünde biter (başlık yüksekliği ≈ 0.734 × genişlik + 62px, ölçüldü); kısa ekranda üst boşluk tabanı */
+        top: max(
+          calc(var(--sat) + 4.5vh),
+          calc(100vh - var(--fh) * 0.945 - 14px - min(88vw, 40vh) * 0.734 - 62px)
+        );
         width: min(88vw, 40vh);
         transform: translateX(-50%);
         display: flex;
@@ -185,8 +192,8 @@
 
       /* kısa dikey ekran (iPhone SE, iPad): figür biraz küçülür, yükleme çubuğu topuzun üstünde boşlukla kalır (Cenk 2026-12-10) */
       @media (min-aspect-ratio: 5/9) and (max-aspect-ratio: 1/1) {
-        #boot .fig {
-          height: min(54vh, 124vw);
+        #boot {
+          --fh: min(54vh, 124vw);
         }
       }
       @media (min-aspect-ratio: 1/1) {
