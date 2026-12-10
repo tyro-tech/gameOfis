@@ -92,6 +92,12 @@ export interface Balance {
     carry: number;
     /** grup üyesi puan çarpanı (G1; yoksa 1) */
     xpMul?: number;
+    /** E2 uyarı rozeti ön süresi (gerçek sn) ve aynı anda en çok rozet */
+    warn: number;
+    warnMax: number;
+    /** ana tip → uyarı ikonu (`zone_<ikon>_0`); yoksa `iconDef` */
+    icon: Record<string, string>;
+    iconDef: string;
   };
   boss: {
     gate: { t: number; keep: number; k: number };
@@ -264,6 +270,10 @@ export function balanceProblems(b: unknown): string[] {
     if (!ty.startsWith('_') && !(f in forms)) out.push(`waves.form.${ty}`);
   if (!W?.formDef || !(W.formDef in forms)) out.push('waves.formDef');
   if (!Array.isArray(W?.filler)) out.push('waves.filler');
+  // E2 uyarı ikonları: eşleme ve varsayılan dolu metin (karenin varlığı waves.test'te, office-art ile)
+  if (typeof W?.iconDef !== 'string' || !W.iconDef) out.push('waves.iconDef');
+  for (const [ty, ic] of Object.entries(W?.icon ?? {}))
+    if (!ty.startsWith('_') && (typeof ic !== 'string' || !ic)) out.push(`waves.icon.${ty}`);
   for (const k of [
     'week.easeWeeks',
     'week.peppersCap',
@@ -313,6 +323,8 @@ export function balanceProblems(b: unknown): string[] {
     'waves.fillArc',
     'waves.mono',
     'waves.carry',
+    'waves.warn',
+    'waves.warnMax',
     'boss.gate.t',
     'boss.gate.keep',
     'boss.gate.k',
