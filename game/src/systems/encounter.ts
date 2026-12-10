@@ -18,6 +18,7 @@
  */
 import { LeadClock } from './boss-lead';
 import type { LockSrc } from './clock-lock';
+import { plain } from './markup';
 import { INTRO_TYPE_AT, READ, readTime } from './speech';
 
 export type EncPhase =
@@ -155,10 +156,16 @@ export const INTRO_REPLY_MAX =
  * alttan girer (`heroAt`), hareketi + plakası · kahramanın karşı lafı (`replyAt`) · VS damgası şimşeğin üstüne çakar
  * (`stampAt`, halka dalgası) · `holdMs`'de çıkış (`outMs`).
  *
- * Okuma normu F2A ile aynı (speech `READ`): boss sözü `readTime(line, true)` okunur; cevap, sözün okuma süresinin
- * `READ.answer` payında gelir ve `readTime(reply)` okunur; tavan `INTRO_REPLY_MAX`. Kahraman cevabından `heroLead` önce
- * girer (boss lafının daktilosu bitmeden değil: en erken `sayAt + heroMin`). Kısa sürüm (aynı boss'la `shortAfter`
- * karşılaşmadan sonra, `vsShort`; sayaç mod başına, F5O): çıkış dahil ≤ 1,2 sn, boss girişi + tek laf (daktilo yok),
+ * Laf sırası (F6P, Cenk 2026-12-10: "boss sözünü söyledikten hemen sonra pınar da çıkmalı"): boss lafı bitince
+ * (`sayEnd` = daktilo bitti; çok kısa lafta balon en az `sayMin` açık) kahraman `heroGap` ms içinde girer, balonu
+ * `replyAfter` ms sonra çarpar ve yazılmaya başlar. Eskiden cevap boss sözünün okuma süresinin
+ * `READ.answer` payını bekliyordu (Hayro Şef × Pınar: daktilo 1360 ms'de bitiyor, Pınar 2730 ms'de giriyordu).
+ * Okuma normu korunur: iki balon kart kapanana dek ekranda; kart boss sözünün `readTime(line, true)` ve cevabın
+ * `readTime(reply)` (cevap balonundan sayılır) okunmasını bekler, her laf tam yazılı en az `lineMin`; tavan
+ * `INTRO_REPLY_MAX`.
+ *
+ * Kısa sürüm (aynı boss'la `shortAfter` karşılaşmadan sonra, `vsShort`; sayaç mod başına, F5O): çıkış dahil ≤ 1,2 sn,
+ * boss girişi + tek laf (daktilo yok),
  * kahraman alt yarıya sessiz girer (`s.heroAt`, laf ve hareket yok; F5O: alt yarı boş kalmasın), VS damgası yok.
  * `short` 1100: kartın kurulduğu ilk kare (büst dokusu, yazı ölçümü) için 100 ms pay.
  */
@@ -172,8 +179,20 @@ export const VS = {
   bossInMs: 300,
   bossPose: 470,
   sayAt: 800,
-  heroLead: 620,
-  heroMin: 900,
+  /** daktilo: lafın yazılmaya başladığı an balondan bu kadar sonra; satır bütçesi (ms) ve harf başı sınırlar */
+  typeLead: 40,
+  sayTypeMs: 520,
+  replyTypeMs: 460,
+  typeMin: 12,
+  typeMax: 26,
+  /** boss balonu, kahraman girmeden önce en az bu kadar tek başına ekranda (ms; çok kısa lafta da okunsun) */
+  sayMin: 700,
+  /** her laf kart kapanmadan en az bu kadar tam yazılı ekranda (ms; READ normu zaten daha uzun, alt sınır) */
+  lineMin: 1200,
+  /** boss lafı bitti → kahraman girişi (ms; ≤ 250, F6P) */
+  heroGap: 100,
+  /** kahraman girişi → karşı laf balonu (ms; büst yerine oturmak üzere) */
+  replyAfter: 200,
   heroInMs: 300,
   stampAfter: 420,
   outMs: 220,
@@ -203,6 +222,8 @@ export interface VsPlan {
   bossPose: number;
   /** boss lafı balonu (ms); kısa sürümde tam metin, daktilo yok */
   sayAt: number;
+  /** boss lafı bitti (ms): daktilo bitti (balon en az `sayMin` açık); kahraman bundan `heroGap` sonra girer */
+  sayEnd: number;
   /** kahraman büstünün girişi (ms); kısa sürümde sessiz giriş (`VS.s.heroAt`, laf ve hareket yok) */
   heroAt: number | null;
   /** kahramanın karşı lafı (ms); laf yoksa 0 */
@@ -237,6 +258,17 @@ export function vsShort(met: number) {
   return Number.isFinite(met) && met >= VS.shortAfter;
 }
 
+/** Daktilonun harf başı süresi (ms): satır `budget` ms'de yazılır, harf başı `typeMin`–`typeMax` arası. */
+export function vsTypePer(chars: number, budget: number = VS.sayTypeMs) {
+  return Math.max(VS.typeMin, Math.min(VS.typeMax, budget / Math.max(1, chars)));
+}
+
+/** Lafın tamamen yazılma süresi (ms; vurgu işaretleri sayılmaz), balondan sonraki `typeLead` dahil. */
+export function vsTypeMs(text: string, budget: number = VS.sayTypeMs) {
+  const n = [...plain(text)].length;
+  return n ? VS.typeLead + Math.ceil(n * vsTypePer(n, budget)) : 0;
+}
+
 export function vsPlan(line: string, reply = '', short = false): VsPlan {
   if (short) {
     const k = VS.s;
@@ -246,6 +278,7 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
       bossAt: k.bossAt,
       bossPose: k.bossPose,
       sayAt: k.sayAt,
+      sayEnd: k.sayAt,
       heroAt: k.heroAt,
       replyAt: 0,
       stampAt: null,
@@ -258,14 +291,18 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
   }
   const l = line.trim(),
     r = reply.trim(),
-    lineRead = l ? readTime(l, true) : 0,
-    lineEnd = VS.sayAt + Math.round(lineRead * 1000),
-    // cevap (ya da cevapsız kartta kahramanın girişi) boss sözünün READ.answer payında
-    answerAt = VS.sayAt + Math.round(READ.answer * lineRead * 1000),
-    replyAt = r ? answerAt : 0,
-    heroAt = Math.max(VS.sayAt + VS.heroMin, (r ? replyAt : answerAt) - VS.heroLead),
+    lineEnd = l
+      ? VS.sayAt + Math.max(Math.round(readTime(l, true) * 1000), vsTypeMs(l) + VS.lineMin)
+      : VS.sayAt,
+    // boss lafı bitti: daktilo bitti (balon en az `sayMin` açık); F6P: kahraman hemen ardından
+    sayEnd = VS.sayAt + (l ? Math.max(vsTypeMs(l), VS.sayMin) : 0),
+    heroAt = sayEnd + VS.heroGap,
+    replyAt = r ? heroAt + VS.replyAfter : 0,
     stampAt = (r ? replyAt : heroAt + VS.heroInMs) + VS.stampAfter,
-    end = r ? replyAt + Math.round(readTime(r) * 1000) : lineEnd,
+    // her laf kendi okuma normuyla (≥ `lineMin`, daktilo bittikten sonra) kart kapanmadan ekranda
+    end = r
+      ? replyAt + Math.max(Math.round(readTime(r) * 1000), vsTypeMs(r, VS.replyTypeMs) + VS.lineMin)
+      : lineEnd,
     need = Math.max(lineEnd, end, stampAt + 500),
     target = VS.full - VS.outMs;
   return {
@@ -274,6 +311,7 @@ export function vsPlan(line: string, reply = '', short = false): VsPlan {
     bossAt: VS.bossAt,
     bossPose: VS.bossPose,
     sayAt: VS.sayAt,
+    sayEnd,
     heroAt,
     replyAt,
     stampAt,
