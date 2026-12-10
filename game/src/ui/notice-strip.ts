@@ -23,6 +23,8 @@ export const NOTICE_PLAYER_GAP = 80;
 export const NOTICE_TOP = 0.25;
 /** HUD / boss çubuğu ile şerit arası */
 export const NOTICE_GAP = 8;
+/** dikey durum satırı sarınca satırlar arası (play-zones `CHIP_GAP`) */
+export const CHIP_LINE_GAP = 4;
 /** en geniş şerit; bundan dar yuvada (eski masaüstü, dar pencere) HUD kümelerinin altına iner */
 export const NOTICE_MAX_W = 520,
   NOTICE_MIN_W = 240;
@@ -56,6 +58,8 @@ export interface NoticeIn {
   bossOn: boolean;
   /** F5L dikey bant: çip satırı var mı (yoksa yer tutmaz) */
   chipsOn?: boolean;
+  /** F6I dikey bant: çip satırı kaç satıra sarıldı (varsayılan 1) */
+  chipLines?: number;
   /** eski telefon şeridinin alt kenarı (UIScene.hudBottom; çentik payı dahil) */
   hudBottom: number;
   /** oyuncunun ekrandaki y'si (mantıksal px); bilinmiyorsa H/2 */
@@ -86,7 +90,8 @@ export function noticeBox(i: NoticeIn): NoticeBox {
       c = hud.chips;
     x = v.lane.x;
     w = v.lane.w;
-    y = c.y + (i.bossOn ? v.chipShift : 0) + (i.chipsOn ? c.h + NOTICE_GAP : 0);
+    const n = Math.max(1, i.chipLines ?? 1);
+    y = c.y + (i.bossOn ? v.chipShift : 0) + (i.chipsOn ? n * c.h + (n - 1) * CHIP_LINE_GAP + NOTICE_GAP : 0);
   } else if (hud.v2) {
     // F5L: PC'de sabit genişlik (~520) üst ortada; boss ayaktaysa çubuğun altı
     const b = hud.v2.boss,
@@ -239,3 +244,42 @@ export function stackLook(k: number) {
 /** yeni kart öndekinin üstüne mi biner (yoksa sırada bekler): önde tehlike kartı varken normal kart bekler */
 export const noticeStacks = (front: NoticeMsg | undefined, m: NoticeMsg) =>
   !front || !front.danger || !!m.danger;
+
+/**
+ * F6I ilk konum (Cenk 2026-12-10: "ilk bildirim düştüğünde okuyamıyoruz, çok yukarı düşüyor, aksiyon ortada; etkileri
+ * hizasında ortaya düşsün, sonra yukarı doğru kaysın, bildirim kutusu gibi üstte kat kat dursun"). Yeni kart önce
+ * ekranın ortasında (yatay), PC'de etki çiplerinin hizasında, dikeyde ekranın `NOTICE_HERO_PORTRAIT` yüksekliğinde
+ * belirir; `NOTICE_HERO_MS` okunur, sonra `NOTICE_RISE_MS`'de yığının yuvasına (üst) kayar. Oyuncunun ekrandaki
+ * merkezine `NOTICE_PLAYER_GAP` kalır (karakteri örtmez); yer yoksa doğrudan yuvada.
+ */
+export const NOTICE_HERO_MS = 1800,
+  NOTICE_RISE_MS = 280,
+  NOTICE_HERO_PORTRAIT = 0.22;
+
+export interface NoticeHeroIn {
+  /** yığın yuvasının üst kenarı (`noticeY` sonrası) ve kartın yüksekliği */
+  slotY: number;
+  h: number;
+  H: number;
+  /** dikey (telefon) bant mı */
+  portrait: boolean;
+  /** PC: ilk etki çipinin üst kenarı (çip yoksa null: kimlik kartının altı) */
+  chipsY: number | null;
+  /** kimlik/üst kümelerin alt kenarı (çip yokken hedef) */
+  hudBottom: number;
+  /** oyuncunun ekrandaki merkezi y'si */
+  playerY: number;
+  /** dünyadaki boss çubuğunun üst kenarı (görünürse): kart onu örtmez, üstünde kalır */
+  bossBarY?: number | null;
+}
+
+/** Kartın ilk konumunun üst kenarı (saf). `slotY`'den büyük değilse kayma yok. */
+export function noticeHeroY(i: NoticeHeroIn): number {
+  const py = Number.isFinite(i.playerY) ? i.playerY : i.H / 2,
+    want = i.portrait
+      ? Math.round(i.H * NOTICE_HERO_PORTRAIT)
+      : Math.round(i.chipsY ?? i.hudBottom + NOTICE_GAP),
+    bb = i.bossBarY != null && Number.isFinite(i.bossBarY) ? i.bossBarY - NOTICE_GAP - i.h : Infinity,
+    max = Math.floor(Math.min(py - NOTICE_PLAYER_GAP - i.h, bb));
+  return Math.max(i.slotY, Math.min(want, max));
+}

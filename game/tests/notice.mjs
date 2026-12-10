@@ -83,7 +83,7 @@ const probe = () => {
     toast = U.toast?.t.visible ? U.toast.t : null,
     el = box ?? toast;
   const rects = [h.identity, h.clock, h.pause, h.ticket, h.esc].filter(Boolean);
-  if (U.bossBar?.visible) rects.push(U.bossBar.rect);
+  // F6I: boss çubuğu dünyada (boss'un üstünde), HUD öğesi değil; aşağıda ayrı denetlenir
   if (h.kind === 'strip') rects.push({ x: 0, y: 0, w: L.W, h: U.hudBottom - 4 });
   return {
     W: L.W,
@@ -107,7 +107,8 @@ const settle = (pg) =>
     () => {
       const U = window.__ofis.scene.getScene('UI'),
         bb = U.bannerBox;
-      return !bb?.active || (bb.alpha === 1 && U.tweens.getTweensOf(bb).length === 0);
+      // F6I: kart önce ortada (ilk konum), sonra yuvaya kayar; ölçüm yuvada
+      return !bb?.active || (!U.heroOn && bb.alpha === 1 && U.tweens.getTweensOf(bb).length === 0);
     },
     null,
     { timeout: 15000 },
@@ -217,7 +218,7 @@ try {
     const p4 = await pg.evaluate(probe);
     check(`${name} ipucu`, p4);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-ipucu.png`) });
-    // 3) boss ayakta (HUD v2: üstte boss çubuğu) + tehlike bildirimi: çubuğun altında
+    // 3) boss ayakta (HUD v2: boss çubuğu dünyada, boss'un üstünde) + tehlike bildirimi: çubuğu örtmez
     await pg.evaluate((n) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
@@ -243,8 +244,17 @@ try {
     const p5 = await pg.evaluate(probe);
     check(`${name} boss + bildirim`, p5);
     if (!q) {
-      const bar = await pg.evaluate(() => window.__ofis.scene.getScene('UI').bossBar?.rect);
-      ok(!!bar && p5.el && p5.el.y >= bar.y + bar.h, `${name}: şerit boss çubuğunun altında`);
+      const bar = await pg.evaluate(() => {
+        const bb = window.__ofis.scene.getScene('UI').bossBar;
+        return bb?.visible ? bb.rect : null;
+      });
+      const e = p5.el;
+      ok(
+        !!bar &&
+          !!e &&
+          !(bar.x < e.x + e.w && e.x < bar.x + bar.w && bar.y < e.y + e.h && e.y < bar.y + bar.h),
+        `${name}: şerit dünyadaki boss çubuğunu örtmez`,
+      );
     }
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });
     await ctx.close();
