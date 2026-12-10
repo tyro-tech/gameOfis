@@ -3,7 +3,7 @@ import { BOSSC, ED, PERSONA, type PersonaId } from '../data';
 import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
-import { VS, vsPlan, type VsPlan } from '../systems/encounter';
+import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
@@ -126,8 +126,9 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     plan: VsPlan = vsPlan(line, reply, short);
   o.hold(true, plan.holdMs + plan.outMs);
   const c = scene.add.container(0, 0).setDepth(100); // banner, kartlar ve HUD'un üstünde
-  const evts: string[] = [];
-  const mark = (k: string) => c.active && evts.push(k);
+  const evts: string[] = [],
+    evAt: Record<string, number> = {}; // test: olayın kartın kendi saatindeki anı (ms)
+  const mark = (k: string) => c.active && ((evAt[k] = el), evts.push(k));
 
   // --- balon metinleri: önce ölç (yerleşim balon boyuna göre) ---
   const inp = { W, H, s: screenLayout.current.s || 1, dpr: DPR, safe: sa },
@@ -447,7 +448,12 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   c.setData('reply', reply || null).setData('t0', scene.time.now); // test, kareler
   c.setData('line', line || null).setData('src', said.src); // test (vs-lines çifti mi, yedek mi)
   c.setData('plate', plate ? m.mod!.name : null); // test
-  c.setData('short', short).setData('layout', L).setData('plan', plan).setData('events', evts); // test
+  c.setData('short', short)
+    .setData('layout', L)
+    .setData('plan', plan)
+    .setData('events', evts)
+    .setData('evAt', evAt); // test
+  c.setData('bubs', { boss: bossBub, hero: heroBub, bc: bcN, hc: hcN }); // test: balon önizlemesi (F6P)
 
   // --- zaman çizelgesi ---
   const tw = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) => scene.tweens.add(cfg),
@@ -728,12 +734,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   }
 
   // daktilo: harf sayısı geçen süreden (yavaş karede de balon dolu; UX 2026-12-02 P2-9). Kısa sürümde daktilo yok.
+  // Hız `vsPlan` ile aynı kaynaktan (`vsTypePer`): kahraman boss lafının daktilosu bitince girer (F6P).
   const chars = [...(rich ? rich.text : line)],
-    per = Math.max(12, Math.min(26, 520 / Math.max(1, chars.length))),
-    typeAt = plan.sayAt + 40,
+    per = vsTypePer(chars.length, VS.sayTypeMs),
+    typeAt = plan.sayAt + VS.typeLead,
     rChars = [...reply],
-    rPer = Math.max(12, Math.min(26, 460 / Math.max(1, rChars.length))),
-    rAt = plan.replyAt + 40;
+    rPer = vsTypePer(rChars.length, VS.replyTypeMs),
+    rAt = plan.replyAt + VS.typeLead;
   let n = 0,
     rn = 0,
     typing = chars.length > 0,
@@ -744,7 +751,10 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     n = k;
     if (rich) rich.reveal(n);
     else say.setText(chars.slice(0, n).join(''));
-    if (n >= chars.length) typing = false;
+    if (n >= chars.length) {
+      typing = false;
+      evAt.typed = el; // test: boss lafının daktilosu bitti (F6P: kahraman bundan ≤ 250 ms sonra)
+    }
   };
   // kartın kendi saati: sahne saatinin ölçekli karesi (Clock ve tween'lerle aynı tabanda; uzun karede sıra kaymaz,
   // `time.timeScale` ile ağır çekim kare/GIF alınabilir)
