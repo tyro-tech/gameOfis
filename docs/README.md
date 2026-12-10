@@ -2,7 +2,7 @@
 title: Belge dizini
 owner: producer
 status: living
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # OF!İŞ belgeleri
@@ -17,12 +17,12 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [content-plan-v3.md](design/content-plan-v3.md) | İçerik ve denge planı v3; mizah anayasası §1–2 | game-designer | approved |
 | [ulti-and-choices.md](design/ulti-and-choices.md) | Ulti çubuğu, 10 persona ultisi, diyalog seçimi (sayılar) | game-designer | draft |
 | [card-metrics.md](design/card-metrics.md) | Terfi kartı teklif/seçim ve evrim oranı ölçümü (bot) | game-designer | draft |
-| [faz2-systems.md](design/faz2-systems.md) | Faz 2 sistemleri R8–R13: takaslı pasif, departman bonusu, Tadil, Özlük v1, Öğle Arası, boss maddesi (sayılar) | game-designer | draft |
+| [faz2-systems.md](design/faz2-systems.md) | Faz 2 sistemleri R8–R13: takaslı pasif, departman bonusu, Tadil, Özlük v1, Öğle Arası (kaldırıldı 2026-12-10), boss maddesi (sayılar) | game-designer | draft |
 | [faz3-systems.md](design/faz3-systems.md) | Faz 3 sistemleri R16–R23: Yıllık Hedefler, Özlük v2, Tadil kalan 7, Sözleşme, Performans Notu, Günün Vakası, ışıklar, VT323; evrim oranı kolları | game-designer | draft |
 | [office-bugs.md](design/office-bugs.md) | Ofis böcekleri: 5 insansı yaratık, fitne mekaniği, doğuş günleri, replik tetikleri, metin anahtarları | game-designer | draft |
 | [boss-hayro.md](design/boss-hayro.md) | Hayro Şef: 12:00 boss (eski Yemekhane Kuyruğu), saldırılar, sayılar, metin anahtarları | game-designer | draft |
 | [overtime-mode.md](design/overtime-mode.md) | Fazla Mesai modu: saat = horde + boss, lanet tırmanışı, skor, kilit, FPS tavanları, satır anahtarları | game-designer | draft |
-| [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × tempo × gün), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
+| [balance-spec.md](design/balance-spec.md) | Denge şartnamesi: ölçüm (profil × gün (tek tempo; eski tempo ölçümleri tarihî)), kök neden, hedef aralıklar, terfi aralığı + boss rampası + sıradaki toplantı + temas (prototip), tek ayar tablosu, bot kapısı | game-designer | draft |
 | [character-kits.md](design/character-kits.md) | Faz D karakter kiti: imza + yakın + yasak silah, imza değiştirici kartlar, stat basamağı, slot 4, nadirlik (K9), ölçüm, metin anahtarları | game-designer | draft |
 | [choices-v2.md](design/choices-v2.md) | Faz E etkili seçimler: sahne başına seçenek ve gün kuralı, boss zaafı, öfkeli boss, ilişki sayacı ve kalıcı hediyeler, gösterim, ölçüm, metin anahtarları | game-designer | draft |
 | [vision.md](design/vision.md) | Vizyon (Cenk onaylı 2026-12-04): VS × Hades, Murat Bey yayı ve ipuçları, 3 mod + süre, 2 haftalık Hikâye ve sonlar, çay ocağı merkezi, Mesai Sözleşmesi, boss karşılaşması, pixel büst, temel mimari (ADR 0016–0019) | game-designer | draft |

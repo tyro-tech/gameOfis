@@ -2,8 +2,10 @@
 title: Türkiye App Store + Google Play konumlandırma ve mağaza planı
 owner: marketing-lead
 status: draft
-updated: 2026-12-02
+updated: 2026-12-11
 ---
+
+Not: tempo seçimi (kısa/tam mesai) 2026-12-10'da kaldırıldı; gün tek tempo, boss hariç 3 dk; Öğle Arası yok. Bu belgedeki "kısa/tam mesai", 5/10 dk ve Öğle Arası ifadeleri tarihîdir; kilit/gelir önerileri (tam mesai kilidi) geçersizdir ve yeniden ele alınmalıdır.
 
 # Türkiye mağaza planı (Kart T6)
 

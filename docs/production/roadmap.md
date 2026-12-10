@@ -2,8 +2,10 @@
 title: Yol haritası — seviye atlatan işler (iki rapordan)
 owner: producer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-11
 ---
+
+Not: tempo seçimi (kısa/tam mesai) 2026-12-10'da kaldırıldı; gün tek tempo, boss hariç 3 dk; Öğle Arası yok. Bu belge tarihî kayıttır.
 
 # Yol haritası (Kart T4)
 
