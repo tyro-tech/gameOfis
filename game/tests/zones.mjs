@@ -89,6 +89,10 @@ const SAVE = {
   runs: 4,
   wins: 2,
   prefs: { mode: 'survivor', persona: 'pinar' },
+  // Q1: runs 4 + wins 2 Mahmut ve İbrahim'i açar; açılış töreni (TitleScene: 400 ms sonra carousel yeni açılana kayar,
+  // 2 sn sonra bir sonrakine) görülmüş sayılır. Yoksa yük altında ilk Enter 400 ms'i geçince oyun Pınar yerine
+  // Mahmut'la (büst tepesi 6, "avatar dokusu kırpılmamış" kırmızı) başlıyordu.
+  seenUnlock: ['mahmut', 'ibo'],
 };
 const PHONE = { deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 const VIEWS = [
@@ -239,7 +243,10 @@ const bot = (r) => r.y + r.h;
 
 /**
  * E2 grup uyarı rozeti: zorla uyarı (UIScene `warnForce`, boss'u yok sayar). `specs`: [fx, fy, sayı, ikon] oyuncuya
- * göre görüş kesri (|f| > 0,5 ekran dışı). Dönüş: çizilen rozetler (UI `warnProbe`, mantıksal px).
+ * göre görüş kesri (|f| > 0,5 ekran dışı). Dönüş: `{ w, p }`: çizilen rozetler (UI `warnProbe`, mantıksal px) ve AYNI
+ * anda alınmış `probe()` ölçümü. Q1: önce bildirim kartları (ön kart + yığın) kayma/solma animasyonunu bitirir (4 kare
+ * sessiz; gün içi olay kartı ölçümün ortasında gelebilir), rozetler ve bildirim tek `evaluate` içinde okunur; iki ayrı
+ * okuma yük altında kayan kartı farklı karelerde yakalıyordu (kırmızı: "rozet bildirimi örtmez").
  */
 async function forceWarn(pg, specs) {
   await pg.evaluate((sp) => {
@@ -258,11 +265,25 @@ async function forceWarn(pg, specs) {
     }));
   }, specs);
   await pg.waitForTimeout(200);
-  return pg.evaluate(() =>
-    window.__ofis.scene
-      .getScene('UI')
-      .warnProbe.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, ax: r.ax, ay: r.ay })),
-  );
+  return pg.evaluate(async (probeSrc) => {
+    const U = window.__ofis.scene.getScene('UI'),
+      frame = () => new Promise((r) => requestAnimationFrame(() => r())),
+      moving = () =>
+        [U.bannerBox, ...U.noticeStack].some((b) => b?.active && U.tweens.getTweensOf(b).length > 0);
+    const t0 = performance.now();
+    // F6M yaması (zones-stable-wait): rozetler art arda kareler boyunca aynı kalmalı (yerleşim kare kare güncellenir)
+    let prev = '';
+    for (let quiet = 0; quiet < 4 && performance.now() - t0 < 30000;) {
+      await frame();
+      const k = JSON.stringify(U.warnProbe.map((r) => [r.x, r.y, r.w, r.h]));
+      quiet = moving() || !U.warnProbe.length || k !== prev ? 0 : quiet + 1;
+      prev = k;
+    }
+    return {
+      w: U.warnProbe.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, kind: r.kind, ax: r.ax, ay: r.ay })),
+      p: new Function(`return (${probeSrc})`)()(),
+    };
+  }, probe.toString());
 }
 const clearWarn = (pg) =>
   pg.evaluate(() => {
@@ -534,32 +555,38 @@ try {
     const g0 = await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game');
       G.p.hp = G.p.maxHp;
-      return { agenda: G.agenda, curse: G.curse, mode: G.cfg.mode };
+      return { agenda: G.agenda, curse: G.curse, mode: G.cfg.mode, persona: G.persona };
     });
     ok(
       g0.agenda === 'kopru' && g0.curse === 'kamera' && g0.mode === 'survivor',
       `${name}: Survivor, Köprü Günü + lanet (${JSON.stringify(g0)})`,
     );
+    // Q1: kayıttaki persona ile başlanmış (açılış töreni kaydırması sessizce başka persona seçmesin)
+    ok(g0.persona === SAVE.prefs.persona, `${name}: oyun kayıttaki personayla başladı (${g0.persona})`);
     const p0 = await pg.evaluate(probe);
     check(`${name} köprü`, p0, false);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-kopru.png`) });
     // E2 grup uyarısı: kaynak ekranda (kapıda rozet) ve ekran dışında (kenarda sarı ok); boss yok
     const E2 = { 'phone-safari': 'phone', 'pc-big': 'pc' }[name];
     {
-      const w = await forceWarn(pg, [
+      // Q1: bildirim kartı açıkken de ölç ("rozet bildirimi örtmez" artık şansa kalmaz; kart gelirken ölçülmez, forceWarn
+      // animasyonun bitmesini bekler); olay metni veriden
+      await pg.evaluate((e) => window.__ofis.scene.getScene('Game').banner(e.title, e.sub), EV0[0]);
+      const { w, p } = await forceWarn(pg, [
         [0.22, 0.06, 8, 'meeting'],
         [3, 0.2, 12, 'kitchen'],
       ]);
-      checkWarn(`${name} E2 ekranda + kenar`, await pg.evaluate(probe), w, ['on', 'edge']);
+      checkWarn(`${name} E2 ekranda + kenar`, p, w, ['on', 'edge']);
       if (SHOTS && E2) await pg.screenshot({ path: path.join(SHOTS, `e2-${E2}-on.png`) });
-      const w2 = await forceWarn(pg, [
+      const { w: w2, p: p2 } = await forceWarn(pg, [
         [0, -3, 8, 'elevator'],
         [-3, 0.3, 6, 'server'],
         [2, 2, 10, 'meeting'],
       ]);
-      checkWarn(`${name} E2 ekran dışı (3 yön)`, await pg.evaluate(probe), w2, ['edge']);
+      checkWarn(`${name} E2 ekran dışı (3 yön)`, p2, w2, ['edge']);
       if (SHOTS && E2) await pg.screenshot({ path: path.join(SHOTS, `e2-${E2}-edge.png`) });
       await clearWarn(pg);
+      await pg.evaluate(() => window.__ofis.scene.getScene('UI').clearNotices());
     }
     // boss + bildirim: Hayro Şef olayı (giriş kartı kendi süresinde kapanır), ardından gün içi olay bildirimi
     await pg.evaluate(() => {
@@ -758,12 +785,12 @@ try {
     // E2: boss çubuğu + bildirim yığını açıkken zorla uyarı (oyunda boss canlıyken uyarı yok; yerleşim yine de
     // çubuğu, bildirimi ve oyuncuyu örtmemeli): yukarı (bildirim/çubuk yönü), boss'un üstü (ekranda), sol
     {
-      const w = await forceWarn(pg, [
+      const { w, p } = await forceWarn(pg, [
         [0, -3, 9, 'elevator'],
         [0.15, -0.16, 7, 'meeting'],
         [-3, -0.3, 5, 'kitchen'],
       ]);
-      checkWarn(`${name} E2 boss + bildirim`, await pg.evaluate(probe), w);
+      checkWarn(`${name} E2 boss + bildirim`, p, w);
       await clearWarn(pg);
     }
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5j-sonra-${name}-boss.png`) });
