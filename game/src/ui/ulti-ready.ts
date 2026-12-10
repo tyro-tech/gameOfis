@@ -9,7 +9,7 @@
  * - Hatırlatma hazırda 20·k sn'de (k = 1, 2, 3), 3.'den sonra susar; basınca ya da çubuk boşalınca iptal.
  * - Sayaç oyun saatiyle işler: overlay açıkken durur, kapanınca kaldığı yerden sürer.
  * - Boss intro / ağır çekim sırasında düşen hatırlatma +3 sn ertelenir (sürdükçe yine).
- * - Otomatik ulti açıkken hazır olayı ve hatırlatma yok (anında patlar).
+ * - Otomatik ulti açıkken hazır olayı ve hatırlatma yok (anında patlar); düğme soluk görünür (`ultiButtonLook`).
  */
 export const ULTI_READY = {
   /** YAKLAŞIYOR eşiği (%) */
@@ -66,7 +66,7 @@ export class UltiReady {
       return ev;
     }
     if (i.auto) {
-      // anında patlar: olay yok, sakin dolu görünüm (düğme zaten gizli)
+      // anında patlar: olay yok, sakin dolu görünüm (düğme soluk, süssüz: ultiButtonLook)
       this.was = true;
       this.cancelled = true;
       this.visual = 'calm';
@@ -107,4 +107,37 @@ export class UltiReady {
     this.remindLeft = 0;
     this.cancelled = false;
   }
+}
+
+/**
+ * F6R: ulti düğmesinin görünüşü (saf). Otomatik ulti açıkken düğme GİZLENMEZ (Cenk 2026-12-10 "pc de ulti nere
+ * gitti": PC'de çubuk satırı yok, gizli düğme "ulti yok" gibi görünüyordu; CEO kararı: soluk göster). Otomatikte
+ * soluk (`ULTI_AUTO_ALPHA`), adın yerinde "OTO", hazır süsü (alev/nabız/cyan) yok; dolum halkası okunur, basış
+ * hazırsa elle patlatır. Gizli yalnız overlay'de (kart/mola/ara sahne/boss girişi/eğitim/mesai sonu).
+ */
+export const ULTI_AUTO_ALPHA = 0.55;
+export interface UltiButtonIn {
+  auto: boolean;
+  ready: boolean;
+  /** ulti şu an etkin */
+  on: boolean;
+  /** kart/mola/ara sahne/boss girişi/eğitim/mesai sonu */
+  overlay: boolean;
+}
+export interface UltiButtonLook {
+  show: boolean;
+  alpha: number;
+  /** düğme altındaki yazı: ulti adı, "HAZIR" ya da "OTO" */
+  label: 'name' | 'HAZIR' | 'OTO';
+  /** hazır süsü (alev, nabız, cyan halka, dış hale): yalnız elle modda */
+  lit: boolean;
+}
+export function ultiButtonLook(i: UltiButtonIn): UltiButtonLook {
+  const auto = i.auto && !i.on;
+  return {
+    show: !i.overlay,
+    alpha: auto ? ULTI_AUTO_ALPHA : 1,
+    label: i.on ? 'name' : i.auto ? 'OTO' : i.ready ? 'HAZIR' : 'name',
+    lit: i.ready && !i.on && !i.auto,
+  };
 }

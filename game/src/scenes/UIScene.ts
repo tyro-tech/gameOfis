@@ -168,7 +168,7 @@ import { CARD_KEYS, cardKey } from '../ui/card-keys';
 import { installCursorHide } from '../ui/cursor';
 import { layout, needsRebuild } from '../platform/layout-host';
 import { ultiIcon } from '../ui/ulti-art';
-import { UltiReady } from '../ui/ulti-ready';
+import { UltiReady, ultiButtonLook } from '../ui/ulti-ready';
 import { ULTI_CYAN, ULTI_FILL, UltiReadyView, reducedMotion } from '../ui/ulti-ready-view';
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
@@ -1176,7 +1176,7 @@ export class UIScene extends Phaser.Scene {
    * sağ elle sürüklerken parmağın altında kalıyordu), dokunma 80×80 (SE 72), tablet Ø72; masaüstünde fareyle SOL orta
    * Ø80, altında "E" kapağı + ulti adı; Ayarlar "Ulti düğmesi" Sol/Sağ aynalar (`ui/ulti-place.ts`). `pointerdown` ile.
    * GameScene'e alanını bildirir (orada başlayan parmak joystick olmaz; taraf değişince alan da taşınır).
-   * Otomatik ulti açıkken ve kart/mola/ara sahne/boss girişi/mesai sonunda gizli.
+   * Kart/mola/ara sahne/boss girişi/mesai sonunda gizli; otomatik ulti açıkken soluk ve "OTO" (F6R, `ultiButtonLook`).
    */
   private buildUltiButton() {
     if (!this.g.ultiBar) return;
@@ -1408,9 +1408,11 @@ export class UIScene extends Phaser.Scene {
     const b = this.ubtn;
     if (!b) return;
     this.placeUltiButton(Access.ultiSide);
-    const show = !auto && !g.over && !g.choosing && !g.cutting && !g.paused && !g.revealing && !g.tut;
     // Faz C hazır durum makinesi: oyun saatiyle (overlay'de durur), boss girişi/ağır çekimde hatırlatma ertelenir
     const overlay = g.over || g.choosing || g.cutting || g.paused || g.revealing || !!g.tut,
+      // F6R: otomatik ultide de görünür (soluk, "OTO"); gizli yalnız overlay'de
+      look = ultiButtonLook({ auto, ready, on, overlay }),
+      show = look.show,
       ev = this.ultiRd.update({
         pct: U.shown * 100,
         ready: ready && !on,
@@ -1427,17 +1429,20 @@ export class UIScene extends Phaser.Scene {
       }
     this.ultiRt = g.rt;
     const vis = this.ultiRd.visual;
-    b.rd.update(on ? 'fill' : vis, t, show && !on);
+    b.rd.update(on ? 'fill' : vis, t, show && !on && !auto);
     if (b.name) {
-      // PC: hazırken ad yerine "HAZIR" (cyan, harf aralığı 1,5)
-      const want = ready && !on ? 'HAZIR' : ultiText(g.persona).name;
+      // PC: hazırken ad yerine "HAZIR" (cyan, harf aralığı 1,5); otomatikte "OTO" (soluk, şeritteki etiketle aynı)
+      const want = look.label === 'name' ? ultiText(g.persona).name : look.label;
       if (b.name.text !== want) {
-        b.name.setLetterSpacing(want === 'HAZIR' ? 1.5 : 0);
+        b.name.setLetterSpacing(want === 'HAZIR' || want === 'OTO' ? 1.5 : 0);
         b.name.setText(want);
-        color(b.name, want === 'HAZIR' ? '#4fd3ff' : '#8fb8ff');
+        color(b.name, want === 'HAZIR' ? '#4fd3ff' : want === 'OTO' ? COL.muted : '#8fb8ff');
+        // F5J kenar payı yazı genişliğine bağlı: yeniden yerleştir
+        b.side = '';
+        this.placeUltiButton(Access.ultiSide);
       }
     }
-    b.c.setVisible(show);
+    b.c.setVisible(show).setAlpha(look.alpha);
     if (b.c.input) b.c.input.enabled = show;
     g.ultiZone = show ? { x: b.x - b.half, y: b.y - b.half, w: b.half * 2, h: b.half * 2 } : null;
     if (!show) return;
@@ -1450,18 +1455,20 @@ export class UIScene extends Phaser.Scene {
     b.ring.setAlpha(1);
     b.icon.setAlpha(ready || on ? 1 : near ? 0.8 : 0.55);
     b.icon.setTint(ready || on ? 0xffffff : near ? 0xc8c8d4 : 0x8a8a96);
-    const k = Math.min(1, U.shown),
+    // otomatikte hazır süsü yok (cyan halka/hale/flaş): `look.lit` yalnız elle modda
+    const lit = look.lit,
+      k = Math.min(1, U.shown),
       red = b.shake > 2,
-      flash = ready && b.rd.flashing(t),
-      glowA = ready ? 6 : 0, // dış halka sabit; nabız hale tween'inde (her karede Graphics yok)
-      key = `${Math.round(k * 100)}|${red}|${glowA}|${on}|${flash}|${k >= 0.75}`;
+      flash = lit && b.rd.flashing(t),
+      glowA = lit ? 6 : 0, // dış halka sabit; nabız hale tween'inde (her karede Graphics yok)
+      key = `${Math.round(k * 100)}|${red}|${glowA}|${on}|${flash}|${k >= 0.75}|${lit}`;
     if (key === b.key) return;
     b.key = key;
     const r = b.ring;
     r.clear();
     // dış hazır halkası (alfa nabzı, ölçek yok), gövde, ilerleme halkası (12'den saat yönü)
     const R0 = b.r;
-    if (ready) r.lineStyle(3, 0xdfe9ff, glowA / 10).strokeCircle(0, 0, R0 + 4);
+    if (lit) r.lineStyle(3, 0xdfe9ff, glowA / 10).strokeCircle(0, 0, R0 + 4);
     // kapak diski #1b1a25 + 2 px #2c3e66 çerçeve (§2.2-1); hazır anında 120 ms %30 beyaz flaş
     r.fillStyle(0x1b1a25, 0.94).fillCircle(0, 0, R0);
     if (flash) r.fillStyle(0xffffff, 0.3).fillCircle(0, 0, R0);
@@ -1469,7 +1476,7 @@ export class UIScene extends Phaser.Scene {
     // %75 tiki: saat 9 yönünde 4×2 px (dolarken soluk, ≥%75 sarı)
     r.fillStyle(k >= 0.75 ? 0xffd84d : 0x5a6a96, 1).fillRect(-R0 + 1, -1, 4, 2);
     if (k > 0.001) {
-      r.lineStyle(4, red ? 0xff5d73 : on ? 0xbcd4ff : ready ? ULTI_CYAN : ULTI_FILL, 1);
+      r.lineStyle(4, red ? 0xff5d73 : on ? 0xbcd4ff : lit ? ULTI_CYAN : ULTI_FILL, 1);
       r.beginPath();
       r.arc(0, 0, R0 - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, false);
       r.strokePath();

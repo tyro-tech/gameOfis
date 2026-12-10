@@ -6,6 +6,8 @@
 // - F5V premium boss çubuğu: isim plakası, %50/%25 çentikleri, hasarda kayıp can izi (iz > dolgu, sonra erir), öfkede
 //   nabız (iki kademe), azaltılmış harekette iz/nabız yok; dikey telefonda SV + terfi + bilet tek şerit, can üstte.
 // - F6O: dokunmatik telefonda şerit 2. satırda tam genişlik; boss çubuğu üst bandın altında.
+// - F6R: PC 1366×768 ve 1920×1080, Hikâye ve Survivor, otomatik ulti boş/0/1: ulti düğmesi görünür ve ekran içinde;
+//   otomatikte soluk + "OTO", hazırken E elle patlatır. Kareler: f6r-sonra-pc-{hikaye,survivor}[-oto].png
 // Kareler: node game/tests/hud2.mjs --shots <klasör> → f5d-{once,sonra}-{phone,pc}-boss.png, f5v-<görünüm>.png
 // (boss hasar almış, iz görünür)
 import { spawn } from 'node:child_process';
@@ -303,6 +305,121 @@ try {
       }
       await ctx.close();
     }
+  // F6R (Cenk 2026-12-10 "pc de ulti nere gitti hikayede göremedim"): PC'de çubuk satırı yok, ulti yalnız düğme.
+  // Hikâye ve Survivor, Ayarlar "Otomatik ulti" boş/0/1: düğme görünür ve ekran içinde; otomatikte soluk + "OTO",
+  // hazırken E elle patlatır (otomatik açıkken düğme gizleniyordu, PC'de ulti hiç görünmüyordu).
+  for (const [w, h] of [
+    [1366, 768],
+    [1920, 1080],
+  ])
+    for (const story of [true, false])
+      for (const ua of [null, '0', '1']) {
+        const tag = `f6r pc ${w}×${h} ${story ? 'hikâye' : 'survivor'} oto=${ua ?? 'boş'}`;
+        const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+        const pg = await ctx.newPage();
+        pg.setDefaultTimeout(60000);
+        pg.setDefaultNavigationTimeout(120000);
+        pg.on('pageerror', (e) => errs.push(`${tag} PAGE ${e.message}`));
+        pg.on('console', (m) => m.type() === 'error' && errs.push(`${tag} CONSOLE ${m.text()}`));
+        await pg.goto(`http://localhost:${PORT}/?test&modes=0`);
+        await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, {
+          timeout: 30000,
+        });
+        await pg.evaluate(
+          ([sv, ua]) => {
+            localStorage.clear();
+            localStorage.setItem('of_mute', '1');
+            localStorage.setItem('of_ride', '0');
+            if (ua !== null) localStorage.setItem('of_ultiauto', ua);
+            localStorage.setItem('of_save_phaser_v1', JSON.stringify(sv));
+          },
+          [SAVE, ua],
+        );
+        await pg.reload();
+        await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
+        await pg.evaluate((story) => {
+          window.__flow.story = story;
+          window.__ofis.scene
+            .getScene('Title')
+            .scene.start('Game', { persona: 'pinar', seed: 7, manual: true });
+        }, story);
+        await pg.waitForFunction(
+          () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+          null,
+          { timeout: 20000 },
+        );
+        await pg.evaluate(() => {
+          const G = window.__ofis.scene.getScene('Game');
+          G.spawnT = 1e9;
+          for (let i = 0; i < 5; i++) G.step(1 / 60);
+        });
+        await pg.waitForTimeout(300);
+        const probe = () =>
+          pg.evaluate(() => {
+            const L = window.__layout.current,
+              G = window.__ofis.scene.getScene('Game'),
+              u = window.__ofis.scene.getScene('UI').ubtn;
+            return {
+              W: L.W,
+              H: L.H,
+              mode: G.cfg.mode,
+              auto: G.autoUlti(),
+              name: G.ulti()?.name,
+              used: G.ultiBar?.used ?? -1,
+              active: G.ultiBar?.active ?? -1,
+              u: u
+                ? {
+                    x: u.x,
+                    y: u.y,
+                    half: u.half,
+                    vis: u.c.visible,
+                    alpha: u.c.alpha,
+                    lbl: u.name?.text ?? null,
+                  }
+                : null,
+            };
+          });
+        const p = await probe();
+        const auto = ua === '1';
+        ok(p.mode === (story ? 'story' : 'survivor'), `${tag}: mod ${p.mode}`);
+        ok(p.auto === auto, `${tag}: otomatik ulti ${p.auto}`);
+        ok(!!p.u?.vis, `${tag}: ulti düğmesi görünür`);
+        ok(
+          !!p.u &&
+            p.u.x - p.u.half >= 0 &&
+            p.u.x + p.u.half <= p.W &&
+            p.u.y - p.u.half >= 0 &&
+            p.u.y + p.u.half <= p.H,
+          `${tag}: düğme ekran içinde (${p.u && [p.u.x, p.u.y, p.u.half]} / ${p.W}×${p.H})`,
+        );
+        ok(
+          auto
+            ? p.u?.alpha > 0.3 && p.u?.alpha < 1 && p.u?.lbl === 'OTO'
+            : p.u?.alpha === 1 && p.u?.lbl === p.name,
+          `${tag}: ${auto ? 'soluk + "OTO"' : 'tam opak + ulti adı'} (alfa ${p.u?.alpha}, "${p.u?.lbl}")`,
+        );
+        if (SHOTS && w === 1366 && ua === '1')
+          await pg.screenshot({
+            path: path.join(SHOTS, `f6r-sonra-pc-${story ? 'hikaye' : 'survivor'}-oto.png`),
+          });
+        if (SHOTS && w === 1366 && ua === null)
+          await pg.screenshot({
+            path: path.join(SHOTS, `f6r-sonra-pc-${story ? 'hikaye' : 'survivor'}.png`),
+          });
+        if (auto) {
+          // otomatikte de hazırken E elle patlatır (düğme soluk ama çalışır)
+          await pg.evaluate(() => {
+            const G = window.__ofis.scene.getScene('Game');
+            G.ultiBar.v = 100;
+          });
+          await pg.waitForTimeout(200);
+          await pg.keyboard.press('KeyE');
+          await pg.waitForTimeout(200);
+          const q = await probe();
+          ok(q.used >= 1 || q.active > 0, `${tag}: E ultiyi elle patlattı (kullanım ${q.used})`);
+        }
+        await ctx.close();
+      }
 } finally {
   await b.close();
   server.kill();
