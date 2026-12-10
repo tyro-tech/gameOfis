@@ -10,6 +10,7 @@ import {
   noticeStacks,
   stackLook,
   NOTICE_GAP,
+  NOTICE_HERO_PORTRAIT,
   NOTICE_MAX_W,
   NOTICE_PAD,
   NOTICE_PLAYER_GAP,
@@ -17,6 +18,7 @@ import {
   NOTICE_TOP,
   NoticeQueue,
   noticeBox,
+  noticeHeroY,
   noticeMs,
   noticeY,
   pickNoticeFont,
@@ -283,5 +285,24 @@ describe('F5L bildirim yığını', () => {
     expect(NOTICE_ANIM_MS).toBe(180);
     expect(NOTICE_SLIDE).toBeGreaterThanOrEqual(16);
     expect(NOTICE_SLIDE).toBeLessThanOrEqual(24);
+  });
+});
+
+describe('F6I bildirimin ilk konumu (noticeHeroY)', () => {
+  const base = { slotY: 16, h: 50, H: 768, portrait: false, chipsY: 120, hudBottom: 114, playerY: 384 };
+  it('PC: etki çiplerinin hizasında; çip yoksa kimliğin altında', () => {
+    expect(noticeHeroY(base)).toBe(120);
+    expect(noticeHeroY({ ...base, chipsY: null })).toBe(114 + NOTICE_GAP);
+  });
+  it('dikey: ekranın oranında', () => {
+    expect(noticeHeroY({ ...base, portrait: true, H: 874, playerY: 437 })).toBe(
+      Math.round(874 * NOTICE_HERO_PORTRAIT),
+    );
+  });
+  it('oyuncuya ≥ 80 px, boss çubuğunu örtmez, yuvanın üstüne çıkmaz', () => {
+    expect(noticeHeroY({ ...base, playerY: 200 }) + base.h).toBeLessThanOrEqual(200 - NOTICE_PLAYER_GAP);
+    expect(noticeHeroY({ ...base, bossBarY: 150 }) + base.h).toBeLessThanOrEqual(150 - NOTICE_GAP);
+    expect(noticeHeroY({ ...base, playerY: 60 })).toBe(base.slotY);
+    expect(noticeHeroY({ ...base, playerY: NaN })).toBe(120);
   });
 });

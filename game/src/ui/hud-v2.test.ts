@@ -1,6 +1,16 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { BIG_K, BOSS_MIN_W, HUD_DATA, ID_AVATAR, LANE_W, hud2Hook, hud2On, ultiLabel } from './hud-v2';
+import {
+  BIG_K,
+  BOSS_MIN_W,
+  HUD_DATA,
+  ID_AVATAR,
+  LANE_W,
+  RIGHT_GAP,
+  hud2Hook,
+  hud2On,
+  ultiLabel,
+} from './hud-v2';
 import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
 import { ultiPlace } from './ulti-place';
 
@@ -201,15 +211,19 @@ describe('HUD v2 yerleşimi', () => {
             expect(v.title!.y + v.title!.h).toBeLessThanOrEqual(h.hp.y);
             expect(h.hp.y + h.hp.h).toBeLessThanOrEqual(h.xp.y);
           }
-          // F5L sağ küme: bilet, saat, mola bitişik, eşit yükseklik (Esc molanın hücresinde)
-          expect(h.ticket.x + h.ticket.w).toBe(h.clock.x);
-          expect(h.clock.x + h.clock.w).toBe(h.pause.x);
+          // F6I sağ küme: bilet | saat | mola ayrı hücreler, eşit aralık (RIGHT_GAP), eşit yükseklik; bilet ve mola aynı
+          // genişlikte (simetrik); Esc molanın hücresinde alt satır
+          expect(h.clock.x - (h.ticket.x + h.ticket.w)).toBe(RIGHT_GAP);
+          expect(h.pause.x - (h.clock.x + h.clock.w)).toBe(RIGHT_GAP);
+          expect(h.ticket.w).toBe(h.pause.w);
           expect(h.ticket.h).toBe(h.clock.h);
           expect(h.ticket.y).toBe(h.clock.y);
+          expect(h.pause.y).toBe(h.clock.y);
           if (h.esc) {
             expect(h.pause.h + h.esc.h + 2).toBe(h.clock.h);
             expect(h.esc.x).toBeGreaterThanOrEqual(h.pause.x);
             expect(h.esc.x + h.esc.w).toBeLessThanOrEqual(h.pause.x + h.pause.w);
+            expect(h.esc.y).toBeGreaterThanOrEqual(h.pause.y + h.pause.h);
           } else expect(h.pause.h).toBe(h.clock.h);
           // bildirim şeridi: PC ~520, ortalı
           expect(v.lane.w).toBeLessThanOrEqual(LANE_W);

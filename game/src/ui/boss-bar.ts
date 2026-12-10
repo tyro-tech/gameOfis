@@ -25,6 +25,9 @@ import { reducedMotion } from './ulti-ready-view';
  * parlama ve nabız yok. Boss yokken gizli. Yalnız çizim: durum her kare `update` ile gelir (UIScene.drawBossUi).
  *
  * Dikey bant (`inline`): tek satır [plaka | çubuk … süre ▪▪]. Yatay/PC: üst satır [plaka … süre ▪▪], altında çubuk.
+ *
+ * F6I (Cenk 2026-12-10 "bossun canı boss'un üstüne koy eskisi gibi"): çubuk dünyada, boss'un üstünde (`moveTo`,
+ * yer `boss-world.ts`); kurulumdaki `r` yalnız ölçü (0,0'da). HUD'un altında (derinlik < 0).
  */
 export interface BossBarState {
   /** tam ad (sığmazsa kısa ad) */
@@ -39,6 +42,9 @@ export interface BossBarState {
   /** BL1 lider etiketi ("· 1:15"), yoksa boş */
   tag: string;
 }
+
+/** F6I: dünyadaki çubuk HUD'un (0) ve balonların (−1) arasında */
+export const BOSS_BAR_DEPTH = -0.5;
 
 const PIP = 6,
   PIP_GAP = 3,
@@ -74,6 +80,9 @@ export class BossBar {
   private lit = false;
   private last = 0;
   private view: TrailView = { fill: 1, ghost: 1, flash: 1 };
+  /** F6I: kabın kayması (çubuk `r`'de kurulur, `moveTo` ile dünyadaki yerine taşınır) */
+  private dx = 0;
+  private dy = 0;
   constructor(
     private scene: Phaser.Scene,
     private r: Rect,
@@ -138,7 +147,17 @@ export class BossBar {
     if (frame) parts.push(frame);
     parts.push(wellR, this.ghost, this.flash, this.fill, this.hi, this.sh, ...this.notches);
     parts.push(this.plate, this.name, this.tag, ...this.pips);
-    this.c = scene.add.container(0, 0, parts).setDepth(7).setVisible(false);
+    this.c = scene.add.container(0, 0, parts).setDepth(BOSS_BAR_DEPTH).setVisible(false);
+  }
+  /** F6I: çubuğun sol üst köşesi (mantıksal px; tam sayıya yuvarlanır) */
+  moveTo(x: number, y: number) {
+    const dx = Math.round(x) - this.r.x,
+      dy = Math.round(y) - this.r.y;
+    if (dx !== this.dx || dy !== this.dy) {
+      this.dx = dx;
+      this.dy = dy;
+      this.c.setPosition(dx, dy);
+    }
   }
   /** ad plakası: tam ad sığmazsa kısa ad; dikeyde çubuk plakanın sağından başlar */
   private layoutName(s: BossBarState) {
@@ -169,8 +188,8 @@ export class BossBar {
     this.fill.setFillStyle(col);
     this.pips.forEach((p, i) => p.setFillStyle(i < s.phase ? 0xffffff : DIM));
   }
-  /** her kare: boss yoksa (null) gizli */
-  update(s: BossBarState | null) {
+  /** her kare: boss yoksa (null) gizli; `shown` false: boss ekran dışında (iz sürer, çubuk gizli; kenar oku gösterir) */
+  update(s: BossBarState | null, shown = true) {
     const now = this.scene.time.now;
     if (!s) {
       if (this.c.visible) this.c.setVisible(false);
@@ -206,26 +225,31 @@ export class BossBar {
     this.ghost.width = barPx(W, v.ghost);
     // çentik: dolgunun içinde mürekkep, boşlukta soluk çizgi (iz/boşluk üstünde de seçilir)
     this.notches.forEach((n, i) => n.setFillStyle(this.notchAt[i] < fw ? INK : DIM));
-    if (!this.c.visible) this.c.setVisible(true);
+    if (this.c.visible !== shown) this.c.setVisible(shown);
   }
   get visible() {
     return this.c.visible;
   }
   /** test/denetim: ekrandaki kutu (mantıksal px) */
   get rect(): Rect {
-    return { ...this.r };
+    return { ...this.r, x: this.r.x + this.dx, y: this.r.y + this.dy };
   }
   /** test/denetim: son karenin dolgu / iz / parlama oranları, piksel genişlikleri, öfke nabzı, plaka ve süre */
   get probe() {
     return {
       ...this.view,
       px: { fill: this.fill.width, ghost: this.ghost.width, flash: this.flash.width },
-      well: { ...this.well },
+      well: { ...this.well, x: this.well.x + this.dx, y: this.well.y + this.dy },
       lit: this.lit,
       name: this.name.text,
       tag: this.tag.visible ? this.tag.text : '',
-      plate: { x: this.plate.x, y: this.plate.y, w: this.plate.width, h: this.plate.height },
-      notches: this.notchAt.map((n) => this.well.x + n),
+      plate: {
+        x: this.plate.x + this.dx,
+        y: this.plate.y + this.dy,
+        w: this.plate.width,
+        h: this.plate.height,
+      },
+      notches: this.notchAt.map((n) => this.well.x + this.dx + n),
     };
   }
   destroy() {

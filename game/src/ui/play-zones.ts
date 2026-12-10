@@ -1,4 +1,3 @@
-import { CHIP_ROWS } from './effect-chips';
 import type { HudRegions, Insets, Rect } from './layout';
 import { noticeBox } from './notice-strip';
 
@@ -37,47 +36,70 @@ export interface ChipFlow {
   /** gizlenen çip sayısı ("+N etki"); 0 ise yok */
   more: number;
   moreRect: Rect | null;
+  /** kullanılan satır sayısı (dikey durum satırı alta sarınca 2; sütunda 1) */
+  lines: number;
 }
+
+/** F6I dikey durum satırı en çok bu kadar satıra sarar (Cenk 2026-12-10 "+2 yazma, hepsi sığsın") */
+export const ROW_LINES = 2;
 
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 
 /**
- * Durum satırı (dikey): çipler soldan sağa tek satırda; sığmayanlar "+N" çipinde toplanır (dokununca mola). Her
- * çipin genişliği satırı aşamaz (UIScene adı `ROW_NAME_MAX`'ta keser). Hiçbiri sığmazsa yalnız "+N".
+ * Durum satırı (dikey): çipler soldan sağa; sığmayan çip alttaki satıra sarar (F6I: en çok `lines` satır, satır arası
+ * `CHIP_GAP`). Son satıra da sığmayanlar "+N" çipinde toplanır (dokununca mola; pratikte 2 satır yeter). Her çipin
+ * genişliği satırı aşamaz (UIScene adı `ROW_NAME_MAX`'ta keser).
  */
-export function flowRow(row: Rect, widths: readonly number[], moreW: (n: number) => number): ChipFlow {
+export function flowRow(
+  row: Rect,
+  widths: readonly number[],
+  moreW: (n: number) => number,
+  lines = ROW_LINES,
+): ChipFlow {
   const n = widths.length,
     w = widths.map((x) => Math.min(Math.max(0, x), row.w)),
-    sum = (k: number) => w.slice(0, k).reduce((a, b) => a + b, 0) + Math.max(0, k - 1) * CHIP_GAP;
-  let k = n;
-  while (k > 0 && sum(k) + (k < n ? CHIP_GAP + moreW(n - k) : 0) > row.w) k--;
-  const rects: Rect[] = [];
-  let x = row.x;
-  for (let i = 0; i < k; i++) {
-    rects.push(R(x, row.y, w[i], row.h));
-    x += w[i] + CHIP_GAP;
+    rects: Rect[] = [],
+    L = Math.max(1, lines);
+  let i = 0,
+    line = 0,
+    x = row.x;
+  const y = () => row.y + line * (row.h + CHIP_GAP),
+    end = row.x + row.w;
+  while (i < n) {
+    const last = line === L - 1,
+      rest = n - i - 1,
+      need = w[i] + (last && rest > 0 && !fitsAll(w.slice(i), x, end) ? CHIP_GAP + moreW(rest) : 0);
+    if (x + need <= end) {
+      rects.push(R(x, y(), w[i], row.h));
+      x += w[i] + CHIP_GAP;
+      i++;
+    } else if (!last) {
+      line++;
+      x = row.x;
+    } else break;
   }
-  const more = n - k;
+  const more = n - i;
   return {
     rects,
     more,
-    moreRect: more ? R(x, row.y, Math.min(moreW(more), row.x + row.w - x), row.h) : null,
+    moreRect: more ? R(x, y(), Math.min(moreW(more), end - x), row.h) : null,
+    lines: n ? line + 1 : 0,
   };
 }
+/** kalan çiplerin hepsi bu satıra sığar mı */
+const fitsAll = (w: readonly number[], x: number, end: number) =>
+  x + w.reduce((a, b) => a + b, 0) + Math.max(0, w.length - 1) * CHIP_GAP <= end;
 
-/** Sol sütun (yatay/PC): yukarıdan aşağı en çok `CHIP_ROWS` satır; fazlası son satırda "+N". */
+/** Sol sütun (yatay/PC): yukarıdan aşağı hepsi (F6I: "+N etki" satırı yok; çipler kompakt, hepsi sığar). */
 export function flowColumn(
   col: Rect,
   widths: readonly number[],
   h: number,
-  moreW: (n: number) => number,
+  _moreW?: (n: number) => number,
 ): ChipFlow {
-  const n = widths.length,
-    k = n <= CHIP_ROWS ? n : CHIP_ROWS - 1,
-    step = h + CHIP_GAP,
-    rects = widths.slice(0, k).map((w, i) => R(col.x, col.y + i * step, Math.min(w, col.w), h)),
-    more = n - k;
-  return { rects, more, moreRect: more ? R(col.x, col.y + k * step, Math.min(moreW(more), col.w), h) : null };
+  const step = h + CHIP_GAP,
+    rects = widths.map((w, i) => R(col.x, col.y + i * step, Math.min(w, col.w), h));
+  return { rects, more: 0, moreRect: null, lines: rects.length ? 1 : 0 };
 }
 
 export interface ZoneIn {
@@ -89,8 +111,6 @@ export interface ZoneIn {
   chipW: readonly number[];
   chipH: number;
   moreW: (n: number) => number;
-  /** boss ayakta mı (boss çubuğu görünür) */
-  bossOn: boolean;
   /** bildirim şeridinin yüksekliği (yoksa 0) */
   noticeH?: number;
   /** oyuncunun ekrandaki y'si (mantıksal px); bilinmiyorsa ekran ortası */
@@ -99,7 +119,7 @@ export interface ZoneIn {
 
 export interface Zones {
   chips: ChipFlow;
-  /** kalıcı üst bandın alt kenarı (HUD, durum satırı/çip yığını, boss çubuğu görünürken) */
+  /** kalıcı üst bandın alt kenarı (HUD, durum satırı/çip yığını; F6I boss çubuğu dünyada, bantta değil) */
   band: number;
   /** bandın sınırı (güvenli alanın `BAND_MAX` oranı) */
   bandMax: number;
@@ -123,12 +143,11 @@ export function playZones(i: ZoneIn): Zones | null {
   const { W, H, hud, safe } = i,
     v = hud.v2;
   if (!v) return null;
-  // F5L dikey bant: boss ayaktayken çip satırı boss çubuğunun altına kayar
-  const dy = i.bossOn ? v.chipShift : 0,
-    chips =
-      v.chipMode === 'row'
-        ? flowRow({ ...hud.chips, y: hud.chips.y + dy }, i.chipW, i.moreW)
-        : flowColumn(hud.chips, i.chipW, i.chipH, i.moreW);
+  // F6I: boss çubuğu dünyada (boss'un üstünde); dikey durum satırı kaymaz, en çok iki satıra sarar
+  const chips =
+    v.chipMode === 'row'
+      ? flowRow(hud.chips, i.chipW, i.moreW)
+      : flowColumn(hud.chips, i.chipW, i.chipH, i.moreW);
   const top: [string, Rect][] = [
     ['kimlik', hud.identity],
     ['saat', hud.clock],
@@ -139,7 +158,6 @@ export function playZones(i: ZoneIn): Zones | null {
   if (hud.esc) top.push(['esc', hud.esc]);
   chips.rects.forEach((r, k) => top.push([`çip${k}`, r]));
   if (chips.moreRect) top.push(['çip+', chips.moreRect]);
-  if (i.bossOn) top.push(['boss', v.boss]);
   const nh = i.noticeH ?? 0;
   let notice: Rect | null = null;
   if (nh > 0) {
@@ -147,15 +165,16 @@ export function playZones(i: ZoneIn): Zones | null {
       W,
       H,
       hud,
-      bossOn: i.bossOn,
+      bossOn: false,
       chipsOn: chips.rects.length + (chips.moreRect ? 1 : 0) > 0,
+      chipLines: chips.lines,
       hudBottom: bottom(hud.identity),
       playerY: i.playerY ?? H / 2,
     });
     notice = R(nb.x, nb.y, nb.w, nh);
     top.push(['bildirim', notice]);
   }
-  // kalıcı bant: dikeyde tüm genişlik (kimlik, durum satırı, boss); yatayda orta sütundaki öğeler (boss) + üst
+  // kalıcı bant: dikeyde tüm genişlik (kimlik, durum satırı); yatayda orta sütundaki öğeler (boss) + üst
   // kümeler; sol sütun çip yığını kenarda kalır (orta serbest)
   const row = v.chipMode === 'row',
     persist = top.filter(([n]) => n !== 'bildirim').map(([, r]) => r),
