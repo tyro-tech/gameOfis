@@ -89,10 +89,9 @@ const SAVE = {
   runs: 4,
   wins: 2,
   prefs: { mode: 'survivor', persona: 'pinar' },
-  // Q1: runs 4 + wins 2 Mahmut ve İbrahim'i açar; açılış töreni (TitleScene: 400 ms sonra carousel yeni açılana kayar,
-  // 2 sn sonra bir sonrakine) görülmüş sayılır. Yoksa yük altında ilk Enter 400 ms'i geçince oyun Pınar yerine
-  // Mahmut'la (büst tepesi 6, "avatar dokusu kırpılmamış" kırmızı) başlıyordu.
-  seenUnlock: ['mahmut', 'ibo'],
+  // runs 4 + wins 2 Mahmut ve İbrahim'i açar: Personel Dosyası'nda açılma töreni oynar. Q1'de tören carousel'i yeni
+  // açılana kaydırıyordu (Enter Mahmut'la başlatıyordu; geçici olarak seenUnlock ile susturulmuştu). F6T: tören seçimi
+  // değiştirmez; aşağıda "tören seçimi değiştirmez" ve kayıttaki personayla başlama denetlenir.
 };
 const PHONE = { deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 const VIEWS = [
@@ -116,6 +115,8 @@ const VIEWS = [
   ['pc-short', '', { viewport: { width: 1280, height: 600 }, deviceScaleFactor: 1 }],
 ];
 const ONLY = process.env.ZONES_ONLY?.split(',');
+/** F6T: açılma töreni denetimi (tören ~1,3 sn sürer; her görünümde beklemeye değmez) */
+const F6T = ['phone-safari', 'phone-small', 'pc-big'];
 const b = await chromium.launch({ args: ['--mute-audio'] });
 
 /** sayfada: üst bant öğeleri, çipler, bildirim, oyuncu y'si, başparmak bölgesi, ulti (mantıksal px) */
@@ -522,6 +523,32 @@ try {
     });
     if (vp.hasTouch) await pg.touchscreen.tap(card.x, card.y);
     else await pg.mouse.click(card.x, card.y);
+    // F6T: açılma töreni seçimi değiştirmez (rozet + parlama; seçili persona kayıttaki kalır), tören bir kez
+    if (F6T.includes(name)) {
+      await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 20000 });
+      await pg.waitForFunction(
+        () => window.__ofis.scene.getScene('Title').unlockProbe?.revealed === 2,
+        null,
+        {
+          timeout: 20000,
+        },
+      );
+      await pg.waitForTimeout(400); // dürtme biter
+      const u = await pg.evaluate(() => {
+        const T = window.__ofis.scene.getScene('Title'),
+          sv = JSON.parse(localStorage.getItem('of_save_phaser_v1'));
+        return { persona: T.persona, ...T.unlockProbe, seen: sv.seenUnlock };
+      });
+      ok(
+        u.persona === SAVE.prefs.persona &&
+          u.fresh.join() === 'mahmut,ibo' &&
+          u.tags === 2 &&
+          u.stamped === 0 &&
+          ['mahmut', 'ibo'].every((id) => u.seen.includes(id)),
+        `${name}: tören seçimi değiştirmez (Pınar seçili, 2 "YENİ" rozeti, seenUnlock yazıldı) (${JSON.stringify(u)})`,
+      );
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f6t-sonra-${name}-toren.png`) });
+    }
     // Personel Dosyası → sabah → oyun: Enter (koşul: oyun + arayüz açık)
     for (let i = 0; i < 40; i++) {
       if (await pg.evaluate(() => window.__ofis.scene.isActive('Game') && window.__ofis.scene.isActive('UI')))
