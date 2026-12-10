@@ -5,8 +5,11 @@ import {
   BOSS_MIN_W,
   HUD_DATA,
   ID_AVATAR,
+  HP_LINE_GAP,
+  HP_LINE_H,
   LANE_W,
   RIGHT_GAP,
+  hpBlock,
   hud2Hook,
   hud2On,
   ultiLabel,
@@ -154,6 +157,41 @@ describe('F6O telefon şeridi', () => {
       expect(b.h).toBe(a.h + 2);
     }
   });
+});
+
+// F6Q (CEO "HUD best practice"): telefon 1. satırında can bloğu (kalkan şeridi + 2 px + çubuk ya da yalnız çubuk)
+// avatarın dikey merkezinde ±1 px; çubuk 22 px (kısa ekranda 20), satır yüksekliği değişmez, blok satırdan taşmaz.
+describe('F6Q telefon can bloğu hizası', () => {
+  const PHONES: Case[] = [
+    [402, 874, 3, 'touch', 59, 34],
+    [402, 874, 3, 'touch', 0, 0],
+    [375, 667, 2, 'touch', 20, 0],
+  ];
+  for (const c of PHONES)
+    for (const big of [false, true])
+      it(`${name(c, big)}: blok avatar merkezinde, çubuk kalın, satır aynı`, () => {
+        const h = lay(c, true, big).hud,
+          pt = h.portrait,
+          axis = pt.y + pt.h / 2,
+          compact = c[1] < 700;
+        expect(h.v2!.stat).not.toBeNull();
+        expect(h.hp.h).toBe(compact ? 20 : 22);
+        // satır yüksekliği F6O ile aynı: 2. satır 1. satırın 4 px altında başlar (52 / 46)
+        expect(h.v2!.stat!.y - h.clock.y).toBe((compact ? 46 : 52) + 4);
+        for (const line of [false, true]) {
+          const { bar, lineY } = hpBlock(h.hp, axis, line),
+            top = lineY ?? bar.y,
+            bottom = bar.y + bar.h;
+          expect(Math.abs((top + bottom) / 2 - axis), `blok merkezi (şerit ${line})`).toBeLessThanOrEqual(1);
+          if (lineY !== null) expect(bar.y - (lineY + HP_LINE_H)).toBe(HP_LINE_GAP);
+          expect(top).toBeGreaterThanOrEqual(h.clock.y);
+          expect(bottom).toBeLessThanOrEqual(h.clock.y + h.clock.h);
+          // sayı yazısı (16 px) çubuğun içinde
+          expect(bar.h).toBeGreaterThanOrEqual(16 + 4);
+        }
+        // düzenin kendi can dikdörtgeni (şeritsiz) de avatar merkezinde
+        expect(Math.abs(h.hp.y + h.hp.h / 2 - axis)).toBeLessThanOrEqual(1);
+      });
 });
 
 describe('HUD v2 yerleşimi', () => {

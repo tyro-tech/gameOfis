@@ -103,8 +103,9 @@ import {
 import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
-import { ID_AVATAR, ultiLabel } from '../ui/hud-v2';
+import { ID_AVATAR, hpBlock, ultiLabel } from '../ui/hud-v2';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
+import { survView } from '../systems/survival';
 import { GOOD_FX, chipLead, chipName, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
 
 /** Boss giriş kartı olayı (`bosses.ts spawnBoss`); `mod` Faz 2 R13 gündem maddesi (onaylı ad + satır) */
@@ -920,8 +921,11 @@ export class UIScene extends Phaser.Scene {
       this.cornerName = name;
       this.fitCornerTitle();
     }
-    // can
-    const hp = hd.hp;
+    // can. F6Q telefon 1. satırı: can bloğu (kalkan şeridi + 2 px + çubuk) avatarın dikey merkezinde
+    const blk = hd.v2?.stat
+        ? hpBlock(hd.hp, pt.y + pt.h / 2, survView(this.g)?.k === 'shield')
+        : { bar: hd.hp, lineY: null },
+      hp = blk.bar;
     this.pixIcon(sx + 2, hp.y + (hp.h - 12) / 2, HEART, { r: 0xff4d5e, h: 0xffb3bb, d: 0x8a1f2c });
     const bx = sx + 20;
     // tutanak ikonu / "+N" yuvası kümenin içinde: çubuk o kadar kısalır
@@ -940,7 +944,13 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(1, 0.5);
-    this.survUpd = buildSurvHud(this, this.g, { x: bx, y: hp.y, w: this.hpW + 2, h: hp.h });
+    this.survUpd = buildSurvHud(this, this.g, {
+      x: bx,
+      y: hp.y,
+      w: this.hpW + 2,
+      h: hp.h,
+      lineY: blk.lineY ?? undefined,
+    });
     this.children.bringToTop(this.hpTxt); // Hale borç dilimi sayının altında kalsın
     // terfi: SV rozeti + sarı çubuk. F5V dikey bantta bilet aynı satırda, terfinin hemen sağında: üçü tek kutu
     // (F6O telefonda bu şerit 2. satırda tam genişlik: `xp.x` canın değil avatarın sol kenarı)

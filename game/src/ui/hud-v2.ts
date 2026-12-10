@@ -334,8 +334,24 @@ export const BAND_ROW1 = 52,
   STAT_H = 22,
   STAT_H_COMPACT = 20,
   STAT_TICKET_W = 72,
-  STAT_HP_H = 20,
-  STAT_HP_H_COMPACT = 18;
+  /** F6Q: 1. satırda yalnız kalan can çubuğu birincil bilgi, satırın en okunur öğesi (eskiden 20 / 18) */
+  STAT_HP_H = 22,
+  STAT_HP_H_COMPACT = 20,
+  /** F6Q: can çubuğunun üstündeki kalkan şeridi (Pınar, `survival-hud.ts`) ve çubukla arası */
+  HP_LINE_H = 3,
+  HP_LINE_GAP = 2;
+
+/**
+ * F6Q (HUD hizası, CEO 2026-12-10 "best practice"): telefon 1. satırında can bloğu (varsa kalkan şeridi + 2 px + çubuk)
+ * tek öğe sayılır ve avatarın dikey merkezine (`axis`) oturur. Şerit yoksa çubuk tek başına ortalanır. Saf; UIScene
+ * şeridi `lineY`'ye çizer. `hp`: düzenin can dikdörtgeni (x, w, h buradan; y yeniden hesaplanır).
+ */
+export function hpBlock(hp: Rect, axis: number, line: boolean): { bar: Rect; lineY: number | null } {
+  const h = (line ? HP_LINE_H + HP_LINE_GAP : 0) + hp.h,
+    top = rnd(axis - h / 2);
+  if (!line) return { bar: R(hp.x, top, hp.w, hp.h), lineY: null };
+  return { bar: R(hp.x, top + HP_LINE_H + HP_LINE_GAP, hp.w, hp.h), lineY: top };
+}
 
 /**
  * F5L dikey telefon/tablet: tek parça kompakt üst bant, ekranın üstüne yapışık (Cenk 2026-12-09: "saat, ticket, can,
@@ -383,7 +399,8 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   if (phone) {
     const hh = compact ? STAT_HP_H_COMPACT : STAT_HP_H,
       sh = (compact ? STAT_H_COMPACT : STAT_H) + (big ? 2 : 0);
-    hp = R(sx, y0 + rnd((h1 - hh) / 2), sw, hh);
+    // F6Q: çubuk avatarın dikey merkezinde (kalkan şeridi varsa blok olarak: `hpBlock`)
+    hp = hpBlock(R(sx, 0, sw, hh), portrait.y + av / 2, false).bar;
     stat = R(edge.l, row1B + BAND_GAP, full, sh);
     xp = R(stat.x, stat.y, full - STAT_TICKET_W, sh);
     ticket = R(xp.x + xp.w, stat.y, STAT_TICKET_W, sh);
