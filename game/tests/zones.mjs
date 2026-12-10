@@ -22,6 +22,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
+import { createLoadProbe, scaled } from './load-scale.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
@@ -575,7 +576,17 @@ try {
         return !(U.bannerBox?.active && U.bannerBox.visible) && !U.toast?.t.visible;
       },
       null,
-      { timeout: 30000 },
+      // F6T: yük payı (load-scale.mjs, T19): ofis yükünde (yük/çekirdek > 1) oyun yavaşlar, olay bantları arka arkaya
+      // gelir ve boş an 30 sn'yi aşabiliyordu (pc 960×540'ta görüldü; bant içeriği doğru, yalnız sıra uzun)
+      {
+        timeout: scaled(
+          30000,
+          0,
+          createLoadProbe(() => {})
+            .sample()
+            .scale(),
+        ),
+      },
     );
     // F5L: yığındaki eski kartlar (8 sn'de düşer; olaylar geldikçe yenilenir) ölçümden önce temizlenir
     await pg.evaluate(() => window.__ofis.scene.getScene('UI').clearNotices());
