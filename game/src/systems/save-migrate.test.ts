@@ -334,6 +334,12 @@ describe('3 → 4: satır hafızası kalıcı kimliğe (F3, ADR 0017)', () => {
     expect('fullWins' in r.data).toBe(false); // 9 → 10 (F6B)
     expect(r.data.prefs).toEqual(ten({ prefs: { ...(raw.prefs as object), mode: 'survivor' } }).prefs); // 4 → 5
   });
+  it('metni sonradan düzeltilen satırın eski özeti kimliksiz geçer, göç bozulmaz (F6D: Cuma 17:30 fısıltısı)', () => {
+    // fixture'daki özet bugünkü metnin; düzeltilmeden önceki metnin özeti ("…17:30'a dikkat.") defterde yok
+    const d = { hist: { 'murat:*': ['1iyp5hr', 'iyfbhj'] } };
+    mapLineHist(d.hist);
+    expect(d.hist['murat:*']).toEqual(['1iyp5hr', 'muhabbet.murat.whisper@day:cum.1']);
+  });
   it('bozuk hist güvenli (dizi değil, nesne değil)', () => {
     const d = { hist: { 'hero:pinar': 'x', 'murat:*': [1, '71by7w'] } };
     mapLineHist(d.hist);

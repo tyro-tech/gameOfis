@@ -1311,6 +1311,28 @@
     "idle": ["Kimse çay istemiyor. Şüpheli."],
     "boss@kuyruk": ["Şef, kazan senin. Ocak benim."],
     "boss@bedo": ["Önce bir tepsi taşı, sonra konuşuruz."],
-    "revive": ["Bardak çatladı. Çay dökülmedi. Devam.", "Kalktım. Çaylar kendini taşımıyor."]
+    "revive": ["Bardak çatladı. Çay dökülmedi. Devam.", "Kalktım. Çaylar kendini taşımıyor."],
+    "ev_mail": [
+      "Reply-all mı? Ben onu dün çayda duydum.",
+      "Tüm şirkete mi? Bende adres yok abim.",
+      "Herkese mi? Kim önce yazdı, not aldım."
+    ],
+    "ev_firtina": [
+      "Yine mi reply-all? İkinci demlik ocakta.",
+      "Fırtına mı? Hepsi sonunda ocağa gelir.",
+      "Liste mi çoğalıyor? Defterim de abim."
+    ],
+    "ev_yalaka": ["Yalakalar mı? Tepsiyi bile istediler.", "Haklısınız mı? O fikir ocaktan çıktı."],
+    "ev_wa": ["412 günaydın mı? Atmayanları sayıyorum.", "Gül mü atıyorlar? Yarısı Serkan'dan."],
+    "ev_murat": ["Çay mı? Bugün herkes kendi doldursun.", "Çay saati mi? Bugün ben de oturuyorum."],
+    "ev_halka": ["Beş dakika mı? Çay on beşte demlenir.", "Sardılar mı? Tepsiyle girerim, açılır."],
+    "ev_toplanti": ["Toplantı mı? Karar dün çayda verildi.", "Davet mi? Ben çayla girerim. Dinlerim."],
+    "ev_fikir": ["Fikir mi çalındı? Asıl sahibi defterde.", "Fikir hırsızı mı? Ona ben fısıldadım."],
+    "ev_dakika": ["Bir dakikan var mı? Çay soğur. Sonra.", "Kısa mıymış? 15 yıldır kısa sürüyor."],
+    "ev_torpil": ["Dayısı mı var? Çayını ben götürürüm.", "Torpil mi? Dayısı da bana çay borçlu."],
+    "ev_hediye": ["Doğum günü mü? Bu ay ikinci. Aynı kişi.", "Kişi başı 200 mü? Kim vermedi, yazdım."],
+    "ev_kidemli": ["Böyle mi yapıyoruz? Onu ben başlattım.", "Kıdemliler mi? Hepsi benden sonra geldi."],
+    "ev_onay": ["Yedi imza mı? Sekizincisi bende abim.", "Onay zinciri mi? Her halkaya bir çay."],
+    "ev_bot": ["Bot mu? Çay demleyemez. Şimdilik.", "Otomasyon mu? Dedikodu otomatik olmaz."]
   }
 }
