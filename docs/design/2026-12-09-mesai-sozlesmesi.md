@@ -2,10 +2,12 @@
 title: Mesai Sözleşmesi (Heat) tasarımı
 owner: game-designer
 status: draft
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Mesai Sözleşmesi (Heat) tasarımı (F5C)
+
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi kalktı; modlar Hikâye, Survivor, Fazla Mesai; gün tek tempoda, boss hariç 3 dk. Tasarım tempodan bağımsız; "kısa/tam" geçen ölçüm satırları buna göre sadeleştirildi (satır 2 iptal).
 
 Kaynak: `vision.md` §6 ve §11.3, `docs/production/2026-12-04-vision-roadmap.md` Faz 5 satırı, `agenda.json` `curse`,
 `balance.json` `grade` (R20 Performans Notu), `faz3-systems.md` §1 ve §6, ADR 0018, `balance-spec.md` §7. Bu kart
@@ -63,7 +65,7 @@ Toplam: 3+3+2+2+2+3+3+1 = **18**. Kurallar:
 
 | Mod | Sözleşme | Gerekçe |
 | --- | --- | --- |
-| Survivor (Kısa / Tam) | **açık** (kilit açıldıktan sonra) | asıl yeri; tempo kolu (`pace`) üstüne biner |
+| Survivor | **açık** (kilit açıldıktan sonra) | asıl yeri; tek tempo (tempo seçimi 2026-12-10'da kalktı) |
 | Hikâye 1. tur | **yok** | anlatı önce; ilk oyuncu hikâyeyi bitirebilmeli |
 | Hikâye 2. tur | **açık** | vizyon §5: gerçek son 2. turda; Sözleşme isteğe bağlı, gerçek son puan istemez |
 | Fazla Mesai | **yok** | kendi lanet tırmanışı var (`overtime.json`); iki katman olmasın |
@@ -209,14 +211,14 @@ sonuç ekranında puan + "en yüksek"; Sicil'de persona başına en yüksek puan
 Ön koşul: E8 + §5 lanet kartı. Hepsi derlenmiş sürümde (`balance:gate` deseni), 4 persona havuzu (Pınar, Mahmut,
 İbrahim, Hale) + Pınar tek başına.
 
-| # | Satır | Profil / tempo / gün | N | Hedef |
+| # | Satır | Profil / gün | N | Hedef |
 | --- | --- | --- | --- | --- |
-| 1 | her madde-seviye tek başına (18 satır) | orta, kısa, Pzt h1 | 64 × 4 persona = 256 | taban − 5…−10 puan / seviye; **0 ceza = KIRMIZI** (bedava madde yok) |
-| 2 | aynı, tam tempo (yalnız sv en yüksek: 8 satır) | orta, tam, Pzt h1 | 32 × 4 | tam mesai tavanı %70 bozulmaz, ceza var |
-| 3 | hazır seçimler puan 4 / 8 / 12 / 16 | orta + güçlü, kısa, Cum h3 | 64 × 4 | zafer oranı puanla tekdüze iner; güçlü profil 16 puanda ≥ %10 (R20 Not 5 ölçütü) |
+| 1 | her madde-seviye tek başına (18 satır) | orta, Pzt h1 | 64 × 4 persona = 256 | taban − 5…−10 puan / seviye; **0 ceza = KIRMIZI** (bedava madde yok) |
+| 2 | ~~aynı, tam tempo (yalnız sv en yüksek)~~ **iptal (2026-12-10): tam tempo kalktı** | — | — | — |
+| 3 | hazır seçimler puan 4 / 8 / 12 / 16 | orta + güçlü, Cum h3 | 64 × 4 | zafer oranı puanla tekdüze iner; güçlü profil 16 puanda ≥ %10 (R20 Not 5 ölçütü) |
 | 4 | prim | aynı satır 3 | — | Özlük tavanına ulaşma süresi puan 16'da en çok %35 kısalır |
-| 5 | `boss` sv3 | güçlü, kısa, Pzt + Cum h3 | 32 × 4 | telegraph payı ≤ %40, boss süresi bant üstü ≤ +%25 (§6) |
-| 6 | Mahmut + `hp` sv3; Hale + Sözleşme 16 (`ew` kilitli) | orta, kısa, Pzt h1 | 64 | Mahmut cezası ≥ −5; Hale diğerlerinden ±10 puan içinde |
+| 5 | `boss` sv3 | güçlü, Pzt + Cum h3 | 32 × 4 | telegraph payı ≤ %40, boss süresi bant üstü ≤ +%25 (§6) |
+| 6 | Mahmut + `hp` sv3; Hale + Sözleşme 16 (`ew` kilitli) | orta, Pzt h1 | 64 | Mahmut cezası ≥ −5; Hale diğerlerinden ±10 puan içinde |
 
 - **Gürültü:** N=64 tek personada ±6 puan (1σ), madde başı −5 farkı ayırt edemez; bu yüzden satır 1 havuzda N=256
   (±3). Tek persona satırı yalnız 6'da (bilinen şüpheliler).

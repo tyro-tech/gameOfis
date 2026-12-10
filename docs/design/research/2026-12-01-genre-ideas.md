@@ -5,6 +5,8 @@ status: draft
 updated: 2026-12-01
 ---
 
+Not: tempo seçimi (kısa/tam mesai) 2026-12-10'da kaldırıldı; gün tek tempo, boss hariç 3 dk. Bu rapor tarihî kayıttır.
+
 # Türden fikirler (Kart T1)
 
 Hazırlayan: Ar-Ge & Pazar Analisti (Kurumsal Hüseyin). Odak: toplantıda Bedo ve Erhan'ın saydığı 6 zayıf nokta (build dar, evrim görünmez, meta yalnız stat, run sonu kancası zayıf, onboarding/okunurluk, orta oyun ve uzun vade). Kaynakları bölüm sonunda numaralı. "[T]" = tahmin, kaynak yok. Örnek ad ve satırlar **örnektir, Narrative'e devredilir**; denge sayısı Bedo'nundur.

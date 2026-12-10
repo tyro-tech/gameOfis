@@ -2,13 +2,15 @@
 title: Faz 2 sistem tasarımı (R8–R13)
 owner: game-designer
 status: draft
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # Faz 2 sistem tasarımı (R8–R13)
 
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi (Kısa/Tam mesai) kalktı; gün tek tempoda, boss hariç 3 dk. **R12 Öğle Arası tamamen kaldırıldı** (yalnız tam mesaiye bağlıydı; kod F6B). Bu belgede "kısa/tam mesai", `QUICK`/`OGLE` ve Öğle Arası geçen yerler tarihî tasarım ve ölçüm kaydıdır; güncel kural için `gdd.md` "Mesai yapısı" ve `balance-spec.md`.
+
 Kaynak: `docs/production/roadmap.md` §2. Cenk kararları: **K2** eski stat kalemleri kalır · **K4** Öğle Arası yalnız
-tam mesai · **K12** Kapsam Dışı üst sınırı başlangıçta 3, ölçümle ±1 (aşağıda R11). Adlar **çalışma adıdır**: metin
+tam mesai (K4 artık geçersiz: Öğle Arası kalktı) · **K12** Kapsam Dışı üst sınırı başlangıçta 3, ölçümle ±1 (aşağıda R11). Adlar **çalışma adıdır**: metin
 Narrative'in (Pınar), Cenk onaylar. Sayılar benim; her biri R1 botuyla (`card-metrics.md`) doğrulanır.
 
 ## 0. Uygulama sırası ve dosya trafiği
@@ -22,7 +24,7 @@ R12**; R13 boss tarafında. Faz 1 (UIScene/GameScene/progression) birleşmeden h
 | 2 | R8 Takaslı | `pd.json`, `progression.ts`, `GameScene.recompute` | R10 | evrim oranı yeniden |
 | 3 | R9 Departman | `tags.json` (`bonus`), `progression.ts`, `GameScene.hit` | R8 | arketip dağılımı |
 | 4 | R11 Özlük v1 | `upg.json`, `progression.ts`, terfi UI, `ShopScene` | R9 | evrim oranı K=3 |
-| 5 | R12 Öğle Arası | `progression.ts`, `momentum.ts`, mola UI | R11 | 3.–5. dk terfi |
+| 5 | R12 Öğle Arası (KALDIRILDI 2026-12-10) | `progression.ts`, `momentum.ts`, mola UI | R11 | 3.–5. dk terfi |
 | — | R13 Boss maddesi | yeni `bossmod.json`, `bosses.ts`, `agenda.ts`, intro kartı | bağımsız | TTK varyansı |
 
 Teklif sırası kuralı (tüm Faz 2 sonrası, yukarıdan aşağı öncelik; **aynı terfide en çok bir "özel karar"**):
@@ -156,7 +158,9 @@ Evrim görme oranı Tadil öncesine göre düşüş ≤ 2 puan. Oyuncu tarafı (
 - **Ölçüm:** prim harcama dağılımı (öneri sayacı `Stats.spent[upgId]`): 2. haftadan sonra stat dışı pay
   (`reroll`, `rapor`, `kapsam`, `atla`) %15–35.
 
-## 5. R12 Öğle Arası (yalnız tam mesai, K4)
+## 5. R12 Öğle Arası (yalnız tam mesai, K4) — KALDIRILDI (2026-12-10)
+
+Geçmiş: Öğle Arası tam mesaiye bağlıydı; tam mesai ve Öğle Arası oyundan çıktı (F6B). Aşağısı tasarım kaydıdır, uygulanmaz.
 
 | Alan | Değer |
 | --- | --- |
@@ -226,7 +230,7 @@ bot. Komut: `OFIS_URL=… FAZ2=1 [QUICK=0 OGLE=1] N=16 K=… npm run game:balanc
 denendi (geçici tanı satırları: departman uygunluğu, Öğle açılış saati, boss ölüm saati); oyun verisi değişmedi.
 Gürültü: 64 run'da oran için ±6–8 puan (1σ ≈ 5).
 
-### 9.1 Öğle Arası penceresi: karar "Hayro devrilince; en geç 13:30"
+### 9.1 Öğle Arası penceresi: karar "Hayro devrilince; en geç 13:30" (tarihî; Öğle Arası kalktı)
 
 | Ölçüm (tam mesai, K=1+2,5, 128 run) | Öğle açıldı / 12:30'da sağ | Hayro hiç devrilmedi |
 | --- | --- | --- |
