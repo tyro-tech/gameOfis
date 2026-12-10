@@ -90,6 +90,8 @@ export interface Balance {
     fillArc: number;
     mono: number;
     carry: number;
+    /** grup üyesi puan çarpanı (G1; yoksa 1) */
+    xpMul?: number;
   };
   boss: {
     gate: { t: number; keep: number; k: number };

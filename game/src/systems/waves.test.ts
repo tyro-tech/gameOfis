@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BAL, paceOf, spawnEaseMul, spawnGap, waveSize } from './balance';
 import { STEP } from './loop';
 import { ED } from '../data';
-import { formOf, gateAngles, groupsOn, WaveDirector, wavesCfg } from './waves';
+import { formOf, gateAngles, groupsOn, memberXp, WaveDirector, wavesCfg } from './waves';
 import { Rng } from './rng';
 
 const W = wavesCfg(),
@@ -241,5 +241,15 @@ describe('grup doğuşu: tohum', () => {
     expect(d.feed(0, false, 0)).toBe(0);
     expect(d.feed(NaN, false, 0)).toBe(0);
     expect(d.step(NaN, { bossOn: false })).toEqual([]);
+  });
+});
+
+describe('memberXp (G1)', () => {
+  it('veri çarpanını döndürür, eksikse 1, negatifse 0', () => {
+    expect(memberXp(W)).toBe(W.xpMul);
+    expect(memberXp({ ...W, xpMul: 0.7 })).toBe(0.7);
+    expect(memberXp({ ...W, xpMul: -1 })).toBe(0);
+    const { xpMul: _x, ...rest } = W;
+    expect(memberXp(rest as typeof W)).toBe(1);
   });
 });
