@@ -2,7 +2,19 @@ import Phaser from 'phaser';
 import { addOfficeArtTexture, drawOfficeArt, officeArtPixels } from '../art/office-art';
 import { glowTexture } from '../ui/frames';
 import { LABEL_FONT, labelFontReady, pixelLabelCanvas } from '../ui/pixel-label';
-import { FLOOR, LOBBY, blockOf, col, planBlock, type BlockPlan, type PlanRect } from './floor-plan';
+import {
+  FLOOR,
+  LOBBY,
+  blockOf,
+  col,
+  doorIcon,
+  nearestDoor,
+  planBlock,
+  type BlockPlan,
+  type PlanRect,
+} from './floor-plan';
+import { spawnDist } from './spawn-ring';
+import type { GateDoor, WaveDirector } from './waves';
 
 /**
  * Ofis zemini ve dekoru (F6M kat planı): dünya 320 birimlik bloklar, her blok `floor-plan.ts planBlock` ile run
@@ -115,6 +127,32 @@ export class Office {
       const k = m.getData('k') as string;
       m.setFrame(`${k}_${(f + n) % FLOOR.anim[k]}`);
     });
+  }
+
+  /**
+   * Grup uyarısını (E2) gerçek kapıya bağlar: kapının sanal doğuş noktasına (oyuncu + kapı açısı × doğuş halkası,
+   * `waves-fx` ile aynı) `doorSnap` içindeki en yakın kat kapısı; kapı o noktadan çok uzaklaşmadıkça aynı kalır
+   * (rozet titremesin). Kapı yoksa null (sanal kapı). Doğuşun kendisi henüz halkada (sonraki kart kapıya taşır).
+   */
+  bindWaves(wv: WaveDirector, hero: () => { x: number; y: number } | null | undefined) {
+    const stick = new Map<number, GateDoor>(),
+      snap = FLOOR.doorSnap;
+    wv.door = (gate) => {
+      const p = hero(),
+        cam = this.scene.cameras?.main,
+        a = wv.gates[gate];
+      if (!p || !cam || !(cam.zoom > 0) || a === undefined) return null;
+      const R = spawnDist(cam.width / cam.zoom, cam.height / cam.zoom, a),
+        x = p.x + Math.cos(a) * R,
+        y = p.y + Math.sin(a) * R,
+        old = stick.get(gate);
+      if (old && Math.hypot(old.x - x, old.y - y) <= snap * 1.5) return old;
+      const d = nearestDoor(x, y, this.seed, snap),
+        out = d ? { x: d.x, y: d.y, zone: doorIcon(d.kind) } : null;
+      if (out) stick.set(gate, out);
+      else stick.delete(gate);
+      return out;
+    };
   }
 
   /** Kurulu blokların planı (sonraki kart: kapı noktaları → doğuş kaynağı). */

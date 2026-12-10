@@ -74,6 +74,10 @@ interface RawFloor {
   styles: Record<string, { fill: string; hi: string; line: string; solid: boolean }>;
   /** duvar türü → kapı karesi öneki (`<önek>_h_0` yatay, `_v_0` dikey) */
   walls: Record<string, string>;
+  /** grup uyarısı (E2) sanal doğuş noktasına bu kadar yakın kapıya oturur */
+  doorSnap: number;
+  /** kapı türü → uyarı ikonu (`office` dokusunda `zone_<ikon>_0`); listede olmayan ikon vermez */
+  doorIcon: Record<string, string>;
   lobby: { floor: FloorStyle; variant: RawVariant };
   rare: Record<'kitchen' | 'server', { chance: number; shift: number }>;
   zones: Record<string, RawZone>;
@@ -314,6 +318,38 @@ export function planBlock(bi: number, bj: number, seed: number): BlockPlan {
     walls: loc.walls.map(mv),
     doors: loc.doors.map(mv),
   };
+}
+
+/** Kapı türünün uyarı ikonu (`zone_<ikon>_0`), yoksa undefined (uyarı grubun tipinin ikonuna düşer). */
+export const doorIcon = (kind: string): string | undefined => FLOOR.doorIcon[kind];
+
+const planCache = new Map<string, BlockPlan>();
+/** Bellekli `planBlock` (kapı araması her karede çağrılabilir; en çok 64 blok tutar). */
+function planCached(bi: number, bj: number, seed: number) {
+  const id = `${seed}:${bi},${bj}`;
+  let p = planCache.get(id);
+  if (!p) {
+    if (planCache.size >= 64) planCache.delete(planCache.keys().next().value!);
+    planCache.set(id, (p = planBlock(bi, bj, seed)));
+  }
+  return p;
+}
+
+/** (x, y)'ye `maxD` içindeki en yakın kapı (dünya; oda kapısı ve işaretli kaynak), yoksa null. Saf, tohumlu. */
+export function nearestDoor(x: number, y: number, seed: number, maxD: number): PlanDoor | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !(maxD > 0)) return null;
+  let best: PlanDoor | null = null,
+    bd = maxD * maxD;
+  for (let i = blockOf(x - maxD); i <= blockOf(x + maxD); i++)
+    for (let j = blockOf(y - maxD); j <= blockOf(y + maxD); j++)
+      for (const d of planCached(i, j, seed).doors) {
+        const dd = (d.x - x) ** 2 + (d.y - y) ** 2;
+        if (dd <= bd) {
+          bd = dd;
+          best = d;
+        }
+      }
+  return best;
 }
 
 /** Eşyanın kapladığı dikdörtgen (sprite merkezli; boy `sizes`'tan, yoksa 16×16). */

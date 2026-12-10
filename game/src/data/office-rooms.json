@@ -103,6 +103,18 @@
     "wall": "door",
     "glass": "glassdoor"
   },
+  "doorSnap": 160,
+  "doorIcon": {
+    "elevator": "elevator",
+    "meeting": "meeting",
+    "kitchen": "kitchen",
+    "server": "server",
+    "exec": "manager",
+    "print": "print",
+    "storage": "storage",
+    "stair": "stairs",
+    "wc": "stairs"
+  },
   "lobby": {
     "floor": {
       "tile": "floor_lobby",

@@ -1135,6 +1135,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed); // F6M: kat planı run tohumundan
+    if (this.waves) this.office?.bindWaves(this.waves, () => this.p); // F6M: grup uyarısı gerçek kapıda
     this.tut = null;
     this.speech = new Speech(this);
     // seçim ekranı / cut-in'deki günün cümlesi mesai başında tekrar etmesin (systems/intro-line.ts)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { officeArtPixels } from '../art/office-art';
+import { officeArtPixels, ZONE_ICON_FRAMES } from '../art/office-art';
 import {
   BLOCK,
   FLOOR,
@@ -8,9 +8,11 @@ import {
   ROOM,
   allVariants,
   blockOf,
+  doorIcon,
   expandVariant,
   fillRatio,
   hasPocket,
+  nearestDoor,
   planBlock,
   zoneAt,
 } from './floor-plan';
@@ -184,6 +186,25 @@ describe('kat planı (F6M)', () => {
     for (const t of tiles) expect(officeArtPixels(t), t).toBeTruthy();
     for (const z of [FLOOR.lobby, ...Object.values(FLOOR.zones)])
       if (z.floor.tile) expect(officeArtPixels(`${z.floor.tile}_0`), z.floor.tile).toBeTruthy();
+  });
+
+  it('kapı arama (E2 rozeti): lobide asansör kapısı, ikon adları office dokusunda, tohumlu ve sınırlı', () => {
+    for (const seed of [1, 7, 99]) {
+      const d = nearestDoor(0, -90, seed, 40);
+      expect(d?.kind).toBe('elevator');
+      expect(d && { x: d.x, y: d.y }).toEqual({ x: 0, y: -96 });
+      expect(doorIcon(d!.kind)).toBe('elevator');
+    }
+    expect(nearestDoor(NaN, 0, 1, 100)).toBeNull();
+    expect(nearestDoor(0, -90, 1, 0)).toBeNull();
+    for (const icon of Object.values(FLOOR.doorIcon))
+      expect(ZONE_ICON_FRAMES, icon).toContain(`zone_${icon}_0`);
+    // her bölge kapısının türü ya ikon verir ya da bilinçli boş (açık ofis/dinlenme/boş halı kapısız)
+    const kinds = new Set<string>();
+    for (const { v } of allVariants()) for (const d of expandVariant(v, false).doors) kinds.add(d.kind);
+    for (const k of kinds) expect(doorIcon(k), k).toBeTruthy();
+    // aynı tohum aynı kapı, uzak bölgede de
+    expect(nearestDoor(5000, 3000, 7, 160)).toEqual(nearestDoor(5000, 3000, 7, 160));
   });
 
   it('blok ızgarası: blok 320, oda 288, komşu odalar arası 32 koridor', () => {

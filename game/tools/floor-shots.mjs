@@ -155,7 +155,16 @@ async function capture(dist, port, dev) {
   await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
     G.timeline.q = []; // boss/olay kartı kareyi kapatmasın (yalnız zemin görüntüsü)
+    // E2 rozeti kat kapısına oturuyor mu (F6M bindWaves): uyarı başına kapı ve ikon say
+    window.__warn = { n: 0, door: 0, icons: {} };
     for (let i = 1200; i < 7200; i++) {
+      if (i % 30 === 0 && G.waves)
+        for (const w of G.waves.warnings(G.t, false)) {
+          const m = window.__warn;
+          m.n++;
+          if (w.door) m.door++;
+          m.icons[w.icon] = (m.icons[w.icon] ?? 0) + 1;
+        }
       G.joy = { ox: 200, oy: 400, x: 240, y: 430 };
       G.p.hp = G.p.maxHp;
       G.step(1 / 60);
@@ -167,7 +176,7 @@ async function capture(dist, port, dev) {
   await shot('far');
   const far = await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
-    return { x: Math.round(G.p.x), y: Math.round(G.p.y), clock: G.t };
+    return { x: Math.round(G.p.x), y: Math.round(G.p.y), clock: G.t, warn: window.__warn };
   });
   const avg = (k) => Math.round(samples.reduce((s, x) => s + x[k], 0) / samples.length);
   const max = (k) => Math.max(...samples.map((x) => x[k]));
