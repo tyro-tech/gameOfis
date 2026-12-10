@@ -452,30 +452,40 @@ describe('grup kapısı (F6S)', () => {
     expect(found).toBeGreaterThan(3);
   });
 
-  it('doğuş kapının ardında, biçime göre: pack sıkı, stream sıra, spread yelpaze; halkanın içine düşmez', () => {
+  it('doğuş kapının ardında, halkadaki biçim genişliğiyle (pack yumak, stream sıra, spread cephe); halkanın içine düşmez', () => {
     const r = new Rng(5);
+    let n = 0;
     for (const { seed, eye, a } of samples(300, PHONE)) {
       const d = pickDoor(a, eye, seed);
       if (!d) continue;
+      n++;
       const [ox, oy] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[d.dir!];
-      const back: Record<string, number[]> = { pack: [], stream: [], spread: [] };
+      // merkez: kapının ardı (odanın içi / kaynağın arkası)
+      const bx = d.x - ox * C.depth,
+        by = d.y - oy * C.depth,
+        b = Math.atan2(by - eye.y, bx - eye.x),
+        D = Math.hypot(bx - eye.x, by - eye.y);
+      const dev: Record<string, number[]> = { pack: [], stream: [], spread: [] };
       for (const form of ['pack', 'stream', 'spread'])
         for (let k = 0; k < 8; k++) {
-          const p = atDoor(d, form, k, r.next(), r.next(), W.forms[form].r),
+          const F = W.forms[form],
+            p = atDoor(d, form, k, r.next(), r.next(), F, eye),
             q = clampOut(eye, p);
-          // kapı ardı: dışarı yöne izdüşüm negatif (odanın içi / kaynağın arkası)
-          const along = (p.x - d.x) * ox + (p.y - d.y) * oy;
-          if (form !== 'spread') expect(along).toBeLessThan(0);
-          const R = form === 'spread' ? Math.max(W.forms[form].r, C.fanR) : W.forms[form].r * Math.SQRT2;
-          expect(Math.hypot(p.x - d.x, p.y - d.y)).toBeLessThanOrEqual(C.depth * 1.5 + R + 1e-6);
-          back[form].push(Math.hypot(p.x - d.x, p.y - d.y));
+          let th = Math.abs(Math.atan2(p.y - eye.y, p.x - eye.x) - b) % (2 * Math.PI);
+          if (th > Math.PI) th = 2 * Math.PI - th;
+          // halkadaki yay ve derinlik, kapı uzaklığında (dar küme yok: G1)
+          expect(th).toBeLessThanOrEqual(F.arc * (Math.PI / 180) * 1.08 + 1e-9);
+          const R = Math.hypot(p.x - eye.x, p.y - eye.y);
+          expect(R).toBeGreaterThanOrEqual(D - 1e-6);
+          expect(R).toBeLessThanOrEqual(D + F.r + 1e-6);
+          dev[form].push(th);
           // eski asgari mesafe: halkanın içinde doğmaz, ekranda doğmaz
           expect(clearOf(eye, q.x, q.y, -1e-6)).toBe(true);
           expect(inView(eye, q.x, q.y)).toBe(false);
         }
-      const spreadW = Math.max(...back.spread) - Math.min(...back.spread);
-      expect(Math.max(...back.stream) - Math.min(...back.stream)).toBeLessThanOrEqual(spreadW + 4);
+      expect(Math.max(...dev.stream)).toBeLessThan(Math.max(...dev.spread));
     }
+    expect(n).toBeGreaterThan(100);
   });
 
   it('rozetin kapısı = grubun çıktığı kapı (oyuncu yürürken de; tohumlu, aynı tohum aynı kapılar)', () => {

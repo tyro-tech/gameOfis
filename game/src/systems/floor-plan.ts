@@ -81,8 +81,6 @@ interface RawFloor {
     lat: number;
     keep: number;
     depth: number;
-    fan: number;
-    fanR: number;
     open: [number, number];
   };
   /** kapı türü → uyarı ikonu (`office` dokusunda `zone_<ikon>_0`); listede olmayan ikon vermez */

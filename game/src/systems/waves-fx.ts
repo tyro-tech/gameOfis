@@ -85,7 +85,7 @@ function spawnAtDoor(g: GameScene, wv: WaveDirector, w: WaveWin, ty: string) {
     k = w.k++,
     u1 = g.rng.next(),
     u2 = g.rng.next(),
-    q = clampOut(eye, atDoor(w.door!, w.form, k, u1, u2, wv.cfg.forms[w.form].r, w.i));
+    q = clampOut(eye, atDoor(w.door!, w.form, k, u1, u2, wv.cfg.forms[w.form], eye, w.i));
   return g.spawn(ty, q.x, q.y);
 }
 

@@ -11,9 +11,9 @@
  * - Yapışma: pencerenin kapısı halkanın dışında kaldıkça (pad'siz: sınırdaki kapı her adımda düşmesin) ve V'den
  *   `keep` içinde kaldıkça aynı kalır (rozet titremesin, rozetin
  *   gösterdiği kapı = grubun çıktığı kapı; seçim simülasyonda, `WaveDirector.aim`).
- * - Doğuş (`atDoor`): kapının hemen ardı (odanın içi ya da işaretli kaynağın arkası, `depth`); pack sıkı küme,
- *   stream tek noktadan sıra, spread kapı ağzından `fan` derece yelpaze. Üyeler pencere boyunca aralıklı dökülür
- *   (`waves.ts` akışı), biçim korunur. `clampOut` son güvence: hiçbir üye halkanın içinde doğmaz.
+ * - Doğuş (`atDoor`): merkez kapının hemen ardı (odanın içi ya da işaretli kaynağın arkası, `depth`); biçim
+ *   (pack yumak, stream sıra, spread cephe) halkadaki dünya genişliğinde, kapı açısında. Üyeler pencere boyunca
+ *   aralıklı dökülür (`waves.ts` akışı). `clampOut` son güvence: hiçbir üye halkanın içinde doğmaz.
  */
 import { FLOOR, doorIcon, doorsNear, type Dir } from './floor-plan';
 import { spawnDist } from './spawn-ring';
@@ -92,8 +92,11 @@ export function pickDoor(
 }
 
 /**
- * Pencerenin `k`'ıncı üyesinin doğuş noktası (kapının ardı). `u1`, `u2` ∈ [0, 1) çağıranın tohumlu akışından;
- * `r` biçimin derinliği (`waves.forms[form].r`; spread'de yelpaze yarıçapı en az `fanR`), `wi` pencerenin sırası (yelpazenin başlangıç kayması).
+ * Pencerenin `k`'ıncı üyesinin doğuş noktası. Merkez kapının ardı (`depth`, odanın içi / kaynağın arkası); dağılım
+ * eski halkayla aynı dünya genişliğinde: oyuncu merkezli, kapı açısında `F.arc` yayı, kapı uzaklığı + `u2` × `F.r`
+ * derinlik (pack yumak, stream sıra, spread aralıklı cephe). Halkadakinden dar küme AoE'de toplu ölüp terfiyi
+ * sıkıştırır (G1 dersi; F6S ilk sürümde `floorPm`, `gapNoonMin` kırmızı), bu yüzden genişlik halkanınki. `u1`, `u2`
+ * ∈ [0, 1) çağıranın tohumlu akışından (halkayla aynı iki çekiliş), `wi` pencerenin sırası (spread başlangıç kayması).
  */
 export function atDoor(
   d: GateDoor,
@@ -101,34 +104,22 @@ export function atDoor(
   k: number,
   u1: number,
   u2: number,
-  r: number,
+  F: { arc: number; r: number },
+  p: { x: number; y: number },
   wi = 0,
   C: DoorSpawn = DOOR_SPAWN,
 ) {
   const [ox, oy] = OUT[d.dir ?? 'n'],
-    tx = -oy,
-    ty = ox,
     bx = d.x - ox * C.depth,
-    by = d.y - oy * C.depth;
-  if (form === 'spread') {
-    // kapı ağzından yelpaze: dışarı yönden ± fan, ardından kapıya doğru açılan yay (üye üye aralıklı)
-    const f = (k * PHI + wi * 0.37) % 1,
-      th = (2 * f - 1) * C.fan * DEG + (u1 - 0.5) * 0.1,
-      m = C.depth * 0.5 + (0.3 + 0.7 * u2) * Math.max(r, C.fanR),
-      c = Math.cos(th),
-      s = Math.sin(th);
-    return { x: bx + (ox * c - oy * s) * m, y: by + (oy * c + ox * s) * m };
-  }
-  if (form === 'pack') {
-    // sıkı küme: kapının ardında r çaplı yumak (içeri doğru)
-    const l = (u1 * 2 - 1) * r,
-      b = u2 * r;
-    return { x: bx + tx * l - ox * b, y: by + ty * l - oy * b };
-  }
-  // stream: tek noktadan sıra (az yan sapma); kuyruk dökülme aralığından doğar
-  const l = (u1 * 2 - 1) * Math.min(2, r),
-    b = u2 * Math.min(2, r);
-  return { x: bx + tx * l - ox * b, y: by + ty * l - oy * b };
+    by = d.y - oy * C.depth,
+    b = Math.atan2(by - p.y, bx - p.x),
+    arc = F.arc * DEG,
+    a =
+      form === 'spread'
+        ? b + (2 * ((k * PHI + wi * 0.37) % 1) - 1) * arc + (u1 - 0.5) * 0.15 * arc
+        : b + (u1 * 2 - 1) * arc,
+    R = Math.hypot(bx - p.x, by - p.y) + u2 * F.r;
+  return { x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R };
 }
 
 /** Son güvence (eski asgari mesafe kuralı): nokta halkanın içindeyse oyuncudan dışa, halkaya itilir. */
