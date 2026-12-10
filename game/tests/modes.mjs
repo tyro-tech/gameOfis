@@ -249,6 +249,20 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
 {
   const { ctx, pg, active, isOn } = await open('phone', PHONE, '&modes');
   const tap = (p) => pg.touchscreen.tap(p.x, p.y);
+  // koşul bekleme: düğme kısa bir süre "armed" değil (tutanak 450 ms sahne saati; yükte gerçek saatten geç dolar),
+  // ilk dokunuş yutulursa sabit 20 sn beklemek yerine yerini yeniden oku ve hedef sahne açılana kadar tekrar dokun
+  const tapUntil = async (scene, label, until, tries = 6) => {
+    for (let i = 0; i < tries; i++) {
+      const p = await textAt(pg, scene, label);
+      if (p) await tap(p);
+      const got = await pg
+        .waitForFunction((k) => window.__ofis?.scene.isActive(k), until, { timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      if (got) return;
+    }
+    throw new Error(`"${label}" (${scene}) dokunuşu ${until} açmadı`);
+  };
   const card = async (mode) => {
     const p = await pg.evaluate(
       (m) => ({ ...window.__ofis.scene.getScene('Modes').probe, s: window.__layout.current.s, m }),
@@ -268,8 +282,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.waitForTimeout(500);
   ok(!!(await textAt(pg, 'Title', 'FAZLA MESAİYE BAŞLA')), 'telefon: Fazla Mesai → FAZLA MESAİYE BAŞLA');
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-title-ot.png') });
-  await tap(await textAt(pg, 'Title', '‹ Modlar'));
-  await active('Modes');
+  await tapUntil('Title', '‹ Modlar', 'Modes');
   ok(true, 'telefon: "‹ Modlar" → mod ekranı');
   await pg.waitForTimeout(400);
   // Hikâye → sabah (Pınar), Hikâye izi açık
@@ -313,8 +326,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   }
   ok(ready, 'telefon: Hikâye kazancı → tutanak "ÇAY OCAĞI" (ocak bayrağı yok)');
   await pg.waitForTimeout(800);
-  await tap(await textAt(pg, 'UI', 'ÇAY OCAĞI'));
-  await active('Hub');
+  await tapUntil('UI', 'ÇAY OCAĞI', 'Hub');
   await pg.waitForTimeout(900);
   const hub = await pg.evaluate(() => window.__ofis.scene.getScene('Hub').probe);
   ok(
@@ -323,8 +335,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   );
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-hub.png') });
   // Ana menü → mod ekranı, Hikâye izi kapanır
-  await tap(await textAt(pg, 'Hub', 'Ana menü'));
-  await active('Modes');
+  await tapUntil('Hub', 'Ana menü', 'Modes');
   ok((await pg.evaluate(() => window.__flow.story)) === false, 'telefon: Ana menü → mod ekranı, iz kapalı');
   // F4H: menüde Survivor takvimi üstte ve yürümedi (Salı); Hikâye kazancı yalnız Hikâye takvimini ilerletti
   const se = await saved(pg);
