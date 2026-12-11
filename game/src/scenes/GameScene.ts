@@ -142,6 +142,7 @@ import {
 import { BED } from '../systems/bug-data';
 import { GATE_NUM, drawGate, gateAge, gateDmg } from '../systems/boss-gate';
 import { Office } from '../systems/office';
+import { makeWalls, slide, type WallGrid } from '../systems/walls';
 import { drawBus, startTutorial, tutorialRest, tutStep, type TutState } from '../systems/tutorial';
 import { CutSettings, bossQuote, eveningList, midFor } from '../systems/cuts';
 import { storyEvents, withStoryEvents } from '../systems/story-arc';
@@ -723,6 +724,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   puddles: Puddle[] = [];
   speech!: Speech;
   private office?: Office;
+  /** E6 duvar çarpışması (yalnız oyuncu; düşman/mermi geçer): kat planı varken run tohumundan */
+  walls?: WallGrid;
   /** metrobüs eğitimi modu */
   tutorial = false;
   /** her günkü yolculuk (tutorial'ın kısa hâli): araç türü ve sonrasındaki paneller */
@@ -1135,6 +1138,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed); // F6M: kat planı run tohumundan
+    this.walls = this.office && makeWalls(this.rng.seed);
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
     if (this.waves)
       bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() });
@@ -2275,8 +2279,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.persona === 'huseyin' ? 1 : this.bugSlow) *
         (this.storyT > 0 ? 1.1 + 0.1 * (this.perks.story ?? 0) : 1);
       const tw = this.rt < this.tailUntil ? 1 + this.tailMul : 1; // Lodos m2
-      p.x += ix * p.spd * sm * tw * dt;
-      p.y += iy * p.spd * sm * tw * dt;
+      // E6: duvara yaslanır, kayar, kapı ağzına süzülür; kapalıyken eski toplama (çarpım sırası aynı: aynı tohum
+      // aynı run, balance:gate bit bit aynı kalır)
+      const vx = ix * p.spd * sm * tw * dt,
+        vy = iy * p.spd * sm * tw * dt;
+      if (this.walls) slide(this.walls, p, vx, vy);
+      else {
+        p.x += vx;
+        p.y += vy;
+      }
       p.dx = ix / il;
       p.dy = iy / il;
       if (Math.abs(ix) > 0.1) p.face = ix < 0 ? -1 : 1;

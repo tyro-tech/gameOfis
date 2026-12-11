@@ -16,7 +16,8 @@
 // geçici klasörüne (docs/generated/'i ve playtest:compare'in "en yeni" raporunu kirletmez; GATE_OUT ile değişir).
 // Ortam: OFIS_URL=<sunucu> (verilmezse game/dist üstünde vite preview açılır) · GATE_PAR=4 (makinedeki toplam
 // balance.mjs sınırı; başka oturumun botları da sayılır, boş yer açılana kadar bekler) · GATE_ROWS=<süzgeç> (satır adı
-// içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/).
+// içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/) · GATE_S0=<tohum> (gün satırlarının
+// ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 // Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
 // yalnız süreyi uzatır.
@@ -61,7 +62,7 @@ for (const [dk, day] of Object.entries(TG.days))
       prof: pk,
       tempo: 'quick',
       day: dk,
-      env: { ...env, DAY: String(day), N: String(MODE.n), S0: String(MODE.s0) },
+      env: { ...env, DAY: String(day), N: String(MODE.n), S0: String(process.env.GATE_S0 || MODE.s0) },
     });
   }
 if (FULL && TG.full.ot)

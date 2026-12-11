@@ -7,6 +7,8 @@
 // GROUPS=1 / GROUPS=0: F6L grup doğuşu zorla açık (`?groups=1`) / kapalı (`?groups=0`); yoksa veri (balance.json waves.on).
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
+// WALLS=1 / WALLS=0: E6 duvar çarpışması zorla açık (`?walls=1`) / kapalı; yoksa veri (office-rooms.json collide.player).
+// WALLBOT=1 (varsayılan): E6 duvarları varsa bot 24 px ileriye bakıp duvara yürümez, açık yöne döner; WALLBOT=0 kör bot.
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
 // Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
@@ -67,6 +69,8 @@ const OVR = process.env.OVR ? JSON.parse(process.env.OVR) : null; // persona ist
 const AG = process.env.AG || null,
   CU = process.env.CU || null;
 const ULTI = process.env.ULTI !== '0';
+/** E6: duvarı gören bot (varsayılan); WALLBOT=0 kör bot (duvara yaslanıp kalır, karşılaştırma için) */
+const WALLBOT = process.env.WALLBOT !== '0';
 const CH = process.env.CH || null;
 const FAZ2 = process.env.FAZ2 === '1',
   PICK = process.env.PICK || null,
@@ -117,6 +121,7 @@ await pg.goto(
     (process.env.NOMOM ? '&nomom' : '') +
     (process.env.BL === '1' ? '&bosslead=1' : process.env.BL === '0' ? '&bosslead=0' : '') + // BL1/BL2 Boss lider
     (process.env.GROUPS === '1' ? '&groups=1' : process.env.GROUPS === '0' ? '&groups=0' : '') + // F6L grup doğuşu
+    (process.env.WALLS === '1' ? '&walls=1' : process.env.WALLS === '0' ? '&walls=0' : '') + // E6 duvar çarpışması
     (FAZ2 ? '&faz2' : '') +
     (FAZ3 ? '&faz3' : '') +
     (GOALS || CONTRACT || F3
@@ -247,6 +252,7 @@ for (const K of STRESS)
           START_LV,
           DMGX,
           VAC,
+          WALLBOT,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -524,6 +530,34 @@ for (const K of STRESS)
             }
             vx += -p.x * 0.0004;
             vy += -p.y * 0.0004;
+            // E6: oyuncu gibi duvarı görür: istenen yön 24 px ileride duvara değiyorsa ±30°…±150° döndürüp
+            // ilk açık yönü seçer (yön tercihi: kaçışa en yakın açı). Duvarsız sürümde (G.walls yok) etkisiz.
+            const W = WALLBOT && G.walls;
+            if (W) {
+              const c = W.cfg,
+                L0 = Math.hypot(vx, vy) || 1,
+                ux = vx / L0,
+                uy = vy / L0,
+                fy = p.y + c.foot,
+                open = (a) => {
+                  const cs = Math.cos(a),
+                    sn = Math.sin(a),
+                    ax = ux * cs - uy * sn,
+                    ay = ux * sn + uy * cs;
+                  for (const d of [8, 16, 24]) if (W.hit(p.x + ax * d, fy + ay * d, c.hw, c.hh)) return null;
+                  return [ax, ay];
+                };
+              if (!open(0))
+                for (const k of [1, 2, 3, 4, 5]) {
+                  const a = (k * Math.PI) / 6,
+                    o = open(a) ?? open(-a);
+                  if (o) {
+                    vx = o[0];
+                    vy = o[1];
+                    break;
+                  }
+                }
+            }
             const L = Math.hypot(vx, vy) || 1;
             G.joy = { ox: 0, oy: 0, x: (vx / L) * 44, y: (vy / L) * 44 };
             // Timur dur-bas: ulti aktifken dur; hazırken boss görüşte (≤ 220 px) ya da 90 px'te ≥ 12 düşman → dur + bas
@@ -686,6 +720,7 @@ for (const K of STRESS)
           START_LV,
           DMGX,
           VAC,
+          WALLBOT,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler

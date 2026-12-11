@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // F6M kat planı: önce/sonra kareleri + ofis katmanı ölçümü (nesne sayısı, Graphics komutu, Office.update süresi).
+// E6: GameScene.step ortalaması (stepMsAvg, duvar çarpışması dahil) ve kurulan duvar ızgarası bloğu (wallBlocks).
 // Telefon 402×874 DPR 3 dokunmatik ve PC 1920×1080 DPR 1. Dünya `manual: true`, tohum 7: iki sürümde aynı run.
 // Kareler: oyun başı (lobi) ve 2 dk (oyun içi 120 sn simülasyon, sağ alta yürüyüş) sonra uzak bölge.
 // Sessiz: ?test, of_mute=1, --mute-audio.
@@ -120,7 +121,7 @@ async function capture(dist, port, dev) {
     const G = window.__ofis.scene.getScene('Game'),
       o = G.office,
       f = o.update.bind(o);
-    window.__fm = { n: 0, sum: 0, max: 0, over1: 0 };
+    window.__fm = { n: 0, sum: 0, max: 0, over1: 0, step: 0, steps: 0 };
     o.update = (t) => {
       const a = performance.now();
       f(t);
@@ -136,10 +137,14 @@ async function capture(dist, port, dev) {
   for (let k = 0; k < 400; k++) {
     await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game');
+      const m = window.__fm;
       for (let i = 0; i < 3; i++) {
         G.joy = { ox: 200, oy: 400, x: 240, y: 430 };
         G.p.hp = G.p.maxHp;
+        const a = performance.now();
         G.step(1 / 60);
+        m.step += performance.now() - a;
+        m.steps++;
         if (G.choosing) G.choose(G.options[0]);
       }
       return new Promise((r) => requestAnimationFrame(() => r()));
@@ -191,6 +196,8 @@ async function capture(dist, port, dev) {
     updateMsMax: +fm.max.toFixed(2),
     updateOver1ms: fm.over1,
     frames: fm.n,
+    stepMsAvg: +(fm.step / fm.steps).toFixed(3),
+    wallBlocks: await pg.evaluate(() => window.__ofis.scene.getScene('Game').walls?.built ?? null),
     walk400: travel,
     far,
   });

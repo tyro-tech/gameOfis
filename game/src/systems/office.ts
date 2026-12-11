@@ -25,7 +25,8 @@ import type { GateDoor } from './waves';
  * - duvar/cam/kapı F6N `office` karesi (16'lık ızgara, kollar `floor-plan` hesaplar), eşyalar Image: anahtar
  *   veriden, önce `office` dokusu (alt orta çapa), yoksa `sp` atlası; ikisinde de yoksa atlanır.
  * Eskiden 96'lık hücre deseniydi ve kamera her 64 birimde bütün zemini yeniden çiziyordu.
- * Çarpışma yok (Cenk, F6M): herkes mobilyanın içinden geçer.
+ * Mobilya çarpışmasız (Cenk, F6M): herkes eşyanın içinden geçer. Duvar/cam yalnız oyuncuyu durdurur (E6, `walls.ts`);
+ * kareler zemin katmanında kalır (−9e5), kişi, balon ve yazılar hep üstte.
  */
 const T = 16,
   MARGIN = 96;

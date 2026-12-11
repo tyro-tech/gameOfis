@@ -83,6 +83,17 @@ interface RawFloor {
     depth: number;
     open: [number, number];
   };
+  /** E6 duvar çarpışması (`walls.ts`; alan açıklamaları veride `_collide`) */
+  collide: {
+    player: number;
+    kinds: string[];
+    foot: number;
+    hw: number;
+    hh: number;
+    nudge: number;
+    step: number;
+    cache: number;
+  };
   /** kapı türü → uyarı ikonu (`office` dokusunda `zone_<ikon>_0`); listede olmayan ikon vermez */
   doorIcon: Record<string, string>;
   lobby: { floor: FloorStyle; variant: RawVariant };

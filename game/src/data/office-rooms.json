@@ -113,6 +113,17 @@
 
     "open": [0.25, 0.6]
   },
+  "_collide": "E6 duvar çarpışması (systems/walls.ts): player 0 = KAPALI (E6 ölçümü: odalar tek 16'lık kapılı kapalı kutu, düşman duvardan geçer → oda oyuncuya tuzak; balance:gate hızlı tohum 1/101 kırmızı 7/10 → 12/13, kazanma ~%40 → ~%34; açmadan önce oda yerleşimi + gate). Yerelde ?walls=1 açar, ?walls=0 kapatır. player 1 → oyuncu duvar/cam hücresine girmez, duvar boyunca kayar; kapı hücresi her zaman geçilir. Düşman, mermi ve AoE duvardan geçer (sürü oyununda duvara takılan düşman oda kampı açığı verir, ölçüm E6 raporu). kinds katı sayılan duvar türleri (wall beton, glass cam bölme). Çarpışma kutusu ayakta: oyuncu sprite'ının çapası zaten ayak hizası (sprites.json anchor 31/34), kutu merkezi çapanın foot birim altı, yarı genişlik hw, yarı yükseklik hh (kapı hücresi 16: 2 × hw < 16, 2 × hh < 16). Güneyden yaklaşan oyuncunun ayağı duvarın ön yüzünün altında, kuzeyden yaklaşanınki başlığın üstünde durur: gövde duvara gömülmez. nudge köşe/kapı ağzı yönlendirmesi: yürünen eksen tıkalıyken yana en çok bu kadar kayınca geçiliyorsa o yana süzülür (hız eksenin hızını aşmaz). step alt adım boyu (tünelleme yok). cache bellekteki blok ızgarası sayısı (blok başına 400 bit).",
+  "collide": {
+    "player": 0,
+    "kinds": ["wall", "glass"],
+    "foot": 0,
+    "hw": 5,
+    "hh": 4,
+    "nudge": 8,
+    "step": 6,
+    "cache": 64
+  },
   "doorIcon": {
     "elevator": "elevator",
     "meeting": "meeting",
