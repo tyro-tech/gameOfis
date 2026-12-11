@@ -117,6 +117,7 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
       const ty = g.rng.next() < C.mono || C.filler.includes(own) ? lead : own;
       const e = w.door ? spawnAtDoor(g, wv, w, ty) : g.spawnGate(ty, memberAngle(g, wv, w), r);
       if (w.door) wv.nDoor++;
+      if (ty === lead) e.grp = true; // F6W: grubun ana tipi (gram altın şansı yüksek; kapıdan da halkadan da)
       e.xp *= memberXp(C); // G1: grup üyesinin puanı (küme hızlı ölünce terfi sıkışmasın)
     }
   }

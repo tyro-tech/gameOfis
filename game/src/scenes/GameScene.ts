@@ -1542,10 +1542,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   spawnGate(type: string, b: number, r: number) {
     const v = this.view(),
-      R = spawnDist(v.w, v.h, b) + this.rng.next() * r,
-      e = this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
-    if (this.waves?.active(this.t)?.lead === type) e.grp = true; // F6W: grubun ana tipi (altın şansı)
-    return e;
+      R = spawnDist(v.w, v.h, b) + this.rng.next() * r;
+    return this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
   }
   /** Dalga düşmanı tipi (saat, gün kuralı, gündem, nemesis; boss varken böcek yok). */
   waveType(bossOn: boolean) {
