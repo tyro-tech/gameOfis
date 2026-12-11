@@ -17,6 +17,10 @@ import { doorsNear, nearestDoor, planBlock } from './floor-plan';
 import { atDoor, clampOut, clearOf, DOOR_SPAWN, inView, pickDoor, ringPoint, type Eye } from './gate-door';
 import { spawnDist } from './spawn-ring';
 import { Rng } from './rng';
+import type { Enemy, GameScene } from '../scenes/GameScene';
+import { goldSrc } from './bullion';
+import { wavesStep } from './waves-fx';
+import type { GateDoor, WaveDirector as WaveDir, WaveWin } from './waves';
 
 const W = wavesCfg(),
   SC = paceOf().scale;
@@ -583,5 +587,87 @@ describe('grup kapısı (F6S)', () => {
       expect(r.d.openDoors(w.e + 1, 0.1, 0.1)).not.toContain(w.door);
     }
     expect(r.d.openDoors(NaN, 0, 0)).toEqual([]);
+  });
+});
+
+describe('grup lideri altın işareti (F6W, waves-fx wavesStep)', () => {
+  /**
+   * F6S kapı doğuşu `spawnGate`'i atlıyordu: işaret orada olunca kapıdan doğan lider işaretsiz kalıyordu (altın şansı
+   * norm'a düşüyordu). İşaret artık `wavesStep` içinde: lider tip (`mono` ya da dolgu) işaretlenir, kendi tipi
+   * gelen üye işaretlenmez; kapıdan da halkadan da. Sahne: yalnız `wavesStep`in okuduğu kadar.
+   */
+  const LEAD = 'zombie',
+    OWN = 'yalaka';
+  function run(door: GateDoor | null, roll: number) {
+    const made: (Enemy & { grp?: boolean })[] = [];
+    const mk = (type: string) => {
+      const e = { type, xp: 1 } as Enemy & { grp?: boolean };
+      made.push(e);
+      return e;
+    };
+    const win = {
+      i: 0,
+      s: 0,
+      e: 9,
+      gate: 0,
+      lead: LEAD,
+      form: 'pack',
+      ps: 0,
+      nHat: 6,
+      k: 0,
+      skip: false,
+      nEst: -1,
+      door,
+    } as unknown as WaveWin;
+    const wv = {
+      cfg: W,
+      gates: [0],
+      nDoor: 0,
+      step: () => [{ win, n: 6 }],
+    } as unknown as WaveDir;
+    const g = {
+      t: 1,
+      bosses: [],
+      p: { x: 0, y: 0 },
+      rng: { next: () => roll },
+      timeline: { peek: () => [] },
+      view: () => ({ w: 301.5, h: 655.5 }),
+      full: () => false,
+      waveType: () => OWN,
+      spawnGate: (ty: string) => mk(ty),
+      spawnRing: (ty: string) => mk(ty),
+      spawn: (ty: string) => mk(ty),
+    } as unknown as GameScene;
+    wavesStep(g, wv, 999);
+    return made;
+  }
+  const door: GateDoor = { x: 900, y: 0, dir: 'e', room: true };
+
+  it('kapıdan doğan grup lideri işaret alır (grp), altın kaynağı group', () => {
+    const m = run(door, 0); // roll 0 < mono: her üye lider tipinde
+    expect(m).toHaveLength(6);
+    for (const e of m) {
+      expect(e.type).toBe(LEAD);
+      expect(e.grp).toBe(true);
+      expect(goldSrc(e, true)).toBe('group');
+    }
+  });
+
+  it('halkadan (kapısız) doğan lider de işaret alır', () => {
+    const m = run(null, 0);
+    expect(m).toHaveLength(6);
+    for (const e of m) expect(e.grp).toBe(true);
+  });
+
+  it('kendi tipi gelen üye işaretlenmez (altın kaynağı norm); kapıda ve halkada', () => {
+    for (const d of [door, null]) {
+      const m = run(d, 0.99); // roll ≥ mono: üye kendi tipinde
+      expect(m).toHaveLength(6);
+      for (const e of m) {
+        expect(e.type).toBe(OWN);
+        expect(e.grp).toBeUndefined();
+        expect(goldSrc(e, true)).toBe('norm');
+      }
+    }
   });
 });
