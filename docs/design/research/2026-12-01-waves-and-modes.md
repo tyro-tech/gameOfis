@@ -5,6 +5,8 @@ status: draft
 updated: 2026-12-01
 ---
 
+Not: tempo seçimi (kısa/tam mesai) 2026-12-10'da kaldırıldı; gün tek tempo, boss hariç 3 dk. Bu rapor tarihî kayıttır.
+
 # Dalga/horde yapısı ve oyun modları (Kart MOD)
 
 Cenk'in sorusu: dalga/horde mantığı bizim mesai döngüsüne uyar mı, yoksa ayrı, ayrı adlı bir mod mu olmalı; 5 dk ve 10 dk mesaiye oyun dünyasına uygun adlar. Kod, denge sayısı ve oyun metni yok; adlar örnektir (Narrative'e). `[T]` = tahmin.

@@ -2,10 +2,12 @@
 title: Ulti çubuğu, persona ultileri ve diyalog seçimi
 owner: game-designer
 status: draft
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # Ulti çubuğu, persona ultileri ve diyalog seçimi
+
+> **Güncel durum (2026-12-10, Cenk):** tempo seçimi kalktı; tek tempo, gün boss hariç 3 dk. Bu belgedeki "kısa/tam mesai" ölçümleri, `PACE.quick/full` ve 600/700 sn bot sınırı notları 2026-12-01 dönemine aittir (tarihî); `PACE.full` kodda yok. Ulti ve seçim kuralları (§1–§3) tempodan bağımsız geçerlidir.
 
 Kaynak: Ar-Ge raporu [research/2026-12-01-feel-and-presentation.md](research/2026-12-01-feel-and-presentation.md) §2 kart 1–3, §7. Cenk'in kararları (2026-12-01): ortak ulti yok, 10 personaya 10 ulti; ulti düşman devirdikçe dolan çubukla; telefonda düğme, PC'de tuş, Ayarlar'da "otomatik ulti"; diyalog seçimi yalnız o günü etkiler, Sicil'e tutum yazılır; lafı kesmenin küçük bedeli var. Ulti ve seçenek **adları çalışma adıdır**; metin Narrative'in.
 
@@ -103,7 +105,7 @@ Gerekçe: dinle = sabır, ufak avantaj ama süre harcar; A/B = risk-ödül (prim
 | Süre dolarsa | **Dinle** seçilir (tutuma "dinle" yazılır) |
 | "Ara sahneleri geç" açık (`of_skip`) | **Nötr**: hiçbir etki yok, tutuma yazılmaz (geçmek ne ödül ne ceza) |
 | Seçenek metni | Tek satır, ≤ 28 karakter (Narrative) |
-| Sahne başına ek süre | Dinle ≤ 3 sn; lafı kes ≈ 0 sn. Kısa mesai vaadi korunur |
+| Sahne başına ek süre | Dinle ≤ 3 sn; lafı kes ≈ 0 sn. Kısa tempo vaadi korunur (gün kısa kalır) |
 
 **Sicil kaydı (tutum).** Öneri: `Save.data.tutum?: Record<'murat'|'mudur'|'boss', { dinle: number; a: number; b: number; kes: number }>` (kalıcı sayaç) + `Save.data.secim?: { murat?: Ch; mudur?: Ch; boss?: Ch }` (bugünkü seçim, `applyDayEnd` siler). Sicil Dosyası'nda en sık tutum tek satır gösterilir (ör. "Lafı keser: 7"); metin Narrative'in. 3. hafta sahne değişimi (rapordaki öneri) bu sürümde yok: Cenk kararı "yalnız o gün".
 
@@ -115,7 +117,7 @@ Gerekçe: dinle = sabır, ufak avantaj ama süre harcar; A/B = risk-ödül (prim
 - Çıktıya sütun: `ulti` (run başı kullanım), `ultiBoss` (ultiden gelen boss hasarı / toplam boss hasarı).
 - Tam mesai ölçümü için gerçek süre sınırı 600 → **700 sn** (bugün tam mesaide bot `takılı` sayıyor).
 
-**Kabul ölçütleri (ölçüm: K=2,5, N=32, her persona; kısa ve tam ayrı):**
+**Kabul ölçütleri (ölçüm: K=2,5, N=32, her persona; ölçüm döneminde kısa ve tam ayrıydı; bugün tek tempo):**
 
 | # | Ölçüt | Eşik |
 |---|---|---|
