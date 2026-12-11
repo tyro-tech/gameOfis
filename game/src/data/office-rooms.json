@@ -103,7 +103,16 @@
     "wall": "door",
     "glass": "glassdoor"
   },
-  "doorSnap": 160,
+  "_doorSpawn": "F6S grup kapısı (systems/gate-door.ts): snap sanal doğuş noktasına (kapı açısında doğuş halkası) bu kadar yakın kapılar aday (160 → 320: gerçek kapı oranı ~%55 → ~%80); pad kapı oyuncuya en az halka + pad uzak (eski asgari mesafe; üyeler kapı çevresinde dağılır); lat puanda yandan sapmanın ağırlığı (halkadan dışa fazlalığa göre; küçük = halkaya yakın kapı önde); keep pencerenin kapısı sanal noktadan bu kadar uzaklaşmadıkça aynı kalır; depth doğuş merkezi kapının bu kadar ardında (odanın içi / kaynağın arkası; biçimin yayı ve derinliği balance.json waves.forms, halkadakiyle aynı dünya genişliği: dar küme terfiyi sıkıştırır); open açık kapı karesi dökülmeden önce ve sonra (gerçek sn)",
+  "doorSpawn": {
+    "snap": 320,
+    "pad": 16,
+    "lat": 0.5,
+    "keep": 360,
+    "depth": 12,
+
+    "open": [0.25, 0.6]
+  },
   "doorIcon": {
     "elevator": "elevator",
     "meeting": "meeting",

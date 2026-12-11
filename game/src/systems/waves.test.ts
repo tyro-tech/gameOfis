@@ -13,6 +13,9 @@ import {
   type WaveWarn,
 } from './waves';
 import { ZONE_ICON_FRAMES } from '../art/office-art';
+import { doorsNear, nearestDoor, planBlock } from './floor-plan';
+import { atDoor, clampOut, clearOf, DOOR_SPAWN, inView, pickDoor, ringPoint, type Eye } from './gate-door';
+import { spawnDist } from './spawn-ring';
 import { Rng } from './rng';
 
 const W = wavesCfg(),
@@ -33,6 +36,8 @@ interface SimOpts {
   each?: (d: WaveDirector, t: number, rt: number, bossOn: boolean) => void;
   /** veri yerine (E2: uyarısız karşılaştırma) */
   cfg?: typeof W;
+  /** F6S: yönetmen kurulunca (kapı bağlama) */
+  bind?: (d: WaveDirector) => void;
 }
 
 /**
@@ -41,13 +46,22 @@ interface SimOpts {
  */
 function sim(o: SimOpts) {
   const d = new WaveDirector(o.seed ?? 1, o.cfg);
+  o.bind?.(d);
   let t = 0,
     rt = 0,
     spawnT = 0.6,
     legacy = 0,
     wander = 0,
     group = 0;
-  const pours: { rt: number; t: number; n: number; gate: number; form: string; win: object }[] = [];
+  const pours: {
+    rt: number;
+    t: number;
+    n: number;
+    gate: number;
+    form: string;
+    win: object;
+    door: unknown;
+  }[] = [];
   const steps = Math.round(o.secs / STEP);
   for (let i = 0; i < steps; i++) {
     rt += STEP;
@@ -68,7 +82,7 @@ function sim(o: SimOpts) {
       lead: o.lead,
     })) {
       group += p.n;
-      pours.push({ rt, t, n: p.n, gate: p.gate, form: p.win.form, win: p.win });
+      pours.push({ rt, t, n: p.n, gate: p.gate, form: p.win.form, win: p.win, door: p.win.door });
     }
     o.each?.(d, t, rt, bossOn);
   }
@@ -356,10 +370,8 @@ describe('grup uyarısı (E2)', () => {
       secs: 60,
       seed: 3,
       lead: () => 'yalaka',
-      each: (d, t, _rt, bossOn) => {
-        d.door = (g) => ({ x: g * 100, y: -50, zone: 'storage' });
-        got.push(...d.warnings(t, bossOn));
-      },
+      bind: (d) => (d.door = (g) => ({ x: g * 100, y: -50, zone: 'storage' })),
+      each: (d, t, _rt, bossOn) => got.push(...d.warnings(t, bossOn)),
     });
     expect(got.length).toBeGreaterThan(0);
     for (const w of got) {
@@ -377,5 +389,199 @@ describe('memberXp (G1)', () => {
     expect(memberXp({ ...W, xpMul: -1 })).toBe(0);
     const { xpMul: _x, ...rest } = W;
     expect(memberXp(rest as typeof W)).toBe(1);
+  });
+});
+
+describe('grup kapısı (F6S)', () => {
+  const PHONE = { w: 301.5, h: 655.5 },
+    PC = { w: 960, h: 540 },
+    C = DOOR_SPAWN;
+  /** tohumlu rastgele oyuncu konumu + kapı açısı */
+  function* samples(n: number, view: { w: number; h: number }) {
+    const r = new Rng(77);
+    for (let i = 0; i < n; i++)
+      yield {
+        seed: 1 + r.int(40),
+        eye: { x: (r.next() * 2 - 1) * 2500, y: (r.next() * 2 - 1) * 2500, ...view } as Eye,
+        a: r.next() * Math.PI * 2,
+      };
+  }
+
+  it('seçilen kapı hep ekran dışında ve eski halka + pad kadar uzakta; oran ≥ %70 (eski kural ~%55)', () => {
+    for (const view of [PHONE, PC]) {
+      let n = 0,
+        hit = 0,
+        old = 0;
+      for (const { seed, eye, a } of samples(1500, view)) {
+        n++;
+        const V = ringPoint(eye, a);
+        if (nearestDoor(V.x, V.y, seed, 160)) old++;
+        const d = pickDoor(a, eye, seed);
+        if (!d) continue;
+        hit++;
+        expect(inView(eye, d.x, d.y, 16)).toBe(false);
+        expect(clearOf(eye, d.x, d.y, C.pad - 1e-6)).toBe(true);
+        expect(Math.hypot(d.x - V.x, d.y - V.y)).toBeLessThanOrEqual(C.snap + 1e-6);
+      }
+      expect(hit / n, `${view.w}×${view.h}`).toBeGreaterThanOrEqual(0.7);
+      expect(hit / n).toBeGreaterThan(old / n);
+    }
+  });
+
+  it('kapı ekran içindeyse (halkanın içinde) aday değil: grup halkadan doğar (null)', () => {
+    let found = 0;
+    for (const seed of [1, 2, 3, 5, 8, 13]) {
+      for (let bi = -3; bi <= 3; bi++)
+        for (const D of planBlock(bi, 2, seed).doors) {
+          // oyuncu kapının solunda, kapı ekranın sağ kenarına 10 birim içeride; kapı açısı doğu (PC: halka kenar + 56)
+          const eye = { x: D.x - (PC.w / 2 - 10), y: D.y, ...PC },
+            V = ringPoint(eye, 0),
+            snap = Math.hypot(V.x - D.x, V.y - D.y) + 1,
+            near = doorsNear(V.x, V.y, seed, snap);
+          if (
+            !near.some((q) => q.x === D.x && q.y === D.y) ||
+            near.some((q) => clearOf(eye, q.x, q.y, C.pad))
+          )
+            continue;
+          found++;
+          expect(inView(eye, D.x, D.y)).toBe(true);
+          expect(nearestDoor(V.x, V.y, seed, snap)).not.toBeNull(); // eski kural (F6M rozet) buna oturuyordu
+          expect(pickDoor(0, eye, seed, null, { ...C, snap })).toBeNull();
+        }
+    }
+    expect(found).toBeGreaterThan(3);
+  });
+
+  it('doğuş kapının ardında, halkadaki biçim genişliğiyle (pack yumak, stream sıra, spread cephe); halkanın içine düşmez', () => {
+    const r = new Rng(5);
+    let n = 0;
+    for (const { seed, eye, a } of samples(300, PHONE)) {
+      const d = pickDoor(a, eye, seed);
+      if (!d) continue;
+      n++;
+      const [ox, oy] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[d.dir!];
+      // merkez: kapının ardı (odanın içi / kaynağın arkası)
+      const bx = d.x - ox * C.depth,
+        by = d.y - oy * C.depth,
+        b = Math.atan2(by - eye.y, bx - eye.x),
+        D = Math.hypot(bx - eye.x, by - eye.y);
+      const dev: Record<string, number[]> = { pack: [], stream: [], spread: [] };
+      for (const form of ['pack', 'stream', 'spread'])
+        for (let k = 0; k < 8; k++) {
+          const F = W.forms[form],
+            p = atDoor(d, form, k, r.next(), r.next(), F, eye),
+            q = clampOut(eye, p);
+          let th = Math.abs(Math.atan2(p.y - eye.y, p.x - eye.x) - b) % (2 * Math.PI);
+          if (th > Math.PI) th = 2 * Math.PI - th;
+          // halkadaki yay ve derinlik, kapı uzaklığında (dar küme yok: G1)
+          expect(th).toBeLessThanOrEqual(F.arc * (Math.PI / 180) * 1.08 + 1e-9);
+          const R = Math.hypot(p.x - eye.x, p.y - eye.y);
+          expect(R).toBeGreaterThanOrEqual(D - 1e-6);
+          expect(R).toBeLessThanOrEqual(D + F.r + 1e-6);
+          dev[form].push(th);
+          // eski asgari mesafe: halkanın içinde doğmaz, ekranda doğmaz
+          expect(clearOf(eye, q.x, q.y, -1e-6)).toBe(true);
+          expect(inView(eye, q.x, q.y)).toBe(false);
+        }
+      expect(Math.max(...dev.stream)).toBeLessThan(Math.max(...dev.spread));
+    }
+    expect(n).toBeGreaterThan(100);
+  });
+
+  it('rozetin kapısı = grubun çıktığı kapı (oyuncu yürürken de; tohumlu, aynı tohum aynı kapılar)', () => {
+    const run = (seed: number) => {
+      let px = 0,
+        py = 0;
+      const last = new Map<object, unknown>();
+      let pours = 0,
+        same = 0,
+        doorPours = 0,
+        firsts = 0,
+        firstSame = 0;
+      const seen = new Set<object>();
+      const doors: string[] = [];
+      sim({
+        secs: 180,
+        seed,
+        lead: cycle(),
+        bind: (d) => (d.door = (g, prev) => pickDoor(d.gates[g], { x: px, y: py, ...PC }, seed, prev)),
+        each: (d, t, _rt, bossOn) => {
+          px += 1.1; // oyuncu sağ alta yürür (adım başına)
+          py += 0.6;
+          for (const w of d.warnings(t, bossOn)) {
+            expect(w.door).toBe(w.win.door);
+            last.set(w.win, w.door);
+          }
+        },
+      }).pours.forEach((p) => {
+        const w = { door: p.door }; // dökümün kapısı (sahne bu adımda bunu okur)
+        pours++;
+        if (w.door) doorPours++;
+        if (last.get(p.win) === w.door) same++;
+        if (!seen.has(p.win) && last.has(p.win)) {
+          seen.add(p.win);
+          firsts++;
+          if (last.get(p.win) === w.door) firstSame++;
+        }
+        doors.push(JSON.stringify(w.door));
+      });
+      return { pours, same, doorPours, doors, firsts, firstSame };
+    };
+    const a = run(4),
+      b = run(4);
+    expect(a.doors).toEqual(b.doors);
+    expect(a.pours).toBeGreaterThan(10);
+    expect(a.doorPours / a.pours).toBeGreaterThan(0.5);
+    // grubun ilk üyesi rozetin son gösterdiği kapıdan çıkar; oyuncu kapıya doğru koşarsa kapı halkanın içine düşer ve
+    // dökümün kalanı yeni kapıya/halkaya geçer (kapı ekranda doğuş vermez), o yüzden tüm dökümde eşik daha düşük
+    expect(a.firsts).toBeGreaterThan(10);
+    expect(a.firstSame / a.firsts).toBeGreaterThanOrEqual(0.95);
+    expect(a.same / a.pours).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('pencere kapısı uygun kaldıkça aynı nesne (yapışma); ekrana girince bırakılır', () => {
+    for (const { seed, eye, a } of samples(400, PC)) {
+      const d = pickDoor(a, eye, seed);
+      if (!d) continue;
+      expect(pickDoor(a, { ...eye, x: eye.x + 3 }, seed, d)).toBe(d);
+      // oyuncu kapıya yürüdü: kapı halkanın içinde → bırakılır
+      const close = { ...eye, x: d.x - 40, y: d.y };
+      expect(pickDoor(a, close, seed, d)).not.toBe(d);
+    }
+  });
+
+  it('bozuk girdi: NaN, görüş yok, sıfır görüş → null; spawnDist ile uyumlu halka noktası', () => {
+    expect(pickDoor(NaN, { x: 0, y: 0, ...PC }, 1)).toBeNull();
+    expect(pickDoor(0, null, 1)).toBeNull();
+    expect(pickDoor(0, { x: NaN, y: 0, ...PC }, 1)).toBeNull();
+    expect(pickDoor(0, { x: 0, y: 0, w: 0, h: 0 }, 1)).toBeNull();
+    const V = ringPoint({ x: 10, y: 20, ...PC }, 0);
+    expect(V.x).toBeCloseTo(10 + spawnDist(PC.w, PC.h, 0), 9);
+  });
+
+  it('açık kapı listesi: yalnız oda kapısı, dökülmeden az önce ve bittikten az sonra', () => {
+    const room = { x: 1, y: 2, room: true },
+      mark = { x: 5, y: 6, room: false };
+    let k = 0;
+    const r = sim({
+      secs: 60,
+      seed: 2,
+      lead: cycle(),
+      bind: (d) => (d.door = () => (k++ % 2 ? room : mark)),
+    });
+    const wins = r.d['wins'] as unknown as {
+      ps: number;
+      e: number;
+      door: unknown;
+      gate: number;
+      skip: boolean;
+    }[];
+    for (const w of wins.filter((w) => w.gate >= 0 && !w.skip)) {
+      const at = r.d.openDoors((w.ps + w.e) / 2, 0.1, 0.1);
+      expect(at.includes(room)).toBe(w.door === room);
+      expect(at).not.toContain(mark);
+      expect(r.d.openDoors(w.e + 1, 0.1, 0.1)).not.toContain(w.door);
+    }
+    expect(r.d.openDoors(NaN, 0, 0)).toEqual([]);
   });
 });
