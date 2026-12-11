@@ -8,6 +8,7 @@ import { AXES, activeGifts, addRel, giftFx, giftsOf, relLine, relOf, unlockGifts
 import { contractName, contractPayMul } from './contract';
 import { gradeDayEnd, gradeFx, gradeText, gradeWeek } from './faz3';
 import { freshPick } from './gen';
+import { goldLine, liraOf, type GoldBag } from './bullion';
 import type { Rng } from './rng';
 import { Save, emptyStats, type SaveData } from './save';
 
@@ -47,6 +48,8 @@ export interface RunResult {
   grade?: number;
   /** Faz 3 R19 Sözleşme Tipi (yalnız madde açıkken; `faz3-items f3Run`): prim çarpanı, Sicil kullanım sayacı */
   contract?: string;
+  /** F6W toplanan altın (çeşit başına adet; özellik kapalıyken yok): gün sonunda çarpansız prime eklenir */
+  bullion?: GoldBag;
 }
 export interface Pay {
   base: number;
@@ -265,6 +268,13 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
     if (opened.length) sv.gifts = [...have, ...opened];
     if (opened.length || chill.length) sv.giftsNew = [...giftsOf(sv.giftsNew), ...opened, ...chill];
     if (log.length) pay.log = log;
+  }
+  // F6W gram altın: çarpanlardan sonra düz eklenir (toplama yazısındaki +₺ ile aynı), tutanakta kendi satırı
+  const gl = liraOf(r.bullion),
+    gLine = goldLine(r.bullion);
+  if (gl > 0 && gLine) {
+    pay.total += gl;
+    pay.log = [...(pay.log ?? []), gLine];
   }
   sv.gold += pay.total;
   sv.earned += pay.total;

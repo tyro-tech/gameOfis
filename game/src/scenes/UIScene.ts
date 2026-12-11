@@ -2171,7 +2171,7 @@ export class UIScene extends Phaser.Scene {
         t.setTint(on ? 0xffffff : 0xffd84d);
       } else if (t.isTinted) t.clearTint();
       // büyük sayılar büyük; ilk anda kısa "pop" (0,7 → 0,6 sn arası şişip oturur)
-      const sc = (f.s ?? 1) * (1 + Math.max(0, f.t - 0.6) * 3);
+      const sc = (f.s ?? 1) * (1 + Math.max(0, f.t - (f.L ? f.L - 0.1 : 0.6)) * 3);
       t.setVisible(true)
         .setAlpha(Math.min(1, f.t * 3))
         .setScale(sc)

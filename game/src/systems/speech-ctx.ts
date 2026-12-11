@@ -14,6 +14,39 @@
  * (gündem), `mod:x` (dünkü twist), `morn:x` (sabah durumu), `week:N` (hafta), `last:x` (son gün içi olay) →
  * `hurt@curse:kamera`, `ev_murat@mod:muratkus`.
  */
+/**
+ * quip.json durumları (havuz anahtarının `@`'ten önceki kısmı). Olaylar `ev_<olay>` önekiyle serbest. Yeni durum
+ * (ör. F6W `pick_gold`, gram altın toplandı) önce buraya; içerik testi listede olmayan durumu yakalar (yazım hatası).
+ */
+export const QUIP_STATES = [
+  'start',
+  'first',
+  'lvl',
+  'evo',
+  'boss',
+  'bossdown',
+  'low',
+  'hurt',
+  'crowd',
+  'idle',
+  'late',
+  'streak',
+  'revive',
+  'cay',
+  'simit',
+  'mail',
+  'zarf',
+  'pick_gold',
+  // survival.ts kalkan kırılması / koruma / erteleme
+  'brk',
+  'ward',
+  'defer',
+] as const;
+/** Havuz anahtarının durumu geçerli mi (`durum` ya da `durum@etiket`; `ev_*` olaylar serbest). */
+export function knownState(key: string) {
+  const st = key.split('@')[0];
+  return /^ev_[a-z0-9_]+$/.test(st) || (QUIP_STATES as readonly string[]).includes(st);
+}
 /** Ad alanlı etiketlerin adları (`ad:değer`). */
 export const CTX_NS = ['curse', 'agenda', 'mod', 'morn', 'week', 'last'] as const;
 export const DAY_TAGS = ['pzt', 'sal', 'car', 'per', 'cum'] as const;

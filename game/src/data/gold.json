@@ -1,0 +1,55 @@
+{
+  "_": "F6W gram altın (Cenk'in fikri, CEO tasarımı): düşmandan şansa bağlı düşer, XP gibi çekimle toplanır, gün sonunda prime eklenir. Saf kural systems/bullion.ts, sahne yapıştırıcısı systems/bullion-fx.ts. Fazla Mesai, eğitim (metrobüs) ve Vaka'da kapalı. Metin: CEO onaylı (N1, 2026-12-11).",
+  "_on": "özellik bayrağı; ?gold=0 kapatır, ?gold=1 açar",
+  "on": true,
+  "_chance": "devirme başına düşme şansı: norm sıradan düşman, group grubun ana tipi (F6L dalga penceresinin lead tipi). Kalibrasyon (F6W, hızlı kapı 144 koşu): bot günü orta/güçlü ~1.400 devirme; CEO taslağı (%0,6 / %1 / çeyrek %0,1 / tam %0,02) günde ~17 gram eşdeğeri = primin ~%55'i çıkıyordu. Tüm şanslar aynı oranla ÷5: orta oyuncu günde ~4–5 gram eşdeğeri (~₺15, primin ~%15'i), zayıf ~₺1–2",
+  "chance": { "norm": 0.0012, "group": 0.002 },
+  "_mini": "mini boss sayılan tipler (kesin düşer) ve düşen parça sayısı. Oyunda henüz mini boss yok: kidemli/salyangoz sıradan ağır düşman (günde onlarca doğar, kesin düşüşle ekonomiyi taşırıyordu), liste boş. Mini boss gelince tipi buraya",
+  "mini": { "types": [], "n": 1 },
+  "_boss": "ödülle devrilen boss'tan düşen parça (çekilen boss düşürmez)",
+  "boss": { "n": 3 },
+  "_lira": "bir gram altının değeri (₺). Seçim: bot günü primi orta/güçlü ~₺85–90 (zayıf ~₺20); ₺3 ≈ %3,4 (hızlı kapı 144 koşu, F6W)",
+  "lira": 3,
+  "_kinds": "çeşitler: mul değer çarpanı (gram × mul), chance nadir çeşidin devirme başına ayrı şansı (kesin düşüşte her parça aynı şansla bu çeşide döner), label toplama yazısının gövdesi, q espri havuzu (CEO onaylı N1)",
+  "kinds": {
+    "gram": {
+      "mul": 1,
+      "label": "GRAM ALTIN",
+      "q": [
+        "Altın gününde sıra sende.",
+        "Bordroda görünmez.",
+        "Enflasyona karşı bir gram.",
+        "Zam yerine gram.",
+        "Bunu İK vermedi.",
+        "Kur farkı lehine.",
+        "Prim değildir. Daha iyidir.",
+        "Yıl sonu primi: bu.",
+        "Maaş günü erken geldi.",
+        "Performans eğrisi dışı.",
+        "Vergiden muaf. Şimdilik.",
+        "Onay zinciri yok. Direkt cebe."
+      ]
+    },
+    "ceyrek": {
+      "mul": 4,
+      "chance": 0.0002,
+      "label": "ÇEYREK ALTIN",
+      "q": [
+        "Bu çeyreğin tek kârı.",
+        "Yıllık zamdan fazla.",
+        "Ödül töreni yapılmayacak.",
+        "Masraf formu gerekmez."
+      ]
+    },
+    "tam": {
+      "mul": 10,
+      "chance": 0.00004,
+      "label": "TAM ALTIN",
+      "q": ["Yönetim haberdar değil.", "İstifa mektubu taslağa alındı."]
+    }
+  },
+  "_maxGround": "yerde aynı anda en çok bu kadar altın (telefon nesne bütçesi); üstü en yakın altına eklenir",
+  "maxGround": 6,
+  "_quip": "kahraman lafı şansı (quip.json `pick_gold`; havuz boşsa laf yok, RNG de çekilmez). Laf çıkınca toplama yazısının espri satırı gizlenir",
+  "quip": 0.5
+}
