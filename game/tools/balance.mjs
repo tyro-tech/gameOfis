@@ -59,6 +59,9 @@
 // seed'li rastgele. Koşu başı `start.brT` (dal anı, oyun sn) ve `start.brDmg` (o andaki silah hasarı): dal sonrası hasar.
 // START_LV=<sv>: START silahı bu seviyeyle başlar (3: Tadil ilk terfide gelir; dal örneklemi her koşuda). PICK=noMod:
 // Tadil teklifinde dal alma (taban satırı).
+// DENS=1 (T7): koşu başı `dens` yoğunluk serisi (DUMP'a): 0,25 gerçek sn'de bir [gerçek sn, oyun t, görüş kutusundaki
+// düşman (boss hariç), bunların kaçanı, canlı boss, yoğunluk tabanı, evre (systems/boss-density.ts)], `densN` sayaçlar,
+// `bossEv` boss doğuş/ölüm anı (gerçek sn).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const BASE_URL = process.env.OFIS_URL || 'http://localhost:5173';
@@ -94,7 +97,8 @@ const GOAL_IDS = GOAL_DATA.goals.map((g) => g.id);
 const DMGX = +(process.env.DMGX || 1),
   DAY = process.env.DAY !== undefined ? +process.env.DAY : null,
   VAC = +(process.env.VAC || 1),
-  TRACE = process.env.TRACE === '1';
+  TRACE = process.env.TRACE === '1',
+  DENS = process.env.DENS === '1';
 const TUNE = process.env.TUNE ? JSON.parse(process.env.TUNE) : null;
 const MODFX = process.env.MODFX ? JSON.parse(process.env.MODFX) : null;
 const F3 = process.env.F3 || null,
@@ -256,6 +260,7 @@ for (const K of STRESS)
           DMGX,
           VAC,
           WALLBOT,
+          DENS,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -272,6 +277,7 @@ for (const K of STRESS)
               bossAll.push(e);
               e.__h = hourKey();
               e.__lv0 = p.level;
+              e.__rt0 = f * dt;
             }
             return e;
           };
@@ -404,6 +410,8 @@ for (const K of STRESS)
           // ~%4,5 taban: dondurma, sersemleme, yavaşlatma); duvar payı `blk.w`: bu adımda istenen yönde ayak kutusu duvara
           // değiyor (yalnız duvarlı run)
           const blk = { n: 0, b: 0, w: 0 };
+          // DENS (T7): görüş kutusu yoğunluk serisi
+          const dens = [];
           // fazla mesai ölçümü: saat başı süre (sn), boss süresi, seçilen lanetler, gün kazanıldı mı (stay)
           const ot = { hourAt: [0], bossAt: {}, bossSecs: {}, curses: [], dayWin: false, lastHour: 1 };
           for (; f < LIMIT / dt; f++) {
@@ -620,6 +628,27 @@ for (const K of STRESS)
                 ulWas = rd;
               }
             }
+            if (DENS && f % 5 === 0) {
+              let nv = 0,
+                nx = 0;
+              for (const e of G.en)
+                if (!e.dead && !e.boss && !e.ally && G.onScreen(e)) {
+                  nv++;
+                  if (e.lead === 'x') nx++;
+                }
+              const bl = G.bosses.filter((b) => !b.dead && !b.seg).length;
+              const DR = G.dens?.d;
+              dens.push([
+                +(f * dt).toFixed(2),
+                Math.round(G.t),
+                nv,
+                nx,
+                bl,
+                DR ? +DR.base.toFixed(1) : -1,
+                DR ? DR.phase[0] : '-',
+              ]);
+              for (const b of bossAll) if (b.dead && b.__rt1 == null) b.__rt1 = f * dt;
+            }
             {
               const o = H();
               if (f % 20 === 0) {
@@ -727,6 +756,11 @@ for (const K of STRESS)
             // süresi dolup çekilen boss'lar (bossramp.json leave): doğuş saati
             bossGone: bossAll.filter((b) => b.left).map((b) => ({ type: b.type, h: b.__h })),
             ultiBossDmg: Math.round(G.ultiBar?.bossDmg ?? 0),
+            dens: DENS ? dens : undefined,
+            densN: DENS && G.dens ? { ...G.dens.d.n } : undefined,
+            bossEv: DENS
+              ? bossAll.map((b) => ({ type: b.type, s: b.__rt0, e: b.__rt1 ?? null, t: b.__h }))
+              : undefined,
             cards,
             // START: silahın (+ evrim) toplam hasarı, Tadil dalı, son sv
             start: START
@@ -756,6 +790,7 @@ for (const K of STRESS)
           DMGX,
           VAC,
           WALLBOT,
+          DENS,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler

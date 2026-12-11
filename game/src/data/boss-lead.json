@@ -26,10 +26,26 @@
   },
   "_escort": "G3 eşlik (Cenk 2026-12-11 'boss gelince yanındaki düşmanlar çok az olmasın, Hayro'daki gibi'): girişte maiyet min'in altındaysa eksik kadar tema düşmanı (boss-attacks.json retinue kind) ekran dışından formasyonla gelir; boss boyunca every sn'de bir canlı maiyet below altındaysa add kadar takviye (maiyet boyu n'i aşmaz, düşman tavanı dolunca durur). Boss başına min boss-attacks.json'da ezilebilir",
   "escort": { "min": 12, "every": 6, "below": 8, "add": 4 },
-  "_flee": "kaçanlar: hız çarpanı, ekrandan çıkınca ödülsüz gider; maxT sn sonra yine gider",
+  "_flee": "kaçanlar: hız çarpanı, ekrandan çıkınca ödülsüz gider; maxT sn sonra yine gider. T7 (Cenk 2026-12-12 'bosslar gelince düşmanlar çok dağılıyor azalıyor'): maiyete girmeyenlerden en çok max kişi kaçar (oyuncuya en yakınlar: kaçış balonu görünsün), kalanı sıradan düşman olarak kalır; Fazla Mesai'de hepsi kaçar (eski)",
   "flee": {
     "spd": 1.6,
-    "maxT": 8
+    "maxT": 8,
+    "max": 5
+  },
+  "_density": "T7 boss yoğunluğu (Cenk 2026-12-12: 'öldürdükten sonra etrafa düşman gelmesi uzun sürüyor, adrenalini azaltıyor'; systems/boss-density.ts). Normal yoğunluk: boss yokken görüş kutusundaki düşman sayısının tau sn'lik kayan ortalaması. Boss sırasında every sn'de bir görüşteki (+ yoldaki ikame) floor × normalin altındaysa eksik kadar (en çok add) ikame gezgin rastgele yönden görüş kenarının hemen dışından gelir; ikame düşük hasarlı (temas × dmg) ve az puanlı (× xp), terfi aralığı kaymasın. Boss ölünce breath sn nefes (zarf/ödül anı; terfi kartı simülasyonu zaten durdurur), sonra ramp sn boyunca tek kapı yönünden geri dönüş dalgası: görüşteki sayı normale doğrusal çekilir (adım başına en çok rampAdd) ve grup kasasının fund kadarı aynı kapıdan dökülür. Doğuş görüş kutusunun edge birim dışında (telefonda yan halka çok uzak). Kapalı: on false ya da ?dens=0; eğitim ve Fazla Mesai'de yok",
+  "density": {
+    "on": true,
+    "tau": 8,
+    "floor": 0.75,
+    "every": 0.5,
+    "add": 3,
+    "xp": 0.5,
+    "dmg": 0.6,
+    "breath": 1.5,
+    "ramp": 6,
+    "rampAdd": 5,
+    "fund": 1,
+    "edge": 20
   },
   "_formation": "maiyet boss'un arkasında sıra sıra (rows: sıra genişlikleri), yan aralık gap, sıra aralığı back (px); geride kalan catchUp × hızla yetişir",
   "formation": { "rows": [4, 5, 5, 4], "gap": 15, "back": 13, "lead": 12, "catchUp": 1.6 },

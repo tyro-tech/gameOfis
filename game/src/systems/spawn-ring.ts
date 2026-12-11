@@ -27,3 +27,15 @@ export function openDist(w: number, h: number, a: number, inset: number, vy: num
   const d = Math.min(c > 1e-9 ? (w / 2 - inset) / c : Infinity, s > 1e-9 ? ((h / 2) * vy) / s : Infinity);
   return Number.isFinite(d) ? Math.max(0, d) : 0;
 }
+
+/**
+ * T7 görüş kenarı doğuşu: `a` açısında, oyuncu merkezli `w × h` görüş kutusunun her yandan `pad` büyütülmüş kenarına
+ * uzaklık (dikeyde de; `spawnDist`'in telefondaki yan ~234 birimi yerine). Boss sırasındaki ikame ve boss sonrası geri
+ * dönüş dalgası ekran dışında belirir ama birkaç adımda görüşe girer. Bozuk girdide 0.
+ */
+export function edgeDist(w: number, h: number, a: number, pad: number): number {
+  const c = Math.abs(Math.cos(a)),
+    s = Math.abs(Math.sin(a)),
+    d = Math.min(c > 1e-9 ? (w / 2 + pad) / c : Infinity, s > 1e-9 ? (h / 2 + pad) / s : Infinity);
+  return Number.isFinite(d) ? Math.max(0, d) : 0;
+}

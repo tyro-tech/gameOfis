@@ -1165,3 +1165,37 @@ ekranda birleşmiyor, `promo.gap` tabanında 12 sn arayla sıralanıyor; ara sah
 
 **Açık (Designer):** Fazla Mesai'nin saat başı garanti kartı ve başlangıç paketi hâlâ SV artırmayan "TERFİ!" kartı
 (`overtime-fx.ts`); ikramiye mi sayılsın, SV mi artırsın kararı Designer'da (artık tek tek ve aralarında `gap`).
+
+## 19. Boss sırasında ve sonrasında yoğunluk (T7, 2026-12-12, İbrahim)
+
+Cenk (2026-12-12): "bosslar gelince düşmanlar çok dağılıyor azalıyor, öldürdükten sonra etrafa düşman gelmesi uzun
+sürüyor; adrenalini azaltıyor." Ölçüm: `DENS=1 npm run game:balance` (her 0,25 gerçek sn'de görüş kutusundaki düşman,
+boss hariç; `bossEv` doğuş/ölüm anı), orta profil, 4 persona × 2 tohum, sessiz.
+
+**Kök neden.** (1) Lider boss gelince maiyete girmeyen herkes `'x'` kaçıyordu (ekrandakiler dahil); maiyet ilk ~8 sn
+kalabalık, sonra dağılıp ölünce ekran boşalıyor, sabah boss'larında dalga çarpanı 0. (2) Boss ölünce maiyet de gidiyor,
+grup kasası boss sonrasına taşınıyor ama halka doğuşu telefonda yanda ~234 birim uzakta, doğal dalga yavaş: Hayro'dan
+sonraki 3–8. sn ekranda ortalama **5** düşman (sabah normali ~18–21), %90'a dolma 13–17 sn.
+
+**Kollar** (`data/boss-lead.json`, `_density` açıklamalı; `systems/boss-density.ts` saf, sahne `boss-density-fx.ts`):
+- `flee.max` 5: ekrandakilerden yalnız oyuncuya en yakın 5 kişi kaçar (balon görünür), kalanı sıradan düşman kalır;
+  ekran dışındakiler eskisi gibi gider. Fazla Mesai'de hepsi kaçar (değişmedi).
+- `density`: boss yokken görüş yoğunluğunun `tau` 8 sn kayan ortalaması "normal"; boss sırasında `every` 0,5 sn'de
+  bir normalin `floor` %75'inin altındaysa eksik kadar (en çok `add` 3) gezgin görüş kenarının `edge` 20 birim dışından
+  doğar (böcek yok, puan `xp` ×0,5, hasar `dmg` ×0,6: yalaka kalabalık). Boss ölünce `breath` 1,5 sn nefes (zarf/ödül
+  anı; terfi kartı açıkken simülasyon durur, çakışmaz), sonra `ramp` 6 sn'de tek kapı yönünden geri dönüş dalgası:
+  sayı ölümdeki yoğunluktan normale doğrusal, adım başı en çok `rampAdd` 5, grup kasasının `fund` payı (1 = hepsi) bu
+  dalgada dökülür (toplam doğuş aynı, zamanı öne alınır). Kapalı: `on: false` ya da `?dens=0`. Tutorial ve Fazla Mesai'de
+  kapalı.
+- Dalga çarpanı `spawnMul` (sabah 0, öğleden sonra ×0,3) değişmedi: taban ikamesi yoğunluğu boss'tan bağımsız tutuyor.
+
+**Ölçüm (önce → sonra, ortalama görüşteki düşman).** Hayro: boss sırası (10. sn–ölüm) 21 → 31, ölüm +3..+8 sn 5 → 18,
++8..+15 sn 4 → 27, %90'a dolma 17 → 4 sn. Performans Md.: giriş öncesi 6 → 29 (Hayro boşluğu kapandı), boss sırası
+7 → 28, ölüm +3..+8 4 → 31. Öğleden sonra boss'ları zaten kalabalıktı (Bedo 55 → 54, GM 67 → 95, Son Dakika 79 → 115;
+fark kaçmayan ekrandakiler). Grafik ve telefon kareleri CEO notlarında (`t7-density.png`, `t7-before.png`,
+`t7-after.png`: Hayro ölümünden 5 sn sonra görüşte 4 → 15 düşman).
+
+**Kabul.** `npx vitest run game/src/systems/boss-density.test.ts game/src/systems/boss-lead-attack.test.ts
+game/src/systems/spawn-ring.test.ts` yeşil. Denge kapısı hızlı mod (`GATE_S0` 1 ve 101, 4 persona × 4 tohum × 9 satır):
+önce KIRMIZI 1 (Cum h3 güçlü sv 15) + UYARI 21 / YEŞİL + UYARI 26 → sonra YEŞİL + UYARI 21 / YEŞİL + UYARI 25; yeni kırmızı
+yok (Cum h3 güçlü sv 15 → 18). Yoğunluk botunda kazanma (8 koşu) 4 → 3, N=2 gürültüsü içinde.

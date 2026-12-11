@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_PAD, openDist, spawnDist } from './spawn-ring';
+import { EDGE_PAD, edgeDist, openDist, spawnDist } from './spawn-ring';
 import { BAL } from './balance';
 
 describe('doğuş uzaklığı (FB4)', () => {
@@ -59,5 +59,22 @@ describe('açılış seyreği (H3)', () => {
   it('açık ve erken: ilk zombi mesainin ilk 2 sn içinde', () => {
     expect(O.n).toBeGreaterThan(0);
     expect(O.at).toBeLessThan(2);
+  });
+});
+
+describe('T7 edgeDist (görüş kenarı doğuşu)', () => {
+  it('telefonda yanda kutunun yarı genişliği + pay, dikeyde yarı yükseklik + pay; halkadan yakın', () => {
+    const w = 196,
+      h = 426;
+    expect(edgeDist(w, h, 0, 20)).toBeCloseTo(118, 6);
+    expect(edgeDist(w, h, Math.PI / 2, 20)).toBeCloseTo(233, 6);
+    expect(edgeDist(w, h, 0, 20)).toBeLessThan(spawnDist(w, h, 0));
+    // köşede kutu dışında kalır
+    const a = Math.atan2(h, w),
+      d = edgeDist(w, h, a, 20);
+    expect(
+      Math.abs(Math.cos(a) * d) >= w / 2 + 20 - 1e-6 || Math.abs(Math.sin(a) * d) >= h / 2 + 20 - 1e-6,
+    ).toBe(true);
+    expect(Number.isFinite(edgeDist(NaN, h, 0, 20))).toBe(true);
   });
 });

@@ -21,9 +21,10 @@ type Fake = Partial<Enemy> & { type: string; x: number; y: number };
 const enemy = (o: Fake) => ({ hp: 10, maxhp: 10, spd: 30, dmgMul: 1, dead: false, ...o }) as unknown as Enemy;
 
 /** Saldırı yürütücüsünün okuduğu kadar sahne: oyuncu, düşmanlar, lider durumu. */
-function scene(lead: boolean, boss: Enemy, others: Enemy[]) {
+function scene(lead: boolean, boss: Enemy, others: Enemy[], vis = false) {
   const ev: string[] = [];
   const s = {
+    onScreen: () => vis, // T7: ekran dışındakiler eskisi gibi kaçar; ekrandakilerden yalnız flee.max
     lead: lead ? makeLead('?bosslead=1', 7) : null,
     p: { x: boss.x + 400, y: boss.y },
     en: [boss, ...others],
@@ -134,6 +135,20 @@ describe('F2C boss lider = retinue saldırısı', () => {
       for (let i = 0; i < 40; i++) runAttacks(s, b, 0.25);
       expect(L.n.leads, type).toBe(1);
     }
+  });
+
+  it('T7: ekrandakilerden yalnız oyuncuya en yakın flee.max kaçar, kalanı sıradan düşman kalır', () => {
+    const b = boss('kuyruk'),
+      c = [...crowd(), ...crowd().map((e) => ((e.x += 200), e))],
+      { s } = scene(true, b, c, true),
+      max = BOSS_LEAD.flee.max!;
+    for (let i = 0; i < 8; i++) runAttacks(s, b, 0.25);
+    const n = s.lead!.run!.joined.length,
+      rest = c.slice(n);
+    expect(rest.length).toBeGreaterThan(max);
+    // oyuncu boss'un +400 px sağında: en uzaktaki (oyuncuya en yakın) max kişi kaçar
+    expect(rest.filter((e) => e.lead === 'x')).toEqual(rest.slice(-max));
+    expect(rest.slice(0, -max).every((e) => e.lead === undefined)).toBe(true);
   });
 
   it('bir anda tek lider: ikinci pilot boss, ilki sürerken uyarı vermez ve beklemez (sayaç akmaz)', () => {

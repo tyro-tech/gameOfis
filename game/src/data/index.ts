@@ -1160,6 +1160,22 @@ export interface OvertimeData {
 }
 export const OVERTIME = OVERTIME_ as unknown as OvertimeData;
 
+/** T7 boss yoğunluğu (boss-lead.json `density`; alan açıklamaları veride). */
+export interface DensityCfg {
+  on: boolean;
+  tau: number;
+  floor: number;
+  every: number;
+  add: number;
+  xp: number;
+  dmg: number;
+  breath: number;
+  ramp: number;
+  rampAdd: number;
+  fund: number;
+  edge: number;
+}
+
 /** BL1 Boss lider (boss-lead.json; systems/boss-lead.ts). `enabled: false` iken oyun bugünkü gibi. */
 export interface BossLeadData {
   enabled: boolean;
@@ -1172,7 +1188,10 @@ export interface BossLeadData {
   spawnMul: number;
   enrage: { dmg: number; spd: number };
   release: number;
-  flee: { spd: number; maxT: number };
+  /** T7: `max` maiyete girmeyenlerden en çok kaçan (yoksa hepsi; Fazla Mesai'de hep hepsi) */
+  flee: { spd: number; maxT: number; max?: number };
+  /** T7 boss yoğunluğu (systems/boss-density.ts): taban, ikame, nefes, geri dönüş dalgası */
+  density?: DensityCfg;
   /** BL2: maiyet canı × hp, temas hasarı × dmg; lider boss hasarı × boss (lider bitince hasar çarpanları geri alınır) */
   retinue?: { hp: number; dmg: number; boss?: number };
   formation: { rows: number[]; gap: number; back: number; lead: number; catchUp: number };

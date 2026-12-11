@@ -22,6 +22,7 @@ import { Audio } from './audio';
 import { shakeCss } from '../platform/screen';
 import type { Rng } from './rng';
 import { Encounter, type EncIntent } from './encounter';
+import { capFlee } from './boss-density';
 import type { AtkDef } from './boss-attacks';
 import {
   type LeadClock,
@@ -200,7 +201,12 @@ function escort(g: GameScene, L: BossLead, R: LeadRun, k: number) {
 
 /** `retinue` niyeti: boss'a en yakın n düşman çarpanlarla maiyete, kalanlar kaçar. Döner: maiyet. */
 function retinue(g: GameScene, L: BossLead, boss: Enemy, n: number, rm: LeadRun['rm']) {
-  const { join, flee } = splitRetinue(boss, g.en.filter(eligible), n);
+  const { join, flee: rest } = splitRetinue(boss, g.en.filter(eligible), n);
+  // T7: ekrandakilerden yalnız oyuncuya en yakın `flee.max` kaçar (balon görünsün), kalanı sıradan düşman kalır;
+  // ekran dışındakiler eskisi gibi sessizce gider (görünmez kaçış; kalabalık yoğunluk sayacıyla geri gelir).
+  // Fazla Mesai'de hepsi kaçar (eski)
+  const vis = rest.filter((e) => g.onScreen(e)),
+    flee = g.ot ? rest : [...capFlee(g.p, vis, L.d.flee.max).flee, ...rest.filter((e) => !g.onScreen(e))];
   boss.dmgMul = (boss.dmgMul ?? 1) * rm.boss;
   join.forEach((e, i) => {
     e.lead = 'f';

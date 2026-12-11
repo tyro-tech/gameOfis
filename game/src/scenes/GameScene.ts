@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
 import { bindDoors, makeWaves, openDoors, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
 import type { WaveDirector } from '../systems/waves';
+import { densStep, makeDens, type DensRun } from '../systems/boss-density-fx';
 import { sliceOn } from '../systems/hub-room';
 import { finaleSeen, useScope } from '../systems/calendar';
 import { NOTIFY } from '../systems/notify';
@@ -705,6 +706,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   hold = false;
   /** BL1 Boss lider durumu (systems/boss-lead-fx.ts); bayrak kapalıyken null */
   lead: BossLead | null = null;
+  /** T7 boss yoğunluğu (systems/boss-density-fx.ts): ikame + geri dönüş dalgası; eğitim/Fazla Mesai/kapalıyken null */
+  dens: DensRun | null = null;
   gems: {
     x: number;
     y: number;
@@ -930,6 +933,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.lead = this.tutorial
       ? null
       : makeLead(typeof location !== 'undefined' ? location.search : '', this.rng.seed);
+    this.dens = makeDens(
+      typeof location !== 'undefined' ? location.search : '',
+      this.rng.seed,
+      this.tutorial,
+      cfg.mode === 'overtime',
+    );
   }
 
   create() {
@@ -2403,6 +2412,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (this.over) return;
     }
     if (this.lead) leadStep(this, raw); // BL1 Boss lider: maiyet, kaçış, süre/öfke, balon akışı
+    if (this.dens) densStep(this, raw); // T7: boss sırasında ikame, boss sonrası geri dönüş dalgası
     // ulti: süre/etki (gerçek dt, ağır çekimde donar), çubuğun taban dolumu (oyun sn; saat durunca da dolar)
     if (this.ultiBar) {
       ultiStep(this, raw, raw * this.scale_, frozen);
