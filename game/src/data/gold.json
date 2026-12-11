@@ -34,7 +34,12 @@
       "mul": 4,
       "chance": 0.0002,
       "label": "ÇEYREK ALTIN",
-      "q": ["Bu çeyreğin tek kârı.", "Yıllık zamdan fazla.", "Ödül töreni yapılmayacak.", "Masraf formu gerekmez."]
+      "q": [
+        "Bu çeyreğin tek kârı.",
+        "Yıllık zamdan fazla.",
+        "Ödül töreni yapılmayacak.",
+        "Masraf formu gerekmez."
+      ]
     },
     "tam": {
       "mul": 10,

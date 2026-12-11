@@ -762,10 +762,7 @@
       "Erteledim. Kendi kendine çözüldü.",
       "Acıyı taksite böldüm. Çoğu silindi."
     ],
-    "pick_gold": [
-      "Altın. Sevinmedim. Neyse.",
-      "Altın günü grubu sessizde. Sıra geldi."
-    ]
+    "pick_gold": ["Altın. Sevinmedim. Neyse.", "Altın günü grubu sessizde. Sıra geldi."]
   },
   "huseyin": {
     "start": [
@@ -885,10 +882,7 @@
       "Son tutanağımda belirttiğim gibi: hayır.",
       "Darbe tutanakta. Kendisi yok hükmünde."
     ],
-    "pick_gold": [
-      "Gram tutanağa işlendi. Bilginize.",
-      "Gram geldi. İK'yı CC'ye ekledim."
-    ]
+    "pick_gold": ["Gram tutanağa işlendi. Bilginize.", "Gram geldi. İK'yı CC'ye ekledim."]
   },
   "erhan": {
     "start": [
@@ -1002,10 +996,7 @@
     "start@firtinaoncesi": ["Basınç düşüyor. Hızlı olmalıyım."],
     "start@cum": ["Duyurulur: Cuma günü güncelleme yok."],
     "crowd@mail": ["FW: Acil!1! Barometre kıpırdamadı."],
-    "pick_gold": [
-      "Barometre düştü, altın çıktı. Normal.",
-      "Altın geldi. Rollback yok."
-    ]
+    "pick_gold": ["Barometre düştü, altın çıktı. Normal.", "Altın geldi. Rollback yok."]
   },
   "mehmet": {
     "start": ["09:00. Kaçınılmaz.", "Merkez, içerideyim.", "Gözlük takılı. Mesai başladı."],
@@ -1109,10 +1100,7 @@
     "start@denetimgunu": ["Denetim günü. Herkesin dosyası açık."],
     "start@fotokopigunu": ["Fotokopi makinesi çalışıyor. İyi işaret."],
     "crowd@mail": ["Zinciri çözdüm. Suçlu ilk mailde."],
-    "pick_gold": [
-      "Kaynağı belirsiz altın. Dosyalandı.",
-      "Kayıt dışı gram. Kayda aldım."
-    ]
+    "pick_gold": ["Kaynağı belirsiz altın. Dosyalandı.", "Kayıt dışı gram. Kayda aldım."]
   },
   "timur": {
     "start": [
@@ -1218,10 +1206,7 @@
     "start@dersgunu": ["Bugün öğretilecek çok şey var."],
     "start@durgunsu": ["Su durgun. Ben de."],
     "crowd@mail": ["İleten çok. Okuyan yok. Hep böyle."],
-    "pick_gold": [
-      "Damlaya damlaya gram olur.",
-      "Sabreden derviş gramına erer."
-    ]
+    "pick_gold": ["Damlaya damlaya gram olur.", "Sabreden derviş gramına erer."]
   },
   "nuri": {
     "start": [
@@ -1330,10 +1315,7 @@
     "start@aynagunu": ["Aynaya baktım. Bugün tehlikeliyim."],
     "start@hayrangunu": ["Hayranlarım bugün çok aktif."],
     "crowd@mail": ["FW'la beni. Herkes görsün."],
-    "pick_gold": [
-      "Altın mı? Hayranlarımdan. Yine.",
-      "Altın bana yakışıyor. Aynaya sordum."
-    ]
+    "pick_gold": ["Altın mı? Hayranlarımdan. Yine.", "Altın bana yakışıyor. Aynaya sordum."]
   },
   "murat": {
     "start": [
