@@ -25,6 +25,7 @@
       "Serkan, çayın. Kartvizit geçmiyor.",
       "Serkan, bu da veresiye. Yazdım."
     ],
+    "hand@persona:serkan+mod:muratkus": ["Al Serkan. Yarısı bu hafta gelir."],
     "hand@persona:hale": [
       "Ablacım, çayın. Bildirim yok, söz.",
       "Ablacım, çay. Kendimi sessize aldım.",
@@ -155,7 +156,30 @@
     "whisper@mod:mecbur": ["Mecbursun, biliyorum. Mecbur dayanır.", "Kira yattıysa dayanırsın. Yattı mı?"],
     "whisper@mod:nostalji": ["Eski günler gibi. Zam hariç.", "Bakışın eski usul bugün. Sert."],
     "whisper@mod:murat": ["Bugün demi iki kat koydum. Sorma.", "Ben buradayım. Otomat söylentisini unut."],
-    "whisper@mod:muratkus": ["Çayın yarım. Ben de yarım konuşuyorum.", "Küsüm. Ama dedikoduyu kesemem."],
+    "whisper@mod:muratkus": [
+      "Çayın yarım. Ben de yarım konuşuyorum.",
+      "Küsüm. Ama dedikoduyu kesemem.",
+      "Bugünkü dedikodu sensin. Kaynak benim.",
+      "Kat sordu: 'Serkan ne zaman?' Ben de.",
+      "Şeker koymadım. Tatlı konuşma da yok."
+    ],
+    "serkan@mod:muratkus": ["Serkan, takvimde bugün sen varsın.", "Serkan, bardak yarım. İşin gibi."],
+    "talk@persona:serkan+mod:muratkus": [
+      ["Serkan, çayın yarım. Kalanı teslimde.", "Abi ayarladım. Kime, henüz belli değil."],
+      ["Konuşmuyorum Serkan. Hatırlatıyorum.", "Abi bu da toplantı sayılır. Faturalarım."]
+    ],
+    "whisper@tea:yok": [
+      "Lafımı kestin. Çayı da kestim. Ödeştik.",
+      "Haberi verecektim. Unuttum. Bilerek.",
+      "Kestiğin cümle ocakta. Demleniyor.",
+      "Bardağın ocakta. Yolu biliyorsun.",
+      "Uğradım, baktım. Hızlısın. Çok hızlı.",
+      "Söyleyecektim. Toplantıda duyarsın."
+    ],
+    "talk@persona:pinar+tea:yok": [
+      ["Kulağına diyecektim. Başkasına dedim.", "Red flag. Ama hak ettim, okdir."],
+      ["Bugün çay yok. Story'ne yazarsın.", "Yazdım: 'Sınır koydum, çay gitti.'"]
+    ],
     "whisper@mod:uyku": ["Gözlerin kızarık. Çayı koyu yaptım."],
     "whisper@mod:kiskanc": ["Hırs iyidir. Bardağı sıkma ama."],
     "whisper@mod:uykusuzgece": ["Gece sistemi sen mi kaldırdın? Belli."],

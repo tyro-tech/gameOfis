@@ -507,6 +507,7 @@
       "Murat abi cansın. Hesabı ayarlarız.",
       "İlgililere: kahve masası açılmıştır."
     ],
+    "cay@mod:muratkus": ["Yarım çay. Mesaj alındı abi.", "Yarım çay. Yarım barışma. Hallederiz."],
     "evo": [
       "Upgrade! Faturaya ekleriz.",
       "Danışman dokunuşu abi.",
@@ -601,6 +602,7 @@
       "Tüm şirkete mi? İmzam kartvizitli abi."
     ],
     "ev_murat": ["Çay mı? Murat abi, sana da kartvizit.", "Murat abi mi? Asıl network o abi."],
+    "ev_murat@mod:muratkus": ["Murat abi mi? Takvimi de getirmiş."],
     "ev_halka": ["Halka mı? Ben kursam komisyon alırdım.", "Ortaya mı? Sahne bende abi. Hallederiz."],
     "ev_toplanti": ["Davet mi? Severim abi, iş gerektirmez.", "Takvim mi doldu? Saatlik keserim abi."],
     "ev_fikir": ["Fikir mi çalındı? İlham almak abi o.", "Puanı mı kaptı? Komisyonumu alır abi."],
