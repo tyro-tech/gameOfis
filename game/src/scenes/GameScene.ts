@@ -1156,7 +1156,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     startChoiceRun(this); // Faz E: Soğuk Çay ulti payı, yeniden çekme hediyesi, "YENİ" kartları
     this.cameras.main.setBackgroundColor(0x29233a);
     this.office = this.tutorial ? undefined : new Office(this, this.rng.seed); // F6M: kat planı run tohumundan
-    this.walls = this.office && makeWalls(this.rng.seed);
+    this.walls = this.office && makeWalls(this.rng.seed, this.cfg.mode); // T5: Hikâye'de kapalı (collide.off)
     // F6S: grup (ve E2 rozeti) gerçek kat kapısından; seçim simülasyonda, kat planı run tohumundan
     if (this.waves)
       bindDoors(this.waves, this.rng.seed, () => this.p && { x: this.p.x, y: this.p.y, ...this.view() });

@@ -24,8 +24,20 @@ describe('açma bayrağı', () => {
     expect(wallsOn('?test&walls=1', off)).toBe(true);
     expect(wallsOn('?walls=0&test', on)).toBe(false);
     expect(wallsOn('?walls=10', off)).toBe(false); // tam eşleşme
-    expect(makeWalls(7, '?walls=1')).toBeInstanceOf(WallGrid);
-    expect(makeWalls(7, '?walls=0')).toBeUndefined();
+    expect(makeWalls(7, undefined, '?walls=1')).toBeInstanceOf(WallGrid);
+    expect(makeWalls(7, undefined, '?walls=0')).toBeUndefined();
+  });
+  it('T5: Hikâye (ve eğitim) duvarsız, Survivor / Fazla Mesai / Vaka duvarlı; ?walls her modu ezer', () => {
+    expect(CFG.player).toBe(1);
+    expect(wallsOn('', CFG, 'story')).toBe(false);
+    expect(wallsOn('', CFG, 'tutorial')).toBe(false);
+    for (const m of ['survivor', 'overtime', 'daily', undefined]) expect(wallsOn('', CFG, m)).toBe(true);
+    expect(wallsOn('?walls=1', CFG, 'story')).toBe(true);
+    expect(wallsOn('?walls=0', CFG, 'survivor')).toBe(false);
+    expect(wallsOn('', { ...CFG, player: 0 }, 'survivor')).toBe(false);
+    expect(makeWalls(7, 'story', '')).toBeUndefined();
+    expect(makeWalls(7, 'survivor', '')).toBeInstanceOf(WallGrid);
+    expect(makeWalls(7, 'story', '?test&walls=1')).toBeInstanceOf(WallGrid);
   });
 });
 

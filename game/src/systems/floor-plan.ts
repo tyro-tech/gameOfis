@@ -92,6 +92,8 @@ interface RawFloor {
   /** E6 duvar çarpışması (`walls.ts`; alan açıklamaları veride `_collide`) */
   collide: {
     player: number;
+    /** T5: çarpışmanın kapalı olduğu run modları (`ModeId`; Hikâye, eğitim) */
+    off: string[];
     kinds: string[];
     foot: number;
     hw: number;

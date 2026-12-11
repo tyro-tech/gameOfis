@@ -10,6 +10,7 @@
 //   4. E6b iki yol: yakın bir odanın her kapısından ayrı ayrı çıkılır (oda ortasından kapının iç ağzına yürü, sonra
 //      dışarı; ayak odanın dışında, duvar içinde adım yok). Oda tuzak değil.
 // Veri bayrağı (office-rooms.json collide.player) açıksa varsayılan URL'le (oyuncunun gördüğü), kapalıysa ?walls=1.
+// Mod: Survivor (`?modes=0`, modsuz başlatma; T5'ten beri Hikâye duvarsız, `collide.off`), duvar orada açık.
 // Kareler: node game/tests/walls.mjs --shots <klasör> [--tag sonra] [--dist <dist>] → e6-<tag>-<cihaz>-<1|2|3>.png
 // (1 duvara yürüyüş/kayma, 2 kapıda, 3 oda içi) + e6b-<tag>-<cihaz>-<1|2|3>.png (iki kapılı oda: 1 oda içi, 2 ikinci
 // kapıdan çıkış, 3 dışarıda). Eski build'de (duvarsız) yalnız kare alınır, denetim atlanır.

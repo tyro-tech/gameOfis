@@ -5,7 +5,9 @@
  *   planın duvar hücresi, kapı değil ve türü `collide.kinds` içinde (beton `wall`, cam `glass`). Blok bitleri ilk
  *   sorguda `planBlock`'tan bir kez çıkar, en çok `collide.cache` blok bellekte kalır; sorgu O(1) (blok anahtarı +
  *   bit), son blok ayrıca tutulur (oyuncu çoğu karede aynı bloktadır).
- * - Açma: veri bayrağı `collide.player` (E6b'den beri 1, açık; Cenk 2026-12-11), yerelde `?walls=1` / `?walls=0`.
+ * - Açma: veri bayrağı `collide.player` (E6b'den beri 1, açık; Cenk 2026-12-11), yerelde `?walls=1` / `?walls=0`
+ *   (her modda ezer). T5 (Cenk 2026-12-12): `collide.off` modlarında (Hikâye, eğitim) kapalı, oyuncu duvardan geçer;
+ *   Survivor, Fazla Mesai, Vaka'da açık.
  *   E6 ölçümü tek kapılı odalarla kapalı kalmıştı. E6b: her odaya ikinci kapı (`office-rooms.json`, kaçış kapısı
  *   `spawn: false`); balance:gate hızlı, tohum 1/101/201/301: kırmızı 7 → 6 (hepsi main'de de kırmızı olan iki modlu
  *   satırlar), kazanma %44,1 → %42,9, duvar takılması ~%0,1 adım. Tek/çift kapı ve 16–64 px ağız aynı kazanmayı verdi:
@@ -186,12 +188,16 @@ export function slide(g: WallGrid, b: Body, dx: number, dy: number, cfg: WallCfg
   return blocked;
 }
 
-/** Özellik açık mı: `?walls=1` açar, `?walls=0` kapatır; yoksa veri bayrağı `collide.player`. */
-export function wallsOn(search: string, cfg: WallCfg = FLOOR.collide): boolean {
+/** Özellik açık mı: `?walls=1` açar, `?walls=0` kapatır (her modda); yoksa `collide.player`, `collide.off` modunda kapalı. */
+export function wallsOn(search: string, cfg: WallCfg = FLOOR.collide, mode?: string): boolean {
   const m = /[?&]walls=([01])\b/.exec(search);
-  return m ? m[1] === '1' : !!cfg.player;
+  if (m) return m[1] === '1';
+  return !!cfg.player && !(mode && cfg.off.includes(mode));
 }
 
-/** Run başına ızgara (kapalıyken yok: hareket eski düz toplama). */
-export const makeWalls = (seed: number, search = typeof location !== 'undefined' ? location.search : '') =>
-  wallsOn(search) ? new WallGrid(seed) : undefined;
+/** Run başına ızgara (kapalıyken yok: hareket eski düz toplama). `mode`: run modu (`collide.off` içindeyse kapalı). */
+export const makeWalls = (
+  seed: number,
+  mode?: string,
+  search = typeof location !== 'undefined' ? location.search : '',
+) => (wallsOn(search, FLOOR.collide, mode) ? new WallGrid(seed) : undefined);
