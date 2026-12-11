@@ -155,7 +155,7 @@ async function capture(dist, port, dev) {
   await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
     G.timeline.q = []; // boss/olay kartı kareyi kapatmasın (yalnız zemin görüntüsü)
-    // E2 rozeti kat kapısına oturuyor mu (F6M bindWaves): uyarı başına kapı ve ikon say
+    // E2 rozeti (ve F6S grubu) kat kapısına oturuyor mu (gate-door pickDoor): uyarı başına kapı ve ikon say
     window.__warn = { n: 0, door: 0, icons: {} };
     for (let i = 1200; i < 7200; i++) {
       if (i % 30 === 0 && G.waves)

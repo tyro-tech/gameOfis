@@ -8,11 +8,13 @@ import {
   ROOM,
   allVariants,
   blockOf,
+  doorCell,
   doorIcon,
   expandVariant,
   fillRatio,
   hasPocket,
   nearestDoor,
+  openKey,
   planBlock,
   zoneAt,
 } from './floor-plan';
@@ -213,5 +215,28 @@ describe('kat planı (F6M)', () => {
     expect(BLOCK).toBe(320);
     expect(b.room.x - (a.room.x + a.room.w)).toBe(32);
     expect(b.block.x).toBe(a.block.x + BLOCK);
+  });
+  it('F6S açık kapı: her oda kapısı tek kapı hücresine düşer, hücrenin açık karesi (`_1`) çizili', () => {
+    let n = 0;
+    for (const seed of SEEDS.slice(0, 20))
+      for (let bi = -3; bi <= 3; bi++)
+        for (let bj = -3; bj <= 3; bj++) {
+          const p = planBlock(bi, bj, seed);
+          for (const d of p.doors) {
+            const c = doorCell(p, d.x, d.y);
+            if (!d.room) {
+              expect(c, `işaretli ${d.kind}`).toBeNull();
+              continue;
+            }
+            n++;
+            expect(c, `${p.variant} ${d.x},${d.y}`).not.toBeNull();
+            expect(p.walls.filter((w) => w.door && w === c)).toHaveLength(1);
+            expect(c!.key).toMatch(/^(glass)?door_[hv]_0$/);
+            expect(officeArtPixels(openKey(c!.key)), openKey(c!.key)).toBeTruthy();
+          }
+        }
+    expect(n).toBeGreaterThan(100);
+    expect(doorCell(planBlock(0, 0, 1), NaN, 0)).toBeNull();
+    expect(openKey('glassdoor_v_0')).toBe('glassdoor_v_1');
   });
 });

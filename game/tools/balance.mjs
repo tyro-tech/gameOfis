@@ -626,6 +626,7 @@ for (const K of STRESS)
             secs: Math.round(f * dt),
             t: Math.round(G.t),
             kills: p.kills,
+            gold: G.bullion ? { ...G.bullion.total } : null, // F6W gram altın (gün boyu toplanan)
             lv: p.level,
             hurt: Math.round(hurt),
             // hayatta kalma aracının emdiği hasar (systems/survival.ts; Pınar kalkan, Hüseyin tutanak)

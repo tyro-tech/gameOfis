@@ -1076,3 +1076,53 @@ en kötü 0/3). p değerleri varsayım: ilk playtestte ocak telemetrisi (ziyaret
 **Öneri (kod, Engineer; Cenk/CEO onayı sonra).** (1) 2. turda "yine gelen" kısa satıra +1 (`visitors[].d2`): +2'lik
 üç kişi 2. turda eşiğe varır, şart gerçekten iki tura yayılır. (2) Ziyaretçi nesnesine ilk sahne görülmemişse rozet
 (`badge: visitNew`); p'yi yükseltir, gerekirse eşik 4 kişiye çıkar. İkisi de yeni metin istemez.
+
+## 17. Terfi ekonomisi kırmızıları (G2, 2026-12-11, Bedo)
+
+Taban `origin/main` `0209b0a`, son ölçüm F6S (kapıdan doğuş) merge'ü sonrası (`0e96e2c`). Hızlı kapı (N=4 × 4
+persona) gürültülü olduğu için her kol N=12 × 4 persona (432 koşu, aynı tohumlar) ile ölçüldü; komut
+`balance:gate` (`targets.quick.n` geçici 12, `GATE_OUT` geçici klasör). Önce: hızlı kapı KIRMIZI 6 (F6S ile 7).
+
+**Kök 1: `gapNoonMin` formülü ölçüyordu.** Öğle aralıklarının en kısası her satırda öğlenin en düşük seviyesindeki taban
+`promo.gap` idi: sv 7 → 6,1 sn, sv 8 → 7,6 sn (`w` bayraklı, tabanda bekleyen terfi). Doğal (tabana değmeyen) en kısa
+öğle aralığı 7,3 sn ve üstü. Yani ölçü "oyuncu öğlen terfi yağmuruna tutuluyor mu" sorusunu değil, güvenlik ağının
+formülünü sınıyordu. Tasarım sorusu p10 ile ölçülür: 10 öğle aralığından 9'u ≥ 8 sn mi? Ölçüm: N=12 p10 9,1–10,6 sn
+(F6S sonrası N=4 9,1–10,6), en kısa yine 6,1. **Karar: kapı ölçüsü `gapNoonP10` (≥ 8)**, `gapNoonMin` rapor için
+hesaplanır, kapıya girmez (`playtest-metrics.ts`, `targets.hard`; nöbetçi `hard`'dan türediği için o da p10'a geçti).
+Denenen oyun kolu: `promo.gap.per` 1,5 → 2 (öğlen sv 7'de 8 sn) üç `gapNoonMin` kırmızısını kapattı ama öğle puanının
+bir kısmı tabanda yandığı için 15:00'te seviye düştü, öğleden sonra eşikler ucuzladı: hızlı kapıda güçlü `gapPmMed`
+14,3 ve `bossPmMin` 6,5 / 6,7 **yeni kırmızı**. Geri alındı.
+
+**Kök 2: `floorPm` grupla ilgili değil, tek tempo öğleden sonrasının yapısı.** Gruplar kapalıyken (`waves.on` 0) de
+%19–32 (açıkken %19–28): G1'in "%21 → %27" farkı N=12'de gürültü. Taban bekleyen terfiler zincir hâlinde geliyor
+(12 sn arayla 3–4 terfi), çoğu 14:00–16:00 arasında (15:00 saatinde %40–50): öğleden sonra gerçek sürenin yarısı boss,
+boss arasında gelir eşiği 12 sn'den hızlı geçiyor ve taban tempo tavanı oluyor. Denenen kollar (hepsi `per` 2 ile, N=12,
+floorPm satır aralığı): `xp.need.pow` 2,35 (%22–27) · 2,4 (%10–30) · `enemy.gemT` 400 (%12–26; ama sv −1, Cum h1 orta
+12:00 boss 25 sn KIRMIZI) · `waves.forms.pack` gevşek (%21–30) · `waves.share` 0,45 (%18–33) · `waves.carry` 0,6
+(%20–30). Hiçbiri bandı tutturmadı; puan geliri inince seviye de iner, eşik ucuzlar, oran aynı dengeye döner.
+**Karar: bant %20 → %30** (boss arası terfilerin en çok ~1/3'ü tabanda; güvenlik ağı tempo tavanı olarak çalışıyor).
+Fark yaratacak kol oyun kodu ister: taban beklerken taşan puanın bir kısmını saklamak (`xp.overflowKeep` > 0 sv'yi
+kurtarır ama oranı değiştirmez) ya da boss arasına ayrı tempo; sonraki kart.
+
+**Sonuç (hızlı kapı, F6S sonrası, aynı build ve tohumlar):** KIRMIZI 7 → 2, yeni kırmızı yok.
+
+| Satır · ölçü | Önce | Sonra | Durum |
+| --- | --- | --- | --- |
+| Pzt h1 orta · öğle aralığı | en kısa 6,1 KIRMIZI | p10 9,9 | OK |
+| Pzt h1 güçlü · öğle aralığı | en kısa 6,1 KIRMIZI | p10 9,7 | OK |
+| Cum h1 orta · öğle aralığı | en kısa 6,5 KIRMIZI | p10 10,5 | OK |
+| Cum h1 güçlü · öğle aralığı | en kısa 6,2 KIRMIZI | p10 9,1 | OK |
+| Pzt h1 orta · floorPm | %32 KIRMIZI | %32 | UYARI |
+| Cum h1 güçlü · floorPm | %23 UYARI | %23 | OK |
+| Pzt h1 güçlü · floorPm | %35 KIRMIZI | %35 | KIRMIZI (sınır %34,5) |
+| Pzt h1 güçlü · gapPmMed | 14,8 KIRMIZI | 14,8 | KIRMIZI (sınır 15,3) |
+
+N=12 aynı durum: KIRMIZI 1 (Pzt h1 güçlü `gapPmMed` 15,3, sınırda), floorPm %18–33 (Pzt orta/güçlü UYARI).
+
+**Kalan: Pzt h1 güçlü öğleden sonra terfi temposu.** `gapPmMed` 14,8–15,3 ve `floorPm` %33–35 aynı olgu: güçlü
+profil boss arasında 12 sn tavanında terfi ediyor, tabanda yanan puan yüzünden de sv 17'de kalıyor (bant 18). İki bant
+birbirine karşı: tempoyu düşüren her kol sv'yi de düşürür. Önerilen tek kol `xp.overflowKeep` (kod hazır, sayı); Cenk'in
+telefonda "öğleden sonra terfi fazla mı" hissi bant kararını verir.
+
+**Kabul (Engineer/QA):** `npm run balance:gate` raporunda öğle satırı "terfi aralığı öğle, 10. yüzdelik"; `gapNoonMin`
+tabloda yok. `npx vitest run game/tools/gate-judge.test.mjs game/src/systems/playtest-metrics.test.ts` yeşil.

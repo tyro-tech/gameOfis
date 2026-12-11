@@ -29,7 +29,9 @@ export type Sfx =
   | 'win'
   | 'lose'
   /** damga: terfi kartı "ONAY", evrim töreni "ONAYLANDI" (dosyası yoksa osilatör) */
-  | 'stamp';
+  | 'stamp'
+  /** F6W gram altın toplandı: kısa iki tonlu "çın" (dosyası yoksa osilatör) */
+  | 'gold';
 
 /** Efekt seçenekleri. `vary`: ± sent rastgele perde (vuruşlar tek düze çalmasın; kozmetik, Math.random serbest). */
 export interface SfxOpts {
@@ -64,6 +66,7 @@ const LIMIT: Partial<Record<Sfx, number>> = {
   pickup: 0.1,
   swing: 0.12,
   stamp: 0.08,
+  gold: 0.08,
 };
 /**
  * Ses dosyaları: `src/assets/audio/<ad>.{wav,mp3,m4a,ogg}` varsa o çalınır, yoksa aşağıdaki osilatör sesi.
@@ -408,6 +411,11 @@ class AudioEngine {
         // tok "küt": kısa kare dalga düşüşü + alçak gövde
         T(180, now, 0.07, 'square', 0.05, 70);
         T(90, now, 0.14, 'triangle', 0.09, 45);
+        break;
+      case 'gold':
+        // metal "çın": iki parlak sinüs, ikincisi biraz geç ve yüksek
+        T(1568, now, 0.09, 'sine', 0.05);
+        T(2093, now + 0.06, 0.16, 'sine', 0.045);
         break;
     }
   }

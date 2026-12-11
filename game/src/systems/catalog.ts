@@ -45,6 +45,7 @@ export const QUIPN: Record<string, string> = {
   simit: 'Simit',
   mail: 'Toplu mail',
   zarf: 'Zarf',
+  pick_gold: 'Gram altın',
 };
 /** görülmemiş öğenin adı (Sicil'deki gizli persona ile aynı işaret) */
 export const HIDDEN = '???';
