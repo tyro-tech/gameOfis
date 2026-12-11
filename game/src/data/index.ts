@@ -1182,6 +1182,8 @@ export interface BossLeadData {
     quick?: { timer?: number; release?: number; retinue?: { hp: number; dmg: number; boss?: number } };
   };
   ot: { timer: boolean };
+  /** G3 eşlik (systems/boss-lead.ts escortTune): girişte maiyet tabanı, takviye aralığı/eşiği/sayısı */
+  escort?: { min: number; every: number; below: number; add: number };
   /** ekip onaylı satırlar: `bossLead.join.<boss>`, `bossLead.flee`, `bossLead.flee.<boss>` */
   lines: Record<string, string[]>;
 }

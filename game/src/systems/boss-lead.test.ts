@@ -3,6 +3,11 @@ import {
   LeadClock,
   LeadTalk,
   clockTag,
+  escortAt,
+  escortNeed,
+  escortTune,
+  freeSlots,
+  refillNeed,
   leadN,
   leadTune,
   leadTime,
@@ -151,5 +156,27 @@ describe('BL1 boss lider: saf kurallar', () => {
     t.retry(); // 5. deneme: atla
     expect(t.done).toBe(true);
     expect(t.next(10, false)).toBe(null);
+  });
+
+  it('G3 eşlik: ayar, giriş tabanı, takviye, boş yuva, ekran dışı doğuş', () => {
+    const d = { escort: { min: 12, every: 6, below: 8, add: 4 } };
+    expect(escortTune({}, 15, d).min).toBe(0); // kind yoksa eşlik yok
+    const t = escortTune({ kind: ['bot'] }, 15, d);
+    expect(t).toMatchObject({ kinds: ['bot'], min: 12, every: 6, below: 8, add: 4, n: 15 });
+    expect(escortTune({ kind: ['bot'], min: 20 }, 15, d).min).toBe(15); // n'i aşmaz
+    expect(escortTune({ kind: ['bot'] }, 15, {}).min).toBe(0); // veri yoksa 0
+    expect(escortNeed(3, t)).toBe(9);
+    expect(escortNeed(15, t)).toBe(0);
+    expect(refillNeed(7, t)).toBe(4);
+    expect(refillNeed(8, t)).toBe(0);
+    expect(refillNeed(7, { ...t, n: 9 })).toBe(2);
+    expect(freeSlots([0, 2, 3], 3)).toEqual([1, 4, 5]);
+    // boss oyuncunun sağında: doğuş boss'un ötesinde ve halkanın dışında, yuva yanı korunur
+    const a = escortAt({ x: 0, y: 0 }, { x: 50, y: 0 }, 0, 200, 1, 0, F),
+      b = escortAt({ x: 0, y: 0 }, { x: 50, y: 0 }, 2, 200, 1, 0, F);
+    expect(a.x).toBeGreaterThanOrEqual(200);
+    expect(b.y - a.y).toBeCloseTo(2 * F.gap);
+    const far = escortAt({ x: 0, y: 0 }, { x: 0, y: 300 }, 0, 200, 0, 1, F);
+    expect(far.y).toBeGreaterThan(300); // boss halkadan uzaktaysa onun arkasında
   });
 });

@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
 vi.mock('../platform/screen', () => ({ shakeCss: vi.fn() }));
 vi.mock('../platform/haptics', () => ({ Haptic: { heavy: vi.fn(), light: vi.fn() } }));
-import { BOSS_ATK } from '../data';
+import { BOSS_ATK, BOSS_LEAD, ED } from '../data';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import { attacksOf, isLead, validateAttacks } from './boss-attacks';
-import { makeLead } from './boss-lead-fx';
+import { leadStep, makeLead } from './boss-lead-fx';
 import { runAttacks } from './bosses';
 
 /**
@@ -14,7 +14,8 @@ import { runAttacks } from './bosses';
  * girdi etkin listede yok: saldırı sayaçları F2B ile aynı.
  */
 
-const PILOT = ['kuyruk', 'can'];
+/** G3 (2026-12-11): beş boss da lider (F2C pilotu Hayro + Performans Müdürü idi) */
+const PILOT = ['kuyruk', 'can', 'bedo', 'gm', 'm55'];
 
 type Fake = Partial<Enemy> & { type: string; x: number; y: number };
 const enemy = (o: Fake) => ({ hp: 10, maxhp: 10, spd: 30, dmgMul: 1, dead: false, ...o }) as unknown as Enemy;
@@ -37,6 +38,7 @@ function scene(lead: boolean, boss: Enemy, others: Enemy[]) {
     bands: [],
     full: () => true,
     damagePlayer: () => {},
+    cameras: { main: {} },
   } as unknown as GameScene;
   return { s, ev };
 }
@@ -47,11 +49,14 @@ const crowd = () =>
   Array.from({ length: 20 }, (_, i) => enemy({ type: 'zombie', x: 10 * (i + 1), y: 0, spd: 30 }));
 
 describe('F2C boss lider = retinue saldırısı', () => {
-  it('pilot: Hayro + Performans Müdürü listenin başında retinue; diğer boss yok', () => {
+  it('G3: beş boss da listenin başında retinue + tema eşliği (kind ED türü)', () => {
     for (const b of Object.keys(BOSS_ATK.bosses)) {
       const l = BOSS_ATK.bosses[b];
       expect(l.filter(isLead).length, b).toBe(PILOT.includes(b) ? 1 : 0);
       if (PILOT.includes(b)) expect(isLead(l[0]), b).toBe(true);
+      if (PILOT.includes(b))
+        for (const k of l[0].kind ?? []) expect(ED[k] && !ED[k].boss, `${b}.${k}`).toBe(true);
+      if (PILOT.includes(b)) expect(l[0].kind?.length, b).toBeGreaterThan(0);
     }
   });
 
@@ -141,5 +146,49 @@ describe('F2C boss lider = retinue saldırısı', () => {
     runAttacks(s, b2, 5);
     expect(b2.atk!.t.lead).toBeUndefined();
     expect(b2.led).toBeUndefined();
+  });
+
+  it("G3 eşlik: yakında az düşman varken tema maiyeti ekran dışından min'e tamamlanır, azalınca takviye gelir", () => {
+    const E = BOSS_LEAD.escort!;
+    for (const type of PILOT) {
+      const b = boss(type),
+        few = Array.from({ length: 3 }, (_, i) => enemy({ type: 'zombie', x: 10 * (i + 1), y: 0 })),
+        { s } = scene(true, b, few),
+        made: Enemy[] = [],
+        kinds = BOSS_ATK.bosses[type].find(isLead)!.kind!;
+      Object.assign(s, {
+        full: () => false,
+        viewR: () => 200,
+        spawn: (k: string, x: number, y: number) => {
+          const e = enemy({ type: k, x, y, hp: 20, maxhp: 20 });
+          made.push(e);
+          (s as { en: Enemy[] }).en.push(e);
+          return e;
+        },
+        bubbles: [],
+        onScreen: () => false,
+        kill: (e: Enemy) => ((e as { dead: boolean }).dead = true),
+      });
+      runAttacks(s, b, 1);
+      const R = s.lead!.run!;
+      expect(R.joined.length, type).toBe(E.min);
+      const def = BOSS_ATK.bosses[type].find(isLead)!;
+      expect(R.wave, type).toBe(def.spawnMul ?? BOSS_LEAD.spawnMul); // dalga çarpanı: boss girdisi > genel
+      expect(made.length, type).toBe(E.min - 3);
+      expect(new Set(R.joined.map((e) => e.slot)).size, type).toBe(E.min); // yuvalar tekil
+      for (const e of made) {
+        expect(kinds, type).toContain(e.type);
+        expect(e.lead, type).toBe('f');
+        expect(Math.hypot(e.x - s.p.x, e.y - s.p.y), type).toBeGreaterThanOrEqual(200); // ekran dışı halka
+        expect(e.hp, type).toBeCloseTo(20 * R.rm.hp);
+      }
+      // maiyet below altına inince every sn içinde add kadar takviye (n'i aşmaz)
+      for (const e of R.joined.slice(0, E.min - E.below + 1)) (e as { dead: boolean }).dead = true;
+      const before = made.length;
+      leadStep(s, E.every + 0.01);
+      expect(made.length - before, type).toBe(E.add);
+      expect(s.lead!.run!.joined.length, type).toBe(E.below - 1 + E.add);
+      expect(s.lead!.n.escort, type).toBe(E.min - 3 + E.add);
+    }
   });
 });
