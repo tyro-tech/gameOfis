@@ -123,6 +123,8 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
   m.gapAmMin = min(gaps.am);
   m.gapNoonMed = med(gaps.noon);
   m.gapNoonMin = min(gaps.noon);
+  // G2 (balance-spec §17): kapı öğlede en kısayı değil p10'u yargılar (en kısa = öğlenin en düşük seviyesindeki taban)
+  m.gapNoonP10 = quant(gaps.noon, 0.1);
   m.gapPmMed = med(gaps.pm);
   m.gapPmMin = min(gaps.pm);
   const hours = (r: RunRec, p: Period) =>
