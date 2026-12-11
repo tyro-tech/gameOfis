@@ -128,3 +128,7 @@ Her saldırı hasarı kaynağıyla kaydedilir (`ptlog`: boss + saldırı id; bot
 2. Fazla Mesai'de giriş her zaman kısa mı, saatin ilk boss'unda tam mı?
 3. Boss lider saati zaten durduruyorsa Son Dakika Müdürü'nün farkı ne olsun? (Designer önerisi gerekli.)
 4. Uyarı süresi tabanı Kısa/Tam'a göre mi (vizyon: 0,6 / 0,7), yoksa erişilebilirlik ayarıyla uzatılabilir mi?
+
+## Güncelleme (2026-12-11)
+
+Yukarıdaki F2C "Pilot: Hayro + Performans Müdürü" ve "Kararlar" bölümündeki "varsayılan kapalı" ifadeleri tarihsel kayıttır, güncel değildir. Boss lider F5F (2026-12-09) ile varsayılan açık (`boss-lead.json enabled: true`); G3 (2026-12-11, `docs/design/balance-spec.md` §10.3) ile beş boss'un hepsi temalı maiyetle lider olur (`boss-attacks.json` retinue girdisi; Son Dakika Müdürü `timed: false`), `escort` girişte ve lider sürerken maiyeti tamamlar. Açık soru 1 kapalıdır; çerçeve kararı değişmedi.

@@ -142,7 +142,7 @@ Uzak ipucu unutulur (kanıt §3): ipucu tek sahne değil, **tekrar eden motif** 
 
 ## 7. Boss karşılaşması
 
-**[ONAYLI] Giriş (VS):** dikey ekranda çapraz bölme; boss sağ üstte, Pınar sol altta; hem boss hem Pınar karşılıklı birer laf söyler (Cenk 2026-12-04). Hedef ≤ 2,5 sn; iki laf okunmuyorsa sınır uzar, pragmatik olunur (ölçüt okunurluk, saniye değil); aynı boss'la 2. karşılaşmadan sonra kısa sürüm (≤ 1 sn, laf yok ya da tek). Her boss'un büstü (§8). Mevcut kurallar sürer: slow-mo, renkli zemin halkası, ekran dışı ok + mesafe. Dokununca geçilir.
+**[ONAYLI] Giriş (VS):** dikey ekranda çapraz bölme; boss sağ üstte, Pınar sol altta; hem boss hem Pınar karşılıklı birer laf söyler (Cenk 2026-12-04). Hedef ≤ 2,5 sn; iki laf okunmuyorsa sınır uzar, pragmatik olunur (ölçüt okunurluk, saniye değil; süre `systems/encounter.ts vsPlan`: boss lafı daktilo, kahraman ardından girer, cevap tam yazılıp okuma normu kadar kalır); aynı boss'la 2. karşılaşmadan sonra (sayaç mod başına) kısa sürüm (~1,1 sn, daktilosuz, tek laf ya da yok; cevap varsa okunana dek uzar). Her boss'un büstü (§8). Mevcut kurallar sürer: slow-mo, renkli zemin halkası, ekran dışı ok + mesafe. Dokununca geçilir.
 
 **[ONAYLI] Saldırılar (Hades hissi, düzen kopyası değil):** her boss'a 2–3 telegraph'lı özel saldırı.
 
