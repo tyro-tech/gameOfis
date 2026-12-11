@@ -1457,6 +1457,7 @@ try {
       const gm = G.bosses.find((b) => b.type === 'gm');
       gm.hp = gm.maxhp = 1e9;
       gm.born = G.rt - 1e4; // 16:00'dan beri sahada: F5O boss kilidi (tavan) çoktan doldu, saat 18:00'e akar
+      gm.led = true; // G3: 16:00'dan beri sahada, lider süresi (≤ 90 sn) çoktan bitti; saati lider kilidi değil GM tutar
       const r = {};
       const tick = () => {
         p.hp = p.maxHp;
