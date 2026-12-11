@@ -87,7 +87,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
   it('bossDmgMul: tempo-hafta çarpanı (F2H) veride varsa from. haftadan; bugün yok (hafta bağımsız)', () => {
     expect(BAL.pace.quick.bossDmgWk).toBeUndefined();
     const wk = { from: 3, mul: 0.8 },
-      b = { ...BAL, pace: { quick: { ...BAL.pace.quick, bossDmgWk: wk } } };
+      b = { ...BAL, pace: { ...BAL.pace, quick: { ...BAL.pace.quick, bossDmgWk: wk } } };
     for (const t of ['gm', 'can', 'bedo']) {
       const base = BAL.boss.dmgMul * (BAL.boss.dmgW[t] ?? 1) * paceOf().bossDmg * 1.2;
       expect(bossDmgMul(t, 1.2, 2)).toBeCloseTo(base, 12);

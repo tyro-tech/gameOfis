@@ -47,7 +47,7 @@ export interface ContractTune {
 }
 export interface Balance {
   /** F6B: tek tempo (tam mesai kalktı); anahtar `quick` veri uyumu için kaldı */
-  pace: { quick: PaceCfg };
+  pace: { quick: PaceCfg; card: { gap: number; maxPending: number } };
   week: {
     hp: Ramp;
     spawn: Ramp;
@@ -337,6 +337,8 @@ export function balanceProblems(b: unknown): string[] {
     'xp.overflowKeep',
     'xp.salary.frac',
     'xp.salary.T',
+    'pace.card.gap',
+    'pace.card.maxPending',
     'promo.gap.min',
     'promo.gap.from',
     'promo.gap.per',

@@ -18,6 +18,13 @@
       "ultiFill": 1.15,
       "_bossDmg": "boss saldırı hasarı çarpanı",
       "bossDmg": 1
+    },
+    "card": {
+      "_": "Seçim ekranı temposu (T6, CEO 2026-12-12; Cenk: 'üst üste terfi, seviye, silah upgrade… next next kafasına sokar'). Aynı anda tek seçim ekranı; bekleyen terfiler kaybolmaz, sırayla tek tek açılır. Kod: systems/card-pace.ts",
+      "_gap": "bir seçim ekranı (terfi/ikramiye kartı, ara sahne, boss giriş kartı, mola, Fazla Mesai nefes kartı) kapandıktan sonra sonraki kart en erken bu kadar oyun sn sonra açılır; terfi→terfi arasında promo.gap daha uzunsa o geçerli",
+      "gap": 2.5,
+      "_maxPending": "kuyrukta bekleyen kart tavanı (puanla gelen terfi bunun altındayken eklenir); tavandayken puan çubukta bekler (en çok bir tam çubuk), sayaç atlamaz. Terfi beklerken taşan puan yine xp.overflowKeep (bugün 0: tavan fiilen 1). İkramiye (zarf) tavana takılmaz, hiç kaybolmaz",
+      "maxPending": 2
     }
   },
   "week": {

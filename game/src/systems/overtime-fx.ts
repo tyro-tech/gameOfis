@@ -9,6 +9,7 @@ import { EventTimeline } from './events';
 import { layerRng } from './gen';
 import { MODE_NAME } from './mode-menu';
 import { enemyHpMul } from './balance';
+import { holdFor } from './card-pace';
 import { PACE, weekScale } from './meta';
 import {
   OT,
@@ -388,31 +389,18 @@ export function otContinue(g: GameScene, curse: string | null) {
   // çay: lanet seçildikten sonra (Çaysız Gün bilinçli risk)
   if (!g.dfx.regen0) g.p.hp = Math.min(g.p.maxHp, g.p.hp + g.p.maxHp * T().tea);
   g.pendingLv++;
-  g.lvlReady = g.rt;
+  g.lvlReady = holdFor(g.rt, g.lvlReady); // T6: nefes kartından hemen sonra terfi kartı değil, kısa nefes
   g.events.emit('otResumed');
   return true;
 }
 
-/**
- * Faz D K5: başlangıç paketi tek overlay'de (toplu terfi sayacı). Terfi açılırken kalan paket bekleyen terfiye
- * eklenir; `otChosen` sonra bir şey yapmaz. Döner: eklenen terfi sayısı.
- */
-export function otAbsorb(g: GameScene): number {
-  const o = g.ot;
-  if (!o || o.burst <= 1) return 0;
-  const n = o.burst - 1;
-  o.burst = 0;
-  g.pendingLv += n;
-  return n;
-}
-
-/** Terfi kartı seçildi: başlangıç paketinde sıradaki kart hemen (eski yol; `otAbsorb` sonrası boş). */
+/** Terfi kartı seçildi: başlangıç paketinde sıradaki kart, T6'dan beri kısa nefesten sonra (toplu overlay yok). */
 export function otChosen(g: GameScene) {
   const o = g.ot;
   if (!o || o.burst <= 0) return;
   if (--o.burst > 0) {
     g.pendingLv++;
-    g.lvlReady = g.rt;
+    g.lvlReady = holdFor(g.rt, g.rt); // T6: paketin kartları da tek tek, aralarında pace.card.gap
   }
 }
 

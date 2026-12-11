@@ -73,7 +73,7 @@ export function applyPick(s: GameScene, k: PickKind) {
     s.floatText(p.x, p.y - 30, 'Toplu mail!', '#a9d8ff');
     s.speech.quip('mail', 0.2, 0.6);
   } else if (k === 'zarf') {
-    s.pendingLv += 1;
+    s.grantBonus(); // ikramiye kartı (T6: eskiden "TERFİ!" açıp SV'yi artırmıyor, puan çubuğunu sıfırlıyordu)
     s.floatText(p.x, p.y - 30, 'İkramiye!', '#ffc94d');
     s.speech.quip('zarf', 0.3, 0.8);
   }

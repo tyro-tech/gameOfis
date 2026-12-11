@@ -165,12 +165,23 @@ import {
   bossHoldsClock,
   enemyHpMul,
   gemMul,
-  promoGap,
   spawnEaseMul,
   spawnGap,
   touchMul,
   waveSize,
 } from '../systems/balance';
+import {
+  bankXp,
+  canOpen,
+  consume,
+  grantBonus,
+  holdFor,
+  nextKind,
+  readyAfterCard,
+  terfiWaiting,
+  type CardKind,
+  type LvState,
+} from '../systems/card-pace';
 import {
   bossAI,
   bossAtk,
@@ -263,7 +274,6 @@ import {
 import {
   otBossDmg,
   otCapBullets,
-  otAbsorb,
   otChosen,
   otContinue,
   otFinish,
@@ -640,6 +650,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   over = false;
   choosing = false;
   pendingLv = 0;
+  /** bekleyen kartlardan ikramiye (zarf) olanlar: SV artırmaz, ekran "İKRAMİYE!" (T6, systems/card-pace.ts) */
+  bonusLv = 0;
+  /** kart beklerken çubuğun tutulduğu puan (card-pace `hold`) */
+  xpHold = 0;
+  /** açık kartın türü (terfi: SV zaten arttı; ikramiye: zarf) */
+  cardKind: CardKind = 'terfi';
   /** bir sonraki terfi ekranının açılabileceği an (rt) */
   lvlReady = 0;
   /** karaktere özel terfi ayrıcalıkları (data/perks.json, systems/perks.ts) */
@@ -964,6 +980,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       over: false,
       choosing: false,
       pendingLv: 0,
+      bonusLv: 0,
+      xpHold: 0,
+      cardKind: 'terfi',
       lvlReady: 0,
       perks: {},
       storyT: 0,
@@ -2136,6 +2155,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     Crash.guard('Game.update', () => this.frame(ms));
   }
   private frame(ms: number) {
+    // başka bir seçim ekranı açıkken terfi kartının nefes payı kapanıştan sayılır (T6; step bu sırada koşmaz)
+    if (this.cutting || this.revealing || this.paused || this.ot?.run.hold)
+      this.lvlReady = holdFor(this.rt, this.lvlReady);
     // kalıcı kilit güvencesi: giriş kartı ya da ara sahne kapanmadan öldüyse dünya sonsuza dek durmasın
     const sec = ms / 1000;
     if (this.clk.tick(sec).includes('intro')) this.holdForReveal(false); // kart kapanmadan öldüyse bekçi
@@ -2398,19 +2420,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // edildi, çizim ve sonraki aramalar onlara dokunmasın
     this.en = pruneDead(this.en);
     this.bosses = pruneDead(this.bosses);
-    // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste, değeri ucuzluyor"): adım başına en çok 1 seviye,
-    // kuyrukta en çok 1 bekleyen terfi; taşan puan bir sonraki seviyenin yarısını geçmez
-    if (p.xp >= p.xpNext && this.pendingLv < 1) {
-      p.xp -= p.xpNext;
-      p.level++;
-      p.xpNext = xpNeed(p.level, !this.tutorial) * this.cfx.xpNeed;
-      this.pendingLv++;
-      // yeni kariyer basamağı: HUD'da unvan değişir, terfi ekranı "Yeni unvan" der (UIScene.showCards)
-      if (!this.tut) this.title = careerTitle(this.persona, p.level);
-      if (this.kit?.stat) this.recompute(); // Faz D stat basamağı
-    }
-    const keep = BAL.xp.overflowKeep;
-    if (p.xp > p.xpNext * keep && this.pendingLv > 0) p.xp = p.xpNext * keep;
+    // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste"; T6 "next next kafasına sokar"): adım başına en çok 1
+    // seviye, puanla en çok pace.card.maxPending bekleyen; fazlası çubukta bekler (systems/card-pace.ts)
+    this.lv((s) => bankXp(s, this.need));
     if (!this.tut) this.openingBeats();
     // gün başlığı "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi): karaktere özel "MESAİ BAŞLADI"
     // okunduktan sonra (prototipte 1,6 sn'ydi, ikisi üst üste biniyordu)
@@ -2427,9 +2439,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
               : ''),
         );
     }
-    // iki terfi ekranı arasında en az promoGap sn oyun (balance.json promo.gap); ara sahne ya da boss giriş kartı açıkken bekler, kapanınca açılır
-    // (B5: aynı adımda olay + terfi kartı Cut'ın arkasında açılıyordu; ulti gibi kapılı)
-    if (this.pendingLv > 0 && !this.choosing && !this.cutting && !this.revealing && this.rt >= this.lvlReady)
+    // aynı anda tek seçim ekranı (T6): terfi kartı bir önceki ekran (kart, ara sahne, boss girişi, mola, nefes kartı)
+    // kapandıktan en az pace.card.gap sn sonra; terfi→terfi promo.gap (B5: olay + kart Cut'ın arkasında açılıyordu)
+    if (this.cutting || this.revealing) this.lvlReady = holdFor(this.rt, this.lvlReady);
+    if (canOpen(this.pendingLv, this.choosing || this.cutting || this.revealing, this.rt, this.lvlReady))
       this.openLevelUp();
   }
 
@@ -3313,15 +3326,53 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
 
   // ---------- level up ----------
+  /** Seviye `lv`'den sonraki terfinin puan eşiği (eğitimde erken indirim yok; R19 Danışman çarpanı). */
+  private need = (lv: number) => xpNeed(lv, !this.tutorial) * this.cfx.xpNeed;
+  /**
+   * Seviye sayacını `systems/card-pace.ts` ile yürüt (T6): SV, puan, eşik ve bekleyen terfi tek yerde değişir.
+   * Seviye arttıysa yeni kariyer basamağı (HUD unvanı, kartta "Yeni unvan") ve Faz D stat basamağı.
+   */
+  private lv(fn: (s: LvState) => unknown) {
+    const p = this.p,
+      s: LvState = {
+        level: p.level,
+        xp: p.xp,
+        xpNext: p.xpNext,
+        pending: this.pendingLv,
+        bonus: this.bonusLv,
+        hold: this.xpHold,
+      },
+      lv0 = p.level;
+    fn(s);
+    p.level = s.level;
+    p.xp = s.xp;
+    p.xpNext = s.xpNext;
+    this.pendingLv = s.pending;
+    this.bonusLv = s.bonus;
+    this.xpHold = s.hold;
+    if (p.level === lv0) return;
+    if (!this.tut) this.title = careerTitle(this.persona, p.level);
+    if (this.kit?.stat) this.recompute();
+  }
+  /** İkramiye (zarf, boss ödülü): kart kuyruğa, SV ve puan çubuğu aynı kalır. */
+  grantBonus(n = 1) {
+    this.lv((s) => grantBonus(s, n));
+  }
+  /** Bekleyen terfi (puanla, SV'si artmış) kartı var mı: HUD "TERFİ HAZIR", maaş bekler. */
+  terfiReady() {
+    return terfiWaiting({ pending: this.pendingLv, bonus: this.bonusLv }) > 0;
+  }
   openLevelUp() {
     this.choosing = true;
-    // Faz D K5: Danışman (R19) ve toplu terfi (bekleyen terfiler, Fazla Mesai paketi) tek sayaç, tavan 3
-    otAbsorb(this);
-    this.pickPlanQ = pickPlan(this.pendingLv, this.cfx.picks);
+    // önce terfi (SV zaten arttı), sonra ikramiye; dışarıdan kurulan kuyrukta (test) tutarsız ikramiye sayısı kırpılır
+    this.bonusLv = Math.max(0, Math.min(this.bonusLv, this.pendingLv));
+    this.cardKind = nextKind({ pending: this.pendingLv, bonus: this.bonusLv }) ?? 'terfi';
+    // T6: ekran başına tek terfi (toplu terfi yok; bekleyenler sırayla, aralarında nefes). Danışman (R19) aynı
+    // terfide kalan kartlardan ikinci seçim (aynı ekran)
+    this.pickPlanQ = pickPlan(1, this.cfx.picks);
     this.pickN = this.pickPlanQ.length;
     this.pickI = 1;
-    const lv = this.pickPlanQ.filter((k) => k === 'new').length;
-    this.pickTag = lv > 1 ? `TOPLU TERFİ ×${lv}` : this.pickN > 1 ? 'DANIŞMAN' : '';
+    this.pickTag = this.pickN > 1 ? 'DANIŞMAN' : '';
     this.joy = null;
     this.options = f2Roll(this, true);
     this.events.emit('levelup', this.options);
@@ -3593,7 +3644,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.pickI++; // kart kalmadı: Danışman seçimi düşer, sıradaki terfiye geç
         continue;
       }
-      this.pendingLv--;
+      this.lv((s) => consume(s, this.cardKind));
       this.pickI++;
       this.options = f2Roll(this, true);
       this.events.emit('levelup', this.options);
@@ -3603,8 +3654,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   /** Terfi ekranını kapat (seçim ya da Atla): bekleme, nefes, `chosen`. */
   private finishPick() {
-    this.pendingLv--;
-    this.lvlReady = this.rt + promoGap(this.p.level);
+    this.lv((s) => consume(s, this.cardKind));
+    this.lvlReady = readyAfterCard(this.rt, this.p.level);
     this.choosing = false;
     this.options = [];
     this.pickSlow = PICK_SLOW;

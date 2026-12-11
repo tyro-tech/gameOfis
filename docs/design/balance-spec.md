@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # Denge şartnamesi
@@ -1126,3 +1126,42 @@ telefonda "öğleden sonra terfi fazla mı" hissi bant kararını verir.
 
 **Kabul (Engineer/QA):** `npm run balance:gate` raporunda öğle satırı "terfi aralığı öğle, 10. yüzdelik"; `gapNoonMin`
 tabloda yok. `npx vitest run game/tools/gate-judge.test.mjs game/src/systems/playtest-metrics.test.ts` yeşil.
+
+## 18. Kart temposu ve seviye sayacı (T6, 2026-12-12, İbrahim)
+
+Cenk: "terfi seviye atlamalarında bug olmasın … zincirleme terfi silah upgradeler üst üste olmasın, next next kafasına
+sokar insanı." Kod `systems/card-pace.ts` (saf, `card-pace.test.ts`), sayılar `pace.card`.
+
+**Hata (kök neden):** ikramiye zarfı (boss ödülü, imza zinciri, Nuri öfkesi) `pickups.ts` içinde yalnız `pendingLv += 1`
+yapıyordu. (1) Ekran "TERFİ!" diyordu ama SV artmıyordu; puanla gelen terfiyle aynı ana denk gelince overlay "TOPLU TERFİ
+×2" deyip SV'yi bir artırıyordu. (2) Bekleyen kart varken uygulanan `overflowKeep` (0) çubuğu sıfırlıyordu: zarfı
+toplayan oyuncunun %90'lık çubuğu kart sonrası %0'dan başlıyordu. (3) Stat basamağı satırı zarf kartında da "+…"
+yazıyordu. Düzeltme: zarf **ikramiye kartı** (`grantBonus`, ekran "İKRAMİYE!", SV ve çubuk aynı kalır); puanla gelen
+terfi SV +1 ve "TERFİ!". Terfi kartı sayısı = SV artışı, ikramiye kartı sayısı = zarf. Metrikler (puan terfisi = SV
+artan ekran) değişmedi.
+
+**Tempo kuralları:**
+
+| Kural | Sayı | Not |
+| --- | --- | --- |
+| Aynı anda tek seçim ekranı; toplu terfi overlay'i yok | — | bekleyenler sırayla, her biri kendi ekranında; Danışman (R19) aynı ekranda kalır |
+| Ekran kapandıktan sonra kart en erken | `pace.card.gap` 2,5 oyun sn | kart, ara sahne, boss girişi, mola, Fazla Mesai nefes kartı ve OT başlangıç paketi |
+| Terfi → terfi | `max(gap, promo.gap)` | `promo.gap` 3–12 sn, değişmedi |
+| Sıra | terfi > ikramiye | evrim terfi kartının içinde bir seçenek (ayrı ekran değil) |
+| Kuyruk tavanı (puanla) | `pace.card.maxPending` 2 | tavandayken puan çubukta (en çok bir tam çubuk); zarf tavana takılmaz |
+| Kart beklerken taşan puan | `xp.overflowKeep` (0) | Designer'ın sayısı, değişmedi: bugün tavan fiilen 1; ikramiye beklerken çubuk zarfın geldiği yerde durur (silinmez, birikmez) |
+| HUD | "TERFİ ×n" | birden çok kart sıradaysa; yalnız ikramiye bekliyorsa "İKRAMİYE", çubuk gerçek ilerlemeyi gösterir |
+
+**Denenen ve geri alınan:** bekleyen terfi varken de puanın birikmesi (overflowKeep'i yok sayıp tavan 2). Nöbetçi
+(`balance:sentinel`, Pzt h1, 16 koşu): sv 16/15 → 21/20, öğleden sonra terfi aralığı medyanı 20,3/18,5 → 13,2/16,5 sn
+(bant 18–35). Terfi sıklaşıyor; "sindirme" hedefinin tersi. Taşan puan Designer'ın `overflowKeep` koluyla kalır.
+
+**Ölçüm (son sürüm):** nöbetçi YEŞİL (Pzt h1 orta/güçlü sv 16/16, terfi aralığı medyanı 19/13,2; önce 16/15,
+20,3/18,5). Tam kapı (`balance:gate`, 144 koşu, check'e girmez): önce KIRMIZI 1 (Cum h3 güçlü sv 15), sonra KIRMIZI 6:
+öğleden sonra terfi aralığı medyanı dört satırda 15 civarı (bant 18–35) ve `floorPm` %36–37 (–%30). Ham koşulardan:
+öğleden sonra ekran sayısı +%4 (561 → 585), ortalama aralık 20,5 → 19,0 sn, medyan 19,2 → 15,4 (ekranlar artık toplu
+ekranda birleşmiyor, `promo.gap` tabanında 12 sn arayla sıralanıyor; ara sahne/boss girişi sonrası bekleme `floorPm`'i
+şişiriyor). Taban/eğri sayısı Designer'da (T1).
+
+**Açık (Designer):** Fazla Mesai'nin saat başı garanti kartı ve başlangıç paketi hâlâ SV artırmayan "TERFİ!" kartı
+(`overtime-fx.ts`); ikramiye mi sayılsın, SV mi artırsın kararı Designer'da (artık tek tek ve aralarında `gap`).

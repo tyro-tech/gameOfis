@@ -1122,9 +1122,11 @@ export class UIScene extends Phaser.Scene {
     tip(hd.xp, () => ({
       title: `SV ${g.p.level} · Terfi`,
       body:
-        g.pendingLv > 0
-          ? 'TERFİ HAZIR'
-          : `%${Math.floor(Math.min(1, g.p.xp / Math.max(1, g.p.xpNext)) * 100)}`,
+        g.pendingLv > 1
+          ? `${g.pendingLv} kart sırada`
+          : g.terfiReady()
+            ? 'TERFİ HAZIR'
+            : `%${Math.floor(Math.min(1, g.p.xp / Math.max(1, g.p.xpNext)) * 100)}`,
     }));
     tip(hd.ticket, () => ({ title: 'Ticket', body: `Kapatılan: ${g.p.kills}` }));
     tip(hd.clock, () => ({ title: 'Mesai saati', body: `${this.clock.text} · 09:00–18:00` }));
@@ -1138,7 +1140,7 @@ export class UIScene extends Phaser.Scene {
   private xpLblRoom = 0;
   /**
    * F5V: terfi yazısını çubuğa sığdır (dar telefonda bilet hücresine taşmasın): 12 → 10 px; "TERFİ HAZIR" yine
-   * sığmazsa "TERFİ" (hazır hâli çubuğun dolu + parlaması zaten gösterir).
+   * sığmazsa "TERFİ" (hazır hâli çubuğun dolu + parlaması zaten gösterir); "TERFİ ×2" sığmazsa "×2".
    */
   private fitXpLbl(lbl: string) {
     const t = this.xpLbl,
@@ -1147,7 +1149,7 @@ export class UIScene extends Phaser.Scene {
     if (!room) return;
     for (let f = 11; t.width > room && f >= 10; f--) t.setFontSize(f);
     if (t.width > room && lbl !== 'TERFİ') {
-      t.setFontSize(12).setText('TERFİ');
+      t.setFontSize(12).setText(lbl.startsWith('TERFİ ×') ? lbl.slice(6) : 'TERFİ'); // T6: sayı "×2" kalır
       for (let f = 11; t.width > room && f >= 10; f--) t.setFontSize(f);
     }
   }
@@ -1586,11 +1588,14 @@ export class UIScene extends Phaser.Scene {
       this.fitCornerTitle();
       this.placeAgendaBadge();
     }
-    const ready = this.g.pendingLv > 0,
+    // T6: çubuk yalnız puanla gelen terfi beklerken dolu durur; ikramiye (zarf) beklerken gerçek ilerleme görünür
+    const ready = this.g.terfiReady(),
+      n = this.g.pendingLv,
       r = ready ? 1 : Math.min(1, p.xp / p.xpNext),
       pulse = 0.5 + 0.5 * Math.sin(this.time.now / 120);
     this.xp.width = this.xpW * r;
-    const lbl = ready ? 'TERFİ HAZIR' : 'TERFİ';
+    // T6: birden çok bekleyen terfi varsa sayısı (kartlar tek tek, aralarında nefes payıyla gelir)
+    const lbl = n > 1 ? `TERFİ ×${n}` : ready ? 'TERFİ HAZIR' : n > 0 ? 'İKRAMİYE' : 'TERFİ';
     if (this.xpLbl.getData('t') !== lbl) this.fitXpLbl(lbl);
     // dolmak üzereyken (≥%85) ya da hazırken parlar
     this.xpGlow.setAlpha(ready ? 0.35 + 0.35 * pulse : r >= 0.85 ? 0.15 + 0.2 * pulse : 0);
@@ -3345,7 +3350,16 @@ export class UIScene extends Phaser.Scene {
     this.shownTitle = g.title;
     // Faz D: imza değiştirici yer değiştirme sorusu (seçenekler yürürlükteki iki dal; seçilen çıkar)
     const swapQ = swap0;
-    const head = swapQ ? 'TADİL' : kmode ? 'KAPSAM DIŞI' : items[0]?.kind === 'evo' ? 'EVRİM!' : 'TERFİ!';
+    // T6: zarfın kartı "İKRAMİYE!" (SV artmaz); puanla gelen "TERFİ!" (SV zaten arttı)
+    const head = swapQ
+      ? 'TADİL'
+      : kmode
+        ? 'KAPSAM DIŞI'
+        : items[0]?.kind === 'evo'
+          ? 'EVRİM!'
+          : g.cardKind === 'bonus'
+            ? 'İKRAMİYE!'
+            : 'TERFİ!';
     const tSize = CL.titleSize,
       headT = this.add
         .text(W / 2, ty, head, {
@@ -3391,7 +3405,7 @@ export class UIScene extends Phaser.Scene {
       ly += 20;
     }
     // Faz D stat basamağı (kits.json stat; terfi başına, tavanlı): başlığın altında tek satır
-    const stat = !swapQ && g.pickI === 1 ? statLine(g.kit, g.p.level) : null;
+    const stat = !swapQ && g.pickI === 1 && g.cardKind !== 'bonus' ? statLine(g.kit, g.p.level) : null; // stat basamağı terfide
     if (stat) {
       const st = this.add
         .text(W / 2, ly, stat, {

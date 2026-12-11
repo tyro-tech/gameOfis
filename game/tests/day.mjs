@@ -1077,17 +1077,18 @@ try {
       r.ban = bi >= 0 && G.banCard(bi) && JSON.stringify(G.options[bi]) !== before && G.f2.kapsam === 0;
       r.banned = [...G.f2.banned];
       r.skip = G.skipCard() && G.f2.skips === 1 && !G.choosing;
-      // Faz D K5: toplu terfi tek overlay, tek sayaç (tavan 3), kartlar yerinde yenilenir
+      // T6: toplu terfi yok; ekran başına tek terfi, bekleyenler kuyrukta, sonraki kart nefes payından sonra
       G.pendingLv = 4;
       G.lvlReady = 0;
       G.openLevelUp();
-      const tp = { n: G.pickN, tag: G.pickTag, cards: [] };
+      const tp = { n: G.pickN, tag: G.pickTag, picks: G.cfx.picks, cards: [] };
       for (let k = 0; k < 3 && G.choosing; k++) {
         tp.cards.push(!!U.cards?.active);
         G.choose(G.options.find((o) => o.kind !== 'dept') ?? G.options[0]);
       }
       tp.closed = !G.choosing;
-      tp.left = G.pendingLv; // tavanı aşan terfi kuyrukta kalır
+      tp.left = G.pendingLv; // kalan terfiler kuyrukta
+      tp.wait = +(G.lvlReady - G.rt).toFixed(2); // sonraki kart en erken bu kadar oyun sn sonra
       r.toplu = tp;
       // Faz D2 karakter kiti: imza değiştiricileri (en çok 2, üçüncüde "hangisi çıksın"), stat basamağı
       G.pendingLv = 0;
@@ -1131,12 +1132,14 @@ try {
       `Faz D kit: imza değiştirici en çok 2, üçüncüde yer değiştirme sorusu, stat basamağı (${JSON.stringify(f2.kit)})`,
     );
     ok(
-      f2.toplu.n === 3 &&
-        f2.toplu.tag === 'TOPLU TERFİ ×3' &&
+      f2.toplu.n === Math.max(1, f2.toplu.picks) &&
+        !f2.toplu.tag.startsWith('TOPLU') &&
+        f2.toplu.cards.length === f2.toplu.n &&
         f2.toplu.cards.every(Boolean) &&
         f2.toplu.closed &&
-        f2.toplu.left === 1,
-      `toplu terfi: tek overlay, sayaç 1/3…3/3, tavanı aşan kuyrukta (${JSON.stringify(f2.toplu)})`,
+        f2.toplu.left === 3 &&
+        f2.toplu.wait >= 2.5,
+      `T6 kart temposu: ekran başına tek terfi, kalan 3 kuyrukta, sonraki kart ≥ 2,5 sn sonra (${JSON.stringify(f2.toplu)})`,
     );
     ok(
       f2.mod.join() === 'mod:atas:a,mod:atas:b' && /TADİL ONAYI/.test(f2.band ?? ''),
