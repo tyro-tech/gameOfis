@@ -2524,19 +2524,19 @@ try {
     G.banner('TEST', 'güvenli alan');
     // Sabit süre değil, koşul: bant 250 ms'lik giriş tween'iyle 14 px yukarıdan kayarak gelir (UIScene.showBanner);
     // yük altında 400 ms'de tween bitmiyor, ölçüm yolda (HUD'un 6 px üstüne taşmış) yapılıp yanlış kırmızı veriyordu
-    // (155 ≥ 161). Oturmuş hal: alpha 1 ve bantta tween yok. Takılırsa 15 sn sonra yine kırmızı.
-    const t0 = performance.now();
-    while (
-      // F6I: yeni kart önce ilk konumda (ortada) durur, sonra yuvaya kayar; ölçüm yuvada
-      !(
+    // (155 ≥ 161). Oturmuş hal: alpha 1 ve bantta tween yok.
+    // Tavan 60 sn (bekleme değil, koşul tutunca hemen çıkar): F6I ilk konum (1,8 sn) + giriş + yuvaya kayış oyun
+    // saatiyle akar; yük altında (load 30+) kare süresi tavanı aştığından oyun saati gerçek saatten yavaş, yeşil koşuda
+    // bile 12,5 sn sürdü. Eski 15 sn tavan dolunca ölçüm ilk konumda (186) yapılıyor, yerleşim bozukmuş gibi kırmızı
+    // veriyordu (2026-12-12). Oturmadan tavan dolarsa ayrı ve açık kırmızı (`settled`), konum ölçümü yine yapılır.
+    const t0 = performance.now(),
+      settled = () =>
+        // F6I: yeni kart önce ilk konumda (ortada) durur, sonra yuvaya kayar; ölçüm yuvada
         U.bannerBox?.active &&
         !U.heroOn &&
         U.bannerBox.alpha === 1 &&
-        U.tweens.getTweensOf(U.bannerBox).length === 0
-      ) &&
-      performance.now() - t0 < 15000
-    )
-      await wait(20);
+        U.tweens.getTweensOf(U.bannerBox).length === 0;
+    while (!settled() && performance.now() - t0 < 60000) await wait(20);
     const b = U.bannerBox.getBounds();
     // Mantıksal piksel (UI kamerası DPR yakınlaştırmalı). Cenk 2026-12-01: bildirim üstten gelir, HUD'un hemen altında
     // (çentik payı dahil); altta parmak örtüyordu. F5G (2026-12-09): şerit HUD genişliğinde, üstündeki HUD kutularının
@@ -2558,12 +2558,15 @@ try {
       above = rects.filter((r) => r && r.x < b.right && b.left < r.x + r.w && r.y < b.top + 1),
       hudBottom = Math.max(...above.map((r) => r.y + r.h));
     return {
+      settled: !!settled(),
+      waited: Math.round(performance.now() - t0),
       clockY: Math.round(U.clock.y),
       bannerTop: Math.round(b.top),
       hudBottom: Math.round(hudBottom),
       H: window.__layout.current.H,
     };
   });
+  ok(sa.settled, `güvenli alan: bildirim kartı yuvasına oturdu (${sa.waited} ms, tavan 60 sn)`);
   ok(
     sa.clockY >= 3 + 47 &&
       sa.bannerTop >= sa.hudBottom &&
