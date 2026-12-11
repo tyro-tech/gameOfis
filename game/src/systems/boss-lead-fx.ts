@@ -3,8 +3,8 @@
  * `create` → `g.lead = makeLead(...)` (bayrak kapalıyken null); `step` → `leadStep` (saat kilidi `leadHolds`, dalga
  * çarpanı `leadSpawnMul`); `updEnemies` → `leadSteer` (maiyet yuvası, kaçış yönü). UIScene plakası `leadTag`.
  *
- * F2C: lider olmak bir saldırıdır. Boss'un `retinue` girdisi (data/boss-attacks.json; pilot Hayro + Performans
- * Müdürü) tek yürütücü `bosses.ts runAttacks`'ta uyarısını (`tele`) verir ve ateşlenince `leadBegin` çağrılır; burada
+ * F2C: lider olmak bir saldırıdır. Boss'un `retinue` girdisi (data/boss-attacks.json; G3'ten beri 5 boss'un hepsi
+ * lider) tek yürütücü `bosses.ts runAttacks`'ta uyarısını (`tele`) verir ve ateşlenince `leadBegin` çağrılır; burada
  * ayrı tetik / ayrı saldırı döngüsü yok. Bir anda tek lider (`leadReady`). Lider ölünce / çekilince / süre + öfke
  * sonrası serbest kalınca maiyet sıradan düşmana döner. `leadStep` yalnız süren liderin bakımı: kaçanlar, süre
  * niyetleri (öfke, kilit bırakma), yön, balon akışı.

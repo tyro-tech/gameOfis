@@ -2,10 +2,20 @@ import { describe, expect, it } from 'vitest';
 import raw from '../data/muhabbet.json';
 import { DIALOG } from '../data';
 import { layerRng } from './gen';
-import { BOOK } from './lines/book';
+import { ALL_LINES, BOOK } from './lines/book';
 import { LineMemory, STREAM, emptyLineSave, type LineSave } from './lines/memory';
-import { eligible } from './lines/pick';
-import { MUH, muratTags, pickMurat, sources, validTagExpr, type MuratCtx, type MuhFile } from './muhabbet';
+import { eligible, indexLines } from './lines/pick';
+import {
+  MUH,
+  TEA_DRY,
+  muratTags,
+  pickMurat,
+  pickMuratDry,
+  sources,
+  validTagExpr,
+  type MuratCtx,
+  type MuhFile,
+} from './muhabbet';
 
 const ctx = (o: Partial<MuratCtx> = {}): MuratCtx => ({
   persona: 'pinar',
@@ -61,6 +71,74 @@ describe('Murat muhabbeti: bağlam etiketleri', () => {
     expect(validTagExpr('curse:x+day:cum')).toBe(true);
     expect(validTagExpr('gun:cum')).toBe(false);
     expect(validTagExpr('day:')).toBe(false);
+    expect(validTagExpr('persona:pinar+tea:yok')).toBe(true);
+  });
+  it('çaysız ziyaret: tea:yok etiketi yalnız tea verilince', () => {
+    expect(muratTags(ctx({ tea: 'yok' })).has(TEA_DRY)).toBe(true);
+    expect(muratTags(ctx()).has(TEA_DRY)).toBe(false);
+  });
+});
+
+/** T3b: "Lafı kes"ten sonra çaysız uğrayan Murat yalnız `tea:yok` bandını okur (F6U "sessiz" kararı değişti). */
+describe('Murat muhabbeti: çaysız ziyaret (tea:yok)', () => {
+  const dryOf = (l: { when?: { tags?: string[] } } | null) => !!l?.when?.tags?.includes(TEA_DRY);
+  const PERSONAS = ['pinar', 'mahmut', 'ibo', 'serkan', 'hale', 'nuri'];
+
+  it.runIf(MUH.approved)('yalnız tea:yok satırı, hitapsız; diğer bağlamlı bantlara (mod, gün) düşmez', () => {
+    for (const persona of PERSONAS)
+      for (const mod of ['murat', 'muratkus'])
+        for (let i = 0; i < 60; i++) {
+          const rng = layerRng('dry', persona, i, 0);
+          const pk = pickMuratDry(
+            persona,
+            muratTags(ctx({ persona, mod, tea: 'yok' })),
+            () => rng.next(),
+            new LineMemory(),
+          );
+          expect(pk.hand, persona).toBeNull();
+          expect(pk.item, `${persona} ${i}`).not.toBeNull();
+          expect(dryOf(pk.item), pk.item?.text).toBe(true);
+          if (pk.item?.on === 'talk') expect(pk.reply, pk.item.text).not.toBeNull();
+        }
+  });
+
+  it.runIf(MUH.approved)('etiket verilmese de tea:yok eklenir; ardışık ziyaretler taze', () => {
+    const mem = new LineMemory(),
+      said: string[] = [];
+    for (let d = 0; d < 6; d++) {
+      mem.beginRun();
+      const rng = layerRng('murat1', 'pinar', d, d);
+      const pk = pickMuratDry('pinar', muratTags(ctx()), () => rng.next(), mem);
+      if (pk.item) said.push(pk.item.text);
+    }
+    expect(said.length).toBe(6);
+    expect(new Set(said).size, said.join(' | ')).toBe(6);
+  });
+
+  it('bant boşsa sessiz: genel havuza ya da başka bağlamlı banda düşmez', () => {
+    const ix = indexLines(ALL_LINES.filter((l) => !dryOf(l)));
+    for (const persona of PERSONAS)
+      for (let i = 0; i < 30; i++) {
+        const rng = layerRng('dry0', persona, i, 0);
+        const pk = pickMuratDry(
+          persona,
+          muratTags(ctx({ persona, tea: 'yok' })),
+          () => rng.next(),
+          new LineMemory(),
+          ix,
+        );
+        expect(pk).toEqual({ hand: null, item: null, reply: null });
+      }
+  });
+
+  it('normal (çaylı) ziyaret tea:yok satırı hiç seçmez', () => {
+    for (const persona of PERSONAS)
+      for (let i = 0; i < 150; i++) {
+        const rng = layerRng('wet', persona, i, 0);
+        const pk = pickMurat(persona, muratTags(ctx({ persona })), () => rng.next(), new LineMemory());
+        expect(dryOf(pk.item), pk.item?.text).toBe(false);
+        expect(dryOf(pk.hand)).toBe(false);
+      }
   });
 });
 

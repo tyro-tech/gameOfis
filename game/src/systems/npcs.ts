@@ -4,7 +4,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { addPick } from './pickups';
 import { answerDelay, readTime } from './speech';
 import { muratTea } from './choices-fx';
-import { muratTags, pickMurat } from './muhabbet';
+import { muratTags, pickMurat, pickMuratDry } from './muhabbet';
 import { layerRng } from './gen';
 import { Save } from './save';
 import { camZoom, snapDev } from './pixel-cam';
@@ -109,9 +109,9 @@ export function updateNpcs(s: GameScene, dt: number) {
         n.x += (dx / d) * Math.min(v * dt, d - STOP_AT + 0.01);
         n.y += (dy / d) * Math.min(v * dt, d - STOP_AT + 0.01);
       } else if (n.dry) {
-        n.st = 'drop'; // çaysız, sessiz: uğrar ve gider
+        n.st = 'drop'; // çaysız: hitap ve çay yok; yalnız `tea:yok` bandından laf (bant boşsa sessiz), sonra gider
         n.t = 0;
-        n.wait = WAIT;
+        talk(s, n, true);
       } else {
         n.st = 'drop';
         n.t = 0;
@@ -141,8 +141,8 @@ export function updateNpcs(s: GameScene, dt: number) {
   s.npcs = s.npcs.filter((n) => !n.gone);
 }
 
-/** Bugünün bağlamı: muhabbet etiketleri (systems/muhabbet.ts muratTags). */
-export function muratCtxTags(s: GameScene, visit: number) {
+/** Bugünün bağlamı: muhabbet etiketleri (systems/muhabbet.ts muratTags). dry: çaysız ziyaret (`tea:yok`). */
+export function muratCtxTags(s: GameScene, visit: number, dry = false) {
   const bosses = new Set<string>();
   for (const b of s.bosses ?? []) if (!b.dead && !b.seg) bosses.add(b.type);
   for (const b of s.bossLog ?? []) bosses.add(b.type);
@@ -161,15 +161,20 @@ export function muratCtxTags(s: GameScene, visit: number) {
     t: s.t,
     last: s.speech?.lastEvent ?? null,
     visit,
+    ...(dry ? { tea: 'yok' as const } : {}),
   });
 }
 
-/** Çay verirken hitap + (çoğunlukla) kulağa fısıltı / karşılıklı muhabbet / Serkan'a laf. */
-function talk(s: GameScene, n: Npc) {
+/**
+ * Çay verirken hitap + (çoğunlukla) kulağa fısıltı / karşılıklı muhabbet / Serkan'a laf. dry: çaysız ziyaret, hitapsız
+ * ve yalnız `tea:yok` bandı (muhabbet.ts `pickMuratDry`).
+ */
+function talk(s: GameScene, n: Npc, dry = false) {
   const sv = Save.data,
     visit = n.visit ?? s.muratVisits,
-    rng = layerRng(`murat${visit}`, s.persona, sv.day, sv.runs);
-  const pk = pickMurat(s.persona, muratCtxTags(s, visit), () => rng.next());
+    rng = layerRng(`murat${visit}`, s.persona, sv.day, sv.runs),
+    tags = muratCtxTags(s, visit, dry);
+  const pk = (dry ? pickMuratDry : pickMurat)(s.persona, tags, () => rng.next());
   Save.write(); // günler arası tazelik: mesai yarıda kalsa da görülen satır kayıtta
   n.wait = WAIT;
   // hitap okunma süresi kadar ekranda kalır; fısıltı aynı balonu ancak ondan sonra değiştirir (B3)

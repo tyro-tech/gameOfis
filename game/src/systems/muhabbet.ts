@@ -1,7 +1,8 @@
 import { DIALOG } from '../data';
 import MUH_ from '../data/muhabbet.json';
-import { LINES, POLICY, answerOf, canSay, peek, say, streamOpt } from './lines/book';
+import { BOOK, LINES, POLICY, answerOf, canSay, peek, say, streamOpt } from './lines/book';
 import { STREAM, type LineMemory } from './lines/memory';
+import { eligible, pickLine, type LineIndex } from './lines/pick';
 import type { Line, PickCtx } from './lines/types';
 import { MUDUR, timeTag } from './speech-ctx';
 
@@ -11,7 +12,8 @@ import { MUDUR, timeTag } from './speech-ctx';
  *
  * Bağlam etiketleri `ad:değer` (muratTags): day:pzt…cum, week:N, persona:x, curse:x, agenda:x, mod:x (dünkü twist),
  * morn:x (sabah durumu), mood:x (ruh hali), boss:x (sahadaki/bugün yenilen/sıradaki; gm·can·m55 → boss:mudur),
- * time:sabah|ogle|aksam, last:x (son gün içi olay, events.json `q` → ev_ öneki atılmış), visit:N (kaçıncı ziyaret).
+ * time:sabah|ogle|aksam, last:x (son gün içi olay, events.json `q` → ev_ öneki atılmış), visit:N (kaçıncı ziyaret),
+ * tea:yok (çaysız ziyaret: "Lafı kes"ten sonra Murat tepsisiz uğrar; yalnız bu bant okunur, `pickMuratDry`).
  *
  * Havuz anahtarları (dialog.json `murat` ve onaylı data/muhabbet.json `murat`; satır motoruna `lines/adapt.ts` çevirir):
  *   whisper@etiket       string[]            kulağa fısıltı (dedikodu)
@@ -39,6 +41,8 @@ export interface MuratCtx {
   t?: number;
   last?: string | null;
   visit?: number;
+  /** çaysız ziyaret (choices.json `murat.cut.noTea`) */
+  tea?: 'yok';
 }
 
 export const NAMESPACES = [
@@ -54,6 +58,7 @@ export const NAMESPACES = [
   'time',
   'last',
   'visit',
+  'tea',
 ] as const;
 
 export function muratTags(c: MuratCtx): Set<string> {
@@ -73,6 +78,7 @@ export function muratTags(c: MuratCtx): Set<string> {
   if (tt) s.add(`time:${tt}`);
   if (c.last) s.add(`last:${c.last}`);
   if (c.visit) s.add(`visit:${c.visit}`);
+  if (c.tea) s.add(`tea:${c.tea}`);
   return s;
 }
 
@@ -139,9 +145,62 @@ export function pickMurat(
     const kind = kinds.find((k) => (v -= W[k]) < 0);
     if (kind) item = say(x(kind), STREAM.murat, o, soft + r() * (1 - soft), undefined, mem);
   }
-  const reply =
-    item?.on === 'serkan'
-      ? say(x('serkanReply'), STREAM.serkanReply(persona), streamOpt('serkanReply'), r(), undefined, mem)
-      : (answerOf(item) ?? null);
-  return { hand, item, reply };
+  return { hand, item, reply: replyOf(item, persona, x('serkanReply'), r, mem) };
+}
+
+/** Cevap: Serkan'a lafta Serkan'ın cevabı (rx: `serkanReply` bağlamı), karşılıklıda kahramanın `then`'i. */
+function replyOf(item: Line | null, persona: string, rx: PickCtx, r: () => number, mem: LineMemory) {
+  return item?.on === 'serkan'
+    ? say(rx, STREAM.serkanReply(persona), streamOpt('serkanReply'), r(), undefined, mem)
+    : (answerOf(item) ?? null);
+}
+
+/** Çaysız ziyaretin etiketi (MuratCtx `tea: 'yok'`). */
+export const TEA_DRY = 'tea:yok';
+const isDry = (l: Line) => !!l.when?.tags?.includes(TEA_DRY);
+
+/**
+ * Çaysız ziyaret (T3b; F6U "sessiz" kararı değişti): hitap yok (hitap çay verirken), yalnız `tea:yok` etiketli satırlar
+ * (genel havuzda "çayı koyu yaptım" türü satır var, oraya düşmez); bant boşsa sessiz. Tür ağırlığı, tazelik ve hafıza
+ * `pickMurat`'ın bağlamlı bandıyla aynı akışta (`npc:murat`). ix: satır indeksi (test için; varsayılan defter).
+ */
+export function pickMuratDry(
+  persona: string,
+  tags: ReadonlySet<string>,
+  r: () => number,
+  mem: LineMemory = LINES,
+  ix: LineIndex = BOOK,
+): MuratPick {
+  const W = POLICY.kinds[persona === 'serkan' ? 'serkan' : 'base'],
+    all = KINDS.filter((k) => (W[k] ?? 0) > 0),
+    none: MuratPick = { hand: null, item: null, reply: null };
+  if (!all.length) return none;
+  const x: PickCtx = {
+      ch: 'npc',
+      who: 'murat',
+      on: all[0],
+      persona,
+      tags: new Set(tags).add(TEA_DRY),
+      also: all.slice(1).map((k) => ['npc', k] as const),
+    },
+    o = streamOpt('murat'),
+    m = mem.mem(STREAM.murat, o),
+    c = eligible(ix, x, m);
+  if (!c.some(isDry)) return none;
+  const block = new Set(m.block ?? []);
+  for (const l of c) if (!isDry(l)) block.add(l.id);
+  const item = pickLine(ix, x, { ...m, block }, r());
+  if (!item) return none;
+  mem.note(STREAM.murat, item, o);
+  return {
+    hand: null,
+    item,
+    reply: replyOf(
+      item,
+      persona,
+      { ch: 'npc', who: 'murat', on: 'serkanReply', persona, tags: x.tags },
+      r,
+      mem,
+    ),
+  };
 }
