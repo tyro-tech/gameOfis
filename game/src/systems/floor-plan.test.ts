@@ -8,8 +8,9 @@ import {
   ROOM,
   allVariants,
   blockOf,
-  doorCell,
+  doorCells,
   doorIcon,
+  doorsNear,
   expandVariant,
   fillRatio,
   hasPocket,
@@ -143,13 +144,19 @@ describe('kat planı (F6M)', () => {
           expect(w.y % 16, `${v.id} ${w.key}`).toBe(0);
         }
         for (const d of doors.filter((d) => d.room)) {
-          // kapı noktası kapı hücresinin dış kenarının ortası
-          const cx = d.dir === 'e' ? d.x - 8 : d.dir === 'w' ? d.x + 8 : d.x,
-            cy = d.dir === 's' ? d.y - 8 : d.dir === 'n' ? d.y + 8 : d.y;
-          const cell = walls.find((w) => cx > w.x && cx < w.x + w.w && cy > w.y && cy < w.y + w.h);
-          expect(cell?.door, `${v.id} ${mirror} kapı ${d.x},${d.y}`).toBe(true);
-          const pre = cell?.kind === 'glass' ? 'glassdoor' : 'door';
-          expect(cell?.key, v.id).toBe(`${pre}_${d.dir === 'n' || d.dir === 's' ? 'h' : 'v'}_0`);
+          // E6b: kapı noktası ağzın (span hücre) dış kenar ortası; ağzın her hücresi kapı karesi
+          expect(d.span, `${v.id} ağız`).toBeGreaterThanOrEqual(1);
+          const horiz = d.dir === 'n' || d.dir === 's',
+            inward = d.dir === 's' || d.dir === 'e' ? -8 : 8;
+          for (let k = 0; k < d.span; k++) {
+            const along = (k - (d.span - 1) / 2) * 16,
+              cx = horiz ? d.x + along : d.x + inward,
+              cy = horiz ? d.y + inward : d.y + along;
+            const cell = walls.find((w) => cx > w.x && cx < w.x + w.w && cy > w.y && cy < w.y + w.h);
+            expect(cell?.door, `${v.id} ${mirror} kapı ${d.x},${d.y} hücre ${k}`).toBe(true);
+            const pre = cell?.kind === 'glass' ? 'glassdoor' : 'door';
+            expect(cell?.key, v.id).toBe(`${pre}_${horiz ? 'h' : 'v'}_0`);
+          }
         }
       }
     }
@@ -216,27 +223,64 @@ describe('kat planı (F6M)', () => {
     expect(b.room.x - (a.room.x + a.room.w)).toBe(32);
     expect(b.block.x).toBe(a.block.x + BLOCK);
   });
-  it('F6S açık kapı: her oda kapısı tek kapı hücresine düşer, hücrenin açık karesi (`_1`) çizili', () => {
+  it('E6b: her odanın ≥ 2 kapısı ayrı kenarda, ağız veriyle (`doorSpan`, ≥ 1 hücre; Cenk: genişletme yok, 1); ayna ağzı simetrik', () => {
+    expect(FLOOR.doorSpan).toBeGreaterThanOrEqual(1);
+    for (const { v } of allVariants())
+      for (const rm of v.rooms ?? []) {
+        expect(rm.doors?.length ?? 0, v.id).toBeGreaterThanOrEqual(2);
+        expect(new Set(rm.doors!.map((d) => d.side)).size, v.id).toBe(rm.doors!.length);
+      }
+    for (const { v } of allVariants()) {
+      const a = expandVariant(v, false).walls.filter((w) => w.door),
+        b = expandVariant(v, true).walls.filter((w) => w.door);
+      const key = (w: { x: number; y: number }) => `${w.x},${w.y}`;
+      expect(new Set(b.map(key)), v.id).toEqual(new Set(a.map((w) => key({ x: ROOM - w.x - w.w, y: w.y }))));
+    }
+  });
+
+  it('E6b: kaçış kapısı (`spawn: false`) grup doğuşu adayı değil; aday kapılar odada birer tane', () => {
+    let esc = 0;
+    for (const seed of SEEDS.slice(0, 10))
+      for (let bi = -3; bi <= 3; bi++)
+        for (let bj = -3; bj <= 3; bj++) {
+          const p = planBlock(bi, bj, seed),
+            near = doorsNear(p.room.x + 144, p.room.y + 144, seed, 200).filter(
+              (d) => blockOf(d.x) === bi && blockOf(d.y) === bj,
+            );
+          expect(near.every((d) => d.spawn)).toBe(true);
+          for (const d of p.doors.filter((d) => !d.spawn)) {
+            esc++;
+            expect(near).not.toContainEqual(d);
+          }
+          expect(near.filter((d) => d.room)).toHaveLength(p.rooms.length);
+        }
+    expect(esc).toBeGreaterThan(50);
+  });
+
+  it('F6S açık kapı: her oda kapısı ağzı kadar (span) kapı hücresine düşer, açık kareleri (`_1`) çizili', () => {
     let n = 0;
     for (const seed of SEEDS.slice(0, 20))
       for (let bi = -3; bi <= 3; bi++)
         for (let bj = -3; bj <= 3; bj++) {
           const p = planBlock(bi, bj, seed);
           for (const d of p.doors) {
-            const c = doorCell(p, d.x, d.y);
+            const cs = doorCells(p, d.x, d.y);
             if (!d.room) {
-              expect(c, `işaretli ${d.kind}`).toBeNull();
+              expect(cs, `işaretli ${d.kind}`).toEqual([]);
               continue;
             }
             n++;
-            expect(c, `${p.variant} ${d.x},${d.y}`).not.toBeNull();
-            expect(p.walls.filter((w) => w.door && w === c)).toHaveLength(1);
-            expect(c!.key).toMatch(/^(glass)?door_[hv]_0$/);
-            expect(officeArtPixels(openKey(c!.key)), openKey(c!.key)).toBeTruthy();
+            expect(cs, `${p.variant} ${d.x},${d.y}`).toHaveLength(d.span);
+            for (const c of cs) {
+              expect(c.door).toBe(true);
+              expect(c.key).toMatch(/^(glass)?door_[hv]_0$/);
+              expect(officeArtPixels(openKey(c.key)), openKey(c.key)).toBeTruthy();
+            }
           }
         }
     expect(n).toBeGreaterThan(100);
-    expect(doorCell(planBlock(0, 0, 1), NaN, 0)).toBeNull();
+    expect(doorCells(planBlock(0, 0, 1), NaN, 0)).toEqual([]);
+    expect(doorCells(planBlock(0, 0, 1), 12345, 0)).toEqual([]);
     expect(openKey('glassdoor_v_0')).toBe('glassdoor_v_1');
   });
 });

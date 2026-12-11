@@ -103,6 +103,8 @@
     "wall": "door",
     "glass": "glassdoor"
   },
+  "_doorSpan": "E6b oda kapısı ağzı (hücre; 16 × span): 1 = tek 16'lık kapı (Cenk 2026-12-11: ağız genişletilmez, her odaya ikinci kapı; E6b ölçümü 2/3/4 hücrelik ağız kazanmayı değiştirmedi). span > 1 → yan yana kapı kareleri, kapı noktası ağzın ortası; kapının kendi span'i varsa o geçer. Her odanın en az iki kapısı var, ayrı kenarlarda (floor-plan.test, walls.test: her oda iki yoldan çıkılır). Kapıda spawn false → kaçış kapısı, F6S grup doğuşu adayı değil (E6b: ikinci kapılar aday olunca duvarsızda bile öğle boss süresi +2–5 sn, bossNoonMed kırmızı; doğuş E6 öncesi kapı kümesiyle aynı kalır, duvarsız run bayt bayt eski).",
+  "doorSpan": 1,
   "_doorSpawn": "F6S grup kapısı (systems/gate-door.ts): snap sanal doğuş noktasına (kapı açısında doğuş halkası) bu kadar yakın kapılar aday (160 → 320: gerçek kapı oranı ~%55 → ~%80); pad kapı oyuncuya en az halka + pad uzak (eski asgari mesafe; üyeler kapı çevresinde dağılır); lat puanda yandan sapmanın ağırlığı (halkadan dışa fazlalığa göre; küçük = halkaya yakın kapı önde); keep pencerenin kapısı sanal noktadan bu kadar uzaklaşmadıkça aynı kalır; depth doğuş merkezi kapının bu kadar ardında (odanın içi / kaynağın arkası; biçimin yayı ve derinliği balance.json waves.forms, halkadakiyle aynı dünya genişliği: dar küme terfiyi sıkıştırır); open açık kapı karesi dökülmeden önce ve sonra (gerçek sn)",
   "doorSpawn": {
     "snap": 320,
@@ -110,12 +112,11 @@
     "lat": 0.5,
     "keep": 360,
     "depth": 12,
-
     "open": [0.25, 0.6]
   },
-  "_collide": "E6 duvar çarpışması (systems/walls.ts): player 0 = KAPALI (E6 ölçümü: odalar tek 16'lık kapılı kapalı kutu, düşman duvardan geçer → oda oyuncuya tuzak; balance:gate hızlı tohum 1/101 kırmızı 7/10 → 12/13, kazanma ~%40 → ~%34; açmadan önce oda yerleşimi + gate). Yerelde ?walls=1 açar, ?walls=0 kapatır. player 1 → oyuncu duvar/cam hücresine girmez, duvar boyunca kayar; kapı hücresi her zaman geçilir. Düşman, mermi ve AoE duvardan geçer (sürü oyununda duvara takılan düşman oda kampı açığı verir, ölçüm E6 raporu). kinds katı sayılan duvar türleri (wall beton, glass cam bölme). Çarpışma kutusu ayakta: oyuncu sprite'ının çapası zaten ayak hizası (sprites.json anchor 31/34), kutu merkezi çapanın foot birim altı, yarı genişlik hw, yarı yükseklik hh (kapı hücresi 16: 2 × hw < 16, 2 × hh < 16). Güneyden yaklaşan oyuncunun ayağı duvarın ön yüzünün altında, kuzeyden yaklaşanınki başlığın üstünde durur: gövde duvara gömülmez. nudge köşe/kapı ağzı yönlendirmesi: yürünen eksen tıkalıyken yana en çok bu kadar kayınca geçiliyorsa o yana süzülür (hız eksenin hızını aşmaz). step alt adım boyu (tünelleme yok). cache bellekteki blok ızgarası sayısı (blok başına 400 bit).",
+  "_collide": "E6 duvar çarpışması (systems/walls.ts): player 1 = AÇIK (E6b, Cenk 2026-12-11 \"ikinci kapı ekle duvar çarpışmasını aç\"; her odada iki kapı, _doorSpan). E6b ölçümü (balance:gate hızlı, tohum 1/101/201/301, 576 koşu; kıyas duvarsız main): kırmızı 7 → 6, kazanma %44,1 → %42,9, duvar takılması ~%0,1 adım (bot WALLBOT; takılma tabanı duvarsız da ~%4,5). Kırmızılar main'de de kırmızı olan iki modlu satırlar (güçlü sv medyanı ölüm/sağ kalan sınırında, öğle boss süresi). Tek dar kapılı oda tuzak değilmiş: tek kapı, iki kapı, 32–64 px ağız aynı kazanma (~%42); kayıp düşmanın duvardan geçip oyuncunun geçememesinden. Yerelde ?walls=1 açar, ?walls=0 kapatır. player 1 → oyuncu duvar/cam hücresine girmez, duvar boyunca kayar; kapı hücresi her zaman geçilir. Düşman, mermi ve AoE duvardan geçer (sürü oyununda duvara takılan düşman oda kampı açığı verir, ölçüm E6 raporu). kinds katı sayılan duvar türleri (wall beton, glass cam bölme). Çarpışma kutusu ayakta: oyuncu sprite'ının çapası zaten ayak hizası (sprites.json anchor 31/34), kutu merkezi çapanın foot birim altı, yarı genişlik hw, yarı yükseklik hh (kapı hücresi 16: 2 × hw < 16, 2 × hh < 16). Güneyden yaklaşan oyuncunun ayağı duvarın ön yüzünün altında, kuzeyden yaklaşanınki başlığın üstünde durur: gövde duvara gömülmez. nudge köşe/kapı ağzı yönlendirmesi: yürünen eksen tıkalıyken yana en çok bu kadar kayınca geçiliyorsa o yana süzülür (hız eksenin hızını aşmaz). step alt adım boyu (tünelleme yok). cache bellekteki blok ızgarası sayısı (blok başına 400 bit).",
   "collide": {
-    "player": 0,
+    "player": 1,
     "kinds": ["wall", "glass"],
     "foot": 0,
     "hw": 5,
@@ -268,6 +269,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -303,6 +309,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             },
@@ -316,6 +327,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -352,6 +368,11 @@
                 {
                   "side": "e",
                   "at": 0.5
+                },
+                {
+                  "side": "w",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -398,6 +419,11 @@
                 {
                   "side": "s",
                   "at": 0.75
+                },
+                {
+                  "side": "n",
+                  "at": 0.25,
+                  "spawn": false
                 }
               ]
             }
@@ -453,6 +479,11 @@
                 {
                   "side": "n",
                   "at": 0.3
+                },
+                {
+                  "side": "s",
+                  "at": 0.7,
+                  "spawn": false
                 }
               ]
             }
@@ -496,6 +527,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -525,6 +561,11 @@
                 {
                   "side": "n",
                   "at": 0.2
+                },
+                {
+                  "side": "s",
+                  "at": 0.8,
+                  "spawn": false
                 }
               ]
             }
@@ -559,6 +600,11 @@
                 {
                   "side": "w",
                   "at": 0.5
+                },
+                {
+                  "side": "e",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -600,6 +646,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             },
@@ -613,6 +664,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             },
@@ -626,6 +682,11 @@
                 {
                   "side": "s",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -660,6 +721,11 @@
                 {
                   "side": "s",
                   "at": 0.25
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             },
@@ -673,6 +739,11 @@
                 {
                   "side": "s",
                   "at": 0.75
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -704,6 +775,11 @@
                 {
                   "side": "e",
                   "at": 0.5
+                },
+                {
+                  "side": "w",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             },
@@ -717,6 +793,11 @@
                 {
                   "side": "e",
                   "at": 0.5
+                },
+                {
+                  "side": "w",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -758,6 +839,11 @@
                 {
                   "side": "w",
                   "at": 0.5
+                },
+                {
+                  "side": "s",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -803,6 +889,11 @@
                 {
                   "side": "n",
                   "at": 0.5
+                },
+                {
+                  "side": "e",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -839,6 +930,11 @@
                 {
                   "side": "e",
                   "at": 0.5
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -867,6 +963,11 @@
                 {
                   "side": "s",
                   "at": 0.3
+                },
+                {
+                  "side": "w",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -896,6 +997,11 @@
                 {
                   "side": "s",
                   "at": 0.6
+                },
+                {
+                  "side": "e",
+                  "at": 0.5,
+                  "spawn": false
                 }
               ]
             }
@@ -1012,6 +1118,12 @@
                   "side": "e",
                   "at": 0.5,
                   "kind": "wc"
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "kind": "wc",
+                  "spawn": false
                 }
               ]
             },
@@ -1026,6 +1138,12 @@
                   "side": "w",
                   "at": 0.5,
                   "kind": "stair"
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "kind": "stair",
+                  "spawn": false
                 }
               ]
             }
@@ -1062,6 +1180,12 @@
                   "side": "s",
                   "at": 0.5,
                   "kind": "wc"
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "kind": "wc",
+                  "spawn": false
                 }
               ]
             },
@@ -1076,6 +1200,12 @@
                   "side": "s",
                   "at": 0.5,
                   "kind": "stair"
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "kind": "stair",
+                  "spawn": false
                 }
               ]
             }
@@ -1115,6 +1245,12 @@
                   "side": "w",
                   "at": 0.5,
                   "kind": "wc"
+                },
+                {
+                  "side": "n",
+                  "at": 0.5,
+                  "kind": "wc",
+                  "spawn": false
                 }
               ]
             },
@@ -1129,6 +1265,12 @@
                   "side": "s",
                   "at": 0.5,
                   "kind": "stair"
+                },
+                {
+                  "side": "e",
+                  "at": 0.5,
+                  "kind": "stair",
+                  "spawn": false
                 }
               ]
             }

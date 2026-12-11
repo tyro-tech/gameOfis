@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOR, allVariants, expandVariant, roomX0 } from './floor-plan';
+import { FLOOR, ROOM, allVariants, expandVariant, roomX0 } from './floor-plan';
 import { WallGrid, makeWalls, slide, wallsOn, type WallCfg } from './walls';
 
 const CFG: WallCfg = FLOOR.collide;
@@ -174,7 +174,91 @@ describe('slide (oyuncu)', () => {
   });
 });
 
+/** ayak kutusu S'lik kafeste yürür: (sx, sy)'den taşkın (blok −160..160), erişilen kafes noktaları */
+function flood(g: WallGrid, sx: number, sy: number, S = 4) {
+  const x0 = -160 + CFG.hw,
+    x1 = 160 - CFG.hw,
+    n = Math.floor((x1 - x0) / S) + 1,
+    free = (i: number, j: number) => !g.hit(x0 + i * S, x0 + j * S, CFG.hw, CFG.hh),
+    seen = new Uint8Array(n * n),
+    i0 = Math.round((sx - x0) / S),
+    j0 = Math.round((sy - x0) / S),
+    q: number[] = [];
+  if (free(i0, j0)) {
+    seen[j0 * n + i0] = 1;
+    q.push(j0 * n + i0);
+  }
+  while (q.length) {
+    const c = q.pop()!,
+      i = c % n,
+      j = (c - i) / n;
+    for (const [di, dj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const a = i + di,
+        b = j + dj;
+      if (a < 0 || b < 0 || a >= n || b >= n || seen[b * n + a] || !free(a, b)) continue;
+      seen[b * n + a] = 1;
+      q.push(b * n + a);
+    }
+  }
+  return { seen, n, x0, S, free };
+}
+
 describe('kat planı geçilebilirliği (tüm varyantlar × ayna)', () => {
+  it('E6b: her odadan iki yoldan çıkılır (herhangi bir kapı kapansa da koridora ulaşılır), ağız ≥ 1 hücre', () => {
+    let rooms = 0;
+    for (const { v } of allVariants())
+      for (const mirror of [false, true]) {
+        const loc = expandVariant(v as never, mirror),
+          ox = roomX0(0),
+          solid = loc.walls.filter((w) => !w.door && CFG.kinds.includes(w.kind));
+        for (const rm of v.rooms ?? []) {
+          const rx = (mirror ? ROOM - rm.x - rm.w : rm.x) + ox,
+            ry = rm.y + ox,
+            on = (x: number, y: number) =>
+              (x >= rx && x <= rx + rm.w && (y === ry || y === ry + rm.h)) ||
+              (y >= ry && y <= ry + rm.h && (x === rx || x === rx + rm.w)),
+            mine = loc.doors.filter((d) => d.room && on(d.x + ox, d.y + ox)),
+            tag = `${v.id}${mirror ? ' ayna' : ''} oda ${rm.x},${rm.y}`;
+          rooms++;
+          expect(mine.length, `${tag}: kapı sayısı`).toBeGreaterThanOrEqual(2);
+          expect(new Set(mine.map((d) => d.dir)).size, `${tag}: kapılar ayrı kenarda`).toBeGreaterThanOrEqual(
+            2,
+          );
+          for (const d of mine) expect(d.span * C, `${tag}: ağız`).toBeGreaterThanOrEqual(C); // 2 × hw < 16: geçilir
+          // her kapıyı sırayla kapat: oda ortasından koridora (blok köşesi) yine yol var
+          for (const shut of mine) {
+            const half = (shut.span * C) / 2,
+              horiz = shut.dir === 'n' || shut.dir === 's',
+              plug = loc.walls.filter(
+                (w) =>
+                  w.door &&
+                  (horiz
+                    ? shut.y >= w.y &&
+                      shut.y <= w.y + w.h &&
+                      w.x >= shut.x - half &&
+                      w.x + w.w <= shut.x + half
+                    : shut.x >= w.x &&
+                      shut.x <= w.x + w.w &&
+                      w.y >= shut.y - half &&
+                      w.y + w.h <= shut.y + half),
+              );
+            expect(plug.length, `${tag}: kapı hücresi`).toBe(shut.span);
+            const g = grid(
+                [...solid, ...plug].map((w): [number, number] => [(w.x + ox) / C, (w.y + ox) / C]),
+              ),
+              f = flood(g, rx + rm.w / 2, ry + rm.h / 2);
+            expect(f.seen[0], `${tag}: ${shut.dir} kapısı kapalıyken çıkış yok`).toBe(1);
+          }
+        }
+      }
+    expect(rooms).toBeGreaterThan(40);
+  });
+
   // ayak kutusu 4'lük kafeste yürür; bloğun her boş noktası koridordan erişilebilir olmalı (kapalı cep yok)
   it('her boş nokta koridordan erişilir, her oda kapısından girilir', () => {
     const S = 4;

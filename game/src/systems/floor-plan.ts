@@ -20,6 +20,10 @@ interface RawDoorSpec {
   side: Dir;
   at: number;
   kind?: string;
+  /** kapı ağzı (hücre); yoksa `doorSpan` */
+  span?: number;
+  /** false → F6S grup doğuşu adayı değil (E6b kaçış kapısı); yoksa aday */
+  spawn?: boolean;
 }
 interface RawRoom {
   x: number;
@@ -74,6 +78,8 @@ interface RawFloor {
   styles: Record<string, { fill: string; hi: string; line: string; solid: boolean }>;
   /** duvar türü → kapı karesi öneki (`<önek>_h_0` yatay, `_v_0` dikey) */
   walls: Record<string, string>;
+  /** E6b oda kapısı ağzı, hücre (yan yana kapı karesi; alan açıklaması veride `_doorSpan`) */
+  doorSpan: number;
   /** F6S grup kapısı (`gate-door.ts`; alan açıklamaları veride `_doorSpawn`) */
   doorSpawn: {
     snap: number;
@@ -204,6 +210,10 @@ export interface PlanDoor {
   kind: string;
   /** duvardaki kapı boşluğu mu (eşik çizilir), yoksa açık alanda işaretli nokta mı */
   room: boolean;
+  /** kapı ağzı, hücre (oda kapısı ≥ 1, nokta ağzın ortası; işaretli kaynakta 0) */
+  span: number;
+  /** F6S grup doğuşu adayı mı (`doorsNear`); E6b kaçış kapıları değil (doğuş dengesi E6 öncesiyle aynı kalsın) */
+  spawn: boolean;
 }
 export interface BlockPlan {
   bi: number;
@@ -219,6 +229,8 @@ export interface BlockPlan {
   pads: PlanPad[];
   walls: PlanWall[];
   doors: PlanDoor[];
+  /** duvarlı odaların dış dikdörtgeni (duvar dahil; E6b çıkış testleri) */
+  rooms: PlanRect[];
 }
 
 const MIRROR_DIR: Record<Dir, Dir> = { n: 'n', s: 's', e: 'w', w: 'e' };
@@ -230,6 +242,7 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
     fr = <T extends PlanRect>(r: T): T => (mirror ? { ...r, x: R - r.x - r.w } : { ...r });
   const items: PlanItem[] = [];
   const walls: PlanWall[] = [];
+  const rooms: PlanRect[] = (v.rooms ?? []).map((r) => fr({ x: r.x, y: r.y, w: r.w, h: r.h }));
   for (const [key, x, y] of v.items ?? []) {
     if (key.startsWith('@')) {
       for (const [k2, dx, dy] of FLOOR.groups[key.slice(1)] ?? [])
@@ -243,6 +256,8 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
     dir: mirror ? MIRROR_DIR[dir] : dir,
     kind,
     room: false,
+    span: 0,
+    spawn: true,
   }));
   const zoneKind = v.id.split('-')[0],
     C = FLOOR.cell,
@@ -268,21 +283,34 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
       for (let gy = y0; gy <= y1; gy++)
         if (solid || gx === x0 || gx === x1 || gy === y0 || gy === y1) put(gx, gy, kind);
     for (const d0 of rm.doors ?? []) {
-      const side = mirror ? MIRROR_DIR[d0.side] : d0.side,
-        at = mirror && (side === 'n' || side === 's') ? 1 - d0.at : d0.at,
-        horiz = side === 'n' || side === 's',
-        g = horiz
-          ? clamp(Math.floor((r.x + at * r.w) / C), x0 + 1, x1 - 1)
-          : clamp(Math.floor((r.y + at * r.h) / C), y0 + 1, y1 - 1),
-        gx = horiz ? g : side === 'w' ? x0 : x1,
-        gy = horiz ? (side === 'n' ? y0 : y1) : g;
-      put(gx, gy, kind, horiz ? 'h' : 'v');
+      // ağız aynasız odada hesaplanır, sonra hücreleri aynalanır (ayna simetrik kalsın, yuvarlama kaymasın)
+      const horiz = d0.side === 'n' || d0.side === 's',
+        lo = horiz ? Math.round(rm.x / C) : y0,
+        hi = horiz ? Math.round((rm.x + rm.w) / C) - 1 : y1,
+        span = Math.max(1, Math.min(Math.round(d0.span ?? FLOOR.doorSpan), hi - lo - 1)),
+        c = (horiz ? rm.x + d0.at * rm.w : rm.y + d0.at * rm.h) / C,
+        g0 = clamp(span === 1 ? Math.floor(c) : Math.round(c - span / 2), lo + 1, hi - span),
+        side = mirror ? MIRROR_DIR[d0.side] : d0.side,
+        // aynada yatay ağız x'te döner: [g0, g0 + span) → [N − g0 − span, N − g0)
+        a0 = horiz && mirror ? R / C - g0 - span : g0;
+      for (let k = 0; k < span; k++) {
+        const g = a0 + k;
+        put(
+          horiz ? g : side === 'w' ? x0 : x1,
+          horiz ? (side === 'n' ? y0 : y1) : g,
+          kind,
+          horiz ? 'h' : 'v',
+        );
+      }
+      const mid = (a0 + span / 2) * C;
       doors.push({
-        x: horiz ? gx * C + C / 2 : side === 'w' ? gx * C : gx * C + C,
-        y: horiz ? (side === 'n' ? gy * C : gy * C + C) : gy * C + C / 2,
+        x: horiz ? mid : side === 'w' ? x0 * C : x1 * C + C,
+        y: horiz ? (side === 'n' ? y0 * C : y1 * C + C) : mid,
         dir: side,
         kind: d0.kind ?? zoneKind,
         room: true,
+        span,
+        spawn: d0.spawn !== false,
       });
     }
   }
@@ -299,7 +327,7 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
     walls.push({ x: c.gx * C, y: c.gy * C, w: C, h: C, kind: c.kind, key, door: !!c.door });
   }
   walls.sort((a, b) => a.y - b.y || a.x - b.x);
-  return { items, pads, walls, doors };
+  return { items, pads, walls, doors, rooms };
 }
 
 /** Bir bloğun tam planı (dünya koordinatı). */
@@ -335,16 +363,29 @@ export function planBlock(bi: number, bj: number, seed: number): BlockPlan {
     pads: loc.pads.map(mv),
     walls: loc.walls.map(mv),
     doors: loc.doors.map(mv),
+    rooms: loc.rooms.map(mv),
   };
 }
 
+const EPS_D = 1e-6;
 /**
- * Kapı noktasının duvar hücresi (F6S açık kapı karesi): oda kapısı noktası hücrenin kenar ortasında; noktayı içeren
- * (kenar dahil) kapı hücresi. İşaretli kaynakta (duvarsız) ya da bozuk girdide null.
+ * Kapı noktasının duvar hücreleri (F6S açık kapı karesi; E6b geniş ağız): oda kapısı noktası ağzın dış kenar ortası;
+ * ağız boyunca (span hücre) noktanın hizasındaki kapı hücreleri, sırayla. İşaretli kaynakta (duvarsız), planda
+ * olmayan noktada ya da bozuk girdide boş.
  */
-export function doorCell(p: BlockPlan, x: number, y: number): PlanWall | null {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  return p.walls.find((w) => w.door && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h) ?? null;
+export function doorCells(p: BlockPlan, x: number, y: number): PlanWall[] {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return [];
+  const d = p.doors.find((d) => d.room && d.x === x && d.y === y);
+  if (!d) return [];
+  const half = (d.span * FLOOR.cell) / 2,
+    horiz = d.dir === 'n' || d.dir === 's';
+  return p.walls.filter((w) =>
+    !w.door
+      ? false
+      : horiz
+        ? y >= w.y && y <= w.y + w.h && w.x >= x - half - EPS_D && w.x + w.w <= x + half + EPS_D
+        : x >= w.x && x <= w.x + w.w && w.y >= y - half - EPS_D && w.y + w.h <= y + half + EPS_D,
+  );
 }
 
 /** Açık kapı karesi adı (`door_h_0` → `door_h_1`). */
@@ -365,14 +406,18 @@ function planCached(bi: number, bj: number, seed: number) {
   return p;
 }
 
-/** (x, y)'ye `maxD` içindeki kapılar (dünya; oda kapısı ve işaretli kaynak). Saf, tohumlu; bozuk girdi boş. */
+/**
+ * (x, y)'ye `maxD` içindeki grup doğuşu kapıları (dünya; oda kapısı ve işaretli kaynak, `spawn` olanlar; E6b kaçış
+ * kapıları aday değil). Saf, tohumlu; bozuk girdi boş.
+ */
 export function doorsNear(x: number, y: number, seed: number, maxD: number): PlanDoor[] {
   const out: PlanDoor[] = [];
   if (!Number.isFinite(x) || !Number.isFinite(y) || !(maxD > 0)) return out;
   const m2 = maxD * maxD;
   for (let i = blockOf(x - maxD); i <= blockOf(x + maxD); i++)
     for (let j = blockOf(y - maxD); j <= blockOf(y + maxD); j++)
-      for (const d of planCached(i, j, seed).doors) if ((d.x - x) ** 2 + (d.y - y) ** 2 <= m2) out.push(d);
+      for (const d of planCached(i, j, seed).doors)
+        if (d.spawn && (d.x - x) ** 2 + (d.y - y) ** 2 <= m2) out.push(d);
   return out;
 }
 

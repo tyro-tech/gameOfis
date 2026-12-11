@@ -7,7 +7,7 @@ import {
   LOBBY,
   blockOf,
   col,
-  doorCell,
+  doorCells,
   openKey,
   planBlock,
   type BlockPlan,
@@ -136,17 +136,20 @@ export class Office {
   }
 
   /**
-   * Açık kapı karesi (F6S, F6N `door_*_1`): grup çıkan kapının duvar hücresi (kapı noktası hücrenin kenar ortası)
-   * açık kareye geçer, liste dışına düşen kapanır. Karesi olmayan kapı (işaretli kaynak) atlanır. Yalnız çizim.
+   * Açık kapı karesi (F6S, F6N `door_*_1`): grup çıkan kapının duvar hücreleri (E6b: ağız boyunca span hücre, kapı
+   * noktası ağzın dış kenar ortası) açık kareye geçer, liste dışına düşen kapanır. Karesi olmayan kapı (işaretli
+   * kaynak) atlanır. Yalnız çizim.
    */
   private openDoors(open: GateDoor[] | null) {
     if (!open?.length && !this.opened.size) return;
     const want = new Set<Phaser.GameObjects.Image>();
     for (const d of open ?? []) {
-      const b = this.blocks.get(`${blockOf(d.x)},${blockOf(d.y)}`),
-        c = b && doorCell(b.plan, d.x, d.y),
-        m = c && b.doors.get(`${c.x},${c.y}`);
-      if (m) want.add(m);
+      const b = this.blocks.get(`${blockOf(d.x)},${blockOf(d.y)}`);
+      if (!b) continue;
+      for (const c of doorCells(b.plan, d.x, d.y)) {
+        const m = b.doors.get(`${c.x},${c.y}`);
+        if (m) want.add(m);
+      }
     }
     for (const m of this.opened)
       if (!want.has(m)) {

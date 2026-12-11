@@ -9,6 +9,9 @@
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // WALLS=1 / WALLS=0: E6 duvar çarpışması zorla açık (`?walls=1`) / kapalı; yoksa veri (office-rooms.json collide.player).
 // WALLBOT=1 (varsayılan): E6 duvarları varsa bot 24 px ileriye bakıp duvara yürümez, açık yöne döner; WALLBOT=0 kör bot.
+// (E6b: 64 px ileri bakan, 24 yönü puanlayan bot denendi; kazanma ve sv değişmedi, eski bot kaldı.)
+// Koşu başı (DUMP) `wallBlk`: takılma, joystick basılıyken istenen yolun %40'ından azını yürüyen adım oranı (duvarsız
+// taban ~%4,5); `wallHit`: bunlardan istenen yönde duvara değenler (duvar payı).
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
 // Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
@@ -397,6 +400,10 @@ for (const K of STRESS)
             minHp = 1,
             f = 0,
             lastHp = p.hp;
+          // E6b takılma: joystick basılıyken istenen yolun %40'ından azını yürüyen adım oranı (`blk.b`, duvarsızda da
+          // ~%4,5 taban: dondurma, sersemleme, yavaşlatma); duvar payı `blk.w`: bu adımda istenen yönde ayak kutusu duvara
+          // değiyor (yalnız duvarlı run)
+          const blk = { n: 0, b: 0, w: 0 };
           // fazla mesai ölçümü: saat başı süre (sn), boss süresi, seçilen lanetler, gün kazanıldı mı (stay)
           const ot = { hourAt: [0], bossAt: {}, bossSecs: {}, curses: [], dayWin: false, lastHour: 1 };
           for (; f < LIMIT / dt; f++) {
@@ -576,7 +583,32 @@ for (const K of STRESS)
                 }
               }
             }
-            G.step(dt);
+            {
+              const j = G.joy,
+                x0 = p.x,
+                y0 = p.y;
+              G.step(dt);
+              if (j) {
+                const want = p.spd * dt;
+                blk.n++;
+                if (want > 0.3 && Math.hypot(p.x - x0, p.y - y0) < 0.4 * want) {
+                  blk.b++;
+                  const W = G.walls,
+                    L = Math.hypot(j.x - j.ox, j.y - j.oy) || 1,
+                    c = W?.cfg;
+                  if (
+                    W &&
+                    W.hit(
+                      x0 + ((j.x - j.ox) / L) * (want + 1),
+                      y0 + c.foot + ((j.y - j.oy) / L) * (want + 1),
+                      c.hw,
+                      c.hh,
+                    )
+                  )
+                    blk.w++;
+                }
+              }
+            }
             stepped = true;
             if (G.pendingLv > 0 && !G.choosing && G.rt < G.lvlReady) waited = true;
             {
@@ -657,6 +689,8 @@ for (const K of STRESS)
             bossDead,
             win: G.over && G.t >= 900,
             stuck: !G.over,
+            wallBlk: blk.n ? +(blk.b / blk.n).toFixed(4) : 0, // E6b takılma (adım oranı, her nedenden)
+            wallHit: blk.n ? +(blk.w / blk.n).toFixed(4) : 0, // E6b duvar takılması (adım oranı, duvara değen)
             secs: Math.round(f * dt),
             t: Math.round(G.t),
             kills: p.kills,

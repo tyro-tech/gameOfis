@@ -6,12 +6,16 @@
 //      yönlendirmesi),
 //   2. kapının yanındaki duvara çapraz yürü → duvarı geçmez, duvar boyunca kayar,
 //   3. tohumlu rastgele joystick 900 adım: ayak kutusu hiçbir adımda katı hücreye girmez; sonunda yine kapıdan
-//      girilip çıkılır (sıkışma yok).
+//      girilip çıkılır (sıkışma yok),
+//   4. E6b iki yol: yakın bir odanın her kapısından ayrı ayrı çıkılır (oda ortasından kapının iç ağzına yürü, sonra
+//      dışarı; ayak odanın dışında, duvar içinde adım yok). Oda tuzak değil.
+// Veri bayrağı (office-rooms.json collide.player) açıksa varsayılan URL'le (oyuncunun gördüğü), kapalıysa ?walls=1.
 // Kareler: node game/tests/walls.mjs --shots <klasör> [--tag sonra] [--dist <dist>] → e6-<tag>-<cihaz>-<1|2|3>.png
-// (1 duvara yürüyüş/kayma, 2 kapıda, 3 oda içi). Eski build'de (duvarsız) yalnız kare alınır, denetim atlanır.
+// (1 duvara yürüyüş/kayma, 2 kapıda, 3 oda içi) + e6b-<tag>-<cihaz>-<1|2|3>.png (iki kapılı oda: 1 oda içi, 2 ikinci
+// kapıdan çıkış, 3 dışarıda). Eski build'de (duvarsız) yalnız kare alınır, denetim atlanır.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
@@ -26,6 +30,8 @@ const SHOTS = arg('--shots') && path.resolve(arg('--shots'));
 const TAG = arg('--tag') ?? 'sonra';
 const DIST = path.resolve(arg('--dist') ?? path.join(gameDir, 'dist'));
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const FLAG = JSON.parse(readFileSync(path.join(gameDir, 'src/data/office-rooms.json'), 'utf8')).collide
+  .player;
 
 const freePort = () =>
   new Promise((res) => {
@@ -86,12 +92,25 @@ const HELPERS = () => {
     return inWall;
   };
   const feet = () => ({ x: G.p.x, y: G.p.y + foot });
+  /** ayağı (tx, ty)'ye en çok n adımda yürüt (joystick hedefe), duvar içi adım sayısı */
+  const seek = (tx, ty, n) => {
+    let inWall = 0;
+    for (let i = 0; i < n; i++) {
+      const f = feet(),
+        dx = tx - f.x,
+        dy = ty - f.y,
+        L = Math.hypot(dx, dy);
+      if (L < 2) break;
+      inWall += walk(dx / L, dy / L, 1);
+    }
+    return inWall;
+  };
   const put = (fx, fy) => {
     G.p.x = fx;
     G.p.y = fy - foot;
     G.joyV = { x: 0, y: 0 };
   };
-  window.__e6 = { G, foot, walk, feet, put, raf };
+  window.__e6 = { G, foot, walk, feet, put, raf, seek };
 };
 
 async function capture(dev) {
@@ -105,8 +124,8 @@ async function capture(dev) {
   pg.on('pageerror', (e) => errs.push(`${dev.id} PAGE ${e.message}`));
   pg.on('console', (m) => m.type() === 'error' && errs.push(`${dev.id} CONSOLE ${m.text()}`));
   const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 30000 });
-  // veri bayrağı kapalıyken de sistem sınanır (E6: collide.player 0, ölçüm walls.ts başı)
-  await pg.goto(`http://localhost:${port}/?test&modes=0&walls=1&sa=${dev.sa}`);
+  // veri bayrağı açıksa oyuncunun gördüğü varsayılan; kapalıyken de sistem sınanır (?walls=1)
+  await pg.goto(`http://localhost:${port}/?test&modes=0${FLAG ? '' : '&walls=1'}&sa=${dev.sa}`);
   await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
   await pg.evaluate((sv) => {
     localStorage.clear();
@@ -269,7 +288,91 @@ async function capture(dev) {
       `rastgele yürüyüşten sonra kapı yine geçilir: ${JSON.stringify(back)}`,
     );
   }
+
+  // 4 (E6b): iki yol. Yakın bloklarda ≥ 2 kapılı bir oda; her kapısından ayrı ayrı çık.
+  let room = null;
+  for (const [bi, bj] of [
+    [0, 1],
+    [1, 0],
+    [0, -1],
+    [-1, 0],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
+    [0, 2],
+    [2, 0],
+  ]) {
+    room = await pg.evaluate(
+      async ([bi, bj]) => {
+        const { G, put, walk, raf } = window.__e6;
+        put(bi * 320, bj * 320 + 150);
+        walk(null, 0, 1);
+        for (let i = 0; i < 4; i++) await raf();
+        const p = G.office.plans().find((q) => q.bi === bi && q.bj === bj);
+        for (const r of p?.rooms ?? []) {
+          const on = (d) =>
+            (d.x >= r.x && d.x <= r.x + r.w && (d.y === r.y || d.y === r.y + r.h)) ||
+            (d.y >= r.y && d.y <= r.y + r.h && (d.x === r.x || d.x === r.x + r.w));
+          const ds = p.doors.filter((d) => d.room && on(d));
+          if (ds.length >= 2) return { r, doors: ds, variant: p.variant };
+        }
+        return null;
+      },
+      [bi, bj],
+    );
+    if (room) break;
+  }
+  if (!room && hasWalls) fails.push(`${dev.id}: iki kapılı oda yok (E6b verisi)`);
+  if (room) {
+    console.log(
+      `  oda ${room.variant} (${room.r.x},${room.r.y} ${room.r.w}×${room.r.h}) kapı ${room.doors.length}`,
+    );
+    const OUT = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+    for (let k = 0; k < room.doors.length; k++) {
+      const d = room.doors[k],
+        last = k === room.doors.length - 1;
+      const r = await pg.evaluate(
+        ([R, d, o]) => {
+          const { put, walk, seek } = window.__e6;
+          put(R.x + R.w / 2, R.y + R.h / 2);
+          walk(null, 0, 1);
+          const w1 = seek(d.x - o[0] * 20, d.y - o[1] * 20, 400);
+          return { w1 };
+        },
+        [room.r, d, OUT[d.dir]],
+      );
+      if (last && k > 0) await shotB(pg, dev, 1);
+      const out = await pg.evaluate(([o]) => ({ w2: window.__e6.walk(o[0], o[1], 30) }), [OUT[d.dir]]);
+      if (last && k > 0) await shotB(pg, dev, 2);
+      const fin = await pg.evaluate(
+        ([R, d, o]) => {
+          const { walk, feet } = window.__e6;
+          const w3 = walk(o[0], o[1], 60);
+          const f = feet(),
+            depth = (f.x - d.x) * o[0] + (f.y - d.y) * o[1],
+            inside = f.x > R.x && f.x < R.x + R.w && f.y > R.y && f.y < R.y + R.h;
+          return { w3, depth: Math.round(depth), inside };
+        },
+        [room.r, d, OUT[d.dir]],
+      );
+      if (last && k > 0) await shotB(pg, dev, 3);
+      const inWall = r.w1 + out.w2 + fin.w3;
+      if (hasWalls)
+        ok(
+          fin.depth > 24 && !fin.inside && inWall === 0,
+          `iki yol: ${k + 1}. kapıdan (${d.dir} ${d.x},${d.y}, ağız ${d.span * 16}) çıkış: derinlik ${fin.depth}, duvar içi ${inWall}`,
+        );
+    }
+  }
   await ctx.close();
+}
+
+async function shotB(pg, dev, k) {
+  if (!SHOTS) return;
+  await pg.evaluate(() => window.__e6.raf());
+  await pg.waitForTimeout(250);
+  await pg.screenshot({ path: path.join(SHOTS, `e6b-${TAG}-${dev.id}-${k}.png`) });
 }
 
 try {

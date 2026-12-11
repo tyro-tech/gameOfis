@@ -5,11 +5,11 @@
  *   planın duvar hücresi, kapı değil ve türü `collide.kinds` içinde (beton `wall`, cam `glass`). Blok bitleri ilk
  *   sorguda `planBlock`'tan bir kez çıkar, en çok `collide.cache` blok bellekte kalır; sorgu O(1) (blok anahtarı +
  *   bit), son blok ayrıca tutulur (oyuncu çoğu karede aynı bloktadır).
- * - Açma: veri bayrağı `collide.player` (şu an 0, kapalı: E6 denge ölçümü, aşağıda), yerelde `?walls=1` / `?walls=0`.
- *   Ölçüm (balance:gate hızlı, tohum 1 / 101; önce 7 / 10 kırmızı): tam (beton + cam) 12 / 13, yalnız beton 9 / 13;
- *   kazanma ~%40 → ~%34 (kırmızı sayısı kaotik: hareketteki ULP farkı bile 9 / 13 verdi, kazanma %42; sağlam sinyal
- *   kazanma düşüşü). Kök neden: odalar tek 16'lık kapılı kapalı kutu, düşman duvardan geçer, oyuncu geçemez →
- *   oda tuzak olur. Açmadan önce oda yerleşimi (ikinci kapı / geniş ağız) + kapı ölçümü gerekir.
+ * - Açma: veri bayrağı `collide.player` (E6b'den beri 1, açık; Cenk 2026-12-11), yerelde `?walls=1` / `?walls=0`.
+ *   E6 ölçümü tek kapılı odalarla kapalı kalmıştı. E6b: her odaya ikinci kapı (`office-rooms.json`, kaçış kapısı
+ *   `spawn: false`); balance:gate hızlı, tohum 1/101/201/301: kırmızı 7 → 6 (hepsi main'de de kırmızı olan iki modlu
+ *   satırlar), kazanma %44,1 → %42,9, duvar takılması ~%0,1 adım. Tek/çift kapı ve 16–64 px ağız aynı kazanmayı verdi:
+ *   kayıp oda tuzağından değil, düşmanın duvardan geçip oyuncunun geçememesinden (bilinçli; aşağıda).
  * - Kim çarpışır: yalnız oyuncu (`collide.player`). Düşman, mermi ve AoE duvardan geçer: yol bulma telefon bütçesine
  *   sığmaz, basit kayan düşman ise odanın dışında yığılıp duvarın ardındaki oyuncuya ulaşamaz (mermi geçtiği için
  *   oda kampı açığı; E6 ölçümü raporda).
@@ -186,7 +186,6 @@ export function slide(g: WallGrid, b: Body, dx: number, dy: number, cfg: WallCfg
   return blocked;
 }
 
-/** Run'ın duvar ızgarası (kat planı varsa); `collide.player` 0 iken yok (eski serbest yürüyüş). */
 /** Özellik açık mı: `?walls=1` açar, `?walls=0` kapatır; yoksa veri bayrağı `collide.player`. */
 export function wallsOn(search: string, cfg: WallCfg = FLOOR.collide): boolean {
   const m = /[?&]walls=([01])\b/.exec(search);

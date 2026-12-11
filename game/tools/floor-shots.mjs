@@ -4,6 +4,7 @@
 // Telefon 402×874 DPR 3 dokunmatik ve PC 1920×1080 DPR 1. Dünya `manual: true`, tohum 7: iki sürümde aynı run.
 // Kareler: oyun başı (lobi) ve 2 dk (oyun içi 120 sn simülasyon, sağ alta yürüyüş) sonra uzak bölge.
 // Sessiz: ?test, of_mute=1, --mute-audio.
+// WALLS=1 / WALLS=0: duvar çarpışması zorla açık / kapalı (`?walls=`); yoksa veri bayrağı (E6b önce/sonra ölçümü).
 // Kullanım: node game/tools/floor-shots.mjs <çıktı> ad=dist-klasörü [ad=dist-klasörü…]
 //   → <çıktı>/f6m-<ad>-<cihaz>-<lobby|far>.png, iki ad verilirse <çıktı>/f6m-compare-<cihaz>.png; ölçüm stdout'a JSON
 import { spawn } from 'node:child_process';
@@ -16,6 +17,7 @@ import { chromium } from 'playwright';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
 const [outArg, ...distArgs] = process.argv.slice(2);
+const WALLQ = process.env.WALLS === '1' ? '&walls=1' : process.env.WALLS === '0' ? '&walls=0' : '';
 const OUT = path.resolve(outArg ?? path.join(gameDir, 'tests/shots-floor'));
 mkdirSync(OUT, { recursive: true });
 const DISTS = (distArgs.length ? distArgs : [`after=${path.join(gameDir, 'dist')}`]).map((a) => {
@@ -95,7 +97,7 @@ async function capture(dist, port, dev) {
     throw new Error(`sahne açılmadı: ${to} ${JSON.stringify(errs)}`);
   };
   const shot = (name) => pg.screenshot({ path: path.join(OUT, `f6m-${dist.name}-${dev.id}-${name}.png`) });
-  await pg.goto(`http://localhost:${port}/?test&modes=0&sa=${dev.sa}`);
+  await pg.goto(`http://localhost:${port}/?test&modes=0&sa=${dev.sa}${WALLQ}`);
   await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
   await pg.evaluate((sv) => {
     localStorage.clear();
