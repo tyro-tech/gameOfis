@@ -13,6 +13,7 @@ import {
   leaveLabel,
   muratHere,
   objHit,
+  heroBox,
   hitFree,
   objArt,
   artPt,
@@ -259,6 +260,10 @@ describe('yerleşim (T32c, B panorama camı): tam sayı ölçek, ofs + p·k, hed
         expect(inside(h, W, H), `${id} ${o.id} ekranda`).toBe(true);
         const t = tagBox(o, L, 72, 22);
         expect(inSafe(t, L), `${id} ${o.id} etiketi güvenli alanda`).toBe(true);
+        if (o.act !== 'leave') {
+          expect(boxOverlap(t, L.btn), `${id} ${o.id} etiketi × Devam`).toBe(false);
+          expect(boxOverlap(t, heroBox(L)), `${id} ${o.id} etiketi × kahraman`).toBe(false);
+        }
       }
       // ayrı hedefler: dokunma kutuları birbirini örtmez (öndeki üstte olsa da)
       const hits = ROOM.objects.map((o) => [o.id, objHit(o, L)] as const);
@@ -308,6 +313,25 @@ describe('balon yerleşimi', () => {
     const low = placeBubble({ x: 200, y: 100 }, 120, 60, area, 12);
     expect(low.down).toBe(false);
     expect(low.y).toBe(112);
+  });
+  it('Devam düğmesini örtmez: önce düğmenin üstüne çıkar, yer yoksa ucun altına', () => {
+    const btn: Box = { x: 115, y: 368, w: 172, h: 48 };
+    // telefon: Murat'ın başı düğmenin hemen altında; balon başın üstüne konunca düğmeyi örterdi
+    const b = placeBubble({ x: 84, y: 393 }, 258, 57, area, 12, [btn]);
+    expect(boxOverlap(b, btn)).toBe(false);
+    expect(b.y + b.h).toBeLessThanOrEqual(btn.y);
+    expect(b.down).toBe(true);
+    // engel yoksa bugünkü kural
+    expect(placeBubble({ x: 84, y: 393 }, 258, 57, area, 12)).toEqual(
+      placeBubble({ x: 84, y: 393 }, 258, 57, area, 12, []),
+    );
+  });
+  it('engelin üstü başa uzaksa seçilmez: ayağın altına iner (kuyruk yukarı)', () => {
+    const first: Box = { x: 60, y: 430, w: 320, h: 80 }; // önceki balon (başın hemen üstünde)
+    const b = placeBubble({ x: 138, y: 552 }, 260, 57, area, 12, [first], 648);
+    expect(b.down).toBe(false);
+    expect(b.y).toBe(660);
+    expect(boxOverlap(b, first)).toBe(false);
   });
   it('iki balon şeride bölünür: soldaki uç sol şerit, şeritler örtüşmez ve alanda', () => {
     const [a, b] = bubbleLanes({ x: 300 }, { x: 60 }, area, 8);

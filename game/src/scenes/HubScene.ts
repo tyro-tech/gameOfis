@@ -591,15 +591,24 @@ export class HubScene extends Phaser.Scene {
     return ROOM_LABEL[o.act];
   }
 
-  /** Konuşanın balon ucu (sanat pikseli → mantıksal): istasyonun `bubble` noktası; persona/diğerleri kahramanın başı. */
+  /**
+   * Konuşanın balon ucu ve ayağı (sanat pikseli → mantıksal): istasyonun `bubble` noktası (ayak: görünen kutunun altı);
+   * persona ve diğerleri kahramanın başı.
+   */
   private tipOf(who: string) {
     const L = this.L,
-      A = HUB_LAYOUT[L.form];
-    if (who === 'murat' || who === DEFTER) return artPt(L, A.stations.murat.bubble);
-    if (who === 'bedo') return artPt(L, A.stations.bedo.bubble);
-    const vis = ROOM.objects.find((o) => o.act === 'visit');
-    if (who === this.visitor && vis) return artPt(L, objArt(vis, L.form, this.visitor).bubble);
-    return artPt(L, charArt(A.hero).bubble);
+      A = HUB_LAYOUT[L.form],
+      vis = ROOM.objects.find((o) => o.act === 'visit'),
+      a =
+        who === 'murat' || who === DEFTER
+          ? A.stations.murat
+          : who === 'bedo'
+            ? A.stations.bedo
+            : who === this.visitor && vis
+              ? objArt(vis, L.form, this.visitor)
+              : charArt(A.hero),
+      p = artPt(L, a.bubble);
+    return { x: p.x, y: p.y, foot: artPt(L, [0, a.box[1] + a.box[3]]).y };
   }
 
   /** Balon alanı: güvenli alan, üst şerit (başlık + Ana menü) hariç. */
@@ -614,7 +623,13 @@ export class HubScene extends Phaser.Scene {
    * şerit + üst kenarda ad sekmesi, kuyruk konuşanın başına. Piksel ızgarası sanat pikseli (`k`), kart sanatın
    * ızgarasına oturur. Metin dengeli kırılır (tek kelime alt satıra düşmez).
    */
-  private bubble(who: string, text: string, tip: { x: number; y: number }, lane: Box) {
+  private bubble(
+    who: string,
+    text: string,
+    tip: { x: number; y: number; foot: number },
+    lane: Box,
+    avoid: Box[] = [],
+  ) {
     const L = this.L,
       PX = L.k,
       STRIP_W = (CHAT_STRIP + 1) * PX,
@@ -638,7 +653,7 @@ export class HubScene extends Phaser.Scene {
       lines = (w: number) => (body.setWordWrapWidth(w, false), body.getWrappedText(text).length);
     body.setWordWrapWidth(balancedWidth(lines, wrapMax, wrapMax * 0.45), false);
     const tw = Math.ceil((name.width + 10) / PX),
-      th = Math.ceil((name.height + 2) / PX),
+      th = Math.ceil(name.height / PX) + 2, // yazı + üst/alt kontur (k = 4'te kontur yazıyı yemesin)
       over = Math.round(th * 0.6) * PX, // ad sekmesinin kartın üstüne taşan kısmı
       wL = Math.max(tw + 8, Math.ceil((body.width + PADX * 2 + STRIP_W) / PX)),
       hL = Math.ceil((body.height + PADY * 2 + over / 2) / PX),
@@ -646,7 +661,16 @@ export class HubScene extends Phaser.Scene {
       h = hL * PX,
       gap = (CHAT_TAIL + 1) * PX,
       area = { ...lane, y: lane.y + over, h: lane.h - over },
-      b = placeBubble(tip, w, h, area, gap),
+      // Devam örtülmez; ad sekmesi kartın üstüne taştığı için engel o kadar aşağı uzatılır
+      b = placeBubble(
+        tip,
+        w,
+        h,
+        area,
+        gap,
+        [L.btn, ...avoid].map((o) => ({ ...o, h: o.h + over })),
+        tip.foot + over,
+      ),
       // sanat ızgarasına oturt (alan içinde kalarak)
       snap = (v: number, o: number, lo: number, hi: number) =>
         Math.max(lo, Math.min(hi, o + Math.round((v - o) / PX) * PX)),
@@ -693,7 +717,7 @@ export class HubScene extends Phaser.Scene {
       tipA = this.tipOf(who),
       tipB = reply ? this.tipOf(reply.who === who ? this.entry.persona : reply.who) : null;
     let a = this.bubble(who, text, tipA, area),
-      b = reply && tipB ? this.bubble(reply.who, reply.text, tipB, area) : null;
+      b = reply && tipB ? this.bubble(reply.who, reply.text, tipB, area, [a.box]) : null;
     if (b && tipB && boxOverlap(a.box, b.box)) {
       a.c.destroy();
       b.c.destroy();

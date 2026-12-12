@@ -338,26 +338,44 @@ export function objHit(o: RoomObj, L: RoomLayout, visitor: string | null = null)
   return artBox(L, hitRect(objArt(o, L.form, visitor).box, L.k));
 }
 
+/** Kahramanın görünen gövdesi (mantıksal piksel; etiketler bunu örtmez). */
+export const heroBox = (L: RoomLayout): Box => artBox(L, charArt(HUB_LAYOUT[L.form].hero).box);
+
 /**
- * Etiket kutusu (mantıksal piksel): üst ortası nesnenin `tag` noktası (nesnenin altı). Güvenli alanın altına
- * taşarsa başın/nesnenin üstüne (`bubble`) çıkar; yatayda güvenli alana kıstırılır.
+ * Etiket kutusu (mantıksal piksel): üst ortası nesnenin `tag` noktası (nesnenin altı). Devam düğmesini ve kahramanın
+ * başını örtmez: önce yatayda en yakın boş yere kayar (en çok etiket genişliği), olmazsa nesnenin üstüne (`bubble`)
+ * çıkar; güvenli alanın altına taşarsa da üste. Yatayda güvenli alana kıstırılır.
  */
 export function tagBox(o: RoomObj, L: RoomLayout, w: number, h: number, visitor: string | null = null): Box {
   const a = objArt(o, L.form, visitor),
     p = artPt(L, a.tag),
-    x = Math.round(clamp(p.x - w / 2, L.safe.x + 2, L.safe.x + L.safe.w - w - 2));
-  if (p.y + h <= L.safe.y + L.safe.h - 2) return { x, y: Math.round(p.y), w, h };
-  const q = artPt(L, a.bubble);
-  return { x, y: Math.round(q.y - h - 2), w, h };
+    q = artPt(L, a.bubble),
+    block = [L.btn, heroBox(L)].filter((b) => b.w > 0),
+    lo = L.safe.x + 2,
+    hi = L.safe.x + L.safe.w - w - 2,
+    bottom = L.safe.y + L.safe.h - 2,
+    at = (x: number, y: number): Box => ({ x: Math.round(clamp(x, lo, hi)), y: Math.round(y), w, h }),
+    free = (b: Box) => b.y >= L.safe.y && b.y + b.h <= bottom && !block.some((k) => overlaps(k, b));
+  for (const y of [p.y, q.y - h - 2])
+    for (let i = 0; i <= w; i += 2)
+      for (const dx of i ? [-i, i] : [0]) {
+        const b = at(p.x - w / 2 + dx, y);
+        if (free(b)) return b;
+      }
+  return p.y + h <= bottom ? at(p.x - w / 2, p.y) : at(p.x - w / 2, q.y - h - 2);
 }
 
 /** Konuşma balonu: kutu (mantıksal piksel) ve kuyruğun yönü (`down`: balon başın üstünde, kuyruk aşağı). */
 export interface BubbleBox extends Box {
   down: boolean;
 }
+/** Engelden kaçan balonun başa en çok uzaklığı (mantıksal px; daha uzağı konuşandan kopuk görünür). */
+export const BUBBLE_REACH = 40;
 /**
- * Balonu ucun (`tip`, başın üstü) üstüne koy: yatayda uca ortalı, `area`ya kıstırılı; üstte yer yoksa ucun altına
- * (kuyruk yukarı). `gap` kuyruk + ad sekmesi payı.
+ * Balonu ucun (`tip`, başın üstü) üstüne koy: yatayda uca ortalı, `area`ya kıstırılı. `gap` kuyruk + ad sekmesi
+ * payı. `avoid` (Devam düğmesi, önceki balon) örtülmez; sıra: ucun üstü → engel ile baş arasındaki boşluk → engelin
+ * üstü (başa `BUBBLE_REACH` içinde) → ayağın altı (`foot`, kuyruk yukarı) → engelin altı (aynı sınır). Hiçbiri olmazsa
+ * bugünkü kural (üst, yoksa alt; alana kıstırılı).
  */
 export function placeBubble(
   tip: { x: number; y: number },
@@ -365,11 +383,30 @@ export function placeBubble(
   h: number,
   area: Box,
   gap: number,
+  avoid: Box[] = [],
+  foot = tip.y,
 ): BubbleBox {
   const x = Math.round(clamp(tip.x - w / 2, area.x, area.x + area.w - w)),
-    up = tip.y - gap - h;
-  if (up >= area.y) return { x, y: Math.round(up), w, h, down: true };
-  return { x, y: Math.round(Math.min(tip.y + gap, area.y + area.h - h)), w, h, down: false };
+    yLo = area.y,
+    yHi = area.y + area.h - h,
+    top = tip.y - gap, // balonun altı en çok burada (baş üstü)
+    bot = foot + gap, // ayak altı: balonun üstü en az burada
+    ok = (y: number) => y >= yLo && y <= yHi && !avoid.some((o) => overlaps(o, { x, y, w, h })),
+    cand: { y: number; down: boolean }[] = [{ y: top - h, down: true }];
+  for (const o of avoid)
+    if (o.y + o.h <= tip.y) cand.push({ y: Math.min(o.y + o.h + 2, top - h), down: true });
+  for (const o of avoid) {
+    const y = Math.min(top, o.y - 2) - h;
+    if (top - (y + h) <= BUBBLE_REACH) cand.push({ y, down: true });
+  }
+  cand.push({ y: bot, down: false });
+  for (const o of avoid) {
+    const y = Math.max(bot, o.y + o.h + 2);
+    if (y - bot <= BUBBLE_REACH) cand.push({ y, down: false });
+  }
+  for (const c of cand) if (ok(c.y)) return { x, y: Math.round(c.y), w, h, down: c.down };
+  if (top - h >= area.y) return { x, y: Math.round(top - h), w, h, down: true };
+  return { x, y: Math.round(Math.min(tip.y + gap, yHi)), w, h, down: false };
 }
 /**
  * İki balon (konuşan + kahramanın cevabı) üst üste binerse alanı ikiye böl: soldaki uç sol şeridi, sağdaki sağ
