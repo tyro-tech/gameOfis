@@ -428,14 +428,21 @@ import { HUB_ROOM_FRAMES, hubRoomPixels } from '../art/hub-room-art';
 /** Doku anahtarı: bütün T32b kareleri tek tuvalde (kare adları `HUB_ROOM_FRAMES`). */
 export const HUB_ROOM_TEX = 'hub_room';
 
+/** Atlas yerleşimi + RGBA pikselleri (saf; birim testte ve süre ölçümünde Phaser'sız çalışır). */
+export interface HubRoomAtlas {
+  w: number;
+  h: number;
+  frames: { n: string; x: number; y: number; w: number; h: number }[];
+  rgba: Uint8ClampedArray;
+}
+
 /**
- * T32b sanatını Phaser'a tek doku olarak kurar (zaten varsa dokunmaz). Kare adı = `HubAnim.frames` öğesi;
- * `scene.add.image(x, y, HUB_ROOM_TEX, ad).setOrigin(0).setScale(k)` (k tam sayı, `at` sol üst).
+ * Bütün T32b karelerini tek RGBA tamponuna dizer (satır satır, en çok 512 px genişlik, kareler arası 1 px boşluk).
+ * Renkler `#rrggbb`; boş piksel saydam. Piksel başına `fillRect` yerine tek tampon (T32c: telefonda kurulum takılmasın).
  */
-export function addHubRoomTexture(scene: Phaser.Scene) {
-  if (scene.textures.exists(HUB_ROOM_TEX)) return HUB_ROOM_TEX;
+export function hubRoomAtlas(): HubRoomAtlas {
   const maxW = 512,
-    pos: { n: string; x: number; y: number; w: number; h: number }[] = [];
+    frames: HubRoomAtlas['frames'] = [];
   let x = 0,
     y = 0,
     rowH = 0,
@@ -447,26 +454,54 @@ export function addHubRoomTexture(scene: Phaser.Scene) {
       y += rowH + 1;
       rowH = 0;
     }
-    pos.push({ n, x, y, w: g.w, h: g.h });
+    frames.push({ n, x, y, w: g.w, h: g.h });
+    W = Math.max(W, x + g.w);
     x += g.w + 1;
     rowH = Math.max(rowH, g.h);
-    W = Math.max(W, x);
   }
-  const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = y + rowH;
-  const c = cv.getContext('2d')!;
-  for (const p of pos) {
-    const g = hubRoomPixels(p.n)!;
-    for (let j = 0; j < g.h; j++)
-      for (let i = 0; i < g.w; i++) {
+  const H = y + rowH,
+    rgba = new Uint8ClampedArray(W * H * 4),
+    cache = new Map<string, number>();
+  for (const f of frames) {
+    const g = hubRoomPixels(f.n)!;
+    for (let j = 0; j < g.h; j++) {
+      let o = ((f.y + j) * W + f.x) * 4;
+      for (let i = 0; i < g.w; i++, o += 4) {
         const col = g.px[j * g.w + i];
         if (!col) continue;
-        c.fillStyle = col;
-        c.fillRect(p.x + i, p.y + j, 1, 1);
+        let v = cache.get(col);
+        if (v === undefined) cache.set(col, (v = parseInt(col.slice(1, 7), 16)));
+        rgba[o] = v >> 16;
+        rgba[o + 1] = (v >> 8) & 255;
+        rgba[o + 2] = v & 255;
+        rgba[o + 3] = 255;
       }
+    }
   }
+  return { w: W, h: H, frames, rgba };
+}
+
+/** Son doku kurulumunun süresi (ms; ölçüm ve test sondası). */
+export let hubRoomTexMs = 0;
+
+/**
+ * T32b sanatını Phaser'a tek doku olarak kurar (zaten varsa dokunmaz). Kare adı = `HubAnim.frames` öğesi;
+ * `scene.add.image(x, y, HUB_ROOM_TEX, ad).setOrigin(0).setScale(k)` (k tam sayı, `at` sol üst). Tuval tek
+ * `putImageData` ile dolar (`hubRoomAtlas`).
+ */
+export function addHubRoomTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists(HUB_ROOM_TEX)) return HUB_ROOM_TEX;
+  const t0 = performance.now(),
+    a = hubRoomAtlas(),
+    cv = document.createElement('canvas');
+  cv.width = a.w;
+  cv.height = a.h;
+  const c = cv.getContext('2d')!;
+  const img = c.createImageData(a.w, a.h);
+  img.data.set(a.rgba);
+  c.putImageData(img, 0, 0);
   const t = scene.textures.addCanvas(HUB_ROOM_TEX, cv);
-  if (t) for (const p of pos) t.add(p.n, 0, p.x, p.y, p.w, p.h);
+  if (t) for (const p of a.frames) t.add(p.n, 0, p.x, p.y, p.w, p.h);
+  hubRoomTexMs = performance.now() - t0;
   return HUB_ROOM_TEX;
 }

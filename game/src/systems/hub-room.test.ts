@@ -14,7 +14,7 @@ import {
   muratHere,
   objHit,
   heroBox,
-  hitFree,
+  charArt,
   objArt,
   artPt,
   boxOverlap,
@@ -199,6 +199,12 @@ describe('atlanabilirlik (≤ 10 sn)', () => {
 });
 
 describe('yerleşim (T32c, B panorama camı): tam sayı ölçek, ofs + p·k, hedef ≥ 44 pt', () => {
+  const artBox = (L: { art: Box; k: number }, r: [number, number, number, number]): Box => ({
+    x: L.art.x + r[0] * L.k,
+    y: L.art.y + r[1] * L.k,
+    w: r[2] * L.k,
+    h: r[3] * L.k,
+  });
   const inside = (b: Box, W: number, H: number) => b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H;
   const inSafe = (b: Box, L: { safe: Box }) =>
     b.x >= L.safe.x &&
@@ -211,7 +217,9 @@ describe('yerleşim (T32c, B panorama camı): tam sayı ölçek, ofs + p·k, hed
     ['iphone-402-notch', 402, 874, 59, 34, 'phone', 3],
     ['iphone-390', 390, 844, 47, 34, 'phone', 3],
     ['iphone-se', 375, 667, 20, 0, 'phone', 2],
-    ['tablet', 768, 1024, 24, 20, 'phone', 3],
+    ['tablet', 768, 1024, 24, 20, 'phone', 4],
+    ['iphone-mini', 375, 812, 44, 34, 'phone', 2],
+    ['iphone-max', 430, 932, 59, 34, 'phone', 3],
     ['pc-720', 1280, 720, 0, 0, 'pc', 4],
     ['1366', 1366, 768, 0, 0, 'pc', 4],
     ['1080p', 960, 540, 0, 0, 'pc', 3],
@@ -228,11 +236,7 @@ describe('yerleşim (T32c, B panorama camı): tam sayı ölçek, ofs + p·k, hed
       expect([L.art.w, L.art.h]).toEqual([A.size[0] * L.k, A.size[1] * L.k]);
       // ofs + p·k
       expect(artPt(L, [10, 20])).toEqual({ x: L.art.x + 10 * L.k, y: L.art.y + 20 * L.k });
-      // sahne şeridi (tavan şeridi + zemin kırpığı hariç) güvenli alanın içinde
-      const keepTop = L.art.y + A.safeTop * L.k,
-        keepBot = L.art.y + (A.size[1] - (form === 'phone' ? ROOM_FIT.PHONE_FLOOR_CROP : 0)) * L.k;
-      expect(keepTop).toBeGreaterThanOrEqual(top);
-      expect(keepBot).toBeLessThanOrEqual(H - bottom);
+      const keepBot = L.art.y + (A.size[1] - (form === 'phone' ? ROOM_FIT.PHONE_FLOOR_CROP : 0)) * L.k;
       for (const b of [L.btn, L.menu]) expect(inSafe(b, L), `${id} ${JSON.stringify(b)}`).toBe(true);
       expect(L.btn.h).toBeGreaterThanOrEqual(44);
       expect(L.menu.h).toBeGreaterThanOrEqual(44);
@@ -240,24 +244,57 @@ describe('yerleşim (T32c, B panorama camı): tam sayı ölçek, ofs + p·k, hed
       expect(boxOverlap(L.menu, L.btn), `${id} Geri × Devam`).toBe(false);
       for (const o of ROOM.objects)
         expect(boxOverlap(L.menu, objHit(o, L)), `${id} Geri × ${o.id}`).toBe(false);
-      // Devam = asansörün etiketi: düğmenin üst kenarı asansörün tag noktasında (ya da güvenli alana kıstırılmış)
       const door = ROOM.objects.find((o) => o.act === 'leave')!,
-        tag = artPt(L, HUB_LAYOUT[form].stations.elevator.tag),
         eh = objHit(door, L);
-      expect(Math.abs(L.btn.y - tag.y)).toBeLessThanOrEqual(1);
-      expect(L.btn.x < eh.x + eh.w && eh.x < L.btn.x + L.btn.w, `${id} düğme asansörün altında`).toBe(true);
-      // Devam başka hedefi örtmez; dar ekranda (SE) örterse örtülen kutuda ≥ 44 pt açık şerit kalır, kişi örtülmez
-      for (const o of ROOM.objects.filter((q) => q.act !== 'leave')) {
-        const h = objHit(o, L);
-        expect(hitFree(h, L.btn), `${id} ${o.id} × Devam`).toBe(true);
-        if (id !== 'iphone-se') expect(boxOverlap(h, L.btn), `${id} ${o.id} × Devam`).toBe(false);
-        else if (['talk', 'visit', 'bedo'].includes(o.act))
-          expect(boxOverlap(h, L.btn), `${id} ${o.id}`).toBe(false);
+      if (form === 'phone') {
+        // başparmak bölgesi: Devam altta, güvenli alanın üstünde, tam genişliğe yakın, ≥ 52 pt
+        const P = L.panel!,
+          sb = L.safe.y + L.safe.h;
+        expect(L.btn.h).toBeGreaterThanOrEqual(52);
+        expect(L.btn.y + L.btn.h).toBeLessThanOrEqual(sb - 4);
+        expect(L.btn.y + L.btn.h).toBeGreaterThanOrEqual(sb - 16);
+        expect(L.btn.w).toBeGreaterThanOrEqual(Math.min(L.safe.w * 0.85, 480));
+        // diyalog paneli Devam'ın hemen üstünde, güvenli alanda; sahne (zemin kırpığı hariç) panelin üstünde biter
+        expect(inSafe(P, L)).toBe(true);
+        expect(P.y + P.h).toBeLessThanOrEqual(L.btn.y);
+        expect(L.btn.y - (P.y + P.h)).toBeLessThanOrEqual(12);
+        expect(keepBot).toBeLessThanOrEqual(P.y);
+        // ölçek küçülmez, tavan kırpılır: en çok PHONE_CEIL_MAX
+        expect(L.art.y + ROOM_FIT.PHONE_CEIL_MAX * L.k).toBeGreaterThanOrEqual(top);
+        // panel kafaları, Murat'ın tezgâhını, Timur'u, Bedo'yu örtmez; asansör (Devam) görünür, ≥ 44 pt
+        const F = HUB_LAYOUT.phone,
+          bodies = [
+            charArt(F.hero).box,
+            charArt(F.visitor).box,
+            F.stations.murat.box,
+            F.stations.timur.box,
+            F.stations.bedo.box,
+            [0, F.stations.murat.at[1], 58, 58] as [number, number, number, number],
+          ];
+        for (const r of bodies) expect(boxOverlap(P, artBox(L, r)), `${id} panel × ${r}`).toBe(false);
+        expect(Math.min(eh.w, eh.h)).toBeGreaterThanOrEqual(ROOM_FIT.MIN_PT);
+        for (const o of ROOM.objects) {
+          expect(boxOverlap(objHit(o, L), P), `${id} ${o.id} × panel`).toBe(false);
+          expect(boxOverlap(objHit(o, L), L.btn), `${id} ${o.id} × Devam`).toBe(false);
+          expect(boxOverlap(tagBox(o, L, 72, 22), P), `${id} ${o.id} etiketi × panel`).toBe(false);
+        }
+      } else {
+        expect(L.panel).toBeNull();
+        // sahne şeridi (tavan şeridi hariç) güvenli alanın içinde
+        expect(L.art.y + A.safeTop * L.k).toBeGreaterThanOrEqual(top);
+        expect(keepBot).toBeLessThanOrEqual(H - bottom);
+        // Devam = asansörün etiketi: düğmenin üst kenarı asansörün tag noktasında
+        const tag = artPt(L, HUB_LAYOUT[form].stations.elevator.tag);
+        expect(Math.abs(L.btn.y - tag.y)).toBeLessThanOrEqual(1);
+        expect(L.btn.x < eh.x + eh.w && eh.x < L.btn.x + L.btn.w, `${id} düğme asansörün altında`).toBe(true);
+        for (const o of ROOM.objects.filter((q) => q.act !== 'leave'))
+          expect(boxOverlap(objHit(o, L), L.btn), `${id} ${o.id} × Devam`).toBe(false);
       }
       for (const o of ROOM.objects) {
         const h = objHit(o, L);
         expect(Math.min(h.w, h.h), `${id} ${o.id} ≥ 44`).toBeGreaterThanOrEqual(ROOM_FIT.MIN_PT);
         expect(inside(h, W, H), `${id} ${o.id} ekranda`).toBe(true);
+        expect(inSafe(h, L), `${id} ${o.id} güvenli alanda`).toBe(true);
         const t = tagBox(o, L, 72, 22);
         expect(inSafe(t, L), `${id} ${o.id} etiketi güvenli alanda`).toBe(true);
         if (o.act !== 'leave') {

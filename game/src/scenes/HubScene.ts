@@ -8,6 +8,7 @@ import {
   type HubStation,
   type HubStationId,
   type Pt,
+  hubRoomPixels,
 } from '../art/hub-room-art';
 import type { PersonaId } from '../data';
 import { uiCamera, uiInsets as insets, view } from '../platform/screen';
@@ -67,7 +68,7 @@ import { Save } from '../systems/save';
 import { muratAway } from '../systems/story-arc';
 import { CHAT_STRIP, CHAT_TAIL, chatRuns, chatTagInk, chatTailAt, type ChatPaint } from '../ui/chat-bubble';
 import { HERO_COL } from '../ui/heroArt';
-import { HUB_LAYOUT, HUB_ROOM_TEX, addHubRoomTexture, hubFloorDepth } from '../ui/hub-art';
+import { HUB_LAYOUT, HUB_ROOM_TEX, addHubRoomTexture, hubFloorDepth, hubRoomTexMs } from '../ui/hub-art';
 import { backButton } from '../ui/back-button';
 import { focusScope, focusable } from '../ui/keys';
 import { TapGuard } from '../ui/tap-guard';
@@ -81,6 +82,10 @@ export interface HubProbe {
   k: number;
   objects: { id: string; act: string; hit: Box }[];
   btn: Box;
+  /** telefon: alt şeritteki diyalog paneli (PC'de null) */
+  panel: Box | null;
+  /** ocak dokusunun son kurulum süresi (ms; ilk girişte ölçülür, sonra önbellek) */
+  texMs: number;
   menu: Box;
   line: string | null;
   /** F4E E4: Murat yok (tezgâhta otomat + açık defter) */
@@ -275,13 +280,15 @@ export class HubScene extends Phaser.Scene {
 
     // --- başlık + Ana menü (Esc) ---
     root.add(
-      this.add.text(L.title.x, L.title.y, 'Çay ocağı', {
-        fontFamily: FONT_PIX,
-        fontSize: '24px',
-        color: COL.ink,
-        stroke: '#15171c',
-        strokeThickness: 4,
-      }),
+      this.add
+        .text(L.title.x, L.title.y, 'Çay ocağı', {
+          fontFamily: FONT_PIX,
+          fontSize: L.title.right ? '16px' : '24px', // telefon: sağ üstte, asansörün yanındaki cama sığar
+          color: COL.ink,
+          stroke: '#15171c',
+          strokeThickness: 4,
+        })
+        .setOrigin(L.title.right ? 1 : 0, 0),
     );
     // sol üst ortak Geri düğmesi (ui/back-button.ts; hedef adı "Ana menü") + Esc; konum L.menu (hub-room.ts) ile aynı hesap
     root.add(backButton(this, () => Flow.send(this, { type: 'quit' }), 'Ana menü').c);
@@ -376,6 +383,8 @@ export class HubScene extends Phaser.Scene {
       k,
       objects: objs,
       btn: L.btn,
+      panel: L.panel,
+      texMs: hubRoomTexMs,
       menu: L.menu,
       line: null,
       reply: null,
@@ -705,37 +714,206 @@ export class HubScene extends Phaser.Scene {
     return { c, box: { x, y: ty, w, h: y + h - ty } as Box };
   }
 
+  /** Konuşanın sahnedeki gövdesi + Murat'ın tezgâhı (mantıksal piksel): balon bunları örtmez. */
+  private speakerAvoid(who: string): Box[] {
+    const L = this.L,
+      A = HUB_LAYOUT[L.form],
+      P = (r: [number, number, number, number]): Box => ({
+        x: L.art.x + r[0] * L.k,
+        y: L.art.y + r[1] * L.k,
+        w: r[2] * L.k,
+        h: r[3] * L.k,
+      });
+    if (who === 'murat' || who === DEFTER) {
+      const m = A.stations.murat,
+        c = A.layers.find((l) => l.id === 'counter'),
+        g = c ? hubRoomPixels(c.anim.frames[0]) : null,
+        top = m.at[1] + HUB_MURAT_COUNTER_ROW,
+        out = [P(m.box)];
+      if (c && g) out.push(P([c.at[0], top, g.w, c.at[1] + g.h - top])); // tezgâhın önü
+      return out;
+    }
+    if (who === 'bedo') return [P(A.stations.bedo.box)];
+    return [];
+  }
+
   /**
-   * Sözü göster: konuşanın başında balon, varsa aynı dokunuştaki cevap kahramanın balonunda. İki balon üst üste
-   * binerse alan ikiye bölünür (konuşan kendi tarafında, kahraman kendi tarafında).
+   * Sözü göster. PC: konuşanın başında balon, varsa aynı dokunuştaki cevap kahramanın balonunda; iki balon üst üste
+   * binerse alan ikiye bölünür. Balon konuşanın gövdesini ve Murat'ın tezgâhını örtmez. Telefon: alt şeritteki ortak
+   * diyalog paneli (`dialogPanel`).
    */
   private show(who: string, text: string, reply?: { who: string; text: string } | null) {
     if (!this.L) return;
     for (const b of this.bubbles) b.destroy();
     this.bubbles = [];
-    const area = this.bubbleArea(),
-      tipA = this.tipOf(who),
-      tipB = reply ? this.tipOf(reply.who === who ? this.entry.persona : reply.who) : null;
-    let a = this.bubble(who, text, tipA, area),
-      b = reply && tipB ? this.bubble(reply.who, reply.text, tipB, area, [a.box]) : null;
-    if (b && tipB && boxOverlap(a.box, b.box)) {
-      a.c.destroy();
-      b.c.destroy();
-      const [la, lb] = bubbleLanes(tipA, tipB, area, 8);
-      a = this.bubble(who, text, tipA, la);
-      b = this.bubble(reply!.who, reply!.text, tipB, lb);
-    }
-    for (const x of [a, b])
-      if (x) {
-        this.root.add(x.c);
-        this.bubbles.push(x.c);
+    let boxes: Box[];
+    if (this.L.panel) {
+      const p = this.dialogPanel(who, text, reply ?? null);
+      this.root.add(p.c);
+      this.bubbles.push(p.c);
+      boxes = [p.box];
+    } else {
+      const area = this.bubbleArea(),
+        tipA = this.tipOf(who),
+        tipB = reply ? this.tipOf(reply.who === who ? this.entry.persona : reply.who) : null,
+        avA = this.speakerAvoid(who);
+      let a = this.bubble(who, text, tipA, area, avA),
+        b = reply && tipB ? this.bubble(reply.who, reply.text, tipB, area, [a.box, ...avA]) : null;
+      if (b && tipB && boxOverlap(a.box, b.box)) {
+        a.c.destroy();
+        b.c.destroy();
+        const [la, lb] = bubbleLanes(tipA, tipB, area, 8);
+        a = this.bubble(who, text, tipA, la, avA);
+        b = this.bubble(reply!.who, reply!.text, tipB, lb, avA);
       }
+      for (const x of [a, b])
+        if (x) {
+          this.root.add(x.c);
+          this.bubbles.push(x.c);
+        }
+      boxes = [a.box, ...(b ? [b.box] : [])];
+    }
     if (this.probe) {
       this.probe.line = text;
       this.probe.reply = reply?.text ?? null;
       this.probe.who = who;
-      this.probe.bubbles = [a.box, ...(b ? [b.box] : [])];
+      this.probe.bubbles = boxes;
     }
+  }
+
+  /**
+   * Telefon diyalog paneli (T32c): alt şeritte, Devam'ın hemen üstünde, tam genişliğe yakın tek kâğıt kart (VS kartıyla
+   * aynı dil). Kuyruk konuşana döner (kartın üst kenarından, konuşanın x'ine), ad sekmesi kuyruğun yanında; cevap aynı
+   * kartta, kahramanın renginde ad çipiyle. Kart panelin altına oturur; metin sığmazsa yukarı büyür.
+   */
+  private dialogPanel(who: string, text: string, reply: { who: string; text: string } | null) {
+    const L = this.L,
+      P = L.panel!,
+      PX = L.k,
+      STRIP_W = (CHAT_STRIP + 1) * PX,
+      col = hexN(speakerCol(who)),
+      tip = this.tipOf(who),
+      wL = Math.floor(P.w / PX),
+      w = wL * PX,
+      x = P.x + Math.floor((P.w - w) / 2),
+      wrap = w - STRIP_W - PADX * 2 - PX * 2,
+      body = (t: string, ww: number) =>
+        this.add
+          .text(0, 0, t, {
+            fontFamily: FONT_BODY,
+            fontSize: `${BUB_FONT}px`,
+            color: COL.paperInk,
+            lineSpacing: 2,
+          })
+          .setWordWrapWidth(ww, false),
+      tagText = (wh: string, c: number) =>
+        this.add
+          .text(0, 0, speakerName(wh), {
+            fontFamily: FONT_PIX,
+            fontSize: '13px',
+            fontStyle: '700',
+            color: chatTagInk(c) ? '#15171c' : '#ffffff',
+          })
+          .setOrigin(0.5),
+      chip = (t: Phaser.GameObjects.Text, c: number, cx: number, cy: number, cw: number, ch: number) => {
+        const g = this.add.graphics();
+        for (const r of chatRuns({ w: cw, h: ch, tail: null, at: 0, strip: false }))
+          g.fillStyle(
+            r.paint === 'ink' || r.paint === 'shadow' ? CHAT_INK : c,
+            r.paint === 'shadow' ? 0.6 : 1,
+          ).fillRect(cx + r.x * PX, cy + r.y * PX, r.w * PX, PX);
+        t.setPosition(cx + Math.round((cw * PX) / 2), cy + Math.round((ch * PX) / 2));
+        return g;
+      };
+    const name = tagText(who, col),
+      tw = Math.ceil((name.width + 10) / PX),
+      th = Math.ceil(name.height / PX) + 2,
+      over = Math.round(th * 0.6) * PX,
+      line = body(text, wrap);
+    // cevap: kahramanın ad çipi + metin (çipin sağında, aynı satırdan)
+    let rName: Phaser.GameObjects.Text | null = null,
+      rLine: Phaser.GameObjects.Text | null = null,
+      rCol = 0,
+      rw = 0,
+      rh = 0;
+    if (reply) {
+      rCol = hexN(speakerCol(reply.who));
+      rName = tagText(reply.who, rCol);
+      rw = Math.ceil((rName.width + 10) / PX);
+      rh = Math.ceil(rName.height / PX) + 2;
+      rLine = body(reply.text, wrap - rw * PX - 8);
+    }
+    const RGAP = 6,
+      contentH = line.height + (rLine ? RGAP + Math.max(rLine.height, rh * PX) : 0),
+      bottom = P.y + P.h,
+      minTop = P.y + over, // kart üstü (sekme ve kuyruk panelin içinde kalır)
+      hL = Math.max(Math.ceil((bottom - minTop) / PX), Math.ceil((contentH + PADY * 2) / PX) + 1),
+      h = hL * PX,
+      y = bottom - h,
+      card = { w: wL, h: hL, tail: 'up' as const, at: 0, strip: true };
+    card.at = chatTailAt(card, { x: (tip.x - x) / PX, y: (tip.y - y) / PX });
+    const g = this.add.graphics();
+    for (const r of chatRuns(card))
+      g.fillStyle(
+        r.paint === 'ink' || r.paint === 'shadow' ? CHAT_INK : r.paint === 'strip' ? col : CHAT_PAPER,
+        r.paint === 'shadow' ? 0.6 : 1,
+      ).fillRect(x + r.x * PX, y + r.y * PX, r.w * PX, PX);
+    // ad sekmesi kuyruğun yanında (kuyruk soldaysa sağında, sağdaysa solunda)
+    const tailX = card.at + Math.floor(CHAT_TAIL / 2),
+      tx0 = tailX < wL / 2 ? tailX + CHAT_TAIL + 2 : tailX - CHAT_TAIL - 2 - tw,
+      tx = x + Math.max(2, Math.min(wL - tw - 2, tx0)) * PX,
+      ty = y - over,
+      tg = chip(name, col, tx, ty, tw, th);
+    const tx1 = x + STRIP_W + PADX,
+      ty1 = y + Math.max(PADY + Math.round(over / 3), Math.round((h - contentH) / 2));
+    line.setPosition(tx1, ty1);
+    const parts: Phaser.GameObjects.GameObject[] = [g, line, tg, name];
+    if (rName && rLine) {
+      const ry = ty1 + line.height + RGAP,
+        rg = chip(
+          rName,
+          rCol,
+          tx1,
+          ry + Math.round((rLine.height > rh * PX ? 0 : (rh * PX - rLine.height) / 2) - 1),
+          rw,
+          rh,
+        );
+      rLine.setPosition(tx1 + rw * PX + 8, ry + Math.max(0, Math.round((rh * PX - rLine.height) / 2)));
+      parts.push(rLine, rg, rName);
+    }
+    // ok: konuşanın başının üstünde, onun renginde küçük piksel ok (panel sahneden uzak; kim konuşuyor bir bakışta)
+    const mk = this.add.graphics(),
+      ROWS: [number, number, boolean][] = [
+        [0, 7, false],
+        [1, 7, false],
+        [2, 5, false],
+        [3, 3, false],
+        [4, 1, false],
+        [1, 5, true],
+        [2, 3, true],
+        [3, 1, true],
+      ];
+    for (const [ry, rw, fill] of ROWS)
+      mk.fillStyle(fill ? col : CHAT_INK, 1).fillRect(
+        tip.x - Math.floor(rw / 2) * PX,
+        tip.y - (5 - ry) * PX,
+        rw * PX,
+        PX,
+      );
+    this.tweens.add({
+      targets: mk,
+      y: PX,
+      duration: 260,
+      yoyo: true,
+      repeat: -1,
+      hold: 120,
+      repeatDelay: 120,
+    });
+    mk.once('destroy', () => this.tweens.killTweensOf(mk));
+    parts.push(mk);
+    const c = this.add.container(0, 0, parts).setAlpha(0);
+    this.tweens.add({ targets: c, alpha: 1, duration: 120 });
+    return { c, box: { x, y: ty, w, h: bottom - ty } as Box };
   }
 
   /** Ocak satırını göster: cevap (`then`) aynı dokunuşta, etki (`fx: hint`) panoya; hafıza kaydı. */

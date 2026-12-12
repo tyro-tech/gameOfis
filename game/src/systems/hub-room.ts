@@ -178,21 +178,48 @@ export interface RoomLayout {
   art: Box;
   /** güvenli alan (etiket, balon, düğme bunun içinde kalır) */
   safe: Box;
-  /** Devam: tek birincil eylem, asansörün `tag` noktasında (üst orta) */
+  /**
+   * Devam: tek birincil eylem. PC'de asansörün `tag` noktasında (üst orta); telefonda başparmak bölgesinde (alt şerit,
+   * güvenli alanın üstünde, tam genişliğe yakın, ≥ 52 pt). Asansöre dokunmak da Devam.
+   */
   btn: Box;
+  /** Telefon: alt şeritte ortak diyalog paneli (Devam'ın hemen üstü; sahne bunun üstünde biter). PC'de yok. */
+  panel: Box | null;
   /** Ana menü (ikincil, üst sağ) */
   menu: Box;
-  /** başlık sol üst */
-  title: { x: number; y: number };
+  /** başlık: PC'de Ana menü'nün sağında (sol hizalı); telefonda sağ üst köşe (sağ hizalı, asansörün üstüne binmez) */
+  title: { x: number; y: number; right: boolean };
 }
 const TOP = 56,
   BTN_H = 48,
   BTN_W = 172,
   GAP = 12,
   /** dikey (telefon): tuvalin altından kırpılabilen zemin şeridi (sanat pikseli; Bedo'nun ayağının altı) */
-  PHONE_FLOOR_CROP = 12;
+  PHONE_FLOOR_CROP = 12,
+  /** telefon: tavandan en çok buraya kadar kırpılır (sanat pikseli; asansör ≥ 44 sanat px görünür kalır) */
+  PHONE_CEIL_MAX = 76,
+  /** telefon Devam: yükseklik (≥ 52 pt), güvenli alt kenardan boşluk, en geniş hâli (tablet) */
+  DOOR_H = 54,
+  DOOR_PAD = 8,
+  DOOR_MAX_W = 480,
+  /** telefon diyalog paneli: ad sekmesi + 3 satır (konuşan 2 + cevap 1), Devam'la arası, en geniş hâli */
+  PANEL_H = 92,
+  PANEL_GAP = 8,
+  PANEL_MAX_W = 560,
+  /** istasyon etiketi yüksekliği (mantıksal px; HubScene `tag`) */
+  TAG_H = 22;
 /** Yerleşim sabitleri (test). */
-export const ROOM_FIT = { TOP, GAP, BTN_H, MIN_PT: 44, PHONE_FLOOR_CROP } as const;
+export const ROOM_FIT = {
+  TOP,
+  GAP,
+  BTN_H,
+  MIN_PT: 44,
+  PHONE_FLOOR_CROP,
+  PHONE_CEIL_MAX,
+  DOOR_H,
+  PANEL_H,
+  TAG_H,
+} as const;
 
 /** Form: geniş ekran (yatay, PC) `pc`, dikey ekran (telefon) `phone`. */
 export const roomForm = (W: number, H: number): HubForm => (W > H ? 'pc' : 'phone');
@@ -239,10 +266,10 @@ export function objArt(o: RoomObj, form: HubForm, visitor: string | null = null)
 
 /**
  * Yerleşim (mantıksal piksel). Sanat tam sayı ölçekle ekranı doldurur (PC 1280×720 ×4, 1080p mantıksal 960×540 ×3,
- * telefon 390 pt ×3): genişlik güvenli alana sığar; yükseklikte telefonda tavan şeridi (`safeTop`, başlık + Ana menü)
- * ve zemin altı (`PHONE_FLOOR_CROP`) güvenli alanın dışına taşabilir. Tuval ortalanır, sonra sahne şeridi güvenli
- * alana kıstırılır. Devam asansörün etiket noktasında; başka bir nesnenin dokunma kutusunu örtmesin diye yatayda
- * kayabilir. Kaydırma yok.
+ * telefon 390 pt ×3): genişlik güvenli alana sığar. PC: tuval ortalanır, Devam asansörün etiket noktasında (başka bir
+ * nesnenin dokunma kutusunu örtmesin diye yatayda kayabilir). Telefon: alt şerit başparmağa (Devam tam genişliğe yakın,
+ * üstünde ortak diyalog paneli); sahne panelin üstünde biter, yer yetmezse ölçek küçülmez, tavan kırpılır (en çok
+ * `PHONE_CEIL_MAX`; tavan güvenli alanın, hatta ekranın dışına taşabilir). Kaydırma yok.
  */
 export function roomLayout(
   W: number,
@@ -253,31 +280,67 @@ export function roomLayout(
   const form = roomForm(W, H),
     A = HUB_LAYOUT[form],
     [aw, ah] = A.size,
-    keepTop = A.safeTop,
-    keepBot = form === 'phone' ? ah - PHONE_FLOOR_CROP : ah,
     sw = W - sa.left - sa.right,
     sh = H - sa.top - sa.bottom,
+    safe = { x: sa.left, y: sa.top, w: sw, h: sh },
+    t = sa.top + GAP,
+    // sol üst ortak Geri düğmesi (T31, ui/back-box.ts; ad "Ana menü"), başlık onun sağında
+    menu = backBox(backLabel('Ana menü'), sa),
+    title = { x: menu.x + menu.w + GAP, y: t + 10, right: false };
+  if (form === 'phone') {
+    const bw = Math.min(sw - 24, DOOR_MAX_W),
+      btn = {
+        x: Math.round(sa.left + (sw - bw) / 2),
+        y: H - sa.bottom - DOOR_PAD - DOOR_H,
+        w: bw,
+        h: DOOR_H,
+      },
+      pw = Math.min(sw - 12, PANEL_MAX_W),
+      panel = { x: Math.round(sa.left + (sw - pw) / 2), y: btn.y - PANEL_GAP - PANEL_H, w: pw, h: PANEL_H },
+      floor = panel.y - 2, // sahnenin (zemin şeridi) en alt sınırı
+      keepBot = ah - PHONE_FLOOR_CROP,
+      fits = (k: number) => (keepBot - PHONE_CEIL_MAX) * k <= floor - sa.top;
+    let k = Math.max(1, Math.floor(sw / aw));
+    while (k > 1 && !fits(k)) k--;
+    const x = Math.round(sa.left + (sw - aw * k) / 2),
+      y = Math.round(clamp((H - ah * k) / 2, sa.top - PHONE_CEIL_MAX * k, floor - keepBot * k));
+    return {
+      form,
+      k,
+      art: { x, y, w: aw * k, h: ah * k },
+      safe,
+      btn,
+      panel,
+      menu,
+      title: { x: sa.left + sw - GAP, y: t + 14, right: true },
+    };
+  }
+  const keepTop = A.safeTop,
+    keepBot = ah,
     k = Math.max(1, Math.floor(Math.min(sw / aw, sh / (keepBot - keepTop)))),
     x = Math.round(sa.left + (sw - aw * k) / 2),
     lo = sa.top - keepTop * k,
     hi = H - sa.bottom - keepBot * k,
     y = Math.round(clamp((H - ah * k) / 2, lo, hi)),
-    safe = { x: sa.left, y: sa.top, w: sw, h: sh },
-    t = sa.top + GAP,
-    // sol üst ortak Geri düğmesi (T31, ui/back-box.ts; ad "Ana menü"), başlık onun sağında
-    menu = backBox(backLabel('Ana menü'), sa),
     L: RoomLayout = {
       form,
       k,
       art: { x, y, w: aw * k, h: ah * k },
       safe,
       btn: { x: 0, y: 0, w: 0, h: 0 },
+      panel: null,
       menu,
-      title: { x: menu.x + menu.w + GAP, y: t + 10 },
+      title,
     };
   L.btn = doorBtn(L, d);
   return L;
 }
+
+/** Sahnenin görünen, dokunulabilir bandı (mantıksal y): güvenli alanın üstü → telefonda diyalog panelinin üstü. */
+const sceneBand = (L: RoomLayout) => ({
+  top: L.safe.y,
+  bot: L.panel ? L.panel.y - 2 : L.safe.y + L.safe.h,
+});
 
 /**
  * Devam düğmesi: asansörün `tag` noktası düğmenin üst ortası (T32c). Güvenli alana kıstırılır; başka bir nesnenin
@@ -335,25 +398,30 @@ export function hitFree(hit: Box, cover: Box, min = 44): boolean {
 
 /** Nesnenin dokunma kutusu (mantıksal piksel): görünen sanat kutusu ≥ 44 pt'ye büyür (`hitRect`). */
 export function objHit(o: RoomObj, L: RoomLayout, visitor: string | null = null): Box {
-  return artBox(L, hitRect(objArt(o, L.form, visitor).box, L.k));
+  const b = artBox(L, hitRect(objArt(o, L.form, visitor).box, L.k)),
+    { top, bot } = sceneBand(L),
+    y0 = Math.max(b.y, top),
+    y1 = Math.min(b.y + b.h, bot);
+  // telefonda tavan kırpılınca (asansör) görünen bandın dışı dokunmaz; panel ve Devam'ın altına inmez
+  return { x: b.x, y: y0, w: b.w, h: Math.max(0, y1 - y0) };
 }
 
 /** Kahramanın görünen gövdesi (mantıksal piksel; etiketler bunu örtmez). */
 export const heroBox = (L: RoomLayout): Box => artBox(L, charArt(HUB_LAYOUT[L.form].hero).box);
 
 /**
- * Etiket kutusu (mantıksal piksel): üst ortası nesnenin `tag` noktası (nesnenin altı). Devam düğmesini ve kahramanın
- * başını örtmez: önce yatayda en yakın boş yere kayar (en çok etiket genişliği), olmazsa nesnenin üstüne (`bubble`)
+ * Etiket kutusu (mantıksal piksel): üst ortası nesnenin `tag` noktası (nesnenin altı). Devam düğmesini, telefonun
+ * diyalog panelini ve kahramanın başını örtmez: önce yatayda en yakın boş yere kayar (en çok etiket genişliği), olmazsa nesnenin üstüne (`bubble`)
  * çıkar; güvenli alanın altına taşarsa da üste. Yatayda güvenli alana kıstırılır.
  */
 export function tagBox(o: RoomObj, L: RoomLayout, w: number, h: number, visitor: string | null = null): Box {
   const a = objArt(o, L.form, visitor),
     p = artPt(L, a.tag),
     q = artPt(L, a.bubble),
-    block = [L.btn, heroBox(L)].filter((b) => b.w > 0),
+    block = [L.btn, heroBox(L), ...(L.panel ? [L.panel] : [])].filter((b) => b.w > 0),
     lo = L.safe.x + 2,
     hi = L.safe.x + L.safe.w - w - 2,
-    bottom = L.safe.y + L.safe.h - 2,
+    bottom = sceneBand(L).bot - (L.panel ? 0 : 2),
     at = (x: number, y: number): Box => ({ x: Math.round(clamp(x, lo, hi)), y: Math.round(y), w, h }),
     free = (b: Box) => b.y >= L.safe.y && b.y + b.h <= bottom && !block.some((k) => overlaps(k, b));
   for (const y of [p.y, q.y - h - 2])
