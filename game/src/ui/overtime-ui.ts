@@ -204,7 +204,7 @@ function hintCard(s: Phaser.Scene, g: GameScene) {
   k.add(k.text(one('ot.mode.tagline', '6 saat. Her saat bir iş yükü ve bir boss.'), 16), 12);
   for (const l of otLines('ot.hint.first') ?? [
     'Her saat bir iş yükü. Bitir, saatin boss’u gelir.',
-    'Boss’tan sonra nefes kartı: terfi, lanet, çay, Eve git.',
+    'Boss’tan sonra nefes kartı: ikramiye, lanet, çay, Eve git.',
   ])
     k.add(k.text('• ' + l, 14, COL.paperInk), 8);
   k.y += 4;
