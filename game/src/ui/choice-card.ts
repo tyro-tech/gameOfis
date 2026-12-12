@@ -257,232 +257,13 @@ function plate(
   }
 }
 
-/** Bant: nadirlik dolgusu + (tuş kapağı) + tür + (evrim ipucu) + elmaslar */
-function band(s: Phaser.Scene, f: FaceIn, cw: number, bh: number, out: Phaser.GameObjects.GameObject[]) {
-  const x0 = -cw / 2;
-  out.push(s.add.rectangle(x0, 0, cw, bh, RARITY_COL[f.rarity]).setOrigin(0, 0));
-  let lx = x0 + 10;
-  if (f.key !== undefined) {
-    const k = keyCap(s, x0 + 6, Math.round((bh - 18) / 2), `${f.key}`, 18);
-    out.push(k);
-    lx = x0 + 6 + k.width + 8;
-  }
-  let right = diamonds(s, cw / 2 - 10, bh / 2, f.rarity, out) - 8;
-  if (f.ortak && bh < 24) {
-    // telefon: bant sağında mor etiket (satır sığmaz)
-    const t = txt(s, right - 6, bh / 2, 'ORTAK PROJE', 12, '#e9dcff').setOrigin(1, 0.5);
-    const bg = s.add.rectangle(right, bh / 2, t.width + 12, bh - 6, ORTAK).setOrigin(1, 0.5);
-    out.push(bg, t);
-    right -= t.width + 12 + 6;
-  }
-  if (f.evo) {
-    const t = txt(s, right - 6, bh / 2, '⤴ EVRİME 1 ADIM', 12, '#ffa24d').setOrigin(1, 0.5);
-    if (right - t.width - 12 < lx + 70) t.setText('⤴ 1 ADIM');
-    const bg = s.add.rectangle(right, bh / 2, t.width + 12, bh - 6, INK_N).setOrigin(1, 0.5);
-    out.push(bg, t);
-    right -= t.width + 12 + 6;
-  }
-  const tl = txt(s, lx, bh / 2, f.type, 12, INK)
-    .setOrigin(0, 0.5)
-    .setLetterSpacing(0.4);
-  if (tl.x + tl.width > right && f.evo) {
-    // tür yazısı sığmıyor: evrim ipucu çipi düşer (yazı 12'nin altına inmez)
-    out.splice(out.length - 2, 2).forEach((o) => o.destroy());
-  }
-  out.push(tl);
-}
-
 export interface FaceOut {
   objs: Phaser.GameObjects.GameObject[];
   h: number;
 }
 
-/**
- * PC kartı (§3.1, mantıksal px): bant 26 · plaka 64 (kompakt 48) · ad 20 · etki 14/18 ≤ 2 satır · ŞU AN → SONRA
- * kutusu (2 satır) · departman rozetleri + bonus satırı (ya da ORTAK PROJE bandı) en altta. `ch` sabit yükseklik.
- */
-/**
- * Yan yana kartın tam yüz için en az yüksekliği (64 plaka + ad + 2 satır etki + ŞU AN → SONRA + rozet); daha kısa
- * kartta sıkı yüz (48 plaka, 1 satır etki) kullanılır (FB4: tarayıcıda 1080p'de kart 256, sayı kutusu düşüyordu).
- */
-export const ROW_FULL_H = 300;
-export function rowFace(s: Phaser.Scene, f: FaceIn, cw: number, ch: number, compact: boolean): FaceOut {
-  const out: Phaser.GameObjects.GameObject[] = [],
-    x0 = -cw / 2,
-    big = Access.big ? 1.25 : 1,
-    bh = 26;
-  band(s, f, cw, bh, out);
-  const ps = compact ? 48 : 64,
-    py = bh + (compact ? 8 : 10);
-  plate(s, f, 0, py + ps / 2, ps, out);
-  let y = py + ps + 8;
-  const name = txt(s, 0, y, f.name, compact ? 17 : 20, INK).setOrigin(0.5, 0);
-  for (let fs = compact ? 16 : 19; name.width > cw - 20 && fs >= 15; fs--) name.setFontSize(fs);
-  if (name.width > cw - 20) name.setWordWrapWidth(cw - 20, true).setAlign('center');
-  out.push(name);
-  y += name.height + 2;
-  // alttan yukarı: bonus satırı, rozetler; kalan alan etki + sayı kutusu
-  const bottom = ch - 10,
-    dep = f.depts.filter((d) => TAGS[d.tag]),
-    line = f.ortak ? null : dep.map(bonusLine).find(Boolean),
-    hasLine = f.ortak || !!line,
-    badgeH = 22,
-    badgeY = dep.length ? bottom - badgeH - (hasLine ? 24 : 0) : bottom;
-  if (dep.length) {
-    let bx = x0 + 12;
-    dep.forEach((d, k) => {
-      // iki rozet sığmazsa ikincisi adsız (piktogram + kutular)
-      const tmp: Phaser.GameObjects.GameObject[] = [];
-      const w = deptBadge(s, d, bx, badgeY, badgeH, tmp, true);
-      if (k && bx + w > cw / 2 - 12) {
-        tmp.forEach((o) => o.destroy());
-        bx += deptBadge(s, d, bx, badgeY, badgeH, out, false) + 6;
-      } else {
-        out.push(...tmp);
-        bx += w + 6;
-      }
-    });
-  }
-  if (f.ortak) {
-    const oy = bottom - 22;
-    out.push(s.add.rectangle(x0 + 12, oy, cw - 24, 22, ORTAK).setOrigin(0, 0));
-    const g = s.add.graphics();
-    const [a, b] = dep;
-    if (a) g.lineStyle(2, parseInt(TAGS[a.tag].color.slice(1), 16), 1).strokeRect(x0 + 20, oy + 5, 8, 8);
-    if (b) g.lineStyle(2, parseInt(TAGS[b.tag].color.slice(1), 16), 1).strokeRect(x0 + 25, oy + 10, 8, 8);
-    out.push(
-      g,
-      txt(s, x0 + 40, oy + 11, 'ORTAK PROJE', 12, '#e9dcff')
-        .setOrigin(0, 0.5)
-        .setLetterSpacing(0.6),
-    );
-  } else if (line) out.push(txt(s, x0 + 12, bottom - 18, line, 12, SOFT).setOrigin(0, 0));
-  // etki: tam açıklama ≤ 2 satır, yoksa kısa satır
-  const room = cw - 24,
-    dsz = Math.round(14 * big),
-    d = txt(s, 0, y, f.desc, dsz, INK, '600', {
-      align: 'center',
-      lineSpacing: 4,
-      wordWrap: { width: room, useAdvancedWrap: true },
-    }).setOrigin(0.5, 0);
-  const maxLines = compact ? 1 : 2,
-    lines = () => d.getWrappedText(d.text).length;
-  if (lines() > maxLines) d.setText(f.short); // kısa satır da uzunsa sarılır (kesilmez)
-  out.push(d);
-  y += d.height + 6;
-  // ŞU AN → SONRA kutusu: rozetlerin üstünde kalan alana sığan satırlar (en çok 2)
-  const limit = (dep.length ? badgeY : f.ortak || line ? bottom - 26 : bottom) - 6;
-  if (f.rows.length && limit - y >= 44) {
-    const bx = x0 + 12,
-      bw = cw - 24,
-      rowH = Math.round(22 * big),
-      tmp: Phaser.GameObjects.GameObject[] = [];
-    const head = txt(s, bx + 10, y + 6, 'ŞU AN → SONRA', 12, MUTED).setLetterSpacing(0.8);
-    tmp.push(head);
-    let ry = y + 6 + 16,
-      shown = 0;
-    for (const r of f.rows) {
-      if (shown >= 2 || ry + rowH > limit - 4) break;
-      const objs: Phaser.GameObjects.GameObject[] = [];
-      const lh = deltaLine(s, r, bx + 10, ry, bw - 20, Math.round(14 * big), objs, 56);
-      if (ry + lh > limit - 4) {
-        objs.forEach((o) => o.destroy());
-        break;
-      }
-      tmp.push(...objs);
-      ry += Math.max(rowH, lh + 4);
-      shown++;
-    }
-    const boxH = Math.min(limit - y, Math.max(ry - y + 4, compact ? 0 : 74));
-    out.push(s.add.rectangle(bx, y, bw, boxH, INK_N).setOrigin(0, 0), ...tmp);
-  }
-  for (const o of out) (o as unknown as { y: number }).y -= ch / 2;
-  return { objs: out, h: ch };
-}
-
-/**
- * Telefon kartı (§3.2): bant 20 · plaka 56 solda · ad 18 · etki tek satır · sayı çipleri (en çok 2) · departman
- * rozetleri. Kompakt (SE): 96 yüksek, rozet satırı düşer.
- */
-export function stackFace(s: Phaser.Scene, f: FaceIn, cw: number, ch: number, compact: boolean): FaceOut {
-  const out: Phaser.GameObjects.GameObject[] = [],
-    x0 = -cw / 2,
-    bh = 20,
-    big = Access.big ? 1.25 : 1;
-  band(s, f, cw, bh, out);
-  const ps = compact ? 48 : 56;
-  plate(s, f, x0 + 10 + ps / 2, bh + 8 + ps / 2, ps, out);
-  const tx = x0 + 10 + ps + 12,
-    room = cw / 2 - 10 - tx;
-  let y = bh + 3;
-  const name = txt(s, tx, y, f.name, 18, INK);
-  for (let fs = 17; name.width > room && fs >= 14; fs--) name.setFontSize(fs);
-  if (name.width > room) name.setWordWrapWidth(room, true);
-  out.push(name);
-  y += name.height;
-  // etki: tam metin ≤ 2 satır sığarsa o, yoksa kısa satır; kesilmez (sarılır, kart esner; tam metin ayrıntıda)
-  const d = txt(s, tx, y, f.desc, Math.round(14 * big), INK, '600', {
-    lineSpacing: 1,
-    wordWrap: { width: room, useAdvancedWrap: true },
-  });
-  if (d.getWrappedText(d.text).length > (f.rows.length ? 1 : 2)) d.setText(f.short);
-  out.push(d);
-  y += d.height + 3;
-  // sayı çipleri: koyu çip, satır başına sığdığı kadar (en çok 2); kompaktta tek satır
-  let cx = tx,
-    rowsUsed = 1;
-  const chipH = 22,
-    maxRows = compact || f.depts.length ? 1 : 2;
-  for (const r of f.rows.slice(0, 2)) {
-    const parts: Phaser.GameObjects.GameObject[] = [];
-    const tmp = s.add.container(0, 0);
-    const lw = chipRow(s, r, tmp);
-    const w = lw + 16;
-    if (cx > tx && cx + w > cw / 2 - 10) {
-      if (rowsUsed >= maxRows) {
-        tmp.destroy();
-        break;
-      }
-      rowsUsed++;
-      cx = tx;
-      y += chipH + 4;
-    }
-    if (cx + w > cw / 2 - 10 && cx === tx) {
-      // tek çip bile sığmıyor: kırp
-      tmp.destroy();
-      break;
-    }
-    parts.push(s.add.rectangle(cx, y, w, chipH, INK_N).setOrigin(0, 0));
-    tmp.setPosition(cx + 8, y + chipH / 2);
-    parts.push(tmp);
-    out.push(...parts);
-    cx += w + 6;
-  }
-  if (f.rows.length) y += chipH + 3;
-  let end = y;
-  if (!compact && f.depts.length) {
-    let bx = tx;
-    const by = Math.max(y, ch - 6 - 20);
-    end = by + 20;
-    for (const dd of f.depts.filter((q) => TAGS[q.tag])) {
-      const tmp: Phaser.GameObjects.GameObject[] = [];
-      const w = deptBadge(s, dd, bx, by, 20, tmp, true);
-      if (bx + w > cw / 2 - 8) {
-        tmp.forEach((o) => o.destroy());
-        bx += deptBadge(s, dd, bx, by, 20, out, false) + 6;
-      } else {
-        out.push(...tmp);
-        bx += w + 6;
-      }
-    }
-  }
-  const h = Math.max(ch, Math.ceil(end + 6));
-  for (const o of out) (o as unknown as { y: number }).y -= h / 2;
-  return { objs: out, h };
-}
-
 /** Çip içeriği tek satır (orta sol hizalı, container'a): ad soluk + şu an → sonra + fark. Döner: genişlik */
-function chipRow(s: Phaser.Scene, r: DeltaRow, c: Phaser.GameObjects.Container): number {
+function chipRow(s: Phaser.Scene, r: DeltaRow, c: Phaser.GameObjects.Container, size = 12): number {
   const col = r.good ? GOOD : BAD,
     seg: [string, string][] = r.k
       ? [
@@ -494,7 +275,7 @@ function chipRow(s: Phaser.Scene, r: DeltaRow, c: Phaser.GameObjects.Container):
       : [[r.b, col]];
   let x = 0;
   for (const [t, cl] of seg) {
-    const o = txt(s, x, 0, t, 12, cl).setOrigin(0, 0.5);
+    const o = txt(s, x, 0, t, size, cl).setOrigin(0, 0.5);
     c.add(o);
     x += o.width;
   }
@@ -572,4 +353,226 @@ export function detailBody(s: Phaser.Scene, f: FaceIn, w: number, maxH = Infinit
     y += t.height + 16 + 6;
   }
   return { objs: out, h: y + 6 };
+}
+
+/**
+ * Terfi ekranı H (T30f): performans formu satırı. Soldan: onay kutusu (evrimde altın ★), ikon plakası, metin sütunu
+ * (bant "HEDEF n · tür" + elmaslar, ad (+ TERFİ ÖNERİSİ / EVRİME 1 ADIM çipi), açıklama, sayı çipleri, departman
+ * rozetleri, evrimde yönetici notu + onay zinciri payı). Telefonda satır ≥ 110, gövde ≥ 13 px; PC'de tuş kapağı
+ * bandın solunda. Nesneler satır merkezine göre (Container'a eklenir); hiçbir metin "…" ile kesilmez.
+ */
+export interface FormIn extends FaceIn {
+  /** hedef numarası (1..n) */
+  n: number;
+  /** "HEDEF {n} · {type}" kalıbı (veri; `rowPrefix`) */
+  prefix: (n: number, type: string, fits: boolean) => string;
+  /** evrim: yönetici notu (havuzdan; onaysızken yok) */
+  note?: string | null;
+  notePrefix?: string;
+  evoChip?: string;
+}
+export interface FormOut extends FaceOut {
+  /** onay kutusu merkezi ve boyu (seçimde tik) */
+  cb: { x: number; y: number; s: number };
+  /** damga yeri (sağ alt) */
+  stamp: { x: number; y: number };
+  /** evrim: zincir alanının sol üstü ve genişliği (not bunun içinde; ritüelde not gizlenir) */
+  foot?: { x: number; y: number; w: number; h: number };
+  chip?: Phaser.GameObjects.Text;
+  note?: Phaser.GameObjects.Text;
+  /** evrim onay kutusundaki yıldız (işaretlenince söner) */
+  star?: Phaser.GameObjects.Text;
+}
+export const FORM_ROW_MIN = { phone: 110, pc: 100 } as const;
+/** evrim satırında onay zinciri için ayrılan yükseklik (paraf kutusu + etiket + mühür satırı) */
+export const CHAIN_H = { phone: 68, pc: 72 } as const;
+export const EVO_PAPER = 0xf7ecc0,
+  FORM_LINE = 0xb9ad8d,
+  NOTE_RED = '#b3202f',
+  EVO_INK = '#7a5a10';
+
+export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, phone: boolean): FormOut {
+  const out: Phaser.GameObjects.GameObject[] = [],
+    x0 = -w / 2,
+    pad = phone ? 10 : 16,
+    cbS = phone ? 32 : 40,
+    ps = phone ? 48 : 60,
+    gap = phone ? 8 : 14,
+    big = Access.big ? 1.15 : 1,
+    evo = !!f.evoChip,
+    soft = evo ? EVO_INK : SOFT,
+    tx = x0 + pad + cbS + gap + ps + (phone ? 10 : 14),
+    right = w / 2 - pad,
+    room = right - tx;
+  let y = phone ? 9 : 12;
+  // bant satırı: (tuş kapağı) HEDEF n · tür ... elmaslar
+  const dl = diamonds(s, right, y + 8, f.rarity, out) - 8;
+  let bx = tx;
+  if (f.key !== undefined) {
+    const k = keyCap(s, tx, y - 1, `${f.key}`, 18);
+    out.push(k);
+    bx += k.width + 6;
+  }
+  const bt = txt(s, bx, y + 8, f.prefix(f.n, f.type, true), 12, soft)
+    .setOrigin(0, 0.5)
+    .setLetterSpacing(0.4);
+  if (bt.x + bt.width > dl) bt.setText(f.prefix(f.n, f.type, false));
+  if (bt.x + bt.width > dl)
+    bt.setWordWrapWidth(dl - bt.x, true)
+      .setOrigin(0, 0)
+      .setY(y);
+  out.push(bt);
+  y = Math.max(y + 18, bt.y + (bt.originY ? bt.height / 2 : bt.height) + 2);
+  // ad + çip (evrim: TERFİ ÖNERİSİ, yükseltme: ⤴ EVRİME 1 ADIM)
+  const name = txt(s, tx, y, f.name, phone ? 18 : 20, INK);
+  for (let fs = phone ? 17 : 19; name.width > room && fs >= 14; fs--) name.setFontSize(fs);
+  if (name.width > room) name.setWordWrapWidth(room, true);
+  out.push(name);
+  let chip: Phaser.GameObjects.Text | undefined;
+  const chipTxt = evo ? f.evoChip! : f.evo ? '⤴ EVRİME 1 ADIM' : null;
+  let ny = y + name.height;
+  if (chipTxt) {
+    chip = txt(s, 0, 0, chipTxt, 12, evo ? '#ffd84d' : '#ffa24d')
+      .setBackgroundColor('#1b1724')
+      .setPadding(6, 2, 6, 2)
+      .setLetterSpacing(0.6)
+      .setOrigin(0, 0.5);
+    const nr = tx + (name.style.wordWrapWidth ? room : name.width) + 8;
+    if (!name.style.wordWrapWidth && nr + chip.width <= right) chip.setPosition(nr, y + name.height / 2);
+    else {
+      chip.setPosition(tx, ny + chip.height / 2 + 1);
+      ny += chip.height + 4;
+    }
+    out.push(chip);
+  }
+  y = ny + 1;
+  // açıklama: tam metin ≤ 2 satır, yoksa kısa satır (sarılır, kesilmez; tam metin ayrıntıda)
+  const d = txt(s, tx, y, f.desc, Math.round((phone ? 14 : 15) * big), SOFT, '600', {
+    lineSpacing: 1,
+    wordWrap: { width: room, useAdvancedWrap: true },
+  });
+  if (d.getWrappedText(d.text).length > 2) d.setText(f.short);
+  out.push(d);
+  y += d.height + 5;
+  // sayı çipleri (koyu): sığdığı kadar sarılır (en çok 2 satır); ORTAK PROJE çipi sonda
+  const chipH = phone ? 22 : 24,
+    csz = 13;
+  let cx = tx,
+    lines = 0;
+  const place = (wd: number) => {
+    if (cx > tx && cx + wd > right) {
+      if (lines >= 1) return false;
+      lines++;
+      cx = tx;
+      y += chipH + 4;
+    }
+    return cx + wd <= right || cx === tx;
+  };
+  let any = false;
+  for (const r of f.rows.slice(0, 2)) {
+    let tmp = s.add.container(0, 0),
+      wd = chipRow(s, r, tmp, csz) + 16;
+    // satıra sığmazsa önce kısa çip ("Alan +1"; tam satır ayrıntıda), sonra alt satır
+    if (cx > tx && cx + wd > right && r.d && r.k) {
+      const t2 = s.add.container(0, 0),
+        w2 = chipRow(s, { k: r.k, b: r.d, good: r.good }, t2, csz) + 16;
+      if (cx + w2 <= right) {
+        tmp.destroy();
+        tmp = t2;
+        wd = w2;
+      } else t2.destroy();
+    }
+    if (!place(wd)) {
+      tmp.destroy();
+      break;
+    }
+    out.push(s.add.rectangle(cx, y, wd, chipH, INK_N).setOrigin(0, 0));
+    tmp.setPosition(cx + 8, y + chipH / 2);
+    out.push(tmp);
+    cx += wd + 6;
+    any = true;
+  }
+  if (f.ortak) {
+    const t = txt(s, 0, 0, 'ORTAK PROJE', 12, '#e9dcff').setOrigin(0, 0.5).setLetterSpacing(0.6),
+      wd = t.width + 16;
+    if (place(wd)) {
+      out.push(s.add.rectangle(cx, y, wd, chipH, ORTAK).setOrigin(0, 0));
+      t.setPosition(cx + 8, y + chipH / 2);
+      out.push(t);
+      any = true;
+    } else t.destroy();
+  }
+  if (any) y += chipH + 5;
+  // departman rozetleri (iki tanesi sığmazsa ikincisi adsız)
+  const dep = f.depts.filter((q) => TAGS[q.tag]);
+  if (dep.length) {
+    let rx = tx;
+    for (const dd of dep) {
+      const tmp: Phaser.GameObjects.GameObject[] = [];
+      const wd = deptBadge(s, dd, rx, y, 20, tmp, true);
+      if (rx + wd > right) {
+        tmp.forEach((o) => o.destroy());
+        rx += deptBadge(s, dd, rx, y, 20, out, false) + 6;
+      } else {
+        out.push(...tmp);
+        rx += wd + 6;
+      }
+    }
+    y += 20 + 5;
+  }
+  // evrim: yönetici notu; altında onay zinciri payı (ritüelde not yerine zincir + mühür satırı)
+  let note: Phaser.GameObjects.Text | undefined, foot: FormOut['foot'];
+  if (evo) {
+    const fh = phone ? CHAIN_H.phone : CHAIN_H.pc;
+    if (f.note) {
+      note = txt(s, tx, y, `${f.notePrefix ?? ''} “${f.note}”`, 13, NOTE_RED, '800', {
+        wordWrap: { width: room, useAdvancedWrap: true },
+        lineSpacing: 1,
+      });
+      out.push(note);
+    }
+    foot = { x: tx, y, w: room, h: Math.max(fh, note?.height ?? 0) };
+    y += foot.h + 2;
+  }
+  const h = Math.max(minH, Math.ceil(y + (phone ? 6 : 10)));
+  // sol sütun: plaka ve onay kutusu satırın üst bloğunda (uzun satırda yukarıda kalır)
+  const top = phone ? 14 : 16,
+    pcy = top + ps / 2;
+  plate(s, { ...f, key: undefined }, x0 + pad + cbS + gap + ps / 2, pcy, ps, out);
+  const cbx = x0 + pad + cbS / 2;
+  const cb = s.add.rectangle(cbx, pcy, cbS, cbS, evo ? 0xffd84d : 0xffffff).setStrokeStyle(2, INK_N);
+  out.push(cb);
+  const star = evo ? txt(s, cbx, pcy, '★', phone ? 20 : 24, INK).setOrigin(0.5) : undefined;
+  if (star) out.push(star);
+  for (const o of out) (o as unknown as { y: number }).y -= h / 2;
+  if (foot) foot.y -= h / 2;
+  return {
+    objs: out,
+    h,
+    cb: { x: cbx, y: pcy - h / 2, s: cbS },
+    stamp: { x: Math.round(right - 58), y: Math.round(h / 2 - 26) },
+    foot,
+    chip,
+    note,
+    star,
+  };
+}
+
+/** Onay kutusu tiki (ink, kalın): merkez (x, y), kutu boyu `sz` */
+export function tick(s: Phaser.Scene, x: number, y: number, sz: number) {
+  const g = s.add.graphics().lineStyle(Math.max(3, Math.round(sz / 9)), INK_N, 1),
+    k = sz / 2 - 5;
+  g.beginPath();
+  g.moveTo(x - k, y);
+  g.lineTo(x - k / 3, y + k * 0.7);
+  g.lineTo(x + k, y - k * 0.7);
+  g.strokePath();
+  return g;
+}
+
+/** Yatay kesik çizgi (form satır çizgisi): 8 dolu / 4 boş, 2 px; (x, y) sol üst */
+export function dashedH(s: Phaser.Scene, x: number, y: number, w: number, color: number) {
+  const g = s.add.graphics().fillStyle(color, 1);
+  for (let k = 0; k < w; k += 12) g.fillRect(Math.round(x + k), Math.round(y), Math.min(8, w - k), 2);
+  return g;
 }

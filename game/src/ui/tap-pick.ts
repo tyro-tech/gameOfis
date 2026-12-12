@@ -8,14 +8,14 @@
  *    Bir parmak sayılır, ikincisi yok sayılır.
  * 3. Aynı kartta bırakınca seçilir (dokunmatik ve fare aynı).
  * 4. İptal: karttan çıkma ya da `SLOP` px'ten fazla kayma (parmak kalkana kadar ölü).
- * Seçimden sonra ONAY mührü `STAMP_MS` ms'de çakılır (UIScene), sonra `choose`.
+ * Seçimden sonra KABUL mührü (T30f; eskiden ONAY) `STAMP_MS` ms'de çakılır (UIScene), sonra `choose`.
  */
 export const ARM_TOUCH = 500,
   ARM_PC = 350,
   SLOP = 16,
   /** Faz D §3.9: telefonda basılı tut → ayrıntı alt sayfası (seçmez) */
   HOLD_MS = 350;
-/** ONAY mührü: iniş (ms), toplam (iniş + çöküş + mürekkep; sonra seçim) */
+/** KABUL mührü: iniş (ms), toplam (iniş + çöküş + mürekkep; sonra seçim) */
 export const STAMP_DROP = 130,
   STAMP_MS = 350;
 

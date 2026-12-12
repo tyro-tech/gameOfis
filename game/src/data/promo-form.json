@@ -1,0 +1,99 @@
+{
+  "_": "T30f terfi ekranı H (Cenk 2026-12-12 'Evet, H olsun'; imza zinciri Amir → Müdür → İK). Metin T30e CEO ikinci göz onaylı (approvals/2026-12-12-terfi-h.md). ui: düz sistem metni; note/seal/corner: mizah havuzları (freshPick + hist, systems/promo-sheet.ts). Yer tutucular: {n} hedef no, {type} bant yazısı, {a}/{b} unvan, {x} sayaç. corner: köşe notu terfi ekranlarının ~%15'inde, mesai başına en çok 1 (CEO kararı). titles.generic yalnız career.json'da karşılığı olmayan persona için; genericAt eşikleri (Game Designer gözden geçirir).",
+  "approved": true,
+  "corner": {
+    "chance": 0.15,
+    "perShift": 1
+  },
+  "ui": {
+    "form": {
+      "title": "DÖNEM İÇİ DEĞERLENDİRME FORMU",
+      "code": "PF-07/B",
+      "instruction": "Tek hedef işaretleyin.",
+      "instructionPc": "Gerisi gelecek döneme devredilir.",
+      "amirPc": "Amir: Birim Amiri (yarın bakacak)",
+      "signPc": "Değerlendirilen imzası:",
+      "growthPc": "Gelişim alanı: mola"
+    },
+    "row": {
+      "prefix": "HEDEF {n} · {type}",
+      "evoChip": "TERFİ ÖNERİSİ",
+      "evoChipDone": "★ TERFİ",
+      "notePrefix": "Yönetici notu:",
+      "stamp": "KABUL",
+      "stampKapsam": "KAPSAM DIŞI"
+    },
+    "schema": {
+      "title": "ORG ŞEMASI",
+      "stalePc": "güncel değil",
+      "titleStep": "{a} → {b}",
+      "heroPc": "{a} · SV {x}",
+      "emptyPhone": ["Kadro boş", "ilan yok"],
+      "emptyPc": ["Kadro boş.", "İlan yok."],
+      "badgeMax": "MAX",
+      "badgeNew": "YENİ",
+      "badgeUp": "+1",
+      "badgeEvo": "★ TERFİ"
+    },
+    "chain": {
+      "titlePc": "ONAY ZİNCİRİ",
+      "roles": ["Amir", "Müdür", "İK"],
+      "seal": "Mühür"
+    },
+    "buttons": {
+      "reroll": "Yeniden değerlendir ({x})",
+      "skip": "Atla ({x})",
+      "kapsam": "Kapsam dışı ({x})",
+      "cancel": "Vazgeç",
+      "sheetPick": "BUNU SEÇ",
+      "sheetBack": "Geri"
+    },
+    "newTitle": "Yeni unvan: {b} · iş aynı",
+    "kapsamHint": "Bir hedef seç: bu mesai bir daha gelmez."
+  },
+  "titles": {
+    "generic": [
+      "Stajyer",
+      "Uzman Yrd.",
+      "Uzman",
+      "Kıdemli Uzman",
+      "Takım Lideri",
+      "Müdür Yrd.",
+      "Müdür",
+      "Direktör",
+      "Onursal Direktör"
+    ],
+    "genericAt": [1, 2, 3, 5, 7, 10, 13, 16, 20]
+  },
+  "note": [
+    "Beklentiyi aştı. Beklenti de büyüdü.",
+    "Potansiyeli yüksek. Pozisyon yok.",
+    "Takdir edildi. Sözlü olarak.",
+    "Fazla başarılı. Gözlem altında.",
+    "Ölçülemeyecek kadar iyi. Ölçmedik.",
+    "Teşekkürler. Bu not teşekkür yerine geçer.",
+    "Sorumluluk alıyor. Fazlasını da verdik.",
+    "Örnek çalışan. Örnek olarak kalsın.",
+    "Terfiye uygun. Terfi onaya uygun değil."
+  ],
+  "seal": [
+    "Zincir tamamlandı. Okumak şart değildi.",
+    "Onaylandı. Ne onaylandığı araştırılıyor.",
+    "İmzalar tamam. Toplantısı yarın.",
+    "Kapı tabelası gelecek çeyrek.",
+    "İK onayladı. Görev tanımı sonra gelir.",
+    "Asıl nüsha arşivde. Arşiv kilitli.",
+    "Tebrikler iletildi. Toplu mail ile.",
+    "Üç imza, bir mühür. Tek okuyan sensin."
+  ],
+  "cornerLines": [
+    "Önceki form geçersizdir. Bu da.",
+    "Bu form denetlenebilir. Denetlenmez.",
+    "Lütfen tükenmez kalemle doldurunuz.",
+    "Revizyon 14. Değişiklik yok.",
+    "Ek-3 aranıyor. Ek-3 hiç olmadı.",
+    "Bu alan amir tarafından boş bırakılır.",
+    "Form süresi doldu. Yine de geçerli.",
+    "Gizlidir. Tüm departmana iletilmiştir."
+  ]
+}

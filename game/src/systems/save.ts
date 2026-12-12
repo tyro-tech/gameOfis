@@ -379,6 +379,10 @@ export const Save = {
   weekNo() {
     return Math.floor(this.data.day / 5) + 1;
   },
+  /** satır geçmişi (`gen.remember` / `freshPick`; yoksa kurulur): sahneler `Save.data`'ya dokunmadan yazar */
+  get hist(): Record<string, string[]> {
+    return (this.data.hist ??= {});
+  },
   /** katman tohumu girdisi (`gen.layerRng`): gün + mesai sayısı; sahneler `Save.data`'ya dokunmadan okur */
   seedKey(): { day: number; runs: number } {
     return { day: this.data.day, runs: this.data.runs };
