@@ -25,6 +25,9 @@ export function aliasPlan(has: (n: string) => boolean, map = FRAME_ALIAS): [stri
   return out;
 }
 
+/** Takma adla eklenmiş kareler (gerçek çizim değil): ör. ölüm anı (T24) yürüyüşten ödünç kareyi oynatmaz. */
+export const ALIASED = new Set<string>();
+
 /** BootScene: animasyonlar kurulmadan önce takma ad karelerini dokuya ekle (pivot dahil). */
 export function addFrameAliases(scene: Phaser.Scene, key = 'sp') {
   const tex = scene.textures.get(key);
@@ -32,6 +35,7 @@ export function addFrameAliases(scene: Phaser.Scene, key = 'sp') {
     const f = tex.get(s),
       nf = tex.add(n, f.sourceIndex, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
     if (!nf) continue;
+    ALIASED.add(n);
     if (f.customPivot) {
       nf.customPivot = true;
       nf.pivotX = f.pivotX;

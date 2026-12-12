@@ -10,6 +10,8 @@ import { DPR, shakeCss, uiK } from '../platform/screen';
 import { layout } from '../platform/layout-host';
 import { Haptic } from '../platform/haptics';
 import { Crash, LockWatch, liveSpeaker, pruneDead } from '../systems/crash';
+import { type Dying, deathFrame, deathStart, deathStep } from '../systems/hero-death';
+import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import {
   BOSSC,
@@ -652,6 +654,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private firstKill = false;
   private firstQ = false;
   over = false;
+  /** T24 ölüm anı: can bitti, death kareleri oynuyor; dünya ve girdi donuk, bitince `end(false)` (systems/hero-death.ts) */
+  dying: Dying | null = null;
+  /** ölüm animasyonunun atlas kare adları (persona başına, ölüm anında okunur) */
+  private dyingFrames: string[] = [];
   choosing = false;
   pendingLv = 0;
   /** bekleyen kartlardan ikramiye (zarf) olanlar: SV artırmaz, ekran "İKRAMİYE!" (T6, systems/card-pace.ts) */
@@ -999,6 +1005,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       t: 0,
       rt: 0,
       over: false,
+      dying: null,
       choosing: false,
       pendingLv: 0,
       bonusLv: 0,
@@ -2204,8 +2211,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         if (!this.over && !this.choosing && !this.cutting && !this.paused) this.step(dt);
       });
     else this.loop.reset();
+    // T24: elle adımlı kipte (test) ölüm anı gerçek kare süresiyle de ilerler; test step() çağırmasa da tutanak gelir
+    if (this.manual && this.dying && !this.paused) this.dyingTick(sec);
     this.frameDt =
-      this.hitStop > 0 || this.choosing || this.cutting || this.paused || this.over
+      this.hitStop > 0 || this.choosing || this.cutting || this.paused || this.over || this.dying
         ? 0
         : Math.min(0.05, ms / 1000);
     // fazla mesai karanlığı ~0,7 sn'de iner/kalkar (gerçek zaman; kozmetik)
@@ -2216,7 +2225,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         Math.abs(dk) < 0.01 ? dTo : this.dark + Math.sign(dk) * Math.min(Math.abs(dk), ms * this.darkRate);
     this.render();
     Audio.music({
-      playing: !this.over && !this.cutting && !this.paused && !this.manual,
+      playing: !this.over && !this.dying && !this.cutting && !this.paused && !this.manual,
       boss: this.bosses.some((b) => !b.dead && !b.seg),
       choosing: this.choosing,
       hold: this.hold,
@@ -2227,6 +2236,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
 
   /** Bir simülasyon adımı. Headless testler bunu doğrudan çağırır. */
   step(dt: number) {
+    if (this.dying) return this.dyingTick(dt); // T24 ölüm anı: dünya, saat, hasar donuk; yalnız animasyon sayacı
     if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
     this.ptlog?.tick(this, dt);
     choiceTick(this); // Faz E: süreli seçim etkisi bitince yeniden hesap
@@ -2416,7 +2426,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         p.revive--;
         p.hp = p.maxHp * (PERSONA[this.persona].reviveHp ?? 0.6); // persona.json (Mahmut düşük)
         this.speech.quip('revive', 0.3);
-      } else return this.end(false);
+      } else return this.die();
     }
     perkStep(this, dt);
     {
@@ -2885,8 +2895,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     });
     // oyuncu
     const P = PERSONA[this.persona];
-    const want = `${P.spr}_${p.moving ? 'walk' : 'idle'}`;
-    if (
+    const want = `${P.spr}_${p.moving ? 'walk' : 'idle'}`,
+      dy = this.dying;
+    if (dy) {
+      // T24: kare sayaçtan (simülasyon zamanı): headless adımda da doğru kare, son karede kalır
+      const fr = this.dyingFrames[deathFrame(dy)];
+      if (fr && this.ps.frame.name !== fr) this.ps.setFrame(fr);
+    } else if (
       this.ps.anims.currentAnim?.key !== want &&
       !(this.ps.anims.currentAnim?.key.endsWith('attack') && this.ps.anims.isPlaying)
     )
@@ -2897,7 +2912,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       .setFlipX(p.face < 0)
       .setDepth(p.y)
       .setAlpha(
-        (p.hurt > 0 && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1) *
+        (p.hurt > 0 && !dy && Math.floor(this.rt * 30) % 2 === 0 ? 0.5 : 1) *
           (this.ultiSt.decoys ? num(ultiDef('mehmet'), 'alpha', 0.35) : 1), // Mehmet'in ultisi: görünmez
       );
     const ol = this.psOl,
@@ -2908,7 +2923,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         .setFlipX(this.ps.flipX)
         .setDepth(this.ps.depth - 0.01)
         .setAlpha(this.ps.alpha)
-        .setVisible(this.ps.visible && ol.frame.name === fn);
+        .setVisible(this.ps.visible && ol.frame.name === fn && !dy); // ölüm anında persona dış çizgisi söner
     }
     this.drawFx();
     this.drawLights();
@@ -2930,7 +2945,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       gl.fillStyle(0x000000, 0.28).fillEllipse(e.x, e.y, (e.r || 6) * sc * 1.8, 5 * sc);
     }
     gl.fillStyle(0x000000, 0.28).fillEllipse(p.x, p.y, 12, 5);
-    gl.lineStyle(1, 0xffd84d, 0.75).strokeEllipse(p.x, p.y, 16, 7);
+    if (!this.dying) gl.lineStyle(1, 0xffd84d, 0.75).strokeEllipse(p.x, p.y, 16, 7);
     // boss zemin halkası (rengi BOSSC), GM hazırlanırken kırmızı halka
     for (const e of this.bosses) {
       if (e.dead) continue;
@@ -2979,7 +2994,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         }
       }
     // çay / semaver alanı
-    const aura = this.w.semaver ? 'semaver' : this.w.cay ? 'cay' : null;
+    const aura = this.dying ? null : this.w.semaver ? 'semaver' : this.w.cay ? 'cay' : null;
     if (aura) {
       const r = WD[aura].r as number[],
         R = r[Math.min(this.w[aura] - 1, r.length - 1)] * p.areaMul * (modFx(this, aura)?.rMul ?? 1);
@@ -3029,8 +3044,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     if (p.freeze > 0) g.lineStyle(1, 0x9fd8ff, 0.9).strokeEllipse(p.x, p.y - 12, 18, 26);
     drawBugMarks(this, g); // ÖFKELİ / eskalasyon "!", fısıltı çizgisi, Moral bozuk bulutu
-    // oyuncunun ayağının altında mini can çubuğu (prototip)
-    {
+    // oyuncunun ayağının altında mini can çubuğu (prototip); ölüm anında yok
+    if (!this.dying) {
       const r = Math.max(0, p.hp / p.maxHp);
       g.fillStyle(0x000000, 0.6).fillRect(Math.round(p.x - 9), Math.round(p.y + 3), 18, 3);
       g.fillStyle(r > 0.5 ? 0x5be0a3 : r > 0.25 ? 0xffd84d : 0xff5d73, 1).fillRect(
@@ -3465,6 +3480,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     return (
       !!this.ultiBar?.ready &&
       !this.over &&
+      !this.dying &&
       !this.choosing &&
       !this.cutting &&
       !this.paused &&
@@ -3602,7 +3618,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   /** Mola: terfi kartı, ara sahne ya da mesai sonu açıkken açılmaz (prototip gibi). */
   pause() {
-    if (this.over || this.choosing || this.cutting || this.paused) return;
+    if (this.over || this.dying || this.choosing || this.cutting || this.paused) return;
     this.paused = true;
     this.joy = null;
     this.events.emit('paused');
@@ -3712,7 +3728,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * tek dokunuş 2026-12-02): aynı parmak sürüklerse yürüme sürer, merkez parmağın o anki yeri. Kart açıkken, başka parmak joystick'teyken ya da mesai bittiyse yok.
    */
   handJoy(id: number, x: number, y: number) {
-    if (this.choosing || this.joy || this.over || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    if (this.choosing || this.joy || this.over || this.dying || !Number.isFinite(x) || !Number.isFinite(y))
+      return false;
     this.joy = { id, ox: x, oy: y, x, y };
     return true;
   }
@@ -3722,8 +3739,35 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * `ShiftResult`'a toplar, kayda etkisi `applyResult` (systems/run-result.ts), sahne yalnız etkiyi gösterir.
    */
   end(win: boolean) {
-    if (this.over) return;
+    if (this.over || (win && this.dying)) return; // ölüm anı başladıysa mesai kazanılamaz
     END_RULE[ruleOf(this.cfg, !!this.ot)](this, win);
+  }
+
+  /**
+   * T24 ölüm anı: tutanaktan önce kahramanın death kareleri (≈ 0,6 sn + son karede 0,4 sn). Dünya, saat, hasar ve girdi
+   * donar (`step` yalnız sayacı ilerletir); halka, can çubuğu, persona dış çizgisi ve çay alanı gizlenir. Atlasta ölüm
+   * karesi yoksa animasyon atlanır, tutanak hemen açılır (idle'a düşmez).
+   */
+  private die() {
+    if (this.dying || this.over) return;
+    const key = `${PERSONA[this.persona].spr}_death`,
+      anim = this.anims.exists(key) ? this.anims.get(key) : null,
+      fr = (anim?.frames ?? []).map((f) => String(f.textureFrame));
+    // yalnız gerçek ölüm kareleri: takma ad (Murat Bey'in yürüyüşten ödünç `murat_death`, ui/frame-alias.ts) yürür gibi
+    // görünür, onu oynatma
+    this.dyingFrames = fr.every((f) => f.startsWith(`${key}_`) && !ALIASED.has(f)) ? fr : [];
+    this.dying = deathStart(this.dyingFrames.length);
+    if (!this.dying) return this.end(false);
+    this.joy = null;
+    this.joyV = { x: 0, y: 0 };
+    this.p.moving = false;
+    this.ps.anims.stop();
+    // düşmanlar yerinde donar (yürüme döngüsü de durur); bitince sahne zaten mesai sonuna geçer
+    for (const e of this.en) e.spr?.anims?.pause();
+    for (const e of this.bosses) e.spr?.anims?.pause();
+  }
+  private dyingTick(dt: number) {
+    if (this.dying && deathStep(this.dying, dt)) this.end(false);
   }
 
   /** Gün kuralı (Survivor, eğitim): tutanak, akşam kapanışı, "Kal?" kartı. */

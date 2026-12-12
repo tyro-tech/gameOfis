@@ -15,7 +15,7 @@
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
 // Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
-// KUS=1 (T20, ADR 0021 §2): `murat.kus` bayrağı zorla açık (`?kus`): bugün çay yarım iyileştirir (Lafı kes ertesi günü).
+// KUS=1 (T20, ADR 0021 §2): `murat.kus` bayrağı zorla açık (`?kus`): ertesi gün Murat'ın elden çayı 28 (Lafı kes ertesi günü).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
