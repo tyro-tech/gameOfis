@@ -969,7 +969,10 @@ try {
         }
       } else {
         await pg.mouse.move(cx, cy);
-        await pg.waitForTimeout(450);
+        // koşul bekleme (T8): balon bir sonraki işlenen karede açılır; yükte sabit 450 ms yetmiyordu (T33d'de 2 kez)
+        await pg
+          .waitForFunction(() => !!window.__ofis.scene.getScene('UI').tips.probe, null, { timeout: 5000 })
+          .catch(() => {});
         const tip = await tipNow();
         ok(
           !!tip && !tip.hold && tip.text.includes(c0.t.replace('…', '').slice(0, 3)),
