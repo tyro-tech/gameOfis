@@ -258,22 +258,11 @@ try {
         const r = t.getBounds();
         return { x: (r.x + r.width / 2) * s, y: (r.y + r.height / 2) * s };
       });
+    // T33d: Ayarlar sağ üstte dişli (probe.gear = dokunma alanı, mantıksal px)
     const gear = await pg.evaluate(() => {
-      const S = window.__ofis.scene.getScene('Modes'),
+      const g = window.__ofis.scene.getScene('Modes').probe.gear,
         s = window.__layout.current.s;
-      const walk = (list) => {
-        for (const o of list) {
-          if (o.type === 'Text' && o.text === 'Ayarlar' && o.visible) return o;
-          if (o.list) {
-            const f = walk(o.list);
-            if (f) return f;
-          }
-        }
-        return null;
-      };
-      const t = walk(S.children.list),
-        r = t.getBounds();
-      return { x: (r.x + r.width / 2) * s, y: (r.y + r.height / 2) * s };
+      return { x: (g.x + g.w / 2) * s, y: (g.y + g.h / 2) * s };
     });
     const press = (p) => (vp.hasTouch ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y));
     await press(gear);
