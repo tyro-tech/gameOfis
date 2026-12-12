@@ -29,6 +29,7 @@ Harita ve adlandırma kuralları: [repo-structure.md](repo-structure.md). Roller
 | [2026-12-09-mesai-sozlesmesi.md](design/2026-12-09-mesai-sozlesmesi.md) | Mesai Sözleşmesi (Heat): 8 madde × 1–3 seviye, puan tavanı 18, modlar, açılma, ödül, lanet sertleştirme, boss evresi (ADR 0018), `heat.json` şeması, kod devri, ölçüm planı (F5C) | game-designer | draft |
 | [research/](design/research/README.md) | Ar-Ge raporları: türdeki oyunlardan fikirler | research-analyst | living |
 | [research/2026-12-02-core-loop-feel.md](design/research/2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his (Cenk'in 7 maddesi): vuruş hissi, terfi ekranı, terfi temposu, boss canı, ulti duyurusu, persona kimliği | research-analyst | draft |
+| [research/2026-12-12-dynamic-dialogue.md](design/research/2026-12-12-dynamic-dialogue.md) | Dinamik diyalog (T12): her gün farklı muhabbet; literatür, envanter, fact sözlüğü, plan (ADR 0021 taslağı) | research-analyst | draft |
 | **Anlatı** — `narrative/` | | | |
 | [story-bible.md](narrative/story-bible.md) | Dünya, karakterler, hikâye yayı (kanon) | narrative-designer | living |
 | [2026-12-04-line-volume-plan.md](narrative/2026-12-04-line-volume-plan.md) | Satır hacim planı: kanal ve persona başına hedef, iki katman (hikâye / dolgu), onay partisi, Faz 4 öncesi tavan | narrative-designer | draft |

@@ -45,3 +45,4 @@ updated: 2026-12-04
 | 0018 | Boss karşılaşma çerçevesi: aşama makinesi, saldırı = veri, tek saat kilidi | Kabul edildi (Cenk 2026-12-04) |
 | 0019 | Merkez sahnesi (çay ocağı): tek ekran, nesneler veriyle, saf görünüm + etki | Kabul edildi (Cenk 2026-12-04) |
 | 0020 | Phaser 4.2.1 (tam sürüm sabit): piksel yuvarlama nesne başına, kırpma makas/filtre, geri dönüş tek merge revert | Kabul edildi (Cenk 2026-12-04) |
+| 0021 | Dinamik diyalog kuralları: Gün Defteri, "dün" koşulları, özgüllük + öncelik, son kullanma (T12) | Önerildi |
