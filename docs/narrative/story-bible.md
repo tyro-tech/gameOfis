@@ -35,7 +35,7 @@ Açılacak personalar: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet
 
 ## Yan karakterler
 
-- **Murat Bey** — görünüşte çaycı ve mentor (45); gerçekte şirketin gizli sahibi ve asıl CEO'su, oyunun asıl kötü adamı (Cenk 2026-12-04; ayrıntı aşağıda [Murat Bey: perdenin arkasındaki el](#murat-bey-perdenin-arkasındaki-el)). "Abim" der, "evladım" demez. Serkan'la sevgi-nefret; kulağa dedikodu fısıldar. Hitabı: Pınar/Hale "ablacım" (bilinçli istisna, Cenk 2026-12-12 teyit), Timur "hocam", diğerleri "abim". Murat Bey ilişkisi +10'a ulaşınca oynanabilir gizli karakter olarak açılır (Cenk 2026-12-03; hediye `choices.json` `murat10`, metin taslağı `approvals/2026-12-03-murat-unlock.md`).
+- **Murat Bey** — görünüşte çaycı ve mentor (45); gerçekte şirketin gizli sahibi ve asıl CEO'su, oyunun asıl kötü adamı (Cenk 2026-12-04; ayrıntı aşağıda [Murat Bey: perdenin arkasındaki el](#murat-bey-perdenin-arkasındaki-el)). "Abim" der, "evladım" demez. Serkan'la sevgi-nefret; kulağa dedikodu fısıldar. Hitabı: Pınar/Hale "ablacım" (bilinçli istisna; Pınar için Cenk 2026-12-12 teyit), Timur "hocam", diğerleri "abim". Murat Bey ilişkisi +10'a ulaşınca oynanabilir gizli karakter olarak açılır (Cenk 2026-12-03; hediye `choices.json` `murat10`, metin taslağı `approvals/2026-12-03-murat-unlock.md`).
 - **AI Ajan Bedo** — korkulan yapay zekâ; insansı android (Cenk, 2026-12-01: "insana benzeyen robot, kafası robota benzesin"). İnsan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine: saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun. Yürür. Özgün tasarım; film/çizgi roman karakterine benzetilmez.
 
 ## Murat Bey: perdenin arkasındaki el
