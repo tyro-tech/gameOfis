@@ -20,6 +20,7 @@ import PERKS_ from './perks.json';
 import COMMUTE_ from './commute.json';
 import QUIP_ from './quip.json';
 import LOSE_ from './lose.json';
+import FIRED_ from './fired.json';
 import DAYRULE_ from './dayrule.json';
 import DAYS_ from './days.json';
 import UPG_ from './upg.json';
@@ -461,6 +462,24 @@ export interface Dialog {
 export const DIALOG = DIALOG_ as unknown as Dialog;
 export const QUIP = QUIP_ as Record<PersonaId, Record<string, string[]>>;
 export const LOSE = LOSE_ as Record<string, string>;
+/** Kovulma kartının bir satırı (T25a, onaylı: approvals/2026-12-12-kovulma-karti.json): kovan (`w`), söz (`s`, ≤ 60),
+ * fesih gerekçesi (`g`, ≤ 70; "Fesih gerekçesi:" etiketi sahnede sabit). */
+export interface FiredCard {
+  w: string;
+  s: string;
+  g: string;
+}
+/** Kovulma kartı havuzları (seçim: systems/fired.ts `pickFired`). */
+export interface FiredData {
+  /** öldüren düşman/boss tipi (`GameScene.killer`) */
+  by: Record<string, FiredCard[]>;
+  /** öldüğün bölge (kat planı kapı simgesi adı: elevator, meeting, kitchen, manager, print, server, storage, stairs) */
+  zone: Record<string, FiredCard[]>;
+  time: Record<'sabah' | 'ogle' | 'aksam', FiredCard[]>;
+  gen: FiredCard[];
+  persona: Partial<Record<string, FiredCard[]>>;
+}
+export const FIRED = FIRED_ as FiredData;
 export const DAYRULE = DAYRULE_ as DayRule[];
 export const DAYS = DAYS_ as string[];
 /** Özlük kalemleri (Faz 2 ve Faz 3 kalemleri hariç: Özlük ekranı bugünkü 8 kalemi görür) */

@@ -1,0 +1,521 @@
+{
+  "by": {
+    "zombie": [
+      {
+        "w": "Plaza Zombisi",
+        "s": "Koliyi masana bıraktım. Bilginize.",
+        "g": "Rutine aykırı davranış: mesai boyunca canlı görülmek."
+      },
+      {
+        "w": "Plaza Zombisi",
+        "s": "Sistemde görünmüyorsun. Kartını yine de kesiyorum.",
+        "g": "Var olmayan personelin çıkış işlemleri tamamlandı."
+      }
+    ],
+    "yalaka": [
+      {
+        "w": "Yalaka",
+        "s": "Müdürüm çok haklı. Kolin de çok yakışmış.",
+        "g": "Toplantıda üç kez 'bence' ile başlayan cümle kurmak."
+      },
+      {
+        "w": "Yalaka",
+        "s": "Kapıyı ben açayım. Müdürüm yorulmasın.",
+        "g": "Müdürün sunumunda alkışa iki saniye geç katılmak."
+      }
+    ],
+    "wa": [
+      {
+        "w": "Departman Grubu",
+        "s": "Çıkışın gruba atıldı. Kırk kişi el salladı.",
+        "g": "Grup mesajlarını 'görüldü'de bırakmak (37 kez)."
+      },
+      {
+        "w": "Departman Grubu",
+        "s": "Sana sesli mesaj attım. Dört dakika. Özeti: çık.",
+        "g": "Doğum günü kutlamasına ünlemsiz katılım."
+      }
+    ],
+    "mail": [
+      {
+        "w": "Tümüne Yanıt",
+        "s": "RE: RE: FW: Fesihin. Herkes CC'de.",
+        "g": "'Listeden çıkarın' talebini tümüne yanıtla ile iletmek."
+      },
+      {
+        "w": "Tümüne Yanıt",
+        "s": "Fesih mailin 280 kişiye gitti. Sana gitmedi.",
+        "g": "Ulaşılamayan personel: gelen kutusu dolu."
+      }
+    ],
+    "cal": [
+      {
+        "w": "Toplantı Daveti",
+        "s": "Fesih toplantın 15:00'te. Sen davetli değilsin.",
+        "g": "Takvimde boş görünen 40 dakika."
+      },
+      {
+        "w": "Toplantı Daveti",
+        "s": "Ekranımı görüyor musun? Sağ altta çıkış var.",
+        "g": "Kamerası açık toplantıda esnemek (iki kez)."
+      }
+    ],
+    "dakika": [
+      {
+        "w": "Bir Dakikacı",
+        "s": "Bir dakikan var mı? Yok artık.",
+        "g": "'Şu an müsait değilim' demek (yazılı)."
+      },
+      {
+        "w": "Bir Dakikacı",
+        "s": "Çok kısa, söz: kovuldun. Bir de şu konu vardı…",
+        "g": "Koridorda göz teması kurmamak (stratejik)."
+      }
+    ],
+    "bot": [
+      {
+        "w": "Otomasyon Botu",
+        "s": "Koli işlemini otomatikleştirdim. 0,4 saniye.",
+        "g": "Pozisyonunuz gece 03:00'te çalışan bir göreve dönüştü."
+      },
+      {
+        "w": "Otomasyon Botu",
+        "s": "Veda mailinizi ben yazdım. Daha samimi oldu.",
+        "g": "İnsan kaynağı, kaynak olarak fazla bulundu."
+      }
+    ],
+    "kseg": [
+      {
+        "w": "Yemekhane Kuyruğu",
+        "s": "Sıra sende değildi. Hiç olmadı.",
+        "g": "Kuyrukta öne geçme teşebbüsü (tepsiyle)."
+      },
+      {
+        "w": "Yemekhane Kuyruğu",
+        "s": "Koli kuyruğu da burası. Arkaya geç.",
+        "g": "Öğle arasının 61. dakikasında görülmek."
+      }
+    ],
+    "kuyruk": [
+      {
+        "w": "Hayro Şef",
+        "s": "Tepsini bırak. Kepçe de kart da bende.",
+        "g": "Pilav üstüne ikinci kepçe talebi."
+      },
+      {
+        "w": "Hayro Şef",
+        "s": "Bugün menüde sen yoksun.",
+        "g": "Yemekhane anketine 'tuzlu' yazmak."
+      }
+    ],
+    "torpilli": [
+      {
+        "w": "Torpilli",
+        "s": "Masanı istedim. Kimse sormadı bile.",
+        "g": "Masanın manzarası bir üst bağlantıya tahsis edildi."
+      },
+      {
+        "w": "Torpilli",
+        "s": "Babam aradı. Senin için değil.",
+        "g": "Kıdem sırasında 'tanıdık' önceliği uygulandı."
+      }
+    ],
+    "kidemli": [
+      {
+        "w": "Kıdemli",
+        "s": "2003'te biri daha böyle çıkmıştı. Prosedür aynı.",
+        "g": "Yeni bir yöntem önermek (yazılı, ekli)."
+      },
+      {
+        "w": "Kıdemli",
+        "s": "Ben bu şirketin demirbaşıyım. Sen sarf malzemesiydin.",
+        "g": "Kıdem tablosunda yer kalmadı (2031'e kadar dolu)."
+      }
+    ],
+    "fikir": [
+      {
+        "w": "Fikir Hırsızı",
+        "s": "Seni kovma fikri aslında benimdi.",
+        "g": "Fikir sahipliğinin belgelenememesi."
+      },
+      {
+        "w": "Fikir Hırsızı",
+        "s": "Veda sunumuna adımı da ekledim.",
+        "g": "Ekip başarısına katkı: tespit edilemedi."
+      }
+    ],
+    "onay": [
+      {
+        "w": "Onay Zinciri",
+        "s": "Fesihin bir üst onaya gitti. Sen kapıya.",
+        "g": "Masraf formunda eksik paraf (sayfa 4)."
+      },
+      {
+        "w": "Onay Zinciri",
+        "s": "Çıkış imzan lazım. Müdür izinde. Bekle.",
+        "g": "Onay beklemeden işe başlamak."
+      }
+    ],
+    "hediye": [
+      {
+        "w": "Hediye Parası",
+        "s": "Veda hediyen için para topladık. Senden de.",
+        "g": "Toplu hediye katkısını 'sonra veririm' ile ertelemek."
+      },
+      {
+        "w": "Hediye Parası",
+        "s": "Koline bir kupa koydum. Parası senden.",
+        "g": "Doğum günü listesinde 'katılmıyor' işareti."
+      }
+    ],
+    "m55": [
+      {
+        "w": "Son Dakika Müdürü",
+        "s": "Çıkmadan kısa bir şey: çıkıyorsun.",
+        "g": "17:59'da çantanın görülmesi."
+      },
+      {
+        "w": "Son Dakika Müdürü",
+        "s": "Fesih yarına değil, bugüne lazım.",
+        "g": "Son dakika işine 'yarın sabah' teklifi."
+      }
+    ],
+    "can": [
+      {
+        "w": "Performans Müdürü",
+        "s": "Eğri bir kişi eksik çıkıyordu. Tamamladık.",
+        "g": "Ortalamanın üstünde ama eğrinin dışında."
+      },
+      {
+        "w": "Performans Müdürü",
+        "s": "Hedefini tutturdun. Hedef değişti.",
+        "g": "Yıl sonu notu: 'Beklentiyi karşılıyor.' Yetmedi."
+      }
+    ],
+    "bedo": [
+      {
+        "w": "AI Ajan Bedo",
+        "s": "Kararı ben vermedim. Ben sadece hızlı ilettim.",
+        "g": "İşiniz siz uyurken bitti. Uyanmanıza gerek görülmedi."
+      },
+      {
+        "w": "AI Ajan Bedo",
+        "s": "Kolinizi paketledim. Etiketli. Alfabetik.",
+        "g": "Ekip yeniden boyutlandırıldı. Yeni boyut: bir Bedo."
+      }
+    ],
+    "gm": [
+      {
+        "w": "Genel Müdür",
+        "s": "Vizyon slaytına baktım. Sen yoksun.",
+        "g": "Hedeflerin %140'ına ulaşılamaması (%138)."
+      },
+      {
+        "w": "Genel Müdür",
+        "s": "Bu gece lazım değilsin.",
+        "g": "Genel müdürün asansörüne binmek (bir kez)."
+      }
+    ],
+    "weekend": [
+      {
+        "w": "Genel Müdür",
+        "s": "Pazartesi gelme. Cumartesi gel, koliyi al.",
+        "g": "Hafta sonu mailine pazartesi dönmek."
+      },
+      {
+        "w": "Genel Müdür",
+        "s": "Hafta sonu bir bakarsın: yeni ilanlara.",
+        "g": "Cumartesi 'görüldü' bilgisinin gönderilmemesi."
+      }
+    ],
+    "prompt": [
+      {
+        "w": "AI Ajan Bedo",
+        "s": "Fesih prompt'unuz netleşti. Teşekkürler.",
+        "g": "Talimatlara 'ne demek istediniz?' ile yanıt vermek."
+      },
+      {
+        "w": "AI Ajan Bedo",
+        "s": "Görev tanımınızı yeniden yazdım. Sizsiz.",
+        "g": "Rolünüz tek cümlelik bir talimata sığdı."
+      }
+    ],
+    "hamam": [
+      {
+        "w": "Kadrolu Hamdi",
+        "s": "Ben kadroluyum. Sen 'şimdilik'tin.",
+        "g": "Kadro sayısı sabit. Sabit olan Hamdi."
+      },
+      {
+        "w": "Kadrolu Hamdi",
+        "s": "Masam yerinde. Seninki depoya.",
+        "g": "Yeniden yapılanmada kadrosuzlara öncelik tanındı."
+      }
+    ],
+    "fitne": [
+      {
+        "w": "Fitne",
+        "s": "Ben bir şey demedim. Ama kolin hazırmış.",
+        "g": "Hakkınızdaki söylentinin doğrulanması (söylentiyle)."
+      },
+      {
+        "w": "Fitne",
+        "s": "Aramızda kalsın: gidiyorsun. Herkes biliyor.",
+        "g": "Ortama olumsuz enerji yaydığınız duyuldu (kaynak: duyuldu)."
+      }
+    ],
+    "kene": [
+      {
+        "w": "Ticket Kenan",
+        "s": "Talebiniz kapatıldı. Talep: siz.",
+        "g": "Ticket süresi aşıldı. Personelin de."
+      },
+      {
+        "w": "Ticket Kenan",
+        "s": "Size atanan son ticket: #4472, konu: çıkış.",
+        "g": "Öncelik: düşük. Durum: arşiv."
+      }
+    ],
+    "salyangoz": [
+      {
+        "w": "Onay Salih",
+        "s": "Fesih dosyan masama ulaştı. Tahmini: Perşembe.",
+        "g": "İşe giriş evrakınız onaydan yeni döndü: ret."
+      },
+      {
+        "w": "Onay Salih",
+        "s": "Paraf, imza, mühür. Sonra kapı. Sırayla.",
+        "g": "Beklemede kalan personelin süresinin dolması."
+      }
+    ],
+    "sinek": [
+      {
+        "w": "CC Sinanlar",
+        "s": "Seni CC'den çıkardık. Şirketten de.",
+        "g": "Bilgi amaçlı eklendiğiniz konunun siz olması."
+      },
+      {
+        "w": "CC Sinanlar",
+        "s": "Konuyu takipteyiz. Kapıya kadar. Hepimiz.",
+        "g": "'Yanlışlıkla gönderildi' mailine tümüne yanıt."
+      }
+    ]
+  },
+  "zone": {
+    "elevator": [
+      {
+        "w": "Güvenlik",
+        "s": "Asansör aşağı iniyor. Kartın inmiyor.",
+        "g": "24. kata yetkisiz erişim (bundan sonra)."
+      },
+      {
+        "w": "Güvenlik",
+        "s": "Bu asansör artık 24'te durmuyor. Sana.",
+        "g": "Asansörde müdürle 22 kat sessiz kalmak."
+      }
+    ],
+    "meeting": [
+      {
+        "w": "İK",
+        "s": "Bu toplantı seni bilgilendirmek içindi. Bilgilendin.",
+        "g": "Toplantı odası rezervasyon süresinin aşılması."
+      }
+    ],
+    "kitchen": [
+      {
+        "w": "İK",
+        "s": "Çayını bitir. Bardak şirketin.",
+        "g": "Ortak buzdolabında etiketsiz yoğurt."
+      }
+    ],
+    "manager": [
+      {
+        "w": "Müdür",
+        "s": "Kapım her zaman açık. Çıkış için.",
+        "g": "Müdür odasına randevusuz girmek."
+      }
+    ],
+    "print": [
+      {
+        "w": "İK",
+        "s": "Fesih yazın yazıcıda sıkıştı. Elden veriyorum.",
+        "g": "Renkli çıktı kotasının aşılması (bir sayfa)."
+      }
+    ],
+    "server": [
+      {
+        "w": "Bilgi İşlem",
+        "s": "Hesabını kapattım. Şifren de artık yanlış.",
+        "g": "Sunucu odasının kapısını açık bırakmak."
+      }
+    ],
+    "storage": [
+      {
+        "w": "İK",
+        "s": "Kolin burada. Önceki sahibinin adı üstünde.",
+        "g": "Depoda envantere kayıtsız personel bulunması."
+      }
+    ],
+    "stairs": [
+      {
+        "w": "Güvenlik",
+        "s": "Merdivenden in. Asansör yetkin iptal.",
+        "g": "Yangın merdiveninde 'kısa bir telefon' (47 dk)."
+      }
+    ]
+  },
+  "time": {
+    "sabah": [
+      {
+        "w": "İK",
+        "s": "Daha kahveni bitirmedin. Bitirme.",
+        "g": "Mesainin ilk saatinde hedef sapması."
+      }
+    ],
+    "ogle": [
+      {
+        "w": "İK",
+        "s": "Afiyet olsun. Yemek kartın iptal.",
+        "g": "Öğle arası fesih: yemek ücreti iade edilmez."
+      }
+    ],
+    "aksam": [
+      {
+        "w": "İK",
+        "s": "17:58'de çıkarıldın. Mesai sayılmaz.",
+        "g": "Son iki dakika mesai sayılmaz. Fesih sayılır."
+      },
+      {
+        "w": "İK",
+        "s": "Zaten çıkıyordun. Biz de yardım ettik.",
+        "g": "Mesai saatinin dolması. Personelin de."
+      }
+    ]
+  },
+  "gen": [
+    {
+      "w": "İK",
+      "s": "Yerine bir yapay zekâ aldık. Onu sen eğiteceksin.",
+      "g": "Pozisyon, devir eğitiminiz bitince kaldırılacaktır."
+    },
+    {
+      "w": "İK",
+      "s": "Yerine Yönetim Kurulu'ndan birinin yeğeni başlıyor.",
+      "g": "Pozisyon için daha uygun bir referans bulundu."
+    },
+    {
+      "w": "İK",
+      "s": "Yeğen değilsin. Kontrol ettik.",
+      "g": "Akrabalık beyan formunda 'yok' işaretlenmesi."
+    },
+    {
+      "w": "İK",
+      "s": "Yeniden yapılanma bitti. Sen yapılanmadın.",
+      "g": "Organizasyon şemasının sadeleştirilmesi."
+    },
+    {
+      "w": "İK",
+      "s": "Kültürümüze uymadın. Kültürü kimse bilmiyor ama.",
+      "g": "Şirket değerleriyle uyumsuzluk (değerler revize ediliyor)."
+    },
+    {
+      "w": "İK",
+      "s": "İşini dışarıya verdik. Sen de dışarı çıkabilirsin.",
+      "g": "Fonksiyon dış kaynağa devredildi. Daha ucuz bir sen bulundu."
+    },
+    {
+      "w": "Müdür",
+      "s": "Stajyer işini üç günde öğrendi. Sen üç yılda.",
+      "g": "Görevin stajyer bütçesinden karşılanabilir olması."
+    },
+    {
+      "w": "Finans",
+      "s": "Bütçe kesildi. Kesilecek ilk kalem bulundu.",
+      "g": "Maliyet merkezi kapatıldı. Merkez sizdiniz."
+    },
+    {
+      "w": "Sistem",
+      "s": "Bu mail otomatik gönderilmiştir. Yanıtlamayın.",
+      "g": "Kart okuyucu sizi tanımadı. Biz de tanımadık."
+    },
+    {
+      "w": "Genel Müdür",
+      "s": "Birleşme oldu. Sinerjiden sen düştün.",
+      "g": "Birleşmede mükerrer pozisyon: sizinki fazlaydı."
+    },
+    {
+      "w": "Danışman",
+      "s": "Raporumuzda adın geçmiyor. O yüzden.",
+      "g": "Dış danışman raporu, sayfa 47, dipnot."
+    },
+    {
+      "w": "İK",
+      "s": "Çevik dönüşüm tamam. En hızlı adım: senin çıkışın.",
+      "g": "Takım çevikleştirildi: sekiz kişiden yedi kişiye."
+    },
+    {
+      "w": "Müdür",
+      "s": "Yollarımız ayrılıyor. Seninki otoparka.",
+      "g": "Kariyer yolculuğunuz şirket dışında devam edecektir."
+    },
+    {
+      "w": "İK",
+      "s": "Bedo'yu da sen eğittin. Teşekkür kartın kolide.",
+      "g": "Bilgi transferi tamamlandı. Transfer edilecek kimse kalmadı."
+    },
+    {
+      "w": "İdari İşler",
+      "s": "Hibrit çalışmaya geçtik. Sen tam evden.",
+      "g": "Masa paylaşım oranı 1'e 0 olarak güncellendi."
+    },
+    {
+      "w": "Güvenlik",
+      "s": "Kartını kesiyorum. Turnike çoktan biliyordu.",
+      "g": "Turnike kaydı: giriş var, çıkış yok. Düzeltildi."
+    },
+    {
+      "w": "Müdür",
+      "s": "Bizim zamanımızda önce dinlerdik. Sonra da dinlerdik.",
+      "g": "Toplantıda müdürden önce inisiyatif almak."
+    },
+    {
+      "w": "Müdür",
+      "s": "Ekip ruhu dedik. Ruhu sende pek göremedik.",
+      "g": "Cuma 18:30 'gönüllü' toplantısına mazeret bildirmek."
+    }
+  ],
+  "persona": {
+    "pinar": [
+      {
+        "w": "İK",
+        "s": "Onboarding bitmeden offboarding. Rekor.",
+        "g": "İşe giriş ve çıkış formlarının aynı gün doldurulması."
+      },
+      {
+        "w": "Müdür",
+        "s": "Ben bu koltuğa kolay gelmedim. Sen kolay gidiyorsun.",
+        "g": "Fazla mesainin fedakârlık değil, talep olarak algılanması."
+      },
+      {
+        "w": "İK",
+        "s": "Red flag listende biz de varmışız. Haklıymışsın.",
+        "g": "İşe giriş videonuz şirketin tanıtımından çok izlendi."
+      },
+      {
+        "w": "AI Ajan Bedo",
+        "s": "Sizden 'okdir' demeyi öğrendim. Gerisini ben yaparım.",
+        "g": "Ses tonunuz kopyalandı. Kopya daha az soru soruyor."
+      },
+      {
+        "w": "İK",
+        "s": "Deneme süreni tamamladın. Biz de denedik.",
+        "g": "Yeni mezun pozisyonuna 5 yıl deneyim şartı getirildi."
+      },
+      {
+        "w": "Müdür",
+        "s": "Masanı topla. Bardak halkaları zimmette kalıyor.",
+        "g": "Zimmetli masada 214 buzlu kahve halkası tespit edildi."
+      }
+    ]
+  }
+}

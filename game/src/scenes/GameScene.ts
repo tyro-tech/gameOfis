@@ -11,6 +11,18 @@ import { layout } from '../platform/layout-host';
 import { Haptic } from '../platform/haptics';
 import { Crash, LockWatch, liveSpeaker, pruneDead } from '../systems/crash';
 import { type Dying, deathFrame, deathStart, deathStep } from '../systems/hero-death';
+import {
+  type Firing,
+  firedFigure,
+  firedHour,
+  firedPick,
+  firedStart,
+  firedStep,
+  firedTap,
+  firedZone,
+} from '../systems/fired';
+import { blockOf, nearestDoor, zoneAt } from '../systems/floor-plan';
+import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import {
@@ -229,7 +241,7 @@ import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { JOY, joyDrag, joySmooth, joyVec, padJoy, type Joy, type Vec } from '../systems/joystick';
 import { inPad, PAD, type PadPlace } from '../ui/play-zones';
 import { devicePixelCamera, snapDev, upScale } from '../systems/pixel-cam';
-import { OT_CAP, otDtk, type OtEntry } from '../systems/overtime';
+import { OT_CAP, clockText, otDtk, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
 import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
@@ -658,6 +670,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   dying: Dying | null = null;
   /** ölüm animasyonunun atlas kare adları (persona başına, ölüm anında okunur) */
   private dyingFrames: string[] = [];
+  /** T25c kovulma sahnesi: ölüm anından sonra slam + asansör (`FiredScene` çizer), bitince `end(false)` */
+  firing: Firing | null = null;
   choosing = false;
   pendingLv = 0;
   /** bekleyen kartlardan ikramiye (zarf) olanlar: SV artırmaz, ekran "İKRAMİYE!" (T6, systems/card-pace.ts) */
@@ -1006,6 +1020,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       rt: 0,
       over: false,
       dying: null,
+      firing: null,
       choosing: false,
       pendingLv: 0,
       bonusLv: 0,
@@ -3757,8 +3772,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // yalnız gerçek ölüm kareleri: takma ad (Murat Bey'in yürüyüşten ödünç `murat_death`, ui/frame-alias.ts) yürür gibi
     // görünür, onu oynatma
     this.dyingFrames = fr.every((f) => f.startsWith(`${key}_`) && !ALIASED.has(f)) ? fr : [];
-    this.dying = deathStart(this.dyingFrames.length);
-    if (!this.dying) return this.end(false);
+    const d = deathStart(this.dyingFrames.length);
+    // kare yoksa (Murat Bey) ölüm anı bitmiş sayılır: dünya yine donar, kovulma sahnesi hemen başlar (T25c)
+    this.dying = d ?? { t: 0, n: 0, done: true };
     this.joy = null;
     this.joyV = { x: 0, y: 0 };
     this.p.moving = false;
@@ -3766,9 +3782,51 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // düşmanlar yerinde donar (yürüme döngüsü de durur); bitince sahne zaten mesai sonuna geçer
     for (const e of this.en) e.spr?.anims?.pause();
     for (const e of this.bosses) e.spr?.anims?.pause();
+    if (!d) this.fire();
   }
   private dyingTick(dt: number) {
-    if (this.dying && deathStep(this.dying, dt)) this.end(false);
+    const d = this.dying;
+    if (!d) return;
+    if (!d.done) {
+      if (deathStep(d, dt)) this.fire();
+    } else if (this.firing && firedStep(this.firing, dt)) this.end(false);
+  }
+
+  /**
+   * T25c kovulma: ölüm anı bitince kart seçilir (persona > öldüren > bölge/saat > genel; son 6 kart tekrar etmez,
+   * `systems/fired.ts`), `FiredScene` kaplaması açılır; saat `dyingTick`'te akar, bitince (ya da dokunuşla geçince)
+   * mesai sonu aynı (`end(false)`: tutanak, Fazla Mesai sonucu, Vaka). Hata olursa sahne atlanır, tutanak gelir.
+   */
+  private fire() {
+    if (this.firing || this.over) return;
+    try {
+      const p = this.p,
+        seed = this.rng.seed,
+        door = this.office ? (nearestDoor(p.x, p.y, seed, 40)?.kind ?? null) : null,
+        zone = this.office ? firedZone(zoneAt(blockOf(p.x), blockOf(p.y), seed), door) : null,
+        hour = firedHour(this.t, this.ot ? clockText(this.ot.run.clockMin(), this.ot.run.night) : null),
+        pick = Save.apply((sv) =>
+          firedPick(sv, { persona: this.persona, killer: this.killer, zone, hour }, () => this.rng.next()),
+        );
+      this.firing = firedStart(pick);
+      const data: FiredSceneData = {
+        persona: this.persona,
+        fig: firedFigure(pick.card, this.killer),
+        card: pick.card,
+        hour,
+        clock: () => (this.firing && !this.firing.done && !this.over ? this.firing.t : null),
+        tap: () => this.tapFired(),
+      };
+      Flow.overlay(this, 'Fired', data);
+    } catch (e) {
+      Crash.report(e, 'fired');
+      this.firing = null;
+      this.end(false);
+    }
+  }
+  /** Kovulma sahnesinde dokunuş/tuş: ilk 0,4 sn yok sayılır, sonra hemen mesai sonu (headless test de çağırır). */
+  tapFired() {
+    if (this.firing && firedTap(this.firing)) this.dyingTick(0);
   }
 
   /** Gün kuralı (Survivor, eğitim): tutanak, akşam kapanışı, "Kal?" kartı. */

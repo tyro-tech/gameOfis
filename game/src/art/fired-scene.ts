@@ -594,6 +594,9 @@ function dither(g: G, x0: number, y0: number, w: number, h: number, c: string, k
   );
 }
 
+/** büstü olmayan kovanın (sprite) slam'deki en büyük tam sayı ölçeği */
+export const SPRITE_MAX = 3;
+
 /** Kovanın yakın planı üst bölgede; `trail` > 0 ise iki iz kopyası (giriş hareketi). Bölge kırpması satır satır. */
 function drawKiller(g: G, env: FiredEnv, dx: number, trail: number) {
   let im: Drawable | undefined = env.bust ?? undefined,
@@ -606,17 +609,19 @@ function drawKiller(g: G, env: FiredEnv, dx: number, trail: number) {
   } else {
     im = env.killer[0];
     if (!im) return;
-    // büst yok: sprite'ın dolu kutusunun üst kısmı (baş + gövde), kahramana (sola) dönük
+    // büst yok: sprite'ın dolu kutusunun üst kısmı (baş + gövde), kahramana (sola) dönük. En çok 3× (T25c: 4–5×'te
+    // 40×34 sprite blok blok görünüyordu, Güvenlik örneği); üst bölgenin ortasına, alt kenarı şimşeğin arkasına girer
     const [bx, by, bw, bh] = bbox(im),
-      ch = bh < 20 ? bh : Math.ceil(bh * 0.62);
+      ch = bh < 20 ? bh : Math.ceil(bh * 0.72);
     src = [bx, by, bw, ch];
-    s = Math.max(2, Math.min(8, Math.floor(Math.min(110 / ch, 130 / bw))));
+    s = Math.max(2, Math.min(SPRITE_MAX, Math.floor(Math.min(110 / ch, 130 / bw))));
     flip = true;
   }
   const w = src[2] * s,
     h = src[3] * s,
-    x = env.bust ? SLAM_W - w + Math.round(w * 0.1) + dx : SLAM_W - 12 - w + dx,
-    y = env.bust ? 2 : Math.max(10, 98 - h);
+    cx = Math.round(SLAM_W * 0.62),
+    x = env.bust ? SLAM_W - w + Math.round(w * 0.1) + dx : cx - Math.round(w / 2) + dx,
+    y = env.bust ? 2 : Math.max(26, splitY(cx) - h + 6);
   // bölge kırpması: kesen çizginin altındaki kısım görünmez (satır satır klip yerine dikdörtgen klip + çizgi üstü)
   g.save();
   g.beginPath();

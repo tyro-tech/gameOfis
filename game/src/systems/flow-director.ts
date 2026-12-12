@@ -25,7 +25,7 @@ import { Save } from './save';
  */
 
 /** oyun sahneleri: ana menüye ya da sabaha dönerken kapanır (gönderen hariç) */
-const RUN_SCENES = ['Game', 'UI', 'Cut', 'Shop', 'Agenda'];
+const RUN_SCENES = ['Game', 'UI', 'Cut', 'Fired', 'Shop', 'Agenda'];
 const TRACE_MAX = 200;
 
 /** Oturum bağlamı: `RunConfig` kurulurken okunur (GameScene.init de eski veri gelirse bunu kullanır). */
@@ -105,8 +105,8 @@ export const Flow = {
     if (this.trace.length > TRACE_MAX) this.trace.splice(0, this.trace.length - TRACE_MAX);
     return !out.invalid;
   },
-  /** Mesai içi kaplama (HUD, ara sahne) gönderenin üstünde paralel açılır; akış durumu değişmez. */
-  overlay(from: Phaser.Scene, key: 'UI' | 'Cut', data: object) {
+  /** Mesai içi kaplama (HUD, ara sahne, kovulma) gönderenin üstünde paralel açılır; akış durumu değişmez. */
+  overlay(from: Phaser.Scene, key: 'UI' | 'Cut' | 'Fired', data: object) {
     from.scene.launch(key, data);
   },
   /** Sahne kendini aynı ya da yeni veriyle yeniden kurar (düzen değişti, sekme, not kademesi); akış aynı. */

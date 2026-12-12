@@ -217,6 +217,7 @@ try {
     G.p.revive = 0;
     G.step(1 / 20);
     for (let i = 0; i < 100 && G.dying && !G.dying.done; i++) G.step(1 / 20); // T24 ölüm anı (≈ 1 sn)
+    for (let i = 0; i < 200 && G.firing && !G.firing.done; i++) G.step(1 / 20); // T25c kovulma (≈ 3,7 sn)
     for (let i = 0; i < 40 && !res; i++) await new Promise((r) => setTimeout(r, 50));
     const fin = S();
     r.how = res?.how;

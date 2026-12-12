@@ -22,6 +22,7 @@ import { CoverScene } from './scenes/CoverScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { CutScene } from './scenes/CutScene';
+import { FiredScene } from './scenes/FiredScene';
 import { ShopScene } from './scenes/ShopScene';
 import { ServiceRecordScene } from './scenes/ServiceRecordScene';
 import { HeroIntroScene } from './scenes/HeroIntroScene';
@@ -140,6 +141,7 @@ function boot(start: Size) {
       ShopScene,
       ServiceRecordScene,
       CutScene,
+      FiredScene, // kovulma (T25c): ölüm anından sonra, tutanaktan önce
       AgendaScene,
       HubScene, // çay ocağı (F3A, bayrak arkasında)
       ModeScene, // mod menüsü (F5A, bayrak arkasında)
