@@ -306,7 +306,7 @@ export class ServiceRecordScene extends Phaser.Scene {
           });
           let bottom = t1.y + t1.height;
           if (pk) {
-            const t2 = txt(x, bottom + 2, `En çok: ${pk.icon} ${pk.name} ×${fav[1]}`, {
+            const t2 = txt(x, bottom + 2, `En çok: ${pk.name} ×${fav[1]}`, {
               fontSize: '12px',
               fontStyle: '800',
               color: MUTED,

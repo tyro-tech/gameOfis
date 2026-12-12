@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import { RARITY_COL, RARITY_NAME, type DeltaRow, type DeptState, type Rarity } from '../systems/card-model';
 import type { Branch } from '../data';
 import { TAGS } from '../systems/tags';
+import { PICTO } from './tag-picto';
 import { keyCap } from './key-hints';
 import { Access } from './access';
 import { COL, FONT_BODY } from './theme';
@@ -26,15 +27,6 @@ export const PAPER = 0xefe7d3,
   ORTAK = 0x3a2a5a;
 /** Tadil dalı rengi (K3); imza değiştiricinin m3/m4 dalı (Faz D): C amber, D mercan */
 export const BRANCH_COL = { a: 0x2ec4b6, b: 0x8a7bff, c: 0xf2b84b, d: 0xff7a8a } as const;
-
-/** Departman piktogramı 7×7 (Hale çizene kadar kod; renk `tags.json`) */
-const PICTO: Record<string, string[]> = {
-  kirtasiye: ['.####..', '.#..#..', '.#.##..', '.#.#.#.', '.#.#.#.', '.#...#.', '..###..'], // ataş
-  dijital: ['#######', '#.....#', '#.....#', '#.....#', '#######', '...#...', '.#####.'], // monitör
-  ikram: ['.....#.', '#####..', '#####..', '#####.#', '.###.#.', '..#....', '.###...'], // bardak
-  ag: ['#.....#', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.', '#.....#'], // düğüm
-  idari: ['..###..', '..###..', '...#...', '...#...', '#######', '#######', '.......'], // damga
-};
 
 const txt = (
   s: Phaser.Scene,
