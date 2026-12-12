@@ -1,5 +1,6 @@
 import type { SceneEnv, SceneFn } from './cutscenes.js';
 import { digits, ptext, seeded } from './cutscenes.js';
+import { CAT_DEFAULT, CAT_T, catSprite, catZ, type CatPose } from './cat';
 
 /**
  * Oyuna özel ara sahne çizimleri (160×90): `art/cutscenes.js`'teki aynı adlı sahnelerin üstüne yazar (CutScene,
@@ -9,6 +10,9 @@ import { digits, ptext, seeded } from './cutscenes.js';
  * home (Cenk 2026-12-01, ilk izlenim; denetim: "yatak boş, düz dikdörtgenler"): karakter yastıkta uyuyor, yorgan
  * nefesle inip kalkıyor, Z'ler yükseliyor; 1,2 sn sonra alarm çalar: saat sarsılır, yorgan kıpırdar. Akşam
  * sürümünde (o.ev) uyanık, yüzü telefon ışığında. Duvarda askıda yaka kartı, pencerede şehir ışıkları.
+ *
+ * Pınar'ın kedisi (T26): yalnız Pınar'da yorganın üstünde kıvrılıp uyur (akşam da). Sabah alarm çalınca önce kedi
+ * uyanır (kulak, kafa, gerinme, atlayış; art/cat.ts CAT_T), Pınar alarmı uyuyarak dinler, sonra gözünü açıp doğrulur.
  */
 const px = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: string) => {
   g.fillStyle = c;
@@ -30,9 +34,15 @@ export function isD2(rgba: ArrayLike<number>) {
 }
 
 /** Kahraman karesinin baş bölgesi, 90° sola yatırılmış (yastıkta yatan baş). Kare başına önbellekli. */
-const lying = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
-function lyingHead(f: HTMLCanvasElement) {
-  const hit = lying.get(f);
+const lying = new WeakMap<CanvasImageSource, HTMLCanvasElement>(),
+  lyingShut = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
+/** D2 yüzünde gözün alt satırı (beyaz + iris): ten rengine boyanınca üstteki kirpik çizgisi kapalı göz olur. */
+const EYE_ROW = 10,
+  EYE_PX = new Set(['252,253,255', '112,62,36']),
+  SKIN = [0xe0, 0xaa, 0x80];
+function lyingHead(f: HTMLCanvasElement, shut = false) {
+  const memo = shut ? lyingShut : lying,
+    hit = memo.get(f);
   if (hit) return hit;
   const cx = f.getContext('2d')!;
   // baş: eski kural idle karesinde x 9..26, y 0..15 (insan sprite'ı 40×34, baş hx=11, hy=4); D2 seti (T23, Pınar,
@@ -43,6 +53,12 @@ function lyingHead(f: HTMLCanvasElement) {
     SH = d2 ? 14 : 16,
     src = cx.getImageData(SX, 0, SW, SH).data,
     out = document.createElement('canvas');
+  if (shut && d2)
+    for (let x = 0; x < SW; x++) {
+      const i = (EYE_ROW * SW + x) * 4;
+      if (EYE_PX.has(`${src[i]},${src[i + 1]},${src[i + 2]}`))
+        for (let k = 0; k < 3; k++) src[i + k] = SKIN[k];
+    }
   out.width = SH;
   out.height = SW;
   const g = out.getContext('2d')!,
@@ -55,16 +71,93 @@ function lyingHead(f: HTMLCanvasElement) {
       for (let k = 0; k < 4; k++) im.data[o + k] = src[i + k];
     }
   g.putImageData(im, 0, 0);
-  lying.set(f, out);
+  memo.set(f, out);
   return out;
 }
 
+/**
+ * Yatakta doğrulmuş Pınar: D2 idle karesinin baş + omuzları (x 14..27, y 0..21; sağdaki latte eli dışarıda),
+ * gövde pembe pijamaya boyanır (saç, ten, kontur yerinde). Kare başına önbellekli.
+ */
+const sitting = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
+const KEEP = new Set([
+  '27,30,52',
+  '28,28,34',
+  '18,18,22',
+  '58,61,72',
+  '224,170,128',
+  '246,206,168',
+  '178,112,84',
+]);
+function sittingUp(f: HTMLCanvasElement) {
+  const hit = sitting.get(f);
+  if (hit) return hit;
+  const W = 14,
+    H = 22,
+    im = f.getContext('2d')!.getImageData(14, 0, W, H),
+    d = im.data;
+  for (let y = 15; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (!d[i + 3] || KEEP.has(`${d[i]},${d[i + 1]},${d[i + 2]}`)) continue;
+      const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11,
+        c = l > 200 ? [0xff, 0xd6, 0xe4] : l > 130 ? [0xf4, 0xa6, 0xc0] : [0xc8, 0x6c, 0x92];
+      for (let k = 0; k < 3; k++) d[i + k] = c[k];
+    }
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  out.getContext('2d')!.putImageData(im, 0, 0);
+  sitting.set(f, out);
+  return out;
+}
+
+/**
+ * Kedi: yorganın tümseğinde (alt kenar y 47 + yorgan nefesi) kıvrılır (x 42); alarmdan sonra (a ≥ 0) CAT_T sırasıyla
+ * kulak, kafa, gerinme, yere atlayış (yatağın önü, x 72, alt y 84), yerde oturup kuyruk sallar, Pınar'a bakar.
+ */
+function drawCat(
+  g: CanvasRenderingContext2D,
+  t: number,
+  a: number,
+  breath: number,
+  coat: Parameters<typeof catSprite>[1],
+) {
+  const put = (pose: CatPose, x: number, bottom: number) => {
+    const s = catSprite(pose, coat);
+    g.drawImage(s, Math.round(x), Math.round(bottom) - s.height + 1);
+  };
+  const bed = 48 + breath;
+  if (a < 0) {
+    // uyku: kendi nefesi (sırt 1 px), arada bir küçük z
+    put(Math.sin(t * 2.6 + 1) > 0.2 ? 'curlIn' : 'curl', 42, bed);
+    const k = (t * 0.45) % 1;
+    if (k < 0.7) {
+      g.globalAlpha = 1 - k / 0.7;
+      catZ(g, 64 + Math.round(k * 4), 36 - Math.round(k * 9), '#c9c1f5');
+      g.globalAlpha = 1;
+    }
+  } else if (a < CAT_T.alert) put(Math.floor(a / 0.12) % 2 ? 'twitch' : 'curl', 42, bed);
+  else if (a < CAT_T.stretch) put('alert', 42, bed);
+  else if (a < CAT_T.jump) put('stretch', 38, bed);
+  else if (a < CAT_T.land) {
+    const p = (a - CAT_T.jump) / (CAT_T.land - CAT_T.jump);
+    put('jump', 46 + p * 22, bed + (84 - bed) * p - Math.sin(p * Math.PI) * 10);
+  } else put(Math.floor(t * 2.5) % 2 ? 'sitTail' : 'sit', 72, 84);
+}
+
 export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
-  const { personaFr } = env;
+  const { personaFr } = env,
+    coat = env.catCoat ?? CAT_DEFAULT;
   return {
     home(g, t, o) {
       const ev = !!o.ev,
-        ring = !ev && t > 1.2,
+        // Pınar'ın kedisi (T26): sabahları alarmdan sonra geçen süre (a), kedi tepkisi → Pınar uyanır → alarm susar
+        cat = env.persona === 'pinar',
+        pin = cat && !ev,
+        a = pin ? t - 1.2 : -1,
+        up = pin && a >= CAT_T.up,
+        ring = !ev && t > 1.2 && !(pin && a >= CAT_T.quiet),
         blink = ring && Math.floor(t * 8) % 2 === 0;
       // oda: duvar, zemin, süpürgelik
       px(g, 0, 0, 160, 90, ev ? '#0b0c1c' : '#13142c');
@@ -108,11 +201,26 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
       // yastık
       px(g, 10, 48, 20, 9, '#f4f0fa');
       px(g, 10, 55, 20, 2, '#cfc6e2');
-      // baş yastıkta (yatırılmış kare)
-      const head = lyingHead(personaFr('idle', 0, 1) as unknown as HTMLCanvasElement);
-      g.drawImage(head, 13, 39 + (ring ? (blink ? -1 : 0) : 0));
-      // yorgan: nefesle inip kalkar, alarmda kıpırdar
-      const breath = ring ? (blink ? 1 : -1) : Math.round(Math.sin(t * 2.2));
+      const idle = personaFr('idle', 0, 1) as unknown as HTMLCanvasElement;
+      if (up) {
+        // doğrulmuş: baş + omuzlar, pijama; arada bir göz kırpar, yorgan kucağında
+        const sit = sittingUp(idle);
+        g.drawImage(sit, 12, a < CAT_T.up + 0.12 ? 34 : 33);
+        if (Math.floor(t * 10) % 18 === 0) px(g, 17, 43, 6, 1, '#e0aa80');
+        px(g, 10, 53, 20, 5, '#5b4a8a');
+        px(g, 10, 53, 20, 1, '#7a68b0');
+        px(g, 10, 57, 20, 1, '#463a6e');
+      } else if (pin) {
+        // alarmı uyuyarak dinler; gözünü açınca başı bir kez sıçrar
+        const shut = a < CAT_T.eyes,
+          jolt = a >= CAT_T.eyes && a < CAT_T.eyes + 0.12 ? -1 : 0;
+        g.drawImage(lyingHead(idle, shut), 13, 39 + jolt);
+      } else {
+        // baş yastıkta (yatırılmış kare)
+        g.drawImage(lyingHead(idle), 13, 39 + (ring ? (blink ? -1 : 0) : 0));
+      }
+      // yorgan: nefesle inip kalkar, alarmda kıpırdar (Pınar alarmı uyuyarak dinler)
+      const breath = up ? 0 : ring && !pin ? (blink ? 1 : -1) : Math.round(Math.sin(t * 2.2));
       px(g, 28, 50 + breath, 58, 9, '#5b4a8a');
       px(g, 36, 47 + breath, 34, 4, '#5b4a8a'); // gövde tümseği
       px(g, 28, 50 + breath, 58, 1, '#7a68b0');
@@ -134,7 +242,7 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
           px(g, 115, 54, 2, 1, '#ffd84d');
         }
       }
-      if (!ev && !ring)
+      if (pin ? a < CAT_T.eyes : !ev && !ring)
         // Z'ler: baştan yükselir, solar
         for (let i = 0; i < 3; i++) {
           const k = (t * 0.9 + i / 3) % 1,
@@ -150,6 +258,7 @@ export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
         g.fillStyle = 'rgba(111,194,255,0.16)';
         g.fillRect(12, 38, 20, 14);
       }
+      if (cat) drawCat(g, t, a, breath, coat);
     },
   };
 }

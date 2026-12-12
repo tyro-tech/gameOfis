@@ -574,6 +574,7 @@ export function atlasEnv(scene: Phaser.Scene, persona: PersonaId) {
   return {
     SP,
     FR,
+    persona,
     personaFr: (an: string, t: number, dt = 0.1) => {
       const fr = get(`${spr}_${an}`);
       return fr[Math.floor(t / dt) % fr.length].n;

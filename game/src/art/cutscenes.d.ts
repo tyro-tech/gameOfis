@@ -10,6 +10,10 @@ export interface SceneEnv {
   SP: Record<string, Frame[]>;
   FR: Record<string, Record<string, Frame[]>>;
   personaFr(anim: string, t: number, dt?: number): Drawable;
+  /** oynanan persona (ör. 'pinar'); kişiye özel ayrıntılar için (Pınar'ın kedisi, T26) */
+  persona?: string;
+  /** kedi tüyü (yalnız önizleme/katalog; yoksa CAT_DEFAULT) */
+  catCoat?: 'tekir' | 'gri' | 'siyah';
 }
 export interface SceneOpts {
   ev?: boolean;
