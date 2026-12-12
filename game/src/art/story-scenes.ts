@@ -114,7 +114,7 @@ function sittingUp(f: HTMLCanvasElement) {
 
 /**
  * Kedi: yorganın tümseğinde (alt kenar y 47 + yorgan nefesi) kıvrılır (x 42); alarmdan sonra (a ≥ 0) CAT_T sırasıyla
- * kulak, kafa, gerinme, yere atlayış (yatağın önü, x 72, alt y 84), yerde oturup kuyruk sallar, Pınar'a bakar.
+ * kulak, kafa, gerinme, yere atlayış (yatağın önü, x 64, alt y 87), yerde oturup kuyruk sallar, Pınar'a bakar.
  */
 function drawCat(
   g: CanvasRenderingContext2D,
@@ -134,16 +134,16 @@ function drawCat(
     const k = (t * 0.45) % 1;
     if (k < 0.7) {
       g.globalAlpha = 1 - k / 0.7;
-      catZ(g, 64 + Math.round(k * 4), 36 - Math.round(k * 9), '#c9c1f5');
+      catZ(g, 60 + Math.round(k * 3), 30 - Math.round(k * 9), '#c9c1f5');
       g.globalAlpha = 1;
     }
   } else if (a < CAT_T.alert) put(Math.floor(a / 0.12) % 2 ? 'twitch' : 'curl', 42, bed);
   else if (a < CAT_T.stretch) put('alert', 42, bed);
-  else if (a < CAT_T.jump) put('stretch', 38, bed);
+  else if (a < CAT_T.jump) put('stretch', 36, bed);
   else if (a < CAT_T.land) {
     const p = (a - CAT_T.jump) / (CAT_T.land - CAT_T.jump);
-    put('jump', 46 + p * 22, bed + (84 - bed) * p - Math.sin(p * Math.PI) * 10);
-  } else put(Math.floor(t * 2.5) % 2 ? 'sitTail' : 'sit', 72, 84);
+    put('jump', 46 + p * 18, bed + (87 - bed) * p - Math.sin(p * Math.PI) * 10);
+  } else put(Math.floor(t * 2.5) % 2 ? 'sitTail' : 'sit', 64, 87);
 }
 
 export function storyScenes(env: SceneEnv): Record<string, SceneFn> {
