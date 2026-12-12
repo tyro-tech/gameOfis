@@ -11,9 +11,9 @@
     "hand": { "cap": 6 },
     "intro": { "cap": 6, "flat": true }
   },
-  "_flags": "Bayrak ömrü (ADR 0021, docs/design/dynamic-dialogue-facts.md §2): seçimin etkisi yazar (choices.json v2 fx.flag), gün sonunda Gün Defterine geçer. days: yazıldığı günden sonra kaç oyun günü geçerli; scene: o sahne bir kez daha oynanınca biter. murat.kus tek mekanik bayrak (ertesi gün çay muratkus değeri; systems/lines/day-log.ts teaMod).",
+  "_flags": "Bayrak ömrü (ADR 0021, docs/design/dynamic-dialogue-facts.md §2): seçimin etkisi yazar (choices.json v2 fx.flag), gün sonunda Gün Defterine geçer. days: yazıldığı günden sonra kaç oyun günü geçerli; scene: o sahne bir kez daha oynanınca biter. murat.kus tek mekanik bayrak (systems/lines/day-log.ts teaMod/teaBase): tea = ertesi gün Murat Bey'in elden getirdiği çayın iyileştirmesi (taban 30), teaBy murat = yalnız elden çay, yerden çay 30 kalır; all = her çay. T21 ölçümü (KUS=1 P=pinar N=64 K=2.5, aynı tohum): 15 hepsi −10,9 puan; elden 20/24/27 −3,1; elden 28 −1,6 (kabul ≤ 2); 29 ve 30 0. Twist muratkus ayrı, 15 kalır.",
   "flags": {
-    "murat.kus": { "days": 1 },
+    "murat.kus": { "days": 1, "tea": 28, "teaBy": "murat" },
     "murat.dinledi": { "days": 1 },
     "mudur.kizgin": { "days": 5, "scene": "mudur" },
     "boss.kizgin": { "days": 5, "scene": "boss" }

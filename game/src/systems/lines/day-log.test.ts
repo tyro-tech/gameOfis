@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { useScope } from '../calendar';
 import { CH, choiceFlags, record, recordQuiet } from '../choices';
+import { NEXTFX } from '../../data';
 import { dailyPlan } from '../daily';
 import type { RunResult } from '../meta';
 import { Rng } from '../rng';
@@ -259,13 +260,21 @@ describe('Okuma ve son kullanma (§1.5)', () => {
 });
 
 describe('murat.kus mekaniği (§2)', () => {
-  it('ertesi gün çay 15; twist murat varken 60 (üst üste binmez); bayraksız 30; Murat Bey oynanırken etkisiz', () => {
-    expect(teaBase(teaMod(null, [KUS]))).toBe(15);
-    expect(teaBase(teaMod('murat', [KUS]))).toBe(60);
-    expect(teaBase(teaMod('muratkus', [KUS]))).toBe(15);
-    expect(teaBase(teaMod(null, []))).toBe(30);
-    expect(teaBase(teaMod('kahve', [KUS]))).toBe(15);
-    expect(teaBase(teaMod(null, [KUS], true))).toBe(30);
+  it('ertesi gün elden çay veri değeri (T21), yerden çay 30; twist murat 60, muratkus 15 (üst üste binmez); Murat Bey oynanırken etkisiz', () => {
+    const kus = FLAG_RULES[KUS].tea!;
+    expect(FLAG_RULES[KUS].teaBy).toBe('murat');
+    expect(kus).toBeGreaterThan(15);
+    expect(kus).toBeLessThan(30);
+    expect(teaMod(null, [KUS])).toBe(KUS);
+    expect(teaBase(teaMod(null, [KUS]), true)).toBe(kus);
+    expect(teaBase(teaMod(null, [KUS]), false)).toBe(30);
+    expect(teaBase(teaMod('murat', [KUS]), true)).toBe(60);
+    expect(teaBase(teaMod('muratkus', [KUS]), true)).toBe(15);
+    expect(teaBase(teaMod('muratkus', [KUS]), false)).toBe(15);
+    expect(teaBase(teaMod(null, []), true)).toBe(30);
+    expect(teaBase(teaMod('kahve', [KUS]), true)).toBe(kus);
+    expect(teaBase(teaMod(null, [KUS], true), true)).toBe(30);
+    expect(NEXTFX[KUS]).toBeTruthy();
   });
   it('gerçek akış: Lafı kes kazanılan gün → ertesi gün bayrak; Fesih günü bayrak yazmaz', () => {
     const sv = story({ day: 0 });
@@ -275,7 +284,7 @@ describe('murat.kus mekaniği (§2)', () => {
     record(sv, 'murat', 'cut');
     shift(sv);
     const f = dayFacts(sv.lines.days, 'story', 1, sv.day, FLAG_RULES);
-    expect(teaBase(teaMod(null, f.flags ?? []))).toBe(15);
+    expect(teaBase(teaMod(null, f.flags ?? []), true)).toBe(FLAG_RULES[KUS].tea);
     expect(dayFacts(sv.lines.days, 'story', 1, sv.day + 1, FLAG_RULES).flags).toBeUndefined();
   });
 });

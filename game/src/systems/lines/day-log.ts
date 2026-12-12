@@ -65,6 +65,10 @@ export interface FlagRule {
   days: number;
   /** verilirse o sahne bir kez daha oynanınca biter (müdür, boss) */
   scene?: PickScene;
+  /** yalnız `murat.kus`: bayraklı gün çay iyileştirmesi (taban 30) */
+  tea?: number;
+  /** yalnız `murat.kus`: cezanın kapsamı; `murat` = yalnız Murat Bey'in elden getirdiği çay, `all` = her çay */
+  teaBy?: 'murat' | 'all';
 }
 
 /** Bayrak ömürleri (`policy.json flags`). */
@@ -269,22 +273,33 @@ export function dayTags(f: Partial<PickCtx>, mod?: string | null): string[] {
   return out;
 }
 
-/** Lafı kes bayrağı (sözlük §2): ertesi gün çay yarım (bugünkü `muratkus` değeri). */
+/** Lafı kes bayrağı (sözlük §2): ertesi gün Murat Bey'in çayı az iyileştirir (`policy.json flags["murat.kus"]`). */
 export const KUS = 'murat.kus';
 /** Murat'a dair twist etkileri: bayrakla üst üste binmez (twist geçerli). */
 const KUS_MODS = ['murat', 'muratkus'];
 /**
- * Çayın bugünkü etkisi (`pickups.ts`): twist `murat`/`muratkus` geçerliyse o; değilse `murat.kus` bayrağı `muratkus`
- * gibi; yoksa bugünkü mod. mod: `selfMod` sonrası (Murat oynanırken Murat etkisi yok, bayrak da yok).
+ * Çayın bugünkü etkisi (`pickups.ts`): twist `murat`/`muratkus` geçerliyse o; değilse `murat.kus` bayrağı (`KUS`);
+ * yoksa bugünkü mod (bant metni `nextfx.json["murat.kus"]`). mod: `selfMod` sonrası (Murat oynanırken Murat etkisi yok, bayrak da yok).
  */
 export function teaMod(mod: string | null, flags: Iterable<string>, self = false): string | null {
   if (self || KUS_MODS.includes(mod ?? '')) return mod;
-  return [...flags].includes(KUS) ? 'muratkus' : mod;
+  return [...flags].includes(KUS) ? KUS : mod;
 }
 
-/** Çay iyileştirmesi tabanı (`pickups.ts`): Murat döndü 60, küs (twist ya da bayrak) 15, yoksa 30. */
-export const teaBase = (mod: string | null | undefined) =>
-  mod === 'murat' ? 60 : mod === 'muratkus' ? 15 : 30;
+/**
+ * Çay iyileştirmesi tabanı (`pickups.ts`): Murat döndü 60, küs twist'i 15, `murat.kus` bayrağı veri değeri
+ * (`policy.json flags["murat.kus"].tea`; `teaBy: murat` ise yalnız Murat Bey'in getirdiği çay), yoksa 30.
+ * Kural canlı okunur (bot `TUNE` ile dener).
+ */
+export const teaBase = (mod: string | null | undefined, byMurat = false) => {
+  if (mod === 'murat') return 60;
+  if (mod === 'muratkus') return 15;
+  if (mod === KUS) {
+    const r = FLAG_RULES[KUS];
+    return r?.teaBy === 'murat' && !byMurat ? 30 : (r?.tea ?? 15);
+  }
+  return 30;
+};
 
 // --- Kayıt temizleyici (`save-migrate.ts normalize`): bozuk kayıt düşer, sayılar NaN korumalı, takvim başına ≤ 7 ---
 

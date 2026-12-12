@@ -115,8 +115,8 @@ export function updateNpcs(s: GameScene, dt: number) {
       } else {
         n.st = 'drop';
         n.t = 0;
-        addPick(s, 'cay', n.x + n.face * 8, n.y);
-        addPick(s, 'cay', n.x - n.face * 4, n.y + 6);
+        addPick(s, 'cay', n.x + n.face * 8, n.y).byMurat = true; // `murat.kus` kapsamı (elden çay)
+        addPick(s, 'cay', n.x - n.face * 4, n.y + 6).byMurat = true;
         talk(s, n);
       }
     } else if (n.st === 'drop') {

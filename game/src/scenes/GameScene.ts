@@ -743,8 +743,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Bugünün twist etkisi (prototipte S.mod = SV.next): 'murat' çayı ikiye katlar vb. Twist üretimi dilim 6. */
   mod: string | null = null;
   /**
-   * Çayın bugünkü etkisi (`day-log.ts teaMod`): twist (`mod`) ya da dünkü "Lafı kes" bayrağı (`murat.kus`) → `muratkus`
-   * (yarım çay). Twist Murat'a dairse twist geçerli, üst üste binmez.
+   * Çayın bugünkü etkisi (`day-log.ts teaMod`): twist (`mod`) ya da dünkü "Lafı kes" bayrağı (`murat.kus`, değeri
+   * `policy.json flags`). Twist Murat'a dairse twist geçerli, üst üste binmez.
    */
   teaMod: string | null = null;
   /** Gün Defteri etiket takma adları (npc ve bark bağlamı; `day-log.ts dayTags`): `ypick:murat-cut`, `flag:murat.kus`… */
@@ -1087,7 +1087,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bug: new BugState(),
     });
     this.trailG = this.add.graphics().setDepth(-900);
-    // Gün Defteri (ADR 0021): dünkü olayların bayrakları ve etiket takma adları; `murat.kus` bugün çayı yarıya indirir
+    // Gün Defteri (ADR 0021): dünkü olayların bayrakları ve etiket takma adları; `murat.kus` bugün Murat Bey'in elden çayını azaltır
     {
       const dc = this.tut || this.tutorial ? {} : dayCtx(),
         flags = new Set(dc.flags ?? []);

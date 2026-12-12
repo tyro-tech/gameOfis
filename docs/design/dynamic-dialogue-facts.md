@@ -19,7 +19,7 @@ Bu belge A2–A3 (Engineer), B1–B2 (Narrative) ve C1 (QA) için tek tablo: han
 | 2 | Önce Hikâye; Survivor ve Fazla Mesai sonra | Defter her iki takvimde yazılır, dalga 1'de yalnız Hikâye okur (§1.4) |
 | 3 | Aynı ana sahnede 5 gün içinde tekrar ≤ %5 | §3.1 tanım, §5 C1 ölçütü, §3.3 kapsama tabanı |
 | 4 | Seçim süresi 10 sn (T14), ayarlarda "süresiz" (ayrı kart) | Bu belgenin dışında; etiket uzunluğu bütçesi §3.2 |
-| 5 | Dünkü olay ertesi güne hafif mekanik etki taşıyabilir | §2 bayrak `murat.kus` (çay yarım, mevcut `muratkus` değeri) |
+| 5 | Dünkü olay ertesi güne hafif mekanik etki taşıyabilir | §2 bayrak `murat.kus` (ertesi gün Murat Bey'in elden çayı 30 → 28; T21) |
 | 6 | Gün Defteri son 7 günü tutar | §1.4 halka arabellek, takvim başına 7 |
 
 ## 1. Fact sözlüğü
@@ -106,12 +106,25 @@ DayLog = { tour, day, week, dow, persona, win, tries, killers[], bossMet[], boss
 
 | Bayrak | Yazan | `until` | Mekanik | Okuyan |
 | --- | --- | --- | --- | --- |
-| `murat.kus` | `choices.json v2 scenes.murat.fx.cut` (Lafı kes) | ertesi gün | Ertesi gün çay **yarım** iyileştirir: mevcut `muratkus` değeri (`pickups.ts`: 30 → 15). O gün twist `murat` ya da `muratkus` ise twist geçerli, üst üste binmez. Çay hiç kesilmez (hafif). | ev paneli, varış, Murat 10:30, sahada Murat (`mod:muratkus`) |
+| `murat.kus` | `choices.json v2 scenes.murat.fx.cut` (Lafı kes) | ertesi gün | Ertesi gün Murat Bey'in **elden getirdiği** çay az iyileştirir: `policy.json flags["murat.kus"]` `tea` 28, `teaBy` `murat` (yerden düşen çay 30 kalır; T21, ilk sürüm her çay 15 idi). Bant: `nextfx.json["murat.kus"]`. O gün twist `murat` ya da `muratkus` ise twist geçerli, üst üste binmez. Çay hiç kesilmez (hafif). | ev paneli, varış, Murat 10:30, sahada Murat (`mod:muratkus`) |
 | `murat.dinledi` | `murat.fx.listen` | ertesi gün | yok (metin) | Murat 10:30, çay ocağı |
 | `mudur.kizgin` | `mudur.fx.b` ve `mudur.fx.cut` | bir sonraki müdür sahnesi (≤ 5 gün) | yok (öfke zaten bugün `angry`) | müdür açılışı, akşam |
 | `boss.kizgin` | `boss.fx.b` ve `boss.fx.cut` | bir sonraki boss sahnesi | yok | boss sahnesi açılışı, VS (o boss) |
 
-**Neden yalnız bir mekanik:** "Lafı kes" bugün çaysız ziyaret ve Murat −1 ile zaten ödeniyor. Ertesi gün yarım çay, seçimin hatırlandığını oyuncuya hissettiren en küçük etki. Ölçüm Hikâye'de: `balance:gate` Survivor profillerini koşar, etkilenmez. A2 sonrası `P=pinar N=32 npm run game:balance` bayrak zorla açık/kapalı; kabul: hayatta kalma farkı ≤ 2 puan (gürültü payı N=32'de ~±3; fark sınırda çıkarsa N=64 tekrar).
+**Neden yalnız bir mekanik:** "Lafı kes" bugün çaysız ziyaret ve Murat −1 ile zaten ödeniyor. Ertesi gün Murat'ın elden çayının azalması, seçimin hatırlandığını oyuncuya hissettiren en küçük etki. Ölçüm Hikâye'de: `balance:gate` Survivor profillerini koşar, etkilenmez. A2 sonrası `P=pinar N=32 npm run game:balance` bayrak zorla açık/kapalı; kabul: hayatta kalma farkı ≤ 2 puan (gürültü payı N=32'de ~±3; fark sınırda çıkarsa N=64 tekrar).
+
+**T21 ölçümü (2026-12-12, `KUS=1 P=pinar N=64 K=2.5 npm run game:balance`, aynı tohum, eşli):** bayrak kapalı 27/64 (%42,2). Bot tohum başına deterministik (kontrol: bayrak açık + değer 30 → 27/64, sıfır fark).
+
+| Ceza | Kazanma | Fark | Kaybedilen tohum |
+| --- | --- | --- | --- |
+| her çay 15 (T20 ilk sürüm) | 20/64 | −10,9 | 8 (1 kazanç) |
+| her çay 24 | 24/64 | −4,7 | 3 |
+| elden çay 15 | 24/64 | −4,7 | 3 |
+| elden çay 20 / 24 / her çay 27 / elden 27 | 25/64 | −3,1 | 2 (tohum 10, 57) |
+| **elden çay 28 (seçilen)** | **26/64** | **−1,6** | **1** |
+| elden çay 29 | 27/64 | 0 | 0 |
+
+Kabul ≤ 2 puan yalnız 28'de tuttu. Etki artık küçük: Murat ziyareti başına iki çay, çay başına −2 can. Hissedilen kısım bant ("Murat Bey küs: elden çayı az iyileştirir."), `+28 çay` yazısı ve `mod:muratkus` satırları. "Lafı kes"in asıl bedeli bugün kalıyor: çaysız ziyaret ve Murat −1.
 
 ## 3. Sahne × koşul matrisi
 
@@ -177,7 +190,7 @@ Varyant sütunları **yalnız Pınar** için (B1/B2) yeni satır hedefi; `genel`
 3. Bağlam kurucu (`runCtx` genişler) `y.*`'yi yalnız `tour` + takvim + `day − 1` eşleşince verir; `prevPick` sahnenin bir önceki oynanışından.
 4. `cd` hub/cut/bossIntro/seçim kanallarında oyun günü birimi; `y.*`/`prevPick` koşullu satıra varsayılan `cd: 1`.
 5. Özgüllük çarpanı bant içinde (§3.1); `soft` değerleri `policy.json`'dan.
-6. Bayrak `murat.kus` ertesi gün `muratkus` çay değerini uygular, twist `murat`/`muratkus` ile üst üste binmez; npc/bark takma ad etiketleri (§1.3).
+6. Bayrak `murat.kus` ertesi gün Murat Bey'in elden çayına veri değerini (`tea` 28) uygular, twist `murat`/`muratkus` ile üst üste binmez; npc/bark takma ad etiketleri (§1.3).
 7. Kayıt göçü §4; `npm run check` yeşil.
 
 **Birim testleri (Vitest):**
@@ -190,7 +203,7 @@ Varyant sütunları **yalnız Pınar** için (B1/B2) yeni satır hedefi; `genel`
 - Vaka (`Save.hold`) sonrası defter değişmemiş.
 - Göç: defteri olmayan eski kayıt yüklenir, `days` boş, hata yok; bozuk `days` (NaN, yanlış tip) düşer; `days`/`at` yükle-yaz turunda korunur.
 - Özgüllük: aynı bantta 3 koşullu satır, 1 koşullu satıra karşı 2:1 oranında seçilir (sabit tohum, 1000 çekiliş, ±%5).
-- `murat.kus`: ertesi gün çay değeri 15; twist `murat` varken 60.
+- `murat.kus`: ertesi gün elden çay 28, yerden çay 30; twist `murat` varken 60, twist `muratkus` varken 15.
 
 ### 5.2 Engineer A3 (seçim sahneleri ve VS)
 

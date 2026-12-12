@@ -17,6 +17,8 @@ export interface Pick {
   /** yaşı (sn): parlama ve zıplama animasyonu */
   a: number;
   got?: boolean;
+  /** Murat Bey elden getirdi (`npcs.ts`; `murat.kus` kapsamı) */
+  byMurat?: boolean;
   spr: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Ellipse;
 }
@@ -44,7 +46,7 @@ export function rollDrop(s: GameScene, x: number, y: number) {
   else if (r < DROP.mailpick) addPick(s, 'mailpick', x, y);
 }
 
-export function applyPick(s: GameScene, k: PickKind) {
+export function applyPick(s: GameScene, k: PickKind, byMurat = false) {
   const p = s.p;
   s.picked[k] = (s.picked[k] ?? 0) + 1;
   Audio.sfx('pickup');
@@ -56,7 +58,7 @@ export function applyPick(s: GameScene, k: PickKind) {
       : teaHeal(
           s,
           Math.round(
-            teaBase(s.teaMod) * s.dfx.heal * (PERSONA[s.persona]?.teaMul ?? 1), // Murat Bey: çay ona iki kat
+            teaBase(s.teaMod, byMurat) * s.dfx.heal * (PERSONA[s.persona]?.teaMul ?? 1), // Murat Bey: çay ona iki kat
           ),
         );
     p.hp = Math.min(p.maxHp, p.hp + h);
@@ -84,7 +86,7 @@ export function updatePicks(s: GameScene, dt: number) {
     k.a += dt;
     if (Math.hypot(p.x - k.x, p.y - k.y) < PICK_RADIUS) {
       k.got = true;
-      applyPick(s, k.k);
+      applyPick(s, k.k, !!k.byMurat);
     }
   }
   for (const k of s.picks)
