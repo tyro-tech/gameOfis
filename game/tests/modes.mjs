@@ -148,45 +148,45 @@ for (const [name, vp] of [
   await ctx.close();
 }
 
-/** mod ekranı kutuları: ekranda, ≥ 44 pt (CSS px / s = mantıksal; telefonda s = 1 pt) */
-async function fit(name, pg, brand = true) {
+/**
+ * mod ekranı (T33d asansör holü) kutuları: şeritler, CTA ve dişli ekranda, ≥ 44 pt (CSS px / s = mantıksal; telefonda
+ * s = 1 pt), birbirine binmez; panel metni/çipleri panelin içinde; aynı persona iki şeritte yok.
+ */
+async function fit(name, pg) {
   const p = await pg.evaluate(() => ({
     ...window.__ofis.scene.getScene('Modes').probe,
     s: window.__layout.current.s,
     vw: innerWidth,
     vh: innerHeight,
   }));
-  const boxes = [...p.cards, ...p.row];
+  const boxes = [...p.lanes, p.cta, p.gear];
   ok(
     boxes.every(
-      (r) => r.x >= 0 && r.y >= 0 && (r.x + r.w) * p.s <= p.vw + 0.5 && (r.y + r.h) * p.s <= p.vh + 0.5,
+      (r) => r.x >= -0.5 && r.y >= -0.5 && (r.x + r.w) * p.s <= p.vw + 0.5 && (r.y + r.h) * p.s <= p.vh + 0.5,
     ),
-    `${name}: ${boxes.length} hedef ekranda (${p.W}×${p.H})`,
+    `${name}: ${boxes.length} hedef ekranda (${p.W}×${p.H}, ${p.kind} ×${p.u})`,
   );
   const min = Math.min(...boxes.flatMap((r) => [r.w, r.h]));
-  ok(min >= 44, `${name}: en küçük dokunma hedefi ${min} pt ≥ 44`);
-  // F5B: büyük logo + slogan ekranda, hiçbir hedefe binmez
-  // küçük ekranda (375×667) büyük marka bloğu yerine köşe logosu: tasarım gereği `brand` null
-  if (brand)
-    ok(
-      !!p.brand && p.brand.y >= 0 && boxes.every((r) => !cut(r, p.brand)),
-      `${name}: marka bloğu (logo + slogan) var ve kartlara binmez`,
-    );
-  // F5H: kart içi: çizilen metin ve çipler kartın içinde, büstlere ve birbirine binmez
-  p.cards.forEach((c, i) => {
-    const q = p.inner[i],
-      d = p.drawn[i],
-      inC = (r) => r.x >= c.x && r.y >= c.y && r.x + r.w <= c.x + c.w + 0.5 && r.y + r.h <= c.y + c.h + 0.5;
-    ok(
-      inC(d.text) &&
-        inC(d.chips) &&
-        inC(q.faces) &&
-        !cut(d.text, q.faces) &&
-        !cut(d.chips, q.faces) &&
-        !cut(d.text, d.chips),
-      `${name}: ${c.mode} kartı metin/çip/büst çakışmaz (${q.kind})`,
-    );
-  });
+  ok(min >= 44 - 1e-6, `${name}: en küçük dokunma hedefi ${min} pt ≥ 44`);
+  ok(
+    !p.lanes.some((l) => cut(l, p.cta) || cut(l, p.gear)) && !cut(p.cta, p.gear) && !cut(p.badge, p.gear),
+    `${name}: şerit/CTA/dişli/rozet çakışmaz`,
+  );
+  const inP = (r) =>
+    r.x >= p.panel.x - 0.5 &&
+    r.y >= p.panel.y - 0.5 &&
+    r.x + r.w <= p.panel.x + p.panel.w + 0.5 &&
+    r.y + r.h <= p.panel.y + p.panel.h + 0.5;
+  ok(
+    p.drawn.length > 0 && p.drawn.every(inP) && !cut(p.panel, p.cta),
+    `${name}: panel metni panelde, CTA'ya binmez`,
+  );
+  const who = Object.values(p.personas);
+  ok(new Set(who).size === 3, `${name}: üç şeritte üç ayrı persona (${who.join(', ')})`);
+  ok(
+    p.personas.story === 'pinar' && p.personas.overtime === 'timur',
+    `${name}: Hikâye Pınar, Fazla Mesai Timur`,
+  );
   return p;
 }
 const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
@@ -198,14 +198,32 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   const sv = await saved(pg);
   ok(sv.day === 1 && sv.gold === 420 && sv.runs === 1, `pc: ilerleme korunur (gün ${sv.day}, ₺${sv.gold})`);
   const p = await fit('pc', pg);
-  ok(p.focus === 'survivor', `pc: odak son mod (${p.focus})`);
+  ok(p.focus === 'survivor' && p.sel === 'survivor', `pc: odak son mod (${p.focus})`);
+  ok(p.personas.survivor === 'ibo', `pc: Survivor şeridinde son persona (${p.personas.survivor})`);
+  ok(
+    p.ctaText === 'BAŞLA' && p.dim.story && p.dim.overtime && !p.dim.survivor,
+    `pc: CTA ${p.ctaText}, diğerleri soluk`,
+  );
+  ok(p.redraws >= 1, `pc: sanat çizildi (${p.redraws})`);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-pc-modes.png') });
   await pg.keyboard.press('ArrowLeft');
-  await pg.waitForTimeout(120);
-  const on = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.on);
-  ok(on === 'story', `pc: vurgu klavye odağını izler (${on})`);
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'story', null, {
+      timeout: 10000,
+    })
+    .catch(() => null);
+  const ps = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe);
+  ok(ps.sel === 'story', `pc: ← şeridi değiştirir (${ps.sel})`);
+  // Hikâye takvimi hiç başlamadı: BAŞLA + ilk gün (arayüz etiketi)
+  ok(/^BAŞLA · Hafta 1 · Pazartesi$/.test(ps.ctaText), `pc: Hikâye CTA'sı gün bilgisi taşır (${ps.ctaText})`);
+  ok(ps.panelText[0] === 'Ice Latte Pınar' && !ps.dim.story && ps.dim.survivor, 'pc: panel ve vurgu Hikâye');
+  await pg.keyboard.press('ArrowLeft'); // kenarda kalır
   await pg.keyboard.press('ArrowRight');
   await pg.waitForTimeout(120);
+  ok(
+    (await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.sel)) === 'survivor',
+    'pc: → geri Survivor (kenarda sarmaz)',
+  );
   await pg.keyboard.press('Enter');
   await active('Title');
   ok(
@@ -220,34 +238,33 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.keyboard.press('Escape');
   await active('Modes');
   ok(true, 'pc: Esc → mod ekranı');
-  // F5H dokunma hissi: basılı kart 3 px iner, bırakınca/çıkınca geri
+  // fare: şeride tıklamak yalnız seçer (oyuna geçmez); dişli ayarları açar
   await pg.waitForTimeout(400);
-  const c0 = p.cards[2];
-  await pg.mouse.move(c0.x + c0.w / 2, c0.y + 20);
-  await pg.mouse.down();
-  // Koşul bekleme (T8): kart kaldırması çizim karesinde uygulanır; yük altında 80 ms'de kare işlememiş olabilir.
-  // Beklenen değer tutana dek bekle (tavan 60 sn); tutmazsa okunan değer aşağıdaki iddiada kırmızı verir.
-  const liftIs = (v) =>
-    pg
-      .waitForFunction((v) => window.__ofis.scene.getScene('Modes').probe.lift[2] === v, v, {
-        timeout: 60000,
-      })
-      .catch(() => null)
-      .then(() => pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.lift[2]));
-  const down = await liftIs(3);
-  await pg.mouse.move(c0.x + c0.w / 2, c0.y - 30);
-  const up = await liftIs(0);
-  await pg.mouse.up();
-  ok(down === 3 && up === 0, `pc: kart basınca iner (${down}), çıkınca geri (${up})`);
-  ok(await pg.evaluate(() => window.__ofis.scene.isActive('Modes')), 'pc: dışarıda bırakınca seçim yok');
+  const q = await pg.evaluate(() => ({
+    ...window.__ofis.scene.getScene('Modes').probe,
+    s: window.__layout.current.s,
+  }));
+  const ot = q.lanes.find((l) => l.mode === 'overtime');
+  await pg.mouse.click((ot.x + ot.w / 2) * q.s, (ot.y + ot.h / 2) * q.s);
+  await pg.waitForTimeout(300);
+  const qo = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe);
+  ok(
+    qo.sel === 'overtime' &&
+      qo.ctaText === 'BAŞLA' &&
+      (await pg.evaluate(() => window.__ofis.scene.isActive('Modes'))),
+    `pc: şerit tıklaması seçer, başlatmaz (${qo.sel})`,
+  );
+  await pg.mouse.click((q.gear.x + q.gear.w / 2) * q.s, (q.gear.y + q.gear.h / 2) * q.s);
+  await pg.waitForTimeout(400);
+  ok(!!(await textAt(pg, 'Modes', 'Ayarlar')), 'pc: dişli ayarları açar');
   await ctx.close();
 }
 
-// --- F5N: küçük telefon 375×667: kart metni ve uzun çip ("2 haftalık deneme") kartın içinde ---
+// --- F5N: küçük telefon 375×667: panel metni ve uzun çip ("2 haftalık deneme") panelin içinde ---
 {
   const { ctx, pg, isOn } = await open('se', { ...PHONE, viewport: { width: 375, height: 667 } }, '&modes');
   ok(await isOn('Modes'), 'SE: açılış mod ekranı');
-  await fit('SE 375×667', pg, false);
+  await fit('SE 375×667', pg);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5n-se-modes.png') });
   await ctx.close();
 }
@@ -270,13 +287,18 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     }
     throw new Error(`"${label}" (${scene}) dokunuşu ${until} açmadı`);
   };
+  // T33d: şeride dokun (seçer), sonra CTA (başlatır)
   const card = async (mode) => {
-    const p = await pg.evaluate(
-      (m) => ({ ...window.__ofis.scene.getScene('Modes').probe, s: window.__layout.current.s, m }),
-      mode,
-    );
-    const c = p.cards.find((q) => q.mode === mode);
-    return { x: (c.x + c.w / 2) * p.s, y: (c.y + c.h / 2) * p.s };
+    const p = await pg.evaluate(() => ({
+      ...window.__ofis.scene.getScene('Modes').probe,
+      s: window.__layout.current.s,
+    }));
+    const c = p.lanes.find((q) => q.mode === mode);
+    await tap({ x: (c.x + c.w / 2) * p.s, y: (c.y + c.h / 2) * p.s });
+    await pg.waitForFunction((m) => window.__ofis.scene.getScene('Modes').probe.sel === m, mode, {
+      timeout: 10000,
+    });
+    return { x: (p.cta.x + p.cta.w / 2) * p.s, y: (p.cta.y + p.cta.h / 2) * p.s };
   };
   ok(await isOn('Modes'), 'telefon: açılış mod ekranı');
   await fit('telefon', pg);

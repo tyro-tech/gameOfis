@@ -181,4 +181,13 @@ describe('lanePersonas', () => {
     expect(lanePersonas(null, valid).survivor).toBe('erhan');
     expect(lanePersonas('bozuk', valid).survivor).toBe('erhan');
   });
+  it('aynı kişi iki şeritte görünmez (T33d): son persona Pınar ya da Timur ise Survivor Erhan', () => {
+    const all = [...valid, 'timur', 'erhan'];
+    for (const last of ['pinar', 'timur', 'mahmut', 'erhan', null]) {
+      const p = lanePersonas(last, all);
+      expect(new Set(Object.values(p)).size).toBe(3);
+    }
+    expect(lanePersonas('pinar', all).survivor).toBe('erhan');
+    expect(lanePersonas('timur', all).survivor).toBe('erhan');
+  });
 });

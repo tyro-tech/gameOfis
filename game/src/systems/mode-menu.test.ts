@@ -8,19 +8,14 @@ import {
   MENU,
   MENU_MODES,
   menuEvent,
-  menuFaces,
-  chipsWidth,
-  innerFits,
   MENU_LABEL,
-  menuFits,
   menuFocus,
-  menuProgress,
+  menuCta,
+  dayLabel,
   MODE_NAME,
   menuHook,
-  menuLayout,
   MENU_TAGLINE,
   menuOn,
-  MIN_TAP,
 } from './mode-menu';
 import { CURRENT, loadSave, normalize } from './save-migrate';
 import { toRunConfig, type RunCtx } from './run-config';
@@ -67,92 +62,11 @@ describe('seçim', () => {
     expect(menuFocus(null)).toBe('story');
     expect(menuFocus(NaN)).toBe('story');
   });
-  it('büstler: sabit vitrin (F5I): Hikâye Pınar, Survivor Erhan · Pınar · Serkan, Fazla Mesai Timur', () => {
-    expect(menuFaces('story')).toEqual(['pinar']);
-    expect(menuFaces('survivor')).toEqual(['erhan', 'pinar', 'serkan']);
-    expect(menuFaces('overtime')).toEqual(['timur']);
-    // kopya döner: çağıran diziyi bozsa da vitrin değişmez
-    menuFaces('survivor').pop();
-    expect(menuFaces('survivor')).toHaveLength(3);
-  });
 });
 
-describe('yerleşim: sığar, ≥ 44 pt, çakışmaz', () => {
-  const cases: [string, number, number, { top: number; bottom: number; left: number; right: number }][] = [
-    ['iPhone 402×874 (çentik)', 402, 874, { top: 62, bottom: 34, left: 0, right: 0 }],
-    ['iPhone 402×874', 402, 874, { top: 0, bottom: 0, left: 0, right: 0 }],
-    ['iPhone SE 375×667', 375, 667, { top: 20, bottom: 0, left: 0, right: 0 }],
-    ['küçük 320×568', 320, 568, { top: 20, bottom: 0, left: 0, right: 0 }],
-    ['PC 960×540', 960, 540, { top: 0, bottom: 0, left: 0, right: 0 }],
-    ['PC 1366×768 → 1366×768', 1366, 768, { top: 0, bottom: 0, left: 0, right: 0 }],
-    ['tablet 768×1024', 768, 1024, { top: 24, bottom: 20, left: 0, right: 0 }],
-    ['yatay telefon 874×402', 874, 402, { top: 0, bottom: 21, left: 62, right: 62 }],
-  ];
-  for (const [n, W, H, sa] of cases)
-    it(n, () => {
-      const L = menuLayout(W, H, sa);
-      expect(menuFits(L, W, H)).toEqual([]);
-      if (W >= 375 && H >= 540) expect(innerFits(L)).toEqual([]);
-      for (const b of [...L.cards, ...L.row]) expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(MIN_TAP);
-      expect(L.cards[0].y).toBeGreaterThanOrEqual(sa.top);
-      expect(L.row[0].y + L.row[0].h).toBeLessThanOrEqual(H - sa.bottom);
-    });
-  it("telefonda dikey yığın, kartlar alt yarıya yaslı (başparmak); PC'de yan yana", () => {
-    const P = menuLayout(402, 874, { top: 62, bottom: 34, left: 0, right: 0 });
-    expect(P.landscape).toBe(false);
-    expect(P.cards[1].y).toBeGreaterThan(P.cards[0].y);
-    expect(P.cards[2].y + P.cards[2].h).toBeGreaterThan(874 / 2);
-    const D = menuLayout(960, 540);
-    expect(D.landscape).toBe(true);
-    expect(D.cards[1].x).toBeGreaterThan(D.cards[0].x);
-    expect(D.cards[0].y).toBe(D.cards[2].y);
-  });
-});
-
-describe('F6T: eski Kısa/Tam yeri kapandı', () => {
-  const cases: [string, number, number, { top: number; bottom: number; left: number; right: number }][] = [
-    ['telefon 402×874 (çentik)', 402, 874, { top: 62, bottom: 34, left: 0, right: 0 }],
-    ['iPhone SE 375×667', 375, 667, { top: 20, bottom: 0, left: 0, right: 0 }],
-    ['PC 1366×768', 1366, 768, { top: 0, bottom: 0, left: 0, right: 0 }],
-  ];
-  for (const [n, W, H, sa] of cases)
-    it(`${n}: kartlar Ayarlar satırının hemen üstünde biter (araya 44'lük boş kutu girmez)`, () => {
-      const L = menuLayout(W, H, sa);
-      expect('pace' in L).toBe(false);
-      const cardsBot = Math.max(...L.cards.map((c) => c.y + c.h)),
-        gap = L.row[0].y - cardsBot;
-      expect(gap).toBeGreaterThanOrEqual(12);
-      expect(gap).toBeLessThanOrEqual(20);
-    });
-});
-
-describe('F5B marka bloğu (büyük logo + onaylı slogan)', () => {
-  const cases: [string, number, number, { top: number; bottom: number; left: number; right: number }][] = [
-    ['telefon 402×874', 402, 874, { top: 62, bottom: 34, left: 0, right: 0 }],
-    ['PC 960×540', 960, 540, { top: 0, bottom: 0, left: 0, right: 0 }],
-    ['PC 1366×768', 1366, 768, { top: 0, bottom: 0, left: 0, right: 0 }],
-    ['yatay telefon 874×402', 874, 402, { top: 0, bottom: 21, left: 62, right: 62 }],
-  ];
-  for (const [n, W, H, sa] of cases)
-    it(n, () => {
-      const L = menuLayout(W, H, sa);
-      expect(menuFits(L, W, H)).toEqual([]);
-      const B = L.brand!;
-      expect(B).not.toBeNull();
-      // logo üstü güvenli alanda, slogan başlığın ve kartların üstünde biter
-      expect(B.y).toBeGreaterThanOrEqual(sa.top);
-      expect(B.tagY + 18).toBeLessThan(L.head.y - 6);
-      expect(L.head.y + 8).toBeLessThanOrEqual(Math.min(...L.cards.map((c) => c.y)));
-    });
-  it('telefonda kartlar yine alta yaslı (başparmak), marka boşluğun ortasında', () => {
-    const L = menuLayout(402, 874, { top: 62, bottom: 34, left: 0, right: 0 });
-    expect(L.cards[2].y + L.cards[2].h).toBeGreaterThan(874 - 34 - 140);
-    expect(L.brand!.y).toBeGreaterThan(62 + 28);
-    expect(L.brand!.size).toBe(48);
+describe('marka', () => {
+  it('slogan onaylı (kök CLAUDE.md §1), asansör holünün pirinç plakasında', () => {
     expect(MENU_TAGLINE).toBe('Beyaz yaka paça hayatta kal.');
-  });
-  it('yer yoksa marka düşer, küçük logo kalır', () => {
-    expect(menuLayout(375, 560).brand).toBeNull();
   });
 });
 
@@ -228,7 +142,7 @@ describe('F5H kartlar: metin, iç yerleşim, ölü alan', () => {
     });
     expect(Object.keys(MODE_NAME)).toEqual([...MENU_MODES]);
   });
-  it('devam bilgisi: takvimde ilerleme varsa; Fazla Mesai ve bozuk gün yok', () => {
+  it('birincil düğme (T33d): Hikâye bugünkü günüyle DEVAM, ilk gün BAŞLA; diğer modlar BAŞLA', () => {
     const cal = (of: 'story' | 'survivor', day: number) => ({
       of,
       day,
@@ -244,42 +158,15 @@ describe('F5H kartlar: metin, iç yerleşim, ölü alan', () => {
       cal: cal('story', park),
       story: { done: null },
     });
-    expect(menuProgress('survivor', sv(1, 0))).toBe('Devam: Hafta 1 · Salı');
-    expect(menuProgress('story', sv(1, 0))).toBeNull();
-    expect(menuProgress('story', sv(1, 7))).toBe('Devam: Hafta 2 · Çarşamba');
-    expect(menuProgress('overtime', sv(9, 9))).toBeNull();
-    expect(menuProgress('survivor', sv(NaN, 0))).toBeNull();
-    expect(menuProgress('survivor', sv(-3, 0))).toBeNull();
-  });
-  it('telefonda kartlar büyür, marka bloğu başlığa yakın (ölü alan ≤ 48)', () => {
-    const L = menuLayout(402, 874, { top: 62, bottom: 34, left: 0, right: 0 });
-    expect(L.cards[0].h).toBeGreaterThanOrEqual(150);
-    const B = L.brand!;
-    expect(L.head.y - (B.tagY + 18)).toBeLessThanOrEqual(48);
-    expect(L.inner.every((q) => q.kind === 'side')).toBe(true);
-    expect(L.inner[1].fs).toBeGreaterThanOrEqual(56);
-  });
-  it('PC: sahne düzeni (büstler üstte), kartlar eskisinden büyük', () => {
-    for (const [W, H] of [
-      [960, 540],
-      [1366, 768],
-    ]) {
-      const L = menuLayout(W, H);
-      expect(L.inner.every((q) => q.kind === 'stage')).toBe(true);
-      expect(L.cards[0].h).toBeGreaterThan(172);
-      expect(innerFits(L)).toEqual([]);
-    }
-  });
-  it('çip satırı tahmini ve sınır durumları', () => {
-    expect(chipsWidth([])).toBe(0);
-    expect(chipsWidth(['ab'])).toBeGreaterThan(14);
-    // dar telefon: büstler küçülür ama çip satırı sığar
-    const L = menuLayout(320, 568, { top: 20, bottom: 0, left: 0, right: 0 });
-    expect(menuFits(L, 320, 568)).toEqual([]);
-    for (const [i, q] of L.inner.entries())
-      expect(q.chips.w).toBeGreaterThanOrEqual(chipsWidth(MENU_LABEL[MENU_MODES[i]].chips));
-    // 0 büst ya da çok büst: grup kartın içinde
-    const Z = menuLayout(402, 874, undefined, [0, 6, 1]);
-    expect(innerFits(Z)).toEqual([]);
+    // Survivor oynanıyor (üstte Salı), Hikâye takvimi park: Hikâye'nin günü park takviminden
+    expect(menuCta('story', sv(1, 0))).toEqual({ main: 'BAŞLA', info: 'Hafta 1 · Pazartesi' });
+    expect(menuCta('story', sv(1, 7))).toEqual({ main: 'DEVAM', info: 'Hafta 2 · Çarşamba' });
+    expect(menuCta('survivor', sv(1, 7))).toEqual({ main: 'BAŞLA', info: null });
+    expect(menuCta('overtime', sv(9, 9))).toEqual({ main: 'BAŞLA', info: null });
+    // bozuk gün → ilk gün
+    expect(menuCta('story', sv(0, NaN))).toEqual({ main: 'BAŞLA', info: 'Hafta 1 · Pazartesi' });
+    expect(dayLabel(-3)).toBe('Hafta 1 · Pazartesi');
+    expect(dayLabel(4.7)).toBe('Hafta 1 · Cuma');
+    expect(dayLabel(5)).toBe('Hafta 2 · Pazartesi');
   });
 });

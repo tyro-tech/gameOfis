@@ -515,15 +515,20 @@ try {
     await pg.reload();
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Modes'), null, { timeout: 30000 });
     await pg.waitForTimeout(600);
-    // mod menüsü → Survivor kartı (gerçek dokunma / tıklama)
-    const card = await pg.evaluate(() => {
+    // mod menüsü (T33d): Survivor şeridine, sonra BAŞLA'ya dokun (gerçek dokunma / tıklama)
+    const at = await pg.evaluate(() => {
       const p = window.__ofis.scene.getScene('Modes').probe,
         s = window.__layout.current.s,
-        c = p.cards.find((q) => q.mode === 'survivor');
-      return { x: (c.x + c.w / 2) * s, y: (c.y + c.h / 2) * s };
+        c = p.lanes.find((q) => q.mode === 'survivor'),
+        mid = (r) => ({ x: (r.x + r.w / 2) * s, y: (r.y + r.h / 2) * s });
+      return { lane: mid(c), cta: mid(p.cta) };
     });
-    if (vp.hasTouch) await pg.touchscreen.tap(card.x, card.y);
-    else await pg.mouse.click(card.x, card.y);
+    const press = (q) => (vp.hasTouch ? pg.touchscreen.tap(q.x, q.y) : pg.mouse.click(q.x, q.y));
+    await press(at.lane);
+    await pg.waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'survivor', null, {
+      timeout: 10000,
+    });
+    await press(at.cta);
     // F6T: açılma töreni seçimi değiştirmez (rozet + parlama; seçili persona kayıttaki kalır), tören bir kez
     if (F6T.includes(name)) {
       await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 20000 });

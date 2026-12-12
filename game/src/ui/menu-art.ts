@@ -425,13 +425,17 @@ export function menuLoops(t: number, kind: MenuKind): MenuLoops {
 }
 
 /** Şeritteki persona: Hikâye Pınar; Survivor son seçilen persona (yoksa bugünkü kartın ilki, Erhan); Fazla Mesai
- * bugünkü kart (Sensei Timur). `last` = `Save.prefs.persona`. */
+ * bugünkü kart (Sensei Timur). `last` = `Save.prefs.persona`, `valid` = açık personalar. T33d (CEO): aynı kişi iki
+ * şeritte görünmez; son persona Pınar ya da Timur ise Survivor şeridi Erhan'a düşer. */
 export function lanePersonas(
   last: string | null | undefined,
   valid: readonly string[],
 ): Record<MenuMode, PersonaId> {
-  const surv = last && valid.includes(last) ? (last as PersonaId) : 'erhan';
-  return { story: 'pinar', survivor: surv, overtime: 'timur' };
+  const story: PersonaId = 'pinar',
+    overtime: PersonaId = 'timur',
+    surv =
+      last && valid.includes(last) && last !== story && last !== overtime ? (last as PersonaId) : 'erhan';
+  return { story, survivor: surv, overtime };
 }
 
 export interface MenuArtState {
