@@ -15,6 +15,7 @@ import {
   OT,
   OT_CAP,
   OtRun,
+  bossDmgOf,
   bossMul,
   clockText,
   curseOffer,
@@ -226,8 +227,12 @@ export function otScale(g: GameScene, e: Enemy) {
   e.dmg *= m.dmg;
 }
 
-/** Boss saldırı hasarı çarpanı (GameScene.damagePlayer). */
-export const otBossDmg = (g: GameScene) => (g.ot ? bossMul(g.ot.run.hour).dmg : 1);
+/**
+ * Boss saldırı hasarı çarpanı (GameScene.damagePlayer): saat adımı; kaynak boss ise saatin boss'una göre ek çarpan
+ * (`bossDmgBy`, T11: kurul üyeleri `gm` türünde, anahtar saatin boss'u `board`).
+ */
+export const otBossDmg = (g: GameScene, src?: string) =>
+  !g.ot ? 1 : src && ED[src]?.boss ? bossDmgOf(g.ot.run.hour, g.ot.run.bossType) : bossMul(g.ot.run.hour).dmg;
 
 /** Bir adım (GameScene.step, dünya süresiyle). */
 export function otStep(g: GameScene, wdt: number, hp0: number) {

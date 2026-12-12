@@ -32,7 +32,7 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 | 6 | 23:00–24:00 | Q1 × 2,25 | Final: moda özel (§3) |
 
 - **Saat duvar saati değil, ilerlemedir.** Her saatin bir **iş yükü** (öldürülecek düşman sayısı, Q) vardır. HUD saati iş yüküne bağlı akar: iş yükü %0 → XX:00, %100 → XX:50; boss ölünce (XX+1):00. Boss ayaktayken saat XX:50'de kalır (bütün boss'lar fazla mesaide Son Dakika Müdürü gibi davranır; kural tutarlı).
-- **Q1:** 150, saat başı artış `qStep` 0,35 (T1, 2026-12-12; eskiden 110 / 0,25, tablodaki Q1 × 1,25… çarpanları artık Q1 × (1 + 0,35·(h−1))). Ölçüm `balance-spec.md` §20: 110 / 0,25 ile koşu medyanı 7,5 dk (6 saat yolu 7,9–8,4 dk), hedefin %15 altında; 150 / 0,35 ile 8,6–9,1 dk (6 saat 9,1–9,7 dk). Hedef: bir saat (horde + boss + nefes) 1:20–2:00 gerçek süre; 6 saat ≈ 10 dk. (Eski tam tempo hedefi 2:00–3:00 / 15 dk kalktı.)
+- **Q1:** 180 (T11, 2026-12-12: ölümler erken saatlere yayılınca koşu süresini bantta tutmak için; önce 150), saat başı artış `qStep` 0,35 (T1, 2026-12-12; eskiden 110 / 0,25, tablodaki Q1 × 1,25… çarpanları artık Q1 × (1 + 0,35·(h−1))). Ölçüm `balance-spec.md` §20: 110 / 0,25 ile koşu medyanı 7,5 dk (6 saat yolu 7,9–8,4 dk), hedefin %15 altında; 150 / 0,35 ile 8,6–9,1 dk (6 saat 9,1–9,7 dk). Hedef: bir saat (horde + boss + nefes) 1:20–2:00 gerçek süre; 6 saat ≈ 10 dk. (Eski tam tempo hedefi 2:00–3:00 / 15 dk kalktı.)
 - **Bitiş:** 24:00 (final boss ölür → "Gece yarısı" zaferi) ya da ölüm ya da nefeste "Eve git" (§4). Sonsuz devam (24:00 sonrası "Sabahlama") ilk sürümde yok; 24:00'e ulaşma oranı bot ve cihazda %15'i geçerse açılır (P3).
 - **Kaçarak oyalanma önlemi (süre bağımsız ama sonsuz kiting yok):** horde 90 sn içinde bitmediyse her 20 sn bir "Mesai uzadı" takviyesi: 1 güçlü düşman + 6 normal, iş yüküne sayılır. Yani yavaş oynayan cezalanmaz, kaçan oynayan zorlanır.
 - **Boss evresi kuralı (`overtime.json` `tune.bossRush`, 2026-12-02):** boss ayaktayken saat XX:50'de durur; boss evresi 60 sn sürdüyse her 20 sn'de boss hızlanır: hız × 1,25 (`mul` 0,25, birikir), tavan oyuncu hızı × 1,25 (`over`). Boss kaçan oyuncuya sonunda yetişir: ya yenersin ya ölürsün, saat sonsuza dek durmaz. 09:00 (Sabahla) finali hariç. Doğuş takviyesi yok (FPS); yalnız hız. Ölçüm: takılı koşu 16/128 → 0/128; hızlanma yalnız düşük hasarlı personada tetiklenir (koşu başına İbrahim 4,7, Mahmut 3,0, Pınar ve Serkan 0). `mul` 0,15 denendi: takılı koşu geri geldi (3/128); `over` 1,10 sonucu değiştirmedi. Değerler kalır.
@@ -46,6 +46,7 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 - **Momentum:** açık kalır (`momentum.ts` birikme/doruk/nefes horde içinde dalgalanır). Fazla mesaide MOM.max 1,2 → 1,15 (yoğunluğu güç taşısın).
 - **Karanlık:** `setOvertimeDark` düzeyi saat başına artar: 0,55 → 0,85 (doğrusal). Karanlık tek katman, saatle maliyeti artmaz.
 - **Boss ölçeği:** boss canı = ana gün canı × `pace.bossHp` × (1 + 0,45·(h−1)); saldırı hasarı × (1 + 0,13·(h−1)) (T9; eskiden 0,35 / 0,10). Boss'un kendi çağırdığı destekler iş yüküne sayılmaz.
+- **Saatin boss'u ve persona (T11, 2026-12-12, `bossDmgBy`, `dtkBy`):** boss saldırı hasarı ayrıca saatin boss'una göre × Can 1,2 · Bedo 1,8 · GM 1,5 · Kurul 1 (Kuyruk ve Son Dakika 1). Fazla Mesai'ye özel alınan hasar: Mahmut × 0,6 · Pınar × 1,15 · İbrahim × 0,9 · Serkan × 0,9 (persona.json'un üstüne; Survivor ve Hikâye etkilenmez). Amaç: ölümü final kuruluna yığmamak, persona yayılımını daraltmak (§9, `balance-spec.md` §20.4).
 - **Son Dakika Müdürü (saat 5):** "saat durdurma" zaten genel kural, ona özgü yeni etki: ayaktayken 6 sn'de bir 6'lık takviye (Q dışı).
 
 ## 3. Boss sırası ve final
@@ -122,6 +123,23 @@ Komut önerisi (Engineer ekler): `MODE=overtime ENTRY=title|stay P=<persona> N=3
 - Persona yayılımı: en iyi ve en kötü persona medyanı arasında ≤ 1,5 saat.
 
 **24:00 bandı (T9, 2026-12-12; Fazla Mesai "zor mod"):** `ENTRY=title`, kapı profilleri (`balance.json targets.profiles`): **orta %10–20, güçlü %20–30**; koşu medyanı 8,5–11,5 dk korunur. Ölçüm ve kol seçimi `balance-spec.md` §20.3: `hpStep` 0,40, `bossHpStep` 0,45, `dmgStep` 0,13, `bossDmgStep` 0,13 → orta %26 → %19, güçlü %34 → %25 (96 koşu/profil), süre 9,1 → 9,0 / 8,5 → 8,7 dk. Can çarpanı tek başına güçlü profili durdurmuyor; asıl kol temas hasarı.
+
+**Saat 6 duvarı ve persona yayılımı (T11, 2026-12-12):** kök neden ölçüldü: horde teması hasarın ~%1'i; saat 6 hasarının
+%94'ü kurulun üç GM'sinin güdümlü maili (`atk:gm:mail`), saat 4 ölümleri de GM maili. Saat 5 (Son Dakika) neredeyse hasarsız
+(0,09 maxHp/koşu; `rush` bölgesi telgraflı, hasar çarpanı ×2 bile 0,10). Kol: `bossDmgBy` (erken boss'lar sert, kurul
+aynı) + `dtkBy` (Mahmut'un ×1,5 alınan hasarı Fazla Mesai'de ×0,9'a iner) + `q1` 180. 192 koşu/profil (S0 1 ve 25):
+
+| | 24:00 orta / güçlü | Ölüm payı s6 orta / güçlü | En yüksek diğer saat | Koşu medyanı | Persona 24:00 orta (P/M/İ/S /48) | güçlü |
+| --- | --- | --- | --- | --- | --- | --- |
+| önce | %19 / %27 | %59 / %76 | s4 %22 / %11 | 9,0 / 8,7 dk | 21 / 2 / 12 / 1 | 29 / 1 / 12 / 10 |
+| **sonra** | **%16 / %29** | **%39 / %50** | **s4 %39 / %37** | **8,6 / 8,7 dk** | **6 / 5 / 9 / 11** | **18 / 15 / 11 / 12** |
+
+**Persona bandı (yeni, T11):** profil başına en düşük personanın 24:00 oranı ≥ en yüksek olanın yarısı (≥ 48 koşu/persona;
+gürültü payı ±3 koşu). Önce orta 1/21 ve güçlü 1/29 (Mahmut, Serkan); sonra 5/11 ve 11/18 (orta sınırda, gürültü içinde).
+**"Tek saat ≤ %40" ortada tutar (s6 %39, s4 %39), güçlüde tutmaz (s6 %50):** tek tip çarpanlarla tutturulamıyor. Güçlü
+profil (DMGX 3) erken boss'ları hızlı eritip az hasar alıyor; erken ölümü güçlüde artıracak her çarpan ortada daha çok ölüm
+ve 8,5 dk altı koşu demek (denemeler `balance-spec.md` §20.4). Öneri: hedefi profil başına koymak (orta ≤ %40, güçlü ≤ %50;
+güçlü oyuncunun finalde ölmesi tasarıma uygun) ya da oyuncu gücüne bakan bir kol (Engineer, ayrı kart).
 
 Ölçüm donmuş kopyada yapılır (başka rolün yarım işinden etkilenmesin: `git worktree add $TMPDIR/ot <sha>`). Sonuç GDD "Güç dengesi" bölümüne yazılır.
 

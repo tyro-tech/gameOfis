@@ -1359,3 +1359,78 @@ beri tutmuyor) ve persona yayılımı: Mahmut 96 koşuda 24:00'e 0–1 kez, Pın
 
 **Kabul (Engineer/QA):** `overtime.test.ts` "formüller" testi çarpanları veriden (`hpStep`, `bossHpStep`, `dmgStep`,
 `bossDmgStep`) hesaplar; nefes kartı etiketi "İkramiye: saat başında 1 kart"; `npm run check` yeşil.
+
+### 20.4 Fazla Mesai: saat 6 duvarı ve persona yayılımı (T11, 2026-12-12, Bedo)
+
+Taban main `2afce08` (T9 + T10). Komut (donmuş worktree, Vite 5291): `OFIS_URL=… MODE=overtime ENTRY=title
+P=pinar,mahmut,ibo,serkan N=24 S0=1|25 K=1 FIGHT=1 VAC=3 DMGX=2|3 TUNE='{"overtime":{"tune":{…}}}' DUMP=… node
+game/tools/balance.mjs`; her satır 192 koşu/profil (S0 1 + 25, persona başına 48). Tohum belirlenimci: aynı JSON → aynı
+sonuç; seçilen değerlerin TUNE ölçümü ile JSON'a yazılmış hâli (TUNE'suz) 96/96 koşuda birebir aynı.
+
+**Ölçüm aracı düzeltmesi (T11):** `balance.mjs` TUNE'u sahne başladıktan sonra uyguluyordu; sahne başında okunan değerler
+(Fazla Mesai 1. saat iş yükü `q1`, persona `p.dtk`) eski kalıyordu. TUNE artık `scene.start` öncesi uygulanır (taban TUNE
+= kayıtlı JSON, 96/96 aynı). Ayrıca JSON düzenlendikten sonra Vite yeniden başlatılmalı (HMR yeni modül örneği açıyor, TUNE
+eskisine yazıyor). T9'un §20.3 sayıları bu hatayla alındı; ama T9 seçimi JSON'a yazılıp TUNE'suz ölçüldü (taban satırı:
+%19 / %27), bantlar o hâliyle geçerli.
+
+**Kök neden (DUMP `hr[saat].by`, can oranı):** hasarın %87–99'u boss saldırısı, horde teması ≤ %1 (kapı profilleri
+düşmanı eritiyor). Saat 6: koşu başı 1,0 maxHp, %94'ü kurulun üç GM'sinin güdümlü maili (`atk:gm:mail`, üç üye × saat
+6 çarpanı). Saat 4 GM maili (0,67), saat 2 Can bandı + notlar (0,81), saat 5 Son Dakika 0,09 (`rush` bölgesi telgraflı;
+×2 hasarda 0,10: hasar çarpanı m55'i tehlikeli yapmıyor, saat 5 finalden önce nefes olarak kaldı). `boardHp` 2,4 → 1,6
+ölümleri saat 6'dan almıyor, yalnız 24:00'ü artırıyor. Mahmut: `dmgTaken` 1,5 + en yavaş (52) → güdümlü maili kaçamıyor,
+saat 4 GM'de düşüyor; Survivor'da bunu `revive` dengeliyor, Fazla Mesai'de dengelemiyor. `OVR` ile `dmgTaken` 1,0: Mahmut
+orta 1 → 2/24, güçlü 0 → 9/24.
+
+**Yeni kollar (yalnız Fazla Mesai, `overtime.json tune`):** `bossDmgBy` (saatin boss'una göre saldırı hasarı ek çarpanı;
+`board` = kurul) ve `dtkBy` (persona alınan hasar çarpanı, `persona.json`'un üstüne). Kod: `overtime.ts` `bossDmgOf`,
+`otDtk`; `otBossDmg(g, src)` yalnız boss kaynaklı hasarda; `GameScene.recompute` `p.dtk` yalnız `this.ot` iken.
+
+Denemeler (düzeltilmiş araçla, 192 koşu/profil; `bossDmgBy` Can / Bedo / GM / Kurul, `dtkBy` M / P / İ / S):
+
+| Deneme | `q1` | `bossDmgBy` | `dtkBy` | 24:00 orta / güçlü | s6 payı orta / güçlü | Koşu med (dk) |
+| --- | --- | --- | --- | --- | --- | --- |
+| taban | 150 | – | – | %19 / %27 | %59 / %76 | 8,97 / 8,69 |
+| A | 180 | 1,2 / 1,8 / 1,75 / 1 | 0,6 / 1,05 / 0,8 / 0,8 | %14 / %30 (S0 1) | %31 / %56 | **7,75** / 8,78 |
+| W1 | 180 | 1,2 / 1,8 / 1,5 / 1 | 0,5 / 1,05 / 0,8 / 0,8 | %24 / %43 | %49 / %64 | 9,24 / 9,01 |
+| W2 | 180 | 1,2 / 1,6 / 1,4 / 0,9 | 0,5 / 1,05 / 0,8 / 0,8 | %25 / %49 | %54 / %66 | 9,52 / 9,20 |
+| X1 | 150 | 1,2 / 1,8 / 1,6 / 1 | 0,5 / 1,05 / 0,8 / 0,8 | %20 / %36 | %47 / %60 | 8,61 / 8,47 |
+| Y1 | 180 | 1,3 / 1,9 / 1,65 / 1,1 | 0,6 / 1,15 / 0,9 / 0,9 | %9 / %18 | %38 / %45 | **8,19** / 8,55 |
+| Y2 | 150 | 1,2 / 1,8 / 1,6 / 1 | 0,6 / 1,15 / 0,9 / 0,9 | %14 / %24 | %37 / %52 | **7,94 / 8,36** |
+| Z1 | 180 | 1,2 / 1,8 / 1,55 / 1,05 | 0,6 / 1,15 / 0,9 / 0,9 | %12 / %26 | %39 / %49 | **8,42** / 8,67 |
+| **Z2 (seçilen)** | **180** | **1,2 / 1,8 / 1,5 / 1** | **0,6 / 1,15 / 0,9 / 0,9** | **%16 / %29** | **%39 / %50** | **8,60 / 8,68** |
+| Z3 | 180 | 1,2 / 1,8 / 1,5 / 1 | 0,55 / 1,15 / 0,9 / 0,95 | %15 / %28 | %43 / %47 | 8,80 / 8,66 |
+
+Z3 persona bandını iki profilde de kaçırdı (orta 4 / 9, güçlü 8 / 18): Serkan `dtkBy` adımına duyarlı. Seçilen (Z2),
+taban ile:
+
+| | Taban | Sonra |
+| --- | --- | --- |
+| Ölüm saati orta (s1…s6) | %1 · 6 · 9 · 22 · 3 · **59** | – · 5 · 16 · 39 · 1 · **39** |
+| Ölüm saati güçlü | – · 4 · 8 · 11 · 2 · **76** | – · 1 · 11 · 37 · 1 · **50** |
+| 24:00 orta / güçlü | %19 / %27 | %16 / %29 |
+| Persona 24:00 orta (Pınar / Mahmut / İbrahim / Serkan, /48) | 21 / 2 / 12 / 1 | 6 / 5 / 9 / 11 |
+| Persona 24:00 güçlü | 29 / 1 / 12 / 10 | 18 / 15 / 11 / 12 |
+| Koşu medyanı orta / güçlü | 8,97 / 8,69 dk | 8,60 / 8,68 dk |
+| 6 saat yolu orta / güçlü | 9,4 / 8,9 dk | 9,8 / 9,6 dk |
+| Saat süresi med orta (s1…s5, sn) | 107 · 98 · 97 · 91 · 86 | 109 · 103 · 100 · 94 · 90 |
+
+**Persona bandı (yeni):** profil başına en düşük personanın 24:00 oranı ≥ en yüksek olanın yarısı (persona başına ≥ 48
+koşu; gürültü payı ±3 koşu, 48 koşuda bir oran ±2,8 koşu sapar). Taban orta 1/21, güçlü 1/29; sonra güçlü 11/18 bantta,
+orta 5/11 sınırda (gürültü içinde). Mahmut orta 2 → 5, güçlü 1 → 15.
+
+**Süre:** orta koşu medyanı 8,60 dk, bandın (8,5) hemen üstü; S0 1 tek başına 8,28, S0 25 ile birlikte 8,60. Ölümler
+erkene yayıldıkça süre kısalıyor; `q1` 180 bunu dengeliyor. Sonraki ayarda süre ilk kırılacak ölçüt.
+
+**Tek saat ≤ %40:** ortada tutar (s6 %39, s4 %39: duvar ikiye bölündü), güçlüde tutmaz (s6 %76 → %50). Tek tip çarpanla
+daha aşağısı yok: güçlü bot boss'ları ortanın ~2/3 sürede eritip erken saatlerde az hasar alıyor; güçlüde erken ölümü
+artıran her çarpan ortada daha çok erken ölüm ve 8,5 dk altı koşu getiriyor (Y1, Y2). Öneri: bandı profil başına "orta
+≤ %40, güçlü ≤ %50" yapmak (güçlü oyuncunun finalde ölmesi tasarıma uygun) ya da oyuncu gücüne bakan bir kol (Engineer,
+ayrı kart: boss canı oyuncunun son saatteki hasar hızına göre).
+
+**Survivor kapısı:** kollar yalnız `g.ot` iken işler (`otDtk`, `otBossDmg` Fazla Mesai dışında 1); `persona.json`, `wd.json`,
+`balance.json` değişmedi. Hızlı kapı 4 tohum (GATE_S0 1 / 101 / 201 / 301, 576 koşu): KIRMIZI **0 / 0 / 0 / 1** (seçilen değerlerle), tek kırmızı tohum 301 Cum h3 orta `bossNoonMed` 29,5: §20.2'deki
+değerin aynısı (belirlenimci, değişiklikten önce de vardı). Yeni kırmızı yok.
+
+**Kabul (Engineer/QA):** `overtime.test.ts` "boss türü ve persona çarpanı (T11)": `bossDmgOf` tabloda olmayan boss'ta 1,
+`otDtk` tabloda olmayan personada 1; `npm run check` yeşil. Oyuncu bunu ayrıca öğrenmez (sayı ayarı); Mahmut Fazla
+Mesai'de Survivor'dan dayanıklı hissedilir, playtest notu.

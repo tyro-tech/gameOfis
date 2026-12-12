@@ -229,7 +229,7 @@ import { PICK_GRACE, PICK_SLOW, pickSlowMul } from '../systems/pick-grace';
 import { JOY, joyDrag, joySmooth, joyVec, padJoy, type Joy, type Vec } from '../systems/joystick';
 import { inPad, PAD, type PadPlace } from '../ui/play-zones';
 import { devicePixelCamera, snapDev, upScale } from '../systems/pixel-cam';
-import { OT_CAP, type OtEntry } from '../systems/overtime';
+import { OT_CAP, otDtk, type OtEntry } from '../systems/overtime';
 import { DEFAULT_CONTRACT, NO_CONTRACT, contractFor, contractFx, type ContractFx } from '../systems/contract';
 import { f3Gates, f3Run } from '../systems/faz3-items';
 import { dailyAbort, dailyEnd, dailyEnter } from '../systems/daily-fx';
@@ -1426,6 +1426,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (F.dtk ?? 1) *
       (Mo.dtk ?? 1) *
       P.dmgTaken *
+      (this.ot ? otDtk(this.persona) : 1) * // Fazla Mesai'ye özel persona çarpanı (overtime.json dtkBy, T11)
       (1 - 0.04 * this.kidemLv) * // R17: Esnek Kadro yürürlükteyse Kıdem işlemez
       (m === 'mecbur' ? 0.85 : 1) *
       tradeMul(this.pas, 'dtk');
@@ -2142,7 +2143,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (this.esnek > 0 && this.rng.next() < this.esnek) return;
     if (src) this.killer = src;
     if (src && src === dossierOf(this.persona).weak) d *= 1.2;
-    d *= otBossDmg(this); // Fazla Mesai: boss saldırı hasarı saat başına
+    d *= otBossDmg(this, src); // Fazla Mesai: boss saldırı hasarı saat başına (+ saatin boss'u, T11)
     if (src && ED[src]?.boss && !this.ot) d *= bossDmgMul(src, this.ws.bossDmg ?? 1, this.ws.week); // tür, tempo, hafta + gün (balance.json)
     d *= choiceDmgMul(this, src); // Faz E: sakin toplantı ×0,85, öfkeli boss ×1,2
     const dd = this.survHit(d * this.p.dtk);

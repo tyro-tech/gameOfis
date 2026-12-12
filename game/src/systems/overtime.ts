@@ -54,6 +54,11 @@ export function bossMul(h: number, t: OvertimeTune = OT.tune) {
   const k = Math.max(0, h - 1);
   return { hp: (1 + t.bossHpStep * k) * hard(h, t), dmg: 1 + t.bossDmgStep * k };
 }
+/** Boss saldırı hasarı: saat adımı × saatin boss'una göre ek çarpan (`bossDmgBy`, T11). */
+export const bossDmgOf = (h: number, type: string | null | undefined, t: OvertimeTune = OT.tune) =>
+  bossMul(h, t).dmg * ((type && t.bossDmgBy?.[type]) || 1);
+/** Fazla Mesai'ye özel persona alınan hasar çarpanı (`dtkBy`, T11). */
+export const otDtk = (persona: string, t: OvertimeTune = OT.tune) => t.dtkBy?.[persona] || 1;
 /**
  * Boss hızlanması (`bossRush`, T7): hız × (1 + mul), tavan max(şimdiki hız, oyuncu hızı × over). Tavan her adımda
  * yeniden ölçülür: oyuncu sonradan hızlansa da boss sonunda yetişir. Bozuk girdi (NaN, ≤ 0) hızı bozmaz.

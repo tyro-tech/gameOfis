@@ -7,7 +7,7 @@
     "hours": 6,
     "bosses": ["kuyruk", "can", "bedo", "gm", "m55", "board"],
     "q1": {
-      "quick": 150
+      "quick": 180
     },
     "qStep": 0.35,
     "baseT": 800,
@@ -39,6 +39,18 @@
     "dmgStep": 0.13,
     "bossHpStep": 0.45,
     "bossDmgStep": 0.13,
+    "bossDmgBy": {
+      "can": 1.2,
+      "bedo": 1.8,
+      "gm": 1.5,
+      "board": 1
+    },
+    "dtkBy": {
+      "mahmut": 0.6,
+      "pinar": 1.15,
+      "ibo": 0.9,
+      "serkan": 0.9
+    },
     "boardHp": 2.4,
     "boardSpeedUp": 0.2,
     "boardTint": [16756912, 11455743, 13542143],

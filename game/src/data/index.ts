@@ -1123,6 +1123,13 @@ export interface OvertimeTune {
   dmgStep: number;
   bossHpStep: number;
   bossDmgStep: number;
+  /**
+   * Saatin boss'una göre saldırı hasarı ek çarpanı (T11, 2026-12-12; anahtar `bosses` id'si, `board` = final kurul).
+   * Ölüm payını saatlere yaymak için: erken boss'lar biraz sert, final kurulu (3 GM × mail) yumuşak. Yoksa 1.
+   */
+  bossDmgBy?: Record<string, number>;
+  /** Fazla Mesai'ye özel persona alınan hasar çarpanı (T11; ör. Mahmut). Survivor/Hikâye etkilenmez. Yoksa 1. */
+  dtkBy?: Record<string, number>;
   boardHp: number;
   boardSpeedUp: number;
   boardTint: number[];

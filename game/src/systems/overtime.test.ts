@@ -3,6 +3,7 @@ import { OVERTIME } from '../data';
 import {
   OT_CAP,
   OtRun,
+  bossDmgOf,
   bossMul,
   clockText,
   curseOffer,
@@ -13,6 +14,7 @@ import {
   markOtWarned,
   needsOtWarning,
   mergeCurses,
+  otDtk,
   otLines,
   otScore,
   otUnlocked,
@@ -313,6 +315,17 @@ describe('boss sırası ve ölçek (ölçüt 5)', () => {
     expect(s.ot!.dawn).toBe(1);
     expect(s.ot!.dawnPer).toEqual({ ibo: 1 });
     expect(s.ot!.best!.min).toBe(900);
+  });
+  it('boss türü ve persona çarpanı (T11)', () => {
+    const t = { ...T, bossDmgBy: { board: 0.5, m55: 2 }, dtkBy: { mahmut: 0.7 } };
+    expect(bossDmgOf(6, 'board', t)).toBeCloseTo(bossMul(6, t).dmg * 0.5);
+    expect(bossDmgOf(5, 'm55', t)).toBeCloseTo(bossMul(5, t).dmg * 2);
+    expect(bossDmgOf(2, 'can', t)).toBeCloseTo(bossMul(2, t).dmg); // tabloda yok → 1
+    expect(bossDmgOf(2, null, t)).toBeCloseTo(bossMul(2, t).dmg);
+    expect(otDtk('mahmut', t)).toBe(0.7);
+    expect(otDtk('pinar', t)).toBe(1);
+    expect(otDtk('mahmut', { ...T, dtkBy: undefined })).toBe(1);
+    for (const [k, v] of Object.entries(T.bossDmgBy ?? {})) expect(v, k).toBeGreaterThan(0);
   });
   it('formüller', () => {
     expect(bossMul(1)).toEqual({ hp: 1, dmg: 1 });
