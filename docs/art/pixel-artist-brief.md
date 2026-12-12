@@ -2,7 +2,7 @@
 title: Pixel Artist Brief
 owner: artist
 status: living
-updated: 2026-12-01
+updated: 2026-12-12
 ---
 
 # OF!İŞ — Pixel Artist Brief
@@ -36,6 +36,16 @@ Oyun düşük çözünürlüklü bir dünyayı tam sayı ölçekle büyütür (e
 | Adlandırma | `<karakter>_<anim>_<kare>` (ör. `pinar_walk_3`), tek kareli spritelar `<ad>_<kare>` (ör. `bedo_2`) |
 
 Teslim edilen kareler aynı adlarla atlasa paketlenir; oyun kodu değişmeden yeni çizimler yerine oturur.
+
+### D2 tekniği (Pınar, T23, 2026-12-12)
+
+Ice Latte Pınar'ın saha kareleri (idle 4, walk 6, attack 7, hit 3, death 7) D2 tekniğiyle yeniden çizildi:
+- Dış kontur **lacivert `#1b1e34`** (eski kuraldaki `#15171c` değil); iç detayda yine outline yok.
+- Her malzeme **3 ton**: ışık, ana renk, gölge. Işık yine sol üstten gelir.
+- Siyah saç: ana `#1c1c22`, gölge `#121216`, parlama `#3a3d48`.
+- Karede gölge yok; oyun ayağın altına kendi gölge elipsini çizer.
+
+Kaynak kareler `game/src/art/sprites/pinar/<kare>.png` (dosya adı = atlas anahtarı). `npm run game:export` atlası prototipten yeniden kurduktan sonra bu kareleri geri koyar, D2 ezilmez. **Diğer karakterler şimdilik eski kuralda kalır** (`#15171c` kontur, yukarıdaki tablo). Bir karakter D2'ye geçerse kareleri aynı klasör düzeniyle eklenir.
 
 ## Ana karakterler
 

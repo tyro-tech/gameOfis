@@ -126,6 +126,8 @@ const ADR = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const SCENE = /^[A-Z][A-Za-z0-9]*Scene\.ts$/;
 /** Ses dosyası adı = oyundaki ses anahtarı (`Audio.sfx('hit')`, `mus_boss`): atlas karesi gibi snake_case serbest. */
 const AUDIO_KEY = /^[a-z0-9]+(?:_[a-z0-9]+)*\.(?:wav|mp3|ogg|m4a)$/;
+/** Atlas karesi kaynağı (`game/src/art/sprites/`): dosya adı = atlas kare anahtarı (`pinar_walk_0.png`). */
+const ATLAS_FRAME = /^[a-z0-9]+(?:_[a-z0-9]+)*\.png$/;
 const PASCAL_TSX = /^[A-Z][A-Za-z0-9]*\.tsx$/;
 
 const ext = (name) => {
@@ -218,6 +220,9 @@ export function checkPath(p) {
   } else if (p.startsWith('game/src/assets/audio/')) {
     ok = AUDIO_KEY.test(name);
     why = 'ses dosyası adı = ses anahtarı (küçük harf, _ serbest)';
+  } else if (p.startsWith('game/src/art/sprites/')) {
+    ok = ATLAS_FRAME.test(name);
+    why = 'kare kaynağı adı = atlas kare anahtarı (<karakter>_<anim>_<i>.png)';
   } else if (isAttachment(p)) {
     ok = ATTACHMENT.test(name);
     why = 'ek dosyası küçük harf ASCII olmalı ([a-z0-9._-])';

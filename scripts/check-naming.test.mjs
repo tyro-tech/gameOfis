@@ -23,6 +23,7 @@ test('geçerli adlar temiz', () => {
     'game/src/scenes/HeroIntroScene.ts',
     'game/vite.config.ts',
     'game/src/assets/audio/mus_boss.mp3',
+    'game/src/art/sprites/pinar/pinar_walk_0.png',
     'game/src/data/evening-friday.json',
     'promo/src/scenes/ColdOpen.tsx',
     'promo/src/lib/clip.tsx',
@@ -44,6 +45,12 @@ test('camelCase / snake_case TS modülü ve veri dosyası', () => {
   assert.deepEqual(rules('game/src/ui/bossArt.ts'), ['file-name']);
   assert.deepEqual(rules('game/src/data/evening_fri.json'), ['file-name']);
   assert.deepEqual(rules('game/tools/makeIcons.mjs'), ['file-name']);
+});
+
+test('atlas kare kaynağı = kare anahtarı (snake_case .png)', () => {
+  assert.deepEqual(rules('game/src/art/sprites/pinar/pinar-walk-0.png'), ['file-name']);
+  assert.deepEqual(rules('game/src/art/sprites/pinar/Pinar_walk_0.png'), ['file-name']);
+  assert.deepEqual(rules('game/src/art/sprites/pinar/pinar_walk_0.webp'), ['file-name']);
 });
 
 test('sahne PascalCaseScene.ts olmalı', () => {

@@ -2,7 +2,7 @@
 title: Repo yapısı ve adlandırma standardı
 owner: producer
 status: living
-updated: 2026-12-04
+updated: 2026-12-12
 ---
 
 # Repo yapısı ve adlandırma standardı
@@ -30,6 +30,7 @@ The Game/
 │  │  ├─ systems/            saf oyun sistemleri (simülasyon, meta, konuşma…) + yanında *.test.ts
 │  │  ├─ ui/                 arayüz bileşenleri, düzen (layout.ts), pixelkit, tema, kodla çizilen UI sanatı
 │  │  ├─ art/                kodla çizilen sahne sanatı (ara sahneler, kadro, palet; cutscenes.js)
+│  │  │  └─ sprites/         elle çizilmiş atlas kareleri; export sonrası atlasa geri konur (tools/sprite-overrides.mjs)
 │  │  ├─ data/               OYUN VERİSİ: metin + denge JSON'ları (elle) + index.ts tipler
 │  │  ├─ platform/           platform servisleri arayüzü (ekran, güvenli alan, haptik, güncelleme…; ADR 0014)
 │  │  ├─ codex/              oyun kataloğu üreticisi
@@ -120,6 +121,7 @@ The Game/
 | Claude ajanı | `.claude/agents/<role>.md` (charter rol adı) | `qa-engineer.md` |
 | Remotion bileşeni / sahnesi | `promo/src/**/PascalCase.tsx`; yardımcı `promo/src/lib/kebab-case.ts(x)` | `ColdOpen.tsx`, `lib/beat.ts` |
 | Atlas karesi (dosya değil, anahtar) | `<karakter>_<anim>_<i>` / `<sprite>_<i>` | `pinar_walk_0` |
+| Elle çizilmiş atlas karesi (export override) | `game/src/art/sprites/<karakter>/<kare-anahtarı>.png` (snake_case serbest) | `pinar/pinar_walk_0.png` |
 | npm script'i | `alan:eylem` | `game:build`, `repo:naming` |
 | Dal | `<rol>/<konu>` (oturum: `claude/<konu>`) | `engineer/repo-standard` |
 
@@ -142,7 +144,7 @@ Oyuncunun ekranda gördüğü ve kodda aynı adla geçen terimler ASCII olarak k
 title: Kısa başlık
 owner: game-designer   # producer | game-designer | narrative-designer | artist | engineer | ux-designer | qa-engineer | release-engineer | marketing-lead | research-analyst
 status: living         # living | draft | approved | historical | superseded
-updated: 2026-12-03
+updated: 2026-12-12
 ---
 ```
 

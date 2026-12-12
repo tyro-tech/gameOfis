@@ -5,6 +5,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 import { resolve } from 'node:path';
 import { patchLooks } from './persona-looks.mjs';
+import { OVERRIDE_DIR, applyOverrides, readOverrides } from './sprite-overrides.mjs';
 
 // ADR 0010: prototip dondu; veri kaynağı game/src/data/*.json. Varsayılan: yalnızca atlas.
 // --data → veri tablolarını da prototipten yaz (elle yapılan JSON değişikliklerini EZER).
@@ -22,6 +23,9 @@ await page.goto('file://' + src);
 await page.waitForTimeout(600);
 // persona görünüm güncellemeleri (tools/persona-looks.mjs): İbo ve Serkan yeniden çizilir
 console.log('görünüm güncellendi:', (await page.evaluate(patchLooks)).join(', '));
+// elle çizilmiş kareler (src/art/sprites/, tools/sprite-overrides.mjs) en son: export onları ezmez
+const overridden = await page.evaluate(applyOverrides, readOverrides(resolve(OVERRIDE_DIR)));
+console.log('elle çizilmiş kare:', overridden.length);
 const res = await page.evaluate(() => {
   const items = [];
   for (const k in FR)

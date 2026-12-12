@@ -15,16 +15,33 @@ const px = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   g.fillRect(Math.round(x), Math.round(y), w, h);
 };
 
+/** D2 tekniği (docs/art/pixel-artist-brief.md): lacivert dış kontur. Eski kural #15171c, atlasta #1b1e34 yalnız D2'de. */
+export const D2_OUTLINE = [0x1b, 0x1e, 0x34] as const;
+export function isD2(rgba: ArrayLike<number>) {
+  for (let i = 0; i < rgba.length; i += 4)
+    if (
+      rgba[i + 3] === 255 &&
+      rgba[i] === D2_OUTLINE[0] &&
+      rgba[i + 1] === D2_OUTLINE[1] &&
+      rgba[i + 2] === D2_OUTLINE[2]
+    )
+      return true;
+  return false;
+}
+
 /** Kahraman karesinin baş bölgesi, 90° sola yatırılmış (yastıkta yatan baş). Kare başına önbellekli. */
 const lying = new WeakMap<CanvasImageSource, HTMLCanvasElement>();
 function lyingHead(f: HTMLCanvasElement) {
   const hit = lying.get(f);
   if (hit) return hit;
-  // baş: idle karesinde x 9..26, y 0..15 (insan sprite'ı 40×34, baş hx=11, hy=4)
-  const SX = 8,
-    SW = 18,
-    SH = 16,
-    src = f.getContext('2d')!.getImageData(SX, 0, SW, SH).data,
+  const cx = f.getContext('2d')!;
+  // baş: eski kural idle karesinde x 9..26, y 0..15 (insan sprite'ı 40×34, baş hx=11, hy=4); D2 seti (T23, Pınar,
+  // lacivert kontur #1b1e34) daha dar ve yukarıda: x 14..26, y 0..13. D2 karesi tepe satırındaki konturla tanınır.
+  const d2 = isD2(cx.getImageData(0, 0, f.width, 2).data),
+    SX = d2 ? 14 : 8,
+    SW = d2 ? 13 : 18,
+    SH = d2 ? 14 : 16,
+    src = cx.getImageData(SX, 0, SW, SH).data,
     out = document.createElement('canvas');
   out.width = SH;
   out.height = SW;
