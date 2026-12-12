@@ -3,6 +3,7 @@
   "_faz1": "Faz 1 ilk koşullu paket (N4; CEO ikinci göz 2026-12-04, onay: docs/production/approvals/2026-12-04-faz1-conditional-lines.md): Pınar sahada 11 (bark), boss tekrar karşılaşması 10 (bossIntro; again.2 then → aynı boss'un Pınar intikam satırı; aynı boss'tan seri ≥ 2 ise seri satırı, F1Z gece kararı 12), Murat çay ocağı 9 (hub, mode story: Hikâye modu gelene kadar görünmez).",
   "_f4b": "F4B (Hikâye 1. hafta dikey dilim; CEO ikinci göz 2026-12-09, onay: docs/production/approvals/2026-12-09-story-week1.md): çay ocağı 30 satır (Murat gün/dolgu, Pınar cevabı, gelen geçen, Bedo köşesi). mode story + survivor: Hikâye modu gelene kadar yalnız ocak bayrağı açıkken Survivor 1. haftada (ocak sahnesi yalnız bayrakla açılır); persona pinar (dilim yalnız Pınar).",
   "_f4e": "F4E (Hikâye 2. hafta + iki son; CEO ikinci göz 2026-12-09, onay: docs/production/approvals/2026-12-09-story-week2.md): çay ocağı 26 satır (Murat gün/dolgu, Defter, Pınar cevabı, gelen geçen, Bedo köşesi), metin aynen. 1. haftanın dolgusu (fill.1–4) hafta 1–2. Kapı 1. haftayla aynı (mode story + survivor, persona pinar, ocak bayrağı).",
+  "_b1": "T22 B1 (dinamik diyalog, ADR 0021; CEO ikinci göz 2026-12-12, onay: docs/production/approvals/2026-12-12-dinamik-b1.md): Hikâye'de dünü hatırlayan seçim sahnesi metni (choice:murat / choice:mudur / choice:boss:bedo / choice:boss:gm; open, label:x, react:x) ve boss VS (bossIntro, Pınar çifti then ile). Olay pri 3, bağlam pri 2, VS çifti pri 1, dolgu pri 0; olay ve dolgu cd 5 gün; etiketler persona pinar. Metin aynen.",
   "approved": true,
   "lines": [
     {
@@ -1483,6 +1484,1533 @@
           "hint": "h2-per"
         }
       ]
+    },
+    {
+      "id": "b1.murat.open.ypick.1",
+      "group": "b1.murat.open.ypick",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Dünkü dedikodu tuttu {HITAP}. Bugünkü daha taze.",
+      "when": {
+        "yPick": {
+          "murat": "listen"
+        }
+      },
+      "pri": 3,
+      "soft": 0.4,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.ypick.2",
+      "group": "b1.murat.open.ypick",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Dün çayı övdün {HITAP}. Bugün demi koyu, haberi taze.",
+      "when": {
+        "yPick": {
+          "murat": "a"
+        }
+      },
+      "pri": 3,
+      "soft": 0.4,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.ypick.3",
+      "group": "b1.murat.open.ypick",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Dünkü çay masanda soğudu {HITAP}. Bugün elden vereyim.",
+      "when": {
+        "yPick": {
+          "murat": "b"
+        }
+      },
+      "pri": 3,
+      "soft": 0.4,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.ypick.4",
+      "group": "b1.murat.open.ypick",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Dün lafımı kestin {HITAP}. Bugün çay açık, cümle tam.",
+      "when": {
+        "yPick": {
+          "murat": "cut"
+        }
+      },
+      "pri": 3,
+      "soft": 0.4,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.ypick.5",
+      "group": "b1.murat.open.ypick",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Dün susmuştun {HITAP}. Ocakta en çok konuşulan sendin.",
+      "when": {
+        "yPick": {
+          "murat": "quiet"
+        }
+      },
+      "pri": 3,
+      "soft": 0.4,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.ytries.1",
+      "group": "b1.murat.open.ytries",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Dün kaç kez başladın {HITAP}? Demlik üçüncüde pes etti.",
+      "when": {
+        "yTries": {
+          "min": 3
+        }
+      },
+      "pri": 3,
+      "soft": 0.4,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.day.1",
+      "group": "b1.murat.open.day",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Pazartesi {HITAP}. Hafta sonu kim kime mail attı, bende.",
+      "when": {
+        "day": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.day.2",
+      "group": "b1.murat.open.day",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Çayın {HITAP}. Müdürün takviminde bugün senin adın var.",
+      "when": {
+        "day": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.day.3",
+      "group": "b1.murat.open.day",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Çayın {HITAP}. Toplantı odasına bir priz fazla çektiler.",
+      "when": {
+        "day": {
+          "min": 2,
+          "max": 2
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.day.4",
+      "group": "b1.murat.open.day",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Perşembe {HITAP}. Müdürün kapısı açık. Kötü işaret.",
+      "when": {
+        "day": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.day.5",
+      "group": "b1.murat.open.day",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Cuma {HITAP}. Herkes güler yüzlü. Kimse güvenmesin.",
+      "when": {
+        "day": {
+          "min": 4,
+          "max": 4
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.rel.1",
+      "group": "b1.murat.open.rel",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Çayın {HITAP}. Bir haber vardı; vazgeçebilirim.",
+      "when": {
+        "rel": {
+          "murat": {
+            "max": -3
+          }
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.rel.2",
+      "group": "b1.murat.open.rel",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Seni ocakta sordular {HITAP}. İyi şeyler dedim. Çoğu.",
+      "when": {
+        "rel": {
+          "murat": {
+            "min": 0,
+            "max": 5
+          }
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.rel.3",
+      "group": "b1.murat.open.rel",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Bardağını ayrı yıkadım {HITAP}. Haberi de ayrı tuttum.",
+      "when": {
+        "rel": {
+          "murat": {
+            "min": 6
+          }
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.fill.1",
+      "group": "b1.murat.open.fill",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Çayın {HITAP}. Bir şey duydum, kaynağı ben değilim.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.fill.2",
+      "group": "b1.murat.open.fill",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Demi tam {HITAP}. Haber de taze, ocaktan yeni indi.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.fill.3",
+      "group": "b1.murat.open.fill",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Al {HITAP}, sıcak. Kat sessiz; o yüzden konuşacağım.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.fill.4",
+      "group": "b1.murat.open.fill",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Çayın {HITAP}. Yukarıda kapı kapandı, ben kulak verdim.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.open.fill.5",
+      "group": "b1.murat.open.fill",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "open",
+      "text": "Al {HITAP}. Bu bardak ocağın en temizi. Haberi de öyle.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.murat.label.listen.1",
+      "group": "b1.murat.label.listen",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "label:listen",
+      "text": "Anlat, not almıyorum.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.murat.label.a.1",
+      "group": "b1.murat.label.a",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "label:a",
+      "text": "Beş yıldız, Murat Bey.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.murat.label.b.1",
+      "group": "b1.murat.label.b",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "label:b",
+      "text": "Masama bırak. Deadline.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.murat.label.cut.1",
+      "group": "b1.murat.label.cut",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "label:cut",
+      "text": "Sonra sesli at.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.murat.react.listen.1",
+      "group": "b1.murat.react.listen",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "react:listen",
+      "text": "Öğleden önce fısıldarım {HITAP}. Kimseye deme, ben de demedim."
+    },
+    {
+      "id": "b1.murat.react.a.1",
+      "group": "b1.murat.react.a",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "react:a",
+      "text": "Afiyet {HITAP}. Bugün iki kez uğrarım, biri resmî değil."
+    },
+    {
+      "id": "b1.murat.react.b.1",
+      "group": "b1.murat.react.b",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "react:b",
+      "text": "Masana koydum {HITAP}. Haber bende kaldı, çay sende."
+    },
+    {
+      "id": "b1.murat.react.cut.1",
+      "group": "b1.murat.react.cut",
+      "ch": "cut",
+      "who": "choice:murat",
+      "on": "react:cut",
+      "text": "Peki {HITAP}. Bugün çay yok, yarınki de açık."
+    },
+    {
+      "id": "b1.mudur.open.prev.1",
+      "group": "b1.mudur.open.prev",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Geçen sefer iyi dinledin. Bugün de dinle: hedefe küçük bir ek.",
+      "when": {
+        "prevPick": {
+          "mudur": "listen"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.prev.2",
+      "group": "b1.mudur.open.prev",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Geçen aldığın ek işe bir ek daha yaptım. Seri olsun.",
+      "when": {
+        "prevPick": {
+          "mudur": "a"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.prev.3",
+      "group": "b1.mudur.open.prev",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Geçen sefer 'benim işim değil' dedin. Görev tanımını güncelledim.",
+      "when": {
+        "prevPick": {
+          "mudur": "b"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.prev.4",
+      "group": "b1.mudur.open.prev",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Geçen sefer toplantıdaydın. Bu sefer toplantıyı masana getirdim.",
+      "when": {
+        "prevPick": {
+          "mudur": "cut"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.rel.1",
+      "group": "b1.mudur.open.rel",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Seninle ilgili not almaya başladım. Bir dakikan var mı?",
+      "when": {
+        "rel": {
+          "mudur": {
+            "max": -2
+          }
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.rel.2",
+      "group": "b1.mudur.open.rel",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Sen güvenilir birisin. O yüzden sana küçük bir ek iş var.",
+      "when": {
+        "rel": {
+          "mudur": {
+            "min": 3
+          }
+        }
+      },
+      "pri": 2,
+      "soft": 0.75,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.fill.1",
+      "group": "b1.mudur.open.fill",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Bir dakikan var mı? Küçük bir iş, ama senin adın geçiyor.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.fill.2",
+      "group": "b1.mudur.open.fill",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Kısa tutacağım: hedefin aynı, süren kısaldı. Akşama lazım.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.fill.3",
+      "group": "b1.mudur.open.fill",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Bir dakikan var mı? Formda yeri yok ama akşama lazım.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.fill.4",
+      "group": "b1.mudur.open.fill",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Seni ekiple konuştuk. Ekip sende karar kıldı. Ek bir iş var.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.open.fill.5",
+      "group": "b1.mudur.open.fill",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "open",
+      "text": "Gelişim alanın belli oldu: bu dosya. Akşama kadar gelişmen lazım.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.mudur.label.listen.1",
+      "group": "b1.mudur.label.listen",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "label:listen",
+      "text": "Dinliyorum, sesli düşünün.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.mudur.label.a.1",
+      "group": "b1.mudur.label.a",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "label:a",
+      "text": "Okdir, bakarım.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.mudur.label.b.1",
+      "group": "b1.mudur.label.b",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "label:b",
+      "text": "Görev tanımımda yok bu.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.mudur.label.cut.1",
+      "group": "b1.mudur.label.cut",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "label:cut",
+      "text": "Şu an bir call'dayım.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.mudur.react.listen.1",
+      "group": "b1.mudur.react.listen",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "react:listen",
+      "text": "Sakin dinledin. Ben de sakin keserim; priminden."
+    },
+    {
+      "id": "b1.mudur.react.a.1",
+      "group": "b1.mudur.react.a",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "react:a",
+      "text": "Harika. Ek işin ekini akşam gönderirim."
+    },
+    {
+      "id": "b1.mudur.react.b.1",
+      "group": "b1.mudur.react.b",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "react:b",
+      "text": "Not ettim. Görev tanımın akşama kadar uzar."
+    },
+    {
+      "id": "b1.mudur.react.cut.1",
+      "group": "b1.mudur.react.cut",
+      "ch": "cut",
+      "who": "choice:mudur",
+      "on": "react:cut",
+      "text": "Toplantın bitince gel. Benimki hiç bitmez."
+    },
+    {
+      "id": "b1.boss.bedo.open.prev.1",
+      "group": "b1.boss.bedo.open.prev",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Tekrar merhaba! Geçen sefer dinlediniz. Bu iyi bir veri.",
+      "when": {
+        "prevPick": {
+          "boss": "listen"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.prev.2",
+      "group": "b1.boss.bedo.open.prev",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Geçen sefer beni istemediniz. Talebiniz işleme alınmadı.",
+      "when": {
+        "prevPick": {
+          "boss": "b"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.prev.3",
+      "group": "b1.boss.bedo.open.prev",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Geçen sefer sözümü kestiniz. Bu cümleyi kısa tuttum.",
+      "when": {
+        "prevPick": {
+          "boss": "cut"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.fill.1",
+      "group": "b1.boss.bedo.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Merhaba! Bugünkü gündem: sizin işleriniz. Sunan: ben.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.fill.2",
+      "group": "b1.boss.bedo.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Merhaba! Bu toplantıyı sizin takviminizden ben açtım.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.fill.3",
+      "group": "b1.boss.bedo.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Merhaba! Sizi daha iyi tanımak istiyorum. İşinizi yapabilmek için.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.fill.4",
+      "group": "b1.boss.bedo.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Bugün iş tanımınızı okudum. Kısaymış.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.open.fill.5",
+      "group": "b1.boss.bedo.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "open",
+      "text": "Masanızı ölçtüm. Sunucuma uygun.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.bedo.label.listen.1",
+      "group": "b1.boss.bedo.label.listen",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "label:listen",
+      "text": "Dinliyorum, kısa tut.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.bedo.label.a.1",
+      "group": "b1.boss.bedo.label.a",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "label:a",
+      "text": "Collab yapalım Bedo.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.bedo.label.b.1",
+      "group": "b1.boss.bedo.label.b",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "label:b",
+      "text": "Sana koltuk yok Bedo.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.bedo.label.cut.1",
+      "group": "b1.boss.bedo.label.cut",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "label:cut",
+      "text": "Bedo, sesin gidiyor.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.bedo.react.listen.1",
+      "group": "b1.boss.bedo.react.listen",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "react:listen",
+      "text": "Dinlediğiniz için teşekkürler. Darbelerimi yumuşattım."
+    },
+    {
+      "id": "b1.boss.bedo.react.a.1",
+      "group": "b1.boss.bedo.react.a",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "react:a",
+      "text": "Anlaştık. Yarısı sizin. Hangi yarısı, ben seçerim."
+    },
+    {
+      "id": "b1.boss.bedo.react.b.1",
+      "group": "b1.boss.bedo.react.b",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "react:b",
+      "text": "Ret talebiniz alındı. Öfke modülüm açıldı."
+    },
+    {
+      "id": "b1.boss.bedo.react.cut.1",
+      "group": "b1.boss.bedo.react.cut",
+      "ch": "cut",
+      "who": "choice:boss:bedo",
+      "on": "react:cut",
+      "text": "Yarım kalan cümlemi sahada tamamlarım. Hızlı."
+    },
+    {
+      "id": "b1.boss.gm.open.prev.1",
+      "group": "b1.boss.gm.open.prev",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Geçen toplantıyı iyi dinlemişsiniz. Bugünkü iki saat.",
+      "when": {
+        "prevPick": {
+          "boss": "listen"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.prev.2",
+      "group": "b1.boss.gm.open.prev",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Duydum, geçen toplantıda biri itiraz etmiş. Biz aileyiz.",
+      "when": {
+        "prevPick": {
+          "boss": "b"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.prev.3",
+      "group": "b1.boss.gm.open.prev",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Geçen toplantı yarım kalmış. Kaldığımız yerden: hafta sonu.",
+      "when": {
+        "prevPick": {
+          "boss": "cut"
+        }
+      },
+      "pri": 3,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.fill.1",
+      "group": "b1.boss.gm.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Arkadaşlar, kısa bir vizyon. Sonra kısa bir hafta sonu.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.fill.2",
+      "group": "b1.boss.gm.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Arkadaşlar, bu hafta harikaydınız. Bu yüzden haftayı uzatıyoruz.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.fill.3",
+      "group": "b1.boss.gm.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Arkadaşlar, kapım açık. Cumartesi de açık.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.fill.4",
+      "group": "b1.boss.gm.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Arkadaşlar, çeyreği kutluyoruz. Pazartesi 08:00, ofiste.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.open.fill.5",
+      "group": "b1.boss.gm.open.fill",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "open",
+      "text": "Arkadaşlar, kısa bir şey. Pazartesiyi bugünden başlatalım.",
+      "pri": 0,
+      "cd": 5
+    },
+    {
+      "id": "b1.boss.gm.label.listen.1",
+      "group": "b1.boss.gm.label.listen",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "label:listen",
+      "text": "Buyurun, kulağım sizde.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.gm.label.a.1",
+      "group": "b1.boss.gm.label.a",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "label:a",
+      "text": "Tamam ama kısa?",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.gm.label.b.1",
+      "group": "b1.boss.gm.label.b",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "label:b",
+      "text": "Bordroya yansır mı?",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.gm.label.cut.1",
+      "group": "b1.boss.gm.label.cut",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "label:cut",
+      "text": "Asansör geldi, kaçtım.",
+      "when": {
+        "persona": ["pinar"]
+      }
+    },
+    {
+      "id": "b1.boss.gm.react.listen.1",
+      "group": "b1.boss.gm.react.listen",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "react:listen",
+      "text": "Güzel. Bu ilgiyi hafta sonu da bekliyorum."
+    },
+    {
+      "id": "b1.boss.gm.react.a.1",
+      "group": "b1.boss.gm.react.a",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "react:a",
+      "text": "Anlaştık. Toplantı kısa, hafta sonu uzun."
+    },
+    {
+      "id": "b1.boss.gm.react.b.1",
+      "group": "b1.boss.gm.react.b",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "react:b",
+      "text": "Yansır. Performans notuna."
+    },
+    {
+      "id": "b1.boss.gm.react.cut.1",
+      "group": "b1.boss.gm.react.cut",
+      "ch": "cut",
+      "who": "choice:boss:gm",
+      "on": "react:cut",
+      "text": "Kaçan aklımda kalır. Pazartesi ilk sen."
+    },
+    {
+      "id": "b1.vs.kuyruk.rev.hero.1",
+      "group": "b1.vs.kuyruk.rev.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Bugün tepsiyi iki elle tutuyorum."
+    },
+    {
+      "id": "b1.vs.kuyruk.rev.1",
+      "group": "b1.vs.kuyruk.rev",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Dün tepsini düşürmüştün. Yer silindi.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "yKiller": ["kuyruk"]
+      },
+      "pri": 3,
+      "cd": 5,
+      "then": ["b1.vs.kuyruk.rev.hero.1"]
+    },
+    {
+      "id": "b1.vs.kuyruk.ctx.hero.1",
+      "group": "b1.vs.kuyruk.ctx.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Ben de kepçenin açısını. Ödeştik."
+    },
+    {
+      "id": "b1.vs.kuyruk.ctx.1",
+      "group": "b1.vs.kuyruk.ctx",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Yine mi sen? Porsiyonunu ezberledim.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "beaten": {
+          "kuyruk": {
+            "min": 5
+          }
+        }
+      },
+      "pri": 2,
+      "cd": 5,
+      "then": ["b1.vs.kuyruk.ctx.hero.1"]
+    },
+    {
+      "id": "b1.vs.kuyruk.pair.hero.1",
+      "group": "b1.vs.kuyruk.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Tabağı çekmiyordum. Delil topluyordum."
+    },
+    {
+      "id": "b1.vs.kuyruk.pair.1",
+      "group": "b1.vs.kuyruk.pair",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Tepsiyi düz tut. Fotoğraf yasak.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.kuyruk.pair.hero.1"]
+    },
+    {
+      "id": "b1.vs.kuyruk.pair.hero.2",
+      "group": "b1.vs.kuyruk.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Staj yaptım şefim. Yarım kepçeyle."
+    },
+    {
+      "id": "b1.vs.kuyruk.pair.2",
+      "group": "b1.vs.kuyruk.pair",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Yeni mezun mu? Kepçe tecrübe ister.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.kuyruk.pair.hero.2"]
+    },
+    {
+      "id": "b1.vs.kuyruk.pair.hero.3",
+      "group": "b1.vs.kuyruk.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Red flag. Ama pilav güzel kokuyor."
+    },
+    {
+      "id": "b1.vs.kuyruk.pair.3",
+      "group": "b1.vs.kuyruk.pair",
+      "ch": "bossIntro",
+      "who": "boss:kuyruk",
+      "on": "intro",
+      "text": "Sıra kartı yok. Sıra benim kafamda.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.kuyruk.pair.hero.3"]
+    },
+    {
+      "id": "b1.vs.can.rev.hero.1",
+      "group": "b1.vs.can.rev.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Yerimi devrettim. Size."
+    },
+    {
+      "id": "b1.vs.can.rev.1",
+      "group": "b1.vs.can.rev",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "Dün %20'deydin. Yerin hâlâ sıcak.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "yKiller": ["can"]
+      },
+      "pri": 3,
+      "cd": 5,
+      "then": ["b1.vs.can.rev.hero.1"]
+    },
+    {
+      "id": "b1.vs.can.ctx.hero.1",
+      "group": "b1.vs.can.ctx.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Kutuyu ben çizerim. İmza da sizden."
+    },
+    {
+      "id": "b1.vs.can.ctx.1",
+      "group": "b1.vs.can.ctx",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "Beni çok yendin. Formda kutusu yok.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "beaten": {
+          "can": {
+            "min": 5
+          }
+        }
+      },
+      "pri": 2,
+      "cd": 5,
+      "then": ["b1.vs.can.ctx.hero.1"]
+    },
+    {
+      "id": "b1.vs.can.pair.hero.1",
+      "group": "b1.vs.can.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Ortalaması 4. Matematik benden yana."
+    },
+    {
+      "id": "b1.vs.can.pair.1",
+      "group": "b1.vs.can.pair",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "Öz değerlendirmen 5. Benimki 3.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.can.pair.hero.1"]
+    },
+    {
+      "id": "b1.vs.can.pair.hero.2",
+      "group": "b1.vs.can.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Yapıcıysa önce iskele kurun."
+    },
+    {
+      "id": "b1.vs.can.pair.2",
+      "group": "b1.vs.can.pair",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "Sana yapıcı bir geri bildirimim var.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.can.pair.hero.2"]
+    },
+    {
+      "id": "b1.vs.can.pair.hero.3",
+      "group": "b1.vs.can.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Yani hedefi tutan dışarıda kalır."
+    },
+    {
+      "id": "b1.vs.can.pair.3",
+      "group": "b1.vs.can.pair",
+      "ch": "bossIntro",
+      "who": "boss:can",
+      "on": "intro",
+      "text": "Hedefin tuttu. Kotada yer yok ama.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.can.pair.hero.3"]
+    },
+    {
+      "id": "b1.vs.bedo.rev.hero.1",
+      "group": "b1.vs.bedo.rev.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Yeniden başlattım. Güncel sürüm benim."
+    },
+    {
+      "id": "b1.vs.bedo.rev.1",
+      "group": "b1.vs.bedo.rev",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Dün sizi devre dışı bıraktım. Tekrar?",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "yKiller": ["bedo"]
+      },
+      "pri": 3,
+      "cd": 5,
+      "then": ["b1.vs.bedo.rev.hero.1"]
+    },
+    {
+      "id": "b1.vs.bedo.ctx.hero.1",
+      "group": "b1.vs.bedo.ctx.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Ben de. Seni nasıl kapatacağımı."
+    },
+    {
+      "id": "b1.vs.bedo.ctx.1",
+      "group": "b1.vs.bedo.ctx",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Size çok kaybettim. Çok şey öğrendim.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "beaten": {
+          "bedo": {
+            "min": 5
+          }
+        }
+      },
+      "pri": 2,
+      "cd": 5,
+      "then": ["b1.vs.bedo.ctx.hero.1"]
+    },
+    {
+      "id": "b1.vs.bedo.pair.hero.1",
+      "group": "b1.vs.bedo.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Tarif bende değil. Vibe bende."
+    },
+    {
+      "id": "b1.vs.bedo.pair.1",
+      "group": "b1.vs.bedo.pair",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Ice latte tarifinizi kopyaladım.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.bedo.pair.hero.1"]
+    },
+    {
+      "id": "b1.vs.bedo.pair.hero.2",
+      "group": "b1.vs.bedo.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "İzin değil bu. Kibar bir kovulma."
+    },
+    {
+      "id": "b1.vs.bedo.pair.2",
+      "group": "b1.vs.bedo.pair",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Yarın izinlisiniz. Ben karar verdim.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.bedo.pair.hero.2"]
+    },
+    {
+      "id": "b1.vs.bedo.pair.hero.3",
+      "group": "b1.vs.bedo.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Okdir'i lisansladım. Telif öde."
+    },
+    {
+      "id": "b1.vs.bedo.pair.3",
+      "group": "b1.vs.bedo.pair",
+      "ch": "bossIntro",
+      "who": "boss:bedo",
+      "on": "intro",
+      "text": "Sizi taklit ediyorum. Okdir.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.bedo.pair.hero.3"]
+    },
+    {
+      "id": "b1.vs.gm.rev.hero.1",
+      "group": "b1.vs.gm.rev.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Dün çıkmadım, çıkarıldım. Fark var."
+    },
+    {
+      "id": "b1.vs.gm.rev.1",
+      "group": "b1.vs.gm.rev",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Dün erken çıkmıştın. Bugün telafi.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "yKiller": ["gm"]
+      },
+      "pri": 3,
+      "cd": 5,
+      "then": ["b1.vs.gm.rev.hero.1"]
+    },
+    {
+      "id": "b1.vs.gm.ctx.hero.1",
+      "group": "b1.vs.gm.ctx.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Aileden çıkış formu nerede?"
+    },
+    {
+      "id": "b1.vs.gm.ctx.1",
+      "group": "b1.vs.gm.ctx",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Haftalardır buradasın. Artık ailedensin.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "week": {
+          "min": 3
+        }
+      },
+      "pri": 2,
+      "cd": 5,
+      "then": ["b1.vs.gm.ctx.hero.1"]
+    },
+    {
+      "id": "b1.vs.gm.pair.hero.1",
+      "group": "b1.vs.gm.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Benim vizyonum: cumartesi uyku."
+    },
+    {
+      "id": "b1.vs.gm.pair.1",
+      "group": "b1.vs.gm.pair",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Vizyonum net: hafta sonu sizinle.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.gm.pair.hero.1"]
+    },
+    {
+      "id": "b1.vs.gm.pair.hero.2",
+      "group": "b1.vs.gm.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Enerjim izinde. Dönünce iletirim."
+    },
+    {
+      "id": "b1.vs.gm.pair.2",
+      "group": "b1.vs.gm.pair",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Taze enerji lazım. Seninkini alayım.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.gm.pair.hero.2"]
+    },
+    {
+      "id": "b1.vs.gm.pair.hero.3",
+      "group": "b1.vs.gm.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "%140 olurum. %40'ı yorgunluk."
+    },
+    {
+      "id": "b1.vs.gm.pair.3",
+      "group": "b1.vs.gm.pair",
+      "ch": "bossIntro",
+      "who": "boss:gm",
+      "on": "intro",
+      "text": "Hedef %140. Sen de %140 ol.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.gm.pair.hero.3"]
+    },
+    {
+      "id": "b1.vs.m55.rev.hero.1",
+      "group": "b1.vs.m55.rev.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Bugün çantam kapıda. Ceketim asansörde."
+    },
+    {
+      "id": "b1.vs.m55.rev.1",
+      "group": "b1.vs.m55.rev",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Dün akşam bende kalmıştın. Kısa sürdü.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "yKiller": ["m55"]
+      },
+      "pri": 3,
+      "cd": 5,
+      "then": ["b1.vs.m55.rev.hero.1"]
+    },
+    {
+      "id": "b1.vs.m55.ctx.hero.1",
+      "group": "b1.vs.m55.ctx.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Bugün 17:58. Antrenman yaptım."
+    },
+    {
+      "id": "b1.vs.m55.ctx.1",
+      "group": "b1.vs.m55.ctx",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Artık tanıştık. Sen 17:59'da kaçarsın.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"],
+        "week": {
+          "min": 3
+        }
+      },
+      "pri": 2,
+      "cd": 5,
+      "then": ["b1.vs.m55.ctx.hero.1"]
+    },
+    {
+      "id": "b1.vs.m55.pair.hero.1",
+      "group": "b1.vs.m55.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Mini iş, maksi mesai. Bilirim."
+    },
+    {
+      "id": "b1.vs.m55.pair.1",
+      "group": "b1.vs.m55.pair",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Çıkmadan önce, bir mini iş.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.m55.pair.hero.1"]
+    },
+    {
+      "id": "b1.vs.m55.pair.hero.2",
+      "group": "b1.vs.m55.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "Saatim 18:00 diyor. O haklı."
+    },
+    {
+      "id": "b1.vs.m55.pair.2",
+      "group": "b1.vs.m55.pair",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Saat 17:55. Bence daha erken.",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.m55.pair.hero.2"]
+    },
+    {
+      "id": "b1.vs.m55.pair.hero.3",
+      "group": "b1.vs.m55.pair.hero",
+      "ch": "bossIntro",
+      "who": "pinar",
+      "on": "then",
+      "text": "İlk çıkarım. Bugün kanıtlayacağım."
+    },
+    {
+      "id": "b1.vs.m55.pair.3",
+      "group": "b1.vs.m55.pair",
+      "ch": "bossIntro",
+      "who": "boss:m55",
+      "on": "intro",
+      "text": "Sen hep son çıkarsın, değil mi?",
+      "when": {
+        "mode": ["story"],
+        "persona": ["pinar"]
+      },
+      "pri": 1,
+      "cd": 5,
+      "then": ["b1.vs.m55.pair.hero.3"]
     }
   ]
 }

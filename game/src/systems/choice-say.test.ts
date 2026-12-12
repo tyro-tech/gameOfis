@@ -7,7 +7,7 @@ import { bossQuote } from './cuts';
 import { ALL_LINES, LINES, dayNow } from './lines/book';
 import { choicePool, vsPool } from './lines/choice-pool';
 import { LineMemory, emptyLineSave } from './lines/memory';
-import { indexLines } from './lines/pick';
+import { bands, eligible, indexLines } from './lines/pick';
 import type { Line } from './lines/types';
 import { Save } from './save';
 import { VS_LINES, vsPair } from './vs-lines';
@@ -32,6 +32,13 @@ const ln = (id: string, who: string, on: string, text: string, extra: Partial<Li
   text,
   ...extra,
 });
+
+/**
+ * Motor mekaniği bugünkü (T20) metinle ölçülür: B1 içerik paketi (`b1.*`, T22) havuzu döndürür, mekanik testi
+ * içeriğe bağlanmasın. B1'in kendisi aşağıda ayrı test edilir.
+ */
+const CORE = ALL_LINES.filter((l) => !l.group.startsWith('b1.'));
+const ixCore = indexLines(CORE);
 
 let keep: typeof Save.data.lines;
 beforeEach(() => {
@@ -80,7 +87,7 @@ describe('havuz kaynağı', () => {
 describe('seçim sahnesi (Hikâye)', () => {
   it('bugünkü içerikle metin aynen (regresyon yok); Survivor/FM çağrı olduğu gibi', () => {
     for (const [s, b, f] of SCENES) {
-      expect(say(s, b, f)).toEqual(base(s, b, f));
+      expect(say(s, b, f, 'story', { ix: ixCore })).toEqual(base(s, b, f));
       const l = base(s, b, f);
       expect(choiceSay(l, s, b, 'pinar', 'survivor')).toBe(l);
       expect(choiceSay(l, s, b, 'pinar', 'overtime')).toBe(l);
@@ -103,7 +110,7 @@ describe('seçim sahnesi (Hikâye)', () => {
           ln(`t.react.${c}.1`, 'choice:murat', `react:${c}`, `R-${c}`, { pri: 3, when: { yWin: true } }),
         ),
       ],
-      ix = indexLines([...ALL_LINES, ...extra]),
+      ix = indexLines([...CORE, ...extra]),
       days = [{}, { yPick: { murat: 'cut' as const } }, { yWin: true, yPick: { murat: 'a' as const } }];
     const fx0 = Object.fromEntries(PICKS.map((c) => [c, fxOf('murat', c)])) as Record<Choice, unknown>;
     const out = days.map((ctx) =>
@@ -150,14 +157,14 @@ describe('seçim sahnesi (Hikâye)', () => {
         ln('t.b.1', 'choice:boss:bedo', 'open', 'BEDO', { pri: 3 }),
         ln('t.g.1', 'choice:boss', 'open', 'GENEL', { pri: 3 }),
       ],
-      ix = indexLines([...ALL_LINES, ...extra]);
+      ix = indexLines([...CORE, ...extra]);
     expect(say('boss', 'bedo', null, 'story', { ix }).open).toBe('BEDO');
     expect(say('boss', 'kuyruk', null, 'story', { ix }).open).toBe('GENEL');
     expect(say('boss', 'gm', null, 'story', { ix }).open).toBe(base('boss', 'gm', null).open);
   });
   it('cd birimi oyun günü: cd 1 satırı aynı gün ikinci açılışta gelmez, ertesi gün gelir', () => {
     const extra = ln('t.cd.1', 'choice:mudur', 'open', 'CD', { pri: 3, cd: 1 }),
-      ix = indexLines([...ALL_LINES, extra]),
+      ix = indexLines([...CORE, extra]),
       d0 = Save.data.day;
     expect(say('mudur', null, null, 'story', { ix }).open).toBe('CD');
     expect(LINES.dayAt()['t.cd.1']).toBe(dayNow(Save.data));
@@ -171,10 +178,15 @@ describe('seçim sahnesi (Hikâye)', () => {
 describe('VS sırası (Hikâye; §3.2)', () => {
   const ctxOf = () => ({ first: false });
   it('Hikâye: çift boss lafı + aynı çiftin cevabı; fixed (vsSay ezmez)', () => {
-    const p = vsPair('kuyruk', 'pinar')!,
-      q = bossQuote('kuyruk', 'yedek', 'pinar', { ...ctxOf(), mode: 'story' });
-    expect(q.text.startsWith(`"${p.boss}"`)).toBe(true);
-    expect(q.reply?.text).toBe(p.hero);
+    // Pınar × Hayro Şef çiftleri: T20 çifti + B1 (T22) çiftleri; hangisi gelirse cevap aynı çiftten
+    const pairs = ALL_LINES.filter(
+        (l) => l.who === 'boss:kuyruk' && l.pri === 1 && l.when?.persona?.includes('pinar'),
+      ),
+      q = bossQuote('kuyruk', 'yedek', 'pinar', { ...ctxOf(), mode: 'story' }),
+      hit = pairs.find((l) => q.text.startsWith(`"${l.text}"`));
+    expect(pairs.some((l) => l.text === vsPair('kuyruk', 'pinar')!.boss)).toBe(true);
+    expect(hit).toBeDefined();
+    expect(q.reply?.id).toBe(hit!.then?.[0]);
     expect(q.fixed).toBe(true);
   });
   it('Survivor: bugünkü davranış (çift motordan gelmez, vsSay kartta ezer; fixed yok)', () => {
@@ -203,7 +215,7 @@ describe('VS sırası (Hikâye; §3.2)', () => {
         pri: 3,
         when: { yKiller: ['kuyruk'] },
       },
-      ix = indexLines([...ALL_LINES, rev]),
+      ix = indexLines([...CORE, rev]),
       x = {
         ch: 'bossIntro' as const,
         who: 'boss:kuyruk',
@@ -217,5 +229,43 @@ describe('VS sırası (Hikâye; §3.2)', () => {
     expect(pickLine(ix, { ...x, persona: 'mahmut', mode: 'survivor' }, {}, 0.5)?.group).toBe(
       'bossq.kuyruk.lines',
     );
+  });
+});
+
+describe('B1 içerik paketi (T22; onay docs/production/approvals/2026-12-12-dinamik-b1.md)', () => {
+  const B1 = ALL_LINES.filter((l) => l.group.startsWith('b1.'));
+  const WHO = ['choice:murat', 'choice:mudur', 'choice:boss:bedo', 'choice:boss:gm'];
+  it('her seçim sahnesinde her seçeneğe yeni etiket (yalnız Pınar) ve tepki', () => {
+    for (const who of WHO)
+      for (const c of PICKS) {
+        const lab = B1.filter((l) => l.who === who && l.on === `label:${c}`),
+          re = B1.filter((l) => l.who === who && l.on === `react:${c}`);
+        expect(lab.length, `${who} label:${c}`).toBeGreaterThan(0);
+        expect(re.length, `${who} react:${c}`).toBeGreaterThan(0);
+        for (const l of lab) expect(l.when?.persona).toEqual(['pinar']);
+      }
+  });
+  it('açılış tabanı: her sahnede koşulsuz (pri 0) en az 6 aday (sözlük §3.3)', () => {
+    for (const who of WHO)
+      expect(
+        ALL_LINES.filter((l) => l.who === who && l.on === 'open' && !(l.pri ?? 0) && !l.when).length,
+        who,
+      ).toBeGreaterThanOrEqual(6);
+  });
+  it('olay satırı dünkü seçimle gelir: Murat lafı kesildiyse (pri 3) ve cevap aynı çiftten (VS)', () => {
+    const ix = indexLines(ALL_LINES),
+      cut = B1.find((l) => l.who === 'choice:murat' && l.when?.yPick?.murat === 'cut')!,
+      x = { ch: 'cut' as const, who: 'choice:murat', on: 'open', persona: 'pinar', mode: 'story' },
+      top = (c: object) => bands(eligible(ix, { ...x, ...c }))[0]?.map((l) => l.id) ?? [];
+    expect(cut.pri).toBe(3);
+    expect(cut.cd).toBe(5);
+    expect(top({ yPick: { murat: 'cut' } })).toContain(cut.id);
+    expect(top({ yPick: { murat: 'a' } })).not.toContain(cut.id);
+    for (const b of ['kuyruk', 'can', 'bedo', 'gm', 'm55']) {
+      const rev = B1.find((l) => l.who === `boss:${b}` && l.when?.yKiller?.includes(b))!;
+      expect(rev.pri).toBe(3);
+      const hero = ALL_LINES.find((l) => l.id === rev.then?.[0])!;
+      expect(hero).toMatchObject({ who: 'pinar', on: 'then' });
+    }
   });
 });
