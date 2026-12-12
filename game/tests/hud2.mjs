@@ -256,8 +256,14 @@ try {
           await pg.screenshot({ path: path.join(SHOTS, `f5v-${name}.png`) });
           await pg.evaluate(() => clearInterval(window.__f5vHit));
         }
-        await pg.waitForTimeout(1600);
-        const p3 = await pg.evaluate(bar);
+        // İz erimesi oyun saatiyle akar: yük altında 1,6 sn'de bitmiyor (sabit bekleme sonra iddia yanlış kırmızı verirdi).
+        // Ölçüt aynı (iz − dolgu < 0,005); koşul tutana dek bekle, tavan 60 sn (dolarsa son ölçüm iddiada kırmızı verir).
+        let p3 = await pg.evaluate(bar);
+        const tMelt = Date.now();
+        while (p3.ghost - p3.fill >= 0.005 && Date.now() - tMelt < 60000) {
+          await pg.waitForTimeout(100);
+          p3 = await pg.evaluate(bar);
+        }
         ok(p3.ghost - p3.fill < 0.005, `${tag}: iz erir (${p3.ghost.toFixed(3)} → ${p3.fill.toFixed(3)})`);
         // öfke: iki kademeli nabız (≈ 1,6/sn)
         const lits = await pg.evaluate(async () => {

@@ -65,29 +65,151 @@ const SAVE = {
 };
 const b = await chromium.launch({ args: ['--mute-audio'] });
 
-/** Sahnedeki metin nesnesinin CSS merkezi (mantıksal × arayüz ölçeği). */
+/**
+ * Bekleme ilkesi (T8, 2026-12-12; day.mjs 91d3f75 ile aynı): yük altında (load 30+) oyun saati gerçek saatten yavaş
+ * (kare süresi tavanı), `delayedCall`/tween gerçek süreden geç biter. Sabit `wait(ms)` sonra iddia yanlış kırmızı verir;
+ * bu yüzden oyun-saatli durumlar KOŞUL tutana dek beklenir. Tavan 60 sn (koşul tutunca hemen çıkar); dolarsa açık hata.
+ * Gerçek saatli kilitler (tap-pick ARM_TOUCH 500 ms) için kısa gerçek bekleme taban olarak kalır.
+ */
+const CAP = 60000;
+
+/**
+ * Sahnedeki metin nesnesinin CSS merkezi (mantıksal × arayüz ölçeği), etkin soluklığı (kendi × üst kapların çarpımı;
+ * düğmeler 450 ms'lik kaza korumasında %60) ve çizim karesi (oyun gerçekten ilerliyor mu).
+ */
 const textAt = (pg, scene, label) =>
   pg.evaluate(
     ([scene, label]) => {
       const S = window.__ofis.scene.getScene(scene),
         s = window.__layout.current.s;
-      const walk = (list) => {
+      const walk = (list, a) => {
         for (const o of list) {
-          if (o.type === 'Text' && o.text === label && o.visible) return o;
+          const oa = a * (o.alpha ?? 1);
+          if (o.type === 'Text' && o.text === label && o.visible) return { o, a: oa };
           if (o.list) {
-            const f = walk(o.list);
+            const f = walk(o.list, oa);
             if (f) return f;
           }
         }
         return null;
       };
-      const t = walk(S.children.list);
-      if (!t) return null;
-      const r = t.getBounds();
-      return { x: (r.x + r.width / 2) * s, y: (r.y + r.height / 2) * s };
+      const f = walk(S.children.list, 1);
+      if (!f) return null;
+      const r = f.o.getBounds();
+      return {
+        x: (r.x + r.width / 2) * s,
+        y: (r.y + r.height / 2) * s,
+        a: f.a,
+        fr: window.__ofis.loop.frame,
+      };
     },
     [scene, label],
   );
+
+/**
+ * Metin oturana dek bekle: konum ardışık okumalarda sabit (≥ 4 okuma, her okumada oyun karesi ilerlemiş) ve —
+ * `armed` ise — etkin soluklık 1 (kaza koruması açıldı). Tavanda (60 sn) oturmadıysa null.
+ */
+async function settleText(pg, scene, label, armed = true) {
+  const t0 = Date.now();
+  let p = null,
+    still = 0;
+  while (Date.now() - t0 < CAP) {
+    const q = await textAt(pg, scene, label);
+    if (!q) still = 0;
+    if (q && p && q.fr > p.fr) {
+      const same = Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5 && (!armed || q.a >= 0.99);
+      still = same ? still + 1 : 0;
+      if (still >= 4) return q;
+    }
+    if (!q || !p || q.fr > p.fr) p = q;
+    await pg.waitForTimeout(100);
+  }
+  return null;
+}
+
+/** Metin görünene dek bekle (tavan CAP); görünmezse null. */
+async function waitText(pg, scene, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < CAP) {
+    const q = await textAt(pg, scene, label);
+    if (q) return q;
+    await pg.waitForTimeout(100);
+  }
+  return null;
+}
+
+/** Oyun döngüsü en az `n` kare ilerlesin (yük altında kare sayısı süreden bağımsız; "hiçbir şey olmadı" iddiaları için). */
+const frames = (pg, n) =>
+  pg.evaluate(
+    (n) =>
+      new Promise((res) => {
+        const f0 = window.__ofis.loop.frame,
+          t = setInterval(() => window.__ofis.loop.frame - f0 >= n && (clearInterval(t), res()), 20);
+      }),
+    n,
+  );
+
+/**
+ * Ocak hazır: giriş sözü söylendi (Murat izinde ise tezgâh defteri, söz yok) ve dokunuş kilidi açıldı (`armAt`).
+ * Giriş sözü 260 ms OYUN saatinde gelir; beklenmezse sonraki dokunuşun `said` kaydıyla yarışır.
+ */
+const hubReady = (pg) =>
+  pg.waitForFunction(
+    () => {
+      const H = window.__ofis.scene.getScene('Hub'),
+        p = H.probe;
+      return !!p && H.time.now >= p.armAt && (p.line !== null || p.away);
+    },
+    null,
+    { timeout: CAP },
+  );
+
+/** Ocaktaki nesneye dokun; `said` kaydı artana dek bekle (sabit bekleme yok). */
+async function sayTap(pg, tap, probe, pt) {
+  const n = (await probe()).said.length;
+  await tap(pt);
+  await pg.waitForFunction((n) => window.__ofis.scene.getScene('Hub').probe.said.length > n, n, {
+    timeout: CAP,
+  });
+}
+
+/** Sahne ara sahne/UI dokunuşu: metne oturunca dokun; hedef sahne açılmazsa (kilitte düşen dokunuş) yeniden dene. */
+async function tapTextOn(pg, tap, name, scene, label, until, armed = true) {
+  const p = await settleText(pg, scene, label, armed);
+  if (!p) throw new Error(`${name}: "${label}" ${CAP / 1000} sn'de oturmadı`);
+  const t0 = Date.now();
+  while (Date.now() - t0 < CAP) {
+    await tap(p);
+    const got = await pg
+      .waitForFunction((k) => window.__ofis.scene.isActive(k), until, { timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    if (got) return;
+  }
+  throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı (${CAP / 1000} sn)`);
+}
+
+/** Kazanç akışını sür (Eve git / akşam ara sahnesi) ta ki UI'de `label` görünene kadar; tavan CAP. */
+async function driveTo(pg, tap, label) {
+  const t0 = Date.now();
+  for (let i = 0; Date.now() - t0 < CAP; i++) {
+    await pg.waitForTimeout(300);
+    if (await textAt(pg, 'UI', label)) return true;
+    if (await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))) {
+      // akşam yolu ara sahnesi: "Geç ›" ya da son panel "Yarına"
+      const p =
+        (await textAt(pg, 'Cut', 'Yarına')) ??
+        (await textAt(pg, 'Cut', 'Geç ›')) ??
+        (await textAt(pg, 'Cut', 'Devam'));
+      if (p && i % 3 === 2) await tap(p);
+    } else {
+      const p = await textAt(pg, 'UI', 'Eve git');
+      if (p && i % 3 === 2) await tap(p);
+    }
+  }
+  return false;
+}
 
 async function run(name, vp, flag) {
   const ctx = await b.newContext(vp);
@@ -97,27 +219,10 @@ async function run(name, vp, flag) {
   pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
   const touch = !!vp.hasTouch;
   const tap = async (p) => (touch ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y));
-  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 20000 });
+  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: CAP });
   const wait = (ms) => pg.waitForTimeout(ms);
-  /** metne dokun; konum oturana kadar bekle (giriş animasyonu), hedef sahne açılmazsa bir kez daha dokun */
-  const tapText = async (scene, label, until) => {
-    let p = null;
-    for (let i = 0; i < 20; i++) {
-      const q = await textAt(pg, scene, label);
-      if (q && p && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) break;
-      p = q;
-      await wait(100);
-    }
-    for (let i = 0; i < 2; i++) {
-      await tap(p);
-      const got = await pg
-        .waitForFunction((k) => window.__ofis.scene.isActive(k), until, { timeout: 4000 })
-        .then(() => true)
-        .catch(() => false);
-      if (got) return;
-    }
-    throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
-  };
+  /** metne dokun; konum ve kaza koruması oturana dek bekle (koşul, tavan 60 sn), hedef sahne açılmazsa yeniden dene */
+  const tapText = (scene, label, until) => tapTextOn(pg, tap, name, scene, label, until);
   const shot = (n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `f3c-${name}-${n}.png`) });
   /** birincil yol dokunuşu (tutanak → mesai); Özlük/Sicil/Murat gezintisi sayılmaz */
   let taps = 0;
@@ -141,12 +246,17 @@ async function run(name, vp, flag) {
   await active('UI');
   await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(false));
   const label = flag ? 'ÇAY OCAĞI' : 'AYNI GÜN TEKRAR';
-  await pg.waitForFunction((l) => {
-    const U = window.__ofis.scene.getScene('UI');
-    const walk = (list) => list.some((o) => (o.type === 'Text' && o.text === l) || (o.list && walk(o.list)));
-    return walk(U.children.list);
-  }, label);
-  await wait(700); // tutanak düğme kilidi (450 ms)
+  await pg.waitForFunction(
+    (l) => {
+      const U = window.__ofis.scene.getScene('UI');
+      const walk = (list) =>
+        list.some((o) => (o.type === 'Text' && o.text === l) || (o.list && walk(o.list)));
+      return walk(U.children.list);
+    },
+    label,
+    { timeout: CAP },
+  );
+  await wait(700); // tutanak düğme kilidi: gerçek saatli taban (ARM_TOUCH 500 ms); 450 ms'lik oyun-saatli kilidi tapText bekler
   ok(true, `${name}: tutanak birincil "${label}"`);
   if (flag) await shot('tutanak');
   await tapText('UI', label, flag ? 'Hub' : 'Cut');
@@ -173,7 +283,7 @@ async function run(name, vp, flag) {
 
   await active('Hub');
   const t0 = Date.now();
-  await wait(800); // giriş + Murat'ın ilk sözü
+  await hubReady(pg); // giriş sözü (260 ms OYUN saati) söylendi + Devam kilidi açıldı; sabit bekleme yok
   const pr = await pg.evaluate(() => {
     const H = window.__ofis.scene.getScene('Hub');
     return { ...H.probe, now: H.time.now, s: window.__layout.current.s, state: window.__flow.state };
@@ -207,14 +317,14 @@ async function run(name, vp, flag) {
   await shot('ozluk');
   await tapText('Shop', 'Kapat', 'Hub');
   ok(true, `${name}: Özlük → Kapat → ocak`);
-  await wait(700);
+  await hubReady(pg);
   // Sicil → Geri → ocak
   await tap(at('sicil'));
   await active('Sicil');
   await wait(400);
   await tapText('Sicil', '‹ Geri', 'Hub');
   ok(true, `${name}: Sicil → Geri → ocak`);
-  await wait(700);
+  await hubReady(pg);
   // Murat'a dokun: yeni söz (onaylı havuz) ya da aynı kutu
   await tap(at('murat'));
   await wait(300);
@@ -260,31 +370,14 @@ async function tour(name, vp) {
   pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
   const touch = !!vp.hasTouch;
   const tap = async (p) => (touch ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y));
-  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 20000 });
+  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: CAP });
   const wait = (ms) => pg.waitForTimeout(ms);
   const probe = () =>
     pg.evaluate(() => {
       const H = window.__ofis.scene.getScene('Hub');
       return { ...H.probe, s: window.__layout.current.s };
     });
-  const tapText = async (scene, label, until) => {
-    let p = null;
-    for (let i = 0; i < 20; i++) {
-      const q = await textAt(pg, scene, label);
-      if (q && p && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) break;
-      p = q;
-      await wait(100);
-    }
-    for (let i = 0; i < 2; i++) {
-      await tap(p);
-      const got = await pg
-        .waitForFunction((k) => window.__ofis.scene.isActive(k), until, { timeout: 4000 })
-        .then(() => true)
-        .catch(() => false);
-      if (got) return;
-    }
-    throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
-  };
+  const tapText = (scene, label, until) => tapTextOn(pg, tap, name, scene, label, until);
   await pg.goto(`http://localhost:${PORT}/?test&card&ocak&modes`);
   await active('Modes');
   await pg.evaluate(
@@ -303,36 +396,23 @@ async function tour(name, vp) {
     WHO = ['mahmut', 'timur', 'hale', 'erhan', 'serkan'];
   for (let d = 0; d < 5; d++) {
     await active('UI');
-    await wait(300);
+    await frames(pg, 20);
     await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(true));
     // kazanç: Fazla Mesai teklifi ("Eve git") ve akşam twist'i (ara sahne "Devam") geçilir, tutanak "ÇAY OCAĞI"
-    let ready = false;
-    for (let i = 0; i < 80 && !ready; i++) {
-      await wait(300);
-      if (await textAt(pg, 'UI', 'ÇAY OCAĞI')) ready = true;
-      else if (await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))) {
-        // akşam yolu ara sahnesi: "Geç ›" ya da son panel "Yarına"
-        const p =
-          (await textAt(pg, 'Cut', 'Yarına')) ??
-          (await textAt(pg, 'Cut', 'Geç ›')) ??
-          (await textAt(pg, 'Cut', 'Devam'));
-        if (p && i % 3 === 2) await tap(p);
-      } else {
-        const p = await textAt(pg, 'UI', 'Eve git');
-        if (p && i % 3 === 2) await tap(p);
-      }
-    }
+    const ready = await driveTo(pg, tap, 'ÇAY OCAĞI');
     ok(ready, `${name} ${DAYS[d]}: kazanç → tutanak "ÇAY OCAĞI"`);
     if (!ready) break;
-    await wait(d === 4 ? 1500 : 700); // Cuma: hafta özeti girişi daha uzun
-    const cay = await textAt(pg, 'UI', 'ÇAY OCAĞI');
+    // Cuma hafta özeti girişi uzun: sabit bekleme yok, konum + kaza koruması oturana dek (tavan 60 sn)
+    const cay = await settleText(pg, 'UI', 'ÇAY OCAĞI');
+    ok(!!cay, `${name} ${DAYS[d]}: tutanak düğmesi oturdu`);
+    if (!cay) break;
     if (cay && cay.y > vp.viewport.height) {
       // bilinen: 1080p Cuma tutanağı (3 yeni hedef) birincil düğmeyi ekran altına iter; klavye yolu (Enter) dener
       console.log(`  ${name} ${DAYS[d]}: tutanak düğmesi ekran dışında (y ${Math.round(cay.y)}), Enter`);
       await pg.keyboard.press('Enter');
       await active('Hub');
     } else await tapText('UI', 'ÇAY OCAĞI', 'Hub');
-    await wait(900);
+    await hubReady(pg);
     let pr = await probe();
     ok(pr.week === 1 && pr.day === d, `${name} ${DAYS[d]}: ocak günü H${pr.week} g${pr.day}`);
     ok(pr.visitor === WHO[d], `${name} ${DAYS[d]}: ziyaretçi ${pr.visitor}`);
@@ -340,14 +420,12 @@ async function tour(name, vp) {
       const h = pr.objects.find((o) => o.id === id).hit;
       return { x: (h.x + h.w / 2) * pr.s, y: (h.y + h.h / 2) * pr.s };
     };
-    await tap(at('murat'));
-    await wait(350);
+    await sayTap(pg, tap, probe, at('murat'));
     pr = await probe();
     const said = pr.said.at(-1) ?? '';
     const want = `hub.murat.talk.day.${[1, 2, 4, 5, 6][d]}`;
     ok(said === want, `${name} ${DAYS[d]}: Murat gün satırı ${said} (${pr.reply ? 'cevaplı' : 'cevapsız'})`);
-    await tap(at('visitor'));
-    await wait(350);
+    await sayTap(pg, tap, probe, at('visitor'));
     pr = await probe();
     ok(
       pr.said.at(-1) === `hub.${WHO[d]}.visit.1` && pr.who === WHO[d] && !!pr.reply,
@@ -385,53 +463,19 @@ async function storySession(name, vp, sv) {
   pg.on('console', (m) => m.type() === 'error' && errs.push(`${name} CONSOLE ${m.text()}`));
   const touch = !!vp.hasTouch;
   const tap = async (p) => (touch ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y));
-  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: 20000 });
+  const active = (k) => pg.waitForFunction((k) => window.__ofis?.scene.isActive(k), k, { timeout: CAP });
   const wait = (ms) => pg.waitForTimeout(ms);
   const probe = () =>
     pg.evaluate(() => ({ ...window.__ofis.scene.getScene('Hub').probe, s: window.__layout.current.s }));
-  const stable = async (scene, label) => {
-    let p = null;
-    for (let i = 0; i < 20; i++) {
-      const q = await textAt(pg, scene, label);
-      if (q && p && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) return q;
-      p = q;
-      await wait(100);
-    }
-    return p;
-  };
-  const tapText = async (scene, label, until) => {
-    const p = await stable(scene, label);
-    if (!p) throw new Error(`${name}: "${label}" yok`);
-    for (let i = 0; i < 2; i++) {
-      await tap(p);
-      const got = await pg
-        .waitForFunction((k) => window.__ofis.scene.isActive(k), until, { timeout: 4000 })
-        .then(() => true)
-        .catch(() => false);
-      if (got) return;
-    }
-    throw new Error(`${name}: "${label}" dokunuşu ${until} açmadı`);
-  };
-  /** kazan; akşam ara sahnesi ve Fazla Mesai teklifi geçilir; `label` tutanakta görünene kadar */
+  /** konum oturunca (soluklık şartsız: kilitli düğme soluk kalır) metnin merkezi */
+  const stable = (scene, label) => settleText(pg, scene, label, false);
+  const tapText = (scene, label, until) => tapTextOn(pg, tap, name, scene, label, until);
+  /** kazan; akşam ara sahnesi ve Fazla Mesai teklifi geçilir; `label` tutanakta görünene kadar (tavan 60 sn) */
   const winTo = async (label) => {
     await active('UI');
-    await wait(300);
+    await frames(pg, 20);
     await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(true));
-    for (let i = 0; i < 80; i++) {
-      await wait(300);
-      if (await textAt(pg, 'UI', label)) return true;
-      if (await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))) {
-        const p =
-          (await textAt(pg, 'Cut', 'Yarına')) ??
-          (await textAt(pg, 'Cut', 'Geç ›')) ??
-          (await textAt(pg, 'Cut', 'Devam'));
-        if (p && i % 3 === 2) await tap(p);
-      } else {
-        const p = await textAt(pg, 'UI', 'Eve git');
-        if (p && i % 3 === 2) await tap(p);
-      }
-    }
-    return false;
+    return driveTo(pg, tap, label);
   };
   const save = () => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
   const shot = (n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `f4e-${name}-${n}.png`) });
@@ -463,9 +507,10 @@ const named = (pg, prefix) =>
     walk(window.__ofis.scene.getScene('UI').children.list);
     return out;
   }, prefix);
-/** ara sahneyi panel panel ilerlet (düğme yazısına dokun) ta ki `meta` görünene kadar; görüneni döndür */
+/** ara sahneyi panel panel ilerlet (düğme yazısına dokun) ta ki `meta` görünene kadar (tavan 60 sn); görüneni döndür */
 async function cutTo(S, metaText) {
-  for (let i = 0; i < 16; i++) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < CAP) {
     await S.wait(800);
     if (await textAt(S.pg, 'Cut', metaText)) return true;
     const p = (await textAt(S.pg, 'Cut', 'Kalemi al')) ?? (await textAt(S.pg, 'Cut', 'Devam'));
@@ -488,7 +533,7 @@ async function tour2(name, vp) {
     if (!ready) break;
     await wait(700);
     await S.tapText('UI', 'ÇAY OCAĞI', 'Hub');
-    await wait(900);
+    await hubReady(pg);
     let pr = await probe();
     ok(pr.week === 2 && pr.day === d, `${name} H2 ${DAYS[d]}: ocak günü H${pr.week} g${pr.day}`);
     ok(pr.visitor === WHO[d], `${name} H2 ${DAYS[d]}: ziyaretçi ${pr.visitor}`);
@@ -500,21 +545,18 @@ async function tour2(name, vp) {
       const h = pr.objects.find((o) => o.id === id).hit;
       return { x: (h.x + h.w / 2) * pr.s, y: (h.y + h.h / 2) * pr.s };
     };
-    await tap(at('murat'));
-    await wait(350);
+    await sayTap(pg, tap, probe, at('murat'));
     pr = await probe();
     ok(pr.said.at(-1) === MURAT[d], `${name} H2 ${DAYS[d]}: tezgâh ${pr.said.at(-1)} (${pr.who})`);
     if (d === 1 && SHOTS) await S.shot('h2-sal-defter');
-    await tap(at('visitor'));
-    await wait(350);
+    await sayTap(pg, tap, probe, at('visitor'));
     pr = await probe();
     ok(
       pr.said.at(-1) === `hub.${WHO[d]}.visit.1` && !!pr.reply,
       `${name} H2 ${DAYS[d]}: ${WHO[d]} ilk sahne`,
     );
     if (d === 3) {
-      await tap(at('bedo'));
-      await wait(350);
+      await sayTap(pg, tap, probe, at('bedo'));
       pr = await probe();
       ok(pr.said.at(-1) === 'hub.bedo.idle.4', `${name} H2 per: Bedo köşesi ${pr.said.at(-1)}`);
     }
@@ -537,12 +579,10 @@ async function tour2(name, vp) {
   const fin = await S.winTo('KAL');
   ok(fin, `${name} H2 cum: final tutanağı "KAL"`);
   if (fin) {
-    await wait(900);
+    // tutanak girişi oyun saatinde: kilitli düğme oturana dek bekle, sonra satırları oku
+    const locked = await S.stable('UI', 'İSTİFA ET · KİLİTLİ');
     const rows = await named(pg, 'trueEnd');
-    ok(
-      !!(await textAt(pg, 'UI', 'İSTİFA ET · KİLİTLİ')) && rows.length === 4,
-      `${name} H2 cum: İstifa kilitli, şartlar ${rows.slice(1).join(' | ')}`,
-    );
+    ok(!!locked && rows.length === 4, `${name} H2 cum: İstifa kilitli, şartlar ${rows.slice(1).join(' | ')}`);
     // F4F: Hikâye finalinde Survivor metni yok (hafta sonu gövdesi, twist'in yarını, R20 açılış satırı)
     const leak = await pg.evaluate(() => {
       const out = [];
@@ -561,14 +601,13 @@ async function tour2(name, vp) {
     await S.shot('locked');
     const lk = await S.stable('UI', 'İSTİFA ET · KİLİTLİ');
     await tap(lk);
-    await wait(600);
+    await frames(pg, 30); // olumsuz iddia: dokunuştan sonra oyun yeterince kare işlesin (süre değil kare sayısı)
     ok(
       !(await pg.evaluate(() => window.__ofis.scene.isActive('Cut'))),
       `${name} H2 cum: kilitliye dokunuş eylemsiz`,
     );
     await S.tapText('UI', 'KAL', 'Cut');
-    await wait(900);
-    ok(!!(await textAt(pg, 'Cut', 'Kalemi al')), `${name} normal son: ilk panel "Kalemi al"`);
+    ok(!!(await waitText(pg, 'Cut', 'Kalemi al')), `${name} normal son: ilk panel "Kalemi al"`);
     await wait(SHOTS ? 3000 : 0); // daktilo bitsin (kare)
     await S.shot('normal');
     const end = await cutTo(S, 'HİKÂYE 2. TUR AÇILDI');
@@ -612,10 +651,9 @@ async function trueEnd(name, vp) {
   const fin = await S.winTo('İSTİFA ET');
   ok(fin, `${name} gerçek son: İstifa açık`);
   if (fin) {
-    await wait(900);
+    await S.stable('UI', 'İSTİFA ET');
     await S.shot('istifa-open');
     await S.tapText('UI', 'İSTİFA ET', 'Cut');
-    await wait(900);
     ok(await cutTo(S, '18:01 · TÜM ŞİRKETE'), `${name} gerçek son: pano maili paneli`);
     await wait(SHOTS ? 3000 : 0);
     await S.shot('gercek');

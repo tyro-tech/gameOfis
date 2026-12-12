@@ -225,11 +225,18 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   const c0 = p.cards[2];
   await pg.mouse.move(c0.x + c0.w / 2, c0.y + 20);
   await pg.mouse.down();
-  await pg.waitForTimeout(80);
-  const down = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.lift[2]);
+  // Koşul bekleme (T8): kart kaldırması çizim karesinde uygulanır; yük altında 80 ms'de kare işlememiş olabilir.
+  // Beklenen değer tutana dek bekle (tavan 60 sn); tutmazsa okunan değer aşağıdaki iddiada kırmızı verir.
+  const liftIs = (v) =>
+    pg
+      .waitForFunction((v) => window.__ofis.scene.getScene('Modes').probe.lift[2] === v, v, {
+        timeout: 60000,
+      })
+      .catch(() => null)
+      .then(() => pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.lift[2]));
+  const down = await liftIs(3);
   await pg.mouse.move(c0.x + c0.w / 2, c0.y - 30);
-  await pg.waitForTimeout(80);
-  const up = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.lift[2]);
+  const up = await liftIs(0);
   await pg.mouse.up();
   ok(down === 3 && up === 0, `pc: kart basınca iner (${down}), çıkınca geri (${up})`);
   ok(await pg.evaluate(() => window.__ofis.scene.isActive('Modes')), 'pc: dışarıda bırakınca seçim yok');
@@ -309,8 +316,10 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(mode === 'story', `telefon: mesai modu ${mode}`);
   await pg.evaluate(() => window.__ofis.scene.getScene('Game').endDay(true));
   // kazanç: Fazla Mesai teklifi ("Eve git") ve akşam ara sahnesi geçilir, tutanak "ÇAY OCAĞI" (hub.mjs ile aynı yol)
+  // Tavan 60 sn gerçek süre (eskiden 80 × 300 ms = 24 sn): yük altında oyun saati yavaş, tutanak geç gelir
   let ready = false;
-  for (let i = 0; i < 80 && !ready; i++) {
+  const tReady = Date.now();
+  for (let i = 0; Date.now() - tReady < 60000 && !ready; i++) {
     await pg.waitForTimeout(300);
     if (await textAt(pg, 'UI', 'ÇAY OCAĞI')) ready = true;
     else if (await isOn('Cut')) {
