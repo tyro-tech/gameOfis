@@ -101,7 +101,7 @@ export function commuteScenes(env: SceneEnv): Record<string, SceneFn> {
         dark: '#2a5596',
         win: 6,
         heroAt: 3,
-        sign: '19K PLAZA',
+        sign: 'PLAZA',
       });
     },
     // Mahmut: sarı dolmuş, şoför "arkaya ilerleyelim"

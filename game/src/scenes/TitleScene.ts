@@ -396,7 +396,7 @@ export class TitleScene extends Phaser.Scene {
         .image(0, panelTop, key)
         .setOrigin(0)
         .setScale(pK / uiK());
-      // künye: ara sahnenin üst bilgisi (ör. "07:05 · OTOBÜS 19K")
+      // künye: ara sahnenin üst bilgisi (ör. "07:05 · PLAZA OTOBÜSÜ")
       // iki sütunda panelin altında (kafa paneli taşıyor, üstte künyeyi örtüyordu)
       const cap = this.add
         .text(0, split ? panelBot + 6 : panelTop - 6, isHidden(id, Save.data) ? HIDDEN : rideOf(id).meta, {

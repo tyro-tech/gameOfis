@@ -1402,7 +1402,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (m === 'mecbur' ? 0.85 : 1) *
       tradeMul(this.pas, 'dtk');
     const old = p.maxHp;
-    // twist etkileri: uykusuz -%10, KPSS hayali +%20
+    // twist etkileri: uykusuz -%10, memurluk sınavı hayali +%20
     p.maxHp = Math.round(
       (P.hp + 10 * Save.up('sigorta') + KS('hp')) *
         (m === 'uyku' || m === 'kiskanc' || m === 'uykusuzgece' ? 0.9 : 1) *

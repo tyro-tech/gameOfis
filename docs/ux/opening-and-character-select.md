@@ -2,7 +2,7 @@
 title: Açılış ve karakter seçimi
 owner: ux-designer
 status: approved
-updated: 2026-12-01
+updated: 2026-12-12
 ---
 
 # Açılış ve karakter seçimi: tasarım
@@ -59,7 +59,7 @@ Bir İK dosyası gibi, ama oyun kartı enerjisiyle. Yukarıdan aşağı:
 
 1. **Üst şerit:** küçük "OF!İŞ" logosu | "Hafta 1 · Pzt · ₺0" | "PERSONEL DOSYASI 3/10" sayacı.
 2. **Sahne (carousel), ekranın ~%45'i:**
-   - Her persona bir sayfa. Sayfanın arka planı karakterin **kendi sabah yolu ara sahnesi**dir (160×90, `commuteScenes`; Cenk'in önerisi): Pınar 19K otobüsünde, Mahmut dolmuşta, İbrahim serviste, Serkan metrobüste, Hüseyin E-5'te şirket arabasında. Sahne canlıdır (yalnız ortadaki sayfa çizilir). Köşesinde ara sahne künyesi yazar: "07:05 · OTOBÜS 19K".
+   - Her persona bir sayfa. Sayfanın arka planı karakterin **kendi sabah yolu ara sahnesi**dir (160×90, `commuteScenes`; Cenk'in önerisi): Pınar plaza otobüsünde, Mahmut dolmuşta, İbrahim serviste, Serkan metrobüste, Hüseyin E-5'te şirket arabasında. Sahne canlıdır (yalnız ortadaki sayfa çizilir). Köşesinde ara sahne künyesi yazar: "07:05 · PLAZA OTOBÜSÜ".
    - Önde **cut-in büstü** (64×72, `heroArt`, tam sayı ölçek) durur. Kafası sahne çerçevesinin üstünden taşar; bu, kartı "çıkartma" gibi gösterir. Sayfa ortaya gelince büst kısa bir zıplamayla girer ("merhaba" anı) ve hafif titreşim olur.
    - Komşu sayfalar iki kenardan ~%10 görünür ve kararır. Ölçek değişmez; pixel art tam sayıda kalır.
 3. **İsim plakası** (karakter renginde şerit): LAKAP büyük pixel yazıyla, altında "yeni mezun · 23".
