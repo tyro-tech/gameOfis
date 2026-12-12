@@ -110,7 +110,23 @@ try {
     /** kart açıkken her karede olayları kaydet; kart silinince son durumu yaz */
     const watch = () =>
       pg.evaluate(() => {
-        const w = (window.__vsw = { seen: false, ev: [], closed: false, el: 0, hold: 0, timer: null });
+        const w = (window.__vsw = {
+          seen: false,
+          ev: [],
+          closed: false,
+          el: 0,
+          hold: 0,
+          timer: null,
+          downs: [],
+        });
+        // her basışı oyunun gördüğü anda kaydet (kartın saati + geçiş açık mıydı): kartı kapatan dokunuşun geçiş
+        // açıldıktan sonra başladığını testin kendi zamanlamasından bağımsız doğrulamak için (yük altında yarış)
+        const U = window.__ofis.scene.getScene('UI'),
+          onDown = () => {
+            const I = U.intro;
+            if (I?.active) w.downs.push({ el: Math.round(I.getData('el')), armed: !!I.getData('armed') });
+          };
+        U.input.on('pointerdown', onDown);
         const tick = () => {
           const I = window.__ofis.scene.getScene('UI').intro;
           if (I?.active) {
@@ -126,6 +142,7 @@ try {
             w.by = I.getData('closeBy') ?? null;
           } else if (w.seen) {
             w.closed = true;
+            U.input.off('pointerdown', onDown);
             return;
           }
           requestAnimationFrame(tick);
@@ -220,9 +237,17 @@ try {
     await up().catch(() => {});
     await pg.waitForFunction(() => window.__vsw.closed || window.__vsw.ev.includes('vs'));
     w = await pg.evaluate(() => window.__vsw);
-    // cevaplı kartta geçiş cevap okununca açılır, süre de o an dolabilir: kapandıysa yalnız süre, cevap okunduktan sonra
+    // cevaplı kartta geçiş cevap okununca açılır, süre de o an dolabilir: kapandıysa yalnız süre, cevap okunduktan sonra.
+    // Yük altında (load 40) döngünün "geçiş açık mı" sorusu ile yeniden basış arasında saniyeler geçebiliyor: basış
+    // geçiş açıldıktan SONRA başlarsa kartı kapatması doğru (senaryo 3). O yüzden dokunuşla kapanış, kapatan basışı
+    // oyun geçiş açıkken gördüyse ve cevap okunduysa kabul; geçiş öncesi başlayan basışın kapatması yine kırmızı.
+    const lastDown = w.downs.at(-1);
     ok(
-      (!w.closed || (w.by === 'timer' && readOk(w))) && w.ev.join() === FULL && w.at.replyTyped != null,
+      (!w.closed ||
+        (w.by === 'timer' && readOk(w)) ||
+        (w.by === 'tap' && lastDown?.armed === true && readOk(w))) &&
+        w.ev.join() === FULL &&
+        w.at.replyTyped != null,
       `${tag} 2: kart açıkken kaldır-bas refleksi tam sırayı kesmez (dokunuşlar el ${lifts.map(Math.round).join('/')} ms; ${JSON.stringify(w)})`,
     );
 
