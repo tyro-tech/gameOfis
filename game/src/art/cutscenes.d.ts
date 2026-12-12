@@ -31,6 +31,7 @@ export function digits(
   c: string,
   s?: number,
 ): void;
+/** çizer; dönen değer son harften sonraki x */
 export function ptext(
   g: CanvasRenderingContext2D,
   str: string,
@@ -38,4 +39,6 @@ export function ptext(
   y: number,
   c: string,
   s?: number,
-): void;
+): number;
+/** 3×5 piksel font: harf → 15 bitlik satır dizisi */
+export const PFONT: Record<string, string>;
