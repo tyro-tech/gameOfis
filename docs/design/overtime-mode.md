@@ -2,7 +2,7 @@
 title: Fazla Mesai — ayrı mod (saat = horde + boss)
 owner: game-designer
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # Fazla Mesai
@@ -32,7 +32,7 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 | 6 | 23:00–24:00 | Q1 × 2,25 | Final: moda özel (§3) |
 
 - **Saat duvar saati değil, ilerlemedir.** Her saatin bir **iş yükü** (öldürülecek düşman sayısı, Q) vardır. HUD saati iş yüküne bağlı akar: iş yükü %0 → XX:00, %100 → XX:50; boss ölünce (XX+1):00. Boss ayaktayken saat XX:50'de kalır (bütün boss'lar fazla mesaide Son Dakika Müdürü gibi davranır; kural tutarlı).
-- **Q1:** 110 (tek tempo; eskiden kısa 110 / tam 180). Hedef: bir saat (horde + boss + nefes) 1:20–2:00 gerçek süre; 6 saat ≈ 10 dk. (Eski tam tempo hedefi 2:00–3:00 / 15 dk kalktı.)
+- **Q1:** 150, saat başı artış `qStep` 0,35 (T1, 2026-12-12; eskiden 110 / 0,25, tablodaki Q1 × 1,25… çarpanları artık Q1 × (1 + 0,35·(h−1))). Ölçüm `balance-spec.md` §20: 110 / 0,25 ile koşu medyanı 7,5 dk (6 saat yolu 7,9–8,4 dk), hedefin %15 altında; 150 / 0,35 ile 8,6–9,1 dk (6 saat 9,1–9,7 dk). Hedef: bir saat (horde + boss + nefes) 1:20–2:00 gerçek süre; 6 saat ≈ 10 dk. (Eski tam tempo hedefi 2:00–3:00 / 15 dk kalktı.)
 - **Bitiş:** 24:00 (final boss ölür → "Gece yarısı" zaferi) ya da ölüm ya da nefeste "Eve git" (§4). Sonsuz devam (24:00 sonrası "Sabahlama") ilk sürümde yok; 24:00'e ulaşma oranı bot ve cihazda %15'i geçerse açılır (P3).
 - **Kaçarak oyalanma önlemi (süre bağımsız ama sonsuz kiting yok):** horde 90 sn içinde bitmediyse her 20 sn bir "Mesai uzadı" takviyesi: 1 güçlü düşman + 6 normal, iş yüküne sayılır. Yani yavaş oynayan cezalanmaz, kaçan oynayan zorlanır.
 - **Boss evresi kuralı (`overtime.json` `tune.bossRush`, 2026-12-02):** boss ayaktayken saat XX:50'de durur; boss evresi 60 sn sürdüyse her 20 sn'de boss hızlanır: hız × 1,25 (`mul` 0,25, birikir), tavan oyuncu hızı × 1,25 (`over`). Boss kaçan oyuncuya sonunda yetişir: ya yenersin ya ölürsün, saat sonsuza dek durmaz. 09:00 (Sabahla) finali hariç. Doğuş takviyesi yok (FPS); yalnız hız. Ölçüm: takılı koşu 16/128 → 0/128; hızlanma yalnız düşük hasarlı personada tetiklenir (koşu başına İbrahim 4,7, Mahmut 3,0, Pınar ve Serkan 0). `mul` 0,15 denendi: takılı koşu geri geldi (3/128); `over` 1,10 sonucu değiştirmedi. Değerler kalır.

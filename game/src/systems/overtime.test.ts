@@ -322,7 +322,7 @@ describe('boss sırası ve ölçek (ölçüt 5)', () => {
     expect(enemyMul(6).spd).toBeCloseTo(1.2); // tavan +%20
     expect(enemyMul(6).dmg).toBeCloseTo(1.5);
     expect(hourQ(1)).toBe(T.q1.quick);
-    expect(hourQ(6)).toBe(Math.round(T.q1.quick * 2.25));
+    expect(hourQ(6)).toBe(Math.round(T.q1.quick * (1 + 5 * T.qStep)));
     expect(darkLevel(1)).toBeCloseTo(T.dark[0]);
     expect(darkLevel(6)).toBeCloseTo(T.dark[1]);
   });

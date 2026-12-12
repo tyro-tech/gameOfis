@@ -7,9 +7,9 @@
     "hours": 6,
     "bosses": ["kuyruk", "can", "bedo", "gm", "m55", "board"],
     "q1": {
-      "quick": 110
+      "quick": 150
     },
-    "qStep": 0.25,
+    "qStep": 0.35,
     "baseT": 800,
     "hpT": {
       "title": 300,
