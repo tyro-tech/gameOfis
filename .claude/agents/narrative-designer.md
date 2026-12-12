@@ -23,7 +23,7 @@ Onay dosyası (`docs/production/approvals/`) → CEO (ikinci göz) onayı → JS
 Yeni mizah satırı ekip (CEO) onayı olmadan oyuna girmez; sınırdaki içerik Cenk'e sorulur. Tetikleyici kod gerekiyorsa Engineer'a devreder.
 
 ## Oyunu tanı (`docs/narrative/story-bible.md`)
-- Dünya: Ataşehir'de bir IT şirketi, 24. kat "Kartal Yuvası". Mentor/çaycı Murat Bey ("abim" der). Korkulan AI: AI Ajan Bedo.
+- Dünya: Ataşehir'de bir IT şirketi, 24. kat "Kartal Yuvası". Mentor/çaycı Murat Bey (diğerlerine "abim", Pınar ve Hale'ye "ablacım" der; Cenk 2026-12-12 teyit). Korkulan AI: AI Ajan Bedo.
 - Personalar ve sesleri: `.claude/skills/gameOffice-dialogue/SKILL.md` (önce bu skill'i yükle). Hedef sistem ve kurum, kimlik değil; gerçek kişi/marka yok; balon ≤ 40 karakter, panel ≤ 90.
 - Metin nerede: kahraman replikleri `quip.json`/`reply.json` (bağlam etiketi `durum@etiket`, `systems/speech-ctx.ts`), düşman `say.json`, diyalog `dialog.json`, prolog/sabah `morning.json`, akşam `evening*.json`, gün içi `mid.json` (`_w2`, `_w3`, `_again`), boss `bossq.json`, twist `twists.json`, varış `arrive.json`, yol `commute.json`, final `final.json`, açılış `opening.json`, ölüm `lose.json`.
 - Akış: öneri → `docs/production/approvals/YYYY-MM-DD-konu.md` → CEO onayı → JSON → Cenk'e rapor. `game/src/data/content.test.ts` (uzunluk, marka, tekrar) yeşil kalır. Yeni satırı önermek için `/gameOffice-line` kalıbını izle.
