@@ -7,6 +7,7 @@ import { MODES, type ModeId } from './mode';
 import { isSelfMurat } from './self-murat';
 import { backBox, backLabel } from '../ui/back-box';
 import { ARM_TOUCH } from '../ui/tap-pick';
+import { HUB_LAYOUT, type HubForm, type HubStationId, type Pt, type Rect } from '../art/hub-room-art';
 
 /**
  * Çay ocağı sahnesi F3A (ADR 0019 geçiş adımı 3; yol haritası Faz 3 satırı): tek ekran, mesai sonu tek durak. Saf
@@ -29,24 +30,14 @@ export type RoomAct = (typeof ROOM_ACTS)[number];
 export interface RoomObj {
   id: string;
   act: RoomAct;
-  /** sanat pikseli [x, y, w, h]; dokunma kutusu `hitRect` ile ≥ 44 pt */
-  rect: [number, number, number, number];
   /**
-   * etiket nesnenin altında mı üstünde mi (`none`: etiketsiz). `head`: ayakta duran karakter (ziyaretçi, F4C): etiket
-   * başın üstünde, sığmazsa sanatın altında ya da yanında; bacakları örtmez (`tagBox`).
+   * sanattaki yeri (T32c): `HUB_LAYOUT[form].stations` istasyonu ya da `visitor` (gelen geçen: atlas karakteri,
+   * düzenin `visitor` ayak noktasında; Timur ziyaretçiyse kanepedeki Timur). Kutu, etiket, balon ucu oradan.
    */
-  tag: 'below' | 'above' | 'head' | 'none';
-  /**
-   * çizim dokusu (ui/hub-art.ts; `sp`: atlas karakteri, kare sahnede) ve sanat pikselinde konumu: sol üst köşe (yoksa
-   * `rect` köşesi); dilim karakterlerinde (ziyaretçi, Bedo; F4B) ayak noktası (alt orta)
-   */
-  tex: string;
-  at?: [number, number];
+  station: HubStationId | 'visitor';
 }
 export interface RoomData {
   on: boolean;
-  /** sanat tuvali (piksel) */
-  art: [number, number];
   objects: RoomObj[];
   /**
    * Hikâye dilimi kapısı (F4B): ocakta Hikâye satırları, ziyaretçi, Bedo, pano ipucu; 10:30 "Dinle" ipucu ve Cuma sabit
@@ -179,155 +170,225 @@ export interface Box {
   h: number;
 }
 export interface RoomLayout {
+  /** sanat düzeni (T32c): geniş ekran `pc` (320×180), dikey ekran `phone` (130×282) */
+  form: HubForm;
   /** sanat ölçeği (tam sayı, mantıksal piksel / sanat pikseli) */
   k: number;
+  /** sanat tuvalinin ekrandaki kutusu (sol üst `ofs`; ekrandan taşabilir, taşan yalnız tavan/zemin) */
   art: Box;
-  /** Murat'ın sözü (büst + satır) */
-  cap: Box;
-  /** Devam: tek birincil eylem, kapının etiketi (sanatın içinde, kapının hemen altında) */
+  /** güvenli alan (etiket, balon, düğme bunun içinde kalır) */
+  safe: Box;
+  /** Devam: tek birincil eylem, asansörün `tag` noktasında (üst orta) */
   btn: Box;
   /** Ana menü (ikincil, üst sağ) */
   menu: Box;
   /** başlık sol üst */
   title: { x: number; y: number };
-  landscape: boolean;
 }
 const TOP = 56,
   BTN_H = 48,
   BTN_W = 172,
-  CAP_H = 84,
-  /** yatay (PC): söz + cevap kutusu */
-  CAP_LH = 176,
-  /** dikey: söz kutusu artan payı yutar (sahne tam sayı ölçekte sabit), en çok bu kadar uzar */
-  CAP_MAX = 208,
-  /** dikey: söz kutusunun altında bırakılan en çok pay (~1 satır) */
-  LINE = 28,
   GAP = 12,
-  ART_PAD = 4;
+  /** dikey (telefon): tuvalin altından kırpılabilen zemin şeridi (sanat pikseli; Bedo'nun ayağının altı) */
+  PHONE_FLOOR_CROP = 12;
+/** Yerleşim sabitleri (test). */
+export const ROOM_FIT = { TOP, GAP, BTN_H, MIN_PT: 44, PHONE_FLOOR_CROP } as const;
 
+/** Form: geniş ekran (yatay, PC) `pc`, dikey ekran (telefon) `phone`. */
+export const roomForm = (W: number, H: number): HubForm => (W > H ? 'pc' : 'phone');
+
+/** Sanat pikseli → mantıksal piksel (tuvalin sol üstü `L.art`). */
+export const artPt = (L: RoomLayout, p: Pt) => ({ x: L.art.x + p[0] * L.k, y: L.art.y + p[1] * L.k });
+const artBox = (L: RoomLayout, r: Rect): Box => ({
+  x: L.art.x + r[0] * L.k,
+  y: L.art.y + r[1] * L.k,
+  w: r[2] * L.k,
+  h: r[3] * L.k,
+});
+const overlaps = (a: Box, b: Box, pad = 0) =>
+  a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+
+/** Atlas karakterinin (40×34, ayak (20,31)) görünen gövdesi, ayak noktasından (sanat pikseli). */
+const CHAR_BOX = { w: 18, h: 31 };
+/** Nesnenin sanattaki yeri (sanat pikseli): görünen kutu, etiket üst-orta, balon ucu (başın üstü), parıltı. */
+export interface ObjArt {
+  box: Rect;
+  tag: Pt;
+  bubble: Pt;
+  spark: Pt;
+}
+/** Atlas karakteri (ziyaretçi, kahraman) ayak noktasından: kutu, etiket ayağın altında, balon başın üstünde. */
+export function charArt(foot: Pt): ObjArt {
+  const [x, y] = foot,
+    box: Rect = [x - Math.floor(CHAR_BOX.w / 2), y - CHAR_BOX.h, CHAR_BOX.w, CHAR_BOX.h];
+  return { box, tag: [x, y + 2], bubble: [x, box[1] - 1], spark: [box[0] + box[2] - 1, box[1] + 1] };
+}
 /**
- * Devam düğmesi = kapının etiketi (F3B): kapı nesnesinin hemen altında, sanatın içinde kırpılı. Ayrı alt düğme yok;
- * kapı ve etiketi aynı işi yapan tek hedef. Dikey telefonda kapı tabanı ekranın alt yarısında (başparmak bölgesi).
+ * Nesnenin istasyonu (T32b `HUB_LAYOUT`). Ziyaretçi bir istasyon değil, ayak noktası (`visitor`); Sensei Timur
+ * ziyaretçiyse kanepedeki Timur istasyonu konuşur (odada ikinci Timur yok).
  */
-function doorBtn(art: Box, k: number, d: RoomData): Box {
-  const o = d.objects.find((q) => q.act === 'leave'),
-    w = Math.min(BTN_W, art.w - 8),
-    h = BTN_H,
-    cx = o ? art.x + (o.rect[0] + o.rect[2] / 2) * k : art.x + art.w / 2,
-    yb = o ? art.y + (o.rect[1] + o.rect[3]) * k + 4 : art.y + art.h - h - 4,
-    x = Math.max(art.x + 4, Math.min(Math.round(cx - w / 2), art.x + art.w - w - 4)),
-    y = Math.min(Math.round(yb), art.y + art.h - h - 4);
-  return { x, y, w, h };
+export function objArt(o: RoomObj, form: HubForm, visitor: string | null = null): ObjArt {
+  const L = HUB_LAYOUT[form];
+  if (o.station === 'visitor') {
+    if (visitor === 'timur') return L.stations.timur;
+    return charArt(L.visitor);
+  }
+  return L.stations[o.station];
 }
 
 /**
- * Yerleşim (mantıksal piksel). Dikey: başlık · sanat (tuval dikey, genişliği doldurur) · hemen altında söz; söz
- * tam sayı ölçeğin bıraktığı dikey payı yutar, altta en çok ~1 satır kalır (F3D). Yatay (PC): sanat solda, sağ
- * sütunda söz (sanatın ortasına hizalı; ikisi birlikte ortalı). Devam kapının etiketi (`doorBtn`). Sanat her zaman tam sayı ölçek, kaydırma yok.
+ * Yerleşim (mantıksal piksel). Sanat tam sayı ölçekle ekranı doldurur (PC 1280×720 ×4, 1080p mantıksal 960×540 ×3,
+ * telefon 390 pt ×3): genişlik güvenli alana sığar; yükseklikte telefonda tavan şeridi (`safeTop`, başlık + Ana menü)
+ * ve zemin altı (`PHONE_FLOOR_CROP`) güvenli alanın dışına taşabilir. Tuval ortalanır, sonra sahne şeridi güvenli
+ * alana kıstırılır. Devam asansörün etiket noktasında; başka bir nesnenin dokunma kutusunu örtmesin diye yatayda
+ * kayabilir. Kaydırma yok.
  */
-/** Dikey yerleşim sabitleri (test): söz tavanı ve altta kalan en çok pay. */
-export const ROOM_FIT = { CAP_H, CAP_MAX, LINE, TOP, GAP } as const;
-
 export function roomLayout(
   W: number,
   H: number,
   sa: { top: number; bottom: number; left: number; right: number } = { top: 0, bottom: 0, left: 0, right: 0 },
-  art: [number, number] = ROOM.art,
   d: RoomData = ROOM,
 ): RoomLayout {
-  const [aw, ah] = art,
-    l = sa.left + GAP,
-    r = W - sa.right - GAP,
+  const form = roomForm(W, H),
+    A = HUB_LAYOUT[form],
+    [aw, ah] = A.size,
+    keepTop = A.safeTop,
+    keepBot = form === 'phone' ? ah - PHONE_FLOOR_CROP : ah,
+    sw = W - sa.left - sa.right,
+    sh = H - sa.top - sa.bottom,
+    k = Math.max(1, Math.floor(Math.min(sw / aw, sh / (keepBot - keepTop)))),
+    x = Math.round(sa.left + (sw - aw * k) / 2),
+    lo = sa.top - keepTop * k,
+    hi = H - sa.bottom - keepBot * k,
+    y = Math.round(clamp((H - ah * k) / 2, lo, hi)),
+    safe = { x: sa.left, y: sa.top, w: sw, h: sh },
     t = sa.top + GAP,
-    b = H - sa.bottom - GAP,
-    // sol üst ortak Geri düğmesi (ui/back-box.ts; ad "Ana menü"), başlık onun sağında
+    // sol üst ortak Geri düğmesi (T31, ui/back-box.ts; ad "Ana menü"), başlık onun sağında
     menu = backBox(backLabel('Ana menü'), sa),
-    title = { x: menu.x + menu.w + GAP, y: t + 10 },
-    top = t + TOP,
-    landscape = W > H * 1.15;
-  if (landscape) {
-    const colW = Math.min(360, Math.max(220, Math.floor((r - l) * 0.4))),
-      k = Math.max(1, Math.floor(Math.min((r - l - colW - GAP * 2) / aw, (b - top) / ah))),
-      w = aw * k,
-      h = ah * k,
-      // sanat + söz sütunu birlikte yatay ortalı (sağda boş alan kalmasın)
-      x = Math.round(l + Math.max(0, (r - l - (w + GAP * 2 + colW)) / 2)),
-      y = Math.round(top + (b - top - h) / 2),
-      cx = x + w + GAP * 2,
-      cw = Math.min(colW, r - cx),
-      box = { x, y, w, h };
-    return {
+    L: RoomLayout = {
+      form,
       k,
-      art: box,
-      // söz + cevap (F4B) iki blok: yatayda kutu sanat yüksekliğini aşmadan CAP_LH
-      cap: { x: cx, y: Math.round(y + (h - Math.min(CAP_LH, h)) / 2), w: cw, h: Math.min(CAP_LH, h) },
-      btn: doorBtn(box, k, d),
+      art: { x, y, w: aw * k, h: ah * k },
+      safe,
+      btn: { x: 0, y: 0, w: 0, h: 0 },
       menu,
-      title,
-      landscape,
+      title: { x: menu.x + menu.w + GAP, y: t + 10 },
     };
-  }
-  const room = b - top - GAP - CAP_H,
-    // sanat kenara daha yakın olabilir (ART_PAD): dikey telefonda ×3 sığsın (402 pt: 360)
-    k = Math.max(1, Math.floor(Math.min((W - sa.left - sa.right - ART_PAD * 2) / aw, room / ah))),
-    w = aw * k,
-    h = ah * k,
-    // F3D: sahne başlığın hemen altında, söz sahneye bitişik ve tam sayı ölçeğin bıraktığı payı yutar (≤ CAP_MAX);
-    // altta en çok ~1 satır kalır. Söz tavana dayanınca kalan fazla (büyük ekran) blokla birlikte ortalanır.
-    rest = Math.max(CAP_H, b - top - h - GAP),
-    capH = Math.min(CAP_MAX, Math.max(CAP_H, rest - LINE)),
-    spare = Math.max(0, rest - capH - LINE),
-    x = Math.round((W - w) / 2),
-    y = Math.round(top + spare / 2),
-    box = { x, y, w, h };
-  return {
-    k,
-    art: box,
-    cap: { x: l, y: y + h + GAP, w: r - l, h: capH },
-    btn: doorBtn(box, k, d),
-    menu,
-    title,
-    landscape,
-  };
+  L.btn = doorBtn(L, d);
+  return L;
 }
-
-const hits = (a: Box, b: Box, pad = 2) =>
-  a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
 /**
- * Nesne etiketinin kutusu (mantıksal piksel, sol üst + boyut); `w`×`h` etiket ölçüsü, `screenH` ekranın kullanılabilir
- * alt sınırı. `above`/`below`: nesnenin üstü/altı, sanatın içinde. `head` (F4C): sırayla başın üstü → sanatın altı
- * (ekran dışına ve söz kutusuna taşmadan) → sağ yan → sol yan (baş hizası); Devam düğmesi ve söz kutusuyla çakışan
- * aday atlanır, hiçbiri olmazsa `below`.
+ * Devam düğmesi: asansörün `tag` noktası düğmenin üst ortası (T32c). Güvenli alana kıstırılır; başka bir nesnenin
+ * dokunma kutusunu örterse yatayda en yakın boş yere kayar (asansörden kopmadan, en çok yarım düğme). Dar ekranda
+ * (iPhone SE ×2) boş yer yoksa en az örten yer seçilir: örtülen kutuda ≥ 44 pt'lik açık şerit kalır (`hitFree`) ve
+ * kişi (Murat, ziyaretçi, Bedo) yerine eşya örtülür.
  */
-export function tagBox(o: RoomObj, L: RoomLayout, w: number, h: number, screenH = Infinity): Box {
-  const k = L.k,
-    [rx, ry, rw, rh] = o.rect,
-    A = L.art,
-    cx = Math.round(A.x + (rx + rw / 2) * k),
-    clampX = (x: number) => Math.max(A.x + 2, Math.min(x, A.x + A.w - w - 2)),
-    at = (x: number, y: number): Box => ({ x: Math.round(x), y: Math.round(y), w, h }),
-    above = at(clampX(cx - w / 2), Math.max(A.y + 2, A.y + ry * k - h - 2)),
-    below = at(clampX(cx - w / 2), Math.min(A.y + A.h - h - 2, A.y + (ry + rh) * k + 2));
-  if (o.tag === 'above') return above;
-  if (o.tag !== 'head') return below;
-  const top = A.y + ry * k,
-    free = (b: Box, inArt: boolean) =>
-      !hits(b, L.btn) &&
-      !hits(b, L.cap) &&
-      b.y + b.h <= screenH &&
-      (!inArt || (b.x >= A.x && b.x + b.w <= A.x + A.w && b.y >= A.y)),
-    cands: [Box, boolean][] = [
-      [at(clampX(cx - w / 2), top - h - 2), true],
-      [at(clampX(cx - w / 2), A.y + A.h + 4), false],
-      [at(A.x + (rx + rw) * k + 2, top), true],
-      [at(A.x + rx * k - w - 2, top), true],
-    ];
-  return cands.find(([b, inArt]) => free(b, inArt))?.[0] ?? below;
+function doorBtn(L: RoomLayout, d: RoomData): Box {
+  const door = d.objects.find((o) => o.act === 'leave'),
+    tag = door ? artPt(L, objArt(door, L.form).tag) : { x: L.art.x + L.art.w / 2, y: L.art.y + L.art.h / 2 },
+    w = Math.min(BTN_W, L.safe.w - 8),
+    h = BTN_H,
+    x0 = L.safe.x + 4,
+    x1 = L.safe.x + L.safe.w - w - 4,
+    y = Math.round(clamp(tag.y, L.safe.y + TOP, L.safe.y + L.safe.h - h - 4)),
+    others = d.objects
+      .filter((o) => o.act !== 'leave')
+      .map((o) => ({ hit: objHit(o, L), who: o.act === 'talk' || o.act === 'visit' || o.act === 'bedo' })),
+    at = (dx: number): Box => ({ x: Math.round(clamp(tag.x - w / 2 + dx, x0, x1)), y, w, h });
+  let best = at(0),
+    cost = Infinity;
+  for (let i = 0; i <= w / 2; i += 2)
+    for (const dx of i ? [i, -i] : [0]) {
+      const b = at(dx);
+      let c = 0;
+      for (const o of others) {
+        if (!overlaps(o.hit, b)) continue;
+        if (!hitFree(o.hit, b)) c += 1e9;
+        c += area(cut(o.hit, b)) * (o.who ? 4 : 1);
+      }
+      if (c === 0) return b;
+      if (c < cost) {
+        best = b;
+        cost = c;
+      }
+    }
+  return best;
+}
+const area = (b: Box) => Math.max(0, b.w) * Math.max(0, b.h);
+/** İki kutunun kesişimi. */
+function cut(a: Box, b: Box): Box {
+  const x = Math.max(a.x, b.x),
+    y = Math.max(a.y, b.y);
+  return { x, y, w: Math.min(a.x + a.w, b.x + b.w) - x, h: Math.min(a.y + a.h, b.y + b.h) - y };
+}
+/** `hit` kutusunun `cover` dışında kalan, ≥ 44 pt'lik açık bir şeridi var mı (dokunma hedefi yaşar). */
+export function hitFree(hit: Box, cover: Box, min = 44): boolean {
+  if (!overlaps(hit, cover)) return true;
+  const top = cover.y - hit.y,
+    bot = hit.y + hit.h - (cover.y + cover.h),
+    left = cover.x - hit.x,
+    right = hit.x + hit.w - (cover.x + cover.w);
+  return (Math.max(top, bot) >= min && hit.w >= min) || (Math.max(left, right) >= min && hit.h >= min);
 }
 
-/** Nesnenin dokunma kutusu (mantıksal piksel): sanat `rect`i ≥ 44 pt'ye büyür, sanat alanına kırpılmaz. */
-export function objHit(o: RoomObj, L: RoomLayout): Box {
-  const [x, y, w, h] = hitRect(o.rect, L.k);
-  return { x: L.art.x + x * L.k, y: L.art.y + y * L.k, w: w * L.k, h: h * L.k };
+/** Nesnenin dokunma kutusu (mantıksal piksel): görünen sanat kutusu ≥ 44 pt'ye büyür (`hitRect`). */
+export function objHit(o: RoomObj, L: RoomLayout, visitor: string | null = null): Box {
+  return artBox(L, hitRect(objArt(o, L.form, visitor).box, L.k));
 }
+
+/**
+ * Etiket kutusu (mantıksal piksel): üst ortası nesnenin `tag` noktası (nesnenin altı). Güvenli alanın altına
+ * taşarsa başın/nesnenin üstüne (`bubble`) çıkar; yatayda güvenli alana kıstırılır.
+ */
+export function tagBox(o: RoomObj, L: RoomLayout, w: number, h: number, visitor: string | null = null): Box {
+  const a = objArt(o, L.form, visitor),
+    p = artPt(L, a.tag),
+    x = Math.round(clamp(p.x - w / 2, L.safe.x + 2, L.safe.x + L.safe.w - w - 2));
+  if (p.y + h <= L.safe.y + L.safe.h - 2) return { x, y: Math.round(p.y), w, h };
+  const q = artPt(L, a.bubble);
+  return { x, y: Math.round(q.y - h - 2), w, h };
+}
+
+/** Konuşma balonu: kutu (mantıksal piksel) ve kuyruğun yönü (`down`: balon başın üstünde, kuyruk aşağı). */
+export interface BubbleBox extends Box {
+  down: boolean;
+}
+/**
+ * Balonu ucun (`tip`, başın üstü) üstüne koy: yatayda uca ortalı, `area`ya kıstırılı; üstte yer yoksa ucun altına
+ * (kuyruk yukarı). `gap` kuyruk + ad sekmesi payı.
+ */
+export function placeBubble(
+  tip: { x: number; y: number },
+  w: number,
+  h: number,
+  area: Box,
+  gap: number,
+): BubbleBox {
+  const x = Math.round(clamp(tip.x - w / 2, area.x, area.x + area.w - w)),
+    up = tip.y - gap - h;
+  if (up >= area.y) return { x, y: Math.round(up), w, h, down: true };
+  return { x, y: Math.round(Math.min(tip.y + gap, area.y + area.h - h)), w, h, down: false };
+}
+/**
+ * İki balon (konuşan + kahramanın cevabı) üst üste binerse alanı ikiye böl: soldaki uç sol şeridi, sağdaki sağ
+ * şeridi alır (sınır iki ucun ortası, kıstırılı). Dönen şeritler `[a'nınki, b'ninki]`.
+ */
+export function bubbleLanes(a: { x: number }, b: { x: number }, area: Box, gap: number): [Box, Box] {
+  const mid = Math.round(clamp((a.x + b.x) / 2, area.x + area.w * 0.3, area.x + area.w * 0.7)),
+    left: Box = { x: area.x, y: area.y, w: mid - gap / 2 - area.x, h: area.h },
+    right: Box = { x: mid + gap / 2, y: area.y, w: area.x + area.w - mid - gap / 2, h: area.h };
+  return a.x <= b.x ? [left, right] : [right, left];
+}
+export { overlaps as boxOverlap };
+
+/**
+ * Pano kart yuvaları (sanat pikseli, pano karesinin sol üstünden; 7×7, `hub-room-art.ts pano()`): haftanın ipuçları
+ * bunların üstüne çizilir (5 gün = 5 yuva). Test sanattaki yuvalarla aynı yerde olduklarını denetler.
+ */
+export const PANO_SLOT = 7;
+export const PANO_SLOTS: Pt[] = Array.from({ length: 5 }, (_, i) => [
+  5 + (i % 3) * 9,
+  5 + Math.floor(i / 3) * 9,
+]);

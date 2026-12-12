@@ -13,6 +13,15 @@ import {
   leaveLabel,
   muratHere,
   objHit,
+  hitFree,
+  objArt,
+  artPt,
+  boxOverlap,
+  bubbleLanes,
+  placeBubble,
+  PANO_SLOT,
+  PANO_SLOTS,
+  roomForm,
   roomEvent,
   roomLayout,
   ROOM_FIT,
@@ -20,9 +29,10 @@ import {
   shiftNext,
   shopClose,
   tagBox,
+  type Box,
   type RoomData,
 } from './hub-room';
-import { HUB_ART_H, HUB_ART_W } from '../ui/hub-art';
+import { HUB_LAYOUT, hubRoomPixels } from '../art/hub-room-art';
 
 const ON: RoomData = { ...ROOM, on: true };
 const OFF: RoomData = { ...ROOM, on: false };
@@ -187,117 +197,148 @@ describe('atlanabilirlik (≤ 10 sn)', () => {
   });
 });
 
-describe('yerleşim: tam sayı ölçek, kaydırma yok, hedef ≥ 44 pt', () => {
-  const inside = (b: { x: number; y: number; w: number; h: number }, W: number, H: number) =>
-    b.x >= 0 && b.y >= 0 && b.x + b.w <= W + 1e-6 && b.y + b.h <= H + 1e-6;
-  const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
-    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  // mantıksal piksel: telefon (CSS), iPhone SE, tablet, 1366, 1080p (s 2 → 960×540), 4K (s 4)
-  const PROFILES: [string, number, number, number, number][] = [
-    ['iphone-402', 402, 874, 59, 34],
-    ['iphone-se', 375, 667, 20, 0],
-    ['tablet', 768, 1024, 24, 20],
-    ['1366', 1366, 768, 0, 0],
-    ['1080p', 960, 540, 0, 0],
-    ['4k', 960, 540, 0, 0],
+describe('yerleşim (T32c, B panorama camı): tam sayı ölçek, ofs + p·k, hedef ≥ 44 pt', () => {
+  const inside = (b: Box, W: number, H: number) => b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H;
+  const inSafe = (b: Box, L: { safe: Box }) =>
+    b.x >= L.safe.x &&
+    b.y >= L.safe.y &&
+    b.x + b.w <= L.safe.x + L.safe.w &&
+    b.y + b.h <= L.safe.y + L.safe.h;
+  // mantıksal piksel: telefon (CSS; çentikli ve çentiksiz), iPhone SE, tablet, PC 1280×720, 1366, 1080p (s 2 → 960×540)
+  const PROFILES: [string, number, number, number, number, 'pc' | 'phone', number | null][] = [
+    ['iphone-402', 402, 874, 0, 0, 'phone', 3],
+    ['iphone-402-notch', 402, 874, 59, 34, 'phone', 3],
+    ['iphone-390', 390, 844, 47, 34, 'phone', 3],
+    ['iphone-se', 375, 667, 20, 0, 'phone', 2],
+    ['tablet', 768, 1024, 24, 20, 'phone', 3],
+    ['pc-720', 1280, 720, 0, 0, 'pc', 4],
+    ['1366', 1366, 768, 0, 0, 'pc', 4],
+    ['1080p', 960, 540, 0, 0, 'pc', 3],
+    ['phone-landscape', 844, 390, 0, 21, 'pc', 2],
   ];
-  it('sanat tuvali veriyle aynı', () => expect(ROOM.art).toEqual([HUB_ART_W, HUB_ART_H]));
-  for (const [id, W, H, top, bottom] of PROFILES)
+  for (const [id, W, H, top, bottom, form, k] of PROFILES)
     it(id, () => {
-      const L = roomLayout(W, H, { top, bottom, left: 0, right: 0 });
-      expect(Number.isInteger(L.k) && L.k >= 2, `${id} k=${L.k}`).toBe(true);
-      if (id === 'iphone-402') expect(L.k, 'telefon ×3').toBe(3); // dikey tuval ekranı doldurur
-      for (const b of [L.art, L.cap, L.btn, L.menu])
-        expect(inside(b, W, H), `${id} ${JSON.stringify(b)}`).toBe(true);
+      const L = roomLayout(W, H, { top, bottom, left: 0, right: 0 }),
+        A = HUB_LAYOUT[form];
+      expect(L.form).toBe(form);
+      expect(Number.isInteger(L.k) && L.k >= 1, `${id} k=${L.k}`).toBe(true);
+      if (k) expect(L.k, `${id} ölçek`).toBe(k);
       expect(Number.isInteger(L.art.x) && Number.isInteger(L.art.y)).toBe(true);
-      expect(overlap(L.art, L.cap) || overlap(L.cap, L.btn)).toBe(false);
-      // Devam = kapının etiketi: sanatın içinde, kapının altında; başka nesnenin kutusunu örtmez (tek birincil eylem)
-      const art = L.art,
-        bt = L.btn;
-      expect(
-        bt.x >= art.x && bt.y >= art.y && bt.x + bt.w <= art.x + art.w && bt.y + bt.h <= art.y + art.h,
-      ).toBe(true);
-      const door = ROOM.objects.find((o) => o.act === 'leave')!;
-      expect(bt.y).toBeGreaterThanOrEqual(art.y + (door.rect[1] + door.rect[3]) * L.k);
-      for (const o of ROOM.objects.filter((q) => q.act !== 'leave'))
-        expect(overlap(objHit(o, L), bt), `${id} ${o.id} × Devam`).toBe(false);
-      expect(overlap(L.menu, L.art)).toBe(false);
+      expect([L.art.w, L.art.h]).toEqual([A.size[0] * L.k, A.size[1] * L.k]);
+      // ofs + p·k
+      expect(artPt(L, [10, 20])).toEqual({ x: L.art.x + 10 * L.k, y: L.art.y + 20 * L.k });
+      // sahne şeridi (tavan şeridi + zemin kırpığı hariç) güvenli alanın içinde
+      const keepTop = L.art.y + A.safeTop * L.k,
+        keepBot = L.art.y + (A.size[1] - (form === 'phone' ? ROOM_FIT.PHONE_FLOOR_CROP : 0)) * L.k;
+      expect(keepTop).toBeGreaterThanOrEqual(top);
+      expect(keepBot).toBeLessThanOrEqual(H - bottom);
+      for (const b of [L.btn, L.menu]) expect(inSafe(b, L), `${id} ${JSON.stringify(b)}`).toBe(true);
       expect(L.btn.h).toBeGreaterThanOrEqual(44);
       expect(L.menu.h).toBeGreaterThanOrEqual(44);
-      expect(L.btn.y + L.btn.h).toBeLessThanOrEqual(H - bottom); // alt başparmak bölgesi, güvenli alan içinde
+      // T31 Geri (sol üst, "‹ Ana menü") Devam'ı ve hiçbir nesneyi örtmez
+      expect(boxOverlap(L.menu, L.btn), `${id} Geri × Devam`).toBe(false);
+      for (const o of ROOM.objects)
+        expect(boxOverlap(L.menu, objHit(o, L)), `${id} Geri × ${o.id}`).toBe(false);
+      // Devam = asansörün etiketi: düğmenin üst kenarı asansörün tag noktasında (ya da güvenli alana kıstırılmış)
+      const door = ROOM.objects.find((o) => o.act === 'leave')!,
+        tag = artPt(L, HUB_LAYOUT[form].stations.elevator.tag),
+        eh = objHit(door, L);
+      expect(Math.abs(L.btn.y - tag.y)).toBeLessThanOrEqual(1);
+      expect(L.btn.x < eh.x + eh.w && eh.x < L.btn.x + L.btn.w, `${id} düğme asansörün altında`).toBe(true);
+      // Devam başka hedefi örtmez; dar ekranda (SE) örterse örtülen kutuda ≥ 44 pt açık şerit kalır, kişi örtülmez
+      for (const o of ROOM.objects.filter((q) => q.act !== 'leave')) {
+        const h = objHit(o, L);
+        expect(hitFree(h, L.btn), `${id} ${o.id} × Devam`).toBe(true);
+        if (id !== 'iphone-se') expect(boxOverlap(h, L.btn), `${id} ${o.id} × Devam`).toBe(false);
+        else if (['talk', 'visit', 'bedo'].includes(o.act))
+          expect(boxOverlap(h, L.btn), `${id} ${o.id}`).toBe(false);
+      }
       for (const o of ROOM.objects) {
         const h = objHit(o, L);
-        expect(h.w, `${id} ${o.id}`).toBeGreaterThanOrEqual(44);
-        expect(h.h).toBeGreaterThanOrEqual(44);
+        expect(Math.min(h.w, h.h), `${id} ${o.id} ≥ 44`).toBeGreaterThanOrEqual(ROOM_FIT.MIN_PT);
+        expect(inside(h, W, H), `${id} ${o.id} ekranda`).toBe(true);
+        const t = tagBox(o, L, 72, 22);
+        expect(inSafe(t, L), `${id} ${o.id} etiketi güvenli alanda`).toBe(true);
       }
-      // Devam'a giden nesne kutuları birbirinin çoğunu örtmez (ayrı hedefler)
-      const hits = ROOM.objects.filter((o) => o.act !== 'talk').map((o) => objHit(o, L));
+      // ayrı hedefler: dokunma kutuları birbirini örtmez (öndeki üstte olsa da)
+      const hits = ROOM.objects.map((o) => [o.id, objHit(o, L)] as const);
       for (let i = 0; i < hits.length; i++)
-        for (let j = i + 1; j < hits.length; j++) expect(overlap(hits[i], hits[j])).toBe(false);
+        for (let j = i + 1; j < hits.length; j++)
+          expect(boxOverlap(hits[i][1], hits[j][1]), `${id} ${hits[i][0]} × ${hits[j][0]}`).toBe(false);
     });
-});
 
-describe('çay ocağı telefonda dikey alanı doldurur (F3D)', () => {
-  // 402×874 dikey: güvenli alan 0 (tarayıcı) ve iPhone çentik payı (59 üst / 34 alt)
-  for (const [id, top, bottom] of [
-    ['safe-0', 0, 0],
-    ['iphone-notch', 59, 34],
-  ] as const)
-    it(id, () => {
-      const W = 402,
-        H = 874,
-        L = roomLayout(W, H, { top, bottom, left: 0, right: 0 }),
-        t = top + ROOM_FIT.GAP,
-        b = H - bottom - ROOM_FIT.GAP;
-      expect(L.k).toBe(3); // tam sayı ölçek
-      expect(L.art.y - (t + ROOM_FIT.TOP), 'başlık–sahne boşluğu yok').toBe(0);
-      expect(L.cap.y, 'söz sahneye bitişik').toBe(L.art.y + L.art.h + ROOM_FIT.GAP);
-      const below = b - (L.cap.y + L.cap.h);
-      expect(below, `söz altı ${below}`).toBeGreaterThanOrEqual(0);
-      expect(below).toBeLessThanOrEqual(ROOM_FIT.LINE);
-      expect(L.cap.h).toBeGreaterThanOrEqual(ROOM_FIT.CAP_H);
-      expect(L.cap.h).toBeLessThanOrEqual(ROOM_FIT.CAP_MAX);
-      // Devam: ≥ 44 pt, güvenli alan içinde, ekranın alt yarısında (başparmak bölgesi)
-      expect(L.btn.h).toBeGreaterThanOrEqual(44);
-      expect(L.btn.y + L.btn.h / 2).toBeGreaterThan(H / 2);
-      expect(L.btn.y + L.btn.h).toBeLessThanOrEqual(H - bottom);
-    });
-});
-
-describe('etiket yerleşimi (F4C okunurluk)', () => {
-  const visitor = ROOM.objects.find((o) => o.act === 'visit')!,
-    pano = ROOM.objects.find((o) => o.act === 'clues')!;
-  const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
-    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  // telefon 402×874 (çentik + ev çubuğu), PC 1920×1080 → mantıksal 960×540, küçük telefon 375×667
-  it.each([
-    [402, 874, 59, 34],
-    [960, 540, 0, 0],
-    [375, 667, 20, 0],
-  ])("%i×%i: ziyaretçi etiketi bacakları, Devam'ı ve söz kutusunu örtmez, ekranda", (W, H, top, bottom) => {
-    const L = roomLayout(W, H, { top, bottom, left: 0, right: 0 }),
-      [rx, ry, rw, rh] = visitor.rect,
-      legs = { x: L.art.x + rx * L.k, y: L.art.y + (ry + rh / 2) * L.k, w: rw * L.k, h: (rh / 2) * L.k },
-      b = tagBox(visitor, L, 72, 22, H - bottom);
-    expect(overlap(b, legs)).toBe(false);
-    expect(overlap(b, L.btn)).toBe(false);
-    expect(overlap(b, L.cap)).toBe(false);
-    expect(b.y).toBeGreaterThanOrEqual(top);
-    expect(b.y + b.h).toBeLessThanOrEqual(H - bottom);
+  it('form: geniş ekran pc, dikey ekran phone', () => {
+    expect(roomForm(1280, 720)).toBe('pc');
+    expect(roomForm(390, 844)).toBe('phone');
+    expect(roomForm(800, 800)).toBe('phone');
   });
-  it('pano şeridinin düz işlev etiketi var ("Pano", yeni mizah yok), dokunma hedefi ≥ 44 pt', () => {
-    expect(pano.tag).not.toBe('none');
-    expect(ROOM_LABEL.clues).toBe('Pano');
-    for (const [W, H] of [
-      [402, 874],
-      [960, 540],
-    ]) {
-      const L = roomLayout(W, H),
-        hb = objHit(pano, L),
-        b = tagBox(pano, L, 48, 22, H);
-      expect(Math.min(hb.w, hb.h)).toBeGreaterThanOrEqual(44);
-      expect(overlap(b, L.btn)).toBe(false);
-      expect(b.y).toBeGreaterThanOrEqual(L.art.y);
+});
+
+describe('nesne → istasyon (T32b sanatı)', () => {
+  it('her nesne bir istasyona bağlı; ziyaretçi ayak noktasında, Timur ziyaretçiyse kanepedeki Timur', () => {
+    expect(Object.fromEntries(ROOM.objects.map((o) => [o.id, o.station]))).toEqual({
+      murat: 'murat',
+      pano: 'pano',
+      ozluk: 'ozluk',
+      sicil: 'sicil',
+      devam: 'elevator',
+      visitor: 'visitor',
+      bedo: 'bedo',
+    });
+    const vis = ROOM.objects.find((o) => o.act === 'visit')!;
+    for (const form of ['pc', 'phone'] as const) {
+      const A = HUB_LAYOUT[form];
+      expect(objArt(vis, form, 'timur').box).toEqual(A.stations.timur.box);
+      const c = objArt(vis, form, 'serkan');
+      // ayak noktası kutunun alt ortası
+      expect(c.box[0] + c.box[2] / 2).toBe(A.visitor[0]);
+      expect(c.box[1] + c.box[3]).toBe(A.visitor[1]);
+      expect(c.bubble[1]).toBeLessThan(c.box[1]);
     }
+  });
+});
+
+describe('balon yerleşimi', () => {
+  const area: Box = { x: 10, y: 70, w: 370, h: 700 };
+  it('başın üstüne, uca ortalı, alana kıstırılı; üstte yer yoksa altına (kuyruk yukarı)', () => {
+    const up = placeBubble({ x: 200, y: 400 }, 120, 60, area, 12);
+    expect(up).toEqual({ x: 140, y: 328, w: 120, h: 60, down: true });
+    const edge = placeBubble({ x: 20, y: 400 }, 120, 60, area, 12);
+    expect(edge.x).toBe(area.x);
+    const low = placeBubble({ x: 200, y: 100 }, 120, 60, area, 12);
+    expect(low.down).toBe(false);
+    expect(low.y).toBe(112);
+  });
+  it('iki balon şeride bölünür: soldaki uç sol şerit, şeritler örtüşmez ve alanda', () => {
+    const [a, b] = bubbleLanes({ x: 300 }, { x: 60 }, area, 8);
+    expect(a.x).toBeGreaterThan(b.x);
+    expect(boxOverlap(a, b)).toBe(false);
+    for (const l of [a, b]) {
+      expect(l.x).toBeGreaterThanOrEqual(area.x);
+      expect(l.x + l.w).toBeLessThanOrEqual(area.x + area.w);
+      expect(l.w).toBeGreaterThanOrEqual(area.w * 0.3 - 8);
+    }
+  });
+});
+
+describe('pano yuvaları sanattakiyle aynı (5 gün = 5 yuva)', () => {
+  it('her yuvanın dış çerçevesi koyu, içi kart rengi (sarı ya da lami)', () => {
+    const f = hubRoomPixels(HUB_LAYOUT.pc.stations.pano.idle.frames[0]);
+    expect(f).toBeTruthy();
+    const px = (x: number, y: number) => f!.px[y * f!.w + x];
+    const out = px(PANO_SLOTS[0][0], PANO_SLOTS[0][1]);
+    for (const [x, y] of PANO_SLOTS) {
+      expect(px(x, y), `${x},${y} köşe`).toBe(out);
+      expect(px(x + PANO_SLOT - 1, y + PANO_SLOT - 1)).toBe(out);
+      const mid = px(x + 3, y + 3);
+      expect(mid).not.toBe(out);
+    }
+  });
+});
+
+describe('etiket metni', () => {
+  it('düz işlev adı ("Pano", yeni mizah yok)', () => {
+    expect(ROOM_LABEL.clues).toBe('Pano');
+    expect(ROOM_LABEL.leave).toBe('Devam');
   });
 });
