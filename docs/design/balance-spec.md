@@ -1199,3 +1199,132 @@ fark kaçmayan ekrandakiler). Grafik ve telefon kareleri CEO notlarında (`t7-de
 game/src/systems/spawn-ring.test.ts` yeşil. Denge kapısı hızlı mod (`GATE_S0` 1 ve 101, 4 persona × 4 tohum × 9 satır):
 önce KIRMIZI 1 (Cum h3 güçlü sv 15) + UYARI 21 / YEŞİL + UYARI 26 → sonra YEŞİL + UYARI 21 / YEŞİL + UYARI 25; yeni kırmızı
 yok (Cum h3 güçlü sv 15 → 18). Yoğunluk botunda kazanma (8 koşu) 4 → 3, N=2 gürültüsü içinde.
+
+## 20. Güçlü profil seviyesi ve Fazla Mesai süresi (T1, 2026-12-12, Bedo)
+
+**Sonuç (son main, T5 + T6 + T7 + T3b, §20.2):** `pace.quick.xp` 6,5'te kaldı; terfi aralığı ölçüsü ikramiye ekranını
+saymıyor (§20.1); Fazla Mesai iş yükü `q1` 150 / `qStep` 0,35, saat başı ve başlangıç kartları ikramiye. 4 tohumlu kapı
+havuzda KIRMIZI 0, tohumda 0/0/0/1 (tohum 301 12:00 boss), kazanma %49,0. Aşağıdaki ilk tablo T6/T7 öncesi ara adımdır.
+
+Taban `origin/main` `092d213` (E6b: her odada ikinci kapı, oyuncu duvar çarpışması açık; sonraki `0cccdb3` yalnız
+belge). Kapı Survivor akışını koşar (`balance.mjs` `?modes=0`), Hikâye'deki duvar kararı (T5) bu satırları değiştirmez.
+Komut: hızlı kapı dört kez, `GATE_S0` = 1, 101, 201, 301 (satır başı 4 tohum × 4 persona × 4 = 64 koşu, toplam 576),
+`OFIS_URL` aynı build'in donmuş kopyası. "Kırmızı" iki türlü sayıldı: dört kapının kırmızı toplamı (CEO'nun sayısı) ve
+576 koşu tek havuzda yargılanınca.
+
+**Kök: sorun terfi temposu değil, güçlü profilin seviyesi.** Havuzda güçlü `gapPmMed` 19,1–20,3 sn (bant 18–35, içinde);
+kırmızıların 3'ü güçlü `sv` 15 (bant 18–30, sınır 15,3), 3'ü tek tohumda (301) 12:00 boss süresi. Güçlü ile orta aynı
+seviyede bitiyor (sv 15–16 / 16): ikisi de puan gelirini terfi tabanı yerine eşikle harcıyor (`floorPm` güçlü %13–15).
+
+| Kol (yalnız `balance.json`) | Kırmızı (4 kapı toplamı) | Havuz kırmızı | Kazanma | Güçlü sv (Pzt/Cum1/Cum3) | Güçlü `gapPmMed` | Not |
+| --- | --- | --- | --- | --- | --- | --- |
+| taban | 6 | 1 | %42,9 | 15 / 16 / 16 | 19,3 / 19,1 / 20,3 | |
+| `xp.overflowKeep` 0,5 | 13 | 2 | %43,6 | 17 / 17 / 17 | 14,7 / 14,8 / 15,4 | ös terfi aralığı KIRMIZI |
+| `xp.overflowKeep` 1 | 38 | 9 | %43,8 | 17 / 18 / 18 | 13,5 / 13,8 / 16,2 | `floorPm` %34–42, `bossPmMin` 6,6 |
+| **`pace.quick.xp` 6,5 → 7** | **3** | **0** | **%42,0** | **16 / 16 / 16** | **18,8 / 18,5 / 19,7** | o gün seçildi; T7 sonrası geri (§20.2) |
+
+`overflowKeep` beklenen kolun tersi çıktı: taşan puanı saklamak tabandan çıkan terfiyi hemen yenisine bağlıyor, öğleden
+sonra aralığı 15 sn'nin altına iner (§17'deki "sv'yi kurtarır ama oranı değiştirmez" tahmini sv için doğru, aralık için
+değil). Puan çarpanı ise geliri düz artırıyor: sv +1, aralıklar bantta kalıyor, orta (sv 16) ve zayıf (sv 10) değişmedi.
+
+**Kalan (x7, 3 kırmızı, hepsi tek tohumda):** güçlü sv 15 (Pzt, tohum 201) ve 14 (Cum h3, tohum 101); Cum h1 orta
+`bossNoonMed` 23,2 (tohum 301; havuzda 18,6, bantta). Güçlü sv bandı (18–30) ile ös terfi aralığı bandı (≥ 18 sn) aynı
+gelirle birlikte tutmuyor: sv'yi 18'e çıkaracak gelir ös aralığını ~15 sn'ye indiriyor (overflowKeep satırları). Bant kararı
+gerçek oyuncu kaydını bekler (T23); öneri güçlü sv alt ucu 16.
+
+**Fazla Mesai süresi** (`MODE=overtime ENTRY=title`, orta ve güçlü profil, N=8 × 4 persona = 32 koşu/profil, donmuş
+build; özet koşu başı `ot.end − ot.hourAt[0]` simülasyon sn = gerçek süre). Hedef ~10 dk ± %15 (8,5–11,5 dk).
+
+| `overtime.json tune` | Orta koşu medyanı | Güçlü koşu medyanı | 6 saat yolu (saat medyanları toplamı) | 24:00'e ulaşan (orta / güçlü) |
+| --- | --- | --- | --- | --- |
+| `q1` 110, `qStep` 0,25 (önce) | 7,5 dk | 7,5 dk | 8,4 / 7,9 dk | 3/32 / 7/32 |
+| **`q1` 150, `qStep` 0,35 (sonra)** | **9,1 dk** | **8,6 dk** | **9,7 / 9,1 dk** | 9/32 / 14/32 |
+| `q1` 160, `qStep` 0,4 (denendi) | 9,2 dk | (koşu yük altında zaman aşımı) | 9,9 dk | 9/32 / – |
+
+Saat süreleri 70–99 sn'den 84–103 sn'ye çıktı (§1 bandı 80–120); saat 6 artık saat 1'den kısa değil. Yan etki: büyük iş
+yükü daha çok puan, yani daha çok terfi verdiği için 24:00'e ulaşma arttı (orta %9 → %28). Fazla Mesai zorluğu (§9
+"medyan saat 21:00–22:30") ayrı kart: `hpStep` / `bossHpStep` ile ölçülerek. Ölüm saati payı s6'da zaten %47–67 (§9 ≤ %40
+tutmuyor, öncesinde de tutmuyordu: final kurul duvarı).
+
+**Kabul (Engineer/QA):** `overtime.test.ts` "formüller" testi iş yükünü veriden (`q1`, `qStep`) hesaplar; `npm run check`
+yeşil.
+
+### 20.1 T6 sonrası: terfi aralığı ölçüsü ve Fazla Mesai ikramiyesi (2026-12-12)
+
+T6 (`3096247`, §18) zarfı ayrı **ikramiye** ekranına çevirdi ve kartları tek tek, aralarında `promo.gap` (≤ 12 sn) ile
+sıraladı. Aynı 4 tohumlu kapı (T6 + `xp` 7, 576 koşu) eski ölçüyle KIRMIZI 3 (havuz), tohum başına 2/5/5/3: öğleden
+sonra terfi aralığı medyanı 13,6–16,6 sn, `floorPm` tohumda %35–43.
+
+**Kök: ölçü kartı sayıyordu, terfiyi değil.** Öğleden sonra ekranların %33–36'sı ikramiye (güçlü Pzt 275 ekranın 100'ü).
+İkramiye iki terfinin arasına girince bir 27 sn'lik terfi aralığı iki 12–15 sn'lik "aralık" oluyordu; terfi → terfi
+medyanı 25,8–28,5 sn (bant 18–35, ortası). Aynı şekilde `floorPm`, ikramiyeden sonra kart temposu yüzünden bekleyen
+terfiyi taban beklemesi sayıyordu. Puan geliri ve taban doğru çalışıyor; çubuk yanlış yeri ölçüyordu.
+
+**Karar (ölçü tanımı, bant aynı):** `playtest-metrics.ts` mesai terfi aralığı (`gapAm/Noon/Pm*`) yalnız terfi (SV
+artan) ekranları arasını ölçer, ikramiye ekranı aralığı bölmez; `floorPm` yalnız terfi → terfi beklemesini sayar
+(ikramiyeden sonraki bekleme `pace.card` temposudur, taban değil). Fazla Mesai aralıkları (`gapOt`) değişmedi: orada
+nefes kartı tempo tasarımının parçası. Bantlar (ös 18–35 sn, `floorPm` ≤ %30) aynı kaldı. Kart sıklığı (oyuncunun
+gördüğü toplam ekran) ayrıca: öğleden sonra her ~14 sn'de bir ekran, ikisi arası en az `promo.gap`; Cenk'in "next next"
+sınırı T6'nın tek ekran + nefes kuralıyla tutuluyor, ölçü bu kuralı ikinci kez cezalandırmamalı.
+
+| Kapı (4 tohum, 576 koşu) | Havuz kırmızı | Tohum kırmızı (1/101/201/301) | Kazanma | Güçlü sv | Güçlü ös terfi aralığı | Güçlü `floorPm` |
+| --- | --- | --- | --- | --- | --- | --- |
+| T6 + `xp` 6,5 (main), eski ölçü | – | CEO tam kapısı: 6 | – | – | ~15 | %36–37 |
+| T6 + `xp` 6,5, yeni ölçü | 0 | 0 / 0 / 0 / 3* | %42,0 | 16 / 16 / 17 | 26,4 / 28,3 / 27,9 | %12–17 |
+| T6 + `xp` 7, eski ölçü | 3 | 2 / 5 / 5 / 3 | %42,5 | 16 / 17 / 17 | 13,6 / 16,0 / 14,3 | %28–30 |
+| **T6 + `xp` 7, yeni ölçü** | **0** | **0 / 0 / 0 / 1*** | **%42,5** | **16 / 17 / 17** | **25,8 / 26,1 / 26,9** | **%14–17** |
+
+\* tohum 301 12:00 boss süresi (`bossNoonMed`; `xp` 7'de yalnız Cum h1 orta 23,2, havuzda 18,6): T6'dan önce de aynı tohumda
+kırmızıydı, tek tohum gürültüsü. `xp` 7, 6,5'e göre bu tohumda 3 → 1.
+`xp` 7 güçlü sv'yi T6 ile 16–17'ye taşıdı (sv kırmızısı kalmadı, bant 18–30'un altında UYARI). Ara adım: T7 sonrası §20.2.
+
+**Fazla Mesai ikramiyesi (CEO kararı):** başlangıç paketi (`starter` kart) ve saat başı garanti kart artık
+`grantBonus` ile **ikramiye**: ekran "İKRAMİYE!", SV artmaz, bekleyen terfi gibi puan çubuğunu sıfırlamaz
+(`overtime-fx.ts`). Ölçüm (`q1` 150, `qStep` 0,35; N=32 × 4 persona = 128 koşu/profil):
+
+| | Orta koşu medyanı | Güçlü koşu medyanı | 6 saat yolu | 24:00 (orta / güçlü) | Son SV medyanı |
+| --- | --- | --- | --- | --- | --- |
+| önce (terfi sayılan kart, 32 koşu) | 9,1 dk | 8,6 dk | 9,7 / 9,1 dk | %28 / %44 | 20 / 20 |
+| **sonra (ikramiye)** | **9,1 dk** | **8,6 dk** | **9,4 / 8,8 dk** | **%26 / %34** | **22 / 22** |
+
+Süre hedefte (~10 dk ± %15 = 8,5–11,5). SV +2: eski kart bekleyen terfi sayıldığı için kart beklerken toplanan puan
+`overflowKeep` 0 ile siliniyordu; ikramiye çubuğu tutar. Zorluk kartı (yukarıda) açık.
+
+**Kabul (Engineer/QA):** `npx vitest run game/src/systems/playtest-metrics.test.ts` (ikramiye aralığı bölmez, ikramiye
+sonrası bekleme taban sayılmaz) yeşil; Fazla Mesai'de başlangıç ve saat başı kart "İKRAMİYE!" yazar, HUD SV'si artmaz.
+Metin: `overtime-ui.ts` "saat başında 1 terfi kartı" satırı artık ikramiye; yeni metin Narrative'de.
+
+### 20.2 Son kapı: T7 sonrası (main `0e46880` + §20.1, 2026-12-12)
+
+T7 (§19) boss sırasında yoğunluk tabanı (ikame düşman, puan ×0,5) ve ölüm sonrası geri dönüş dalgası getirdi: oyuncu
+boss sırasında da puan topluyor. Aynı 4 tohumlu kapı (576 koşu):
+
+| Build | Havuz kırmızı | Tohum kırmızı (1/101/201/301) | Kazanma | Güçlü sv (Pzt/Cum1/Cum3) | Güçlü ös boss en kısa | Güçlü ös terfi aralığı |
+| --- | --- | --- | --- | --- | --- | --- |
+| T6 + `xp` 7 (T7 öncesi) | 0 | 0 / 0 / 0 / 1 | %42,5 | 16 / 17 / 17 | 9,9 / 7,6 / 12,2 | 25,8 / 26,1 / 26,9 |
+| T7 + `xp` 7 | 2 | 1 / 1 / 0 / 1 | %47,9 | 18 / 18 / 19 | **6,4 / 6,7** / 10,9 | 24,2 / 24,5 / 25,1 |
+| T7 + `xp` 6,75 | 0 | 1 / 0 / 0 / 0 | %48,4 | 18 / 18 / 19 | 7,1 / 7,0 / 12,1 | 25,4 / 25,3 / 25,0 |
+| **T7 + `xp` 6,5 (son)** | **0** | **0 / 0 / 0 / 1** | **%49,0** | **18 / 18 / 19** | **9,7 / 8,1 / 10,1** | **24,8 / 25,7 / 25,8** |
+
+T7'nin ikame puanı güçlü sv'yi 2 basamak taşıdı (bant 18–30 ilk kez içinde); üstüne `xp` 7 öğleden sonra boss'u 6,4 sn'de
+eritiyor (`bossPmMin` bant ≥ 8, KIRMIZI). `xp` 6,5'e döndü: kırmızı yok, orta sv 18–19, zayıf sv 11 (önce 10), kazanma
+%42,5 → %49,0 (zayıf Pzt %3 → %13). Kalan tek kırmızı tohum 301 Cum h3 orta `bossNoonMed` 29,5 (havuzda 21,0, bantta); bu
+tohumun 12:00 boss'u T1 başından beri her ayarda tek başına kırmızı, gürültü.
+
+**Yoğunluk (`boss-lead.json`, T7 kolu):** dokunulmadı. `DENS=1` bot (orta + güçlü, Pzt h1 + Cum h1, 48 koşu/varyant),
+görüşteki düşman boss sırası (10. sn–ölüm) / ölüm +3..+8 sn:
+
+| `flee.max` | Kuyruk (sabah) | Can | Bedo | GM | Son Dakika (m55) | Kazanma |
+| --- | --- | --- | --- | --- | --- | --- |
+| **5 (T7)** | **30 / 18** | **25 / 25** | **44 / 53** | **65 / 78** | **87 / 85** | 35/48 |
+| 15 | 25 / 17 | 24 / 23 | 42 / 52 | 62 / 75 | 91 / 104 | 32/48 |
+| 99 (eski: hepsi kaçar) | 22 / 15 | 21 / 22 | 41 / 52 | 61 / 71 | 85 / 57 | 35/48 |
+
+GM ve Son Dakika kalabalığı `flee.max`'tan gelmiyor (5 ile 99 arası 61–65 / 85–87): öğleden sonra normal yoğunluğu zaten
+yüksek, taban (%75) orada nadiren devreye giriyor. `flee.max` yalnız sabah boss'larını besliyor (Kuyruk 22 → 30). Boğulma
+sinyali kapıda yok: öğleden sonra hasar payı (`hurtPm`) ve en düşük can T7 öncesiyle aynı bantta (güçlü Pzt %12 → %12,
+Cum h1 %18 → %19), kazanma arttı. Telefon kamerası dar olduğu için ilk aday kol `density.floor` değil, öğleden sonra
+dalga büyüklüğü (`pace.quick.waveDiv`); playtest "GM boğuyor" derse oradan, ölçerek.
+
+**Fazla Mesai son main üstünde** (T7 yoğunluğu Fazla Mesai'de kapalı; 64 koşu/profil): koşu medyanı orta **9,1 dk**, güçlü
+**8,6 dk** (6 saat yolu 9,4 / 8,9 dk, 24:00'e ulaşan %28 / %38). Hedef bandında (8,5–11,5), `overtime.json` değişmedi.

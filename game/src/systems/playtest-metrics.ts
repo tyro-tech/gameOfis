@@ -98,10 +98,13 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
   m.evoRun = mean(withEvo.map((r) => r.evo!));
   const withWl = R.filter((r) => r.wl && typeof r.wl === 'object');
   m.sv5 = med(withWl.map((r) => Object.values(r.wl!).filter((v) => v >= 5).length + (r.evo ?? 0)));
-  // terfi aralığı: ardışık terfi ekranları arası (sn), sonraki ekranın saatine göre
+  // terfi aralığı: ardışık terfi ekranları arası (sn), sonraki ekranın saatine göre (Fazla Mesai: tüm kart ekranları)
   const gaps: Record<Period | 'ot' | 'otLv', number[]> = { am: [], noon: [], pm: [], ot: [], otLv: [] };
   for (const r of R) {
     const ps = r.promo ?? [];
+    // mesai: terfi (SV artan) ekranları arası; ikramiye (zarf, aynı SV) ekranı sayılmaz (T1, balance-spec §20: T6'dan
+    // beri ikramiye ayrı ekran, araya girince "terfi aralığı" kart aralığına dönüşüyordu)
+    let last = ps[0];
     for (let i = 1; i < ps.length; i++) {
       const g = ps[i].rt - ps[i - 1].rt,
         h = ps[i].h;
@@ -109,7 +112,10 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
         if (h >= 19) gaps.ot.push(g); // 18:00 açılış paketi hariç
         // en kısa yalnız puan terfisinde (seviye artan ekran; F2E): saat sonu nefes kartının garanti terfisi tasarım
         if (h >= 19 && ps[i].lv !== ps[i - 1].lv) gaps.otLv.push(g);
-      } else for (const p of ['am', 'noon', 'pm'] as const) if (inPeriod(h, p)) gaps[p].push(g);
+      } else if (ps[i].lv !== last.lv) {
+        for (const p of ['am', 'noon', 'pm'] as const) if (inPeriod(h, p)) gaps[p].push(ps[i].rt - last.rt);
+        last = ps[i];
+      }
     }
   }
   if (tempo === 'ot') {
@@ -174,7 +180,13 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {})
     for (const r of R) {
       const ps = r.promo ?? [];
       for (let i = 1; i < ps.length; i++)
-        if (ps[i].lv !== ps[i - 1].lv && inPeriod(ps[i].h, 'pm') && ps[i].w !== undefined) {
+        // terfi → terfi: ikramiye ekranından sonraki bekleme kart temposu (pace.card, T6), taban değil (T1, §20)
+        if (
+          ps[i].lv !== ps[i - 1].lv &&
+          (i === 1 || ps[i - 1].lv !== ps[i - 2].lv) &&
+          inPeriod(ps[i].h, 'pm') &&
+          ps[i].w !== undefined
+        ) {
           n++;
           if (ps[i].w) w++;
         }

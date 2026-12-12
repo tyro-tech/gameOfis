@@ -77,8 +77,8 @@ describe('playtest-metrics (bot ve oyuncu ortak ölçü)', () => {
     expect(m.gapAmMed).toBe(28); // 15 (10:00) · 28 (11:00) → üst medyan
     expect(m.gapAmMin).toBe(15);
     expect(m.gapNoonMed).toBe(75);
-    expect(m.gapPmMed).toBe(20); // 30, 20, 0 → sıralı [0, 20, 30]
-    expect(m.gapPmMin).toBe(0);
+    expect(m.gapPmMed).toBe(30); // terfi arası 30, 20; zarf (aynı sv) sayılmaz (T1, balance-spec §20) → üst medyan
+    expect(m.gapPmMin).toBe(20);
     expect(m.bossNoonMed).toBe(20);
     expect(m.bossPmMed).toBe(50); // [30, 50] → üst
     expect(m.bossPmKill).toBeCloseTo(2 / 3);
@@ -92,6 +92,27 @@ describe('playtest-metrics (bot ve oyuncu ortak ölçü)', () => {
     expect(m.enemyPm).toBe(40); // (30 + 50) / 2 = 40 · 25 → üst medyan
     expect(m.floorPm).toBe(0.5); // ös sv artan iki terfi, biri tabanda
     expect(m.ultiFill).toBe(80);
+  });
+
+  it('measure: ikramiye ekranı terfi aralığını bölmez, ondan sonraki bekleme taban sayılmaz (T1, §20)', () => {
+    const m = measure(
+      [
+        {
+          win: true,
+          t: 900,
+          promo: [
+            { rt: 100, h: 15, lv: 10, w: false },
+            { rt: 112, h: 15, lv: 10, w: false }, // ikramiye
+            { rt: 125, h: 15, lv: 11, w: true }, // ikramiyeden sonra kart temposu beklemesi
+            { rt: 150, h: 16, lv: 12, w: true }, // terfi → terfi taban beklemesi
+            { rt: 180, h: 17, lv: 13, w: false },
+          ],
+        } as RunRec,
+      ],
+      'quick',
+    );
+    expect(m.gapPmMed).toBe(25); // 25, 25, 30; ikramiyeyle bölünmüş 12 ve 13 değil
+    expect(m.floorPm).toBe(0.5); // terfi → terfi iki ekran (150, 180), biri bekledi; 125 sayılmaz
   });
 
   it('measure: veri yoksa null (boş liste, eksik alanlar)', () => {

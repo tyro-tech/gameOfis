@@ -165,7 +165,9 @@ export function startOt(g: GameScene, entry: OtEntry) {
     g.mod = g.morn = g.mood = g.agenda = g.curse = null;
     g.rule = 'ot';
     g.p.revive = (PERSONA[g.persona].revive || 0) + Save.up('rapor');
-    g.pendingLv = 1; // başlangıç paketi: 3 terfi kartı arka arkaya (choose → otChosen)
+    // başlangıç paketi: `starter` kart tek tek (choose → otChosen); T1 (CEO 2026-12-12): SV artırmayan ikramiye kartı
+    g.pendingLv = g.bonusLv = 0;
+    g.grantBonus(1);
     g.lvlReady = 0;
   } else {
     g.agenda = null;
@@ -388,18 +390,18 @@ export function otContinue(g: GameScene, curse: string | null) {
   }
   // çay: lanet seçildikten sonra (Çaysız Gün bilinçli risk)
   if (!g.dfx.regen0) g.p.hp = Math.min(g.p.maxHp, g.p.hp + g.p.maxHp * T().tea);
-  g.pendingLv++;
+  g.grantBonus(1); // saat başı garanti kart: ikramiye (SV artmaz, ekran "İKRAMİYE!"; T1, CEO 2026-12-12)
   g.lvlReady = holdFor(g.rt, g.lvlReady); // T6: nefes kartından hemen sonra terfi kartı değil, kısa nefes
   g.events.emit('otResumed');
   return true;
 }
 
-/** Terfi kartı seçildi: başlangıç paketinde sıradaki kart, T6'dan beri kısa nefesten sonra (toplu overlay yok). */
+/** Kart seçildi: başlangıç paketinde sıradaki (ikramiye) kart, T6'dan beri kısa nefesten sonra (toplu overlay yok). */
 export function otChosen(g: GameScene) {
   const o = g.ot;
   if (!o || o.burst <= 0) return;
   if (--o.burst > 0) {
-    g.pendingLv++;
+    g.grantBonus(1);
     g.lvlReady = holdFor(g.rt, g.rt); // T6: paketin kartları da tek tek, aralarında pace.card.gap
   }
 }

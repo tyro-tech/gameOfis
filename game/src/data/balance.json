@@ -6,7 +6,7 @@
       "_": "Tek tempo (F5X, Cenk 2026-12-10: tempo seçimi yok; boss hariç 3 dk, boss saati tutar, toplam ~5–6 dk). F6B: tam mesai (full) dalı silindi",
       "_scale": "oyun saati hızı: gerçek sn başına oyun sn (900 / scale = gerçek süre)",
       "scale": 5,
-      "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz",
+      "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz. T1 (2026-12-12, balance-spec §20): 7 T6 öncesi güçlü sv'yi kurtarıyordu; T7 ikame puanıyla 6,5'te güçlü sv 18–19, 7'de öğleden sonra boss 6,4 sn (KIRMIZI) → 6,5 kaldı",
       "xp": 6.5,
       "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2",
       "bossHp": 1.9,
@@ -436,7 +436,7 @@
         }
       },
       "gapPmMed": {
-        "_": "terfi aralığı öğleden sonra, medyan",
+        "_": "terfi aralığı öğleden sonra, medyan: ardışık terfi (SV artan) ekranları arası; ikramiye (zarf) ekranı aralığı bölmez (T1 2026-12-12, balance-spec §20)",
         "orta,guclu": {
           "quick": [18, 35]
         }
@@ -616,7 +616,7 @@
         }
       },
       "floorPm": {
-        "_": "öğleden sonra puan terfilerinin (zarf hariç) tabanda bekleme oranı: taban güvenlik ağı, çözüm değil. G1: Faz A ayar turu puan çarpanını (pace.xp 6 → 7,5) bilerek artırdı; o günden beri kısa %11–17, tam %8–12 (N=32) ve terfi aralığı medyanı bantta (ös 19–31 sn). Bant %10 → kısa %20 / tam %15. G2 (2026-12-11, N=12, balance-spec §17): tek tempo (F6B) sonrası öğleden sonranın yarısı boss; boss arası tempo tavanı taban (12 sn), oran grup açık %19–28, grup kapalı %19–32 (fark yok), puan/eşik/grup kolları (xp.need.pow, enemy.gemT, waves.forms, share, carry) oynatmadı → bant %20 → %30 (boss arası terfilerin en çok ~1/3'ü tabanda)",
+        "_": "öğleden sonra puan terfilerinin (zarf hariç) tabanda bekleme oranı: taban güvenlik ağı, çözüm değil. G1: Faz A ayar turu puan çarpanını (pace.xp 6 → 7,5) bilerek artırdı; o günden beri kısa %11–17, tam %8–12 (N=32) ve terfi aralığı medyanı bantta (ös 19–31 sn). Bant %10 → kısa %20 / tam %15. G2 (2026-12-11, N=12, balance-spec §17): tek tempo (F6B) sonrası öğleden sonranın yarısı boss; boss arası tempo tavanı taban (12 sn), oran grup açık %19–28, grup kapalı %19–32 (fark yok), puan/eşik/grup kolları (xp.need.pow, enemy.gemT, waves.forms, share, carry) oynatmadı → bant %20 → %30 (boss arası terfilerin en çok ~1/3'ü tabanda). T1 (2026-12-12, §20): yalnız terfi → terfi beklemesi sayılır; ikramiye ekranından sonraki bekleme kart temposudur (pace.card, T6), taban değil",
         "orta,guclu": {
           "quick": [null, 0.3]
         }
