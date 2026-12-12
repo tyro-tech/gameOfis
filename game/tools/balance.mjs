@@ -209,17 +209,9 @@ for (const K of STRESS)
         );
       await pg.reload();
       await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
-      await pg.evaluate(
-        ([persona, seed, OVR, agenda, curse, ot]) => {
-          if (OVR?.[persona]) Object.assign(window.__ofisData.PERSONA[persona], OVR[persona]);
-          window.__ofis.scene
-            .getScene('Title')
-            .scene.start('Game', { persona, seed, manual: true, agenda, curse, ot: ot || undefined });
-        },
-        [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null],
-      );
-      await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
-      // TUNE: veri JSON'unu kayıt etmeden dene (Vite geliştirme sunucusu; aynı modül örneği oyunun okuduğu nesne)
+      // TUNE: veri JSON'unu kayıt etmeden dene (Vite geliştirme sunucusu; aynı modül örneği oyunun okuduğu nesne).
+      // Sahne başlamadan önce (T11): sonra uygulanınca başlangıçta okunan değerler (ör. Fazla Mesai 1. saat iş yükü,
+      // persona `p.dtk`) eski kalıyordu; TUNE ölçümü kayıtlı JSON'dan sapıyordu.
       if (TUNE)
         await pg.evaluate(async (T) => {
           // derin birleştirme: iç nesneler yerinde kalır (oyun aynı nesneye referans tutar, ör. BAL.pace.quick)
@@ -232,6 +224,16 @@ for (const K of STRESS)
           for (const [k, v] of Object.entries(T))
             deep((await import(`/src/data/${k}.json?import`)).default, v);
         }, TUNE);
+      await pg.evaluate(
+        ([persona, seed, OVR, agenda, curse, ot]) => {
+          if (OVR?.[persona]) Object.assign(window.__ofisData.PERSONA[persona], OVR[persona]);
+          window.__ofis.scene
+            .getScene('Title')
+            .scene.start('Game', { persona, seed, manual: true, agenda, curse, ot: ot || undefined });
+        },
+        [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null],
+      );
+      await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       // MODFX: dal fx denemesi (aynı modül örneği: oyun aynı wd.json nesnesini okur)
       if (MODFX)
         await pg.evaluate(async (M) => {
