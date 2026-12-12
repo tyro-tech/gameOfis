@@ -42,10 +42,13 @@ function six(raw: Record<string, unknown>) {
   MIGRATIONS[6](d); // 7 → 8 takvim kapsamı (F4H)
   MIGRATIONS[7](d); // 8 → 9 mod başına VS sayacı (F5O): düz sayaç düşer
   MIGRATIONS[8](d); // 9 → 10 tek tempo (F6B): prefs.pace, fullWins, tips 'ogle' düşer
+  MIGRATIONS[9](d); // 10 → 11 Gün Defteri (T20): boş `lines.days`
   return d;
 }
-/** 9 → 10 (F6B) beklenen nesneye: tempo ve tam mesai sayacı düşer */
-const ten = <T extends object>(o: T): T => MIGRATIONS[8](structuredClone(o) as RawSave) as T;
+/** 10 → 11 (T20) beklenen nesneye: boş Gün Defteri */
+const eleven = <T extends object>(o: T): T => MIGRATIONS[9](structuredClone(o) as RawSave) as T;
+/** 9 → 10 (F6B) beklenen nesneye: tempo ve tam mesai sayacı düşer (ardından 10 → 11) */
+const ten = <T extends object>(o: T): T => eleven(MIGRATIONS[8](structuredClone(o) as RawSave) as T);
 const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
 
 /** sayı alanlarında NaN/Infinity yok (iç içe) */
@@ -57,9 +60,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 10 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 11 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo, T20 Gün Defteri)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(10);
+    expect(CURRENT).toBe(11);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -542,12 +545,12 @@ describe('9 → 10: tek tempo, Öğle Arası yok (F6B)', () => {
     expect('fullWins' in r.data).toBe(false);
     expect(r.data.tips).toEqual(['terfi', 'kapsam', 'tadil']);
     expect([r.data.wins, r.data.friWins, r.data.runs]).toEqual([raw.wins, raw.friWins, raw.runs]);
-    expect(r.data).toEqual({ ...defaults(), ...json('v10-single-pace.json') });
+    expect(r.data).toEqual(eleven({ ...defaults(), ...json('v10-single-pace.json'), schema: CURRENT }));
   });
   it('v10 fixture olduğu gibi açılır; iki kez koşmak zararsız; prefs/tips yoksa ya da bozuksa dokunmaz', () => {
     const r = loadSave(text('v10-single-pace.json'), null);
     expect(r.from).toBe(10);
-    expect(r.data).toEqual({ ...defaults(), ...json('v10-single-pace.json') });
+    expect(r.data).toEqual(eleven({ ...defaults(), ...json('v10-single-pace.json'), schema: CURRENT }));
     expect(MIGRATIONS[8](structuredClone(r.data) as never)).toEqual(r.data);
     expect(MIGRATIONS[8]({ schema: 9 })).toEqual({ schema: 9 });
     expect(MIGRATIONS[8]({ schema: 9, prefs: 'x', tips: 'y', fullWins: 'z' })).toEqual({
@@ -559,5 +562,68 @@ describe('9 → 10: tek tempo, Öğle Arası yok (F6B)', () => {
   it('şema 10 kayıtta araç pace yazmışsa normalize düşürür', () => {
     const d = normalize({ ...defaults(), prefs: { mode: null, pace: 'full', persona: null } });
     expect(d.prefs).toEqual({ mode: null, persona: null });
+  });
+});
+
+describe('10 → 11: Gün Defteri (T20, ADR 0021)', () => {
+  it('defteri olmayan eski kayıt açılır: days boş, hata yok; geri kalan aynen', () => {
+    const r = loadSave(text('v10-single-pace.json'), null);
+    expect(r).toMatchObject({ from: 10, locked: false, bad: null });
+    expect(r.data.schema).toBe(11);
+    expect(r.data.lines.days).toEqual({});
+    expect(r.data.lines.hist).toEqual((json('v10-single-pace.json').lines as { hist: unknown }).hist);
+    expect(MIGRATIONS[9]({ schema: 10 })).toEqual({ schema: 10 });
+  });
+  it('v11 fixture olduğu gibi açılır; yükle → yaz → yükle aynı (days, at korunur)', () => {
+    const raw = json('v11-day-log.json'),
+      r = loadSave(text('v11-day-log.json'), null);
+    expect(r).toMatchObject({ from: 11, locked: false, bad: null });
+    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data.lines.days?.story?.map((d) => d.day)).toEqual([3, 2]);
+    expect(r.data.lines.at).toEqual({
+      story: { 'hub.murat.talk.1': 1003 },
+      survivor: { 'bossIntro.bedo.1': 11 },
+    });
+    expect(loadSave(JSON.stringify(r.data), null).data).toEqual(r.data);
+    expect(MIGRATIONS[9](structuredClone(r.data) as never)).toEqual(r.data);
+  });
+  it('bozuk days/at onarılır: yanlış tip ve NaN düşer, takvim başına en çok 7, en yeni başta, gün tekil', () => {
+    const log = (day: number, x: object = {}) => ({
+      tour: 1,
+      day,
+      persona: 'pinar',
+      win: true,
+      tries: 1,
+      ...x,
+    });
+    const d = normalize({
+      ...defaults(),
+      lines: {
+        hist: {},
+        seen: [],
+        days: {
+          story: [
+            log(1),
+            log(NaN),
+            'x',
+            null,
+            log(9, { tries: 'çok', killers: [3, 'kuyruk', 'kuyruk'], pick: { murat: 'zıpla', boss: 'cut' } }),
+            ...[2, 3, 4, 5, 6, 7, 8].map((n) => log(n)),
+            log(8, { persona: 'ibo' }),
+          ],
+          survivor: 'bozuk',
+          kayip: [log(1)],
+        },
+        at: { story: { a: 1003, b: NaN, c: 990, d: 'x' }, survivor: [] },
+      },
+    } as never);
+    const S = d.lines.days!.story!;
+    expect(S.map((x) => x.day)).toEqual([9, 8, 7, 6, 5, 4, 3]);
+    expect(S[0]).toMatchObject({ tries: 1, killers: ['kuyruk'], pick: { boss: 'cut' }, week: 2, dow: 4 });
+    expect(S[0].pick.murat).toBeUndefined();
+    expect(d.lines.days!.survivor).toBeUndefined();
+    expect('kayip' in d.lines.days!).toBe(false);
+    expect(d.lines.at).toEqual({ story: { a: 1003 } });
+    expect(finiteDeep(d)).toEqual([]);
   });
 });

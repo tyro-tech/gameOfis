@@ -3,7 +3,7 @@ import MUH from '../../data/muhabbet.json';
 import POLICY from '../../data/lines/policy.json';
 import COND_PACK from '../../data/lines/conditional.json';
 import { assignIds, type RawLine } from './ids';
-import type { Channel, Cond, GateInfo, Line } from './types';
+import { DAY_CHANNELS, DAY_COND_KEYS, type Channel, type Cond, type GateInfo, type Line } from './types';
 
 /**
  * Okuma adaptörü (ADR 0017 geçiş planı adım 2): bugünkü dağınık diyalog JSON'larını okuma anında tek şemaya
@@ -289,5 +289,14 @@ export function adaptRaw(src: LegacySrc = LEGACY, all = false): Out {
 /** Kalıcı kimlikli satırlar + onay kapıları. all: onaysız grupları da kat (kapsama ve defter için). */
 export function adaptLines(src: LegacySrc = LEGACY, all = false): { lines: Line[]; gates: GateInfo[] } {
   const o = adaptRaw(src, all);
-  return { lines: assignIds(o.raw), gates: o.gates };
+  return { lines: assignIds(o.raw).map(dayCd), gates: o.gates };
+}
+
+/**
+ * ADR 0021 §1.5: "dün" ya da önceki seçim koşullu satır (gün birimli kanalda) `once`/`cd` taşımıyorsa `cd: 1` gün
+ * alır: aynı günün yeniden denemesinde ikinci kez çıkmaz.
+ */
+export function dayCd(l: Line): Line {
+  if (l.once || l.cd !== undefined || !DAY_CHANNELS.includes(l.ch)) return l;
+  return DAY_COND_KEYS.some((k) => l.when?.[k] !== undefined) ? { ...l, cd: 1 } : l;
 }

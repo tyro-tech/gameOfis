@@ -4,8 +4,8 @@ import type { Cond, Line, LineMem, PickCtx, Range } from './types';
 /**
  * Tek saf seçici (ADR 0017 §2). Sıra: kanal + konuşmacı + tetik (önceden indeksli) → `when` koşulları → `once` ve
  * `cd` → hafıza yasakları (`block`, `ban`) → en yüksek `pri` bandı (boşsa bir alt bant; `soft` bantta zarla, D2) →
- * önceki mesailerde söylenmemişler (`past`) → süzgeç (`gate`) → bant içinde `freshPick` (ağırlık × tazelik, bir önceki
- * gelmez). Aynı girdi → aynı satır: rastgelelik tek sayı `r` ([0,1); çağıran katman tohumundan çeker; yumuşak bant
+ * önceki mesailerde söylenmemişler (`past`) → süzgeç (`gate`) → bant içinde `freshPick` (ağırlık × özgüllük ×
+ * tazelik, bir önceki gelmez; ADR 0021). Aynı girdi → aynı satır: rastgelelik tek sayı `r` ([0,1); çağıran katman tohumundan çeker; yumuşak bant
  * zarı da bu sayıdan bölünerek çıkar). Math.random yok, Phaser yok, kayıt yok; hafızayı çağıran verir ve yazar
  * (`memory.ts`).
  */
@@ -33,6 +33,15 @@ const inRange = (v: number | undefined, r: Range | undefined) =>
   (v !== undefined && Number.isFinite(v) && v >= (r.min ?? -Infinity) && v <= (r.max ?? Infinity));
 const oneOf = (v: string | undefined, L: readonly string[] | undefined) =>
   L === undefined || (v !== undefined && L.includes(v));
+/** Bağlam listesinden biri koşul listesinde (Defter: `yKiller`, `yBoss`, `yBeat`). */
+const anyOf = (v: readonly string[] | undefined, L: readonly string[] | undefined) =>
+  L === undefined || (v !== undefined && v.some((x) => L.includes(x)));
+/** Sahne → seçim eşleşmesi: hepsi tutsun. */
+const picksOk = (v: Readonly<Record<string, string>> | undefined, c: Record<string, string> | undefined) =>
+  c === undefined || (v !== undefined && Object.entries(c).every(([k, ch]) => v[k] === ch));
+/** Eksen/boss → aralık; bağlam nesnesi varsa eksik anahtar 0 (dün değişmeyen eksen, hiç devrilmeyen boss). */
+const rangesOk = (v: Readonly<Record<string, number>> | undefined, c: Record<string, Range> | undefined) =>
+  c === undefined || (v !== undefined && Object.entries(c).every(([k, r]) => inRange(v[k] ?? 0, r)));
 
 /** Bağlam etiketi eşleşmesi (`!x`: x yokken). */
 export const tagOk = (t: string, tags: ReadonlySet<string> | undefined) =>
@@ -46,12 +55,50 @@ export function condOk(c: Cond | undefined, x: PickCtx, mem: LineMem = {}): bool
   if (!inRange(x.fesih, c.fesih) || !inRange(x.fesihToday, c.fesihToday)) return false;
   if (!inRange(x.tries, c.tries) || !inRange(x.deathStreak, c.deathStreak)) return false;
   if (c.rel) for (const [k, r] of Object.entries(c.rel)) if (!inRange(x.rel?.[k], r)) return false;
-  if (!oneOf(x.lastDeath, c.lastDeath) || !oneOf(x.lastBoss, c.lastBoss)) return false;
+  if (!oneOf(x.lastDeath, c.lastDeath)) return false;
   if (c.seen?.some((id) => !mem.seen?.has(id))) return false;
   if (c.notSeen?.some((id) => mem.seen?.has(id))) return false;
   if (c.flag?.some((f) => !x.flags?.has(f))) return false;
   if (c.tags?.some((t) => !tagOk(t, x.tags))) return false;
+  // Gün Defteri (ADR 0021): "dün" yoksa alanlar tanımsız, koşul tutmaz
+  if (c.yWin !== undefined && x.yWin !== c.yWin) return false;
+  if (!inRange(x.yTries, c.yTries) || !inRange(x.winStreak, c.winStreak)) return false;
+  if (!anyOf(x.yKiller, c.yKiller) || !anyOf(x.yBoss, c.yBoss) || !anyOf(x.yBeat, c.yBeat)) return false;
+  if (!picksOk(x.yPick, c.yPick) || !picksOk(x.prevPick, c.prevPick)) return false;
+  if (!oneOf(x.yCurse, c.yCurse) || !oneOf(x.yAgenda, c.yAgenda)) return false;
+  if (
+    c.personaChanged !== undefined &&
+    (x.yPersona === undefined || x.persona === undefined || (x.yPersona !== x.persona) !== c.personaChanged)
+  )
+    return false;
+  if (!rangesOk(x.relDelta, c.relDelta) || !rangesOk(x.beaten, c.beaten)) return false;
   return true;
+}
+
+/**
+ * Özgüllük (ADR 0021 §3.4; Valve "en özgül kural"): `1 + 0,5 × (koşul sayısı − 1)`, en az 1. Her etiket, her eksen /
+ * sahne / boss girdisi bir koşul; `mode` ve `persona` kapıdır, sayılmaz (havuzun hepsi aynı kapıyı taşır). Açık `w`
+ * özgüllüğü ezer: eski ağırlıklı havuzlar (Murat hitabı `1 + 2 · etiket`, çok etiketli fısıltı) aynen kalır.
+ */
+export function specificity(c: Cond | undefined): number {
+  if (!c) return 1;
+  let n = 0;
+  for (const [k, v] of Object.entries(c) as [keyof Cond, unknown][]) {
+    if (k === 'mode' || k === 'persona' || v === undefined) continue;
+    if (k === 'tags' || k === 'seen' || k === 'notSeen' || k === 'flag') n += (v as unknown[]).length;
+    else if (k === 'rel' || k === 'yPick' || k === 'prevPick' || k === 'relDelta' || k === 'beaten')
+      n += Object.keys(v as object).length;
+    else n++;
+  }
+  return Math.max(1, 1 + 0.5 * (n - 1));
+}
+/** Bant içi ağırlık: açık `w`, yoksa özgüllük (sonuç önbellekte: satır nesnesi değişmez). */
+const WEIGHT = new WeakMap<Line, number>();
+export function weightOf(l: Line): number {
+  if (l.w !== undefined) return l.w;
+  let w = WEIGHT.get(l);
+  if (w === undefined) WEIGHT.set(l, (w = specificity(l.when)));
+  return w;
 }
 
 /** Aday satırlar: tetik eşleşen (konuşmacıya özel, sonra `*`), koşulu tutan, `once`/`cd` dışı. Kaynak sırasıyla. */
@@ -66,8 +113,9 @@ export function eligible(ix: LineIndex, x: PickCtx, mem: LineMem = {}): Line[] {
     for (const l of L) {
       if (l.once && mem.seen?.has(l.id)) continue;
       if (l.cd !== undefined && x.now !== undefined) {
+        // geride kalan an (başka takvimin/turun damgası, `day-log.ts dayStamp`) bekletmez
         const at = mem.at?.[l.id];
-        if (at !== undefined && x.now - at < l.cd) continue;
+        if (at !== undefined && x.now >= at && x.now - at < l.cd) continue;
       }
       if (condOk(l.when, x, mem)) out.push(l);
     }
@@ -136,11 +184,5 @@ export function pickLine(ix: LineIndex, x: PickCtx, mem: LineMem, r: number): Li
     const g = mem.gate(c);
     if (g.length) c = g;
   }
-  return freshPick(
-    c,
-    (l) => l.id,
-    (l) => l.w ?? 1,
-    mem.recent ?? [],
-    Math.min(r, 1 - Number.EPSILON),
-  );
+  return freshPick(c, (l) => l.id, weightOf, mem.recent ?? [], Math.min(r, 1 - Number.EPSILON));
 }

@@ -1,3 +1,5 @@
+import { DAY_TAG_NS } from './lines/day-log';
+
 /**
  * Bağlam etiketleri (Cenk 2026-12-01: "bu replikler uygun zamanda uygun yerde kullanılırsa çok daha iyi").
  *
@@ -49,6 +51,8 @@ export function knownState(key: string) {
 }
 /** Ad alanlı etiketlerin adları (`ad:değer`). */
 export const CTX_NS = ['curse', 'agenda', 'mod', 'morn', 'week', 'last'] as const;
+/** Gün Defteri takma ad etiketlerinin ad alanları (ADR 0021; `lines/day-log.ts dayTags`): `ypick:murat-cut`… */
+export const DAY_CTX_NS = DAY_TAG_NS;
 export const DAY_TAGS = ['pzt', 'sal', 'car', 'per', 'cum'] as const;
 export const TIME_TAGS = ['sabah', 'ogle', 'aksam'] as const;
 export const STATE_TAGS = ['mudur', 'kritik', 'ilk'] as const;
@@ -82,6 +86,8 @@ export interface CtxIn {
   morn?: string | null;
   week?: number;
   last?: string | null;
+  /** Gün Defteri takma adları (olduğu gibi eklenir; `GameScene.dayTags`) */
+  day?: readonly string[];
 }
 /** O anki bağlam etiketleri. */
 export function ctxTags(c: CtxIn): Set<string> {
@@ -102,6 +108,7 @@ export function ctxTags(c: CtxIn): Set<string> {
     const v = c[ns];
     if (v !== undefined && v !== null && v !== '') s.add(`${ns}:${v}`);
   }
+  for (const t of c.day ?? []) s.add(t);
   return s;
 }
 
@@ -109,7 +116,8 @@ export function ctxTags(c: CtxIn): Set<string> {
 export function knownTag(tag: string, enemyTypes: Iterable<string>) {
   const t = tag.startsWith('!') ? tag.slice(1) : tag;
   const ns = t.indexOf(':');
-  if (ns > 0) return (CTX_NS as readonly string[]).includes(t.slice(0, ns)) && t.length > ns + 1;
+  if (ns > 0)
+    return ([...CTX_NS, ...DAY_CTX_NS] as readonly string[]).includes(t.slice(0, ns)) && t.length > ns + 1;
   const all = new Set<string>([...DAY_TAGS, ...TIME_TAGS, ...STATE_TAGS, ...enemyTypes]);
   return all.has(t);
 }

@@ -178,6 +178,17 @@ export function recordQuiet(sv: { secim?: DaySecim | null }, scene: ChoiceScene)
 export const sceneDone = (s: DaySecim | null | undefined, scene: ChoiceScene) =>
   !!s?.[scene] || !!s?.quiet?.includes(scene);
 
+/** Bugünkü seçimlerin yazdığı Gün Defteri bayrakları (`fx.flag`; ADR 0021 §2). Cevapsız sahne yazmaz. */
+export function choiceFlags(secim: DaySecim | null | undefined, data: ChoiceData = CH): string[] {
+  const out: string[] = [];
+  for (const s of SCENES) {
+    const ch = secim?.[s],
+      f = ch ? data.scenes[s].fx[ch]?.flag : undefined;
+    if (f && !out.includes(f)) out.push(f);
+  }
+  return out;
+}
+
 /** Çarpan yazısı: 1.5 → "×1,5" (systems/num-fmt.ts). */
 export const xs = mulText;
 /** Boss adı (tutanak). */

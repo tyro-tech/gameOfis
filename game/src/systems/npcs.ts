@@ -162,6 +162,7 @@ export function muratCtxTags(s: GameScene, visit: number, dry = false) {
     last: s.speech?.lastEvent ?? null,
     visit,
     ...(dry ? { tea: 'yok' as const } : {}),
+    day: s.dayTags,
   });
 }
 

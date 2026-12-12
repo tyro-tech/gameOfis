@@ -2,6 +2,7 @@
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
 import { CAL_KEYS, emptyCal, emptyStory, type CalScope } from './calendar';
 import { lineId, lineIdOf } from './gen';
+import { cleanAt, cleanBook } from './lines/day-log';
 import { STREAM, emptyLineSave, fesihOf, type LineSave } from './lines/memory';
 import { MODE_IDS, type ModeId } from './mode';
 import type { SaveData } from './save';
@@ -91,6 +92,13 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     if (Array.isArray(d.tips)) d.tips = d.tips.filter((x) => x !== 'ogle');
     return d;
   },
+  // 10 → 11 (T20, ADR 0021): Gün Defteri `lines.days` (takvim başına son 7 oyun günü) ve gün birimli `cd` anları
+  // `lines.at`. Eski kayıt boş defterle başlar (geriye dönük doldurma yok: `secim` gün sonunda silinmişti); ilk gün
+  // "dün" koşulları tutmaz. Şema artışı: eski sürüm sekmesi yeni kaydı kilitli tanısın, defteri ezmesin.
+  (d) => {
+    if (isObj(d.lines)) d.lines.days ??= {};
+    return d;
+  },
 ];
 
 /** Eski tek takvimli kayıtta Hikâye oynanmış mı (8. şema göçü): Hikâye sonu, pano ipucu ya da tur izi. */
@@ -157,7 +165,7 @@ export function moveLineHist(d: RawSave) {
   if (Array.isArray(d.seenMid))
     for (const m of d.seenMid) if (typeof m === 'string' && !seen.includes(`mid:${m}`)) seen.push(`mid:${m}`);
   delete d.seenMid;
-  d.lines = { hist, seen };
+  d.lines = { ...L, hist, seen }; // sonraki şemaların alanları (fesih, days, at) korunur: adım iki kez koşsa da aynı
 }
 /** Bu kodun yazdığı şema. */
 export const CURRENT = MIGRATIONS.length + 1;
@@ -338,6 +346,9 @@ export function normalize(d: RawSave): SaveData {
       : {},
     seen: [...new Set(strList(ln.seen))],
     ...(isObj(ln.fesih) ? { fesih: fesihOf(ln as Partial<LineSave>) } : {}),
+    // schema 11: Gün Defteri ve gün damgaları; bozuk kayıt düşer, takvim başına en çok 7 (lines/day-log.ts)
+    ...(ln.days !== undefined ? { days: cleanBook(ln.days) } : {}),
+    ...(ln.at !== undefined ? { at: cleanAt(ln.at) } : {}),
   };
   // schema 7: boss karşılaşma sayacı; bozuk değer (NaN, negatif, sayı değil) düşer, kesir aşağı
   const bm = isObj(o.bossMet) ? o.bossMet : {};

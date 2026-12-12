@@ -1,6 +1,8 @@
 import POLICY_ from '../../data/lines/policy.json';
-import { Save } from '../save';
+import { scopeOf } from '../calendar';
+import { Save, type SaveData } from '../save';
 import { adaptLines } from './adapt';
+import { FLAG_RULES, dayFacts, tourNo } from './day-log';
 import { LineMemory, fesihOf, type StreamOpt } from './memory';
 import { condOk, eligible, indexLines, pickLine } from './pick';
 import type { Line, LineMem, PickCtx } from './types';
@@ -40,7 +42,10 @@ export function answerIn(l: Line | null | undefined, x: PickCtx): Line | undefin
 }
 
 /** Tek hafıza: kayıttaki `lines` (Vaka'da tutulan kayıt dahil; `Save.release` aynı nesneyi yeniler). */
-export const LINES = new LineMemory(() => Save.lines);
+export const LINES = new LineMemory(
+  () => Save.lines,
+  () => Save.apply(scopeOf),
+);
 
 /**
  * Koşul sözlüğünün oyuncu durumu (ADR 0017 §2; D2): bugünün kaçıncı denemesi, son Fesih nedeni, aynı nedenle seri,
@@ -52,12 +57,40 @@ export function runCtx(tags?: ReadonlySet<string>, about?: string): Partial<Pick
   const f = fesihOf(Save.lines),
     last = f.last && (about === undefined || about === f.last) ? f.last : null;
   return {
+    ...dayCtx(),
     week: Save.weekNo(),
     tries: f.today + 1,
     fesihToday: f.today,
     ...(last ? { lastDeath: last } : {}),
     deathStreak: last && tags?.has(last) ? f.streak : 0,
   };
+}
+
+let dayKey = '',
+  daySrc: unknown = null,
+  dayVal: Partial<PickCtx> = {};
+/**
+ * Gün Defteri bağlamı (ADR 0021; sözlük §1.3): "dün", sahnenin önceki seçimi, süreli bayraklar (yalnız Hikâye
+ * takviminde, `day-log.ts READ_SCOPES`), seri ve boss karnesi (kalıcı, her mod). Mesai sayısı, gün, takvim ya da kayıt
+ * değişene dek aynı nesne (bark başına yeniden kurulmaz).
+ */
+export const dayCtx = (): Partial<PickCtx> => Save.apply(dayCtxOf);
+function dayCtxOf(sv: SaveData): Partial<PickCtx> {
+  const scope = scopeOf(sv),
+    tour = scope === 'story' ? tourNo(sv) : 0,
+    st = sv.stats,
+    key = `${sv.runs}|${sv.day}|${scope}|${tour}|${st?.streak}`;
+  if (key === dayKey && daySrc === sv.lines?.days) return dayVal;
+  dayKey = key;
+  daySrc = sv.lines?.days;
+  const beaten: Record<string, number> = {};
+  for (const [b, v] of Object.entries(st?.boss ?? {})) if (Number.isFinite(v?.kills)) beaten[b] = v.kills;
+  dayVal = {
+    ...dayFacts(sv.lines?.days, scope, tour, sv.day, FLAG_RULES),
+    winStreak: st && Number.isFinite(st.streak) ? st.streak : 0,
+    beaten,
+  };
+  return dayVal;
 }
 
 /** Akış politikası (`policy.json streams`; yoksa varsayılan). */

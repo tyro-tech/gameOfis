@@ -2,7 +2,9 @@ import { mulText } from './num-fmt';
 import { CHOICES, DAYRULE, DAYS, FAZ2, LOSE, TWISTS, T_END, type Twist, rideOf } from '../data';
 import { agendaPay } from './agenda';
 import { BAL, bossLeaveNext } from './balance';
-import { choicePay, v2On } from './choices';
+import { choiceFlags, choicePay, v2On } from './choices';
+import { scopeOf } from './calendar';
+import { FLAG_RULES, noteDay, tourNo } from './lines/day-log';
 import { selfTwistOk } from './self-murat';
 import { AXES, activeGifts, addRel, giftFx, giftsOf, relLine, relOf, unlockGifts } from './rel';
 import { contractName, contractPayMul } from './contract';
@@ -50,6 +52,8 @@ export interface RunResult {
   contract?: string;
   /** F6W toplanan altın (çeşit başına adet; özellik kapalıyken yok): gün sonunda çarpansız prime eklenir */
   bullion?: GoldBag;
+  /** karşılaşılan boss'lar (doğanlar; GM kaçtıysa da): Gün Defteri `bossMet` (ADR 0021) */
+  met?: string[];
 }
 export interface Pay {
   base: number;
@@ -284,6 +288,7 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
   sv.bestPay = Math.max(sv.bestPay ?? 0, pay.total);
   recordStats(sv, r, pay);
   gradeDayEnd(sv, { win: r.win, friday, persona: r.persona, grade: r.grade }); // R20: rozet + sonraki not
+  noteDayLog(sv, r, twist);
   sv.secim = null; // seçimler yalnız o gün (Cenk)
   sv.agenda = null;
   sv.curse = null;
@@ -298,6 +303,34 @@ export function applyDayEnd(sv: SaveData, r: RunResult, pay: Pay, twist: Twist |
     sv.next = null;
   }
   return { weekEnd: r.win && friday };
+}
+
+/**
+ * Gün Defteri (ADR 0021; `lines/day-log.ts`): oynanan takvimin bugünkü kaydı, seçimler silinmeden ve gün ilerlemeden
+ * önce. Yalnız `applyDayEnd` çağırır: Vaka, Fazla Mesai ve yarıda bırakılan mesai deftere yazmaz.
+ */
+function noteDayLog(sv: SaveData, r: RunResult, twist: Twist | null) {
+  if (!sv.lines) return;
+  const scope = scopeOf(sv);
+  noteDay(
+    (sv.lines.days ??= {}),
+    {
+      scope,
+      tour: scope === 'story' ? tourNo(sv) : 0,
+      day: sv.day,
+      persona: r.persona ?? 'pinar',
+      win: r.win,
+      killer: r.killer || 'zombie',
+      met: r.met,
+      beat: r.bosses?.map((b) => b.type),
+      secim: sv.secim,
+      curse: r.curse ?? sv.curse ?? null,
+      agenda: r.agenda ?? sv.agenda ?? null,
+      twist: twist?.id ?? null,
+      flags: choiceFlags(sv.secim),
+    },
+    FLAG_RULES,
+  );
 }
 
 /** Mesai sonu ekranının ana metni. Kazanınca yarının kuralı + twist etkisi, kaybedince ölüm sebebi + anlatıcı. */

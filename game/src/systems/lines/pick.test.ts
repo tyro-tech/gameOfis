@@ -97,7 +97,6 @@ describe('koşullar', () => {
       fesihToday: 2,
       rel: { murat: 6 },
       lastDeath: 'zombie',
-      lastBoss: 'gm',
       flags: new Set(['f']),
       tags: new Set(['pzt', 'curse:kamera']),
     };
@@ -113,7 +112,6 @@ describe('koşullar', () => {
           fesihToday: { min: 1 },
           rel: { murat: { min: 5 } },
           lastDeath: ['zombie'],
-          lastBoss: ['gm'],
           seen: ['s1'],
           notSeen: ['s2'],
           flag: ['f'],

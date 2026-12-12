@@ -15,6 +15,7 @@
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
 // Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
+// KUS=1 (T20, ADR 0021 §2): `murat.kus` bayrağı zorla açık (`?kus`): bugün çay yarım iyileştirir (Lafı kes ertesi günü).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
@@ -126,6 +127,7 @@ await pg.goto(
     // F5F: mod menüsü ve ocak varsayılan açık; bot Survivor akışını eski yoldan koşar (Personel Dosyası, ocaksız)
     '&modes=0&ocak=0' +
     (process.env.NOMOM ? '&nomom' : '') +
+    (process.env.KUS === '1' ? '&kus' : '') + // T20: dünkü "Lafı kes" bayrağı (murat.kus) zorla açık, çay yarım
     (process.env.BL === '1' ? '&bosslead=1' : process.env.BL === '0' ? '&bosslead=0' : '') + // BL1/BL2 Boss lider
     (process.env.GROUPS === '1' ? '&groups=1' : process.env.GROUPS === '0' ? '&groups=0' : '') + // F6L grup doğuşu
     (process.env.WALLS === '1' ? '&walls=1' : process.env.WALLS === '0' ? '&walls=0' : '') + // E6 duvar çarpışması

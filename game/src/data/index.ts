@@ -821,6 +821,8 @@ export interface ChoiceFx {
   bossDmg?: number;
   /** ilişki sayacı: eksen → ±1 (`boss` = sahnenin boss'unun ekseni, `v2.relAxis`) */
   rel?: Partial<Record<RelAxis | 'boss', number>>;
+  /** Gün Defteri bayrağı (ADR 0021; ömrü `data/lines/policy.json flags`): kazanılan gün sonunda yazılır */
+  flag?: string;
 }
 /** İlişki ekseni (Faz E §3): Murat Bey, Müdürler (Performans Müdürü, GM, Son Dakika Müdürü), Bedo. */
 export type RelAxis = 'murat' | 'mudur' | 'bedo';

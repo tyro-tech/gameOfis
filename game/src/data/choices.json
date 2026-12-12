@@ -210,6 +210,7 @@
       "murat": {
         "fx": {
           "listen": {
+            "flag": "murat.dinledi",
             "gossip": 10,
             "rel": {
               "murat": 1
@@ -227,6 +228,7 @@
             "xp": 1.1
           },
           "cut": {
+            "flag": "murat.kus",
             "noTea": true,
             "bar": 30,
             "spd": 1.1,
@@ -302,6 +304,7 @@
             }
           },
           "b": {
+            "flag": "mudur.kizgin",
             "spawn": 0.85,
             "angry": true,
             "rel": {
@@ -309,6 +312,7 @@
             }
           },
           "cut": {
+            "flag": "mudur.kizgin",
             "noShield": true,
             "firstHit": 0.1,
             "bar": 20,
@@ -383,12 +387,14 @@
             "bossHp": 0.9
           },
           "b": {
+            "flag": "boss.kizgin",
             "angry": true,
             "rel": {
               "boss": -1
             }
           },
           "cut": {
+            "flag": "boss.kizgin",
             "noShield": true,
             "firstHit": 0.08,
             "bar": 25,

@@ -1,4 +1,6 @@
+import type { CalScope } from '../calendar';
 import { HIST_CAP } from '../gen';
+import { pruneAt, type DayAt, type DayBook } from './day-log';
 import type { Line, LineMem } from './types';
 
 /**
@@ -18,6 +20,10 @@ export interface LineSave {
   seen: string[];
   /** Fesih geçmişi (koşul sözlüğü: `tries`, `deathStreak`, `lastDeath`); gün kuralı mesai sonunda `noteShift` yazar */
   fesih?: FesihLog;
+  /** Gün Defteri (ADR 0021; `day-log.ts`): takvim başına son 7 oyun günü (schema 11) */
+  days?: DayBook;
+  /** gün birimli `cd` anları (`seenDay`): takvim → satır id → gün damgası (`day-log.ts dayStamp`), 7 günden eskisi budanır */
+  at?: DayAt;
 }
 export interface FesihLog {
   /** son mesainin Fesih nedeni (düşman/boss tipi); son mesai kazanıldıysa null */
@@ -60,6 +66,11 @@ export interface StreamOpt {
   persist?: boolean;
   /** true: öncelik bantları yok, bütün adaylar eşit (pick.ts LineMem.flat) */
   flat?: boolean;
+  /**
+   * true: `cd` birimi oyun günü (ADR 0021; hub, cut, bossIntro, seçim sahneleri): anlar kayıtta `lines.at[takvim]`,
+   * `now` gün damgası (`day-log.ts dayStamp`). Yoksa anlar mesai içi (saniye; `beginRun` siler).
+   */
+  day?: boolean;
 }
 
 /**
@@ -97,10 +108,21 @@ export class LineMemory {
   private seenSrc: string[] | null = null;
 
   private get: () => LineSave;
-  /** get: kalıcı kayıt (oyun `Save.lines`; verilmezse kendi bellek içi kaydı: test, araç) */
-  constructor(get?: () => LineSave) {
+  private scope: () => CalScope;
+  /**
+   * get: kalıcı kayıt (oyun `Save.lines`; verilmezse kendi bellek içi kaydı: test, araç). scope: oynanan takvim
+   * (gün birimli `cd` anları takvim başına; verilmezse Hikâye).
+   */
+  constructor(get?: () => LineSave, scope?: () => CalScope) {
     const own = emptyLineSave();
     this.get = get ?? (() => own);
+    this.scope = scope ?? (() => 'story');
+  }
+
+  /** Oynanan takvimin gün birimli `cd` anları (kayıtta; yoksa açılır). */
+  dayAt(scope: CalScope = this.scope()): Record<string, number> {
+    const L = this.get();
+    return ((L.at ??= {})[scope] ??= {});
   }
 
   /** Yeni mesai: mesai içi bilgiyi unut (kalıcı akışlar kayıtta kalır). */
@@ -137,7 +159,11 @@ export class LineMemory {
     const persist = o.persist !== false,
       L = this.recent(key, persist),
       n = this.runN.get(key) ?? 0,
-      m: { -readonly [K in keyof LineMem]: LineMem[K] } = { recent: L, seen: this.seen(), at: this.at };
+      m: { -readonly [K in keyof LineMem]: LineMem[K] } = {
+        recent: L,
+        seen: this.seen(),
+        at: o.day ? this.dayAt() : this.at,
+      };
     if (o.block) m.block = new Set(L.slice(0, Math.min(n, o.block)));
     if (o.ban) m.ban = o.ban;
     if (o.flat) m.flat = true;
@@ -165,6 +191,13 @@ export class LineMemory {
     if (S instanceof Map) S.set(key, L);
     else S[key] = L;
     if (l.once) this.markSeen(l.id);
-    if (l.cd !== undefined && now !== undefined) this.at[l.id] = now;
+    if (l.cd !== undefined && now !== undefined) {
+      if (!o.day) this.at[l.id] = now;
+      else {
+        const at = this.dayAt();
+        at[l.id] = now;
+        pruneAt(at, now);
+      }
+    }
   }
 }

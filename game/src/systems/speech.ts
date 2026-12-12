@@ -193,6 +193,7 @@ export class Speech {
       morn: s.morn,
       week: s.tutorial ? undefined : Save.weekNo(),
       last: this.lastEvent,
+      day: s.dayTags,
     });
   }
 

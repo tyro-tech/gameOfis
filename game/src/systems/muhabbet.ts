@@ -1,4 +1,5 @@
 import { DIALOG } from '../data';
+import { DAY_TAG_NS } from './lines/day-log';
 import MUH_ from '../data/muhabbet.json';
 import { BOOK, LINES, POLICY, answerOf, canSay, peek, say, streamOpt } from './lines/book';
 import { STREAM, type LineMemory } from './lines/memory';
@@ -43,6 +44,8 @@ export interface MuratCtx {
   visit?: number;
   /** çaysız ziyaret (choices.json `murat.cut.noTea`) */
   tea?: 'yok';
+  /** Gün Defteri takma adları (ADR 0021; olduğu gibi eklenir): `ypick:murat-cut`, `flag:murat.kus`, `mod:muratkus` */
+  day?: readonly string[];
 }
 
 export const NAMESPACES = [
@@ -59,6 +62,7 @@ export const NAMESPACES = [
   'last',
   'visit',
   'tea',
+  ...DAY_TAG_NS,
 ] as const;
 
 export function muratTags(c: MuratCtx): Set<string> {
@@ -79,6 +83,7 @@ export function muratTags(c: MuratCtx): Set<string> {
   if (c.last) s.add(`last:${c.last}`);
   if (c.visit) s.add(`visit:${c.visit}`);
   if (c.tea) s.add(`tea:${c.tea}`);
+  for (const t of c.day ?? []) s.add(t);
   return s;
 }
 

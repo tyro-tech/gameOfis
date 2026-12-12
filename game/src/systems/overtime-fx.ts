@@ -162,7 +162,8 @@ export function startOt(g: GameScene, entry: OtEntry) {
   g.bands = [];
   if (entry === 'title') {
     // Özlük Hakları uygulanır; gün kuralı, gündem, sabah, ruh hali, dünkü twist yok
-    g.mod = g.morn = g.mood = g.agenda = g.curse = null;
+    g.mod = g.teaMod = g.morn = g.mood = g.agenda = g.curse = null;
+    g.dayTags = [];
     g.rule = 'ot';
     g.p.revive = (PERSONA[g.persona].revive || 0) + Save.up('rapor');
     // başlangıç paketi: `starter` kart tek tek (choose → otChosen); T1 (CEO 2026-12-12): SV artırmayan ikramiye kartı

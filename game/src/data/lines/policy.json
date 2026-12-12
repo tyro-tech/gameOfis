@@ -11,6 +11,13 @@
     "hand": { "cap": 6 },
     "intro": { "cap": 6, "flat": true }
   },
+  "_flags": "Bayrak ömrü (ADR 0021, docs/design/dynamic-dialogue-facts.md §2): seçimin etkisi yazar (choices.json v2 fx.flag), gün sonunda Gün Defterine geçer. days: yazıldığı günden sonra kaç oyun günü geçerli; scene: o sahne bir kez daha oynanınca biter. murat.kus tek mekanik bayrak (ertesi gün çay muratkus değeri; systems/lines/day-log.ts teaMod).",
+  "flags": {
+    "murat.kus": { "days": 1 },
+    "murat.dinledi": { "days": 1 },
+    "mudur.kizgin": { "days": 5, "scene": "mudur" },
+    "boss.kizgin": { "days": 5, "scene": "boss" }
+  },
   "_kinds": "Murat'ın konuşma türü ağırlıkları (Cenk 2026-12-01: kulağa fısıltı en sık). none: o ziyarette muhabbet yok. Serkan'a laf yalnız Serkan oynanırken.",
   "kinds": {
     "base": { "whisper": 0.55, "talk": 0.35, "serkan": 0, "none": 0.1 },

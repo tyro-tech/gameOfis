@@ -35,6 +35,7 @@ import {
   clueText,
   hubCtx,
   hubHas,
+  hubNow,
   hubSay,
   speakerName,
   type HubBase,
@@ -130,7 +131,7 @@ export class HubScene extends Phaser.Scene {
       lastDay: hubLastDay(sv.day, e.win),
       fesih: Number.isFinite(sv.fesih) ? sv.fesih : 0,
       rel: (sv.rel ?? undefined) as Record<string, number> | undefined,
-      now: Number.isFinite(sv.runs) ? sv.runs : 0,
+      now: hubNow(sv),
     }));
     this.slice = sliceOn(e.mode, e.persona, location.search);
     const last = this.base.lastDay;

@@ -16,6 +16,8 @@
  */
 export const CHANNELS = ['bark', 'npc', 'bossLead', 'bossIntro', 'hub', 'cut', 'ui'] as const;
 export type Channel = (typeof CHANNELS)[number];
+/** `cd` birimi oyun günü olan kanallar (ADR 0021; anlar kayıtta `lines.at`); öbürlerinde saniye. */
+export const DAY_CHANNELS: readonly Channel[] = ['hub', 'cut', 'bossIntro'];
 
 /** Kapalı aralık; eksik uç sınırsız. */
 export interface Range {
@@ -44,7 +46,6 @@ export interface Cond {
   deathStreak?: Range;
   rel?: Record<string, Range>;
   lastDeath?: string[];
-  lastBoss?: string[];
   /** bu satır id'lerinin hepsi görülmüş */
   seen?: string[];
   /** bu satır id'lerinin hiçbiri görülmemiş */
@@ -55,7 +56,50 @@ export interface Cond {
    * `curse:kamera`; npc `day:cum`, `persona:pinar`, `mood:neyse` (bugünkü `speech-ctx` ve `muhabbet` etiketleri).
    */
   tags?: string[];
+  // --- Gün Defteri (ADR 0021; sözlük docs/design/dynamic-dialogue-facts.md §1.3). "Dün" = aynı takvim + tur, gün − 1;
+  // yoksa (boş defter, yeni tur, Survivor bağlamı dalga 1'de) alanlar tanımsız, koşul tutmaz. Yalnız gün birimli
+  // kanallarda (hub, cut, bossIntro; `validate.ts`); varsayılan `cd: 1` gün (`adapt.ts`).
+  /** dün kazanıldı mı (bugün gün yalnız kazanınca ilerler: hep true; açık soru için durur) */
+  yWin?: boolean;
+  /** dünün deneme sayısı (1 temiz gün, ≥ 2 zor gün) */
+  yTries?: Range;
+  /** dünün başarısız denemelerinin Fesih nedenleri: biri tutsun */
+  yKiller?: string[];
+  /** dün karşılaşılan boss'lar: biri tutsun */
+  yBoss?: string[];
+  /** dün devrilen boss'lar: biri tutsun */
+  yBeat?: string[];
+  /** dünkü seçimler: sahne → seçim (`listen`/`a`/`b`/`cut`/`quiet`), hepsi tutsun */
+  yPick?: Record<string, string>;
+  /** sahnenin bir önceki oynanışındaki seçim (≤ 7 gün; o sahne yeniden oynanınca tükenir), hepsi tutsun */
+  prevPick?: Record<string, string>;
+  /** dünkü lanet: biri tutsun */
+  yCurse?: string[];
+  /** dünkü gündem: biri tutsun */
+  yAgenda?: string[];
+  /** dünkü persona bugünkünden farklı */
+  personaChanged?: boolean;
+  /** dünkü ilişki değişikliği (eksen → aralık; değişmeyen eksen 0) */
+  relDelta?: Record<string, Range>;
+  /** kalıcı: üst üste kazanılan gün (`stats.streak`) */
+  winStreak?: Range;
+  /** kalıcı: boss → kaç kez devrildi (`stats.boss[t].kills`; hiç yoksa 0) */
+  beaten?: Record<string, Range>;
 }
+/** Gün Defteri koşulları ("dün" ve önceki seçim): yalnız gün birimli kanalda, varsayılan `cd: 1` gün. */
+export const DAY_COND_KEYS = [
+  'yWin',
+  'yTries',
+  'yKiller',
+  'yBoss',
+  'yBeat',
+  'yPick',
+  'prevPick',
+  'yCurse',
+  'yAgenda',
+  'personaChanged',
+  'relDelta',
+] as const satisfies readonly (keyof Cond)[];
 export const COND_KEYS = [
   'mode',
   'persona',
@@ -68,11 +112,13 @@ export const COND_KEYS = [
   'deathStreak',
   'rel',
   'lastDeath',
-  'lastBoss',
   'seen',
   'notSeen',
   'flag',
   'tags',
+  ...DAY_COND_KEYS,
+  'winStreak',
+  'beaten',
 ] as const satisfies readonly (keyof Cond)[];
 
 /** Yalnız hub/cut: geçişte uygulanır (adım 5'te kullanılır; şimdilik şema). */
@@ -102,7 +148,7 @@ export interface Line {
    * bir alt banda bakılır (alt bant boşsa yine bu bant). Yoksa katı (1). Değer veriden (`data/lines/policy.json soft`).
    */
   soft?: number;
-  /** tekrar beklemesi, kanal biriminde (bark: sn, hub: sabah) */
+  /** tekrar beklemesi, kanal biriminde (bark: sn; hub, cut, bossIntro: oyun günü, ADR 0021) */
   cd?: number;
   /** karşılık satırlarının id'leri (REPLY, banter, Murat muhabbetinde kahraman cevabı) */
   then?: string[];
@@ -140,9 +186,23 @@ export interface PickCtx {
   deathStreak?: number;
   rel?: Record<string, number>;
   lastDeath?: string;
-  lastBoss?: string;
   flags?: ReadonlySet<string>;
   tags?: ReadonlySet<string>;
+  // Gün Defteri (`day-log.ts dayFacts`; yalnız Hikâye bağlamında dolu, dalga 1)
+  yWin?: boolean;
+  yTries?: number;
+  yKiller?: readonly string[];
+  yBoss?: readonly string[];
+  yBeat?: readonly string[];
+  yPick?: Readonly<Record<string, string>>;
+  prevPick?: Readonly<Record<string, string>>;
+  yCurse?: string;
+  yAgenda?: string;
+  /** dünkü persona (`personaChanged` bununla bugünkü `persona`'dan çıkar) */
+  yPersona?: string;
+  relDelta?: Readonly<Record<string, number>>;
+  winStreak?: number;
+  beaten?: Readonly<Record<string, number>>;
 }
 
 /**

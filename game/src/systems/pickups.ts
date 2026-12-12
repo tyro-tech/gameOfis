@@ -3,6 +3,7 @@ import { teaHeal } from './choices-fx';
 import type Phaser from 'phaser';
 import { Audio } from './audio';
 import type { GameScene } from '../scenes/GameScene';
+import { teaBase } from './lines/day-log';
 
 /**
  * Yerden toplanan eşyalar — prototipteki applyPick() (v2-game.js 406–410), toplama updGems() içinde,
@@ -48,16 +49,14 @@ export function applyPick(s: GameScene, k: PickKind) {
   s.picked[k] = (s.picked[k] ?? 0) + 1;
   Audio.sfx('pickup');
   if (k === 'cay') {
-    // twist: Murat Bey döndü / küs · gündem: iyileştirme çarpanı · lanet: Çaysız Mesai (0)
+    // twist: Murat Bey döndü / küs (ya da dünkü Lafı kes bayrağı: `teaMod`) · gündem: iyileştirme çarpanı · lanet: Çaysız Mesai (0)
     // Faz E: Çay Günü ×1,3 ve Demlik ilk çay +20 (systems/choices-fx.ts teaHeal; kapalıyken aynen)
     const h = s.dfx.regen0
       ? 0
       : teaHeal(
           s,
           Math.round(
-            (s.mod === 'murat' ? 60 : s.mod === 'muratkus' ? 15 : 30) *
-              s.dfx.heal *
-              (PERSONA[s.persona]?.teaMul ?? 1), // Murat Bey: çay ona iki kat
+            teaBase(s.teaMod) * s.dfx.heal * (PERSONA[s.persona]?.teaMul ?? 1), // Murat Bey: çay ona iki kat
           ),
         );
     p.hp = Math.min(p.maxHp, p.hp + h);

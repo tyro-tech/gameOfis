@@ -35,6 +35,7 @@ import {
 } from '../data';
 import { Save } from '../systems/save';
 import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
+import { KUS, dayTags, teaMod } from '../systems/lines/day-log';
 import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
@@ -210,7 +211,7 @@ import {
 } from '../systems/ulti-fx';
 import { SpeechQueue, type QueueView, type SayReq } from '../systems/lines/queue';
 import type { Channel } from '../systems/lines/types';
-import { LINES } from '../systems/lines/book';
+import { LINES, dayCtx } from '../systems/lines/book';
 import {
   leadHolds,
   leadSpawnMul,
@@ -303,6 +304,8 @@ export { NOTIFY };
 /** düşman tavanı: normal dalga / boss çağrıları dahil mutlak üst sınır */
 /** denge karşılaştırması: `?nomom` momentumu kapatır (tools/balance.mjs NOMOM=1) */
 const NOMOM = typeof location !== 'undefined' && /[?&]nomom\b/.test(location.search);
+/** `?kus`: `murat.kus` bayrağını zorla aç (yalnız denge ölçümü: `KUS=1 npm run game:balance`; ADR 0021 §2) */
+const KUS_HOOK = typeof location !== 'undefined' && /[?&]kus\b/.test(location.search);
 /** `?overtime`: fazla mesai karanlığını baştan aç (görsel test kancası; GameScene.setOvertimeDark) */
 const OVERTIME_HOOK = typeof location !== 'undefined' && /[?&]overtime\b/.test(location.search);
 /** Evrim töreni: kart seçilince dünyanın ağır çekim süresi (sn, ×0,3; Ar-Ge T2 kart 5c, CEO "~0,5 sn") */
@@ -737,6 +740,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private muratCue: { n: Npc; list: CutPanel[]; ev: DayEvent } | null = null;
   /** Bugünün twist etkisi (prototipte S.mod = SV.next): 'murat' çayı ikiye katlar vb. Twist üretimi dilim 6. */
   mod: string | null = null;
+  /**
+   * Çayın bugünkü etkisi (`day-log.ts teaMod`): twist (`mod`) ya da dünkü "Lafı kes" bayrağı (`murat.kus`) → `muratkus`
+   * (yarım çay). Twist Murat'a dairse twist geçerli, üst üste binmez.
+   */
+  teaMod: string | null = null;
+  /** Gün Defteri etiket takma adları (npc ve bark bağlamı; `day-log.ts dayTags`): `ypick:murat-cut`, `flag:murat.kus`… */
+  dayTags: readonly string[] = [];
   /** bugünün sabah durumu (data/commute.json; etkileri recompute'ta ve puan toplamada) */
   morn: string | null = null;
   /** günün gündemi ve mesai laneti (systems/agenda.ts) + birleşik etkileri; eğitim/yolculukta yok */
@@ -1074,6 +1084,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bug: new BugState(),
     });
     this.trailG = this.add.graphics().setDepth(-900);
+    // Gün Defteri (ADR 0021): dünkü olayların bayrakları ve etiket takma adları; `murat.kus` bugün çayı yarıya indirir
+    {
+      const dc = this.tut || this.tutorial ? {} : dayCtx(),
+        flags = new Set(dc.flags ?? []);
+      if (KUS_HOOK) flags.add(KUS);
+      this.teaMod = teaMod(this.mod, flags, isSelfMurat(this.persona));
+      this.dayTags = dayTags({ ...dc, flags }, this.mod);
+    }
     // ruh hali (karakter dosyası): yalnız gerçek mesaide, dünküyle aynısı gelmez
     if (!this.tut && !this.tutorial && !this.otIn) {
       const recentMood = recentOf(Save.data.hist, 'mood', this.persona);
@@ -2443,6 +2461,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           `${DAYS[Save.dayIdx()].toLocaleUpperCase('tr')} · HAFTA ${Save.weekNo()}` + this.agendaTag(),
           DAYRULE[Save.dayIdx()].rule +
             (this.mod ? ' ' + NEXTFX[this.mod] : '') +
+            (this.teaMod && this.teaMod !== this.mod ? ' ' + NEXTFX[this.teaMod] : '') + // dünkü Lafı kes (bayrak)
             (this.morn && this.morn !== 'sakin' ? ' ' + (MORN[this.morn]?.eff ?? '') : '') +
             (this.mood
               ? ` Ruh hali: ${moodOf(this.persona, this.mood)!.ad}, ${moodOf(this.persona, this.mood)!.eff}`
