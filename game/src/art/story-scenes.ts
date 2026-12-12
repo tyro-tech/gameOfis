@@ -113,8 +113,8 @@ function sittingUp(f: HTMLCanvasElement) {
 }
 
 /**
- * Kedi: yorganın tümseğinde (alt kenar y 47 + yorgan nefesi) kıvrılır (x 44); alarmdan sonra (a ≥ 0) CAT_T sırasıyla
- * kulak, kafa, gerinme, yere atlayış (yatağın önü, x 64, alt y 87), "pof" iniş + toz, yerde oturup kuyruk sallar, Pınar'a bakar.
+ * Kedi: yorganın tümseğinde (alt kenar y 47 + yorgan nefesi) kıvrılır (x 46); alarmdan sonra (a ≥ 0) CAT_T sırasıyla
+ * kulak, kafa, gerinme, yere atlayış (yatağın önü, x 66, alt y 86), "pof" iniş + toz, yerde oturup kuyruk sallar, Pınar'a bakar.
  */
 function drawCat(
   g: CanvasRenderingContext2D,
@@ -130,33 +130,33 @@ function drawCat(
   const bed = 48 + breath;
   if (a < 0) {
     // uyku: kendi nefesi (sırt 1 px), arada bir küçük z
-    put(Math.sin(t * 2.6 + 1) > 0.2 ? 'curlIn' : 'curl', 44, bed);
+    put(Math.sin(t * 2.6 + 1) > 0.2 ? 'curlIn' : 'curl', 46, bed);
     const k = (t * 0.45) % 1;
     if (k < 0.7) {
       g.globalAlpha = 1 - k / 0.7;
-      catZ(g, 60 + Math.round(k * 3), 30 - Math.round(k * 9), '#c9c1f5');
+      catZ(g, 62 + Math.round(k * 3), 34 - Math.round(k * 9), '#c9c1f5');
       g.globalAlpha = 1;
     }
-  } else if (a < CAT_T.alert) put(Math.floor(a / 0.12) % 2 ? 'twitch' : 'curl', 44, bed);
-  else if (a < CAT_T.stretch) put('alert', 44, bed);
-  else if (a < CAT_T.jump) put('stretch', 34, bed);
+  } else if (a < CAT_T.alert) put(Math.floor(a / 0.12) % 2 ? 'twitch' : 'curl', 46, bed);
+  else if (a < CAT_T.stretch) put('alert', 46, bed);
+  else if (a < CAT_T.jump) put('stretch', 40, bed);
   else if (a < CAT_T.land) {
     const p = (a - CAT_T.jump) / (CAT_T.land - CAT_T.jump);
-    put('jump', 42 + p * 16, bed + (87 - bed) * p - Math.sin(p * Math.PI) * 9);
+    put('jump', 44 + p * 16, bed + (86 - bed) * p - Math.sin(p * Math.PI) * 9);
   } else {
-    put(a < CAT_T.settle ? 'plop' : Math.floor(t * 2.5) % 2 ? 'sitTail' : 'sit', 64, 87);
+    put(a < CAT_T.settle ? 'plop' : Math.floor(t * 2.5) % 2 ? 'sitTail' : 'sit', 66, 86);
     // "pof": iki yana ufak toz bulutu, açılıp söner
     const k = (a - CAT_T.land) / 0.4;
     if (k < 1) {
       g.globalAlpha = 1 - k;
       const d = Math.round(k * 5);
       for (const [x, y] of [
-        [62 - d, 86],
-        [61 - d, 84 - Math.round(k * 2)],
-        [64 - d, 83 - Math.round(k * 3)],
-        [90 + d, 86],
-        [91 + d, 84 - Math.round(k * 2)],
-        [88 + d, 83 - Math.round(k * 3)],
+        [64 - d, 85],
+        [63 - d, 83 - Math.round(k * 2)],
+        [66 - d, 82 - Math.round(k * 3)],
+        [84 + d, 85],
+        [85 + d, 83 - Math.round(k * 2)],
+        [82 + d, 82 - Math.round(k * 3)],
       ])
         px(g, x, y, 2, 1, '#9a94b8');
       g.globalAlpha = 1;
