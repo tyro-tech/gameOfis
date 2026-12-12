@@ -115,6 +115,32 @@ export function noteOffer(l: Loadout, opts: readonly CardOption[]) {
     if (l.modOff) l.modOff[id] = (l.modOff[id] ?? 0) + 1;
 }
 
+/**
+ * T29: eldeki evrim kartlarının bileşen kart anahtarları (`w:<temel silah>`, `p:<eş pasif>`). Evrim sunulmuşken bu
+ * kartların düz yükseltmesi aynı ele gelmez (Cenk 2026-12-12: "hem evrim geliyor hem normal yükseltme aynı anda").
+ */
+export function evoParts(cards: readonly CardOption[]): Set<string> {
+  const out = new Set<string>();
+  for (const c of cards) {
+    if (c.kind !== 'evo') continue;
+    const v = EVOS.find((x) => x.to === c.id);
+    if (v) out.add(`w:${v.w}`).add(`p:${v.p}`);
+  }
+  return out;
+}
+/**
+ * "EVRİME 1 ADIM" rozeti: bu kart evrimi hazır eder mi? Silah kartı silahı tam `promo.evoLv`'ye çıkarır ve eş pasif
+ * eldedir; ya da yeni pasif kartı, `promo.evoLv`'deki silahın eksik eşidir. Evrim zaten hazırsa (silah eşikte ya da
+ * üstünde, pasif elde) rozet yok: evrim kartı o terfide zaten sunulur (T29).
+ */
+export function evoHint(l: Pick<Loadout, 'w' | 'pas'>, o: CardOption): boolean {
+  const lv = BAL.promo.evoLv;
+  if (o.kind === 'w')
+    return o.lv < lv && o.lv + 1 >= lv && EVOS.some((v) => v.w === o.id && !l.w[v.to] && l.pas[v.p]);
+  if (o.kind === 'p' && !o.lv) return EVOS.some((v) => v.p === o.id && (l.w[v.w] ?? 0) >= lv && !l.w[v.to]);
+  return false;
+}
+
 /** Silah yuvası (`balance.json` promo.maxWeapons; çağrı anında okunur: TUNE denemesi). */
 export const maxWeapons = () => BAL.promo.maxWeapons;
 export const MAX_WEAPONS = BAL.promo.maxWeapons;
@@ -223,7 +249,8 @@ function draw(pool: Weighted[], rng: Rng): CardOption {
 
 /**
  * 3 kart. Kurallar:
- * - Silah sv4 (EVO_LV) + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı anda en çok bir evrim kartı).
+ * - Silah sv `promo.evoLv` (3, balance-spec Faz A) + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı
+ *   anda en çok bir evrim kartı); o elde evrimin temel silahının ve eş pasifinin düz yükseltmesi gelmez (T29).
  * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
  * - Ağırlık: sahip olunan silah 2,2 + 0,9×sv (odaklanınca evrime gider; eş pasifi eldeyse × `EVO_OWN_W`, E6) · pasif 1,6 · evrim pasifini tamamlayan yeni
  *   pasif 2 (silahı sv2+ ise 5) ·
@@ -285,7 +312,14 @@ export function rollOptions(
     }
   }
   const fixed = out.length; // evrim / Tadil kartları hep en üstte
-  const pool = basePool(l, implemented, persona, opts);
+  // T29: evrim kartı eldeyse bileşenlerinin (temel silah, eş pasif) düz yükseltmesi aynı ele gelmez
+  const block = evoParts(out);
+  const pool = basePool(
+    l,
+    implemented,
+    persona,
+    block.size ? { ...opts, banned: new Set([...(opts.banned ?? []), ...block]) } : opts,
+  );
   // R9 departman: özel karar yoksa; run'daki ilk uygunlukta sabit kart (deptFirst), sonra havuza tek giriş
   let dept: CardOption | null = null;
   if (f2 && !fixed) {
@@ -373,7 +407,7 @@ export function replaceCard(
 ): boolean {
   const o = cur[i];
   if (!o || !bannable(o)) return false;
-  const ex = new Set([...(opts.banned ?? []), ...cur.map(cardKey)]);
+  const ex = new Set([...(opts.banned ?? []), ...cur.map(cardKey), ...evoParts(cur)]);
   const [n] = rollOptions(l, rng, implemented, persona, { ...opts, banned: ex, n: 1 });
   cur[i] = n ?? { kind: 'heal', amt: 40 };
   return true;

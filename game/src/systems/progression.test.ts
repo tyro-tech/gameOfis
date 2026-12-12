@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CAREER, EVOS, PERKS, WD, careerTitle } from '../data';
-import { EVO_LV, EVO_OWN_W, applyChoice, rollOptions, type Loadout } from './progression';
+import {
+  EVO_LV,
+  EVO_OWN_W,
+  applyChoice,
+  evoHint,
+  evoParts,
+  replaceCard,
+  rollOptions,
+  type Loadout,
+} from './progression';
+import { BAL } from './balance';
 import { Rng } from './rng';
 import { isImza, kitOf } from './kits';
 import { IMPLEMENTED } from './weapons';
@@ -212,5 +222,71 @@ describe('FD-C: imza ailesi zorlaması yalnız sv artışından (character-kits 
       expect(st.mod, JSON.stringify(w)).toBeLessThanOrEqual(0.25);
       expect(st.fam, JSON.stringify(w)).toBeLessThan(0.5); // imza ailesisiz ekran olağan
     }
+  });
+});
+
+describe('T29: evrim eldeyken bileşen yükseltmesi gelmez, rozet çelişmez', () => {
+  const LV = BAL.promo.evoLv;
+  const F2 = { faz2: true, banned: new Set<string>() };
+  /** Cenk'in iPhone vakaları: Kariyer Postu + Profesyonel Ağ (Pınar), Ice Latte + Çift Espresso */
+  const cases: { persona: string; w: Record<string, number>; pas: Record<string, number>; evo: string }[] = [
+    { persona: 'pinar', w: { post: LV, postit: 2 }, pas: { linkedin: 1 }, evo: 'viral' },
+    { persona: 'pinar', w: { latte: LV }, pas: { espresso: 1 }, evo: 'venti' },
+  ];
+  for (const c of cases)
+    it(`${c.evo}: 400 tohumda evrim kartıyla temel silah / eş pasif yükseltmesi aynı elde yok`, () => {
+      const v = EVOS.find((x) => x.to === c.evo)!;
+      for (let s = 1; s <= 400; s++)
+        for (const opts of [undefined, F2]) {
+          const l: Loadout = { w: { ...c.w }, pas: { ...c.pas }, perks: {}, kit: kitOf(c.persona) };
+          const o = opts
+            ? rollOptions(l, new Rng(s), IMPLEMENTED, c.persona, opts)
+            : rollOptions(l, new Rng(s), IMPLEMENTED, c.persona);
+          expect(o[0]).toEqual({ kind: 'evo', id: c.evo, from: v.w });
+          expect(o).toHaveLength(3);
+          expect(o.some((x) => x.kind === 'w' && x.id === v.w)).toBe(false);
+          expect(o.some((x) => x.kind === 'p' && x.id === v.p)).toBe(false);
+          expect(o.some((x) => evoHint(l, x) && x.kind === 'w' && x.id === v.w)).toBe(false);
+        }
+    });
+  it('Kapsam Dışı yenilemesi de evrim bileşenini getirmez', () => {
+    for (let s = 1; s <= 200; s++) {
+      const l: Loadout = { w: { post: LV }, pas: { linkedin: 1 } };
+      const cur = rollOptions(l, new Rng(s), IMPLEMENTED, 'serkan', F2);
+      const i = cur.findIndex((x) => x.kind === 'w' || x.kind === 'p');
+      if (i < 0) continue;
+      replaceCard(l, new Rng(s + 1), IMPLEMENTED, 'serkan', F2, cur, i);
+      expect(
+        cur.some((x) => (x.kind === 'w' && x.id === 'post') || (x.kind === 'p' && x.id === 'linkedin')),
+      ).toBe(false);
+    }
+  });
+  it('evrim yokken bileşen yükseltmesi gelir (gereksiz yasak yok)', () => {
+    const l: Loadout = { w: { post: LV - 1 }, pas: { linkedin: 1 } };
+    let seen = 0;
+    for (let s = 1; s <= 200; s++)
+      if (rollOptions(l, new Rng(s), IMPLEMENTED, 'serkan').some((x) => x.kind === 'w' && x.id === 'post'))
+        seen++;
+    expect(seen).toBeGreaterThan(100);
+  });
+  it('evoParts: evrim kartının temel silahı ve eş pasifi', () => {
+    expect([
+      ...evoParts([
+        { kind: 'evo', id: 'viral', from: 'post' },
+        { kind: 'heal', amt: 40 },
+      ]),
+    ]).toEqual(['w:post', 'p:linkedin']);
+    expect(evoParts([{ kind: 'w', id: 'post', lv: 1 }]).size).toBe(0);
+  });
+  it('evoHint: yalnız evrimi hazır eden kartta; evrim hazırsa (silah eşikte) rozet yok', () => {
+    const l = { w: { post: LV - 1 }, pas: { linkedin: 1 } };
+    expect(evoHint(l, { kind: 'w', id: 'post', lv: LV - 1 })).toBe(true); // 2.webp öncesi: sv2→3, eş pasif elde
+    const ready = { w: { post: LV }, pas: { linkedin: 1 } };
+    expect(evoHint(ready, { kind: 'w', id: 'post', lv: LV })).toBe(false); // 2.webp: sv3→4, evrim zaten hazır
+    expect(evoHint({ w: { post: LV }, pas: {} }, { kind: 'p', id: 'linkedin', lv: 0 })).toBe(true);
+    expect(evoHint({ w: { post: LV - 1 }, pas: {} }, { kind: 'p', id: 'linkedin', lv: 0 })).toBe(false);
+    expect(evoHint({ w: { viral: 1 }, pas: { linkedin: 1 } }, { kind: 'p', id: 'linkedin', lv: 1 })).toBe(
+      false,
+    );
   });
 });

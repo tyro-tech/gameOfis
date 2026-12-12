@@ -36,7 +36,14 @@ import { Flow } from '../systems/flow-director';
 import { shiftNext } from '../systems/hub-room';
 import { END_LABEL, chooseEnd, trueEndOf, type EndKind } from '../systems/story-arc';
 import { STORY_FOOT, lockLook, lockNudge, storyFoot } from '../ui/story-end-ui';
-import { EVO_LV, bannable, pendingMod, type CardOption, type ModOption } from '../systems/progression';
+import {
+  EVO_LV,
+  bannable,
+  evoHint,
+  pendingMod,
+  type CardOption,
+  type ModOption,
+} from '../systems/progression';
 import { f2Loadout } from '../systems/faz2-fx';
 import { f2CardText, isTrade } from '../systems/faz2';
 import { faz3On } from '../systems/faz3';
@@ -2816,10 +2823,7 @@ export class UIScene extends Phaser.Scene {
    * Denetim 2026-11-30: evrim yolu yalnız kart metnindeydi, oyuncu evrime nasıl gideceğini görmüyordu.
    */
   private evoHint(o: CardOption) {
-    const { w, pas } = this.g;
-    if (o.kind === 'w') return EVOS.some((v) => v.w === o.id && !w[v.to] && o.lv + 1 >= EVO_LV && pas[v.p]);
-    if (o.kind === 'p' && !o.lv) return EVOS.some((v) => v.p === o.id && (w[v.w] ?? 0) >= EVO_LV && !w[v.to]);
-    return false;
+    return evoHint(this.g, o); // saf kural: systems/progression.ts (T29: evrim hazırsa rozet yok)
   }
   /**
    * Kart ikonu (plakanın içi, hedef `px`): silah/pasif/evrim/iyileştirme pixel ikon (ui/icons.ts, tam sayı ölçek);
