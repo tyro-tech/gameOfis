@@ -49,7 +49,8 @@ import { muratAway } from '../systems/story-arc';
 import { bustImage } from '../ui/bust-face';
 import { frame } from '../ui/frames';
 import { HUB_HERO, HUB_MURAT, HUB_STEAM, hubTextures } from '../ui/hub-art';
-import { focusScope, focusable, onBack } from '../ui/keys';
+import { focusScope, focusable } from '../ui/keys';
+import { backButton } from '../ui/back-button';
 import { TapGuard } from '../ui/tap-guard';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 
@@ -158,20 +159,8 @@ export class HubScene extends Phaser.Scene {
         color: COL.ink,
       }),
     );
-    const quit = () => Flow.send(this, { type: 'quit' });
-    root.add(
-      button(
-        this,
-        L.menu.x + L.menu.w / 2,
-        L.menu.y + L.menu.h / 2,
-        L.menu.w,
-        L.menu.h,
-        'Ana menü',
-        quit,
-        false,
-      ),
-    );
-    onBack(this, quit); // PC: Esc = Ana menü (tutanaktaki gibi)
+    // sol üst ortak Geri düğmesi (ui/back-button.ts; hedef adı "Ana menü") + Esc; konum L.menu (hub-room.ts) ile aynı hesap
+    root.add(backButton(this, () => Flow.send(this, { type: 'quit' }), 'Ana menü').c);
 
     // --- sahne: arka plan, nesneler, Murat (tezgâhın arkasında), oyuncu ---
     const img = (key: string, x: number, y: number) => {

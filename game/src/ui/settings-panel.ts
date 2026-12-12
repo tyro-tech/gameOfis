@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
+import { backLabel } from './back-box';
 import { focusable, markModal } from './keys';
 import { iconImage } from './icons';
 import { playtestToggle } from './playtest-panel';
@@ -31,7 +32,7 @@ const STEPS = 5;
  * Ayarlar paneli (başlıktaki ⚙️). Cenk 2026-12-01: "ayarlar ekranı çok kalabalık, en son aşağı kadar gidiyor":
  * 11 satırlık tek liste yerine üç sekme (Oyun · Erişim · Kayıt), sekme başına en çok 4 satır. Açık/kapalı
  * satırlar pixel anahtar, eylem satırları "›", geri alınamaz olan kırmızı. Panel yüksekliği en dolu sekmeye göre
- * sabit (sekme değişince zıplamaz). Zemine, ✕'e, "Kapat"a ya da Esc'e basınca kapanır.
+ * sabit (sekme değişince zıplamaz). Zemine, ✕'e, "‹ Geri"ye ya da Esc'e basınca kapanır.
  * PC: oklarla gezilir (sekme satırında Sol/Sağ sekme değiştirir), Enter seçer.
  * Kısa geniş ekranda (PC 1366×768 → mantıksal 683×384) tek sütun sığmıyorsa satırlar iki sütuna dizilir
  * (`settingsCols`; panel 664'e kadar genişler, sütun sırası yukarıdan aşağı); telefon hep tek sütun.
@@ -200,7 +201,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   const esc = () => close();
   scene.input.keyboard?.once('keydown-ESC', esc);
   root.once('destroy', () => scene.input.keyboard?.off('keydown-ESC', esc));
-  root.add(button(scene, cx, top + PH - 36, PW - 24, 44, 'Kapat', close));
+  root.add(button(scene, cx, top + PH - 36, PW - 24, 44, backLabel('Geri'), close)); // T31: "Kapat" yerine Geri (menü diliyle aynı)
   shade.on('pointerup', close);
   xBtn.on('pointerup', close);
   return root;

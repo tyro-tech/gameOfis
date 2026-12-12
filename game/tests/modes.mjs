@@ -344,7 +344,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   );
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-hub.png') });
   // Ana menü → mod ekranı, Hikâye izi kapanır
-  await tapUntil('Hub', 'Ana menü', 'Modes');
+  await tapUntil('Hub', '‹ Ana menü', 'Modes'); // T31: sol üst ortak Geri düğmesi
   ok((await pg.evaluate(() => window.__flow.story)) === false, 'telefon: Ana menü → mod ekranı, iz kapalı');
   // F4H: menüde Survivor takvimi üstte ve yürümedi (Salı); Hikâye kazancı yalnız Hikâye takvimini ilerletti
   const se = await saved(pg);

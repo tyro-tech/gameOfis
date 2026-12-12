@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { focusable, onBack } from '../ui/keys';
+import { focusable } from '../ui/keys';
+import { backButton, backBoxOf } from '../ui/back-button';
+import { backBottom, backClear } from '../ui/back-box';
 import { uiCamera, view } from '../platform/screen';
 import { uiInsets as insets } from '../platform/screen';
 import {
@@ -105,7 +107,15 @@ export class ServiceRecordScene extends Phaser.Scene {
       ctx = goalCtxOf(q),
       tab = gOn && d.tab === 'goals' ? 'goals' : 'karne';
     if (gOn && syncGoals(sv, ctx).length) Save.write();
-    const top = G ? G.top : sa.top + 10,
+    // sol üst ortak Geri düğmesi (backRow): sayfa düğmenin sağında kalıyorsa (geniş masaüstü) yan yana, değilse altından başlar
+    const bb = backBoxOf(),
+      top = G
+        ? backClear(bb, G.x)
+          ? G.top
+          : Math.max(G.top, backBottom(bb))
+        : backClear(bb, left)
+          ? sa.top + 10
+          : Math.max(sa.top + 10, backBottom(bb)),
       tabH = gOn ? 44 : 22;
     if (gOn) this.tabs(left, top, cw, tab, d);
     else {
@@ -447,8 +457,8 @@ export class ServiceRecordScene extends Phaser.Scene {
   }
 
   /**
-   * Alt satır: telefonda tam genişlik "‹ Geri" (46); masaüstünde sağ sütunun altında 44 + solda tuş ipuçları (fare,
-   * Ayarlar "Tuş ipuçları" Kapalı değilse). Esc geri.
+   * Geri: sol üstte ortak düğme (ui/back-button.ts, T31) + alt satırda aynı iş: telefonda tam genişlik "‹ Geri" (46);
+   * masaüstünde sağ sütunun altında 44 + solda tuş ipuçları (fare, Ayarlar "Tuş ipuçları" Kapalı değilse). Esc geri.
    */
   private backRow(G: SheetGrid | null, W: number, H: number, cw: number, back: () => void, keys: KeyItem[]) {
     if (!G) button(this, W / 2, H - insets().bottom - 36, cw, 46, '‹ Geri', back, false);
@@ -458,7 +468,7 @@ export class ServiceRecordScene extends Phaser.Scene {
       if (G.keys && keyHintsShown(Access.keyHints, 'menu', Save.data.runs ?? 0))
         keyHints(this, keys, G.keys.x, G.keys.y, 'left');
     }
-    onBack(this, back); // PC: Esc
+    backButton(this, back); // sol üst ortak Geri + PC: Esc
   }
 
   /**

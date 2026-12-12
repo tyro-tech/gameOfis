@@ -5,6 +5,7 @@ import type { FlowEvent, HubEntry } from './flow-machine';
 import { hitRect } from './hub';
 import { MODES, type ModeId } from './mode';
 import { isSelfMurat } from './self-murat';
+import { backBox, backLabel } from '../ui/back-box';
 import { ARM_TOUCH } from '../ui/tap-pick';
 
 /**
@@ -140,7 +141,7 @@ export function roomEvent(act: RoomAct, e: HubEntry): FlowEvent | null {
 
 /**
  * Özlük "Kapat" olayı (ShopScene): hafta sonu → Pazartesi sabahı (ocaktan geçildiyse kısa, F3C); ocaktan açıldıysa →
- * ocak; menüden → ana menü. Bayrak kapalıyken `short` hiç gelmez: olay bugünküyle birebir.
+ * ocak; menüden → Personel Dosyası (T31). Bayrak kapalıyken `short` hiç gelmez: olay bugünküyle birebir.
  */
 export function shopClose(o: {
   weekend: boolean;
@@ -152,7 +153,8 @@ export function shopClose(o: {
     return o.short
       ? { type: 'morning', persona: o.persona, short: true }
       : { type: 'morning', persona: o.persona };
-  return o.hub ? { type: 'back', hub: o.hub } : { type: 'quit' };
+  // menüden açıldıysa Personel Dosyası'na (Sicil ile aynı; T31: eskiden `quit` mod ekranını atlıyordu), ocaktan ocağa
+  return o.hub ? { type: 'back', hub: o.hub } : { type: 'back' };
 }
 
 /** Devam'ın gittiği yer (birincil düğme metni, tutanaktaki bugünkü etiketler). */
@@ -193,8 +195,6 @@ export interface RoomLayout {
 const TOP = 56,
   BTN_H = 48,
   BTN_W = 172,
-  MENU_W = 112,
-  MENU_H = 44,
   CAP_H = 84,
   /** yatay (PC): söz + cevap kutusu */
   CAP_LH = 176,
@@ -240,8 +240,9 @@ export function roomLayout(
     r = W - sa.right - GAP,
     t = sa.top + GAP,
     b = H - sa.bottom - GAP,
-    menu = { x: r - MENU_W, y: t, w: MENU_W, h: MENU_H },
-    title = { x: l, y: t + 10 },
+    // sol üst ortak Geri düğmesi (ui/back-box.ts; ad "Ana menü"), başlık onun sağında
+    menu = backBox(backLabel('Ana menü'), sa),
+    title = { x: menu.x + menu.w + GAP, y: t + 10 },
     top = t + TOP,
     landscape = W > H * 1.15;
   if (landscape) {

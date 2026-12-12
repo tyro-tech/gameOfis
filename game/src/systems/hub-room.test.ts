@@ -158,7 +158,7 @@ describe('nesne → ekran eşlemesi', () => {
       type: 'morning',
       persona: 'ibo',
     });
-    expect(shopClose({ weekend: false, persona: 'ibo', hub: null })).toEqual({ type: 'quit' });
+    expect(shopClose({ weekend: false, persona: 'ibo', hub: null })).toEqual({ type: 'back' }); // T31: Özlük de Sicil gibi Personel Dosyası'na döner
     expect(shopClose({ weekend: false, persona: 'ibo', hub: entry })).toEqual({ type: 'back', hub: entry });
     expect(next('shop', { type: 'morning', persona: 'ibo' }).steps).toEqual([
       { op: 'morning', persona: 'ibo' },

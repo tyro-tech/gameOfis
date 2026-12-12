@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { goalCtxOf, goalsOn, syncGoals, unseenGoals } from '../systems/goals';
 import { badge } from '../ui/goals-ui';
-import { focusable, horizontalFallback, onBack } from '../ui/keys';
+import { focusable, horizontalFallback } from '../ui/keys';
+import { backButton } from '../ui/back-button';
 import { keyCap, keyHints } from '../ui/key-hints';
 import { keyHintsShown } from '../ui/key-hint-pref';
 import { Access } from '../ui/access';
@@ -231,8 +232,7 @@ export class TitleScene extends Phaser.Scene {
       if (!this.leaving) Flow.send(this, { type: 'menu' });
     };
     if (menu) {
-      button(this, M + 56, top + 15, 112, 44, `‹ ${BACK_LABEL}`, toModes, false).setName('modesBtn');
-      onBack(this, toModes);
+      backButton(this, toModes, BACK_LABEL); // sol üst ortak Geri düğmesi (ui/back-button.ts) + Esc
     } else
       this.add
         .text(M, top, 'OF!İŞ', {

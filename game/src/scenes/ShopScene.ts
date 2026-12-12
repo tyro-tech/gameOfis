@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { focusable, onBack } from '../ui/keys';
+import { backButton, backBoxOf } from '../ui/back-button';
+import { backBottom, backClear } from '../ui/back-box';
 import { iconImage } from '../ui/icons';
 import { frame } from '../ui/frames';
 import { uiCamera, view } from '../platform/screen';
@@ -62,7 +64,7 @@ export class ShopScene extends Phaser.Scene {
     this.hub = d.hub ?? null;
     this.short = !!d.short;
   }
-  /** Kapat: hafta sonu → Pazartesi; ocaktan açıldıysa → ocak; menüden → ana menü (systems/hub-room.ts shopClose) */
+  /** Kapat: hafta sonu → Pazartesi; ocaktan açıldıysa → ocak; menüden → Personel Dosyası (systems/hub-room.ts shopClose) */
   private close() {
     Flow.send(
       this,
@@ -78,7 +80,11 @@ export class ShopScene extends Phaser.Scene {
     const { width: W, height: H } = view(this),
       cw = Math.min(400, W - 24),
       left = W / 2 - cw / 2,
-      sa = insets();
+      sa = insets(),
+      // sol üst ortak Geri (hafta sonu zinciri hariç: tek çıkışı "Pazartesi'ye dön"); başlık düğmenin altından başlar
+      bb = backBoxOf(),
+      // yatay telefonda başlık düğmenin sağında kalır (itme yok)
+      dy = this.weekend || backClear(bb, left) ? 0 : Math.max(0, backBottom(bb) - (sa.top + 26));
     this.cameras.main.setBackgroundColor(COL.bg);
     const n0 = this.children.list.length;
     this.add.text(left, 26, this.weekend ? 'HAFTA SONU · CUMARTESİ 11:20' : 'İK PORTALI · ÖZLÜK HAKLARI', {
@@ -117,7 +123,7 @@ export class ShopScene extends Phaser.Scene {
       .setOrigin(1, 0);
     // başlık bloğu çentik payı kadar aşağı
     for (const o of this.children.list.slice(n0))
-      (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top;
+      (o as unknown as Phaser.GameObjects.Components.Transform).y += sa.top + dy;
     // R19 sözleşme seçicisi (madde açıkken): başlığın altında sabit satır, kalem listesi altında kayar
     const q = typeof location !== 'undefined' ? location.search : '';
     if (itemOn('contract', q)) {
@@ -129,19 +135,19 @@ export class ShopScene extends Phaser.Scene {
           row = contractRow(this, left, y0, cw, u);
         },
       };
-      const y0 = y + sa.top;
+      const y0 = y + sa.top + dy;
       let row = contractRow(this, left, y0, cw, u);
       y += row.h + 8;
     }
     // satır alanı (kaydırılabilir; düğmenin üstünde biter). Sürükleme dokunuş sayılmaz (`tapOk`).
-    const top = y + sa.top,
+    const top = y + sa.top + dy,
       btnTop = H - 46 - sa.bottom - 25;
     this.area = new ScrollArea(this, left - 4, top, cw + 8, Math.max(60, btnTop - 8 - top)).fades(COL.bg);
     this.rows = this.area.content;
     this.render();
     const close = () => this.close();
     button(this, W / 2, H - 46 - sa.bottom, cw, 50, this.weekend ? "Pazartesi'ye dön" : 'Kapat', close);
-    onBack(this, close); // PC: Esc
+    this.back(close);
   }
 
   /**
@@ -153,7 +159,9 @@ export class ShopScene extends Phaser.Scene {
     const left = G.x,
       cw = G.w,
       rx = left + G.colW + G.gap,
-      top = G.top;
+      bb = backBoxOf(),
+      // sayfa Geri düğmesinin sağında kalıyorsa yan yana; dar pencerede düğmenin altından başlar
+      top = this.weekend || backClear(bb, left) ? G.top : Math.max(G.top, backBottom(bb));
     this.cameras.main.setBackgroundColor(COL.bg);
     // kompakt (1366×768, 1280×720): üst etiket satırı düşer, kalemlere yer kalır
     const eyebrow = !layout.current.compact,
@@ -238,7 +246,13 @@ export class ShopScene extends Phaser.Scene {
         G.keys.y,
         'left',
       );
-    onBack(this, close); // PC: Esc
+    this.back(close);
+  }
+
+  /** Sol üst ortak Geri düğmesi + Esc (ui/back-button.ts). Hafta sonunda düğme yok, Esc "Pazartesi'ye dön". */
+  private back(close: () => void) {
+    if (!this.weekend) backButton(this, close);
+    else onBack(this, close);
   }
 
   /** 23 "dakika"/sn: Cumartesi 11:20'den Pazar 18:00'e. */
