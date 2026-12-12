@@ -228,7 +228,12 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
       for (const r of rects) g.fillRect(lx, Math.round(r.y + r.h / 2), r.x - lx, 2);
     }
     c.add(g);
-    if (!phone) c.add(txt(s, 12, H - 10, FORM.ui.schema.stalePc, 12, MUTED, '600').setOrigin(0, 1));
+    if (!phone) {
+      // alt not bağlamıyla: "Org şeması · güncel değil" (onaylı iki parça; tek başına "güncel değil" havada kalıyordu)
+      const t = FORM.ui.schema.title,
+        stale = `${t[0]}${t.slice(1).toLocaleLowerCase('tr')} · ${FORM.ui.schema.stalePc}`;
+      c.add(txt(s, 12, H - 10, stale, 12, MUTED, '600').setOrigin(0, 1));
+    }
   }
   // kahraman kutusu
   const heroC = s.add.container(0, 0);

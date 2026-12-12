@@ -12,6 +12,7 @@ import { PICTO } from './tag-picto';
 import { keyCap } from './key-hints';
 import { Access } from './access';
 import { COL, FONT_BODY } from './theme';
+import { stampSpot, type Rect } from '../systems/promo-sheet';
 
 /** kart zemini (sabit kâğıt) ve mürekkep */
 export const PAPER = 0xefe7d3,
@@ -370,21 +371,30 @@ export interface FormIn extends FaceIn {
   note?: string | null;
   notePrefix?: string;
   evoChip?: string;
+  /** evrim: mühür sonrası satır (ritüelde zincirin altında; satır yüksekliği buna göre ayrılır) */
+  sealLine?: string | null;
 }
 export interface FormOut extends FaceOut {
   /** onay kutusu merkezi ve boyu (seçimde tik) */
   cb: { x: number; y: number; s: number };
   /** damga yeri (sağ alt) */
   stamp: { x: number; y: number };
-  /** evrim: zincir alanının sol üstü ve genişliği (not bunun içinde; ritüelde not gizlenir) */
+  /** evrim: zincir alanının sol üstü ve genişliği (açıklamanın altı: çipler, rozetler, not; ritüelde `detail` gizlenir) */
   foot?: { x: number; y: number; w: number; h: number };
+  /** evrim: zincirin yerini alan ayrıntı nesneleri (sayı çipleri, departman rozetleri, yönetici notu) */
+  detail?: Phaser.GameObjects.GameObject[];
   chip?: Phaser.GameObjects.Text;
   note?: Phaser.GameObjects.Text;
   /** evrim onay kutusundaki yıldız (işaretlenince söner) */
   star?: Phaser.GameObjects.Text;
 }
 export const FORM_ROW_MIN = { phone: 110, pc: 100 } as const;
-/** evrim satırında onay zinciri için ayrılan yükseklik (paraf kutusu + etiket + mühür satırı) */
+/** KABUL damgasının kutusu (FONT_PIX 20 px + çerçeve; yer arama için, küçük pay dahil) */
+const STAMP_BOX = { w: 94, h: 34 } as const;
+/**
+ * evrim satırında onay zincirinin en az yüksekliği (paraf kutusu + etiket + mühür satırı). Zincir ayrı pay değil:
+ * açıklamanın altındaki ayrıntı bloğunun (çip, rozet, not) yerine çizilir; blok kısaysa satır bu kadar uzar.
+ */
 export const CHAIN_H = { phone: 68, pc: 72 } as const;
 export const EVO_PAPER = 0xf7ecc0,
   FORM_LINE = 0xb9ad8d,
@@ -454,6 +464,8 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   if (d.getWrappedText(d.text).length > 2) d.setText(f.short);
   out.push(d);
   y += d.height + 5;
+  const detailY = y,
+    di = out.length;
   // sayı çipleri (koyu): sığdığı kadar sarılır (en çok 2 satır); ORTAK PROJE çipi sonda
   const chipH = phone ? 22 : 24,
     csz = 13;
@@ -502,10 +514,22 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
       any = true;
     } else t.destroy();
   }
+  const chipY = y;
   if (any) y += chipH + 5;
-  // departman rozetleri (iki tanesi sığmazsa ikincisi adsız)
+  // departman rozetleri: çip satırının sonuna sığarsa aynı satırda (PC'de satır kısalır), yoksa alt satırda
+  // (iki tanesi sığmazsa ikincisi adsız)
   const dep = f.depts.filter((q) => TAGS[q.tag]);
-  if (dep.length) {
+  let inline = false;
+  if (dep.length && any) {
+    const probe: Phaser.GameObjects.GameObject[] = [];
+    const tw = dep.reduce((a, dd) => a + deptBadge(s, dd, 0, 0, 20, probe, true) + 6, 0);
+    probe.forEach((o) => o.destroy());
+    inline = cx + tw - 6 <= right;
+  }
+  if (inline) {
+    let rx = cx;
+    for (const dd of dep) rx += deptBadge(s, dd, rx, chipY + Math.round((chipH - 20) / 2), 20, out, true) + 6;
+  } else if (dep.length) {
     let rx = tx;
     for (const dd of dep) {
       const tmp: Phaser.GameObjects.GameObject[] = [];
@@ -520,8 +544,8 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
     }
     y += 20 + 5;
   }
-  // evrim: yönetici notu; altında onay zinciri payı (ritüelde not yerine zincir + mühür satırı)
-  let note: Phaser.GameObjects.Text | undefined, foot: FormOut['foot'];
+  // evrim: yönetici notu; ritüelde ayrıntı bloğu (çip, rozet, not) gizlenir, yerine zincir + mühür satırı
+  let note: Phaser.GameObjects.Text | undefined, foot: FormOut['foot'], detail: FormOut['detail'];
   if (evo) {
     const fh = phone ? CHAIN_H.phone : CHAIN_H.pc;
     if (f.note) {
@@ -530,9 +554,19 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
         lineSpacing: 1,
       });
       out.push(note);
+      y += note.height + 2;
     }
-    foot = { x: tx, y, w: room, h: Math.max(fh, note?.height ?? 0) };
-    y += foot.h + 2;
+    // mühür satırı iki satıra sarılırsa zincir payı uzar (satır dışına taşmaz)
+    let extra = 0;
+    if (f.sealLine) {
+      const m = txt(s, 0, 0, f.sealLine, 13, EVO_INK, '800');
+      m.setWordWrapWidth(Math.max(80, room), true);
+      extra = Math.max(0, Math.ceil(m.height) - 18);
+      m.destroy();
+    }
+    foot = { x: tx, y: detailY, w: room, h: Math.max(fh + extra, y - detailY) };
+    detail = out.slice(di);
+    y = detailY + foot.h + 2;
   }
   const h = Math.max(minH, Math.ceil(y + (phone ? 6 : 10)));
   // sol sütun: plaka ve onay kutusu satırın üst bloğunda (uzun satırda yukarıda kalır)
@@ -544,14 +578,22 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   out.push(cb);
   const star = evo ? txt(s, cbx, pcy, '★', phone ? 20 : 24, INK).setOrigin(0.5) : undefined;
   if (star) out.push(star);
+  // KABUL damgası: metin sütununda çip/rozet/yazıyla en az örtüşen yer, eşitlikte sağ alt (T30f cilası)
+  const occ: Rect[] = [{ x: dl, y: 4, w: right - dl, h: 22 }];
+  for (const o of out) {
+    const b = (o as unknown as { getBounds?: () => Phaser.Geom.Rectangle }).getBounds?.();
+    if (b && b.width > 0 && b.height > 0) occ.push({ x: b.x, y: b.y, w: b.width, h: b.height });
+  }
+  const sp = stampSpot(occ, { x: tx - 6, y: 4, w: right - tx + 6, h: h - 8 }, STAMP_BOX.w, STAMP_BOX.h);
   for (const o of out) (o as unknown as { y: number }).y -= h / 2;
   if (foot) foot.y -= h / 2;
   return {
     objs: out,
     h,
     cb: { x: cbx, y: pcy - h / 2, s: cbS },
-    stamp: { x: Math.round(right - 58), y: Math.round(h / 2 - 26) },
+    stamp: { x: sp.x, y: Math.round(sp.y - h / 2) },
     foot,
+    detail,
     chip,
     note,
     star,

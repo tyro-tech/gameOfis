@@ -282,3 +282,42 @@ export function sheetPlace(i: SheetIn): SheetOut {
     actX: Math.round(W / 2),
   };
 }
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const overlap = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/**
+ * KABUL damgasının yeri (saf, T30f cilası): `area` içinde `sw × sh` kutu, dolu dikdörtgenlerle (`occ`: çipler,
+ * rozetler, metin) en az örtüşen konum; eşitlikte sağ alta en yakını. Boş yer varsa hiçbir çipin üstüne basmaz.
+ * Dönüş kutunun merkezi (tam sayı).
+ */
+export function stampSpot(
+  occ: Rect[],
+  area: Rect,
+  sw: number,
+  sh: number,
+  step = 4,
+): { x: number; y: number } {
+  const x1 = area.x + area.w - sw,
+    y1 = area.y + area.h - sh;
+  let best = { x: x1, y: y1 },
+    bestS = Infinity;
+  for (let y = y1; y >= area.y; y -= step)
+    for (let x = x1; x >= area.x; x -= step) {
+      const r = { x, y, w: sw, h: sh };
+      let o = 0;
+      for (const q of occ) o += overlap(r, q);
+      const sc = o * 1e4 + (x1 - x) + (y1 - y) * 2;
+      if (sc < bestS) {
+        bestS = sc;
+        best = { x, y };
+      }
+    }
+  return { x: Math.round(best.x + sw / 2), y: Math.round(best.y + sh / 2) };
+}

@@ -413,12 +413,17 @@ export function replaceCard(
   return true;
 }
 
-/** Seçimi loadout'a uygular. Evrimde temel silah kaldırılır. Dönen değer: evrim bilgisi (banner için). */
+/**
+ * Seçimi loadout'a uygular. Evrimde temel silah kaldırılır, evrim onun kadro sırasına oturur (T30f: org şeması,
+ * HUD ve mola listesinde sıra değişmez; nesne yerinde yeniden kurulur, referans aynı). Dönen değer: evrim bilgisi.
+ */
 export function applyChoice(l: Loadout, o: CardOption): { evo?: (typeof EVOS)[number] } {
   if (o.kind === 'evo') {
-    const v = EVOS.find((x) => x.to === o.id)!;
-    delete l.w[v.w];
-    l.w[v.to] = 1;
+    const v = EVOS.find((x) => x.to === o.id)!,
+      ord = Object.entries(l.w);
+    for (const [k] of ord) delete l.w[k];
+    for (const [k, lv] of ord) if (k !== v.to) l.w[k === v.w ? v.to : k] = k === v.w ? 1 : lv;
+    if (!(v.to in l.w)) l.w[v.to] = 1;
     return { evo: v };
   }
   if (o.kind === 'w') l.w[o.id] = (l.w[o.id] ?? 0) + 1;

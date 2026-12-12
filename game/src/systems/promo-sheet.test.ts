@@ -16,11 +16,12 @@ import {
   rowPrefix,
   schemaBoxes,
   schemaView,
+  stampSpot,
   stepText,
   tiersOf,
   titleStep,
 } from './promo-sheet';
-import { MAX_LV } from './progression';
+import { MAX_LV, applyChoice, type Loadout } from './progression';
 import { Rng } from './rng';
 import type { Hist } from './gen';
 
@@ -219,5 +220,36 @@ describe('yerleşim (T30f)', () => {
     expect(L.schema.h).toBe(520);
     expect(L.actY).toBe(L.form.y + 520);
     expect(sheetWidth(760, true).col).toBe(0);
+  });
+});
+
+describe('T30f cilası', () => {
+  it('evrim temel silahın kadro sırasına oturur (şema/HUD sırası değişmez)', () => {
+    const l = { w: { latte: 1, faks: 5, kartvizit: 2 }, pas: {} } as unknown as Loadout;
+    const ref = l.w;
+    const r = applyChoice(l, { kind: 'evo', id: 'telgraf', from: 'faks' });
+    expect(r.evo?.w).toBe('faks');
+    expect(l.w).toBe(ref);
+    expect(Object.keys(l.w)).toEqual(['latte', 'telgraf', 'kartvizit']);
+    expect(l.w).toEqual({ latte: 1, telgraf: 1, kartvizit: 2 });
+    expect(schemaBoxes(l.w, 4).map((b) => b.id)).toEqual(['latte', 'telgraf', 'kartvizit', null]);
+  });
+  it('KABUL damgası boş yer varsa çipe basmaz, eşitlikte sağ alt', () => {
+    const area = { x: 0, y: 0, w: 300, h: 120 },
+      chips = [
+        { x: 0, y: 60, w: 300, h: 24 }, // tam genişlik çip satırı
+        { x: 0, y: 90, w: 120, h: 20 }, // solda rozet
+      ];
+    const p = stampSpot(chips, area, 94, 34);
+    const r = { x: p.x - 47, y: p.y - 17, w: 94, h: 34 };
+    for (const q of chips)
+      expect(r.x + r.w <= q.x || q.x + q.w <= r.x || r.y + r.h <= q.y || q.y + q.h <= r.y).toBe(true);
+    // boş alan: sağ alt köşe
+    expect(stampSpot([], area, 94, 34)).toEqual({ x: 300 - 47, y: 120 - 17 });
+  });
+  it('yer yoksa en az örtüşen konum (yine alan içinde)', () => {
+    const p = stampSpot([{ x: 0, y: 0, w: 200, h: 60 }], { x: 0, y: 0, w: 200, h: 60 }, 94, 34);
+    expect(p.x - 47).toBeGreaterThanOrEqual(0);
+    expect(p.y + 17).toBeLessThanOrEqual(60);
   });
 });

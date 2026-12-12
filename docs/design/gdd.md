@@ -2,7 +2,7 @@
 title: OF!İŞ GDD
 owner: game-designer
 status: living
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # OF!İŞ GDD
@@ -131,7 +131,7 @@ Ana karakter kadın ya da erkek seçiliyor ve her biri ayrı bir persona: kendi 
 - **Görünüm:** Siyah saç (yüksek topuz), önde çapraz omuz çantası, kablosuz kulaklık, elinde şeffaf bardakta ice latte, telefon hep elinde, ayağında kahverengi kürklü kışlık bot. Aklı havada ama hevesli.
 - **Başlangıç silahı:** Ice Latte. Fırlatılan bardak çarpınca buz parçalarına ayrılıp etrafa da hasar veriyor.
 - **Pasif:** "Hevesli" +%10 XP, hasarın %10'unu fark etmez. 110 can, hızlı.
-- **Yapay zekâ + yayıncı:** Yeni mezun bilgisayar mühendisi; her işi yapay zekâya yaptırır, uğraşmaz, mesai içinde yayın açar. Özel terfi kartları: Yayın Açık (seri hızı), Prompt Mühendisi (+puan), Sınır Koyuyorum (itme dalgası). Kariyer: Stajyer → … → Uzman (YZ Destekli) → … → İçerik Üreticisi (Mesai İçi).
+- **Yapay zekâ + yayıncı:** Yeni mezun bilgisayar mühendisi; her işi yapay zekâya yaptırır, uğraşmaz, mesai içinde yayın açar. Özel terfi kartları: Yayın Açık (seri hızı), Prompt Mühendisi (+puan), Sınır Koyuyorum (itme dalgası). Kariyer: Stajyer → … → Uzman (YZ Destekli) → … → Kurum Yüzü (Gönüllü).
 - **Oyun tarzı:** Hızlı büyüyen, risk alan oyuncu için.
 - **Replikleri:** "Bu toplantı neden mail değil?", "Yayını açtım. Mesaiyi sonra açarım.", "Terfi dilekçemi yapay zekâ yazdı."
 - **Prolog açılışı:** Turnikede "ilk iş günüm" story'si çekerken kartı okumuyor.
