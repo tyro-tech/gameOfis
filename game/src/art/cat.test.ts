@@ -16,6 +16,7 @@ describe("Pınar'ın kedisi (T26)", () => {
       CAT_T.stretch,
       CAT_T.jump,
       CAT_T.land,
+      CAT_T.settle,
       CAT_T.eyes,
       CAT_T.up,
       CAT_T.quiet,
