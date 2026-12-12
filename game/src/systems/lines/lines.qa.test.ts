@@ -7,7 +7,11 @@ import { LEGACY, adaptLines, type LegacySrc } from './adapt';
 import { indexLines, pickLine } from './pick';
 
 /** kaynak dosyası → adaptör girdisindeki alanı */
-const FIELD: Record<string, keyof LegacySrc> = { 'muhabbet.json': 'muhabbet', 'overtime.json': 'overtime' };
+const FIELD: Record<string, keyof LegacySrc> = {
+  'muhabbet.json': 'muhabbet',
+  'overtime.json': 'overtime',
+  'choices.json': 'choices', // seçim sahnesi havuzu (ADR 0021 A3)
+};
 const withApproved = (file: string, approved: boolean): LegacySrc => {
   if (file in LEGACY.packs)
     return { ...LEGACY, packs: { ...LEGACY.packs, [file]: { ...LEGACY.packs[file], approved } } };

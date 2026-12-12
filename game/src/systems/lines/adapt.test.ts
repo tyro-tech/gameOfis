@@ -41,6 +41,23 @@ const SOURCES: Record<string, string[]> = {
   persona: Object.values(PERSONA).flatMap((p) => deep(p.q).map((q) => q.replace(/^"|"$/g, ''))),
   mid: Object.values(MID).flatMap((L) => L.flatMap((p) => deep([p.t, p.q, p.tFri, p.qFri]))),
   packs: Object.values(LEGACY.packs).flatMap((P) => P.lines.map((l) => l.text)),
+  // seçim sahnesi metni (ADR 0021 A3): kesik açılış (`cut`) ve Murat ipucu (`hint`) satır değil
+  choices: Object.values(LEGACY.choices!.scenes).flatMap((S) => {
+    const T = (S?.text ?? {}) as Record<string, unknown>,
+      one = (t: unknown) =>
+        deep({
+          ...(t as object),
+          cut: null,
+          hint: null,
+          opts: (t as { opts?: unknown[] }).opts?.map((o) => ({ ...(o as object), id: null })),
+        });
+    return 'open' in T ? one(T) : Object.values(T).flatMap(one);
+  }),
+  vs: Object.values(LEGACY.vs!).flatMap((by) =>
+    Object.values(by ?? {}).flatMap((v) =>
+      v?.boss?.trim() && v.hero?.trim() ? [v.boss.trim(), v.hero.trim()] : [],
+    ),
+  ),
 };
 /** yeni biçim paketlerin grupları (grup adı eski kaynağın önekini taşıyabilir: `quip.pinar.start.retry`) */
 const PACK_GROUPS = new Set(Object.values(LEGACY.packs).flatMap((P) => P.lines.map((l) => l.group)));
@@ -55,6 +72,8 @@ const SRC_OF: Record<string, string> = {
   bossLead: 'bossLead',
   persona: 'persona',
   mid: 'mid',
+  choice: 'choices',
+  vs: 'vs',
 };
 const srcOf = (group: string) => (PACK_GROUPS.has(group) ? 'packs' : SRC_OF[group.split('.')[0]]);
 

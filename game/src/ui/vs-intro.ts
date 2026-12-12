@@ -72,7 +72,8 @@ export interface VsIntroMsg {
   reply?: string | null;
   /** aynı boss'la 2. karşılaşmadan sonra kısa sürüm (systems/encounter.ts vsShort) */
   short?: boolean;
-  /** yalnız verilen sözü kullan (vs-lines çifti aranmaz; Fazla Mesai finali kendi satırıyla gelir) */
+  /** yalnız verilen sözü kullan (vs-lines çifti aranmaz): Fazla Mesai finali kendi satırıyla; Hikâye'de VS sırası
+   * motorda (ADR 0021 A3, `cuts.ts bossQuote`), çift de oradan gelir */
   fixed?: boolean;
 }
 export interface VsIntroOpts {

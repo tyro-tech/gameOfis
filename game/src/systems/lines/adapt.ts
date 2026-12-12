@@ -2,6 +2,10 @@ import { BOSS_LEAD, BOSSQ, DIALOG, MID, OVERTIME, PERSONA, QUIP, REPLY, SAY } fr
 import MUH from '../../data/muhabbet.json';
 import POLICY from '../../data/lines/policy.json';
 import COND_PACK from '../../data/lines/conditional.json';
+import type { ChoiceData } from '../../data';
+import { CH } from '../choices';
+import { VS_LINES, type VsLines } from '../vs-lines';
+import { choicePool, vsPool } from './choice-pool';
 import { assignIds, type RawLine } from './ids';
 import { DAY_CHANNELS, DAY_COND_KEYS, type Channel, type Cond, type GateInfo, type Line } from './types';
 
@@ -27,6 +31,9 @@ import { DAY_CHANNELS, DAY_COND_KEYS, type Channel, type Cond, type GateInfo, ty
  * - persona.json `q` (giriş cümlesi mottosu) → cut, persona, `motto`
  * - mid.json panelleri → cut `mid:kök`, tetik = anahtar; `t`, `q`, Cuma `tFri`/`qFri` (`when.tags: ['cum']`),
  *   persona sürümü `when.persona`. `meta` sahne başlığıdır, satır değil.
+ * - choices.json (geçerli katman) seçim sahnesi metni → cut `choice:<sahne>[:<boss>]`, `open` / `label:<seçenek>` /
+ *   `react:<seçenek>` (onay kapılı; ADR 0021 A3, `choice-pool.ts`)
+ * - vs-lines.json çifti → bossIntro `boss:<tip>` `intro` pri 1 (Hikâye + persona kapılı), cevap `then` (persona)
  * Böcek konuşma kapısı (`bugs.ts BugTalk`) satır değil tetikleyici kuralıdır: satırları say.json'dan gelir.
  */
 
@@ -49,6 +56,10 @@ export interface LegacySrc {
   bossLead: Dict<unknown>;
   persona: Dict<{ q?: string }>;
   mid: Dict<readonly Panel[]>;
+  /** seçim sahnesi metni (`choices.json`, geçerli katman; onay kapılı) */
+  choices?: Pick<ChoiceData, 'scenes' | 'approved'>;
+  /** boss × persona VS çiftleri (`vs-lines.json`) */
+  vs?: VsLines;
   /** yeni biçim satır paketleri (data/lines/*.json; `Line` şeması, `then` id ile) */
   packs: Dict<LinePack>;
 }
@@ -69,6 +80,8 @@ export const LEGACY: LegacySrc = {
   bossLead: BOSS_LEAD.lines,
   persona: PERSONA,
   mid: MID as unknown as Dict<readonly Panel[]>,
+  choices: CH,
+  vs: VS_LINES,
   packs: { 'lines/conditional.json': COND_PACK as unknown as LinePack },
 };
 
@@ -261,6 +274,16 @@ export function adaptRaw(src: LegacySrc = LEGACY, all = false): Out {
               add(o, `mid.${key}`, 'cut', who, key, t, { when: { ...when, persona: [p] } });
         else for (const t of strs(v)) add(o, `mid.${key}`, 'cut', who, key, t, { when: { ...when } });
       }
+  }
+
+  const ch = src.choices;
+  if (ch)
+    gate('choices.json', ch.approved === true, () => {
+      for (const p of choicePool(ch)) add(o, p.group, p.ch, p.who, p.on, p.text);
+    });
+  for (const p of vsPool(src.vs ?? {})) {
+    const hero = add(o, p.hero!.group, p.ch, p.hero!.who, 'then', p.hero!.text);
+    add(o, p.group, p.ch, p.who, p.on, p.text, { pri: p.pri, when: p.when, then: [hero] });
   }
 
   // yeni biçim paketler: satır olduğu gibi; bağlamlı (pri > 0) satır kanalın yumuşak tercihini alır (policy.json soft)

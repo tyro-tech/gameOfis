@@ -247,10 +247,12 @@ export function spawnBoss(
   card = false,
   reply: Line | null = null,
   short = false,
+  fixed = false,
 ) {
   const e = s.spawnRing(type, s.ot ? undefined : BAL.boss.enter?.[type]); // K12: kanca boss'u görüş içinde girer
   e.enc = new Encounter(type);
-  for (const i of e.enc.begin()) if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply, short);
+  for (const i of e.enc.begin())
+    if (i.k === 'intro') bossIntro(s, type, time, quote, card, reply, short, fixed);
   if (type === 'gm' && s.rule === 'cum') {
     const k = gmFriMul(s); // ×1,5; Faz E Kıdem hediyesi ×1,25
     e.hp *= k;
@@ -289,6 +291,7 @@ function bossIntro(
   card: boolean,
   then: Line | null,
   short = false,
+  fixed = false,
 ) {
   s.slowmo = 1.6;
   // VS girişi (F2A): parlama yok (vizyon §7, WCAG 2.3.1); kart kendi yarılarıyla girer
@@ -307,6 +310,8 @@ function bossIntro(
     mod: bossModText(s.bmod[type]),
     reply,
     short,
+    // Hikâye: söz ve cevap motordan (VS sırası, cuts.ts bossQuote); kart çifti yeniden aramaz
+    ...(fixed ? { fixed } : {}),
   });
   shakeCss(s.cameras.main, 350, 4);
   Audio.sfx('boss');

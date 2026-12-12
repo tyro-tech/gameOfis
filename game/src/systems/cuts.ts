@@ -16,7 +16,7 @@ import {
 import { Save } from './save';
 import { storyMidKey } from './story-arc';
 import { commonLead, isSelfMurat } from './self-murat';
-import { LINES, answerIn, line, runCtx, say } from './lines/book';
+import { LINES, answerIn, dayNow, line, runCtx, say, streamOpt } from './lines/book';
 import type { Line } from './lines/types';
 import { STREAM } from './lines/memory';
 
@@ -82,29 +82,46 @@ export function midKeyOf(list: readonly CutPanel[]): string | null {
  * tohumu (boss + persona + gün + mesai) ve akış `bossIntro:<boss>` (günler arası taze). text: `"replik" ipucu`
  * (satır yoksa fallback: timeline `quote`); reply: satırın kahraman cevabı (`then` adaylarından bağlamda tutan,
  * `answerIn`; yalnız bu persona söylüyorsa).
+ *
+ * Hikâye (`mode: 'story'`, ADR 0021 A3; sözlük §3.2): boss × persona çifti motorda (`pri 1`); sıra koşullu boss lafı
+ * (`pri ≥ 2`: ilk karşılaşma, rövanş) → çift → dolgu → yedek. Çift seçildiyse cevap aynı çiftten. `fixed`: kart bu sözü
+ * kullanır (`vsSay` ezmez). `cd` birimi oyun günü. Öteki modlar bugünkü gibi (çifti kart `vsSay` ile koyar).
  */
 export function bossQuote(
   type: string,
   fallback: string,
   persona: string,
-  opt: { first?: boolean } = {},
-): { text: string; reply: Line | null } {
+  opt: { first?: boolean; mode?: string } = {},
+): { text: string; reply: Line | null; fixed: boolean } {
   const who = `boss:${type}`,
     sv = Save.data,
     tags = new Set<string>([...(opt.first ? ['ilk'] : []), ...(Save.dayIdx() === 4 ? ['cum'] : [])]),
     about = new Set([...tags, type]),
     run = runCtx(about, type),
+    story = opt.mode === 'story',
     l = say(
-      { ch: 'bossIntro', who, on: 'intro', persona, tags, ...run },
+      {
+        ch: 'bossIntro',
+        who,
+        on: 'intro',
+        persona,
+        tags,
+        ...run,
+        ...(story ? { mode: 'story', now: dayNow(sv) } : {}),
+      },
       STREAM.bossIntro(type),
-      {},
+      story ? streamOpt('bossIntro', { day: true }) : {},
       layerRng(`bossq:${type}`, persona, sv.day ?? 0, sv.runs ?? 0).next(),
     );
-  if (!l) return { text: fallback, reply: null };
+  if (!l) return { text: fallback, reply: null, fixed: false };
   const tip = line({ ch: 'bossIntro', who, on: 'tip' })?.text,
     // kahraman cevabı kart bağlamında: yalnız bu boss'un etiketi ve Fesih geçmişi (seri ≥ 2 → seri satırı)
     ans = answerIn(l, { ch: 'bark', who: persona, on: 'boss', persona, tags: about, ...run });
-  return { text: tip ? `"${l.text}" ${tip}` : `"${l.text}"`, reply: ans?.who === persona ? ans : null };
+  return {
+    text: tip ? `"${l.text}" ${tip}` : `"${l.text}"`,
+    reply: ans?.who === persona ? ans : null,
+    fixed: story,
+  };
 }
 
 /**

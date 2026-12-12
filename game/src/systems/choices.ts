@@ -329,6 +329,16 @@ export interface ChoiceLines {
   /** Faz E: düğmenin etki satırı + ilişki etiketi (kapalıyken yok) */
   show?: Record<Choice, NonNullable<ReturnType<typeof showOf>>>;
 }
+/** Murat'ın ilk boss ipucu (Dinle tepkisi yerine; bilgi taşır, havuz ezmez). */
+export function hintOf(
+  scene: ChoiceScene,
+  firstBoss?: string | null,
+  data: ChoiceData = CH,
+): string | undefined {
+  const raw = data.approved ? data.scenes[scene].text : undefined;
+  return (firstBoss && raw && 'open' in raw && (raw as ChoiceText).hint?.[firstBoss]) || undefined;
+}
+
 export function choiceLines(
   scene: ChoiceScene,
   bossType?: string | null,

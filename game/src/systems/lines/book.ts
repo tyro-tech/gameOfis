@@ -1,8 +1,8 @@
 import POLICY_ from '../../data/lines/policy.json';
-import { scopeOf } from '../calendar';
+import { scopeOf, type CalHost } from '../calendar';
 import { Save, type SaveData } from '../save';
 import { adaptLines } from './adapt';
-import { FLAG_RULES, dayFacts, tourNo } from './day-log';
+import { FLAG_RULES, dayFacts, dayStamp, tourNo } from './day-log';
 import { LineMemory, fesihOf, type StreamOpt } from './memory';
 import { condOk, eligible, indexLines, pickLine } from './pick';
 import type { Line, LineMem, PickCtx } from './types';
@@ -65,6 +65,12 @@ export function runCtx(tags?: ReadonlySet<string>, about?: string): Partial<Pick
     deathStreak: last && tags?.has(last) ? f.streak : 0,
   };
 }
+
+/** Bugünün gün damgası (`cd` birimi oyun günü olan akışlar: hub, cut, bossIntro, seçim sahneleri; `dayStamp`). */
+export const dayNow = (sv: Pick<CalHost, 'cal' | 'day'> & { tour?: unknown }) => {
+  const s = scopeOf(sv);
+  return dayStamp(s, s === 'story' ? tourNo(sv) : 0, Number.isFinite(sv.day) ? sv.day : 0);
+};
 
 let dayKey = '',
   daySrc: unknown = null,

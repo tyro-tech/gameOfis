@@ -677,6 +677,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   surv: SurvState = survInit();
   /** Sicil Dosyası: bu mesaide yenilen boss'lar ve süreleri (gerçek sn) */
   bossLog: { type: string; sec: number }[] = [];
+  /** Gün Defteri (ADR 0021): bu mesaide sahaya giren boss tipleri (yenilse de yenilmese de) */
+  bossMet: string[] = [];
   warned = new Set<unknown>();
   tazUsed = 0;
   /** Fatura Kes: gün içinde biriken ek prim (₺) */
@@ -1013,6 +1015,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       billT: 0,
       surv: survInit(),
       bossLog: [],
+      bossMet: [],
       warned: new Set(),
       tazUsed: 0,
       bonusPay: 0,
@@ -1776,7 +1779,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             n = met[key] ?? 0; // F2A: aynı boss'la kaçıncı karşılaşma; F5O: mod başına (kayıt şeması 9)
           if (first && !this.manual) seen.push(ev.type!);
           if (!this.manual) met[key] = n + 1;
-          const q = bossQuote(ev.type!, ev.quote ?? '', this.persona, { first });
+          if (!this.bossMet.includes(ev.type!)) this.bossMet.push(ev.type!);
+          const q = bossQuote(ev.type!, ev.quote ?? '', this.persona, { first, mode: this.cfg.mode });
           spawnBoss(
             this,
             ev.type!,
@@ -1785,6 +1789,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             true, // kahramanın kart cevabı (systems/bosses.ts bossIntro)
             q.reply,
             vsShort(n), // bu modda 2. karşılaşmadan sonra kısa VS (≤ 1,1 sn)
+            q.fixed, // Hikâye: VS sırası motorda (ADR 0021 A3)
           );
         }
         break;
@@ -3744,6 +3749,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         killer: this.killer,
         secs: this.rt,
         bosses: this.bossLog,
+        met: this.bossMet,
         perks: { ...this.perks },
         agenda: this.agenda,
         curse: this.curse,

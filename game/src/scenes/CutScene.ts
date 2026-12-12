@@ -6,12 +6,14 @@ import { makeScenes, type Frame, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes, weather } from '../art/commute-scenes';
 import { PERSONA, type CutPanel, type PersonaId } from '../data';
+import { choiceSay } from '../systems/choice-say';
 import { cutQuote, cutText, midKeyOf } from '../systems/cuts';
 import {
   CH as CHD,
   ChoiceClock,
   T as CH_T,
   choiceLines,
+  hintOf,
   choicesOn,
   sceneDone,
   sceneOfMid,
@@ -297,7 +299,10 @@ export class CutScene extends Phaser.Scene {
     if (g.manual || g.tutorial || !choicesOn(typeof location !== 'undefined' ? location.search : '')) return;
     const sc = sceneOfMid(key, Save.dayIdx());
     if (!sc || sceneDone(Save.data.secim, sc)) return;
-    const lines = choiceLines(sc, bossOfMid(key), nextBoss(g)?.type),
+    const bt = bossOfMid(key),
+      fb = nextBoss(g)?.type,
+      // Hikâye: açılış/etiket/tepki havuzdan (ADR 0021 A3); kimlik ve fx aynı
+      lines = choiceSay(choiceLines(sc, bt, fb), sc, bt, g.persona, g.cfg.mode, !!hintOf(sc, fb)),
       last = this.d.list[this.d.list.length - 1];
     this.d = { ...this.d, list: [...this.d.list, { sc: last.sc, meta: last.meta, t: lines.open }] };
     this.chc = {

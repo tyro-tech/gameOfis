@@ -6,6 +6,9 @@
  * Çift yalnız iki satır da dolu bir dizgeyse kullanılır; eksik/bozuk çiftte bugünkü onaylı satırlara düşülür (boss
  * sözü `bossq` tırnağı + kahramanın `answerIn` cevabı). Karışık çift (özel boss satırı + genel cevap) yok: iki laf
  * birbirine cevap olarak yazıldı.
+ *
+ * Hikâye modunda çiftler motorda (`lines/choice-pool.ts vsPool`, `pri 1`; ADR 0021 A3): koşullu boss lafı önce gelir,
+ * kart `fixed` ile bu seçimi kullanır. Burası Survivor ve Fazla Mesai yolu.
  */
 import VS_LINES_ from '../data/vs-lines.json';
 
