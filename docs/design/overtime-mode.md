@@ -41,11 +41,11 @@ Cenk (doğrudan karar): "Her fazla mesai saati bir horde; her horde sonunda bir 
 ## 2. Horde içeriği ve tırmanış
 
 - **Karışım:** saat 1 = ana günün 17:00 havuzu (`ed.json`, gün kuralı ve gündem yok). Her saat güçlü tür payı +%5 (saat 6'da +%25). Böcekler (`office-bugs.md`) saat 3'ten itibaren karışıma girer.
-- **Düşman gücü (sayı değil güç artar, FPS için):** can × (1 + 0,30·(h−1)); hız × (1 + 0,04·(h−1)), tavan +%20; temas hasarı × (1 + 0,10·(h−1)).
+- **Düşman gücü (sayı değil güç artar, FPS için):** can × (1 + 0,40·(h−1)); hız × (1 + 0,04·(h−1)), tavan +%20; temas hasarı × (1 + 0,13·(h−1)) (T9, 2026-12-12; eskiden 0,30 / 0,10, §9).
 - **Lanet tırmanışı:** saat 2–6'nın başında, nefeste 2 lanetten biri seçilir, kalkmaz. Havuz bugünkü 5 lanet (`agenda.json` `curse`: kamera, toplanti, tekmonitor, bildirim, caysiz) → saat 6'da hepsi açık. Lanetin ana gündeki prim ödülü burada yok; yerine her aktif lanet skor × 1,10.
 - **Momentum:** açık kalır (`momentum.ts` birikme/doruk/nefes horde içinde dalgalanır). Fazla mesaide MOM.max 1,2 → 1,15 (yoğunluğu güç taşısın).
 - **Karanlık:** `setOvertimeDark` düzeyi saat başına artar: 0,55 → 0,85 (doğrusal). Karanlık tek katman, saatle maliyeti artmaz.
-- **Boss ölçeği:** boss canı = ana gün canı × `pace.bossHp` × (1 + 0,35·(h−1)); saldırı hasarı × (1 + 0,10·(h−1)). Boss'un kendi çağırdığı destekler iş yüküne sayılmaz.
+- **Boss ölçeği:** boss canı = ana gün canı × `pace.bossHp` × (1 + 0,45·(h−1)); saldırı hasarı × (1 + 0,13·(h−1)) (T9; eskiden 0,35 / 0,10). Boss'un kendi çağırdığı destekler iş yüküne sayılmaz.
 - **Son Dakika Müdürü (saat 5):** "saat durdurma" zaten genel kural, ona özgü yeni etki: ayaktayken 6 sn'de bir 6'lık takviye (Q dışı).
 
 ## 3. Boss sırası ve final
@@ -120,6 +120,8 @@ Komut önerisi (Engineer ekler): `MODE=overtime ENTRY=title|stay P=<persona> N=3
 - Tek saatin ölümlerdeki payı ≤ %40 (sivri duvar yok).
 - Saat başı gerçek süre §1 bandında; saat 6 ≤ saat 1 × 1,6 (güç tırmanışı süreyi patlatmasın).
 - Persona yayılımı: en iyi ve en kötü persona medyanı arasında ≤ 1,5 saat.
+
+**24:00 bandı (T9, 2026-12-12; Fazla Mesai "zor mod"):** `ENTRY=title`, kapı profilleri (`balance.json targets.profiles`): **orta %10–20, güçlü %20–30**; koşu medyanı 8,5–11,5 dk korunur. Ölçüm ve kol seçimi `balance-spec.md` §20.3: `hpStep` 0,40, `bossHpStep` 0,45, `dmgStep` 0,13, `bossDmgStep` 0,13 → orta %26 → %19, güçlü %34 → %25 (96 koşu/profil), süre 9,1 → 9,0 / 8,5 → 8,7 dk. Can çarpanı tek başına güçlü profili durdurmuyor; asıl kol temas hasarı.
 
 Ölçüm donmuş kopyada yapılır (başka rolün yarım işinden etkilenmesin: `git worktree add $TMPDIR/ot <sha>`). Sonuç GDD "Güç dengesi" bölümüne yazılır.
 

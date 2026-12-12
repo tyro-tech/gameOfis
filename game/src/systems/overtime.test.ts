@@ -316,11 +316,12 @@ describe('boss sırası ve ölçek (ölçüt 5)', () => {
   });
   it('formüller', () => {
     expect(bossMul(1)).toEqual({ hp: 1, dmg: 1 });
-    expect(bossMul(3).hp).toBeCloseTo(1.7);
+    expect(bossMul(3).hp).toBeCloseTo(1 + 2 * T.bossHpStep);
+    expect(bossMul(3).dmg).toBeCloseTo(1 + 2 * T.bossDmgStep);
     expect(enemyMul(1)).toEqual({ hp: 1, spd: 1, dmg: 1 });
-    expect(enemyMul(6).hp).toBeCloseTo(2.5);
+    expect(enemyMul(6).hp).toBeCloseTo(1 + 5 * T.hpStep);
     expect(enemyMul(6).spd).toBeCloseTo(1.2); // tavan +%20
-    expect(enemyMul(6).dmg).toBeCloseTo(1.5);
+    expect(enemyMul(6).dmg).toBeCloseTo(1 + 5 * T.dmgStep);
     expect(hourQ(1)).toBe(T.q1.quick);
     expect(hourQ(6)).toBe(Math.round(T.q1.quick * (1 + 5 * T.qStep)));
     expect(darkLevel(1)).toBeCloseTo(T.dark[0]);

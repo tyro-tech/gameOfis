@@ -1292,7 +1292,7 @@ Süre hedefte (~10 dk ± %15 = 8,5–11,5). SV +2: eski kart bekleyen terfi say�
 
 **Kabul (Engineer/QA):** `npx vitest run game/src/systems/playtest-metrics.test.ts` (ikramiye aralığı bölmez, ikramiye
 sonrası bekleme taban sayılmaz) yeşil; Fazla Mesai'de başlangıç ve saat başı kart "İKRAMİYE!" yazar, HUD SV'si artmaz.
-Metin: `overtime-ui.ts` "saat başında 1 terfi kartı" satırı artık ikramiye; yeni metin Narrative'de.
+Metin: `overtime-ui.ts` nefes kartı etiketi "İkramiye: saat başında 1 kart" (T9, §20.3).
 
 ### 20.2 Son kapı: T7 sonrası (main `0e46880` + §20.1, 2026-12-12)
 
@@ -1328,3 +1328,34 @@ dalga büyüklüğü (`pace.quick.waveDiv`); playtest "GM boğuyor" derse oradan
 
 **Fazla Mesai son main üstünde** (T7 yoğunluğu Fazla Mesai'de kapalı; 64 koşu/profil): koşu medyanı orta **9,1 dk**, güçlü
 **8,6 dk** (6 saat yolu 9,4 / 8,9 dk, 24:00'e ulaşan %28 / %38). Hedef bandında (8,5–11,5), `overtime.json` değişmedi.
+
+### 20.3 Fazla Mesai zorluğu: 24:00 oranı (T9, 2026-12-12, Bedo)
+
+T1 iş yükünü büyütüp kartları ikramiyeye çevirince 24:00'e ulaşma orta %26 / güçlü %34'e çıktı (final SV ~21–22).
+Hedef (Fazla Mesai "zor mod", `overtime-mode.md` §9): `ENTRY=title`, kapı profilleri (`balance.json targets.profiles`,
+orta `DMGX` 2, güçlü `DMGX` 3, ikisi `VAC` 3 `FIGHT`) ile **orta %10–20, güçlü %20–30**; koşu medyanı 8,5–11,5 dk.
+
+Komut (donmuş worktree, Vite 5291): `OFIS_URL=… MODE=overtime ENTRY=title P=pinar,mahmut,ibo,serkan N=12 S0=1|13 K=1
+FIGHT=1 VAC=3 DMGX=2|3 TUNE='{"overtime":{"tune":{…}}}' node game/tools/balance.mjs`. Satır başı 48 koşu, seçilen ve
+taban 96 koşu (S0 1 + 13). Gürültü: 48 koşuda ±6 puan, 96'da ±4 puan (bir standart sapma).
+
+| `overtime.json tune` | Koşu | 24:00 orta | 24:00 güçlü | Koşu medyanı (orta / güçlü) | 6 saat yolu | Ölüm payı s6 (orta / güçlü) |
+| --- | --- | --- | --- | --- | --- | --- |
+| taban: `hpStep` 0,30, `bossHpStep` 0,35, `dmgStep` 0,10, `bossDmgStep` 0,10 | 96 | %26 | %34 | 9,1 / 8,5 dk | 9,4 / 8,8 dk | %65 / %68 |
+| can 0,40 / boss can 0,45 | 48 | %23 | %38 | 9,4 / 8,5 | 9,5 / 8,8 | %76 / %61 |
+| hasar 0,18 / boss hasar 0,18 | 96 | %11 | %24 | 8,5 / **8,3** | 9,3 / 8,7 | %49 / %60 |
+| can 0,35 / 0,40, hasar 0,15 / 0,15 | 48 | %10 | %35 | 8,8 / 8,5 | 9,4 / 8,8 | %60 / %67 |
+| can 0,40 / 0,45, hasar 0,15 / 0,15 | 96 | %16 | %18 | 9,1 / 8,6 | 9,5 / 8,9 | %63 / %68 |
+| **can 0,40 / 0,45, hasar 0,13 / 0,13 (seçilen)** | **96** | **%19** | **%25** | **9,0 / 8,7** | **9,5 / 9,0** | **%60 / %72** |
+
+Okuma: can çarpanı güçlü profili durdurmuyor (DMGX 3 düşmanı yine eritiyor; %34 → %38, gürültü içinde), yalnız saatleri
+biraz uzatıyor. Asıl kol temas hasarı: tek başına 0,18 iki bandı tutturuyor ama koşuları kısaltıyor (güçlü 8,3 dk, bandın
+altı). Can + hasar birlikte hem oranı bantlara koyuyor hem süreyi koruyor (saat süreleri 82–105 sn, §1 bandı 80–120).
+0,15 ile 0,13 arasındaki fark gürültü boyunda; güçlü bandının içinde kalan 0,13 seçildi. Final SV medyanı 21 değişmedi.
+
+Açık kalan (bu kartın dışında): ölümlerin %60–72'si saat 6'da (final kurul duvarı; §9 "tek saat ≤ %40" T1 öncesinden
+beri tutmuyor) ve persona yayılımı: Mahmut 96 koşuda 24:00'e 0–1 kez, Pınar güçlüde 15/24. Sonraki kol `boardHp` değil
+(duvarı büyütür); Mahmut'un fazla mesai yükü ayrı ölçüm (persona kartı).
+
+**Kabul (Engineer/QA):** `overtime.test.ts` "formüller" testi çarpanları veriden (`hpStep`, `bossHpStep`, `dmgStep`,
+`bossDmgStep`) hesaplar; nefes kartı etiketi "İkramiye: saat başında 1 kart"; `npm run check` yeşil.
