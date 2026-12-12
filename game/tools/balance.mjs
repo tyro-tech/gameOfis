@@ -396,7 +396,12 @@ for (const K of STRESS)
             evoTaken = 0,
             evoAt = null,
             perkPick = 0,
-            picks = 0;
+            picks = 0,
+            evoRt = null;
+          // T30g döküm (belge §4): seçilen her kartın gerçek sn'si, ekrandaki gem sayısı (10 karede bir), hasar serisi
+          const pickT = [],
+            gemN = [],
+            dmgS = [];
           const cards = {}; // kart anahtarı → [teklif, seçim]
           const key = (x) =>
             x.kind === 'heal'
@@ -482,11 +487,13 @@ for (const K of STRESS)
               if (o.kind === 'evo') {
                 evoTaken++;
                 evoAt ??= +G.t.toFixed(0); // ilk evrimin oyun saati (t; 09:00 = 0)
+                evoRt ??= +(f * dt).toFixed(1); // ilk evrimin gerçek sn'si
               }
               if (o.kind === 'perk') perkPick++;
               for (const x of G.options) (cards[key(x)] ??= [0, 0])[0]++;
               cards[key(o)][1]++;
               picks++;
+              pickT.push(+(f * dt).toFixed(2));
               G.choose(o);
               // START: sv ve Tadil dalı seçim anında (mesai sonunda sahne alanları sıfırlanabilir)
               if (START) {
@@ -671,6 +678,23 @@ for (const K of STRESS)
               }
               tap = {};
             }
+            if (f % 10 === 0) {
+              let n = 0,
+                all = 0;
+              for (const g of G.gems)
+                if (!g.got) {
+                  all++;
+                  if (G.onScreen(g)) n++;
+                }
+              gemN.push([n, all]);
+            }
+            if (f % 100 === 0)
+              dmgS.push([
+                Math.round(f * dt),
+                Math.round(G.t),
+                Math.round(Object.values(G.stats ?? {}).reduce((a, x) => a + (+x || 0), 0)),
+                p.level,
+              ]);
             if (p.hp < lastHp) hurt += lastHp - p.hp;
             lastHp = p.hp;
             minHp = Math.min(minHp, p.hp / p.maxHp);
@@ -736,6 +760,19 @@ for (const K of STRESS)
             revUsed: p.revive,
             evo: evoTaken,
             evoAt,
+            evoRt, // T30g: ilk evrimin gerçek sn'si
+            pickT, // T30g: seçilen kartların gerçek sn'si (playtest-metrics pick60, picks)
+            // T30g gem düşme şansı (balance.json drop): ekranda / sahada toplanmamış gem (10 karede bir örnek)
+            gem: gemN.length
+              ? {
+                  scrMean: +(gemN.reduce((a, x) => a + x[0], 0) / gemN.length).toFixed(1),
+                  scrP90: [...gemN.map((x) => x[0])].sort((a, b) => a - b)[Math.floor(gemN.length * 0.9)],
+                  scrMax: Math.max(...gemN.map((x) => x[0])),
+                  allMean: +(gemN.reduce((a, x) => a + x[1], 0) / gemN.length).toFixed(1),
+                  allMax: Math.max(...gemN.map((x) => x[1])),
+                }
+              : null,
+            dmgS, // T30g: [gerçek sn, oyun t, toplam hasar, sv] 100 karede bir
             // build tamamlanması: mesai sonu silah seviyeleri (evrim id'leri wd.json base ile analizde ayrılır)
             wl: { ...(G.w ?? {}) },
             evoOffer: evoOffer > 0,

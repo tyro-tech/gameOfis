@@ -187,7 +187,7 @@ async function capture(dist, port, dev) {
     const G = window.__ofis.scene.getScene('Game');
     G.timeline.q = [];
     G.t = 740;
-    for (const id of ['latte', 'faks', 'legacy', 'kase', 'excel', 'lazer']) G.w[id] = 5;
+    for (const id of ['latte', 'faks', 'legacy', 'kase', 'excel', 'lazer']) G.w[id] = 3; // son kademe (T30g)
     G.recompute();
     for (let f = 0; f < 900; f++) {
       G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 50) * 40, y: 400 + Math.sin(f / 40) * 40 };

@@ -8,16 +8,16 @@
       "scale": 5,
       "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz. T1 (2026-12-12, balance-spec §20): 7 T6 öncesi güçlü sv'yi kurtarıyordu; T7 ikame puanıyla 6,5'te güçlü sv 18–19, 7'de öğleden sonra boss 6,4 sn (KIRMIZI) → 6,5 kaldı",
       "xp": 6.5,
-      "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2",
-      "bossHp": 1.9,
+      "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2. T30g (parametrik terfi temposu, ilk 3 kart 1 dakikada): 1,9 → 1,35",
+      "bossHp": 1.35,
       "_waveDiv": "dalga büyüklüğü: her doğuşta 1 + floor(t / waveDiv) düşman (küçük = kalabalık daha hızlı büyür)",
       "waveDiv": 170,
       "_pay": "prim çarpanı",
       "pay": 0.5,
       "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts). F2E: 1 → 1,15 (kısa mesai dolum medyanı 76–113 sn, hedef 45–90; balance-spec §15)",
       "ultiFill": 1.15,
-      "_bossDmg": "boss saldırı hasarı çarpanı",
-      "bossDmg": 1
+      "_bossDmg": "boss saldırı hasarı çarpanı (T30g: 1 → 0,85, parametrik terfi temposu 6. tur)",
+      "bossDmg": 0.85
     },
     "card": {
       "_": "Seçim ekranı temposu (T6, CEO 2026-12-12; Cenk: 'üst üste terfi, seviye, silah upgrade… next next kafasına sokar'). Aynı anda tek seçim ekranı; bekleyen terfiler kaybolmaz, sırayla tek tek açılır. Kod: systems/card-pace.ts",
@@ -78,8 +78,8 @@
   },
   "enemy": {
     "_": "Sıradan düşman ve doğuş (eski GameScene sabitleri).",
-    "_hpT": "düşman canı × (1 + t / hpT) (t oyun sn; 220: 18:00'de ×5,1)",
-    "hpT": 220,
+    "_hpT": "düşman canı × (1 + t / hpT) (t oyun sn; 300: 18:00'de ×4; T30g 220 → 300: kart ve güç azaldı)",
+    "hpT": 300,
     "_gemT": "puan arzının saatle büyümesi: devirme puanı e.xp × (1 + t / gemT) / R(t) (gemNorm 1). R(t) = dalga büyüklüğü / doğuş aralığı, t = 0'da 1: kalabalık büyüdükçe puan kübik büyümesin (Faz A, balance-spec.md §5b). 300: 18:00'de arz ×4",
     "gemT": 300,
     "_gemNorm": "1: devirme puanı doğma hızının nominal büyümesine bölünür, yuvarlanmaz; 0: eski kural (e.xp × (1 + t / gemT), tam sayı)",
@@ -222,7 +222,7 @@
     },
     "_hpW": "boss canı tür ağırlığı (yoksa 1; Fazla Mesai hariç). K12 (Cenk 2026-12-09, balance-spec §9/9): 12:00 Hayro Şef kısa kanca: giriş kartı, söz ve imza saldırısı tam, can kısa (hedef orta oyuncuda 10–15 sn); öğleden sonra boss'ları asıl karşılaşma, değişmez",
     "hpW": {
-      "kuyruk": 0.8
+      "kuyruk": 0.6
     },
     "_enter": "boss görüş kutusunun İÇİNDE, kenara yakın doğar (yoksa ekran dışı halka; Fazla Mesai hariç). inset/vy enemy.opening ile aynı anlam. K12: 12:00 boss ölüm süresinin ~%75'i yaklaşmaydı (ilk vuruş doğuştan 14–22 sn sonra); kanca hemen başlasın",
     "enter": {
@@ -246,6 +246,17 @@
     },
     "_overflowKeep": "bekleyen terfi varken taşan puan bir sonraki eşiğin bu oranını geçmez (Faz A 0: bekleyen terfi varken toplanan puan birikmez; eskiden 0,5: kısa-uzun-kısa ritmi)",
     "overflowKeep": 0,
+    "_budget": "T30b/T30g seçim bütçesi (docs/design/2026-12-12-parametric-progression.md §1; kod systems/xp-budget.ts): on 1 iken eşik need yerine bütçeden. N terfi kartı T gerçek sn'de; ilk kartlar early[] aralıklarıyla (yoksa [t1]), kalanlar g2 → gLate doğrusal, N'den sonra gLate. Gelir I = inc.a + inc.b·τ (puan/gerçek sn, maaş hariç; ekonomi değişince botla yeniden ölçülür, belge §5). Eşik = ∫I / max(0,35, 1 − maaş·g) × walls[sv]. on 0: eski need eğrisi (geri dönüş). Metrobüs eğitimi hep eski eğri",
+    "budget": {
+      "on": 1,
+      "N": 9,
+      "early": [16, 18, 22],
+      "t1": 35,
+      "gLate": 40,
+      "T": 320,
+      "inc": { "a": 1.85, "b": 0.052 },
+      "walls": {}
+    },
     "_salary": "maaş: terfi beklenmiyorken bar gerçek sn başına frac × eşik / T dolar (frac 0,4, T 30: tek başına 75 sn'de bir terfi). Asıl kaynak düşman kesmek; maaş taban (Cenk 2026-12-03: 'kesmenin değeri artsın')",
     "salary": {
       "frac": 0.4,
@@ -263,12 +274,26 @@
     },
     "_perkChance": "karaktere özel kartın bir terfide gelme ihtimali (Faz D 0,5 → 0,3: DESTANSI ekran başına ≤ 1/3, character-kits §4)",
     "perkChance": 0.3,
-    "_evoLv": "evrim için gereken silah seviyesi (Faz A ayar turu 4 → 3: terfi sayısı yarıya indi, kısa mesaide evrim 1,4 → 0,3'e düşmüştü)",
+    "_evoLv": "evrim için gereken silah seviyesi (Faz A ayar turu 4 → 3: terfi sayısı yarıya indi, kısa mesaide evrim 1,4 → 0,3'e düşmüştü). T30g: 3 = son kademe (maxLv) + eş pasif",
     "evoLv": 3,
-    "_evoOwnW": "eş pasifi eldeyse sahip olunan silahın kart ağırlığı çarpanı",
-    "evoOwnW": 4,
+    "_evoOwnW": "eş pasifi eldeyse sahip olunan silahın kart ağırlığı çarpanı (T30g: 4 → 8, kart azalınca evrim seyrekleşmesin)",
+    "evoOwnW": 8,
     "_maxWeapons": "silah yuvası (Faz D 6 → 4: imza + yakın silahlar yükselir, character-kits §5)",
-    "maxWeapons": 4
+    "maxWeapons": 4,
+    "_maxLv": "silah kademesi (T30g, Cenk onayı: 5 seviye → 3 kademe; wd.json dizileri eski sv 1, 3, 5, son kademe bugünkü sv 5 gücü). evoLv son kademe olarak kalır (belge §2)",
+    "maxLv": 3,
+    "_pasMaxLv": "pasif kademesi (T30g: 5 → 3; pd.json num.per ×5/3, son kademe bugünkü sv 5)",
+    "pasMaxLv": 3
+  },
+  "_drop": "T30b/T30g gem düşme şansı (belge §3; kod systems/gem-drop.ts): p = min(1, p0 + pXp·(xp−1)), xp ed.json tip değeri. Düşmeyen puan kasaya; sonraki gem en çok take·v alır; kasa ≥ bigAt·v olunca tümü tek büyük gem (bigScale boy). Toplam puan korunur (mesai sonunda kasada kalan kaybolur). Boss ve metrobüs eğitimi her zaman düşürür. Zar kendi akışı (streamRng 'drop'). on 0: her ölüm gem. T30g (Cenk 2026-12-13 'Evet, %30 olsun'): ekrandaki gem bugüne göre ~%30 az (prototip 0,4 / 0,2 / 0,8 / 8 ile ~%55); take 0,8 → 0,4 ve bigAt 8 → 6: kasa ara sıra altın gem olur (~100 gem'de 1); toplam puan ve kart temposu aynı. tier: renk eşiği (değer < mid mavi, < big yeşil, üstü ve kasa gem'i altın; altın toplanınca kısa parlama)",
+  "drop": {
+    "on": 1,
+    "p0": 0.65,
+    "pXp": 0.15,
+    "take": 0.4,
+    "bigAt": 6,
+    "bigScale": 1.6,
+    "tier": { "mid": 3, "big": 10 }
   },
   "player": {
     "_": "Oyuncu tabanı.",
@@ -384,13 +409,13 @@
       "n": 4,
       "s0": 1
     },
-    "_full": "--full: N tohum + Fazla Mesai satırları (ot: profil, n)",
+    "_full": "--full: N tohum + Fazla Mesai satırları (ot: profil, n). T30g: 8 → 16, ot 3 → 6 (6. tur ölçümü N=16)",
     "full": {
-      "n": 8,
+      "n": 16,
       "s0": 1,
       "ot": {
         "profiles": ["orta", "guclu"],
-        "n": 3
+        "n": 6
       }
     },
     "_tol": "aralık dışı ama sınırın bu oranı içinde → UYARI (KIRMIZI değil)",
@@ -412,33 +437,33 @@
     ],
     "metrics": {
       "gapAmMed": {
-        "_": "terfi aralığı sabah, medyan",
+        "_": "terfi aralığı sabah, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): ilk 3 kart 16 / 18 / 22 sn, sonra 40'a yavaşlar: 8–20 → 25–45",
         "orta,guclu": {
-          "quick": [8, 20]
+          "quick": [25, 45]
         }
       },
       "gapAmMin": {
-        "_": "terfi aralığı sabah, en kısa",
+        "_": "terfi aralığı sabah, en kısa. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): ilk aralık 16 sn: 3 → 15",
         "orta,guclu": {
-          "quick": [3, null]
+          "quick": [15, null]
         }
       },
       "gapNoonMed": {
-        "_": "terfi aralığı öğle, medyan",
+        "_": "terfi aralığı öğle, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): 12–25 → 22–40",
         "orta,guclu": {
-          "quick": [12, 25]
+          "quick": [22, 40]
         }
       },
       "gapNoonP10": {
-        "_": "terfi aralığı öğle, 10. yüzdelik (G2, 2026-12-11, balance-spec §17; eskiden gapNoonMin, en kısa). En kısa öğle aralığı her satırda öğlenin en düşük seviyesindeki taban promo.gap'ti (sv 7: 6,1 sn, sv 8: 7,6 sn), yani formülü ölçüyordu, oyuncunun hissini değil: zarf ya da toplu ödülden sonra tek kısa aralık güvenlik ağının işi. p10 'öğle terfileri sıkışıyor mu' sorusunu ölçer: 10 aralıktan 9'u ≥ 8 sn. gapNoonMin rapor için hesaplanır, kapıya girmez",
+        "_": "terfi aralığı öğle, 10. yüzdelik (G2, 2026-12-11, balance-spec §17; eskiden gapNoonMin, en kısa). En kısa öğle aralığı her satırda öğlenin en düşük seviyesindeki taban promo.gap'ti (sv 7: 6,1 sn, sv 8: 7,6 sn), yani formülü ölçüyordu, oyuncunun hissini değil: zarf ya da toplu ödülden sonra tek kısa aralık güvenlik ağının işi. p10 'öğle terfileri sıkışıyor mu' sorusunu ölçer: 10 aralıktan 9'u ≥ 8 sn. gapNoonMin rapor için hesaplanır, kapıya girmez. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): 8 → 12",
         "orta,guclu": {
-          "quick": [8, null]
+          "quick": [12, null]
         }
       },
       "gapPmMed": {
-        "_": "terfi aralığı öğleden sonra, medyan: ardışık terfi (SV artan) ekranları arası; ikramiye (zarf) ekranı aralığı bölmez (T1 2026-12-12, balance-spec §20)",
+        "_": "terfi aralığı öğleden sonra, medyan: ardışık terfi (SV artan) ekranları arası; ikramiye (zarf) ekranı aralığı bölmez (T1 2026-12-12, balance-spec §20). T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): 18–35 → 20–40",
         "orta,guclu": {
-          "quick": [18, 35]
+          "quick": [20, 40]
         }
       },
       "gapPmMin": {
@@ -454,15 +479,15 @@
         }
       },
       "sv": {
-        "_": "18:00 (ya da ölüm) seviyesi, medyan",
+        "_": "18:00 (ya da ölüm) seviyesi, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): mesai başına ~13 kart (eskiden ~21): zayıf ≥ 5, orta 9–14, güçlü 10–16",
         "zayif": {
-          "quick": [8, null]
+          "quick": [5, null]
         },
         "orta": {
-          "quick": [15, 25]
+          "quick": [9, 14]
         },
         "guclu": {
-          "quick": [18, 30]
+          "quick": [10, 16]
         }
       },
       "bossNoonMed": {
@@ -634,15 +659,27 @@
         }
       },
       "evoRun": {
-        "_": "mesai başı evrim (ortalama; Faz D slot 4 + kit havuzu kabulü, character-kits §5)",
+        "_": "mesai başı evrim (ortalama; Faz D slot 4 + kit havuzu kabulü, character-kits §5). T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): kart azaldı, 0,8 → 0,5",
         "orta": {
-          "quick": [0.8, null]
+          "quick": [0.5, null]
         }
       },
-      "sv5": {
-        "_": "mesai sonu sv 5 silah sayısı (medyan; Faz D kabulü ≥ 1)",
+      "svMax": {
+        "_": "mesai sonu son kademedeki silah sayısı (medyan; evrim dahil; Faz D kabulü ≥ 1). T30g: eski sv5, kademe promo.maxLv",
         "orta,guclu": {
           "quick": [1, null]
+        }
+      },
+      "pick60": {
+        "_": "ilk 60 gerçek sn'de seçilen kart, medyan (T30g, belge §4: ilk dakikada 2–3 kart, en çok 3)",
+        "orta,guclu": {
+          "quick": [2, 3]
+        }
+      },
+      "picks": {
+        "_": "mesai başına seçilen kart, medyan (T30g, belge §6: ~13; eskiden ~21)",
+        "orta,guclu": {
+          "quick": [10, 16]
         }
       }
     }

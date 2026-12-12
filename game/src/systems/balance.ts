@@ -45,6 +45,35 @@ export interface ContractTune {
   picks?: number;
   pay?: number;
 }
+/** T30g seçim bütçesi (`xp.budget`; systems/xp-budget.ts, docs/design/2026-12-12-parametric-progression.md §1) */
+export interface Budget {
+  /** 1: eşik bütçeden; 0: eski `xp.need` eğrisi (geri dönüş) */
+  on: number;
+  /** hedef terfi kartı sayısı (T anına kadar) */
+  N: number;
+  /** ilk kartların aralıkları (gerçek sn); yoksa [t1] */
+  early?: number[];
+  t1: number;
+  /** N. kartın aralığı (gerçek sn); N'den sonra her kart */
+  gLate: number;
+  /** N. kartın anı (gerçek sn) */
+  T: number;
+  /** gelir modeli I = a + b·τ (puan/gerçek sn, maaş hariç) */
+  inc: { a: number; b: number };
+  /** seviye → eşik çarpanı (duvar) */
+  walls: Record<string, number>;
+}
+/** T30g gem düşme şansı (`drop`; systems/gem-drop.ts) */
+export interface DropCfg {
+  on: number;
+  p0: number;
+  pXp: number;
+  take: number;
+  bigAt: number;
+  bigScale: number;
+  /** renk eşiği: değer < mid küçük (mavi), < big orta (yeşil), üstü büyük (altın) */
+  tier: { mid: number; big: number };
+}
 export interface Balance {
   /** F6B: tek tempo (tam mesai kalktı); anahtar `quick` veri uyumu için kaldı */
   pace: { quick: PaceCfg; card: { gap: number; maxPending: number } };
@@ -112,10 +141,22 @@ export interface Balance {
   };
   xp: {
     need: { base: number; lin: number; quad: number; pow: number; early: { from: number; per: number } };
+    budget: Budget;
     overflowKeep: number;
     salary: { frac: number; T: number };
   };
-  promo: { gap: GapCfg; perkChance: number; evoLv: number; evoOwnW: number; maxWeapons: number };
+  promo: {
+    gap: GapCfg;
+    perkChance: number;
+    evoLv: number;
+    evoOwnW: number;
+    maxWeapons: number;
+    /** silah kademesi (T30g: 3) */
+    maxLv: number;
+    /** pasif kademesi (T30g: 3) */
+    pasMaxLv: number;
+  };
+  drop: DropCfg;
   player: { dmgBase: number };
   momentum: {
     tau: number;
@@ -347,6 +388,23 @@ export function balanceProblems(b: unknown): string[] {
     'promo.evoLv',
     'promo.evoOwnW',
     'promo.maxWeapons',
+    'promo.maxLv',
+    'promo.pasMaxLv',
+    'xp.budget.on',
+    'xp.budget.N',
+    'xp.budget.t1',
+    'xp.budget.gLate',
+    'xp.budget.T',
+    'xp.budget.inc.a',
+    'xp.budget.inc.b',
+    'drop.on',
+    'drop.p0',
+    'drop.pXp',
+    'drop.take',
+    'drop.bigAt',
+    'drop.bigScale',
+    'drop.tier.mid',
+    'drop.tier.big',
     'player.dmgBase',
     'momentum.dayBias.from',
     'momentum.dayBias.per',
@@ -372,6 +430,15 @@ export function balanceProblems(b: unknown): string[] {
   num('momentum.max');
   const steps = (b as Balance | undefined)?.grade?.steps;
   if (!Array.isArray(steps) || !steps.length) out.push('grade.steps');
+  // T30g: bütçenin ilk aralıkları pozitif sayı; evrim eşiği silah kademesini aşamaz (evrim hiç açılmaz)
+  const B = (b as Balance | undefined)?.xp?.budget;
+  if (
+    B?.early !== undefined &&
+    !(Array.isArray(B.early) && B.early.every((g) => Number.isFinite(g) && g > 0))
+  )
+    out.push('xp.budget.early');
+  const P = (b as Balance | undefined)?.promo;
+  if (P && !(P.evoLv >= 1 && P.evoLv <= P.maxLv)) out.push('promo.evoLv>maxLv');
   return out;
 }
 

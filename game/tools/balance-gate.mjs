@@ -199,7 +199,8 @@ stop();
 
 // ---------- ölçüler ----------
 // Ölçü kodu oyuncunun playtest kaydıyla ortak (T23): game/src/systems/playtest-metrics.ts (Node tip silme ile içe aktarılır)
-const measureRow = (row) => measure(row.runs, row.tempo, { spread: FULL });
+// T30g: son kademe (svMax) silah kademesinden (promo.maxLv)
+const measureRow = (row) => measure(row.runs, row.tempo, { spread: FULL, maxLv: BAL.promo.maxLv });
 
 // ---------- hedef karşılaştırma ----------
 function rangeOf(id, row) {

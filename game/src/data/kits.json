@@ -25,7 +25,7 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "spd",
-        "per": 0.01,
+        "per": 0.017,
         "cap": 0.2,
         "text": "Hız +%{v}"
       },
@@ -38,7 +38,7 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "hp",
-        "per": 2,
+        "per": 3.4,
         "cap": 40,
         "text": "Can +{v}"
       },
@@ -51,7 +51,7 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "cd",
-        "per": 0.01,
+        "per": 0.017,
         "cap": 0.2,
         "text": "Bekleme −%{v}"
       },
@@ -64,7 +64,7 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "magnet",
-        "per": 0.02,
+        "per": 0.034,
         "cap": 0.4,
         "text": "Toplama menzili +%{v}"
       },
@@ -77,7 +77,7 @@
       "mods": ["a", "b", "c"],
       "stat": {
         "key": "dtk",
-        "per": 0.015,
+        "per": 0.0255,
         "cap": 0.25,
         "text": "Alınan hasar −%{v}"
       },
@@ -90,7 +90,7 @@
       "mods": ["a", "b", "c"],
       "stat": {
         "key": "area",
-        "per": 0.015,
+        "per": 0.0255,
         "cap": 0.3,
         "text": "Alan +%{v}"
       },
@@ -103,7 +103,7 @@
       "mods": ["a", "b", "c"],
       "stat": {
         "key": "bossDmg",
-        "per": 0.015,
+        "per": 0.0255,
         "cap": 0.3,
         "text": "Boss'a hasar +%{v}"
       },
@@ -116,7 +116,7 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "dodge",
-        "per": 0.005,
+        "per": 0.0085,
         "cap": 0.1,
         "text": "Boss mermisinden kaçınma +%{v}"
       },
@@ -129,7 +129,7 @@
       "mods": ["a", "b", "c"],
       "stat": {
         "key": "standDmg",
-        "per": 0.015,
+        "per": 0.0255,
         "cap": 0.3,
         "text": "Dururken hasar +%{v}"
       },
@@ -142,7 +142,7 @@
       "mods": ["a", "b", "c"],
       "stat": {
         "key": "spd",
-        "per": 0.01,
+        "per": 0.017,
         "cap": 0.2,
         "text": "Hız +%{v}"
       },
@@ -156,7 +156,7 @@
       "mods": [],
       "stat": {
         "key": "hp",
-        "per": 1,
+        "per": 1.7,
         "cap": 20,
         "text": "Can +{v}"
       },

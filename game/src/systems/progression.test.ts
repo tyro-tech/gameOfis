@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CAREER, EVOS, PERKS, WD, careerTitle } from '../data';
+import { CAREER, EVOS, PD, PERKS, WD, careerTitle, pasDesc } from '../data';
+import PD_RAW from '../data/pd.json';
 import {
   EVO_LV,
   EVO_OWN_W,
+  MAX_LV,
+  PAS_MAX_LV,
   applyChoice,
   evoHint,
   evoParts,
@@ -75,9 +78,9 @@ describe('E6: eş pasifi elde olan silahın ağırlığı', () => {
     return ex / N;
   };
   it('eş pasif eldeyse silah ×EVO_OWN_W, olmayan değişmez', () => {
-    expect(EVO_OWN_W).toBe(4);
+    expect(EVO_OWN_W).toBe(8); // T30g: 4 → 8
     expect(share({})).toBeCloseTo(0.5, 1);
-    // excel 4×4 = 16, cay 4 → 0,8
+    // excel 4×8 = 32, cay 4 → 0,89
     expect(share({ espresso: 1 })).toBeCloseTo(EVO_OWN_W / (EVO_OWN_W + 1), 1);
     // ikisinin de eşi eldeyse yine eşit
     expect(share({ espresso: 1, tepsi: 1 })).toBeCloseTo(0.5, 1);
@@ -288,5 +291,48 @@ describe('T29: evrim eldeyken bileşen yükseltmesi gelmez, rozet çelişmez', (
     expect(evoHint({ w: { viral: 1 }, pas: { linkedin: 1 } }, { kind: 'p', id: 'linkedin', lv: 1 })).toBe(
       false,
     );
+  });
+});
+
+describe('T30g: 3 kademe (parametric-progression §2)', () => {
+  it('kademe veriden; evrim son kademede', () => {
+    expect([MAX_LV, PAS_MAX_LV, EVO_LV]).toEqual([3, 3, 3]);
+  });
+  it('evrim olmayan her silahın sayı dizisi ve metni MAX_LV uzunlukta', () => {
+    for (const [id, d] of Object.entries(WD)) {
+      if (d.evo) continue;
+      for (const [k, v] of Object.entries(d))
+        if (Array.isArray(v) && k !== 'tags' && typeof v[0] !== 'string')
+          expect(v, `${id}.${k}`).toHaveLength(MAX_LV);
+      expect(d.desc, `${id}.desc`).toHaveLength(MAX_LV);
+    }
+  });
+  it('kademe sınırı: son kademedeki silah ve pasif kartı gelmez', () => {
+    const r = new Rng(3),
+      all = new Set(Object.keys(WD).filter((id) => !WD[id].evo));
+    for (let i = 0; i < 300; i++)
+      for (const o of rollOptions({ w: { latte: MAX_LV, cay: 1 }, pas: { terfi: PAS_MAX_LV } }, r, all)) {
+        if (o.kind === 'w') expect(o.id).not.toBe('latte');
+        if (o.kind === 'p') expect(o.id).not.toBe('terfi');
+      }
+  });
+  it('EVRİME 1 ADIM: son kademeye çıkaran silah kartı, eş pasif eldeyse', () => {
+    const v = EVOS[0],
+      l: Loadout = { w: { [v.w]: MAX_LV - 1 }, pas: { [v.p]: 1 } };
+    expect(evoHint(l, { kind: 'w', id: v.w, lv: MAX_LV - 1 })).toBe(true);
+    expect(evoHint({ ...l, w: { [v.w]: MAX_LV - 2 } }, { kind: 'w', id: v.w, lv: MAX_LV - 2 })).toBe(false);
+  });
+  it('pasif metnindeki {v} sayıdan dolar (ham metinde sayı yok)', () => {
+    const raw = PD_RAW as Record<string, { desc: string }>;
+    for (const [id, p] of Object.entries(PD)) {
+      expect(p.desc, id).not.toContain('{v}');
+      if (raw[id].desc.includes('{v}')) expect(p.desc).toMatch(/\d/);
+    }
+    expect(PD.espresso.desc).toContain('%13 ');
+    expect(PD.ayakkabi.desc).toContain('%17 ');
+    expect(PD.tepsi.desc).toContain('0,5 ');
+    expect(PD.linkedin.desc).toContain('%58 ');
+    expect(pasDesc('x {v} y', { stat: 'a', per: 0.25, unit: '/sn' })).toBe('x 0,3 y');
+    expect(pasDesc('x {v} y', undefined)).toBe('x {v} y');
   });
 });

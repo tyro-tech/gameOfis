@@ -4,7 +4,8 @@ import PERSONA_ from './persona.json';
 import ROSTER_ from './roster.json';
 import OPENING_ from './opening.json';
 import { freshPick } from '../systems/gen';
-import { BAL, type ContractTune, type GradeStepFx } from '../systems/balance';
+import { BAL, type Balance, type ContractTune, type GradeStepFx } from '../systems/balance';
+import { budgetNeed } from '../systems/xp-budget';
 import type { BossAtkData } from '../systems/boss-attacks';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
@@ -408,8 +409,20 @@ export interface Opening {
 export const OPENING = OPENING_ as Opening;
 export const WD = WD_ as unknown as Record<string, Weapon>;
 /** düz pasifler (takaslılar hariç: Faz 2 kapalıyken eski kodun gördüğü küme aynı kalır) */
+/**
+ * Pasif açıklamasındaki `{v}` (T30g): SV başına etkinin mutlak değeri `num.per`'den (yüzde tam sayı, /sn bir ondalık;
+ * kart sayı çipiyle aynı yuvarlama). Sayı denge verisi, cümle onaylı metin: sayı değişince metin elle düzeltilmez.
+ */
+export function pasDesc(desc: string, n: Passive['num'] | undefined): string {
+  if (!n || !desc.includes('{v}')) return desc;
+  const k = n.unit === '/sn' ? 10 : 1,
+    v = Math.round(Math.abs(n.per) * k) / k;
+  return desc.replace('{v}', v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }));
+}
 export const PD = Object.fromEntries(
-  Object.entries(PD_ as Record<string, object>).filter(([, v]) => !('trade' in v)),
+  Object.entries(PD_ as Record<string, Passive | object>)
+    .filter(([, v]) => !('trade' in v))
+    .map(([id, v]) => [id, { ...v, desc: pasDesc((v as Passive).desc, (v as Passive).num) }]),
 ) as Record<string, Passive>;
 /** takaslı pasifler (R8); yalnız Faz 2 açıkken teklif edilir (`systems/faz2.ts`) */
 export const TRADE = Object.fromEntries(
@@ -563,11 +576,14 @@ export const clockStr = (t: number): string => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 /**
- * Seviye için gereken puan. İlk seviyeler ucuz (Cenk: "insanları ilk dakikada yakala"): 1→3, 2→11, 3→24,
- * 4'ten sonra eğri (üs 2; denetim 2026-11-30: 2,25'te 3. dakikadan sonra terfi ~60 sn'ye düşüyordu). early=false (metrobüs eğitimi) eski eğri: TERFİ adımı yolcular bitince gelsin.
+ * Seviye için gereken puan. T30g: `xp.budget.on` 1 iken seçim bütçesinden (systems/xp-budget.ts; ilk 3 kart 16 / 18 /
+ * 22 sn aralıkla, sonra `gLate`'e yavaşlar). Bütçe kapalıyken (0) eski eğri: ilk seviyeler ucuz (erken indirim),
+ * 4'ten sonra üslü eğri. early=false (metrobüs eğitimi) her zaman eski eğri, indirimsiz: TERFİ adımı yolcular bitince
+ * gelsin. `b` yalnız test için.
  */
-export const xpNeed = (l: number, early = true) => {
-  const N = BAL.xp.need;
+export const xpNeed = (l: number, early = true, b: Balance = BAL) => {
+  if (early && b.xp.budget?.on) return budgetNeed(l, b.xp.budget, b.xp.salary.frac / b.xp.salary.T);
+  const N = b.xp.need;
   return Math.round(
     (N.base + (l - 1) * N.lin + N.quad * Math.pow(l - 1, N.pow)) *
       (early ? Math.min(1, N.early.from + N.early.per * (l - 1)) : 1),

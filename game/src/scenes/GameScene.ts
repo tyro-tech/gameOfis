@@ -56,6 +56,7 @@ import { pickType } from '../systems/spawner';
 import { dossierOf, moodOf, pickMood } from '../systems/dossier';
 import { inkMul, kopyaLure, modFx, weaponFn } from '../systems/weapons';
 import { Rng } from '../systems/rng';
+import { GEM_COLOR, emptyDrop, gemTier, rollGem, type DropState } from '../systems/gem-drop';
 import { FixedStep } from '../systems/loop';
 import { EventTimeline } from '../systems/events';
 import {
@@ -559,6 +560,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   cardRng!: Rng;
   /** satır seçimi akışı (D2): diyalog run rng'sini tüketmez, aynı tohum → aynı satırlar */
   lineRng!: Rng;
+  /** T30g gem düşme zarı (systems/gem-drop.ts): kendi akışı, kart ve olay zarlarını kaydırmaz */
+  dropRng!: Rng;
+  /** T30g düşmeyen ölümlerin kasası (run başında sıfır) */
+  drop: DropState = emptyDrop();
   /** tek konuşma kuyruğu (ADR 0017 §3): bütün balonlar buradan; kabul kararı admitBubble */
   talk = new SpeechQueue<Speaker>();
   private loop = new FixedStep();
@@ -744,6 +749,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     got?: boolean;
     /** Onay Salih'in izinde: mühürlü, toplanamaz (systems/bugs.ts) */
     seal?: boolean;
+    /** T30g altın gem (kasa gem'i ya da değer ≥ drop.tier.big): toplanınca kısa parlama */
+    gold?: boolean;
     o: Phaser.GameObjects.Image;
   }[] = [];
   /** 300 gem üstü taşan puan; bir sonraki toplanan gemle birlikte gelir */
@@ -954,6 +961,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.rng = new Rng(cfg.seed);
     this.cardRng = streamRng(this.rng.seed, 'card');
     this.lineRng = streamRng(this.rng.seed, 'line');
+    this.dropRng = streamRng(this.rng.seed, 'drop');
+    this.drop = emptyDrop();
     this.waves = makeWaves(this.rng.seed, this.tutorial, cfg.mode === 'overtime');
     this.bullion = makeBullion(typeof location !== 'undefined' ? location.search : '', this.rng.seed, {
       rule: ruleOf(cfg, false),
@@ -2080,7 +2089,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         ? e.xp * gemMul(this.t) * f2KillXp(this, wid) // Faz A: yuvarlanmaz (geç saatte < 1)
         : Math.max(1, Math.round(e.xp * gemMul(this.t) * f2KillXp(this, wid)))) +
       (e.stolen ? Math.round(e.stolen * 1.5) : 0);
-    this.addGem(e.x, e.y - 4, v);
+    this.dropGem(e, v);
     if (e.chain && --e.chain.left === 0) {
       this.dropPick('zarf', e.x, e.y);
       this.banner('ONAYLANDI', 'Yedi imza tamam. İkramiye zarfı düştü.');
@@ -2129,13 +2138,28 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     e.spr.destroy();
   }
-  addGem(x: number, y: number, v: number) {
+  /**
+   * T30g gem düşme şansı (systems/gem-drop.ts, `balance.json` drop): düşmeyen ölümün puanı kasaya, sonraki gem'e ya
+   * da büyük gem'e. Boss ve metrobüs eğitimi her zaman düşürür (zar çekilmez).
+   */
+  dropGem(e: Enemy, v: number) {
+    if (e.boss || this.tutorial) return this.addGem(e.x, e.y - 4, v);
+    const g = rollGem(this.drop, v, ED[e.type]?.xp ?? e.xp, this.dropRng.next(), BAL.drop);
+    if (g) this.addGem(e.x, e.y - 4, g.v, g.big);
+  }
+  addGem(x: number, y: number, v: number, big = false) {
     if (otMergeGem(this, x, y, v)) return; // Fazla Mesai: yerde en çok 150 kâğıt, üstü en yakınla birleşir
-    // prototipteki gem: 5×5 artı biçimi + parlak nokta; değere göre mavi / yeşil / turuncu
+    // prototipteki gem: 5×5 artı biçimi + parlak nokta; değere göre küçük mavi / orta yeşil / büyük altın
+    // (systems/gem-drop.ts gemTier). Kasa gem'i altın ve tam sayı boyda ayrı doku (ölçek yok: pixel art)
+    const tier = gemTier(v, big, BAL.drop);
     const o = this.add
-      .image(x, y, gemTexture(this, v >= 10 ? 0xffb020 : v >= 3 ? 0x5be0a3 : 0x5aa9ff))
+      .image(
+        x,
+        y,
+        gemTexture(this, GEM_COLOR[tier], big ? Math.max(5, Math.round(5 * BAL.drop.bigScale)) : 5),
+      )
       .setDepth(-1000);
-    this.gems.push({ x, y, v, o });
+    this.gems.push({ x, y, v, o, gold: tier === 'big' });
   }
   /** Düşman lafı (SAY) + kahramanın olası cevabı. */
   /** ambient: ortam lafı (kuyruk: ekranda düşman balonu varken açılmaz). */
@@ -2778,7 +2802,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           this.dfx.xp; // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         g.o.destroy();
-        Audio.sfx('pick');
+        if (g.gold) {
+          // T30g toplama hissi: altın gem kısa parlar (kritik yıldızı, 0,3 sn; havuz tavanlı) + toplama sesi
+          this.sparks.star(g.x, g.y - 2);
+          Audio.sfx('pickup');
+        } else Audio.sfx('pick');
       }
     }
     this.gems = this.gems.filter((g) => !g.got);
@@ -3955,14 +3983,21 @@ const END_RULE: Record<ResultRule, (g: GameScene, win: boolean) => void> = {
 
 export type { Option };
 
-/** Gem dokusu (renk başına bir kez üretilir): prototipteki gibi artı biçimi ve sol üstte parlak nokta. */
-function gemTexture(scene: Phaser.Scene, color: number) {
-  const key = `gem_${color.toString(16)}`;
+/**
+ * Gem dokusu (renk ve boy başına bir kez üretilir): prototipteki gibi artı biçimi ve sol üstte parlak nokta. `n` kenar
+ * (px; 5 normal, T30g büyük gem 8): kol kalınlığı ve parıltı boyla büyür, kenarlar tam piksel.
+ */
+function gemTexture(scene: Phaser.Scene, color: number, n = 5) {
+  const key = n === 5 ? `gem_${color.toString(16)}` : `gem_${color.toString(16)}_${n}`;
   if (!scene.textures.exists(key)) {
-    const g = scene.make.graphics({}, false);
-    g.fillStyle(color).fillRect(1, 0, 3, 5).fillRect(0, 1, 5, 3);
-    g.fillStyle(0xffffff, 0.7).fillRect(1, 1, 1, 1);
-    g.generateTexture(key, 5, 5);
+    const g = scene.make.graphics({}, false),
+      a = Math.max(1, Math.round(n / 5)),
+      hl = Math.max(1, Math.round(n / 5));
+    g.fillStyle(color)
+      .fillRect(a, 0, n - 2 * a, n)
+      .fillRect(0, a, n, n - 2 * a);
+    g.fillStyle(0xffffff, 0.7).fillRect(a, a, hl, hl);
+    g.generateTexture(key, n, n);
     g.destroy();
   }
   return key;

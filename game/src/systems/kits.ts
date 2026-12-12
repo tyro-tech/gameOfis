@@ -8,6 +8,7 @@
  */
 import KITS_ from '../data/kits.json';
 import { EVOS, WD, type Branch, type ModFx } from '../data';
+import { BAL } from './balance';
 
 export type StatKey = 'spd' | 'hp' | 'cd' | 'magnet' | 'dtk' | 'area' | 'bossDmg' | 'dodge' | 'standDmg';
 export interface KitStat {
@@ -68,7 +69,7 @@ export const nearMul = (k: Kit | undefined, id: string, d: KitsData = KITS) =>
  */
 export function imzaLv(k: Kit, w: Record<string, number>): number {
   if (w[k.imza]) return w[k.imza];
-  return EVOS.some((v) => v.w === k.imza && w[v.to]) ? 5 : 0;
+  return EVOS.some((v) => v.w === k.imza && w[v.to]) ? BAL.promo.maxLv : 0;
 }
 
 /** Terfi basamağı sayısı: her puan terfisi (sv 1 → 0 basamak) */

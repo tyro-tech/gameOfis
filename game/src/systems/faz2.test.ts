@@ -203,9 +203,9 @@ describe('rollOptions Faz 2 dalı (faz2-systems.md §8.2)', () => {
   it('bir terfide en çok bir özel karar; departman kartı ≤ 1 ve evrim/Tadil ile gelmez', () => {
     let dept = 0;
     for (let s = 1; s <= 300; s++) {
-      // Kırtasiye eşi (atas + postit) + İdari eşi (faks + kase): iki bonus uygun, Tadil yok (sv < 3)
+      // Kırtasiye eşi (atas + postit) + İdari eşi (faks + kase): iki bonus uygun, Tadil yok (sv < mod.lv; T30g: 2)
       const l: Loadout = {
-        w: { atas: 2, postit: 1, faks: 2, kase: 1 },
+        w: { atas: 1, postit: 1, faks: 1, kase: 1 },
         pas: {},
         mod: {},
         modOff: {},
@@ -221,7 +221,7 @@ describe('rollOptions Faz 2 dalı (faz2-systems.md §8.2)', () => {
   });
   it('departman ilk uygun terfide sabit (deptFirst; Bedo §9.2), evrim/Tadil varken yine gelmez', () => {
     for (let s = 1; s <= 200; s++) {
-      const l: Loadout = { w: { atas: 2, postit: 1 }, pas: {}, perks: {}, mod: {}, modOff: {}, dept: {} };
+      const l: Loadout = { w: { atas: 1, postit: 1 }, pas: {}, perks: {}, mod: {}, modOff: {}, dept: {} };
       const o = roll(l, s, { faz2: true, deptFirst: true });
       expect(o).toHaveLength(3);
       expect(o.filter((x) => x.kind === 'dept')).toHaveLength(1);

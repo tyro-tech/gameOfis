@@ -15,6 +15,7 @@ import {
   type KitsData,
 } from './kits';
 import {
+  MAX_LV,
   applyChoice,
   maxWeapons,
   remainingAfter,
@@ -175,9 +176,9 @@ describe('imza değiştiricileri ve ekranda imza ailesi', () => {
     applyChoice(l, opts[0]);
     expect(remainingAfter(opts, opts[0], l).map((x) => x.kind)).toEqual(['mod', 'w']);
   });
-  it('imza evrimleşse de değiştirici gelir (evrim sv 5 sayılır)', () => {
+  it('imza evrimleşse de değiştirici gelir (evrim son kademe sayılır; T30g: 3)', () => {
     const k = kitOf('pinar')!;
-    expect(imzaLv(k, { venti: 1 })).toBe(5);
+    expect(imzaLv(k, { venti: 1 })).toBe(MAX_LV);
     expect(imzaLv(k, {})).toBe(0);
   });
   it('birleşik etki: çarpanlar çarpılır, diğerleri birleşir', () => {
@@ -197,22 +198,22 @@ describe('stat basamağı', () => {
       m = kitOf('mahmut')!,
       i = kitOf('ibo')!;
     expect(statMul(p, 'spd', 1)).toBe(1);
-    expect(statMul(p, 'spd', 11)).toBeCloseTo(1.1);
+    expect(statMul(p, 'spd', 11)).toBeCloseTo(1.17); // T30g: per ×1,7 (terfi azaldı)
     expect(statMul(p, 'spd', 99)).toBeCloseTo(1.2); // tavan +%20
     expect(statMul(p, 'hp', 50)).toBe(0); // başka anahtar nötr
-    expect(statMul(m, 'hp', 6)).toBe(10);
+    expect(statMul(m, 'hp', 6)).toBeCloseTo(17);
     expect(statMul(m, 'hp', 99)).toBe(40);
-    expect(statMul(i, 'cd', 11)).toBeCloseTo(0.9);
+    expect(statMul(i, 'cd', 11)).toBeCloseTo(0.83);
     expect(statMul(undefined, 'spd', 9)).toBe(1);
     expect(statMul(p, 'spd', NaN)).toBe(1);
   });
   it('terfi ekranı satırı şablondan (sayı kits.json)', () => {
     const p = kitOf('pinar')!;
-    expect(statLine(p, 1)).toBe('Hız +%1');
-    expect(statLine(p, 8)).toBe('Hız +%1 · toplam +%7');
-    expect(statLine(p, 99)).toBe('Hız +%1 · toplam +%20 (tavan)');
-    expect(statLine(kitOf('mahmut'), 4)).toBe('Can +2 · toplam +6');
-    expect(statLine(kitOf('ibo'), 3)).toBe('Bekleme −%1 · toplam −%2');
+    expect(statLine(p, 1)).toBe('Hız +%1,7');
+    expect(statLine(p, 8)).toBe('Hız +%1,7 · toplam +%11,9');
+    expect(statLine(p, 99)).toBe('Hız +%1,7 · toplam +%20 (tavan)');
+    expect(statLine(kitOf('mahmut'), 4)).toBe('Can +3,4 · toplam +10,2');
+    expect(statLine(kitOf('ibo'), 3)).toBe('Bekleme −%1,7 · toplam −%3,4');
   });
 });
 

@@ -127,7 +127,7 @@ async function runOnce(i) {
     const G = window.__ofis.scene.getScene('Game');
     G.t = 740;
     G.timeline.q = []; // olay çizelgesi boş: ara sahne/seçim kartı ölçümü durdurmasın
-    for (const id of ['latte', 'faks', 'legacy', 'kase', 'excel', 'lazer']) G.w[id] = 5;
+    for (const id of ['latte', 'faks', 'legacy', 'kase', 'excel', 'lazer']) G.w[id] = 3; // son kademe (T30g)
     G.recompute();
     G.spawnRing('gm');
     let f = 0;

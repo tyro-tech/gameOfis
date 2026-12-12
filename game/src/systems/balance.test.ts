@@ -37,6 +37,15 @@ describe('balance.json şeması', () => {
     expect(balanceProblems(bad)).toEqual(['pace.quick.xp', 'enemy.hpT', 'grade.steps']);
     expect(balanceProblems(null).length).toBeGreaterThan(10);
   });
+  it('T30g: bütçe aralıkları pozitif, evrim eşiği silah kademesini aşmaz', () => {
+    const bad = JSON.parse(JSON.stringify(RAW));
+    bad.xp.budget.early = [16, -1];
+    bad.promo.evoLv = 4;
+    expect(balanceProblems(bad)).toEqual(['xp.budget.early', 'promo.evoLv>maxLv']);
+    delete bad.xp.budget.early; // early isteğe bağlı: yoksa [t1]
+    bad.promo.evoLv = 3;
+    expect(balanceProblems(bad)).toEqual([]);
+  });
   it('ease doğma yumuşatması 1e tamamlanır', () => {
     expect(BAL.ease.spawnFrom + BAL.ease.spawnUp).toBeCloseTo(1, 12);
   });
@@ -58,7 +67,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect(PACE).toMatchObject({
       scale: 5,
       xp: 6.5,
-      bossHp: 1.9,
+      bossHp: 1.35, // T30g: 1,9 → 1,35 (parametrik terfi temposu 6. tur)
       waveDiv: 170,
       pay: 0.5,
       ultiFill: 1.15,
@@ -99,7 +108,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
   });
   it('düşman eğrileri ve doğuş', () => {
     for (const t of [0, 1, 99.5, 240, 360, 450, 600, 840, 899.9, 900, 1500]) {
-      expect(enemyHpMul(t)).toBe(1 + t / 220);
+      expect(enemyHpMul(t)).toBe(1 + t / 300); // T30g: 220 → 300
       // Faz A: puan arzı (devirme puanı × doğma büyümesi) doğrusal 1 + t/300; eski kural gemNorm 0
       expect(gemMul(t) * spawnGrowth(t)).toBeCloseTo(1 + t / 300, 9);
       expect(gemMul(t, { ...BAL, enemy: { ...BAL.enemy, gemNorm: 0, gemT: 900 } })).toBe(1 + t / 900);
@@ -117,8 +126,11 @@ describe('taşıma: değerler eskisiyle aynı', () => {
       Math.round(
         (5 + (l - 1) * 12 + Math.pow(l - 1, 2.3)) * (early ? Math.min(1, 0.55 + 0.15 * (l - 1)) : 1),
       );
+    // T30g: bütçe kapalıyken (geri dönüş) eski eğri birebir; metrobüs eğitimi (early=false) bütçe açıkken de eski eğri
+    const off = { ...BAL, xp: { ...BAL.xp, budget: { ...BAL.xp.budget, on: 0 } } };
     for (let l = 1; l <= 80; l++) {
-      expect(xpNeed(l)).toBe(old(l));
+      expect(xpNeed(l, true, off)).toBe(old(l));
+      expect(xpNeed(l, false, off)).toBe(old(l, false));
       expect(xpNeed(l, false)).toBe(old(l, false));
     }
     expect(BAL.xp.overflowKeep).toBe(0);
@@ -167,7 +179,8 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect([1, 4, 6, 10, 12, 30].map((lv) => promoGap(lv, g))).toEqual([3, 3, 6, 14, 18, 18]);
   });
   it('kart, momentum, kalkan, oyuncu', () => {
-    expect([MAX_WEAPONS, EVO_LV, EVO_OWN_W, PERK_CHANCE]).toEqual([4, 3, 4, 0.3]); // evoLv 4 → 3 (Faz A); Faz D slot 4, perk 0,3
+    // evoLv 4 → 3 (Faz A); Faz D slot 4, perk 0,3; T30g evoOwnW 4 → 8, evrim son kademede (3)
+    expect([MAX_WEAPONS, EVO_LV, EVO_OWN_W, PERK_CHANCE]).toEqual([4, 3, 8, 0.3]);
     expect(MOM).toMatchObject({
       tau: 2.5,
       hot: 0.7,

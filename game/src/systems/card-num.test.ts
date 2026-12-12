@@ -3,13 +3,14 @@ import { PD, WD } from '../data';
 import { numParts, pasMul } from './card-num';
 
 describe('pasMul (recompute ile aynı sayı)', () => {
-  it('eski sabitlerle birebir', () => {
-    expect(pasMul('espresso', 2)).toBeCloseTo(Math.pow(0.92, 2));
-    expect(pasMul('ayakkabi', 3)).toBeCloseTo(1.3);
-    expect(pasMul('linkedin', 1)).toBeCloseTo(1.35);
-    expect(pasMul('monitor', 2)).toBeCloseTo(1.24);
-    expect(pasMul('terfi', 5)).toBeCloseTo(1.6);
-    expect(PD.tepsi.num.per).toBe(0.3);
+  it('T30g 3 kademe: son kademe eski sv 5 gücünde', () => {
+    expect(pasMul('espresso', 3)).toBeCloseTo(Math.pow(0.92, 5), 2);
+    expect(pasMul('ayakkabi', 3)).toBeCloseTo(1.5, 2);
+    expect(pasMul('linkedin', 3)).toBeCloseTo(2.75, 2);
+    expect(pasMul('monitor', 3)).toBeCloseTo(1.6);
+    expect(pasMul('terfi', 3)).toBeCloseTo(1.6);
+    expect(PD.tepsi.num.per * 3).toBeCloseTo(0.3 * 5, 9);
+    expect(pasMul('espresso', 2)).toBeCloseTo(Math.pow(0.87, 2));
     expect(pasMul('yok', 3)).toBe(1);
     expect(pasMul('terfi', 0)).toBe(1);
   });
@@ -20,10 +21,10 @@ describe('pasMul (recompute ile aynı sayı)', () => {
 
 describe('kart sayı çipi', () => {
   it('pasif: SV1 tek parça, sonra toplam', () => {
-    expect(numParts({ kind: 'p', id: 'terfi', lv: 0 })).toEqual(['+%12']);
-    expect(numParts({ kind: 'p', id: 'terfi', lv: 2 })).toEqual(['+%12 → toplam +%36']);
-    expect(numParts({ kind: 'p', id: 'espresso', lv: 2 })).toEqual(['−%8 → toplam −%22']);
-    expect(numParts({ kind: 'p', id: 'tepsi', lv: 2 })).toEqual(['+0,3/sn → toplam 0,9/sn']);
+    expect(numParts({ kind: 'p', id: 'terfi', lv: 0 })).toEqual(['+%20']);
+    expect(numParts({ kind: 'p', id: 'terfi', lv: 2 })).toEqual(['+%20 → toplam +%60']);
+    expect(numParts({ kind: 'p', id: 'espresso', lv: 2 })).toEqual(['−%13 → toplam −%34']);
+    expect(numParts({ kind: 'p', id: 'tepsi', lv: 2 })).toEqual(['+0,5/sn → toplam 1,5/sn']);
   });
   it('silah: hasar oku + yüzde, alan değişirse ikinci parça', () => {
     const d = WD.kart;
@@ -36,8 +37,8 @@ describe('kart sayı çipi', () => {
     expect(numParts({ kind: 'w', id: 'atas', lv: 1 })).toHaveLength(1); // alan yok
   });
   it('evrim: temel silahın seviyesindeki hasar → evrim hasarı', () => {
-    expect(numParts({ kind: 'evo', id: 'vipkart', from: 'kart' }, { kart: 4 })).toEqual([
-      `Hasar ${WD.kart.dmg[3]} → ${WD.vipkart.dmg[0]}`,
+    expect(numParts({ kind: 'evo', id: 'vipkart', from: 'kart' }, { kart: 3 })).toEqual([
+      `Hasar ${WD.kart.dmg[2]} → ${WD.vipkart.dmg[0]}`,
     ]);
   });
   it('özel hak ve iyileştirmede sayı yok', () => {

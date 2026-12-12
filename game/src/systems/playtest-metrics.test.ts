@@ -189,7 +189,7 @@ describe('playtest-metrics (bot ve oyuncu ortak ölçü)', () => {
   });
 });
 
-describe('Faz D ölçüleri: evoRun, sv5 (balance-gate + playtest kaydı ortak)', () => {
+describe('Faz D ölçüleri: evoRun, svMax (balance-gate + playtest kaydı ortak)', () => {
   it('evrim ortalaması ve sv 5 silah medyanı; alan yoksa null', async () => {
     const { measure } = await import('./playtest-metrics');
     const base = { win: true, t: 900, lv: 20, maxHp: 100, hurt: 0 };
@@ -202,18 +202,40 @@ describe('Faz D ölçüleri: evoRun, sv5 (balance-gate + playtest kaydı ortak)'
       'quick',
     );
     expect(m.evoRun).toBeCloseTo(1 / 3);
-    expect(m.sv5).toBe(1); // [1, 3, 0]
+    expect(m.svMax).toBe(1); // [1, 3, 0]
     const n = measure([base], 'quick');
-    expect([n.evoRun, n.sv5]).toEqual([null, null]);
+    expect([n.evoRun, n.svMax]).toEqual([null, null]);
   });
   it('evrimleşen silah sv 5 sayılır (character-kits §8: eskiden her satırda 0)', async () => {
     const { measure } = await import('./playtest-metrics');
     const base = { win: true, t: 900, lv: 20, maxHp: 100, hurt: 0 };
     // latte sv 5 → venti: temel silah listeden çıkar, venti sv 1
-    expect(measure([{ ...base, evo: 1, wl: { venti: 1, cay: 3 } }], 'quick').sv5).toBe(1);
-    expect(measure([{ ...base, evo: 2, wl: { venti: 1, fax2: 1, cay: 5 } }], 'quick').sv5).toBe(3);
+    expect(measure([{ ...base, evo: 1, wl: { venti: 1, cay: 3 } }], 'quick').svMax).toBe(1);
+    expect(measure([{ ...base, evo: 2, wl: { venti: 1, fax2: 1, cay: 5 } }], 'quick').svMax).toBe(3);
     // evo alanı yoksa (eski kayıt) yalnız sv ≥ 5
-    expect(measure([{ ...base, wl: { venti: 1, cay: 5 } }], 'quick').sv5).toBe(1);
+    expect(measure([{ ...base, wl: { venti: 1, cay: 5 } }], 'quick').svMax).toBe(1);
+  });
+  it('T30g: son kademe maxLv ile (3 kademede sv 3 tam silah)', async () => {
+    const { measure } = await import('./playtest-metrics');
+    const base = { win: true, t: 900, lv: 12, maxHp: 100, hurt: 0 };
+    const R = [{ ...base, evo: 1, wl: { venti: 1, cay: 3, faks: 2 } }];
+    expect(measure(R, 'quick', { maxLv: 3 }).svMax).toBe(2);
+    expect(measure(R, 'quick').svMax).toBe(1); // varsayılan 5 (eski kayıt)
+  });
+  it('T30g: ilk 60 sn kart, mesai başı kart, ekrandaki gem; alan yoksa null', async () => {
+    const { measure } = await import('./playtest-metrics');
+    const base = { win: true, t: 900, lv: 12, maxHp: 100, hurt: 0 };
+    const m = measure(
+      [
+        { ...base, pickT: [16, 34, 56, 90, 130], gem: { scrMean: 4 } },
+        { ...base, pickT: [17, 40, 61, 95], gem: { scrMean: 6 } },
+        { ...base, pickT: [15, 33, 55, 59, 100, 140], gem: { scrMean: 8 } },
+      ],
+      'quick',
+    );
+    expect([m.pick60, m.pick60Max, m.picks, m.gemScr]).toEqual([3, 4, 5, 6]);
+    const n = measure([base], 'quick');
+    expect([n.pick60, n.pick60Max, n.picks, n.gemScr]).toEqual([null, null, null, null]);
   });
 });
 

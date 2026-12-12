@@ -137,7 +137,7 @@ const clock = (t) =>
     : `${String(9 + Math.floor(t / 100)).padStart(2, '0')}:${String(Math.round(((t % 100) * 60) / 100)).padStart(2, '0')}`;
 /** ortak ölçü + araç ekleri */
 function metrics(runs, tempo) {
-  const m = measure(runs, tempo);
+  const m = measure(runs, tempo, { maxLv: BAL.promo.maxLv });
   m['ulti/run'] = mean(runs.map((r) => r.ulti ?? 0));
   const ev = runs.map((r) => r.evoAt).filter((x) => x != null);
   m.ilkEvrim = med(ev);

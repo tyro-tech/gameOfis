@@ -144,7 +144,13 @@ export function evoHint(l: Pick<Loadout, 'w' | 'pas'>, o: CardOption): boolean {
 /** Silah yuvası (`balance.json` promo.maxWeapons; çağrı anında okunur: TUNE denemesi). */
 export const maxWeapons = () => BAL.promo.maxWeapons;
 export const MAX_WEAPONS = BAL.promo.maxWeapons;
-export const MAX_LV = 5;
+/**
+ * Silah kademesi (T30g, Cenk onayı: 5 seviye → 3 kademe; `promo.maxLv`). wd.json dizileri bu uzunlukta; son kademe
+ * eski sv 5 gücü. Terfi ekranının şeması (`promo-sheet.ts` `tiersOf`) buradan okur.
+ */
+export const MAX_LV = BAL.promo.maxLv;
+/** Pasif kademesi (`promo.pasMaxLv`; pd.json `num.per` ×5/3: son kademe eski sv 5). Takaslıların kendi `max`'ı var. */
+export const PAS_MAX_LV = BAL.promo.pasMaxLv;
 /**
  * Evrim için gereken silah seviyesi. Denetim 2026-11-30: sv5'te rastgele seçen oyuncu kısa mesaide evrimi %1,5
  * görüyordu; sv4 + pasif ve evrim pasifinin ağırlığı artınca hedef ≥%25.
@@ -203,7 +209,7 @@ function basePool(
       if (id in TRADE) continue; // `?faz2` nötr kabuğu PD'ye ekler; takaslılar aşağıda kendi ağırlığıyla
       const lv = l.pas[id] ?? 0;
       if (!lv && K?.yasakP?.includes(id)) continue; // Faz D / FK2: yasak pasif (elindeyse etkilenmez)
-      if (lv < MAX_LV)
+      if (lv < PAS_MAX_LV)
         pool.push({
           kind: 'p',
           id,
@@ -224,7 +230,7 @@ function basePool(
       for (const id in TRADE) {
         if (l.lockTrade?.has(id)) continue; // R16: hedefi bitmemiş takaslı
         const lv = l.pas[id] ?? 0;
-        if (lv >= (TRADE[id].max ?? MAX_LV)) continue;
+        if (lv >= (TRADE[id].max ?? PAS_MAX_LV)) continue;
         if (!lv && tc >= FAZ2.trade.maxDistinct) continue;
         pool.push({ kind: 'p', id, lv, wg: (lv ? FAZ2.trade.ownW : FAZ2.trade.newW) * (l.pW ?? 1) });
       }
@@ -252,7 +258,9 @@ function draw(pool: Weighted[], rng: Rng): CardOption {
  * - Silah sv `promo.evoLv` (3, balance-spec Faz A) + eşleşen pasif + evrimi yoksa ilk kart her zaman o evrimdir (aynı
  *   anda en çok bir evrim kartı); o elde evrimin temel silahının ve eş pasifinin düz yükseltmesi gelmez (T29).
  * - Evrimleşmiş silahın temeli havuza girmez. Yeni silah yalnızca 6'dan az silah varken.
- * - Ağırlık: sahip olunan silah 2,2 + 0,9×sv (odaklanınca evrime gider; eş pasifi eldeyse × `EVO_OWN_W`, E6) · pasif 1,6 · evrim pasifini tamamlayan yeni
+ * - Ağırlık: sahip olunan silah 2,2 + 0,9×sv (odaklanınca evrime gider; eş pasifi eldeyse × `EVO_OWN_W`, E6; T30g 3
+ *   kademede formül aynı kaldı: belge §4 ölçümü bununla, kademe 2 → 4,0. Eski sv eşdeğeri (4,9) evrimi `evoRun` 0,5
+ *   hedefinin üstüne iter) · pasif 1,6 · evrim pasifini tamamlayan yeni
  *   pasif 2 (silahı sv2+ ise 5) ·
  *   personaya özel yeni silah 2,5 · diğer 1.
  * - `only` alanlı silahlar yalnızca o personaya gelir.

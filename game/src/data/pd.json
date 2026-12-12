@@ -2,10 +2,10 @@
   "espresso": {
     "name": "Çift Espresso",
     "icon": "☕",
-    "desc": "Tüm silahlar %8 daha sık çalışır. (Excel ile evrimleşir)",
+    "desc": "Tüm silahlar %{v} daha sık çalışır. (Excel ile evrimleşir)",
     "num": {
       "stat": "Bekleme",
-      "per": -8,
+      "per": -13,
       "unit": "%",
       "mul": true
     }
@@ -13,50 +13,50 @@
   "ayakkabi": {
     "name": "Rahat Ayakkabı",
     "icon": "👟",
-    "desc": "Hareket hızı %10 artar. (Kartvizit ile evrimleşir)",
+    "desc": "Hareket hızı %{v} artar. (Kartvizit ile evrimleşir)",
     "num": {
       "stat": "Hız",
-      "per": 10,
+      "per": 16.67,
       "unit": "%"
     }
   },
   "tepsi": {
     "name": "Murat Bey'in Tepsisi",
     "icon": "🍵",
-    "desc": "Saniyede 0,3 can yenilersin. (Çay ile evrimleşir)",
+    "desc": "Saniyede {v} can yenilersin. (Çay ile evrimleşir)",
     "num": {
       "stat": "Can yenileme",
-      "per": 0.3,
+      "per": 0.5,
       "unit": "/sn"
     }
   },
   "linkedin": {
     "name": "Profesyonel Ağ",
     "icon": "🤝",
-    "desc": "Puanları %35 daha uzaktan toplarsın. (Kariyer Postu ile evrimleşir)",
+    "desc": "Puanları %{v} daha uzaktan toplarsın. (Kariyer Postu ile evrimleşir)",
     "num": {
       "stat": "Toplama menzili",
-      "per": 35,
+      "per": 58.33,
       "unit": "%"
     }
   },
   "monitor": {
     "name": "Geniş Monitör",
     "icon": "🖥️",
-    "desc": "Silah alanları %12 büyür. (Sunum Lazeri ile evrimleşir)",
+    "desc": "Silah alanları %{v} büyür. (Sunum Lazeri ile evrimleşir)",
     "num": {
       "stat": "Alan",
-      "per": 12,
+      "per": 20,
       "unit": "%"
     }
   },
   "terfi": {
     "name": "Terfi Hırsı",
     "icon": "📈",
-    "desc": "Tüm hasar %12 artar. (Yaka Kartı ile evrimleşir)",
+    "desc": "Tüm hasar %{v} artar. (Yaka Kartı ile evrimleşir)",
     "num": {
       "stat": "Hasar",
-      "per": 12,
+      "per": 20,
       "unit": "%"
     }
   },

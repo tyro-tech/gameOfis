@@ -59,6 +59,10 @@ export interface RunRec {
   /** Faz D: alınan evrim sayısı ve mesai sonu silah → sv (`balance.mjs` `evo`, `wl`) */
   evo?: number;
   wl?: Record<string, number>;
+  /** T30g: seçilen her kartın anı (gerçek sn, mesai başından; zarf dahil) */
+  pickT?: number[];
+  /** T30g: ekrandaki (görüş kutusu) toplanmamış gem sayısı, run ortalaması */
+  gem?: { scrMean: number };
 }
 /** ölçü kipi: mesai (`quick`; F6B tek tempo) ya da Fazla Mesai */
 export type Tempo = 'quick' | 'ot';
@@ -87,17 +91,27 @@ const nn = (xs: (number | null)[]) => xs.filter((x): x is number => x != null &&
  * Koşu listesinin ölçüleri (`balance-gate.mjs` satırı ya da oyuncunun koşuları). `spread`: persona başına kazanma
  * farkı (yalnız --full). Ölçü yoksa (veri yok) null.
  */
-export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean } = {}): Metrics {
+export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean; maxLv?: number } = {}): Metrics {
   const m: Metrics = {};
   m.win = R.length ? R.filter((r) => r.win).length / R.length : null;
   m.sv = med(R.map((r) => r.lv));
-  // Faz D (character-kits §5): mesai başı evrim (ortalama) ve sv 5'e çıkmış silah sayısı (medyan); alan yoksa null.
-  // Evrimleşen silah sv 5 sayılır (§8): evrimde temel silah `wl`'den çıkar, evrim sv 1 kalır (havuza girmez), yani
-  // sv 5 silah = sv ≥ 5 olanlar + alınan evrim sayısı (`evo`; evrim yalnız terfi kartından, ikisi örtüşmez)
+  // Faz D (character-kits §5): mesai başı evrim (ortalama) ve son kademeye çıkmış silah sayısı (medyan); alan yoksa
+  // null. Evrimleşen silah son kademe sayılır (§8): evrimde temel silah `wl`'den çıkar, evrim sv 1 kalır (havuza
+  // girmez), yani tam silah = sv ≥ `maxLv` olanlar + alınan evrim sayısı (`evo`; evrim yalnız terfi kartından, ikisi
+  // örtüşmez). `maxLv`: silah kademesi (`balance.json` promo.maxLv; T30g 3, eski 5)
+  const maxLv = o.maxLv ?? 5;
   const withEvo = R.filter((r) => typeof r.evo === 'number');
   m.evoRun = mean(withEvo.map((r) => r.evo!));
   const withWl = R.filter((r) => r.wl && typeof r.wl === 'object');
-  m.sv5 = med(withWl.map((r) => Object.values(r.wl!).filter((v) => v >= 5).length + (r.evo ?? 0)));
+  m.svMax = med(withWl.map((r) => Object.values(r.wl!).filter((v) => v >= maxLv).length + (r.evo ?? 0)));
+  // T30g (belge §4): ilk 60 gerçek sn'de seçilen kart (medyan), mesai başına kart (medyan), ekrandaki gem (ortalama)
+  const withPick = R.filter((r) => Array.isArray(r.pickT));
+  m.pick60 = med(withPick.map((r) => r.pickT!.filter((t) => t <= 60).length));
+  m.pick60Max = withPick.length
+    ? Math.max(...withPick.map((r) => r.pickT!.filter((t) => t <= 60).length))
+    : null;
+  m.picks = med(withPick.map((r) => r.pickT!.length));
+  m.gemScr = mean(nn(R.map((r) => r.gem?.scrMean ?? null)));
   // terfi aralığı: ardışık terfi ekranları arası (sn), sonraki ekranın saatine göre (Fazla Mesai: tüm kart ekranları)
   const gaps: Record<Period | 'ot' | 'otLv', number[]> = { am: [], noon: [], pm: [], ot: [], otLv: [] };
   for (const r of R) {

@@ -67,9 +67,9 @@ describe('deltaRows', () => {
   });
   it('pasif: şu an → sonra toplam, fark tek SV', () => {
     const [r] = deltaRows({ kind: 'p', id: 'espresso', lv: 1 });
-    expect(r.a).toBe('−%8');
-    expect(r.b).toMatch(/^−%1[56]$/);
-    expect(r.d).toBe('−%8');
+    expect(r.a).toBe('−%13');
+    expect(r.b).toMatch(/^−%2[45]$/);
+    expect(r.d).toBe('−%13');
     expect(r.good).toBe(true);
   });
   it('Tadil: kazanç önce, bedel sonra (veri çipleri)', () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // game/ headless "tam gün" testi (prototipteki v4t mantığı). Önce: npm run game:build
-// - Pınar: sabit seed, doğal kart seçimi; 10:30'da tüm silahlar sv5 + evrim pasifleri verilir, 6 evrim sırayla seçilir.
+// - Pınar: sabit seed, doğal kart seçimi; 10:30'da tüm silahlar son kademe (sv 3) + evrim pasifleri verilir, 6 evrim sırayla seçilir.
 //   Her silahın (evrimler dahil) hasar verdiği, banner sırasının EVENTS ile aynı olduğu, günün kazanılarak bittiği doğrulanır.
 // - Mahmut: doğal oyun, tam gün.
 // Geçme şartı: tüm kontroller OK ve "ERR []".
@@ -114,7 +114,7 @@ try {
         let forced = false,
           probe = null,
           orbitProbe = false;
-        const WD_R = 30; // postit sv5 yarıçapı (wd.json r[4])
+        const WD_R = 30; // postit son kademe yarıçapı (wd.json r[2])
         const dropped = new Set();
         const dt = 1 / 20;
         for (let f = 0; f < 40000 && !G.over; f++) {
@@ -146,7 +146,7 @@ try {
           if (G.p.hp < 40) G.p.hp = G.p.maxHp;
           if (forceAll && !forced && G.t >= 150) {
             forced = true;
-            for (const id of BASE) G.w[id] = 5;
+            for (const id of BASE) G.w[id] = 3; // son kademe (balance.json promo.maxLv)
             for (const id of EVO_PAS) G.pas[id] = 1;
             G.recompute();
             G.pendingLv += 6;
