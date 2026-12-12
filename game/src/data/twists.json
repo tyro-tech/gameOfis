@@ -56,7 +56,7 @@
     "who": "pinar",
     "sc": "home",
     "meta": "21:30 · TELEFON",
-    "t": "Annen aradı: \"Kızım, KPSS'ye girsene. Devlet kapısı garantidir.\" Kırk dakika sürdü.",
+    "t": "Annen aradı: \"Kızım, memurluk sınavına gir. Devlet kapısı garantidir.\" Kırk dakika sürdü.",
     "next": "kpss",
     "eff": "Yarın \"Kamu Hayali\": maksimum can +%20, hız -%10."
   },
@@ -76,7 +76,7 @@
     "sc": "home",
     "meta": "22:40 · TELEFON",
     "t": "Asansörde çektiğin \"plaza hayatı\" 2 milyon izlendi. İK seni \"kurum kültürü elçisi\" yaptı.",
-    "q": "Unvan geldi. Maaş yolda.",
+    "q": "Elçi oldun. Elçiye zeval olmaz; zam da olmaz.",
     "next": "viral",
     "eff": "Yarın ünlüsün: puanlar %25 fazla."
   },
@@ -385,7 +385,7 @@
     "sc": "inbox",
     "meta": "18:20 · PROFİL",
     "t": "Profiline \"Açık ofisin ana karakteri\" yazdın. İK'dan mesaj geldi: \"Kısa bir görüşme?\"",
-    "q": "Kısa görüşme diye bir şey yoktur.",
+    "q": "Takvim daveti geldi. Konu boş. Süre belirsiz.",
     "next": "mecbur",
     "eff": "Yarın mecbursun: aldığın hasar -%15."
   },

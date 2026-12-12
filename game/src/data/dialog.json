@@ -2,22 +2,22 @@
   "_": "Diyalog etkileşimleri (docs/design/content-plan-v3.md §4). callback: konuşan düşman 3 sn içinde ölünce kahramanın kapanış satırı (persona → düşman tipi). banter: yakındaki a tipi düşman b'ye laf atar, b cevap verir. boss: kahraman zorlanınca (low) ya da terfi alınca (lvl) sahadaki boss'un iğnelemesi. Satırlar ≤ 42 karakter, deadpan; kurum hedef, kimlik değil.",
   "callback": {
     "pinar": {
-      "zombie": ["Toplantı iptal. Kalıcı olarak.", "Bunu toplantı notuna yazmıyorum."],
-      "yalaka": ["Takipten çıkardım.", "Beğeni kasma bitti."],
+      "zombie": ["Toplantı iptal. Kalıcı olarak.", "Toplantı notu: katılımcı kalmadı."],
+      "yalaka": ["Takipten çıkardım.", "Yalakalık bitti. Müdür yalnız kaldı."],
       "wa": ["Gruptan çıktım. Sessizce.", "Sessize aldım: 1 yıl."],
-      "mail": ["Okundu bilgisi gönderildi.", "Arşivlendi. Duygusal olarak da."],
-      "cal": ["Takvimimde boşluk açıldı. Şükür."],
-      "dakika": ["O bir dakika bitti."],
+      "mail": ["Okundu bilgisi gitti. Cevap gitmeyecek.", "Arşivlendi. Duygusal olarak da."],
+      "cal": ["Takvimde boşluk. Biri hemen doldurur."],
+      "dakika": ["O bir dakika 40 dakika sürdü. Bitti."],
       "torpilli": ["Dayına selam söyle."],
-      "kidemli": ["Yeni nesil teşekkür eder."],
-      "fikir": ["Fikrimi geri aldım. Yüzde yüz."],
+      "kidemli": ["Prosedür emekli oldu. Hayırlı olsun."],
+      "fikir": ["Fikrimi geri aldım. Telif benim."],
       "onay": ["Onay zinciri kırıldı. Özgürüm."],
-      "hediye": ["Doğum günü kutlaması iptal."],
+      "hediye": ["Kupa toplama iptal. Kimse üzülmedi."],
       "bot": ["İnsan kaynağı kazandı. Bu sefer."],
       "hamam": ["Kadro da bir yere kadar."],
-      "fitne": ["Dedikodu kaynağı: kapandı."],
-      "kene": ["Ticket çözüldü. Ben çözdüm."],
-      "salyangoz": ["Onay geldi. Story'si de geldi."],
+      "fitne": ["Dedikodu kapandı. Murat Bey'e kaldı."],
+      "kene": ["Ticket kapandı. Yerine üç tane açıldı."],
+      "salyangoz": ["Onay geldi. Talep artık geçersiz."],
       "sinek": ["Herkesi sessize aldım. Toplu."]
     },
     "mahmut": {
@@ -421,7 +421,7 @@
         ["Ablacım, o yapay zekâ çay demler mi?", "Demlemez ama tarifini yazar."],
         ["Ablacım, dolaptaki latte senin mi?", "Değildi. Artık benim."],
         ["Psst ablacım: İK story'lerini izliyor.", "Biliyorum. Onlar için çekiyorum."],
-        ["Ablacım, abone olayım mı sana?", "Olun Murat Bey. Bildirimi de açın."],
+        ["Ablacım, abone olayım mı sana?", "Gerek yok. Siz her şeyi bilirsiniz."],
         ["Ablacım, sonuna kadar izle demişsin.", "Sonunda zam yok Murat Bey. Spoiler."],
         ["Ablacım, o şirket senin dengin değil.", "Biliyorum. Ama sigortası var."],
         ["Ablacım, sana bir özgüven gelmiş bugün.", "Terfi değil Murat Bey. Ring light."]
@@ -498,7 +498,7 @@
     "Abim, dedikodu kokusu var. Şurada."
   ],
   "reply_fitne": {
-    "pinar": ["Feedback için teşekkürler. Story'lik.", "Sınırımı çizdim. Sen dışındasın."],
+    "pinar": ["Feedback alındı. Ekran görüntüsüyle.", "Sınırımı çizdim. Sen dışındasın."],
     "mahmut": ["Bu lafı 30 yıl önce duydum. Faksla.", "Deftere yazdım. Adın da var."],
     "ibo": ["Kaynak? Kayıt yoksa olmamış.", "Asıl sebep bulundu: sen."],
     "serkan": ["Abi o lafı ben satıyordum. Telif?", "Hallederiz. Senin lafını da."],

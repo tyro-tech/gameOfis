@@ -33,9 +33,9 @@
       "say": [
         "Sizin için mesai. Benim için 18:01.",
         "Sınır koydum. Zaman da uydu.",
-        "POV: mesai bitti, kimse haberdar değil."
+        "Durum: mesai bitti, kimseye söylemedim."
       ],
-      "ready": ["Sınırlarım şarj oldu. Haberiniz olsun.", "Çıkış saatim hazır. Saat hâlâ değil."],
+      "ready": ["Mesai dışı hazır. İK'ya bildirmedim.", "Çıkış saatim hazır. Saat hâlâ değil."],
       "dur": 5,
       "slow": 0.25,
       "bossSlow": 0.6

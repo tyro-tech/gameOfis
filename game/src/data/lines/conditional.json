@@ -39,7 +39,7 @@
       "ch": "bark",
       "who": "pinar",
       "on": "start",
-      "text": "Bu güne alıştım. Gün bana alışmadı.",
+      "text": "Dördüncü çekim. Artık vlog serisi.",
       "when": {
         "tries": {
           "min": 4
@@ -105,7 +105,7 @@
       "ch": "bark",
       "who": "pinar",
       "on": "boss",
-      "text": "Hafta sonu baktım. Bu sefer bakmıyorum.",
+      "text": "Geçen sefer maile baktım. Hata buydu.",
       "when": {
         "lastDeath": ["gm"],
         "tags": ["gm"]
@@ -737,7 +737,7 @@
       "ch": "hub",
       "who": "pinar",
       "on": "then",
-      "text": "Kaydettim. Bağlamı sonra eklerim."
+      "text": "Kaydettim. Bu ofisin lore'u derin."
     },
     {
       "id": "hub.mahmut.visit.again.1",
@@ -846,7 +846,7 @@
       "ch": "hub",
       "who": "pinar",
       "on": "then",
-      "text": "Ben herkesi takip ediyorum. Tersinden."
+      "text": "Murat Bey listede yok. Çünkü liste onun."
     },
     {
       "id": "hub.hale.visit.again.1",
@@ -898,7 +898,7 @@
       "ch": "hub",
       "who": "pinar",
       "on": "then",
-      "text": "Paylaşsam kimse inanmaz. İyi içerik."
+      "text": "Barometre çay ocağı. Bunu kim yazdı?"
     },
     {
       "id": "hub.erhan.visit.again.1",
@@ -1170,7 +1170,7 @@
       "ch": "hub",
       "who": "pinar",
       "on": "then",
-      "text": "Sayfada saatim yazıyor. Ben bakmadan."
+      "text": "Akıllı saatim bilmiyor, defter biliyor."
     },
     {
       "id": "hub.pinar.then.6",
@@ -1313,7 +1313,7 @@
       "ch": "hub",
       "who": "pinar",
       "on": "then",
-      "text": "O bilgisayar çalışıyor mu ki?"
+      "text": "Ocakta PC var. Benim monitörüm yok."
     },
     {
       "id": "hub.ibo.visit.again.1",

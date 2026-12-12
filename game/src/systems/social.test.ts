@@ -50,9 +50,9 @@ function said(persona: string, kind: string, extra: string[], o: Parameters<type
 }
 
 describe('sosyal kalıp havuzu: veri', () => {
-  it('onaylı; 199 satır, hepsi bir oyun havuzunda (quip/reply/say/Fazla Mesai), satır tekrarı yok', () => {
+  it('onaylı; 193 satır, hepsi bir oyun havuzunda (quip/reply/say/Fazla Mesai), satır tekrarı yok', () => {
     expect(SOCIAL.approved).toBe(true);
-    expect(ALL.length).toBe(199);
+    expect(ALL.length).toBe(193);
     expect(SET.size).toBe(ALL.length);
     const pools = [
       ...Object.values(QUIP).flatMap((P) => Object.values(P).flat()),

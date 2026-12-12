@@ -5,9 +5,6 @@
     "hergun": {
       "name": "Her gün her gün",
       "lines": [
-        "İş mi? Ne işi? Her gün her gün iş mi.",
-        "05:40 mı? Her gün her gün mü? Aynen.",
-        "Toplantı mı? Her gün her gün mü? Aynen.",
         "Her gün her gün mail. Bizde faks vardı.",
         "Çay mı? Her gün her gün. Hiç sıkılmam.",
         "Sistem mi çöktü? Her gün her gün. Aynen.",
@@ -49,8 +46,7 @@
       "name": "Durum: (eski adı POV)",
       "lines": [
         "Durum: ice latte bitti, mesai bitmedi.",
-        "Durum: sınır koydum. Gündeme alındı.",
-        "Dizinin başrolüyüm. Bütçe yok.",
+        "Durum: meşgul görünüyorum. Ciddi emek.",
         "Story ne demek? Deftere yazdım.",
         "Durum: faks geldi. Kimse anlamadı.",
         "Cuma 17:50. Sistem kırmızı. Ben sakin.",
@@ -66,7 +62,7 @@
     "kimseben": {
       "name": "Kimse: … / Ben:",
       "lines": [
-        "Kimse: … Ben: 'Sınırlarım var.'",
+        "Kimse: … Ben: 'Bunu mail atar mısınız?'",
         "Kimse: … Müdür: 'Hafta sonu?'",
         "Kimse: … Ben: 'Bizde faks vardı.'",
         "Kimse: … Ben: 'Ben söylemiştim.'",
@@ -84,7 +80,7 @@
       "name": "Sahte resmî ilan",
       "lines": [
         "Duyurulur: ice latte bitti. Moral da.",
-        "Kamuoyuna: bugün story yok. Mesai var.",
+        "Kamuoyuna: Pınar şu an iş yapıyor.",
         "İlgililere: çayıma dokunulmayacaktır.",
         "Duyurulur: faks çalışıyor. Ben de.",
         "Duyurulur: sisteme dokunan sahiplenir.",
@@ -103,8 +99,8 @@
     "flas": {
       "name": "Flaş haber",
       "lines": [
-        "Flaş: buz eridi. Gelişmeler sürüyor.",
-        "Sıcak gelişme: terfi. Ayrıntı yok.",
+        "Son dakika: boss yorumları kapattı.",
+        "Sıcak gelişme: yeni mezun silahlandı.",
         "Flaş: faks geldi. Sayfa boş.",
         "Sıcak gelişme: çay demlendi. Ben de.",
         "Flaş: sistem çöktü. Kaynak: ben.",
@@ -122,7 +118,6 @@
       "name": "Bu hayat benim için değil",
       "lines": [
         "Bu hayat bana göre değil. Yine geldim.",
-        "Ben bunun için okumadım. Aynen.",
         "Emekliliği bunun için bozmadım.",
         "Ben bunun için dönmedim. Çay için.",
         "Bu kodu bunun için yazmadım. Yazdım.",
@@ -169,7 +164,7 @@
     "yarida": {
       "name": "Yarıda kesilen dert",
       "lines": [
-        "Bir şey diycem ama story'de.",
+        "Diyeceğim ama yakın arkadaşlarda.",
         "Anlatsam içerik olur. Anlatmam.",
         "Bizim zamanımızda… yok, söylemem.",
         "Şimdi ben sana bir… neyse, çay.",
@@ -248,7 +243,6 @@
     "roportaj": {
       "name": "Sokak röportajı",
       "lines": [
-        "Hayalin ne? Görünür olmak. İzinliyim.",
         "Emeklilik nasıldı? Kısaydı.",
         "Ne iş yapıyorsun? Bilgisayarcı. Yeter.",
         "Ne iş yapıyorsun abi? Hallediyorum.",
