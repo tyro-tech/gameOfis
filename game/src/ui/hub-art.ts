@@ -409,3 +409,64 @@ export function hubTextures(scene: Phaser.Scene) {
     spark: tex(scene, HUB_SPARK, spark),
   };
 }
+
+// ---------------------------------------------------------------- T32b: B düzeni, panorama camı (art/hub-room-art.ts)
+export {
+  HUB_LAYOUT,
+  HUB_STATIONS,
+  HUB_HOVER,
+  hubFloorDepth,
+  type HubAnim,
+  type HubForm,
+  type HubLayer,
+  type HubLayout,
+  type HubStation,
+  type HubStationId,
+} from '../art/hub-room-art';
+import { HUB_ROOM_FRAMES, hubRoomPixels } from '../art/hub-room-art';
+
+/** Doku anahtarı: bütün T32b kareleri tek tuvalde (kare adları `HUB_ROOM_FRAMES`). */
+export const HUB_ROOM_TEX = 'hub_room';
+
+/**
+ * T32b sanatını Phaser'a tek doku olarak kurar (zaten varsa dokunmaz). Kare adı = `HubAnim.frames` öğesi;
+ * `scene.add.image(x, y, HUB_ROOM_TEX, ad).setOrigin(0).setScale(k)` (k tam sayı, `at` sol üst).
+ */
+export function addHubRoomTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists(HUB_ROOM_TEX)) return HUB_ROOM_TEX;
+  const maxW = 512,
+    pos: { n: string; x: number; y: number; w: number; h: number }[] = [];
+  let x = 0,
+    y = 0,
+    rowH = 0,
+    W = 0;
+  for (const n of HUB_ROOM_FRAMES) {
+    const g = hubRoomPixels(n)!;
+    if (x > 0 && x + g.w > maxW) {
+      x = 0;
+      y += rowH + 1;
+      rowH = 0;
+    }
+    pos.push({ n, x, y, w: g.w, h: g.h });
+    x += g.w + 1;
+    rowH = Math.max(rowH, g.h);
+    W = Math.max(W, x);
+  }
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = y + rowH;
+  const c = cv.getContext('2d')!;
+  for (const p of pos) {
+    const g = hubRoomPixels(p.n)!;
+    for (let j = 0; j < g.h; j++)
+      for (let i = 0; i < g.w; i++) {
+        const col = g.px[j * g.w + i];
+        if (!col) continue;
+        c.fillStyle = col;
+        c.fillRect(p.x + i, p.y + j, 1, 1);
+      }
+  }
+  const t = scene.textures.addCanvas(HUB_ROOM_TEX, cv);
+  if (t) for (const p of pos) t.add(p.n, 0, p.x, p.y, p.w, p.h);
+  return HUB_ROOM_TEX;
+}
