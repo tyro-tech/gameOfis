@@ -165,3 +165,28 @@ export const parkFlash = (flash: number | undefined, calm: boolean) =>
 export function parkSkip(ms: number, st: string): boolean {
   return st === 'play' && ms >= PARK.skipAfterMs;
 }
+
+/** Parktaki ses durumu (T27): `silent` test/sessiz kip, `muted` oyuncu sesi kapattı, `audible` park sesi çalıyor
+ *  (`OpeningAudio.on`), `woke` bu açılışta bir dokunuş sesi uyandırmak için harcandı. */
+export interface ParkSound {
+  silent: boolean;
+  muted: boolean;
+  audible: boolean;
+  woke: boolean;
+}
+/**
+ * Ses henüz uyanmadı mı (T27, Cenk 2026-12-12: "mobil tarayıcıda park sahnesinde ses gelmiyor"): park dokunuşsuz
+ * açılır, tarayıcı ses bağlamını ilk jestten önce çalıştırmaz. Sessiz/kapalı seste, ses çalıyorken ya da uyandırma
+ * dokunuşu zaten harcandıysa (bağlam hiç açılmasa da oyuncu takılmasın) hayır. "Dokun: ses" ipucu da buna bağlı.
+ */
+export const parkMute = (s: ParkSound) => !s.silent && !s.muted && !s.audible && !s.woke;
+/**
+ * Parkta dokunuş / tıklama / Enter / Space ne yapar (T27). Atlama penceresi dışında ('ignore'; `parkSkip`); ses
+ * uyumuyorsa ilk jest yalnız sesi uyandırır ('wake': sesi açan dokunuş sahneyi kapatıp müziği kesmesin), sonraki
+ * jest ya da ses zaten çalışıyor / kapalıyken jest atlar ('skip'). Karar jestin başında verilir (pointerdown):
+ * bırakana kadar bağlam açılıp ses başlasa da aynı dokunuş atlamaz.
+ */
+export function parkTap(ms: number, st: string, s: ParkSound): 'ignore' | 'wake' | 'skip' {
+  if (!parkSkip(ms, st)) return 'ignore';
+  return parkMute(s) ? 'wake' : 'skip';
+}

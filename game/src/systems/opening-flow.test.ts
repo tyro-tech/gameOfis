@@ -18,6 +18,8 @@ import {
   parkFit,
   parkFlash,
   parkSkip,
+  parkMute,
+  parkTap,
   PARK_CUE_AT,
 } from './opening-flow';
 import { V3_MIN_H, V3_MIN_W, V3_T, openingTimeline } from '../art/opening-v3';
@@ -179,6 +181,24 @@ describe('açılış v3: park (FO2)', () => {
     // atlanabilir bölüm sekansın hepsi: yıldırımdan önce açılır ("Geç ›" ipucu da o an)
     expect(PARK.skipAfterMs).toBeLessThan(V3_T.strike);
     expect(PARK.hintPt).toBeGreaterThanOrEqual(44);
+  });
+  it('T27: ses uyumuyorken ilk dokunuş yalnız sesi açar, sonraki atlar; ses çalıyor / kapalı / sessizse atlar', () => {
+    const asleep = { silent: false, muted: false, audible: false, woke: false };
+    const ms = PARK.skipAfterMs + 100;
+    // mobil tarayıcı: park dokunuşsuz açıldı, bağlam uyuyor → ilk jest sesi uyandırır, sahne kalır
+    expect(parkTap(ms, 'play', asleep)).toBe('wake');
+    expect(parkMute(asleep)).toBe(true);
+    // o dokunuştan sonra (bağlam açılmasa bile) atlar: oyuncu takılmaz
+    expect(parkTap(ms, 'play', { ...asleep, woke: true })).toBe('skip');
+    // ses çalıyor, oyuncu sesi kapatmış ya da test/sessiz kip: eskisi gibi atlar
+    for (const k of ['audible', 'muted', 'silent'] as const) {
+      expect(parkTap(ms, 'play', { ...asleep, [k]: true })).toBe('skip');
+      expect(parkMute({ ...asleep, [k]: true })).toBe(false);
+    }
+    // atlama penceresi dışı (ilk 0,5 sn, çıkarken, NaN) değişmedi: ne uyandırma ne atlama sayılır
+    expect(parkTap(0, 'play', asleep)).toBe('ignore');
+    expect(parkTap(ms, 'leave', asleep)).toBe('ignore');
+    expect(parkTap(NaN, 'play', { ...asleep, audible: true })).toBe('ignore');
   });
   it('şimşek parlaması sakin modda yok, değer 0..1', () => {
     expect(parkFlash(1, true)).toBe(0);
