@@ -2,7 +2,7 @@
 title: Ar-Ge raporları
 owner: research-analyst
 status: living
-updated: 2026-12-04
+updated: 2026-12-12
 ---
 
 # Ar-Ge raporları
@@ -20,3 +20,5 @@ Ad: `YYYY-MM-DD-konu.md`, `status: draft` → Cenk inceleyince `approved` (seçi
 | [2026-12-02-core-loop-feel.md](2026-12-02-core-loop-feel.md) | Çekirdek döngü ve his: vuruş ağırlık sınıfı, terfi kartı kimliği, toplu terfi + eğri, boss canı/evre, ulti duyurusu, persona kimliği, seçim sonuçları (7 kart) | draft |
 | [2026-12-04-hades-vs-lessons.md](2026-12-04-hades-vs-lessons.md) | Hades + Vampire Survivors dersleri: ölüm-merkez döngüsü, diyalog havuzu, Pact/Mesai Sözleşmesi, mod yapısı, twist ipucu; vizyon girdisi (5 öneri, 3 tuzak) | draft |
 | [2026-12-12-dynamic-dialogue.md](2026-12-12-dynamic-dialogue.md) | Dinamik diyalog (T12): Valve/Hades/storylet literatürü, sahne envanteri, eksik fact'ler, Gün Defteri + "dün" koşulları, içerik hedefi, seçim süresi normu (~10 sn), aşamalı plan; ADR 0021 taslağı | draft |
+| [2026-12-12-xp-and-level-pacing.md](2026-12-12-xp-and-level-pacing.md) | XP eğrisi ve terfi temposu (T30a): 7 oyun × eğri/seçim/silah kademesi/evrim/drop tablosu, kart yağmuru teknikleri, 5 çıkarım, terfi ekranı tema konseptleri | draft |
+| [2026-12-12-main-menu.md](2026-12-12-main-menu.md) | Ana menü ve mod seçim ekranı (T33a): rakip tablosu (9 oyun), 5 çıkarım, 2 konsept yönü (asansör holü / tek sahne üç ışık) | draft |
