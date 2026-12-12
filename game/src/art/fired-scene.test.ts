@@ -11,8 +11,8 @@ import {
   firedElevator,
   firedSlam,
   hourKey,
+  firedText,
   textW,
-  wrapText,
   type FiredEnv,
 } from './fired-scene';
 
@@ -58,8 +58,6 @@ const hero = { idle: [fr(40, 34), fr(40, 34)], walk: [fr(40, 34), fr(40, 34), fr
 const base: FiredEnv = {
   killer: [fr(56, 56), fr(56, 56)],
   hero,
-  line: 'Kolinizi paketledim. Etiketli. Alfabetik.',
-  reason: 'Ekip yeniden boyutlandırıldı. Yeni boyut: bir Bedo.',
   hour: 17,
 };
 const envs: [string, FiredEnv][] = [
@@ -69,10 +67,7 @@ const envs: [string, FiredEnv][] = [
   ['kovan yok', { ...base, killer: [] }],
   ['başka persona', { ...base, heroId: 'mahmut' }],
   ['hareketi azalt', { ...base, reduce: true }],
-  [
-    'uzun metin',
-    { ...base, line: 'Çok kısa, söz: kovuldun. Bir de şu konu vardı…', reason: 'x '.repeat(40) },
-  ],
+  ['uzun ad', { ...base, name: 'Son Dakika Müdürü…' }],
 ];
 
 describe('fired-scene (T25b kovulma anı + asansör)', () => {
@@ -81,9 +76,10 @@ describe('fired-scene (T25b kovulma anı + asansör)', () => {
       ['slam', SLAM_DUR],
       ['elevator', ELEV_DUR],
     ] as const)
-      it(`${fn}: ${name}, t = 0..son hatasız ve tam sayı koordinat`, () => {
+      it(`${fn}: ${name}, t = 0..son ve durak (T28b) hatasız, tam sayı koordinat`, () => {
         const steps = Math.round(dur * 30);
-        for (let i = 0; i <= steps + 3; i++) {
+        // son pozda bekleme: sahne süresinden sonra da çizilir (slam yavaş akış, asansör döngü)
+        for (let i = 0; i <= steps * 2; i++) {
           const t = (i / steps) * dur,
             m = mockCtx();
           (fn === 'slam' ? firedSlam : firedElevator)(m.g, t, env);
@@ -103,11 +99,17 @@ describe('fired-scene (T25b kovulma anı + asansör)', () => {
     expect(SHOCK_PINAR.join('')).toContain('o');
   });
 
-  it('saat anahtarı ve metin kaydırma', () => {
+  it('saat anahtarı ve pixel başlık metni', () => {
     expect([hourKey(9), hourKey(12), hourKey(17)]).toEqual(['sabah', 'ogle', 'aksam']);
-    const l = wrapText('Fesih mailin 280 kişiye gitti. Sana gitmedi.', 84);
-    expect(l.length).toBeGreaterThan(1);
-    for (const s of l) expect(textW(s)).toBeLessThanOrEqual(84);
-    expect(wrapText('Bekle…', 84)[0]).toBe('Bekle...');
+    expect(firedText('Bekle…')).toBe('Bekle...');
+    expect(textW('AB')).toBe(7);
+  });
+
+  it('asansör kovanın baş noktasını döner (balon kuyruğu, T28b), tuval içinde', () => {
+    for (const [name, env] of envs) {
+      const h = firedElevator(mockCtx().g, ELEV_DUR, env);
+      expect(Number.isInteger(h.x) && Number.isInteger(h.y), name).toBe(true);
+      expect(h.x >= 0 && h.x <= ELEV_W && h.y >= 0 && h.y <= ELEV_H, name).toBe(true);
+    }
   });
 });

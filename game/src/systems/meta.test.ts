@@ -1,6 +1,6 @@
 import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
-import { PERSONA, TWISTS, rideOf } from '../data';
+import { LOSE, PERSONA, TWISTS, rideOf } from '../data';
 import { PACE, applyDayEnd, modeOf, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
@@ -123,6 +123,19 @@ describe('overText', () => {
   it('kayıpta ölüm sebebi, kazançta yarının kuralı', () => {
     expect(overText(save(), false, false, null, 'yalaka')).toContain('Yalakalar');
     expect(overText(save({ day: 1 }), true, false, null, 'zombie')).toContain('SALI');
+  });
+  it('kayıp (T28b): sabit İstanbul ve "Yarın aynı gün" cümlesi yok; kapanış satırları ayrı paragraf', () => {
+    const bare = overText(save(), false, false, null, 'zombie');
+    expect(bare).not.toContain('İstanbul');
+    expect(bare).not.toContain('başka bir plazada');
+    expect(bare).toBe(LOSE.zombie);
+    expect(overText(save(), false, false, null, 'yok', ['Kapanış.', '', 'Yarın.'])).toBe(
+      `${LOSE.zombie}\n\nKapanış.\n\nYarın.`,
+    );
+    // kazanınca kapanış satırı eklenmez
+    expect(overText(save({ day: 1 }), true, false, null, 'zombie', ['x'])).toBe(
+      overText(save({ day: 1 }), true, false, null, 'zombie'),
+    );
   });
 });
 

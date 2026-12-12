@@ -4,10 +4,13 @@
 // konumu, saat), oyuncu hasarı ve girdi donuk; halka/can çubuğu/persona dış çizgisi gizli; süre dolunca mevcut mesai
 // sonu akışı (Survivor ve Hikâye 'over' → tutanak, Fazla Mesai 'otOver'). Atlasta ölüm karesi olmayan persona (Murat
 // Bey) idle'a düşmez: animasyon atlanır, tutanak hemen. İkinci şans (`p.revive`) varken ölüm anı başlamaz.
-// T25c kovulma: ölüm anı bitince kovulma kartı (slam 1,2 sn → asansör 2,5 sn, `FiredScene`), sonra aynı mesai sonu; kart
-// seçimi kayda yazılır (son 6), dokunuş geçer (ilk 0,4 sn yok sayılır). Murat Bey'de ölüm animasyonu yok ama kart oynar.
+// T25c kovulma: ölüm anı bitince kovulma kartı (slam → asansör, `FiredScene`), sonra aynı mesai sonu; kart seçimi kayda
+// yazılır (son 6). Murat Bey'de ölüm animasyonu yok ama kart oynar. Elle adımlı kip (bu test, denge botu) eski süreli
+// yolda: slam 1,2 sn → asansör 2,5 sn. T28b oyuncu geçer: `auto` kapalıyken sahneler bekler; Enter/dokunuş sonraki
+// sahne, Esc/"Geç ›" bütün sekans, her sahnenin ilk 0,6 sn'si yok sayılır; söz ve gerekçe gövde fontunda; tutanakta
+// LOSE + kapanış + yarın satırı.
 // Kareler: node game/tests/death.mjs --shots <klasör> → t24-death-{1,2,3}.png, t24-tutanak.png, t24-anim-*.png (gif için)
-// ve t25c-{phone,pc}-{slam,elevator,tutanak}.png, t25c-flow-*.png (gif için)
+// ve t28-{phone,pc}-{slam,elevator,tutanak}.png, t28-flow-*.png (gif için)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -162,15 +165,15 @@ try {
         d = window.__dieRun,
         r = { order: ['death'], pool: G.firing?.pool, id: G.firing?.id, who: G.firing?.card.w };
       const frame = () => new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(q)));
-      // ilk 0,4 sn dokunuş yok sayılır
+      // ilk 0,6 sn dokunuş yok sayılır
       const t0 = G.firing?.t ?? 99;
       G.tapFired();
-      r.earlyTap = t0 < 0.4 && !!G.firing && !G.firing.done && !G.over;
+      r.earlyTap = t0 < 0.6 && !!G.firing && !G.firing.done && !G.over && G.firing.scene === 'slam';
       for (let i = 0; i < 60 && !g.scene.isActive('Fired'); i++) await frame();
       const F = g.scene.getScene('Fired');
       r.active = g.scene.isActive('Fired');
       const to = async (t) => {
-        while (G.firing && !G.firing.done && G.firing.t < t) G.step(1 / 60);
+        while (G.firing && !G.firing.done && G.firing.all < t) G.step(1 / 60);
         await frame();
         return F.slamImg?.visible ? 'slam' : F.elevImg?.visible ? 'elevator' : '?';
       };
@@ -210,6 +213,10 @@ try {
         const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o.text));
         U.children.list.forEach(walk);
         r.tutanak = texts.some((t) => t === 'AYNI GÜN TEKRAR' || t === 'ÇAY OCAĞI' || t === 'Ana menü');
+        // T28b: gövde = ölüm sebebi + kapanış + yarın (ayrı paragraflar), sabit İstanbul cümlesi yok
+        const body = texts.find((t) => t.includes('\n\n'));
+        r.closeParas = body ? body.split('\n\n').length : 0;
+        r.istanbul = texts.some((t) => t.includes('İstanbul'));
         r.over = d.over;
         r.otOver = d.otOver;
         r.hist =
@@ -220,7 +227,7 @@ try {
     );
   };
   const expectFired = (f, name, end = 'over') => {
-    ok(f.active && f.earlyTap, `${name}: kovulma sahnesi açıldı, ilk 0,4 sn dokunuş yok sayıldı`);
+    ok(f.active && f.earlyTap, `${name}: kovulma sahnesi açıldı, ilk 0,6 sn dokunuş yok sayıldı`);
     ok(
       JSON.stringify(f.order) === JSON.stringify(['death', 'slam', 'elevator', end]),
       `${name}: sıra ölüm → slam → asansör → ${end} (${f.order.join(' → ')}, kart ${f.id} "${f.who}")`,
@@ -259,6 +266,75 @@ try {
   expectFired(svF, 'Survivor');
   ok(svF.doneBy === 'end' && svF.over === 1 && svF.tutanak, 'Survivor: süre dolunca fesih tutanağı açıldı');
   ok(svF.hist?.[0] === svF.id, `Survivor: kart geçmişe yazıldı (${JSON.stringify(svF.hist)})`);
+  ok(
+    svF.closeParas === 3 && !svF.istanbul,
+    `Survivor: tutanakta ölüm sebebi + kapanış + yarın, İstanbul cümlesi yok (${svF.closeParas} paragraf)`,
+  );
+
+  // --- T28b: oyuncu geçer (auto kapalı = gerçek oyuncu): sahneler bekler, Enter sonraki, Esc hepsi ---
+  /** ölüm anı biter, kovulma başlar, `auto` kapanır, sahne açılır */
+  const waitStart = async (seed) => {
+    await start({ persona: 'pinar', seed });
+    await dieRun({ warm: 100 });
+    return pg.evaluate(async () => {
+      const g = window.__ofis,
+        G = g.scene.getScene('Game');
+      G.firing.auto = false;
+      for (let i = 0; i < 60 && !g.scene.isActive('Fired'); i++)
+        await new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(q)));
+      return g.scene.isActive('Fired');
+    });
+  };
+  /** Sayfada: `sec` simülasyon sn adımla, bir kare bekle, durumu oku */
+  const waitPeek = (sec) =>
+    pg.evaluate(async (sec) => {
+      const g = window.__ofis,
+        G = g.scene.getScene('Game'),
+        F = g.scene.getScene('Fired'),
+        d = window.__dieRun;
+      for (let i = 0; i < Math.round(sec * 20) && G.firing && !G.firing.done; i++) G.step(1 / 20);
+      await new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(q)));
+      const live = g.scene.isActive('Fired'),
+        font = (o) => String(o?.style?.fontFamily ?? '');
+      return {
+        scene: G.firing?.done ? 'done' : G.firing?.scene,
+        over: d.over,
+        slam: live && F.slamImg.visible,
+        elev: live && F.elevImg.visible,
+        hint: live && F.hint.alpha === 1 ? F.hint.text : null,
+        balloon: live && F.ui.balloon.visible ? F.ui.balloon.list[1].text : null,
+        panel: live && F.ui.panel.visible ? F.ui.panel.list[2].text : null,
+        bodyFont: live ? [font(F.ui.balloon.list[1]), font(F.ui.panel.list[2])] : [],
+        card: G.firing?.card ?? null,
+      };
+    }, sec);
+  ok(await waitStart(12), 'T28b: kovulma sahnesi açıldı (oyuncu kipi)');
+  const w1 = await waitPeek(10);
+  ok(
+    w1.scene === 'slam' && w1.slam && !w1.over && w1.hint === 'Enter: devam',
+    `T28b: slam 10 sn sonra hâlâ ekranda, ipucu "${w1.hint}"`,
+  );
+  await pg.keyboard.press('Enter');
+  await pg.keyboard.press('Enter'); // asansörün ilk 0,6 sn'si: yok sayılır
+  const w2 = await waitPeek(10);
+  ok(
+    w2.scene === 'elevator' && w2.elev && !w2.over,
+    `T28b: Enter → asansör, çift Enter asansörü geçmedi (${w2.scene})`,
+  );
+  ok(
+    w2.balloon === w1.card?.s && w2.panel === w1.card?.g && w2.bodyFont.every((f) => f.startsWith('Rubik')),
+    `T28b: söz balonda, gerekçe şeritte, gövde fontuyla (${w2.bodyFont.join(' | ')})`,
+  );
+  await pg.keyboard.press('Enter');
+  const w3 = await waitPeek(0);
+  for (let i = 0; i < 40 && !(await pg.evaluate(() => window.__dieRun.over)); i++)
+    await pg.waitForTimeout(50);
+  ok(w3.scene === 'done' && (await pg.evaluate(() => window.__dieRun.over)) === 1, 'T28b: Enter → tutanak');
+  ok(await waitStart(13), 'T28b: ikinci kovulma (Esc)');
+  await waitPeek(1);
+  await pg.keyboard.press('Escape');
+  const w4 = await waitPeek(0);
+  ok(w4.scene === 'done', `T28b: Esc slam'den bütün sekansı atladı (${w4.scene})`);
 
   // --- Hikâye (Pınar) ---
   await start({ persona: 'pinar', seed: 8 }, true);
@@ -345,49 +421,66 @@ try {
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: path.join(SHOTS, 't24-tutanak.png') });
 
-    // T25c kovulma: telefon dikey (390×844) ve PC (1280×720); slam ortası, asansör ortası, tutanak. Telefonda ayrıca
-    // gif kareleri (ölüm 12 fps → kovulma 12 fps → tutanak), t25c-flow-NN.png
-    /** kovulma saatini t'ye kadar adımla (ölüm anı önce biter), bir kare çiz */
-    const atFired = (t) =>
-      pg.evaluate(async (t) => {
-        const g = window.__ofis,
-          G = g.scene.getScene('Game');
-        g.loop.sleep();
-        for (let i = 0; i < 200 && G.dying && !G.dying.done; i++) G.step(1 / 60);
-        while (G.firing && !G.firing.done && G.firing.t < t - 1e-6) G.step(Math.min(1 / 60, t - G.firing.t));
-        g.step(performance.now(), 0); // bekleyen sahne açılışı
-        g.step(performance.now(), 0);
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        return G.firing?.t;
-      }, t);
+    // T28b kovulma: telefon dikey (390×844, dokunmatik ipucu) ve PC (1280×720); slam ve asansör son pozda (ipucu
+    // görünür), tutanak. Telefonda ayrıca gif kareleri (ölüm 12 fps → slam → asansör 12 fps → tutanak), t28-flow-NN.png
+    /** oyuncu kipinde (auto kapalı) sahneye geç, yerel saati t'ye kadar adımla, bir kare çiz */
+    const atFired = (scene, t) =>
+      pg.evaluate(
+        async ([scene, t]) => {
+          const g = window.__ofis,
+            G = g.scene.getScene('Game');
+          g.loop.sleep();
+          for (let i = 0; i < 200 && G.dying && !G.dying.done; i++) G.step(1 / 60);
+          if (G.firing) G.firing.auto = false;
+          if (scene === 'elevator' && G.firing?.scene === 'slam') {
+            G.firing.t = Math.max(G.firing.t, 0.6);
+            G.tapFired();
+          }
+          while (G.firing && !G.firing.done && G.firing.t < t - 1e-6)
+            G.step(Math.min(1 / 60, t - G.firing.t));
+          g.step(performance.now(), 0); // bekleyen sahne açılışı
+          g.step(performance.now(), 0);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return G.firing?.t;
+        },
+        [scene, t],
+      );
     const firedShots = async (tag, gif) => {
       await start({ persona: 'pinar', seed: 7 });
+      if (tag === 'phone')
+        await pg.evaluate(() =>
+          window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })),
+        );
       await dieRun({ warm: 200, hold: true });
       let n = 0;
       const frame = () =>
-        pg.screenshot({ path: path.join(SHOTS, `t25c-flow-${String(n++).padStart(2, '0')}.png`) });
+        pg.screenshot({ path: path.join(SHOTS, `t28-flow-${String(n++).padStart(2, '0')}.png`) });
       if (gif)
         for (let k = 0; k <= 12; k++) {
           await at(k / 12);
           await frame();
         }
-      const named = { 0.95: 'slam', 2.45: 'elevator' },
-        times = gif
-          ? [...Array.from({ length: 45 }, (_, k) => +(k / 12).toFixed(3)), 0.95, 2.45]
-          : [0.95, 2.45];
-      for (const t of [...new Set(times)].sort((x, y) => x - y)) {
-        await atFired(t);
-        if (named[t]) await pg.screenshot({ path: path.join(SHOTS, `t25c-${tag}-${named[t]}.png`) });
-        if (gif) await frame();
+      const plan = [
+        ['slam', 1.6, 'slam'],
+        ['elevator', 3.2, 'elevator'],
+      ];
+      for (const [scene, end, name] of plan) {
+        const times = gif ? Array.from({ length: Math.round(end * 12) + 1 }, (_, k) => k / 12) : [end];
+        for (const t of times) {
+          await atFired(scene, t);
+          if (gif) await frame();
+        }
+        await pg.screenshot({ path: path.join(SHOTS, `t28-${tag}-${name}.png`) });
       }
       await pg.evaluate(() => {
         const g = window.__ofis,
           G = g.scene.getScene('Game');
-        for (let i = 0; i < 200 && G.firing && !G.firing.done; i++) G.step(1 / 20);
+        if (G.firing) G.firing.t = Math.max(G.firing.t, 0.6);
+        G.tapFired();
         g.loop.wake();
       });
       await pg.waitForTimeout(1500);
-      await pg.screenshot({ path: path.join(SHOTS, `t25c-${tag}-tutanak.png`) });
+      await pg.screenshot({ path: path.join(SHOTS, `t28-${tag}-tutanak.png`) });
       if (gif) await frame();
     };
     await firedShots('phone', true);

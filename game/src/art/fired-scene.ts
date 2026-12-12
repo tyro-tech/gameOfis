@@ -10,11 +10,15 @@ import { PFONT, ptext, seeded } from './cutscenes.js';
  *    üstte kovanın yakın planı sağdan iz bırakarak girer (boss büstü varsa o, yoksa sprite'ın üst yarısı tam sayı
  *    ölçekle), altta kahramanın şok yüzü soldan (Pınar: elle çizilmiş D2 yakın plan, lacivert kontur; diğerleri:
  *    idle karesinin başı büyütülür). Hız çizgileri, kısa flaş; 0,64 sn'de "KOVULDUN" mührü eğik çarpar (sarsıntı,
- *    toz, Pınar'ın ice latte'si düşer); sonda çapraz siyah perde.
+ *    toz, Pınar'ın ice latte'si düşer). SLAM_DUR'dan sonrası durak: son poz kalır, hız ve şok çizgileri akar.
  * 2. `firedElevator` (ELEV_W×ELEV_H, ~2,5 sn): 24. kat asansör holü. Kahraman koliyle (pembe pipetli latte, bitki,
  *    kupa) asansöre girer, döner; kovan dışarıda (Bedo el sallar). Göstergede KART GEÇERSİZ yanıp söner, kapılar
- *    kapanır, sonra 24 ▼ → 23 ▼. Pencere ve zemin ışığı saate göre (sabah / öğle / akşam). Kovanın sözü balonda,
- *    fesih gerekçesi alttaki şeritte; ikisi de parametre (onaylı metin: approvals/2026-12-12-kovulma-karti.json).
+ *    kapanır, sonra 24 ▼ → 23 ▼. Pencere ve zemin ışığı saate göre (sabah / öğle / akşam).
+ *
+ * Oyuncu geçer (T28b, Cenk 2026-12-12: "çok hızlı geçiyor… sahneleri enterla ben geçebilirim"): iki sahne de oyuncu
+ * geçene kadar ekranda kalır (saat `systems/fired.ts`). Pixel font yalnız kısa başlıkta (ad plakası, mühür, gösterge);
+ * okunacak metin (kovanın sözü, fesih gerekçesi) tuvalde değil, `FiredScene`'de gövde fontuyla çizilir. Balonun
+ * kuyruğu için `firedElevator` kovanın baş noktasını döner.
  *
  * Hareketi azalt (`env.reduce`): flaş ve sarsıntı yok, iz yok. Flaş sayısı 1,2 sn'de 2 (WCAG 2.3.1 sınırı içinde).
  */
@@ -23,7 +27,7 @@ export const SLAM_W = 160,
   SLAM_H = 240,
   SLAM_DUR = 1.2;
 export const ELEV_W = 160,
-  ELEV_H = 160,
+  ELEV_H = 130,
   ELEV_DUR = 2.5;
 
 export interface FiredEnv {
@@ -37,10 +41,6 @@ export interface FiredEnv {
   hero: { idle: Drawable[]; walk: Drawable[] };
   /** 'pinar' → elle çizilmiş D2 şok yüzü; başka persona → idle karesinin başı büyütülür */
   heroId?: string;
-  /** kovanın sözü (kart `s`) */
-  line: string;
-  /** fesih gerekçesi (kart `g`); "Fesih gerekçesi:" etiketi şeritte sabit */
-  reason: string;
   /** oyun içi saat (9..18): sabah < 11, öğle < 15, sonra akşam */
   hour: number;
   /** hareketi azalt: flaş, sarsıntı, iz yok */
@@ -196,21 +196,6 @@ export function textW(s: string) {
   for (const ch of firedText(s).toLocaleUpperCase('tr')) w += ch === ' ' ? 2 : NARROW.has(ch) ? 2 : 4;
   return Math.max(0, w - 1);
 }
-/** Kelime kaydırma (genişlik piksel). Tek kelime sığmazsa olduğu gibi kalır. */
-export function wrapText(s: string, maxW: number) {
-  const out: string[] = [];
-  let cur = '';
-  for (const word of firedText(s).split(' ')) {
-    const next = cur ? cur + ' ' + word : word;
-    if (cur && textW(next) > maxW) {
-      out.push(cur);
-      cur = word;
-    } else cur = next;
-  }
-  if (cur) out.push(cur);
-  return out;
-}
-const LINE_H = 8; // 5 px harf + Ö/Ü/İ noktası (−2) + 1 boşluk
 
 // ---------------------------------------------------------------- Pınar şok yüzü (D2, 44×48, 2× çizilir)
 const SHOCK_PAL: Record<string, string> = {
@@ -439,7 +424,7 @@ function splitY(x: number) {
   return Math.round(base + (k < 8 ? k : 16 - k) - 4);
 }
 
-/** Kovulma anı: t 0..SLAM_DUR. Tuval SLAM_W×SLAM_H. */
+/** Kovulma anı: t 0..SLAM_DUR, sonrası durak (son poz). Tuval SLAM_W×SLAM_H. */
 export function firedSlam(g: G, t: number, env: FiredEnv) {
   const red = !!env.reduce,
     T_STAMP = 0.64,
@@ -573,15 +558,6 @@ export function firedSlam(g: G, t: number, env: FiredEnv) {
     if (red) dither(g, 0, 0, SLAM_W, SLAM_H, '#f5f1ff', fl * 0.25);
     else dither(g, 0, 0, SLAM_W, SLAM_H, '#f5f1ff', 0.35 + fl * 0.65);
   }
-  // ---- çıkış: çapraz siyah perde (sol alttan sağ üste), asansör sahnesi siyahtan açılır
-  if (t > SLAM_DUR - 0.14) {
-    const k = clamp01((t - (SLAM_DUR - 0.14)) / 0.12),
-      edge = Math.round(k * (SLAM_W + SLAM_H + 40));
-    for (let y = 0; y < SLAM_H; y++) {
-      const w = edge - (SLAM_H - y);
-      if (w > 0) px(g, 0, y, Math.min(SLAM_W, w), 1, '#0b0910');
-    }
-  }
 }
 
 /** Bayer taramalı örtü: `k` 0..1 kapsama */
@@ -702,13 +678,13 @@ const SKY: Record<Hour, { sky: string[]; light: string; city: string; lit: boole
     wall: '#433d51',
   },
 };
-// asansör geometrisi (sahne 160×130, altında 30 px şerit)
+// asansör geometrisi (sahne 160×130; gerekçe şeridi T28b'den beri FiredScene'de, gövde fontuyla)
 const FLOOR = 104,
   DX = 100,
   DW = 36,
   DY = 60,
   DH = FLOOR - DY,
-  SCENE_H = 130;
+  SCENE_H = ELEV_H;
 
 /** Koli 21×14 (kutu + üstten taşanlar): bitki (sol), kupa (orta), pembe pipetli ice latte (sağ). */
 const KOLI: readonly string[] = [
@@ -860,8 +836,11 @@ function elevStatic(g: G, H: Hour) {
   ptext(g, '24', FX - 12, 66, NAVY);
 }
 
-/** Asansör sahnesi: t 0..ELEV_DUR. Tuval ELEV_W×ELEV_H (sahne 160×130 + gerekçe şeridi). */
-export function firedElevator(g: G, t: number, env: FiredEnv) {
+/**
+ * Asansör sahnesi: t 0..ELEV_DUR (sonrası çağıranın döngüsü). Tuval ELEV_W×ELEV_H. Döner: kovanın baş noktası (tuval
+ * pikseli; sözün balonu buraya işaret eder).
+ */
+export function firedElevator(g: G, t: number, env: FiredEnv): { x: number; y: number } {
   const H = hourKey(env.hour),
     blink = Math.floor(t * 4) % 2 === 0,
     invalid = t < 1.7,
@@ -984,53 +963,7 @@ export function firedElevator(g: G, t: number, env: FiredEnv) {
   for (let y = FLOOR; y < FLOOR + 18; y++)
     for (let x = FX; x < FX + FW; x++)
       if (bayer(x, y) < 0.22 - (y - FLOOR) * 0.012) px(g, x, y, 1, 1, closeK >= 1 ? '#5c6270' : '#8a6a48');
-  // ---- balon: kovanın sözü
-  if (t >= 0.12) drawBalloon(g, env.line, headX, headY, t);
   // ---- açılış: siyahtan taramalı açılma
   if (t < 0.16) dither(g, 0, 0, ELEV_W, SCENE_H, '#0b0910', 1 - t / 0.16);
-  // ---- fesih gerekçesi şeridi
-  drawStrip(g, env.reason);
-}
-
-function drawBalloon(g: G, text: string, hx: number, hy: number, t: number) {
-  const lines = wrapText(text, 84).slice(0, 4),
-    w = Math.max(...lines.map(textW)) + 8,
-    h = lines.length * LINE_H + 5,
-    x = 3,
-    pop = t < 0.18 ? 1 : 0,
-    y = Math.max(3, Math.min(hy - h - 10, 40 - h)) - pop;
-  px(g, x - 1, y - 1, w + 2, h + 2, OL);
-  px(g, x, y, w, h, '#f5f1ff');
-  px(g, x, y + h - 1, w, 1, '#c9d1de');
-  // kuyruk: kovanın başına doğru
-  const tx = Math.max(x + 6, Math.min(x + w - 8, hx - 3)),
-    ty = y + h;
-  for (let k = 0; k < 4; k++) {
-    px(g, tx + k - 1, ty + k, 1, 1, OL);
-    px(g, tx + k, ty + k, Math.max(1, 3 - k), 1, '#f5f1ff');
-    px(g, tx + k + Math.max(1, 3 - k), ty + k, 1, 1, OL);
-  }
-  lines.forEach((l, i) => ptext(g, l, x + 4, y + 4 + i * LINE_H, NAVY));
-}
-
-function drawStrip(g: G, reason: string) {
-  const y0 = SCENE_H,
-    h = ELEV_H - SCENE_H;
-  px(g, 0, y0, ELEV_W, h, '#f4f0e6');
-  px(g, 0, y0, ELEV_W, 1, OL);
-  px(g, 0, y0 + 1, ELEV_W, 1, '#ff5d73');
-  px(g, 0, y0 + h - 1, ELEV_W, 1, '#ff5d73');
-  const label = 'FESİH GEREKÇESİ:',
-    body = wrapText(reason, ELEV_W - 12),
-    lines = body.length <= 2 ? [label, ...body] : [label + ' ' + body[0], ...body.slice(1)].slice(0, 3);
-  // tek satırlık etiket + metin sığarsa birleştir; değilse etiket ayrı satır
-  const top = y0 + 4 + Math.floor((h - 5 - lines.length * LINE_H) / 2);
-  lines.forEach((l, i) => {
-    const w = textW(l),
-      x = Math.floor((ELEV_W - w) / 2);
-    if (i === 0 && l.startsWith(label)) {
-      const after = ptext(g, label, x, top, '#94405c');
-      if (l.length > label.length) ptext(g, l.slice(label.length + 1), after + 2, top, NAVY);
-    } else ptext(g, l, x, top + i * LINE_H, NAVY);
-  });
+  return { x: headX, y: headY };
 }

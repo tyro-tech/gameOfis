@@ -333,16 +333,20 @@ function noteDayLog(sv: SaveData, r: RunResult, twist: Twist | null) {
   );
 }
 
-/** Mesai sonu ekranının ana metni. Kazanınca yarının kuralı + twist etkisi, kaybedince ölüm sebebi + anlatıcı. */
+/**
+ * Mesai sonu ekranının ana metni. Kazanınca yarının kuralı + twist etkisi. Kaybedince ölüm sebebi (`LOSE[killer]`) +
+ * kapanış satırları (T28b: `systems/fired.ts closeLines`, çağıran seçer ve geçmişe yazar), her biri ayrı paragraf;
+ * kapanış yoksa yalnız ölüm sebebi.
+ */
 export function overText(
   sv: SaveData,
   win: boolean,
   weekEnd: boolean,
   twist: Twist | null,
   killer: string,
+  close: readonly string[] = [],
 ): string {
-  if (!win)
-    return `${LOSE[killer] ?? LOSE.zombie} "Kovulmak, İstanbul'da oturarak eve dönmenin bilinen tek yoludur." Yarın aynı gün, başka bir plazada yeniden başvuruyorsun.`;
+  if (!win) return [LOSE[killer] ?? LOSE.zombie, ...close.filter((l) => l?.trim())].join('\n\n');
   const d = sv.day % 5;
   const head = weekEnd
     ? 'Haftayı bitirdin. Hafta sonu seni bekliyor; Pazartesi de seni bekliyor, ama daha sabırlı.'

@@ -517,5 +517,50 @@
         "g": "Zimmetli masada 214 buzlu kahve halkası tespit edildi."
       }
     ]
+  },
+  "close": {
+    "gen": [
+      "Çıkış görüşmesi dört dakika sürdü. Oryantasyon iki gündü.",
+      "Veda maili taslaklarda kaldı. Hesabın ondan önce kapandı.",
+      "Masandaki saksı şirkete kaldı. Zimmet listesinde o vardı, sen yoktun.",
+      "Takvimin bunu henüz duymadı. Toplantı davetlerin gelmeye devam ediyor.",
+      "Veda pastası onaya gitti. Tahmini teslim: sen gittikten iki hafta sonra.",
+      "Kolin hafif çıktı: bir şarj kablosu, iki kalem, bitmemiş bir sunum.",
+      "Performans değerlendirmen dün onaylandı. Not: \"Beklentileri karşılıyor.\"",
+      "Çıkış anketi geldi: \"Bizi bir arkadaşınıza önerir misiniz?\"",
+      "Ekip senin için on saniye sessizlik yaptı. Sonra gündemin ikinci maddesine geçildi.",
+      "Yerine ilan verildi. Aranan nitelikler: senin yaptıkların, üç madde daha.",
+      "Bilgisayarın yirmi dakikada formatlandı. İşe alımın dört ay sürmüştü.",
+      "Otomatik yanıtın hâlâ açık: \"Şu an ofis dışındayım.\" İlk kez doğru.",
+      "Adın her listeden silindi, duyuru listesi hariç. Orada altı ay daha varsın.",
+      "Dosyan arşive kalktı. Şirkette okunmayan bir belge daha oldu.",
+      "Masana yeni biri oturdu bile. Sandalyenin ayarına dokunmadı.",
+      "İK'nın veda maili şablondan çıktı. Adın doğru yazılmış; bu da bir şey."
+    ],
+    "time": {
+      "sabah": [
+        "Çayın daha soğumamıştı. Mesain, demleme süresinden kısa sürdü.",
+        "Sabah gittin. Sistem bunu \"saatlik izin\" saydı ve bakiyenden düştü.",
+        "Gelen kutunu açmadan gittin. Bugün zamanında teslim edilen tek şey çıkışın."
+      ],
+      "ogle": [
+        "Öğleden sonraki dört toplantın iptal edilmedi. Sadece sensiz yapılacak.",
+        "Mesainin yarısını doldurdun. Kayıtlara \"kısmen çalıştı\" diye geçti.",
+        "Yemekten sonraki uyku seni bulamadı. İK buldu."
+      ],
+      "aksam": [
+        "Bütün günü verdin, son saatte gittin. Şirket günü kabul etti, seni etmedi.",
+        "Bilgisayarı zaten kapatmıştın. İK yalnızca kapıyı kapattı.",
+        "Mesai bitmek üzereydi. Fesih tutanağı dört sayfa; servisi yine kaçırdın."
+      ]
+    },
+    "tomorrow": [
+      "Yarın aynı gün, yeni bir yaka kartıyla. Fotoğraf aynı; onu hiç değiştirmiyorlar.",
+      "Başvurun yarın sabah onaylandı. Mülakat yok; aynı günü yeniden yaşaman yeterli.",
+      "Turnike yarın seni tanımayacak. Yine de aynı saatte, aynı kapıdan gireceksin.",
+      "Profiline \"iş arıyor\" yazmana gerek yok. Yarın aynı gün yeniden işe alındın.",
+      "İK seni sistemden sildi. Sistem seni yarın sabah yeniden ekledi. İki işlem de onaylı.",
+      "Yarın 09:00: aynı masa, aynı gün, aynı \"Aramıza hoş geldin\" maili."
+    ]
   }
 }

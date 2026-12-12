@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ED, FIRED, PERSONA, type FiredCard, type FiredData } from '../data';
-import { ELEV_DUR, SLAM_DUR, textW, wrapText } from '../art/fired-scene';
+import { ELEV_DUR, SLAM_DUR, textW } from '../art/fired-scene';
 import { FLOOR } from './floor-plan';
 import { HIST_CAP } from './gen';
 import {
+  CLOSE_RECENT,
   FIRED_T,
+  closeLines,
+  firedDrawT,
   firedFigure,
   firedHour,
   firedLen,
-  firedPhase,
   firedPick,
   firedPool,
   firedStart,
+  firedReady,
+  firedSkip,
   firedStep,
   firedTap,
   firedZone,
@@ -56,13 +60,10 @@ describe('fired.json (T25a onaylı kovulma kartı)', () => {
     for (const k of Object.keys(FIRED.persona)) expect(k in PERSONA, `persona.${k}`).toBe(true);
   });
 
-  it('metin sahneye sığar: söz balonda ≤ 4 satır, gerekçe şeritte ≤ 2 satır, ad plakası taşmaz', () => {
+  it('pixel başlık (ad plakası) taşmaz; söz ve gerekçe gövde fontunda (T28b), uzunluk sınırında', () => {
     for (const [k, cards] of pools(FIRED))
-      for (const c of cards) {
-        expect(wrapText(c.s, 84).length, `${k}: ${c.s}`).toBeLessThanOrEqual(4);
-        expect(wrapText(c.g, 160 - 12).length, `${k}: ${c.g}`).toBeLessThanOrEqual(2);
+      for (const c of cards)
         expect(textW(c.w.toLocaleUpperCase('tr')), `${k}: ${c.w}`).toBeLessThanOrEqual(140);
-      }
   });
 
   it('her kartın kovan figürü çözülür (boss büstü ya da animasyon adayı)', () => {
@@ -130,33 +131,96 @@ describe('kart seçimi (T25c)', () => {
   });
 });
 
-describe('kovulma saati (T25c)', () => {
-  it('slam + asansör, ilk 0,4 sn dokunuş yok sayılır, bitiş bir kez', () => {
-    const f = firedStart({ id: 'gen.0', pool: 'gen', card: FIRED.gen[0] });
-    expect(firedLen()).toBeCloseTo(SLAM_DUR + ELEV_DUR);
-    firedStep(f, 0.2);
-    expect(firedTap(f)).toBe(false);
-    expect(f.t).toBeCloseTo(0.2);
-    firedStep(f, NaN);
-    firedStep(f, -1);
-    expect(f.t).toBeCloseTo(0.2);
-    firedStep(f, 0.25);
+describe('kovulma saati (T25c, T28b oyuncu geçer)', () => {
+  const start = (auto = false) => firedStart({ id: 'gen.0', pool: 'gen', card: FIRED.gen[0] }, auto);
+
+  it('oyuncu geçene kadar bekler: slam ve asansör son pozda kalır', () => {
+    const f = start();
+    for (let i = 0; i < 20 * 20; i++) expect(firedStep(f, 1 / 20)).toBe(false); // 20 sn
+    expect(f).toMatchObject({ scene: 'slam', done: false });
+    expect(f.all).toBeCloseTo(20);
     expect(firedTap(f)).toBe(true);
-    expect(firedStep(f, 0)).toBe(true);
+    expect(f).toMatchObject({ scene: 'elevator', t: 0, done: false });
+    for (let i = 0; i < 200; i++) firedStep(f, 1 / 20);
+    expect(f).toMatchObject({ scene: 'elevator', done: false });
+    expect(firedTap(f)).toBe(true);
+    expect(f.done).toBe(true);
+    // bittiyse adım ve girdi yok sayılır (mesai sonu bir kez)
     expect(firedStep(f, 1)).toBe(false);
     expect(firedTap(f)).toBe(false);
-    const g = firedStart({ id: 'gen.1', pool: 'gen', card: FIRED.gen[1] });
-    let n = 0;
-    for (let i = 0; i < 200; i++) if (firedStep(g, 1 / 20)) n++;
-    expect(n).toBe(1);
+    expect(firedSkip(f)).toBe(false);
   });
 
-  it('sahne evresi', () => {
-    expect(firedPhase(0)).toEqual({ scene: 'slam', t: 0 });
-    expect(firedPhase(SLAM_DUR - 0.01).scene).toBe('slam');
-    expect(firedPhase(SLAM_DUR + 1)).toEqual({ scene: 'elevator', t: expect.closeTo(1) });
-    expect(firedPhase(99).t).toBeCloseTo(ELEV_DUR);
-    expect(firedPhase(NaN)).toEqual({ scene: 'slam', t: 0 });
+  it('her sahnenin ilk 0,6 sn girdisi yok sayılır (çift dokunuş iki sahneyi geçmez)', () => {
+    expect(FIRED_T.tapLock).toBe(0.6);
+    const f = start();
+    firedStep(f, 0.59);
+    expect(firedReady(f)).toBe(false);
+    expect(firedTap(f) || firedSkip(f)).toBe(false);
+    firedStep(f, 0.02);
+    expect(firedReady(f)).toBe(true);
+    expect(firedTap(f)).toBe(true);
+    expect(firedTap(f)).toBe(false); // asansör yeni açıldı: kilitli
+    expect(f.scene).toBe('elevator');
+    firedStep(f, NaN);
+    firedStep(f, -1);
+    expect(f.t).toBe(0);
+    expect(firedReady(null)).toBe(false);
+  });
+
+  it('Geç: bütün sekans', () => {
+    const f = start();
+    firedStep(f, 0.7);
+    expect(firedSkip(f)).toBe(true);
+    expect(f).toMatchObject({ scene: 'slam', done: true });
+  });
+
+  it('güvenlik: 30 sn sonra sahne kendiliğinden geçer, sekans bir kez biter', () => {
+    expect(FIRED_T.maxWait).toBe(30);
+    const f = start();
+    let ends = 0;
+    for (let i = 0; i < 61 * 20 && !f.done; i++) if (firedStep(f, 1 / 20)) ends++;
+    expect(ends).toBe(1);
+    expect(f.all).toBeGreaterThanOrEqual(2 * FIRED_T.maxWait - 1e-6);
+    expect(f.all).toBeLessThan(2 * FIRED_T.maxWait + 0.1);
+  });
+
+  it('auto (headless test, denge botu): eski deterministik süre, artan süre sonraki sahneye taşınır', () => {
+    expect(firedLen()).toBeCloseTo(SLAM_DUR + ELEV_DUR);
+    const f = start(true);
+    firedStep(f, SLAM_DUR + 0.25);
+    expect(f.scene).toBe('elevator');
+    expect(f.t).toBeCloseTo(0.25);
+    const g = start(true);
+    let n = 0,
+      steps = 0;
+    for (let i = 0; i < 200; i++) {
+      if (!g.done) steps++;
+      if (firedStep(g, 1 / 20)) n++;
+    }
+    expect(n).toBe(1);
+    expect(steps).toBeGreaterThanOrEqual(74); // 3,7 sn (1/20 adımın kayan nokta artığı: 74 ya da 75)
+    expect(steps).toBeLessThanOrEqual(75);
+    // tek büyük adım da iki sahneyi geçebilir
+    const h = start(true);
+    expect(firedStep(h, 10)).toBe(true);
+    // auto kipte de dokunuş geçer
+    const q = start(true);
+    firedStep(q, 0.7);
+    expect(firedTap(q)).toBe(true);
+    expect(q.scene).toBe('elevator');
+  });
+
+  it('çizim zamanı: animasyon sonra durak (slam yavaş akış, asansör döngü)', () => {
+    expect(firedDrawT('slam', 0.5)).toBeCloseTo(0.5);
+    expect(firedDrawT('slam', SLAM_DUR + 4)).toBeCloseTo(SLAM_DUR + 1);
+    expect(firedDrawT('slam', NaN)).toBe(0);
+    expect(firedDrawT('elevator', 1)).toBeCloseTo(1);
+    for (const t of [ELEV_DUR, ELEV_DUR + 0.2, ELEV_DUR + 7.77, 29.9]) {
+      const d = firedDrawT('elevator', t);
+      expect(d, `t=${t}`).toBeGreaterThanOrEqual(ELEV_DUR - 0.375 - 1e-9);
+      expect(d, `t=${t}`).toBeLessThan(ELEV_DUR);
+    }
   });
 
   it('bölge ve saat', () => {
@@ -189,5 +253,71 @@ describe('kovulma saati (T25c)', () => {
     });
     const İK = firedFigure({ w: 'İK' }, 'can');
     expect('anims' in İK && İK.anims[0]).toBe('ik_walk');
+  });
+});
+
+describe('fesih tutanağı kapanışı (T28b)', () => {
+  const C = FIRED.close;
+  const all = [...C.gen, ...C.time.sabah, ...C.time.ogle, ...C.time.aksam, ...C.tomorrow];
+
+  it('fired.json close: onaylı havuzlar dolu, satırlar ≤ 90, tekrar yok', () => {
+    expect(C.gen.length).toBe(16);
+    expect(Object.keys(C.time).sort()).toEqual(['aksam', 'ogle', 'sabah']);
+    for (const k of ['sabah', 'ogle', 'aksam'] as const) expect(C.time[k].length, k).toBe(3);
+    expect(C.tomorrow.length).toBe(6);
+    for (const l of all) {
+      expect(l.trim(), l).toBe(l);
+      expect(l.length, l).toBeLessThanOrEqual(90);
+    }
+    expect(new Set(all).size).toBe(all.length);
+    expect(JSON.stringify(C)).not.toContain('İstanbul');
+  });
+
+  it('kapanış %50 ölüm saatinin dilimi, değilse genel; her seferinde bir yarın satırı', () => {
+    const sv: { hist?: Record<string, string[]> } = {};
+    const [a, b] = closeLines(sv, 10, seq(0.2, 0));
+    expect(C.time.sabah).toContain(a);
+    expect(C.tomorrow).toContain(b);
+    expect(C.time.ogle).toContain(closeLines({}, 13, seq(0.49, 0))[0]);
+    expect(C.time.aksam).toContain(closeLines({}, 17.5, seq(0, 0))[0]);
+    expect(C.gen).toContain(closeLines({}, 17.5, seq(0.5, 0))[0]);
+    expect(C.time.sabah).toContain(closeLines({}, NaN, seq(0, 0))[0]);
+    expect(sv.hist?.['fired-close:all']).toEqual(['time.sabah.0']);
+    expect(sv.hist?.['fired-tomorrow:all']).toEqual(['tomorrow.0']);
+  });
+
+  it(`son ${CLOSE_RECENT} satır tekrar etmez (kapanış ve yarın ayrı), geçmiş ${CLOSE_RECENT} ile sınırlı`, () => {
+    const sv: { hist?: Record<string, string[]> } = {},
+      got: string[][] = [];
+    for (let i = 0; i < 60; i++)
+      got.push(closeLines(sv, 9 + (i % 9), seq((i * 0.37) % 1, (i * 0.61) % 1, 0)));
+    for (let i = 1; i < got.length; i++) {
+      const prevC = got.slice(Math.max(0, i - CLOSE_RECENT), i).map((x) => x[0]),
+        prevY = got.slice(Math.max(0, i - CLOSE_RECENT), i).map((x) => x[1]);
+      expect(prevC, `kapanış ${i}`).not.toContain(got[i][0]);
+      expect(prevY, `yarın ${i}`).not.toContain(got[i][1]);
+    }
+    expect(sv.hist?.['fired-close:all']).toHaveLength(CLOSE_RECENT);
+    expect(sv.hist?.['fired-tomorrow:all']).toHaveLength(CLOSE_RECENT);
+  });
+
+  it('havuz küçükse yine bir satır (bir önceki dışında); boş havuzda satır yok', () => {
+    const D = { gen: ['a', 'b'], time: { sabah: [], ogle: [], aksam: [] }, tomorrow: ['y'] },
+      sv: { hist?: Record<string, string[]> } = {},
+      seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const [c, y] = closeLines(sv, 10, seq(0, 0, 0), D);
+      if (i) expect(c).not.toBe(seen[i - 1]);
+      seen.push(c);
+      expect(y).toBe('y');
+    }
+    expect(
+      closeLines({}, 10, seq(0), { gen: [], time: { sabah: [], ogle: [], aksam: [] }, tomorrow: [] }),
+    ).toEqual([]);
+    expect(closeLines({}, 10, seq(0), {} as never)).toEqual([]); // eksik veri: boş
+    // dilim doluysa ama genel boşsa dilimden
+    expect(
+      closeLines({}, 10, seq(0.9, 0), { gen: [], time: { sabah: ['s'], ogle: [], aksam: [] }, tomorrow: [] }),
+    ).toEqual(['s']);
   });
 });

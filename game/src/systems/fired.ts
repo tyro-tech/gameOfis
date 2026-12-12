@@ -8,24 +8,33 @@ import type { SaveData } from './save';
  * Kovulma sahnesi (T25c; çizim T25b `art/fired-scene.ts`, metin T25a onaylı `data/fired.json`). Saf modül: Phaser yok,
  * rastgelelik çağıranın `r()`'ı (GameScene `this.rng`), birim testli (`fired.test.ts`).
  *
- * Akış: ölüm anı (T24, `hero-death.ts`) biter → `firedSlam` (SLAM_DUR) → `firedElevator` (ELEV_DUR) → mevcut mesai sonu
- * (`GameScene.end(false)`: tutanak, Fazla Mesai sonucu ya da Günün Vakası). Saat simülasyon saniyesi: `GameScene.step`
- * (ve elle adımlı kipte gerçek kare süresi) ilerletir; sahne (`FiredScene`) yalnız çizer. Dokunuş/tuş geçer, ama ilk
- * `tapLock` sn'deki dokunuş yok sayılır (ölürken parmak ekrandaydı).
+ * Akış: ölüm anı (T24, `hero-death.ts`) biter → `firedSlam` → `firedElevator` → mevcut mesai sonu (`GameScene.end(false)`:
+ * tutanak, Fazla Mesai sonucu ya da Günün Vakası). Saat simülasyon saniyesi: `GameScene.step` (ve elle adımlı kipte
+ * gerçek kare süresi) ilerletir; sahne (`FiredScene`) yalnız çizer.
+ *
+ * Oyuncu geçer (T28b, Cenk 2026-12-12: "çok hızlı geçiyor… sahneleri enterla ben geçebilirim"): her sahne animasyonunu
+ * oynar, son pozda bekler. Dokunuş/Enter/Space bir sonraki sahneye (`firedTap`), "Geç ›"/Esc bütün sekansı atlar
+ * (`firedSkip`). Her sahnenin ilk `tapLock` sn'sindeki girdi yok sayılır (ölürken parmak ekrandaydı; çift dokunuş iki
+ * sahneyi birden geçmesin). Güvenlik: `maxWait` sn sonra sahne kendiliğinden geçer. `auto` (headless test, denge botu:
+ * `manual`) eski deterministik yol: sahne süresi dolunca geçer, artan süre sonraki sahneye taşınır (toplam
+ * SLAM_DUR + ELEV_DUR).
  *
  * Kart seçimi (öncelik): %`persona` persona havuzu (o persona için varsa) → %`gen` genel havuz araya girer → öldürenin
  * `by.<killer>` havuzu (`gradeD`/`gradeC` → `can`) → bölge → saat → genel. Havuz içinde `freshPick`; oyuncu geçmişinde
  * persona başına son 6 kart (`hist['fired:<persona>']`), bir önceki kart (havuzda başkası varsa) gelmez.
  */
 export const FIRED_T = {
-  /** ilk dokunuşu yok sayma süresi (sn) */
-  tapLock: 0.4,
+  /** her sahnenin ilk girdisini yok sayma süresi (sn) */
+  tapLock: 0.6,
+  /** güvenlik: oyuncu geçmezse sahne bu kadar sn sonra kendiliğinden geçer */
+  maxWait: 30,
   /** persona havuzu olasılığı */
   persona: 0.25,
   /** genel havuzun araya girme olasılığı */
   gen: 0.3,
 } as const;
 
+/** Otomatik kipte sekansın toplam süresi (sn) */
 export const firedLen = () => SLAM_DUR + ELEV_DUR;
 
 export interface FiredPick {
@@ -35,10 +44,17 @@ export interface FiredPick {
   pool: string;
   card: FiredCard;
 }
+export type FiredSceneId = 'slam' | 'elevator';
 export interface Firing extends FiredPick {
-  /** geçen süre (sn): slam + asansör */
+  /** ekrandaki sahne */
+  scene: FiredSceneId;
+  /** sahnenin yerel zamanı (sn) */
   t: number;
-  /** süre doldu (bir kez), mesai sonu çağrıldı */
+  /** toplam geçen süre (sn; test ve kayıt için) */
+  all: number;
+  /** sahne süresi dolunca kendiliğinden geç (headless test, denge botu) */
+  auto: boolean;
+  /** sekans bitti (bir kez), mesai sonu çağrıldı */
   done: boolean;
 }
 
@@ -96,27 +112,113 @@ export function firedPick(sv: Pick<SaveData, 'hist'>, ctx: FiredCtx, r: () => nu
   return p;
 }
 
-export function firedStart(p: FiredPick): Firing {
-  return { ...p, t: 0, done: false };
+export function firedStart(p: FiredPick, auto = false): Firing {
+  return { ...p, scene: 'slam', t: 0, all: 0, auto, done: false };
 }
-/** Sayacı ilerlet; süre bu çağrıda dolduysa true (bir kez). Bozuk dt sayılmaz. */
-export function firedStep(f: Firing, dt: number) {
-  if (f.done) return false;
-  if (Number.isFinite(dt) && dt > 0) f.t += dt;
-  if (f.t < firedLen()) return false;
+/** Sahnenin animasyon süresi (sn). */
+export const sceneDur = (s: FiredSceneId) => (s === 'slam' ? SLAM_DUR : ELEV_DUR);
+
+/** Sonraki sahneye geç; asansörden sonra sekans biter (true). `carry`: sonraki sahneye taşınan süre. */
+function advance(f: Firing, carry = 0) {
+  if (f.scene === 'slam') {
+    f.scene = 'elevator';
+    f.t = Math.max(0, carry);
+    return false;
+  }
   f.done = true;
   return true;
 }
-/** Dokunuş/tuş: kilit süresinden sonra sonuna atlar (true); kilitteyken ya da bittiyse yok sayılır. */
+/**
+ * Sayacı ilerlet; sekans bu çağrıda bittiyse true (bir kez). Bozuk dt sayılmaz. `auto` kipte sahne süresi dolunca,
+ * her kipte `maxWait` sn sonra sahne geçer.
+ */
+export function firedStep(f: Firing, dt: number) {
+  if (f.done) return false;
+  if (Number.isFinite(dt) && dt > 0) {
+    f.t += dt;
+    f.all += dt;
+  }
+  for (let guard = 0; guard < 2 && !f.done; guard++) {
+    const dur = sceneDur(f.scene);
+    if (f.auto && f.t >= dur) {
+      if (advance(f, f.t - dur)) return true;
+    } else if (f.t >= FIRED_T.maxWait) {
+      if (advance(f)) return true;
+    } else break;
+  }
+  return false;
+}
+/** Kilit süresi geçti mi (girdi kabul edilir; ipucu bununla görünür). */
+export const firedReady = (f: Firing | null | undefined) => !!f && !f.done && f.t >= FIRED_T.tapLock;
+/** Dokunuş / Enter / Space: kilitten sonra sonraki sahneye; asansörde sekansı bitirir. Kabul edildiyse true. */
 export function firedTap(f: Firing) {
-  if (f.done || f.t < FIRED_T.tapLock) return false;
-  f.t = firedLen();
+  if (!firedReady(f)) return false;
+  advance(f);
   return true;
 }
-/** Ekrandaki sahne ve onun yerel zamanı. */
-export function firedPhase(t: number): { scene: 'slam' | 'elevator'; t: number } {
+/** "Geç ›" / Esc: kilitten sonra bütün sekansı atlar. Kabul edildiyse true. */
+export function firedSkip(f: Firing) {
+  if (!firedReady(f)) return false;
+  f.done = true;
+  return true;
+}
+/** Elevator döngüsü (sn): ok göstergesinin 3 karesi (1/8 sn) */
+const ELEV_LOOP = 0.375;
+/**
+ * Çizim zamanı: animasyon süresince yerel zaman; sonra durak. Slam son pozda kalır (hız/şok çizgileri 1/4 hızla akar),
+ * asansör son 0,375 sn'yi döngüler (▼ ok kayar, kovan idle).
+ */
+export function firedDrawT(scene: FiredSceneId, t: number) {
   const v = Number.isFinite(t) && t > 0 ? t : 0;
-  return v < SLAM_DUR ? { scene: 'slam', t: v } : { scene: 'elevator', t: Math.min(v - SLAM_DUR, ELEV_DUR) };
+  if (scene === 'slam') return v < SLAM_DUR ? v : SLAM_DUR + (v - SLAM_DUR) / 4;
+  return v < ELEV_DUR ? v : ELEV_DUR - ELEV_LOOP + ((v - ELEV_DUR) % ELEV_LOOP);
+}
+
+/** Kapanış satırının hafızası (son N satır tekrar etmez) */
+export const CLOSE_RECENT = 4;
+/** Ölüm saatinin dilimindeki kapanış havuzunun olasılığı (yoksa genel) */
+export const CLOSE_TIME_P = 0.5;
+
+/** Son `CLOSE_RECENT` kimlikte olmayan bir öğe; hepsi yakın geçmişteyse bir önceki dışında, tek öğe varsa o. */
+function freshOf<T extends { id: string }>(items: T[], recent: readonly string[], r: number): T | null {
+  if (!items.length) return null;
+  const block = new Set(recent.slice(0, CLOSE_RECENT)),
+    fresh = items.filter((x) => !block.has(x.id)),
+    pool = fresh.length ? fresh : items.length > 1 ? items.filter((x) => x.id !== recent[0]) : items,
+    v = Number.isFinite(r) ? Math.min(Math.max(r, 0), 0.999999) : 0;
+  return pool[Math.floor(v * pool.length)] ?? pool[0];
+}
+
+/**
+ * Fesih tutanağı kapanışı (T28b): [kapanış, yarın] satırları (boş havuzda o satır yok). Kapanış %`CLOSE_TIME_P` ölüm
+ * saatinin dilimi (`hourKey`), aksi hâlde genel (dilim boşsa genel, genel boşsa dilim). Kapanış ve yarın ayrı ayrı son
+ * `CLOSE_RECENT` satırı tekrar etmez; seçilen `hist['fired-close:all']` / `hist['fired-tomorrow:all']`'a yazılır.
+ */
+export function closeLines(
+  sv: Pick<SaveData, 'hist'>,
+  hour: number,
+  r: () => number,
+  D: FiredData['close'] | undefined = FIRED.close,
+): string[] {
+  if (!D) return [];
+  const h = hourKey(Number.isFinite(hour) ? hour : 9),
+    time = (D.time?.[h] ?? []).map((s, i) => ({ id: `time.${h}.${i}`, s })),
+    gen = (D.gen ?? []).map((s, i) => ({ id: `gen.${i}`, s })),
+    tom = (D.tomorrow ?? []).map((s, i) => ({ id: `tomorrow.${i}`, s })),
+    hist = (sv.hist ??= {}),
+    out: string[] = [];
+  const useTime = time.length > 0 && (!gen.length || r() < CLOSE_TIME_P),
+    c = freshOf(useTime ? time : gen, recentOf(hist, 'fired-close', 'all'), r());
+  if (c) {
+    remember(hist, 'fired-close', 'all', c.id, CLOSE_RECENT);
+    out.push(c.s);
+  }
+  const y = freshOf(tom, recentOf(hist, 'fired-tomorrow', 'all'), r());
+  if (y) {
+    remember(hist, 'fired-tomorrow', 'all', y.id, CLOSE_RECENT);
+    out.push(y.s);
+  }
+  return out;
 }
 
 /**

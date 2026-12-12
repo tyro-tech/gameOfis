@@ -16,6 +16,8 @@ import {
   firedFigure,
   firedHour,
   firedPick,
+  closeLines,
+  firedSkip,
   firedStart,
   firedStep,
   firedTap,
@@ -670,7 +672,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   dying: Dying | null = null;
   /** ölüm animasyonunun atlas kare adları (persona başına, ölüm anında okunur) */
   private dyingFrames: string[] = [];
-  /** T25c kovulma sahnesi: ölüm anından sonra slam + asansör (`FiredScene` çizer), bitince `end(false)` */
+  /** T25c kovulma sahnesi: ölüm anından sonra slam + asansör (`FiredScene` çizer), oyuncu geçince (T28b) `end(false)` */
   firing: Firing | null = null;
   choosing = false;
   pendingLv = 0;
@@ -3808,14 +3810,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         pick = Save.apply((sv) =>
           firedPick(sv, { persona: this.persona, killer: this.killer, zone, hour }, () => this.rng.next()),
         );
-      this.firing = firedStart(pick);
+      // T28b: oyuncu geçene kadar bekler; elle adımlı kip (headless test, denge botu) eski süreli yolda kalır
+      this.firing = firedStart(pick, this.manual);
       const data: FiredSceneData = {
         persona: this.persona,
         fig: firedFigure(pick.card, this.killer),
         card: pick.card,
         hour,
-        clock: () => (this.firing && !this.firing.done && !this.over ? this.firing.t : null),
-        tap: () => this.tapFired(),
+        clock: () => (this.firing && !this.firing.done && !this.over ? this.firing : null),
+        tap: (all) => this.tapFired(all),
       };
       Flow.overlay(this, 'Fired', data);
     } catch (e) {
@@ -3824,9 +3827,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.end(false);
     }
   }
-  /** Kovulma sahnesinde dokunuş/tuş: ilk 0,4 sn yok sayılır, sonra hemen mesai sonu (headless test de çağırır). */
-  tapFired() {
-    if (this.firing && firedTap(this.firing)) this.dyingTick(0);
+  /**
+   * Kovulma sahnesinde dokunuş/Enter/Space sonraki sahneye, `all` ("Geç ›", Esc) bütün sekansı atlar; her sahnenin ilk
+   * 0,6 sn'si yok sayılır. Sekans bitince mesai sonu (headless test de çağırır).
+   */
+  tapFired(all = false) {
+    const f = this.firing;
+    if (!f || this.over || !(all ? firedSkip(f) : firedTap(f))) return;
+    if (f.done) this.end(false);
   }
 
   /** Gün kuralı (Survivor, eğitim): tutanak, akşam kapanışı, "Kal?" kartı. */
@@ -3873,6 +3881,18 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const sv = Save.data,
       fx = applyResult(sv, this.cfg, res) as Extract<ResultFx, { rule: 'day' }>,
       { pay, twist, weekEnd, finale, storyEnd, goals } = fx;
+    // F4E/F4F: Hikâye finalinde gövde boş (yeniden yapılanma, hafta sonu, twist yok; son karardan sonra oynar)
+    // T28b: kaybedince kapanış + yarın satırı (ölüm saatinin dilimi; son 4 satır tekrar etmez, kayda yazılır)
+    const text = dayText(fx, () =>
+      overText(
+        sv,
+        win,
+        weekEnd,
+        twist,
+        this.killer,
+        win ? [] : closeLines(sv, firedHour(this.t, null), () => this.rng.next()),
+      ),
+    );
     Save.write();
     const best = MetaSettings.best(this.t);
     const msg = {
@@ -3883,8 +3903,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       weekEnd,
       killer: this.killer,
       best,
-      // F4E/F4F: Hikâye finalinde gövde boş (yeniden yapılanma, hafta sonu, twist yok; son karardan sonra oynar)
-      text: dayText(fx, () => overText(sv, win, weekEnd, twist, this.killer)),
+      text,
       finale,
       storyEnd,
       goals,

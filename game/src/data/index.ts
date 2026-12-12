@@ -478,6 +478,13 @@ export interface FiredData {
   time: Record<'sabah' | 'ogle' | 'aksam', FiredCard[]>;
   gen: FiredCard[];
   persona: Partial<Record<string, FiredCard[]>>;
+  /** Fesih tutanağı kapanışı (T28b, onaylı: approvals/2026-12-12-kovulma-kapanis.json; seçim systems/fired.ts
+   * `closeLines`): `LOSE[killer]` + kapanış (ölüm saatinin dilimi ya da genel) + yarın satırı. Boş havuz → satır yok. */
+  close: {
+    gen: string[];
+    time: Record<'sabah' | 'ogle' | 'aksam', string[]>;
+    tomorrow: string[];
+  };
 }
 export const FIRED = FIRED_ as FiredData;
 export const DAYRULE = DAYRULE_ as DayRule[];
