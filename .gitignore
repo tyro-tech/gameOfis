@@ -16,3 +16,4 @@ docs/production/approvals/
 
 # üretim sourcemap'leri (game/vite.config.ts moveMaps): yayına çıkmaz, yalnız yerelde yığın çözmek için
 game/maps/
+.claude/checkpoints/

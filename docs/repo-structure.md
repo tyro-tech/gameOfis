@@ -18,10 +18,11 @@ The Game/
 ├─ CLAUDE.md · README.md     proje hafızası (kısa: kural + işaretçi) · insanlar için giriş
 ├─ package.json              kök script'ler + npm workspace (game/); tek node_modules kökte
 ├─ .claude/                  Claude Code: settings.json, launch.json, agents/<role>.md, commands/gameOffice-<verb>.md,
-│                            skills/gameOffice-<noun>/SKILL.md
+│                            skills/gameOffice-<noun>/SKILL.md, rules/<konu>.md (paths: ile klasöre özel kural),
+│                            checkpoints/ (oturum başına, gitignore)
 ├─ .github/                  workflows/pages.yml (main → GitHub Pages), readme/ (README görselleri)
 ├─ .githooks/pre-commit      adlandırma (--staged) + prettier + lint + typecheck
-├─ scripts/                  repo geneli araçlar + testleri: check-naming.mjs (+ naming-allowlist.json), run-proto-tests.mjs
+├─ scripts/                  repo geneli araçlar + testleri: check-naming.mjs (+ naming-allowlist.json), run-proto-tests.mjs, session-checkpoint.mjs (SessionStart hook)
 │
 ├─ game/                     ÜRETİM OYUNU, tek kaynak (Phaser 3 + Vite + TS + Capacitor); kendi CLAUDE.md'si
 │  ├─ src/
@@ -119,6 +120,7 @@ The Game/
 | Claude skill'i | `.claude/skills/gameOffice-<english-noun>/SKILL.md` | `gameOffice-dialogue/` |
 | Dış skill (skills.sh) | `npx skills add <kaynak> -s <ad> -a claude-code --copy` ile `.claude/skills/<kaynaktaki-ad>/`; kök `skills-lock.json` kaydı şart, adı değiştirilmez, içi elle düzenlenmez (`npx skills update`) | `game-feel/` |
 | Claude ajanı | `.claude/agents/<role>.md` (charter rol adı) | `qa-engineer.md` |
+| Klasöre özel Claude kuralı | `.claude/rules/<konu>.md`, front matter `paths:` glob listesi; kök CLAUDE.md'yi tekrar etmez, işaret eder | `game-data.md` |
 | Remotion bileşeni / sahnesi | `promo/src/**/PascalCase.tsx`; yardımcı `promo/src/lib/kebab-case.ts(x)` | `ColdOpen.tsx`, `lib/beat.ts` |
 | Atlas karesi (dosya değil, anahtar) | `<karakter>_<anim>_<i>` / `<sprite>_<i>` | `pinar_walk_0` |
 | Elle çizilmiş atlas karesi (export override) | `game/src/art/sprites/<karakter>/<kare-anahtarı>.png` (snake_case serbest) | `pinar/pinar_walk_0.png` |

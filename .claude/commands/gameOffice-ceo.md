@@ -43,6 +43,7 @@ Ekibin `.claude/agents/` altında; roller ve sahiplik `docs/production/team-char
      - Birleşen dalı ve worktree'yi sil (`git worktree remove`, `git branch -d`).
    - Aynı dosyaya yazmayan işler **paralel**, birbirine bağlı işler **sıralı** (önce QA yeniden üretir → Engineer düzeltir → QA doğrular).
    - Kart durumu: `task start T1` / `task done T1`. Ajanlar da kendileri günceller.
+   - **Checkpoint (bağlam özetlenince geri gelir):** iş dağıtınca, teslim edince ve Cenk kararı gelince oturum açılışında söylenen `.claude/checkpoints/<session_id>.md` dosyasının üzerine yaz (≤ 40 satır): hedef, biten, süren (dal/ajan), sıradaki adım, beklenen karar. Bağlam özetlenince SessionStart hook'u (`scripts/session-checkpoint.mjs`) bunu yaşıyla geri basar; eskiyse önce `git` ve oturum durumuyla doğrula.
 5. **Doğrula.** Geç gelen mesajları (bitmiş sandığın ajandan sonradan düşen rapor/değişiklik) teslimden önce yeniden kontrol et. Raporları okumak yetmez. Değişen dosyalara bak (`git diff`) ve `npm run check` sonucunu kendin gör. Gerekirse QA'ya doğrulama turu ver.
 6. **Teslim.**
    - Commit: Conventional Commits, scope = alan; kök `CLAUDE.md` §8.
