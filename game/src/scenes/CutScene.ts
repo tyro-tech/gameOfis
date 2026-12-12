@@ -394,8 +394,7 @@ export class CutScene extends Phaser.Scene {
     if (open && !this.typing) {
       c.clock.lineDone(now);
       c.ui.showAnswers(true);
-      const left = CH_T.lockMs + CH_T.answerMs - (now - c.clock.doneAt);
-      c.ui.drawBar(c.clock.bar(now), left, now);
+      c.ui.drawBar(c.clock.bar(now), c.clock.left(now), now);
       if (c.clock.expired(now)) this.resolve(v2On() ? 'none' : 'listen'); // Faz E: süre dolunca otomatik seçim yok
     } else c.ui.drawBar(-1, 0, now);
   }

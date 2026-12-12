@@ -33,27 +33,32 @@ describe('zamanlama (ChoiceClock)', () => {
     expect(c.canCut(1000 + T.cutDelayMs, true)).toBe(true);
     expect(c.canCut(1000 + T.cutDelayMs, false)).toBe(false); // satır bitti: artık yanıt sırası
   });
-  it('A/B: 250 ms giriş kilidi, 3500 ms süre + 250 ms coyote; sonra Dinle', () => {
+  it('A/B: 250 ms giriş kilidi; süre açılış animasyonu bitince başlar, answerMs + 250 ms coyote; sonra Dinle', () => {
     const c = new ChoiceClock();
     c.open(0);
     c.lineDone(500);
     expect(c.canCut(600, false)).toBe(false);
     expect(c.canPick(500 + T.lockMs - 1)).toBe(false);
     expect(c.canPick(500 + T.lockMs)).toBe(true);
-    const end = 500 + T.lockMs + T.answerMs;
+    expect(c.lead).toBe(Math.max(T.lockMs, T.openMs));
+    const end = 500 + c.lead + T.answerMs;
     expect(c.bar(end)).toBe(0);
     expect(c.canPick(end + T.coyoteMs)).toBe(true); // coyote: çubuk 0'da, düğme hâlâ basılır
     expect(c.expired(end + T.coyoteMs)).toBe(false);
     expect(c.canPick(end + T.coyoteMs + 1)).toBe(false);
     expect(c.expired(end + T.coyoteMs + 1)).toBe(true);
   });
-  it('süre çubuğu 1 → 0 kilitten sonra boşalır; sonuç bir kez', () => {
+  it('süre çubuğu 1 → 0 açılış bitince boşalır; kalan süre; sonuç bir kez', () => {
     const c = new ChoiceClock();
     c.open(0);
     expect(c.bar(100)).toBe(1);
     c.lineDone(0);
     expect(c.bar(T.lockMs)).toBe(1);
-    expect(c.bar(T.lockMs + T.answerMs / 2)).toBeCloseTo(0.5);
+    expect(c.bar(T.openMs)).toBe(1); // T14: açılış sürerken süre işlemez
+    expect(c.left(T.openMs)).toBe(T.answerMs);
+    expect(c.bar(c.lead + T.answerMs / 2)).toBeCloseTo(0.5);
+    expect(c.left(c.lead + T.answerMs / 2)).toBeCloseTo(T.answerMs / 2);
+    expect(c.left(c.lead + T.answerMs + 100)).toBe(0);
     expect(c.take('a')).toBe(true);
     expect(c.take('b')).toBe(false);
     expect(c.done).toBe('a');
@@ -74,11 +79,18 @@ describe('zamanlama (ChoiceClock)', () => {
     c.lineDone(900);
     expect(c.doneAt).toBe(100);
   });
-  it('tasarım sayıları (Bedo §3): 300 / 3500 / 250 (Faz E kapalı); Faz E cevap 5000', () => {
-    expect(V1.timing.answerMs).toBe(3500);
-    expect(T.answerMs).toBe(CHOICES.v2?.approved ? 5000 : 3500);
+  it('tasarım sayıları (Bedo §3; T14 cevap 2×): 300 / 7000 / 250 (Faz E kapalı); Faz E cevap 10000', () => {
+    expect(V1.timing.answerMs).toBe(7000);
+    expect(T.answerMs).toBe(CHOICES.v2?.approved ? 10000 : 7000);
     const t = V1.timing;
-    expect([t.cutDelayMs, t.answerMs, t.coyoteMs, t.lockMs]).toEqual([300, 3500, 250, 250]);
+    expect([t.cutDelayMs, t.answerMs, t.coyoteMs, t.lockMs]).toEqual([300, 7000, 250, 250]);
+  });
+  it('T14 açılış: kademe 80–120 ms, toplam ≤ 400 ms, üç seçenekte her biri ≥ 120 ms görünür hale gelir', () => {
+    expect(T.openStepMs).toBeGreaterThanOrEqual(80);
+    expect(T.openStepMs).toBeLessThanOrEqual(120);
+    expect(T.openMs).toBeLessThanOrEqual(400);
+    expect(T.openMs - 2 * T.openStepMs).toBeGreaterThanOrEqual(120);
+    expect(T.openRise).toBeGreaterThan(0);
   });
 });
 

@@ -33,7 +33,7 @@ describe('kapı: Faz E kapalıyken oyun bugünkü gibi', () => {
   it('veri aynen (aynı nesne): etkiler, cevap penceresi, sahne günleri, metin', () => {
     expect(V1).toBe(OFF);
     expect(v2On(OFF)).toBe(false);
-    expect(V1.timing.answerMs).toBe(3500);
+    expect(V1.timing.answerMs).toBe(7000);
     expect(V1.scenes.murat.fx.listen).toEqual({ hint: 10 });
     // T10: müdür sahnesi her gün, boss sahnesi her gün (Cuma GM)
     for (let d = 0; d < 4; d++) {
@@ -64,8 +64,8 @@ describe('Faz E sahneler', () => {
     expect(sceneOfMid('bedo', 4, V2)).toBeNull(); // Cuma Bedo seçimsiz
     expect(sceneOfMid('can', 6, V2)).toBe('mudur'); // 2. hafta Salı
   });
-  it('cevap 5 sn; dört seçeneğin hepsinde etki satırı, kural kartı', () => {
-    expect(V2.timing.answerMs).toBe(5000);
+  it('cevap 10 sn (T14 2×); dört seçeneğin hepsinde etki satırı, kural kartı', () => {
+    expect(V2.timing.answerMs).toBe(10000);
     for (const s of SCENES)
       for (const ch of PICKS) {
         const sh = showOf(s, ch, s === 'boss' ? 'bedo' : 'can', V2);

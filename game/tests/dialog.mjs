@@ -183,8 +183,8 @@ try {
   ok(!r.cue && r.visits === 1, `sahne kapandı, olay tamamlandı (${JSON.stringify(r)})`);
 
   // --- 2) B2: dokunuş geçişi (parmak ara sahneden önce oyun alanında basılı; kalkınca atlama/seçim yok) ---
-  // 402×874, alt pay 0: Devam merkezi y 804 (H − 70), B merkezi y 812 (Faz E: H − 20 − 14 − 28; T10'da 828);
-  // sahne açılınca doğrulanır
+  // 402×874, alt pay 0: Devam merkezi y 804 (H − 70). B'nin alt kenarı sabit y 840 (Faz E: H − 20 − 14; T14: yükseklik
+  // metne göre, ≥ 56), parmak y 830'da: B'nin içinde; sahne açılınca doğrulanır
   const hookNext = () =>
     pg.evaluate(() => {
       const C = window.__ofis.scene.getScene('Cut');
@@ -220,13 +220,18 @@ try {
 
   await fresh();
   await start();
-  await pg.mouse.move(201, 812);
+  await pg.mouse.move(201, 830);
   await pg.mouse.down(); // parmak B'nin çıkacağı yerde basılı
   await jump(149.9);
   await cutOpen();
   r = await pg.evaluate(() => {
     const C = window.__ofis.scene.getScene('Cut');
-    const o = { bx: C.chc.ui.b.x, by: C.chc.ui.b.y, abBefore: !!C.chc.ui.b.getData('on') };
+    const o = {
+      bx: C.chc.ui.b.x,
+      by: C.chc.ui.b.getData('y0'),
+      bh: C.chc.ui.b.getData('h'),
+      abBefore: !!C.chc.ui.b.getData('on'),
+    };
     let g = 0;
     while (C.i < C.chc.at && g++ < 20) {
       for (let k = 0; k < 300 && C.typing; k++) C.update(0, 16);
@@ -245,7 +250,13 @@ try {
   await pg.waitForTimeout(300);
   const doneAfterLift = await pg.evaluate(() => window.__ofis.scene.getScene('Cut').chc.clock.done);
   ok(
-    r.by === 812 && !r.abBefore && r.open && r.ab && r.canPick && doneAfterLift == null,
+    Math.round(r.by + r.bh / 2) === 840 &&
+      Math.abs(830 - r.by) < r.bh / 2 &&
+      !r.abBefore &&
+      r.open &&
+      r.ab &&
+      r.canPick &&
+      doneAfterLift == null,
     `B2: önceden basılı parmak B üstünde kalkınca seçmedi (${JSON.stringify({ ...r, done: doneAfterLift })})`,
   );
   // B üstünde başlayan dokunuş seçer (süre penceresi testin yavaşlığından bağımsız olsun diye yeniden açılır)
@@ -438,14 +449,36 @@ try {
       C.next();
     }
     for (let k = 0; k < 300 && C.typing; k++) C.update(0, 16);
+    // T14 açılış: aynı karede pat diye değil; üçü de görünmez + aşağıda başlar, tween'leri kademeli (gecikme artan)
+    C.update(0, 16);
+    const ui = C.chc.ui,
+      three = [ui.listen, ui.a, ui.b],
+      tw = (c) => C.tweens.getTweensOf(c)[0],
+      delay = (c) => tw(c)?.data?.[0]?.delay ?? tw(c)?.delay ?? -1;
+    const open0 = three.map((c) => ({ a: c.alpha, dy: Math.round(c.y - c.getData('y0')), d: delay(c) }));
+    // metin: her yazı ≥ 14 px, düğme genişliğine sığar (sarma, kesme yok), düğme ≥ 44 px
+    const fit = [ui.listen, ui.a, ui.b, ui.cut].map((c) => {
+      const bw = c.list[0].width,
+        ts = c.list.filter((o) => typeof o.text === 'string' && o.text.length > 1);
+      return {
+        h: c.getData('h'),
+        min: Math.min(...ts.map((o) => parseInt(o.style.fontSize, 10))),
+        over: ts.filter((o) => o.width > bw - 8).map((o) => o.text),
+      };
+    });
     for (let k = 0; k < 25; k++) C.update(0, 16);
     const o = {
+      open0,
+      fit,
+      lead: C.chc.clock.lead,
       listen: !!C.chc.ui.listen?.getData('on'),
       a: txt(C.chc.ui.a),
       l: txt(C.chc.ui.listen),
       top: C.chc.ui.top,
     };
-    for (let k = 0; k < 450 && !C.chc.clock.done; k++) C.update(0, 16); // 7,2 sn: 5 sn + kilit + coyote geçti
+    // T14: cevap 10 sn, açılış (openMs) bitince başlar; koşul beklemesi, tavan 24 sn sanal saat
+    for (let k = 0; k < 1500 && !C.chc.clock.done; k++) C.update(0, 16);
+    o.waited = C.clk - C.chc.clock.doneAt; // satır bitişinden süre dolumuna
     o.done = C.chc.clock.done;
     o.panel = C.d.list[C.i]?.t;
     return o;
@@ -462,6 +495,19 @@ try {
         sv.secim?.quiet?.includes('murat') &&
         !sv.secim?.murat,
       `Faz E: süre dolunca nötr, otomatik seçim yok (${JSON.stringify({ done: r.done, secim: sv.secim })})`,
+    );
+    const [l0, a0, b0] = r.open0;
+    ok(
+      r.open0.every((x) => x.a === 0 && x.dy > 0) && l0.d >= 0 && l0.d < a0.d && a0.d < b0.d && b0.d <= 400,
+      `T14: seçenekler kademeli açılır (görünmez + aşağıdan, gecikme artan ≤ 400 ms) (${JSON.stringify(r.open0)})`,
+    );
+    ok(
+      r.waited > 10000 + r.lead && r.waited < 10000 + r.lead + 600,
+      `T14: cevap süresi 2× (10 sn), açılış bitince başlar (bekleme ${r.waited} ms, lead ${r.lead})`,
+    );
+    ok(
+      r.fit.every((f) => f.min >= 14 && f.h >= 44 && !f.over.length),
+      `T14: seçenek metni ≥ 14 px, düğmeye sığar, düğme ≥ 44 px (${JSON.stringify(r.fit)})`,
     );
   }
 

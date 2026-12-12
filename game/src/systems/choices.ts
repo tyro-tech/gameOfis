@@ -371,7 +371,8 @@ export function choiceLines(
 /**
  * Seçim saati (ms, gerçek zaman): açılış (seçim) paneli gösterilince `open`, satır bitince `lineDone`. Açılmadan
  * (önceki anlatıcı panellerinde) hiçbir seçim yok (B1). Lafı kes `cutDelayMs` sonra ve yalnız satır yazılırken;
- * A/B satır bitince `lockMs` kilitten sonra, `answerMs` + `coyoteMs` boyunca; süre dolunca Dinle. Sonuç bir kez
+ * A/B satır bitince `lockMs` kilitten sonra basılır. Süre (`answerMs`) seçeneklerin açılış animasyonu (`openMs`)
+ * bitince başlar (T14): pencere `lead` + `answerMs` + `coyoteMs`; süre dolunca Dinle (Faz E: nötr). Sonuç bir kez
  * (`take`).
  */
 export class ChoiceClock {
@@ -381,6 +382,10 @@ export class ChoiceClock {
   /** sonuç; `none` (Faz E): süre doldu, nötr */
   done: Choice | 'none' | null = null;
   constructor(private tm = T) {}
+  /** satır bitişinden süre çubuğunun boşalmaya başladığı ana (ms): giriş kilidi ya da açılış animasyonu, hangisi uzunsa */
+  get lead() {
+    return Math.max(this.tm.lockMs, this.tm.openMs ?? 0);
+  }
   open(now: number) {
     this.openAt = now;
     this.doneAt = -1;
@@ -399,17 +404,22 @@ export class ChoiceClock {
   canPick(now: number) {
     if (!this.answering) return false;
     const e = now - this.doneAt;
-    return e >= this.tm.lockMs && e <= this.tm.lockMs + this.tm.answerMs + this.tm.coyoteMs;
+    return e >= this.tm.lockMs && e <= this.lead + this.tm.answerMs + this.tm.coyoteMs;
   }
-  /** Süre çubuğu 1 → 0 (kilitten sonra başlar; coyote'de 0'da kalır). */
+  /** Süre çubuğu 1 → 0 (açılış bitince başlar; coyote'de 0'da kalır). */
   bar(now: number) {
     if (!this.answering) return this.done ? 0 : 1;
-    const e = now - this.doneAt - this.tm.lockMs;
+    const e = now - this.doneAt - this.lead;
     return Math.max(0, Math.min(1, 1 - e / this.tm.answerMs));
+  }
+  /** Kalan süre (ms; coyote hariç, açılış sürerken tam `answerMs`). */
+  left(now: number) {
+    if (!this.answering) return 0;
+    return Math.max(0, Math.min(this.tm.answerMs, this.lead + this.tm.answerMs - (now - this.doneAt)));
   }
   /** Süre (coyote dahil) doldu mu: Dinle. */
   expired(now: number) {
-    return this.answering && now - this.doneAt > this.tm.lockMs + this.tm.answerMs + this.tm.coyoteMs;
+    return this.answering && now - this.doneAt > this.lead + this.tm.answerMs + this.tm.coyoteMs;
   }
   /** Sonucu bir kez al; ikinci çağrı false. */
   take(ch: Choice | 'none') {

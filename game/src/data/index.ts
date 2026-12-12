@@ -928,6 +928,12 @@ export interface ChoiceData {
     lockMs: number;
     cutHoldMs: number;
     warnSec: number;
+    /** T14: seçenekler arası giriş gecikmesi (ms) */
+    openStepMs: number;
+    /** T14: açılış animasyonunun toplamı (ms, ≤ 400); süre çubuğu bundan sonra boşalır */
+    openMs: number;
+    /** T14: giriş kayması (px) */
+    openRise: number;
   };
   scenes: Record<ChoiceScene, ChoiceSceneDef>;
   /** Faz E katmanı (systems/choices.ts `live` birleştirir) */

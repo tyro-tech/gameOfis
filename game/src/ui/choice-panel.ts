@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Choice } from '../data';
-import type { ChoiceLines } from '../systems/choices';
+import { T, type ChoiceLines } from '../systems/choices';
 import { uiInsets as insets } from '../platform/screen';
 import { view } from '../platform/screen';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
@@ -11,8 +11,12 @@ import { flagOf, hintSeen, hintText } from '../systems/hints';
 /**
  * Diyalog seçimi paneli (Kart T10; UX docs/ux/ulti-and-choices.md §5): alttan yığın, yer sabit. B en altta, üstünde
  * A (h 52, aralık 10), en üstte ikincil "Lafı kes" (h 44); A/B görününce Lafı kes'in yerinde 370×6 süre çubuğu
- * (mavi → son %40 amber → son 1 sn kırmızı, 2 Hz yanıp söner). Klavye 1 / 2 / K (PC'de tuş kapağı). Dokunma
+ * (mavi → son %25 amber → son 1 sn kırmızı, 2 Hz yanıp söner). Klavye 1 / 2 / K (PC'de tuş kapağı). Dokunma
  * kararları çağıranda (ChoiceClock): düğme yalnız haber verir.
+ *
+ * T14 (Cenk 2026-12-12: "akıcı açılsın, iç metinler anlaşılır olsun"): seçenekler yukarıdan aşağı `openStepMs` arayla
+ * `openRise` px aşağıdan kayıp solarak girer (toplam `openMs` ≤ 400; süre çubuğu ondan sonra boşalır). Faz E
+ * düğmesinde cevap 16 px, etki satırı 14 px; ikisi de satır sarar, kesilmez; düğme yüksekliği metne göre (≥ 56).
  */
 export class ChoicePanel {
   readonly a: Phaser.GameObjects.Container;
@@ -39,27 +43,35 @@ export class ChoicePanel {
       v2 = !!lines.show;
     this.bw = w;
     const caps: [Phaser.GameObjects.Container, string, number][] = [];
+    const kbd = !scene.sys.game.device.input.touch;
     if (v2) {
       // Faz E (docs/design/choices-v2.md §4): iki satırlı düğme (cevap + etki satırı, sağında ilişki ±); yığın alttan
-      // B / A / Dinle (Lafı kes satır yazılırken aynı yerde); süre çubuğu düğmelerin altında. 402×874: B 812, A 748,
-      // Dinle/Lafı kes 684, çubuk 848–854.
-      const h = 56,
-        step = h + 8,
-        yB = bottom - 14 - h / 2,
-        mk = (y: number, label: string, ch: Choice) =>
+      // B / A / Dinle (Lafı kes satır yazılırken aynı yerde); süre çubuğu düğmelerin altında. T14: yükseklik metne
+      // göre (sarma), Dinle ile Lafı kes aynı yuvada aynı yükseklik.
+      const inner = w - (kbd ? 72 : 28),
+        body = (['b', 'a', 'listen', 'cut'] as const).map((ch) => this.body(lines, ch, inner)),
+        [mb, ma, ml, mc] = body,
+        hB = mb.h,
+        hA = ma.h,
+        hT = Math.max(ml.h, mc.h),
+        gap = 8,
+        yB = bottom - 14 - hB / 2,
+        yA = yB - hB / 2 - gap - hA / 2,
+        yT = yA - hA / 2 - gap - hT / 2,
+        mk = (y: number, h: number, m: (typeof body)[number], ch: Choice) =>
           this.two(
-            button(scene, W / 2, y, w, h, label, () => on(ch), false, undefined, guard),
-            w,
-            lines,
-            ch,
+            button(scene, W / 2, y, w, h, m.label, () => on(ch), false, undefined, guard),
+            h,
+            inner,
+            m,
           );
-      this.b = mk(yB, lines.b, 'b');
-      this.a = mk(yB - step, lines.a, 'a');
-      this.listen = mk(yB - 2 * step, lines.listen, 'listen');
-      this.cut = mk(yB - 2 * step, lines.cut, 'cut');
-      this.top = yB - 2 * step - h / 2;
+      this.b = mk(yB, hB, mb, 'b');
+      this.a = mk(yA, hA, ma, 'a');
+      this.listen = mk(yT, hT, ml, 'listen');
+      this.cut = mk(yT, hT, mc, 'cut');
+      this.top = yT - hT / 2;
       this.barY = bottom - 6;
-      caps.push([this.a, '1', h], [this.b, '2', h], [this.listen, 'D', h], [this.cut, 'K', h]);
+      caps.push([this.a, '1', hA], [this.b, '2', hB], [this.listen, 'D', hT], [this.cut, 'K', hT]);
     } else {
       this.b = button(scene, W / 2, bottom - 26, w, 52, lines.b, () => on('b'), false, undefined, guard);
       this.a = button(scene, W / 2, bottom - 62 - 26, w, 52, lines.a, () => on('a'), false, undefined, guard);
@@ -80,7 +92,7 @@ export class ChoicePanel {
       caps.push([this.a, '1', 52], [this.b, '2', 52], [this.cut, 'K', 44]);
     }
     this.bar = scene.add.graphics();
-    if (!scene.sys.game.device.input.touch)
+    if (kbd)
       for (const [c, k, h] of caps)
         c.add(
           scene.add
@@ -93,7 +105,8 @@ export class ChoicePanel {
             })
             .setOrigin(0, 0),
         );
-    for (const c of [this.a, this.b, this.cut, this.listen]) c?.setVisible(false).setAlpha(0);
+    for (const c of [this.a, this.b, this.cut, this.listen])
+      c?.setVisible(false).setAlpha(0).setData('y0', c.y);
     // ilk-kez ipucu (R3): overlay içinde tek satır, yığının üstünde; onaylı metin yoksa hiç yok (systems/hints.ts)
     const tip = hintSeen(Save.data.tips, 'choice') ? null : hintText('choice');
     if (tip) {
@@ -134,45 +147,99 @@ export class ChoicePanel {
       targets: c,
       alpha: on ? 1 : 0,
       duration: ms,
-      onComplete: () => c.setVisible(on),
+      onComplete: () => c.setVisible(on).setY(c.getData('y0') as number),
     });
+  }
+  /** T14 kademeli giriş: `delay` sonra `openRise` px aşağıdan kayıp solarak yerine oturur. */
+  private enter(c: Phaser.GameObjects.Container, delay: number, ms: number) {
+    if (c.getData('on')) return;
+    c.setData('on', true);
+    this.scene.tweens.killTweensOf(c);
+    const y0 = c.getData('y0') as number;
+    c.setVisible(true)
+      .setAlpha(0)
+      .setY(y0 + T.openRise);
+    this.scene.tweens.add({ targets: c, alpha: 1, y: y0, delay, duration: ms, ease: 'Cubic.easeOut' });
   }
   /** Lafı kes (söner 80 ms). */
   showCut(on: boolean) {
     this.fade(this.cut, on, on ? 120 : 80);
   }
-  /** A ve B (Faz E: ve Dinle) (belirir 120 ms). */
+  /**
+   * Cevaplar (Faz E: Dinle, A, B; yukarıdan aşağı): açılışta `openStepMs` arayla kademeli giriş, toplam `openMs`;
+   * kapanışta birlikte söner (80 ms).
+   */
   showAnswers(on: boolean) {
-    this.fade(this.a, on, 120);
-    this.fade(this.b, on, 120);
-    if (this.listen) this.fade(this.listen, on, 120);
+    const list = [this.listen, this.a, this.b].filter((c): c is Phaser.GameObjects.Container => !!c);
+    if (!on) {
+      for (const c of list) this.fade(c, false, 80);
+      return;
+    }
+    const step = T.openStepMs,
+      ms = Math.max(60, T.openMs - (list.length - 1) * step);
+    list.forEach((c, i) => this.enter(c, i * step, ms));
   }
   /**
-   * Faz E iki satırlı düğme: üstte cevap (15 px), altta etki satırı (12 px, açık mor) + ilişki (yeşil +, kırmızı −);
-   * ikisi birlikte ortalı, sığmazsa 11 → 10 px.
+   * Faz E düğme gövdesi (T14): cevap 16 px, altında etki satırı 14 px (açık mor) + ilişki (yeşil +, kırmızı −);
+   * hepsi `inner` genişlikte ortalı sarar, kesilmez. İlişki etiketi etki satırına sığarsa yanında, sığmazsa altında.
+   * Yükseklik ölçülür (≥ 56); düğme bu yükseklikle kurulur.
    */
-  private two(c: Phaser.GameObjects.Container, w: number, lines: ChoiceLines, ch: Choice) {
-    const sh = lines.show?.[ch];
-    if (!sh) return c;
-    const t = c.list.find((o) => o instanceof Phaser.GameObjects.Text) as Phaser.GameObjects.Text | undefined;
-    t?.setFontSize(15).setY(-9);
-    const st = (color: string) => ({ fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '700', color });
-    const fx = this.scene.add.text(0, 12, sh.fx, st('#c9c1f5')).setOrigin(0, 0.5),
-      rel = sh.rel
-        ? this.scene.add.text(0, 12, sh.rel.s, st(sh.rel.up ? '#5be0a3' : '#ff8a9a')).setOrigin(0, 0.5)
-        : null;
-    const lay = () => {
-      const tw = fx.width + (rel ? 8 + rel.width : 0);
-      fx.setX(-tw / 2);
-      rel?.setX(-tw / 2 + fx.width + 8);
-      return tw;
-    };
-    for (const fs of [12, 11, 10]) {
-      fx.setFontSize(fs);
-      rel?.setFontSize(fs);
-      if (lay() <= w - 40) break;
+  private body(lines: ChoiceLines, ch: Choice, inner: number) {
+    const sc = this.scene,
+      label = lines[ch],
+      sh = lines.show?.[ch],
+      wrap = { width: inner, useAdvancedWrap: true },
+      st = (size: number, color: string, weight: string) => ({
+        fontFamily: FONT_BODY,
+        fontSize: `${size}px`,
+        fontStyle: weight,
+        color,
+        align: 'center',
+        wordWrap: wrap,
+      });
+    // cevap yüksekliği: düğmenin kendi yazısıyla aynı stil (ölçüp atılır)
+    const probe = sc.add.text(0, 0, label, st(16, COL.ink, '800')),
+      lh = probe.height;
+    probe.destroy();
+    let fx: Phaser.GameObjects.Text | null = null,
+      rel: Phaser.GameObjects.Text | null = null,
+      inline = true,
+      fh = 0;
+    if (sh) {
+      fx = sc.add.text(0, 0, sh.fx, st(14, '#c9c1f5', '700')).setOrigin(0.5, 0);
+      if (sh.rel) rel = sc.add.text(0, 0, sh.rel.s, st(14, sh.rel.up ? '#5be0a3' : '#ff8a9a', '700'));
+      const one = fx.getWrappedText().length === 1;
+      inline = !rel || (one && fx.width + 8 + rel.width <= inner);
+      fh = fx.height + (rel && !inline ? rel.height + 1 : 0);
     }
-    c.add(rel ? [fx, rel] : [fx]);
+    const pad = 9,
+      gap = sh ? 3 : 0,
+      h = Math.max(56, Math.ceil(pad + lh + gap + fh + pad));
+    return { label, lh, fx, rel, inline, gap, pad, h };
+  }
+  /** Gövdeyi düğmeye yerleştir: cevap üstte, etki satırı altında; blok düğmede dikey ortalı. */
+  private two(c: Phaser.GameObjects.Container, h: number, inner: number, m: ReturnType<ChoicePanel['body']>) {
+    const t = c.list.find((o) => o instanceof Phaser.GameObjects.Text) as Phaser.GameObjects.Text | undefined;
+    if (!t) return c;
+    t.setWordWrapWidth(inner, true).setAlign('center').setOrigin(0.5, 0);
+    if (!m.fx) {
+      t.setY(-t.height / 2 - 1);
+      return c;
+    }
+    const block = m.lh + m.gap + m.fx.height + (m.rel && !m.inline ? m.rel.height + 1 : 0),
+      y0 = Math.round(-block / 2) - 1;
+    t.setY(y0);
+    const fy = y0 + m.lh + m.gap;
+    m.fx.setY(fy);
+    if (m.rel) {
+      if (m.inline) {
+        const tw = m.fx.width + 8 + m.rel.width;
+        m.fx.setOrigin(0, 0).setX(-tw / 2);
+        m.rel.setOrigin(0, 0).setPosition(-tw / 2 + m.fx.width + 8, fy);
+      } else m.rel.setOrigin(0.5, 0).setPosition(0, fy + m.fx.height + 1);
+    }
+    c.add(m.rel ? [m.fx, m.rel] : [m.fx]);
+    c.setData('h', h);
     return c;
   }
   /** Süre çubuğu: `frac` 1 → 0; `left` kalan ms (son 1 sn kırmızı, 2 Hz). `frac < 0` gizler. */
@@ -183,7 +250,7 @@ export class ChoicePanel {
       x0 = W / 2 - this.bw / 2;
     g.fillStyle(0x15171c, 0.9).fillRect(x0 - 1, this.barY - 1, this.bw + 2, 8);
     const red = left <= 1000,
-      col = red ? 0xff5d73 : frac <= 0.4 ? 0xffb347 : COL.blue;
+      col = red ? 0xff5d73 : frac <= 0.25 ? 0xffb347 : COL.blue;
     if (red && Math.floor(now / 250) % 2) return; // 2 Hz yanıp sönme (≤ 3 Hz kuralı)
     g.fillStyle(col, 1).fillRect(x0, this.barY, Math.round(this.bw * frac), 6);
   }

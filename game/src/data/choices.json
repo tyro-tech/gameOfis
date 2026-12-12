@@ -2,12 +2,16 @@
   "_": "Diyalog seçimi (Kart T10; sayılar docs/design/ulti-and-choices.md §3, UX docs/ux/ulti-and-choices.md §5). fx: sayı/etki/zamanlama. text: Cenk onaylı (2026-12-01, docs/production/approvals/2026-12-01-ulti-and-choices.md); {HITAP} systems/cuts.ts hitap ile çözülür. approved:false yapılırsa özellik kapanır (?choices yerel test kancası nötr yer tutucuyla açar).",
   "approved": true,
   "timing": {
+    "_": "T14 (Cenk 2026-12-12, \"iki katı süre ver\"): cevap penceresi 2× (T10 3500 → 7000; Faz E v2.answerMs 5000 → 10000). Seçenekler yukarıdan aşağı openStepMs arayla kayarak/solarak girer, açılış toplam openMs (≤ 400); süre çubuğu açılış bitince boşalmaya başlar (ChoiceClock lead = max(lockMs, openMs)). openRise: giriş kayması (px).",
     "cutDelayMs": 300,
-    "answerMs": 3500,
+    "answerMs": 7000,
     "coyoteMs": 250,
     "lockMs": 250,
     "cutHoldMs": 200,
-    "warnSec": 10
+    "warnSec": 10,
+    "openStepMs": 100,
+    "openMs": 380,
+    "openRise": 12
   },
   "scenes": {
     "murat": {
@@ -197,7 +201,7 @@
   "v2": {
     "_": "Faz E etkili seçimler (docs/design/choices-v2.md; metin docs/production/approvals/2026-12-03-faz-e-choices.md, CEO onaylı 2026-12-03). approved:false → oyun eski (T10) kurallarıyla. fx: o günün kuralı (sayılar Bedo §2), rel: kalıcı ilişki ±1 (gün sonunda işlenir), gifts: eşik hediyeleri (§3; murat10 = Murat Bey oynanabilir, Cenk 2026-12-03, fx.unlock).",
     "approved": true,
-    "answerMs": 5000,
+    "answerMs": 10000,
     "days": {
       "mudur": [1, 3],
       "boss": [0, 2, 4]
