@@ -241,7 +241,7 @@ function breatherCard(s: Phaser.Scene, g: GameScene, m: OtBreatherMsg) {
   if (m.midnight) return midnightCard(s, g, m);
   const k = card(s, m.lock);
   k.add(k.text(`${m.clock} · ${pick('ot.breather.title') ?? NEUTRAL.breather}`, 24, COL.paperInk, true), 4);
-  k.add(k.text('Terfi: saat başında 1 terfi kartı', 13, '#2f7a52'), 2);
+  k.add(k.text('İkramiye: saat başında 1 kart', 13, '#2f7a52'), 2);
   k.add(k.text(teaText(m.tea), 13, m.tea ? '#2f7a52' : '#a50f26'), 10);
   let first: Phaser.GameObjects.GameObject | undefined;
   if (m.offers.length) {
