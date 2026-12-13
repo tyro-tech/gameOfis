@@ -7,7 +7,8 @@
  * - Dokunma: şeritler, birincil düğme (CTA) ve dişli ≥ 44 pt (`MIN_TAP`). CTA sanatta küçükse (PC ×3: 36) panelden
  *   pay alır: panel + CTA bölgesi aynı kalır, panel kısalır (panel yazısı tavanı ayrıca sahnede küçülür). Dişli görselden
  *   büyük bir görünmez alanla (`gearHit`) dokunulur.
- * - Telefon küçük ölçekte (SE, u = 2): panel `PANEL_WANT`'tan kısaysa CTA tuvalin altındaki boş yere iner.
+ * - Panel ile CTA arası ≥ `CTA_GAP` (odak çerçevesi), panel ≥ `PANEL_MIN`; panel `PANEL_WANT`'tan kısaysa CTA tuvalin
+ *   altındaki boş yere iner (SE ×2, PC ×2 1440×900). Telefonda altta yine boş kalırsa sahne dikeyde ortalanır (T34).
  * - Telefon güvenli alanı: ₺ rozeti ve dişli çentiğin altına iner; CTA ev çubuğuna binerse panel + CTA yukarı kayar
  *   (personaların ayağına değmeden).
  */
@@ -42,13 +43,24 @@ export interface MenuPlace {
   muratY: number;
 }
 
-/** panelin en az yüksekliği (iki satır: 12 + 13 px yazı + iç boşluk) */
-export const PANEL_MIN = 36;
 /**
- * telefonda panelin istediği yükseklik (ad + çip satırı + iki satır tanıtım). Küçük ölçekte (SE, u = 2) sanattaki
- * panel kısa kalır; tuvalin altında boş yer varsa CTA aşağı iner, panel o kadar uzar.
+ * panelin en az yüksekliği: ad satırı (13 px, ~16) + tanıtım satırı (12 px, ~15) + iç boşluk. Ölçüm T34: 960×540 ×3
+ * sanatında panel 37'ye sıkışınca tanıtım yazısı panelin dibine değiyordu.
  */
-export const PANEL_WANT = 88;
+export const PANEL_MIN = 40;
+/**
+ * panelin istediği yükseklik (ad + çip satırı + iki satır tanıtım). Sanattaki panel kısaysa (telefon SE ×2, PC ×2/×3)
+ * tuvalin altında boş yer varsa CTA aşağı iner, panel o kadar uzar.
+ */
+export const PANEL_WANT: Readonly<Record<MenuKind, number>> = { phone: 88, pc: 58 };
+/**
+ * panelin altı ile CTA'nın üstü arası en az boşluk: klavye odak çerçevesi (`ui/keys.ts draw`) CTA'nın 6–7 px dışına
+ * çizilir; panel yazısının üstüne binmesin (T34, Cenk: "buton yazıların üstüne biniyor").
+ */
+export const CTA_GAP = 8;
+/** CTA'nın ekran (güvenli alan) altına en az uzaklığı: büyürken 8, sıkışınca 2 */
+const EDGE_SOFT = 8,
+  EDGE_HARD = 2;
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -64,29 +76,39 @@ export function menuPlace(
     dev = Math.max(1, Math.floor(fit.scale * k + 1e-6)),
     u = dev / k,
     ox = Math.round(fit.x * k) / k,
-    oy = Math.round(fit.y * k) / k;
+    snap = (v: number) => Math.round(v * k) / k;
+  let oy = Math.round(fit.y * k) / k;
   const map = (b: ArtBox): Box => ({ x: ox + b.x * u, y: oy + b.y * u, w: b.w * u, h: b.h * u });
-  const feet = A.feet.map((p) => ({ x: ox + p.x * u, y: oy + p.y * u }));
+  const feetY = Math.max(...A.feet.map((p) => p.y)) * u;
 
-  // panel + CTA bölgesi: CTA ≥ 44, panel kalan yerde (en az PANEL_MIN; yoksa yukarı uzar)
-  const P = map(A.panel),
-    C0 = map(A.cta),
-    gap = (A.cta.y - (A.panel.y + A.panel.h)) * u,
-    ctaH = Math.max(C0.h, MIN_TAP),
-    bottom = C0.y + C0.h;
-  const cta: Box = { x: C0.x, y: bottom - ctaH, w: C0.w, h: ctaH },
-    panelBot = cta.y - gap,
-    panel: Box = { x: P.x, y: Math.min(P.y, panelBot - PANEL_MIN), w: P.w, h: 0 };
-  panel.h = panelBot - panel.y;
-  // telefon: panel kısaysa ve altta yer varsa CTA aşağı iner (güvenli alanın 8 px üstüne kadar)
+  // Panel + CTA bölgesi (tuvale göre): CTA ≥ 44; panel ile CTA arası ≥ CTA_GAP; panel ≥ PANEL_MIN, yer varsa
+  // PANEL_WANT. Sıra: CTA tuvalin altındaki boş yere iner (alt kenara 8 px) → panel ayakların 2 px altına kadar yukarı
+  // uzar → (PANEL_MIN için) CTA ekranın dibine 2 px'e iner → son çare panel ayaklara biner (yazı CTA'nın altında kalmaz).
+  const ctaH = Math.max(A.cta.h * u, MIN_TAP),
+    gap = Math.max((A.cta.y - (A.panel.y + A.panel.h)) * u, CTA_GAP),
+    feetTop = feetY + 2,
+    soft = H - sa.bottom - EDGE_SOFT - oy,
+    hard = H - sa.bottom - EDGE_HARD - oy;
+  let ctaBot = (A.cta.y + A.cta.h) * u,
+    panelTop = A.panel.y * u;
+  const panelH = () => ctaBot - ctaH - gap - panelTop;
+  const want = PANEL_WANT[fit.kind];
+  ctaBot += clamp(want - panelH(), 0, Math.max(0, soft - ctaBot));
+  panelTop -= clamp(want - panelH(), 0, Math.max(0, panelTop - feetTop));
+  if (panelH() < PANEL_MIN) ctaBot += clamp(PANEL_MIN - panelH(), 0, Math.max(0, hard - ctaBot));
+  if (panelH() < PANEL_MIN) panelTop = ctaBot - ctaH - gap - PANEL_MIN;
+
+  // telefon: altta hâlâ boş yer varsa (SE, 430×932) bütün sahne dikeyde ortalanır; alt bant tek başına kalmaz
   if (fit.kind === 'phone') {
-    const grow = clamp(PANEL_WANT - panel.h, 0, Math.max(0, H - sa.bottom - 8 - (cta.y + cta.h)));
-    cta.y += grow;
-    panel.h += grow;
+    const free = Math.min(soft - ctaBot, 2 * (H - A.h * u - oy));
+    if (free > 1) oy = snap(oy + Math.floor(free / 2));
   }
+  const feet = A.feet.map((p) => ({ x: ox + p.x * u, y: oy + p.y * u }));
+  const cta: Box = { x: ox + A.cta.x * u, y: oy + ctaBot - ctaH, w: A.cta.w * u, h: ctaH },
+    panel: Box = { x: ox + A.panel.x * u, y: oy + panelTop, w: A.panel.w * u, h: panelH() };
   // ev çubuğu: CTA güvenli alanın altına taşarsa bölge yukarı kayar (ayakların 2 px altına kadar)
   const over = cta.y + cta.h - (H - sa.bottom),
-    room = panel.y - (Math.max(...feet.map((f) => f.y)) + 2),
+    room = panel.y - (oy + feetTop),
     lift = clamp(over, 0, Math.max(0, room));
   cta.y -= lift;
   panel.y -= lift;
@@ -139,6 +161,8 @@ export function placeFits(p: MenuPlace, W: number, H: number): string[] {
         [c, C] = all[j];
       if (A.x < C.x + C.w && C.x < A.x + A.w && A.y < C.y + C.h && C.y < A.y + A.h) err.push(`${a} × ${c}`);
     }
-  if (p.panel.y + p.panel.h > p.cta.y + 0.5) err.push('panel × cta');
+  // panel CTA'nın üstünde, arada odak çerçevesi payı (T34)
+  if (p.panel.y + p.panel.h > p.cta.y - CTA_GAP + 0.5) err.push('panel × cta');
+  if (p.panel.h < PANEL_MIN - 1e-6) err.push(`panel < ${PANEL_MIN}`);
   return err;
 }

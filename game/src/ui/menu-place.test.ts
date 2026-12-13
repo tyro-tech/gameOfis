@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { MIN_TAP } from '../systems/mode-menu';
 import { MENU_LAYOUT } from './menu-art';
-import { PANEL_MIN, PANEL_WANT, menuPlace, placeFits, type Insets } from './menu-place';
+import { CTA_GAP, PANEL_MIN, PANEL_WANT, menuPlace, placeFits, type Insets } from './menu-place';
 
 const NO: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const cases: [string, number, number, number, Insets][] = [
@@ -17,6 +17,13 @@ const cases: [string, number, number, number, Insets][] = [
   ['PC 1366×768', 1366, 768, 1, NO],
   ['yatay telefon 844×390', 844, 390, 3, { top: 0, bottom: 21, left: 47, right: 47 }],
   ['tablet 768×1024', 768, 1024, 2, { top: 24, bottom: 20, left: 0, right: 0 }],
+  // T34: Cenk'in ekranları
+  ['PC 1440×900 (s = 2)', 720, 450, 2, NO],
+  ['PC 1024×600', 1024, 600, 1, NO],
+  ['PC 1920×1080 DPR1', 1920, 1080, 1, NO],
+  ['iPhone 430×932 çentik', 430, 932, 3, { top: 59, bottom: 34, left: 0, right: 0 }],
+  ['iPhone 430×932', 430, 932, 3, NO],
+  ['iPhone SE 375×667 güvenli alansız', 375, 667, 2, NO],
 ];
 
 describe('menuPlace', () => {
@@ -42,31 +49,62 @@ describe('menuPlace', () => {
     expect(pc.kind).toBe('pc');
     expect(pc.u).toBe(4);
     expect(pc.art).toEqual({ x: 0, y: 0, w: 1280, h: 720 });
-    // sanattaki kutular birebir (CTA sanatta ≥ 44: 12 × 4 = 48)
+    // CTA sanattaki yerinde (12 × 4 = 48); panel sanattan başlar, altında odak çerçevesi payı
     expect(pc.cta).toEqual({ x: 640, y: 668, w: 624, h: 48 });
-    expect(pc.panel).toEqual({ x: 640, y: 608, w: 624, h: 60 });
+    expect(pc.panel.x).toBe(640);
+    expect(pc.panel.w).toBe(624);
+    expect(pc.panel.y + pc.panel.h).toBe(668 - CTA_GAP);
+    expect(pc.panel.h).toBeGreaterThanOrEqual(PANEL_WANT.pc);
   });
 
   it('SE (u = 2): panel kısa kalmaz, CTA tuvalin altındaki boş yere iner; iPhone ×3 değişmez', () => {
     const se = menuPlace(375, 667, 2, { top: 20, bottom: 0, left: 0, right: 0 });
     expect(se.u).toBe(2);
-    expect(se.panel.h).toBeGreaterThanOrEqual(PANEL_WANT);
+    expect(se.panel.h).toBeGreaterThanOrEqual(PANEL_WANT.phone);
     expect(se.cta.y + se.cta.h).toBeLessThanOrEqual(667 - 8);
-    expect(se.panel.y + se.panel.h).toBeLessThanOrEqual(se.cta.y);
+    expect(se.panel.y + se.panel.h).toBeLessThanOrEqual(se.cta.y - CTA_GAP);
+    // T34: altta boş bant kalmaz, sahne dikeyde ortalanır (üst ve alt boşluk ±1 px)
+    const below = 667 - 8 - (se.cta.y + se.cta.h);
+    expect(se.art.y).toBeGreaterThan(20);
+    expect(Math.abs(below - se.art.y)).toBeLessThanOrEqual(1);
     const ip = menuPlace(390, 844, 3),
       A = MENU_LAYOUT.phone;
     expect(ip.cta.y).toBe(A.cta.y * 3);
     expect(ip.panel).toEqual({ x: A.panel.x * 3, y: A.panel.y * 3, w: A.panel.w * 3, h: A.panel.h * 3 });
   });
 
-  it('PC ×3: CTA 36 → 44, panelden pay alır (bölge aynı)', () => {
+  it('PC ×3 (960×540, 1920×1080 Retina): CTA 36 → 44; panel ayaklara kadar uzar, CTA dibe iner, PANEL_MIN', () => {
     const p = menuPlace(960, 540, 1),
       A = MENU_LAYOUT.pc;
     expect(p.u).toBe(3);
     expect(p.cta.h).toBe(44);
-    expect(p.cta.y + p.cta.h).toBe((A.cta.y + A.cta.h) * 3);
-    expect(p.panel.y).toBe(A.panel.y * 3);
-    expect(p.panel.y + p.panel.h).toBe(p.cta.y);
+    expect(p.panel.h).toBeGreaterThanOrEqual(PANEL_MIN);
+    expect(p.panel.y).toBeGreaterThanOrEqual(Math.max(...p.feet.map((f) => f.y)) + 2);
+    expect(p.cta.y + p.cta.h).toBeLessThanOrEqual(540);
+    expect(p.cta.y + p.cta.h).toBeGreaterThanOrEqual((A.cta.y + A.cta.h) * 3);
+  });
+
+  it('PC ×2 (1440×900): panel ayaklara binmez, CTA tuvalin altındaki boş yere iner', () => {
+    const p = menuPlace(720, 450, 2);
+    expect(p.u).toBe(2);
+    expect(p.panel.y).toBeGreaterThanOrEqual(Math.max(...p.feet.map((f) => f.y)) + 2);
+    expect(p.panel.h).toBeGreaterThanOrEqual(PANEL_MIN + 6);
+    expect(p.cta.y + p.cta.h).toBeGreaterThan(p.art.y + p.art.h);
+    expect(p.cta.y + p.cta.h).toBeLessThanOrEqual(450 - 8);
+  });
+
+  // T34 (Cenk: "buton yazıların üstüne biniyor"): CTA'nın üst kenarı ≥ panelin alt kenarı + odak çerçevesi payı
+  it('çakışmama: her boyutta CTA üstü ≥ panel altı + CTA_GAP, panel ≥ PANEL_MIN', () => {
+    const sizes: [number, number, number][] = [];
+    for (let W = 320; W <= 2560; W += 37) for (let H = 320; H <= 1440; H += 41) sizes.push([W, H, 1]);
+    for (const k of [1, 2, 2.625, 3]) sizes.push([1280 / Math.min(k, 2), 720 / Math.min(k, 2), k]);
+    for (const [W, H, k] of sizes) {
+      const p = menuPlace(W, H, k),
+        tag = `${W}×${H} k${k}`;
+      expect(p.cta.y, tag).toBeGreaterThanOrEqual(p.panel.y + p.panel.h + CTA_GAP - 1e-6);
+      expect(p.panel.h, tag).toBeGreaterThanOrEqual(PANEL_MIN - 1e-6);
+      expect(p.cta.y + p.cta.h, tag).toBeLessThanOrEqual(H + 0.5);
+    }
   });
 
   it('çentik: rozet ve dişli güvenli alanın altında; ev çubuğu: CTA yukarı kayar, ayaklara değmez', () => {

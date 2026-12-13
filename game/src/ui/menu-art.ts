@@ -149,6 +149,8 @@ const R: Record<string, Ramp> = {
     [40, 42, 56],
   ],
 };
+/** pirinç plaka renkleri (ModeScene: slogan 12 px'te sığmazsa plaka sahnede genişler, T34) */
+export const PLAQUE: { readonly ramp: Ramp; readonly out: RGB } = { ramp: R.brass, out: NAVY };
 const GREEN: readonly RGB[] = [
   [40, 120, 80],
   [70, 190, 120],

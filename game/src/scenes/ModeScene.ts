@@ -25,6 +25,7 @@ import {
   IDLE_FPS,
   LANE_MODES,
   MODE_COL,
+  PLAQUE,
   lanePersonas,
   menuArt,
   menuLoops,
@@ -70,6 +71,12 @@ type Txt = Phaser.GameObjects.Text;
 
 /** pixel yazı yalnız 16/24/32 (game/CLAUDE.md Font); sığmazsa Rubik 800 (≥ 12) */
 const PIX_SIZES = [32, 24, 16] as const;
+/**
+ * Seçili olmayan tabela (T34, Cenk: pasif sekmeler okunmuyordu): `DARK.dim` → `DARK.soft` (koyu tabelada ~10:1).
+ * Seçili tabela mod renginde + renkli alt çizgi + aydınlık persona; üstüne gelince beyaza yakın.
+ */
+const SIGN_OFF = DARK.soft,
+  SIGN_HOVER = DARK.text;
 
 /**
  * Ana menü (T33d, Konsept A "24. kat asansör holü"; bayrak `modes.json menu.on`). Üç turnike şeridi = üç mod:
@@ -165,6 +172,25 @@ export class ModeScene extends Phaser.Scene {
       const b = P.plaque,
         t = this.fitText(MENU_TAGLINE, b.w - 8, b.h - 2, false, '#28180a', this.sz(kind, u, 16, 13));
       t.setPosition(Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2)).setOrigin(0.5, 0.52);
+      // 12 px'te de sığmazsa (PC ×2) plaka yazı kadar genişler: aynı pirinç kutu, sanat pikseli ızgarasında
+      if (t.width > b.w - 8) {
+        const extra = Math.ceil((t.width + 14 - b.w) / 2 / u) * u,
+          g = this.add.graphics(),
+          [r0, r1, r2] = PLAQUE.ramp.map((c) => Phaser.Display.Color.GetColor(c[0], c[1], c[2])),
+          out = Phaser.Display.Color.GetColor(...PLAQUE.out),
+          x = b.x - extra,
+          w = b.w + 2 * extra;
+        g.fillStyle(out, 1).fillRect(x, b.y, w, b.h);
+        g.fillStyle(r1, 1).fillRect(x + u, b.y + u, w - 2 * u, b.h - 2 * u);
+        g.fillStyle(r2, 1)
+          .fillRect(x + u, b.y + u, w - 2 * u, u)
+          .fillRect(x + u, b.y + u, u, b.h - 2 * u);
+        g.fillStyle(r0, 1)
+          .fillRect(x + u, b.y + b.h - 2 * u, w - 2 * u, u)
+          .fillRect(x + w - 2 * u, b.y + u, u, b.h - 2 * u);
+        root.add(g);
+        P.plaque = { x, y: b.y, w, h: b.h };
+      }
       root.add(t);
     }
 
@@ -225,14 +251,16 @@ export class ModeScene extends Phaser.Scene {
       const head = m === 'overtime' ? (L.sub ?? '') : (PERSONA[who[m]]?.lakap ?? L.sub ?? ''),
         fHead = this.sz(kind, u, 13, 14),
         fChip = 12;
-      let blurbF = this.sz(kind, u, 16, 16);
+      let blurbF = this.sz(kind, u, 16, 16),
+        headF = fHead,
+        tight = false;
       const lay = () => {
         for (const o of [...panel.list].slice(2)) o.destroy();
         drawn.length = 0;
-        let y = Math.round(b.y + Math.max(4, Math.round(pad * 0.7)));
+        let y = Math.round(b.y + (tight ? 3 : Math.max(4, Math.round(pad * 0.7))));
         const name = this.add.text(x0, y, head, {
           fontFamily: FONT_BODY,
-          fontSize: `${fHead}px`,
+          fontSize: `${headF}px`,
           fontStyle: '800',
           color: DARK.text,
         });
@@ -265,7 +293,7 @@ export class ModeScene extends Phaser.Scene {
           cx += w + 6;
         }
         drawn.push({ x: x0, y, w: Math.ceil(name.width), h: Math.ceil(name.height) });
-        y = cy + rowH + Math.max(2, Math.round(u));
+        y = cy + rowH + (tight ? 1 : Math.max(2, Math.round(u)));
         const blurb = this.add.text(x0, y, L.blurb, {
           fontFamily: FONT_BODY,
           fontSize: `${blurbF}px`,
@@ -278,13 +306,23 @@ export class ModeScene extends Phaser.Scene {
         drawn.push({ x: x0, y, w: Math.ceil(blurb.width), h: Math.ceil(blurb.height) });
         return y + blurb.height;
       };
-      // sığmazsa tanıtım yazısı küçülür (en son 12); sığınca içerik panelde dikey ortalanır
+      // sığmazsa önce tanıtım yazısı küçülür (12'ye dek), sonra ad satırı (12), sonra satır araları daralır; sığınca
+      // içerik panelde dikey ortalanır (T34: yazı panelin dibine, CTA'nın odak çerçevesine değmez)
+      const fits = (e: number) => e <= b.y + b.h - 2;
       let end = lay();
-      while (end > b.y + b.h - 2 && blurbF > 12) {
+      while (!fits(end) && blurbF > 12) {
         blurbF--;
         end = lay();
       }
-      const top = Math.round(b.y + Math.max(4, Math.round(pad * 0.7))),
+      while (!fits(end) && headF > 12) {
+        headF--;
+        end = lay();
+      }
+      if (!fits(end)) {
+        tight = true;
+        end = lay();
+      }
+      const top = Math.round(b.y + (tight ? 3 : Math.max(4, Math.round(pad * 0.7)))),
         dy = Math.max(0, Math.floor((b.y + b.h - end - (top - b.y)) / 2));
       if (dy > 0) {
         for (const o of panel.list.slice(2) as unknown as { y: number }[]) o.y += dy;
@@ -315,12 +353,24 @@ export class ModeScene extends Phaser.Scene {
       arrow = this.add.triangle(Math.round(C.w / 2) - 18, 0, 0, 0, 0, 14, 10, 7, 0x1b1724).setOrigin(0.5);
     cta.add([ctaMain, ctaInfo, arrow]);
     let ctaText = '';
+    // yazı ok ile kenar arasına sığar (T34, SE: "Pazartesi" oka biniyordu): önce gün bilgisi 16 → 12, sonra ana etiket
+    // pixel 24 → 16; yazı oktan sola kayar
+    const ctaRoom = Math.round(C.w) - 2 * 12 - 2 * 26;
     const paintCta = (m: MenuMode) => {
       const c = Save.apply((sv) => menuCta(m, sv));
-      ctaMain.setText(c.main);
-      ctaInfo.setText(c.info ?? '').setVisible(!!c.info);
-      const gap = c.info ? 14 : 0,
-        tw = ctaMain.width + gap + (c.info ? ctaInfo.width : 0),
+      ctaMain.setText(c.main).setFontSize(24);
+      ctaInfo
+        .setText(c.info ?? '')
+        .setVisible(!!c.info)
+        .setFontSize(16);
+      let gap = c.info ? 14 : 0;
+      const tw0 = () => ctaMain.width + gap + (c.info ? ctaInfo.width : 0);
+      for (let f = 15; tw0() > ctaRoom && c.info && f >= 12; f--) ctaInfo.setFontSize(f);
+      if (tw0() > ctaRoom) {
+        ctaMain.setFontSize(16);
+        gap = c.info ? 10 : 0;
+      }
+      const tw = tw0(),
         x = -Math.round(tw / 2);
       ctaMain.setX(x + Math.round(ctaMain.width / 2));
       ctaInfo.setX(x + Math.round(ctaMain.width + gap + ctaInfo.width / 2));
@@ -333,7 +383,7 @@ export class ModeScene extends Phaser.Scene {
     const paintSel = () => {
       LANE_MODES.forEach((m, i) => {
         const on = m === sel;
-        signs[i].setColor(on ? MODE_COL[m] : DARK.dim);
+        signs[i].setColor(on ? MODE_COL[m] : SIGN_OFF);
         const s = sprites[i];
         if (s) {
           if (on) s.clearTint();
@@ -367,8 +417,8 @@ export class ModeScene extends Phaser.Scene {
       const b = P.lanes[i],
         z = this.add.zone(b.x, b.y, b.w, b.h).setOrigin(0).setInteractive({ useHandCursor: true });
       z.on('pointerup', () => select(m));
-      z.on('pointerover', () => m !== sel && signs[i].setColor(DARK.soft));
-      z.on('pointerout', () => m !== sel && signs[i].setColor(DARK.dim));
+      z.on('pointerover', () => m !== sel && signs[i].setColor(SIGN_HOVER));
+      z.on('pointerout', () => m !== sel && signs[i].setColor(SIGN_OFF));
       root.add(z);
     });
     // klavye: ←/→ şerit (odak CTA'dayken de), Enter/Space CTA (ana düğme)

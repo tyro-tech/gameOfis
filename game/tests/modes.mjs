@@ -219,7 +219,12 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(ps.panelText[0] === 'Ice Latte Pınar' && !ps.dim.story && ps.dim.survivor, 'pc: panel ve vurgu Hikâye');
   await pg.keyboard.press('ArrowLeft'); // kenarda kalır
   await pg.keyboard.press('ArrowRight');
-  await pg.waitForTimeout(120);
+  // T34: sabit 120 ms makine yüklüyken yetmiyordu (tuş olayı bir sonraki karede işlenir)
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'survivor', null, {
+      timeout: 5000,
+    })
+    .catch(() => null);
   ok(
     (await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.sel)) === 'survivor',
     'pc: → geri Survivor (kenarda sarmaz)',
