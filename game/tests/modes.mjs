@@ -159,7 +159,7 @@ async function fit(name, pg) {
     vw: innerWidth,
     vh: innerHeight,
   }));
-  const boxes = [...p.lanes, p.cta, p.gear];
+  const boxes = [...p.lanes, p.cta, p.gear, p.quit];
   ok(
     boxes.every(
       (r) => r.x >= -0.5 && r.y >= -0.5 && (r.x + r.w) * p.s <= p.vw + 0.5 && (r.y + r.h) * p.s <= p.vh + 0.5,
@@ -169,8 +169,13 @@ async function fit(name, pg) {
   const min = Math.min(...boxes.flatMap((r) => [r.w, r.h]));
   ok(min >= 44 - 1e-6, `${name}: en küçük dokunma hedefi ${min} pt ≥ 44`);
   ok(
-    !p.lanes.some((l) => cut(l, p.cta) || cut(l, p.gear)) && !cut(p.cta, p.gear) && !cut(p.badge, p.gear),
-    `${name}: şerit/CTA/dişli/rozet çakışmaz`,
+    !p.lanes.some((l) => cut(l, p.cta) || cut(l, p.gear) || cut(l, p.quit)) &&
+      !cut(p.cta, p.gear) &&
+      !cut(p.badge, p.gear) &&
+      !cut(p.quit, p.gear) &&
+      !cut(p.quit, p.badge) &&
+      !cut(p.quit, p.cta),
+    `${name}: şerit/CTA/dişli/ÇIKIŞ/rozet çakışmaz`,
   );
   const inP = (r) =>
     r.x >= p.panel.x - 0.5 &&
@@ -262,6 +267,23 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.mouse.click((q.gear.x + q.gear.w / 2) * q.s, (q.gear.y + q.gear.h / 2) * q.s);
   await pg.waitForTimeout(400);
   ok(!!(await textAt(pg, 'Modes', 'Ayarlar')), 'pc: dişli ayarları açar');
+  // T14 ÇIKIŞ: tarayıcı betikle açılmamış pencereyi kapatmaz → veda kartı; Esc kartı kapatır, lobide kalınır
+  await pg.keyboard.press('Escape');
+  await pg.waitForTimeout(300);
+  await pg.mouse.click((q.quit.x + q.quit.w / 2) * q.s, (q.quit.y + q.quit.h / 2) * q.s);
+  await pg.waitForTimeout(400);
+  const qq = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe);
+  ok(qq.farewell && qq.quitResult === 'farewell', `pc: ÇIKIŞ → veda kartı (${qq.quitResult})`);
+  ok(!!(await textAt(pg, 'Modes', 'Mesai bitti.\nYarın 09:00.')), 'pc: veda kartı onaylı satırı');
+  await pg.keyboard.press('Escape');
+  await pg
+    .waitForFunction(() => !window.__ofis.scene.getScene('Modes').probe.farewell, null, { timeout: 5000 })
+    .catch(() => null);
+  ok(
+    !(await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.farewell)) &&
+      (await pg.evaluate(() => window.__ofis.scene.isActive('Modes'))),
+    'pc: Esc veda kartını kapatır, lobide kalınır',
+  );
   await ctx.close();
 }
 
@@ -306,7 +328,27 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     return { x: (p.cta.x + p.cta.w / 2) * p.s, y: (p.cta.y + p.cta.h / 2) * p.s };
   };
   ok(await isOn('Modes'), 'telefon: açılış mod ekranı');
-  await fit('telefon', pg);
+  const pq = await fit('telefon', pg);
+  // T14 ÇIKIŞ (dokunma): veda kartı + kayıt diske; karta dokunuş lobiye döner
+  await pg.evaluate(() => localStorage.removeItem('of_save_phaser_v1'));
+  await tap({ x: (pq.quit.x + pq.quit.w / 2) * pq.s, y: (pq.quit.y + pq.quit.h / 2) * pq.s });
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.farewell, null, { timeout: 5000 })
+    .catch(() => null);
+  ok(
+    await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.farewell),
+    'telefon: ÇIKIŞ dokunuşu → veda kartı',
+  );
+  ok(!!(await saved(pg))?.gold, 'telefon: ÇIKIŞ önce kaydı diske yazar');
+  await pg.waitForTimeout(400);
+  await tap({ x: pq.vw / 2, y: pq.vh / 2 });
+  await pg
+    .waitForFunction(() => !window.__ofis.scene.getScene('Modes').probe.farewell, null, { timeout: 5000 })
+    .catch(() => null);
+  ok(
+    !(await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.farewell)) && (await isOn('Modes')),
+    'telefon: veda kartına dokunuş lobiye döner',
+  );
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-phone-modes.png') });
   // F5X: tempo seçimi yok (tek gün süresi)
   ok(!(await textAt(pg, 'Modes', 'Tam Mesai').catch(() => null)), 'telefon: mod ekranında tempo seçici yok');

@@ -117,13 +117,7 @@ try {
     await shot('run');
     await hold(null);
     await resume();
-    // 7) plaza ana menüsü (T6) → BAŞLA → karakter seçimi (yağmursuz)
-    await pg.waitForFunction(() => window.__ofis.scene.getScene('Cover').probe().menu, null, {
-      timeout: 15000,
-    });
-    await pg.waitForTimeout(600);
-    await shot('menu');
-    await pg.evaluate(() => window.__ofis.scene.getScene('Cover').press('start'));
+    // 7) karakter seçimi (yağmursuz)
     await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'), null, { timeout: 15000 });
     await pg.waitForTimeout(1200);
     await shot('select');

@@ -44,6 +44,8 @@ export interface MenuPlace {
   gear: Box;
   /** dişlinin dokunma alanı (≥ 44 pt, ekranda) */
   gearHit: Box;
+  /** ÇIKIŞ düğmesi (T14): dişliyle aynı boy, hemen solunda; görünür kutu = dokunma alanı */
+  quitHit: Box;
   /** Murat Bey'in ayak çizgisi */
   muratY: number;
 }
@@ -67,6 +69,8 @@ export const CTA_GAP = 8;
 const EDGE_SOFT = 8,
   EDGE_HARD = 2;
 
+/** ÇIKIŞ ile dişli (ve PC'de ₺ rozeti ile ÇIKIŞ) arası en az boşluk (mantıksal px; yanlış dokunuşa pay) */
+export const QUIT_GAP = 8;
 /** CTA'nın altında sahne zemininin payı */
 const STAGE_PAD = 6;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -131,6 +135,12 @@ export function menuPlace(
       w: gs,
       h: gs,
     };
+  // T14 ÇIKIŞ: dişlinin solunda aynı boy kutu (sağ üst küme ₺ · ÇIKIŞ · dişli). Ara ≥ QUIT_GAP, cihaz pikseline oturur.
+  // PC'de ₺ rozeti dişlinin solundaydı: çıkışın soluna kayar (sağa yaslı kalır); telefonda rozet sol üstte, dokunulmaz.
+  const floorDev = (v: number) => Math.floor(v * k + 1e-6) / k,
+    qGap = Math.max(QUIT_GAP, 2 * u),
+    quitHit: Box = { x: floorDev(gearHit.x - qGap - gs), y: gearHit.y, w: gs, h: gs };
+  if (fit.kind === 'pc') badge.x = floorDev(quitHit.x - qGap - badge.w);
 
   const artBox: Box = { x: ox, y: oy, w: A.w * u, h: A.h * u },
     stageBot = Math.min(H, Math.max(artBox.y + artBox.h, cta.y + cta.h + STAGE_PAD));
@@ -149,6 +159,7 @@ export function menuPlace(
     badge,
     gear,
     gearHit,
+    quitHit,
     muratY: oy + A.muratY * u,
   };
 }
@@ -160,6 +171,7 @@ export function placeFits(p: MenuPlace, W: number, H: number): string[] {
     ...p.lanes.map((b, i) => [`şerit${i}`, b] as [string, Box]),
     ['cta', p.cta],
     ['dişli', p.gearHit],
+    ['çıkış', p.quitHit],
   ];
   for (const [n, b] of all) {
     if (b.x < -0.5 || b.y < -0.5 || b.x + b.w > W + 0.5 || b.y + b.h > H + 0.5) err.push(`${n} ekran dışı`);
@@ -171,6 +183,11 @@ export function placeFits(p: MenuPlace, W: number, H: number): string[] {
         [c, C] = all[j];
       if (A.x < C.x + C.w && C.x < A.x + A.w && A.y < C.y + C.h && C.y < A.y + A.h) err.push(`${a} × ${c}`);
     }
+  // ÇIKIŞ dişliye ve rozete yapışmaz (yanlış dokunuş payı)
+  const gapX = (a: Box, b: Box) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
+  if (gapX(p.quitHit, p.gearHit) < QUIT_GAP - 0.5) err.push('çıkış dişliye yapışık');
+  const cutBox = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  if (cutBox(p.quitHit, p.badge)) err.push('çıkış × rozet');
   // panel CTA'nın üstünde, arada odak çerçevesi payı (T34)
   if (p.panel.y + p.panel.h > p.cta.y - CTA_GAP + 0.5) err.push('panel × cta');
   if (p.panel.h < PANEL_MIN - 1e-6) err.push(`panel < ${PANEL_MIN}`);

@@ -592,6 +592,23 @@ export const ICONS: Record<string, Icon> = {
       '.....gg.......',
     ],
   },
+  // T14 lobi ÇIKIŞ: kapı + yeşil çıkış oku (acil çıkış tabelası rengi)
+  cikis: {
+    rows: [
+      '.gggggggg.....',
+      '.gnnnnnng.....',
+      '.gnNNNNng.....',
+      '.gnNnnNng..m..',
+      '.gnNnnNng..mm.',
+      '.gnnnnnngmmmmm',
+      '.gnnnnyng..mm.',
+      '.gnNNNNng..m..',
+      '.gnNnnNng.....',
+      '.gnNnnNng.....',
+      '.gnnnnnng.....',
+      '.gggggggg.....',
+    ],
+  },
   // R21 Günün Vakası satırı (başlık): takvim yaprağı, sarı başlık, kırmızı gün
   takvim: {
     rows: [

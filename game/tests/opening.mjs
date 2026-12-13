@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Açılış testi v3 (kart FO2 → FO5 rev 2 → FO6 → FO8, Cenk 2026-12-03): #boot (boyalı kapak) → park güneşli broşür hâliyle
-// açılır (kart okutma yok) → bulutlar, yağmur → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → park
-// son karede kalır, plaza ana menüsü (T6: BAŞLA / AYARLAR / ÇIKIŞ; kendiliğinden geçiş yok) → BAŞLA → Personel Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
+// açılır (kart okutma yok) → bulutlar, yağmur → ilk yıldırım makineye → makine çalışır + gökte büyük 09:00 + Pınar kameraya koşar → kendiliğinden Personel
+// Dosyası → mesai. Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
 // Koşul + üst sınır; sabit süre bütçesi yok. Süre eşikleri yük payıyla ölçeklenir (game/tests/load-scale.mjs, T19):
 // makinenin aşırı yükü (yük ortalaması / çekirdek) [1, 5] çarpan olur; boş makinede 1. Kasıtlı gerileme kanıtı:
 // OFIS_INJECT=delay:<ms> | spin:<ms> | cpu:<N> node game/tests/opening.mjs → KIRMIZI beklenir.
@@ -9,7 +9,7 @@
 // - FO8 ("ya atlamasın kardeşim önbellekte var ise"): her açılış aynı. #boot en az 5 sn kalır, sonra dokunuşsuz
 //   parka geçer (FO4), kayıt / önbellek / tekrar açılış fark etmez
 // - park dokunuşsuz oynar: makine yıldırımla çalışır, koşan Pınar ara kareli büyür (figür pikseli başına tam sayı
-//   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (5,85 sn) menü belirir, Personel Dosyası'na kendiliğinden geçmez
+//   cihaz pikseli, en az 5 ayrı boy), sekans sonunda (5,85 sn) kendiliğinden Personel Dosyası
 // - ilk açılış güneşli parkla başlar (probe().storm 0)
 // - test kipinde açılış sesi hiç kurulmaz
 // - tekrar açılış (kayıtta seenOpening) da tam sekans: çizelge 0'dan, bulut anına (2,5 sn) kadar gök güneşli
@@ -18,9 +18,7 @@
 // - H4 (Cenk: "güneşli park -> yıldırım -> koşma sekansı yok mu"): tekrar açılışta park açılır açılmaz ana iş parçacığı
 //   900 ms takılır (yavaş cihazda kapak açılışı; WebKit soğuk açılışta 750 ms ölçüldü). Sekans saati takılmayı yutmaz:
 //   güneşli gök ekranda yine ≥ 2 sn (duvar saatiyle ~1,5 sn kalırdı), yıldırım çizilir, koşu gelir
-// - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar (menüye): tek tetik (sonraki girdiler yok sayılır), huni `skip`
-// - T6 menü: "Geç ›" kalkar, düğmeler safe-area içinde ≥ 44; AYARLAR paneli açar, Esc kapatır; ÇIKIŞ tarayıcıda
-//   (pencere kapanmaz) veda kartı, kayıt yazılır, dokunuş menüye döndürür; BAŞLA (dokunuş ya da Enter) → Personel Dosyası
+// - sonra "Geç ›" görünür; ona dokunuş / Enter sekansı atlar: tek tetik (sonraki girdiler yok sayılır), huni `skip`
 // Geçme şartı: tüm kontroller OK ve "ERR []".
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -107,28 +105,6 @@ try {
     await pg.waitForFunction(() => window.__coverAt != null, null, { timeout: 30000, polling: 50 });
     return pg.evaluate(() => window.__coverAt);
   };
-  /** T6: plaza menüsünün belirdiği an (sayfa saati, kare kare) */
-  const watchMenu = () =>
-    pg.evaluate(() => {
-      window.__menuAt = null;
-      const w = () => {
-        const g = window.__ofis;
-        if (g.scene.isActive('Cover') && g.scene.getScene('Cover').probe().menu)
-          window.__menuAt = performance.now();
-        else requestAnimationFrame(w);
-      };
-      requestAnimationFrame(w);
-    });
-  const menuAt = async () => {
-    await pg.waitForFunction(() => window.__menuAt != null, null, { timeout: 20000 });
-    return pg.evaluate(() => window.__menuAt);
-  };
-  /** menü düğmesine gerçek dokunuş (probe'daki CSS kutusunun ortası); açılış kilidi (300 ms) geçince */
-  const tapMenu = async (k) => {
-    await pg.waitForTimeout(450);
-    const r = (await probe()).buttons[k];
-    await pg.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
-  };
   /** Title → MESAİYE BAŞLA → (prolog/eğitim panelleri "Geç") → mesai */
   const toGame = async () => {
     await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
@@ -206,7 +182,7 @@ try {
     );
   }
   await waitState('play');
-  await watchMenu();
+  await watchTitle();
   await watchRun();
   // BootScene #boot'u 250 ms sönümden sonra kaldırır (setTimeout); 'play' hemen gelir, yük altında yarış olmasın
   ok(
@@ -224,13 +200,13 @@ try {
   );
   let F = await funnel();
   {
-    const at = await menuAt();
+    const at = await titleAt();
     F = await funnel();
-    const k = load.sample().scale('sekans → menü');
+    const k = load.sample().scale('sekans → seçim');
     const lim = scaled(END + 1500, END + 420, k);
     ok(
       at - F.run.cover >= END && at - F.run.cover <= lim,
-      `park → plaza menüsü dokunuşsuz ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim})`,
+      `park → Personel Dosyası dokunuşsuz ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim})`,
     );
     const run = await pg.evaluate(() => ({
       m: window.__runM,
@@ -249,30 +225,6 @@ try {
     await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenOpening === true),
     '"gördüm" bayrağı kayıtta',
   );
-  {
-    // T6: kendiliğinden geçiş yok; menü görünür, "Geç ›" kalktı, park son karede (yağmur sürer)
-    await pg.waitForTimeout(1500);
-    const p = await probe();
-    const onCover = await pg.evaluate(
-      () => window.__ofis.scene.isActive('Cover') && !window.__ofis.scene.isActive('Title'),
-    );
-    ok(onCover && p.st === 'menu' && p.menu, `sekans bitti, 1,5 sn sonra hâlâ plaza menüsü (st ${p.st})`);
-    ok(!p.hint && !p.sndHint, '"Geç ›" ve "Dokun: ses" menüde yok');
-    const B = p.buttons,
-      keys = ['start', 'settings', 'quit'];
-    ok(
-      B && keys.every((id) => B[id].h >= 44 && B[id].y >= 0 && B[id].y + B[id].h <= 874 && B[id].x >= 0),
-      `üç düğme ekranda, dokunma ≥ 44 (${keys.map((id) => B?.[id] && Math.round(B[id].h)).join('/')})`,
-    );
-    ok(
-      B && B.start.y < B.settings.y && B.settings.y < B.quit.y && B.start.y >= 874 * 0.6,
-      `dikey yığın, alt kısımda: BAŞLA ${Math.round(B?.start.y)} < AYARLAR < ÇIKIŞ`,
-    );
-  }
-  await watchTitle();
-  await tapMenu('start');
-  await titleAt();
-  ok(true, 'BAŞLA (dokunuş) → Personel Dosyası');
   await toGame();
   F = await funnel();
   ok(F.run.title > F.run.cover, 'huni: kapak → Personel Dosyası → oyun');
@@ -345,7 +297,7 @@ try {
     );
   }
   await waitState('play');
-  await watchMenu();
+  await watchTitle();
   await watchRun();
   {
     await pg.waitForFunction(() => window.__early != null, null, { timeout: 10000, polling: 20 });
@@ -375,14 +327,14 @@ try {
     }
   }
   {
-    const at = await menuAt();
+    const at = await titleAt();
     F = await funnel();
     const k = load.sample().scale('tekrar sekans');
     // takılma (STALL) sekansı yemez, geciktirir: üst sınıra eklenir
     const lim = scaled(END + 1500, END + 420, k) + STALL;
     ok(
       at - F.run.cover >= END && at - F.run.cover <= lim,
-      `tekrar açılış: park → plaza menüsü ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; ${STALL} ms takılma dahil)`,
+      `tekrar açılış: park → Personel Dosyası ${Math.round(at - F.run.cover)} ms (≥ ${END}, ≤ ${lim}; ${STALL} ms takılma dahil)`,
     );
     const sky = await pg.evaluate(() => window.__sky);
     const sunny = sky.filter(([tl]) => tl < CLOUD);
@@ -417,12 +369,6 @@ try {
     ok(run.bolts >= 1, `tekrar açılışta takılmaya rağmen yıldırım çizildi (${run.bolts} kare)`);
     ok(run.m.length >= 5, `tekrar açılışta koşu ara kareli (${run.m.length} boy)`);
   }
-  // T6: klavye: Enter = BAŞLA (birincil düğme)
-  await watchTitle();
-  await pg.waitForTimeout(450);
-  await pg.keyboard.press('Enter');
-  await titleAt();
-  ok(true, 'BAŞLA (Enter) → Personel Dosyası');
   await toGame();
   F = await funnel();
   {
@@ -456,73 +402,34 @@ try {
       );
     else console.log(`     (güneş denetimi atlandı: probe ${Math.round(p.ms)} ms'de, makine yavaş)`);
   }
-  await watchMenu();
+  await watchTitle();
   const tapAt = await pg.evaluate(() => performance.now());
   await pg.mouse.click(402 - 30, 874 - 22); // sağ alttaki "Geç ›"
-  // sonraki dokunuşlar düğmelerin dışında (yığın alt kısımda, x 85–317): yok sayılır
   await pg.mouse.click(201, 600);
   await pg.mouse.click(60, 200);
+  await pg.keyboard.press('Enter');
   {
-    const at = await menuAt();
-    await pg.waitForTimeout(200);
+    const at = await titleAt();
     P = await probe();
     F = await funnel();
     const k = load.sample().scale('atlama');
     const lim = scaled(1500, 420, k);
-    ok(at - tapAt <= lim, `dokunuş sekansı atladı: ${Math.round(at - tapAt)} ms'de plaza menüsü (≤ ${lim})`);
+    ok(
+      at - tapAt <= lim,
+      `dokunuş sekansı atladı: ${Math.round(at - tapAt)} ms'de Personel Dosyası (≤ ${lim})`,
+    );
     ok(at - F.run.cover < END, 'atlama sekansın sonunu beklemedi');
     ok(P.skips === 1 && P.ignored >= 2, `tek tetik: atlama ${P.skips}, yok sayılan ${P.ignored}`);
-    ok(!P.hint && P.tl >= END, `atlanınca "Geç ›" kalktı, çizelge son karede (${Math.round(P.tl)} ms)`);
     ok(F.run.skip === true, 'huni: atlandı');
     ok(
       await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')).seenOpening === true),
       'atlayınca da "gördüm" bayrağı kayıtta',
     );
-    ok(
-      await pg.evaluate(
-        () => window.__ofis.scene.isActive('Cover') && !window.__ofis.scene.isActive('Title'),
-      ),
-      "atlama Personel Dosyası'na geçirmedi",
-    );
   }
-  // T6 AYARLAR: panel açılır, Esc kapatır, menü yerinde
-  await tapMenu('settings');
-  await pg.waitForTimeout(300);
-  ok((await probe()).settings === true, 'AYARLAR → ayarlar paneli açık');
-  await pg.keyboard.press('Escape');
-  await pg.waitForTimeout(300);
-  {
-    const p = await probe();
-    ok(!p.settings && p.menu, 'Esc paneli kapattı, menü yerinde');
-  }
-  // T6 ÇIKIŞ: tarayıcı (Playwright sekmesi betikle açılmadı) pencereyi kapatmaz → veda kartı; kayıt yazılır
-  await pg.evaluate(() => localStorage.removeItem('of_save_phaser_v1'));
-  await tapMenu('quit');
-  await pg.waitForTimeout(300);
-  {
-    const p = await probe();
-    ok(p.farewell === true && p.quit === 'farewell', `ÇIKIŞ → veda kartı (quit ${p.quit})`);
-    ok(
-      await pg.evaluate(
-        () => JSON.parse(localStorage.getItem('of_save_phaser_v1') ?? 'null')?.seenOpening === true,
-      ),
-      'ÇIKIŞ öncesi kayıt yazıldı',
-    );
-  }
-  await pg.waitForTimeout(400);
-  await pg.mouse.click(201, 300);
-  await pg.waitForTimeout(300);
-  {
-    const p = await probe();
-    ok(!p.farewell && p.menu && p.st === 'menu', 'veda kartına dokunuş menüye döndürdü');
-  }
-  await watchTitle();
-  await tapMenu('start');
-  await titleAt();
   await pg.waitForTimeout(600);
   ok(
     await pg.evaluate(() => window.__ofis.scene.isActive('Title') && !window.__ofis.scene.isActive('Cover')),
-    'BAŞLA → tek geçiş: Title açık, kapak kapandı',
+    'tek geçiş: Title açık, kapak kapandı',
   );
 } finally {
   await b.close();

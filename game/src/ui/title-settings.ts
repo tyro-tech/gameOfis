@@ -144,22 +144,10 @@ export function screenRows(tab: string): SettingRow[] {
  *   (kart seçimi tek dokunuş; eski `of_hold` yok sayılır)
  * - Kayıt: yedekle, geri yükle, yeni oyun (kırmızı, iki dokunuş)
  */
-export function titleSettings(
-  scene: Phaser.Scene,
-  W: number,
-  H: number,
-  persona: () => PersonaId,
-  /**
-   * T6: plaza ana menüsünden (CoverScene) açılınca akış henüz `cover`'da: menü gerektiren satırlar (eğitim, prolog)
-   * gizlenir, "Açılışı yeniden izle" ve kayıt yenileme sahnenin kendi yoluyla (`replay`, `reload`).
-   */
-  cover?: { replay: () => void; reload: () => void },
-) {
+export function titleSettings(scene: Phaser.Scene, W: number, H: number, persona: () => PersonaId) {
   let resetArmed = false,
     copied = false;
-  const reload = () => (cover ? cover.reload() : Flow.send(scene, { type: 'reload' }));
-  const menuOnly = (r: SettingRow) => (cover ? [] : [r]);
-  return openSettings(
+  openSettings(
     scene,
     W,
     H,
@@ -200,14 +188,14 @@ export function titleSettings(
         on: () => Access.shake,
         onTap: () => (Access.shake = !Access.shake),
       },
-      ...menuOnly({
+      {
         tab: 'Erişim',
         icon: 'yol',
         label: 'Metrobüs eğitimi',
         hint: 'kontrolleri baştan göster',
         onTap: () => Flow.send(scene, { type: 'pickMode', mode: 'tutorial', persona: persona() }),
-      }),
-      ...menuOnly({
+      },
+      {
         // prolog yalnız ilk gün kendiliğinden oynar; buradan istenince baştan izlenir
         tab: 'Erişim',
         icon: 'folder',
@@ -220,13 +208,13 @@ export function titleSettings(
               data: { list: MORNING, persona: persona(), next: { scene: 'Title', data: {} } },
             },
           }),
-      }),
+      },
       {
         // açılış (fırtına → yıldırım makineye → koşu, kart FO5) yalnız ilk kez tam oynar; buradan tam sürüm yeniden
         tab: 'Erişim',
         icon: 'folder',
         label: 'Açılışı yeniden izle',
-        onTap: () => (cover ? cover.replay() : Flow.send(scene, { type: 'replayCover' })),
+        onTap: () => Flow.send(scene, { type: 'replayCover' }),
       },
       {
         // kayıt yedeği: iOS'ta WebView temizliğinde kayıt silinebilir (docs/ux/playtests/2026-11-30-revision-v1.md K2)
@@ -256,7 +244,7 @@ export function titleSettings(
           // Save.load: bu sürümden yeni şemalı yedek (ya da yazma kilidi) reddedilir; aynı uyarı
           if (!o || !Save.load(o))
             return void window.alert('Kod okunamadı. Tamamını kopyaladığından emin ol.');
-          reload();
+          Flow.send(scene, { type: 'reload' });
         },
       },
       {
@@ -269,7 +257,7 @@ export function titleSettings(
         onTap: () => {
           if (!resetArmed) return void (resetArmed = true);
           Save.reset();
-          reload();
+          Flow.send(scene, { type: 'reload' });
         },
       },
     ],

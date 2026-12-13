@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { uiK, uiCamera, view } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
-import { V3_STAND, V3_T, openingTimeline, v3Shake, type V3State } from '../art/opening-v3';
+import { V3_STAND, openingTimeline, v3Shake, type V3State } from '../art/opening-v3';
 import { LOGO_H, LOGO_W, openingLogo } from '../ui/openingArt';
 import { Audio } from '../systems/audio';
 import { OpeningAudio } from '../systems/opening-audio';
@@ -28,17 +28,10 @@ import { onConfirm } from '../ui/keys';
 import { Access } from '../ui/access';
 import { dropPark, parkScene } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
-import { farewellCard, plazaMenu, type PlazaItem, type PlazaMenu } from '../ui/plaza-menu';
-import { titleSettings } from '../ui/title-settings';
-import { quitApp, type QuitResult } from '../platform/quit';
-import type { PersonaId } from '../data';
 
 const OUTLINE = '#15171c';
 const DARK = 0x22262e;
-type State = 'play' | 'menu' | 'leave';
-/** veda kartı satırı (T6; CEO onaylı 2026-12-13, docs/production/approvals/2026-12-13-plaza-quit.md seçenek 1) */
-// satır cümlede kırılır ("Yarın" ile "09:00" ayrı satıra düşmesin)
-const FAREWELL = 'Mesai bitti.\nYarın 09:00.';
+type State = 'play' | 'leave';
 
 /**
  * Kapak / açılış v3 (kart FO2 → FO5 rev 2 → FO6, Cenk 2026-12-03; sahne Hale: art/opening-v3.ts; akış kuralları
@@ -48,12 +41,10 @@ const FAREWELL = 'Mesai bitti.\nYarın 09:00.';
  * turnikeye düşer ("yıldırım ilk çakışında düşsün makineye"); makine çalışır (ışık, kıvılcım, ekran, kol açılır), gökte "09:00" ekran genişliğine yakın büyük girip
  * tam sayı basamaklarla küçülerek yerine çarpar (sarsıntı + beyaz flaş + ark/kıvılcım: "süre başladı"), Pınar kalkıp
  * kameraya koşar (ara kareli ölçek: figür ayrı Phaser katmanında, figür pikseli başına tam sayı cihaz pikseli,
- * `v3StandPlace`; üstünde yağmur katmanı); `V3_T.end` (5,85 sn) sonra park son karede kalır (yağmur sürer) ve plaza ana
- * menüsü belirir (T6, Cenk 2026-12-13: BAŞLA → Personel Dosyası, AYARLAR → ayarlar paneli, ÇIKIŞ → platforma göre
- * kapan ya da veda kartı; `ui/plaza-menu.ts`, `platform/quit.ts`). Kendiliğinden geçiş yok. Maske
+ * `v3StandPlace`; üstünde yağmur katmanı); `V3_T.end` (5,85 sn) sonra kendiliğinden Personel Dosyası (Title). Maske
  * satırı bulutlarla (makine çalışınca söner, yerini gökteki saate bırakır).
- * Dokunuş / tıklama / Enter / Space ilk 0,5 sn'den sonra sekansı atlar (`parkSkip`, tek tetik: son kareye ve menüye;
- * menüde ve çıkarken boş yere dokunuş yok sayılır; T27: ses henüz uyanmamışsa ilk jest yalnız sesi açar, `parkTap`, altta "Dokun: ses"); o an sağ altta "Geç ›" ipucu belirir (safe-area içinde, ≥ 44 pt hedef; ekranın kendisi de atlar). Ses
+ * Dokunuş / tıklama / Enter / Space ilk 0,5 sn'den sonra sekansı atlar (`parkSkip`, tek tetik; çıkarken girdi yok
+ * sayılır; T27: ses henüz uyanmamışsa ilk jest yalnız sesi açar, `parkTap`, altta "Dokun: ses"); o an sağ altta "Geç ›" ipucu belirir (safe-area içinde, ≥ 44 pt hedef; ekranın kendisi de atlar). Ses
  * oyuncunun ilk jestiyle başlar (systems/opening-audio.ts). Her açılış aynı, baştan (kart FO8, Cenk 2026-12-03: "ya
  * atlamasın kardeşim önbellekte var ise"): kayda / önbelleğe göre kısaltma yok; yalnız oyuncunun "Geç ›"i. Sakin mod (sarsıntı kapalı / reduced-motion): parlama ve
  * sarsıntı yok. Sahne `OpeningV3.render(state, true)` RGBA →
@@ -80,12 +71,6 @@ export class CoverScene extends Phaser.Scene {
   private woke = false;
   private sndHint = false;
   private storm = 0;
-  private menu: PlazaMenu | null = null;
-  private settingsOpen = false;
-  private farewell = false;
-  private quit: QuitResult | null = null;
-  /** testler: menü düğmesine bas (dokunuşla aynı eylem) */
-  press: (k: PlazaItem) => void = () => {};
   private amb?: OpeningAudio;
   private fit = { k: 1, w: 0, h: 0, ox: 0, oy: 0 };
   constructor() {
@@ -123,29 +108,11 @@ export class CoverScene extends Phaser.Scene {
       storm: this.storm,
       /** açılış sesi düğümleri kurulu mu (?test'te hep false) */
       audio: !!this.amb?.on,
-      /** T6 plaza menüsü görünüyor mu; düğme kutuları (CSS px, sayfa koordinatı); ayarlar paneli / veda kartı açık mı */
-      menu: this.st === 'menu' && !!this.menu,
-      buttons: this.menuRects(),
-      settings: this.settingsOpen,
-      farewell: this.farewell,
-      quit: this.quit,
       fit: { ...this.fit },
     };
   }
 
-  private menuRects() {
-    const m = this.menu;
-    if (!m || !m.root.active) return null;
-    const k = uiK() / (window.devicePixelRatio || 1),
-      r = {} as Record<PlazaItem, { x: number; y: number; w: number; h: number }>;
-    (Object.keys(m.buttons) as PlazaItem[]).forEach((id, i) => {
-      const P = m.place;
-      r[id] = { x: (P.x - P.w / 2) * k, y: (P.ys[i] - P.hs[i] / 2) * k, w: P.w * k, h: P.hs[i] * k };
-    });
-    return r;
-  }
-
-  create(data?: { replay?: boolean; menu?: boolean }) {
+  create(data?: { replay?: boolean }) {
     uiCamera(this);
     const { width: W, height: H } = view(this),
       sa = insets(),
@@ -160,10 +127,6 @@ export class CoverScene extends Phaser.Scene {
     this.hint = false;
     this.woke = false;
     this.sndHint = false;
-    this.menu = null;
-    this.settingsOpen = false;
-    this.farewell = false;
-    this.quit = null;
     this.replay = !!data?.replay;
     this.tl = -1;
     this.seq = 0;
@@ -171,7 +134,7 @@ export class CoverScene extends Phaser.Scene {
     this.calm =
       !Access.shake ||
       (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (!this.replay && !data?.menu) {
+    if (!this.replay) {
       Funnel.mark('cover');
     }
     this.cameras.main.setBackgroundColor(OUTLINE);
@@ -374,78 +337,17 @@ export class CoverScene extends Phaser.Scene {
       }
     };
     const leave = () => {
-      if (this.st !== 'menu') return;
+      if (this.st === 'leave') return;
       this.st = 'leave';
+      Save.data.seenOpening = true;
+      Save.write();
       sound.stop(0.5);
+      hintTxt.setVisible(false);
+      sndHintTxt.setVisible(false);
+      this.sndHint = false;
       leaveAt = clock();
       veil.setFillStyle(DARK, 1).setAlpha(0);
     };
-    // --- T6 plaza ana menüsü: sekans bitince ya da atlanınca park son karede kalır, düğmeler belirir ---
-    const persona = () => (Save.prefs.persona ?? 'pinar') as PersonaId;
-    const openSettings = () => {
-      if (this.st !== 'menu' || this.settingsOpen || this.farewell) return;
-      this.settingsOpen = true;
-      const root = titleSettings(this, W, H, persona, {
-        replay: () => Flow.refresh(this, { replay: true }),
-        reload: () => Flow.refresh(this, { menu: true }),
-      });
-      root.once('destroy', () => {
-        this.settingsOpen = false;
-        if (!this.sys.isActive()) return;
-        snd.setAlpha(Audio.muted ? 0.35 : 0.9);
-        if (Audio.muted) sound.stop(0.2);
-      });
-    };
-    const doQuit = () => {
-      if (this.st !== 'menu' || this.settingsOpen || this.farewell) return;
-      // kayıt: "gördüm" menüye girerken yazıldı; çıkmadan önce son hâli diske (iOS'ta uygulama arka planda öldürülebilir)
-      Save.write();
-      Haptic.select();
-      this.quit = quitApp();
-      if (this.quit !== 'farewell') return;
-      this.farewell = true;
-      farewellCard(this, W, H, FAREWELL, () => (this.farewell = false));
-    };
-    const act: Record<PlazaItem, () => void> = {
-      start: () => {
-        if (this.settingsOpen || this.farewell) return;
-        Haptic.light();
-        leave();
-      },
-      settings: openSettings,
-      quit: doQuit,
-    };
-    this.press = (k) => act[k]();
-    const enterMenu = () => {
-      if (this.st !== 'play') return;
-      this.st = 'menu';
-      // atlandıysa çizelge son kareye: kalan olaylar (yıldırım, gümbürtü, sarsıntı) çalmaz; ses fırtına hâline geçer
-      if (this.tl < V3_T.cloud) sound.cue('cloud');
-      this.tl = PARK_END_MS;
-      this.seq = Math.max(this.seq, PARK_END_MS);
-      shakeAt = -1;
-      cam.setScroll(0, 0);
-      mask.setVisible(false);
-      Save.data.seenOpening = true;
-      Save.write();
-      hintTxt.setVisible(false);
-      this.hint = false;
-      sndHintTxt.setVisible(false);
-      this.sndHint = false;
-      // Pınar'ın son karedeki kutusu (mantıksal px): geniş ekranda menü onun solundaki boşluğa
-      draw({ t: clock() - this.t0, ...openingTimeline(PARK_END_MS) });
-      const run = park.lifted(fit.k),
-        fig = run
-          ? {
-              x: (fit.ox + run.x) / ui,
-              y: (fit.oy + run.y) / ui,
-              w: (run.w * run.m) / ui,
-              h: (run.h * run.m) / ui,
-            }
-          : null;
-      this.menu = plazaMenu(this, W, H, sa, fig, act, clock);
-    };
-
     // giriş (#boot'un sarısından) ve çıkış (koyuya) perdesi gerçek zamanla: kamera solması yumuşatılmış kare
     // süresiyle ilerliyor, yavaş karede sahne saniyelerce sarı kalıyordu
     const veil = this.add.rectangle(0, 0, W, H, 0xf6c63e, 1).setOrigin(0).setDepth(50);
@@ -473,7 +375,7 @@ export class CoverScene extends Phaser.Scene {
       const t = now - this.t0;
       let pause = false;
       // atlanınca çizelge durur (kalan yıldırım ve gümbürtü çalmaz), perde kararır
-      const ms = this.st === 'play' ? seq() : this.tl;
+      const ms = this.st === 'leave' ? this.tl : seq();
       let at = ms;
       for (const c of parkCues(this.tl, ms)) {
         cueFx(c);
@@ -492,7 +394,7 @@ export class CoverScene extends Phaser.Scene {
       this.storm = st.storm ?? 0;
       paintLogo(this.storm);
       this.on = !!st.on;
-      if (this.st === 'play' && seq() >= PARK_END_MS && !this.hold) enterMenu();
+      if (this.st === 'play' && seq() >= PARK_END_MS && !this.hold) leave();
       const sig = `${Math.floor(t / PARK.frameMs)}|${st.bolt ? 1 : 0}|${st.on ? 1 : 0}|${Math.round((st.flash ?? 0) * 4)}`;
       if (sig !== drawn || pause) {
         drawn = sig;
@@ -519,7 +421,7 @@ export class CoverScene extends Phaser.Scene {
       this.skips++;
       if (!this.replay) Funnel.skipped();
       Haptic.light();
-      enterMenu();
+      leave();
     };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (sndTap) return;
@@ -546,8 +448,6 @@ export class CoverScene extends Phaser.Scene {
     // (kurulum süresi sayılmaz) ---
     this.t0 = this.game.loop.time;
     draw({ t: 0, ...openingTimeline(0) });
-    // ayarlardan kayıt geri yüklendi / yeni oyun: sahne doğrudan menüyle yeniden kurulur (sekans baştan oynamaz)
-    if (data?.menu) enterMenu();
     // önizleme duraklatması: dönünce çizelge kaldığı yerden
     let pausedAt = 0;
     on('pause', () => (pausedAt = clock()));

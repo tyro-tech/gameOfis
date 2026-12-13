@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { MIN_TAP } from '../systems/mode-menu';
 import { MENU_LAYOUT } from './menu-art';
-import { CTA_GAP, PANEL_MIN, PANEL_WANT, menuPlace, placeFits, type Insets } from './menu-place';
+import { CTA_GAP, PANEL_MIN, PANEL_WANT, QUIT_GAP, menuPlace, placeFits, type Insets } from './menu-place';
 
 const NO: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const cases: [string, number, number, number, Insets][] = [
@@ -27,6 +27,20 @@ const cases: [string, number, number, number, Insets][] = [
 ];
 
 describe('menuPlace', () => {
+  // T14: ÇIKIŞ dişlinin solunda, aynı boy (≥ 44 pt), aynı satır, arada pay; PC'de ₺ rozeti çıkışın solunda
+  for (const [n, W, H, k, sa] of cases)
+    it(`${n}: ÇIKIŞ dişlinin solunda, aynı boy, rozete binmez`, () => {
+      const p = menuPlace(W, H, k, sa),
+        q = p.quitHit,
+        g = p.gearHit;
+      expect(Math.min(q.w, q.h)).toBeGreaterThanOrEqual(MIN_TAP);
+      expect([q.w, q.h, q.y]).toEqual([g.w, g.h, g.y]);
+      expect(g.x - (q.x + q.w)).toBeGreaterThanOrEqual(QUIT_GAP - 1e-6);
+      expect(q.x).toBeGreaterThanOrEqual(0);
+      if (p.kind === 'pc') expect(p.badge.x + p.badge.w).toBeLessThanOrEqual(q.x - QUIT_GAP + 1e-6);
+      else expect(p.badge.x + p.badge.w).toBeLessThan(q.x);
+    });
+
   for (const [n, W, H, k, sa] of cases)
     it(`${n}: hedefler ekranda, ≥ 44 pt, çakışmaz; cihaz ölçeği tam sayı`, () => {
       const p = menuPlace(W, H, k, sa);

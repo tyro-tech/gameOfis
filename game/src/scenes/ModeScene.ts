@@ -34,6 +34,9 @@ import {
 } from '../ui/menu-art';
 import { menuPlace } from '../ui/menu-place';
 import { titleSettings } from '../ui/title-settings';
+import { farewellCard } from '../ui/farewell-card';
+import { TapGuard } from '../ui/tap-guard';
+import { quitApp, type QuitResult } from '../platform/quit';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { DARK } from './TitleScene';
 
@@ -49,6 +52,10 @@ export interface ModeProbe {
   cta: Box;
   /** dişlinin dokunma alanı */
   gear: Box;
+  /** ÇIKIŞ düğmesinin dokunma alanı (T14) ve son çıkış denemesinin sonucu; veda kartı açık mı */
+  quit: Box;
+  quitResult: QuitResult | null;
+  farewell: boolean;
   badge: Box;
   panel: Box;
   /** şeritteki personalar ve soluk (tintli) olanlar */
@@ -79,6 +86,12 @@ const SIGN_OFF = DARK.soft,
   SIGN_HOVER = DARK.text;
 
 /**
+ * ÇIKIŞ düğmesi sahne açıldıktan sonra bu kadar ms dokunuş/tuş almaz (T6'nın açılış kilidi: lobiye getiren dokunuş ya da
+ * Enter yanlışlıkla çıkışa düşmesin); dokunuş ayrıca `TapGuard` ile yalnız düğmede başlayan basışla tetiklenir.
+ */
+export const QUIT_ARM_MS = 300;
+
+/**
  * Ana menü (T33d, Konsept A "24. kat asansör holü"; bayrak `modes.json menu.on`). Üç turnike şeridi = üç mod:
  * şeride/tabelaya dokun ya da ←/→ ile seç, tek birincil düğme (CTA) ya da Enter/Space başlatır. Katmanlar: arka sanat →
  * Murat Bey → turnikeler → personalar → metin/UI. Sanat saf modülde (`ui/menu-art.ts`), yalnız döngü/gökyüzü değeri
@@ -88,6 +101,8 @@ const SIGN_OFF = DARK.soft,
 export class ModeScene extends Phaser.Scene {
   probe: ModeProbe | null = null;
   private leaving = false;
+  /** veda kartı açık (ikinci ÇIKIŞ yeni kart açmaz) */
+  private farewellOn = false;
   /** tabela pixel yazısının tavanı (×4 tuvalde 16, ×8'de 32) */
   private pixMax = 16;
   constructor() {
@@ -97,6 +112,7 @@ export class ModeScene extends Phaser.Scene {
   create(data?: { from?: 'cover' }) {
     uiCamera(this);
     this.leaving = false;
+    this.farewellOn = false;
     const { width: W, height: H } = view(this),
       P = menuPlace(W, H, uiK(), insets()),
       kind = P.kind,
@@ -235,6 +251,41 @@ export class ModeScene extends Phaser.Scene {
       bg.on('pointerup', open);
       pressable(c, bg);
       focusable(this, bg, open, { box: c, id: 'btn:settings' });
+      c.add([bg, ic]);
+      root.add(c);
+    }
+
+    // ÇIKIŞ (T14, Cenk 2026-12-14: plaza menüsündeki AYARLAR / ÇIKIŞ lobiye): dişlinin solunda aynı boy kapı ikonu.
+    // Davranış T6'daki gibi: kayıt diske, `platform/quit.ts` (Android uygulaması kapanır; iOS ve kapanmayan tarayıcı
+    // penceresinde veda kartı). Kilit: ilk `QUIT_ARM_MS` yok sayılır, dokunuş düğmede başlamalı (`TapGuard`).
+    const armAt = this.time.now + QUIT_ARM_MS,
+      guard = new TapGuard(this, () => this.time.now);
+    const doQuit = () => {
+      if (this.leaving || this.time.now < armAt || this.farewellOn) return;
+      // iOS'ta uygulama arka planda öldürülebilir: çıkmadan önce son hâl diske
+      Save.write();
+      Haptic.select();
+      const r = quitApp();
+      if (this.probe) this.probe.quitResult = r;
+      if (r !== 'farewell') return;
+      this.farewellOn = true;
+      if (this.probe) this.probe.farewell = true;
+      farewellCard(this, W, H, () => {
+        this.farewellOn = false;
+        if (this.probe) this.probe.farewell = false;
+      });
+    };
+    {
+      const q = P.quitHit,
+        c = this.add.container(Math.round(q.x + q.w / 2), Math.round(q.y + q.h / 2)),
+        bg = frame(this, 0, 0, Math.round(q.w), Math.round(q.h), 'btn2'),
+        ic = iconImage(this, 'cikis', 0, -1, Math.round(q.h * 0.75), '🚪');
+      bg.setInteractive({ useHandCursor: true });
+      // erişilebilirlik / test: düğmenin adı (ekran okuyucu yok; odak kimliği ve nesne adı "Çıkış")
+      bg.setName('Çıkış');
+      guard.add(bg, doQuit);
+      pressable(c, bg);
+      focusable(this, bg, doQuit, { box: c, id: 'btn:quit' });
       c.add([bg, ic]);
       root.add(c);
     }
@@ -453,6 +504,9 @@ export class ModeScene extends Phaser.Scene {
       lanes: P.lanes.map((b, i) => ({ ...b, mode: LANE_MODES[i] })),
       cta: { ...P.cta },
       gear: { ...P.gearHit },
+      quit: { ...P.quitHit },
+      quitResult: null,
+      farewell: false,
       badge: { ...P.badge },
       panel: { ...P.panel },
       personas: { ...who },
