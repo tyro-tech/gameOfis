@@ -67,7 +67,7 @@ describe('taşıma: değerler eskisiyle aynı', () => {
     expect(PACE).toMatchObject({
       scale: 5,
       xp: 6.5,
-      bossHp: 1.35, // T30g: 1,9 → 1,35 (parametrik terfi temposu 6. tur)
+      bossHp: 1.15, // T30g: 1,9 → 1,35; T30h: 1,15 (Pzt kolu, gün eğrisi dikleşti)
       waveDiv: 170,
       pay: 0.5,
       ultiFill: 1.15,
@@ -83,8 +83,8 @@ describe('taşıma: değerler eskisiyle aynı', () => {
         expect(weekScale(w, d)).toEqual({
           hp: Math.min(2, 1 + 0.15 * k) * (1 + 0.05 * d),
           spawn: Math.min(1.5, 1 + 0.08 * k) * (1 + 0.03 * d),
-          boss: Math.min(2.5, 1 + 0.08 * k) * (1 + 0.09 * d),
-          bossDmg: Math.min(1.8, 1 + 0.06 * k) * (1 + 0.04 * d),
+          boss: Math.min(2.5, 1 + 0.08 * k) * (1 + 0.1491 * d), // T30h: 0,09 → 0,1491
+          bossDmg: Math.min(1.8, 1 + 0.06 * k) * (1 + 0.1125 * d), // T30h: 0,04 → 0,1125
           pay: Math.min(1.8, 1 + 0.1 * k),
           ease: k === 0,
           peppers: Math.min(4, k),
@@ -93,15 +93,17 @@ describe('taşıma: değerler eskisiyle aynı', () => {
         });
     }
   });
-  it('bossDmgMul: tempo-hafta çarpanı (F2H) veride varsa from. haftadan; bugün yok (hafta bağımsız)', () => {
-    expect(BAL.pace.quick.bossDmgWk).toBeUndefined();
+  it('bossDmgMul: tempo-hafta çarpanı (F2H) veride varsa from. haftadan (T30h: 3. haftadan ×1,15)', () => {
+    expect(BAL.pace.quick.bossDmgWk).toEqual({ from: 3, mul: 1.15 });
     const wk = { from: 3, mul: 0.8 },
-      b = { ...BAL, pace: { ...BAL.pace, quick: { ...BAL.pace.quick, bossDmgWk: wk } } };
+      b = { ...BAL, pace: { ...BAL.pace, quick: { ...BAL.pace.quick, bossDmgWk: wk } } },
+      none = { ...BAL, pace: { ...BAL.pace, quick: { ...BAL.pace.quick, bossDmgWk: undefined } } };
     for (const t of ['gm', 'can', 'bedo']) {
       const base = BAL.boss.dmgMul * (BAL.boss.dmgW[t] ?? 1) * paceOf().bossDmg * 1.2;
       expect(bossDmgMul(t, 1.2, 2)).toBeCloseTo(base, 12);
       expect(bossDmgMul(t, 1.2)).toBeCloseTo(base, 12);
-      expect(bossDmgMul(t, 1.2, 9)).toBeCloseTo(base, 12);
+      expect(bossDmgMul(t, 1.2, 3)).toBeCloseTo(base * 1.15, 12);
+      expect(bossDmgMul(t, 1.2, 9, none)).toBeCloseTo(base, 12);
       expect(bossDmgMul(t, 1.2, 2, b)).toBeCloseTo(base, 12);
       expect(bossDmgMul(t, 1.2, 3, b)).toBeCloseTo(base * wk.mul, 12);
     }

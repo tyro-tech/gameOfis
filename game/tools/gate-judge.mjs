@@ -1,8 +1,13 @@
 // Denge kapısı yargısı (balance-gate.mjs; balance-spec.md §7, §11): ölçü değeri + hedef aralık → OK / UYARI / KIRMIZI.
 // Saf, bağımlılıksız; birim testi gate-judge.test.mjs.
 
-/** Nöbetçinin hariç tuttuğu sağlam ölçü: 8 koşuda tohum çifti başına %9–25 oynadı (bant ≤ %20, × 2 eşik %26). */
-export const SENTINEL_SKIP = ['floorPm'];
+/**
+ * Nöbetçinin hariç tuttuğu ölçüler (uzun kapıda yargılanmaya devam eder):
+ * - floorPm: 8 koşuda tohum çifti başına %9–25 oynadı (bant ≤ %20, × 2 eşik %26).
+ * - bossNoonMed (T30h, Cenk 2026-12-13 onayı): 12:00 Hayro süresi persona başına iki tepeli (Pınar/Serkan 9–10 sn,
+ *   Mahmut/İbo 20–140 sn); 8 değerin medyanı yazı-tura. N 16 kapıda 10,5–12 sn.
+ */
+export const SENTINEL_SKIP = ['floorPm', 'bossNoonMed'];
 
 /**
  * Nöbetçi (G2; satırlar ve eşik Bedo'nun §11 önerisi): kısa mesai Pzt h1 orta + güçlü, N=2 × 4 persona, KIRMIZI yalnız

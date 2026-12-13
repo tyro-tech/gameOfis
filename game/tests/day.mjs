@@ -507,170 +507,174 @@ try {
     window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 77, manual: true }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
-  const pr4 = await pg.evaluate((bossDmg) => {
-    const G = window.__ofis.scene.getScene('Game'),
-      p = G.p,
-      dt = 1 / 20,
-      r = {},
-      intros = [];
-    // F5F: boss lider varsayılan açık; burası tek tek saldırı formülünü ölçer (lider çarpanı ve saat kilidi
-    // kendi testinde: aşağıda `bosslead=0/1`), lider kancaları bu sondada kapalı
-    G.lead = null;
-    G.w = {};
-    G.spawnT = 1e9;
-    G.events.on('bossintro', (m) => intros.push(m.type));
-    G.step(dt);
-    const boss = (type, keepSlow = false) => {
-      G.runEvent({ t: G.t, do: 'boss', type, time: '00:00', quote: '' });
-      if (!keepSlow) G.slowmo = 0; // ölçümler gerçek hızda
-      return G.bosses.find((b) => b.type === type && !b.dead);
-    };
-    const clear = () => {
-      for (const e of G.en) G.kill(e, true);
-      G.ebul.forEach((b) => b.spr.destroy());
-      G.ebul = [];
-      G.bands = [];
-      G.slowmo = 0;
+  const pr4 = await pg.evaluate(
+    ([bossDmg, dmgMul, dmgCan]) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        p = G.p,
+        dt = 1 / 20,
+        r = {},
+        intros = [];
+      // F5F: boss lider varsayılan açık; burası tek tek saldırı formülünü ölçer (lider çarpanı ve saat kilidi
+      // kendi testinde: aşağıda `bosslead=0/1`), lider kancaları bu sondada kapalı
+      G.lead = null;
+      G.w = {};
+      G.spawnT = 1e9;
+      G.events.on('bossintro', (m) => intros.push(m.type));
       G.step(dt);
-    };
-    const run = (sec) => {
-      for (let i = 0; i < sec / dt; i++) {
+      const boss = (type, keepSlow = false) => {
+        G.runEvent({ t: G.t, do: 'boss', type, time: '00:00', quote: '' });
+        if (!keepSlow) G.slowmo = 0; // ölçümler gerçek hızda
+        return G.bosses.find((b) => b.type === type && !b.dead);
+      };
+      const clear = () => {
+        for (const e of G.en) G.kill(e, true);
+        G.ebul.forEach((b) => b.spr.destroy());
+        G.ebul = [];
+        G.bands = [];
+        G.slowmo = 0;
+        G.step(dt);
+      };
+      const run = (sec) => {
+        for (let i = 0; i < sec / dt; i++) {
+          G.step(dt);
+          p.hp = p.maxHp;
+        }
+      };
+      // ağır çekim: girişte 1,6 sn boyunca dünya ×0,3
+      const rt0 = G.rt;
+      const m55 = boss('m55', true);
+      G.step(dt);
+      r.slowmo = +((G.rt - rt0) / dt).toFixed(2);
+      // Son Dakika Müdürü: ayaktayken saat durur, ölünce devam eder
+      G.slowmo = 0;
+      const t0 = G.t;
+      run(3);
+      r.heldT = +(G.t - t0).toFixed(2);
+      G.kill(m55);
+      run(1);
+      r.resumed = G.t > t0;
+      clear();
+      // süre sınırı (denetim 2026-11-30, %12,5 run kilitleniyordu): kimse vurmazsa 35 gerçek sn sonra toplantıya
+      // girer, saat yeniden akar, yenilmiş sayılmaz; çağrıları düşman tavanını (260) geçmez
+      for (let i = 0; i < 255; i++)
+        G.spawn('zombie', p.x + 400 + (i % 15) * 10, p.y + Math.floor(i / 15) * 10);
+      const m2 = boss('m55'),
+        t1 = G.t,
+        log0 = G.bossLog.length;
+      let maxEn = 0;
+      for (let i = 0; i < 37 / dt; i++) {
         G.step(dt);
         p.hp = p.maxHp;
+        maxEn = Math.max(maxEn, G.en.length);
       }
-    };
-    // ağır çekim: girişte 1,6 sn boyunca dünya ×0,3
-    const rt0 = G.rt;
-    const m55 = boss('m55', true);
-    G.step(dt);
-    r.slowmo = +((G.rt - rt0) / dt).toFixed(2);
-    // Son Dakika Müdürü: ayaktayken saat durur, ölünce devam eder
-    G.slowmo = 0;
-    const t0 = G.t;
-    run(3);
-    r.heldT = +(G.t - t0).toFixed(2);
-    G.kill(m55);
-    run(1);
-    r.resumed = G.t > t0;
-    clear();
-    // süre sınırı (denetim 2026-11-30, %12,5 run kilitleniyordu): kimse vurmazsa 35 gerçek sn sonra toplantıya
-    // girer, saat yeniden akar, yenilmiş sayılmaz; çağrıları düşman tavanını (260) geçmez
-    for (let i = 0; i < 255; i++) G.spawn('zombie', p.x + 400 + (i % 15) * 10, p.y + Math.floor(i / 15) * 10);
-    const m2 = boss('m55'),
-      t1 = G.t,
-      log0 = G.bossLog.length;
-    let maxEn = 0;
-    for (let i = 0; i < 37 / dt; i++) {
+      r.m55Left = m2.dead && G.bossLog.length === log0 && G.t > t1;
+      r.maxEn = maxEn;
+      clear();
+      // Kuyruk: 12 segment izi takip eder, baş ölünce gider
+      const ku = boss('kuyruk');
+      ku.x = p.x + 120;
+      run(10);
+      r.segs = ku.segs.length;
+      r.segsSpread = new Set(ku.segs.map((s) => Math.round(s.x) + ',' + Math.round(s.y))).size;
+      G.kill(ku);
       G.step(dt);
+      r.segsDead = ku.segs.every((s) => s.dead);
+      clear();
+      // Hayro Şef (docs/design/boss-hayro.md): kepçe yalnız ≤ 46 px'te, 0,6 sn durur, uzaktaki oyuncu hasar almaz;
+      // porsiyon alanı yalnız can < %50, en çok 1, 0,8 sn sonra bir kez
+      const hy = boss('kuyruk');
+      hy.x = p.x + 150;
+      hy.y = p.y;
+      hy.spd = 0;
+      hy.atk.t.tray = 99;
+      run(2);
+      r.ladleFar = (hy.wind ?? 0) > 0;
+      hy.x = p.x + 30;
+      G.step(dt);
+      r.ladleWind = +(hy.wind ?? 0).toFixed(2);
+      const hx = hy.x;
+      let hp0 = (p.hp = p.maxHp);
+      for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
+      r.ladleHit = Math.round(hp0 - p.hp);
+      r.ladleStill = hy.x === hx;
+      // ikinci kepçe 6 sn'den önce gelmez; oyuncu menzil dışına kaçarsa hasar yok
       p.hp = p.maxHp;
-      maxEn = Math.max(maxEn, G.en.length);
-    }
-    r.m55Left = m2.dead && G.bossLog.length === log0 && G.t > t1;
-    r.maxEn = maxEn;
-    clear();
-    // Kuyruk: 12 segment izi takip eder, baş ölünce gider
-    const ku = boss('kuyruk');
-    ku.x = p.x + 120;
-    run(10);
-    r.segs = ku.segs.length;
-    r.segsSpread = new Set(ku.segs.map((s) => Math.round(s.x) + ',' + Math.round(s.y))).size;
-    G.kill(ku);
-    G.step(dt);
-    r.segsDead = ku.segs.every((s) => s.dead);
-    clear();
-    // Hayro Şef (docs/design/boss-hayro.md): kepçe yalnız ≤ 46 px'te, 0,6 sn durur, uzaktaki oyuncu hasar almaz;
-    // porsiyon alanı yalnız can < %50, en çok 1, 0,8 sn sonra bir kez
-    const hy = boss('kuyruk');
-    hy.x = p.x + 150;
-    hy.y = p.y;
-    hy.spd = 0;
-    hy.atk.t.tray = 99;
-    run(2);
-    r.ladleFar = (hy.wind ?? 0) > 0;
-    hy.x = p.x + 30;
-    G.step(dt);
-    r.ladleWind = +(hy.wind ?? 0).toFixed(2);
-    const hx = hy.x;
-    let hp0 = (p.hp = p.maxHp);
-    for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
-    r.ladleHit = Math.round(hp0 - p.hp);
-    r.ladleStill = hy.x === hx;
-    // ikinci kepçe 6 sn'den önce gelmez; oyuncu menzil dışına kaçarsa hasar yok
-    p.hp = p.maxHp;
-    let again = 0;
-    for (let i = 0; i < 4 / dt; i++) {
+      let again = 0;
+      for (let i = 0; i < 4 / dt; i++) {
+        G.step(dt);
+        if ((hy.wind ?? 0) > 0) again++;
+      }
+      r.ladleAgain = again;
+      hy.atk.t.ladle = 0;
       G.step(dt);
-      if ((hy.wind ?? 0) > 0) again++;
-    }
-    r.ladleAgain = again;
-    hy.atk.t.ladle = 0;
-    G.step(dt);
-    hy.x = p.x + 200;
-    hp0 = p.hp = p.maxHp;
-    for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
-    r.ladleDodge = Math.round(hp0 - p.hp);
-    r.portionHigh = !!hy.atk.zone.portion;
-    hy.hp = hy.maxhp * 0.4;
-    hy.atk.t.ladle = 99;
-    hy.atk.t.portion = 0;
-    G.step(dt);
-    r.portion = !!hy.atk.zone.portion;
-    hp0 = p.hp = p.maxHp;
-    for (let i = 0; i < 0.9 / dt; i++) G.step(dt);
-    r.portionHit = Math.round(hp0 - p.hp);
-    r.portionGone = !hy.atk.zone.portion;
-    clear();
-    // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
-    const can = boss('can');
-    can.x = p.x + 100;
-    can.spd = 0;
-    let fan = 0;
-    for (let i = 0; i < 3.2 / dt; i++) {
+      hy.x = p.x + 200;
+      hp0 = p.hp = p.maxHp;
+      for (let i = 0; i < 0.7 / dt; i++) G.step(dt);
+      r.ladleDodge = Math.round(hp0 - p.hp);
+      r.portionHigh = !!hy.atk.zone.portion;
+      hy.hp = hy.maxhp * 0.4;
+      hy.atk.t.ladle = 99;
+      hy.atk.t.portion = 0;
       G.step(dt);
-      p.hp = p.maxHp;
-      fan = Math.max(fan, G.ebul.filter((b) => b.k.startsWith('grade')).length);
-    }
-    r.fan = fan;
-    for (const b of G.ebul) b.dead = true;
-    for (let i = 0; i < 1.2 / dt && !G.bands.length; i++) G.step(dt);
-    r.band = G.bands.length;
-    const hp = (p.hp = p.maxHp);
-    for (let i = 0; i < 1.6 / dt; i++) {
+      r.portion = !!hy.atk.zone.portion;
+      hp0 = p.hp = p.maxHp;
+      for (let i = 0; i < 0.9 / dt; i++) G.step(dt);
+      r.portionHit = Math.round(hp0 - p.hp);
+      r.portionGone = !hy.atk.zone.portion;
+      clear();
+      // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
+      const can = boss('can');
+      can.x = p.x + 100;
+      can.spd = 0;
+      let fan = 0;
+      for (let i = 0; i < 3.2 / dt; i++) {
+        G.step(dt);
+        p.hp = p.maxHp;
+        fan = Math.max(fan, G.ebul.filter((b) => b.k.startsWith('grade')).length);
+      }
+      r.fan = fan;
       for (const b of G.ebul) b.dead = true;
-      G.step(dt);
-    }
-    r.bandHit = +(hp - p.hp).toFixed(1);
-    // Faz A ayar turu: boss hasarı × balance.json boss.dmgMul 1,25 × dmgW.can 0,85 × pace.quick.bossDmg (T30g 0,8;
-    // kısa mesai, 1. hafta Pazartesi)
-    r.bandHitExpected = +(17 * p.dtk * 1.25 * 0.85 * bossDmg).toFixed(1);
-    clear();
-    // Bedo: aynı silahla 28 vuruştan sonra 12 sn bağışık
-    const bd = boss('bedo');
-    bd.hp = bd.maxhp = 1e7;
-    for (let i = 0; i < 29; i++) G.hit(bd, 5, 0, 0, 'faks', true);
-    const h = bd.hp;
-    G.hit(bd, 5, 0, 0, 'faks', true);
-    r.bedoImmune = bd.imm.faks > 11 && bd.hp === h;
-    G.hit(bd, 5, 0, 0, 'atas', true);
-    r.bedoOther = bd.hp < h;
-    clear();
-    // GM: hazırlan (wind) → atıl (dash); güdümlü hafta sonu maili
-    const gm = boss('gm');
-    gm.x = p.x + 90;
-    let wind = false,
-      dash = false,
-      weekend = false;
-    for (let i = 0; i < 6 / dt; i++) {
-      G.step(dt);
-      p.hp = p.maxHp;
-      if (gm.wind > 0) wind = true;
-      if (gm.dash > 0) dash = true;
-      if (G.ebul.some((b) => b.k === 'weekend' && b.home)) weekend = true;
-    }
-    r.gm = { wind, dash, weekend };
-    r.intros = intros;
-    return r;
-  }, BAL.pace.quick.bossDmg);
+      for (let i = 0; i < 1.2 / dt && !G.bands.length; i++) G.step(dt);
+      r.band = G.bands.length;
+      const hp = (p.hp = p.maxHp);
+      for (let i = 0; i < 1.6 / dt; i++) {
+        for (const b of G.ebul) b.dead = true;
+        G.step(dt);
+      }
+      r.bandHit = +(hp - p.hp).toFixed(1);
+      // Faz A ayar turu: boss hasarı × balance.json boss.dmgMul × dmgW.can × pace.quick.bossDmg (hepsi veriden; T30h;
+      // kısa mesai, 1. hafta Pazartesi)
+      r.bandHitExpected = +(17 * p.dtk * dmgMul * dmgCan * bossDmg).toFixed(1);
+      clear();
+      // Bedo: aynı silahla 28 vuruştan sonra 12 sn bağışık
+      const bd = boss('bedo');
+      bd.hp = bd.maxhp = 1e7;
+      for (let i = 0; i < 29; i++) G.hit(bd, 5, 0, 0, 'faks', true);
+      const h = bd.hp;
+      G.hit(bd, 5, 0, 0, 'faks', true);
+      r.bedoImmune = bd.imm.faks > 11 && bd.hp === h;
+      G.hit(bd, 5, 0, 0, 'atas', true);
+      r.bedoOther = bd.hp < h;
+      clear();
+      // GM: hazırlan (wind) → atıl (dash); güdümlü hafta sonu maili
+      const gm = boss('gm');
+      gm.x = p.x + 90;
+      let wind = false,
+        dash = false,
+        weekend = false;
+      for (let i = 0; i < 6 / dt; i++) {
+        G.step(dt);
+        p.hp = p.maxHp;
+        if (gm.wind > 0) wind = true;
+        if (gm.dash > 0) dash = true;
+        if (G.ebul.some((b) => b.k === 'weekend' && b.home)) weekend = true;
+      }
+      r.gm = { wind, dash, weekend };
+      r.intros = intros;
+      return r;
+    },
+    [BAL.pace.quick.bossDmg, BAL.boss.dmgMul, BAL.boss.dmgW.can],
+  );
   console.log('dilim4', JSON.stringify(pr4));
   ok(pr4.slowmo === 0.3, `boss girişinde ağır çekim ×0,3 (${pr4.slowmo})`);
   ok(pr4.heldT === 0 && pr4.resumed, `Son Dakika Müdürü saati durdurdu, ölünce saat devam etti`);

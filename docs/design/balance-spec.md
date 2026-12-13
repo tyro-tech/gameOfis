@@ -475,7 +475,7 @@ Nöbetçi gürültüyü değil "kapı unutuldu" durumunu yakalar: bant ya da den
   = 16 koşu, iki satır paralel. Hedefler hızlı kapıyla aynı (`targets` `quick` bantları), ayrı bant yok.
 - **Eşik:** KIRMIZI yalnız tolerans × 2 (%30) dışında; bant dışı ama %30 içi UYARI (check'i durdurmaz). Ölçünün hiç
   verisi yoksa (ör. 8 koşuda 12:00 boss'u hiç devrilmedi) ya da koşu eksik/hatalıysa da KIRMIZI.
-- **Ölçüler:** `targets.hard` eksi `floorPm`: gapAm/Noon/Pm Med ve Min, sv, bossNoon/Pm Med ve Min. Sağlamlık ölçümle
+- **Ölçüler:** `targets.hard` eksi `floorPm` ve `bossNoonMed` (T30h, 2026-12-13: öğle boss süresi persona başına iki tepeli, 8 koşunun medyanı gürültü; uzun kapıda kalır): gapAm/Noon/Pm Med ve Min, sv, bossNoon/Pm Med ve Min. Sağlamlık ölçümle
   seçildi: kısa Pzt h1 orta ve güçlü N=16 (64 koşu/satır) koşuldu, ölçüler 8 ayrık tohum çiftinde (nöbetçinin
   örneklemi, her biri 8 koşu) hesaplandı. Kod değişikliği tohum dizisini kaydırınca nöbetçi bu çiftlerden birine
   benzer bir örnek görür; en kötü çift eşiğe ne kadar yakın?

@@ -8,16 +8,18 @@
       "scale": 5,
       "_xp": "toplanan puan çarpanı (terfi sıklığı). Faz A: devirme puanı doğma hızına bölündüğü ve maaş eklendiği için eskiyle (3,2 / 1,55) karşılaştırılamaz. T1 (2026-12-12, balance-spec §20): 7 T6 öncesi güçlü sv'yi kurtarıyordu; T7 ikame puanıyla 6,5'te güçlü sv 18–19, 7'de öğleden sonra boss 6,4 sn (KIRMIZI) → 6,5 kaldı",
       "xp": 6.5,
-      "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2. T30g (parametrik terfi temposu, ilk 3 kart 1 dakikada): 1,9 → 1,35",
-      "bossHp": 1.35,
+      "_bossHp": "boss canı çarpanı (hafta, gün, Not ve saat rampasından önce). Faz A ayar turu: Cenk 'boss'lar çok kolay' (güçlü profil öğleden sonra 11 sn) → 2,3 / 4,2. T30g (parametrik terfi temposu, ilk 3 kart 1 dakikada): 1,9 → 1,35. T30h (belge §6.5): 1,35 → 1,15 ve gün eğrisi day.boss 0,09 → 0,149; Cuma (d 4) çarpanı aynı (1,836), Pazartesi %15 kısa",
+      "bossHp": 1.15,
       "_waveDiv": "dalga büyüklüğü: her doğuşta 1 + floor(t / waveDiv) düşman (küçük = kalabalık daha hızlı büyür)",
       "waveDiv": 170,
       "_pay": "prim çarpanı",
       "pay": 0.5,
       "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts). F2E: 1 → 1,15 (kısa mesai dolum medyanı 76–113 sn, hedef 45–90; balance-spec §15)",
       "ultiFill": 1.15,
-      "_bossDmg": "boss saldırı hasarı çarpanı (T30g: 1 → 0,85, parametrik terfi temposu 6. tur; üretim kapısında Pzt orta ölüm bugüne göre +6…+10 puan, belge §6.2 kolu: 0,85 → 0,8. 0,75 de denendi: Pzt orta yine +9, Cum h3 orta −12; kol Pzt orta'yı çözmüyor, açık)",
-      "bossDmg": 0.8
+      "_bossDmg": "boss saldırı hasarı çarpanı (T30g: 1 → 0,85, parametrik terfi temposu 6. tur; üretim kapısında Pzt orta ölüm bugüne göre +6…+10 puan, belge §6.2 kolu: 0,85 → 0,8. 0,75 de denendi: Pzt orta yine +9, Cum h3 orta −12; tek başına Pzt orta'yı çözmüyor. T30h (belge §6.5): 0,8 → 0,64 ve gün eğrisi day.bossDmg 0,04 → 0,1125; Cuma (d 4) çarpanı aynı (0,928), Pazartesi %20 az)",
+      "bossDmg": 0.64,
+      "_bossDmgWk": "tempo-hafta boss hasarı (F2H; balance.ts bossDmgMul): from. haftadan itibaren × mul. T30h (belge §6.5): yok → 3. haftadan ×1,15; dmgW.can 0,6 Cum h3 orta ölümünü T30g öncesine göre −12,6 puana indirmişti (×1,15 ile −7,2; ×1,25 aynı gürültü içinde)",
+      "bossDmgWk": { "from": 3, "mul": 1.15 }
     },
     "card": {
       "_": "Seçim ekranı temposu (T6, CEO 2026-12-12; Cenk: 'üst üste terfi, seviye, silah upgrade… next next kafasına sokar'). Aynı anda tek seçim ekranı; bekleyen terfiler kaybolmaz, sırayla tek tek açılır. Kod: systems/card-pace.ts",
@@ -60,11 +62,11 @@
     "peppersCap": 4
   },
   "day": {
-    "_": "Gün eğrisi (Faz A ayar turu, Cenk: \"her gün boss'lar zorlaşıyor mu?\"). Haftanın günü d (Pzt 0 … Cum 4); her eksen hafta çarpanıyla çarpılır: × (1 + per × d). Pazartesi her hafta hafta tabanına döner (öğretici), Cuma en sert.",
+    "_": "Gün eğrisi (Faz A ayar turu, Cenk: \"her gün boss'lar zorlaşıyor mu?\"). Haftanın günü d (Pzt 0 … Cum 4); her eksen hafta çarpanıyla çarpılır: × (1 + per × d). Pazartesi her hafta hafta tabanına döner (öğretici), Cuma en sert. T30h (belge §6.5): boss ve bossDmg eğimi dikleşti, taban (pace.quick) düştü: Cuma aynı, Pazartesi yumuşak (T30g sonrası Pzt orta ölüm +10 puan)",
     "hp": 0.05,
     "spawn": 0.03,
-    "boss": 0.09,
-    "bossDmg": 0.04
+    "boss": 0.1491,
+    "bossDmg": 0.1125
   },
   "ease": {
     "_": "İşe alışma dönemi (eski ease.json + GameScene doğma yumuşatması); yalnız easeWeeks içinde.",
@@ -215,9 +217,9 @@
     },
     "_dmgMul": "boss saldırı hasarı taban çarpanı (hafta ve gün çarpanından önce; Fazla Mesai hariç). Faz A ayar turu: boss can torbası olmasın",
     "dmgMul": 1.25,
-    "_dmgW": "boss türü başına saldırı hasarı ağırlığı (yoksa 1). Performans Müdürü alınan hasarın %40–67'sini tek başına veriyordu; 0,55 zayıfı kolaylaştırdı (kazanma yükseldi), 0,85 orta yol",
+    "_dmgW": "boss türü başına saldırı hasarı ağırlığı (yoksa 1). Performans Müdürü alınan hasarın %40–67'sini tek başına veriyordu; 0,55 zayıfı kolaylaştırdı (kazanma yükseldi), 0,85 orta yol. T30h (belge §6.5): can 0,85 → 0,6; kart azalınca Pzt kayıplarının çoğu 13:00 Performans Müdürü (bossShare %57–59)",
     "dmgW": {
-      "can": 0.85,
+      "can": 0.6,
       "gm": 0.85
     },
     "_hpW": "boss canı tür ağırlığı (yoksa 1; Fazla Mesai hariç). K12 (Cenk 2026-12-09, balance-spec §9/9): 12:00 Hayro Şef kısa kanca: giriş kartı, söz ve imza saldırısı tam, can kısa (hedef orta oyuncuda 10–15 sn); öğleden sonra boss'ları asıl karşılaşma, değişmez",

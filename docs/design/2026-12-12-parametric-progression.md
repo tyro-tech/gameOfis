@@ -144,17 +144,79 @@ gerçekleşen seviye N'yi %15 aştı; bekleyen kart azalınca puan kaybı da aza
 
 1. **Fazla Mesai bütçesi:** ilk 60 sn'de 6 kart, saat 6'ya daha çok koşu varıyor. Öneri: `xp.budget` mod başına
    (`ot.early`, `ot.T`); ayrı ölçüm turu.
-2. **Pzt ölüm +5 puan** hedefin tam sınırında (gürültü ±5–6). Uygulamadan sonra kapı yine N 16 ile koşulmalı; kayarsa kol
-   `pace.quick.bossDmg` (0,85 → 0,8).
-3. Kapı hedefleri yeni N'ye göre güncellenmeli:
-   - Seviye: orta [9, 14], güçlü [10, 16], zayıf ≥ 5. `evoRun` orta ≥ 0,5.
-   - Terfi aralığı (sn): sabah medyanı ve en kısa yeni `early` ile yeniden (sabah artık 16–22 sn aralıklı başlıyor).
-   - `sv5` → `svMax`. Yeni satır: ilk 60 sn kart [2, 3].
+2. **Pzt ölüm +5 puan** hedefin tam sınırındaydı. Üretim kapısında (T30g) +10'a çıktı; `pace.quick.bossDmg` kolu
+   (0,85 → 0,8 → 0,75) çözmedi. T30h kolu ve ölçümü: §6.5.
+3. **Kapı hedefleri (T30g, `balance.json` → `targets`; ed6701c).** N'ye ve 3 kademeye göre güncellendi:
+
+   | Ölçü | Satır | Eski | Yeni |
+   | --- | --- | --- | --- |
+   | `full.n` / `full.ot.n` | --full | 8 / 3 | 16 / 6 |
+   | `sv` | zayıf / orta / güçlü | ≥ 8 / 15–25 / 18–30 | ≥ 5 / 9–14 / 10–16 |
+   | `sv5` → `svMax` (son kademedeki silah) | orta, güçlü | ≥ 1 | ≥ 1 |
+   | `evoRun` | orta | ≥ 0,8 | ≥ 0,5 |
+   | `gapAmMed` | orta, güçlü | 8–20 | 14–26 |
+   | `gapNoonMed` | orta, güçlü | 12–25 | 25–50 |
+   | `gapNoonP10` | orta, güçlü | ≥ 8 | ≥ 12 |
+   | `gapPmMed` | orta, güçlü | 18–35 | 20–40 |
+   | `gapPmMin` (taban (sv − 3) × 1,5) | orta, güçlü | ≥ 12 | ≥ 6 |
+   | `gapOtMin` (Fazla Mesai) | orta, güçlü | ≥ 6 | ≥ 3 |
+   | `pick60` (yeni: ilk 60 sn kart) | orta, güçlü | – | 2–3 |
+   | `picks` (yeni: mesai başı kart) | orta, güçlü | – | 10–16 |
+   | `gemScr` (yeni: ekrandaki gem, bugünün ~%70'i) | orta, güçlü; Cum h3 | – | 7,5–11; 9,5–15 |
+
 4. Ölçülmedi:
    - FPS ve telefondaki gerçek nesne sayısı. Bot yalnız gem sayıyor; gem sayısı %55–60 düşüyor.
    - Kuyruk rozeti varyantı (bu turun dışında).
    - Tadil (`faz2.mod.lv` 3 artık son kademe) ve imza değiştiricisi açılış seviyeleri.
    - Duvar seviyeleri (`walls`). Hikâye'nin 3. hafta finali.
+
+### 6.5 T30h: Pazartesi kolu (2026-12-13)
+
+**Kök neden.** T30g sonrası Pzt orta kayıplarının hepsi öğleden sonra boss sahadayken (t 433 / 567 / 700) ve
+çoğu 13:00 **Performans Müdürü** (`can`) altında: Mahmut 10–12, İbo 3–6 kayıp (T30g öncesi İbo 0). Kart azalınca
+13:00'te sv 5–8'le boss devrilemiyor, saat duruyor, hasar birikiyor. bossShare'in anahtarı da `can` (%57–59). GM
+mail mermisi öğleden sonra hasarının çoğu ama öldürmüyor. Düz `bossDmg` kolu (0,85 → 0,75) zayıf kaldı: boss tüm
+günlerde aynı oranda yumuşuyor, Pzt orta yalnız 1–2 puan.
+
+**Kol (yalnız `balance.json`, kod yok):**
+
+| Düğme | Önce | Sonra | Etki |
+| --- | --- | --- | --- |
+| `pace.quick.bossDmg` / `day.bossDmg` | 0,8 / 0,04 | 0,64 / 0,1125 | Pzt boss hasarı −%20, Cuma aynı (0,928) |
+| `pace.quick.bossHp` / `day.boss` | 1,35 / 0,09 | 1,15 / 0,1491 | Pzt boss canı −%15, Cuma aynı (1,836) |
+| `boss.dmgW.can` | 0,85 | 0,6 | Performans Müdürü hasarı −%29 (her gün) |
+| `pace.quick.bossDmgWk` | yok | 3. haftadan ×1,15 | `can` kesintisinin Cum h3'teki fazlasını geri alır |
+
+Salı–Perşembe ara değerler biraz yumuşadı (Çar boss hasarı 0,864 → 0,784); kapı bu günleri ölçmüyor. Kart temposu ve
+gem payı değişmedi (`picks` 12–13, `pick60` 3, `gemScr` 8,2–10,3).
+
+**Ölçüm** (`balance:gate --full`, N 16 × 4 persona = 64 koşu/satır, iki tohum seti `GATE_S0` 1 ve 101; ölüm = 1 −
+kazanma, iki tohumun ortalaması; gürültü satır başı ±5–6 puan). "T30g öncesi" b6dd24c, "önce" ed6701c (canlı). Cum h3
+"sonra" `bossDmgWk` dahil ayrı koşu (aynı tohumlar); diğer satırlarda `bossDmgWk` etkisiz (1. hafta).
+
+| Satır | T30g öncesi ölüm | Önce (ed6701c) | Sonra (T30h) | Sonra − T30g öncesi |
+| --- | --- | --- | --- | --- |
+| Pzt zayıf | %93,6 | %81,3 | %56,2 | −37,4 |
+| **Pzt orta** | **%14,6** | **%24,8 (+10,2)** | **%12,5** | **−2,1** |
+| Pzt güçlü | %15,4 | %12,5 | %5,5 | −9,9 |
+| Cum h1 zayıf | %99,2 | %94,7 | %93,8 | −5,5 |
+| Cum h1 orta | %31,9 | %30,4 | %31,3 | −0,7 |
+| Cum h1 güçlü | %24,8 | %21,0 | %22,7 | −2,1 |
+| Cum h3 zayıf | %100 | %98,5 | %98,4 | −1,6 |
+| Cum h3 orta | %54,0 | %49,0 | %46,9 | −7,2 |
+| Cum h3 güçlü | %39,4 | %32,7 | %39,1 | −0,4 |
+
+Pzt orta bossShare %59 / %57 → %42 / %43 (hedef ≤ %50). Ara adaylar (yalnız Pzt orta, iki tohum, ölüm): yalnız hasar
+eğrisi %19,5; yalnız can eğrisi %21,1; ikisi %18,0; hasar 0,56 %19,6; ikisi + `can` 0,7 %13,3 (bossShare %53);
+ikisi + `can` 0,6 %12,5 (seçilen). Cum h3 telafisi: `bossDmgWk` yok −12,6 / ×1,15 −7,2 / ×1,25 −6,3 (orta).
+
+**Yan etkiler, açık:**
+- Pzt zayıf kazanma %17–20 → %44 (hedef %30–60, KIRMIZI'dan çıktı); Pzt güçlü %94 (hedef 75–100). İkisi bantta ama
+  T30g öncesine göre belirgin kolay: Pazartesi öğretici gün, bilinçli.
+- Pzt orta kazanma %86–89, bandın (60–85) hemen üstü (UYARI); T30g öncesi de %83–88'di.
+- Pzt boss süresi kısaldı: orta `bossPmMed` 17,8–19,8 (alt sınır 18, UYARI), güçlü `bossPmMin` 7,2 (alt 8, UYARI).
+- Mahmut hâlâ kayıpların çoğu (Pzt orta 5–7 / 16): persona düzeyinde ayrı iş.
+- Ölçülmedi: 2. hafta ve 3. haftanın Pzt–Per günleri (`bossDmgWk` 3. haftanın her gününe uygulanır).
 
 ## 7. Uygulama: dosyalar (Engineer) ve kabul ölçütü
 
