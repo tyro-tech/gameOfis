@@ -6,7 +6,7 @@
     "desc": [
       "En yakın düşmana latte fırlatır, buzlar etrafa saçılır.",
       "Hasar artar, daha sık. +1 bardak.",
-      "Sıçrama alanı büyür. +1 bardak, en yüksek hasar."
+      "+1 bardak, daha sık. Sıçrama büyür."
     ],
     "dmg": [12, 19, 30],
     "cd": [1.1, 0.9, 0.7],
@@ -115,7 +115,7 @@
     "desc": [
       "Ayak izine spagetti kod bırakır: basan takılır, yavaşlar, hasar alır.",
       "Hasar artar. Kod alanı büyür.",
-      "Kod daha uzun yaşar. Hep yaşar. İki yama birden. Kimse dokunamaz, sen de."
+      "İki yama birden, daha uzun ömürlü."
     ],
     "dmg": [5, 7, 11],
     "cd": [1.1, 0.95, 0.8],
@@ -169,7 +169,7 @@
     "desc": [
       "En yakına söz balonu fırlatır, isabette patlar. %20 ihtimalle \"sonra bakarız\" olur.",
       "Hasar artar. +1 balon.",
-      "Patlama büyür, daha sık. +1 balon. Söz verdi, bir kısmını tuttu."
+      "+1 balon, daha sık. Söz verdi, kısmen tuttu."
     ],
     "dmg": [15, 23, 35],
     "cd": [1.4, 1.2, 0.95],
@@ -216,8 +216,8 @@
     "tags": ["ikram"],
     "desc": [
       "Etrafına sıcak çay saçar, yakındakileri haşlar.",
-      "Alan ve hasar büyür.",
-      "Alan ve hasar büyür. Tavşan kanı: en geniş alan."
+      "Alan büyür, hasar artar.",
+      "Tavşan kanı: en geniş alan, en çok hasar."
     ],
     "dmg": [3, 6, 10],
     "r": [24, 32, 42],
@@ -247,11 +247,7 @@
     "name": "Post-it Yörüngesi",
     "icon": "🗒️",
     "tags": ["kirtasiye"],
-    "desc": [
-      "Etrafında dönen post-it'ler.",
-      "+1 post-it. Daha hızlı döner.",
-      "+1 post-it. +1 post-it, en yüksek hız."
-    ],
+    "desc": ["Etrafında dönen post-it'ler.", "+1 post-it. Daha hızlı döner.", "+2 post-it. En hızlı dönüş."],
     "dmg": [7, 11, 16],
     "n": [2, 3, 5],
     "r": [22, 26, 30],
@@ -300,7 +296,7 @@
     "desc": [
       "Yaka kartını kırbaç gibi savurur, önündeki hattı vurur.",
       "Hasar artar. Arkasına da savurur.",
-      "Menzil uzar. En sert savuruş. Kart artık okutulmuyor, vuruyor."
+      "En uzun, en sert savuruş. Kart artık vuruyor."
     ],
     "dmg": [14, 22, 34],
     "cd": [1.3, 1.1, 0.9],
@@ -335,7 +331,7 @@
     "desc": [
       "Rastgele yönlere kartvizit fırlatır, düşmanları deler.",
       "+1 kartvizit. Daha sert.",
-      "+1 kartvizit. +1 kartvizit. Kimse aramadı ama hepsi yaralandı."
+      "+2 kartvizit, 3 düşmanı deler. Kimse aramadı."
     ],
     "dmg": [9, 13, 18],
     "cd": [1.2, 1.05, 0.9],
@@ -383,7 +379,7 @@
     "desc": [
       "Düşmandan düşmana sıçrayan makro: 3 hedef.",
       "+1 sıçrama. Hasar artar.",
-      "+1 sıçrama, daha sık. +2 sıçrama. #DEĞER! hatası artık bir silah."
+      "+3 sıçrama, daha sık. #DEĞER! artık silah."
     ],
     "dmg": [10, 14, 20],
     "cd": [1.6, 1.45, 1.2],
@@ -414,9 +410,9 @@
     "icon": "🎯",
     "tags": ["dijital"],
     "desc": [
-      "En yakın düşmana lazer tutar: \"Bu slayda dikkat.\"",
+      "En yakın düşmana lazer tutar: \"Bu slayta dikkat.\"",
       "Hasar artar. Işın uzar, kalınlaşır.",
-      "Daha sık. İki ışın. Kimse slayta bakmıyordu zaten."
+      "İki ışın, daha sık. Kimse slayta bakmıyor."
     ],
     "dmg": [5, 7, 10],
     "cd": [2, 1.7, 1.35],
@@ -564,7 +560,7 @@
     "desc": [
       "Mesaj düşmandan düşmana iletilir; her iletilişte hasar %15 büyür. 3 kişi.",
       "+1 kişi. Hasar artar.",
-      "+1 kişi, daha sık. +2 kişi. Konu herkesin ağzında."
+      "+3 kişi, daha sık. Konu herkesin ağzında."
     ],
     "dmg": [10, 14, 20],
     "cd": [1.5, 1.4, 1.15],
@@ -646,7 +642,7 @@
     "desc": [
       "Yanında 1 kopyan belirir (4 sn), etrafındakilere vurur.",
       "Kopyalar daha sert. +1 kopya.",
-      "Daha sık. +1 kopya. Hangisi gerçek, kimse bilmiyor."
+      "+1 kopya, daha sık, daha sert."
     ],
     "dmg": [7, 11, 16],
     "cd": [3.2, 2.8, 2.2],
@@ -735,7 +731,7 @@
     "desc": [
       "En yakınlara gül fırlatır; isabet edeni 0,8 sn büyüler.",
       "Hasar artar. +1 gül.",
-      "Güller 2 düşmanı deler. +1 gül. Kimse karşı koyamaz."
+      "+1 gül, 2 düşmanı deler. Kimse karşı koyamaz."
     ],
     "dmg": [7, 12, 17],
     "cd": [1.25, 1.1, 0.9],
@@ -906,7 +902,7 @@
     "desc": [
       "Tepsiyle çevresinde tur atar; değen savrulur. Bardak kırılmaz.",
       "+1 bardak. Daha hızlı döner.",
-      "+1 bardak. +1 bardak, en yüksek hız."
+      "+2 bardak. En hızlı tur."
     ],
     "dmg": [8, 12, 18],
     "n": [2, 3, 5],
