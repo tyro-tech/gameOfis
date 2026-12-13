@@ -482,8 +482,27 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   };
   let any = false;
   for (const r of f.rows.slice(0, 2)) {
+    // tek başına satıra sığmayan çip (Tepsi: "Can yenileme +0,5/sn → +1/sn +0,5/sn") kart dışına taşmaz:
+    // önce yazı 12 → 10'a iner, sonra kısa çip ("Ad +fark"), en sonda kapsayıcı ölçeklenir
+    const room = right - tx;
     let tmp = s.add.container(0, 0),
       wd = chipRow(s, r, tmp, csz) + 16;
+    if (wd > room) {
+      for (let sz = csz - 1; sz >= 10 && wd > room; sz--) {
+        tmp.destroy();
+        tmp = s.add.container(0, 0);
+        wd = chipRow(s, r, tmp, sz) + 16;
+      }
+      if (wd > room && r.d && r.k) {
+        tmp.destroy();
+        tmp = s.add.container(0, 0);
+        wd = chipRow(s, { k: r.k, b: r.d, good: r.good }, tmp, 10) + 16;
+      }
+      if (wd > room) {
+        tmp.setScale((room - 16) / (wd - 16));
+        wd = room;
+      }
+    }
     // satıra sığmazsa önce kısa çip ("Alan +1"; tam satır ayrıntıda), sonra alt satır
     if (cx > tx && cx + wd > right && r.d && r.k) {
       const t2 = s.add.container(0, 0),

@@ -135,7 +135,20 @@ export class ModeScene extends Phaser.Scene {
     const A = P.art;
     if (A.x > 0) bars.fillRect(0, 0, A.x, H).fillRect(A.x + A.w, 0, W - A.x - A.w + 1, H);
     if (A.y > 0) bars.fillRect(0, 0, W, A.y);
-    if (A.y + A.h < H) bars.fillRect(0, A.y + A.h, W, H - A.y - A.h + 1);
+    // sahne uzantısı (T36): CTA sanatın altına taşıyorsa (PC ×2) tuvalin son zemin satırı uzar; düğme koyu bantta kalmaz
+    const sBot = P.stage.y + P.stage.h;
+    if (sBot > A.y + A.h + 0.5) {
+      // kırpılan görüntü çerçevenin kendi yerinde çizilir: son satır (rows-1) × ölçek kadar yukarıdan başlatılır
+      const rows = Math.round(A.h / u),
+        sy = sBot - (A.y + A.h);
+      this.add
+        .image(A.x, A.y + A.h - (rows - 1) * sy, backT.key)
+        .setOrigin(0)
+        .setCrop(0, rows - 1, Math.round(A.w / u), 1)
+        .setScale(u, sy);
+    }
+    const barTop = Math.max(sBot, A.y + A.h);
+    if (barTop < H) bars.fillRect(0, barTop, W, H - barTop + 1);
 
     // --- 4: personalar (atlas idle, ayak noktasına; seçili olmayan soluk) ---
     const sprites = LANE_MODES.map((m, i) => {
@@ -366,6 +379,10 @@ export class ModeScene extends Phaser.Scene {
       let gap = c.info ? 14 : 0;
       const tw0 = () => ctaMain.width + gap + (c.info ? ctaInfo.width : 0);
       for (let f = 15; tw0() > ctaRoom && c.info && f >= 12; f--) ctaInfo.setFontSize(f);
+      // T36 (SE: BAŞLA 24 → 16'ya iniyordu): ana etiket en az 20 kalsın; önce gün bilgisi 10'a kadar küçülür,
+      // sonra ana etiket 20'ye; yine sığmazsa gün bilgisi 10'da, ana etiket 16'ya (son çare)
+      for (let f = 22; tw0() > ctaRoom && f >= 20; f -= 2) ctaMain.setFontSize(f);
+      for (let f = 11; tw0() > ctaRoom && c.info && f >= 10; f--) ctaInfo.setFontSize(f);
       if (tw0() > ctaRoom) {
         ctaMain.setFontSize(16);
         gap = c.info ? 10 : 0;

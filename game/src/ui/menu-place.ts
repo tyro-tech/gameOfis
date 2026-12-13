@@ -27,6 +27,11 @@ export interface MenuPlace {
   u: number;
   /** sanat tuvalinin ekrandaki kutusu */
   art: Box;
+  /**
+   * sahne kutusu: sanat + CTA'nın tuvalin altına taşan kısmı (PC ×2: 44 pt düğme sanattaki 24'ten uzun). Sahne bu
+   * alanı zemin rengiyle doldurur; düğme koyu bantta değil sahnede durur (T36).
+   */
+  stage: Box;
   lanes: Box[];
   signs: Box[];
   /** persona ayak noktaları */
@@ -62,6 +67,8 @@ export const CTA_GAP = 8;
 const EDGE_SOFT = 8,
   EDGE_HARD = 2;
 
+/** CTA'nın altında sahne zemininin payı */
+const STAGE_PAD = 6;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Menü yerleşimi (saf). `W`×`H` mantıksal görünüm, `k` cihaz pikseli / mantıksal piksel, `sa` güvenli alan. */
@@ -125,10 +132,13 @@ export function menuPlace(
       h: gs,
     };
 
+  const artBox: Box = { x: ox, y: oy, w: A.w * u, h: A.h * u },
+    stageBot = Math.min(H, Math.max(artBox.y + artBox.h, cta.y + cta.h + STAGE_PAD));
   return {
     kind: fit.kind,
     u,
-    art: { x: ox, y: oy, w: A.w * u, h: A.h * u },
+    art: artBox,
+    stage: { ...artBox, h: stageBot - artBox.y },
     lanes: A.lanes.map(map),
     signs: A.signs.map(map),
     feet,
@@ -164,5 +174,7 @@ export function placeFits(p: MenuPlace, W: number, H: number): string[] {
   // panel CTA'nın üstünde, arada odak çerçevesi payı (T34)
   if (p.panel.y + p.panel.h > p.cta.y - CTA_GAP + 0.5) err.push('panel × cta');
   if (p.panel.h < PANEL_MIN - 1e-6) err.push(`panel < ${PANEL_MIN}`);
+  // CTA sahnenin (sanat + zemin uzantısı) içinde, koyu bantta değil (T36)
+  if (p.cta.y + p.cta.h > p.stage.y + p.stage.h + 0.5) err.push('cta sahne dışı');
   return err;
 }

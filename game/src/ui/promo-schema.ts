@@ -32,8 +32,11 @@ export interface SchemaSpec {
   w: number;
   /** PC sütun yüksekliği (form ile aynı boy); telefonda yok sayılır */
   h?: number;
-  /** telefonda yer yoksa yalnız başlık satırı */
+  /** telefonda yer yoksa yalnız başlık satırı (+ küçük şema şeridi: stepFrom → stepTo) */
   slim?: boolean;
+  /** slim şerit: önceki / yeni unvan (yeni yoksa tek kutu) */
+  stepFrom?: string;
+  stepTo?: string | null;
   head: string;
   headColor: string;
   /** "1/2" sayacı (Danışman) */
@@ -171,9 +174,47 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
     c.add(pk);
     hx += pk.width + 8;
   }
+  if (slim) {
+    // yer dar: "ORG ŞEMASI" düşer, yerine küçük tek satır şema şeridi: [önceki] → [yeni] unvan kutuları
+    const room = W - 8 - hx,
+      seg = (t: string, hot: boolean) =>
+        txt(s, 0, 0, t, 12, hot ? '#1b1724' : '#e9e4ff')
+          .setOrigin(0, 0.5)
+          .setBackgroundColor(hot ? '#ffd84d' : '#2c2640')
+          .setPadding(4, 1, 4, 1),
+      from = sp.stepFrom,
+      to = sp.stepTo ?? sp.stepFrom ?? sp.step,
+      arrow = txt(s, 0, 0, '→', 12, '#8fb8ff').setOrigin(0, 0.5),
+      a = from && sp.stepTo ? seg(from, false) : null,
+      b = seg(to, !!sp.stepTo);
+    // sığmazsa önce önceki kutu düşer, sonra yeni kutu kısalır (…); hiçbir şey başlığın üstüne taşmaz
+    if (a && a.width + 6 + arrow.width + 6 + b.width > room) a.setVisible(false);
+    if (b.width > room) {
+      let t = to;
+      while (t.length > 3 && b.width > room) {
+        t = t.slice(0, -1);
+        b.setText(`${t}…`);
+      }
+    }
+    const showA = !!a && a.visible,
+      total = (showA ? a!.width + 6 + arrow.width + 6 : 0) + b.width;
+    let x = W - 8 - total;
+    if (showA) {
+      a!.setPosition(x, headH / 2);
+      x += a!.width + 6;
+      arrow.setPosition(x, headH / 2);
+      x += arrow.width + 6;
+    } else {
+      arrow.setVisible(false);
+      a?.destroy();
+    }
+    b.setPosition(x, headH / 2);
+    c.add([...(showA ? [a!, arrow] : []), b]);
+  }
   const org = txt(s, phone ? hx : W - 12, headH / 2, FORM.ui.schema.title, 12, '#c9c1f5')
     .setOrigin(phone ? 0 : 1, 0.5)
-    .setLetterSpacing(0.8);
+    .setLetterSpacing(0.8)
+    .setVisible(!slim);
   c.add(org);
   let stepT: Phaser.GameObjects.Text | null = null;
   const fitStep = () => {
@@ -181,7 +222,7 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
     const room = W - 8 - (org.x + org.width + 10);
     stepT.setVisible(stepT.width <= room);
   };
-  if (phone) {
+  if (phone && !slim) {
     stepT = txt(s, W - 8, headH / 2, sp.step, 12, '#e9e4ff').setOrigin(1, 0.5);
     c.add(stepT);
     fitStep();

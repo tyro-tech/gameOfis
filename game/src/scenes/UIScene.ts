@@ -3595,6 +3595,8 @@ export class UIScene extends Phaser.Scene {
         headColor: kmode ? '#ff6b7d' : COL.postit,
         pick: g.pickN > 1 ? `${g.pickI}/${g.pickN}` : undefined,
         step: stepText(g.title || ts.cur, ts.next),
+        stepFrom: g.title || ts.cur,
+        stepTo: ts.next,
         persona: g.persona,
         heroName: phone ? (P?.name ?? '').split(' · ')[0] : (P?.lakap ?? ''),
         heroLine: fill(FORM.ui.schema.heroPc, { a: g.title || ts.cur, x: g.p.level }),

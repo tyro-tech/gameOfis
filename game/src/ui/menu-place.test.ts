@@ -91,6 +91,9 @@ describe('menuPlace', () => {
     expect(p.panel.h).toBeGreaterThanOrEqual(PANEL_MIN + 6);
     expect(p.cta.y + p.cta.h).toBeGreaterThan(p.art.y + p.art.h);
     expect(p.cta.y + p.cta.h).toBeLessThanOrEqual(450 - 8);
+    // T36: düğme koyu bantta değil sahne uzantısında
+    expect(p.stage.y + p.stage.h).toBeGreaterThanOrEqual(p.cta.y + p.cta.h);
+    expect(p.stage.y + p.stage.h).toBeLessThanOrEqual(450);
   });
 
   // T34 (Cenk: "buton yazıların üstüne biniyor"): CTA'nın üst kenarı ≥ panelin alt kenarı + odak çerçevesi payı
