@@ -13,6 +13,8 @@ import {
   postPx,
   shotPose,
   shotPx,
+  popPx,
+  codePool,
   syncProjectiles,
   updatePosts,
   updateShots,
@@ -150,10 +152,23 @@ describe('mermi çizimi (H1: terfiden sonra görünmez latte)', () => {
     for (const k of KINDS) expect(FRAMES.has(`${k}_0`), k).toBe(true);
   });
 
-  it('T3: latte → latte_proj, Venti → venti_proj, diğerleri atlas', () => {
+  it('T3 + T9b: latte/Venti, kartvizit/Altın, Hallederiz/Hallettik PixelLab; ataş ve gül atlas', () => {
     expect(shotPx({ k: 'latte', w: 'latte' })).toBe('latte_proj');
     expect(shotPx({ k: 'latte', w: 'venti' })).toBe('venti_proj');
-    for (const k of KINDS.filter((k) => k !== 'latte')) expect(shotPx({ k, w: k }), k).toBeNull();
+    expect(shotPx({ k: 'kv', w: 'kartvizit' })).toBe('kv_proj');
+    expect(shotPx({ k: 'altinkv', w: 'altinkv' })).toBe('altinkv_proj');
+    expect(shotPx({ k: 'hbub', w: 'hallederiz' })).toBe('hbub_proj');
+    expect(shotPx({ k: 'hbub', w: 'hallettik' })).toBe('hallettik_proj');
+    expect(popPx('hallederiz')).toBe('hbub_pop');
+    expect(popPx('hallettik')).toBe('hallettik_pop');
+    for (const k of ['atas', 'gul'] as const) expect(shotPx({ k, w: k }), k).toBeNull();
+  });
+  it('T9b: kod çukuru yalnız Legacy/Monolit (buzlu zemin ve kâğıt yığını eski çizimde)', () => {
+    expect(codePool({ w: 'legacy' })).toBe(true);
+    expect(codePool({ w: 'monolit' })).toBe(true);
+    expect(codePool({})).toBe(true);
+    expect(codePool({ w: 'latte', ice: true })).toBe(false);
+    expect(codePool({ w: 'faks', paper: true })).toBe(false);
   });
 
   it('T3: post logolu kutu değil (lipost_0 kalktı: marka riski), yazısız kart; viral çocuğu mini kart', () => {

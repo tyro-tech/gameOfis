@@ -4,7 +4,7 @@ import { Audio } from './audio';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
-import { PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
+import { KV_TRAIL_DT, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 
 /**
  * Oyuncu mermileri, ışınlar ve postlar. Prototipteki updShots() (v2-game.js 437–450) birebir.
@@ -51,6 +51,8 @@ export interface Shot {
   conv?: number;
   /** Faz D Gül m3 (Fan Buluşması): isabette `pull` px içindeki sıradan düşmanlar isabet noktasına çekilir */
   pull?: number;
+  /** T9b Altın Kartvizit izi: son parıltının uçuş yaşı (yalnız çizim; RNG ve isabete dokunmaz) */
+  tr?: number;
 }
 /** Kavisli atış mı: `t`/`T` ile uçan bardak. Faz D Latte m3 (Sıra Beklemem, `line`) düz mermidir, kavis yok. */
 export const isArc = (sh: Pick<Shot, 'k' | 'line'>) => sh.k === 'latte' && !sh.line;
@@ -209,11 +211,27 @@ export function convTick(s: GameScene) {
  * `<k>_0`. Saf (test).
  */
 export function shotPx(sh: Pick<Shot, 'k' | 'w'>): PxfxName | null {
+  // T9b: dönen kart (4 kare, rot yok), "yazıyor…" balonu; evrimler kendi karesi
+  if (sh.k === 'kv') return 'kv_proj';
+  if (sh.k === 'altinkv') return 'altinkv_proj';
+  if (sh.k === 'hbub') return WD[sh.w]?.sure ? 'hallettik_proj' : 'hbub_proj';
   if (sh.k !== 'latte') return null;
   return sh.w !== 'latte' && WD[sh.w]?.base === 'latte' ? 'venti_proj' : 'latte_proj';
 }
+/** Hallederiz balonu patlaması (T9b): Hallettik kendi altın şeridi. "Sonra bakarız"da hiçbiri oynamaz. */
+export const popPx = (w: string | undefined): PxfxName => (WD[w ?? '']?.sure ? 'hallettik_pop' : 'hbub_pop');
+/** T9b Legacy/Monolit kod çukuru (PixelLab şeridi) mi: buzlu zemin (Latte A) ve kâğıt yığını (Faks m3) eski çizimde. */
+export const codePool = (c: Pick<Puddle, 'w' | 'ice' | 'paper'>) =>
+  !c.ice && !c.paper && (!c.w || (WD[c.w]?.base ?? c.w) === 'legacy');
 /** Merminin uçuş yaşı (sn): kare döngüsü için (kavisli `t`, düz `L − life`). */
 const shotAge = (sh: Shot) => (isArc(sh) ? (sh.t ?? 0) : (sh.L ?? 0) - (sh.life ?? 0));
+/** T9b: Altın Kartvizit uçarken (dönüşte de) 2 karede bir parıltı bırakır; ömrü 0,2 sn → kart başına en çok 2 canlı. */
+function kvTrail(s: GameScene, sh: Shot) {
+  const age = shotAge(sh);
+  if (!Number.isFinite(age) || age - (sh.tr ?? -Infinity) < KV_TRAIL_DT) return;
+  sh.tr = age;
+  s.pxSpark?.('altinkv_spark', sh.x, sh.y);
+}
 /** Post kartı karesi (T3): lipost_0 (logolu kutu, marka riski) yerine yazısız kart; viral çocuğu mini kart. */
 export const postPx = (q: Pick<Post, 'mini'>): PxfxName => (q.mini ? 'viral_card_mini' : 'post_proj');
 
@@ -308,7 +326,8 @@ export function updateShots(s: GameScene, dt: number) {
         const x = sh.x,
           y = sh.y;
         s.query(x, y, sh.r!, (e) => s.hit(e, sh.dmg, e.x - x, e.y - y, sh.w ?? 'hallederiz'));
-        s.addFx({ k: 'ring', x, y, R: sh.r!, T: 0.25, c: 0xffffff });
+        // T9b: halka + konfeti + onay şeridi (eski beyaz `ring` yerine); balonun hedefi ayaktan 8 px yukarı
+        hitPx(s, popPx(sh.w), x, y, sh.r!, y + 8);
         if (s.rng.next() < 0.1) s.floatText(x, y - 12, 'Hallettik', '#5be0a3');
       }
       continue;
@@ -336,6 +355,7 @@ export function updateShots(s: GameScene, dt: number) {
       sh.dead = true;
       continue;
     }
+    if (sh.k === 'altinkv') kvTrail(s, sh);
     s.query(sh.x, sh.y, 3, (e) => {
       if (sh.dead || sh.hit!.has(e)) return;
       sh.hit!.add(e);

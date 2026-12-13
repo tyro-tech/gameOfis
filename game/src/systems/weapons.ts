@@ -6,6 +6,7 @@ import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 import { slowBy } from './faz2';
+import { faksRingPx, gustPose, GUST_HITS, pxDur, type PxfxName } from '../art/pxfx';
 
 /**
  * Silah davranışları — prototipteki updWeapons() (v2-game.js 413–436) birebir.
@@ -66,6 +67,8 @@ export const inkMul = (e: { ink?: number; inkT?: number }, rt: number) =>
 const PULSE = new WeakMap<GameScene, number>();
 /** Tepsi Turu yörünge açısı (sahne başına; Post-it'in `orbitA`'sından ayrı). */
 const TRAY_A = new WeakMap<GameScene, number>();
+/** T9b Tepsi Turu izi: bir simülasyon adımı (sn); iz 2 ve 4 adım önceki konumda */
+const TRAIL_DT = 1 / 60;
 const RINGS = new WeakMap<
   GameScene,
   { t: number; id: string; R: number; dmg: number; push: number; stun: number }[]
@@ -263,6 +266,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
         vx: Math.cos(a) * 130,
         vy: Math.sin(a) * 130,
         life: 1.3,
+        L: 1.3, // yalnız çizim: balon karesinin yaşı (T9b "yazıyor…" döngüsü)
         dmg: num(W.dmg, i),
         r: num(W.r, i) * p.areaMul,
         pierce: 1,
@@ -369,15 +373,18 @@ export const WEAPONS: Record<string, WeaponFn> = {
       push = num(W.push, i),
       rings = Math.max(1, num(W.rings, 0)),
       dmg = num(W.dmg, i),
-      f = (W.spr as string) || 'cay_0';
+      f = (W.spr as string) || 'cay_0',
+      da = num(W.sp, i) * TRAIL_DT; // T9b iz: bir adım önceki açı farkı (yalnız çizim)
     for (let ring = 0; ring < rings; ring++) {
       const R = num(W.r, i) * p.areaMul * (ring ? num(W.ringR, 0) || 1.6 : 1),
-        dir = ring % 2 ? -1 : 1;
+        dir = ring % 2 ? -1 : 1,
+        px: PxfxName = ring ? 'cayocagi_tray' : 'tepsi_cay'; // T9b: iç halka bardak, Çay Ocağı dış halkası tepsi
       for (let k = 0; k < n; k++) {
         const a = dir * a0 + (k * TAU) / n + ring * (Math.PI / n),
           x = p.x + Math.cos(a) * R,
           y = p.y - 10 + Math.sin(a) * R * 0.8;
-        s.orbit.push({ x, y, f });
+        // iz yalnız sayı alanı (yeni dizi yok): çizim 2 ve 4 adım önceki açıyı kendisi hesaplar
+        s.orbit.push({ x, y, f, px, tr: { a, R, cx: p.x, cy: p.y - 10, da: dir * da } });
         s.query(x, y, 6 * p.areaMul, (e) => {
           if (e.dead || (e.pt ?? 0) > s.rt) return;
           e.pt = s.rt + 0.4;
@@ -732,14 +739,18 @@ export const WEAPONS: Record<string, WeaponFn> = {
           b.vx = ux * sp * 1.2;
           b.vy = uy * sp * 1.2;
         }
-    s.addFx({
-      k: 'arc',
-      x: p.x + ux * L * 0.45,
-      y: p.y - 8 + uy * L * 0.45,
-      R: L * 0.55,
-      T: 0.25,
-      dir: ux >= 0 ? 1 : -1,
-    });
+    // T9b: PixelLab rüzgâr şeridi kahramandan öne (eski beyaz `arc` yayı kalktı); en yakın ana yöne aynala / ±90°.
+    // İsabet efekti rüzgârdaki ilk GUST_HITS düşmana, rüzgâr yönünde aynalı (kıvılcım/kritik yıldızı yok: hitFeel).
+    const gust: PxfxName = W.evo ? 'poyraz_gust' : 'lodos_gust',
+      hitPx: PxfxName = W.evo ? 'poyraz_hit' : 'lodos_hit',
+      pose = gustPose(ux, uy);
+    // yukarı esen rüzgâr kahramanın arkasında (başının üstünden geçer, yüzünü örtmez); diğer yönler üstte
+    const feet = pose.rot < 0 ? p.y - 1 : 1e5;
+    s.addFx({ k: 'px', px: gust, x: p.x, y: p.y - 8, T: pxDur(gust), layer: 'top', feet, ...pose });
+    for (let k = 0; k < hitList.length && k < GUST_HITS; k++) {
+      const e = hitList[k];
+      s.pxSpark?.(hitPx, e.x, e.y - 10, e.y, 1, ux < 0);
+    }
     if (any) Audio.sfx('swing');
     s.attackAnim();
     s.wt[id] = num(W.cd, i) * p.cdMul;
@@ -941,10 +952,10 @@ function legacyBurst(s: GameScene, id: string, R: number, dmg: number) {
     if (!e.dead) s.hit(e, dmg, e.x - x, e.y - y, id);
   });
   s.addFx({ k: 'ring', x, y, R, T: 0.3, c: 0xe9c46a });
-  // Faz C: halkanın çevresine kehribar kod kırıntıları (ağır vuruş kıvılcımı, havuzlu; RNG yok)
+  // Faz C: halkanın çevresine kehribar kod kırıntıları (T9b: PixelLab `legacy_hit`, havuzlu; RNG yok)
   for (let k = 0; k < 4; k++) {
     const ang = (k / 4) * Math.PI * 2 + 0.4;
-    s.sparks?.hit('legacy', 'heavy', x + Math.cos(ang) * R * 0.7, y + Math.sin(ang) * R * 0.55);
+    s.pxSpark?.('legacy_hit', x + Math.cos(ang) * R * 0.7, y + Math.sin(ang) * R * 0.55, NaN, 1);
   }
   Audio.sfx('boom');
   s.attackAnim();
@@ -964,7 +975,10 @@ function faksRing(s: GameScene, id: string, R: number, dmg: number, push: number
       if (stun > 0) e.stun = Math.max(e.stun || 0, stun);
     }
   });
-  s.addFx({ k: 'fring', x: p.x, y: p.y - 8, R, T: 0.3, spr: 'faks' }); // Faz C: termal kâğıt şeritleri
+  // T9b: PixelLab halka şeridi (cızırtı + termal kâğıt), ×1, üst katman; eski `fring` elipsi ve kâğıt şeritleri kalktı.
+  // Hasar alanı R (areaMul dahil) değişmez; şerit R'ye en yakın seviye halkası (Telgraf kendi altın halkası)
+  const px = faksRingPx(id, R);
+  s.addFx({ k: 'px', px, x: p.x, y: p.y - 8, R, T: pxDur(px), layer: 'top', feet: 1e5 });
   Audio.sfx('zap');
 }
 

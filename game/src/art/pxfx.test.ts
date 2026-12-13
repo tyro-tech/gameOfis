@@ -1,10 +1,21 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { WD } from '../data';
 import {
   BULLET_PX,
   bulletPx,
+  faksRingPx,
+  gustPose,
+  GUST_HITS,
+  HERO_HIT,
+  heroHit,
   hitPxOf,
+  KV_TRAIL_DT,
+  poolIdx,
+  POOL_END,
+  poolPx,
+  PX_SHEET_W,
   PXFX,
   PXFX_FRAMES,
   PXFX_NAMES,
@@ -93,9 +104,10 @@ describe('pxfx dokusu (T3)', () => {
       expect(PXFX_FRAMES, n).toContain(`${n}_0`);
   });
 
-  it('yerleşim: çakışma yok, tuval içinde, en çok 1024 geniş', () => {
+  it('yerleşim: çakışma yok, tuval içinde, en çok PX_SHEET_W (2048) geniş', () => {
     const L = pxLayout();
-    expect(L.W).toBeLessThanOrEqual(1024);
+    expect(PX_SHEET_W).toBe(2048); // T9b rüzgâr şeritleri 1360/1720; iPhone WebGL doku sınırı ≥ 4096
+    expect(L.W).toBeLessThanOrEqual(PX_SHEET_W);
     const box = PXFX_NAMES.map((n) => ({
       n,
       x0: L.at[n].x,
@@ -269,5 +281,171 @@ describe('T8b boss şeritleri (PixelLab dalga 2)', () => {
     expect(pxDef('can_grades_tell').boss).toBe(true);
     expect(pxDef('gm_dash_ghost').boss).toBe(true);
     expect(pxDef('boss_hit').boss).toBeUndefined();
+  });
+});
+
+describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => {
+  const OL = 0x15171c;
+  const HERO: PxfxName[] = [
+    'faks_ring_l1',
+    'faks_ring_l2',
+    'faks_ring_l3',
+    'telgraf_ring',
+    'faks_hit',
+    'telgraf_hit',
+    'legacy_pool',
+    'monolit_pool',
+    'legacy_hit',
+    'kv_proj',
+    'altinkv_proj',
+    'altinkv_spark',
+    'kv_hit',
+    'altinkv_hit',
+    'hbub_proj',
+    'hallettik_proj',
+    'hbub_pop',
+    'hallettik_pop',
+    'tepsi_cay',
+    'cayocagi_tray',
+    'tepsi_trail',
+    'lodos_gust',
+    'poyraz_gust',
+    'lodos_hit',
+    'poyraz_hit',
+    'cay_splash',
+  ];
+  /** kare içi 4-komşu çıplak kenar (T8b ile aynı ölçüt) */
+  function bare(n: PxfxName) {
+    const d = pxDef(n),
+      im = rgba(d.file);
+    let k = 0;
+    for (let f = 0; f < d.frames; f++)
+      for (let y = 0; y < d.h; y++)
+        for (let x = 0; x < d.w; x++) {
+          const v = im.px(f * d.w + x, y);
+          if ((v & 255) === 0 || v >>> 8 === OL) continue;
+          const open = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].some(([dx, dy]) => {
+            const X = x + dx,
+              Y = y + dy;
+            return X >= 0 && X < d.w && Y >= 0 && Y < d.h && (im.px(f * d.w + X, Y) & 255) === 0;
+          });
+          if (open) k++;
+        }
+    return k;
+  }
+  it('26 şerit tabloda; dünya ölçeği (boss bayrağı yok), kare sayısı ve fps manifestle', () => {
+    for (const n of HERO) expect(PXFX[n], n).toBeDefined();
+    for (const n of HERO) expect(pxDef(n).boss, n).toBeUndefined();
+    // örnekler (manifest): halka 7@24, birikinti 8@8, rüzgâr 10@24, mermiler döngü
+    expect([PXFX.faks_ring_l1.frames, PXFX.faks_ring_l1.fps]).toEqual([7, 24]);
+    expect([PXFX.legacy_pool.frames, PXFX.legacy_pool.fps]).toEqual([8, 8]);
+    expect([PXFX.lodos_gust.frames, PXFX.lodos_gust.fps]).toEqual([10, 24]);
+    for (const n of [
+      'kv_proj',
+      'altinkv_proj',
+      'hbub_proj',
+      'hallettik_proj',
+      'tepsi_cay',
+      'cayocagi_tray',
+    ] as const)
+      expect(PXFX[n].loop, n).toBe(true);
+    for (const n of HERO.filter((k) => !/_proj$|tepsi_cay|cayocagi_tray/.test(k)))
+      expect(pxDef(n).loop, n).toBe(false);
+  });
+  it('her şerit 1 px #15171c dış çizgili (PixelLab rüzgâr/isabet/çay dahil, prep aracı ekler)', () => {
+    for (const n of HERO) expect(bare(n), n).toBe(0);
+  });
+  it('halka şeritleri verideki alanla aynı boy (hasar alanı değişmez, efekt ×1)', () => {
+    const r = (id: string, i: number) => (WD[id].r as number[])[i];
+    expect(pxDef('faks_ring_l1').ring).toBe(r('faks', 0));
+    expect(pxDef('faks_ring_l2').ring).toBe(r('faks', 1));
+    expect(pxDef('faks_ring_l3').ring).toBe(r('faks', 2));
+    expect(pxDef('telgraf_ring').ring).toBe(r('telgraf', 0));
+    expect(pxDef('legacy_pool').ring).toBe(r('legacy', 2));
+    expect(pxDef('monolit_pool').ring).toBe(r('monolit', 0));
+    expect(pxDef('hbub_pop').ring).toBe(r('hallederiz', 2));
+    expect(pxDef('hallettik_pop').ring).toBe(r('hallettik', 0));
+    // halka karenin içine sığar (yatay yarıçap ≤ çapadan kenara)
+    for (const n of ['faks_ring_l1', 'faks_ring_l2', 'faks_ring_l3', 'telgraf_ring'] as const) {
+      const d = pxDef(n);
+      expect(d.ring! <= Math.min(d.ax, d.w - d.ax), n).toBe(true);
+    }
+  });
+  it('faks halkası: seviyenin yarıçapına göre şerit, Telgraf altın halka', () => {
+    const r = WD.faks.r as number[];
+    expect(faksRingPx('faks', r[0])).toBe('faks_ring_l1');
+    expect(faksRingPx('faks', r[1])).toBe('faks_ring_l2');
+    expect(faksRingPx('faks', r[2])).toBe('faks_ring_l3');
+    expect(faksRingPx('faks', r[0] * 0.6)).toBe('faks_ring_l1'); // Tadil B küçük halkalar
+    expect(faksRingPx('telgraf', 74)).toBe('telgraf_ring');
+  });
+  it('şekil süresi: halka eski 0,3 sn halka kadar, rüzgâr menzili şerit boyunda (uç en çok ~20 px taşar)', () => {
+    for (const n of ['faks_ring_l1', 'faks_ring_l2', 'faks_ring_l3', 'telgraf_ring'] as const)
+      expect(Math.abs(pxDur(n) - 0.3), n).toBeLessThan(0.02);
+    const reach = (n: 'lodos_gust' | 'poyraz_gust') => pxDef(n).w - pxDef(n).ax;
+    const len = WD.lodos.len as number[],
+      plen = (WD.poyraz.len as number[])[0];
+    expect(reach('lodos_gust')).toBeGreaterThanOrEqual(len[2]);
+    expect(reach('lodos_gust') - len[0]).toBeLessThanOrEqual(50); // l1 80: uç 48 px öne (manifest: kabul)
+    expect(reach('poyraz_gust')).toBeGreaterThanOrEqual(plen);
+    expect(reach('poyraz_gust') - plen).toBeLessThanOrEqual(20);
+    // rüzgâr eni şeridin yüksekliğine sığar
+    expect(pxDef('lodos_gust').h).toBeGreaterThanOrEqual((WD.lodos.w as number[])[2]);
+    expect(pxDef('poyraz_gust').h).toBeGreaterThanOrEqual((WD.poyraz.w as number[])[0]);
+  });
+  it('rüzgâr yönü: sağ/sol aynalı, aşağı/yukarı ±90°, çapraz en yakın ana yön, NaN güvenli', () => {
+    expect(gustPose(1, 0)).toEqual({ flip: false, rot: 0 });
+    expect(gustPose(-1, 0)).toEqual({ flip: true, rot: 0 });
+    expect(gustPose(0, 1)).toEqual({ flip: false, rot: Math.PI / 2 });
+    expect(gustPose(0, -1)).toEqual({ flip: false, rot: -Math.PI / 2 });
+    expect(gustPose(-0.8, 0.6)).toEqual({ flip: true, rot: 0 });
+    expect(gustPose(0.3, -0.95).rot).toBe(-Math.PI / 2);
+    expect(gustPose(NaN, NaN)).toEqual({ flip: false, rot: 0 });
+    expect(GUST_HITS).toBe(3);
+  });
+  it('birikinti kareleri: doğuş 0–1 bir kez, döngü 2–5, son 0,25 sn 6–7; en kısa ömre sığar', () => {
+    expect(poolIdx('legacy_pool', 0, 3)).toBe(0);
+    expect(poolIdx('legacy_pool', 0.13, 3)).toBe(1);
+    expect(poolIdx('legacy_pool', 0.25, 3)).toBe(2);
+    expect(poolIdx('legacy_pool', 0.75, 3)).toBe(2 + (4 % 4)); // 6. kare sayımı → döngü başa
+    for (let t = 0.25; t < 3 - POOL_END; t += 0.05) {
+      const k = poolIdx('legacy_pool', t, 3);
+      expect(k >= 2 && k <= 5, `t ${t}`).toBe(true);
+    }
+    expect(poolIdx('legacy_pool', 3 - 0.2, 3)).toBe(6);
+    expect(poolIdx('legacy_pool', 3 - 0.05, 3)).toBe(7);
+    expect(poolIdx('monolit_pool', 10, 7)).toBe(7);
+    expect(poolIdx('legacy_pool', NaN, NaN)).toBe(0);
+    // en kısa Legacy ömrü (3 sn) doğuş + sönüşten uzun
+    const min = Math.min(...(WD.legacy.life as number[]));
+    expect(2 / PXFX.legacy_pool.fps + POOL_END).toBeLessThan(min);
+    expect(poolPx(false)).toBe('legacy_pool');
+    expect(poolPx(true)).toBe('monolit_pool');
+  });
+  it('isabet eşlemesi: evrim kendi şeridi, rüzgâr kendisi çizer, diğer silahlar eski kıvılcım', () => {
+    expect(heroHit('faks')?.px).toBe('faks_hit');
+    expect(heroHit('telgraf')?.px).toBe('telgraf_hit');
+    expect(heroHit('monolit')?.px).toBe('legacy_hit');
+    expect(heroHit('altinkv')?.px).toBe('altinkv_hit');
+    expect(heroHit('cayocagi')?.px).toBe('cay_splash');
+    expect(heroHit('lodos')).toBeNull();
+    expect(heroHit('poyraz')).toBeNull();
+    expect(heroHit('kase')).toBeUndefined();
+    expect(heroHit(undefined)).toBeUndefined();
+    // her evrim tabloda, temeliyle aynı kahramanın şeridinde
+    for (const id of Object.keys(HERO_HIT)) {
+      const b = WD[id]?.base;
+      expect(WD[id], id).toBeDefined();
+      if (b) expect(b in HERO_HIT, `${id} → ${b}`).toBe(true);
+    }
+  });
+  it('Altın Kartvizit izi: 2 karede bir, ömrü kısa → kart başına en çok 3 canlı', () => {
+    expect(KV_TRAIL_DT).toBeCloseTo(2 / 16);
+    expect(Math.ceil(pxDur('altinkv_spark') / KV_TRAIL_DT)).toBeLessThanOrEqual(3);
   });
 });

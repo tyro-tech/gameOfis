@@ -81,6 +81,21 @@ describe('vfx: SparkPool (iPhone bütçesi)', () => {
     p.tick(NaN);
     expect(p.used).toBe(1);
   });
+  it('T9b seçenekleri: çapa, ayak derinliği, yön aynası; verilmezse eski davranış', () => {
+    const p = new SparkPool(4, 2);
+    expect(p.spawn('lodos_hit_', 0, 7, 10, 20, 0.35, 1, 1, { org: [0.3, 0.5], d: 40.5, flip: true })).toBe(
+      true,
+    );
+    expect(p.spawn('lodos_hit_', 0, 7, 10, 20, 0.35, 1, 1, { flip: true })).toBe(true);
+    p.spawn('kv_hit_', 0, 4, 0, 0, 0.2, 1);
+    const [a, b, c] = p.slots.filter((s) => s.live);
+    expect(a.org).toEqual([0.3, 0.5]);
+    expect(a.d).toBe(40.5);
+    expect(a.flip && b.flip).toBe(true); // yön aynası sırayı ezer
+    expect(b.org).toBeUndefined();
+    expect(Number.isNaN(b.d) && Number.isNaN(c.d)).toBe(true); // havuz derinliği
+    expect(SparkPool.frame(a)).toBe('lodos_hit_0');
+  });
 });
 
 describe('FB8 hasar sayısı bir tık küçük (numFontPx)', () => {

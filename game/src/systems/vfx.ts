@@ -83,6 +83,15 @@ export interface Spark {
   /** tam sayı ölçek */
   sc: number;
   live: boolean;
+  /** T9b PixelLab isabeti: çapa (origin; yoksa orta) ve derinlik (ayak sırası; NaN = havuzun derinliği) */
+  org?: readonly [number, number];
+  d: number;
+}
+/** T9b: isabet şeridinin çapası, ayak derinliği, yöne göre aynalama (verilmezse sırayla değişir). */
+export interface SparkOpt {
+  org?: readonly [number, number];
+  d?: number;
+  flip?: boolean;
 }
 
 /** Sabit kapasiteli kıvılcım havuzu (saf; Phaser yok). */
@@ -106,6 +115,7 @@ export class SparkPool {
       flip: false,
       sc: 1,
       live: false,
+      d: NaN,
     }));
   }
   get used() {
@@ -130,6 +140,7 @@ export class SparkPool {
     T: number,
     pri: number,
     sc = 1,
+    opt?: SparkOpt,
   ): boolean {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !(T > 0) || n < 1) return false;
     if (pri === 0 && this.lightN >= this.lightCap) return false;
@@ -160,7 +171,10 @@ export class SparkPool {
     slot.T = T;
     slot.pri = pri;
     slot.sc = Math.max(1, Math.round(sc));
-    slot.flip = (this.flipN++ & 1) === 1;
+    const alt = (this.flipN++ & 1) === 1;
+    slot.flip = opt?.flip ?? alt;
+    slot.org = opt?.org;
+    slot.d = opt?.d ?? NaN;
     slot.live = true;
     if (pri === 0) this.lightN++;
     return true;
@@ -237,6 +251,7 @@ export class VfxImgPool {
     flip = false,
     origin?: readonly [number, number],
     depth?: number,
+    rot = 0,
   ) {
     if (this.n >= this.max || alpha <= 0.01 || !Number.isFinite(x) || !Number.isFinite(y)) return;
     let m = this.imgs[this.n];
@@ -247,9 +262,10 @@ export class VfxImgPool {
     this.n++;
     const ox = origin?.[0] ?? 0.5,
       oy = origin?.[1] ?? 0.5,
-      d = depth ?? this.depth;
+      d = depth !== undefined && Number.isFinite(depth) ? depth : this.depth;
     if (m.originX !== ox || m.originY !== oy) m.setOrigin(ox, oy);
     if (m.depth !== d) m.setDepth(d);
+    if (m.rotation !== rot) m.setRotation(rot); // T9b rüzgâr: yalnız ±90° (piksel ızgarası bozulmaz)
     m.setPosition(Math.round(x), Math.round(y))
       .setScale(sc)
       .setFlipX(flip)

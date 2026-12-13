@@ -248,6 +248,103 @@ export const PXFX = {
     boss: true,
   },
   gm_dash_hit: { file: 'gm-dash-hit.png', w: 25, h: 23, frames: 10, fps: 16, ax: 12, ay: 12, loop: false },
+  // T9b kahraman silahları (PixelLab dalga 2 + el çizimi; game/tools/pxfx-hero-prep.mjs). Hepsi dünya ölçeği ×1
+  faks_ring_l1: {
+    file: 'faks-ring-l1.png',
+    w: 94,
+    h: 78,
+    frames: 7,
+    fps: 24,
+    ax: 47,
+    ay: 39,
+    loop: false,
+    ring: 40,
+  },
+  faks_ring_l2: {
+    file: 'faks-ring-l2.png',
+    w: 110,
+    h: 91,
+    frames: 7,
+    fps: 24,
+    ax: 55,
+    ay: 45,
+    loop: false,
+    ring: 48,
+  },
+  faks_ring_l3: {
+    file: 'faks-ring-l3.png',
+    w: 130,
+    h: 107,
+    frames: 7,
+    fps: 24,
+    ax: 65,
+    ay: 53,
+    loop: false,
+    ring: 58,
+  },
+  telgraf_ring: {
+    file: 'telgraf-ring.png',
+    w: 162,
+    h: 132,
+    frames: 7,
+    fps: 24,
+    ax: 81,
+    ay: 66,
+    loop: false,
+    ring: 74,
+  },
+  faks_hit: { file: 'faks-hit.png', w: 13, h: 13, frames: 4, fps: 20, ax: 6, ay: 6, loop: false },
+  telgraf_hit: { file: 'telgraf-hit.png', w: 13, h: 13, frames: 4, fps: 20, ax: 6, ay: 6, loop: false },
+  legacy_pool: {
+    file: 'legacy-pool.png',
+    w: 62,
+    h: 46,
+    frames: 8,
+    fps: 8,
+    ax: 31,
+    ay: 23,
+    loop: false,
+    ring: 28,
+  },
+  monolit_pool: {
+    file: 'monolit-pool.png',
+    w: 82,
+    h: 92,
+    frames: 8,
+    fps: 8,
+    ax: 41,
+    ay: 62,
+    loop: false,
+    ring: 38,
+  },
+  legacy_hit: { file: 'legacy-hit.png', w: 13, h: 13, frames: 4, fps: 20, ax: 6, ay: 6, loop: false },
+  kv_proj: { file: 'kv-proj.png', w: 13, h: 10, frames: 4, fps: 16, ax: 6, ay: 5, loop: true },
+  altinkv_proj: { file: 'altinkv-proj.png', w: 13, h: 10, frames: 4, fps: 16, ax: 6, ay: 5, loop: true },
+  altinkv_spark: { file: 'altinkv-spark.png', w: 7, h: 7, frames: 3, fps: 15, ax: 3, ay: 3, loop: false },
+  kv_hit: { file: 'kv-hit.png', w: 15, h: 13, frames: 4, fps: 20, ax: 7, ay: 6, loop: false },
+  altinkv_hit: { file: 'altinkv-hit.png', w: 15, h: 13, frames: 4, fps: 20, ax: 7, ay: 6, loop: false },
+  hbub_proj: { file: 'hbub-proj.png', w: 17, h: 14, frames: 3, fps: 6, ax: 8, ay: 6, loop: true },
+  hallettik_proj: { file: 'hallettik-proj.png', w: 21, h: 17, frames: 2, fps: 6, ax: 10, ay: 7, loop: true },
+  hbub_pop: { file: 'hbub-pop.png', w: 62, h: 56, frames: 7, fps: 20, ax: 31, ay: 30, loop: false, ring: 26 },
+  hallettik_pop: {
+    file: 'hallettik-pop.png',
+    w: 74,
+    h: 65,
+    frames: 7,
+    fps: 20,
+    ax: 37,
+    ay: 34,
+    loop: false,
+    ring: 32,
+  },
+  tepsi_cay: { file: 'tepsi-cay.png', w: 11, h: 17, frames: 3, fps: 8, ax: 5, ay: 9, loop: true },
+  cayocagi_tray: { file: 'cayocagi-tray.png', w: 15, h: 17, frames: 3, fps: 8, ax: 7, ay: 10, loop: true },
+  tepsi_trail: { file: 'tepsi-trail.png', w: 4, h: 4, frames: 1, fps: 1, ax: 1, ay: 1, loop: false },
+  lodos_gust: { file: 'lodos-gust.png', w: 136, h: 64, frames: 10, fps: 24, ax: 8, ay: 32, loop: false },
+  poyraz_gust: { file: 'poyraz-gust.png', w: 172, h: 80, frames: 10, fps: 24, ax: 8, ay: 40, loop: false },
+  lodos_hit: { file: 'lodos-hit.png', w: 32, h: 26, frames: 7, fps: 20, ax: 10, ay: 14, loop: false },
+  poyraz_hit: { file: 'poyraz-hit.png', w: 32, h: 30, frames: 7, fps: 20, ax: 14, ay: 15, loop: false },
+  cay_splash: { file: 'cay-splash.png', w: 28, h: 26, frames: 5, fps: 20, ax: 14, ay: 16, loop: false },
 } satisfies Record<string, PxfxDef>;
 
 export type PxfxName = keyof typeof PXFX;
@@ -278,10 +375,21 @@ export function pxIndex(n: PxfxName, t: number): number {
 /** `t` sn'deki kare adı. */
 export const pxAt = (n: PxfxName, t: number) => pxFrame(n, pxIndex(n, t));
 /** Phaser origin'i (çapa / boyut): flipX çapa etrafında aynalar. */
-export const pxOrigin = (n: PxfxName): [number, number] => [def(n).ax / def(n).w, def(n).ay / def(n).h];
+const ORG = new Map<PxfxName, readonly [number, number]>();
+/** Çapa (origin, 0–1). Önbellekli: çizim döngüsünde her kare yeni dizi yaratılmaz. */
+export function pxOrigin(n: PxfxName): readonly [number, number] {
+  let o = ORG.get(n);
+  if (!o) ORG.set(n, (o = [def(n).ax / def(n).w, def(n).ay / def(n).h]));
+  return o;
+}
 
+/**
+ * Tuval genişliği: T9b rüzgâr şeritleri 1360 / 1720 px (10 kare), 1024'e sığmıyordu. 2048 her iPhone'un WebGL doku
+ * sınırının (≥ 4096) çok altında.
+ */
+export const PX_SHEET_W = 2048;
 /** Bütün kareler tek tuvalde: raf yerleşimi (1 px aralık, en çok `maxW` geniş). Saf (test). */
-export function pxLayout(maxW = 1024) {
+export function pxLayout(maxW = PX_SHEET_W) {
   const at: Record<string, { x: number; y: number }> = {};
   let x = 0,
     y = 0,
@@ -390,3 +498,59 @@ const HIT_OF: Partial<Record<PxfxName, PxfxName>> = {
   bedo_prompt_proj: 'bedo_prompt_hit',
 };
 export const hitPxOf = (px: PxfxName | undefined): PxfxName => (px && HIT_OF[px]) || 'boss_hit';
+
+/**
+ * T9b kahraman silahı isabeti (vurulan düşmanın noktası; eski `vfx_<silah>_hit_*` ve `gen` kritik yıldızı kıvılcımı
+ * yerine). Anahtar silah kimliği (evrim kendi satırında: Telgraf altın, Altın Kartvizit altın). `dy`: ayaktan yukarı
+ * px (boss'ta iki katı). `null`: silah isabetini kendisi çizer (Lodos/Poyraz: rüzgâr başına en çok 3, yöne göre
+ * aynalı), kıvılcım yok. Tabloda olmayan silah eski kıvılcımla kalır (`undefined`).
+ */
+export const HERO_HIT: Record<string, { px: PxfxName; dy: number } | null> = {
+  faks: { px: 'faks_hit', dy: 10 },
+  telgraf: { px: 'telgraf_hit', dy: 10 },
+  legacy: { px: 'legacy_hit', dy: 8 },
+  monolit: { px: 'legacy_hit', dy: 8 },
+  kartvizit: { px: 'kv_hit', dy: 8 },
+  altinkv: { px: 'altinkv_hit', dy: 8 },
+  tepsitur: { px: 'cay_splash', dy: 6 },
+  cayocagi: { px: 'cay_splash', dy: 6 },
+  lodos: null,
+  poyraz: null,
+};
+export const heroHit = (wid?: string) => (wid && wid in HERO_HIT ? HERO_HIT[wid] : undefined);
+
+/** Faks halkası şeridi (T9b): Telgraf kendi altın halkası; Faks halka yarıçapına en yakın seviye (Tadil B küçük halkaları l1). */
+export function faksRingPx(id: string, R: number): PxfxName {
+  if (id === 'telgraf') return 'telgraf_ring';
+  return R < 44 ? 'faks_ring_l1' : R < 53 ? 'faks_ring_l2' : 'faks_ring_l3';
+}
+
+/** Lodos/Poyraz rüzgârının yerleşimi: ekseni en yakın ana yön; sağa çizili şerit, sol aynalı, aşağı/yukarı ±90°. */
+export function gustPose(ux: number, uy: number): { flip: boolean; rot: number } {
+  if (!Number.isFinite(ux) || !Number.isFinite(uy) || Math.abs(ux) >= Math.abs(uy))
+    return { flip: ux < 0, rot: 0 };
+  return { flip: false, rot: uy > 0 ? Math.PI / 2 : -Math.PI / 2 };
+}
+/** Bir rüzgârda en çok bu kadar isabet efekti (düşman başına bir kez). */
+export const GUST_HITS = 3;
+
+/**
+ * Legacy/Monolit birikintisi karesi (T9b, saf): 0–1 doğuş (bir kez), 2–5 döngü (ömür boyunca), 6–7 son 0,25 sn.
+ * `t` yaş, `life` ömür (sn); NaN → 0.
+ */
+export function poolIdx(n: 'legacy_pool' | 'monolit_pool', t: number, life: number): number {
+  const fps = PXFX[n].fps,
+    a = Number.isFinite(t) && t > 0 ? t : 0,
+    left = Number.isFinite(life) ? life - a : Infinity;
+  if (left < POOL_END) return 6 + Math.min(1, Math.max(0, Math.floor((POOL_END - left) * fps)));
+  const k = Math.floor(a * fps);
+  return k < 2 ? k : 2 + ((k - 2) % 4);
+}
+/** Birikintinin söndüğü son süre (sn, 2 kare). */
+export const POOL_END = 0.25;
+/** Birikinti silahı evrimse (Monolit) büyük şerit. */
+export const poolPx = (evo: boolean): 'legacy_pool' | 'monolit_pool' =>
+  evo ? 'monolit_pool' : 'legacy_pool';
+
+/** Altın Kartvizit izi: kartın 2 karede bir (kart 16 fps) bıraktığı parıltı aralığı (sn). */
+export const KV_TRAIL_DT = 2 / PXFX.altinkv_proj.fps;

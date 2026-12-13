@@ -108,6 +108,7 @@ import { Shatter } from '../systems/shatter';
 import { Debris } from '../systems/debris';
 import { GlowPool } from '../systems/glow';
 import {
+  codePool,
   convTick,
   updateShots,
   updateBeams,
@@ -263,9 +264,26 @@ import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
-import { PXFX_TEX, pxAt, pxDur, pxOrigin, type PxfxName } from '../art/pxfx';
+import {
+  PXFX_TEX,
+  heroHit,
+  poolIdx,
+  poolPx,
+  pxAt,
+  pxDur,
+  pxFrame,
+  pxDef,
+  pxOrigin,
+  type PxfxName,
+} from '../art/pxfx';
 import { DEATH_FX, pickDeath } from '../systems/death-fx';
 const DEATH_CAP = DEATH_FX.cap;
+/** T9b kahraman isabet havuzu: en çok 32 (hafif 20; ağır/kritik yer bulur), tek doku tek batch */
+const PX_HIT_CAP = 32,
+  PX_HIT_LIGHT = 20;
+/** T9b Tepsi Turu izi karesi (sabit; kare başına dize/dizi yaratılmasın) */
+const TRAIL_FR = pxFrame('tepsi_trail', 0),
+  TRAIL_ORG = pxOrigin('tepsi_trail');
 import { mergeNum, mergeTarget } from '../systems/float-merge';
 import { otNeed, otNoSalary } from '../systems/xp-budget';
 import {
@@ -519,7 +537,7 @@ export interface Player {
   freeze: number;
 }
 export interface Fx {
-  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst' | 'px';
+  k: 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst' | 'px';
   x: number;
   y: number;
   R?: number;
@@ -540,6 +558,8 @@ export interface Fx {
   layer?: 'top' | 'y';
   /** `px` top: hedefin ayak y'si (derinlik; efekt hedefin hemen önünde) */
   feet?: number;
+  /** `px` dönüşü (rad; T9b rüzgâr yalnız ±90°) */
+  rot?: number;
 }
 /** Konuşma balonu taşıyabilen her şey (düşman, Murat Bey). */
 export interface Speaker {
@@ -838,7 +858,18 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private rideAfter: CutPanel[] = [];
   tut: TutState | null = null;
   /** yörünge silahlarının o adımdaki noktaları (`f`: atlas karesi; yoksa post-it) */
-  orbit: { x: number; y: number; f?: string }[] = [];
+  /**
+   * Yörünge öğeleri (Post-it, Tepsi Turu). `px` (T9b): PixelLab karesi (çay bardağı / Çay Ocağı tepsisi, ×1), yoksa
+   * atlas `f` (fxUp); `tr` iz (2 ve 4 adım önceki konum, yalnız çizim).
+   */
+  orbit: {
+    x: number;
+    y: number;
+    f?: string;
+    px?: PxfxName;
+    /** iz: açı, yarıçap, merkez, adım başı açı farkı (işaretli) */
+    tr?: { a: number; R: number; cx: number; cy: number; da: number };
+  }[] = [];
   orbitA = 0;
   fx: Fx[] = [];
   /** ölüm piksel dağılması (kozmetik, systems/shatter.ts) */
@@ -963,6 +994,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** T3 PixelLab efektleri (`pxfx` dokusu): isabet (latte/Venti/post) ve ölüm, ikisi de ayak sırasında */
   private pxTop?: VfxImgPool;
   private pxDeath?: VfxImgPool;
+  /**
+   * T9b kahraman silahı isabetleri (faks, Legacy, kartvizit, çay, rüzgâr) ve Altın Kartvizit izi: sabit kapasiteli
+   * havuz (`SparkPool`, simülasyon saati, RNG yok), tek doku `pxfx`; isabet vurulan düşmanın ayak sırasında.
+   */
+  pxSparks = new SparkPool(PX_HIT_CAP, PX_HIT_LIGHT);
+  private pxHitImg?: VfxImgPool;
+  /** T9b Legacy/Monolit birikintisi (zemin; Monolit levhası y sırasında) ve Tepsi Turu izi */
+  private pxGround?: VfxImgPool;
+  private pxTrail?: VfxImgPool;
   /** ölüm efekti seçimi: aynı adımdaki ölüm sayısı ve oynayan efekt sayısı (`systems/death-fx.ts`) */
   private deathRt = -1;
   private deathN = 0;
@@ -1301,12 +1341,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.groundLayer = this.add.graphics().setDepth(-8e5);
     addVfxTexture(this);
     this.sparks.clear();
+    this.pxSparks.clear();
     this.numN = 0;
     this.sparkImg = new VfxImgPool(this, SPARK_D, SPARK_CAP);
     this.decoImg = new VfxImgPool(this, 1e6 + 0.5, 32);
     this.groundImg = new VfxImgPool(this, -8e5 + 1, 24);
     this.pxTop = new VfxImgPool(this, 1e5 + 1, 32, PXFX_TEX); // T8b: boss isabetleri de burada
     this.pxDeath = new VfxImgPool(this, 0, DEATH_CAP, PXFX_TEX);
+    this.pxHitImg = new VfxImgPool(this, 1e5 + 1, PX_HIT_CAP, PXFX_TEX);
+    this.pxGround = new VfxImgPool(this, -8e5 + 2, 40, PXFX_TEX); // birikinti tavanı (projectiles.ts) 40
+    this.pxTrail = new VfxImgPool(this, 1e5 - 0.5, 40, PXFX_TEX);
     this.glow = new GlowPool(this, GLOW_D);
     this.glowUnder = new GlowPool(this, 0, 4);
     this.darkOn = OVERTIME_HOOK;
@@ -2078,11 +2122,36 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private hitFeel(e: Enemy, tier: ReturnType<typeof hitTier>, wid?: string, quiet?: boolean) {
     if (quiet && tier === 'light' && this.quietN++ % 3) return; // birikinti/alan tikleri: üçte bir kıvılcım
     if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) return;
+    // T9b: kahraman silahının PixelLab isabeti (eski aile/`gen` kıvılcımı yerine; kritik yıldızı sayının arkasında kalır)
+    const hh = heroHit(wid);
+    if (hh !== undefined) {
+      if (hh)
+        this.pxSpark(
+          hh.px,
+          e.x,
+          e.y - (e.boss ? 2 : 1) * hh.dy,
+          e.y,
+          tier === 'light' ? 0 : tier === 'heavy' ? 1 : 2,
+        );
+      if (tier === 'crit') this.sparks.star(e.x, e.y - (e.boss ? 36 : 20));
+      return;
+    }
     const fam = sparkFamily(wid ? (WD[wid]?.base ?? wid) : undefined),
       y = e.y - (e.boss ? 20 : 10);
     this.sparks.hit(fam, tier, e.x, y);
     if (tier === 'light') return;
     if (tier === 'crit') this.sparks.star(e.x, e.y - (e.boss ? 36 : 20));
+  }
+  /**
+   * T9b PixelLab isabeti / iz parıltısı (havuzlu; dolunca hafif düşer). `feet` ayak y'si (derinlik, vurulanın hemen
+   * önünde; NaN = üst katman), `flip` yöne göre aynalama (verilmezse sırayla).
+   */
+  pxSpark(px: PxfxName, x: number, y: number, feet = NaN, pri = 0, flip?: boolean) {
+    this.pxSparks.spawn(`${px}_`, 0, pxDef(px).frames, x, y, pxDur(px), pri, 1, {
+      org: pxOrigin(px),
+      d: Number.isFinite(feet) ? feet + 0.5 : NaN,
+      flip,
+    });
   }
   /** Boss evresi değişti (canın yarısı): renk flaşı + kısa vuruş donması (headless'ta yok). */
   private bossPhase(e: Enemy) {
@@ -2543,6 +2612,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // efekt zamanlayıcıları (simülasyon zamanıyla: level-up'ta donar)
     for (const f of this.fx) f.t += dt;
     this.sparks.tick(dt);
+    this.pxSparks.tick(dt);
     for (const f of this.fx) if (f.t >= f.T) f.img?.destroy();
     this.fx = this.fx.filter((f) => f.t < f.T);
     if (p.hurt > 0) p.hurt -= dt;
@@ -3021,16 +3091,44 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // post-it yörüngesi: sprite havuzu
     while (this.orbitSpr.length < this.orbit.length)
       this.orbitSpr.push(this.add.image(0, 0, 'sp', 'postit_0').setDepth(1e5));
+    const T9 = this.pxTrail;
+    T9?.begin();
     this.orbitSpr.forEach((s, i) => {
       const o = this.orbit[i];
       s.setVisible(!!o);
-      if (o) {
+      if (!o) return;
+      if (o.px) {
+        // T9b: Tepsi Turu bardağı / Çay Ocağı tepsisi PixelLab karesinde, karakterlerle aynı ölçek (fxUp yok)
+        const f = pxAt(o.px, this.rt);
+        if (s.texture.key !== PXFX_TEX) s.setTexture(PXFX_TEX, f);
+        else if (s.frame.name !== f) s.setFrame(f);
+        const [ox, oy] = pxOrigin(o.px);
+        if (s.originX !== ox || s.originY !== oy) s.setOrigin(ox, oy);
+        if (s.scaleX !== 1) s.setScale(1);
+        const tr = o.tr;
+        if (tr && T9)
+          for (let j = 2; j <= 4; j += 2) {
+            const b = tr.a - tr.da * j;
+            T9.add(
+              TRAIL_FR,
+              tr.cx + Math.cos(b) * tr.R,
+              tr.cy + Math.sin(b) * tr.R * 0.8 + 4,
+              1,
+              1,
+              false,
+              TRAIL_ORG,
+            );
+          }
+      } else {
         const f = o.f ?? 'postit_0';
-        if (s.frame.name !== f) s.setFrame(f);
-        s.setPosition(Math.round(o.x), Math.round(o.y + 4));
+        if (s.texture.key !== 'sp') s.setTexture('sp', f);
+        else if (s.frame.name !== f) s.setFrame(f);
+        if (s.originX !== 0.5 || s.originY !== 0.5) s.setOrigin(0.5);
         if (s.scaleX !== this.fxUp) s.setScale(this.fxUp);
       }
+      s.setPosition(Math.round(o.x), Math.round(o.y + 4));
     });
+    T9?.end();
     // oyuncu
     const P = PERSONA[this.persona];
     const want = `${P.spr}_${p.moving ? 'walk' : 'idle'}`,
@@ -3153,6 +3251,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     // Legacy Kod birikintileri
     for (const c of this.puddles) {
+      if (codePool(c)) continue; // T9b: Legacy/Monolit PixelLab çukuru (drawVfx); buzlu zemin ve kâğıt yığını burada
       const a = Math.min(1, (c.life - c.t) / 0.6);
       g.fillStyle(0x5be0a3, 0.16 * a).fillEllipse(c.x, c.y, c.R * 2, c.R * 1.4);
       for (const [dx, dy, col] of c.dots) g.fillStyle(col, 0.85 * a).fillRect(c.x + dx, c.y + dy, F, F);
@@ -3209,12 +3308,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     for (const f of this.fx) {
       const a = 1 - f.t / f.T,
         R = f.R ?? 0;
-      if (f.k === 'arc') {
-        g.lineStyle(2 * F, 0xffffff, a);
-        g.beginPath();
-        g.arc(f.x, f.y, R * 0.8, f.dir! > 0 ? -1.2 : Math.PI - 1, f.dir! > 0 ? 1 : Math.PI + 1.2);
-        g.strokePath();
-      } else if (f.k === 'ring') {
+      if (f.k === 'ring') {
         g.lineStyle(F, f.c ?? 0xdff4ff, a);
         g.strokeEllipse(f.x, f.y, R * 2 * (0.3 + f.t / f.T), R * 1.4 * (0.3 + f.t / f.T));
       } else if (f.k === 'fring') {
@@ -3283,19 +3377,6 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         // Excel: her atlama noktasında seçili hücre bloğu
         for (const [x, y] of f.pts ?? [])
           D.add(u < 0.5 ? 'vfx_excel_cell_1' : 'vfx_excel_cell_0', x, y, F, a);
-      } else if (f.k === 'fring' && f.spr === 'faks') {
-        // faks: halkanın çevresinde dalgalanan termal kâğıt şeritleri (6 parça, 3 kare döngü)
-        const fr = Math.floor(f.t / 0.06) % 3;
-        for (let k = 0; k < 6; k++) {
-          const ang = (k / 6) * Math.PI * 2 + 0.3;
-          D.add(
-            `vfx_faks_wave_${(fr + k) % 3}`,
-            f.x + Math.cos(ang) * R * u,
-            f.y + Math.sin(ang) * R * 0.8 * u,
-            F,
-            a,
-          );
-        }
       }
     }
     // lazer: ışının ucunda kırmızı nokta (3 kare nabız)
@@ -3306,17 +3387,39 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       D.add(`vfx_lazer_dot_${Math.floor(b.t / 0.08) % 3}`, ex, ey, F, 1 - b.t / b.T);
     }
     D.end();
-    // Legacy birikintileri: zeminde koyu kod bloğu (birikinti başına bir; en çok 24)
-    G.begin();
-    for (let i = 0; i < this.puddles.length; i++) {
-      const c = this.puddles[i];
-      if (c.ice || (c.w && (WD[c.w]?.base ?? c.w) !== 'legacy')) continue;
-      G.add(`vfx_legacy_block_${i % 3}`, c.x, c.y - 2, F, 0.9 * Math.min(1, (c.life - c.t) / 0.6));
+    // T9b Legacy/Monolit: PixelLab kod çukuru (doğuş → döngü → sönüş), ×1; Monolit levhası y sırasında (düşman
+    // önüne/arkasına doğru girer), Legacy zeminde; kahramanı hiç örtmez (çukur ayağının dibinde doğar, levha 60 px
+    // yükselir: tam y sırası kahramanı siliyordu). Eski yeşil elips, kehribar noktalar ve kod bloğu kalktı.
+    const PG = this.pxGround,
+      heroD = this.p.y - 1;
+    if (PG) {
+      PG.begin();
+      for (const c of this.puddles) {
+        if (!codePool(c)) continue;
+        const n = poolPx(!!WD[c.w ?? '']?.evo);
+        PG.add(
+          pxFrame(n, poolIdx(n, c.t, c.life)),
+          c.x,
+          c.y,
+          1,
+          1,
+          false,
+          pxOrigin(n),
+          n === 'monolit_pool' ? Math.min(c.y, heroD) : undefined,
+        );
+      }
+      PG.end();
     }
-    G.end();
     S.begin();
     for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc * F, 1, s.flip);
     S.end();
+    const H = this.pxHitImg;
+    if (H) {
+      H.begin();
+      for (const s of this.pxSparks.slots)
+        if (s.live) H.add(SparkPool.frame(s), s.x, s.y, 1, 1, s.flip, s.org, s.d);
+      H.end();
+    }
     this.drawPx();
   }
 
@@ -3337,7 +3440,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         sc = f.sc ?? 1;
       if (f.layer === 'y') D.add(fr, f.x, f.y, sc, 1, !!f.flip, o, f.y);
       // isabet (latte/Venti/post/viral): hedefin ayak sırasında, vurulan düşmanın hemen önünde (kahramanı örtmez)
-      else T.add(fr, f.x, f.y, sc, 1, !!f.flip, o, (f.feet ?? f.y) + 0.5);
+      else T.add(fr, f.x, f.y, sc, 1, !!f.flip, o, (f.feet ?? f.y) + 0.5, f.rot ?? 0);
     }
     T.end();
     D.end();
