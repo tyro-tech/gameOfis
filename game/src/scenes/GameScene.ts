@@ -1281,7 +1281,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.sparkImg = new VfxImgPool(this, SPARK_D, SPARK_CAP);
     this.decoImg = new VfxImgPool(this, 1e6 + 0.5, 32);
     this.groundImg = new VfxImgPool(this, -8e5 + 1, 24);
-    this.pxTop = new VfxImgPool(this, 1e5 + 1, 16, PXFX_TEX);
+    this.pxTop = new VfxImgPool(this, 1e5 + 1, 32, PXFX_TEX); // T8b: boss isabetleri de burada
     this.pxDeath = new VfxImgPool(this, 0, DEATH_CAP, PXFX_TEX);
     this.glow = new GlowPool(this, GLOW_D);
     this.glowUnder = new GlowPool(this, 0, 4);
@@ -3075,16 +3075,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         gl.lineStyle(2 * F, 0xffd84d, 1).strokeEllipse(e.x, e.y, (21 + pu * 3) * 2 * F, (8 + pu) * 2 * F);
       drawGate(gl, e.x, e.y, gateAge(e, this.rt)); // giriş kalkanı: dönen kesik halka
     }
-    drawBossTells(this, gl);
-    // Performans Müdürü'nün not bantları: ekran boyu kırmızı sütun, dolunca vurur
-    const wv = this.cameras.main.worldView;
-    for (const b of this.bands) {
-      const u = Math.min(1, b.t / b.T);
-      gl.fillStyle(0xff5d73, b.hit ? 0.55 : 0.1 + 0.22 * u).fillRect(b.x - b.w / 2, wv.y, b.w, wv.height);
-      gl.fillStyle(0xff5d73, 1)
-        .fillRect(b.x - b.w / 2, wv.y, F, wv.height)
-        .fillRect(b.x + b.w / 2 - F, wv.y, F, wv.height);
-    }
+    drawBossTells(this, gl); // T8b: Performans Müdürü'nün not bantları da orada (PixelLab dama sütunu)
     // kıdemli alanı (kesikli halka, prototipteki gibi)
     for (const e of this.en)
       if (e.type === 'kidemli' && !e.dead) {

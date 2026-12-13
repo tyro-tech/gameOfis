@@ -3,6 +3,8 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   BULLET_PX,
+  bulletPx,
+  hitPxOf,
   PXFX,
   PXFX_FRAMES,
   PXFX_NAMES,
@@ -12,6 +14,7 @@ import {
   pxIndex,
   pxLayout,
   pxOrigin,
+  type PxfxName,
 } from './pxfx';
 
 /** T3 PixelLab efektleri: dosya ↔ tablo tutarlılığı, kare adları, yerleşim, kare/ölçek kuralları. */
@@ -162,5 +165,109 @@ describe('pxfx rötuşu (CEO 2026-12-13: halka ince ve kısa, ölüm blokları n
         expect(a === 0 || a === 255, `alfa ${a}`).toBe(true);
         if (X >= 2 * d.w && a) expect(v >>> 8, `kare ${Math.floor(X / d.w)} gri`).not.toBe(0x5c6270);
       }
+  });
+});
+
+describe('T8b boss şeritleri (PixelLab dalga 2)', () => {
+  const OL = 0x15171c;
+  /** kare içi 4-komşu: saydam olmayan, çizgi olmayan pikselin saydam komşusu (kare kenarı da dış sayılır) yok */
+  function bareEdges(n: PxfxName) {
+    const d = pxDef(n),
+      im = rgba(d.file);
+    let bare = 0;
+    for (let f = 0; f < d.frames; f++)
+      for (let y = 0; y < d.h; y++)
+        for (let x = 0; x < d.w; x++) {
+          const v = im.px(f * d.w + x, y);
+          if ((v & 255) === 0 || v >>> 8 === OL) continue;
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            const X = x + dx,
+              Y = y + dy;
+            if (X < 0 || X >= d.w || Y < 0 || Y >= d.h) continue; // kare kenarı: çizgi eklenemez
+            if ((im.px(f * d.w + X, Y) & 255) === 0) {
+              bare++;
+              break;
+            }
+          }
+        }
+    return bare;
+  }
+  const PARTICLES: PxfxName[] = [
+    'boss_hit',
+    'can_grade_hit',
+    'can_band_hit',
+    'summon_mark_gold',
+    'summon_mark_orange',
+    'summon_mark_cyan',
+    'm55_rush_hit',
+    'kuyruk_portion_hit',
+    'kuyruk_ladle_swing',
+    'kuyruk_tray_hit',
+    'kuyruk_tray_proj',
+    'bedo_prompt_hit',
+    'gm_dash_hit',
+  ];
+  it('PixelLab parçacıkları 1 px #15171c dış çizgili (çıplak kenar yok)', () => {
+    for (const n of PARTICLES) expect(bareEdges(n), n).toBe(0);
+  });
+  const T3 = /^(latte|venti|post|viral|death|gm_mail|gm_tell$)/;
+  it('yarı saydam piksel yok (bütün T8b şeritleri)', () => {
+    for (const n of PXFX_NAMES.filter((k) => !T3.test(k))) {
+      const d = pxDef(n),
+        im = rgba(d.file);
+      let semi = 0;
+      for (let y = 0; y < d.h; y++)
+        for (let X = 0; X < d.w * d.frames; X++) {
+          const a = im.px(X, y) & 255;
+          if (a !== 0 && a !== 255) semi++;
+        }
+      expect(semi, n).toBe(0);
+    }
+  });
+  it('Çan bandı vuruşu beyaz çekirdeksiz (tam ekran flaş gibi okunmaz)', () => {
+    const d = pxDef('can_band_hit'),
+      im = rgba(d.file);
+    let white = 0;
+    for (let y = 0; y < d.h; y++)
+      for (let X = 0; X < d.w * d.frames; X++) if (im.px(X, y) >>> 8 === 0xffffff) white++;
+    expect(white).toBe(0);
+  });
+  it('Hayro öncü uyarısı zemin halkasından ayrı: kesikler beyaz, koyu altın kesik yok', () => {
+    const d = pxDef('lead_tell_kuyruk'),
+      im = rgba(d.file);
+    let white = 0;
+    for (let y = 0; y < d.h; y++)
+      for (let X = 0; X < d.w * d.frames; X++) {
+        const c = im.px(X, y) >>> 8;
+        if ((im.px(X, y) & 255) === 0) continue;
+        expect(c).not.toBe(0x8a6d00);
+        if (c === 0xffffff) white++;
+      }
+    expect(white).toBeGreaterThan(100);
+  });
+  it('boss mermileri PixelLab karesine, isabetleri kendi şeridine bağlı', () => {
+    expect(bulletPx('tray', 'kuyruk', 'tray')).toBe('kuyruk_tray_proj');
+    expect(bulletPx('gradeD')).toBe('can_grade_proj');
+    expect(bulletPx('gradeC')).toBe('can_grade_proj');
+    expect(bulletPx('prompt', 'bedo', 'ring')).toBe('bedo_prompt_proj');
+    expect(bulletPx('weekend', 'gm', 'mail')).toBe('gm_mail_proj');
+    expect(bulletPx('weekend', 'gm', 'ring')).toBe('gm_ring_proj');
+    expect(bulletPx('nope')).toBeUndefined();
+    expect(hitPxOf('kuyruk_tray_proj')).toBe('kuyruk_tray_hit');
+    expect(hitPxOf('gm_mail_proj')).toBe('boss_hit');
+    expect(hitPxOf(undefined)).toBe('boss_hit');
+  });
+  it('uyarı şeritleri uyarı süresi kadar (tele ms = kare / fps)', () => {
+    expect(pxDur('lead_tell')).toBeCloseTo(0.6);
+    expect(pxDur('kuyruk_portion_tell')).toBeCloseTo(0.8);
+    expect(pxDur('m55_rush_tell')).toBeCloseTo(0.9);
+    expect(pxDef('can_grades_tell').boss).toBe(true);
+    expect(pxDef('gm_dash_ghost').boss).toBe(true);
+    expect(pxDef('boss_hit').boss).toBeUndefined();
   });
 });

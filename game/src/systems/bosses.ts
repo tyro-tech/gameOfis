@@ -13,7 +13,25 @@ import { Encounter } from './encounter';
 import type { Line } from './lines/types';
 import { line } from './lines/book';
 import { leadBegin, leadReady } from './boss-lead-fx';
-import { BULLET_PX, PXFX_TEX, pxAt, pxFrame, pxOrigin } from '../art/pxfx';
+import { bulletPx, hitPxOf, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
+import {
+  aimDashes,
+  BAND_AFTER,
+  bandFrame,
+  bandTiles,
+  BossTellArt,
+  CAN_PEN,
+  dirFrame,
+  laneArrows,
+  leadTellOf,
+  ringRot,
+  ringTellOf,
+  spritePoint,
+  summonMarkOf,
+  TELL_GROUND_D,
+  tellIdx,
+  zoneArt,
+} from './boss-tell-art';
 import { GmTellArt } from './gm-tell-art';
 import {
   attacksOf,
@@ -74,6 +92,8 @@ export interface EnemyBullet {
   turn?: number;
   dead?: boolean;
   spr: Phaser.GameObjects.Image;
+  /** PixelLab mermi karesi (T3/T8b `bulletPx`; yoksa atlas `<k>_0`); isabeti `hitPxOf` */
+  px?: PxfxName;
 }
 export interface Band {
   x: number;
@@ -128,15 +148,17 @@ const colors: Record<string, number> = {};
 const col = (c = '#ffd84d') => (colors[c] ??= parseInt(c.slice(1), 16));
 
 /**
- * Boss saldırı uyarıları (zemine çizilir, GameScene.drawFx): her saldırı kendi şeklinin uyarısını, vuruş testiyle
- * aynı geometriyle çizer (koni `conePoly`, elips r × ry, atılma `lineRect`; mermi uyarısı ateş açılarında).
- * Bant uyarısı GameScene'de (`s.bands`).
+ * Boss saldırı uyarıları (GameScene.drawFx): her saldırı kendi şeklinin uyarısını vuruş testiyle aynı geometride
+ * gösterir. T8b: PixelLab şeritleri (`boss-tell-art.ts`, yalnız görsel) — öncü halka, çağırma yarığı, alanlar,
+ * mermi halkası, Performans Müdürü kalem ucu ve bant sütunu; şeridi olmayan şekiller (nişan, koni, atılma şeridi
+ * kenarı) yarı saydam dolgu yerine opak kesikli çizgi. Şerit uyarı süresince oynar (`tellIdx(u)`).
  */
 export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
   const pu = 0.5 + 0.5 * Math.sin(s.rt * 18),
-    // FB8: uyarı çizgileri/noktaları bir basamak kalın; vuruş alanını gösteren şerit, yay, elips sınırları aynı
+    // FB8: uyarı çizgileri bir basamak kalın; vuruş alanını gösteren şerit, yay, elips sınırları aynı
     F = s.fxUp;
   GmTellArt.begin(s);
+  BossTellArt.begin(s);
   for (const e of s.bosses) {
     if (e.dead || e.seg || !e.atk) continue;
     const st = e.atk;
@@ -148,76 +170,117 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
         if (st.busy !== d.id || (e.wind ?? 0) <= 0) continue;
         const u = 1 - e.wind! / T;
         if (d.shape === 'line') {
-          // atılma şeridi (yön kilitli), dolarak koyulaşır; genişlik = gövde erimi, uzunluk = atılma yolu + erim
+          // atılma şeridi (yön kilitli): opak kenarlar + uca kayan PixelLab okları (genişlik = gövde erimi,
+          // uzunluk = atılma yolu + erim; alan aynı)
           const ux = e.ddx ?? 0,
             uy = e.ddy ?? 0,
             L = lineLen(d, e.spd),
             pts = lineRect(e.x, oy, ux, uy, L, d.w!),
-            ex = e.x + ux * L,
-            ey = oy + uy * L,
-            nx = (-uy * d.w!) / 2,
-            ny = (ux * d.w!) / 2;
-          g.fillStyle(c, 0.12 + 0.3 * u).fillPoints(pts as Phaser.Math.Vector2[], true); // fillPoints yalnız x, y okur
-          g.lineStyle(F, c, 0.6 + 0.4 * pu);
+            fr = dirFrame(ux, uy);
+          g.lineStyle(F, c, 1);
           g.lineBetween(pts[0].x, pts[0].y, pts[1].x, pts[1].y).lineBetween(
             pts[3].x,
             pts[3].y,
             pts[2].x,
             pts[2].y,
           );
-          g.fillStyle(c, 0.7 + 0.3 * pu).fillTriangle(
-            ex + ux * 10,
-            ey + uy * 10,
-            ex + nx * 0.5,
-            ey + ny * 0.5,
-            ex - nx * 0.5,
-            ey - ny * 0.5,
-          );
+          for (const k of laneArrows(L, u)) BossTellArt.add(s, 'gm_dash_tell', fr, e.x + ux * k, oy + uy * k);
         } else {
-          // koni: durduğu sürece dolan dilim (vuruş testiyle aynı r ve arc)
-          const pts = conePoly(e.x, oy, st.dir ?? 0, d.r!, d.arc!);
-          g.fillStyle(c, 0.12 + 0.3 * u).fillPoints(pts as Phaser.Math.Vector2[], true);
-          g.lineStyle(F, c, 0.5 + 0.5 * pu).strokePoints(pts as Phaser.Math.Vector2[], true);
+          // koni (kepçe): şeridi yalnız vuruş anı (`kuyruk_ladle_swing`); uyarı opak dış çizgi + dolan yay (r × u)
+          const pts = conePoly(e.x, oy, st.dir ?? 0, d.r!, d.arc!) as Phaser.Math.Vector2[];
+          g.lineStyle(F, 0x15171c, 1).strokePoints(pts, true);
+          g.lineStyle(F, c, 0.75 + 0.25 * pu).strokePoints(pts, true);
+          const a0 = (st.dir ?? 0) - ((d.arc! / 2) * Math.PI) / 180,
+            a1 = (st.dir ?? 0) + ((d.arc! / 2) * Math.PI) / 180;
+          g.lineStyle(2 * F, c, 1)
+            .beginPath()
+            .arc(e.x, oy, d.r! * u, a0, a1)
+            .strokePath();
         }
         continue;
       }
       if (d.shape === 'zone') {
-        // alan: dolan elips (vuruş alanı) + üstüne kapanan halka
         const z = st.zone[d.id];
         if (!z) continue;
         const u = Math.min(1, z.t / T),
-          R = d.r!,
+          art = zoneArt(e.type, d.id);
+        if (art) {
+          // alan elipsi şeridin içinde (r × ry birebir): porsiyon yukarıdan düşer (ayak sırası), iş saati zeminde
+          BossTellArt.add(s, art.tell, tellIdx(art.tell, u), z.x, z.y, {
+            depth: art.ground ? TELL_GROUND_D : z.y - 0.5,
+          });
+          continue;
+        }
+        // şeridi olmayan alan: dolan elips (vuruş alanı) + üstüne kapanan halka
+        const R = d.r!,
           Ry = R * d.ry!;
         g.fillStyle(c, 0.1 + 0.25 * u).fillEllipse(z.x, z.y, R * 2, Ry * 2);
         g.lineStyle(F, c, 0.6 + 0.4 * pu).strokeEllipse(z.x, z.y, R * 2 * (2 - u), Ry * 2 * (2 - u));
         g.lineStyle(F, c, 0.5).strokeEllipse(z.x, z.y, R * 2, Ry * 2);
         continue;
       }
-      if (d.shape === 'band') continue; // GameScene çizer
+      if (d.shape === 'band') continue; // bantlar aşağıda (s.bands)
       if (d.shape === 'retinue' && !leadReady(s, e)) continue;
       const t = st.t[d.id] ?? 9;
       if (t >= T || !active(e, d)) continue;
       const u = 1 - t / T;
       if (d.shape === 'retinue') {
-        // maiyet: boss'a kapanan toplanma halkası (sahadakiler arkasına dizilecek)
-        const R = 64 - 40 * u;
-        g.lineStyle(F, c, 0.3 + 0.5 * pu).strokeEllipse(e.x, e.y, R * 2, R * 1.4);
-        g.lineStyle(F, c, 0.2 + 0.4 * u).strokeEllipse(e.x, e.y, 48, 34);
+        // maiyet: boss'a kapanan kesikli halka + içe bakan oklar (boss renginde; Hayro'da beyaz kesik, zayıf yan 1)
+        const px = leadTellOf(e.type);
+        BossTellArt.add(s, px, tellIdx(px, u), e.x, e.y);
         continue;
       }
       if (d.shape === 'fan' || d.shape === 'volley') {
-        // nişan çizgileri: ateş açılarının aynısı (aimAt)
+        // nişan: ateş açılarının aynısı (aimAt), dışa dolan opak kesikler (koyu altlık + boss rengi)
         const a0 = aimAt(s, e.x, oy),
-          as = d.shape === 'fan' ? fanAngles(a0, d.count!, d.spread!) : [a0];
-        g.lineStyle(F, c, 0.25 + 0.55 * u);
-        for (const a of as) g.lineBetween(e.x, oy, e.x + Math.cos(a) * d.tl!, oy + Math.sin(a) * d.tl!);
+          as = d.shape === 'fan' ? fanAngles(a0, d.count!, d.spread!) : [a0],
+          dash = aimDashes(d.tl!, u);
+        for (const [w, cc] of [
+          [F + 2, 0x15171c],
+          [F, c],
+        ] as const) {
+          g.lineStyle(w, cc, 1);
+          for (const a of as) {
+            const cx = Math.cos(a),
+              sy = Math.sin(a);
+            for (const [d0, d1] of dash)
+              g.lineBetween(e.x + cx * d0, oy + sy * d0, e.x + cx * d1, oy + sy * d1);
+          }
+        }
+        // Performans Müdürü: kırmızı kalemin ucunda büyüyen nişan yıldızı (boss ölçeğinde, sprite'a bağlı)
+        if (e.type === 'can' && d.id === 'grades' && e.spr?.active) {
+          const sp = e.spr,
+            sc = Math.abs(sp.scaleX),
+            [x, y] = spritePoint(
+              sp.x,
+              sp.y,
+              sp.displayOriginX,
+              sp.displayOriginY,
+              sc,
+              sp.flipX,
+              CAN_PEN.x,
+              CAN_PEN.y,
+            );
+          BossTellArt.add(s, 'can_grades_tell', tellIdx('can_grades_tell', u), x, y, {
+            sc,
+            depth: sp.depth + 0.02,
+          });
+        }
       } else if (d.shape === 'ring') {
-        // halka: mermilerin çıkacağı açılarda büyüyen noktalar
-        const R = 14 + 10 * u;
-        g.fillStyle(c, 0.5 + 0.5 * pu);
-        for (const a of ringAngles(d.count!, d.spin ? e.anim : 0))
-          g.fillRect(Math.round(e.x + Math.cos(a) * R), Math.round(oy + Math.sin(a) * R), 2 * F, 2 * F);
-        g.lineStyle(F, c, 0.2 + 0.4 * u).strokeEllipse(e.x, oy, R * 2, R * 2);
+        // halka: mermilerin çıkacağı açılarda düğümler, halka r 14 → 24 (Bedo boss'la döner)
+        const px = ringTellOf(e.type),
+          ph = d.spin ? e.anim : 0;
+        if (px)
+          BossTellArt.add(s, px, tellIdx(px, u), e.x, oy, {
+            rot: ringRot(ph, d.count!),
+            depth: (e.spr?.depth ?? e.y) + 0.02,
+          });
+        else {
+          const R = 14 + 10 * u;
+          g.fillStyle(c, 1);
+          for (const a of ringAngles(d.count!, ph))
+            g.fillRect(Math.round(e.x + Math.cos(a) * R), Math.round(oy + Math.sin(a) * R), 2 * F, 2 * F);
+        }
       } else if (d.shape === 'spray') {
         // güdümlü mail: çıkış yönleri + T3 PixelLab uyarısı (baş üstü "!", telefon parlaması, kırmızı dış çizgi
         // nabzı; yalnız görsel, tele süresi aynı). Eski yanıp sönen nokta yalnız sprite yoksa
@@ -229,14 +292,36 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           g.lineBetween(e.x, oy, e.x + vx * k, oy + vy * k);
         }
       } else if (d.shape === 'summon') {
-        // çağırma: doğacakları yerde halkalar
-        g.lineStyle(F, c, 0.4 + 0.5 * pu);
-        for (const a of ringAngles(d.count!))
-          g.strokeEllipse(e.x + Math.cos(a) * d.rx!, e.y + Math.sin(a) * d.ry!, 12, 6);
+        // çağırma: doğacakları yerde yarık + ışık sütunu (son karede doğar); ayak sırasında
+        const px = summonMarkOf(e.type),
+          i = tellIdx(px, u);
+        for (const a of ringAngles(d.count!)) {
+          const x = e.x + Math.cos(a) * d.rx!,
+            y = e.y + Math.sin(a) * d.ry!;
+          BossTellArt.add(s, px, i, x, y, { depth: y - 0.5 });
+        }
       }
     }
   }
+  drawBands(s);
   GmTellArt.end(s);
+  BossTellArt.end(s);
+}
+
+/**
+ * Performans Müdürü'nün not bantları (T8b): ekran boyu sütun PixelLab dama karolarıyla (yarı saydam dolgu ve tam
+ * ekran beyaz yok); son %40 sık dama, vuruştan sonra iki kare sık kalır, isabet şeridi `can_band_hit` ayrı (fx).
+ * Genişlik = vuruş genişliği `w` (40, şerit 40).
+ */
+function drawBands(s: GameScene) {
+  if (!s.bands.length) return;
+  const wv = s.cameras.main.worldView;
+  for (const b of s.bands) {
+    const u = Math.min(1, b.t / b.T);
+    if (b.hit && b.t - b.T > BAND_AFTER) continue;
+    const fr = bandFrame(b.t, u, !!b.hit);
+    for (const y of bandTiles(wv.y, wv.height)) BossTellArt.add(s, 'can_band_tell', fr, b.x, y);
+  }
 }
 
 /**
@@ -389,17 +474,32 @@ export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
 
 /** (x, y) çıkışından oyuncunun vurulma noktasına (p.y - 10; çarpışma testiyle aynı) açı. */
 const aimAt = (s: GameScene, x: number, y: number) => Math.atan2(s.p.y - 10 - y, s.p.x - x);
-function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't'>) {
-  // T3: GM maili PixelLab zarfı (`gm_mail_proj`, döngü); diğerleri atlas `<k>_0`. Yalnız görsel
-  const px = BULLET_PX[b.k],
+function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't' | 'px'>) {
+  // T3/T8b: PixelLab mermileri (GM maili/halka zarfı, tepsi, not kâğıdı, prompt; döngü); yoksa atlas `<k>_0`
+  const px = bulletPx(b.k, b.src, b.atk),
     spr = px
       ? s.add
           .image(b.x, b.y, PXFX_TEX, pxFrame(px, 0))
           .setDepth(1e5)
           .setOrigin(...pxOrigin(px))
       : s.add.image(b.x, b.y, 'sp', `${b.k}_0`).setDepth(1e5);
-  s.ebul.push({ ...b, t: 0, spr });
+  s.ebul.push({ ...b, t: 0, spr, px });
 }
+
+/**
+ * T8b tek seferlik PixelLab efekti (isabet, vuruş anı): sahnenin efekt listesine (`GameScene.addFx`, simülasyon
+ * saatiyle yaşlanır, kartta donar). Yalnız görsel: RNG yok, simülasyona dokunmaz; efekt listesi olmayan test
+ * sahnesinde hiçbir şey yapmaz. `feet` derinlik (ayak sırası), `sc` tam sayı ölçek.
+ */
+function pxFx(s: GameScene, px: PxfxName, x: number, y: number, feet: number, flip = false, sc = 1) {
+  if (typeof s.addFx !== 'function' || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  s.addFx({ k: 'px', px, x, y, T: pxDur(px), sc, flip, layer: 'top', feet });
+}
+/** Kahraman gövdesine isabet (manifest: gövde ortası p.y − 12; kahramanın hemen önünde). */
+const heroHit = (s: GameScene, px: PxfxName) => pxFx(s, px, s.p.x, s.p.y - 12, s.p.y + 0.5);
+/** GM atılma artgörüntüsü aralığı (sn) ve son bırakılış / temas efekti (boss başına; yalnız görsel durum). */
+const GHOST_EVERY = 0.08;
+const dashFx = new WeakMap<Enemy, { ghost: number; hit: boolean }>();
 
 /** Vuruş anı geri bildirimi (veri `fx`): sarsıntı, ses, titreşim. Simülasyonu değiştirmez. */
 function feel(s: GameScene, fx: AtkFx | undefined) {
@@ -502,6 +602,27 @@ function fire(s: GameScene, e: Enemy, d: AtkDef) {
 }
 
 /**
+ * T8b GM atılması (yalnız görsel): her `GHOST_EVERY` sn boss'un yerinde kırmızı dama artgörüntüsü (boss ölçeğinde,
+ * boss'un arkasında, aynı aynalama); gövde teması (GameScene temas testiyle aynı elips) atılma başına bir kez
+ * `gm_dash_hit`.
+ */
+function dashArt(s: GameScene, e: Enemy, dt: number) {
+  const st = dashFx.get(e);
+  if (!st) return;
+  st.ghost -= dt;
+  if (st.ghost <= 0) {
+    st.ghost += GHOST_EVERY;
+    const sc = Math.max(1, Math.abs(e.spr?.scaleX ?? s.fxUp ?? 1));
+    pxFx(s, 'gm_dash_ghost', e.x, e.y, e.y - 1, !!e.spr?.flipX, sc);
+  }
+  const p = s.p;
+  if (!st.hit && Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < e.r + 6) {
+    st.hit = true;
+    heroHit(s, 'gm_dash_hit');
+  }
+}
+
+/**
  * Meşgul eden şekiller (cone, line): hazırlık (`e.wind`, uyarı = `tele`) → vuruş. Meşgulken hareket kipi döner ve
  * sonraki saldırılar bu adım işlenmez (prototip: kepçe sırasında tepsi sayacı, atılma sırasında hiçbir şey).
  */
@@ -512,6 +633,7 @@ function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 
   if (d.cdFrom === 'start') st.t[d.id] -= dt; // kepçe: bekleme hazırlık sırasında da akar
   if (st.busy === d.id) {
     if (d.shape === 'line' && (e.dash ?? 0) > 0) {
+      dashArt(s, e, dt);
       e.dash! -= dt;
       if (e.dash! <= 0) {
         st.busy = undefined;
@@ -526,10 +648,16 @@ function busyStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 
     if (d.shape === 'line') {
       // yön hazırlık başında kilitlendi (yerdeki şerit): oyuncu kaçabilir; hasar gövde teması (GameScene)
       e.dash = d.dash!;
+      dashFx.set(e, { ghost: 0, hit: false });
       return 'dash';
     }
     st.busy = undefined;
-    if (inCone(p.x, p.y, e.x, e.y + oy, st.dir!, d.r!, d.arc!)) s.damagePlayer(d.dmg!, e.type, d.id);
+    // T8b: kepçe yayı vuruş anında boss gövdesine (sağa bakan şerit, sola dönükse aynalı; boss'un önünde)
+    pxFx(s, 'kuyruk_ladle_swing', e.x, e.y + oy, e.y + 0.5, e.face < 0);
+    if (inCone(p.x, p.y, e.x, e.y + oy, st.dir!, d.r!, d.arc!)) {
+      s.damagePlayer(d.dmg!, e.type, d.id);
+      heroHit(s, 'boss_hit');
+    }
     if (d.weak) openWeak(s, e); // Faz E zaafı: kepçe vuruşundan sonra nefes
     return 'wind';
   }
@@ -561,7 +689,13 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
   if (z) {
     z.t += dt;
     if (z.t >= teleS(d)) {
-      if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) s.damagePlayer(d.dmg!, e.type, d.id);
+      // T8b: alanın kendi vuruşu (porsiyon sıçraması / iş saati şok halkası) alan merkezine
+      const art = zoneArt(e.type, d.id);
+      if (art) pxFx(s, art.hit, z.x, z.y, z.y);
+      if (inZone(p.x, p.y, z.x, z.y, d.r!, d.ry!)) {
+        s.damagePlayer(d.dmg!, e.type, d.id);
+        heroHit(s, 'boss_hit');
+      }
       feel(s, d.fx);
       delete st.zone[d.id];
     }
@@ -696,6 +830,7 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
       // Faz D stat basamağı (Ajan Mehmet): boss mermisinden kaçınma ihtimali; kit yoksa RNG çağrılmaz
       if (s.kitDodge > 0 && s.rng.next() < s.kitDodge) continue;
       s.damagePlayer(b.dmg, b.src, b.atk);
+      heroHit(s, hitPxOf(b.px)); // T8b: merminin kendi isabeti (yalnız görsel)
     }
   }
   for (const b of s.ebul) if (b.dead) b.spr.destroy();
@@ -705,18 +840,29 @@ export function updateBossProjectiles(s: GameScene, dt: number) {
     if (b.t >= b.T && !b.hit) {
       b.hit = true;
       feel(s, b.fx);
-      if (inBand(p.x, b.x, b.w)) s.damagePlayer(b.dmg * (b.k ?? 1), b.src, b.atk);
+      // T8b: bant vuruşu kahraman hizasında, ayak çizgisinde (kahramanın arkasında); isabette gövde kıvılcımı
+      pxFx(s, 'can_band_hit', b.x, p.y, p.y - 0.5);
+      if (inBand(p.x, b.x, b.w)) {
+        s.damagePlayer(b.dmg * (b.k ?? 1), b.src, b.atk);
+        heroHit(s, 'boss_hit');
+      }
     }
   }
   s.bands = s.bands.filter((b) => b.t < b.T + 0.3);
 }
 
+/**
+ * Mermi ölçeği istisnası (T8b zayıf yan 2): yok. Tepsi yeniden çizildi (yandan çelik tepsi + iki bardak, koyu
+ * çizgi) ve ×1'de telefonda okunuyor; büyütme gerekirse buraya tam sayı (ör. 2).
+ */
+const TRAY_SC: Partial<Record<PxfxName, number>> = {};
+
 export function syncBossProjectiles(s: GameScene) {
   const F = s.fxUp; // FB8: boss mermisi görseli bir basamak iri (çarpışma yarıçapı değişmez)
   for (const b of s.ebul) {
     b.spr.setPosition(Math.round(b.x), Math.round(b.y));
-    const px = BULLET_PX[b.k],
-      k = px ? 1 : F; // T3: PixelLab karesi karakterlerle aynı ölçekte (fxUp yok)
+    const px = b.px,
+      k = px ? (TRAY_SC[px] ?? 1) : F; // T3: PixelLab karesi karakterlerle aynı ölçekte (fxUp yok)
     if (b.spr.scaleX !== k) b.spr.setScale(k);
     if (px) {
       const fr = pxAt(px, b.t); // T3: zarf döngüsü (simülasyon yaşıyla)
