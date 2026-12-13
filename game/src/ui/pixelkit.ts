@@ -131,6 +131,18 @@ export class Pix {
 
   /** Görseli üret. rim: siluetin sağ/üst-sağ kenarına arka ışık rengi. */
   render(rim?: string): HTMLCanvasElement {
+    const cv = document.createElement('canvas');
+    cv.width = this.w;
+    cv.height = this.h;
+    const cx = cv.getContext('2d')!,
+      img = cx.createImageData(this.w, this.h);
+    img.data.set(this.pixels(rim));
+    cx.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  /** Saf çıktı (DOM yok): RGBA tamponu, `render` ile bayt bayt aynı. Saf sahne modülleri ve testler için. */
+  pixels(rim?: string): Uint8ClampedArray {
     const { w, h, reg } = this,
       at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : reg[y * w + x]),
       filled = (x: number, y: number) => at(x, y) !== -1;
@@ -146,12 +158,7 @@ export class Pix {
         b.x1 = Math.max(b.x1, x);
         b.y1 = Math.max(b.y1, y);
       }
-    const cv = document.createElement('canvas');
-    cv.width = w;
-    cv.height = h;
-    const cx = cv.getContext('2d')!,
-      img = cx.createImageData(w, h),
-      d = img.data;
+    const d = new Uint8ClampedArray(w * h * 4);
     const set = (i: number, hex: string, a = 255) => {
       const n = parseInt(hex.slice(1), 16);
       d[i * 4] = (n >> 16) & 255;
@@ -202,7 +209,6 @@ export class Pix {
           if (reg[i] === -1) continue;
           if (!filled(x + 1, y) || (!filled(x + 1, y - 1) && !filled(x, y - 1))) set(i, rim);
         }
-    cx.putImageData(img, 0, 0);
-    return cv;
+    return d;
   }
 }
