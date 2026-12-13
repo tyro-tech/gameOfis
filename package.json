@@ -56,6 +56,7 @@
     "game:balance": "node game/tools/balance.mjs",
     "balance:gate": "npm run game:build && node game/tools/balance-gate.mjs",
     "balance:sentinel": "node game/tools/balance-gate.mjs --sentinel",
+    "balance:static": "node game/tools/balance-static.mjs",
     "playtest:compare": "node game/tools/playtest-compare.mjs",
     "game:catalog": "node game/tools/codex.mjs",
     "game:unit": "vitest run --root game",

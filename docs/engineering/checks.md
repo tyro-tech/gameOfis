@@ -2,7 +2,7 @@
 title: Kontrol kademeleri
 owner: release-engineer
 status: living
-updated: 2026-12-09
+updated: 2026-12-13
 ---
 
 # Kontrol kademeleri
@@ -18,6 +18,19 @@ updated: 2026-12-09
 ## `check:fast`
 
 `scripts/check-fast.mjs`: adlandırma, lint, format, typecheck, game unit ve build'i sırayla koşar; ardından verilen headless testleri çalıştırır. Test adı `game:test:<ad>` betiğinden, yoksa `game/tests/<ad>.mjs` dosyasından çözülür. Argüman yoksa yalnız statik kademe ve build koşar. Her adımın süresi yazılır; ilk kırmızıda durur. Mevcut `npm run check` değişmedi.
+
+## Denge ön kontrolü (`balance:static`)
+
+`npm run balance:static` (`game/tools/balance-static.mjs`): oyunu koşmadan `wd.json`'u birkaç ms'de tarar. Kontrol ettikleri:
+
+- silah başı DPS (hasar × adet / bekleme);
+- kademe ve evrim çarpanının `balance-spec.md` bandına uyup uymadığı;
+- havuz medyanından uç değerler;
+- veri hataları: kademede düşen hasar, son kademeden zayıf evrim.
+
+Sonuç PASS, CONCERNS, FAIL ya da NOT ASSESSED'dir. Bekleme süresi olmayan alan/yörünge silahları ölçülmez, NOT ASSESSED yazılır; sahte yeşil verilmez. Yalnız FAIL çıkış 1'dir.
+
+`check`'e girmez: push süresi değişmez. Silah sayısı değişince elle koşulur, sonra `balance:gate`. Sinerji, pasif ve kart çarpanlarını görmez; denge kararı botun işidir.
 
 ## CI
 
