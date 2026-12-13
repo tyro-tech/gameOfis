@@ -159,31 +159,26 @@ try {
         ok(pr.kind === 'corners' && !!v, `${tag}: HUD v2 köşe düzeni`);
         ok(!!pr.bar?.visible, `${tag}: boss çubuğu görünür`);
         ok(!pr.plate, `${tag}: baş üstü ad/can plakası yok (çubukla çift olmaz)`);
-        // F6I (Cenk 2026-12-10 "bossun canı boss'un üstüne koy eskisi gibi"): çubuk dünyada, boss'un üstünde ortalı,
-        // kompakt (üst ortada geniş bant yok)
+        // T10 (Cenk 2026-12-13 "boss oyunlardaki gibi ayrı çubuk olsun yukarda"): çubuk HUD'un boss yuvasında, üstte;
+        // boss sprite'ını örtmez (F6I'nin dünyadaki çubuğu kalktı)
         const b = pr.bar?.rect,
           e = pr.bossScr;
-        ok(!!b && b.w <= 240, `${tag}: boss çubuğu kompakt (${b?.w} ≤ 240)`);
+        ok(!!b && JSON.stringify(b) === JSON.stringify(v.boss), `${tag}: boss çubuğu HUD yuvasında`);
+        ok(!!b && b.y + b.h <= pr.H * 0.3, `${tag}: boss çubuğu ekranın üstünde (${b?.y})`);
         ok(
-          !!b &&
-            !!e &&
-            // ortalı ya da ekran kenarına kıstırılmış (boss kenara yakınken çubuk ekranda kalır)
-            (Math.abs(b.x + b.w / 2 - (e.x + e.w / 2)) <= 3 || b.x <= 24 || b.x + b.w >= pr.W - 24) &&
-            // üstünde; üst banda yaklaşınca bandın altına kıstırılıp başına biner (ayakların altına inmez)
-            (b.y + b.h <= e.y + 2 || b.y < e.y + e.h / 2),
-          `${tag}: boss çubuğu boss'un üstünde ortalı (çubuk ${b && [b.x, b.y, b.w, b.h].map(Math.round)}; boss ${e && [e.x, e.y, e.w, e.h].map(Math.round)}; W ${pr.W})`,
+          !!b && (!e || !(b.x < e.x + e.w && e.x < b.x + b.w && b.y < e.y + e.h && e.y < b.y + b.h)),
+          `${tag}: boss çubuğu boss sprite'ını örtmez`,
         );
-        ok(!!b && JSON.stringify(b) !== JSON.stringify(v.boss), `${tag}: üst ortadaki eski yuvada değil`);
         if (pr.touch && pr.W < pr.H) {
-          // F6O: telefonda SV + terfi + bilet 2. satırda tam genişlik; dünyadaki boss çubuğu üst banda (1–2. satır) girmez
+          // F6O: telefonda SV + terfi + bilet 2. satırda tam genişlik; T10: boss çubuğu onun altında tam genişlik
           const st = v.stat;
           ok(
             !!st && st.w >= pr.W - 32 && st.h >= 20 && st.h <= 24,
             `${tag}: 2. satır şeridi (${st && st.w}×${st?.h})`,
           );
           ok(
-            !!b && !!v.band && b.y >= v.band.y + v.band.h,
-            `${tag}: boss çubuğu üst bandın altında (${b?.y} ≥ ${v.band?.h})`,
+            !!b && !!st && b.y >= st.y + st.h && b.w === st.w,
+            `${tag}: boss çubuğu şeridin altında, tam genişlik (${b?.y} ≥ ${st && st.y + st.h}, ${b?.w})`,
           );
         }
         ok(

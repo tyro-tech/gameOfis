@@ -26,8 +26,10 @@ import { reducedMotion } from './ulti-ready-view';
  *
  * Dikey bant (`inline`): tek satır [plaka | çubuk … süre ▪▪]. Yatay/PC: üst satır [plaka … süre ▪▪], altında çubuk.
  *
- * F6I (Cenk 2026-12-10 "bossun canı boss'un üstüne koy eskisi gibi"): çubuk dünyada, boss'un üstünde (`moveTo`,
- * yer `boss-world.ts`); kurulumdaki `r` yalnız ölçü (0,0'da). HUD'un altında (derinlik < 0).
+ * T10 (Cenk 2026-12-13 "boss oyunlardaki gibi ayrı çubuk olsun yukarda, kafasının üstünde görüntüyü engelliyor"):
+ * F6I'nin dünyadaki çubuğu (boss'un üstünde) kalktı; çubuk yine HUD'da, `hud.v2.boss` yuvasında (dikeyde bandın 2.
+ * satırı, tam genişlik; PC'de üst orta, A ile sağ küme arası). Boss ayaktayken hep görünür (ekran dışındayken de;
+ * kenar oku + mesafe ayrıca). Derinlik HUD katmanında (`BOSS_BAR_DEPTH`).
  */
 export interface BossBarState {
   /** tam ad (sığmazsa kısa ad) */
@@ -43,8 +45,8 @@ export interface BossBarState {
   tag: string;
 }
 
-/** F6I: dünyadaki çubuk HUD'un (0) ve balonların (−1) arasında */
-export const BOSS_BAR_DEPTH = -0.5;
+/** T10: HUD katmanı (F6I öncesi gibi; dünya üstü balonların ve plakaların üstünde) */
+export const BOSS_BAR_DEPTH = 7;
 
 const PIP = 6,
   PIP_GAP = 3,
@@ -80,9 +82,6 @@ export class BossBar {
   private lit = false;
   private last = 0;
   private view: TrailView = { fill: 1, ghost: 1, flash: 1 };
-  /** F6I: kabın kayması (çubuk `r`'de kurulur, `moveTo` ile dünyadaki yerine taşınır) */
-  private dx = 0;
-  private dy = 0;
   constructor(
     private scene: Phaser.Scene,
     private r: Rect,
@@ -153,16 +152,6 @@ export class BossBar {
     parts.push(this.plate, this.name, this.tag, ...this.pips);
     this.c = scene.add.container(0, 0, parts).setDepth(BOSS_BAR_DEPTH).setVisible(false);
   }
-  /** F6I: çubuğun sol üst köşesi (mantıksal px; tam sayıya yuvarlanır) */
-  moveTo(x: number, y: number) {
-    const dx = Math.round(x) - this.r.x,
-      dy = Math.round(y) - this.r.y;
-    if (dx !== this.dx || dy !== this.dy) {
-      this.dx = dx;
-      this.dy = dy;
-      this.c.setPosition(dx, dy);
-    }
-  }
   /** ad plakası: tam ad sığmazsa kısa ad; dikeyde çubuk plakanın sağından başlar */
   private layoutName(s: BossBarState) {
     const tg = tagText(s.tag);
@@ -197,8 +186,8 @@ export class BossBar {
     this.fill.setFillStyle(col);
     this.pips.forEach((p, i) => p.setFillStyle(i < s.phase ? 0xffffff : DIM));
   }
-  /** her kare: boss yoksa (null) gizli; `shown` false: boss ekran dışında (iz sürer, çubuk gizli; kenar oku gösterir) */
-  update(s: BossBarState | null, shown = true) {
+  /** her kare: boss yoksa (null) gizli */
+  update(s: BossBarState | null) {
     const now = this.scene.time.now;
     if (!s) {
       if (this.c.visible) this.c.setVisible(false);
@@ -234,31 +223,26 @@ export class BossBar {
     this.ghost.width = barPx(W, v.ghost);
     // çentik: dolgunun içinde mürekkep, boşlukta soluk çizgi (iz/boşluk üstünde de seçilir)
     this.notches.forEach((n, i) => n.setFillStyle(this.notchAt[i] < fw ? INK : DIM));
-    if (this.c.visible !== shown) this.c.setVisible(shown);
+    if (!this.c.visible) this.c.setVisible(true);
   }
   get visible() {
     return this.c.visible;
   }
   /** test/denetim: ekrandaki kutu (mantıksal px) */
   get rect(): Rect {
-    return { ...this.r, x: this.r.x + this.dx, y: this.r.y + this.dy };
+    return { ...this.r };
   }
   /** test/denetim: son karenin dolgu / iz / parlama oranları, piksel genişlikleri, öfke nabzı, plaka ve süre */
   get probe() {
     return {
       ...this.view,
       px: { fill: this.fill.width, ghost: this.ghost.width, flash: this.flash.width },
-      well: { ...this.well, x: this.well.x + this.dx, y: this.well.y + this.dy },
+      well: { ...this.well },
       lit: this.lit,
       name: this.name.text,
       tag: this.tag.visible ? this.tag.text : '',
-      plate: {
-        x: this.plate.x + this.dx,
-        y: this.plate.y + this.dy,
-        w: this.plate.width,
-        h: this.plate.height,
-      },
-      notches: this.notchAt.map((n) => this.well.x + this.dx + n),
+      plate: { x: this.plate.x, y: this.plate.y, w: this.plate.width, h: this.plate.height },
+      notches: this.notchAt.map((n) => this.well.x + n),
     };
   }
   destroy() {

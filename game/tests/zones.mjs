@@ -185,6 +185,8 @@ const probe = () => {
       ...(h.v2?.stat ? [['şerit', h.v2.stat]] : []),
       ...(h.esc ? [['esc', h.esc]] : []),
       ...chips.map((c, i) => [`çip${i}`, c]),
+      // T10: boss çubuğu yine HUD'da (üst bant öğesi)
+      ...(U.bossBar?.visible ? [['boss', U.bossBar.rect]] : []),
     ],
     chips,
     texts,
@@ -197,9 +199,8 @@ const probe = () => {
       ? { x: nb.x, y: nb.y, w: nb.width, h: nb.height, t: box.list.find((o) => o.type === 'Text')?.text }
       : null,
     boss: !!U.bossBar?.visible,
-    // F6I: boss çubuğu dünyada (boss'un üstünde); boss sprite'ının ekrandaki kutusu, düzenin eski üst yuvası
+    // T10: boss çubuğu HUD'un boss yuvasında (üstte); boss sprite'ının ekrandaki kutusu, düzenin yuvası
     bossBar: U.bossBar?.visible ? U.bossBar.rect : null,
-    bossPinned: !!U.bossPinned,
     bossScr: (() => {
       const e = G.bosses.find((b) => !b.dead && !b.seg),
         r = e?.spr?.active ? e.spr.getBounds() : null;
@@ -319,8 +320,8 @@ function check(tag, p, needNotice) {
   const kopru = p.chips.find((c) => c.t === KOPRU.t || c.t.startsWith(KOPRU.t.slice(0, 5)));
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
   if (kopru && p.row) {
-    // F5L: 1. satırın hemen altında (F6I: boss çubuğu dünyada, satır kaymaz)
-    const want = bot(p.stat ?? p.identity) + 4;
+    // F5L: 1. satırın hemen altında; T10: boss ayaktayken boss satırının altına kayar
+    const want = (p.boss && p.slot ? bot(p.slot) : bot(p.stat ?? p.identity)) + 4;
     ok(kopru.y === want, `${tag}: Köprü Günü bandın içinde (y ${kopru.y}, beklenen ${want})`);
   }
   const top = needNotice && p.notice ? [...p.top, ['bildirim', p.notice]] : p.top;
@@ -649,6 +650,10 @@ try {
         if (bo) {
           bo.x = G.p.x + 60;
           bo.y = G.p.y - 70;
+          // T10: ölçüm boyunca boss saldırmasın, maiyet çağırmasın (yürüyüp kepçe menziline girince "Kepçe bende!"
+          // balonu kahraman/düşman balonu ölçümüne karışıyordu; maiyet sırası kepçe zamanlamasını kaydırdı)
+          if (bo.atk?.t) for (const id of ['ladle', 'tray', 'portion', 'minions']) bo.atk.t[id] = 999;
+          for (const m of G.en) if (m.minion && !m.dead) G.kill(m, true);
         }
         // F5L: 3 etki çipi (lanet, sabah, gündem) + yığın (iki eski bildirim, en üstte olay)
         for (const e of n.prev) G.banner(e.title, e.sub);
@@ -734,24 +739,28 @@ try {
     );
     const p1 = await pg.evaluate(probe);
     ok(p1.boss, `${name}: boss çubuğu görünür`);
-    // F6I (Cenk "bossun canı boss'un üstüne koy eskisi gibi"): çubuk boss'un üstünde (yer yoksa bandın altına kıstırılıp
-    // başına biner; ayakların altına inmez),
-    // kompakt; üst ortada geniş bant yok; HUD kümelerine değmez
-    if (p1.bossBar && p1.bossScr) {
+    // T10 (Cenk 2026-12-13 "boss oyunlardaki gibi ayrı çubuk olsun yukarda, kafasının üstünde görüntüyü engelliyor"):
+    // çubuk HUD'un boss yuvasında, ekranın üst bandında; dikeyde tam genişlik, PC'de üst orta (≥ BOSS_MIN_W); boss
+    // sprite'ını örtmez; HUD kümelerine değmez
+    if (p1.bossBar) {
       const b = p1.bossBar,
-        e = p1.bossScr,
-        dx = Math.abs(b.x + b.w / 2 - (e.x + e.w / 2));
-      // F6O (Cenk "bossun can cubuğu çok büyük boss üstünde bir tık küçült"): PC ≤ 176 (Büyük yazı 208), telefon
-      // ≤ 160 (Büyük yazı 184); yükseklik PC ≤ 38, dikey ≤ 22
-      const wMax = p1.inline ? (p1.big ? 184 : 160) : p1.big ? 208 : 176,
-        hMax = p1.inline ? 22 : 38;
-      ok(b.w <= wMax && b.h <= hMax, `${name}: boss çubuğu kompakt (${b.w}×${b.h} ≤ ${wMax}×${hMax})`);
-      // çubuk boss'un üstünde: yer varken alt kenarı sprite'ın tepesinin üstünde ve ortalı (kıstırılınca başına biner)
-      if (!p1.bossPinned)
-        ok(
-          bot(b) <= e.y + 2 && bot(b) >= e.y - 24 && (dx <= 3 || b.x <= 17 || b.x + b.w >= p1.W - 17),
-          `${name}: çubuk boss'un üstünde (alt ${Math.round(bot(b))}, boss tepesi ${Math.round(e.y)}, dx ${Math.round(dx)})`,
-        );
+        e = p1.bossScr;
+      ok(
+        !!p1.slot && b.x === p1.slot.x && b.y === p1.slot.y && b.w === p1.slot.w && b.h === p1.slot.h,
+        `${name}: boss çubuğu HUD yuvasında (${[b.x, b.y, b.w, b.h]} / ${p1.slot && [p1.slot.x, p1.slot.y, p1.slot.w, p1.slot.h]})`,
+      );
+      ok(
+        bot(b) <= p1.H * 0.3,
+        `${name}: boss çubuğu ekranın üstünde (alt ${Math.round(bot(b))} / H ${p1.H})`,
+      );
+      ok(
+        b.x >= p1.safe.l && b.x + b.w <= p1.W - p1.safe.r && b.y >= p1.safe.t,
+        `${name}: boss çubuğu güvenli alanda`,
+      );
+      if (p1.row)
+        ok(b.w >= p1.W - 2 * 17, `${name}: dikeyde boss çubuğu tam genişliğe yakın (${b.w} / ${p1.W})`);
+      else ok(b.w >= 240, `${name}: PC boss çubuğu geniş (${b.w} ≥ 240)`);
+      if (e) ok(!hit(b, e), `${name}: boss çubuğu boss sprite'ını örtmez`);
       // bütün boss adları (tam ya da kısa ad) süre etiketiyle "…" olmadan sığar; Hayro Şef tam adıyla
       const fit = await pg.evaluate((names) => {
         const bb = window.__ofis.scene.getScene('UI').bossBar,
@@ -766,12 +775,6 @@ try {
       const cut = Object.entries(fit).filter(([, t]) => t.includes('…'));
       ok(!cut.length, `${name}: boss adları kesilmeden sığar (${Object.values(fit).join(' / ')})`);
       ok(fit.kuyruk === 'HAYRO ŞEF', `${name}: "HAYRO ŞEF" tam adıyla (${fit.kuyruk})`);
-      ok(
-        (dx <= 3 || b.x <= 17 || b.x + b.w >= p1.W - 17) && (bot(b) <= e.y + 2 || b.y < e.y + e.h / 2),
-        `${name}: boss çubuğu boss'un üstünde ya da başında (çubuk ${Math.round(b.x)},${Math.round(b.y)} boss ${Math.round(e.x)},${Math.round(e.y)})`,
-      );
-      if (!p1.row && p1.slot)
-        ok(!(b.y === p1.slot.y && b.x === p1.slot.x), `${name}: PC üst ortadaki eski boss yuvası boş`);
       const hud = p1.top.filter(([n]) => /^(kimlik|saat|mola|bilet|esc)$/.test(n)).map(([n, r]) => [n, r]);
       const on = hud.filter(([, r]) => hit(r, b)).map(([n]) => n);
       ok(on.length === 0, `${name}: boss çubuğu HUD kümelerine değmez ${on.join(' ')}`);

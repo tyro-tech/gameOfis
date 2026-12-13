@@ -25,6 +25,8 @@ export const ENAME: Record<string, string> = {
   onay: 'Onay Zinciri',
   hediye: 'Hediye Parası',
   kseg: 'Tepsi Sırası',
+  // T10 Performans Müdürü maiyeti; düz işlev adı (ad Narrative'den gelirse değişir)
+  sahmeran: 'Ofis Şahmeranı',
   // ofis böcekleri: onaylı adlar data/bugs.json'dan (Kadrolu Hamdi, Fitne Fücur, Ticket Kenan, Onay Salih, CC Sinanlar)
   ...BUGTXT.names,
 };

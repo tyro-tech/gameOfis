@@ -259,13 +259,13 @@ describe('B dalgası saf yardımcılar', () => {
     expect(windTouches({ x: -260, y: 0 }, w, 200)).toBe(false); // arkada, ekran dışı
   });
   it('Hale: boss sayaçları ertelenir, başlamamış ve kepçe/porsiyon dokunulmaz', () => {
-    // GM: çağırma 2, mail 0,5, atılma 1; halka (lazy) henüz başlamadı
+    // GM: çağırma (T10 maiyet) 2, mail 0,5, atılma 1; halka (lazy) henüz başlamadı
     const gm = {
       type: 'gm',
-      atk: { t: { yalaka: 2, mail: 0.5, dash: 1 } as Record<string, number>, zone: {} },
+      atk: { t: { minions: 2, mail: 0.5, dash: 1 } as Record<string, number>, zone: {} },
     };
     bossDelay(gm, 1);
-    expect(gm.atk.t).toEqual({ yalaka: 3, mail: 1.5, dash: 2 });
+    expect(gm.atk.t).toEqual({ minions: 3, mail: 1.5, dash: 2 });
     const hy = {
       type: 'kuyruk',
       atk: { t: { ladle: -1, portion: 2, tray: 0.5 } as Record<string, number>, zone: {} },

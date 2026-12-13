@@ -587,6 +587,7 @@ try {
       hy.y = p.y;
       hy.spd = 0;
       hy.atk.t.tray = 99;
+      hy.atk.t.minions = 99; // T10 maiyeti: kaçana işlemez ölçümüne böcek teması karışmasın
       run(2);
       r.ladleFar = (hy.wind ?? 0) > 0;
       hy.x = p.x + 30;
@@ -2018,11 +2019,11 @@ try {
         // B dalgası (T9): görüşteki bildirimler silinir (çubuk dolmaz), kalanlar susar, boss sayaçları ertelenir
         const ws = ring(6, 60, 'wa'),
           zs = ring(4, 70),
-          st0 = boss.atk.t.yalaka;
+          st0 = boss.atk.t.minions; // T10: GM'nin yalaka çağırması maiyete taşındı
         r.fired = G.ultiFire();
         r.deleted = ws.every((e) => e.dead);
         r.muted = zs.every((e) => e.dead || e.stun > 2);
-        r.delayed = +(boss.atk.t.yalaka - st0).toFixed(2);
+        r.delayed = +(boss.atk.t.minions - st0).toFixed(2);
         r.noFill = G.ultiBar.v === 0;
         for (let i = 0; i < 60; i++) G.step(dt);
         r.ended = G.ultiBar.active === 0;

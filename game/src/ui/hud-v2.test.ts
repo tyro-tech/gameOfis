@@ -135,7 +135,8 @@ describe('F6O telefon şeridi', () => {
       ls.map((L) => ({ hud: L.hud, world: L.world, p: L.profile })),
       (k, v: unknown) => (k === 'stat' ? undefined : v),
     );
-    expect(createHash('sha256').update(j).digest('hex').slice(0, 16)).toBe('b91686ddc6cd35b4');
+    // T10: boss yuvası BOSS_MAX_W 480 → 640 (çubuk yine üstte, geniş); boss/forbidden hariç parmak izi aynı kaldı
+    expect(createHash('sha256').update(j).digest('hex').slice(0, 16)).toBe('e2017842b20702bd');
   });
   it('klavye ↔ dokunma geçişi abonelere yayınlanır (UIScene HUD yeniden), menüler yeniden kurulmaz', () => {
     const t = lay([402, 874, 3, 'touch', 59, 34], true),

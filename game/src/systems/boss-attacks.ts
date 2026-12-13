@@ -14,7 +14,7 @@
  * | `zone` | oyuncunun o anki yerine elips alan; `tele` sonra içindeyse tek vuruş | dolan elips (aynı r, ry) |
  * | `band` | oyuncunun x'inde dikey şerit (`w`); `tele` sonra içindeyse tek vuruş | şerit (GameScene) |
  * | `line` | boss hazırlanır (yön kilitli), sonra `dash` sn `mul` × hızla atılır; hasar gövde teması | şerit + ok |
- * | `summon` | boss çevresine n destek düşmanı (hasar vermez) | doğacakları yerde halkalar |
+ * | `summon` | boss çevresine n destek düşmanı (hasar vermez; T10 maiyeti `minions` da bu şekil) | doğacakları yerde dolan halka + ışık sütunu |
  * | `retinue` | boss lider (BL1, F2C): sahadaki en yakın n düşman maiyet, kalanlar kaçar; saat kilidi + süre/öfke (hasar vermez; yalnız lider bayrağı açıkken, tek sefer) | boss'a kapanan toplanma halkası |
  */
 import type { Sfx } from './audio';
@@ -90,6 +90,36 @@ export interface AtkDef {
   min?: number;
   /** retinue (G3): bu boss lider iken dalga hızı çarpanı (yoksa `boss-lead.json spawnMul`) */
   spawnMul?: number;
+  /** summon (T10 maiyet): sırayla dönen türler (yoksa `spawn`) */
+  spawns?: string[];
+  /** öfkeliyken bekleme çarpanı (< 1 sıklaşır) */
+  rageCd?: number;
+  /** summon: doğan birimin can / puan çarpanı */
+  hpMul?: number;
+  xpMul?: number;
+  /** summon: T10 boss maiyeti (doğan birim `Enemy.minion`) */
+  minion?: boolean;
+}
+
+/**
+ * T10 boss maiyeti (Cenk 2026-12-13): boss sahadayken `every` sn'de bir etrafında `count` kendi birimi doğar.
+ * Veri `boss-attacks.json minions.<boss>`; listeye `minions` kimlikli `summon` saldırısı olarak eklenir (`attacksOf`).
+ */
+export interface MinionDef {
+  every: number;
+  count: number;
+  /** tek tür ya da sırayla dönen liste (ED türleri) */
+  type: string | string[];
+  t0?: number;
+  tele?: number;
+  rx?: number;
+  ry?: number;
+  /** öfkede bekleme çarpanı */
+  rage?: number;
+  hp?: number;
+  xp?: number;
+  say?: boolean;
+  color?: string;
 }
 
 export interface BossAtkData {
@@ -98,6 +128,8 @@ export interface BossAtkData {
   /** ADR 0018 §7b: `v2: true` saldırılar yalnız bu bayrak açıkken */
   v2: boolean;
   bosses: Record<string, AtkDef[]>;
+  /** T10 boss maiyeti (boss başına; yoksa maiyet yok) */
+  minions?: Record<string, MinionDef>;
 }
 
 /** Boss başına saldırı durumu (Enemy.atk): bekleme sayaçları, meşgul saldırı (cone/line), kilitli yön, açık alanlar. */
@@ -122,7 +154,92 @@ export const isLead = (d: AtkDef) => d.shape === 'retinue';
  * açıkken (kapalıyken liste F2B ile aynı: bugünkü oyun).
  */
 export function attacksOf(data: BossAtkData, type: string, v2 = data.v2, lead = false): AtkDef[] {
-  return (data.bosses[type] ?? []).filter((d) => (v2 || !d.v2) && (lead || !isLead(d)));
+  const out = (data.bosses[type] ?? []).filter((d) => (v2 || !d.v2) && (lead || !isLead(d))),
+    m = data.minions?.[type];
+  if (m) out.push(minionAtk(m));
+  return out;
+}
+
+export const MINION_ID = 'minions';
+const minionMemo = new WeakMap<MinionDef, AtkDef>();
+/** Maiyet verisinden çağırma saldırısı (listenin sonunda; aynı veri → aynı nesne). */
+export function minionAtk(m: MinionDef): AtkDef {
+  let d = minionMemo.get(m);
+  if (!d) {
+    const types = typeof m.type === 'string' ? [m.type] : m.type;
+    d = {
+      id: MINION_ID,
+      shape: 'summon',
+      t0: m.t0 ?? 4,
+      cd: m.every,
+      tele: m.tele ?? 800,
+      spawn: types[0],
+      spawns: types,
+      count: m.count,
+      rx: m.rx ?? 34,
+      ry: m.ry ?? 24,
+      summonMod: true,
+      rageCd: m.rage,
+      hpMul: m.hp,
+      xpMul: m.xp,
+      say: m.say,
+      color: m.color,
+      minion: true,
+    };
+    minionMemo.set(m, d);
+  }
+  return d;
+}
+
+/** Görüş kutusu (dünya birimi) */
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * Çağırma doğuş yerleri (uyarı ile doğuş aynı noktalar): boss çevresinde n'li halka (rx × ry). Boss görüş
+ * kutusunun içindeyse noktalar kutunun içine kırpılır (maiyet ekranda doğar); oyuncuya `minD`'den yakın nokta
+ * oyuncudan dışa itilir (üstüne doğmaz), sonra yine kutuya kırpılır.
+ */
+export function summonSlots(
+  cx: number,
+  cy: number,
+  n: number,
+  rx: number,
+  ry: number,
+  o: { box?: Box; px?: number; py?: number; minD?: number } = {},
+): { x: number; y: number }[] {
+  const { box } = o,
+    inBox = !!box && cx >= box.x0 && cx <= box.x1 && cy >= box.y0 && cy <= box.y1,
+    clamp = (p: { x: number; y: number }) => {
+      if (!inBox) return p;
+      p.x = Math.min(box!.x1, Math.max(box!.x0, p.x));
+      p.y = Math.min(box!.y1, Math.max(box!.y0, p.y));
+      return p;
+    };
+  return ringAngles(n).map((a) => {
+    const p = clamp({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+    if (o.px !== undefined && o.py !== undefined && o.minD) {
+      let dx = p.x - o.px,
+        dy = p.y - o.py,
+        d = Math.hypot(dx, dy);
+      if (d < o.minD) {
+        if (d < 1e-6) {
+          // tam üstünde: boss'tan dışa doğru
+          dx = Math.cos(a);
+          dy = Math.sin(a);
+          d = 1;
+        }
+        p.x = o.px + (dx / d) * o.minD;
+        p.y = o.py + (dy / d) * o.minD;
+        clamp(p);
+      }
+    }
+    return p;
+  });
 }
 
 /** Başlangıç durumu (doğumda; prototipteki `st 4`, `shotT 3`, `ct 3` vb. veride `t0`; `lazy` sayaçlar boş). */
@@ -289,7 +406,7 @@ export function validateAttacks(
   for (const b of o.bosses) if (!data.bosses[b]) bad.push(`${b}: saldırı listesi yok`);
   for (const [type, list] of Object.entries(data.bosses)) {
     if (!o.bosses.includes(type)) bad.push(`${type}: ED'de boss değil`);
-    const fight = list.filter((d) => !isLead(d)).length,
+    const fight = list.filter((d) => !isLead(d)).length + (data.minions?.[type] ? 1 : 0),
       leads = list.filter(isLead).length;
     if (fight < 2) bad.push(`${type}: ${fight} saldırı (en az 2)`);
     if (leads > 1) bad.push(`${type}: ${leads} maiyet (en çok 1)`);
@@ -320,6 +437,22 @@ export function validateAttacks(
       if (d.shape === 'line' && o.contactReach?.[type] !== undefined && (d.w ?? 0) / 2 < o.contactReach[type])
         bad.push(`${at}: şerit (${d.w}) gövde eriminden dar (${o.contactReach[type]})`);
     }
+  }
+  for (const [type, m] of Object.entries(data.minions ?? {})) {
+    const at = `${type}.minions`,
+      types = typeof m.type === 'string' ? [m.type] : m.type;
+    if (!o.bosses.includes(type)) bad.push(`${at}: ED'de boss değil`);
+    if (data.bosses[type]?.some((d) => d.id === MINION_ID)) bad.push(`${at}: id tekrar`);
+    if (!(m.every > 0)) bad.push(`${at}: every ${m.every}`);
+    if (!(Number.isInteger(m.count) && m.count >= 1)) bad.push(`${at}: count ${m.count}`);
+    if (!types.length) bad.push(`${at}: tür yok`);
+    for (const k of types) if (!o.enemies.includes(k)) bad.push(`${at}: tür ${k} ED'de yok`);
+    for (const k of types) if (o.bosses.includes(k)) bad.push(`${at}: tür ${k} boss`);
+    const tele = m.tele ?? 800;
+    if (!Number.isInteger(tele) || tele < teleMin)
+      bad.push(`${at}: uyarı ${tele} ms (tam sayı, ≥ ${teleMin})`);
+    if (m.rage !== undefined && !(m.rage > 0 && m.rage <= 1)) bad.push(`${at}: rage ${m.rage} (0–1)`);
+    if (tele / 1000 >= m.every) bad.push(`${at}: uyarı bekleme süresinden uzun`);
   }
   return bad;
 }

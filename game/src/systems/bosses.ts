@@ -44,6 +44,7 @@ import {
   lineLen,
   lineRect,
   ringAngles,
+  summonSlots,
   TAU,
   teleS,
   type AtkDef,
@@ -142,6 +143,22 @@ function active(e: Enemy, d: AtkDef, mark = false) {
     return r;
   }
   return true;
+}
+
+/** Çağırma doğuş yerleri (uyarı ve doğuş aynı): boss ekrandaysa görüş kutusunda, oyuncudan ≥ `MINION_MIN_D`. */
+export const MINION_MIN_D = 30;
+const SLOT_INSET = 14;
+function slotsOf(s: GameScene, e: Enemy, d: AtkDef) {
+  const v = s.view(),
+    p = s.p,
+    hw = v.w / 2 - SLOT_INSET,
+    hh = v.h / 2 - SLOT_INSET;
+  return summonSlots(e.x, e.y, d.count!, d.rx!, d.ry!, {
+    box: { x0: p.x - hw, y0: p.y - hh, x1: p.x + hw, y1: p.y + hh },
+    px: p.x,
+    py: p.y,
+    minD: MINION_MIN_D,
+  });
 }
 
 const colors: Record<string, number> = {};
@@ -292,12 +309,13 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           g.lineBetween(e.x, oy, e.x + vx * k, oy + vy * k);
         }
       } else if (d.shape === 'summon') {
-        // çağırma: doğacakları yerde yarık + ışık sütunu (son karede doğar); ayak sırasında
+        // çağırma (T10 maiyet + T8b şerit): doğacakları yerde yarık + ışık sütunu şeridi (son karede doğar).
+        // Noktalar doğuşla aynı (`slotsOf`); ayak sırasında
         const px = summonMarkOf(e.type),
           i = tellIdx(px, u);
-        for (const a of ringAngles(d.count!)) {
-          const x = e.x + Math.cos(a) * d.rx!,
-            y = e.y + Math.sin(a) * d.ry!;
+        for (const q of slotsOf(s, e, d)) {
+          const x = Math.round(q.x),
+            y = Math.round(q.y);
           BossTellArt.add(s, px, i, x, y, { depth: y - 0.5 });
         }
       }
@@ -588,13 +606,19 @@ function fire(s: GameScene, e: Enemy, d: AtkDef) {
         });
       break;
     }
-    case 'summon':
-      for (let i = 0; i < d.count!; i++) {
-        if (s.full()) break; // düşman tavanı (boss çağrıları 260)
-        const a = (i / d.count!) * TAU;
-        s.spawn(d.spawn!, e.x + Math.cos(a) * d.rx!, e.y + Math.sin(a) * d.ry!);
-      }
+    case 'summon': {
+      // T10 maiyet: uyarıdaki noktalarda, türler sırayla (`spawns`); düşman tavanı (boss çağrıları 260)
+      if (s.full()) break;
+      const types = d.spawns ?? [d.spawn!];
+      slotsOf(s, e, d).forEach((q, i) => {
+        if (s.full()) return;
+        const m = s.spawn(types[i % types.length], q.x, q.y);
+        if (d.hpMul) m.hp = m.maxhp = m.maxhp * d.hpMul;
+        if (d.xpMul) m.xp *= d.xpMul;
+        if (d.minion) m.minion = e.type;
+      });
       break;
+    }
     case 'retinue':
       leadBegin(s, e, d); // boss lider: saat kilidi + maiyet/kaçış (encounter niyetleri, boss-lead-fx)
       break;
@@ -733,7 +757,7 @@ export function runAttacks(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' 
     // ilk-kez ipucu `bossRing` (systems/hints.ts): büyüyen uyarı halkası çizilmeye başladığı adımda
     if (d.tip && was >= T && now < T) s.events?.emit('tip', d.tip);
     if (now > 0) continue;
-    st.t[d.id] = d.cdRand ? d.cd + s.rng.next() * d.cdRand : d.cd;
+    st.t[d.id] = (d.cdRand ? d.cd + s.rng.next() * d.cdRand : d.cd) * (d.rageCd && rageNow(e) ? d.rageCd : 1);
     fire(s, e, d);
     if (d.weak) openWeak(s, e); // Faz E zaafı: saldırıyı bitirince nefes
     talk(s, e, d);

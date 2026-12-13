@@ -16,7 +16,10 @@ import {
   inLine,
   inZone,
   lineRect,
+  MINION_ID,
+  minionAtk,
   ringAngles,
+  summonSlots,
   teleS,
   validateAttacks,
   type AtkDef,
@@ -89,7 +92,109 @@ describe('boss saldırı verisi (data/boss-attacks.json)', () => {
   });
 
   it('m55 rush canlıda (F2D: balance:gate --full ile açıldı, balance-spec §14)', () => {
-    expect(attacksOf(ATK, 'm55').map((d) => d.id)).toEqual(['invites', 'rush']);
+    expect(attacksOf(ATK, 'm55').map((d) => d.id)).toEqual(['rush', MINION_ID]);
+  });
+});
+
+describe('T10 boss maiyeti (minions)', () => {
+  const MIN: Record<string, string[]> = {
+    kuyruk: ['sinek', 'kene'],
+    can: ['sahmeran'],
+    bedo: ['bot'],
+    gm: ['yalaka'],
+    m55: ['zombie'],
+  };
+  it('beş boss da maiyetli; tür Cenk listesi (Hayro böcek, Bedo bot, Performans şahmeran, GM yalaka, m55 zombi)', () => {
+    for (const [b, types] of Object.entries(MIN)) {
+      const m = ATK.minions![b];
+      expect(m, b).toBeTruthy();
+      const t = typeof m.type === 'string' ? [m.type] : m.type;
+      expect([...new Set(t)].sort(), b).toEqual([...types].sort());
+      for (const k of t) expect(ED[k]?.boss, `${b}: ${k}`).toBeFalsy();
+    }
+    // Hayro'nun türleri ofis böcekleri (ed.json bug)
+    const E = ED_ as Record<string, { bug?: string }>;
+    for (const k of MIN.kuyruk) expect(E[k].bug).toBeTruthy();
+  });
+  it('çift çağırma yok: boss başına tek summon (maiyet), eski bots/yalaka/invites listede değil', () => {
+    for (const b of BOSSES) {
+      const sums = attacksOf(ATK, b, true, true).filter((d) => d.shape === 'summon');
+      expect(
+        sums.map((d) => d.id),
+        b,
+      ).toEqual([MINION_ID]);
+      expect(
+        ATK.bosses[b].some((d) => d.shape === 'summon'),
+        b,
+      ).toBe(false);
+    }
+  });
+  it('sentez: listenin sonunda, summonMod (Ek Katılımcı), öfke çarpanı, aynı veri → aynı nesne', () => {
+    const l = attacksOf(ATK, 'gm', false, true),
+      d = l[l.length - 1],
+      m = ATK.minions!.gm;
+    expect(d.id).toBe(MINION_ID);
+    expect([d.shape, d.cd, d.count, d.spawn, d.summonMod, d.rageCd, d.minion]).toEqual([
+      'summon',
+      m.every,
+      m.count,
+      'yalaka',
+      true,
+      m.rage,
+      true,
+    ]);
+    expect(attacksOf(ATK, 'gm').slice(-1)[0]).toBe(d);
+    expect(minionAtk(m)).toBe(d);
+    expect(initAtk(l).t[MINION_ID]).toBe(m.t0);
+  });
+  it('doğrulayıcı maiyeti denetler (tür, sayı, aralık, uyarı, öfke)', () => {
+    const bad = (m: object) =>
+      validateAttacks({ ...ATK, minions: { ...ATK.minions!, gm: { ...ATK.minions!.gm, ...m } } }, opts).join(
+        ' | ',
+      );
+    expect(bad({})).toBe('');
+    expect(bad({ type: 'yok' })).toMatch(/tür yok ED'de yok/);
+    expect(bad({ type: 'gm' })).toMatch(/tür gm boss/);
+    expect(bad({ count: 0 })).toMatch(/count 0/);
+    expect(bad({ count: 1.5 })).toMatch(/count 1.5/);
+    expect(bad({ every: 0 })).toMatch(/every 0/);
+    expect(bad({ tele: 300 })).toMatch(/uyarı 300/);
+    expect(bad({ rage: 1.5 })).toMatch(/rage 1.5/);
+    expect(bad({ every: 0.5 })).toMatch(/uyarı bekleme süresinden uzun/);
+  });
+  it('maiyet ≥ 2 saldırı kuralına sayılır (m55: rush + maiyet)', () => {
+    const noMin = { ...ATK, minions: { ...ATK.minions! } };
+    delete noMin.minions.m55;
+    expect(validateAttacks(noMin, opts).join()).toMatch(/m55: 1 saldırı/);
+  });
+});
+
+describe('summonSlots: maiyet doğuş yerleri', () => {
+  const box = { x0: -100, y0: -200, x1: 100, y1: 200 };
+  it('serbestken halka (ringAngles, rx × ry)', () => {
+    const s = summonSlots(10, 20, 4, 30, 20);
+    ringAngles(4).forEach((a, i) => {
+      expect(s[i].x).toBeCloseTo(10 + Math.cos(a) * 30);
+      expect(s[i].y).toBeCloseTo(20 + Math.sin(a) * 20);
+    });
+  });
+  it('boss ekrandaysa noktalar görüş kutusunda (ekran içinde doğar)', () => {
+    for (const s of summonSlots(95, -195, 6, 36, 26, { box }))
+      expect(s.x >= box.x0 && s.x <= box.x1 && s.y >= box.y0 && s.y <= box.y1).toBe(true);
+  });
+  it('boss ekran dışındaysa kırpılmaz (boss çevresinde, sonra yürür)', () => {
+    const s = summonSlots(300, 0, 3, 36, 26, { box });
+    expect(s[0].x).toBeCloseTo(336);
+  });
+  it('oyuncunun üstüne doğmaz (≥ minD), kutuda kalır', () => {
+    for (const [px, py] of [
+      [40, 0],
+      [0, 0],
+      [36, 0],
+    ]) {
+      const s = summonSlots(0, 0, 3, 36, 26, { box, px, py, minD: 30 });
+      for (const q of s) expect(Math.hypot(q.x - px, q.y - py)).toBeGreaterThanOrEqual(30 - 1e-9);
+    }
   });
 });
 
@@ -191,11 +296,12 @@ describe('saldırı durumu', () => {
   it('doğumda t0; lazy sayaç boş, Hale ertelemesi yalnız başlamışlara (noDelay hariç)', () => {
     const defs = attacksOf(ATK, 'kuyruk');
     const st = initAtk(defs);
-    expect(st.t).toEqual({ tray: 3 });
+    const m0 = (b: string) => ATK.minions![b].t0!;
+    expect(st.t).toEqual({ tray: 3, minions: m0('kuyruk') });
     st.t.ladle = -0.5;
     delayAtk(st, defs, 1);
-    expect(st.t).toEqual({ tray: 4, ladle: -0.5 });
+    expect(st.t).toEqual({ tray: 4, ladle: -0.5, minions: m0('kuyruk') + 1 });
     const gm = initAtk(attacksOf(ATK, 'gm'));
-    expect(gm.t).toEqual({ yalaka: 4, mail: 3, dash: 3 });
+    expect(gm.t).toEqual({ mail: 3, dash: 3, minions: m0('gm') });
   });
 });

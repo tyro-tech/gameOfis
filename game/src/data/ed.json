@@ -128,5 +128,6 @@
     "cap": 5,
     "spawn": { "at": 100, "w": 1.2, "w1": [], "w2": ["pzt", "cum"] },
     "swarm": { "n": 5, "gap": 45, "rush": 2, "mul": 1.4, "zig": 22 }
-  }
+  },
+  "sahmeran": { "hp": 10, "spd": 22, "dmg": 5, "r": 6, "xp": 1, "spr": "sahmeran" }
 }

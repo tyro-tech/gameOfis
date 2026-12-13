@@ -32,7 +32,7 @@ export const THUMB = 0.3;
 export const BOSS_NAME_H = 16,
   BOSS_BAR_H = 10,
   BOSS_PAD = 6,
-  BOSS_MAX_W = 480,
+  BOSS_MAX_W = 640,
   BOSS_MIN_W = 240;
 /** Büyük yazı katsayısı (docs/ux/layout-system.md §2.5) */
 export const BIG_K = 1.25;

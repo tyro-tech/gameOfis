@@ -83,7 +83,7 @@ const probe = () => {
     toast = U.toast?.t.visible ? U.toast.t : null,
     el = box ?? toast;
   const rects = [h.identity, h.clock, h.pause, h.ticket, h.esc].filter(Boolean);
-  // F6I: boss çubuğu dünyada (boss'un üstünde), HUD öğesi değil; aşağıda ayrı denetlenir
+  // T10: boss çubuğu HUD'da (üstte); örtüşmesi aşağıda ayrı denetlenir
   if (h.kind === 'strip') rects.push({ x: 0, y: 0, w: L.W, h: U.hudBottom - 4 });
   return {
     W: L.W,
@@ -218,7 +218,7 @@ try {
     const p4 = await pg.evaluate(probe);
     check(`${name} ipucu`, p4);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-ipucu.png`) });
-    // 3) boss ayakta (HUD v2: boss çubuğu dünyada, boss'un üstünde) + tehlike bildirimi: çubuğu örtmez
+    // 3) boss ayakta (HUD v2: boss çubuğu üst bantta, T10) + tehlike bildirimi: çubuğu örtmez, altında
     await pg.evaluate((n) => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
@@ -253,7 +253,7 @@ try {
         !!bar &&
           !!e &&
           !(bar.x < e.x + e.w && e.x < bar.x + bar.w && bar.y < e.y + e.h && e.y < bar.y + bar.h),
-        `${name}: şerit dünyadaki boss çubuğunu örtmez`,
+        `${name}: şerit boss çubuğunu örtmez`,
       );
     }
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });

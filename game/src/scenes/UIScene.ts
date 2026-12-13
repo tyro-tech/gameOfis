@@ -178,7 +178,6 @@ import { BossBar } from '../ui/boss-bar';
 import { WaveWarnView } from '../ui/wave-warn';
 import type { Rect, WarnOut } from '../ui/wave-warn-place';
 import { wavesWarnings, type WarnSrc } from '../systems/waves-fx';
-import { bossWorldRect, bossWorldSize } from '../ui/boss-world';
 import { HoverTips, type TipText } from '../ui/hover-tip';
 import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
 import {
@@ -346,10 +345,8 @@ export class UIScene extends Phaser.Scene {
   private overlayDue = false;
   /** bu karede ekranda görünen boss plakaları (balon yerleşimi engel sayar; FB5) */
   private plates = new Map<Enemy, { x: number; y: number; w: number; h: number }>();
-  /** F5D HUD v2 üst orta boss çubuğu (bayrak kapalıyken yok) */
+  /** F5D HUD v2 boss çubuğu, T10'dan beri yine HUD'da (`hud.v2.boss`; bayrak kapalıyken yok) */
   private bossBar?: BossBar;
-  /** test/denetim: dünya çubuğu bandın altına kıstırıldı mı (boss ekranın üstüne yakın) */
-  bossPinned = false;
   private intro?: Phaser.GameObjects.Container;
   private pauseBox?: Phaser.GameObjects.Container;
   /** dünya üstü yazılar (balon, hasar sayısı): ekran katmanında, tam sayı pikselde */
@@ -674,19 +671,18 @@ export class UIScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.g.events.off('shiftend', onShiftEnd));
     this.bossG = this.add.graphics().setDepth(5);
     this.warnV = new WaveWarnView(this, 5); // E2 grup uyarı rozeti (boss okuyla aynı katman)
-    if (hud.v2) {
-      // F6I: çubuk dünyada boss'un üstünde (drawBossUi → moveTo); F6O: kompakt ölçü (boss-world.ts bossWorldSize)
-      const bw = bossWorldSize(hud.v2, W, layout.current.edge.l, layout.current.edge.r);
+    // T10 (Cenk 2026-12-13 "boss oyunlardaki gibi ayrı çubuk olsun yukarda"): çubuk HUD'un boss yuvasında (dikeyde
+    // bandın tam genişlik satırı, PC'de üst orta); F6I'nin boss'un üstündeki dünya çubuğu kalktı
+    if (hud.v2)
       this.bossBar = new BossBar(
         this,
-        { x: 0, y: 0, w: bw.w, h: bw.h },
-        bw.font,
+        hud.v2.boss,
+        hud.v2.bossFont,
         hud.v2.big,
-        bw.pad,
-        bw.barH,
+        hud.v2.bossPad,
+        hud.v2.bossBarH,
         hud.v2.bossInline,
       );
-    }
     this.ovG = this.add.graphics().setDepth(-1);
     this.buildUltiButton();
     this.pad = new JoyPad(this, this.g, () => {
@@ -2322,7 +2318,6 @@ export class UIScene extends Phaser.Scene {
       z = cam.zoom / uiK(), // dünya → arayüz (mantıksal) pikseli
       { width: W, height: H } = view(this),
       hd = layout.current.hud,
-      E = layout.current.edge,
       { mT, mB, mL, mR } = this.arrowFrame();
     g.clear();
     this.plates.clear();
@@ -2330,14 +2325,7 @@ export class UIScene extends Phaser.Scene {
     const k = uiK(),
       u = artPx(cam.zoom, layout.current.dpr, Access.big),
       fs = `${(PIX_EM * u) / k}px`;
-    const alive = new Set<Enemy>(),
-      // F6I: dünyadaki boss çubuğu ilk ayaktaki boss'un üstünde (seg hariç)
-      lead = this.bossBar ? this.g.bosses.find((e) => !e.dead && !e.seg) : undefined,
-      barTop =
-        hd.v2?.chipMode === 'row'
-          ? this.bandNow() + 4
-          : Math.max(hd.identity.y + hd.identity.h, hd.clock.y + hd.clock.h) + 4 + (this.g.ot ? OT_BAR_H : 0);
-    let leadOn = false;
+    const alive = new Set<Enemy>();
     for (const e of this.g.bosses) {
       if (e.dead || e.seg) continue;
       alive.add(e);
@@ -2408,34 +2396,10 @@ export class UIScene extends Phaser.Scene {
           },
           ascOf = (t: Phaser.GameObjects.Text) => t.getTextMetrics().ascent;
         if (hd.v2) {
-          // F6I (Cenk 2026-12-10 "bossun canı boss'un üstüne koy eskisi gibi"): F5V çubuğu boss'un üstünde (dünyada,
-          // ui/boss-world.ts); HUD'a sığmazsa bandın altına kıstırılır (başına biner). Rozet ("ÖĞRENDİ") çubuğun üstünde
-          // ortalı; çubuk kıstırılmışsa altında.
-          let bar: { x: number; y: number; w: number; h: number; pinned: boolean } | null = null;
-          if (e === lead && this.bossBar) {
-            const br = this.bossBar.rect;
-            bar = bossWorldRect({
-              cx: speakerScreen(e.x, wv.x, cam.zoom) / k,
-              top: ((top - wv.y) * cam.zoom) / k,
-              w: br.w,
-              h: br.h,
-              W,
-              edgeL: E.l,
-              edgeR: E.r,
-              minY: barTop,
-            });
-            this.bossBar.moveTo(bar.x, bar.y);
-            this.bossPinned = bar.pinned;
-            leadOn = true;
-          }
+          // T10: plaka yok (ad + can üstteki HUD çubuğunda); rozet ("ÖĞRENDİ") sprite'ın üstünde ortalı; balon kutusu
+          // rozet ya da baş hizası (yükseklik 0)
           const T = P.tag
-            ? bar
-              ? {
-                  ...P.tag,
-                  x: Math.round((bar.x + bar.w / 2) * k - P.tag.w / 2),
-                  y: bar.pinned ? Math.round((bar.y + bar.h) * k) + 2 : Math.round(bar.y * k) - P.tag.h - 2,
-                }
-              : { ...P.tag, x: Math.round(P.x + (P.w - P.tag.w) / 2), y: P.y + P.h - P.tag.h }
+            ? { ...P.tag, x: Math.round(P.x + (P.w - P.tag.w) / 2), y: P.y + P.h - P.tag.h }
             : null;
           if (T) {
             fillC(paintTag(T.x, T.y, T.w, T.h, u));
@@ -2444,19 +2408,7 @@ export class UIScene extends Phaser.Scene {
               (T.y + (1 + ASC) * u) / k - ascOf(ui.tag),
             );
           }
-          // balon engeli: çubuk (ve rozet) cihaz px'te; çubuk yoksa baş hizası (yükseklik 0)
-          const B = bar && { x: bar.x * k, y: bar.y * k, w: bar.w * k, h: bar.h * k };
-          this.plates.set(
-            e,
-            B && T
-              ? {
-                  x: Math.min(B.x, T.x),
-                  y: T.y,
-                  w: Math.max(B.x + B.w, T.x + T.w) - Math.min(B.x, T.x),
-                  h: B.y + B.h - T.y,
-                }
-              : (B ?? T ?? { x: P.x, y: P.y + P.h, w: P.w, h: 0 }),
-          );
+          this.plates.set(e, T ?? { x: P.x, y: P.y + P.h, w: P.w, h: 0 });
         } else {
           if (P.tag) fillC(paintTag(P.tag.x, P.tag.y, P.tag.w, P.tag.h, u));
           fillC(paintPlate(P, u, bcN, e.hp / e.maxhp));
@@ -2490,10 +2442,8 @@ export class UIScene extends Phaser.Scene {
         g.lineStyle(3, bcN, 1).strokeCircle(ax, ay, r);
         const f = ui.icon.frame;
         ui.icon.setPosition(ax, ay).setScale((r * 1.5) / Math.max(f.width, f.height));
-        // F6I: ekran dışında boss'un adı da okta (çubuk dünyada, görünmüyor); yazı ekranda kalır
-        ui.dist.setText(
-          `${hd.v2 ? `${plateName(e.type, e.name, ED[e.type].name)}\n` : ''}${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`,
-        );
+        // T10: ad üstteki HUD çubuğunda; okta yalnız mesafe (+ lider süresi)
+        ui.dist.setText(`${Math.round(Math.hypot(e.x - this.g.p.x, e.y - this.g.p.y) / 8)} m${tag}`);
         const dw = ui.dist.width / 2 + 4;
         ui.dist.setPosition(Math.max(dw, Math.min(W - dw, ax)), ay + r + 4);
       }
@@ -2513,7 +2463,6 @@ export class UIScene extends Phaser.Scene {
               tag: leadTag(this.g, e),
             }
           : null,
-        leadOn,
       );
     }
     for (const [e, ui] of this.bossUi)
@@ -2645,7 +2594,6 @@ export class UIScene extends Phaser.Scene {
         chipsY: !row && this.chipCount > 0 ? hd.chips.y : null,
         hudBottom: this.hudBottom,
         playerY: py,
-        bossBarY: this.bossBar?.visible ? this.bossBar.rect.y : null,
       },
       y = noticeHeroY(at);
     // oyuncu ya da boss çubuğu yüzünden yukarı itildi mi (testler hizayı yalnız serbestken arar)
@@ -2777,7 +2725,7 @@ export class UIScene extends Phaser.Scene {
       W,
       H,
       hud: layout.current.hud,
-      bossOn: false, // F6I: boss çubuğu dünyada; üst bantta yer tutmaz
+      bossOn: !!this.bossBar?.visible, // T10: boss çubuğu yine üst bantta
       chipsOn: this.chipCount > 0,
       chipLines: this.chipLines,
       hudBottom: this.hudBottom,
@@ -2807,6 +2755,13 @@ export class UIScene extends Phaser.Scene {
    * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
    */
   private placeNotice() {
+    // F5L dikey bant (T10'da geri): boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz)
+    const v2 = layout.current.hud.v2,
+      dy = v2?.chipShift && this.bossBar?.visible ? v2.chipShift : 0;
+    for (const c of this.chipObjs) {
+      const y0 = c.getData('y0') as number | undefined;
+      if (c.active && y0 !== undefined && c.y !== y0 + dy) c.setY(y0 + dy);
+    }
     const nb = this.noticeSlot(),
       avoid = this.noticeAvoid(),
       box = this.bannerBox?.active ? this.bannerBox : undefined,

@@ -439,6 +439,96 @@ const sinek: Draw = (p, f) => {
   p.line(L, 15, 3 + b, 13, 0 + b).line(L, 17, 3 + b, 19, 0 + b);
 };
 
+/** T10 Performans Müdürü maiyeti: boss rengi mor (#b98cff ana ton) yılan gövdesi + lavanta karın. */
+const SAHM: Ramp = ['#3a2370', '#6e48c0', '#b98cff', '#e2ccff'];
+const SAHM_BELLY: Ramp = ['#6e48c0', '#a98ae6', '#d8c8f6', '#f3ecff'];
+
+/**
+ * Ofis Şahmeranı (T10, Performans Müdürü'nün maiyeti): insan başlı, mor yılan gövdeli küçük değerlendirme
+ * memuru; sağa bakan 3/4 önden. Gövde zeminde halka yapar, sola dalgalanan kuyruğun ucu kalkar; dik duran boyun
+ * gömlek yakası + mor kravatla biter (kurumsal üst), göğüste yaka kartı; kısa saçlı, düz bakışlı kafa, kulakta
+ * kalem. 32×28, ayak tabanı y=27; yürürken kuyruk dalgası ve gövde 1 px salınır.
+ */
+const sahmeran: Draw = (p, f) => {
+  const b = bobOf(f),
+    ph = (f * Math.PI) / 2;
+  const body = p.region(SAHM);
+  // kuyruk: halkadan sola, dalgalı, ucu yukarı kalkar
+  const tail: [number, number][] = [];
+  for (let t = 0; t <= 1.0001; t += 0.04) {
+    const x = 13 - 11 * t,
+      y = 24 + 1.4 * Math.sin(t * 6 + ph) - Math.max(0, t - 0.72) * 16,
+      r = 2.6 - 1.7 * t;
+    tail.push([x, y]);
+    p.ellipse(body, x, y, r, r);
+  }
+  // zemindeki halka
+  p.ellipse(body, 16, 24.5, 7, 2.6);
+  // dik gövde: halkadan kafanın altına hafif S
+  const neck: [number, number][] = [];
+  for (let t = 0; t <= 1.0001; t += 0.05) {
+    const y = 23 - 11 * t + b * t,
+      x = 17 + 1.4 * Math.sin(t * 3.4 + 0.3);
+    neck.push([x, y]);
+    p.ellipse(body, x, y, 3.1 - 0.5 * t, 2);
+  }
+  // karın şeridi (önde, sağ yan) + sırtta pul benekleri
+  const belly = p.region(SAHM_BELLY, { soft: true });
+  for (const [x, y] of neck.slice(2, -3)) p.ellipse(belly, x + 1.6, y, 0.9, 0.9);
+  p.ellipse(belly, 18, 25.5, 4, 1);
+  for (let i = 3; i < tail.length - 4; i += 4) {
+    const [x, y] = tail[i];
+    p.dot(x, y - 1, '#6e48c0').dot(x + 1, y, '#e2ccff');
+  }
+  for (let i = 3; i < neck.length - 4; i += 4) {
+    const [x, y] = neck[i];
+    p.dot(x - 2, y, '#6e48c0');
+  }
+  // kuyruk ucu: çıngırak yerine ataş (kurumsal)
+  const [tx, ty] = tail[tail.length - 1];
+  p.dot(tx, ty - 1, '#c8ccd4').dot(tx, ty - 2, '#eceef2');
+  // gömlek yakası + kravat
+  const shirt = p.region(SHIRT, { flat: true });
+  p.poly(shirt, [
+    [14, 12 + b],
+    [21, 12 + b],
+    [20, 14 + b],
+    [15, 14 + b],
+  ]);
+  const tie = p.region(['#2c1e4a', '#5c35aa', '#7b4bd6', '#b48cff']);
+  p.poly(tie, [
+    [17, 13 + b],
+    [19, 13 + b],
+    [19.5, 18 + b],
+    [18, 19 + b],
+    [16.5, 18 + b],
+  ]);
+  // yaka kartı (göğüste, kordonlu)
+  p.line('#2c3e66', 20, 14 + b, 21, 17 + b);
+  p.rect(p.region(TAG, { flat: true }), 20, 17 + b, 3, 3);
+  p.dot(21, 18 + b, '#b98cff');
+  // kafa: insan, kısa saç, düz bakış
+  const face = p.region(SKIN);
+  p.ellipse(face, 18.2, 7.2 + b, 4, 4.4);
+  const hair = p.region(HAIR);
+  p.poly(hair, [
+    [14, 5 + b],
+    [15.5, 2.5 + b],
+    [19, 2 + b],
+    [22, 3.5 + b],
+    [22, 5 + b],
+    [18, 4.5 + b],
+    [16, 6.5 + b],
+    [15, 9 + b],
+  ]);
+  p.line('#15171c', 19, 7 + b, 21, 7 + b).dot(20, 8 + b, '#15171c'); // düz, yarım kapalı göz
+  p.line('#94405c', 19, 10 + b, 20, 10 + b); // düz ağız
+  p.dot(15, 8 + b, '#d99b74'); // kulak
+  // kulakta kalem
+  p.line('#e6b422', 14, 6 + b, 16, 4 + b);
+  p.dot(16, 4 + b, '#ff8fb1');
+};
+
 export interface BugArt {
   id: string;
   w: number;
@@ -453,6 +543,7 @@ export const BUGS: BugArt[] = [
   { id: 'kene', w: 28, h: 23, frames: 4, draw: kene },
   { id: 'salyangoz', w: 40, h: 34, frames: 4, draw: salyangoz },
   { id: 'sinek', w: 28, h: 23, frames: 4, draw: sinek },
+  { id: 'sahmeran', w: 32, h: 28, frames: 4, draw: sahmeran },
 ];
 
 /** Bir böceğin yürüme karelerini çiz (önizleme araçları da kullanır). */

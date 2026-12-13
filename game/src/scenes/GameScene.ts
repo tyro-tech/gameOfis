@@ -463,6 +463,8 @@ export interface Enemy {
   path?: [number, number][];
   segs?: Enemy[];
   seg?: boolean;
+  /** T10 boss maiyeti: çağıran boss türü (`bosses.ts` summon) */
+  minion?: string;
   /** sıradaki toplantı gelince ödülsüz çekildi (balance.json boss.leave; bot sayar) */
   left?: boolean;
   head?: Enemy;
