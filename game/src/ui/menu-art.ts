@@ -973,7 +973,8 @@ export function menuArt(kind: MenuKind, st: MenuArtState): MenuArtFrame {
   return { w: L.w, h: L.h, back: c.d, front: f.d };
 }
 
-const PH_TOP = 22;
+/** telefon tuvalinin üst şerit yüksekliği (sanat pikseli; son satır dış çizgi). `menu-place` küme bandı için okur. */
+export const PH_TOP = 22;
 /** değişmeyen zemin (duvar, zemin, asansör, saksı, plaka): tuval başına bir kez */
 const BASES = new Map<MenuKind, Uint8ClampedArray>();
 function staticBase(kind: MenuKind): Uint8ClampedArray {

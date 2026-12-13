@@ -175,7 +175,21 @@ async function fit(name, pg) {
       !cut(p.quit, p.gear) &&
       !cut(p.quit, p.badge) &&
       !cut(p.quit, p.cta),
-    `${name}: şerit/CTA/dişli/ÇIKIŞ/rozet çakışmaz`,
+    `${name}: şerit/CTA/Ayarlar/Eve dön/rozet çakışmaz`,
+  );
+  // T14b üst küme: ₺ · Eve dön · Ayarlar aynı boy, aynı satır; yazı kutuda; ikon dikeyde kutu merkezinde (±1 px)
+  const tops = [p.top.badge, p.top.quit, p.top.settings];
+  ok(
+    tops.every((t) => t.box.h === p.top.h && t.box.y === p.top.badge.box.y) && p.top.h >= 44 - 1e-6,
+    `${name}: üst küme eşit boy (${p.top.h}) tek satır`,
+  );
+  ok(
+    tops.every((t) => t.label.x >= t.box.x + 9 && t.label.x + t.label.w <= t.box.x + t.box.w - 9),
+    `${name}: üst küme yazıları kutuda (${tops.map((t) => t.label.text).join(' · ')})`,
+  );
+  ok(
+    p.topNames.includes('Eve dön') && p.topNames.includes('Ayarlar') && !p.topNames.includes('Çıkış'),
+    `${name}: düğme adları Eve dön + Ayarlar (${p.topNames.join(', ')})`,
   );
   const inP = (r) =>
     r.x >= p.panel.x - 0.5 &&
@@ -267,13 +281,13 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.mouse.click((q.gear.x + q.gear.w / 2) * q.s, (q.gear.y + q.gear.h / 2) * q.s);
   await pg.waitForTimeout(400);
   ok(!!(await textAt(pg, 'Modes', 'Ayarlar')), 'pc: dişli ayarları açar');
-  // T14 ÇIKIŞ: tarayıcı betikle açılmamış pencereyi kapatmaz → veda kartı; Esc kartı kapatır, lobide kalınır
+  // T14 Eve dön (eski ÇIKIŞ): tarayıcı betikle açılmamış pencereyi kapatmaz → veda kartı; Esc kartı kapatır, lobide kalınır
   await pg.keyboard.press('Escape');
   await pg.waitForTimeout(300);
   await pg.mouse.click((q.quit.x + q.quit.w / 2) * q.s, (q.quit.y + q.quit.h / 2) * q.s);
   await pg.waitForTimeout(400);
   const qq = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe);
-  ok(qq.farewell && qq.quitResult === 'farewell', `pc: ÇIKIŞ → veda kartı (${qq.quitResult})`);
+  ok(qq.farewell && qq.quitResult === 'farewell', `pc: Eve dön → veda kartı (${qq.quitResult})`);
   ok(!!(await textAt(pg, 'Modes', 'Mesai bitti.\nYarın 09:00.')), 'pc: veda kartı onaylı satırı');
   await pg.keyboard.press('Escape');
   await pg
@@ -329,7 +343,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   };
   ok(await isOn('Modes'), 'telefon: açılış mod ekranı');
   const pq = await fit('telefon', pg);
-  // T14 ÇIKIŞ (dokunma): veda kartı + kayıt diske; karta dokunuş lobiye döner
+  // T14 Eve dön (dokunma): veda kartı + kayıt diske; karta dokunuş lobiye döner
   await pg.evaluate(() => localStorage.removeItem('of_save_phaser_v1'));
   await tap({ x: (pq.quit.x + pq.quit.w / 2) * pq.s, y: (pq.quit.y + pq.quit.h / 2) * pq.s });
   await pg
@@ -337,9 +351,9 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     .catch(() => null);
   ok(
     await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe.farewell),
-    'telefon: ÇIKIŞ dokunuşu → veda kartı',
+    'telefon: Eve dön dokunuşu → veda kartı',
   );
-  ok(!!(await saved(pg))?.gold, 'telefon: ÇIKIŞ önce kaydı diske yazar');
+  ok(!!(await saved(pg))?.gold, 'telefon: Eve dön önce kaydı diske yazar');
   await pg.waitForTimeout(400);
   await tap({ x: pq.vw / 2, y: pq.vh / 2 });
   await pg

@@ -18,7 +18,6 @@ import { otName } from '../systems/overtime-fx';
 import { Save } from '../systems/save';
 import { ORDER, isUnlocked } from '../systems/unlocks';
 import { frame, pressable } from '../ui/frames';
-import { iconImage } from '../ui/icons';
 import { focusScope, focusable, horizontalFallback } from '../ui/keys';
 import {
   DIM_TINT,
@@ -32,7 +31,7 @@ import {
   skyAt,
   type MenuKind,
 } from '../ui/menu-art';
-import { menuPlace } from '../ui/menu-place';
+import { menuPlace, type TopItem, type TopRow } from '../ui/menu-place';
 import { titleSettings } from '../ui/title-settings';
 import { farewellCard } from '../ui/farewell-card';
 import { TapGuard } from '../ui/tap-guard';
@@ -50,13 +49,16 @@ export interface ModeProbe {
   focus: MenuMode;
   lanes: (Box & { mode: MenuMode })[];
   cta: Box;
-  /** dişlinin dokunma alanı */
+  /** Ayarlar düğmesi (görünür kutu = dokunma alanı) */
   gear: Box;
-  /** ÇIKIŞ düğmesinin dokunma alanı (T14) ve son çıkış denemesinin sonucu; veda kartı açık mı */
+  /** Eve dön düğmesi (T14 ÇIKIŞ, T14b yazılı) ve son çıkış denemesinin sonucu; veda kartı açık mı */
   quit: Box;
   quitResult: QuitResult | null;
   farewell: boolean;
   badge: Box;
+  /** üst küme yerleşimi (T14b) ve çizilen adlı düğmeler (erişilebilirlik adı: "Eve dön", "Ayarlar") */
+  top: TopRow;
+  topNames: string[];
   panel: Box;
   /** şeritteki personalar ve soluk (tintli) olanlar */
   personas: Record<MenuMode, PersonaId>;
@@ -86,7 +88,7 @@ const SIGN_OFF = DARK.soft,
   SIGN_HOVER = DARK.text;
 
 /**
- * ÇIKIŞ düğmesi sahne açıldıktan sonra bu kadar ms dokunuş/tuş almaz (T6'nın açılış kilidi: lobiye getiren dokunuş ya da
+ * Eve dön düğmesi sahne açıldıktan sonra bu kadar ms dokunuş/tuş almaz (T6'nın açılış kilidi: lobiye getiren dokunuş ya da
  * Enter yanlışlıkla çıkışa düşmesin); dokunuş ayrıca `TapGuard` ile yalnız düğmede başlayan basışla tetiklenir.
  */
 export const QUIT_ARM_MS = 300;
@@ -101,7 +103,7 @@ export const QUIT_ARM_MS = 300;
 export class ModeScene extends Phaser.Scene {
   probe: ModeProbe | null = null;
   private leaving = false;
-  /** veda kartı açık (ikinci ÇIKIŞ yeni kart açmaz) */
+  /** veda kartı açık (ikinci Eve dön yeni kart açmaz) */
   private farewellOn = false;
   /** tabela pixel yazısının tavanı (×4 tuvalde 16, ×8'de 32) */
   private pixMax = 16;
@@ -113,8 +115,12 @@ export class ModeScene extends Phaser.Scene {
     uiCamera(this);
     this.leaving = false;
     this.farewellOn = false;
+    // üst küme yazıları gerçek fontla ölçülür (menuPlace saf; ölçer dışarıdan)
+    const gold = Save.apply((sv) => sv.gold),
+      ruler = this.add.text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '16px' }).setVisible(false),
+      measure = (t: string, px: number) => ruler.setFontSize(px).setText(t).width;
     const { width: W, height: H } = view(this),
-      P = menuPlace(W, H, uiK(), insets()),
+      P = menuPlace(W, H, uiK(), insets(), { badge: `₺${gold}`, measure }),
       kind = P.kind,
       u = P.u,
       root = this.add.container(0, 0).setDepth(10), // metin/UI sanatın ve personaların önünde
@@ -122,6 +128,7 @@ export class ModeScene extends Phaser.Scene {
       valid = Save.apply((sv) => ORDER.filter((id) => isUnlocked(id, sv))),
       who = lanePersonas(Save.prefs.persona, valid),
       still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    ruler.destroy();
     this.pixMax = kind === 'pc' ? Math.max(16, 16 * Math.floor(u / 4)) : 16;
     this.cameras.main.setBackgroundColor(DARK.bg);
     if (data?.from === 'cover') this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
@@ -151,6 +158,17 @@ export class ModeScene extends Phaser.Scene {
     const A = P.art;
     if (A.x > 0) bars.fillRect(0, 0, A.x, H).fillRect(A.x + A.w, 0, W - A.x - A.w + 1, H);
     if (A.y > 0) bars.fillRect(0, 0, W, A.y);
+    // T14b: dar telefonda üst küme ekran kenarlarına yayılır; tuvalin üst şeridi (menu-art telefon şeridi: koyu dolgu +
+    // son satır dış çizgi) ekran genişliğine uzar, düğmeler koyu bandın dışına taşmaz
+    if (P.top.band) {
+      const b = P.top.band;
+      bars
+        .fillStyle(0x12121a, 1)
+        .fillRect(b.x, b.y, b.w, b.h - u)
+        .fillStyle(0x15171c, 1)
+        .fillRect(b.x, b.y + b.h - u, b.w, u)
+        .fillStyle(DARK.bg, 1);
+    }
     // sahne uzantısı (T36): CTA sanatın altına taşıyorsa (PC ×2) tuvalin son zemin satırı uzar; düğme koyu bantta kalmaz
     const sBot = P.stage.y + P.stage.h;
     if (sBot > A.y + A.h + 0.5) {
@@ -223,41 +241,58 @@ export class ModeScene extends Phaser.Scene {
       root.add(t);
     }
 
-    // ₺ rozeti (PC: dişlinin solunda sağa yaslı; telefon: sol üst)
-    const gold = Save.apply((sv) => sv.gold);
+    // üst küme (T14b, Cenk 2026-12-14): ₺ · Eve dön · Ayarlar aynı boy, aynı çerçeve dili, tek satır; yerleşim
+    // `menuPlace.top` (PC sağa yaslı yan yana, telefonda ₺ sol üst + iki düğme sağ üst). İkon ve yazı kutuda ortalı.
+    const T = P.top,
+      topText = (it: TopItem, color: string) =>
+        this.add
+          .text(it.label.x, it.label.y, it.label.text, {
+            fontFamily: FONT_PIX,
+            fontSize: `${T.font}px`,
+            color,
+          })
+          .setOrigin(0, 0.5),
+      topIcon = (it: TopItem) =>
+        it.icon
+          ? this.add.image(it.icon.x, it.icon.y, `ic_${it.icon.id}`).setOrigin(0, 0).setScale(it.icon.scale)
+          : null,
+      // düğme: görünür kutu = dokunma alanı; kap kutu merkezinde (basma hissi ölçeği merkezden), içerik kap yerelinde
+      topButton = (
+        it: TopItem,
+        id: string,
+        fire: () => void,
+        hit: (bg: Phaser.GameObjects.GameObject) => void,
+      ) => {
+        const b = it.box,
+          cx = b.x + b.w / 2,
+          cy = b.y + b.h / 2,
+          c = this.add.container(cx, cy),
+          bg = frame(this, 0, 0, b.w, b.h, 'btn2'),
+          ic = topIcon(it),
+          t = topText(it, COL.ink);
+        bg.setInteractive({ useHandCursor: true });
+        // erişilebilirlik / test: düğmenin adı = görünen yazı
+        bg.setName(it.label.text);
+        hit(bg);
+        pressable(c, bg);
+        focusable(this, bg, fire, { box: c, id });
+        c.add(bg);
+        if (ic) c.add(ic.setPosition(ic.x - cx, ic.y - cy));
+        c.add(t.setPosition(t.x - cx, t.y - cy));
+        root.add(c);
+      };
+    // ₺ rozeti: düğmeyle aynı boy ve çerçeve (koyu, dokunulmaz), altın yazı
     {
-      const b = P.badge,
-        t = this.add
-          .text(0, 0, `₺${gold}`, { fontFamily: FONT_PIX, fontSize: '16px', color: COL.postit })
-          .setOrigin(0.5, 0.5),
-        h = Math.max(24, Math.round(b.h)),
-        w = Math.max(Math.round(b.w), Math.ceil(t.width) + 16),
-        x = kind === 'pc' ? Math.round(b.x + b.w - w) : Math.round(b.x),
-        y = Math.round(b.y);
-      const box = this.add.rectangle(x, y, w, h, 0x15171c, 1).setOrigin(0).setStrokeStyle(2, 0xcdb871, 1);
-      t.setPosition(x + w / 2, y + h / 2);
-      root.add([box, t]);
-      P.badge = { x, y, w, h };
+      const b = T.badge.box;
+      root.add([frame(this, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'dark'), topText(T.badge, COL.postit)]);
     }
 
-    // dişli (Ayarlar): görünür kutu = dokunma alanı (≥ 44)
-    {
-      const g = P.gearHit,
-        c = this.add.container(Math.round(g.x + g.w / 2), Math.round(g.y + g.h / 2)),
-        bg = frame(this, 0, 0, Math.round(g.w), Math.round(g.h), 'btn2'),
-        ic = iconImage(this, 'gear', 0, -1, Math.round(g.h * 0.75), '⚙');
-      bg.setInteractive({ useHandCursor: true });
-      const open = () => titleSettings(this, W, H, () => (Save.prefs.persona ?? 'pinar') as PersonaId);
-      bg.on('pointerup', open);
-      pressable(c, bg);
-      focusable(this, bg, open, { box: c, id: 'btn:settings' });
-      c.add([bg, ic]);
-      root.add(c);
-    }
+    // Ayarlar: başlıktaki ayarlar paneli (`titleSettings`)
+    const openSettings = () => titleSettings(this, W, H, () => (Save.prefs.persona ?? 'pinar') as PersonaId);
 
-    // ÇIKIŞ (T14, Cenk 2026-12-14: plaza menüsündeki AYARLAR / ÇIKIŞ lobiye): dişlinin solunda aynı boy kapı ikonu.
-    // Davranış T6'daki gibi: kayıt diske, `platform/quit.ts` (Android uygulaması kapanır; iOS ve kapanmayan tarayıcı
-    // penceresinde veda kartı). Kilit: ilk `QUIT_ARM_MS` yok sayılır, dokunuş düğmede başlamalı (`TapGuard`).
+    // Eve dön (T14 ÇIKIŞ; T14b yazılı, Cenk 2026-12-14 "eve geri dön oyundan çıkış olsun"): kayıt diske,
+    // `platform/quit.ts` (Android uygulaması kapanır; iOS ve kapanmayan tarayıcı penceresinde veda kartı). Kilit: ilk
+    // `QUIT_ARM_MS` yok sayılır, dokunuş düğmede başlamalı (`TapGuard`).
     const armAt = this.time.now + QUIT_ARM_MS,
       guard = new TapGuard(this, () => this.time.now);
     const doQuit = () => {
@@ -275,20 +310,8 @@ export class ModeScene extends Phaser.Scene {
         if (this.probe) this.probe.farewell = false;
       });
     };
-    {
-      const q = P.quitHit,
-        c = this.add.container(Math.round(q.x + q.w / 2), Math.round(q.y + q.h / 2)),
-        bg = frame(this, 0, 0, Math.round(q.w), Math.round(q.h), 'btn2'),
-        ic = iconImage(this, 'cikis', 0, -1, Math.round(q.h * 0.75), '🚪');
-      bg.setInteractive({ useHandCursor: true });
-      // erişilebilirlik / test: düğmenin adı (ekran okuyucu yok; odak kimliği ve nesne adı "Çıkış")
-      bg.setName('Çıkış');
-      guard.add(bg, doQuit);
-      pressable(c, bg);
-      focusable(this, bg, doQuit, { box: c, id: 'btn:quit' });
-      c.add([bg, ic]);
-      root.add(c);
-    }
+    topButton(T.quit, 'btn:quit', doQuit, (bg) => guard.add(bg, doQuit));
+    topButton(T.settings, 'btn:settings', openSettings, (bg) => bg.on('pointerup', openSettings));
 
     // alt panel: persona/saat · çipler / tanıtım (mevcut veri)
     const panel = this.add.container(0, 0);
@@ -508,6 +531,11 @@ export class ModeScene extends Phaser.Scene {
       quitResult: null,
       farewell: false,
       badge: { ...P.badge },
+      top: P.top,
+      topNames: root.list
+        .flatMap((o) => (o instanceof Phaser.GameObjects.Container ? o.list : [o]))
+        .map((o) => o.name)
+        .filter(Boolean),
       panel: { ...P.panel },
       personas: { ...who },
       dim: { story: false, survivor: false, overtime: false },

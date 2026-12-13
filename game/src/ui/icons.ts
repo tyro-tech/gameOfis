@@ -817,6 +817,36 @@ function draw(rows: string[], pal: Record<string, string>) {
   );
   return cv;
 }
+/**
+ * İkonun görünür kutusu (dış çizgi dahil), 18×18 doku pikselinde. Saf (tuval yok): `draw` ile aynı yerleşim. ASCII
+ * haritalar sağda boşluk taşıyabilir (dişli 14 geniş, görünür 10); düğmede ikonu bu kutunun merkezinden ortala.
+ */
+export function iconBounds(id: string): { x: number; y: number; w: number; h: number } {
+  const rows = ICONS[id]?.rows ?? [],
+    w = Math.max(0, ...rows.map((r) => r.length)),
+    ox = Math.floor((ICON_PX - w) / 2),
+    oy = Math.floor((ICON_PX - rows.length) / 2);
+  let x0 = ICON_PX,
+    y0 = ICON_PX,
+    x1 = -1,
+    y1 = -1;
+  rows.forEach((r, y) =>
+    [...r].forEach((ch, x) => {
+      if (ch === '.' || ch === ' ') return;
+      x0 = Math.min(x0, ox + x);
+      x1 = Math.max(x1, ox + x);
+      y0 = Math.min(y0, oy + y);
+      y1 = Math.max(y1, oy + y);
+    }),
+  );
+  if (x1 < 0) return { x: 0, y: 0, w: ICON_PX, h: ICON_PX };
+  // 1 px dış çizgi her yönde (dokunun kenarında kırpılır)
+  x0 = Math.max(0, x0 - 1);
+  y0 = Math.max(0, y0 - 1);
+  x1 = Math.min(ICON_PX - 1, x1 + 1);
+  y1 = Math.min(ICON_PX - 1, y1 + 1);
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
 /** Evrim: altın dış çizgi + sağ üstte parıltı. */
 function evolve(base: HTMLCanvasElement) {
   const cv = document.createElement('canvas');

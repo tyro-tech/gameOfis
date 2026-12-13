@@ -2,7 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { MIN_TAP } from '../systems/mode-menu';
 import { MENU_LAYOUT } from './menu-art';
-import { CTA_GAP, PANEL_MIN, PANEL_WANT, QUIT_GAP, menuPlace, placeFits, type Insets } from './menu-place';
+import { iconBounds } from './icons';
+import {
+  CTA_GAP,
+  PANEL_MIN,
+  PANEL_WANT,
+  TOP_GAP,
+  TOP_LABEL,
+  TOP_PAD,
+  estimateW,
+  menuPlace,
+  placeFits,
+  topFits,
+  type Insets,
+  type TopItem,
+} from './menu-place';
 
 const NO: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const cases: [string, number, number, number, Insets][] = [
@@ -27,19 +41,84 @@ const cases: [string, number, number, number, Insets][] = [
 ];
 
 describe('menuPlace', () => {
-  // T14: ÇIKIŞ dişlinin solunda, aynı boy (≥ 44 pt), aynı satır, arada pay; PC'de ₺ rozeti çıkışın solunda
+  // T14b: ₺ · Eve dön · Ayarlar aynı boy, aynı satır, tutarlı ara; yazı kutuda, ikon/içerik ortalı (±1 px)
+  const iconCy = (it: TopItem) => {
+    const b = iconBounds(it.icon!.id);
+    return it.icon!.y + (b.y + b.h / 2) * it.icon!.scale;
+  };
   for (const [n, W, H, k, sa] of cases)
-    it(`${n}: ÇIKIŞ dişlinin solunda, aynı boy, rozete binmez`, () => {
+    it(`${n}: üst küme eşit boy, yazı sığar, ikon ortalı`, () => {
       const p = menuPlace(W, H, k, sa),
-        q = p.quitHit,
-        g = p.gearHit;
-      expect(Math.min(q.w, q.h)).toBeGreaterThanOrEqual(MIN_TAP);
-      expect([q.w, q.h, q.y]).toEqual([g.w, g.h, g.y]);
-      expect(g.x - (q.x + q.w)).toBeGreaterThanOrEqual(QUIT_GAP - 1e-6);
-      expect(q.x).toBeGreaterThanOrEqual(0);
-      if (p.kind === 'pc') expect(p.badge.x + p.badge.w).toBeLessThanOrEqual(q.x - QUIT_GAP + 1e-6);
-      else expect(p.badge.x + p.badge.w).toBeLessThan(q.x);
+        t = p.top,
+        all = [t.badge, t.quit, t.settings];
+      expect(topFits(t, W)).toEqual([]);
+      // eşit yükseklik, tek satır, ≥ 44 pt
+      for (const it of all) {
+        expect(it.box.h).toBe(t.h);
+        expect(it.box.y).toBe(t.badge.box.y);
+      }
+      expect(t.h).toBeGreaterThanOrEqual(MIN_TAP);
+      expect(Math.min(t.quit.box.w, t.settings.box.w)).toBeGreaterThanOrEqual(MIN_TAP);
+      // yazı kutuya iç payla sığar (kısaltma yok: tam etiket)
+      expect(t.quit.label.text).toBe(TOP_LABEL.quit);
+      expect(t.settings.label.text).toBe(TOP_LABEL.settings);
+      for (const it of all) {
+        expect(it.label.x).toBeGreaterThanOrEqual(it.box.x + TOP_PAD - 1);
+        expect(it.label.x + it.label.w).toBeLessThanOrEqual(it.box.x + it.box.w - TOP_PAD + 1);
+      }
+      // ikon dikeyde kutu merkezinde (±1 px) ve yazıyla aynı hizada
+      for (const it of [t.quit, t.settings]) {
+        expect(Math.abs(iconCy(it) - (it.box.y + it.box.h / 2))).toBeLessThanOrEqual(1);
+        expect(Math.abs(iconCy(it) - it.label.y)).toBeLessThanOrEqual(1);
+        // ikon ölçeği cihazda tam sayı
+        const dev = it.icon!.scale * k;
+        expect(Math.abs(dev - Math.round(dev))).toBeLessThan(1e-9);
+      }
+      // ara: Eve dön | Ayarlar ≥ TOP_GAP; PC'de ₺ | Eve dön aynı ara (±1 cihaz px)
+      const gap = (a: TopItem, b: TopItem) => b.box.x - (a.box.x + a.box.w),
+        g1 = gap(t.quit, t.settings),
+        g0 = gap(t.badge, t.quit);
+      expect(g1).toBeGreaterThanOrEqual(TOP_GAP - 1e-6);
+      expect(g0).toBeGreaterThanOrEqual(TOP_GAP - 1e-6);
+      if (p.kind === 'pc') expect(Math.abs(g0 - g1)).toBeLessThanOrEqual(1 / k + 1e-6);
+      // telefon: ₺ sol üst, iki düğme sağ üst; kenar payları simetrik (±1 px): tuvalin şeridinde ya da (bant) ekranda
+      if (p.kind === 'phone') {
+        const [x0, x1] = t.band ? [sa.left, W - sa.right] : [p.art.x, p.art.x + p.art.w],
+          l = t.badge.box.x - x0,
+          r = x1 - (t.settings.box.x + t.settings.box.w);
+        expect(Math.abs(l - r)).toBeLessThanOrEqual(1);
+      }
+      expect(t.badge.box.y).toBeGreaterThanOrEqual(sa.top);
     });
+
+  it('dar telefon (320×568, 375×667) ve büyük tutar: yazı kısalmaz, küme ekran kenarına yayılır, sığar', () => {
+    for (const [W, H, k, badge] of [
+      [320, 568, 2, '₺99999'],
+      [375, 667, 2, '₺999999'],
+    ] as const) {
+      const p = menuPlace(W, H, k, { top: 20, bottom: 0, left: 0, right: 0 }, { badge });
+      expect(p.top.band, `${W}`).not.toBeNull();
+      expect(topFits(p.top, W), `${W}`).toEqual([]);
+      expect(placeFits(p, W, H), `${W}`).toEqual([]);
+    }
+  });
+
+  it('iPhone 402×874: küme tuvalin şeridinde (bant yok), SE 375×667: kenara yayılır (bant)', () => {
+    expect(
+      menuPlace(402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }, { badge: '₺420' }).top.band,
+    ).toBeNull();
+    expect(
+      menuPlace(375, 667, 2, { top: 20, bottom: 0, left: 0, right: 0 }, { badge: '₺420' }).top.band,
+    ).not.toBeNull();
+    expect(menuPlace(1280, 800, 1).top.band).toBeNull();
+  });
+
+  it('ölçer: sahnenin ölçtüğü genişlik kutuya taşınır', () => {
+    const wide = menuPlace(1280, 800, 1, undefined, { measure: (t, px) => estimateW(t, px) + 30 }),
+      base = menuPlace(1280, 800, 1);
+    expect(wide.top.settings.box.w).toBeGreaterThan(base.top.settings.box.w);
+    expect(topFits(wide.top, 1280)).toEqual([]);
+  });
 
   for (const [n, W, H, k, sa] of cases)
     it(`${n}: hedefler ekranda, ≥ 44 pt, çakışmaz; cihaz ölçeği tam sayı`, () => {
@@ -136,10 +215,11 @@ describe('menuPlace', () => {
     expect(q.cta.y).toBe(MENU_LAYOUT.phone.cta.y * 3);
   });
 
-  it('dişlinin dokunma alanı görselden büyük, ekranda', () => {
+  it('Ayarlar düğmesi sanattaki dişliden büyük (yazılı, ≥ 44 pt), ekranda', () => {
     const p = menuPlace(960, 540, 1);
     expect(p.gear.w).toBeLessThan(MIN_TAP);
-    expect(p.gearHit.w).toBe(MIN_TAP);
+    expect(p.gearHit.h).toBe(MIN_TAP);
+    expect(p.gearHit.w).toBeGreaterThan(MIN_TAP);
     expect(p.gearHit.x + p.gearHit.w).toBeLessThanOrEqual(960);
     expect(p.gearHit.y).toBeGreaterThanOrEqual(0);
   });

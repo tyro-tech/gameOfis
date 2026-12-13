@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// T14 lobi (ModeScene, asansör holü) kareleri: sağ üst küme ₺ · ÇIKIŞ · dişli; dişli paneli, ÇIKIŞ veda kartı ve
-// açılışın menüde beklemeden lobiye geçişi (gif). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
-// Kullanım: node game/tools/lobby-quit-shots.mjs [klasör] [--before]
-//   varsayılan klasör docs/generated/lobby-quit
+// T14/T14b lobi (ModeScene, asansör holü) kareleri: üst küme ₺ · Eve dön · Ayarlar; Ayarlar paneli, Eve dön veda
+// kartı ve açılışın menüde beklemeden lobiye geçişi (gif). Önce: npm run game:build. Sessiz (?test, --mute-audio,
+// of_mute=1).
+// Kullanım: node game/tools/lobby-quit-shots.mjs [klasör] [--before] [--tag=<ön ek>]
+//   varsayılan klasör docs/generated/lobby-quit, ön ek before / after (T14b: --tag=2 → before2-*, after2-*)
 //   --before: yalnız lobi kareleri before-phone.png, before-pc.png (değişiklik öncesi build ile)
 //   yoksa: after-phone.png (402×874), after-se.png (375×667), after-pc.png (1280×800), after-settings-phone.png,
 //   after-quit-phone.png, after-opening.gif (telefon, açılış → lobi, menüde bekleme yok)
+//   her lobi karesi için üst kümenin 3× büyütülmüş yakın planı <ön ek>-<cihaz>-zoom.png (cihaz pikseli, yumuşatmasız)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
@@ -18,6 +20,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
 const args = process.argv.slice(2);
 const before = args.includes('--before');
+const tag = args.find((a) => a.startsWith('--tag='))?.slice(6) ?? '';
+const pre = `${before ? 'before' : 'after'}${tag}`;
 const out = path.resolve(
   args.find((a) => !a.startsWith('--')) ?? path.join(gameDir, '../docs/generated/lobby-quit'),
 );
@@ -94,29 +98,55 @@ try {
     const { ctx, pg } = await page(id);
     await lobby(pg);
     await pg.waitForTimeout(800);
-    const file = `${before ? 'before' : 'after'}-${id}.png`;
+    const file = `${pre}-${id}.png`;
     await pg.screenshot({ path: path.join(out, file) });
     const p = await probe(pg);
     console.log('  ', file, JSON.stringify({ gear: p.gear, quit: p.quit, badge: p.badge }));
+    // üst küme yakın planı: ₺ + iki düğmenin kutusu + 8 px pay, cihaz pikselinde 3× (en yakın komşu)
+    {
+      const xs = [p.badge, p.quit, p.gear],
+        x0 = Math.max(0, Math.min(...xs.map((r) => r.x)) - 8),
+        y0 = Math.max(0, Math.min(...xs.map((r) => r.y)) - 8),
+        x1 = Math.max(...xs.map((r) => r.x + r.w)) + 8,
+        y1 = Math.max(...xs.map((r) => r.y + r.h)) + 8,
+        dpr = DEV[id].dpr,
+        buf = await pg.screenshot({
+          clip: { x: x0 * p.s, y: y0 * p.s, width: (x1 - x0) * p.s, height: (y1 - y0) * p.s },
+        });
+      const zp = await ctx.newPage();
+      const png = await zp.evaluate(async (b64) => {
+        const bm = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+        const c = new OffscreenCanvas(bm.width * 3, bm.height * 3),
+          g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.drawImage(bm, 0, 0, bm.width * 3, bm.height * 3);
+        const bl = await c.convertToBlob({ type: 'image/png' });
+        return Array.from(new Uint8Array(await bl.arrayBuffer()));
+      }, buf.toString('base64'));
+      const zf = `${pre}-${id}-zoom.png`;
+      writeFileSync(path.join(out, zf), Uint8Array.from(png));
+      console.log('  ', zf, `(${dpr}× cihaz, 3× büyük)`);
+      await zp.close();
+    }
     if (!before && id === 'phone') {
       await tapBox(pg, 'gear');
       await pg.waitForTimeout(400);
-      await pg.screenshot({ path: path.join(out, 'after-settings-phone.png') });
-      console.log('   after-settings-phone.png');
+      await pg.screenshot({ path: path.join(out, `${pre}-settings-phone.png`) });
+      console.log(`   ${pre}-settings-phone.png`);
       await pg.keyboard.press('Escape');
       await pg.waitForTimeout(300);
       await tapBox(pg, 'quit');
       await pg.waitForTimeout(400);
-      await pg.screenshot({ path: path.join(out, 'after-quit-phone.png') });
+      await pg.screenshot({ path: path.join(out, `${pre}-quit-phone.png`) });
       const q = await probe(pg);
       console.log(
-        '   after-quit-phone.png',
+        `   ${pre}-quit-phone.png`,
         JSON.stringify({ farewell: q.farewell, quitResult: q.quitResult }),
       );
     }
     await ctx.close();
   }
-  if (!before) {
+  if (!before && !tag) {
     // açılış → lobi: kapak sekansı biter, menüde beklemeden lobiye geçer (CSS 201×437 kare; kare süresi gerçek
     // çekim aralığı, GIF gerçek hızda oynar)
     const { ctx, pg } = await page('phone', '&cover');
