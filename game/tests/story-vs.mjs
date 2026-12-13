@@ -2,7 +2,7 @@
 // Hikâye modunda boss VS girişi ve saat kuralı (kart F5O). Önce: npm run game:build. Sessiz (?test, --mute-audio,
 // of_mute=1). Gerçek akış (manual yok: giriş kartı dünyayı ve saati gerçekten dondurur). Bekleme: koşul + üst sınır,
 // sabit süre bütçesi yok; boss'un saati tuttuğu oyun karesi sayısıyla ölçülür.
-// - 5 boss'un (Hayro, Performans Müdürü, Bedo, Genel Müdür, Son Dakika Müdürü) her biri Hikâye'de ilk kez: tam VS
+// - 5 boss'un (Hayro, İK, Bedo, CEO, Kilitçioğlu) her biri Hikâye'de ilk kez: tam VS
 //   sırası boss → laf → kahraman → karşı laf → VS (Survivor'da çok kez görülmüş olsa da; sayaç mod başına)
 // - kart açıkken saat ve dünya donuk (düşman yerinde, `cutting`)
 // - kart kapandıktan sonra boss yaşarken saat ilerlemez ve mesai bitmez; boss ölünce saat yeniden akar
@@ -236,7 +236,7 @@ try {
     null,
     { timeout: T_WAIT },
   );
-  ok(true, 'Son Dakika Müdürü gidince mesai 18:00 oldu');
+  ok(true, 'Kilitçioğlu gidince mesai 18:00 oldu');
   // gün sonu kaydı: sayaç mod başına (story:<tür> 1), Survivor/Fazla Mesai sayacı dokunulmadı
   await pg
     .waitForFunction(

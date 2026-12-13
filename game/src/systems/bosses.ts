@@ -59,15 +59,15 @@ import {
  * Boss lider (F2C) de bir saldırı: `retinue` girdisi yalnız lider bayrağı açıkken listede, ateşlenince
  * `boss-lead-fx.ts leadBegin` (saat kilidi + maiyet/kaçış, süre/öfke encounter'da).
  * Boss'a özel kalan davranış yalnız trait: Hayro tepsi sırası (`kseg` izi), Bedo silah bağışıklığı (GameScene.hit),
- * Son Dakika Müdürü süre sınırı ve saat kilidi.
+ * Kilitçioğlu süre sınırı ve saat kilidi.
  *
  * | Boss | Saldırılar (veri sırası) |
  * | --- | --- |
  * | Hayro Şef (12:00, id `kuyruk`; boss-hayro.md; K12 kısa kanca) | porsiyon alanı (can < %50), kepçe konisi (yakında, durur), 3'lü tepsi yelpazesi; tepsili sıra (`kseg`, 12; Çarşamba 24) |
- * | Performans Müdürü (13:20; F5O eşit takvim, systems/boss-schedule.ts) | 5'li not yelpazesi; dikey bant (öfkede iki bant) |
- * | AI Ajan Bedo (14:40) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
- * | Genel Müdür (16:00) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
- * | Son Dakika Müdürü (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; son dakika işi alanı (`rush`, F2D canlı) |
+ * | İK (13:20; F5O eşit takvim, systems/boss-schedule.ts) | 5'li not yelpazesi; dikey bant (öfkede iki bant) |
+ * | BEDO AI (14:40) | 3 bot çağırma; sakinken 3'lü prompt dizisi; öfkede 10'lu prompt halkası; silah bağışıklığı |
+ * | CEO (16:00) | 6 yalaka; öfkede 12'li mail halkası; 2 güdümlü "hafta sonu" maili; hazırlanıp atılma (Cuma ×1,5 can) |
+ * | Kilitçioğlu (17:55) | ayakta kaldıkça saat ilerlemez; 3 toplantı daveti; son dakika işi alanı (`rush`, F2D canlı) |
  * | (boss lider bayrağı) | 5 boss'un hepsi (G3): listenin başında `retinue` (uyarı halkası, sonra maiyet) |
  *
  * Her saldırının önünde veride `tele` ms (≥ 500) görünür uyarı; uyarı alanı vuruş testiyle aynı geometri.
@@ -110,7 +110,7 @@ export interface Band {
   k?: number;
 }
 
-/** Son Dakika Müdürü'nün sahnede kalabileceği en uzun gerçek süre (sn). */
+/** Kilitçioğlu'nun sahnede kalabileceği en uzun gerçek süre (sn). */
 export const M55_MAX = 35;
 
 /**
@@ -326,7 +326,7 @@ function drawBands(s: GameScene) {
 
 /**
  * Olay zaman çizelgesinden: boss'u ekran kenarında doğur; karşılaşma makinesi (systems/encounter.ts) kurulur ve
- * niyetleri uygulanır: `intro` → giriş kartı + slow-mo (`bossIntro`). Saat kilidi niyeti (`lock`, Son Dakika Müdürü)
+ * niyetleri uygulanır: `intro` → giriş kartı + slow-mo (`bossIntro`). Saat kilidi niyeti (`lock`, Kilitçioğlu)
  * makinede tutulur; GameScene her adım `clock-lock`'a yansıtır. `card`: kahramanın boss repliği kartta cevap olur
  * (yoksa cevap sahada söylenir, eskisi gibi).
  */
@@ -443,7 +443,7 @@ export function applyBossMod(s: GameScene, e: Enemy, id: string | undefined) {
 /**
  * Gündem maddesinin zamanlı etkileri (her adım, bossAI başında). Döner: true = boss çekildi (Kısa Toplantı), AI'ya
  * gerek yok. Kamera Kapalı: hedeflenemez penceresi (`e.hidden`; `GameScene.nearest/bossNear` atlar, alan vurur).
- * Toplantı Uzatıldı: yarı canın altında bir kez geri dolar. Ek Katılımcı: `summonMod` saldırılarının sayacı (çağırmalar, Performans Müdürü bandı) daha hızlı akar.
+ * Toplantı Uzatıldı: yarı canın altında bir kez geri dolar. Ek Katılımcı: `summonMod` saldırılarının sayacı (çağırmalar, İK bandı) daha hızlı akar.
  */
 export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
   const m = e.bm ? BOSSMOD.mods[e.bm] : undefined;
@@ -777,10 +777,10 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
       }
     });
   }
-  // trait: Son Dakika Müdürü süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek
+  // trait: Kilitçioğlu süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek
   // sn sonra toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
   if (e.type === 'm55' && s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
-    s.banner('SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.');
+    s.banner('KİLİTÇİOĞLU TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.');
     s.kill(e, true);
     return 'walk';
   }

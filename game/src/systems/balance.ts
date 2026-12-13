@@ -228,7 +228,7 @@ export const bossHpW = (type: string, b: Balance = BAL) => {
 /**
  * F5O (Cenk 2026-12-09: "her bossta zaman durmalı"): boss sahadayken (giriş kartından devrilene dek) oyun saati durur,
  * mesai bitmez (saat kilidi `boss`, systems/clock-lock.ts). Sonsuz kilit yok: boss doğuştan `boss.hold.quick`
- * simülasyon sn sonra saat yine akar (boss sahada kalır; Son Dakika Müdürü emsali). Segment, kopya ve çekilen sayılmaz.
+ * simülasyon sn sonra saat yine akar (boss sahada kalır; Kilitçioğlu emsali). Segment, kopya ve çekilen sayılmaz.
  * Bozuk ya da eksik ayar → kilit yok (eski davranış).
  */
 export function bossHoldsClock(

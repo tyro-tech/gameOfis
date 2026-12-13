@@ -36,7 +36,7 @@ describe('encounter: aşama makinesi (bugünkü akışın modeli)', () => {
     expect(e.phase).toBe('done');
   });
 
-  it('Son Dakika Müdürü (clockHold trait): girişte m55 kilidi, devrilince/çekilince kalkar', () => {
+  it('Kilitçioğlu (clockHold trait): girişte m55 kilidi, devrilince/çekilince kalkar', () => {
     expect(TRAITS.m55).toContain('clockHold');
     const e = new Encounter('m55');
     expect(ks(e.begin())).toEqual(['intro', 'lock:m55']);

@@ -68,7 +68,7 @@ export interface FiredCtx {
   hour: number;
 }
 
-/** Performans notu düşmanları (D/C) Performans Müdürü'nün kartını kullanır. */
+/** Performans notu düşmanları (D/C) İK'nın kartını kullanır. */
 export const killerKey = (k: string) => (k === 'gradeD' || k === 'gradeC' ? 'can' : k);
 
 const nonEmpty = (a: FiredCard[] | undefined): a is FiredCard[] => Array.isArray(a) && a.length > 0;
@@ -247,13 +247,13 @@ export function firedHour(t: number, otClock?: string | null) {
 export type FiredFig = { boss: string } | { anims: string[] };
 /** Kart `w`'si bir rolse (kovan öldüren değil) figürü; insanlar zombi kadrosundan (art/roster.ts) */
 const ROLE_FIG: Record<string, FiredFig> = {
-  'AI Ajan Bedo': { boss: 'bedo' },
-  'Performans Müdürü': { boss: 'can' },
-  'Son Dakika Müdürü': { boss: 'm55' },
-  'Genel Müdür': { boss: 'gm' },
+  // boss adları (Cenk 2026-12-13): İK tek kişidir, boss'tur; İK imzalı her kart onun büstü
+  'BEDO AI': { boss: 'bedo' },
+  İK: { boss: 'can' },
+  Kilitçioğlu: { boss: 'm55' },
+  CEO: { boss: 'gm' },
   'Hayro Şef': { boss: 'kuyruk' },
   Güvenlik: { anims: ['guard'] },
-  İK: { anims: ['ik_walk', 'zombie_idle'] },
   Müdür: { anims: ['mudur_a_walk', 'zombie_idle'] },
   'Bilgi İşlem': { anims: ['yazilimci_a_walk', 'zombie_idle'] },
   Finans: { anims: ['muhasebe_walk', 'zombie_idle'] },

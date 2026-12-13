@@ -170,72 +170,72 @@
     ],
     "m55": [
       {
-        "w": "Son Dakika Müdürü",
+        "w": "Kilitçioğlu",
         "s": "Çıkmadan kısa bir şey: çıkıyorsun.",
         "g": "17:59'da çantanın görülmesi."
       },
       {
-        "w": "Son Dakika Müdürü",
+        "w": "Kilitçioğlu",
         "s": "Fesih yarına değil, bugüne lazım.",
         "g": "Son dakika işine 'yarın sabah' teklifi."
       }
     ],
     "can": [
       {
-        "w": "Performans Müdürü",
+        "w": "İK",
         "s": "Eğri bir kişi eksik çıkıyordu. Tamamladık.",
         "g": "Ortalamanın üstünde ama eğrinin dışında."
       },
       {
-        "w": "Performans Müdürü",
+        "w": "İK",
         "s": "Hedefini tutturdun. Hedef değişti.",
         "g": "Yıl sonu notu: 'Beklentiyi karşılıyor.' Yetmedi."
       }
     ],
     "bedo": [
       {
-        "w": "AI Ajan Bedo",
+        "w": "BEDO AI",
         "s": "Kararı ben vermedim. Ben sadece hızlı ilettim.",
         "g": "İşiniz siz uyurken bitti. Uyanmanıza gerek görülmedi."
       },
       {
-        "w": "AI Ajan Bedo",
+        "w": "BEDO AI",
         "s": "Kolinizi paketledim. Etiketli. Alfabetik.",
         "g": "Ekip yeniden boyutlandırıldı. Yeni boyut: bir Bedo."
       }
     ],
     "gm": [
       {
-        "w": "Genel Müdür",
+        "w": "CEO",
         "s": "Vizyon slaytına baktım. Sen yoksun.",
         "g": "Hedeflerin %140'ına ulaşılamaması (%138)."
       },
       {
-        "w": "Genel Müdür",
+        "w": "CEO",
         "s": "Bu gece lazım değilsin.",
-        "g": "Genel müdürün asansörüne binmek (bir kez)."
+        "g": "CEO'nun asansörüne binmek (bir kez)."
       }
     ],
     "weekend": [
       {
-        "w": "Genel Müdür",
+        "w": "CEO",
         "s": "Pazartesi gelme. Cumartesi gel, koliyi al.",
         "g": "Hafta sonu mailine pazartesi dönmek."
       },
       {
-        "w": "Genel Müdür",
+        "w": "CEO",
         "s": "Hafta sonu bir bakarsın: yeni ilanlara.",
         "g": "Cumartesi 'görüldü' bilgisinin gönderilmemesi."
       }
     ],
     "prompt": [
       {
-        "w": "AI Ajan Bedo",
+        "w": "BEDO AI",
         "s": "Fesih prompt'unuz netleşti. Teşekkürler.",
         "g": "Talimatlara 'ne demek istediniz?' ile yanıt vermek."
       },
       {
-        "w": "AI Ajan Bedo",
+        "w": "BEDO AI",
         "s": "Görev tanımınızı yeniden yazdım. Sizsiz.",
         "g": "Rolünüz tek cümlelik bir talimata sığdı."
       }
@@ -439,7 +439,7 @@
       "g": "Kart okuyucu sizi tanımadı. Biz de tanımadık."
     },
     {
-      "w": "Genel Müdür",
+      "w": "CEO",
       "s": "Birleşme oldu. Sinerjiden sen düştün.",
       "g": "Birleşmede mükerrer pozisyon: sizinki fazlaydı."
     },
@@ -502,7 +502,7 @@
         "g": "İşe giriş videonuz şirketin tanıtımından çok izlendi."
       },
       {
-        "w": "AI Ajan Bedo",
+        "w": "BEDO AI",
         "s": "Sizden 'okdir' demeyi öğrendim. Gerisini ben yaparım.",
         "g": "Ses tonunuz kopyalandı. Kopya daha az soru soruyor."
       },

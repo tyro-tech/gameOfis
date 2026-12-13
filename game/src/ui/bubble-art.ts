@@ -236,11 +236,11 @@ export function admitBubble<B extends { style: BubbleStyle }>(
  * Sicil tam adı (ed.json `name`) kullanmaya devam eder. Fazla Mesai'nin özel adları (yönetim kurulu) olduğu gibi.
  */
 export const BOSS_SHORT: Record<string, string> = {
-  bedo: 'BEDO',
+  bedo: 'BEDO AI',
   kuyruk: 'HAYRO',
-  can: 'PERFORMANS',
-  m55: 'SON DAKİKA',
-  gm: 'GM',
+  can: 'İK',
+  m55: 'KİLİTÇİOĞLU',
+  gm: 'CEO',
 };
 export function plateName(type: string, name: string | undefined, full: string | undefined) {
   if (name && full && name !== full) return name;

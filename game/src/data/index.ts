@@ -853,7 +853,7 @@ export interface ChoiceFx {
   /** kahraman hızı çarpanı, `spdUntil` oyun saniyesine kadar */
   spd?: number;
   spdUntil?: number;
-  /** sahnenin boss'u: bant/saldırı hasarı çarpanı (Performans Müdürü bandı) */
+  /** sahnenin boss'u: bant/saldırı hasarı çarpanı (İK bandı) */
   bossCalm?: number;
   /** sahnenin boss'u öfkeli (sayılar `v2.angry`) */
   angry?: boolean;
@@ -866,7 +866,7 @@ export interface ChoiceFx {
   /** Gün Defteri bayrağı (ADR 0021; ömrü `data/lines/policy.json flags`): kazanılan gün sonunda yazılır */
   flag?: string;
 }
-/** İlişki ekseni (Faz E §3): Murat Bey, Müdürler (Performans Müdürü, GM, Son Dakika Müdürü), Bedo. */
+/** İlişki ekseni (Faz E §3): Murat Bey, Müdürler (İK, GM, Kilitçioğlu), Bedo. */
 export type RelAxis = 'murat' | 'mudur' | 'bedo';
 /** Seçeneğin oyuncuya gösterimi (etki satırı, kural kartı); `bad`: etki satırındaki zarar parçalarının sırası */
 export interface ChoiceShow {

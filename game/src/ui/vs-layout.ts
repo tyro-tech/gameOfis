@@ -521,8 +521,8 @@ export interface Pose {
 }
 /**
  * Karakterin "hareketi" (F5M; F5O: her boss kendine özgü, renk boss renginden). Hayro kepçeden çorba sıçratır;
- * Performans Müdürü kırmızı kalemi saplar, not grafiği saçılır; Bedo'nun göz yarığından tarama ışını; Genel Müdür
- * kravatını düzeltir, altın parıltı; Son Dakika Müdürü saatine vurur, kadran tik işaretleri. Kahramanlar: Pınar'ın
+ * İK kırmızı kalemi saplar, not grafiği saçılır; Bedo'nun göz yarığından tarama ışını; CEO
+ * kravatını düzeltir, altın parıltı; Kilitçioğlu saatine vurur, kadran tik işaretleri. Kahramanlar: Pınar'ın
  * latte'sinden buz, Mahmut'tan gazete sayfası, İbrahim'den yeşil kod pikseli, Serkan'dan kartvizit. Listede olmayan:
  * renkli yıldız patlaması + atılma.
  */

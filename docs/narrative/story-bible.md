@@ -2,7 +2,7 @@
 title: Hikâye kitabı — dünya, karakterler, yay
 owner: narrative-designer
 status: living
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Hikâye kitabı (story bible)
@@ -36,7 +36,7 @@ Açılacak personalar: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet
 ## Yan karakterler
 
 - **Murat Bey** — görünüşte çaycı ve mentor (45); gerçekte şirketin gizli sahibi ve asıl CEO'su, oyunun asıl kötü adamı (Cenk 2026-12-04; ayrıntı aşağıda [Murat Bey: perdenin arkasındaki el](#murat-bey-perdenin-arkasındaki-el)). "Abim" der, "evladım" demez. Serkan'la sevgi-nefret; kulağa dedikodu fısıldar. Hitabı: Pınar/Hale "ablacım" (bilinçli istisna; Pınar için Cenk 2026-12-12 teyit), Timur "hocam", diğerleri "abim". Murat Bey ilişkisi +10'a ulaşınca oynanabilir gizli karakter olarak açılır (Cenk 2026-12-03; hediye `choices.json` `murat10`, metin taslağı `approvals/2026-12-03-murat-unlock.md`).
-- **AI Ajan Bedo** — korkulan yapay zekâ; insansı android (Cenk, 2026-12-01: "insana benzeyen robot, kafası robota benzesin"). İnsan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine: saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun. Yürür. Özgün tasarım; film/çizgi roman karakterine benzetilmez.
+- **BEDO AI** (eski AI Ajan Bedo; boss adı Cenk 2026-12-13) — korkulan yapay zekâ; insansı android (Cenk, 2026-12-01: "insana benzeyen robot, kafası robota benzesin"). İnsan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine: saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun. Yürür. Özgün tasarım; film/çizgi roman karakterine benzetilmez.
 - **Pınar'ın kedisi** (Cenk 2026-12-12, T26; onaylı, canlıda) — Pınar'ın evdeki kedisi; **adsız** (ad gerekirse Cenk'e sorulur). Görünüm: **tekir** (Cenk seçti; gri ve siyah-beyaz yalnız kodda yedek), küçük ve hafif tombul ev kedisi (uyurken ~20 px, Pınar'ın kafasından biraz büyük), büyük yuvarlak kafa, küçük üçgen kulaklar, sırtta 2 yumuşak bant, alında küçük M, halkalı kuyruk, krem göğüs ve patiler, pembe burun ve kulak içi, uyurken yay gözler, uyanıkken iri parlak gözler ve hafif allık; D2 tekniği, lacivert kontur. Gerçekçi ev kedisi; bilinen çizgi film ya da marka kedisine benzemez, kıyafet, aksesuar, konuşma yok. Davranış: geceleri Pınar'ın yorganının üstünde, bacak/göğüs hizasında kıvrılıp uyur, nefesle sırtı inip kalkar. Sabah alarmında önce kedi uyanır (kafa kalkar, gerinir, yere atlar, "pof" diye basık iner, oturup kuyruk sallayarak Pınar'a bakar), Pınar alarmı uyuyarak dinler, sonra gözünü açıp doğrulur. Akşam Pınar telefondayken kedi yine yorganda uyur. Yalnız Pınar'ın ev sahnesinde (`home`) görünür; kod `game/src/art/cat.ts`.
 
 ## Murat Bey: perdenin arkasındaki el
@@ -47,7 +47,7 @@ Açılacak personalar: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet
 
 Aynı gün Cenk, Narrative'in önerilerini kanona aldı (CEO aktardı). Aşağıdaki maddeler kanondur; yalnız **Öneri** etiketli ayrıntılar açıktır.
 
-- **Asıl kötü adam Murat Bey'dir.** Bosslar (Hayro Şef, Performans Müdürü, Bedo, Genel Müdür, Son Dakika Müdürü) ön cephedir; perdenin arkasındaki el Murat'tır. Şirketin gizli sahibi ve asıl CEO'sudur; hikâyenin sonunda açığa çıkar.
+- **Asıl kötü adam Murat Bey'dir.** Bosslar (Hayro Şef, İK, BEDO AI, CEO, Kilitçioğlu) ön cephedir; perdenin arkasındaki el Murat'tır. Şirketin gizli sahibi ve asıl CEO'sudur (sahadaki CEO boss'u vitrindir); hikâyenin sonunda açığa çıkar.
 - **Çaycılık bir roldür:** bilerek, çalışanları yakından denetlemek için oynar. Tepsi turu bir denetim turudur. Kimin kaç şekerli çay içtiğini, kimin kime borçlu olduğunu, kimin kaçta çıktığını bilir; bunlar onun için sevgi değil, kayıttır.
 - **Kötülüğü sakin, kuru ve sistemseldir.** Bağırmaz, tehdit etmez, monolog atmaz. Hiçbir zaman kötü bir şey söylemez; kötü şeyler onun imzasıyla olur. Maskesi düştükten sonra da "abim" demeyi bırakmaz; ürkütücü olan budur.
 - **Hedef sistem, kimlik değil.** Hedef "biz bir aileyiz" diyen kurumsal babacanlık, gözetim, her şeyi ölçme hırsı, çalışanı kalem gibi gören tablo. Çaycılık mesleği espri konusu değildir; Murat'ın kılığı alay edilen bir meslek değil, kurumun en görünmez noktasıdır. "Çaycıya güvenme" ya da sınıf veya yaş üstünden espri yok.
@@ -115,11 +115,19 @@ Kanon (Cenk 2026-12-04): her karakterin bir isteği, bir korkusu ve Hikâye'de k
 | Sensei Timur | Acele etmemek, sükûnet | Telaş | Murat'la sessiz çay (mevcut `sessizcay` twist'i). Timur bilir ve susar; usta ustayı tanır. Gerçek sonda tek cümlelik yardımı onundur. |
 | Don Juan Nuri | Hayranlık, iltifat, sahne | Fark edilmemek | Murat'ın onu hiç izlemediğini sanır; fazladan şeker (mevcut `ikram` twist'i) bir nottu ve en kalın dosya onunkidir. |
 | Murat Bey | Her şeyin ölçülmesi; düzenin sürmesi | Görülmek; ölçülemeyen bir şey | Final: normal sonun sahnesi, Defter (Hikâye yayı). |
-| AI Ajan Bedo | Verim; işin gece, sessizce bitmesi | Gereksiz bulunmak | Hafta 2'de Murat'a hitap ederken tek duraksaması; aletin sahibini tanıdığı an. |
+| BEDO AI | Verim; işin gece, sessizce bitmesi | Gereksiz bulunmak | Hafta 2'de Murat'a hitap ederken tek duraksaması; aletin sahibini tanıdığı an. |
 
 ## Bosslar
 
-Hayro Şef (12:00, yemekhanenin şefi; eski Yemekhane Kuyruğu, iç id `kuyruk`; bölge/yöre çağrışımı yok, Cenk 2026-12-03), Performans Müdürü (eski Çan Eğrisi), AI Ajan Bedo, Genel Müdür, Son Dakika Müdürü (17:55; saati durdurur). Boss giriş sözleri `game/src/data/bossq.json`.
+Boss adları (Cenk 2026-12-13): Hayro Şef, İK, BEDO AI, CEO, Kilitçioğlu; iç id'ler kuyruk, can, bedo, gm, m55.
+
+- **Hayro Şef** (`kuyruk`, 12:00): yemekhanenin şefi; eski Yemekhane Kuyruğu; bölge/yöre çağrışımı yok (Cenk 2026-12-03).
+- **İK** (`can`): eski Performans Müdürü, daha eski Çan Eğrisi. Şirkette tek bir İK vardır, o da bu boss'tur: oyundaki "İK'dan duyuru", İK imzalı fesih kartı ve finaldeki "Arkasında İK" aynı figür (T11 ad uyumu, CEO ikinci göz).
+- **BEDO AI** (`bedo`): eski AI Ajan Bedo. Başlık, kart ve çubukta "BEDO AI"; diyalogda kısa "Bedo" doğal kalır.
+- **CEO** (`gm`): eski Genel Müdür. Vitrindeki CEO'dur; asıl CEO Murat Bey'dir (aşağıda "Asıl kötü adam"). Kariyer unvanı "Genel Müdür Yardımcısı" ayrı bir şeydir, kalır.
+- **Kilitçioğlu** (`m55`, 17:55): eski Son Dakika Müdürü; ayakta kaldıkça saati durdurur (ad buradan: saati kilitler).
+
+Boss giriş sözleri `game/src/data/bossq.json`.
 
 ### Bedo: ayrışma notu (kanon)
 

@@ -265,7 +265,7 @@ export function openWeak(g: GameScene, e: Enemy) {
 export function weakMul(e: Enemy, rt: number) {
   return e.weakUntil != null && rt < e.weakUntil ? (V2()?.weak.mul ?? 1) : 1;
 }
-/** Son Dakika Müdürü'nün zaafı: çağırdığı takvim devrilince canından `m55Cal`. */
+/** Kilitçioğlu'nun zaafı: çağırdığı takvim devrilince canından `m55Cal`. */
 export function calWeak(g: GameScene, e: Enemy) {
   if (e.type !== 'cal') return;
   const w = V2()?.weak,
@@ -318,7 +318,7 @@ export function teaHeal(g: GameScene, base: number) {
 
 /** Cuma GM can çarpanı (Kıdem: ×1,5 yerine ×1,25). */
 export const gmFriMul = (g: GameScene) => (g.chx?.on && g.chx.gift.gmFri > 0 ? g.chx.gift.gmFri : 1.5);
-/** Son Dakika Müdürü süre sınırı (Zamanında Çıkış: 35 → 25 gerçek sn). */
+/** Kilitçioğlu süre sınırı (Zamanında Çıkış: 35 → 25 gerçek sn). */
 export const m55Max = (g: GameScene, base: number) =>
   g.chx?.on && g.chx.gift.m55Max > 0 ? Math.min(base, g.chx.gift.m55Max) : base;
 

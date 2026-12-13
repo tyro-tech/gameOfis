@@ -21,7 +21,7 @@
     "spr": "can",
     "boss": 1,
     "sc": 1,
-    "name": "PERFORMANS MÜDÜRÜ"
+    "name": "İK"
   },
   "m55": {
     "hp": 700,
@@ -32,7 +32,7 @@
     "spr": "m55",
     "boss": 1,
     "sc": 1,
-    "name": "SON DAKİKA MÜDÜRÜ"
+    "name": "KİLİTÇİOĞLU"
   },
   "kuyruk": {
     "hp": 500,
@@ -54,7 +54,7 @@
     "spr": "bedo",
     "boss": 1,
     "sc": 1,
-    "name": "AI AJAN BEDO"
+    "name": "BEDO AI"
   },
   "gm": {
     "hp": 1400,
@@ -65,7 +65,7 @@
     "spr": "gm",
     "boss": 1,
     "sc": 1,
-    "name": "GENEL MÜDÜR"
+    "name": "CEO"
   },
   "hamam": {
     "hp": 60,

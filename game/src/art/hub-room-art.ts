@@ -665,7 +665,7 @@ function teaGlassTall(g: G, x: number, y: number, fill: number) {
 }
 
 /**
- * AI Ajan Bedo, insan ölçeğinde (sahnede kalabalık durmasın: Pınar'la aynı boy, boss karesi 56×56 değil). İnsan bedeni:
+ * BEDO AI, insan ölçeğinde (sahnede kalabalık durmasın: Pınar'la aynı boy, boss karesi 56×56 değil). İnsan bedeni:
  * lacivert takım, mavi kurumsal kravat, yakada konuşma balonu rozeti; kafa açıkça makine: saçsız metal kafatası, panel
  * ek yeri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diski, halkalı boyun.
  * `pose`: 0/1 boşta (göz yarıkları tarar), 'w0'/'w1' el sallar (üstüne gelince), 'a' iki yarık gülümser (aktif).

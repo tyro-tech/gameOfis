@@ -138,7 +138,7 @@ describe('Faz E sahneler', () => {
     p = choicePay({ ...s, angryDown: [{ type: 'bedo', pay: 1.5 }] }, V2);
     expect(p.mul).toBeCloseTo(1.5);
     expect(p.angryMul).toBeCloseTo(1.5);
-    expect(p.log[0]).toMatch(/AI AJAN BEDO öfkeli → devrildi, prim ×1,5$/);
+    expect(p.log[0]).toMatch(/BEDO AI öfkeli → devrildi, prim ×1,5$/);
   });
   it('SEÇİM çipi: kural adı + etki parçaları, zarar tonunda', () => {
     if (!v2On()) return;
@@ -264,7 +264,7 @@ describe('gün sonu (applyDayEnd, Faz E açık)', () => {
     applyDayEnd(sv, run, pay, null);
     expect(pay.total).toBe(165);
     expect(pay.why).toEqual(['Öfkeli boss ×1,5', 'Torpil +%10']);
-    expect(pay.log?.[0]).toBe('Seçim: AI AJAN BEDO öfkeli → devrildi, prim ×1,5 (+₺50)');
+    expect(pay.log?.[0]).toBe('Seçim: BEDO AI öfkeli → devrildi, prim ×1,5 (+₺50)');
     expect(pay.log?.[1]).toBe('Bedo −1 (−1/3)');
   });
   it.runIf(v2On())('soğukluğa inince bir kez YENİ kartı (kalıcı listeye girmez)', () => {

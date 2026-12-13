@@ -27,7 +27,7 @@ describe('clock-lock: tek saat kilidi', () => {
     c.set('lead', false); // lider serbest kaldı
     expect(c.held).toBe(true);
     expect(c.holders()).toEqual(['m55']);
-    expect(c.why()).toEqual(['Son Dakika Müdürü ayakta']);
+    expect(c.why()).toEqual(['Kilitçioğlu ayakta']);
     c.set('m55', false);
     expect(c.held).toBe(false);
   });

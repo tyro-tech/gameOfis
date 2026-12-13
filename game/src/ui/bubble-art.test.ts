@@ -211,18 +211,19 @@ describe('bubble-art: az ama seçkin balon', () => {
 });
 
 describe('bubble-art: boss plakası', () => {
-  it('her boss için kısa ad (≤ 10 harf); Fazla Mesai özel adı olduğu gibi', () => {
+  // ≤ 11 harf: KİLİTÇİOĞLU (Cenk 2026-12-13) 11 harf ama dar harfli (İ, L, T); Rubik 800'de PERFORMANS'tan dar
+  it('her boss için kısa ad (≤ 11 harf); Fazla Mesai özel adı olduğu gibi', () => {
     const bosses = Object.entries(ED as unknown as Record<string, { boss?: number; name?: string }>).filter(
       ([, v]) => v.boss,
     );
     expect(bosses.length).toBeGreaterThan(0);
     for (const [id, v] of bosses) {
       expect(BOSS_SHORT[id], id).toBeTruthy();
-      expect(BOSS_SHORT[id].length).toBeLessThanOrEqual(10);
+      expect(BOSS_SHORT[id].length).toBeLessThanOrEqual(11);
       expect(plateName(id, v.name, v.name)).toBe(BOSS_SHORT[id]);
     }
-    expect(plateName('bedo', 'AI AJAN BEDO', 'AI AJAN BEDO')).toBe('BEDO');
-    expect(plateName('gm', 'Kurul Üyesi', 'GENEL MÜDÜR')).toBe('Kurul Üyesi');
+    expect(plateName('bedo', 'BEDO AI', 'BEDO AI')).toBe('BEDO AI');
+    expect(plateName('gm', 'Kurul Üyesi', 'CEO')).toBe('Kurul Üyesi');
   });
 
   it("plaka sprite'ın üstünde, iç yerleşimi u ızgarasında; rozet sağa iliştirilir, plaka yerinden oynamaz", () => {

@@ -32,7 +32,7 @@ export const PAY_EPS = 1e-9;
 /** boss kaydırma: komşu ağır olaya (boss, Murat Bey, gün sonu) en az, ve en erken an (oyun sn) */
 export const BOSS_GAP = 40,
   BOSS_MIN_T = 60;
-/** kaymayan boss'lar (Son Dakika Müdürü saati durdurur, 17:55'te kalmalı) */
+/** kaymayan boss'lar (Kilitçioğlu saati durdurur, 17:55'te kalmalı) */
 export const FIXED_BOSS = new Set(['m55']);
 /** gün kuralı id'leri (DAYRULE sırası) */
 export const DAY_IDS = ['pzt', 'sal', 'car', 'per', 'cum'];
@@ -198,7 +198,7 @@ export function mergeFx(
 
 /**
  * Boss zamanlarını kaydır. Boss'ların sırası korunur; kayan boss komşu ağır olaya (boss, Murat Bey, gün sonu)
- * en az BOSS_GAP sn uzak, t ≥ BOSS_MIN_T. Son Dakika Müdürü ve gün sonu kaymaz. Sığmazsa en yakın geçerli ana
+ * en az BOSS_GAP sn uzak, t ≥ BOSS_MIN_T. Kilitçioğlu ve gün sonu kaymaz. Sığmazsa en yakın geçerli ana
  * sıkıştırılır, hiç yer yoksa yerinde kalır. Saat etiketi (`time`) yeniden yazılır. Girdi değişmez.
  */
 export function shiftBosses(events: readonly DayEvent[], boss?: DayFx['boss']): DayEvent[] {

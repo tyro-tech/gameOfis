@@ -12,7 +12,7 @@ import type { Rect } from './layout';
 /**
  * F6O (Cenk 2026-12-10 "bossun can cubuğu çok büyük boss üstünde bir tık küçült"): çubuk ~%15–20 küçük. Genişlik
  * PC 208 → 176, dikey 200 → 160 (Büyük yazıda PC 208, dikey 184: yazı büyüyünce boss adları kesilmeden sığsın).
- * 176/160 alt sınır: en uzun kısa ad ("PERFORMANS") süre etiketiyle aynı satırda "…" olmadan sığar (`boss-bar.ts`
+ * 176/160 alt sınır: en geniş kısa ad (eski "PERFORMANS"; 2026-12-13'ten beri "KİLİTÇİOĞLU", harfi çok ama dar) süre etiketiyle aynı satırda "…" olmadan sığar (`boss-bar.ts`
  * `layoutName`; zones testi bütün boss adlarını dener).
  */
 export const BOSS_WORLD_W = 176,

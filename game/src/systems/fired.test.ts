@@ -89,7 +89,7 @@ describe('kart seçimi (T25c)', () => {
     expect(firedPool({ ...ctx, persona: 'mahmut' }, seq(0.5))[0]).toBe('by.zombie');
   });
 
-  it('%30 genel havuz araya girer; yoksa öldüren, not düşmanı Performans Müdürü', () => {
+  it('%30 genel havuz araya girer; yoksa öldüren, not düşmanı İK', () => {
     expect(firedPool(ctx, seq(0.9, 0.2))[0]).toBe('gen');
     expect(firedPool(ctx, seq(0.9, 0.31))[0]).toBe('by.zombie');
     expect(killerKey('gradeD')).toBe('can');
@@ -243,16 +243,16 @@ describe('kovulma saati (T25c, T28b oyuncu geçer)', () => {
 
   it('kovan figürü: rol kartı rolün figürü, öldürenin kartı öldüren', () => {
     expect(firedFigure({ w: 'Güvenlik' }, 'zombie')).toEqual({ anims: ['guard'] });
-    expect(firedFigure({ w: 'AI Ajan Bedo' }, 'zombie')).toEqual({ boss: 'bedo' });
-    expect(firedFigure({ w: 'Genel Müdür' }, 'weekend')).toEqual({ boss: 'gm' });
-    expect(firedFigure({ w: 'Performans Müdürü' }, 'gradeD')).toEqual({ boss: 'can' });
-    expect(firedFigure({ w: 'Son Dakika Müdürü' }, 'm55')).toEqual({ boss: 'm55' });
+    expect(firedFigure({ w: 'BEDO AI' }, 'zombie')).toEqual({ boss: 'bedo' });
+    expect(firedFigure({ w: 'CEO' }, 'weekend')).toEqual({ boss: 'gm' });
+    expect(firedFigure({ w: 'İK' }, 'gradeD')).toEqual({ boss: 'can' });
+    expect(firedFigure({ w: 'Kilitçioğlu' }, 'm55')).toEqual({ boss: 'm55' });
     expect(firedFigure({ w: 'Fesih Bilinmeyen' }, 'prompt')).toEqual({ boss: 'bedo' });
     expect(firedFigure({ w: 'Plaza Zombisi' }, 'zombie')).toEqual({
       anims: ['zombie_idle', 'zombie', 'zombie_walk', 'zombie_idle'],
     });
-    const İK = firedFigure({ w: 'İK' }, 'can');
-    expect('anims' in İK && İK.anims[0]).toBe('ik_walk');
+    // İK artık boss adı (Cenk 2026-12-13): İK imzalı kart, öldüren kim olursa olsun İK'nın büstü
+    expect(firedFigure({ w: 'İK' }, 'zombie')).toEqual({ boss: 'can' });
   });
 });
 

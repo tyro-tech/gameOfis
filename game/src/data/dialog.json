@@ -384,7 +384,7 @@
     ],
     "whisper@!persona:pinar+!persona:hale+!persona:timur": [
       "Psst abim: muhasebeden duydum, zam yok.",
-      "Psst abim: GM kravatlı. Kötü işaret.",
+      "Psst abim: CEO kravatlı. Kötü işaret.",
       "Bu katta kuş uçsa ben bilirim abim.",
       "Çay ocağının da bir raconu var abim.",
       "Aramızda: Hayro'nun çayı poşet abim."
@@ -454,7 +454,7 @@
       "huseyin": [
         ["Hüseyin abim, teras müsait.", "Beş dakika. Gruba yazayım."],
         ["Abim, bunu kimseye söyleme ama…", "Gruba attım bile."],
-        ["Abim, GM bugün sinirli.", "Biliyorum. Ekran görüntüsü var."],
+        ["Abim, CEO bugün sinirli.", "Biliyorum. Ekran görüntüsü var."],
         ["Abim, Serkan seni sordu.", "Eski günler. Onu da etiketledim."],
         ["Abim, gruba flood atmışsın. 1/27.", "Daha yarısındayım. Bekle."]
       ],
@@ -468,12 +468,12 @@
       "mehmet": [
         ["Abim, gözlüğü hiç çıkarmıyor musun?", "Hayır. Asla."],
         ["Abim, hafta sonu geldin mi?", "Hiç gitmedim ki."],
-        ["Psst abim: GM seni sordu.", "Biliyorum. Ben de onu."],
+        ["Psst abim: CEO seni sordu.", "Biliyorum. Ben de onu."],
         ["Abim, bugün bir tane mi oldun?", "Şimdilik."]
       ],
       "timur": [
         ["Hocam, bugün sakin misiniz?", "Hep sakinim. Bazen içimden."],
-        ["Hocam, GM sizi arıyor.", "Bulur. Acelesi yok."],
+        ["Hocam, CEO sizi arıyor.", "Bulur. Acelesi yok."],
         ["Psst hocam: yeni müdür geldi.", "Gelen gider. Çay kalır."],
         ["Hocam, çay soğudu mu?", "Çay soğumaz. Biz acele ederiz."],
         ["Hocam, sakin ol şampiyon derler.", "Sakinim Murat. Şampiyon değilim."]

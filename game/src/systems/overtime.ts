@@ -35,7 +35,7 @@ export function clockText(min: number, night = false) {
 /** Saat h'nin iş yükü (h 1..6). */
 export const hourQ = (h: number, t: OvertimeTune = OT.tune) =>
   h >= t.dawn.finalHour
-    ? 0 // 09:00: yalnız Genel Müdür
+    ? 0 // 09:00: yalnız CEO
     : Math.round(t.q1.quick * (1 + t.qStep * (h - 1)) * hard(h, t));
 /** 05:40 sonrası sert dalgalar: `dawn.hardFrom` saatinden itibaren ek çarpan */
 const hard = (h: number, t: OvertimeTune) => (h >= t.dawn.hardFrom ? t.dawn.hardMul : 1);
@@ -312,7 +312,7 @@ export class OtRun {
   get final() {
     return this.hour === this.tune.hours;
   }
-  /** 09:00 (Sabahla'nın sonu): kapıdan Genel Müdür girer; yenilir ya da `dawn.hold` sn dayanılırsa mod biter */
+  /** 09:00 (Sabahla'nın sonu): kapıdan CEO girer; yenilir ya da `dawn.hold` sn dayanılırsa mod biter */
   get last() {
     return this.hour >= this.tune.dawn.finalHour;
   }

@@ -1687,7 +1687,7 @@ export class UIScene extends Phaser.Scene {
     this.updateMood();
     this.updateRide();
     this.clock.setText(this.nowClock()); // eğitim sabah metrobüste; fazla mesaide iş yüküne bağlı saat
-    // boss varken saat kırmızı; Son Dakika Müdürü saati durdurunca turuncu yanıp söner
+    // boss varken saat kırmızı; Kilitçioğlu saati durdurunca turuncu yanıp söner
     const anyBoss = this.g.bosses.some((b) => !b.dead && !b.seg);
     color(
       this.clock,

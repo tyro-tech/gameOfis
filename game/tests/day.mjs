@@ -91,7 +91,7 @@ try {
           evoSeen = [];
         // GM fazla mesai banner'ları (HÂLÂ OFİSTE / ÇIKTI) olay çizelgesinin parçası değil; ayrı test ediliyor
         G.events.on('banner', (m) => {
-          if (!m.title.startsWith('GENEL MÜDÜR')) banners.push({ t: Math.round(G.t), title: m.title });
+          if (!m.title.startsWith('CEO')) banners.push({ t: Math.round(G.t), title: m.title });
         });
         const startW = Object.keys(G.w);
         const seenTypes = new Set(),
@@ -228,7 +228,7 @@ try {
         !x.title.startsWith('EVRİM: ') &&
         !x.title.startsWith('KAZANDIN: ') &&
         x.title !== 'ONAYLANDI' &&
-        x.title !== 'SON DAKİKA MÜDÜRÜ TOPLANTIYA GİRDİ' && // süre sınırı (35 sn), olay değil
+        x.title !== 'KİLİTÇİOĞLU TOPLANTIYA GİRDİ' && // süre sınırı (35 sn), olay değil
         x.title !== '' && // boss ödülsüz kalktı (balance.json boss.leave), olay değil
         !x.title.includes(' · HAFTA '),
     )
@@ -382,10 +382,10 @@ try {
     a.intros.length === 5 && won.length >= 4,
     `5 boss geldi (${a.intros.join(',')}); yenilen: ${won.join(', ')}`,
   );
-  // F5F: boss lider varsayılan açık; boss gelince saat durur (BL1), son duruş Son Dakika Müdürü'nün 17:55'i
+  // F5F: boss lider varsayılan açık; boss gelince saat durur (BL1), son duruş Kilitçioğlu'nun 17:55'i
   ok(
     a.held.at(-1) === 891 && a.held.filter((t) => t >= 885).length === 1,
-    `Son Dakika Müdürü ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
+    `Kilitçioğlu ayaktayken saat 17:55'te durdu (t=${a.held.join(',')})`,
   );
 
   // --- Ofis böcekleri (docs/design/office-bugs.md): ÖFKELİ, laf sokma, eskalasyon, Kadro güvencesi, mühür, CC sürüsü ---
@@ -545,7 +545,7 @@ try {
       const m55 = boss('m55', true);
       G.step(dt);
       r.slowmo = +((G.rt - rt0) / dt).toFixed(2);
-      // Son Dakika Müdürü: ayaktayken saat durur, ölünce devam eder
+      // Kilitçioğlu: ayaktayken saat durur, ölünce devam eder
       G.slowmo = 0;
       const t0 = G.t;
       run(3);
@@ -622,7 +622,7 @@ try {
       r.portionHit = Math.round(hp0 - p.hp);
       r.portionGone = !hy.atk.zone.portion;
       clear();
-      // Performans Müdürü (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
+      // İK (eski Çan Eğrisi): 2,8 sn'de not yelpazesi, 4 sn'de ilk bant; bant oyuncuyu 17 vurur
       const can = boss('can');
       can.x = p.x + 100;
       can.spd = 0;
@@ -677,8 +677,8 @@ try {
   );
   console.log('dilim4', JSON.stringify(pr4));
   ok(pr4.slowmo === 0.3, `boss girişinde ağır çekim ×0,3 (${pr4.slowmo})`);
-  ok(pr4.heldT === 0 && pr4.resumed, `Son Dakika Müdürü saati durdurdu, ölünce saat devam etti`);
-  ok(pr4.m55Left, 'Son Dakika Müdürü 35 sn sonra toplantıya girdi, saat aktı (yenilmiş sayılmadı)');
+  ok(pr4.heldT === 0 && pr4.resumed, `Kilitçioğlu saati durdurdu, ölünce saat devam etti`);
+  ok(pr4.m55Left, 'Kilitçioğlu 35 sn sonra toplantıya girdi, saat aktı (yenilmiş sayılmadı)');
   ok(pr4.maxEn <= 260, `boss çağrıları düşman tavanını geçmedi (en çok ${pr4.maxEn})`);
   ok(
     // ≥8: segmentler izde dizili, üst üste yığılmamış. Kesin sayı rastgele diziye bağlı (bağlama göre replik
@@ -699,15 +699,12 @@ try {
     !pr4.portionHigh && pr4.portion && pr4.portionHit >= 8 && pr4.portionGone,
     `Hayro: porsiyon alanı yalnız can < %50, 0,8 sn sonra bir kez vurur (${pr4.portionHit})`,
   );
-  ok(
-    pr4.fan === 5 && pr4.band >= 1,
-    `Performans Müdürü: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`,
-  );
+  ok(pr4.fan === 5 && pr4.band >= 1, `İK: 5'li not yelpazesi ve bant (${pr4.fan}, ${pr4.band})`);
   ok(pr4.bandHit === pr4.bandHitExpected, `bant 17 hasar vurdu (${pr4.bandHit} = ${pr4.bandHitExpected})`);
   ok(pr4.bedoImmune && pr4.bedoOther, 'Bedo 28 vuruştan sonra o silaha bağışık, başka silaha değil');
   ok(
     pr4.gm.wind && pr4.gm.dash && pr4.gm.weekend,
-    'Genel Müdür hazırlanıp atılıyor, güdümlü hafta sonu maili atıyor',
+    'CEO hazırlanıp atılıyor, güdümlü hafta sonu maili atıyor',
   );
   ok(
     [...new Set(pr4.intros)].join(',') === 'm55,kuyruk,can,bedo,gm',
@@ -1498,7 +1495,7 @@ try {
         dt = 1 / 20,
         p = G.p;
       G.spawnT = 1e9;
-      [...G.timeline.due(895)]; // 895'e kadarki olaylar (Son Dakika Müdürü dahil) atlanır
+      [...G.timeline.due(895)]; // 895'e kadarki olaylar (Kilitçioğlu dahil) atlanır
       G.t = 895;
       G.runEvent({ t: 700, do: 'boss', type: 'gm', time: '16:00', quote: '' });
       G.slowmo = 0;
@@ -2369,7 +2366,7 @@ try {
       go(20);
       r.after = +(G.t - t2).toFixed(3);
       r.ended = !G.lead?.run;
-      // 13:20 Performans Müdürü (F5O eşit takvim): süre dolunca öfke, öfkeden `release` sn sonra saat akar (boss
+      // 13:20 İK (F5O eşit takvim): süre dolunca öfke, öfkeden `release` sn sonra saat akar (boss
       // öfkeli kalır; F5O boss kilidi ayrı ölçülür: tavanı doldurulur)
       if (G.lead) {
         G.t = 433.3;

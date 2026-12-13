@@ -601,8 +601,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** ara sahne oynarken dünya durur */
   cutting = false;
   /**
-   * Tek saat kilidi (systems/clock-lock.ts, ADR 0018 §4): giriş kartı (`intro`, dünya donar, süreli bekçi), Son
-   * Dakika Müdürü (`m55`), Genel Müdür mesaisi (`gm`), boss lider (`lead`). `hold` her adımın başında bundan.
+   * Tek saat kilidi (systems/clock-lock.ts, ADR 0018 §4): giriş kartı (`intro`, dünya donar, süreli bekçi),
+   * Kilitçioğlu (`m55`), CEO mesaisi (`gm`), boss lider (`lead`). `hold` her adımın başında bundan.
    */
   readonly clk = new ClockLock();
   /** boss giriş kartı açık (holdForReveal; saat kilidi `intro`) */
@@ -755,7 +755,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   psOl: Phaser.GameObjects.Image | null = null;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
-  /** düşman mermileri ve Performans Müdürü'nün not bantları */
+  /** düşman mermileri ve İK'nın not bantları */
   ebul: EnemyBullet[] = [];
   bands: Band[] = [];
   /** boss girişinde ağır çekim süresi (sn, dünya ×0,3) */
@@ -763,7 +763,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** terfi seçiminden sonra: dünya yavaşlaması ve hasar almama kalan süresi (sn; systems/pick-grace.ts) */
   pickSlow = 0;
   pickGrace = 0;
-  /** Son Dakika Müdürü ayaktayken saat durur */
+  /** Kilitçioğlu ayaktayken saat durur */
   hold = false;
   /** BL1 Boss lider durumu (systems/boss-lead-fx.ts); bayrak kapalıyken null */
   lead: BossLead | null = null;
@@ -1834,7 +1834,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           // korunur (üst üste binme, sıçrama yok)
           if (this.darkBy === 'r22') this.darkBy = 'gm';
           else this.setOvertimeDark(true);
-          this.banner('GENEL MÜDÜR HÂLÂ OFİSTE', 'Kimse çıkamaz.');
+          this.banner('CEO HÂLÂ OFİSTE', 'Kimse çıkamaz.');
           return;
         }
         this.end(true);
@@ -2140,7 +2140,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     this.speech.onKill(e);
     bugDeath(this, e);
-    calWeak(this, e); // Faz E: Son Dakika Müdürü zaafı (takvim devrilince canından düşer)
+    calWeak(this, e); // Faz E: Kilitçioğlu zaafı (takvim devrilince canından düşer)
     if (this.p.kills % 150 === 0) this.speech.quip('streak');
     const v =
       (BAL.enemy.gemNorm
@@ -2393,7 +2393,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (this.pickGrace > 0) this.pickGrace -= raw;
     this.rt += dt;
     if (this.introReply && this.rt > this.introReply.until) this.introReply = null; // kart cevabı unutulur
-    // saat kilidi (seviye kaynakları sahiplerinden): Son Dakika Müdürü karşılaşması (`clockHold`), GM mesaisi, lider
+    // saat kilidi (seviye kaynakları sahiplerinden): Kilitçioğlu karşılaşması (`clockHold`), GM mesaisi, lider
     const C = this.clk;
     C.set(
       'm55',
@@ -2416,7 +2416,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.overtime = 0;
         this.hold = false;
         this.gmLeft = true;
-        this.banner('GENEL MÜDÜR ÇIKTI', '"Neyse, yarın konuşuruz."');
+        this.banner('CEO ÇIKTI', '"Neyse, yarın konuşuruz."');
         this.kill(gm, true);
         this.leaveT = 1.5;
       }
@@ -3111,7 +3111,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         gl.lineStyle(2 * F, 0xffd84d, 1).strokeEllipse(e.x, e.y, (21 + pu * 3) * 2 * F, (8 + pu) * 2 * F);
       drawGate(gl, e.x, e.y, gateAge(e, this.rt)); // giriş kalkanı: dönen kesik halka
     }
-    drawBossTells(this, gl); // T8b: Performans Müdürü'nün not bantları da orada (PixelLab dama sütunu)
+    drawBossTells(this, gl); // T8b: İK'nın not bantları da orada (PixelLab dama sütunu)
     // kıdemli alanı (kesikli halka, prototipteki gibi)
     for (const e of this.en)
       if (e.type === 'kidemli' && !e.dead) {
@@ -3467,8 +3467,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
 
   /**
-   * Fazla mesai karanlığı (Ar-Ge T2 kart 6): YALNIZ hikâye anında, her gün değil. Bugün tetikleyen: 18:00'de Genel
-   * Müdür hâlâ ofisteyse ("GENEL MÜDÜR HÂLÂ OFİSTE"). `?overtime` baştan açar (görsel test).
+   * Fazla mesai karanlığı (Ar-Ge T2 kart 6): YALNIZ hikâye anında, her gün değil. Bugün tetikleyen: 18:00'de
+   * CEO hâlâ ofisteyse ("CEO HÂLÂ OFİSTE"). `?overtime` baştan açar (görsel test).
    */
   setOvertimeDark(on: boolean, level = 1, fade?: number) {
     this.darkRate = darkRate(this.dark, on ? level : 0, fade);
@@ -3477,7 +3477,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.darkBy = null; // R22 sahipliği: yalnız lightsOff alır, 18:00 GM anı devralır
   }
   /**
-   * R22 Işıklar kapandı (K17): 3. hafta Cuma 17:30, bir kez. AI Ajan Bedo "enerji verimliliği" için ışıkları kapatır:
+   * R22 Işıklar kapandı (K17): 3. hafta Cuma 17:30, bir kez. BEDO AI "enerji verimliliği" için ışıkları kapatır:
    * Fazla Mesai örtüsü `lights.alpha`'ya `lights.fade` sn'de iner; VT323 sistem satırı (ui/dark-ui.ts) ve persona
    * tepkisi (onaylı anahtar yoksa ikisi de yok). Simülasyonu değiştirmez; replik seçimi speech'in RNG'si (yalnız açıkken).
    */

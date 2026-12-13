@@ -262,7 +262,7 @@ try {
     const G = window.__ofis.scene.getScene('Game'),
       U = window.__ofis.scene.getScene('UI'),
       q = 'Siz uyurken çalıştım. Uyumadınız mı? Gece vardiyası benim. Sizi ne tutuyor, maaş mı, umut mu?';
-    G.events.emit('bossintro', { type: 'bedo', name: 'AI Ajan Bedo', time: '20:50', quote: q });
+    G.events.emit('bossintro', { type: 'bedo', name: 'BEDO AI', time: '20:50', quote: q });
     await new Promise((r) => setTimeout(r, 2600));
     const texts = [];
     const walk = (o) => (o.list ? o.list.forEach(walk) : o.type === 'Text' && texts.push(o.text));

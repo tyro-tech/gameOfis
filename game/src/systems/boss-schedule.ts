@@ -3,7 +3,7 @@
  * bossu mesaiye ramak kala çıkmalı zaten"). Saf modül: Phaser yok, rastgelelik yok (Vitest `boss-schedule.test.ts`).
  *
  * Kural (oyun saati; Kısa ve Tam mesaide aynı saat, çünkü olaylar oyun sn'siyle `t` 0–900 = 09:00–18:00):
- * - Son Dakika Müdürü (`m55`) eşit dağıtıma girmez: mesaiye ramak kala (17:55) kalır.
+ * - Kilitçioğlu (`m55`) eşit dağıtıma girmez: mesaiye ramak kala (17:55) kalır.
  * - Diğer boss'lar sırayla 12:00'den başlar, eşit aralıkla yayılır; son boss m55 varsa 16:00'da, yoksa 17:00'de.
  *   n boss: aralık = (son − 12:00) / (n − 1); tek boss 12:00.
  * - Saat etiketi dakikaya yuvarlanır; `t` o dakikanın oyun sn'si (HUD saatiyle aynı dakika).

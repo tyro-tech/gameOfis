@@ -108,16 +108,13 @@
       "Perşembe, cumanın kostümlü provası."
     ],
     "whisper@day:cum": [
-      "GM 17:45'e toplantı koymuş. Kısaymış.",
+      "CEO 17:45'e toplantı koymuş. Kısaymış.",
       "Cuma herkes erken çıkar. Kâğıt üstünde.",
       "Cuma deploy'u yasak. Dedikodusu serbest."
     ],
-    "whisper@boss:gm": ["GM bugün ceketini çıkarmadı. Kalacak.", "GM'in asistanı akşama yemek söyledi."],
-    "whisper@boss:can": ["Performans herkese 3 verdi. Kendine 5.", "Eğrinin ucunda yer yok. Ortada da yok."],
-    "whisper@boss:m55": [
-      "Son Dakika Müdürü'nün saati hep 17:54.",
-      "17:55'te biri \"küçük bir şey\" diyecek."
-    ],
+    "whisper@boss:gm": ["CEO bugün ceketini çıkarmadı. Kalacak.", "CEO'nun asistanı akşama yemek söyledi."],
+    "whisper@boss:can": ["İK herkese 3 verdi. Kendine 5.", "Eğrinin ucunda yer yok. Ortada da yok."],
+    "whisper@boss:m55": ["Kilitçioğlu'nun saati hep 17:54.", "17:55'te biri \"küçük bir şey\" diyecek."],
     "whisper@boss:bedo": ["Bedo gece çay ocağını envantere aldı.", "Bedo tutanağı toplantıdan önce yazmış."],
     "whisper@boss:kuyruk": ["Şefin kepçesi kıdeme göre doluyor.", "Hayro Şef'e yakın durma. Kepçe uzun."],
     "whisper@agenda:sakin": ["Sakin gün yoktur. Gecikmiş gün vardır.", "Kimse aramadı. Demek hazırlık var."],

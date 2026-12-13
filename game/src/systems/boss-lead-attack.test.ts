@@ -14,7 +14,7 @@ import { runAttacks } from './bosses';
  * girdi etkin listede yok: saldırı sayaçları F2B ile aynı.
  */
 
-/** G3 (2026-12-11): beş boss da lider (F2C pilotu Hayro + Performans Müdürü idi) */
+/** G3 (2026-12-11): beş boss da lider (F2C pilotu Hayro + İK idi) */
 const PILOT = ['kuyruk', 'can', 'bedo', 'gm', 'm55'];
 
 type Fake = Partial<Enemy> & { type: string; x: number; y: number };

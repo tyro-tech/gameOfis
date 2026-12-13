@@ -61,13 +61,13 @@ const base: FiredEnv = {
   hour: 17,
 };
 const envs: [string, FiredEnv][] = [
-  ['boss büstü', { ...base, bust: fr(64, 72), name: 'AI Ajan Bedo' }],
+  ['boss büstü', { ...base, bust: fr(64, 72), name: 'BEDO AI' }],
   ['düşman sprite', { ...base, killer: [fr(40, 34)], name: 'Plaza Zombisi', hour: 9 }],
   ['küçük ikon', { ...base, killer: [fr(16, 15), fr(16, 15)], hour: 13 }],
   ['kovan yok', { ...base, killer: [] }],
   ['başka persona', { ...base, heroId: 'mahmut' }],
   ['hareketi azalt', { ...base, reduce: true }],
-  ['uzun ad', { ...base, name: 'Son Dakika Müdürü…' }],
+  ['uzun ad', { ...base, name: 'Kilitçioğlu, Toplantı Sahibi…' }],
 ];
 
 describe('fired-scene (T25b kovulma anı + asansör)', () => {

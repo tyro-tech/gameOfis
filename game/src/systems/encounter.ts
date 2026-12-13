@@ -9,7 +9,7 @@
  * ödülü, `boss-lead-fx.ts` maiyet/öfke/serbest kalma). Kapalı aşama atlanır:
  * - Boss lider bayrağı kapalıyken (`lead()` hiç çağrılmaz) `lock/retinue/rage` yok: intro → fight → reward|leave →
  *   resume (bugünkü oyun).
- * - `clockHold` trait'i (Son Dakika Müdürü) girişte saat kilidini (`m55`) alır, karşılaşma bitince bırakır.
+ * - `clockHold` trait'i (Kilitçioğlu) girişte saat kilidini (`m55`) alır, karşılaşma bitince bırakır.
  * - Boss lider (`lead`, BL1): lider olunca kilit (`lead`) + maiyet; süre dolunca öfke (`rage`), öfkeden `release` sn
  *   sonra kilit kalkar (boss öfkeli dövüşür). Lider boss devrilirse kilit, lider çekirdeği bitirince (`resume`) kalkar:
  *   eski davranışta olduğu gibi bir sonraki lider adımında (aynı tohum aynı sonuç).
@@ -33,7 +33,7 @@ export type EncIntent =
   | { k: 'reward' }
   | { k: 'leave' };
 
-/** Kapalı trait listesi (ADR 0018 §3). Bugün yalnız saati tutan Son Dakika Müdürü. */
+/** Kapalı trait listesi (ADR 0018 §3). Bugün yalnız saati tutan Kilitçioğlu. */
 export type Trait = 'clockHold';
 export const TRAITS: Readonly<Record<string, readonly Trait[]>> = { m55: ['clockHold'] };
 

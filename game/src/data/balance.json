@@ -197,7 +197,7 @@
       "t0": 300,
       "T": 650,
       "max": 3,
-      "_w": "tür ağırlığı (yoksa 1): günü kapatan GM ve Son Dakika Müdürü zayıf oyuncuya kilit olmasın",
+      "_w": "tür ağırlığı (yoksa 1): günü kapatan GM ve Kilitçioğlu zayıf oyuncuya kilit olmasın",
       "w": {
         "gm": 0.25,
         "m55": 0
@@ -217,7 +217,7 @@
     },
     "_dmgMul": "boss saldırı hasarı taban çarpanı (hafta ve gün çarpanından önce; Fazla Mesai hariç). Faz A ayar turu: boss can torbası olmasın",
     "dmgMul": 1.25,
-    "_dmgW": "boss türü başına saldırı hasarı ağırlığı (yoksa 1). Performans Müdürü alınan hasarın %40–67'sini tek başına veriyordu; 0,55 zayıfı kolaylaştırdı (kazanma yükseldi), 0,85 orta yol. T30h (belge §6.5): can 0,85 → 0,6; kart azalınca Pzt kayıplarının çoğu 13:00 Performans Müdürü (bossShare %57–59)",
+    "_dmgW": "boss türü başına saldırı hasarı ağırlığı (yoksa 1). İK alınan hasarın %40–67'sini tek başına veriyordu; 0,55 zayıfı kolaylaştırdı (kazanma yükseldi), 0,85 orta yol. T30h (belge §6.5): can 0,85 → 0,6; kart azalınca Pzt kayıplarının çoğu 13:00 İK (bossShare %57–59)",
     "dmgW": {
       "can": 0.6,
       "gm": 0.85

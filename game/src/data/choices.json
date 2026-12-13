@@ -55,10 +55,10 @@
         },
         "hint": {
           "kuyruk": "Hayro Şef kepçeyi 11:58'de alır {HITAP}. Sen 11:50'de ol.",
-          "can": "Performans Müdürü kalem sipariş etmiş {HITAP}. Kırmızı, kutuyla.",
+          "can": "İK kalem sipariş etmiş {HITAP}. Kırmızı, kutuyla.",
           "bedo": "Bedo gece demliği ölçmüş {HITAP}. Aynı şeyi iki kere yaparsan öğrenir.",
-          "gm": "Genel Müdür'ün asansörü 15:59'a çağrıldı {HITAP}. Hafta sonu planın varsa sakla.",
-          "m55": "Son Dakika Müdürü 17:50'de ceketini giyer {HITAP}. Giyer ama çıkmaz."
+          "gm": "CEO'nun asansörü 15:59'a çağrıldı {HITAP}. Hafta sonu planın varsa sakla.",
+          "m55": "Kilitçioğlu 17:50'de ceketini giyer {HITAP}. Giyer ama çıkmaz."
         }
       }
     },
@@ -324,9 +324,9 @@
         },
         "show": {
           "listen": {
-            "fx": "Müdür bandı ½ · prim ×0,9",
-            "title": "Sakin Müdür",
-            "line": "Performans Müdürü'nün bandı yarıya iner; prim ×0,9.",
+            "fx": "İK bandı ½ · prim ×0,9",
+            "title": "Sakin İK",
+            "line": "İK'nın bandı yarıya iner; prim ×0,9.",
             "bad": [1]
           },
           "a": {
@@ -336,17 +336,17 @@
             "bad": [0]
           },
           "b": {
-            "fx": "Kalabalık ×0,85 · müdür öfkeli",
+            "fx": "Kalabalık ×0,85 · İK öfkeli",
             "title": "Hesap Sorulur",
             "short": "Hesap",
-            "line": "Kalabalık ×0,85; Performans Müdürü öfkeli gelir.",
+            "line": "Kalabalık ×0,85; İK öfkeli gelir.",
             "bad": [1]
           },
           "cut": {
             "fx": "Kalkan yok · ilk darbe %10 · ulti +20 · prim ×0,9",
             "title": "Toplantı Kesildi",
             "short": "Toplantı",
-            "line": "Müdür kalkansız, ilk darbe %10; ulti +20; prim ×0,9.",
+            "line": "İK kalkansız, ilk darbe %10; ulti +20; prim ×0,9.",
             "bad": [3]
           }
         },
@@ -555,9 +555,9 @@
         "axis": "mudur",
         "at": 3,
         "name": "Zamanında Çıkış",
-        "desc": "Son Dakika Müdürü en çok 25 sn tutar.",
+        "desc": "Kilitçioğlu en çok 25 sn tutar.",
         "toast": "Kısa bir şey… Gerçekten kısa.",
-        "by": "Son Dakika Müdürü",
+        "by": "Kilitçioğlu",
         "fx": {
           "m55Max": 25
         }
@@ -568,7 +568,7 @@
         "name": "Torpil",
         "desc": "Hafta primi +%10. Kimse sormaz.",
         "toast": "Senin adın listede. Hangi liste, sorma.",
-        "by": "Performans Müdürü",
+        "by": "İK",
         "fx": {
           "pay": 1.1
         }
@@ -577,9 +577,9 @@
         "axis": "mudur",
         "at": 10,
         "name": "Kıdem",
-        "desc": "Cuma GM %50 değil, %25 güçlü. Tanışırız.",
+        "desc": "Cuma CEO yalnız %25 güçlü. Tanışırız.",
         "toast": "Adını öğrendim. Cuma seni yormam.",
-        "by": "Genel Müdür",
+        "by": "CEO",
         "fx": {
           "gmFri": 1.25
         }
@@ -589,9 +589,9 @@
         "at": -3,
         "cold": true,
         "name": "Mercek Altında",
-        "desc": "Müdür hep öfkeli; devirirsen prim ×1,2.",
+        "desc": "İK hep öfkeli; devirirsen prim ×1,2.",
         "toast": "Seni yakın takibe aldım. Her gün.",
-        "by": "Performans Müdürü",
+        "by": "İK",
         "fx": {
           "angry": {
             "type": "can",
@@ -655,10 +655,10 @@
     },
     "gossip": {
       "kuyruk": "Hayro Şef kepçeyi savurunca bir nefes alır {HITAP}. O nefes senin.",
-      "can": "Performans Müdürü notları dağıtınca kalemini arar {HITAP}. Bulamaz.",
+      "can": "İK notları dağıtınca kalemini arar {HITAP}. Bulamaz.",
       "bedo": "Bedo her işten sonra \"işleniyor\" der {HITAP}. İşlerken boştur.",
-      "gm": "Genel Müdür koşunca duvarda durur {HITAP}. Vizyonu orada biter.",
-      "m55": "Son Dakika Müdürü davetsiz duramaz {HITAP}. Her düşen takvim ondan gider."
+      "gm": "CEO koşunca duvarda durur {HITAP}. Vizyonu orada biter.",
+      "m55": "Kilitçioğlu davetsiz duramaz {HITAP}. Her düşen takvim ondan gider."
     },
     "angryLine": {
       "can": "Bugün not vermiyorum. Not düşüyorum.",

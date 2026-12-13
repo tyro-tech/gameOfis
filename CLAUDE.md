@@ -65,7 +65,7 @@ npm run proto:serve    # prototipi http://localhost:8124'te sun (uygulama içi �
 # Ekran görüntüleri legacy/prototype-v2/tests/*.png (gitignore'da)
 ```
 
-Testlerde sabit süre bütçesi kullanma: Son Dakika Müdürü saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).
+Testlerde sabit süre bütçesi kullanma: Kilitçioğlu (`m55`) saati durdurabilir, gün bitene kadar simüle et (`v3t` böyle).
 
 ## 4. Kod tabanları ve strateji
 
@@ -103,11 +103,12 @@ Dünya ve karakter kanonunun tamamı (görünüm ayrıntıları, hikâye yayı):
 
 - Ad: OF!İŞ; slogan "Beyaz yaka paça hayatta kal."; stil pixel art; mentor/gizli karakter/çaycı = Murat Bey (45; "abim" der, Pınar'a "ablacım" der (istisna, Cenk 2026-12-12), "evladım" demez; Serkan'la sevgi-nefret, kulağa dedikodu fısıldar).
 - Murat Bey ilişkisi +10 olunca oynanabilir gizli persona açılır (Cenk 2026-12-03; imza Tepsi Turu, ulti Çay Molası). Boss adı "Hayro Şef" (bölge çağrışımı yok; eskiden "Urfalı Hayro Şef").
+- Boss adları (Cenk 2026-12-13): Hayro Şef, İK, BEDO AI, CEO, Kilitçioğlu; iç id'ler kuyruk, can, bedo, gm, m55 (eski adlar: Performans Müdürü, AI Ajan Bedo, Genel Müdür, Son Dakika Müdürü). Diyalogda kısa "Bedo" doğal; tek İK vardır, o da boss; asıl CEO Murat Bey, sahadaki CEO vitrin.
 - Ana personalar: Ice Latte Pınar (yeni mezun, siyah uzun saç + topuz, önü açık açık mavi çizgili oversize gömlek + beyaz tişört, koyu kot, kahverengi kürklü bot, çapraz kahve mini çanta, pembe telefon, elinde belirgin ice latte; büstte pembe kulaklık + pembe oje, sahada kulaklık yok; evde adsız, küçük, hafif tombul bir tekir kedisi var, Cenk 2026-12-12), EYT Mahmut (bilmiş, kaprisli; perdeleri inince kedi gibi; "evladım" demez; siyah saç, saç çizgisi önde, bıyık yok, kirli sakal, kilolu ve göbekli, ceket/yelek yok, uzun kollu gömlek, gazete — yaşlı görünmemeli; gazete yalnızca görünüm, silahı Faks Makinesi), Demirbaş İbrahim (şirketin demirbaşı yazılımcı, ~40, kısa saç, gözlük yok, açık mavi gömlek + açık kahve ceket; Legacy Kod) ve Hallederiz Serkan (kopil danışman, siyah saç, hafif sakal, gözlüklü, network/LinkedIn adamı; Kartvizit + kendine özel "Hallederiz").
 - Şirket bir IT şirketi: Ataşehir, 24. kat, lakabı "Kartal Yuvası" (ADR 0008). Ofis dekoru, replikler ve yeni içerik bu konsepte göre.
 - Kahraman duruma göre persona sesiyle kara ofis/IT mizahı yapar (`QUIP` durumları + `REPLY`); aynı satırı kısa sürede tekrar etmez.
 - Açılacak personalar (lakap + isim): Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet, Don Juan Nuri, Neyse Hale.
-- AI Ajan Bedo: korkulan AI; insansı android (2026-12-01, Cenk: "insana benzeyen robot, kafası robota benzesin"): insan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine (saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun); yürür. Özgün tasarım, film/çizgi roman karakterine benzetilmez.
+- BEDO AI (eski AI Ajan Bedo): korkulan AI; insansı android (2026-12-01, Cenk: "insana benzeyen robot, kafası robota benzesin"): insan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine (saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun); yürür. Özgün tasarım, film/çizgi roman karakterine benzetilmez.
 - Prolog = sabah 05:40 → metrobüs → plaza; kapanış = aynı yolun akşam versiyonu + farklı twistler, döngü başa bağlanır.
 - Hafta yapısı Pazartesi–Cuma + hafta sonu dükkânı; kaybedince aynı gün tekrar (açık soru olarak duruyor).
 - Teknoloji: Phaser 3 + Vite + TS, mobil paket için Capacitor.

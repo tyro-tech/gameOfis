@@ -104,7 +104,7 @@ export const NEUTRAL = {
   /** 05:40 duyurusu (onaylı `ot.dawn.0540` yoksa) ve 09:00 sistem bandı */
   metroSub: 'İlk sefer kalktı. Mesaiye 3 saat 20 dakika.',
   gm: '09:00 · MESAİ BAŞLADI',
-  gmSub: 'Genel Müdür kapıda. Dayan.',
+  gmSub: 'CEO kapıda. Dayan.',
   sabahci: 'SABAHÇI',
 };
 

@@ -114,7 +114,7 @@ function browShade(p: Pix, shade: Ramp, y1 = 25, y0 = 0) {
 }
 const SHADE_SK: Ramp = ['#3a1c18', '#5e3026', '#7e4634', '#94563f'];
 
-/** Genel Müdür varyantı (Yönetim Kurulu, docs/design/overtime-mode.md A): renk + yaka aksesuarı. */
+/** CEO varyantı (Yönetim Kurulu, docs/design/overtime-mode.md A): renk + yaka aksesuarı. */
 interface GmVar {
   suit?: Ramp;
   tie?: Ramp;
@@ -125,7 +125,7 @@ interface GmVar {
   pocket?: Ramp;
 }
 /**
- * Genel Müdür: kır saç, güneş gözlüğü, altın kravat, telefonda hafta sonu maili. Tehdit dili: aşağıdan bakış (geniş
+ * CEO: kır saç, güneş gözlüğü, altın kravat, telefonda hafta sonu maili. Tehdit dili: aşağıdan bakış (geniş
  * omuz), alnın gölgesi, gözlüğün ardında kırmızı parlayan gözler, çatık kaş, telefon ışığı çeneye vurur, kırmızı
  * arka ışık. `v`: Yönetim Kurulu varyantı.
  */
@@ -652,7 +652,7 @@ function kuyruk(bare = false): Bust {
   return { canvas: p.render('#ffd84d'), eyes };
 }
 
-/** Performans Müdürü (eski Çan Eğrisi): İK, topuz, zincirli gözlük, mor blazer, 3 yıldızlı form + kırmızı kalem */
+/** İK (eski Çan Eğrisi): İK, topuz, zincirli gözlük, mor blazer, 3 yıldızlı form + kırmızı kalem */
 function can(): Bust {
   const p = new Pix(BUST_W, BUST_H);
   const PURPLE: Ramp = ['#1f1236', '#35205c', '#5b3f9a', '#8a6cc8'];
