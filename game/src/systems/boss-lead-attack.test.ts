@@ -34,7 +34,12 @@ function scene(lead: boolean, boss: Enemy, others: Enemy[], vis = false) {
     events: { emit: (k: string) => ev.push(k) },
     enemySay: () => {},
     // diğer saldırılar (tepsi, not yelpazesi, bant) uzun adımlarda ateşlenir: görsel/hasar yan etkisi yok sayılır
-    add: { image: () => ({ setDepth: () => ({}) }) },
+    add: {
+      image: () => {
+        const o = { setDepth: () => o, setOrigin: () => o };
+        return o;
+      },
+    },
     ebul: [],
     bands: [],
     full: () => true,

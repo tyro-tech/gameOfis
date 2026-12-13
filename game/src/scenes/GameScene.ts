@@ -254,6 +254,9 @@ import type { DailyPlan } from '../systems/daily';
 import { ptAttach, ptEnd } from '../systems/playtest-fx';
 import type { PtRecorder } from '../systems/playtest-log';
 import { addVfxTexture } from '../art/vfx-art';
+import { PXFX_TEX, pxAt, pxDur, pxOrigin, type PxfxName } from '../art/pxfx';
+import { DEATH_FX, pickDeath } from '../systems/death-fx';
+const DEATH_CAP = DEATH_FX.cap;
 import { mergeNum, mergeTarget } from '../systems/float-merge';
 import {
   NUM_CAP,
@@ -504,7 +507,7 @@ export interface Player {
   freeze: number;
 }
 export interface Fx {
-  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst';
+  k: 'arc' | 'ring' | 'stamp' | 'lash' | 'chain' | 'fring' | 'pop' | 'burst' | 'px';
   x: number;
   y: number;
   R?: number;
@@ -517,6 +520,14 @@ export interface Fx {
   img?: Phaser.GameObjects.Image;
   /** burst: kahramanın arkasında, alfa ≤ 0,6 (ulti patlaması kahramanı silmesin; UX denetimi 2026-12-01 #5) */
   under?: boolean;
+  /** T3 `px`: PixelLab efekti (`art/pxfx.ts`), kare `pxAt(px, t)`, tam sayı ölçek `sc`, aynalama `flip` */
+  px?: PxfxName;
+  sc?: number;
+  flip?: boolean;
+  /** `px` katmanı: top isabet (derinlik `feet`), y ölüm (derinlik `y`); ikisi de düşmanlarla ayak sırasında */
+  layer?: 'top' | 'y';
+  /** `px` top: hedefin ayak y'si (derinlik; efekt hedefin hemen önünde) */
+  feet?: number;
 }
 /** Konuşma balonu taşıyabilen her şey (düşman, Murat Bey). */
 export interface Speaker {
@@ -927,6 +938,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** silah kimliği görselleri: dünyada (kaşe izi, Excel hücreleri, faks kâğıdı, lazer noktası) ve zeminde (Legacy) */
   private decoImg?: VfxImgPool;
   private groundImg?: VfxImgPool;
+  /** T3 PixelLab efektleri (`pxfx` dokusu): isabet (latte/Venti/post) ve ölüm, ikisi de ayak sırasında */
+  private pxTop?: VfxImgPool;
+  private pxDeath?: VfxImgPool;
+  /** ölüm efekti seçimi: aynı adımdaki ölüm sayısı ve oynayan efekt sayısı (`systems/death-fx.ts`) */
+  private deathRt = -1;
+  private deathN = 0;
+  private deathLive = 0;
   bubbleT = 3;
   private orbitSpr: Phaser.GameObjects.Image[] = [];
 
@@ -1262,6 +1280,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.sparkImg = new VfxImgPool(this, SPARK_D, SPARK_CAP);
     this.decoImg = new VfxImgPool(this, 1e6 + 0.5, 32);
     this.groundImg = new VfxImgPool(this, -8e5 + 1, 24);
+    this.pxTop = new VfxImgPool(this, 1e5 + 1, 16, PXFX_TEX);
+    this.pxDeath = new VfxImgPool(this, 0, DEATH_CAP, PXFX_TEX);
     this.glow = new GlowPool(this, GLOW_D);
     this.glowUnder = new GlowPool(this, 0, 4);
     this.darkOn = OVERTIME_HOOK;
@@ -2066,14 +2086,31 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       /* ulti kaynaklı: çubuk dolmaz */
     } else if (e.boss && !e.seg) this.ultiBar?.onBossKill();
     else this.ultiBar?.onKill(e.xp);
-    // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma)
-    this.addFx({
-      k: 'pop',
-      x: e.x,
-      y: e.y - (e.boss ? 14 : 8),
-      R: e.boss ? 34 : 12,
-      T: e.boss ? 0.5 : 0.28,
-    });
+    // devirme hissi: küçük piksel patlaması (boss'ta büyük + kısa donma). T3: sıradan zombi PixelLab ölümüyle
+    // (puf / piksel dağılması), havuz doluysa eski yol; boss ve özel düşmanlar değişmedi
+    const dk = this.deathKind(e);
+    if (dk === 'pop')
+      this.addFx({
+        k: 'pop',
+        x: e.x,
+        y: e.y - (e.boss ? 14 : 8),
+        R: e.boss ? 34 : 12,
+        T: e.boss ? 0.5 : 0.28,
+      });
+    else {
+      const px = dk === 'pixels' ? 'death_pixels' : 'death_poof';
+      this.deathLive++;
+      this.addFx({
+        k: 'px',
+        px,
+        x: e.x,
+        y: e.y,
+        T: pxDur(px),
+        sc: Math.max(1, Math.round(e.sc0 ?? e.spr.scaleX ?? 1)),
+        flip: e.face < 0,
+        layer: 'y',
+      });
+    }
     if (e.boss && !this.manual) this.hitStop = 140;
     if (!this.firstKill && !this.tut) {
       // küçük ilk zafer: ilk ticket kapanınca büyük sarı yazı, uygun anda kahramanın lafı
@@ -2132,11 +2169,27 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // ölüm: karton gibi yana devrilmek yerine pikseller dağılıp yere düşer (Cenk 2026-11-30)
     e.spr.clearTint(); // vuruş parlaması parçalara geçmesin (beyaz siluet hatası)
     if (otFx(this)) {
-      // Fazla Mesai saat 4+: parçacık bütçesi %50 (FPS)
-      this.shatter.burst(e.spr, !!e.boss);
-      if (!e.seg) this.debris.drop(e.x, e.y, !!e.boss); // yerde birkaç saniye kâğıt/leke
+      // Fazla Mesai saat 4+: parçacık bütçesi %50 (FPS). T3 ölüm efektinde parçalanma yok (efekt kendisi dağılır)
+      if (dk === 'pop') this.shatter.burst(e.spr, !!e.boss);
+      // yerde birkaç saniye kâğıt/leke; piksel dağılmasında yok (bloklar kendisi söner, çevrede leke kalmasın)
+      if (!e.seg && dk !== 'pixels') this.debris.drop(e.x, e.y, !!e.boss);
     }
     e.spr.destroy();
+  }
+  /**
+   * T3 ölüm efekti türü (saf seçim `pickDeath`): yalnız sıradan zombi (boss, segment, özel düşman eski `pop`).
+   * Aynı adımdaki ölümler `rt` ile sayılır; oynayan efekt sayısı adımın ilk ölümünde sayılır, sonra artırılır.
+   */
+  private deathKind(e: Enemy) {
+    if (e.type !== 'zombie' || e.boss || e.seg) return 'pop' as const;
+    if (this.deathRt !== this.rt) {
+      this.deathRt = this.rt;
+      this.deathN = 0;
+      this.deathLive = 0;
+      for (const f of this.fx) if (f.k === 'px' && f.layer === 'y') this.deathLive++;
+    }
+    this.deathN++;
+    return pickDeath({ live: this.deathLive, burst: this.deathN, crowd: this.en.length, seq: this.p.kills });
   }
   /**
    * T30g gem düşme şansı (systems/gem-drop.ts, `balance.json` drop): düşmeyen ölümün puanı kasaya, sonraki gem'e ya
@@ -3114,13 +3167,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       g.lineBetween(ox, oy, ex, ey);
       g.fillStyle(0xff2d55, 1).fillRect(Math.round(ex) - 1.5 * F, Math.round(ey) - 1.5 * F, 3 * F, 3 * F);
     }
-    // postlar: hedef halkası
-    for (const q of this.posts) {
-      const u = q.t / q.T;
-      g.lineStyle(F, 0x4ea3ff, 0.4 + 0.5 * u);
-      g.strokeEllipse(q.x, q.y, q.R * 2 * u, q.R * 1.4 * u);
-      g.strokeEllipse(q.x, q.y, q.R * 2, q.R * 1.4);
-    }
+    // postlar: T3'ten beri hedef halkası yok (PixelLab kartı ve patlaması kendi halkasını taşır; çift halka olmasın)
     for (const f of this.fx) {
       const a = 1 - f.t / f.T,
         R = f.R ?? 0;
@@ -3232,6 +3279,30 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     S.begin();
     for (const s of this.sparks.slots) if (s.live) S.add(SparkPool.frame(s), s.x, s.y, s.sc * F, 1, s.flip);
     S.end();
+    this.drawPx();
+  }
+
+  /**
+   * T3 PixelLab efektleri (`pxfx`, havuzlu Image): latte/Venti inişi, post/viral patlaması ve zombi ölümü ayak
+   * sırasında (y derinliği; isabet vurulan düşmanın hemen önünde, kahramanı örtmez). Kare simülasyon saatiyle (`f.t`: kartta donar), ölçek tam sayı.
+   */
+  private drawPx() {
+    const T = this.pxTop,
+      D = this.pxDeath;
+    if (!T || !D) return;
+    T.begin();
+    D.begin();
+    for (const f of this.fx) {
+      if (f.k !== 'px' || !f.px) continue;
+      const fr = pxAt(f.px, f.t),
+        o = pxOrigin(f.px),
+        sc = f.sc ?? 1;
+      if (f.layer === 'y') D.add(fr, f.x, f.y, sc, 1, !!f.flip, o, f.y);
+      // isabet (latte/Venti/post/viral): hedefin ayak sırasında, vurulan düşmanın hemen önünde (kahramanı örtmez)
+      else T.add(fr, f.x, f.y, sc, 1, !!f.flip, o, (f.feet ?? f.y) + 0.5);
+    }
+    T.end();
+    D.end();
   }
 
   /**
@@ -3323,10 +3394,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       );
       gp.add(ox, oy, 14 * F, 0xff8a9a, 0.4 * al);
     }
-    for (const q of this.posts) gp.add(q.x, q.y, q.R * 2 * (q.t / q.T), 0x4ea3ff, 0.3 * (q.t / q.T));
-    // mermiler: küçük parıltı (havuz dolarsa bunlar düşer)
+    // mermiler: küçük parıltı (havuz dolarsa bunlar düşer). T3: PixelLab bardağı/post kartı parıltısız (iz/hale yok)
     for (const sh of this.shots)
-      if (sh.spr?.active) gp.add(sh.spr.x, sh.spr.y, 12 * F, sh.k === 'latte' ? 0xffe3b0 : 0xfff3b0, 0.22);
+      if (sh.spr?.active && sh.spr.texture.key !== PXFX_TEX)
+        gp.add(sh.spr.x, sh.spr.y, 12 * F, 0xfff3b0, 0.22);
     gp.end();
   }
 

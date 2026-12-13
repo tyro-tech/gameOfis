@@ -13,6 +13,8 @@ import { Encounter } from './encounter';
 import type { Line } from './lines/types';
 import { line } from './lines/book';
 import { leadBegin, leadReady } from './boss-lead-fx';
+import { BULLET_PX, PXFX_TEX, pxAt, pxFrame, pxOrigin } from '../art/pxfx';
+import { GmTellArt } from './gm-tell-art';
 import {
   attacksOf,
   conePoly,
@@ -134,6 +136,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
   const pu = 0.5 + 0.5 * Math.sin(s.rt * 18),
     // FB8: uyarı çizgileri/noktaları bir basamak kalın; vuruş alanını gösteren şerit, yay, elips sınırları aynı
     F = s.fxUp;
+  GmTellArt.begin(s);
   for (const e of s.bosses) {
     if (e.dead || e.seg || !e.atk) continue;
     const st = e.atk;
@@ -216,8 +219,10 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
           g.fillRect(Math.round(e.x + Math.cos(a) * R), Math.round(oy + Math.sin(a) * R), 2 * F, 2 * F);
         g.lineStyle(F, c, 0.2 + 0.4 * u).strokeEllipse(e.x, oy, R * 2, R * 2);
       } else if (d.shape === 'spray') {
-        // güdümlü mail: çıkışta yanıp sönen işaret + çıkış yönleri
-        g.fillStyle(c, 0.4 + 0.6 * pu).fillCircle(e.x, oy - 10, (3 + 2 * pu) * F);
+        // güdümlü mail: çıkış yönleri + T3 PixelLab uyarısı (baş üstü "!", telefon parlaması, kırmızı dış çizgi
+        // nabzı; yalnız görsel, tele süresi aynı). Eski yanıp sönen nokta yalnız sprite yoksa
+        if (e.spr?.active) GmTellArt.show(s, e.spr, u, s.rt);
+        else g.fillStyle(c, 0.4 + 0.6 * pu).fillCircle(e.x, oy - 10, (3 + 2 * pu) * F);
         g.lineStyle(F, c, 0.3 + 0.5 * u);
         for (const [vx, vy] of d.vel!) {
           const k = 16 / (Math.hypot(vx, vy) || 1);
@@ -231,6 +236,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
       }
     }
   }
+  GmTellArt.end(s);
 }
 
 /**
@@ -384,7 +390,14 @@ export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
 /** (x, y) çıkışından oyuncunun vurulma noktasına (p.y - 10; çarpışma testiyle aynı) açı. */
 const aimAt = (s: GameScene, x: number, y: number) => Math.atan2(s.p.y - 10 - y, s.p.x - x);
 function shoot(s: GameScene, b: Omit<EnemyBullet, 'spr' | 't'>) {
-  const spr = s.add.image(b.x, b.y, 'sp', `${b.k}_0`).setDepth(1e5);
+  // T3: GM maili PixelLab zarfı (`gm_mail_proj`, döngü); diğerleri atlas `<k>_0`. Yalnız görsel
+  const px = BULLET_PX[b.k],
+    spr = px
+      ? s.add
+          .image(b.x, b.y, PXFX_TEX, pxFrame(px, 0))
+          .setDepth(1e5)
+          .setOrigin(...pxOrigin(px))
+      : s.add.image(b.x, b.y, 'sp', `${b.k}_0`).setDepth(1e5);
   s.ebul.push({ ...b, t: 0, spr });
 }
 
@@ -702,6 +715,12 @@ export function syncBossProjectiles(s: GameScene) {
   const F = s.fxUp; // FB8: boss mermisi görseli bir basamak iri (çarpışma yarıçapı değişmez)
   for (const b of s.ebul) {
     b.spr.setPosition(Math.round(b.x), Math.round(b.y));
-    if (b.spr.scaleX !== F) b.spr.setScale(F);
+    const px = BULLET_PX[b.k],
+      k = px ? 1 : F; // T3: PixelLab karesi karakterlerle aynı ölçekte (fxUp yok)
+    if (b.spr.scaleX !== k) b.spr.setScale(k);
+    if (px) {
+      const fr = pxAt(px, b.t); // T3: zarf döngüsü (simülasyon yaşıyla)
+      if (b.spr.frame.name !== fr) b.spr.setFrame(fr);
+    }
   }
 }

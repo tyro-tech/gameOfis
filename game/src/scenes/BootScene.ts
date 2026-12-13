@@ -8,6 +8,7 @@ import { buildBugs } from '../art/bugs';
 import { bootDone, bootProgress } from '../platform/boot-progress';
 import { prepareParkFor } from '../ui/park-host';
 import { Flow } from '../systems/flow-director';
+import { buildPxfx, loadPxfx } from '../art/pxfx';
 
 // Atlası yükler ve karakter animasyonlarını üretir.
 // Kare adları: <karakter>_<anim>_<i> (FR) ve <sprite>_<i> (SP). Bkz. tools/export-from-prototype.mjs
@@ -17,6 +18,7 @@ export class BootScene extends Phaser.Scene {
   }
   preload() {
     this.load.atlas('sp', 'assets/sprites.png', 'assets/sprites.json');
+    loadPxfx(this); // PixelLab efekt şeritleri (art/pxfx.ts), create'te tek `pxfx` dokusu
     // ses dosyaları burada değil: decode açılışı yavaşlatmasın, Personel Dosyası'nda yüklenir (Audio.loadMusic)
     this.load.on('progress', (p: number) => bootProgress(0.35 + 0.4 * p));
   }
@@ -45,6 +47,7 @@ export class BootScene extends Phaser.Scene {
     buildBugs(this); // ofis böcekleri (art/bugs.ts)
     buildIcons(this); // 16×16 pixel ikonlar (ui/icons.ts), emoji yerine
     buildFrames(this); // pixel düğme/panel çerçeveleri (ui/frames.ts)
+    buildPxfx(this); // PixelLab efektleri: latte/post/viral/ölüm/GM maili (art/pxfx.ts)
     bootProgress(0.85);
     // Fontlar pakette (@fontsource, çevrimdışı da çalışır). Tarayıcı fontu ancak kullanılınca yükler;
     // metinler doğru ölçülsün diye kullandığımız ağırlıkları açıkça yükle, sonra başla (en çok 3 sn bekle).

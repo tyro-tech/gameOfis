@@ -7,7 +7,20 @@ import { PERSONA, WD } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { KITS } from './kits';
 import { Rng } from './rng';
-import { isArc, shotPose, syncProjectiles, updateShots, type Shot } from './projectiles';
+import {
+  addPost,
+  isArc,
+  postPx,
+  shotPose,
+  shotPx,
+  syncProjectiles,
+  updatePosts,
+  updateShots,
+  type Post,
+  type Shot,
+} from './projectiles';
+import { PXFX_FRAMES, PXFX_TEX, pxFrame } from '../art/pxfx';
+import projSrc from './projectiles.ts?raw';
 import { weaponFn } from './weapons';
 
 /**
@@ -32,9 +45,10 @@ interface E {
   boss?: boolean;
 }
 
-/** Phaser'sız sprite: son çizim durumu */
-function fakeSprite(frame: string) {
+/** Phaser'sız sprite: son çizim durumu (`frame` kare adı, `key` doku) */
+function fakeSprite(key: string, frame: string) {
   const spr = {
+    key,
     frame,
     x: 0,
     y: 0,
@@ -49,6 +63,7 @@ function fakeSprite(frame: string) {
     setPosition: (x: number, y: number) => ((spr.x = x), (spr.y = y), spr),
     setRotation: (r: number) => ((spr.rot = r), spr),
     setFlipX: (f: boolean) => ((spr.flip = f), spr),
+    setFrame: (f: string) => ((spr.frame = f), spr),
     destroy: () => {},
   };
   return spr;
@@ -75,7 +90,7 @@ function scene(kmod: Record<string, string[]> = {}) {
     posts: [] as unknown[],
     puddles: [] as unknown[],
     fx: [] as unknown[],
-    add: { sprite: (_x: number, _y: number, _key: string, frame: string) => fakeSprite(frame) },
+    add: { sprite: (_x: number, _y: number, key: string, frame: string) => fakeSprite(key, frame) },
     attackAnim: () => {},
     addFx: (f: unknown) => s.fx.push(f),
     floatText: () => {},
@@ -110,8 +125,18 @@ function checkShots(s: ReturnType<typeof scene>, tag: string) {
   for (const sh of s.shots) {
     const spr = sh.spr as unknown as FakeSprite,
       q = shotPose(sh, s.p.x);
-    expect(FRAMES.has(spr.frame), `${tag}: kare ${spr.frame}`).toBe(true);
-    expect(spr.frame, tag).toBe(`${sh.k}_0`);
+    const px = shotPx(sh);
+    if (px) {
+      // T3: latte/Venti bardağı PixelLab dokusunda, döngü karesi
+      expect(spr.key, tag).toBe(PXFX_TEX);
+      expect(PXFX_FRAMES, `${tag}: kare ${spr.frame}`).toContain(spr.frame);
+      expect(spr.frame.startsWith(`${px}_`), tag).toBe(true);
+      // Cenk 2026-12-13 "kötü gözüküyor": PixelLab karesi karakterlerle aynı ölçekte, fxUp (burada 2) yok
+      expect(spr.scaleX, `${tag}: ölçek`).toBe(1);
+    } else {
+      expect(FRAMES.has(spr.frame), `${tag}: kare ${spr.frame}`).toBe(true);
+      expect(spr.frame, tag).toBe(`${sh.k}_0`);
+    }
     expect(spr.visible && spr.alpha > 0, `${tag}: görünür`).toBe(true);
     for (const v of [q.x, q.y, q.rot, spr.x, spr.y, spr.rot])
       expect(Number.isFinite(v), `${tag}: ${sh.k}${sh.line ? ' (düz)' : ''} poz ${JSON.stringify(q)}`).toBe(
@@ -123,7 +148,43 @@ function checkShots(s: ReturnType<typeof scene>, tag: string) {
 describe('mermi çizimi (H1: terfiden sonra görünmez latte)', () => {
   it('her mermi türünün atlas karesi var', () => {
     for (const k of KINDS) expect(FRAMES.has(`${k}_0`), k).toBe(true);
-    expect(FRAMES.has('lipost_0')).toBe(true);
+  });
+
+  it('T3: latte → latte_proj, Venti → venti_proj, diğerleri atlas', () => {
+    expect(shotPx({ k: 'latte', w: 'latte' })).toBe('latte_proj');
+    expect(shotPx({ k: 'latte', w: 'venti' })).toBe('venti_proj');
+    for (const k of KINDS.filter((k) => k !== 'latte')) expect(shotPx({ k, w: k }), k).toBeNull();
+  });
+
+  it('T3: post logolu kutu değil (lipost_0 kalktı: marka riski), yazısız kart; viral çocuğu mini kart', () => {
+    expect(projSrc).not.toContain("'lipost_0'");
+    expect(postPx({})).toBe('post_proj');
+    expect(postPx({ mini: true })).toBe('viral_card_mini');
+    const s = scene(),
+      G = s as unknown as GameScene;
+    addPost(G, { x: 0, y: 0, t: 0, T: 0.5, R: 44, dmg: 1, viral: true, id: 'viral' });
+    const first = s.posts[0] as Post;
+    expect((first.spr as unknown as FakeSprite).key).toBe(PXFX_TEX);
+    expect((first.spr as unknown as FakeSprite).frame).toBe(pxFrame('post_proj', 0));
+    updatePosts(G, 0.49);
+    updatePosts(G, 0.02); // çocuklar aynı adımda da ilerler: kısa adımla patlamadan yakala
+    const kids = s.posts as Post[];
+    expect(kids.length).toBe(3);
+    syncProjectiles(G);
+    for (const q of kids) {
+      expect(q.mini).toBe(true);
+      expect((q.spr as unknown as FakeSprite).scaleX, 'mini kart ölçeği').toBe(1);
+      expect((q.spr as unknown as FakeSprite).frame).toBe(pxFrame('viral_card_mini', 0));
+    }
+    // patlama: viral_split efekti karakter ölçeğinde (×1, alan 44 olsa da büyütme yok); eski mavi halka yok (çift
+    // halka olmasın, Cenk 2026-12-13)
+    const fx = s.fx as { k: string; px?: string; sc?: number; layer?: string }[];
+    expect(fx.find((f) => f.k === 'px')).toMatchObject({ px: 'viral_split', sc: 1, layer: 'top', feet: 0 });
+    expect(fx.some((f) => f.k === 'ring')).toBe(false);
+    updatePosts(G, 0.4);
+    expect(fx.filter((f) => f.px === 'post_hit').length).toBe(3); // çocuklar normal patlar
+    expect(fx.some((f) => f.k === 'ring')).toBe(false);
+    expect(fx.every((f) => f.k !== 'px' || f.sc === 1)).toBe(true);
   });
 
   it('her kahramanın başlangıç ve imza silahı mermi atıyorsa listede', () => {

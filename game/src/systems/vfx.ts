@@ -218,18 +218,38 @@ export class VfxImgPool {
     private scene: Phaser.Scene,
     private depth: number,
     readonly max = SPARK_CAP,
+    /** doku (varsayılan `vfx`; PixelLab efektleri `pxfx`) */
+    private tex = 'vfx',
   ) {}
   begin() {
     this.n = 0;
   }
-  add(frame: string, x: number, y: number, sc = 1, alpha = 1, flip = false) {
+  /**
+   * `origin` verilirse görüntünün çapası (yoksa 0,5 / 0,5); `depth` verilirse o derinlik (düşmanlarla y'ye göre
+   * sıralanan ölüm efekti), yoksa havuzun derinliği.
+   */
+  add(
+    frame: string,
+    x: number,
+    y: number,
+    sc = 1,
+    alpha = 1,
+    flip = false,
+    origin?: readonly [number, number],
+    depth?: number,
+  ) {
     if (this.n >= this.max || alpha <= 0.01 || !Number.isFinite(x) || !Number.isFinite(y)) return;
     let m = this.imgs[this.n];
     if (!m) {
-      m = this.scene.add.image(0, 0, 'vfx', frame).setDepth(this.depth);
+      m = this.scene.add.image(0, 0, this.tex, frame).setDepth(this.depth);
       this.imgs.push(m);
     } else if (m.frame.name !== frame) m.setFrame(frame);
     this.n++;
+    const ox = origin?.[0] ?? 0.5,
+      oy = origin?.[1] ?? 0.5,
+      d = depth ?? this.depth;
+    if (m.originX !== ox || m.originY !== oy) m.setOrigin(ox, oy);
+    if (m.depth !== d) m.setDepth(d);
     m.setPosition(Math.round(x), Math.round(y))
       .setScale(sc)
       .setFlipX(flip)

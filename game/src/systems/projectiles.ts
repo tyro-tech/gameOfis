@@ -4,6 +4,7 @@ import { Audio } from './audio';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
+import { PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 
 /**
  * Oyuncu mermileri, ışınlar ve postlar. Prototipteki updShots() (v2-game.js 437–450) birebir.
@@ -72,6 +73,8 @@ export interface Post {
   R: number;
   dmg: number;
   viral?: boolean;
+  /** viral patlamasının çocuk kartı (T3: küçük `viral_card_mini` karesi) */
+  mini?: boolean;
   id: string;
   done?: boolean;
   spr?: Phaser.GameObjects.Sprite;
@@ -201,15 +204,55 @@ export function convTick(s: GameScene) {
   CONV.set(s, keep);
 }
 
+/**
+ * T3 PixelLab mermisi: latte bardağı (evrimi Venti ayrı bardak) `pxfx` dokusunda 4 kare döngü; diğer mermiler atlas
+ * `<k>_0`. Saf (test).
+ */
+export function shotPx(sh: Pick<Shot, 'k' | 'w'>): PxfxName | null {
+  if (sh.k !== 'latte') return null;
+  return sh.w !== 'latte' && WD[sh.w]?.base === 'latte' ? 'venti_proj' : 'latte_proj';
+}
+/** Merminin uçuş yaşı (sn): kare döngüsü için (kavisli `t`, düz `L − life`). */
+const shotAge = (sh: Shot) => (isArc(sh) ? (sh.t ?? 0) : (sh.L ?? 0) - (sh.life ?? 0));
+/** Post kartı karesi (T3): lipost_0 (logolu kutu, marka riski) yerine yazısız kart; viral çocuğu mini kart. */
+export const postPx = (q: Pick<Post, 'mini'>): PxfxName => (q.mini ? 'viral_card_mini' : 'post_proj');
+
+/**
+ * T3 isabet efekti (`Fx` `px`): eski kod halkasının yerine geçer (çift halka yok); karakterlerle aynı ölçekte (×1:
+ * fxUp ya da alana göre büyütme yok, Cenk 2026-12-13 "kötü gözüküyor"). Düşman ve kahramanla ayak sırasında çizilir:
+ * `feet` (hedefin ayak y'si) derinliği → vurulan düşmanın hemen önünde (sıçrama okunur), daha aşağıdaki kahramanın
+ * arkasında. Hasar alanı değişmez (`r` yalnız bilgi).
+ */
+export function hitPx(
+  s: Pick<GameScene, 'addFx'>,
+  px: PxfxName,
+  x: number,
+  y: number,
+  r: number,
+  feet: number,
+) {
+  s.addFx({ k: 'px', px, x, y, R: r, T: pxDur(px), sc: 1, layer: 'top', feet });
+}
+
 export function addShot(s: GameScene, shot: Omit<Shot, 'spr'>): Shot {
-  const spr = s.add.sprite(shot.x, shot.y, 'sp', `${shot.k}_0`).setDepth(1e5).setOrigin(0.5);
+  const px = shotPx(shot),
+    spr = px
+      ? s.add
+          .sprite(shot.x, shot.y, PXFX_TEX, pxFrame(px, 0))
+          .setDepth(1e5)
+          .setOrigin(...pxOrigin(px))
+      : s.add.sprite(shot.x, shot.y, 'sp', `${shot.k}_0`).setDepth(1e5).setOrigin(0.5);
   const full = { ...shot, spr } as Shot;
   s.shots.push(full);
   return full;
 }
 
 export function addPost(s: GameScene, q: Post) {
-  q.spr = s.add.sprite(q.x, q.y, 'sp', 'lipost_0').setDepth(1e5).setOrigin(0.5, 1);
+  const px = postPx(q);
+  q.spr = s.add
+    .sprite(q.x, q.y, PXFX_TEX, pxFrame(px, 0))
+    .setDepth(1e5)
+    .setOrigin(...pxOrigin(px));
   s.posts.push(q);
 }
 
@@ -227,7 +270,9 @@ export function updateShots(s: GameScene, dt: number) {
           got.add(e);
           s.hit(e, sh.dmg, e.x - tx, e.y - ty, sh.w ?? 'latte');
         });
-        s.addFx({ k: 'ring', x: tx, y: ty, R: sh.r!, T: 0.25, c: 0xdff4ff });
+        // hedef noktası düşmanın 8 px üstü (`weapons.ts` latte `ty`), hedef uçuşta birkaç px kayar: ayak sırası ty + 16
+        // → vurulan düşmanın önünde (sıçrama okunur), ayağı daha aşağıdaki düşman/kahramanın arkasında
+        hitPx(s, shotPx(sh) === 'venti_proj' ? 'venti_hit' : 'latte_hit', tx, ty, sh.r!, ty + 16);
         if (sh.pud)
           addPuddle(s, {
             x: tx,
@@ -388,7 +433,7 @@ export function updatePosts(s: GameScene, dt: number) {
     if (q.t < q.T || q.done) continue;
     q.done = true;
     s.query(q.x, q.y - 6, q.R, (e) => s.hit(e, q.dmg, e.x - q.x, e.y - q.y, q.id));
-    s.addFx({ k: 'ring', x: q.x, y: q.y - 6, R: q.R, T: 0.25, c: 0x4ea3ff });
+    hitPx(s, q.viral ? 'viral_split' : 'post_hit', q.x, q.y - 4, q.R, q.y); // kartın indiği nokta
     Audio.sfx('boom');
     if (q.viral)
       for (let k = 0; k < 3; k++) {
@@ -401,6 +446,7 @@ export function updatePosts(s: GameScene, dt: number) {
           R: q.R * 0.6,
           dmg: q.dmg * 0.6,
           id: q.id,
+          mini: true,
         });
       }
   }
@@ -437,12 +483,21 @@ export function syncProjectiles(s: GameScene) {
   const p = s.p,
     F = s.fxUp; // FB7: mermi görseli bir basamak iri (isabet yarıçapı değişmez)
   for (const sh of s.shots) {
-    if (sh.spr.scaleX !== F) sh.spr.setScale(F);
-    const q = shotPose(sh, p.x);
-    if (isArc(sh)) sh.spr.setPosition(q.x, q.y).setFlipX(q.flip);
+    const q = shotPose(sh, p.x),
+      px = shotPx(sh),
+      k = px ? 1 : F; // T3: PixelLab karesi karakterlerle aynı ölçekte (fxUp yok)
+    if (sh.spr.scaleX !== k) sh.spr.setScale(k);
+    if (px) {
+      // T3: bardak dönüşü karelerde (aynalama/dönüş yok), 4 kare döngü
+      const fr = pxAt(px, shotAge(sh));
+      if (sh.spr.frame?.name !== fr) sh.spr.setFrame(fr);
+      sh.spr.setPosition(q.x, q.y);
+    } else if (isArc(sh)) sh.spr.setPosition(q.x, q.y).setFlipX(q.flip);
     else if (sh.k === 'hbub') sh.spr.setPosition(q.x, q.y);
     else sh.spr.setPosition(q.x, q.y).setRotation(q.rot);
   }
+  // T3: post kartı / viral mini kart PixelLab karesi, karakterlerle aynı ölçek (fxUp yok); iniş noktasının ayak
+  // sırasında (kahramanın arkasına inen kart onu örtmez)
   for (const q of s.posts)
-    q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T))).setScale(F);
+    q.spr?.setPosition(Math.round(q.x), Math.round(q.y - 4 - 40 * (1 - q.t / q.T))).setDepth(q.y);
 }
