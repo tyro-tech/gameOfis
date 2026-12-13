@@ -16,6 +16,8 @@ const ENGINE = process.env.OFIS_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.resolve(here, '..');
+// denge sayıları beklenen değerlerde veriden (T30g: pace.quick.bossHp, bossDmg, boss.hpW değişti)
+const BAL = JSON.parse(fs.readFileSync(path.join(gameDir, 'src/data/balance.json'), 'utf8'));
 // boş port (paralel çalışan oturumlar/testler çakışmasın); OFIS_PORT ile sabitlenebilir
 const PORT =
   +process.env.OFIS_PORT ||
@@ -505,7 +507,7 @@ try {
     window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 77, manual: true }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
-  const pr4 = await pg.evaluate(() => {
+  const pr4 = await pg.evaluate((bossDmg) => {
     const G = window.__ofis.scene.getScene('Game'),
       p = G.p,
       dt = 1 / 20,
@@ -638,8 +640,9 @@ try {
       G.step(dt);
     }
     r.bandHit = +(hp - p.hp).toFixed(1);
-    // Faz A ayar turu: boss hasarı × balance.json boss.dmgMul 1,25 × dmgW.can 0,85 (kısa mesai, 1. hafta Pazartesi)
-    r.bandHitExpected = +(17 * p.dtk * 1.25 * 0.85).toFixed(1);
+    // Faz A ayar turu: boss hasarı × balance.json boss.dmgMul 1,25 × dmgW.can 0,85 × pace.quick.bossDmg (T30g 0,8;
+    // kısa mesai, 1. hafta Pazartesi)
+    r.bandHitExpected = +(17 * p.dtk * 1.25 * 0.85 * bossDmg).toFixed(1);
     clear();
     // Bedo: aynı silahla 28 vuruştan sonra 12 sn bağışık
     const bd = boss('bedo');
@@ -667,7 +670,7 @@ try {
     r.gm = { wind, dash, weekend };
     r.intros = intros;
     return r;
-  });
+  }, BAL.pace.quick.bossDmg);
   console.log('dilim4', JSON.stringify(pr4));
   ok(pr4.slowmo === 0.3, `boss girişinde ağır çekim ×0,3 (${pr4.slowmo})`);
   ok(pr4.heldT === 0 && pr4.resumed, `Son Dakika Müdürü saati durdurdu, ölünce saat devam etti`);
@@ -2448,6 +2451,10 @@ try {
     window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'mahmut', seed: 32, manual: true }),
   );
   await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+  const kq = {
+    hp: 500 * BAL.pace.quick.bossHp * BAL.boss.hpW.kuyruk,
+    seg: BAL.pace.quick.bossHp * BAL.boss.hpW.kuyruk,
+  };
   const q = await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
     G.step(1);
@@ -2455,7 +2462,8 @@ try {
     G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '', quote: '' });
     const k = G.bosses.find((b) => b.type === 'kuyruk');
     // segment normal düşman gibi saatle güçlenir (×(1 + t/220)); kısa mesai ×2,3 (Faz A ayar turu pace.quick.bossHp)
-    // K12: 12:00 kanca, Hayro ve tepsili sıra × boss.hpW.kuyruk (0,8) → 760 can, segment ×1,52 (F5X: scale 5, bossHp 1,9)
+    // K12: 12:00 kanca, Hayro ve tepsili sıra × boss.hpW.kuyruk; temel 500 can × pace.quick.bossHp × hpW.kuyruk
+    // (T30g: 1,35 × 0,6 = 405 can, segment ×0,81; eskiden 1,9 × 0,8 = 760, ×1,52)
     return {
       scale: +t1.toFixed(2),
       bossHp: k.maxhp,
@@ -2463,8 +2471,8 @@ try {
     };
   });
   ok(
-    q.scale === 5 && Math.abs(q.bossHp - 760) < 0.01 && q.segRatio === 1.52,
-    `tek tempo: saat ×5, Kuyruk 760 can (×0,8 kanca), segment ×1,52 (${JSON.stringify(q)})`,
+    q.scale === 5 && Math.abs(q.bossHp - kq.hp) < 0.01 && Math.abs(q.segRatio - kq.seg) < 0.01,
+    `tek tempo: saat ×5, Kuyruk ${kq.hp} can (×${BAL.boss.hpW.kuyruk} kanca), segment ×${kq.seg} (${JSON.stringify(q)})`,
   );
 
   // Özlük Hakları dükkânı: satın al (fiyat base × 1,6^seviye), hafta sonu geri sayımı

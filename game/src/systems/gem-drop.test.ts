@@ -43,9 +43,9 @@ describe('T30g gem düşme şansı (parametric-progression §3)', () => {
     expect(bigs).toBeGreaterThan(0); // kasa ara sıra büyük gem olur
     expect(bigs / gems).toBeLessThan(0.05);
   });
-  it('xp 1 düşmanda ekrandaki gem ~%30 az (Cenk 2026-12-13)', () => {
-    expect(1 - dropChance(1, D)).toBeGreaterThanOrEqual(0.25);
-    expect(1 - dropChance(1, D)).toBeLessThanOrEqual(0.4);
+  it('düşme şansı ekrandaki gem payının kalanını verir (Cenk 2026-12-13: toplam ~%30; tempo ~%16 + şans ~%17)', () => {
+    expect(1 - dropChance(1, D)).toBeGreaterThanOrEqual(0.12);
+    expect(1 - dropChance(1, D)).toBeLessThanOrEqual(0.3);
   });
   it('renk kademesi: küçük mavi, orta yeşil, büyük ve kasa gem altın', () => {
     expect(gemTier(1, false, D)).toBe('small');

@@ -9,7 +9,7 @@ import type { CardOption } from './progression';
  * saf: şema kutularının durumu (kademe çubuğu, rozet), unvan basamağı, metin kalıpları ve mizah havuzlarından seçim.
  * Çizim `ui/promo-schema.ts` ve `ui/choice-card.ts formRow`; sahne yapıştırıcısı `UIScene.showCards`.
  *
- * Kademe sayısı veriden/koddan gelir (`MAX_LV`; T30b 3 kademeye geçerse yalnız `tiers` değişir), şema her sayıyla
+ * Kademe sayısı veriden/koddan gelir (`MAX_LV`, `balance.json` promo.maxLv; T30g'den beri 3), şema her sayıyla
  * çalışır. Metin `data/promo-form.json` (T30e CEO onaylı; `approved` kapalıyken mizah havuzları boş döner, düz sistem
  * etiketleri kalır).
  */
@@ -52,7 +52,7 @@ export function fill(tpl: string, v: Record<string, string | number>): string {
 }
 
 /**
- * Silah kademe sayısı (bugün `MAX_LV` = 5; T30b 3 kademe Cenk onayıyla gelir, yalnız burası değişir). Evrim tek
+ * Silah kademe sayısı (`MAX_LV` = `balance.json` promo.maxLv; T30g: 3, Cenk onayı). Evrim tek
  * kademelidir; şemada çubuğu tam görünür (kutular aynı genişlikte kalsın diye parça sayısı temelinki).
  */
 export const tiersOf = (_id: string | null): number => MAX_LV;

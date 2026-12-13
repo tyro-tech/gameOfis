@@ -5,7 +5,7 @@
  *
  * Değer korunur: düşmeyen ölümün puanı kasaya (`carry`) girer. Düşen gem kendi değerine ek olarak kasadan en çok
  * `take`·v alır; kasa `bigAt`·v'yi geçmişse bütün kasa tek bir büyük gem olur. Toplanan + kasa = devrilenlerin
- * toplamı (mesai bitince kasada kalan kaybolur). Ekrandaki gem ~%30 az (Cenk 2026-12-13).
+ * toplamı (mesai bitince kasada kalan kaybolur). Ekrandaki gem bugüne göre ~%30 az (Cenk 2026-12-13): tempo ~%16, düşme şansı ~%17.
  */
 import type { DropCfg } from './balance';
 

@@ -16,8 +16,8 @@
       "pay": 0.5,
       "_ultiFill": "ulti çubuğu dolum çarpanı (systems/ulti.ts). F2E: 1 → 1,15 (kısa mesai dolum medyanı 76–113 sn, hedef 45–90; balance-spec §15)",
       "ultiFill": 1.15,
-      "_bossDmg": "boss saldırı hasarı çarpanı (T30g: 1 → 0,85, parametrik terfi temposu 6. tur)",
-      "bossDmg": 0.85
+      "_bossDmg": "boss saldırı hasarı çarpanı (T30g: 1 → 0,85, parametrik terfi temposu 6. tur; üretim kapısında Pzt orta ölüm bugüne göre +6…+10 puan, belge §6.2 kolu: 0,85 → 0,8. 0,75 de denendi: Pzt orta yine +9, Cum h3 orta −12; kol Pzt orta'yı çözmüyor, açık)",
+      "bossDmg": 0.8
     },
     "card": {
       "_": "Seçim ekranı temposu (T6, CEO 2026-12-12; Cenk: 'üst üste terfi, seviye, silah upgrade… next next kafasına sokar'). Aynı anda tek seçim ekranı; bekleyen terfiler kaybolmaz, sırayla tek tek açılır. Kod: systems/card-pace.ts",
@@ -285,13 +285,13 @@
     "_pasMaxLv": "pasif kademesi (T30g: 5 → 3; pd.json num.per ×5/3, son kademe bugünkü sv 5)",
     "pasMaxLv": 3
   },
-  "_drop": "T30b/T30g gem düşme şansı (belge §3; kod systems/gem-drop.ts): p = min(1, p0 + pXp·(xp−1)), xp ed.json tip değeri. Düşmeyen puan kasaya; sonraki gem en çok take·v alır; kasa ≥ bigAt·v olunca tümü tek büyük gem (bigScale boy). Toplam puan korunur (mesai sonunda kasada kalan kaybolur). Boss ve metrobüs eğitimi her zaman düşürür. Zar kendi akışı (streamRng 'drop'). on 0: her ölüm gem. T30g (Cenk 2026-12-13 'Evet, %30 olsun'): ekrandaki gem bugüne göre ~%30 az (prototip 0,4 / 0,2 / 0,8 / 8 ile ~%55); take 0,8 → 0,4 ve bigAt 8 → 6: kasa ara sıra altın gem olur (~100 gem'de 1); toplam puan ve kart temposu aynı. tier: renk eşiği (değer < mid mavi, < big yeşil, üstü ve kasa gem'i altın; altın toplanınca kısa parlama)",
+  "_drop": "T30b/T30g gem düşme şansı (belge §3; kod systems/gem-drop.ts): p = min(1, p0 + pXp·(xp−1)), xp ed.json tip değeri. Düşmeyen puan kasaya; sonraki gem en çok take·v alır; kasa ≥ bigAt·v olunca tümü tek büyük gem (bigScale boy). Toplam puan korunur (mesai sonunda kasada kalan kaybolur). Boss ve metrobüs eğitimi her zaman düşürür. Zar kendi akışı (streamRng 'drop'). on 0: her ölüm gem. T30g (Cenk 2026-12-13 'Evet, %30 olsun'): ekrandaki gem bugüne göre ~%30 az (prototip 0,4 / 0,2 / 0,8 / 8 ile ~%55). Yeni tempo tek başına ~%16 azaltıyor (az kart, hpT 300; kapı drop.on 0 ölçümü), düşme şansı kalan ~%17'yi verir: p0 0,78, pXp 0,1; take 0,25 ve bigAt 4: kasa ara sıra altın gem olur (~100 gem'de 1); toplam puan ve kart temposu aynı. tier: renk eşiği (değer < mid mavi, < big yeşil, üstü ve kasa gem'i altın; altın toplanınca kısa parlama)",
   "drop": {
     "on": 1,
-    "p0": 0.65,
-    "pXp": 0.15,
-    "take": 0.4,
-    "bigAt": 6,
+    "p0": 0.78,
+    "pXp": 0.1,
+    "take": 0.25,
+    "bigAt": 4,
     "bigScale": 1.6,
     "tier": { "mid": 3, "big": 10 }
   },
@@ -437,21 +437,21 @@
     ],
     "metrics": {
       "gapAmMed": {
-        "_": "terfi aralığı sabah, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): ilk 3 kart 16 / 18 / 22 sn, sonra 40'a yavaşlar: 8–20 → 25–45",
+        "_": "terfi aralığı sabah, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): ilk 3 aralık `xp.budget.early` 16 / 18 / 22 sn, sabahın geri kalanı 40'a doğru; N 16 ölçümü 17–19 sn: 8–20 → 14–26",
         "orta,guclu": {
-          "quick": [25, 45]
+          "quick": [14, 26]
         }
       },
       "gapAmMin": {
-        "_": "terfi aralığı sabah, en kısa. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): ilk aralık 16 sn: 3 → 15",
+        "_": "terfi aralığı sabah, en kısa. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): en kısa sabah aralığı ödül patlamasında taban promo.gap.min (3 sn); ilk dakikadaki sıkışmayı pick60 (en çok 3) yargılar: 3 kalır",
         "orta,guclu": {
-          "quick": [15, null]
+          "quick": [3, null]
         }
       },
       "gapNoonMed": {
-        "_": "terfi aralığı öğle, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): 12–25 → 22–40",
+        "_": "terfi aralığı öğle, medyan. T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): öğle aralığı gLate 40 civarı, N 16 ölçümü 41–47 sn: 12–25 → 25–50",
         "orta,guclu": {
-          "quick": [22, 40]
+          "quick": [25, 50]
         }
       },
       "gapNoonP10": {
@@ -467,9 +467,9 @@
         }
       },
       "gapPmMin": {
-        "_": "terfi aralığı öğleden sonra, en kısa (taban promo.gap en çok 12 sn güvenceler; doğal aralık p10 ve floorPm ile izlenir)",
+        "_": "terfi aralığı öğleden sonra, en kısa (taban promo.gap en çok 12 sn güvenceler; doğal aralık p10 ve floorPm ile izlenir). T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): taban seviyeye bağlı (sv − 3) × 1,5; 3 kademede öğleden sonra sv 8–10, taban 7,5–10,5 sn: 12 → 6",
         "orta,guclu": {
-          "quick": [12, null]
+          "quick": [6, null]
         }
       },
       "promoPm": {
@@ -635,9 +635,9 @@
         }
       },
       "gapOtMin": {
-        "_": "Fazla Mesai terfi aralığı en kısa, yalnız puan terfisi (yalnız --full). F2E (balance-spec §15): saat sonu nefes kartının garanti terfisi tasarım (overtime-mode §3) ve sayılmaz; taban promo.gap 19:00'da sv 7–9 için 6–9 sn (ana gün ös bandı da 15 → 12 tabana çekilmişti)",
+        "_": "Fazla Mesai terfi aralığı en kısa, yalnız puan terfisi (yalnız --full). F2E (balance-spec §15): saat sonu nefes kartının garanti terfisi tasarım (overtime-mode §3) ve sayılmaz; taban promo.gap 19:00'da sv 7–9 için 6–9 sn (ana gün ös bandı da 15 → 12 tabana çekilmişti). T30g (parametrik terfi temposu, docs/design/2026-12-12-parametric-progression.md §6): 19:00'da sv düştü, taban 3 sn'ye iniyor; Fazla Mesai'nin ayrı bütçesi açık (§6.1): 6 → 3",
         "orta,guclu": {
-          "ot": [6, null]
+          "ot": [3, null]
         }
       },
       "floorPm": {
@@ -675,6 +675,10 @@
         "orta,guclu": {
           "quick": [2, 3]
         }
+      },
+      "gemScr": {
+        "_": "ekrandaki gem, koşu ortalaması (10 karede bir örnek, görüş içinde toplanmamış gem). T30g (Cenk 2026-12-13 'Evet, %30 olsun'): bugünün ~%70'i. Bugün b6dd24c, N 16: orta/güçlü Pzt 13,1/14,0, Cum h1 12,4/13,8, Cum h3 16,2/20,9; ×0,7 = 8,7–9,8 ve 11,3–14,6",
+        "orta,guclu": { "quick": [7.5, 11], "cum3": { "quick": [9.5, 15] } }
       },
       "picks": {
         "_": "mesai başına seçilen kart, medyan (T30g, belge §6: ~13; eskiden ~21)",
