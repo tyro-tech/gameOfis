@@ -52,7 +52,7 @@ export class HudJuice {
 
   constructor(
     scene: Phaser.Scene,
-    hp: Phaser.GameObjects.Rectangle,
+    private hp: Phaser.GameObjects.Rectangle,
     private hpW: number,
     private xp: Phaser.GameObjects.Rectangle,
     private xpW: number,
@@ -103,6 +103,7 @@ export class HudJuice {
     // can kayıp şeridi
     const tv = trailStep(this.tr, hpRatio, dtMs);
     this.trail.width = Math.round(this.hpW * tv);
+    this.trail.setPosition(this.hp.x, this.hp.y);
     this.trail.setVisible(tv > this.tr.hp + 1e-4);
     // XP: ilk karede yumuşatma yok (sahne yeniden kurulunca çubuk baştan dolmasın)
     const prev = this.xpShown,
@@ -114,7 +115,7 @@ export class HudJuice {
     this.tick
       .setVisible(ta > 0 && w > 0)
       .setAlpha(ta)
-      .setX(this.xp.x + Math.max(0, w - TICK_W));
+      .setPosition(this.xp.x + Math.max(0, w - TICK_W), this.xp.y); // boss satırı XP'yi kaydırabilir (T10)
     // az can kenarı (hareketi azalt: saniyede bir bakılır, localStorage her kare okunmaz)
     if (now - this.calmAt > 1000) {
       this.calmAt = now;
