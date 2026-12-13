@@ -1,6 +1,6 @@
 {
-  "_": "Kariyer basamakları (Cenk: terfi karaktere özel ve anlamlı hissettirmeli). at: unvanın geldiği seviye. Son basamak bir vuruş.",
-  "at": [1, 3, 6, 10, 15, 20],
+  "_": "Kariyer basamakları (Cenk: terfi karaktere özel ve anlamlı hissettirmeli). at: unvanın geldiği seviye. Son basamak bir vuruş. T35 (2026-12-13): [1,3,6,10,15,20] → [1,2,4,6,9,13]; T30g sonrası mesai sonu seviyesi ~21 → ~13,5 (×0,63), eşikler aynı oranda",
+  "at": [1, 2, 4, 6, 9, 13],
   "pinar": [
     "Stajyer",
     "Uzman Yardımcısı",

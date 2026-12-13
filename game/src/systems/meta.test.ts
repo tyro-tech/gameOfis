@@ -1,7 +1,17 @@
 import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
 import { LOSE, PERSONA, TWISTS, rideOf } from '../data';
-import { PACE, applyDayEnd, modeOf, overText, payout, pickTwist, weekScale, type RunResult } from './meta';
+import {
+  PACE,
+  PAY_PER_LV,
+  applyDayEnd,
+  modeOf,
+  overText,
+  payout,
+  pickTwist,
+  weekScale,
+  type RunResult,
+} from './meta';
 import { Rng } from './rng';
 import type { SaveData } from './save';
 import { defaults } from './save-migrate';
@@ -9,7 +19,7 @@ import { defaults } from './save-migrate';
 const run = (o: Partial<RunResult> = {}): RunResult => ({
   win: true,
   kills: 240,
-  level: 20,
+  level: 13,
   t: 900,
   rule: 'pzt',
   ...o,
@@ -36,18 +46,18 @@ const save = (o: Partial<SaveData> = {}): SaveData => ({
 });
 
 describe('payout', () => {
-  it('formül: (etkisiz/24 + sv×1,5 + saat×45 + kazanç 45) × tempo payı (F6B tek tempo: yarı)', () => {
-    expect(payout(run()).total).toBe(Math.round((10 + 30 + 45 + 45) * PACE.pay));
+  it('formül: (etkisiz/24 + sv×PAY_PER_LV + saat×45 + kazanç 45) × tempo payı (F6B tek tempo: yarı)', () => {
+    expect(payout(run()).total).toBe(Math.round((10 + 13 * PAY_PER_LV + 45 + 45) * PACE.pay));
   });
   it('tempo payı, Cuma kazancı ×2, "Maaş yattı" ×2', () => {
-    expect(payout(run()).base).toBe(65);
+    expect(payout(run()).base).toBe(66); // T35: sv 13 × 2,4 ≈ eski sv 20 × 1,5
     const fri = payout(run({ rule: 'cum' }), 'maas');
     expect(fri.mult).toBe(4);
     expect(fri.why).toEqual(['Cuma çifte prim', 'Maaş yattı']);
   });
   it('Fatura Kes ek primi tabana eklenir ve nedeni yazılır', () => {
     const r = payout(run({ bonus: 12 }));
-    expect(r.base).toBe(Math.round((10 + 30 + 45 + 45) * PACE.pay) + 12); // ek prim tempo payından muaf
+    expect(r.base).toBe(Math.round((10 + 13 * PAY_PER_LV + 45 + 45) * PACE.pay) + 12); // ek prim tempo payından muaf
     expect(r.why[0]).toContain('+₺12');
   });
   it('Cuma kaybı ×2 almaz', () => {

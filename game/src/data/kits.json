@@ -38,7 +38,7 @@
       "mods": ["a", "b", "c", "d"],
       "stat": {
         "key": "hp",
-        "per": 3.4,
+        "per": 4,
         "cap": 40,
         "text": "Can +{v}"
       },

@@ -142,7 +142,7 @@ gerçekleşen seviye N'yi %15 aştı; bekleyen kart azalınca puan kaybı da aza
 
 ## 6. Açık kalanlar
 
-1. **Fazla Mesai bütçesi:** ilk 60 sn'de 6 kart, saat 6'ya daha çok koşu varıyor. Öneri: `xp.budget` mod başına
+1. **Fazla Mesai bütçesi:** ilk 60 sn'de 6 kart, saat 6'ya daha çok koşu varıyor. T35 (§6.6): saat medyanı düşman kolu ile geri alındı; ayrı xp bütçesi hâlâ açık. Öneri: `xp.budget` mod başına
    (`ot.early`, `ot.T`); ayrı ölçüm turu.
 2. **Pzt ölüm +5 puan** hedefin tam sınırındaydı. Üretim kapısında (T30g) +10'a çıktı; `pace.quick.bossDmg` kolu
    (0,85 → 0,8 → 0,75) çözmedi. T30h kolu ve ölçümü: §6.5.
@@ -217,6 +217,45 @@ ikisi + `can` 0,6 %12,5 (seçilen). Cum h3 telafisi: `bossDmgWk` yok −12,6 / �
 - Pzt boss süresi kısaldı: orta `bossPmMed` 17,8–19,8 (alt sınır 18, UYARI), güçlü `bossPmMin` 7,2 (alt 8, UYARI).
 - Mahmut hâlâ kayıpların çoğu (Pzt orta 5–7 / 16): persona düzeyinde ayrı iş.
 - Ölçülmedi: 2. hafta ve 3. haftanın Pzt–Per günleri (`bossDmgWk` 3. haftanın her gününe uygulanır).
+
+### 6.6 T35: ekonomi uyumu ve Fazla Mesai bütçesi (2026-12-13)
+
+T30g'de koşu başı kart 20–21 → 12–13 oldu; mesai sonu seviyesi ~21,5 → ~13,5 (×0,63). Seviyeye bağlı iki ekonomi
+kolu aynı oranla ölçeklendi; Fazla Mesai ayrı bütçe yerine düşman kolu ile T30g öncesi saat medyanına döndü.
+
+| Kol | Önce | Sonra | Gerekçe |
+| --- | --- | --- | --- |
+| `career.json` `at` | 1, 3, 6, 10, 15, 20 | 1, 2, 4, 6, 9, 13 | × 0,63, yuvarlak; son unvan yine mesai sonunda |
+| `meta.ts` `PAY_PER_LV` (gün sonu primi, seviye başı) | 1,5 | 2,4 | 21,5 × 1,5 ≈ 13,5 × 2,4 ≈ 32 ₺ taban; haftalık kazanç aynı |
+| `kits.json` Mahmut `stat.per` (can) | 3,4 | 4 (tavan 40) | küsurat yok ("Can +4"); tavana sv 11'de varır |
+| `overtime.json` `hpStep` / `dmgStep` | 0,4 / 0,13 | 0,7 / 0,36 | saat başı düşman canı ve temas hasarı |
+| `overtime.json` `bossHpStep` / `bossDmgStep` | 0,45 / 0,13 | 0,65 / 0,22 | saat başı boss canı ve hasarı |
+| `overtime.json` `bossDmgBy.gm` | 1,5 | 1,8 | 22:00 Genel Müdür eleği (dağılım iki tepeli: 22:00 ya da 24:00) |
+
+**Neden düşman kolu, xp değil:** Fazla Mesai'ye özel eşik çarpanı `GameScene` (`need`) kodu ister; o dosya bu turda
+başka oturumda. Kart temposu (ilk 60 sn 3 başlangıç + 3 terfi = 6 kart, koşu başı ~24) değişmedi; §6.1 ayrı bütçe
+açık kalır (Engineer: `xp.budget.ot` çarpanı, `need` içinde `g.ot` iken).
+
+**Ölçüm** (`balance.mjs` doğrudan, `MODE=overtime ENTRY=title N=6` × 4 persona = 24 koşu/satır; saat = 18:00'den
+dakika, medyan; gürültü yüksek: dağılım 229–240 ile 349–360 arasında iki tepeli, medyan tek koşuyla sıçrar).
+
+| Satır | T30g öncesi | Önce (2f72077) | Sonra S0 1 | Sonra S0 101 | ≤ 22:00 (48 koşu) | 24:00'e varan (hedef T9) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fazla Mesai orta | ~240 | 350 | 240 | 229 | 31 / 48 | %15 (%10–20) |
+| Fazla Mesai güçlü | ~350 | 350 | 350 | 240 | 24 / 48 | %29 (%20–30) |
+
+Ara adaylar (S0 1, orta medyan): `hpStep`/`dmgStep` 0,5/0,22 → 350; + boss 0,6/0,2 → 349; 0,8/0,4 + boss 0,7/0,25 →
+235 ama güçlü 240 (fazla); 0,7/0,36 + boss 0,65/0,22 (gm 1,5) → orta 240/349 sınırda (12/24); 0,75/0,38 → 350
+(gürültü); seçilen gm 1,8 eklemesi.
+
+**Gün satırları** (`balance:gate --full`, S0 1, 64 koşu/satır; yalnız Mahmut can basamağı gün içi değişikliği; ölüm
+oranları §6.5 "sonra" ile gürültü içinde): Pzt orta %10,9 (Mahmut 5 / 16, önce 5–7), Pzt güçlü %9,4, Cum h1 orta
+%32,8, Cum h3 orta %48,4, Cum h3 güçlü %39,1. Kart temposu ve gem bozulmadı: `picks` 12–13, `pick60` 3, `gemScr`
+8,2–10,4. Kapının kalan KIRMIZI'ları (`enemyNoon`, `hurtPm`, havuz `spread`, Pzt orta kazanma %89) bu turdan önce de
+vardı; Mahmut havuz payı hâlâ en düşük (orta 14 / 48): persona düzeyinde ayrı iş.
+
+Açık: Fazla Mesai güçlü medyanı iki tepenin sınırında (240 / 350); `gapOt` 27–28 sn bantta. Ölçülmedi: Fazla Mesai'ye
+mesai sonundan (`ENTRY=stay`) giriş.
 
 ## 7. Uygulama: dosyalar (Engineer) ve kabul ölçütü
 

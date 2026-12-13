@@ -92,10 +92,16 @@ export function weekScale(w: number, d = 0) {
   };
 }
 
-/** Prim: (etkisiz/24 + seviye×1,5 + saat payı×45 + kazanınca 45) × tempo `pay`. Cuma kazancı ve "Maaş yattı" ×2. */
+/**
+ * Seviye başına prim. T35 (2026-12-13): 1,5 → 2,4; T30g sonrası mesai sonu seviyesi ~21 → ~13,5, günlük prim aynı kalsın
+ * (docs/design/2026-12-12-parametric-progression.md §6.6).
+ */
+export const PAY_PER_LV = 2.4;
+
+/** Prim: (etkisiz/24 + seviye × PAY_PER_LV + saat payı×45 + kazanınca 45) × tempo `pay`. Cuma kazancı ve "Maaş yattı" ×2. */
 export function payout(r: RunResult, twistId?: string | null): Pay {
   const base = Math.round(
-    (r.kills / 24 + r.level * 1.5 + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * PACE.pay + (r.bonus ?? 0),
+    (r.kills / 24 + r.level * PAY_PER_LV + (r.t / T_END) * 45 + (r.win ? 45 : 0)) * PACE.pay + (r.bonus ?? 0),
   );
   let mult = 1;
   const why: string[] = [];

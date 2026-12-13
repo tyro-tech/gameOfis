@@ -33,16 +33,16 @@
     "strongStep": 0.05,
     "bugs": ["kene", "fitne", "hamam"],
     "bugsFrom": 3,
-    "hpStep": 0.4,
+    "hpStep": 0.7,
     "spdStep": 0.04,
     "spdCap": 0.2,
-    "dmgStep": 0.13,
-    "bossHpStep": 0.45,
-    "bossDmgStep": 0.13,
+    "dmgStep": 0.36,
+    "bossHpStep": 0.65,
+    "bossDmgStep": 0.22,
     "bossDmgBy": {
       "can": 1.2,
       "bedo": 1.8,
-      "gm": 1.5,
+      "gm": 1.8,
       "board": 1
     },
     "dtkBy": {

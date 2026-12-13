@@ -201,7 +201,7 @@ describe('stat basamağı', () => {
     expect(statMul(p, 'spd', 11)).toBeCloseTo(1.17); // T30g: per ×1,7 (terfi azaldı)
     expect(statMul(p, 'spd', 99)).toBeCloseTo(1.2); // tavan +%20
     expect(statMul(p, 'hp', 50)).toBe(0); // başka anahtar nötr
-    expect(statMul(m, 'hp', 6)).toBeCloseTo(17);
+    expect(statMul(m, 'hp', 6)).toBeCloseTo(20); // T35: per 3,4 → 4 (küsurat yok)
     expect(statMul(m, 'hp', 99)).toBe(40);
     expect(statMul(i, 'cd', 11)).toBeCloseTo(0.83);
     expect(statMul(undefined, 'spd', 9)).toBe(1);
@@ -212,7 +212,7 @@ describe('stat basamağı', () => {
     expect(statLine(p, 1)).toBe('Hız +%1,7');
     expect(statLine(p, 8)).toBe('Hız +%1,7 · toplam +%11,9');
     expect(statLine(p, 99)).toBe('Hız +%1,7 · toplam +%20 (tavan)');
-    expect(statLine(kitOf('mahmut'), 4)).toBe('Can +3,4 · toplam +10,2');
+    expect(statLine(kitOf('mahmut'), 4)).toBe('Can +4 · toplam +12');
     expect(statLine(kitOf('ibo'), 3)).toBe('Bekleme −%1,7 · toplam −%3,4');
   });
 });
