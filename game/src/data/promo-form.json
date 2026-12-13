@@ -117,27 +117,27 @@
     "Hata payı amir tarafından belirlenir."
   ],
   "parafAmir": [
-    "Amir: 'Yarın bakarım.' Paraf bugünden.",
+    "'Yarın bakarım.' Paraf bugünden.",
     "Amir onayladı. Neyi, sen anlatırsın.",
     "Amir parafladı. Kalemi senden aldı.",
     "Amir parafı önceki formdan kopyalandı.",
     "3 sn'de paraf. Kayıtta: detaylı inceleme.",
-    "Amir: 'Bende sorun yok. Yukarı sor.'",
+    "'Bende sorun yok. Yukarı sor.'",
     "Amir bu formu görmüş sayılır.",
     "Amir toplantıdan parafladı. Kamerası açıktı."
   ],
   "parafMudur": [
-    "Müdür: 'Bir de şuna bakalım.' Form 2 sayfa.",
+    "'Bir de şuna bakalım.' Form 2 sayfa.",
     "Müdür parafladı. Bütçe ayrı bir toplantı.",
-    "Müdür: 'Stratejik.' Ne olduğu sorulmadı.",
+    "'Stratejik.' Ne olduğu sorulmadı.",
     "Müdür parafı geldi. Prensipte.",
-    "Müdür: 'Ekip başarısı.' Ekip sensin.",
+    "'Ekip başarısı.' Ekip sensin.",
     "Müdür onayladı. Sunumu sen hazırlarsın.",
     "Müdür parafı: ek maliyet çıkmaması şartıyla.",
     "Vizyon slaytına girdin. Dipnot olarak."
   ],
   "parafIk": [
-    "İK: 'Bu bir terfi değil, rol genişlemesi.'",
+    "'Bu bir terfi değil, rol genişlemesi.'",
     "Bordro: gelecek dönem. Otomatik yenilenir.",
     "Islak imza gerekli. Kuruması 3–5 iş günü.",
     "Yetkinlik matrisi: her kutu 'gelişime açık'.",
@@ -146,7 +146,7 @@
     "İK tebrik etti. Şablondan. Adın doğru.",
     "İK bu formu on yıl saklar. Seni daha kısa.",
     "İK parafladı. Parafı onaylayacak kişi izinde.",
-    "İK: 'Yeni unvan oryantasyon gerektirir.'"
+    "'Yeni unvan oryantasyon gerektirir.'"
   ],
   "poolApproved": {
     "parafAmir": true,
