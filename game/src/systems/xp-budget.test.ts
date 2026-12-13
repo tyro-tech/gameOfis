@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { xpNeed } from '../data';
 import { BAL, type Budget } from './balance';
-import { budgetGaps, budgetNeed, budgetTau } from './xp-budget';
+import { budgetGaps, budgetNeed, budgetTau, otNeed, otNoSalary, type ModeBudget } from './xp-budget';
 
 const B = BAL.xp.budget,
   S = BAL.xp.salary.frac / BAL.xp.salary.T;
@@ -59,5 +59,34 @@ describe('T30g seçim bütçesi (parametric-progression §1)', () => {
     for (const l of [Number.NaN, -3, 0, 1e6]) expect(Number.isFinite(budgetNeed(l, B, S))).toBe(true);
     const bad: Budget = { ...B, early: [], t1: Number.NaN };
     for (let l = 1; l <= 12; l++) expect(budgetNeed(l, bad, S)).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('T38 Fazla Mesai bütçesi (xp.budget.ot, parametric-progression §6.1)', () => {
+  const MB = BAL.xp.budget as ModeBudget,
+    OT: Budget = { ...MB, ...MB.ot };
+  it('veride ot var; başlangıç paketinden sonra ilk terfi ilk 60 sn dışında, 1. seviyede duvar', () => {
+    expect(MB.ot?.early?.length).toBeGreaterThan(0);
+    expect(budgetTau(1, OT)).toBeGreaterThanOrEqual(60);
+    expect(otNeed(1, BAL.xp)).toBe(budgetNeed(1, OT, S));
+    expect(otNeed(1, BAL.xp)!).toBeGreaterThan(1.5 * budgetNeed(1, { ...OT, walls: {} }, S));
+    expect(otNeed(2, BAL.xp)).toBe(budgetNeed(2, { ...OT, walls: {} }, S));
+  });
+  it('gün bütçesi değişmez (pick60 3): xpNeed ot alanını okumaz', () => {
+    expect([1, 2, 3].map((l) => xpNeed(l))).toEqual([36, 75, 130]);
+  });
+  it('N. kart yine T anında; N sonrası eşikler gün bütçesiyle aynı (mesai sonundan giriş etkilenmez)', () => {
+    expect(budgetTau(OT.N, OT)).toBeCloseTo(OT.T, 9);
+    for (let l = OT.N + 1; l <= OT.N + 10; l++) expect(otNeed(l, BAL.xp)).toBe(xpNeed(l));
+  });
+  it('ot yoksa ya da bütçe kapalıysa null (çağıran eski xpNeed)', () => {
+    const { ot: _o, ...noOt } = MB;
+    expect(otNeed(1, { ...BAL.xp, budget: noOt })).toBeNull();
+    expect(otNeed(1, { ...BAL.xp, budget: { ...MB, on: 0 } })).toBeNull();
+  });
+  it("maaş Fazla Mesai'nin ilk dakikasında kesik; bozuk veride 0", () => {
+    expect(otNoSalary(BAL.xp)).toBe(60);
+    expect(otNoSalary({ budget: { ...MB, ot: { noSalary: Number.NaN } } })).toBe(0);
+    expect(otNoSalary({ budget: { ...MB, ot: undefined } })).toBe(0);
   });
 });

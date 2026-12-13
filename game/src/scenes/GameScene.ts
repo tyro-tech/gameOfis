@@ -258,6 +258,7 @@ import { PXFX_TEX, pxAt, pxDur, pxOrigin, type PxfxName } from '../art/pxfx';
 import { DEATH_FX, pickDeath } from '../systems/death-fx';
 const DEATH_CAP = DEATH_FX.cap;
 import { mergeNum, mergeTarget } from '../systems/float-merge';
+import { otNeed, otNoSalary } from '../systems/xp-budget';
 import {
   NUM_CAP,
   PHASE_STOP_MS,
@@ -1213,7 +1214,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       magnet: 26,
       level: 1,
       xp: 0,
-      xpNext: xpNeed(1, !this.tutorial) * this.cfx.xpNeed, // R19 Danışman
+      xpNext: this.need(1), // R19 Danışman; T38 Fazla Mesai bütçesi
       kills: 0,
       regen: 0,
       dmgMul: 1,
@@ -2496,7 +2497,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.updGems(dt);
     // maaş (balance.json xp.salary): bar zamanla da dolar; terfi temposunun bir kısmı devirmeden bağımsız (oyuncular
     // arası farkı daraltır, toplayamayan oyuncu da öğleden sonra terfi alır)
-    if (!this.tutorial && this.pendingLv === 0 && BAL.xp.salary.frac > 0)
+    // T38: Fazla Mesai'nin ilk gerçek sn'lerinde maaş yok (xp.budget.ot.noSalary; ilk terfi ilk dakikadan sonra)
+    if (
+      !this.tutorial &&
+      this.pendingLv === 0 &&
+      BAL.xp.salary.frac > 0 &&
+      !((this.ot || this.otIn) && this.rt < otNoSalary(BAL.xp))
+    )
       this.p.xp += ((BAL.xp.salary.frac * this.p.xpNext) / BAL.xp.salary.T) * dt;
     updatePicks(this, dt);
     bullionStep(this, dt);
@@ -3493,7 +3500,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
 
   // ---------- level up ----------
   /** Seviye `lv`'den sonraki terfinin puan eşiği (eğitimde erken indirim yok; R19 Danışman çarpanı). */
-  private need = (lv: number) => xpNeed(lv, !this.tutorial) * this.cfx.xpNeed;
+  private need = (lv: number) =>
+    (((this.ot || this.otIn) && otNeed(lv, BAL.xp)) || xpNeed(lv, !this.tutorial)) * this.cfx.xpNeed; // T38 ot bütçesi
   /**
    * Seviye sayacını `systems/card-pace.ts` ile yürüt (T6): SV, puan, eşik ve bekleyen terfi tek yerde değişir.
    * Seviye arttıysa yeni kariyer basamağı (HUD unvanı, kartta "Yeni unvan") ve Faz D stat basamağı.

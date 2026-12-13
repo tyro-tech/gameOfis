@@ -142,8 +142,35 @@ gerçekleşen seviye N'yi %15 aştı; bekleyen kart azalınca puan kaybı da aza
 
 ## 6. Açık kalanlar
 
-1. **Fazla Mesai bütçesi:** ilk 60 sn'de 6 kart, saat 6'ya daha çok koşu varıyor. T35 (§6.6): saat medyanı düşman kolu ile geri alındı; ayrı xp bütçesi hâlâ açık. Öneri: `xp.budget` mod başına
-   (`ot.early`, `ot.T`); ayrı ölçüm turu.
+1. **Fazla Mesai bütçesi (T38, 2026-12-13, uygulandı):** `balance.json` → `xp.budget.ot` yalnız yazılan alanlarla
+   ana bütçeyi ezer (kod `xp-budget.ts` `otNeed` / `otNoSalary`; `GameScene` `need`, `xpNext` ve maaş satırı).
+   Kök neden: başlıktan girişte ilk 3 kart başlangıç paketi (`overtime.json` `starter` 3, 0–5. sn), üstüne gün
+   bütçesinin 16 / 34 / 56 sn terfileri = 60 sn'de 6 kart. Başlangıç paketi kalır (ilk dakikanın 3 kartı o); ilk
+   terfi 60. sn'den sonra.
+
+   | Kol | Değer | Neden |
+   | --- | --- | --- |
+   | `ot.early` | 64, 22, 26 | ilk terfi 60 sn dışında, sonra gündeki gibi kısa aralık. N 9 ve T 320 aynı: N sonrası eşikler gün bütçesiyle aynı (mesai sonundan giriş ve geç oyun gücü değişmez) |
+   | `ot.walls` | `{ "1": 1,6 }` | yalnız 1. seviye eşiği 225 → 360; Fazla Mesai'nin ilk dakikası maaşsız ~4–9 puan/sn |
+   | `ot.noSalary` | 60 | Fazla Mesai'nin ilk 60 gerçek sn'sinde maaş yok. Maaş eşikle orantılı (`frac × xpNext / T`), duvarı boşa çıkarıyordu: 2,7 duvar maaşla ilk terfiyi ancak 48–72. sn'ye itti. 60 sn'den sonra maaş güvenlik ağı geri gelir (1. terfiye kadar maaşsız denemede en geç ilk terfi 541 sn, orta saat 204) |
+   | `overtime.json` `dmgStep` | 0,36 → 0,34 | az kartın güç açığına önden telafi (yalnız Fazla Mesai, T35 kolu) |
+
+   Ölçüm (`balance.mjs MODE=overtime ENTRY=title N=6` × 4 persona, S0 1 ve 101, 48 koşu/satır; saat = 18:00'den
+   dakika medyanı):
+
+   | Satır | Önce (9afc752) | Sonra (T38) |
+   | --- | --- | --- |
+   | orta saat medyanı (S0 1 / 101 / hepsi) | 240 / 229 / 230 | 230 / 240 / 235 |
+   | güçlü saat medyanı | 349,5 / 240 / 278 | 240 / 235 / 240 |
+   | 24:00'e varan, orta / güçlü (48'de) | 7 / 14 | 8 / 7 |
+   | pick60 medyan (en çok) | 6 (6) | 3 (4) |
+   | koşu başı kart, orta / güçlü | 18 / 21,5 | 18,5 / 18 |
+   | ilk terfi (gerçek sn) en az / p10 / medyan / en geç | 21 / – / 26 / 36 | 59,65 / 67,7 / 78,9 / 117 |
+
+   Kabul edilen iki sınır (CEO 2026-12-13): 96 koşunun 2'sinde 4. kart 59,65. sn'de (60 sınırının 0,35 sn içi);
+   ilk terfi p90 ~100 sn, en geç 117 sn (15 / 96 koşu > 100 sn; başlangıç paketi ilk 5 sn'de 3 kart verir). İkisi
+   birbirine karşı: duvar ya da `noSalary` büyürse geç uç uzar. Gün / hikâye temposu değişmedi (`xpNeed` `ot`
+   okumaz; birim testi `xp-budget.test.ts`).
 2. **Pzt ölüm +5 puan** hedefin tam sınırındaydı. Üretim kapısında (T30g) +10'a çıktı; `pace.quick.bossDmg` kolu
    (0,85 → 0,8 → 0,75) çözmedi. T30h kolu ve ölçümü: §6.5.
 3. **Kapı hedefleri (T30g, `balance.json` → `targets`; ed6701c).** N'ye ve 3 kademeye göre güncellendi:

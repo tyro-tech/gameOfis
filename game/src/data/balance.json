@@ -257,7 +257,9 @@
       "gLate": 40,
       "T": 320,
       "inc": { "a": 1.85, "b": 0.052 },
-      "walls": {}
+      "walls": {},
+      "_ot": "T38 Fazla Mesai bütçesi (belge §6.1; kod xp-budget.ts otNeed/otNoSalary, GameScene need ve maaş): yalnız yazılan alanlar ana bütçeyi ezer. Başlıktan girişte ilk 60 sn'nin kartları başlangıç paketi (overtime.json starter 3, 0–5. sn); ilk terfi 60. sn'den sonra, sonra gündeki gibi kısa aralık. noSalary: ilk bu kadar gerçek sn maaş yok (maaş eşikle orantılı, ilk dakikada duvarı boşa çıkarıyordu); sonra maaş güvenlik ağı geri gelir. walls.1 1,6 yalnız 1. seviye eşiği (225 → 360): maaşsız ilk dakika geliri ~4–9 puan/sn. N ve T aynı: N sonrası eşikler gün bütçesiyle aynı (mesai sonundan giriş etkilenmez)",
+      "ot": { "early": [64, 22, 26], "walls": { "1": 1.6 }, "noSalary": 60 }
     },
     "_salary": "maaş: terfi beklenmiyorken bar gerçek sn başına frac × eşik / T dolar (frac 0,4, T 30: tek başına 75 sn'de bir terfi). Asıl kaynak düşman kesmek; maaş taban (Cenk 2026-12-03: 'kesmenin değeri artsın')",
     "salary": {

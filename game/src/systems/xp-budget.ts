@@ -50,3 +50,26 @@ export function budgetNeed(l: number, B: Budget, salary: number): number {
   const v = Math.round((inc / Math.max(SALARY_FLOOR, 1 - sal)) * (B.walls?.[String(lv)] ?? 1));
   return Number.isFinite(v) ? Math.max(1, v) : 1;
 }
+
+/** T38: Fazla Mesai bütçesi `xp.budget.ot` (yalnız değişen alanlar; ana bütçenin üstüne yazılır). */
+export type ModeBudget = Budget & { ot?: Partial<Budget> & { noSalary?: number } };
+
+/** T38: Fazla Mesai'de maaşın kesik olduğu ilk gerçek sn (`xp.budget.ot.noSalary`; yoksa 0). */
+export const otNoSalary = (xp: { budget: ModeBudget }): number => {
+  const v = xp.budget?.ot?.noSalary ?? 0;
+  return Number.isFinite(v) && v > 0 ? v : 0;
+};
+
+/**
+ * T38 Fazla Mesai eşiği (belge §6.1): `xp.budget.ot` alanları ana bütçeyi ezer (ör. `early`, `walls`: başlangıç
+ * paketinden sonra ilk terfi ilk 60 sn'den sonra). Bütçe kapalıysa ya da `ot` yoksa `null` (çağıran `xpNeed`'e döner).
+ * N ve T aynı kaldıkça N'den sonraki eşikler gün bütçesiyle aynıdır (mesai sonundan giriş etkilenmez).
+ */
+export function otNeed(
+  l: number,
+  xp: { budget: ModeBudget; salary: { frac: number; T: number } },
+): number | null {
+  const B = xp.budget;
+  if (!B?.on || !B.ot) return null;
+  return budgetNeed(l, { ...B, ...B.ot }, xp.salary.frac / xp.salary.T);
+}

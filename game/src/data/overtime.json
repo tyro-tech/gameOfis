@@ -36,7 +36,7 @@
     "hpStep": 0.7,
     "spdStep": 0.04,
     "spdCap": 0.2,
-    "dmgStep": 0.36,
+    "dmgStep": 0.34,
     "bossHpStep": 0.65,
     "bossDmgStep": 0.22,
     "bossDmgBy": {
