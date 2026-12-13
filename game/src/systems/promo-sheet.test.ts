@@ -8,6 +8,13 @@ import {
   sheetPlace,
   sheetWidth,
   RITUAL_MS,
+  RITUAL_READ_MS,
+  PARAF_POOLS,
+  poolOf,
+  ritualEnd,
+  ritualTap,
+  rowGrow,
+  type RitualClock,
   cornerDue,
   fill,
   pickLine,
@@ -157,6 +164,31 @@ describe('havuz seçimi (freshPick + hist)', () => {
     expect(n / 4000).toBeGreaterThan(0.12);
     expect(n / 4000).toBeLessThan(0.18);
   });
+  it('paraf havuzları (T13): zincir sırasıyla, dolu, satır ≤ 48 karakter; son satırlar tekrar etmez', () => {
+    expect(PARAF_POOLS).toEqual(['parafAmir', 'parafMudur', 'parafIk']);
+    for (const p of [...PARAF_POOLS, 'note', 'seal', 'corner'] as const) {
+      const pool = poolOf(p);
+      expect(pool.length, p).toBeGreaterThanOrEqual(6);
+      for (const t of pool) expect([...t].length, t).toBeLessThanOrEqual(48);
+      expect(new Set(pool).size, p).toBe(pool.length);
+      const hist: Hist = {},
+        r = new Rng(11),
+        seq: string[] = [];
+      for (let i = 0; i < 30; i++) seq.push(pickLine(p, hist, 'pinar', r.next())!);
+      for (let i = NO_REPEAT; i < seq.length; i++) expect(seq.slice(i - NO_REPEAT, i)).not.toContain(seq[i]);
+    }
+  });
+  it('havuz kapısı: poolApproved false olan havuz boş (yuva görünmez), diğerleri etkilenmez', () => {
+    const was = FORM.poolApproved;
+    FORM.poolApproved = { ...was, parafIk: false };
+    try {
+      expect(poolOf('parafIk')).toEqual([]);
+      expect(pickLine('parafIk', {}, 'pinar', 0.3)).toBe(null);
+      expect(poolOf('parafAmir').length).toBeGreaterThan(0);
+    } finally {
+      FORM.poolApproved = was;
+    }
+  });
   it('kapı: onay kapalıyken mizah havuzu boş, köşe notu çıkmaz', () => {
     const was = FORM.approved;
     FORM.approved = false;
@@ -169,12 +201,42 @@ describe('havuz seçimi (freshPick + hist)', () => {
   });
 });
 
-describe('tören süresi', () => {
-  it('parafler sırayla, mühür sonra; toplam < 1 sn', () => {
-    expect([...RITUAL.paraf]).toEqual([...RITUAL.paraf].sort((a, b) => a - b));
-    expect(RITUAL.seal).toBeGreaterThan(RITUAL.paraf[2]);
-    expect(RITUAL_MS).toBeLessThan(1000);
-    expect(RITUAL_MS).toBeGreaterThan(RITUAL.line);
+describe('tören süresi (Cenk 2026-12-13: ritüel okunur; eski "< 1 sn" kuralının yerine)', () => {
+  it("Amir → Müdür → İK sırayla, adım başına 600–800 ms; mühür İK'dan sonra; toplam ~3–3,6 sn", () => {
+    const p = [...RITUAL.paraf];
+    expect(p).toEqual([...p].sort((a, b) => a - b));
+    for (let k = 1; k < p.length; k++) {
+      expect(p[k] - p[k - 1]).toBeGreaterThanOrEqual(600);
+      expect(p[k] - p[k - 1]).toBeLessThanOrEqual(800);
+    }
+    expect(RITUAL.seal).toBeGreaterThan(p[2]);
+    expect(RITUAL.line).toBeGreaterThanOrEqual(RITUAL.seal);
+    expect(RITUAL_MS).toBeGreaterThanOrEqual(3000);
+    expect(RITUAL_MS).toBeLessThanOrEqual(3600);
+  });
+  it('İK parafı + mühür + mühür satırı kapanışa kadar ≥ 1,8 sn ekranda', () => {
+    expect(RITUAL_MS - RITUAL.line).toBeGreaterThanOrEqual(RITUAL_READ_MS);
+    expect(RITUAL_READ_MS).toBeGreaterThanOrEqual(1800);
+    expect(ritualEnd({ start: 0, sealAt: RITUAL.seal })).toBe(RITUAL_MS);
+  });
+  it('dokunuş: ilk dokunuş kalan adımları gösterir, mühürden sonra 400 ms yok sayılır, sonra kapatır', () => {
+    const c: RitualClock = { start: 1000, sealAt: null };
+    expect(ritualTap(c, 1100)).toBe('reveal');
+    c.sealAt = 1100; // dokunuşla mühür hemen göründü
+    expect(ritualTap(c, 1100 + 399)).toBe('ignore');
+    expect(ritualTap(c, 1100 + RITUAL.guard)).toBe('close');
+    // dokunuşla açılınca kendiliğinden kapanış doğal akıştan erken olmaz (okuma süresi korunur)
+    expect(ritualEnd(c)).toBe(1000 + RITUAL_MS);
+    // doğal akış: mühür görünür görünmez gelen dokunuş da korunur
+    const n: RitualClock = { start: 0, sealAt: RITUAL.seal };
+    expect(ritualTap(n, RITUAL.seal + 100)).toBe('ignore');
+    expect(ritualTap(n, RITUAL.seal + 500)).toBe('close');
+  });
+  it('hareketi azalt: her şey baştan görünür (mühür t=0), süre aynı', () => {
+    const r: RitualClock = { start: 0, sealAt: 0 };
+    expect(ritualEnd(r)).toBe(RITUAL_MS);
+    expect(ritualTap(r, 200)).toBe('ignore');
+    expect(ritualTap(r, 500)).toBe('close');
   });
   it('evrim silahının kutusu (WD evo) çubuğu tam', () => {
     for (const id of Object.keys(WD).filter((k) => WD[k].evo)) {
@@ -187,7 +249,7 @@ describe('tören süresi', () => {
 describe('yerleşim (T30f)', () => {
   it('telefon: şema ≤ 100 px, form altında, blok eylem satırının üstünde', () => {
     const { fw, col } = sheetWidth(390, false);
-    expect(fw).toBe(358);
+    expect(fw).toBe(374); // T12: kenar payı 8
     expect(col).toBe(0);
     const L = sheetPlace({ W: 390, fw, col, top: 96, minTop: 50, bottom: 820, formH: 420, below: 140 });
     expect(L.schema.h).toBeLessThanOrEqual(100);
@@ -210,16 +272,25 @@ describe('yerleşim (T30f)', () => {
     expect(b.schema.y).toBe(24);
     expect(b.form.y).toBe(24 + SCHEMA.slimH + SCHEMA.gap);
   });
-  it('PC: solda 250 sütun, form ≤ 750, birlikte ortalı; dar ekranda sütun kalkar', () => {
+  it('PC: solda 250 sütun, form ≤ 860 (T12), birlikte ortalı; dar ekranda sütun kalkar', () => {
     const w = sheetWidth(1280, true);
-    expect(w).toEqual({ fw: 750, col: 250 });
+    expect(w).toEqual({ fw: 860, col: 250 });
     const L = sheetPlace({ W: 1280, ...w, top: 16, minTop: 16, bottom: 696, formH: 520, below: 68 });
     expect(L.schema.mode).toBe('pc');
-    expect(L.schema.x).toBe(130);
-    expect(L.form.x).toBe(400);
+    expect(L.schema.x).toBe(75);
+    expect(L.form.x).toBe(345);
     expect(L.schema.h).toBe(520);
     expect(L.actY).toBe(L.form.y + 520);
     expect(sheetWidth(760, true).col).toBe(0);
+  });
+});
+
+describe('tam ekran payı (T12)', () => {
+  it('kalan pay satırlara eşit, tavanlı, tam sayı; pay yoksa 0', () => {
+    expect(rowGrow(170, 3, 80)).toBe(56);
+    expect(rowGrow(500, 3, 80)).toBe(80);
+    expect(rowGrow(-20, 3, 80)).toBe(0);
+    expect(rowGrow(100, 0, 80)).toBe(0);
   });
 });
 

@@ -1,5 +1,5 @@
 {
-  "_": "T30f terfi ekranı H (Cenk 2026-12-12 'Evet, H olsun'; imza zinciri Amir → Müdür → İK). Metin T30e CEO ikinci göz onaylı (approvals/2026-12-12-terfi-h.md). ui: düz sistem metni; note/seal/corner: mizah havuzları (freshPick + hist, systems/promo-sheet.ts). Yer tutucular: {n} hedef no, {type} bant yazısı, {a}/{b} unvan, {x} sayaç. corner: köşe notu terfi ekranlarının ~%15'inde, mesai başına en çok 1 (CEO kararı). titles.generic yalnız career.json'da karşılığı olmayan persona için; genericAt eşikleri (Game Designer gözden geçirir).",
+  "_": "T30f terfi ekranı H (Cenk 2026-12-12 'Evet, H olsun'; imza zinciri Amir → Müdür → İK). Metin T30e CEO ikinci göz onaylı (approvals/2026-12-12-terfi-h.md). ui: düz sistem metni; note/seal/corner: mizah havuzları (freshPick + hist, systems/promo-sheet.ts). Yer tutucular: {n} hedef no, {type} bant yazısı, {a}/{b} unvan, {x} sayaç. corner: köşe notu terfi ekranlarının ~%15'inde, mesai başına en çok 1 (CEO kararı). titles.generic yalnız career.json'da karşılığı olmayan persona için; genericAt eşikleri (Game Designer gözden geçirir). T12/T13 (Cenk 2026-12-13): ritüel okunur; paraf havuzları parafAmir/parafMudur/parafIk (adım başına bir satır, İK büyük) + seal/note/cornerLines eki CEO onaylı (approvals/2026-12-13-terfi-mizah.md). poolApproved: havuz bazında kapı (false ise havuz boş döner, yuva görünmez; yeni havuz önce false girer).",
   "approved": true,
   "corner": {
     "chance": 0.15,
@@ -74,7 +74,13 @@
     "Teşekkürler. Bu not teşekkür yerine geçer.",
     "Sorumluluk alıyor. Fazlasını da verdik.",
     "Örnek çalışan. Örnek olarak kalsın.",
-    "Terfiye uygun. Terfi onaya uygun değil."
+    "Terfiye uygun. Terfi onaya uygun değil.",
+    "Proaktif, çözüm odaklı. En çok da müsait.",
+    "Güçlü yön: hiç itiraz etmedi.",
+    "Not: bu çalışanı başka birim istemesin.",
+    "Gelecek dönem için örnek vaka. İsimsiz.",
+    "Övgü kısmını İK'dan sonra dolduracağım.",
+    "Mesai saatinde bile verimli."
   ],
   "seal": [
     "Zincir tamamlandı. Okumak şart değildi.",
@@ -84,7 +90,15 @@
     "İK onayladı. Görev tanımı sonra gelir.",
     "Asıl nüsha arşivde. Arşiv kilitli.",
     "Tebrikler iletildi. Toplu mail ile.",
-    "Üç imza, bir mühür. Tek okuyan sensin."
+    "Üç imza, bir mühür. Tek okuyan sensin.",
+    "Eski görevin boşalmadı. Sende kaldı.",
+    "Tebrikler: artık daha çok toplantıdasın.",
+    "Mühürlendi. Geri almak için aynı form.",
+    "Hayırlı olsun. Kartvizitte adın yanlış.",
+    "Terfin şirket bültenine girdi. Sayfa 9, altta.",
+    "Yeni unvanın mail imzasına sığmadı.",
+    "Onay zinciri bitti. Sıradaki zincir yükleniyor.",
+    "Kimse söylemedi. Mühür söyledi."
   ],
   "cornerLines": [
     "Önceki form geçersizdir. Bu da.",
@@ -94,6 +108,49 @@
     "Ek-3 aranıyor. Ek-3 hiç olmadı.",
     "Bu alan amir tarafından boş bırakılır.",
     "Form süresi doldu. Yine de geçerli.",
-    "Gizlidir. Tüm departmana iletilmiştir."
-  ]
+    "Gizlidir. Tüm departmana iletilmiştir.",
+    "Katlamayınız, zımbalamayınız, sorgulamayınız.",
+    "Bu formun fotokopisi aslından nettir.",
+    "PF-07/A'nın yerine geçer. A bulunamadı.",
+    "Çevreye duyarlıdır. Üç nüsha basılır.",
+    "Lütfen arka sayfaya geçiniz. (Yoktur.)",
+    "Hata payı amir tarafından belirlenir."
+  ],
+  "parafAmir": [
+    "Amir: 'Yarın bakarım.' Paraf bugünden.",
+    "Amir onayladı. Neyi, sen anlatırsın.",
+    "Amir parafladı. Kalemi senden aldı.",
+    "Amir parafı önceki formdan kopyalandı.",
+    "3 sn'de paraf. Kayıtta: detaylı inceleme.",
+    "Amir: 'Bende sorun yok. Yukarı sor.'",
+    "Amir bu formu görmüş sayılır.",
+    "Amir toplantıdan parafladı. Kamerası açıktı."
+  ],
+  "parafMudur": [
+    "Müdür: 'Bir de şuna bakalım.' Form 2 sayfa.",
+    "Müdür parafladı. Bütçe ayrı bir toplantı.",
+    "Müdür: 'Stratejik.' Ne olduğu sorulmadı.",
+    "Müdür parafı geldi. Prensipte.",
+    "Müdür: 'Ekip başarısı.' Ekip sensin.",
+    "Müdür onayladı. Sunumu sen hazırlarsın.",
+    "Müdür parafı: ek maliyet çıkmaması şartıyla.",
+    "Vizyon slaytına girdin. Dipnot olarak."
+  ],
+  "parafIk": [
+    "İK: 'Bu bir terfi değil, rol genişlemesi.'",
+    "Bordro: gelecek dönem. Otomatik yenilenir.",
+    "Islak imza gerekli. Kuruması 3–5 iş günü.",
+    "Yetkinlik matrisi: her kutu 'gelişime açık'.",
+    "Prosedür gereği onaylandı. Prosedür: onaylamak.",
+    "İK ikinci nüsha istedi: aslı gibidir.",
+    "İK tebrik etti. Şablondan. Adın doğru.",
+    "İK bu formu on yıl saklar. Seni daha kısa.",
+    "İK parafladı. Parafı onaylayacak kişi izinde.",
+    "İK: 'Yeni unvan oryantasyon gerektirir.'"
+  ],
+  "poolApproved": {
+    "parafAmir": true,
+    "parafMudur": true,
+    "parafIk": true
+  }
 }

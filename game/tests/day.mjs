@@ -969,6 +969,35 @@ try {
       }
       r.fit = bad;
       r.cardH = U.cards.getData('heights');
+      // T12 (Cenk 2026-12-13 "son ik onay adımı hızlı geçiyor"): evrim ritüeli okunur. Seçim saplanır (evrim
+      // uygulanmaz); ilk dokunuş kalan adımları gösterir, mühürden sonraki 400 ms dokunuş kapatmaz, sonra kapatır.
+      {
+        const choose0 = G.choose;
+        let chosen = null;
+        G.choose = (o) => (chosen = o);
+        await uiWait(600); // açılış kilidi
+        const ev = U.cards.getData('bgs')[0],
+          pr = ptr(21);
+        ev.emit('pointerdown', pr);
+        lift(pr, [ev]);
+        await uiWait(120);
+        const R = U.cards.getData('ritual');
+        r.rit = { early: R?.shown ?? -1 };
+        const texts = R ? R.c.list.filter((o) => o.type === 'Text' && o.text) : [];
+        r.rit.small = texts.filter((t) => parseFloat(t.style.fontSize) < 13).map((t) => t.text);
+        U.input.emit('pointerdown', ptr(22));
+        r.rit.revealed = R?.shown;
+        U.input.emit('pointerdown', ptr(23)); // mühürden hemen sonra: yok sayılır
+        r.rit.guarded = !R?.over && !chosen;
+        await uiWait(450);
+        U.input.emit('pointerdown', ptr(24));
+        r.rit.closed = !!R?.over && chosen?.id === 'altinkv';
+        G.choose = choose0;
+        U.cards?.destroy();
+        U.cards = undefined;
+        G.choosing = true;
+        G.options = opts;
+      }
       G.choose(opts[2]);
       localStorage.removeItem('of_hold');
       return r;
@@ -995,6 +1024,15 @@ try {
       `terfi kartı: mühürden sonra seçim, katman kapanır (${fb.stampMs} ms UI saati)`,
     );
     ok(fb.joy, 'mühür sırasında basan parmak seçimden sonra joystick olur');
+    ok(
+      fb.rit?.early >= 1 &&
+        fb.rit.early < 5 &&
+        fb.rit.revealed === 5 &&
+        fb.rit.guarded &&
+        fb.rit.closed &&
+        !fb.rit.small.length,
+      `T12 evrim ritüeli: adım adım, ilk dokunuş gösterir, mühürden sonra 400 ms korunur, sonra kapatır (${JSON.stringify(fb.rit)})`,
+    );
     ok(fb.grace && fb.noHurt, 'seçim sonrası kısa yavaşlama + bağışıklık');
     ok(
       !fb.fit.length && fb.cardH.some((h) => h > 84),

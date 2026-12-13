@@ -105,7 +105,7 @@ import {
   FORM_ROW_MIN,
   NOTE_RED,
   PAPER,
-  dashedH,
+  STRIP_SOFT,
   detailBody,
   formRow,
   tick,
@@ -114,9 +114,12 @@ import {
 } from '../ui/choice-card';
 import {
   FORM,
+  PARAF_POOLS,
+  ROW_GROW,
   cornerDue,
   fill,
   pickLine,
+  rowGrow,
   rowPrefix,
   schemaBoxes,
   schemaView,
@@ -3406,7 +3409,7 @@ export class UIScene extends Phaser.Scene {
     c.setData('swap', swap0);
     c.add(
       this.add
-        .rectangle(0, 0, W, H, 0x0e0c16, layout.current.hud.kind === 'corners' ? 0.96 : 0.88)
+        .rectangle(0, 0, W, H, 0x0e0c16, 0.96) // T12: form tam ekran, HUD arkadan okunmaz (telefonda da)
         .setOrigin(0)
         .setInteractive(),
     );
@@ -3414,7 +3417,8 @@ export class UIScene extends Phaser.Scene {
     const touchDev = this.sys.game.device.input.touch,
       hp = new TapPick(again ? this.time.now - 1000 : this.time.now);
     // yerleşim (T30f H, systems/promo-sheet.ts sheetPlace): telefonda üstte ince org şeması + altında performans
-    // formu, blok alta yaslı (başparmak); PC'de solda şema sütunu, sağda form (≤ 750). Satırlar formda alt alta.
+    // formu; PC'de solda şema sütunu, sağda form (≤ 860). Satırlar formda alt alta. T12 (Cenk 2026-12-13 "tam ekrana
+    // yay"): telefonda blok güvenli alanın tepesinden başlar, kalan boşluk satırlara dağıtılır (`rowGrow`).
     const LY = layout.current,
       CL = LY.cards(Math.max(1, items.length)),
       row = CL.kind === 'row',
@@ -3507,57 +3511,60 @@ export class UIScene extends Phaser.Scene {
         pad,
         sy,
         kmode ? FORM.ui.kapsamHint : FORM.ui.form.instruction,
-        14,
+        15,
         kmode ? NOTE_RED : '#1b1724',
       );
       ins.setWordWrapWidth(cw - 2 * pad, true);
       insT.push(ins);
       if (!phone && !kmode) {
-        const more = ftxt(pad + ins.width + 6, sy, FORM.ui.form.instructionPc, 14, '#6b6280', '600'),
-          amir = ftxt(cw - pad, sy, FORM.ui.form.amirPc, 14, '#6b6280', '600').setOrigin(1, 0);
+        const more = ftxt(pad + ins.width + 6, sy, FORM.ui.form.instructionPc, 15, STRIP_SOFT, '600'),
+          amir = ftxt(cw - pad, sy, FORM.ui.form.amirPc, 15, STRIP_SOFT, '600').setOrigin(1, 0);
         if (more.x + more.width + 16 > amir.x - amir.width) amir.setVisible(false);
         if (more.x + more.width > cw - pad) more.setVisible(false);
         insT.push(more, amir);
       }
-      sy += ins.height + 3;
+      sy += ins.height + 4;
+      // T12: tek vurgu rengi (mavi = yeni unvan), mizah kırmızı; geri kalan mürekkep (gri-üstüne-gri yok)
       const lines: [string, string][] = [];
-      if (g.pickN > 1 && g.pickTag) lines.push([g.pickTag, '#5b4fa0']);
+      if (g.pickN > 1 && g.pickTag) lines.push([g.pickTag, '#1b1724']);
       if (newTitle) lines.push([fill(FORM.ui.newTitle, { b: g.title }), '#2d4fa8']);
-      if (stat) lines.push([stat, '#1d6b3f']);
-      if (sub && (!lean || swapQ)) lines.push([sub, '#5b5470']);
+      if (stat) lines.push([stat, '#1b1724']);
+      if (sub && (!lean || swapQ)) lines.push([sub, STRIP_SOFT]);
       if (phone && this.promoCorner && !lean) lines.push([this.promoCorner, NOTE_RED]);
       for (const [t, col] of lines) {
-        const o = ftxt(pad, sy, t, 13, col, '700').setLineSpacing(2);
+        const o = ftxt(pad, sy, t, 14, col, '700').setLineSpacing(3);
         o.setWordWrapWidth(cw - 2 * pad, true);
         insT.push(o);
-        sy += o.height + 3;
+        sy += o.height + 4;
       }
-      return { insT, insH: sy + 5 - headH };
+      return { insT, insH: sy + 6 - headH };
     };
     let strip = buildStrip(false),
       lean = false;
     // satırlar (ui/choice-card.ts formRow): telefonda ≥ 110, PC ≥ 100; içerik uzarsa esner, hiçbir metin kesilmez
     const minRow = phone ? FORM_ROW_MIN.phone : FORM_ROW_MIN.pc,
-      faces = items.map((o, i) => {
-        const f = this.faceIn(o, touchDev ? undefined : i + 1),
-          fin: FormIn = {
-            ...f,
-            n: i + 1,
-            prefix: rowPrefix,
-            note: o.kind === 'evo' ? this.promoNote(o.id) : null,
-            sealLine: o.kind === 'evo' ? this.promoNote(o.id, 'seal') : null,
-            notePrefix: FORM.ui.row.notePrefix,
-            evoChip: o.kind === 'evo' ? FORM.ui.row.evoChip : undefined,
-          };
-        return { f, ...formRow(this, fin, cw, minRow, phone) };
-      });
-    const rowsH = bandH + faces.reduce((a, f) => a + f.h, 0) + modGap,
+      mkFaces = (minOf: (i: number) => number) =>
+        items.map((o, i) => {
+          const f = this.faceIn(o, touchDev ? undefined : i + 1),
+            fin: FormIn = {
+              ...f,
+              n: i + 1,
+              prefix: rowPrefix,
+              note: o.kind === 'evo' ? this.promoNote(o.id) : null,
+              notePrefix: FORM.ui.row.notePrefix,
+              evoChip: o.kind === 'evo' ? FORM.ui.row.evoChip : undefined,
+            };
+          return { f, ...formRow(this, fin, cw, minOf(i), phone) };
+        });
+    let faces = mkFaces(() => minRow);
+    let rowsH = bandH + faces.reduce((a, f) => a + f.h, 0) + modGap;
+    const top0 = Math.max(16, insets().top + 8),
       place = () =>
         sheetPlace({
           W,
           fw: cw,
           col: SW.col,
-          top: phone ? this.hudBottom + 4 : Math.max(16, insets().top + 8),
+          top: top0,
           minTop: insets().top + 4,
           bottom: keysY,
           formH: headH + strip.insH + rowsH + footH,
@@ -3589,34 +3596,52 @@ export class UIScene extends Phaser.Scene {
       L = place();
     }
     markTip(!lean || swapQ);
+    // T12 tam ekran: kalan dikey boşluk satırlara dağıtılır (satır başına tavanlı), satır içeriği dikeyde ortalanır
+    {
+      const formH0 = headH + strip.insH + rowsH + footH,
+        floor = keysY - act - hintH,
+        spare = phone ? floor - (L.form.y + formH0) : floor - top0 - formH0,
+        grow = rowGrow(Math.floor(spare), faces.length, phone ? ROW_GROW.phone : ROW_GROW.pc);
+      if (grow > 0) {
+        const hs = faces.map((f) => f.h);
+        faces.forEach((f) => f.objs.forEach((o) => o.destroy()));
+        faces = mkFaces((i) => hs[i] + grow);
+        rowsH = bandH + faces.reduce((a, f) => a + f.h, 0) + modGap;
+        L = place();
+      }
+    }
     const insT = strip.insT,
       insH = strip.insH,
       formH = headH + insH + rowsH + footH;
     c.setData('lean', lean); // test: küçük ekran yerleşimi
     // form kâğıdı: gölge, kâğıt, başlık şeridi, talimat şeridi (+ kesik çizgi), PC'de alt imza satırı
+    const fTitle = ftxt(pad, headH / 2, FORM.ui.form.title, 14, '#c9c1f5')
+        .setOrigin(0, 0.5)
+        .setLetterSpacing(1),
+      fCode = ftxt(cw - pad, headH / 2, FORM.ui.form.code, 13, '#8a82a6')
+        .setOrigin(1, 0.5)
+        .setLetterSpacing(1);
+    // dar telefonda (SE) form kodu başlığa değerse düşer (başlık önce gelir)
+    if (fTitle.x + fTitle.width + 12 > fCode.x - fCode.width) fCode.setVisible(false);
     sheet.add([
       this.add.rectangle(0, 3, cw, formH, 0x000000, 0.45).setOrigin(0),
       this.add.rectangle(0, 0, cw, formH, PAPER).setOrigin(0),
       this.add.rectangle(0, 0, cw, headH, 0x1b1724).setOrigin(0),
       this.add.rectangle(0, headH, cw, insH, 0xf3ead0).setOrigin(0),
-      ftxt(pad, headH / 2, FORM.ui.form.title, 12, '#c9c1f5')
-        .setOrigin(0, 0.5)
-        .setLetterSpacing(1),
-      ftxt(cw - pad, headH / 2, FORM.ui.form.code, 12, '#8a82a6')
-        .setOrigin(1, 0.5)
-        .setLetterSpacing(1),
+      fTitle,
+      fCode,
       ...insT,
-      dashedH(this, 0, headH + insH - 1, cw, 0xb9ad8d),
+      this.add.rectangle(0, headH + insH - 1, cw, 1, FORM_LINE).setOrigin(0), // T12: kesik çizgi yerine ince düz
     ]);
     if (footH) {
       const fy = formH - footH;
       sheet.add([
-        dashedH(this, 0, fy, cw, 0xb9ad8d),
-        ftxt(pad, fy + footH / 2, `${FORM.ui.form.signPc} ___`, 13, '#6b6280', '700').setOrigin(0, 0.5),
-        ftxt(cw - pad, fy + footH / 2, FORM.ui.form.growthPc, 13, '#6b6280', '700').setOrigin(1, 0.5),
+        this.add.rectangle(0, fy, cw, 1, FORM_LINE).setOrigin(0),
+        ftxt(pad, fy + footH / 2, `${FORM.ui.form.signPc} ___`, 14, STRIP_SOFT, '700').setOrigin(0, 0.5),
+        ftxt(cw - pad, fy + footH / 2, FORM.ui.form.growthPc, 14, STRIP_SOFT, '700').setOrigin(1, 0.5),
       ]);
       if (this.promoCorner) {
-        const cn = ftxt(cw / 2, fy + footH / 2, this.promoCorner, 13, NOTE_RED, '800').setOrigin(0.5);
+        const cn = ftxt(cw / 2, fy + footH / 2, this.promoCorner, 14, NOTE_RED, '800').setOrigin(0.5);
         if (cn.width < cw - 2 * pad - 2 * 220) sheet.add(cn);
         else cn.destroy();
       }
@@ -3708,6 +3733,8 @@ export class UIScene extends Phaser.Scene {
       pressP: Phaser.Input.Pointer | undefined,
       /** evrim onay zinciri ritüeli (dokunuş / Enter / Esc atlar) */
       ritual: Ritual | null = null;
+    /** satırların ekran üstü (ritüel paneli seçilen satırın altına/üstüne yerleşir) */
+    const rowTop: number[] = [];
     const setSel = (i: number) => {
       if (stamping) return;
       sel = i;
@@ -3763,26 +3790,45 @@ export class UIScene extends Phaser.Scene {
         dimOthers = () => cards.forEach((k, j) => j !== i && k.setAlpha(0.4));
       fc.star?.setVisible(false);
       card.add(tick(this, fc.cb.x, fc.cb.y, fc.cb.s)); // onay kutusu işaretlenir
-      if (o.kind === 'evo' && fc.foot) {
-        // evrim (T30f): Amir → Müdür → İK parafı, altın mühür, şemada kutu "★ TERFİ"; < 1 sn, dokunuşla atlanır
+      if (o.kind === 'evo') {
+        // evrim (T30f; T12 okunur, Cenk 2026-12-13): Amir → Müdür → İK parafı + altın mühür kendi panelinde (seçilen
+        // satırın altında, yer yoksa üstünde), her adım kendi mizah satırıyla; ~3,5 sn. İlk dokunuş kalan adımları
+        // gösterir, mühürden 400 ms sonra dokunuş kapatır (systems/promo-sheet.ts ritualTap).
         dimOthers();
-        fc.detail?.forEach((o) => (o as unknown as { setVisible: (v: boolean) => void }).setVisible(false));
-        const bi = boxes.findIndex((b) => b.id === o.from);
-        ritual = playRitual(this, card, fc.foot, phone, this.promoNote(o.id, 'seal'), {
-          paraf: () => Haptic.light(),
-          seal: () => {
-            Audio.sfx('stamp');
-            Haptic.medium();
-            schema.promote(bi, o.id);
-            fc.chip?.setText(FORM.ui.row.evoChipDone);
+        const bi = boxes.findIndex((b) => b.id === o.from),
+          pw = phone ? cw : Math.min(cw, 640),
+          px = L.form.x + Math.round((cw - pw) / 2),
+          minY = insets().top + 8,
+          maxY = H - insets().bottom - 8;
+        ritual = playRitual(
+          this,
+          c,
+          pw,
+          (hh) => {
+            let y = rowTop[i] + fc.h + 6;
+            if (y + hh > maxY) y = rowTop[i] - 6 - hh;
+            if (y < minY) y = Math.max(minY, maxY - hh);
+            return { x: px, y };
           },
-          done: () => {
-            if (!c.active || !g.choosing) return;
-            this.ritualAt = this.time.now; // dünyadaki ONAYLANDI damgası çıkmaz (H'de tek damga)
-            g.choose(o);
-            handoff();
+          phone,
+          { paraf: PARAF_POOLS.map((p) => this.promoNote(o.id, p)), seal: this.promoNote(o.id, 'seal') },
+          {
+            paraf: () => Haptic.light(),
+            seal: () => {
+              Audio.sfx('stamp');
+              Haptic.medium();
+              schema.promote(bi, o.id);
+              fc.chip?.setText(FORM.ui.row.evoChipDone);
+            },
+            done: () => {
+              if (!c.active || !g.choosing) return;
+              this.ritualAt = this.time.now; // dünyadaki ONAYLANDI damgası çıkmaz (H'de tek damga)
+              g.choose(o);
+              handoff();
+            },
           },
-        });
+          reducedMotion(),
+        );
         c.setData('ritual', ritual); // test: ritüel
         return;
       }
@@ -3894,6 +3940,7 @@ export class UIScene extends Phaser.Scene {
       const { f, objs, h } = faces[i],
         y = Math.round(cy + h / 2),
         x = L.form.x + cw / 2;
+      rowTop[i] = y - h / 2;
       cy += h + (modGap && i === modN - 1 ? modGap : 0);
       const card = this.add.container(x, y),
         lift = this.add.container(0, 0);
@@ -3909,8 +3956,10 @@ export class UIScene extends Phaser.Scene {
       const canBan = kmode && bannable(o as CardOption),
         extra: Phaser.GameObjects.GameObject[] = [];
       // satırlar arası kesik çizgi (formun satır çizgisi); evrim satırı altın çerçeveli
-      if (i > 0 && !(modGap && i === modN)) extra.push(dashedH(this, -cw / 2, -h / 2, cw, FORM_LINE));
-      if (evoRow) extra.push(this.add.rectangle(0, 0, cw - 4, h - 4).setStrokeStyle(4, 0xffc933));
+      // T12: satır çizgisi ince düz (kesik çizgi gürültüsü yok)
+      if (i > 0 && !(modGap && i === modN))
+        extra.push(this.add.rectangle(-cw / 2, -h / 2, cw, 1, FORM_LINE).setOrigin(0));
+      if (evoRow) extra.push(this.add.rectangle(0, 0, cw - 4, h - 4).setStrokeStyle(3, 0xffc933));
       if (kmode && canBan) {
         // Kapsam dışı: uygun satırda 2 px koyu kesik çerçeve (kâğıt zeminde)
         const dash = this.add.graphics();
@@ -4023,7 +4072,7 @@ export class UIScene extends Phaser.Scene {
     // Mühür sırasında ekrana yeniden basan parmak seçimden sonra joystick olur.
     const onDown = (p: Phaser.Input.Pointer) => {
       if (stamping && p.wasTouch) pressP = p;
-      if (ritual && !ritual.over) ritual.skip(); // ritüel dokunuşla atlanır (parmak sonra joystick olur)
+      if (ritual && !ritual.over) ritual.tap(); // ritüel: önce kalan adımlar, mühürden 400 ms sonra kapanır
     };
     const onMove = (p: Phaser.Input.Pointer) => {
       hp.move(p.id, p.x / DPR, p.y / DPR);
@@ -4264,7 +4313,7 @@ export class UIScene extends Phaser.Scene {
       const onKey = (e: KeyboardEvent) => {
         if (!c.active || e.repeat) return;
         if (ritual && !ritual.over && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
-          ritual.skip(); // ritüel atlanır
+          ritual.tap(); // ritüel: dokunuşla aynı kural
           return;
         }
         const ck = cardKey(e.key);
@@ -4336,7 +4385,7 @@ export class UIScene extends Phaser.Scene {
     if (this.promoCorner) this.promoCornerN++;
   }
   /** evrim satırı yönetici notu / mühür satırı: kart başına bir kez (yeniden değerlendirmede aynı kart aynı satır) */
-  private promoNote(id: string, pool: 'note' | 'seal' = 'note'): string | null {
+  private promoNote(id: string, pool: PoolId = 'note'): string | null {
     const k = `${pool}:${id}`;
     if (!this.promoNotes.has(k)) this.promoNotes.set(k, this.promoLine(pool));
     return this.promoNotes.get(k) ?? null;

@@ -1,27 +1,45 @@
 /**
- * Terfi ekranı H (T30f): evrim satırında onay zinciri ritüeli. Amir, Müdür, İK parafları sırayla düşer, sonra altın
- * mühür basılır, mühür sonrası satır görünür. Zamanlama `systems/promo-sheet.ts RITUAL` (toplam < 1 sn); `skip()`
- * kalan adımları animasyonsuz bitirip hemen `done` çağırır (dokunuşla atlama). Çizim yalnız Graphics + Text, tam sayı
- * koordinat, ölçek tween'i yok.
+ * Terfi ekranı H: evrim satırı seçilince onay zinciri ritüeli (T30f; T12 okunur sürüm, Cenk 2026-12-13). Formun
+ * altında (seçilmeyen, sönük satırların üstünde) kendi paneli: Amir, Müdür, İK parafı alt alta düşer, her biri kendi
+ * havuz satırıyla (Amir/Müdür küçük, İK büyük; Pınar'ın önerisi), sonra altın mühür ve mühür satırı (büyük). Zamanlama
+ * ve dokunuş kuralı saf modülde (`systems/promo-sheet.ts RITUAL`, `ritualTap`, `ritualEnd`). Boş havuzun yuvası
+ * çizilmez. Hareketi azalt: her şey baştan görünür, süre aynı. Çizim yalnız Graphics + Text, tam sayı koordinat,
+ * ölçek tween'i yok.
  */
 import Phaser from 'phaser';
-import { FORM, RITUAL, RITUAL_MS } from '../systems/promo-sheet';
+import { FORM, RITUAL, ritualEnd, ritualTap, type RitualClock } from '../systems/promo-sheet';
 import { FONT_BODY } from './theme';
-import { EVO_INK } from './choice-card';
 
 const INK = 0x1b1724,
+  INK_S = '#1b1724',
+  /** küçük not (Amir/Müdür): kâğıt üstünde 4,5:1'in rahat üstü */
+  SOFT_S = '#3d3550',
   BLUE = 0x2d4fa8,
   RED = 0xb3202f,
-  GOLD = 0xffd84d;
+  GOLD = 0xffd84d,
+  PAPER = 0xf7f1df,
+  HEAD = 0x1b1724;
 
 export interface RitualHooks {
   paraf?: (k: number) => void;
   seal?: () => void;
   done: () => void;
 }
+export interface RitualLines {
+  /** paraf satırları (Amir, Müdür, İK); null = havuz boş, yuva yok */
+  paraf: (string | null)[];
+  /** mühür satırı; null = yuva yok */
+  seal: string | null;
+}
 export interface Ritual {
-  skip(): void;
+  /** dokunuş / Enter / Esc: ilk kez kalan adımları gösterir, mühürden 400 ms sonra kapatır */
+  tap(): void;
   readonly over: boolean;
+  /** görünen adım sayısı (0–5: Amir, Müdür, İK, mühür, mühür satırı; test) */
+  readonly shown: number;
+  /** panel (test ve yerleşim) */
+  readonly c: Phaser.GameObjects.Container;
+  readonly h: number;
 }
 
 /** Paraf karalaması: kutu içinde zikzak (k'ya göre biraz farklı; kozmetik, sabit) */
@@ -42,99 +60,142 @@ function scribble(g: Phaser.GameObjects.Graphics, x: number, y: number, w: numbe
 }
 
 /**
- * Ritüeli `lift` (satır kabı, merkez orijin) içine, `foot` alanına kurar. `phone`: kutular dar, PC'de solda "ONAY
- * ZİNCİRİ" etiketi. `line`: mühür sonrası satır (havuzdan; null ise yok).
+ * Ritüel paneli: genişlik `w`, yükseklik içerikten. `place(h)` panelin sol üstünü döndürür (çağıran yer seçer:
+ * seçilen satırın altı/üstü). `calm`: hareketi azalt.
  */
 export function playRitual(
   s: Phaser.Scene,
-  lift: Phaser.GameObjects.Container,
-  foot: { x: number; y: number; w: number; h: number },
+  parent: Phaser.GameObjects.Container,
+  w: number,
+  place: (h: number) => { x: number; y: number },
   phone: boolean,
-  line: string | null,
+  lines: RitualLines,
   hooks: RitualHooks,
+  calm: boolean,
 ): Ritual {
   const L = FORM.ui.chain,
-    lab = (x: number, y: number, t: string, size = 12) =>
-      s.add.text(x, y, t, { fontFamily: FONT_BODY, fontSize: `${size}px`, fontStyle: '800', color: EVO_INK });
-  let x0 = Math.round(foot.x);
-  const top = Math.round(foot.y + 2);
-  if (!phone) {
-    const t = lab(x0, top + 2, L.titlePc)
-      .setLetterSpacing(0.8)
-      .setLineSpacing(0);
-    t.setWordWrapWidth(70, true);
-    lift.add(t);
-    x0 += 82;
-  }
-  const seal = phone ? 34 : 40,
-    gap = 6,
-    bh = phone ? 26 : 30,
-    room = foot.w - (x0 - foot.x) - seal - gap * 3,
-    bw = Math.max(40, Math.min(phone ? 66 : 76, Math.floor(room / 3)));
-  const timers: Phaser.Time.TimerEvent[] = [];
-  let over = false,
-    step = 0;
+    c = s.add.container(0, 0),
+    pad = phone ? 12 : 16,
+    headH = phone ? 32 : 34,
+    bw = phone ? 58 : 66,
+    bh = phone ? 30 : 34,
+    seal = phone ? 46 : 50,
+    tx = pad + Math.max(bw, seal) + (phone ? 12 : 16),
+    room = w - tx - pad,
+    txt = (x: number, y: number, t: string, size: number, color: string, weight = '800') =>
+      s.add.text(x, y, t, {
+        fontFamily: FONT_BODY,
+        fontSize: `${size}px`,
+        fontStyle: weight,
+        color,
+        lineSpacing: 3,
+      });
+  // gövde: kâğıt + koyu başlık şeridi (tek çerçeve; kutu gürültüsü yok)
+  const bg = s.add.rectangle(0, 0, w, 10, PAPER).setOrigin(0).setStrokeStyle(2, INK),
+    head = s.add.rectangle(0, 0, w, headH, HEAD).setOrigin(0),
+    title = txt(pad, headH / 2, L.titlePc, phone ? 14 : 15, '#f5f1ff')
+      .setOrigin(0, 0.5)
+      .setLetterSpacing(1);
+  c.add([bg, head, title]);
   const steps: ((anim: boolean) => void)[] = [];
-  // paraflar
+  const fade = (objs: Phaser.GameObjects.GameObject[], anim: boolean, ms: number) => {
+    if (!anim) return;
+    objs.forEach((o) => ((o as unknown as { alpha: number }).alpha = 0));
+    s.tweens.add({ targets: objs, alpha: 1, duration: ms });
+  };
+  let y = headH + (phone ? 12 : 14);
+  // paraf satırları: kutu (karalama) + rol etiketi solda, havuz satırı sağda; İK büyük
   L.roles.forEach((role, k) => {
+    const big = k === L.roles.length - 1,
+      line = lines.paraf[k] ?? null,
+      note = line
+        ? txt(
+            tx,
+            y,
+            line,
+            big ? (phone ? 17 : 18) : phone ? 14 : 15,
+            big ? INK_S : SOFT_S,
+            big ? '800' : '600',
+          )
+        : null;
+    note?.setWordWrapWidth(room, true);
+    const lab = txt(pad + bw / 2, y + bh + 2, role, 13, INK_S).setOrigin(0.5, 0),
+      rowH = Math.max(bh + 2 + Math.ceil(lab.height), note ? Math.ceil(note.height) : 0),
+      by = y;
+    if (note) note.setY(y + Math.max(0, Math.round((bh - (big ? 24 : 20)) / 2)));
+    const box = s.add.rectangle(pad, by, bw, bh, 0xffffff).setOrigin(0).setStrokeStyle(2, INK),
+      g = s.add.graphics();
+    scribble(g, pad, by, bw, bh, k);
+    const grp: Phaser.GameObjects.GameObject[] = [box, g, lab, ...(note ? [note] : [])];
+    grp.forEach((o) => (o as unknown as { setVisible: (v: boolean) => void }).setVisible(false));
+    c.add(grp);
     steps.push((anim) => {
-      const bx = x0 + k * (bw + gap),
-        box = s.add.rectangle(bx, top, bw, bh, 0xffffff).setOrigin(0).setStrokeStyle(2, INK),
-        g = s.add.graphics(),
-        t = lab(bx + bw / 2, top + bh + 2, role).setOrigin(0.5, 0);
-      scribble(g, bx, top, bw, bh, k);
-      const grp = [box, g, t];
-      lift.add(grp);
+      grp.forEach((o) => (o as unknown as { setVisible: (v: boolean) => void }).setVisible(true));
+      fade(grp, anim, 140);
       if (anim) {
-        grp.forEach((o) => ((o as unknown as { alpha: number }).alpha = 0));
         g.y = -6;
-        s.tweens.add({ targets: grp, alpha: 1, duration: 90 });
-        s.tweens.add({ targets: g, y: 0, duration: 90, ease: 'Quad.In' });
-        hooks.paraf?.(k);
+        s.tweens.add({ targets: g, y: 0, duration: 120, ease: 'Quad.In' });
       }
+      hooks.paraf?.(k);
     });
+    y += rowH + (phone ? 10 : 12);
   });
-  // mühür
+  // mühür: altın kutu + kırmızı çerçeve ve tik; "Mühür" etiketi altında; mühür satırı sağda (büyük)
+  const sx = pad + Math.round((Math.max(bw, seal) - seal) / 2),
+    sy = y,
+    sbox = s.add.rectangle(sx, sy, seal, seal, GOLD).setOrigin(0).setStrokeStyle(2, INK),
+    sg = s.add.graphics(),
+    slab = txt(sx + seal / 2, sy + seal + 2, L.seal, 13, INK_S).setOrigin(0.5, 0);
+  sg.lineStyle(2, RED, 1).strokeRect(sx + 5, sy + 5, seal - 10, seal - 10);
+  sg.lineStyle(4, RED, 1).beginPath();
+  sg.moveTo(sx + 10, sy + seal / 2);
+  sg.lineTo(sx + seal / 2 - 2, sy + seal - 12);
+  sg.lineTo(sx + seal - 9, sy + 10);
+  sg.strokePath();
+  const sealGrp: Phaser.GameObjects.GameObject[] = [sbox, sg, slab];
+  sealGrp.forEach((o) => (o as unknown as { setVisible: (v: boolean) => void }).setVisible(false));
+  c.add(sealGrp);
+  const sl = lines.seal ? txt(tx, sy + 4, lines.seal, phone ? 17 : 18, INK_S, '800') : null;
+  if (sl) {
+    sl.setWordWrapWidth(room, true).setVisible(false);
+    c.add(sl);
+  }
+  y = sy + Math.max(seal + 2 + Math.ceil(slab.height), sl ? 4 + Math.ceil(sl.height) : 0) + pad;
+  const H = Math.ceil(y);
+  bg.setSize(w, H);
+  const at = place(H);
+  c.setPosition(Math.round(at.x), Math.round(at.y));
+  parent.add(c);
+  const clock: RitualClock = { start: s.time.now, sealAt: null };
   steps.push((anim) => {
-    const sx = x0 + 3 * (bw + gap),
-      sy = top + Math.round((bh - seal) / 2) + (phone ? 0 : 0),
-      box = s.add.rectangle(sx, sy, seal, seal, GOLD).setOrigin(0).setStrokeStyle(2, INK),
-      g = s.add.graphics(),
-      t = lab(sx + seal / 2, sy + seal + 1, L.seal).setOrigin(0.5, 0);
-    g.lineStyle(2, RED, 1).strokeRect(sx + 5, sy + 5, seal - 10, seal - 10);
-    g.lineStyle(4, RED, 1).beginPath();
-    g.moveTo(sx + 9, sy + seal / 2);
-    g.lineTo(sx + seal / 2 - 2, sy + seal - 11);
-    g.lineTo(sx + seal - 8, sy + 9);
-    g.strokePath();
-    const grp = [box, g, t];
-    lift.add(grp);
+    sealGrp.forEach((o) => (o as unknown as { setVisible: (v: boolean) => void }).setVisible(true));
+    clock.sealAt = s.time.now;
     if (anim) {
-      grp.forEach((o) => ((o as unknown as { alpha: number }).alpha = 0));
-      s.tweens.add({ targets: grp, alpha: 1, duration: 70 });
+      fade(sealGrp, anim, 90);
       // beyaz parlama söner
       const fl = s.add.rectangle(sx - 4, sy - 4, seal + 8, seal + 8, 0xffffff, 0.9).setOrigin(0);
-      lift.add(fl);
-      s.tweens.add({ targets: fl, alpha: 0, duration: 200, onComplete: () => fl.destroy() });
+      c.add(fl);
+      s.tweens.add({ targets: fl, alpha: 0, duration: 220, onComplete: () => fl.destroy() });
     }
     hooks.seal?.();
   });
-  // mühür sonrası satır
   steps.push((anim) => {
-    if (!line) return;
-    const t = lab(Math.round(foot.x), top + bh + 22, line, 13);
-    t.setWordWrapWidth(Math.max(80, foot.w), true);
-    lift.add(t);
-    if (anim) {
-      t.alpha = 0;
-      s.tweens.add({ targets: t, alpha: 1, duration: 120 });
-    }
+    if (!sl) return;
+    sl.setVisible(true);
+    fade([sl], anim, 160);
   });
-  const at = [...RITUAL.paraf, RITUAL.seal, RITUAL.line];
+  const timers: Phaser.Time.TimerEvent[] = [];
+  let over = false,
+    step = 0;
   const run = (k: number, anim: boolean) => {
-    if (k !== step || !lift.active) return;
+    if (k !== step || !c.active) return;
     step++;
     steps[k](anim);
+  };
+  const reveal = () => {
+    timers.forEach((t) => t.remove());
+    timers.length = 0;
+    while (step < steps.length) run(step, false);
   };
   const finish = () => {
     if (over) return;
@@ -142,17 +203,32 @@ export function playRitual(
     timers.forEach((t) => t.remove());
     hooks.done();
   };
-  at.forEach((ms, k) => timers.push(s.time.delayedCall(ms, () => run(k, true))));
-  timers.push(s.time.delayedCall(RITUAL_MS, finish));
+  if (calm) reveal();
+  else
+    [...RITUAL.paraf, RITUAL.seal, RITUAL.line].forEach((ms, k) =>
+      timers.push(s.time.delayedCall(ms, () => run(k, true))),
+    );
+  let endT = s.time.delayedCall(ritualEnd(clock) - clock.start, finish);
   return {
-    skip() {
+    tap() {
       if (over) return;
-      timers.forEach((t) => t.remove());
-      while (step < steps.length) run(step, false);
-      finish();
+      const a = ritualTap(clock, s.time.now);
+      if (a === 'reveal') {
+        reveal();
+        endT.remove();
+        endT = s.time.delayedCall(Math.max(0, ritualEnd(clock) - s.time.now), finish);
+      } else if (a === 'close') {
+        endT.remove();
+        finish();
+      }
     },
     get over() {
       return over;
     },
+    get shown() {
+      return step;
+    },
+    c,
+    h: H,
   };
 }

@@ -22,6 +22,7 @@ import personaData from './persona.json';
 import rosterData from './roster.json';
 import dayruleData from './dayrule.json';
 import bossLead from './boss-lead.json';
+import promoForm from './promo-form.json';
 import vsLines from './vs-lines.json';
 
 /**
@@ -93,6 +94,15 @@ describe('içerik kuralları', () => {
     const BRAND =
       /LinkedIn|WhatsApp|Instagram|Notion|DocuSign|ChatGPT|Teams\b|Zoom\b|Slack|Outlook|Jira|Google|Twitter|TikTok|Facebook|YouTube|Starbucks|iPhone|Playboy/i;
     expect([...bubbles, ...panels].filter(([, s]) => BRAND.test(s))).toEqual([]);
+  });
+  it('terfi formu mizah havuzları (T13): satır ≤ 48 karakter, marka yok', () => {
+    const P = promoForm as unknown as Record<string, string[]>,
+      lines = ['parafAmir', 'parafMudur', 'parafIk', 'seal', 'note', 'cornerLines'].flatMap(
+        (k) => P[k] ?? [],
+      );
+    expect(lines.length).toBeGreaterThan(40);
+    expect(lines.filter((s) => [...s].length > 48)).toEqual([]);
+    expect(lines.filter((s) => /LinkedIn|WhatsApp|Teams\b|Zoom\b|Slack|Outlook|Excel/i.test(s))).toEqual([]);
   });
   it('bağlamlı havuz anahtarları (durum@etiket) geçerli etiket kullanır', () => {
     const moodIds = Object.entries(dossier as Record<string, unknown>)

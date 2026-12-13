@@ -211,19 +211,21 @@ export function drawSchema(s: Phaser.Scene, sp: SchemaSpec): SchemaHandle {
     b.setPosition(x, headH / 2);
     c.add([...(showA ? [a!, arrow] : []), b]);
   }
+  // T12: telefonda "ORG ŞEMASI" yazmaz, yer "ne oluyor" satırına (unvan adımı X → Y, 14 px) kalır
   const org = txt(s, phone ? hx : W - 12, headH / 2, FORM.ui.schema.title, 12, '#c9c1f5')
     .setOrigin(phone ? 0 : 1, 0.5)
     .setLetterSpacing(0.8)
-    .setVisible(!slim);
+    .setVisible(!slim && !phone);
   c.add(org);
   let stepT: Phaser.GameObjects.Text | null = null;
   const fitStep = () => {
     if (!stepT) return;
-    const room = W - 8 - (org.x + org.width + 10);
+    const room = W - 8 - (phone ? hx : org.x + org.width + 10);
+    for (let fs = 14; stepT.width > room && fs > 12; fs--) stepT.setFontSize(fs);
     stepT.setVisible(stepT.width <= room);
   };
   if (phone && !slim) {
-    stepT = txt(s, W - 8, headH / 2, sp.step, 12, '#e9e4ff').setOrigin(1, 0.5);
+    stepT = txt(s, W - 8, headH / 2, sp.step, 14, '#f5f1ff').setOrigin(1, 0.5);
     c.add(stepT);
     fitStep();
   }

@@ -43,6 +43,12 @@ export interface PromoForm {
   note: string[];
   seal: string[];
   cornerLines: string[];
+  /** onay zinciri ritüeli: paraf adımı başına bir satır (T12/T13, Cenk 2026-12-13) */
+  parafAmir: string[];
+  parafMudur: string[];
+  parafIk: string[];
+  /** havuz bazında kapı: false olan havuz boş döner (yuva görünmez). Anahtarı olmayan havuz onaylı sayılır. */
+  poolApproved?: Partial<Record<PoolId, boolean>>;
 }
 export const FORM = FORM_ as PromoForm;
 
@@ -171,9 +177,15 @@ export const rowPrefix = (n: number, type: string, fits = true) =>
   fits ? fill(FORM.ui.row.prefix, { n, type }) : type;
 
 /** Mizah havuzu katmanları (geçmiş `Save.data.hist['promo-<katman>:persona']`) */
-export type PoolId = 'note' | 'seal' | 'corner';
-const poolOf = (p: PoolId): readonly string[] =>
-  !FORM.approved ? [] : p === 'corner' ? FORM.cornerLines : FORM[p];
+export type PoolId = 'note' | 'seal' | 'corner' | ParafPool;
+/** onay zinciri paraf havuzları, zincir sırasıyla (Amir → Müdür → İK; `FORM.ui.chain.roles` ile aynı sıra) */
+export type ParafPool = 'parafAmir' | 'parafMudur' | 'parafIk';
+export const PARAF_POOLS: readonly ParafPool[] = ['parafAmir', 'parafMudur', 'parafIk'];
+/** Onaysız (global `approved` ya da `poolApproved[p] === false`) havuz boş: yuva hiç görünmez. */
+export const poolOf = (p: PoolId): readonly string[] =>
+  !FORM.approved || FORM.poolApproved?.[p] === false
+    ? []
+    : ((p === 'corner' ? FORM.cornerLines : FORM[p]) ?? []);
 export const poolLayer = (p: PoolId) => `promo-${p}`;
 const lineKey = (t: string) => hash(t).toString(36);
 /** Son kaç satır hiç gelmez (havuzda en az 2 aday kalır); daha eskiler freshPick tazeliğiyle toparlanır. */
@@ -198,11 +210,38 @@ export function cornerDue(r: number, shownThisShift: number, cfg = FORM.corner):
 }
 
 /**
- * Evrim töreni zamanlaması (ms, ritüel başından): üç paraf sırayla, sonra altın mühür, mühür sonrası satır; toplam
- * `RITUAL_MS` < 1 sn (T30f kırmızı çizgi), dokunuşla atlanır.
+ * Evrim töreni zamanlaması (ms, ritüel başından; Cenk 2026-12-13: "son İK onay adımı hızlı geçiyor, esprileri
+ * göremiyorum"). Eski "< 1 sn" çizgisinin yerine: Amir ve Müdür parafı ~650 ms arayla, İK parafından sonra altın mühür
+ * ve mühür satırı; İK + mühür + satır kapanışa kadar ≥ 1,8 sn ekranda. Toplam `RITUAL_MS` ~3,5 sn.
+ * Dokunuş (`ritualTap`): ilk dokunuş kalan adımları hemen gösterir, sonraki kapatır; mühürden sonraki `guard` ms'de
+ * dokunuş yok sayılır (çift dokunuşla yanlışlıkla kapanmasın). Hareketi azalt: her şey baştan görünür, süre aynı.
  */
-export const RITUAL = { paraf: [0, 140, 280], seal: 440, line: 620 } as const;
-export const RITUAL_MS = 860;
+export const RITUAL = { paraf: [0, 650, 1300], seal: 1600, line: 1700, guard: 400 } as const;
+export const RITUAL_MS = 3500;
+/** İK parafı, mühür ve mühür satırı en az bu kadar ekranda kalır (doğal akışta) */
+export const RITUAL_READ_MS = 1800;
+/** Ritüel saati: başlangıç ve mührün göründüğü an (henüz görünmediyse null). */
+export interface RitualClock {
+  start: number;
+  sealAt: number | null;
+}
+/** Dokunuşun etkisi: `reveal` kalan adımlar hemen görünür, `ignore` mühür koruması, `close` ritüel biter. */
+export function ritualTap(c: RitualClock, now: number): 'reveal' | 'ignore' | 'close' {
+  if (c.sealAt === null) return 'reveal';
+  return now - c.sealAt < RITUAL.guard ? 'ignore' : 'close';
+}
+/** Kendiliğinden kapanış anı: doğal akışın sonu; mühür geç göründüyse (olmamalı) mühürden okuma süresi sonra. */
+export const ritualEnd = (c: RitualClock): number =>
+  Math.max(c.start + RITUAL_MS, (c.sealAt ?? c.start + RITUAL.seal) + RITUAL_READ_MS);
+
+/**
+ * Tam ekran yerleşim (T12, Cenk 2026-12-13 "ekranı tam kullanalım"): form satırları sığdıktan sonra kalan dikey payı
+ * satırlara eşit dağıtır (satır başına en çok `cap`, tam sayı). Boşluk yoksa 0.
+ */
+export const rowGrow = (spare: number, n: number, cap: number): number =>
+  n > 0 && spare > 0 ? Math.max(0, Math.min(cap, Math.floor(spare / n))) : 0;
+/** satır başına büyüme tavanı (px): telefonda boşluk satırlara, PC'de ortalı formu dikeyde yayar */
+export const ROW_GROW = { phone: 90, pc: 80 } as const;
 
 /** Org şeması ölçüleri (T30f): telefonda üst şerit ≤ 100 px (yer yoksa 24 px başlık), PC'de solda 250 px sütun. */
 export const SCHEMA = {
@@ -210,17 +249,17 @@ export const SCHEMA = {
   slimH: 24,
   colW: 250,
   colGap: 20,
-  formMaxW: 750,
+  formMaxW: 860,
   formMinPc: 520,
   gap: 8,
 } as const;
 type Box = { x: number; y: number; w: number; h: number };
 /**
- * Form genişliği ve şema sütunu: telefonda kart genişliği (en çok 480), PC'de 250 sütun + 20 + form (en çok 750);
+ * Form genişliği ve şema sütunu: telefonda ekran − 16 (en çok 480), PC'de 250 sütun + 20 + form (en çok 860, T12);
  * PC'de form 520'nin altına inerse sütun kalkar, şema telefondaki gibi üst şerit olur.
  */
 export function sheetWidth(W: number, pc: boolean, m = 16): { fw: number; col: number } {
-  if (!pc) return { fw: Math.min(W - 32, 480), col: 0 };
+  if (!pc) return { fw: Math.min(W - 16, 480), col: 0 }; // T12: telefonda kenar payı 8 (ekranı tam kullan)
   const fw = Math.min(SCHEMA.formMaxW, W - 2 * m - SCHEMA.colW - SCHEMA.colGap);
   return fw >= SCHEMA.formMinPc
     ? { fw, col: SCHEMA.colW }
