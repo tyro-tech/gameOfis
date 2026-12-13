@@ -7,8 +7,9 @@ import { V3_MIN_H, V3_MIN_W, V3_T } from '../art/opening-v3';
  * parlak vitrini; yaka kartını turnike okuyucuya sürükleyince maske düşer, yağmurlu gri gerçek, sonra karakter seçimi.
  *
  * Açılış v3 (kart FO5, Cenk 2026-12-03): kart okutma yok; park fırtınada açılır, sekans kendisi oynar (yıldırım
- * makineye düşer, gökte 09:00, Pınar kameraya koşar) ve Personel Dosyası'na geçer. İlk 0,5 sn'den sonra dokunuş /
- * tıklama / Enter / Space atlar (`parkSkip`, tek tetik). Şimşek: saniyede en çok 3; sakin modda parlama yok.
+ * makineye düşer, gökte 09:00, Pınar kameraya koşar); sonunda park son karede kalır ve plaza ana menüsü belirir (T6:
+ * BAŞLA → Personel Dosyası, `ui/plaza-menu.ts`). İlk 0,5 sn'den sonra dokunuş / tıklama / Enter / Space sekansı
+ * menüye atlar (`parkSkip`, tek tetik; menüde yok sayılır). Şimşek: saniyede en çok 3; sakin modda parlama yok.
  *
  * Her açılış aynı (kart FO8, Cenk 2026-12-03: "ya atlamasın kardeşim önbellekte var ise"): kayıt / önbellek / tekrar
  * açılışa göre kısaltma yok; #boot en az 5 sn kendiliğinden geçer, park sekansı baştan (güneşli broşür) oynar. Yalnız
