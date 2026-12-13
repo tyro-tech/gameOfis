@@ -147,6 +147,9 @@ try {
           bosses: G.bosses.filter((e) => !e.dead && !e.seg).length,
           // F5F: baş üstü ad/can plakası (UIScene.drawBossUi); v2'de büyük çubukla çift olmasın diye çizilmez
           plate: [...U.bossUi.values()].some((u) => u.name.visible),
+          // T10 tur 2: telefonda boss ayaktayken aşağı kayan SV + terfi + bilet şeridi (ekrandaki en üst y)
+          statY: U.statObjs?.length ? Math.min(...U.statObjs.map((o) => o.y)) : null,
+          pause: L.hud.pause,
         };
       });
       ok(pr.bosses === 1, `${tag}: boss ayakta`);
@@ -176,9 +179,15 @@ try {
             !!st && st.w >= pr.W - 32 && st.h >= 20 && st.h <= 24,
             `${tag}: 2. satır şeridi (${st && st.w}×${st?.h})`,
           );
+          // T10 tur 2 (Cenk 2026-12-13 "yukarda pause olsun ve onun altında boss canı olsun"): çubuk 1. satırın
+          // (mola) hemen altında, tam genişlik; SV + terfi şeridi boss ayaktayken çubuğun altına kayar
           ok(
-            !!b && !!st && b.y >= st.y + st.h && b.w === st.w,
-            `${tag}: boss çubuğu şeridin altında, tam genişlik (${b?.y} ≥ ${st && st.y + st.h}, ${b?.w})`,
+            !!b && !!st && b.y >= pr.pause.y + pr.pause.h && b.y <= st.y && b.w === st.w,
+            `${tag}: boss çubuğu molanın hemen altında, tam genişlik (${b?.y}, mola alt ${pr.pause.y + pr.pause.h}, ${b?.w})`,
+          );
+          ok(
+            !!b && pr.statY !== null && pr.statY >= b.y + b.h,
+            `${tag}: SV + terfi şeridi boss çubuğunun altına kaydı (${pr.statY} ≥ ${b && b.y + b.h})`,
           );
         }
         ok(

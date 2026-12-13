@@ -407,7 +407,10 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   }
   const rowsB = stat ? stat.y + stat.h : row1B,
     base = rowsB + BAND_GAP,
-    boss = R(edge.l, base, full, rh),
+    // T10 tur 2 (Cenk 2026-12-13 "yukarda pause olsun ve onun altında boss canı olsun"): telefonda boss çubuğu 1.
+    // satırın hemen altında; boss ayaktayken SV + terfi + bilet şeridi bir boss satırı aşağı kayar (UIScene
+    // `placeNotice`, `chipShift` kadar). Tablet / dar PC (şerit yok) zaten 1. satırın altında.
+    boss = R(edge.l, stat ? row1B + BAND_GAP : base, full, rh),
     chips = R(edge.l, base, full, rh),
     chipShift = rh + BAND_GAP,
     band = R(0, 0, W, rowsB + BAND_GAP);

@@ -174,15 +174,25 @@ const probe = () => {
     identity: h.identity,
     // F5V: dikey bantta bilet kimliğin içinde (SV + terfi + bilet birleşik şerit); ayrı öğe yalnız yatayda
     merged: h.v2?.chipMode === 'row',
-    strip: { hp: h.hp, xp: h.xp, ticket: h.ticket, clock: h.clock, pause: h.pause },
+    // T10 tur 2: telefon şeridi (SV + terfi + bilet) boss ayaktayken `chipShift` kadar iner (ekrandaki yer)
+    strip: {
+      hp: h.hp,
+      xp: h.v2?.stat && U.bossBar?.visible ? { ...h.xp, y: h.xp.y + h.v2.chipShift } : h.xp,
+      ticket: h.v2?.stat && U.bossBar?.visible ? { ...h.ticket, y: h.ticket.y + h.v2.chipShift } : h.ticket,
+      clock: h.clock,
+      pause: h.pause,
+    },
     // F6O telefon 2. satırı (tam genişlik SV + terfi + bilet şeridi); diğer düzenlerde null
-    stat: h.v2?.stat ?? null,
+    // T10 tur 2: boss ayaktayken şerit boss çubuğunun altına kayar (ekrandaki yeri)
+    stat: h.v2?.stat ? { ...h.v2.stat, y: h.v2.stat.y + (U.bossBar?.visible ? h.v2.chipShift : 0) } : null,
     top: [
       ['kimlik', h.identity],
       ['saat', h.clock],
       ['mola', h.pause],
       ...(h.v2?.chipMode === 'row' ? [] : [['bilet', h.ticket]]),
-      ...(h.v2?.stat ? [['şerit', h.v2.stat]] : []),
+      ...(h.v2?.stat
+        ? [['şerit', { ...h.v2.stat, y: h.v2.stat.y + (U.bossBar?.visible ? h.v2.chipShift : 0) }]]
+        : []),
       ...(h.esc ? [['esc', h.esc]] : []),
       ...chips.map((c, i) => [`çip${i}`, c]),
       // T10: boss çubuğu yine HUD'da (üst bant öğesi)
@@ -321,7 +331,8 @@ function check(tag, p, needNotice) {
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
   if (kopru && p.row) {
     // F5L: 1. satırın hemen altında; T10: boss ayaktayken boss satırının altına kayar
-    const want = (p.boss && p.slot ? bot(p.slot) : bot(p.stat ?? p.identity)) + 4;
+    // T10 tur 2: telefonda boss 1. satırın altında, şerit onun altında; çipler her hâlde şeridin altında
+    const want = (p.boss && p.slot && !p.stat ? bot(p.slot) : bot(p.stat ?? p.identity)) + 4;
     ok(kopru.y === want, `${tag}: Köprü Günü bandın içinde (y ${kopru.y}, beklenen ${want})`);
   }
   const top = needNotice && p.notice ? [...p.top, ['bildirim', p.notice]] : p.top;
@@ -655,9 +666,10 @@ try {
           if (bo.atk?.t) for (const id of ['ladle', 'tray', 'portion', 'minions']) bo.atk.t[id] = 999;
           for (const m of G.en) if (m.minion && !m.dead) G.kill(m, true);
         }
-        // F5L: 3 etki çipi (lanet, sabah, gündem) + yığın (iki eski bildirim, en üstte olay)
-        for (const e of n.prev) G.banner(e.title, e.sub);
-        G.banner(n.title, n.sub);
+        // F5L: 3 etki çipi (lanet, sabah, gündem) + yığın (iki eski bildirim, en üstte olay). T10: boss ayaktayken
+        // olay kartı düşer; yığının yerleşimi boss akışı kartıyla (`boss` bayrağı, aynı görünüm) ölçülür
+        for (const e of n.prev) G.banner(e.title, e.sub, false, true);
+        G.banner(n.title, n.sub, false, true);
         // ölçüm bitene dek oyunun kendi olay kartları yığını değiştirmesin (zamanlamaya bağlı kırmızıydı)
         G.banner = () => {};
       },
@@ -1017,6 +1029,9 @@ try {
         G.bubbles.length = 0;
         G.say(p, HERO, 999, 'hero');
         G.say(near, ENEMY, 999, 'enemy');
+        // ölçüm penceresinde yalnız bu iki balon: boss'un saldırı lafı (T10 sonrası boss sahadayken) rastgele anda
+        // araya girip yer yetmeyince yedek konuma düşüyor, ölçüm şansa kalıyordu (2026-12-14)
+        G.say = () => {};
         // aynı adımda (silah vuruşu araya girmeden) beş sayı: tek sayı kalır
         G.floats.length = 0;
         for (const n of [14, 15, 15, 13, 14])
@@ -1024,6 +1039,7 @@ try {
         const nums = G.floats.filter((f) => f.k).map((f) => f.v);
         // hızlı yazım bitsin (kare için), kahraman sabit
         await new Promise((r) => setTimeout(r, 900));
+        delete G.say;
         const cam = G.cameras.main,
           k = U.cameras.main.zoom,
           wv = cam.worldView,

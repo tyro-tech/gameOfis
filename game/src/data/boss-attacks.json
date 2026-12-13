@@ -5,36 +5,36 @@
   "minions_": "T10 boss maiyeti (Cenk 2026-12-13): boss sahadayken her `every` sn'de etrafında `count` kendi birimi doğar (halka rx × ry, boss ekrandaysa görüş kutusunun içinde, oyuncuya ≥ minD). type tek tür ya da sırayla dönen liste; t0 ilk bekleme sn; tele uyarı ms (zeminde dolan halka + ışık sütunu); rage öfkede bekleme çarpanı; hp/xp doğan birimin can/puan çarpanı; say m55 davet lafı. Listeye `minions` kimlikli `summon` saldırısı olarak eklenir (yürütücü, Ek Katılımcı, düşman tavanı, Fazla Mesai aynı yol). Eski çağırmalar (Bedo bots, GM yalaka, Son Dakika invites) buraya taşındı: boss başına tek çağırma ritmi.",
   "minions": {
     "kuyruk": {
-      "every": 12,
-      "count": 3,
+      "every": 5,
+      "count": 2,
       "type": ["sinek", "kene", "sinek"],
-      "t0": 5,
+      "t0": 4,
       "tele": 800,
       "rx": 36,
       "ry": 26,
-      "rage": 0.8,
+      "rage": 0.85,
       "color": "#ffd84d"
     },
     "can": {
-      "every": 11,
-      "count": 3,
+      "every": 5,
+      "count": 2,
       "type": "sahmeran",
-      "t0": 5,
+      "t0": 4,
       "tele": 800,
       "rx": 36,
       "ry": 26,
-      "rage": 0.8,
+      "rage": 0.85,
       "color": "#b98cff"
     },
     "bedo": {
-      "every": 6,
+      "every": 5,
       "count": 3,
       "type": "bot",
       "t0": 4,
       "tele": 800,
       "rx": 34,
       "ry": 24,
-      "rage": 0.9,
+      "rage": 0.85,
       "color": "#2fd0ff"
     },
     "gm": {
@@ -56,7 +56,7 @@
       "tele": 800,
       "rx": 32,
       "ry": 24,
-      "rage": 0.8,
+      "rage": 0.85,
       "say": true,
       "color": "#ff9f43"
     }

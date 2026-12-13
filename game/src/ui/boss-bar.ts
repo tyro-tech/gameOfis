@@ -30,6 +30,11 @@ import { reducedMotion } from './ulti-ready-view';
  * F6I'nin dünyadaki çubuğu (boss'un üstünde) kalktı; çubuk yine HUD'da, `hud.v2.boss` yuvasında (dikeyde bandın 2.
  * satırı, tam genişlik; PC'de üst orta, A ile sağ küme arası). Boss ayaktayken hep görünür (ekran dışındayken de;
  * kenar oku + mesafe ayrıca). Derinlik HUD katmanında (`BOSS_BAR_DEPTH`).
+ *
+ * T10 tur 2 (Cenk 2026-12-13 "boss ismi ve can arkaplan rengi olduğu için boss ismi kısmını da can zannediyorum"):
+ * isim plakası artık dolgusuz: koyu hücre, ad boss renginde yazı. Renkli dolgu yalnız candır. Dikeyde çubuk kendi
+ * mürekkep çerçeveli kuyusunda, plakadan 2 px koyu aralıkla ve üst/alt `WELL_INSET` payla ayrı (ad hücresi tam boy,
+ * çubuk ince tüp); PC'de ad üst satırda, çubuk altında.
  */
 export interface BossBarState {
   /** tam ad (sığmazsa kısa ad) */
@@ -55,7 +60,15 @@ const PIP = 6,
   /** dikeyde çubuğun en az payı (plaka bunu yiyemez; yoksa kısa ad). F6O: süre etiketi de ayrıca ayrılır */
   WELL_MIN = 0.38,
   /** boş evre karesi ve boşluktaki çentik */
-  DIM = 0x4a4260;
+  DIM = 0x4a4260,
+  /** T10 tur 2: dolgusuz ad hücresi (panelden koyu) */
+  PLATE_BG = 0x06050b,
+  /** T10 tur 2 dikey: çubuk kuyusunun panel içindeki üst/alt payı (ad hücresi tam boy kalır) */
+  WELL_INSET = 2,
+  /** dikey: ad hücresi ile çubuk arası koyu aralık */
+  PLATE_GAP = 2;
+
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 type Rc = Phaser.GameObjects.Rectangle;
 
@@ -64,6 +77,8 @@ export class BossBar {
   /** boss renginde iç çizgi (öfkede nabız) */
   private accent: Rc;
   private plate: Rc;
+  /** çubuğun mürekkep çerçevesi (dikeyde plakaya göre kayar) */
+  private frame: Rc;
   private name: Phaser.GameObjects.Text;
   private tag: Phaser.GameObjects.Text;
   private pips: Rc[];
@@ -76,6 +91,7 @@ export class BossBar {
   private notchAt: number[] = [];
   /** çubuğun iç kuyusu (dolgu bölgesi) */
   private well: Rect;
+  private wellBg: Rc;
   private trail = new GhostTrail();
   private key = '';
   private color = 0xff5d73;
@@ -101,12 +117,13 @@ export class BossBar {
     const panel = add(x + 3, y + 3, w - 6, h - 6, 0x0e0c16, 0.94);
     // çubuğun kuyusu: dikeyde panelin içi (plaka solda, `layoutName` daraltır), PC'de ad satırının altı
     this.well = inline
-      ? { x: x + 3, y: y + 3, w: w - 6, h: h - 6 }
+      ? { x: x + 3, y: y + 3 + WELL_INSET, w: w - 6, h: h - 6 - 2 * WELL_INSET }
       : { x: x + 9, y: y + pad + font + 5, w: w - 18, h: barH - 2 };
     const W = this.well;
-    // PC çubuğu: kendi mürekkep çerçevesi (1 px)
-    const frame = inline ? null : add(W.x - 1, W.y - 1, W.w + 2, W.h + 2, INK);
+    // çubuğun kendi mürekkep çerçevesi (1 px); dikeyde kuyu `layoutName`'de plakanın sağına kayar
+    this.frame = add(W.x - 1, W.y - 1, W.w + 2, W.h + 2, INK);
     const wellR = add(W.x, W.y, W.w, W.h, 0x0b0a12);
+    this.wellBg = wellR;
     this.ghost = add(W.x, W.y, 0, W.h, GHOST_COL);
     this.flash = add(W.x, W.y, 0, W.h, FLASH_COL);
     this.fill = add(W.x, W.y, 0, W.h, this.color);
@@ -114,18 +131,18 @@ export class BossBar {
     this.hi = add(W.x, W.y, 0, band, 0xffffff, 0.35);
     this.sh = add(W.x, W.y + W.h - band, 0, band, 0x000000, 0.3);
     this.notches = [0, 1].map(() => add(W.x, W.y, 1, W.h, INK));
-    // isim plakası: boss renginde, mürekkep yazı
+    // isim plakası (T10 tur 2): dolgusuz koyu hücre, ad boss renginde (renkli dolgu yalnız can)
     const pix = !inline && !big && font % 8 === 0,
       plateH = inline ? h - 6 : font + 4,
       plateY = inline ? y + 3 : y + pad - 2;
-    this.plate = add(inline ? x + 3 : x + 8, plateY, 10, plateH, this.color);
+    this.plate = add(inline ? x + 3 : x + 8, plateY, 10, plateH, PLATE_BG, inline ? 1 : 0);
     this.name = scene.add
       .text(this.plate.x + PLATE_PAD, plateY + plateH / 2, '', {
         // pixel yazı yalnız tam sayı ızgarada (8'in katı); F6O kompakt çubuk 11–16 px Rubik
         fontFamily: pix ? FONT_PIX : FONT_BODY,
         fontSize: `${font}px`,
         fontStyle: pix ? '700' : '800',
-        color: '#15171c',
+        color: hex(this.color),
       })
       .setOrigin(0, 0.5);
     // süre (BL1): sağda, beyaz + mürekkep kontur (dolgunun ve boşluğun üstünde okunur)
@@ -146,8 +163,7 @@ export class BossBar {
         strokeThickness: pix ? 4 : 3,
       })
       .setOrigin(1, 0.5);
-    const parts: Phaser.GameObjects.GameObject[] = [ink, this.accent, panel];
-    if (frame) parts.push(frame);
+    const parts: Phaser.GameObjects.GameObject[] = [ink, this.accent, panel, this.frame];
     parts.push(wellR, this.ghost, this.flash, this.fill, this.hi, this.sh, ...this.notches);
     parts.push(this.plate, this.name, this.tag, ...this.pips);
     this.c = scene.add.container(0, 0, parts).setDepth(BOSS_BAR_DEPTH).setVisible(false);
@@ -160,7 +176,7 @@ export class BossBar {
     const pipsW = 2 * PIP + PIP_GAP,
       tagW = tg ? Math.ceil(this.tag.width) + 6 : 0,
       maxPlate = this.inline
-        ? Math.min(Math.floor(this.r.w * (1 - WELL_MIN)), this.r.w - 7 - (5 + pipsW + tagW + 4))
+        ? Math.min(Math.floor(this.r.w * (1 - WELL_MIN)), this.r.w - 7 - PLATE_GAP - (5 + pipsW + tagW + 4))
         : this.r.w - 8 - 9 - pipsW - tagW - 6;
     this.name.setText(s.name);
     if (this.name.width + 2 * PLATE_PAD > maxPlate) this.name.setText(s.short);
@@ -170,10 +186,12 @@ export class BossBar {
     const pw = Math.ceil(this.name.width) + 2 * PLATE_PAD;
     this.plate.width = pw;
     if (this.inline) {
-      // plaka ile çubuk arasında 1 px mürekkep (panelin koyusu)
-      const x0 = this.r.x + 3 + pw + 1;
-      this.well = { ...this.well, x: x0, w: this.r.x + this.r.w - 3 - x0 };
+      // T10 tur 2: plaka ile çubuk arasında koyu aralık + çubuğun 1 px mürekkep çerçevesi
+      const x0 = this.r.x + 3 + pw + PLATE_GAP + 1;
+      this.well = { ...this.well, x: x0, w: this.r.x + this.r.w - 3 - 1 - x0 };
       for (const o of [this.ghost, this.flash, this.fill, this.hi, this.sh]) o.setX(x0);
+      this.wellBg.setX(x0).setSize(this.well.w, this.well.h);
+      this.frame.setX(x0 - 1).setSize(this.well.w + 2, this.well.h + 2);
     }
     this.notchAt = notchXs(this.well.w);
     this.notches.forEach((n, i) => n.setX(this.well.x + this.notchAt[i]));
@@ -182,7 +200,7 @@ export class BossBar {
     const col = s.color,
       hot = lit ? mix(col, 0xffffff, 0.45) : col;
     this.accent.setFillStyle(hot);
-    this.plate.setFillStyle(hot);
+    this.name.setColor(hex(hot));
     this.fill.setFillStyle(col);
     this.pips.forEach((p, i) => p.setFillStyle(i < s.phase ? 0xffffff : DIM));
   }

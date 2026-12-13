@@ -257,6 +257,20 @@ try {
       );
     }
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });
+    // T10 (Cenk 2026-12-13 "boss çıktığında bildirimler çıkmasın"): boss ayaktayken olay kartı düşer, tehlike kalır
+    const hush = await pg.evaluate(() => {
+      const U = window.__ofis.scene.getScene('UI'),
+        G = window.__ofis.scene.getScene('Game');
+      U.clearNotices();
+      G.banner('DEPARTMAN GRUBU', 'olay kartı');
+      const ev = !!U.bannerBox?.active;
+      G.banner('TOPLANTI UZADI', '', true);
+      return { ev, danger: !!U.bannerBox?.active };
+    });
+    ok(
+      !hush.ev && hush.danger,
+      `${name}: boss ayaktayken olay kartı çıkmaz, tehlike kartı çıkar (${JSON.stringify(hush)})`,
+    );
     await ctx.close();
   }
 } finally {

@@ -96,7 +96,8 @@ function items(L: Layout, side: 'L' | 'R' = 'L') {
       ['mola', h.pause],
       // F5V: dikey bantta bilet kimliğin içinde (birleşik şerit); ayrı öğe yalnız yatayda. F6O telefonda şerit 2. satır
       ...(v.chipMode === 'row' ? [] : [['bilet', h.ticket] as [string, Rect]]),
-      ...(v.stat ? [['şerit', v.stat] as [string, Rect]] : []),
+      // T10 tur 2: telefonda boss 1. satırın altında; boss ayaktayken şerit bir boss satırı aşağı kayar
+      ...(v.stat ? [['şerit', { ...v.stat, y: v.stat.y + v.chipShift }] as [string, Rect]] : []),
       ['boss', v.boss],
       ['ulti', { x: u.cx - u.hit / 2, y: v.side.y, w: u.hit, h: v.side.h }],
       ['çipler', { ...h.chips, y: h.chips.y + v.chipShift }],
@@ -298,8 +299,10 @@ describe('HUD v2 yerleşimi', () => {
             expect(L.profile === 'PHONE' && c[3] === 'touch').toBe(false);
           }
           expect(v.band).toEqual({ x: 0, y: 0, w: L.W, h: rowsB + 4 });
-          expect(v.boss.y).toBe(rowsB + 4);
-          expect(h.chips.y).toBe(v.boss.y);
+          // T10 tur 2 (Cenk 2026-12-13 "yukarda pause olsun ve onun altında boss canı olsun"): telefonda boss şeridin
+          // yerinde (1. satırın hemen altı; şerit boss ayaktayken kayar), diğer dikeylerde 1. satırın altı
+          expect(v.boss.y).toBe(v.stat ? v.stat.y : rowsB + 4);
+          expect(h.chips.y).toBe(rowsB + 4);
           expect(v.chipShift).toBe(v.boss.h + 4);
           expect(h.chips.h).toBe(v.boss.h);
           expect(v.boss.x).toBe(L.edge.l);

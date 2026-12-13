@@ -7,6 +7,8 @@
 //   10 fps; <boss>-tell.png uyarı anı, <boss>-minions.png doğumdan hemen sonrası (denetim için)
 // - bossbar-phone.png, bossbar-pc.png: üst HUD boss çubuğu (Hayro Şef %60 can)
 // - --before verilirse aynı anın eski sürümü (dünyadaki çubuk) ve bossbar-compare.png (üst satır önce, alt satır sonra)
+// T10 tur 2: --tag <ad> çubuk dosyalarının öneki (bossbar2-phone.png …), --only <boss,…> GIF'i bu boss'larla sınırla,
+// --label-before / --label-after kıyas etiketleri; her koşuda <tag>-nonotice.png (boss ayaktayken olay kartı düşer)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,7 +22,16 @@ const gameDir = path.resolve(here, '..');
 const args = process.argv.slice(2);
 const bi = args.indexOf('--before');
 const BEFORE = bi >= 0 ? path.resolve(args[bi + 1]) : null;
-const pos = args.filter((a, i) => !a.startsWith('--') && (bi < 0 || i !== bi + 1));
+const opt = (k, d) => {
+  const i = args.indexOf(k);
+  return i >= 0 ? args[i + 1] : d;
+};
+const VALUED = new Set(['--before', '--tag', '--only', '--label-before', '--label-after']);
+const TAG = opt('--tag', 'bossbar');
+const ONLY = opt('--only', null)?.split(',');
+const LB = opt('--label-before', 'ÖNCE'),
+  LA = opt('--label-after', 'SONRA');
+const pos = args.filter((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1]));
 const out = path.resolve(pos[0] ?? path.join(gameDir, '../docs/generated/boss-minions'));
 mkdirSync(out, { recursive: true });
 
@@ -198,7 +209,7 @@ const b = await chromium.launch({ args: ['--mute-audio'] });
 const dec = await (await b.newContext()).newPage();
 const after = await serve(gameDir);
 try {
-  for (const type of BOSSES) {
+  for (const type of BOSSES.filter((t) => !ONLY || ONLY.includes(t))) {
     const { ctx, pg } = await bossPage(b, after.port, PHONE, type);
     // maiyet sayacını 1 sn'ye çek: 0,2 sn sakin → uyarı (tele) → doğum → 1,5 sn sonrası
     const info = await pg.evaluate(() => {
@@ -231,25 +242,43 @@ try {
   }
   const phone = await barShot(b, after.port, PHONE),
     pc = await barShot(b, after.port, PC);
-  writeFileSync(path.join(out, 'bossbar-phone.png'), phone);
-  writeFileSync(path.join(out, 'bossbar-pc.png'), pc);
-  console.log('  bossbar-phone.png, bossbar-pc.png');
+  writeFileSync(path.join(out, `${TAG}-phone.png`), phone);
+  writeFileSync(path.join(out, `${TAG}-pc.png`), pc);
+  console.log(`  ${TAG}-phone.png, ${TAG}-pc.png`);
+  {
+    // boss ayaktayken olay kartları (DEPARTMAN GRUBU, REPLY-ALL) düşer; tehlike kartı geçer (T10 tur 2)
+    const { ctx, pg } = await bossPage(b, after.port, PHONE, 'kuyruk');
+    await advance(pg, 0.3);
+    const r = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI');
+      const was = !!U.bannerBox?.active;
+      G.banner('DEPARTMAN GRUBU', 'Yalakalar halka oldu');
+      G.banner('REPLY-ALL', 'Herkes herkese yanıtladı');
+      return { shown: !was && !!U.bannerBox?.active, q: U.noticeQ?.size ?? 0 };
+    });
+    await advance(pg, 0.4);
+    writeFileSync(path.join(out, `${TAG}-nonotice.png`), await pg.screenshot({ scale: 'css' }));
+    console.log(`  ${TAG}-nonotice.png  kart görünür: ${r.shown}, kuyruk ${r.q}`);
+    if (r.shown || r.q) errs.push('boss ayaktayken olay kartı göründü');
+    await ctx.close();
+  }
   if (BEFORE) {
     const before = await serve(BEFORE);
     try {
       const p0 = await barShot(b, before.port, PHONE),
         c0 = await barShot(b, before.port, PC);
-      writeFileSync(path.join(out, 'bossbar-before-phone.png'), p0);
-      writeFileSync(path.join(out, 'bossbar-before-pc.png'), c0);
-      await compose(dec, path.join(out, 'bossbar-compare.png'), [
+      writeFileSync(path.join(out, `${TAG}-before-phone.png`), p0);
+      writeFileSync(path.join(out, `${TAG}-before-pc.png`), c0);
+      await compose(dec, path.join(out, `${TAG}-compare.png`), [
         [
-          { t: 'ÖNCE telefon (çubuk boss üstünde)', buf: p0 },
-          { t: 'SONRA telefon (çubuk HUD üstte)', buf: phone },
+          { t: `${LB} telefon`, buf: p0 },
+          { t: `${LA} telefon`, buf: phone },
         ],
-        [{ t: 'ÖNCE PC', buf: c0 }],
-        [{ t: 'SONRA PC', buf: pc }],
+        [{ t: `${LB} PC`, buf: c0 }],
+        [{ t: `${LA} PC`, buf: pc }],
       ]);
-      console.log('  bossbar-compare.png');
+      console.log(`  ${TAG}-compare.png`);
     } finally {
       before.server.kill();
     }

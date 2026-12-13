@@ -567,6 +567,8 @@ export interface BannerMsg {
   title: string;
   sub: string;
   danger?: boolean;
+  /** T10: boss akışı kartı (boss ayaktayken de görünür; ui/notice-strip.ts `passesBoss`) */
+  boss?: boolean;
 }
 
 const TAU = Math.PI * 2;
@@ -1910,8 +1912,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.speech.quip('first', 0.2);
     }
   }
-  banner(title: string, sub: string, danger = false) {
-    this.events.emit('banner', { title, sub, danger } satisfies BannerMsg);
+  banner(title: string, sub: string, danger = false, boss = false) {
+    this.events.emit('banner', { title, sub, danger, boss } satisfies BannerMsg);
   }
 
   // ---------- combat helpers (silahlar bunları kullanır) ----------

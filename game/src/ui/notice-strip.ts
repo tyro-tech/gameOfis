@@ -182,7 +182,20 @@ export interface NoticeMsg {
   title: string;
   sub: string;
   danger?: boolean;
+  /** Bedo sistem satırı (R22) */
+  sys?: boolean;
+  /** boss akışı kartı (boss süre dolup kalktı, Son Dakika Müdürü toplantıya girdi): boss ayaktayken de görünür */
+  boss?: boolean;
 }
+
+/**
+ * T10 (Cenk 2026-12-13 "boss çıktığında bildirimler çıkmasın"): boss ayaktayken yalnız tehlike kartı, Bedo sistem
+ * satırı ve boss akışı kartı geçer; gün olayı, twist, lanet, gündem, evrim kartı düşer (kuyruğa girmez). Düşme,
+ * bekletmekten temiz: olay kartı o anki dalgayı duyurur (düşmanlar zaten sahada), boss ölünce 30–60 sn eski kartların
+ * art arda akması bayat bilgi ve boss sonrası tempo için gürültü olurdu. Mekanik etki (olay, dalga) değişmez; yalnız
+ * kart gizlenir. Fazla Mesai'de bu kural F5'ten beri vardı (UX 2026-12-02 P2-3); artık her modda.
+ */
+export const passesBoss = (m: NoticeMsg) => !!(m.danger || m.sys || m.boss);
 
 /**
  * Bekleyen kartlar (saf). Ekranda kart varken gelen kart sıraya girer; tehlike (kırmızı) kartı öne geçer; aynı kart
@@ -212,6 +225,10 @@ export class NoticeQueue<T extends NoticeMsg> {
   }
   clear() {
     this.q = [];
+  }
+  /** yalnız koşulu tutan kartlar kalır (T10: boss gelince bekleyen olay kartları düşer) */
+  keep(f: (m: T) => boolean) {
+    this.q = this.q.filter(f);
   }
 }
 

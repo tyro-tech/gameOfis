@@ -223,6 +223,7 @@ import {
   NOTICE_SLIDE,
   NOTICE_STACK_MS,
   NoticeQueue,
+  passesBoss,
   noticeStacks,
   stackLook,
   noticeBox,
@@ -450,6 +451,9 @@ export class UIScene extends Phaser.Scene {
     this.bossUi = new Map();
     this.plates = new Map();
     this.bossBar = undefined;
+    this.bandBg = undefined;
+    this.statObjs = [];
+    this.bossHush = false;
     this.warnV = undefined;
     this.warnForce = null;
     this.warnProbe = [];
@@ -551,7 +555,9 @@ export class UIScene extends Phaser.Scene {
       this.hudBottom = this.hudH + 6 + sa.top;
     } else {
       this.hudH = 0;
+      const c0 = this.children.list.length;
       this.buildCorners();
+      this.collectStat(c0);
       // F5J: dikey durum satırı HUD'un içinde; alt sınır boss çubuğu yuvasının altı (fazla mesai çubuğu, balon, plaka)
       // F5L: dikeyde en dolu hâli (boss + çip satırı); balonlar her kare gerçek bant altını kullanır (bandNow)
       this.hudBottom =
@@ -914,7 +920,7 @@ export class UIScene extends Phaser.Scene {
     // kümeler ayrı panel almaz (tek parça bant)
     const band = hd.v2?.band ?? null;
     if (band) {
-      this.add.rectangle(band.x, band.y, band.w, band.h, 0x0e0c16, 0.88).setOrigin(0);
+      this.bandBg = this.add.rectangle(band.x, band.y, band.w, band.h, 0x0e0c16, 0.88).setOrigin(0);
       this.add.rectangle(band.x, band.y + band.h - 1, band.w, 1, pcN, 0.6).setOrigin(0);
     }
     // A) kimlik + can + terfi
@@ -1158,8 +1164,11 @@ export class UIScene extends Phaser.Scene {
       P = PERSONA[g.persona],
       zone = (r: { x: number; y: number; w: number; h: number }) =>
         this.add.zone(r.x, r.y, r.w, r.h).setOrigin(0),
-      tip = (r: { x: number; y: number; w: number; h: number }, text: () => TipText | null) =>
-        this.tips.bind(zone(r), { anchor: () => r, text });
+      // T10 tur 2: telefon şeridindeki bölge boss ayaktayken kayar (`collectStat`); balon bölgenin ekrandaki yerine
+      tip = (r: { x: number; y: number; w: number; h: number }, text: () => TipText | null) => {
+        const z = zone(r);
+        this.tips.bind(z, { anchor: () => ({ ...r, y: z.y }), text });
+      };
     tip(hd.portrait, () => ({ title: P.lakap, body: g.title }));
     tip(hd.hp, () => ({ title: 'Can', body: `${Math.ceil(Math.max(0, g.p.hp))} / ${Math.ceil(g.p.maxHp)}` }));
     tip(hd.xp, () => ({
@@ -1607,11 +1616,12 @@ export class UIScene extends Phaser.Scene {
   }
   /** Küçük pixel simge (2 CSS px kare): '#' ana renk, '+' parlak, '-' koyu. */
   private pixIcon(x: number, y: number, rows: string[], c: { r: number; h: number; d: number }) {
-    const g = this.add.graphics();
+    // T10: konum nesnede (çizim yerel); telefon şeridi boss ayaktayken kayınca ikon da kayar
+    const g = this.add.graphics({ x, y });
     rows.forEach((row, j) =>
       [...row].forEach((ch, i) => {
         const col = ch === '#' ? c.r : ch === '+' ? c.h : ch === '-' ? c.d : -1;
-        if (col >= 0) g.fillStyle(col, 1).fillRect(x + i * 2, y + j * 2, 2, 2);
+        if (col >= 0) g.fillStyle(col, 1).fillRect(i * 2, j * 2, 2, 2);
       }),
     );
     return g;
@@ -2448,6 +2458,9 @@ export class UIScene extends Phaser.Scene {
         ui.dist.setPosition(Math.max(dw, Math.min(W - dw, ax)), ay + r + 4);
       }
     }
+    const up = alive.size > 0;
+    if (up && !this.bossHush) this.hushForBoss();
+    this.bossHush = up;
     if (this.bossBar) {
       // ilk ayaktaki boss (seg hariç); evre II = öfke
       const e = [...alive][0];
@@ -2485,7 +2498,8 @@ export class UIScene extends Phaser.Scene {
    */
   private showBanner(m: NoticeItem) {
     const ot = !!this.g.ot;
-    if (ot && !m.sys && !m.danger && this.g.bosses.some((e) => !e.dead)) return;
+    // T10: boss ayaktayken olay kartı düşer (her modda; `passesBoss` gerekçesi notice-strip.ts'te)
+    if (!passesBoss(m) && this.g.bosses.some((e) => !e.dead)) return;
     if (this.bannerBox?.active) {
       // F5L yığın: yeni kart öndekinin üstüne biner (öndeki yığına düşer); önde tehlike kartı varken normal kart ve
       // ekrandaki kartın aynısı sırada bekler/düşer
@@ -2686,6 +2700,46 @@ export class UIScene extends Phaser.Scene {
         b = Math.max(b, c.y + (c.list[0] as Phaser.GameObjects.Rectangle).height * c.scaleY);
     return b;
   }
+  /** F5L dikey bandın koyu zemini (T10: telefon şeridi kayınca uzar) */
+  private bandBg?: Phaser.GameObjects.Rectangle;
+  /** T10 tur 2: telefonda boss ayaktayken bir boss satırı aşağı kayan SV + terfi + bilet şeridi (ve bant alt çizgisi) */
+  private statObjs: (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform)[] = [];
+  /** buildCorners'ın kurduğu nesnelerden telefon şeridinin satırındakiler (`y0` verisiyle; `placeNotice` kaydırır) */
+  private collectStat(from: number) {
+    this.statObjs = [];
+    const v2 = layout.current.hud.v2,
+      st = v2?.stat;
+    if (!st || !v2.band) return;
+    const lo = st.y - 3,
+      hi = v2.band.y + v2.band.h;
+    for (const o of this.children.list.slice(from)) {
+      const t = o as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform;
+      if (o === this.bandBg || typeof t.y !== 'number' || t.y < lo || t.y >= hi) continue;
+      t.setData('y0', t.y);
+      this.statObjs.push(t);
+    }
+  }
+  /** T10: boss o kare geldi mi (ilk görünüşte şeritteki olay kartları kalkar) */
+  private bossHush = false;
+  /**
+   * T10 (Cenk 2026-12-13 "boss çıktığında bildirimler çıkmasın"): boss sahaya girince ekrandaki ve yığındaki olay
+   * kartları solup gider, bekleyenler düşer; tehlike / sistem / boss akışı kartı kalır (`passesBoss`).
+   */
+  private hushForBoss() {
+    this.noticeQ.keep(passesBoss);
+    for (const b of [...this.noticeStack]) this.fadeStack(b);
+    const box = this.bannerBox,
+      m = this.bannerMsg;
+    if (!box?.active || !m || passesBoss(m)) return;
+    this.bannerTimer?.remove();
+    this.heroEv?.remove();
+    this.bannerTimer = this.heroEv = undefined;
+    this.bannerBox = this.bannerMsg = undefined;
+    this.tweens.killTweensOf(box);
+    this.tweens.add({ targets: box, alpha: 0, duration: NOTICE_ANIM_MS, onComplete: () => box.destroy() });
+    const n = this.noticeQ.next();
+    if (n) this.showBanner(n);
+  }
   /** Şeridi boşalt: görünen kart (tween'i ve sayacıyla) ve kuyruk. Testler hızlı adımda sırayı beklemeden kullanır. */
   clearNotices() {
     this.noticeQ.clear();
@@ -2755,12 +2809,18 @@ export class UIScene extends Phaser.Scene {
    * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
    */
   private placeNotice() {
-    // F5L dikey bant (T10'da geri): boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz)
+    // F5L dikey bant (T10'da geri): boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz).
+    // T10 tur 2: telefonda SV + terfi + bilet şeridi de (boss çubuğu 1. satırın hemen altında), bant zemini uzar.
     const v2 = layout.current.hud.v2,
       dy = v2?.chipShift && this.bossBar?.visible ? v2.chipShift : 0;
-    for (const c of this.chipObjs) {
+    for (const c of [...this.chipObjs, ...this.statObjs]) {
       const y0 = c.getData('y0') as number | undefined;
       if (c.active && y0 !== undefined && c.y !== y0 + dy) c.setY(y0 + dy);
+    }
+    const bg = this.bandBg;
+    if (bg?.active && v2?.band && this.statObjs.length) {
+      const h = v2.band.h + dy;
+      if (bg.height !== h) bg.setSize(v2.band.w, h);
     }
     const nb = this.noticeSlot(),
       avoid = this.noticeAvoid(),

@@ -17,6 +17,7 @@ import {
   NOTICE_QUEUE_MAX,
   NOTICE_TOP,
   NoticeQueue,
+  passesBoss,
   noticeBox,
   noticeHeroY,
   noticeMs,
@@ -102,9 +103,10 @@ describe('bildirim şeridi yeri (F5G)', () => {
       const nb = (bossOn: boolean, chipsOn: boolean) =>
         noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn, hudBottom: 0, playerY: L.H / 2 }).y;
       if (v.band) {
-        // F5L dikey bant: boss ve çip satırı yokken yer tutmaz; satırlar arası aynı boşluk
-        expect(nb(false, false)).toBe(v.boss.y);
-        expect(nb(true, false)).toBe(v.boss.y + v.chipShift);
+        // F5L dikey bant: boss ve çip satırı yokken yer tutmaz; satırlar arası aynı boşluk. T10 tur 2: telefonda boss
+        // 1. satırın altında (şerit kayar), şerit yuvası yine bandın altı (`chips.y`) + boss satırı
+        expect(nb(false, false)).toBe(L.hud.chips.y);
+        expect(nb(true, false)).toBe(L.hud.chips.y + v.chipShift);
         expect(nb(false, true)).toBe(L.hud.chips.y + L.hud.chips.h + NOTICE_GAP);
         expect(nb(true, true)).toBe(L.hud.chips.y + v.chipShift + L.hud.chips.h + NOTICE_GAP);
         continue;
@@ -251,6 +253,17 @@ describe('kuyruk', () => {
     const out: string[] = [];
     for (let n = q.next(); n; n = q.next()) out.push(n.title);
     expect(out).toEqual(['X', 'Y', 'B']);
+  });
+  it('T10: boss ayaktayken yalnız tehlike, sistem ve boss akışı kartı geçer; keep bekleyen olay kartlarını düşürür', () => {
+    expect(passesBoss({ title: 'DEPARTMAN GRUBU', sub: 'x' })).toBe(false);
+    expect(passesBoss({ title: 'TOPLANTI UZADI', sub: '', danger: true })).toBe(true);
+    expect(passesBoss({ title: 'BEDO', sub: 'x', sys: true })).toBe(true);
+    expect(passesBoss({ title: '', sub: 'Toplantı bitti.', boss: true })).toBe(true);
+    const q = new NoticeQueue();
+    q.push(m('A'));
+    q.push(m('X', true));
+    q.keep(passesBoss);
+    expect([q.size, q.next()?.title]).toEqual([1, 'X']);
   });
   it('bekleyen varken kart kısa kalır', () => {
     expect(noticeMs(3400, 0)).toBe(3400);
