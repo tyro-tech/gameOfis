@@ -149,7 +149,16 @@ import { ClockLock } from '../systems/clock-lock';
 import { bossMetKey, vsShort, type Encounter } from '../systems/encounter';
 import { evenBosses } from '../systems/boss-schedule';
 import { perkCrit, perkCrowd, perkDodge, perkHit, perkKill, perkStep } from '../systems/perks';
-import { survAbsorb, survGlow, survInit, survKill, survStep, type SurvState } from '../systems/survival';
+import {
+  survAbsorb,
+  survGlow,
+  survInit,
+  survKill,
+  survStep,
+  survView,
+  type SurvState,
+} from '../systems/survival';
+import { HURT_RED, HeroFeel } from '../systems/feel';
 import { GENERIC, ROLE, ROSTER } from '../art/roster';
 import {
   BugState,
@@ -581,6 +590,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   private loop = new FixedStep();
   /** true: simülasyonu yalnızca dışarıdan step() ilerletir (headless test). Çizim yine her karede. */
   manual = false;
+  /**
+   * T7 his: terfi anı (UIScene `openCards`) gerçek oyunda; elle adımlı kipte kapalı (testler kartı hemen bekler).
+   * Kanıt kareleri için çekim aracı açabilir.
+   */
+  juiceLive = true;
+  /** T7 kahraman hissi (systems/feel.ts): hasar FILL, kalkan emiş halkası, gem pop; kozmetik, gerçek ms */
+  feel = new HeroFeel();
+  private psRed = false;
   /** ara sahne oynarken dünya durur */
   cutting = false;
   /**
@@ -974,6 +991,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // F4H: takvim kapsamı run'ın Hikâye diliminden (yönetmen sabah kurar; doğrudan Game açan test/bot için güvence)
     Save.apply((sv) => useScope(sv, this.sliceNow() ? 'story' : 'survivor'));
     this.manual = dbg.manual;
+    this.juiceLive = !this.manual;
+    this.feel = new HeroFeel();
+    this.psRed = false;
     // R21 Vaka: kayıt run boyunca tutulur (Save.hold), gün değerleri plandan; kısa mesai, tohum tarihten
     this.daily = cfg.daily as DailyPlan | null;
     this.dailyFirst = this.daily ? dailyEnter(this.daily).first : false;
@@ -2255,6 +2275,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.hurtTap?.(atk ? `atk:${src}:${atk}` : (src ?? '?'), dd);
     this.ultiBar?.onHurt(dd);
     this.p.hurt = 0.15;
+    this.feel.hurt.hit(this.time.now);
   }
   /**
    * Hayatta kalma aracı (systems/survival.ts): hasar `dtk` çarpanından sonra önce kalkan / tutanaktan geçer; kalan
@@ -2264,7 +2285,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const a0 = this.surv.abs,
       left = survAbsorb(this, d);
     // emilen = aracın sildiği (Hale'nin borca yazdığı emilmiş sayılmaz; silinen kısmı adımda sayılır)
-    if (this.surv.abs > a0) this.ptlog?.absorbed(this.surv.abs - a0);
+    if (this.surv.abs > a0) {
+      this.ptlog?.absorbed(this.surv.abs - a0);
+      // T7: kalkan yuttu (kırılmadan): mavi halka, seyreltilmiş (kırılma kendi halkasını çizer)
+      const v = survView(this);
+      if (v?.k === 'shield' && v.f > 0 && this.feel.shield.fire(this.time.now))
+        this.addFx({ k: 'ring', x: this.p.x, y: this.p.y - 8, R: 16, T: 0.3, c: v.c });
+    }
     return left;
   }
   /** survival.ts `SurvHost`: kalkan kırılınca / tutanak işleyince replik (genel replik beklemesine bağlı) */
@@ -2803,6 +2830,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         Audio.sfx('hurt');
         Haptic.hurt();
         p.hurt = 0.12;
+        this.feel.hurt.hit(this.time.now);
       }
     }
     // itişme (bosslar gridde değil)
@@ -2861,7 +2889,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           this.cfx.xp * // R19 Yarı Zamanlı
           this.dfx.xp; // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
-        g.o.destroy();
+        this.feel.pop(g.o.setDepth(p.y + 1), this.time.now); // T7: 80 ms pop, sonra yok olur
         if (g.gold) {
           // T30g toplama hissi: altın gem kısa parlar (kritik yıldızı, 0,3 sn; havuz tavanlı) + toplama sesi
           this.sparks.star(g.x, g.y - 2);
@@ -3031,6 +3059,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         .setAlpha(this.ps.alpha)
         .setVisible(this.ps.visible && ol.frame.name === fn && !dy); // ölüm anında persona dış çizgisi söner
     }
+    // T7 hasar: 2 çizim karesi kırmızı dolgu (systems/feel.ts; seyreltilmiş, saniyede ≤ 3)
+    const red = this.feel.hurt.frame() && !dy;
+    if (red !== this.psRed) {
+      this.psRed = red;
+      if (red) this.ps.setTint(HURT_RED).setTintMode(Phaser.TintModes.FILL);
+      else this.ps.clearTint();
+    }
+    this.feel.tickPops(this.time.now);
     this.drawFx();
     this.drawLights();
     if (this.tut) drawBus(this, this.tut);

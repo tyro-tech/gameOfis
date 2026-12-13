@@ -203,6 +203,8 @@ import { ULTI_CYAN, ULTI_FILL, UltiReadyView, reducedMotion } from '../ui/ulti-r
 import { installOt, otClock } from '../ui/overtime-ui';
 import { installDark } from '../ui/dark-ui';
 import { JoyPad } from '../ui/joy-pad';
+import { HudJuice } from '../ui/hud-juice-view';
+import { lvlPlan } from '../ui/hud-juice';
 import {
   NOTICE_ACCENT,
   NOTICE_ANIM_MS,
@@ -311,6 +313,10 @@ export class UIScene extends Phaser.Scene {
   private keyRow?: Phaser.GameObjects.Container;
   private hpW = 100;
   private xpW = 100;
+  /** T7 his katmanı: can kayıp şeridi, XP yumuşatma + uç parlaması, az can kenarı, terfi anı (ui/hud-juice-view.ts) */
+  private juice?: HudJuice;
+  /** terfi anı sürerken kartın açılış zamanlayıcısı (ui/hud-juice.ts lvlPlan) */
+  private lvlWait?: Phaser.Time.TimerEvent;
   /** karakter rengi (HUD çerçevesi, ad) */
   private pcol = 0xffd84d;
   /** kart ekranında en son duyurulan kariyer unvanı */
@@ -552,10 +558,12 @@ export class UIScene extends Phaser.Scene {
         hud.v2?.chipMode === 'row' ? hud.chips.y + hud.v2.chipShift + hud.chips.h + 2 : hud.chips.y - 6;
     }
     this.effectBadges();
+    this.lvlWait = undefined;
+    this.juice = new HudJuice(this, this.hp, this.hpW, this.xp, this.xpW, this.g.p.hp / this.g.p.maxHp);
     this.otUpd = installOt(this, this.g, this.hudBottom);
     // R22 Işıklar kapandı: Bedo sistem satırı (bayrak kapalıyken olay gelmez); F5G: bildirim şeridinde
     installDark(this, this.g, (tag, line) => this.showBanner({ title: tag, sub: line, sys: true }));
-    const onLevel = (opts: CardOption[]) => this.showCards(opts),
+    const onLevel = (opts: CardOption[]) => this.openCards(opts),
       onOver = (r: OverMsg) => this.showOver(r),
       onBanner = (m: BannerMsg) => this.showBanner(m),
       onChosen = () => this.closeCards();
@@ -1628,14 +1636,20 @@ export class UIScene extends Phaser.Scene {
     const ready = this.g.terfiReady(),
       n = this.g.pendingLv,
       r = ready ? 1 : Math.min(1, p.xp / p.xpNext),
-      pulse = 0.5 + 0.5 * Math.sin(this.time.now / 120);
-    this.xp.width = this.xpW * r;
+      pulse = 0.5 + 0.5 * Math.sin(this.time.now / 120),
+      g = this.g,
+      now = this.time.now,
+      shown = this.juice ? this.juice.frame(hr, r, now, g.over || !!g.dying) : r,
+      lp = this.juice?.pulse(now) ?? 0;
+    this.xp.width = Math.round(this.xpW * shown);
     // T6: birden çok bekleyen terfi varsa sayısı (kartlar tek tek, aralarında nefes payıyla gelir)
     const lbl = n > 1 ? `TERFİ ×${n}` : ready ? 'TERFİ HAZIR' : n > 0 ? 'İKRAMİYE' : 'TERFİ';
     if (this.xpLbl.getData('t') !== lbl) this.fitXpLbl(lbl);
     // dolmak üzereyken (≥%85) ya da hazırken parlar
-    this.xpGlow.setAlpha(ready ? 0.35 + 0.35 * pulse : r >= 0.85 ? 0.15 + 0.2 * pulse : 0);
-    this.xp.fillColor = ready && pulse > 0.5 ? 0xfff3b0 : COL.postitN;
+    this.xpGlow.setAlpha(
+      Math.max(lp * 0.8, ready ? 0.35 + 0.35 * pulse : r >= 0.85 ? 0.15 + 0.2 * pulse : 0),
+    );
+    this.xp.fillColor = lp > 0.5 || (ready && pulse > 0.5) ? 0xfff3b0 : COL.postitN;
     this.updateUlti();
     this.pad?.update(this.time.now);
   }
@@ -3327,6 +3341,35 @@ export class UIScene extends Phaser.Scene {
         shakeCss(this.g.cameras.main, 120, 2);
         this.tweens.add({ targets: m, alpha: 0, delay: 750, duration: 280, onComplete: () => m.destroy() });
       },
+    });
+  }
+  /**
+   * Terfi kartı açılışı (T7, `ui/hud-juice.ts lvlPlan`): ekranda kart yokken gerçek oyunda önce terfi anı (kahramanda
+   * halka + XP çubuğu nabzı; dünya zaten donuk: `choosing`), sonra kart katmanı alfa girişiyle. Elle adımlı kipte,
+   * yeniden çekimde, Danışman'ın sıradaki seçiminde eskisi gibi hemen. Beklerken gelen ikinci olay yok sayılır: kart
+   * açılınca güncel seçenekleri okur.
+   */
+  private openCards(opts: CardOption[]) {
+    const g = this.g;
+    if (this.lvlWait) return;
+    const plan = lvlPlan(g.juiceLive, !this.cards?.active);
+    if (!plan.wait) return this.showCards(opts);
+    const cam = g.cameras.main,
+      k = uiK(),
+      p = g.p;
+    this.juice?.moment(
+      ((p.x - cam.worldView.x) * cam.zoom) / k,
+      ((p.y - 10 - cam.worldView.y) * cam.zoom) / k,
+      this.time.now,
+    );
+    this.lvlWait = this.time.delayedCall(plan.wait, () => {
+      this.lvlWait = undefined;
+      if (!g.choosing || g.over || !this.sys.isActive()) return;
+      this.showCards(g.options);
+      const c = this.cards;
+      if (!c?.active) return;
+      c.setAlpha(0);
+      this.tweens.add({ targets: c, alpha: 1, duration: plan.fade });
     });
   }
   /**

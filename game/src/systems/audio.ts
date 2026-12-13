@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { pickStep } from './feel';
 import {
   GESTURES,
   enqueue,
@@ -132,6 +133,8 @@ class AudioEngine {
   private track: { name: Track; snd: Phaser.Sound.BaseSound } | null = null;
   private last: Partial<Record<Sfx, number>> = {};
   private pc = 0;
+  /** son puan toplama (AudioContext sn): art arda toplamada perde yükselir, ara verince baştan (systems/feel.ts) */
+  private pcAt = -1;
   private noise: AudioBuffer | null = null;
   private next = 0;
   private step = 0;
@@ -352,7 +355,10 @@ class AudioEngine {
       this.last[n] = now;
     }
     this.played[n] = (this.played[n] ?? 0) + 1;
-    if (n === 'pick') this.pc = (this.pc + 1) % 14;
+    if (n === 'pick') {
+      this.pc = pickStep(this.pc, this.pcAt < 0 ? Infinity : (now - this.pcAt) * 1000);
+      this.pcAt = now;
+    }
     const cents = o?.vary ? varyCents(o.vary, Math.random()) : 0;
     if (this.has(n)) {
       // puan toplarken perde art arda yükselir (osilatör sesindeki gibi)
