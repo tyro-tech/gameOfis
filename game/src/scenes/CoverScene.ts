@@ -36,8 +36,9 @@ import type { PersonaId } from '../data';
 const OUTLINE = '#15171c';
 const DARK = 0x22262e;
 type State = 'play' | 'menu' | 'leave';
-/** veda kartı satırı (T6): nötr; esprili sürüm onayda (docs/production/approvals/2026-12-13-plaza-quit.md) */
-const FAREWELL = 'Mesai bitti.';
+/** veda kartı satırı (T6; CEO onaylı 2026-12-13, docs/production/approvals/2026-12-13-plaza-quit.md seçenek 1) */
+// satır cümlede kırılır ("Yarın" ile "09:00" ayrı satıra düşmesin)
+const FAREWELL = 'Mesai bitti.\nYarın 09:00.';
 
 /**
  * Kapak / açılış v3 (kart FO2 → FO5 rev 2 → FO6, Cenk 2026-12-03; sahne Hale: art/opening-v3.ts; akış kuralları
