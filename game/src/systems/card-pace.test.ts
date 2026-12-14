@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { BAL, promoGap, type Balance } from './balance';
 import {
   bankXp,
+  barCap,
   canOpen,
+  capBar,
   consume,
+  extraUse,
+  floorGap,
   grantBonus,
   holdFor,
   nextKind,
@@ -213,4 +217,42 @@ describe('card-pace: akış modeli', () => {
       expect(log.bonus).toBe(log.granted); // her zarf = bir ikramiye kartı
       expect(log.granted).toBeGreaterThan(0);
     });
+});
+
+describe('card-pace: T39 tek kapı hız tavanı', () => {
+  it('veri: floorGap sv 1–3 20 sn, sv ile 2 sn artar, tavan 50', () => {
+    expect([1, 2, 3].map((l) => floorGap(l))).toEqual([20, 20, 20]);
+    expect(floorGap(10)).toBe(34);
+    expect(floorGap(40)).toBe(50);
+    expect(floorGap(1, { ...BAL, pace: { ...BAL.pace, card: { gap: 2.5, maxPending: 2 } } })).toBe(0);
+  });
+
+  it('toplu mail ne kadar puan getirirse getirsin çubuk floorGap dolmadan dolmaz', () => {
+    const s = fresh();
+    let lvAt = -1;
+    for (let t = 0; t <= 30; t += 0.1) {
+      s.xp += s.xpNext * 5; // her adımda beş çubuk puan
+      capBar(s, barCap(t, s.level));
+      if (bankXp(s, need) && lvAt < 0) lvAt = t;
+      expect(s.xp).toBeLessThanOrEqual(s.xpNext);
+    }
+    expect(lvAt).toBeGreaterThanOrEqual(floorGap(1) - 1e-9);
+    expect(lvAt).toBeLessThan(floorGap(1) + 0.2);
+  });
+
+  it('kart bekliyorken tavan dokunmaz; bozuk süre tavansız', () => {
+    const s = { ...fresh(), pending: 1, xp: 3 };
+    capBar(s, 0);
+    expect(s.xp).toBe(3);
+    expect(barCap(NaN, 1)).toBe(1);
+    expect(barCap(-5, 1)).toBe(0);
+  });
+
+  it('ek seçim: ilk 60 sn yok, ekran başına en çok 1, PICK_CAP aşılmaz', () => {
+    expect(extraUse(2, 1, 30, 3)).toBe(0);
+    expect(extraUse(2, 1, 61, 3)).toBe(1);
+    expect(extraUse(0, 1, 100, 3)).toBe(0);
+    expect(extraUse(3, 3, 100, 3)).toBe(0); // Danışman + tavan dolu
+    expect(extraUse(3, 2, 100, 3)).toBe(1);
+  });
 });

@@ -87,6 +87,42 @@ export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0)
 const min = (xs: number[]) => (xs.length ? Math.min(...xs) : null);
 const nn = (xs: (number | null)[]) => xs.filter((x): x is number => x != null && Number.isFinite(x));
 
+/** T39: iki ekran bu kadar gerçek sn'den yakınsa "ardışık ekran" (tek kapı kuralı: 0 olmalı). */
+export const BURST_S = 3;
+
+/**
+ * T39 tek kapı kart temposu (docs/design/2026-12-12-parametric-progression.md §7): tüm seçim ekranları (terfi, ikramiye,
+ * evrim, Fazla Mesai saat kartı; `promo[]` her ekranın açılışı, aynı ekrandaki 2/2 tek sayılır). Simülasyon ekranda
+ * donar: açılış − önceki açılış = önceki kapanıştan bu yana oynanış. Ölçüler: `scr60` (ilk 60 sn ekran, medyan) ve
+ * `scr60Max`, `scrRun` (koşu başı ekran, medyan), `scrGapMed` (ekranlar arası, medyan), `scrGapMin` (en kısa, tüm
+ * koşular), `scrBurst` (≤ BURST_S sn arayla açılan ekran, toplam).
+ */
+export function screenPace(R: RunRec[]): Metrics {
+  const W = R.filter((r) => Array.isArray(r.promo));
+  if (!W.length)
+    return { scr60: null, scr60Max: null, scrRun: null, scrGapMed: null, scrGapMin: null, scrBurst: null };
+  const gaps: number[] = [],
+    c60: number[] = [];
+  let burst = 0;
+  for (const r of W) {
+    const ts = r.promo!.map((x) => x.rt);
+    c60.push(ts.filter((t) => t <= 60).length);
+    for (let i = 1; i < ts.length; i++) {
+      const g = ts[i] - ts[i - 1];
+      gaps.push(g);
+      if (g <= BURST_S) burst++;
+    }
+  }
+  return {
+    scr60: med(c60),
+    scr60Max: Math.max(...c60),
+    scrRun: med(W.map((r) => r.promo!.length)),
+    scrGapMed: med(gaps),
+    scrGapMin: min(gaps),
+    scrBurst: burst,
+  };
+}
+
 /**
  * Koşu listesinin ölçüleri (`balance-gate.mjs` satırı ya da oyuncunun koşuları). `spread`: persona başına kazanma
  * farkı (yalnız --full). Ölçü yoksa (veri yok) null.
@@ -112,6 +148,7 @@ export function measure(R: RunRec[], tempo: Tempo, o: { spread?: boolean; maxLv?
     : null;
   m.picks = med(withPick.map((r) => r.pickT!.length));
   m.gemScr = mean(nn(R.map((r) => r.gem?.scrMean ?? null)));
+  Object.assign(m, screenPace(R));
   // terfi aralığı: ardışık terfi ekranları arası (sn), sonraki ekranın saatine göre (Fazla Mesai: tüm kart ekranları)
   const gaps: Record<Period | 'ot' | 'otLv', number[]> = { am: [], noon: [], pm: [], ot: [], otLv: [] };
   for (const r of R) {

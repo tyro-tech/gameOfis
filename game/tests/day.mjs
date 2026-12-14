@@ -140,10 +140,12 @@ try {
             G.dropPick('mailpick', p.x, p.y);
             G.step(dt);
             probe.mail = G.gems.length > 0 && G.gems.every((g) => g.mag);
-            const lv = G.pendingLv;
+            // T39 tek kapı: zarf ekran açmaz, sonraki terfi ekranına +1 seçim
+            const ex = G.extraPicks,
+              ch = G.choosing;
             G.dropPick('zarf', p.x, p.y);
             G.step(dt);
-            probe.zarf = G.choosing || G.pendingLv > lv;
+            probe.zarf = G.extraPicks === ex + 1 && G.choosing === ch;
           }
           if (G.p.hp < 40) G.p.hp = G.p.maxHp;
           if (forceAll && !forced && G.t >= 150) {
@@ -250,7 +252,7 @@ try {
   ok(pr.cay >= 30 && pr.cay < 32, `çay +30 can (${pr.cay})`);
   ok(pr.simit >= 60 && pr.simit < 62, `simit +60 can (${pr.simit})`);
   ok(pr.mail === true, 'toplu mail tüm puanları çeker');
-  ok(pr.zarf === true, 'zarf ikramiye seviyesi verir');
+  ok(pr.zarf === true, 'zarf ekran açmaz, sonraki terfiye +1 seçim (T39)');
   console.log('toplanan:', JSON.stringify(a.picked));
 
   const NEED = ['dakika', 'bot', 'fikir', 'torpilli', 'kidemli', 'hediye', 'onay'];
@@ -305,6 +307,7 @@ try {
     // hediye: puanın dörtte birini alır, öldürünce 5 gemle iade
     p.xp = 100;
     p.xpNext = 200; // seviye atlamasın (maaş, balance.json xp.salary, bir adımda < 0,5 puan)
+    G.cardClose = -1e9; // T39 hız tavanı çubuğu kırpmasın (puan elle kondu)
     const hd = G.spawn('hediye', p.x + 1, p.y);
     hd.hst = 'in';
     G.step(dt);

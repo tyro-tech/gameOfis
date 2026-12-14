@@ -73,6 +73,7 @@ import {
 import {
   applyChoice,
   pickPlan,
+  PICK_CAP,
   remainingAfter,
   type CardOption,
   type ModOption,
@@ -201,8 +202,12 @@ import {
 } from '../systems/balance';
 import {
   bankXp,
+  barCap,
   canOpen,
+  capBar,
   consume,
+  extraUse,
+  floorGap,
   grantBonus,
   holdFor,
   nextKind,
@@ -742,6 +747,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   cardKind: CardKind = 'terfi';
   /** bir sonraki terfi ekranının açılabileceği an (rt) */
   lvlReady = 0;
+  /** T39: son terfi ekranının kapandığı an (rt); çubuk buradan beri en çok (geçen / floorGap) dolar */
+  cardClose = 0;
+  /** T39: biriken ek seçim (zarf, boss ödülü, saat kartı): kendi ekranını açmaz, sonraki terfi ekranına +1 seçim */
+  extraPicks = 0;
+  /** T39: açık ekranda kullanılan ek seçim (İKRAMİYE etiketi) */
+  extraNow = 0;
   /** karaktere özel terfi ayrıcalıkları (data/perks.json, systems/perks.ts) */
   perks: Record<string, number> = {};
   storyT = 0;
@@ -1121,6 +1132,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       xpHold: 0,
       cardKind: 'terfi',
       lvlReady: 0,
+      cardClose: 0,
+      extraPicks: 0,
+      extraNow: 0,
       perks: {},
       storyT: 0,
       sinirT: 0,
@@ -2668,7 +2682,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.bosses = pruneDead(this.bosses);
     // terfi yağmuru olmasın (Cenk: "6-7 terfi üst üste"; T6 "next next kafasına sokar"): adım başına en çok 1
     // seviye, puanla en çok pace.card.maxPending bekleyen; fazlası çubukta bekler (systems/card-pace.ts)
-    this.lv((s) => bankXp(s, this.need));
+    // T39 tek kapı hız tavanı: önceki terfi ekranından beri çubuk en çok (geçen gerçek sn / floorGap(sv)) dolar
+    this.lv((s) => {
+      if (!this.tut) capBar(s, barCap(this.rt - this.cardClose, s.level));
+      bankXp(s, this.need);
+    });
     if (!this.tut) this.openingBeats();
     // gün başlığı "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi): karaktere özel "MESAİ BAŞLADI"
     // okunduktan sonra (prototipte 1,6 sn'ydi, ikisi üst üste biniyordu)
@@ -3662,9 +3680,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (!this.tut) this.title = careerTitle(this.persona, p.level);
     if (this.kit?.stat) this.recompute();
   }
-  /** İkramiye (zarf, boss ödülü): kart kuyruğa, SV ve puan çubuğu aynı kalır. */
+  /**
+   * İkramiye (zarf, boss ödülü, Fazla Mesai saat kartı). T39 tek kapı: kendi ekranını açmaz, çubuğu hızlandırmaz;
+   * sonraki terfi ekranına +1 seçim (`extraPicks`, card-pace `extraUse`). SV ve puan çubuğu aynı kalır.
+   */
   grantBonus(n = 1) {
-    this.lv((s) => grantBonus(s, n));
+    if (n > 0) this.extraPicks += n;
+  }
+  /** Fazla Mesai başlangıç paketi (başlıktan giriş): tek ekran, `ot.burst` seçim (T39 istisnası değil: tek ekran). */
+  starterScreen() {
+    this.lv((s) => grantBonus(s, 1));
   }
   /** Bekleyen terfi (puanla, SV'si artmış) kartı var mı: HUD "TERFİ HAZIR", maaş bekler. */
   terfiReady() {
@@ -3677,10 +3702,22 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.cardKind = nextKind({ pending: this.pendingLv, bonus: this.bonusLv }) ?? 'terfi';
     // T6: ekran başına tek terfi (toplu terfi yok; bekleyenler sırayla, aralarında nefes). Danışman (R19) aynı
     // terfide kalan kartlardan ikinci seçim (aynı ekran)
-    this.pickPlanQ = pickPlan(1, this.cfx.picks);
+    // T39: ikramiyeler (zarf, boss ödülü, saat kartı) bu ekrana ek seçim olarak gelir; Fazla Mesai başlangıç paketi
+    // tek ekranda `ot.burst` seçim
+    const base = this.cardKind === 'bonus' && this.ot?.burst ? this.ot.burst : this.cfx.picks;
+    this.extraNow = this.cardKind === 'bonus' ? 0 : extraUse(this.extraPicks, base, this.rt, PICK_CAP);
+    this.extraPicks -= this.extraNow;
+    this.pickPlanQ = pickPlan(1, base + this.extraNow);
     this.pickN = this.pickPlanQ.length;
     this.pickI = 1;
-    this.pickTag = this.pickN > 1 ? 'DANIŞMAN' : '';
+    this.pickTag =
+      this.pickN > 1
+        ? this.extraNow > 0
+          ? 'İKRAMİYE · +1 SEÇİM'
+          : this.cfx.picks > 1
+            ? 'DANIŞMAN'
+            : ''
+        : '';
     this.joy = null;
     this.options = f2Roll(this, true);
     this.events.emit('levelup', this.options);
@@ -3964,7 +4001,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Terfi ekranını kapat (seçim ya da Atla): bekleme, nefes, `chosen`. */
   private finishPick() {
     this.lv((s) => consume(s, this.cardKind));
-    this.lvlReady = readyAfterCard(this.rt, this.p.level);
+    // T39: bekleyen terfi varsa da sonraki ekran en erken floorGap sonra (ardışık ekran yok)
+    this.cardClose = this.rt;
+    this.lvlReady = Math.max(readyAfterCard(this.rt, this.p.level), this.rt + floorGap(this.p.level));
     this.choosing = false;
     this.options = [];
     this.pickSlow = PICK_SLOW;

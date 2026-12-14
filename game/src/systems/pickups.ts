@@ -74,8 +74,8 @@ export function applyPick(s: GameScene, k: PickKind, byMurat = false) {
     s.floatText(p.x, p.y - 30, 'Toplu mail!', '#a9d8ff');
     s.speech.quip('mail', 0.2, 0.6);
   } else if (k === 'zarf') {
-    s.grantBonus(); // ikramiye kartı (T6: eskiden "TERFİ!" açıp SV'yi artırmıyor, puan çubuğunu sıfırlıyordu)
-    s.floatText(p.x, p.y - 30, 'İkramiye!', '#ffc94d');
+    s.grantBonus(); // T39 tek kapı: ekran açmaz, sonraki terfi ekranına +1 seçim (çubuğu hızlandırmaz)
+    s.floatText(p.x, p.y - 30, 'İkramiye! +1 seçim', '#ffc94d');
     s.speech.quip('zarf', 0.3, 0.8);
   }
 }

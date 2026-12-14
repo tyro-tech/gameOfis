@@ -314,4 +314,20 @@ describe('hurtBreakdown (F2G: hurtPm kaynağa dökümü)', () => {
   it('döküm verisi yoksa null', () => {
     expect(hurtBreakdown(runs)).toBeNull();
   });
+
+  it('T39: seçim ekranı temposu (ilk 60 sn, aralık, ardışık ekran); promo yoksa null', async () => {
+    const { measure, screenPace } = await import('./playtest-metrics');
+    const base = { win: true, t: 900, lv: 12, maxHp: 100, hurt: 0 };
+    const pr = (...ts: number[]) => ts.map((rt, i) => ({ rt, h: 9, lv: i + 2 }));
+    const m = measure(
+      [
+        { ...base, promo: pr(20, 41, 70, 110) },
+        { ...base, promo: pr(16, 18, 40, 100) }, // 2 sn arayla iki ekran: ardışık
+      ],
+      'quick',
+    );
+    expect([m.scr60, m.scr60Max, m.scrRun, m.scrGapMin, m.scrBurst]).toEqual([3, 3, 4, 2, 1]);
+    expect(m.scrGapMed).toBe(29);
+    expect(screenPace([base]).scrGapMin).toBeNull();
+  });
 });

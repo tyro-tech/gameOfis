@@ -76,7 +76,17 @@ export interface DropCfg {
 }
 export interface Balance {
   /** F6B: tek tempo (tam mesai kalktı); anahtar `quick` veri uyumu için kaldı */
-  pace: { quick: PaceCfg; card: { gap: number; maxPending: number } };
+  pace: {
+    quick: PaceCfg;
+    card: {
+      gap: number;
+      maxPending: number;
+      /** T39 hız tavanı (card-pace `floorGap`): önceki seçim ekranından sonra çubuk en erken bu kadar gerçek sn'de dolar */
+      floor?: { base: number; per: number; from: number; max: number };
+      /** T39 ek seçim (zarf, boss ödülü, saat kartı): ekran başına en çok, ilk `after` gerçek sn'de kullanılmaz */
+      extra?: { max: number; after: number };
+    };
+  };
   week: {
     hp: Ramp;
     spawn: Ramp;
@@ -380,6 +390,12 @@ export function balanceProblems(b: unknown): string[] {
     'xp.salary.T',
     'pace.card.gap',
     'pace.card.maxPending',
+    'pace.card.floor.base',
+    'pace.card.floor.per',
+    'pace.card.floor.from',
+    'pace.card.floor.max',
+    'pace.card.extra.max',
+    'pace.card.extra.after',
     'promo.gap.min',
     'promo.gap.from',
     'promo.gap.per',

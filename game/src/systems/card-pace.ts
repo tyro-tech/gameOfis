@@ -11,6 +11,9 @@
  *   ekonomisi: bekleyen kart varken toplanan puan birikmez); ikramiye çubuktaki ilerlemeyi silmez.
  * - Aynı anda tek seçim ekranı; bir ekran (kart, ara sahne, boss girişi, mola, nefes kartı) kapandıktan sonra sonraki
  *   kart en erken `gap` oyun sn sonra; terfi→terfi arası `promo.gap` daha uzunsa o. Önce terfi, sonra ikramiye.
+ * - T39 tek kapı (docs/design/2026-12-12-parametric-progression.md §9): ekranı yalnız terfi çubuğu açar; zarf, boss
+ *   ödülü ve Fazla Mesai saat kartı sonraki terfi ekranına ek seçimdir (`extraUse`; `grantBonus` yalnız Fazla Mesai
+ *   başlangıç paketinin tek ekranı). Çubuk önceki ekrandan sonra en çok `geçen / floorGap(sv)` dolar (`barCap`).
  */
 import { BAL, promoGap, type Balance } from './balance';
 
@@ -90,3 +93,38 @@ export const holdFor = (rt: number, ready: number, b: Balance = BAL) => Math.max
 /** Kart şimdi açılabilir mi: bekleyen var, başka ekran yok, nefes payı doldu. */
 export const canOpen = (pending: number, busy: boolean, rt: number, ready: number) =>
   pending > 0 && !busy && rt >= ready;
+
+/**
+ * T39 tek kapı hız tavanı (belge 2026-12-12-parametric-progression §7): sv `lv`'den sonraki terfi çubuğu, önceki seçim
+ * ekranı kapandıktan sonra en erken bu kadar gerçek sn'de dolar. `pace.card.floor` yoksa 0 (tavan yok).
+ */
+export function floorGap(lv: number, b: Balance = BAL): number {
+  const F = b.pace.card.floor;
+  if (!F) return 0;
+  const l = Number.isFinite(lv) ? lv : 1,
+    g = Math.min(F.max, F.base + F.per * Math.max(0, l - F.from));
+  return Number.isFinite(g) && g > 0 ? g : 0;
+}
+
+/** Çubuğun şu an en çok dolabileceği oran (0–1): kapanıştan beri geçen gerçek sn / floorGap. */
+export function barCap(since: number, lv: number, b: Balance = BAL): number {
+  const g = floorGap(lv, b);
+  if (!(g > 0)) return 1;
+  return Math.min(1, Math.max(0, Number.isFinite(since) ? since / g : 1));
+}
+
+/** Tavanı uygula: çubuk `cap × eşik` üstüne çıkmaz (fazlası çubuğa girmez). Kart bekliyorsa dokunmaz. */
+export function capBar(s: LvState, cap: number): void {
+  if (s.pending > 0 || !(cap < 1) || !(s.xpNext > 0)) return;
+  s.xp = Math.min(s.xp, s.xpNext * Math.max(0, cap));
+}
+
+/**
+ * T39 ek seçim: bu terfi ekranında kullanılacak ek seçim (zarf, boss ödülü, saat kartı). `banked` biriken, `base`
+ * ekranın kendi seçimi (Danışman 2), `cap` ekran başına seçim tavanı (PICK_CAP). İlk `extra.after` gerçek sn'de 0.
+ */
+export function extraUse(banked: number, base: number, rt: number, cap: number, b: Balance = BAL): number {
+  const X = b.pace.card.extra ?? { max: 1, after: 60 };
+  if (!(banked > 0) || rt < X.after) return 0;
+  return Math.max(0, Math.min(Math.floor(banked), X.max, cap - Math.max(1, base)));
+}

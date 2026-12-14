@@ -167,9 +167,9 @@ export function startOt(g: GameScene, entry: OtEntry) {
     g.dayTags = [];
     g.rule = 'ot';
     g.p.revive = (PERSONA[g.persona].revive || 0) + Save.up('rapor');
-    // başlangıç paketi: `starter` kart tek tek (choose → otChosen); T1 (CEO 2026-12-12): SV artırmayan ikramiye kartı
+    // başlangıç paketi: T39 tek kapı, `starter` seçim tek ekranda (1/3, 2/3, 3/3); SV artırmayan ikramiye ekranı
     g.pendingLv = g.bonusLv = 0;
-    g.grantBonus(1);
+    g.starterScreen();
     g.lvlReady = 0;
   } else {
     g.agenda = null;
@@ -396,20 +396,16 @@ export function otContinue(g: GameScene, curse: string | null) {
   }
   // çay: lanet seçildikten sonra (Çaysız Gün bilinçli risk)
   if (!g.dfx.regen0) g.p.hp = Math.min(g.p.maxHp, g.p.hp + g.p.maxHp * T().tea);
-  g.grantBonus(1); // saat başı garanti kart: ikramiye (SV artmaz, ekran "İKRAMİYE!"; T1, CEO 2026-12-12)
+  g.grantBonus(1); // saat başı garanti kart: T39'dan beri ekran açmaz, sonraki terfi ekranına +1 seçim (SV artmaz)
   g.lvlReady = holdFor(g.rt, g.lvlReady); // T6: nefes kartından hemen sonra terfi kartı değil, kısa nefes
   g.events.emit('otResumed');
   return true;
 }
 
-/** Kart seçildi: başlangıç paketinde sıradaki (ikramiye) kart, T6'dan beri kısa nefesten sonra (toplu overlay yok). */
+/** Ekran kapandı: başlangıç paketi (T39: tek ekranda `starter` seçim) bitti. */
 export function otChosen(g: GameScene) {
   const o = g.ot;
-  if (!o || o.burst <= 0) return;
-  if (--o.burst > 0) {
-    g.grantBonus(1);
-    g.lvlReady = holdFor(g.rt, g.rt); // T6: paketin kartları da tek tek, aralarında pace.card.gap
-  }
+  if (o && o.burst > 0) o.burst = 0;
 }
 
 /** Nefes kartında "Eve git". */

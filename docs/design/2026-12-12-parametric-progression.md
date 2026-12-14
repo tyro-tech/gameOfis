@@ -2,7 +2,7 @@
 title: Parametrik terfi temposu, 3 kademe ve gem şansı (Kart T30b)
 owner: game-designer
 status: draft
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Parametrik terfi temposu (Kart T30b)
@@ -333,3 +333,62 @@ Kabul ölçütleri:
   ama "bir şey olmuyor" hissine dönmemeli. Cenk telefonda oynayıp onaylamalı (playtest gerekli; bot his ölçmez).
 - **Değişen kollar:** zorluk tarafındaki kollar (`bossHp`, `bossDmg`, `hpT`) güç eğrisiyle birlikte değişiyor. Bunlar
   CEO'nun izin verdiği kollar, ama Hikâye'nin 3. hafta finalinde de ölçülmeli (ölçülmedi).
+
+## 9. T39: tek kapı kart temposu (2026-12-14)
+
+Cenk (2026-12-14): terfi, ikramiye ve evrim üst üste olmasın; çubuk dolunca ekran açılsın; çubuk 20–25 sn'den önce,
+oyuncu ne yaparsa yapsın, dolmasın; ilk 60 sn en çok 3 seçim, sonrası seviyeye göre. §1 bütçesi ve §6.1 Fazla Mesai
+bütçesi (a2d70d7) korundu; tavan üstüne eklendi.
+
+**Kurallar (kod `systems/card-pace.ts` `floorGap`, `barCap`, `capBar`, `extraUse`; veri `balance.json` `pace.card`):**
+
+1. **Tek kapı.** Seçim ekranını yalnız terfi çubuğu açar. Zarf, boss ödülü (zarf) ve Fazla Mesai saat kartı kendi
+   ekranını açmaz, çubuğu da hızlandırmaz. Her biri `extraPicks`'e +1 yazar; sonraki terfi ekranında **aynı kartlardan
+   ek seçim** olur (`İKRAMİYE · +1 SEÇİM`, `1/2` → `2/2`; Danışman'ın mevcut ikinci seçim yolu). Ekran başına en çok
+   `extra.max` 1, toplam seçim `PICK_CAP` 3; ilk `extra.after` 60 gerçek sn'de kullanılmaz, birikir, kaybolmaz.
+   Evrim ayrı pencere değil: terfi ekranında ilk seçenek, altın kutu (değişmedi).
+2. **Hız tavanı.** Önceki terfi ekranı kapandıktan sonra çubuk en çok `geçen gerçek sn / floor(sv)` oranında dolar;
+   fazlası (toplu mail, kalabalık, boss puanı, maaş) çubuğa girmez. Bekletme değil: çubuk görünür dolar, dolunca ekran
+   açılır.
+
+   `floor(sv) = min(max, base + per × max(0, sv − from))`, `base` 20, `per` 2, `from` 3, `max` 50
+   → sv 1–3: 20 sn, sv 6: 26, sv 10: 34, sv 18+: 50.
+
+   §1 bütçesinin doğal aralığı sv 4'ten sonra 40–48 sn; tavan çoğunlukla yalnız patlamada bağlar. Bekleyen terfi
+   varken de sonraki ekran kapanıştan en erken `floor(sv)` sonra (ardışık ekran yok).
+3. **İlk 60 sn.** sv 1–3 tavanı 20 sn: ekranlar en erken 20, 40, 60. sn'de. Bot ölçümünde üçüncü ekran 60. sn'yi
+   hep az farkla geçiyor: ilk dakikada 2 ekran, 2 seçim. Fazla Mesai başlıktan girişte başlangıç paketi
+   (`overtime.json` `starter` 3) **tek ekran, 3 seçim** (1/3, 2/3, 3/3); ilk terfi §6.1 bütçesiyle 60. sn'den sonra.
+   Ayrı bir istisna kuralı gerekmedi.
+4. **Boss.** Ekran yalnız `choosing`, ara sahne ve boss girişi kartı kapalıyken açılır (değişmedi).
+
+**Kapı (`balance.json` `targets`, `hard` listesinde, nöbetçide de):** `scrGapMin` ekranlar arası en kısa ≥ 20 sn,
+`scrBurst` (≤ 3 sn arayla iki ekran) 0, `pick60Max` ilk 60 sn seçim ≤ 3. Profiller: zayıf, orta, güçlü; mesai ve Fazla
+Mesai. Ölçü kodu `playtest-metrics.ts` `screenPace`: tüm ekranlar, aynı ekrandaki 2/2 tek ekran. Ekran sırasında
+simülasyon durur; açılış − önceki açılış = kapanıştan beri oynanış. `gapOt` hedefi 18–35 → 30–55 sn: saat kartı
+artık ayrı ekran değil, aralık terfi aralığına döndü.
+
+**Önce / sonra.** Komut: `balance-gate.mjs`. Önce ve ara ölçüm `GATE_ROWS=orta`, N 4 × 4 persona; Fazla Mesai
+`--full`, N 6. Son ölçüm `--full`, N 16, S0 1. Ölüm = 1 − kazanma.
+
+| Satır (orta) | Ölüm önce | Ölüm ara | Ölüm son (N 16) | İlk 60 sn ekran / seçim | Ekran/koşu | Seçim/koşu | Aralık medyan / en kısa (sn) | Ardışık (≤ 3 sn) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pzt h1 | %19 | %19 | %12 | 3 / 3 → 2 / 2 | 13 → 9 | 13 → 12 | 24,5 / 3,7 → 37,4 / 20,1 | 0 → 0 |
+| Cum h1 | %31 | %44 | %34 | 3 / 3 → 2 / 2 | 13 → 9 | 13 → 12 | 26,8 / 3,1 → 37,5 / 20,1 | 0 → 0 |
+| Cum h3 | %56 | %44 | %47 | 3 / 3 → 2 / 2 | 12 → 9 | 12 → 12 | 26,6 / 3,1 → 36,1 / 20,1 | 0 → 0 |
+| Fazla Mesai | saat 240 | 230 | 230 | 3 / 3 → 1 / 3 | 18 → 10 | 18 → 16 | 22,6 / 2,6 → 47,5 / 20,5 | 48 → 0 |
+
+Önce ve ara N 4 (gürültü ±12 puan); son N 16, §6.5/§6.6 N 16 referansıyla (Pzt %12,5 / Cum h1 %31,3 / Cum h3 %46,9,
+Fazla Mesai ~235) gürültü içinde. Güç açığı yok sayıldı: seçim/koşu 12–13 → 12 (ikramiye ek seçim olarak geri geliyor),
+ölüm bandı aynı; telafi gerekmedi, kart gücü ve zarf ödülü değişmedi. Güçlü (son): ölüm Pzt %12, Cum h1 %28, Cum h3
+%39, Fazla Mesai saat 350 (§6.6 ile aynı). Yeni kurallar 11 satırın hepsinde OK (`scrGapMin` 20,1–20,9, `scrBurst` 0,
+`pick60Max` ≤ 3).
+
+**Açık:**
+- Zayıf profil: seçim/koşu Pzt 11 → 9 (N 4 önce), kazanma Pzt %38 → %33 (bantta, %30–60). Zayıfın terfisi seyrek,
+  ekran başına 1 ek seçim tavanı ikramiyeyi biriktiriyor; mesai sonunda kullanılmayan ek seçim kayboluyor. Aday:
+  `extra.max` 2 (ölçülmedi).
+- `evoRun` orta 0,44–0,58 (önce 0,44–0,56): ek seçim evrimi yeniden çekmiyor; ekran sayısı düştüğü için izlenmeli.
+- Kapının bu işten önce de KIRMIZI olan ölçüleri (`enemyNoon`, `hurtPm`, havuz `spread`, Cum zayıf kazanma) aynı
+  değerlerde; bu iş dokunmadı.
+- His: ilk dakikada 2 seçim (önce 3). Cenk telefonda oynayıp onaylamalı; bot his ölçmez.

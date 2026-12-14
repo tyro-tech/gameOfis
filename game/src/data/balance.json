@@ -26,7 +26,11 @@
       "_gap": "bir seçim ekranı (terfi/ikramiye kartı, ara sahne, boss giriş kartı, mola, Fazla Mesai nefes kartı) kapandıktan sonra sonraki kart en erken bu kadar oyun sn sonra açılır; terfi→terfi arasında promo.gap daha uzunsa o geçerli",
       "gap": 2.5,
       "_maxPending": "kuyrukta bekleyen kart tavanı (puanla gelen terfi bunun altındayken eklenir); tavandayken puan çubukta bekler (en çok bir tam çubuk), sayaç atlamaz. Terfi beklerken taşan puan yine xp.overflowKeep (bugün 0: tavan fiilen 1). İkramiye (zarf) tavana takılmaz, hiç kaybolmaz",
-      "maxPending": 2
+      "maxPending": 2,
+      "_floor": "T39 tek kapı hız tavanı (Cenk 2026-12-14: 'çubukta dolmasın 20-25 saniyeden erken ne yaparsak yapalım'; belge 2026-12-12-parametric-progression §7): önceki terfi ekranı kapandıktan sonra çubuk en çok (geçen gerçek sn / floor(sv)) oranında dolabilir; floor(sv) = min(max, base + per × max(0, sv − from)). Fazla puan (toplu mail, kalabalık dalga, boss, maaş) çubuğa girmez. sv 1–3: 20 sn (ilk 60 sn en çok 3 ekran), sv 10: 34, sv 18+: 50. Bütçenin doğal aralığı (§1, sv 4+ ~40–48 sn) çoğu zaman bunun üstünde: tavan yalnız patlamada bağlar",
+      "floor": { "base": 20, "per": 2, "from": 3, "max": 50 },
+      "_extra": "T39 ek seçim: zarf, boss ödülü ve Fazla Mesai saat kartı kendi ekranını açmaz; her biri sonraki terfi ekranına +1 seçim (aynı kartlardan, 'İKRAMİYE 2/2'). Ekran başına en çok max (Danışman dahil PICK_CAP 3); ilk after gerçek sn'de kullanılmaz (ilk dakika en çok 3 seçim), bekler, kaybolmaz",
+      "extra": { "max": 1, "after": 60 }
     }
   },
   "week": {
@@ -437,7 +441,10 @@
       "bossNoonMin",
       "bossPmMed",
       "bossPmMin",
-      "floorPm"
+      "floorPm",
+      "pick60Max",
+      "scrGapMin",
+      "scrBurst"
     ],
     "metrics": {
       "gapAmMed": {
@@ -633,9 +640,9 @@
         }
       },
       "gapOt": {
-        "_": "Fazla Mesai terfi aralığı medyanı (18:00 açılış paketi hariç; yalnız --full)",
+        "_": "Fazla Mesai seçim ekranı aralığı medyanı (18:00 açılış paketi hariç; yalnız --full). T39 tek kapı: saat kartı artık ekran açmaz (sonraki terfiye +1 seçim), aralık terfi aralığına döndü; 18–35 → 30–55 (orta N 6: 45 sn; hız tavanı floor(sv 10) 34 sn, bütçe gLate 40)",
         "orta,guclu": {
-          "ot": [18, 35]
+          "ot": [30, 55]
         }
       },
       "gapOtMin": {
@@ -689,6 +696,18 @@
         "orta,guclu": {
           "quick": [10, 16]
         }
+      },
+      "pick60Max": {
+        "_": "T39 (Cenk 2026-12-14 'ilk 60 saniye 3 kere seçebilsin max'): ilk 60 gerçek sn'de seçilen kart, en çok (tüm koşular; ek seçim ve Fazla Mesai başlangıç paketi dahil)",
+        "zayif,orta,guclu": { "quick": [null, 3], "ot": [null, 3] }
+      },
+      "scrGapMin": {
+        "_": "T39 tek kapı: seçim ekranları (terfi, evrim, Fazla Mesai başlangıç paketi; ikramiye ve saat kartı artık ekran açmaz) arası en kısa gerçek sn, tüm koşular (belge §7: hız tavanı floor(sv) ≥ 20 sn; istisna yok)",
+        "zayif,orta,guclu": { "quick": [20, null], "ot": [20, null] }
+      },
+      "scrBurst": {
+        "_": "T39 tek kapı: 3 gerçek sn içinde art arda açılan seçim ekranı sayısı (tüm koşular toplamı); ardışık ekran olmaz",
+        "zayif,orta,guclu": { "quick": [0, 0], "ot": [0, 0] }
       }
     }
   }
