@@ -8,6 +8,7 @@ import {
   consume,
   extraUse,
   floorGap,
+  inBossCalm,
   grantBonus,
   holdFor,
   nextKind,
@@ -248,11 +249,24 @@ describe('card-pace: T39 tek kapı hız tavanı', () => {
     expect(barCap(-5, 1)).toBe(0);
   });
 
-  it('ek seçim: ilk 60 sn yok, ekran başına en çok 1, PICK_CAP aşılmaz', () => {
+  it('ek seçim: ilk 60 sn yok, ekran başına en çok extra.max (2), PICK_CAP aşılmaz', () => {
+    expect(BAL.pace.card.extra?.max).toBe(2);
     expect(extraUse(2, 1, 30, 3)).toBe(0);
-    expect(extraUse(2, 1, 61, 3)).toBe(1);
+    expect(extraUse(2, 1, 61, 3)).toBe(2);
+    expect(extraUse(1, 1, 61, 3)).toBe(1);
     expect(extraUse(0, 1, 100, 3)).toBe(0);
     expect(extraUse(3, 3, 100, 3)).toBe(0); // Danışman + tavan dolu
     expect(extraUse(3, 2, 100, 3)).toBe(1);
+  });
+});
+
+describe('card-pace: T40 boss girişi sakin payı', () => {
+  it('girişten sonraki bossCalm (5) sn içinde ekran yok, sonra serbest; giriş yoksa serbest', () => {
+    expect(BAL.pace.card.bossCalm).toBe(5);
+    expect(inBossCalm(0)).toBe(true);
+    expect(inBossCalm(4.9)).toBe(true);
+    expect(inBossCalm(5)).toBe(false);
+    expect(inBossCalm(Infinity)).toBe(false);
+    expect(inBossCalm(10 + 1e9)).toBe(false);
   });
 });

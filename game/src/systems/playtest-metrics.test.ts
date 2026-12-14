@@ -322,11 +322,13 @@ describe('hurtBreakdown (F2G: hurtPm kaynağa dökümü)', () => {
     const m = measure(
       [
         { ...base, promo: pr(20, 41, 70, 110) },
-        { ...base, promo: pr(16, 18, 40, 100) }, // 2 sn arayla iki ekran: ardışık
+        { ...base, promo: [...pr(16, 18, 40), { rt: 100, h: 12, lv: 9, b: true, bi: true }] }, // 2 sn arayla iki ekran: ardışık
       ],
       'quick',
     );
-    expect([m.scr60, m.scr60Max, m.scrRun, m.scrGapMin, m.scrBurst]).toEqual([3, 3, 4, 2, 1]);
+    expect([m.scr60, m.scr60Max, m.scrRun, m.scrGapMin, m.scrBurst, m.scrBoss, m.scrBossIntro]).toEqual([
+      3, 3, 4, 2, 1, 1, 1,
+    ]);
     expect(m.scrGapMed).toBe(29);
     expect(screenPace([base]).scrGapMin).toBeNull();
   });

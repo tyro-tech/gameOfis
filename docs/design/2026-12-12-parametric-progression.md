@@ -392,3 +392,37 @@ Fazla Mesai ~235) gürültü içinde. Güç açığı yok sayıldı: seçim/koş
 - Kapının bu işten önce de KIRMIZI olan ölçüleri (`enemyNoon`, `hurtPm`, havuz `spread`, Cum zayıf kazanma) aynı
   değerlerde; bu iş dokunmadı.
 - His: ilk dakikada 2 seçim (önce 3). Cenk telefonda oynayıp onaylamalı; bot his ölçmez.
+
+## 10. T40: ek seçim kaybı ve boss girişi sakin payı (2026-12-14)
+
+**Karar (CEO, tam yetki; seçenek c).** Boss sahadayken seçim ekranı serbest (Cenk'in onayladığı oynanış). Yalnız boss
+giriş kartı / VS açıkken ve boss girişinden sonraki `pace.card.bossCalm` = 5 gerçek sn içinde ekran açılmaz. Giriş anı,
+boss doğuşu ile giriş kartının son açık karesinden hangisi sonsa odur. O an dolan terfi bekler, sakin pay bitince hemen
+açılır; `floorGap` (≥ 20 sn) kuralı aynen geçerli. Kod: `inBossCalm` (`systems/card-pace.ts`), GameScene `bossIntroAt`,
+`revealing` kuralından ayrı satır.
+
+**Ek seçim kaybı.** T39'da ekran başına 1 ek seçim tavanı, zayıf profilin ikramiyelerini mesai sonuna kadar biriktirip
+yakıyordu. `pace.card.extra.max` 1 → 2 (CEO onaylı). İlk 60 sn kuralı (`extra.after`, `PICK_CAP` 3) değişmedi.
+
+**Kapı.** Yeni sert kural `scrBossIntro` = 0 (boss girişinden sonraki 5 sn içinde açılan ekran, tüm koşular). `scrBoss`
+(boss sahadayken açılan ekran) yalnız bilgi ölçüsü, hedefsiz. Bot `promo[]` kaydına `b` ve `bi` bayrakları eklendi.
+
+**Ölçüm (tek koşu).** `GATE_ROWS=zayıf` ve `GATE_ROWS=orta`, N 4 × 4 persona, S0 1; `GATE_ROWS="Fazla Mesai orta"`
+`--full`, N 6. Referans T39 (3201ab4), aynı komut ve tohum. Ölüm = 1 − kazanma.
+
+| Satır | Ölüm T39 → T40 | Seçim/koşu | Ekran/koşu | Aralık en kısa (sn) | Ardışık | Boss sahada açılan | Girişte (5 sn) açılan |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pzt zayıf | %62 → %56 | 9 → 9 | 7 → 9 | 20,1 → 20,1 | 0 | 69 → 78 | – → 0 |
+| Cum h1 zayıf | %94 → %94 | 6 → 6 | 6 → 6 | 20,2 → 20,2 | 0 | 60 → 58 | – → 0 |
+| Cum h3 zayıf | %100 → %100 | 5 → 5 | 5 → 5 | 20,7 → 20,7 | 0 | 50 → 50 | – → 0 |
+| Pzt orta | %19 → %6 | 12 → 12 | 9 → 9 | 20,1 → 20,1 | 0 | 72 → 75 | – → 0 |
+| Cum h1 orta | %44 → %44 | 11 → 12 | 9 → 9 | 20,2 → 20,2 | 0 | 69 → 70 | – → 0 |
+| Cum h3 orta | %44 → %44 | 12 → 12 | 10 → 9 | 20,1 → 20,1 | 0 | 71 → 69 | – → 0 |
+| Fazla Mesai orta | saat 230 → 240 | 16 → 18 | 10 → 10 | 20,5 → 20,5 | 0 | 58 → 61 | – → 0 |
+
+N 4'te gürültü ±12 puan; ölüm bandı T39 ile aynı gürültüde, Pzt orta %6 iyi yönde ve gürültü sınırında. Zayıfın seçimi
+eşit, Pzt'de ekran sayısı 7 → 9: ek seçim artık yanmıyor, ama zayıf terfide ekran zaten tek seçimlik kalıyordu.
+`pick60Max` ≤ 3, `scrGapMin` ≥ 20, `scrBurst` 0, `scrBossIntro` 0 tüm satırlarda.
+
+**Açık:** Cum zayıf kazanma (%6 / %0) T39 öncesinden beri bandın altında; bu iş dokunmadı. Sakin payın his kontrolü
+(boss girişinden sonra dolu çubuğun 5 sn beklemesi) Cenk'in telefon oyununa kalır.

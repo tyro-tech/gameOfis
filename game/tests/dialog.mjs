@@ -529,7 +529,11 @@ try {
       }
       // F2: kartta söylenen cevap sahada ikinci kez balon olmaz
       if (log.reply && G.bubbles.some((b) => b.style === 'hero' && b.text === log.reply)) log.dup = true;
-      if (log.introAt >= 0 && log.introEnd < 0 && !G.revealing) log.introEnd = U.time.now;
+      if (log.introAt >= 0 && log.introEnd < 0 && !G.revealing) {
+        log.introEnd = U.time.now;
+        // T40: terfi girişten bossCalm (5) sn sonra açılır; bekleyen cevap kart kapanınca okunur
+        log.armed = G.introReply?.text ?? null;
+      }
       if (log.cardsAt < 0 && G.choosing) log.cardsAt = U.time.now;
       if (!G.over) requestAnimationFrame(tick);
     };
@@ -555,7 +559,7 @@ try {
   // F2: terfi kartını seç, dünya aksın; bekleyen boss repliği (kartta söylendi) tükenene dek sahada balon aranır
   await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
-    window.__ov.armed = G.introReply?.text ?? null;
+    window.__ov.armed ??= G.introReply?.text ?? null;
   });
   await pg
     .waitForFunction(

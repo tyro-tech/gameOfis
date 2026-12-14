@@ -90,6 +90,13 @@ export const readyAfterCard = (rt: number, level: number, b: Balance = BAL) =>
 /** Başka bir seçim ekranı açık (ara sahne, boss girişi, mola, nefes kartı): kart en erken kapanıştan `gap` sonra. */
 export const holdFor = (rt: number, ready: number, b: Balance = BAL) => Math.max(ready, rt + b.pace.card.gap);
 
+/**
+ * T40 boss girişi sakin payı (CEO kararı c): son boss girişinden (doğuş ya da giriş kartı kapanışı, hangisi sonsa) beri
+ * `pace.card.bossCalm` gerçek sn geçmediyse ekran açılmaz. `since` = rt − giriş anı (giriş yoksa çok büyük).
+ */
+export const inBossCalm = (since: number, b: Balance = BAL) =>
+  since >= 0 && since < (b.pace.card.bossCalm ?? 0);
+
 /** Kart şimdi açılabilir mi: bekleyen var, başka ekran yok, nefes payı doldu. */
 export const canOpen = (pending: number, busy: boolean, rt: number, ready: number) =>
   pending > 0 && !busy && rt >= ready;

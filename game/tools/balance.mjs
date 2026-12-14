@@ -414,7 +414,8 @@ for (const K of STRESS)
           let hurt = 0,
             minHp = 1,
             f = 0,
-            lastHp = p.hp;
+            lastHp = p.hp,
+            revEnd = -1e9; // T40: boss giriş kartının son açık olduğu an (G.rt)
           // E6b takılma: joystick basılıyken istenen yolun %40'ından azını yürüyen adım oranı (`blk.b`, duvarsızda da
           // ~%4,5 taban: dondurma, sersemleme, yavaşlatma); duvar payı `blk.w`: bu adımda istenen yönde ayak kutusu duvara
           // değiyor (yalnız duvarlı run)
@@ -458,7 +459,16 @@ for (const K of STRESS)
             if (G.choosing && stepped) {
               // yeni terfi ekranı (aynı ekrandaki 2/2 ve kuyruktaki terfiler adım atmadan seçilir: tek ekran)
               stepped = false;
-              promo.push({ rt: +(f * dt).toFixed(2), h: hourKey(), lv: p.level, w: waited });
+              promo.push({
+                rt: +(f * dt).toFixed(2),
+                h: hourKey(),
+                lv: p.level,
+                w: waited,
+                b: G.bosses.some((x) => !x.dead && !x.seg), // T40 bilgi: boss sahadayken açıldı
+                // T40 sert kural: boss doğuşundan ya da giriş kartı kapanışından sonraki 5 sn içinde açıldı mı
+                bi:
+                  G.rt - revEnd < 5 || G.bosses.some((x) => !x.dead && !x.seg && G.rt - (x.born ?? -1e9) < 5),
+              });
               waited = false;
               H().promo++;
             }
@@ -607,6 +617,7 @@ for (const K of STRESS)
                 x0 = p.x,
                 y0 = p.y;
               G.step(dt);
+              if (G.revealing) revEnd = G.rt;
               if (j) {
                 const want = p.spd * dt;
                 blk.n++;

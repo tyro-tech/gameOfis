@@ -208,6 +208,7 @@ import {
   consume,
   extraUse,
   floorGap,
+  inBossCalm,
   grantBonus,
   holdFor,
   nextKind,
@@ -753,6 +754,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   extraPicks = 0;
   /** T39: açık ekranda kullanılan ek seçim (İKRAMİYE etiketi) */
   extraNow = 0;
+  /** T40: son boss girişi (doğuş ya da giriş kartının son açık karesi, rt); sonraki bossCalm sn ekran yok */
+  bossIntroAt = -1e9;
   /** karaktere özel terfi ayrıcalıkları (data/perks.json, systems/perks.ts) */
   perks: Record<string, number> = {};
   storyT = 0;
@@ -1135,6 +1138,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       cardClose: 0,
       extraPicks: 0,
       extraNow: 0,
+      bossIntroAt: -1e9,
       perks: {},
       storyT: 0,
       sinirT: 0,
@@ -1707,6 +1711,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (e.boss) {
       e.born = this.rt;
       this.bosses.push(e);
+      if (!e.seg) this.bossIntroAt = this.rt; // T40 sakin payı girişten sayılır
     }
     this.en.push(e);
     return e;
@@ -2707,7 +2712,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // aynı anda tek seçim ekranı (T6): terfi kartı bir önceki ekran (kart, ara sahne, boss girişi, mola, nefes kartı)
     // kapandıktan en az pace.card.gap sn sonra; terfi→terfi promo.gap (B5: olay + kart Cut'ın arkasında açılıyordu)
     if (this.cutting || this.revealing) this.lvlReady = holdFor(this.rt, this.lvlReady);
-    if (canOpen(this.pendingLv, this.choosing || this.cutting || this.revealing, this.rt, this.lvlReady))
+    // T40 (CEO kararı c): boss sahadayken ekran serbest; yalnız giriş kartı açıkken ve girişten sonraki
+    // pace.card.bossCalm sn açılmaz (o an dolan terfi bekler, sonra hemen; floorGap kuralı geçerli)
+    if (this.revealing) this.bossIntroAt = this.rt;
+    const calm = inBossCalm(this.rt - this.bossIntroAt);
+    if (
+      canOpen(this.pendingLv, this.choosing || this.cutting || this.revealing || calm, this.rt, this.lvlReady)
+    )
       this.openLevelUp();
   }
 
@@ -3713,7 +3724,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.pickTag =
       this.pickN > 1
         ? this.extraNow > 0
-          ? 'İKRAMİYE · +1 SEÇİM'
+          ? `İKRAMİYE · +${this.extraNow} SEÇİM`
           : this.cfx.picks > 1
             ? 'DANIŞMAN'
             : ''

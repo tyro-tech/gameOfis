@@ -13,6 +13,10 @@ export interface PromoRec {
   h: number;
   lv: number;
   w?: boolean;
+  /** T40 bilgi: açıldığında boss sahadaydı (serbest) */
+  b?: boolean;
+  /** T40: boss girişinden (doğuş ya da giriş kartı kapanışı) sonraki 5 sn içinde açıldı (olmamalı) */
+  bi?: boolean;
 }
 /** Saat başı sayaç: örnek sayısı (1 sn'de bir), canlı sıradan düşman toplamı, en düşük can oranı, alınan hasar, terfi, sv */
 export interface HourRec {
@@ -95,17 +99,31 @@ export const BURST_S = 3;
  * evrim, Fazla Mesai saat kartı; `promo[]` her ekranın açılışı, aynı ekrandaki 2/2 tek sayılır). Simülasyon ekranda
  * donar: açılış − önceki açılış = önceki kapanıştan bu yana oynanış. Ölçüler: `scr60` (ilk 60 sn ekran, medyan) ve
  * `scr60Max`, `scrRun` (koşu başı ekran, medyan), `scrGapMed` (ekranlar arası, medyan), `scrGapMin` (en kısa, tüm
- * koşular), `scrBurst` (≤ BURST_S sn arayla açılan ekran, toplam).
+ * koşular), `scrBurst` (≤ BURST_S sn arayla açılan ekran, toplam), `scrBoss` (T40 bilgi: boss sahadayken açılan, toplam; hedefsiz), `scrBossIntro` (T40 kural:
+ * boss girişinden sonraki 5 sn içinde açılan, toplam; 0 olmalı).
  */
 export function screenPace(R: RunRec[]): Metrics {
   const W = R.filter((r) => Array.isArray(r.promo));
   if (!W.length)
-    return { scr60: null, scr60Max: null, scrRun: null, scrGapMed: null, scrGapMin: null, scrBurst: null };
+    return {
+      scr60: null,
+      scr60Max: null,
+      scrRun: null,
+      scrGapMed: null,
+      scrGapMin: null,
+      scrBurst: null,
+      scrBoss: null,
+      scrBossIntro: null,
+    };
   const gaps: number[] = [],
     c60: number[] = [];
-  let burst = 0;
+  let burst = 0,
+    boss = 0,
+    intro = 0;
   for (const r of W) {
     const ts = r.promo!.map((x) => x.rt);
+    boss += r.promo!.filter((x) => x.b).length;
+    intro += r.promo!.filter((x) => x.bi).length;
     c60.push(ts.filter((t) => t <= 60).length);
     for (let i = 1; i < ts.length; i++) {
       const g = ts[i] - ts[i - 1];
@@ -120,6 +138,8 @@ export function screenPace(R: RunRec[]): Metrics {
     scrGapMed: med(gaps),
     scrGapMin: min(gaps),
     scrBurst: burst,
+    scrBoss: boss,
+    scrBossIntro: intro,
   };
 }
 

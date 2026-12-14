@@ -85,6 +85,8 @@ export interface Balance {
       floor?: { base: number; per: number; from: number; max: number };
       /** T39 ek seçim (zarf, boss ödülü, saat kartı): ekran başına en çok, ilk `after` gerçek sn'de kullanılmaz */
       extra?: { max: number; after: number };
+      /** T40: boss girişinden sonra seçim ekranı açılmayan gerçek sn */
+      bossCalm?: number;
     };
   };
   week: {
@@ -396,6 +398,7 @@ export function balanceProblems(b: unknown): string[] {
     'pace.card.floor.max',
     'pace.card.extra.max',
     'pace.card.extra.after',
+    'pace.card.bossCalm',
     'promo.gap.min',
     'promo.gap.from',
     'promo.gap.per',
