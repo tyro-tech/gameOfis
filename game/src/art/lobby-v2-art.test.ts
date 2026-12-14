@@ -8,6 +8,7 @@ import {
   SPRITE_W,
   lobbyV2Art,
   lobbyV2Sprite,
+  HERO_H,
   type Box,
   type LobbyKind,
 } from './lobby-v2-art';
@@ -57,41 +58,75 @@ describe('lobi v2 sahnesi', () => {
     expect(Buffer.from(a.front).equals(Buffer.from(b.front))).toBe(true);
   });
 
-  it('gökyüzü moda göre değişir, seçili sıra kareyi değiştirir', () => {
-    const g = LOBBY_V2_LAYOUT.pc.glass,
-      px = (f: ReturnType<typeof lobbyV2Art>) => hex(f.back, (8 * f.w + g.x + 30) * 4);
-    const set = new Set(LANE_MODES.map((m) => px(lobbyV2Art('pc', st(m)))));
-    expect(set.size).toBe(3);
+  it('gökyüzü moda göre değişir (iki camda da)', () => {
+    for (const side of ['glassL', 'glassR'] as const) {
+      const g = LOBBY_V2_LAYOUT.pc[side],
+        px = (f: ReturnType<typeof lobbyV2Art>) => hex(f.back, ((g.y + 20) * f.w + g.x + 40) * 4);
+      expect(new Set(LANE_MODES.map((m) => px(lobbyV2Art('pc', st(m))))).size, side).toBe(3);
+    }
   });
 
-  it('yerleşim tuvalde; turnike sıranın solunda, kuyruk turnikenin sağında, cam sağda', () => {
+  it('yerleşim: asansör ortada, iki yanı cam, danışma sağında, turnikeler karşısında, sıra önünde', () => {
     for (const kind of ['pc', 'phone'] as LobbyKind[]) {
-      const L = LOBBY_V2_LAYOUT[kind];
-      for (const b of [
-        L.glass,
-        L.corridor,
-        L.elevator,
-        L.logo,
-        L.plaque,
-        L.directory,
-        L.desk,
-        L.bubble,
-        L.deskTap,
-      ])
+      const L = LOBBY_V2_LAYOUT[kind],
+        ex = L.elevator.x + L.elevator.w / 2;
+      for (const b of [L.glassL, L.glassR, L.core, L.elevator, L.sign, L.plaque, L.desk, L.bubble, L.deskTap])
         expect(inside(b, L.w, L.h), kind).toBe(true);
       for (const b of Object.values(L.hud)) expect(inside(b, L.w, L.h), kind).toBe(true);
-      expect(L.glass.x + L.glass.w).toBe(L.w);
-      expect(L.corridor.x).toBe(0);
+      // asansör yatayda ortada, çekirdeğin içinde; camlar iki yanında, kenara kadar, aynı yükseklikte
+      expect(Math.abs(ex - L.w / 2), kind).toBeLessThanOrEqual(1);
+      expect(L.glassL.x).toBe(0);
+      expect(L.glassL.x + L.glassL.w).toBe(L.core.x);
+      expect(L.glassR.x).toBe(L.core.x + L.core.w);
+      expect(L.glassR.x + L.glassR.w).toBe(L.w);
+      expect([L.glassL.y, L.glassL.h]).toEqual([L.glassR.y, L.glassR.h]);
+      expect(L.glassL.y + L.glassL.h).toBe(L.wallY);
+      expect(L.elevator.y + L.elevator.h).toBe(L.wallY);
+      // danışma asansörün sağında, arka duvarın önünde, turnikelerden geride
+      expect(L.desk.x).toBeGreaterThanOrEqual(L.core.x + L.core.w);
+      expect(L.desk.y).toBeGreaterThan(L.wallY);
+      expect(L.desk.y + L.desk.h).toBeLessThan(L.gateY);
+      expect(L.clerk.y).toBeLessThan(L.desk.y + L.desk.h); // bankonun arkasında
+      // turnikeler: soldan Hikâye, Survivor, Fazla Mesai; blok asansörün karşısında ortalı
       expect(L.lanes.map((l) => l.mode)).toEqual([...LANE_MODES]);
+      const g0 = L.lanes[0].gate,
+        g2 = L.lanes[2].gate;
+      expect(Math.abs((g0.x + g2.x + g2.w) / 2 - ex), kind).toBeLessThanOrEqual(1);
       for (const l of L.lanes) {
         expect(inside(l.plate, L.w, L.h)).toBe(true);
-        expect(l.feet[0].x - SPRITE_FOOT.x + 12).toBeGreaterThanOrEqual(l.turn.x + l.turn.w); // kahraman turnikenin sağında
-        for (const p of l.feet) expect(p.x).toBeLessThan(L.glass.x);
-        expect(l.mat.x + l.mat.w).toBeLessThanOrEqual(L.glass.x);
+        expect(inside(l.mat, L.w, L.h)).toBe(true);
+        expect(l.feet).toHaveLength(1); // her sırada tek karakter
+        const ft = l.feet[0];
+        expect(ft.y).toBeGreaterThan(L.gateY); // kuyruk kapının önünde
+        expect(ft.x).toBeGreaterThanOrEqual(l.gate.x);
+        expect(ft.x).toBeLessThan(l.gate.x + l.gate.w);
+        expect(ft.y - SPRITE_FOOT.y + SPRITE_H).toBeLessThanOrEqual(L.hud.card.y + 4);
+        expect(l.plate.y + l.plate.h).toBeLessThan(L.gateY);
       }
-      // sıralar yukarıdan aşağı, üst üste binmez
-      for (let i = 1; i < L.lanes.length; i++) expect(L.lanes[i].y).toBeGreaterThan(L.lanes[i - 1].y);
-      expect(L.more.length).toBe(kind === 'phone' ? 3 : 0);
+      // geçit bir insan genişliğinde (omuz ~14 px), kapı ≈ 1,0–1,1× insan boyu
+      expect(g0.w).toBeGreaterThanOrEqual(16);
+      expect(L.gateY - g0.y).toBeGreaterThanOrEqual(HERO_H + 5);
+      expect(L.elevator.h / HERO_H).toBeGreaterThan(1.25);
+      expect(L.elevator.h / HERO_H).toBeLessThan(1.4);
+      // telefonda üst HUD bandı boş (sanat altında başlar)
+      if (kind === 'phone') expect(L.glassL.y).toBe(L.top);
+      expect(L.hud.badge.y + L.hud.badge.h).toBeLessThanOrEqual(kind === 'phone' ? L.top : L.h);
+    }
+  });
+
+  it('ön katman yalnız turnike bloğu (kapı çizgisi ve lento arası)', () => {
+    for (const kind of ['pc', 'phone'] as LobbyKind[]) {
+      const f = lobbyV2Art(kind, st('survivor')),
+        L = f.layout;
+      let n = 0;
+      for (let y = 0; y < f.h; y++)
+        for (let x = 0; x < f.w; x++)
+          if (f.front[(y * f.w + x) * 4 + 3]) {
+            n++;
+            expect(y, kind).toBeGreaterThanOrEqual(L.lanes[0].gate.y - 1);
+            expect(y, kind).toBeLessThanOrEqual(L.gateY + 1);
+          }
+      expect(n).toBeGreaterThan(200);
     }
   });
 });

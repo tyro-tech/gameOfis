@@ -1,7 +1,9 @@
 // T15a lobi v2 önizlemesi: game/src/art/lobby-v2-art.ts sahnesini atlas persona sprite'larıyla birleştirir.
-// HUD / kart / BAŞLA wireframe yerlerinde düz renk yer tutucu (sahne bağlanınca Engineer çizer).
+// Yerleşim (Cenk 2026-12-14): asansör ortada, iki yanı cam, danışma sağında, turnikeler karşısında, her sırada
+// tek karakter. HUD / kart / BAŞLA yerlerinde düz renk yer tutucu (sahne bağlanınca Engineer çizer).
 //   node game/tools/playtests/2026-12-14-lobby-v2-mock.mjs [çıkış klasörü]   (varsayılan docs/generated/lobby-v2/)
-//   → art-pc.png (1280×800), art-phone.png (402×874), art-se.png (375×667), art-sky-modes.png, art-parts.png
+//   → art-pc.png (1280×800), art-phone.png (402×874), art-se.png (375×667), art-sky-modes.png, art-parts.png,
+//     after-clerk.png (danışman ×6)
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -51,36 +53,14 @@ const shots = await pg.evaluate(
     };
     const crowd = { a: lobbyV2Sprite('lobby_crowd_a_0'), b: lobbyV2Sprite('lobby_crowd_b_0') };
     const crowdC = { a: toCanvas(40, 34, crowd.a.px), b: toCanvas(40, 34, crowd.b.px) };
-    // persona: atlas karesi sağa bakar → kuyruk sola baksın diye çevrilir; ayak (20,31)
-    const putAtlas = (g, key, fx, fy, flip = true) => {
+    // persona: atlas karesi (3/4 önden, sağa bakar); ayak (20,31)
+    const putAtlas = (g, key, fx, fy) => {
       const f = fr[key];
       if (!f) throw new Error('kare yok: ' + key);
-      g.save();
-      const x = fx - SPRITE_FOOT.x,
-        y = fy - SPRITE_FOOT.y;
-      if (flip) {
-        g.translate(x + f.w, y);
-        g.scale(-1, 1);
-        g.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-      } else g.drawImage(img, f.x, f.y, f.w, f.h, x, y, f.w, f.h);
-      g.restore();
+      g.drawImage(img, f.x, f.y, f.w, f.h, fx - SPRITE_FOOT.x, fy - SPRITE_FOOT.y, f.w, f.h);
     };
-    const putCrowd = (g, v, fx, fy) => g.drawImage(crowdC[v], fx - SPRITE_FOOT.x, fy - SPRITE_FOOT.y);
-
-    // Sıra doluluğu (Cenk: Hikâye Pınar başta; Survivor 2–3 açık persona + silüet; Fazla Mesai yalnız seçili persona)
-    const QUEUE = {
-      pc: {
-        story: ['pinar_idle_0', 'a', 'b', 'a'],
-        survivor: ['erhan_idle_0', 'mahmut_idle_1', 'serkan_idle_2', 'b', 'a'],
-        overtime: ['timur_idle_0'],
-      },
-      phone: {
-        story: ['pinar_idle_0', 'a'],
-        survivor: ['erhan_idle_0', 'mahmut_idle_1'],
-        overtime: ['timur_idle_0'],
-      },
-    };
-    const MORE = { story: '+3', survivor: '+5', overtime: '' };
+    // her sırada tek karakter: Hikâye Pınar, Survivor seçili persona, Fazla Mesai seçili persona
+    const QUEUE = { story: 'pinar_idle_0', survivor: 'erhan_idle_0', overtime: 'timur_idle_0' };
 
     /** sanat karesi: arka → sıra personaları (y sırasıyla) → ön katman */
     function scene(kind, sel, h) {
@@ -90,18 +70,13 @@ const shots = await pg.evaluate(
       c.height = fr0.h;
       const g = c.getContext('2d');
       g.putImageData(new ImageData(new Uint8ClampedArray(fr0.back), fr0.w, fr0.h), 0, 0);
+      // kuyruk kapının önünde (gateY güneyi) → ön katmandan sonra; kuzeyindeki olsaydı önce çizilirdi
+      const fc0 = toCanvas(fr0.w, fr0.h, fr0.front);
+      g.drawImage(fc0, 0, 0);
       for (const lane of fr0.layout.lanes) {
-        const q = QUEUE[kind][lane.mode];
-        // arkadakiler önce (sağdan sola), baştaki en son
-        for (let i = q.length - 1; i >= 0; i--) {
-          const p = lane.feet[i];
-          if (!p) continue;
-          if (q[i].length === 1) putCrowd(g, q[i], p.x, p.y);
-          else putAtlas(g, q[i], p.x, p.y);
-        }
+        const p = lane.feet[0];
+        putAtlas(g, QUEUE[lane.mode], p.x, p.y);
       }
-      const fc = toCanvas(fr0.w, fr0.h, fr0.front);
-      g.drawImage(fc, 0, 0);
       return { c, L: fr0.layout };
     }
 
@@ -139,14 +114,6 @@ const shots = await pg.evaluate(
       R(L.hud.gear, '#3a3550');
       R(L.hud.card, '#262338', 0.9);
       R(L.hud.cta, '#e0bc2a', 0.95);
-      if (kind === 'phone')
-        for (let i = 0; i < L.lanes.length; i++) {
-          const m = MORE[L.lanes[i].mode],
-            p = L.more[i];
-          if (!m) continue;
-          R({ x: p.x - 7, y: p.y - 4, w: 14, h: 8 }, '#1c2040', 0.9);
-          label({ x: p.x - 7, y: p.y - 4, w: 14, h: 8 }, m, '#dce2ec', 11);
-        }
       return cv.toDataURL('image/png');
     }
 
@@ -174,18 +141,25 @@ const shots = await pg.evaluate(
       out['art-sky-modes.png'] = cv.toDataURL('image/png');
     }
 
-    // parçalar ×4: turnike (seçili + sönük), danışma, cam, figüran, danışman
+    // parçalar ×4: turnike (seçili + sönük), danışma, asansör + tabela, bank, cam (×2), sprite'lar
     {
       const k = 4,
         { c } = scene('pc', 'story'),
-        { c: cOff } = scene('pc', 'overtime');
+        { c: cOff } = scene('pc', 'overtime'),
+        open = lobbyV2Art('pc', {
+          sel: 'survivor',
+          sky: skyAt('survivor', 'survivor', 9),
+          t: 1.2,
+          open: true,
+        });
+      const cOpen = toCanvas(open.w, open.h, open.back);
       const crops = [
-        ['turnike seçili', c, 44, 62, 100, 40],
-        ['turnike sönük', cOff, 44, 62, 100, 40],
-        ['danışma', c, 0, 112, 66, 66],
-        ['cam', c, 252, 0, 68, 180],
-        ['koridor', c, 0, 80, 20, 64],
-        ['asansör+tabela', c, 0, 0, 250, 62],
+        ['turnike: Hikâye seçili', c, 108, 94, 104, 68],
+        ['turnike: Fazla Mesai seçili', cOff, 108, 94, 104, 68],
+        ['turnike: açık kanat (Survivor)', cOpen, 108, 94, 104, 50],
+        ['danışma (Açık Rıza)', c, 204, 50, 68, 70],
+        ['asansör + tabela', c, 108, 0, 104, 88],
+        ['bekleme bankı + saksı', c, 0, 82, 100, 44],
       ];
       const spr = [
         ['danışman', toCanvas(40, 34, lobbyV2Sprite('lobby_clerk_0').px)],
@@ -195,7 +169,7 @@ const shots = await pg.evaluate(
       ];
       const cv = document.createElement('canvas');
       cv.width = 1420;
-      cv.height = 900;
+      cv.height = 1040;
       const g = cv.getContext('2d');
       g.imageSmoothingEnabled = false;
       g.fillStyle = '#20222e';
@@ -217,8 +191,7 @@ const shots = await pg.evaluate(
         rowH = Math.max(rowH, h);
       };
       for (const [n, src, sx, sy, w, h] of crops)
-        if (n !== 'cam')
-          place(n, w * k, h * k, (px, py) => g.drawImage(src, sx, sy, w, h, px, py, w * k, h * k));
+        place(n, w * k, h * k, (px, py) => g.drawImage(src, sx, sy, w, h, px, py, w * k, h * k));
       for (const [n, s] of spr)
         place(n, 40 * k, 34 * k, (px, py) => {
           g.fillStyle = '#3e4358';
@@ -229,10 +202,20 @@ const shots = await pg.evaluate(
             g.drawImage(img, f.x, f.y, f.w, f.h, px, py, f.w * k, f.h * k);
           }
         });
-      const cam = crops.find((q) => q[0] === 'cam');
-      place('cam ×2', 68 * 2, 180 * 2, (px, py) => g.drawImage(c, 252, 0, 68, 180, px, py, 136, 360));
-      void cam;
+      place('sol cam ×2', 128 * 2, 86 * 2, (px, py) => g.drawImage(c, 0, 0, 128, 86, px, py, 256, 172));
       out['art-parts.png'] = cv.toDataURL('image/png');
+    }
+    // danışman ×6 (before-clerk.png ile aynı çerçeve: #3e4358 zemin, 240×204)
+    {
+      const cv = document.createElement('canvas');
+      cv.width = 240;
+      cv.height = 204;
+      const g = cv.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#3e4358';
+      g.fillRect(0, 0, 240, 204);
+      g.drawImage(toCanvas(40, 34, lobbyV2Sprite('lobby_clerk_0').px), 0, 0, 40, 34, 0, 0, 240, 204);
+      out['after-clerk.png'] = cv.toDataURL('image/png');
     }
     return out;
   },
