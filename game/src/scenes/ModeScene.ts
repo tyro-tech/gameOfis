@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PERSONA, type PersonaId } from '../data';
-import { SPRITE_FOOT, SPRITE_H, SPRITE_W, lobbyV2Art } from '../art/lobby-v2-art';
+import { SPRITE_FOOT, SPRITE_H, SPRITE_W, lobbyV2Art, lobbyV2Sprite } from '../art/lobby-v2-art';
 import { Haptic } from '../platform/haptics';
 import { quitApp, type QuitResult } from '../platform/quit';
 import { uiCamera, uiInsets as insets, uiK, view } from '../platform/screen';
@@ -30,7 +30,17 @@ import {
   type DeskProbe,
   type PageHooks,
 } from '../ui/lobby-desk';
-import { lobbyPersonas, lobbyPlace, packPlates, type LobbyPlace } from '../ui/lobby-place';
+import {
+  CROWD_KEYS,
+  laneCast,
+  lobbyPersonas,
+  lobbyPlace,
+  plateFit,
+  plateLabel,
+  plateSplit,
+  type LaneWho,
+  type LobbyPlace,
+} from '../ui/lobby-place';
 import { IDLE_FPS, LANE_MODES, MODE_COL, menuLoops, skyAt, type MenuKind } from '../ui/menu-art';
 import type { TopItem, TopRow } from '../ui/menu-place';
 import { TapGuard } from '../ui/tap-guard';
@@ -49,7 +59,7 @@ export interface ModeProbe {
   /** sıraların dokunma alanı (≥ 44 pt) */
   lanes: (Box & { mode: MenuMode })[];
   /** mod adı plakaları ve içlerine yazılan metnin kutusu */
-  plates: (Box & { mode: MenuMode; label: string; text: Box })[];
+  plates: (Box & { mode: MenuMode; label: string; text: Box; lines: number; size: number })[];
   /** persona ayak noktaları, sanat kutusu ve tuval satır sayısı */
   feet: { x: number; y: number }[];
   art: Box;
@@ -67,8 +77,10 @@ export interface ModeProbe {
   topNames: string[];
   /** persona kartı (eski adıyla panel) */
   panel: Box;
-  /** sıralardaki personalar (Hikâye Pınar, Survivor ve Fazla Mesai seçili persona) */
+  /** modun personası (kart künyesi: Hikâye Pınar, Survivor ve Fazla Mesai seçili persona) */
   personas: Record<MenuMode, PersonaId>;
+  /** sırada görünen (`laneCast`): persona id'si ya da figüran anahtarı (`lobby_crowd_*`) */
+  cast: Record<MenuMode, string>;
   /** CTA ve kart metni (çizilen) */
   ctaText: string;
   panelText: string[];
@@ -100,6 +112,11 @@ export const QUIT_ARM_MS = 300;
 /** Seçili olmayan plaka (T34: pasif sekme koyu zeminde okunur, ~10:1); üstüne gelince beyaza yakın */
 const PLATE_OFF = DARK.soft,
   PLATE_HOVER = DARK.text;
+const laneProbe = (c: Record<MenuMode, LaneWho>): Record<MenuMode, string> => ({
+  story: 'persona' in c.story ? c.story.persona : c.story.crowd,
+  survivor: 'persona' in c.survivor ? c.survivor.persona : c.survivor.crowd,
+  overtime: 'persona' in c.overtime ? c.overtime.persona : c.overtime.crowd,
+});
 /** sanatın dışı (letterbox, telefon üst bandı): lobi sanatının üst bandıyla aynı koyu */
 const BG = 0x0e0f16;
 
@@ -162,20 +179,60 @@ export class ModeScene extends Phaser.Scene {
     this.add.image(P.art.x, P.art.y, backT.key).setOrigin(0).setScale(u);
     this.add.image(P.art.x, P.art.y, frontT.key).setOrigin(0).setScale(u);
 
-    // --- 3: personalar (atlas idle; ayak noktası turnikenin önünde, her sırada tek karakter) ---
-    const sprites = LANE_MODES.map((m, i) => {
-      const id = who[m],
-        f0 = `${id}_idle_0`;
-      if (!this.textures.get('sp').has(f0)) return null;
-      const f = P.lanes[i].feet,
-        s = this.add
-          .sprite(f.x, f.y, 'sp', f0)
-          .setOrigin(SPRITE_FOOT.x / SPRITE_W, SPRITE_FOOT.y / SPRITE_H)
-          .setScale(u);
-      if (this.anims.exists(`${id}_idle`) && !still)
-        s.play({ key: `${id}_idle`, frameRate: IDLE_FPS, startFrame: i % 2 });
-      return s;
-    });
+    // --- 3: personalar (atlas idle; ayak noktası turnikenin önünde, her sırada tek karakter). Klon yok (CEO 2026-12-14):
+    // seçili persona tek sırada (`laneCast`), öteki sırada figüran; her sıranın iki adayı hazır, seçimde görünürlük değişir
+    const crowdTex = (key: string) => {
+      const tk = `lobbyv2_${key}`;
+      if (!this.textures.exists(tk)) {
+        const sp = lobbyV2Sprite(key);
+        if (!sp) return null;
+        const ct = this.textures.createCanvas(tk, sp.w, sp.h)!;
+        ct.context.putImageData(new ImageData(new Uint8ClampedArray(sp.px), sp.w, sp.h), 0, 0);
+        ct.refresh();
+      }
+      return tk;
+    };
+    const hero = who.survivor,
+      cast: { who: LaneWho; obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | null }[][] =
+        LANE_MODES.map((m, i) => {
+          const f = P.lanes[i].feet,
+            cands: LaneWho[] = [
+              { persona: m === 'story' ? 'pinar' : hero },
+              ...CROWD_KEYS.map((crowd) => ({ crowd })),
+            ];
+          if (m === 'story' && hero !== 'pinar') cands.length = 1; // Hikâye sırasında Pınar
+          return cands.map((w) => {
+            let obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | null = null;
+            if ('persona' in w) {
+              const id = w.persona,
+                f0 = `${id}_idle_0`;
+              if (this.textures.get('sp').has(f0)) {
+                const s = this.add.sprite(f.x, f.y, 'sp', f0);
+                if (this.anims.exists(`${id}_idle`) && !still)
+                  s.play({ key: `${id}_idle`, frameRate: IDLE_FPS, startFrame: i % 2 });
+                obj = s;
+              }
+            } else {
+              const tk = crowdTex(w.crowd);
+              // figüran sanatta zaten koyu silüet (kuyruk): ek soluklaştırma yok, göz seçili personaya gider
+              if (tk) obj = this.add.image(f.x, f.y, tk);
+            }
+            obj
+              ?.setOrigin(SPRITE_FOOT.x / SPRITE_W, SPRITE_FOOT.y / SPRITE_H)
+              .setScale(u)
+              .setVisible(false);
+            return { who: w, obj };
+          });
+        });
+    const sprites = cast.flat().flatMap((c) => (c.obj instanceof Phaser.GameObjects.Sprite ? [c.obj] : []));
+    const same = (a: LaneWho, b: LaneWho) =>
+      'persona' in a ? 'persona' in b && a.persona === b.persona : 'crowd' in b && a.crowd === b.crowd;
+    let shown: Record<MenuMode, LaneWho> = laneCast(focus, hero);
+    const paintCast = (m: MenuMode) => {
+      shown = laneCast(m, hero);
+      LANE_MODES.forEach((lm, i) => cast[i].forEach((c) => c.obj?.setVisible(same(c.who, shown[lm]))));
+      if (this.probe) this.probe.cast = laneProbe(shown);
+    };
 
     // --- 4: metin ve UI ---
     let opening = false;
@@ -196,7 +253,7 @@ export class ModeScene extends Phaser.Scene {
 
     // plakalar: mod adı (onaylı etiket), seçili mod renginde
     const plates = this.plateTexts(
-      P.lanes.map((l) => (l.mode === 'overtime' ? otName() : MODE_NAME[l.mode])),
+      P.lanes.map((l) => plateLabel(l.mode, l.mode === 'overtime' ? otName() : MODE_NAME[l.mode])),
       P,
     );
     root.add(plates.map((p) => p.t));
@@ -295,6 +352,7 @@ export class ModeScene extends Phaser.Scene {
     let prevMode: MenuMode = focus,
       changedAt = -1e9;
     const paintSel = () => {
+      paintCast(sel);
       plates.forEach((p, i) => p.t.setColor(LANE_MODES[i] === sel ? MODE_COL[LANE_MODES[i]] : PLATE_OFF));
       panelText = this.paintCard(panel, drawn, P, sel, who, kind, u);
       ctaText = paintCta(sel);
@@ -400,7 +458,9 @@ export class ModeScene extends Phaser.Scene {
           ...l.plate,
           mode: l.mode,
           label: plates[i].label,
-          text: { x: t.x, y: t.y - t.height / 2, w: t.width, h: t.height },
+          text: { x: t.x - t.width / 2, y: t.y - t.height / 2, w: t.width, h: t.height },
+          lines: t.text.split('\n').length,
+          size: parseInt(String(t.style.fontSize), 10),
         };
       }),
       feet: P.lanes.map((l) => ({ x: l.feet.x, y: l.feet.y })),
@@ -419,6 +479,7 @@ export class ModeScene extends Phaser.Scene {
         .filter(Boolean),
       panel: { ...P.card },
       personas: { ...who },
+      cast: laneProbe(shown),
       ctaText: '',
       panelText: [],
       drawn: [],
@@ -479,60 +540,40 @@ export class ModeScene extends Phaser.Scene {
   }
 
   /**
-   * Plaka yazıları (üçü aynı biçimde): pixel 16 BÜYÜK HARF → Rubik 800 BÜYÜK HARF 14 → 12 → Rubik 800 olduğu gibi
-   * 14 → 12; önce üçü de kendi plakasına sığan ilk biçim, yoksa lentoya komşusuna binmeden dizilebilen ilk biçim
-   * (`packPlates`; dar telefonda dıştakiler dışa kayar).
-   * Rubik koyu konturlu (lentodan taşan kısım zeminde de okunur). Hiçbiri sığmazsa en küçük biçim sanatın genişliğinde dizilir.
+   * Plaka yazıları (T15c düzeltme, CEO 2026-12-14): her yazı kendi kapısının plakasında, kapı ortasında, dikmeye binmez.
+   * Piksel yazı, üçü aynı boy (`plateFit`: 16 → 8, sığmayan iki satır); dikeyde plakanın alt renk şeridinin üstü.
+   * Etiket büyük harfi çağırandan gelir (`plateLabel`). Hiçbir boy sığmazsa en küçük boy iki satır (testler kırmızı yakar).
    */
   private plateTexts(labels: string[], P: LobbyPlace): { t: Txt; label: string }[] {
-    const ts = labels.map((l) =>
-        this.add.text(0, 0, l, {
-          fontFamily: FONT_PIX,
-          fontSize: '16px',
-          fontStyle: '700',
-          color: PLATE_OFF,
-        }),
-      ),
-      cx = P.lanes.map((l) => l.plate.x + l.plate.w / 2),
-      styles: [string, number, boolean][] = [
-        [FONT_PIX, 16, true],
-        [FONT_BODY, 14, true],
-        [FONT_BODY, 13, true],
-        [FONT_BODY, 12, true],
-        [FONT_BODY, 14, false],
-        [FONT_BODY, 13, false],
-        [FONT_BODY, 12, false],
-      ];
-    const apply = ([font, px, upper]: [string, number, boolean]) =>
-      ts.forEach((t, i) => {
-        t.setText(upper ? labels[i].toLocaleUpperCase('tr-TR') : labels[i])
-          .setFontFamily(font)
-          .setFontStyle(font === FONT_PIX ? '700' : '800')
-          .setFontSize(px)
-          .setStroke('#15171c', font === FONT_PIX ? 0 : 3);
-      });
-    const widths = () => ts.map((t) => t.width);
-    let left: number[] | null = null;
-    // önce: üçü de kendi plakasına sığan ilk biçim (yazı plakanın ortasında); yoksa lentoda kaydırarak dizilebilen
-    for (const st of styles) {
-      apply(st);
-      if (ts.every((t, i) => t.width <= P.lanes[i].plate.w - 2)) {
-        left = ts.map((t, i) => cx[i] - t.width / 2);
-        break;
-      }
-    }
-    if (!left)
-      for (const st of styles) {
-        apply(st);
-        left = packPlates(widths(), cx, P.plateRow);
-        if (left) break;
-      }
-    // en dar ekran (SE): en küçük biçim lentoya da sığmazsa sanatın genişliğinde dizilir (yazılar yine binmez)
-    left ??= packPlates(widths(), cx, { x0: P.art.x + 4, x1: P.art.x + P.art.w - 4 });
-    const y = Math.round(P.lanes[0].plate.y + P.lanes[0].plate.h / 2);
-    return ts.map((t, i) => {
-      t.setOrigin(0, 0.5).setPosition(Math.round(left ? left[i] : cx[i] - t.width / 2), y);
-      return { t, label: labels[i] };
+    const style = (px: number) => ({
+        fontFamily: FONT_PIX,
+        fontSize: `${px}px`,
+        fontStyle: '700',
+        color: PLATE_OFF,
+        align: 'center',
+      }),
+      ruler = this.add.text(0, 0, '', style(16)).setVisible(false),
+      measure = (lines: string[], px: number) => {
+        ruler.setFontSize(px).setText(lines.join('\n'));
+        return { w: ruler.width, h: ruler.height };
+      },
+      room = P.lanes.map((l) => ({ w: l.plate.w, room: l.plate.h - P.u })),
+      fit = plateFit(labels, room, measure) ?? {
+        size: 8,
+        lines: labels.map((l) => plateSplit(l) ?? [l]),
+      };
+    ruler.destroy();
+    return labels.map((label, i) => {
+      const pl = P.lanes[i].plate,
+        t = this.add
+          .text(
+            Math.round(pl.x + pl.w / 2),
+            Math.round(pl.y + (pl.h - P.u) / 2),
+            fit.lines[i].join('\n'),
+            style(fit.size),
+          )
+          .setOrigin(0.5);
+      return { t, label };
     });
   }
 

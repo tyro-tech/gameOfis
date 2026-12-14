@@ -45,8 +45,6 @@ export interface LobbyPlace {
   /** telefon üst bandı (ekran genişliği; sanat bandıyla aynı renk); PC'de null */
   band: Box | null;
   lanes: LobbyLane[];
-  /** plaka yazılarının yatay sınırı (lento + iki yanda `PLATE_OVER`; yazı plakaya sığmazsa lentoda kayar) */
-  plateRow: { x0: number; x1: number };
   /** danışma dokunma alanı (≥ 44 pt), sanattaki "?" balonu, danışmanın ayak noktası */
   desk: Box;
   bubble: Box;
@@ -148,10 +146,6 @@ export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: Top
     artH,
     band,
     lanes,
-    plateRow: {
-      x0: lanes[0].plate.x - (pitch - lanes[0].plate.w) / 2 - PLATE_OVER,
-      x1: lanes[2].plate.x + lanes[2].plate.w + (pitch - lanes[2].plate.w) / 2 + PLATE_OVER,
-    },
     desk: grow(map(L.deskTap), MIN_TAP),
     bubble: map(L.bubble),
     clerk: pt(L.clerk),
@@ -190,35 +184,105 @@ export function lobbyFits(p: LobbyPlace, W: number, H: number): string[] {
   return err;
 }
 
-/** plaka yazısı lentonun iki ucundan en çok bu kadar taşar (yazı koyu konturlu) ve iki yazı arası en az */
-export const PLATE_OVER = 6,
-  PLATE_GAP = 6;
-
 /**
- * Plaka yazılarını sıraya diz (saf): her yazı plakasının ortasında başlar; komşusuna binen sağdaki sağa, sonra satır
- * sınırını aşan sola itilir (ortadaki mümkünse ortada kalır). Sığmazsa null (çağıran daha küçük yazı dener).
- * `w` yazı genişlikleri, `cx` plaka ortaları (soldan sağa), dönen: yazıların sol kenarı.
+ * Plaka yazısı (T15c düzeltme, CEO 2026-12-14): BÜYÜK HARF; İngilizce mod adı (Survivor) düz `toUpperCase` (noktasız
+ * I; tr-TR "SURVİVOR" yapıyordu), Türkçe adlar (HİKÂYE, FAZLA MESAİ) `tr-TR`.
  */
-export function packPlates(
-  w: readonly number[],
-  cx: readonly number[],
-  row: { x0: number; x1: number },
-  gap = PLATE_GAP,
-): number[] | null {
-  if (!w.length || w.length !== cx.length || w.some((v) => !Number.isFinite(v) || v < 0)) return null;
-  const left = w.map((v, i) => cx[i] - v / 2);
-  left[0] = Math.max(left[0], row.x0);
-  for (let i = 1; i < w.length; i++) left[i] = Math.max(left[i], left[i - 1] + w[i - 1] + gap);
-  const n = w.length - 1;
-  left[n] = Math.min(left[n], row.x1 - w[n]);
-  for (let i = n - 1; i >= 0; i--) left[i] = Math.min(left[i], left[i + 1] - gap - w[i]);
-  return left[0] >= row.x0 - 1e-6 ? left : null;
+export const PLATE_EN: ReadonlySet<MenuMode> = new Set<MenuMode>(['survivor']);
+export function plateLabel(mode: MenuMode, name: string): string {
+  return PLATE_EN.has(mode) ? name.toUpperCase() : name.toLocaleUpperCase('tr-TR');
+}
+
+/** piksel yazı tasarım boyları, büyükten küçüğe (okunurluk sınırı 8) */
+export const PLATE_SIZES: readonly number[] = [16, 14, 12, 10, 8];
+/** yazı ile plaka kenarı arası en az (yatay, mantıksal px) */
+export const PLATE_PAD = 1;
+export interface PlateFit {
+  size: number;
+  /** her plaka için satırlar (1 ya da 2) */
+  lines: string[][];
+}
+
+/** İki satıra böl: ortaya en yakın boşluktan ("FAZLA MESAİ" → FAZLA / MESAİ). Tek kelime bölünmez (null). */
+export function plateSplit(text: string): [string, string] | null {
+  const mid = text.length / 2;
+  let best = -1;
+  for (let i = 0; i < text.length; i++)
+    if (text[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  if (best <= 0 || best >= text.length - 1) return null;
+  return [text.slice(0, best).trim(), text.slice(best + 1).trim()];
 }
 
 /**
- * Sıra personaları (Cenk 2026-12-14: Fazla Mesai "Yalnız seçili persona"): Hikâye Pınar (Hikâye yalnız Pınar'la
- * oynanır), Survivor ve Fazla Mesai seçili persona (kayıtta `prefs.persona`, açık değilse ilk açık persona, o da yoksa
- * Pınar). Her sırada tek karakter.
+ * Plaka yazılarını kendi plakasına sığdır (saf; CEO 2026-12-14: her yazı kendi kapısının plakasında, kapı ortasında,
+ * dikmeye binmez; komşuya itme yok). Üçü aynı boy: büyükten küçüğe her boyda önce tek satır, sığmayan yazı iki satır
+ * (boşluktan); üçü de plakaya (yatayda `PLATE_PAD` pay, dikeyde `room` yüksekliğine) sığan ilk boy. Hiçbiri sığmazsa
+ * null (çağıran en küçük boyu iki satır kullanır; testler bunu kırmızı yakar). `measure(lines, px)` yazı kutusu.
+ */
+export function plateFit(
+  labels: readonly string[],
+  plates: readonly { w: number; room: number }[],
+  measure: (lines: string[], px: number) => { w: number; h: number },
+  sizes: readonly number[] = PLATE_SIZES,
+): PlateFit | null {
+  if (!labels.length || labels.length !== plates.length) return null;
+  const fits = (lines: string[], px: number, i: number) => {
+    const m = measure(lines, px);
+    return (
+      Number.isFinite(m.w) &&
+      Number.isFinite(m.h) &&
+      m.w <= plates[i].w - 2 * PLATE_PAD + 1e-6 &&
+      m.h <= plates[i].room + 1e-6
+    );
+  };
+  for (const px of sizes) {
+    const lines: string[][] = [];
+    for (let i = 0; i < labels.length; i++) {
+      const one = [labels[i]];
+      if (fits(one, px, i)) {
+        lines.push(one);
+        continue;
+      }
+      const two = plateSplit(labels[i]);
+      if (two && fits(two, px, i)) lines.push(two);
+      else break;
+    }
+    if (lines.length === labels.length) return { size: px, lines };
+  }
+  return null;
+}
+
+/** Kuyruk figüranları (sanat `lobbyV2Sprite`): seçili persona olmayan sırada durur (soldan sağa a, b). */
+export type CrowdKey = 'lobby_crowd_a_0' | 'lobby_crowd_b_0';
+export const CROWD_KEYS: readonly CrowdKey[] = ['lobby_crowd_a_0', 'lobby_crowd_b_0'];
+export type LaneWho = { persona: PersonaId } | { crowd: CrowdKey };
+
+/**
+ * Sıralarda kim duruyor (CEO 2026-12-14, klon persona yok): Hikâye sırasında Pınar; seçili persona yalnız bir sırada:
+ * Fazla Mesai seçiliyse Fazla Mesai sırasında, değilse (Survivor ya da Hikâye seçili) Survivor sırasında. Öteki sırada
+ * figüran, aynı ayak noktasında. Seçili persona Pınar'sa iki Pınar yan yana durmaz: Pınar yalnız seçili sırada (Hikâye
+ * seçiliyken Hikâye sırasında), kalan iki sırada figüran.
+ */
+export function laneCast(sel: MenuMode, persona: PersonaId): Record<MenuMode, LaneWho> {
+  const at: Partial<Record<MenuMode, PersonaId>> =
+    persona === 'pinar'
+      ? { [sel]: 'pinar' }
+      : { story: 'pinar', [sel === 'overtime' ? 'overtime' : 'survivor']: persona };
+  let c = 0;
+  const who = (m: MenuMode): LaneWho => {
+    const p = at[m];
+    return p ? { persona: p } : { crowd: CROWD_KEYS[Math.min(c++, CROWD_KEYS.length - 1)] };
+  };
+  const story = who('story'),
+    survivor = who('survivor'),
+    overtime = who('overtime');
+  return { story, survivor, overtime };
+}
+
+/**
+ * Modun personası (kart künyesi; Cenk 2026-12-14: Fazla Mesai "Yalnız seçili persona"): Hikâye Pınar (Hikâye yalnız
+ * Pınar'la oynanır), Survivor ve Fazla Mesai seçili persona (kayıtta `prefs.persona`, açık değilse ilk açık persona, o
+ * da yoksa Pınar). Sırada kimin durduğu `laneCast` (seçili persona tek sırada).
  */
 export function lobbyPersonas(
   last: string | null | undefined,

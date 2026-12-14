@@ -2,7 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { LOBBY_V2_LAYOUT, SPRITE_FOOT, SPRITE_H } from '../art/lobby-v2-art';
 import { MIN_TAP } from '../systems/mode-menu';
-import { PLATE_GAP, lobbyFits, lobbyPersonas, lobbyPlace, packPlates } from './lobby-place';
+import {
+  PLATE_PAD,
+  laneCast,
+  lobbyFits,
+  lobbyPersonas,
+  lobbyPlace,
+  plateFit,
+  plateLabel,
+  plateSplit,
+} from './lobby-place';
 import type { Insets } from './menu-place';
 
 const NO: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -15,6 +24,7 @@ const cases: [string, number, number, number, Insets][] = [
   ['Android 412×915 DPR 2,625', 412, 915, 2.625, NO],
   ['Android 412×892', 412, 892, 2.625, { top: 24, bottom: 16, left: 0, right: 0 }],
   ['PC 1280×800', 1280, 800, 1, NO],
+  ['iPhone SE1 320×568', 320, 568, 2, NO],
   ['PC 1280×720', 1280, 720, 1, NO],
   ['PC 960×540 (s = 2)', 960, 540, 2, NO],
   ['PC 1366×768', 1366, 768, 1, NO],
@@ -82,35 +92,101 @@ describe('lobbyPersonas', () => {
   });
 });
 
-describe('packPlates (plaka yazıları lentoda)', () => {
-  const row = { x0: 100, x1: 280 };
-  it('sığan yazılar plakanın ortasında kalır', () => {
-    expect(packPlates([30, 30, 30], [130, 190, 250], row)).toEqual([115, 175, 235]);
-  });
-  it('komşuya binen dıştaki dışa itilir; yer varsa ortadaki ortada kalır', () => {
-    expect(packPlates([40, 50, 60], [133.5, 187.5, 241.5], { x0: 100.5, x1: 290 })![1]).toBe(162.5);
-    const l = packPlates([40, 50, 70], [133.5, 187.5, 241.5], { x0: 100.5, x1: 274.5 })!;
-    expect(l[0]).toBeGreaterThanOrEqual(100.5);
-    expect(l[2]).toBeGreaterThanOrEqual(l[1] + 50 + PLATE_GAP);
-    expect(l[2] + 70).toBeLessThanOrEqual(274.5);
-    expect(l[0] + 40).toBeLessThanOrEqual(l[1] - PLATE_GAP);
-  });
-  it('satır sınırını aşınca grup sola kayar; hiç sığmazsa null', () => {
-    const l = packPlates([40, 50, 76], [130, 190, 250], row)!;
-    expect(l[2] + 76).toBeLessThanOrEqual(280);
-    expect(l[0]).toBeGreaterThanOrEqual(100);
-    expect(packPlates([70, 70, 70], [130, 190, 250], row)).toBeNull();
-  });
-  it('bozuk girdi null', () => {
-    expect(packPlates([], [], row)).toBeNull();
-    expect(packPlates([NaN, 1, 1], [1, 2, 3], row)).toBeNull();
-    expect(packPlates([1, 1], [1, 2, 3], row)).toBeNull();
-  });
-  it('her cihazda lento satırı plakaları kapsar', () => {
-    for (const [, W, H, k, sa] of cases) {
+describe('plaka yazısı', () => {
+  it('her cihazda plaka iki satır 8 px yazıyı alır (alt renk şeridi hariç)', () => {
+    for (const [name, W, H, k, sa] of cases) {
       const p = lobbyPlace(W, H, k, sa);
-      expect(p.plateRow.x0).toBeLessThan(p.lanes[0].plate.x);
-      expect(p.plateRow.x1).toBeGreaterThan(p.lanes[2].plate.x + p.lanes[2].plate.w);
+      for (const l of p.lanes) expect(l.plate.h - p.u, name).toBeGreaterThanOrEqual(16);
     }
+  });
+  it('Survivor noktasız I ile; Türkçe adlar tr-TR büyük harf', () => {
+    expect(plateLabel('survivor', 'Survivor')).toBe('SURVIVOR');
+    expect(plateLabel('story', 'Hikâye')).toBe('HİKÂYE');
+    expect(plateLabel('overtime', 'Fazla Mesai')).toBe('FAZLA MESAİ');
+  });
+  it('iki satıra ortadaki boşluktan bölünür; tek kelime bölünmez', () => {
+    expect(plateSplit('FAZLA MESAİ')).toEqual(['FAZLA', 'MESAİ']);
+    expect(plateSplit('A B C D')).toEqual(['A B', 'C D']);
+    expect(plateSplit('SURVIVOR')).toBeNull();
+    expect(plateSplit(' X')).toBeNull();
+  });
+  // eş genişlikli sahte ölçü: harf başına 0,6 × boy, satır yüksekliği = boy
+  const mono = (lines: string[], px: number) => ({
+    w: Math.max(...lines.map((l) => l.length)) * px * 0.6,
+    h: lines.length * px,
+  });
+  const labels = ['HİKÂYE', 'SURVIVOR', 'FAZLA MESAİ'];
+  it('üçü aynı boyda, her biri kendi plakasına sığar; önce tek satır, sığmayan iki satır', () => {
+    const f = plateFit(
+      labels,
+      [0, 1, 2].map(() => ({ w: 60, room: 24 })),
+      mono,
+    )!;
+    expect(f.size).toBe(12);
+    expect(f.lines).toEqual([['HİKÂYE'], ['SURVIVOR'], ['FAZLA', 'MESAİ']]);
+    for (const [i, l] of f.lines.entries()) {
+      const m = mono(l, f.size);
+      expect(m.w).toBeLessThanOrEqual(60 - 2 * PLATE_PAD);
+      expect(m.h).toBeLessThanOrEqual(24);
+      expect(l.join(' ')).toBe(labels[i]);
+    }
+  });
+  it('geniş plakada büyük boy tek satır', () => {
+    expect(
+      plateFit(
+        labels,
+        [0, 1, 2].map(() => ({ w: 200, room: 20 })),
+        mono,
+      ),
+    ).toEqual({
+      size: 16,
+      lines: labels.map((l) => [l]),
+    });
+  });
+  it('8 px altına inmez: sığmıyorsa null; bozuk girdi null', () => {
+    expect(
+      plateFit(
+        labels,
+        [0, 1, 2].map(() => ({ w: 30, room: 8 })),
+        mono,
+      ),
+    ).toBeNull();
+    expect(plateFit([], [], mono)).toBeNull();
+    expect(plateFit(labels, [{ w: 60, room: 24 }], mono)).toBeNull();
+    expect(plateFit(['X'], [{ w: 60, room: 24 }], () => ({ w: NaN, h: 1 }))).toBeNull();
+  });
+});
+
+describe('laneCast (klon persona yok)', () => {
+  const persona = (w: unknown) => (w as { persona?: string }).persona;
+  const crowd = (w: unknown) => (w as { crowd?: string }).crowd;
+  const all = ['story', 'survivor', 'overtime'] as const;
+  it('Hikâye sırasında Pınar (seçili persona başkasıyken)', () => {
+    for (const sel of all) expect(persona(laneCast(sel, 'ibo').story)).toBe('pinar');
+  });
+  it('seçili persona tek sırada; öteki sırada figüran', () => {
+    const s = laneCast('survivor', 'ibo');
+    expect(persona(s.survivor)).toBe('ibo');
+    expect(crowd(s.overtime)).toBe('lobby_crowd_a_0');
+    const o = laneCast('overtime', 'ibo');
+    expect(persona(o.overtime)).toBe('ibo');
+    expect(crowd(o.survivor)).toBe('lobby_crowd_a_0');
+    const h = laneCast('story', 'serkan');
+    expect(persona(h.survivor)).toBe('serkan');
+    expect(crowd(h.overtime)).toBeDefined();
+  });
+  it('hiçbir seçimde aynı persona iki sırada durmaz (Pınar seçiliyken de)', () => {
+    for (const p of ['ibo', 'pinar'] as const)
+      for (const sel of all) {
+        const c = laneCast(sel, p),
+          ids = all.map((m) => persona(c[m])).filter(Boolean);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(persona(c[sel === 'story' && p !== 'pinar' ? 'survivor' : sel])).toBe(p);
+      }
+  });
+  it('iki figüran farklı', () => {
+    const c = laneCast('survivor', 'pinar');
+    expect(crowd(c.story)).toBe('lobby_crowd_a_0');
+    expect(crowd(c.overtime)).toBe('lobby_crowd_b_0');
   });
 });

@@ -388,6 +388,8 @@ interface Cfg {
   x0: number;
   ped: number;
   lw: number;
+  /** lintelH: plaka şeridi; T15c düzeltme (CEO 2026-12-14) 11: plaka içi 8 sanat px, mod adı kendi plakasında iki satır
+   * 8 px piksel yazıyı alır (SE ×2 = 16) */
   gate: { yF: number; d: number; hp: number; wingH: number; postH: number; lintelH: number };
   feetY: number;
   desk: Solid;
@@ -414,7 +416,7 @@ const CFG: Record<LobbyKind, Cfg> = {
     x0: 112,
     ped: 6,
     lw: 24,
-    gate: { yF: 138, d: 10, hp: 16, wingH: 17, postH: 28, lintelH: 9 },
+    gate: { yF: 138, d: 10, hp: 16, wingH: 17, postH: 28, lintelH: 11 },
     feetY: 155,
     desk: { x: 212, w: 50, yF: 112, d: 6, h: 14 },
     bench: { x: 46, w: 50, yF: 110, d: 5, h: 8 },
@@ -442,7 +444,7 @@ const CFG: Record<LobbyKind, Cfg> = {
     x0: 22,
     ped: 5,
     lw: 22,
-    gate: { yF: 192, d: 10, hp: 15, wingH: 16, postH: 27, lintelH: 8 },
+    gate: { yF: 192, d: 10, hp: 15, wingH: 16, postH: 27, lintelH: 11 },
     feetY: 214,
     desk: { x: 92, w: 36, yF: 150, d: 5, h: 13 },
     bench: { x: 15, w: 24, yF: 146, d: 4, h: 7 },

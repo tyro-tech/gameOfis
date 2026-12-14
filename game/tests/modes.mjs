@@ -152,7 +152,7 @@ for (const [name, vp] of [
  * mod ekranı (T33d asansör holü) kutuları: şeritler, CTA ve dişli ekranda, ≥ 44 pt (CSS px / s = mantıksal; telefonda
  * s = 1 pt), birbirine binmez; panel metni/çipleri panelin içinde; aynı persona iki şeritte yok.
  */
-async function fit(name, pg) {
+async function fit(name, pg, opt = {}) {
   const p = await pg.evaluate(() => ({
     ...window.__ofis.scene.getScene('Modes').probe,
     s: window.__layout.current.s,
@@ -197,29 +197,58 @@ async function fit(name, pg) {
     r.y >= p.panel.y - 0.5 &&
     r.x + r.w <= p.panel.x + p.panel.w + 0.5 &&
     r.y + r.h <= p.panel.y + p.panel.h + 0.5;
-  ok(
-    p.drawn.length > 0 && p.drawn.every(inP) && !cut(p.panel, p.cta),
-    `${name}: panel metni panelde, CTA'ya binmez`,
-  );
-  // T15c lobi v2: her sırada tek karakter; Hikâye Pınar, Survivor ve Fazla Mesai seçili persona
-  ok(
-    p.personas.story === 'pinar' && p.personas.survivor === p.personas.overtime,
-    `${name}: Hikâye Pınar, Survivor = Fazla Mesai = seçili persona (${Object.values(p.personas).join(', ')})`,
-  );
+  if (opt.card !== false)
+    ok(
+      p.drawn.length > 0 && p.drawn.every(inP) && !cut(p.panel, p.cta),
+      `${name}: panel metni panelde, CTA'ya binmez`,
+    );
+  // T15c lobi v2: her sırada tek karakter; klon yok (CEO 2026-12-14): seçili persona tek sırada (Fazla Mesai seçiliyse
+  // orada, değilse Survivor sırasında), öteki sırada figüran; Hikâye sırasında Pınar (seçili persona Pınar değilse)
+  {
+    const c = p.cast,
+      hero = p.personas.survivor,
+      host = p.sel === 'overtime' ? 'overtime' : 'survivor',
+      other = host === 'overtime' ? 'survivor' : 'overtime',
+      ids = Object.values(c).filter((v) => !v.startsWith('lobby_crowd_'));
+    ok(
+      p.personas.story === 'pinar' &&
+        p.personas.survivor === p.personas.overtime &&
+        new Set(ids).size === ids.length &&
+        (hero === 'pinar' ? c[p.sel] === 'pinar' : c.story === 'pinar' && c[host] === hero) &&
+        c[other].startsWith('lobby_crowd_'),
+      `${name}: klon persona yok, seçili persona tek sırada (${p.sel}: ${Object.values(c).join(', ')})`,
+    );
+  }
   // tam sayı cihaz ölçeği, sanat yatayda ortalı (Android 412: sola kayma yok)
   const dev = p.u * p.s * p.dpr;
   ok(Math.abs(dev - Math.round(dev)) < 1e-6, `${name}: tam sayı ölçek (cihaz ×${dev})`);
   const L = p.art.x,
     R = p.W - (p.art.x + p.art.w);
   ok(Math.abs(L - R) <= 1, `${name}: lobi yatayda ortalı (sol ${L}, sağ ${R})`);
-  // plaka yazısı plakada ya da komşu plakaya taşmadan; persona ayakları sanatın içinde (zeminde)
+  // plaka yazısı kendi plakasının içinde, kapı ortasında (CEO 2026-12-14: dikmeye binmez, komşuya itme yok); ≥ 8 px;
+  // İngilizce Survivor noktasız I
+  const inPlate = (pl) =>
+    pl.text.x >= pl.x - 0.5 &&
+    pl.text.y >= pl.y - 0.5 &&
+    pl.text.x + pl.text.w <= pl.x + pl.w + 0.5 &&
+    pl.text.y + pl.text.h <= pl.y + pl.h + 0.5;
   ok(
-    p.plates.every((pl) => pl.text.y >= pl.y - 4 && pl.text.y + pl.text.h <= pl.y + pl.h + 4),
-    `${name}: plaka yazıları plaka satırında (${p.plates.map((pl) => pl.label).join(' / ')})`,
+    p.plates.every(inPlate) &&
+      p.plates.every((pl) => Math.abs(pl.text.x + pl.text.w / 2 - (pl.x + pl.w / 2)) <= 1),
+    `${name}: plaka yazıları kendi plakasında ortalı (${p.plates
+      .map(
+        (pl) =>
+          `${pl.label.replace('\n', '/')} ${Math.round(pl.text.w)}×${Math.round(pl.text.h)}⊂${Math.round(pl.w)}×${Math.round(pl.h)}`,
+      )
+      .join(' · ')})`,
   );
   ok(
-    p.plates.every((pl, i) => i === 0 || p.plates[i - 1].text.x + p.plates[i - 1].text.w <= pl.text.x + 0.5),
-    `${name}: plaka yazıları birbirine binmez`,
+    p.plates.every((pl) => pl.size >= 8) && new Set(p.plates.map((pl) => pl.size)).size === 1,
+    `${name}: plaka yazısı üçünde aynı boy, ≥ 8 px (${p.plates[0].size} px)`,
+  );
+  ok(
+    p.plates.some((pl) => pl.label === 'SURVIVOR') && !p.plates.some((pl) => pl.label.includes('İV')),
+    `${name}: SURVIVOR noktasız I (${p.plates.map((pl) => pl.label).join(' / ')})`,
   );
   ok(
     p.feet.every((f) => f.x > p.art.x && f.x < p.art.x + p.art.w && f.y > p.art.y && f.y < p.art.y + p.art.h),
@@ -273,6 +302,10 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     })
     .catch(() => null);
   const ps = await pg.evaluate(() => window.__ofis.scene.getScene('Modes').probe);
+  ok(
+    ps.cast.story === 'pinar' && ps.cast.survivor === 'ibo' && ps.cast.overtime.startsWith('lobby_crowd_'),
+    `pc: Hikâye seçiliyken persona Survivor sırasında, Fazla Mesai'de figüran (${Object.values(ps.cast).join(', ')})`,
+  );
   ok(ps.sel === 'story', `pc: ← şeridi değiştirir (${ps.sel})`);
   // Hikâye takvimi hiç başlamadı: BAŞLA + ilk gün (arayüz etiketi)
   ok(/^BAŞLA · Hafta 1 · Pazartesi$/.test(ps.ctaText), `pc: Hikâye CTA'sı gün bilgisi taşır (${ps.ctaText})`);
@@ -361,6 +394,13 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
     })
     .catch(() => null);
   ok((await probeOf(pg)).sel === 'overtime', 'pc: D sırayı sağa alır');
+  {
+    const c = (await probeOf(pg)).cast;
+    ok(
+      c.overtime === 'ibo' && c.survivor.startsWith('lobby_crowd_') && c.story === 'pinar',
+      `pc: Fazla Mesai seçilince persona Fazla Mesai sırasına geçer, Survivor'da figüran (${Object.values(c).join(', ')})`,
+    );
+  }
   // danışma: H
   await pg.keyboard.press('h');
   ok(await waitDesk(pg, 'desk'), 'pc: H danışma menüsünü açar');
@@ -403,6 +443,8 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await pg.keyboard.press('ArrowDown'); // kaydırma; odak gezinmesine düşmez
   await pg.keyboard.press('Escape');
   ok(await waitDesk(pg, 'desk'), 'pc: Esc El Kitabı → danışma menüsü');
+  q = await probeOf(pg);
+  await pg.waitForTimeout(250); // danışma yeniden açıldı; öğeler yerleşsin (yavaş makinede tıklama boşa düşmesin)
   q = await probeOf(pg);
   const ab = q.desk.items.find((i) => i.id === 'about');
   await pg.mouse.click(mid(ab, q.s).x, mid(ab, q.s).y);
@@ -467,6 +509,18 @@ for (const [name, vp] of [
   await fit('SE 375×667', pg);
   await waitHint(pg);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-se.png') });
+  await ctx.close();
+}
+
+// --- en dar telefon 320×568 (iPhone SE 1): plaka yazıları yine kendi plakasında. Kart metni bu boyda taşıyor (bilinen,
+// T15c düzeltme turunun dışı; hedef cihaz listesinde yok) → kart denetimi burada kapalı ---
+{
+  const { ctx, pg } = await open(
+    'se1',
+    { ...PHONE, viewport: { width: 320, height: 568 }, deviceScaleFactor: 2 },
+    '&modes',
+  );
+  await fit('SE1 320×568', pg, { card: false });
   await ctx.close();
 }
 
