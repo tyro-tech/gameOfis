@@ -1,0 +1,122 @@
+import { PERSONA, ROSTER, type AnyPersonaId, type PersonaId, type RosterId } from '../data';
+import { HIDDEN, catalogView, type CatalogSeen } from './catalog';
+import { ORDER, UNLOCK } from './unlocks';
+
+/**
+ * Personel El Kitabı (T15c, oyun içi wiki; lobide danışmadan açılır) görünüm modeli. Saf: Phaser yok, kayıt okumaz
+ * (açılmış personalar ve görülenler parametre). Yeni metin yok: adlar ve açıklamalar mevcut veriden (persona.json /
+ * roster.json `lakap`, `name`, `txt`; kilit koşulu `unlocks.ts`; düşman/boss/silah `catalog.ts catalogView`, oyun
+ * kataloğu ve dedikodu panosuyla tek kaynak). Kilitli persona: ad gizli (`HIDDEN`), "kilitli"; gizli persona koşulu da
+ * gizli. Görülmemiş düşman/silah: ad gizli, açıklama yok. Birim testi handbook.test.ts.
+ */
+export type HandbookTab = 'staff' | 'enemies' | 'weapons';
+export const HANDBOOK_TABS: readonly HandbookTab[] = ['staff', 'enemies', 'weapons'];
+/** sekme etiketleri (arayüz etiketi; alt başlık "Personel, düşman, silah" ile aynı sözcükler) */
+export const TAB_LABEL: Readonly<Record<HandbookTab, string>> = {
+  staff: 'Personel',
+  enemies: 'Düşmanlar',
+  weapons: 'Silahlar',
+};
+/** satır durum etiketleri (düz sistem metni) */
+export const LOCKED = 'kilitli';
+export const UNSEEN = 'görülmedi';
+
+export interface HandbookRow {
+  /** başlık (gizliyse `HIDDEN`) */
+  name: string;
+  /** başlığın altındaki küçük satır (rol, tür, "kilitli") */
+  sub: string | null;
+  /** açıklama (yoksa null) */
+  body: string | null;
+  /** küçük sayı satırı (düşman: can · hız · hasar) */
+  stat: string | null;
+  /** soluk çizilir (kilitli / görülmedi) */
+  dim: boolean;
+}
+/** bölüm başlığı (düşman sekmesinde Boss / Düşman) ya da satır */
+export type HandbookItem = { head: string } | HandbookRow;
+export interface HandbookView {
+  tabs: Record<HandbookTab, HandbookItem[]>;
+  /** sekme başına açık/görülen / toplam */
+  count: Record<HandbookTab, { have: number; total: number }>;
+}
+export interface HandbookIn {
+  /** açılmış personalar (`isUnlocked`) */
+  unlocked: readonly string[];
+  /** görülenler (`seenOf(sv)`); `'all'` araç/test */
+  seen: CatalogSeen | 'all';
+}
+
+const info = (id: AnyPersonaId) =>
+  (PERSONA as Partial<Record<string, { lakap: string; name: string; txt?: string }>>)[id] ??
+  ROSTER[id as RosterId];
+
+/** Personel sekmesi: başlık sırası (`ORDER`); açık → lakap + rol + tanım, kilitli → gizli ad + koşul. */
+function staff(unlocked: readonly string[]): HandbookRow[] {
+  return ORDER.map((id): HandbookRow => {
+    const p = info(id);
+    if (unlocked.includes(id) && p)
+      return { name: p.lakap, sub: p.name ?? null, body: p.txt ?? null, stat: null, dim: false };
+    const u = UNLOCK[id as PersonaId | RosterId];
+    return { name: HIDDEN, sub: LOCKED, body: u && !u.hidden ? u.hint : null, stat: null, dim: true };
+  });
+}
+
+export function handbookView(inp: HandbookIn): HandbookView {
+  const v = catalogView(inp.seen),
+    staffRows = staff(inp.unlocked);
+  const unseen = (name: string): HandbookRow => ({ name, sub: UNSEEN, body: null, stat: null, dim: true });
+  const bosses = v.bosses.map((b): HandbookRow =>
+    b.seen
+      ? {
+          name: b.name,
+          sub: null,
+          body: null,
+          stat: `Can ${b.hp} · Hız ${b.spd} · Hasar ${b.dmg}`,
+          dim: false,
+        }
+      : unseen(b.name),
+  );
+  const enemies = v.enemies.map((e): HandbookRow =>
+    e.seen
+      ? {
+          name: e.name,
+          sub: e.bug?.tur ?? null,
+          body: e.bug?.line ?? null,
+          stat: `Can ${e.hp} · Hız ${e.spd} · Hasar ${e.dmg}`,
+          dim: false,
+        }
+      : unseen(e.name),
+  );
+  const weapons = v.weapons.map((w): HandbookRow =>
+    w.seen
+      ? {
+          name: w.name,
+          sub: w.only ? w.only.name : null,
+          body: w.desc[0] ?? null,
+          stat: null,
+          dim: false,
+        }
+      : unseen(w.name),
+  );
+  const have = (L: HandbookRow[]) => L.filter((r) => !r.dim).length;
+  return {
+    tabs: {
+      staff: staffRows,
+      enemies: [{ head: 'Boss' }, ...bosses, { head: 'Düşman' }, ...enemies],
+      weapons,
+    },
+    count: {
+      staff: { have: have(staffRows), total: staffRows.length },
+      enemies: { have: have(bosses) + have(enemies), total: bosses.length + enemies.length },
+      weapons: { have: have(weapons), total: weapons.length },
+    },
+  };
+}
+
+/** Sekme gezinmesi: ±1, uçlarda sarar. */
+export function nextTab(t: HandbookTab, dir: number): HandbookTab {
+  const n = HANDBOOK_TABS.length,
+    i = HANDBOOK_TABS.indexOf(t);
+  return HANDBOOK_TABS[((((i < 0 ? 0 : i) + Math.sign(dir)) % n) + n) % n];
+}

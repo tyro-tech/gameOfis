@@ -210,7 +210,11 @@ export interface TopOpts {
   measure?: Measure;
 }
 
-function topRow(
+/**
+ * Üst küme satırı (T14b). `strip` sanatın üst şeridi (telefonda bant buna göre), `line` şeridin dış çizgisi kalınlığı
+ * (mantıksal px; varsayılan T33d şeridi `strip.h / PH_TOP`; lobi v2 sahnesi kendi `u`'sunu verir, ui/lobby-place.ts).
+ */
+export function topRow(
   kind: MenuKind,
   W: number,
   H: number,
@@ -219,6 +223,7 @@ function topRow(
   gear: Box,
   opt: TopOpts,
   strip: Box,
+  line = strip.h / PH_TOP,
 ): TopRow {
   const dev = (v: number) => Math.round(v * k) / k,
     up = (v: number) => Math.ceil(v * k - 1e-6) / k,
@@ -287,8 +292,7 @@ function topRow(
     band = wide ? { x: 0, y: 0, w: W, h: strip.y + strip.h } : null;
   if (band) {
     // bant: güvenli alanın altı ile şeridin dış çizgisi arasında dikey orta
-    const line = strip.h / PH_TOP,
-      bot = band.y + band.h - line;
+    const bot = band.y + band.h - line;
     y = dev(Math.max(sa.top, (sa.top + bot) / 2 - h / 2));
     mid = y + h / 2 + FACE_DY;
     // çentik şeridi yerse (320×568 + 20) bant satırı içine alacak kadar uzar

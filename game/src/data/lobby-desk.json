@@ -1,0 +1,52 @@
+{
+  "_": "T15c lobi danışma bankosu (Açık Rıza). Metin T15b, CEO ikinci göz onaylı 2026-12-14 (approvals/2026-12-14-danisma.md §2 tümü, §3 işlevsel alt başlıklar, §4); kelimesi kelimesine. approved false → balon satırları ve El Kitabı girişi çıkmaz, menü düz etiketle çalışır (systems/lobby-desk.ts).",
+  "approved": true,
+  "name": "Açık Rıza",
+  "hint": "Dokunun. Bugün sıra yok.",
+  "greet": [
+    "Buyurun. Hangi konuda bekletebilirim?",
+    "Danışma burası. Bilgi ayrı bir birim.",
+    "Size nasıl yardımcı olmam gerekiyor?",
+    "Sorunuzu not aldım. Sorunuz neydi?",
+    "Yaka kartınız sizden önce geldi.",
+    "Sırada kimse yok. Yine de bekleyin."
+  ],
+  "items": [
+    {
+      "id": "settings",
+      "label": "Ayarlar",
+      "sub": "Ses, yazı boyu, sarsıntı",
+      "line": "Sesi kısabilirsiniz. Toplantıyı değil."
+    },
+    {
+      "id": "record",
+      "label": "Sicil",
+      "sub": "Hakkınızda tutulan her şey",
+      "line": "Sicilinize bakın. O size zaten baktı."
+    },
+    {
+      "id": "handbook",
+      "label": "Personel El Kitabı",
+      "sub": "Personel, düşman, silah",
+      "line": "El kitabı. Okuyan ilk personel olun."
+    },
+    {
+      "id": "about",
+      "label": "Hakkımızda",
+      "sub": "Krediler, gizlilik, destek",
+      "line": "Hakkımızda burada. Hakkınızdaki Sicil'de."
+    }
+  ],
+  "close": [
+    "Başka sorunuz olursa forma yazın.",
+    "Görüşmemiz kayda alınmamıştır. Sanırım.",
+    "Çay Murat Bey'de. Bende yalnız bilgi."
+  ],
+  "handbook": {
+    "intro": [
+      "Personel El Kitabı. Baskı: son. Güncelleme: bir sonraki yapılanmada.",
+      "Personel, düşman ve silah burada. Hangisinin hangisi olduğu zamanla değişir.",
+      "Bazı sayfalar kilitli. Yetkiniz gelince açılır. Ya da gelmez."
+    ]
+  }
+}

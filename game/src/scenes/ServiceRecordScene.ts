@@ -82,6 +82,8 @@ export interface SicilData {
   fresh?: string[];
   /** çay ocağından açıldıysa (F3A) giriş verisi: geri ocağa döner, yeniden çizimde korunur */
   hub?: HubEntry;
+  /** T15c: lobi danışmasından açıldı; Geri lobiye döner, yeniden çizimde korunur */
+  lobby?: boolean;
 }
 
 export class ServiceRecordScene extends Phaser.Scene {
@@ -147,7 +149,11 @@ export class ServiceRecordScene extends Phaser.Scene {
       colX = left + P,
       colW = cw - P * 2;
     const bg = add(this.add.rectangle(left, 0, cw, 10, PAPER).setOrigin(0));
-    const back = () => Flow.send(this, d.hub ? { type: 'back', hub: d.hub } : { type: 'back' });
+    const back = () =>
+      Flow.send(
+        this,
+        d.hub ? { type: 'back', hub: d.hub } : d.lobby ? { type: 'back', lobby: true } : { type: 'back' },
+      );
     if (tab === 'goals') {
       y = this.goals(area, left, cw, d, ctx, G);
       bg.setSize(cw, y);
@@ -336,7 +342,12 @@ export class ServiceRecordScene extends Phaser.Scene {
         // R16: koşul ve sayaç Hedefler'de (çift yazılmaz); satıra dokun → Hedefler, Persona akordeonu açık
         txt(x, y + 25, gt('karneLink'), { fontSize: '12px', fontStyle: '800', color: MUTED2 });
         const go = () =>
-          Flow.refresh(this, { tab: 'goals', open: 'persona', hub: d.hub } satisfies SicilData);
+          Flow.refresh(this, {
+            tab: 'goals',
+            open: 'persona',
+            hub: d.hub,
+            lobby: d.lobby,
+          } satisfies SicilData);
         const z = add(
           this.add.zone(colX, y, colW, rowH).setOrigin(0).setInteractive({ useHandCursor: true }),
         );
@@ -508,7 +519,13 @@ export class ServiceRecordScene extends Phaser.Scene {
         extra?.setX(c.x + c.width + 4);
       }
       if (!on) {
-        const go = () => Flow.refresh(this, { tab: k, open: d.open ?? null, hub: d.hub } satisfies SicilData);
+        const go = () =>
+          Flow.refresh(this, {
+            tab: k,
+            open: d.open ?? null,
+            hub: d.hub,
+            lobby: d.lobby,
+          } satisfies SicilData);
         r.setInteractive({ useHandCursor: true }).on('pointerup', go);
         focusable(this, r, go);
       } else focusable(this, r, () => {});
@@ -634,6 +651,7 @@ export class ServiceRecordScene extends Phaser.Scene {
           open: on ? null : cat,
           fresh: [...fresh],
           hub: d.hub,
+          lobby: d.lobby,
         } satisfies SicilData);
       };
       hb.setInteractive({ useHandCursor: true }).on(

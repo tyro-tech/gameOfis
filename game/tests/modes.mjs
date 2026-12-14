@@ -10,7 +10,7 @@
 // Kareler: node game/tests/modes.mjs --shots <klasör> → f5a-phone-modes.png, f5a-pc-modes.png (+ Title, ocak).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { chromium } from 'playwright';
@@ -158,8 +158,9 @@ async function fit(name, pg) {
     s: window.__layout.current.s,
     vw: innerWidth,
     vh: innerHeight,
+    dpr: devicePixelRatio,
   }));
-  const boxes = [...p.lanes, p.cta, p.gear, p.quit];
+  const boxes = [...p.lanes, p.cta, p.gear, p.quit, p.deskTap];
   ok(
     boxes.every(
       (r) => r.x >= -0.5 && r.y >= -0.5 && (r.x + r.w) * p.s <= p.vw + 0.5 && (r.y + r.h) * p.s <= p.vh + 0.5,
@@ -200,14 +201,57 @@ async function fit(name, pg) {
     p.drawn.length > 0 && p.drawn.every(inP) && !cut(p.panel, p.cta),
     `${name}: panel metni panelde, CTA'ya binmez`,
   );
-  const who = Object.values(p.personas);
-  ok(new Set(who).size === 3, `${name}: üç şeritte üç ayrı persona (${who.join(', ')})`);
+  // T15c lobi v2: her sırada tek karakter; Hikâye Pınar, Survivor ve Fazla Mesai seçili persona
   ok(
-    p.personas.story === 'pinar' && p.personas.overtime === 'timur',
-    `${name}: Hikâye Pınar, Fazla Mesai Timur`,
+    p.personas.story === 'pinar' && p.personas.survivor === p.personas.overtime,
+    `${name}: Hikâye Pınar, Survivor = Fazla Mesai = seçili persona (${Object.values(p.personas).join(', ')})`,
   );
+  // tam sayı cihaz ölçeği, sanat yatayda ortalı (Android 412: sola kayma yok)
+  const dev = p.u * p.s * p.dpr;
+  ok(Math.abs(dev - Math.round(dev)) < 1e-6, `${name}: tam sayı ölçek (cihaz ×${dev})`);
+  const L = p.art.x,
+    R = p.W - (p.art.x + p.art.w);
+  ok(Math.abs(L - R) <= 1, `${name}: lobi yatayda ortalı (sol ${L}, sağ ${R})`);
+  // plaka yazısı plakada ya da komşu plakaya taşmadan; persona ayakları sanatın içinde (zeminde)
+  ok(
+    p.plates.every((pl) => pl.text.y >= pl.y - 4 && pl.text.y + pl.text.h <= pl.y + pl.h + 4),
+    `${name}: plaka yazıları plaka satırında (${p.plates.map((pl) => pl.label).join(' / ')})`,
+  );
+  ok(
+    p.plates.every((pl, i) => i === 0 || p.plates[i - 1].text.x + p.plates[i - 1].text.w <= pl.text.x + 0.5),
+    `${name}: plaka yazıları birbirine binmez`,
+  );
+  ok(
+    p.feet.every((f) => f.x > p.art.x && f.x < p.art.x + p.art.w && f.y > p.art.y && f.y < p.art.y + p.art.h),
+    `${name}: persona ayakları sanatın zemininde`,
+  );
+  // danışma: dokunma alanı ≥ 44, ekranda, sıralara/CTA'ya binmez
+  const d = p.deskTap;
+  ok(
+    d.w >= 44 - 1e-6 && d.h >= 44 - 1e-6 && d.x >= -0.5 && (d.x + d.w) * p.s <= p.vw + 0.5,
+    `${name}: danışma dokunma alanı ${d.w}×${d.h} ekranda`,
+  );
+  ok(!p.lanes.some((l) => cut(l, d)) && !cut(d, p.cta), `${name}: danışma sıralara/CTA'ya binmez`);
+  ok(p.hint.text === 'Dokunun. Bugün sıra yok.', `${name}: danışma ipucu satırı (${p.hint.text})`);
   return p;
 }
+const DESK = JSON.parse(readFileSync(path.join(gameDir, 'src/data/lobby-desk.json'), 'utf8'));
+const lineOf = (id) => DESK.items.find((i) => i.id === id).line;
+const probeOf = (pg) =>
+  pg.evaluate(() => ({ ...window.__ofis.scene.getScene('Modes').probe, s: window.__layout.current.s }));
+/** danışma paneli durumu `open` olana dek bekle */
+const waitDesk = (pg, open, timeout = 5000) =>
+  pg
+    .waitForFunction((o) => window.__ofis.scene.getScene('Modes').probe.desk.open === o, open, { timeout })
+    .then(() => true)
+    .catch(() => false);
+/** ipucu balonu görünene dek bekle (ilk gösterim açılıştan ~2,5 sn sonra) */
+const waitHint = (pg) =>
+  pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.hint.on, null, { timeout: 8000 })
+    .then(() => true)
+    .catch(() => false);
+const mid = (r, s) => ({ x: (r.x + r.w / 2) * s, y: (r.y + r.h / 2) * s });
 const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
 
 // --- PC 960×540: klavye ---
@@ -219,10 +263,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   const p = await fit('pc', pg);
   ok(p.focus === 'survivor' && p.sel === 'survivor', `pc: odak son mod (${p.focus})`);
   ok(p.personas.survivor === 'ibo', `pc: Survivor şeridinde son persona (${p.personas.survivor})`);
-  ok(
-    p.ctaText === 'BAŞLA' && p.dim.story && p.dim.overtime && !p.dim.survivor,
-    `pc: CTA ${p.ctaText}, diğerleri soluk`,
-  );
+  ok(p.ctaText === 'BAŞLA', `pc: CTA ${p.ctaText}`);
   ok(p.redraws >= 1, `pc: sanat çizildi (${p.redraws})`);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-pc-modes.png') });
   await pg.keyboard.press('ArrowLeft');
@@ -235,7 +276,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(ps.sel === 'story', `pc: ← şeridi değiştirir (${ps.sel})`);
   // Hikâye takvimi hiç başlamadı: BAŞLA + ilk gün (arayüz etiketi)
   ok(/^BAŞLA · Hafta 1 · Pazartesi$/.test(ps.ctaText), `pc: Hikâye CTA'sı gün bilgisi taşır (${ps.ctaText})`);
-  ok(ps.panelText[0] === 'Ice Latte Pınar' && !ps.dim.story && ps.dim.survivor, 'pc: panel ve vurgu Hikâye');
+  ok(ps.panelText[0] === 'Ice Latte Pınar', 'pc: kart Hikâye');
   await pg.keyboard.press('ArrowLeft'); // kenarda kalır
   await pg.keyboard.press('ArrowRight');
   // T34: sabit 120 ms makine yüklüyken yetmiyordu (tuş olayı bir sonraki karede işlenir)
@@ -301,12 +342,234 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   await ctx.close();
 }
 
+// --- T15c PC 960×540: A/D sıra seçimi, BAŞLA kanadı, danışma (H), El Kitabı, Hakkımızda; overlay açıkken dünya donuk ---
+{
+  const { ctx, pg, active } = await open('pc-desk', PC, '');
+  await pg.waitForTimeout(400);
+  await pg.keyboard.press('a');
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'story', null, {
+      timeout: 5000,
+    })
+    .catch(() => null);
+  ok((await probeOf(pg)).sel === 'story', 'pc: A sırayı sola alır');
+  await pg.keyboard.press('d');
+  await pg.keyboard.press('d');
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'overtime', null, {
+      timeout: 5000,
+    })
+    .catch(() => null);
+  ok((await probeOf(pg)).sel === 'overtime', 'pc: D sırayı sağa alır');
+  // danışma: H
+  await pg.keyboard.press('h');
+  ok(await waitDesk(pg, 'desk'), 'pc: H danışma menüsünü açar');
+  let q = await probeOf(pg);
+  ok(DESK.greet.includes(q.desk.line), `pc: Açık Rıza selamı onaylı havuzdan (${q.desk.line})`);
+  ok(
+    q.desk.items.map((i) => i.id).join() === 'settings,record,handbook,about' &&
+      q.desk.items.every((i) => i.w >= 44 && i.h >= 44),
+    'pc: dört öğe, hepsi ≥ 44',
+  );
+  const t1 = q.t;
+  await pg.waitForTimeout(500);
+  q = await probeOf(pg);
+  ok(q.t === t1 && !q.hint.on, `pc: danışma açıkken lobi donuk (t ${t1} → ${q.t}), ipucu gizli`);
+  await pg.keyboard.press('a');
+  await pg.waitForTimeout(200);
+  ok((await probeOf(pg)).sel === 'overtime', 'pc: panel açıkken A sırayı değiştirmez');
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-desk-pc.png') });
+  // El Kitabı: öğe satırı balonda, sonra panel
+  const hb = q.desk.items.find((i) => i.id === 'handbook');
+  await pg.mouse.click(mid(hb, q.s).x, mid(hb, q.s).y);
+  await pg.waitForTimeout(150);
+  ok((await probeOf(pg)).desk.line === lineOf('handbook'), 'pc: El Kitabı satırı balonda');
+  ok(await waitDesk(pg, 'handbook'), 'pc: El Kitabı açılır');
+  q = await probeOf(pg);
+  ok(DESK.handbook.intro.includes(q.desk.intro), `pc: El Kitabı girişi onaylı (${q.desk.intro})`);
+  ok(q.desk.tab === 'staff' && q.desk.rows.length >= 2, `pc: Personel sekmesi (${q.desk.rows.length} satır)`);
+  ok(
+    q.desk.rows.includes('???') && !q.desk.rows.includes('Lodos Erhan'),
+    'pc: kilitli persona adı gizli (???)',
+  );
+  const en = q.desk.tabs.find((t) => t.id === 'enemies');
+  await pg.mouse.click(mid(en, q.s).x, mid(en, q.s).y);
+  await pg.waitForTimeout(250);
+  q = await probeOf(pg);
+  ok(
+    q.desk.tab === 'enemies' && q.desk.rows.length > 0,
+    `pc: Düşmanlar sekmesi (${q.desk.rows.length} satır)`,
+  );
+  await pg.keyboard.press('ArrowDown'); // kaydırma; odak gezinmesine düşmez
+  await pg.keyboard.press('Escape');
+  ok(await waitDesk(pg, 'desk'), 'pc: Esc El Kitabı → danışma menüsü');
+  q = await probeOf(pg);
+  const ab = q.desk.items.find((i) => i.id === 'about');
+  await pg.mouse.click(mid(ab, q.s).x, mid(ab, q.s).y);
+  ok(await waitDesk(pg, 'about'), 'pc: Hakkımızda açılır');
+  q = await probeOf(pg);
+  ok(
+    ['Krediler', 'Gizlilik', 'Destek'].every((h) => q.desk.about.includes(h)) &&
+      q.desk.about.includes('OF!İŞ ekibi'),
+    `pc: Hakkımızda bölümleri (${q.desk.about.slice(0, 4).join(' · ')})`,
+  );
+  await pg.keyboard.press('Escape');
+  ok(await waitDesk(pg, 'desk'), 'pc: Esc Hakkımızda → danışma menüsü');
+  await pg.keyboard.press('Escape');
+  await pg.waitForTimeout(150);
+  ok(DESK.close.includes((await probeOf(pg)).desk.line), 'pc: kapanışta onaylı kapanış satırı');
+  ok(await waitDesk(pg, null), 'pc: danışma kapanır');
+  await pg.waitForTimeout(300);
+  ok((await probeOf(pg)).t > q.t, 'pc: kapanınca lobi yeniden akar');
+  // BAŞLA: seçili kanat açık çizilir, sonra mevcut akış (Fazla Mesai → Personel Dosyası)
+  await pg.keyboard.press('Enter');
+  await pg.waitForTimeout(60);
+  ok((await probeOf(pg)).opening === true, 'pc: BAŞLA → kanat açık (opening)');
+  await active('Title');
+  ok(
+    await pg.evaluate(() => window.__ofis.scene.getScene('Title').sys.settings.data?.mode === 'overtime'),
+    'pc: kanattan sonra Fazla Mesai → Personel Dosyası',
+  );
+  await ctx.close();
+}
+
+// --- T15c kareler + ortalama: PC 1280×800 (Hikâye ve Survivor seçili), Android 412×915 ---
+{
+  const vp = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };
+  const { ctx, pg } = await open('pc-1280', vp, '');
+  await fit('pc 1280×800', pg);
+  await waitHint(pg);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-survivor-pc.png') });
+  await pg.keyboard.press('ArrowLeft');
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'story', null, {
+      timeout: 5000,
+    })
+    .catch(() => null);
+  await pg.waitForTimeout(1200); // gökyüzü geçişi
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-pc.png') });
+  await ctx.close();
+}
+for (const [name, vp] of [
+  ['android 412×915', { ...PHONE, viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 }],
+  ['android 412×892', { ...PHONE, viewport: { width: 412, height: 892 }, deviceScaleFactor: 2.625 }],
+]) {
+  const { ctx, pg } = await open(name, vp, '&modes');
+  await fit(name, pg);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `live-${name.replace(/[ ×]/g, '-')}.png`) });
+  await ctx.close();
+}
+
 // --- F5N: küçük telefon 375×667: panel metni ve uzun çip ("2 haftalık deneme") panelin içinde ---
 {
   const { ctx, pg, isOn } = await open('se', { ...PHONE, viewport: { width: 375, height: 667 } }, '&modes');
   ok(await isOn('Modes'), 'SE: açılış mod ekranı');
   await fit('SE 375×667', pg);
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5n-se-modes.png') });
+  await waitHint(pg);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-se.png') });
+  await ctx.close();
+}
+
+// --- T15c telefon 402×874: dokunarak sıra seçimi + danışma, El Kitabı, Hakkımızda, Sicil (Geri lobiye) ---
+{
+  const { ctx, pg, active } = await open('phone-desk', PHONE, '&modes');
+  const tap = (p) => pg.touchscreen.tap(p.x, p.y);
+  let q = await probeOf(pg);
+  await tap(
+    mid(
+      q.lanes.find((l) => l.mode === 'story'),
+      q.s,
+    ),
+  );
+  await pg
+    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'story', null, {
+      timeout: 5000,
+    })
+    .catch(() => null);
+  ok((await probeOf(pg)).sel === 'story', 'telefon: sıraya dokunuş seçer');
+  await waitHint(pg);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-phone.png') });
+  q = await probeOf(pg);
+  await tap(mid(q.deskTap, q.s));
+  ok(await waitDesk(pg, 'desk'), 'telefon: danışmaya dokunuş menüyü açar');
+  q = await probeOf(pg);
+  const inV = (r) => r.x >= 0 && r.y >= 0 && (r.x + r.w) * q.s <= 402.5 && (r.y + r.h) * q.s <= 874.5;
+  ok(q.desk.items.every(inV) && inV(q.desk.close) && inV(q.desk.panel), 'telefon: danışma paneli ekranda');
+  await pg.waitForTimeout(300);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-desk-phone.png') });
+  await tap(
+    mid(
+      q.desk.items.find((i) => i.id === 'handbook'),
+      q.s,
+    ),
+  );
+  ok(await waitDesk(pg, 'handbook'), 'telefon: El Kitabı açılır');
+  q = await probeOf(pg);
+  ok(
+    q.desk.tabs.every((t) => t.h >= 44 && inV(t)) && inV(q.desk.close),
+    'telefon: El Kitabı sekmeleri ≥ 44, ekranda',
+  );
+  await pg.waitForTimeout(300);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-handbook-phone.png') });
+  await tap(mid(q.desk.close, q.s));
+  ok(await waitDesk(pg, 'desk'), 'telefon: Kapat El Kitabı → danışma');
+  q = await probeOf(pg);
+  await tap(
+    mid(
+      q.desk.items.find((i) => i.id === 'about'),
+      q.s,
+    ),
+  );
+  ok(await waitDesk(pg, 'about'), 'telefon: Hakkımızda açılır');
+  await pg.waitForTimeout(300);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-about-phone.png') });
+  q = await probeOf(pg);
+  await tap(mid(q.desk.close, q.s));
+  ok(await waitDesk(pg, 'desk'), 'telefon: Kapat Hakkımızda → danışma');
+  // Ayarlar: mevcut ayarlar paneli
+  q = await probeOf(pg);
+  await tap(
+    mid(
+      q.desk.items.find((i) => i.id === 'settings'),
+      q.s,
+    ),
+  );
+  await pg
+    .waitForFunction(
+      () =>
+        window.__ofis.scene.getScene('Modes').probe.desk.open === null &&
+        (window.__ofis.scene.getScene('Modes').data.get('modal') ?? 0) > 0,
+      null,
+      { timeout: 5000 },
+    )
+    .catch(() => null);
+  ok(
+    await pg.evaluate(() => (window.__ofis.scene.getScene('Modes').data.get('modal') ?? 0) > 0),
+    'telefon: Ayarlar öğesi ayarlar panelini açar',
+  );
+  await pg.keyboard.press('Escape');
+  await pg
+    .waitForFunction(() => (window.__ofis.scene.getScene('Modes').data.get('modal') ?? 0) === 0, null, {
+      timeout: 5000,
+    })
+    .catch(() => null);
+  // Sicil: danışmadan açılır, Geri lobiye döner
+  q = await probeOf(pg);
+  await tap(mid(q.deskTap, q.s));
+  ok(await waitDesk(pg, 'desk'), 'telefon: danışma yeniden açılır');
+  q = await probeOf(pg);
+  await tap(
+    mid(
+      q.desk.items.find((i) => i.id === 'record'),
+      q.s,
+    ),
+  );
+  await active('Sicil');
+  ok(true, 'telefon: Sicil öğesi Sicil Dosyası’nı açar');
+  await pg.waitForTimeout(600);
+  await pg.keyboard.press('Escape');
+  await active('Modes');
+  ok((await pg.evaluate(() => window.__flow.state)) === 'menu', 'telefon: Sicil Geri → lobi');
   await ctx.close();
 }
 

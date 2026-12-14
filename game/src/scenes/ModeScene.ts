@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { PERSONA, type PersonaId } from '../data';
+import { SPRITE_FOOT, SPRITE_H, SPRITE_W, lobbyV2Art } from '../art/lobby-v2-art';
 import { Haptic } from '../platform/haptics';
+import { quitApp, type QuitResult } from '../platform/quit';
 import { uiCamera, uiInsets as insets, uiK, view } from '../platform/screen';
 import { Audio } from '../systems/audio';
 import { Flow } from '../systems/flow-director';
+import { deskHint, hintShown, type DeskItemId } from '../systems/lobby-desk';
 import {
   MENU_LABEL,
-  MENU_TAGLINE,
   MODE_NAME,
   menuCta,
   menuEvent,
@@ -17,26 +19,23 @@ import {
 import { otName } from '../systems/overtime-fx';
 import { Save } from '../systems/save';
 import { ORDER, isUnlocked } from '../systems/unlocks';
+import { farewellCard } from '../ui/farewell-card';
 import { frame, pressable } from '../ui/frames';
 import { focusScope, focusable, horizontalFallback } from '../ui/keys';
 import {
-  DIM_TINT,
-  IDLE_FPS,
-  LANE_MODES,
-  MODE_COL,
-  PLAQUE,
-  lanePersonas,
-  menuArt,
-  menuLoops,
-  skyAt,
-  type MenuKind,
-} from '../ui/menu-art';
-import { menuPlace, type TopItem, type TopRow } from '../ui/menu-place';
-import { titleSettings } from '../ui/title-settings';
-import { farewellCard } from '../ui/farewell-card';
+  aboutPanel,
+  deskPanel,
+  emptyDeskProbe,
+  handbookPanel,
+  type DeskProbe,
+  type PageHooks,
+} from '../ui/lobby-desk';
+import { lobbyPersonas, lobbyPlace, packPlates, type LobbyPlace } from '../ui/lobby-place';
+import { IDLE_FPS, LANE_MODES, MODE_COL, menuLoops, skyAt, type MenuKind } from '../ui/menu-art';
+import type { TopItem, TopRow } from '../ui/menu-place';
 import { TapGuard } from '../ui/tap-guard';
-import { quitApp, type QuitResult } from '../platform/quit';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
+import { titleSettings } from '../ui/title-settings';
 import { DARK } from './TitleScene';
 
 /** Test kancası (`?test`): kutular mantıksal pikselde (CSS px / s). */
@@ -44,10 +43,17 @@ export interface ModeProbe {
   kind: MenuKind;
   /** mantıksal piksel / sanat pikseli */
   u: number;
-  /** seçili mod (şerit; klavye ←/→ ve dokunuşla değişir) ve açılıştaki mod */
+  /** seçili mod (sıra; dokunuş, ←/→ ve A/D ile değişir) ve açılıştaki mod */
   sel: MenuMode;
   focus: MenuMode;
+  /** sıraların dokunma alanı (≥ 44 pt) */
   lanes: (Box & { mode: MenuMode })[];
+  /** mod adı plakaları ve içlerine yazılan metnin kutusu */
+  plates: (Box & { mode: MenuMode; label: string; text: Box })[];
+  /** persona ayak noktaları, sanat kutusu ve tuval satır sayısı */
+  feet: { x: number; y: number }[];
+  art: Box;
+  artH: number;
   cta: Box;
   /** Ayarlar düğmesi (görünür kutu = dokunma alanı) */
   gear: Box;
@@ -59,16 +65,22 @@ export interface ModeProbe {
   /** üst küme yerleşimi (T14b) ve çizilen adlı düğmeler (erişilebilirlik adı: "Eve dön", "Ayarlar") */
   top: TopRow;
   topNames: string[];
+  /** persona kartı (eski adıyla panel) */
   panel: Box;
-  /** şeritteki personalar ve soluk (tintli) olanlar */
+  /** sıralardaki personalar (Hikâye Pınar, Survivor ve Fazla Mesai seçili persona) */
   personas: Record<MenuMode, PersonaId>;
-  dim: Record<MenuMode, boolean>;
-  /** CTA ve panel metni (çizilen) */
+  /** CTA ve kart metni (çizilen) */
   ctaText: string;
   panelText: string[];
-  /** panel içinde çizilen metin/çip kutuları (taşma denetimi) */
+  /** kart içinde çizilen metin/çip kutuları (taşma denetimi) */
   drawn: Box[];
-  /** `menuArt` kaç kez çizildi (yalnız değer değişince) ve son t (sn) */
+  /** danışma: dokunma alanı, ipucu balonu (görünür mü, kutusu, metni), açık panel durumu */
+  deskTap: Box;
+  hint: { on: boolean; box: Box | null; text: string | null };
+  desk: DeskProbe;
+  /** BAŞLA'ya basıldı: seçili kanat açık (`open: true`), `GATE_OPEN_MS` sonra akış */
+  opening: boolean;
+  /** lobi sanatı kaç kez çizildi (yalnız değer değişince) ve son t (sn) */
   redraws: number;
   t: number;
   still: boolean;
@@ -78,35 +90,33 @@ export interface ModeProbe {
 
 type Txt = Phaser.GameObjects.Text;
 
-/** pixel yazı yalnız 16/24/32 (game/CLAUDE.md Font); sığmazsa Rubik 800 (≥ 12) */
-const PIX_SIZES = [32, 24, 16] as const;
-/**
- * Seçili olmayan tabela (T34, Cenk: pasif sekmeler okunmuyordu): `DARK.dim` → `DARK.soft` (koyu tabelada ~10:1).
- * Seçili tabela mod renginde + renkli alt çizgi + aydınlık persona; üstüne gelince beyaza yakın.
- */
-const SIGN_OFF = DARK.soft,
-  SIGN_HOVER = DARK.text;
-
+/** BAŞLA'dan sonra seçili kanat bu kadar ms açık görünür, sonra mevcut akış başlar (T15c) */
+export const GATE_OPEN_MS = 250;
 /**
  * Eve dön düğmesi sahne açıldıktan sonra bu kadar ms dokunuş/tuş almaz (T6'nın açılış kilidi: lobiye getiren dokunuş ya da
  * Enter yanlışlıkla çıkışa düşmesin); dokunuş ayrıca `TapGuard` ile yalnız düğmede başlayan basışla tetiklenir.
  */
 export const QUIT_ARM_MS = 300;
+/** Seçili olmayan plaka (T34: pasif sekme koyu zeminde okunur, ~10:1); üstüne gelince beyaza yakın */
+const PLATE_OFF = DARK.soft,
+  PLATE_HOVER = DARK.text;
+/** sanatın dışı (letterbox, telefon üst bandı): lobi sanatının üst bandıyla aynı koyu */
+const BG = 0x0e0f16;
 
 /**
- * Ana menü (T33d, Konsept A "24. kat asansör holü"; bayrak `modes.json menu.on`). Üç turnike şeridi = üç mod:
- * şeride/tabelaya dokun ya da ←/→ ile seç, tek birincil düğme (CTA) ya da Enter/Space başlatır. Katmanlar: arka sanat →
- * Murat Bey → turnikeler → personalar → metin/UI. Sanat saf modülde (`ui/menu-art.ts`), yalnız döngü/gökyüzü değeri
- * değişince yeniden çizilir; yerleşim `ui/menu-place.ts` (tam sayı cihaz ölçeği, dokunma ≥ 44 pt). Metinler mevcut
- * veriden (`MENU_LABEL`, `MENU_TAGLINE`, persona lakabı); CTA yalnız arayüz etiketi (`menuCta`).
+ * Ana menü = lobi v2 (T15c, Cenk 2026-12-14: "asansörün iki yanı cam ve manzara olsun. turnike geçişi asansörün
+ * karşısında olsun asansörün sağında danışma olsun", her sırada tek karakter; bayrak `modes.json menu.on`). Üç turnike
+ * sırası = üç mod: sıraya dokun ya da ←/→ (A/D) ile seç, tek birincil düğme (BAŞLA) ya da Enter/Space başlatır; seçili
+ * kanat `GATE_OPEN_MS` açık görünür, sonra akış. Katmanlar: arka sanat → ön (turnike) → personalar → metin/UI. Sanat saf
+ * `art/lobby-v2-art.ts` (iki CanvasTexture, yalnız döngü/gökyüzü/seçim değişince yeniden çizilir), yerleşim saf
+ * `ui/lobby-place.ts` (tam sayı cihaz ölçeği, yatayda ortalı, dokunma ≥ 44 pt). Danışma (Açık Rıza): bankoya dokun ya da
+ * H / ? → Ayarlar, Sicil, Personel El Kitabı, Hakkımızda (`ui/lobby-desk.ts`, metin `data/lobby-desk.json`).
  */
 export class ModeScene extends Phaser.Scene {
   probe: ModeProbe | null = null;
   private leaving = false;
   /** veda kartı açık (ikinci Eve dön yeni kart açmaz) */
   private farewellOn = false;
-  /** tabela pixel yazısının tavanı (×4 tuvalde 16, ×8'de 32) */
-  private pixMax = 16;
   constructor() {
     super('Modes');
   }
@@ -115,22 +125,22 @@ export class ModeScene extends Phaser.Scene {
     uiCamera(this);
     this.leaving = false;
     this.farewellOn = false;
-    // üst küme yazıları gerçek fontla ölçülür (menuPlace saf; ölçer dışarıdan)
+    // üst küme yazıları gerçek fontla ölçülür (yerleşim saf; ölçer dışarıdan)
     const gold = Save.apply((sv) => sv.gold),
       ruler = this.add.text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '16px' }).setVisible(false),
       measure = (t: string, px: number) => ruler.setFontSize(px).setText(t).width;
     const { width: W, height: H } = view(this),
-      P = menuPlace(W, H, uiK(), insets(), { badge: `₺${gold}`, measure }),
+      sa = insets(),
+      P = lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure }),
       kind = P.kind,
       u = P.u,
       root = this.add.container(0, 0).setDepth(10), // metin/UI sanatın ve personaların önünde
       focus = menuFocus(Save.prefs.mode),
       valid = Save.apply((sv) => ORDER.filter((id) => isUnlocked(id, sv))),
-      who = lanePersonas(Save.prefs.persona, valid),
+      who = lobbyPersonas(Save.prefs.persona, valid),
       still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     ruler.destroy();
-    this.pixMax = kind === 'pc' ? Math.max(16, 16 * Math.floor(u / 4)) : 16;
-    this.cameras.main.setBackgroundColor(DARK.bg);
+    this.cameras.main.setBackgroundColor(BG);
     if (data?.from === 'cover') this.cameras.main.fadeIn(280, 0x22, 0x26, 0x2e);
     Audio.loadMusic(this);
     const music = this.time.addEvent({ delay: 500, loop: true, callback: () => Audio.loop('title') });
@@ -138,111 +148,61 @@ export class ModeScene extends Phaser.Scene {
       music.remove();
       Audio.stopMusic();
     });
+    const modal = () => (this.data.get('modal') ?? 0) > 0;
 
-    // --- 1–3: arka sanat, Murat Bey, turnikeler (iki tuval dokusu, tam sayı ölçek) ---
+    // --- 1–2: arka sanat ve turnike katmanı (iki tuval dokusu, tam sayı ölçek) ---
     const tex = (layer: 'back' | 'front') => {
-      const key = `menuart_${layer}_${kind}`,
-        A = P.art;
-      const t = this.textures.exists(key)
+      const key = `lobbyv2_${layer}_${kind}_${P.artH}`;
+      return this.textures.exists(key)
         ? (this.textures.get(key) as Phaser.Textures.CanvasTexture)
-        : this.textures.createCanvas(key, Math.round(A.w / u), Math.round(A.h / u))!;
-      return t;
+        : this.textures.createCanvas(key, Math.round(P.art.w / u), P.artH)!;
     };
     const backT = tex('back'),
       frontT = tex('front');
     this.add.image(P.art.x, P.art.y, backT.key).setOrigin(0).setScale(u);
-    const murat = this.add.sprite(0, 0, 'sp', 'murat_0').setScale(u).setVisible(false);
     this.add.image(P.art.x, P.art.y, frontT.key).setOrigin(0).setScale(u);
-    // tuvalin dışı (letterbox): Murat sahne dışına yürürken kenarda görünmesin
-    const bars = this.add.graphics().fillStyle(DARK.bg, 1);
-    const A = P.art;
-    if (A.x > 0) bars.fillRect(0, 0, A.x, H).fillRect(A.x + A.w, 0, W - A.x - A.w + 1, H);
-    if (A.y > 0) bars.fillRect(0, 0, W, A.y);
-    // T14b: dar telefonda üst küme ekran kenarlarına yayılır; tuvalin üst şeridi (menu-art telefon şeridi: koyu dolgu +
-    // son satır dış çizgi) ekran genişliğine uzar, düğmeler koyu bandın dışına taşmaz
-    if (P.top.band) {
-      const b = P.top.band;
-      bars
-        .fillStyle(0x12121a, 1)
-        .fillRect(b.x, b.y, b.w, b.h - u)
-        .fillStyle(0x15171c, 1)
-        .fillRect(b.x, b.y + b.h - u, b.w, u)
-        .fillStyle(DARK.bg, 1);
-    }
-    // sahne uzantısı (T36): CTA sanatın altına taşıyorsa (PC ×2) tuvalin son zemin satırı uzar; düğme koyu bantta kalmaz
-    const sBot = P.stage.y + P.stage.h;
-    if (sBot > A.y + A.h + 0.5) {
-      // kırpılan görüntü çerçevenin kendi yerinde çizilir: son satır (rows-1) × ölçek kadar yukarıdan başlatılır
-      const rows = Math.round(A.h / u),
-        sy = sBot - (A.y + A.h);
-      this.add
-        .image(A.x, A.y + A.h - (rows - 1) * sy, backT.key)
-        .setOrigin(0)
-        .setCrop(0, rows - 1, Math.round(A.w / u), 1)
-        .setScale(u, sy);
-    }
-    const barTop = Math.max(sBot, A.y + A.h);
-    if (barTop < H) bars.fillRect(0, barTop, W, H - barTop + 1);
 
-    // --- 4: personalar (atlas idle, ayak noktasına; seçili olmayan soluk) ---
+    // --- 3: personalar (atlas idle; ayak noktası turnikenin önünde, her sırada tek karakter) ---
     const sprites = LANE_MODES.map((m, i) => {
       const id = who[m],
         f0 = `${id}_idle_0`;
       if (!this.textures.get('sp').has(f0)) return null;
-      const s = this.add.sprite(P.feet[i].x, P.feet[i].y, 'sp', f0).setScale(u);
+      const f = P.lanes[i].feet,
+        s = this.add
+          .sprite(f.x, f.y, 'sp', f0)
+          .setOrigin(SPRITE_FOOT.x / SPRITE_W, SPRITE_FOOT.y / SPRITE_H)
+          .setScale(u);
       if (this.anims.exists(`${id}_idle`) && !still)
         s.play({ key: `${id}_idle`, frameRate: IDLE_FPS, startFrame: i % 2 });
       return s;
     });
 
-    // --- 5: metin ve UI ---
+    // --- 4: metin ve UI ---
+    let opening = false;
     const pick = (m: MenuMode) => {
-      if (this.leaving) return;
+      if (this.leaving || modal()) return;
       this.leaving = true;
+      opening = true;
+      if (this.probe) this.probe.opening = true;
       Haptic.medium();
       Audio.sfx('lvl');
-      Save.prefs.mode = m; // menünün açılış odağı (schema 5 `prefs.mode`)
-      Save.write();
-      Flow.send(this, menuEvent(m));
+      tick(); // kanat hemen açık çizilir
+      this.time.delayedCall(GATE_OPEN_MS, () => {
+        Save.prefs.mode = m; // menünün açılış odağı (schema 5 `prefs.mode`)
+        Save.write();
+        Flow.send(this, menuEvent(m));
+      });
     };
 
-    // tabelalar
-    const signs = LANE_MODES.map((m, i) => {
-      const b = P.signs[i],
-        t = this.fitText(m === 'overtime' ? otName() : MODE_NAME[m], b.w - 6, b.h - 2, true);
-      t.setPosition(Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2) - 1).setOrigin(0.5);
-      root.add(t);
-      return t;
-    });
-    // pirinç plaka (onaylı slogan)
-    {
-      const b = P.plaque,
-        t = this.fitText(MENU_TAGLINE, b.w - 8, b.h - 2, false, '#28180a', this.sz(kind, u, 16, 13));
-      t.setPosition(Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2)).setOrigin(0.5, 0.52);
-      // 12 px'te de sığmazsa (PC ×2) plaka yazı kadar genişler: aynı pirinç kutu, sanat pikseli ızgarasında
-      if (t.width > b.w - 8) {
-        const extra = Math.ceil((t.width + 14 - b.w) / 2 / u) * u,
-          g = this.add.graphics(),
-          [r0, r1, r2] = PLAQUE.ramp.map((c) => Phaser.Display.Color.GetColor(c[0], c[1], c[2])),
-          out = Phaser.Display.Color.GetColor(...PLAQUE.out),
-          x = b.x - extra,
-          w = b.w + 2 * extra;
-        g.fillStyle(out, 1).fillRect(x, b.y, w, b.h);
-        g.fillStyle(r1, 1).fillRect(x + u, b.y + u, w - 2 * u, b.h - 2 * u);
-        g.fillStyle(r2, 1)
-          .fillRect(x + u, b.y + u, w - 2 * u, u)
-          .fillRect(x + u, b.y + u, u, b.h - 2 * u);
-        g.fillStyle(r0, 1)
-          .fillRect(x + u, b.y + b.h - 2 * u, w - 2 * u, u)
-          .fillRect(x + w - 2 * u, b.y + u, u, b.h - 2 * u);
-        root.add(g);
-        P.plaque = { x, y: b.y, w, h: b.h };
-      }
-      root.add(t);
-    }
+    // plakalar: mod adı (onaylı etiket), seçili mod renginde
+    const plates = this.plateTexts(
+      P.lanes.map((l) => (l.mode === 'overtime' ? otName() : MODE_NAME[l.mode])),
+      P,
+    );
+    root.add(plates.map((p) => p.t));
 
     // üst küme (T14b, Cenk 2026-12-14): ₺ · Eve dön · Ayarlar aynı boy, aynı çerçeve dili, tek satır; yerleşim
-    // `menuPlace.top` (PC sağa yaslı yan yana, telefonda ₺ sol üst + iki düğme sağ üst). İkon ve yazı kutuda ortalı.
+    // `lobbyPlace.top` (`topRow`; PC sanatın sağ üstü, telefonda ₺ sol üst + iki düğme sağ üst, bant içinde)
     const T = P.top,
       topText = (it: TopItem, color: string) =>
         this.add
@@ -271,8 +231,7 @@ export class ModeScene extends Phaser.Scene {
           ic = topIcon(it),
           t = topText(it, COL.ink);
         bg.setInteractive({ useHandCursor: true });
-        // erişilebilirlik / test: düğmenin adı = görünen yazı
-        bg.setName(it.label.text);
+        bg.setName(it.label.text); // erişilebilirlik / test: düğmenin adı = görünen yazı
         hit(bg);
         pressable(c, bg);
         focusable(this, bg, fire, { box: c, id });
@@ -281,24 +240,21 @@ export class ModeScene extends Phaser.Scene {
         c.add(t.setPosition(t.x - cx, t.y - cy));
         root.add(c);
       };
-    // ₺ rozeti: düğmeyle aynı boy ve çerçeve (koyu, dokunulmaz), altın yazı
     {
       const b = T.badge.box;
       root.add([frame(this, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'dark'), topText(T.badge, COL.postit)]);
     }
-
-    // Ayarlar: başlıktaki ayarlar paneli (`titleSettings`)
-    const openSettings = () => titleSettings(this, W, H, () => (Save.prefs.persona ?? 'pinar') as PersonaId);
-
-    // Eve dön (T14 ÇIKIŞ; T14b yazılı, Cenk 2026-12-14 "eve geri dön oyundan çıkış olsun"): kayıt diske,
-    // `platform/quit.ts` (Android uygulaması kapanır; iOS ve kapanmayan tarayıcı penceresinde veda kartı). Kilit: ilk
+    const persona = () => (Save.prefs.persona ?? 'pinar') as PersonaId;
+    const openSettings = () => {
+      if (!modal() && !this.leaving) titleSettings(this, W, H, persona);
+    };
+    // Eve dön (T14/T14b): kayıt diske, `platform/quit.ts` (Android kapanır; iOS / tarayıcıda veda kartı). Kilit: ilk
     // `QUIT_ARM_MS` yok sayılır, dokunuş düğmede başlamalı (`TapGuard`).
     const armAt = this.time.now + QUIT_ARM_MS,
       guard = new TapGuard(this, () => this.time.now);
     const doQuit = () => {
-      if (this.leaving || this.time.now < armAt || this.farewellOn) return;
-      // iOS'ta uygulama arka planda öldürülebilir: çıkmadan önce son hâl diske
-      Save.write();
+      if (this.leaving || this.time.now < armAt || this.farewellOn || modal()) return;
+      Save.write(); // iOS'ta uygulama arka planda öldürülebilir: çıkmadan önce son hâl diske
       Haptic.select();
       const r = quitApp();
       if (this.probe) this.probe.quitResult = r;
@@ -313,110 +269,11 @@ export class ModeScene extends Phaser.Scene {
     topButton(T.quit, 'btn:quit', doQuit, (bg) => guard.add(bg, doQuit));
     topButton(T.settings, 'btn:settings', openSettings, (bg) => bg.on('pointerup', openSettings));
 
-    // alt panel: persona/saat · çipler / tanıtım (mevcut veri)
+    // persona kartı: lakap · çipler / tanıtım (mevcut veri)
     const panel = this.add.container(0, 0);
     root.add(panel);
     const drawn: Box[] = [];
     let panelText: string[] = [];
-    const paintPanel = (m: MenuMode) => {
-      panel.removeAll(true);
-      drawn.length = 0;
-      const b = P.panel,
-        L = MENU_LABEL[m],
-        col = MODE_COL[m],
-        colN = Phaser.Display.Color.HexStringToColor(col).color,
-        stripe = Math.max(3, Math.round(u)),
-        pad = kind === 'phone' ? 10 : Math.max(6, Math.round(u * 2)),
-        x0 = Math.round(b.x + stripe + pad),
-        innerW = Math.round(b.w - stripe - 2 * pad);
-      panel.add([
-        this.add
-          .rectangle(Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h), 0x15171c, 0.94)
-          .setOrigin(0),
-        this.add.rectangle(Math.round(b.x), Math.round(b.y), stripe, Math.round(b.h), colN, 1).setOrigin(0),
-      ]);
-      const head = m === 'overtime' ? (L.sub ?? '') : (PERSONA[who[m]]?.lakap ?? L.sub ?? ''),
-        fHead = this.sz(kind, u, 13, 14),
-        fChip = 12;
-      let blurbF = this.sz(kind, u, 16, 16),
-        headF = fHead,
-        tight = false;
-      const lay = () => {
-        for (const o of [...panel.list].slice(2)) o.destroy();
-        drawn.length = 0;
-        let y = Math.round(b.y + (tight ? 3 : Math.max(4, Math.round(pad * 0.7))));
-        const name = this.add.text(x0, y, head, {
-          fontFamily: FONT_BODY,
-          fontSize: `${headF}px`,
-          fontStyle: '800',
-          color: DARK.text,
-        });
-        panel.add(name);
-        // çipler: adın sağında, sığmazsa alt satır
-        let cx = x0 + Math.ceil(name.width) + 10,
-          cy = y,
-          rowH = Math.ceil(name.height);
-        const chipH = fChip + 6;
-        for (const c of L.chips) {
-          const t = this.add.text(0, 0, c, {
-            fontFamily: FONT_BODY,
-            fontSize: `${fChip}px`,
-            fontStyle: '800',
-            color: col,
-          });
-          const w = Math.ceil(t.width) + 10;
-          if (cx + w > x0 + innerW) {
-            cx = x0;
-            cy += rowH + 3;
-            rowH = chipH;
-          }
-          const r = this.add
-            .rectangle(cx, Math.round(cy + (Math.ceil(name.height) - chipH) / 2), w, chipH)
-            .setOrigin(0)
-            .setStrokeStyle(1, colN, 0.9);
-          t.setPosition(cx + 5, Math.round(r.y + chipH / 2)).setOrigin(0, 0.52);
-          panel.add([r, t]);
-          drawn.push({ x: cx, y: r.y, w, h: chipH });
-          cx += w + 6;
-        }
-        drawn.push({ x: x0, y, w: Math.ceil(name.width), h: Math.ceil(name.height) });
-        y = cy + rowH + (tight ? 1 : Math.max(2, Math.round(u)));
-        const blurb = this.add.text(x0, y, L.blurb, {
-          fontFamily: FONT_BODY,
-          fontSize: `${blurbF}px`,
-          fontStyle: '700',
-          color: '#e6e3ee',
-          wordWrap: { width: innerW, useAdvancedWrap: true },
-          lineSpacing: 1,
-        });
-        panel.add(blurb);
-        drawn.push({ x: x0, y, w: Math.ceil(blurb.width), h: Math.ceil(blurb.height) });
-        return y + blurb.height;
-      };
-      // sığmazsa önce tanıtım yazısı küçülür (12'ye dek), sonra ad satırı (12), sonra satır araları daralır; sığınca
-      // içerik panelde dikey ortalanır (T34: yazı panelin dibine, CTA'nın odak çerçevesine değmez)
-      const fits = (e: number) => e <= b.y + b.h - 2;
-      let end = lay();
-      while (!fits(end) && blurbF > 12) {
-        blurbF--;
-        end = lay();
-      }
-      while (!fits(end) && headF > 12) {
-        headF--;
-        end = lay();
-      }
-      if (!fits(end)) {
-        tight = true;
-        end = lay();
-      }
-      const top = Math.round(b.y + (tight ? 3 : Math.max(4, Math.round(pad * 0.7)))),
-        dy = Math.max(0, Math.floor((b.y + b.h - end - (top - b.y)) / 2));
-      if (dy > 0) {
-        for (const o of panel.list.slice(2) as unknown as { y: number }[]) o.y += dy;
-        for (const d of drawn) d.y += dy;
-      }
-      panelText = [head, ...L.chips, L.blurb];
-    };
 
     // birincil düğme (CTA): Hikâye "DEVAM · Hafta 1 · Salı", diğerleri "BAŞLA" (arayüz etiketi)
     let sel: MenuMode = focus;
@@ -431,92 +288,104 @@ export class ModeScene extends Phaser.Scene {
       () => pick(sel),
     );
     root.add(cta);
-    const ctaMain = this.add
-        .text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '24px', fontStyle: '700', color: COL.paperInk })
-        .setOrigin(0.5, 0.56),
-      ctaInfo = this.add
-        .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: '16px', fontStyle: '800', color: COL.paperInk })
-        .setOrigin(0.5, 0.56),
-      arrow = this.add.triangle(Math.round(C.w / 2) - 18, 0, 0, 0, 0, 14, 10, 7, 0x1b1724).setOrigin(0.5);
-    cta.add([ctaMain, ctaInfo, arrow]);
+    const paintCta = this.ctaPainter(cta, C);
     let ctaText = '';
-    // yazı ok ile kenar arasına sığar (T34, SE: "Pazartesi" oka biniyordu): önce gün bilgisi 16 → 12, sonra ana etiket
-    // pixel 24 → 16; yazı oktan sola kayar
-    const ctaRoom = Math.round(C.w) - 2 * 12 - 2 * 26;
-    const paintCta = (m: MenuMode) => {
-      const c = Save.apply((sv) => menuCta(m, sv));
-      ctaMain.setText(c.main).setFontSize(24);
-      ctaInfo
-        .setText(c.info ?? '')
-        .setVisible(!!c.info)
-        .setFontSize(16);
-      let gap = c.info ? 14 : 0;
-      const tw0 = () => ctaMain.width + gap + (c.info ? ctaInfo.width : 0);
-      for (let f = 15; tw0() > ctaRoom && c.info && f >= 12; f--) ctaInfo.setFontSize(f);
-      // T36 (SE: BAŞLA 24 → 16'ya iniyordu): ana etiket en az 20 kalsın; önce gün bilgisi 10'a kadar küçülür,
-      // sonra ana etiket 20'ye; yine sığmazsa gün bilgisi 10'da, ana etiket 16'ya (son çare)
-      for (let f = 22; tw0() > ctaRoom && f >= 20; f -= 2) ctaMain.setFontSize(f);
-      for (let f = 11; tw0() > ctaRoom && c.info && f >= 10; f--) ctaInfo.setFontSize(f);
-      if (tw0() > ctaRoom) {
-        ctaMain.setFontSize(16);
-        gap = c.info ? 10 : 0;
-      }
-      const tw = tw0(),
-        x = -Math.round(tw / 2);
-      ctaMain.setX(x + Math.round(ctaMain.width / 2));
-      ctaInfo.setX(x + Math.round(ctaMain.width + gap + ctaInfo.width / 2));
-      ctaText = c.info ? `${c.main} · ${c.info}` : c.main;
-    };
 
     // --- seçim ---
     let prevMode: MenuMode = focus,
       changedAt = -1e9;
     const paintSel = () => {
-      LANE_MODES.forEach((m, i) => {
-        const on = m === sel;
-        signs[i].setColor(on ? MODE_COL[m] : SIGN_OFF);
-        const s = sprites[i];
-        if (s) {
-          if (on) s.clearTint();
-          else s.setTint(DIM_TINT);
-        }
-      });
-      paintPanel(sel);
-      paintCta(sel);
+      plates.forEach((p, i) => p.t.setColor(LANE_MODES[i] === sel ? MODE_COL[LANE_MODES[i]] : PLATE_OFF));
+      panelText = this.paintCard(panel, drawn, P, sel, who, kind, u);
+      ctaText = paintCta(sel);
       if (this.probe) {
         this.probe.sel = sel;
-        this.probe.dim = Object.fromEntries(
-          LANE_MODES.map((m, i) => [m, m !== sel && !!sprites[i]]),
-        ) as Record<MenuMode, boolean>;
         this.probe.ctaText = ctaText;
         this.probe.panelText = panelText;
         this.probe.drawn = drawn.map((d) => ({ ...d }));
       }
     };
     const select = (m: MenuMode) => {
-      if (this.leaving || m === sel) return;
+      if (this.leaving || m === sel || modal()) return;
       prevMode = sel;
       sel = m;
       changedAt = this.time.now;
       Haptic.select();
       Audio.sfx('swing');
       paintSel();
+      tick();
     };
-
-    // şeritler: tabeladan ayağa dokunma alanı (≥ 44 pt); PC'de üstüne gelince tabela aydınlanır
-    LANE_MODES.forEach((m, i) => {
-      const b = P.lanes[i],
-        z = this.add.zone(b.x, b.y, b.w, b.h).setOrigin(0).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => select(m));
-      z.on('pointerover', () => m !== sel && signs[i].setColor(SIGN_HOVER));
-      z.on('pointerout', () => m !== sel && signs[i].setColor(SIGN_OFF));
-      root.add(z);
-    });
-    // klavye: ←/→ şerit (odak CTA'dayken de), Enter/Space CTA (ana düğme)
-    horizontalFallback(this, (dir) => {
+    const step = (dir: number) => {
       const i = LANE_MODES.indexOf(sel) + dir;
       if (i >= 0 && i < LANE_MODES.length) select(LANE_MODES[i]);
+    };
+
+    // sıralar: lentodan ayağa dokunma alanı (≥ 44 pt); PC'de üstüne gelince plaka aydınlanır
+    P.lanes.forEach((l, i) => {
+      const b = l.tap,
+        z = this.add.zone(b.x, b.y, b.w, b.h).setOrigin(0).setInteractive({ useHandCursor: true });
+      z.on('pointerup', () => select(l.mode));
+      z.on('pointerover', () => l.mode !== sel && !modal() && plates[i].t.setColor(PLATE_HOVER));
+      z.on('pointerout', () => l.mode !== sel && plates[i].t.setColor(PLATE_OFF));
+      root.add(z);
     });
+
+    // --- danışma (Açık Rıza): bankoya / ipucu balonuna dokun ya da H / ? ---
+    const deskProbe = emptyDeskProbe();
+    const pageHooks = (): PageHooks => ({
+      W,
+      H,
+      safe: { top: sa.top, bottom: sa.bottom },
+      probe: deskProbe,
+      closed: () => openDesk(), // El Kitabı / Hakkımızda kapanınca danışma menüsüne dönülür
+    });
+    const openItem = (id: DeskItemId) => {
+      if (id === 'settings') titleSettings(this, W, H, persona);
+      else if (id === 'record') {
+        this.leaving = true;
+        Flow.send(this, { type: 'open', screen: 'record', persona: persona(), lobby: true });
+      } else if (id === 'handbook') handbookPanel(this, pageHooks());
+      else aboutPanel(this, pageHooks());
+    };
+    const openDesk = () => {
+      if (this.leaving || this.farewellOn || modal()) return;
+      Haptic.select();
+      deskPanel(this, {
+        W,
+        H,
+        safe: { top: sa.top, bottom: sa.bottom },
+        probe: deskProbe,
+        open: openItem,
+        closed: () => {},
+      });
+    };
+    {
+      const b = P.desk,
+        z = this.add.zone(b.x, b.y, b.w, b.h).setOrigin(0).setInteractive({ useHandCursor: true });
+      z.setName('Danışma');
+      z.on('pointerup', () => openDesk());
+      root.add(z);
+    }
+    // ipucu balonu (onaylı satır): danışmanın "?" balonunun üstünde, ara ara; overlay açıkken gizli
+    const hintText = deskHint(),
+      hint = hintText ? this.hintBalloon(hintText, P, W, () => openDesk()) : null;
+    if (hint) root.add(hint.c);
+
+    // klavye: ←/→ sıra (odak CTA'dayken de), A/D aynı, Enter/Space CTA (ana düğme), H / ? danışma; ↑/↓ odak gezinmesi
+    // (CTA ↔ Eve dön / Ayarlar) eskisi gibi
+    horizontalFallback(this, (dir) => {
+      if (!modal()) step(dir);
+    });
+    const kb = this.input.keyboard;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || modal() || this.leaving) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') step(-1);
+      else if (k === 'd') step(1);
+      else if (k === 'h' || k === '?') openDesk();
+    };
+    kb?.on('keydown', onKey);
+    this.events.once('shutdown', () => kb?.off('keydown', onKey));
     focusScope(this, root, cta, true);
 
     this.probe = {
@@ -524,7 +393,19 @@ export class ModeScene extends Phaser.Scene {
       u,
       sel,
       focus,
-      lanes: P.lanes.map((b, i) => ({ ...b, mode: LANE_MODES[i] })),
+      lanes: P.lanes.map((l) => ({ ...l.tap, mode: l.mode })),
+      plates: P.lanes.map((l, i) => {
+        const t = plates[i].t;
+        return {
+          ...l.plate,
+          mode: l.mode,
+          label: plates[i].label,
+          text: { x: t.x, y: t.y - t.height / 2, w: t.width, h: t.height },
+        };
+      }),
+      feet: P.lanes.map((l) => ({ x: l.feet.x, y: l.feet.y })),
+      art: { ...P.art },
+      artH: P.artH,
       cta: { ...P.cta },
       gear: { ...P.gearHit },
       quit: { ...P.quitHit },
@@ -536,12 +417,15 @@ export class ModeScene extends Phaser.Scene {
         .flatMap((o) => (o instanceof Phaser.GameObjects.Container ? o.list : [o]))
         .map((o) => o.name)
         .filter(Boolean),
-      panel: { ...P.panel },
+      panel: { ...P.card },
       personas: { ...who },
-      dim: { story: false, survivor: false, overtime: false },
       ctaText: '',
       panelText: [],
       drawn: [],
+      deskTap: { ...P.desk },
+      hint: { on: false, box: hint ? { ...hint.box } : null, text: hintText },
+      desk: deskProbe,
+      opening: false,
       redraws: 0,
       t: 0,
       still,
@@ -550,30 +434,43 @@ export class ModeScene extends Phaser.Scene {
     };
     paintSel();
 
-    // --- döngü: yalnız değer değişince sanatı yeniden çiz ---
+    // --- döngü: yalnız değer değişince sanatı yeniden çiz; overlay açıkken dünya donuk ---
     const t0 = this.time.now;
-    let lastKey = '';
+    let lastKey = '',
+      frozen = false;
     const tick = () => {
       const t = still ? 2 : (this.time.now - t0) / 1000,
-        lo = menuLoops(t, kind),
+        frozenNow = modal();
+      if (frozenNow !== frozen) {
+        frozen = frozenNow;
+        for (const s of sprites) {
+          if (!s || !s.anims.currentAnim) continue;
+          if (frozen) s.anims.pause();
+          else s.anims.resume();
+        }
+      }
+      if (hint) {
+        const on = !frozen && !opening && hintShown(t);
+        hint.c.setVisible(on);
+        if (this.probe) this.probe.hint.on = on;
+      }
+      if (frozen && !opening) return;
+      const lo = menuLoops(t, kind),
         sky = skyAt(prevMode, sel, (this.time.now - changedAt) / 1000),
-        key = `${sel}|${sky.from}>${sky.to}:${sky.mix}|${lo.floor}${+lo.arrow}${+lo.bang}${lo.reader}${+lo.fluoOff}|${lo.cloud}`;
+        key = `${sel}|${sky.from}>${sky.to}:${sky.mix}|${lo.floor}${+lo.arrow}${+lo.bang}${lo.reader}${+lo.fluoOff}|${+opening}`;
       if (key !== lastKey) {
         lastKey = key;
-        const fr = menuArt(kind, { sel, sky, t });
-        for (const [T, px] of [
+        const fr = lobbyV2Art(kind, { sel, sky, t, open: opening }, P.artH);
+        for (const [Tx, px] of [
           [backT, fr.back],
           [frontT, fr.front],
         ] as const) {
-          // menuArt her karede yeni tampon döner (ArrayBuffer); ImageData ortak bellek kabul etmez
-          T.context.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, fr.w, fr.h), 0, 0);
-          T.refresh();
+          // sanat her karede yeni tampon döner (ArrayBuffer); ImageData ortak bellek kabul etmez
+          Tx.context.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, fr.w, fr.h), 0, 0);
+          Tx.refresh();
         }
         if (this.probe) this.probe.redraws++;
       }
-      const m = lo.murat;
-      murat.setVisible(!!m);
-      if (m) murat.setPosition(P.art.x + m.x * u, P.muratY).setFrame(`murat_${m.frame}`);
       if (this.probe) this.probe.t = t;
     };
     tick();
@@ -581,41 +478,243 @@ export class ModeScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.events.off('update', tick));
   }
 
-  /** yazı boyu: PC sanat ölçeğiyle (×4 = taban), telefon sabit (×3 tuval); en az 12 */
-  private sz(kind: MenuKind, u: number, pc: number, phone: number) {
-    return kind === 'pc' ? Math.max(12, Math.round((pc * u) / 4)) : Math.max(12, Math.round((phone * u) / 3));
+  /**
+   * Plaka yazıları (üçü aynı biçimde): pixel 16 BÜYÜK HARF → Rubik 800 BÜYÜK HARF 14 → 12 → Rubik 800 olduğu gibi
+   * 14 → 12; önce üçü de kendi plakasına sığan ilk biçim, yoksa lentoya komşusuna binmeden dizilebilen ilk biçim
+   * (`packPlates`; dar telefonda dıştakiler dışa kayar).
+   * Rubik koyu konturlu (lentodan taşan kısım zeminde de okunur). Hiçbiri sığmazsa en küçük biçim sanatın genişliğinde dizilir.
+   */
+  private plateTexts(labels: string[], P: LobbyPlace): { t: Txt; label: string }[] {
+    const ts = labels.map((l) =>
+        this.add.text(0, 0, l, {
+          fontFamily: FONT_PIX,
+          fontSize: '16px',
+          fontStyle: '700',
+          color: PLATE_OFF,
+        }),
+      ),
+      cx = P.lanes.map((l) => l.plate.x + l.plate.w / 2),
+      styles: [string, number, boolean][] = [
+        [FONT_PIX, 16, true],
+        [FONT_BODY, 14, true],
+        [FONT_BODY, 13, true],
+        [FONT_BODY, 12, true],
+        [FONT_BODY, 14, false],
+        [FONT_BODY, 13, false],
+        [FONT_BODY, 12, false],
+      ];
+    const apply = ([font, px, upper]: [string, number, boolean]) =>
+      ts.forEach((t, i) => {
+        t.setText(upper ? labels[i].toLocaleUpperCase('tr-TR') : labels[i])
+          .setFontFamily(font)
+          .setFontStyle(font === FONT_PIX ? '700' : '800')
+          .setFontSize(px)
+          .setStroke('#15171c', font === FONT_PIX ? 0 : 3);
+      });
+    const widths = () => ts.map((t) => t.width);
+    let left: number[] | null = null;
+    // önce: üçü de kendi plakasına sığan ilk biçim (yazı plakanın ortasında); yoksa lentoda kaydırarak dizilebilen
+    for (const st of styles) {
+      apply(st);
+      if (ts.every((t, i) => t.width <= P.lanes[i].plate.w - 2)) {
+        left = ts.map((t, i) => cx[i] - t.width / 2);
+        break;
+      }
+    }
+    if (!left)
+      for (const st of styles) {
+        apply(st);
+        left = packPlates(widths(), cx, P.plateRow);
+        if (left) break;
+      }
+    // en dar ekran (SE): en küçük biçim lentoya da sığmazsa sanatın genişliğinde dizilir (yazılar yine binmez)
+    left ??= packPlates(widths(), cx, { x0: P.art.x + 4, x1: P.art.x + P.art.w - 4 });
+    const y = Math.round(P.lanes[0].plate.y + P.lanes[0].plate.h / 2);
+    return ts.map((t, i) => {
+      t.setOrigin(0, 0.5).setPosition(Math.round(left ? left[i] : cx[i] - t.width / 2), y);
+      return { t, label: labels[i] };
+    });
+  }
+
+  /** İpucu balonu (onaylı satır): kâğıt kutu + kuyruk, danışmanın "?" balonunun üstünde, sanatın içinde. */
+  private hintBalloon(text: string, P: LobbyPlace, W: number, onTap: () => void) {
+    const t = this.add
+      .text(0, 0, text, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        fontStyle: '800',
+        color: COL.paperInk,
+        align: 'center',
+        wordWrap: { width: 132, useAdvancedWrap: true },
+      })
+      .setOrigin(0.5);
+    const bw = Math.ceil(t.width) + 20,
+      bh = Math.ceil(t.height) + 12,
+      q = P.bubble,
+      right = Math.min(W - 4, P.art.x + P.art.w - 4),
+      x = Math.round(Math.max(P.art.x + 4, Math.min(right - bw, q.x + q.w / 2 - bw / 2))),
+      y = Math.round(Math.max(P.art.y + 2, q.y - bh - 6)),
+      c = this.add.container(0, 0),
+      bg = frame(this, x + bw / 2, y + bh / 2, bw, bh, 'paper');
+    bg.setInteractive({ useHandCursor: true }).on('pointerup', onTap);
+    const tailX = Math.round(Math.max(x + 10, Math.min(x + bw - 10, q.x + q.w / 2)));
+    c.add([
+      bg,
+      this.add.triangle(tailX, y + bh - 1, 0, 0, 10, 0, 5, 6, 0xf4f0e6).setOrigin(0.5, 0),
+      t.setPosition(x + bw / 2, y + bh / 2 - 1),
+    ]);
+    c.setVisible(false);
+    return { c, box: { x, y, w: bw, h: bh } };
+  }
+
+  /** Persona kartı (T33d'den aynen; kutu `P.card`): lakap · çipler / tanıtım. Dönen: çizilen metinler. */
+  private paintCard(
+    panel: Phaser.GameObjects.Container,
+    drawn: Box[],
+    P: LobbyPlace,
+    m: MenuMode,
+    who: Record<MenuMode, PersonaId>,
+    kind: MenuKind,
+    u: number,
+  ): string[] {
+    panel.removeAll(true);
+    drawn.length = 0;
+    const b = P.card,
+      L = MENU_LABEL[m],
+      col = MODE_COL[m],
+      colN = Phaser.Display.Color.HexStringToColor(col).color,
+      stripe = Math.max(3, Math.round(u)),
+      pad = kind === 'phone' ? 10 : Math.max(6, Math.round(u * 2)),
+      x0 = Math.round(b.x + stripe + pad),
+      innerW = Math.round(b.w - stripe - 2 * pad);
+    panel.add([
+      this.add
+        .rectangle(Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h), 0x15171c, 0.94)
+        .setOrigin(0),
+      this.add.rectangle(Math.round(b.x), Math.round(b.y), stripe, Math.round(b.h), colN, 1).setOrigin(0),
+    ]);
+    const head = m === 'overtime' ? (L.sub ?? '') : (PERSONA[who[m]]?.lakap ?? L.sub ?? ''),
+      fChip = 12;
+    let blurbF = this.sz(kind, u, 16, 16),
+      headF = this.sz(kind, u, 13, 14),
+      tight = false;
+    const lay = () => {
+      for (const o of [...panel.list].slice(2)) o.destroy();
+      drawn.length = 0;
+      let y = Math.round(b.y + (tight ? 3 : Math.max(4, Math.round(pad * 0.7))));
+      const name = this.add.text(x0, y, head, {
+        fontFamily: FONT_BODY,
+        fontSize: `${headF}px`,
+        fontStyle: '800',
+        color: DARK.text,
+      });
+      panel.add(name);
+      // çipler: adın sağında, sığmazsa alt satır
+      let cx = x0 + Math.ceil(name.width) + 10,
+        cy = y,
+        rowH = Math.ceil(name.height);
+      const chipH = fChip + 6;
+      for (const c of L.chips) {
+        const t = this.add.text(0, 0, c, {
+          fontFamily: FONT_BODY,
+          fontSize: `${fChip}px`,
+          fontStyle: '800',
+          color: col,
+        });
+        const w = Math.ceil(t.width) + 10;
+        if (cx + w > x0 + innerW) {
+          cx = x0;
+          cy += rowH + 3;
+          rowH = chipH;
+        }
+        const r = this.add
+          .rectangle(cx, Math.round(cy + (Math.ceil(name.height) - chipH) / 2), w, chipH)
+          .setOrigin(0)
+          .setStrokeStyle(1, colN, 0.9);
+        t.setPosition(cx + 5, Math.round(r.y + chipH / 2)).setOrigin(0, 0.52);
+        panel.add([r, t]);
+        drawn.push({ x: cx, y: r.y, w, h: chipH });
+        cx += w + 6;
+      }
+      drawn.push({ x: x0, y, w: Math.ceil(name.width), h: Math.ceil(name.height) });
+      y = cy + rowH + (tight ? 1 : Math.max(2, Math.round(u)));
+      const blurb = this.add.text(x0, y, L.blurb, {
+        fontFamily: FONT_BODY,
+        fontSize: `${blurbF}px`,
+        fontStyle: '700',
+        color: '#e6e3ee',
+        wordWrap: { width: innerW, useAdvancedWrap: true },
+        lineSpacing: 1,
+      });
+      panel.add(blurb);
+      drawn.push({ x: x0, y, w: Math.ceil(blurb.width), h: Math.ceil(blurb.height) });
+      return y + blurb.height;
+    };
+    // sığmazsa önce tanıtım yazısı küçülür (12'ye dek), sonra ad satırı (12), sonra satır araları daralır; sığınca
+    // içerik kartta dikey ortalanır
+    const fits = (e: number) => e <= b.y + b.h - 2;
+    let end = lay();
+    while (!fits(end) && blurbF > 12) {
+      blurbF--;
+      end = lay();
+    }
+    while (!fits(end) && headF > 12) {
+      headF--;
+      end = lay();
+    }
+    if (!fits(end)) {
+      tight = true;
+      end = lay();
+    }
+    const top = Math.round(b.y + (tight ? 3 : Math.max(4, Math.round(pad * 0.7)))),
+      dy = Math.max(0, Math.floor((b.y + b.h - end - (top - b.y)) / 2));
+    if (dy > 0) {
+      for (const o of panel.list.slice(2) as unknown as { y: number }[]) o.y += dy;
+      for (const d of drawn) d.y += dy;
+    }
+    return [head, ...L.chips, L.blurb];
   }
 
   /**
-   * Kutuya sığan yazı: `pix` ise pixel font (32/24/16, yükseklik ve genişliğe göre), sığmazsa Rubik 800 (≥ 12); değilse
-   * Rubik 800 `size`'dan başlayıp küçülür.
+   * CTA içeriği (T33d/T34/T36'dan aynen): ana etiket pixel 24 (≥ 20), gün bilgisi 16 → 10; yazı ok ile kenar arasına
+   * sığar. Dönen: boyayıcı (çizilen metni döndürür).
    */
-  private fitText(
-    s: string,
-    w: number,
-    h: number,
-    pix: boolean,
-    color = DARK.dim,
-    size = 16,
-    maxPix = this.pixMax,
-  ): Txt {
-    const t = this.add.text(0, 0, s, {
-      fontFamily: FONT_BODY,
-      fontSize: `${size}px`,
-      fontStyle: '800',
-      color,
-    });
-    if (pix)
-      for (const px of PIX_SIZES) {
-        if (px > h * 0.6 || px > maxPix) continue;
-        t.setFontFamily(FONT_PIX).setFontSize(px).setFontStyle('700');
-        if (t.width <= w) return t;
+  private ctaPainter(cta: Phaser.GameObjects.Container, C: Box) {
+    const ctaMain = this.add
+        .text(0, 0, '', { fontFamily: FONT_PIX, fontSize: '24px', fontStyle: '700', color: COL.paperInk })
+        .setOrigin(0.5, 0.56),
+      ctaInfo = this.add
+        .text(0, 0, '', { fontFamily: FONT_BODY, fontSize: '16px', fontStyle: '800', color: COL.paperInk })
+        .setOrigin(0.5, 0.56),
+      arrow = this.add.triangle(Math.round(C.w / 2) - 18, 0, 0, 0, 0, 14, 10, 7, 0x1b1724).setOrigin(0.5);
+    cta.add([ctaMain, ctaInfo, arrow]);
+    const ctaRoom = Math.round(C.w) - 2 * 12 - 2 * 26;
+    return (m: MenuMode) => {
+      const c = Save.apply((sv) => menuCta(m, sv));
+      ctaMain.setText(c.main).setFontSize(24);
+      ctaInfo
+        .setText(c.info ?? '')
+        .setVisible(!!c.info)
+        .setFontSize(16);
+      let gap = c.info ? 14 : 0;
+      const tw0 = () => ctaMain.width + gap + (c.info ? ctaInfo.width : 0);
+      for (let f = 15; tw0() > ctaRoom && c.info && f >= 12; f--) ctaInfo.setFontSize(f);
+      for (let f = 22; tw0() > ctaRoom && f >= 20; f -= 2) ctaMain.setFontSize(f);
+      for (let f = 11; tw0() > ctaRoom && c.info && f >= 10; f--) ctaInfo.setFontSize(f);
+      if (tw0() > ctaRoom) {
+        ctaMain.setFontSize(16);
+        gap = c.info ? 10 : 0;
       }
-    t.setFontFamily(FONT_BODY).setFontStyle('800');
-    for (let px = pix ? Math.min(14, size) : size; px >= 12; px--) {
-      t.setFontSize(px);
-      if (t.width <= w) break;
-    }
-    return t;
+      const tw = tw0(),
+        x = -Math.round(tw / 2);
+      ctaMain.setX(x + Math.round(ctaMain.width / 2));
+      ctaInfo.setX(x + Math.round(ctaMain.width + gap + ctaInfo.width / 2));
+      return c.info ? `${c.main} · ${c.info}` : c.main;
+    };
+  }
+
+  /** yazı boyu: PC sanat ölçeğiyle (×4 = taban), telefon sabit (×3 tuval); en az 12 */
+  private sz(kind: MenuKind, u: number, pc: number, phone: number) {
+    return kind === 'pc' ? Math.max(12, Math.round((pc * u) / 4)) : Math.max(12, Math.round((phone * u) / 3));
   }
 }

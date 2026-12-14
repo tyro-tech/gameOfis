@@ -184,6 +184,11 @@ describe('F5A mod menüsü (ctx.modes)', () => {
     expect(kal.steps[1]).toMatchObject({ data: { next: { scene: 'Shop' } } });
     // Özlük/Sicil (Personel Dosyası'ndan) yine Personel Dosyası'na döner
     expect(ops(next('shop', { type: 'back' }, on))).toEqual(['start:Title']);
+    // T15c: lobi danışmasından açılan Sicil lobiye döner (veri yeniden çizimde korunur)
+    const rec = next('menu', { type: 'open', screen: 'record', persona: 'pinar', lobby: true }, on);
+    expect(rec.state).toBe('record');
+    expect(rec.steps).toEqual([{ op: 'start', scene: 'Sicil', data: { lobby: true } }]);
+    expect(ops(next('record', { type: 'back', lobby: true }, on))).toEqual(['start:Modes']);
   });
   it('Survivor / Fazla Mesai → Personel Dosyası mod verisiyle; geri → mod ekranı', () => {
     expect(next('menu', { type: 'menu', mode: 'survivor' }, on)).toEqual({

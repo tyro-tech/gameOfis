@@ -87,7 +87,14 @@ export type FlowEvent =
   /** final kararı: kapanış ara sahnesi, sonra hafta sonu (Kal) ya da menü (İstifa) */
   | { type: 'ending'; choice: 'kal' | 'istifa'; persona: PersonaId; list: CutPanel[] }
   /** menüden ya da (`hub` verisiyle) çay ocağından Özlük / Sicil */
-  | { type: 'open'; screen: 'shop' | 'record'; persona: PersonaId; hub?: HubEntry }
+  | {
+      type: 'open';
+      screen: 'shop' | 'record';
+      persona: PersonaId;
+      hub?: HubEntry;
+      /** T15c: lobi danışmasından açılan Sicil; Geri lobiye döner */
+      lobby?: boolean;
+    }
   /** ocaktan Devam: sabah; `weekEnd` iken Hafta sonu (Özlük, hafta sonu) */
   | { type: 'leaveHub'; persona: PersonaId; weekEnd?: boolean }
   /** ana menü (yarıda bırakılan mesai kapanır) */
@@ -99,8 +106,8 @@ export type FlowEvent =
    * (modsuz) Personel Dosyası'ndan mod ekranına
    */
   | { type: 'menu'; mode?: ModeId }
-  /** Özlük / Sicil → menü; `hub` verisiyle açıldıysa ocağa döner */
-  | { type: 'back'; hub?: HubEntry };
+  /** Özlük / Sicil → menü; `hub` verisiyle açıldıysa ocağa, `lobby` ile açıldıysa lobiye döner */
+  | { type: 'back'; hub?: HubEntry; lobby?: boolean };
 
 export type FlowStep =
   /** oyun sahnelerini kapat (Game, UI, Cut, Shop, Agenda; gönderen hariç) */
@@ -242,7 +249,10 @@ const TABLE: Table = {
     const hub = e.hub ? { hub: e.hub } : {};
     return e.screen === 'shop'
       ? go('shop', start('Shop', { weekend: false, persona: e.persona, ...hub }))
-      : go('record', e.hub ? start('Sicil', hub) : start('Sicil'));
+      : go(
+          'record',
+          e.hub ? start('Sicil', hub) : e.lobby ? start('Sicil', { lobby: true }) : start('Sicil'),
+        );
   },
   leaveHub: (s, e) =>
     s !== 'hub'
@@ -258,7 +268,9 @@ const TABLE: Table = {
       ? null
       : e.hub
         ? go('hub', start('Hub', e.hub))
-        : go('menu', start('Title')),
+        : e.lobby
+          ? go('menu', start('Modes'))
+          : go('menu', start('Title')),
   menu: (s, e, c) =>
     s !== 'menu' || !c.modes
       ? null
