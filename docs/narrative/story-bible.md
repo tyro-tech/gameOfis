@@ -2,7 +2,7 @@
 title: Hikâye kitabı — dünya, karakterler, yay
 owner: narrative-designer
 status: living
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Hikâye kitabı (story bible)
@@ -38,6 +38,7 @@ Açılacak personalar: Kurumsal Hüseyin, Lodos Erhan, Sensei Timur, Ajan Mehmet
 - **Murat Bey** — görünüşte çaycı ve mentor (45); gerçekte şirketin gizli sahibi ve asıl CEO'su, oyunun asıl kötü adamı (Cenk 2026-12-04; ayrıntı aşağıda [Murat Bey: perdenin arkasındaki el](#murat-bey-perdenin-arkasındaki-el)). "Abim" der, "evladım" demez. Serkan'la sevgi-nefret; kulağa dedikodu fısıldar. Hitabı: Pınar/Hale "ablacım" (bilinçli istisna; Pınar için Cenk 2026-12-12 teyit), Timur "hocam", diğerleri "abim". Murat Bey ilişkisi +10'a ulaşınca oynanabilir gizli karakter olarak açılır (Cenk 2026-12-03; hediye `choices.json` `murat10`, metin taslağı `approvals/2026-12-03-murat-unlock.md`).
 - **BEDO AI** (eski AI Ajan Bedo; boss adı Cenk 2026-12-13) — korkulan yapay zekâ; insansı android (Cenk, 2026-12-01: "insana benzeyen robot, kafası robota benzesin"). İnsan bedeni, lacivert takım + mavi kurumsal kravat + yakada konuşma balonu rozeti; kafa açıkça makine: saçsız metal kafatası, panel ek yerleri, koyu göz bandında camgöbeği ışık yarıkları, hoparlör ızgarası ağız, kulak diskleri, halkalı boyun. Yürür. Özgün tasarım; film/çizgi roman karakterine benzetilmez.
 - **Pınar'ın kedisi** (Cenk 2026-12-12, T26; onaylı, canlıda) — Pınar'ın evdeki kedisi; **adsız** (ad gerekirse Cenk'e sorulur). Görünüm: **tekir** (Cenk seçti; gri ve siyah-beyaz yalnız kodda yedek), küçük ve hafif tombul ev kedisi (uyurken ~20 px, Pınar'ın kafasından biraz büyük), büyük yuvarlak kafa, küçük üçgen kulaklar, sırtta 2 yumuşak bant, alında küçük M, halkalı kuyruk, krem göğüs ve patiler, pembe burun ve kulak içi, uyurken yay gözler, uyanıkken iri parlak gözler ve hafif allık; D2 tekniği, lacivert kontur. Gerçekçi ev kedisi; bilinen çizgi film ya da marka kedisine benzemez, kıyafet, aksesuar, konuşma yok. Davranış: geceleri Pınar'ın yorganının üstünde, bacak/göğüs hizasında kıvrılıp uyur, nefesle sırtı inip kalkar. Sabah alarmında önce kedi uyanır (kafa kalkar, gerinir, yere atlar, "pof" diye basık iner, oturup kuyruk sallayarak Pınar'a bakar), Pınar alarmı uyuyarak dinler, sonra gözünü açıp doğrulur. Akşam Pınar telefondayken kedi yine yorganda uyur. Yalnız Pınar'ın ev sahnesinde (`home`) görünür; kod `game/src/art/cat.ts`.
+- **Açık Rıza** (Cenk 2026-12-14, T15b; ad onaylı) — plaza lobisindeki danışma bankosunun resepsiyonisti; erkek, ~35. Görünüm: kısa koyu saç, temiz traş, bordo blazer + beyaz yaka, kulaklıklı mikrofon, yaka kartı. Oyundaki rolü: lobide Ayarlar, Sicil, Personel El Kitabı ve Hakkımızda menüsünü sunar. Ad kökeni: KVKK "açık rıza metni": herkes imzalar, kimse okumaz. Ses: kibar, bürokratik, deadpan. Onaylı örnek satır: "Buyurun. Hangi konuda bekletebilirim?" Oyun satırları T15c'de (onay dosyası + CEO ikinci göz), bu belgede yok.
 
 ## Murat Bey: perdenin arkasındaki el
 
