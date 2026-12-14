@@ -268,12 +268,57 @@ const DESK = JSON.parse(readFileSync(path.join(gameDir, 'src/data/lobby-desk.jso
 const lineOf = (id) => DESK.items.find((i) => i.id === id).line;
 const probeOf = (pg) =>
   pg.evaluate(() => ({ ...window.__ofis.scene.getScene('Modes').probe, s: window.__layout.current.s }));
-/** danışma paneli durumu `open` olana dek bekle */
-const waitDesk = (pg, open, timeout = 5000) =>
-  pg
-    .waitForFunction((o) => window.__ofis.scene.getScene('Modes').probe.desk.open === o, open, { timeout })
-    .then(() => true)
-    .catch(() => false);
+/**
+ * Oyunun gözlenebilir durumu (sayfada çalışan `fn`, `arg` ile) doğru olana dek bekle. Bütçe DUVAR SAATİYLE DEĞİL OYUN
+ * KARESİYLE ölçülür. Kök neden (T19): panel gecikmeleri (`ITEM_MS` 700 ms) sahne zamanlayıcısıdır ve Phaser'ın
+ * `TimeStep.smoothDelta`'sı ilk `panicMax` (120) karede kare başına delta'yı hedefe (16,7 ms) kıstırır; zamanlayıcı
+ * kare sayar. Yükte kare 170 ms sürünce 700 ms'lik gecikme ~7 sn gerçek zaman oldu, 5 sn'lik duvar saati bekleme
+ * kırmızı verdi (loop._coolDown=0 ile aynı yükte 0,8 sn). Gecikme hep ~42 kare (700/16,7); bütçe 4× pay ile 180 kare.
+ * Duvar saati yalnız donma bekçisi: kare hiç ilerlemezse 120 sn sonra bırakır. Başarısızlıkta nedeni yazar.
+ */
+const FRAME_BUDGET = 180;
+const waited = async (pg, fn, arg, what) => {
+  await pg.evaluate(() => (window.__wf0 = window.__ofis.loop.frame));
+  const v = await pg
+    .waitForFunction(fn, arg, { polling: 'raf', timeout: 120000 })
+    .then((h) => h.jsonValue())
+    .catch(() => 'donma');
+  if (v !== 'ok')
+    console.log(`     (${what}: ${v === 'donma' ? 'kare ilerlemedi' : `${FRAME_BUDGET} karede gelmedi`})`);
+  return v === 'ok';
+};
+/** danışma paneli durumu `open` olana dek bekle (kare bütçesi) */
+const waitDesk = (pg, open) =>
+  waited(
+    pg,
+    ([o, n]) =>
+      window.__ofis.scene.getScene('Modes').probe.desk.open === o
+        ? 'ok'
+        : window.__ofis.loop.frame - window.__wf0 > n && 'kare',
+    [open, FRAME_BUDGET],
+    `danışma ${open}`,
+  );
+/** Ayarlar paneli (modal) açılana ya da kapanana dek bekle: `up` true → danışma kapalı + modal > 0, false → modal 0 */
+const waitSettings = (pg, up) =>
+  waited(
+    pg,
+    ([up, n]) => {
+      const M = window.__ofis.scene.getScene('Modes'),
+        m = M.data.get('modal') ?? 0;
+      return (up ? M.probe.desk.open === null && m > 0 : m === 0)
+        ? 'ok'
+        : window.__ofis.loop.frame - window.__wf0 > n && 'kare';
+    },
+    [up, FRAME_BUDGET],
+    `ayarlar ${up ? 'açık' : 'kapalı'}`,
+  );
+/** ekran görüntüsü öncesi: sahne n kare ilerlesin (sabit süre yok) */
+const settle = async (pg, n = 18) => {
+  const f = await pg.evaluate(() => window.__ofis.loop.frame);
+  await pg
+    .waitForFunction((to) => window.__ofis.loop.frame >= to, f + n, { polling: 'raf', timeout: 120000 })
+    .catch(() => null);
+};
 /** ipucu balonu görünene dek bekle (ilk gösterim açılıştan ~2,5 sn sonra) */
 const waitHint = (pg) =>
   pg
@@ -566,22 +611,32 @@ for (const [name, vp] of [
       q.s,
     ),
   );
-  await pg
-    .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'story', null, {
-      timeout: 5000,
-    })
-    .catch(() => null);
-  ok((await probeOf(pg)).sel === 'story', 'telefon: sıraya dokunuş seçer');
-  await waitHint(pg);
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-phone.png') });
+  ok(
+    await waited(
+      pg,
+      ([n]) =>
+        window.__ofis.scene.getScene('Modes').probe.sel === 'story'
+          ? 'ok'
+          : window.__ofis.loop.frame - window.__wf0 > n && 'kare',
+      [FRAME_BUDGET],
+      'sıra seçimi',
+    ),
+    'telefon: sıraya dokunuş seçer',
+  );
+  if (SHOTS) {
+    await waitHint(pg);
+    await pg.screenshot({ path: path.join(SHOTS, 'live-phone.png') });
+  }
   q = await probeOf(pg);
   await tap(mid(q.deskTap, q.s));
   ok(await waitDesk(pg, 'desk'), 'telefon: danışmaya dokunuş menüyü açar');
   q = await probeOf(pg);
   const inV = (r) => r.x >= 0 && r.y >= 0 && (r.x + r.w) * q.s <= 402.5 && (r.y + r.h) * q.s <= 874.5;
   ok(q.desk.items.every(inV) && inV(q.desk.close) && inV(q.desk.panel), 'telefon: danışma paneli ekranda');
-  await pg.waitForTimeout(300);
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-desk-phone.png') });
+  if (SHOTS) {
+    await settle(pg);
+    await pg.screenshot({ path: path.join(SHOTS, 'live-desk-phone.png') });
+  }
   await tap(
     mid(
       q.desk.items.find((i) => i.id === 'handbook'),
@@ -594,8 +649,10 @@ for (const [name, vp] of [
     q.desk.tabs.every((t) => t.h >= 44 && inV(t)) && inV(q.desk.close),
     'telefon: El Kitabı sekmeleri ≥ 44, ekranda',
   );
-  await pg.waitForTimeout(300);
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-handbook-phone.png') });
+  if (SHOTS) {
+    await settle(pg);
+    await pg.screenshot({ path: path.join(SHOTS, 'live-handbook-phone.png') });
+  }
   await tap(mid(q.desk.close, q.s));
   ok(await waitDesk(pg, 'desk'), 'telefon: Kapat El Kitabı → danışma');
   q = await probeOf(pg);
@@ -606,8 +663,10 @@ for (const [name, vp] of [
     ),
   );
   ok(await waitDesk(pg, 'about'), 'telefon: Hakkımızda açılır');
-  await pg.waitForTimeout(300);
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-about-phone.png') });
+  if (SHOTS) {
+    await settle(pg);
+    await pg.screenshot({ path: path.join(SHOTS, 'live-about-phone.png') });
+  }
   q = await probeOf(pg);
   await tap(mid(q.desk.close, q.s));
   ok(await waitDesk(pg, 'desk'), 'telefon: Kapat Hakkımızda → danışma');
@@ -619,25 +678,9 @@ for (const [name, vp] of [
       q.s,
     ),
   );
-  await pg
-    .waitForFunction(
-      () =>
-        window.__ofis.scene.getScene('Modes').probe.desk.open === null &&
-        (window.__ofis.scene.getScene('Modes').data.get('modal') ?? 0) > 0,
-      null,
-      { timeout: 5000 },
-    )
-    .catch(() => null);
-  ok(
-    await pg.evaluate(() => (window.__ofis.scene.getScene('Modes').data.get('modal') ?? 0) > 0),
-    'telefon: Ayarlar öğesi ayarlar panelini açar',
-  );
+  ok(await waitSettings(pg, true), 'telefon: Ayarlar öğesi ayarlar panelini açar');
   await pg.keyboard.press('Escape');
-  await pg
-    .waitForFunction(() => (window.__ofis.scene.getScene('Modes').data.get('modal') ?? 0) === 0, null, {
-      timeout: 5000,
-    })
-    .catch(() => null);
+  ok(await waitSettings(pg, false), 'telefon: Esc ayarlar panelini kapatır');
   // Sicil: danışmadan açılır, Geri lobiye döner
   q = await probeOf(pg);
   await tap(mid(q.deskTap, q.s));
@@ -651,7 +694,12 @@ for (const [name, vp] of [
   );
   await active('Sicil');
   ok(true, 'telefon: Sicil öğesi Sicil Dosyası’nı açar');
-  await pg.waitForTimeout(600);
+  // Esc dinleyicisi sahne kurulurken bağlanır (ui/back-button.ts onBack): sabit süre yerine dinleyiciyi bekle
+  await pg.waitForFunction(
+    () => window.__ofis.scene.getScene('Sicil').input.keyboard?.listenerCount('keydown') > 0,
+    null,
+    { polling: 'raf', timeout: 120000 },
+  );
   await pg.keyboard.press('Escape');
   await active('Modes');
   ok((await pg.evaluate(() => window.__flow.state)) === 'menu', 'telefon: Sicil Geri → lobi');
