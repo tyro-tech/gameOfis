@@ -148,13 +148,19 @@ export class ModeScene extends Phaser.Scene {
       measure = (t: string, px: number) => ruler.setFontSize(px).setText(t).width;
     const { width: W, height: H } = view(this),
       sa = insets(),
-      P = lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure }),
-      kind = P.kind,
-      u = P.u,
+      P0 = lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure }),
+      kind = P0.kind,
+      u = P0.u,
       root = this.add.container(0, 0).setDepth(10), // metin/UI sanatın ve personaların önünde
       focus = menuFocus(Save.prefs.mode),
       valid = Save.apply((sv) => ORDER.filter((id) => isUnlocked(id, sv))),
       who = lobbyPersonas(Save.prefs.persona, valid),
+      // T17: telefonda kart içeriğe göre boylanır (üç modun en uzunu, tercih edilen yazı boyunda); kart genişliği ilk
+      // yerleşimden, yükseklik ikinci yerleşimde
+      P =
+        kind === 'phone'
+          ? lobbyPlace(W, H, uiK(), sa, { badge: `₺${gold}`, measure, cardNeed: this.cardNeed(P0, who) })
+          : P0,
       still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     ruler.destroy();
     this.cameras.main.setBackgroundColor(BG);
@@ -354,7 +360,7 @@ export class ModeScene extends Phaser.Scene {
     const paintSel = () => {
       paintCast(sel);
       plates.forEach((p, i) => p.t.setColor(LANE_MODES[i] === sel ? MODE_COL[LANE_MODES[i]] : PLATE_OFF));
-      panelText = this.paintCard(panel, drawn, P, sel, who, kind, u);
+      panelText = this.paintCard(panel, drawn, P, sel, who, kind, u).text;
       ctaText = paintCta(sel);
       if (this.probe) {
         this.probe.sel = sel;
@@ -608,7 +614,23 @@ export class ModeScene extends Phaser.Scene {
     return { c, box: { x, y, w: bw, h: bh } };
   }
 
-  /** Persona kartı (T33d'den aynen; kutu `P.card`): lakap · çipler / tanıtım. Dönen: çizilen metinler. */
+  /**
+   * Kart içeriğinin istediği yükseklik (T17): her mod tercih edilen yazı boyunda, sınırsız boy bir kutuya dizilir
+   * (geçici kap, çizilmez); dikey paylar dahil, üç modun en büyüğü.
+   */
+  private cardNeed(P: LobbyPlace, who: Record<MenuMode, PersonaId>): number {
+    const tmp = this.add.container(0, 0).setVisible(false),
+      big: LobbyPlace = { ...P, card: { ...P.card, y: 0, h: 1e5 } };
+    let need = 0;
+    for (const m of LANE_MODES) need = Math.max(need, this.paintCard(tmp, [], big, m, who, P.kind, P.u).need);
+    tmp.destroy(true);
+    return need;
+  }
+
+  /**
+   * Persona kartı (T33d'den; kutu `P.card`): lakap · çipler / tanıtım. Dönen: çizilen metinler ve içeriğin tercih edilen
+   * boyda istediği kart yüksekliği (`need`, dikey paylar dahil).
+   */
   private paintCard(
     panel: Phaser.GameObjects.Container,
     drawn: Box[],
@@ -617,7 +639,7 @@ export class ModeScene extends Phaser.Scene {
     who: Record<MenuMode, PersonaId>,
     kind: MenuKind,
     u: number,
-  ): string[] {
+  ): { text: string[]; need: number } {
     panel.removeAll(true);
     drawn.length = 0;
     const b = P.card,
@@ -693,8 +715,10 @@ export class ModeScene extends Phaser.Scene {
     };
     // sığmazsa önce tanıtım yazısı küçülür (12'ye dek), sonra ad satırı (12), sonra satır araları daralır; sığınca
     // içerik kartta dikey ortalanır
-    const fits = (e: number) => e <= b.y + b.h - 2;
+    const fits = (e: number) => e <= b.y + b.h - 2,
+      pad0 = Math.max(4, Math.round(pad * 0.7));
     let end = lay();
+    const need = Math.ceil(end - b.y) + Math.max(2, pad0);
     while (!fits(end) && blurbF > 12) {
       blurbF--;
       end = lay();
@@ -713,7 +737,7 @@ export class ModeScene extends Phaser.Scene {
       for (const o of panel.list.slice(2) as unknown as { y: number }[]) o.y += dy;
       for (const d of drawn) d.y += dy;
     }
-    return [head, ...L.chips, L.blurb];
+    return { text: [head, ...L.chips, L.blurb], need };
   }
 
   /**

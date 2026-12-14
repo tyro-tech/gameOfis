@@ -512,15 +512,21 @@ for (const [name, vp] of [
   await ctx.close();
 }
 
-// --- en dar telefon 320×568 (iPhone SE 1): plaka yazıları yine kendi plakasında. Kart metni bu boyda taşıyor (bilinen,
-// T15c düzeltme turunun dışı; hedef cihaz listesinde yok) → kart denetimi burada kapalı ---
+// --- en dar telefon 320×568 (iPhone SE 1): plaka yazıları kendi plakasında; kart metni kartın içinde (T17: kart içeriğe
+// göre boylanır, sığmazsa sahne yukarı kayar). Üç modda da denetlenir (kart üçünün en uzununa göre) ---
 {
   const { ctx, pg } = await open(
     'se1',
     { ...PHONE, viewport: { width: 320, height: 568 }, deviceScaleFactor: 2 },
     '&modes',
   );
-  await fit('SE1 320×568', pg, { card: false });
+  for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight']) {
+    await pg.keyboard.press(key);
+    await pg.waitForTimeout(120);
+    const q = await fit(`SE1 320×568 (${(await probeOf(pg)).sel})`, pg);
+    ok(q.panel.y >= Math.max(...q.feet.map((f) => f.y)), `SE1 320×568: kart ayakların altında`);
+  }
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'live-se1-320.png') });
   await ctx.close();
 }
 

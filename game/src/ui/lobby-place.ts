@@ -10,6 +10,9 @@
  *   iner, bant ekran genişliğine uzar; ekranın kalanı tuvalin alt uzatmasıyla dolar (`lobbyV2Art(.., h)`; SE 333).
  * - Dokunma: sıralar, danışma, CTA ≥ 44 pt (`MIN_TAP`); küçükse ortadan büyür. Kart/CTA ev çubuğuna binerse yukarı kayar
  *   (personaların ayağına değmeden).
+ * - Telefon kartı (T17): yükseklik içerik kadar (`LobbyOpts.cardNeed`, ModeScene gerçek yazıyla ölçer); sığmazsa CTA ev
+ *   çubuğu payına iner, sahne yukarı kayar, en son kart kısalır; kısalan kartın artan alanının üçte biri sahneyi aşağı
+ *   kaydırır, kalanı ayak ile kart arasında zemin olur.
  */
 import type { PersonaId } from '../data';
 import {
@@ -45,6 +48,8 @@ export interface LobbyPlace {
   /** telefon üst bandı (ekran genişliği; sanat bandıyla aynı renk); PC'de null */
   band: Box | null;
   lanes: LobbyLane[];
+  /** personaların (gölge dahil) en alt çizgisi; kart bunun altında */
+  feetBot: number;
   /** danışma dokunma alanı (≥ 44 pt), sanattaki "?" balonu, danışmanın ayak noktası */
   desk: Box;
   bubble: Box;
@@ -79,7 +84,21 @@ function layoutFor(kind: LobbyKind, artH: number): LobbyV2Layout {
   return lobbyV2Art('phone', { sel: 'story', sky: skyAt('story', 'story', 9), t: 0 }, artH).layout;
 }
 
-export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: TopOpts = {}): LobbyPlace {
+/** Lobi yerleşim seçenekleri: üst küme (`TopOpts`) + persona kartının içerik yüksekliği. */
+export interface LobbyOpts extends TopOpts {
+  /**
+   * Telefon: kart içeriğinin (dikey paylar dahil) istediği yükseklik, mantıksal px; üç modun en büyüğü (seçim değişince
+   * kart zıplamaz). Verilirse kart buna göre boylanır (T17). Verilmezse sanat kutusu. PC'de yok sayılır.
+   */
+  cardNeed?: number;
+}
+
+/** kartın üstü ile personaların alt çizgisi (gölge dahil) arasında en az pay (mantıksal px) */
+export const CARD_FLOOR_MIN = 4;
+/** telefon: kart içeriğe göre kısalınca ayak ile kart arasında bırakılan zemin; fazlası sahneyi aşağı kaydırır */
+export const CARD_FLOOR_GAP = 24;
+
+export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: LobbyOpts = {}): LobbyPlace {
   const fit = menuFit(W, H),
     kind: LobbyKind = fit.kind,
     L0 = LOBBY_V2_LAYOUT[kind],
@@ -87,46 +106,77 @@ export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: Top
     u = dev / k,
     snap = (v: number) => Math.round(v * k) / k,
     up = (v: number) => Math.ceil(v * k - 1e-6) / k,
+    down = (v: number) => Math.floor(v * k + 1e-6) / k,
     ox = snap((W - L0.w * u) / 2),
-    rowH = up(Math.max(MIN_TAP, L0.hud.gear.h * u));
-  let oy: number, artH: number;
-  if (kind === 'phone') {
-    // bant: çentik + satır + iki pay sığmıyorsa sanat aşağı (bandın kendisi uzar)
-    oy = snap(Math.max(0, sa.top + rowH + 2 * BAND_PAD + u - L0.top * u));
-    artH = Math.max(L0.h, Math.floor((H - oy) / u + 1e-6));
-  } else {
-    oy = snap((H - L0.h * u) / 2);
-    artH = L0.h;
-  }
-  const L = layoutFor(kind, artH),
-    map = (b: Box): Box => ({ x: ox + b.x * u, y: oy + b.y * u, w: b.w * u, h: b.h * u }),
-    pt = (p: Pt): Pt => ({ x: ox + p.x * u, y: oy + p.y * u });
+    rowH = up(Math.max(MIN_TAP, L0.hud.gear.h * u)),
+    // telefon bandı: çentik + satır + iki pay (+ dış çizgi); sanat bandı bundan uzunsa fazlası ekran üstünden taşabilir
+    oyBand = snap(sa.top + rowH + 2 * BAND_PAD + u - L0.top * u);
+  const build = (oy: number) => {
+    const artH = kind === 'phone' ? Math.max(L0.h, Math.floor((H - oy) / u + 1e-6)) : L0.h,
+      L = layoutFor(kind, artH),
+      map = (b: Box): Box => ({ x: ox + b.x * u, y: oy + b.y * u, w: b.w * u, h: b.h * u }),
+      pt = (p: Pt): Pt => ({ x: ox + p.x * u, y: oy + p.y * u }),
+      pitch = (L.lanes[1].plate.x - L.lanes[0].plate.x) * u;
+    // dokunma alanı komşu sıraya binmez (sanatın kutusu bir piksel geniş olabilir): en çok sıra aralığı, ortalı
+    const lanes: LobbyLane[] = L.lanes.map((l) => ({
+      mode: l.mode,
+      tap: fitW(grow(map(l.tap), MIN_TAP), Math.max(MIN_TAP, pitch)),
+      plate: map(l.plate),
+      feet: pt(l.feet[0]),
+    }));
+    const feetBot = Math.max(...lanes.map((l) => l.feet.y)) + (SPRITE_H - SPRITE_FOOT.y) * u;
+    return { oy, artH, L, map, pt, lanes, feetBot };
+  };
 
-  const pitch = (L.lanes[1].plate.x - L.lanes[0].plate.x) * u;
-  // dokunma alanı komşu sıraya binmez (sanatın kutusu bir piksel geniş olabilir): en çok sıra aralığı, ortalı
-  const lanes: LobbyLane[] = L.lanes.map((l) => ({
-    mode: l.mode,
-    tap: fitW(grow(map(l.tap), MIN_TAP), Math.max(MIN_TAP, pitch)),
-    plate: map(l.plate),
-    feet: pt(l.feet[0]),
-  }));
+  // bant sığmıyorsa sanat aşağı (bandın kendisi uzar); PC'de dikey ortalı
+  let A = build(kind === 'phone' ? Math.max(0, oyBand) : snap((H - L0.h * u) / 2));
 
   // kart + CTA: aynı satır (PC) ya da üst üste (telefon); CTA ≥ 44 pt, ekran altına binerse yukarı
-  let card = map(L.hud.card),
-    cta = map(L.hud.cta);
+  const cardArt = A.map(A.L.hud.card),
+    ctaArt = A.map(A.L.hud.cta);
+  let card = cardArt,
+    cta = ctaArt;
   if (cta.h < MIN_TAP) {
     const d = up(MIN_TAP - cta.h);
     cta = { ...cta, h: cta.h + d };
     if (kind === 'pc') card = { ...card, h: card.h + d };
   }
-  const feetBot = Math.max(...lanes.map((l) => l.feet.y)) + (SPRITE_H - SPRITE_FOOT.y) * u,
-    over = cta.y + cta.h - (H - sa.bottom - EDGE),
-    lift = clamp(over, 0, Math.max(0, card.y - feetBot));
+  const limit = H - sa.bottom - EDGE,
+    over = cta.y + cta.h - limit,
+    lift = clamp(over, 0, Math.max(0, card.y - A.feetBot));
   if (lift > 0) {
     const l = up(lift);
     card = { ...card, y: card.y - l };
     cta = { ...cta, y: cta.y - l };
   }
+
+  // T17 telefon: kart içeriğe göre boylanır, CTA'nın hemen üstünde (sanattaki aralıkla). Sığmazsa sırayla: CTA ev çubuğu
+  // payına iner, sahne yukarı kayar (bandın fazlası ekran üstünden taşar; üst küme yine bantta), en son kart kalan
+  // yere kısalır (yazı küçülür, ModeScene). Kart kısalıp zemin artarsa fazlanın üçte biri sahneyi aşağı kaydırır (üst
+  // bant uzar), kalanı ayak ile kart arasında zemin olur: boşluk tek yerde toplanmaz, sahne ekranın çoğunu tutar.
+  if (kind === 'phone' && opt.cardNeed !== undefined && Number.isFinite(opt.cardNeed) && opt.cardNeed > 0) {
+    const gap = Math.max(EDGE, ctaArt.y - (cardArt.y + cardArt.h));
+    let need = up(opt.cardNeed),
+      top = cta.y - gap - need;
+    const short = () => A.feetBot + CARD_FLOOR_MIN - top;
+    if (short() > 0) {
+      const d = Math.min(down(limit - (cta.y + cta.h)), up(short()));
+      if (d > 0) {
+        cta = { ...cta, y: cta.y + d };
+        top += d;
+      }
+    }
+    if (short() > 0 && A.oy > oyBand) A = build(Math.max(oyBand, A.oy - up(short())));
+    if (short() > 0) {
+      need = down(cta.y - gap - (A.feetBot + CARD_FLOOR_MIN));
+      top = cta.y - gap - need;
+    } else {
+      const slack = top - A.feetBot - CARD_FLOOR_GAP;
+      if (slack > 0) A = build(A.oy + down(slack / 3));
+    }
+    card = { ...card, y: top, h: need };
+  }
+  const { oy, artH, L, map, pt, lanes } = A;
 
   // üst küme (T14b davranışı): sağ kenar sanattaki Ayarlar yerinin sağı; telefonda bant içinde dikey ortalı
   const bandBot = oy + L.top * u,
@@ -146,6 +196,7 @@ export function lobbyPlace(W: number, H: number, k: number, sa: Insets, opt: Top
     artH,
     band,
     lanes,
+    feetBot: A.feetBot,
     desk: grow(map(L.deskTap), MIN_TAP),
     bubble: map(L.bubble),
     clerk: pt(L.clerk),
@@ -178,6 +229,7 @@ export function lobbyFits(p: LobbyPlace, W: number, H: number): string[] {
     for (let j = i + 1; j < all.length; j++)
       if (hit(all[i][1], all[j][1])) err.push(`${all[i][0]} × ${all[j][0]}`);
   if (hit(p.card, p.cta)) err.push('kart × cta');
+  if (p.card.y < p.feetBot - 1e-6) err.push('kart × ayaklar');
   err.push(...topFits(p.top, W));
   if (p.kind === 'phone' && p.band && p.top.badge.box.y + p.top.h > p.band.y + p.band.h + 0.5)
     err.push('üst küme bant dışı');

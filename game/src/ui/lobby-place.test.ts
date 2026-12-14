@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { LOBBY_V2_LAYOUT, SPRITE_FOOT, SPRITE_H } from '../art/lobby-v2-art';
 import { MIN_TAP } from '../systems/mode-menu';
 import {
+  CARD_FLOOR_GAP,
+  CARD_FLOOR_MIN,
   PLATE_PAD,
   laneCast,
   lobbyFits,
@@ -12,6 +14,7 @@ import {
   plateLabel,
   plateSplit,
 } from './lobby-place';
+import type { Box } from '../art/lobby-v2-art';
 import type { Insets } from './menu-place';
 
 const NO: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -74,6 +77,71 @@ describe('lobbyPlace', () => {
     expect(p.band).toBeNull();
     expect(Math.abs(p.card.y - p.cta.y)).toBeLessThan(1e-6);
     expect(p.gearHit.x + p.gearHit.w).toBeLessThanOrEqual(p.art.x + p.art.w + 1e-6);
+  });
+});
+
+// T17: kart içeriğe göre boylanır. `need` ModeScene'in gerçek yazıyla ölçtüğü değerler (üç modun en büyüğü, 2026-12-14
+// derlemesi; 320'de yazı 12 px alt sınırda, çipler iki satır).
+describe('kart içeriğe göre (T17)', () => {
+  const T17: [string, number, number, number, Insets, number][] = [
+    ['320×568', 320, 568, 2, NO, 80],
+    ['375×667', 375, 667, 2, { top: 20, bottom: 0, left: 0, right: 0 }, 80],
+    ['402×874', 402, 874, 3, { top: 62, bottom: 34, left: 0, right: 0 }, 71],
+    ['412×915', 412, 915, 2.625, NO, 64],
+    ['412×892', 412, 892, 2.625, { top: 24, bottom: 16, left: 0, right: 0 }, 64],
+    ['1280×800', 1280, 800, 1, NO, 64],
+  ];
+  const hit = (A: Box, C: Box) => A.x < C.x + C.w && C.x < A.x + A.w && A.y < C.y + C.h && C.y < A.y + A.h;
+  for (const [name, W, H, k, sa, need] of T17)
+    it(`${name}: metin kartın içinde, kart CTA'ya ve ayaklara binmez`, () => {
+      const p = lobbyPlace(W, H, k, sa, { cardNeed: need });
+      expect(lobbyFits(p, W, H)).toEqual([]);
+      expect(p.card.h).toBeGreaterThanOrEqual(need - 1e-6);
+      expect(hit(p.card, p.cta)).toBe(false);
+      expect(p.card.y).toBeGreaterThanOrEqual(p.feetBot - 1e-6);
+      expect(p.card.y + p.card.h).toBeLessThanOrEqual(p.cta.y + 1e-6 + (p.kind === 'pc' ? p.cta.h : 0));
+      expect(p.cta.y + p.cta.h).toBeLessThanOrEqual(H - sa.bottom + 0.5);
+      expect(p.card.x).toBeGreaterThanOrEqual(-0.5);
+      expect(p.card.x + p.card.w).toBeLessThanOrEqual(W + 0.5);
+      expect(Math.abs(p.u * k - Math.round(p.u * k))).toBeLessThan(1e-6);
+      if (p.kind === 'phone') {
+        // kart içerik kadar (cihaz pikseline yuvarlı), sanat kutusu kadar değil
+        expect(p.card.h).toBeLessThan(need + 1 / k + 1e-6);
+        expect(p.card.y - p.feetBot).toBeGreaterThanOrEqual(CARD_FLOOR_MIN - 1e-6);
+      }
+    });
+
+  it('Android 412: kısalan kartın artan alanı ayak–kart arası ile sahne arasında paylaşılır', () => {
+    for (const [W, H, sa] of [
+      [412, 915, NO],
+      [412, 892, { top: 24, bottom: 16, left: 0, right: 0 }],
+    ] as const) {
+      const before = lobbyPlace(W, H, 2.625, sa),
+        p = lobbyPlace(W, H, 2.625, sa, { cardNeed: 64 });
+      expect(p.card.h).toBeLessThan(before.card.h - 40); // 115–123 → 64
+      expect(p.art.y).toBeGreaterThan(before.art.y); // sahne aşağı
+      expect(p.card.y - p.feetBot).toBeGreaterThanOrEqual(CARD_FLOOR_GAP); // zemin payı kalır
+      expect(Math.abs(p.cta.y - before.cta.y)).toBeLessThan(1e-6); // CTA başparmak yerinde
+    }
+  });
+
+  it('320: sığmayan içerik önce sahneyi yukarı alır; o da yetmezse kart kalan yere kısalır', () => {
+    const base = lobbyPlace(320, 568, 2, NO),
+      p = lobbyPlace(320, 568, 2, NO, { cardNeed: 80 });
+    expect(p.art.y).toBeLessThan(base.art.y);
+    expect(p.top.badge.box.y).toBeGreaterThanOrEqual(0);
+    const q = lobbyPlace(320, 568, 2, NO, { cardNeed: 400 });
+    expect(lobbyFits(q, 320, 568)).toEqual([]);
+    expect(q.card.h).toBeLessThan(400);
+    expect(q.card.y - q.feetBot).toBeGreaterThanOrEqual(CARD_FLOOR_MIN - 1e-6);
+  });
+
+  it('PC ve bozuk değer: kart sanat kutusunda', () => {
+    const a = lobbyPlace(1280, 800, 1, NO);
+    expect(lobbyPlace(1280, 800, 1, NO, { cardNeed: 30 }).card).toEqual(a.card);
+    const b = lobbyPlace(412, 915, 2.625, NO);
+    for (const bad of [NaN, -5, 0, Infinity])
+      expect(lobbyPlace(412, 915, 2.625, NO, { cardNeed: bad }).card).toEqual(b.card);
   });
 });
 
