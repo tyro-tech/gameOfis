@@ -295,6 +295,31 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('of_save
   ok(p.ctaText === 'BAŞLA', `pc: CTA ${p.ctaText}`);
   ok(p.redraws >= 1, `pc: sanat çizildi (${p.redraws})`);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'f5a-pc-modes.png') });
+  // T18: tuşlar aynı karede gelirse Phaser 4.2.1 önceki olayları yeniden oynatıyordu (→ iki sıra atlama, Enter'dan önce
+  // → tekrarı). Yavaş makinede Playwright'ın ←, →, Enter basışları aynı kareye düşünce testi ara sıra kırdı. Burada
+  // dört olay TEK görevde (kare araya giremez) gönderilir: her fiziksel olay sahneye tam bir kez ulaşmalı. Süre yok.
+  const burst = await pg.evaluate(() => {
+    const M = window.__ofis.scene.getScene('Modes');
+    const got = [];
+    const on = (e) => got.push(`${e.type}:${e.key}`);
+    M.input.keyboard.on('keydown', on);
+    M.input.keyboard.on('keyup', on);
+    const f0 = window.__ofis.loop.frame;
+    const ev = (type, key, keyCode) => window.dispatchEvent(new KeyboardEvent(type, { key, keyCode }));
+    ev('keydown', 'ArrowLeft', 37);
+    ev('keyup', 'ArrowLeft', 37);
+    ev('keydown', 'ArrowRight', 39);
+    ev('keyup', 'ArrowRight', 39);
+    M.input.keyboard.off('keydown', on);
+    M.input.keyboard.off('keyup', on);
+    return { got, sameFrame: window.__ofis.loop.frame === f0, sel: M.probe.sel };
+  });
+  ok(burst.sameFrame, 'pc: ←/→ olayları tek karede gönderildi');
+  ok(
+    burst.got.join(' ') === 'keydown:ArrowLeft keyup:ArrowLeft keydown:ArrowRight keyup:ArrowRight',
+    `pc: aynı karedeki tuş olayları sahneye tam bir kez ulaşır (${burst.got.join(' ')})`,
+  );
+  ok(burst.sel === 'survivor', `pc: ← sonra → aynı karede: Survivor'da kalır, ek adım yok (${burst.sel})`);
   await pg.keyboard.press('ArrowLeft');
   await pg
     .waitForFunction(() => window.__ofis.scene.getScene('Modes').probe.sel === 'story', null, {

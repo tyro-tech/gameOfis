@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DPR, uiK } from './platform/screen';
 import { layout, needsRebuild } from './platform/layout-host';
 import { installFullscreenKey } from './platform/fullscreen';
+import { dedupeKeyboard } from './platform/keyboard-dedupe';
 import { applyFps } from './platform/perf';
 import { measure, watchViewport, type Size } from './platform/viewport';
 import { Capacitor } from '@capacitor/core';
@@ -101,6 +102,8 @@ const MENU_SCENES = ['Cover', 'Title', 'HeroIntro', 'Shop', 'Sicil', 'Cut', 'Age
 const updates = Update.start();
 
 function boot(start: Size) {
+  // Phaser 4.2.1: aynı karedeki tuş olayları yeniden oynatılıyordu (platform/keyboard-dedupe.ts, T18)
+  dedupeKeyboard(Phaser.Input.Keyboard.KeyboardPlugin.prototype as unknown as { update: () => void });
   layout.init(start); // düzen (ui/layout.ts): profil, arayüz ölçeği, bölgeler
   const game = new Phaser.Game({
     type: Phaser.AUTO,
