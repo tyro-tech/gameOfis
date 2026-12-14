@@ -210,3 +210,101 @@ describe('bubble-place: yerleşim (telefon 402×874, 375×667, PC 960×540)', ()
     });
   }
 });
+
+describe('bubble-place: iki zorunlu balon üst üste binmez (T16)', () => {
+  // telefon 402×874 (k 3, u 5, dünya zoom'u 4,2 cihaz px): kahraman ortada, serbest alanı KEEP_R; boss çevresinde
+  // her yönde. Boss balonu önce (BUBBLE_RANK), kahramanınki sonra yerleşir. Eskiden kahramanın bütün adayları
+  // tıkalıyken balon engelleri yok sayıp boss balonunun üstüne düşüyordu (bu taramada 729 konumun 486'sı).
+  const k = 3,
+    u = 5,
+    W = 402 * k,
+    H = 874 * k,
+    top = 340 * k,
+    bottom = H - 2 * u,
+    zd = 4.2,
+    hx = Math.round(W / 2),
+    hy = 1250,
+    keep = { x: hx, y: hy, r: KEEP_R * k },
+    base = { u, th: tailH(u), left: 2 * u, right: W - 2 * u, top, bottom, keep };
+  const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  it('boss kahramanın çevresinde 27×27 konum: balonlar kesişmez, güvenli alanda kalır', () => {
+    const bad: string[] = [];
+    for (let dx = -130; dx <= 130; dx += 10)
+      for (let dy = -120; dy <= 120; dy += 10) {
+        const bx = hx + dx * zd,
+          by = hy + dy * zd,
+          me = {},
+          boss = {},
+          heroSpr = { x: hx - 20 * zd, y: hy - 25 * zd, w: 40 * zd, h: 34 * zd },
+          bossSpr = { x: bx - 33 * zd, y: by - 50 * zd, w: 66 * zd, h: 62 * zd },
+          obs: (Rect & { own?: object; bubble?: boolean })[] = [
+            { ...heroSpr, own: me },
+            { ...bossSpr, own: boss },
+          ];
+        const B = placeBubble({
+          ...base,
+          X: bx,
+          yHead: bossSpr.y,
+          yFoot: bossSpr.y + bossSpr.h,
+          half: 33 * zd,
+          w: 490,
+          h: 120,
+          obstacles: obs,
+          own: boss,
+        });
+        if (!B) continue;
+        const br = { x: B.x, y: B.y, w: 490, h: 120 };
+        obs.push({ ...br, bubble: true });
+        const P = placeBubble({
+          ...base,
+          X: hx,
+          yHead: heroSpr.y,
+          yFoot: heroSpr.y + heroSpr.h,
+          half: 20 * zd,
+          w: 665,
+          h: 60,
+          obstacles: obs,
+          own: me,
+        });
+        expect(P).not.toBeNull();
+        const pr = { x: P!.x, y: P!.y, w: 665, h: 60 };
+        if (hits(pr, br)) bad.push(`${dx},${dy}`);
+        expect(Number.isInteger(pr.y)).toBe(true);
+        expect(pr.y).toBeGreaterThanOrEqual(top);
+        expect(pr.y + pr.h).toBeLessThanOrEqual(bottom);
+        expect(pr.x).toBeGreaterThanOrEqual(base.left);
+        expect(pr.x + pr.w).toBeLessThanOrEqual(base.right);
+      }
+    expect(bad).toEqual([]);
+  });
+
+  it('ekranın tepesinde yer yoksa aşağı kayar; hiç yer yoksa yine de bir yer döner (donma yok)', () => {
+    const hw = 400,
+      hh = 60,
+      wall = { x: 0, y: top, w: W, h: 200, bubble: true },
+      p = placeBubble({
+        ...base,
+        X: W / 2,
+        yHead: top + 50,
+        yFoot: top + 150,
+        half: 60,
+        w: hw,
+        h: hh,
+        obstacles: [wall],
+      })!;
+    expect(p.y).toBeGreaterThanOrEqual(wall.y + wall.h);
+    // ekranın tamamı balonla dolu: son çare yine bir konum (null değil, NaN yok)
+    const full = { x: 0, y: 0, w: W, h: H, bubble: true },
+      q = placeBubble({
+        ...base,
+        X: W / 2,
+        yHead: H / 2,
+        yFoot: H / 2 + 100,
+        half: 60,
+        w: hw,
+        h: hh,
+        obstacles: [full],
+      })!;
+    expect(Number.isFinite(q.x) && Number.isFinite(q.y)).toBe(true);
+  });
+});

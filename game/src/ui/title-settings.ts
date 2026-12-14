@@ -90,7 +90,7 @@ export function ultiSideRow(tab: string, touch = layout.current.input === 'touch
     tab,
     label: s.label,
     ...(s.hint ? { hint: s.hint } : {}),
-    step: { get: () => s.show(Access.ultiSide), prev: flip, next: flip },
+    step: { get: () => s.show(Access.ultiSide), prev: flip, next: flip, values: [s.show('L'), s.show('R')] },
   };
 }
 
@@ -107,6 +107,7 @@ export function keyHintRow(tab: string): SettingRow {
       get: () => KEY_HINT_LABEL[Access.keyHints],
       prev: () => (Access.keyHints = stepKeyHintMode(Access.keyHints, -1)),
       next: () => (Access.keyHints = stepKeyHintMode(Access.keyHints, 1)),
+      values: Object.values(KEY_HINT_LABEL),
     },
   };
 }

@@ -11,6 +11,11 @@
  *   ulti düğmesi, önceki balonlar) binmez.
  * - H2 (titreme yok): aday yerler konuşanın çizildiği noktaya göre tam sayı; son seçilen aday (`prefer`) geçerliyse
  *   korunur, konuşan kıpırdadıkça balon adaylar arasında gidip gelmez.
+ * - T16 (Cenk 2026-12-14: "kahraman ve boss balonları üst üste biniyor"): hiçbir aday boş değilse zorunlu balon
+ *   (boss/kahraman/NPC) eskiden engelleri yok sayıp ilk adaya konuyordu; boss kahramanın altındayken iki balon aynı
+ *   yere düşüyordu. Şimdi önce adaylar dikeyde en yakın boş yere kayar (`freeY`), o da yoksa yalnız öteki balonlardan
+ *   ve serbest alandan, en son yalnız öteki balonlardan kaçınır. Ekranda iki balon üst üste binmez, güvenli alandan
+ *   taşmaz. Yalnız görsel yerleşim: konuşma sırası ve süresi değişmez.
  */
 
 /** balonun en geniş hâli: ekran genişliğinin oranı */
@@ -25,6 +30,8 @@ export interface Rect {
   h: number;
   /** engelin sahibi: kendi balonunu itmez */
   own?: object;
+  /** başka bir konuşma balonu (T16: zorunlu balon son çarede bile buna binmez) */
+  bubble?: boolean;
 }
 export interface Circle {
   x: number;
@@ -185,6 +192,32 @@ export function placeBubble(i: PlaceIn): PlaceOut | null {
     if (r) return r;
   }
   if (i.optional) return null;
+  // T16: zorunlu balon dikeyde kayar; sırayla tüm engeller + serbest alan, yalnız balonlar + serbest alan, yalnız
+  // balonlar. Her aşamada adaylardan en az kayanı (eşitse aday sırası).
+  const others = i.obstacles.filter((q) => q.own === undefined || q.own !== i.own),
+    bubbles = others.filter((q) => q.bubble),
+    stages: [Rect[], boolean, boolean][] = [
+      [others, true, true],
+      [bubbles, true, false],
+      [bubbles, false, false],
+    ];
+  for (const [obs, useKeep, usePlate] of stages) {
+    let best: PlaceOut | null = null,
+      bestD = Infinity;
+    for (const [s, x0, y0] of cand) {
+      const x = clampX(x0),
+        y = freeY(x, y0, w, h, u, top, bottom, obs, useKeep ? keep : null, usePlate ? i.plate : undefined);
+      if (y === null || Math.abs(y - y0) >= bestD) continue;
+      bestD = Math.abs(y - y0);
+      best = {
+        x,
+        y,
+        tail: s <= 1 && y === above ? Math.max(3 * u, Math.min(w - 4 * u, X - x)) : null,
+        slot: s,
+      };
+    }
+    if (best) return best;
+  }
   // zorunlu balon (boss/kahraman/NPC): serbest alana girmeyen, ekrana kenetlenmiş en yakın yer; o da yoksa baş üstü
   for (const [s, x0, y0] of cand) {
     const x = clampX(x0),
@@ -193,4 +226,46 @@ export function placeBubble(i: PlaceIn): PlaceOut | null {
   }
   // F5L (Cenk 2026-12-09: alttaki balon ekranın kenarına yapışıktı): son çare de güvenli alanın içinde
   return { x: clampX(cand[0][1]), y: Math.max(top, Math.min(bottom - h, above)), tail: null, slot: 0 };
+}
+
+/**
+ * T16: `x` sütununda `y0`'a en yakın boş dikey yer (tam sayı) ya da null. Boş = güvenli alanın içinde, engellere
+ * (`placeBubble` ile aynı paylar: yanda 2 u, üst/altta u) ve plakaya binmez, serbest alan dairesine girmez. Adaylar
+ * `y0` ve her yasak aralığın uçları; en yakından denenir (aralık sayısı kadar, kare başına ucuz).
+ */
+export function freeY(
+  x: number,
+  y0: number,
+  w: number,
+  h: number,
+  u: number,
+  top: number,
+  bottom: number,
+  obstacles: Rect[],
+  keep: Circle | null,
+  plate?: Rect,
+): number | null {
+  const lo = Math.ceil(top),
+    hi = Math.floor(bottom - h);
+  if (hi < lo) return null;
+  // yasak aralıklar (açık): y bunların içindeyse balon çakışır
+  const bans: [number, number][] = [];
+  for (const q of obstacles)
+    if (x < q.x + q.w + 2 * u && q.x < x + w + 2 * u) bans.push([q.y - h - u, q.y + q.h + u]);
+  if (plate && x < plate.x + plate.w + u && plate.x < x + w + u)
+    bans.push([plate.y - h, plate.y + plate.h + u]);
+  if (keep) {
+    const dx = Math.max(x - keep.x, 0, keep.x - (x + w));
+    if (dx < keep.r) {
+      const half = Math.sqrt(keep.r * keep.r - dx * dx);
+      bans.push([keep.y - half - h, keep.y + half]);
+    }
+  }
+  const free = (y: number) => y >= lo && y <= hi && bans.every(([a, b]) => !(y > a && y < b));
+  const ys = [Math.round(y0)];
+  for (const [a, b] of bans) ys.push(Math.floor(a), Math.ceil(b));
+  ys.push(lo, hi);
+  ys.sort((p, q) => Math.abs(p - y0) - Math.abs(q - y0) || p - q);
+  for (const y of ys) if (free(y)) return y;
+  return null;
 }

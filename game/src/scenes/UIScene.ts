@@ -1986,7 +1986,7 @@ export class UIScene extends Phaser.Scene {
     let bi = 0;
     // FB4/FB5: balonlar üst üste binmez; önce boss/kahraman/NPC yerini alır, çakışan balon yana ya da üste kayar
     // (kuyruksuz). Kahraman ve boss sprite'ı ile boss plakası da engel. Engelin sahibi (`own`) kendi balonunu itmez.
-    type Box = { x: number; y: number; w: number; h: number; own?: object };
+    type Box = { x: number; y: number; w: number; h: number; own?: object; bubble?: boolean };
     const wr = (b: Phaser.Geom.Rectangle, own: object): Box => ({
       x: (b.x - wv.x) * zd,
       y: (b.y - wv.y) * zd,
@@ -2153,7 +2153,7 @@ export class UIScene extends Phaser.Scene {
         bx = at.x,
         by = at.y,
         tail = at.tail;
-      placed.push({ x: bx, y: by, w, h });
+      placed.push({ x: bx, y: by, w, h, bubble: true });
       this.bubbleRects.push({ x: bx, y: by, w, h, style: b.style, text: b.text });
       const dy = by + popOffset(age, u);
       fill(paintBubble(tone, w, h, u, tail), bx, dy, a);

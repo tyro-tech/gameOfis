@@ -2,9 +2,19 @@ import Phaser from 'phaser';
 import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 import { backLabel } from './back-box';
 import { focusable, markModal } from './keys';
+import { splitTwo } from './bubble-place';
 import { iconImage } from './icons';
 import { playtestToggle } from './playtest-panel';
 import { SETTINGS_COLS2_W as COLS2_W, settingsCols } from './layout';
+import {
+  STEP_BTN,
+  TEXT_GAP,
+  fitRowText,
+  stepLeft,
+  stepValueW,
+  type Measure,
+  type RowText,
+} from './settings-fit';
 
 export interface SettingRow {
   label: string;
@@ -23,10 +33,13 @@ export interface SettingRow {
   onTap?: () => void;
   /** düzey satırı (ses düzeyi): 0–1, 5 adım; − / + ya da bloğa dokunarak */
   level?: { get: () => number; set: (v: number) => void };
-  /** adımlı seçim satırı: ◀ değer ▶ (44×44 dokunma; uçlarda durur) */
-  step?: { get: () => string; prev: () => void; next: () => void };
+  /** adımlı seçim satırı: ◀ değer ▶ (44×44 dokunma; uçlarda durur). `values`: olası değerler (seçici en genişine
+   * göre daralır, açıklamaya yer kalır; yoksa sabit 104) */
+  step?: { get: () => string; prev: () => void; next: () => void; values?: readonly string[] };
 }
 const STEPS = 5;
+/** düzey kontrolünün genişliği (− ▮▮▮▮▮ +, sağ kenardan; `levelRow` ile aynı ölçüler) */
+const LEVEL_W = 30 + 6 + (5 * 11 + 4 * 3) + 6 + 30;
 
 /**
  * Ayarlar paneli (başlıktaki ⚙️). Cenk 2026-12-01: "ayarlar ekranı çok kalabalık, en son aşağı kadar gidiyor":
@@ -118,6 +131,14 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
   root.add(body);
   const rowTop = top + HEAD + TAB + 14,
     left0 = left;
+  // T16: yazı ölçer (tek gizli metin; satır yazıları kontrolün sol kenarını geçmesin, ui/settings-fit.ts)
+  const probe = scene.add.text(0, 0, '', { fontFamily: FONT_BODY }).setVisible(false);
+  root.add(probe);
+  const measure: Measure = (t, px, bold) =>
+    probe
+      .setFontSize(px)
+      .setFontStyle(bold ? '800' : '')
+      .setText(t).width;
   const drawRows = () => {
     body.removeAll(true);
     const tabRows = rows.filter((r) => r.tab === cur),
@@ -137,7 +158,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
       const parts: Phaser.GameObjects.GameObject[] = [hit];
       if (r.icon) parts.push(iconImage(scene, r.icon, left + 28, y, 18, ''));
       const lt = scene.add
-        .text(tx, r.hint ? y - 9 : y, r.label, {
+        .text(tx, y, r.label, {
           fontFamily: FONT_BODY,
           fontSize: '15px',
           fontStyle: '800',
@@ -145,28 +166,48 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
         })
         .setOrigin(0, 0.5);
       parts.push(lt);
-      if (r.hint)
-        parts.push(
-          scene.add
-            .text(tx, y + 10, r.hint, { fontFamily: FONT_BODY, fontSize: '14px', color: '#6b6480' })
-            .setOrigin(0, 0.5),
-        );
+      const ht = r.hint
+        ? scene.add
+            .text(tx, y, r.hint, { fontFamily: FONT_BODY, fontSize: '14px', color: '#6b6480' })
+            .setOrigin(0, 0)
+        : null;
+      if (ht) parts.push(ht);
+      // T16: etiket + açıklama kontrolün soluna sığar (küçül → iki satır); `ctrlL` kontrolün sol kenarı
+      const fitText = (ctrlL: number) => {
+        const f: RowText = fitRowText(r.label, r.hint, ctrlL - TEXT_GAP - tx, measure);
+        applyText(f);
+        return f.ok;
+      };
+      const applyText = (f: RowText) => {
+        lt.setFontSize(f.labelPx).setY(y + f.labelDy);
+        if (ht) {
+          ht.setFontSize(f.hintPx).setText(f.hint.join('\n'));
+          const m = ht.getTextMetrics(),
+            lh = m.ascent + m.descent;
+          // satır aralığı `hintPitch`; ilk satırın ortası y + hintDy
+          ht.setLineSpacing(f.hint.length > 1 ? f.hintPitch - lh : 0).setY(Math.round(y + f.hintDy - lh / 2));
+        }
+      };
       // sağ taraf: düzey kontrolü, anahtar ya da metin
       const rx = left + PW - 22;
       if (r.level) {
+        fitText(rx - LEVEL_W);
         parts.push(...levelRow(scene, rx, y, r.level, r.label));
         body.add(parts);
         return;
       }
       if (r.step) {
-        parts.push(...stepRow(scene, rx, y, r.step, r.label));
+        const vw = stepValueW(r.step.values, measure);
+        fitText(stepLeft(rx, vw));
+        parts.push(...stepRow(scene, rx, y, r.step, r.label, vw));
         body.add(parts);
         return;
       }
       const sw = scene.add.graphics();
       const vt = scene.add
         .text(rx, y, '', { fontFamily: FONT_BODY, fontSize: '13px', fontStyle: '800', color: '#3c3650' })
-        .setOrigin(1, 0.5);
+        .setOrigin(1, 0.5)
+        .setAlign('right');
       const paint = () => {
         sw.clear();
         if (r.on) {
@@ -179,9 +220,23 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
           sw.fillStyle(0xf4f0e6).fillRect(on ? x0 + 18 : x0 + 2, y0 + 2, 16, 16);
           sw.fillStyle(0x15171c).fillRect(on ? x0 + 17 : x0 + 18, y0 + 2, 1, 16);
           vt.setText('');
-        } else vt.setText(r.value ? r.value() : '›').setColor(r.danger ? '#b3263a' : '#3c3650');
-        // değer yazısı etiketin üstüne binmesin
-        for (let f = 13; f >= 12 && vt.x - vt.width < lt.x + lt.width + 10; f--) vt.setFontSize(f);
+          fitText(rx - 37);
+          return;
+        }
+        const v = r.value ? r.value() : '›';
+        vt.setText(v)
+          .setColor(r.danger ? '#b3263a' : '#3c3650')
+          .setFontSize(13)
+          .setLineSpacing(0);
+        // değer yazısı etiketin üstüne binmesin: önce değer küçülür, kalan yere etiket + açıklama sığar; yine
+        // sıkışıyorsa uzun değer iki satıra kırılır (sağa yaslı)
+        if (vt.x - vt.width < tx + measure(r.label, 15, true) + 10) vt.setFontSize(12);
+        if (!fitText(vt.x - vt.width) && v.includes(' ')) {
+          vt.setText(splitTwo(v, (t) => measure(t, 12, true), 0).join('\n'))
+            .setFontSize(12)
+            .setLineSpacing(-2);
+          fitText(vt.x - vt.width);
+        }
       };
       paint();
       const tap = () => {
@@ -209,7 +264,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, rows: Se
 
 /**
  * Adımlı seçim (sağa yaslı): [◀] değer [▶]. Ok kutuları 32 px görünür, 44×44 dokunma alanı; değer ortada,
- * en uzun değere göre sabit genişlik (değişince zıplamaz).
+ * en uzun değere göre sabit genişlik `VW` (değişince zıplamaz; `settings-fit.ts stepValueW`).
  */
 function stepRow(
   scene: Phaser.Scene,
@@ -217,9 +272,9 @@ function stepRow(
   y: number,
   st: { get: () => string; prev: () => void; next: () => void },
   label: string,
+  VW: number,
 ) {
-  const BTN = 32,
-    VW = 104,
+  const BTN = STEP_BTN,
     nextX = right - BTN / 2,
     prevX = nextX - BTN / 2 - VW - BTN / 2,
     objs: Phaser.GameObjects.GameObject[] = [];
