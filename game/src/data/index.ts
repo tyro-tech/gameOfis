@@ -1448,6 +1448,8 @@ export interface IvTrickle {
 }
 export interface SurvivorData {
   on: boolean;
+  /** Mülakat primi formülü (interview-result.ts ivPay) */
+  pay: { kills: number; lv: number; time: number; win: number; k: number };
   scale: number;
   m55Cap: number;
   budget: { T: number; N: number };

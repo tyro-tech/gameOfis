@@ -296,3 +296,7 @@ export const ACH_TEXT_KEYS = (d: AchData = ACH) => [
   ...Object.keys(ACH_NEUTRAL),
   ...d.goals.flatMap((g) => [`${g.id}.t`, `${g.id}.band`, `${g.id}.hint`]),
 ];
+
+/** Açılım kayıtta mı (`relic:zimmet`, `stage:yemekhane` …) */
+export const achOpen = (sv: Pick<SaveData, 'ach'>, key: string) =>
+  Array.isArray(sv.ach?.open) && sv.ach.open.includes(key);

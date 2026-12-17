@@ -166,7 +166,7 @@ export function startOt(g: GameScene, entry: OtEntry) {
     g.mod = g.teaMod = g.morn = g.mood = g.agenda = g.curse = null;
     g.dayTags = [];
     g.rule = 'ot';
-    g.p.revive = (PERSONA[g.persona].revive || 0) + Save.up('rapor');
+    g.p.revive = (PERSONA[g.persona].revive || 0) + g.ofx.fx.revive;
     // başlangıç paketi: T39 tek kapı, `starter` seçim tek ekranda (1/3, 2/3, 3/3); SV artırmayan ikramiye ekranı
     g.pendingLv = g.bonusLv = 0;
     g.starterScreen();

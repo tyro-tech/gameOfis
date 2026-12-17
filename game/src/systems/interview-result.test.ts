@@ -120,3 +120,40 @@ describe('run-result interview kuralı', () => {
     expect(sv).toEqual(ref);
   });
 });
+
+describe('Teklif Paketi + başarım (Survivor 2. aşama)', () => {
+  it('Hisse Opsiyonu prim çarpanı + döküm satırı; prim tabanı survivor.json pay', () => {
+    const a = ivPay(run(), { endure: 0 }),
+      b = ivPay(run(), { endure: 0, hisse: 0.2 });
+    expect(b.total).toBe(Math.round(a.base * a.mult * 1.2));
+    expect(b.why[b.why.length - 1]).toMatch(/\+%20$/);
+    expect(ivPay(run(), { endure: 0, hisse: NaN }).total).toBe(a.total);
+  });
+  it('applyResult interview + ach olguları: ilk mülakat a01 karnede, sayaçlar kayıtta', () => {
+    const sv = save();
+    const fx = applyResult(
+      sv,
+      { mode: 'survivor', iv: true },
+      {
+        rule: 'interview',
+        run: run(),
+        iv: end(),
+        ach: {
+          persona: 'pinar',
+          venue: 'acik',
+          noon: true,
+          done: true,
+          kills: 10,
+          bosses: [],
+          evos: [],
+          nohit: 0,
+          policy: 0,
+        },
+        goals: null,
+      },
+    ) as Extract<ReturnType<typeof applyResult>, { rule: 'interview' }>;
+    expect(fx.ach.shown.map((d) => d.id)).toEqual(expect.arrayContaining(['a01', 'a02']));
+    expect(fx.ach.shown.length).toBeLessThanOrEqual(3);
+    expect(sv.ach?.c.noon).toBe(1);
+  });
+});

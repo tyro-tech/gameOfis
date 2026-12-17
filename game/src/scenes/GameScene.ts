@@ -106,6 +106,8 @@ import {
   zimmetPas,
   type GradeFx,
 } from '../systems/faz3';
+import { ivPas, offerRun, type OfferRun } from '../systems/offer';
+import { achDone, achOpen, type AchRun } from '../systems/achievements';
 import {
   f2Ban,
   f2HitMul,
@@ -199,7 +201,7 @@ import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
-import { ivEvents, type RingPlan } from '../systems/interview';
+import { hm, ivEvents, type RingPlan } from '../systems/interview';
 import {
   formMove,
   ivAgenda,
@@ -744,6 +746,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Faz 3 R17: Esnek Kadro kaçınma ihtimali (0 = yok) ve Kıdem seviyesi (Esnek yürürlükteyse 0) */
   esnek = 0;
   kidemLv = 0;
+  /**
+   * Kalıcı hak etkisi (systems/offer.ts `offerRun`): Mülakat run'ında Teklif Paketi, değilse Hikâye Özlük'ü (upg.json fx,
+   * bugünkü sayılar). recompute, dirilme, kart hakları buradan okur.
+   */
+  ofx: OfferRun = offerRun({ up: {} }, false);
+  /** Mülakat run'ı başı pasif (Başlangıç Zimmeti başarımı); Hikâye'de null → Özlük zimmeti */
+  ivRelic: Record<string, number> | null = null;
   /** GM fazla mesaisi: 18:00'de GM ayaktaysa kalan süre (sn); 0 = yok */
   overtime = 0;
   /** Fazla Mesai modu (systems/overtime-fx.ts); null = ana gün */
@@ -830,6 +839,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   surv: SurvState = survInit();
   /** Sicil Dosyası: bu mesaide yenilen boss'lar ve süreleri (gerçek sn) */
   bossLog: { type: string; sec: number }[] = [];
+  /** Survivor başarım olguları (Mülakat run'ı): son hasar anı (gerçek sn), hasarsız devrilen boss, yapılan evrimler */
+  lastHurt = -Infinity;
+  ivNoHit = 0;
+  ivEvos: string[] = [];
   /** Gün Defteri (ADR 0021): bu mesaide sahaya giren boss tipleri (yenilse de yenilmese de) */
   bossMet: string[] = [];
   warned = new Set<unknown>();
@@ -1179,8 +1192,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.f3 = !this.tutorial && faz3On(q);
       this.grade = this.f3 && !this.otIn && !this.daily && !this.iv ? gradePick(sv) : 0; // Vaka, Mülakat: Not yok
       this.gfx = gradeFx(this.grade, faz2On(q));
-      this.esnek = esnekP(sv, this.f3);
+      this.esnek = this.iv ? 0 : esnekP(sv, this.f3); // Mülakat: Teklif Paketi'nde Esnek Kadro yok
       this.kidemLv = kidemLv(sv, this.f3);
+      this.ofx = offerRun(sv, !!this.iv, { done: achDone(sv), kidemLv: this.kidemLv });
+      this.ivRelic = this.iv ? ivPas(sv, achOpen(sv, 'relic:zimmet')) : null;
       // R19: sözleşme (hedef sistemi açıksa tip hedefiyle açılmış olmalı; Vaka'da R21 `daily: true` → Belirsiz)
       const gates = f3Gates(q);
       this.contract =
@@ -1241,6 +1256,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       billT: 0,
       surv: survInit(),
       bossLog: [],
+      lastHurt: -Infinity,
+      ivNoHit: 0,
+      ivEvos: [],
       bossMet: [],
       warned: new Set(),
       tazUsed: 0,
@@ -1259,7 +1277,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bank: 0,
       w: P.start2 ? { [P.start]: 1, [P.start2]: 1 } : { [P.start]: 1 },
       puddles: [],
-      pas: zimmetPas(Save.data, this.f3), // R17 Başlangıç Zimmeti
+      pas: this.ivRelic ?? zimmetPas(Save.data, this.f3), // R17 Başlangıç Zimmeti (Mülakat: başarımla)
       wt: {},
       stats: {},
       shots: [],
@@ -1282,7 +1300,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       morn: this.tut ? null : (Save.data.morn ?? null),
       mood: null,
       scale_: PACE.scale,
-      rerolls: Save.up('reroll'),
+      rerolls: this.ofx.fx.reroll,
       killer: 'zombie',
       dayBanner: false,
       openSaid: false,
@@ -1411,10 +1429,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       moving: false,
       hurt: 0,
       // R20 Not 5: dirilme yok (persona, Raporlu Gün, twist)
-      revive: this.gfx.revive ? (P.revive || 0) + Save.up('rapor') + (this.mod === 'vazgecilmez' ? 1 : 0) : 0,
+      revive: this.gfx.revive
+        ? (P.revive || 0) + this.ofx.fx.revive + (this.mod === 'vazgecilmez' ? 1 : 0)
+        : 0,
       freeze: 0,
     };
-    this.f2 = f2Start({ tutorial: this.tutorial });
+    this.f2 = f2Start({ tutorial: this.tutorial, kapsam: this.ofx.fx.kapsam });
     // Faz D karakter kiti (systems/kits.ts): eğitimde yok; imza değiştiricileri Faz 2 kartıyla gelir
     this.kit = this.tutorial ? undefined : kitOf(this.persona);
     if (!this.gfx.revive) for (const id of REVIVE_PERKS) this.f2.banned.add(`perk:${id}`);
@@ -1427,7 +1447,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.ultiBar =
         u && ultiReady(this.persona) && !this.tutorial
           ? new UltiBar(
-              PACE.ultiFill * (u.fill ?? 1) * choiceUltiFill(this), // Faz E Erişim Anahtarı
+              PACE.ultiFill * (u.fill ?? 1) * choiceUltiFill(this) * (1 + this.ofx.fx.ulti), // Faz E Erişim Anahtarı; Teklif Sınırsız Kahve
               u.hurtFill ?? 1,
               this.ultiFull ? 100 : ULTI.bar.start,
             )
@@ -1617,14 +1637,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (Mo.spd ?? 1) *
       P.spd *
       pasMul('ayakkabi', L('ayakkabi')) *
-      (1 + 0.05 * Save.up('yol')) *
+      (1 + this.ofx.fx.spd) * // Özlük Yol / Teklif Esnek Çalışma
       (m === 'kpss' ? 0.9 : 1) *
       choiceSpd(this) * // Faz E Küs: 12:00'ye kadar
       tradeMul(this.pas, 'spd');
     p.regen =
       (F.regen ?? 0) +
       PD.tepsi.num.per * L('tepsi') +
-      0.1 * Save.up('yemek') +
+      this.ofx.fx.regen + // Özlük Yemek / Teklif Esenlik
       (m === 'kahve' ? 0.3 : 0) +
       (Mo.regen ?? 0) +
       tradeMul(this.pas, 'regen');
@@ -1633,7 +1653,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       26 *
       KS('magnet') *
       pasMul('linkedin', L('linkedin')) *
-      (1 + 0.12 * Save.up('premium')) *
+      (1 + this.ofx.fx.magnet) * // Özlük Premium / Teklif Yemek Kartı
       (P.magnet ?? 1) *
       (m === 'network' ? 1.4 : 1) *
       (1 + 0.3 * K('network')) *
@@ -1651,7 +1671,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     p.dmgMul =
       BAL.player.dmgBase *
       pasMul('terfi', L('terfi')) *
-      (1 + 0.06 * Save.up('prim')) *
+      (1 + this.ofx.fx.dmg) * // Performans Primi
       (m === 'kiskanc' ? 1.15 : m === 'nostalji' ? 1.1 : 1) *
       (1 + 0.05 * K('paket')) *
       (1 + 0.08 * K('mesai')) *
@@ -1665,13 +1685,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (Mo.dtk ?? 1) *
       P.dmgTaken *
       (this.ot ? otDtk(this.persona) : 1) * // Fazla Mesai'ye özel persona çarpanı (overtime.json dtkBy, T11)
-      (1 - 0.04 * this.kidemLv) * // R17: Esnek Kadro yürürlükteyse Kıdem işlemez
+      (1 - this.ofx.fx.dtk) * // Kıdem / Ergonomik Sandalye (R17: Esnek yürürlükteyse Kıdem işlemez)
       (m === 'mecbur' ? 0.85 : 1) *
       tradeMul(this.pas, 'dtk');
     const old = p.maxHp;
     // twist etkileri: uykusuz -%10, memurluk sınavı hayali +%20
     p.maxHp = Math.round(
-      (P.hp + 10 * Save.up('sigorta') + KS('hp')) *
+      (P.hp + this.ofx.fx.hp + KS('hp')) *
+        (1 + this.ofx.fx.hpPct) * // Teklif Sağlık Sigortası (Mülakat; Özlük'te 0)
         (m === 'uyku' || m === 'kiskanc' || m === 'uykusuzgece' ? 0.9 : 1) *
         (m === 'kpss' ? 1.2 : 1) *
         (F.hp ?? 1) *
@@ -2416,6 +2437,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       Haptic.medium();
       this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.', false, true); // boss akışı (T21)
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
+      if (this.lastHurt < (e.born ?? this.rt)) this.ivNoHit++; // doğduğundan beri hiç hasar yok
       bossDown(this, e); // Faz E: öfkeli boss primi + ek zarf
       this.speech.quip('bossdown', 0.8, 1, [e.type], e.type);
       bossDeath(this, e); // son söz (bossq.json death)
@@ -2514,6 +2536,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     shakeCss(this.cameras.main, 90, 2);
     if (d >= 10 && !this.manual) this.hitStop = Math.max(this.hitStop, 50);
     this.p.hp -= dd;
+    this.lastHurt = this.rt;
     this.ptlog?.hurt(src, dd, this.p.maxHp);
     this.hurtTap?.(atk ? `atk:${src}:${atk}` : (src ?? '?'), dd);
     this.ultiBar?.onHurt(dd);
@@ -3153,6 +3176,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const dd = this.survHit(d); // kalkan / tutanak önce
       if (dd > 0) {
         p.hp -= dd;
+        this.lastHurt = this.rt;
         if (this.hurtTap && touchBy) for (const k in touchBy) this.hurtTap(k, (dd * touchBy[k]) / touch);
         this.ultiBar?.onTouch(dd); // adım başı: tavan saniye başına
         Audio.sfx('hurt');
@@ -3215,6 +3239,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           ((this.morn && MORN[this.morn]?.fx.xp) || 1) *
           (moodOf(this.persona, this.mood)?.fx.xp ?? 1) *
           this.cfx.xp * // R19 Yarı Zamanlı
+          (1 + this.ofx.fx.xp) * // Teklif Eğitim Bütçesi (Mülakat; Özlük'te 0)
           this.dfx.xp; // eğitimde terfi 7 yolcudan sonra gelsin
         this.bank = 0;
         this.feel.pop(g.o.setDepth(p.y + 1), this.time.now); // T7: 80 ms pop, sonra yok olur
@@ -3893,6 +3918,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Evrim sonrası: keşif kaydı, kalıcı bildirim, replik, tören (kart: ONAYLANDI damgası; zarf: kaşeyi UIScene basar). */
   private evoDone(v: Evo, src: 'card' | 'zarf') {
     this.evoLog.push({ id: v.to, t: this.t, src });
+    this.ivEvos.push(v.to); // başarım olgusu (kart ya da zarf)
     // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
     if (markEvoSeen(Save.data, v.to)) Save.write();
     this.events.emit('banner', { title: 'EVRİM: ' + WD[v.to].name, sub: v.txt, keep: true }); // T22 kalıcı
@@ -4426,12 +4452,25 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         hidden: iv.hidden,
         endured: iv.finale?.T ?? 0,
         endure: ivEndure(iv),
+        hisse: this.ofx.fx.pay, // Teklif Paketi Hisse Opsiyonu
+      },
+      ach: AchRun = {
+        persona: this.persona,
+        venue: SURVIVOR.venue,
+        noon: this.t >= hm('12:00'),
+        done: iv.done,
+        kills: run.kills,
+        bosses: this.bossLog.map((b) => b.type),
+        evos: this.ivEvos,
+        nohit: this.ivNoHit,
+        policy: 0, // Aday Beyan Formu henüz yok
       },
       { fx, text } = Save.apply((sv) => {
         const fx = applyResult(sv, this.cfg, {
           rule: 'interview',
           run,
           iv: e,
+          ach,
           goals: this.runGoals(),
         }) as Extract<ResultFx, { rule: 'interview' }>;
         // ölümde fesih metni (öldüren + kapanış satırları); 18:00 sonrası onaylı run sonu paneli
@@ -4472,6 +4511,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         idle: this.pendingLv,
         hint,
       },
+      ach: fx.ach, // karne başarım bandı (UIScene)
     });
   }
 

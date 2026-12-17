@@ -9,6 +9,8 @@ import { finalClues, isStoryFinale } from './story-arc';
 import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
 import { noteShift } from './lines/memory';
 import { applyInterviewEnd, type IvEnd } from './interview-result';
+import { applyAch, karneBands, type AchRun } from './achievements';
+import type { AchDef } from '../data';
 import type { RunConfig } from './run-config';
 import type { SaveData } from './save';
 
@@ -41,6 +43,8 @@ export type ShiftResult =
       rule: 'interview';
       run: RunResult;
       iv: IvEnd;
+      /** Survivor başarım olguları (systems/achievements.ts; yoksa başarım işlenmez) */
+      ach?: AchRun;
       goals: { gl: RunGoals; t: number; w: Record<string, number>; ctx: GoalCtx } | null;
     }
   | {
@@ -67,7 +71,14 @@ export type ResultFx =
       goals: string[];
     }
   | { rule: 'daily'; pay: Pay; daily: DailyEnd }
-  | { rule: 'interview'; pay: Pay; goals: string[]; badgeNew: boolean }
+  | {
+      rule: 'interview';
+      pay: Pay;
+      goals: string[];
+      badgeNew: boolean;
+      /** bu run'da biten başarımlar: karnede gösterilecekler (≤ ACH.max) + Sicil'e kalan sayı */
+      ach: { shown: AchDef[]; more: number };
+    }
   | { rule: 'overtime'; pay: number; capped: boolean; newBest: boolean; newPer: boolean };
 
 /**
@@ -133,11 +144,13 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
       daily: applyDailyEnd(sv, { key: plan.key, score, kills: run.kills, pay, first }),
     };
   },
-  interview(sv, { run, iv, goals }) {
+  interview(sv, { run, iv, ach, goals }) {
     const { pay, badgeNew } = applyInterviewEnd(sv, run, iv);
     const done = goals ? addRunGoals(sv, goals.gl, { t: goals.t, w: goals.w }, goals.ctx) : [];
     if (sv.lines) noteShift(sv.lines, run.win, run.killer);
-    return { rule: 'interview', pay, goals: done, badgeNew };
+    // §7.3 başarımlar: iv sayaçları güncellendikten sonra; duyuru karnede en çok ACH.max, fazlası Sicil'de "yeni"
+    const bands = ach ? karneBands(sv, applyAch(sv, ach)) : { shown: [], more: 0 };
+    return { rule: 'interview', pay, goals: done, badgeNew, ach: bands };
   },
   overtime(sv, r) {
     const rec = recordOt(sv, r.persona, r.min, r.score, r.how === 'dawn'),

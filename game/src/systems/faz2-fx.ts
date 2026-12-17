@@ -39,11 +39,11 @@ import { IMPLEMENTED } from './weapons';
 
 const search = () => (typeof location !== 'undefined' ? location.search : '');
 
-/** Run başı: Faz 2 açık mı (onay ya da `?faz2`; eğitim/yolculukta hiç), Kapsam Dışı hakkı. */
-export function f2Start(o: { tutorial: boolean }): Faz2Run {
+/** Run başı: Faz 2 açık mı (onay ya da `?faz2`; eğitim/yolculukta hiç), Kapsam Dışı hakkı (`GameScene.ofx`: Özlük ya da Teklif Paketi). */
+export function f2Start(o: { tutorial: boolean; kapsam: number }): Faz2Run {
   const on = !o.tutorial && faz2On(search());
   if (on) neutralize();
-  return newRun(on, { kapsam: Save.up('kapsam') });
+  return newRun(on, { kapsam: o.kapsam });
 }
 
 /**
@@ -135,7 +135,7 @@ export function f2Ban(g: GameScene, i: number): boolean {
 /** R11 Atla: kart almadan kapat (run primi +%3, en çok 5). */
 export function f2Skip(g: GameScene): boolean {
   const r = g.f2;
-  if (!g.choosing || !canSkip(r, Save.up('atla'))) return false;
+  if (!g.choosing || !canSkip(r, g.ofx.fx.atla)) return false;
   r.skips++;
   return true;
 }

@@ -1,4 +1,15 @@
-import { OFFER, UPG, UPG_F2, UPG_F3, type OfferData, type OfferFx, type OfferFxKey } from '../data';
+import {
+  FAZ3,
+  OFFER,
+  UPG,
+  UPG_F2,
+  UPG_F3,
+  type Faz3Data,
+  type OfferData,
+  type OfferFx,
+  type OfferFxKey,
+} from '../data';
+import { zimmetId } from './faz3';
 
 /** Özlük (Hikâye) kataloğunun tamamı: etki `fx` (upg.json) */
 const STORY = { ...UPG, ...UPG_F2, ...UPG_F3 } as Record<string, { fx?: OfferFx }>;
@@ -176,6 +187,14 @@ export function offerRun(
   for (const id of Object.keys(STORY)) lv[id] = n0(sv.up?.[id]);
   if (o.kidemLv !== undefined) lv.kidem = n0(o.kidemLv);
   return { iv, lv, fx: sum(STORY, lv) };
+}
+
+/**
+ * Mülakat run'ı başı pasif: Başlangıç Zimmeti başarımla açıksa (a17 `relic:zimmet`, Özlük alımı gerekmez) seçili pasif
+ * `zimmet.lv` seviyesinde. Hikâye'de `faz3.zimmetPas` (Özlük alımı) aynen.
+ */
+export function ivPas(sv: { zimmet?: string }, relic: boolean, d: Faz3Data = FAZ3): Record<string, number> {
+  return relic ? { [zimmetId(sv as never, d)]: d.zimmet.lv } : {};
 }
 
 /** Çarpan biçimi: oran → "+%6" (hp düz: "+10") */

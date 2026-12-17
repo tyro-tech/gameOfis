@@ -1,4 +1,4 @@
-import { SURVIVOR } from '../data';
+import { OFFER, SURVIVOR, T_END } from '../data';
 import { payout, recordStats, type Pay, type RunResult } from './meta';
 import { markOtUnlock } from './overtime';
 import type { SaveData } from './save';
@@ -44,12 +44,28 @@ export interface IvEnd {
   endured: number;
   /** dayanma primi oranı (0–payMax) */
   endure: number;
+  /** Teklif Paketi Hisse Opsiyonu prim payı (0 = yok; offer.ts `offerRun` fx.pay) */
+  hisse?: number;
 }
 
 /** Prim: gün primi (hafta 1) + dayanma primi satırı. */
-export function ivPay(run: RunResult, e: Pick<IvEnd, 'endure'>): Pay {
+export function ivPay(run: RunResult, e: Pick<IvEnd, 'endure' | 'hisse'>, P = SURVIVOR.pay): Pay {
   const pay = payout({ ...run, week: 1, grade: 0 }, null),
-    k = Number.isFinite(e.endure) && e.endure > 0 ? e.endure : 0;
+    k = Number.isFinite(e.endure) && e.endure > 0 ? e.endure : 0,
+    h = Number.isFinite(e.hisse) && (e.hisse ?? 0) > 0 ? (e.hisse as number) : 0,
+    f = (x: number) => (Number.isFinite(x) ? x : 0);
+  // taban survivor.json `pay` (§7.1 kalibrasyonu); döküm satırları ve çarpanlar payout'tan
+  pay.base = Math.round(
+    (f(run.kills) / P.kills + f(run.level) * P.lv + (f(run.t) / T_END) * P.time + (run.win ? P.win : 0)) *
+      P.k +
+      f(run.bonus ?? 0),
+  );
+  pay.total = Math.round(pay.base * pay.mult);
+  if (h > 0) {
+    pay.mult *= 1 + h;
+    pay.total = Math.round(pay.base * pay.mult);
+    pay.why.push(`${OFFER.items.hisse?.name ?? 'Hisse'} +%${Math.round(h * 100)}`);
+  }
   if (k > 0) {
     pay.mult *= 1 + k;
     pay.total = Math.round(pay.base * pay.mult);

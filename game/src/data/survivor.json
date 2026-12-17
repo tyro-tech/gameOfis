@@ -141,6 +141,8 @@
       "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir."
     }
   },
+  "_pay": "Mülakat primi (survivor-mode.md §7.1; interview-result.ts ivPay): taban = (etkisiz/kills + seviye×lv + (t/900)×time + 18:00'e ulaştıysa win) × k + ek prim; sonra dayanma primi ve Teklif Paketi Hisse Opsiyonu çarpanı. Hedef orta profil K0: 18:00 ≈ ₺100, 13:00 ölüm ≈ ₺40 (bot DUMP ölçümü raporda). k eskiden Hikâye ile ortak PACE.pay (0,5).",
+  "pay": { "kills": 24, "lv": 2.4, "time": 45, "win": 45, "k": 0.5 },
   "_text": "Onaylı metin (CEO ikinci göz 2026-12-17; Aday etiketleri Cenk onaylı). Sistem etiketleri (sys) nötr: ekip onayı gerekmez, raporda listelenir.",
   "text": {
     "stamp": "İÇ İLAN",

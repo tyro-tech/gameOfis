@@ -3703,9 +3703,9 @@ export class UIScene extends Phaser.Scene {
       bandH = modN ? 30 : 0,
       modGap = lbView ? 8 + stripH + 12 : 0;
     // eylem satırları (44 px): Özlük hakkı olanlar; PC tek satır, telefon 2 satır
-    const rr = Save.up('reroll') > 0 || g.rerolls > 0, // Faz E Kişisel Asistan: kalemi olmayana da
-      at = g.f2.on && Save.up('atla') > 0,
-      kp = g.f2.on && Save.up('kapsam') > 0,
+    const rr = g.ofx.fx.reroll > 0 || g.rerolls > 0, // Faz E Kişisel Asistan: kalemi olmayana da
+      at = g.f2.on && g.ofx.fx.atla > 0,
+      kp = g.f2.on && g.ofx.fx.kapsam > 0,
       rows = swapQ ? 0 : kmode ? 1 : row ? (rr || at || kp ? 1 : 0) : (rr || at ? 1 : 0) + (kp ? 1 : 0),
       act = rows ? 12 + rows * 44 + (rows - 1) * 8 : 0;
     let keysY = CL.keys ? CL.keys.y - 4 : H - insets().bottom - (row ? 16 : 24),
