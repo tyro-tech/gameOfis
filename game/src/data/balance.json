@@ -390,7 +390,7 @@
     "_survivor": "Survivor Mülakat Günü satırları (ADR 0022; docs/design/survivor-mode.md §2.1, §2.3 kabul ölçütleri): takvimsiz tek gün, bot IV=1, profil × 'Mülakat' satırı. Eski gün satırları (pzt1/cum1/cum3) takvim motorunu (Hikâye, ?iv=0) ölçer: nöbetçi onları koşar, hızlı/tam kapıya GATE_DAYS=1 ile girer. Mülakat satırında yalnız `hard` KIRMIZI verir; eski terfi/boss ölçüleri bilgi (en çok UYARI), bantları 5 dk'lık güne göre",
     "survivor": {
       "profiles": ["zayif", "orta", "guclu"],
-      "hard": ["ivRt900", "ivEvDev", "ivBreath"],
+      "hard": ["ivRt900", "ivEvDev", "ivBreath", "ivReach"],
       "metrics": {
         "ivRt900": {
           "_": "18:00'e gerçek sn, medyan (§2.1: 600–620, m55 tavanı ve boss giriş kartları dahil; bot terfi kartını beklemeden seçer)",
@@ -413,7 +413,12 @@
           "zayif": [400, 600],
           "orta": [650, 850]
         },
-        "ivReach": { "_": "18:00'e ulaşma oranı (bilgi, yargısız)", "zayif,orta,guclu": [null, null] }
+        "ivReach": {
+          "_": "18:00'e ulaşma oranı (survivor-mode.md §2.3 Kapı hedefleri). Yalnız TABAN yargılanır (hard, KIRMIZI): Cenk şartı, Yan Haklar yokken zayıf profil 18:00'i hiç görmüyorsa kırmızı. Hızlı kapı 16 koşu/satır (±30 puan): zayıf 0,06 = en az 1/16 (0/16 KIRMIZI); orta 0,12 = en az 2/16; güçlü 0,5 = en az 8/16 (7/16 UYARI, ≤ 6/16 KIRMIZI; çökme dedektörü). Tasarım hedefi (VS: zor ama yapılabilir) zayıf %10–30, orta %25–45, güçlü ≥ %70; TAVAN burada değil ivDeathMed bandında (UYARI) yargılanır: zayıf ölüm medyanı ≤ 600 ve orta ≤ 850 ise ulaşma zaten < %50. Hızlı kapıda tek zayıf KIRMIZI → --full (64 koşu) ile teyit",
+          "zayif": [0.06, null],
+          "orta": [0.12, null],
+          "guclu": [0.5, null]
+        }
       }
     },
     "_profiles": "bot profilleri (Faz A ayar turu, Cenk 2026-12-03: \"çok kolay\"): gerçek oyuncu eski güçlü profil kadar oynuyor. zayıf = yeni oyuncu (dövüşür, az toplar, hasarı ×2 alır, kurgusu rastgeleden zayıf: DMGX 0,8), orta = Cenk'in alt sınırı (eski güçlü: toplar + iyi kurgu vekili DMGX 2), güçlü = usta (DMGX 3). Ulti otomatik (ULTI=1). Playtest kaydı (T23) gelince profiller Cenk'in sayılarıyla eşlenir; ölçü adları aynı",

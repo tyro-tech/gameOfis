@@ -2,7 +2,7 @@
 title: Denge şartnamesi (güç eğrisi, terfi ritmi, boss, zorluk)
 owner: game-designer
 status: draft
-updated: 2026-12-12
+updated: 2026-12-17
 ---
 
 # Denge şartnamesi
@@ -508,6 +508,12 @@ Nöbetçi gürültüyü değil "kapı unutuldu" durumunu yakalar: bant ya da den
   listesi değişmez; değişecekse Designer + Engineer birlikte, bu tabloya ölçümle.
 - Kod: `game/tools/balance-gate.mjs --sentinel`, kapsam ve yargı `game/tools/gate-judge.mjs` (birim testi
   `gate-judge.test.mjs`: tolerans × 2, ölçüler `hard` altkümesi, satırlar `targets`'ta tanımlı).
+
+**Survivor satırları (ADR 0022, 2026-12-17).** Hızlı ve tam kapının Survivor satırları gün bazlı değil, takvimsiz
+**"Mülakat <profil>"** (bot `IV=1`); hedefler `targets.survivor`, ölçüler `ivRt900`, `ivEvDev`, `ivBreath`, `ivAlive17`,
+`ivDeathMed`, `ivReach` (KIRMIZI: ilk üçü + `ivReach` tabanı). Bantların gerekçesi ve bugünkü durum:
+[survivor-mode.md §2.3 "Kapı hedefleri"](survivor-mode.md). Yukarıdaki eski gün satırları (Pzt h1, Cum h1/h3) Hikâye
+takvim motorunu (`?iv=0`) ölçer: nöbetçi onları koşar, hızlı/tam kapıya yalnız `GATE_DAYS=1` ile girer.
 
 ## 8. Kimlik ve terfi: Cenk'in maddeleri (1), (2), (7) için öneri
 

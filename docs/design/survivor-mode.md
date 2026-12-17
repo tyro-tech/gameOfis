@@ -124,6 +124,21 @@ her mekân §5'te kendi tiplerini koyar, sayılar ve saatler aynı kalır.
 - **Kabul (Engineer + bot):** (1) her imza olay tablo saatinde ±2 oyun sn'de başlar; (2) nefes satırında grup doğmaz;
   (3) aynı tohum + mekân iki kez aynı olay dizisini verir (alt tohum `streamRng(seed, 'hour:'+h)`); (4) 17:00 sonrası canlı
   sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 13:00–15:00, orta 15:30–17:30.
+- **Kapı hedefleri (`npm run balance:gate`, `balance.json` `targets.survivor`; 2026-12-17, Bedo):** Survivor satırları gün
+  bazlı (Pzt h1, Cum h1/h3) değil, takvimsiz **"Mülakat <profil>"** (zayıf, orta, güçlü; bot `IV=1`). Ölçüler: `ivRt900`
+  (18:00'e gerçek sn, 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn), `ivBreath` (nefes satırında grup 0),
+  `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı; zayıf 400–600, orta 650–850),
+  `ivReach` (18:00'e ulaşma oranı). KIRMIZI (`hard`): `ivRt900`, `ivEvDev`, `ivBreath`, `ivReach`; diğerleri UYARI.
+  - **`ivReach` yalnız tabanla yargılanır:** zayıf ≥ 0,06, orta ≥ 0,12, güçlü ≥ 0,5. Hızlı kapı 16 koşu/satır, kazanma
+    ±30 puan gürültü taşır; zayıf 0,06 = "16 koşuda en az biri 18:00'i gördü". **Gerekçe (Cenk şartı):** Yan Haklar
+    yokken zayıf oyuncu 18:00'i hiç göremiyorsa mod VS gibi "zor ama yapılabilir" değil, duvardır. Gerçek oran %15 iken
+    0/16 çıkma olasılığı %7, %20'de %3: hızlı kapıda tek zayıf KIRMIZI `--full` (64 koşu) ile teyit edilir.
+  - **Tasarım hedefi** (bot profilleriyle): zayıf %10–30, orta %25–45, güçlü ≥ %70. Tavan `ivReach`'te değil
+    `ivDeathMed` bandında yargılanır (UYARI): zayıf ölüm medyanı ≤ 600, orta ≤ 850 ise ulaşma zaten %50'nin altındadır;
+    iki ölçü çelişmez. Tavanı `ivReach` üstünde ayrı UYARI olarak görmek bound başına `hard` ister (Engineer, isteğe bağlı).
+  - **Bugün (hızlı kapı, N=16/satır, survivor aşama 1 dalı):** zayıf %44 / ölüm medyanı 667, orta %88 / 900, güçlü %100.
+    `ivReach` üç satırda YEŞİL (taban tutuyor); `ivDeathMed` zayıf ve orta UYARI: mod tasarım hedefinin **kolay** tarafında
+    (zayıf %44 > %30, orta %88 > %45). Sertleştirme ayrı denge işi; bu kayıt sayı değiştirmez.
 
 ### 2.4 Grup ve formasyon (mevcut kapı sistemine bağlı)
 
