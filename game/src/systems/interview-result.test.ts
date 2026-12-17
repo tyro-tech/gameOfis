@@ -121,6 +121,23 @@ describe('run-result interview kuralı', () => {
   });
 });
 
+describe('₺ kalibrasyonu (survivor-mode.md §7.1)', () => {
+  // bot ölçümü 2026-12-18: IV=1 orta profil, Teklif Paketi boş (K0), 16 koşu medyanı (DUMP `hr[].k`, `iv.endured`)
+  it('orta K0: 18:00 ≈ ₺100, 13:00 ölümü ≈ ₺40 (±%10)', () => {
+    const at18 = ivPay(run({ kills: 4880, level: 18, t: 900, win: true }), { endure: 0.04 }),
+      at13 = ivPay(run({ kills: 954, level: 10, t: 400, win: false }), { endure: 0 });
+    expect(at18.total).toBeGreaterThanOrEqual(90);
+    expect(at18.total).toBeLessThanOrEqual(110);
+    expect(at13.total).toBeGreaterThanOrEqual(36);
+    expect(at13.total).toBeLessThanOrEqual(44);
+  });
+  it('prim çoğunlukla süreden: etkisiz sayısı 3 kat oynasa 18:00 primi ≤ %20 oynar', () => {
+    const lo = ivPay(run({ kills: 2000 }), { endure: 0 }).total,
+      hi = ivPay(run({ kills: 6000 }), { endure: 0 }).total;
+    expect(hi / lo).toBeLessThanOrEqual(1.2);
+  });
+});
+
 describe('Teklif Paketi + başarım (Survivor 2. aşama)', () => {
   it('Hisse Opsiyonu prim çarpanı + döküm satırı; prim tabanı survivor.json pay', () => {
     const a = ivPay(run(), { endure: 0 }),

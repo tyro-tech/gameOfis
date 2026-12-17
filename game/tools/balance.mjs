@@ -740,6 +740,7 @@ for (const K of STRESS)
               }
               o.minHp = Math.min(o.minHp, p.hp / p.maxHp);
               o.lv = p.level;
+              o.k = p.kills; // kümülatif devirme (saat sonu): §7.1 ₺ kalibrasyonu, 13:00 ölüm primi
               o.dmg = Object.values(G.stats ?? {}).reduce((a, x) => a + (+x || 0), 0); // toplam verilen hasar (kümülatif)
               if (p.hp < lastHp) {
                 const D = lastHp - p.hp;
