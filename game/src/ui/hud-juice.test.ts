@@ -39,6 +39,9 @@ describe('terfi anı (T7)', () => {
     }
     expect(lvlRing(LVL_MOMENT_MS)).toBeNull();
     expect(lvlRing(NaN)).not.toBeNull(); // NaN = ilk kare
+    // T20: an hiç başlamadı (now − (−∞) = +∞): halka yok (eskiden sol üst köşede (0, 0) sürekli çiziliyordu)
+    expect(lvlRing(Infinity)).toBeNull();
+    expect(lvlRing(0 - -Infinity)).toBeNull();
   });
   it('XP nabzı 0 → 1 → 0, an dışında 0', () => {
     expect(lvlPulse(0)).toBe(0);

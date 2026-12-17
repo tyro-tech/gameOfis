@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, type InputMode, type Layout, type Rect } from './layout';
+import { bandStack } from './hud-v2';
 import {
   NOTICE_ANIM_MS,
   NOTICE_FRESH_MS,
@@ -54,9 +55,10 @@ const hudRects = (L: Layout, bossOn: boolean): Rect[] => {
   const h = L.hud,
     out: Rect[] = [h.identity, h.clock, h.pause, h.ticket];
   if (h.esc) out.push(h.esc);
-  // F5J/F5L: dikeyde çip satırı HUD'un parçası (boss ayaktayken boss çubuğunun altında)
-  if (h.v2?.chipMode === 'row') out.push({ ...h.chips, y: h.chips.y + (bossOn ? h.v2.chipShift : 0) });
-  if (h.v2 && bossOn) out.push(h.v2.boss);
+  // F5J/F5L: dikeyde çip satırı HUD'un parçası; T20: boss çubuğu yığının en altında (çiplerin altı)
+  if (h.v2?.chipMode === 'row') out.push(h.chips);
+  if (h.v2 && bossOn)
+    out.push(h.v2.band ? { ...h.v2.boss, y: bandStack(h, { bossOn, chipsOn: true }).bossY } : h.v2.boss);
   if (h.kind === 'strip') out.push({ x: 0, y: 0, w: L.W, h: h.strip!.h + 2 });
   return out;
 };
@@ -103,12 +105,12 @@ describe('bildirim şeridi yeri (F5G)', () => {
       const nb = (bossOn: boolean, chipsOn: boolean) =>
         noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn, hudBottom: 0, playerY: L.H / 2 }).y;
       if (v.band) {
-        // F5L dikey bant: boss ve çip satırı yokken yer tutmaz; satırlar arası aynı boşluk. T10 tur 2: telefonda boss
-        // 1. satırın altında (şerit kayar), şerit yuvası yine bandın altı (`chips.y`) + boss satırı
+        // F5L dikey bant: boss ve çip satırı yokken yer tutmaz. T20: hiçbir satır kaymaz; boss çubuğu yığının en
+        // altında (çip varsa onların 4 px altı), bildirim boss'un 4 px altında
         expect(nb(false, false)).toBe(L.hud.chips.y);
         expect(nb(true, false)).toBe(L.hud.chips.y + v.chipShift);
         expect(nb(false, true)).toBe(L.hud.chips.y + L.hud.chips.h + NOTICE_GAP);
-        expect(nb(true, true)).toBe(L.hud.chips.y + v.chipShift + L.hud.chips.h + NOTICE_GAP);
+        expect(nb(true, true)).toBe(L.hud.chips.y + L.hud.chips.h + 4 + v.boss.h + 4);
         continue;
       }
       expect(nb(false, false)).toBe(v.boss.y);

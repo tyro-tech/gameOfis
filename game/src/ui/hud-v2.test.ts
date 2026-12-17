@@ -9,6 +9,7 @@ import {
   HP_LINE_H,
   LANE_W,
   RIGHT_GAP,
+  bandStack,
   hpBlock,
   hud2Hook,
   hud2On,
@@ -84,8 +85,8 @@ const V2: Case[] = [
   [1920, 1080, 1, 'mouse', 0, 0],
 ];
 
-/** HUD öğeleri (ad → kutu); ulti sol sütunu (dokunma alanı + farede E kapağı ve ad) dahil. Dikey bantta çip satırı en
- * dolu hâliyle (boss ayakta: çipler boss çubuğunun altında). */
+/** HUD öğeleri (ad → kutu); ulti sol sütunu (dokunma alanı + farede E kapağı ve ad) dahil. Dikey bantta yığın en
+ * dolu hâliyle (T20: çip satırı ve en altta boss çubuğu, `bandStack`). */
 function items(L: Layout, side: 'L' | 'R' = 'L') {
   const h = L.hud,
     v = h.v2!,
@@ -96,11 +97,11 @@ function items(L: Layout, side: 'L' | 'R' = 'L') {
       ['mola', h.pause],
       // F5V: dikey bantta bilet kimliğin içinde (birleşik şerit); ayrı öğe yalnız yatayda. F6O telefonda şerit 2. satır
       ...(v.chipMode === 'row' ? [] : [['bilet', h.ticket] as [string, Rect]]),
-      // T10 tur 2: telefonda boss 1. satırın altında; boss ayaktayken şerit bir boss satırı aşağı kayar
-      ...(v.stat ? [['şerit', { ...v.stat, y: v.stat.y + v.chipShift }] as [string, Rect]] : []),
-      ['boss', v.boss],
+      // T20: hiçbir satır kaymaz; boss çubuğu çip satırının altında (yığının en altı)
+      ...(v.stat ? [['şerit', v.stat] as [string, Rect]] : []),
+      ['boss', { ...v.boss, y: bandStack(h, { bossOn: true, chipsOn: true }).bossY }],
       ['ulti', { x: u.cx - u.hit / 2, y: v.side.y, w: u.hit, h: v.side.h }],
-      ['çipler', { ...h.chips, y: h.chips.y + v.chipShift }],
+      ['çipler', h.chips],
       ['toast', h.toast],
       ['ipucu', h.hint],
     ];
@@ -134,7 +135,8 @@ describe('F6O telefon şeridi', () => {
     for (const L of ls) expect(L.hud.v2!.stat).toBeNull();
     const j = JSON.stringify(
       ls.map((L) => ({ hud: L.hud, world: L.world, p: L.profile })),
-      (k, v: unknown) => (k === 'stat' ? undefined : v),
+      // T20: `skip` (geç düğmesi yuvası) yeni alan; diğer her şey aynı
+      (k, v: unknown) => (k === 'stat' || k === 'skip' ? undefined : v),
     );
     // T10: boss yuvası BOSS_MAX_W 480 → 640 (çubuk yine üstte, geniş); boss/forbidden hariç parmak izi aynı kaldı
     expect(createHash('sha256').update(j).digest('hex').slice(0, 16)).toBe('e2017842b20702bd');
@@ -299,9 +301,10 @@ describe('HUD v2 yerleşimi', () => {
             expect(L.profile === 'PHONE' && c[3] === 'touch').toBe(false);
           }
           expect(v.band).toEqual({ x: 0, y: 0, w: L.W, h: rowsB + 4 });
-          // T10 tur 2 (Cenk 2026-12-13 "yukarda pause olsun ve onun altında boss canı olsun"): telefonda boss şeridin
-          // yerinde (1. satırın hemen altı; şerit boss ayaktayken kayar), diğer dikeylerde 1. satırın altı
-          expect(v.boss.y).toBe(v.stat ? v.stat.y : rowsB + 4);
+          // T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı"): boss yuvası çip satırının yeri, çip
+          // varken onların altı; 1. satır ve şerit hiç kaymaz
+          expect(v.boss.y).toBe(rowsB + 4);
+          expect(bandStack(h, { bossOn: true, chipsOn: true }).bossY).toBe(h.chips.y + h.chips.h + 4);
           expect(h.chips.y).toBe(rowsB + 4);
           expect(v.chipShift).toBe(v.boss.h + 4);
           expect(h.chips.h).toBe(v.boss.h);

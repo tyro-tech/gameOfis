@@ -1,3 +1,4 @@
+import { bandStack } from './hud-v2';
 import type { HudRegions, Rect } from './layout';
 
 /**
@@ -86,12 +87,16 @@ export function noticeBox(i: NoticeIn): NoticeBox {
   if (hud.v2?.band) {
     // F5L dikey bant: [1. satır][boss?][çipler?] altında, satırlar arası aynı boşluk; boşken satır yer tutmaz
     // F5L yığın: ekranın %92'si, ortalı (`v2.lane`)
-    const v = hud.v2,
-      c = hud.chips;
+    // T20: yığın [1. satır][2. satır şerit][çipler?][boss?]; şerit en alttaki satırın altından (`bandStack`)
+    const v = hud.v2;
     x = v.lane.x;
     w = v.lane.w;
-    const n = Math.max(1, i.chipLines ?? 1);
-    y = c.y + (i.bossOn ? v.chipShift : 0) + (i.chipsOn ? n * c.h + (n - 1) * CHIP_LINE_GAP + NOTICE_GAP : 0);
+    y = bandStack(hud, {
+      bossOn: i.bossOn,
+      chipsOn: !!i.chipsOn,
+      chipLines: i.chipLines,
+      lineGap: CHIP_LINE_GAP,
+    }).noticeY;
   } else if (hud.v2) {
     // F5L: PC'de sabit genişlik (~520) üst ortada; boss ayaktaysa çubuğun altı
     const b = hud.v2.boss,

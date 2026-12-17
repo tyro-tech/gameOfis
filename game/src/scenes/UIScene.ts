@@ -136,7 +136,7 @@ import type { Rng } from '../systems/rng';
 import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
-import { ID_AVATAR, hpBlock, ultiLabel } from '../ui/hud-v2';
+import { ID_AVATAR, SKIP_H, bandStack, hpBlock, ultiLabel } from '../ui/hud-v2';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
 import { survView } from '../systems/survival';
 import { GOOD_FX, chipLead, chipName, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
@@ -215,6 +215,7 @@ import {
   NOTICE_BG_A,
   NOTICE_FRESH_MS,
   NOTICE_GAP,
+  CHIP_LINE_GAP,
   NOTICE_HERO_MS,
   NOTICE_INK,
   NOTICE_LAYERS,
@@ -451,8 +452,6 @@ export class UIScene extends Phaser.Scene {
     this.bossUi = new Map();
     this.plates = new Map();
     this.bossBar = undefined;
-    this.bandBg = undefined;
-    this.statObjs = [];
     this.bossHush = false;
     this.warnV = undefined;
     this.warnForce = null;
@@ -555,11 +554,10 @@ export class UIScene extends Phaser.Scene {
       this.hudBottom = this.hudH + 6 + sa.top;
     } else {
       this.hudH = 0;
-      const c0 = this.children.list.length;
       this.buildCorners();
-      this.collectStat(c0);
       // F5J: dikey durum satırı HUD'un içinde; alt sınır boss çubuğu yuvasının altı (fazla mesai çubuğu, balon, plaka)
-      // F5L: dikeyde en dolu hâli (boss + çip satırı); balonlar her kare gerçek bant altını kullanır (bandNow)
+      // F5L: dikeyde en dolu hâli (çip satırı + altında boss, T20 `bandStack`; yükseklik aynı); balonlar her kare
+      // gerçek bant altını kullanır (bandNow)
       this.hudBottom =
         hud.v2?.chipMode === 'row' ? hud.chips.y + hud.v2.chipShift + hud.chips.h + 2 : hud.chips.y - 6;
     }
@@ -635,14 +633,13 @@ export class UIScene extends Phaser.Scene {
     }
     this.skipBox = null;
     if (this.g.tutorial) {
+      // T20 (Cenk 2026-12-17 "yolu geç … üst üste binme"): HUD v2'de düzenin yuvası (`hud.v2.skip`: dikeyde bandın
+      // altı, sağa yaslı; eskiden boss yuvasının y'sindeydi ve telefonda 2. satır şeridin bilet hücresine biniyordu)
+      const sk = hud.v2?.skip;
       const skip = this.add
         .text(
-          hud.kind === 'strip' ? W0 - 14 : W0 - L.edge.r,
-          hud.kind === 'strip'
-            ? this.hudH + 10 + sa.top
-            : hud.v2?.chipMode === 'row'
-              ? hud.v2.boss.y
-              : hud.chips.y,
+          sk ? sk.x + sk.w : hud.kind === 'strip' ? W0 - 14 : W0 - L.edge.r,
+          sk ? sk.y : hud.kind === 'strip' ? this.hudH + 10 + sa.top : hud.chips.y,
           this.g.ride ? 'Yolu geç ›' : 'Eğitimi geç ›',
           {
             fontFamily: FONT_BODY,
@@ -653,9 +650,14 @@ export class UIScene extends Phaser.Scene {
             padding: { x: 14, y: 14 }, // ≥44 px dokunma alanı
           },
         )
-        .setOrigin(1, 0)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerup', () => this.g.tutDone(false));
+        .setOrigin(1, 0);
+      // dokunma yüksekliği yuvanınki (≥ 44); yazı ölçüsü punto ile değişir, dolgu farkı kapatır
+      const need = sk?.h ?? SKIP_H;
+      if (skip.height < need) {
+        const py = 14 + Math.ceil((need - skip.height) / 2);
+        skip.setPadding(14, py, 14, py);
+      }
+      skip.setInteractive({ useHandCursor: true }).on('pointerup', () => this.g.tutDone(false));
       this.skipBox = { x: skip.x - skip.width, y: skip.y, w: skip.width, h: skip.height };
     }
     const onIntro = (m: BossIntroMsg) => this.showBossIntro(m);
@@ -920,7 +922,7 @@ export class UIScene extends Phaser.Scene {
     // kümeler ayrı panel almaz (tek parça bant)
     const band = hd.v2?.band ?? null;
     if (band) {
-      this.bandBg = this.add.rectangle(band.x, band.y, band.w, band.h, 0x0e0c16, 0.88).setOrigin(0);
+      this.add.rectangle(band.x, band.y, band.w, band.h, 0x0e0c16, 0.88).setOrigin(0);
       this.add.rectangle(band.x, band.y + band.h - 1, band.w, 1, pcN, 0.6).setOrigin(0);
     }
     // A) kimlik + can + terfi
@@ -1164,7 +1166,7 @@ export class UIScene extends Phaser.Scene {
       P = PERSONA[g.persona],
       zone = (r: { x: number; y: number; w: number; h: number }) =>
         this.add.zone(r.x, r.y, r.w, r.h).setOrigin(0),
-      // T10 tur 2: telefon şeridindeki bölge boss ayaktayken kayar (`collectStat`); balon bölgenin ekrandaki yerine
+      // balon bölgenin ekrandaki yerine (T20'den beri satırlar kaymaz; z.y yine okunur)
       tip = (r: { x: number; y: number; w: number; h: number }, text: () => TipText | null) => {
         const z = zone(r);
         this.tips.bind(z, { anchor: () => ({ ...r, y: z.y }), text });
@@ -2463,7 +2465,8 @@ export class UIScene extends Phaser.Scene {
     this.bossHush = up;
     if (this.bossBar) {
       // ilk ayaktaki boss (seg hariç); evre II = öfke
-      const e = [...alive][0];
+      const e = [...alive][0],
+        was = this.bossBar.visible;
       this.bossBar.update(
         e
           ? {
@@ -2477,6 +2480,8 @@ export class UIScene extends Phaser.Scene {
             }
           : null,
       );
+      // T20: çubuk bu kare göründü/gizlendiyse şerit aynı karede yer değiştirir (bir kare bile örtüşmesin)
+      if (was !== this.bossBar.visible) this.placeNotice();
     }
     for (const [e, ui] of this.bossUi)
       if (!alive.has(e)) {
@@ -2700,25 +2705,6 @@ export class UIScene extends Phaser.Scene {
         b = Math.max(b, c.y + (c.list[0] as Phaser.GameObjects.Rectangle).height * c.scaleY);
     return b;
   }
-  /** F5L dikey bandın koyu zemini (T10: telefon şeridi kayınca uzar) */
-  private bandBg?: Phaser.GameObjects.Rectangle;
-  /** T10 tur 2: telefonda boss ayaktayken bir boss satırı aşağı kayan SV + terfi + bilet şeridi (ve bant alt çizgisi) */
-  private statObjs: (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform)[] = [];
-  /** buildCorners'ın kurduğu nesnelerden telefon şeridinin satırındakiler (`y0` verisiyle; `placeNotice` kaydırır) */
-  private collectStat(from: number) {
-    this.statObjs = [];
-    const v2 = layout.current.hud.v2,
-      st = v2?.stat;
-    if (!st || !v2.band) return;
-    const lo = st.y - 3,
-      hi = v2.band.y + v2.band.h;
-    for (const o of this.children.list.slice(from)) {
-      const t = o as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform;
-      if (o === this.bandBg || typeof t.y !== 'number' || t.y < lo || t.y >= hi) continue;
-      t.setData('y0', t.y);
-      this.statObjs.push(t);
-    }
-  }
   /** T10: boss o kare geldi mi (ilk görünüşte şeritteki olay kartları kalkar) */
   private bossHush = false;
   /**
@@ -2786,10 +2772,12 @@ export class UIScene extends Phaser.Scene {
       playerY: py,
     });
   }
-  /** şeridin altına indiği engeller: "Eğitimi geç" düğmesi, fazla mesai iş yükü çubuğu (görünürken) */
+  /** şeridin altına indiği engeller: "Eğitimi geç" düğmesi, boss çubuğu, fazla mesai iş yükü çubuğu (görünürken) */
   private noticeAvoid() {
     const out: { x: number; y: number; w: number; h: number }[] = [];
     if (this.skipBox) out.push(this.skipBox);
+    // T20: boss çubuğu görünürken asla örtülmez (yuva zaten altında; yatay/dar düzenlerde de güvence)
+    if (this.bossBar?.visible) out.push(this.bossBar.rect);
     const o = this.g.ot;
     if (o && !o.run.over) {
       const W = view(this).width,
@@ -2809,19 +2797,17 @@ export class UIScene extends Phaser.Scene {
    * bekler, şeridin örttüğü etki çipleri o sürede gizlenir (yarı saydam zeminden yazı karışmasın).
    */
   private placeNotice() {
-    // F5L dikey bant (T10'da geri): boss ayaktayken çip satırı boss çubuğunun altına kayar (boşken yer tutmaz).
-    // T10 tur 2: telefonda SV + terfi + bilet şeridi de (boss çubuğu 1. satırın hemen altında), bant zemini uzar.
-    const v2 = layout.current.hud.v2,
-      dy = v2?.chipShift && this.bossBar?.visible ? v2.chipShift : 0;
-    for (const c of [...this.chipObjs, ...this.statObjs]) {
-      const y0 = c.getData('y0') as number | undefined;
-      if (c.active && y0 !== undefined && c.y !== y0 + dy) c.setY(y0 + dy);
-    }
-    const bg = this.bandBg;
-    if (bg?.active && v2?.band && this.statObjs.length) {
-      const h = v2.band.h + dy;
-      if (bg.height !== h) bg.setSize(v2.band.w, h);
-    }
+    // T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı"): dikey bantta hiçbir satır kaymaz; boss çubuğu
+    // yığının en altına (çip satırlarının altı) oturur, bildirim şeridi onun altından başlar (`bandStack`)
+    if (this.bossBar && layout.current.hud.v2?.band)
+      this.bossBar.moveTo(
+        bandStack(layout.current.hud, {
+          bossOn: true,
+          chipsOn: this.chipCount > 0,
+          chipLines: this.chipLines,
+          lineGap: CHIP_LINE_GAP,
+        }).bossY,
+      );
     const nb = this.noticeSlot(),
       avoid = this.noticeAvoid(),
       box = this.bannerBox?.active ? this.bannerBox : undefined,
@@ -2833,6 +2819,14 @@ export class UIScene extends Phaser.Scene {
       const h = box.getData('h') as number,
         y = noticeY(nb, h, avoid);
       box.setData('y0', y);
+      // T20: kart boss çubuğuna biniyorsa (boss kayma/ilk konum sırasında geldi) beklemeden yuvaya oturur
+      const bb = this.bossBar?.visible ? this.bossBar.rect : null;
+      if (bb && box.visible && box.y < bb.y + bb.h && bb.y < box.y + h) {
+        this.tweens.killTweensOf(box);
+        this.heroEv?.remove();
+        this.heroEv = undefined;
+        box.setData('hero', false).setY(y).setAlpha(1);
+      }
       // giriş kayması sürerken yerine dokunulmaz (tween hedefi aynı yuva); F6I ilk konumda ortada kalır
       if (box.getData('hero')) {
         if (box.visible) heroR = { y: box.y, h };

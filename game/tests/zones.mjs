@@ -174,25 +174,22 @@ const probe = () => {
     identity: h.identity,
     // F5V: dikey bantta bilet kimliğin içinde (SV + terfi + bilet birleşik şerit); ayrı öğe yalnız yatayda
     merged: h.v2?.chipMode === 'row',
-    // T10 tur 2: telefon şeridi (SV + terfi + bilet) boss ayaktayken `chipShift` kadar iner (ekrandaki yer)
+    // T20: telefon şeridi (SV + terfi + bilet) boss ayaktayken de yerinde (kayma yok)
     strip: {
       hp: h.hp,
-      xp: h.v2?.stat && U.bossBar?.visible ? { ...h.xp, y: h.xp.y + h.v2.chipShift } : h.xp,
-      ticket: h.v2?.stat && U.bossBar?.visible ? { ...h.ticket, y: h.ticket.y + h.v2.chipShift } : h.ticket,
+      xp: h.xp,
+      ticket: h.ticket,
       clock: h.clock,
       pause: h.pause,
     },
     // F6O telefon 2. satırı (tam genişlik SV + terfi + bilet şeridi); diğer düzenlerde null
-    // T10 tur 2: boss ayaktayken şerit boss çubuğunun altına kayar (ekrandaki yeri)
-    stat: h.v2?.stat ? { ...h.v2.stat, y: h.v2.stat.y + (U.bossBar?.visible ? h.v2.chipShift : 0) } : null,
+    stat: h.v2?.stat ?? null,
     top: [
       ['kimlik', h.identity],
       ['saat', h.clock],
       ['mola', h.pause],
       ...(h.v2?.chipMode === 'row' ? [] : [['bilet', h.ticket]]),
-      ...(h.v2?.stat
-        ? [['şerit', { ...h.v2.stat, y: h.v2.stat.y + (U.bossBar?.visible ? h.v2.chipShift : 0) }]]
-        : []),
+      ...(h.v2?.stat ? [['şerit', h.v2.stat]] : []),
       ...(h.esc ? [['esc', h.esc]] : []),
       ...chips.map((c, i) => [`çip${i}`, c]),
       // T10: boss çubuğu yine HUD'da (üst bant öğesi)
@@ -223,7 +220,15 @@ const probe = () => {
           }
         : null;
     })(),
-    slot: h.v2?.boss ?? null,
+    // T20: dikey bantta boss yuvasının y'si yığının en altı (çip varsa son çip satırının 4 px altı; `bandStack` eşi)
+    slot: h.v2?.boss
+      ? h.v2.band && U.chipCount > 0
+        ? {
+            ...h.v2.boss,
+            y: h.chips.y + U.chipLines * h.chips.h + (U.chipLines - 1) * 4 + 4,
+          }
+        : h.v2.boss
+      : null,
     hero: !!U.heroOn,
     heroFree: U.heroFree,
     heroCut: U.heroCut,
@@ -330,10 +335,15 @@ function check(tag, p, needNotice) {
   const kopru = p.chips.find((c) => c.t === KOPRU.t || c.t.startsWith(KOPRU.t.slice(0, 5)));
   ok(!!kopru, `${tag}: Köprü Günü çipi görünür (${p.chips.map((c) => c.t).join(' | ')})`);
   if (kopru && p.row) {
-    // F5L: 1. satırın hemen altında; T10: boss ayaktayken boss satırının altına kayar
-    // T10 tur 2: telefonda boss 1. satırın altında, şerit onun altında; çipler her hâlde şeridin altında
-    const want = (p.boss && p.slot && !p.stat ? bot(p.slot) : bot(p.stat ?? p.identity)) + 4;
+    // F5L: 1. satırın (telefonda şeridin) hemen altında; T20: boss ayaktayken de kaymaz, boss çubuğu çiplerin altında
+    const want = bot(p.stat ?? p.identity) + 4;
     ok(kopru.y === want, `${tag}: Köprü Günü bandın içinde (y ${kopru.y}, beklenen ${want})`);
+    const bb = p.top.find(([n]) => n === 'boss')?.[1];
+    if (bb) {
+      const low = Math.max(...p.chips.map((c) => c.y + c.h));
+      ok(bb.y >= low, `${tag}: boss çubuğu çip satırının altında (yığının en altı; ${bb.y} ≥ ${low})`);
+      if (p.slot) ok(bb.y === p.slot.y, `${tag}: boss çubuğu yığın yuvasında (${bb.y} = ${p.slot.y})`);
+    }
   }
   const top = needNotice && p.notice ? [...p.top, ['bildirim', p.notice]] : p.top;
   const over = [];

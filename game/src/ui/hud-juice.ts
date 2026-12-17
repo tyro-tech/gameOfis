@@ -25,12 +25,17 @@ export function lvlPlan(live: boolean, fresh: boolean) {
 
 const clamp01 = (x: number) => (x > 0 ? (x < 1 ? x : 1) : 0);
 const ms0 = (t: number) => (Number.isFinite(t) && t > 0 ? t : 0);
+/**
+ * Anın başından geçen süre: +∞ "an hiç başlamadı" (`momentAt = -∞`) demek, sona ermiş sayılır. T20: eskiden `ms0`
+ * +∞'u 0'a çeviriyordu; ilk terfiye dek halka (0, 0)'da, ekranın sol üst köşesinde (çentik payında) sürekli çiziliyordu.
+ */
+const since = (t: number) => (t === Infinity ? Infinity : ms0(t));
 
 /**
  * Terfi anı halkası: yarıçap `r0`'dan `r1`'e ease-out büyür (tam sayı), alfa 1 → 0. Bitince null.
  */
 export function lvlRing(ms: number, r0 = 10, r1 = 34): { r: number; alpha: number } | null {
-  const t = ms0(ms);
+  const t = since(ms);
   if (t >= LVL_MOMENT_MS) return null;
   const u = t / LVL_MOMENT_MS,
     e = 1 - (1 - u) * (1 - u);
@@ -39,7 +44,7 @@ export function lvlRing(ms: number, r0 = 10, r1 = 34): { r: number; alpha: numbe
 
 /** Terfi anında XP çubuğu nabzı (0–1): hızlı yüksel, yavaş in. Anın dışında 0. */
 export function lvlPulse(ms: number) {
-  const t = ms0(ms);
+  const t = since(ms);
   if (t >= LVL_MOMENT_MS) return 0;
   const u = t / LVL_MOMENT_MS;
   return u < 0.25 ? u / 0.25 : 1 - (u - 0.25) / 0.75;

@@ -75,7 +75,10 @@ export interface HudV2Extra {
    * üstünden, güvenli alan dahil). Yatayda null (köşe kümeleri kendi panelleriyle).
    */
   band: Rect | null;
-  /** boss ayaktayken çip satırının aşağı kayması (2. satır boss, 3. satır çipler; boşken yer tutmaz). Yatayda 0. */
+  /**
+   * Dikey bantta bir boss satırının payı (çubuk + `BAND_GAP`). T20'den beri hiçbir satır bu kadar kaymaz: boss çubuğu
+   * çiplerin altına iner (`bandStack`); pay yalnız en dolu hâlin hesabında (forbidden, `hudBottom`). Yatayda 0.
+   */
   chipShift: number;
   /** boss çubuğu tek satır (ad + süre + evre çubuğun içinde) */
   bossInline: boolean;
@@ -93,6 +96,56 @@ export interface HudV2Extra {
   stat: Rect | null;
   /** adın satır merkezi (yatay kümede); dikey bantta ve kısa pencerede null (ad yok) */
   nameY: number | null;
+  /**
+   * T20 eğitim/yolculukta "Eğitimi geç ›" / "Yolu geç ›" düğmesinin yuvası (sağa yaslı; düğme `x + w`'ye yaslanır,
+   * yazı bu genişliği aşmaz). Dikeyde üst bandın hemen altı (bant ve 2. satır şeridiyle kesişmez), yatayda sağ kümenin
+   * altı. Bildirim şeridi bu kutunun altına iner (`noticeY` engeli).
+   */
+  skip: Rect;
+}
+
+/** T20 geç düğmesi yuvası: genişlik (13 px kalın yazı + 2 × 14 iç boşluk, "Eğitimi geç ›" ≈ 112) ve dokunma yüksekliği */
+export const SKIP_W = 128,
+  SKIP_H = 44;
+
+/**
+ * T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı, bildirim üstünde olunca gözükmüyor"): dikey bantta
+ * üst HUD yığınının bu karedeki sırası, yukarıdan aşağı: 1. satır (avatar, can, saat, mola) → telefonda 2. satır
+ * (SV + terfi + bilet) → çip satır(lar)ı (varsa) → **boss çubuğu (varsa, en altta)** → bildirim şeridi. Hiçbir satır
+ * kaymaz; yalnız boss çubuğu çip satırlarının altına oturur (çip yokken onların yerinde). Bildirim hep yığının altından
+ * başlar, boss çubuğunu örtmez. Saf; `noticeBox` ve UIScene (`BossBar.moveTo`) aynı sonucu kullanır.
+ */
+export interface BandStackIn {
+  bossOn: boolean;
+  chipsOn: boolean;
+  /** çip satırı kaç satıra sarıldı (varsayılan 1) */
+  chipLines?: number;
+  /** sarılan çip satırları arası (notice-strip `CHIP_LINE_GAP`) */
+  lineGap?: number;
+}
+export interface BandStack {
+  /** boss çubuğunun üst kenarı (boss yokken de hesaplanır: çubuk gelince buraya çizilir) */
+  bossY: number;
+  /** bildirim şeridinin üst kenarı (engellerden önce) */
+  noticeY: number;
+  /** kalıcı satırların (çipler + boss) alt kenarı; ikisi de yoksa bandın altı */
+  bottom: number;
+}
+/** dikey bant yığını (yalnız `v2.band` varken anlamlı; yoksa boss yuvası olduğu gibi) */
+export function bandStack(hud: Pick<HudRegions, 'chips'> & { v2?: HudV2Extra }, i: BandStackIn): BandStack {
+  const v = hud.v2,
+    c = hud.chips;
+  if (!v?.band) {
+    const b = v ? v.boss : c;
+    return { bossY: b.y, noticeY: i.bossOn ? b.y + b.h + 8 : b.y, bottom: i.bossOn ? b.y + b.h : b.y };
+  }
+  const n = Math.max(1, Math.floor(i.chipLines ?? 1)),
+    chipsB = i.chipsOn ? c.y + n * c.h + (n - 1) * (i.lineGap ?? BAND_GAP) : c.y,
+    bossY = i.chipsOn ? chipsB + BAND_GAP : c.y,
+    bottom = i.bossOn ? bossY + v.boss.h : chipsB,
+    // boss altında bant aralığı (eskisi gibi), yalnız çip satırı altında bildirim aralığı (8)
+    noticeY = i.bossOn ? bottom + BAND_GAP : i.chipsOn ? chipsB + 8 : c.y;
+  return { bossY, noticeY, bottom };
 }
 
 /** F6I sağ küme hücreleri arası boşluk (bilet · saat · mola) */
@@ -303,6 +356,8 @@ export function hudV2(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       short,
       nameY: short ? null : A.y + cl.rows[0],
       stat: null,
+      // sağ kümenin (ve üst satırdaki boss/çip sütununun) altı; kısa pencerede çipler üstte, düğme yine kümenin altında
+      skip: R(W - edge.r - SKIP_W, topB + 8, SKIP_W, SKIP_H),
     },
   };
 }
@@ -358,8 +413,8 @@ export function hpBlock(hp: Rect, axis: number, line: boolean): { bar: Rect; lin
  * seviye, terfi, avatar, pause, boss life, bildirimler, lanetler, etkiler hepsini yukarıda düzgün tasarla; ulti sol alta").
  * F5V (Cenk 2026-12-10 "mobilde seviye terfi ve ticket'ı birleştir, onların üstüne de canı koy"): 1. satır
  * [avatar][can (tam genişlik) / birleşik şerit: SV + terfi + bilet] … [saat + gün·kat][mola]; bilet kimlik kümesinin
- * içinde (`ticket` = `xp`'nin hemen sağı, aynı satır). Ortak koyu zemin. 2. satır: ince boss çubuğu
- * (yalnız boss varken). 3. satır: çipler (yalnız çip varken; boss varken `chipShift` kadar aşağı). 4: bildirim şeridi.
+ * içinde (`ticket` = `xp`'nin hemen sağı, aynı satır). Ortak koyu zemin. Altında çipler (yalnız çip varken), en altta
+ * ince boss çubuğu (yalnız boss varken; T20), sonra bildirim şeridi (`bandStack`).
  * Ad ve unvan dikey bantta yok (avatar kimliği taşır; unvan terfi kartında "Yeni unvan"). Ulti sol alt köşe.
  * F6O (Cenk 2026-12-10 "mobilde seviye terfi ve ticket barları ayrı bir satır olsun"): dokunmatik telefonda 1. satır
  * [avatar][can (ortalı, kalın)] … [saat][mola]; 2. satır tam genişlik şerit `v2.stat` = [SV + terfi][bilet]; çipler,
@@ -407,10 +462,10 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
   }
   const rowsB = stat ? stat.y + stat.h : row1B,
     base = rowsB + BAND_GAP,
-    // T10 tur 2 (Cenk 2026-12-13 "yukarda pause olsun ve onun altında boss canı olsun"): telefonda boss çubuğu 1.
-    // satırın hemen altında; boss ayaktayken SV + terfi + bilet şeridi bir boss satırı aşağı kayar (UIScene
-    // `placeNotice`, `chipShift` kadar). Tablet / dar PC (şerit yok) zaten 1. satırın altında.
-    boss = R(edge.l, stat ? row1B + BAND_GAP : base, full, rh),
+    // T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı"): boss çubuğu yığının en altında; yuvası çip
+    // satırının yeri (çip yokken), çip varken onların altı (`bandStack`). Hiçbir satır kaymaz (T10 tur 2'de SV + terfi
+    // + bilet şeridi boss gelince aşağı kayıyordu: "butonlarda kayma"). Ad hücresi dolgusuz (T10 tur 2) kalır.
+    boss = R(edge.l, base, full, rh),
     chips = R(edge.l, base, full, rh),
     chipShift = rh + BAND_GAP,
     band = R(0, 0, W, rowsB + BAND_GAP);
@@ -465,6 +520,7 @@ function hudV2Portrait(i: HudV2Input): HudRegions & { v2: HudV2Extra } {
       short: false,
       nameY: null,
       stat,
+      skip: R(W - edge.r - SKIP_W, base, SKIP_W, SKIP_H),
     },
   };
 }

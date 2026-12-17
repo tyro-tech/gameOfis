@@ -147,8 +147,15 @@ try {
           bosses: G.bosses.filter((e) => !e.dead && !e.seg).length,
           // F5F: baş üstü ad/can plakası (UIScene.drawBossUi); v2'de büyük çubukla çift olmasın diye çizilmez
           plate: [...U.bossUi.values()].some((u) => u.name.visible),
-          // T10 tur 2: telefonda boss ayaktayken aşağı kayan SV + terfi + bilet şeridi (ekrandaki en üst y)
-          statY: U.statObjs?.length ? Math.min(...U.statObjs.map((o) => o.y)) : null,
+          // T20: dikey bantta boss çubuğunun beklenen y'si (çip satırları varsa onların altı; `bandStack` eşi)
+          bossY: (() => {
+            const c = L.hud.chips,
+              n = Math.max(1, U.chipLines ?? 1);
+            return U.chipCount > 0 ? c.y + n * c.h + (n - 1) * 4 + 4 : c.y;
+          })(),
+          chips: L.hud.chips,
+          chipCount: U.chipCount,
+          chipLines: U.chipLines,
           pause: L.hud.pause,
         };
       });
@@ -166,7 +173,12 @@ try {
         // boss sprite'ını örtmez (F6I'nin dünyadaki çubuğu kalktı)
         const b = pr.bar?.rect,
           e = pr.bossScr;
-        ok(!!b && JSON.stringify(b) === JSON.stringify(v.boss), `${tag}: boss çubuğu HUD yuvasında`);
+        // T20: dikey bantta y yığının en altı (çiplerin altı), x/w/h yuvanınki
+        const slot = v.band ? { ...v.boss, y: pr.bossY } : v.boss;
+        ok(
+          !!b && JSON.stringify(b) === JSON.stringify(slot),
+          `${tag}: boss çubuğu HUD yuvasında (${JSON.stringify(b)} = ${JSON.stringify(slot)})`,
+        );
         ok(!!b && b.y + b.h <= pr.H * 0.3, `${tag}: boss çubuğu ekranın üstünde (${b?.y})`);
         ok(
           !!b && (!e || !(b.x < e.x + e.w && e.x < b.x + b.w && b.y < e.y + e.h && e.y < b.y + b.h)),
@@ -179,15 +191,13 @@ try {
             !!st && st.w >= pr.W - 32 && st.h >= 20 && st.h <= 24,
             `${tag}: 2. satır şeridi (${st && st.w}×${st?.h})`,
           );
-          // T10 tur 2 (Cenk 2026-12-13 "yukarda pause olsun ve onun altında boss canı olsun"): çubuk 1. satırın
-          // (mola) hemen altında, tam genişlik; SV + terfi şeridi boss ayaktayken çubuğun altına kayar
+          // T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı"): çubuk yığının en altında, tam
+          // genişlik; SV + terfi şeridi ve çipler yerinde kalır (kayma yok), çubuk hepsinin altında
+          const chipsB =
+            pr.chipCount > 0 ? pr.chips.y + pr.chipLines * pr.chips.h + (pr.chipLines - 1) * 4 : -Infinity;
           ok(
-            !!b && !!st && b.y >= pr.pause.y + pr.pause.h && b.y <= st.y && b.w === st.w,
-            `${tag}: boss çubuğu molanın hemen altında, tam genişlik (${b?.y}, mola alt ${pr.pause.y + pr.pause.h}, ${b?.w})`,
-          );
-          ok(
-            !!b && pr.statY !== null && pr.statY >= b.y + b.h,
-            `${tag}: SV + terfi şeridi boss çubuğunun altına kaydı (${pr.statY} ≥ ${b && b.y + b.h})`,
+            !!b && !!st && b.y >= st.y + st.h && b.y >= chipsB && b.w === st.w,
+            `${tag}: boss çubuğu şeridin ve çiplerin altında, tam genişlik (${b?.y}, şerit alt ${st && st.y + st.h}, çip alt ${chipsB}, ${b?.w})`,
           );
         }
         ok(

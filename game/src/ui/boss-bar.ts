@@ -27,8 +27,8 @@ import { reducedMotion } from './ulti-ready-view';
  * Dikey bant (`inline`): tek satır [plaka | çubuk … süre ▪▪]. Yatay/PC: üst satır [plaka … süre ▪▪], altında çubuk.
  *
  * T10 (Cenk 2026-12-13 "boss oyunlardaki gibi ayrı çubuk olsun yukarda, kafasının üstünde görüntüyü engelliyor"):
- * F6I'nin dünyadaki çubuğu (boss'un üstünde) kalktı; çubuk yine HUD'da, `hud.v2.boss` yuvasında (dikeyde bandın 2.
- * satırı, tam genişlik; PC'de üst orta, A ile sağ küme arası). Boss ayaktayken hep görünür (ekran dışındayken de;
+ * F6I'nin dünyadaki çubuğu (boss'un üstünde) kalktı; çubuk yine HUD'da, `hud.v2.boss` yuvasında (dikeyde tam
+ * genişlik, T20'den beri yığının en altında: çiplerin altı, `moveTo` + `hud-v2.ts bandStack`; PC'de üst orta, A ile sağ küme arası). Boss ayaktayken hep görünür (ekran dışındayken de;
  * kenar oku + mesafe ayrıca). Derinlik HUD katmanında (`BOSS_BAR_DEPTH`).
  *
  * T10 tur 2 (Cenk 2026-12-13 "boss ismi ve can arkaplan rengi olduğu için boss ismi kısmını da can zannediyorum"):
@@ -246,20 +246,28 @@ export class BossBar {
   get visible() {
     return this.c.visible;
   }
+  /**
+   * T20: çubuğun üst kenarını taşı (dikey bantta yığının en altı, `bandStack`; çip satırı gelip gidince). Tam sayı
+   * piksel; çocuklar kurulduğu yerde kalır, yalnız kap kayar.
+   */
+  moveTo(y: number) {
+    const dy = Math.round(y) - this.r.y;
+    if (this.c.y !== dy) this.c.setY(dy);
+  }
   /** test/denetim: ekrandaki kutu (mantıksal px) */
   get rect(): Rect {
-    return { ...this.r };
+    return { ...this.r, y: this.r.y + this.c.y };
   }
   /** test/denetim: son karenin dolgu / iz / parlama oranları, piksel genişlikleri, öfke nabzı, plaka ve süre */
   get probe() {
     return {
       ...this.view,
       px: { fill: this.fill.width, ghost: this.ghost.width, flash: this.flash.width },
-      well: { ...this.well },
+      well: { ...this.well, y: this.well.y + this.c.y },
       lit: this.lit,
       name: this.name.text,
       tag: this.tag.visible ? this.tag.text : '',
-      plate: { x: this.plate.x, y: this.plate.y, w: this.plate.width, h: this.plate.height },
+      plate: { x: this.plate.x, y: this.plate.y + this.c.y, w: this.plate.width, h: this.plate.height },
       notches: this.notchAt.map((n) => this.well.x + n),
     };
   }
