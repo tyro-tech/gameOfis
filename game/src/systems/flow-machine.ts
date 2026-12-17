@@ -123,6 +123,11 @@ export type FlowStep =
 export interface FlowCtx {
   /** F5A mod menüsü açık (`systems/mode-menu.ts menuOn`) */
   modes?: boolean;
+  /**
+   * Survivor = Mülakat Günü (ADR 0022, `systems/interview.ts ivOn`): sabah/prolog/Mesai Kartı yok; kahraman cut-in'i
+   * (varsa) → doğrudan mesai (mülakat kartı oyunda). Yoksa bugünkü takvimli sabah yolu.
+   */
+  iv?: boolean;
 }
 
 export interface FlowOut {
@@ -203,6 +208,10 @@ const TABLE: Table = {
       case 'tutorial':
         return go('shift', start('Game', { persona: e.persona, tutorial: true }));
       default:
+        if (c.iv && e.mode === 'survivor')
+          return e.hero
+            ? go('prep', start('HeroIntro', { persona: e.persona, iv: true }))
+            : go('shift', { op: 'stopRun' }, start('Game', { persona: e.persona, iv: true }));
         return e.hero
           ? go('prep', start('HeroIntro', { persona: e.persona }))
           : go('prep', { op: 'morning', persona: e.persona });

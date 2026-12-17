@@ -13,7 +13,8 @@ import { uiK, uiCamera, view } from '../platform/screen';
 import { framePortrait } from '../ui/bust-face';
 import { Haptic } from '../platform/haptics';
 import { uiInsets as insets } from '../platform/screen';
-import { CHOICES, OPENING, PERSONA, WD, rideOf, type PersonaId } from '../data';
+import { CHOICES, OPENING, PERSONA, SURVIVOR, WD, rideOf, type PersonaId } from '../data';
+import { ivOn } from '../systems/interview';
 import { makeScenes, type SceneFn } from '../art/cutscenes.js';
 import { storyScenes } from '../art/story-scenes';
 import { commuteScenes } from '../art/commute-scenes';
@@ -272,6 +273,10 @@ export class TitleScene extends Phaser.Scene {
         color: DARK.soft,
       })
       .setOrigin(1, 0);
+    // ADR 0022 ek A: Survivor Mülakat Günü açıkken aday etiketleri (Aday Dosyası, ADAY: <ad>, İÇ İLAN); öteki modlar aynen
+    const aday = () =>
+      ivOn(location.search) && !(fixed ? fixed === 'overtime' : MetaSettings.mode(otOn) === 'ot');
+    const head = () => (aday() ? SURVIVOR.text.aday.title.toLocaleUpperCase('tr') : OPENING.selectHead);
     const counter = this.add
       .text(cx, top + (menu && !split ? 42 : 36), '', {
         fontFamily: FONT_BODY,
@@ -455,14 +460,19 @@ export class TitleScene extends Phaser.Scene {
         // gizli persona (Murat Bey, FK2): açılana kadar ad, rol, dosya satırı ve alıntı "???"
         hid = isHidden(pg.id, Save.data);
       const lak = this.add
-        .text(ix, plateY, hid ? HIDDEN : P.lakap, {
-          fontFamily: FONT_PIX,
-          fontSize: tight ? '24px' : '32px',
-          fontStyle: '700',
-          color: pg.locked ? DARK.dim : DARK.text,
-          stroke: OUTLINE,
-          strokeThickness: 6,
-        })
+        .text(
+          ix,
+          plateY,
+          hid ? HIDDEN : aday() ? SURVIVOR.text.aday.card.replace('{name}', P.lakap) : P.lakap,
+          {
+            fontFamily: FONT_PIX,
+            fontSize: tight ? '24px' : '32px',
+            fontStyle: '700',
+            color: pg.locked ? DARK.dim : DARK.text,
+            stroke: OUTLINE,
+            strokeThickness: 6,
+          },
+        )
         .setOrigin(0.5, 0);
       // pixel yazı yalnız ızgara boylarında (32 → 24 → 16)
       for (const f of [24, 16]) if (lak.width > IW - 24) lak.setFontSize(f);
@@ -487,6 +497,25 @@ export class TitleScene extends Phaser.Scene {
         .setOrigin(0.5, 0)
         .setVisible(!tight);
       info.add([lak, role, file]);
+      if (aday() && !hid) {
+        // İÇ İLAN damgası: lakap plakasının sağ üstünde eğik kırmızı (mülakat kartıyla aynı dil)
+        const st = this.add
+          .text(0, 0, SURVIVOR.text.stamp, {
+            fontFamily: FONT_PIX,
+            fontSize: '16px',
+            color: '#e0485e',
+            padding: { x: 5, y: 2 },
+          })
+          .setOrigin(0.5);
+        const sb = this.add.rectangle(0, 0, st.width + 4, st.height + 2).setStrokeStyle(2, 0xe0485e);
+        const sx = Math.min(ix + lak.width / 2 + 10, ix + IW / 2 - st.width / 2 - 14);
+        info.add(
+          this.add
+            .container(sx, plateY - 6, [sb, st])
+            .setAngle(-10)
+            .setName('adayStamp'),
+        );
+      }
       // alıntı balonu (kuyruk yukarı, büste)
       const by = plateY + PLATE + 8;
       const q = this.add
@@ -746,7 +775,13 @@ export class TitleScene extends Phaser.Scene {
       lockBtn.setVisible(locked);
     };
     // F5X: tempo seçimi yok; mod ekranda seçildiyse seçici hiç çizilmez
-    if (!fixed) this.paceSwitch(ix, segY, cw, SEGH, otOn, showStart);
+    if (!fixed)
+      this.paceSwitch(ix, segY, cw, SEGH, otOn, () => {
+        showStart();
+        if (!ivOn(location.search)) return;
+        counter.setText(`${head()}  ·  ${this.cur + 1}/${N}`); // aday etiketi mod değişince
+        buildInfo();
+      });
     if (vaka) {
       const key = todayKey();
       dailyTitleRow(this, ix, vakaY, cw, VAKAH, dailyRow(Save.data, key), key, () => this.startDaily());
@@ -813,7 +848,7 @@ export class TitleScene extends Phaser.Scene {
     const select = (hop: boolean) => {
       const pg = this.page;
       this.persona = pg.id;
-      counter.setText(`${OPENING.selectHead}  ·  ${this.cur + 1}/${N}`);
+      counter.setText(`${head()}  ·  ${this.cur + 1}/${N}`);
       showStart();
       thumbs.forEach((t, i) => {
         const on = i === this.cur;

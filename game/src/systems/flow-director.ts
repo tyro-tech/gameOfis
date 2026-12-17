@@ -5,6 +5,7 @@ import { next as flowNext, reconcile, type FlowEvent, type FlowState, type FlowS
 import { planMorning, quitRun } from './flow';
 import { calScope } from './hub-room';
 import { menuOn } from './mode-menu';
+import { ivOn } from './interview';
 import { freshSeed, seedFromUrl } from './rng';
 import { toRunConfig, type LegacyRunData, type RunConfig, type RunCtx } from './run-config';
 import { Save } from './save';
@@ -78,6 +79,12 @@ function play(from: Phaser.Scene, s: FlowStep, trace: string[]) {
   }
 }
 
+/** Makine bağlamı: mod menüsü (F5A), Mülakat Günü (ADR 0022). Kapalıyken alan yazılmaz (bugünkü akış). */
+const flowCtx = (search: string) => ({
+  ...(menuOn(search) ? { modes: true } : {}),
+  ...(ivOn(search) ? { iv: true } : {}),
+});
+
 export const Flow = {
   state: 'boot' as FlowState,
   /** F5A: bu oturumda Hikâye seçildi (yalnız mod menüsü açıkken; `runCtx`) */
@@ -87,7 +94,7 @@ export const Flow = {
   /** Olay yolla: makine yeni durumu ve adımları verir, yönetmen oynatır. */
   send(from: Phaser.Scene, ev: FlowEvent) {
     const cur = reconcile(this.state, from.scene.key),
-      out = flowNext(cur, ev, menuOn(location.search) ? { modes: true } : {});
+      out = flowNext(cur, ev, flowCtx(location.search));
     this.trace.push(`${cur}:${ev.type}${out.invalid ? '!' : ''}>${out.state}`);
     if (out.invalid) {
       Crash.report(new Error(`akış: ${cur} durumunda geçersiz olay ${ev.type}`), 'flow');

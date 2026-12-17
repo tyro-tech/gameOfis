@@ -6,7 +6,7 @@
  * UI kartı için olay: `levelup` (CardOption[]; Kapsam Dışı sonrası yeniden). Eylemler: `GameScene.banCard(i)`,
  * `skipCard()`. (R12 Öğle Arası F6B'de silindi, Cenk 2026-12-10.)
  */
-import { AGENDA, BOSSMOD, DAYRULE, FAZ2, type DayEvent } from '../data';
+import { AGENDA, BOSSMOD, DAYRULE, FAZ2, SURVIVOR, type DayEvent } from '../data';
 import { delayBosses, pickBossMods } from './bossmod';
 import type { Enemy, GameScene } from '../scenes/GameScene';
 import {
@@ -50,7 +50,7 @@ export function f2Start(o: { tutorial: boolean }): Faz2Run {
  * (`f3Loadout`: R18 Tadil izin listesi; madde kapalıyken pilot = bugünkü).
  */
 export const f2Loadout = (
-  g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'> & Partial<Pick<GameScene, 'cfx' | 'kit'>>,
+  g: Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2'> & Partial<Pick<GameScene, 'cfx' | 'kit' | 'cfg'>>,
 ): Loadout => {
   const gates = f3Gates(search());
   return {
@@ -65,6 +65,8 @@ export const f2Loadout = (
     kTaken: g.f2.kTaken,
     dept: g.f2.dept,
     ...f3Loadout(gates, g.cfx), // R18 izin listesi + R19 sözleşme (maxW, pW)
+    // ADR 0022 Mülakat Günü: 4 pasif yuvası (survivor.json pasMax)
+    ...(g.cfg?.iv ? { maxP: SURVIVOR.pasMax } : {}),
     // R16: hedefi bitmemiş takaslı havuza girmez, kilitli B şerit olur (madde kapalıyken alan yok = bugünkü)
     ...(gates.goals ? goalLocks(Save.data) : {}),
   };

@@ -1,0 +1,369 @@
+#!/usr/bin/env node
+// Survivor Mülakat Günü headless testi (ADR 0022). Önce: npm run game:build. Sessiz (?test, --mute-audio, of_mute=1).
+// 1) Aday etiketleri: Survivor + mülakat açıkken "ADAY DOSYASI", "ADAY: <ad>", İÇ İLAN; mülakat kapalıyken (?iv=0) ve
+//    Fazla Mesai'de bugünkü "PERSONEL DOSYASI" ve düz lakap.
+// 2) Tam run (gün bitene kadar simülasyon, süre bütçesi yok): mülakat kartı (dünya donuk, dokununca geçer) → 09:00–18:00
+//    saat senaryosu (imza olaylar, elitler, 4 boss + mülakatçı; saat boss için durmaz, m55 ≤ 20 gerçek sn) → 18:00
+//    ekran temizlenir + Sizi Ararız (VS girişi) → temas run'ı bitirir → "Aday Değerlendirme Formu".
+// 3) Gizli son: Sizi Ararız devrilir → panel + balon, Sicil sayacı.
+// Kareler: node game/tests/interview.mjs --shots <klasör>
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import { chromium } from 'playwright';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameDir = path.resolve(here, '..');
+const si = process.argv.indexOf('--shots');
+const SHOTS = si > 0 ? path.resolve(process.argv[si + 1]) : null;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const data = (f) => JSON.parse(readFileSync(path.join(gameDir, 'src/data', f), 'utf8'));
+const SV = data('survivor.json'),
+  OPENING = data('opening.json'),
+  T = SV.text;
+
+const PORT =
+  +process.env.OFIS_PORT ||
+  (await new Promise((res) => {
+    const srv = net.createServer().listen(0, () => {
+      const p = srv.address().port;
+      srv.close(() => res(p));
+    });
+  }));
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: gameDir });
+await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
+  server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
+  server.on('exit', (c) => rej(new Error('vite preview çıktı: ' + c)));
+});
+
+const fails = [];
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);
+  if (!cond) fails.push(msg);
+};
+const errs = [];
+const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
+const b = await chromium.launch({ args: ['--mute-audio'] });
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+
+async function open(q, sv = SAVE) {
+  const ctx = await b.newContext(PHONE);
+  const pg = await ctx.newPage();
+  pg.setDefaultTimeout(120000);
+  pg.on('pageerror', (e) => errs.push(`PAGE ${e.message}`));
+  pg.on('console', (m) => m.type() === 'error' && errs.push(`CONSOLE ${m.text()}`));
+  await pg.goto(`http://localhost:${PORT}/?test${q.includes('&modes') ? '' : '&modes=0'}${q}`);
+  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+  await pg.evaluate((s) => {
+    localStorage.clear();
+    localStorage.setItem('of_mute', '1');
+    localStorage.setItem('of_ride', '0');
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(s));
+  }, sv);
+  await pg.reload();
+  const menu = q.includes('&modes');
+  await pg.waitForFunction((m) => window.__ofis?.scene.isActive(m ? 'Modes' : 'Title'), menu, {
+    timeout: 30000,
+  });
+  return { ctx, pg };
+}
+
+/** Title'daki başlık sayacı + lakap + İÇ İLAN damgası */
+const titleProbe = () => {
+  const S = window.__ofis.scene.getScene('Title'),
+    texts = [];
+  const walk = (o) => {
+    if (o.type === 'Text' && o.visible) texts.push(o.text);
+    if (o.list) o.list.forEach(walk);
+  };
+  S.children.list.forEach(walk);
+  const stamp = [];
+  const find = (o) => {
+    if (o.name === 'adayStamp') stamp.push(o);
+    if (o.list) o.list.forEach(find);
+  };
+  S.children.list.forEach(find);
+  return { texts, stamp: stamp.length };
+};
+
+try {
+  // --- 1) Aday etiketleri ---
+  {
+    const { ctx, pg } = await open('&iv=1');
+    const p = await pg.evaluate(titleProbe);
+    const head = T.aday.title.toLocaleUpperCase('tr');
+    ok(
+      p.texts.some((t) => t.startsWith(head)),
+      `Survivor+mülakat: başlık "${head}"`,
+    );
+    ok(
+      p.texts.some((t) => t.startsWith('ADAY: ')),
+      `Survivor+mülakat: persona kartı "ADAY: …" (${p.texts.find((t) => t.startsWith('ADAY'))})`,
+    );
+    ok(p.stamp === 1, `Survivor+mülakat: İÇ İLAN damgası (${p.stamp})`);
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'aday-title.png') });
+    await ctx.close();
+  }
+  // mülakat kapalı (?iv=0) ve Fazla Mesai (mod menüsünden overtime): bugünkü başlık ve düz lakap
+  for (const [tag, q, mode] of [
+    ['mülakat kapalı', '&iv=0', null],
+    ['Fazla Mesai', '&iv=1&modes', 'overtime'],
+    ['Survivor (menü)', '&iv=1&modes', 'survivor'],
+  ]) {
+    const { ctx, pg } = await open(q, { ...SAVE, friWins: 1, ot: { open: true } });
+    if (mode) {
+      await pg.evaluate((m) => window.__ofis.scene.getScene('Modes').scene.start('Title', { mode: m }), mode);
+      await pg.waitForTimeout(300);
+      await pg.waitForFunction(() => window.__ofis.scene.isActive('Title'));
+    }
+    const p = await pg.evaluate(titleProbe);
+    const aday = mode === 'survivor',
+      head = aday ? T.aday.title.toLocaleUpperCase('tr') : OPENING.selectHead;
+    ok(
+      p.texts.some((t) => t.startsWith(head)),
+      `${tag}: başlık "${head}"`,
+    );
+    ok(
+      aday
+        ? p.texts.some((t) => t.startsWith('ADAY: ')) && p.stamp === 1
+        : !p.texts.some((t) => t.startsWith('ADAY: ')) && p.stamp === 0,
+      `${tag}: aday etiketi ${aday ? 'var' : 'yok'}`,
+    );
+    await ctx.close();
+  }
+
+  // --- 2) tam run ---
+  const { ctx, pg } = await open('&iv=1');
+  await pg.evaluate(() =>
+    window.__ofis.scene
+      .getScene('Title')
+      .scene.start('Game', { persona: 'pinar', seed: 7, manual: true, iv: true }),
+  );
+  await pg.waitForFunction(
+    () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+    null,
+    {
+      timeout: 20000,
+    },
+  );
+  const card = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      U = window.__ofis.scene.getScene('UI'),
+      c = U.children.getByName('ivCard'),
+      texts = [];
+    const walk = (o) => {
+      if (o.type === 'Text') texts.push(o.text);
+      if (o.list) o.list.forEach(walk);
+    };
+    if (c) walk(c);
+    const t0 = G.t;
+    for (let i = 0; i < 10; i++) G.step(1 / 20);
+    return {
+      on: !!G.iv,
+      card: G.iv?.card ?? 0,
+      first: G.iv?.first,
+      texts,
+      frozen: G.t === t0,
+      stamp: !!c?.getByName?.('ivStamp'),
+    };
+  });
+  ok(card.on, 'mülakat run açık (GameScene.iv)');
+  ok(card.texts.includes(SV.venues.acik.top), `kart: POZİSYON · KAT · MÜLAKATÇI (${card.texts[0]})`);
+  ok(card.texts.includes(SV.venues.acik.q), 'kart: mülakatçının sorusu');
+  ok(card.texts.includes(T.inner), 'kart: ilk girişte "İç ilan…" satırı');
+  ok(card.stamp, 'kart: İÇ İLAN damgası');
+  ok(
+    card.frozen && Math.abs(card.card - (SV.card.first - 0.5)) < 1e-6,
+    `kart açıkken saat durur, süre ${SV.card.first} sn`,
+  );
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-card.png') });
+  // dokununca geçer
+  await pg.mouse.click(195, 700);
+  await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').iv.card === 0, null, { timeout: 5000 });
+  ok(true, 'kart dokununca geçer');
+
+  const run = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game');
+    const evs = [],
+      intros = [],
+      bosses = [];
+    G.events.on('bossintro', (m) => intros.push({ type: m.type, t: Math.round(G.t) }));
+    let maxHeld = 0,
+      held = 0,
+      elites = 0,
+      forms = 0,
+      minN = Infinity,
+      rt900 = null,
+      clearAt = null,
+      finN = 0,
+      sizi = 0,
+      over = null;
+    G.events.on('over', (m) => (over = m));
+    const dt = 1 / 20;
+    let lastT = G.t,
+      lastRt = G.rt,
+      m55 = 0,
+      maxM55 = 0;
+    for (let f = 0; f < 60000 && !G.over; f++) {
+      G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
+      G.step(dt);
+      if (G.p.hp < 40 && !G.iv.finale) G.p.hp = G.p.maxHp;
+      if (G.choosing) G.choose(G.options[0]);
+      for (const e of G.en) {
+        if (e.elite && !e._seen) ((e._seen = 1), elites++);
+        if (e.form && !e._seenF) ((e._seenF = 1), forms++);
+        if (e.boss && !e._seenB) ((e._seenB = 1), bosses.push({ type: e.type, t: Math.round(G.t) }));
+      }
+      // saat kilidi (gerçek sn): Kilitçioğlu kilidi ayrı (≤ m55Cap), başka kaynak saati tutmaz (intro kartı hariç)
+      const dr = G.rt - lastRt;
+      lastRt = G.rt;
+      m55 = G.clk.has('m55') ? m55 + dr : 0;
+      maxM55 = Math.max(maxM55, m55);
+      held = G.t === lastT && !G.iv.finale && !G.clk.has('m55') && !G.revealing ? held + dr : 0;
+      maxHeld = Math.max(maxHeld, held);
+      lastT = G.t;
+      if (G.iv.finale && rt900 == null) {
+        rt900 = G.rt;
+        clearAt = G.en.filter((e) => e.hp > 0 && !e.sizi).length;
+      }
+      if (G.iv.finale) sizi = Math.max(sizi, G.en.filter((e) => e.sizi && e.hp > 0).length);
+      // temizlikten sonra sahaya sıradan düşman girmez (dalga, grup, T7 geri dönüş dalgası kapalı)
+      if (G.iv.finale && G.iv.finale.clear <= 0)
+        finN = Math.max(finN, G.en.filter((e) => e.hp > 0 && !e.sizi).length);
+      if (G.t >= 300 && G.t < 900) minN = Math.min(minN, G.en.length);
+      for (const ev of G.timeline?.fired ?? []) evs.push(ev);
+    }
+    return {
+      over: G.over,
+      t: Math.round(G.t),
+      rt900: rt900 && Math.round(rt900),
+      rt: Math.round(G.rt),
+      finale: !!G.iv.finale,
+      done: G.iv.done,
+      met: G.iv.met,
+      clearAt,
+      finN,
+      sizi,
+      maxHeld: +maxHeld.toFixed(1),
+      maxM55: +maxM55.toFixed(2),
+      elites,
+      forms,
+      intros,
+      bosses,
+      msg: over && { iv: over.iv, text: over.text, win: over.win, total: over.total },
+    };
+  });
+  console.log(JSON.stringify({ ...run, intros: run.intros.length, bosses: run.bosses }));
+  ok(run.done && run.t >= 900, `18:00'e ulaşıldı (mülakat tamamlandı, t ${run.t})`);
+  ok(
+    run.rt900 >= 560 && run.rt900 <= 660,
+    `10 dk run: 18:00 gerçek ${run.rt900} sn (§2.1 hedef 600–620; ölçüm, kapı balance:gate)`,
+  );
+  ok(run.clearAt === 0, `18:00'de ekran temizlenir (kalan ${run.clearAt})`);
+  ok(run.finN === 0, `18:00 sonrası sahaya sıradan düşman girmez (en çok ${run.finN})`);
+  ok(
+    run.intros.some((i) => i.type === 'sizi'),
+    'Sizi Ararız VS girişiyle gelir',
+  );
+  ok(run.sizi >= 1, `Sizi Ararız sahada (en çok ${run.sizi})`);
+  ok(
+    run.maxM55 > 0 && run.maxM55 <= SV.m55Cap + 0.1,
+    `Kilitçioğlu saati en çok ${SV.m55Cap} gerçek sn tutar (${run.maxM55})`,
+  );
+  ok(run.maxHeld <= 1, `saat boss için durmaz; başka kilit yok (en uzun ${run.maxHeld} sn)`);
+  const bt = run.bosses.map((x) => x.type);
+  ok(run.bosses.length >= 5, `4 boss + mülakatçı sahaya çıktı (${bt.join(',')})`);
+  ok(run.elites >= 1, `elit düşman çıktı (${run.elites})`);
+  ok(run.forms >= 1, `formasyon (süpürme/kuşatma) çıktı (${run.forms})`);
+  ok(!!run.msg?.iv && run.msg.iv.done, 'tutanak: mülakat tutanağı (msg.iv)');
+  ok(run.msg?.text === T.sizi.end, 'tutanak: onaylı run sonu paneli');
+  await pg.waitForTimeout(600);
+  const form = await pg.evaluate(() => {
+    const U = window.__ofis.scene.getScene('UI'),
+      texts = [];
+    const walk = (o) => {
+      if (o.type === 'Text' && o.visible) texts.push(o.text);
+      if (o.list) o.list.forEach(walk);
+    };
+    U.children.list.forEach(walk);
+    return texts;
+  });
+  ok(form.includes(T.aday.form), `tutanak başlığı "${T.aday.form}"`);
+  ok(form.includes(T.sys.done), `tutanak: "${T.sys.done}"`);
+  ok(
+    form.some((t) => t === T.sys.retry.toLocaleUpperCase('tr')),
+    'tutanak: TEKRAR BAŞVUR düğmesi',
+  );
+  const sv = await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
+  ok(sv.iv?.runs === 1 && sv.iv?.done === 1, `kayıt: iv.runs 1, done 1 (${JSON.stringify(sv.iv)})`);
+  ok(sv.day === SAVE.day, `takvim ilerlemez (gün ${sv.day})`);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-tutanak.png') });
+  await ctx.close();
+
+  // --- 3) gizli son ---
+  {
+    const { ctx, pg } = await open('&iv=1', { ...SAVE, iv: { runs: 3, done: 2, sizi: 0, best: 0 } });
+    await pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'pinar', seed: 9, manual: true, iv: true }),
+    );
+    await pg.waitForFunction(
+      () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+    );
+    const r = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        first = G.iv.first,
+        card = G.iv.card;
+      G.iv.card = 0;
+      // 18:00 olayına kadar simüle et (ölüm yok), sonra ilk Sizi Ararız'ı devir
+      for (let f = 0; f < 60000 && !G.iv.finale && !G.over; f++) {
+        G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
+        G.step(1 / 20);
+        G.p.hp = G.p.maxHp;
+        if (G.choosing) G.choose(G.options[0]);
+      }
+      let s = null;
+      for (let f = 0; f < 4000 && !s && !G.over; f++) {
+        G.step(1 / 20);
+        G.p.hp = G.p.maxHp;
+        s = G.en.find((e) => e.sizi && e.hp > 0);
+      }
+      if (s) G.kill(s);
+      for (let f = 0; f < 200 && !G.over; f++) G.step(1 / 20);
+      return { first, card, hidden: G.iv.hidden, over: G.over };
+    });
+    ok(!r.first && Math.abs(r.card - SV.card.next) < 1e-6, `sonraki girişte kart ${SV.card.next} sn`);
+    ok(r.hidden && r.over, 'Sizi Ararız devrildi → gizli son, run biter');
+    await pg.waitForTimeout(700);
+    const h = await pg.evaluate(() => {
+      const U = window.__ofis.scene.getScene('UI'),
+        c = U.children.getByName('ivHidden'),
+        texts = [];
+      const walk = (o) => {
+        if (o.type === 'Text') texts.push(o.text);
+        if (o.list) o.list.forEach(walk);
+      };
+      if (c) walk(c);
+      return texts;
+    });
+    ok(h.includes(T.hidden.panel) && h.includes(T.hidden.say), 'gizli son: telefon paneli + balon');
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-hidden.png') });
+    const sv2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('of_save_phaser_v1')));
+    ok(sv2.iv?.sizi === 1, `Sicil: Sizi Ararız rozeti sayacı (${sv2.iv?.sizi})`);
+    await ctx.close();
+  }
+} catch (e) {
+  fails.push(String(e?.stack ?? e));
+  console.log('FAIL', e);
+} finally {
+  await b.close();
+  server.kill();
+}
+for (const e of errs) console.log('ERR', e);
+const bad = fails.length || errs.length;
+console.log(bad ? `INTERVIEW FAIL ${fails.length} ${errs.length}` : 'INTERVIEW OK');
+process.exit(bad ? 1 : 0);

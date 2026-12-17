@@ -25,12 +25,15 @@ import { clipShape } from '../ui/clip';
 export class HeroIntroScene extends Phaser.Scene {
   private persona: PersonaId = 'pinar';
   private finished = false;
+  /** Survivor Mülakat Günü (ADR 0022): cut-in'den sonra sabah yok, doğrudan mesai (mülakat kartı oyunda) */
+  private iv = false;
   constructor() {
     super('HeroIntro');
   }
-  create(data: { persona: PersonaId }) {
+  create(data: { persona: PersonaId; iv?: boolean }) {
     uiCamera(this);
     this.persona = data.persona;
+    this.iv = !!data.iv;
     this.finished = false;
     const id = this.persona,
       P = PERSONA[id],
@@ -248,6 +251,7 @@ export class HeroIntroScene extends Phaser.Scene {
   private done() {
     if (this.finished) return;
     this.finished = true;
-    Flow.send(this, { type: 'morning', persona: this.persona });
+    if (this.iv) Flow.send(this, { type: 'startShift', data: { persona: this.persona, iv: true } });
+    else Flow.send(this, { type: 'morning', persona: this.persona });
   }
 }

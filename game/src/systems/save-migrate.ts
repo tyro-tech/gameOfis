@@ -209,6 +209,7 @@ export const SLICES = {
     'evoSeen',
     'seenOpening',
     'ot',
+    'iv',
     'grade',
     'zimmet',
     'twin',

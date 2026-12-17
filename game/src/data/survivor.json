@@ -1,0 +1,175 @@
+{
+  "_": "Survivor Mülakat Günü (ADR 0022, docs/design/survivor-mode.md). Kod: systems/interview.ts (saf), systems/interview-fx.ts (sahne). Sayılar taslak (Game Designer ayarlar); metin CEO onaylı (approvals/2026-12-17-survivor-intro.md). on: mod menüsü açıkken Survivor = mülakat günü; ?iv=0 kapatır, ?iv=1 açar. Kapalıyken Survivor bugünkü takvimli gün (headless testler ve bot ?modes=0 ile böyle koşar).",
+  "on": true,
+  "_scale": "§2.1: 900 oyun sn / 1,5 = 600 gerçek sn (10 dk). Saat boss için durmaz.",
+  "scale": 1.5,
+  "_m55Cap": "Kilitçioğlu saati en çok bu kadar gerçek sn durdurur (§2.1); sonra boss sahada kalır, saat akar.",
+  "m55Cap": 20,
+  "_budget": "xp.budget üstüne yazılan alanlar (§4.1; T39/T40 aynı). T 600 gerçek sn, N 16 terfi.",
+  "budget": { "T": 600, "N": 16 },
+  "_pasMax": "pasif yuvası (§4.1; Survivor'da 4, diğer modlarda tavan yok)",
+  "pasMax": 4,
+  "_rows": "§2.3 yarım saat satırları (at = HH:MM; min = görüşte/yolda tutulacak en az canlı sıradan düşman, gap = doğuş aralığı gerçek sn, types = Açık Ofis ana tipleri (boş = günün tip havuzu), breath = nefes: grup doğmaz). mix: dalga tipinin satırın ana tiplerinden gelme payı; fill: eksik canlı sayısının her doğuşta kapatılan payı.",
+  "mix": 0.6,
+  "fill": 0.25,
+  "rows": [
+    { "at": "09:00", "types": ["zombie"], "min": 12, "gap": 1.0 },
+    { "at": "09:30", "types": ["zombie", "mail"], "min": 25, "gap": 0.9 },
+    { "at": "10:00", "types": ["zombie", "wa"], "min": 35, "gap": 0.8 },
+    { "at": "10:30", "types": ["yalaka", "mail"], "min": 50, "gap": 0.6 },
+    { "at": "11:00", "types": ["wa", "yalaka"], "min": 15, "gap": 1.0, "breath": true },
+    { "at": "11:30", "types": ["zombie", "cal"], "min": 70, "gap": 0.5 },
+    { "at": "12:00", "types": ["wa", "zombie", "fikir"], "min": 100, "gap": 0.4 },
+    { "at": "12:30", "types": ["dakika", "yalaka"], "min": 120, "gap": 0.35 },
+    { "at": "13:00", "types": ["dakika"], "min": 20, "gap": 1.0, "breath": true },
+    { "at": "13:30", "types": ["bot", "mail", "onay"], "min": 150, "gap": 0.3 },
+    { "at": "14:00", "types": ["torpilli", "kidemli"], "min": 150, "gap": 0.3 },
+    { "at": "14:30", "types": ["bot", "cal"], "min": 25, "gap": 1.0, "breath": true },
+    { "at": "15:00", "types": ["cal", "fikir", "onay"], "min": 180, "gap": 0.2 },
+    { "at": "15:30", "types": ["hediye", "yalaka", "torpilli"], "min": 200, "gap": 0.2 },
+    { "at": "16:00", "types": ["kidemli", "dakika"], "min": 30, "gap": 1.0, "breath": true },
+    { "at": "16:30", "types": [], "min": 200, "gap": 0.2 },
+    { "at": "17:00", "types": [], "min": 220, "gap": 0.16 },
+    { "at": "17:30", "types": [], "min": 220, "gap": 0.16 }
+  ],
+  "_events": "§2.3 imza olaylar (sabit saat). form: sweep | ring | stream (stream = mevcut grup biçimi, kapıdan). doors: kaç kapı (çift süpürmede karşılıklı). gaps: kuşatmada boşluk sayısı. Tip ve kapı tohumdan değil, burada; kapı yönü tohumdan.",
+  "events": [
+    { "id": "i1", "at": "10:00", "form": "sweep", "type": "mail", "n": 24, "doors": 1 },
+    { "id": "i2", "at": "11:30", "form": "ring", "type": "cal", "n": 30, "gaps": 1 },
+    { "id": "i3", "at": "12:00", "form": "stream", "type": "wa", "n": 40, "doors": 2 },
+    { "id": "i4", "at": "13:30", "form": "sweep", "type": "bot", "n": 30, "doors": 1 },
+    { "id": "i5", "at": "15:00", "form": "ring", "type": "kidemli", "n": 40, "gaps": 2 },
+    { "id": "i6", "at": "15:30", "form": "sweep", "type": "yalaka", "n": 30, "doors": 2 },
+    { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 36, "gaps": 1 },
+    { "id": "i7b", "at": "17:00", "form": "sweep", "type": "mail", "n": 30, "doors": 1 }
+  ],
+  "_elite": "§2.3 elit: sıradan tipin büyütülmüş (sc), can çarpanlı, renk halkalı sürümü; devrilince zarf düşürür. type yoksa o saatin satırından ilk ana tip.",
+  "elite": { "sc": 1.6, "hp": 12, "ring": "#ffd84d" },
+  "elites": [{ "at": "10:00" }, { "at": "12:00" }, { "at": "14:00" }],
+  "_bosses": "§2.3 boss saatleri: 4 boss sırayla bu saatlerde, mülakatçı finalAt'te (can × finalHp). Açık Ofis'te mülakatçı pool'dan tohumla seçilir; kalanlar pool sırasıyla.",
+  "bosses": {
+    "at": ["11:00", "13:00", "14:45", "16:15"],
+    "finalAt": "17:30",
+    "finalHp": 1.25,
+    "pool": ["kuyruk", "can", "bedo", "gm", "m55"]
+  },
+  "_skip": "mülakat gününde çizelgeden düşen gün olayları (events.json do): halka, fırtına ve boss yerine imza olaylar ve mülakat boss saatleri gelir. 18:00 sonu (end) kalır: Sizi Ararız başlar.",
+  "skip": ["ring", "storm", "boss"],
+  "_intro": "tip tanıtım bandı (events.json banner q) → tip: band, tipin satırlarda ilk göründüğü saatten geç kalmasın (oyuncu tipi bandla öğrenir)",
+  "intro": {
+    "ev_yalaka": "yalaka",
+    "ev_wa": "wa",
+    "ev_mail": "mail",
+    "ev_toplanti": "cal",
+    "ev_fikir": "fikir",
+    "ev_dakika": "dakika",
+    "ev_torpil": "torpilli",
+    "ev_kidemli": "kidemli",
+    "ev_bot": "bot"
+  },
+  "_sweep": "§2.4 süpürme: oyuncuya yönelmez, kapıdan karşıya düz geçer, görüş dışında silinir. spd dünya birimi/sn; rows sıra sayısı; gapX/gapY sıra içi ve sıralar arası aralık; life ek ömür (sn). Dikey görüşte yön uzun eksende (yukarıdan aşağı ya da tersi).",
+  "sweep": { "spd": 55, "rows": 3, "gapX": 14, "gapY": 16, "life": 2 },
+  "_ring": "§2.4 kuşatma: görüş dışında kurulur, içe yürür (spd), yarıçap kısa kenarın stop payına inince durur, geri itilmez, T sn sonra dağılır (sıradan kovalayana döner). closeT: içe yürüyüş en çok bu kadar sürsün (spd PC'de 20 sn'de kapanmıyordu; taban hız). gap: boşluk genişliği (birim, ≥ 80), hareket yönünde açılır.",
+  "ring": { "spd": 8, "closeT": 12, "stop": 0.45, "T": 20, "gap": 80 },
+  "_warn": "uyarı rozeti grubun görüşe girmesinden bu kadar gerçek sn önce; mark: kuşatmanın yer halkası işareti üyeler görüşe girmeden bu kadar sn önce; stream: akın kaç gerçek sn'de dökülür",
+  "warn": 1.2,
+  "mark": 1.5,
+  "stream": 4,
+  "_finale": "§3.2 Sizi Ararız: clear temizlik (sn), card kısa giriş kartı sınırı (sn), first ilk doğuş (T), every yeni doğuş aralığı, max en çok sayı, spd0/spdUp/spdEvery/spdMax hız (oyuncu hızı katı), hp = hpK × CEO canı × (sv / svDiv), hitCap vuruş başına can payı tavanı, revive dirilme can oranı / dokunulmazlık / geri itme (sn), pay dayanma primi her payEvery sn +payStep (en çok payMax), slow ulti yavaşlatma etkisi, sc sprite ölçeği, tint renk.",
+  "finale": {
+    "clear": 0.6,
+    "card": 1.2,
+    "first": 1.8,
+    "every": 20,
+    "max": 6,
+    "spd0": 0.9,
+    "spdUp": 0.1,
+    "spdEvery": 10,
+    "spdMax": 1.6,
+    "hpK": 10,
+    "svDiv": 15,
+    "hitCap": 0.005,
+    "reviveHp": 0.5,
+    "reviveInv": 3,
+    "push": 2,
+    "payEvery": 10,
+    "payStep": 0.02,
+    "payMax": 0.2,
+    "slow": 0.5,
+    "sc": 2.2,
+    "tint": "#7a8cff",
+    "r": 14,
+    "dmg": 999
+  },
+  "_card": "§6 mülakat kartı süresi (gerçek sn): ilk görüş, sonra; dokununca geçer. Kart açıkken dünya ve saat donuk.",
+  "card": { "first": 2, "next": 1.2 },
+  "venue": "acik",
+  "_venues": "§0.2 mülakat kartları (CEO onaylı, kelimesi kelimesine). Bu aşamada yalnız Açık Ofis oynanır; diğerleri veride bekler.",
+  "venues": {
+    "acik": {
+      "top": "Kıdemsiz Görünürlük Uzmanı · KAT 24 · Panel: Tüm Ofis",
+      "q": "Kendinizi üç kelimeyle anlatın. İki kaldı."
+    },
+    "yemekhane": {
+      "top": "Tepsi Operasyonları Stajyeri · KAT -1 · Hayro Şef",
+      "q": "5 yıl sonra kendinizi nerede görüyorsunuz? Sırada."
+    },
+    "otopark": {
+      "top": "Ayrılmış Yer Adayı · KAT -3 · Kilitçioğlu",
+      "q": "Maaş beklentiniz? Not aldık. Güldük."
+    },
+    "sunucu": {
+      "top": "Geçici Pozisyon (İnsan) · KAT 23 · BEDO AI",
+      "q": "Güçlü yönleriniz? Benimkiler güncellendi."
+    },
+    "toplanti": {
+      "top": "Toplantı Sonrası Toplantı Koordinatörü · KAT 22 · İK",
+      "q": "Zayıf yönünüz? 'Mükemmeliyetçilik' alındı."
+    },
+    "arsiv": {
+      "top": "Islak İmza Sorumlusu (Kadrosuz) · KAT -2 · Arşiv Kurulu",
+      "q": "CV'nizi aldık. Üç nüsha, ıslak imzalı istemiştik."
+    },
+    "cati": {
+      "top": "Mola Kotası Planlama Uzmanı · ÇATI · CEO",
+      "q": "Resmî değil, terasta konuşuyoruz. Not alınıyor."
+    },
+    "metrobus": {
+      "top": "Saha Adayı (Hareketli) · HAT · Anons Sistemi",
+      "q": "Ayakta mülakat. Oturacak yer pozisyonla gelir."
+    }
+  },
+  "_text": "Onaylı metin (CEO ikinci göz 2026-12-17; Aday etiketleri Cenk onaylı). Sistem etiketleri (sys) nötr: ekip onayı gerekmez, raporda listelenir.",
+  "text": {
+    "stamp": "İÇ İLAN",
+    "inner": "İç ilan. Dışarıdan biri alınacak.",
+    "sizi": {
+      "name": "Sizi Ararız",
+      "intro": "Görüşme için teşekkürler. Sizi ararız.",
+      "lines": [
+        "Profiliniz çok güçlü. Sizi ararız.",
+        "Başka adaylarla ilerleme kararı aldık.",
+        "Dosyanız havuzda tutulacaktır. Süresiz.",
+        "Kimse: aramadı. Biz: 'Ararız.'"
+      ],
+      "end": "Süreç tamamlandı. Olumsuz. Teşekkürler."
+    },
+    "hidden": {
+      "panel": "Telefon çaldı: \"Sizi aradık. Pazartesi 09:00'da başlıyorsunuz.\" Tebrikler. Mesai başladı.",
+      "say": "Sizi aradık. Gerçekten. Biz de şaşırdık."
+    },
+    "aday": {
+      "title": "Aday Dosyası",
+      "card": "ADAY: {name}",
+      "form": "Aday Değerlendirme Formu"
+    },
+    "sys": {
+      "done": "18:00 · MÜLAKAT TAMAMLANDI",
+      "retry": "Tekrar başvur",
+      "endure": "Dayanma primi +%{n}",
+      "badge": "Sizi aradık.",
+      "idle": "Değerlendirilmeyen terfi: {n}",
+      "hud": "ADAY"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { ED } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { spawnBug } from './bugs';
+import { breathIn } from './interview';
 import { atDoor, clampOut, DOOR_SPAWN, pickDoor, type Eye } from './gate-door';
 import { spawnDist } from './spawn-ring';
 import { groupsOn, memberXp, WaveDirector, type WaveWin } from './waves';
@@ -10,10 +11,16 @@ import { groupsOn, memberXp, WaveDirector, type WaveWin } from './waves';
  * `makeWaves`, eski dalga sayacı dolunca `WaveDirector.feed` (gezgin sayısı), her adımda `wavesStep` (dökülen grup).
  * Kapalıyken (`?groups=0`, eğitim, Fazla Mesai) yönetmen null: RNG çağrılmaz, doğuş bugünkü gibi.
  */
-export function makeWaves(seed: number, tutorial: boolean, ot: boolean): WaveDirector | null {
+export function makeWaves(seed: number, tutorial: boolean, ot: boolean, scale?: number): WaveDirector | null {
   if (tutorial || ot) return null;
-  return groupsOn(typeof location !== 'undefined' ? location.search : '') ? new WaveDirector(seed) : null;
+  // Survivor Mülakat Günü (ADR 0022): saat ölçeği `survivor.json scale`; pencereler aynı oyun saatine oturur
+  return groupsOn(typeof location !== 'undefined' ? location.search : '')
+    ? new WaveDirector(seed, undefined, scale)
+    : null;
 }
+
+/** Mülakat Günü: [t0, t1) bir nefes satırına değiyor mu (grup doğmaz; `survivor.json rows[].breath`). */
+const ivBreath = (g: GameScene, t0: number, t1: number) => !!g.iv && breathIn(t0, t1);
 
 /**
  * F6S: grup kapısını kat planına bağla (simülasyon; aynı tohum aynı kapı). `eye` oyuncu + görüş kutusu
@@ -29,7 +36,8 @@ export const openDoors = (g: GameScene, wv: WaveDirector) =>
 
 /** Çizelgede `preBoss` gerçek sn içinde boss var mı (boss öncesi mola). */
 const bossSoon = (g: GameScene, wv: WaveDirector) =>
-  g.timeline.peek(g.t, g.t + wv.cfg.preBoss * wv.scale).some((e) => e.do === 'boss');
+  g.timeline.peek(g.t, g.t + wv.cfg.preBoss * wv.scale).some((e) => e.do === 'boss') ||
+  ivBreath(g, g.t, g.t + 1);
 
 /**
  * Eski dalga sayacı doldu: `n` düşmanlık bütçe yönetmene. Dönüş: şimdi dağınık doğacak gezgin. Boss canlıyken ya
@@ -99,7 +107,7 @@ export function wavesStep(g: GameScene, wv: WaveDirector, cap: number) {
   const bossOn = g.bosses.some((b) => !b.dead && !b.seg);
   const pours = wv.step(g.t, {
     bossOn,
-    bossIn: (t0, t1) => g.timeline.peek(t0, t1).some((e) => e.do === 'boss'),
+    bossIn: (t0, t1) => g.timeline.peek(t0, t1).some((e) => e.do === 'boss') || ivBreath(g, t0, t1),
     lead: () => leadOf(g, wv, bossOn),
   });
   if (!pours.length) return;

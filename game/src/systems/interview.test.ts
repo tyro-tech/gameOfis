@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import { EVENTS, SURVIVOR, type SurvivorData } from '../data';
+import {
+  breathIn,
+  cardDur,
+  firstRowT,
+  hm,
+  ivBossOrder,
+  ivEvents,
+  ringPlan,
+  ringR,
+  rowAt,
+  rowDeficit,
+  siziCount,
+  siziHp,
+  siziPay,
+  siziSlowComp,
+  siziSpeed,
+  sweepDir,
+  sweepPlan,
+} from './interview';
+
+const S = SURVIVOR;
+
+describe('mülakat günü: saat', () => {
+  it('hm: 09:00 = 0, 18:00 = 900, bozuk NaN', () => {
+    expect(hm('09:00')).toBe(0);
+    expect(hm('18:00')).toBe(900);
+    expect(hm('13:30')).toBeCloseTo(450, 1);
+    expect(hm('x')).toBeNaN();
+  });
+  it('rowAt: yarım saat satırı, öncesi ilk satır', () => {
+    expect(rowAt(-5)?.at).toBe('09:00');
+    expect(rowAt(hm('12:10'))?.at).toBe('12:00');
+    expect(rowAt(899)?.at).toBe('17:30');
+    expect(rowAt(0, { rows: [] })).toBeNull();
+  });
+  it('§2.3 18 satır, artan saat, nefes satırları 11:00/13:00/14:30/16:00', () => {
+    expect(S.rows).toHaveLength(18);
+    for (let i = 1; i < S.rows.length; i++) expect(hm(S.rows[i].at)).toBeGreaterThan(hm(S.rows[i - 1].at));
+    expect(S.rows.filter((r) => r.breath).map((r) => r.at)).toEqual(['11:00', '13:00', '14:30', '16:00']);
+  });
+  it('breathIn: nefes aralığıyla kesişen pencere', () => {
+    expect(breathIn(hm('11:10'), hm('11:20'))).toBe(true);
+    expect(breathIn(hm('10:40'), hm('10:50'))).toBe(false);
+    expect(breathIn(hm('10:50'), hm('11:05'))).toBe(true);
+  });
+  it('rowDeficit: eksiğin fill payı, fazlada 0', () => {
+    expect(rowDeficit(50, { min: 100 }, 0.25)).toBe(13);
+    expect(rowDeficit(120, { min: 100 }, 0.25)).toBe(0);
+    expect(rowDeficit(NaN, { min: 100 }, 0.25)).toBe(0);
+  });
+  it('kart süresi: ilk 2 sn, sonra 1,2 sn', () => {
+    expect(cardDur(false)).toBe(2);
+    expect(cardDur(true)).toBe(1.2);
+  });
+});
+
+describe('mülakat günü: çizelge', () => {
+  it('boss sırası tohumdan: aynı tohum aynı mülakatçı, mülakatçı sırada yok', () => {
+    const a = ivBossOrder(7),
+      b = ivBossOrder(7);
+    expect(a).toEqual(b);
+    expect(a.order).toHaveLength(4);
+    expect(a.order).not.toContain(a.final);
+    const finals = new Set(Array.from({ length: 40 }, (_, i) => ivBossOrder(i + 1).final));
+    expect(finals.size).toBeGreaterThan(1);
+  });
+  it('olaylar: gün halkası/fırtına/boss düşer; 8 imza, 3 elit, 5 boss, 18:00 sonu', () => {
+    const ev = ivEvents(11, EVENTS);
+    expect(ev.filter((e) => e.do === 'ring' || e.do === 'storm')).toHaveLength(0);
+    expect(ev.filter((e) => e.do === 'iv').map((e) => e.id)).toEqual(S.events.map((v) => v.id));
+    expect(ev.filter((e) => e.do === 'elite')).toHaveLength(3);
+    const bs = ev.filter((e) => e.do === 'boss');
+    expect(bs.map((e) => e.time)).toEqual([...S.bosses.at, S.bosses.finalAt]);
+    expect(bs[bs.length - 1]?.hp).toBe(S.bosses.finalHp);
+    expect(new Set(bs.map((e) => e.type)).size).toBe(5);
+    expect(ev[ev.length - 1]?.do).toBe('end');
+    for (let i = 1; i < ev.length; i++) expect(ev[i].t).toBeGreaterThanOrEqual(ev[i - 1].t);
+  });
+  it('boss olayı gün çizelgesindeki sözünü taşır', () => {
+    const ev = ivEvents(3, EVENTS),
+      { final } = ivBossOrder(3),
+      day = EVENTS.find((e) => e.do === 'boss' && e.type === final),
+      iv = ev.find((e) => e.do === 'boss' && e.type === final);
+    expect(iv?.q).toBe(day?.q);
+  });
+  it('tip bandı tipin ilk satırından geç kalmaz', () => {
+    const ev = ivEvents(5, EVENTS);
+    for (const [q, ty] of Object.entries(S.intro)) {
+      const b = ev.find((e) => e.do === 'banner' && e.q === q);
+      if (b) expect(b.t).toBeLessThanOrEqual(firstRowT(ty));
+    }
+  });
+  it("elit tipi satırın ilk ana tipi (10:00 'zombie')", () => {
+    expect(ivEvents(1, EVENTS).find((e) => e.do === 'elite')?.type).toBe(rowAt(hm('10:00'))?.types[0]);
+  });
+});
+
+describe('formasyonlar (§2.4)', () => {
+  it('süpürme dikeyde uzun eksen (y), yatayda x', () => {
+    expect(sweepDir(98, 211, 0.2)).toEqual({ x: 0, y: 1 });
+    expect(sweepDir(98, 211, 0.8)).toEqual({ x: 0, y: -1 });
+    expect(sweepDir(480, 270, 0.2)).toEqual({ x: 1, y: 0 });
+  });
+  it('süpürme: üyeler görüş dışında, uyarıdan warn sn sonra görüşe girer, karşıyı geçer', () => {
+    const w = 98,
+      h = 211,
+      d = sweepDir(w, h, 0.1),
+      m = sweepPlan(w, h, d, 24, S.sweep, S.warn);
+    expect(m).toHaveLength(24);
+    const lead = Math.max(...m.map((p) => p.y));
+    expect(-lead).toBeGreaterThan(h / 2);
+    // öndeki sıra görüş kenarına warn sn'de varır
+    expect((-lead - h / 2) / S.sweep.spd).toBeCloseTo(S.warn + 8 / S.sweep.spd, 3);
+    // ömür: en arkadaki üye karşı kenarı geçer
+    const back = Math.min(...m.map((p) => p.y));
+    expect(back + S.sweep.spd * m[0].life).toBeGreaterThan(h / 2);
+  });
+  it('kuşatma: görüş dışında kurulur, boşluk hareket yönünde ≥ 80 birim, duruşta kalır', () => {
+    const w = 98,
+      h = 211,
+      n = 30,
+      p = ringPlan(w, h, n, 0, 1, S.ring, S.warn);
+    expect(p.angs).toHaveLength(n);
+    expect(p.R0).toBeGreaterThan(Math.hypot(w, h) / 2);
+    expect(p.gaps[0]).toBe(0);
+    // boşluk yayı (duruş yarıçapında) ≥ gap
+    const minAng = Math.min(...p.angs.map((a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))));
+    expect(2 * minAng * p.stop).toBeGreaterThanOrEqual(S.ring.gap);
+    expect(ringR(p, 999)).toBe(p.stop);
+    expect(ringR(p, 0)).toBe(p.R0);
+    // içe yürüyüş closeT içinde biter
+    expect((p.R0 - p.stop) / p.v).toBeLessThanOrEqual(S.ring.closeT + S.warn + 1e-6);
+  });
+  it('kuşatma iki boşluk: karşılıklı', () => {
+    const p = ringPlan(480, 270, 40, Math.PI / 2, 2, S.ring, S.warn);
+    expect(p.gaps).toHaveLength(2);
+    expect(p.gaps[1] - p.gaps[0]).toBeCloseTo(Math.PI, 6);
+    expect(p.angs).toHaveLength(40);
+  });
+  it('kuşatma: bozuk girdi sonsuz döngüye girmez', () => {
+    const tiny: SurvivorData['ring'] = { ...S.ring, gap: 1e6 };
+    expect(ringPlan(10, 10, 30, 0, 3, tiny, 1.2).angs.length).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('Sizi Ararız (§3)', () => {
+  const F = S.finale;
+  it('sayı: ilk doğuş first sn, her every sn +1, en çok max', () => {
+    expect(siziCount(0)).toBe(0);
+    expect(siziCount(F.first)).toBe(1);
+    expect(siziCount(F.first + F.every)).toBe(2);
+    expect(siziCount(9999)).toBe(F.max);
+  });
+  it('hız: spd0 → tavan spdMax', () => {
+    expect(siziSpeed(F.first)).toBeCloseTo(F.spd0, 6);
+    expect(siziSpeed(F.first + F.spdEvery)).toBeCloseTo(F.spd0 + F.spdUp, 6);
+    expect(siziSpeed(9999)).toBe(F.spdMax);
+  });
+  it('dayanma primi: her payEvery sn +payStep, tavan payMax', () => {
+    expect(siziPay(F.first)).toBe(0);
+    expect(siziPay(F.first + F.payEvery)).toBeCloseTo(F.payStep, 6);
+    expect(siziPay(9999)).toBe(F.payMax);
+  });
+  it('can: hpK × CEO canı × sv/svDiv; bozuk girdide 1', () => {
+    expect(siziHp(1000, 15)).toBe(F.hpK * 1000);
+    expect(siziHp(NaN, 5)).toBe(1);
+  });
+  it('ulti yavaşlatması yarım işler', () => {
+    expect(siziSlowComp(1)).toBe(1);
+    expect(0.5 * siziSlowComp(0.5)).toBeCloseTo(1 - 0.5 * F.slow, 6);
+  });
+});

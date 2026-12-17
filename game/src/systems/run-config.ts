@@ -33,6 +33,11 @@ export interface RunConfig {
   readonly daily: Readonly<DailyPlan> | null;
   /** her günkü kısa yolculuk (yalnız `tutorial`): araç türü ve bitince oynanacak paneller */
   readonly ride: Readonly<{ sc: string; after: readonly CutPanel[] }> | null;
+  /**
+   * Survivor Mülakat Günü (ADR 0022): takvimsiz tek gün, 10 dk, saat senaryosu (`systems/interview.ts`). Yalnız
+   * `survivor`; yoksa false (eski takvimli gün, Hikâye ve testlerin bugünkü yolu).
+   */
+  readonly iv?: boolean;
   readonly debug: Readonly<RunDebug>;
 }
 
@@ -51,6 +56,8 @@ export interface LegacyRunData {
   bmod?: Record<string, string>;
   daily?: DailyPlan;
   ptlog?: boolean;
+  /** Survivor Mülakat Günü (ADR 0022) */
+  iv?: boolean;
 }
 
 /** Adaptörün okuduğu oturum bağlamı (sahne doldurur): URL tohumu, kayıt günü, çay. (F6B: tempo yok; eski `quick` yok sayılır.) */
@@ -93,6 +100,7 @@ export function toRunConfig(d: LegacyRunData | RunConfig | undefined, ctx: RunCt
     tea: ctx.tea,
     daily,
     ride: mode === 'tutorial' && x.ride ? { sc: x.ride, after: x.after ?? [] } : null,
+    iv: mode === 'survivor' && !!x.iv,
     debug: {
       manual: !!x.manual,
       agenda: x.agenda,

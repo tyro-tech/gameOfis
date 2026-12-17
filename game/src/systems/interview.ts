@@ -1,0 +1,295 @@
+import { SURVIVOR, type DayEvent, type IvRow, type SurvivorData } from '../data';
+import { minT } from './boss-schedule';
+import { streamRng } from './gen';
+import { edgeDist } from './spawn-ring';
+
+/**
+ * Survivor Mülakat Günü (ADR 0022; docs/design/survivor-mode.md §2–§3, §6). Saf: Phaser yok, `Save` yok, rastgelelik
+ * yalnız tohumdan (`streamRng`). Veri `data/survivor.json`; sahne yapıştırıcısı `systems/interview-fx.ts`.
+ *
+ * - Run = tek mülakat günü (takvim yok): 09:00–18:00, `scale` 1,5 (10 gerçek dk), saat boss için durmaz.
+ * - Saat senaryosu (§2.3): yarım saat satırları (ana tipler, en az canlı, doğuş aralığı, nefes), sabit saatte 7 imza
+ *   olay (süpürme, kuşatma, akın), 3 elit, 4 boss 11:00–16:15 + mülakatçı 17:30 (Açık Ofis'te tohumdan).
+ * - 18:00: "Sizi Ararız" (§3): ekran temizlenir, kaçınılmaz son; ona ulaşmak "mülakat tamamlandı".
+ */
+
+/** "HH:MM" → oyun sn (09:00 = 0, 18:00 = 900; HUD saatiyle aynı dakika, `boss-schedule.ts minT`). Bozuk → NaN. */
+export function hm(s: string): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (!m) return NaN;
+  return minT(+m[1] * 60 + +m[2] - 540) + 0; // -0 → 0
+}
+
+/** `t` anındaki yarım saat satırı ve sırası (09:00 öncesi ilk satır; satırsız veri null). */
+export function rowAt(t: number, S: Pick<SurvivorData, 'rows'> = SURVIVOR): (IvRow & { i: number }) | null {
+  const rows = S.rows;
+  if (!rows.length) return null;
+  let i = 0;
+  for (let k = 0; k < rows.length; k++) if (hm(rows[k].at) <= t) i = k;
+  return { ...rows[i], i };
+}
+
+/** [t0, t1) aralığı bir nefes satırıyla kesişiyor mu (grup doğmaz; §2.3 kabul ölçütü). */
+export function breathIn(t0: number, t1: number, S: Pick<SurvivorData, 'rows'> = SURVIVOR): boolean {
+  const rows = S.rows;
+  for (let k = 0; k < rows.length; k++) {
+    if (!rows[k].breath) continue;
+    const a = hm(rows[k].at),
+      b = k + 1 < rows.length ? hm(rows[k + 1].at) : 900;
+    if (t0 < b && t1 > a) return true;
+  }
+  return false;
+}
+
+/** Tipin satırlarda ilk göründüğü an (yoksa Infinity). */
+export function firstRowT(type: string, S: Pick<SurvivorData, 'rows'> = SURVIVOR): number {
+  for (const r of S.rows) if (r.types.includes(type)) return hm(r.at);
+  return Infinity;
+}
+
+/**
+ * Boss sırası: mülakatçı havuzdan tohumla (`iv:final`), kalanlar havuz sırasıyla saat başına. Açık Ofis'te panel
+ * "Tüm Ofis": mülakatçı her run değişebilir.
+ */
+export function ivBossOrder(seed: number, S: Pick<SurvivorData, 'bosses'> = SURVIVOR) {
+  const B = S.bosses,
+    final = streamRng(seed, 'iv:final').pick(B.pool),
+    order = B.pool.filter((x) => x !== final).slice(0, B.at.length);
+  return { order, final };
+}
+
+/** Tek gün olay çizelgesi: gün olaylarından halka/fırtına/boss düşer, imza olaylar + elitler + boss saatleri girer. */
+export function ivEvents(seed: number, base: readonly DayEvent[], S: SurvivorData = SURVIVOR): DayEvent[] {
+  const out: DayEvent[] = [];
+  const bossOf = (type: string) => base.find((e) => e.do === 'boss' && e.type === type);
+  for (const e of base) {
+    if (S.skip.includes(e.do)) continue;
+    const ty = e.do === 'banner' && e.q ? S.intro[e.q] : undefined;
+    // tip bandı, tip satırlarda erken geliyorsa o ana çekilir (oyuncu tipi ilk gördüğünde bandı da görür)
+    const t = ty ? Math.min(e.t, firstRowT(ty, S)) : e.t;
+    out.push({ ...e, t });
+  }
+  // T21: boss ayaktayken de ertelenmez (sabit saat; boss-hush.ts PASS_DO), kart değil, kendi uyarı rozeti var
+  for (const v of S.events) out.push({ t: hm(v.at), do: 'iv', id: v.id, type: v.type, n: v.n, time: v.at });
+  for (const el of S.elites) {
+    const t = hm(el.at),
+      type = el.type ?? rowAt(t, S)?.types[0] ?? 'zombie';
+    out.push({ t, do: 'elite', type, time: el.at });
+  }
+  const { order, final } = ivBossOrder(seed, S);
+  order.forEach((type, i) => {
+    const at = S.bosses.at[i];
+    out.push({ ...(bossOf(type) ?? {}), t: hm(at), do: 'boss', type, time: at });
+  });
+  out.push({
+    ...(bossOf(final) ?? {}),
+    t: hm(S.bosses.finalAt),
+    do: 'boss',
+    type: final,
+    time: S.bosses.finalAt,
+    hp: S.bosses.finalHp,
+  });
+  // aynı anda birden çok olay: kararlı sıra (girdi sırası), sonra zamana göre
+  return out
+    .map((e, i) => [e, i] as const)
+    .sort((a, b) => a[0].t - b[0].t || a[1] - b[1])
+    .map(([e]) => e);
+}
+
+/** İmza olayı tanımı (id ile). */
+export const ivEventDef = (id: string | undefined, S: SurvivorData = SURVIVOR) =>
+  S.events.find((v) => v.id === id) ?? null;
+
+/** Mülakat kartı süresi (gerçek sn): ilk görüşte uzun, sonra kısa (§6). */
+export const cardDur = (seen: boolean, S: Pick<SurvivorData, 'card'> = SURVIVOR) =>
+  seen ? S.card.next : S.card.first;
+
+/** Satırın doğuşu: eksik canlı sayısının `fill` payı kadar ek düşman (en az canlıya doğru). */
+export function rowDeficit(alive: number, row: Pick<IvRow, 'min'>, fill: number): number {
+  const d = row.min - alive;
+  return d > 0 && Number.isFinite(d) ? Math.ceil(d * Math.max(0, fill)) : 0;
+}
+
+// ---------------------------------------------------------------- formasyonlar (§2.4)
+
+export interface Vec {
+  x: number;
+  y: number;
+}
+
+/**
+ * Süpürme yönü: görüşün uzun ekseninde (dikey telefonda yukarı/aşağı, PC'de sol/sağ), `u` (0–1) hangi uçtan
+ * geleceğini seçer. Dönüş birim vektör (gidiş yönü).
+ */
+export function sweepDir(w: number, h: number, u: number): Vec {
+  const s = u < 0.5 ? 1 : -1;
+  return h > w ? { x: 0, y: s } : { x: s, y: 0 };
+}
+
+export interface SweepMember {
+  /** oyuncuya göre doğuş noktası */
+  x: number;
+  y: number;
+  /** ömür (sn): karşı kenarı geçince sessizce silinir */
+  life: number;
+}
+
+/**
+ * Süpürme üyeleri: `rows` sıra, sıra içi `gapX`, sıralar arası `gapY`; ilk sıra görüş kenarından `spd × warn`
+ * ötede (rozet yandıktan `warn` sn sonra görüşe girer), üyeler karşı kenarı geçince silinir (`life`).
+ */
+export function sweepPlan(
+  w: number,
+  h: number,
+  dir: Vec,
+  n: number,
+  P: SurvivorData['sweep'],
+  warn: number,
+): SweepMember[] {
+  const out: SweepMember[] = [];
+  const along = dir.x !== 0 ? w / 2 : h / 2,
+    rows = Math.max(1, Math.floor(P.rows)),
+    per = Math.max(1, Math.ceil(n / rows)),
+    start = along + 8 + P.spd * warn,
+    // karşı kenar + son sıranın boyu + pay
+    trip = start + along + 8 + rows * P.gapY,
+    life = trip / Math.max(1e-6, P.spd) + P.life;
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / per),
+      k = i % per,
+      side = (k - (per - 1) / 2) * P.gapX + (r % 2 ? P.gapX / 2 : 0),
+      back = start + r * P.gapY;
+    // gidiş yönünün tersinden başlar
+    out.push({
+      x: -dir.x * back + (dir.x === 0 ? side : 0),
+      y: -dir.y * back + (dir.y === 0 ? side : 0),
+      life,
+    });
+  }
+  return out;
+}
+
+/** Kuşatma boşluklarının açıları: ilki hareket yönünde, kalanlar çember üstünde eşit aralıkla. */
+export function ringGaps(moveAng: number, gaps: number): number[] {
+  const k = Math.max(1, Math.floor(gaps));
+  return Array.from({ length: k }, (_, i) => moveAng + (i * 2 * Math.PI) / k);
+}
+
+/** İki açı arasındaki en küçük fark (0–π). */
+const angDiff = (a: number, b: number) => {
+  const d = Math.abs(((((a - b) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  return d;
+};
+
+export interface RingPlan {
+  /** üye açıları (boşluklar dışında, eşit aralıklı) */
+  angs: number[];
+  /** başlangıç ve duruş yarıçapı, içe yürüyüş hızı */
+  R0: number;
+  stop: number;
+  v: number;
+  /** boşluk yarım açısı (rad) ve boşluk merkezleri */
+  half: number;
+  gaps: number[];
+}
+
+/**
+ * Kuşatma planı (§2.4): halka görüş dışında kurulur (ilk üye `warn` sn sonra görüşe girer: köşe yarıçapı
+ * + hız × uyarı), içe yürür, kısa kenarın `stop` payına inince durur. Boşluk duruş yarıçapında en az `gap` birim
+ * (yay uzunluğu, üye yarıçapı dahil), hareket yönünde açılır. Hız en az `spd`; PC'nin büyük görüşünde `closeT`
+ * sn'de kapanacak kadar.
+ */
+export function ringPlan(
+  w: number,
+  h: number,
+  n: number,
+  moveAng: number,
+  gaps: number,
+  P: SurvivorData['ring'],
+  warn: number,
+  memberR = 8,
+): RingPlan {
+  const corner = Math.hypot(w, h) / 2,
+    stop = P.stop * Math.min(w, h),
+    v = Math.max(P.spd, (corner - stop) / Math.max(1, P.closeT - warn)),
+    R0 = corner + v * warn,
+    // yay boşluğu: üyelerin gövdesi dahil; çok küçük halkada en çok yarım tur
+    half = Math.min(Math.PI / 2, (P.gap + 2 * memberR) / (2 * Math.max(1, stop))),
+    g = ringGaps(moveAng, gaps),
+    angs: number[] = [];
+  // boşluklar dışında kalan yaya eşit dağıt (ince örnekleme: üyeler boşluğa düşmez)
+  const N = Math.max(1, Math.floor(n)),
+    free = 2 * Math.PI - 2 * half * g.length;
+  if (free <= 0) return { angs, R0, stop, v, half, gaps: g };
+  const step = free / N;
+  let a = g[0] + half + step / 2,
+    placed = 0,
+    guard = 0;
+  while (placed < N && guard++ < N * 64) {
+    if (g.every((c) => angDiff(a, c) >= half)) {
+      angs.push(a);
+      placed++;
+      a += step;
+    } else a += step / 8;
+  }
+  return { angs, R0, stop, v, half, gaps: g };
+}
+
+/** Kuşatma üyesinin `T` sn sonraki yarıçapı (duruşta kalır). */
+export const ringR = (p: Pick<RingPlan, 'R0' | 'stop' | 'v'>, T: number) =>
+  Math.max(p.stop, p.R0 - p.v * Math.max(0, T));
+
+/** Görüş kutusunda en yakın kenara uzaklık (açı yönünde; `spawn-ring.ts edgeDist`, pay 0). */
+export const viewEdge = (w: number, h: number, a: number) => edgeDist(w, h, a, 0);
+
+// ---------------------------------------------------------------- Sizi Ararız (§3)
+
+export interface SiziState {
+  /** 18:00'den beri gerçek sn */
+  T: number;
+  /** doğan sayısı */
+  n: number;
+}
+
+/** `T` anında sahada olması gereken Sizi Ararız sayısı (ilk `first` sn'de, sonra her `every` sn +1, en çok `max`). */
+export function siziCount(T: number, F: SurvivorData['finale'] = SURVIVOR.finale): number {
+  if (!(T >= F.first)) return 0;
+  return Math.min(F.max, 1 + Math.floor((T - F.first) / Math.max(1e-6, F.every)));
+}
+
+/** Hız çarpanı (oyuncu hızına göre): `spd0`, her `spdEvery` sn +`spdUp`, tavan `spdMax`. */
+export function siziSpeed(T: number, F: SurvivorData['finale'] = SURVIVOR.finale): number {
+  const k = Math.floor(Math.max(0, T - F.first) / Math.max(1e-6, F.spdEvery));
+  return Math.min(F.spdMax, F.spd0 + F.spdUp * k);
+}
+
+/** Dayanma primi oranı: her `payEvery` sn +`payStep`, en çok `payMax` (18:00'den sonra, ilk doğuştan). */
+export function siziPay(T: number, F: SurvivorData['finale'] = SURVIVOR.finale): number {
+  const k = Math.floor(Math.max(0, T - F.first) / Math.max(1e-6, F.payEvery));
+  return Math.min(F.payMax, Math.round(F.payStep * k * 1000) / 1000);
+}
+
+/** Can: `hpK` × run'ın CEO canı × (sv / `svDiv`); bozuk girdide en az 1. */
+export function siziHp(gmHp: number, level: number, F: SurvivorData['finale'] = SURVIVOR.finale): number {
+  const v = F.hpK * gmHp * (Math.max(1, level) / Math.max(1, F.svDiv));
+  return Number.isFinite(v) && v > 0 ? v : 1;
+}
+
+/** Ulti yavaşlatması Sizi Ararız'a `slow` oranında işler: dünyanın çarpanı `e` iken telafi çarpanı. */
+export function siziSlowComp(e: number, F: SurvivorData['finale'] = SURVIVOR.finale): number {
+  if (!(e > 0) || e >= 1) return 1;
+  return (1 - (1 - e) * F.slow) / e;
+}
+
+/** Doğuş açısı: oyuncunun hareketinin tersi (duruyorsa son baktığı yönün tersi). */
+export const siziAng = (dx: number, dy: number) => Math.atan2(-dy, -dx);
+
+/**
+ * Survivor menüden Mülakat Günü mü (ADR 0022): `?iv=1` açar, `?iv=0` kapatır; yoksa veri (`survivor.json on`), ama
+ * `?test`'te kapalı (bugünkü headless testler takvimli günü sınar; Mülakat Günü testleri `?iv=1` ya da `iv: true`).
+ */
+export function ivOn(search: string, S: Pick<SurvivorData, 'on'> = SURVIVOR): boolean {
+  const m = /[?&]iv(?:=([^&]*))?(?:&|$)/.exec(search);
+  if (m) return m[1] !== '0';
+  return S.on === true && !/[?&]test(?:[=&]|$)/.test(search);
+}

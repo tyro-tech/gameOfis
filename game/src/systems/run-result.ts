@@ -8,6 +8,7 @@ import { modeDef, type ResultRule } from './mode';
 import { finalClues, isStoryFinale } from './story-arc';
 import { markOtUnlock, otOf, payOt, recordOt, type OtEnd } from './overtime';
 import { noteShift } from './lines/memory';
+import { applyInterviewEnd, type IvEnd } from './interview-result';
 import type { RunConfig } from './run-config';
 import type { SaveData } from './save';
 
@@ -35,6 +36,13 @@ export type ShiftResult =
       slice?: string | null;
     }
   | { rule: 'daily'; run: RunResult; plan: DailyPlan; first: boolean }
+  /** Survivor Mülakat Günü (ADR 0022): takvimsiz tek gün */
+  | {
+      rule: 'interview';
+      run: RunResult;
+      iv: IvEnd;
+      goals: { gl: RunGoals; t: number; w: Record<string, number>; ctx: GoalCtx } | null;
+    }
   | {
       rule: 'overtime';
       how: OtEnd;
@@ -59,6 +67,7 @@ export type ResultFx =
       goals: string[];
     }
   | { rule: 'daily'; pay: Pay; daily: DailyEnd }
+  | { rule: 'interview'; pay: Pay; goals: string[]; badgeNew: boolean }
   | { rule: 'overtime'; pay: number; capped: boolean; newBest: boolean; newPer: boolean };
 
 /**
@@ -69,8 +78,8 @@ export const dayText = (fx: { finale: boolean; storyEnd: boolean }, over: () => 
   fx.storyEnd ? '' : fx.finale ? FINAL.memo : over();
 
 /** Run'ın geçerli kuralı: Fazla Mesai'ye "Kal" ile geçildiyse `overtime`, değilse modun kuralı. */
-export const ruleOf = (cfg: Pick<RunConfig, 'mode'>, inOt: boolean): ResultRule =>
-  inOt ? 'overtime' : modeDef(cfg.mode).result;
+export const ruleOf = (cfg: Pick<RunConfig, 'mode' | 'iv'>, inOt: boolean): ResultRule =>
+  inOt ? 'overtime' : cfg.iv ? 'interview' : modeDef(cfg.mode).result;
 
 /** Survivor finali: 3. haftanın Cuma'sı kazanılınca (bir kez) yeniden yapılanma + İstifa / Kal. */
 export const isFinale = (
@@ -124,6 +133,12 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
       daily: applyDailyEnd(sv, { key: plan.key, score, kills: run.kills, pay, first }),
     };
   },
+  interview(sv, { run, iv, goals }) {
+    const { pay, badgeNew } = applyInterviewEnd(sv, run, iv);
+    const done = goals ? addRunGoals(sv, goals.gl, { t: goals.t, w: goals.w }, goals.ctx) : [];
+    if (sv.lines) noteShift(sv.lines, run.win, run.killer);
+    return { rule: 'interview', pay, goals: done, badgeNew };
+  },
   overtime(sv, r) {
     const rec = recordOt(sv, r.persona, r.min, r.score, r.how === 'dawn'),
       pay = payOt(sv, { hoursDone: r.hoursDone, how: r.how, pacePay: r.pacePay, week: r.week });
@@ -133,7 +148,8 @@ const RULES: { [K in ResultRule]: (sv: SaveData, res: Extract<ShiftResult, { rul
 };
 
 /** Sonuç kuralı bu modda geçerli mi: modun kuralı ya da (gün kuralı olan modda "Kal" ile) Fazla Mesai. */
-export const ruleFits = (cfg: Pick<RunConfig, 'mode'>, rule: ResultRule) => {
+export const ruleFits = (cfg: Pick<RunConfig, 'mode' | 'iv'>, rule: ResultRule) => {
+  if (rule === 'interview') return !!cfg.iv;
   const own = modeDef(cfg.mode).result;
   return rule === own || (rule === 'overtime' && own === 'day');
 };
@@ -142,6 +158,6 @@ export const ruleFits = (cfg: Pick<RunConfig, 'mode'>, rule: ResultRule) => {
  * Sonucu kayda uygula (bellekte; yazma çağıranda). Kural sonuçtan gelir (`ruleOf` ile seçilir, `ruleFits` testte
  * korunur); hata atmaz: `update()` içinde yakalanmayan hata kare döngüsünü durdurur.
  */
-export function applyResult(sv: SaveData, _cfg: Pick<RunConfig, 'mode'>, res: ShiftResult): ResultFx {
+export function applyResult(sv: SaveData, _cfg: Pick<RunConfig, 'mode' | 'iv'>, res: ShiftResult): ResultFx {
   return (RULES[res.rule] as (sv: SaveData, r: ShiftResult) => ResultFx)(sv, res);
 }

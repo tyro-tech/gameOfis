@@ -95,7 +95,7 @@ import {
 } from '../systems/hints';
 import { introTips } from '../systems/intro-tips';
 import { goalCtxOf, goalsOn, gt, lockedBInfo, nextGoal, recipes } from '../systems/goals';
-import { F3_GOALS } from '../data';
+import { F3_GOALS, SURVIVOR } from '../data';
 import { doneRow, lockedStrip, tipBalloon } from '../ui/goals-ui';
 import { TAGS, tagsOf } from '../systems/tags';
 import { recipeIcons } from '../ui/recipe-row';
@@ -174,6 +174,8 @@ export interface OverMsg {
   goals?: string[];
   /** Faz 3 R21: Günün Vakası sonucu (yalnız Vaka koşusunda; ayrı tutanak `ui/daily-ui.ts`) */
   daily?: DailyOverMsg;
+  /** ADR 0022 Survivor Mülakat Günü: tutanak "Aday Değerlendirme Formu", gizli son paneli */
+  iv?: { done: boolean; hidden: boolean; badgeNew: boolean; endure: number; idle: number };
 }
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
@@ -181,6 +183,8 @@ import { BossBar } from '../ui/boss-bar';
 import { WaveWarnView } from '../ui/wave-warn';
 import type { Rect, WarnOut } from '../ui/wave-warn-place';
 import { wavesWarnings, type WarnSrc } from '../systems/waves-fx';
+import { ivWarnings } from '../systems/interview-fx';
+import { ivCard, ivHidden } from '../ui/interview-ui';
 import { HoverTips, type TipText } from '../ui/hover-tip';
 import { MID_SIDE, ROW_NAME_MAX, playZones } from '../ui/play-zones';
 import {
@@ -577,6 +581,7 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
     this.g.events.on('bannerHeld', onBanner); // T21: boss sonrasına tutulan kart
+    ivCard(this, this.g); // Mülakat Günü: run öncesi kart (§6; kapalıyken yok)
     // F5G: eğitim ipucu, ilk-kez ipucu toast'ı ve bant tek bildirim şeridinde (ui/notice-strip.ts): HUD'un hemen
     // altında, HUD genişliğinde; aynı anda tek kart. Yer her kare `placeNotice` ile (boss çubuğu gelince aşağı iner).
     const { width: W0 } = view(this);
@@ -726,6 +731,12 @@ export class UIScene extends Phaser.Scene {
    * 2) can: kalp + kırmızı çubuk + sayı | kapatılan ticket (pixel bilet)
    * 3) terfi: sarı SV rozeti + sarı TERFİ çubuğu (dolunca parlar, "TERFİ HAZIR")
    */
+  /** HUD saat altı etiketi: "ÇAR · 24. KAT"; Mülakat Günü takvimsiz → "ADAY · 24. KAT" (ADR 0022, nötr sistem metni) */
+  private dayTag() {
+    const g = this.g,
+      day = g.iv ? SURVIVOR.text.sys.hud : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()];
+    return (g.ride ? 'YOLDA' : g.tutorial ? 'EĞİTİM' : day) + (g.tutorial ? '' : ' · 24. KAT');
+  }
   private buildHud(W: number, _top: number) {
     // bölgeler ui/layout.ts §4.1 (4/8 ızgarası, m = 12); y şeridin içinde (çentik payı create'te eklenir)
     const L = layout.current,
@@ -779,16 +790,12 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(1, 0);
     this.add
-      .text(
-        clockR,
-        hd.clock.y - y0 + 36,
-        (this.g.ride
-          ? 'YOLDA'
-          : this.g.tutorial
-            ? 'EĞİTİM'
-            : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]) + (this.g.tutorial ? '' : ' · 24. KAT'),
-        { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.muted },
-      )
+      .text(clockR, hd.clock.y - y0 + 36, this.dayTag(), {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.muted,
+      })
       .setOrigin(1, 0);
     // mola: görsel = dokunma alanı 44×44 (§2.5; eskiden görsel 38×34)
     this.pauseButton(hd.pause.x, hd.pause.y - y0, hd.pause.w);
@@ -1083,16 +1090,12 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
     this.add
-      .text(
-        B.x + B.w / 2,
-        B.y + B.h - (lowClock ? 2 : 8),
-        (this.g.ride
-          ? 'YOLDA'
-          : this.g.tutorial
-            ? 'EĞİTİM'
-            : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM'][Save.dayIdx()]) + (this.g.tutorial ? '' : ' · 24. KAT'),
-        { fontFamily: FONT_BODY, fontSize: '12px', fontStyle: '800', color: COL.muted },
-      )
+      .text(B.x + B.w / 2, B.y + B.h - (lowClock ? 2 : 8), this.dayTag(), {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        fontStyle: '800',
+        color: COL.muted,
+      })
       .setOrigin(0.5, 1);
     // C1) ticket, C2) mola (+ Esc kapağı; F5L yatayda molanın kendi hücresinde altta)
     // F5V: dikey bantta bilet hücresi birleşik şeritte (zemin yukarıda, terfiyle birlikte çizildi)
@@ -2323,7 +2326,10 @@ export class UIScene extends Phaser.Scene {
     const v = this.warnV,
       G = this.g;
     if (!v) return;
-    const src = this.warnForce ?? (G.waves && !G.ot ? wavesWarnings(G, G.waves) : []);
+    const src = this.warnForce ?? [
+      ...(G.waves && !G.ot ? wavesWarnings(G, G.waves) : []),
+      ...(G.iv ? ivWarnings(G, G.iv) : []), // Mülakat imza olayları (süpürme, kuşatma, akın)
+    ];
     if (!src.length) {
       this.warnProbe = [];
       return v.clear();
@@ -4965,8 +4971,9 @@ export class UIScene extends Phaser.Scene {
       y += o.height + gap;
       return o;
     };
+    const IV = SURVIVOR.text;
     put(
-      this.add.text(left, 0, r.win ? 'MESAİ TUTANAĞI · 18:00' : 'FESİH BİLDİRİMİ', {
+      this.add.text(left, 0, r.iv ? IV.aday.form : r.win ? 'MESAİ TUTANAĞI · 18:00' : 'FESİH BİLDİRİMİ', {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         fontStyle: '800',
@@ -4974,7 +4981,7 @@ export class UIScene extends Phaser.Scene {
       }),
     );
     put(
-      this.add.text(left, 0, r.win ? 'Mesai bitti!' : 'Yaka paça uğurlandınız', {
+      this.add.text(left, 0, r.iv?.done ? IV.sys.done : r.win ? 'Mesai bitti!' : 'Yaka paça uğurlandınız', {
         fontFamily: FONT_PIX,
         fontSize: '24px',
         color: ink,
@@ -5042,6 +5049,23 @@ export class UIScene extends Phaser.Scene {
       );
     // Faz E: seçim, öfkeli boss, ilişki satırları ("Murat Bey +1 (3/6 · Demlik açıldı)", "Cevap vermedin.")
     for (const l of r.pay.log ?? [])
+      put(
+        this.add.text(left, 0, l, {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: '700',
+          color: '#5b4a8a',
+        }),
+        2,
+      );
+    // Mülakat: değerlendirilmeyen terfi ve Sicil rozeti (nötr sistem satırları, survivor.json text.sys)
+    const ivLines = r.iv
+      ? [
+          r.iv.idle > 0 ? IV.sys.idle.replace('{n}', String(r.iv.idle)) : null,
+          r.iv.hidden ? `Sicil: ${IV.sys.badge}` : null,
+        ].filter((x): x is string => !!x)
+      : [];
+    for (const l of ivLines)
       put(
         this.add.text(left, 0, l, {
           fontFamily: FONT_BODY,
@@ -5317,6 +5341,25 @@ export class UIScene extends Phaser.Scene {
         ),
       ]);
       arm(c, kal);
+    } else if (r.iv) {
+      // ADR 0022 Mülakat Günü: takvim yok; birincil "TEKRAR BAŞVUR" aynı aday ve modla yeni mülakat
+      const main = button(
+        this,
+        0,
+        top + bh - 98,
+        inner,
+        52,
+        IV.sys.retry.toLocaleUpperCase('tr'),
+        guard(() => Flow.send(this, { type: 'retry', data: { persona: g.persona, iv: true } })),
+        true,
+        'reroll',
+      );
+      main.setName('ivRetry');
+      const menu = guard(() => Flow.send(this, { type: 'quit' }));
+      c.add([main, button(this, 0, top + bh - 38, inner, 44, 'Ana menü', menu, false)]);
+      onBack(this, menu);
+      arm(c, main);
+      if (r.iv.hidden) ivHidden(this, () => undefined); // gizli son: önce telefon, altında form
     } else {
       // birincil 52 px (R4.1, K11): kayıpta "AYNI GÜN TEKRAR" (Cenk kararı), kazançta ertesi sabah / hafta sonu.
       // F3A çay ocağı bayrağı açıkken (systems/hub-room.ts): "ÇAY OCAĞI" → tek durak; kapalıyken olay bugünküyle aynı

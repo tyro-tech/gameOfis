@@ -5,6 +5,7 @@
   "mail": { "hp": 9, "spd": 31, "dmg": 6, "r": 6, "xp": 2, "spr": "mail", "wob": 1 },
   "cal": { "hp": 40, "spd": 13, "dmg": 12, "r": 8, "xp": 4, "spr": "cal" },
   "dakika": { "hp": 22, "spd": 22, "dmg": 3, "r": 7, "xp": 3, "spr": "dakika", "freeze": 1 },
+  "sizi": { "name": "Sizi Ararız", "hp": 1, "spd": 0, "dmg": 0, "r": 14, "xp": 0, "spr": "sizi", "sc": 2.2 },
   "bot": { "hp": 14, "spd": 30, "dmg": 4, "r": 6, "xp": 2, "spr": "bot", "thief": 1 },
   "kseg": { "hp": 55, "spd": 0, "dmg": 8, "r": 7, "xp": 2, "spr": "kseg", "seg": 1 },
   "torpilli": { "hp": 30, "spd": 20, "dmg": 9, "r": 7, "xp": 4, "spr": "torpilli", "armor": 0.4 },

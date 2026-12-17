@@ -771,7 +771,8 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   const rng = s.rng;
   if (bossModTick(s, e, dt)) return 'walk';
   // sıradaki toplantı (balance.json boss.leave): sonra gelen boss başladıysa ödülsüz kalkar; boss'lar üst üste binmez
-  if (!s.ot && !e.seg && bossLeaves(e, s.bosses, BAL, s.ws.leaveNext)) {
+  // Mülakat Günü (ADR 0022): yenilmeyen boss çekilmez, kovalar
+  if (!s.ot && !s.iv && !e.seg && bossLeaves(e, s.bosses, BAL, s.ws.leaveNext)) {
     e.left = true;
     for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
     s.kill(e, true);
@@ -805,7 +806,7 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   }
   // trait: Kilitçioğlu süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek
   // sn sonra toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
-  if (e.type === 'm55' && s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
+  if (e.type === 'm55' && !s.iv && s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
     s.kill(e, true);
     s.banner('KİLİTÇİOĞLU TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.', false, true); // T21: kalktıktan sonra
     return 'walk';

@@ -39,6 +39,8 @@ export interface Loadout {
    */
   maxW?: number;
   pW?: number;
+  /** Survivor Mülakat Günü (ADR 0022, `survivor.json pasMax`): en çok pasif yuvası; yoksa sınırsız (bugünkü) */
+  maxP?: number;
   /**
    * Faz D karakter kiti (`systems/kits.ts`; yoksa bugünkü havuz): yasak ve başkasının imzası gelmez, yakın silah ×
    * `nearW`, imza değiştiricileri havuzda, ekranda imza ailesi kartı (imza sv artışı varken). `kmod` yürürlükteki, `kTaken` alınmış
@@ -141,6 +143,9 @@ export function evoHint(l: Pick<Loadout, 'w' | 'pas'>, o: CardOption): boolean {
   return false;
 }
 
+/** Dolu pasif yuvası sayısı (takaslılar dahil; sv 0 sayılmaz). */
+export const pasCount = (pas: Readonly<Record<string, number>>) =>
+  Object.values(pas).filter((v) => v > 0).length;
 /** Silah yuvası (`balance.json` promo.maxWeapons; çağrı anında okunur: TUNE denemesi). */
 export const maxWeapons = () => BAL.promo.maxWeapons;
 export const MAX_WEAPONS = BAL.promo.maxWeapons;
@@ -205,11 +210,12 @@ function basePool(
     }
   }
   if (o.only !== 'w') {
+    const pFull = pasCount(l.pas) >= (l.maxP ?? Infinity);
     for (const id in PD) {
       if (id in TRADE) continue; // `?faz2` nötr kabuğu PD'ye ekler; takaslılar aşağıda kendi ağırlığıyla
       const lv = l.pas[id] ?? 0;
       if (!lv && K?.yasakP?.includes(id)) continue; // Faz D / FK2: yasak pasif (elindeyse etkilenmez)
-      if (lv < PAS_MAX_LV)
+      if (lv < PAS_MAX_LV && (lv || !pFull))
         pool.push({
           kind: 'p',
           id,
@@ -231,7 +237,7 @@ function basePool(
         if (l.lockTrade?.has(id)) continue; // R16: hedefi bitmemiş takaslı
         const lv = l.pas[id] ?? 0;
         if (lv >= (TRADE[id].max ?? PAS_MAX_LV)) continue;
-        if (!lv && tc >= FAZ2.trade.maxDistinct) continue;
+        if (!lv && (tc >= FAZ2.trade.maxDistinct || pFull)) continue;
         pool.push({ kind: 'p', id, lv, wg: (lv ? FAZ2.trade.ownW : FAZ2.trade.newW) * (l.pW ?? 1) });
       }
     }
@@ -361,7 +367,8 @@ export function rollOptions(
  * `l` seçim uygulanmış loadout.
  */
 export function remainingAfter(opts: readonly CardOption[], o: CardOption, l: Loadout): CardOption[] {
-  const full = Object.keys(l.w).length >= (l.maxW ?? maxWeapons());
+  const full = Object.keys(l.w).length >= (l.maxW ?? maxWeapons()),
+    pFull = pasCount(l.pas) >= (l.maxP ?? Infinity);
   const k = cardKey(o);
   return opts.filter((x) => {
     if (cardKey(x) === k) return false;
@@ -370,6 +377,7 @@ export function remainingAfter(opts: readonly CardOption[], o: CardOption, l: Lo
     if (x.kind === 'evo' && (o.kind === 'evo' || !l.w[x.from])) return false;
     if (x.kind === 'w' && (l.w[x.id] ?? 0) !== x.lv) return false; // evrimleşen ya da seviyesi değişen silah
     if (x.kind === 'w' && !x.lv && full) return false;
+    if (x.kind === 'p' && !x.lv && pFull) return false;
     return true;
   });
 }

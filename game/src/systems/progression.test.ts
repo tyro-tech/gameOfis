@@ -336,3 +336,22 @@ describe('T30g: 3 kademe (parametric-progression §2)', () => {
     expect(pasDesc('x {v} y', undefined)).toBe('x {v} y');
   });
 });
+
+describe('pasif yuvası (Mülakat Günü maxP, ADR 0022)', () => {
+  it('yuvalar doluyken yeni pasif gelmez, sahip olunan yükselir', () => {
+    const pas = { tepsi: 1, terfi: 1, ayakkabi: 1, espresso: 1 };
+    for (let s = 0; s < 60; s++) {
+      const o = rollOptions({ w: { latte: 1 }, pas: { ...pas }, maxP: 4 }, new Rng(s), ALL);
+      expect(o.filter((x) => x.kind === 'p' && !(x.id in pas))).toEqual([]);
+    }
+  });
+  it('maxP yokken bugünkü (sınırsız)', () => {
+    const pas = { tepsi: 1, terfi: 1, ayakkabi: 1, espresso: 1 };
+    let fresh = 0;
+    for (let s = 0; s < 60; s++)
+      fresh += rollOptions({ w: { latte: 1 }, pas: { ...pas } }, new Rng(s), ALL).filter(
+        (x) => x.kind === 'p' && !(x.id in pas),
+      ).length;
+    expect(fresh).toBeGreaterThan(0);
+  });
+});

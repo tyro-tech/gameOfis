@@ -39,6 +39,8 @@ describe('boss-hush (T21)', () => {
   it('tür: boss ve gün sonu ertelenmez; ilerleme/ekonomi/hikâye kalıcı; tehlike ve süs anlık; boss bayraklı kart boss akışı', () => {
     expect(eventKind({ do: 'boss' })).toBe('pass');
     expect(eventKind({ do: 'boss', mid: 'x' })).toBe('pass'); // ara sahneli boss da ertelenmez
+    expect(eventKind({ do: 'iv' })).toBe('pass'); // Mülakat Günü imza olayı: sabit saat (ADR 0022)
+    expect(eventKind({ do: 'elite' })).toBe('pass');
     expect(eventKind({ do: 'end' })).toBe('pass');
     for (const d of ['hediye', 'onay', 'murat', 'cut']) expect(eventKind({ do: d })).toBe('keep');
     for (const d of ['banner', 'ring', 'storm']) expect(eventKind({ do: d })).toBe('event');

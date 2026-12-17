@@ -1,5 +1,6 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemadan doğdu (of_save_v1); ADR 0016 §3 ile sürümlü:
 // şema + göç zinciri + normalize `save-migrate.ts` (saf), burada disk (ana kayıt, yedek, bozuk kopya) ve yazma kilidi.
+import type { IvSave } from './interview-result';
 import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
 import { onTwinBought, type GradeSave, type Twin } from './faz3';
 import type { DaySecim, Tutum } from './choices';
@@ -123,6 +124,11 @@ export interface SaveData {
   seenOpening?: boolean;
   /** Fazla Mesai modu: kilit, ipucu, rekorlar, haftalık prim (systems/overtime.ts); eski kayıtta yok */
   ot?: OtSave;
+  /**
+   * Survivor Mülakat Günü sayaçları (ADR 0022; systems/interview-result.ts `ivOf`, NaN korumalı). Eski kayıtta yok:
+   * isteğe bağlı alan, şema artışı gerekmez.
+   */
+  iv?: IvSave;
   /** Faz 3 R20 Performans Notu: açık en yüksek, seçili, persona rozeti (systems/faz3.ts); eski kayıtta yok */
   grade?: GradeSave;
   /** Faz 3 R17 Başlangıç Zimmeti: seçili pasif id; Kıdem ikizinde yürürlükteki kalem. Eski kayıtta yok → Kıdem */

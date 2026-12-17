@@ -53,6 +53,7 @@ import OVERTIME_ from './overtime.json';
 import BOSS_LEAD_ from './boss-lead.json';
 import GOLD_ from './gold.json';
 import SOCIAL_ from './social.json';
+import SURVIVOR_ from './survivor.json';
 
 export type PersonaId =
   | 'pinar'
@@ -346,7 +347,12 @@ export interface Twist {
 export interface DayEvent {
   t: number;
   /** `cut`: yalnız ara sahne (`mid`), eylem yok (F4E Hikâye sabah duyurusu) */
-  do: 'banner' | 'ring' | 'storm' | 'hediye' | 'onay' | 'boss' | 'murat' | 'end' | 'cut';
+  /** `iv`: Survivor mülakat günü imza olayı (survivor.json events, `id`); `elite`: elit doğuşu (ADR 0022) */
+  do: 'banner' | 'ring' | 'storm' | 'hediye' | 'onay' | 'boss' | 'murat' | 'end' | 'cut' | 'iv' | 'elite';
+  /** imza olay id'si (`iv`) */
+  id?: string;
+  /** boss can çarpanı (mülakatçı, survivor.json bosses.finalHp) */
+  hp?: number;
   title?: string;
   sub?: string;
   mid?: string;
@@ -1294,3 +1300,85 @@ export interface GoldData {
   quip: number;
 }
 export const GOLD = GOLD_ as unknown as GoldData;
+
+/** Survivor Mülakat Günü (survivor.json; ADR 0022, docs/design/survivor-mode.md). Kod: systems/interview.ts. */
+export interface IvRow {
+  /** "HH:MM" yarım saat başı */
+  at: string;
+  types: string[];
+  /** görüşte/yolda tutulacak en az canlı sıradan düşman */
+  min: number;
+  /** doğuş aralığı (gerçek sn) */
+  gap: number;
+  /** nefes: grup doğmaz */
+  breath?: boolean;
+}
+export interface IvEventDef {
+  id: string;
+  at: string;
+  form: 'sweep' | 'ring' | 'stream';
+  type: string;
+  n: number;
+  doors?: number;
+  gaps?: number;
+}
+export interface IvFinale {
+  clear: number;
+  card: number;
+  first: number;
+  every: number;
+  max: number;
+  spd0: number;
+  spdUp: number;
+  spdEvery: number;
+  spdMax: number;
+  hpK: number;
+  svDiv: number;
+  hitCap: number;
+  reviveHp: number;
+  reviveInv: number;
+  push: number;
+  payEvery: number;
+  payStep: number;
+  payMax: number;
+  slow: number;
+  sc: number;
+  tint: string;
+  r: number;
+  dmg: number;
+}
+export interface SurvivorData {
+  on: boolean;
+  scale: number;
+  m55Cap: number;
+  budget: { T: number; N: number };
+  pasMax: number;
+  mix: number;
+  fill: number;
+  rows: IvRow[];
+  events: IvEventDef[];
+  elite: { sc: number; hp: number; ring: string };
+  elites: { at: string; type?: string }[];
+  bosses: { at: string[]; finalAt: string; finalHp: number; pool: string[] };
+  skip: string[];
+  /** tip tanıtım bandı (events.json `q`) → tip */
+  intro: Record<string, string>;
+  sweep: { spd: number; rows: number; gapX: number; gapY: number; life: number };
+  ring: { spd: number; closeT: number; stop: number; T: number; gap: number };
+  warn: number;
+  mark: number;
+  stream: number;
+  finale: IvFinale;
+  card: { first: number; next: number };
+  venue: string;
+  venues: Record<string, { top: string; q: string }>;
+  text: {
+    stamp: string;
+    inner: string;
+    sizi: { name: string; intro: string; lines: string[]; end: string };
+    hidden: { panel: string; say: string };
+    aday: { title: string; card: string; form: string };
+    sys: { done: string; retry: string; endure: string; badge: string; idle: string; hud: string };
+  };
+}
+export const SURVIVOR = SURVIVOR_ as unknown as SurvivorData;

@@ -48,6 +48,7 @@ import {
   type CutPanel,
   type DayEvent,
   type PersonaId,
+  SURVIVOR,
 } from '../data';
 import { Save } from '../systems/save';
 import { isSelfMurat, selfMod, selfMuratEvents } from '../systems/self-murat';
@@ -187,6 +188,27 @@ import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
+import { ivEvents, type RingPlan } from '../systems/interview';
+import {
+  formMove,
+  ivAgenda,
+  ivBlocksCards,
+  ivDraw,
+  ivElite,
+  ivEndure,
+  ivEvent,
+  ivFinaleStart,
+  ivGap,
+  ivKilled,
+  ivNeed,
+  ivSpawnN,
+  ivTick,
+  ivType,
+  newIvRun,
+  rowAt,
+  siziMove,
+  type IvRun,
+} from '../systems/interview-fx';
 import {
   BAL,
   bossDmgMul,
@@ -516,6 +538,15 @@ export interface Enemy {
   lead?: 'f' | 'x';
   slot?: number;
   fleeT?: number;
+  // ---- Survivor Mülakat Günü (ADR 0022; systems/interview-fx.ts) ----
+  /** kuşatma üyesi: halka merkezi, açısı, planı ve yaşı (gerçek sn); `max` sn sonra dağılır (alan silinir) */
+  form?: { cx: number; cy: number; ang: number; plan: RingPlan; T: number; max: number };
+  /** elit: renk halkalı, büyük, zarf düşürür */
+  elite?: boolean;
+  /** vuruş başına hasar tavanı (can) */
+  cap?: number;
+  /** Sizi Ararız */
+  sizi?: boolean;
 }
 export interface Player {
   x: number;
@@ -939,6 +970,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   mom = new Momentum();
   /** F6L grup doğuşu (systems/waves.ts); kapalıyken (`?groups=0`, eğitim, Fazla Mesai) null */
   waves: WaveDirector | null = null;
+  /** Survivor Mülakat Günü (ADR 0022; `RunConfig.iv`): kart, imza olaylar, 18:00 finali; kapalıyken null */
+  iv: IvRun | null = null;
+  private ivG: Phaser.GameObjects.Graphics | null = null;
   rule = 'pzt';
   /**
    * Sürükle-yürü joystick'i (CSS px). `id`: onu başlatan parmak (Phaser pointer id); yalnız o parmağın hareketi ve
@@ -1067,7 +1101,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.lineRng = streamRng(this.rng.seed, 'line');
     this.dropRng = streamRng(this.rng.seed, 'drop');
     this.drop = emptyDrop();
-    this.waves = makeWaves(this.rng.seed, this.tutorial, cfg.mode === 'overtime');
+    this.iv = cfg.iv ? newIvRun(this.rng.seed) : null;
+    this.waves = makeWaves(
+      this.rng.seed,
+      this.tutorial,
+      cfg.mode === 'overtime',
+      this.iv ? SURVIVOR.scale : undefined, // oyun sn / gerçek sn
+    );
     this.bullion = makeBullion(typeof location !== 'undefined' ? location.search : '', this.rng.seed, {
       rule: ruleOf(cfg, false),
       tutorial: this.tutorial,
@@ -1095,7 +1135,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       const q = typeof location !== 'undefined' ? location.search : '',
         sv = Save.data;
       this.f3 = !this.tutorial && faz3On(q);
-      this.grade = this.f3 && !this.otIn && !this.daily ? gradePick(sv) : 0; // Vaka: Not yok
+      this.grade = this.f3 && !this.otIn && !this.daily && !this.iv ? gradePick(sv) : 0; // Vaka, Mülakat: Not yok
       this.gfx = gradeFx(this.grade, faz2On(q));
       this.esnek = esnekP(sv, this.f3);
       this.kidemLv = kidemLv(sv, this.f3);
@@ -1118,7 +1158,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           dayIdx: Save.dayIdx(),
           finale: finaleSeen(sv), // oynanan kapsamın finali (F4H)
           tutorial: this.tutorial,
-          ot: !!this.otIn || !!this.daily,
+          ot: !!this.otIn || !!this.daily || !!this.iv, // Mülakat Günü: takvimsiz (ADR 0022)
         });
       this.shift = shiftGate(q);
       // R16: göç (geriye dönük hesap) run başında, bu run sayılmadan önce; sayaçlar run sonunda kayda
@@ -1230,10 +1270,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       latched: 0,
       bug: new BugState(),
     });
+    // Mülakat Günü (ADR 0022): takvim yok → gün kuralı Pazartesi, hafta 1 eğrisi, dünden etki yok, sabah yok; saat
+    // `survivor.json scale` (10 dk). Yenilmeyen boss çekilmez (bosses.ts `!s.iv`).
+    if (this.iv)
+      Object.assign(this, { rule: 'pzt', ws: weekScale(1), mod: null, morn: null, scale_: SURVIVOR.scale });
     this.trailG = this.add.graphics().setDepth(-900);
     // Gün Defteri (ADR 0021): dünkü olayların bayrakları ve etiket takma adları; `murat.kus` bugün Murat Bey'in elden çayını azaltır
     {
-      const dc = this.tut || this.tutorial ? {} : dayCtx(),
+      const dc = this.tut || this.tutorial || this.iv ? {} : dayCtx(),
         flags = new Set(dc.flags ?? []);
       if (KUS_HOOK) flags.add(KUS);
       this.teaMod = teaMod(this.mod, flags, isSelfMurat(this.persona));
@@ -1258,39 +1302,44 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     {
       const r = this.tutorial
         ? { agenda: null, curse: null }
-        : resolveDay(this.dayIn, typeof location !== 'undefined' ? location.search : '', Save.data);
+        : this.iv
+          ? { agenda: ivAgenda(this.persona, this.dayIn.agenda, location.search), curse: null } // Mülakat: gündem kalır, lanet yok (ADR 0022)
+          : resolveDay(this.dayIn, typeof location !== 'undefined' ? location.search : '', Save.data);
       this.agenda = r.agenda;
       // R20 Not ≥ 1: lanet zorunlu (kart atlanmışsa günün ilk adayı)
-      this.curse = this.tutorial
-        ? r.curse
-        : forcedCurse(this.gfx, r.curse, () =>
-            pickCurses(
-              {
-                persona: this.persona,
-                rule: DAYRULE[Save.dayIdx()].id,
-                week: Save.weekNo(),
-                morn: Save.data.morn,
-                mod: Save.data.next,
-              },
-              Save.data.day,
-              Save.data.runs,
-              Save.data.hist,
-            ),
-          );
+      this.curse =
+        this.tutorial || this.iv
+          ? r.curse
+          : forcedCurse(this.gfx, r.curse, () =>
+              pickCurses(
+                {
+                  persona: this.persona,
+                  rule: DAYRULE[Save.dayIdx()].id,
+                  week: Save.weekNo(),
+                  morn: Save.data.morn,
+                  mod: Save.data.next,
+                },
+                Save.data.day,
+                Save.data.runs,
+                Save.data.hist,
+              ),
+            );
       this.dfx = this.tutorial ? NO_FX : mergeFx(agendaOf(r.agenda), curseOf(this.curse));
     }
     {
       // Faz 2 R13: boss gündem maddeleri ("Ertelendi" çizelgeyi kaydırır); kapalıyken çizelge aynı
-      const plan = f2BossPlan(
-        this,
-        this.tutorial ? [] : shiftBosses(scaleEvents(evenBosses(EVENTS), this.dfx.ew), this.dfx.boss),
-      );
+      const plan = this.iv
+        ? { mods: {}, events: ivEvents(this.rng.seed, EVENTS) } // Mülakat: §2.3 saat senaryosu, boss maddesi yok
+        : f2BossPlan(
+            this,
+            this.tutorial ? [] : shiftBosses(scaleEvents(evenBosses(EVENTS), this.dfx.ew), this.dfx.boss),
+          );
       this.bmod = plan.mods;
       // Murat Bey oynanırken 10:30 çay ziyareti yerine onaylı sistem satırı (systems/self-murat.ts)
       // F4E E2: Hikâye diliminde sabah duyurusu (yalnız ara sahne olayı; kapalıyken çizelge aynı)
       const evs = withStoryEvents(
         plan.events,
-        !this.tutorial && this.sliceNow() ? storyEvents(Save.weekNo(), Save.dayIdx()) : [],
+        !this.tutorial && !this.iv && this.sliceNow() ? storyEvents(Save.weekNo(), Save.dayIdx()) : [],
       );
       this.timeline = new EventTimeline(selfMuratEvents(evs, this.persona, CHOICES.v2?.selfTea));
     }
@@ -1757,7 +1806,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.rule,
       this.rng,
       this.mod,
-      Save.weekNo(),
+      this.iv ? 1 : Save.weekNo(), // Mülakat Günü: takvimsiz, hafta 1 tip havuzu (ADR 0022)
       dossierOf(this.persona).nemesis,
       this.dfx.ew,
       bossOn,
@@ -1887,6 +1936,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * kalır; null → bu ziyaret yok (Lafı kes'ten sonra). Banner ve laf yalnız çay geldiyse (systems/npcs.ts eventBeat).
    */
   private doEvent(ev: DayEvent, came?: Npc | null) {
+    // Mülakat 18:00 finali: ekran temiz kalır (§3.2); T21 sessizliğinden geç çıkan kalıcı olay da sahaya inmez
+    if (this.iv?.finale) return;
+    if (this.iv && (ev.do === 'iv' || ev.do === 'elite' || ev.do === 'boss'))
+      this.iv.log.push({ id: ev.id ?? (ev.do === 'boss' ? `boss:${ev.type}` : ev.do), at: ev.t, t: this.t });
     switch (ev.do) {
       case 'ring':
         this.ring(ev.type!, ev.n!, ev.R!);
@@ -1900,7 +1953,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       case 'storm':
         this.storm(ev.n!);
         break;
+      case 'iv':
+        if (this.iv) ivEvent(this, this.iv, ev);
+        return; // kendi uyarısı var: banner/laf yok
+      case 'elite':
+        ivElite(this, ev);
+        return;
       case 'end': {
+        if (this.iv) return ivFinaleStart(this, this.iv); // Mülakat Günü: 18:00 Sizi Ararız (§3)
         // "GM çıkmadan kimse çıkamaz": GM ayaktaysa saat 17:59'da donar, yen ya da 60 sn dayan
         const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
         if (gm) {
@@ -1933,7 +1993,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           if (!this.manual) met[key] = n + 1;
           if (!this.bossMet.includes(ev.type!)) this.bossMet.push(ev.type!);
           const q = bossQuote(ev.type!, ev.quote ?? '', this.persona, { first, mode: this.cfg.mode });
-          spawnBoss(
+          const b = spawnBoss(
             this,
             ev.type!,
             ev.time ?? '',
@@ -1943,6 +2003,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
             vsShort(n), // bu modda 2. karşılaşmadan sonra kısa VS (≤ 1,1 sn)
             q.fixed, // Hikâye: VS sırası motorda (ADR 0021 A3)
           );
+          // Mülakat Günü: 17:30 mülakatçı (can × `bosses.finalHp`); devrilirse `met` (ADR 0022)
+          if (this.iv && ev.hp) {
+            b.hp = b.maxhp *= ev.hp;
+            this.iv.final = b;
+          }
         }
         break;
       default:
@@ -2123,13 +2188,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // boss giriş kalkanı (F5b): ilk 6 sn canın yarısının altına inen hasar ×0,1; kırpılan sayı gri
     const raw = d;
     d = gateDmg(e.hp, e.maxhp, d, gateAge(e, this.rt));
+    if (e.cap !== undefined) d = Math.min(d, e.cap); // Sizi Ararız: vuruş başına can payı tavanı (ADR 0022)
     const half = e.hp >= e.maxhp * 0.5;
     e.hp -= d;
     e.flash = 0.08;
     if (e.boss && !e.seg) this.ultiBar?.onBossHit(e, d / e.maxhp); // ulti: boss vuruşu doldurur (boss başına tavanlı)
     // boss evresi değişti (canın yarısı: Bedo öfkelenir, GM halka atar…): kısa renk flaşı (kozmetik)
     if (e.boss && !e.seg && half && e.hp < e.maxhp * 0.5 && e.hp > 0) this.bossPhase(e);
-    if (!e.boss && !e.line && !e.seg && (kx || ky) && bugKnock(e)) {
+    if (!e.boss && !e.line && !e.seg && !e.form && !e.sizi && (kx || ky) && bugKnock(e)) {
       const L = Math.hypot(kx, ky) || 1;
       e.kbx += (kx / L) * 60;
       e.kby += (ky / L) * 60;
@@ -2226,6 +2292,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       return;
     }
     this.p.kills++;
+    if (this.iv) ivKilled(this, this.iv, e); // Mülakat: elit zarfı, mülakatçı, Sizi Ararız (gizli son)
     if (this.gl) goalKill(this.gl, wid); // R16 kw:<silah>
     if (e.otb) this.ot?.run.onKill();
     perkKill(this);
@@ -2489,6 +2556,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   step(dt: number) {
     if (this.dying) return this.dyingTick(dt); // T24 ölüm anı: dünya, saat, hasar donuk; yalnız animasyon sayacı
     if (this.ot && (this.ot.run.hold || this.ot.run.over)) return; // Fazla Mesai kartı: dünya donuk
+    if (this.iv && this.iv.card > 0) {
+      this.iv.card -= dt; // Mülakat kartı (§6): dünya donuk, dokunuş geçer (UIScene `card` = 0)
+      return;
+    }
     this.ptlog?.tick(this, dt);
     choiceTick(this); // Faz E: süreli seçim etkisi bitince yeniden hesap
     const p = this.p,
@@ -2523,14 +2594,17 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (this.introReply && this.rt > this.introReply.until) this.introReply = null; // kart cevabı unutulur
     // saat kilidi (seviye kaynakları sahiplerinden): Kilitçioğlu karşılaşması (`clockHold`), GM mesaisi, lider
     const C = this.clk;
+    // Mülakat Günü (ADR 0022): saat boss için durmaz; Kilitçioğlu'nun kilidi en çok `survivor.json m55Cap` gerçek sn
+    const iv = this.iv,
+      m55Ok = (b: Enemy) => !iv || this.rt - (b.born ?? this.rt) <= SURVIVOR.m55Cap;
     C.set(
       'm55',
-      this.bosses.some((b) => !b.dead && !!b.enc?.holds.has('m55')),
+      this.bosses.some((b) => !b.dead && !!b.enc?.holds.has('m55') && m55Ok(b)),
     );
-    C.set('boss', !this.ot && bossHoldsClock(this.bosses, this.rt)); // F5O: her boss saati tutar
+    C.set('boss', !this.ot && !iv && bossHoldsClock(this.bosses, this.rt)); // F5O: her boss saati tutar
     C.set('gm', this.overtime > 0);
-    C.set('lead', leadHolds(this)); // BL1
-    this.hold = C.held;
+    C.set('lead', !iv && leadHolds(this)); // BL1
+    this.hold = C.held || !!iv?.finale; // 18:00 finali: saat 18:00'de kalır
     if (this.leaveT > 0 && (this.leaveT -= wdt) <= 0) return this.endOvertime();
     if (this.overtime > 0) {
       const gm = this.bosses.find((b) => b.type === 'gm' && !b.dead);
@@ -2584,26 +2658,34 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     // spawn
     this.spawnT -= this.lead ? wdt * leadSpawnMul(this) : wdt; // BL1: lider varken dalga durur (spawnMul)
-    if (this.spawnT <= 0 && !this.ot) {
+    if (this.spawnT <= 0 && !this.ot && !iv?.finale) {
       const bossOn = this.bosses.some((b) => !b.dead && !b.seg);
+      // Mülakat Günü: yarım saat satırı (survivor.json rows): dalga + en az canlıya eksik, satırın tipleri, aralığı
+      const row = iv ? rowAt(this.t) : null,
+        base = iv ? ivSpawnN(this, row) : waveSize(this.t);
       // F6L: grup kipinde bütçenin `waves.share`'ı kasaya (aşağıda kapıdan dökülür), kalanı şimdi gezgin
-      const n = this.waves ? wavesFeed(this, this.waves, waveSize(this.t), bossOn) : waveSize(this.t);
+      const n = this.waves ? wavesFeed(this, this.waves, base, bossOn) : base;
       for (let i = 0; i < n && !this.full(WAVE_CAP); i++) {
-        const ty = this.waveType(bossOn);
+        const ty = row ? ivType(this, row, bossOn) : this.waveType(bossOn);
         // F6L: dolgu tipi (ufak, hızlı) açık grubun kapısına serpiştirilir; kapalıyken çağrı yok, RNG aynı
         if (!spawnBug(this, ty) && !(this.waves && wavesFill(this, this.waves, ty))) this.spawnRing(ty);
       }
       // açılışın heyecanı düşman sayısından değil senaryo ve repliklerden gelir (Cenk: "çok düşman geliyor,
       // yetişemiyorsun"); işe alışma temas hasarını kısar, doğmayı az kısar
       const spawnEase = this.ws.ease ? spawnEaseMul(this.t) : 1; // ilk dakikalar biraz seyrek (Cenk: "bir tık daha kolay, abartmadan")
-      this.spawnT =
-        spawnGap(this.t) /
-        spawnEase /
-        this.ws.spawn /
-        this.dfx.spawn /
-        (this.tutorial ? 1 : this.mom.spawnMul);
+      this.spawnT = row
+        ? ivGap(this, row)
+        : spawnGap(this.t) /
+          spawnEase /
+          this.ws.spawn /
+          this.dfx.spawn /
+          (this.tutorial ? 1 : this.mom.spawnMul);
     }
-    if (this.waves && !this.ot) wavesStep(this, this.waves, WAVE_CAP); // F6L: kapıdan grup dökümü
+    if (this.waves && !this.ot && !iv?.finale) wavesStep(this, this.waves, WAVE_CAP); // F6L: kapıdan grup dökümü
+    if (iv) {
+      ivTick(this, iv, raw, wdt); // imza olaylar, işaretler, 18:00 finali
+      if (this.over) return;
+    }
     // input
     this.joyV = joySmooth(this.joyV, joyVec(this.joy), dt, JOY.tau);
     let ix = this.joyV.x,
@@ -2716,7 +2798,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       if (this.over) return;
     }
     if (this.lead) leadStep(this, raw); // BL1 Boss lider: maiyet, kaçış, süre/öfke, balon akışı
-    if (this.dens) densStep(this, raw); // T7: boss sırasında ikame, boss sonrası geri dönüş dalgası
+    // T7: boss sırasında ikame, boss sonrası geri dönüş dalgası (Mülakat 18:00 finalinde yok: ekran temiz kalır, §3.2)
+    if (this.dens && !this.iv?.finale) densStep(this, raw);
     // ulti: süre/etki (gerçek dt, ağır çekimde donar), çubuğun taban dolumu (oyun sn; saat durunca da dolar)
     if (this.ultiBar) {
       ultiStep(this, raw, raw * this.scale_, frozen);
@@ -2744,7 +2827,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (!this.tut) this.openingBeats();
     // gün başlığı "PAZARTESİ · HAFTA 1" + kural (+ dünkü twist'in etkisi): karaktere özel "MESAİ BAŞLADI"
     // okunduktan sonra (prototipte 1,6 sn'ydi, ikisi üst üste biniyordu)
-    if (!this.dayBanner && !this.tut && this.rt >= 4.5) {
+    // Mülakat Günü (ADR 0022): takvim yok, gün başlığı yok (künye mülakat kartında)
+    if (!this.dayBanner && !this.tut && !this.iv && this.rt >= 4.5) {
       this.dayBanner = true;
       if (this.t < 40)
         this.banner(
@@ -2766,7 +2850,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (this.revealing) this.bossIntroAt = this.rt;
     const calm = inBossCalm(this.rt - this.bossIntroAt);
     if (
-      canOpen(this.pendingLv, this.choosing || this.cutting || this.revealing || calm, this.rt, this.lvlReady)
+      canOpen(
+        this.pendingLv,
+        this.choosing || this.cutting || this.revealing || calm || ivBlocksCards(this.iv),
+        this.rt,
+        this.lvlReady,
+      )
     )
       this.openLevelUp();
   }
@@ -2808,6 +2897,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         e.life! -= dt;
         e.face = e.line.vx < 0 ? -1 : 1;
         if (e.life! <= 0) this.kill(e, true);
+      } else if (e.form) {
+        formMove(e, dt); // Mülakat kuşatması: halka içe yürür, duruşta bekler, süre dolunca serbest
+      } else if (e.sizi) {
+        if (this.iv) siziMove(this, this.iv, e, dt, ultiSlow(this)?.e ?? 1); // Sizi Ararız: kovalar, temas iv kuralı
       } else {
         const D = ED[e.type];
         let tx = p.x,
@@ -3127,6 +3220,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     drawBugGround(this, this.trailG);
     const p = this.p;
     if (!p) return;
+    if (this.iv) ivDraw(this, this.iv, (this.ivG ??= this.add.graphics().setDepth(-899)));
     const z = this.cameras.main.zoom; // canlılar 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
     this.fxUp = upScale(z);
     for (const e of this.en) {
@@ -3713,7 +3807,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   // ---------- level up ----------
   /** Seviye `lv`'den sonraki terfinin puan eşiği (eğitimde erken indirim yok; R19 Danışman çarpanı). */
   private need = (lv: number) =>
-    (((this.ot || this.otIn) && otNeed(lv, BAL.xp)) || xpNeed(lv, !this.tutorial)) * this.cfx.xpNeed; // T38 ot bütçesi
+    (((this.ot || this.otIn) && otNeed(lv, BAL.xp)) ||
+      (this.iv && ivNeed(lv)) ||
+      xpNeed(lv, !this.tutorial)) * this.cfx.xpNeed; // T38 ot bütçesi; Mülakat Günü bütçesi survivor.json budget
   /**
    * Seviye sayacını `systems/card-pace.ts` ile yürüt (T6): SV, puan, eşik ve bekleyen terfi tek yerde değişir.
    * Seviye arttıysa yeni kariyer basamağı (HUD unvanı, kartta "Yeni unvan") ve Faz D stat basamağı.
@@ -4177,6 +4273,94 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (f.done) this.end(false);
   }
 
+  /** Run'ın olguları (gün kuralı ve Mülakat Günü aynı alanlarla; kayıt etkisi `applyResult`). */
+  private runResult(win: boolean): RunResult {
+    const p = this.p;
+    return {
+      win,
+      kills: p.kills,
+      level: p.level,
+      t: this.t,
+      rule: this.rule,
+      week: this.iv ? 1 : Save.weekNo(),
+      gmLeft: this.gmLeft,
+      bonus: this.bonusPay,
+      persona: this.persona,
+      killer: this.killer,
+      secs: this.rt,
+      bosses: this.bossLog,
+      met: this.bossMet,
+      perks: { ...this.perks },
+      agenda: this.agenda,
+      curse: this.curse,
+      f2pay: runPay(this.f2), // Faz 2 Atla (kapalıyken 0)
+      f2skips: this.f2.skips,
+      grade: this.grade, // R20 (0 = yok)
+      ...f3Run(f3Gates(location.search), this.contract), // R19 (kapalıyken boş)
+      bullion: bullionBag(this), // F6W gram altın (kapalıyken / hiç yoksa yok)
+    };
+  }
+  private runGoals() {
+    return this.gl ? { gl: this.gl, t: this.t, w: this.w, ctx: goalCtxOf(location.search) } : null;
+  }
+
+  /**
+   * Survivor Mülakat Günü (ADR 0022): takvimsiz tek gün. 18:00'e ulaşmak "mülakat tamamlandı" (`win`), öncesinde ölüm
+   * fesih; akşam kapanışı, hafta sonu, "Kal?" yok. Tutanak "Aday Değerlendirme Formu" (UIScene, `msg.iv`).
+   */
+  endInterview(win: boolean) {
+    const iv = this.iv!;
+    ptEnd(this, win ? 'win' : 'dead');
+    this.over = true;
+    this.joy = null;
+    Audio.sfx(iv.done ? 'win' : 'lose');
+    if (iv.done) Haptic.win();
+    else Haptic.lose();
+    const run = this.runResult(iv.done),
+      e = {
+        done: iv.done,
+        met: iv.met,
+        hidden: iv.hidden,
+        endured: iv.finale?.T ?? 0,
+        endure: ivEndure(iv),
+      },
+      { fx, text } = Save.apply((sv) => {
+        const fx = applyResult(sv, this.cfg, {
+          rule: 'interview',
+          run,
+          iv: e,
+          goals: this.runGoals(),
+        }) as Extract<ResultFx, { rule: 'interview' }>;
+        // ölümde fesih metni (öldüren + kapanış satırları); 18:00 sonrası onaylı run sonu paneli
+        const text = iv.done
+          ? SURVIVOR.text.sizi.end
+          : overText(
+              sv,
+              false,
+              false,
+              null,
+              this.killer,
+              closeLines(sv, firedHour(this.t, null), () => this.rng.next()),
+            );
+        return { fx, text };
+      });
+    Save.write();
+    this.events.emit('over', {
+      win: iv.done,
+      total: fx.pay.total,
+      pay: fx.pay,
+      twist: null,
+      weekEnd: false,
+      killer: this.killer,
+      best: MetaSettings.best(this.t),
+      text,
+      finale: false,
+      storyEnd: false,
+      goals: fx.goals,
+      iv: { done: iv.done, hidden: iv.hidden, badgeNew: fx.badgeNew, endure: e.endure, idle: this.pendingLv },
+    });
+  }
+
   /** Gün kuralı (Survivor, eğitim): tutanak, akşam kapanışı, "Kal?" kartı. */
   endDay(win: boolean) {
     ptEnd(this, win ? 'win' : 'dead'); // T23 (Fazla Mesai 'otOver' olayından)
@@ -4187,34 +4371,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     else Haptic.lose();
     const p = this.p,
       friday = Save.dayIdx() === 4,
-      run: RunResult = {
-        win,
-        kills: p.kills,
-        level: p.level,
-        t: this.t,
-        rule: this.rule,
-        week: Save.weekNo(),
-        gmLeft: this.gmLeft,
-        bonus: this.bonusPay,
-        persona: this.persona,
-        killer: this.killer,
-        secs: this.rt,
-        bosses: this.bossLog,
-        met: this.bossMet,
-        perks: { ...this.perks },
-        agenda: this.agenda,
-        curse: this.curse,
-        f2pay: runPay(this.f2), // Faz 2 Atla (kapalıyken 0)
-        f2skips: this.f2.skips,
-        grade: this.grade, // R20 (0 = yok)
-        ...f3Run(f3Gates(location.search), this.contract), // R19 (kapalıyken boş)
-        bullion: bullionBag(this), // F6W gram altın (kapalıyken / hiç yoksa yok)
-      };
+      run = this.runResult(win);
     const res: ShiftResult = {
       rule: 'day',
       run,
       friday,
-      goals: this.gl ? { gl: this.gl, t: this.t, w: this.w, ctx: goalCtxOf(location.search) } : null,
+      goals: this.runGoals(),
       // F4B: Hikâye dilimi (ocak bayrağı + Survivor/Hikâye + Pınar): Cuma sabit twist'i + pano
       slice: this.sliceNow() ? this.cfg.mode : null,
     };
@@ -4291,6 +4453,8 @@ const END_RULE: Record<ResultRule, (g: GameScene, win: boolean) => void> = {
     ptEnd(g, win ? 'win' : 'dead');
     if (g.daily) dailyEnd(g, g.daily, g.dailyFirst, win);
   },
+  // ADR 0022 Survivor Mülakat Günü: takvimsiz tek gün (systems/interview-result.ts)
+  interview: (g, win) => (g.iv ? g.endInterview(win) : g.endDay(win)),
 };
 
 export type { Option };

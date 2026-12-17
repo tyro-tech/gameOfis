@@ -67,9 +67,15 @@ export const hushed = (s: Pick<HushNow, 'bossOn' | 'since'>, b: Balance = BAL) =
 export const keepsEvent = (ev: { do: string; mid?: string; keep?: boolean }) =>
   ev.keep === true || !!ev.mid || (KEEP_DO as readonly string[]).includes(ev.do);
 
-/** Gün olayının türü: boss ve gün sonu hiç ertelenmez; kalıcılar sıraya, gerisi (halka, fırtına, düz kart) tek yuvaya. */
+/**
+ * Hiç ertelenmeyen olaylar: boss, gün sonu ve Mülakat Günü'nün sabit saatli doğuşları (ADR 0022: imza olay `iv`, elit;
+ * kart değil, kendi uyarı rozeti var; tablo saatinde ±2 oyun sn başlamalı, `survivor-mode.md` §2.3 kabul 1).
+ */
+export const PASS_DO: readonly DayEvent['do'][] = ['boss', 'end', 'iv', 'elite'];
+
+/** Gün olayının türü: `PASS_DO` hiç ertelenmez; kalıcılar sıraya, gerisi (halka, fırtına, düz kart) tek yuvaya. */
 export const eventKind = (ev: { do: string; mid?: string; keep?: boolean }): HushKind =>
-  ev.do === 'boss' || ev.do === 'end' ? 'pass' : keepsEvent(ev) ? 'keep' : 'event';
+  (PASS_DO as readonly string[]).includes(ev.do) ? 'pass' : keepsEvent(ev) ? 'keep' : 'event';
 
 /**
  * Bildirim kartının türü: boss akışı kartı (`boss` bayrağı) ya da sıradan kart (tehlike ve sistem satırı dahil). Kalıcı

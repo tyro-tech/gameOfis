@@ -13,6 +13,7 @@ import {
   PERKS,
   PERSONA,
   ROSTER,
+  SURVIVOR,
   WD,
   careerTitle,
   type AnyPersonaId,
@@ -257,6 +258,9 @@ export class ServiceRecordScene extends Phaser.Scene {
     const f3 = faz3On(location.search),
       gOpen = f3 ? gradeOpen(sv) : 0;
     if (gOpen) tiles.push(['Performans Notu', `${gOpen}/${gradeMax()}`]);
+    // ADR 0022 Mülakat Günü: tamamlanan mülakat + gizli son rozeti (Sizi Ararız devrildi; nötr sistem satırı)
+    if (sv.iv?.runs) tiles.push(['Mülakat', `${sv.iv.done}/${sv.iv.runs}`]);
+    if (sv.iv?.sizi) tiles.push([SURVIVOR.text.sys.badge, `${sv.iv.sizi} kez`]);
     // masaüstünde (§6.2) kutucuklar tam genişlikte 4 sütun, telefonda 2
     const tc = G ? 4 : 2,
       tw = (colW - 8 * (tc - 1)) / tc;

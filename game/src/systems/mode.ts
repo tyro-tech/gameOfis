@@ -12,7 +12,8 @@ import type { PersonaId } from '../data';
  */
 export const MODE_IDS = ['story', 'survivor', 'overtime', 'daily', 'tutorial'] as const;
 export type ModeId = (typeof MODE_IDS)[number];
-export type ResultRule = 'day' | 'overtime' | 'daily';
+/** `interview`: Survivor Mülakat Günü (ADR 0022; mod verisinde değil, `RunConfig.iv` seçer) */
+export type ResultRule = 'day' | 'overtime' | 'daily' | 'interview';
 
 export interface ModeDef {
   id: ModeId;

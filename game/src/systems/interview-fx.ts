@@ -1,0 +1,444 @@
+/**
+ * Survivor Mülakat Günü sahne yapıştırıcısı (ADR 0022; tasarım docs/design/survivor-mode.md §2–§3, §6). Saf kurallar
+ * `systems/interview.ts`, kayıt etkisi `systems/interview-result.ts`; burası GameScene'e dokunan kısım: mülakat kartı
+ * beklemesi, satır doğuşu, imza olayları (süpürme, kuşatma, akın), elitler, 18:00 "Sizi Ararız" finali ve tutanak.
+ * Bayrak kapalıyken (`RunConfig.iv` yok) hiçbir fonksiyon çağrılmaz; Hikâye ve Fazla Mesai bugünkü gibi.
+ */
+import Phaser from 'phaser';
+import { ED, SURVIVOR, type DayEvent, type IvRow } from '../data';
+import { PACE } from './meta';
+import type { Enemy, GameScene } from '../scenes/GameScene';
+import { Audio } from './audio';
+import { BAL, bossHpW, bossRampMul, waveSize } from './balance';
+import { streamRng } from './gen';
+import type { Rng } from './rng';
+import { readTime } from './speech';
+import { spawnDist } from './spawn-ring';
+import { warnIcon } from './waves';
+import type { WarnSrc } from './waves-fx';
+import { budgetNeed, type ModeBudget } from './xp-budget';
+import {
+  cardDur,
+  ivEventDef,
+  ringPlan,
+  ringR,
+  rowAt,
+  rowDeficit,
+  siziAng,
+  siziCount,
+  siziHp,
+  siziPay,
+  siziSlowComp,
+  siziSpeed,
+  sweepDir,
+  sweepPlan,
+  type SiziState,
+} from './interview';
+import { ivOf } from './interview-result';
+import { pickAgenda, resolveDay } from './agenda';
+import { remember } from './gen';
+import { Save } from './save';
+
+const TAU = Math.PI * 2;
+
+/** Uyarı rozeti kaynağı: üyeler (süpürme, kuşatma) ya da kapı açısı (akın; üyeler henüz doğmadı). */
+interface IvWarn {
+  members: Enemy[];
+  ang?: number;
+  /** rozetin yandığı ve söndüğü gerçek sn (`GameScene.rt`) */
+  from: number;
+  until: number;
+  t0: number;
+  icon: string;
+  n: number;
+}
+/** Kuşatma yer işareti: merkez, duruş yarıçapı, boşluklar (yalnız çizim). */
+interface IvMark {
+  x: number;
+  y: number;
+  R: number;
+  half: number;
+  gaps: number[];
+  t: number;
+  T: number;
+}
+
+export interface IvRun {
+  /** mülakat kartının kalan gerçek sn'si (0: oyun akar) */
+  card: number;
+  /** kart ilk kez mi gösterildi (İç ilan satırı) */
+  first: boolean;
+  venue: string;
+  /** 18:00'e ulaşıldı (mülakat tamamlandı) */
+  done: boolean;
+  /** mülakatçı (17:30 boss'u) yenildi */
+  met: boolean;
+  /** Sizi Ararız'lardan biri devrildi (gizli son) */
+  hidden: boolean;
+  final: Enemy | null;
+  finale: (SiziState & { clear: number; sayT: number }) | null;
+  sizi: Enemy[];
+  /** temas sonrası dokunulmazlık (gerçek sn) ve bitişe kalan (−1: yok) */
+  inv: number;
+  ending: number;
+  warns: IvWarn[];
+  marks: IvMark[];
+  pend: { at: number; fn: () => void }[];
+  /** imza olay / elit / boss başlangıç kaydı (oyun sn: plan `at`, gerçekleşen `t`; bot kapısı §2.3 kabul 1) */
+  log: { id: string; at: number; t: number }[];
+  rng: Rng;
+}
+
+/** Run başı (init): kart süresi ilk görüşte uzun. Kayıtta `iv.runs` 0 ise ilk görüş. */
+export function newIvRun(seed: number): IvRun {
+  const first = Save.apply((sv) => ivOf(sv).runs) === 0;
+  return {
+    card: cardDur(!first),
+    first,
+    venue: SURVIVOR.venue,
+    done: false,
+    met: false,
+    hidden: false,
+    final: null,
+    finale: null,
+    sizi: [],
+    inv: 0,
+    ending: -1,
+    warns: [],
+    marks: [],
+    pend: [],
+    log: [],
+    rng: streamRng(seed, 'iv:fx'),
+  };
+}
+
+/**
+ * Günün gündemi (ADR 0022: gündem kalır, lanet yok). Takvim yok: bağlam hafta 1 Pazartesi, katman tohumu kayıttaki
+ * gün + mesai sayısı, dünkü gündem gelmez (`hist`). İlk mülakatta gündem yok (eski "ilk gün yok" kuralı). Test kancası
+ * `?agenda=` / sahne verisi önce.
+ */
+export function ivAgenda(persona: string, hook: string | null | undefined, search: string): string | null {
+  const r = resolveDay({ agenda: hook }, search, {});
+  if (r.agenda || hook === 'none' || new URLSearchParams(search).get('agenda') === 'none') return r.agenda;
+  return Save.apply((sv) => {
+    if (ivOf(sv).runs === 0) return null;
+    const a = pickAgenda(
+      { persona, rule: 'pzt', week: 1, morn: null, mod: null },
+      sv.day,
+      sv.runs,
+      sv.hist,
+    ).id;
+    sv.hist = remember(sv.hist ?? {}, 'agenda', persona, a);
+    return a;
+  });
+}
+
+/** Mülakat Günü terfi eşiği: gün bütçesi, `survivor.json budget` (T, N) üstüne yazılır (T39/T40 kuralları aynı). */
+export function ivNeed(lv: number): number {
+  const B = { ...(BAL.xp.budget as ModeBudget), ...SURVIVOR.budget };
+  return budgetNeed(lv, B, BAL.xp.salary.frac / BAL.xp.salary.T);
+}
+
+/** Satırın türü: `mix` olasılıkla satırın tiplerinden, yoksa günün havuzundan (böcek ve boss kuralları orada). */
+export function ivType(g: GameScene, row: IvRow, bossOn: boolean): string {
+  if (row.types.length && g.rng.next() < SURVIVOR.mix) return g.rng.pick(row.types);
+  return g.waveType(bossOn);
+}
+
+/** Satır doğuşu: dalga boyu + en az canlıya eksiğin `fill` payı. Nefeste 0. */
+export function ivSpawnN(g: GameScene, row: IvRow | null): number {
+  if (!row || row.breath) return 0;
+  let alive = 0;
+  for (const e of g.en) if (!e.dead && !e.boss && !e.seg) alive++;
+  return waveSize(g.t) + rowDeficit(alive, row, SURVIVOR.fill);
+}
+
+/** Satırın doğuş aralığı (gerçek sn; momentum ve hafta çarpanı bugünkü gibi bölünür). */
+export const ivGap = (g: GameScene, row: IvRow | null) =>
+  (row?.gap ?? 1) / Math.max(0.2, g.ws.spawn * g.dfx.spawn * g.mom.spawnMul);
+
+export { rowAt };
+
+/** Oyuncunun hareket açısı (duruyorsa baktığı yön). */
+const moveAng = (g: GameScene) => Math.atan2(g.p.dy || 0, g.p.dx || g.p.face || 1);
+
+/** İmza olayı (`do: 'iv'`): süpürme / kuşatma / akın. Uyarı rozeti görüşe girişten `warn` sn önce yanar. */
+export function ivEvent(g: GameScene, iv: IvRun, ev: DayEvent) {
+  const d = ivEventDef(ev.id);
+  if (!d) return;
+  const v = g.view(),
+    S = SURVIVOR,
+    icon = warnIcon(d.type);
+  if (d.form === 'sweep') {
+    const doors = Math.max(1, d.doors ?? 1),
+      dir0 = sweepDir(v.w, v.h, iv.rng.next());
+    for (let k = 0; k < doors; k++) {
+      const dir = k ? { x: -dir0.x, y: -dir0.y } : dir0,
+        n = Math.round(d.n / doors),
+        plan = sweepPlan(v.w, v.h, dir, n, S.sweep, S.warn),
+        members: Enemy[] = [];
+      for (const m of plan) {
+        if (g.full(BAL.enemy.cap)) break;
+        const e = g.spawn(d.type, g.p.x + m.x, g.p.y + m.y);
+        e.line = { vx: dir.x * S.sweep.spd, vy: dir.y * S.sweep.spd };
+        e.life = m.life;
+        e.wob = 0;
+        members.push(e);
+      }
+      iv.warns.push({ members, from: g.rt, until: g.rt + S.warn + 1, t0: g.rt, icon, n: members.length });
+    }
+  } else if (d.form === 'ring') {
+    const plan = ringPlan(v.w, v.h, d.n, moveAng(g), d.gaps ?? 1, S.ring, S.mark, ED[d.type]?.r ?? 8),
+      cx = g.p.x,
+      cy = g.p.y,
+      members: Enemy[] = [];
+    for (const a of plan.angs) {
+      const e = g.spawn(d.type, cx + Math.cos(a) * plan.R0, cy + Math.sin(a) * plan.R0);
+      e.form = { cx, cy, ang: a, plan, T: 0, max: S.ring.T };
+      e.wob = 0;
+      members.push(e);
+    }
+    iv.marks.push({ x: cx, y: cy, R: plan.stop, half: plan.half, gaps: plan.gaps, t: 0, T: S.mark + 0.6 });
+    iv.warns.push({
+      members,
+      from: g.rt + Math.max(0, S.mark - S.warn),
+      until: g.rt + S.mark + 1,
+      t0: g.rt,
+      icon,
+      n: members.length,
+    });
+  } else {
+    // akın: iki karşı kapıdan, `warn` sn sonra `stream` sn boyunca dökülür
+    const a0 = iv.rng.next() * TAU,
+      doors = Math.max(1, d.doors ?? 1),
+      per = Math.ceil(d.n / doors);
+    for (let k = 0; k < doors; k++) {
+      const ang = a0 + (k * TAU) / doors;
+      iv.warns.push({ members: [], ang, from: g.rt, until: g.rt + S.warn, t0: g.rt, icon, n: per });
+      for (let i = 0; i < per; i++)
+        iv.pend.push({
+          at: g.rt + S.warn + (i * S.stream) / per,
+          fn: () => {
+            if (!g.full(BAL.enemy.cap)) g.spawnGate(d.type, ang + (iv.rng.next() * 2 - 1) * 0.12, 24);
+          },
+        });
+    }
+  }
+}
+
+/** Elit (§2.3): sıradan tip ×`sc` boy, can ×`hp`, renk halkası; ölünce zarf. */
+export function ivElite(g: GameScene, ev: DayEvent) {
+  const E = SURVIVOR.elite,
+    e = g.spawnRing(ev.type ?? 'zombie');
+  e.elite = true;
+  e.spr.setScale(e.spr.scaleX * E.sc);
+  e.r *= E.sc;
+  e.hp = e.maxhp *= E.hp;
+}
+
+/** Ölüm kancası (GameScene.kill, sessiz değilse): elit zarfı, mülakatçı, Sizi Ararız. */
+export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
+  if (e.elite) g.dropPick('zarf', e.x, e.y);
+  if (e === iv.final) iv.met = true;
+  if (e.sizi && !iv.hidden) {
+    iv.hidden = true;
+    iv.ending = 1.2;
+    Audio.sfx('win');
+  }
+}
+
+/** 18:00 ('end' olayı): ekran temizlenir, kısa giriş kartı, Sizi Ararız sayacı başlar. Saat 18:00'de kalır. */
+export function ivFinaleStart(g: GameScene, iv: IvRun) {
+  if (iv.done) return;
+  iv.done = true;
+  g.t = Math.max(g.t, 900);
+  for (const e of g.en) if (!e.dead) g.kill(e, true);
+  for (const b of g.ebul) b.spr?.destroy();
+  g.ebul = [];
+  g.bands = [];
+  iv.warns = [];
+  iv.marks = [];
+  iv.pend = [];
+  for (const gm of g.gems) gm.mag = true;
+  iv.finale = { T: 0, n: 0, clear: SURVIVOR.finale.clear, sayT: 4 };
+  g.banner(SURVIVOR.text.sys.done, '', true, true);
+  g.slowmo = 1.6;
+  g.events.emit('bossintro', {
+    type: 'sizi',
+    name: SURVIVOR.text.sizi.name,
+    time: '18:00',
+    quote: SURVIVOR.text.sizi.intro,
+    mod: null,
+    reply: null,
+    short: true,
+    fixed: true,
+  });
+  Audio.sfx('boss');
+}
+
+/** Sizi Ararız canı: run'ın CEO canı (saat sonu rampası, hafta çarpanı) × `hpK` × SV / `svDiv`. */
+function siziHpNow(g: GameScene) {
+  const gm = (ED.gm?.hp ?? 1) * PACE.bossHp * g.ws.boss * bossRampMul(900, 'gm') * bossHpW('gm');
+  return siziHp(gm, g.p.level);
+}
+
+function spawnSizi(g: GameScene, iv: IvRun) {
+  const F = SURVIVOR.finale,
+    v = g.view(),
+    a = siziAng(g.p.dx || g.p.face || 1, g.p.dy || 0) + (iv.rng.next() * 2 - 1) * 0.5,
+    R = spawnDist(v.w, v.h, a),
+    e = g.spawn('sizi', g.p.x + Math.cos(a) * R, g.p.y + Math.sin(a) * R);
+  e.sizi = true;
+  e.hp = e.maxhp = siziHpNow(g);
+  e.cap = F.hitCap * e.maxhp;
+  e.r = F.r;
+  e.dmg = 0; // temas kendi kuralıyla (ivTick): yalnız Kıdem Tazminatı korur
+  e.wob = 0;
+  e.tint0 = parseInt(F.tint.slice(1), 16);
+  iv.sizi.push(e);
+  iv.finale!.n++;
+}
+
+/** Sizi Ararız hareketi (updEnemies): oyuncuya doğru, hız oyuncu hızına göre; ulti yavaşlatması `slow` payıyla. */
+export function siziMove(g: GameScene, iv: IvRun, e: Enemy, wdt: number, slowE: number) {
+  if (!iv.finale) return;
+  const p = g.p,
+    dx = p.x - e.x,
+    dy = p.y - e.y,
+    L = Math.hypot(dx, dy) || 1,
+    sp = p.spd * siziSpeed(iv.finale.T) * siziSlowComp(slowE);
+  e.x += (dx / L) * sp * wdt;
+  e.y += (dy / L) * sp * wdt;
+  e.face = dx < 0 ? -1 : 1;
+}
+
+/** Kuşatma üyesinin hareketi: halka merkezine göre içe yürür, duruşta bekler, süre dolunca serbest kovalar. */
+export function formMove(e: Enemy, wdt: number) {
+  const f = e.form!;
+  f.T += wdt;
+  if (f.T >= f.max) {
+    delete e.form;
+    return;
+  }
+  const R = ringR(f.plan, f.T);
+  e.x = f.cx + Math.cos(f.ang) * R;
+  e.y = f.cy + Math.sin(f.ang) * R;
+  e.face = Math.cos(f.ang) > 0 ? -1 : 1;
+}
+
+/**
+ * Adım (GameScene.step, dünya akarken): bekleyen akın üyeleri, işaret ve rozet ömrü, final sayacı, Sizi Ararız
+ * teması ve sözleri, bitiş gecikmesi.
+ */
+export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
+  const now = g.rt;
+  if (iv.pend.length) {
+    const due = iv.pend.filter((q) => q.at <= now);
+    if (due.length) {
+      iv.pend = iv.pend.filter((q) => q.at > now);
+      for (const q of due) q.fn();
+    }
+  }
+  for (const m of iv.marks) m.t += wdt;
+  iv.marks = iv.marks.filter((m) => m.t < m.T);
+  iv.warns = iv.warns.filter((w) => now < w.until && (w.ang !== undefined || w.members.some((e) => !e.dead)));
+  const F = iv.finale;
+  if (!F) return;
+  if (iv.ending >= 0) {
+    if ((iv.ending -= raw) <= 0) {
+      iv.ending = -1;
+      g.end(true);
+    }
+    return;
+  }
+  if (F.clear > 0) {
+    F.clear -= raw;
+    return;
+  }
+  F.T += raw;
+  while (F.n < siziCount(F.T)) spawnSizi(g, iv);
+  iv.sizi = iv.sizi.filter((e) => !e.dead);
+  if (iv.inv > 0) iv.inv -= raw;
+  // söz havuzu: arada bir, en yakındaki konuşur (onaylı 4 varyant)
+  if ((F.sayT -= raw) <= 0 && iv.sizi.length) {
+    F.sayT = 6 + iv.rng.next() * 3;
+    const t = iv.rng.pick(SURVIVOR.text.sizi.lines);
+    g.say(iv.sizi[0], t, readTime(t, true), 'boss');
+  }
+  const p = g.p;
+  for (const e of iv.sizi) {
+    const cd = Math.hypot(p.x - e.x, (p.y - e.y) * 1.4);
+    if (cd >= e.r + 6 || iv.inv > 0) continue;
+    if (p.revive > 0) {
+      // Kıdem Tazminatı: tek koruma. Can geri gelir, kısa dokunulmazlık, Sizi Ararız'lar geri itilir
+      p.revive--;
+      p.hp = p.maxHp * SURVIVOR.finale.reviveHp;
+      iv.inv = SURVIVOR.finale.reviveInv;
+      for (const o of iv.sizi) {
+        const a = Math.atan2(o.y - p.y, o.x - p.x);
+        o.x += Math.cos(a) * 60;
+        o.y += Math.sin(a) * 60;
+        o.stun = SURVIVOR.finale.push;
+      }
+      g.speech.quip('revive', 0.3);
+    } else {
+      iv.ending = 0.4;
+      p.freeze = 1;
+    }
+    break;
+  }
+}
+
+/** Finalde terfi ekranı açılmaz (bekleyenler tutanakta sayılır). */
+export const ivBlocksCards = (iv: IvRun | null) => !!iv?.finale;
+
+/** Dayanma primi oranı (tutanak). */
+export const ivEndure = (iv: IvRun) => (iv.finale ? siziPay(iv.finale.T) : 0);
+
+/** Uyarı rozetleri (UIScene `drawWaveWarn` grup rozetleriyle birlikte). */
+export function ivWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
+  const out: WarnSrc[] = [],
+    now = g.rt,
+    v = g.view();
+  for (const w of iv.warns) {
+    if (now < w.from) continue;
+    let x: number, y: number;
+    if (w.ang !== undefined) {
+      const R = spawnDist(v.w, v.h, w.ang);
+      x = g.p.x + Math.cos(w.ang) * R;
+      y = g.p.y + Math.sin(w.ang) * R;
+    } else {
+      const live = w.members.filter((e) => !e.dead);
+      if (!live.length || live.some((e) => g.onScreen(e))) continue;
+      x = live.reduce((a, e) => a + e.x, 0) / live.length;
+      y = live.reduce((a, e) => a + e.y, 0) / live.length;
+    }
+    out.push({ x, y, n: w.n, icon: w.icon, label: null, age: now - w.t0 });
+  }
+  return out;
+}
+
+/** Yer çizimi (render): kuşatma işareti (kesik çizgili halka, boşluklar açık) ve elit halkaları. */
+export function ivDraw(g: GameScene, iv: IvRun, gr: Phaser.GameObjects.Graphics) {
+  gr.clear();
+  for (const m of iv.marks) {
+    const a = Math.min(1, m.t / 0.2) * Math.max(0, Math.min(1, (m.T - m.t) / 0.4));
+    gr.lineStyle(2, 0xff5d73, 0.7 * a);
+    const seg = 18;
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * TAU,
+        a1 = a0 + (TAU / seg) * 0.55,
+        mid = (a0 + a1) / 2;
+      if (m.gaps.some((c) => Math.abs(Math.atan2(Math.sin(mid - c), Math.cos(mid - c))) < m.half)) continue;
+      gr.beginPath();
+      gr.arc(m.x, m.y, m.R, a0, a1);
+      gr.strokePath();
+    }
+  }
+  const col = parseInt(SURVIVOR.elite.ring.slice(1), 16);
+  for (const e of g.en) {
+    if (e.dead || !e.elite) continue;
+    gr.lineStyle(2, col, 0.9);
+    gr.strokeEllipse(e.x, e.y + 2, e.r * 2.4, e.r * 1.1);
+  }
+}
