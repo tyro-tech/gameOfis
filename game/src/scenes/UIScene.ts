@@ -37,7 +37,7 @@ import { CH } from '../systems/choices';
 import { agendaOf, curseOf, effParts } from '../systems/agenda';
 import type { BannerMsg, Enemy, GameScene } from './GameScene';
 import type { Pay } from '../systems/meta';
-import type { Twist } from '../data';
+import type { AchDef, Twist } from '../data';
 import { Flow } from '../systems/flow-director';
 import { shiftNext } from '../systems/hub-room';
 import { END_LABEL, chooseEnd, trueEndOf, type EndKind } from '../systems/story-arc';
@@ -103,6 +103,7 @@ import { introTips } from '../systems/intro-tips';
 import { goalCtxOf, goalsOn, gt, lockedBInfo, nextGoal, recipes } from '../systems/goals';
 import { F3_GOALS, SURVIVOR } from '../data';
 import { doneRow, lockedStrip, tipBalloon } from '../ui/goals-ui';
+import { karneAchBand } from '../ui/ach-ui';
 import { TAGS, tagsOf } from '../systems/tags';
 import { recipeIcons } from '../ui/recipe-row';
 import { STAMP_DROP, STAMP_MS, TapPick } from '../ui/tap-pick';
@@ -190,6 +191,8 @@ export interface OverMsg {
     idle: number;
     hint?: string | null;
   };
+  /** Survivor 2 karne başarım bandı (en çok ACH.max; fazlası Sicil'de) */
+  ach?: { shown: AchDef[]; more: number };
 }
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
@@ -5322,6 +5325,14 @@ export class UIScene extends Phaser.Scene {
         this.tweens.add({ targets: checks, scale: 1, alpha: 1, duration: 120, ease: 'Quad.In' });
         Audio.sfx('stamp');
       });
+    }
+    // Survivor 2 başarım bandı (survivor-mode.md §7.3): yalnız Mülakat run'ı karnesinde, tek bant, en çok 3
+    if (r.iv && r.ach?.shown.length) {
+      y += 4;
+      const band = karneAchBand(this, left, y, inner, r.ach.shown, r.ach.more);
+      band.objs[0].setName('achBand');
+      parts.push(...band.objs);
+      y += band.h + 10;
     }
     // sonraki hedef (R4.1): tek hedef, nötr veri satırı (ad + sayı); kaynak sırası systems/goals.ts nextGoal
     // (R16 açıkken en yakın yıllık hedef, `kind: 'goal'`)

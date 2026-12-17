@@ -7,7 +7,7 @@ import { freshPick } from './gen';
  * (T15b, CEO onaylı); `approved: false` iken balon/giriş satırları null (menü düz etiketle çalışır). Birim testi
  * lobby-desk.test.ts.
  */
-export type DeskItemId = 'settings' | 'record' | 'handbook' | 'about';
+export type DeskItemId = 'offer' | 'ach' | 'settings' | 'record' | 'handbook' | 'about';
 export interface DeskItem {
   id: DeskItemId;
   /** görünen ad (arayüz etiketi) */
@@ -16,6 +16,8 @@ export interface DeskItem {
   sub: string;
   /** öğeye dokununca danışmanın balonu (onaylı) */
   line: string;
+  /** yalnız Survivor Mülakat Günü açıkken (Teklif Paketi, Başarımlar) */
+  iv?: boolean;
 }
 export interface DeskData {
   approved: boolean;
@@ -63,6 +65,9 @@ export function deskPick(
     rr,
   );
 }
+
+/** Menüde görünen öğeler: Mülakat açıkken `iv` öğeleri başta, kapalıyken hiç yok (bugünkü dört öğe). */
+export const deskItems = (iv: boolean, d: DeskData = DESK): DeskItem[] => d.items.filter((x) => iv || !x.iv);
 
 /** "?" balonu ipucu (onaysız → null). */
 export const deskHint = (d: DeskData = DESK): string | null => (d.approved && d.hint ? d.hint : null);

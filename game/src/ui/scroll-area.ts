@@ -112,6 +112,14 @@ export class ScrollArea {
   get scrollable() {
     return this.max > 0;
   }
+  /** kaydırma konumu (px; 0 = üst) */
+  get scroll() {
+    return this.y;
+  }
+  /** konuma git (yeniden çizimde konumu korumak için; sınırlar içinde) */
+  scrollTo(v: number) {
+    this.set(v);
+  }
   private set(v: number) {
     const n = Phaser.Math.Clamp(v, 0, this.max);
     if (n === this.y && this.content.y === this.top - n) return;

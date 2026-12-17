@@ -3,7 +3,7 @@ import { aboutSections } from '../systems/about';
 import { seenOf } from '../systems/catalog';
 import { recentOf, remember } from '../systems/gen';
 import {
-  HANDBOOK_TABS,
+  handbookTabs,
   TAB_LABEL,
   handbookView,
   type HandbookItem,
@@ -15,13 +15,16 @@ import {
   deskItemLine,
   deskLayer,
   deskName,
+  deskItems,
   deskPick,
   type DeskItemId,
   type DeskPool,
 } from '../systems/lobby-desk';
 import type { Box } from '../systems/mode-menu';
+import { ivOn } from '../systems/interview';
 import { Save } from '../systems/save';
-import { ORDER, isUnlocked } from '../systems/unlocks';
+import { ORDER, isUnlocked, unlockHint } from '../systems/unlocks';
+import { at, stageRows } from '../systems/achievements';
 import { Update } from '../platform/update';
 import { frame, pressable } from './frames';
 import { focusable, markModal } from './keys';
@@ -39,16 +42,16 @@ import { COL, FONT_BODY, FONT_PIX, button } from './theme';
 export const ITEM_MS = 700;
 /** kapanış satırının balonda kalma süresi (ms) */
 export const CLOSE_MS = 650;
-const DEPTH = 60,
-  DIM = 0x0d0b14,
+export const DEPTH = 60,
   PAD = 16,
   GAP = 8,
-  ITEM_H = 60,
   BTN_H = 44;
+const DIM = 0x0d0b14,
+  ITEM_H = 60;
 
 /** test kancası: açık panel, balondaki satır, tıklanabilir kutular (mantıksal px) */
 export interface DeskProbe {
-  open: 'desk' | 'handbook' | 'about' | null;
+  open: 'desk' | 'handbook' | 'about' | 'offer' | null;
   line: string | null;
   items: (Box & { id: DeskItemId })[];
   close: Box | null;
@@ -58,6 +61,8 @@ export interface DeskProbe {
   intro: string | null;
   about: string[];
   panel: Box | null;
+  /** Teklif Paketi sayfası (ui/offer-panel.ts) */
+  offer?: import('./offer-panel').OfferProbe;
 }
 export const emptyDeskProbe = (): DeskProbe => ({
   open: null,
@@ -81,7 +86,7 @@ function pickLine(pool: DeskPool): string | null {
   });
 }
 
-interface Sheet {
+export interface Sheet {
   root: Phaser.GameObjects.Container;
   x: number;
   y: number;
@@ -89,7 +94,7 @@ interface Sheet {
   h: number;
 }
 /** karartma + ortalı koyu panel */
-function sheet(scene: Phaser.Scene, W: number, H: number, w: number, h: number): Sheet {
+export function sheet(scene: Phaser.Scene, W: number, H: number, w: number, h: number): Sheet {
   const root = scene.add.container(0, 0).setDepth(DEPTH),
     x = Math.round((W - w) / 2),
     y = Math.round((H - h) / 2);
@@ -99,7 +104,7 @@ function sheet(scene: Phaser.Scene, W: number, H: number, w: number, h: number):
   ]);
   return { root, x, y, w, h };
 }
-const boxOf = (c: Phaser.GameObjects.Container, w: number, h: number): Box => ({
+export const boxOf = (c: Phaser.GameObjects.Container, w: number, h: number): Box => ({
   x: Math.round(c.x - w / 2),
   y: Math.round(c.y - h / 2),
   w,
@@ -107,7 +112,7 @@ const boxOf = (c: Phaser.GameObjects.Container, w: number, h: number): Box => ({
 });
 
 /** Esc → fn (yalnız bu panel; sahne kapanınca ya da panel yok olunca dinleme kalkar) */
-function escTo(scene: Phaser.Scene, root: Phaser.GameObjects.Container, fn: () => void) {
+export function escTo(scene: Phaser.Scene, root: Phaser.GameObjects.Container, fn: () => void) {
   const kb = scene.input.keyboard,
     born = performance.now();
   // panelden önce basılmış tuş yok sayılır: El Kitabı'nı kapatan Esc, aynı karede açılan danışmayı da kapatıyordu
@@ -143,7 +148,8 @@ export function deskPanel(scene: Phaser.Scene, k: DeskHooks) {
     w = Math.min(W - 24, cols === 2 ? 600 : 420),
     inner = w - 2 * PAD,
     itemW = cols === 2 ? Math.floor((inner - GAP) / 2) : inner,
-    rows = Math.ceil(DESK.items.length / cols),
+    items = deskItems(ivOn(location.search)),
+    rows = Math.ceil(items.length / cols),
     balH = 64,
     h = PAD + 24 + 10 + balH + 12 + rows * (ITEM_H + GAP) + 4 + BTN_H + PAD,
     S = sheet(scene, W, H, w, h),
@@ -184,7 +190,7 @@ export function deskPanel(scene: Phaser.Scene, k: DeskHooks) {
   const y0 = by + balH + 12;
   k.probe.items = [];
   let first: Phaser.GameObjects.GameObject | undefined;
-  DESK.items.forEach((it, i) => {
+  items.forEach((it, i) => {
     const cx = S.x + PAD + (i % cols) * (itemW + GAP) + itemW / 2,
       cy = y0 + Math.floor(i / cols) * (ITEM_H + GAP) + ITEM_H / 2,
       c = scene.add.container(Math.round(cx), Math.round(cy)),
@@ -266,7 +272,7 @@ export interface PageHooks {
 }
 
 /** sayfa paneli: başlık + gövde alanı + Kapat; gövde kaydırılır */
-function page(scene: Phaser.Scene, k: PageHooks, title: string, maxW: number) {
+export function page(scene: Phaser.Scene, k: PageHooks, title: string, maxW: number) {
   const { W, H } = k,
     w = Math.min(W - 24, maxW),
     h = Math.min(H - k.safe.top - k.safe.bottom - 24, 760),
@@ -311,7 +317,11 @@ function page(scene: Phaser.Scene, k: PageHooks, title: string, maxW: number) {
 }
 
 /** Yukarı/Aşağı, PageUp/PageDown, Home/End panel açıkken kaydırır (lobinin ok gezinmesi panelle birlikte döner) */
-function scrollKeys(scene: Phaser.Scene, root: Phaser.GameObjects.Container, area: () => ScrollArea | null) {
+export function scrollKeys(
+  scene: Phaser.Scene,
+  root: Phaser.GameObjects.Container,
+  area: () => ScrollArea | null,
+) {
   const prev = scene.data.get('scrollKeys'),
     kb = scene.input.keyboard;
   scene.data.set('scrollKeys', true);
@@ -332,8 +342,16 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
     P = page(scene, k, label, 560),
     { root } = P,
     inner = P.w - 2 * PAD,
+    stagesOn = ivOn(location.search),
+    tabs = handbookTabs(stagesOn),
     view = Save.apply((sv) =>
-      handbookView({ unlocked: ORDER.filter((id) => isUnlocked(id, sv)), seen: seenOf(sv), recipes: sv }),
+      handbookView({
+        unlocked: ORDER.filter((id) => isUnlocked(id, sv)),
+        seen: seenOf(sv),
+        recipes: sv,
+        hint: unlockHint,
+        ...(stagesOn ? { stages: stageRows(sv), stageSub: { live: at('live'), soon: at('soon') } } : {}),
+      }),
     ),
     intro = pickLine('intro');
   k.probe.open = 'handbook';
@@ -352,7 +370,7 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
     y += Math.ceil(t.height) + 10;
   }
   // sekmeler
-  const tw = Math.floor((inner - 2 * GAP) / 3),
+  const tw = Math.floor((inner - (tabs.length - 1) * GAP) / tabs.length),
     tabY = y + BTN_H / 2,
     tabBtns: Phaser.GameObjects.Container[] = [];
   let tab = tab0,
@@ -373,7 +391,7 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
   const paint = () => {
     area?.destroy();
     tabBtns.forEach((b, i) => {
-      const on = HANDBOOK_TABS[i] === tab;
+      const on = tabs[i] === tab;
       (b.list[1] as Phaser.GameObjects.Text).setColor(on ? COL.postit : COL.muted);
       if (on) bar.setPosition(b.x - tw / 2 + 6, b.y + BTN_H / 2 - 6);
     });
@@ -387,7 +405,7 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
     k.probe.rows = names;
   };
   k.probe.tabs = [];
-  HANDBOOK_TABS.forEach((t, i) => {
+  tabs.forEach((t, i) => {
     const cx = Math.round(P.x + PAD + i * (tw + GAP) + tw / 2),
       b = button(
         scene,
@@ -403,6 +421,9 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
         },
         false,
       );
+    // dört sekmede dar telefonda yazı sığmazsa küçülür (12 px'e kadar)
+    const lt = b.list[1] as Phaser.GameObjects.Text;
+    for (let f = 16; f > 12 && lt.width > tw - 8; f--) lt.setFontSize(f);
     root.add(b);
     tabBtns.push(b);
     k.probe.tabs.push({ ...boxOf(b, tw, BTN_H), id: t });
@@ -411,7 +432,7 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
   scrollKeys(scene, root, () => area);
   root.once('destroy', () => area?.destroy());
   paint();
-  markModal(scene, root, tabBtns[HANDBOOK_TABS.indexOf(tab)].list[0] as Phaser.GameObjects.GameObject);
+  markModal(scene, root, tabBtns[Math.max(0, tabs.indexOf(tab))].list[0] as Phaser.GameObjects.GameObject);
   return root;
 }
 

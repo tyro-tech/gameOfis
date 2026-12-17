@@ -300,3 +300,64 @@ export const ACH_TEXT_KEYS = (d: AchData = ACH) => [
 /** Açılım kayıtta mı (`relic:zimmet`, `stage:yemekhane` …) */
 export const achOpen = (sv: Pick<SaveData, 'ach'>, key: string) =>
   Array.isArray(sv.ach?.open) && sv.ach.open.includes(key);
+
+// ---------- ekran modeli (Sicil Başarımlar sekmesi, El Kitabı Mekânlar) ----------
+
+export interface AchRowView {
+  def: AchDef;
+  done: boolean;
+  /** Sicil'de ilk kez görünüyor ("YENİ") */
+  fresh: boolean;
+  /** kilitliyken "?" başlık; biterse onaylı başlık */
+  title: string;
+  /** bittiyse band satırı, değilse ipucu */
+  line: string;
+  /** açılımların oyunda karşılığı var mı (yoksa "kayıtta · yakında") */
+  live: boolean;
+  /** sayaç (bitmemişse) */
+  n: number;
+  need: number;
+}
+/** Başarım satırları (saf; kaydı değiştirmez). Kilitli: "???" + ipucu + n/need. */
+export function achRows(sv: Pick<SaveData, 'ach' | 'iv'>, d: AchData = ACH): AchRowView[] {
+  const done = achDone(sv),
+    seen = Array.isArray(sv.ach?.seen) ? sv.ach.seen : [];
+  return d.goals.map((def) => {
+    const ok = done.includes(def.id);
+    return {
+      def,
+      done: ok,
+      fresh: ok && !seen.includes(def.id),
+      title: ok ? achTitle(def, d) : '???',
+      line: ok ? achBand(def, d) : achHint(def, d),
+      live: def.unlock.every(isLive),
+      n: Math.min(def.need, achStat(def.stat, sv)),
+      need: def.need,
+    };
+  });
+}
+
+export interface StageView {
+  id: string;
+  /** açıksa mekân adı, değilse "?" */
+  name: string;
+  open: boolean;
+  /** oynanabilir mi (bugün yalnız Açık Ofis) */
+  live: boolean;
+  /** kilitliyse açan başarımın ipucu */
+  hint: string | null;
+}
+/** El Kitabı "Mekânlar": açık mekân adı + durum, kilitli "?" + açan başarımın ipucu */
+export function stageRows(sv: Pick<SaveData, 'ach'>, d: AchData = ACH): StageView[] {
+  return Object.keys(d.stages).map((id) => {
+    const open = stageOpen(id, sv, d),
+      by = d.goals.find((g) => g.unlock.some((u) => u.stage === id));
+    return {
+      id,
+      name: open ? (d.stages[id] ?? id) : '?',
+      open,
+      live: isLive({ stage: id }),
+      hint: open ? null : by ? achHint(by, d) : null,
+    };
+  });
+}

@@ -22,7 +22,17 @@ import { Flow } from '../systems/flow-director';
 import { MetaSettings, PACE, weekScale, type RunMode } from '../systems/meta';
 import { Audio } from '../systems/audio';
 import { Save } from '../systems/save';
-import { HIDDEN, ORDER, UNLOCK, freshUnlocks, isHidden, isUnlocked, progress } from '../systems/unlocks';
+import {
+  HIDDEN,
+  ORDER,
+  UNLOCK,
+  freshUnlocks,
+  isHidden,
+  isUnlocked,
+  progress,
+  unlockGoal,
+  unlockHint,
+} from '../systems/unlocks';
 import { COL, FONT_BODY, FONT_PIX, button } from '../ui/theme';
 import { HERO_COL, HERO_H, heroBust } from '../ui/heroArt';
 import { bars, effects, roleLine, toolLine } from '../ui/persona-info';
@@ -556,7 +566,7 @@ export class TitleScene extends Phaser.Scene {
       if (pg.locked) {
         const u = UNLOCK[pg.id];
         const cond = this.add
-          .text(ix, iy, `🔒 ${u?.hint ?? ''}`, {
+          .text(ix, iy, `🔒 ${unlockHint(pg.id)}`, {
             fontFamily: FONT_BODY,
             fontSize: '13px',
             fontStyle: '800',
@@ -567,7 +577,7 @@ export class TitleScene extends Phaser.Scene {
           .setOrigin(0.5, 0);
         info.add(cond);
         if (u && !u.hidden) {
-          const f = Math.min(1, u.have(Save.data) / u.need),
+          const f = Math.min(1, unlockGoal(pg.id, Save.data).frac),
             pw = 150,
             py = iy + cond.height + 8,
             prog = progress(pg.id, Save.data);

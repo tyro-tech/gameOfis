@@ -20,6 +20,7 @@ import { otName } from '../systems/overtime-fx';
 import { Save } from '../systems/save';
 import { ORDER, isUnlocked } from '../systems/unlocks';
 import { farewellCard } from '../ui/farewell-card';
+import { offerPanel } from '../ui/offer-panel';
 import { frame, pressable } from '../ui/frames';
 import { focusScope, focusable, horizontalFallback } from '../ui/keys';
 import {
@@ -138,7 +139,7 @@ export class ModeScene extends Phaser.Scene {
     super('Modes');
   }
 
-  create(data?: { from?: 'cover' }) {
+  create(data?: { from?: 'cover'; desk?: boolean }) {
     uiCamera(this);
     this.leaving = false;
     this.farewellOn = false;
@@ -408,7 +409,17 @@ export class ModeScene extends Phaser.Scene {
       else if (id === 'record') {
         this.leaving = true;
         Flow.send(this, { type: 'open', screen: 'record', persona: persona(), lobby: true });
-      } else if (id === 'handbook') handbookPanel(this, pageHooks());
+      } else if (id === 'ach') {
+        this.leaving = true;
+        Flow.send(this, { type: 'open', screen: 'record', persona: persona(), lobby: true, tab: 'ach' });
+      } else if (id === 'offer')
+        offerPanel(this, {
+          ...pageHooks(),
+          // ₺ değiştiyse üst küme rozeti yeniden ölçülsün: lobi yeniden kurulur, danışma açık döner
+          closed: () =>
+            Save.apply((sv) => sv.gold) !== gold ? Flow.refresh(this, { desk: true }) : openDesk(),
+        });
+      else if (id === 'handbook') handbookPanel(this, pageHooks());
       else aboutPanel(this, pageHooks());
     };
     const openDesk = () => {
@@ -500,6 +511,7 @@ export class ModeScene extends Phaser.Scene {
       H,
     };
     paintSel();
+    if (data?.desk) openDesk();
 
     // --- döngü: yalnız değer değişince sanatı yeniden çiz; overlay açıkken dünya donuk ---
     const t0 = this.time.now;

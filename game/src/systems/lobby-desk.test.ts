@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DESK,
+  deskItems,
   deskHint,
   deskItemLine,
   deskLineId,
@@ -20,8 +21,27 @@ describe('lobby-desk verisi (T15b onaylı)', () => {
     expect(DESK.greet).toHaveLength(6);
     expect(DESK.close).toHaveLength(3);
     expect(DESK.handbook.intro).toHaveLength(3);
-    expect(DESK.items.map((x) => x.id)).toEqual(['settings', 'record', 'handbook', 'about']);
-    expect(DESK.items.map((x) => x.label)).toEqual(['Ayarlar', 'Sicil', 'Personel El Kitabı', 'Hakkımızda']);
+    expect(deskItems(false).map((x) => x.id)).toEqual(['settings', 'record', 'handbook', 'about']);
+    expect(deskItems(false).map((x) => x.label)).toEqual([
+      'Ayarlar',
+      'Sicil',
+      'Personel El Kitabı',
+      'Hakkımızda',
+    ]);
+    // Survivor 2 (approvals/2026-12-17-survivor-perks.md §4): Mülakat açıkken başta Teklif Paketi + Başarımlar
+    expect(deskItems(true).map((x) => x.id)).toEqual([
+      'offer',
+      'ach',
+      'settings',
+      'record',
+      'handbook',
+      'about',
+    ]);
+    expect(
+      deskItems(true)
+        .slice(0, 2)
+        .map((x) => x.label),
+    ).toEqual(['Teklif Paketi', 'Başarımlar']);
   });
   it('uzunluk sınırları: balon ≤ 42, alt başlık ≤ 28, giriş ≤ 90', () => {
     for (const s of [DESK.hint, ...DESK.greet, ...DESK.close, ...DESK.items.map((x) => x.line)])

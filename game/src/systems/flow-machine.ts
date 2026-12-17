@@ -94,6 +94,8 @@ export type FlowEvent =
       hub?: HubEntry;
       /** T15c: lobi danışmasından açılan Sicil; Geri lobiye döner */
       lobby?: boolean;
+      /** Sicil'in açılacak sekmesi (Survivor 2: danışmadan "Başarımlar") */
+      tab?: 'ach';
     }
   /** ocaktan Devam: sabah; `weekEnd` iken Hafta sonu (Özlük, hafta sonu) */
   | { type: 'leaveHub'; persona: PersonaId; weekEnd?: boolean }
@@ -260,7 +262,11 @@ const TABLE: Table = {
       ? go('shop', start('Shop', { weekend: false, persona: e.persona, ...hub }))
       : go(
           'record',
-          e.hub ? start('Sicil', hub) : e.lobby ? start('Sicil', { lobby: true }) : start('Sicil'),
+          e.hub
+            ? start('Sicil', hub)
+            : e.lobby
+              ? start('Sicil', { lobby: true, ...(e.tab ? { tab: e.tab } : {}) })
+              : start('Sicil'),
         );
   },
   leaveHub: (s, e) =>

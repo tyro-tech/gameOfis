@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { HIDDEN } from './catalog';
-import { handbookView, HANDBOOK_TABS, LOCKED, nextTab, UNSEEN, type HandbookRow } from './handbook';
+import {
+  handbookTabs,
+  handbookView,
+  HANDBOOK_TABS,
+  LOCKED,
+  nextTab,
+  UNSEEN,
+  type HandbookRow,
+} from './handbook';
 import { ORDER } from './unlocks';
 import { PERSONA } from '../data';
 
@@ -54,5 +62,30 @@ describe('nextTab', () => {
     expect(nextTab('staff', -1)).toBe('weapons');
     expect(nextTab('weapons', 1)).toBe('staff');
     expect(HANDBOOK_TABS).toHaveLength(3);
+  });
+});
+
+describe('Survivor 2: Mekânlar sekmesi ve rejim ipucu', () => {
+  it('dördüncü sekme yalnız açıkken; kilitli mekân "?" + ipucu, açık mekân durum etiketi', () => {
+    expect(handbookTabs(false)).toEqual(HANDBOOK_TABS);
+    expect(handbookTabs(true)).toEqual(['staff', 'enemies', 'weapons', 'stages']);
+    const v = handbookView({
+      unlocked: ['pinar'],
+      seen: 'all',
+      stages: [
+        { name: 'Açık Ofis', open: true, live: true, hint: null },
+        { name: '?', open: false, live: false, hint: "12:00'yi gör." },
+      ],
+      stageSub: { live: 'açık', soon: 'yakında' },
+      hint: () => 'İPUCU',
+    });
+    expect(v.tabs.stages).toEqual([
+      { name: 'Açık Ofis', sub: 'açık', body: null, stat: null, dim: false },
+      { name: '?', sub: LOCKED, body: "12:00'yi gör.", stat: null, dim: true },
+    ]);
+    expect(v.count.stages).toEqual({ have: 1, total: 2 });
+    const locked = v.tabs.staff.find((r) => 'dim' in r && r.dim && r.body === 'İPUCU');
+    expect(locked).toBeTruthy();
+    expect(handbookView({ unlocked: [], seen: 'all' }).tabs.stages).toEqual([]);
   });
 });

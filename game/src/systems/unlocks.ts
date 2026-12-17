@@ -131,6 +131,21 @@ export function progress(id: AnyPersonaId, sv: SaveData) {
   const n = Math.min(u.have(sv), u.need);
   return u.fmt ? u.fmt(n, sv) : `${n}/${u.need}`;
 }
+/**
+ * Kilitli persona hedefi (Sicil satırı, başlık kartı): koşul, ilerleme oranı (0–1) ve sayaç yazısı. Rejimde başarım
+ * tablosundan; değilse bugünkü `UNLOCK` (sayaç yazısı her zaman `have/need`, gizlide boş).
+ */
+export function unlockGoal(id: AnyPersonaId, sv: SaveData): { hint: string; frac: number; text: string } {
+  const def = achRegime() ? personaAch(id) : undefined;
+  if (def && !bridged(def)) {
+    const n = Math.min(achStat(def.stat, sv), def.need);
+    return { hint: achHint(def), frac: n / Math.max(1, def.need), text: `${num(n)}/${num(def.need)}` };
+  }
+  const u = UNLOCK[id];
+  if (!u) return { hint: '', frac: 0, text: '' };
+  const n = Math.min(u.have(sv), u.need);
+  return { hint: u.hint, frac: n / u.need, text: u.hidden ? '' : u.fmt ? u.fmt(n, sv) : `${n}/${u.need}` };
+}
 /** Açılmış ama töreni henüz gösterilmemiş personalar. */
 export function freshUnlocks(sv: SaveData): AnyPersonaId[] {
   return ORDER.filter((id) => UNLOCK[id] && isUnlocked(id, sv) && !sv.seenUnlock.includes(id));

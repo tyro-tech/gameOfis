@@ -1,5 +1,5 @@
 {
-  "_": "T15c lobi danışma bankosu (Açık Rıza). Metin T15b, CEO ikinci göz onaylı 2026-12-14 (approvals/2026-12-14-danisma.md §2 tümü, §3 işlevsel alt başlıklar, §4); kelimesi kelimesine. approved false → balon satırları ve El Kitabı girişi çıkmaz, menü düz etiketle çalışır (systems/lobby-desk.ts).",
+  "_": "T15c lobi danışma bankosu (Açık Rıza). Metin T15b, CEO ikinci göz onaylı 2026-12-14 (approvals/2026-12-14-danisma.md §2 tümü, §3 işlevsel alt başlıklar, §4); kelimesi kelimesine. `iv: true` öğeler (Teklif Paketi, Başarımlar; approvals/2026-12-17-survivor-perks.md §4, CEO onaylı) yalnız Survivor Mülakat Günü açıkken (ivOn) menüde, en başta. approved false → balon satırları ve El Kitabı girişi çıkmaz, menü düz etiketle çalışır (systems/lobby-desk.ts).",
   "approved": true,
   "name": "Açık Rıza",
   "hint": "Dokunun. Bugün sıra yok.",
@@ -12,6 +12,20 @@
     "Sırada kimse yok. Yine de bekleyin."
   ],
   "items": [
+    {
+      "id": "offer",
+      "iv": true,
+      "label": "Teklif Paketi",
+      "sub": "Kalıcı haklar, ₺ ile",
+      "line": "Paketiniz hazır. Teklif hazırlanıyor."
+    },
+    {
+      "id": "ach",
+      "iv": true,
+      "label": "Başarımlar",
+      "sub": "Sicilinize işlenenler",
+      "line": "Yetkinlikler kayıtta. Takdiri ayrıca."
+    },
     {
       "id": "settings",
       "label": "Ayarlar",

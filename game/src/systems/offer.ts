@@ -261,3 +261,68 @@ export function ot(key: string, n?: number, d: OfferData = OFFER): string {
 /** Binlik ayraç (tr): 8679 → "8.679" */
 export const thousands = (n: number) =>
   String(Math.round(Number.isFinite(n) ? n : 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** Teklif Paketi ekranının satır durumu */
+export type OfferRowState = 'locked' | 'buy' | 'poor' | 'full';
+export interface OfferRow {
+  id: string;
+  name: string;
+  desc: string;
+  /** alınan rütbe (tavanla sınırlı) / tavan */
+  rank: number;
+  max: number;
+  /** sonraki rütbenin fiyatı (tavandaysa null) */
+  price: number | null;
+  state: OfferRowState;
+  /** tam rütbede askıda */
+  off: boolean;
+  /** rütbe başı etki (ekranda "+%5 / rütbe") */
+  per: string;
+  /** kilitliyse açan başarım id'si */
+  lock: string | null;
+}
+export interface OfferView {
+  gold: number;
+  /** iade edilecek ₺ (offer.paid) */
+  paid: number;
+  rows: OfferRow[];
+  /** şema 12 göç bandı: bir kez gösterilecek iade (yoksa null) */
+  migrated: number | null;
+}
+
+/** Ekran modeli (saf; kaydı değiştirmez). `done`: biten başarımlar. */
+export function offerView(
+  sv: Pick<Sv, 'gold' | 'up' | 'offer'>,
+  done: readonly string[],
+  d: OfferData = OFFER,
+): OfferView {
+  const gold = n0(sv.gold),
+    rows = OFFER_IDS(d).map((id): OfferRow => {
+      const it = d.items[id],
+        rank = Math.min(it.max, n0(sv.up?.[id])),
+        price = priceOf(id, sv.up ?? {}, d),
+        lock = lockedOf(id, done, d) ? (it.lock ?? null) : null,
+        [k, v] = (Object.entries(it.fx ?? {})[0] ?? []) as [OfferFxKey | undefined, number | undefined],
+        state: OfferRowState = lock ? 'locked' : price === null ? 'full' : gold < price ? 'poor' : 'buy';
+      return {
+        id,
+        name: it.name,
+        desc: ot(`${id}.desc`, undefined, d),
+        rank,
+        max: it.max,
+        price,
+        state,
+        off: state === 'full' && isOff(sv, id),
+        per: k && typeof v === 'number' ? fxText(k, v) : '',
+        lock,
+      };
+    });
+  const o = sv.offer && typeof sv.offer === 'object' ? sv.offer : undefined;
+  return { gold, paid: n0(o?.paid), rows, migrated: n0(o?.refund) || null };
+}
+
+/** Göç bandı gösterildi: bir daha çıkmaz. */
+export function ackMigrated(sv: Pick<Sv, 'offer'>) {
+  const o = offerOf(sv);
+  delete o.refund;
+}

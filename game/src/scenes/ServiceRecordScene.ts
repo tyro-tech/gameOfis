@@ -20,11 +20,14 @@ import {
   type GoalCat,
   type PersonaId,
 } from '../data';
-import { Save, emptyStats } from '../systems/save';
+import { Save, emptyStats, type SaveData } from '../systems/save';
+import { achUnseen, at } from '../systems/achievements';
+import { ivOn } from '../systems/interview';
+import { achBody } from '../ui/ach-ui';
 import { clockText, otLines } from '../systems/overtime';
 import { CH, CHOICE_LABEL, topTutum, v2On } from '../systems/choices';
 import { AXES, activeGifts, giftsOf, nextAt, relOf, signed } from '../systems/rel';
-import { HIDDEN, ORDER, UNLOCK, isHidden, isPlayable, isUnlocked } from '../systems/unlocks';
+import { HIDDEN, ORDER, isHidden, isPlayable, isUnlocked, unlockGoal } from '../systems/unlocks';
 import { ScrollArea } from '../ui/scroll-area';
 import {
   GOAL_CATS,
@@ -73,12 +76,16 @@ const fmtTime = (s: number) => {
     m = Math.floor((s % 3600) / 60);
   return h ? `${h} sa ${m} dk` : `${m} dk ${Math.round(s % 60)} sn`;
 };
+const tabLabel = (k: SicilTab) => (k === 'ach' ? at('tab') : gt(k === 'karne' ? 'karne' : 'tab'));
 const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const tl = (n: number) => '₺' + n.toLocaleString('tr-TR');
 
+/** Sicil sekmeleri: Karne hep; Hedefler R16 açıkken; Başarımlar Survivor Mülakat Günü açıkken (Survivor 2) */
+export type SicilTab = 'karne' | 'goals' | 'ach';
+
 /** Sahne verisi (R16): açık sekme, açık akordeon, oturumda görülen "YENİ" hedefler (yeniden çizimde korunur) */
 export interface SicilData {
-  tab?: 'karne' | 'goals';
+  tab?: SicilTab;
   open?: GoalCat | null;
   fresh?: string[];
   /** çay ocağından açıldıysa (F3A) giriş verisi: geri ocağa döner, yeniden çizimde korunur */
@@ -108,7 +115,12 @@ export class ServiceRecordScene extends Phaser.Scene {
     const q = location.search,
       gOn = goalsOn(q),
       ctx = goalCtxOf(q),
-      tab = gOn && d.tab === 'goals' ? 'goals' : 'karne';
+      tabList: SicilTab[] = [
+        'karne',
+        ...(gOn ? (['goals'] as const) : []),
+        ...(ivOn(q) ? (['ach'] as const) : []),
+      ],
+      tab: SicilTab = d.tab && tabList.includes(d.tab) ? d.tab : 'karne';
     if (gOn && syncGoals(sv, ctx).length) Save.write();
     // sol üst ortak Geri düğmesi (backRow): sayfa düğmenin sağında kalıyorsa (geniş masaüstü) yan yana, değilse altından başlar
     const bb = backBoxOf(),
@@ -119,8 +131,9 @@ export class ServiceRecordScene extends Phaser.Scene {
         : backClear(bb, left)
           ? sa.top + 10
           : Math.max(sa.top + 10, backBottom(bb)),
-      tabH = gOn ? 44 : 22;
-    if (gOn) this.tabs(left, top, cw, tab, d);
+      tabsOn = tabList.length > 1,
+      tabH = tabsOn ? 44 : 22;
+    if (tabsOn) this.tabs(left, top, cw, tab, d, tabList, sv);
     else {
       // dosya kapağı sekmesi + başlık (sabit, kaydırılmaz)
       this.add.rectangle(left + 14, top, 150, 22, 0xd8cdb2).setOrigin(0);
@@ -155,6 +168,17 @@ export class ServiceRecordScene extends Phaser.Scene {
         this,
         d.hub ? { type: 'back', hub: d.hub } : d.lobby ? { type: 'back', lobby: true } : { type: 'back' },
       );
+    if (tab === 'ach') {
+      const r = achBody(this, c, left, cw, sv);
+      if (r.marked) Save.write();
+      bg.setSize(cw, r.h);
+      area.setContentHeight(r.h);
+      this.backRow(G, W, H, cw, back, [
+        [['↑', '↓'], 'Kaydır'],
+        [['Esc'], 'Geri'],
+      ]);
+      return;
+    }
     if (tab === 'goals') {
       y = this.goals(area, left, cw, d, ctx, G);
       bg.setSize(cw, y);
@@ -359,14 +383,12 @@ export class ServiceRecordScene extends Phaser.Scene {
         focusable(this, z, go, { box: rowBg });
       } else {
         // açılma ilerlemesi: hedef ver
-        const u = UNLOCK[id];
-        const have = u ? Math.min(u.have(sv), u.need) : 0,
-          need = u?.need ?? 1,
+        const ug = unlockGoal(id, sv),
           bw = colW - 70;
-        txt(x, y + 25, u?.hint ?? '', { fontSize: '12px', color: MUTED });
+        txt(x, y + 25, ug.hint, { fontSize: '12px', color: MUTED });
         add(this.add.rectangle(x, y + 44, bw, 8, 0xd2cab8).setOrigin(0));
-        add(this.add.rectangle(x, y + 44, Math.max(2, (bw * have) / need), 8, 0x5be0a3).setOrigin(0));
-        txt(x + bw, y + 40, u?.hidden ? '' : u?.fmt ? u.fmt(have, sv) : `${have}/${need}`, {
+        add(this.add.rectangle(x, y + 44, Math.max(2, bw * ug.frac), 8, 0x5be0a3).setOrigin(0));
+        txt(x + bw, y + 40, ug.text, {
           fontSize: '12px',
           fontStyle: '800',
           color: MUTED,
@@ -490,12 +512,20 @@ export class ServiceRecordScene extends Phaser.Scene {
    * R16 sekme şeridi (UX §1): 44 px, iki eşit sekme, 2 px ara. Etkin kâğıt rengi, etkin olmayan kraft. HEDEFLER'de
    * `bitti/toplam` çipi; KARNE etkinken görülmemiş biten hedef varsa kırmızı `+N`. ←/→ ile gezilir, Enter açar.
    */
-  private tabs(left: number, top: number, cw: number, tab: 'karne' | 'goals', d: SicilData) {
-    const sv = Save.data,
-      tw = (cw - 2) / 2,
+  private tabs(
+    left: number,
+    top: number,
+    cw: number,
+    tab: SicilTab,
+    d: SicilData,
+    list: SicilTab[],
+    sv: SaveData,
+  ) {
+    const n = list.length,
+      tw = (cw - 2 * (n - 1)) / n,
       done = goalsOf(sv)?.done.length ?? 0,
       unseen = unseenGoals(sv);
-    (['karne', 'goals'] as const).forEach((k, i) => {
+    list.forEach((k, i) => {
       const on = k === tab,
         x = left + i * (tw + 2),
         r = this.add
@@ -503,7 +533,7 @@ export class ServiceRecordScene extends Phaser.Scene {
           .setOrigin(0)
           .setName(`tab:${k}`);
       const label = this.add
-        .text(x + tw / 2, top + 22, gt(k === 'karne' ? 'karne' : 'tab').toLocaleUpperCase('tr'), {
+        .text(x + tw / 2, top + 22, tabLabel(k).toLocaleUpperCase('tr'), {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           fontStyle: '900',
@@ -511,6 +541,15 @@ export class ServiceRecordScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setLetterSpacing(1.5);
+      if (k === 'ach') {
+        const un = achUnseen(sv).length;
+        if (un && tab !== 'ach') {
+          const c = chip(this, 0, top + 22, `+${un}`, '#d63a52').setOrigin(0, 0.5),
+            wAll = label.width + 6 + c.width;
+          label.setX(x + tw / 2 - wAll / 2 + label.width / 2);
+          c.setX(label.x + label.width / 2 + 6);
+        }
+      }
       if (k === 'goals') {
         const c = chip(this, 0, top + 22, `${done}/${F3_GOALS.goals.length}`).setOrigin(0, 0.5),
           extra =

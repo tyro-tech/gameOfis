@@ -3,6 +3,8 @@ import { ACH, type AchData } from '../data';
 import {
   ACH_TEXT_KEYS,
   achBand,
+  achRows,
+  stageRows,
   achHint,
   achOf,
   achPersonaOpen,
@@ -155,5 +157,31 @@ describe('metin onay kapısı', () => {
     expect(live('a17')).toBe(true);
     expect(live('a02')).toBe(false);
     expect(live('a18')).toBe(false);
+  });
+});
+
+describe('achRows / stageRows (ekran modeli)', () => {
+  it('kilitli "???" + ipucu + sayaç; biten başlık + band; yeni bayrağı', () => {
+    const sv = { ach: undefined, iv: { runs: 1, done: 0, sizi: 0, best: 0 } } as unknown as SaveData;
+    const r0 = achRows(sv);
+    expect(r0).toHaveLength(20);
+    expect(r0[0]).toMatchObject({ done: false, title: '???', n: 1, need: 1 });
+    expect(r0[0].line).toBe(achHint(ACH.goals[0]));
+    achOf(sv).done.push('a01', 'a02');
+    achOf(sv).seen.push('a01');
+    const r1 = achRows(sv);
+    expect(r1[0]).toMatchObject({ done: true, fresh: false, title: achTitle(ACH.goals[0]), live: true });
+    expect(r1[1]).toMatchObject({ done: true, fresh: true, live: false }); // mekân: kayıtta · yakında
+    expect(r1[1].line).toBe(achBand(ACH.goals[1]));
+  });
+  it('mekânlar: Açık Ofis açık ve canlı, kilitliler "?" + ipucu', () => {
+    const sv = {} as SaveData;
+    const s = stageRows(sv);
+    expect(s[0]).toMatchObject({ id: 'acik', open: true, live: true, hint: null });
+    const y = s.find((x) => x.id === 'yemekhane')!;
+    expect(y).toMatchObject({ name: '?', open: false });
+    expect(y.hint).toBe(achHint(ACH.goals.find((g) => g.id === 'a02')!));
+    achOf(sv).open.push('stage:yemekhane');
+    expect(stageRows(sv).find((x) => x.id === 'yemekhane')).toMatchObject({ open: true, live: false });
   });
 });

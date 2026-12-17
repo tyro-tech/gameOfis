@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { OFFER, type OfferData } from '../data';
 import {
+  ackMigrated,
+  offerView,
   buyOffer,
   feeOf,
   isOff,
@@ -182,5 +184,34 @@ describe('metin kapısı', () => {
       /linkedin|whatsapp|starbucks|google|apple|microsoft|sgk|multinet|sodexo|ticket|edenred|setcard/i;
     for (const s of [...Object.values(OFFER.text), ...Object.values(OFFER.items).map((i) => i.name)])
       expect(s).not.toMatch(brands);
+  });
+});
+
+describe('offerView (Teklif Paketi ekran modeli)', () => {
+  it('boş: 10 kalem al/yetersiz, 3 kalem kilitli; tavan ve askı', () => {
+    const sv = { gold: 100, up: {} as Record<string, number> };
+    const v = offerView(sv, []);
+    expect(v.rows.map((r) => r.id)).toEqual(OFFER_IDS());
+    expect(v.rows.filter((r) => r.state === 'locked').map((r) => r.id)).toEqual(['reroll', 'kapsam', 'atla']);
+    expect(v.rows.find((r) => r.id === 'sigorta')).toMatchObject({
+      state: 'buy',
+      price: 50,
+      rank: 0,
+      per: '+%6',
+    });
+    expect(v.rows.find((r) => r.id === 'rapor')).toMatchObject({ state: 'poor', price: 410 });
+    expect(v.migrated).toBeNull();
+    const full = { gold: 0, up: { yol: 3 }, offer: { paid: 200, off: ['yol'], refund: 900 } };
+    const w = offerView(full, ['a04']);
+    expect(w.rows.find((r) => r.id === 'yol')).toMatchObject({
+      state: 'full',
+      off: true,
+      price: null,
+      rank: 3,
+    });
+    expect(w.rows.find((r) => r.id === 'reroll')?.state).toBe('poor');
+    expect(w).toMatchObject({ paid: 200, migrated: 900 });
+    ackMigrated(full);
+    expect(offerView(full, []).migrated).toBeNull();
   });
 });

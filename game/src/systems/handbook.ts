@@ -10,13 +10,17 @@ import { ORDER, UNLOCK } from './unlocks';
  * kataloğu ve dedikodu panosuyla tek kaynak). Kilitli persona: ad gizli (`HIDDEN`), "kilitli"; gizli persona koşulu da
  * gizli. Görülmemiş düşman/silah: ad gizli, açıklama yok. Birim testi handbook.test.ts.
  */
-export type HandbookTab = 'staff' | 'enemies' | 'weapons';
+export type HandbookTab = 'staff' | 'enemies' | 'weapons' | 'stages';
 export const HANDBOOK_TABS: readonly HandbookTab[] = ['staff', 'enemies', 'weapons'];
+/** Survivor 2: Mülakat Günü açıkken dördüncü sekme "Mekânlar" (kilitli mekân "?" + açan başarımın ipucu) */
+export const handbookTabs = (stages: boolean): readonly HandbookTab[] =>
+  stages ? [...HANDBOOK_TABS, 'stages'] : HANDBOOK_TABS;
 /** sekme etiketleri (arayüz etiketi; alt başlık "Personel, düşman, silah" ile aynı sözcükler) */
 export const TAB_LABEL: Readonly<Record<HandbookTab, string>> = {
   staff: 'Personel',
   enemies: 'Düşmanlar',
   weapons: 'Silahlar',
+  stages: 'Mekânlar',
 };
 /** satır durum etiketleri (düz sistem metni) */
 export const LOCKED = 'kilitli';
@@ -51,6 +55,12 @@ export interface HandbookIn {
    * bölümü (açık: tarif + evos.json txt; karnede görülen: "→ ?"; kilitli). Yoksa sekme bugünkü.
    */
   recipes?: Parameters<typeof recipeRows>[0];
+  /** Survivor 2 Mekânlar sekmesi (`achievements.ts stageRows`); yoksa sekme boş */
+  stages?: readonly { name: string; open: boolean; live: boolean; hint: string | null }[];
+  /** kilitli persona ipucu (Survivor başarım rejiminde `unlocks.ts unlockHint`); yoksa `UNLOCK.hint` */
+  hint?: (id: AnyPersonaId) => string;
+  /** mekân durum etiketleri (açık / kayıtta · yakında) */
+  stageSub?: { live: string; soon: string };
 }
 
 const info = (id: AnyPersonaId) =>
@@ -58,13 +68,19 @@ const info = (id: AnyPersonaId) =>
   ROSTER[id as RosterId];
 
 /** Personel sekmesi: başlık sırası (`ORDER`); açık → lakap + rol + tanım, kilitli → gizli ad + koşul. */
-function staff(unlocked: readonly string[]): HandbookRow[] {
+function staff(unlocked: readonly string[], hint?: (id: AnyPersonaId) => string): HandbookRow[] {
   return ORDER.map((id): HandbookRow => {
     const p = info(id);
     if (unlocked.includes(id) && p)
       return { name: p.lakap, sub: p.name ?? null, body: p.txt ?? null, stat: null, dim: false };
     const u = UNLOCK[id as PersonaId | RosterId];
-    return { name: HIDDEN, sub: LOCKED, body: u && !u.hidden ? u.hint : null, stat: null, dim: true };
+    return {
+      name: HIDDEN,
+      sub: LOCKED,
+      body: u && !u.hidden ? (hint ? hint(id) : u.hint) || null : null,
+      stat: null,
+      dim: true,
+    };
   });
 }
 
@@ -74,7 +90,18 @@ const recipes = (sv: NonNullable<HandbookIn['recipes']>): HandbookRow[] =>
 
 export function handbookView(inp: HandbookIn): HandbookView {
   const v = catalogView(inp.seen),
-    staffRows = staff(inp.unlocked);
+    staffRows = staff(inp.unlocked, inp.hint);
+  const stageRows = (inp.stages ?? []).map((m): HandbookRow =>
+    m.open
+      ? {
+          name: m.name,
+          sub: m.live ? (inp.stageSub?.live ?? null) : (inp.stageSub?.soon ?? null),
+          body: null,
+          stat: null,
+          dim: false,
+        }
+      : { name: m.name, sub: LOCKED, body: m.hint, stat: null, dim: true },
+  );
   const unseen = (name: string): HandbookRow => ({ name, sub: UNSEEN, body: null, stat: null, dim: true });
   const bosses = v.bosses.map((b): HandbookRow =>
     b.seen
@@ -115,11 +142,13 @@ export function handbookView(inp: HandbookIn): HandbookView {
       staff: staffRows,
       enemies: [{ head: 'Boss' }, ...bosses, { head: 'Düşman' }, ...enemies],
       weapons: inp.recipes ? [...weapons, { head: envText('head') }, ...recipes(inp.recipes)] : weapons,
+      stages: stageRows,
     },
     count: {
       staff: { have: have(staffRows), total: staffRows.length },
       enemies: { have: have(bosses) + have(enemies), total: bosses.length + enemies.length },
       weapons: { have: have(weapons), total: weapons.length },
+      stages: { have: have(stageRows), total: stageRows.length },
     },
   };
 }
