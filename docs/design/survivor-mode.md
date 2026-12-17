@@ -160,7 +160,9 @@ olur (VS gibi). XP canla birlikte artar: terfi temposu (pick60 2, ekran arası �
 ulaşma zayıf %56 → %0–6, orta %94 → %25–44, güçlü %100 → %38–56; ölüm medyanı zayıf 900 → 547–599, orta 900 → 714–833.
 Hedefe göre: zayıf ve orta bantta ya da kıyısında, ölüm penceresi tutuyor; güçlü %70'in altında (açık soru 1).
 
-**Açık sorular:** (1) Bot güçlüsü (hasar ×3) bu modda ortadan ayrışmıyor; güçlü ~%70 için ayrı profil (kart seçimi akıllı,
+Yan Haklar tam dolu benzetimi (§7.2 tavanları: hasar ×1,25, can ×1,3, hız ×1,09, alınan ×0,91, +1 dirilme; `GATE_XENV`, telefon z3, N=16): zayıf %19 / ölüm 596, orta %69, güçlü %69 (önceki zorlukta %75 / %83 / %100). §7.2 hedefi zayıf ~%60, orta ~%90'a yetmiyor: Yan Haklar tavanı yükselmeli ya da geç saat eğrisi yumuşamalı (açık soru 3).
+
+**Açık sorular:** (3) Yan Haklar tavanı mı (ör. hasar +%50, can +%50, 2 dirilme), eğri mi yumuşasın; Yan Haklar ekibiyle birlikte karar. (1) Bot güçlüsü (hasar ×3) bu modda ortadan ayrışmıyor; güçlü ~%70 için ayrı profil (kart seçimi akıllı,
 ulti) ya da orta için daha yumuşak eğri gerekir; ikisi birden bu kolla tutmuyor. (2) 12:00 sonrası atılan düşman (Engineer)
 ve A (nişan) main'e girince Mülakat satırları yeniden koşulur (Bedo).
 
