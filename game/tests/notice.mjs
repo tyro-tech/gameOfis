@@ -228,7 +228,21 @@ try {
       // ekranda bir kart varken boss gelir: o kare kalkar
       G.banner('DEPARTMAN GRUBU', 'boss gelmeden önceki kart');
       const before = !!U.bannerBox?.active;
-      G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '00:00', quote: '' });
+      // T21: boss saldırı ipucu (Hayro kepçe) dövüşte toast değil, ilk karşılaşmada giriş kartının plakasında
+      const SV = window.__ofisChoices?.Save;
+      if (SV) SV.data.tips = (SV.data.tips ?? []).filter((x) => x !== 'kepce');
+      U.introTipsForce = true;
+      G.runEvent({
+        t: G.t,
+        do: 'boss',
+        type: 'kuyruk',
+        time: '12:00',
+        quote: '"Bugün kuru fasulye var!" Kuyruğu kes, şefi vur.',
+      });
+      U.introTipsForce = false;
+      const introTips = U.intro?.getData('tips') ?? null,
+        introPlate = !!U.intro?.getData('tipsShown'),
+        tipSeen = !SV || SV.data.tips.includes('kepce');
       U.intro?.destroy();
       U.intro = undefined;
       G.holdForReveal(false);
@@ -240,7 +254,7 @@ try {
         G.step(1 / 60);
         p.hp = p.maxHp;
       }
-      window.__t21 = { before };
+      window.__t21 = { before, introTips, introPlate, tipSeen };
     });
     // UI karesi: boss'u görünce (hushForBoss) ekrandaki kartı kaldırır; balon sınırı ve toast da UI karesinde
     await pg.waitForTimeout(150);
@@ -250,15 +264,24 @@ try {
         p = G.p,
         bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
       window.__t21.cleared = !U.bannerBox?.active && U.noticeStack.filter((c) => c.active).length === 0;
-      let rings = 0;
-      const ring0 = G.ring;
+      let rings = 0,
+        gifts = 0;
+      const ring0 = G.ring,
+        spawn0 = G.spawnRing;
       G.ring = (...a) => {
         rings++;
         return ring0.apply(G, a);
       };
+      G.spawnRing = (ty, ...a) => {
+        if (ty === 'hediye') gifts++;
+        return spawn0.call(G, ty, ...a);
+      };
       G.banner(n.title, n.sub, true); // tehlike: tutulur
       G.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.', false, true); // boss akışı: düşer
-      G.timeline.add({ t: G.t, do: 'ring', type: 'yalaka', n: 10, R: 130 }); // oyun etkili olay: başlamaz
+      // kalıcı (düşmez, sıraya): kodla eklenen FISILTI kartı ve hediye parası (ekonomi)
+      G.timeline.add({ t: G.t, do: 'banner', keep: true, title: 'FISILTI', sub: 'T21 kalıcı kart' });
+      G.timeline.add({ t: G.t, do: 'ring', type: 'yalaka', n: 10, R: 130 }); // oyun etkili anlık olay: başlamaz
+      G.timeline.add({ t: G.t, do: 'hediye', n: 1 }); // kalıcı: boss sırasında başlamaz, sonra çalışır
       G.timeline.add({
         t: G.t,
         do: 'banner',
@@ -272,6 +295,7 @@ try {
         p.hp = p.maxHp;
       }
       window.__t21ring = () => rings;
+      window.__t21gift = () => gifts;
     }, NOTE);
     await pg.waitForTimeout(150);
     const hush = await pg.evaluate(() => {
@@ -285,11 +309,17 @@ try {
         toast: !!U.toast?.t.visible,
         rings: window.__t21ring(),
         held: G.hush.held ? (G.hush.held.v.title ?? G.hush.held.v.do) : null,
+        pending: G.hush.pending.map((h) => h.v.title ?? h.v.do),
+        gifts: window.__t21gift(),
         dropped: G.hush.dropped,
         bar,
         bandNow: U.bandNow(),
       };
     });
+    ok(
+      JSON.stringify(hush.introTips) === '["kepce"]' && hush.introPlate && hush.tipSeen,
+      `${name}: boss ipucu giriş kartında, görüldü sayılır (${JSON.stringify([hush.introTips, hush.introPlate, hush.tipSeen])})`,
+    );
     ok(
       hush.before && hush.cleared,
       `${name}: boss gelince ekrandaki kart o kare kalkar (${JSON.stringify(hush)})`,
@@ -298,10 +328,17 @@ try {
       !hush.card && hush.queued === 0 && !hush.toast,
       `${name}: boss ayaktayken kart, sıra, toast yok (${JSON.stringify(hush)})`,
     );
-    ok(hush.rings === 0, `${name}: boss ayaktayken olay (halka) başlamaz (+${hush.rings})`);
+    ok(
+      hush.rings === 0 && hush.gifts === 0,
+      `${name}: boss ayaktayken olay (halka, hediye) başlamaz (+${hush.rings}, +${hush.gifts})`,
+    );
     ok(
       hush.held === 'REPLY-ALL MAİLLERİ',
-      `${name}: bekleyen yalnız en yenisi (${hush.held}, düşen ${hush.dropped})`,
+      `${name}: anlıklardan yalnız en yenisi bekler (${hush.held}, düşen ${hush.dropped})`,
+    );
+    ok(
+      JSON.stringify(hush.pending) === JSON.stringify(['FISILTI', 'hediye', 'REPLY-ALL MAİLLERİ']),
+      `${name}: kalıcılar düşmez, varış sırasıyla bekler (${JSON.stringify(hush.pending)})`,
     );
     // eski HUD'da (`?hud2=0`) boss çubuğu yok (baş üstü plaka)
     if (!q)
@@ -310,7 +347,8 @@ try {
         `${name}: balon sınırı boss çubuğunun altında (${hush.bandNow} ≥ ${hush.bar && hush.bar.y + hush.bar.h})`,
       );
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });
-    // 4) boss düşer → sakin pay (pace.card.bossCalm, 5 gerçek sn) içinde kart yok → sonra tutulan en yeni kart çıkar
+    // 4) boss düşer → sakin pay (pace.card.bossCalm, 5 gerçek sn) içinde kart yok → sonra bekleyenler varış sırasıyla,
+    // her seferinde bir tane (aralarında HUSH_GAP): FISILTI, hediye (kartsız), REPLY-ALL
     const post = await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI');
@@ -324,23 +362,40 @@ try {
         if (G.choosing && G.options?.[0]) G.choose(G.options[0]);
         if (U.bannerBox?.active) calm.push(G.rt - G.bossEndAt);
       }
-      for (let i = 0; i < 60 * 3 && !U.bannerBox?.active; i++) {
+      const seq = [];
+      let last = null,
+        gift = -1;
+      for (let i = 0; i < 60 * 12 && G.hush.size + (U.bannerBox?.active ? 1 : 0) > 0; i++) {
         G.step(1 / 60);
         G.p.hp = G.p.maxHp;
         if (G.choosing && G.options?.[0]) G.choose(G.options[0]);
+        const t = U.bannerBox?.active ? U.bannerMsg.title : null;
+        if (t && t !== last) seq.push({ t, at: +(G.rt - G.bossEndAt).toFixed(2) });
+        last = t;
+        if (gift < 0 && window.__t21gift() > 0) gift = +(G.rt - G.bossEndAt).toFixed(2);
+        if (t === 'REPLY-ALL MAİLLERİ') break; // sonrası günün kendi olayları (Murat, halka): ölçüme girmez
       }
       return {
-        ring: window.__t21ring(), // tutulan olay en yenisi değildi: boss sonrası da başlamaz (düştü)
+        ring: window.__t21ring(), // anlık olay en yenisi değildi: boss sonrası da başlamaz (düştü)
         calm: calm.length,
-        shown: U.bannerBox?.active ? U.bannerMsg.title : null,
-        at: G.rt - G.bossEndAt,
-        held: G.hush.held,
+        seq,
+        gift,
+        left: G.hush.size,
       };
     });
     ok(post.calm === 0, `${name}: boss düştükten sonraki sakin payda kart yok (${post.calm} kare)`);
+    const titles = post.seq.map((x) => x.t),
+      fis = post.seq.find((x) => x.t === 'FISILTI'),
+      rep = post.seq.find((x) => x.t === 'REPLY-ALL MAİLLERİ');
     ok(
-      post.shown === 'REPLY-ALL MAİLLERİ' && post.at >= 5 && !post.held && post.ring === 0,
-      `${name}: sakin pay bitince ertelenen kart bir kez çıkar (${JSON.stringify(post)})`,
+      // günün kendi olayları araya girebilir; bizimkiler sırayla
+      JSON.stringify(titles.filter((x) => x === 'FISILTI' || x === 'REPLY-ALL MAİLLERİ')) ===
+        JSON.stringify(['FISILTI', 'REPLY-ALL MAİLLERİ']) &&
+        fis.at >= 5 &&
+        post.gift >= fis.at + 2.3 &&
+        rep.at >= post.gift + 2.3 &&
+        post.ring === 0,
+      `${name}: sakin pay bitince bekleyenler sırayla, birer birer (FISILTI → hediye → REPLY-ALL; ${JSON.stringify(post)})`,
     );
     await settle(pg);
     const p6 = await pg.evaluate(probe);

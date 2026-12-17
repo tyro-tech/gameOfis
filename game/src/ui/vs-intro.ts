@@ -82,6 +82,11 @@ export interface VsIntroOpts {
   hold: (on: boolean, ms?: number) => void;
   /** gündem maddesi plakası (sol üst orijinli kap, genişlik `w`); yoksa null */
   plate?: (w: number) => Phaser.GameObjects.Container | null;
+  /**
+   * T21: boss'un ilk-kez ipuçları (onaylı metin; systems/intro-tips.ts). Boss sütununda oyuncu ipucunun altında, sarı;
+   * sığan kadarı baştan gösterilir (`c.getData('tipsShown')` sayısı: çağıran yalnız onları görüldü sayar). Kısa VS'de yok.
+   */
+  tips?: readonly string[];
   /** kart tamamen kapandı (yok edildi) */
   done?: (c: Phaser.GameObjects.Container) => void;
 }
@@ -107,6 +112,22 @@ function fitWrap(t: Phaser.GameObjects.Text, maxW: number) {
   if (!txt.trim() || !(maxW > 0)) return;
   const lines = (w: number) => (t.setWordWrapWidth(w, false), t.getWrappedText(txt).length);
   t.setWordWrapWidth(balancedWidth(lines, maxW, maxW * 0.45), false);
+}
+
+/**
+ * T21: ipucu satırlarından baştan sığan kadarını yaz (önce kendi puntosu, sonra 12); hiçbiri sığmazsa gizle. Sığan sayıyı
+ * `n` verisine yazar ve döndürür.
+ */
+function fitTips(t: Phaser.GameObjects.Text, tips: readonly string[], bottom: number, big: boolean): number {
+  let k = tips.length;
+  for (; k > 0; k--) {
+    t.setFontSize(big ? 15 : 13).setText(tips.slice(0, k).join('\n'));
+    if (t.y + t.height <= bottom) break;
+    t.setFontSize(12);
+    if (t.y + t.height <= bottom) break;
+  }
+  t.setData('n', k).setVisible(k > 0);
+  return k;
 }
 
 export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts) {
@@ -329,6 +350,28 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     tipT.setPosition(L.bossBub.x, L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0));
     if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
   }
+  // T21 ilk-kez ipuçları: oyuncu ipucunun altında (yoksa onun yerinde), sarı; sütuna sığmazsa hiç (yarım satır yok)
+  const tipsT =
+    !short && o.tips?.length
+      ? scene.add
+          .text(0, 0, o.tips.join('\n'), {
+            fontFamily: FONT_BODY,
+            fontSize: big ? '15px' : '13px',
+            fontStyle: '700',
+            color: '#ffd84d',
+            stroke: '#15111c',
+            strokeThickness: 3,
+            wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
+          })
+          .setAlpha(0)
+      : null;
+  if (tipsT) {
+    const under = tipT.visible && tipT.text,
+      x = phone ? L.bossCol.x : L.bossBub.x,
+      y0 = phone ? Math.round(bP.y0 + bP.h + 8) : L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0);
+    tipsT.setPosition(x, under ? Math.round(tipT.y + tipT.height + 6) : y0);
+    fitTips(tipsT, o.tips!, L.bossCol.bottom, big);
+  }
 
   // --- konuşma balonları, "kurumsal sohbet" (F6P varyant B, Cenk seçti): mesaj kartı, konuşanın renginde sol şerit +
   // ad etiketi, köşeli küçük kuyruk. Piksel ızgara (1 mantıksal piksel = PX birim, tam sayı), 1 px #15171c kontur,
@@ -459,6 +502,13 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     plate.setData('y0', py);
     low = Math.max(low, py + plate.getBounds().height);
   }
+  // ipucu boss sütununa sığmadıysa (dar telefon) ve gündem plakası yoksa: plaka yuvasına, güvenli alanın üstünde
+  if (tipsT && !tipsT.visible && !plate) {
+    tipsT
+      .setWordWrapWidth(L.plate.w)
+      .setPosition(L.plate.x, phone ? Math.max(L.plate.y, low + 10) : L.plate.y);
+    if (fitTips(tipsT, o.tips!, H - sa.bottom - 4, big)) low = Math.max(low, tipsT.y + tipsT.height);
+  }
   if (low > L.hintTop - 4 || short) hint.setVisible(false); // içerik ipucu satırına taşarsa (kart yine dokununca kapanır)
 
   c.add([
@@ -473,6 +523,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     bP.k,
     hP.k,
     tipT,
+    ...(tipsT ? [tipsT] : []),
     ...(bossBub ? [bossBub] : []),
     ...(heroBub ? [heroBub] : []),
     vsK,
@@ -486,6 +537,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   c.setData('reply', reply || null).setData('t0', scene.time.now); // test, kareler
   c.setData('line', line || null).setData('src', said.src); // test (vs-lines çifti mi, yedek mi)
   c.setData('plate', plate ? m.mod!.name : null); // test
+  c.setData('tipsShown', tipsT?.visible ? (tipsT.getData('n') as number) : 0); // T21: ekrandaki ipucu sayısı (baştan)
   c.setData('short', short)
     .setData('layout', L)
     .setData('plan', plan)
@@ -707,6 +759,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   at(plan.bossPose + (short ? -60 : 60), () => {
     slamPlate(bP, phone ? -40 : 40);
     if (tipT.text) tw({ targets: tipT, alpha: 1, duration: 200, delay: phone ? 120 : 500 });
+    if (tipsT?.visible) tw({ targets: tipsT, alpha: 1, duration: 200, delay: phone ? 320 : 700 });
   });
   at(plan.sayAt, () => {
     mark('bossLine');

@@ -83,6 +83,7 @@ import { buildVsIntro } from '../ui/vs-intro';
 import { frame, vignetteTexture } from '../ui/frames';
 import { focusScope, focusable, onBack } from '../ui/keys';
 import {
+  F2_HINT_IDS,
   HintQueue,
   f2Hint,
   faz1Text,
@@ -92,6 +93,7 @@ import {
   type F2HintId,
   type HintId,
 } from '../systems/hints';
+import { introTips } from '../systems/intro-tips';
 import { goalCtxOf, goalsOn, gt, lockedBInfo, nextGoal, recipes } from '../systems/goals';
 import { F3_GOALS } from '../data';
 import { doneRow, lockedStrip, tipBalloon } from '../ui/goals-ui';
@@ -624,7 +626,11 @@ export class UIScene extends Phaser.Scene {
     const onChips = () => this.refreshChips(); // Faz E: SEÇİM çipi
     this.g.events.on('chips', onChips);
     this.events.once('shutdown', () => this.g.events.off('chips', onChips));
-    const onTip = (id: HintId) => this.offerHint(id);
+    // T21: boss saldırısının ipucu dövüşte toast olmaz (boss varken bildirim yok); ilk karşılaşmada giriş kartında
+    // gösterilir (showBossIntro, systems/intro-tips.ts). Kart görmeden gelen boss'ta bir sonraki kartı bekler.
+    const onTip = (id: HintId) => {
+      if (!hushed(this.g.hushNow())) this.offerHint(id);
+    };
     this.g.events.on('tip', onTip);
     this.events.once('shutdown', () => this.g.events.off('tip', onTip));
     // günün laneti / gündemi: ilk karşılaşmada (onaylı metin varsa) bir kez
@@ -1356,8 +1362,21 @@ export class UIScene extends Phaser.Scene {
    */
   offerHint(id: HintId, text: string | null = hintText(id)) {
     const g = this.g;
-    if (!text || g.manual || g.tutorial || hintSeen(Save.data.tips, id)) return false;
+    if (!text || g.manual || g.tutorial || hintSeen(this.tipFlags(), id)) return false;
     return this.hq.push(id, text);
+  }
+  /** görülmüş ilk-kez ipucu bayrakları (`Save.data.tips`; yoksa açar). Tek erişim noktası (ADR 0016 mandalı). */
+  private tipFlags(): string[] {
+    return (Save.data.tips ??= []);
+  }
+  /** ipuçlarını görüldü say ve yaz (bayrak `flagOf`) */
+  private markTips(ids: readonly HintId[]) {
+    const tips = this.tipFlags();
+    for (const id of ids) {
+      const k = flagOf(id);
+      if (!tips.includes(k)) tips.push(k);
+    }
+    Save.write();
   }
   /** İlk hazır: tek seferlik nötr sistem ipucu (onaylı satır, bayrak 'ulti'); otomatik ultide yok. */
   private ultiTip() {
@@ -1422,12 +1441,7 @@ export class UIScene extends Phaser.Scene {
       !!this.bannerBox?.active ||
       hushed(g.hushNow());
     const f = this.hq.tick(this.game.loop.delta, blocked);
-    if (f.flag) {
-      const tips = (Save.data.tips ??= []),
-        k = flagOf(f.flag);
-      if (!tips.includes(k)) tips.push(k);
-      Save.write();
-    }
+    if (f.flag) this.markTips([f.flag]);
     const { box, t } = toast;
     if (!f.text) {
       if (t.visible) {
@@ -1866,16 +1880,28 @@ export class UIScene extends Phaser.Scene {
   private showBossIntro(m: BossIntroMsg) {
     try {
       this.intro?.destroy();
+      // T21: boss'un ilk-kez ipuçları (gündem maddesi, halka, kepçe) dövüşte toast değil, burada plakada
+      const tips = this.introTipList(m);
       this.intro = buildVsIntro(this, m, {
         persona: this.g.persona,
         hold: (on, ms) => this.g.holdForReveal(on, ms),
         plate: (w) =>
           m.mod ? this.modPlate(m.mod, 0, w, parseInt((BOSSC[m.type] ?? '#ff5d73').slice(1), 16)) : null,
+        tips: tips.map((t) => t.text),
         done: (c) => {
           if (this.intro === c) this.intro = undefined;
         },
       });
-      if (m.mod) this.offerHint('bossmod', f2Hint('bossmod')); // ilk-kez: kart kapanınca toast
+      // sütuna sığmadıysa (dar ekran) görüldü sayılmaz: sonraki karşılaşmada yeniden denenir
+      const shown = tips.slice(0, (this.intro.getData('tipsShown') as number) || 0);
+      this.intro.setData(
+        'tips',
+        shown.map((t) => t.id),
+      ); // test
+      if (shown.length) {
+        for (const t of shown) this.hq.drop(t.id);
+        this.markTips(shown.map((t) => t.id));
+      }
     } catch (err) {
       // kart kurulamadı: dünya giriş kilidinde kalmasın (T2); testte hata yine fırlar
       this.intro?.destroy();
@@ -1884,6 +1910,19 @@ export class UIScene extends Phaser.Scene {
       if (Crash.test) throw err;
       Crash.report(err, 'UI.bossIntro');
     }
+  }
+  /**
+   * T21: giriş kartına iliştirilecek ilk-kez ipuçları (onaylı metin; systems/intro-tips.ts). Headless testte ve eğitimde
+   * yok (`offerHint` ile aynı kural); test `introTipsForce` ile açar.
+   */
+  introTipsForce = false;
+  private introTipList(m: BossIntroMsg): { id: HintId; text: string }[] {
+    const g = this.g;
+    if (g.tutorial || (g.manual && !this.introTipsForce)) return [];
+    return introTips({ type: m.type, mod: !!m.mod, short: m.short, seen: this.tipFlags() }).flatMap((id) => {
+      const text = (F2_HINT_IDS as readonly string[]).includes(id) ? f2Hint(id as F2HintId) : hintText(id);
+      return text ? [{ id, text }] : [];
+    });
   }
   /** Gündem maddesi plakası: sol üst köşe orijinli container (genişlik `w`, yükseklik içeriğe göre, en az 58). */
   private modPlate(mod: { name: string; line: string }, _cx: number, w: number, col: number) {

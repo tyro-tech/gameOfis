@@ -93,6 +93,7 @@ export function startChoiceRun(g: GameScene) {
     g.timeline.add({
       t: 12 + i * 8,
       do: 'banner',
+      keep: true, // T21: kalıcı hediye haberi boss sırasında düşmez (systems/boss-hush.ts)
       title: `YENİ: ${d.name.toLocaleUpperCase('tr')}`,
       sub: `${d.desc ?? ''}${toast ? ` ${d.by ?? ''}: "${toast}"` : ''}`.trim(),
     } as DayEvent);
@@ -138,6 +139,7 @@ export function applyChoice(g: GameScene, scene: ChoiceScene, ch: Choice, mid: s
       g.timeline.add({
         t: g.t,
         do: 'banner',
+        keep: true, // T21: günün kuralı düşmez
         title: `BUGÜNÜN KURALI: ${sh.title.toLocaleUpperCase('tr')}`,
         sub: sh.line,
       } as DayEvent);
@@ -151,6 +153,7 @@ export function applyChoice(g: GameScene, scene: ChoiceScene, ch: Choice, mid: s
       g.timeline.add({
         t: at,
         do: 'banner',
+        keep: true, // T21: FISILTI (hikâye) düşmez
         title: 'FISILTI',
         sub: `${f.hint} sn sonra: ${ED[b.type!]?.name ?? b.type}`,
       });
@@ -165,6 +168,7 @@ export function applyChoice(g: GameScene, scene: ChoiceScene, ch: Choice, mid: s
       g.timeline.add({
         t: Math.max(g.t, b.t - f.gossip * (g.scale_ || 1)),
         do: 'banner',
+        keep: true, // T21: FISILTI (hikâye) düşmez
         title: 'FISILTI',
         sub: line || (ED[b.type]?.name ?? b.type),
       } as DayEvent);

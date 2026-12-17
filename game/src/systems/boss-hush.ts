@@ -1,3 +1,5 @@
+import type { DayEvent } from '../data';
+import { NOTICE_BUSY_MS } from '../ui/notice-strip';
 import { BAL, type Balance } from './balance';
 import { inBossCalm } from './card-pace';
 
@@ -6,12 +8,18 @@ import { inBossCalm } from './card-pace';
  * kararı, tempo kuralı: boss sonrası boşluk yok, kartlar üst üste zincir yapmasın). Saf: Phaser yok; `GameScene`
  * gün olaylarını ve bildirim kartlarını buradan geçirir, `UIScene.showBanner` kartı göstermeden önce sorar.
  *
- * - Boss sahadayken (ayakta, `seg` hariç) yeni gün olayı başlamaz, bildirim kartı çıkmaz: ikisi de **tutulur**.
- *   Oyun etkisi olan olay (halka, fırtına, hediye, onay zinciri, Murat Bey) da boss sırasında hiç başlamaz.
- * - Tutulan tek yuvadır: yeni gelen eskisini düşürür (bekleyenlerden yalnız en yenisi kalır; olaysa etkisiyle düşer).
+ * - Boss sahadayken (ayakta, `seg` hariç) yeni gün olayı başlamaz, bildirim kartı çıkmaz. Oyun etkisi olan olay
+ *   (halka, fırtına, hediye, onay zinciri, Murat Bey) da boss sırasında hiç başlamaz.
+ * - İki sınıf (CEO düzeltme turu 2026-12-17: ilerleme ve ekonomi düşmez):
+ *   - **Kalıcı** (`keep`): ilerleme, ekonomi ya da hikâye taşıyan olay. Hiç düşmez; sıraya (FIFO) girer. Ayrım tek
+ *     yerde: `KEEP_DO` listesi (Murat ziyareti, `cut`, hediye, onay zinciri) + ara sahnesi (`mid`) olan her olay + kodla
+ *     eklenen kartlarda açık `keep: true` alanı (FISILTI, YENİ hediye, BUGÜNÜN KURALI, Murat oynanırken ÇAY OCAĞI).
+ *   - **Anlık** (tehlike ya da süs: halka, fırtına, düz banner, bildirim kartı): tek yuva, en yenisi kalır, eskisi düşer.
  * - Boss düşünce bekleyen hemen çıkmaz: T40 sakin payı (`pace.card.bossCalm`, `card-pace.ts inBossCalm`) son boss'un
- *   düşüşünden sayılır; o sürede gelen de tutulur. Pay bitip seçim ekranı (terfi, ara sahne, boss girişi, mola)
- *   kapalıyken bekleyen tek olay/kart çıkar.
+ *   düşüşünden sayılır; o sürede gelen de bekler. Pay bitip seçim ekranı (terfi, ara sahne, boss girişi, mola)
+ *   kapalıyken bekleyenler varış sırasıyla, her seferinde **bir tane** çıkar; iki çıkış arası en az `HUSH_GAP` gerçek sn
+ *   (bildirim şeridinin bekleyen varken kart tutma süresi: kartlar üst üste zincir yapmaz, şerit kuyruğu taşmaz).
+ *   Bekleyen varken gelen yeni olay da sıraya girer (öne geçmez).
  * - Boss ve gün sonu olayı ertelenmez (günün temposu onlar). Boss akışı kartı (boss kalktı, kazandın, Kilitçioğlu
  *   toplantıya girdi) bayattır: boss ayaktayken düşer, boss yokken hemen çıkar (boss'un kendi kapanışı).
  * - Konuşma balonları bildirim değildir; buraya girmez.
@@ -25,11 +33,25 @@ export interface HushNow {
   since: number;
   /** seçim ekranı açık: terfi kartı, ara sahne, boss girişi, mola */
   busy: boolean;
+  /** tekdüze gerçek saat (sn; `GameScene.rt`): iki çıkış arası payı */
+  now: number;
 }
-/** `event`: ertelenebilir gün olayı; `notice`: bildirim kartı; `bossFlow`: boss akışı kartı; `pass`: hiç ertelenmez */
-export type HushKind = 'event' | 'notice' | 'bossFlow' | 'pass';
-/** `run`: şimdi; `hold`: tut (yuvadaki eskisi düşer); `drop`: düşür */
-export type Verdict = 'run' | 'hold' | 'drop';
+/**
+ * `event`: anlık gün olayı (en yenisi kalır); `keep`: kalıcı gün olayı (düşmez, FIFO); `notice`: bildirim kartı
+ * (anlık); `bossFlow`: boss akışı kartı; `pass`: hiç ertelenmez
+ */
+export type HushKind = 'event' | 'keep' | 'notice' | 'bossFlow' | 'pass';
+/** `run`: şimdi; `hold`: tek yuvaya (eskisi düşer); `queue`: sıraya (düşmez); `drop`: düşür */
+export type Verdict = 'run' | 'hold' | 'queue' | 'drop';
+
+/** iki bekleyen çıkışı arası en az gerçek sn (bildirim şeridi `NOTICE_BUSY_MS`: kart bekleyen varken bu kadar kalır) */
+export const HUSH_GAP = NOTICE_BUSY_MS / 1000;
+
+/**
+ * Kalıcı olay türleri (tek liste): oyuncuya kalıcı bir şey kazandırır/kaybettirir ya da hikâyeyi taşır. Murat ziyareti
+ * (ilişki, gizli persona), `cut` (hikâye ara sahnesi), hediye parası (puan alır/iade eder), onay zinciri (zarf düşürür).
+ */
+export const KEEP_DO: readonly DayEvent['do'][] = ['murat', 'cut', 'hediye', 'onay'];
 
 /** Ayakta boss (öldü/kalktı değil, Hayro sırasının halkası değil). */
 export const bossUp = (bosses: readonly { dead?: boolean; seg?: boolean }[]) =>
@@ -39,42 +61,84 @@ export const bossUp = (bosses: readonly { dead?: boolean; seg?: boolean }[]) =>
 export const hushed = (s: Pick<HushNow, 'bossOn' | 'since'>, b: Balance = BAL) =>
   s.bossOn || inBossCalm(s.since, b);
 
-/** Gün olayının türü: boss ve gün sonu hiç ertelenmez; gerisi (kart, halka, fırtına, hediye, onay, Murat) ertelenir. */
-export const eventKind = (ev: { do: string }): HushKind =>
-  ev.do === 'boss' || ev.do === 'end' ? 'pass' : 'event';
+/** Olay kalıcı mı (düşmez): `KEEP_DO` türü, ara sahneli (`mid`) ya da kodla eklenmiş `keep: true`. */
+export const keepsEvent = (ev: { do: string; mid?: string; keep?: boolean }) =>
+  ev.keep === true || !!ev.mid || (KEEP_DO as readonly string[]).includes(ev.do);
+
+/** Gün olayının türü: boss ve gün sonu hiç ertelenmez; kalıcılar sıraya, gerisi (halka, fırtına, düz kart) tek yuvaya. */
+export const eventKind = (ev: { do: string; mid?: string; keep?: boolean }): HushKind =>
+  ev.do === 'boss' || ev.do === 'end' ? 'pass' : keepsEvent(ev) ? 'keep' : 'event';
 
 /** Bildirim kartının türü: boss akışı kartı (`boss` bayrağı) ya da sıradan kart (tehlike ve sistem satırı dahil). */
 export const noticeKind = (m: { boss?: boolean }): HushKind => (m.boss ? 'bossFlow' : 'notice');
 
-/** Gelen olay/kart için karar. */
-export function hushVerdict(kind: HushKind, s: Pick<HushNow, 'bossOn' | 'since'>, b: Balance = BAL): Verdict {
+/**
+ * Gelen olay/kart için karar. `pending`: bekleyen var mı (varsa kapı açık olsa da yeni gelen öne geçmez, sıraya girer).
+ */
+export function hushVerdict(
+  kind: HushKind,
+  s: Pick<HushNow, 'bossOn' | 'since'>,
+  b: Balance = BAL,
+  pending = false,
+): Verdict {
   if (kind === 'pass') return 'run';
   if (kind === 'bossFlow') return s.bossOn ? 'drop' : 'run';
-  return hushed(s, b) ? 'hold' : 'run';
+  if (!hushed(s, b) && !pending) return 'run';
+  return kind === 'keep' ? 'queue' : 'hold';
 }
 
 export type Held<E, N> = { k: 'event'; v: E } | { k: 'notice'; v: N };
 
-/** Tek yuvalı bekleme: en yenisi kalır; kapı açık ve ekran yokken bir kez bırakılır. */
+/**
+ * Bekleme: kalıcılar sırada (FIFO, düşmez), anlıklar tek yuvada (en yenisi kalır). Kapı açık, ekran yok ve son çıkıştan
+ * `gap` geçtiyse varış sırasıyla bir tane bırakılır.
+ */
 export class BossHush<E, N> {
-  private item: Held<E, N> | null = null;
-  /** düşen (yerine yenisi gelen ya da boss gelince silinen) sayısı; testler ve ölçüm okur */
+  private q: { h: Held<E, N>; n: number }[] = [];
+  private item: { h: Held<E, N>; n: number } | null = null;
+  private seq = 0;
+  private lastOut = -Infinity;
+  /** düşen anlık (yerine yenisi gelen) sayısı; testler ve ölçüm okur */
   dropped = 0;
+  constructor(private gap = HUSH_GAP) {}
+  /** tek yuvadaki anlık bekleyen (en yenisi) */
   get held(): Held<E, N> | null {
-    return this.item;
+    return this.item?.h ?? null;
   }
+  /** bütün bekleyenler, çıkış sırasıyla */
+  get pending(): Held<E, N>[] {
+    return [...this.q, ...(this.item ? [this.item] : [])].sort((a, b) => a.n - b.n).map((x) => x.h);
+  }
+  get size() {
+    return this.q.length + (this.item ? 1 : 0);
+  }
+  /** Bu tür için karar (bekleyen varsa yeni gelen öne geçmez). */
+  verdict(kind: HushKind, s: Pick<HushNow, 'bossOn' | 'since'>, b: Balance = BAL): Verdict {
+    return hushVerdict(kind, s, b, this.size > 0);
+  }
+  /** anlık: tek yuva, eskisi düşer */
   hold(h: Held<E, N>) {
     if (this.item) this.dropped++;
-    this.item = h;
+    this.item = { h, n: this.seq++ };
   }
-  /** Bekleyen çıkabilir mi: kapı açık ve ekran yok. Çıkarsa yuva boşalır. */
+  /** kalıcı: sıranın sonuna, düşmez */
+  queue(h: Held<E, N>) {
+    this.q.push({ h, n: this.seq++ });
+  }
+  /** Bekleyen çıkabilir mi: kapı açık, ekran yok, son çıkıştan `gap` geçti. Çıkarsa (varış sırasıyla bir tane) döner. */
   release(s: HushNow, b: Balance = BAL): Held<E, N> | null {
-    if (!this.item || hushed(s, b) || s.busy) return null;
-    const h = this.item;
-    this.item = null;
-    return h;
+    if (!this.size || hushed(s, b) || s.busy) return null;
+    if (Number.isFinite(s.now) && s.now - this.lastOut < this.gap) return null;
+    let out: { h: Held<E, N>; n: number };
+    if (this.item && (!this.q.length || this.item.n < this.q[0].n)) {
+      out = this.item;
+      this.item = null;
+    } else out = this.q.shift()!;
+    if (Number.isFinite(s.now)) this.lastOut = s.now;
+    return out.h;
   }
   clear() {
+    this.q = [];
     this.item = null;
   }
 }

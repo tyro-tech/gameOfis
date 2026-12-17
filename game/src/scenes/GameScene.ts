@@ -757,7 +757,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   extraNow = 0;
   /** T40: son boss girişi (doğuş ya da giriş kartının son açık karesi, rt); sonraki bossCalm sn ekran yok */
   bossIntroAt = -1e9;
-  /** T21: boss sahadayken ertelenen tek gün olayı / bildirim kartı (systems/boss-hush.ts; en yenisi kalır) */
+  /** T21: boss sahadayken ertelenen gün olayları / bildirim kartı (systems/boss-hush.ts; kalıcılar sırada, anlıkların en yenisi) */
   hush = new BossHush<DayEvent, BannerMsg & { sys?: boolean }>();
   /** T21: son boss'un düştüğü an (rt); bossCalm sn bekleyen çıkmaz */
   bossEndAt = -1e9;
@@ -2000,12 +2000,13 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       bossOn: on,
       since: this.rt - this.bossEndAt,
       busy: this.choosing || this.cutting || this.revealing || this.paused || !!this.dying || !!this.firing,
+      now: this.rt,
     };
   }
   /**
    * T21: bildirim kartı şimdi gösterilebilir mi. `true` → gösterme (tutuldu ya da düştü). Boss ayaktayken ve boss
    * düştükten sonraki sakin payında kart çıkmaz; tutulan en yeni kart pay bitince `step` içinde yeniden yollanır.
-   * Eğitimde (boss yok) her zaman gösterilir.
+   * Eğitimde (boss yok) her zaman gösterilir. Bekleyen sırası kartı tutmaz (bırakılan olayın kendi kartı gösterilir).
    */
   hushNotice(m: BannerMsg & { sys?: boolean }): boolean {
     if (this.tut) return false;
@@ -2550,9 +2551,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     this.t += this.hold ? 0 : wdt * this.scale_;
     for (const ev of this.timeline.due(this.t)) {
-      // T21: boss sahadayken (ve düştükten sonraki sakin payında) olay başlamaz; en yenisi tutulur, gerisi düşer
-      if (hushVerdict(eventKind(ev), this.hushNow()) === 'hold') {
-        this.hush.hold({ k: 'event', v: ev });
+      // T21: boss sahadayken (ve düştükten sonraki sakin payında) olay başlamaz. Kalıcı olay (Murat, cut, hediye,
+      // onay, FISILTI…) sıraya girer, düşmez; anlık olayın (halka, fırtına, düz kart) en yenisi kalır (systems/boss-hush.ts)
+      const v = this.hush.verdict(eventKind(ev), this.hushNow());
+      if (v === 'queue' || v === 'hold') {
+        if (v === 'queue') this.hush.queue({ k: 'event', v: ev });
+        else this.hush.hold({ k: 'event', v: ev });
         continue;
       }
       this.runEvent(ev);

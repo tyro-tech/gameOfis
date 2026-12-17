@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { BAL } from './balance';
-import { BossHush, bossUp, eventKind, hushed, hushVerdict, noticeKind, type HushNow } from './boss-hush';
+import {
+  BossHush,
+  HUSH_GAP,
+  KEEP_DO,
+  bossUp,
+  eventKind,
+  hushed,
+  hushVerdict,
+  keepsEvent,
+  noticeKind,
+  type HushNow,
+} from './boss-hush';
+import { NOTICE_BUSY_MS } from '../ui/notice-strip';
 
 const CALM = BAL.pace.card.bossCalm ?? 0;
 const FAR = 1e9; // hiç boss düşmedi
-const now = (bossOn: boolean, since = FAR, busy = false): HushNow => ({ bossOn, since, busy });
+// gerçek saat: varsayılan çok ileri (çıkış payı engellemez); pay testleri kendi saatini verir
+const now = (bossOn: boolean, since = FAR, busy = false, at = FAR): HushNow => ({
+  bossOn,
+  since,
+  busy,
+  now: at,
+});
 
 describe('boss-hush (T21)', () => {
   it('sakin payı T40 ile aynı sayı (5 sn)', () => {
@@ -17,18 +35,24 @@ describe('boss-hush (T21)', () => {
     expect(bossUp([{ dead: true }, { dead: false }])).toBe(true);
   });
 
-  it('tür: boss ve gün sonu ertelenmez, kalan olaylar ertelenir; boss bayraklı kart boss akışı', () => {
+  it('tür: boss ve gün sonu ertelenmez; ilerleme/ekonomi/hikâye kalıcı; tehlike ve süs anlık; boss bayraklı kart boss akışı', () => {
     expect(eventKind({ do: 'boss' })).toBe('pass');
+    expect(eventKind({ do: 'boss', mid: 'x' })).toBe('pass'); // ara sahneli boss da ertelenmez
     expect(eventKind({ do: 'end' })).toBe('pass');
-    for (const d of ['banner', 'ring', 'storm', 'hediye', 'onay', 'murat', 'cut'])
-      expect(eventKind({ do: d })).toBe('event');
+    for (const d of ['hediye', 'onay', 'murat', 'cut']) expect(eventKind({ do: d })).toBe('keep');
+    for (const d of ['banner', 'ring', 'storm']) expect(eventKind({ do: d })).toBe('event');
+    // açık alan: kodla eklenen FISILTI / YENİ / BUGÜNÜN KURALI kartı; ara sahneli olay
+    expect(eventKind({ do: 'banner', keep: true })).toBe('keep');
+    expect(eventKind({ do: 'banner', mid: 'm1' })).toBe('keep');
+    expect(keepsEvent({ do: 'ring', keep: false })).toBe(false);
+    expect([...KEEP_DO].sort()).toEqual(['cut', 'hediye', 'murat', 'onay']);
     expect(noticeKind({ boss: true })).toBe('bossFlow');
     expect(noticeKind({})).toBe('notice');
   });
 
   // matris: boss var/yok × olay geldi × boss öldü × sakin payı
   it.each([
-    // [ad, bossOn, since, beklenen olay kararı, beklenen kart kararı, beklenen boss akışı kararı]
+    // [ad, bossOn, since, beklenen anlık olay kararı, kart kararı, boss akışı kararı]
     ['boss yok, hiç boss olmadı', false, FAR, 'run', 'run', 'run'],
     ['boss sahada', true, FAR, 'hold', 'hold', 'drop'],
     ['boss sahada, öncekinin sakin payı da sürüyor', true, 1, 'hold', 'hold', 'drop'],
@@ -38,6 +62,7 @@ describe('boss-hush (T21)', () => {
   ] as const)('%s', (_ad, bossOn, since, ev, no, bf) => {
     const s = { bossOn, since };
     expect(hushVerdict('event', s)).toBe(ev);
+    expect(hushVerdict('keep', s)).toBe(ev === 'hold' ? 'queue' : 'run'); // kalıcı: tutulmaz, sıraya girer
     expect(hushVerdict('notice', s)).toBe(no);
     expect(hushVerdict('bossFlow', s)).toBe(bf);
     expect(hushVerdict('pass', s)).toBe('run');
@@ -83,5 +108,59 @@ describe('boss-hush (T21)', () => {
     h.hold({ k: 'event', v: 'murat' });
     expect(h.release(now(true, 2))).toBeNull();
     expect(h.held?.v).toBe('murat');
+  });
+
+  it('kalıcılar düşmez: boss sırasında gelen Murat, hediye, FISILTI sırayla (FIFO), her seferinde bir tane çıkar', () => {
+    const h = new BossHush<string, string>(2);
+    h.queue({ k: 'event', v: 'murat' });
+    h.hold({ k: 'event', v: 'ring' });
+    h.queue({ k: 'event', v: 'hediye' });
+    h.hold({ k: 'event', v: 'storm' }); // ring düşer
+    h.queue({ k: 'event', v: 'FISILTI' });
+    expect(h.dropped).toBe(1);
+    expect(h.size).toBe(4);
+    expect(h.pending.map((x) => x.v)).toEqual(['murat', 'hediye', 'storm', 'FISILTI']); // varış sırası
+    expect(h.release(now(true, FAR, false, 100))).toBeNull(); // boss sahada
+    expect(h.release(now(false, CALM - 1, false, 100))).toBeNull(); // sakin pay
+    expect(h.release(now(false, CALM, true, 100))).toBeNull(); // ekran açık (ör. Murat'ın ara sahnesi)
+    expect(h.release(now(false, CALM, false, 100))?.v).toBe('murat');
+    expect(h.release(now(false, CALM + 1, false, 101))).toBeNull(); // pay: 2 sn
+    expect(h.release(now(false, CALM + 2, false, 102))?.v).toBe('hediye');
+    expect(h.release(now(false, CALM + 4, false, 104))?.v).toBe('storm');
+    expect(h.release(now(false, CALM + 6, false, 106))?.v).toBe('FISILTI');
+    expect(h.size).toBe(0);
+    expect(h.release(now(false, CALM + 9, false, 109))).toBeNull();
+  });
+
+  it('bekleyen varken kapı açık olsa da yeni olay öne geçmez: kalıcı sıraya, anlık yuvaya', () => {
+    const h = new BossHush<string, string>();
+    h.queue({ k: 'event', v: 'murat' });
+    const open = { bossOn: false, since: FAR };
+    expect(h.verdict('keep', open)).toBe('queue');
+    expect(h.verdict('event', open)).toBe('hold');
+    expect(h.verdict('notice', open)).toBe('hold');
+    expect(h.verdict('pass', open)).toBe('run');
+    h.clear();
+    expect(h.verdict('keep', open)).toBe('run');
+    expect(h.verdict('event', open)).toBe('run');
+  });
+
+  it('iki çıkış arası pay bildirim şeridinin tutma süresi; saat NaN ise pay atlanır (donma yok)', () => {
+    expect(HUSH_GAP).toBe(NOTICE_BUSY_MS / 1000);
+    const h = new BossHush<string, string>();
+    h.queue({ k: 'event', v: 'a' });
+    h.queue({ k: 'event', v: 'b' });
+    expect(h.release(now(false, FAR, false, NaN))?.v).toBe('a');
+    expect(h.release(now(false, FAR, false, NaN))?.v).toBe('b');
+  });
+
+  it('ikinci boss gelince sıra bekler, kaybolmaz', () => {
+    const h = new BossHush<string, string>(1);
+    h.queue({ k: 'event', v: 'murat' });
+    h.queue({ k: 'event', v: 'onay' });
+    expect(h.release(now(false, CALM, false, 10))?.v).toBe('murat');
+    expect(h.release(now(true, FAR, false, 20))).toBeNull(); // yeni boss
+    expect(h.release(now(false, 1, false, 30))).toBeNull(); // onun sakin payı
+    expect(h.release(now(false, CALM, false, 31))?.v).toBe('onay');
   });
 });

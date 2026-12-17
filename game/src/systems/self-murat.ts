@@ -36,7 +36,8 @@ export function selfMuratEvents(
       continue;
     }
     // ziyaretin kahraman lafı (`q`: ev_murat) banner'la gelir: Murat'ın kendi onaylı ev_murat satırları (F6D, F6U)
-    if (first && line) out.push({ t: e.t, do: 'banner', title, sub: line, ...(e.q ? { q: e.q } : {}) });
+    if (first && line)
+      out.push({ t: e.t, do: 'banner', title, sub: line, keep: true, ...(e.q ? { q: e.q } : {}) }); // T21: düşmez
     first = false;
   }
   return out;

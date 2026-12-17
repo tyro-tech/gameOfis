@@ -359,6 +359,11 @@ export interface DayEvent {
   q?: string;
   /** karaktere özel alt metin (yoksa sub) */
   subBy?: Record<string, string>;
+  /**
+   * T21: boss sırasında ertelenir ama düşmez (sıraya girer; systems/boss-hush.ts `keepsEvent`). Kodla eklenen
+   * ilerleme/hikâye kartları için (FISILTI, YENİ hediye, BUGÜNÜN KURALI); tür listesi `KEEP_DO`'da.
+   */
+  keep?: boolean;
 }
 
 /** Ara sahne paneli (160×90 çizim + üst bilgi + daktilo metni). t: düz metin ya da persona sürümleri. */

@@ -4,6 +4,8 @@
 // Önce `npm run game:build` (önceki hâl için eski sürümün derlemesi: GAME_DIR=<eski game/ klasörü>); ses yok.
 //   node game/tools/playtests/2026-12-17-hud-t21-shots.mjs <önek before|after> [klasör]   (ONLY=iphone,se,320)
 //   → <klasör>/<önek>-boss-{iphone,se,320}.png, after-postboss-iphone.png, <önek>-probe.json
+// Düzeltme turu (CEO): after-keep-iphone.png (kalıcı FISILTI kartı düşmedi, sakin paydan sonra ilk o çıkar),
+// after-intro-tip-{iphone,320}.png (boss ipucu giriş kartının plakasında; dövüşte toast yok).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -145,28 +147,47 @@ try {
     });
     await pg.waitForTimeout(200);
     // savaş sırasında: tehlike kartı (T20 karesindeki) + gerçek gün olayı (zaman çizelgesinden)
-    await pg.evaluate((n) => {
-      const G = window.__ofis.scene.getScene('Game'),
-        p = G.p,
-        bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
-      G.banner(n.title, n.sub, true);
-      G.timeline.add({ t: G.t, do: 'banner', title: n.title, sub: n.sub });
-      for (let i = 0; i < 20; i++) {
-        bo.x = p.x + 70;
-        bo.y = p.y - 50;
-        G.step(1 / 60);
-        p.hp = p.maxHp;
-      }
-    }, NOTE);
+    await pg.evaluate(
+      (n) => {
+        const G = window.__ofis.scene.getScene('Game'),
+          p = G.p,
+          bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+        G.banner(n.title, n.sub, true);
+        // kalıcı kart (sonra): düşmez, sıraya girer
+        if (n.keep) G.timeline.add({ t: G.t, do: 'banner', keep: true, title: 'FISILTI', sub: n.keep });
+        G.timeline.add({ t: G.t, do: 'banner', title: n.title, sub: n.sub });
+        for (let i = 0; i < 20; i++) {
+          bo.x = p.x + 70;
+          bo.y = p.y - 50;
+          G.step(1 / 60);
+          p.hp = p.maxHp;
+        }
+      },
+      PRE === 'after' ? { ...NOTE, keep: '20 sn sonra: İK. Kulağına fısıldandı.' } : NOTE,
+    );
     await settle(pg).catch(() => {});
     await pg.waitForTimeout(300);
     await shot(pg, `${PRE}-boss-${v}`);
     if (PRE === 'after' && v === 'iphone') {
-      // boss düşer → sakin pay → ertelenen en yeni kart
+      // boss düşer → sakin pay → önce kalıcı FISILTI, sonra (pay kadar sonra) ertelenen en yeni anlık kart
       await pg.evaluate(() => {
         const G = window.__ofis.scene.getScene('Game'),
           U = window.__ofis.scene.getScene('UI');
         for (const e of G.bosses) if (!e.dead) G.kill(e, true);
+        for (let i = 0; i < 60 * 8 && !(U.bannerBox?.active && U.bannerMsg?.title === 'FISILTI'); i++) {
+          G.step(1 / 60);
+          G.p.hp = G.p.maxHp;
+          if (G.choosing && G.options?.[0]) G.choose(G.options[0]);
+        }
+        window.__t21keep = G.rt - G.bossEndAt;
+      });
+      await settle(pg).catch(() => {});
+      await pg.waitForTimeout(300);
+      await shot(pg, 'after-keep-iphone');
+      report['after-keep-iphone'].since = await pg.evaluate(() => window.__t21keep);
+      await pg.evaluate(() => {
+        const G = window.__ofis.scene.getScene('Game'),
+          U = window.__ofis.scene.getScene('UI');
         for (
           let i = 0;
           i < 60 * 8 && !(U.bannerBox?.active && U.bannerMsg?.title === 'REPLY-ALL MAİLLERİ');
@@ -185,6 +206,62 @@ try {
       console.log('postboss since', report['after-postboss-iphone'].since);
     }
     await ctx.close();
+    if (PRE !== 'after') continue;
+    // boss ipucu giriş kartında (Bedo: halka ipucu); ilk karşılaşma, ipucu görülmemiş
+    const P2 = await newPage(w, h, sa);
+    await P2.pg.evaluate(() =>
+      window.__ofis.scene.getScene('Title').scene.start('Game', { persona: 'pinar', seed: 7, manual: true }),
+    );
+    await P2.pg.waitForFunction(
+      () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+      null,
+      { timeout: 20000 },
+    );
+    // iPhone: Bedo (gündem maddesi var, ipucu boss sütununda); dar ekranlar: Hayro (sütun dolu, plaka yuvasında)
+    const BOSS =
+      v === 'iphone'
+        ? {
+            type: 'bedo',
+            tip: 'bossRing',
+            time: '13:00',
+            quote:
+              '"Merhaba! Ben Bedo, departmanın yeni dijital çalışanıyım." Aynı silahla vurursan öğrenir.',
+          }
+        : {
+            type: 'kuyruk',
+            tip: 'kepce',
+            time: '12:00',
+            quote: '"Bugün kuru fasulye var!" Kuyruğu kes, şefi vur.',
+          };
+    await P2.pg.evaluate((B) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        SV = window.__ofisChoices?.Save;
+      G.t = 400;
+      G.spawnT = 1e9;
+      for (let i = 0; i < 30; i++) G.step(1 / 60);
+      U.clearNotices();
+      if (SV) SV.data.tips = (SV.data.tips ?? []).filter((x) => x !== B.tip);
+      U.introTipsForce = true;
+      G.runEvent({ t: G.t, do: 'boss', type: B.type, time: B.time, quote: B.quote });
+      U.introTipsForce = false;
+    }, BOSS);
+    await P2.pg.waitForTimeout(3200); // ipucu satırı boss plakasından sonra belirir
+    await P2.pg.waitForTimeout(300);
+    const it = await P2.pg.evaluate(() => {
+      const c = window.__ofis.scene.getScene('UI').intro,
+        L = c?.getData('layout'),
+        y = c?.list?.find((o) => o.type === 'Text' && o.style?.color === '#ffd84d');
+      return {
+        tips: c?.getData('tips') ?? null,
+        col: L && { y: L.bossCol.y, bottom: L.bossCol.bottom },
+        t: y && { y: y.y, h: y.height, text: y.text, vis: y.visible },
+      };
+    });
+    report[`after-intro-tip-${v}`] = { tips: it };
+    console.log(`after-intro-tip-${v}`, JSON.stringify(it));
+    await P2.pg.screenshot({ path: path.join(OUT, `after-intro-tip-${v}.png`) });
+    await P2.ctx.close();
   }
 } finally {
   writeFileSync(path.join(OUT, `${PRE}-probe.json`), JSON.stringify(report, null, 1));
