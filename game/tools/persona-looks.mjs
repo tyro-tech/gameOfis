@@ -2229,6 +2229,111 @@ export function patchLooks() {
     ),
   );
 
+  // --- Sizi Ararız (Survivor 18:00 finali, ADR 0022; Cenk/CEO 2026-12-17): kibar ve kusursuz işe alım görüşmecisi.
+  //     Açık gri, kırışıksız takım; mavi (finale.tint #7a8cff) kravat, boyun askısında boş yaka kartı; önünde iki
+  //     eliyle tuttuğu mavi aday dosyası (sırtında renkli sekmeler). Yan ayrımlı, tek tel kıpırdamayan saç; gözler
+  //     gülümsemeden kısık, ağız sabit, dişleri görünen nazik gülümseme. Dik duruş, öne eğilmez: tehdit nezaketten.
+  //     İK'dan (mor blazer, topuz, kırmızı kalem, klipbord) renk ve eşyayla ayrılır. Sağa bakan 3/4 önden,
+  //     40×34 insan karesi; `sizi_0..5` yürüyüş (dosya yerinde durur, yalnız gövde salınır). ---
+  function sizi(b, p) {
+    const y = p.bob || 0,
+      SU = '#8f97ba', // takım
+      SUS = '#6b7296',
+      SUH = '#b6bdd8',
+      TR = '#737a9c', // pantolon
+      TRS = '#585e7e',
+      SHOE = '#15131a',
+      BL = '#7a8cff', // dosya / kravat / askı
+      BLS = '#4a56b8',
+      BLH = '#b8c2ff',
+      SK = '#e8b48e',
+      SKS = '#c79072',
+      HA = '#262836',
+      HAH = '#4b5068';
+    // bacaklar: ütülü pantolon, cilalı siyah ayakkabı (burunda ışık)
+    for (const [x, lift, col] of [
+      [13 + p.lb[0], p.lb[1], TRS],
+      [17 + p.la[0], p.la[1], TR],
+    ]) {
+      const h = 5 - lift;
+      b.r(x, 25, 3, h, col);
+      b.r(x + 1, 25, 1, h, col === TR ? '#8d94b4' : TR); // ütü çizgisi
+      b.r(x, 25 + h, 4, 1, SHOE);
+      b.s(x + 2, 25 + h, '#5a5868');
+      b.r(x, 26 + h, 4, 1, C.dark);
+    }
+    // arka kol: dümdüz iner, el yanda
+    line(b, 12, 16 + y, 11, 23 + y, SUS, 2);
+    b.r(11, 24 + y, 2, 2, SKS);
+    // gövde: dar, dik, kırışıksız ceket (kalçaya iner)
+    b.r(12, 15 + y, 8, 11, SU);
+    b.r(12, 15 + y, 1, 11, SUS);
+    b.r(19, 16 + y, 1, 9, SUS);
+    b.r(13, 16 + y, 1, 7, SUH);
+    b.r(12, 25 + y, 8, 1, SUS);
+    // gömlek V + koyu mavi kravat
+    b.r(15, 15 + y, 3, 2, '#ffffff');
+    b.s(16, 17 + y, '#ffffff');
+    b.s(16, 16 + y, '#2a3070');
+    b.r(16, 17 + y, 1, 5, BLS);
+    b.s(16, 22 + y, BLS);
+    // yaka çizgileri
+    b.s(14, 16 + y, SUS);
+    b.s(18, 16 + y, SUS);
+    b.s(14, 17 + y, SUS);
+    // boyun askısı + boş yaka kartı (yazı yok: fotoğraf karesi + iki çizgi)
+    b.s(14, 18 + y, BL);
+    b.s(14, 19 + y, BL);
+    b.r(13, 20 + y, 3, 4, '#f4f6fb');
+    b.r(13, 20 + y, 3, 1, BL);
+    b.s(13, 21 + y, '#9aa1b6');
+    b.s(15, 22 + y, '#c4c9d6');
+    // ön kol: dirsek kırık, dosyayı göğüs önünde tutar
+    line(b, 19, 16 + y, 21, 20 + y, SU, 2);
+    // aday dosyası: mavi kapak, üstte kâğıt kenarları, sırtta renkli sekmeler; gövdeden 1 px ayrı
+    const fx = 23,
+      fy = 14 + y;
+    b.r(fx, fy + 1, 7, 9, BL);
+    b.r(fx, fy + 1, 1, 9, BLS);
+    b.r(fx + 1, fy + 1, 5, 1, BLH);
+    b.r(fx + 1, fy, 5, 1, '#f4f1ea'); // kâğıt kenarı
+    b.s(fx + 4, fy - 1, '#f4f1ea');
+    b.s(fx + 7, fy + 2, '#ffd84d'); // sekmeler
+    b.s(fx + 7, fy + 4, '#5be0a3');
+    b.s(fx + 7, fy + 6, '#ff7d8e');
+    b.r(fx + 2, fy + 4, 3, 1, BLS); // etiket yeri
+    b.r(21, 20 + y, 2, 2, SK); // el dosyanın kenarında
+    // baş: hafif yana eğik nazik duruş, yan ayrımlı kusursuz saç
+    const hx = 11,
+      hy = 4 + y;
+    blob(b, hx, hy, 11, 11, SK);
+    b.r(hx + 2, hy + 10, 7, 1, SKS);
+    blob(b, hx, hy - 1, 11, 3, HA);
+    b.r(hx, hy, 3, 5, HA);
+    b.r(hx + 2, hy - 1, 3, 1, HAH); // parlak tarama
+    b.r(hx + 6, hy - 1, 3, 1, HAH);
+    b.s(hx + 5, hy - 1, '#15171c'); // ayrım çizgisi
+    b.s(hx + 2, hy + 5, SKS); // kulak
+    b.s(hx + 2, hy + 6, SKS);
+    // gözler: gülümsemeden kısık iki yay (bakış okunmaz)
+    for (const ex of [4, 8]) {
+      b.s(hx + ex, hy + 5, C.dark);
+      b.s(hx + ex + 1, hy + 4, C.dark);
+      b.s(hx + ex + 2, hy + 5, C.dark);
+    }
+    // sabit, geniş, dişleri görünen nazik gülümseme
+    b.s(hx + 5, hy + 7, C.dark);
+    b.r(hx + 6, hy + 8, 4, 1, '#ffffff');
+    b.s(hx + 10, hy + 7, C.dark);
+    b.r(hx + 6, hy + 9, 4, 1, '#8a4a44');
+  }
+  SP.sizi = walkLegs.map((w) => {
+    const b = new Buf();
+    sizi(b, { la: w[0], lb: w[1], bob: w[2] });
+    b.outline(C.ol);
+    return { n: toCanvas(b), w: toCanvas(b, 'white'), k: toCanvas(b, 'black'), big: 1 };
+  });
+
   build('ibo');
   build('serkan');
   build('pinar');
@@ -2259,5 +2364,6 @@ export function patchLooks() {
     'nuri (yeni)',
     'gül (mermi)',
     'boss tehdit dili: gm, m55, can, bedo (56×56) + Yönetim Kurulu gmk1..3',
+    'sizi (Sizi Ararız, yeni)',
   ];
 }

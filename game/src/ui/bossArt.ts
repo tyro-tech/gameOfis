@@ -910,6 +910,194 @@ function bedo(): Bust {
   return { canvas: p.render('#2fd0ff'), eyes };
 }
 
+/** Sizi Ararız'ın arkasındaki aday dosyası yığınları (havuz): iki yanda sırtı sekmeli, karanlıkta dosyalar */
+function filePiles(p: Pix) {
+  const pile = p.region(['#0e1024', '#181c3a', '#232850', '#2e3566']);
+  const paper = p.region(['#2a2c38', '#3a3d4c', '#4a4e60', '#5a5f74'], { flat: true });
+  for (const [x, y0, n] of [
+    [0, 34, 6],
+    [53, 38, 5],
+  ] as [number, number, number][])
+    for (let k = 0; k < n; k++) {
+      const y = y0 + k * 5,
+        dx = k % 2;
+      p.rect(pile, x + dx, y, 11, 4);
+      p.rect(paper, x + dx + 1, y + 1, 9, 1);
+    }
+  // sekmeler: sönük renkli
+  p.dots('#6a5a2a', [
+    [11, 36],
+    [11, 46],
+  ])
+    .dots('#2a5a48', [
+      [12, 41],
+      [52, 45],
+    ])
+    .dots('#6a3040', [
+      [52, 55],
+      [11, 56],
+    ]);
+}
+
+/**
+ * Sizi Ararız (Survivor 18:00 finali, ADR 0022; CEO 2026-12-17): kibar, kusursuz işe alım görüşmecisi. Tehdit
+ * nezaketten ve fazla düzgünlükten: simetrik, yan ayrımlı, tek tel kıpırdamayan saç; gözler gülümsemeden kısık
+ * (bakış okunmaz, yayın altında mavi parıltı), ağızda sabit, dişleri görünen geniş gülümseme; kaşlar kibarca
+ * yukarıda (V değil). Mavi-gri takım, beyaz gömlek, koyu mavi kravat, boyun askısında boş yaka kartı (yazı yok),
+ * iki eliyle göğüs önünde tuttuğu mavi aday dosyası (sekmeli). Kuru gag: göğüs cebinde masa telefonu ahizesi,
+ * kablosu fişsiz sarkar. İK'dan (mor blazer, topuz, zincirli gözlük, klipbord + kırmızı kalem) renk, eşya ve
+ * duruşla ayrılır. `bare`: arkadaki dosya yığınları yok (VS girişi). Saha sprite'ı tools/persona-looks.mjs `sizi`.
+ */
+function sizi(bare = false): Bust {
+  const p = new Pix(BUST_W, BUST_H);
+  const SUITB: Ramp = ['#2e3352', '#4c5478', '#6b7296', '#8f97ba'];
+  const LAPEL: Ramp = ['#23283f', '#3a4060', '#555c80', '#737ba0'];
+  const BLUE: Ramp = ['#2a3070', '#3e48a8', '#7a8cff', '#b8c2ff'];
+  const TIE: Ramp = ['#161a40', '#2a3070', '#3e48a8', '#5a66c8'];
+  const HAIR: Ramp = ['#0e0f16', '#1a1b26', '#262836', '#4b5068'];
+  const SK: Ramp = ['#6b3c2c', '#b47c60', '#e2ad88', '#f6cfae'];
+  if (!bare) filePiles(p);
+  torso(p, SUITB);
+  const shirt = p.region(SHIRT);
+  p.poly(shirt, [
+    [26, 49],
+    [38, 49],
+    [32, 63],
+  ]);
+  const tie = p.region(TIE);
+  p.poly(tie, [
+    [30, 51],
+    [34, 51],
+    [33, 54],
+    [34, 63],
+    [32, 66],
+    [30, 63],
+    [31, 54],
+  ]);
+  const lapel = p.region(LAPEL);
+  p.poly(lapel, [
+    [24, 50],
+    [30, 62],
+    [26, 66],
+    [18, 54],
+  ]).poly(lapel, [
+    [40, 50],
+    [34, 62],
+    [38, 66],
+    [46, 54],
+  ]);
+  // göğüs cebinde masa telefonu ahizesi (kulaklık ucu cepten taşar); kablo kıvrılarak sarkar, ucu fişsiz (aramaz)
+  const hs = p.region(['#3f3a34', '#7a7466', '#b8b2a4', '#e4dfd2']);
+  p.rect(hs, 46, 50, 3, 7);
+  p.ellipse(hs, 47.5, 48.5, 3, 2.5);
+  p.dots('#3f3a34', [
+    [46, 48],
+    [48, 48],
+    [47, 49],
+  ]);
+  p.rect(p.region(LAPEL, { flat: true }), 43, 56, 9, 2); // cep kapağı
+  p.dots('#d8d2c4', [
+    [49, 52],
+    [50, 53],
+    [51, 52],
+    [52, 53],
+    [53, 54],
+    [52, 55],
+    [53, 56],
+    [54, 57],
+  ]);
+  p.dots('#8a8478', [
+    [54, 58],
+    [55, 58],
+    [54, 59],
+  ]);
+  // yaka kartı (sol göğüste, mavi klips): fotoğraf karesi + iki çizgi, yazı yok
+  const card = p.region(['#9aa1b6', '#d8dce8', '#f4f6fb', '#ffffff'], { flat: true });
+  p.rect(card, 15, 53, 9, 7);
+  p.rect(p.region(BLUE, { flat: true }), 15, 53, 9, 1);
+  p.rect(p.region(BLUE, { flat: true }), 18, 51, 3, 2);
+  p.rect(p.region(['#6b7296', '#8f97ba', '#aab1cc', '#c4c9d6'], { flat: true }), 16, 55, 3, 4);
+  p.line('#9aa1b6', 20, 55, 22, 55).line('#9aa1b6', 20, 57, 22, 57);
+  // aday dosyası: iki elle göğüs önünde, mavi kapak, üstte kâğıt kenarları, üstte renkli sekmeler
+  const pap = p.region(PAPER, { flat: true });
+  p.rect(pap, 14, 60, 35, 2);
+  p.rect(pap, 30, 59, 8, 1);
+  const folder = p.region(BLUE);
+  p.rect(folder, 12, 62, 40, 10);
+  // sekmeler kâğıtların üstünden taşar
+  p.dots('#ffd84d', [
+    [18, 58],
+    [19, 58],
+    [18, 59],
+    [19, 59],
+  ])
+    .dots('#5be0a3', [
+      [41, 58],
+      [42, 58],
+      [41, 59],
+      [42, 59],
+    ])
+    .dots('#ff7d8e', [
+      [45, 59],
+      [46, 59],
+    ]);
+  p.rect(p.region(['#7a8cff', '#b8c2ff', '#dfe4ff', '#ffffff'], { flat: true }), 25, 65, 14, 3); // boş etiket
+  p.line('#9aa6e8', 27, 66, 36, 66);
+  const hands = p.region(SK);
+  p.ellipse(hands, 13, 64, 3.5, 3).ellipse(hands, 51, 64, 3.5, 3);
+  // baş
+  head(p, SK);
+  // kusursuz saç: yan ayrım (sol), tek parça, parlak tarama
+  const hair = p.region(HAIR);
+  p.shape(hair, (x, y) => ((x - 32) / 14.5) ** 2 + ((y - 21) / 11) ** 2 <= 1 && y < 19 + (x < 27 ? 2 : 0));
+  p.rect(hair, 18, 17, 3, 9).rect(hair, 43, 17, 3, 9);
+  p.line('#15171c', 26, 11, 27, 19); // ayrım çizgisi
+  p.line('#4b5068', 29, 12, 40, 14).line('#4b5068', 21, 15, 24, 13); // parlak tarama
+  p.line('#3a3d50', 30, 16, 42, 17);
+  // kaşlar: kibarca yukarı kavisli (çatık değil)
+  p.line('#262836', 22, 24, 24, 23).line('#262836', 25, 23, 28, 24);
+  p.line('#262836', 36, 24, 39, 23).line('#262836', 40, 23, 42, 24);
+  // gözler: gülümsemeden kısık yaylar; altında ince mavi parıltı (bakış okunmaz ama izliyor)
+  const D = '#15171c';
+  for (const cx of [25, 39]) {
+    p.dots(D, [
+      [cx - 2, 29],
+      [cx - 1, 28],
+      [cx, 27],
+      [cx + 1, 27],
+      [cx + 2, 28],
+      [cx + 3, 29],
+    ]);
+    p.dots('#7a8cff', [
+      [cx, 28],
+      [cx + 1, 28],
+    ]);
+  }
+  p.dot(26, 28, '#d8dfff').dot(40, 28, '#d8dfff');
+  nose(p, '#b47c60');
+  // sabit, geniş, dişleri görünen nazik gülümseme (köşeler yukarı, simetrik)
+  p.dots('#b47c60', [
+    [22, 35],
+    [42, 35],
+  ]);
+  p.line('#5a2f2a', 24, 37, 40, 37).dot(23, 36, '#5a2f2a').dot(41, 36, '#5a2f2a');
+  p.line('#ffffff', 25, 38, 39, 38);
+  p.dots('#c8ccd4', [
+    [28, 38],
+    [32, 38],
+    [36, 38],
+  ]);
+  p.line('#5a2f2a', 25, 39, 39, 39).line('#8a4a44', 27, 40, 37, 40);
+  p.line('#b47c60', 28, 43, 36, 43);
+  return {
+    canvas: p.render('#7a8cff'),
+    eyes: [
+      [25, 28],
+      [39, 28],
+    ],
+  };
+}
+
 const ART: Record<string, (bare: boolean) => Bust> = {
   gm: () => gm(),
   m55,
@@ -920,6 +1108,8 @@ const ART: Record<string, (bare: boolean) => Bust> = {
   gmk1: () => gm(KURUL[0]),
   gmk2: () => gm(KURUL[1]),
   gmk3: () => gm(KURUL[2]),
+  // Sizi Ararız (Survivor 18:00 finali, ADR 0022): VS kartı `bossBust('sizi', true)`
+  sizi: (bare) => sizi(bare),
 };
 
 /** Boss büstü (yoksa null → UIScene eski portreye düşer). `bare`: arka plan figürleri olmadan (VS girişi). */
