@@ -1,7 +1,7 @@
 ---
 title: Survivor modu — Mülakat Günü (VS çekirdeği, plaza dünyası)
 owner: game-designer
-status: draft
+status: approved
 updated: 2026-12-17
 ---
 
@@ -41,7 +41,7 @@ oynarsan oyna sonuç aynı cümle; ölçülen şey ne kadar dayandığın. Çok 
 
 **Önerilen sıra:** (1) 10 dk tek run + saat senaryosu + "Sizi Ararız" → (2) karne + ₺ + Teklif Paketi + ilk 20 başarım +
 devam et → (3) ucuz 3 mekân + Kat Rehberi + mülakat kartı → (4) Aday Beyan Formu → (5) zarf/evrim/birleşim → (6) pahalı
-mekânlar ve Vaka paylaşımı. Ayrıntı §11. Cenk'e 5 açık karar §12'de.
+mekânlar ve Vaka paylaşımı. Ayrıntı §11. Cenk'in kararları §12'de (2026-12-17).
 
 ---
 
@@ -503,15 +503,17 @@ Her adımda `npm run check` yeşil; kod Engineer'ın, metin Narrative'in (approv
 
 ---
 
-## 12. Cenk'e açık kararlar
+## 12. Kararlar (Cenk, 2026-12-17)
 
-| # | Soru | Seçenekler | Öneri |
-| --- | --- | --- | --- |
-| 1 | **Survivor çerçevesi: mülakat mı, mesai mi?** | (a) Mülakat Günü: iç ilan, son boss "Sizi Ararız", Teklif Paketi, Aday Beyan Formu, Değerlendirme Formu · (b) Mesai: son boss "Bir dakikan var mı?", Yan Haklar, Şirket Politikaları, Performans Değerlendirmesi | **(a).** Bütün meta tek fikirde toplanıyor, Hikâye'den ayrışıyor, kaçınılmaz son ironiyle anlam kazanıyor. Tek ek maliyet yeni boss sprite'ı |
-| 2 | **Run süresi ve saat** | (a) 10 dk standart, iki mekân 15 dk, relic'le 6 dk; saat boss için durmaz · (b) 15 dk standart · (c) bugünkü 5–6 dk | **(a).** Mobil medyanın üst bandı, VS derinliği için yeterli; süre söz olur |
-| 3 | **Survivor'da 3 haftalık takvim kalksın mı?** | (a) Kalksın: run = tek mülakat günü; gündem kalır, lanet ve Performans Notu yerine Aday Beyan Formu · (b) Kalsın: hafta = mekân zinciri | **(a).** VS'de sahne bağımsız; takvim Hikâye'nin kimliği |
-| 4 | **Vaka skor tablosu** | (a) Yalnız paylaşılabilir karne + Vaka kodu (maliyet 0) · (b) Sunucu tablosu (aylık maliyet + hile koruması) | **(a)** şimdi; (b) oyuncu sayısı görülünce |
-| 5 | **"Sizi Ararız"ı yenmenin ödülü** | (a) Gizli son + Sicil rozeti + kozmetik (ucuz) · (b) Yeni gizli persona (Artist L, yeni kit) | **(a)** ilk sürümde; (b) içerik planına aday |
+Açık kararlar kapandı; hepsinde öneri seçildi.
+
+| # | Soru | Karar |
+| --- | --- | --- |
+| 1 | Survivor çerçevesi | **Mülakat Günü**: iç ilan, son boss "Sizi Ararız", Teklif Paketi, Aday Beyan Formu, Değerlendirme Formu |
+| 2 | Run süresi ve saat | **10 dk standart** (iki mekân 15 dk, relic'le 6 dk); saat boss için durmaz |
+| 3 | Survivor'da 3 haftalık takvim | **Kalkar**: run = tek mülakat günü; gündem kalır, lanet ve Performans Notu yerine Aday Beyan Formu |
+| 4 | Vaka skor tablosu | **Paylaşılabilir karne + Vaka kodu** (maliyet 0, CEO varsayılanı). Sunucu tablosu para kararı: ayrıca Cenk'e gelir |
+| 5 | "Sizi Ararız"ı yenmenin ödülü | **Gizli son + Sicil rozeti + kozmetik**. Gizli persona içerik planına aday |
 
 **Verilmiş kararlar (2026-12-17, açık değil):** Çatı kalır, kuralları §5'te; Murat'lı gizli son yalnız Hikâye bitince;
 Spor Salonu → Esenlik Programı; ALTIN KARTVİZİT metni değişti (c8f834e: "Altın varak. Arkası boş.").
