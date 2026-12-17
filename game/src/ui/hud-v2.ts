@@ -104,16 +104,22 @@ export interface HudV2Extra {
   skip: Rect;
 }
 
+/** kalıcı satırın (çip, boss çubuğu) altıyla bildirim şeridi arası; notice-strip `NOTICE_GAP` ile aynı (test denetler) */
+export const NOTICE_BELOW = 8;
+
 /** T20 geç düğmesi yuvası: genişlik (13 px kalın yazı + 2 × 14 iç boşluk, "Eğitimi geç ›" ≈ 112) ve dokunma yüksekliği */
 export const SKIP_W = 128,
   SKIP_H = 44;
 
 /**
- * T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı, bildirim üstünde olunca gözükmüyor"): dikey bantta
- * üst HUD yığınının bu karedeki sırası, yukarıdan aşağı: 1. satır (avatar, can, saat, mola) → telefonda 2. satır
- * (SV + terfi + bilet) → çip satır(lar)ı (varsa) → **boss çubuğu (varsa, en altta)** → bildirim şeridi. Hiçbir satır
- * kaymaz; yalnız boss çubuğu çip satırlarının altına oturur (çip yokken onların yerinde). Bildirim hep yığının altından
- * başlar, boss çubuğunu örtmez. Saf; `noticeBox` ve UIScene (`BossBar.moveTo`) aynı sonucu kullanır.
+ * T20 (Cenk 2026-12-17 "boss canı hud kısmında son sırada olmalı, bildirim üstünde olunca gözükmüyor") + T21 ("savaş
+ * sırasında bildirim gelmemeli zaten onun can barı daha önemli"): dikey bantta üst HUD yığınının bu karedeki sırası,
+ * yukarıdan aşağı: 1. satır (avatar, can, saat, mola) → telefonda 2. satır (SV + terfi + bilet) → çip satır(lar)ı
+ * (varsa) → bildirim şeridi (yalnız boss yokken) → **boss çubuğu (varsa) en altta**, aksiyona en yakın. Boss sahadayken
+ * bildirim kartı ve ipucu toast'ı hiç çıkmaz (systems/boss-hush.ts); `noticeY` yine de çubuğun `NOTICE_BELOW`
+ * altını verir: balon sınırı (UIScene `bandNow` = `noticeY − NOTICE_GAP`) çubuğun alt kenarına iner, balon çubuğa
+ * binmez. Hiçbir satır kaymaz; boss çubuğu çip satırlarının altına oturur (çip yokken onların yerinde). Saf;
+ * `noticeBox` ve UIScene (`BossBar.moveTo`) aynı sonucu kullanır.
  */
 export interface BandStackIn {
   bossOn: boolean;
@@ -137,14 +143,18 @@ export function bandStack(hud: Pick<HudRegions, 'chips'> & { v2?: HudV2Extra }, 
     c = hud.chips;
   if (!v?.band) {
     const b = v ? v.boss : c;
-    return { bossY: b.y, noticeY: i.bossOn ? b.y + b.h + 8 : b.y, bottom: i.bossOn ? b.y + b.h : b.y };
+    return {
+      bossY: b.y,
+      noticeY: i.bossOn ? b.y + b.h + NOTICE_BELOW : b.y,
+      bottom: i.bossOn ? b.y + b.h : b.y,
+    };
   }
   const n = Math.max(1, Math.floor(i.chipLines ?? 1)),
     chipsB = i.chipsOn ? c.y + n * c.h + (n - 1) * (i.lineGap ?? BAND_GAP) : c.y,
     bossY = i.chipsOn ? chipsB + BAND_GAP : c.y,
     bottom = i.bossOn ? bossY + v.boss.h : chipsB,
-    // boss altında bant aralığı (eskisi gibi), yalnız çip satırı altında bildirim aralığı (8)
-    noticeY = i.bossOn ? bottom + BAND_GAP : i.chipsOn ? chipsB + 8 : c.y;
+    // T21: boss altında bildirim aralığı (balon sınırı çubuğun altında kalsın), çip satırı altında da aynı
+    noticeY = i.bossOn ? bottom + NOTICE_BELOW : i.chipsOn ? chipsB + NOTICE_BELOW : c.y;
   return { bossY, noticeY, bottom };
 }
 

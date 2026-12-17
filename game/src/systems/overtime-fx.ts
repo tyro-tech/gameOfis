@@ -284,7 +284,7 @@ function bossRush(g: GameScene) {
     if (s > b.spd) up = true;
     b.spd = s;
   }
-  if (up) g.banner(NEUTRAL.stall, NEUTRAL.rushSub, true);
+  if (up) g.banner(NEUTRAL.stall, NEUTRAL.rushSub, true, true); // T21 boss akışı: boss ayaktayken düşer
 }
 
 function hourStart(g: GameScene) {
@@ -361,6 +361,8 @@ function bossDown(g: GameScene) {
   g.banner(
     `${clockText(r.clockMin(), r.night)} · ${midnight ? NEUTRAL.won : NEUTRAL.bossKill}`,
     midnight ? '' : (line(g, 'ot.boss.kill') ?? ''), // 24:00 satırı karar kartında
+    false,
+    true, // T21 boss akışı: boss düştü, hemen gösterilir
   );
 }
 

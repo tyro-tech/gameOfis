@@ -482,9 +482,10 @@ export function bossModTick(s: GameScene, e: Enemy, dt: number): boolean {
   if (f.leave && age > f.leave) {
     // süre doldu: ödülsüz çekilir (boss karnesine işlenmez), Hayro'nun sırası da dağılır
     // başlık onaylı madde adı; alt satır ekip onaylı (approvals/2026-12-02-faz2-hints.md §2, boss adı başlıkta yok)
-    s.banner(m.name.toLocaleUpperCase('tr'), 'Toplantı bitti. Boss ödülsüz kalktı.', false, true);
     for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
     s.kill(e, true);
+    // T21: kart boss düştükten sonra (boss akışı; başka boss ayaktaysa düşer)
+    s.banner(m.name.toLocaleUpperCase('tr'), 'Toplantı bitti. Boss ödülsüz kalktı.', false, true);
     return true;
   }
   return false;
@@ -772,9 +773,10 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   // sıradaki toplantı (balance.json boss.leave): sonra gelen boss başladıysa ödülsüz kalkar; boss'lar üst üste binmez
   if (!s.ot && !e.seg && bossLeaves(e, s.bosses, BAL, s.ws.leaveNext)) {
     e.left = true;
-    s.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.', false, true);
     for (const sg of e.segs ?? []) if (!sg.dead) s.kill(sg, true);
     s.kill(e, true);
+    // T21: sonraki boss sahada → boss akışı kartı düşer (savaşta bildirim yok)
+    s.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.', false, true);
     return 'walk';
   }
   e.sayT! -= dt;
@@ -804,8 +806,8 @@ export function bossAI(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' | 'w
   // trait: Kilitçioğlu süre sınırı (denetim 2026-11-30: run'ların %12,5'i 17:55'te kilitleniyordu): 35 gerçek
   // sn sonra toplantıya girer, saat yeniden akar; yenilmiş sayılmaz (boss karnesine işlenmez)
   if (e.type === 'm55' && s.rt - (e.born ?? s.rt) > m55Max(s, M55_MAX)) {
-    s.banner('KİLİTÇİOĞLU TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.', false, true);
     s.kill(e, true);
+    s.banner('KİLİTÇİOĞLU TOPLANTIYA GİRDİ', '"Bunu yazılı iletirim." Saat yeniden akıyor.', false, true); // T21: kalktıktan sonra
     return 'walk';
   }
   return runAttacks(s, e, dt);

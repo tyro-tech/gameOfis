@@ -217,6 +217,7 @@ import {
   type CardKind,
   type LvState,
 } from '../systems/card-pace';
+import { BossHush, bossUp, eventKind, hushVerdict, noticeKind, type HushNow } from '../systems/boss-hush';
 import {
   bossAI,
   bossAtk,
@@ -593,7 +594,7 @@ export interface BannerMsg {
   title: string;
   sub: string;
   danger?: boolean;
-  /** T10: boss akışı kartı (boss ayaktayken de görünür; ui/notice-strip.ts `passesBoss`) */
+  /** boss akışı kartı (boss kalktı, kazandın, CEO çıktı): boss ayaktayken düşer, boss yokken sakin pay beklemeden çıkar (T21, systems/boss-hush.ts) */
   boss?: boolean;
 }
 
@@ -756,6 +757,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   extraNow = 0;
   /** T40: son boss girişi (doğuş ya da giriş kartının son açık karesi, rt); sonraki bossCalm sn ekran yok */
   bossIntroAt = -1e9;
+  /** T21: boss sahadayken ertelenen tek gün olayı / bildirim kartı (systems/boss-hush.ts; en yenisi kalır) */
+  hush = new BossHush<DayEvent, BannerMsg & { sys?: boolean }>();
+  /** T21: son boss'un düştüğü an (rt); bossCalm sn bekleyen çıkmaz */
+  bossEndAt = -1e9;
+  /** T21: son `hushNow` çağrısında boss sahada mıydı (düşüş anını yakalar) */
+  hushBoss = false;
   /** karaktere özel terfi ayrıcalıkları (data/perks.json, systems/perks.ts) */
   perks: Record<string, number> = {};
   storyT = 0;
@@ -1139,6 +1146,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       extraPicks: 0,
       extraNow: 0,
       bossIntroAt: -1e9,
+      hush: new BossHush<DayEvent, BannerMsg & { sys?: boolean }>(),
+      bossEndAt: -1e9,
+      hushBoss: false,
       perks: {},
       storyT: 0,
       sinirT: 0,
@@ -1901,7 +1911,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           // korunur (üst üste binme, sıçrama yok)
           if (this.darkBy === 'r22') this.darkBy = 'gm';
           else this.setOvertimeDark(true);
-          this.banner('CEO HÂLÂ OFİSTE', 'Kimse çıkamaz.');
+          this.banner('CEO HÂLÂ OFİSTE', 'Kimse çıkamaz.', false, true); // boss akışı: CEO ayaktayken düşer (T21)
           return;
         }
         this.end(true);
@@ -1977,6 +1987,31 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   banner(title: string, sub: string, danger = false, boss = false) {
     this.events.emit('banner', { title, sub, danger, boss } satisfies BannerMsg);
+  }
+  /**
+   * T21 boss susturması (systems/boss-hush.ts): şu anki kapı durumu. Boss'un düştüğü anı tembel yakalar (adım
+   * dışında da çağrılabilir: UIScene kart göstermeden önce sorar).
+   */
+  hushNow(): HushNow {
+    const on = bossUp(this.bosses);
+    if (this.hushBoss && !on) this.bossEndAt = this.rt;
+    this.hushBoss = on;
+    return {
+      bossOn: on,
+      since: this.rt - this.bossEndAt,
+      busy: this.choosing || this.cutting || this.revealing || this.paused || !!this.dying || !!this.firing,
+    };
+  }
+  /**
+   * T21: bildirim kartı şimdi gösterilebilir mi. `true` → gösterme (tutuldu ya da düştü). Boss ayaktayken ve boss
+   * düştükten sonraki sakin payında kart çıkmaz; tutulan en yeni kart pay bitince `step` içinde yeniden yollanır.
+   * Eğitimde (boss yok) her zaman gösterilir.
+   */
+  hushNotice(m: BannerMsg & { sys?: boolean }): boolean {
+    if (this.tut) return false;
+    const v = hushVerdict(noticeKind(m), this.hushNow());
+    if (v === 'hold') this.hush.hold({ k: 'notice', v: m });
+    return v !== 'run';
   }
 
   // ---------- combat helpers (silahlar bunları kullanır) ----------
@@ -2263,7 +2298,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       shakeCss(this.cameras.main, 300, 6);
       Audio.sfx('boss');
       Haptic.medium();
-      this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.');
+      this.banner('KAZANDIN: ' + e.name, 'İkramiye zarfını topla.', false, true); // boss akışı (T21)
       this.bossLog.push({ type: e.type, sec: this.rt - (e.born ?? this.rt) });
       bossDown(this, e); // Faz E: öfkeli boss primi + ek zarf
       this.speech.quip('bossdown', 0.8, 1, [e.type], e.type);
@@ -2508,16 +2543,26 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         this.overtime = 0;
         this.hold = false;
         this.gmLeft = true;
-        this.banner('CEO ÇIKTI', '"Neyse, yarın konuşuruz."');
-        this.kill(gm, true);
+        this.kill(gm, true); // önce: kart boss düşmüşken gelir (T21 boss akışı)
+        this.banner('CEO ÇIKTI', '"Neyse, yarın konuşuruz."', false, true);
         this.leaveT = 1.5;
       }
     }
     this.t += this.hold ? 0 : wdt * this.scale_;
     for (const ev of this.timeline.due(this.t)) {
+      // T21: boss sahadayken (ve düştükten sonraki sakin payında) olay başlamaz; en yenisi tutulur, gerisi düşer
+      if (hushVerdict(eventKind(ev), this.hushNow()) === 'hold') {
+        this.hush.hold({ k: 'event', v: ev });
+        continue;
+      }
       this.runEvent(ev);
       if (this.over) return;
     }
+    const held = this.hush.release(this.hushNow());
+    if (held?.k === 'event') {
+      this.runEvent(held.v);
+      if (this.over) return;
+    } else if (held) this.events.emit('bannerHeld', held.v); // ikinci 'banner' değil: kart bir kez yayıldı (sayaçlar)
     if (this.lightsOut) this.lightsStep();
     // momentum: oyuncunun üstündeki baskı → doğma hızı (eğitimde yok; `?nomom` denge karşılaştırması için kapatır)
     if (!this.tutorial && !NOMOM)

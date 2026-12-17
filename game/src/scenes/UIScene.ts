@@ -136,7 +136,8 @@ import type { Rng } from '../systems/rng';
 import { RARITY_COL, deltaRows, deptProgress, ortakOf, rarityOf, shortText } from '../systems/card-model';
 import { KITS, isImza, statLine } from '../systems/kits';
 import { bustImage } from '../ui/bust-face';
-import { ID_AVATAR, SKIP_H, bandStack, hpBlock, ultiLabel } from '../ui/hud-v2';
+import { BAND_GAP, ID_AVATAR, SKIP_H, bandStack, hpBlock, ultiLabel } from '../ui/hud-v2';
+import { hushed } from '../systems/boss-hush';
 import { buildSurvHud, survSlotW } from '../ui/survival-hud';
 import { survView } from '../systems/survival';
 import { GOOD_FX, chipLead, chipName, chipRows, chipTone, chipsOf, type Chip } from '../ui/effect-chips';
@@ -224,7 +225,6 @@ import {
   NOTICE_SLIDE,
   NOTICE_STACK_MS,
   NoticeQueue,
-  passesBoss,
   noticeStacks,
   stackLook,
   noticeBox,
@@ -574,6 +574,7 @@ export class UIScene extends Phaser.Scene {
     this.g.events.on('levelup', onLevel);
     this.g.events.on('over', onOver);
     this.g.events.on('banner', onBanner);
+    this.g.events.on('bannerHeld', onBanner); // T21: boss sonrasına tutulan kart
     // F5G: eğitim ipucu, ilk-kez ipucu toast'ı ve bant tek bildirim şeridinde (ui/notice-strip.ts): HUD'un hemen
     // altında, HUD genişliğinde; aynı anda tek kart. Yer her kare `placeNotice` ile (boss çubuğu gelince aşağı iner).
     const { width: W0 } = view(this);
@@ -709,6 +710,7 @@ export class UIScene extends Phaser.Scene {
       this.g.events.off('levelup', onLevel);
       this.g.events.off('over', onOver);
       this.g.events.off('banner', onBanner);
+      this.g.events.off('bannerHeld', onBanner);
       this.g.events.off('chosen', onChosen);
     });
   }
@@ -1409,8 +1411,16 @@ export class UIScene extends Phaser.Scene {
     // ulti ipucu geçersizleşti: kullanıldı, çubuk boşaldı ya da otomatik ulti açıldı
     if (this.hq.has('ultiReady') && (!U || U.active > 0 || !U.ready || g.autoUlti()))
       this.hq.drop('ultiReady');
+    // T21: boss sahadayken ve sakin payında ipucu toast'ı da bekler (bildirim yok; boss çubuğu yığının en altında kalır)
     const blocked =
-      g.over || g.choosing || g.cutting || g.paused || g.revealing || !!g.tut || !!this.bannerBox?.active;
+      g.over ||
+      g.choosing ||
+      g.cutting ||
+      g.paused ||
+      g.revealing ||
+      !!g.tut ||
+      !!this.bannerBox?.active ||
+      hushed(g.hushNow());
     const f = this.hq.tick(this.game.loop.delta, blocked);
     if (f.flag) {
       const tips = (Save.data.tips ??= []),
@@ -2503,8 +2513,9 @@ export class UIScene extends Phaser.Scene {
    */
   private showBanner(m: NoticeItem) {
     const ot = !!this.g.ot;
-    // T10: boss ayaktayken olay kartı düşer (her modda; `passesBoss` gerekçesi notice-strip.ts'te)
-    if (!passesBoss(m) && this.g.bosses.some((e) => !e.dead)) return;
+    // T21 (Cenk 2026-12-17 "savaş sırasında bildirim gelmemeli"): boss ayaktayken ve düştükten sonraki sakin payında
+    // kart yok; en yenisi tutulur, pay bitince GameScene yeniden yollar (systems/boss-hush.ts). Tehlike/sistem dahil.
+    if (this.g.hushNotice(m)) return;
     if (this.bannerBox?.active) {
       // F5L yığın: yeni kart öndekinin üstüne biner (öndeki yığına düşer); önde tehlike kartı varken normal kart ve
       // ekrandaki kartın aynısı sırada bekler/düşer
@@ -2705,26 +2716,18 @@ export class UIScene extends Phaser.Scene {
         b = Math.max(b, c.y + (c.list[0] as Phaser.GameObjects.Rectangle).height * c.scaleY);
     return b;
   }
-  /** T10: boss o kare geldi mi (ilk görünüşte şeritteki olay kartları kalkar) */
+  /** T10: boss o kare geldi mi (ilk görünüşte şeritteki kartlar kalkar) */
   private bossHush = false;
   /**
-   * T10 (Cenk 2026-12-13 "boss çıktığında bildirimler çıkmasın"): boss sahaya girince ekrandaki ve yığındaki olay
-   * kartları solup gider, bekleyenler düşer; tehlike / sistem / boss akışı kartı kalır (`passesBoss`).
+   * T21 (Cenk 2026-12-17: "savaş sırasında bildirim gelmemeli, onun can barı daha önemli"; T10'un yerine): boss sahaya
+   * girince ekrandaki kart ve yığın o kare kalkar (solma yok: sönerken boss çubuğunun üstünde kalmasın); sırada
+   * bekleyenlerin en yenisi boss sonrasına tutulur (systems/boss-hush.ts), gerisi düşer.
    */
   private hushForBoss() {
-    this.noticeQ.keep(passesBoss);
-    for (const b of [...this.noticeStack]) this.fadeStack(b);
-    const box = this.bannerBox,
-      m = this.bannerMsg;
-    if (!box?.active || !m || passesBoss(m)) return;
-    this.bannerTimer?.remove();
-    this.heroEv?.remove();
-    this.bannerTimer = this.heroEv = undefined;
-    this.bannerBox = this.bannerMsg = undefined;
-    this.tweens.killTweensOf(box);
-    this.tweens.add({ targets: box, alpha: 0, duration: NOTICE_ANIM_MS, onComplete: () => box.destroy() });
-    const n = this.noticeQ.next();
-    if (n) this.showBanner(n);
+    let last: NoticeItem | undefined;
+    for (let n = this.noticeQ.next(); n; n = this.noticeQ.next()) last = n;
+    this.clearNotices();
+    if (last) this.g.hushNotice(last);
   }
   /** Şeridi boşalt: görünen kart (tween'i ve sayacıyla) ve kuyruk. Testler hızlı adımda sırayı beklemeden kullanır. */
   clearNotices() {
@@ -2750,9 +2753,12 @@ export class UIScene extends Phaser.Scene {
    * fazla mesai çubuğu varken onun altı. Diğer düzenlerde `hudBottom`.
    */
   private bandNow() {
-    if (layout.current.hud.v2?.chipMode !== 'row') return this.hudBottom;
+    // T21: görünen boss çubuğunun altı her düzende sınır (balon çubuğa binmez; PC'de çubuk HUD'un altına inebilir)
+    const bar = this.bossBar?.visible ? this.bossBar.rect : null,
+      barB = bar ? bar.y + bar.h + BAND_GAP : 0;
+    if (layout.current.hud.v2?.chipMode !== 'row') return Math.max(this.hudBottom, barB);
     const ot = this.g.ot && !this.g.ot.run.over ? this.hudBottom + OT_BAR_H : 0;
-    return Math.max(this.noticeSlot().y - NOTICE_GAP, ot);
+    return Math.max(this.noticeSlot().y - NOTICE_GAP, ot, barB);
   }
   /** F5G şerit yuvası (bu karedeki boss çubuğu ve oyuncu konumuyla). */
   private noticeSlot(): NoticeBox {

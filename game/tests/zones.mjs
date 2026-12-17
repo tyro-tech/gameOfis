@@ -676,8 +676,10 @@ try {
           if (bo.atk?.t) for (const id of ['ladle', 'tray', 'portion', 'minions']) bo.atk.t[id] = 999;
           for (const m of G.en) if (m.minion && !m.dead) G.kill(m, true);
         }
-        // F5L: 3 etki çipi (lanet, sabah, gündem) + yığın (iki eski bildirim, en üstte olay). T10: boss ayaktayken
-        // olay kartı düşer; yığının yerleşimi boss akışı kartıyla (`boss` bayrağı, aynı görünüm) ölçülür
+        // F5L: 3 etki çipi (lanet, sabah, gündem) + yığın (iki eski bildirim, en üstte olay). T21: oyunda boss
+        // ayaktayken hiç kart çıkmaz (systems/boss-hush.ts; tests/notice.mjs denetler); burada en dolu yerleşimin
+        // (çipler + boss çubuğu + yığın) çakışmasızlığı ölçülür, kapı yalnız bu ölçüm için kapatılır
+        G.hushNotice = () => false;
         for (const e of n.prev) G.banner(e.title, e.sub, false, true);
         G.banner(n.title, n.sub, false, true);
         // ölçüm bitene dek oyunun kendi olay kartları yığını değiştirmesin (zamanlamaya bağlı kırmızıydı)

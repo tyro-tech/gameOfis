@@ -1,4 +1,5 @@
 import { WD } from '../data';
+import { hushed } from './boss-hush';
 import { NOTIFY, type Enemy, type GameScene } from '../scenes/GameScene';
 
 /**
@@ -137,6 +138,8 @@ export function perkKill(s: GameScene) {
 /** Lodos Erhan: boss ve olayları 10 gerçek saniye önce sezer (banner). */
 function lodosWarn(s: GameScene) {
   const ahead = 10 * s.scale_;
+  // T21: boss sahadayken (ve sakin payında) uyarı yok; o olaylar zaten ertelenir, bayat uyarı çıkmasın
+  if (hushed(s.hushNow())) return;
   for (const ev of s.timeline.peek(s.t, s.t + ahead)) {
     // yalnız tehlikeli olanlar: boss, kuşatma halkası, reply-all fırtınası, onay zinciri
     if (!ev.title || s.warned.has(ev) || !['boss', 'ring', 'storm', 'onay'].includes(ev.do)) continue;

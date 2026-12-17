@@ -18,7 +18,6 @@ import {
   NOTICE_QUEUE_MAX,
   NOTICE_TOP,
   NoticeQueue,
-  passesBoss,
   noticeBox,
   noticeHeroY,
   noticeMs,
@@ -106,11 +105,11 @@ describe('bildirim şeridi yeri (F5G)', () => {
         noticeBox({ W: L.W, H: L.H, hud: L.hud, bossOn, chipsOn, hudBottom: 0, playerY: L.H / 2 }).y;
       if (v.band) {
         // F5L dikey bant: boss ve çip satırı yokken yer tutmaz. T20: hiçbir satır kaymaz; boss çubuğu yığının en
-        // altında (çip varsa onların 4 px altı), bildirim boss'un 4 px altında
+        // altında (çip varsa onların 4 px altı). T21: boss varken kart yok; yuva (balon sınırı) çubuğun NOTICE_GAP altı
         expect(nb(false, false)).toBe(L.hud.chips.y);
-        expect(nb(true, false)).toBe(L.hud.chips.y + v.chipShift);
+        expect(nb(true, false)).toBe(L.hud.chips.y + v.boss.h + NOTICE_GAP);
         expect(nb(false, true)).toBe(L.hud.chips.y + L.hud.chips.h + NOTICE_GAP);
-        expect(nb(true, true)).toBe(L.hud.chips.y + L.hud.chips.h + 4 + v.boss.h + 4);
+        expect(nb(true, true)).toBe(L.hud.chips.y + L.hud.chips.h + 4 + v.boss.h + NOTICE_GAP);
         continue;
       }
       expect(nb(false, false)).toBe(v.boss.y);
@@ -255,17 +254,6 @@ describe('kuyruk', () => {
     const out: string[] = [];
     for (let n = q.next(); n; n = q.next()) out.push(n.title);
     expect(out).toEqual(['X', 'Y', 'B']);
-  });
-  it('T10: boss ayaktayken yalnız tehlike, sistem ve boss akışı kartı geçer; keep bekleyen olay kartlarını düşürür', () => {
-    expect(passesBoss({ title: 'DEPARTMAN GRUBU', sub: 'x' })).toBe(false);
-    expect(passesBoss({ title: 'TOPLANTI UZADI', sub: '', danger: true })).toBe(true);
-    expect(passesBoss({ title: 'BEDO', sub: 'x', sys: true })).toBe(true);
-    expect(passesBoss({ title: '', sub: 'Toplantı bitti.', boss: true })).toBe(true);
-    const q = new NoticeQueue();
-    q.push(m('A'));
-    q.push(m('X', true));
-    q.keep(passesBoss);
-    expect([q.size, q.next()?.title]).toEqual([1, 'X']);
   });
   it('bekleyen varken kart kısa kalır', () => {
     expect(noticeMs(3400, 0)).toBe(3400);

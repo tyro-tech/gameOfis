@@ -218,12 +218,16 @@ try {
     const p4 = await pg.evaluate(probe);
     check(`${name} ipucu`, p4);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-ipucu.png`) });
-    // 3) boss ayakta (HUD v2: boss çubuğu üst bantta, T10) + tehlike bildirimi: çubuğu örtmez, altında
-    await pg.evaluate((n) => {
+    // 3) T21 (Cenk 2026-12-17 "savaş sırasında bildirim gelmemeli"): boss ayaktayken hiçbir kart yok (olay, tehlike,
+    // boss akışı, gün olayı) ve ertelenen gün olayı başlamaz; tutulan yalnız en yenisi. Boss çubuğu yığının en altında.
+    await pg.evaluate(() => {
       const G = window.__ofis.scene.getScene('Game'),
         U = window.__ofis.scene.getScene('UI'),
         p = G.p;
       U.hq.drop('agenda');
+      // ekranda bir kart varken boss gelir: o kare kalkar
+      G.banner('DEPARTMAN GRUBU', 'boss gelmeden önceki kart');
+      const before = !!U.bannerBox?.active;
       G.runEvent({ t: G.t, do: 'boss', type: 'kuyruk', time: '00:00', quote: '' });
       U.intro?.destroy();
       U.intro = undefined;
@@ -236,41 +240,112 @@ try {
         G.step(1 / 60);
         p.hp = p.maxHp;
       }
-      U.clearNotices();
-      G.banner(n.title, n.sub, true);
-    }, NOTE);
-    await settle(pg);
-    await pg.waitForTimeout(100);
-    const p5 = await pg.evaluate(probe);
-    check(`${name} boss + bildirim`, p5);
-    if (!q) {
-      const bar = await pg.evaluate(() => {
-        const bb = window.__ofis.scene.getScene('UI').bossBar;
-        return bb?.visible ? bb.rect : null;
+      window.__t21 = { before };
+    });
+    // UI karesi: boss'u görünce (hushForBoss) ekrandaki kartı kaldırır; balon sınırı ve toast da UI karesinde
+    await pg.waitForTimeout(150);
+    await pg.evaluate((n) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        p = G.p,
+        bo = G.bosses.find((e) => e.type === 'kuyruk' && !e.dead);
+      window.__t21.cleared = !U.bannerBox?.active && U.noticeStack.filter((c) => c.active).length === 0;
+      let rings = 0;
+      const ring0 = G.ring;
+      G.ring = (...a) => {
+        rings++;
+        return ring0.apply(G, a);
+      };
+      G.banner(n.title, n.sub, true); // tehlike: tutulur
+      G.banner('', 'Toplantı bitti. Boss ödülsüz kalktı.', false, true); // boss akışı: düşer
+      G.timeline.add({ t: G.t, do: 'ring', type: 'yalaka', n: 10, R: 130 }); // oyun etkili olay: başlamaz
+      G.timeline.add({
+        t: G.t,
+        do: 'banner',
+        title: 'REPLY-ALL MAİLLERİ',
+        sub: 'Herkes herkese yanıtla dedi.',
       });
-      const e = p5.el;
-      ok(
-        !!bar &&
-          !!e &&
-          !(bar.x < e.x + e.w && e.x < bar.x + bar.w && bar.y < e.y + e.h && e.y < bar.y + bar.h),
-        `${name}: şerit boss çubuğunu örtmez`,
-      );
-    }
-    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });
-    // T10 (Cenk 2026-12-13 "boss çıktığında bildirimler çıkmasın"): boss ayaktayken olay kartı düşer, tehlike kalır
+      for (let i = 0; i < 10; i++) {
+        bo.x = p.x + 70;
+        bo.y = p.y - 50;
+        G.step(1 / 60);
+        p.hp = p.maxHp;
+      }
+      window.__t21ring = () => rings;
+    }, NOTE);
+    await pg.waitForTimeout(150);
     const hush = await pg.evaluate(() => {
-      const U = window.__ofis.scene.getScene('UI'),
-        G = window.__ofis.scene.getScene('Game');
-      U.clearNotices();
-      G.banner('DEPARTMAN GRUBU', 'olay kartı');
-      const ev = !!U.bannerBox?.active;
-      G.banner('TOPLANTI UZADI', '', true);
-      return { ev, danger: !!U.bannerBox?.active };
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        bar = U.bossBar?.visible ? U.bossBar.rect : null;
+      return {
+        ...window.__t21,
+        card: !!U.bannerBox?.active,
+        queued: U.noticeQ.size,
+        toast: !!U.toast?.t.visible,
+        rings: window.__t21ring(),
+        held: G.hush.held ? (G.hush.held.v.title ?? G.hush.held.v.do) : null,
+        dropped: G.hush.dropped,
+        bar,
+        bandNow: U.bandNow(),
+      };
     });
     ok(
-      !hush.ev && hush.danger,
-      `${name}: boss ayaktayken olay kartı çıkmaz, tehlike kartı çıkar (${JSON.stringify(hush)})`,
+      hush.before && hush.cleared,
+      `${name}: boss gelince ekrandaki kart o kare kalkar (${JSON.stringify(hush)})`,
     );
+    ok(
+      !hush.card && hush.queued === 0 && !hush.toast,
+      `${name}: boss ayaktayken kart, sıra, toast yok (${JSON.stringify(hush)})`,
+    );
+    ok(hush.rings === 0, `${name}: boss ayaktayken olay (halka) başlamaz (+${hush.rings})`);
+    ok(
+      hush.held === 'REPLY-ALL MAİLLERİ',
+      `${name}: bekleyen yalnız en yenisi (${hush.held}, düşen ${hush.dropped})`,
+    );
+    // eski HUD'da (`?hud2=0`) boss çubuğu yok (baş üstü plaka)
+    if (!q)
+      ok(
+        !!hush.bar && hush.bandNow >= hush.bar.y + hush.bar.h,
+        `${name}: balon sınırı boss çubuğunun altında (${hush.bandNow} ≥ ${hush.bar && hush.bar.y + hush.bar.h})`,
+      );
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-boss.png`) });
+    // 4) boss düşer → sakin pay (pace.card.bossCalm, 5 gerçek sn) içinde kart yok → sonra tutulan en yeni kart çıkar
+    const post = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI');
+      G.banner = () => {}; // boss ödül kartı (KAZANDIN) ölçümü karıştırmasın: yalnız ertelenen kart
+      for (const e of G.bosses) if (!e.dead) G.kill(e, true);
+      delete G.banner;
+      const calm = [];
+      for (let i = 0; i < 60 * 4; i++) {
+        G.step(1 / 60);
+        G.p.hp = G.p.maxHp;
+        if (G.choosing && G.options?.[0]) G.choose(G.options[0]);
+        if (U.bannerBox?.active) calm.push(G.rt - G.bossEndAt);
+      }
+      for (let i = 0; i < 60 * 3 && !U.bannerBox?.active; i++) {
+        G.step(1 / 60);
+        G.p.hp = G.p.maxHp;
+        if (G.choosing && G.options?.[0]) G.choose(G.options[0]);
+      }
+      return {
+        ring: window.__t21ring(), // tutulan olay en yenisi değildi: boss sonrası da başlamaz (düştü)
+        calm: calm.length,
+        shown: U.bannerBox?.active ? U.bannerMsg.title : null,
+        at: G.rt - G.bossEndAt,
+        held: G.hush.held,
+      };
+    });
+    ok(post.calm === 0, `${name}: boss düştükten sonraki sakin payda kart yok (${post.calm} kare)`);
+    ok(
+      post.shown === 'REPLY-ALL MAİLLERİ' && post.at >= 5 && !post.held && post.ring === 0,
+      `${name}: sakin pay bitince ertelenen kart bir kez çıkar (${JSON.stringify(post)})`,
+    );
+    await settle(pg);
+    const p6 = await pg.evaluate(probe);
+    check(`${name} boss sonrası`, p6);
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `f5g-sonra-${name}-postboss.png`) });
     await ctx.close();
   }
 } finally {

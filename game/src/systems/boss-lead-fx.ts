@@ -244,7 +244,7 @@ function enrage(g: GameScene, L: BossLead, e: Enemy) {
   if (e.type === 'bedo') e.angry = true;
   e.dmgMul = (e.dmgMul ?? 1) * L.d.enrage.dmg;
   e.spd *= L.d.enrage.spd;
-  g.banner('TOPLANTI UZADI', '', true);
+  g.banner('TOPLANTI UZADI', '', true, true); // T21 boss akışı: boss ayaktayken kart yok (öfke flaşı + sarsıntı yeter)
   g.flash('#ff3b4e');
   if (g.cameras?.main) shakeCss(g.cameras.main, 300, 4);
   Audio.sfx('boss');

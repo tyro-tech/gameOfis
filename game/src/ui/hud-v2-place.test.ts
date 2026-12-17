@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SKIP_H, bandStack } from './hud-v2';
+import { NOTICE_BELOW, SKIP_H, bandStack } from './hud-v2';
 import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
-import { CHIP_LINE_GAP, noticeBox, noticeY } from './notice-strip';
+import { CHIP_LINE_GAP, NOTICE_GAP, noticeBox, noticeY } from './notice-strip';
 
 /**
  * T20 (Cenk 2026-12-17: "telefonda butonlarda kaymalar, üst üste binmeler var; yolu geç, üst HUD; boss canı HUD
  * kısmında son sırada olmalı, bildirim üstünde olunca gözükmüyor"). Telefon ekranlarında üst HUD yığınının her hâli
  * (çip satırı 0/1/2, boss var/yok, bildirim kartı, eğitimde geç düğmesi): kutular kesişmez, güvenli alana girmez,
  * boss çubuğu yığının en altında, bildirim onun altında; dokunma hedefleri ≥ 44, ölçek tam sayı cihaz pikseli.
+ * T21 (Cenk 2026-12-17: "savaş sırasında bildirim gelmemeli zaten onun can barı daha önemli"): boss sahadayken
+ * bildirim kartı yok (systems/boss-hush.ts); boss çubuğu yığının EN SON kutusu, balon sınırı (yuva − `NOTICE_GAP`,
+ * UIScene `bandNow`) çubuğun altında.
  */
 type Case = [name: string, w: number, h: number, dpr: number, input: InputMode, top: number, bottom: number];
 const PHONES: Case[] = [
@@ -63,7 +66,8 @@ function stack(L: Layout, bossOn: boolean, lines: number) {
     hudBottom: 0,
     playerY: L.H / 2,
   });
-  out.push(['bildirim', { x: nb.x, y: nb.y, w: nb.w, h: CARD_H }]);
+  // T21: boss sahadayken bildirim kartı çıkmaz; yuva yalnız balon sınırı için hesaplanır
+  if (!bossOn) out.push(['bildirim', { x: nb.x, y: nb.y, w: nb.w, h: CARD_H }]);
   return { out, st, nb };
 }
 
@@ -82,7 +86,13 @@ describe('T20 üst HUD yığını (dikey bant)', () => {
             // bildirim kartı oyuncuya inmeden sığar (yuvanın sert sınırı: oyuncu merkezine ≥ 80 px). 320×568'de iki çip
             // satırı + boss en dolu hâl: yuva yine sınırın üstünde başlar, punto en küçüğe iner (`pickNoticeFont`);
             // toplam yükseklik T20 öncesiyle aynı (yalnız sıra değişti)
-            if (lines < 2 || c[1] > 600)
+            if (bossOn) {
+              // T21: balon sınırı (yuva − NOTICE_GAP) boss çubuğunun alt kenarında ya da altında
+              const boss = new Map(out).get('boss')!;
+              expect(nb.y - NOTICE_GAP, `${tag}: balon sınırı çubuğun altında`).toBeGreaterThanOrEqual(
+                bottom(boss),
+              );
+            } else if (lines < 2 || c[1] > 600)
               expect(nb.maxH, `${tag}: bildirim kartı oyuncunun üstünde sığar`).toBeGreaterThanOrEqual(
                 CARD_H,
               );
@@ -100,21 +110,21 @@ describe('T20 üst HUD yığını (dikey bant)', () => {
               for (let b = a + 1; b < out.length; b++)
                 expect(overlaps(out[a][1], out[b][1]), `${tag}: ${out[a][0]} × ${out[b][0]}`).toBe(false);
             const by = new Map(out),
-              notice = by.get('bildirim')!,
               rows = out.filter(([n]) => n !== 'bildirim' && n !== 'boss').map(([, r]) => r);
             if (bossOn) {
               const boss = by.get('boss')!;
-              // en altta: diğer bütün HUD satırlarının altında, bildirim onun altında
+              // T21: yığının EN SON kutusu (bildirim yok), aksiyona en yakın
+              expect(by.has('bildirim'), `${tag}: boss varken bildirim yok`).toBe(false);
               expect(boss.y, `${tag}: boss yığının en altında`).toBeGreaterThanOrEqual(
                 Math.max(...rows.map(bottom)),
               );
-              expect(notice.y, `${tag}: bildirim boss'un altında`).toBeGreaterThanOrEqual(bottom(boss));
+              expect(Math.max(...out.map(([, r]) => bottom(r))), `${tag}: boss en son`).toBe(bottom(boss));
               // tam genişlik (ad + can + süre tek satırda okunur)
               expect(boss.w).toBe(L.W - L.edge.l - L.edge.r);
-            }
-            expect(notice.y, `${tag}: bildirim yığının altında`).toBeGreaterThanOrEqual(
-              Math.max(...rows.map(bottom)),
-            );
+            } else
+              expect(by.get('bildirim')!.y, `${tag}: bildirim yığının altında`).toBeGreaterThanOrEqual(
+                Math.max(...rows.map(bottom)),
+              );
           }
       });
   it('boss gelince hiçbir satır kaymaz (yalnız boss çubuğu ve bildirim yeri değişir)', () => {
@@ -134,6 +144,16 @@ describe('T20 üst HUD yığını (dikey bant)', () => {
       expect(bandStack(h, { bossOn: true, chipsOn: true, chipLines: 2, lineGap: CHIP_LINE_GAP }).bossY).toBe(
         h.chips.y + 2 * h.chips.h + CHIP_LINE_GAP + 4,
       );
+    }
+  });
+  it('T21: bildirim aralığı NOTICE_GAP ile aynı; boss varken yuva çubuğun NOTICE_GAP altında', () => {
+    expect(NOTICE_BELOW).toBe(NOTICE_GAP);
+    for (const c of [...BANDS, ...WIDE]) {
+      const h = lay(c, false).hud;
+      for (const chipsOn of [false, true]) {
+        const st = bandStack(h, { bossOn: true, chipsOn });
+        expect(st.noticeY - NOTICE_GAP, `${c[0]} çip ${chipsOn}`).toBeGreaterThanOrEqual(st.bottom);
+      }
     }
   });
   it('dokunma hedefleri: mola ≥ 44', () => {
