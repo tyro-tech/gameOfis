@@ -1,0 +1,135 @@
+// Survivor aşama 1 (Mülakat Günü, ADR 0022) kareleri: telefon 390×844 ve PC 1920×1080'de mülakat kartı, 11:30 kuşatma
+// (yer işareti + uyarı rozeti), 12:00 imza olayı (akın), 18:00 Sizi Ararız (VS kartı + saha), Aday Değerlendirme Formu.
+// Önce `npm run game:build`; sessiz (?test, --mute-audio, of_mute=1). Süre bütçesi yok: olay saatine kadar simülasyon.
+//   node game/tools/playtests/2026-12-17-survivor-s1-shots.mjs [klasör]   (ONLY=phone|pc, SEED=7)
+//   → <klasör>/<phone|pc>-{card,siege,1200-event,1800-vs,1800-sizi,tutanak}.png, probe.json
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const OUT = path.resolve(process.argv[2] || path.join(here, '../docs/generated/survivor-s1'));
+mkdirSync(OUT, { recursive: true });
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const SEED = +(process.env.SEED || 7);
+const PORT = await new Promise((res) => {
+  const srv = net.createServer().listen(0, () => {
+    const p = srv.address().port;
+    srv.close(() => res(p));
+  });
+});
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: here });
+await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
+  server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
+});
+const SAVE = { seenTut: true, seenProlog: true, seenOpening: true, day: 2, runs: 4, wins: 2 };
+const VIEWS = [
+  ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }],
+  ['pc', { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }],
+];
+const b = await chromium.launch({ args: ['--mute-audio'] });
+const probe = {};
+const errs = [];
+
+/** Koşulu (sayfa içi ifade) sağlanana dek sabit adımla simüle et; kahraman 18:00'e kadar ayakta, kart ilk seçenek. */
+const stepUntil = (pg, cond, opt = {}) =>
+  pg.evaluate(
+    ([cond, opt]) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        ok = new Function('G', `return (${cond});`);
+      for (let f = 0; f < 80000 && !G.over; f++) {
+        if (ok(G)) break;
+        const s = opt.flee && G.en.find((e) => e.sizi && e.hp > 0);
+        if (s) {
+          // Sizi Ararız'dan kaç (kareyi sahada almak için; temas run'ı bitirir)
+          const a = Math.atan2(G.p.y - s.y, G.p.x - s.x);
+          G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(a) * 50, y: 400 + Math.sin(a) * 50 };
+        } else if (!G.revealing)
+          G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
+        G.step(1 / 20);
+        if (!opt.die && G.p.hp < G.p.maxHp * 0.5) G.p.hp = G.p.maxHp;
+        if (G.choosing) G.choose(G.options[0]);
+      }
+      return { t: +G.t.toFixed(1), rt: +G.rt.toFixed(1), en: G.en.length, over: !!G.over };
+    },
+    [cond, opt],
+  );
+
+for (const [name, ctxOpt] of VIEWS) {
+  if (ONLY && !ONLY.includes(name)) continue;
+  const ctx = await b.newContext(ctxOpt);
+  const pg = await ctx.newPage();
+  pg.setDefaultTimeout(180000);
+  pg.on('pageerror', (e) => errs.push(`${name} PAGE ${e.message}`));
+  await pg.goto(`http://localhost:${PORT}/?test&modes=0&iv=1`);
+  await pg.waitForFunction(() => window.__ofis?.scene.getScenes(true).length > 0, null, { timeout: 30000 });
+  await pg.evaluate((s) => {
+    localStorage.clear();
+    localStorage.setItem('of_mute', '1');
+    localStorage.setItem('of_ride', '0');
+    localStorage.setItem('of_save_phaser_v1', JSON.stringify(s));
+  }, SAVE);
+  await pg.reload();
+  await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 30000 });
+  await pg.evaluate(
+    (seed) =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'pinar', seed, manual: true, iv: true }),
+    SEED,
+  );
+  await pg.waitForFunction(
+    () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+    null,
+    { timeout: 20000 },
+  );
+  // manual kipte boss giriş kartı gerçek saatle oynar, dünya adımları anlık: sahne karesinden önce kartın kapanmasını bekle
+  const noCard = () =>
+    pg.waitForFunction(() => !window.__ofis.scene.getScene('UI').intro?.active, null, { timeout: 30000 });
+  const shot = async (k) => {
+    await pg.waitForTimeout(150);
+    await pg.screenshot({ path: path.join(OUT, `${name}-${k}.png`) });
+  };
+  const p = (probe[name] = {});
+  // 1) mülakat kartı (dünya donuk)
+  await pg.waitForTimeout(300);
+  await shot('card');
+  await pg.evaluate(() => (window.__ofis.scene.getScene('Game').iv.card = 0));
+  // 2) 11:30 kuşatma: olay ateşlendikten 1 gerçek sn sonra (yer işareti + rozet + halka içeri yürür)
+  p.siege = await stepUntil(pg, "G.iv.log.some((l) => l.id === 'i2')");
+  p.siege2 = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      r0 = G.rt;
+    for (let f = 0; f < 400 && G.rt - r0 < 1; f++) G.step(1 / 20);
+    return { marks: G.iv.marks.length, warns: G.iv.warns.length, ring: G.en.filter((e) => e.form).length };
+  });
+  await noCard();
+  await shot('siege');
+  // 3) 12:00 imza olayı (akın): rozetten sonra dökülürken
+  p.ev1200 = await stepUntil(pg, "G.iv.log.some((l) => l.id === 'i3')");
+  await stepUntil(pg, `G.rt >= ${p.ev1200.rt + 2.2}`);
+  await noCard();
+  await shot('1200-event');
+  // 4) 18:00 Sizi Ararız: VS kartı (gerçek saatle oynar), sonra sahada
+  // manual kipte giriş kartı dünyayı tutmaz: Sizi doğduğu adımda dur, kart gerçek saatle oynar
+  p.sizi = await stepUntil(pg, 'G.iv.finale && G.en.some((e) => e.sizi && e.hp > 0)');
+  await pg.waitForTimeout(1600);
+  await shot('1800-vs');
+  await pg.waitForTimeout(5000);
+  p.field = await stepUntil(pg, 'G.iv.finale.T >= 3', { flee: true });
+  await shot('1800-sizi');
+  // 5) tutanak: temas run'ı bitirir
+  p.end = await stepUntil(pg, 'G.over', { die: true });
+  await pg.waitForTimeout(900);
+  await shot('tutanak');
+  await ctx.close();
+}
+await b.close();
+server.kill();
+writeFileSync(path.join(OUT, 'probe.json'), JSON.stringify({ probe, errs }, null, 2));
+console.log(JSON.stringify({ probe, errs }, null, 1));
+if (errs.length) process.exit(1);

@@ -46,3 +46,4 @@ updated: 2026-12-04
 | 0019 | Merkez sahnesi (çay ocağı): tek ekran, nesneler veriyle, saf görünüm + etki | Kabul edildi (Cenk 2026-12-04) |
 | 0020 | Phaser 4.2.1 (tam sürüm sabit): piksel yuvarlama nesne başına, kırpma makas/filtre, geri dönüş tek merge revert | Kabul edildi (Cenk 2026-12-04) |
 | 0021 | Dinamik diyalog kuralları: Gün Defteri, "dün" koşulları, özgüllük + öncelik, son kullanma (T12) | Kabul edildi (Cenk 2026-12-12) |
+| 0022 | Survivor = Mülakat Günü: tek run, takvimsiz; takvime bağlı her şeyin eşlemesi | Kabul edildi (Cenk 2026-12-17) |
