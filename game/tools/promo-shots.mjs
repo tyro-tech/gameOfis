@@ -17,6 +17,7 @@ const SAVE = {
   day: 7,
   runs: 9,
   gold: 0,
+  schema: 12, // şema 12 göçü şemasız kaydın Özlük'ünü iade eder
   up: { reroll: 2, atla: 1, kapsam: 1 },
   tips: ['terfi', 'evoCandidate', 'tadil', 'dept', 'trade', 'kapsam'],
 };

@@ -40,6 +40,7 @@ const SAVE = {
   day: 2,
   gold: 640,
   earned: 900,
+  schema: 12, // şema 12 göçü şemasız kaydın Özlük'ünü iade eder
   up: { sigorta: 1 },
   runs: 2,
   wins: 2,

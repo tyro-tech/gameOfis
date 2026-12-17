@@ -1050,7 +1050,15 @@ try {
     await pg.evaluate(() => {
       localStorage.setItem(
         'of_save_phaser_v1',
-        JSON.stringify({ day: 7, runs: 9, gold: 0, up: { atla: 1, kapsam: 1 }, seenProlog: true }),
+        // şema 12: Teklif Paketi göçü şemasız kaydın Özlük'ünü iade edip sıfırlar (alınmış kalem = güncel kayıt)
+        JSON.stringify({
+          schema: 12,
+          day: 7,
+          runs: 9,
+          gold: 0,
+          up: { atla: 1, kapsam: 1 },
+          seenProlog: true,
+        }),
       );
     });
     await pg.reload();
@@ -1307,6 +1315,7 @@ try {
   // ("Lanetsiz" yok, not 0'da geri gelir), Özlük v2 (12 kalem, iPhone SE'de kaydırılır, ikiz anahtarı).
   {
     const f3save = {
+      schema: 12, // Teklif Paketi göçü (şema 12) şemasız kaydın Özlük'ünü iade eder: bu kayıt güncel şemada
       day: 20, // 5. hafta Pazartesi: rampa 3. haftada donmalı
       runs: 24,
       wins: 20,
