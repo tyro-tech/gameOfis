@@ -15,6 +15,8 @@
 // ULTI=1 (varsayılan): bot ultiyi otomatik ulti kuralıyla kullanır (systems/ulti.ts autoDecide); ULTI=0 hiç basmaz.
 // Timur (ULTI=1): ultisi dururken işler, yürürken otomatik kural asla basmaz. Bot ulti aktifken durur; hazırken
 // boss görüşte ya da 90 px'te ≥12 düşman varken durup basar (Bedo B ölçümü, docs/design/ulti-and-choices.md §8).
+// PHONE=1: telefon görünümü (402×874 CSS, DPR 3; iPhone 16 Pro): Mülakat Günü geniş kamerası burada z3 olur (DPR 1'de
+// iki kamera da z1, yalnız halka farkı ölçülür). DUMP koşu başı `zoom`. Kapı Mülakat satırlarında varsayılan (GATE_PHONE).
 // KUS=1 (T20, ADR 0021 §2): `murat.kus` bayrağı zorla açık (`?kus`): ertesi gün Murat'ın elden çayı 28 (Lafı kes ertesi günü).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
@@ -137,8 +139,16 @@ const OTM = process.env.MODE === 'overtime',
 const OT_LIMIT = 2400;
 /** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
 const LIMIT = +(process.env.LIMIT || 900); // BL=1 tam mesai: saat kilitleri koşuyu uzatır (LIMIT=1500)
+// PHONE=1: telefon görünümü (iPhone 16 Pro: 402×874 css, DPR 3). Mülakat Günü'nün geniş kamerası (survivor-mode §13)
+// yalnız DPR > 1'de z3 olur; varsayılan 393×852 DPR 1'de iki kamera profili de zoom 1 (yalnız doğuş halkası farkı).
+// Koşu başı `zoom` (DUMP) kameranın gerçek zoom'u: PHONE=1 + IV=1 → 3.
+const PHONE = process.env.PHONE === '1';
 const b = await chromium.launch({ args: ['--mute-audio'] });
-const pg = await b.newPage({ viewport: { width: 393, height: 852 } });
+const pg = await b.newPage(
+  PHONE
+    ? { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 }
+    : { viewport: { width: 393, height: 852 } },
+);
 const errs = [];
 pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(
@@ -836,6 +846,7 @@ for (const K of STRESS)
             bossDead,
             win: G.over && G.t >= 900,
             stuck: !G.over,
+            zoom: G.cameras.main.zoom, // PHONE=1 + IV=1: 3 (geniş kamera); DPR 1: 1
             iv: ivm
               ? {
                   rt900: ivm.rt900,

@@ -17,7 +17,9 @@
 // Ortam: OFIS_URL=<sunucu> (verilmezse game/dist üstünde vite preview açılır) · GATE_PAR=4 (makinedeki toplam
 // balance.mjs sınırı; başka oturumun botları da sayılır, boş yer açılana kadar bekler) · GATE_ROWS=<süzgeç> (satır adı
 // içerir, ör. "kısa Pzt") · GATE_OUT=<klasör> (rapor; varsayılan docs/generated/) · GATE_S0=<tohum> (gün satırlarının
-// ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101).
+// ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101) · GATE_PHONE=1|0 (Mülakat satırları telefon
+// görünümünde: 402×874 DPR 3, geniş kamera z3; varsayılan balance.json targets.survivor.phone; açıkken zoom ≠
+// phoneZoom satırı KIRMIZI yapar, DPR 1 karşılaştırması için GATE_PHONE=0).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 // Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
 // yalnız süreyi uzatır.
@@ -56,6 +58,13 @@ const inSentinel = (dk, pk) => SENTINEL.rows.some(([p, d]) => p === pk && d === 
 // ADR 0022: Survivor = Mülakat Günü (takvimsiz, IV=1): hızlı ve tam kapının Survivor satırları "Mülakat <profil>". Eski
 // gün satırları takvim motorunu (Hikâye, ?iv=0) ölçer: nöbetçi onları koşar, hızlı/tam kapıya GATE_DAYS=1 ile girer.
 const SV = TG.survivor;
+// Mülakat satırları telefon görünümünde (balance.mjs PHONE=1: 402×874 DPR 3 → geniş kamera z3, oyuncunun gördüğü);
+// GATE_PHONE=0 eski 393×852 DPR 1 (zoom 1; yalnız doğuş halkası farkı). Varsayılan `targets.survivor.phone`.
+// GATE_XENV='{"*":{"OVR":"…"},"zayif":{"DMGX":"1"}}': Mülakat satırlarına ek bot ortamı (profil başına ya da hepsi; ör.
+// Yan Haklar tavan benzetimi survivor-mode §7.2). Ezer; yalnız deneme, kapı yargısı aynı bantla.
+const IV_XENV = process.env.GATE_XENV ? JSON.parse(process.env.GATE_XENV) : {};
+const IV_PHONE = process.env.GATE_PHONE ?? (SV.phone === false ? '0' : '1');
+const IV_ZOOM = SV.phoneZoom ?? 3; // telefon görünümünde beklenen zoom (survivor-mode §13: 402 → z3)
 const DAYS = SENT || process.env.GATE_DAYS === '1';
 if (!SENT)
   for (const pk of SV.profiles)
@@ -65,7 +74,15 @@ if (!SENT)
       tempo: 'quick',
       day: 'iv',
       iv: true,
-      env: { ...TG.profiles[pk], IV: '1', N: String(MODE.n), S0: String(process.env.GATE_S0 || MODE.s0) },
+      env: {
+        ...TG.profiles[pk],
+        IV: '1',
+        PHONE: IV_PHONE,
+        N: String(MODE.n),
+        S0: String(process.env.GATE_S0 || MODE.s0),
+        ...IV_XENV['*'],
+        ...IV_XENV[pk],
+      },
     });
 // F6B: tek tempo (ölçü kipi `quick`); satır adı önekleri ("kısa …") GATE_ROWS süzgeçleri bozulmasın diye kalır
 for (const [dk, day] of Object.entries(DAYS ? TG.days : {}))
@@ -238,6 +255,7 @@ function measureIv(runs) {
     ivAlive17: med(iv.map((x) => x.alive17)),
     ivDeathMed: med(runs.map((r) => (r.iv?.done ? 900 : r.t))),
     ivReach: iv.filter((x) => x.done).length / iv.length,
+    ivZoom: med(runs.map((r) => r.zoom)), // kamera zoom'u (telefon görünümü 3, DPR 1'de 1)
   };
 }
 
@@ -287,6 +305,9 @@ for (const row of todo) {
     if (st === 'KIRMIZI') reds++;
     if (st === 'UYARI') warns++;
   }
+  // görünüm doğrulaması: telefon görünümü istenen Mülakat satırı z3 değilse ölçüm yanlış kamerada (KIRMIZI)
+  if (row.iv && !row.err && IV_PHONE === '1' && row.runs.length && row.m.ivZoom !== IV_ZOOM)
+    row.err = `telefon görünümü bekleniyordu, zoom ${row.m.ivZoom ?? '–'} (z${IV_ZOOM} değil)`;
   // nöbetçi: eksik koşu (DUMP yarım) = altyapı ya da oyun hatası
   if (SENT && !row.err && row.runs.length !== MODE.n * 4) row.err = `${row.runs.length}/${MODE.n * 4} koşu`;
   if (row.err) reds++;
@@ -359,7 +380,7 @@ out.push(`**Sonuç: ${reds ? `KIRMIZI (${reds})` : 'YEŞİL'} · UYARI ${warns}*
 for (const row of todo) {
   out.push(`## ${row.name}`, '');
   out.push(
-    `${row.runs.length} koşu · ${row.secs} sn · boss sayımı 12:00 öldü / ös öldü / ös kaldı / ös çekildi: ${row.m.bossCount ?? '–'}` +
+    `${row.runs.length} koşu · ${row.secs} sn${row.iv ? ` · zoom ${row.m.ivZoom ?? '–'}` : ''} · boss sayımı 12:00 öldü / ös öldü / ös kaldı / ös çekildi: ${row.m.bossCount ?? '–'}` +
       (row.m.bossShareKey ? ` · en büyük hasar kaynağı \`${row.m.bossShareKey}\`` : '') +
       (row.err ? ` · **HATA: ${row.err}** (log ${row.log})` : ''),
     '',
@@ -438,7 +459,7 @@ for (const row of todo) {
   console.log(
     `${nb.some((c) => c.st === 'KIRMIZI') || row.err ? 'KIRMIZI' : nb.length ? 'UYARI  ' : 'OK     '} ${row.name.padEnd(22)}` +
       (row.iv
-        ? `18:00 ${fmt('ivRt900', row.m.ivRt900)} sn · ulaşma ${fmt('ivReach', row.m.ivReach)} · sapma ${fmt('ivEvDev', row.m.ivEvDev)} · `
+        ? `z${row.m.ivZoom ?? '?'} · 18:00 ${fmt('ivRt900', row.m.ivRt900)} sn · ulaşma ${fmt('ivReach', row.m.ivReach)} · ölüm ${fmt('ivDeathMed', row.m.ivDeathMed)} · sapma ${fmt('ivEvDev', row.m.ivEvDev)} · `
         : '') +
       `sv ${fmt('sv', row.m.sv)} · kazanma ${fmt('win', row.m.win)} · terfi ös ${fmt('gapPmMed', row.m.gapPmMed)}/${fmt('gapPmMin', row.m.gapPmMin)} · boss ös ${fmt('bossPmMed', row.m.bossPmMed)}/${fmt('bossPmMin', row.m.bossPmMin)}` +
       (row.err ? ` · HATA ${row.err}` : ''),
