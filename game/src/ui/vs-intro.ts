@@ -39,6 +39,7 @@ import {
   VS_AMP,
   VS_CORE,
   VS_GLOW,
+  VS_JITTER,
   VS_SPIKE,
   balancedWidth,
   lcg,
@@ -303,15 +304,23 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const L: VsLayout = fit.L,
     plate = made.plate;
   blocks(L);
-  if (fit.heroColBottom != null) {
-    // sıkışık (320×568): kahraman balonu yukarı çıktı; ad bloğu en küçük puntoda, alt yazısız, balonun üstünde. VS
-    // damgasıyla balon arasına sığmazsa çizilmez (balonun ad etiketi kahramanı zaten söyler)
-    hP.k.destroy();
-    hP = plateBlock(heroLabel, '', hcN, L.heroCol, [16]);
-    const y = Math.round(Math.min(L.heroCol.y, fit.heroColBottom - hP.h));
-    hP.k.setY(y);
-    hP = { ...hP, y0: y };
-    if (y < L.vs.y + L.vs.size / 2 + 4) hP.k.setVisible(false);
+  // kahraman ad bloğu balonun (sıkışıkta yukarı çıkmış) üstünde kalır. Sığmazsa önce en küçük punto, sonra alt yazısız;
+  // VS damgasıyla balon arasına yine sığmazsa çizilmez (balonun ad etiketi kahramanı zaten söyler). T23: ×2 büstte de.
+  const heroLim = Math.min(
+    L.heroCol.bottom,
+    fit.heroColBottom ?? (repH > 0 ? fit.heroBub.y - VS_SPIKE - 6 : Infinity),
+  );
+  if (hP.y0 + hP.h > heroLim) {
+    const vsLow = L.vs.y + L.vs.size / 2 + 4;
+    for (const sub of fit.heroColBottom != null ? [''] : [heroSub, '']) {
+      hP.k.destroy();
+      hP = plateBlock(heroLabel, sub, hcN, L.heroCol, [16]);
+      const y = Math.round(Math.min(L.heroCol.y, heroLim - hP.h));
+      hP.k.setY(y);
+      hP = { ...hP, y0: y };
+      if (y >= vsLow) break;
+    }
+    if (hP.y0 < vsLow) hP.k.setVisible(false);
   }
   if (tipsT && fit.tips) {
     tipsT.setFontSize(fit.tips.px);
@@ -906,7 +915,7 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
       if (i !== strikeIx) {
         strikeIx = i;
         if (!reduce) {
-          shape = jitter(L.bolt, 4, rnd);
+          shape = jitter(L.bolt, VS_JITTER, rnd);
           burst(i === 0 ? 10 : 16);
         }
       }

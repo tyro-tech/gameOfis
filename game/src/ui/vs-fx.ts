@@ -1,5 +1,15 @@
 import Phaser from 'phaser';
-import { lcg, VS_CORE, VS_GLOW, type FxKind, type Line, type Pt, type Rect } from './vs-layout';
+import {
+  lcg,
+  VS_BRANCH_W,
+  VS_CORE,
+  VS_GLOW,
+  VS_GLOW_OUT,
+  type FxKind,
+  type Line,
+  type Pt,
+  type Rect,
+} from './vs-layout';
 
 /**
  * VS girişinin çizim parçaları (kart F5M; düzen `ui/vs-layout.ts`, akış `ui/vs-intro.ts`): yarı zeminleri (radyal
@@ -191,8 +201,8 @@ export function drawBolt(
 ) {
   const C = VS_CORE,
     G = VS_GLOW;
-  ribbon(g, pts, -(C + G + 7), 0, bossCol, 0.22 * k);
-  ribbon(g, pts, 0, C + G + 7, heroCol, 0.22 * k);
+  ribbon(g, pts, -(C + G + VS_GLOW_OUT), 0, bossCol, 0.22 * k);
+  ribbon(g, pts, 0, C + G + VS_GLOW_OUT, heroCol, 0.22 * k);
   ribbon(g, pts, -(C + G), 0, bossCol, 0.9 * k);
   ribbon(g, pts, 0, C + G, heroCol, 0.9 * k);
   if (halo > 0) ribbon(g, pts, -(C + 7), C + 7, 0xffffff, 0.5 * halo * k);
@@ -201,7 +211,7 @@ export function drawBolt(
 }
 /** İnce dal: yarı rengi parıltı + beyaz çekirdek */
 export function drawBranch(g: Phaser.GameObjects.Graphics, pts: Pt[], col: number, k: number) {
-  stroke(g, pts, 10, col, 0.5 * k);
+  stroke(g, pts, VS_BRANCH_W, col, 0.5 * k);
   stroke(g, pts, 3.5, 0xffffff, 0.95 * k);
 }
 

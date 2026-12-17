@@ -27,6 +27,14 @@ export const VS_TILT = 0.22;
 export const VS_AMP = 18,
   VS_CORE = 4,
   VS_GLOW = 9;
+/** şimşeğin dış soluk parıltısı (renkli parıltının ötesi, her yanda), yeniden çakmada titreşim (± px), dal kalınlığı
+ * (ui/vs-fx.ts `drawBolt`/`drawBranch` ve ui/vs-intro.ts bunlarla çizer; `vsBand` aynı ölçülerle ölçer) */
+export const VS_GLOW_OUT = 7,
+  VS_JITTER = 4,
+  VS_BRANCH_W = 10;
+/** büst ölçeğinin kural tabanı (CSS px) ve sığmayınca inilebilecek en küçük basamak (`vsLayout` `minK`) */
+export const VS_K_RULE = 3,
+  VS_K_MIN = 2;
 /** telefonda kahraman balonunun altında gündem plakasına bırakılan pay */
 export const VS_PLATE_RESERVE = 56;
 /** balonun sivri kenar payı (dikdörtgenin dışına taşan diken boyu) */
@@ -141,7 +149,9 @@ export function vsFrame(inp: VsIn, k?: number): VsFrame {
       mode === 'phone'
         ? Math.min((Wc * 0.66) / VS_BW, (Hc * 0.36) / VS_BH)
         : Math.min((Wc * 0.36) / VS_BW, (Hc * 0.62) / VS_BH),
-    kCss = Math.max(3, Math.floor(k ?? rule)),
+    // kural ölçeği en az ×3; açık basamak (küçültme denemesi) en az ×2
+    kCss =
+      k == null ? Math.max(VS_K_RULE, Math.floor(rule)) : Math.max(VS_K_MIN, Math.floor(fin(k, VS_K_RULE))),
     kDev = Number.isInteger(dpr) ? kCss * dpr : Math.max(3, Math.floor(kCss * dpr)),
     sc = kDev / (dpr * s),
     L = fin(inp.safe.left, 0),
@@ -249,13 +259,44 @@ function polys(bolt: Pt[], W: number, H: number) {
 }
 
 /**
- * Tam yerleşim. `bossBubH` / `heroBubH`: ölçülen balon boyları (laf yoksa 0). Sığmazsa büst ölçeği bir basamak küçülür
- * (en az ×3); yine de taşarsa en az taşan seçilir, ipucu satırı gizlenir (`hintTop` karşılaştırması çağıranda).
+ * Ayırıcı şeridin [x0, x1] aralığındaki dikey kapsamı (T23): şimşek çekirdeği + renkli ve dış parıltı + yeniden çakma
+ * titreşimi (`top`–`bottom`, kesitin en yüksek/en alçak noktasından pay kadar) ve bu aralığa giren dallar (kalınlığın
+ * yarısı + 1). İpucu ve yazılar bu bandın dışında kalır. Saf (vs-layout.test / intro-tips.test).
  */
-export function vsLayout(inp: VsIn, bossBubH: number, heroBubH: number): VsLayout {
-  const f0 = vsFrame(inp);
+export function vsBand(L: { bolt: Pt[]; branches: Pt[][] }, x0: number, x1: number) {
+  const pad = VS_CORE + VS_GLOW + VS_GLOW_OUT + VS_JITTER,
+    hw = VS_BRANCH_W / 2 + 1,
+    a0 = Math.min(x0, x1),
+    a1 = Math.max(x0, x1),
+    s = boltSpan(L.bolt, a0, a1);
+  let top = s.lo - pad,
+    bottom = s.hi + pad;
+  for (const br of L.branches)
+    for (let i = 1; i < br.length; i++) {
+      const a = br[i - 1],
+        b = br[i],
+        lo = Math.max(Math.min(a.x, b.x), a0 - hw),
+        hi = Math.min(Math.max(a.x, b.x), a1 + hw);
+      if (lo > hi) continue;
+      const dx = b.x - a.x,
+        yAt = (x: number) => (Math.abs(dx) < 1e-9 ? a.y : a.y + ((b.y - a.y) * (x - a.x)) / dx),
+        ys = Math.abs(dx) < 1e-9 ? [a.y, b.y] : [yAt(lo), yAt(hi)];
+      top = Math.min(top, ...ys.map((y) => y - hw));
+      bottom = Math.max(bottom, ...ys.map((y) => y + hw));
+    }
+  return { top, bottom };
+}
+
+/**
+ * Tam yerleşim. `bossBubH` / `heroBubH`: ölçülen balon boyları (laf yoksa 0). Sığmazsa büst ölçeği bir basamak küçülür
+ * (en az `minK`, kural ×3; T23: VS ipucu için ×2'ye inilebilir); yine de taşarsa en az taşan seçilir, ipucu satırı
+ * gizlenir (`hintTop` karşılaştırması çağıranda).
+ */
+export function vsLayout(inp: VsIn, bossBubH: number, heroBubH: number, minK = VS_K_RULE): VsLayout {
+  const f0 = vsFrame(inp),
+    kLo = Math.max(VS_K_MIN, Math.min(f0.kCss, Math.floor(fin(minK, VS_K_RULE))));
   let best: { L: VsLayout; over: number } | null = null;
-  for (let k = f0.kCss; k >= 3; k--) {
+  for (let k = f0.kCss; k >= kLo; k--) {
     const t = place(inp, vsFrame(inp, k), bossBubH, heroBubH);
     if (t.over <= 0) return t.L;
     if (!best || t.over < best.over) best = t;
@@ -315,7 +356,19 @@ function place(
       bossFace = face({ x: bossX, y: bossTop }, sc),
       heroFace = face({ x: heroX, y: heroTop }, sc),
       // VS damgası: kesitin üstünde, kahraman yüzünün sağında (iki yüzün arasındaki boşluk)
-      vsX = r(Math.max(mid + 20, (heroFace.x + heroFace.w + R) / 2 - 6));
+      // T23: büst ×3'ün altındaysa damga da orantılı küçülür; boss yüzüne binerse yüzün soluna kayar (iki yüzün arası)
+      vsSize = sc < VS_K_RULE ? r((72 * sc) / VS_K_RULE) : 72,
+      vsAt = (x: number): Rect => ({
+        x: x - vsSize * 0.75,
+        y: boltY(pts, x) - vsSize * 0.55,
+        w: vsSize * 1.5,
+        h: vsSize * 1.1,
+      }),
+      vsX0 = r(Math.max(mid + 20, (heroFace.x + heroFace.w + R) / 2 - 6)),
+      vsX =
+        [vsX0, r(bossFace.x - vsSize * 0.75 - 4)].find(
+          (x) => !overlap(vsAt(x), bossFace) && !overlap(vsAt(x), heroFace),
+        ) ?? vsX0;
     const Lo: VsLayout = {
       ...f,
       hero: { x: heroX, y: heroTop },
@@ -363,7 +416,7 @@ function place(
         bottom: r(Math.min(heroTop + bh, heroBubY - VS_SPIKE - 6)),
         align: 'right',
       },
-      vs: { x: vsX, y: r(boltY(pts, vsX)), rot: -0.16, size: 72 },
+      vs: { x: vsX, y: r(boltY(pts, vsX)), rot: -0.16, size: vsSize },
       hint: { x: r(mid), y: hintY },
       hintTop,
       plate: { x: bubX, y: r(heroBubY + (hB > 0 ? hB + VS_SPIKE + 8 : 0)), w: f.heroBubW },

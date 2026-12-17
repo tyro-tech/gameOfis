@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_ATK } from '../data';
-import { INTRO_EDGE, INTRO_TIP_MAX, INTRO_TIP_PX, bossAtkTips, introFit, introTips } from './intro-tips';
-import { VS_SPIKE, overlap, type Rect, type VsIn, type VsLayout } from '../ui/vs-layout';
+import {
+  INTRO_EDGE,
+  INTRO_TIP_MAX,
+  INTRO_TIP_PX,
+  bossAtkTips,
+  heroBox,
+  introFit,
+  introTips,
+} from './intro-tips';
+import {
+  VS_BRANCH_W,
+  VS_CORE,
+  VS_GLOW,
+  VS_GLOW_OUT,
+  VS_JITTER,
+  VS_K_MIN,
+  VS_SPIKE,
+  overlap,
+  vsBand,
+  vsLayout,
+  type Rect,
+  type VsIn,
+  type VsLayout,
+} from '../ui/vs-layout';
 
 describe('intro-tips (T21: boss ipucu giriş kartında)', () => {
   it('saldırı ipuçları veriden: Bedo ve CEO halka, Hayro kepçe; ipucusuz boss boş', () => {
@@ -119,13 +141,14 @@ describe.each(PHONES)('introFit (T22): %s', (_n, inp) => {
   it('yerleşim tam sayı ölçekte kalır; kahraman balonu yer ayırma için şişse de çizilen boyu gerçek', () => {
     const f = fit({ tips: TIPS });
     expect(Number.isInteger(f.L.kDev)).toBe(true);
-    expect(f.L.kCss).toBeGreaterThanOrEqual(3);
+    // kural ×3; ipucu sığmazsa (320) bir basamak, ×2'ye dek
+    expect(f.L.kCss).toBeGreaterThanOrEqual(Math.max(VS_K_MIN, vsLayout(inp, SAY, REP).kCss - 1));
     expect(f.heroBub.h).toBe(REP);
   });
 });
 
 describe('introFit (T22) sınır durumları', () => {
-  it('320×568 sıkışık: plaka ekranın altına yaslanır, balon üstüne çıkar, ad bloğu balonun üstünde; ipucu uzamış sütunda', () => {
+  it('320×568 (T23): ipucu ayırıcıyı geçmez; büst bir basamak küçülür (×2), ipucu balon + plakanın altında', () => {
     const f = introFit(PHONES[0][1], {
       sayH: SAY,
       repH: REP,
@@ -133,8 +156,24 @@ describe('introFit (T22) sınır durumları', () => {
       colTop,
       tipsH: (w, px) => textH(TIPS, w, px),
     });
-    expect(f.tips?.at).toBe('col');
-    expect(f.tips!.y + f.tips!.h).toBeGreaterThan(f.L.bossCol.bottom); // sütun uzadı
+    expect(f.tips?.at).toBe('below');
+    expect(f.L.kCss).toBe(VS_K_MIN);
+    expect(f.heroColBottom).toBeNull(); // sıkışık kip gerekmedi: ad bloğu yerinde
+    expect(f.tips!.y).toBeGreaterThanOrEqual(f.plate!.y + f.plate!.h);
+    // küçük büstte de VS damgası (orantılı) iki yüze binmez
+    const L = f.L,
+      vs: Rect = {
+        x: L.vs.x - L.vs.size * 0.75,
+        y: L.vs.y - L.vs.size * 0.55,
+        w: L.vs.size * 1.5,
+        h: L.vs.size * 1.1,
+      };
+    expect(L.vs.size).toBeLessThan(72);
+    for (const face of [L.bossFace, L.heroFace]) expect(overlap(vs, face)).toBe(false);
+  });
+  it('320×568 ipucusuz (yalnız gündem plakası): T22 sıkışık kip aynen (büst ×3, balon yukarı, ad bloğu üstünde)', () => {
+    const f = introFit(PHONES[0][1], { sayH: SAY, repH: REP, plate: plateH, colTop, tipsH: null });
+    expect(f.L.kCss).toBe(3);
     expect(f.heroBub.y).toBeLessThan(f.L.heroBub.y);
     expect(f.heroColBottom).not.toBeNull();
     expect(f.heroColBottom!).toBeLessThanOrEqual(f.heroBub.y - VS_SPIKE);
@@ -177,5 +216,64 @@ describe('introFit (T22) sınır durumları', () => {
       tipsH: () => NaN,
     });
     expect(f.L).toBeTruthy();
+  });
+});
+
+// --- T23: ipucu ayırıcı şeride (zigzag + parıltı + dallar) ve kahraman büstüne binmez ---
+describe('vsBand (T23): ayırıcı şeridin kapsamı drawBolt ölçüleriyle', () => {
+  it('kesitin her noktası ± (çekirdek + parıltı + dış parıltı + titreşim) bandın içinde; dal kalınlığı dahil', () => {
+    const L = vsLayout(PHONES[0][1], SAY, REP),
+      pad = VS_CORE + VS_GLOW + VS_GLOW_OUT + VS_JITTER;
+    for (const [x0, x1] of [
+      [0, 320],
+      [10, 160],
+      [160, 320],
+    ]) {
+      const b = vsBand(L, x0, x1);
+      for (const p of L.bolt)
+        if (p.x >= x0 && p.x <= x1) {
+          expect(b.top).toBeLessThanOrEqual(p.y - pad);
+          expect(b.bottom).toBeGreaterThanOrEqual(p.y + pad);
+        }
+      for (const br of L.branches)
+        for (const p of br)
+          if (p.x >= x0 && p.x <= x1) {
+            expect(b.top).toBeLessThanOrEqual(p.y - VS_BRANCH_W / 2);
+            expect(b.bottom).toBeGreaterThanOrEqual(p.y + VS_BRANCH_W / 2);
+          }
+    }
+  });
+  it('boş kesit donma yapmaz', () => {
+    const b = vsBand({ bolt: [], branches: [] }, 0, 100);
+    expect(Number.isFinite(b.top)).toBe(true);
+  });
+});
+
+describe.each(PHONES)('introFit (T23): %s ipucu ayırıcıya ve kahraman büstüne binmez', (_n, inp) => {
+  it.each([
+    ['plaka + cevap', true, REP],
+    ['plakasız', false, REP],
+    ['cevapsız', true, 0],
+    ['tek ipucu', true, REP, [TIPS[0]]],
+    ['kısa ipucu', true, REP, ['Kısa.']],
+  ] as const)('%s', (_k, plate, rep, tips: readonly string[] = TIPS) => {
+    const f = introFit(inp, {
+      sayH: SAY,
+      repH: rep,
+      plate: plate ? plateH : null,
+      colTop,
+      tipsH: (w, px) => textH(tips, w, px),
+    });
+    const t = f.tips!;
+    expect(t).not.toBeNull();
+    expect(t.px).toBeGreaterThanOrEqual(INTRO_TIP_PX.min);
+    // ayırıcı şerit (ipucunun x aralığında): ipucu tamamen üstünde ya da tamamen altında
+    const band = vsBand(f.L, t.x, t.x + t.w);
+    expect(t.y + t.h <= band.top || t.y >= band.bottom).toBe(true);
+    // sütundaysa boss yarısında (şeridin üstünde)
+    if (t.at === 'col') expect(t.y + t.h).toBeLessThanOrEqual(band.top);
+    // kahraman büstü (rim dahil)
+    expect(overlap(t, heroBox(f.L))).toBe(false);
+    expect(inside(t, inp)).toBe(true);
   });
 });
