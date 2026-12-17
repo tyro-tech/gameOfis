@@ -2229,6 +2229,105 @@ export function patchLooks() {
     ),
   );
 
+  // --- Sizi Ararız (Survivor 18:00 finali, ADR 0022; CEO 2026-12-17): kibar ve kusursuz işe alım görüşmecisi.
+  //     Boss tehdit dili gibi doğal boyutta iri (56×56, ortak `bossBody`; ED.sc 1, tam sayı ölçek), ama tehdit
+  //     nezaketten: alında gölge yok, kaşlar kibarca düz, gözler gülümsemeden kısık yaylar (altında mavi parıltı),
+  //     ağızda sabit, dişleri görünen geniş gülümseme; yan ayrımlı, tek tel kıpırdamayan saç. Mavi-gri takım, koyu
+  //     mavi kravat, boyun askısında boş yaka kartı (yazı yok), ön elde göğüs hizasında mavi aday dosyası (üstte
+  //     kâğıt kenarı, yanda renkli sekmeler). İK'dan (mor blazer, topuz, kırmızı kalem, klipbord) renk ve eşyayla
+  //     ayrılır. Sağa bakan 3/4 önden; `sizi_0..5` yürüyüş, dosya yürürken 1 px salınır. ---
+  const BL = '#7a8cff',
+    BLS = '#3e48a8',
+    BLH = '#b8c2ff',
+    SZ_HA = '#262836',
+    SZ_HAH = '#4b5068';
+  const siziLook = {
+    skin: '#e8b48e',
+    skinS: '#c79072',
+    suit: '#8f97ba',
+    suitS: '#6b7296',
+    suitH: '#b6bdd8',
+    shirt: '#ffffff',
+    tie: BLS,
+    tieK: '#2a3070',
+    btn: '#565c80',
+    pants: '#737a9c',
+    pantsS: '#585e7e',
+    shoe: '#15131a',
+    shoeH: '#5a5868',
+    chest: (b, f, y) => {
+      // boyun askısı + boş yaka kartı (sol göğüs): fotoğraf karesi + iki çizgi, yazı yok
+      line(b, 27, 24 + y, 21, 30 + y, BL);
+      b.r(16, 31 + y, 8, 7, '#f4f6fb');
+      b.r(16, 31 + y, 8, 1, BL);
+      b.r(19, 30 + y, 2, 1, BLS); // klips
+      b.r(17, 33 + y, 3, 3, '#9aa1b6');
+      b.r(21, 33 + y, 2, 1, '#9aa1b6');
+      b.r(21, 35 + y, 2, 1, '#c4c9d6');
+    },
+    head: (b, hx, hy) => {
+      const o = siziLook;
+      // yüz: bossFace'in alın gölgesi yok (fazla aydınlık, fazla düzgün)
+      blob(b, hx, hy, 16, 15, o.skin);
+      b.r(hx + 3, hy + 14, 10, 1, o.skinS);
+      b.r(hx + 16, hy + 7, 2, 3, o.skin);
+      b.r(hx + 16, hy + 9, 2, 1, o.skinS);
+      b.r(hx + 3, hy + 7, 2, 3, o.skinS); // kulak
+      // saç: yan ayrım, düz kesik kâkül, parlak tarama
+      blob(b, hx, hy - 2, 16, 5, SZ_HA);
+      b.r(hx, hy, 3, 7, SZ_HA);
+      b.r(hx + 2, hy - 2, 4, 1, SZ_HAH);
+      b.r(hx + 8, hy - 2, 5, 1, SZ_HAH);
+      b.r(hx + 9, hy - 1, 3, 1, SZ_HAH);
+      b.s(hx + 7, hy - 2, C.dark); // ayrım çizgisi
+      b.s(hx + 7, hy - 1, C.dark);
+      // kaşlar: düz, kibar (çatık değil)
+      b.r(hx + 8, hy + 4, 3, 1, SZ_HA);
+      b.r(hx + 13, hy + 4, 3, 1, SZ_HA);
+      // gözler: gülümsemeden kısık yaylar; altında boss renginde parıltı (bakış okunmaz ama izler)
+      for (const [x, n] of [
+        [8, 2],
+        [13, 1],
+      ]) {
+        b.s(hx + x, hy + 7, C.dark);
+        b.r(hx + x + 1, hy + 6, n, 1, C.dark);
+        b.s(hx + x + 1 + n, hy + 7, C.dark);
+        b.s(hx + x + 1, hy + 7, BL);
+      }
+      // sabit, geniş, dişleri görünen nazik gülümseme
+      b.s(hx + 8, hy + 10, C.dark);
+      b.s(hx + 15, hy + 10, C.dark);
+      b.s(hx + 9, hy + 11, C.dark);
+      b.r(hx + 10, hy + 11, 4, 1, '#ffffff');
+      b.s(hx + 14, hy + 11, C.dark);
+      b.s(hx + 12, hy + 11, '#c8ccd4');
+      b.r(hx + 10, hy + 12, 4, 1, '#8a4a44');
+    },
+    front: (b, f, y, sw) => {
+      // ön kol dirsekten kırık, el dosyanın kenarında; dosya gövdeden 1 px ayrı, göğüs hizasında
+      const fy = 22 + y - (sw > 1 ? 1 : 0);
+      line(b, 34, 27 + y, 37, 34 + y, siziLook.suit, 4);
+      b.r(41, fy, 10, 14, BL);
+      b.r(41, fy, 1, 14, BLS);
+      b.r(42, fy, 8, 1, BLH);
+      b.r(42, fy - 1, 7, 1, '#f4f1ea'); // kâğıt kenarı
+      b.r(45, fy - 2, 3, 1, '#f4f1ea');
+      b.r(51, fy + 2, 1, 2, '#ffd84d'); // sekmeler
+      b.r(51, fy + 5, 1, 2, '#5be0a3');
+      b.r(51, fy + 8, 1, 2, '#ff7d8e');
+      b.r(43, fy + 5, 6, 3, BLH); // boş etiket
+      b.r(44, fy + 6, 4, 1, '#9aa6e8');
+      b.r(39, fy + 8, 4, 4, siziLook.skin); // el
+      b.r(39, fy + 11, 4, 1, siziLook.skinS);
+    },
+  };
+  SP.sizi = [0, 1, 2, 3, 4, 5].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, siziLook)),
+      { big: 1 },
+    ),
+  );
+
   build('ibo');
   build('serkan');
   build('pinar');
@@ -2259,5 +2358,6 @@ export function patchLooks() {
     'nuri (yeni)',
     'gül (mermi)',
     'boss tehdit dili: gm, m55, can, bedo (56×56) + Yönetim Kurulu gmk1..3',
+    'sizi (Sizi Ararız, yeni)',
   ];
 }

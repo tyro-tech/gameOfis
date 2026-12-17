@@ -3249,8 +3249,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           cur = e.spr.anims.currentAnim?.key;
         if (cur !== want && this.anims.exists(want)) e.spr.play(want);
       }
-      // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek. FB7: boss bir basamak iri (yalnız çizim)
-      const k0 = (e.sc0 ??= e.spr.scaleX) * (e.boss && !e.seg ? this.fxUp : 1);
+      // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek. FB7: boss bir basamak iri (yalnız çizim);
+      // Sizi Ararız boss listesinde değil ama boss karesiyle (56×56, sc 1) aynı basamakta çizilir
+      const k0 = (e.sc0 ??= e.spr.scaleX) * ((e.boss || e.sizi) && !e.seg ? this.fxUp : 1);
       if (e.flash > 0)
         e.spr
           .setTint(0xffffff)
