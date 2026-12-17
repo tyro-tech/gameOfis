@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { flipOx } from '../art/pxfx';
 
 /**
  * Faz C vuruş hissi (toplantı kararı 2026-12-03, üç katman):
@@ -260,7 +261,7 @@ export class VfxImgPool {
       this.imgs.push(m);
     } else if (m.frame.name !== frame) m.setFrame(frame);
     this.n++;
-    const ox = origin?.[0] ?? 0.5,
+    const ox = flipOx(origin?.[0] ?? 0.5, flip), // T25: aynalı kare çapa etrafında (Phaser kutu içinde aynalar)
       oy = origin?.[1] ?? 0.5,
       d = depth !== undefined && Number.isFinite(depth) ? depth : this.depth;
     if (m.originX !== ox || m.originY !== oy) m.setOrigin(ox, oy);

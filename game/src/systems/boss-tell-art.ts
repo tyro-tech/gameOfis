@@ -12,7 +12,7 @@
  * Saf kısım Phaser'sız, Vitest `boss-tell-art.test.ts`.
  */
 import type Phaser from 'phaser';
-import { PXFX_TEX, pxDef, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
+import { PXFX_TEX, flipOx, pxDef, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 import { TAU } from './boss-attacks';
 
 /** zemin uyarıları: zemin Graphics'inin (−8e5) ve zemin görüntülerinin (−8e5+1) hemen üstü, düşmanların altı */
@@ -157,7 +157,8 @@ export const BossTellArt = {
       P.imgs[P.n] = m;
     } else if (m.frame.name !== fr) m.setFrame(fr);
     P.n++;
-    const [ox, oy] = o.origin ?? pxOrigin(px),
+    const [ox0, oy] = o.origin ?? pxOrigin(px),
+      ox = flipOx(ox0, !!o.flip), // T25: aynalı şerit çapa etrafında
       rot = o.rot ?? 0,
       d = o.depth ?? TELL_GROUND_D;
     if (m.originX !== ox || m.originY !== oy) m.setOrigin(ox, oy);

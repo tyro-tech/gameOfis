@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VFX } from '../art/vfx-art';
+import { PXFX_NAMES, flipOx, pxDef, pxOrigin, type PxfxName } from '../art/pxfx';
 import {
   FLOAT_PX,
   numFontPx,
@@ -7,6 +8,7 @@ import {
   LIGHT_CAP,
   SPARK_CAP,
   SparkPool,
+  VfxImgPool,
   hitTier,
   intScale,
   sparkFamily,
@@ -111,6 +113,105 @@ describe('FB8 hasar sayısı bir tık küçük (numFontPx)', () => {
       const shrink = 1 - numFontPx(k) / FLOAT_PX;
       expect(shrink).toBeGreaterThanOrEqual(0);
       expect(shrink).toBeLessThanOrEqual(0.2 + 1e-9);
+    }
+  });
+});
+
+/**
+ * T25 (Cenk: "erhanın lodosu gidiş yönünün tersine çalışıyor"): Phaser 4.2.1 `flipX` pivotsuz karede görüntüyü
+ * origin kutusunun içinde aynalar (TransformerImage: `x = −displayOriginX`, aynalıyken `x += 2·displayOriginX − w`,
+ * sonra ×−1). Bu model ile kaynak sütunu `c`'nin ekrandaki sütunu (kahramana göre) hesaplanır.
+ */
+function screenCol(w: number, ox: number, flip: boolean, c: number): number {
+  const dox = ox * w;
+  if (!flip) return -dox + c;
+  const x0 = -dox + (2 * dox - w); // aynalı kutunun yerel başı
+  return -(x0 + c + 1); // ×−1: sütunun sol kenarı
+}
+class FakeImg {
+  originX = 0.5;
+  originY = 0.5;
+  depth = 0;
+  rotation = 0;
+  flipX = false;
+  visible = true;
+  frame = { name: '' };
+  constructor(f: string) {
+    this.frame.name = f;
+  }
+  setFrame(f: string) {
+    this.frame.name = f;
+    return this;
+  }
+  setOrigin(x: number, y: number) {
+    this.originX = x;
+    this.originY = y;
+    return this;
+  }
+  setDepth(d: number) {
+    this.depth = d;
+    return this;
+  }
+  setRotation(r: number) {
+    this.rotation = r;
+    return this;
+  }
+  setPosition() {
+    return this;
+  }
+  setScale() {
+    return this;
+  }
+  setFlipX(f: boolean) {
+    this.flipX = f;
+    return this;
+  }
+  setAlpha() {
+    return this;
+  }
+  setVisible(v: boolean) {
+    this.visible = v;
+    return this;
+  }
+}
+const fakeScene = () => ({
+  add: { image: (_x: number, _y: number, _t: string, f: string) => new FakeImg(f) },
+});
+
+describe('T25 aynalı PixelLab karesi çapa etrafında (VfxImgPool)', () => {
+  it('flipOx: aynalıyken 1 − ox, değilse aynı', () => {
+    expect(flipOx(8 / 136, false)).toBe(8 / 136);
+    expect(flipOx(8 / 136, true)).toBeCloseTo(128 / 136, 12);
+    expect(flipOx(0.5, true)).toBe(0.5);
+  });
+  it('Lodos/Poyraz şeridi: sola eserken çapa kahramanda, şerit solda (eskiden +120 / +156 px sağda)', () => {
+    for (const n of ['lodos_gust', 'poyraz_gust'] as const) {
+      const d = pxDef(n),
+        pool = new VfxImgPool(fakeScene() as never, 0, 4, 'pxfx');
+      for (const flip of [false, true]) {
+        pool.begin();
+        pool.add(`${n}_0`, 0, 0, 1, 1, flip, pxOrigin(n));
+        const m = (pool as unknown as { imgs: FakeImg[] }).imgs[0];
+        // çapa sütunu (kaynak ax) kahramanın üstünde: aynalıyken ax'ın aynası ekranda −ax'tan başlar → [−1, 0]
+        const a = screenCol(d.w, m.originX, m.flipX, d.ax);
+        expect(a, `${n} flip=${flip}`).toBeCloseTo(flip ? -1 : 0, 9);
+        // şeridin ucu (son sütun) rüzgâr yönünde
+        const tip = screenCol(d.w, m.originX, m.flipX, d.w - 1);
+        expect(Math.sign(tip), `${n} uç`).toBe(flip ? -1 : 1);
+        // eski yol (origin aynalanmaz) gerçekten hatalıydı: aynalıda çapa sağda
+        if (flip) expect(screenCol(d.w, pxOrigin(n)[0], true, d.ax)).toBeCloseTo(d.w - 2 * d.ax - 1, 9);
+      }
+    }
+  });
+  it('her pxfx karesi: aynalı çapa, aynasızınkinin aynası (isabet, kepçe, artgörüntü dahil)', () => {
+    for (const n of PXFX_NAMES as PxfxName[]) {
+      const d = pxDef(n),
+        ox = pxOrigin(n)[0],
+        a0 = screenCol(d.w, flipOx(ox, false), false, d.ax),
+        a1 = screenCol(d.w, flipOx(ox, true), true, d.ax);
+      // aynasız çapa pikseli [0, 1), aynalısı [−1, 0): ikisi de x = 0 çizgisine yapışık
+      expect(a0, n).toBeCloseTo(0, 9);
+      expect(a1, n).toBeCloseTo(-1, 9);
     }
   });
 });

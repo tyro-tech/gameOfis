@@ -8,7 +8,7 @@
  * Saf kısım (`tellFrame`, `tellOrigin`, `pulseAlpha`) Vitest'te.
  */
 import type Phaser from 'phaser';
-import { PXFX, PXFX_TEX, pxFrame } from '../art/pxfx';
+import { PXFX, PXFX_TEX, flipOx, pxFrame } from '../art/pxfx';
 import { heroOutline } from '../ui/hero-outline';
 
 /** gm_tell karesinde boss sprite'ının sol üst köşesi (manifest notu: 64×68 karede (0, 12)) */
@@ -73,7 +73,7 @@ export const GmTellArt = {
       sy = Math.abs(spr.scaleY);
     if (sl.tell.frame.name !== fr) sl.tell.setFrame(fr);
     sl.tell
-      .setOrigin(ox, oy)
+      .setOrigin(flipOx(ox, spr.flipX), oy) // T25: aynalı boss'ta uyarı da aynı eksende (Phaser kutu içinde aynalar)
       .setPosition(spr.x, spr.y)
       .setScale(sx, sy)
       .setFlipX(spr.flipX)

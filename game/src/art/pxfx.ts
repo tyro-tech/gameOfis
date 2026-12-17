@@ -374,8 +374,15 @@ export function pxIndex(n: PxfxName, t: number): number {
 }
 /** `t` sn'deki kare adı. */
 export const pxAt = (n: PxfxName, t: number) => pxFrame(n, pxIndex(n, t));
-/** Phaser origin'i (çapa / boyut): flipX çapa etrafında aynalar. */
+/** Phaser origin'i (çapa / boyut). Aynalarken `flipOx` (flipX tek başına çapa etrafında aynalamaz). */
 const ORG = new Map<PxfxName, readonly [number, number]>();
+/**
+ * T25: aynalı çizimde yatay origin. Phaser 4.2.1 `flipX` pivotsuz karede (pxfx tuvali, `vfx` dokusu) görüntüyü
+ * origin kutusunun İÇİNDE aynalar (TransformerImage: `x += 2·displayOriginX − width`), çapanın etrafında değil:
+ * sol çapalı Lodos şeridi (ax 8 / 136) sola eserken kahramanın sağında, geriye dönük çiziliyordu. Origin'i de
+ * aynalamak (1 − ox) çapa pikselini yerinde tutar. Atlas kareleri (`anchor` = customPivot) bundan etkilenmez.
+ */
+export const flipOx = (ox: number, flip: boolean) => (flip ? 1 - ox : ox);
 /** Çapa (origin, 0–1). Önbellekli: çizim döngüsünde her kare yeni dizi yaratılmaz. */
 export function pxOrigin(n: PxfxName): readonly [number, number] {
   let o = ORG.get(n);
