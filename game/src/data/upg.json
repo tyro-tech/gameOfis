@@ -4,35 +4,50 @@
     "icon": "🩺",
     "desc": "Maksimum can +10",
     "max": 5,
-    "base": 60
+    "base": 60,
+    "fx": {
+      "hp": 10
+    }
   },
   "yemek": {
     "name": "Yemek Kartı",
     "icon": "🍽️",
     "desc": "Saniyede +0,1 can yenileme",
     "max": 5,
-    "base": 70
+    "base": 70,
+    "fx": {
+      "regen": 0.1
+    }
   },
   "yol": {
     "name": "Yol Parası",
     "icon": "🚌",
     "desc": "Hareket hızı +%5",
     "max": 5,
-    "base": 60
+    "base": 60,
+    "fx": {
+      "spd": 0.05
+    }
   },
   "prim": {
     "name": "Performans Primi",
     "icon": "💰",
     "desc": "Hasar +%6",
     "max": 5,
-    "base": 80
+    "base": 80,
+    "fx": {
+      "dmg": 0.06
+    }
   },
   "kidem": {
     "name": "Kıdem",
     "icon": "🎖️",
     "desc": "Alınan hasar -%4",
     "max": 5,
-    "base": 80
+    "base": 80,
+    "fx": {
+      "dtk": 0.04
+    }
   },
   "esnek": {
     "name": "Esnek Kadro",
@@ -47,21 +62,30 @@
     "icon": "🔗",
     "desc": "Puan toplama mesafesi +%12",
     "max": 5,
-    "base": 50
+    "base": 50,
+    "fx": {
+      "magnet": 0.12
+    }
   },
   "reroll": {
     "name": "Yeniden Değerlendir",
     "icon": "🔄",
     "desc": "Terfi kartlarını mesai başına +1 kez yenile",
     "max": 3,
-    "base": 120
+    "base": 120,
+    "fx": {
+      "reroll": 1
+    }
   },
   "rapor": {
     "name": "Raporlu Gün",
     "icon": "🤒",
     "desc": "Mesai başına bir kez %50 canla dirilme",
     "max": 1,
-    "base": 300
+    "base": 300,
+    "fx": {
+      "revive": 1
+    }
   },
   "zimmet": {
     "name": "Başlangıç Zimmeti",
@@ -77,7 +101,10 @@
     "icon": "🚫",
     "max": 3,
     "base": 150,
-    "faz2": true
+    "faz2": true,
+    "fx": {
+      "kapsam": 1
+    }
   },
   "atla": {
     "name": "Atla",
@@ -85,6 +112,9 @@
     "icon": "⏭️",
     "max": 1,
     "base": 100,
-    "faz2": true
+    "faz2": true,
+    "fx": {
+      "atla": 1
+    }
   }
 }

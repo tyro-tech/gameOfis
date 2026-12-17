@@ -1,4 +1,6 @@
-import { PERSONA, type AnyPersonaId, type PersonaId } from '../data';
+import { ACH, PERSONA, type AnyPersonaId, type PersonaId } from '../data';
+import { achHint, achPersonaOpen, achStat, bridged, personaAch } from './achievements';
+import { ivOn } from './interview';
 import type { SaveData } from './save';
 
 /**
@@ -91,9 +93,29 @@ export const UNLOCK: Partial<Record<AnyPersonaId, Unlock>> = {
 export function isPlayable(id: AnyPersonaId): id is PersonaId {
   return id in PERSONA;
 }
-export function isUnlocked(id: AnyPersonaId, sv: SaveData) {
+/** Eski (sayaç) koşul: Hikâye / Fazla Mesai / test kipi ve şema 12 göç görüntüsü */
+export function legacyUnlocked(id: AnyPersonaId, sv: SaveData) {
   const u = UNLOCK[id];
   return !u || u.have(sv) >= u.need;
+}
+/**
+ * Survivor başarım rejimi (survivor-mode.md §7.3): Mülakat Günü açıkken persona koşulları başarım tablosundan
+ * (`goals.json survivor`); göçte açık olan ve kazanılan persona kapanmaz (`ach.keep`). `?test`'te kapalı (ivOn).
+ */
+export const achRegime = (q: string | null = typeof location !== 'undefined' ? location.search : null) =>
+  q !== null && ACH.approved && ivOn(q);
+export function isUnlocked(id: AnyPersonaId, sv: SaveData) {
+  if (achRegime()) {
+    const r = achPersonaOpen(id, sv, () => legacyUnlocked(id, sv));
+    if (r !== null) return r;
+  }
+  return legacyUnlocked(id, sv);
+}
+/** Kilitli kartta yazan koşul (rejimde başarım ipucu; köprülü personada eski koşul) */
+export function unlockHint(id: AnyPersonaId): string {
+  const def = achRegime() ? personaAch(id) : undefined;
+  if (def && !bridged(def)) return achHint(def);
+  return UNLOCK[id]?.hint ?? '';
 }
 /** Gizli ve henüz açılmamış (başlıkta "???"). */
 export function isHidden(id: AnyPersonaId, sv: SaveData) {
@@ -101,6 +123,9 @@ export function isHidden(id: AnyPersonaId, sv: SaveData) {
 }
 /** "1/3", "812/1.500", "₺180/₺250"; tek adımlık koşulda boş. */
 export function progress(id: AnyPersonaId, sv: SaveData) {
+  const def = achRegime() ? personaAch(id) : undefined;
+  if (def && !bridged(def))
+    return def.need <= 1 ? '' : `${num(Math.min(achStat(def.stat, sv), def.need))}/${num(def.need)}`;
   const u = UNLOCK[id];
   if (!u || u.need <= 1 || u.hidden) return '';
   const n = Math.min(u.have(sv), u.need);

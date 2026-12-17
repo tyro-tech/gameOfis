@@ -55,6 +55,7 @@ import BOSS_LEAD_ from './boss-lead.json';
 import GOLD_ from './gold.json';
 import SOCIAL_ from './social.json';
 import SURVIVOR_ from './survivor.json';
+import OFFER_ from './offer.json';
 
 export type PersonaId =
   | 'pinar'
@@ -312,6 +313,47 @@ export interface Upgrade {
   desc: string;
   max: number;
   base: number;
+  /** Hikâye/Fazla Mesai Özlük etkisi, rütbe başına (systems/offer.ts `storyFx`; yoksa etkisiz) */
+  fx?: OfferFx;
+}
+/**
+ * Kalem etkisi, rütbe başına (systems/offer.ts): hp düz can, hpPct azami can oranı, spd hız, regen sn'de can, magnet
+ * toplama alanı, dmg hasar, dtk alınan hasar azalması, revive dirilme, reroll / kapsam / atla kart araçları, ulti dolum,
+ * xp puan, pay ₺. Yoksa 0.
+ */
+export type OfferFxKey =
+  | 'hp'
+  | 'hpPct'
+  | 'spd'
+  | 'regen'
+  | 'magnet'
+  | 'dmg'
+  | 'dtk'
+  | 'revive'
+  | 'reroll'
+  | 'kapsam'
+  | 'atla'
+  | 'ulti'
+  | 'xp'
+  | 'pay';
+export type OfferFx = Partial<Record<OfferFxKey, number>>;
+/** Survivor Teklif Paketi kalemi (`offer.json`; survivor-mode.md §7.2) */
+export interface OfferItem {
+  name: string;
+  icon: string;
+  max: number;
+  base: number;
+  fx: OfferFx;
+  /** açan başarım id'si (goals.json survivor); yoksa baştan açık */
+  lock?: string;
+}
+export interface OfferData {
+  approved: boolean;
+  fee: { base: number; growth: number };
+  cap: OfferFx;
+  items: Record<string, OfferItem>;
+  /** onaylı metin (approved false → systems/offer.ts NEUTRAL) */
+  text: Record<string, string>;
 }
 /** Faz 2 Özlük kalemi (R11: Kapsam Dışı, Atla); `upg.json`'da `faz2: true`, ad/desc Cenk onaylı, oyuncuya `faz2.json approved` ile çıkar */
 export interface F2Upgrade {
@@ -1095,8 +1137,49 @@ export interface GoalDef {
   req?: string;
   unlock: GoalUnlock;
 }
+/** Survivor başarımının açtığı tek şey (öğe başına tam olarak bir alan; systems/achievements.ts) */
+export interface AchUnlock {
+  persona?: string;
+  /** mekân (survivor.json venues) */
+  stage?: string;
+  /** Aday Beyan Formu kademesi */
+  policy?: number;
+  /** Teklif Paketi kalemi (offer.json `lock`) */
+  upg?: string;
+  relic?: string;
+  badge?: string;
+  frame?: string;
+  title?: string;
+  ending?: string;
+}
+export type AchCat = 'persona' | 'stage' | 'policy' | 'upg' | 'relic' | 'badge' | 'ending';
+/** Survivor başarımı (goals.json `survivor.goals`; survivor-mode.md §7.3) */
+export interface AchDef {
+  id: string;
+  cat: AchCat;
+  /** systems/achievements.ts `achStat` */
+  stat: string;
+  need: number;
+  /** `stage:<id>` mekân açık olmalı · `stage` herhangi · `policy` Aday Beyan Formu (henüz yok) */
+  req?: string;
+  unlock: AchUnlock[];
+}
+export interface AchData {
+  approved: boolean;
+  /** baştan açık olanlar */
+  start: { stage: string[] };
+  /** mekân adları (survivor-mode.md §5) */
+  stages: Record<string, string>;
+  /** karnede en çok band */
+  max: number;
+  goals: AchDef[];
+  /** `<id>.t` başlık · `<id>.band` karne bandı · `<id>.hint` El Kitabı/Sicil ipucu · band · more · tab */
+  text: Record<string, string>;
+}
 /** R16 Yıllık Hedefler (`goals.json`): kapı + hedef listesi + metin (`text`, onay akışından; yoksa nötr) */
 export interface GoalsData extends F3ItemData {
+  /** Survivor başarımları (ayrı kapı `survivor.approved`; R16 kapısından bağımsız) */
+  survivor?: AchData;
   v: number;
   seals: string[];
   goals: GoalDef[];
@@ -1115,6 +1198,8 @@ export interface ContractData extends F3ItemData {
   text?: Record<string, string>;
 }
 export const F3_GOALS = F3_GOALS_ as GoalsData;
+/** Survivor başarımları (`goals.json survivor`) */
+export const ACH = (F3_GOALS_ as GoalsData).survivor as AchData;
 export const F3_TADIL = F3_TADIL_ as TadilData;
 /** Kapı, tip listesi ve metin `contract.json`; sayılar (tune, payFloor) `balance.json` contract. */
 export const F3_CONTRACT: ContractData = {
@@ -1398,6 +1483,8 @@ export interface SurvivorData {
   };
 }
 export const SURVIVOR = SURVIVOR_ as unknown as SurvivorData;
+/** Survivor Teklif Paketi (survivor-mode.md §7.2; systems/offer.ts) */
+export const OFFER = OFFER_ as unknown as OfferData;
 /**
  * Boss rengi (#rrggbb): `bossc.json`; Survivor finali Sizi Ararız boss listesinde değil (Sicil karnesi, katalog `BOSSC`
  * anahtarlarını boss listesi sayar), rengi `survivor.json finale.tint`; bilinmeyen tip eski varsayılan.

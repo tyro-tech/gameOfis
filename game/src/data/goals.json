@@ -115,5 +115,333 @@
       "unlock": { "seal": "final" }
     },
     { "id": "c_ot", "cat": "seal", "stat": "dawn", "need": 1, "req": "ot", "unlock": { "seal": "ot" } }
-  ]
+  ],
+  "survivor": {
+    "_": "Survivor Mülakat Günü ilk 20 başarım (docs/design/survivor-mode.md §7.3; systems/achievements.ts). Yalnız Survivor Mülakat run'ı sonunda işlenir; ölçüm iv run olguları. stat: runs | noon | boss | evos (farklı evrim) | done (18:00) | kills1 (tek run en çok etkisiz) | p18 (18:00'e ulaşan farklı persona) | v18 (farklı mekân) | v18:<mekân> | pol (bitirilen Aday Beyan Formu kademesi; form henüz yok → 0) | nohit (hasarsız devrilen boss) | endure (18:00 sonrası en uzun dayanma, gerçek sn) | bosses1 (tek run farklı boss) | sizi. req: stage:<id> (mekân açık olmalı), stage (herhangi), policy (form yok: koşul tutmaz, persona ise eski koşulla köprü). unlock: dizi, her öğe tek alan (persona, stage, policy, upg, relic, badge, frame, title, ending). text CEO onaylı 2026-12-17 (approvals/2026-12-17-survivor-perks.md §2–§4); approved false → nötr sistem metni. stages: mekân adları (survivor-mode.md §5, tasarım onaylı).",
+    "approved": true,
+    "start": {
+      "stage": ["acik"]
+    },
+    "stages": {
+      "acik": "Açık Ofis",
+      "yemekhane": "Yemekhane",
+      "otopark": "Otopark",
+      "sunucu": "Sunucu Odası",
+      "toplanti": "Toplantı Katı",
+      "arsiv": "Arşiv Bodrumu",
+      "cati": "Çatı",
+      "metrobus": "Metrobüs"
+    },
+    "max": 3,
+    "goals": [
+      {
+        "id": "a01",
+        "cat": "persona",
+        "stat": "runs",
+        "need": 1,
+        "unlock": [
+          {
+            "persona": "ibo"
+          }
+        ]
+      },
+      {
+        "id": "a02",
+        "cat": "stage",
+        "stat": "noon",
+        "need": 1,
+        "unlock": [
+          {
+            "stage": "yemekhane"
+          }
+        ]
+      },
+      {
+        "id": "a03",
+        "cat": "persona",
+        "stat": "boss",
+        "need": 1,
+        "unlock": [
+          {
+            "persona": "mahmut"
+          }
+        ]
+      },
+      {
+        "id": "a04",
+        "cat": "upg",
+        "stat": "evos",
+        "need": 1,
+        "unlock": [
+          {
+            "upg": "reroll"
+          }
+        ]
+      },
+      {
+        "id": "a05",
+        "cat": "policy",
+        "stat": "done",
+        "need": 1,
+        "unlock": [
+          {
+            "policy": 1
+          },
+          {
+            "stage": "toplanti"
+          }
+        ]
+      },
+      {
+        "id": "a06",
+        "cat": "persona",
+        "stat": "kills1",
+        "need": 1000,
+        "unlock": [
+          {
+            "persona": "hale"
+          }
+        ]
+      },
+      {
+        "id": "a07",
+        "cat": "stage",
+        "stat": "v18:yemekhane",
+        "need": 1,
+        "req": "stage:yemekhane",
+        "unlock": [
+          {
+            "stage": "sunucu"
+          }
+        ]
+      },
+      {
+        "id": "a08",
+        "cat": "persona",
+        "stat": "p18",
+        "need": 3,
+        "unlock": [
+          {
+            "persona": "huseyin"
+          }
+        ]
+      },
+      {
+        "id": "a09",
+        "cat": "stage",
+        "stat": "v18:toplanti",
+        "need": 1,
+        "req": "stage:toplanti",
+        "unlock": [
+          {
+            "stage": "otopark"
+          }
+        ]
+      },
+      {
+        "id": "a10",
+        "cat": "persona",
+        "stat": "pol",
+        "need": 3,
+        "req": "policy",
+        "unlock": [
+          {
+            "persona": "erhan"
+          }
+        ]
+      },
+      {
+        "id": "a11",
+        "cat": "persona",
+        "stat": "nohit",
+        "need": 1,
+        "unlock": [
+          {
+            "persona": "mehmet"
+          }
+        ]
+      },
+      {
+        "id": "a12",
+        "cat": "stage",
+        "stat": "v18:otopark",
+        "need": 1,
+        "req": "stage:otopark",
+        "unlock": [
+          {
+            "stage": "arsiv"
+          }
+        ]
+      },
+      {
+        "id": "a13",
+        "cat": "persona",
+        "stat": "endure",
+        "need": 30,
+        "unlock": [
+          {
+            "persona": "timur"
+          }
+        ]
+      },
+      {
+        "id": "a14",
+        "cat": "upg",
+        "stat": "evos",
+        "need": 5,
+        "unlock": [
+          {
+            "upg": "atla"
+          },
+          {
+            "upg": "kapsam"
+          }
+        ]
+      },
+      {
+        "id": "a15",
+        "cat": "stage",
+        "stat": "v18:arsiv",
+        "need": 1,
+        "req": "stage:arsiv",
+        "unlock": [
+          {
+            "stage": "cati"
+          }
+        ]
+      },
+      {
+        "id": "a16",
+        "cat": "persona",
+        "stat": "pol",
+        "need": 5,
+        "req": "policy",
+        "unlock": [
+          {
+            "stage": "metrobus"
+          },
+          {
+            "persona": "nuri"
+          }
+        ]
+      },
+      {
+        "id": "a17",
+        "cat": "relic",
+        "stat": "bosses1",
+        "need": 5,
+        "unlock": [
+          {
+            "relic": "zimmet"
+          }
+        ]
+      },
+      {
+        "id": "a18",
+        "cat": "badge",
+        "stat": "v18",
+        "need": 6,
+        "req": "stage",
+        "unlock": [
+          {
+            "badge": "venues"
+          },
+          {
+            "frame": "kurumsal"
+          }
+        ]
+      },
+      {
+        "id": "a19",
+        "cat": "badge",
+        "stat": "pol",
+        "need": 10,
+        "req": "policy",
+        "unlock": [
+          {
+            "frame": "altin"
+          },
+          {
+            "title": "referans"
+          }
+        ]
+      },
+      {
+        "id": "a20",
+        "cat": "ending",
+        "stat": "sizi",
+        "need": 1,
+        "unlock": [
+          {
+            "ending": "sizi"
+          }
+        ]
+      }
+    ],
+    "text": {
+      "a01.t": "Mülakat Deneyimi Var",
+      "a01.band": "Demirbaş İbrahim başvurdu: 'Pozisyonun kodunu ben yazdım.'",
+      "a01.hint": "Bir mülakatı bitir. Sonuç fark etmez.",
+      "a02.t": "Zaman Yönetimi İyi",
+      "a02.band": "Yemekhane açıldı. Kuyruk 11:30'da başlar. Siz 12:00'de.",
+      "a02.hint": "Bir mülakatta 12:00'yi gör.",
+      "a03.t": "Yöneticiyle Tanıştı",
+      "a03.band": "EYT Mahmut başvurdu: 'Açılacak demiştim. Deftere yazdım.'",
+      "a03.hint": "Bir mülakatta ilk boss'u devir.",
+      "a04.t": "Dönüşüme Liderlik Etti",
+      "a04.band": "Yeniden Değerlendir pakete eklendi. Kararlar geri alınır.",
+      "a04.hint": "Bir mülakatta ilk evrimini yap.",
+      "a05.t": "Yoğun Tempoya Uyumlu",
+      "a05.band": "Aday Beyan Formu ve Toplantı Katı açıldı. İmza bekleniyor.",
+      "a05.hint": "Bir mülakatta 18:00'e ulaş.",
+      "a06.t": "Sonuç Odaklı",
+      "a06.band": "Neyse Hale başvurdu: 'Neyse. Formu doldurdum.'",
+      "a06.hint": "Tek mülakatta {n} etkisiz.",
+      "a07.t": "Kuyrukta Liderlik",
+      "a07.band": "Sunucu Odası açıldı. Mülakatçınız güncelleme alıyor.",
+      "a07.hint": "Yemekhane'de 18:00'e ulaş.",
+      "a08.t": "Takım Çalışmasına Yatkın",
+      "a08.band": "Kurumsal Hüseyin başvurdu: 'Başvurumu tutanağa geçirdim.'",
+      "a08.hint": "Üç farklı adayla 18:00'e ulaş.",
+      "a09.t": "Toplantıdan Sağ Çıktı",
+      "a09.band": "Otopark açıldı. Ayrılmış yerler hâlâ ayrılmış.",
+      "a09.hint": "Toplantı Katı'nda 18:00'e ulaş.",
+      "a10.t": "Değişime Uyum Sağlar",
+      "a10.band": "Lodos Erhan başvurdu: 'Hava kapalı. Başvuru ayakta.'",
+      "a10.hint": "Aday Beyan Formu 3. kademeyle 18:00'e ulaş.",
+      "a11.t": "Detaylara Dikkat Eder",
+      "a11.band": "Ajan Mehmet başvurdu: 'Mülakatçının dosyası da bende.'",
+      "a11.hint": "Bir boss'u hiç hasar almadan devir.",
+      "a12.t": "Her Seviyede Çalıştı",
+      "a12.band": "Arşiv Bodrumu açıldı. Dosyanız orada. Bulan olmadı.",
+      "a12.hint": "Otopark'ta 18:00'e ulaş.",
+      "a13.t": "18:00 Sonrası Müsait",
+      "a13.band": "Sensei Timur başvurdu: 'Sabreden aday, sonucu öğrenir.'",
+      "a13.hint": "18:00'den sonra {n} sn dayan.",
+      "a14.t": "Çok Yönlü Profil",
+      "a14.band": "Atla pakete eklendi. Bazı kartlar okunmadan geçilir.",
+      "a14.hint": "{n} farklı evrim keşfet.",
+      "a15.t": "Arşivde Kaybolmadı",
+      "a15.band": "Çatı açıldı. Mola kotası ayrıca bildirilecektir.",
+      "a15.hint": "Arşiv Bodrumu'nda 18:00'e ulaş.",
+      "a16.t": "Seyahate Uygun",
+      "a16.band": "Metrobüs açıldı. Don Juan Nuri: 'Hayranlarım duraktaydı.'",
+      "a16.hint": "Aday Beyan Formu 5. kademeyle 18:00'e ulaş.",
+      "a17.t": "Paydaş Yönetimi Güçlü",
+      "a17.band": "Başlangıç Zimmeti pakete eklendi. Masa yok, zimmet var.",
+      "a17.hint": "Tek mülakatta beş boss'un hepsini devir.",
+      "a18.t": "Her Katta Referans",
+      "a18.band": "Sicilinize rozet işlendi. Karne çerçeveniz kurumsallaştı.",
+      "a18.hint": "{n} farklı mekânda 18:00'e ulaş.",
+      "a19.t": "Her Koşulda Çalışabilir",
+      "a19.band": "Altın çerçeve ve Sicil unvanı verildi. Zam ayrıca görüşülür.",
+      "a19.hint": "Aday Beyan Formu 10. kademeyle 18:00'e ulaş.",
+      "a20.t": "Telefon Çaldı",
+      "a20.band": "Dosyanız havuzdan çıkarıldı. Bu daha önce olmamıştı.",
+      "a20.hint": "Sizi Ararız'ı devir. Teoride mümkün.",
+      "band": "SİCİLE İŞLENDİ",
+      "more": "+{n} kayıt daha Sicil'de.",
+      "tab": "Başarımlar"
+    }
+  }
 }

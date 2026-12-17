@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_SLICED,
   CURRENT,
+  OLD_UPG,
+  legacyOpen,
+  oldUpgSpend,
   MIGRATIONS,
   SLICES,
   absorbLegacy,
@@ -43,10 +46,13 @@ function six(raw: Record<string, unknown>) {
   MIGRATIONS[7](d); // 8 → 9 mod başına VS sayacı (F5O): düz sayaç düşer
   MIGRATIONS[8](d); // 9 → 10 tek tempo (F6B): prefs.pace, fullWins, tips 'ogle' düşer
   MIGRATIONS[9](d); // 10 → 11 Gün Defteri (T20): boş `lines.days`
+  MIGRATIONS[10](d); // 11 → 12 Teklif Paketi (Survivor 2. aşama): `up` iadesi + başarım dosyası
   return d;
 }
-/** 10 → 11 (T20) beklenen nesneye: boş Gün Defteri */
-const eleven = <T extends object>(o: T): T => MIGRATIONS[9](structuredClone(o) as RawSave) as T;
+/** 11 → 12 (Survivor 2. aşama) beklenen nesneye: eski fiyatla iade, `up` boş, `ach` (göçte açık personalar) */
+const twelve = <T extends object>(o: T): T => MIGRATIONS[10](structuredClone(o) as RawSave) as T;
+/** 10 → 11 (T20) beklenen nesneye: boş Gün Defteri (ardından 11 → 12) */
+const eleven = <T extends object>(o: T): T => twelve(MIGRATIONS[9](structuredClone(o) as RawSave) as T);
 /** 9 → 10 (F6B) beklenen nesneye: tempo ve tam mesai sayacı düşer (ardından 10 → 11) */
 const ten = <T extends object>(o: T): T => eleven(MIGRATIONS[8](structuredClone(o) as RawSave) as T);
 const v1 = files.filter((f) => f.startsWith('v1-') && f !== 'v1-broken-fields.json');
@@ -60,9 +66,9 @@ function finiteDeep(v: unknown, path = ''): string[] {
 }
 
 describe('şema ve zincir', () => {
-  it('CURRENT = göç sayısı + 1; bugün 11 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo, T20 Gün Defteri)', () => {
+  it('CURRENT = göç sayısı + 1; bugün 12 (F5 çay ocağı, F3 satır kimliği, F4 mod/tempo, D2 tek satır hafızası, F2A boss sayacı, F4H takvim kapsamı, F5O mod başına sayaç, F6B tek tempo, T20 Gün Defteri, Teklif Paketi)', () => {
     expect(CURRENT).toBe(MIGRATIONS.length + 1);
-    expect(CURRENT).toBe(11);
+    expect(CURRENT).toBe(12);
   });
   it("her şemanın (1..CURRENT) en az bir değişmez fixture'ı var", () => {
     for (let s = 1; s <= CURRENT; s++)
@@ -569,7 +575,7 @@ describe('10 → 11: Gün Defteri (T20, ADR 0021)', () => {
   it('defteri olmayan eski kayıt açılır: days boş, hata yok; geri kalan aynen', () => {
     const r = loadSave(text('v10-single-pace.json'), null);
     expect(r).toMatchObject({ from: 10, locked: false, bad: null });
-    expect(r.data.schema).toBe(11);
+    expect(r.data.schema).toBe(CURRENT);
     expect(r.data.lines.days).toEqual({});
     expect(r.data.lines.hist).toEqual((json('v10-single-pace.json').lines as { hist: unknown }).hist);
     expect(MIGRATIONS[9]({ schema: 10 })).toEqual({ schema: 10 });
@@ -578,7 +584,7 @@ describe('10 → 11: Gün Defteri (T20, ADR 0021)', () => {
     const raw = json('v11-day-log.json'),
       r = loadSave(text('v11-day-log.json'), null);
     expect(r).toMatchObject({ from: 11, locked: false, bad: null });
-    expect(r.data).toEqual({ ...defaults(), ...raw });
+    expect(r.data).toEqual(twelve({ ...defaults(), ...raw, schema: CURRENT }));
     expect(r.data.lines.days?.story?.map((d) => d.day)).toEqual([3, 2]);
     expect(r.data.lines.at).toEqual({
       story: { 'hub.murat.talk.1': 1003 },
@@ -625,5 +631,47 @@ describe('10 → 11: Gün Defteri (T20, ADR 0021)', () => {
     expect('kayip' in d.lines.days!).toBe(false);
     expect(d.lines.at).toEqual({ story: { a: 1003 } });
     expect(finiteDeep(d)).toEqual([]);
+  });
+});
+
+describe('11 → 12: Teklif Paketi iadesi + başarım dosyası (Survivor 2. aşama)', () => {
+  it('kabul: gold sonrası = gold öncesi + eski fiyatla harcama, up boş, iade bandı bir kez', () => {
+    const raw = json('v11-upg-owned.json'),
+      r = loadSave(text('v11-upg-owned.json'), null),
+      spent = oldUpgSpend(raw.up as Record<string, number>);
+    expect(r).toMatchObject({ from: 11, locked: false, bad: null });
+    expect(spent).toBeGreaterThan(0);
+    expect(r.data.gold).toBe((raw.gold as number) + spent);
+    expect(r.data.up).toEqual({});
+    expect(r.data.offer).toEqual({ paid: 0, off: [], refund: spent });
+    expect(r.data.twin).toEqual({ kidem: 'kidem' });
+    // bilinmeyen id (hiz) iadeye girmez; tavanı aşan rütbe tavanda sayılır
+    expect(oldUpgSpend({ hiz: 5 })).toBe(0);
+    expect(oldUpgSpend({ rapor: 9 })).toBe(OLD_UPG.rapor[0]);
+    expect(oldUpgSpend({ sigorta: 2, prim: 'x', kidem: NaN } as never)).toBe(60 + 96);
+  });
+  it('v12 fixture olduğu gibi açılır; aynı girdinin göçüyle birebir; iki kez koşmak zararsız', () => {
+    const r = loadSave(text('v12-upg-refund.json'), null),
+      from11 = loadSave(text('v11-upg-owned.json'), null);
+    expect(r).toMatchObject({ from: 12, locked: false, bad: null });
+    expect(r.data).toEqual({ ...defaults(), ...json('v12-upg-refund.json') });
+    expect(from11.data).toEqual(r.data);
+    expect(MIGRATIONS[10](structuredClone(r.data) as never)).toEqual(r.data);
+    expect(loadSave(JSON.stringify(r.data), null).data).toEqual(r.data);
+  });
+  it('kazanılmış persona kapanmaz: göçte açık olanlar ach.keep; Murat kendi hediyesiyle', () => {
+    expect(json('v12-upg-refund.json').ach).toMatchObject({
+      keep: ['mahmut', 'ibo', 'hale', 'erhan', 'timur'],
+    });
+    expect(legacyOpen({ runs: 0 })).toEqual([]);
+    expect(legacyOpen({ gifts: ['murat10'], runs: 'x', wins: NaN })).toEqual([]);
+    const d = loadSave(text('v1-murat-plus10.json'), null).data;
+    expect(d.ach?.keep).not.toContain('murat');
+  });
+  it('boş up: ₺ dokunulmaz, iade bandı yok', () => {
+    const d = MIGRATIONS[10]({ schema: 11, gold: 50, up: {} });
+    expect(d.gold).toBe(50);
+    expect(d.offer).toBeUndefined();
+    expect(d.ach).toBeTruthy();
   });
 });

@@ -28,6 +28,7 @@ import {
 import { lockedB, rollOptions, type Loadout } from './progression';
 import { Rng } from './rng';
 import { Save, type SaveData } from './save';
+import { oldUpgSpend } from './save-migrate';
 import { ORDER, UNLOCK, isUnlocked } from './unlocks';
 
 const CTX: GoalCtx = { contract: false };
@@ -318,9 +319,11 @@ describe("R16 eski kayıt fixture'ları yüklenir, hak korunur", () => {
     // açık persona hedefleri bitmiş görünür; sayılar sonlu
     for (const g of G.filter((x) => x.cat === 'persona'))
       expect(goalView(sv, g, CTX).done, g.id).toBe(isUnlocked(g.unlock.persona as never, sv));
-    // diğer alanlar korunur (sığ birleştirme)
-    for (const key of Object.keys(FIX[k]))
+    // diğer alanlar korunur (sığ birleştirme); şema 12 Teklif Paketi: Özlük rütbeleri eski fiyatla ₺ olarak iade
+    const REFUND = ['gold', 'up', 'twin'];
+    for (const key of Object.keys(FIX[k]).filter((x) => !REFUND.includes(x)))
       expect((sv as unknown as Record<string, unknown>)[key]).toEqual(FIX[k][key]);
+    expect(sv.gold).toBe((FIX[k].gold as number) + oldUpgSpend(FIX[k].up as Record<string, number>));
   });
   it('Fazla Mesai kaydı: Sabahçı mührü geriye dönük biter; Faz 3-B: final mührü', () => {
     Save.load(structuredClone(FIX['Fazla Mesai']));

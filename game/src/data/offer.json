@@ -1,0 +1,62 @@
+{
+  "_": "Survivor 2. aşama Teklif Paketi (docs/design/survivor-mode.md §7.2). Özlük dükkânının Survivor adı: tek kayıt (`up`), id'ler upg.json'la aynı. Etkiler YALNIZ Survivor Mülakat run'ında (systems/offer.ts `offerRun`); Hikâye/Fazla Mesai Özlük'ü upg.json `fx` ile bugünkü gibi. Fiyat: taban × r + ⌊fee.base × fee.growth^N⌋ (N = toplam alınan rütbe). fx anahtarları: hp (düz can), hpPct, spd, regen, magnet, dmg, dtk (alınan hasar azalır), revive, reroll, kapsam, atla, ulti, xp, pay; değer rütbe başına. cap: toplam etki tavanı (§7.2). lock: açan başarım (goals.json survivor). Kalem adları §7.2 tablosundan (tasarım onaylı). text: CEO ikinci göz onaylı 2026-12-17 (approvals/2026-12-17-survivor-perks.md), kelimesi kelimesine; approved false → nötr sistem metni (systems/offer.ts NEUTRAL). Sayılar Game Designer'ın.",
+  "approved": true,
+  "fee": { "base": 10, "growth": 1.08 },
+  "cap": { "dmg": 0.25, "hpPct": 0.3, "spd": 0.09, "dtk": 0.09, "revive": 1 },
+  "items": {
+    "sigorta": { "name": "Sağlık Sigortası", "icon": "🩺", "max": 5, "base": 40, "fx": { "hpPct": 0.06 } },
+    "yol": { "name": "Esnek Çalışma", "icon": "🚌", "max": 3, "base": 60, "fx": { "spd": 0.03 } },
+    "yemek": { "name": "Yemek Kartı", "icon": "🍽️", "max": 3, "base": 40, "fx": { "magnet": 0.1 } },
+    "rapor": { "name": "Kıdem Tazminatı", "icon": "🤒", "max": 1, "base": 400, "fx": { "revive": 1 } },
+    "prim": { "name": "Performans Primi", "icon": "💰", "max": 5, "base": 70, "fx": { "dmg": 0.05 } },
+    "kidem": { "name": "Ergonomik Sandalye", "icon": "🎖️", "max": 3, "base": 80, "fx": { "dtk": 0.03 } },
+    "esenlik": { "name": "Esenlik Programı", "icon": "🧘", "max": 3, "base": 60, "fx": { "regen": 0.1 } },
+    "kahve": { "name": "Sınırsız Kahve", "icon": "☕", "max": 3, "base": 80, "fx": { "ulti": 0.08 } },
+    "egitim": { "name": "Eğitim Bütçesi", "icon": "📚", "max": 3, "base": 100, "fx": { "xp": 0.04 } },
+    "hisse": { "name": "Hisse Opsiyonu", "icon": "📈", "max": 3, "base": 100, "fx": { "pay": 0.1 } },
+    "reroll": {
+      "name": "Yeniden Değerlendir",
+      "icon": "🔄",
+      "max": 3,
+      "base": 80,
+      "fx": { "reroll": 1 },
+      "lock": "a04"
+    },
+    "kapsam": {
+      "name": "Kapsam Dışı",
+      "icon": "🚫",
+      "max": 3,
+      "base": 100,
+      "fx": { "kapsam": 1 },
+      "lock": "a14"
+    },
+    "atla": { "name": "Atla", "icon": "⏭️", "max": 1, "base": 60, "fx": { "atla": 1 }, "lock": "a14" }
+  },
+  "text": {
+    "title": "Teklif Paketi",
+    "sub": "Haklar kalıcıdır. Teklif ayrıca bildirilecektir.",
+    "sigorta.desc": "Azami can artar. Ayakta tedavi hariç.",
+    "yol.desc": "Hareket hızı artar. Mesai aynı kalır.",
+    "yemek.desc": "Puanlar uzaktan toplanır. Bakiye kadar.",
+    "rapor.desc": "Mülakatta bir dirilme. Tazminat yok.",
+    "prim.desc": "Daha sert vurursunuz. Bordroya yansımaz.",
+    "kidem.desc": "Alınan hasar azalır. Oturmak yok.",
+    "esenlik.desc": "Can zamanla yenilenir. Katılım zorunlu.",
+    "kahve.desc": "Ulti daha hızlı dolar. Sınır: makine.",
+    "egitim.desc": "Puan kazancı artar. Sertifikası verilir.",
+    "hisse.desc": "Daha çok ₺ kazanırsınız. Kâğıt üstünde.",
+    "reroll.desc": "Terfi kartlarını yenile.",
+    "kapsam.desc": "Bir kartı havuzdan çıkar.",
+    "atla.desc": "Terfi seçimini atla.",
+    "buy": "Kabul Et",
+    "refund": "Tümünü İade Et",
+    "off": "Askıya Al",
+    "on": "Devreye Al",
+    "max": "Tavan",
+    "poor": "Bütçe yetersiz",
+    "confirm": "Tüm haklar iade edilsin mi? Harcanan ₺ eksiksiz döner.",
+    "yes": "İade Et",
+    "no": "Vazgeç",
+    "migrate": "Teklif paketi güncellendi. Haklar sıfırlandı, ₺{n} eksiksiz iade edildi. Kesinti yok."
+  }
+}

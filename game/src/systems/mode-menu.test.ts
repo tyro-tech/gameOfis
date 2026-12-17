@@ -82,7 +82,11 @@ describe('kayıt göçü: eski oyuncu menüye düşer, ilerleme kaybolmaz', () =
       // menü açılır (odak geçerli bir mod), ilerleme alanları aynı
       expect(MENU_MODES).toContain(menuFocus(data.prefs.mode));
       for (const k of ['day', 'gold', 'runs', 'wins', 'fesih'] as const)
-        if (Number.isFinite(before[k])) expect(data[k], `${f} ${k}`).toBe(before[k]);
+        if (Number.isFinite(before[k]) && !(k === 'gold' && data.offer?.refund && Number(before.schema) < 12))
+          expect(data[k], `${f} ${k}`).toBe(before[k]);
+      // şema 12 iadesi: ₺ yalnız eski fiyatla harcanan kadar artar (azalmaz)
+      if (data.offer?.refund && Number(before.schema) < 12)
+        expect(data.gold).toBe(Number(before.gold) + data.offer.refund);
       // menünün kayda tek yazısı `prefs.mode`: Hikâye seçimi normalize'dan sağ çıkar, başka alan değişmez
       const after = normalize(
         JSON.parse(JSON.stringify({ ...data, prefs: { ...data.prefs, mode: 'story' } })),

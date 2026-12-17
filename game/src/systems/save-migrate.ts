@@ -1,11 +1,13 @@
 // Kayıt şeması ve göç zinciri (ADR 0016 §3). Saf: localStorage yok, oyun kuralı yok (kural uyumu `save.ts` migrate).
 // Birim testi save-migrate.test.ts; değişmez eski kayıtlar game/tests/fixtures/saves/.
+import { achOf } from './achievements';
 import { CAL_KEYS, emptyCal, emptyStory, type CalScope } from './calendar';
 import { lineId, lineIdOf } from './gen';
 import { cleanAt, cleanBook } from './lines/day-log';
 import { STREAM, emptyLineSave, fesihOf, type LineSave } from './lines/memory';
 import { MODE_IDS, type ModeId } from './mode';
 import type { SaveData } from './save';
+import { ORDER, UNLOCK, legacyUnlocked } from './unlocks';
 
 /** Ham kayıt: JSON.parse çıktısı, alanlar bilinmez. */
 export type RawSave = Record<string, unknown>;
@@ -99,7 +101,73 @@ export const MIGRATIONS: ReadonlyArray<(d: RawSave) => RawSave> = [
     if (isObj(d.lines)) d.lines.days ??= {};
     return d;
   },
+  // 11 → 12 (Survivor 2. aşama, survivor-mode.md §7.2): Teklif Paketi. Fiyat ve tavanlar değişti; eski fiyatla
+  // (`base × 1,6^k`, OLD_UPG) harcanan ₺ eksiksiz iade edilir, rütbeler sıfırlanır (bilinmeyen eski id 0 ₺). İade
+  // tutarı bir kez gösterilecek bant için `offer.refund`'a yazılır; yeni alımlar `offer.paid` defterine (tam iade).
+  // Esnek Kadro iade edildiği için ikiz Kıdem'e döner. Başarım dosyası `ach` (systems/achievements.ts) yoksa boş.
+  // Başarım dosyası `ach` (systems/achievements.ts) açılır: o an eski sayaç koşuluyla açık personalar `keep`'e (Survivor
+  // başarım rejiminde kazanılmış persona kapanmaz; Murat kendi hediyesiyle kalır). Boş `up` → ₺ dokunulmaz.
+  // İki kez koşmak zararsız.
+  (d) => {
+    if (!isObj(d.ach)) {
+      const a = achOf({});
+      a.keep = legacyOpen(d);
+      d.ach = a;
+    }
+    if (!isObj(d.up) || Object.keys(d.up).length === 0) return d;
+    const back = oldUpgSpend(d.up);
+    d.gold = num(d.gold, 0) + back;
+    d.up = {};
+    if (isObj(d.twin)) d.twin = { kidem: 'kidem' };
+    const o = isObj(d.offer) ? d.offer : {};
+    d.offer = { paid: 0, off: [], ...(back > 0 ? { refund: num(o.refund, 0) + back } : {}) };
+    return d;
+  },
 ];
+
+/**
+ * Şema 11'deki Özlük fiyat tablosu (upg.json `base`/`max`, 2026-12-17), göç için DONMUŞ: upg.json değişse de 12.
+ * şema iadesi aynı kalır. Fiyat `Math.round(base × 1,6^k)`, k = alınan rütbe (0'dan).
+ */
+export const OLD_UPG: Readonly<Record<string, readonly [base: number, max: number]>> = {
+  sigorta: [60, 5],
+  yemek: [70, 5],
+  yol: [60, 5],
+  prim: [80, 5],
+  kidem: [80, 5],
+  esnek: [80, 5],
+  premium: [50, 5],
+  reroll: [120, 3],
+  rapor: [300, 1],
+  zimmet: [250, 1],
+  kapsam: [150, 3],
+  atla: [100, 1],
+};
+/** Eski sayaç koşuluyla açık personalar (şema 12 göçü; ham kayıt, bozuk sayaç 0). Murat hariç (kendi hediyesi). */
+export function legacyOpen(d: RawSave): string[] {
+  const v = {
+    fesih: num(d.fesih, 0),
+    runs: num(d.runs, 0),
+    wins: num(d.wins, 0),
+    friWins: num(d.friWins, 0),
+    bestKills: num(d.bestKills, 0),
+    bestPay: num(d.bestPay, 0),
+    gifts: strList(d.gifts),
+  } as unknown as SaveData;
+  return ORDER.filter((id) => id !== 'murat' && UNLOCK[id] && legacyUnlocked(id, v));
+}
+/** Eski fiyatla `up`'a harcanan ₺ (rütbe tavanla sınırlı, bozuk değer 0) */
+export function oldUpgSpend(up: unknown): number {
+  if (!isObj(up)) return 0;
+  let sum = 0;
+  for (const [id, v] of Object.entries(up)) {
+    const def = OLD_UPG[id];
+    if (!def) continue;
+    const lv = Math.min(def[1], Math.max(0, Math.floor(num(v, 0))));
+    for (let k = 0; k < lv; k++) sum += Math.round(def[0] * Math.pow(1.6, k));
+  }
+  return sum;
+}
 
 /** Eski tek takvimli kayıtta Hikâye oynanmış mı (8. şema göçü): Hikâye sonu, pano ipucu ya da tur izi. */
 const storyStarted = (d: RawSave) =>
@@ -215,6 +283,8 @@ export const SLICES = {
     'zimmet',
     'twin',
     'goals',
+    'offer',
+    'ach',
     'contract',
     'prefs',
     'seen',

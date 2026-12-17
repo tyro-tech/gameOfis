@@ -1,6 +1,8 @@
 // Kalıcı kayıt: gün, prim, Özlük Hakları. Prototipteki şemadan doğdu (of_save_v1); ADR 0016 §3 ile sürümlü:
 // şema + göç zinciri + normalize `save-migrate.ts` (saf), burada disk (ana kayıt, yedek, bozuk kopya) ve yazma kilidi.
 import type { IvSave } from './interview-result';
+import { notePaid, type OfferSave } from './offer';
+import type { AchSave } from './achievements';
 import { DAYS, UPG, UPG_F2, UPG_F3 } from '../data';
 import { onTwinBought, type GradeSave, type Twin } from './faz3';
 import type { DaySecim, Tutum } from './choices';
@@ -146,6 +148,16 @@ export interface SaveData {
   goals?: { v: number; c: Record<string, number>; done: string[]; seen: string[] };
   /** Faz 3 R19 Sözleşme Tipi (systems/contract.ts; Özlük seçicisi yazar). Eski kayıtta yok → Belirsiz Süreli */
   contract?: string;
+  /**
+   * schema 12 (Survivor 2. aşama): Teklif Paketi ödeme defteri (`paid`, tam iade), askıdaki kalemler (`off`), göç
+   * iadesinin bir kez gösterilecek bandı (`refund`). systems/offer.ts `offerOf` (NaN korumalı). Yoksa boş.
+   */
+  offer?: OfferSave;
+  /**
+   * schema 12: Survivor başarımları (systems/achievements.ts `achOf`): göçte açık personalar (`keep`), biten, görülen,
+   * açılanlar (`open`) ve Mülakat sayaçları (`c`). Yeni kayıtta yok.
+   */
+  ach?: AchSave;
   /** schema 3 (F5, ADR 0019): çay ocağında seçilen çay; yalnız sonraki tek mesai (systems/hub.ts) */
   tea: string | null;
   /** schema 3: dedikodu panosundaki ipuçları (hub.json `clues` id'leri) ve henüz panoda okunmamışlar */
@@ -418,6 +430,7 @@ export const Save = {
     if (!u || this.up(id) >= u.max || this.data.gold < c) return false;
     this.data.gold -= c;
     this.data.up[id] = this.up(id) + 1;
+    notePaid(this.data, c); // şema 12: Teklif Paketi iadesi kesin kalsın (Özlük alımı da deftere)
     onTwinBought(this.data, id); // R17: ilk Esnek Kadro, Kıdem hiç yoksa yürürlüğe girer
     this.write();
     return true;
