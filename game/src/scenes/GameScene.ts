@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { openDist, spawnDist } from '../systems/spawn-ring';
+import { CAMERAS, cameraFor, modeWorld, ringEdge, type CameraDef } from '../ui/camera-mode';
 import { bindDoors, makeWaves, openDoors, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
 import type { WaveDirector } from '../systems/waves';
 import { densStep, makeDens, type DensRun } from '../systems/boss-density-fx';
@@ -831,6 +832,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   psOl: Phaser.GameObjects.Image | null = null;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
+  /** mod kamerası (1b, `ui/camera-mode.ts`; init'te `cameraFor(cfg)`): zoom kuralı + doğuş halkası */
+  cam: CameraDef = CAMERAS.classic;
+  /** doğuş halkası dikeyde de görüş kutusu kenarı mı (`cam.ring === 'edge'`; `view().edge`, `spawnDist`) */
+  ringEdge = false;
   /**
    * Boss gibi gösterilenler (zemin halkası, ekran dışı ok + mesafe, HUD boss çubuğu; kök CLAUDE.md görsel kuralı):
    * boss'lar + Survivor finalinde Sizi Ararız (ADR 0022). Sizi boss listesinde değil: ödül, karne, hedefleme dışı.
@@ -1085,6 +1090,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   init(d: RunConfig | LegacyRunData) {
     const cfg = runConfig(d); // akış yönetmeni RunConfig yollar; testler/bot eski veriyi (adaptör)
     this.cfg = cfg;
+    this.cam = cameraFor(cfg);
+    this.ringEdge = ringEdge(this.cam);
     const dbg = cfg.debug;
     this.otIn = cfg.mode === 'overtime' ? 'title' : null;
     this.ptForce = dbg.ptlog;
@@ -1544,11 +1551,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * altındaki alanın ortasına alır (`followOffsetY`, yalnız görüntü; simülasyon `viewR`/`onScreen` ofsetten bağımsız).
    */
   fitZoom() {
-    const L = layout.current,
+    // 1b: mod kamerası (`modes.json camera`); `classic` = `layout.current.world` aynen
+    const W = modeWorld(layout.current, this.cam),
       cam = this.cameras.main;
-    cam.setZoom(L.world.zoom);
+    cam.setZoom(W.zoom);
     // ofset mantıksal px → dünya birimi (kamera merkezi = hedef − ofset; negatif followOffsetY = kamera yukarıda)
-    cam.setFollowOffset(0, (-L.world.followOffsetY * uiK()) / L.world.zoom);
+    cam.setFollowOffset(0, (-W.followOffsetY * uiK()) / W.zoom);
   }
 
   recompute() {
@@ -1658,7 +1666,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Kameranın dünya birimindeki genişlik/yüksekliği (prototipteki LW/LH). */
   view() {
     const c = this.cameras.main;
-    return { w: c.width / c.zoom, h: c.height / c.zoom };
+    return { w: c.width / c.zoom, h: c.height / c.zoom, edge: this.ringEdge };
   }
   /**
    * Doğuş halkası ve "ekranda mı" oyuncu merkezli görüş kutusundan (kameranın takip ofsetinden BAĞIMSIZ). Kök neden
@@ -1795,7 +1803,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     // near: görüş kutusunun İÇİNDE kenara yakın (K12 kanca boss'u; açılış seyreğiyle aynı ölçü, openDist)
     const v = this.view(),
       a = this.rng.next() * TAU,
-      R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a);
+      R = near ? openDist(v.w, v.h, a, near.inset, near.vy) : spawnDist(v.w, v.h, a, v.edge);
     return this.spawn(type, this.p.x + Math.cos(a) * R, this.p.y + Math.sin(a) * R);
   }
   /**
@@ -1804,7 +1812,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    */
   spawnGate(type: string, b: number, r: number) {
     const v = this.view(),
-      R = spawnDist(v.w, v.h, b) + this.rng.next() * r;
+      R = spawnDist(v.w, v.h, b, v.edge) + this.rng.next() * r;
     return this.spawn(type, this.p.x + Math.cos(b) * R, this.p.y + Math.sin(b) * R);
   }
   /** Dalga düşmanı tipi (saat, gün kuralı, gündem, nemesis; boss varken böcek yok). */

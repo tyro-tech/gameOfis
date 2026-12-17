@@ -286,7 +286,7 @@ function spawnSizi(g: GameScene, iv: IvRun) {
   const F = SURVIVOR.finale,
     v = g.view(),
     a = siziAng(g.p.dx || g.p.face || 1, g.p.dy || 0) + (iv.rng.next() * 2 - 1) * 0.5,
-    R = spawnDist(v.w, v.h, a),
+    R = spawnDist(v.w, v.h, a, v.edge),
     e = g.spawn('sizi', g.p.x + Math.cos(a) * R, g.p.y + Math.sin(a) * R);
   e.sizi = true;
   e.hp = e.maxhp = siziHpNow(g);
@@ -403,7 +403,7 @@ export function ivWarnings(g: GameScene, iv: IvRun): WarnSrc[] {
     if (now < w.from) continue;
     let x: number, y: number;
     if (w.ang !== undefined) {
-      const R = spawnDist(v.w, v.h, w.ang);
+      const R = spawnDist(v.w, v.h, w.ang, v.edge);
       x = g.p.x + Math.cos(w.ang) * R;
       y = g.p.y + Math.sin(w.ang) * R;
     } else {

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { NOTICE_BELOW, SKIP_H, bandStack } from './hud-v2';
 import { TOUCH_MIN, computeLayout, overlaps, type InputMode, type Layout, type Rect } from './layout';
 import { CHIP_LINE_GAP, NOTICE_GAP, noticeBox, noticeY } from './notice-strip';
+import { cameraOf, modeWorld } from './camera-mode';
+import { padPlace } from './play-zones';
+import { ultiPlace } from './ulti-place';
 
 /**
  * T20 (Cenk 2026-12-17: "telefonda butonlarda kaymalar, üst üste binmeler var; yolu geç, üst HUD; boss canı HUD
@@ -199,5 +202,59 @@ describe('T20 "Yolu geç / Eğitimi geç" yuvası', () => {
         const nb = noticeBox({ W: L.W, H: L.H, hud: h, bossOn: false, hudBottom: 0, playerY: L.H / 2 }),
           y = noticeY(nb, CARD_H, [sk]);
         expect(overlaps({ x: nb.x, y, w: nb.w, h: CARD_H }, sk)).toBe(false);
+      });
+});
+
+/**
+ * 1b (Cenk 2026-12-17 "survivorda deneyelim"): Survivor `wide` kamerası (`ui/camera-mode.ts`) iPhone'da dünya zoom'unu
+ * 4 → 3 yapar. HUD mantıksal px'te, zoom'dan bağımsız; değişen yalnız kahramanın ekrandaki boyu. Kahraman kutusu
+ * (40×34 dünya birimi, kamera ofsetiyle ekrandaki yeri) en dolu yığına, bildirim yuvasına, ulti, joystick ve
+ * "Yolu/Eğitimi geç" düğmesine binmez, başparmak bölgesinin üstünde kalır.
+ */
+describe('1b Survivor geniş kamera: HUD × kahraman', () => {
+  const SPR_W = 40,
+    SPR_H = 34;
+  for (const c of [...PHONES, ...WIDE])
+    for (const big of [false, true])
+      it(`${c[0]}${big ? ' büyük yazı' : ''}`, () => {
+        const L = lay(c, big),
+          W = modeWorld(L, cameraOf('survivor')),
+          k = L.dpr * L.s,
+          pw = (SPR_W * W.zoom) / k,
+          ph = (SPR_H * W.zoom) / k,
+          py = L.H / 2 - W.followOffsetY,
+          hero: Rect = { x: L.W / 2 - pw / 2, y: py - ph / 2, w: pw, h: ph };
+        // iPhone dikey: zoom 3 (UX §5), gerisi bugünkü
+        if (c[0].startsWith('iPhone')) expect(W.zoom).toBe(3);
+        else expect(W).toBe(L.world);
+        expect(Number.isInteger(W.zoom)).toBe(true);
+        // karakter ≥ 30 css px (UX §4)
+        expect((SPR_H * W.zoom) / L.dpr).toBeGreaterThanOrEqual(30);
+        const h = L.hud,
+          v = h.v2!,
+          hit = (side: 'L' | 'R'): Rect => {
+            const u = ultiPlace(L, side);
+            return { x: u.cx - u.hit / 2, y: u.cy - u.hit / 2, w: u.hit, h: u.hit };
+          },
+          boxes: [string, Rect][] = [
+            ['ulti L', hit('L')],
+            ['ulti R', hit('R')],
+            ['geç', v.skip],
+          ];
+        if (L.input === 'touch')
+          for (const side of ['L', 'R'] as const)
+            boxes.push([`joystick ${side}`, padPlace(L.W, L.H, L.safe, side).rect]);
+        if (v.band)
+          for (const bossOn of [false, true])
+            for (const lines of [0, 1, 2]) {
+              const { out } = stack(L, bossOn, lines);
+              for (const [n, r] of out) boxes.push([`${n} (boss ${bossOn}, çip ${lines})`, r]);
+            }
+        for (const [n, r] of boxes) expect(overlaps(hero, r), `kahraman × ${n}`).toBe(false);
+        if (L.input === 'touch' && L.H > L.W)
+          expect(bottom(hero), 'başparmak bölgesinin üstünde').toBeLessThanOrEqual(L.H * 0.7);
+        // bildirim yuvasının sert sınırı kahramanın tepesinin üstünde
+        const nb = noticeBox({ W: L.W, H: L.H, hud: h, bossOn: false, hudBottom: 0, playerY: py });
+        expect(nb.y + nb.maxH, 'bildirim kahramana inmez').toBeLessThanOrEqual(hero.y);
       });
 });

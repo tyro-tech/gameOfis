@@ -1,5 +1,9 @@
 {
   "menu": { "on": true },
+  "cameras": {
+    "classic": { "zoom": "area", "ring": "classic" },
+    "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
+  },
   "modes": [
     {
       "id": "story",
@@ -14,7 +18,8 @@
       "bosses": "day",
       "ending": true,
       "saveScope": "story",
-      "result": "day"
+      "result": "day",
+      "camera": "classic"
     },
     {
       "id": "survivor",
@@ -29,7 +34,8 @@
       "bosses": "day",
       "ending": true,
       "saveScope": "profile",
-      "result": "day"
+      "result": "day",
+      "camera": "wide"
     },
     {
       "id": "overtime",
@@ -44,7 +50,8 @@
       "bosses": "hourly",
       "ending": false,
       "saveScope": "profile",
-      "result": "overtime"
+      "result": "overtime",
+      "camera": "classic"
     },
     {
       "id": "daily",
@@ -59,7 +66,8 @@
       "bosses": "day",
       "ending": false,
       "saveScope": "held",
-      "result": "daily"
+      "result": "daily",
+      "camera": "classic"
     },
     {
       "id": "tutorial",
@@ -74,7 +82,8 @@
       "bosses": "day",
       "ending": false,
       "saveScope": "profile",
-      "result": "day"
+      "result": "day",
+      "camera": "classic"
     }
   ]
 }

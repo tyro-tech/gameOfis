@@ -33,7 +33,15 @@ export interface ModeDef {
   ending: boolean;
   saveScope: 'story' | 'profile' | 'held';
   result: ResultRule;
+  /**
+   * Kamera profili (1b, survivor-mode §13; anahtar `modes.json cameras`): `classic` bugünkü zoom ve doğuş halkası,
+   * `wide` telefonda karakter/görüş kuralı + dikeyde de kutu kenarı halkası (`ui/camera-mode.ts`). Bir modu açmak tek satır.
+   */
+  camera: CameraId;
 }
+
+export const CAMERA_IDS = ['classic', 'wide'] as const;
+export type CameraId = (typeof CAMERA_IDS)[number];
 
 const KEYS: (keyof ModeDef)[] = [
   'id',
@@ -49,6 +57,7 @@ const KEYS: (keyof ModeDef)[] = [
   'ending',
   'saveScope',
   'result',
+  'camera',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -56,6 +65,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   bosses: ['day', 'hourly'],
   saveScope: ['story', 'profile', 'held'],
   result: ['day', 'overtime', 'daily'],
+  camera: CAMERA_IDS,
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

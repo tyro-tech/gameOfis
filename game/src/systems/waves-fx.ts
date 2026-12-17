@@ -153,9 +153,10 @@ export function wavesWarnings(g: GameScene, wv: WaveDirector): WarnSrc[] {
   if (!p || !cam || !(cam.zoom > 0)) return [];
   const bossOn = g.bosses.some((b) => !b.dead && !b.seg),
     vw = cam.width / cam.zoom,
-    vh = cam.height / cam.zoom;
+    vh = cam.height / cam.zoom,
+    edge = g.ringEdge;
   return wv.warnings(g.t, bossOn).map((w) => {
-    const R = spawnDist(vw, vh, w.ang),
+    const R = spawnDist(vw, vh, w.ang, edge),
       src = w.door ?? { x: p.x + Math.cos(w.ang) * R, y: p.y + Math.sin(w.ang) * R };
     return {
       x: src.x,

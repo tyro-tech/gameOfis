@@ -25,6 +25,8 @@ export interface Eye {
   y: number;
   w: number;
   h: number;
+  /** doğuş halkası dikeyde de kutu kenarı (mod kamerası `ring: "edge"`; `spawnDist` 4. argümanı) */
+  edge?: boolean;
 }
 
 export type DoorSpawn = (typeof FLOOR)['doorSpawn'];
@@ -43,7 +45,7 @@ const finite = (e: Eye | null | undefined): e is Eye =>
 export function clearOf(eye: Eye, x: number, y: number, pad = 0): boolean {
   const dx = x - eye.x,
     dy = y - eye.y;
-  return Math.hypot(dx, dy) >= spawnDist(eye.w, eye.h, Math.atan2(dy, dx)) + pad;
+  return Math.hypot(dx, dy) >= spawnDist(eye.w, eye.h, Math.atan2(dy, dx), eye.edge) + pad;
 }
 
 /** Görüş kutusunun içinde mi (oyuncu merkezli; `m` pay). */
@@ -52,7 +54,7 @@ export const inView = (eye: Eye, x: number, y: number, m = 0) =>
 
 /** Sanal doğuş noktası: oyuncudan kapı açısında doğuş halkası (eski grup noktası, `spawnGate` ile aynı). */
 export function ringPoint(eye: Eye, a: number) {
-  const R = spawnDist(eye.w, eye.h, a);
+  const R = spawnDist(eye.w, eye.h, a, eye.edge);
   return { x: eye.x + Math.cos(a) * R, y: eye.y + Math.sin(a) * R };
 }
 
@@ -77,7 +79,7 @@ export function pickDoor(
     const dx = d.x - eye.x,
       dy = d.y - eye.y,
       th = Math.atan2(dy, dx),
-      out = Math.hypot(dx, dy) - spawnDist(eye.w, eye.h, th);
+      out = Math.hypot(dx, dy) - spawnDist(eye.w, eye.h, th, eye.edge);
     if (out < C.pad) continue;
     let dth = Math.abs(th - a) % TAU;
     if (dth > Math.PI) dth = TAU - dth;
@@ -127,7 +129,7 @@ export function clampOut(eye: Eye, p: { x: number; y: number }) {
   const dx = p.x - eye.x,
     dy = p.y - eye.y,
     a = Math.atan2(dy, dx),
-    R = spawnDist(eye.w, eye.h, a);
+    R = spawnDist(eye.w, eye.h, a, eye.edge);
   if (Math.hypot(dx, dy) >= R) return p;
   return { x: eye.x + Math.cos(a) * R, y: eye.y + Math.sin(a) * R };
 }
