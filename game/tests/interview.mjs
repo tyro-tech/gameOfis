@@ -218,7 +218,8 @@ try {
         const f = R.f;
         G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(dt);
-        if (G.p.hp < 40 && !G.iv.finale) G.p.hp = G.p.maxHp;
+        // akış testi, hayatta kalma değil: geç saat zorluğunda (survivor.json diff) tek adımda 40'tan fazla temas gelebilir
+        if (G.p.hp < G.p.maxHp * 0.6 && !G.iv.finale) G.p.hp = G.p.maxHp;
         if (G.choosing) G.choose(G.options[0]);
         for (const e of G.en) {
           if (e.elite && !e._seen) ((e._seen = 1), R.elites++);

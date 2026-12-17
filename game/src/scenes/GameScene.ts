@@ -201,7 +201,7 @@ import { storyEvents, withStoryEvents } from '../systems/story-arc';
 import { MetaSettings, PACE, overText, weekScale, type RunResult } from '../systems/meta';
 import type { ResultRule } from '../systems/mode';
 import { applyResult, dayText, ruleOf, type ResultFx, type ShiftResult } from '../systems/run-result';
-import { hm, ivEvents, type RingPlan } from '../systems/interview';
+import { hm, ivDiff, ivEvents, type RingPlan } from '../systems/interview';
 import {
   formMove,
   ivAgenda,
@@ -1757,7 +1757,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           this.ws.boss *
           (this.dfx.boss[type]?.hp ?? 1) *
           (this.ot ? 1 : bossRampMul(this.t, type) * bossHpW(type)) // saat rampası + tür ağırlığı (Fazla Mesai kendi çarpanıyla)
-        : enemyHpMul(this.t) * this.ws.hp * this.dfx.ehp;
+        : enemyHpMul(this.t) * this.ws.hp * this.dfx.ehp,
+      dv = this.iv ? ivDiff(this.t, !!d.boss) : null; // Mülakat Günü zorluğu (survivor.json diff; yalnız Survivor)
     // IT kadrosu: zombilerin çoğu bir rol alır (direktör nadir, öğleden sonra)
     // görünüm: rolün iki kişisinden biri; rolsüzse yarı yarıya klasik gri zombi ya da başka bir beyaz yakalı
     const role = type === 'zombie' && !this.tutorial ? this.pickRole() : undefined,
@@ -1797,17 +1798,18 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       skin: look,
       x,
       y,
-      hp: d.hp * hm * (R?.hp ?? 1),
-      maxhp: d.hp * hm * (R?.hp ?? 1),
+      hp: d.hp * hm * (R?.hp ?? 1) * (dv?.hp ?? 1),
+      maxhp: d.hp * hm * (R?.hp ?? 1) * (dv?.hp ?? 1),
       spd:
         d.spd *
         (1.02 + this.rng.next() * 0.22) *
         (this.mod === 'zam' ? 0.9 : 1) *
         (R?.spd ?? 1) *
-        (d.boss ? 1 : this.dfx.espd),
-      dmg: d.dmg * (R?.dmg ?? 1),
+        (d.boss ? 1 : this.dfx.espd) *
+        (dv?.spd ?? 1),
+      dmg: d.dmg * (R?.dmg ?? 1) * (dv?.dmg ?? 1),
       r: d.r * (R?.sc ?? 1),
-      xp: d.xp * (R?.xp ?? 1),
+      xp: d.xp * (R?.xp ?? 1) * (dv?.xp ?? 1),
       boss: !!d.boss,
       kbx: 0,
       kby: 0,

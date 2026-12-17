@@ -389,6 +389,9 @@
     "_": "Bot kapısı hedefleri (docs/design/balance-spec.md §4 ve §7; game/tools/balance-gate.mjs okur, oyun okumaz). Aralık [alt, üst], null = sınırsız. Süreler gerçek sn. Dönem saatleri oyun saati: am 09–12, noon 12–15, pm 15–18.",
     "_survivor": "Survivor Mülakat Günü satırları (ADR 0022; docs/design/survivor-mode.md §2.1, §2.3 kabul ölçütleri): takvimsiz tek gün, bot IV=1, profil × 'Mülakat' satırı. Eski gün satırları (pzt1/cum1/cum3) takvim motorunu (Hikâye, ?iv=0) ölçer: nöbetçi onları koşar, hızlı/tam kapıya GATE_DAYS=1 ile girer. Mülakat satırında yalnız `hard` KIRMIZI verir; eski terfi/boss ölçüleri bilgi (en çok UYARI), bantları 5 dk'lık güne göre",
     "survivor": {
+      "_phone": "Mülakat satırları telefon görünümünde koşar (2026-12-17, Bedo): bot PHONE=1 = 402×874 CSS, DPR 3 (iPhone 16 Pro); geniş kamera orada z3, oyuncunun gördüğü yoğunluk budur. DPR 1'de iki kamera da z1 (yalnız doğuş halkası farkı) ve zayıf ulaşma %63 / orta %100 gösteriyordu, telefonda %56 / %94: kapı oyuncunun ekranını ölçsün. phoneZoom: satırın beklenen kamera zoom'u, sapan satır KIRMIZI (görünüm yanlışsa ölçü boşa). DPR 1 karşılaştırması: GATE_PHONE=0",
+      "phone": true,
+      "phoneZoom": 3,
       "profiles": ["zayif", "orta", "guclu"],
       "hard": ["ivRt900", "ivEvDev", "ivBreath", "ivReach"],
       "metrics": {
@@ -409,15 +412,16 @@
           "orta": [180, null]
         },
         "ivDeathMed": {
-          "_": "ölüm saati medyanı, oyun t (18:00'e ulaşan 900 sayılır; §2.3 kabul 5: zayıf 13:00–15:00 = 400–600, orta 15:30–17:30 = 650–850)",
-          "zayif": [400, 600],
-          "orta": [650, 850]
+          "_": "ölüm saati medyanı, oyun t (18:00'e ulaşan 900 sayılır). 2026-12-17 zorluk ayarı (Bedo, survivor.json diff): hedef ölüm 13:00–16:00 bandı profil başına; zayıf 450–650 (13:30–15:30; ölçüm 547–599), orta 650–880 (15:30–17:48; ölçüm 714–833), güçlü 800–900 (ölçüm 877–900). Eski bant (zayıf 400–600, orta 650–850) takvimsiz 5 dk'lık güne göreydi; orta üstü 850 → 880: orta artık %25–45 ulaşıyor, ulaşan 900 sayıldığı için medyan 850'yi kolayca geçer, tavanı ivReach tavanı yargılar",
+          "zayif": [450, 650],
+          "orta": [650, 880],
+          "guclu": [800, 900]
         },
         "ivReach": {
-          "_": "18:00'e ulaşma oranı (survivor-mode.md §2.3 Kapı hedefleri). Yalnız TABAN yargılanır (hard, KIRMIZI): Cenk şartı, Yan Haklar yokken zayıf profil 18:00'i hiç görmüyorsa kırmızı. Hızlı kapı 16 koşu/satır (±30 puan): zayıf 0,06 = en az 1/16 (0/16 KIRMIZI); orta 0,12 = en az 2/16; güçlü 0,5 = en az 8/16 (7/16 UYARI, ≤ 6/16 KIRMIZI; çökme dedektörü). Tasarım hedefi (VS: zor ama yapılabilir) zayıf %10–30, orta %25–45, güçlü ≥ %70; TAVAN burada değil ivDeathMed bandında (UYARI) yargılanır: zayıf ölüm medyanı ≤ 600 ve orta ≤ 850 ise ulaşma zaten < %50. Hızlı kapıda tek zayıf KIRMIZI → --full (64 koşu) ile teyit",
-          "zayif": [0.06, null],
-          "orta": [0.12, null],
-          "guclu": [0.5, null]
+          "_": "18:00'e ulaşma oranı (survivor-mode.md §2.3 Kapı hedefleri), kalıcı güç (Yan Haklar) yokken. 2026-12-17 zorluk ayarı (Bedo; Cenk 'çok kolay'; koordinatör hedefi zayıf %5–15, orta %30–40, güçlü ~%70): TAVAN artık hard (KIRMIZI): zayıf ≤ 0,3, orta ≤ 0,6 ('oyun yine kolaylaştı' dedektörü; önce %56 / %94 ölçülüyordu, bu kapı o hâli KIRMIZI yapar). TABAN: zayıf 0 (önce 0,06): hedef %5–15 iken 16 koşuda 0/16 çıkma olasılığı %8 hedefte %44 → taban hızlı kapıda yazı tura olurdu; Cenk şartı (zayıf 18:00'i hiç görmüyorsa duvar) artık Yan Haklar tam doluyken ölçülür (GATE_XENV benzetimi, survivor-mode §2.3). orta 0,12 kalır (≥ 2/16). güçlü 0,5 → 0,25 (≥ 4/16, çökme dedektörü): bu modda bot güçlüsü ortadan ayrışmıyor (ölüm geç saat temasından, hasar ×3 ile ×2 aynı; ölçüm %38–56), %50 taban yazı tura KIRMIZI verirdi; güçlü ~%70 açık soru (survivor-mode §2.3)",
+          "zayif": [0, 0.3],
+          "orta": [0.12, 0.6],
+          "guclu": [0.25, null]
         },
         "evoRun": {
           "_": "run başına evrim, ortalama (G, CEO 2026-12-18: orta ~1, iyi ~2; Mülakat Günü evrimi yalnız 12:00 sonrası elit/boss zarfından). Bant UYARI (hard değil): ölçüm 2026-12-18 hızlı kapı 16 koşu, önce (kart evrimi, evoOwnW 8) zayıf 1,0 / orta 1,5 / güçlü 1,63, sonra (zarf, ownW 0,7, evoOwnW 1) 0,75 / 1,5 / 1,69. Bot ortası %81 18:00'e ulaşıyor (insan ortasından iyi), bu yüzden orta tavanı 1,6; güçlü tabanı 1,3: iki evrim iki tavan silah + iki eş pasif + iki zarf ister. Bant Designer'ındır, ayar modes.json evoRules.zarf ownW/triple",

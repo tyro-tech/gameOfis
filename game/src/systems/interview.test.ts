@@ -3,9 +3,11 @@ import { BOSSC, EVENTS, SURVIVOR, bossHex, type SurvivorData } from '../data';
 import {
   breathIn,
   cardDur,
+  curveAt,
   firstRowT,
   hm,
   ivBossOrder,
+  ivDiff,
   ivEvents,
   ringPlan,
   ringR,
@@ -230,5 +232,34 @@ describe('damla doğuş (trickle, atılan düşman)', () => {
     const d = SURVIVOR.trickle!.find((x) => x.type === 'dasher')!;
     expect(hm(d.from)).toBeGreaterThanOrEqual(hm('12:00'));
     expect(d.max).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('Mülakat Günü zorluğu (survivor.json diff)', () => {
+  it('eğri doğrusal, uçlarda sabit, boşsa 1', () => {
+    const P: [number, number][] = [
+      [300, 1],
+      [900, 1.6],
+    ];
+    expect(curveAt(P, 0)).toBe(1);
+    expect(curveAt(P, 600)).toBeCloseTo(1.3);
+    expect(curveAt(P, 2000)).toBe(1.6);
+    expect(curveAt(undefined, 500)).toBe(1);
+    expect(curveAt([], 500)).toBe(1);
+  });
+  it('ilk dakikalar okunur: 09:00 katı 1, eğri azalmaz, boss katı sabit', () => {
+    const D = SURVIVOR.diff!;
+    expect(ivDiff(0, false)).toEqual({ hp: 1, dmg: 1, spd: 1, xp: 1 });
+    for (const k of ['hp', 'dmg', 'spd', 'xp'] as const) {
+      let prev = 0;
+      for (let t = 0; t <= 900; t += 30) {
+        const v = ivDiff(t, false)[k];
+        expect(v).toBeGreaterThanOrEqual(prev);
+        prev = v;
+      }
+    }
+    expect(ivDiff(0, true).hp).toBe(D.boss ?? 1);
+    expect(ivDiff(800, true)).toEqual({ hp: D.boss ?? 1, dmg: 1, spd: 1, xp: 1 });
+    expect(ivDiff(500, false, {})).toEqual({ hp: 1, dmg: 1, spd: 1, xp: 1 });
   });
 });

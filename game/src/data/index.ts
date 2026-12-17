@@ -1473,6 +1473,14 @@ export interface SurvivorData {
   /** sabit saatten sonra arada bir tek tek doğan tip (ör. atılan düşman); `ivTrickle` (interview.ts) */
   trickle?: IvTrickle[];
   card: { first: number; next: number };
+  /** Mülakat Günü zorluğu (systems/interview.ts `ivDiff`): [oyun t, kat] eğrileri + boss canı katı */
+  diff?: {
+    hp?: [number, number][];
+    dmg?: [number, number][];
+    spd?: [number, number][];
+    xp?: [number, number][];
+    boss?: number;
+  };
   venue: string;
   venues: Record<string, { top: string; q: string }>;
   text: {

@@ -2,7 +2,7 @@
 title: Survivor modu — Mülakat Günü (VS çekirdeği, plaza dünyası)
 owner: game-designer
 status: approved
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # Survivor modu: Mülakat Günü
@@ -123,22 +123,46 @@ her mekân §5'te kendi tiplerini koyar, sayılar ve saatler aynı kalır.
 - **Rastgelelik:** imza olayların saati ve biçimi sabit (öğrenilir [R §2.2]); tipleri mekândan, kapısı tohumdan. İmza dışı gruplar bugünkü `perHour` mantığıyla.
 - **Kabul (Engineer + bot):** (1) her imza olay tablo saatinde ±2 oyun sn'de başlar; (2) nefes satırında grup doğmaz;
   (3) aynı tohum + mekân iki kez aynı olay dizisini verir (alt tohum `streamRng(seed, 'hour:'+h)`); (4) 17:00 sonrası canlı
-  sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 13:00–15:00, orta 15:30–17:30.
+  sayı medyanı ≥ 180 (orta profil); (5) ölüm saati dağılımı: zayıf profil medyanı 13:30–15:30, orta 15:30–17:48, güçlü ≥ 17:00 (2026-12-18).
 - **Kapı hedefleri (`npm run balance:gate`, `balance.json` `targets.survivor`; 2026-12-17, Bedo):** Survivor satırları gün
   bazlı (Pzt h1, Cum h1/h3) değil, takvimsiz **"Mülakat <profil>"** (zayıf, orta, güçlü; bot `IV=1`). Ölçüler: `ivRt900`
   (18:00'e gerçek sn, 600–620), `ivEvDev` (imza olay sapması ≤ 2 oyun sn), `ivBreath` (nefes satırında grup 0),
-  `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı; zayıf 400–600, orta 650–850),
+  `ivAlive17` (17:00 sonrası canlı, orta ≥ 180), `ivDeathMed` (ölüm saati medyanı; zayıf 450–650, orta 650–880, güçlü 800–900),
   `ivReach` (18:00'e ulaşma oranı). KIRMIZI (`hard`): `ivRt900`, `ivEvDev`, `ivBreath`, `ivReach`; diğerleri UYARI.
-  - **`ivReach` yalnız tabanla yargılanır:** zayıf ≥ 0,06, orta ≥ 0,12, güçlü ≥ 0,5. Hızlı kapı 16 koşu/satır, kazanma
-    ±30 puan gürültü taşır; zayıf 0,06 = "16 koşuda en az biri 18:00'i gördü". **Gerekçe (Cenk şartı):** Yan Haklar
-    yokken zayıf oyuncu 18:00'i hiç göremiyorsa mod VS gibi "zor ama yapılabilir" değil, duvardır. Gerçek oran %15 iken
-    0/16 çıkma olasılığı %7, %20'de %3: hızlı kapıda tek zayıf KIRMIZI `--full` (64 koşu) ile teyit edilir.
-  - **Tasarım hedefi** (bot profilleriyle): zayıf %10–30, orta %25–45, güçlü ≥ %70. Tavan `ivReach`'te değil
-    `ivDeathMed` bandında yargılanır (UYARI): zayıf ölüm medyanı ≤ 600, orta ≤ 850 ise ulaşma zaten %50'nin altındadır;
-    iki ölçü çelişmez. Tavanı `ivReach` üstünde ayrı UYARI olarak görmek bound başına `hard` ister (Engineer, isteğe bağlı).
-  - **Bugün (hızlı kapı, N=16/satır, survivor aşama 1 dalı):** zayıf %44 / ölüm medyanı 667, orta %88 / 900, güçlü %100.
-    `ivReach` üç satırda YEŞİL (taban tutuyor); `ivDeathMed` zayıf ve orta UYARI: mod tasarım hedefinin **kolay** tarafında
-    (zayıf %44 > %30, orta %88 > %45). Sertleştirme ayrı denge işi; bu kayıt sayı değiştirmez.
+  - **Telefon görünümü (2026-12-18):** Mülakat satırları bot `PHONE=1` ile 402×874 DPR 3'te koşar (geniş kamera z3,
+    oyuncunun gördüğü yoğunluk); `targets.survivor.phone` varsayılan, `phoneZoom` 3 dışı satır KIRMIZI. DPR 1 kıyası
+    `GATE_PHONE=0` (orada iki kamera da z1, yalnız halka farkı ölçülür).
+  - **`ivReach` (hard, iki uç):** zayıf 0–0,3, orta 0,12–0,6, güçlü ≥ 0,25. Tavan "yine kolaylaştı" dedektörü. Zayıf
+    taban 0: hedef %5–15'te 16 koşuda 0/16 olasılığı %44–%8, hızlı kapıda yazı tura olurdu; **Cenk şartı** (zayıf 18:00'i
+    hiç görmüyorsa duvar) Yan Haklar tam doluyken ölçülür (`GATE_XENV` benzetimi, aşağıda). Güçlü taban 0,5 → 0,25: bu
+    modda bot güçlüsü ortadan ayrışmıyor (açık soru 1).
+  - **`ivDeathMed` (UYARI):** zayıf 450–650, orta 650–880, güçlü 800–900.
+
+**Zorluk tırmanışı (2026-12-18, Bedo; Cenk "çok kolay", koordinatör hedefi zayıf %5–15, orta %30–40, güçlü ~%70, ölüm
+13:00–16:00).** Kol `survivor.json diff` (yalnız Mülakat yolu, `interview.ts ivDiff` → `GameScene.spawn`; Hikâye, Fazla
+Mesai, mülakatsız Survivor bayt bayt aynı): sıradan düşmana doğuşta can/temas/hız/XP eğrisi (oyun t → kat, doğrusal),
+boss canı ×2,5. Ek kol: diziliş sıkılığı (Cenk B "yalnız temas"): süpürme 3 → 2 sıra, aralık 14 → 12, olay n'leri büyür
+(sıra eni 10:00'da görüşün ~%54'ü → 17:00'de ~%84'ü), 12:30 / 14:00 / 16:30 yeni süpürmeler, kuşatma boşluğu 80 → 56;
+uyarı 1,2 sn aynı. Mermi/menzilli hasar yok.
+
+| t (saat) | 0 (09) | 150 (10:30) | 450 (13:30) | 550 (14:30) | 750 (16:30) | 900 (18) |
+| --- | --- | --- | --- | --- | --- | --- |
+| can × | 1 | 1,15 | 2,2 | 3,5 | 8 | 18 |
+| temas × | 1 | 1,15 | 1,6 | 2 | ~2,9 | 3,5 |
+| hız × | 1 | 1,05 | 1,3 | 1,5 | ~1,8 | 2 |
+| XP × | 1 | 1,05 | 1,4 | 1,7 | ~2,8 | 3,5 |
+
+Gerekçe (ölçüm): bot sıradan düşmandan hep kaçar (düşman hızı 8–40, kahraman 52–66); yalnız can ya da boss canı
+artınca ölüm boss mermisine kayıyor, geç saat sıkışmıyordu. Hız + can birlikte artınca 15:00 sonrası temas baskın kaynak
+olur (VS gibi). XP canla birlikte artar: terfi temposu (pick60 2, ekran arası ≥ 20 sn) korunur. İlk 1,5 saat ≈ bugünkü.
+
+Önce/sonra (hızlı kapı, aynı tohum, N=16/satır, telefon z3, kalıcı güç yok; kesin tablo CEO raporunda):
+ulaşma zayıf %56 → %0–6, orta %94 → %25–44, güçlü %100 → %38–56; ölüm medyanı zayıf 900 → 547–599, orta 900 → 714–833.
+Hedefe göre: zayıf ve orta bantta ya da kıyısında, ölüm penceresi tutuyor; güçlü %70'in altında (açık soru 1).
+
+**Açık sorular:** (1) Bot güçlüsü (hasar ×3) bu modda ortadan ayrışmıyor; güçlü ~%70 için ayrı profil (kart seçimi akıllı,
+ulti) ya da orta için daha yumuşak eğri gerekir; ikisi birden bu kolla tutmuyor. (2) 12:00 sonrası atılan düşman (Engineer)
+ve A (nişan) main'e girince Mülakat satırları yeniden koşulur (Bedo).
 
 ### 2.4 Grup ve formasyon (mevcut kapı sistemine bağlı)
 
@@ -147,12 +171,12 @@ Cenk'in kuralı korunur: gruplar dağınık değil, belli yerlerden gelir. Bugü
 
 | Biçim | Davranış | Doğuş | Dikey telefon düzeltmesi |
 | --- | --- | --- | --- |
-| **Süpürme** (`sweep`) | Oyuncuya yönelmez; doğduğu kapıdan karşı tarafa düz çizgide geçer, ekrandan çıkınca silinir (VS "Fixed Direction") | Tek kapı, sıra hâlinde, 3 sıra × n | Yön **uzun eksende** seçilir (dikeyde yukarıdan aşağı ya da tersi): dar yatay görüşte yandan gelen sürü 4,4 karakter boyunda geçip gider, okunmaz [R §2.8] |
-| **Kuşatma** (`ring`) | Görüş dışında halka kurar, içe doğru yavaş (hız 8) yürür, yarıçap kısa kenarın %45'ine inince durur; geri itmeye dirençli. 20 sn sonra dağılır | Halka üyeleri ekran dışında doğar (ekranda belirme kuralı bozulmaz); 1,5 sn önce yerde kesik çizgili halka işareti | Halka çapı **kısa kenara** göre; boşluk en az 80 birim (2 karakter); boşluk oyuncunun hareket yönünde açılır |
+| **Süpürme** (`sweep`) | Oyuncuya yönelmez; doğduğu kapıdan karşı tarafa düz çizgide geçer, ekrandan çıkınca silinir (VS "Fixed Direction") | Tek kapı, sıra hâlinde, 2 sıra × ⌈n/2⌉ (2026-12-18: 3 → 2 sıra, sıra eni gün boyu büyür, bkz. §2.3 zorluk) | Yön **uzun eksende** seçilir (dikeyde yukarıdan aşağı ya da tersi): dar yatay görüşte yandan gelen sürü 4,4 karakter boyunda geçip gider, okunmaz [R §2.8] |
+| **Kuşatma** (`ring`) | Görüş dışında halka kurar, içe doğru yavaş (hız 8) yürür, yarıçap kısa kenarın %45'ine inince durur; geri itmeye dirençli. 20 sn sonra dağılır | Halka üyeleri ekran dışında doğar (ekranda belirme kuralı bozulmaz); 1,5 sn önce yerde kesik çizgili halka işareti | Halka çapı **kısa kenara** göre; boşluk en az 56 birim (3,5 karakter; 2026-12-18: 80 → 56); boşluk oyuncunun hareket yönünde açılır |
 
 - **Uyarı zamanı:** rozet doğuş anında değil, grup **görünür olmadan 1,2 sn önce** yanar. Neden: telefonda yandan gelen
   düşman ekran dışında ~13 sn, üstten gelen ~3 sn yürüyor [R §2.8]; doğuşta yanan rozet yandan gelişte 12 sn erken söner.
-- **Kabul:** süpürme üyelerinin %95'i doğuştan sonraki 20 sn içinde silinir; kuşatmada boşluk genişliği ≥ 80 birim; dikey
+- **Kabul:** süpürme üyelerinin %95'i doğuştan sonraki 20 sn içinde silinir; kuşatmada boşluk genişliği ≥ 56 birim; dikey
   telefon düzeninde süpürme yönü %100 dikey; uyarı rozeti ile ilk üyenin görüşe girişi arası 1,0–1,5 sn.
 
 ---

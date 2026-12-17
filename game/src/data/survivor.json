@@ -32,16 +32,19 @@
     { "at": "17:00", "types": [], "min": 220, "gap": 0.16 },
     { "at": "17:30", "types": [], "min": 220, "gap": 0.16 }
   ],
-  "_events": "§2.3 imza olaylar (sabit saat). form: sweep | ring | stream (stream = mevcut grup biçimi, kapıdan). doors: kaç kapı (çift süpürmede karşılıklı). gaps: kuşatmada boşluk sayısı. Tip ve kapı tohumdan değil, burada; kapı yönü tohumdan.",
+  "_events": "§2.3 imza olaylar (sabit saat). form: sweep | ring | stream (stream = mevcut grup biçimi, kapıdan). doors: kaç kapı (çift süpürmede karşılıklı). gaps: kuşatmada boşluk sayısı. Tip ve kapı tohumdan değil, burada; kapı yönü tohumdan. 2026-12-17: i8 12:30, i9 14:00, i10 16:30 süpürmeleri eklendi (öğleden sonra her yarım-bir saatte bir diziliş); 12:00 sonrası atılan düşmana yer: canlı tavanı 220 kalır.",
   "events": [
-    { "id": "i1", "at": "10:00", "form": "sweep", "type": "mail", "n": 24, "doors": 1 },
-    { "id": "i2", "at": "11:30", "form": "ring", "type": "cal", "n": 30, "gaps": 1 },
+    { "id": "i1", "at": "10:00", "form": "sweep", "type": "mail", "n": 36, "doors": 1 },
+    { "id": "i2", "at": "11:30", "form": "ring", "type": "cal", "n": 36, "gaps": 1 },
     { "id": "i3", "at": "12:00", "form": "stream", "type": "wa", "n": 40, "doors": 2 },
-    { "id": "i4", "at": "13:30", "form": "sweep", "type": "bot", "n": 30, "doors": 1 },
-    { "id": "i5", "at": "15:00", "form": "ring", "type": "kidemli", "n": 40, "gaps": 2 },
-    { "id": "i6", "at": "15:30", "form": "sweep", "type": "yalaka", "n": 30, "doors": 2 },
-    { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 36, "gaps": 1 },
-    { "id": "i7b", "at": "17:00", "form": "sweep", "type": "mail", "n": 30, "doors": 1 }
+    { "id": "i8", "at": "12:30", "form": "sweep", "type": "zombie", "n": 44, "doors": 1 },
+    { "id": "i4", "at": "13:30", "form": "sweep", "type": "bot", "n": 48, "doors": 1 },
+    { "id": "i9", "at": "14:00", "form": "sweep", "type": "mail", "n": 52, "doors": 1 },
+    { "id": "i5", "at": "15:00", "form": "ring", "type": "kidemli", "n": 48, "gaps": 2 },
+    { "id": "i6", "at": "15:30", "form": "sweep", "type": "yalaka", "n": 96, "doors": 2 },
+    { "id": "i10", "at": "16:30", "form": "sweep", "type": "yalaka", "n": 104, "doors": 2 },
+    { "id": "i7a", "at": "17:00", "form": "ring", "type": "zombie", "n": 48, "gaps": 1 },
+    { "id": "i7b", "at": "17:00", "form": "sweep", "type": "mail", "n": 56, "doors": 1 }
   ],
   "_elite": "§2.3 elit: sıradan tipin büyütülmüş (sc), can çarpanlı, renk halkalı sürümü; devrilince zarf düşürür. type yoksa o saatin satırından ilk ana tip.",
   "elite": { "sc": 1.6, "hp": 12, "ring": "#ffd84d" },
@@ -67,10 +70,10 @@
     "ev_kidemli": "kidemli",
     "ev_bot": "bot"
   },
-  "_sweep": "§2.4 süpürme: oyuncuya yönelmez, kapıdan karşıya düz geçer, görüş dışında silinir. spd dünya birimi/sn; rows sıra sayısı; gapX/gapY sıra içi ve sıralar arası aralık; life ek ömür (sn). Dikey görüşte yön uzun eksende (yukarıdan aşağı ya da tersi).",
-  "sweep": { "spd": 55, "rows": 3, "gapX": 14, "gapY": 16, "life": 2 },
-  "_ring": "§2.4 kuşatma: görüş dışında kurulur, içe yürür (spd), yarıçap kısa kenarın stop payına inince durur, geri itilmez, T sn sonra dağılır (sıradan kovalayana döner). closeT: içe yürüyüş en çok bu kadar sürsün (spd PC'de 20 sn'de kapanmıyordu; taban hız). gap: boşluk genişliği (birim, ≥ 80), hareket yönünde açılır.",
-  "ring": { "spd": 8, "closeT": 12, "stop": 0.45, "T": 20, "gap": 80 },
+  "_sweep": "§2.4 süpürme: oyuncuya yönelmez, kapıdan karşıya düz geçer, görüş dışında silinir. spd dünya birimi/sn; rows sıra sayısı; gapX/gapY sıra içi ve sıralar arası aralık; life ek ömür (sn). Dikey görüşte yön uzun eksende (yukarıdan aşağı ya da tersi). 2026-12-17 (Cenk 'yalnız temas', diziliş sıkılığı): rows 3→2, gapX 14→12, gapY 16→14 ve olay n'leri büyüdü: sıra eni = ⌈n/rows⌉ × gapX; telefonda (görüş ≈ 402 birim) 10:00 ~%54'ünü, 17:00 ~%84'ünü keser, yanlarda kaçış payı kalır. Uyarı (warn) aynı.",
+  "sweep": { "spd": 55, "rows": 2, "gapX": 12, "gapY": 14, "life": 2 },
+  "_ring": "§2.4 kuşatma: görüş dışında kurulur, içe yürür (spd), yarıçap kısa kenarın stop payına inince durur, geri itilmez, T sn sonra dağılır (sıradan kovalayana döner). closeT: içe yürüyüş en çok bu kadar sürsün (spd PC'de 20 sn'de kapanmıyordu; taban hız). gap: boşluk genişliği (birim; 2026-12-17: 80 → 56, kahraman gövdesi 16'nın 3,5 katı, hâlâ geçilir), hareket yönünde açılır.",
+  "ring": { "spd": 8, "closeT": 12, "stop": 0.45, "T": 20, "gap": 56 },
   "_warn": "uyarı rozeti grubun görüşe girmesinden bu kadar gerçek sn önce; mark: kuşatmanın yer halkası işareti üyeler görüşe girmeden bu kadar sn önce; stream: akın kaç gerçek sn'de dökülür",
   "warn": 1.2,
   "mark": 1.5,
@@ -102,6 +105,39 @@
     "tint": "#7a8cff",
     "r": 14,
     "dmg": 999
+  },
+  "_diff": "Mülakat Günü zorluk tırmanışı (2026-12-17, Bedo; yalnız Survivor: systems/interview.ts ivDiff, GameScene.spawn; ortak balance/ed sayıları değişmez). Eğriler [oyun t, kat] noktaları arası doğrusal (09:00 = 0, 18:00 = 900), sıradan düşmana doğuşta: hp can, dmg temas hasarı, spd hız, xp düşürdüğü XP (hp ile birlikte artar: terfi temposu T39/T40 bozulmasın, kill başına daha çok XP). boss: boss canı katı (Sizi Ararız kendi formülüyle). Öğleye kadar ≈ bugünkü (10:30'da ×1,15: ilk dakikalar okunur), 13:30'dan sonra VS gibi sıkışır (16:30'da can ×6, hız ×1,8). Ölçüm (telefon görünümü z3, N=16, kalıcı güç yok): ulaşma zayıf %0, orta %25, güçlü %56; ölüm medyanı 547 / 714 / 900 (önce %56 / %94 / %100, hepsi 900). Gerekçe: bot sıradan düşmandan hep kaçabiliyor (düşmanlar oyuncudan yavaş); hız + can artmadan geç saat sıkıştırmıyor, yalnız boss canı artınca ölüm boss mermisine kayıyor.",
+  "diff": {
+    "hp": [
+      [0, 1],
+      [150, 1.15],
+      [450, 2.2],
+      [550, 3.5],
+      [750, 8],
+      [900, 18]
+    ],
+    "dmg": [
+      [0, 1],
+      [150, 1.15],
+      [450, 1.6],
+      [550, 2],
+      [900, 3.5]
+    ],
+    "spd": [
+      [0, 1],
+      [150, 1.05],
+      [450, 1.3],
+      [550, 1.5],
+      [900, 2]
+    ],
+    "xp": [
+      [0, 1],
+      [150, 1.05],
+      [450, 1.4],
+      [550, 1.7],
+      [900, 3.5]
+    ],
+    "boss": 2.5
   },
   "_card": "§6 mülakat kartı süresi (gerçek sn): ilk görüş, sonra; dokununca geçer. Kart açıkken dünya ve saat donuk.",
   "card": { "first": 2, "next": 1.2 },

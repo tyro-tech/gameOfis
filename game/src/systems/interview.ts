@@ -29,6 +29,35 @@ export function rowAt(t: number, S: Pick<SurvivorData, 'rows'> = SURVIVOR): (IvR
   return { ...rows[i], i };
 }
 
+/**
+ * Zorluk eğrisi noktası (`survivor.json diff`): [oyun t, kat]; noktalar arası doğrusal, uçlarda sabit. Boş/bozuk → 1.
+ */
+export function curveAt(pts: readonly (readonly [number, number])[] | undefined, t: number): number {
+  if (!pts?.length || !Number.isFinite(t)) return 1;
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let k = 1; k < pts.length; k++) {
+    const [t1, v1] = pts[k];
+    if (t <= t1) {
+      const [t0, v0] = pts[k - 1];
+      return t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1;
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+/**
+ * Mülakat Günü zorluk katları (`survivor.json diff`, yalnız Survivor): sıradan düşmanın canı, temas hasarı, hızı ve
+ * XP'si saatle (`hp`, `dmg`, `spd`, `xp` eğrisi; XP, canla birlikte terfi temposunu korur), boss canı sabit kat
+ * (`boss`; mülakatçının `finalHp`'si üstüne). Sizi Ararız kendi formülüyle. Eğri yoksa 1.
+ */
+export function ivDiff(t: number, boss: boolean, S: Pick<SurvivorData, 'diff'> = SURVIVOR) {
+  const D = S.diff;
+  if (!D) return { hp: 1, dmg: 1, spd: 1, xp: 1 };
+  return boss
+    ? { hp: D.boss ?? 1, dmg: 1, spd: 1, xp: 1 }
+    : { hp: curveAt(D.hp, t), dmg: curveAt(D.dmg, t), spd: curveAt(D.spd, t), xp: curveAt(D.xp, t) };
+}
+
 /** [t0, t1) aralığı bir nefes satırıyla kesişiyor mu (grup doğmaz; §2.3 kabul ölçütü). */
 export function breathIn(t0: number, t1: number, S: Pick<SurvivorData, 'rows'> = SURVIVOR): boolean {
   const rows = S.rows;
