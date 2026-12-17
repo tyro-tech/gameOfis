@@ -127,6 +127,8 @@ export interface Weapon {
   charm?: number;
   /** Faz 2 R10 Tadil Onayı: sv3'te iki dal (A/B), `systems/weapons.ts` okur; ad/desc Cenk onaylı, oyuncuya `faz2.json approved` ile çıkar */
   mods?: Record<'a' | 'b', ModDef> & Partial<Record<'c' | 'd', ModDef>>;
+  /** Lodos/Poyraz nişan konisi (derece, toplam açı; T26 `systems/aim.ts coneAim`): baktığı yönde ±coneDeg/2 */
+  coneDeg?: number;
   [k: string]: unknown;
 }
 /** Tadil dalı / imza değiştirici verisi (ad/açıklama onaylı metin) */

@@ -9,7 +9,10 @@ import { MODES, type AimId, type ModeId } from './mode';
  * - `skill`: profilde adı geçen silah kimliği (evrim kendi kimliğiyle: Altın Kartvizit büyük bumerang, Venti büyük
  *   yay + buz; Cenk 2026-12-18) yeni
  *   yörüngeyle atar: `facing` baktığı yöne düz seri (bıçak), `boomerang` baktığı yöne gidip yavaşlayan ve kahramana
- *   dönen kart (haç), `lob` yukarı yay çizip baktığı yöne düşen bardak (balta). Sayılar veride.
+ *   dönen kart (haç), `lob` yukarı yay çizip baktığı yöne düşen bardak (balta). Sayılar veride. `cone` (Lodos/Poyraz,
+ *   T26d Cenk 2026-12-18 "alan saldırılar lodos belki yöne doğru olabilir"): yörünge silahın kendisinde kalır, yalnız
+ *   yön değişir: baktığı yöndeki konide (`wd.json coneDeg`) en yakına (boss önce), konide kimse yoksa düz baktığı yöne
+ *   (`systems/aim.ts coneAim`). Profilde yoksa en yakın düşmana (bugünkü).
  *
  * Silah değiştiricisi (Tadil / imza) kendi nişanını söylüyorsa (Kartvizit "Hedefli Network" `aim`, Latte "Sıra
  * Beklemem" `line`, "Etkileşim Odaklı" `crowd`) o kazanır: seçilen kartın kimliği bozulmaz (`weapons.ts` çağrı yeri).
@@ -55,7 +58,11 @@ export interface AimLob {
   /** inişte buz: R × sıçrama r, ömür sn, tik hasarı × hasar, oranlı yavaşlatma (Tadil A Buzlu Zemin varsa o) */
   ice: { R: number; life: number; dmg: number; slow: number } | null;
 }
-export type AimDef = AimFacing | AimBoomerang | AimLob;
+/** Koni nişanı (Lodos/Poyraz): sayı yok; açı silah verisinde (`wd.json coneDeg`), menzil silahın `len + 20`. */
+export interface AimCone {
+  by: 'cone';
+}
+export type AimDef = AimFacing | AimBoomerang | AimLob | AimCone;
 export type AimProfile = Readonly<Record<string, AimDef>>;
 
 export const AIMS = MODES_.aims as unknown as Record<AimId, AimProfile>;
@@ -74,8 +81,14 @@ export const aimDef = (p: AimProfile, id: string): AimDef | null => p[id] ?? nul
 
 const pos = (v: unknown) => typeof v === 'number' && v > 0 && Number.isFinite(v);
 
-/** `modes.json aims` doğrulaması. `weapons`: tanımlı silah kimlikleri (`WD`). */
-export function validateAims(weapons: readonly string[]): string[] {
+/** Silah bu profilde koni nişanıyla mı (Lodos/Poyraz; `weapons.ts lodos`)? */
+export const isCone = (p: AimProfile, id: string): boolean => aimDef(p, id)?.by === 'cone';
+
+/**
+ * `modes.json aims` doğrulaması. `weapons`: tanımlı silah kimlikleri (`WD`); `coneDeg`: silahın koni açısı (koni
+ * nişanında > 0 olmalı; verilmezse denetlenmez).
+ */
+export function validateAims(weapons: readonly string[], coneDeg?: (id: string) => unknown): string[] {
   const err: string[] = [];
   if (!AIMS.auto || Object.keys(AIMS.auto).length) err.push('auto profili boş olmalı');
   for (const [pid, prof] of Object.entries(AIMS))
@@ -86,6 +99,7 @@ export function validateAims(weapons: readonly string[]): string[] {
         facing: ['spd', 'life'],
         boomerang: ['range', 'out', 'back', 'ramp', 'catchR', 'maxLife'],
         lob: ['dist', 'T', 'arcH'],
+        cone: [],
       };
       const need = nums[d.by];
       if (!need) {
@@ -94,6 +108,10 @@ export function validateAims(weapons: readonly string[]): string[] {
       }
       for (const k of need)
         if (!pos((d as unknown as Record<string, unknown>)[k])) err.push(`${at}.${k} > 0 değil`);
+      if (d.by === 'cone') {
+        if (coneDeg && !pos(coneDeg(w))) err.push(`${at}: wd.json coneDeg > 0 değil`);
+        continue;
+      }
       if (!(typeof d.fan === 'number' && d.fan >= 0)) err.push(`${at}.fan geçersiz`);
       if (d.by === 'boomerang' && d.maxLife <= d.out) err.push(`${at}: maxLife ≤ out`);
       if (d.by === 'lob' && d.ice && !(pos(d.ice.R) && pos(d.ice.life) && d.ice.slow >= 0 && d.ice.dmg >= 0))

@@ -532,12 +532,34 @@ export function faksRingPx(id: string, R: number): PxfxName {
   return R < 44 ? 'faks_ring_l1' : R < 53 ? 'faks_ring_l2' : 'faks_ring_l3';
 }
 
-/** Lodos/Poyraz rüzgârının yerleşimi: ekseni en yakın ana yön; sağa çizili şerit, sol aynalı, aşağı/yukarı ±90°. */
+/**
+ * Lodos/Poyraz rüzgârının yerleşimi (T9b; Survivor dışı modlar, en yakın düşmana nişan): ekseni en yakın ana yön; sağa
+ * çizili şerit, sol aynalı, aşağı/yukarı ±90°.
+ */
 export function gustPose(ux: number, uy: number): { flip: boolean; rot: number } {
   if (!Number.isFinite(ux) || !Number.isFinite(uy) || Math.abs(ux) >= Math.abs(uy))
     return { flip: ux < 0, rot: 0 };
   return { flip: false, rot: uy > 0 ? Math.PI / 2 : -Math.PI / 2 };
 }
+
+/**
+ * Lodos/Poyraz koni yolunun yerleşimi (yalnız Survivor, `modes.json aims` `by: 'cone'`; T26 tur 2, CEO 2026-12-18:
+ * rüzgâr son hareket yönüne, 8 yön / analog): şerit
+ * sağa çizili; sağ yarıda (ux ≥ 0) aynasız, `rot` = hedef açısı; sol yarıda aynalı (sola bakar, `flipOx` çapayı
+ * yerinde tutar) ve `rot` = açı − π. Böylece `rot` hep (−π/2, π/2]: şerit hiç baş aşağı çizilmez, çizim hasar
+ * hattıyla (weapons.ts `inWind`, aynı ux/uy) tam aynı açıda. Phaser dönüşü origin (= çapa) etrafında, aynalama
+ * yerel çerçevede. Eskiden (T9b) en yakın ana yöne yuvarlanıyordu (çaprazda şerit ile hasar 45° ayrık).
+ */
+export function gustPoseCone(ux: number, uy: number): { flip: boolean; rot: number } {
+  if (!Number.isFinite(ux) || !Number.isFinite(uy) || (ux === 0 && uy === 0)) return { flip: false, rot: 0 };
+  const a = Math.atan2(uy, ux);
+  if (ux >= 0) return { flip: false, rot: a };
+  let r = a - Math.PI;
+  if (r <= -Math.PI) r += 2 * Math.PI;
+  return { flip: true, rot: r === 0 ? 0 : r };
+}
+/** Bu kadar yukarı esen rüzgâr (uy < bu, ~22,5°) kahramanın arkasında çizilir: başının üstünden geçer, yüzünü örtmez. */
+export const GUST_BEHIND_UY = -0.38;
 /** Bir rüzgârda en çok bu kadar isabet efekti (düşman başına bir kez). */
 export const GUST_HITS = 3;
 

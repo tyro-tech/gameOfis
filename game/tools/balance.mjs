@@ -8,6 +8,8 @@
 // OVR='{"pinar":{"hp":110}}' ile kayıt etmeden persona değeri denenir. NOMOM=1: momentum kapalı (karşılaştırma).
 // AG=<gündem id> CU=<lanet id>: günün gündemi / mesai laneti (data/agenda.json; bilinmeyen id yok sayılır).
 // WALLS=1 / WALLS=0: E6 duvar çarpışması zorla açık (`?walls=1`) / kapalı; yoksa veri (office-rooms.json collide.player).
+// AIMBOT=1 (varsayılan, T26 tur 2): FIGHT'ta yön tabanlı silahlı kahraman (AIM_HEROES: erhan) rüzgâr dolarken boss'a döner
+// (yalnız Lodos konisi etkinken: IV=1 Survivor; diğer modlarda eski yörünge).
 // WALLBOT=1 (varsayılan): E6 duvarları varsa bot 24 px ileriye bakıp duvara yürümez, açık yöne döner; WALLBOT=0 kör bot.
 // (E6b: 64 px ileri bakan, 24 yönü puanlayan bot denendi; kazanma ve sv değişmedi, eski bot kaldı.)
 // Koşu başı (DUMP) `wallBlk`: takılma, joystick basılıyken istenen yolun %40'ından azını yürüyen adım oranı (duvarsız
@@ -118,6 +120,23 @@ const EVOP = JSON.parse(
  * bot yalnız kaçar: bakışı çoğunlukla düşmandan uzak, yön silahı ölçümü alt sınırdır.
  */
 const AIM = process.env.AIM === '1' ? { every: 20, for: 3, R: 160 } : null;
+/**
+ * T26 tur 2 (CEO 2026-12-18, ölçüm gerçek oyunu temsil etsin): yön tabanlı silah (Lodos/Poyraz: son hareket yönündeki
+ * koni, `systems/aim.ts`) taşıyan kahraman FIGHT'ta boss'a yaklaş-geç-dön yapar: silah dolmak üzereyken boss'a döner,
+ * esince diğer FIGHT botları gibi dolanır. Diğerlerinin botu birebir aynı.
+ * AIMBOT=0: kapalı (eski yörünge, karşılaştırma). T26d (Cenk: koni yalnız Survivor): koni yalnız profilinde Lodos
+ * `by: 'cone'` olan modda (`modes.json aims`; bugün Survivor Mülakat Günü, IV=1) etkin; diğer modlarda Lodos en yakına
+ * eser, boss'a dönmek anlamsız ve tabanı bozar: bot orada eski yörüngede kalır.
+ */
+const AIM_HEROES = ['erhan'];
+const AIMBOT = process.env.AIMBOT !== '0';
+const MODESJ = JSON.parse(
+  readFileSync(new globalThis.URL('../src/data/modes.json', import.meta.url), 'utf8'),
+);
+/** Lodos koni yolu bu koşuda etkin mi (aim-modes.ts aimFor kalıbı: mülakatsız Survivor Hikâye profilini alır) */
+const CONE_ON =
+  process.env.IV === '1' &&
+  MODESJ.aims[MODESJ.modes.find((m) => m.id === 'survivor')?.aim]?.lodos?.by === 'cone';
 const CH = process.env.CH || null;
 const FAZ2 = process.env.FAZ2 === '1',
   PICK = process.env.PICK || null,
@@ -354,6 +373,7 @@ for (const K of STRESS)
           AIM,
           SKILL,
           EVOP,
+          CONE,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -858,6 +878,22 @@ for (const K of STRESS)
             // kaçış: 110 px içindeki düşmanlardan itme, yoksa en yakın puana git, hafif merkeze dönüş
             let vx = 0,
               vy = 0;
+            // CONE (yön tabanlı silah, FIGHT; T26 tur 2): oyuncu rüzgârın ritmini ve menzilini görür. Diğer FIGHT
+            // botları gibi boss'a 70 px'e yaklaşıp dolanır; silah dolmak üzereyken (≤ 0,4 sn), boss menzil + 30 px
+            // içindeyse ve tehlike düşükse (boss dışı kalabalık itmesi < AIM_SAFE) boss'a döner (hareket vektörü = nişan; çok
+            // yakında ~40° yanlar, boss ±45° konide kalır). Rüzgâr esince bırakır: yaklaş, vur, geç, dön.
+            const AIM_SAFE = 0.06; // ~tek düşman 17 px'te ya da üçü 50 px'te: daha yakınsa önce kaç
+            const aimBo = CONE && G.bosses.find((b) => !b.dead && !b.seg);
+            let aimFace = false,
+              cx = 0, // boss (ve Hayro'nun sırası) dışı kalabalığın itmesi (CONE tehlike ölçüsü; vx/vy'ye etkisi yok)
+              cy = 0;
+            if (aimBo) {
+              const wk = G.w.poyraz ? 'poyraz' : 'lodos',
+                lv = G.w[wk] ?? 0,
+                dd = Math.hypot(aimBo.x - p.x, aimBo.y - p.y);
+              const aimR = lv ? CONE[wk][Math.min(lv, CONE[wk].length) - 1] : 0;
+              aimFace = lv > 0 && (G.wt[wk] ?? 0) <= 0.4 && dd < aimR + 30;
+            }
             for (const e of G.en) {
               if (e.dead) continue;
               const dx = p.x - e.x,
@@ -869,6 +905,10 @@ for (const K of STRESS)
                 const w = (e.boss && !FIGHT ? 3 : 1) / Math.max(40, d2);
                 vx += dx * w;
                 vy += dy * w;
+                if (!e.boss && !e.seg) {
+                  cx += dx * w;
+                  cy += dy * w;
+                }
               }
             }
             const bo = FIGHT && G.bosses.find((b) => !b.dead && !b.seg);
@@ -876,7 +916,16 @@ for (const K of STRESS)
               const dx = bo.x - p.x,
                 dy = bo.y - p.y,
                 d = Math.hypot(dx, dy);
-              if (d > 70) {
+              if (aimFace && d > 1e-6 && Math.hypot(cx, cy) < AIM_SAFE) {
+                // vuruş anı (tehlike düşükken): kalabalık itmesi yönü ezmesin (yön = nişan); sıkışınca önce kaçar
+                const a = d < 40 ? 0.7 : 0, // yakında ~40° yanla: çarpışma yok, boss ±45° konide
+                  cs = Math.cos(a),
+                  sn = Math.sin(a),
+                  ux = dx / d,
+                  uy = dy / d;
+                vx = ux * cs - uy * sn;
+                vy = ux * sn + uy * cs;
+              } else if (d > 70) {
                 vx += (dx / d) * 0.01;
                 vy += (dy / d) * 0.01;
               } else {
@@ -1241,6 +1290,10 @@ for (const K of STRESS)
           AIM,
           SKILL,
           EVOP,
+          // yön tabanlı silahın menzili (weapons.ts lodos: len + 20), seviye başına
+          FIGHT && AIMBOT && CONE_ON && AIM_HEROES.includes(persona)
+            ? { lodos: WDJ.lodos.len.map((l) => l + 20), poyraz: WDJ.poyraz.len.map((l) => l + 20) }
+            : null,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler

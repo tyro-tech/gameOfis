@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VFX } from '../art/vfx-art';
-import { PXFX_NAMES, flipOx, pxDef, pxOrigin, type PxfxName } from '../art/pxfx';
+import { PXFX_NAMES, flipOx, gustPoseCone, pxDef, pxOrigin, type PxfxName } from '../art/pxfx';
 import {
   FLOAT_PX,
   numFontPx,
@@ -200,6 +200,42 @@ describe('T25 aynalı PixelLab karesi çapa etrafında (VfxImgPool)', () => {
         expect(Math.sign(tip), `${n} uç`).toBe(flip ? -1 : 1);
         // eski yol (origin aynalanmaz) gerçekten hatalıydı: aynalıda çapa sağda
         if (flip) expect(screenCol(d.w, pxOrigin(n)[0], true, d.ax)).toBeCloseTo(d.w - 2 * d.ax - 1, 9);
+      }
+    }
+  });
+  it('T26 tur 2 (Survivor koni): aynalı + döndürülmüş şerit (flipOx ve rotation birlikte): çapa kahramanda, uç hedef yönünde', () => {
+    for (const n of ['lodos_gust', 'poyraz_gust'] as const) {
+      const d = pxDef(n),
+        pool = new VfxImgPool(fakeScene() as never, 0, 4, 'pxfx');
+      // yukarı, aşağı, sağ-yukarı, sol-yukarı, sol-aşağı, sağ-aşağı, analog
+      for (const [ux0, uy0] of [
+        [0, -1],
+        [0, 1],
+        [1, -1],
+        [-1, -1],
+        [-1, 1],
+        [1, 1],
+        [-0.31, 0.95],
+      ]) {
+        const L = Math.hypot(ux0, uy0),
+          ux = ux0 / L,
+          uy = uy0 / L,
+          pose = gustPoseCone(ux, uy);
+        pool.begin();
+        pool.add(`${n}_0`, 0, 0, 1, 1, pose.flip, pxOrigin(n), undefined, pose.rot);
+        const m = (pool as unknown as { imgs: FakeImg[] }).imgs[0];
+        expect(m.rotation).toBe(pose.rot);
+        // yerel x (aynalama yerelde), sonra origin (= çapa) etrafında döndür
+        const at = (c: number) => {
+          const x = screenCol(d.w, m.originX, m.flipX, c) + 0.5;
+          return [x * Math.cos(m.rotation), x * Math.sin(m.rotation)];
+        };
+        const [axx, axy] = at(d.ax),
+          [tx, ty] = at(d.w - 1),
+          tl = Math.hypot(tx, ty);
+        expect(Math.hypot(axx, axy), `${n} çapa (${ux0},${uy0})`).toBeLessThanOrEqual(1);
+        expect(tx / tl, `${n} uç x (${ux0},${uy0})`).toBeCloseTo(ux, 6);
+        expect(ty / tl, `${n} uç y (${ux0},${uy0})`).toBeCloseTo(uy, 6);
       }
     }
   });

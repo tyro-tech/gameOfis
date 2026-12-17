@@ -6,8 +6,17 @@ import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 import { slowBy } from './faz2';
-import { aimFire } from './aim-fire';
-import { faksRingPx, gustPose, GUST_HITS, pxDur, type PxfxName } from '../art/pxfx';
+import { aimFire, coneOn } from './aim-fire';
+import {
+  faksRingPx,
+  GUST_BEHIND_UY,
+  gustPose,
+  gustPoseCone,
+  GUST_HITS,
+  pxDur,
+  type PxfxName,
+} from '../art/pxfx';
+import { coneAim, facingDir } from './aim';
 
 /**
  * Silah davranışları — prototipteki updWeapons() (v2-game.js 413–436) birebir.
@@ -682,8 +691,12 @@ export const WEAPONS: Record<string, WeaponFn> = {
     s.wt[id] = num(W.cd, i) * p.cdMul;
   },
 
-  // Lodos (yalnızca Lodos Erhan): en yakın düşmana (boss varsa ona) doğru sert rüzgâr — hattı vurur, savurur.
-  // (İlk sürüm baktığı yöne esiyordu; kaçarken rüzgâr hep boşa gidiyordu.)
+  // Lodos (yalnızca Lodos Erhan; Poyraz evrimi aynı yol): en yakın düşmana (boss varsa ona) doğru sert rüzgâr — hattı
+  // vurur, savurur; hedef yoksa esmez. (İlk sürüm baktığı yöne esiyordu; kaçarken rüzgâr hep boşa gidiyordu.)
+  // Survivor (T26d, Cenk 2026-12-18 "alan saldırılar lodos belki yöne doğru olabilir"; nişan profili `modes.json aims`
+  // `by: 'cone'`, `coneOn`): baktığı (son hareket ettiği; 8 yön / analog, dururken korunur) yöndeki konide
+  // (`wd.json coneDeg`) en yakına (konide boss varsa ona); konide kimse yoksa düz baktığı yöne (boşa da olsa görünür),
+  // kaçarken arkaya esmez. Saf kural `systems/aim.ts` (`facingDir` + `coneAim`); şerit hedef açısında (`gustPoseCone`).
   lodos(s, id, i) {
     const W = WD[id],
       p = s.p,
@@ -691,14 +704,24 @@ export const WEAPONS: Record<string, WeaponFn> = {
     if (s.wt[id] > 0) return;
     const L = num(W.len, i) * p.areaMul,
       Wd = num(W.w, i) * p.areaMul,
-      t = s.nearest(p.x, p.y, 1, L + 20)[0];
-    if (!t) {
-      s.wt[id] = 0.2;
-      return;
-    }
-    const D = Math.hypot(t.x - p.x, t.y - p.y) || 1,
-      ux = (t.x - p.x) / D,
+      cone = coneOn(s, id);
+    let ux: number, uy: number;
+    if (cone) {
+      const R = L + 20;
+      ({ x: ux, y: uy } = coneAim(facingDir(p), p, s.en, num(W.coneDeg, i), {
+        maxD: R,
+        prefer: s.bossNear(p.x, p.y, R),
+      }));
+    } else {
+      const t = s.nearest(p.x, p.y, 1, L + 20)[0];
+      if (!t) {
+        s.wt[id] = 0.2;
+        return;
+      }
+      const D = Math.hypot(t.x - p.x, t.y - p.y) || 1;
+      ux = (t.x - p.x) / D;
       uy = (t.y - p.y) / D;
+    }
     let any = false;
     const inWind = (x: number, y: number, r: number) => {
       const dx = x - p.x,
@@ -741,12 +764,13 @@ export const WEAPONS: Record<string, WeaponFn> = {
           b.vy = uy * sp * 1.2;
         }
     // T9b: PixelLab rüzgâr şeridi kahramandan öne (eski beyaz `arc` yayı kalktı); en yakın ana yöne aynala / ±90°.
+    // Survivor konisi (T26): hedef açısına döner (sol yarıda aynalı + açı − π; `gustPoseCone`), hasar hattıyla aynı açı.
     // İsabet efekti rüzgârdaki ilk GUST_HITS düşmana, rüzgâr yönünde aynalı (kıvılcım/kritik yıldızı yok: hitFeel).
     const gust: PxfxName = W.evo ? 'poyraz_gust' : 'lodos_gust',
       hitPx: PxfxName = W.evo ? 'poyraz_hit' : 'lodos_hit',
-      pose = gustPose(ux, uy);
+      pose = cone ? gustPoseCone(ux, uy) : gustPose(ux, uy);
     // yukarı esen rüzgâr kahramanın arkasında (başının üstünden geçer, yüzünü örtmez); diğer yönler üstte
-    const feet = pose.rot < 0 ? p.y - 1 : 1e5;
+    const feet = (cone ? uy < GUST_BEHIND_UY : pose.rot < 0) ? p.y - 1 : 1e5;
     s.addFx({ k: 'px', px: gust, x: p.x, y: p.y - 8, T: pxDur(gust), layer: 'top', feet, ...pose });
     for (let k = 0; k < hitList.length && k < GUST_HITS; k++) {
       const e = hitList[k];

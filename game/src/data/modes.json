@@ -23,6 +23,8 @@
     "auto": {},
     "skill": {
       "atas": { "by": "facing", "spd": 170, "life": 1.1, "fan": 0.18 },
+      "lodos": { "by": "cone" },
+      "poyraz": { "by": "cone" },
       "kartvizit": {
         "by": "boomerang",
         "range": 105,

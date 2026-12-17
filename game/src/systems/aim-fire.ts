@@ -2,7 +2,7 @@ import { WD, type ModFx } from '../data';
 import type { GameScene } from '../scenes/GameScene';
 import { addShot } from './projectiles';
 import { facingDir } from './aim';
-import { aimDef, aimFor, boomOf, dirAngle, fanAngle, lobLand, type AimDef } from './aim-modes';
+import { aimDef, aimFor, boomOf, dirAngle, fanAngle, isCone, lobLand, type AimDef } from './aim-modes';
 
 /**
  * Nişan profilinin sahne tarafı (Survivor "A — Nişan"; saf hesap `aim-modes.ts`). `weapons.ts` üç silahın başında
@@ -17,9 +17,16 @@ const lv = (v: unknown, i: number): number =>
 /** Değiştirici kendi nişanını söylüyorsa (seçilen kartın kimliği) profil devreye girmez. */
 const modAims = (M: ModFx | undefined) => !!(M?.aim || M?.line || M?.crowd);
 
+/**
+ * Lodos/Poyraz koni nişanı bu run'da açık mı (profilde `by: 'cone'`; bugün yalnız Survivor Mülakat Günü)? Kapalıyken
+ * silah en yakın düşmana eser (Hikâye / Fazla Mesai, bayt bayt eski yol).
+ */
+export const coneOn = (s: Pick<GameScene, 'cfg'>, id: string): boolean => isCone(aimFor(s.cfg), id);
+
 export function aimFire(s: GameScene, id: string, i: number, M: ModFx | undefined): boolean {
   const A: AimDef | null = aimDef(aimFor(s.cfg), id);
-  if (!A || modAims(M)) return false;
+  // koni (Lodos/Poyraz) kendi yolunda ateşler, yalnız yönü sorar (`coneOn`)
+  if (!A || A.by === 'cone' || modAims(M)) return false;
   const W = WD[id],
     p = s.p,
     base = dirAngle(facingDir(p));

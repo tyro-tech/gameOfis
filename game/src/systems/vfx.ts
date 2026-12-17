@@ -266,7 +266,7 @@ export class VfxImgPool {
       d = depth !== undefined && Number.isFinite(depth) ? depth : this.depth;
     if (m.originX !== ox || m.originY !== oy) m.setOrigin(ox, oy);
     if (m.depth !== d) m.setDepth(d);
-    if (m.rotation !== rot) m.setRotation(rot); // T9b rüzgâr: yalnız ±90° (piksel ızgarası bozulmaz)
+    if (m.rotation !== rot) m.setRotation(rot); // rüzgâr (T26 tur 2): hedef açısı; dönen nesne yuvarlanmaz
     m.setPosition(Math.round(x), Math.round(y))
       .setScale(sc)
       .setFlipX(flip)

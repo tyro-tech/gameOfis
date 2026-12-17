@@ -16,6 +16,7 @@ import {
   dirAngle,
   fanAngle,
   lobLand,
+  isCone,
   validateAims,
   type AimBoomerang,
 } from './aim-modes';
@@ -29,12 +30,14 @@ import { weaponFn } from './weapons';
  */
 
 const SKILL = AIMS.skill;
+const IV = { mode: 'survivor', iv: true } as const;
+const AUTO = { mode: 'survivor', iv: false } as const;
 const BOOM = SKILL.kartvizit as AimBoomerang;
 const GOLD = SKILL.altinkv as AimBoomerang;
 
 describe('nişan profili (modes.json aims)', () => {
   it('veri geçerli; yalnız Survivor skill, kalan modlar auto (boş profil)', () => {
-    expect(validateAims(Object.keys(WD))).toEqual([]);
+    expect(validateAims(Object.keys(WD), (id) => WD[id].coneDeg)).toEqual([]);
     for (const id of MODE_IDS) expect(MODES[id].aim, id).toBe(id === 'survivor' ? 'skill' : 'auto');
     expect(Object.keys(aimOf('story'))).toEqual([]);
     expect(Object.keys(aimOf('overtime'))).toEqual([]);
@@ -46,13 +49,34 @@ describe('nişan profili (modes.json aims)', () => {
     expect(aimFor({ mode: 'overtime', iv: true })).toBe(AIMS.auto);
     expect(aimFor(undefined)).toBe(AIMS.auto);
   });
-  it('Mülakat profili (Cenk 2026-12-18): Ataş yöne, Kartvizit/Altın Kartvizit bumerang; Latte/Venti güdümlü tek hedef (profilde yok)', () => {
-    expect(Object.keys(SKILL).sort()).toEqual(['altinkv', 'atas', 'kartvizit']);
+  it('Mülakat profili (Cenk 2026-12-18): Ataş yöne, Kartvizit/Altın Kartvizit bumerang; Latte/Venti güdümlü tek hedef (profilde yok); Lodos/Poyraz koni', () => {
+    expect(
+      Object.keys(SKILL)
+        .filter((id) => SKILL[id].by !== 'cone')
+        .sort(),
+    ).toEqual(['altinkv', 'atas', 'kartvizit']);
     expect(SKILL.atas.by).toBe('facing');
     expect(BOOM.by).toBe('boomerang');
     expect(WD.altinkv.base).toBe('kartvizit');
     expect(GOLD.by).toBe('boomerang');
     expect(GOLD.range).toBeGreaterThan(BOOM.range);
+  });
+});
+
+describe('koni nişanı (T26d Lodos/Poyraz, Cenk 2026-12-18: yalnız Survivor)', () => {
+  it('yalnız Survivor profilinde; Hikâye, Fazla Mesai, mülakatsız Survivor ve cfg yokken kapalı', () => {
+    for (const id of ['lodos', 'poyraz']) {
+      expect(SKILL[id], id).toEqual({ by: 'cone' });
+      expect(isCone(aimFor(IV), id), id).toBe(true);
+      for (const cfg of [{ mode: 'story' }, { mode: 'overtime' }, AUTO, undefined] as const)
+        expect(isCone(aimFor(cfg as never), id), `${id} ${JSON.stringify(cfg)}`).toBe(false);
+    }
+    expect(isCone(SKILL, 'atas')).toBe(false);
+  });
+  it('doğrulama: koni açısı silah verisinde > 0 olmalı', () => {
+    expect(validateAims(Object.keys(WD), (id) => (id === 'poyraz' ? 0 : WD[id].coneDeg))).toEqual([
+      'skill.poyraz: wd.json coneDeg > 0 değil',
+    ]);
   });
 });
 
@@ -161,8 +185,6 @@ function scene(cfg: { mode: string; iv?: boolean } | undefined, en: E[], face = 
   };
   return s;
 }
-const IV = { mode: 'survivor', iv: true };
-const AUTO = { mode: 'survivor', iv: false };
 const G = (s: unknown) => s as GameScene;
 
 describe('silah tarafı (Mülakat Günü)', () => {
@@ -262,8 +284,47 @@ describe('silah tarafı (Mülakat Günü)', () => {
     expect(s.shots.length).toBeGreaterThan(0);
     expect(s.shots.every((sh) => sh.w === 'venti' && sh.tx! > 0 && sh.ah === undefined)).toBe(true);
   });
+  it('Lodos/Poyraz (koni): kaçarken arkadaki düşmana esmez, baktığı yöne düz eser; önündekini vurur', () => {
+    for (const id of ['lodos', 'poyraz']) {
+      const behind = { x: -40, y: 0, r: 6, hp: 100 };
+      const s = scene(IV, [behind], { dx: 1, dy: 0 });
+      weaponFn(id)!(G(s), id, 0, 0.05);
+      expect(s.hits.length, id).toBe(0);
+      expect(s.fx.length, id).toBe(1); // boşa da olsa görünür
+      expect(s.wt[id]).toBeCloseTo(WD[id].cd![0]);
+      const ahead = { x: 50, y: 0, r: 6, hp: 100 };
+      const a = scene(IV, [behind, ahead], { dx: 1, dy: 0 });
+      weaponFn(id)!(G(a), id, 0, 0.05);
+      expect(a.hits.map((h) => h.e)).toEqual([ahead]);
+    }
+  });
+  it('Lodos/Poyraz Hikâye, Fazla Mesai, mülakatsız Survivor: en yakına (arkadaysa arkaya), hedef yoksa esmez', () => {
+    for (const id of ['lodos', 'poyraz'])
+      for (const cfg of [{ mode: 'story' }, { mode: 'overtime' }, AUTO, undefined]) {
+        const behind = { x: -40, y: 0, r: 6, hp: 100 };
+        const s = scene(cfg, [behind], { dx: 1, dy: 0 });
+        weaponFn(id)!(G(s), id, 0, 0.05);
+        expect(
+          s.hits.map((h) => h.e),
+          `${id} ${cfg?.mode}`,
+        ).toEqual([behind]);
+        const e = scene(cfg, [], { dx: 1, dy: 0 });
+        weaponFn(id)!(G(e), id, 0, 0.05);
+        expect(e.fx.length).toBe(0);
+        expect(e.wt[id]).toBe(0.2);
+      }
+  });
+  it('Lodos şeridi: Hikâye en yakın ana yöne (±90°), Survivor konisi hedef açısında', () => {
+    const foe = { x: 30, y: -40, r: 6, hp: 1e9 };
+    const st = scene({ mode: 'story' }, [foe]);
+    weaponFn('lodos')!(G(st), 'lodos', 0, 0.05);
+    expect((st.fx[0] as { rot: number }).rot).toBe(-Math.PI / 2);
+    const iv = scene(IV, [foe], { dx: 0.6, dy: -0.8 });
+    weaponFn('lodos')!(G(iv), 'lodos', 0, 0.05);
+    expect((iv.fx[0] as { rot: number }).rot).toBeCloseTo(Math.atan2(-0.8, 0.6));
+  });
   it('profildeki silahlar her seviye ve Tadil dalında sonlu çizilir', () => {
-    for (const id of Object.keys(SKILL))
+    for (const id of Object.keys(SKILL).filter((w) => SKILL[w].by !== 'cone'))
       for (let i = 0; i < WD[id].dmg.length; i++)
         for (const br of [undefined, ...Object.keys(WD[WD[id].base ?? id].mods ?? {})]) {
           const s = scene(IV, [{ x: 30, y: 30, r: 6, hp: 1e9 }], { dx: 0.6, dy: 0.8 });

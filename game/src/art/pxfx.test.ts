@@ -7,6 +7,7 @@ import {
   bulletPx,
   faksRingPx,
   gustPose,
+  gustPoseCone,
   GUST_HITS,
   HERO_HIT,
   heroHit,
@@ -398,7 +399,7 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
     expect(pxDef('lodos_gust').h).toBeGreaterThanOrEqual((WD.lodos.w as number[])[2]);
     expect(pxDef('poyraz_gust').h).toBeGreaterThanOrEqual((WD.poyraz.w as number[])[0]);
   });
-  it('rüzgâr yönü: sağ/sol aynalı, aşağı/yukarı ±90°, çapraz en yakın ana yön, NaN güvenli', () => {
+  it('rüzgâr yönü (Survivor dışı, T9b): sağ/sol aynalı, aşağı/yukarı ±90°, çapraz en yakın ana yön, NaN güvenli', () => {
     expect(gustPose(1, 0)).toEqual({ flip: false, rot: 0 });
     expect(gustPose(-1, 0)).toEqual({ flip: true, rot: 0 });
     expect(gustPose(0, 1)).toEqual({ flip: false, rot: Math.PI / 2 });
@@ -406,6 +407,27 @@ describe('T9b kahraman silah şeritleri (PixelLab dalga 2 + el çizimi)', () => 
     expect(gustPose(-0.8, 0.6)).toEqual({ flip: true, rot: 0 });
     expect(gustPose(0.3, -0.95).rot).toBe(-Math.PI / 2);
     expect(gustPose(NaN, NaN)).toEqual({ flip: false, rot: 0 });
+  });
+  it('rüzgâr yönü (Survivor koni, T26 tur 2): hedef açısına döner; sol yarı aynalı + açı − π, hiç baş aşağı değil, NaN güvenli', () => {
+    expect(gustPoseCone(1, 0)).toEqual({ flip: false, rot: 0 });
+    expect(gustPoseCone(-1, 0)).toEqual({ flip: true, rot: 0 });
+    expect(gustPoseCone(-1, -0)).toEqual({ flip: true, rot: 0 });
+    expect(gustPoseCone(0, 1)).toEqual({ flip: false, rot: Math.PI / 2 });
+    expect(gustPoseCone(0, -1)).toEqual({ flip: false, rot: -Math.PI / 2 });
+    expect(gustPoseCone(NaN, NaN)).toEqual({ flip: false, rot: 0 });
+    expect(gustPoseCone(0, 0)).toEqual({ flip: false, rot: 0 });
+    // her yön: aynalı şerit (−1, 0) yönünü gösterir, döndürülünce hedefle aynı; rot (−π/2, π/2]
+    for (let k = 0; k < 64; k++) {
+      const a = (k / 64) * 2 * Math.PI - Math.PI,
+        ux = Math.cos(a),
+        uy = Math.sin(a),
+        { flip, rot } = gustPoseCone(ux, uy),
+        bx = flip ? -1 : 1;
+      expect(rot, `a=${a}`).toBeGreaterThan(-Math.PI / 2 - 1e-9);
+      expect(rot, `a=${a}`).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
+      expect(bx * Math.cos(rot), `a=${a}`).toBeCloseTo(ux, 9);
+      expect(bx * Math.sin(rot), `a=${a}`).toBeCloseTo(uy, 9);
+    }
     expect(GUST_HITS).toBe(3);
   });
   it('birikinti kareleri: doğuş 0–1 bir kez, döngü 2–5, son 0,25 sn 6–7; en kısa ömre sığar', () => {
