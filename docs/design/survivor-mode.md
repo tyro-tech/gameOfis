@@ -294,6 +294,20 @@ Hikâye prologu (05:40 → metrobüs → plaza) Survivor'da **yok**. Tür giriş
 
 ---
 
+### 6.1 "Aday" etiketi (Cenk, 2026-12-17: "Evet, yalnız Survivor")
+
+Yalnız Survivor arayüzünde görünen metin değişir; Hikâye, Fazla Mesai ve genel menüde "Persona"/"Personel Dosyası" kalır.
+Kod ve veri kimlikleri (persona/hero anahtarları, kayıt, testler) değişmez; metin mode'a göre seçilir.
+
+| Yer | Survivor'da |
+| --- | --- |
+| Seçim ekranı başlığı | Aday Dosyası |
+| Persona kartı | ADAY: <persona adı> + köşede İÇ İLAN damgası |
+| Karne başlığı | Aday Değerlendirme Formu |
+| Murat Bey açıkken | ADAY: Murat Bey (bilinçli ironi) |
+
+**Kabul:** Survivor seçiliyken üç yerde yeni etiket; Hikâye ve Fazla Mesai'de bugünkü metin birebir (headless test).
+
 ## 7. Kalıcı ilerleme ve açılımlar
 
 ### 7.1 ₺
