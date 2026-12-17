@@ -12,8 +12,6 @@ export const FRAME_ALIAS: Record<string, string[]> = {
   murat_attack: ['murat_1', 'murat_2', 'murat_1'],
   murat_hit: ['murat_0', 'murat_0', 'murat_0'],
   murat_death: ['murat_0', 'murat_1', 'murat_2', 'murat_3', 'murat_4', 'murat_5', 'murat_5'],
-  // Sizi Ararız (ADR 0022) yer tutucu: "Bir dakikan var mı?" karesi; artist aynı adlarla (`sizi_<i>`) çizince düşer
-  sizi: ['dakika_0', 'dakika_1', 'dakika_2', 'dakika_3', 'dakika_4', 'dakika_5'],
 };
 
 /** Takma ad kareleri: [yeni ad, kaynak] (kaynak atlasta yoksa ya da yeni ad zaten varsa atlanır). Saf. */

@@ -294,7 +294,6 @@ function spawnSizi(g: GameScene, iv: IvRun) {
   e.r = F.r;
   e.dmg = 0; // temas kendi kuralıyla (ivTick): yalnız Kıdem Tazminatı korur
   e.wob = 0;
-  e.tint0 = parseInt(F.tint.slice(1), 16);
   iv.sizi.push(e);
   iv.finale!.n++;
 }
