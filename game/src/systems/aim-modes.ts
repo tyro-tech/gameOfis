@@ -6,7 +6,8 @@ import { MODES, type AimId, type ModeId } from './mode';
  * Saf: Phaser yok. Profil verisi `modes.json aims`, mod seçimi `modes.json modes[].aim` (kamera kalıbı).
  *
  * - `auto`: profil boş; her silah bugünkü (en yakına / rastgele) nişanla, bayt bayt aynı.
- * - `skill`: profilde adı geçen silah kimliği (evrim değil; evrim kendi kimliğiyle eklenmedikçe eski yolda) yeni
+ * - `skill`: profilde adı geçen silah kimliği (evrim kendi kimliğiyle: Altın Kartvizit büyük bumerang, Venti büyük
+ *   yay + buz; Cenk 2026-12-18) yeni
  *   yörüngeyle atar: `facing` baktığı yöne düz seri (bıçak), `boomerang` baktığı yöne gidip yavaşlayan ve kahramana
  *   dönen kart (haç), `lob` yukarı yay çizip baktığı yöne düşen bardak (balta). Sayılar veride.
  *

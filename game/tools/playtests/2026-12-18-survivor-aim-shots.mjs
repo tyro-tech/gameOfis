@@ -42,6 +42,8 @@ const WEAPONS = [
   { id: 'atas', persona: 'pinar', at: [0.05, 0.2, 0.4, 0.6], dir: [1, -0.6] },
   { id: 'kartvizit', persona: 'serkan', at: [0.15, 0.55, 0.95, 1.35], dir: [1, -0.4] },
   { id: 'latte', persona: 'pinar', at: [0.1, 0.35, 0.6, 0.9], dir: [1, -0.4] },
+  { id: 'altinkv', persona: 'serkan', at: [0.15, 0.6, 1.05, 1.5], dir: [1, -0.4] },
+  { id: 'venti', persona: 'pinar', at: [0.1, 0.4, 0.7, 1.0], dir: [1, -0.4] },
 ];
 const b = await chromium.launch({ args: ['--mute-audio'] });
 const probe = { dist: DIST, seed: SEED, tag: TAG };

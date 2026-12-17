@@ -40,6 +40,25 @@
         "arcH": 46,
         "fan": 0.45,
         "ice": { "R": 1, "life": 1.4, "dmg": 0, "slow": 0.35 }
+      },
+      "altinkv": {
+        "by": "boomerang",
+        "range": 145,
+        "out": 0.85,
+        "back": 260,
+        "ramp": 0.25,
+        "fan": 0.32,
+        "catchR": 12,
+        "maxLife": 3.4,
+        "refill": true
+      },
+      "venti": {
+        "by": "lob",
+        "dist": 120,
+        "T": 0.75,
+        "arcH": 58,
+        "fan": 0.4,
+        "ice": { "R": 1.2, "life": 2, "dmg": 0, "slow": 0.45 }
       }
     }
   },
