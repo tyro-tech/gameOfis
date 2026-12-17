@@ -277,3 +277,89 @@ describe.each(PHONES)('introFit (T23): %s ipucu ayırıcıya ve kahraman büstü
     expect(inside(t, inp)).toBe(true);
   });
 });
+
+// --- T24: gri oyuncu ipucu ("Kuyruğu kes, şefi vur.") 320'de de görünür ---
+const LEAD = ['Kuyruğu kes, şefi vur.'];
+/** VS damgası (döndürülmüş kare; vs-intro çizimiyle aynı kaba kutu) */
+const vsBox = (L: VsLayout): Rect => ({
+  x: L.vs.x - L.vs.size * 0.75,
+  y: L.vs.y - L.vs.size * 0.55,
+  w: L.vs.size * 1.5,
+  h: L.vs.size * 1.1,
+});
+describe.each(PHONES)('introFit (T24): %s gri oyuncu ipucu', (_n, inp) => {
+  it.each([
+    ['boss ipucu + plaka + cevap', TIPS, true, REP],
+    ['boss ipucu, plakasız', TIPS, false, REP],
+    ['boss ipucu, cevapsız', TIPS, true, 0],
+    ['boss ipucusuz + plaka', [], true, REP],
+    ['boss ipucusuz, plakasız', [], false, REP],
+    ['boss ipucusuz, cevapsız', [], true, 0],
+  ] as const)('%s', (_k, tips: readonly string[], plate, rep) => {
+    const f = introFit(inp, {
+      sayH: SAY,
+      repH: rep,
+      plate: plate ? plateH : null,
+      colTop,
+      leadH: (w, px) => textH(LEAD, w, px),
+      tipsH: tips.length ? (w, px) => textH(tips, w, px) : null,
+    });
+    const g = f.lead!;
+    expect(g).not.toBeNull(); // her zaman gösterilir
+    expect(g.px).toBeGreaterThanOrEqual(INTRO_TIP_PX.min);
+    expect(inside(g, inp)).toBe(true);
+    // şimşek bandı (gri satırın x aralığında): tamamen üstünde ya da altında; sütundaysa üstünde
+    const band = vsBand(f.L, g.x, g.x + g.w);
+    expect(g.y + g.h <= band.top || g.y >= band.bottom).toBe(true);
+    if (g.at === 'col') expect(g.y + g.h).toBeLessThanOrEqual(band.top);
+    // büstler, VS damgası, balonlar, plaka
+    expect(overlap(g, heroBox(f.L))).toBe(false);
+    expect(overlap(g, f.L.bossFace)).toBe(false);
+    expect(overlap(g, vsBox(f.L))).toBe(false);
+    expect(overlap(g, bub(f.L.bossBub))).toBe(false);
+    if (rep) expect(overlap(g, bub(f.heroBub))).toBe(false);
+    if (f.plate) expect(overlap(g, f.plate)).toBe(false);
+    // sarı ipuçları: griyle kesişmez, griden sonra gelir (aynı yerdeyse altında)
+    if (tips.length) {
+      const t = f.tips!;
+      expect(t).not.toBeNull();
+      expect(overlap(g, t)).toBe(false);
+      if (t.at === g.at) expect(t.y).toBeGreaterThanOrEqual(g.y + g.h);
+      expect(g.at === 'below' && t.at === 'col').toBe(false); // gri alta indiyse sarı sütunda kalmaz
+    }
+  });
+});
+
+describe('introFit (T24) ekran bazında', () => {
+  const run = (inp: VsIn, tips: readonly string[]) =>
+    introFit(inp, {
+      sayH: SAY,
+      repH: REP,
+      plate: plateH,
+      colTop,
+      leadH: (w, px) => textH(LEAD, w, px),
+      tipsH: tips.length ? (w, px) => textH(tips, w, px) : null,
+    });
+  it('320×568: gri satır sütuna sığmaz (bant) → plakanın altında, sarıların önünde', () => {
+    for (const tips of [TIPS, []]) {
+      const f = run(PHONES[0][1], tips);
+      expect(f.lead?.at).toBe('below');
+      expect(f.lead!.y).toBeGreaterThanOrEqual(f.plate!.y + f.plate!.h);
+      if (tips.length) expect(f.tips!.y).toBeGreaterThan(f.lead!.y);
+    }
+  });
+  it('390×844: gri satır boss sütununda kalır (yer var)', () => {
+    for (const tips of [TIPS, []]) expect(run(PHONES[2][1], tips).lead?.at).toBe('col');
+  });
+  it('kısa VS (gri yok): eski yerleşim, lead null', () => {
+    const f = introFit(PHONES[0][1], {
+      sayH: SAY,
+      repH: REP,
+      plate: plateH,
+      colTop,
+      leadH: null,
+      tipsH: null,
+    });
+    expect(f.lead).toBeNull();
+  });
+});

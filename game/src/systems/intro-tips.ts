@@ -62,6 +62,8 @@ export interface IntroTipBox extends Rect {
   /** punto (≥ `INTRO_TIP_PX.min`) */
   px: number;
 }
+/** oyuncu ipucu (gri) ile boss ipuçları (sarı) arası dikey pay (sütunda da altta da) */
+export const INTRO_LEAD_GAP = 6;
 export interface IntroFit {
   /** son yerleşim (ipucu alta indiyse kahraman yığını için yer ayrılmış hâli) */
   L: VsLayout;
@@ -71,6 +73,9 @@ export interface IntroFit {
   heroColBottom: number | null;
   /** gündem plakası (sol üst + genişlik + yükseklik; ekranın içinde) */
   plate: Rect | null;
+  /** T24: oyuncu ipucu (gri satır, söz sonrası; "Kuyruğu kes, şefi vur.") */
+  lead: IntroTipBox | null;
+  /** boss ipuçları (sarı); altta ise oyuncu ipucunun altında */
   tips: IntroTipBox | null;
   /** kahraman tarafı yığınının alt kenarı (balon, plaka, alttaki ipucu; "Dokun" satırı denetimi) */
   low: number;
@@ -84,20 +89,24 @@ export const heroBox = (L: VsLayout): Rect => ({
   h: L.bh + 2 * L.sc,
 });
 
+/** yerleşimdeki iki metin bloğu: oyuncu ipucu (gri) ve boss ipuçları (sarı) */
+type Part = 'lead' | 'tips';
+
 /**
- * T22/T23 (CEO 2026-12-17): VS kartında gündem plakası ve ilk-kez ipuçları her ekranda sığar (320×568 dahil) ve hiçbir
- * şeyin üstüne binmez: ipucu ayırıcı şeride (şimşek + parıltı + dallar, `vsBand`) ve kahraman büstüne değmez. Saf:
- * metin ölçümü çağırandan (`tipsH`, `plate`), yerleşim `vsLayout`. İlk uyan seçilir:
- * 1. İpucu boss sütununda: ad bloğunun altından ayırıcı şeridin üstüne dek (sütun genişliğinde satır kırar; punto önce
+ * T22/T23/T24 (CEO 2026-12-17): VS kartında oyuncu ipucu (gri), gündem plakası ve ilk-kez boss ipuçları (sarı) her
+ * ekranda sığar (320×568 dahil), hepsi gösterilir, punto 12'nin altına inmez ve hiçbir şeyin üstüne binmez: ayırıcı şeride
+ * (şimşek + parıltı + dallar, `vsBand`) ve kahraman büstüne değmez. Saf: metin ölçümü çağırandan (`leadH`, `tipsH`,
+ * `plate`), yerleşim `vsLayout`. Sıra: önce gri, sonra sarı (sütunda da altta da). İlk uyan seçilir:
+ * 1. İkisi boss sütununda: ad bloğunun altından ayırıcı şeridin üstüne dek (sütun genişliğinde satır kırar; punto önce
  *    kendi, sonra 12). Gündem plakası telefonda kahraman balonunun altında, genişliği güvenli alanın içinde
  *    (`INTRO_EDGE`); yığının boyu `vsLayout`'a kahraman balonu boyu olarak verilir: yer yoksa büst bir basamak küçülür.
- * 2. İpucu yığının altında (plaka genişliğinde, kahraman büstünün altında): önce "Dokun" satırının üstünde, sonra
- *    ekranın içinde.
- * 3. Telefonda aynısı, büst ölçeği kural tabanının (×3) bir basamak altına inebilir (×2, `VS_K_MIN`; 320×568).
- * 4. Sıkışık (en küçük büstte bile sığmaz): yığın ekranın altına yaslanır, kahraman balonu onun üstüne çıkar, ad bloğu
- *    balonun üstünde kalır (`heroColBottom`; çağıran puntoyu küçültür); ipucu yığında. İpucu her zaman gösterilir
- *    (sonraki karşılaşmaya kalmaz), punto 12'nin altına inmez, ayırıcıyı hiçbir adımda geçmez.
- * PC'de yerleşim şişirilmez (yer bol): sütuna sığmayan ipucu plakanın (yoksa plaka yuvasının) altına iner.
+ * 2. Gri sütunda, sarı yığının altında (plaka genişliğinde, kahraman büstünün altında).
+ * 3. İkisi yığının altında (T24; 320'de gri sütuna sığmaz): önce gri, sonra sarı. Alt sınır önce "Dokun" satırının
+ *    üstü, sonra ekranın içi.
+ * 4. Telefonda 1–3 büst ölçeği kural tabanının (×3) bir basamak altında (×2, `VS_K_MIN`).
+ * 5. Sıkışık (en küçük büstte bile sığmaz): yığın ekranın altına yaslanır, kahraman balonu onun üstüne çıkar, ad bloğu
+ *    balonun üstünde kalır (`heroColBottom`; çağıran puntoyu küçültür); ikisi yığında, 12 puntoda.
+ * PC'de yerleşim şişirilmez (yer bol): sütuna sığmayan blok plakanın (yoksa plaka yuvasının) altına iner.
  */
 export function introFit(
   inp: VsIn,
@@ -106,9 +115,11 @@ export function introFit(
     repH: number;
     /** gündem plakasını `w` genişliğinde kurup yüksekliğini verir (yoksa null) */
     plate: ((w: number) => number) | null;
-    /** ipucu varsa: boss sütununda ipucunun başlayacağı y (ad plakası + oyuncu ipucu altı) */
+    /** boss sütununda ipucu bloğunun başlayacağı y (ad plakası + alt yazının altı) */
     colTop: (L: VsLayout) => number;
-    /** ipucu bloğunun `w` genişliğinde, `px` puntoda yüksekliği (ipucu yoksa null) */
+    /** oyuncu ipucunun `w` genişliğinde, `px` puntoda yüksekliği (yoksa null/verilmez) */
+    leadH?: ((w: number, px: number) => number) | null;
+    /** boss ipucu bloğunun `w` genişliğinde, `px` puntoda yüksekliği (ipucu yoksa null) */
     tipsH: ((w: number, px: number) => number) | null;
   },
 ): IntroFit {
@@ -122,13 +133,22 @@ export function introFit(
     phone = f.mode === 'phone',
     pxs = [phone ? INTRO_TIP_PX.phone : INTRO_TIP_PX.pc, INTRO_TIP_PX.min],
     G = INTRO_STACK_GAP,
+    LG = INTRO_LEAD_GAP,
     scr = H - sb - 4; // yığının (plaka, alttaki ipucu) inebileceği en alt
   const clampW = (x: number, w: number) =>
     Math.max(1, Math.min(w, W - sr - INTRO_EDGE - x, W - sl - 2 * INTRO_EDGE));
   const L0 = vsLayout(inp, o.sayH, repH);
   const plateW = clampW(L0.plate.x, phone ? f.heroBubW : L0.plate.w),
     plateH = o.plate ? Math.max(0, fin(o.plate(plateW), 0)) : 0;
-  const tipsH = (w: number, px: number) => (o.tipsH ? Math.max(0, fin(o.tipsH(w, px), 0)) : 0);
+  const meas = { lead: o.leadH ?? null, tips: o.tipsH };
+  const hOf = (k: Part, w: number, px: number) => {
+    const m = meas[k];
+    return m ? Math.max(0, fin(m(w, px), 0)) : 0;
+  };
+  const parts = (['lead', 'tips'] as const).filter((k) => meas[k]);
+  /** blokların üst üste boyu (aralarında `LG`) */
+  const stackH = (ks: readonly Part[], w: number, px: number) =>
+    ks.reduce((h, k, i) => h + (i ? LG : 0) + hOf(k, w, px), 0);
   /** telefonda kahraman yığını (balon + diken + pay → plaka → alttaki ipucu) için yer ayrılmış yerleşim; `minK`: büst
    * en çok bu basamağa dek küçülür */
   const stackL = (extra: number, minK?: number) => {
@@ -136,10 +156,12 @@ export function introFit(
     // vsLayout balonun altına diken payı ekler: yığının alt kenarı = heroBubY + hB + VS_SPIKE
     return vsLayout(inp, o.sayH, repH > 0 ? repH + G + extra : Math.max(1, extra - VS_SPIKE), minK);
   };
-  /** `bubY`: kahraman balonunun üstü (sıkışık kipte yukarı alınmış) */
+  type Placed = Partial<Record<Part, { y: number; h: number; px: number }>>;
+  /** `bubY`: kahraman balonunun üstü (sıkışık kipte yukarı alınmış); `col`: sütundaki bloklar (y'li), `below`: alttakiler */
   const build = (
     L: VsLayout,
-    tips: { h: number; px: number; at: 'col' | 'below'; y?: number } | null,
+    col: Placed,
+    below: { ks: readonly Part[]; px: number },
     bubY = L.heroBub.y,
     colBottom: number | null = null,
   ): IntroFit => {
@@ -147,20 +169,25 @@ export function introFit(
       plate = plateH > 0 ? { x: L.plate.x, y: Math.round(y0), w: plateW, h: plateH } : null;
     let low = phone && repH > 0 ? bubY + repH + VS_SPIKE : 0;
     if (plate) low = Math.max(low, plate.y + plate.h);
-    let box: IntroTipBox | null = null;
-    if (tips?.at === 'col')
-      box = {
-        at: 'col',
-        x: phone ? L.bossCol.x : L.bossBub.x,
-        y: tips.y ?? 0,
-        w: phone ? L.bossCol.w : L.bossBub.w,
-        h: tips.h,
-        px: tips.px,
-      };
-    else if (tips) {
-      const y = plate ? plate.y + plate.h + G : Math.round(y0);
-      box = { at: 'below', x: L.plate.x, y, w: plateW, h: tips.h, px: tips.px };
-      low = Math.max(low, y + tips.h);
+    const box: Record<Part, IntroTipBox | null> = { lead: null, tips: null };
+    for (const k of parts) {
+      const c = col[k];
+      if (c)
+        box[k] = {
+          at: 'col',
+          x: phone ? L.bossCol.x : L.bossBub.x,
+          y: c.y,
+          w: phone ? L.bossCol.w : L.bossBub.w,
+          h: c.h,
+          px: c.px,
+        };
+    }
+    let y = plate ? plate.y + plate.h + G : Math.round(y0);
+    for (const k of below.ks) {
+      const h = hOf(k, plateW, below.px);
+      box[k] = { at: 'below', x: L.plate.x, y, w: plateW, h, px: below.px };
+      low = Math.max(low, y + h);
+      y += h + LG;
     }
     const dy = bubY - L.heroBub.y;
     return {
@@ -174,16 +201,20 @@ export function introFit(
       },
       heroColBottom: colBottom,
       plate,
-      tips: box,
+      lead: box.lead,
+      tips: box.tips,
       low,
     };
   };
-  const L1 = stackL(plateH);
-  /** yığın sınırın içinde; alttaki ipucu kahraman büstüne değmez */
-  const ok = (fit: IntroFit, limit = scr) =>
-    fit.low <= limit && !(fit.tips?.at === 'below' && overlap(fit.tips, heroBox(fit.L)));
-  /** boss sütununda ipucu: ad bloğunun altından ayırıcı şeridin (ve kahraman büstünün) üstüne dek */
-  const inCol = (L: VsLayout) => {
+  /** yığın sınırın içinde; alttaki bloklar kahraman büstüne değmez */
+  const ok = (fit: IntroFit, limit = scr) => {
+    const hb = heroBox(fit.L);
+    return fit.low <= limit && ![fit.lead, fit.tips].some((b) => b?.at === 'below' && overlap(b, hb));
+  };
+  /** boss sütununda bloklar (sırayla, aynı punto): ad bloğunun altından ayırıcı şeridin (ve kahraman büstünün) üstüne
+   * dek; sığmazsa null */
+  const inCol = (L: VsLayout, ks: readonly Part[]): Placed | null => {
+    if (!ks.length) return {};
     const y = Math.round(fin(o.colTop(L), Infinity)),
       x = phone ? L.bossCol.x : L.bossBub.x,
       w = phone ? L.bossCol.w : L.bossBub.w,
@@ -194,59 +225,70 @@ export function introFit(
         hb.x < x + w && x < hb.x + hb.w ? hb.y : Infinity,
       );
     for (const px of pxs) {
-      const h = tipsH(w, px);
-      if (y + h <= bottom) return { h, px, at: 'col' as const, y };
+      if (y + stackH(ks, w, px) > bottom) continue;
+      const out: Placed = {};
+      let yy = y;
+      for (const k of ks) {
+        const h = hOf(k, w, px);
+        out[k] = { y: yy, h, px };
+        yy += h + LG;
+      }
+      return out;
     }
     return null;
   };
-  /** yığının altı: önce "Dokun" satırının üstünde, sonra ekranın içinde (satır gizlenir) */
-  const below = (minK?: number) => {
+  /** `colKs` sütunda, kalanı yığının altında; alt sınır önce "Dokun" satırının üstü, sonra ekranın içi */
+  const attempt = (colKs: readonly Part[], minK?: number): IntroFit | null => {
+    const belowKs = parts.filter((k) => !colKs.includes(k));
+    if (!belowKs.length) {
+      const L = stackL(plateH, minK),
+        col = inCol(L, colKs);
+      if (!col) return null;
+      const fit = build(L, col, { ks: [], px: pxs[0] });
+      return ok(fit) || !phone ? fit : null;
+    }
     for (const lim of ['hint', 'scr'] as const)
       for (const px of pxs) {
-        const h = tipsH(plateW, px),
+        const h = stackH(belowKs, plateW, px),
           L = stackL(plateH > 0 ? plateH + G + h : h, minK),
-          fit = build(L, { h, px, at: 'below' });
+          col = inCol(L, colKs);
+        if (!col) continue;
+        const fit = build(L, col, { ks: belowKs, px });
         if (ok(fit, lim === 'hint' ? L.hintTop - 4 : scr)) return fit;
       }
     return null;
   };
-  if (!o.tipsH) {
-    const fit = build(L1, null);
+  if (!parts.length) {
+    const fit = build(stackL(plateH), {}, { ks: [], px: pxs[0] });
     if (ok(fit) || !phone) return fit;
     return tight(false);
   }
-  // 1) boss sütunu
-  const c1 = inCol(L1);
-  if (c1) {
-    const fit = build(L1, c1);
-    if (ok(fit) || !phone) return fit;
-  }
-  // 2) yığının altı
-  const b2 = below();
-  if (b2) return b2;
-  if (!phone) {
-    const h = tipsH(plateW, INTRO_TIP_PX.min);
-    return build(L0, { h, px: INTRO_TIP_PX.min, at: 'below' });
-  }
-  // 3) büst bir basamak küçük (×2), ipucu yığının altında
-  const b3 = below(VS_K_MIN);
-  if (b3) return b3;
-  // 4) sıkışık: ipucu yığında, en küçük büst ve puntoda
+  // sütunda kalanlar: ikisi, yalnız gri, hiçbiri (tekrarsız)
+  const splits: Part[][] = [];
+  for (const s of [parts, parts.filter((k) => k === 'lead'), []] as Part[][])
+    if (!splits.some((x) => x.join() === s.join())) splits.push(s);
+  for (const minK of phone ? [undefined, VS_K_MIN] : [undefined])
+    for (const s of splits) {
+      const fit = attempt(s, minK);
+      if (fit) return fit;
+    }
+  if (!phone) return build(L0, {}, { ks: parts, px: INTRO_TIP_PX.min });
+  // sıkışık: hepsi yığında, en küçük büst ve puntoda
   return tight(true);
 
   /** yığın ekranın altına yaslanır, kahraman balonu üstüne çıkar */
   function tight(withTips: boolean): IntroFit {
     const px = INTRO_TIP_PX.min,
-      th = withTips ? tipsH(plateW, px) : 0,
+      ks = withTips ? parts : [],
+      th = stackH(ks, plateW, px),
       stack = plateH + (th > 0 ? (plateH > 0 ? G : 0) + th : 0),
-      L = withTips ? stackL(stack, VS_K_MIN) : L1,
+      L = withTips ? stackL(stack, VS_K_MIN) : stackL(plateH),
       top = scr - stack,
       // plaka ekranın içinde kalır (kesin); balon gerekirse çeneye biner
-      bubY = Math.min(L.heroBub.y, Math.round(repH > 0 ? top - G - VS_SPIKE - repH : top)),
-      tips = withTips ? { h: th, px, at: 'below' as const } : null;
+      bubY = Math.min(L.heroBub.y, Math.round(repH > 0 ? top - G - VS_SPIKE - repH : top));
     // ad bloğu balonun kuyruğunun üstünde kalsın (yalnız balon yukarı çıktıysa)
     const colBottom = bubY < L.heroBub.y ? bubY - VS_SPIKE - 6 : null;
-    return build(L, tips, bubY, colBottom);
+    return build(L, {}, { ks, px }, bubY, colBottom);
   }
 }
 

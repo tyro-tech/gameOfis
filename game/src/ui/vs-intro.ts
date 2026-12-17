@@ -228,39 +228,30 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const bossName = m.name.toLocaleUpperCase('tr-TR'),
     heroLabel = (PERSONA[o.persona]?.lakap ?? o.persona).toLocaleUpperCase('tr-TR'),
     heroSub = (PERSONA[o.persona]?.name ?? '').replace(/\s*\(.*\)\s*$/, '');
-  // ad plakaları + oyuncu ipucu yerleşime bağlı: T22'de ipucu alta inince yerleşim yeniden kurulabilir (bir kez)
+  // ad plakaları yerleşime bağlı: T22'de ipucu alta inince yerleşim yeniden kurulabilir
   type Block = ReturnType<typeof plateBlock>;
   let bP!: Block,
     hP!: Block,
-    tipT!: Phaser.GameObjects.Text,
     blockL: VsLayout | null = null;
   const blocks = (L: VsLayout) => {
     if (blockL === L) return;
-    if (blockL) [bP.k, hP.k, tipT].forEach((x) => x.destroy());
+    if (blockL) [bP.k, hP.k].forEach((x) => x.destroy());
     blockL = L;
     const pcSizes = L.plateH >= 58 ? [40, 32, 24] : [32, 24, 20];
     bP = plateBlock(bossName, `⚠ BOSS · ${m.time}`, bcN, L.bossCol, phone ? [28, 24, 20, 16] : pcSizes);
     hP = plateBlock(heroLabel, heroSub, hcN, L.heroCol, phone ? [24, 20, 16] : pcSizes);
-    tipT = scene.add
-      .text(0, 0, short ? '' : tip, {
-        fontFamily: FONT_BODY,
-        fontSize: big ? '15px' : '13px',
-        color: '#e3dcf2',
-        stroke: '#15111c',
-        strokeThickness: 3,
-        wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
-      })
-      .setAlpha(0);
-    fitWrap(tipT, phone ? L.bossCol.w : L.bossBub.w); // ipucu da tek kelimeyle bitmesin ("eder.")
-    if (phone) {
-      tipT.setPosition(L.bossCol.x, Math.round(bP.y0 + bP.h + 8));
-      if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setFontSize(12);
-      if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
-    } else {
-      tipT.setPosition(L.bossBub.x, L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0));
-      if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
-    }
   };
+  // oyuncu ipucu (gri; sözün tırnak dışı kısmı). T24: yeri introFit'te (sarı ipuçlarıyla aynı kural): boss sütununda
+  // şimşek bandının üstüne sığmazsa plakanın altında, sarıların önünde. Kısa VS'de yok.
+  const tipT = scene.add
+    .text(0, 0, short ? '' : tip, {
+      fontFamily: FONT_BODY,
+      fontSize: big ? '15px' : '13px',
+      color: '#e3dcf2',
+      stroke: '#15111c',
+      strokeThickness: 3,
+    })
+    .setAlpha(0);
   // T21/T22 ilk-kez ipuçları: oyuncu ipucunun altında (yoksa onun yerinde), sarı; sütuna sığmazsa kahraman balonu +
   // gündem plakasının altına (systems/intro-tips.ts introFit). Her zaman hepsi gösterilir, punto ≥ 12.
   const tipsT =
@@ -290,10 +281,14 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
         : null,
     colTop: (L) => {
       blocks(L);
-      const under = tipT.visible && tipT.text;
-      if (under) return tipT.y + tipT.height + 6;
       return phone ? bP.y0 + bP.h + 8 : L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0);
     },
+    leadH: tipT.text
+      ? (w, px) => {
+          tipT.setFontSize(px).setWordWrapWidth(w, false);
+          return tipT.height;
+        }
+      : null,
     tipsH: tipsT
       ? (w, px) => {
           tipsT.setFontSize(px).setWordWrapWidth(w, false);
@@ -322,6 +317,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     }
     if (hP.y0 < vsLow) hP.k.setVisible(false);
   }
+  if (fit.lead) {
+    tipT.setFontSize(fit.lead.px);
+    fitWrap(tipT, fit.lead.w); // ipucu da tek kelimeyle bitmesin ("eder.")
+    tipT.setPosition(fit.lead.x, fit.lead.y);
+  } else tipT.setVisible(false);
   if (tipsT && fit.tips) {
     tipsT.setFontSize(fit.tips.px);
     fitWrap(tipsT, fit.tips.w);
