@@ -287,6 +287,7 @@ for (const K of STRESS)
           WALLBOT,
           DENS,
           BREATH,
+          EVO_IDS,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -414,6 +415,11 @@ for (const K of STRESS)
                   : PICK === 'noMod'
                     ? x.kind !== 'mod'
                     : false;
+          // evrim sayımı (G): kart ya da zarf, kaynaktan bağımsız; run'da G.w'ye giren evrim id'leri (wd.json `evo`)
+          const evoSeenRun = new Set();
+          const noteEvo = () => {
+            for (const id in G.w ?? {}) if (EVO_IDS.includes(id)) evoSeenRun.add(id);
+          };
           let evoOffer = 0,
             evoTaken = 0,
             evoAt = null,
@@ -556,6 +562,7 @@ for (const K of STRESS)
               }
               continue;
             }
+            if (f % 10 === 0) noteEvo();
             // kaçış: 110 px içindeki düşmanlardan itme, yoksa en yakın puana git, hafif merkeze dönüş
             let vx = 0,
               vy = 0;
@@ -585,7 +592,19 @@ for (const K of STRESS)
                 vy += (dx / d) * 0.006;
               }
             }
-            if (Math.hypot(vx, vy) < 0.004) {
+            // IV (G, survivor-mode §4.2): oyuncu gibi parlayan zarfa gider (evrim yalnız zarftan); baskı yokken puandan önce
+            const zarf =
+              G.iv && Math.hypot(vx, vy) < 0.004
+                ? G.picks
+                    ?.filter((k) => k.k === 'zarf' && !k.got)
+                    .map((k) => [k, Math.hypot(k.x - p.x, k.y - p.y)])
+                    .filter(([, d]) => d < 260)
+                    .sort((a, b) => a[1] - b[1])[0]?.[0]
+                : null;
+            if (zarf) {
+              vx = zarf.x - p.x;
+              vy = zarf.y - p.y;
+            } else if (Math.hypot(vx, vy) < 0.004) {
               let best = null,
                 bd = 1e9;
               for (const g of G.gems) {
@@ -827,7 +846,9 @@ for (const K of STRESS)
             absorbed: Math.round(G.surv?.abs ?? 0),
             minHp: +minHp.toFixed(2),
             revUsed: p.revive,
-            evo: evoTaken,
+            evo: (noteEvo(), Math.max(evoTaken, evoSeenRun.size)),
+            evoCard: evoTaken,
+            evoZarf: (G.evoLog ?? []).filter((x) => x.src === 'zarf').length,
             evoAt,
             evoRt, // T30g: ilk evrimin gerçek sn'si
             pickT, // T30g: seçilen kartların gerçek sn'si (playtest-metrics pick60, picks)
@@ -902,6 +923,7 @@ for (const K of STRESS)
           WALLBOT,
           DENS,
           IV ? BREATH : null,
+          Object.keys(WDJ).filter((id) => WDJ[id].evo),
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler

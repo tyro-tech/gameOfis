@@ -207,6 +207,7 @@ export const SLICES = {
     'gifts',
     'giftsNew',
     'evoSeen',
+    'evoHint',
     'seenOpening',
     'ot',
     'iv',

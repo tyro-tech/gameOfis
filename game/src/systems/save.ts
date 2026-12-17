@@ -120,6 +120,11 @@ export interface SaveData {
   giftsNew?: string[];
   /** keşfedilen evrimler (evos.json `to`; R2/K1: keşfedilene kadar reçete sonucu "?"); eski kayıtta yok */
   evoSeen?: string[];
+  /**
+   * Survivor gizli tarif (G, `systems/evo-zarf.ts`): karnede ipucu verilmiş (görülmüş, henüz açılmamış) evrimler (evos.json
+   * `to`). İsteğe bağlı ek alan, okuyucu bozuk değeri yok sayar (`iv` emsali): şema artışı gerekmez. Eski kayıtta yok.
+   */
+  evoHint?: string[];
   /** açılış (kapak: vitrin → kart → maske düşer) bir kez tam izlendi; sonrakiler kısa (scenes/CoverScene.ts) */
   seenOpening?: boolean;
   /** Fazla Mesai modu: kilit, ipucu, rekorlar, haftalık prim (systems/overtime.ts); eski kayıtta yok */

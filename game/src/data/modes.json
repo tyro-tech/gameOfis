@@ -4,6 +4,20 @@
     "classic": { "zoom": "area", "ring": "classic" },
     "wide": { "zoom": "char", "minCharPx": 30, "charH": 34, "halfView": 190, "ring": "edge" }
   },
+  "_evoRules": "Evrim kuralı profilleri (G, survivor-mode §4.2–4.3; systems/evo-zarf.ts). Mod `evo` alanı birini seçer. card: bugünkü (evrim terfi kartından, promo.evoOwnW). zarf: evrim yalnız zarftan; ivOnly = yalnız Mülakat Günü run'ında (takvimli gün ?iv=0 Hikâye motorudur, bugünkü gibi kalır); after: bu oyun saatinden sonra açılan zarf; from: evrim ve 3'lü ödül veren zarf kaynakları (elite, boss; onay zinciri zarfı bugünkü ödül); evoOwnW: eş pasifi eldeki silahın kademe kartı çarpanı (bugün 8); ownW: sahip olunan silahın kademe kartı ağırlık çarpanı (kademe pahalı: tavana çıkarmak kart adamayı ister); triple: zarfın 3'lü çıkma şansı kaynağa göre; hidden: tarifler ilk seferde gizli (EVRİME 1 ADIM / ZARF BEKLİYOR çipi yalnız görülen ya da açılan tarifte, karnede ipucu)",
+  "evoRules": {
+    "card": { "src": "card" },
+    "zarf": {
+      "src": "zarf",
+      "ivOnly": true,
+      "after": "12:00",
+      "from": ["elite", "boss"],
+      "evoOwnW": 1,
+      "ownW": 0.7,
+      "triple": { "elite": 0.08, "boss": 0.15 },
+      "hidden": true
+    }
+  },
   "modes": [
     {
       "id": "story",
@@ -19,7 +33,8 @@
       "ending": true,
       "saveScope": "story",
       "result": "day",
-      "camera": "classic"
+      "camera": "classic",
+      "evo": "card"
     },
     {
       "id": "survivor",
@@ -35,7 +50,8 @@
       "ending": true,
       "saveScope": "profile",
       "result": "day",
-      "camera": "wide"
+      "camera": "wide",
+      "evo": "zarf"
     },
     {
       "id": "overtime",
@@ -51,7 +67,8 @@
       "ending": false,
       "saveScope": "profile",
       "result": "overtime",
-      "camera": "classic"
+      "camera": "classic",
+      "evo": "card"
     },
     {
       "id": "daily",
@@ -67,7 +84,8 @@
       "ending": false,
       "saveScope": "held",
       "result": "daily",
-      "camera": "classic"
+      "camera": "classic",
+      "evo": "card"
     },
     {
       "id": "tutorial",
@@ -83,7 +101,8 @@
       "ending": false,
       "saveScope": "profile",
       "result": "day",
-      "camera": "classic"
+      "camera": "classic",
+      "evo": "card"
     }
   ]
 }

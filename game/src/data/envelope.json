@@ -1,0 +1,28 @@
+{
+  "_": "Zarf açılış anı ve gizli tarif metinleri (G + D, survivor-mode §4.2–4.3; systems/evo-zarf.ts). Narrative taslağı, CEO ikinci göz onaylı 2026-12-18 (approvals/2026-12-18-survivor-evo.md, A seçenekleri); kelimesi kelimesine. approved false → `sys` nötr metinleri. Yer tutucular ek almaz: {a} silah adı (wd.json), {b} eş pasif adı (pd.json), {evo} evrim adı.",
+  "approved": true,
+  "text": {
+    "stamp": "GELEN EVRAK",
+    "evo": "Zarfta evrim çıktı. Gereği yapılmıştır.",
+    "triple": "Zarftan üç kalem çıktı. Muhasebe sorar.",
+    "hint": "{a} ile {b} henüz tanışmadı.",
+    "head": "Kurum İçi Tarifler",
+    "locked": "? · Bilen var, söyleyen yok. İpucu karnede.",
+    "seen": "{a} + {b} → ? · Kaşe bekliyor.",
+    "open": "{a} + {b} → {evo}",
+    "card": "Evrim kartla gelmez. 12:00 sonrası zarfla gelir.",
+    "chip": "ZARF BEKLİYOR"
+  },
+  "sys": {
+    "stamp": "ZARF",
+    "evo": "Evrim: zarftan.",
+    "triple": "Zarf: 3 öğe.",
+    "hint": "Tarif: {a} + {b}",
+    "head": "Tarifler",
+    "locked": "? · kilitli",
+    "seen": "{a} + {b} → ?",
+    "open": "{a} + {b} → {evo}",
+    "card": "Evrim zarfla gelir (12:00 sonrası).",
+    "chip": "ZARF"
+  }
+}

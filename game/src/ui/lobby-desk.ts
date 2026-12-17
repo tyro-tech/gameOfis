@@ -333,7 +333,7 @@ export function handbookPanel(scene: Phaser.Scene, k: PageHooks, tab0: HandbookT
     { root } = P,
     inner = P.w - 2 * PAD,
     view = Save.apply((sv) =>
-      handbookView({ unlocked: ORDER.filter((id) => isUnlocked(id, sv)), seen: seenOf(sv) }),
+      handbookView({ unlocked: ORDER.filter((id) => isUnlocked(id, sv)), seen: seenOf(sv), recipes: sv }),
     ),
     intro = pickLine('intro');
   k.probe.open = 'handbook';

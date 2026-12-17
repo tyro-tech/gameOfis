@@ -1,4 +1,13 @@
 import Phaser from 'phaser';
+import {
+  envText,
+  evoRuleOf,
+  karneHint,
+  markEvoHint,
+  recipeVars,
+  type EvoRule,
+  type ZarfSrc,
+} from '../systems/evo-zarf';
 import { openDist, spawnDist } from '../systems/spawn-ring';
 import { CAMERAS, cameraFor, modeWorld, ringEdge, type CameraDef } from '../ui/camera-mode';
 import { bindDoors, makeWaves, openDoors, wavesFeed, wavesFill, wavesStep } from '../systems/waves-fx';
@@ -36,6 +45,7 @@ import {
   PERSONA,
   PD,
   WD,
+  type Evo,
   DAYRULE,
   EVENTS,
   DAYS,
@@ -646,6 +656,12 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
    * Kapsam Dışı) yalnız bundan. Tohum `rng.seed`'den türer; kozmetik `rng` çağrıları kart sırasını kaydırmaz.
    */
   cardRng!: Rng;
+  /** G: zarfın 3'lü zarı (ayrı akış: kart/düşüş sırası kaymaz; `systems/evo-zarf.ts`) */
+  zarfRng!: Rng;
+  /** G: run'ın evrim kuralı (`modes.json evo`); null = bugünkü (evrim terfi kartından) */
+  evoRule: EvoRule | null = null;
+  /** Run'da alınan evrimler (kaynak: kart / zarf; bot ve karne ipucu okur) */
+  evoLog: { id: string; t: number; src: 'card' | 'zarf' }[] = [];
   /** satır seçimi akışı (D2): diyalog run rng'sini tüketmez, aynı tohum → aynı satırlar */
   lineRng!: Rng;
   /** T30g gem düşme zarı (systems/gem-drop.ts): kendi akışı, kart ve olay zarlarını kaydırmaz */
@@ -1121,6 +1137,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.dailyFirst = this.daily ? dailyEnter(this.daily).first : false;
     this.rng = new Rng(cfg.seed);
     this.cardRng = streamRng(this.rng.seed, 'card');
+    this.zarfRng = streamRng(this.rng.seed, 'zarf');
+    this.evoRule = evoRuleOf(cfg);
+    this.evoLog = [];
     this.lineRng = streamRng(this.rng.seed, 'line');
     this.dropRng = streamRng(this.rng.seed, 'drop');
     this.drop = emptyDrop();
@@ -2373,7 +2392,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       (e.stolen ? Math.round(e.stolen * 1.5) : 0);
     this.dropGem(e, v);
     if (e.chain && --e.chain.left === 0) {
-      this.dropPick('zarf', e.x, e.y);
+      this.dropPick('zarf', e.x, e.y, 'chain');
       this.banner('ONAYLANDI', 'Yedi imza tamam. İkramiye zarfı düştü.');
     }
     if (e.took) {
@@ -2387,7 +2406,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     // karşılaşma makinesi (systems/encounter.ts): devrilen boss'un niyeti `reward`; makinesiz boss (Yönetim Kurulu) da ödül alır
     if (e.boss && (e.enc?.end('reward') ?? [{ k: 'reward' }]).some((i) => i.k === 'reward')) {
-      this.dropPick('zarf', e.x, e.y);
+      this.dropPick('zarf', e.x, e.y, 'boss');
       const G = BAL.boss.gems; // Faz A: v 0, ödül zarf (bir terfi)
       if (G.v > 0)
         for (let i = 0; i < G.n; i++)
@@ -2528,8 +2547,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.fx.push(fx);
   }
   /** Yere eşya bırak (boss/zincir zarfı, Murat Bey çayı; testler de kullanır). */
-  dropPick(k: PickKind, x: number, y: number) {
-    return addPick(this, k, x, y);
+  dropPick(k: PickKind, x: number, y: number, src?: ZarfSrc) {
+    return addPick(this, k, x, y, src);
   }
   attackAnim() {
     const spr = PERSONA[this.persona].spr;
@@ -3862,12 +3881,31 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   flash(color: string) {
     this.events.emit('flash', color);
   }
+  /**
+   * Zarftan evrim (G, `systems/evo-zarf-fx.ts openZarf`): kartla aynı uygulama + tören; tek kaşe (zarfın "GELEN
+   * EVRAK"ı ONAYLANDI'nın yerine, CEO 2026-12-18: 1,5 sn içinde iki damga yok).
+   */
+  applyEvo(o: Option, src: 'card' | 'zarf') {
+    const r = applyChoice(f2Loadout(this), o);
+    if (this.gl) goalPick(this.gl, this.w, this.t);
+    if (r.evo) this.evoDone(r.evo, src);
+  }
+  /** Evrim sonrası: keşif kaydı, kalıcı bildirim, replik, tören (kart: ONAYLANDI damgası; zarf: kaşeyi UIScene basar). */
+  private evoDone(v: Evo, src: 'card' | 'zarf') {
+    this.evoLog.push({ id: v.to, t: this.t, src });
+    // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
+    if (markEvoSeen(Save.data, v.to)) Save.write();
+    this.events.emit('banner', { title: 'EVRİM: ' + WD[v.to].name, sub: v.txt, keep: true }); // T22 kalıcı
+    this.speech.quip('evo', 0.5);
+    this.evoCeremony(src === 'card');
+  }
   /** Evrim töreni: kısa ağır çekim + turuncu ışık patlaması + "ONAYLANDI" damgası (UIScene) + damga sesi. */
-  evoCeremony() {
+  evoCeremony(stamp = true) {
     const p = this.p;
     this.slowmo = Math.max(this.slowmo, EVO_SLOWMO);
     this.addFx({ k: 'burst', x: p.x, y: p.y - 10, R: 110, T: 0.7 });
     this.addFx({ k: 'ring', x: p.x, y: p.y - 4, R: 40, T: 0.45, c: 0xff9a3c });
+    if (!stamp) return; // zarftan evrim: kaşe, ses ve titreşim zarfın (UIScene `zarf`)
     this.events.emit('ceremony', 'ONAYLANDI');
     Audio.sfx('stamp');
     Haptic.medium();
@@ -4178,13 +4216,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     this.ptlog?.pick(this, o);
     const r = applyChoice(f2Loadout(this), o);
     if (this.gl) goalPick(this.gl, this.w, this.t); // R16: ikinci silahın geldiği an
-    if (r.evo) {
-      // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
-      if (markEvoSeen(Save.data, r.evo.to)) Save.write();
-      this.events.emit('banner', { title: 'EVRİM: ' + WD[r.evo.to].name, sub: r.evo.txt, keep: true }); // T22 kalıcı
-      this.speech.quip('evo', 0.5);
-      this.evoCeremony();
-    } else if (o.kind === 'p') this.recompute();
+    if (r.evo) this.evoDone(r.evo, 'card');
+    else if (o.kind === 'p') this.recompute();
     else if (o.kind === 'perk') {
       this.recompute();
       if (o.id === 'bilen' && this.gfx.revive) this.p.revive++; // Sadece Ben Biliyorum: bir kez yeniden başlar
@@ -4385,6 +4418,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     Audio.sfx(iv.done ? 'win' : 'lose');
     if (iv.done) Haptic.win();
     else Haptic.lose();
+    let hint: string | null = null;
     const run = this.runResult(iv.done),
       e = {
         done: iv.done,
@@ -4401,6 +4435,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           goals: this.runGoals(),
         }) as Extract<ResultFx, { rule: 'interview' }>;
         // ölümde fesih metni (öldüren + kapanış satırları); 18:00 sonrası onaylı run sonu paneli
+        // G: karne ipucu (CEO 2026-12-18): bu run'da son kademeye çıkmış, evrimi açılmamış çift; görülen tarif kayda
+        const hv = this.evoRule?.hidden ? karneHint({ w: this.w }, sv) : null;
+        if (hv) markEvoHint(sv, hv.to);
+        hint = hv ? envText('hint', recipeVars(hv)) : null;
         const text = iv.done
           ? SURVIVOR.text.sizi.end
           : overText(
@@ -4426,7 +4464,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       finale: false,
       storyEnd: false,
       goals: fx.goals,
-      iv: { done: iv.done, hidden: iv.hidden, badgeNew: fx.badgeNew, endure: e.endure, idle: this.pendingLv },
+      iv: {
+        done: iv.done,
+        hidden: iv.hidden,
+        badgeNew: fx.badgeNew,
+        endure: e.endure,
+        idle: this.pendingLv,
+        hint,
+      },
     });
   }
 

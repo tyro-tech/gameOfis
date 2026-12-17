@@ -1,3 +1,4 @@
+import { envText, recipeRows } from './evo-zarf';
 import { PERSONA, ROSTER, type AnyPersonaId, type PersonaId, type RosterId } from '../data';
 import { HIDDEN, catalogView, type CatalogSeen } from './catalog';
 import { ORDER, UNLOCK } from './unlocks';
@@ -45,6 +46,11 @@ export interface HandbookIn {
   unlocked: readonly string[];
   /** görülenler (`seenOf(sv)`); `'all'` araç/test */
   seen: CatalogSeen | 'all';
+  /**
+   * G gizli tarifler (`systems/evo-zarf.ts recipeRows`): verilirse Silahlar sekmesinin sonunda "Kurum İçi Tarifler"
+   * bölümü (açık: tarif + evos.json txt; karnede görülen: "→ ?"; kilitli). Yoksa sekme bugünkü.
+   */
+  recipes?: Parameters<typeof recipeRows>[0];
 }
 
 const info = (id: AnyPersonaId) =>
@@ -61,6 +67,10 @@ function staff(unlocked: readonly string[]): HandbookRow[] {
     return { name: HIDDEN, sub: LOCKED, body: u && !u.hidden ? u.hint : null, stat: null, dim: true };
   });
 }
+
+/** Tarif satırları: açık → tarif + açıklama, görülen → "→ ?" soluk değil, kilitli → soluk. */
+const recipes = (sv: NonNullable<HandbookIn['recipes']>): HandbookRow[] =>
+  recipeRows(sv).map((r) => ({ name: r.name, sub: null, body: r.body, stat: null, dim: r.st === 'locked' }));
 
 export function handbookView(inp: HandbookIn): HandbookView {
   const v = catalogView(inp.seen),
@@ -104,7 +114,7 @@ export function handbookView(inp: HandbookIn): HandbookView {
     tabs: {
       staff: staffRows,
       enemies: [{ head: 'Boss' }, ...bosses, { head: 'Düşman' }, ...enemies],
-      weapons,
+      weapons: inp.recipes ? [...weapons, { head: envText('head') }, ...recipes(inp.recipes)] : weapons,
     },
     count: {
       staff: { have: have(staffRows), total: staffRows.length },

@@ -418,6 +418,12 @@
           "zayif": [0.06, null],
           "orta": [0.12, null],
           "guclu": [0.5, null]
+        },
+        "evoRun": {
+          "_": "run başına evrim, ortalama (G, CEO 2026-12-18: orta ~1, iyi ~2; Mülakat Günü evrimi yalnız 12:00 sonrası elit/boss zarfından). Bant UYARI (hard değil): ölçüm 2026-12-18 hızlı kapı 16 koşu, önce (kart evrimi, evoOwnW 8) zayıf 1,0 / orta 1,5 / güçlü 1,63, sonra (zarf, ownW 0,7, evoOwnW 1) 0,75 / 1,5 / 1,69. Bot ortası %81 18:00'e ulaşıyor (insan ortasından iyi), bu yüzden orta tavanı 1,6; güçlü tabanı 1,3: iki evrim iki tavan silah + iki eş pasif + iki zarf ister. Bant Designer'ındır, ayar modes.json evoRules.zarf ownW/triple",
+          "zayif": [0.3, 1.2],
+          "orta": [0.7, 1.6],
+          "guclu": [1.3, 2.5]
         }
       }
     },

@@ -275,7 +275,7 @@ let reds = 0,
 for (const row of todo) {
   row.m = measureRow(row);
   row.checks = [];
-  for (const id of [...(row.iv ? Object.keys(SV.metrics) : []), ...Object.keys(TG.metrics)]) {
+  for (const id of new Set([...(row.iv ? Object.keys(SV.metrics) : []), ...Object.keys(TG.metrics)])) {
     if (id === 'spread' && !FULL) continue;
     if (SENT && !SENTINEL.metrics.includes(id)) continue;
     const rg = rangeOf(id, row);

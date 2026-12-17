@@ -42,6 +42,14 @@ export interface Loadout {
   /** Survivor Mülakat Günü (ADR 0022, `survivor.json pasMax`): en çok pasif yuvası; yoksa sınırsız (bugünkü) */
   maxP?: number;
   /**
+   * Survivor evrim kuralı (G, `systems/evo-zarf.ts evoLoadout`; yoksa bugünkü): `evoCard: false` evrim terfi kartında
+   * çıkmaz (zarftan gelir), `ownW` sahip olunan silahın kademe kartı ağırlık çarpanı (kademe pahalı), `evoOwnW` eş
+   * pasifi eldeki silahın çarpanı (`promo.evoOwnW` yerine).
+   */
+  evoCard?: false;
+  ownW?: number;
+  evoOwnW?: number;
+  /**
    * Faz D karakter kiti (`systems/kits.ts`; yoksa bugünkü havuz): yasak ve başkasının imzası gelmez, yakın silah ×
    * `nearW`, imza değiştiricileri havuzda, ekranda imza ailesi kartı (imza sv artışı varken). `kmod` yürürlükteki, `kTaken` alınmış
    * değiştiriciler (Faz2Run nesneleri).
@@ -195,7 +203,7 @@ function basePool(
           id,
           lv,
           wg: lv
-            ? (2.2 + 0.9 * lv) * (evoReady ? BAL.promo.evoOwnW : 1)
+            ? (2.2 + 0.9 * lv) * (evoReady ? (l.evoOwnW ?? BAL.promo.evoOwnW) : 1) * (l.ownW ?? 1)
             : (WD[id].only ? 2.5 : 1) * nearMul(K, id),
         });
       }
@@ -308,7 +316,7 @@ export function rollOptions(
   }
   const out: CardOption[] = [];
   for (const v of EVOS)
-    if ((l.w[v.w] ?? 0) >= BAL.promo.evoLv && l.pas[v.p] && !l.w[v.to] && !out.length)
+    if (l.evoCard !== false && (l.w[v.w] ?? 0) >= BAL.promo.evoLv && l.pas[v.p] && !l.w[v.to] && !out.length)
       out.push({ kind: 'evo', id: v.to, from: v.w });
   // R10 Tadil: evrim yoksa iki dal kartı (A, B) en üstte. R16: B kilitliyse yalnız A (havuzdan bir kart fazla gelir:
   // her Tadil terfisinde 3 seçilebilir kart; kilitli şerit kart değildir, `lockedB`)

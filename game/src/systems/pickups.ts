@@ -1,3 +1,5 @@
+import { openZarf } from './evo-zarf-fx';
+import type { ZarfSrc } from './evo-zarf';
 import { PERSONA } from '../data';
 import { teaHeal } from './choices-fx';
 import type Phaser from 'phaser';
@@ -19,6 +21,8 @@ export interface Pick {
   got?: boolean;
   /** Murat Bey elden getirdi (`npcs.ts`; `murat.kus` kapsamı) */
   byMurat?: boolean;
+  /** zarf kaynağı (G, `systems/evo-zarf.ts`): elit, boss ya da onay zinciri; evrim kuralı yalnız elit/boss zarfına bakar */
+  src?: ZarfSrc;
   spr: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Ellipse;
 }
@@ -29,10 +33,11 @@ export const MAX_DROPS = 12;
 /** Normal düşmandan düşüş eşikleri (birikimli): çay %0,7 · simit %0,3 · toplu mail %0,3 */
 const DROP = { cay: 0.007, simit: 0.01, mailpick: 0.013 } as const;
 
-export function addPick(s: GameScene, k: PickKind, x: number, y: number): Pick {
+export function addPick(s: GameScene, k: PickKind, x: number, y: number, src?: ZarfSrc): Pick {
   const glow = s.add.ellipse(x, y, 16, 8, 0xffd84d, 0.2).setDepth(-500);
   const spr = s.add.image(x, y, 'sp', `${k}_0`).setOrigin(0.5, 1).setDepth(y);
   const pk: Pick = { k, x, y, a: 0, spr, glow };
+  if (src) pk.src = src;
   s.picks.push(pk);
   return pk;
 }
@@ -46,7 +51,7 @@ export function rollDrop(s: GameScene, x: number, y: number) {
   else if (r < DROP.mailpick) addPick(s, 'mailpick', x, y);
 }
 
-export function applyPick(s: GameScene, k: PickKind, byMurat = false) {
+export function applyPick(s: GameScene, k: PickKind, byMurat = false, src?: ZarfSrc) {
   const p = s.p;
   s.picked[k] = (s.picked[k] ?? 0) + 1;
   Audio.sfx('pickup');
@@ -73,6 +78,8 @@ export function applyPick(s: GameScene, k: PickKind, byMurat = false) {
     for (const g of s.gems) g.mag = true;
     s.floatText(p.x, p.y - 30, 'Toplu mail!', '#a9d8ff');
     s.speech.quip('mail', 0.2, 0.6);
+  } else if (k === 'zarf' && s.evoRule) {
+    openZarf(s, src); // G + D: Survivor evrim kuralı (modes.json evo); kaşe + içerik, ekran açmaz
   } else if (k === 'zarf') {
     s.grantBonus(); // T39 tek kapı: ekran açmaz, sonraki terfi ekranına +1 seçim (çubuğu hızlandırmaz)
     s.floatText(p.x, p.y - 30, 'İkramiye! +1 seçim', '#ffc94d');
@@ -86,7 +93,7 @@ export function updatePicks(s: GameScene, dt: number) {
     k.a += dt;
     if (Math.hypot(p.x - k.x, p.y - k.y) < PICK_RADIUS) {
       k.got = true;
-      applyPick(s, k.k, !!k.byMurat);
+      applyPick(s, k.k, !!k.byMurat, k.src);
     }
   }
   for (const k of s.picks)

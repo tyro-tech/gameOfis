@@ -242,7 +242,7 @@ export function ivElite(g: GameScene, ev: DayEvent) {
 
 /** Ölüm kancası (GameScene.kill, sessiz değilse): elit zarfı, mülakatçı, Sizi Ararız. */
 export function ivKilled(g: GameScene, iv: IvRun, e: Enemy) {
-  if (e.elite) g.dropPick('zarf', e.x, e.y);
+  if (e.elite) g.dropPick('zarf', e.x, e.y, 'elite');
   if (e === iv.final) iv.met = true;
   if (e.sizi && !iv.hidden) {
     iv.hidden = true;

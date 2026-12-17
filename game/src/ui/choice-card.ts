@@ -86,6 +86,8 @@ export interface FaceIn {
   ortak: boolean;
   /** bu kart evrimi hazır eder */
   evo: boolean;
+  /** `evo` çipinin yazısı (Survivor zarf kuralı: "ZARF BEKLİYOR", `data/envelope.json`); yoksa "⤴ EVRİME 1 ADIM" */
+  evoTxt?: string;
   /** Tadil dalı rozeti */
   branch?: Branch;
   /** PC tuş numarası (dokunmatikte yok) */
@@ -430,7 +432,7 @@ export function formRow(s: Phaser.Scene, f: FormIn, w: number, minH: number, pho
   if (name.width > room) name.setWordWrapWidth(room, true);
   out.push(name);
   let chip: Phaser.GameObjects.Text | undefined;
-  const chipTxt = evo ? f.evoChip! : f.evo ? '⤴ EVRİME 1 ADIM' : null;
+  const chipTxt = evo ? f.evoChip! : f.evo ? (f.evoTxt ?? '⤴ EVRİME 1 ADIM') : null;
   let ny = y + name.height;
   if (chipTxt) {
     chip = txt(s, 0, 0, chipTxt, 13, evo ? '#ffd84d' : '#ffa24d')

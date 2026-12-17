@@ -38,6 +38,11 @@ export interface ModeDef {
    * `wide` telefonda karakter/görüş kuralı + dikeyde de kutu kenarı halkası (`ui/camera-mode.ts`). Bir modu açmak tek satır.
    */
   camera: CameraId;
+  /**
+   * Evrim kuralı profili (G, survivor-mode §4.3; anahtar `modes.json evoRules`, `systems/evo-zarf.ts`): `card` bugünkü
+   * (evrim terfi kartından), `zarf` evrim yalnız 12:00 sonrası elit/boss zarfından. Bir modu çevirmek tek satır.
+   */
+  evo: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -58,6 +63,7 @@ const KEYS: (keyof ModeDef)[] = [
   'saveScope',
   'result',
   'camera',
+  'evo',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -66,6 +72,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   saveScope: ['story', 'profile', 'held'],
   result: ['day', 'overtime', 'daily'],
   camera: CAMERA_IDS,
+  evo: Object.keys(MODES_.evoRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

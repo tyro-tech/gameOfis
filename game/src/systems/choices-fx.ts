@@ -254,7 +254,7 @@ export function bossDown(g: GameScene, e: Enemy) {
   if (!e.rage) return;
   const s = (Save.data.secim ??= {});
   (s.angryDown ??= []).push({ type: e.type, pay: e.rage.pay });
-  for (let i = 0; i < e.rage.zarf; i++) g.dropPick('zarf', e.x + 10 * (i + 1), e.y + 4);
+  for (let i = 0; i < e.rage.zarf; i++) g.dropPick('zarf', e.x + 10 * (i + 1), e.y + 4, 'boss');
   e.rage = undefined;
 }
 
