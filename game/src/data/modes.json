@@ -18,6 +18,31 @@
       "hidden": true
     }
   },
+  "aims": {
+    "auto": {},
+    "skill": {
+      "atas": { "by": "facing", "spd": 170, "life": 1.1, "fan": 0.18 },
+      "kartvizit": {
+        "by": "boomerang",
+        "range": 105,
+        "out": 0.7,
+        "back": 230,
+        "ramp": 0.25,
+        "fan": 0.3,
+        "catchR": 10,
+        "maxLife": 3,
+        "refill": true
+      },
+      "latte": {
+        "by": "lob",
+        "dist": 95,
+        "T": 0.7,
+        "arcH": 46,
+        "fan": 0.45,
+        "ice": { "R": 1, "life": 1.4, "dmg": 0, "slow": 0.35 }
+      }
+    }
+  },
   "modes": [
     {
       "id": "story",
@@ -34,7 +59,8 @@
       "saveScope": "story",
       "result": "day",
       "camera": "classic",
-      "evo": "card"
+      "evo": "card",
+      "aim": "auto"
     },
     {
       "id": "survivor",
@@ -51,7 +77,8 @@
       "saveScope": "profile",
       "result": "day",
       "camera": "wide",
-      "evo": "zarf"
+      "evo": "zarf",
+      "aim": "skill"
     },
     {
       "id": "overtime",
@@ -68,7 +95,8 @@
       "saveScope": "profile",
       "result": "overtime",
       "camera": "classic",
-      "evo": "card"
+      "evo": "card",
+      "aim": "auto"
     },
     {
       "id": "daily",
@@ -85,7 +113,8 @@
       "saveScope": "held",
       "result": "daily",
       "camera": "classic",
-      "evo": "card"
+      "evo": "card",
+      "aim": "auto"
     },
     {
       "id": "tutorial",
@@ -102,7 +131,8 @@
       "saveScope": "profile",
       "result": "day",
       "camera": "classic",
-      "evo": "card"
+      "evo": "card",
+      "aim": "auto"
     }
   ]
 }

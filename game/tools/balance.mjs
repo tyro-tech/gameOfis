@@ -78,6 +78,12 @@ const AG = process.env.AG || null,
 const ULTI = process.env.ULTI !== '0';
 /** E6: duvarı gören bot (varsayılan); WALLBOT=0 kör bot (duvara yaslanıp kalır, karşılaştırma için) */
 const WALLBOT = process.env.WALLBOT !== '0';
+/**
+ * A — Nişan (Survivor yön silahları, `modes.json aims`): AIM=1 botu her `AIM_EVERY` adımda `AIM_FOR` adım en yakın
+ * (≤ `AIM_R` px) düşmana döndürür; kahramanın bakışı (`p.dx/dy`) ona döner, yön silahı ona atar. Kapalıyken (varsayılan)
+ * bot yalnız kaçar: bakışı çoğunlukla düşmandan uzak, yön silahı ölçümü alt sınırdır.
+ */
+const AIM = process.env.AIM === '1' ? { every: 20, for: 3, R: 160 } : null;
 const CH = process.env.CH || null;
 const FAZ2 = process.env.FAZ2 === '1',
   PICK = process.env.PICK || null,
@@ -288,6 +294,7 @@ for (const K of STRESS)
           DENS,
           BREATH,
           EVO_IDS,
+          AIM,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -652,6 +659,16 @@ for (const K of STRESS)
             }
             const L = Math.hypot(vx, vy) || 1;
             G.joy = { ox: 0, oy: 0, x: (vx / L) * 44, y: (vy / L) * 44 };
+            // AIM=1: kısa bir an en yakın düşmana dön (bakış ona), sonra kaçışa devam
+            if (AIM && (G.__aimK = (G.__aimK ?? 0) + 1) % AIM.every < AIM.for) {
+              const t = G.nearest(p.x, p.y, 1, AIM.R)[0];
+              if (t) {
+                const ax = t.x - p.x,
+                  ay = t.y - p.y,
+                  aL = Math.hypot(ax, ay) || 1;
+                G.joy = { ox: 0, oy: 0, x: (ax / aL) * 44, y: (ay / aL) * 44 };
+              }
+            }
             // Timur dur-bas: ulti aktifken dur; hazırken boss görüşte (≤ 220 px) ya da 90 px'te ≥ 12 düşman → dur + bas
             const U = G.ultiBar;
             if (ULTI && persona === 'timur' && U) {
@@ -925,6 +942,7 @@ for (const K of STRESS)
           DENS,
           IV ? BREATH : null,
           Object.keys(WDJ).filter((id) => WDJ[id].evo),
+          AIM,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler

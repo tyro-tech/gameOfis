@@ -43,10 +43,17 @@ export interface ModeDef {
    * (evrim terfi kartından), `zarf` evrim yalnız 12:00 sonrası elit/boss zarfından. Bir modu çevirmek tek satır.
    */
   evo: string;
+  /**
+   * Silah nişanı profili (Survivor "A — Nişan"; anahtar `modes.json aims`, `systems/aim-modes.ts`): `auto` bugünkü
+   * (en yakın / rastgele), `skill` profildeki silahlar baktığı yöne / bumerang / yay. Bir modu açmak tek satır.
+   */
+  aim: AimId;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
 export type CameraId = (typeof CAMERA_IDS)[number];
+export const AIM_IDS = ['auto', 'skill'] as const;
+export type AimId = (typeof AIM_IDS)[number];
 
 const KEYS: (keyof ModeDef)[] = [
   'id',
@@ -64,6 +71,7 @@ const KEYS: (keyof ModeDef)[] = [
   'result',
   'camera',
   'evo',
+  'aim',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -73,6 +81,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   result: ['day', 'overtime', 'daily'],
   camera: CAMERA_IDS,
   evo: Object.keys(MODES_.evoRules),
+  aim: AIM_IDS,
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

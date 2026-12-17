@@ -1,0 +1,273 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('./audio', () => ({ Audio: { sfx: vi.fn() } }));
+
+import { WD } from '../data';
+import type { GameScene } from '../scenes/GameScene';
+import { Rng } from './rng';
+import { MODES, MODE_IDS } from './mode';
+import {
+  AIMS,
+  aimFor,
+  aimOf,
+  boomOf,
+  boomSpeed,
+  boomStep,
+  dirAngle,
+  fanAngle,
+  lobLand,
+  validateAims,
+  type AimBoomerang,
+  type AimLob,
+} from './aim-modes';
+import { shotPose, syncProjectiles, updateShots, type Shot } from './projectiles';
+import { weaponFn } from './weapons';
+
+/**
+ * Survivor "A — Nişan" (gap analizi §2.A): mod başına nişan profili. Saf hesap (profil seçimi, yelpaze, bumerang ve
+ * yay yörüngesi) + silah tarafı (sahte sahne, `projectiles.test.ts` kalıbı): Mülakat Günü'nde Ataş baktığı yöne,
+ * Kartvizit bumerang, Latte yay + buz; diğer modlarda ve profilde olmayan silahta bugünkü yol.
+ */
+
+const SKILL = AIMS.skill;
+const BOOM = SKILL.kartvizit as AimBoomerang;
+const LOB = SKILL.latte as AimLob;
+
+describe('nişan profili (modes.json aims)', () => {
+  it('veri geçerli; yalnız Survivor skill, kalan modlar auto (boş profil)', () => {
+    expect(validateAims(Object.keys(WD))).toEqual([]);
+    for (const id of MODE_IDS) expect(MODES[id].aim, id).toBe(id === 'survivor' ? 'skill' : 'auto');
+    expect(Object.keys(aimOf('story'))).toEqual([]);
+    expect(Object.keys(aimOf('overtime'))).toEqual([]);
+  });
+  it('kamera kuralı: mülakatsız Survivor (takvim motoru, bot gün satırları) Hikâye nişanında', () => {
+    expect(aimFor({ mode: 'survivor', iv: true })).toBe(SKILL);
+    expect(aimFor({ mode: 'survivor', iv: false })).toBe(AIMS.auto);
+    expect(aimFor({ mode: 'survivor' })).toBe(AIMS.auto);
+    expect(aimFor({ mode: 'overtime', iv: true })).toBe(AIMS.auto);
+    expect(aimFor(undefined)).toBe(AIMS.auto);
+  });
+  it('yalnız üç temel silah; evrimler (Altın Kartvizit, Venti) eski yolda', () => {
+    expect(Object.keys(SKILL).sort()).toEqual(['atas', 'kartvizit', 'latte']);
+    expect(SKILL.atas.by).toBe('facing');
+    expect(BOOM.by).toBe('boomerang');
+    expect(LOB.by).toBe('lob');
+    for (const id of Object.keys(SKILL)) expect(WD[id].base, id).toBeUndefined();
+  });
+});
+
+describe('saf yörünge', () => {
+  it('yelpaze ortada simetrik; bozuk bakış sağa', () => {
+    expect(fanAngle(1, 0, 1, 0.3)).toBe(1);
+    expect([0, 1, 2].map((k) => fanAngle(0, k, 3, 0.2))).toEqual([-0.2, 0, 0.2]);
+    expect(dirAngle({ x: 0, y: 1 })).toBeCloseTo(Math.PI / 2);
+    expect(dirAngle({ x: 0, y: 0 })).toBe(0);
+    expect(dirAngle({ x: NaN, y: 1 })).toBe(0);
+  });
+  it('bumerang: bakış yönünde range px gider, yavaşlar, döner ve kahramana gelir', () => {
+    const sh: Parameters<typeof boomStep>[0] = { x: 0, y: 0, bo: boomOf(BOOM, 0, 2) };
+    let turned = 0,
+      far = 0,
+      steps = 0;
+    for (; steps < 1000 && !sh.dead; steps++) {
+      if (boomStep(sh, 0, 0, 1 / 60)) turned++;
+      far = Math.max(far, sh.x);
+      expect(Math.abs(sh.y)).toBeLessThan(1e-9);
+    }
+    expect(turned).toBe(1);
+    expect(far).toBeCloseTo(BOOM.range, 0);
+    expect(sh.dead).toBe(true);
+    expect(steps / 60).toBeLessThan(BOOM.maxLife); // yakalandı, güvenlik süresinden önce
+    expect(boomSpeed(sh.bo!, 0)).toBeCloseTo((2 * BOOM.range) / BOOM.out);
+    expect(boomSpeed(sh.bo!, BOOM.out)).toBe(0);
+  });
+  it('bumerang dönüşte hareket eden kahramanı izler; dt büyük de olsa en uzak noktayı aşmaz', () => {
+    const sh: Parameters<typeof boomStep>[0] = { x: 0, y: 0, bo: boomOf(BOOM, 0, 1) };
+    boomStep(sh, 0, 0, 5);
+    expect(sh.x).toBeCloseTo(BOOM.range);
+    expect(sh.back).toBe(true);
+    const s2: Parameters<typeof boomStep>[0] = { x: 0, y: 0, bo: boomOf(BOOM, Math.PI / 2, 1) };
+    for (let k = 0; k < 400 && !s2.dead; k++) boomStep(s2, 200, 0, 1 / 60);
+    expect(Math.hypot(s2.x - 200, s2.y)).toBeLessThanOrEqual(BOOM.catchR + 4);
+  });
+  it('delme hakkı yalnız refill açıkken taşınır; bozuk dt hiçbir şey yapmaz', () => {
+    expect(boomOf(BOOM, 0, 3).pierce).toBe(BOOM.refill ? 3 : null);
+    expect(boomOf({ ...BOOM, refill: false }, 0, 3).pierce).toBeNull();
+    const sh = { x: 1, y: 2, bo: boomOf(BOOM, 0, 1) };
+    expect(boomStep(sh, 0, 0, NaN)).toBe(false);
+    expect(boomStep(sh, 0, 0, 0)).toBe(false);
+    expect([sh.x, sh.y]).toEqual([1, 2]);
+  });
+  it('yay: iniş noktası bakış yönünde dist px', () => {
+    const at = lobLand(10, 20, Math.PI, 95);
+    expect(at.x).toBeCloseTo(-85);
+    expect(at.y).toBeCloseTo(20);
+  });
+});
+
+interface E {
+  x: number;
+  y: number;
+  r: number;
+  hp: number;
+  dead?: boolean;
+}
+function scene(cfg: { mode: string; iv?: boolean } | undefined, en: E[], face = { dx: 1, dy: 0 }) {
+  const d2 = (e: E, x: number, y: number) => (e.x - x) ** 2 + (e.y - y) ** 2;
+  const sprite = () => {
+    const spr = {
+      setDepth: () => spr,
+      setOrigin: () => spr,
+      setScale: () => spr,
+      setPosition: () => spr,
+      setRotation: () => spr,
+      setFlipX: () => spr,
+      setFrame: () => spr,
+      destroy: () => {},
+      visible: true,
+    };
+    return spr;
+  };
+  const s = {
+    cfg,
+    p: { x: 0, y: 0, areaMul: 1, cdMul: 1, face: face.dx < 0 ? -1 : 1, ...face },
+    rt: 10,
+    fxUp: 1,
+    wt: {} as Record<string, number>,
+    f2: { mod: {} as Record<string, string>, kmod: {} as Record<string, string[]> },
+    perks: {} as Record<string, number>,
+    rng: new Rng(7),
+    en,
+    bosses: [] as E[],
+    shots: [] as Shot[],
+    posts: [] as unknown[],
+    puddles: [] as { slow?: number; ice?: boolean; R: number }[],
+    fx: [] as unknown[],
+    hits: [] as { e: E; w: string }[],
+    add: { sprite },
+    attackAnim: () => {},
+    addFx: (f: unknown) => s.fx.push(f),
+    floatText: () => {},
+    hit: (e: E, _d: number, _x: number, _y: number, w: string) => s.hits.push({ e, w }),
+    query: (x: number, y: number, R: number, fn: (e: E) => void) => {
+      for (const e of s.en) if (!e.dead && d2(e, x, y + 10) < (R + e.r) ** 2) fn(e);
+    },
+    bossNear: () => undefined,
+    nearest: (x: number, y: number, n: number, maxD: number) =>
+      s.en
+        .filter((e) => !e.dead && d2(e, x, y) <= maxD * maxD)
+        .sort((a, b) => d2(a, x, y) - d2(b, x, y))
+        .slice(0, n),
+  };
+  return s;
+}
+const IV = { mode: 'survivor', iv: true };
+const G = (s: unknown) => s as GameScene;
+
+describe('silah tarafı (Mülakat Günü)', () => {
+  it('Ataş: düşman arkada da olsa baktığı yöne atar; boş sahada da atar', () => {
+    const behind = [{ x: -60, y: 0, r: 6, hp: 100 }];
+    const s = scene(IV, behind, { dx: 0, dy: -1 });
+    weaponFn('atas')!(G(s), 'atas', 2, 0.05);
+    expect(s.shots.length).toBe(WD.atas.n![2]);
+    for (const sh of s.shots) expect(sh.vy!).toBeLessThan(0); // yukarı
+    expect(s.wt.atas).toBeCloseTo(WD.atas.cd![2]);
+    const empty = scene(IV, []);
+    weaponFn('atas')!(G(empty), 'atas', 0, 0.05);
+    expect(empty.shots.length).toBe(1);
+    expect(empty.shots[0].vx!).toBeGreaterThan(0);
+  });
+  it('auto (Hikâye, mülakatsız Survivor, cfg yok): Ataş bugünkü gibi en yakına, hedef yoksa atmaz', () => {
+    for (const cfg of [{ mode: 'story' }, { mode: 'survivor', iv: false }, undefined]) {
+      const s = scene(cfg, [{ x: -60, y: 0, r: 6, hp: 100 }], { dx: 0, dy: -1 });
+      weaponFn('atas')!(G(s), 'atas', 0, 0.05);
+      expect(s.shots[0].vx!).toBeLessThan(0); // arkadaki düşmana
+      const e = scene(cfg, []);
+      weaponFn('atas')!(G(e), 'atas', 0, 0.05);
+      expect(e.shots.length).toBe(0);
+      expect(e.wt.atas).toBe(0.12);
+    }
+  });
+  it('Kartvizit: bakış yönünde yelpaze, gidişte ve dönüşte aynı düşmanı vurur, kahramanda biter', () => {
+    // iki kartın yolu üstünde birer düşman (yelpaze ±fan/2; sahte sorgu y + 10)
+    const foes = [-1, 1].map((k) => ({ x: 60, y: -2 + 60 * Math.tan((k * BOOM.fan) / 2), r: 6, hp: 1e9 }));
+    const s = scene(IV, foes);
+    weaponFn('kartvizit')!(G(s), 'kartvizit', 0, 0.05);
+    expect(s.shots.length).toBe(WD.kartvizit.n![0]);
+    for (const sh of s.shots) {
+      expect(sh.bo).toBeTruthy();
+      expect(sh.k).toBe('kv');
+      expect(sh.vx!).toBeGreaterThan(0);
+    }
+    for (let k = 0; k < 400 && s.shots.length; k++) updateShots(G(s), 1 / 60);
+    expect(s.shots.length).toBe(0);
+    // iki kart, her biri gidişte + dönüşte (delme her bacakta yenilenir)
+    for (const foe of foes) expect(s.hits.filter((h) => h.e === foe).length).toBe(2);
+  });
+  it('Kartvizit Hedefli Network (Tadil a, kendi nişanı) profili ezer: eski hedefli yol', () => {
+    const s = scene(IV, [{ x: -60, y: 0, r: 6, hp: 100 }]);
+    s.f2.mod.kartvizit = 'a';
+    weaponFn('kartvizit')!(G(s), 'kartvizit', 0, 0.05);
+    expect(s.shots.every((sh) => !sh.bo)).toBe(true);
+  });
+  it('Altın Kartvizit (evrim) bugünkü kimliğinde: 360° ağ + eski boom', () => {
+    const s = scene(IV, [{ x: 60, y: 0, r: 6, hp: 100 }]);
+    weaponFn('altinkv')!(G(s), 'altinkv', 0, 0.05);
+    expect(s.shots.length).toBe(WD.altinkv.n![0]);
+    expect(s.shots.every((sh) => sh.boom && !sh.bo && sh.k === 'altinkv')).toBe(true);
+  });
+  it('Latte: baktığı yöne yay (yüksek kavis), inişte buz birikintisi; hedef yoksa da atar', () => {
+    const s = scene(IV, [], { dx: -1, dy: 0 });
+    weaponFn('latte')!(G(s), 'latte', 2, 0.05);
+    expect(s.shots.length).toBe(WD.latte.n![2]);
+    const mid = s.shots[1];
+    expect(mid.tx!).toBeCloseTo(-LOB.dist);
+    expect(mid.ah).toBe(LOB.arcH);
+    expect(mid.sx).toBe(0);
+    expect(shotPose({ ...mid, t: LOB.T / 2 } as Shot, 50).y).toBe(
+      Math.round(mid.sy! + (mid.ty! - mid.sy!) / 2 - LOB.arcH),
+    );
+    for (let k = 0; k < 60 && s.shots.length; k++) updateShots(G(s), 1 / 60);
+    expect(s.puddles.length).toBe(WD.latte.n![2]);
+    expect(s.puddles.every((q) => q.ice && q.slow === LOB.ice!.slow)).toBe(true);
+  });
+  it('Latte Tadil A Buzlu Zemin kendi birikintisini koyar; Sıra Beklemem (c) ve m4 kendi nişanında', () => {
+    const a = scene(IV, []);
+    a.f2.mod.latte = 'a';
+    weaponFn('latte')!(G(a), 'latte', 0, 0.05);
+    expect(a.shots[0].pud?.R).toBe(WD.latte.mods!.a.fx!.puddleR);
+    for (const m of ['c', 'd']) {
+      const s = scene(IV, [{ x: 40, y: 0, r: 6, hp: 100 }]);
+      s.f2.kmod.latte = [m];
+      weaponFn('latte')!(G(s), 'latte', 1, 0.05);
+      expect(
+        s.shots.every((sh) => sh.ah === undefined),
+        m,
+      ).toBe(true);
+    }
+  });
+  it('Venti (evrim) bugünkü gibi en yakına', () => {
+    const s = scene(IV, []);
+    weaponFn('venti')!(G(s), 'venti', 0, 0.05);
+    expect(s.shots.length).toBe(0);
+  });
+  it('profildeki silahlar her seviye ve Tadil dalında sonlu çizilir', () => {
+    for (const id of Object.keys(SKILL))
+      for (let i = 0; i < WD[id].dmg.length; i++)
+        for (const br of [undefined, ...Object.keys(WD[id].mods ?? {})]) {
+          const s = scene(IV, [{ x: 30, y: 30, r: 6, hp: 1e9 }], { dx: 0.6, dy: 0.8 });
+          if (br) s.f2.kmod[id] = [br];
+          weaponFn(id)!(G(s), id, i, 0.05);
+          expect(s.shots.length, `${id} ${i} ${br}`).toBeGreaterThan(0);
+          for (let k = 0; k < 200 && s.shots.length; k++) {
+            updateShots(G(s), 1 / 60);
+            syncProjectiles(G(s));
+            for (const sh of s.shots) {
+              const q = shotPose(sh, s.p.x);
+              expect(Number.isFinite(q.x) && Number.isFinite(q.y), `${id} ${i} ${br}`).toBe(true);
+            }
+          }
+          expect(s.shots.length, `${id} ${i} ${br}: mermi kalmadı`).toBe(0);
+        }
+  });
+});

@@ -1,0 +1,198 @@
+import MODES_ from '../data/modes.json';
+import { MODES, type AimId, type ModeId } from './mode';
+
+/**
+ * Mod başına silah nişanı (Survivor "A — Nişan", `docs/design/research/2026-12-17-survivor-mechanics-gap.md` §2.A).
+ * Saf: Phaser yok. Profil verisi `modes.json aims`, mod seçimi `modes.json modes[].aim` (kamera kalıbı).
+ *
+ * - `auto`: profil boş; her silah bugünkü (en yakına / rastgele) nişanla, bayt bayt aynı.
+ * - `skill`: profilde adı geçen silah kimliği (evrim değil; evrim kendi kimliğiyle eklenmedikçe eski yolda) yeni
+ *   yörüngeyle atar: `facing` baktığı yöne düz seri (bıçak), `boomerang` baktığı yöne gidip yavaşlayan ve kahramana
+ *   dönen kart (haç), `lob` yukarı yay çizip baktığı yöne düşen bardak (balta). Sayılar veride.
+ *
+ * Silah değiştiricisi (Tadil / imza) kendi nişanını söylüyorsa (Kartvizit "Hedefli Network" `aim`, Latte "Sıra
+ * Beklemem" `line`, "Etkileşim Odaklı" `crowd`) o kazanır: seçilen kartın kimliği bozulmaz (`weapons.ts` çağrı yeri).
+ */
+export interface AimFacing {
+  by: 'facing';
+  /** mermi hızı (px/sn; Tadil `spd` ezer) */
+  spd: number;
+  /** ömür (sn) */
+  life: number;
+  /** yelpaze adımı (rad) */
+  fan: number;
+}
+export interface AimBoomerang {
+  by: 'boomerang';
+  /** en uzak nokta (px): doğrusal yavaşlamayla `out` sn'de durur */
+  range: number;
+  /** gidiş süresi (sn) */
+  out: number;
+  /** dönüş azami hızı (px/sn) */
+  back: number;
+  /** dönüşte 0'dan `back`'e çıkış süresi (sn) */
+  ramp: number;
+  /** yelpaze adımı (rad) */
+  fan: number;
+  /** kahramana bu kadar yaklaşınca yakalanır (px) */
+  catchR: number;
+  /** güvenlik: en uzun ömür (sn) */
+  maxLife: number;
+  /** dönüşte delme hakkı yenilenir (gidişte ve dönüşte vurur) */
+  refill: boolean;
+}
+export interface AimLob {
+  by: 'lob';
+  /** iniş uzaklığı (px, baktığı yönde) */
+  dist: number;
+  /** uçuş süresi (sn) */
+  T: number;
+  /** yay yüksekliği (px; eski kavis 18) */
+  arcH: number;
+  /** bardaklar arası yelpaze adımı (rad) */
+  fan: number;
+  /** inişte buz: R × sıçrama r, ömür sn, tik hasarı × hasar, oranlı yavaşlatma (Tadil A Buzlu Zemin varsa o) */
+  ice: { R: number; life: number; dmg: number; slow: number } | null;
+}
+export type AimDef = AimFacing | AimBoomerang | AimLob;
+export type AimProfile = Readonly<Record<string, AimDef>>;
+
+export const AIMS = MODES_.aims as unknown as Record<AimId, AimProfile>;
+
+export const aimOf = (mode: ModeId): AimProfile => AIMS[MODES[mode]?.aim] ?? AIMS.auto;
+
+/**
+ * Run'ın nişan profili. Kamera kuralıyla aynı (`ui/camera-mode.ts cameraFor`): mülakatsız Survivor eski takvimli
+ * gündür (Hikâye motoru; bot/kapının gün satırları), Hikâye'ninkini alır. Mülakat Günü `survivor`'unkini.
+ */
+export const aimFor = (cfg: { mode: ModeId; iv?: boolean } | undefined): AimProfile =>
+  cfg ? aimOf(cfg.mode === 'survivor' && !cfg.iv ? 'story' : cfg.mode) : AIMS.auto;
+
+/** Silahın bu profildeki nişanı; yoksa null (bugünkü davranış). */
+export const aimDef = (p: AimProfile, id: string): AimDef | null => p[id] ?? null;
+
+const pos = (v: unknown) => typeof v === 'number' && v > 0 && Number.isFinite(v);
+
+/** `modes.json aims` doğrulaması. `weapons`: tanımlı silah kimlikleri (`WD`). */
+export function validateAims(weapons: readonly string[]): string[] {
+  const err: string[] = [];
+  if (!AIMS.auto || Object.keys(AIMS.auto).length) err.push('auto profili boş olmalı');
+  for (const [pid, prof] of Object.entries(AIMS))
+    for (const [w, d] of Object.entries(prof)) {
+      const at = `${pid}.${w}`;
+      if (!weapons.includes(w)) err.push(`${at}: bilinmeyen silah`);
+      const nums: Record<AimDef['by'], string[]> = {
+        facing: ['spd', 'life'],
+        boomerang: ['range', 'out', 'back', 'ramp', 'catchR', 'maxLife'],
+        lob: ['dist', 'T', 'arcH'],
+      };
+      const need = nums[d.by];
+      if (!need) {
+        err.push(`${at}: by geçersiz`);
+        continue;
+      }
+      for (const k of need)
+        if (!pos((d as unknown as Record<string, unknown>)[k])) err.push(`${at}.${k} > 0 değil`);
+      if (!(typeof d.fan === 'number' && d.fan >= 0)) err.push(`${at}.fan geçersiz`);
+      if (d.by === 'boomerang' && d.maxLife <= d.out) err.push(`${at}: maxLife ≤ out`);
+      if (d.by === 'lob' && d.ice && !(pos(d.ice.R) && pos(d.ice.life) && d.ice.slow >= 0 && d.ice.dmg >= 0))
+        err.push(`${at}.ice geçersiz`);
+    }
+  for (const m of Object.values(MODES)) if (!AIMS[m.aim]) err.push(`${m.id}: nişan yok ${m.aim}`);
+  return err;
+}
+
+/** `n` mermiden `k`'ncısının açısı: `base` ortada, `step` aralıkla simetrik yelpaze. */
+export const fanAngle = (base: number, k: number, n: number, step: number) => base + (k - (n - 1) / 2) * step;
+
+/** Bakış vektörünün açısı; bozuk vektör (0/NaN) sağ. */
+export const dirAngle = (d: { x: number; y: number }) =>
+  Number.isFinite(d.x) && Number.isFinite(d.y) && (d.x || d.y) ? Math.atan2(d.y, d.x) : 0;
+
+/** Bumerang uçuş durumu (`projectiles.ts Shot.bo`). */
+export interface Boom {
+  /** gidiş birim yönü */
+  ux: number;
+  uy: number;
+  /** çıkış hızı (px/sn) = 2 · range / out */
+  v0: number;
+  out: number;
+  back: number;
+  ramp: number;
+  catchR: number;
+  maxLife: number;
+  /** yaş (sn) */
+  age: number;
+  /** delme hakkı (dönüşte yenilenecekse) */
+  pierce: number | null;
+}
+
+export const boomOf = (d: AimBoomerang, a: number, pierce: number): Boom => ({
+  ux: Math.cos(a),
+  uy: Math.sin(a),
+  v0: (2 * d.range) / d.out,
+  out: d.out,
+  back: d.back,
+  ramp: d.ramp,
+  catchR: d.catchR,
+  maxLife: d.maxLife,
+  age: 0,
+  pierce: d.refill ? pierce : null,
+});
+
+/** Gidiş hızı `age` anında: doğrusal yavaşlama, `out`'ta 0. */
+export const boomSpeed = (b: Pick<Boom, 'v0' | 'out'>, age: number) => b.v0 * Math.max(0, 1 - age / b.out);
+
+/**
+ * Bumerangı `dt` ilerletir (saf; `sh` yerinde değişir). Gidiş: bakış yönünde yavaşlar. `out`'ta döner (dönüş anı
+ * `true` döner: isabet kümesi sıfırlanır, delme yenilenir). Dönüş: kahramana (`hx, hy`) doğru `ramp` sn'de `back`
+ * hızına çıkar; `catchR` içinde ya da `maxLife`'ta biter (`dead`). Hız vektörü (`vx, vy`) isabet itmesi için güncel.
+ */
+export function boomStep(
+  sh: { x: number; y: number; vx?: number; vy?: number; back?: boolean; dead?: boolean; bo?: Boom },
+  hx: number,
+  hy: number,
+  dt: number,
+): boolean {
+  const b = sh.bo;
+  if (!b || !(dt > 0)) return false;
+  const a0 = b.age;
+  b.age += dt;
+  let turned = false;
+  if (!sh.back) {
+    // gidişte kat edilen yol: hız doğrusal azaldığı için ortalama hız × süre (dt büyük de olsa en uzak noktayı aşmaz)
+    const t1 = Math.min(b.age, b.out),
+      d = ((boomSpeed(b, a0) + boomSpeed(b, t1)) / 2) * Math.max(0, t1 - a0),
+      v = boomSpeed(b, b.age);
+    sh.x += b.ux * d;
+    sh.y += b.uy * d;
+    sh.vx = b.ux * v;
+    sh.vy = b.uy * v;
+    if (b.age >= b.out) {
+      sh.back = true;
+      turned = true;
+    }
+  } else {
+    const dx = hx - sh.x,
+      dy = hy - sh.y,
+      L = Math.hypot(dx, dy);
+    if (!(L > b.catchR)) {
+      sh.dead = true;
+      return false;
+    }
+    const v = b.back * Math.min(1, (b.age - b.out) / b.ramp),
+      step = Math.min(L, v * dt);
+    sh.x += (dx / L) * step;
+    sh.y += (dy / L) * step;
+    sh.vx = (dx / L) * v;
+    sh.vy = (dy / L) * v;
+  }
+  if (b.age >= b.maxLife) sh.dead = true;
+  return turned;
+}
+
+/** Balta yayının iniş noktası: `from`'dan `a` açısında `dist` px. */
+export const lobLand = (fx: number, fy: number, a: number, dist: number) => ({
+  x: fx + Math.cos(a) * dist,
+  y: fy + Math.sin(a) * dist,
+});

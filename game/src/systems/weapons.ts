@@ -6,6 +6,7 @@ import type Phaser from 'phaser';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { addPost, addPuddle, addShot } from './projectiles';
 import { slowBy } from './faz2';
+import { aimFire } from './aim-fire';
 import { faksRingPx, gustPose, GUST_HITS, pxDur, type PxfxName } from '../art/pxfx';
 
 /**
@@ -110,7 +111,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
-    if (s.wt[id] > 0) return;
+    if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı (modes.json aims): yay
     const ts = M?.crowd
       ? crowdTargets(s, p.x, p.y, num(W.n, i), 140, M.crowdR ?? 40)
       : s.nearest(p.x, p.y, num(W.n, i), 140);
@@ -284,7 +285,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
-    if (s.wt[id] > 0) return;
+    if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı: baktığı yöne
     const t = s.nearest(p.x, p.y, 1, 150)[0];
     if (!t) {
       s.wt[id] = 0.12;
@@ -454,7 +455,7 @@ export const WEAPONS: Record<string, WeaponFn> = {
     const W = WD[id],
       p = s.p,
       M = modFx(s, id);
-    if (s.wt[id] > 0) return;
+    if (s.wt[id] > 0 || aimFire(s, id, i, M)) return; // mod nişanı: bumerang
     const boom = !!W.boom || !!M?.boom, // Faz D m3 Dönüş Yaparız: kart geri döner (Altın Kartvizit gibi)
       n = Math.max(1, Math.round(num(W.n, i) * (M?.nMul ?? 1)));
     const aim = (e: Enemy) => Math.atan2(e.y - (e.boss ? 12 : 8) - (p.y - 12), e.x - p.x);

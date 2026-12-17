@@ -4,6 +4,7 @@ import { Audio } from './audio';
 import type { GameScene, Enemy } from '../scenes/GameScene';
 import { slowBy } from './faz2';
 import { shotPasses } from './boss-lead';
+import { boomStep, type Boom } from './aim-modes';
 import { KV_TRAIL_DT, PXFX_TEX, pxAt, pxDur, pxFrame, pxOrigin, type PxfxName } from '../art/pxfx';
 
 /**
@@ -53,6 +54,10 @@ export interface Shot {
   pull?: number;
   /** T9b Altın Kartvizit izi: son parıltının uçuş yaşı (yalnız çizim; RNG ve isabete dokunmaz) */
   tr?: number;
+  /** Nişan `boomerang` (`aim-modes.ts`): yavaşlayıp kahramana dönen kart; yoksa eski düz/`boom` yolu */
+  bo?: Boom;
+  /** Nişan `lob`: kavis yüksekliği (px); yoksa eski 18 */
+  ah?: number;
 }
 /** Kavisli atış mı: `t`/`T` ile uçan bardak. Faz D Latte m3 (Sıra Beklemem, `line`) düz mermidir, kavis yok. */
 export const isArc = (sh: Pick<Shot, 'k' | 'line'>) => sh.k === 'latte' && !sh.line;
@@ -332,6 +337,17 @@ export function updateShots(s: GameScene, dt: number) {
       }
       continue;
     }
+    if (sh.bo) {
+      // nişan bumerangı: gidişte yavaşlar, dönüşte kahramana gelir; dönüş anında aynı düşman yeniden vurulabilir
+      if (boomStep(sh, p.x, p.y - 12, dt)) {
+        sh.hit = new Set();
+        if (sh.bo.pierce !== null) sh.pierce = sh.bo.pierce;
+      }
+      if (sh.dead) continue;
+      if (sh.spin) sh.rot! += dt * 14;
+      shotTouch(s, sh);
+      continue;
+    }
     if (sh.boom && !sh.back && sh.life! < sh.L! / 2) {
       sh.back = true;
       sh.hit = new Set();
@@ -356,19 +372,24 @@ export function updateShots(s: GameScene, dt: number) {
       continue;
     }
     if (sh.k === 'altinkv') kvTrail(s, sh);
-    s.query(sh.x, sh.y, 3, (e) => {
-      if (sh.dead || sh.hit!.has(e)) return;
-      sh.hit!.add(e);
-      s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
-      if (sh.conv) convert(s, e, sh.conv);
-      if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
-      if (shotPasses(e)) return; // BL3: maiyet mermiyi yemez (delip geçer), boss kalkansız
-      if (--sh.pierce! <= 0) sh.dead = true;
-      else if (sh.bounce) bounceShot(s, sh, e);
-    });
+    shotTouch(s, sh);
   }
   for (const sh of s.shots) if (sh.dead) sh.spr.destroy();
   s.shots = s.shots.filter((sh) => !sh.dead);
+}
+
+/** Düz merminin değdiği düşmanlar: isabet, delme, sekme (düz ve bumerang mermisi ortak). */
+function shotTouch(s: GameScene, sh: Shot) {
+  s.query(sh.x, sh.y, 3, (e) => {
+    if (sh.dead || sh.hit!.has(e)) return;
+    sh.hit!.add(e);
+    s.hit(e, sh.dmg, sh.vx!, sh.vy!, sh.w);
+    if (sh.conv) convert(s, e, sh.conv);
+    if (sh.pull) pullTo(s, e.x, e.y, sh.pull, e);
+    if (shotPasses(e)) return; // BL3: maiyet mermiyi yemez (delip geçer), boss kalkansız
+    if (--sh.pierce! <= 0) sh.dead = true;
+    else if (sh.bounce) bounceShot(s, sh, e);
+  });
 }
 
 /** Ataş Tadil B: `e`'den `bounce` px içindeki vurulmamış en yakın düşmana dön (yoksa düz devam). */
@@ -491,7 +512,7 @@ export function shotPose(sh: Shot, px: number): ShotPose {
     const u = sh.t! / sh.T!,
       x0 = sh.sx ?? px,
       x = x0 + (sh.tx! - x0) * u,
-      y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * 18;
+      y = sh.sy! + (sh.ty! - sh.sy!) * u - Math.sin(u * Math.PI) * (sh.ah ?? 18);
     return { x: Math.round(x), y: Math.round(y), rot: 0, flip: Math.floor(u * 8) % 2 === 0 };
   }
   const rot = sh.k === 'hbub' ? 0 : Math.round((sh.rot ?? 0) / (Math.PI / 4)) * (Math.PI / 4);
