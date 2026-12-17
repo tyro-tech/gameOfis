@@ -53,8 +53,22 @@ const DAY_NAME = { pzt1: 'Pzt h1', cum1: 'Cum h1', cum3: 'Cum h3' };
 // ---------- satırlar ----------
 const rows = [];
 const inSentinel = (dk, pk) => SENTINEL.rows.some(([p, d]) => p === pk && d === dk);
+// ADR 0022: Survivor = Mülakat Günü (takvimsiz, IV=1): hızlı ve tam kapının Survivor satırları "Mülakat <profil>". Eski
+// gün satırları takvim motorunu (Hikâye, ?iv=0) ölçer: nöbetçi onları koşar, hızlı/tam kapıya GATE_DAYS=1 ile girer.
+const SV = TG.survivor;
+const DAYS = SENT || process.env.GATE_DAYS === '1';
+if (!SENT)
+  for (const pk of SV.profiles)
+    rows.push({
+      name: `Mülakat ${PROF_NAME[pk] ?? pk}`,
+      prof: pk,
+      tempo: 'quick',
+      day: 'iv',
+      iv: true,
+      env: { ...TG.profiles[pk], IV: '1', N: String(MODE.n), S0: String(process.env.GATE_S0 || MODE.s0) },
+    });
 // F6B: tek tempo (ölçü kipi `quick`); satır adı önekleri ("kısa …") GATE_ROWS süzgeçleri bozulmasın diye kalır
-for (const [dk, day] of Object.entries(TG.days))
+for (const [dk, day] of Object.entries(DAYS ? TG.days : {}))
   for (const [pk, env] of Object.entries(TG.profiles)) {
     if (SENT && !inSentinel(dk, pk)) continue;
     rows.push({
@@ -200,10 +214,40 @@ stop();
 // ---------- ölçüler ----------
 // Ölçü kodu oyuncunun playtest kaydıyla ortak (T23): game/src/systems/playtest-metrics.ts (Node tip silme ile içe aktarılır)
 // T30g: son kademe (svMax) silah kademesinden (promo.maxLv)
-const measureRow = (row) => measure(row.runs, row.tempo, { spread: FULL, maxLv: BAL.promo.maxLv });
+const measureRow = (row) => ({
+  ...measure(row.runs, row.tempo, { spread: FULL, maxLv: BAL.promo.maxLv }),
+  ...(row.iv ? measureIv(row.runs) : {}),
+});
+const med = (a) => {
+  const v = a.filter((x) => x != null && !Number.isNaN(x)).sort((x, y) => x - y);
+  return v.length
+    ? v.length % 2
+      ? v[(v.length - 1) / 2]
+      : (v[v.length / 2 - 1] + v[v.length / 2]) / 2
+    : null;
+};
+/** Mülakat Günü ölçüleri (DUMP `iv`; survivor-mode.md §2.1, §2.3 kabul). */
+function measureIv(runs) {
+  const iv = runs.map((r) => r.iv).filter(Boolean);
+  if (!iv.length) return {};
+  const devs = iv.flatMap((x) => x.log.map((l) => Math.abs(l.t - l.at)));
+  return {
+    ivRt900: med(iv.map((x) => x.rt900)),
+    ivEvDev: devs.length ? +Math.max(...devs).toFixed(2) : null,
+    ivBreath: +(iv.reduce((a, x) => a + x.breathPours, 0) / iv.length).toFixed(2),
+    ivAlive17: med(iv.map((x) => x.alive17)),
+    ivDeathMed: med(runs.map((r) => (r.iv?.done ? 900 : r.t))),
+    ivReach: iv.filter((x) => x.done).length / iv.length,
+  };
+}
 
 // ---------- hedef karşılaştırma ----------
 function rangeOf(id, row) {
+  if (row.iv && SV.metrics[id]) {
+    const t = SV.metrics[id],
+      key = Object.keys(t).find((k) => !k.startsWith('_') && k.split(',').includes(row.prof));
+    return key ? t[key] : null;
+  }
   const t = TG.metrics[id];
   if (!t) return null;
   const key = Object.keys(t).find((k) => !k.startsWith('_') && k.split(',').includes(row.prof));
@@ -212,8 +256,17 @@ function rangeOf(id, row) {
   if (row.day && v[row.day]) v = v[row.day];
   return v[row.tempo] ?? null;
 }
-const judge = (id, v, rg) => judgeRange(v, rg, { tol: TOL, red: FULL || TG.hard.includes(id) });
-const fmt = fmtMetric;
+const judge = (id, v, rg, row) =>
+  rg[0] == null && rg[1] == null
+    ? 'BİLGİ'
+    : judgeRange(v, rg, { tol: TOL, red: row?.iv ? SV.hard.includes(id) : FULL || TG.hard.includes(id) });
+const label = (id) => SV.metrics[id]?._ ?? TG.metrics[id]?._ ?? id;
+const fmt = (id, v) => (id.startsWith('iv') ? fmtIv(id, v) : fmtMetric(id, v));
+function fmtIv(id, v) {
+  if (!id.startsWith('iv')) return fmtMetric(id, v);
+  if (v == null) return '–';
+  return id === 'ivReach' ? `%${Math.round(v * 100)}` : String(+(+v).toFixed(2));
+}
 const fmtR = (id, [lo, hi]) => `${lo == null ? '' : fmt(id, lo)}–${hi == null ? '' : fmt(id, hi)}`;
 
 const out = [];
@@ -222,12 +275,12 @@ let reds = 0,
 for (const row of todo) {
   row.m = measureRow(row);
   row.checks = [];
-  for (const id of Object.keys(TG.metrics)) {
+  for (const id of [...(row.iv ? Object.keys(SV.metrics) : []), ...Object.keys(TG.metrics)]) {
     if (id === 'spread' && !FULL) continue;
     if (SENT && !SENTINEL.metrics.includes(id)) continue;
     const rg = rangeOf(id, row);
     if (!rg) continue;
-    let st = judge(id, row.m[id], rg);
+    let st = judge(id, row.m[id], rg, row);
     // nöbetçide ölçünün hiç verisi yoksa (ör. 8 koşunun hiçbirinde 12:00 boss'u devrilmedi) bu da büyük kayma
     if (SENT && st === 'VERİ YOK') st = 'KIRMIZI';
     row.checks.push({ id, v: row.m[id], rg, st });
@@ -244,7 +297,7 @@ const pools = [];
 if (FULL)
   for (const prof of Object.keys(TG.profiles)) {
     const rg = rangeOf('spread', { prof, tempo: 'pool' });
-    const rs = todo.filter((r) => r.prof === prof && r.tempo !== 'ot');
+    const rs = todo.filter((r) => r.prof === prof && r.tempo !== 'ot' && !r.iv);
     if (!rg || !rs.length) continue;
     const runsP = rs.flatMap((r) => r.runs);
     const by = {};
@@ -254,7 +307,7 @@ if (FULL)
       c[1]++;
     }
     const v = measure(runsP, 'quick', { spread: true }).spread;
-    const st = judge('spread', v, rg);
+    const st = judge('spread', v, rg, null);
     pools.push({ prof, n: runsP.length, by, v, rg, st });
     if (st === 'KIRMIZI') reds++;
     if (st === 'UYARI') warns++;
@@ -313,7 +366,7 @@ for (const row of todo) {
   );
   out.push('| Ölçü | Değer | Hedef | Durum |', '| --- | --- | --- | --- |');
   for (const c of row.checks)
-    out.push(`| ${TG.metrics[c.id]._ ?? c.id} | ${fmt(c.id, c.v)} | ${fmtR(c.id, c.rg)} | ${c.st} |`);
+    out.push(`| ${label(c.id)} | ${fmtIv(c.id, c.v)} | ${fmtR(c.id, c.rg)} | ${c.st} |`);
   out.push('');
   // öğleden sonra alınan hasarın kaynağı (F2G; yalnız bilgi, yargı yok): sınıf ve ilk 8 anahtar
   const hb = row.tempo === 'ot' ? null : hurtBreakdown(row.runs, SHOT, 'pm', row.m.hurtPm);
@@ -347,7 +400,9 @@ if (pools.length) {
   out.push('');
 }
 const bad = [
-  ...todo.flatMap((r) => r.checks.filter((c) => c.st !== 'OK' && c.st !== 'VERİ YOK').map((c) => ({ r, c }))),
+  ...todo.flatMap((r) =>
+    r.checks.filter((c) => c.st !== 'OK' && c.st !== 'VERİ YOK' && c.st !== 'BİLGİ').map((c) => ({ r, c })),
+  ),
   ...pools
     .filter((q) => q.st !== 'OK' && q.st !== 'VERİ YOK')
     .map((q) => ({
@@ -358,9 +413,7 @@ const bad = [
 if (bad.length) {
   out.push('## Aralık dışı', '');
   for (const { r, c } of bad)
-    out.push(
-      `- ${c.st} · ${r.name} · ${TG.metrics[c.id]._ ?? c.id}: ${fmt(c.id, c.v)} (hedef ${fmtR(c.id, c.rg)})`,
-    );
+    out.push(`- ${c.st} · ${r.name} · ${label(c.id)}: ${fmtIv(c.id, c.v)} (hedef ${fmtR(c.id, c.rg)})`);
   out.push('');
 }
 // nöbetçi her check'te koşar: raporu geçici klasöre (docs/generated/ ve playtest:compare'in "en yeni"si kirlenmez)
@@ -384,6 +437,9 @@ for (const row of todo) {
   const nb = row.checks.filter((c) => c.st === 'KIRMIZI' || c.st === 'UYARI');
   console.log(
     `${nb.some((c) => c.st === 'KIRMIZI') || row.err ? 'KIRMIZI' : nb.length ? 'UYARI  ' : 'OK     '} ${row.name.padEnd(22)}` +
+      (row.iv
+        ? `18:00 ${fmt('ivRt900', row.m.ivRt900)} sn · ulaşma ${fmt('ivReach', row.m.ivReach)} · sapma ${fmt('ivEvDev', row.m.ivEvDev)} · `
+        : '') +
       `sv ${fmt('sv', row.m.sv)} · kazanma ${fmt('win', row.m.win)} · terfi ös ${fmt('gapPmMed', row.m.gapPmMed)}/${fmt('gapPmMin', row.m.gapPmMin)} · boss ös ${fmt('bossPmMed', row.m.bossPmMed)}/${fmt('bossPmMin', row.m.bossPmMin)}` +
       (row.err ? ` · HATA ${row.err}` : ''),
   );

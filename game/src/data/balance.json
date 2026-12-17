@@ -387,6 +387,35 @@
   },
   "targets": {
     "_": "Bot kapısı hedefleri (docs/design/balance-spec.md §4 ve §7; game/tools/balance-gate.mjs okur, oyun okumaz). Aralık [alt, üst], null = sınırsız. Süreler gerçek sn. Dönem saatleri oyun saati: am 09–12, noon 12–15, pm 15–18.",
+    "_survivor": "Survivor Mülakat Günü satırları (ADR 0022; docs/design/survivor-mode.md §2.1, §2.3 kabul ölçütleri): takvimsiz tek gün, bot IV=1, profil × 'Mülakat' satırı. Eski gün satırları (pzt1/cum1/cum3) takvim motorunu (Hikâye, ?iv=0) ölçer: nöbetçi onları koşar, hızlı/tam kapıya GATE_DAYS=1 ile girer. Mülakat satırında yalnız `hard` KIRMIZI verir; eski terfi/boss ölçüleri bilgi (en çok UYARI), bantları 5 dk'lık güne göre",
+    "survivor": {
+      "profiles": ["zayif", "orta", "guclu"],
+      "hard": ["ivRt900", "ivEvDev", "ivBreath"],
+      "metrics": {
+        "ivRt900": {
+          "_": "18:00'e gerçek sn, medyan (§2.1: 600–620, m55 tavanı ve boss giriş kartları dahil; bot terfi kartını beklemeden seçer)",
+          "zayif,orta,guclu": [600, 620]
+        },
+        "ivEvDev": {
+          "_": "imza olay / elit / boss başlangıcının tablo saatinden en büyük sapması, oyun sn (§2.3 kabul 1: ±2)",
+          "zayif,orta,guclu": [0, 2]
+        },
+        "ivBreath": {
+          "_": "nefes satırında açılan grup dökümü, koşu başı ortalama (§2.3 kabul 2: 0)",
+          "zayif,orta,guclu": [0, 0]
+        },
+        "ivAlive17": {
+          "_": "17:00–18:00 canlı düşman sayısı, koşu medyanlarının medyanı (§2.3 kabul 4: orta ≥ 180)",
+          "orta": [180, null]
+        },
+        "ivDeathMed": {
+          "_": "ölüm saati medyanı, oyun t (18:00'e ulaşan 900 sayılır; §2.3 kabul 5: zayıf 13:00–15:00 = 400–600, orta 15:30–17:30 = 650–850)",
+          "zayif": [400, 600],
+          "orta": [650, 850]
+        },
+        "ivReach": { "_": "18:00'e ulaşma oranı (bilgi, yargısız)", "zayif,orta,guclu": [null, null] }
+      }
+    },
     "_profiles": "bot profilleri (Faz A ayar turu, Cenk 2026-12-03: \"çok kolay\"): gerçek oyuncu eski güçlü profil kadar oynuyor. zayıf = yeni oyuncu (dövüşür, az toplar, hasarı ×2 alır, kurgusu rastgeleden zayıf: DMGX 0,8), orta = Cenk'in alt sınırı (eski güçlü: toplar + iyi kurgu vekili DMGX 2), güçlü = usta (DMGX 3). Ulti otomatik (ULTI=1). Playtest kaydı (T23) gelince profiller Cenk'in sayılarıyla eşlenir; ölçü adları aynı",
     "profiles": {
       "zayif": {

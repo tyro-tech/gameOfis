@@ -111,6 +111,20 @@ const WDJ = JSON.parse(readFileSync(new globalThis.URL('../src/data/wd.json', im
 if (START && !WDJ[START]) throw new Error(`START: bilinmeyen silah ${START}`);
 const START_IDS = START ? [START, ...Object.keys(WDJ).filter((id) => WDJ[id].base === START)] : [];
 const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
+// IV=1 (ADR 0022): Survivor Mülakat Günü (10 dk, takvimsiz; `?iv=1` + sahne verisi `iv`). Koşu başı `iv` ölçüsü: 18:00'e
+// gerçek sn (`rt900`), imza olay/elit/boss başlangıç sapması, nefes satırında grup dökümü, 17:00 sonrası canlı sayı
+const IV = process.env.IV === '1';
+/** survivor.json nefes satırları [t0, t1) oyun sn (satırın saati → sonraki satır) */
+const SVJ = JSON.parse(
+  readFileSync(new globalThis.URL('../src/data/survivor.json', import.meta.url), 'utf8'),
+);
+const hmT = (s) => {
+  const [h, m] = s.split(':').map(Number);
+  return (h - 9) * 100 + (m / 60) * 100;
+};
+const BREATH = SVJ.rows
+  .map((r, i, a) => (r.breath ? [hmT(r.at), a[i + 1] ? hmT(a[i + 1].at) : 900] : null))
+  .filter(Boolean);
 const OTM = process.env.MODE === 'overtime',
   ENTRY = process.env.ENTRY === 'stay' ? 'stay' : 'title';
 /** fazla mesai gerçek süre üst sınırı (sn; stay'de günün süresi dahil) */
@@ -131,6 +145,7 @@ await pg.goto(
     (process.env.BL === '1' ? '&bosslead=1' : process.env.BL === '0' ? '&bosslead=0' : '') + // BL1/BL2 Boss lider
     (process.env.GROUPS === '1' ? '&groups=1' : process.env.GROUPS === '0' ? '&groups=0' : '') + // F6L grup doğuşu
     (process.env.WALLS === '1' ? '&walls=1' : process.env.WALLS === '0' ? '&walls=0' : '') + // E6 duvar çarpışması
+    (IV ? '&iv=1' : '') +
     (FAZ2 ? '&faz2' : '') +
     (FAZ3 ? '&faz3' : '') +
     (GOALS || CONTRACT || F3
@@ -225,13 +240,19 @@ for (const K of STRESS)
             deep((await import(`/src/data/${k}.json?import`)).default, v);
         }, TUNE);
       await pg.evaluate(
-        ([persona, seed, OVR, agenda, curse, ot]) => {
+        ([persona, seed, OVR, agenda, curse, ot, iv]) => {
           if (OVR?.[persona]) Object.assign(window.__ofisData.PERSONA[persona], OVR[persona]);
-          window.__ofis.scene
-            .getScene('Title')
-            .scene.start('Game', { persona, seed, manual: true, agenda, curse, ot: ot || undefined });
+          window.__ofis.scene.getScene('Title').scene.start('Game', {
+            persona,
+            seed,
+            manual: true,
+            agenda,
+            curse,
+            ot: ot || undefined,
+            iv: iv || undefined,
+          });
         },
-        [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null],
+        [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null, IV],
       );
       await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
       // MODFX: dal fx denemesi (aynı modül örneği: oyun aynı wd.json nesnesini okur)
@@ -265,6 +286,7 @@ for (const K of STRESS)
           VAC,
           WALLBOT,
           DENS,
+          BREATH,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -422,6 +444,21 @@ for (const K of STRESS)
           const blk = { n: 0, b: 0, w: 0 };
           // DENS (T7): görüş kutusu yoğunluk serisi
           const dens = [];
+          // IV (ADR 0022): mülakat kartı atlanır; grup dökümü sayacı (nefes satırında olmamalı, §2.3 kabul 2)
+          const ivm = BREATH && G.iv ? { rt900: null, pours: 0, breathPours: 0, alive17: [] } : null;
+          if (ivm) {
+            G.iv.card = 0;
+            const ws = G.waves?.step?.bind(G.waves);
+            if (ws)
+              G.waves.step = (t, o) => {
+                const out = ws(t, o);
+                if (out.length) {
+                  ivm.pours++;
+                  if (BREATH.some(([a, b]) => t >= a && t < b)) ivm.breathPours++;
+                }
+                return out;
+              };
+          }
           // fazla mesai ölçümü: saat başı süre (sn), boss süresi, seçilen lanetler, gün kazanıldı mı (stay)
           const ot = { hourAt: [0], bossAt: {}, bossSecs: {}, curses: [], dayWin: false, lastHour: 1 };
           for (; f < LIMIT / dt; f++) {
@@ -618,6 +655,11 @@ for (const K of STRESS)
                 y0 = p.y;
               G.step(dt);
               if (G.revealing) revEnd = G.rt;
+              if (ivm) {
+                if (ivm.rt900 == null && G.t >= 900) ivm.rt900 = +((f + 1) * dt).toFixed(2);
+                if (G.t >= 800 && G.t < 900 && f % 10 === 0)
+                  ivm.alive17.push(G.en.filter((e) => !e.dead).length);
+              }
               if (j) {
                 const want = p.spd * dt;
                 blk.n++;
@@ -757,6 +799,21 @@ for (const K of STRESS)
             bossDead,
             win: G.over && G.t >= 900,
             stuck: !G.over,
+            iv: ivm
+              ? {
+                  rt900: ivm.rt900,
+                  done: !!G.iv?.done,
+                  met: !!G.iv?.met,
+                  hidden: !!G.iv?.hidden,
+                  endured: +(G.iv?.finale?.T ?? 0).toFixed(1),
+                  pours: ivm.pours,
+                  breathPours: ivm.breathPours,
+                  alive17: ivm.alive17.length
+                    ? [...ivm.alive17].sort((a, b) => a - b)[Math.floor(ivm.alive17.length / 2)]
+                    : null,
+                  log: G.iv?.log ?? [],
+                }
+              : null,
             wallBlk: blk.n ? +(blk.b / blk.n).toFixed(4) : 0, // E6b takılma (adım oranı, her nedenden)
             wallHit: blk.n ? +(blk.w / blk.n).toFixed(4) : 0, // E6b duvar takılması (adım oranı, duvara değen)
             secs: Math.round(f * dt),
@@ -843,6 +900,7 @@ for (const K of STRESS)
           VAC,
           WALLBOT,
           DENS,
+          IV ? BREATH : null,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler
