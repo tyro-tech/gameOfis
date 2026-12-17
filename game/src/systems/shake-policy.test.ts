@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 /** izinli dosyalar ve çağrı tavanı (büyük olaylar); listede olmayan dosyada sarsıntı yok */
 const ALLOW: Record<string, number> = {
   'src/scenes/GameScene.ts': 2, // boss ölümü, oyuncu hasarı
-  'src/scenes/UIScene.ts': 2, // mesai sonu damgası, evrim töreni
+  'src/scenes/UIScene.ts': 3, // mesai sonu damgası, evrim töreni, Survivor evrimli zarf kaşesi (G/D, töreninin yerine)
   'src/scenes/HeroIntroScene.ts': 1, // kahraman tanıtımı
   'src/systems/bosses.ts': 2, // boss girişi, boss saldırısı (veri `fx.shake`)
   'src/systems/boss-lead-fx.ts': 1, // boss öfkesi

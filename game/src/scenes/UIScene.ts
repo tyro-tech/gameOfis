@@ -2,6 +2,12 @@ import Phaser from 'phaser';
 import { leadTag } from '../systems/boss-lead-fx';
 import { DPR, uiCamera, uiK, view, shakeCss } from '../platform/screen';
 import { Haptic } from '../platform/haptics';
+import { envText, cardEvoHint } from '../systems/evo-zarf';
+import { zarfLine, type ZarfShow } from '../systems/evo-zarf-fx';
+/** G/D: iki damga (zarf kaşesi, ONAYLANDI, terfi ritüeli mührü) arası en az bu kadar (CEO 2026-12-18) */
+const STAMP_GAP_MS = 1500;
+/** Zarf kaşesi zaman çizelgesi (ms): zarf belirir → kaşe iner → bekler → söner (toplam ~1,3 sn, D: 1–1,5 sn) */
+const ZARF_MS = { env: 120, slam: 140, fadeAt: 1000, fade: 300 } as const;
 import { Audio } from '../systems/audio';
 import { Crash } from '../systems/crash';
 import { uiInsets as insets } from '../platform/screen';
@@ -175,7 +181,15 @@ export interface OverMsg {
   /** Faz 3 R21: Günün Vakası sonucu (yalnız Vaka koşusunda; ayrı tutanak `ui/daily-ui.ts`) */
   daily?: DailyOverMsg;
   /** ADR 0022 Survivor Mülakat Günü: tutanak "Aday Değerlendirme Formu", gizli son paneli */
-  iv?: { done: boolean; hidden: boolean; badgeNew: boolean; endure: number; idle: number };
+  /** `hint`: G karne ipucu (onaylı `envelope.json hint`, {a}/{b} dolu); yoksa satır yok */
+  iv?: {
+    done: boolean;
+    hidden: boolean;
+    badgeNew: boolean;
+    endure: number;
+    idle: number;
+    hint?: string | null;
+  };
 }
 import { HERO_COL } from '../ui/heroArt';
 import { COL, FONT_BODY, FONT_PIX, FONT_VHS, button } from '../ui/theme';
@@ -518,12 +532,24 @@ export class UIScene extends Phaser.Scene {
       this.tweens.add({ targets: flashR, alpha: 0, duration: 260, ease: 'Quad.Out' });
     };
     // T30f: terfi formunda onay zinciri oynadıysa dünyada ikinci damga yok (H'de tek damga)
-    const onCeremony = (label: string) => this.time.now - this.ritualAt > 1500 && this.ceremonyStamp(label);
+    // G/D: zarf kaşesi son 1,5 sn'de basıldıysa ONAYLANDI da yok (CEO 2026-12-18: iki damga üst üste gelmez)
+    const onCeremony = (label: string) =>
+      this.time.now - this.ritualAt > STAMP_GAP_MS &&
+      this.time.now - this.zarfAt > STAMP_GAP_MS &&
+      this.ceremonyStamp(label);
+    const onZarf = (z: ZarfShow) => {
+      this.zarfQ.push(z);
+      this.pumpZarf();
+    };
+    this.zarfQ = [];
+    this.zarfAt = -1e9;
     this.g.events.on('flash', onFlash);
     this.g.events.on('ceremony', onCeremony);
+    this.g.events.on('zarf', onZarf);
     this.events.once('shutdown', () => {
       this.g.events.off('flash', onFlash);
       this.g.events.off('ceremony', onCeremony);
+      this.g.events.off('zarf', onZarf);
     });
     // H2 (Cenk 2026-12-08: "yürürken konuşma baloncukları titremesin"): balon, boss plakası/oku ve hasar sayısı
     // dünya bu karede ilerleyip sprite'lar yerine konduktan SONRA kurulur. Phaser sahneleri ters sırayla günceller
@@ -2928,7 +2954,9 @@ export class UIScene extends Phaser.Scene {
    * Denetim 2026-11-30: evrim yolu yalnız kart metnindeydi, oyuncu evrime nasıl gideceğini görmüyordu.
    */
   private evoHint(o: CardOption) {
-    return evoHint(this.g, o); // saf kural: systems/progression.ts (T29: evrim hazırsa rozet yok)
+    // saf kural: systems/progression.ts (T29: evrim hazırsa rozet yok); G: zarf kuralında tarif bilinmiyorsa çip yok
+    const r = this.g.evoRule;
+    return r ? Save.apply((sv) => cardEvoHint(this.g, o, r, sv)) : evoHint(this.g, o);
   }
   /**
    * Kart ikonu (plakanın içi, hedef `px`): silah/pasif/evrim/iyileştirme pixel ikon (ui/icons.ts, tam sayı ölçek);
@@ -3247,6 +3275,7 @@ export class UIScene extends Phaser.Scene {
       depts,
       ortak,
       evo: this.evoHint(o),
+      evoTxt: this.g.evoRule ? envText('chip') : undefined,
       branch: o.kind === 'mod' ? o.br : undefined,
       key,
       icon: (x, y, px) => this.cardIcon(o, x, y, info.icon, px),
@@ -3385,6 +3414,119 @@ export class UIScene extends Phaser.Scene {
     );
     return this.add.container(0, 0, [g, t]).setAngle(angle).setSize(w, h);
   }
+  /** G/D: sıradaki zarf kaşesi; önceki damgadan (zarf ya da terfi ritüeli) `STAMP_GAP_MS` geçmeden basılmaz, bekler. */
+  private pumpZarf() {
+    if (!this.zarfQ.length || this.zarfWait) return;
+    const wait = Math.max(this.zarfAt, this.ritualAt) + STAMP_GAP_MS - this.time.now;
+    if (wait > 0) {
+      this.zarfWait = this.time.delayedCall(wait, () => {
+        this.zarfWait = undefined;
+        this.pumpZarf();
+      });
+      return;
+    }
+    this.zarfStamp(this.zarfQ.shift()!);
+    this.pumpZarf();
+  }
+  /**
+   * Zarf açılış anı (D, survivor-mode §4.2; ~1,3 sn, ekran açmaz, dünya akar): zarf (atlas `zarf_0`, tam sayı ölçek)
+   * belirir, "GELEN EVRAK" kaşesi üstüne iner (ONAYLANDI ile aynı damga çizimi), mürekkep sıçrar; altında oyun saati,
+   * evrim/3'lü satırı ve öğeler; söner. Boss sahadayken de aynı (HUD çubuğu ve bildirimlere dokunmaz).
+   */
+  private zarfStamp(z: ZarfShow) {
+    const { width: W, height: H } = view(this),
+      now = this.time.now,
+      calm = reducedMotion(),
+      cx = Math.round(W / 2),
+      cy = Math.round(H * 0.62), // ceremonyStamp ile aynı yer: kahramanın altında, evrim balonunu örtmez
+      k = Math.max(2, Math.min(4, Math.floor(W / 120))), // zarf ölçeği (tam sayı): telefon 3, PC 4
+      line = zarfLine(z),
+      root = this.add.container(0, 0).setDepth(4),
+      env = this.add
+        .image(cx, cy - 2, 'sp', 'zarf_0')
+        .setScale(k)
+        .setAlpha(0),
+      m = this.stampMark(envText('stamp'), 26).setPosition(cx, cy).setAlpha(0).setScale(2.6),
+      sub = (y: number, txt: string, size: number, color: string, pix = false) =>
+        this.add
+          .text(cx, y, txt, {
+            fontFamily: pix ? FONT_PIX : FONT_BODY,
+            fontSize: `${size}px`,
+            fontStyle: pix ? '700' : '800',
+            color,
+            stroke: '#15171c',
+            strokeThickness: 3,
+            align: 'center',
+            wordWrap: { width: Math.min(W - 32, 360), useAdvancedWrap: true },
+          })
+          .setOrigin(0.5, 0)
+          .setAlpha(0);
+    root.add([env, m]);
+    let y = Math.round(cy + m.height / 2 + 8);
+    const clock = sub(y, this.nowClock(), 16, '#ff8a9a', true); // CEO 2026-12-18: kaşenin altında oyun saati
+    y += Math.round(clock.height) + 4;
+    const texts = [clock];
+    if (line) {
+      const t = sub(y, line, 14, '#f4f0e6');
+      texts.push(t);
+      y += Math.round(t.height) + 2;
+    }
+    if (z.evo || z.triple) texts.push(sub(y, z.items.join('  +  '), 13, '#ffd84d'));
+    root.add(texts);
+    this.zarfAt = now;
+    this.zarfLast = { at: now, label: envText('stamp'), clock: clock.text, line, items: z.items, k };
+    this.zarfShown++;
+    this.tweens.add({ targets: env, alpha: 1, y: cy - 8, duration: ZARF_MS.env });
+    this.tweens.add({
+      targets: m,
+      scale: 1,
+      alpha: 1,
+      delay: ZARF_MS.env,
+      duration: ZARF_MS.slam,
+      ease: 'Quad.In',
+      onComplete: () => {
+        Audio.sfx('stamp');
+        Haptic.medium();
+        // sarsıntı yalnız evrimli zarfta (ONAYLANDI töreninin yerine geçer; ikramiye zarfı sarsmaz, F5S)
+        if (!calm && z.evo) shakeCss(this.g.cameras.main, 120, 2);
+        this.inkSplat(root, cx, cy, m.width, m.height, calm);
+        this.tweens.add({ targets: texts, alpha: 1, duration: 120 });
+      },
+    });
+    this.time.delayedCall(ZARF_MS.fadeAt, () =>
+      this.tweens.add({
+        targets: root,
+        alpha: 0,
+        duration: ZARF_MS.fade,
+        onComplete: () => root.destroy(),
+      }),
+    );
+  }
+  /** Kaşe mürekkebi: damga kenarından 6 küçük kare dışa sıçrar, söner (azaltılmış harekette yok). */
+  private inkSplat(
+    root: Phaser.GameObjects.Container,
+    cx: number,
+    cy: number,
+    w: number,
+    h: number,
+    calm: boolean,
+  ) {
+    if (calm) return;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4,
+        x0 = Math.round(cx + Math.cos(a) * (w / 2)),
+        y0 = Math.round(cy + Math.sin(a) * (h / 2)),
+        d = this.add.rectangle(x0, y0, 3, 3, 0xd63a52).setOrigin(0.5);
+      root.add(d);
+      this.tweens.add({
+        targets: d,
+        x: Math.round(x0 + Math.cos(a) * 14),
+        y: Math.round(y0 + Math.sin(a) * 10),
+        alpha: 0,
+        duration: 260,
+      });
+    }
+  }
   /** Evrim töreni: ekranın ortasına (kahraman) büyük damga çakılır, kısa kalır, söner. */
   private ceremonyStamp(label: string) {
     const { width: W, height: H } = view(this),
@@ -3502,8 +3644,18 @@ export class UIScene extends Phaser.Scene {
     // sonra Faz 2 ilk-kezleri (Tadil, departman, takaslı). Kapsam Dışı modunda talimat satırı onaylı ipucu.
     const tips = (Save.data.tips ??= []),
       terfiTip = !kmode && !again && !tips.includes('terfi'),
-      evoTip =
-        !kmode && !again && !terfiTip && !hintSeen(tips, 'evoCandidate') && items.some((o) => this.evoHint(o))
+      // G: zarf kuralında evrim adayı satırı yönlendirme (kartla gelmez, 12:00 sonrası zarfla); tarif gizliyken de
+      // gösterilir (oyuncu mekaniği burada öğrenir), ayrı bayrak `evoZarf` (Hikâye'de görülen ipucu onu yutmasın)
+      zarfTip = !!g.evoRule && !kmode && !again && !terfiTip && !tips.includes('evoZarf'),
+      evoTip = zarfTip
+        ? items.some((o) => evoHint(g, o))
+          ? envText('card')
+          : null
+        : !kmode &&
+            !again &&
+            !terfiTip &&
+            !hintSeen(tips, 'evoCandidate') &&
+            items.some((o) => this.evoHint(o))
           ? hintText('evoCandidate')
           : null,
       f2Tip: F2HintId | null =
@@ -3528,7 +3680,13 @@ export class UIScene extends Phaser.Scene {
     const markTip = (shown: boolean) => {
       if (!(terfiTip || evoTip || f2Tip || (kmode && !hintSeen(tips, 'kapsam')))) return;
       if (!shown && (terfiTip || evoTip || f2Tip)) return;
-      const k = terfiTip ? 'terfi' : evoTip ? flagOf('evoCandidate') : (f2Tip ?? 'kapsam');
+      const k = terfiTip
+        ? 'terfi'
+        : evoTip
+          ? zarfTip
+            ? 'evoZarf'
+            : flagOf('evoCandidate')
+          : (f2Tip ?? 'kapsam');
       if (!tips.includes(k)) tips.push(k);
       Save.write();
     };
@@ -4425,6 +4583,19 @@ export class UIScene extends Phaser.Scene {
   private promoNotes = new Map<string, string | null>();
   /** son evrim ritüelinin bittiği an (dünyadaki ONAYLANDI damgası bastırılır) */
   private ritualAt = -1e9;
+  /** G/D zarf kaşesi: son basılış, kuyruk, bekleme; test/kare aracı `zarfLast`, `zarfShown` okur */
+  private zarfAt = -1e9;
+  private zarfQ: ZarfShow[] = [];
+  private zarfWait?: Phaser.Time.TimerEvent;
+  zarfLast: {
+    at: number;
+    label: string;
+    clock: string;
+    line: string | null;
+    items: string[];
+    k: number;
+  } | null = null;
+  zarfShown = 0;
   private get pRng() {
     const k = Save.seedKey();
     return (this.promoRng ??= layerRng('promo', this.g.persona, k.day, k.runs));
@@ -5062,6 +5233,7 @@ export class UIScene extends Phaser.Scene {
       ? [
           r.iv.idle > 0 ? IV.sys.idle.replace('{n}', String(r.iv.idle)) : null,
           r.iv.hidden ? `Sicil: ${IV.sys.badge}` : null,
+          r.iv.hint ?? null,
         ].filter((x): x is string => !!x)
       : [];
     for (const l of ivLines)
