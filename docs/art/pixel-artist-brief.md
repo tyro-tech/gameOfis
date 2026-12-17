@@ -2,7 +2,7 @@
 title: Pixel Artist Brief
 owner: artist
 status: living
-updated: 2026-12-12
+updated: 2026-12-18
 ---
 
 # OF!İŞ — Pixel Artist Brief
@@ -116,7 +116,7 @@ Silah efektleri en çok tekrarlanan görsellerdir; az kareyle net olmalı ve dü
 | Post-it Yörüngesi | Sarı post-it (8×8) | — |
 | Kaşe Damgası | Kırmızı "RED" damga 3 kare | — |
 | Yaka Kartı Kırbacı | Mavi ip + kart (6×8) | Yönetici Kartı (siyah-altın) |
-| Kartvizit | Dönen kart (7×5) | Altın Kartvizit (bumerang) |
+| Kartvizit | Dönen kart: kare 15×11, yüz 13×9, 4 kare (yüz, 3/4, kenar 5 px, arka yüz); açık mavi `#8fb8ff` (ışık `#bcd6f0`, gölge `#5b8cff`, lacivert yazı `#2c3e66`), isabet çizgisi mavi | Altın Kartvizit (bumerang): aynı ölçü, altın `#ffd84d` (beyaz ışık kenarı, gölge `#e3bf55`, yazı `#8a6d00`), isabet altın + beyaz parıltı |
 | Excel Makrosu | Yeşil hücre zinciri | Pivot Tablo |
 | Sunum Lazeri | Kırmızı ışın + nokta | Projeksiyon (3 geniş ışın) |
 | Kariyer Postu | Mavi kariyer kartı düşer, beğeni patlaması | Viral Post |
