@@ -18,6 +18,7 @@ import {
   siziSpeed,
   sweepDir,
   sweepPlan,
+  trickleStep,
 } from './interview';
 
 const S = SURVIVOR;
@@ -181,5 +182,53 @@ describe('Sizi Ararız rengi (bossHex)', () => {
   it('boss renkleri ve bilinmeyen tip eskisi gibi', () => {
     for (const [t, hex] of Object.entries(BOSSC)) expect(bossHex(t)).toBe(hex);
     expect(bossHex('yok')).toBe('#ff5d73');
+  });
+});
+
+describe('damla doğuş (trickle, atılan düşman)', () => {
+  const S = {
+    rows: [
+      { at: '09:00', types: ['zombie'], min: 10, gap: 1 },
+      { at: '12:00', types: ['zombie'], min: 10, gap: 1 },
+      { at: '13:00', types: ['zombie'], min: 10, gap: 1, breath: true },
+      { at: '13:30', types: ['zombie'], min: 10, gap: 1 },
+    ],
+    trickle: [{ type: 'dasher', from: '12:00', every: 10, max: 2 }],
+  } as Pick<SurvivorData, 'rows' | 'trickle'>;
+  const at = (h: string) => hm(h);
+
+  it('from saatinden önce doğmaz, sonra her every sn bir tane', () => {
+    const tm: number[] = [];
+    expect(trickleStep(at('11:30'), 30, tm, () => 0, S)).toEqual([]);
+    expect(tm[0]).toBe(0);
+    let out: string[] = [];
+    for (let i = 0; i < 9; i++) out = out.concat(trickleStep(at('12:10'), 1, tm, () => 0, S));
+    expect(out).toEqual([]);
+    expect(trickleStep(at('12:10'), 1, tm, () => 0, S)).toEqual(['dasher']);
+  });
+
+  it('canlı tavanda doğmaz, sayaç bekler; yer açılınca hemen gelir', () => {
+    const tm = [0];
+    for (let i = 0; i < 30; i++) expect(trickleStep(at('12:20'), 1, tm, () => 2, S)).toEqual([]);
+    expect(tm[0]).toBe(10);
+    expect(trickleStep(at('12:20'), 0.01, tm, () => 1, S)).toEqual(['dasher']);
+  });
+
+  it('nefes satırında doğmaz; bozuk girdi boş', () => {
+    const tm = [9.9];
+    expect(trickleStep(at('13:10'), 5, tm, () => 0, S)).toEqual([]);
+    expect(trickleStep(NaN, 5, tm, () => 0, S)).toEqual([]);
+    expect(trickleStep(at('13:40'), 0, tm, () => 0, S)).toEqual([]);
+    expect(trickleStep(at('13:40'), 0.2, tm, () => 0, S)).toEqual(['dasher']);
+  });
+
+  it('trickle yoksa hiçbir şey', () => {
+    expect(trickleStep(at('15:00'), 100, [], () => 0, { rows: S.rows })).toEqual([]);
+  });
+
+  it('gerçek veri: atılan düşman 12:00 sonrası, az sayıda', () => {
+    const d = SURVIVOR.trickle!.find((x) => x.type === 'dasher')!;
+    expect(hm(d.from)).toBeGreaterThanOrEqual(hm('12:00'));
+    expect(d.max).toBeLessThanOrEqual(4);
   });
 });

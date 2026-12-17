@@ -75,6 +75,8 @@
   "warn": 1.2,
   "mark": 1.5,
   "stream": 4,
+  "_trickle": "damla doğuş (survivor gap §2.B, Cenk 2026-12-18): from saatinden sonra her every gerçek sn bir type (ekran dışı halkadan), canlı en çok max; nefes satırında ve 18:00 finalinde doğmaz. Atılan düşman: ed.json dasher.",
+  "trickle": [{ "type": "dasher", "from": "12:00", "every": 10, "max": 4 }],
   "_finale": "§3.2 Sizi Ararız: clear temizlik (sn), card kısa giriş kartı sınırı (sn), first ilk doğuş (T), every yeni doğuş aralığı, max en çok sayı, spd0/spdUp/spdEvery/spdMax hız (oyuncu hızı katı), hp = hpK × CEO canı × (sv / svDiv), hitCap vuruş başına can payı tavanı, revive dirilme can oranı / dokunulmazlık / geri itme (sn), pay dayanma primi her payEvery sn +payStep (en çok payMax), slow ulti yavaşlatma etkisi, sc sprite ölçeği, tint renk.",
   "finale": {
     "clear": 0.6,

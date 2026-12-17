@@ -64,6 +64,8 @@ export interface EnemyEntry {
   lose?: string;
   /** ofis böceği kartı (tür + tek satır), onaylı metin data/bugs.json */
   bug?: { tur: string; line: string };
+  /** El Kitabı satırı (onaylı, `ed.json line`) */
+  line?: string;
 }
 export interface BossEntry {
   id: string;
@@ -132,6 +134,7 @@ export function catalogEntries(): CatalogEntries {
         ...(SAY[id] ? { says: SAY[id] } : {}),
         ...(LOSE[id] ? { lose: LOSE[id] } : {}),
         ...(b ? { bug: { tur: b.tur, line: b.line } } : {}),
+        ...(E.line ? { line: E.line } : {}),
       };
     });
   const bosses = Object.keys(BOSSC).map((id): BossEntry => {

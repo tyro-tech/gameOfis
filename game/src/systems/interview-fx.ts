@@ -32,6 +32,7 @@ import {
   siziSpeed,
   sweepDir,
   sweepPlan,
+  trickleStep,
   type SiziState,
 } from './interview';
 import { ivOf } from './interview-result';
@@ -86,6 +87,8 @@ export interface IvRun {
   pend: { at: number; fn: () => void }[];
   /** imza olay / elit / boss başlangıç kaydı (oyun sn: plan `at`, gerçekleşen `t`; bot kapısı §2.3 kabul 1) */
   log: { id: string; at: number; t: number }[];
+  /** damla doğuş sayaçları (`survivor.json trickle`, `trickleStep`) */
+  trk: number[];
   rng: Rng;
 }
 
@@ -108,6 +111,7 @@ export function newIvRun(seed: number): IvRun {
     marks: [],
     pend: [],
     log: [],
+    trk: [],
     rng: streamRng(seed, 'iv:fx'),
   };
 }
@@ -342,7 +346,16 @@ export function ivTick(g: GameScene, iv: IvRun, raw: number, wdt: number) {
   iv.marks = iv.marks.filter((m) => m.t < m.T);
   iv.warns = iv.warns.filter((w) => now < w.until && (w.ang !== undefined || w.members.some((e) => !e.dead)));
   const F = iv.finale;
-  if (!F) return;
+  if (!F) {
+    // damla doğuş (atılan düşman): tavan doluysa sayaç bekler
+    const alive = (k: string) => {
+      let n = 0;
+      for (const e of g.en) if (e.type === k && !e.dead) n++;
+      return n;
+    };
+    for (const ty of trickleStep(g.t, raw, iv.trk, alive)) if (!g.full(BAL.enemy.cap)) g.spawnRing(ty);
+    return;
+  }
   if (iv.ending >= 0) {
     if ((iv.ending -= raw) <= 0) {
       iv.ending = -1;

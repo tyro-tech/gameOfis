@@ -241,6 +241,8 @@ import {
   type LvState,
 } from '../systems/card-pace';
 import { BossHush, bossUp, eventKind, hushVerdict, noticeKind, type HushNow } from '../systems/boss-hush';
+import { dashContact, dashStep, newDash, type DashSt } from '../systems/dasher';
+import { dashGlow, drawDashTells } from '../systems/dasher-fx';
 import {
   bossAI,
   bossAtk,
@@ -453,6 +455,8 @@ export interface Enemy {
   /** Fazla Mesai: saatin iş yükü bütçesinden doğdu (öldürülünce iş yüküne sayılır); kurul üyesi rengi */
   otb?: boolean;
   tint0?: number;
+  /** atılan düşman durumu (systems/dasher.ts; yalnız `ED[type].dash` olan tipte) */
+  dsh?: DashSt;
   x: number;
   y: number;
   hp: number;
@@ -986,6 +990,10 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   /** Survivor Mülakat Günü (ADR 0022; `RunConfig.iv`): kart, imza olaylar, 18:00 finali; kapalıyken null */
   iv: IvRun | null = null;
   private ivG: Phaser.GameObjects.Graphics | null = null;
+  /** atılan düşmanın yer hattı (systems/dasher-fx.ts; ilk atılan düşmanda kurulur) */
+  private dashG: Phaser.GameObjects.Graphics | null = null;
+  /** atılan düşman sayaçları (bot DUMP `iv.dash`: uyarı, atılma, temas eden atılma) */
+  dashStat = { tele: 0, go: 0, hit: 0 };
   rule = 'pzt';
   /**
    * Sürükle-yürü joystick'i (CSS px). `id`: onu başlatan parmak (Phaser pointer id); yalnız o parmağın hareketi ve
@@ -1290,6 +1298,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (this.iv)
       Object.assign(this, { rule: 'pzt', ws: weekScale(1), mod: null, morn: null, scale_: SURVIVOR.scale });
     this.trailG = this.add.graphics().setDepth(-900);
+    // tembel kurulan zemin çizimleri: sahne yeniden başlayınca eskisi yok edilmiş olur (görüntü listesi temizlenir)
+    this.ivG = this.dashG = null;
+    this.dashStat = { tele: 0, go: 0, hit: 0 };
     // Gün Defteri (ADR 0021): dünkü olayların bayrakları ve etiket takma adları; `murat.kus` bugün Murat Bey'in elden çayını azaltır
     {
       const dc = this.tut || this.tutorial || this.iv ? {} : dayCtx(),
@@ -1770,6 +1781,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       spr,
     };
     if (d.thief) e.stolen = 0;
+    if (d.dash) e.dsh = newDash(); // atılan düşman (RNG tüketmez)
+    if (d.tint) e.tint0 = parseInt(d.tint.slice(1), 16); // yer tutucu görünüm
     if (e.boss)
       Object.assign(e, {
         name: d.name,
@@ -3000,7 +3013,26 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         dy /= d;
         const sp = e.spd * bugSpeed(e, e.slow > 0) * slowMul(e) * (ls ? ls.k : 1);
         let [vx, vy] = bugSteer(e, dx, dy, [dx * sp, dy * sp]);
-        if (e.boss) {
+        if (e.dsh && D.dash && !e.ally && !ls) {
+          // atılan düşman: dur → uyarı (yön kilitli) → düz atıl → yorgun; yavaşlatmalar atılmayı da yavaşlatır
+          const was = e.dsh.st,
+            m = dashStep(e.dsh, D.dash, e.x, e.y, tx, ty, dt, e.spd > 0 ? sp / e.spd : 1);
+          if (m.tele) this.dashStat.tele++;
+          if (m.k === 'dash' && was === 'tele') this.dashStat.go++;
+          if (m.k === 'stop') {
+            vx = vy = 0;
+            dx = e.dsh.ux;
+          } else if (m.k === 'dash') {
+            vx = m.vx;
+            vy = m.vy;
+            dx = e.dsh.ux;
+          } else if (m.k === 'slow') {
+            vx *= D.dash.tiredMul;
+            vy *= D.dash.tiredMul;
+          }
+          if (m.tele && D.dash.say && this.speech.ambientFree() && this.lineRng.next() < (D.dash.sayP ?? 0))
+            this.enemySay(e, D.dash.say); // onaylı balon, en çok sayP; ortam balonu kuralı
+        } else if (e.boss) {
           const m = bossAI(this, e, dt);
           if (m === 'dash') {
             vx = e.ddx! * e.spd * dashMul(e);
@@ -3017,7 +3049,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         e.kbx -= e.kbx * dec;
         e.kby -= e.kby * dec;
         if (Math.abs(dx) > 0.15) e.face = dx < 0 ? -1 : 1;
-        if (!e.boss && !e.chain && !D.collect && !e.lead && Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5) {
+        if (
+          !e.boss &&
+          !e.chain &&
+          !D.collect &&
+          !e.lead &&
+          (!e.dsh || e.dsh.st === 'walk') &&
+          Math.hypot(e.x - p.x, e.y - p.y) > R * 1.5
+        ) {
           const a = Math.atan2(p.dy, p.dx) + (this.rng.next() - 0.5) * 2;
           e.x = p.x + Math.cos(a) * R;
           e.y = p.y + Math.sin(a) * R;
@@ -3039,7 +3078,16 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       // Neyse Hale: bildirim düşmanları (grup, reply-all, toplantı, "bir dakika") ona dokunamaz
       const muted =
         (this.persona === 'hale' && NOTIFY.has(e.type)) || (this.persona === 'nuri' && e.type === 'yalaka');
-      if (cd < e.r + 6 && e.dmg > 0 && !muted) {
+      // atılan düşman: atılırken ilk temasta bir kez `hit` (sürekli temas yerine); uyarısız atılma yok (dasher.ts)
+      const dashing = e.dsh?.st === 'dash';
+      if (dashing && cd < e.r + 6 && !muted) {
+        const h = dashContact(e.dsh!, D.dash!);
+        if (h > 0) {
+          this.dashStat.hit++;
+          this.damagePlayer(h * (e.dmgMul ?? 1), e.type, 'dash');
+        }
+      }
+      if (!dashing && cd < e.r + 6 && e.dmg > 0 && !muted) {
         // zaaf (karakter dosyası): o düşmandan alınan hasar +%20
         const td =
           e.dmg *
@@ -3049,7 +3097,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
           (e.dmgMul ?? 1); // Faz E: sakin toplantı ×0,85, öfkeli ×1,2
         touch += td;
         if (this.hurtTap) {
-          const k = e.boss ? `btouch:${e.type}` : 'touch';
+          const k = e.boss ? `btouch:${e.type}` : e.dsh ? `touch:${e.type}` : 'touch';
           (touchBy ??= {})[k] = (touchBy[k] ?? 0) + td;
         }
         if (e.dmg > worst) {
@@ -3214,7 +3262,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       this.bubbleT = 1.8 + this.rng.next() * 1.4;
       // ofis böcekleri kendi tetikleriyle konuşur (systems/bugs.ts: balon sınırı, ortak bekleme)
       const vis = this.en.filter(
-        (e) => !e.line && !e.boss && !e.seg && !ED[e.type].bug && this.onScreen(e, -20),
+        (e) => !e.line && !e.boss && !e.seg && !e.dsh && !ED[e.type].bug && this.onScreen(e, -20),
       );
       if (vis.length && this.speech.ambientFree()) this.enemySay(this.rng.pick(vis), undefined, true);
     }
@@ -3237,6 +3285,8 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     const p = this.p;
     if (!p) return;
     if (this.iv) ivDraw(this, this.iv, (this.ivG ??= this.add.graphics().setDepth(-899)));
+    if (this.dashG || this.en.some((e) => e.dsh))
+      drawDashTells((this.dashG ??= this.add.graphics().setDepth(-898)), this.en);
     const z = this.cameras.main.zoom; // canlılar 1 cihaz pikseli ızgarasında (systems/pixel-cam.ts)
     this.fxUp = upScale(z);
     for (const e of this.en) {
@@ -3259,13 +3309,15 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       }
       // vuruş: beyaz parlama + hafif ezilme (squash), sonra eski ölçek. FB7: boss bir basamak iri (yalnız çizim);
       // Sizi Ararız boss listesinde değil ama boss karesiyle (56×56, sc 1) aynı basamakta çizilir
-      const k0 = (e.sc0 ??= e.spr.scaleX) * ((e.boss || e.sizi) && !e.seg ? this.fxUp : 1);
+      const k0 = (e.sc0 ??= e.spr.scaleX) * ((e.boss || e.sizi) && !e.seg ? this.fxUp : 1),
+        glow = e.dsh ? dashGlow(e) : null; // atılan düşman uyarısı: yanıp sönen parlama
       if (e.flash > 0)
         e.spr
           .setTint(0xffffff)
           .setTintMode(Phaser.TintModes.FILL)
           .setScale(k0 * 1.12, k0 * 0.88);
       else if (e.spr.scaleY !== k0) e.spr.clearTint().setScale(k0);
+      else if (glow !== null) e.spr.setTint(glow).setTintMode(Phaser.TintModes.FILL);
       else if (e.tint0)
         // Fazla Mesai kurul üyesi (Artist karesi yoksa). v4: setTint FILL kipinden çıkarmaz, kip açıkça çarpım
         e.spr.setTint(e.tint0).setTintMode(Phaser.TintModes.MULTIPLY);

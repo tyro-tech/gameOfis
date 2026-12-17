@@ -7,6 +7,7 @@ import { freshPick } from '../systems/gen';
 import { BAL, type Balance, type ContractTune, type GradeStepFx } from '../systems/balance';
 import { budgetNeed } from '../systems/xp-budget';
 import type { BossAtkData } from '../systems/boss-attacks';
+import type { DashDef } from '../systems/dasher';
 import WD_ from './wd.json';
 import PD_ from './pd.json';
 import ED_ from './ed.json';
@@ -287,6 +288,12 @@ export interface EnemyDef {
   collect?: number;
   /** ofis böceği türü (systems/bugs.ts) */
   bug?: string;
+  /** El Kitabı / katalog satırı (onaylı metin) */
+  line?: string;
+  /** sprite çarpım rengi #rrggbb (yer tutucu görünüm; Artist çizene kadar) */
+  tint?: string;
+  /** atılan düşman davranışı (systems/dasher.ts; Survivor gap §2.B) */
+  dash?: DashDef;
 }
 export interface Evo {
   w: string;
@@ -1347,6 +1354,13 @@ export interface IvFinale {
   r: number;
   dmg: number;
 }
+/** Mülakat Günü damla doğuşu: `from` (HH:MM) sonrası her `every` gerçek sn bir `type`, canlı en çok `max`; nefeste yok. */
+export interface IvTrickle {
+  type: string;
+  from: string;
+  every: number;
+  max: number;
+}
 export interface SurvivorData {
   on: boolean;
   scale: number;
@@ -1369,6 +1383,8 @@ export interface SurvivorData {
   mark: number;
   stream: number;
   finale: IvFinale;
+  /** sabit saatten sonra arada bir tek tek doğan tip (ör. atılan düşman); `ivTrickle` (interview.ts) */
+  trickle?: IvTrickle[];
   card: { first: number; next: number };
   venue: string;
   venues: Record<string, { top: string; q: string }>;

@@ -812,6 +812,7 @@ for (const K of STRESS)
                     ? [...ivm.alive17].sort((a, b) => a - b)[Math.floor(ivm.alive17.length / 2)]
                     : null,
                   log: G.iv?.log ?? [],
+                  dash: G.dashStat ? { ...G.dashStat } : null, // atılan düşman: uyarı / atılma / temas eden atılma
                 }
               : null,
             wallBlk: blk.n ? +(blk.b / blk.n).toFixed(4) : 0, // E6b takılma (adım oranı, her nedenden)

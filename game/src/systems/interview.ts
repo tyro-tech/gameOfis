@@ -41,6 +41,35 @@ export function breathIn(t0: number, t1: number, S: Pick<SurvivorData, 'rows'> =
   return false;
 }
 
+/**
+ * Damla doğuş (`survivor.json trickle`; atılan düşman): `t` oyun sn, `dt` gerçek sn, `timers` girdi başına sayaç
+ * (yerinde güncellenir), `alive(type)` canlı sayısı. Döner: bu adımda doğacak tipler. `from` öncesi, nefes satırında
+ * ve canlı `max`'ta sayaç işlemez/doğuş yok (tavan dolunca sayaç `every`'de bekler: yer açılınca hemen gelir).
+ */
+export function trickleStep(
+  t: number,
+  dt: number,
+  timers: number[],
+  alive: (type: string) => number,
+  S: Pick<SurvivorData, 'rows' | 'trickle'> = SURVIVOR,
+): string[] {
+  const out: string[] = [],
+    L = S.trickle ?? [];
+  if (!(dt > 0) || !Number.isFinite(t)) return out;
+  const row = rowAt(t, S);
+  for (let i = 0; i < L.length; i++) {
+    const d = L[i];
+    timers[i] ??= 0;
+    if (!(t >= hm(d.from)) || row?.breath || !(d.every > 0)) continue;
+    timers[i] = Math.min(d.every, timers[i] + dt);
+    if (timers[i] >= d.every && alive(d.type) < d.max) {
+      timers[i] = 0;
+      out.push(d.type);
+    }
+  }
+  return out;
+}
+
 /** Tipin satırlarda ilk göründüğü an (yoksa Infinity). */
 export function firstRowT(type: string, S: Pick<SurvivorData, 'rows'> = SURVIVOR): number {
   for (const r of S.rows) if (r.types.includes(type)) return hm(r.at);

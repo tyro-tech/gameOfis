@@ -82,7 +82,7 @@ export function handbookView(inp: HandbookIn): HandbookView {
       ? {
           name: e.name,
           sub: e.bug?.tur ?? null,
-          body: e.bug?.line ?? null,
+          body: e.bug?.line ?? e.line ?? null,
           stat: `Can ${e.hp} · Hız ${e.spd} · Hasar ${e.dmg}`,
           dim: false,
         }
