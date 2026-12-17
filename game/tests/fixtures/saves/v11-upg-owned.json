@@ -171,6 +171,7 @@
   "lastArrive": "metrobus",
   "seenOpening": true,
   "evoSeen": [],
+  "evoHint": ["semaver", "pivot"],
   "bossMet": {
     "story:kuyruk": 1,
     "survivor:kuyruk": 3,

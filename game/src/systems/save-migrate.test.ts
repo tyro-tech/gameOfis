@@ -645,6 +645,9 @@ describe('11 → 12: Teklif Paketi iadesi + başarım dosyası (Survivor 2. aşa
     expect(r.data.up).toEqual({});
     expect(r.data.offer).toEqual({ paid: 0, off: [], refund: spent });
     expect(r.data.twin).toEqual({ kidem: 'kidem' });
+    // G gizli tarif ipucu (`evoHint`, profile dilimi, şemasız ek alan) göçten olduğu gibi geçer
+    expect(raw.evoHint).toEqual(['semaver', 'pivot']);
+    expect(r.data.evoHint).toEqual(['semaver', 'pivot']);
     // bilinmeyen id (hiz) iadeye girmez; tavanı aşan rütbe tavanda sayılır
     expect(oldUpgSpend({ hiz: 5 })).toBe(0);
     expect(oldUpgSpend({ rapor: 9 })).toBe(OLD_UPG.rapor[0]);
