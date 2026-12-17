@@ -4016,7 +4016,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     if (r.evo) {
       // keşfedilen evrim (R2, K1): molada reçete sonucu ve Sicil'de "Evrimler" bundan sonra görünür
       if (markEvoSeen(Save.data, r.evo.to)) Save.write();
-      this.banner('EVRİM: ' + WD[r.evo.to].name, r.evo.txt);
+      this.events.emit('banner', { title: 'EVRİM: ' + WD[r.evo.to].name, sub: r.evo.txt, keep: true }); // T22 kalıcı
       this.speech.quip('evo', 0.5);
       this.evoCeremony();
     } else if (o.kind === 'p') this.recompute();

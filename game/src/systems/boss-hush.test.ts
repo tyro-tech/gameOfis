@@ -9,6 +9,7 @@ import {
   hushed,
   hushVerdict,
   keepsEvent,
+  keepsNotice,
   noticeKind,
   type HushNow,
 } from './boss-hush';
@@ -162,5 +163,38 @@ describe('boss-hush (T21)', () => {
     expect(h.release(now(true, FAR, false, 20))).toBeNull(); // yeni boss
     expect(h.release(now(false, 1, false, 30))).toBeNull(); // onun sakin payı
     expect(h.release(now(false, CALM, false, 31))?.v).toBe('onay');
+  });
+  it('T22: EVRİM bildirimi (keep) ilerleme olayıdır: boss sırasında düşmez, sonra gelen anlık kart onu silmez, FIFO çıkar', () => {
+    type N = { title: string; keep?: boolean; boss?: boolean };
+    const evo: N = { title: 'EVRİM: Semaver', keep: true },
+      a: N = { title: 'REPLY-ALL' },
+      b: N = { title: 'DEPARTMAN GRUBU' };
+    expect(keepsNotice(evo)).toBe(true);
+    expect(keepsNotice(a)).toBe(false);
+    expect(keepsNotice(null)).toBe(false);
+    // kapı kararı aynı (kart şimdi çıkmaz); ayrım bekletmede
+    expect(hushVerdict(noticeKind(evo), now(true))).toBe('hold');
+    const h = new BossHush<string, N>();
+    h.hold({ k: 'notice', v: a });
+    h.hold({ k: 'notice', v: evo }); // boss sırasında terfi → evrim kartı
+    h.hold({ k: 'notice', v: b }); // anlık: a düşer, evrim düşmez
+    expect(h.dropped).toBe(1);
+    expect(h.size).toBe(2);
+    expect(h.held).toEqual({ k: 'notice', v: b });
+    expect(h.release(now(true))).toBeNull(); // boss ayakta
+    expect(h.release(now(false, CALM - 0.1))).toBeNull(); // sakin pay
+    expect(h.release(now(false, CALM + 1, false, 100))).toEqual({ k: 'notice', v: evo }); // önce gelen önce
+    expect(h.release(now(false, CALM + 1, false, 100 + HUSH_GAP))).toEqual({ k: 'notice', v: b });
+    expect(h.size).toBe(0);
+  });
+
+  it('T22: iki evrim kartı üst üste de düşmez; clear ikisini de boşaltır', () => {
+    const h = new BossHush<string, { title: string; keep?: boolean }>();
+    h.hold({ k: 'notice', v: { title: 'EVRİM: A', keep: true } });
+    h.hold({ k: 'notice', v: { title: 'EVRİM: B', keep: true } });
+    expect(h.dropped).toBe(0);
+    expect(h.pending.map((x) => (x.v as { title: string }).title)).toEqual(['EVRİM: A', 'EVRİM: B']);
+    h.clear();
+    expect(h.size).toBe(0);
   });
 });

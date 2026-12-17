@@ -5,6 +5,7 @@ import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
 import { VS, vsPlan, vsTypePer, type VsPlan } from '../systems/encounter';
 import { hasMarkup, plain } from '../systems/markup';
+import { introFit } from '../systems/intro-tips';
 import { vsSay } from '../systems/vs-lines';
 import { Access } from './access';
 import { bossBust } from './bossArt';
@@ -44,7 +45,6 @@ import {
   poseOf,
   rayLen,
   vsFrame,
-  vsLayout,
   type Bub,
   type Col,
   type Pt,
@@ -84,7 +84,8 @@ export interface VsIntroOpts {
   plate?: (w: number) => Phaser.GameObjects.Container | null;
   /**
    * T21: boss'un ilk-kez ipuçları (onaylı metin; systems/intro-tips.ts). Boss sütununda oyuncu ipucunun altında, sarı;
-   * sığan kadarı baştan gösterilir (`c.getData('tipsShown')` sayısı: çağıran yalnız onları görüldü sayar). Kısa VS'de yok.
+   * T22: sütuna sığmazsa kahraman balonu + gündem plakasının altında; hepsi gösterilir (`c.getData('tipsShown')`
+   * sayısı: çağıran onları görüldü sayar). Kısa VS'de yok.
    */
   tips?: readonly string[];
   /** kart tamamen kapandı (yok edildi) */
@@ -112,22 +113,6 @@ function fitWrap(t: Phaser.GameObjects.Text, maxW: number) {
   if (!txt.trim() || !(maxW > 0)) return;
   const lines = (w: number) => (t.setWordWrapWidth(w, false), t.getWrappedText(txt).length);
   t.setWordWrapWidth(balancedWidth(lines, maxW, maxW * 0.45), false);
-}
-
-/**
- * T21: ipucu satırlarından baştan sığan kadarını yaz (önce kendi puntosu, sonra 12); hiçbiri sığmazsa gizle. Sığan sayıyı
- * `n` verisine yazar ve döndürür.
- */
-function fitTips(t: Phaser.GameObjects.Text, tips: readonly string[], bottom: number, big: boolean): number {
-  let k = tips.length;
-  for (; k > 0; k--) {
-    t.setFontSize(big ? 15 : 13).setText(tips.slice(0, k).join('\n'));
-    if (t.y + t.height <= bottom) break;
-    t.setFontSize(12);
-    if (t.y + t.height <= bottom) break;
-  }
-  t.setData('n', k).setVisible(k > 0);
-  return k;
 }
 
 export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts) {
@@ -189,8 +174,150 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const repH = reply ? Math.round(rTxt.height + PADY * 2) : 0,
     repW = reply ? Math.ceil(rTxt.width) : 0;
   rTxt.setText('');
-  const L: VsLayout = vsLayout(inp, sayH, repH),
-    phone = L.mode === 'phone';
+  const phone = pre.mode === 'phone';
+  // --- ad plakaları (eğik şerit, kalın kontur, gölge) + alt yazı ---
+  const plateBlock = (label: string, sub: string, col: number, colR: Col, sizes: number[]) => {
+    const t = scene.add.text(0, 0, label, {
+        fontFamily: FONT_PIX,
+        fontSize: `${sizes[0]}px`,
+        fontStyle: '700',
+        color: '#ffffff',
+        stroke: '#15111c',
+        strokeThickness: 6,
+        align: 'center',
+        lineSpacing: -2,
+        shadow: { offsetX: 3, offsetY: 3, color: '#15111c', blur: 0, fill: true, stroke: true },
+      }),
+      words = label.split(/\s+/);
+    // kelime ortadan bölünmez: en uzun kelime sütuna sığana dek küçülür, sonra kelime kelime sarılır
+    for (const s of sizes) {
+      t.setFontSize(s)
+        .setStroke('#15111c', Math.max(4, Math.round(s / 6)))
+        .setWordWrapWidth(null);
+      const room = colR.w - Math.round(Math.round(s * 1.05 + 12) * 0.35) - 28,
+        wMax = Math.max(...words.map((w) => (t.setText(w), t.width)));
+      t.setText(label);
+      // tek satır sığıyorsa o; telefonda dar sütunda kelime kelime sarmak da olur, PC'de önce küçülür
+      if (t.width <= room) break;
+      if ((phone && wMax <= room) || s === sizes[sizes.length - 1]) {
+        t.setWordWrapWidth(room, false);
+        break;
+      }
+    }
+    const hPl = Math.round(t.height + 10);
+    const w = Math.min(colR.w, Math.round(t.width + 28 + Math.round(hPl * 0.35))),
+      left = colR.align === 'left',
+      plate = namePlate(scene, w, hPl, col, colR.align),
+      x0 = left ? 0 : -w;
+    t.setOrigin(0.5, 0).setPosition(Math.round(x0 + w / 2), 5);
+    const st = scene.add
+      .text(left ? 6 : -6, hPl + 5, sub, {
+        fontFamily: FONT_BODY,
+        fontSize: big ? '15px' : '12px',
+        fontStyle: '800',
+        color: '#f1ecfb',
+        stroke: '#15111c',
+        strokeThickness: 3,
+      })
+      .setOrigin(left ? 0 : 1, 0);
+    plate.add([t, st]);
+    plate.setPosition(left ? colR.x : colR.x + colR.w, colR.y).setAlpha(0);
+    return { k: plate, h: hPl + 5 + st.height, x0: plate.x, y0: plate.y };
+  };
+  const bossName = m.name.toLocaleUpperCase('tr-TR'),
+    heroLabel = (PERSONA[o.persona]?.lakap ?? o.persona).toLocaleUpperCase('tr-TR'),
+    heroSub = (PERSONA[o.persona]?.name ?? '').replace(/\s*\(.*\)\s*$/, '');
+  // ad plakaları + oyuncu ipucu yerleşime bağlı: T22'de ipucu alta inince yerleşim yeniden kurulabilir (bir kez)
+  type Block = ReturnType<typeof plateBlock>;
+  let bP!: Block,
+    hP!: Block,
+    tipT!: Phaser.GameObjects.Text,
+    blockL: VsLayout | null = null;
+  const blocks = (L: VsLayout) => {
+    if (blockL === L) return;
+    if (blockL) [bP.k, hP.k, tipT].forEach((x) => x.destroy());
+    blockL = L;
+    const pcSizes = L.plateH >= 58 ? [40, 32, 24] : [32, 24, 20];
+    bP = plateBlock(bossName, `⚠ BOSS · ${m.time}`, bcN, L.bossCol, phone ? [28, 24, 20, 16] : pcSizes);
+    hP = plateBlock(heroLabel, heroSub, hcN, L.heroCol, phone ? [24, 20, 16] : pcSizes);
+    tipT = scene.add
+      .text(0, 0, short ? '' : tip, {
+        fontFamily: FONT_BODY,
+        fontSize: big ? '15px' : '13px',
+        color: '#e3dcf2',
+        stroke: '#15111c',
+        strokeThickness: 3,
+        wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
+      })
+      .setAlpha(0);
+    fitWrap(tipT, phone ? L.bossCol.w : L.bossBub.w); // ipucu da tek kelimeyle bitmesin ("eder.")
+    if (phone) {
+      tipT.setPosition(L.bossCol.x, Math.round(bP.y0 + bP.h + 8));
+      if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setFontSize(12);
+      if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
+    } else {
+      tipT.setPosition(L.bossBub.x, L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0));
+      if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
+    }
+  };
+  // T21/T22 ilk-kez ipuçları: oyuncu ipucunun altında (yoksa onun yerinde), sarı; sütuna sığmazsa kahraman balonu +
+  // gündem plakasının altına (systems/intro-tips.ts introFit). Her zaman hepsi gösterilir, punto ≥ 12.
+  const tipsT =
+    !short && o.tips?.length
+      ? scene.add
+          .text(0, 0, o.tips.join('\n'), {
+            fontFamily: FONT_BODY,
+            fontSize: big ? '15px' : '13px',
+            fontStyle: '700',
+            color: '#ffd84d',
+            stroke: '#15111c',
+            strokeThickness: 3,
+          })
+          .setAlpha(0)
+      : null;
+  // gündem plakası (T22: genişliği ekranın içinde, yeri kahraman balonunun altında; yerleşim onun boyunu hesaba katar)
+  const made: { plate: Phaser.GameObjects.Container | null } = { plate: null };
+  const fit = introFit(inp, {
+    sayH,
+    repH,
+    plate:
+      m.mod && o.plate
+        ? (w) => {
+            const k = (made.plate = o.plate!(w));
+            return k ? k.height || k.getBounds().height : 0;
+          }
+        : null,
+    colTop: (L) => {
+      blocks(L);
+      const under = tipT.visible && tipT.text;
+      if (under) return tipT.y + tipT.height + 6;
+      return phone ? bP.y0 + bP.h + 8 : L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0);
+    },
+    tipsH: tipsT
+      ? (w, px) => {
+          tipsT.setFontSize(px).setWordWrapWidth(w, false);
+          return tipsT.height;
+        }
+      : null,
+  });
+  const L: VsLayout = fit.L,
+    plate = made.plate;
+  blocks(L);
+  if (fit.heroColBottom != null) {
+    // sıkışık (320×568): kahraman balonu yukarı çıktı; ad bloğu en küçük puntoda, alt yazısız, balonun üstünde. VS
+    // damgasıyla balon arasına sığmazsa çizilmez (balonun ad etiketi kahramanı zaten söyler)
+    hP.k.destroy();
+    hP = plateBlock(heroLabel, '', hcN, L.heroCol, [16]);
+    const y = Math.round(Math.min(L.heroCol.y, fit.heroColBottom - hP.h));
+    hP.k.setY(y);
+    hP = { ...hP, y0: y };
+    if (y < L.vs.y + L.vs.size / 2 + 4) hP.k.setVisible(false);
+  }
+  if (tipsT && fit.tips) {
+    tipsT.setFontSize(fit.tips.px);
+    fitWrap(tipsT, fit.tips.w);
+    tipsT.setPosition(fit.tips.x, fit.tips.y).setData('n', o.tips!.length);
+  }
 
   // --- zemin: dokunuş yakalayan karartma, iki yarının gradyan zemini, radyal hız çizgileri ---
   const dim = scene.add.rectangle(0, 0, W, H, 0x050308, 1).setOrigin(0).setInteractive().setAlpha(0);
@@ -276,103 +403,6 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const B = side(bossFrame ? null : bossKey0, bcN, L.boss, L.bossPoly, bossFrame ?? undefined),
     Hh = side(bustKey(scene, o.persona), hcN, L.hero, L.heroPoly);
 
-  // --- ad plakaları (eğik şerit, kalın kontur, gölge) + alt yazı ---
-  const plateBlock = (label: string, sub: string, col: number, colR: Col, sizes: number[]) => {
-    const t = scene.add.text(0, 0, label, {
-        fontFamily: FONT_PIX,
-        fontSize: `${sizes[0]}px`,
-        fontStyle: '700',
-        color: '#ffffff',
-        stroke: '#15111c',
-        strokeThickness: 6,
-        align: 'center',
-        lineSpacing: -2,
-        shadow: { offsetX: 3, offsetY: 3, color: '#15111c', blur: 0, fill: true, stroke: true },
-      }),
-      words = label.split(/\s+/);
-    // kelime ortadan bölünmez: en uzun kelime sütuna sığana dek küçülür, sonra kelime kelime sarılır
-    for (const s of sizes) {
-      t.setFontSize(s)
-        .setStroke('#15111c', Math.max(4, Math.round(s / 6)))
-        .setWordWrapWidth(null);
-      const room = colR.w - Math.round(Math.round(s * 1.05 + 12) * 0.35) - 28,
-        wMax = Math.max(...words.map((w) => (t.setText(w), t.width)));
-      t.setText(label);
-      // tek satır sığıyorsa o; telefonda dar sütunda kelime kelime sarmak da olur, PC'de önce küçülür
-      if (t.width <= room) break;
-      if ((phone && wMax <= room) || s === sizes[sizes.length - 1]) {
-        t.setWordWrapWidth(room, false);
-        break;
-      }
-    }
-    const hPl = Math.round(t.height + 10);
-    const w = Math.min(colR.w, Math.round(t.width + 28 + Math.round(hPl * 0.35))),
-      left = colR.align === 'left',
-      plate = namePlate(scene, w, hPl, col, colR.align),
-      x0 = left ? 0 : -w;
-    t.setOrigin(0.5, 0).setPosition(Math.round(x0 + w / 2), 5);
-    const st = scene.add
-      .text(left ? 6 : -6, hPl + 5, sub, {
-        fontFamily: FONT_BODY,
-        fontSize: big ? '15px' : '12px',
-        fontStyle: '800',
-        color: '#f1ecfb',
-        stroke: '#15111c',
-        strokeThickness: 3,
-      })
-      .setOrigin(left ? 0 : 1, 0);
-    plate.add([t, st]);
-    plate.setPosition(left ? colR.x : colR.x + colR.w, colR.y).setAlpha(0);
-    return { k: plate, h: hPl + 5 + st.height, x0: plate.x, y0: plate.y };
-  };
-  const bossName = m.name.toLocaleUpperCase('tr-TR'),
-    heroLabel = (PERSONA[o.persona]?.lakap ?? o.persona).toLocaleUpperCase('tr-TR'),
-    heroSub = (PERSONA[o.persona]?.name ?? '').replace(/\s*\(.*\)\s*$/, ''),
-    pcSizes = L.plateH >= 58 ? [40, 32, 24] : [32, 24, 20],
-    bP = plateBlock(bossName, `⚠ BOSS · ${m.time}`, bcN, L.bossCol, phone ? [28, 24, 20, 16] : pcSizes),
-    hP = plateBlock(heroLabel, heroSub, hcN, L.heroCol, phone ? [24, 20, 16] : pcSizes);
-  const tipT = scene.add
-    .text(0, 0, short ? '' : tip, {
-      fontFamily: FONT_BODY,
-      fontSize: big ? '15px' : '13px',
-      color: '#e3dcf2',
-      stroke: '#15111c',
-      strokeThickness: 3,
-      wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
-    })
-    .setAlpha(0);
-  fitWrap(tipT, phone ? L.bossCol.w : L.bossBub.w); // ipucu da tek kelimeyle bitmesin ("eder.")
-  if (phone) {
-    tipT.setPosition(L.bossCol.x, Math.round(bP.y0 + bP.h + 8));
-    if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setFontSize(12);
-    if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
-  } else {
-    tipT.setPosition(L.bossBub.x, L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0));
-    if (tipT.y + tipT.height > L.bossCol.bottom) tipT.setVisible(false);
-  }
-  // T21 ilk-kez ipuçları: oyuncu ipucunun altında (yoksa onun yerinde), sarı; sütuna sığmazsa hiç (yarım satır yok)
-  const tipsT =
-    !short && o.tips?.length
-      ? scene.add
-          .text(0, 0, o.tips.join('\n'), {
-            fontFamily: FONT_BODY,
-            fontSize: big ? '15px' : '13px',
-            fontStyle: '700',
-            color: '#ffd84d',
-            stroke: '#15111c',
-            strokeThickness: 3,
-            wordWrap: { width: phone ? L.bossCol.w : L.bossBub.w },
-          })
-          .setAlpha(0)
-      : null;
-  if (tipsT) {
-    const under = tipT.visible && tipT.text,
-      x = phone ? L.bossCol.x : L.bossBub.x,
-      y0 = phone ? Math.round(bP.y0 + bP.h + 8) : L.bossBub.y + (sayH ? sayH + VS_SPIKE + 10 : 0);
-    tipsT.setPosition(x, under ? Math.round(tipT.y + tipT.height + 6) : y0);
-    fitTips(tipsT, o.tips!, L.bossCol.bottom, big);
-  }
-
   // --- konuşma balonları, "kurumsal sohbet" (F6P varyant B, Cenk seçti): mesaj kartı, konuşanın renginde sol şerit +
   // ad etiketi, köşeli küçük kuyruk. Piksel ızgara (1 mantıksal piksel = PX birim, tam sayı), 1 px #15171c kontur,
   // kırık köşe, 1 px sert gölge (ui/chat-bubble.ts). Kart metne göre ölçülür; eğik duruş yok (okunurluk).
@@ -448,7 +478,14 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
   const tagName = (s: string) => s.toLocaleUpperCase('tr-TR'),
     bossBub = sayH ? balloon(L.bossBub, bcN, [say, ...(rich ? [rich.box] : [])], sayW, sayH, bossName) : null,
     heroBub = repH
-      ? balloon(L.heroBub, hcN, [rTxt], repW, repH, tagName(heroSub.split(/[·•]/)[0].trim() || heroLabel))
+      ? balloon(
+          { ...L.heroBub, ...fit.heroBub },
+          hcN,
+          [rTxt],
+          repW,
+          repH,
+          tagName(heroSub.split(/[·•]/)[0].trim() || heroLabel),
+        )
       : null;
   if (!bossBub) say.setVisible(false);
   if (!heroBub) rTxt.setVisible(false);
@@ -494,20 +531,11 @@ export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts)
     })
     .setOrigin(0.5)
     .setAlpha(0);
-  const plate = m.mod ? (o.plate?.(L.plate.w) ?? null) : null;
-  let low = heroBub ? L.heroBub.y + repH + VS_SPIKE : 0;
-  if (plate) {
-    const py = phone ? Math.max(L.plate.y, low + 10) : L.plate.y;
-    plate.setPosition(L.plate.x, py + 12).setAlpha(0);
-    plate.setData('y0', py);
-    low = Math.max(low, py + plate.getBounds().height);
-  }
-  // ipucu boss sütununa sığmadıysa (dar telefon) ve gündem plakası yoksa: plaka yuvasına, güvenli alanın üstünde
-  if (tipsT && !tipsT.visible && !plate) {
-    tipsT
-      .setWordWrapWidth(L.plate.w)
-      .setPosition(L.plate.x, phone ? Math.max(L.plate.y, low + 10) : L.plate.y);
-    if (fitTips(tipsT, o.tips!, H - sa.bottom - 4, big)) low = Math.max(low, tipsT.y + tipsT.height);
+  let low = Math.max(fit.low, heroBub ? fit.heroBub.y + repH + VS_SPIKE : 0);
+  if (plate && fit.plate) {
+    plate.setPosition(fit.plate.x, fit.plate.y + 12).setAlpha(0);
+    plate.setData('y0', fit.plate.y);
+    low = Math.max(low, fit.plate.y + fit.plate.h);
   }
   if (low > L.hintTop - 4 || short) hint.setVisible(false); // içerik ipucu satırına taşarsa (kart yine dokununca kapanır)
 

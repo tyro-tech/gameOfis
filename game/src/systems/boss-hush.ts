@@ -14,6 +14,8 @@ import { inBossCalm } from './card-pace';
  *   - **Kalıcı** (`keep`): ilerleme, ekonomi ya da hikâye taşıyan olay. Hiç düşmez; sıraya (FIFO) girer. Ayrım tek
  *     yerde: `KEEP_DO` listesi (Murat ziyareti, `cut`, hediye, onay zinciri) + ara sahnesi (`mid`) olan her olay + kodla
  *     eklenen kartlarda açık `keep: true` alanı (FISILTI, YENİ hediye, BUGÜNÜN KURALI, Murat oynanırken ÇAY OCAĞI).
+ *     T22: `keep: true` taşıyan **bildirim kartı** da (EVRİM: ilerleme olayı) kalıcıdır: `hold` onu tek yuvaya değil
+ *     sıraya koyar (`keepsNotice`). Terfi ekranındaki evrim seçimi bu kapıdan geçmez (yalnız sonrasındaki kart).
  *   - **Anlık** (tehlike ya da süs: halka, fırtına, düz banner, bildirim kartı): tek yuva, en yenisi kalır, eskisi düşer.
  * - Boss düşünce bekleyen hemen çıkmaz: T40 sakin payı (`pace.card.bossCalm`, `card-pace.ts inBossCalm`) son boss'un
  *   düşüşünden sayılır; o sürede gelen de bekler. Pay bitip seçim ekranı (terfi, ara sahne, boss girişi, mola)
@@ -69,8 +71,15 @@ export const keepsEvent = (ev: { do: string; mid?: string; keep?: boolean }) =>
 export const eventKind = (ev: { do: string; mid?: string; keep?: boolean }): HushKind =>
   ev.do === 'boss' || ev.do === 'end' ? 'pass' : keepsEvent(ev) ? 'keep' : 'event';
 
-/** Bildirim kartının türü: boss akışı kartı (`boss` bayrağı) ya da sıradan kart (tehlike ve sistem satırı dahil). */
+/**
+ * Bildirim kartının türü: boss akışı kartı (`boss` bayrağı) ya da sıradan kart (tehlike ve sistem satırı dahil). Kalıcı
+ * kart (`keep: true`, ör. EVRİM) de `notice` kapısından geçer (karar `hold`); ayrımı `BossHush.hold` yapar.
+ */
 export const noticeKind = (m: { boss?: boolean }): HushKind => (m.boss ? 'bossFlow' : 'notice');
+
+/** Bildirim kartı kalıcı mı (T22: EVRİM gibi ilerleme kartı; düşmez, sıraya girer). */
+export const keepsNotice = (m: unknown): boolean =>
+  !!m && typeof m === 'object' && (m as { keep?: unknown }).keep === true;
 
 /**
  * Gelen olay/kart için karar. `pending`: bekleyen var mı (varsa kapı açık olsa da yeni gelen öne geçmez, sıraya girer).
@@ -116,8 +125,9 @@ export class BossHush<E, N> {
   verdict(kind: HushKind, s: Pick<HushNow, 'bossOn' | 'since'>, b: Balance = BAL): Verdict {
     return hushVerdict(kind, s, b, this.size > 0);
   }
-  /** anlık: tek yuva, eskisi düşer */
+  /** anlık: tek yuva, eskisi düşer. Kalıcı bildirim kartı (`keep: true`) yuvaya değil sıraya girer (T22). */
   hold(h: Held<E, N>) {
+    if (h.k === 'notice' && keepsNotice(h.v)) return this.queue(h);
     if (this.item) this.dropped++;
     this.item = { h, n: this.seq++ };
   }
