@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import BOSSC from '../data/bossc.json';
+import { bossHex } from '../data';
 import { BB_FX, GhostTrail, INK, barPx, mix, notchXs, rageLit, tagText } from './boss-bar-fx';
 
 const F = 1000 / 60;
@@ -101,7 +102,8 @@ describe('F5V boss çubuğu kayıp can izi', () => {
       const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       return (x + 0.05) / (y + 0.05);
     };
-    for (const [id, hex] of Object.entries(BOSSC as Record<string, string>)) {
+    // Sizi Ararız (ADR 0022) boss listesinde değil ama aynı çubukta, aynı okunurluk
+    for (const [id, hex] of [...Object.entries(BOSSC as Record<string, string>), ['sizi', bossHex('sizi')]]) {
       const c = parseInt(hex.slice(1), 16);
       expect(ratio(c, INK), id).toBeGreaterThanOrEqual(4.5);
       // öfke nabzının açık kademesi de

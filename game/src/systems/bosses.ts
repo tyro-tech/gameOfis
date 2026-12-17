@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Haptic } from '../platform/haptics';
 import { Audio } from './audio';
-import { BOSS_ATK, BOSSC, BOSSMOD, ED } from '../data';
+import { BOSS_ATK, BOSSMOD, ED, bossHex } from '../data';
 import { bossModText, hiddenAt, regenAmt } from './bossmod';
 import { readTime } from './speech';
 import { PACE } from './meta';
@@ -455,7 +455,7 @@ export function applyBossMod(s: GameScene, e: Enemy, id: string | undefined) {
     }
   }
   const t = bossModText(id);
-  if (t) s.floatText(e.x, e.y - 46, t.name, BOSSC[e.type] ?? '#ff5d73');
+  if (t) s.floatText(e.x, e.y - 46, t.name, bossHex(e.type));
 }
 
 /**

@@ -1382,3 +1382,9 @@ export interface SurvivorData {
   };
 }
 export const SURVIVOR = SURVIVOR_ as unknown as SurvivorData;
+/**
+ * Boss rengi (#rrggbb): `bossc.json`; Survivor finali Sizi Ararız boss listesinde değil (Sicil karnesi, katalog `BOSSC`
+ * anahtarlarını boss listesi sayar), rengi `survivor.json finale.tint`; bilinmeyen tip eski varsayılan.
+ */
+export const bossHex = (type: string): string =>
+  BOSSC[type] ?? (type === 'sizi' ? SURVIVOR.finale.tint : '#ff5d73');

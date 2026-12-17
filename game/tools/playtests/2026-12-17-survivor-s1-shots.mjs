@@ -2,7 +2,7 @@
 // (yer işareti + uyarı rozeti), 12:00 imza olayı (akın), 18:00 Sizi Ararız (VS kartı + saha), Aday Değerlendirme Formu.
 // Önce `npm run game:build`; sessiz (?test, --mute-audio, of_mute=1). Süre bütçesi yok: olay saatine kadar simülasyon.
 //   node game/tools/playtests/2026-12-17-survivor-s1-shots.mjs [klasör]   (ONLY=phone|pc, SEED=7)
-//   → <klasör>/<phone|pc>-{card,siege,1200-event,1800-vs,1800-sizi,tutanak}.png, probe.json
+//   → <klasör>/<phone|pc>-{card,siege,1200-event,1800-vs,1800-arrow,1800-sizi,tutanak}.png, probe.json
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,12 +43,7 @@ const stepUntil = (pg, cond, opt = {}) =>
         ok = new Function('G', `return (${cond});`);
       for (let f = 0; f < 80000 && !G.over; f++) {
         if (ok(G)) break;
-        const s = opt.flee && G.en.find((e) => e.sizi && e.hp > 0);
-        if (s) {
-          // Sizi Ararız'dan kaç (kareyi sahada almak için; temas run'ı bitirir)
-          const a = Math.atan2(G.p.y - s.y, G.p.x - s.x);
-          G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(a) * 50, y: 400 + Math.sin(a) * 50 };
-        } else if (!G.revealing)
+        if (!G.revealing)
           G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
         G.step(1 / 20);
         if (!opt.die && G.p.hp < G.p.maxHp * 0.5) G.p.hp = G.p.maxHp;
@@ -114,13 +109,21 @@ for (const [name, ctxOpt] of VIEWS) {
   await stepUntil(pg, `G.rt >= ${p.ev1200.rt + 2.2}`);
   await noCard();
   await shot('1200-event');
-  // 4) 18:00 Sizi Ararız: VS kartı (gerçek saatle oynar), sonra sahada
-  // manual kipte giriş kartı dünyayı tutmaz: Sizi doğduğu adımda dur, kart gerçek saatle oynar
-  p.sizi = await stepUntil(pg, 'G.iv.finale && G.en.some((e) => e.sizi && e.hp > 0)');
-  await pg.waitForTimeout(1600);
+  // 4) 18:00 Sizi Ararız. manual kipte VS kartı gerçek saatle oynar (kısa kart ~1,5 sn), dünya adımları anlık: kareyi
+  // kart açılır açılmaz al (eskiden Sizi doğana dek adımlayıp 1,6 sn bekliyordu; kart o arada kapanmış oluyordu)
+  p.vs = await stepUntil(pg, '!!G.iv.finale');
+  await pg.waitForFunction(
+    () => (window.__ofis.scene.getScene('UI').intro?.getData('events') ?? []).includes('hero'),
+    null,
+    { timeout: 10000 },
+  );
   await shot('1800-vs');
-  await pg.waitForTimeout(5000);
-  p.field = await stepUntil(pg, 'G.iv.finale.T >= 3', { flee: true });
+  await noCard();
+  // Sizi doğar: çoğu zaman ekran dışında → kenarda boss renginde ok + mesafe, HUD'da "Sizi Ararız" çubuğu
+  p.sizi = await stepUntil(pg, 'G.en.some((e) => e.sizi && e.hp > 0)');
+  await shot('1800-arrow');
+  // kovalar, ekrana girer (temastan önce dur; temas run'ı bitirir)
+  p.field = await stepUntil(pg, 'G.en.some((e) => e.sizi && e.hp > 0 && G.onScreen(e, -40))');
   await shot('1800-sizi');
   // 5) tutanak: temas run'ı bitirir
   p.end = await stepUntil(pg, 'G.over', { die: true });

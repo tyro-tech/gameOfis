@@ -8,7 +8,7 @@ import { uiInsets as insets } from '../platform/screen';
 import { ScrollArea } from '../ui/scroll-area';
 import { RESULT_FOOT, resultFit } from '../ui/result-fit';
 import {
-  BOSSC,
+  bossHex,
   ED,
   EVOS,
   FAZ2,
@@ -1888,8 +1888,7 @@ export class UIScene extends Phaser.Scene {
       this.intro = buildVsIntro(this, m, {
         persona: this.g.persona,
         hold: (on, ms) => this.g.holdForReveal(on, ms),
-        plate: (w) =>
-          m.mod ? this.modPlate(m.mod, 0, w, parseInt((BOSSC[m.type] ?? '#ff5d73').slice(1), 16)) : null,
+        plate: (w) => (m.mod ? this.modPlate(m.mod, 0, w, parseInt(bossHex(m.type).slice(1), 16)) : null),
         tips: tips.map((t) => t.text),
         done: (c) => {
           if (this.intro === c) this.intro = undefined;
@@ -2393,11 +2392,11 @@ export class UIScene extends Phaser.Scene {
       u = artPx(cam.zoom, layout.current.dpr, Access.big),
       fs = `${(PIX_EM * u) / k}px`;
     const alive = new Set<Enemy>();
-    for (const e of this.g.bosses) {
+    for (const e of this.g.marked) {
       if (e.dead || e.seg) continue;
       alive.add(e);
       const sc = ED[e.type].sc ?? 1,
-        bc = BOSSC[e.type] ?? '#ff5d73',
+        bc = bossHex(e.type),
         bcN = parseInt(bc.slice(1), 16);
       // Faz E: öfkeli boss adının yanında öfke işareti; BL1 Boss lider: kalan süre ("· 1:15", bayrak kapalıyken boş)
       const tag = leadTag(this.g, e),
@@ -2527,7 +2526,7 @@ export class UIScene extends Phaser.Scene {
           ? {
               name: e.name ?? ED[e.type].name ?? plateName(e.type, e.name, ED[e.type].name),
               short: plateName(e.type, e.name, ED[e.type].name),
-              color: parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+              color: parseInt(bossHex(e.type).slice(1), 16),
               hp: e.hp,
               maxhp: e.maxhp,
               phase: e.rageOn ? 2 : 1,

@@ -185,74 +185,149 @@ try {
   await pg.waitForFunction(() => window.__ofis.scene.getScene('Game').iv.card === 0, null, { timeout: 5000 });
   ok(true, 'kart dokununca geçer');
 
-  const run = await pg.evaluate(() => {
+  // Run tek döngü, üç durakta gerçek kareye bırakılır (UIScene dünya üstü katmanı GameScene postupdate'te çizer):
+  // 18:00 VS kartı, Sizi Ararız doğuşu (ekran dışı ok), Sizi ekranda; sonra 18:00 sonrasına dek.
+  await pg.evaluate(() => {
     const G = window.__ofis.scene.getScene('Game');
-    const evs = [],
-      intros = [],
-      bosses = [];
-    G.events.on('bossintro', (m) => intros.push({ type: m.type, t: Math.round(G.t) }));
-    let maxHeld = 0,
-      held = 0,
-      elites = 0,
-      forms = 0,
-      minN = Infinity,
-      rt900 = null,
-      clearAt = null,
-      finN = 0,
-      sizi = 0,
-      over = null;
-    G.events.on('over', (m) => (over = m));
+    const R = (window.__ivR = {
+      evs: [],
+      intros: [],
+      bosses: [],
+      maxHeld: 0,
+      held: 0,
+      elites: 0,
+      forms: 0,
+      minN: Infinity,
+      rt900: null,
+      clearAt: null,
+      finN: 0,
+      sizi: 0,
+      over: null,
+      f: 0,
+      lastT: G.t,
+      lastRt: G.rt,
+      m55: 0,
+      maxM55: 0,
+    });
+    G.events.on('bossintro', (m) => R.intros.push({ type: m.type, t: Math.round(G.t) }));
+    G.events.on('over', (m) => (R.over = m));
     const dt = 1 / 20;
-    let lastT = G.t,
-      lastRt = G.rt,
-      m55 = 0,
-      maxM55 = 0;
-    for (let f = 0; f < 60000 && !G.over; f++) {
-      G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
-      G.step(dt);
-      if (G.p.hp < 40 && !G.iv.finale) G.p.hp = G.p.maxHp;
-      if (G.choosing) G.choose(G.options[0]);
-      for (const e of G.en) {
-        if (e.elite && !e._seen) ((e._seen = 1), elites++);
-        if (e.form && !e._seenF) ((e._seenF = 1), forms++);
-        if (e.boss && !e._seenB) ((e._seenB = 1), bosses.push({ type: e.type, t: Math.round(G.t) }));
+    /** `stop(G)` doğruysa o adımdan sonra durur (true döner); run biterse false */
+    window.__ivStep = (stop) => {
+      for (; R.f < 60000 && !G.over; R.f++) {
+        const f = R.f;
+        G.joy = { ox: 200, oy: 400, x: 200 + Math.cos(f / 90) * 50, y: 400 + Math.sin(f / 70) * 50 };
+        G.step(dt);
+        if (G.p.hp < 40 && !G.iv.finale) G.p.hp = G.p.maxHp;
+        if (G.choosing) G.choose(G.options[0]);
+        for (const e of G.en) {
+          if (e.elite && !e._seen) ((e._seen = 1), R.elites++);
+          if (e.form && !e._seenF) ((e._seenF = 1), R.forms++);
+          if (e.boss && !e._seenB) ((e._seenB = 1), R.bosses.push({ type: e.type, t: Math.round(G.t) }));
+        }
+        // saat kilidi (gerçek sn): Kilitçioğlu kilidi ayrı (≤ m55Cap), başka kaynak saati tutmaz (intro kartı hariç)
+        const dr = G.rt - R.lastRt;
+        R.lastRt = G.rt;
+        R.m55 = G.clk.has('m55') ? R.m55 + dr : 0;
+        R.maxM55 = Math.max(R.maxM55, R.m55);
+        R.held = G.t === R.lastT && !G.iv.finale && !G.clk.has('m55') && !G.revealing ? R.held + dr : 0;
+        R.maxHeld = Math.max(R.maxHeld, R.held);
+        R.lastT = G.t;
+        if (G.iv.finale && R.rt900 == null) {
+          R.rt900 = G.rt;
+          R.clearAt = G.en.filter((e) => e.hp > 0 && !e.sizi).length;
+        }
+        if (G.iv.finale) R.sizi = Math.max(R.sizi, G.en.filter((e) => e.sizi && e.hp > 0).length);
+        // temizlikten sonra sahaya sıradan düşman girmez (dalga, grup, T7 geri dönüş dalgası kapalı)
+        if (G.iv.finale && G.iv.finale.clear <= 0)
+          R.finN = Math.max(R.finN, G.en.filter((e) => e.hp > 0 && !e.sizi).length);
+        if (G.t >= 300 && G.t < 900) R.minN = Math.min(R.minN, G.en.length);
+        for (const ev of G.timeline?.fired ?? []) R.evs.push(ev);
+        if (stop(G)) {
+          R.f++;
+          return true;
+        }
       }
-      // saat kilidi (gerçek sn): Kilitçioğlu kilidi ayrı (≤ m55Cap), başka kaynak saati tutmaz (intro kartı hariç)
-      const dr = G.rt - lastRt;
-      lastRt = G.rt;
-      m55 = G.clk.has('m55') ? m55 + dr : 0;
-      maxM55 = Math.max(maxM55, m55);
-      held = G.t === lastT && !G.iv.finale && !G.clk.has('m55') && !G.revealing ? held + dr : 0;
-      maxHeld = Math.max(maxHeld, held);
-      lastT = G.t;
-      if (G.iv.finale && rt900 == null) {
-        rt900 = G.rt;
-        clearAt = G.en.filter((e) => e.hp > 0 && !e.sizi).length;
-      }
-      if (G.iv.finale) sizi = Math.max(sizi, G.en.filter((e) => e.sizi && e.hp > 0).length);
-      // temizlikten sonra sahaya sıradan düşman girmez (dalga, grup, T7 geri dönüş dalgası kapalı)
-      if (G.iv.finale && G.iv.finale.clear <= 0)
-        finN = Math.max(finN, G.en.filter((e) => e.hp > 0 && !e.sizi).length);
-      if (G.t >= 300 && G.t < 900) minN = Math.min(minN, G.en.length);
-      for (const ev of G.timeline?.fired ?? []) evs.push(ev);
-    }
+      return false;
+    };
+  });
+  // 1) 18:00: VS kartı UIScene'de açık (manual kipte kart gerçek saatle oynar, ~1 sn)
+  const atFin = await pg.evaluate(() => window.__ivStep((G) => !!G.iv.finale));
+  ok(atFin, '18:00 finaline ulaşıldı');
+  await pg.waitForTimeout(120);
+  const vs = await pg.evaluate(() => {
+    const U = window.__ofis.scene.getScene('UI'),
+      c = U.intro;
+    return {
+      open: !!c?.active && c.visible && c.alpha > 0,
+      short: c?.getData('short'),
+      last: window.__ivR.intros.at(-1)?.type,
+    };
+  });
+  ok(vs.open && vs.last === 'sizi', `18:00: Sizi Ararız VS kartı ekranda (${JSON.stringify(vs)})`);
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-1800-vs.png') });
+  // 2) ve 3) Sizi Ararız her an fark edilir: kamerada (sprite görünür) ya da ekran kenarında ok + mesafe; HUD çubuğu
+  const seen = async (tag) => {
+    await pg.waitForTimeout(120);
+    return pg.evaluate((tag) => {
+      const G = window.__ofis.scene.getScene('Game'),
+        U = window.__ofis.scene.getScene('UI'),
+        s = G.en.find((e) => e.sizi && e.hp > 0);
+      if (!s) return { tag, none: true };
+      const ui = U.bossUi.get(s),
+        on = G.onScreen(s),
+        spr = !!s.spr?.visible && s.spr.alpha > 0;
+      return {
+        tag,
+        on,
+        spr,
+        arrow: !!ui?.icon.visible && !!ui?.dist.visible && / m/.test(ui.dist.text),
+        dist: ui?.dist.text,
+        bar: U.bossBar ? U.bossBar.visible : null,
+      };
+    }, tag);
+  };
+  const vis = (v) => (v.on ? v.spr : v.arrow) && v.bar !== false;
+  await pg.evaluate(() => window.__ivStep((G) => G.en.some((e) => e.sizi && e.hp > 0)));
+  const v1 = await seen('doğuş');
+  ok(
+    !v1.none && vis(v1),
+    `Sizi doğunca fark edilir: ekranda ya da ok + mesafe, HUD çubuğu (${JSON.stringify(v1)})`,
+  );
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-1800-arrow.png') });
+  const onCam = await pg.evaluate(() =>
+    window.__ivStep((G) => {
+      const s = G.en.find((e) => e.sizi && e.hp > 0);
+      return !!s && G.onScreen(s, -24);
+    }),
+  );
+  if (onCam) {
+    const v2 = await seen('ekranda');
+    ok(v2.on && vis(v2), `Sizi ekranda: sprite görünür, HUD çubuğu (${JSON.stringify(v2)})`);
+    if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'run-1800-sizi.png') });
+  } else ok(false, 'Sizi Ararız ekrana hiç girmedi');
+  const run = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      R = window.__ivR;
+    window.__ivStep(() => false);
+    const over = R.over;
     return {
       over: G.over,
       t: Math.round(G.t),
-      rt900: rt900 && Math.round(rt900),
+      rt900: R.rt900 && Math.round(R.rt900),
       rt: Math.round(G.rt),
       finale: !!G.iv.finale,
       done: G.iv.done,
       met: G.iv.met,
-      clearAt,
-      finN,
-      sizi,
-      maxHeld: +maxHeld.toFixed(1),
-      maxM55: +maxM55.toFixed(2),
-      elites,
-      forms,
-      intros,
-      bosses,
+      clearAt: R.clearAt,
+      finN: R.finN,
+      sizi: R.sizi,
+      maxHeld: +R.maxHeld.toFixed(1),
+      maxM55: +R.maxM55.toFixed(2),
+      elites: R.elites,
+      forms: R.forms,
+      intros: R.intros,
+      bosses: R.bosses,
       msg: over && { iv: over.iv, text: over.text, win: over.win, total: over.total },
     };
   });

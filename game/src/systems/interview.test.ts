@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENTS, SURVIVOR, type SurvivorData } from '../data';
+import { BOSSC, EVENTS, SURVIVOR, bossHex, type SurvivorData } from '../data';
 import {
   breathIn,
   cardDur,
@@ -170,5 +170,16 @@ describe('Sizi Ararız (§3)', () => {
   it('ulti yavaşlatması yarım işler', () => {
     expect(siziSlowComp(1)).toBe(1);
     expect(0.5 * siziSlowComp(0.5)).toBeCloseTo(1 - 0.5 * F.slow, 6);
+  });
+});
+
+describe('Sizi Ararız rengi (bossHex)', () => {
+  it('finale.tint; boss listesine (BOSSC anahtarları: Sicil, katalog) girmez', () => {
+    expect(bossHex('sizi')).toBe(SURVIVOR.finale.tint);
+    expect('sizi' in BOSSC).toBe(false);
+  });
+  it('boss renkleri ve bilinmeyen tip eskisi gibi', () => {
+    for (const [t, hex] of Object.entries(BOSSC)) expect(bossHex(t)).toBe(hex);
+    expect(bossHex('yok')).toBe('#ff5d73');
   });
 });

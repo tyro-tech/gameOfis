@@ -28,7 +28,7 @@ import type { FiredSceneData } from './FiredScene';
 import { ALIASED } from '../ui/frame-alias';
 import { Audio } from '../systems/audio';
 import {
-  BOSSC,
+  bossHex,
   ED,
   F3_DARK,
   FINAL,
@@ -831,6 +831,14 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   psOl: Phaser.GameObjects.Image | null = null;
   en: Enemy[] = [];
   bosses: Enemy[] = [];
+  /**
+   * Boss gibi gösterilenler (zemin halkası, ekran dışı ok + mesafe, HUD boss çubuğu; kök CLAUDE.md görsel kuralı):
+   * boss'lar + Survivor finalinde Sizi Ararız (ADR 0022). Sizi boss listesinde değil: ödül, karne, hedefleme dışı.
+   */
+  get marked(): Enemy[] {
+    const s = this.iv?.sizi;
+    return s?.length ? [...this.bosses, ...s] : this.bosses;
+  }
   /** düşman mermileri ve İK'nın not bantları */
   ebul: EnemyBullet[] = [];
   bands: Band[] = [];
@@ -2276,7 +2284,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
   }
   /** Boss evresi değişti (canın yarısı): renk flaşı + kısa vuruş donması (headless'ta yok). */
   private bossPhase(e: Enemy) {
-    this.flash(BOSSC[e.type] ?? '#ff5d73');
+    this.flash(bossHex(e.type));
     if (!this.manual) this.hitStop = Math.max(this.hitStop, PHASE_STOP_MS);
   }
   /**
@@ -3187,7 +3195,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       text: r.text,
       style,
       top,
-      color: style === 'boss' ? (BOSSC[en.type] ?? '#ff5d73') : undefined,
+      color: style === 'boss' ? bossHex(en.type) : undefined,
     });
   }
 
@@ -3362,11 +3370,11 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
     }
     gl.fillStyle(0x000000, 0.28).fillEllipse(p.x, p.y, 12, 5);
     if (!this.dying) gl.lineStyle(1, 0xffd84d, 0.75).strokeEllipse(p.x, p.y, 16, 7);
-    // boss zemin halkası (rengi BOSSC), GM hazırlanırken kırmızı halka
-    for (const e of this.bosses) {
+    // boss zemin halkası (rengi `bossHex`), GM hazırlanırken kırmızı halka; Sizi Ararız da (`marked`)
+    for (const e of this.marked) {
       if (e.dead) continue;
       // Faz E: öfkeli boss halkası kırmızı
-      const bc = e.rageOn ? 0xff3b4e : parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+      const bc = e.rageOn ? 0xff3b4e : parseInt(bossHex(e.type).slice(1), 16),
         pu = 0.5 + 0.5 * Math.sin(this.rt * 6);
       // R22 renk kayması (alt bayrak): can %66 / %33'te halkanın içi boss renginde dolar (0,5 sn'de)
       if (this.shift && !e.seg) {
@@ -3649,7 +3657,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       for (const e of this.bosses) {
         if (e.dead || e.seg) continue;
         const sc = (ED[e.type].sc ?? 1) * F,
-          c = parseInt((BOSSC[e.type] ?? '#ff5d73').slice(1), 16),
+          c = parseInt(bossHex(e.type).slice(1), 16),
           mix = ((c >> 1) & 0x7f7f7f) + 0x808080; // her kanal c/2 + 128
         gp.add(e.x, e.y - 12 * sc, (56 + 34 * d) * sc, mix, 0.1 + 0.32 * d);
       }
@@ -3735,7 +3743,7 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
       return;
     }
     const wv = this.cameras.main.worldView,
-      c = parseInt((BOSSC[best.type] ?? '#ff5d73').slice(1), 16);
+      c = parseInt(bossHex(best.type).slice(1), 16);
     this.toneRect ??= this.add.rectangle(0, 0, 1, 1, c).setOrigin(0).setDepth(TONE_D);
     this.toneRect
       .setFillStyle(c)

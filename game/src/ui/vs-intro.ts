@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOSSC, ED, PERSONA, type PersonaId } from '../data';
+import { bossHex, ED, PERSONA, type PersonaId } from '../data';
 import { DPR, shakeCss, uiInsets, view } from '../platform/screen';
 import { layout as screenLayout } from '../platform/layout-host';
 import { Audio } from '../systems/audio';
@@ -119,7 +119,7 @@ function fitWrap(t: Phaser.GameObjects.Text, maxW: number) {
 export function buildVsIntro(scene: Phaser.Scene, m: VsIntroMsg, o: VsIntroOpts) {
   const { width: W, height: H } = view(scene),
     sa = uiInsets(),
-    bc = BOSSC[m.type] ?? '#ff5d73',
+    bc = bossHex(m.type),
     bcN = hexN(bc, '#ff5d73'),
     hcS = HERO_COL[o.persona] ?? '#ff8fb1',
     hcN = hexN(hcS, '#ff8fb1'),
