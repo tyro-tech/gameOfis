@@ -16,11 +16,12 @@
  * | `line` | boss hazırlanır (yön kilitli), sonra `dash` sn `mul` × hızla atılır; hasar gövde teması | şerit + ok |
  * | `summon` | boss çevresine n destek düşmanı (hasar vermez; T10 maiyeti `minions` da bu şekil) | doğacakları yerde dolan halka + ışık sütunu |
  * | `retinue` | boss lider (BL1, F2C): sahadaki en yakın n düşman maiyet, kalanlar kaçar; saat kilidi + süre/öfke (hasar vermez; yalnız lider bayrağı açıkken, tek sefer) | boss'a kapanan toplanma halkası |
+ * | `laser` | T27 göz lazeri: boss durur, zeminde ayaktan oyuncuya kilitli `len` × `w` hat; `tele` sonra `beam` sn ışın (oyuncuya en çok `turn` rad/sn döner), ışın içinde bir kez vurur | aynı hat (ince kenarlar) + gözde parlama |
  */
 import type { Sfx } from './audio';
 
 export type AtkShape =
-  'fan' | 'volley' | 'ring' | 'spray' | 'cone' | 'zone' | 'band' | 'line' | 'summon' | 'retinue';
+  'fan' | 'volley' | 'ring' | 'spray' | 'cone' | 'zone' | 'band' | 'line' | 'summon' | 'retinue' | 'laser';
 
 export interface AtkFx {
   /** sarsıntı [ms, px] */
@@ -99,6 +100,12 @@ export interface AtkDef {
   xpMul?: number;
   /** summon: T10 boss maiyeti (doğan birim `Enemy.minion`) */
   minion?: boolean;
+  /** laser (T27): hat uzunluğu (px, boss ayağından) */
+  len?: number;
+  /** laser: ışının tutulduğu süre (sn; uyarı `tele` bittikten sonra) */
+  beam?: number;
+  /** laser: ışın sırasında oyuncuya dönüş hızı tavanı (rad/sn; 0 ya da yok = hat sabit) */
+  turn?: number;
 }
 
 /**
@@ -138,13 +145,22 @@ export interface AtkState {
   busy?: string;
   dir?: number;
   zone: Record<string, { x: number; y: number; t: number }>;
+  /** T27 lazer: açık hat (saldırı id'si → yön + geçen süre) */
+  beam?: Record<string, BeamState>;
+}
+
+/** Açık lazer hattı: `a` yön (rad; uyarıda kilitli, ışında `turn` ile döner), `t` başlangıçtan beri sn, `hit` vurdu. */
+export interface BeamState {
+  a: number;
+  t: number;
+  hit?: boolean;
 }
 
 export const TAU = Math.PI * 2;
 /** mermi şekilleri (`ebul` havuzu) */
 export const PROJ: ReadonlySet<AtkShape> = new Set(['fan', 'volley', 'ring', 'spray']);
 /** hazırlanırken boss'u meşgul eden şekiller (bu adım sonraki saldırılar işlenmez) */
-export const BUSY: ReadonlySet<AtkShape> = new Set(['cone', 'line']);
+export const BUSY: ReadonlySet<AtkShape> = new Set(['cone', 'line', 'laser']);
 
 /** Boss lider (BL1) saldırısı mı: yalnız lider bayrağı açıkken etkin (`boss-lead.json enabled`, `?bosslead=1`). */
 export const isLead = (d: AtkDef) => d.shape === 'retinue';
@@ -340,6 +356,53 @@ export function inLine(
   return along >= 0 && along <= len && side <= w / 2;
 }
 
+/**
+ * T27 lazer hattı: (ox, oy) boss ayağından `a` yönünde `len` boyunca `w` genişlik. Uyarı ve ışın bu dikdörtgeni çizer,
+ * isabet `inLaser` aynı dikdörtgen (oyuncunun ayak noktası; zemin alanları gibi).
+ */
+export const laserRect = (ox: number, oy: number, a: number, len: number, w: number) =>
+  lineRect(ox, oy, Math.cos(a), Math.sin(a), len, w);
+export const inLaser = (px: number, py: number, ox: number, oy: number, a: number, len: number, w: number) =>
+  inLine(px, py, ox, oy, Math.cos(a), Math.sin(a), len, w);
+
+/** `a` açısını `want`'a doğru en çok `max` rad döndürür (kısa yoldan; NaN girdi → `a`). */
+export function turnToward(a: number, want: number, max: number) {
+  if (!Number.isFinite(want) || !(max > 0)) return a;
+  const d = wrap(want - a);
+  return a + Math.max(-max, Math.min(max, d));
+}
+
+/** Lazerin evresi: uyarı (`tele`), ışın (`beam` sn), bitti. */
+export type BeamPhase = 'tell' | 'beam' | 'done';
+export function beamPhase(t: number, d: AtkDef): BeamPhase {
+  const T = teleS(d);
+  return t < T ? 'tell' : t < T + (d.beam ?? 0) ? 'beam' : 'done';
+}
+
+/**
+ * Lazer adımı (saf): süre ilerler; uyarıda yön kilitli ve hasar yok; ışında yön oyuncuya en çok `turn` rad/sn döner,
+ * oyuncu (px, py) hattın içindeyse saldırı başına bir kez `hit`. Uyarıdan ışına geçen adımda yalnız ışın payı kadar
+ * döner (dönüş uyarı süresini yemez).
+ */
+export function beamStep(
+  b: BeamState,
+  d: AtkDef,
+  dt: number,
+  ox: number,
+  oy: number,
+  px: number,
+  py: number,
+): { phase: BeamPhase; hit: boolean } {
+  const T = teleS(d);
+  b.t += Number.isFinite(dt) && dt > 0 ? dt : 0;
+  const phase = beamPhase(b.t, d);
+  if (phase !== 'beam') return { phase, hit: false };
+  b.a = turnToward(b.a, Math.atan2(py - oy, px - ox), (d.turn ?? 0) * Math.min(dt, b.t - T));
+  const hit = !b.hit && inLaser(px, py, ox, oy, b.a, d.len!, d.w!);
+  if (hit) b.hit = true;
+  return { phase, hit };
+}
+
 /** Atılma uyarısının uzunluğu: atılma yolu (hız × mul × süre) + gövde erimi (w/2). */
 export const lineLen = (d: AtkDef, spd: number) => spd * (d.mul ?? 1) * (d.dash ?? 0) + (d.w ?? 0) / 2;
 
@@ -366,6 +429,7 @@ export function escapeDist(d: AtkDef, hitR: number): number {
       return (d.r ?? 0) * Math.min(1, d.ry ?? 1);
     case 'band':
     case 'line':
+    case 'laser':
       return (d.w ?? 0) / 2;
     case 'summon':
     case 'retinue':
@@ -402,6 +466,7 @@ export function validateAttacks(
       line: ['w', 'mul', 'dash', 'contact'],
       summon: ['spawn', 'count', 'rx', 'ry'],
       retinue: [],
+      laser: ['w', 'len', 'beam', 'dmg'],
     };
   for (const b of o.bosses) if (!data.bosses[b]) bad.push(`${b}: saldırı listesi yok`);
   for (const [type, list] of Object.entries(data.bosses)) {
@@ -436,6 +501,13 @@ export function validateAttacks(
         bad.push(`${at}: maiyet sayısı ${d.count}`);
       if (d.shape === 'line' && o.contactReach?.[type] !== undefined && (d.w ?? 0) / 2 < o.contactReach[type])
         bad.push(`${at}: şerit (${d.w}) gövde eriminden dar (${o.contactReach[type]})`);
+      if (d.shape === 'laser') {
+        // dönen hattın ucu oyuncudan yavaş: hattın her yerinde yana yürüyerek önde kalınır
+        const tip = (d.turn ?? 0) * (d.len ?? 0);
+        if (tip >= o.spd) bad.push(`${at}: hat ucu oyuncudan hızlı döner (${tip.toFixed(1)} px/sn)`);
+        if (!((d.beam ?? 0) > 0) || !((d.len ?? 0) > 0) || !((d.w ?? 0) > 0))
+          bad.push(`${at}: beam/len/w geçersiz`);
+      }
     }
   }
   for (const [type, m] of Object.entries(data.minions ?? {})) {

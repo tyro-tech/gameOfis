@@ -33,8 +33,10 @@ import {
   zoneArt,
 } from './boss-tell-art';
 import { GmTellArt } from './gm-tell-art';
+import { drawLaser, laserBegin } from './boss-laser-art';
 import {
   attacksOf,
+  beamStep,
   conePoly,
   fanAngles,
   inBand,
@@ -56,7 +58,7 @@ import {
  * Bosslar — prototipteki boss() (v2-game.js), bossAI(), updShots() içindeki ebul/bands ve kill() boss dalı.
  *
  * Saldırılar veride (`data/boss-attacks.json`, ADR 0018 §3, F2B): `runAttacks` tek yürütücü, şekil başına bir dal
- * (fan, volley, ring, spray, cone, zone, band, line, summon, retinue); geometri ve doğrulayıcı `systems/boss-attacks.ts`.
+ * (fan, volley, ring, spray, cone, zone, band, line, laser, summon, retinue); geometri ve doğrulayıcı `systems/boss-attacks.ts`.
  * Boss lider (F2C) de bir saldırı: `retinue` girdisi yalnız lider bayrağı açıkken listede, ateşlenince
  * `boss-lead-fx.ts leadBegin` (saat kilidi + maiyet/kaçış, süre/öfke encounter'da).
  * Boss'a özel kalan davranış yalnız trait: Hayro tepsi sırası (`kseg` izi), Bedo silah bağışıklığı (GameScene.hit),
@@ -176,6 +178,7 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
     F = s.fxUp;
   GmTellArt.begin(s);
   BossTellArt.begin(s);
+  laserBegin(s);
   for (const e of s.bosses) {
     if (e.dead || e.seg || !e.atk) continue;
     const st = e.atk;
@@ -214,6 +217,12 @@ export function drawBossTells(s: GameScene, g: Phaser.GameObjects.Graphics) {
             .arc(e.x, oy, d.r! * u, a0, a1)
             .strokePath();
         }
+        continue;
+      }
+      if (d.shape === 'laser') {
+        // T27 göz lazeri: hat = isabet dikdörtgeni (`laserRect`), göz sprite'tan (boss-laser-art.ts)
+        const b = st.beam?.[d.id];
+        if (b) drawLaser(s, g, e, d, b, F);
         continue;
       }
       if (d.shape === 'zone') {
@@ -735,6 +744,52 @@ function zoneStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number) {
 }
 
 /**
+ * T27 göz lazeri (`laser`): boss durur (`wind`), hat ayaktan oyuncunun o anki yerine kilitlenir; `tele` boyunca
+ * yalnız uyarı (hasar yok), sonra `beam` sn ışın oyuncuya en çok `turn` rad/sn döner ve içindeyse bir kez vurur.
+ * Sürerken sonraki saldırılar beklemede (listede `lead`'den hemen sonra). Bekleme `cd`, ışın bitince akar.
+ */
+function laserStep(s: GameScene, e: Enemy, d: AtkDef, st: AtkState, dt: number): 'wind' | null {
+  const p = s.p,
+    ox = e.x,
+    oy = e.y + (d.oy ?? 0),
+    b = st.beam?.[d.id];
+  if (b) {
+    const T = teleS(d),
+      was = b.t,
+      r = beamStep(b, d, dt, ox, oy, p.x, p.y);
+    if (r.phase === 'tell') {
+      e.wind = Math.max(0, T - b.t);
+      return 'wind';
+    }
+    e.wind = 0;
+    if (was < T) feel(s, d.fx); // ışının ilk adımı
+    if (r.hit) {
+      s.damagePlayer(d.dmg!, e.type, d.id);
+      heroHit(s, 'boss_hit');
+    }
+    if (r.phase === 'beam') return 'wind';
+    delete st.beam![d.id];
+    st.busy = undefined;
+    if (d.weak) openWeak(s, e);
+    return null;
+  }
+  st.t[d.id] ??= d.t0; // lazy: ilk işlendiği adımda başlar
+  if (st.busy) return null;
+  st.t[d.id] -= dt;
+  if (st.t[d.id] > 0 || !active(e, d, true)) return null;
+  if (d.trig !== undefined && Math.hypot(p.x - e.x, p.y - e.y) > d.trig) return null;
+  const a = Math.atan2(p.y - oy, p.x - ox);
+  if (!Number.isFinite(a)) return null;
+  st.t[d.id] = d.cdRand ? d.cd + s.rng.next() * d.cdRand : d.cd;
+  st.busy = d.id;
+  (st.beam ??= {})[d.id] = { a, t: 0 };
+  e.wind = teleS(d);
+  talk(s, e, d);
+  if (d.tip) s.events?.emit('tip', d.tip);
+  return 'wind';
+}
+
+/**
  * Tek saldırı yürütücüsü: boss'un veri listesi sırayla. Sayaçlı şekiller `t0`'dan geri sayar, uyarı `tele` öncesi
  * çizilir (`tip`: uyarı başladığı adımda ilk-kez ipucu), sıfırda ateşler ve `cd`'ye döner. Hareket kipi döner.
  */
@@ -748,6 +803,11 @@ export function runAttacks(s: GameScene, e: Enemy, dt: number): 'walk' | 'dash' 
     }
     if (d.shape === 'cone' || d.shape === 'line') {
       const m = busyStep(s, e, d, st, dt);
+      if (m) return m;
+      continue;
+    }
+    if (d.shape === 'laser') {
+      const m = laserStep(s, e, d, st, dt);
       if (m) return m;
       continue;
     }

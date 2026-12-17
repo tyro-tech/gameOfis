@@ -216,7 +216,7 @@ describe('doğrulayıcı hatalı veriyi yakalar', () => {
   it('tek saldırılı boss, eksik alan, bilinmeyen şekil', () => {
     expect(validateAttacks(one({}, 1), o).join()).toMatch(/en az 2/);
     expect(validateAttacks(one({ r: undefined }), o).join()).toMatch(/r eksik/);
-    expect(validateAttacks(one({ shape: 'laser' as never }), o).join()).toMatch(/bilinmeyen şekil/);
+    expect(validateAttacks(one({ shape: 'hologram' as never }), o).join()).toMatch(/bilinmeyen şekil/);
   });
   it('oyuncudan hızlı güdümlü mermi', () => {
     const d = {
