@@ -3,6 +3,8 @@
 // Önce `npm run game:build`; sessiz (?test, --mute-audio, of_mute=1). Süre bütçesi yok: olay saatine kadar simülasyon.
 //   node game/tools/playtests/2026-12-17-survivor-s1-shots.mjs [klasör]   (ONLY=phone|pc, SEED=7)
 //   → <klasör>/<phone|pc>-{card,siege,1200-event,1800-vs,1800-arrow,1800-sizi,tutanak}.png, probe.json
+//   JUMP=1800: kart, kuşatma ve 12:00 adımları atlanır; olay kuyruğunda yalnız 18:00 ('end') kalır, saat 17:59'a
+//   kurulur (yalnız 1800-* kareleri ve tutanak). probe.json'a Sizi'nin ekran boyu (`siziPx`) yazılır.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -15,13 +17,26 @@ const OUT = path.resolve(process.argv[2] || path.join(here, '../docs/generated/s
 mkdirSync(OUT, { recursive: true });
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const SEED = +(process.env.SEED || 7);
+const JUMP = process.env.JUMP === '1800';
 const PORT = await new Promise((res) => {
   const srv = net.createServer().listen(0, () => {
     const p = srv.address().port;
     srv.close(() => res(p));
   });
 });
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: here });
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  cwd: here,
+  detached: true,
+});
+// hata ile çıkılsa da önizleme süreci kalmasın: npx → vite, süreç grubunu kapat
+const stop = () => {
+  try {
+    process.kill(-server.pid);
+  } catch {
+    /* zaten kapalı */
+  }
+};
+process.on('exit', stop);
 await new Promise((res, rej) => {
   const to = setTimeout(() => rej(new Error('vite preview başlamadı')), 20000);
   server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(to), res()));
@@ -92,23 +107,35 @@ for (const [name, ctxOpt] of VIEWS) {
   const p = (probe[name] = {});
   // 1) mülakat kartı (dünya donuk)
   await pg.waitForTimeout(300);
-  await shot('card');
+  if (!JUMP) await shot('card');
   await pg.evaluate(() => (window.__ofis.scene.getScene('Game').iv.card = 0));
-  // 2) 11:30 kuşatma: olay ateşlendikten 1 gerçek sn sonra (yer işareti + rozet + halka içeri yürür)
-  p.siege = await stepUntil(pg, "G.iv.log.some((l) => l.id === 'i2')");
-  p.siege2 = await pg.evaluate(() => {
-    const G = window.__ofis.scene.getScene('Game'),
-      r0 = G.rt;
-    for (let f = 0; f < 400 && G.rt - r0 < 1; f++) G.step(1 / 20);
-    return { marks: G.iv.marks.length, warns: G.iv.warns.length, ring: G.en.filter((e) => e.form).length };
-  });
-  await noCard();
-  await shot('siege');
-  // 3) 12:00 imza olayı (akın): rozetten sonra dökülürken
-  p.ev1200 = await stepUntil(pg, "G.iv.log.some((l) => l.id === 'i3')");
-  await stepUntil(pg, `G.rt >= ${p.ev1200.rt + 2.2}`);
-  await noCard();
-  await shot('1200-event');
+  if (JUMP)
+    // 17:59'a atla: 18:00 öncesi olaylar (boss, imza olay, elit) kuyruktan düşer, 'end' kalır
+    p.jump = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        tl = G.timeline,
+        end = tl.q.find((e) => e.do === 'end');
+      tl.q = tl.q.filter((e) => e === end);
+      G.t = end.t - end.t / 540; // 09:00–18:00 = 540 oyun dakikası
+      return { t: +G.t.toFixed(2), end: end.t };
+    });
+  if (!JUMP) {
+    // 2) 11:30 kuşatma: olay ateşlendikten 1 gerçek sn sonra (yer işareti + rozet + halka içeri yürür)
+    p.siege = await stepUntil(pg, "G.iv.log.some((l) => l.id === 'i2')");
+    p.siege2 = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        r0 = G.rt;
+      for (let f = 0; f < 400 && G.rt - r0 < 1; f++) G.step(1 / 20);
+      return { marks: G.iv.marks.length, warns: G.iv.warns.length, ring: G.en.filter((e) => e.form).length };
+    });
+    await noCard();
+    await shot('siege');
+    // 3) 12:00 imza olayı (akın): rozetten sonra dökülürken
+    p.ev1200 = await stepUntil(pg, "G.iv.log.some((l) => l.id === 'i3')");
+    await stepUntil(pg, `G.rt >= ${p.ev1200.rt + 2.2}`);
+    await noCard();
+    await shot('1200-event');
+  }
   // 4) 18:00 Sizi Ararız. manual kipte VS kartı gerçek saatle oynar (kısa kart ~1,5 sn), dünya adımları anlık: kareyi
   // kart açılır açılmaz al (eskiden Sizi doğana dek adımlayıp 1,6 sn bekliyordu; kart o arada kapanmış oluyordu)
   p.vs = await stepUntil(pg, '!!G.iv.finale');
@@ -118,13 +145,33 @@ for (const [name, ctxOpt] of VIEWS) {
     { timeout: 10000 },
   );
   await shot('1800-vs');
+  // kart dokunuşla geçer (yüklü makinede gerçek saatli kart uzayabiliyor)
+  for (let i = 0; i < 6; i++) {
+    await pg.mouse.click(Math.round(ctxOpt.viewport.width / 2), Math.round(ctxOpt.viewport.height * 0.7));
+    await pg.waitForTimeout(300);
+  }
   await noCard();
   // Sizi doğar: çoğu zaman ekran dışında → kenarda boss renginde ok + mesafe, HUD'da "Sizi Ararız" çubuğu
   p.sizi = await stepUntil(pg, 'G.en.some((e) => e.sizi && e.hp > 0)');
   await shot('1800-arrow');
-  // kovalar, ekrana girer (temastan önce dur; temas run'ı bitirir)
-  p.field = await stepUntil(pg, 'G.en.some((e) => e.sizi && e.hp > 0 && G.onScreen(e, -40))');
+  // kovalar, ekrana girer ve yaklaşır (HUD çubuğunun altında kalmasın; temastan önce dur, temas run'ı bitirir)
+  p.field = await stepUntil(
+    pg,
+    'G.en.some((e) => e.sizi && e.hp > 0 && G.onScreen(e, -40) && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 130)',
+  );
   await shot('1800-sizi');
+  // Sizi'nin ekran boyu (CSS px): sprite yüksekliği × kamera zoom
+  p.siziPx = await pg.evaluate(() => {
+    const G = window.__ofis.scene.getScene('Game'),
+      e = G.en.find((x) => x.sizi && x.hp > 0),
+      z = G.cameras.main.zoom;
+    return {
+      zoom: z,
+      scale: +e.spr.scaleX.toFixed(3),
+      frameH: e.spr.frame.height,
+      css: +(e.spr.displayHeight * z).toFixed(1),
+    };
+  });
   // 5) tutanak: temas run'ı bitirir
   p.end = await stepUntil(pg, 'G.over', { die: true });
   await pg.waitForTimeout(900);
@@ -132,7 +179,7 @@ for (const [name, ctxOpt] of VIEWS) {
   await ctx.close();
 }
 await b.close();
-server.kill();
+stop();
 writeFileSync(path.join(OUT, 'probe.json'), JSON.stringify({ probe, errs }, null, 2));
 console.log(JSON.stringify({ probe, errs }, null, 1));
 if (errs.length) process.exit(1);
