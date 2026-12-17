@@ -192,21 +192,17 @@ export function offerPanel(scene: Phaser.Scene, k: PageHooks) {
       const rh = Math.max(ly - yy, 22 + BTN_H),
         bx = a.x + inner - BTN_W / 2,
         by = yy + rh - BTN_H / 2;
+      // askıdaki kalem: durum yine "Tavan" (soluk), düğme "Devreye Al"; düğme etiketi ("Askıya Al") durum olarak
+      // yazılınca kalem askıda değilmiş gibi okunuyordu
       const status =
-        r.state === 'locked'
-          ? ot('locked')
-          : r.state === 'full'
-            ? r.off
-              ? ot('off')
-              : ot('max')
-            : `₺${thousands(r.price ?? 0)}`;
+        r.state === 'locked' ? ot('locked') : r.state === 'full' ? ot('max') : `₺${thousands(r.price ?? 0)}`;
       c.add(
         scene.add
           .text(bx, yy + 2, status, {
             fontFamily: r.state === 'buy' || r.state === 'poor' ? FONT_PIX : FONT_BODY,
             fontSize: r.state === 'buy' || r.state === 'poor' ? '16px' : '12px',
             fontStyle: '800',
-            color: r.state === 'poor' ? COL.alarm : r.state === 'locked' ? COL.muted : COL.postit,
+            color: r.state === 'poor' ? COL.alarm : r.state === 'locked' || r.off ? COL.muted : COL.postit,
           })
           .setOrigin(0.5, 0),
       );

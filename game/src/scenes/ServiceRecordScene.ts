@@ -535,12 +535,13 @@ export class ServiceRecordScene extends Phaser.Scene {
       const label = this.add
         .text(x + tw / 2, top + 22, tabLabel(k).toLocaleUpperCase('tr'), {
           fontFamily: FONT_BODY,
-          fontSize: '13px',
+          // üç sekmede (Başarımlar) dar telefonda "HEDEFLER 11/25" sekme sınırına taşıyordu
+          fontSize: n > 2 ? '12px' : '13px',
           fontStyle: '900',
           color: on ? INK : '#4d3f27',
         })
         .setOrigin(0.5)
-        .setLetterSpacing(1.5);
+        .setLetterSpacing(n > 2 ? 0.5 : 1.5);
       if (k === 'ach') {
         const un = achUnseen(sv).length;
         if (un && tab !== 'ach') {
