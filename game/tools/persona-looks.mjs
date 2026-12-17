@@ -2229,110 +2229,104 @@ export function patchLooks() {
     ),
   );
 
-  // --- Sizi Ararız (Survivor 18:00 finali, ADR 0022; Cenk/CEO 2026-12-17): kibar ve kusursuz işe alım görüşmecisi.
-  //     Açık gri, kırışıksız takım; mavi (finale.tint #7a8cff) kravat, boyun askısında boş yaka kartı; önünde iki
-  //     eliyle tuttuğu mavi aday dosyası (sırtında renkli sekmeler). Yan ayrımlı, tek tel kıpırdamayan saç; gözler
-  //     gülümsemeden kısık, ağız sabit, dişleri görünen nazik gülümseme. Dik duruş, öne eğilmez: tehdit nezaketten.
-  //     İK'dan (mor blazer, topuz, kırmızı kalem, klipbord) renk ve eşyayla ayrılır. Sağa bakan 3/4 önden,
-  //     40×34 insan karesi; `sizi_0..5` yürüyüş (dosya yerinde durur, yalnız gövde salınır). ---
-  function sizi(b, p) {
-    const y = p.bob || 0,
-      SU = '#8f97ba', // takım
-      SUS = '#6b7296',
-      SUH = '#b6bdd8',
-      TR = '#737a9c', // pantolon
-      TRS = '#585e7e',
-      SHOE = '#15131a',
-      BL = '#7a8cff', // dosya / kravat / askı
-      BLS = '#4a56b8',
-      BLH = '#b8c2ff',
-      SK = '#e8b48e',
-      SKS = '#c79072',
-      HA = '#262836',
-      HAH = '#4b5068';
-    // bacaklar: ütülü pantolon, cilalı siyah ayakkabı (burunda ışık)
-    for (const [x, lift, col] of [
-      [13 + p.lb[0], p.lb[1], TRS],
-      [17 + p.la[0], p.la[1], TR],
-    ]) {
-      const h = 5 - lift;
-      b.r(x, 25, 3, h, col);
-      b.r(x + 1, 25, 1, h, col === TR ? '#8d94b4' : TR); // ütü çizgisi
-      b.r(x, 25 + h, 4, 1, SHOE);
-      b.s(x + 2, 25 + h, '#5a5868');
-      b.r(x, 26 + h, 4, 1, C.dark);
-    }
-    // arka kol: dümdüz iner, el yanda
-    line(b, 12, 16 + y, 11, 23 + y, SUS, 2);
-    b.r(11, 24 + y, 2, 2, SKS);
-    // gövde: dar, dik, kırışıksız ceket (kalçaya iner)
-    b.r(12, 15 + y, 8, 11, SU);
-    b.r(12, 15 + y, 1, 11, SUS);
-    b.r(19, 16 + y, 1, 9, SUS);
-    b.r(13, 16 + y, 1, 7, SUH);
-    b.r(12, 25 + y, 8, 1, SUS);
-    // gömlek V + koyu mavi kravat
-    b.r(15, 15 + y, 3, 2, '#ffffff');
-    b.s(16, 17 + y, '#ffffff');
-    b.s(16, 16 + y, '#2a3070');
-    b.r(16, 17 + y, 1, 5, BLS);
-    b.s(16, 22 + y, BLS);
-    // yaka çizgileri
-    b.s(14, 16 + y, SUS);
-    b.s(18, 16 + y, SUS);
-    b.s(14, 17 + y, SUS);
-    // boyun askısı + boş yaka kartı (yazı yok: fotoğraf karesi + iki çizgi)
-    b.s(14, 18 + y, BL);
-    b.s(14, 19 + y, BL);
-    b.r(13, 20 + y, 3, 4, '#f4f6fb');
-    b.r(13, 20 + y, 3, 1, BL);
-    b.s(13, 21 + y, '#9aa1b6');
-    b.s(15, 22 + y, '#c4c9d6');
-    // ön kol: dirsek kırık, dosyayı göğüs önünde tutar
-    line(b, 19, 16 + y, 21, 20 + y, SU, 2);
-    // aday dosyası: mavi kapak, üstte kâğıt kenarları, sırtta renkli sekmeler; gövdeden 1 px ayrı
-    const fx = 23,
-      fy = 14 + y;
-    b.r(fx, fy + 1, 7, 9, BL);
-    b.r(fx, fy + 1, 1, 9, BLS);
-    b.r(fx + 1, fy + 1, 5, 1, BLH);
-    b.r(fx + 1, fy, 5, 1, '#f4f1ea'); // kâğıt kenarı
-    b.s(fx + 4, fy - 1, '#f4f1ea');
-    b.s(fx + 7, fy + 2, '#ffd84d'); // sekmeler
-    b.s(fx + 7, fy + 4, '#5be0a3');
-    b.s(fx + 7, fy + 6, '#ff7d8e');
-    b.r(fx + 2, fy + 4, 3, 1, BLS); // etiket yeri
-    b.r(21, 20 + y, 2, 2, SK); // el dosyanın kenarında
-    // baş: hafif yana eğik nazik duruş, yan ayrımlı kusursuz saç
-    const hx = 11,
-      hy = 4 + y;
-    blob(b, hx, hy, 11, 11, SK);
-    b.r(hx + 2, hy + 10, 7, 1, SKS);
-    blob(b, hx, hy - 1, 11, 3, HA);
-    b.r(hx, hy, 3, 5, HA);
-    b.r(hx + 2, hy - 1, 3, 1, HAH); // parlak tarama
-    b.r(hx + 6, hy - 1, 3, 1, HAH);
-    b.s(hx + 5, hy - 1, '#15171c'); // ayrım çizgisi
-    b.s(hx + 2, hy + 5, SKS); // kulak
-    b.s(hx + 2, hy + 6, SKS);
-    // gözler: gülümsemeden kısık iki yay (bakış okunmaz)
-    for (const ex of [4, 8]) {
-      b.s(hx + ex, hy + 5, C.dark);
-      b.s(hx + ex + 1, hy + 4, C.dark);
-      b.s(hx + ex + 2, hy + 5, C.dark);
-    }
-    // sabit, geniş, dişleri görünen nazik gülümseme
-    b.s(hx + 5, hy + 7, C.dark);
-    b.r(hx + 6, hy + 8, 4, 1, '#ffffff');
-    b.s(hx + 10, hy + 7, C.dark);
-    b.r(hx + 6, hy + 9, 4, 1, '#8a4a44');
-  }
-  SP.sizi = walkLegs.map((w) => {
-    const b = new Buf();
-    sizi(b, { la: w[0], lb: w[1], bob: w[2] });
-    b.outline(C.ol);
-    return { n: toCanvas(b), w: toCanvas(b, 'white'), k: toCanvas(b, 'black'), big: 1 };
-  });
+  // --- Sizi Ararız (Survivor 18:00 finali, ADR 0022; CEO 2026-12-17): kibar ve kusursuz işe alım görüşmecisi.
+  //     Boss tehdit dili gibi doğal boyutta iri (56×56, ortak `bossBody`; ED.sc 1, tam sayı ölçek), ama tehdit
+  //     nezaketten: alında gölge yok, kaşlar kibarca düz, gözler gülümsemeden kısık yaylar (altında mavi parıltı),
+  //     ağızda sabit, dişleri görünen geniş gülümseme; yan ayrımlı, tek tel kıpırdamayan saç. Mavi-gri takım, koyu
+  //     mavi kravat, boyun askısında boş yaka kartı (yazı yok), ön elde göğüs hizasında mavi aday dosyası (üstte
+  //     kâğıt kenarı, yanda renkli sekmeler). İK'dan (mor blazer, topuz, kırmızı kalem, klipbord) renk ve eşyayla
+  //     ayrılır. Sağa bakan 3/4 önden; `sizi_0..5` yürüyüş, dosya yürürken 1 px salınır. ---
+  const BL = '#7a8cff',
+    BLS = '#3e48a8',
+    BLH = '#b8c2ff',
+    SZ_HA = '#262836',
+    SZ_HAH = '#4b5068';
+  const siziLook = {
+    skin: '#e8b48e',
+    skinS: '#c79072',
+    suit: '#8f97ba',
+    suitS: '#6b7296',
+    suitH: '#b6bdd8',
+    shirt: '#ffffff',
+    tie: BLS,
+    tieK: '#2a3070',
+    btn: '#565c80',
+    pants: '#737a9c',
+    pantsS: '#585e7e',
+    shoe: '#15131a',
+    shoeH: '#5a5868',
+    chest: (b, f, y) => {
+      // boyun askısı + boş yaka kartı (sol göğüs): fotoğraf karesi + iki çizgi, yazı yok
+      line(b, 27, 24 + y, 21, 30 + y, BL);
+      b.r(16, 31 + y, 8, 7, '#f4f6fb');
+      b.r(16, 31 + y, 8, 1, BL);
+      b.r(19, 30 + y, 2, 1, BLS); // klips
+      b.r(17, 33 + y, 3, 3, '#9aa1b6');
+      b.r(21, 33 + y, 2, 1, '#9aa1b6');
+      b.r(21, 35 + y, 2, 1, '#c4c9d6');
+    },
+    head: (b, hx, hy) => {
+      const o = siziLook;
+      // yüz: bossFace'in alın gölgesi yok (fazla aydınlık, fazla düzgün)
+      blob(b, hx, hy, 16, 15, o.skin);
+      b.r(hx + 3, hy + 14, 10, 1, o.skinS);
+      b.r(hx + 16, hy + 7, 2, 3, o.skin);
+      b.r(hx + 16, hy + 9, 2, 1, o.skinS);
+      b.r(hx + 3, hy + 7, 2, 3, o.skinS); // kulak
+      // saç: yan ayrım, düz kesik kâkül, parlak tarama
+      blob(b, hx, hy - 2, 16, 5, SZ_HA);
+      b.r(hx, hy, 3, 7, SZ_HA);
+      b.r(hx + 2, hy - 2, 4, 1, SZ_HAH);
+      b.r(hx + 8, hy - 2, 5, 1, SZ_HAH);
+      b.r(hx + 9, hy - 1, 3, 1, SZ_HAH);
+      b.s(hx + 7, hy - 2, C.dark); // ayrım çizgisi
+      b.s(hx + 7, hy - 1, C.dark);
+      // kaşlar: düz, kibar (çatık değil)
+      b.r(hx + 8, hy + 4, 3, 1, SZ_HA);
+      b.r(hx + 13, hy + 4, 3, 1, SZ_HA);
+      // gözler: gülümsemeden kısık yaylar; altında boss renginde parıltı (bakış okunmaz ama izler)
+      for (const [x, n] of [
+        [8, 2],
+        [13, 1],
+      ]) {
+        b.s(hx + x, hy + 7, C.dark);
+        b.r(hx + x + 1, hy + 6, n, 1, C.dark);
+        b.s(hx + x + 1 + n, hy + 7, C.dark);
+        b.s(hx + x + 1, hy + 7, BL);
+      }
+      // sabit, geniş, dişleri görünen nazik gülümseme
+      b.s(hx + 8, hy + 10, C.dark);
+      b.s(hx + 15, hy + 10, C.dark);
+      b.s(hx + 9, hy + 11, C.dark);
+      b.r(hx + 10, hy + 11, 4, 1, '#ffffff');
+      b.s(hx + 14, hy + 11, C.dark);
+      b.s(hx + 12, hy + 11, '#c8ccd4');
+      b.r(hx + 10, hy + 12, 4, 1, '#8a4a44');
+    },
+    front: (b, f, y, sw) => {
+      // ön kol dirsekten kırık, el dosyanın kenarında; dosya gövdeden 1 px ayrı, göğüs hizasında
+      const fy = 22 + y - (sw > 1 ? 1 : 0);
+      line(b, 34, 27 + y, 37, 34 + y, siziLook.suit, 4);
+      b.r(41, fy, 10, 14, BL);
+      b.r(41, fy, 1, 14, BLS);
+      b.r(42, fy, 8, 1, BLH);
+      b.r(42, fy - 1, 7, 1, '#f4f1ea'); // kâğıt kenarı
+      b.r(45, fy - 2, 3, 1, '#f4f1ea');
+      b.r(51, fy + 2, 1, 2, '#ffd84d'); // sekmeler
+      b.r(51, fy + 5, 1, 2, '#5be0a3');
+      b.r(51, fy + 8, 1, 2, '#ff7d8e');
+      b.r(43, fy + 5, 6, 3, BLH); // boş etiket
+      b.r(44, fy + 6, 4, 1, '#9aa6e8');
+      b.r(39, fy + 8, 4, 4, siziLook.skin); // el
+      b.r(39, fy + 11, 4, 1, siziLook.skinS);
+    },
+  };
+  SP.sizi = [0, 1, 2, 3, 4, 5].map((f) =>
+    Object.assign(
+      mk(BOSS_W, BOSS_H, (b) => bossBody(b, f, siziLook)),
+      { big: 1 },
+    ),
+  );
 
   build('ibo');
   build('serkan');

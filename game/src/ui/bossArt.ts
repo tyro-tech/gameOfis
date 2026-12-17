@@ -944,8 +944,8 @@ function filePiles(p: Pix) {
  * nezaketten ve fazla düzgünlükten: simetrik, yan ayrımlı, tek tel kıpırdamayan saç; gözler gülümsemeden kısık
  * (bakış okunmaz, yayın altında mavi parıltı), ağızda sabit, dişleri görünen geniş gülümseme; kaşlar kibarca
  * yukarıda (V değil). Mavi-gri takım, beyaz gömlek, koyu mavi kravat, boyun askısında boş yaka kartı (yazı yok),
- * iki eliyle göğüs önünde tuttuğu mavi aday dosyası (sekmeli). Kuru gag: göğüs cebinde masa telefonu ahizesi,
- * kablosu fişsiz sarkar. İK'dan (mor blazer, topuz, zincirli gözlük, klipbord + kırmızı kalem) renk, eşya ve
+ * iki eliyle göğüs hizasında açık tuttuğu mavi aday dosyası (sekmeli; içte fotoğraflı özgeçmiş sayfası, satırlar
+ * çizgi, köşede boş mavi damga halkası). İK'dan (mor blazer, topuz, zincirli gözlük, klipbord + kırmızı kalem) renk, eşya ve
  * duruşla ayrılır. `bare`: arkadaki dosya yığınları yok (VS girişi). Saha sprite'ı tools/persona-looks.mjs `sizi`.
  */
 function sizi(bare = false): Bust {
@@ -986,65 +986,58 @@ function sizi(bare = false): Bust {
     [38, 66],
     [46, 54],
   ]);
-  // göğüs cebinde masa telefonu ahizesi (kulaklık ucu cepten taşar); kablo kıvrılarak sarkar, ucu fişsiz (aramaz)
-  const hs = p.region(['#3f3a34', '#7a7466', '#b8b2a4', '#e4dfd2']);
-  p.rect(hs, 46, 50, 3, 7);
-  p.ellipse(hs, 47.5, 48.5, 3, 2.5);
-  p.dots('#3f3a34', [
-    [46, 48],
-    [48, 48],
-    [47, 49],
-  ]);
-  p.rect(p.region(LAPEL, { flat: true }), 43, 56, 9, 2); // cep kapağı
-  p.dots('#d8d2c4', [
-    [49, 52],
-    [50, 53],
-    [51, 52],
-    [52, 53],
-    [53, 54],
-    [52, 55],
-    [53, 56],
-    [54, 57],
-  ]);
-  p.dots('#8a8478', [
-    [54, 58],
-    [55, 58],
-    [54, 59],
-  ]);
-  // yaka kartı (sol göğüste, mavi klips): fotoğraf karesi + iki çizgi, yazı yok
+  // yaka kartı (sol göğüste, mavi askı + klips): fotoğraf karesi + iki çizgi, yazı yok
+  p.line('#7a8cff', 27, 48, 21, 52);
   const card = p.region(['#9aa1b6', '#d8dce8', '#f4f6fb', '#ffffff'], { flat: true });
-  p.rect(card, 15, 53, 9, 7);
-  p.rect(p.region(BLUE, { flat: true }), 15, 53, 9, 1);
-  p.rect(p.region(BLUE, { flat: true }), 18, 51, 3, 2);
-  p.rect(p.region(['#6b7296', '#8f97ba', '#aab1cc', '#c4c9d6'], { flat: true }), 16, 55, 3, 4);
-  p.line('#9aa1b6', 20, 55, 22, 55).line('#9aa1b6', 20, 57, 22, 57);
-  // aday dosyası: iki elle göğüs önünde, mavi kapak, üstte kâğıt kenarları, üstte renkli sekmeler
-  const pap = p.region(PAPER, { flat: true });
-  p.rect(pap, 14, 60, 35, 2);
-  p.rect(pap, 30, 59, 8, 1);
+  p.rect(card, 13, 52, 9, 7);
+  p.rect(p.region(BLUE, { flat: true }), 13, 52, 9, 1);
+  p.rect(p.region(BLUE, { flat: true }), 16, 51, 3, 1);
+  p.rect(p.region(['#6b7296', '#8f97ba', '#aab1cc', '#c4c9d6'], { flat: true }), 14, 54, 3, 4);
+  p.line('#9aa1b6', 18, 54, 20, 54).line('#9aa1b6', 18, 56, 20, 56);
+  // aday dosyası: açık, göğüs hizasında kaldırılmış, sayfa izleyiciye dönük (VS kartı büstü göğüs altından kestiği
+  // için yüksekte). Mavi kapak, içte özgeçmiş sayfası: fotoğraf karesi + satır çizgileri (yazı yok), köşede boş
+  // mavi damga halkası; üstte renkli sekmeler. İki el dosyanın alt köşelerinde.
   const folder = p.region(BLUE);
-  p.rect(folder, 12, 62, 40, 10);
-  // sekmeler kâğıtların üstünden taşar
+  p.rect(folder, 34, 45, 25, 19);
+  const page = p.region(PAPER, { flat: true });
+  p.rect(page, 36, 47, 21, 15);
   p.dots('#ffd84d', [
-    [18, 58],
-    [19, 58],
-    [18, 59],
-    [19, 59],
+    [38, 44],
+    [39, 44],
   ])
     .dots('#5be0a3', [
-      [41, 58],
-      [42, 58],
-      [41, 59],
-      [42, 59],
+      [43, 44],
+      [44, 44],
     ])
     .dots('#ff7d8e', [
-      [45, 59],
-      [46, 59],
+      [48, 44],
+      [49, 44],
     ]);
-  p.rect(p.region(['#7a8cff', '#b8c2ff', '#dfe4ff', '#ffffff'], { flat: true }), 25, 65, 14, 3); // boş etiket
-  p.line('#9aa6e8', 27, 66, 36, 66);
+  p.rect(p.region(['#6b7296', '#8f97ba', '#aab1cc', '#c4c9d6'], { flat: true }), 38, 49, 5, 6);
+  for (const [y, x1] of [
+    [50, 54],
+    [52, 52],
+    [54, 54],
+  ] as [number, number][])
+    p.line('#9a927e', 45, y, x1, y);
+  for (const [y, x1] of [
+    [57, 54],
+    [59, 49],
+  ] as [number, number][])
+    p.line('#9a927e', 38, y, x1, y);
+  // boş damga halkası (sağ alt köşe)
+  p.dots('#7a8cff', [
+    [52, 57],
+    [53, 57],
+    [51, 58],
+    [54, 58],
+    [51, 59],
+    [54, 59],
+    [52, 60],
+    [53, 60],
+  ]);
   const hands = p.region(SK);
-  p.ellipse(hands, 13, 64, 3.5, 3).ellipse(hands, 51, 64, 3.5, 3);
+  p.ellipse(hands, 35, 62, 3.5, 3).ellipse(hands, 58, 61, 3.5, 3);
   // baş
   head(p, SK);
   // kusursuz saç: yan ayrım (sol), tek parça, parlak tarama
