@@ -432,6 +432,54 @@ try {
     ok(sv2.iv?.sizi === 1, `Sicil: Sizi Ararız rozeti sayacı (${sv2.iv?.sizi})`);
     await ctx.close();
   }
+
+  // --- 4) evrim kapısı: 12:00 öncesi zarf evrim vermez (karnede erken VENTİ görünmesin), sonrası verir ---
+  {
+    const { ctx, pg } = await open('&iv=1');
+    await pg.evaluate(() =>
+      window.__ofis.scene
+        .getScene('Title')
+        .scene.start('Game', { persona: 'pinar', seed: 7, manual: true, iv: true }),
+    );
+    await pg.waitForFunction(
+      () => window.__ofis.scene.isActive('UI') && window.__ofis.scene.getScene('Game').p,
+    );
+    const e = await pg.evaluate(() => {
+      const G = window.__ofis.scene.getScene('Game'),
+        end = G.timeline.q.find((x) => x.do === 'end'),
+        noon = end.t / 3;
+      G.iv.card = 0;
+      G.timeline.q = G.timeline.q.filter((x) => x === end);
+      G.en.length = 0;
+      G.w = { latte: 3 };
+      G.pas = { espresso: 1 }; // hazır tarif: Ice Latte son kademe + Espresso → Venti
+      G.recompute?.();
+      const zarf = (src) => {
+        G.zarfRng = { next: () => 0.99, seed: 0 };
+        G.dropPick('zarf', G.p.x, G.p.y, src);
+        for (let f = 0; f < 30 && G.picks.some((p) => p.k === 'zarf' && !p.got); f++) G.step(1 / 60);
+      };
+      G.t = noon - 30; // ~11:50
+      zarf('boss');
+      zarf('elite');
+      const early = { w: { ...G.w }, evos: G.evoLog.length, clock: G.t / noon };
+      G.t = noon + 2;
+      zarf('elite');
+      return { early, late: { w: { ...G.w }, evoLog: G.evoLog.slice() }, noon, rule: G.evoRule?.after };
+    });
+    ok(e.rule === '12:00', `evrim kuralı: zarftan, ${e.rule} sonrası`);
+    ok(
+      e.early.w.latte === 3 && !e.early.w.venti && e.early.evos === 0,
+      `12:00 öncesi boss/elit zarfı evrim vermez (${JSON.stringify(e.early.w)})`,
+    );
+    ok(
+      e.late.w.venti === 1 &&
+        !e.late.w.latte &&
+        e.late.evoLog.every((x) => x.src === 'zarf' && x.t >= e.noon),
+      `12:00 sonrası zarf evrimi verir (${JSON.stringify(e.late.w)})`,
+    );
+    await ctx.close();
+  }
 } catch (e) {
   fails.push(String(e?.stack ?? e));
   console.log('FAIL', e);

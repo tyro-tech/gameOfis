@@ -1,6 +1,6 @@
 import { contentPersonas } from './self-murat';
 import { describe, expect, it } from 'vitest';
-import { LOSE, PERSONA, TWISTS, rideOf } from '../data';
+import { ED, LOSE, PERSONA, TWISTS, rideOf } from '../data';
 import {
   PACE,
   PAY_PER_LV,
@@ -126,6 +126,22 @@ describe('applyDayEnd', () => {
     expect('fullWins' in sv).toBe(false);
     applyDayEnd(sv, run({ kills: 1600, win: false }), { base: 9, mult: 1, total: 9, why: [] }, null);
     expect(sv).toMatchObject({ bestKills: 1600, bestPay: 160, friWins: 1 });
+  });
+});
+
+describe('ölüm metni öldürene göre (karne "Çıkış sebebi" ile aynı kaynak)', () => {
+  it('Deadline Koşucusu: genel zombi metni değil, lose.json dasher', () => {
+    expect(LOSE.dasher).toBeTruthy();
+    expect(overText(save(), false, false, null, 'dasher')).toBe(LOSE.dasher);
+    expect(LOSE.dasher).not.toBe(LOSE.zombie);
+  });
+  it('öldürebilen her sıradan düşman kendi metnine sahip (bilinen boşluk: Sizi Ararız, Şahmeran)', () => {
+    const KNOWN_GAP = ['sizi', 'sahmeran'];
+    const missing = Object.entries(ED as Record<string, { boss?: unknown }>)
+      .filter(([id, e]) => !id.startsWith('_') && e && typeof e === 'object' && !e.boss)
+      .map(([id]) => id)
+      .filter((id) => !LOSE[id] && !KNOWN_GAP.includes(id));
+    expect(missing).toEqual([]);
   });
 });
 
