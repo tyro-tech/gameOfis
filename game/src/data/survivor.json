@@ -216,7 +216,7 @@
       "hud": "ADAY"
     }
   },
-  "_form": "Aday Beyan Formu (survivor-mode.md §8; systems/form.ts, Cenk onaylı 2026-12-18). Run başında imzalanır; kademe k, 1..k'nın hepsini içerir (fx birikimli: çarpanlar çarpılır, bayraklar birleşir). Kademe k, mekânda K(k-1) ile 18:00'e ulaşınca açılır (kayıt `form.open[mekân]`); seçilen K `form.pick[mekân]`. mult: ₺ çarpanı (prim toplamına). first: ilk bitiş primi persona × kademe başına bir kez ₺first × K. fx: hp sıradan düşman canı, tea çay düşüşü (Murat'ın getirdiği çay da), dmg alınan temas ve mermi hasarı, elites ek elit saati, boss boss canı, doors grup kapı sayısı (ikinci kapı karşı yönde), group grup boyu, xp düşman puanı (maaş/T39 tabanı değişmez), shoot satırda mermi atan tiplerin payı (sahada henüz mermi atan sıradan düşman yok: bot satır payı), cam {idle sn durunca, spd hız katı, fade sn'de söner}, cards terfi seçeneği, hybrid {T döngü sn, calm sakin sn, mul yoğunda doğuş katı}, revive false dirilme kapalı (18:00 dahil). K0 = boş fx: bütün çarpanlar 1, RNG çekilmez, oyun bugünkü gibi. eff: düz etki satırı ({n} oyun basar). Metin approvals/2026-12-18-survivor-stages-3-5.md (CEO onaylı); approved false → beyan maddesi, alt satır ve risk notu çıkmaz.",
+  "_form": "Aday Beyan Formu (survivor-mode.md §8; systems/form.ts, Cenk onaylı 2026-12-18). Run başında imzalanır; kademe k, 1..k'nın hepsini içerir (fx birikimli: çarpanlar çarpılır, bayraklar birleşir). Kademe k, mekânda K(k-1) ile 18:00'e ulaşınca açılır (kayıt `form.open[mekân]`); seçilen K `form.pick[mekân]`. mult: ₺ çarpanı (prim toplamına). first: ilk bitiş primi persona × kademe başına bir kez ₺first × K. fx: hp sıradan düşman canı, tea çay düşüşü (Murat'ın getirdiği çay da), dmg alınan temas ve mermi hasarı, elites ek elit saati, boss boss canı, doors grup kapı sayısı (ikinci kapı karşı yönde), group grup boyu, xp düşman puanı (maaş/T39 tabanı değişmez), shoot satırda mermi atan tiplerin payı (sahada henüz mermi atan sıradan düşman yok: bot satır payı), cam {idle sn durunca, spd hız katı, fade sn'de söner}, cards terfi seçeneği, hybrid {T döngü sn, calm sakin sn, mul yoğunda doğuş katı}, revive false dirilme kapalı (18:00 dahil). K0 = boş fx: bütün çarpanlar 1, RNG çekilmez, oyun bugünkü gibi. eff: düz etki satırı ({n} oyun basar). Metin approvals/2026-12-18-survivor-stages-3-5.md (CEO onaylı); approved false → beyan maddesi, alt satır ve risk notu çıkmaz. Denge 2026-12-18 (Bedo, survivor-mode §8 ölçüm tablosu): K3 temas tavanından sonra işler, K2 kırılabilirin simit ağırlığına da (tea), K9 imza ailesi kartını kesmez; sayılar K1 hp 1,1 · K3 dmg 1,1 · K4 boss 1,2 · K5 group 1,1 · K6 xp 0,8 · K8 spd 1,3 · K10 hybrid 20/20 ×2. Orta K5 %25–31 (hedef %25–40); güçlü K10 hedefi (%5–15) mevcut etki setiyle bota ulaşılamıyor (açık soru §8).",
   "form": {
     "approved": true,
     "first": 30,
@@ -226,7 +226,7 @@
         "name": "Hedef Revizyonu",
         "decl": "Hedef revizyonuna açığım. Yönü sorulmaz.",
         "mult": 1.1,
-        "fx": { "hp": 1.15 },
+        "fx": { "hp": 1.1 },
         "eff": "Düşman canı +%{n}",
         "n": "hp"
       },
@@ -244,7 +244,7 @@
         "name": "Sıfır Tolerans",
         "decl": "Hata yapmayacağımı beyan ederim. Bir daha.",
         "mult": 1.3,
-        "fx": { "dmg": 1.2 },
+        "fx": { "dmg": 1.1 },
         "eff": "Alınan hasar +%{n}",
         "n": "dmg"
       },
@@ -253,7 +253,7 @@
         "name": "Habersiz Denetim",
         "decl": "Habersiz denetimi kabul ediyorum. Saat 12:30.",
         "mult": 1.4,
-        "fx": { "elites": ["12:30"], "boss": 1.15 },
+        "fx": { "elites": ["12:30"], "boss": 1.2 },
         "eff": "12:30'da ek elit · boss canı +%{n}",
         "n": "boss"
       },
@@ -262,7 +262,7 @@
         "name": "Açık Kapı Politikası",
         "decl": "Her kapıdan gelene açığım. Aynı anda.",
         "mult": 1.5,
-        "fx": { "doors": 2, "group": 1.15 },
+        "fx": { "doors": 2, "group": 1.1 },
         "eff": "Gruplar iki kapıdan aynı anda, grup +%{n}",
         "n": "group"
       },
@@ -271,7 +271,7 @@
         "name": "Tasarruf Tedbirleri",
         "decl": "Terfimin bütçeye bağlı olduğunu biliyorum.",
         "mult": 1.6,
-        "fx": { "xp": 0.85 },
+        "fx": { "xp": 0.8 },
         "eff": "Puan kazancı −%{n}",
         "n": "xp"
       },
@@ -289,7 +289,7 @@
         "name": "Kamera Her Yerde",
         "decl": "Kayıt altındayım. Durursam not alınır.",
         "mult": 1.8,
-        "fx": { "cam": { "idle": 1, "spd": 1.25, "fade": 0.5 } },
+        "fx": { "cam": { "idle": 1, "spd": 1.3, "fade": 0.5 } },
         "eff": "{n} sn durunca düşmanlar hızlanır.",
         "n": "cam"
       },
@@ -306,7 +306,7 @@
         "name": "Hibrit Model",
         "decl": "Esnek çalışmaya (her gün ofis) uygunum.",
         "mult": 2.0,
-        "fx": { "hybrid": { "T": 40, "calm": 25, "mul": 1.6 }, "revive": false },
+        "fx": { "hybrid": { "T": 40, "calm": 20, "mul": 2 }, "revive": false },
         "eff": "Yoğun–sakin döngü · dirilme yok (Kıdem Tazminatı işlemez)"
       }
     ],

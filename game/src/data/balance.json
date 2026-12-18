@@ -411,6 +411,14 @@
       },
       "_env": "Mülakat satırlarına özel profil farkı (gün satırlarının profili aynı kalır). güçlü K 0,75 (alınan hasar ×0,75): usta oyuncu telgraflı saldırıdan (boss bandı, dasher atılması, mail) kaçar; bot hasar çarpanı (DMGX 3) bu modda ortadan ayrışmıyordu (ölüm temas + boss saldırısından, öldürme hızından değil). Ölçüm 2026-12-18: K 1'de güçlü %50–56, K 0,75'te %56–72 (orta %34–41).",
       "env": { "guclu": { "K": "0.75" } },
+      "_form": "Aday Beyan Formu bilgi satırları (survivor-mode.md §8; Bedo 2026-12-18): rows [profil, kademe] 'Mülakat <profil> K<n>' adıyla bot FORM=n ile koşar, yalnız BİLGİ (yargı dışı, çıkış koduna girmez; K0 satırları aynı). goal 'profil:K' → 18:00 ulaşma hedefi (CEO onaylı taslak §8): orta K5 %25–40, güçlü (eski bot, K 0,75) K10 %5–15. Hızlı kapı N=2 × 4 = 8 koşu: tek okumada ±%35, yön göstergesi; karar N=8 × iki tohum seti. Kapatmak: GATE_FORM=0.",
+      "form": {
+        "rows": [
+          ["orta", 5],
+          ["guclu", 10]
+        ],
+        "goal": { "orta:5": [0.25, 0.4], "guclu:10": [0.05, 0.15] }
+      },
       "profiles": ["zayif", "orta", "guclu"],
       "hard": ["ivRt900", "ivEvDev", "ivBreath", "ivReach"],
       "metrics": {

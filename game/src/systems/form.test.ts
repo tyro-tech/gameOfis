@@ -71,13 +71,13 @@ describe('kademe birikimi', () => {
   });
   it('kademe k, 1..k etkilerini içerir', () => {
     const k3 = formFx(3);
-    expect(k3).toMatchObject({ hp: 1.15, tea: 0.5, dmg: 1.2, boss: 1, cards: 3, revive: true, mult: 1.3 });
+    expect(k3).toMatchObject({ hp: 1.1, tea: 0.5, dmg: 1.1, boss: 1, cards: 3, revive: true, mult: 1.3 });
     const k10 = formFx(10);
-    expect(k10.hp).toBeCloseTo(1.15);
-    expect(k10.dmg).toBeCloseTo(1.2);
-    expect(k10.boss).toBeCloseTo(1.15);
-    expect(k10.group).toBeCloseTo(1.15);
-    expect(k10.xp).toBeCloseTo(0.85);
+    expect(k10.hp).toBeCloseTo(1.1);
+    expect(k10.dmg).toBeCloseTo(1.1);
+    expect(k10.boss).toBeCloseTo(1.2);
+    expect(k10.group).toBeCloseTo(1.1);
+    expect(k10.xp).toBeCloseTo(0.8);
     expect(k10).toMatchObject({ doors: 2, cards: 2, revive: false, mult: 2, elites: ['12:30'] });
     expect(k10.shoot && k10.cam && k10.hybrid).toBeTruthy();
     // her kademe bir öncekinin etkilerini korur
@@ -199,14 +199,22 @@ describe('K0 = main (sahne yardımcıları dokunmaz)', () => {
   it('kademe etkileri', () => {
     const f = formFx(10),
       dv = { hp: 2, dmg: 1, spd: 1, xp: 1 };
-    expect(formDiff(dv, f, false)).toMatchObject({ hp: 2 * 1.15, xp: 0.85 });
-    expect(formDiff(dv, f, true).hp).toBeCloseTo(2 * 1.15);
+    expect(formDiff(dv, f, false)).toMatchObject({ hp: 2 * 1.1, xp: 0.8 });
+    expect(formDiff(dv, f, true).hp).toBeCloseTo(2 * 1.2);
     expect(formElites(f, SURVIVOR).elites.map((e) => e.at)).toContain('12:30');
     expect(shootTypes(['bot', 'mail'], f.shoot)).toEqual(['bot', 'mail', 'bot']);
     expect(capCards([1, 2, 3], f.cards)).toEqual([1, 2]);
     expect(capCards([1], f.cards)).toEqual([1]);
+    // imza kartı korunur: kesilen kuyruktaysa son değiştirilebilir kartın yerine geçer; sabit (evrim) kesilmez
+    const imza = (x: number) => x === 9,
+      swap = (x: number) => x !== 7;
+    expect(capCards([1, 2, 9], f.cards, imza)).toEqual([1, 9]);
+    expect(capCards([1, 9, 3], f.cards, imza)).toEqual([1, 9]);
+    expect(capCards([7, 2, 9], f.cards, imza, swap)).toEqual([7, 9]);
+    expect(capCards([7, 7, 9], f.cards, imza, swap)).toEqual([7, 7]);
+    expect(capCards([1, 2, 9], FX0.cards, imza)).toEqual([1, 2, 9]);
     expect(hybridMul(5, f.hybrid)).toBe(1);
-    expect(hybridMul(30, f.hybrid)).toBe(1.6);
+    expect(hybridMul(30, f.hybrid)).toBe(2);
     expect(hybridMul(NaN, f.hybrid)).toBe(1);
   });
   it('K8 kamera: duran oyuncu idle sn sonra düşmanı hızlandırır, hareketle söner', () => {

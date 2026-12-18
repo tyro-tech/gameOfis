@@ -159,9 +159,17 @@ export function dropTable(rule: LootRule, t: number): Partial<Record<LootDrop, n
   return out;
 }
 
-/** Kırılabilirden düşen: boss ya da Sizi Ararız sahadayken yalnız can (gap §C); güçlü eşya saatinden önce çıkmaz. */
-export const dropOf = (rule: LootRule, bossOn: boolean, u: number, t = Infinity) =>
-  rollLoot(bossOn ? rule.bossDrops : dropTable(rule, t), u);
+/**
+ * Kırılabilirden düşen: boss ya da Sizi Ararız sahadayken yalnız can (gap §C); güçlü eşya saatinden önce çıkmaz.
+ * `heal`: simit ağırlığı katı (Aday Beyan Formu K2 `tea`; 1 → tablo aynı nesne, bayt bayt). Boss tablosu dokunulmaz.
+ */
+export const dropOf = (rule: LootRule, bossOn: boolean, u: number, t = Infinity, heal = 1) =>
+  rollLoot(bossOn ? rule.bossDrops : healW(dropTable(rule, t), heal), u);
+
+/** Simit ağırlığı × `heal` (1 ya da simit yoksa aynı tablo). */
+export function healW(w: Partial<Record<LootDrop, number>>, heal: number) {
+  return heal === 1 || !w.simit ? w : { ...w, simit: w.simit * heal };
+}
 
 /** Sıradan düşman eşya bırakır mı (kural yoksa evet: Hikâye/Fazla Mesai bugünkü gibi). */
 export const foeDrops = (rule: LootRule | null | undefined) => rule?.foeDrops !== false;

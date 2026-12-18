@@ -3254,9 +3254,9 @@ export class GameScene extends Phaser.Scene implements QueueView<Speaker, Bubble
         (this.ws.ease ? ease(this.t) : 1) *
         perkCrowd(this) *
         decoyTouch(this) * // Mehmet: ×0,25
-        this.form.dmg * // K3 Sıfır Tolerans (temas tavanından önce: kalabalık ölümü yine anlık değil)
         (this.ot ? 1 : touchMul(this.t, this.ws.hp)); // kalabalık saatle sertleşir (balance.json enemy.touchT)
-      const d = capTouch(d0, dt, p.maxHp, p.dtk, this.ivCap); // Mülakat: kalabalık ölümü anlık değil
+      // K3 Sıfır Tolerans tavandan SONRA (Bedo 2026-12-18): tavan kalabalıkta kademeyi yutmasın; K0 ×1
+      const d = capTouch(d0, dt, p.maxHp, p.dtk, this.ivCap) * this.form.dmg; // Mülakat: kalabalık ölümü anlık değil
       const dd = this.survHit(d); // kalkan / tutanak önce
       if (dd > 0) {
         p.hp -= dd;

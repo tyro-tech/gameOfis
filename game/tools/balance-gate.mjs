@@ -23,6 +23,7 @@
 // Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar) · GATE_SKILL=0 (Mülakat "güçlü usta"
 // bilgi satırlarını, SKILL=1 usta bot, atla; varsayılan koşar. Yargılı "Mülakat güçlü" satırı HEP eski botla, Cenk
 // 2026-12-18; usta satırı yalnız BİLGİ, KIRMIZI/UYARI/çıkış koduna girmez; balance-spec.md §7) ·
+// GATE_FORM=0 (Aday Beyan Formu bilgi satırlarını, targets.survivor.form, atla) ·
 // GATE_N=<n> (Mülakat satırlarında tohum sayısı; varsayılan hızlı kapı N, kıyas için 8 = 32 koşu/satır).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 // Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
@@ -102,6 +103,31 @@ if (!SENT)
             ...IV_XENV[pk],
           },
         });
+// Aday Beyan Formu bilgi satırları (survivor-mode.md §8; Bedo 2026-12-18): `targets.survivor.form.rows` [profil, K] çiftleri
+// ("Mülakat orta K5", "Mülakat güçlü K10"), bot FORM=K; yalnız BİLGİ (yargı dışı, çıkış koduna girmez). Hedef
+// `form.goal` raporda yazılır. K0 satırları bunlardan etkilenmez. Kapatmak: GATE_FORM=0.
+const FORM_ROWS = !SENT && process.env.GATE_FORM !== '0' ? (SV.form?.rows ?? []) : [];
+for (const [pk, k] of FORM_ROWS)
+  rows.push({
+    name: `Mülakat ${PROF_NAME[pk] ?? pk} K${k}`,
+    prof: pk,
+    tempo: 'quick',
+    day: 'iv',
+    iv: true,
+    yh: false,
+    info: true,
+    env: {
+      ...TG.profiles[pk],
+      ...SV.env?.[pk],
+      IV: '1',
+      PHONE: IV_PHONE,
+      N: String(process.env.GATE_N || MODE.n),
+      S0: String(process.env.GATE_S0 || MODE.s0),
+      ...IV_XENV['*'],
+      ...IV_XENV[pk],
+      FORM: String(k),
+    },
+  });
 // F6B: tek tempo (ölçü kipi `quick`); satır adı önekleri ("kısa …") GATE_ROWS süzgeçleri bozulmasın diye kalır
 for (const [dk, day] of Object.entries(DAYS ? TG.days : {}))
   for (const [pk, env] of Object.entries(TG.profiles)) {
@@ -398,6 +424,8 @@ out.push(
 out.push(`**Sonuç: ${reds ? `KIRMIZI (${reds})` : 'YEŞİL'} · UYARI ${warns}**`, '');
 for (const row of todo) {
   out.push(`## ${row.name}${row.info ? ' (bilgi; yargı dışı)' : ''}`, '');
+  const fg = row.env?.FORM ? SV.form?.goal?.[`${row.prof}:${row.env.FORM}`] : null;
+  if (fg) out.push(`Aday Beyan Formu hedefi: 18:00 ulaşma %${fg[0] * 100}–${fg[1] * 100} (yargı dışı)`, '');
   out.push(
     `${row.runs.length} koşu · ${row.secs} sn${row.iv ? ` · zoom ${row.m.ivZoom ?? '–'}` : ''} · boss sayımı 12:00 öldü / ös öldü / ös kaldı / ös çekildi: ${row.m.bossCount ?? '–'}` +
       (row.m.bossShareKey ? ` · en büyük hasar kaynağı \`${row.m.bossShareKey}\`` : '') +

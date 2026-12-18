@@ -9,6 +9,7 @@ import {
   blocksNear,
   canRespawn,
   dropOf,
+  healW,
   dropTable,
   foeDrops,
   guaranteeSpot,
@@ -114,6 +115,18 @@ describe('düşüş', () => {
   });
   it('boss ya da Sizi sahadayken yalnız can (simit)', () => {
     for (let u = 0; u < 1; u += 0.05) expect(dropOf(IV, true, u)).toBe('simit');
+  });
+  it('K2 heal: simit ağırlığı × heal; 1 → aynı tablo, boss tablosu dokunulmaz', () => {
+    const t = dropTable(IV, Infinity);
+    expect(healW(t, 1)).toBe(t);
+    expect(healW(t, 0.5).simit).toBe(t.simit! * 0.5);
+    const n = (h: number) => {
+      let c = 0;
+      for (let i = 0; i < 1000; i++) if (dropOf(IV, false, (i + 0.5) / 1000, Infinity, h) === 'simit') c++;
+      return c;
+    };
+    expect(n(0.5)).toBeLessThan(n(1));
+    for (let u = 0; u < 1; u += 0.05) expect(dropOf(IV, true, u, Infinity, 0.5)).toBe('simit');
   });
 });
 

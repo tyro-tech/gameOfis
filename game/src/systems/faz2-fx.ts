@@ -7,6 +7,7 @@
  * `skipCard()`. (R12 Öğle Arası F6B'de silindi, Cenk 2026-12-10.)
  */
 import { capCards } from './form';
+import { isImza } from './kits';
 import { banOf, banLoadout } from './mode-ban';
 import { evoLoadout, evoRuleOf } from './evo-zarf';
 import { AGENDA, BOSSMOD, DAYRULE, FAZ2, SURVIVOR, type DayEvent } from '../data';
@@ -92,8 +93,13 @@ export type CardScene = Pick<GameScene, 'w' | 'pas' | 'perks' | 'f2' | 'cardRng'
 export function f2Roll(g: CardScene, fresh: boolean): CardOption[] {
   const l = f2Loadout(g);
   // K9 Onay Zinciri: seçenek tavanı (çekim aynı, RNG aynı; K0'da 3 → dokunmaz)
-  const cap = g.form?.cards ?? 3;
-  if (!g.f2.on) return capCards(rollOptions(l, g.cardRng, IMPLEMENTED, g.persona), cap);
+  const cap = g.form?.cards ?? 3,
+    K = l.kit,
+    keep = K
+      ? (x: CardOption) => (x.kind === 'w' || x.kind === 'evo' || x.kind === 'mod') && isImza(K, x.id)
+      : undefined,
+    swap = (x: CardOption) => x.kind !== 'evo' && x.kind !== 'mod'; // evrim/Tadil sabit kartı kesilmez
+  if (!g.f2.on) return capCards(rollOptions(l, g.cardRng, IMPLEMENTED, g.persona), cap, keep, swap);
   const o = rollOptions(l, g.cardRng, IMPLEMENTED, g.persona, {
     ...opts(g),
     deptFirst: !!FAZ2.dept.first && !g.f2.deptShown,
@@ -101,7 +107,7 @@ export function f2Roll(g: CardScene, fresh: boolean): CardOption[] {
   if (fresh) noteOffer(l, o);
   if (o.some((x) => x.kind === 'dept')) g.f2.deptShown = true;
   g.lockedB = lockedB(l, o); // R16 kilitli B şeridi (UI; kapalıyken hep null)
-  return capCards(o, cap);
+  return capCards(o, cap, keep, swap);
 }
 
 /** R9 vuruş: departman çarpanı (sersemletme/yavaşlatma uygulanır). Kapalıyken 1, RNG yok. */

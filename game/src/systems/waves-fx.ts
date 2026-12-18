@@ -164,7 +164,8 @@ export function wavesWarnings(g: GameScene, wv: WaveDirector): WarnSrc[] {
     vw = cam.width / cam.zoom,
     vh = cam.height / cam.zoom,
     edge = g.ringEdge;
-  return wv.warnings(g.t, bossOn).map((w) => {
+  const F = g.form ?? FX0;
+  const ws = wv.warnings(g.t, bossOn).map((w) => {
     const R = spawnDist(vw, vh, w.ang, edge),
       src = w.door ?? { x: p.x + Math.cos(w.ang) * R, y: p.y + Math.sin(w.ang) * R };
     return {
@@ -174,6 +175,18 @@ export function wavesWarnings(g: GameScene, wv: WaveDirector): WarnSrc[] {
       icon: w.icon,
       label: w.label,
       age: w.age / Math.max(1e-6, wv.scale),
+      ang: w.ang,
     };
+  });
+  if (F.doors <= 1) return ws.map(({ ang: _a, ...w }) => w);
+  // K5 Açık Kapı Politikası: ikiz yarı karşı halkadan doğar (`wavesStep`, kapı ardı değil) → orada da uyarı; sayı ikiye
+  return ws.flatMap(({ ang, ...w }) => {
+    const a = ang + Math.PI,
+      R = spawnDist(vw, vh, a, edge),
+      n = Math.round(w.n * F.group);
+    return [
+      { ...w, n: Math.ceil(n / 2) },
+      { ...w, x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R, n: Math.floor(n / 2), label: null },
+    ];
   });
 }

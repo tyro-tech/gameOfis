@@ -645,19 +645,49 @@ ulaşınca açılır. Serbest madde seçimi (Hades Heat) K10'dan sonra "serbest 
 
 | K | Madde (ad [N §4]) | Etki (taslak) | ₺ çarpanı |
 | --- | --- | --- | --- |
-| 1 | Hedef Revizyonu | düşman canı ×1,15 | ×1,1 |
-| 2 | Masa Başında Öğle | çay/simit düşüşü ×0,5 | ×1,2 |
-| 3 | Sıfır Tolerans | temas ve mermi hasarı ×1,2 | ×1,3 |
-| 4 | Habersiz Denetim | +1 elit (12:30), boss canı ×1,15 | ×1,4 |
-| 5 | Açık Ofis Politikası | imza dışı gruplar iki kapıdan aynı anda, grup ×1,15 | ×1,5 |
-| 6 | Tasarruf Tedbirleri | puan ×0,85 (T39 tabanı değişmez) | ×1,6 |
+| 1 | Hedef Revizyonu | düşman canı ×1,1 | ×1,1 |
+| 2 | Masa Başında Öğle | Murat'ın çayı ve kırılabilirin simit ağırlığı ×0,5 (boss sahadayken simit tablosu aynı) | ×1,2 |
+| 3 | Sıfır Tolerans | temas (tavandan sonra) ve mermi hasarı ×1,1 | ×1,3 |
+| 4 | Habersiz Denetim | +1 elit (12:30), boss canı ×1,2 (Sizi Ararız hariç) | ×1,4 |
+| 5 | Açık Ofis Politikası | imza dışı gruplar iki kapıdan aynı anda (ikiz yarı karşı halkadan, orada da uyarı), grup ×1,1 | ×1,5 |
+| 6 | Tasarruf Tedbirleri | puan ×0,8 (T39 tabanı değişmez) | ×1,6 |
 | 7 | Dijital Dönüşüm | mermi atan düşman payı ×2 | ×1,7 |
-| 8 | Kamera Her Yerde | 1,0 sn hareketsiz kalınca düşman hızı +%25, hareket edince 0,5 sn'de söner; HUD'da ikon | ×1,8 |
-| 9 | Onay Zinciri | terfi seçeneği 3 → 2 | ×1,9 |
-| 10 | Hibrit Model | 40 sn döngü (25 normal, 15 yoğun: doğuş ×1,6); dirilme kapalı | ×2,0 |
+| 8 | Kamera Her Yerde | 1,0 sn hareketsiz kalınca düşman hızı +%30, hareket edince 0,5 sn'de söner; HUD'da ikon | ×1,8 |
+| 9 | Onay Zinciri | terfi seçeneği 3 → 2 (imza ailesi kartı kesilmez) | ×1,9 |
+| 10 | Hibrit Model | 40 sn döngü (20 normal, 20 yoğun: doğuş ×2); dirilme kapalı | ×2,0 |
 
 - **Ödül güç değil** [R K3]: ₺ çarpanı, persona × kademe rozeti (Sicil tablosu), **ilk bitiş primi** persona × kademe başına bir kez `₺30 × K` (Hades: ödül silah × Heat başına bir kez [R §1.5]). Aynı personayla grind edilemez.
 - **Hedef (taslak):** orta profil 18:00 ulaşma K0 %55–70, K5 %25–40; güçlü K10 %5–15.
+- **Kademe dengesi ölçümü (Bedo 2026-12-18):** `balance:gate` Mülakat satırı, telefon z3, `FORM=K`, N=8 × 4 persona = 32
+  koşu/hücre, tohum seti 1 ve 101 (`GATE_N=8 GATE_S0=… GATE_XENV='{"*":{"FORM":"K"}}'`). Gürültü: 32 koşuda σ ≈ 9 puan.
+  Güçlü = eski bot (K 0,75). Önce = main cec532a (bilgi botu), sonra = bu ayar.
+
+  | Profil | K | önce (s1 / s101) | sonra (s1 / s101) | hedef |
+  | --- | --- | --- | --- | --- |
+  | orta | 0 | %41 / %44 | aynı (K0 bayt bayt) | %55–70 (taslak; K0 bandı balance.json'da 0,12–0,6) |
+  | orta | 3 | – | %44 / %34 | – |
+  | orta | 5 | %22–25 | %31 / %25 | %25–40 |
+  | güçlü | 0 | %84 / %63 | aynı | – |
+  | güçlü | 5 | %53 / %59 (yalnız düzeltmelerle) | %59 / %72 | – |
+  | güçlü | 10 | %34–41 | %56 / %41 | %5–15 |
+
+  Orta K1..K10 (s1, sonra): %50 · 44 · 44 · 28 · 31 · 28 · 34 · 41 · 41 · 16. K1–K5 çizgisi azalan (K3/K4 basamağı belirgin);
+  K6–K9 bot için görünmez (K6 puan, K7 bot payı, K8 durunca hız, K9 kart sayısı botun ölüm nedenini değiştirmiyor) ve
+  gürültü içinde dalgalanıyor; K10 (dirilme yok + yoğun doğuş) yine basamak.
+  **Karar:** (1) K2 Murat'ın çayına ek olarak kırılabilirden simit ağırlığını da ×tea yapar (boss sahadayken tablo aynı: tek
+  can kaynağı). (2) K3 temas tavanından **sonra** çarpar: önce tavan kalabalıkta kademeyi yutuyordu; kalabalık ölümü yine
+  anlık değil (tavan ×1,1). (3) K9 kesimi imza ailesi kartını düşürmez (son değiştirilebilir kartın yerine geçer; evrim ve
+  Tadil sabit kartı kesilmez). (4) K5 ikiz yarı karşı halkadan doğar: kapı ardı değil, kabul; ama orada da grup uyarısı
+  yanar (sayı ikiye bölünür). (5) K4 boss canı Sizi Ararız'a zaten işlemiyordu (`siziHpNow` CEO canından, form çarpanı
+  yok); değişiklik yok. (6) Kapıya bilgi satırları: "Mülakat orta K5", "Mülakat güçlü K10" (`targets.survivor.form`,
+  BİLGİ, yargı dışı; `GATE_FORM=0` kapatır). Sayılar: K1 hp 1,15 → 1,1, K3 dmg 1,2 → 1,1 (tavandan sonra 1,2 orta K5'i
+  %25 tabanına itiyordu), K4 boss 1,15 → 1,2, K5 group 1,15 → 1,1, K6 xp 0,85 → 0,8, K8 hız 1,25 → 1,3, K10 döngü 25/15 ×1,6 → 20/20 ×2.
+  **Açık soru (CEO):** güçlü K10 %5–15 mevcut etki setiyle bota ulaşılamıyor. Deneme (yalnız ölçüm, commit yok): K10'a
+  ek düşman canı ×1,25 + alınan hasar ×1,3 → %31 / %28; ×1,4 + ×1,5 → %38 / %19. Yoğun doğuş ×3 bile fark etmiyor (canlı
+  tavanı 220 öğleden sonra zaten dolu). Güçlü bot boss saldırısından ölüyor (`can` en büyük kaynak); K6–K9 botu değil
+  insanı vurur (kart kararı, durma). Seçenekler: (a) hedefi insan playtest'iyle ölç, bot güçlü K10 bandını %30–50 kabul
+  et; (b) K10'a metinli yeni etki (ör. "boss saldırı hasarı +%n"; Narrative metni + Engineer kodu); (c) K6–K9'a botun
+  gördüğü bir sayı ekle (metin şart).
 - **Performans Notu ile ilişki (karar):** Survivor'da Aday Beyan Formu **yerine geçer**. `grade.json`'ın 5 basamağı maddelere
   dağıldı (lanet → yok; düşman dayanıklı → K1; boss canı → K4; sık doğuş → K5/K10; dirilme yok → K10). Not, hafta takvimine
   bağlı (`freezeWeek`) ve Survivor'da hafta kalmıyor. Performans Notu Hikâye'de istenirse kalır; Survivor'da kapanır.

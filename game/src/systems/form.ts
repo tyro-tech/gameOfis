@@ -355,9 +355,27 @@ export function shootTypes(types: readonly string[], s: FormFx['shoot']): readon
   return extra.length ? [...types, ...extra] : types;
 }
 
-/** K9: terfi seçeneği tavanı (3 = bugünkü, dokunmaz). */
-export function capCards<T>(opts: T[], cap: number): T[] {
-  return cap >= 3 || opts.length <= cap ? opts : opts.slice(0, Math.max(1, cap));
+/**
+ * K9: terfi seçeneği tavanı (3 = bugünkü, dokunmaz). `keep` (imza ailesi kartı, Faz D garantisi) kesilen kuyruktaysa ve
+ * baştakilerde yoksa son baştaki `swap` kartın yerine geçer (evrim/Tadil gibi sabit kartlar `swap` değil; RNG yok).
+ */
+export function capCards<T>(
+  opts: T[],
+  cap: number,
+  keep?: (x: T) => boolean,
+  swap: (x: T) => boolean = () => true,
+): T[] {
+  if (cap >= 3 || opts.length <= cap) return opts;
+  const head = opts.slice(0, Math.max(1, cap));
+  if (!keep || head.some(keep)) return head;
+  const k = opts.slice(head.length).find(keep);
+  if (k === undefined) return head;
+  for (let i = head.length - 1; i >= 0; i--)
+    if (swap(head[i])) {
+      head[i] = k;
+      break;
+    }
+  return head;
 }
 
 // ---------- sahne yardımcıları ----------
