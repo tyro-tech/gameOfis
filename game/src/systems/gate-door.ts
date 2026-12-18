@@ -68,6 +68,7 @@ export function pickDoor(
   seed: number,
   prev: GateDoor | null = null,
   C: DoorSpawn = DOOR_SPAWN,
+  map: string | null = null,
 ): GateDoor | null {
   if (!finite(eye) || !Number.isFinite(a)) return null;
   const V = ringPoint(eye, a);
@@ -75,7 +76,7 @@ export function pickDoor(
   const RV = Math.hypot(V.x - eye.x, V.y - eye.y);
   let best: GateDoor | null = null,
     bd = Infinity;
-  for (const d of doorsNear(V.x, V.y, seed, C.snap)) {
+  for (const d of doorsNear(V.x, V.y, seed, C.snap, map)) {
     const dx = d.x - eye.x,
       dy = d.y - eye.y,
       th = Math.atan2(dy, dx),

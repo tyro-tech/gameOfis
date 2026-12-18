@@ -8,6 +8,7 @@ import {
   blockOf,
   col,
   doorCells,
+  mapOf,
   openKey,
   planBlock,
   type BlockPlan,
@@ -80,9 +81,11 @@ export class Office {
   constructor(
     private scene: Phaser.Scene,
     private seed = 0,
+    /** kat planı profili (`office-rooms.json maps`; Mülakat modern kat), yoksa bugünkü plan */
+    private map: string | null = null,
   ) {
     addOfficeArtTexture(scene); // F6N `office` dokusu (duvar, kapı, asansör, bölge eşyaları, zemin)
-    for (const z of [FLOOR.lobby, ...Object.values(FLOOR.zones)])
+    for (const z of [FLOOR.lobby, ...Object.values(FLOOR.zones), ...Object.values(mapOf(map)?.zones ?? {})])
       if (z.floor.tile) this.floorTexture(z.floor.tile);
     scene.add.image(SIGN.x, SIGN.y, 'sp', 'psign_0').setDepth(-9e5);
     // FB6: tabela yazısı oyunun pixel fontunda, dünya pikseli ızgarasında (ui/pixel-label.ts: Tiny5 8 px = 1 dünya
@@ -221,7 +224,7 @@ export class Office {
 
   private build(bi: number, bj: number): BlockView {
     const t0 = performance.now();
-    const plan = planBlock(bi, bj, this.seed),
+    const plan = planBlock(bi, bj, this.seed, this.map),
       scene = this.scene,
       g = scene.add.graphics().setDepth(-1e6);
     // zemin: koridor şeritleri + oda (bölge tonu)

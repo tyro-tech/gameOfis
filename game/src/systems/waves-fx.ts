@@ -27,8 +27,8 @@ const ivBreath = (g: GameScene, t0: number, t1: number) => !!g.iv && breathIn(t0
  * F6S: grup kapısını kat planına bağla (simülasyon; aynı tohum aynı kapı). `eye` oyuncu + görüş kutusu
  * (`GameScene.view`); oyuncu yoksa sanal kapı.
  */
-export function bindDoors(wv: WaveDirector, seed: number, eye: () => Eye | null) {
-  wv.door = (gate, prev) => pickDoor(wv.gates[gate], eye(), seed, prev);
+export function bindDoors(wv: WaveDirector, seed: number, eye: () => Eye | null, map: string | null = null) {
+  wv.door = (gate, prev) => pickDoor(wv.gates[gate], eye(), seed, prev, undefined, map);
 }
 
 /** F6S açık kapı karesi: dökülmeden biraz önce ve bittikten biraz sonra açık duran oda kapıları (çizim). */

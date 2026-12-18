@@ -107,6 +107,18 @@ interface RawFloor {
   lobby: { floor: FloorStyle; variant: RawVariant };
   rare: Record<'kitchen' | 'server', { chance: number; shift: number }>;
   zones: Record<string, RawZone>;
+  /** harita profilleri (`modes.json wallRules.<profil>.map`); yoksa `zones` (classic) */
+  maps: Record<string, RawMap>;
+}
+/** Mod başına kat planı (modern plaza katı, 2026-12-18): kendi bölge seti + omurga + katı eşya listesi. */
+interface RawMap {
+  /** `bi mod every = 0` blok sütunu hep `zone` (lobi merkezde kalır) */
+  spine?: { every: number; zone: string };
+  /** oyuncu ve düşmana katı eşya anahtarları (mermi geçer) */
+  solid: string[];
+  /** engel yoğunluğu kapısı: telefon ekranı başına katı engel alanı payı tavanı */
+  obstacle: { areaMax: number; gapMin: number };
+  zones: Record<string, RawZone>;
 }
 export const FLOOR = RAW as unknown as RawFloor;
 
@@ -135,6 +147,21 @@ export const RARE = ['kitchen', 'server'] as const;
 const POOL: [ZoneId, number][] = Object.entries(FLOOR.zones)
   .filter(([id, z]) => !(RARE as readonly string[]).includes(id) && z.weight > 0)
   .map(([id, z]) => [id, z.weight]);
+/** harita profili (`maps.<id>`); bilinmeyen ya da yok → null (classic: `zones`, bugünkü kat) */
+export const mapOf = (map?: string | null): RawMap | null => (map && FLOOR.maps?.[map]) || null;
+const MAP_POOL = new Map<string, [ZoneId, number][]>();
+function poolOf(map?: string | null): [ZoneId, number][] {
+  const m = mapOf(map);
+  if (!m) return POOL;
+  let p = MAP_POOL.get(map!);
+  if (!p) {
+    p = Object.entries(m.zones)
+      .filter(([, z]) => z.weight > 0)
+      .map(([id, z]) => [id, z.weight]);
+    MAP_POOL.set(map!, p);
+  }
+  return p;
+}
 
 /** Seyrek kafes: run başına kaydırılmış `period` ızgarasında iç 2×2'den bir hücre (şansla) bu tipe düşer. */
 function rareAt(kind: (typeof RARE)[number], bi: number, bj: number, seed: number) {
@@ -150,8 +177,8 @@ function rareAt(kind: (typeof RARE)[number], bi: number, bj: number, seed: numbe
   return mod(u, P) === 1 + (h & 1) && mod(v, P) === 1 + ((h >>> 1) & 1);
 }
 
-function pickWeighted(r: number, exclude: Set<ZoneId>): ZoneId {
-  const pool = POOL.filter(([id]) => !exclude.has(id));
+function pickWeighted(r: number, exclude: Set<ZoneId>, map?: string | null): ZoneId {
+  const pool = poolOf(map).filter(([id]) => !exclude.has(id));
   const tot = pool.reduce((s, [, w]) => s + w, 0);
   let x = r * tot;
   for (const [id, w] of pool) if ((x -= w) < 0) return id;
@@ -159,16 +186,19 @@ function pickWeighted(r: number, exclude: Set<ZoneId>): ZoneId {
 }
 
 /** Komşuya bakmadan belirlenen tip: lobi, seyrek kafes ya da (çift bloklarda) ağırlıklı seçim. */
-function baseZone(bi: number, bj: number, seed: number): ZoneId | null {
+function baseZone(bi: number, bj: number, seed: number, map?: string | null): ZoneId | null {
   if (bi === 0 && bj === 0) return LOBBY;
-  for (const k of RARE) if (rareAt(k, bi, bj, seed)) return k;
-  if (mod(bi + bj, 2) === 0) return pickWeighted(unit(mix(bi, bj, seed, SALT.zone)), new Set());
+  const m = mapOf(map);
+  if (m) {
+    if (m.spine && mod(bi, m.spine.every) === 0) return m.spine.zone; // omurga: seyrek kafes yok
+  } else for (const k of RARE) if (rareAt(k, bi, bj, seed)) return k;
+  if (mod(bi + bj, 2) === 0) return pickWeighted(unit(mix(bi, bj, seed, SALT.zone)), new Set(), map);
   return null;
 }
 
 /** Bloğun bölge tipi (deterministik; tek bloklar 4 komşunun tipini dışlar → aynı tip yan yana gelmez). */
-export function zoneAt(bi: number, bj: number, seed: number): ZoneId {
-  const z = baseZone(bi, bj, seed);
+export function zoneAt(bi: number, bj: number, seed: number, map?: string | null): ZoneId {
+  const z = baseZone(bi, bj, seed, map);
   if (z) return z;
   const ex = new Set<ZoneId>();
   for (const [di, dj] of [
@@ -177,10 +207,10 @@ export function zoneAt(bi: number, bj: number, seed: number): ZoneId {
     [0, 1],
     [0, -1],
   ]) {
-    const n = baseZone(bi + di, bj + dj, seed);
+    const n = baseZone(bi + di, bj + dj, seed, map);
     if (n) ex.add(n);
   }
-  return pickWeighted(unit(mix(bi, bj, seed, SALT.zone)), ex);
+  return pickWeighted(unit(mix(bi, bj, seed, SALT.zone)), ex, map);
 }
 
 export interface PlanItem {
@@ -332,17 +362,17 @@ export function expandVariant(v: RawVariant, mirror: boolean) {
   return { items, pads, walls, doors, rooms };
 }
 
-/** Bir bloğun tam planı (dünya koordinatı). */
-export function planBlock(bi: number, bj: number, seed: number): BlockPlan {
+/** Bir bloğun tam planı (dünya koordinatı). `map`: harita profili (`maps.<id>`), yoksa classic (bugünkü kat). */
+export function planBlock(bi: number, bj: number, seed: number, map?: string | null): BlockPlan {
   seed >>>= 0;
-  const zone = zoneAt(bi, bj, seed);
+  const zone = zoneAt(bi, bj, seed, map);
   let v: RawVariant, floor: FloorStyle, mirror: boolean;
   if (zone === LOBBY) {
     v = FLOOR.lobby.variant;
     floor = FLOOR.lobby.floor;
     mirror = false;
   } else {
-    const z = FLOOR.zones[zone],
+    const z = (mapOf(map)?.zones ?? FLOOR.zones)[zone],
       h = mix(bi, bj, seed, SALT.variant);
     v = z.variants[h % z.variants.length];
     floor = z.floor;
@@ -398,12 +428,12 @@ export const doorIcon = (kind: string): string | undefined => FLOOR.doorIcon[kin
 
 const planCache = new Map<string, BlockPlan>();
 /** Bellekli `planBlock` (kapı araması her karede çağrılabilir; en çok 64 blok tutar). */
-function planCached(bi: number, bj: number, seed: number) {
-  const id = `${seed}:${bi},${bj}`;
+function planCached(bi: number, bj: number, seed: number, map?: string | null) {
+  const id = `${seed}:${map ?? ''}:${bi},${bj}`;
   let p = planCache.get(id);
   if (!p) {
     if (planCache.size >= 64) planCache.delete(planCache.keys().next().value!);
-    planCache.set(id, (p = planBlock(bi, bj, seed)));
+    planCache.set(id, (p = planBlock(bi, bj, seed, map)));
   }
   return p;
 }
@@ -412,25 +442,31 @@ function planCached(bi: number, bj: number, seed: number) {
  * (x, y)'ye `maxD` içindeki grup doğuşu kapıları (dünya; oda kapısı ve işaretli kaynak, `spawn` olanlar; E6b kaçış
  * kapıları aday değil). Saf, tohumlu; bozuk girdi boş.
  */
-export function doorsNear(x: number, y: number, seed: number, maxD: number): PlanDoor[] {
+export function doorsNear(x: number, y: number, seed: number, maxD: number, map?: string | null): PlanDoor[] {
   const out: PlanDoor[] = [];
   if (!Number.isFinite(x) || !Number.isFinite(y) || !(maxD > 0)) return out;
   const m2 = maxD * maxD;
   for (let i = blockOf(x - maxD); i <= blockOf(x + maxD); i++)
     for (let j = blockOf(y - maxD); j <= blockOf(y + maxD); j++)
-      for (const d of planCached(i, j, seed).doors)
+      for (const d of planCached(i, j, seed, map).doors)
         if (d.spawn && (d.x - x) ** 2 + (d.y - y) ** 2 <= m2) out.push(d);
   return out;
 }
 
 /** (x, y)'ye `maxD` içindeki en yakın kapı (dünya; oda kapısı ve işaretli kaynak), yoksa null. Saf, tohumlu. */
-export function nearestDoor(x: number, y: number, seed: number, maxD: number): PlanDoor | null {
+export function nearestDoor(
+  x: number,
+  y: number,
+  seed: number,
+  maxD: number,
+  map?: string | null,
+): PlanDoor | null {
   if (!Number.isFinite(x) || !Number.isFinite(y) || !(maxD > 0)) return null;
   let best: PlanDoor | null = null,
     bd = maxD * maxD;
   for (let i = blockOf(x - maxD); i <= blockOf(x + maxD); i++)
     for (let j = blockOf(y - maxD); j <= blockOf(y + maxD); j++)
-      for (const d of planCached(i, j, seed).doors) {
+      for (const d of planCached(i, j, seed, map).doors) {
         const dd = (d.x - x) ** 2 + (d.y - y) ** 2;
         if (dd <= bd) {
           bd = dd;
@@ -472,11 +508,20 @@ export function hasPocket(p: BlockPlan, n = FLOOR.pocket) {
   return false;
 }
 
-/** Tüm varyantlar (lobi dahil) × ayna: testler ve katalog için. */
-export function allVariants(): { zone: ZoneId; v: RawVariant }[] {
+/** Tüm varyantlar (lobi dahil) × ayna: testler ve katalog için. `map`: o haritanın varyantları (lobi dahil). */
+export function allVariants(map?: string | null): { zone: ZoneId; v: RawVariant }[] {
   const out = [{ zone: LOBBY, v: FLOOR.lobby.variant }];
-  for (const [zone, z] of Object.entries(FLOOR.zones)) for (const v of z.variants) out.push({ zone, v });
+  for (const [zone, z] of Object.entries(mapOf(map)?.zones ?? FLOOR.zones))
+    for (const v of z.variants) out.push({ zone, v });
   return out;
+}
+
+/** Katı eşya kutuları (harita `solid` listesi; classic'te yok: mobilya çarpışmasız). Dünya koordinatı. */
+export function solidItems(p: BlockPlan, map?: string | null): PlanRect[] {
+  const m = mapOf(map);
+  if (!m) return [];
+  const set = new Set(m.solid);
+  return p.items.filter((it) => set.has(it.key)).map(itemRect);
 }
 
 /** Hex "#rrggbb" → sayı (Phaser rengi). */

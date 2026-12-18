@@ -147,6 +147,11 @@
     "day": { "hours": 6, "end": "evening" },
     "iv": { "ivOnly": true, "else": "day", "hours": 3, "end": "sizi" }
   },
+  "_wallRules": "Oda fiziği profilleri (Cenk 2026-12-18: odaya yalnız kapıdan girilir, dışarıdan atılan içeri etki etmez; systems/walls.ts wallRuleOf, room-solid.ts). Mod `walls` alanı birini seçer. player: bugünkü (yalnız oyuncu duvara çarpar; office-rooms.json collide). solid: yalnız Mülakat Günü run'ında (ivOnly): düşman duvar/cam/katı eşyadan geçmez, kapıya akış alanıyla yönelir (enemies); oyuncu ve düşman mermisi, alan etkisi ve temas duvar/camı geçmez (shots); kat planı office-rooms.json maps.<map> (modern plaza katı, docs/design/2026-12-18-modern-plaza-floor.md). Bir modu çevirmek tek satır.",
+  "wallRules": {
+    "player": null,
+    "solid": { "ivOnly": true, "enemies": true, "shots": true, "map": "modern" }
+  },
   "modes": [
     {
       "id": "story",
@@ -170,7 +175,8 @@
       "ban": "none",
       "form": "none",
       "resume": false,
-      "stay": "day"
+      "stay": "day",
+      "walls": "player"
     },
     {
       "id": "survivor",
@@ -194,7 +200,8 @@
       "ban": "iv",
       "form": "iv",
       "resume": true,
-      "stay": "iv"
+      "stay": "iv",
+      "walls": "solid"
     },
     {
       "id": "overtime",
@@ -218,7 +225,8 @@
       "ban": "none",
       "form": "none",
       "resume": false,
-      "stay": "none"
+      "stay": "none",
+      "walls": "player"
     },
     {
       "id": "daily",
@@ -242,7 +250,8 @@
       "ban": "none",
       "form": "none",
       "resume": false,
-      "stay": "none"
+      "stay": "none",
+      "walls": "player"
     },
     {
       "id": "tutorial",
@@ -266,7 +275,8 @@
       "ban": "none",
       "form": "none",
       "resume": false,
-      "stay": "none"
+      "stay": "none",
+      "walls": "player"
     }
   ]
 }

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { Audio } from './audio';
 import { streamRng } from './gen';
 import type { Rng } from './rng';
-import { blockOf } from './floor-plan';
+import { blockOf, planBlock } from './floor-plan';
 import {
   LOOT,
   blocksNear,
@@ -63,6 +63,8 @@ export interface LootRun {
   rule: LootRule;
   venue: string;
   seed: number;
+  /** kat planı profili (oda fiziği haritası; yoksa bugünkü plan) */
+  map: string | null;
   rng: Rng;
   /** oyuncunun bloğu (değişince yakın bloklar yeniden kurulur) */
   bi: number;
@@ -86,13 +88,19 @@ export interface LootRun {
   };
 }
 
-export function makeLoot(s: GameScene, cfg: RunConfig, venue: string): LootRun | null {
+export function makeLoot(
+  s: GameScene,
+  cfg: RunConfig,
+  venue: string,
+  map: string | null = null,
+): LootRun | null {
   const rule = lootRuleOf(cfg);
   if (!rule) return null;
   return {
     rule,
     venue,
     seed: s.rng.seed,
+    map,
     rng: streamRng(s.rng.seed, 'loot'),
     bi: NaN,
     bj: NaN,
@@ -109,7 +117,7 @@ function spot(L: LootRun, bi: number, bj: number) {
   const id = `${bi},${bj}`;
   if (!L.spots.has(id)) {
     if (L.spots.size >= SPOT_CACHE) L.spots.clear();
-    L.spots.set(id, spotOf(bi, bj, L.seed, L.rule, L.venue));
+    L.spots.set(id, spotOf(bi, bj, L.seed, L.rule, L.venue, planBlock(bi, bj, L.seed, L.map)));
   }
   return L.spots.get(id) ?? null;
 }
@@ -183,7 +191,16 @@ function guarantee(s: GameScene, L: LootRun) {
   if (!k) return;
   const pl = s.p,
     dir = facingDir(pl),
-    at = guaranteeSpot(pl.x, pl.y, dir, G.d, L.seed, L.rule.block.pad, (q) => s.onScreen(q, -TIP_IN));
+    at = guaranteeSpot(
+      pl.x,
+      pl.y,
+      dir,
+      G.d,
+      L.seed,
+      L.rule.block.pad,
+      (q) => s.onScreen(q, -TIP_IN),
+      (bi, bj) => planBlock(bi, bj, L.seed, L.map),
+    );
   if (!at) return;
   L.props.set('g', { id: 'g', k, x: at.x, y: at.y, broke: null, once: true });
 }

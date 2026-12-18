@@ -180,7 +180,8 @@ describe('kat planı (F6M)', () => {
     };
     const keys = new Set<string>(),
       tiles = new Set<string>();
-    for (const { v } of allVariants())
+    for (const { v } of [...allVariants(), ...allVariants('modern')])
+      // modern kat (Mülakat) kareleri de
       for (const m of [false, true]) {
         const e = expandVariant(v, m);
         for (const it of e.items) keys.add(it.key);

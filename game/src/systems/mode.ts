@@ -79,6 +79,11 @@ export interface ModeDef {
    * `none` Kal yok, `day` Hikâye (6 saat, 24:00 kararı), `iv` Mülakat Günü (3 saat, sonra Sizi Ararız). Tek satır.
    */
   stay: string;
+   * Oda fiziği profili (Cenk 2026-12-18; anahtar `modes.json wallRules`, `systems/walls.ts wallRuleOf`): `player`
+   * bugünkü (yalnız oyuncu duvara çarpar), `solid` Mülakat Günü (düşman, mermi, alan etkisi duvar/camı geçmez; modern
+   * kat). Bir modu çevirmek tek satır.
+   */
+  walls: string;
 }
 
 export const CAMERA_IDS = ['classic', 'wide'] as const;
@@ -109,6 +114,7 @@ const KEYS: (keyof ModeDef)[] = [
   'form',
   'resume',
   'stay',
+  'walls',
 ];
 const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   clock: ['day', 'overtime'],
@@ -124,6 +130,7 @@ const ONE_OF: Partial<Record<keyof ModeDef, readonly unknown[]>> = {
   ban: Object.keys(MODES_.banRules),
   form: Object.keys(MODES_.formRules),
   stay: Object.keys(MODES_.stayRules),
+  walls: Object.keys(MODES_.wallRules),
 };
 
 /** `modes.json` doğrulama: bilinmeyen/eksik alan, bilinmeyen değer, eksik ya da çift mod, boş persona listesi. */

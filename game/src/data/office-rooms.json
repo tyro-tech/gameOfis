@@ -36,7 +36,10 @@
     "copier": [30, 28],
     "pouf": [16, 13],
     "foosball": [44, 28],
-    "server_rack": [28, 36]
+    "server_rack": [28, 36],
+    "column": [14, 14],
+    "sofa": [44, 18],
+    "planter": [48, 20]
   },
   "anim": {
     "prack": 2,
@@ -1330,6 +1333,283 @@
           ]
         }
       ]
+    }
+  },
+  "_maps": "Harita (kat planı) profilleri: anahtar modes.json wallRules.<profil>.map; yoksa üstteki zones (classic, bugünkü). floor-plan.ts planBlock(bi, bj, seed, map).",
+  "maps": {
+    "modern": {
+      "_doc": "Modern plaza katı (docs/design/2026-12-18-modern-plaza-floor.md, Cenk onaylı 2026-12-18): yalnız modes.json wallRules.solid.map = modern olan run (Mülakat Günü); Hikâye ve diğer modlar üstteki zones (classic) ile bayt bayt aynı. spine: bi mod every = 0 olan blok sütunu hep atrium (geniş omurga, 4 kolon); lobi (0,0) yine merkezde. Diğer bloklar zones ağırlığıyla, aynı tip yan yana gelmez (classic kuralı); seyrek kafes (mutfak/sunucu) yok. solid: oyuncu ve düşmana katı eşya anahtarları (Cenk: masa, raf, kolon, kanepe, langırt; bitki, puf, koli, sandalye, jardiniyer geçilir); kutu sizes boyunda, mermi ve alan etkisi eşyadan geçer (yalnız duvar/cam keser). Engel yoğunluğu sınırı obstacle (systems/floor-density.ts ölçer, floor-density.test kapısı, 240×240 hücre × 4 tohum): katı eşya hücre payı ≤ areaMax (Inlaid Library tahmini ~%4), eşya kümeleri arası ortalama aralık sqrt(alan/küme) ≥ gapMin birim (~5 kahraman boyu; Inlaid Library tahmini 6–8); VS açık haritaları (Mad Forest, Inlaid Library) tahmini docs/design/research/2026-12-18-vs-function-map.md.",
+      "spine": {
+        "every": 3,
+        "zone": "atrium"
+      },
+      "solid": [
+        "pdesk",
+        "meeting_table",
+        "exec_desk",
+        "shelf",
+        "prack",
+        "server_rack",
+        "column",
+        "sofa",
+        "foosball"
+      ],
+      "obstacle": {
+        "areaMax": 0.04,
+        "gapMin": 170
+      },
+      "zones": {
+        "atrium": {
+          "weight": 0,
+          "floor": {
+            "tile": "floor_office",
+            "pattern": "carpet",
+            "a": "#2b2739",
+            "b": "#2f2a3e"
+          },
+          "variants": [
+            {
+              "id": "atrium-a",
+              "items": [
+                ["column", 72, 72],
+                ["column", 216, 72],
+                ["column", 72, 216],
+                ["column", 216, 216],
+                ["planter", 144, 144],
+                ["pouf", 144, 104],
+                ["pouf", 144, 184]
+              ]
+            }
+          ]
+        },
+        "open": {
+          "weight": 34,
+          "floor": {
+            "tile": "floor_office",
+            "pattern": "carpet",
+            "a": "#2b2739",
+            "b": "#2f2a3e"
+          },
+          "variants": [
+            {
+              "id": "open-m",
+              "items": [
+                ["@island4", 84, 100],
+                ["@island4", 84, 214],
+                ["pplant", 24, 24],
+                ["pcooler", 262, 36]
+              ],
+              "rooms": [
+                {
+                  "x": 224,
+                  "y": 208,
+                  "w": 48,
+                  "h": 48,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "w",
+                      "at": 0.5
+                    },
+                    {
+                      "side": "n",
+                      "at": 0.5,
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "meeting": {
+          "weight": 16,
+          "floor": {
+            "tile": "floor_meeting",
+            "pattern": "carpet",
+            "a": "#24343d",
+            "b": "#273941"
+          },
+          "variants": [
+            {
+              "id": "meeting-m",
+              "items": [
+                ["meeting_table", 144, 80],
+                ["pchair", 120, 57],
+                ["pchair", 168, 57],
+                ["pchair", 120, 103],
+                ["pchair", 168, 103],
+                ["sofa", 100, 220],
+                ["sofa", 188, 220],
+                ["pouf", 144, 250]
+              ],
+              "rooms": [
+                {
+                  "x": 64,
+                  "y": 32,
+                  "w": 160,
+                  "h": 96,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.5
+                    },
+                    {
+                      "side": "w",
+                      "at": 0.5,
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "exec": {
+          "weight": 7,
+          "floor": {
+            "tile": "floor_exec",
+            "pattern": "carpet",
+            "a": "#33242f",
+            "b": "#372833"
+          },
+          "variants": [
+            {
+              "id": "exec-m",
+              "items": [
+                ["exec_desk", 56, 50],
+                ["pchair", 56, 76],
+                ["exec_desk", 232, 50],
+                ["pchair", 232, 76],
+                ["@island4", 144, 200],
+                ["pplant", 260, 262]
+              ],
+              "rooms": [
+                {
+                  "x": 16,
+                  "y": 16,
+                  "w": 96,
+                  "h": 80,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.5
+                    },
+                    {
+                      "side": "e",
+                      "at": 0.5,
+                      "spawn": false
+                    }
+                  ]
+                },
+                {
+                  "x": 176,
+                  "y": 16,
+                  "w": 96,
+                  "h": 80,
+                  "wall": "glass",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.3
+                    },
+                    {
+                      "side": "w",
+                      "at": 0.5,
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "lounge": {
+          "weight": 18,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#36283a",
+            "b": "#3a2c3e"
+          },
+          "variants": [
+            {
+              "id": "lounge-m",
+              "items": [
+                ["sofa", 112, 40],
+                ["sofa", 176, 40],
+                ["pouf", 96, 76],
+                ["pouf", 192, 76],
+                ["foosball", 210, 210],
+                ["planter", 60, 250],
+                ["pcoffee", 262, 120]
+              ]
+            }
+          ]
+        },
+        "storage": {
+          "weight": 8,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#302a26",
+            "b": "#342e29"
+          },
+          "variants": [
+            {
+              "id": "storage-m",
+              "items": [
+                ["server_rack", 52, 58],
+                ["shelf", 88, 54],
+                ["copier", 210, 40],
+                ["box_stack", 262, 110],
+                ["@island4", 200, 214]
+              ],
+              "rooms": [
+                {
+                  "x": 16,
+                  "y": 16,
+                  "w": 112,
+                  "h": 96,
+                  "wall": "wall",
+                  "doors": [
+                    {
+                      "side": "s",
+                      "at": 0.3
+                    },
+                    {
+                      "side": "e",
+                      "at": 0.8,
+                      "spawn": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "print": {
+          "weight": 7,
+          "floor": {
+            "pattern": "carpet",
+            "a": "#2b3029",
+            "b": "#2f342c"
+          },
+          "variants": [
+            {
+              "id": "print-m",
+              "items": [
+                ["copier", 40, 24],
+                ["shelf", 84, 26],
+                ["shelf", 122, 26],
+                ["pprinter", 160, 24],
+                ["pboard", 250, 36],
+                ["@island4", 84, 190]
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }

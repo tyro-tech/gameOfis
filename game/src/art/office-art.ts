@@ -815,6 +815,53 @@ function pouf(): Grid {
   return outline(g);
 }
 
+/** Kolon 14×14 (modern kat): beton gövde, üstte açık kapak, sol üst ışık, altta süpürgelik. */
+function column(): Grid {
+  const g = grid(14, 14);
+  rect(g, 1, 1, 12, 12, C.steel);
+  rect(g, 1, 1, 12, 3, C.steelHi);
+  rect(g, 1, 4, 2, 8, C.steelHi);
+  rect(g, 11, 4, 2, 8, C.steelLo);
+  rect(g, 1, 11, 12, 2, C.gray);
+  rect(g, 3, 2, 6, 1, C.paper);
+  return outline(g);
+}
+
+/** Kanepe 44×18 (lounge): lacivert gövde, sırt + iki kolçak, minder dikişi. */
+function sofa(): Grid {
+  const g = grid(44, 18);
+  rect(g, 1, 1, 42, 7, C.navy);
+  rect(g, 2, 1, 40, 1, C.blue);
+  rect(g, 1, 6, 5, 10, C.navy);
+  rect(g, 38, 6, 5, 10, C.navy);
+  rect(g, 1, 6, 5, 1, C.blue);
+  rect(g, 38, 6, 5, 1, C.blue);
+  rect(g, 6, 8, 32, 7, C.ink);
+  rect(g, 6, 8, 32, 1, C.blue);
+  rect(g, 21, 9, 1, 6, C.navy);
+  rect(g, 6, 15, 32, 1, C.night);
+  rect(g, 3, 16, 2, 1, C.umber);
+  rect(g, 39, 16, 2, 1, C.umber);
+  return outline(g);
+}
+
+/** Saksı sırası 48×20 (geçilir): ahşap uzun kasa, üstte yeşil öbekler. */
+function planter(): Grid {
+  const g = grid(48, 20);
+  rect(g, 1, 10, 46, 8, C.wood);
+  rect(g, 1, 10, 46, 1, C.woodLt);
+  rect(g, 1, 17, 46, 1, C.woodDk);
+  for (const x of [12, 24, 36]) rect(g, x, 11, 1, 6, C.woodMd);
+  for (let i = 0; i < 6; i++) {
+    const x = 2 + i * 8;
+    rect(g, x, 4, 6, 7, C.green);
+    rect(g, x + 1, 2, 4, 3, C.moss);
+    put(g, x + 1, 5, C.mint);
+    put(g, x + 4, 7, C.sage);
+  }
+  return outline(g);
+}
+
 /** Langırt 44×28: ahşap kasa, yeşil saha, 6 çubuk (kırmızı / mavi takım), top. */
 function foosball(): Grid {
   const g = grid(44, 28);
@@ -952,6 +999,9 @@ Object.assign(BUILD, {
   copier_1: () => copier(1),
   pouf_0: pouf,
   foosball_0: foosball,
+  column_0: column,
+  sofa_0: sofa,
+  planter_0: planter,
   server_rack_0: () => serverRack(0),
   server_rack_1: () => serverRack(1),
   server_rack_2: () => serverRack(2),
