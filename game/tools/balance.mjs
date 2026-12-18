@@ -163,7 +163,7 @@ const WDJ = JSON.parse(readFileSync(new globalThis.URL('../src/data/wd.json', im
 if (START && !WDJ[START]) throw new Error(`START: bilinmeyen silah ${START}`);
 const START_IDS = START ? [START, ...Object.keys(WDJ).filter((id) => WDJ[id].base === START)] : [];
 const NIGHT = process.env.STAY_NIGHT === '1'; // 24:00 kararında Sabahla (yoksa Eve git = 24:00 zaferi)
-// IV=1 (ADR 0022): Survivor Mülakat Günü (10 dk, takvimsiz; `?iv=1` + sahne verisi `iv`). Koşu başı `iv` ölçüsü: 18:00'e
+// IV=1 (ADR 0022): Survivor Mülakat Günü (7,5 dk, takvimsiz; `?iv=1` + sahne verisi `iv`). Koşu başı `iv` ölçüsü: 18:00'e
 // gerçek sn (`rt900`), imza olay/elit/boss başlangıç sapması, nefes satırında grup dökümü, 17:00 sonrası canlı sayı
 const IV = process.env.IV === '1';
 /** survivor.json nefes satırları [t0, t1) oyun sn (satırın saati → sonraki satır) */
@@ -181,7 +181,7 @@ const OTM = process.env.MODE === 'overtime',
   ENTRY = process.env.ENTRY === 'stay' ? 'stay' : 'title';
 /** fazla mesai gerçek süre üst sınırı (sn; stay'de günün süresi dahil) */
 const OT_LIMIT = 2400;
-/** gerçek süre sınırı (sn): tam mesai ~600 sn sürer */
+/** gerçek süre sınırı (sn): Mülakat 18:00 ~475 sn, saat kilitleri uzatabilir */
 const LIMIT = +(process.env.LIMIT || 900); // BL=1 tam mesai: saat kilitleri koşuyu uzatır (LIMIT=1500)
 // PHONE=1: telefon görünümü (iPhone 16 Pro: 402×874 css, DPR 3). Mülakat Günü'nün geniş kamerası (survivor-mode §13)
 // yalnız DPR > 1'de z3 olur; varsayılan 393×852 DPR 1'de iki kamera profili de zoom 1 (yalnız doğuş halkası farkı).
