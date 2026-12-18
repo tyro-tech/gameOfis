@@ -21,6 +21,13 @@
 // UP=max | '{"prim":5,…}' (Yan Haklar benzetimi, survivor-mode §7.2): Teklif Paketi rütbeleri kayıtta hazır (max: offer.json
 // her kalemin `max`'ı; başarım kilitli kalemler oyunda etkisiz kalır). Kayıt şema 12 yazılır (eski şema göçü `up`'ı iade
 // ederdi). Etki oyunun `offerRun`'ından (tavan `cap` dahil); DUMP koşu başı `ofx` (run'da geçerli toplam etki).
+// SKILL=1 (güçlü bot, QA 2026-12-18): usta oyuncu vekili. Yalnız bu bayrakla farklı davranır; kapalıyken (zayıf/orta)
+// hiçbir kod yolu, RNG çağrısı ya da sayı değişmez (kapı satırları bayt bayt aynı). Üç şey: (1) kıstırma: 16 yönü kısa
+// ufukta puanlar (düşman öngörüsü + kalabalık yoğunluğu + Deadline Koşucusu atılma hattı + boss uyarı alanları/hat/mermi)
+// ve en güvenli yönü seçer; (2) evrim farkında kart: elindeki silahın eş pasifini ve silah kademesini önceler (evrim
+// yalnız zarftan: 12:00 sonrası elit/boss); (3) yer eşyası ve kırılabilir arama: daha geniş yarıçap, hedef çevresi
+// kalabalık değilse baskı altında da gider (zarf > sebil/yazıcı eşyası > simit (can azsa) > kırılabilir > gem).
+// Kapı: balance-gate.mjs Mülakat satırlarında güçlü profile SKILL=1 ekler (`GATE_SKILL=0` kapatır).
 // Her koşu of_mute=1 ile başlar (ses yok).
 // MODE=overtime (docs/design/overtime-mode.md §9): Fazla Mesai. ENTRY=title (başlıktan, yeni build) | stay (1. hafta
 // Cuma'sını oyna, kazanınca "Kal"). Bot eve hiç gitmez, nefeste lanet adaylarından seed'li rastgele seçer; koşu 24:00'e
@@ -83,6 +90,28 @@ const AG = process.env.AG || null,
 const ULTI = process.env.ULTI !== '0';
 /** E6: duvarı gören bot (varsayılan); WALLBOT=0 kör bot (duvara yaslanıp kalır, karşılaştırma için) */
 const WALLBOT = process.env.WALLBOT !== '0';
+/** SKILL=1 güçlü bot (kıstırma + evrim farkında kart + yer eşyası arama); kapalıyken kod yolu ve RNG aynen eski */
+const SKILL =
+  process.env.SKILL === '1'
+    ? {
+        st: 1, // kıstırma (0: eski hareket)
+        pk: 1, // evrim farkında kart (0: rastgele)
+        ps: 0.5, // kartın evrim farkında seçilme olasılığı (usta insan da her seferinde mükemmel değil), kalanı rastgele
+        dm: 1.5, // şerit / alan / mermi
+        cd: 0.5, // öngörülen temas + kalabalık
+        al: 2, // eski yöne hizalama
+        cr: 0, // uzak kalabalık itmesi (denendi: gem/eşyadan uzaklaştırıp kaybettirdi, kapalı)
+        hz: 0.5,
+        crowd: 4,
+        rz: 480, // zarf (ve çarpan) arama yarıçapı
+        rp: 300, // kırılabilir
+        rg: 220, // gem
+        ...(process.env.SKP ? JSON.parse(process.env.SKP) : {}),
+      }
+    : null;
+const EVOP = JSON.parse(
+  readFileSync(new globalThis.URL('../src/data/evos.json', import.meta.url), 'utf8'),
+).map((v) => [v.w, v.p, v.to]);
 /**
  * A — Nişan (Survivor yön silahları, `modes.json aims`): AIM=1 botu her `AIM_EVERY` adımda `AIM_FOR` adım en yakın
  * (≤ `AIM_R` px) düşmana döndürür; kahramanın bakışı (`p.dx/dy`) ona döner, yön silahı ona atar. Kapalıyken (varsayılan)
@@ -183,7 +212,7 @@ await pg.goto(
       ? `&f3=${[GOALS && 'goals', CONTRACT && 'contract', F3 && encodeURIComponent(F3)].filter(Boolean).join(',')}`
       : ''),
 );
-await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
+await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 120000 });
 const res = [];
 for (const K of STRESS)
   for (const persona of PERSONAS)
@@ -257,7 +286,7 @@ for (const K of STRESS)
           ],
         );
       await pg.reload();
-      await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 20000 });
+      await pg.waitForFunction(() => window.__ofis?.scene.isActive('Title'), null, { timeout: 120000 });
       // TUNE: veri JSON'unu kayıt etmeden dene (Vite geliştirme sunucusu; aynı modül örneği oyunun okuduğu nesne).
       // Sahne başlamadan önce (T11): sonra uygulanınca başlangıçta okunan değerler (ör. Fazla Mesai 1. saat iş yükü,
       // persona `p.dtk`) eski kalıyordu; TUNE ölçümü kayıtlı JSON'dan sapıyordu.
@@ -288,7 +317,7 @@ for (const K of STRESS)
         },
         [persona, seed, OVR, AG, CU, OTM && ENTRY === 'title' ? 'title' : null, IV],
       );
-      await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 10000 });
+      await pg.waitForFunction(() => window.__ofis.scene.isActive('UI'), null, { timeout: 120000 });
       // MODFX: dal fx denemesi (aynı modül örneği: oyun aynı wd.json nesnesini okur)
       if (MODFX)
         await pg.evaluate(async (M) => {
@@ -323,6 +352,8 @@ for (const K of STRESS)
           BREATH,
           EVO_IDS,
           AIM,
+          SKILL,
+          EVOP,
         ]) => {
           const G = window.__ofis.scene.getScene('Game'),
             p = G.p,
@@ -450,6 +481,228 @@ for (const K of STRESS)
                   : PICK === 'noMod'
                     ? x.kind !== 'mod'
                     : false;
+          // SKILL=1 (güçlü bot; üst yorum): kapalıyken aşağıdaki işlevler hiç çağrılmaz.
+          /** evrim farkında kart puanı: eş pasif (tarif) ve silah kademesi önde; beraberlikte ilk kart (RNG yok) */
+          const skillScore = (x) => {
+            const hp = p.hp / p.maxHp,
+              w = (id) => G.w?.[id] ?? 0,
+              pa = (id) => G.pas?.[id] ?? 0;
+            if (x.kind === 'evo') return 100;
+            if (x.kind === 'mod') return 50;
+            if (x.kind === 'dept') return 30;
+            if (x.kind === 'perk') return 22;
+            if (x.kind === 'heal') return hp < 0.5 ? 40 : 4;
+            if (x.kind === 'w') {
+              const pair = EVOP.filter((e) => e[0] === x.id).map((e) => e[1]),
+                has = pair.some((q) => pa(q) > 0),
+                lv = w(x.id);
+              if (lv > 0) return 40 + (lv < 3 ? 12 : 0) + (has ? 14 : 0);
+              return 24 + (has ? 22 : 0);
+            }
+            if (x.kind === 'p') {
+              const need = EVOP.some((e) => e[1] === x.id && w(e[0]) > 0),
+                soon = EVOP.some((e) => e[1] === x.id && w(e[0]) >= 2),
+                lv = pa(x.id);
+              if (lv === 0 && need) return 70 + (soon ? 10 : 0);
+              if (need) return 28;
+              return lv === 0 ? 14 : 12;
+            }
+            return 10;
+          };
+          const skillPick = (opts) => {
+            let best = opts[0],
+              bs = -1;
+            for (const x of opts) {
+              const v = skillScore(x);
+              if (v > bs) {
+                bs = v;
+                best = x;
+              }
+            }
+            return best;
+          };
+          let skillDir = null; // önceki karenin yönü (titreşimi azaltır)
+          const segDist = (x, y, x0, y0, ux, uy, len) => {
+            const t = Math.max(0, Math.min(len, (x - x0) * ux + (y - y0) * uy));
+            return Math.hypot(x - (x0 + ux * t), y - (y0 + uy * t));
+          };
+          /** kıstırma + hedef arama: 16 yönü H sn ufukta puanlar, en düşük maliyetli yönün birim vektörü */
+          const skillSteer = (lx, ly) => {
+            const H = SKILL.hz,
+              reach = Math.max(14, p.spd * H),
+              th = [];
+            for (const e of G.en) {
+              if (e.dead || e.ally) continue;
+              const dx = e.x - p.x,
+                dy = e.y - p.y;
+              if (dx * dx + dy * dy < 300 * 300) th.push(e);
+            }
+            const lanes = [],
+              circles = [];
+            for (const e of th) {
+              const d = e.dsh;
+              if (d && (d.st === 'tele' || d.st === 'dash'))
+                lanes.push({
+                  x0: e.x,
+                  y0: e.y,
+                  ux: d.ux,
+                  uy: d.uy,
+                  len: d.st === 'tele' ? 160 : Math.max(0, 150 - d.went) + 10,
+                  w: 26,
+                  wt: 4,
+                });
+              else if (d && d.st === 'walk') {
+                const dx = p.x - e.x,
+                  dy = p.y - e.y,
+                  dd = Math.hypot(dx, dy) || 1;
+                if (dd < 150)
+                  lanes.push({ x0: e.x, y0: e.y, ux: dx / dd, uy: dy / dd, len: 170, w: 22, wt: 1.5 });
+              }
+              if (e.boss && e.atk) {
+                for (const z of Object.values(e.atk.zone ?? {}))
+                  circles.push({ x: z.x, y: z.y, r: 95, wt: 3 });
+                for (const bm of Object.values(e.atk.beam ?? {}))
+                  lanes.push({
+                    x0: e.x,
+                    y0: e.y,
+                    ux: Math.cos(bm.a),
+                    uy: Math.sin(bm.a),
+                    len: 420,
+                    w: 30,
+                    wt: 4,
+                  });
+                if (e.atk.busy && (e.wind ?? 0) > 0) {
+                  if (e.ddx || e.ddy)
+                    lanes.push({ x0: e.x, y0: e.y, ux: e.ddx, uy: e.ddy, len: 320, w: 38, wt: 4 });
+                  else circles.push({ x: e.x, y: e.y, r: 125, wt: 3 });
+                }
+              }
+            }
+            for (const b of G.ebul ?? []) {
+              if (b.dead) continue;
+              const sp = Math.hypot(b.vx, b.vy);
+              if (sp < 1 || (b.x - p.x) ** 2 + (b.y - p.y) ** 2 > 260 * 260) continue;
+              lanes.push({ x0: b.x, y0: b.y, ux: b.vx / sp, uy: b.vy / sp, len: sp * H * 1.4, w: 16, wt: 2 });
+            }
+            for (const bd of G.bands ?? [])
+              if (bd.t < bd.T + 0.05)
+                lanes.push({ x0: bd.x, y0: p.y - 400, ux: 0, uy: 1, len: 800, w: bd.w / 2 + 10, wt: 5 });
+            const crowdAt = (x, y, r = 80) => {
+              let n = 0;
+              for (const e of th) if ((e.x - x) ** 2 + (e.y - y) ** 2 < r * r) n++;
+              return n;
+            };
+            // temel yön: baskı altında eski kaçış vektörü (lx, ly: itme + puan + merkez); baskı yokken daha geniş yarıçaplı
+            // hedef (zarf > simit (can azsa) > eşya > kırılabilir > gem), hedef çevresi kalabalık değilse
+            const n110 = th.filter((e) => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 110 * 110).length,
+              L0 = Math.hypot(lx, ly) || 1;
+            let u0 = [lx / L0, ly / L0];
+            const near = (list, R) =>
+              list
+                .map((k) => [k, Math.hypot(k.x - p.x, k.y - p.y)])
+                .filter(([k, d]) => d < R && crowdAt(k.x, k.y) <= SKILL.crowd)
+                .sort((a, b) => a[1] - b[1])[0]?.[0];
+            if (n110 === 0) {
+              const pk = (G.picks ?? []).filter((k) => !k.got),
+                hurt = p.hp < p.maxHp * 0.7;
+              const goal =
+                near(
+                  pk.filter((k) => k.k === 'zarf'),
+                  SKILL.rz,
+                ) ??
+                near(
+                  pk.filter((k) => k.k === 'simit' && hurt),
+                  SKILL.rz * 0.9,
+                ) ??
+                near(
+                  pk.filter((k) => ['sil', 'klasor', 'bakim'].includes(k.k)),
+                  SKILL.rz * 0.8,
+                ) ??
+                (G.loot
+                  ? near(
+                      [...G.loot.props.values()].filter((q) => q.broke === null),
+                      SKILL.rp,
+                    )
+                  : null) ??
+                near(
+                  G.gems.filter((g) => !g.got),
+                  SKILL.rg,
+                );
+              if (goal) {
+                const gd = Math.hypot(goal.x - p.x, goal.y - p.y) || 1;
+                u0 = [(goal.x - p.x) / gd, (goal.y - p.y) / gd];
+              }
+            }
+            // uzaktan kalabalık itmesi (eski itme 110 px'te biter): 110–200 px halkadaki düşmandan aynı biçimde uzaklaş
+            if (SKILL.cr) {
+              let fx = 0,
+                fy = 0;
+              for (const e of th) {
+                const dx = p.x - e.x,
+                  dy = p.y - e.y,
+                  d2 = dx * dx + dy * dy;
+                if (d2 >= 110 * 110 && d2 < 200 * 200) {
+                  fx += (dx / d2) * SKILL.cr;
+                  fy += (dy / d2) * SKILL.cr;
+                }
+              }
+              if (fx || fy) {
+                const m = Math.hypot(fx, fy);
+                u0 = [u0[0] + (fx / m) * Math.min(1, m * 100), u0[1] + (fy / m) * Math.min(1, m * 100)];
+                const l = Math.hypot(u0[0], u0[1]) || 1;
+                u0 = [u0[0] / l, u0[1] / l];
+              }
+            }
+            // sıradan an (şerit, alan, mermi, bant yok): sürekli yön, 16 yöne yuvarlama yok
+            if (!lanes.length && !circles.length) {
+              skillDir = u0;
+              return u0;
+            }
+            const W = WALLBOT && G.walls;
+            let best = null,
+              bc = 1e9;
+            for (let i = 0; i < 16; i++) {
+              const a = (i * Math.PI) / 8,
+                ux = Math.cos(a),
+                uy = Math.sin(a),
+                qx = p.x + ux * reach,
+                qy = p.y + uy * reach;
+              if (W) {
+                const c = W.cfg;
+                if ([8, 16, reach].some((d) => W.hit(p.x + ux * d, p.y + c.foot + uy * d, c.hw, c.hh)))
+                  continue;
+              }
+              let c = -SKILL.al * (ux * u0[0] + uy * u0[1]);
+              for (const e of th) {
+                const dd = Math.hypot(p.x - e.x, p.y - e.y) || 1,
+                  m = Math.min(dd, (e.stun > 0 ? 0 : e.spd || 30) * H),
+                  ex = e.x + ((p.x - e.x) / dd) * m,
+                  ey = e.y + ((p.y - e.y) / dd) * m,
+                  d = Math.hypot(qx - ex, qy - ey),
+                  R = (e.r || 6) + (e.boss ? 44 : 30);
+                if (d < R) c += SKILL.cd * (e.boss ? 3 : 1) * ((R - d) / R) ** 2 * (1 + (e.dmg || 5) / 12);
+                if (d < 130) c += SKILL.cd * 0.12;
+              }
+              for (const l of lanes) {
+                const d = Math.min(
+                  segDist(qx, qy, l.x0, l.y0, l.ux, l.uy, l.len),
+                  segDist((p.x + qx) / 2, (p.y + qy) / 2, l.x0, l.y0, l.ux, l.uy, l.len),
+                );
+                c += SKILL.dm * l.wt * (d < l.w ? 1 : d < l.w * 1.6 ? 0.3 : 0);
+              }
+              for (const z of circles) {
+                const d = Math.hypot(qx - z.x, qy - z.y);
+                if (d < z.r) c += SKILL.dm * z.wt * ((z.r - d) / z.r + 0.3);
+              }
+              if (skillDir) c += 0.05 * (1 - (ux * skillDir[0] + uy * skillDir[1]));
+              if (c < bc) {
+                bc = c;
+                best = [ux, uy];
+              }
+            }
+            skillDir = best;
+            return best ?? [0, 0];
+          };
           // evrim sayımı (G): kart ya da zarf, kaynaktan bağımsız; run'da G.w'ye giren evrim id'leri (wd.json `evo`)
           const evoSeenRun = new Set();
           const noteEvo = () => {
@@ -565,7 +818,11 @@ for (const K of STRESS)
               // noMod: yalnız (KEEP'te START'ın) Tadil teklifi varken dal dışı kart; diğer terfiler rastgele (eşli kalsın)
               const modUp = G.options.some((x) => x.kind === 'mod' && (!KEEP || x.id === START));
               const pref = PICK && (PICK !== 'noMod' || modUp) ? G.options.find(want) : null;
-              const o = pref ?? G.options[Math.floor(rnd() * G.options.length)];
+              const o =
+                pref ??
+                (SKILL?.pk && rnd() < SKILL.ps
+                  ? skillPick(G.options)
+                  : G.options[Math.floor(rnd() * G.options.length)]);
               if (G.options.some((x) => x.kind === 'dept')) f2.deptOff = true;
               if (o.kind === 'mod') f2.mod++;
               if (o.kind === 'dept') f2.dept++;
@@ -664,6 +921,7 @@ for (const K of STRESS)
             }
             vx += -p.x * 0.0004;
             vy += -p.y * 0.0004;
+            if (SKILL?.st) [vx, vy] = skillSteer(vx, vy);
             // E6: oyuncu gibi duvarı görür: istenen yön 24 px ileride duvara değiyorsa ±30°…±150° döndürüp
             // ilk açık yönü seçer (yön tercihi: kaçışa en yakın açı). Duvarsız sürümde (G.walls yok) etkisiz.
             const W = WALLBOT && G.walls;
@@ -981,6 +1239,8 @@ for (const K of STRESS)
           IV ? BREATH : null,
           Object.keys(WDJ).filter((id) => WDJ[id].evo),
           AIM,
+          SKILL,
+          EVOP,
         ],
       );
       // R16: run sayaçları (GameScene.gl) ve kayıttaki biten hedefler

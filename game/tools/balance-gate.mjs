@@ -20,7 +20,9 @@
 // ilk tohumu; önce/sonra karşılaştırmasında aynı tohum, ör. 1 ve 101) · GATE_PHONE=1|0 (Mülakat satırları telefon
 // görünümünde: 402×874 DPR 3, geniş kamera z3; varsayılan balance.json targets.survivor.phone; açıkken zoom ≠
 // phoneZoom satırı KIRMIZI yapar, DPR 1 karşılaştırması için GATE_PHONE=0) · GATE_YH=0 (Mülakat "+YH" satırlarını,
-// Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar).
+// Yan Haklar tam dolu benzetimini, atla; varsayılan targets.survivor.yh varsa koşar) · GATE_SKILL=0 (Mülakat güçlü
+// satırı usta bot yerine eski botla: önce/sonra kıyası; varsayılan güçlüye SKILL=1, balance.mjs başlığı) ·
+// GATE_N=<n> (Mülakat satırlarında tohum sayısı; varsayılan hızlı kapı N, kıyas için 8 = 32 koşu/satır).
 // Rapor: docs/generated/balance-gate-<tarih>.md + .json (gitignore). Ses yok (balance.mjs ?test + --mute-audio).
 // Belirlenimci: balance.mjs sabit adım + tohum (manual step, süre sınırı simülasyon sn), aynı build aynı sonuç; yük
 // yalnız süreyi uzatır.
@@ -84,8 +86,11 @@ if (!SENT)
           ...TG.profiles[pk],
           ...SV.env?.[pk], // Mülakat'a özel profil farkı (targets.survivor.env; gün satırlarının profili aynı kalır)
           IV: '1',
+          // güçlü profil usta oyuncu vekili: kıstırma + evrim farkında kart + yer eşyası arama (balance.mjs SKILL=1);
+          // zayıf ve orta satırlar bayt bayt aynı kalır. GATE_SKILL=0 eski güçlü botu koşar (önce/sonra kıyası)
+          ...(pk === 'guclu' && process.env.GATE_SKILL !== '0' ? { SKILL: '1' } : {}),
           PHONE: IV_PHONE,
-          N: String(MODE.n),
+          N: String(process.env.GATE_N || MODE.n),
           S0: String(process.env.GATE_S0 || MODE.s0),
           ...(yh ? YH.env : {}),
           ...IV_XENV['*'],
